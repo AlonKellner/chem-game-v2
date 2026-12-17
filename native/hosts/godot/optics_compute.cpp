@@ -87,6 +87,23 @@ const uint LEFT_MOST = 1920u * 1080u; // (which list a pass's is: LEFT_LIST, in 
 // point of the way, its share's place, its correction's stride or 0, the kept beam's place, its low part), then
 // PENDING_MOST pixels pending, two each (the estimate without the jobs, its points; where it is, its last job)
 layout(set = 0, binding = 26, std430) restrict buffer JobBuffer { uvec4 args[4]; vec4 v[]; } job_buffer;
+// (Stage 550, GAME_SPEC §12.3 "A tile at rest") the screen's tiles (BATCH_TILE: a group of the screen's pass, and of the
+// beams'), four numbers each: what the tile's squares said (squares_told) where every pixel of it was found with nothing
+// the screen's pass has to do, and 0 where it was not; the most any of its pixels asks (a float's bits); what they ask
+// together, with three bits over it: the beams' lean pass leaves the tile alone this frame, its corners are to be looked
+// at this frame, some of its pixels are bare wall that the air's shimmer may move; and what its squares said when its corners were last looked at. Written
+// by the screen's pass alone, read by the corners' and the lean pass after it. params.plain's second bit: whether they are
+// asked at all.
+layout(set = 0, binding = 27, std430) restrict buffer RestBuffer { uint v[]; } rest_buffer;
+const uint REST_LEAN = 0x80000000u;
+const uint REST_CORNERS = 0x40000000u;
+const uint REST_BARE = 0x20000000u;
+const uint REST_ASKS = 0x1fffffffu;
+uint rest_at(ivec2 at) {
+	ivec2 size = imageSize(shown_image);
+	ivec2 tile = min(at, size - ivec2(1)) / ivec2(2, 32); // (BATCH_TILE: the per-pixel source, after this, holds it to a group's size)
+	return 4u * uint(tile.y * ((size.x + 1) / 2) + tile.x);
+}
 // (Stage 287) A list's room: a part past it is read in place, in its pixel's lane of the full pass, and with bodies
 // close together that pass alone took 80 ms of a frame at 131,072 (the stood tubes: a list is asked for up to 310,000
 // parts a frame at the rays' budget of 300,000, docs/TDD_287_PLACE_ONCE.md §4); three times that holds every frame of
@@ -410,6 +427,9 @@ void main() {
 	if (at.x >= params.right || at.y >= params.bottom || at.x < 0 || at.y < 0 || at.x > 1920 || at.y > 1080) {
 		return;
 	}
+	if ((params.plain & 2) != 0 && (rest_buffer.v[rest_at(at) + 2u] & REST_CORNERS) == 0u) {
+		return; // (Stage 550) its tile's squares say what they said when it was last looked at: it was traced for what stands there
+	}
 	bubble_phase = -1.0; // (Stage 233: the corners are the mean scene's, as the pixels' steps)
 	corner_step(vec2(float(at.x), float(at.y)));
 }
@@ -634,7 +654,39 @@ void lean_leave(ivec2 at) {
 	left_buffer.e[LEFT_LIST == 0u ? i : LEFT_MOST - 1u - i] = uvec4(uint(at.x), uint(at.y), uint(kept_slot + 1), uint(params.rect));
 }
 #endif
+#ifdef OPTICS_BEAM_PASS
 void main() {
+#else
+// (Stage 550) what the screen's pass found a pixel to be, for its tile's rest (main, below): whether the screen's pass is to
+// look at it again next frame whatever its squares say (it shimmers, its bubbles are drawn, it has its own step to take);
+// whether the beams' passes have something to do for it this frame; whether it is bare wall the air may move; and what it asks while it waits
+bool rest_walk = false;
+bool rest_beams = false;
+bool rest_bare = false;
+// (and the wall about its tile as far as the air bends: the one light each row of it shows there, -1 where it shows more; a
+// pixel with one light all about it shows the same however the air moves: nothing shimmers there)
+const int REST_ROWS = 128;
+shared float rest_rows[REST_ROWS];
+int rest_reach = -1; // (how far that is, whole pixels; -1: not looked up)
+bool rest_even(ivec2 at) {
+	if (rest_reach < 0) {
+		return false;
+	}
+	int y = at.y - at.y / OPTICS_GROUP_Y * OPTICS_GROUP_Y;
+	float light = rest_rows[y + rest_reach];
+	for (int k = 0; k <= 2 * rest_reach && light >= 0.0; k++) {
+		light = rest_rows[y + k] == light ? light : -1.0;
+	}
+	return light >= 0.0;
+}
+float rest_asks = 0.0;
+// whether a beamed pixel waits its turn as it is: its content as it was, no batch come since its last step, no display's
+// (step_idle's, but for the turn: its tile's)
+bool rest_waits(Path q, PixelState s) {
+	return q.relay < 0 && s.aux.z > 0.0 && s.aux.w >= 0.0 && fract(s.aux.w) == 0.0 && s.key.x == q.key.x && s.key.y == q.key.y && s.key.z == q.key.z && s.key.w == q.key.w;
+}
+void pixel_main() {
+#endif
 #ifdef OPTICS_COLD_PROBE
 	if (gl_GlobalInvocationID.z == uint(OPTICS_COLD_PROBE) + 7u) { // (Stage 136: LAB_COMPILE_COLD's, never so: a source the device's cache has not)
 		return;
@@ -702,6 +754,11 @@ void main() {
 	if (at.x >= params.right || at.y >= params.bottom || at.x < params.left || at.y < params.top || at.x >= imageSize(shown_image).x || at.y >= imageSize(shown_image).y) {
 		return;
 	}
+#ifdef OPTICS_LEAN_PASS
+	if ((params.plain & 2) != 0 && (rest_buffer.v[rest_at(at) + 2u] & REST_LEAN) != 0u) {
+		return; // (Stage 550) its tile rests: nothing to do in it, or all of it waits; what it asks is asked by the screen's pass
+	}
+#endif
 	vec2 p = vec2(float(at.x) + 0.5, float(at.y) + 0.5);
 #ifdef OPTICS_BEAM_PASS
 	if (!near_any(p)) {
@@ -729,7 +786,9 @@ void main() {
 		bare = q.cover <= 0.0;
 	}
 #ifndef OPTICS_NO_SHIMMER
-	if (bare && shimmer_any(p)) {
+	rest_bare = bare && !in_panels(p) && !beyond_view(p) && !rest_even(at);
+	if ((params.plain & 2) != 0 ? rest_bare && shimmer_any(p) : bare && shimmer_any(p)) {
+		rest_walk = true;
 		// (Stage 319) the wall past a flame's shimmer: shown again every frame, keyed apart from the wall's own (so
 		// once nothing shimmers there it is shown again as the wall)
 		imageStore(shown_image, at, wall_seen(p, 1.0));
@@ -773,6 +832,7 @@ void main() {
 		bool bubbles_moved = false;
 #else
 		bool bubbles_moved = bubble_moved && s.anim.w > 0.5;
+		rest_walk = s.anim.w > 0.5;
 #endif
 		if (imageLoad(shown_image, at).w < 0.5 || exposure_buffer.reshow != 0u || bubbles_moved) { // (Stage 90: or at a new exposure)
 			s.hist = imageLoad(hist_image, at);
@@ -784,12 +844,18 @@ void main() {
 		return;
 	}
 	// whose pixel it is (asked only of a pixel with something still to do)
+#ifndef OPTICS_BEAM_PASS
+	rest_walk = true;
+#endif
 #ifdef OPTICS_BEAM_PASS
 	if (!beamed(q)) {
 		return;
 	}
 #else
 	if (beamed(q) && (params.plain & 1) == 0) {
+		rest_walk = imageLoad(anim_image, at).w > 0.5;
+		rest_beams = !rest_waits(q, s) || (rest_walk && bubble_moved); // (one that waits with its bubbles drawn anew: the lean pass draws it)
+		rest_asks = rest_beams ? 0.0 : s.aux.z;
 		return; // the beams' own pass reads it (Stage 197: unless it is still compiling: then this pass, plainer)
 	}
 #endif
@@ -1011,6 +1077,97 @@ void main() {
 #endif
 	imageStore(shown_image, at, seen);
 }
+#ifndef OPTICS_BEAM_PASS
+// (Stage 550, GAME_SPEC §12.3 "A tile at rest") The screen's pass by its tiles, a group each. A tile whose squares say what
+// they said when it was last found at rest is not looked at: its pixels have nothing to do, or wait for their corrections,
+// and what they ask is asked for them all at once. Else it is looked at, pixel by pixel, and what was found is kept.
+shared uint rest_found; // 1: to be looked at again; 2: the beams' passes have something to do in it; 4: bare wall in it that the air may move
+shared uint rest_most;
+shared uint rest_sum;
+void main() {
+	bool asked = (params.plain & 2) != 0;
+	ivec2 from = ivec2(gl_WorkGroupID.xy) * ivec2(OPTICS_GROUP_X, OPTICS_GROUP_Y);
+	uint at = rest_at(from);
+	bool first = gl_LocalInvocationIndex == 0u;
+	vec2 tile_p = vec2(from) + vec2(0.5);
+	uint told = 0u;
+	uvec4 was = uvec4(0u);
+	float scale = 1.0;
+	bool rests = false;
+	bool look = true; // (one place where a pixel is looked at: each is a copy of all it calls)
+	if (asked) {
+		told = tile_told(tile_p);
+		was = uvec4(rest_buffer.v[at], rest_buffer.v[at + 1u], rest_buffer.v[at + 2u], rest_buffer.v[at + 3u]);
+		float colouring = OPTICS_COLOUR_TURNS != 0 ? colour_points(float(ask_buffer.total[11]), params.rays) : 0.0;
+		scale = budget_scale(float(ask_buffer.total[2 + params.parity]), max(params.rays - RAY_POINTS_A_BEAM * float(ask_buffer.total[4 + params.parity]) - colouring, 0.0), 1.0); // (the beams' passes' own)
+		if (first) {
+			rest_found = 0u;
+			rest_most = 0u;
+			rest_sum = 0u;
+		}
+		barrier(); // (and every one of the group has read what the first writes below)
+		rests = told != 0u && was.x == told && exposure_buffer.reshow == 0u;
+		if (rests) {
+			bool waits = was.y == 0u || asks_wait(uintBitsToFloat(was.y), tile_p, params.frame, scale);
+			if (first) {
+				uint bits = (was.z & (REST_ASKS | REST_BARE)) | (waits ? REST_LEAN : 0u);
+				if (bits != was.z) {
+					rest_buffer.v[at + 2u] = bits;
+				}
+				if (!waits) {
+					rest_buffer.v[at] = 0u; // (its turn: the lean pass steps it, and it is looked at again at the next frame)
+				} else if ((was.z & REST_ASKS) != 0u) {
+					atomicAdd(ask_buffer.total[3 - params.parity], was.z & REST_ASKS);
+				}
+			}
+			look = (was.z & REST_BARE) != 0u && shimmer_any(vec2(gl_GlobalInvocationID.xy) + vec2(0.5));
+			if (look) {
+				rest_buffer.v[at] = 0u; // (the air's shimmer has come over its wall)
+			}
+		} else {
+			// the wall over the tile and as far about it as the air bends, row by row: each of the group a row or two
+			int reach = int(ceil(shimmer_most())) + 1;
+			wall_base = 0; // (the room's: past the view nothing shimmers)
+			if (OPTICS_GROUP_Y + 2 * reach <= REST_ROWS) {
+				for (int k = 0; k < REST_ROWS / (OPTICS_GROUP_X * OPTICS_GROUP_Y); k++) {
+					int row = int(gl_LocalInvocationIndex) + k * OPTICS_GROUP_X * OPTICS_GROUP_Y;
+					if (row < OPTICS_GROUP_Y + 2 * reach) {
+						rest_rows[row] = wall_even(from.y - reach + row, float(from.x - reach), float(from.x + OPTICS_GROUP_X + reach));
+					}
+				}
+				rest_reach = reach;
+			}
+			barrier();
+		}
+	}
+	if (look) {
+		pixel_main();
+	}
+	if (!asked || rests) {
+		return;
+	}
+	uint found = (rest_walk ? 1u : 0u) | (rest_beams ? 2u : 0u) | (rest_bare ? 4u : 0u);
+	if (found != 0u) {
+		atomicOr(rest_found, found);
+	}
+	if (rest_asks > 0.0) {
+		atomicMax(rest_most, floatBitsToUint(rest_asks)); // (a positive float's bits are in its order)
+		atomicAdd(rest_sum, uint(rest_asks + 0.5));
+	}
+	barrier();
+	if (first) {
+		bool waits = (rest_found & 2u) == 0u && exposure_buffer.reshow == 0u && (rest_most == 0u || asks_wait(uintBitsToFloat(rest_most), tile_p, params.frame, scale));
+		uint sum = min(rest_sum, REST_ASKS);
+		rest_buffer.v[at] = waits && (rest_found & 1u) == 0u ? told : 0u;
+		rest_buffer.v[at + 1u] = rest_most;
+		rest_buffer.v[at + 2u] = sum | (waits ? REST_LEAN : 0u) | (told == 0u || was.w != told ? REST_CORNERS : 0u) | ((rest_found & 4u) != 0u ? REST_BARE : 0u);
+		rest_buffer.v[at + 3u] = told;
+		if (waits && sum > 0u) {
+			atomicAdd(ask_buffer.total[3 - params.parity], sum);
+		}
+	}
+}
+#endif
 #endif
 )";
 
@@ -1049,7 +1206,7 @@ void OpticsCompute::release() {
 			}
 		}
 	}
-	for (const godot::RID &rid : { corners_, kept_, relay_, scene_.rid, rows_.rid, lines_.rid, lights_.rid, wall_.rid, shapes_.rid, images_.rid, anchor_[0], anchor_[1], anchor_[2], anchor_[3], whole_, asked_, exposure_, rects_, left_, jobs_, state_[0],
+	for (const godot::RID &rid : { corners_, kept_, relay_, scene_.rid, rows_.rid, lines_.rid, lights_.rid, wall_.rid, shapes_.rid, images_.rid, anchor_[0], anchor_[1], anchor_[2], anchor_[3], whole_, asked_, exposure_, rects_, left_, jobs_, rest_, state_[0],
 				 state_[1], state_[2], state_[3], bubbles_[0], bubbles_[1], shown_ }) {
 		if (rid.is_valid()) {
 			rd_->free_rid(rid);
@@ -1446,6 +1603,7 @@ void OpticsCompute::upload(const cg_optics &optics) {
 	}
 	room_level_ = optics.room_level > 0.0f ? optics.room_level : 1.0f; // (Stage 90) the room's lights, for the exposure's bounds
 	groups_ = optics.groups != 0; // (Stage 114)
+	squares_now_ = optics.squares_revision; // (Stage 550)
 	phase_ = optics.phase; // (Stage 233) the bubbles' phase, and whether it moved
 	phase_moved_ = optics.phase_moved;
 	phase_span_ = optics.phase_span;
@@ -1474,6 +1632,12 @@ void OpticsCompute::upload(const cg_optics &optics) {
 		if (!jobs_.is_valid()) {
 			// (Stage 221) the corrections traced apart: the passes' arguments, each list's jobs, the pixels pending
 			jobs_ = rd_->storage_buffer_create(static_cast<uint32_t>(64 + 16 * (int64_t(2) * JOBS_MOST * JOB_VECS + int64_t(PENDING_MOST) * 2)), godot::PackedByteArray(), RenderingDevice::STORAGE_BUFFER_USAGE_DISPATCH_INDIRECT);
+		}
+		if (!rest_.is_valid()) {
+			// (Stage 550) what is known of each tile of the screen, a tile BATCH_TILE: nothing yet
+			const uint32_t bytes = static_cast<uint32_t>((width_ + GROUP_X - 1) / GROUP_X * ((height_ + GROUP_Y - 1) / GROUP_Y) * 16);
+			rest_ = rd_->storage_buffer_create(bytes);
+			rest_forget();
 		}
 		if (!rects_.is_valid()) {
 			// (Stage 511) and the tiles' slots in the pool of kept beams after them (kept_tiles_, below)
@@ -1599,6 +1763,7 @@ void OpticsCompute::upload(const cg_optics &optics) {
 		add(RenderingDevice::UNIFORM_TYPE_STORAGE_BUFFER, 24, rects_); // (Stage 96)
 		add(RenderingDevice::UNIFORM_TYPE_STORAGE_BUFFER, 25, left_); // (Stage 201)
 		add(RenderingDevice::UNIFORM_TYPE_STORAGE_BUFFER, 26, jobs_); // (Stage 221)
+		add(RenderingDevice::UNIFORM_TYPE_STORAGE_BUFFER, 27, rest_); // (Stage 550)
 		for (int pass = 0; pass < PASSES; ++pass) {
 			if (uniforms_[pass].is_valid()) {
 				rd_->free_rid(uniforms_[pass]);
@@ -1720,7 +1885,17 @@ double OpticsCompute::ray_load() const {
 void OpticsCompute::restart() {
 	if (rd_ != nullptr) {
 		rd_->texture_clear(state_[1], godot::Color(-1, -1, -1, -1), 0, 1, 0, 1);
+		rest_forget();
 	}
+}
+
+// (Stage 550) The pixels' states are another's than the passes left them (a history started again, a view's change): no
+// tile is at rest, and every corner is looked at again
+void OpticsCompute::rest_forget() {
+	if (rest_.is_valid()) {
+		rd_->buffer_clear(rest_, 0, static_cast<uint32_t>((width_ + GROUP_X - 1) / GROUP_X * ((height_ + GROUP_Y - 1) / GROUP_Y) * 16));
+	}
+	squares_asked_ = 0;
 }
 
 void OpticsCompute::run(double budget, bool again) {
@@ -1820,7 +1995,16 @@ void OpticsCompute::run(double budget, bool again) {
 			list = rd_->compute_list_begin();
 		}
 	};
-	const int32_t limit_bits = limit_bits_; // (Stage 484) the frame's limits, above the plain bit
+	// (Stage 550, GAME_SPEC §12.3 "A tile at rest") a tile with nothing to do is left alone (LAB_TILE_REST=0: every pixel
+	// looked at at every frame, as before, for timing and for the pictures held to it)
+	static const bool rest_asked = std::getenv("LAB_TILE_REST") == nullptr || std::atoi(std::getenv("LAB_TILE_REST")) != 0;
+	const bool rest = rest_asked && lean && !plain && squares_now_ != 0;
+	const int32_t limit_bits = limit_bits_ | (rest ? 2 : 0); // (Stage 484) the frame's limits, above the plain bit
+	// and where no square says anything else than at the last frame, nor the limits on the rays, no corner has anything to do
+	const bool corners_due = !rest || squares_asked_ != squares_now_ || limits_asked_ != limit_bits || lift_asked_ != lift_share_;
+	squares_asked_ = rest ? squares_now_ : 0;
+	limits_asked_ = limit_bits;
+	lift_asked_ = lift_share_;
 	const float lift_share = lift_share_; // (Stage 521; in the vector only a view's change reads)
 	const auto params_of = [&](int32_t left, int32_t top, int32_t right, int32_t bottom, int32_t kept, int32_t rect, int32_t listed, int32_t apart_now) {
 		const Params params{ frame_, parity_, static_cast<float>(budget), static_cast<float>(width_ * height_), left, top, right, bottom, kept, stamp_, ray_points_, dt, { 1, 0, 0, 0 }, { 1, 0, 0, 0 }, { lift_share, 0, 0, 0 }, 0, room_level_, rect, listed, limit_bits, apart_now, phase_, phase_moved_ != 0 ? phase_span_ : -1.0f };
@@ -1865,7 +2049,8 @@ void OpticsCompute::run(double budget, bool again) {
 	// (LAB_LEAN=0: the full pass alone, over the rectangles)
 	bool any_grouped = false;
 	for (int phase = 0; phase < 3 && !plain; ++phase) { // (Stage 197: plain, the screen's pass took them)
-		if (phase == 1 && !lean) {
+		if ((phase == 1 && !lean) || (phase == 0 && !corners_due)) {
+			cut(1 + phase);
 			continue;
 		}
 		rd_->compute_list_add_barrier(list);
@@ -1998,6 +2183,20 @@ void OpticsCompute::run(double budget, bool again) {
 		const godot::PackedByteArray totals = rd_->buffer_get_data(asked_, 0, 64);
 		uint32_t total[16] = {};
 		std::memcpy(total, totals.ptr(), sizeof total);
+		if (rest) {
+			// (Stage 550) the screen's tiles: how many the screen's pass will leave alone while their squares stand, how many the
+			// lean pass left alone this frame, how many have bare wall in them that the air may move
+			const godot::PackedByteArray held = rd_->buffer_get_data(rest_);
+			const uint32_t *tiles = reinterpret_cast<const uint32_t *>(held.ptr());
+			int rests = 0, leans = 0, bares = 0, walls = 0;
+			for (int64_t i = 0; i + 3 < held.size() / 4; i += 4) {
+				rests += tiles[i] != 0 ? 1 : 0;
+				leans += (tiles[i + 2] & 0x80000000u) != 0 ? 1 : 0;
+				bares += (tiles[i + 2] & 0x20000000u) != 0 ? 1 : 0;
+				walls += (tiles[i + 2] & 0x20000000u) != 0 && tiles[i] == 0 ? 1 : 0;
+			}
+			std::printf("PQ f%d tiles %d rest %d lean %d bare %d bare not at rest %d corners %d\n", frame_, static_cast<int>(held.size() / 16), rests, leans, bares, walls, int(corners_due));
+		}
 		std::printf("PW f%d changed %u moved %u kept %u\n", frame_, total[10 - parity_], total[8 - parity_], total[11]);
 		std::printf("PT f%d screen %.2f corners %.2f lean %.2f full %.2f apart %.2f meter %.2f listed %u+%u jobs %u+%u pending %u budget %.0f rays %.0f rects %d (%ld px) past %d (%ld px)%s\n", frame_, pt[0], pt[1], pt[2], pt[3], pt[5], pt[4],
 				listed[0], listed[1], jobs[0], jobs[1], jobs[2], budget, static_cast<double>(ray_points_), rects, area, past, past_area, again ? " again" : "");
@@ -2027,6 +2226,9 @@ void OpticsCompute::dispatch_resample(const float now[4], const float from[4], c
 		return;
 	}
 	const bool rest = mode == 1;
+	if (mode != 2) { // (mode 2 folds the room's picture alone)
+		rest_forget();
+	}
 	Params params{ frame_, parity_, 0.0f, static_cast<float>(width_ * height_), 0, 0, width_, height_, -1, stamp_, ray_points_, 0.0f, {}, {}, {}, mode, room_level_, 0, wall_tiles_at_, 0, 0, phase_, -1.0f }; // (Stage 333: listed, the wall's tiles)
 	std::copy(now, now + 4, params.view_now);
 	std::copy(from, from + 4, params.view_from);
