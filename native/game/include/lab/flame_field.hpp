@@ -11,6 +11,7 @@
 // grid is read at the same share of each box, so a shape morphs into the next and a valve's smooth turn is a smooth
 // change on the screen. Pure: nothing here is state.
 
+#include "lab/flame_sides.hpp"
 #include "lab/flame_solve.hpp"
 
 #include <array>
@@ -19,6 +20,16 @@
 
 namespace lab::flame_field {
 
+// (Stage 523) where a burner's flame is on its ladder: a Bunsen's gas and air by their openings (0 to 1), one number
+// where one sets both (and a spirit burner's burning, its share of its wick's)
+struct Point {
+	double gas = 0.0, air = 0.0;
+	Point() = default;
+	Point(double both) : gas(both), air(both) {} // (implicit: the line's)
+	Point(double g, double a) : gas(g), air(a) {}
+	bool operator==(const Point &) const = default;
+};
+
 struct Kind {
 	std::string name; // "bunsen", "spirit"
 	std::vector<Rung> rungs; // by their parameter, rising
@@ -26,6 +37,11 @@ struct Kind {
 	// `rungs`, parameter for parameter (none: its flames are short of any floor)
 	std::vector<double> floor_shares;
 	std::vector<std::vector<Rung>> floors;
+	// (Stage 523, GAME_SPEC §12.5 "Gas and air apart") a Bunsen's sides, by how far `toward`, rising: ladders of the same
+	// airs (a rung's parameter) and floors, each its gas that share of the way from the line (its air's own opening: `rungs`)
+	// to its least (-1) or wide open (1). Each ends where it meets the line, on the line's own rung
+	double toward = 0.0;
+	std::vector<Kind> sides;
 };
 
 // the built ladders (chem_flamegen's)
@@ -56,11 +72,13 @@ struct Field {
 	// (a span of a whole cycle its mean); no column under nought. Its harmonics none: its mean.
 	Field at_phase(double cycles, double span) const;
 };
-Field at(const Kind &k, double param);
+// (Stage 523) its gas and air apart: between the two ladders its gas lies between, at its air: on the line the line's
+// field to the last bit, and from it continuous every way
+Field at(const Kind &k, Point p);
 // (Stage 320) under a floor `gap_m` over its burner (0 or less: none): at a share of its free box's height of 1 or more
 // as it is free; under it, between the free field and its first floor's, its floors' and under its last the last's,
 // bilinear in the parameter and the share, its box's top the floor
-Field at(const Kind &k, double param, double gap_m);
+Field at(const Kind &k, Point p, double gap_m);
 // (Stage 314) how fast a burner's flame puffs (Hz), to a 64th of a hertz, so a whole number of cycles fits the pass's
 // 64 s of phase and its wrap is no step: (Stage 488) the mean of its free rungs' that puff (`puffs`); none, its bore's
 // (Cetegen and Ahmed, 1.5 / sqrt(D))
@@ -96,7 +114,7 @@ struct Blend {
 };
 // a light added to a channel (the metals glowing in the mantle: lab/flame.hpp's glow), in its weights
 void add_light(Blend &b, Channel c, const std::array<double, 401> &glow);
-Blend blend(const std::string &kind, double param);
+Blend blend(const std::string &kind, Point p); // (Stage 523: a Bunsen's by its air)
 // C2*'s bands' light over CH*'s at an equivalence ratio (data/flame.json "c2_ch"), held past its ends
 double c2_ch(double phi);
 // the cone a flame was before (Stage 82): its volume (m^3) at a parameter, and its light's share that was soot's
@@ -107,7 +125,7 @@ double cone_soot_share(const std::string &kind, double param);
 
 // the solver's data, data/flame.json's as embedded in the lab
 const Data &data();
-Stream bunsen(double valve);
+Stream bunsen(Point p);
 Stream spirit(double share);
 Rung solve(const Stream &s, double param, double floor_m = 0.0);
 double quench_share(double from_wall_m);

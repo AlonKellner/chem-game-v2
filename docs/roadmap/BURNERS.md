@@ -160,7 +160,8 @@ greener, a lean one bluer), sourced and held at the source's ratios. The hue whe
 other: the third read TDD 314 named (the soot dark alone). Potassium's lilac (its continuum and 404 nm doublet) and
 copper chloride's blue bands (TDD 82).
 
-**T-BURN-3: a Bunsen that burns its gas** (lab; R-BURN-2). Methane a species (NIST-JANAF's thermochemistry) and its
+**T-BURN-3: a Bunsen that burns its gas** (lab; R-BURN-2). *Stage 514 (`docs/TDD_514_BUNSEN_BURNS.md`): its gas burned
+as it comes, not in a zone that holds it. As it was planned:* Methane a species (NIST-JANAF's thermochemistry) and its
 burning a balanced reaction. The Bunsen built as the spirit burner is: its gas from the bench's tap at the burner's
 rating (Stage 336's 105 L/h wide open), its primary air drawn in by the valve as today, a zone cell where it burns,
 its carbon dioxide and water into the room's air (the room's humidity), its heat into what stands over it by a
@@ -171,7 +172,8 @@ is brought, and the user approves before they are made again (decision 2). With 
 later: this stage lists methane and its reaction; T-GEN-7 makes them a role. Peer Stage 479 (alum's crucible over
 the burner) lands first.
 
-**T-BURN-4: gas and air apart** (lab, picture, screen; R-BURN-3). A needle valve and an air collar in place of one
+**T-BURN-4: gas and air apart** (lab, picture, screen; R-BURN-3). *Stage 523 (`docs/TDD_523_GAS_AND_AIR.md`): the grid
+is the old ladder and a side either way of it, so no rung solved before was solved again.* A needle valve and an air collar in place of one
 valve: gas sets the flame's size, air its colour and stiffness (§2). The lab's heat by both: a luminous flame
 radiates more and heats less, the hottest zone just over the inner cone's tip. The flame's fields a grid of gas and
 air, read bilinearly, smooth both ways (R-LIQ-8; from T-BURN-0's cache). Two controls by their arrows and typed

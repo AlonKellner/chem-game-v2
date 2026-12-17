@@ -223,6 +223,9 @@ std::vector<json> propose(const StepEnd &before, const StepEnd &after) {
 	// a temperature, past nine tenths of a change over 2 K
 	for (const ItemView &a : after.view.items) {
 		const ItemView *b = item_before(a.id);
+		if (a.gas) { // (Stage 514: a Bunsen's flame follows its valve, checked below)
+			continue;
+		}
 		if (b != nullptr && std::fabs(a.celsius - b->celsius) > 2.0) {
 			const double change = a.celsius - b->celsius;
 			found.push_back({ { "item", a.id }, { change > 0 ? "above_c" : "below_c", std::round((b->celsius + 0.9 * change) * 10.0) / 10.0 } });
@@ -240,6 +243,13 @@ std::vector<json> propose(const StepEnd &before, const StepEnd &after) {
 				found.push_back({ { "item", a.id }, { "valve_at_least", std::floor(a.valve * 1e4 + 1e-6) / 1e4 } });
 			} else {
 				found.push_back({ { "item", a.id }, { "valve_at_most", std::ceil(a.valve * 1e4 - 1e-6) / 1e4 } });
+			}
+		}
+		if (a.collared && (!b->collared || std::fabs(a.air - b->air) > 1e-4)) { // (Stage 523) its air, set apart
+			if (a.air >= b->air) {
+				found.push_back({ { "item", a.id }, { "collar_at_least", std::floor(a.air * 1e4 + 1e-6) / 1e4 } });
+			} else {
+				found.push_back({ { "item", a.id }, { "collar_at_most", std::ceil(a.air * 1e4 - 1e-6) / 1e4 } });
 			}
 		}
 		if (a.stirred != b->stirred) {
@@ -349,6 +359,12 @@ std::string described(const json &when) {
 	if (when.contains("valve_at_most")) {
 		return when.at("valve_at_most").get<double>() <= 0.0 ? item + "'s valve shut" : item + "'s valve at most " + number_text("%g", 100.0 * when.at("valve_at_most").get<double>()) + " %";
 	}
+	if (when.contains("collar_at_least")) { // (Stage 523)
+		return item + "'s air open to at least " + number_text("%g", 100.0 * when.at("collar_at_least").get<double>()) + " %";
+	}
+	if (when.contains("collar_at_most")) {
+		return when.at("collar_at_most").get<double>() <= 0.0 ? item + "'s air shut" : item + "'s air at most " + number_text("%g", 100.0 * when.at("collar_at_most").get<double>()) + " %";
+	}
 	for (const char *key : { "stirred", "capped", "lit" }) {
 		if (when.contains(key)) {
 			return item + (when.at(key).get<bool>() ? " " : " not ") + key;
@@ -421,9 +437,11 @@ Drafted draft(const std::vector<TutorialGesture> &gestures, const LabView &view)
 			} else {
 				s = "Drag " + g.what + " to " + g.to;
 			}
-		} else if (family == "valve:" || family == "cap:") {
+		} else if (family == "collar:" && g.what.find('@') == std::string::npos) { // (Stage 523)
+			s = "Let " + item_name(g.what.substr(0, g.what.rfind(':'))) + "'s air follow its gas";
+		} else if (family == "valve:" || family == "cap:" || family == "collar:") {
 			const double open = std::atof(g.what.substr(g.what.find('@') + 1).c_str());
-			const std::string what = family == "cap:" ? "'s tap" : "'s valve";
+			const std::string what = family == "cap:" ? "'s tap" : family == "collar:" ? "'s air collar" : "'s valve";
 			s = open <= 0.0 ? "Close " + item_name(g.what) + what : "Open " + item_name(g.what) + what + " to " + std::to_string(static_cast<int>(std::lround(open * 100.0))) + " %";
 		} else if (family == "stir:") {
 			s = "Stir " + item_name(g.what);

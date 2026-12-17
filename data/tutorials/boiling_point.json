@@ -250,10 +250,10 @@
 			"why": "Its line is not quite flat: the steam that leaves is pure water and the salt stays behind, so the solution grows stronger and boils higher still. The water's line stays flat.",
 			"checks": [
 				{
-					"text": "the solution above 101 C",
+					"text": "the solution above 101.2 C",
 					"when": {
 						"item": "solution",
-						"above_c": 101
+						"above_c": 101.2
 					}
 				}
 			]
@@ -296,7 +296,7 @@
 			"label": "how much higher the solution boils",
 			"unit": "K",
 			"truth": "0.96",
-			"answer": "held(solution.celsius, 0.005) - held(water.celsius, 0.005)",
+			"answer": "held(solution.celsius, 0.01) - held(water.celsius, 0.01)",
 			"ideal": 0.96,
 			"tolerance": 0.25,
 			"predict": true,
@@ -306,7 +306,7 @@
 			"label": "the ebullioscopic constant from it",
 			"unit": "K kg/mol",
 			"truth": "0.48",
-			"answer": "(held(solution.celsius, 0.005) - held(water.celsius, 0.005)) / (2 * 1.00)",
+			"answer": "(held(solution.celsius, 0.01) - held(water.celsius, 0.01)) / (2 * 1.00)",
 			"ideal": 0.512,
 			"tolerance": 0.12,
 			"why": "The rise over the molality of the particles: sodium chloride is two in water, Na+ and Cl-, so 0.96 K over 2 x 1.00 mol/kg. Water's own constant is 0.512 K kg/mol for an ideal solution; the ions' attraction makes a real salt solution act as a little fewer particles."

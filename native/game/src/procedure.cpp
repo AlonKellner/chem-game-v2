@@ -38,6 +38,11 @@ bool flag(const json &c, const char *key, bool otherwise) {
 	return it != c.end() && it->is_boolean() ? it->get<bool>() : otherwise;
 }
 
+// (Stage 546) which of the centrifuges a command names
+const char *spinner(const json &c) {
+	return c.contains("analytical_ultracentrifuge") ? "analytical_ultracentrifuge" : c.contains("ultracentrifuge") ? "ultracentrifuge" : "centrifuge";
+}
+
 std::string printed(const char *format, double value) {
 	char buffer[64];
 	std::snprintf(buffer, sizeof buffer, format, value);
@@ -50,7 +55,7 @@ constexpr const char *VESSEL_KEYS[] = { "from", "to", "item", "vessel", "over", 
 // kinds of command moved by hand a frame at a time, or set again and again: like ones in a row, naming the same
 // things, are one step (the last's values)
 bool continuous(const std::string &verb, const json &c) {
-	static const char *const KINDS[] = { "plunger", "set", "tune", "thermal", "frame", "probe", "valve", "holder", "move", "supply", "divider", "cap" };
+	static const char *const KINDS[] = { "plunger", "set", "tune", "thermal", "frame", "probe", "valve", "collar", "holder", "move", "supply", "divider", "cap" };
 	if (verb == "pour") {
 		return c.contains("rate");
 	}
@@ -179,6 +184,9 @@ doc::Runs worded(const json &c) {
 	if (verb == "valve") {
 		return { text("set the gas of "), n("burner"), text(" to " + (num(c, "to") ? printed("%.0f%%", *num(c, "to") * 100.0) : str(c, "to"))) };
 	}
+	if (verb == "collar") { // (Stage 523)
+		return { text("set the air of "), n("burner"), text(num(c, "to") ? " to " + printed("%.0f%%", *num(c, "to") * 100.0) : std::string(" to follow its gas")) };
+	}
 	if (verb == "weigh") {
 		return { text("weighed "), n("vessel"), text(" on "), n("balance") };
 	}
@@ -195,25 +203,29 @@ doc::Runs worded(const json &c) {
 		return { text("took the cuvette out of "), n("spectrophotometer") };
 	}
 	if (verb == "load") { // (Stage 423; Stage 468: or a centrifuge)
-		const char *holder = c.contains("ultracentrifuge") ? "ultracentrifuge" : "centrifuge"; // (Stage 508)
+		const char *holder = spinner(c); // (Stage 508)
 		return c.contains(holder) ? doc::Runs{ text("loaded "), n("item"), text(" into "), n(holder) } : doc::Runs{ text("stood "), n("item"), text(" in "), n("rack") };
 	}
 	if (verb == "unload") {
-		const char *holder = c.contains("ultracentrifuge") ? "ultracentrifuge" : c.contains("centrifuge") ? "centrifuge" : "rack";
+		const char *holder = c.contains("rack") ? "rack" : spinner(c);
 		if (c.contains("item")) {
 			return { text("took "), n("item"), text(" out of "), n(holder) };
 		}
 		return { text("took a tube out of "), n(holder) };
 	}
 	if (verb == "lid") { // (Stage 468)
-		return { text(c.value("open", false) ? "opened the lid of " : "shut the lid of "), n(c.contains("ultracentrifuge") ? "ultracentrifuge" : "centrifuge") };
+		return { text(c.value("open", false) ? "opened the lid of " : "shut the lid of "), n(spinner(c)) };
 	}
 	if (verb == "spin") {
 		const std::optional<double> seconds = num(c, "seconds");
-		return { text("spun "), n(c.contains("ultracentrifuge") ? "ultracentrifuge" : "centrifuge"), text(" at " + printed("%.0f rpm", num(c, "rpm").value_or(0.0)) + (seconds ? " for " + printed("%.0f s", *seconds) : std::string())) };
+		return { text("spun "), n(spinner(c)), text(" at " + printed("%.0f rpm", num(c, "rpm").value_or(0.0)) + (seconds ? " for " + printed("%.0f s", *seconds) : std::string())) };
 	}
 	if (verb == "stop") {
-		return { text("stopped "), n(c.contains("ultracentrifuge") ? "ultracentrifuge" : "centrifuge") };
+		return { text("stopped "), n(spinner(c)) };
+	}
+	if (verb == "scan") { // (Stage 546)
+		const std::optional<double> nm = num(c, "nm"), mm = num(c, "mm");
+		return { text("set the scan of "), n("analytical_ultracentrifuge"), text((nm ? printed(" to %.0f nm", *nm) : std::string()) + (mm ? printed(nm ? ", its cursor to %.1f mm" : "'s cursor to %.1f mm", *mm) : std::string())) };
 	}
 	if (verb == "tune") {
 		return { text("set "), n("spectrophotometer"), text(" to " + printed("%.0f nm", num(c, "nm").value_or(0.0))) };

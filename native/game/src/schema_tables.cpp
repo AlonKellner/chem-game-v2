@@ -184,7 +184,9 @@ const Object &item() {
 	static const Object burner{ .name = "a burner",
 		.keys = {
 			K("celsius", NUMBER).req().u("C").d("its flame's temperature"),
-			K("conductance", NUMBER).req().u("W/K").d("its conductance to what it heats, the valve open"),
+			K("conductance", NUMBER).req().u("W/K").d("its conductance to what it heats, the valve open: with its gas's burning off (the knob burner.gas), its flame a body at `celsius`"),
+			K("gas_ml_min", NUMBER).u("mL/min").d("(Stage 514) its gas, methane, its valve wide open; none: a laboratory Bunsen's (data/flame.json)"),
+			K("collar", NUMBER).in(0, 1).d("(Stage 523) its air collar's opening; none: its air follows its valve"),
 		} };
 	static const Object spirit{ .name = "a spirit burner",
 		.keys = {
@@ -214,6 +216,12 @@ const Object &item() {
 	static const Object rack{ .name = "a test-tube rack" }; // (Stage 423)
 	static const Object centrifuge{ .name = "a bench centrifuge" }; // (Stage 468)
 	static const Object ultracentrifuge{ .name = "a benchtop ultracentrifuge", .keys = { K("celsius", NUMBER).u("C").d("(Stage 508) its chamber's temperature, 0 to 40 (none: 20)") } };
+	static const Object analytical{ .name = "an analytical ultracentrifuge",
+		.keys = {
+			K("celsius", NUMBER).u("C").d("(Stage 546) its chamber's temperature, 0 to 40 (none: 20)"),
+			K("nm", NUMBER).u("nm").d("its scan's wavelength at the start, 380 to 780 (none: 542)"),
+			K("mm", NUMBER).u("mm").d("the radius its scan's cursor reads at the start, 57.5 to 72 (none: 65)"),
+		} };
 	static const Object refractometer{ .name = "an Abbe refractometer" }; // (Stage 474)
 	static const Object density_meter{ .name = "a portable density meter" }; // (Stage 474)
 	static const Object supply{ .name = "a bench supply",
@@ -251,6 +259,7 @@ const Object &item() {
 			{ "refractometer", &refractometer },
 			{ "density_meter", &density_meter },
 			{ "ultracentrifuge", &ultracentrifuge },
+			{ "analytical_ultracentrifuge", &analytical },
 		},
 		.doc = "an item of equipment (GAME_SPEC §13), by its kind" };
 	return o;
@@ -493,6 +502,7 @@ const Object &command() {
 			K("rack", STRING).d("the rack (one of a rack and a centrifuge)"),
 			K("centrifuge", STRING).d("(Stage 468) or the centrifuge, its lid open: a centrifuge tube held in its rotor"),
 			K("ultracentrifuge", STRING).d("(Stage 508) or the ultracentrifuge, its lid open: an ultracentrifuge tube in a bucket of its rotor"),
+			K("analytical_ultracentrifuge", STRING).d("(Stage 546) or the analytical ultracentrifuge, its lid open: a sector cell in a hole of its rotor"),
 			K("item", STRING).req().d("the vessel stood in it"),
 			K("place", INTEGER).d("its place, from 1 (none: a rack's first free one; a centrifuge's free one that balances its load best, Stage 474)"),
 		} };
@@ -501,6 +511,7 @@ const Object &command() {
 			K("rack", STRING).d("the rack (one of a rack and a centrifuge)"),
 			K("centrifuge", STRING).d("(Stage 468) or the centrifuge, its lid open"),
 			K("ultracentrifuge", STRING).d("(Stage 508) or the ultracentrifuge, its lid open"),
+			K("analytical_ultracentrifuge", STRING).d("(Stage 546) or the analytical ultracentrifuge, its lid open"),
 			K("place", INTEGER).d("the place whose vessel is set beside it, from 1"),
 			K("item", STRING).d("or the vessel"),
 		} };
@@ -508,17 +519,26 @@ const Object &command() {
 		.keys = {
 			K("centrifuge", STRING).d("the centrifuge (one of a centrifuge and an ultracentrifuge)"),
 			K("ultracentrifuge", STRING).d("(Stage 508) or the ultracentrifuge"),
+			K("analytical_ultracentrifuge", STRING).d("(Stage 546) or the analytical ultracentrifuge"),
 			K("open", BOOL).req().d("its lid opened (only while its rotor is still) or shut"),
 		} };
 	static const Object spin{ .name = "spin",
 		.keys = {
 			K("centrifuge", STRING).d("the centrifuge, its lid shut and its rotor still (one of a centrifuge and an ultracentrifuge)"),
 			K("ultracentrifuge", STRING).d("(Stage 508) or the ultracentrifuge"),
-			K("rpm", NUMBER).req().u("rpm").d("its speed: a centrifuge's 500 to 4000 in steps of 100, an ultracentrifuge's 5000 to 50000 in steps of 1000 (data/centrifuges.json)"),
+			K("analytical_ultracentrifuge", STRING).d("(Stage 546) or the analytical ultracentrifuge"),
+			K("rpm", NUMBER).req().u("rpm").d("its speed: a centrifuge's 500 to 4000 in steps of 100, an ultracentrifuge's 5000 to 50000 in steps of 1000, an analytical one's 3000 to 60000 (data/centrifuges.json)"),
 			K("seconds", NUMBER | NUL).u("s").d("its timer from its start, 60 to 5940, an ultracentrifuge's to 359940 (none: continuous)"),
 		} };
 	static const Object stop{ .name = "stop", .keys = { K("centrifuge", STRING).d("the centrifuge: it runs down, braked (one of a centrifuge and an ultracentrifuge)"),
-			K("ultracentrifuge", STRING).d("(Stage 508) or the ultracentrifuge") } };
+			K("ultracentrifuge", STRING).d("(Stage 508) or the ultracentrifuge"),
+			K("analytical_ultracentrifuge", STRING).d("(Stage 546) or the analytical ultracentrifuge") } };
+	static const Object scan{ .name = "scan", // (Stage 546)
+		.keys = {
+			K("analytical_ultracentrifuge", STRING).req().d("the analytical ultracentrifuge"),
+			K("nm", NUMBER).u("nm").d("its scan's wavelength, 380 to 780 (none: as it is)"),
+			K("mm", NUMBER).u("mm").d("the radius its cursor reads, 57.5 to 72 (none: as it is)"),
+		} };
 	static const Object sample{ .name = "sample", // (Stage 474)
 		.keys = {
 			K("refractometer", STRING).d("the refractometer: three drops on its prism (one of a refractometer and a density meter)"),
@@ -553,6 +573,11 @@ const Object &command() {
 		.keys = {
 			K("burner", STRING).req().d("a gas burner"),
 			K("to", NUMBER).req().in(0, 1).d("its opening"),
+		} };
+	static const Object collar{ .name = "collar",
+		.keys = {
+			K("burner", STRING).req().d("(Stage 523) a Bunsen"),
+			K("to", NUMBER | NUL).req().in(0, 1).d("its air's opening, its gas's apart; null: its air with its gas again, as it opens"),
 		} };
 	static const Object light{ .name = "light", .keys = { K("burner", STRING).req().d("(Stage 124) a spirit burner") } };
 	static const Object snuff{ .name = "snuff", .keys = { K("burner", STRING).req().d("a spirit burner") } };
@@ -817,6 +842,7 @@ const Object &command() {
 			{ "unload", &unload },
 			{ "lid", &lid },
 			{ "spin", &spin },
+			{ "scan", &scan },
 			{ "stop", &stop },
 			{ "sample", &sample },
 			{ "empty", &empty },
@@ -826,6 +852,7 @@ const Object &command() {
 			{ "tare", &tare },
 			{ "flame_test", &flame_test },
 			{ "valve", &valve },
+			{ "collar", &collar },
 			{ "light", &light },
 			{ "snuff", &snuff },
 			{ "stir", &stir },
@@ -990,6 +1017,8 @@ const Object &condition() {
 			K("broken", BOOL).d("an invariant failed"),
 			K("valve_at_least", NUMBER).d("a burner's valve at least this"),
 			K("valve_at_most", NUMBER).d("at most this"),
+			K("collar_at_least", NUMBER).d("(Stage 523) a Bunsen's air open at least this (its collar's, or its valve's while it follows)"),
+			K("collar_at_most", NUMBER).d("at most this"),
 			K("above_c", NUMBER).u("C").d("it is hotter than this"),
 			K("below_c", NUMBER).u("C").d("it is colder than this"),
 			K("liquid_above_ml", NUMBER).u("mL").d("it holds more liquid than this"),

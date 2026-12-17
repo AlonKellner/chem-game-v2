@@ -2,6 +2,7 @@
 #include "ui_kinds.hpp"
 #include "chem/math.hpp"
 #include "chem/quantity.hpp"
+#include "lab/scan.hpp"
 #include "lab/reasons.hpp"
 
 namespace lab {
@@ -320,6 +321,22 @@ auto Ui::Impl::valve_rect(int index, Rect &r) const -> bool {
 	return true;
 }
 
+auto Ui::Impl::collar_rect(int index, Rect &r) const -> bool {
+	if (!view.items[static_cast<size_t>(index)].gas || !valve_rect(index, r)) {
+		return false;
+	}
+	r.y += 30;
+	return true;
+}
+
+auto Ui::Impl::collar_follow_rect(int index, Rect &r) const -> bool {
+	if (!collar_rect(index, r)) {
+		return false;
+	}
+	r = Rect{ r.x + r.w + 52, r.y - 4, 72, 26 };
+	return true;
+}
+
 auto Ui::Impl::spectro_buttons(int index) const -> std::vector<std::pair<std::string, Rect>> {
 	std::vector<std::pair<std::string, Rect>> out;
 	Rect slider;
@@ -387,6 +404,56 @@ auto Ui::Impl::spin_rects(int index, SpinControls &r) const -> bool {
 	r.faster = Rect{ READOUT.x + 176, top + 40, 30, 30 };
 	r.shorter = Rect{ READOUT.x + 236, top + 40, 30, 30 };
 	r.longer = Rect{ READOUT.x + 396, top + 40, 30, 30 };
+	return true;
+}
+
+auto Ui::Impl::scanning() const -> int {
+	if (selected < 0 || selected >= static_cast<int>(view.items.size()) || notebook_open || notices_open || draft.edit != Draft::None) {
+		return -1;
+	}
+	const ItemView &v = view.items[static_cast<size_t>(selected)];
+	return kind_takes(v.kind, "scan") && v.place == "bench" ? selected : -1;
+}
+
+auto Ui::Impl::scan_rects(int index, ScanControls &r) const -> bool {
+	if (index < 0 || index != scanning()) {
+		return false;
+	}
+	const float top = SCAN.y + 10;
+	r.shorter = Rect{ SCAN.x + 60, top, 30, 30 };
+	r.longer = Rect{ SCAN.x + 180, top, 30, 30 };
+	r.inner = Rect{ SCAN.x + 260, top, 30, 30 };
+	r.outer = Rect{ SCAN.x + 390, top, 30, 30 };
+	r.plot = Rect{ SCAN.x + 60, top + 60, 440, 170 }; // (the cell as seen through its windows over it)
+	return true;
+}
+
+// (Stage 546) a press on an analytical ultracentrifuge's scan: true where it was one of its controls
+auto Ui::Impl::press_scan(int i, float x, float y) -> bool {
+	ScanControls r;
+	if (!scan_rects(i, r)) {
+		return false;
+	}
+	const ItemView &v = view.items[static_cast<size_t>(i)];
+	const scan::Model &s = scan::model();
+	if (r.shorter.has(x, y) || r.longer.has(x, y)) {
+		const bool less = r.shorter.has(x, y);
+		if (allowed_click("beam:" + v.id + (less ? ":-" : ":+"))) {
+			act({ { "do", "scan" }, { v.kind, v.id }, { "nm", std::clamp(v.nm + (less ? -1.0 : 1.0), s.first_nm, s.last_nm) } });
+		}
+	} else if (r.inner.has(x, y) || r.outer.has(x, y)) {
+		const bool less = r.inner.has(x, y);
+		if ((guided() && asks_click("scan:" + v.id + "@")) || allowed_click("scan:" + v.id + (less ? ":-" : ":+"))) {
+			act({ { "do", "scan" }, { v.kind, v.id }, { "mm", std::clamp(std::round(10.0 * v.scan.mm + (less ? -1.0 : 1.0)) / 10.0, s.inner_mm, s.outer_mm) } });
+		}
+	} else if (r.plot.has(x, y)) {
+		const double mm = std::round(10.0 * (s.inner_mm + (s.outer_mm - s.inner_mm) * static_cast<double>((x - r.plot.x) / r.plot.w))) / 10.0;
+		if (allowed_click("scan:" + v.id + "@")) { // (a step that asks for a radius takes any: its answer reads the one it was)
+			act({ { "do", "scan" }, { v.kind, v.id }, { "mm", mm } });
+		}
+	} else {
+		return SCAN.has(x, y); // (the panel, not the bench under it)
+	}
 	return true;
 }
 

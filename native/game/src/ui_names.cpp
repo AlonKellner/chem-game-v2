@@ -2,6 +2,7 @@
 // each family's from what the screen holds, and the name of what is at a place: the smallest area holding it of the
 // first tier (a control before an item, an item before the bench's squares and the cabinet), a valued name's value read
 // back from the place.
+#include "lab/scan.hpp"
 #include "ui_impl.hpp"
 #include "chem/math.hpp"
 
@@ -210,7 +211,10 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 				     "outlet:", "probe:", "holder:", "flame:", "frame:", "lens:", "plunger:", "screen:", "hold:", "free:", "lid:", "spin:", "unload:", "wipe:" }) {
 			add(f + id);
 		}
-		for (const char *f : { "rpm:", "timer:" }) { // (Stage 468) a centrifuge's speed and timer
+		if (ScanControls scan; scan_rects(i, scan)) { // (Stage 546) an analytical ultracentrifuge's plot: its cursor
+			add("scan:" + id + "@65");
+		}
+		for (const char *f : { "rpm:", "timer:", "beam:", "scan:" }) { // (Stage 468) a centrifuge's speed and timer; (Stage 546) its scan
 			add(f + id + ":+");
 			add(f + id + ":-");
 		}
@@ -220,6 +224,10 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 		}
 		if (spectro_buttons(i).empty()) {
 			add((it.kind == "vessel" ? "cap:" : "valve:") + id + "@0");
+			if (it.gas) { // (Stage 523)
+				add("collar:" + id + "@0");
+				add("collar:" + id + ":follow");
+			}
 		} else {
 			add("nm:" + id + "@" + text_of("%g", spectro::model().first_nm)); // (a spectrophotometer's slider: its wavelength)
 		}
@@ -343,6 +351,9 @@ auto Ui::Impl::name_at(float x, float y, std::string_view begun) const -> std::s
 		const Rect s = pour_slider();
 		return "panel:slider@" + share_text((x - s.x) / s.w);
 	}
+	if (family == "collar:" && at != std::string::npos && collar_rect(item_index(id), r)) {
+		return family + id + "@" + share_text(static_cast<double>(x - r.x) / r.w);
+	}
 	if ((family == "valve:" || family == "cap:" || family == "nm:") && at != std::string::npos && valve_rect(item_index(id), r)) {
 		const double u = static_cast<double>(x - r.x) / r.w;
 		if (family == "nm:") {
@@ -350,6 +361,10 @@ auto Ui::Impl::name_at(float x, float y, std::string_view begun) const -> std::s
 			return "nm:" + id + "@" + text_of("%.0f", nm);
 		}
 		return family + id + "@" + share_text(u);
+	}
+	if (ScanControls scan; family == "scan:" && at != std::string::npos && scan_rects(item_index(id), scan)) { // (Stage 546)
+		const scan::Model &s = scan::model();
+		return "scan:" + id + "@" + text_of("%.1f", s.inner_mm + (s.outer_mm - s.inner_mm) * std::clamp(static_cast<double>((x - scan.plot.x) / scan.plot.w), 0.0, 1.0));
 	}
 	if (point && family == "item:") {
 		// a place within the item, in its own frame (as a probe is put there): the nearest of a grid, a hundredth

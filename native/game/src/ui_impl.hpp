@@ -339,6 +339,7 @@ constexpr int DRAWN_KINDS = 6; // the signal parts the cabinet holds (Stage 241:
 constexpr const char *SPEEDS_NAMED[] = { "gentle", "normal", "fast" }; // a controller's (§13.3, Stage 26)
 constexpr Rect NOTICES{ 1400, 64, 520, 700 }; // the notices, over the readout (§13.4)
 constexpr Rect DEBUG{ 1400, 64, 520, 1016 }; // the debug panel, over the readout (§13.6)
+constexpr Rect SCAN{ 860, 64, 530, 330 }; // (Stage 546) an analytical ultracentrifuge's scan, while it is chosen: where the notebook opens over it
 constexpr Rect NOTEBOOK{ 860, 64, 530, 1010 }; // the notebook (Stage 54), over the bench's right: beside the readout and a report
 constexpr Comparison::Op OPS[] = { Comparison::Above, Comparison::Below, Comparison::AtLeast, Comparison::AtMost, Comparison::Reaches, Comparison::Between, Comparison::Outside };
 constexpr const char *OP_KEYS[] = { "above", "below", "at_least", "at_most", "reaches", "between", "outside" };
@@ -888,7 +889,7 @@ struct Ui::Impl {
 	std::map<std::string, Picture> spectro_shows; // each spectrophotometer's two displays, "<id>:a" and "<id>:nm" (Stage 55)
 	std::map<std::string, std::array<double, 401>> flame_glows; // (Stage 82) each lit burner's metals' light, by its id
 	struct FlameField { // (Stage 313) each lit burner's flame's field, at its parameter, and its hash
-		double param = -1.0;
+		flame_field::Point param{ -1.0 };
 		double gap = -1.0; // (Stage 320) its floor's gap (0: none)
 		uint64_t hash = 0;
 		flame_field::Field field;
@@ -1124,6 +1125,7 @@ struct Ui::Impl {
 	float stream_reach(int index) const; // (the vessel in hand: by `reach_cm`)
 	static constexpr double STREAM_PI = 3.14159265358979323846;
 	int valve_drag = -1; // the burner whose valve is being turned
+	bool collar_drag = false; // (Stage 523) its air collar, not its valve
 	// (Stage 79) the syringe whose plunger's handle is held (a physical control on the bench: dragged along its barrel,
 	// the hand pulls the plunger toward the pointer), and how far the handle's middle stood from the pointer when held
 	int plunging = -1;
@@ -1773,7 +1775,16 @@ struct Ui::Impl {
 	// the readout's "+": a reading of the chosen item into the notebook (Stage 54)
 	std::vector<std::pair<std::string, Rect>> record_buttons() const;
 	static std::string record_name(const std::string &what) {
-		return what == "celsius" ? "+ T" : what == "ph" ? "+ pH" : what == "us_cm" ? "+ uS/cm" : what == "reads_g" ? "+ mass" : what == "kpa" ? "+ kPa" : what == "absorbance" ? "+ A" : what == "cloud_ml" ? "+ cloud" : "+ mL";
+		// (Stage 546: each by its own name: a multimeter's volts, a rotor's speed and an index all said mL)
+		static constexpr std::pair<const char *, const char *> NAMES[] = { { "celsius", "+ T" }, { "reading_c", "+ T" }, { "ph", "+ pH" }, { "us_cm", "+ uS/cm" }, { "reads_g", "+ mass" },
+			{ "kpa", "+ kPa" }, { "absorbance", "+ A" }, { "volts", "+ V" }, { "amps", "+ A" }, { "nm", "+ nm" }, { "rpm", "+ rpm" }, { "nd", "+ index" }, { "g_cm3", "+ density" },
+			{ "front_mm", "+ front" }, { "spread_mm", "+ spread" }, { "scan_mm", "+ radius" }, { "cloud_ml", "+ cloud" } };
+		for (const auto &[its, name] : NAMES) {
+			if (what == its) {
+				return name;
+			}
+		}
+		return "+ mL";
 	}
 
 	// ---- the debug panel (§13.6): the selected item from the inside
@@ -1942,10 +1953,10 @@ struct Ui::Impl {
 	// top, a spirit burner's wick, Stage 124), at the bench's scale (its drawn width 56 px at 1x, a spirit burner's 40:
 	// Stage 134) times its look's `drawn`; and pixels a metre there
 	static float flame_px_m(const Rect &r, const ItemView &v);
-	// its ladder (data/flame.json "field") and where on it: a Bunsen's valve, a spirit burner's burning (to 0.5 % of its
+	// its ladder (data/flame.json "field") and where on it: a Bunsen's valve and collar (Stage 523), a spirit burner's burning (to 0.5 % of its
 	// wick's rate: a step's burning moves by less, and a pixel keeps its history while its flame is the same)
 	static const char *flame_kind(const ItemView &v) { return v.spirit ? "spirit" : "bunsen"; }
-	static double flame_param(const ItemView &v) { return v.spirit ? std::round(v.burning * 200.0) / 200.0 : v.valve; }
+	static flame_field::Point flame_param(const ItemView &v) { return v.spirit ? flame_field::Point(std::round(v.burning * 200.0) / 200.0) : flame_field::Point(v.valve, v.air); }
 	// (Stage 320) under a floor `gap_m` over its bore (0: none): its field there, its box's top the floor
 	static Rect flame_rect(const Rect &r, const ItemView &v, double gap_m = 0.0);
 	// (Stage 124) a spirit burner's cap over its collar
@@ -2135,6 +2146,9 @@ struct Ui::Impl {
 	// a burner's valve, or a vessel's cap set upside down over another (Stage 27): one slider, shut to open; and a
 	// burette's stopcock (Stage 52)
 	bool valve_rect(int index, Rect &r) const;
+	// (Stage 523) a Bunsen's air collar, a slider under its valve's; and the button that gives its air back to its gas
+	bool collar_rect(int index, Rect &r) const;
+	bool collar_follow_rect(int index, Rect &r) const;
 	// a spectrophotometer's wavelength on its slider (Stage 55): 0 its range's first nanometre, 1 its last
 	static double nm_share(double nm) { return (nm - spectro::model().first_nm) / (spectro::model().last_nm - spectro::model().first_nm); }
 	static double nm_at(double share) { return std::round(spectro::model().first_nm + share * (spectro::model().last_nm - spectro::model().first_nm)); }
@@ -2159,6 +2173,16 @@ struct Ui::Impl {
 	std::map<std::string, std::pair<double, double>> spin_set; // each centrifuge's speed (rpm) and timer (s; 0: continuous) chosen
 	std::pair<double, double> spin_chosen(const std::string &id) const;
 	bool press_spin(int index, float x, float y);
+	// (Stage 546, GAME_SPEC §13 analytical ultracentrifuge) its scan, in a panel beside the readout while it is chosen: its
+	// wavelength a nanometre down and up, its cursor a tenth of a millimetre; and the scan itself, a press on it putting the
+	// cursor there. The item whose scan is shown, -1 for none.
+	int scanning() const;
+	struct ScanControls {
+		Rect shorter, longer, inner, outer, plot;
+	};
+	bool scan_rects(int index, ScanControls &r) const;
+	bool press_scan(int index, float x, float y);
+	void paint_scan();
 	// (Stage 474, GAME_SPEC §13 refractometer, density meter) its sample wiped off, or pushed out, while it is selected on
 	// the bench and holds one
 	bool wipe_rect(int index, Rect &r) const;

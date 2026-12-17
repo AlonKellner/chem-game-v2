@@ -44,6 +44,9 @@
         "remainders": {
           "$ref": "#/$defs/save_s_remainders"
         },
+        "fronts": {
+          "type": "array"
+        },
         "flows": {
           "$ref": "#/$defs/save_s_flows"
         },
@@ -339,6 +342,17 @@
           },
           "minItems": 4,
           "maxItems": 4
+        },
+        "feeds": {
+          "type": "array",
+          "items": {
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 2
         }
       },
       "required": [
@@ -687,7 +701,8 @@
             "centrifuge",
             "refractometer",
             "density_meter",
-            "ultracentrifuge"
+            "ultracentrifuge",
+            "analytical_ultracentrifuge"
           ]
         },
         "place": {
@@ -808,6 +823,17 @@
         "spirit": {
           "$ref": "#/$defs/item_s_spirit"
         },
+        "gas": {
+          "$ref": "#/$defs/item_s_gas"
+        },
+        "gas_heat": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
         "spirit_heat": {
           "type": "array",
           "items": {
@@ -818,6 +844,9 @@
         },
         "flame_load": {
           "type": "array"
+        },
+        "collar": {
+          "type": "string"
         },
         "retired": {
           "type": "boolean"
@@ -1009,6 +1038,14 @@
         "holder_c": {
           "type": "string"
         },
+        "scan": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
         "lid_open": {
           "type": "boolean"
         },
@@ -1127,6 +1164,49 @@
         "radiant_fraction",
         "struck",
         "capped"
+      ],
+      "additionalProperties": false
+    },
+    "item_s_gas": {
+      "type": "object",
+      "description": "item's gas",
+      "properties": {
+        "main": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "ideal": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "feed": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "air": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "plume": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "radiates": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "ml_min": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "main",
+        "ideal",
+        "feed",
+        "air",
+        "plume",
+        "radiates",
+        "ml_min"
       ],
       "additionalProperties": false
     },

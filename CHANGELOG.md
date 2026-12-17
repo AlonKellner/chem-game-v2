@@ -9,6 +9,60 @@
   - Solids tipped in, rained down or poured are heaps, as they were.
   - No instrument reads otherwise in any experiment, within its resolution.
 
+## 0.555.1 (2026-12-15, Stage 523; a Bunsen's gas and air apart)
+
+- `docs/TDD_523_GAS_AND_AIR.md` (T-BURN-4, R-BURN-3 in part; GAME_SPEC §12.5 "Gas and air apart", §13 "The Bunsen
+  burner"). One slider opened a Bunsen's gas and its air together.
+  - **It has two now**: its valve, the gas, and "air", the collar at its foot. Gas sets the flame's size, air its colour:
+    the same gas burns tall and yellow with its air shut, short and blue with it open. A yellow flame gives more of its
+    heat to the room as light and less to what stands over it.
+  - **Until its collar is turned its air goes with its gas**, as before, and a button gives it back: no bench, journal,
+    save or record changes.
+  - The air a jet draws in keeps its share of the gas as the gas is turned down (measured: the Bureau of Standards,
+    1921), so the collar alone sets the mixture.
+  - A command (`collar`), a quantity and a tutorial's conditions; by the arrows, typed, and read out.
+  - The dark specks by a flame's corners under a flask are gone (there since Stage 320): a rounding slip where a flame is
+    mixed from two solved gaps.
+
+## 0.555.0 (2026-12-17, Stage 555; alum's drying in little over half the work)
+
+- `docs/TDD_555_FILMS_SOLVED_ONCE.md` (GAME_SPEC §7, §8). The lab is as it was: every digest, record and session.
+  - **Alum's play to the end of its drying takes 45 % less computing.**
+  - A drying film of a few micrograms was solved eight times a step, going round to where it began each time.
+  - A crystal in its last film was asked each step what dissolving all of it would do, a question the solver gave up on.
+
+## 0.552.6 (2026-12-16, Stage 546; a protein weighed by spinning it: an analytical ultracentrifuge)
+
+- `docs/TDD_546_SCANNED_WHILE_IT_SPINS.md` (GAME_SPEC §6 A front kept inside a layer, §13 analytical_ultracentrifuge, §18
+  FR1, §20; T-SEP-10 part 2, R-SEP-2, R-SEP-4, R-SEP-5, R-SEP-6).
+  - **An analytical ultracentrifuge**, a Beckman Coulter Optima XL-A with its rotor An-60 Ti: 60,000 rpm, 290,000 × g, and its
+    sector cells. It scans the cell in its first place while it spins: the absorbance against the distance from the axis, the
+    boundary's radius and spread, and the cell as it looks through its windows.
+  - **Haemoglobin**, red, its mass, volume, diffusion and colour each from its source. Its speed in a field is not given to
+    the game: it comes out at 4.0 S, where 4.2 is measured.
+  - **A solute's front** is kept down a column by Lamm's equation, so a protein's boundary moves, sharpens at the foot and
+    blurs as a real one does, the same at any speed of the clock.
+  - **Two experiments, year 3:** `sedimentation_velocity`, haemoglobin's mass from its boundary's speed and spread; and
+    `sedimentation_equilibrium`, its mass from where it rests after two days.
+  - The readout's "+" buttons name what they record: a multimeter's volts and a rotor's speed said mL.
+
+## 0.552.5 (2026-12-15, Stage 514; a Bunsen burns its gas)
+
+- `docs/TDD_514_BUNSEN_BURNS.md` (T-BURN-3, R-BURN-2; GAME_SPEC §7 "A gas burner's flame", §13 "The Bunsen burner", H11,
+  BF1). The Bunsen was a body at 1927 °C that burned nothing and heated a crucible as hard as a litre beaker.
+  - **It burns methane** (a species now, its burning a reaction) with the room's oxygen, its carbon dioxide and steam
+    into the room: 951 W wide open, a third of it a fifth open, each step's gas as it comes, at any pace.
+  - **What stands over it takes a share** of its burnt gas's heat by how wide it is and how hard the flame blows: wide
+    open a crucible 180 W, a 250 mL beaker 410 W, a litre's 560 W (475 W each before). The rest is its plume's and its
+    light's, all accounted for.
+  - **A low flame is livelier**: a real Bunsen turns down to a fifth of its gas, no further. The demo warms its acid
+    and puts the flame out (two steps more, and more water to distil); the solubility curve has a micro-burner, its
+    valve 30 to 90 % open where it was 0.46 to 0.97 %.
+  - The knob H11 off, the flame is the body it was.
+  - The records of the 29 Bunsen experiments and the two sessions moved, approved by the user on 2026-12-15: no report's answer by more than a
+    part of its tolerance.
+- A reaction that goes on is no longer said to have stopped, and begun again, where a wait ends in the middle of it.
+
 ## 0.552.4 (2026-12-16, Stage 548; a speck of liquid is no wet vessel)
 
 - `docs/TDD_548_SPECKS_OF_LIQUID.md` (R-CORE-1; GAME_SPEC §6, §13). A vessel boiled dry is dry, though a few molecules of

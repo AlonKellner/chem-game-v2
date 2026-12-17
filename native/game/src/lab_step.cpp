@@ -124,7 +124,14 @@ auto Lab::Impl::detect(bool quiet) -> void {
 					const std::string says = n != nullptr && !n->says.empty() ? std::string(n->says) : std::string(reaction.id()) + " began";
 					note(static_cast<Notice::Level>(n != nullptr ? n->level : 0), x.id, x.id + ": " + says);
 				}
-			} else if (on && mol < 1e-9) {
+			} else if (on == 1 && mol < 1e-9) {
+				// (Stage 514) nothing in this reading: it has stopped if the next says so too. A step that a command's end
+				// cut short can be a reading of its own, and next to nothing moves in it whatever goes on: its time is
+				// short, and what the long step before it took too much is paid back from it first (GAME_SPEC §7)
+				on = 2;
+			} else if (on == 2 && mol >= 1e-9) {
+				on = 1;
+			} else if (on == 2) {
 				on = 0;
 				if (!quiet) {
 					std::string name(reaction.id());
@@ -528,6 +535,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	set_outlets();
 	set_exchanges();
 	set_spirits(); // (Stage 124)
+	set_burners(); // (Stage 514)
 	set_brims(); // (Stage 264: after the pours and outlets, whose rates come into it)
 	set_walls();
 	set_facings(); // (Stage 71) what stands in another, ring by layer
@@ -569,6 +577,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	follow_thermometers();
 	fade_flames(); // (Stage 82)
 	follow_spirits(); // (Stage 302)
+	follow_burners(); // (Stage 514)
 	follow_loggers();
 	relieve_pressure(); // its ledger empty: a burst takes its edges off (Stage 28)
 	if (!trials.empty()) {

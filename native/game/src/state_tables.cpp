@@ -2,6 +2,7 @@
 // its state, once. A field added to a struct of the lab's state is declared here (or named derived, with what makes
 // it again as a lab loads), so a save writes and reads it with no other edit.
 #include "state_tables.hpp"
+#include "chem/lamm.hpp"
 #include "lab/declared.hpp"
 
 #include <algorithm>
@@ -304,6 +305,24 @@ Record<Item> make_item_record() {
 		};
 		f.push_back(std::move(spirit));
 	}
+	{
+		// (Stage 514) a Bunsen that burns its gas is one where its record is
+		Field<Item> gas = object<Item>("gas",
+			{ ref<Item>("main", IN(gas.main)), ref<Item>("ideal", IN(gas.ideal)), ref<Item>("feed", IN(gas.feed)), ref<Item>("air", IN(gas.air)), ref<Item>("plume", IN(gas.plume)),
+				ref<Item>("radiates", IN(gas.radiates)), num<Item>("ml_min", IN(gas.ml_min)) });
+		gas.when([](const Item &x) { return x.gas.on; }).since(514);
+		gas.members.push_back("gas.on");
+		gas.get = [get = gas.get](const json &j, Item &x, const Ctx &ctx) {
+			x.gas.on = true;
+			return get(j, x, ctx);
+		};
+		f.push_back(std::move(gas));
+	}
+	f.push_back(tuple<Item>("gas_heat", { num<Item>("released", IN(gas.released_j)), num<Item>("vessel", IN(gas.vessel_j)), num<Item>("plume", IN(gas.plume_j)),
+										num<Item>("light", IN(gas.light_j)) })
+			.when([](const Item &x) { return x.gas.released_j != 0.0 || x.gas.vessel_j != 0.0 || x.gas.plume_j != 0.0 || x.gas.light_j != 0.0; })
+			.since(514)
+			.not_digested());
 	// (Stage 302) a spirit burner's account of its heat, J: written where any is
 	f.push_back(tuple<Item>("spirit_heat", { num<Item>("released", IN(spirit.released_j)), num<Item>("vessel", IN(spirit.vessel_j)), num<Item>("plume", IN(spirit.plume_j)),
 										   num<Item>("light", IN(spirit.light_j)) })
@@ -311,6 +330,7 @@ Record<Item> make_item_record() {
 			.since(302)
 			.not_digested());
 	f.push_back(flame_load());
+	f.push_back(num<Item>("collar", ITEM(collar)).when([](const Item &x) { return x.collar >= 0.0; })); // (Stage 523) a Bunsen's air set apart from its gas
 
 	// out of the world (Stage 61); poured (Stage 47); standing in a vessel (Stage 71); its wall (Stage 53)
 	f.push_back(truth<Item>("retired", ITEM(retired)).since(61));
@@ -409,6 +429,8 @@ Record<Item> make_item_record() {
 			.when([](const Item &x) { return is(x, Kind::Spectro); })
 			.since(55));
 	f.push_back(num<Item>("holder_c", ITEM(holder_c)).when([](const Item &x) { return is(x, Kind::Spectro) && std::isfinite(x.holder_c); }).since(56));
+	// (Stage 546) an analytical ultracentrifuge's scan: its wavelength, its cursor's radius
+	f.push_back(tuple<Item>("scan", { num<Item>("nm", ITEM(nm)), num<Item>("mm", ITEM(scan_mm)) }).when([](const Item &x) { return is(x, Kind::Analytical); }).since(546));
 	// (Stage 468, GAME_SPEC §13 centrifuge) a centrifuge's lid, and its run: its speed set, its timer and its stop (s from
 	// its start), whether it coasts, the tick it started; a tube it holds, its windage's edge
 	f.push_back(truth<Item>("lid_open", ITEM(lid_open)).when([](const Item &x) { return spins(x.kind); }).since(468));
@@ -908,6 +930,16 @@ Record<chem::Edge> make_edge_record() {
 		};
 		f.push_back(std::move(pump));
 	}
+	{
+		Field<E> feeds = tuple<E>("feeds", { num<E>("mol_s", EDGE(feed)), plain<E>("air", EDGE(feed_air), schema::INTEGER) }); // (Stage 514) a burner's gas
+		feeds.when([](const E &e) { return e.feeds; }).since(514).refused_as("the save holds a burner's feed that is none");
+		feeds.members.push_back("feeds");
+		feeds.get = [get = feeds.get](const json &j, E &e, const Ctx &ctx) {
+			e.feeds = true;
+			return get(j, e, ctx) && e.feed >= 0.0 && e.feed <= 1.0 && e.phases == PHASES_NONE;
+		};
+		f.push_back(std::move(feeds));
+	}
 	f.push_back(derived<E>({ "tube" }, "a tube's own edge: marked again as its tubing is adopted (Stage 95, 97)"));
 	return Record<E>("edge", std::move(f));
 }
@@ -996,6 +1028,40 @@ Record<SavedLab> make_saved_record() {
 				.since(116) })
 			.always()
 			.req());
+	f.push_back(custom<L>(
+			"fronts", { "fronts" }, schema::ARRAY, [](const L &l) { return !l.fronts.empty(); },
+			[](const L &l, const Ctx &) {
+				json out = json::array();
+				for (const L::Front &f : l.fronts) {
+					json share = json::array();
+					for (const double s : f.share) {
+						share.push_back(bits(s));
+					}
+					out.push_back({ f.top, f.species, std::move(share) });
+				}
+				return out;
+			},
+			[](const json &j, L &l, const Ctx &) {
+				if (!j.is_array()) {
+					return false;
+				}
+				for (const json &f : j) {
+					if (!f.is_array() || f.size() != 3 || !f.at(0).is_number_integer() || !f.at(1).is_number_integer() || !f.at(2).is_array() || f.at(2).size() != chem::lamm::PARTS) {
+						return false;
+					}
+					L::Front front{ f.at(0).get<int32_t>(), f.at(1).get<int32_t>(), {} };
+					for (const json &s : f.at(2)) {
+						double share = 0.0;
+						if (!from_bits(s, share) || !(share >= 0.0)) {
+							return false;
+						}
+						front.share.push_back(share);
+					}
+					l.fronts.push_back(std::move(front));
+				}
+				return true;
+			})
+			.since(546));
 	f.push_back(object<L>("flows",
 		{ plain<L>("energy", IN(flows.energy), schema::ARRAY), nums<L>("grams", IN(flows.grams)), plain<L>("extent", IN(extent), schema::ARRAY),
 			plain<L>("reactions", IN(flows.reactions), schema::UNSIGNED) })

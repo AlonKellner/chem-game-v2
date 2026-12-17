@@ -723,6 +723,7 @@ auto Ui::Impl::paint_screen_own() -> void {
 	}
 	paint_readout();
 	paint_notices();
+	paint_scan(); // (Stage 546)
 	paint_notebook();
 	paint_debug();
 	if (panel) {
@@ -1167,7 +1168,7 @@ auto Ui::Impl::box(std::string_view what, Rect &r) const -> bool {
 		r = square_rect(static_cast<int>((x - BENCH.x) / square()), static_cast<int>((y - BENCH.y) / square()));
 		return true;
 	}
-	if (what.substr(0, 6) != "valve:" && what.substr(0, 13) != "panel:slider@" && what.find('@') == std::string::npos) {
+	if (what.substr(0, 6) != "valve:" && what.substr(0, 7) != "collar:" && what.substr(0, 13) != "panel:slider@" && what.find('@') == std::string::npos) {
 		std::vector<Rect> buttons{ pause_rect(), check_rect(), reset_rect(), notebook_button() };
 		// (Stage 54, 55) the notebook's, the readout's "+", a spectrophotometer's, a prediction's and the report's
 		if (notebook_open) {

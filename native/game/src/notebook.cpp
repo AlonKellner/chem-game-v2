@@ -6,6 +6,7 @@
 #include "lab/conditions.hpp"
 #include "lab/glassware.hpp"
 #include "lab/instruments.hpp"
+#include "lab/scan.hpp"
 #include "lab/signals.hpp"
 #include "lab/spectro.hpp"
 #include "lab/tables.hpp"
@@ -91,7 +92,10 @@ std::optional<double> reading(const LabView &view, const Quantity &q, bool &inst
 		}
 		return std::nullopt;
 	}
-	if (q.what == "tap" || q.what == "valve" || q.what == "met" || q.what == "mark_off_ml" || q.what == "nm") {
+	if (q.what == "front_mm" || q.what == "spread_mm") {
+		return measure(view, q); // (Stage 546) read of an analytical ultracentrifuge's scan
+	}
+	if (q.what == "tap" || q.what == "valve" || q.what == "collar" || q.what == "met" || q.what == "mark_off_ml" || q.what == "nm" || q.what == "scan_mm") {
 		instrument = false;
 		return measure(view, q); // what is set, or seen at a glance: not an instrument's reading
 	}
@@ -127,6 +131,9 @@ std::optional<Stated> stated_made(const LabView &view, const Quantity &q, double
 	// an error that is a share of the truth, `share` of it, stated from a reading to `r`: wide enough for any truth
 	// that reading may be of
 	const auto of_truth = [x](double share, double r, double more = 0.0) { return share * (x + more + 0.5 * r) / (1.0 - share); };
+	if (const ItemView *scans = q.what == "absorbance" ? find_item(view, q.item) : nullptr; scans != nullptr && scans->kind == "analytical_ultracentrifuge") { // (Stage 546)
+		return Stated{ "analytical ultracentrifuge", 0.0, scan::model().resolution };
+	}
 	if (q.what == "absorbance") {
 		return Stated{ "spectrophotometer", 0.0, spectro::model().resolution };
 	}

@@ -28,7 +28,7 @@ const Data &data() {
 	static const Data d = data_of(lab::flame::FLAME_JSON);
 	return d;
 }
-Stream bunsen(double valve) { return bunsen(data(), valve); }
+Stream bunsen(Point p) { return bunsen(data(), p.gas, p.air); }
 Stream spirit(double share) { return spirit(data(), share); }
 Rung solve(const Stream &s, double param, double floor_m) { return solve(data(), s, param, floor_m); }
 double quench_share(double from_wall_m) { return quench_share(data(), from_wall_m); }
@@ -74,7 +74,28 @@ const std::vector<Kind> &table() {
 				std::for_each(list.begin(), list.end(), settle);
 			}
 		}
-		return k;
+		// (Stage 523) the sides into their burner, each with the line's rung where the two meet: its first airs' least gas, or
+		// its last's wide open
+		std::vector<Kind> burners;
+		for (Kind &kind : k) {
+			if (kind.toward == 0.0) {
+				burners.push_back(std::move(kind));
+				continue;
+			}
+			Kind &of = burners.back();
+			const auto meet = [&kind](std::vector<Rung> &mine, const std::vector<Rung> &line) {
+				kind.toward < 0.0 ? mine.insert(mine.begin(), line.front()) : mine.insert(mine.end(), line.back());
+			};
+			meet(kind.rungs, of.rungs);
+			for (size_t n = 0; n < kind.floors.size(); ++n) {
+				meet(kind.floors[n], of.floors[n]);
+			}
+			of.sides.push_back(std::move(kind));
+		}
+		for (Kind &kind : burners) {
+			std::sort(kind.sides.begin(), kind.sides.end(), [](const Kind &a, const Kind &b) { return a.toward < b.toward; });
+		}
+		return burners;
 	}();
 	return kinds;
 }
@@ -111,6 +132,13 @@ double Field::total(int c) const {
 
 namespace {
 
+// t of the way from a to b, each by its own share: a + t (b - a) loses a b far dimmer than a (a float's difference), and
+// a cell whose mean was lost while its harmonics were not was drawn at their ratio, a black or cyan speck beside the
+// flame (Stage 523). By shares a mix of lights never under nought is never under nought, each harmonic within twice its mean
+float between(float a, float b, double t) {
+	return static_cast<float>((1.0 - t) * static_cast<double>(a) + t * static_cast<double>(b));
+}
+
 // a list of rungs (by their parameter, rising) read at a parameter
 Field at_rungs(const std::vector<Rung> &r, double param) {
 	Field f;
@@ -140,9 +168,9 @@ Field at_rungs(const std::vector<Rung> &r, double param) {
 	f.half_width_m = a.half_width_m + t * (b.half_width_m - a.half_width_m);
 	f.height_m = a.height_m + t * (b.height_m - a.height_m);
 	for (size_t i = 0; i < f.grid.size(); ++i) {
-		f.grid[i] = static_cast<float>(a.mean[i] + t * (b.mean[i] - a.mean[i]));
+		f.grid[i] = between(a.mean[i], b.mean[i], t);
 		for (size_t w = 0; w < static_cast<size_t>(WAVES); ++w) {
-			f.wave[w][i] = static_cast<float>(a.wave[w][i] + t * (b.wave[w][i] - a.wave[w][i]));
+			f.wave[w][i] = between(a.wave[w][i], b.wave[w][i], t);
 		}
 	}
 	return f;
@@ -154,9 +182,9 @@ Field mixed(const Field &a, const Field &b, double t) {
 	f.half_width_m = a.half_width_m + t * (b.half_width_m - a.half_width_m);
 	f.height_m = a.height_m + t * (b.height_m - a.height_m);
 	for (size_t i = 0; i < f.grid.size(); ++i) {
-		f.grid[i] = static_cast<float>(a.grid[i] + t * (b.grid[i] - a.grid[i]));
+		f.grid[i] = between(a.grid[i], b.grid[i], t);
 		for (size_t w = 0; w < static_cast<size_t>(WAVES); ++w) {
-			f.wave[w][i] = static_cast<float>(a.wave[w][i] + t * (b.wave[w][i] - a.wave[w][i]));
+			f.wave[w][i] = between(a.wave[w][i], b.wave[w][i], t);
 		}
 	}
 	return f;
@@ -164,12 +192,58 @@ Field mixed(const Field &a, const Field &b, double t) {
 
 } // namespace
 
-Field at(const Kind &k, double param) {
-	return at_rungs(k.rungs, param);
+namespace {
+
+// a burner's field free (`floor` under 0) or under its floor of that number
+const std::vector<Rung> &list_of(const Kind &k, int floor) { return floor < 0 ? k.rungs : k.floors[static_cast<size_t>(floor)]; }
+
+Field at_point(const Kind &k, Point p, int floor) {
+	const std::vector<Rung> &line = list_of(k, floor);
+	if (p.gas == p.air || k.sides.empty() || line.empty()) {
+		return at_rungs(line, p.air);
+	}
+	// (Stage 523) within the airs and gases solved: its air at least the line's first, its gas so too (a flame of less gas
+	// that one shrunk, as the line's under its first rung)
+	const double least = line.front().param, air = std::clamp(p.air, least, 1.0), gas = std::clamp(p.gas, least, 1.0);
+	const double room = gas < air ? air - least : 1.0 - air;
+	const double toward = room > 0.0 ? (gas - air) / room : 0.0; // -1 its least, 0 the line, 1 wide open
+	// the two ladders it lies between, the line at 0 among them
+	std::vector<std::pair<double, const std::vector<Rung> *>> stops{ { 0.0, &line } };
+	for (const Kind &side : k.sides) {
+		stops.emplace_back(side.toward, &list_of(side, floor));
+	}
+	std::sort(stops.begin(), stops.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
+	size_t hi = 1;
+	while (hi + 1 < stops.size() && stops[hi].first < toward) {
+		++hi;
+	}
+	const auto &[from, a] = stops[hi - 1];
+	const auto &[to, b] = stops[hi];
+	Field f = mixed(at_rungs(*a, air), at_rungs(*b, air), std::clamp((toward - from) / (to - from), 0.0, 1.0));
+	const double scale = std::clamp(p.gas / least, 0.0, 1.0);
+	if (scale < 1.0) {
+		f.half_width_m *= scale;
+		f.height_m *= scale;
+		for (float &x : f.grid) {
+			x = static_cast<float>(x * scale);
+		}
+		for (auto &g : f.wave) {
+			for (float &x : g) {
+				x = static_cast<float>(x * scale);
+			}
+		}
+	}
+	return f;
 }
 
-Field at(const Kind &k, double param, double gap_m) {
-	const Field free = at_rungs(k.rungs, param);
+} // namespace
+
+Field at(const Kind &k, Point p) {
+	return at_point(k, p, -1);
+}
+
+Field at(const Kind &k, Point p, double gap_m) {
+	const Field free = at_point(k, p, -1);
 	if (!(gap_m > 0.0) || k.floors.empty() || k.floors.size() != k.floor_shares.size() || !(free.height_m > 0.0)) {
 		return free;
 	}
@@ -182,7 +256,7 @@ Field at(const Kind &k, double param, double gap_m) {
 	Field above = free;
 	for (size_t n = 0; n < k.floors.size(); ++n) {
 		const double lower = k.floor_shares[n];
-		Field below = at_rungs(k.floors[n], param);
+		Field below = at_point(k, p, static_cast<int>(n));
 		if (share >= lower) {
 			Field f = mixed(above, below, (upper - share) / (upper - lower));
 			f.height_m = gap_m; // (its top the floor: each level's is its share of the free box's, so this is theirs mixed)
@@ -376,14 +450,14 @@ double c2_ch(double phi) {
 	return b.ratio.back();
 }
 
-Blend blend(const std::string &kind, double param) {
+Blend blend(const std::string &kind, Point p) {
 	const Look &l = look(kind);
 	Blend out;
 	out.light = l.light;
 	if (kind == "bunsen") {
-		const double air = data().primary_air * std::clamp(param, 0.0, 1.0);
+		const double air = data().primary_air * std::clamp(p.air, 0.0, 1.0);
 		out.toward[INNER] = c2_ch(air > 0.0 ? 1.0 / air : 1e9) / blue().ratio.back();
-		out.toward[MANTLE] = bunsen(param).cone_light;
+		out.toward[MANTLE] = bunsen(p).cone_light;
 	}
 	for (const Channel c : { INNER, MANTLE }) {
 		const auto i = static_cast<size_t>(c);

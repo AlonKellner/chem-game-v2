@@ -1,4 +1,5 @@
 // Ui: opening, the pointer, keys, the frame, the draw list and every query of the screen (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
+#include "lab/scan.hpp"
 #include "ui_kinds.hpp"
 
 #include <cstring>
@@ -2463,6 +2464,24 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		covers(r);
 		return true;
 	}
+	if (after("collar:", rest)) { // (Stage 523) a Bunsen's air: "collar:<id>@<share>" on its slider, "collar:<id>:follow" its button
+		const size_t at = rest.find('@'), by = rest.rfind(":follow");
+		const int i = index_of(rest.substr(0, at != std::string_view::npos ? at : by));
+		Rect r;
+		if (i < 0 || (at == std::string_view::npos && by == std::string_view::npos)) {
+			return false;
+		}
+		if (at == std::string_view::npos) {
+			return m.collar_follow_rect(i, r) && centre(r);
+		}
+		if (!m.collar_rect(i, r)) {
+			return false;
+		}
+		x = r.x + r.w * static_cast<float>(std::atof(std::string(rest.substr(at + 1)).c_str()));
+		y = r.cy();
+		covers(r);
+		return true;
+	}
 	if (after("nm:", rest)) {
 		// (Stage 55) a spectrophotometer's wavelength: "nm:<id>@<nm>" on its slider, "nm:<id>:+" or ":-" its buttons
 		const size_t at = rest.find('@'), by = rest.find(':');
@@ -2563,6 +2582,31 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 			}
 			const std::string_view which(f);
 			return centre(which == "lid:" ? c.lid : which == "spin:" ? c.start : which == "unload:" ? c.unload : which == "rpm:" ? (minus ? c.slower : c.faster) : (minus ? c.shorter : c.longer));
+		}
+	}
+	for (const char *f : { "beam:", "scan:" }) {
+		// (Stage 546) an analytical ultracentrifuge's scan: "beam:<id>:-" or ":+" its wavelength, "scan:<id>:-" or ":+" its
+		// cursor, "scan:<id>@<mm>" the cursor put there on the plot
+		if (after(f, rest)) {
+			const size_t at = rest.find('@');
+			const bool minus = rest.size() > 2 && rest.substr(rest.size() - 2) == ":-", plus = rest.size() > 2 && rest.substr(rest.size() - 2) == ":+";
+			const int i = index_of(at != std::string_view::npos ? rest.substr(0, at) : minus || plus ? rest.substr(0, rest.size() - 2) : rest);
+			Ui::Impl::ScanControls c;
+			if (i < 0 || !m.scan_rects(i, c)) {
+				return false;
+			}
+			const bool beam = std::string_view(f) == "beam:";
+			if (minus || plus) {
+				return centre(beam ? (minus ? c.shorter : c.longer) : (minus ? c.inner : c.outer));
+			}
+			if (beam || at == std::string_view::npos) {
+				return false;
+			}
+			const scan::Model &s = scan::model();
+			x = c.plot.x + c.plot.w * static_cast<float>((std::atof(std::string(rest.substr(at + 1)).c_str()) - s.inner_mm) / (s.outer_mm - s.inner_mm));
+			y = c.plot.cy();
+			covers(c.plot);
+			return true;
 		}
 	}
 	if (after("wipe:", rest)) { // (Stage 474)

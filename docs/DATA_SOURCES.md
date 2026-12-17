@@ -2410,6 +2410,71 @@ diffusion, an area over a length of 1 m (enough that air never limits it: the fl
 bottle 60 mL and its glass 80 g; a match 50 W for a second (a match's kilojoule in some twenty seconds, at its wick's
 share).
 
+## A Bunsen that burns its gas (Stage 514)
+
+`data/flame.json`'s `bunsen`, the species `methane` and the reaction `methane_combustion`; the burner in
+`native/game/src/lab_burner.cpp`, its laws in `native/game/src/flame.cpp`, its gas burned by the kernel
+(`Simulation::feed_flames`); gates in `native/tests/test_gas_burner.cpp` and `native/tests/game/test_bunsen.cpp`;
+`docs/TDD_514_BUNSEN_BURNS.md`. Its gas and its bore are "A Bunsen's gas (Stage 336)"'s, its radiant share "A Bunsen's
+heat (Stage 319)"'s. Read 2026-12-15.
+
+**Methane's thermochemistry (measured).** NIST Chemistry WebBook: hf -74.87 kJ/mol and S 186.25 J/(mol K) (Chase 1998,
+NIST-JANAF's tables), cp 35.69 J/(mol K) at 298 K. With the table's carbon dioxide and steam it burns for 802.3 kJ/mol,
+its lower heating value. Confidence: high.
+
+**Its diffusion in air (measured).** NIST TN 2279 (D. R. Burgess Jr., 2024), Table 1a, methane in nitrogen: 0.221 cm²/s
+at 298 K, the power of T 1.637 and B 48.119 K in its form (as steam's, "Gases' diffusion in air (Stage 50)"); nitrogen
+stands for air. Confidence: high.
+
+**Its burning's rate (measured, its abstract read).** Dryer and Glassman 1973, "High-temperature oxidation of CO and
+CH4" (14th Symposium (International) on Combustion, 987): in a turbulent flow reactor, -d[CH4]/dt = 10^(13.2 +- 0.20)
+exp(-(48,400 +- 1200) / RT) [CH4]^0.7 [O2]^0.8 mol/cm³ s, R in cal. The paper was not read: the abstract is as the US
+EPA's HERO database prints it (record 6289932). It is the rate of methane that stands in a vessel with air; a burner's
+feed burns as it comes, at no rate. Held by `measured: methane burns at Dryer and Glassman's overall rate ...`.
+*Not used*: Westbrook and Dryer's 1981 row for methane, whose orders (-0.3 in the fuel) and factor are printed
+differently by each paper that cites it, and whose negative order has no limit as the gas runs out.
+
+**A flame's heat at its stagnation point (measured, read second-hand).** 1.5 times Sibulkin's laminar law ("The spirit
+burner (Stage 124)"): Horsley, Purvis and Tariq 1982 measured natural gas flames at 1.2 to 1.8 times it, the mixture's
+speed and make deciding where, as M. J. Remie's thesis cites them (TU Eindhoven 2007, doi 10.6100/IR617047). The
+middle is used. A Bunsen wide open gives a cold wall some 118 kW/m² at its middle. Held by `measured: a flame's
+stagnation point is Sibulkin's law times ...`. Confidence: medium (a fifth either way).
+
+**How it falls along a wall (calibrated).** (1 + s / D)^-1.5, s the way along the wall from its middle, D the burnt
+gas's breadth: one number, fitted to the share of its gross heat (890.6 kJ/mol) that a methane flame gives a steel pot
+101 mm across and 150 mm tall, 50 mm over a 5 mm bore that draws in half its air: 71, 72 and 69 % at 250, 375 and 600 W
+(Laguillo, Ochoa and others, J. Nat. Gas Sci. Eng. 2021, read from the University of Cantabria's repository, Fig. 12,
+a simulation its authors hold to measurements). Here 76, 72 and 66 %: the exponent turns the level, not the trend. Held
+within 12 % by `measured: a flame's heat into a pot is Laguillo et al.'s ...`. Confidence: medium; a low flame is
+over-read by some 7 %.
+*Not used*: a thesis on premixed impinging flames whose flux, integrated over its plate, is more than its flame's
+power; a wall flux is checked against its flame's own power before it is taken.
+
+**Design.** The gap from a Bunsen's top to a tripod's gauze, 55 mm; the zone, a millimole of the room's air; the main, a
+thousand moles. What each is for: `docs/TDD_514_BUNSEN_BURNS.md`.
+
+## A Bunsen's air collar (Stage 523)
+
+**A jet draws in the same air a volume of gas however its gas is throttled (measured).** W. M. Berry, I. V. Brumbaugh,
+G. F. Moulton and G. B. Shawn, "Design of Atmospheric Gas Burners", Technologic Papers of the Bureau of Standards No.
+193 (1921), pages 25 to 28, read 2026-12-15 from NIST's scan (nvlpubs.nist.gov; a public work of the United States).
+Over 2 to 6 inches of water's pressure the gas stream's momentum over the mixture's is one number for a burner and an air
+shutter's setting, whatever the gas's pressure, rate or specific gravity: R = 1658.5 X (H d)^1/2 / (Q (r + d)(r + 1)),
+X the area of the burner's ports (sq in), H the pressure (in of water), d the gas's specific gravity, Q the gas (cu
+ft/h), r the air a volume of gas. One orifice passes gas as H^1/2, so r stands as it is throttled: 67.0 cu ft/h at 4
+inches and 47.5 at 2 both draw in 3.00. **Used**: the primary air's share (`primary_air` 0.85 wide open, Stage 313's)
+times the collar's opening, whatever the valve. Held by `measured: a burner's jet draws in the same air a volume of gas
+...`, at their three examples (R 4.08, 4.09, 4.08). Confidence: high for a tap before the orifice, as a Bunsen on its
+hose is turned down; a needle valve that narrows the orifice itself at full pressure draws in more air a volume as it is
+closed (their 47.5 at 4 inches: 3.72), which is not modelled.
+
+*Read and not used*: their Table 12, the air drawn in by an air shutter's open area (138 to 318 cu ft/h over 0.2 to 4.0 sq
+in): it is of one burner, and levels off past 1.4 sq in. So the collar's percent is of the air it lets in, not of its
+holes.
+
+**Design.** The flame's fields off the line where one opening sets both (`field/bunsen/sides`): one side with its gas at
+the ladder's first rung, one with it wide open, at the line's own airs.
+
 ## A flame's fields (Stage 313)
 
 `data/flame.json`'s `field`; the solver in `native/game/src/flame_field.cpp` (run at build time by `chem_flamegen`,
@@ -4114,6 +4179,47 @@ repeat unit):
 
 The crystallinities are design (a bead's own varies with its making). **Design:** no reaction names a plastic, so its
 formation terms are 0, as a wall's.
+
+## An analytical ultracentrifuge (Stage 546)
+
+`data/centrifuges.json` (`analytical_ultracentrifuge`), `data/glassware.json` (`sector_cell`); GAME_SPEC §13
+analytical_ultracentrifuge; `docs/TDD_546_SCANNED_WHILE_IT_SPINS.md`. Read 2026-12-16.
+
+**The rotor and its cells.** Beckman Coulter, *An-50 Ti and An-60 Ti Analytical Rotor, Cells, and Counterbalance*,
+LXL/A-TB-003HA, October 2011, for the Optima XL-A: the An-60 Ti has **4 holes**, three for cells and one for the
+counterbalance; **60 000 rpm**; **262 000 × g at 65 mm** and **290 000 at 72**; up in **3 min** and down in **3½**; 0 to
+40 °C; opposing cells matched within **0.5 g**. A double-sector centrepiece: two sectors of **2.5°**, **12 mm** for the light
+to cross, **14 mm** long, **0.45 mL** a sector; for equilibrium, a column of some 3 mm.
+
+**The scan.** B. Demeler, *Analytical Ultracentrifuge User Guide, Volume 1: Hardware*: absorbance from 190 to 800 nm, one
+sector's solvent taken from the other's sample, best kept at about 1 or less.
+
+**Gated:** `analytical ultracentrifuge: its rotor is an An-60 Ti's, its cell a sector's 0.45 mL and 14 mm` (its two forces, its
+cell's cross-section and its height full).
+**Design:** set from 3000 rpm (where the maker calibrates it) in steps of 1000; it shakes over 0.5 g and cuts out over 2;
+380 to 780 nm (the game's light); read each 0.1 mm, to 0.001 of absorbance and 0.01 mm, with no noise; the cell a round one
+of the sector's cross-section, its wall 0.3 mm; the machine drawn at the benchtop ultracentrifuge's size.
+
+## Haemoglobin (Stage 546)
+
+Species `haemoglobin`: horse oxyhaemoglobin, whole. Read 2026-12-16.
+
+**Its mass.** UniProt P01958 and P02062 (the horse's α and β chains): two of each with four haems and four O₂,
+C2950H4504Fe4N788O822S8, **64 641 g/mol**.
+**Its volume, speed and diffusion.** P. G. Squire and M. E. Himmel, *Hydrodynamics and protein hydration*, Arch. Biochem.
+Biophys. 196 (1979) 165, Table I, protein 18, horse oxyhaemoglobin (read from its scan; BioNumbers 100245): v̄ **0.750 cm³/g**,
+s°₂₀,w **4.22 S**, D°₂₀,w **6.02 × 10⁻⁷ cm²/s**, M 64 610. The species holds v̄ (48 481 cm³/mol) and D (6.89 × 10⁻⁷ cm²/s at
+25 °C, as T over the water's viscosity); **s is not given to the game**: it follows, M D (1 − v̄ρ)/RT = 4.01 S, 5 % under the
+table's. The table's own s and D give M 67 980, 5 % over its M: that is the table's spread.
+**Its colour.** S. Prahl, *Tabulated molar extinction coefficient for hemoglobin in water*
+(omlc.org/spectra/hemoglobin/summary.html), from W. B. Gratzer and N. Kollias: oxyhaemoglobin, every 2 nm, a tetramer
+(`data/optics/haemoglobin_oxy.csv`): 53 292 L/mol/cm at 542 nm, 32 613 at 560, 3200 at 600.
+
+**Gated:** `measured: haemoglobin falls in a spun column at Squire and Himmel's` (a cell spun at 60 000 rpm: s 4.02 S, held
+within 6 % of 4.22; D 6.10 × 10⁻⁷, within 5 % of 6.02; spun to rest, M 64 850, within 2 % of 64 610; the same at steps of 10
+and 300 s); `measured: haemoglobin absorbs as Prahl's table has it`; and through the machine, `analytical ultracentrifuge:
+haemoglobin's mass from its boundary's speed and spread, read off the scan` (M 65 360) and `... from its rest at a lower speed`
+(64 830).
 
 ## Estimated values (Stage 510)
 
