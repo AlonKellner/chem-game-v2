@@ -16,6 +16,15 @@
   - `make screenshots` waits for the demo's tutorial's own check (under 0.1 g of its oxide), not a microgram: since Stage 441
     that took nine hours of the lab's, and the script gave up.
 
+## 0.566.4 (2026-12-17, Stage 562; the last of a liquid goes)
+
+- `docs/TDD_562_LIQUIDS_THAT_GO.md` (GAME_SPEC §6 A vessel's walls, §8 A cell's equilibrium as one solve).
+  - **Magnesium oxide takes 74 % less computing, the spirit burner about 30 %, Dumas's flask and Torricelli's tube 11 %.**
+  - A hot or drying cell's last picograms of liquid leave it. They stayed, and were solved for in vain at every step.
+  - A dish in a bell jar or a bath takes heat as if from a pool only as far as liquid covers the floor beside it. Three
+    quanta of water in Torricelli's jar halved the time its air took to cool; the bell jar's air, pumped down, reads −2.3 °C, where
+    it read 11.0.
+
 ## 0.566.3 (2026-12-17, Stage 559; the frames a 120 Hz display misses, counted, and fewer of them)
 
 - `docs/TDD_559_REFRESHES_MISSED.md` (GAME_SPEC §19; R-GPU-5). The lab is as it was: every digest, record and session.

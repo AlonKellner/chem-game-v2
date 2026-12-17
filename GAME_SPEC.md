@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.566.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.566.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1549,7 +1549,7 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   a floor that was the liquid's from the liquid's first quantum heated the gas over a dew as it heats a pool: a
   flask of vapour cooling to its dew point took 68 times the heat from its floor at the first quanta of dew, rose
   ten kelvin in four seconds and blew out 3 % of its vapour. (Stage 548) The wall beside what lies in a vessel touches
-  its liquid by the same share. A burner heats the floor. A
+  its liquid by the same share, and (Stage 562) so does what stands in it, at its base and its sides. A burner heats the floor. A
   floor boils with hysteresis: it starts past its cavities' onset and goes on down to its boiling point (its
   cavities keep their vapour), so a floor a flame holds between the two boils steadily. The floor's inside surface,
   half its glass under the middle the ring stands for, is where what crosses the glass is what the surface passes
@@ -2222,7 +2222,13 @@ The solve's answer is made a state, and a step can take it:
   settling. A sealed or a pressed cell is settled as before, and so is a cell the solve has no answer for: none in
   64 rounds since its phases last changed (a solid joining or going, a liquid or a gas forming, the range's bound
   holding or letting go: Stage 403), nor in 256 in all, or sixteen rounds in a row that take under a thousandth of
-  their step (a liquid alone far over its boiling point: a lit wick's).
+  their step.
+- **A liquid that goes whole** (Stage 562, `docs/TDD_562_LIQUIDS_THAT_GO.md`). A species of a mixture is known by its
+  logarithm, which is never that of nought, so rounds alone never take a liquid's last away. Where a round would take
+  every liquid there by more than five powers of e, the cell is tried once without its liquid: what it held begins as
+  the gas of the same sums, a sum only dissolved species held as a solid that can hold it. At rest there, no liquid past its
+  saturation, that is the answer; if not, the rounds go on as they were. A liquid that takes no part, or something
+  dissolved that takes none, is not tried without.
 - **One solver a simulation** (`EquilibriumSolver`): what depends only on which species a cell holds (the reactions
   that can go, their components, what turns a change into extents) is found once for each holding and kept; a
   memo of pure functions, no part of the state. The rounds' slope being an ideal mixture's, a strong solution's
