@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.552.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.552.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1540,7 +1540,8 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   film into the gas over it, the liquid's contact and a dry floor's in series. A cell is of one temperature, so
   a floor that was the liquid's from the liquid's first quantum heated the gas over a dew as it heats a pool: a
   flask of vapour cooling to its dew point took 68 times the heat from its floor at the first quanta of dew, rose
-  ten kelvin in four seconds and blew out 3 % of its vapour. A burner heats the floor. A
+  ten kelvin in four seconds and blew out 3 % of its vapour. (Stage 548) The wall beside what lies in a vessel touches
+  its liquid by the same share. A burner heats the floor. A
   floor boils with hysteresis: it starts past its cavities' onset and goes on down to its boiling point (its
   cavities keep their vapour), so a floor a flame holds between the two boils steadily. The floor's inside surface,
   half its glass under the middle the ring stands for, is where what crosses the glass is what the surface passes
@@ -1701,8 +1702,10 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   Cooper's combined model has it, to nothing at flooding (`lab::walls::exchange_left`). A vessel that holds a liquid
   keeps to diffusion (the user's choice, 2026-12-01): its gas is held at its liquid's saturation, a real one's far
   from it, and buoyancy would carry that away many times faster than water evaporates (a liquid's evaporation at its
-  surface is not yet rated: §20). Every edge's exchange is worked out from the fractions as the process began, so two
-  vessels alike exchange alike. (Stage 507, `docs/TDD_507_BURNED_AS_IT_COMES.md`) **A gas burned as its mouth brings
+  surface is not yet rated: §20), as far as it has the liquid to (Stage 548):
+  under a millionth of what the gas holds of its vapour, a speck that adds nothing to that gas as it goes, the buoyant
+  exchange is back by `1 − n_liquid / (10⁻⁶ n_vapour)`. Every edge's exchange is worked out from the fractions as the
+  process began, so two vessels alike exchange alike. (Stage 507, `docs/TDD_507_BURNED_AS_IT_COMES.md`) **A gas burned as its mouth brings
   it**: the rated reactions take a step's burning before the exchange, which alone would fill the cell as if none
   burned while it did. A gas they burned is held by both over the step, `n′ = r (x_out − n / N) − k n`, from what the
   cell held before the burning, `r` the mouth's rate and `k` the burning's (what it left of the gas is `e^(−kh)` of
