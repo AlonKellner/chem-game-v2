@@ -153,7 +153,15 @@ its step "dry, all oxide" (the moment it is dry and over 400 C: Stage 548's wett
 
 Their pace on it: 14 of the 20 take fewer steps in all (`dumas` 4,158 for 4,865, `hydrate` 3,100 for 4,671), none is under 10x. Over the margin, so
 their floors recorded again: `boiling`, `mountain` and `manometer` as before, and the busiest ten seconds of `dumas` (594 steps
-for 459) and `quota` (215 for 195).
+for 459) and `quota` (215 for 195). On Stages 547 to 552 `heating_curve` too: 2,994 steps in all for 2,768, 2,126 for 1,892 at the 100x setting.
+
+**The train's first gate failed** (2026-12-17), on four things. The save's schema and `heating_curve`'s pace floor were old, and
+the shares of `mixtures`, `mountain` and `specific_heat` were not marked pending: their records moved. The fourth was a fault of
+the lab's notices, older than this stage: the demo's flask said its crystals stopped growing, and one step later that they
+grow, though they grew throughout. A step that a command's end cuts short can be a whole reading of the detectors. Next to
+nothing moves in it: it is short, and while a growth slows, what the long step before it took too much (Stage 175's correction,
+some 10⁻⁷ mol) is paid back from it first. The demo's new cue ended a command there. "Stopped" is now said once two readings in
+a row saw nothing (`test_notices.cpp`: a crystal dissolving at 50 s a step, its commands ended ten ticks past a reading).
 
 ## Open
 

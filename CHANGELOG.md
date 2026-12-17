@@ -42,6 +42,7 @@
   - The knob H11 off, the flame is the body it was.
   - The records of the 29 Bunsen experiments and the two sessions moved, approved by the user on 2026-12-15: no report's answer by more than a
     part of its tolerance.
+- A reaction that goes on is no longer said to have stopped, and begun again, where a wait ends in the middle of it.
 
 ## 0.552.4 (2026-12-16, Stage 548; a speck of liquid is no wet vessel)
 
