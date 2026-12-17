@@ -589,3 +589,42 @@ TEST_CASE("governor: O34's self-test on a display: it fires on Stage 511's rule,
 	CHECK(d.rfind("O34", 0) == 0);
 	MESSAGE(d);
 }
+
+// (measured on the M3 Pro, precipitate's opening: nothing asked for a second, then every pixel's corrections)
+TEST_CASE("governor: every pixel asking at once after a rest: the budget rested lower, and one long frame is no slow loss, whose small cut would hold the next (Stage 559)") {
+	// refreshes lost over the burst's first 24 frames, 6 ms + 0.05 a thousand points spent, what is asked told two frames late
+	const auto burst = [](lab::Governor::Rules rules) {
+		lab::Governor g(CEILING, lab::Governor::TARGET_MS, rules);
+		double points = g.points(), asks = 1683000.0, lost = 0.0;
+		double told[3] = {};
+		for (int i = 0; i < 144; ++i) {
+			const double want = i < 120 ? 0.0 : asks, spent = std::min(want, points);
+			const double ms = std::max(6.0 + 0.05 * spent / 1000.0, lab::Governor::TARGET_MS);
+			asks -= i < 120 ? 0.0 : spent;
+			lost += ms / lab::Governor::TARGET_MS - 1.0;
+			points = g.frame(ms, 1.0, 0.0, told[2]);
+			told[2] = told[1];
+			told[1] = told[0];
+			told[0] = want;
+		}
+		return lost;
+	};
+	lab::Governor::Rules whole;
+	whole.rests = false;
+	const double now = burst({}), then = burst(whole);
+	MESSAGE("refreshes lost in the burst: " << now << ", from the whole budget " << then);
+	CHECK(now < 0.6 * then);
+	// a rest brings it no lower than that, nor raises one already lower; asked again and kept, it is whole again
+	lab::Governor g(CEILING);
+	for (int i = 0; i < 600; ++i) {
+		g.frame(lab::Governor::TARGET_MS, 1.0, 0.0, 0.0);
+	}
+	CHECK(g.points() == lab::Governor::RESTING);
+	int whole_at = -1;
+	for (int i = 0; i < 400 && whole_at < 0; ++i) {
+		whole_at = g.frame(7.0, 1.0, 0.0, 1e6) >= CEILING ? i + 1 : -1;
+	}
+	MESSAGE("whole again after " << whole_at << " frames");
+	CHECK(whole_at > 0);
+	CHECK(whole_at <= 60);
+}

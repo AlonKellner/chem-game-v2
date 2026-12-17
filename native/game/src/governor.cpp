@@ -91,7 +91,7 @@ double Governor::frame(double frame_ms, double cpu_ms, double load, double asked
 	++since_raise_;
 	++since_probe_;
 	if (!judging_) {
-		lost_[losts_++ % LOST_FRAMES] = std::clamp(frame_ms / reach - 1.0, -0.5, 2.0);
+		lost_[losts_++ % LOST_FRAMES] = std::clamp(frame_ms / reach - 1.0, -0.5, 1.0);
 	}
 	if (hold_ > 0) {
 		--hold_;
@@ -123,6 +123,12 @@ double Governor::frame(double frame_ms, double cpu_ms, double load, double asked
 	// tubes' arrival at 3.8x: nine to twenty-nine milliseconds of corrections a frame). It stays at what frames that spent
 	// it kept the target with
 	const bool idle = arriving || unspent(asked);
+	unspent_ = unspent(asked) ? unspent_ + 1 : 0;
+	if (rules_.rests && unspent_ >= RESTING_FRAMES && points_ > RESTING && !arriving) {
+		points_ = RESTING;
+		good_ = 0.0;
+		kept_ = 0;
+	}
 	const auto calm = [&](bool miss) {
 		if (idle) {
 			return;
@@ -281,7 +287,7 @@ double Governor::frame(double frame_ms, double cpu_ms, double load, double asked
 		}
 	}
 	good_ = 0.0;
-	if (rules_.judges && points_ < was && !arriving && !known) {
+	if (rules_.judges && points_ < was && !arriving && !known && !leaks) { // (a leak's are judged together, above)
 		judging_ = true;
 		afters_ = 0;
 		before_points_ = was;

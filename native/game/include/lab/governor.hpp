@@ -49,6 +49,11 @@ public:
 	// (Stage 511) frames kept raise the budget only where the pixels asked for this share of it: one kept while nothing
 	// was spent says nothing of what a frame that spends it would cost
 	static constexpr double SPENT = 0.8;
+	// (Stage 559) and a budget unspent for RESTING_FRAMES rests at RESTING: every pixel may ask at once in the next frame (a
+	// bench first shown, its gas begun), which is traced before what it costs is known (precipitate's opening: 0 points
+	// asked, then 1,683,000: frames of 14 to 38 ms for nine frames from the whole budget, 9 to 13 from a third of it)
+	static constexpr int RESTING_FRAMES = 24;
+	static constexpr double RESTING = 100000.0;
 	// (Stage 559) a late frame within half a refresh of its target is a miss only where the frame on neither side of it makes
 	// it up: a display keeps a frame or two in hand, so one 11 ms long with one of 5 beside it misses no refresh, and fizz's
 	// waiting is such pairs at any budget; counted as misses, its cuts were judged by that noise and taken back, and its
@@ -85,6 +90,7 @@ public:
 		bool by_arrival = true; // (Stage 511) nothing is judged, held or raised by the frames of a view still arriving
 		bool by_refresh = true; // (Stage 559) a late frame the ones beside it make up is no miss
 		bool by_mean = true; // (Stage 559) a cut that leaves fewer frames missed bought something, however long each still is
+		bool rests = true; // (Stage 559) an unspent budget rests lower
 		bool remembers = true; // (Stage 559) the budget a raise failed at is remembered
 	};
 
@@ -139,7 +145,7 @@ private:
 	int failed_wait_ = RAISE_AFTER, since_failed_ = 0; // the wait before it is tried again, the frames kept toward that
 	void failed_reset();
 	double lost_[LOST_FRAMES] = {}; // each frame's refreshes over its own, since the last change of the budget
-	int losts_ = 0;
+	int losts_ = 0, unspent_ = 0;
 	double leak_from_ = 0.0, leak_rate_ = 0.0; // the budget before the first of such cuts (0: none), and the refreshes lost a frame then
 	double before_points_ = 0.0, before_ms_ = 0.0, cut_ = 1.0, reach_ms_ = 0.0, cut_cpu_ms_ = 0.0;
 	// (Stage 293) the raise being judged is a probe's (`judging_` too); the misses no cut answered since the last kept
