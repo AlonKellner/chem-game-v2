@@ -147,6 +147,10 @@ TEST_CASE("lay: mixtures, seen close: every pixel that goes on as it was while a
 	holds("mixtures", 0.5);
 }
 
+TEST_CASE("lay: Charles's flask in its bath of two temperatures, its ice afloat, seen close: every pixel that goes on as it was while the ice settles shows what it would read again (O48), and fewer are read (Stage 564)") {
+	holds("charles", 0.95); // (what else of it changes is coloured on every row)
+}
+
 TEST_CASE("lay: O48 fires where the rows a level moved over are not asked (Stage 553)") {
 	CHECK(close_up("fizz", 2).why.find("O48") != std::string::npos);
 }
@@ -226,7 +230,7 @@ TEST_CASE("lay: a column whose colour spreads by a hair a step is drawn with the
 	MESSAGE("over 300 steps its column's bands drawn anew " << held << " times, as they are " << as_is);
 	CHECK(as_is > 60);
 	CHECK(held > 0);
-	CHECK(held * 2 < as_is);
+	CHECK(held * 3 < as_is * 2); // (Stage 564: its colours' runs and its index's each drawn anew on their own)
 	lab::OpticsScene there;
 	const lab::ItemView w = spread(0.0);
 	lab::optics_compose(there, screen_room(false), { lab::OpticsBody{ &w, 700.0f, 100.0f, 520.0f, 800.0f } });
