@@ -832,6 +832,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	std::vector<float> lwir; // each set's long-wave rows (Stage 46), appended to `rows` at the end
 	const LwirMedia &media = lwir_media();
 	const double px_per_cm = room.px_per_cm > 0.0 ? room.px_per_cm : room.wall_px / 20.0; // the room's scale at the view: the wall is 20 cm behind the bench (Stage 97: or the bench's glassware's own)
+	std::vector<uint64_t> lay_ids(static_cast<size_t>(MAX_BODIES), 0); // (Stage 553) a vessel's signature but for where what it holds lies (0: any other's, its IDS's y)
 	std::vector<uint64_t> look_ids(static_cast<size_t>(MAX_BODIES), 0); // (Stage 518) a flat body's look, wherever it stands (0: a vessel's, its IDS's y)
 	const auto put = [&](int vec, int part, double v) { t[static_cast<size_t>(vec) * 4 + static_cast<size_t>(part)] = static_cast<float>(v); };
 	// how each body lies (Stage 30): the shapes' head carries it to the tracers
@@ -2600,6 +2601,12 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			// how it lies (Stage 30): its turn, and what lies in it (the liquid's level, the vortex, the sediment)
 			const double *lie = &lies[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS) * SHAPE_BLOCK * 4];
 			h = fnv(&lie[2], 2 * sizeof(double), h);
+			// (Stage 553) But for where what it holds lies: not where its colour is read by height from there (a graded liquid's
+			// bands, what is held up) or through a bed (Stage 490), whose light a level that moves changes on every row
+			const bool by_height = lie[SURFACE_LIE + 3] != 0.0 || rows[static_cast<size_t>((set * ROWS_PER_SET + BANDS_ROW) * ROW)] != 0.0f || t[static_cast<size_t>(at + FLOCS_DRAWN) * 4 + 3] > 0.0f || bed > 0.0;
+			if (lie[2] > 0.5 && !by_height) {
+				lay_ids[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS)] = fnv(&lie[12], 2 * sizeof(double), h);
+			}
 			h = fnv(&lie[12], 16 * sizeof(double), h);
 			h = fnv(&lie[SURFACE_LIE], 12 * sizeof(double), h); // (Stage 172: and its surface's shape, Stage 165's)
 			if (!slabs.empty()) {
@@ -3183,6 +3190,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	// shading reads (every row of its sets exactly, the long-wave's; its strata's; its glow, its bubbles; its temperatures
 	// where they show; what it holds and sees). A kept beam whose legs brought a body's light as light is
 	// traced again where that body's tag changes (the per-pixel source's guard_tag): exact, as O12 holds it.
+	std::vector<uint64_t> glowing(static_cast<size_t>(count), 0); // (Stage 553) its temperatures' signature where they show (0: they do not)
 	for (int b = 0; b < count; ++b) {
 		const double *lie = &lies[static_cast<size_t>(b) * SHAPE_BLOCK * 4];
 		const int at = HEADER_VECS + b * BODY_VECS;
@@ -3217,6 +3225,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		h = fnv(&t[vec + FLOCS_DRAWN * 4], 4 * sizeof(float), h); // (Stage 316: its flocs and its solids' front)
 		if (warm) {
 			h = fnv(&t[vec + KELVIN_VEC * 4 + KELVIN_PART], sizeof(float), h);
+			uint64_t g = fnv(&t[vec + KELVIN_VEC * 4 + KELVIN_PART], sizeof(float));
+			g = temps + ROW <= rows.size() ? fnv(&rows[temps], ROW * sizeof(float), g) : g;
+			glowing[static_cast<size_t>(b)] = g == 0 ? 1 : g;
 		}
 		put(at + BUBBLES_DRAWN, 3, tag(h));
 	}
@@ -3543,7 +3554,13 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// (Stage 485) what lies off its floor: between the lowest and the highest each slab that moved stood and stands
 				for (int k = 0; k < SLABS_MOST; ++k) {
 					const double *a = was + SLABS_LIE + 2 * k, *b_now = lie + SLABS_LIE + 2 * k;
-					if (a[0] != b_now[0] || a[1] != b_now[1]) {
+					if (a[1] > a[0] && b_now[1] > b_now[0]) {
+						// (Stage 553: one that was there and is, its edges that moved alone: a ray within it, or beside it, goes as it did)
+						for (int e = 0; e < 2; ++e) {
+							low = a[e] != b_now[e] ? std::min(low, std::min(a[e], b_now[e])) : low;
+							high = a[e] != b_now[e] ? std::max(high, std::max(a[e], b_now[e])) : high;
+						}
+					} else if (a[0] != b_now[0] || a[1] != b_now[1]) {
 						for (const double *each : { a, b_now }) {
 							low = each[1] > each[0] ? std::min(low, each[0]) : low;
 							high = each[1] > each[0] ? std::max(high, each[1]) : high;
@@ -3610,6 +3627,18 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			}
 		}
 		std::vector<uint64_t> looks(static_cast<size_t>(count), 0);
+		// (Stage 553, GAME_SPEC §12.3 "A level that moves") each body's signature but for where what it holds lies, and whether
+		// it is what it was in the scene before (`stood`: the same bodies)
+		std::vector<uint64_t> lays(static_cast<size_t>(count), 0), lay_looks(static_cast<size_t>(count), 0);
+		for (int b = 0; b < count; ++b) {
+			const float *vecs = &t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS) * 4];
+			const uint64_t its = lay_ids[static_cast<size_t>(b)] != 0 ? lay_ids[static_cast<size_t>(b)] : fnv(&vecs[FORM * 4 + 2], 2 * sizeof(float), fnv(&vecs[IDS * 4 + 1], sizeof(float)));
+			lays[static_cast<size_t>(b)] = glowing[static_cast<size_t>(b)] != 0 ? fnv(&glowing[static_cast<size_t>(b)], sizeof(uint64_t), its) : its;
+			const bool same = stood && scene.lays.size() == lays.size() && scene.lays[static_cast<size_t>(b)] == lays[static_cast<size_t>(b)];
+			// (the scene composed again with nothing lying elsewhere: what it was before that change stands)
+			const size_t was = as_before ? static_cast<size_t>(LAY_BASE) * 4 + static_cast<size_t>(b) : static_cast<size_t>(HEADER_VECS + b * BODY_VECS + IDS) * 4 + 1;
+			put(LAY_BASE + b / 4, b % 4, same ? static_cast<double>(scene.table[was]) : -1.0);
+		}
 		for (int b = 0; b < count; ++b) {
 			double *lie = &lies[static_cast<size_t>(b) * SHAPE_BLOCK * 4];
 			if (as_before) {
@@ -3624,7 +3653,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			const float *rect = &t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + RECT) * 4];
 			const float layer = t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + REFRACT) * 4 + 1];
 			bool lower = false;
-			uint64_t h = 1469598103934665603ull, now = h, was = h, look = h;
+			uint64_t h = 1469598103934665603ull, now = h, was = h, look = h, lay = h;
 			double low = 1.0e30, high = -1.0e30;
 			const bool all = every(b);
 			for (int o = 0; o < count; ++o) {
@@ -3648,6 +3677,11 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					look = fnv(&t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + FORM) * 4], 2 * sizeof(float), look);
 					look = fnv(&t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + FORM) * 4 + 3], sizeof(float), look);
 					look = fnv(&content_tag[static_cast<size_t>(o)], sizeof(float), look);
+					lay = fnv(&o, sizeof o, lay); // (Stage 553: all of it but where what it holds lies, and where it stands)
+					lay = fnv(&colour_tag[static_cast<size_t>(o)], sizeof(float), lay);
+					lay = fnv(ids, sizeof(float), lay);
+					lay = fnv(&lays[static_cast<size_t>(o)], sizeof(uint64_t), lay);
+					lay = fnv(&t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + FORM) * 4], 2 * sizeof(float), lay);
 					now = fnv(&content_tag[static_cast<size_t>(o)], sizeof(float), now);
 					was = fnv(&content_was[static_cast<size_t>(o)], sizeof(float), was);
 					// (Stage 347) what a reflection meets changed only on its own rows: since Stage 133 a beam's rows are its
@@ -3663,6 +3697,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			looks[static_cast<size_t>(b)] = look;
 			const bool looked = stood && scene.looks.size() == looks.size() && scene.looks[static_cast<size_t>(b)] == look;
 			put(STOOD_BASE + STOOD_VECS + MAX_BODIES / 4 + b / 4, b % 4, !looked ? -1.0 : static_cast<double>(scene.table[still ? static_cast<size_t>(STOOD_BASE + STOOD_VECS + MAX_BODIES / 4) * 4 + static_cast<size_t>(b) : static_cast<size_t>(HEADER_VECS + b * BODY_VECS + SET) * 4 + 2]));
+			lay_looks[static_cast<size_t>(b)] = lay;
+			const bool laid = stood && scene.lay_looks.size() == lay_looks.size() && scene.lay_looks[static_cast<size_t>(b)] == lay;
+			put(LAY_BASE + MAX_BODIES / 4 + b / 4, b % 4, !laid ? -1.0 : static_cast<double>(scene.table[as_before && still ? static_cast<size_t>(LAY_BASE + MAX_BODIES / 4) * 4 + static_cast<size_t>(b) : static_cast<size_t>(HEADER_VECS + b * BODY_VECS + SET) * 4 + 2]));
 			if (as_before) {
 				continue;
 			}
@@ -3678,6 +3715,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			lie[37] = high;
 		}
 		scene.looks = std::move(looks);
+		scene.lays = std::move(lays);
+		scene.lay_looks = std::move(lay_looks);
 		scene.surfaces = std::move(surfaces);
 	}
 	// the screen's squares: each the bodies that reach into it, in painting order, the nearest kept

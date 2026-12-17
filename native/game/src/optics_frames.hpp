@@ -90,6 +90,10 @@ struct OpticsFramesCore {
 		// self-test: whatever they say); how many were not
 		bool rest = false, rest_blind = false;
 		int64_t rested = 0;
+		// (Stage 553) whether a pixel goes on where only what lies in its vessels moved, off its rays' rows (O48): 0 no, 1, 2 its
+		// self-test, the rows not asked; how many did
+		int lay = 1;
+		int64_t laid = 0;
 	};
 	virtual ~OpticsFramesCore() = default;
 	// (false, and nothing done, where the scene is not one the source can read)
@@ -103,6 +107,7 @@ struct OpticsFramesCore {
 	virtual void seen_box(const OpticsScene &scene, double x, double y, double size, double out[4]) const = 0; // (Stage 319)
 	virtual bool kept_fresh(const OpticsScene &scene, int x, int y, bool &holds) const = 0;
 	virtual bool walls_fresh(const OpticsScene &scene, int x, int y, bool &holds) const = 0; // (Stage 201: O35)
+	virtual bool went_on_fresh(const OpticsScene &scene, int x, int y, bool &holds) const = 0; // (Stage 553: O48)
 	virtual void corrupt_walls(const OpticsScene &scene, int x, int y, int how) = 0;
 	virtual double spent(int x, int y) const = 0;
 	// A view's change (Stage 42; GAME_SPEC §12.3): a pixel's state as it stands (the nearest of the sample's to x, y),

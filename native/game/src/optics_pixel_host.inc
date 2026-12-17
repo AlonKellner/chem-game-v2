@@ -166,6 +166,10 @@ static real limit_share = 1.0; // (Stage 521) how much of the screen has taken t
 #define OPTICS_LIMITS_LIVE 1 // (the meetings and the turnings back read where they are used, not once as the build begins)
 #endif
 #define OPTICS_THREAD thread_local
+thread_local int lay_mode = 1; // (Stage 553: OpticsFrames::lay)
+#define OPTICS_LAY lay_mode
+thread_local int64_t lays_stood = 0;
+#define OPTICS_LAY_HOOK() (++lays_stood)
 // a pixel's kept beams (Stage 33): the record of the pixel being read, for the shared source's kept_vec and kept_put
 thread_local real *kept_now = nullptr;
 thread_local real *relay_now = nullptr; // a sensor display's pixel's record (Stage 46)
@@ -433,6 +437,7 @@ struct Frames final : OpticsFramesCore {
 	Lattice corners_ = Lattice(1082);
 	std::vector<State> states_;
 	std::vector<uint32_t> told_; // (Stage 550) what each pixel's tile's squares said where it was found with nothing to do (0: it was not)
+	std::vector<uint8_t> went_on_; // (Stage 553) whether each pixel went on in the last frame where only what lies in its vessels moved
 	std::vector<int> waited_; // (Stage 495) the frames on end each pixel has waited its turn to be coloured again
 
 	Frames(int x, int y, int w, int h, int step) :
@@ -481,7 +486,8 @@ struct Frames final : OpticsFramesCore {
 		if (told_.size() != states_.size()) {
 			told_.assign(states_.size(), 0);
 		}
-		std::vector<int64_t> rested_of(static_cast<size_t>(h_), 0);
+		std::vector<int64_t> rested_of(static_cast<size_t>(h_), 0), laid_of(static_cast<size_t>(h_), 0);
+		went_on_.assign(states_.size(), 0);
 		std::vector<int64_t> idled_of(static_cast<size_t>(h_), 0), waiting_of(static_cast<size_t>(h_), 0), changed_of(static_cast<size_t>(h_), 0), moved_of(static_cast<size_t>(h_), 0), moved_waiting_of(static_cast<size_t>(h_), 0);
 		// a row a piece: a pixel's step touches its own state alone
 		std::vector<double> asked_of(static_cast<size_t>(h_), 0.0), points_of(static_cast<size_t>(h_), 0.0), ray_asked_of(static_cast<size_t>(h_), 0.0), traced_of(static_cast<size_t>(h_), 0.0);
@@ -579,7 +585,12 @@ struct Frames final : OpticsFramesCore {
 					// (Stage 518) as the GPU's lean pass: what its rays may reach moved, and nowhere they flew
 					kept_now = states_[i].kept.data();
 					kept_slot = 0;
+					lay_mode = f.lay;
+					const int64_t stood_before_it = lays_stood;
 					st.key = key_stood(q, st.key);
+					lay_mode = 1;
+					went_on_[i] = lays_stood > stood_before_it ? 1 : 0;
+					laid_of[static_cast<size_t>(row)] += went_on_[i];
 					kept_slot = -1;
 				}
 				if (done(q, st.key, st.aux)) {
@@ -782,7 +793,7 @@ struct Frames final : OpticsFramesCore {
 			f.beams_traced += a;
 		}
 		f.read = f.rays = f.most_rays = f.corrections = f.walls = f.lean = 0;
-		f.idled = f.waiting = f.moved_waiting = f.rested = 0;
+		f.idled = f.waiting = f.moved_waiting = f.rested = f.laid = 0;
 		f.changed = f.moved = 0.0;
 		f.most_waited = 0;
 		for (const int w : waited_) {
@@ -791,6 +802,7 @@ struct Frames final : OpticsFramesCore {
 		for (int row = 0; row < h_; ++row) {
 			f.idled += idled_of[static_cast<size_t>(row)];
 			f.rested += rested_of[static_cast<size_t>(row)];
+			f.laid += laid_of[static_cast<size_t>(row)];
 			f.waiting += waiting_of[static_cast<size_t>(row)];
 			f.changed += static_cast<double>(changed_of[static_cast<size_t>(row)]);
 			f.moved += static_cast<double>(moved_of[static_cast<size_t>(row)]);
@@ -952,6 +964,35 @@ struct Frames final : OpticsFramesCore {
 			}
 		}
 		return true;
+	}
+
+	// O48's reading (Stage 553): whether a pixel that went on in the last frame, only what lies in its vessels having moved off
+	// its rays' rows, shows the estimate it would were it read again now, from its record as it stands (a copy: the pixel is
+	// left as it was), value for value. `holds`: it went on so.
+	bool went_on_fresh(const OpticsScene &scene, int x, int y, bool &holds) const override {
+		holds = false;
+		const State *st = state_at(x, y);
+		if (!ready(scene) || st == nullptr || (x - x_) % step_ != 0 || (y - y_) % step_ != 0) {
+			return true;
+		}
+		const size_t i = static_cast<size_t>((y - y_) / step_) * static_cast<size_t>(w_) + static_cast<size_t>((x - x_) / step_);
+		if (i >= went_on_.size() || went_on_[i] == 0) {
+			return true;
+		}
+		holds = true;
+		const Use use(scene);
+		const Path q = at(x, y);
+		bubble_phase = -1.0; // (as step_pixel reads)
+		bubbles_for(q);
+		auto copy = st->kept;
+		kept_now = copy.data();
+		kept_slot = 0;
+		kept_read = true;
+		const BeamPair pair = beam_means(q, 0, 0.5, cuts_of(q), 0.0, 1.0, false, 0, true);
+		kept_slot = -1;
+		kept_now = nullptr;
+		const vec3 now = to_linear_srgb(pair.fixed_estimate);
+		return now.x == st->s.prox.x && now.y == st->s.prox.y && now.z == st->s.prox.z;
 	}
 
 	// O35's reading (Stage 201): pixel (x, y)'s fixed estimate as a re-colouring reads it now (its kept walls, where they
