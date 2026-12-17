@@ -32,7 +32,7 @@
   - Records: the pressure session's stoppered flask cools to 70 C in 779 s (1306 s): its steam condenses on its
     walls. The demo's flask keeps 0.7 g more water; its distillate is 0.5 g more.
 
-## Unreleased (2026-12-17, Stage 558; a solution spun to its gradient: sugar weighed, ethanol rising)
+## 0.558.0 (2026-12-17, Stage 558; a solution spun to its gradient: sugar weighed, ethanol rising)
 
 - `docs/TDD_558_SPUN_SOLUTIONS.md` (GAME_SPEC §6 What is dissolved in a field, §12.3 A solution's index, §13 The notebook, §20;
   T-SEP-8's experiments, R-SEP-2, R-SEP-6).
