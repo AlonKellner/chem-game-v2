@@ -10,6 +10,7 @@
     cylinder's scale each second.
   - **A new reading,** "+ boundary": the mark the lowest liquid stands clear up to.
   - A knob, `mixing.parting` (M10), turned off parts two liquids at once, as before.
+  - **The tutorial recorder** proposes a check for a vessel shaken or let be, cloudy or clear.
   - **Fixed: keys after a prediction.** Once a prediction was made, its field went on taking every key: the clock's `[` and `]` did
     nothing for the rest of the experiment.
   - **Fixed: a closed vessel carried by hand left its stopper hanging where it had stood,** and a beaker the tube standing in it.
