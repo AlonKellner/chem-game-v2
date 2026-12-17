@@ -4262,13 +4262,14 @@ of every ray through its area, and its colour is their average (a box filter).
     and taken back where they grow by an eighth of what it would cost a frame that is all rays
     (Stage 293: the tubes' bench seen whole after the close, 13 ms a frame at any budget, stayed at
     the floor where only a kept frame raised); a frame over a second (a shader's first compile) tells it nothing.
-    What counts is the refreshes a display misses (Stage 559, `docs/TDD_559_REFRESHES_MISSED.md` §5). A late frame is a miss
-    where the frames are half a refresh behind with it: one of 11 ms with one of 5 beside it misses nothing. Two and a
-    half refreshes lost in a second lower the budget by a tenth, since a budget a little too high loses one in ten frames
-    and seldom two. A cut that leaves fewer frames missed is kept, however long each still is: on a display a missed frame is
+    What counts is the refreshes a display misses (Stage 559, `docs/TDD_559_REFRESHES_MISSED.md` §5). A frame less than half
+    a refresh late is a miss only where the frame on neither side makes it up: one of 11 ms with one of 5 beside it misses
+    nothing. Two and a half refreshes lost in a second lower the budget by a tenth, since a budget a little too high loses
+    one in ten frames and seldom two; such cuts are taken back and held once they come to a quarter and the loss has
+    not halved. A cut that leaves fewer frames missed is kept, however long each still is: on a display a missed frame is
     two refreshes long whatever it lacked. A budget raised and missed at is remembered: the one before it returns,
     raises come as quickly as ever to nine tenths of what failed, and past that only after a wait that doubles at each
-    failure, to 1,024 frames; a load a quarter less forgets it. What the rays find is
+    failure, to 1,024 frames; a load a quarter less forgets it, and so does a CPU's part come over the target. What the rays find is
     the same, over more frames: a vessel seen close settles more slowly, at some 50 ms a frame on
     the M3 Pro where the whole budget took 170. `O34`.
   - **A kept beam keeps the wall under it** (Stage 201, `docs/TDD_201_LEAN_PASS.md`): its fixed

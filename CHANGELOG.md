@@ -7,6 +7,8 @@
     more. `make census PACED=1` plays them so and counts the refreshes missed.
   - **Boiling points of mixtures misses about half as many refreshes while it boils**: each tube's vapour is worked out again
     in far less time, and no frame there waits for it.
+  - **Fizz and molar volume no longer stutter while you wait for their gas**: how many rays a frame may trace is held to the
+    refreshes missed. It was set too high again and again, its own cuts taken back as useless.
   - Every frame's scene is prepared for less, a tenth to a third less in the three experiments timed where liquids boil
     or flames burn, with the same picture to the bit.
 
