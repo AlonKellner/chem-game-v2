@@ -33,8 +33,12 @@ where x is how far its first rate would take it in the step, of the way there is
 - The second pass goes over the reactions last first, so that salt sees the water the ice's second melting makes.
 
 **Tried first, and left:** e^-x for every reaction. A burning asks the whole of its fuel: it has no balance to near, and was slowed. The
-spirit lamp at steps of 1/30 s read 2.4 resolutions off (0.88 now), `alum.20` grew its crystals at another rate (it failed), alum's records moved
+spirit lamp at steps of 1/30 s read 2.4 resolutions off (0.73 now), `alum.20` grew its crystals at another rate (it failed), alum's records moved
 16.8 resolutions and magnesium_oxide's 86.
+
+**Found by the full run** (`guided.22`): a reaction as fast half way as it began had alpha capped at 40, which leaves ln 2 / 40 of its fuel
+at the end of a step that takes it all, 1.7 %. A crucible cooling in a trace of ethanol that burns as its mouth brings it read 0.8 C off in 220
+steps (the test allows 0.2). Such a reaction now goes straight to its end: 0.14 C, in 338 steps.
 
 ## 3. Tests
 
@@ -52,7 +56,7 @@ lab's step, not kept). At the same moment of the play:
 | heating_curve | ice, step 10 | 95.002 g | 94.990 g | 94.990 g |
 | freezing_point | ice in the bath, step 13 | 54.369 g | 54.391 g | 54.407 g |
 | freezing_ideal | the bath, step 8 | -26.4605 C | -26.4576 C | -26.4575 C |
-| magnesium_oxide | the crucible, step 12 | 1541.7 C | 1545.5 C | 1550.2 C |
+| magnesium_oxide | the crucible, step 12 | 1541.7 C | 1544.4 C | 1556.0 C |
 | alum | ethanol in the crucible, step 18 | 4.226 g | 4.250 g | 4.259 g |
 
 Each is nearer the short steps than its record was. freezing_ideal's largest move, 0.05 g of ice at step 8 (4.9 resolutions), is away from
@@ -61,5 +65,6 @@ then. A step later its ice is 62.3313 g where short steps have 62.3320 and the r
 
 ## 5. What stays open
 
-- magnesium_oxide's crucible is still 4.7 C from the short steps at step 12, as it falls through 1,545 C (8.5 C before).
+- magnesium_oxide's crucible is still 11.6 C from the short steps at step 12, as it falls through 1,545 C (14.3 C before), and 2.2 C at its
+  flare's end (2.6).
 - What a wait ends at differs with the steps' length: in freezing_point's step 12 and alum's step 19 by 1.4 g and 1.9 g of the bath's ice, in the record as now.
