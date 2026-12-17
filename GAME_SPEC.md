@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.550.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.552.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2817,6 +2817,15 @@ ions, no state of its own: `κ = Σ c_i λ_i` over its ions, `c_i` per litre of 
 **Status:**
 - Stage 6: ideal-dilute solutions and additive volumes.
 - Stage 19: electrolytes, and dissolved volumes. Signed off by the user on 2026-11-19.
+
+**One excess, its models** (Stage 552; `docs/TDD_552_ACTIVITY_MODELS.md`; T-FND-6, R-PACK-3). How a mixture departs from
+an ideal one is the sum of its models, each one excess Gibbs energy: Pitzer's for electrolytes, Born's for salts in
+mixed solvents, NRTL's for liquids, Redlich and Kister's for the liquids' volume. Each gives that energy's derivatives
+alone: ln γ with its slope and curve in temperature (the heat), and the partial molar volumes (the density). So what a
+solution does, what warmth it takes and how much room it takes come from one function, and the second law holds over a
+column. A model whose parameters a table lacks adds nothing; a knob leaves one out so (§13.19). Every model is held to
+this by one test, one added later too (`native/tests/test_excess_models.cpp`), and the rest of the core reads no model's
+parameters (ctest `excess_behind_interface`).
 
 ## 11. Surface effects
 

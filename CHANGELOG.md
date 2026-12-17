@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## 0.552.0 (2026-12-16, Stage 552; the activity models behind one interface)
+
+- `docs/TDD_552_ACTIVITY_MODELS.md` (T-FND-6 part 1; GAME_SPEC §10 "One excess, its models"; R-PACK-3). The game is as it
+  was: every digest, session and record.
+  - The four models of how a mixture departs from an ideal one (Pitzer, Born, NRTL, Redlich and Kister) each have a file
+    of their own behind one interface. Another, estimated or a pack's, is a file and a row.
+  - One test holds every model of the list: its activities, heats and volumes are the derivatives of one energy.
+  - A step costs 0.5 to 0.8 % more.
+
 ## 0.550.0 (2026-12-16, Stage 550; a close view at rest)
 
 - `docs/TDD_550_A_CLOSE_VIEW_AT_REST.md` (GAME_SPEC §12.3, §12.5, §18 O46; T-REN-ZOOM-12, R-GPU-5). The lab is as it was: every
