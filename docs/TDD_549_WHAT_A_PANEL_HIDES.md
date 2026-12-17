@@ -104,6 +104,15 @@ ten more single frames over 16.7 ms in ten seconds: seven in the first 26 frames
 eight in one spell after some nine seconds (18 ms each, where main has three), when its contents move and the kept pixels take
 their turns.
 
+**With Stage 550** (a tile at rest, landed just before), the same views: the freezing point with its notebook open 13.6, 13.5
+ms, shut 20.2, 20.1; the Dumas flask 4.8; the ice bath 5.1 over ten seconds, 11 frames of 1,200 over 16.7. Joined, the screen's
+tiles are counted from each part's corner, and in the frame a panel goes the corners' pass runs whatever the squares say: the
+tiles it hid were not asked while it stood.
+
+**Nothing hidden stays as it was.** The lab paused, the notebook shut after the zoom in one run and before it in another, then 400
+frames: the two pictures differ (by over 3 of 255) in 1.7 and 1.8 % of the pixels where the notebook had stood and 1.8 and 2.0 %
+beside it, the grain of tracing in another order; the same run twice differs in 0.3 to 0.7 %.
+
 ## 7. Open
 
 - A record packed to what it holds (30 of 67 vec4s on average): the same pool for twice the pixels.
