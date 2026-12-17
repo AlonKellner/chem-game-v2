@@ -455,6 +455,8 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		}
 	}
 	v.stirred = item.stirred;
+	v.shaken_w_kg = item.shaken;
+	v.shut = item.kind == Kind::Vessel && m.shut(item);
 	if (item.swirl > 0.0 || item.suspended > 0.0) {
 		v.swirl_j = item.swirl;
 		v.swirl_most_j = item.swirl_most;
@@ -622,6 +624,9 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		if (layered) {
 			m.layers_into(item, v);
 		}
+		if (item.kind == Kind::Vessel && m.world().meta(item.cell).drop > 0.0) { // (Stage 560)
+			m.drops_into(item, v);
+		}
 		if (item.kind == Kind::Vessel && m.sim) { // (Stage 546)
 			m.fronts_into(item, v);
 		}
@@ -722,6 +727,19 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			v.cloud_ml *= v.condensed_ml;
 		} else if (item.kind == Kind::Vessel && item.lying_m3 > 0.0 && v.liquid_ml > 0.0) { // (all of it down, and no flocs: its bed)
 			v.cloud_ml = std::min(item.lying_m3 * 1e6 / v.bed_share, v.condensed_ml);
+		}
+		// (Stage 560) two liquids that do not mix: the mark the lowest of them stands clear up to, under the next or their drops
+		if (v.drops) {
+			v.boundary_ml = v.drops->under_ml;
+		} else if (v.layers.size() > 1 && v.layers_right.empty()) {
+			double under = 0.0;
+			for (size_t k = v.layers.size(); k-- > 0;) {
+				if (v.layers[k].apart) {
+					v.boundary_ml = under;
+					break;
+				}
+				under += v.layers[k].solution_ml();
+			}
 		}
 		if (v.liquid_ml > 0.0) { // (Stage 427) and its liquids' volume of mixing (ethanol in water takes less than the two apart)
 			const double liquids = chem::volume_of_mixing(table, cell, kelvin > 0.0 ? kelvin : T0, false);
@@ -855,6 +873,9 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 				const double marks = m.drawn(item, Knob::ReadingTolerance, item.id + ":marks");
 				v.read_ml = instruments::marks_ml(v.liquid_ml, m.digits(item, g->marks_ml), g->marks_error, marks);
 				v.print_scale = 1.0 + g->marks_error * marks; // (Stage 345: its print, as read)
+				if (v.boundary_ml >= 0.0) { // (Stage 560) and where its lowest liquid ends
+					v.read_boundary_ml = instruments::marks_ml(v.boundary_ml, m.digits(item, g->marks_ml), g->marks_error, marks);
+				}
 				if (v.cloud_ml >= 0.0) { // (Stage 522) and where its cloud's top stands
 					v.read_cloud_ml = instruments::marks_ml(v.cloud_ml, m.digits(item, g->marks_ml), g->marks_error, marks);
 				}
@@ -889,6 +910,9 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 				} else if (g->graduation_ml > 0.0) {
 					v.read_ml = instruments::rounded(v.condensed_ml + g->tolerance_ml * share * std::clamp(v.condensed_ml / g->nominal_ml, 0.0, 1.0), m.digits(item, g->graduation_ml / 10.0));
 					v.marks_ml = g->graduation_ml;
+					if (v.boundary_ml >= 0.0) { // (Stage 560)
+						v.read_boundary_ml = instruments::rounded(v.boundary_ml + g->tolerance_ml * share * std::clamp(v.boundary_ml / g->nominal_ml, 0.0, 1.0), m.digits(item, g->graduation_ml / 10.0));
+					}
 					if (v.cloud_ml >= 0.0) { // (Stage 522)
 						v.read_cloud_ml = instruments::rounded(v.cloud_ml + g->tolerance_ml * share * std::clamp(v.cloud_ml / g->nominal_ml, 0.0, 1.0), m.digits(item, g->graduation_ml / 10.0));
 					}
@@ -1421,6 +1445,71 @@ auto Lab::Impl::cell_layer(CellId c) const -> LayerView {
 		l.contents.push_back(row);
 	}
 	return l;
+}
+
+// (Stage 560, GAME_SPEC §6 Drops) the layer of its column that is drops: the one that holds the most of both its liquids, as
+// the core's step has it
+auto Lab::Impl::drops_into(const Item &x, ItemView &v) const -> void {
+	const CellMeta &top = world().meta(x.cell);
+	std::vector<CellId> cells{ x.cell };
+	for (const CellId c : layers_of(x)) {
+		if (layered_cell(c)) {
+			cells.push_back(c);
+		}
+	}
+	std::vector<double> ml(cells.size(), 0.0);
+	std::optional<ItemView::Drops> found;
+	size_t at = 0;
+	chem::DropsIn of;
+	for (size_t k = 0; k < cells.size(); ++k) {
+		const CellState &state = world().snapshot_cell(cells[k]);
+		ml[k] = chem::cell_liquid_volume(table(), state, volume_kelvin(cells[k]), true) * 1e6;
+		chem::DropsIn in;
+		if (!(ml[k] > 0.0) || !chem::drops_in(table(), state, volume_kelvin(cells[k]), top.field, in)) {
+			continue;
+		}
+		if (!found || std::min(in.light_m3, in.dense_m3) > std::min(of.light_m3, of.dense_m3)) {
+			of = std::move(in);
+			at = k;
+			found = ItemView::Drops{};
+		}
+	}
+	if (!found) {
+		return;
+	}
+	ItemView::Drops &d = *found;
+	d.layer = static_cast<int>(at);
+	d.light_ml = of.light_m3 * 1e6;
+	d.dense_ml = of.dense_m3 * 1e6;
+	d.rising = !top.drops_sink;
+	d.drop_mm = top.drop * 1e3;
+	d.share = top.drops;
+	d.front_mm_s = chem::emulsion::front_m_s(of.pair, top.drop, top.drops, d.rising) * 1e3;
+	chem::emulsion::Batch batch;
+	batch.light_m3 = of.light_m3;
+	batch.dense_m3 = of.dense_m3;
+	batch.drop_m = top.drop;
+	batch.share = top.drops;
+	batch.rising = d.rising;
+	d.packed_ml = top.grown > 0.0 ? chem::emulsion::packed_m3(batch) * 1e6 : 0.0; // (while it is stirred, mixed through)
+	d.packed_mm = std::max(top.grown, top.drop) * 1e3;
+	for (size_t k = 0; k < ml.size(); ++k) {
+		(k < at ? d.over_ml : d.under_ml) += k == at ? 0.0 : ml[k];
+	}
+	const auto index_of = [&](const CellState &liquid, double m3) {
+		double sum = 0.0;
+		for (size_t s = liquid.amount.first(); s < liquid.amount.size(); s = liquid.amount.after(s)) {
+			const SpeciesId id{ static_cast<int32_t>(s) };
+			const SpeciesDef &def = table().species(id);
+			if (def.phase == Phase::Liquid) {
+				sum += static_cast<double>(liquid.amount[s]) * MOL_PER_QUANTUM * molar_volume_at(table(), def, volume_kelvin(cells[at])) * table().media().refractive_index(id)[589 - chem::optics::FIRST_NM];
+			}
+		}
+		return m3 > 0.0 ? sum / m3 : 0.0;
+	};
+	d.light_n = index_of(of.light, of.light_m3);
+	d.dense_n = index_of(of.dense, of.dense_m3);
+	v.drops = found;
 }
 
 auto Lab::Impl::layers_into(const Item &x, ItemView &v) const -> void {

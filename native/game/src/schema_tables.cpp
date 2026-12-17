@@ -586,6 +586,13 @@ const Object &command() {
 			K("vessel", STRING).req().d("the vessel"),
 			K("on", BOOL).d("stirring on or off"),
 		} };
+	static const Object shake{ .name = "shake",
+		.keys = {
+			K("vessel", STRING).req().d("(Stage 560) a stoppered or capped vessel, moved up and down by hand"),
+			K("on", BOOL).d("shaken, or let be"),
+			K("m_s", NUMBER).in(0, 5).u("m/s").d("how fast it moves at its fastest (1.6)"),
+			K("per_s", NUMBER).in(0, 10).u("1/s").d("how many times a second it goes up and down (4)"),
+		} };
 	static const Object divider{ .name = "divider",
 		.keys = {
 			K("vessel", STRING).req().d("(Stage 112) the vessel"),
@@ -856,6 +863,7 @@ const Object &command() {
 			{ "light", &light },
 			{ "snuff", &snuff },
 			{ "stir", &stir },
+			{ "shake", &shake },
 			{ "divider", &divider },
 			{ "hold", &hold },
 			{ "invert", &invert },
@@ -1002,6 +1010,8 @@ const Object &condition() {
 			K("submitted", BOOL).d("it is in the outbox"),
 			K("stirred", BOOL).d("it is stirred"),
 			K("spinning", BOOL).d("(Stage 468) a centrifuge's rotor turns"),
+			K("shaken", BOOL).d("(Stage 560) a hand shakes it"),
+			K("cloudy", BOOL).d("(Stage 560) one of its liquids is drops in another"),
 			K("turning", BOOL).d("(Stage 522) its liquid turns: stirred, or not yet at rest since"),
 			K("lit", BOOL).d("(Stage 124) a spirit burner is lit"),
 			K("capped", BOOL).d("its cap is on; (Stage 101) a bell jar's stopcock shut"),

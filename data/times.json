@@ -113,8 +113,8 @@
 			"minutes": 14
 		},
 		"demo": {
-			"screen_s": 128.9,
-			"reading_s": 697.0,
+			"screen_s": 132.4,
+			"reading_s": 718.5,
 			"minutes": 14
 		},
 		"density_column": {
@@ -141,6 +141,11 @@
 			"screen_s": 647.7,
 			"reading_s": 152.5,
 			"minutes": 13
+		},
+		"emulsion": {
+			"screen_s": 86.1,
+			"reading_s": 144.0,
+			"minutes": 4
 		},
 		"ethanol_rises": {
 			"screen_s": 141.0,

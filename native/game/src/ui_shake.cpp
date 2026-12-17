@@ -1,0 +1,169 @@
+// A shut vessel in hand, shaken (Stage 560, GAME_SPEC §13 Shaken by hand): the hand's own motion read from the pointer, or a
+// steady shake by the keyboard's S; either is the lab's `shake` while it lasts.
+#include "ui_impl.hpp"
+
+#include "chem/math.hpp"
+
+#include <algorithm>
+#include <cmath>
+
+namespace lab {
+
+namespace {
+
+constexpr double SEEN_S = 0.6; // the hand's motion is what it did this long
+constexpr double TURN_CM = 1.5; // a turn back counts once it has gone this far
+constexpr int TURNS_LEAST = 3; // within SEEN_S: some two and a half strokes a second, a shake and no carrying to and fro
+constexpr double LEAST_W_KG = 0.3; // gentler than this, it is carried
+constexpr double KEY_S = 1.0, KEY_MOST_S = 10.0; // what a press of S shakes for, and the most that presses add up to
+constexpr double EASE_S = 0.15; // a key's shake begins and ends over this
+
+} // namespace
+
+auto Ui::Impl::shakes_by_hand() const -> bool {
+	return carrying && drag >= 0 && drag < static_cast<int>(view.items.size()) && !pouring && !carrying_group() && view.items[static_cast<size_t>(drag)].kind == "vessel" &&
+			view.items[static_cast<size_t>(drag)].place == "bench";
+}
+
+auto Ui::Impl::key_shakes() const -> int {
+	if (shakes_by_hand()) {
+		return drag;
+	}
+	const bool one = !carrying && drag < 0 && selected >= 0 && selected < static_cast<int>(view.items.size()) && group.size() <= 1;
+	return one && view.items[static_cast<size_t>(selected)].kind == "vessel" && view.items[static_cast<size_t>(selected)].place == "bench" ? selected : -1;
+}
+
+// a step of a tutorial that asks for a shake has an S among what its play types
+auto Ui::Impl::shake_asked() const -> bool {
+	if (!guided()) {
+		return true;
+	}
+	const std::vector<TutorialGesture> &all = tutorial->step_gestures();
+	return std::any_of(all.begin(), all.end(), [](const TutorialGesture &g) { return g.type.find('s') != std::string::npos; });
+}
+
+auto Ui::Impl::shake_key() -> bool {
+	const int it = key_shakes();
+	if (it < 0) {
+		return false;
+	}
+	if (!shake_asked()) {
+		not_now();
+		return true;
+	}
+	if (!view.items[static_cast<size_t>(it)].shut) {
+		act({ { "do", "shake" }, { "vessel", id(it) } }); // (refused, and why said)
+		return true;
+	}
+	if (!(shaking.key_left > 0.0) || shaking.who != id(it)) {
+		shaking.key_left = shaking.key_since = 0.0;
+		shaking.next = id(it);
+		shaking.standing = !shakes_by_hand();
+	}
+	shaking.key_left = std::min(shaking.key_left + KEY_S, KEY_MOST_S);
+	if (!paused && !(shaking.w_kg > 0.0)) { // (at once: a tutorial's clock stands until it is shaken)
+		shaking.who = id(it);
+		shake_give(KEY_M_S, KEY_PER_S);
+	}
+	return true;
+}
+
+// the lab told how it is shaken, where that has changed by a quarter
+auto Ui::Impl::shake_give(double m_s, double per_s) -> void {
+	const double w = per_s * m_s * m_s;
+	if (shaking.w_kg > 0.0 ? std::fabs(w / shaking.w_kg - 1.0) < 0.25 : !(w > 0.0)) {
+		return;
+	}
+	if (act({ { "do", "shake" }, { "vessel", shaking.who }, { "m_s", std::round(m_s * 100.0) / 100.0 }, { "per_s", std::round(per_s * 100.0) / 100.0 } })) {
+		shaking.w_kg = w;
+	}
+}
+
+auto Ui::Impl::shake_frame(double seconds) -> void {
+	// what is in hand, or what a key shakes where it stands
+	const bool by_hand = shakes_by_hand();
+	const int it = by_hand ? drag : shaking.standing && shaking.key_left > 0.0 ? item_index(shaking.next) : -1;
+	const bool can = !paused && it >= 0 && view.items[static_cast<size_t>(it)].place == "bench" && (by_hand || !carrying);
+	if (shaking.w_kg > 0.0 && (!can || id(it) != shaking.who)) {
+		if (item_index(shaking.who) >= 0) {
+			act({ { "do", "shake" }, { "vessel", shaking.who }, { "on", false } });
+		}
+		const double left = can ? shaking.key_left : 0.0; // (another's shake begins where this one's ends)
+		Shaking next;
+		next.key_left = left;
+		next.next = shaking.next;
+		next.standing = shaking.standing;
+		next.asked = shaking.asked;
+		shaking = next;
+	}
+	shaking.asked = by_hand && (shaking.asked || (guided() && shake_asked()));
+	if (!can || !(seconds > 0.0)) {
+		shaking.seen.clear();
+		shaking.key_left = can ? shaking.key_left : 0.0;
+		return;
+	}
+	shaking.who = id(it);
+	if (shaking.key_left > 0.0) {
+		shaking.key_since += seconds;
+		shaking.key_left = std::max(shaking.key_left - seconds, 0.0);
+		if (shaking.key_left > 0.0) {
+			shake_give(KEY_M_S, KEY_PER_S);
+			return;
+		}
+	}
+	if (!by_hand) { // a key's shake over, where it stands
+		if (shaking.w_kg > 0.0) {
+			act({ { "do", "shake" }, { "vessel", shaking.who }, { "on", false } });
+		}
+		shaking = Shaking{};
+		return;
+	}
+	// the hand's motion, cm, over the last of it
+	const double scale = 1.0 / static_cast<double>(glass_px_per_cm());
+	shaking.at_s += seconds;
+	shaking.seen.push_back({ shaking.at_s, static_cast<double>(px) * scale, static_cast<double>(py) * scale });
+	while (shaking.seen.size() > 2 && shaking.at_s - shaking.seen.front()[0] > SEEN_S) {
+		shaking.seen.erase(shaking.seen.begin());
+	}
+	const double span = shaking.seen.back()[0] - shaking.seen.front()[0];
+	double square = 0.0; // cm^2/s^2, times s
+	for (size_t k = 1; k < shaking.seen.size(); ++k) {
+		const double dx = shaking.seen[k][1] - shaking.seen[k - 1][1], dy = shaking.seen[k][2] - shaking.seen[k - 1][2], dt = shaking.seen[k][0] - shaking.seen[k - 1][0];
+		square += dt > 0.0 ? (dx * dx + dy * dy) / dt : 0.0;
+	}
+	int turns = 0;
+	for (const size_t axis : { size_t{ 1 }, size_t{ 2 } }) { // (up and down, or to and fro)
+		int way = 0, here = 0;
+		double end = shaking.seen.front()[axis];
+		for (const std::array<double, 3> &p : shaking.seen) {
+			const double off = p[axis] - end;
+			if (way == 0 ? std::fabs(off) > TURN_CM : off * way < -TURN_CM) {
+				here += way != 0 ? 1 : 0;
+				way = off > 0.0 ? 1 : -1;
+				end = p[axis];
+			} else if (off * way > 0.0) {
+				end = p[axis];
+			}
+		}
+		turns = std::max(turns, here);
+	}
+	const double rms = span > 0.0 ? std::sqrt(square / span) * 1e-2 : 0.0, m_s = std::min(rms * std::sqrt(2.0), 5.0), per_s = span > 0.0 ? std::min(0.5 * turns / span, 10.0) : 0.0;
+	const bool shakes = span > 0.5 * SEEN_S && turns >= TURNS_LEAST && per_s * m_s * m_s > LEAST_W_KG;
+	if (shakes && view.items[static_cast<size_t>(it)].shut && shake_asked()) {
+		shake_give(m_s, per_s);
+	} else if (shaking.w_kg > 0.0 && turns < TURNS_LEAST - 1) {
+		act({ { "do", "shake" }, { "vessel", shaking.who }, { "on", false } });
+		shaking.w_kg = 0.0;
+	}
+}
+
+auto Ui::Impl::shake_offset(int index) const -> float {
+	if (!(shaking.key_left > 0.0) || index < 0 || id(index) != shaking.who) {
+		return 0.0f;
+	}
+	const double ease = std::clamp(std::min(shaking.key_since, shaking.key_left) / EASE_S, 0.0, 1.0), turn = 2.0 * 3.14159265358979323846 * KEY_PER_S;
+	const double way = chem::portable::sin(turn * shaking.key_since), over = index == drag ? way : 1.0 - chem::portable::cos(turn * shaking.key_since); // (from where it stands, up and back down to it)
+	return static_cast<float>(-100.0 * KEY_M_S / turn * over * ease * ease * (3.0 - 2.0 * ease)) * glass_px_per_cm();
+}
+
+} // namespace lab

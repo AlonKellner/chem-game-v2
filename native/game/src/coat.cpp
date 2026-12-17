@@ -125,8 +125,13 @@ static bool ring_apart(const float *was, const float *now, float kind, double px
 		const auto through = [](const float *ring) { return chem::portable::cbrt(std::clamp(1.0 - static_cast<double>(ring[5]) * static_cast<double>(ring[6]), 0.0, 1.0)); };
 		return std::fabs(through(now) - through(was)) > HELD_LIGHT || (now[5] > 0.0f) != (was[5] > 0.0f);
 	}
-	// (Stage 538) a film is seen by what it stops alone: a black one's depth (5) may grow unseen
-	return (apart(4) > HELD_SIZE * static_cast<double>(was[4]) && apart(4) * px_cm >= HELD_PX) || (kind < 2.5f && apart(5) > HELD_SHARE) || apart(6) > HELD_SHARE || apart(7) > HELD_SHARE;
+	// (Stage 538) a film is seen by what it stops alone, aslant and straight, told as a mist's is: a black one's depth (5)
+	// may grow unseen
+	if (kind > 2.5f) {
+		const auto through = [](float stop) { return chem::portable::cbrt(std::clamp(1.0 - static_cast<double>(stop), 0.0, 1.0)); };
+		return std::fabs(through(now[6]) - through(was[6])) > HELD_LIGHT || std::fabs(through(now[7]) - through(was[7])) > HELD_LIGHT || (now[5] > 0.0f) != (was[5] > 0.0f);
+	}
+	return (apart(4) > HELD_SIZE * static_cast<double>(was[4]) && apart(4) * px_cm >= HELD_PX) || apart(5) > HELD_SHARE || apart(6) > HELD_SHARE || apart(7) > HELD_SHARE;
 }
 
 std::vector<float> held(const std::vector<float> &was, std::vector<float> now, double px_cm) {

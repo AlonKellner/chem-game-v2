@@ -255,6 +255,12 @@ std::vector<json> propose(const StepEnd &before, const StepEnd &after) {
 		if (a.stirred != b->stirred) {
 			found.push_back({ { "item", a.id }, { "stirred", a.stirred } });
 		}
+		if ((a.shaken_w_kg > 0.0) != (b->shaken_w_kg > 0.0)) { // (Stage 560)
+			found.push_back({ { "item", a.id }, { "shaken", a.shaken_w_kg > 0.0 } });
+		}
+		if (a.drops.has_value() != b->drops.has_value()) {
+			found.push_back({ { "item", a.id }, { "cloudy", a.drops.has_value() } });
+		}
 		if (a.screwed != b->screwed) { // (a cap screwed on, as the condition reads it)
 			found.push_back({ { "item", a.id }, { "capped", a.screwed } });
 		}
@@ -365,7 +371,7 @@ std::string described(const json &when) {
 	if (when.contains("collar_at_most")) {
 		return when.at("collar_at_most").get<double>() <= 0.0 ? item + "'s air shut" : item + "'s air at most " + number_text("%g", 100.0 * when.at("collar_at_most").get<double>()) + " %";
 	}
-	for (const char *key : { "stirred", "capped", "lit" }) {
+	for (const char *key : { "stirred", "shaken", "cloudy", "capped", "lit" }) {
 		if (when.contains(key)) {
 			return item + (when.at(key).get<bool>() ? " " : " not ") + key;
 		}
