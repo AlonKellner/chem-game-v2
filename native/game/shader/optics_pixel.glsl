@@ -9118,14 +9118,13 @@ bool record_stands(Path q, vec4 head, float pixel) {
 
 // Whether a record (its head, `head`: one that stands) holds through a change of what lies in the bodies its pixel looks
 // through: 1, its rays pass none of the rows that changed, and its beams are said to be for what lies there now; 2, they do,
-// or a change was missed; 0, they do not and a beam's rays part (Stage 542: not where no row changed), nothing written.
+// or a change was missed, nothing written. (Stage 568) Where its rays part too: the rows its corrections' rays passed are with its own.
 int record_lies(Path q, vec4 head) {
 	if (kept_vec(kept_slot + 1 + 22).z == q.content.x) {
 		return 1;
 	}
 	float lo = 1.0e30;
 	float hi = -1.0e30;
-	bool parted = false;
 	for (int i = 0; i < KEPT_MOST; i++) {
 		if (i >= int(head.w)) {
 			break;
@@ -9133,15 +9132,10 @@ int record_lies(Path q, vec4 head) {
 		vec4 passed = kept_vec(kept_slot + 1 + i * KEPT_BEAM + 22);
 		lo = min(lo, passed.x);
 		hi = max(hi, passed.y);
-		float kind = kept_vec(kept_slot + 1 + i * KEPT_BEAM).w;
-		parted = parted || (q.zone.x <= q.zone.y && kind - (kind > 7.5 ? 8.0 : 0.0) < 3.5);
 	}
 	float beside = 1.0 + 0.25 * max(hi - lo, 0.0);
 	if (kept_vec(kept_slot + 1 + 22).z != q.content.y || !(hi < lo || hi + beside < q.zone.x || lo - beside > q.zone.y)) {
 		return 2;
-	}
-	if (parted) {
-		return 0;
 	}
 	for (int i = 0; i < KEPT_MOST; i++) {
 		if (i >= int(head.w)) {
@@ -9380,7 +9374,6 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 		beam_same = were > 0.5;
 		bool held = record_stands(q, head, pixel);
 		bool own = head.z == pixel && head.w > 0.5; // (Stage 464: whatever shape its rays found)
-		bool parted_moved = false; // (Stage 248: held through a change of what lies there, its rays parting)
 #ifdef OPTICS_KEEP_HOOK
 		OPTICS_KEEP_HOOK(held ? 0 : head.z != pixel ? 5 : head.w <= 0.5 ? 6 : 1, 0.0, 0.0, q.zone.x, q.zone.y); // (Stage 248: a study's, why a record was not held)
 #endif
@@ -9411,13 +9404,8 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 					}
 					vec4 passed = kept_vec(kept_slot + 1 + i * KEPT_BEAM + 22);
 					kept_put(kept_slot + 1 + i * KEPT_BEAM + 22, vec4(passed.x, passed.y, q.content.x, passed.w));
-					// (Stage 248) a beam whose rays part was traced again here, at any change of what lies where it looks:
-					// now it is held, and taken as traced (its history starts again and its first corrections wait, as
-					// they did: the same picture, value for value); only its tracing is spared. (Stage 542) Not where what
-					// changed is on no row at all (a bed seen through: it moves no ray): a change of colour, as a liquid's is,
-					// and its history follows its colour
-					float kind = kept_vec(kept_slot + 1 + i * KEPT_BEAM).w;
-					parted_moved = parted_moved || (q.zone.x <= q.zone.y && kind - (kind > 7.5 ? 8.0 : 0.0) < 3.5);
+					// (Stage 568: a beam whose rays part too. Until then it was taken as traced, its history starting again, for the
+					// same picture as when it was traced; but what its corrections found passed none of those rows either)
 				}
 			}
 		}
@@ -9441,8 +9429,7 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 		if (held && fixed_too) {
 			// its rays go as they went, and only its colour can have changed: its fixed estimate is read again,
 			// and its points are by need, as any pixel's (the history says whether it still holds)
-			beam_held = !parted_moved;
-			beam_deferred = parted_moved;
+			beam_held = true;
 			beam_one_way = true;
 			for (int i = 0; i < KEPT_MOST; i++) {
 				if (i >= int(head.w)) {
@@ -10147,9 +10134,7 @@ int record_waits(Path q, vec4 key) {
 	// (beam_means, Stage 33 and 248): a record stands through a change only as the change is met, for it is held by the
 	// scene's tag before this one and the rows this change touched. A pixel that waited through two would lose it, and
 	// be traced again. Where the rows its rays pass are not touched the record takes the new tag, and the pixel waits; where
-	// they are (its rays moved), where a change was missed, or where a beam's rays part (held, it is taken as traced: its
-	// history starts again, which is its step's to do; Stage 542: not where no row changed), nothing is written and it is
-	// stepped now.
+	// they are (its rays moved), or where a change was missed, nothing is written and it is stepped now.
 	return record_lies(q, head);
 }
 bool colour_waits(Path q, vec4 key) {
