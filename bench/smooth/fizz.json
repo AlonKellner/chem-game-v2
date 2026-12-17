@@ -2,16 +2,8 @@
 	"format": "chem-smooth-record/1",
 	"id": "fizz",
 	"unresolved": 0,
-	"million_samples": 5,
+	"million_samples": 6,
 	"rows": [
-		{
-			"step": 1,
-			"title": "Malachite into the acid",
-			"thing": "jar",
-			"frames": 17,
-			"eye": 27.8,
-			"tiles": 18
-		},
 		{
 			"step": 1,
 			"title": "Malachite into the acid",
@@ -23,26 +15,10 @@
 		{
 			"step": 2,
 			"title": "Close it with the balloon",
-			"thing": "balloon",
-			"frames": 13,
-			"eye": 132.3,
-			"tiles": 4
-		},
-		{
-			"step": 2,
-			"title": "Close it with the balloon",
-			"thing": "the screen's own",
+			"thing": "flask",
 			"frames": 1,
-			"eye": 11.0,
-			"tiles": 30
-		},
-		{
-			"step": 3,
-			"title": "It fizzes and fills",
-			"thing": "balloon",
-			"frames": 1,
-			"eye": 112.4,
-			"tiles": 11
+			"eye": 23.5,
+			"tiles": 10
 		}
 	]
 }

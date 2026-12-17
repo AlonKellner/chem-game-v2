@@ -2,14 +2,30 @@
 	"format": "chem-smooth-record/1",
 	"id": "antacid",
 	"unresolved": 0,
-	"million_samples": 20,
+	"million_samples": 26,
 	"rows": [
+		{
+			"step": 1,
+			"title": "The flask on the balance",
+			"thing": "flask",
+			"frames": 1,
+			"eye": 39.0,
+			"tiles": 10
+		},
+		{
+			"step": 2,
+			"title": "The tablet",
+			"thing": "flask",
+			"frames": 1,
+			"eye": 10.8,
+			"tiles": 2
+		},
 		{
 			"step": 2,
 			"title": "The tablet",
 			"thing": "tablet",
-			"frames": 2,
-			"eye": 9.4,
+			"frames": 1,
+			"eye": 7.6,
 			"tiles": 10
 		},
 		{
@@ -17,15 +33,7 @@
 			"title": "The tablet",
 			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 9.4,
-			"tiles": 5
-		},
-		{
-			"step": 3,
-			"title": "25 mL of the acid",
-			"thing": "pipette",
-			"frames": 3,
-			"eye": 46.1,
+			"eye": 7.6,
 			"tiles": 5
 		},
 		{
@@ -47,18 +55,18 @@
 		{
 			"step": 5,
 			"title": "Swirled",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 78.1,
-			"tiles": 16
+			"thing": "flask",
+			"frames": 2,
+			"eye": 61.4,
+			"tiles": 1
 		},
 		{
-			"step": 8,
-			"title": "Boil it",
+			"step": 7,
+			"title": "Over a burner",
 			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 78.1,
-			"tiles": 7
+			"eye": 89.2,
+			"tiles": 3
 		},
 		{
 			"step": 9,
@@ -69,19 +77,11 @@
 			"tiles": 2
 		},
 		{
-			"step": 10,
-			"title": "Let it cool",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 78.1,
-			"tiles": 7
-		},
-		{
 			"step": 11,
 			"title": "Phenolphthalein",
 			"thing": "phenolphthalein",
 			"frames": 1,
-			"eye": 24.7,
+			"eye": 31.1,
 			"tiles": 9
 		},
 		{
@@ -89,32 +89,24 @@
 			"title": "Phenolphthalein",
 			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 24.7,
+			"eye": 31.1,
 			"tiles": 6
 		},
 		{
 			"step": 12,
 			"title": "Fill the burette",
-			"thing": "base",
-			"frames": 15,
-			"eye": 60.8,
-			"tiles": 5
-		},
-		{
-			"step": 12,
-			"title": "Fill the burette",
 			"thing": "the screen's own",
-			"frames": 16,
-			"eye": 22.6,
-			"tiles": 32
+			"frames": 2,
+			"eye": 13.4,
+			"tiles": 29
 		},
 		{
 			"step": 13,
 			"title": "Drop by drop",
 			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 78.1,
-			"tiles": 19
+			"eye": 76.8,
+			"tiles": 1
 		},
 		{
 			"step": 14,
@@ -123,14 +115,6 @@
 			"frames": 1,
 			"eye": 37.1,
 			"tiles": 3
-		},
-		{
-			"step": 15,
-			"title": "Shut it, and read it",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 78.1,
-			"tiles": 19
 		}
 	]
 }

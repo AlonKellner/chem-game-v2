@@ -2,126 +2,134 @@
 	"format": "chem-smooth-record/1",
 	"id": "lechatelier",
 	"unresolved": 0,
-	"million_samples": 13,
+	"million_samples": 21,
 	"rows": [
 		{
 			"step": 1,
 			"title": "Three tubes of the red",
 			"thing": "red",
-			"frames": 87,
+			"frames": 3,
 			"eye": 152.1,
 			"tiles": 6
 		},
 		{
 			"step": 1,
 			"title": "Three tubes of the red",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 132.8,
-			"tiles": 15
+			"thing": "tube_control",
+			"frames": 1,
+			"eye": 90.1,
+			"tiles": 4
+		},
+		{
+			"step": 1,
+			"title": "Three tubes of the red",
+			"thing": "tube_iron",
+			"frames": 1,
+			"eye": 89.2,
+			"tiles": 5
 		},
 		{
 			"step": 2,
 			"title": "More iron(III)",
 			"thing": "iron",
-			"frames": 13,
-			"eye": 31.3,
+			"frames": 1,
+			"eye": 15.7,
 			"tiles": 6
 		},
 		{
 			"step": 2,
 			"title": "More iron(III)",
-			"thing": "the screen's own",
+			"thing": "tube_scn",
 			"frames": 1,
-			"eye": 125.5,
-			"tiles": 16
+			"eye": 88.8,
+			"tiles": 5
 		},
 		{
 			"step": 3,
 			"title": "More thiocyanate",
 			"thing": "scn",
-			"frames": 3,
-			"eye": 22.7,
+			"frames": 2,
+			"eye": 20.4,
 			"tiles": 6
 		},
 		{
 			"step": 3,
 			"title": "More thiocyanate",
-			"thing": "the screen's own",
-			"frames": 12,
-			"eye": 13.1,
-			"tiles": 18
-		},
-		{
-			"step": 3,
-			"title": "More thiocyanate",
-			"thing": "tube_scn",
-			"frames": 3,
-			"eye": 29.7,
-			"tiles": 2
+			"thing": "tube_iron",
+			"frames": 1,
+			"eye": 22.8,
+			"tiles": 3
 		},
 		{
 			"step": 4,
 			"title": "Two tubes of chromate",
 			"thing": "chromate",
-			"frames": 37,
-			"eye": 75.7,
-			"tiles": 14
+			"frames": 2,
+			"eye": 22.8,
+			"tiles": 8
 		},
 		{
 			"step": 4,
 			"title": "Two tubes of chromate",
-			"thing": "the screen's own",
+			"thing": "tube_scn",
 			"frames": 1,
-			"eye": 9.1,
-			"tiles": 6
+			"eye": 28.8,
+			"tiles": 4
+		},
+		{
+			"step": 4,
+			"title": "Two tubes of chromate",
+			"thing": "tube_yellow",
+			"frames": 1,
+			"eye": 22.3,
+			"tiles": 4
 		},
 		{
 			"step": 5,
 			"title": "Acid",
 			"thing": "acid",
-			"frames": 14,
-			"eye": 28.2,
+			"frames": 2,
+			"eye": 20.0,
 			"tiles": 8
 		},
 		{
 			"step": 5,
 			"title": "Acid",
-			"thing": "chromate",
+			"thing": "tube_acid",
 			"frames": 1,
-			"eye": 15.0,
-			"tiles": 14
+			"eye": 22.3,
+			"tiles": 4
 		},
 		{
 			"step": 6,
 			"title": "Two tubes of the cobalt",
 			"thing": "cobalt",
-			"frames": 29,
+			"frames": 2,
 			"eye": 56.7,
 			"tiles": 6
 		},
 		{
 			"step": 6,
 			"title": "Two tubes of the cobalt",
-			"thing": "the screen's own",
-			"frames": 13,
-			"eye": 58.0,
-			"tiles": 14
+			"thing": "tube_acid",
+			"frames": 1,
+			"eye": 20.6,
+			"tiles": 2
 		},
 		{
-			"step": 7,
-			"title": "One into the warm bath",
-			"thing": "the screen's own",
+			"step": 6,
+			"title": "Two tubes of the cobalt",
+			"thing": "tube_cool",
 			"frames": 1,
-			"eye": 45.5,
-			"tiles": 16
+			"eye": 35.0,
+			"tiles": 4
 		},
 		{
 			"step": 7,
 			"title": "One into the warm bath",
 			"thing": "tube_warm",
-			"frames": 24,
-			"eye": 138.2,
+			"frames": 3,
+			"eye": 137.3,
 			"tiles": 16
 		}
 	]

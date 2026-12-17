@@ -8,7 +8,7 @@
 			"step": 2,
 			"title": "Both at once",
 			"thing": "beaker",
-			"frames": 1,
+			"frames": 2,
 			"eye": 11.1,
 			"tiles": 21
 		},
@@ -16,7 +16,7 @@
 			"step": 4,
 			"title": "Lift the divider",
 			"thing": "beaker",
-			"frames": 1,
+			"frames": 2,
 			"eye": 11.1,
 			"tiles": 21
 		},
@@ -24,9 +24,9 @@
 			"step": 5,
 			"title": "The goal",
 			"thing": "beaker",
-			"frames": 5,
-			"eye": 56.5,
-			"tiles": 14
+			"frames": 7,
+			"eye": 57.2,
+			"tiles": 17
 		}
 	]
 }

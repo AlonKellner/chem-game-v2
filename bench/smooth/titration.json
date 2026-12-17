@@ -2,39 +2,23 @@
 	"format": "chem-smooth-record/1",
 	"id": "titration",
 	"unresolved": 0,
-	"million_samples": 12,
+	"million_samples": 15,
 	"rows": [
 		{
 			"step": 1,
 			"title": "Fill the burette",
-			"thing": "base",
-			"frames": 11,
-			"eye": 65.0,
-			"tiles": 10
-		},
-		{
-			"step": 1,
-			"title": "Fill the burette",
-			"thing": "flask",
-			"frames": 9,
-			"eye": 7.5,
-			"tiles": 17
-		},
-		{
-			"step": 1,
-			"title": "Fill the burette",
 			"thing": "the screen's own",
-			"frames": 3,
-			"eye": 81.8,
+			"frames": 2,
+			"eye": 81.6,
 			"tiles": 47
 		},
 		{
-			"step": 2,
-			"title": "25 mL of the acid",
-			"thing": "pipette",
-			"frames": 6,
-			"eye": 25.8,
-			"tiles": 12
+			"step": 3,
+			"title": "Into the flask",
+			"thing": "acid",
+			"frames": 1,
+			"eye": 9.9,
+			"tiles": 3
 		},
 		{
 			"step": 4,
@@ -45,28 +29,12 @@
 			"tiles": 6
 		},
 		{
-			"step": 5,
-			"title": "The burette over the flask",
-			"thing": "pipette",
-			"frames": 2,
-			"eye": 34.7,
-			"tiles": 10
-		},
-		{
-			"step": 5,
-			"title": "The burette over the flask",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 78.1,
-			"tiles": 16
-		},
-		{
 			"step": 6,
 			"title": "Open the tap",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 78.1,
-			"tiles": 16
+			"thing": "burette",
+			"frames": 2,
+			"eye": 14.9,
+			"tiles": 2
 		},
 		{
 			"step": 7,
