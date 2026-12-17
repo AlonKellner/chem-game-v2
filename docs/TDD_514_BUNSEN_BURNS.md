@@ -131,7 +131,7 @@ magnesium 6,450 to 5,535), and the time of the CPU is the same.
 **Their pace** (2026-12-16): four experiments take more steps than their record of before the gas burned, and were recorded again. `boiling` and `mountain` heat a sample longer at 10x (566 steps for 501, 369 for 309). At the 100x setting the burner under the vessel is followed closer: `manometer` 83 steps for 48 (its air heats faster), `boiling` 136 for 116, `mountain` 89 for 66, `rate` 39 in its most for 32. Each still runs past 100x there (the slowest of three surveys 138x, the machine shared).
 
 **On main's of 2026-12-16** (Stages 508, 509, 513, 522, 532, 533, 539 merged): the records made again, every experiment done as
-before. Where a reading's shift by this stage differs from the approved one by over its instrument's resolution:
+before, approved by the user (2026-12-17). Where a reading's shift by this stage differs from the approved one by over its instrument's resolution:
 
 | Experiment | Reading | Approved | Now |
 |---|---|---|---|
@@ -146,6 +146,14 @@ before. Where a reading's shift by this stage differs from the approved one by o
 The first two are read as something ends (a filter drained, the last ice gone), and that moment moved: what stands over
 the flame reads as approved (the copper cycle's beaker 100.63 C, the boiling plateau 100.19 C). Magnesium whose lid is lifted
 once, for ten seconds, keeps 5 mg of its 250 ten minutes on: Stage 533's flare ends cooler (`test_crucible_lab.cpp`).
+
+On Stages 547 to 552 (2026-12-17), made once more, approved by the user: `magnesium_oxide`'s crucible 401.5 C, not 405.9, at
+its step "dry, all oxide" (the moment it is dry and over 400 C: Stage 548's wetted wall; its oxide the same), and
+`heating_curve`'s ice 4.60 C, not 4.50. Every other reading is the approved one, within its resolution.
+
+Their pace on it: 14 of the 20 take fewer steps in all (`dumas` 4,158 for 4,865, `hydrate` 3,100 for 4,671), none is under 10x. Over the margin, so
+their floors recorded again: `boiling`, `mountain` and `manometer` as before, and the busiest ten seconds of `dumas` (594 steps
+for 459) and `quota` (215 for 195).
 
 ## Open
 

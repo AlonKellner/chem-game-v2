@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "redox_titration",
 	"unresolved": 0,
-	"million_samples": 10,
+	"million_samples": 13,
 	"rows": [
 		{
 			"step": 2,
@@ -15,10 +15,10 @@
 		{
 			"step": 3,
 			"title": "25 mL of the iron(II) sulfate",
-			"thing": "the screen's own",
+			"thing": "permanganate",
 			"frames": 1,
 			"eye": 117.0,
-			"tiles": 24
+			"tiles": 10
 		},
 		{
 			"step": 5,
@@ -40,7 +40,7 @@
 			"step": 6,
 			"title": "The burette over the flask, stirred",
 			"thing": "flask1",
-			"frames": 1,
+			"frames": 2,
 			"eye": 25.4,
 			"tiles": 1
 		},
@@ -48,17 +48,9 @@
 			"step": 6,
 			"title": "The burette over the flask, stirred",
 			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 78.1,
-			"tiles": 7
-		},
-		{
-			"step": 7,
-			"title": "Open the tap",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 78.1,
-			"tiles": 7
+			"frames": 2,
+			"eye": 111.0,
+			"tiles": 3
 		},
 		{
 			"step": 8,
@@ -93,44 +85,12 @@
 			"tiles": 11
 		},
 		{
-			"step": 14,
-			"title": "25 mL of the iodine solution",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 12.4,
-			"tiles": 18
-		},
-		{
 			"step": 16,
 			"title": "Until it is empty",
 			"thing": "flask2",
-			"frames": 1,
+			"frames": 2,
 			"eye": 11.9,
 			"tiles": 3
-		},
-		{
-			"step": 16,
-			"title": "Until it is empty",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 11.9,
-			"tiles": 3
-		},
-		{
-			"step": 17,
-			"title": "The burette over the flask, stirred",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 78.1,
-			"tiles": 7
-		},
-		{
-			"step": 18,
-			"title": "Open the tap",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 78.1,
-			"tiles": 7
 		},
 		{
 			"step": 19,

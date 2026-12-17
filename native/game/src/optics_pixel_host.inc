@@ -432,6 +432,7 @@ struct Frames final : OpticsFramesCore {
 	int x_, y_, w_, h_, step_;
 	Lattice corners_ = Lattice(1082);
 	std::vector<State> states_;
+	std::vector<uint32_t> told_; // (Stage 550) what each pixel's tile's squares said where it was found with nothing to do (0: it was not)
 	std::vector<int> waited_; // (Stage 495) the frames on end each pixel has waited its turn to be coloured again
 
 	Frames(int x, int y, int w, int h, int step) :
@@ -450,6 +451,7 @@ struct Frames final : OpticsFramesCore {
 		std::fill(states_.begin(), states_.end(), State{});
 		begin();
 		waited_.clear();
+		told_.clear();
 	}
 	// the state of pixel (x, y) of the screen, if it is of the sample's rectangle
 	const State *state_at(int x, int y) const {
@@ -476,6 +478,10 @@ struct Frames final : OpticsFramesCore {
 		if (waited_.size() != states_.size()) {
 			waited_.assign(states_.size(), 0);
 		}
+		if (told_.size() != states_.size()) {
+			told_.assign(states_.size(), 0);
+		}
+		std::vector<int64_t> rested_of(static_cast<size_t>(h_), 0);
 		std::vector<int64_t> idled_of(static_cast<size_t>(h_), 0), waiting_of(static_cast<size_t>(h_), 0), changed_of(static_cast<size_t>(h_), 0), moved_of(static_cast<size_t>(h_), 0), moved_waiting_of(static_cast<size_t>(h_), 0);
 		// a row a piece: a pixel's step touches its own state alone
 		std::vector<double> asked_of(static_cast<size_t>(h_), 0.0), points_of(static_cast<size_t>(h_), 0.0), ray_asked_of(static_cast<size_t>(h_), 0.0), traced_of(static_cast<size_t>(h_), 0.0);
@@ -542,6 +548,25 @@ struct Frames final : OpticsFramesCore {
 				if (f.fresh) {
 					globals_fresh(); // (Stage 242) a pixel is an invocation: its globals as declared, not as the last pixel left them
 				}
+				// (Stage 550) as the GPU's passes: a pixel found with nothing to do while its tile's squares said what they say
+				// now is not looked at, but for what it asks and its turn
+				uint32_t told = 0;
+				if (f.rest) {
+					const vec2 centre = vec2(x + 0.5, y + 0.5);
+					told = static_cast<uint32_t>(tile_told(centre));
+					PixelState &rests = states_[i].s;
+					if (told != 0 && (f.rest_blind ? told_[i] != 0 : told_[i] == told) && (!(rests.aux.z > 0.0) || asks_wait(rests.aux.z, centre, f.number, ray_scale))) {
+						restarted[i] = 0;
+						waited_[i] = 0;
+						rests.aux.w = 0.0;
+						asked_of[static_cast<size_t>(row)] += to_double(rests.aux.z);
+						ray_asked_of[static_cast<size_t>(row)] += to_double(rests.aux.z);
+						idled_of[static_cast<size_t>(row)] += rests.aux.z > 0.0 ? 1 : 0;
+						++rested_of[static_cast<size_t>(row)];
+						continue;
+					}
+					told_[i] = 0;
+				}
 				const Path q = at(x, y);
 				restarted[i] = 0;
 				const int waited_was = waited_[i];
@@ -559,6 +584,7 @@ struct Frames final : OpticsFramesCore {
 				}
 				if (done(q, st.key, st.aux)) {
 					st.aux.w = 0.0; // as the GPU, it does nothing; what it spent is nothing
+					told_[i] = told;
 					continue;
 				}
 				const double before = to_double(st.hist.w);
@@ -579,6 +605,7 @@ struct Frames final : OpticsFramesCore {
 						asked += to_double(st.aux.z);
 						ray_asked_of[static_cast<size_t>(row)] += to_double(st.aux.z);
 						++idled_of[static_cast<size_t>(row)];
+						told_[i] = told;
 						lattice_on = false;
 						kept_slot = -1;
 						continue;
@@ -755,7 +782,7 @@ struct Frames final : OpticsFramesCore {
 			f.beams_traced += a;
 		}
 		f.read = f.rays = f.most_rays = f.corrections = f.walls = f.lean = 0;
-		f.idled = f.waiting = f.moved_waiting = 0;
+		f.idled = f.waiting = f.moved_waiting = f.rested = 0;
 		f.changed = f.moved = 0.0;
 		f.most_waited = 0;
 		for (const int w : waited_) {
@@ -763,6 +790,7 @@ struct Frames final : OpticsFramesCore {
 		}
 		for (int row = 0; row < h_; ++row) {
 			f.idled += idled_of[static_cast<size_t>(row)];
+			f.rested += rested_of[static_cast<size_t>(row)];
 			f.waiting += waiting_of[static_cast<size_t>(row)];
 			f.changed += static_cast<double>(changed_of[static_cast<size_t>(row)]);
 			f.moved += static_cast<double>(moved_of[static_cast<size_t>(row)]);

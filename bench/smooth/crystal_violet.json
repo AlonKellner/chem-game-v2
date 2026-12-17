@@ -2,61 +2,61 @@
 	"format": "chem-smooth-record/1",
 	"id": "crystal_violet",
 	"unresolved": 0,
-	"million_samples": 40,
+	"million_samples": 47,
 	"rows": [
 		{
 			"step": 2,
 			"title": "Blank the first spectrophotometer",
-			"thing": "c0",
-			"frames": 2,
-			"eye": 87.5,
-			"tiles": 2
-		},
-		{
-			"step": 2,
-			"title": "Blank the first spectrophotometer",
 			"thing": "the screen's own",
-			"frames": 9,
-			"eye": 71.4,
-			"tiles": 1
+			"frames": 1,
+			"eye": 89.2,
+			"tiles": 9
 		},
 		{
 			"step": 3,
 			"title": "Blank the second",
 			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 74.3,
-			"tiles": 2
+			"frames": 2,
+			"eye": 89.2,
+			"tiles": 12
 		},
 		{
 			"step": 4,
 			"title": "The dye in both wells, held at 25 C",
+			"thing": "the screen's own",
+			"frames": 3,
+			"eye": 89.2,
+			"tiles": 12
+		},
+		{
+			"step": 6,
+			"title": "The hydroxide in, stirred",
 			"thing": "c1",
-			"frames": 13,
-			"eye": 46.9,
+			"frames": 1,
+			"eye": 11.3,
 			"tiles": 2
 		},
 		{
-			"step": 4,
-			"title": "The dye in both wells, held at 25 C",
+			"step": 6,
+			"title": "The hydroxide in, stirred",
 			"thing": "c2",
-			"frames": 15,
-			"eye": 21.4,
+			"frames": 1,
+			"eye": 11.5,
 			"tiles": 2
 		},
 		{
 			"step": 6,
 			"title": "The hydroxide in, stirred",
 			"thing": "t1",
-			"frames": 20,
+			"frames": 2,
 			"eye": 138.5,
-			"tiles": 12
+			"tiles": 10
 		},
 		{
 			"step": 6,
 			"title": "The hydroxide in, stirred",
 			"thing": "t2",
-			"frames": 17,
+			"frames": 2,
 			"eye": 138.5,
 			"tiles": 15
 		},

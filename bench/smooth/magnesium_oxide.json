@@ -2,23 +2,15 @@
 	"format": "chem-smooth-record/1",
 	"id": "magnesium_oxide",
 	"unresolved": 0,
-	"million_samples": 19,
+	"million_samples": 23,
 	"rows": [
 		{
 			"step": 2,
 			"title": "Weighed empty",
-			"thing": "crucible",
-			"frames": 12,
-			"eye": 16.3,
-			"tiles": 1
-		},
-		{
-			"step": 2,
-			"title": "Weighed empty",
 			"thing": "the screen's own",
-			"frames": 1,
+			"frames": 2,
 			"eye": 29.4,
-			"tiles": 1
+			"tiles": 9
 		},
 		{
 			"step": 4,
@@ -37,28 +29,12 @@
 			"tiles": 10
 		},
 		{
-			"step": 5,
-			"title": "Weighed with the ribbon",
-			"thing": "ribbon",
-			"frames": 1,
-			"eye": 7.1,
-			"tiles": 13
-		},
-		{
-			"step": 6,
-			"title": "Over the burner",
-			"thing": "crucible",
-			"frames": 15,
-			"eye": 15.2,
-			"tiles": 1
-		},
-		{
 			"step": 6,
 			"title": "Over the burner",
 			"thing": "the screen's own",
 			"frames": 2,
-			"eye": 78.1,
-			"tiles": 8
+			"eye": 89.2,
+			"tiles": 13
 		},
 		{
 			"step": 11,
@@ -69,60 +45,28 @@
 			"tiles": 3
 		},
 		{
-			"step": 13,
-			"title": "Off the heat",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 78.1,
-			"tiles": 8
-		},
-		{
 			"step": 15,
 			"title": "A few drops of water",
 			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 9.8,
+			"eye": 7.9,
 			"tiles": 12
 		},
 		{
 			"step": 15,
 			"title": "A few drops of water",
 			"thing": "water",
-			"frames": 12,
-			"eye": 15.0,
+			"frames": 1,
+			"eye": 7.9,
 			"tiles": 9
-		},
-		{
-			"step": 16,
-			"title": "Heated again",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 78.1,
-			"tiles": 8
-		},
-		{
-			"step": 16,
-			"title": "Heated again",
-			"thing": "water",
-			"frames": 1,
-			"eye": 7.0,
-			"tiles": 14
-		},
-		{
-			"step": 18,
-			"title": "Off the heat again",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 78.1,
-			"tiles": 8
 		},
 		{
 			"step": 20,
 			"title": "Weighed with the oxide",
 			"thing": "the screen's own",
-			"frames": 1,
+			"frames": 2,
 			"eye": 25.7,
-			"tiles": 1
+			"tiles": 8
 		}
 	]
 }

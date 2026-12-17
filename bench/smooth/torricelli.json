@@ -5,6 +5,22 @@
 	"million_samples": 1,
 	"rows": [
 		{
+			"step": 2,
+			"title": "Take the air away",
+			"thing": "dish",
+			"frames": 1,
+			"eye": 74.8,
+			"tiles": 2
+		},
+		{
+			"step": 3,
+			"title": "Let the air back in",
+			"thing": "dish",
+			"frames": 1,
+			"eye": 74.8,
+			"tiles": 2
+		},
+		{
 			"step": 3,
 			"title": "Let the air back in",
 			"thing": "the screen's own",

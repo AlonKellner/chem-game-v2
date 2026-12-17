@@ -2,22 +2,22 @@
 	"format": "chem-smooth-record/1",
 	"id": "combustion_ideal",
 	"unresolved": 0,
-	"million_samples": 2,
+	"million_samples": 3,
 	"rows": [
 		{
-			"step": 1,
-			"title": "The flask over the burner",
+			"step": 2,
+			"title": "Light it",
 			"thing": "flask, the ideal lab",
-			"frames": 12,
-			"eye": 14.1,
+			"frames": 2,
+			"eye": 38.6,
 			"tiles": 12
 		},
 		{
-			"step": 1,
-			"title": "The flask over the burner",
+			"step": 2,
+			"title": "Light it",
 			"thing": "flask, the real lab",
-			"frames": 12,
-			"eye": 14.1,
+			"frames": 2,
+			"eye": 38.6,
 			"tiles": 12
 		},
 		{
@@ -25,16 +25,16 @@
 			"title": "Light it",
 			"thing": "the screen's own, the ideal lab",
 			"frames": 1,
-			"eye": 78.1,
-			"tiles": 11
+			"eye": 88.4,
+			"tiles": 7
 		},
 		{
 			"step": 2,
 			"title": "Light it",
 			"thing": "the screen's own, the real lab",
 			"frames": 1,
-			"eye": 78.1,
-			"tiles": 11
+			"eye": 88.4,
+			"tiles": 7
 		},
 		{
 			"step": 4,
@@ -56,17 +56,17 @@
 			"step": 5,
 			"title": "Cap it",
 			"thing": "the screen's own, the ideal lab",
-			"frames": 2,
+			"frames": 1,
 			"eye": 81.0,
-			"tiles": 11
+			"tiles": 3
 		},
 		{
 			"step": 5,
 			"title": "Cap it",
 			"thing": "the screen's own, the real lab",
-			"frames": 2,
+			"frames": 1,
 			"eye": 80.9,
-			"tiles": 11
+			"tiles": 3
 		}
 	]
 }
