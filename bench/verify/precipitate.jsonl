@@ -1,8 +1,8 @@
-{"digest":"4867e661087c5e397f5085505d8753f2192f84d57d43d9e98c1ebdf2ecaba923","do":"step 1: A little base into the copper sulfate","i":0,"step":41}
-{"digest":"e8d82eadd5ddfb076988ebd0b1a8e0e7336709a4856582a1d79c0c7db5fe330a","do":"step 2: Base to spare","i":1,"step":102}
-{"digest":"9882258dfdffc7b97466e164f2f67d800905268a6c1ed596513af83e4f2f698c","do":"step 3: A burner under it","i":2,"step":102}
-{"digest":"6550b916620e3ee9b6afa6fad6b5210afd60227838025484d3b32c106e2c26bc","do":"step 4: Full flame","i":3,"step":102}
-{"digest":"8ba693ac37ccf8cadb57fcf09c81883a7ed99297162b61e6befe9bfe29e2c7e4","do":"step 5: It turns black","i":4,"step":1337}
-{"digest":"18c82005c834de2f206b55e07ba6b0324e7c11f0ea58577643b4bc95bbe3f576","do":"step 6: Flame off","i":5,"step":4187}
-{"digest":"0c0d3aea686b588e10a056b7508ab3b14fc756a46fdd65f32da3c9416b4c3d19","do":"step 7: Acid on the oxide","i":6,"step":4398}
-{"digest":"0c0d3aea686b588e10a056b7508ab3b14fc756a46fdd65f32da3c9416b4c3d19","do":"the report","i":7,"step":4398}
+{"digest":"6654f3feefa188407bb8a1fdf502e9c43c5fc8b8613c16692b0d3bf42bed3baa","do":"step 1: A little base into the copper sulfate","i":0,"step":41}
+{"digest":"fbd5770fde981c41568f586da952b964468e2ddd402eaf74545f6018e4204ac4","do":"step 2: Base to spare","i":1,"step":102}
+{"digest":"136c9f7a79edd02bb65177fe422a64aa751299502bcc31a3706c571378974ec1","do":"step 3: A burner under it","i":2,"step":102}
+{"digest":"0d2a0ba02e50aff86816f09a4dc34c4d23abe0ad78aaae01f3f9ab98ead8e325","do":"step 4: Full flame","i":3,"step":102}
+{"digest":"34252dba8651350a59a56ffbfe76173c8c1479ab314072aa6e2fd6d9355ecc4e","do":"step 5: It turns black","i":4,"step":1341}
+{"digest":"cce92a822425fd107289fc84b0607f8211dc426fdf69a4e2bb0b1df25a80a9df","do":"step 6: Flame off","i":5,"step":3479}
+{"digest":"3af75b575f972cc381bf93981e22131e5874fe9fd2773da9cf6e1f1538a46aab","do":"step 7: Acid on the oxide","i":6,"step":3673}
+{"digest":"3af75b575f972cc381bf93981e22131e5874fe9fd2773da9cf6e1f1538a46aab","do":"the report","i":7,"step":3673}

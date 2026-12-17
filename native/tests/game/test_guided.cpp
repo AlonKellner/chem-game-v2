@@ -199,7 +199,7 @@ Played played(const std::string &bench_json, const std::vector<std::string> &set
 			out.ml = v.liquid_ml;
 			out.celsius = v.celsius;
 			for (const lab::SubstanceView &c : v.contents) {
-				if (c.species == species) {
+				if (c.species == species && !c.wall) { // (Stage 441: not its walls' dew)
 					out.grams = c.g;
 				}
 			}

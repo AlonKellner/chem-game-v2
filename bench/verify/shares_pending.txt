@@ -1,3 +1,14 @@
 # (Stage 416, docs/TDD_416_SHARES_AFTER_THE_LAND.md) experiments whose golden record moved on a branch: their shares
 # (data/shares.json) are measured again on main after the land (tools/shares.py follow), the line taken out then.
 # An id a line, its first word; after it, "#" and the branch that moved it. ctest shares_drift holds these to D34 alone.
+bell_jar  # moved on stage-441
+boiling_point  # moved on stage-441
+combustion  # moved on stage-441
+freezing_point  # moved on stage-441
+iodine_clock  # moved on stage-441
+mixtures  # moved on stage-441
+mountain  # moved on stage-441
+neutralisation  # moved on stage-441
+peroxide  # moved on stage-441
+solution_heat  # moved on stage-441
+specific_heat  # moved on stage-441

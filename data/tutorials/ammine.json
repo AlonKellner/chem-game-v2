@@ -553,12 +553,14 @@
 							{
 								"item": "crucible",
 								"species": "water",
-								"below_g": 0.005
+								"below_g": 0.005,
+								"walls": true
 							},
 							{
 								"item": "crucible",
 								"species": "ethanol",
-								"below_g": 0.005
+								"below_g": 0.005,
+								"walls": true
 							}
 						]
 					}

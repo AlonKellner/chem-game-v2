@@ -18,7 +18,7 @@
 		{"do": "valve", "burner": "burner", "to": 0.2},
 		{"do": "wait_until", "item": "flask", "above_c": 95, "timeout": 900, "note": "hot enough: boiled on, its water would go to the room"},
 		{"do": "valve", "burner": "burner", "to": 0},
-		{"do": "wait_until", "item": "flask", "species": "copper_oxide", "below_g": 0.000001, "timeout": 3600},
+		{"do": "wait_until", "item": "flask", "species": "copper_oxide", "below_g": 0.1, "timeout": 3600, "note": "the last of it goes as the flask boils again"},
 		{"do": "stir", "vessel": "flask", "on": false},
 
 		{"note": "Stage 3: water and crystals", "do": "attach", "item": "condenser", "to": "flask"},

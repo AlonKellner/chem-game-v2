@@ -985,6 +985,546 @@ float white_at(int body, float x, float y, float chord_cm) {
 	return solids + bubbles > 0.0 ? bubbles / (solids + bubbles) : 0.0;
 }
 
+// ---- a coat drawn as a texture (GAME_SPEC §11 "Deposits", "Drawn as drops"; Stage 441, lab/coat.hpp)
+//
+// Dew's drops and frost's crystals on a vessel's glass, made at each place read from its block (coat::block: its kind,
+// how it is placed, each ring's band of the face and what lies there). A place on the screen is taken back to the
+// vessel's frame (cm over its foot, across from its axis), then onto its face: round its arc by s (cm along the face at
+// that height) and up it by y. Drops and crystals sit at sites of a lattice in (s, y), each a disc or a crystal in the
+// face's own measure there (along it, and up it by its slope), so a drop on a curved or a sloping face is seen as an
+// ellipse turned as the face is there. Nothing in it depends on the frame's time: a coat changes as the lab's state does.
+const float COAT_JITTER = 0.08; // (lab/coat.hpp DROP_JITTER: a drop's growth, its own)
+const float COAT_ORDER = 0.04; // (DROP_ORDER: two drops' overlap passes from one to the other over this share of a radius)
+const float COAT_FADE = 0.5; // (DROP_FADE: a loser gone after this share of its octave)
+const float COAT_EDGE_STOP = 0.3; // (DROP_EDGE_STOP, DROP_EDGE_WIDTH: a drop's rim's white)
+const float COAT_EDGE_WIDTH = 0.2;
+const float FROST_BASE = 0.00688; // (lab/coat.hpp FROST_BASE_CM, FROST_ARM_SHARE, FROST_HALF_SHARE, FROST_AREA, FROST_GAIN,
+const float FROST_ARM_SHARE = 0.5; // FROST_TILT: frost's crystals, from its layer's thickness)
+const float FROST_HALF_SHARE = 0.0667;
+const float FROST_AREA = 1.52;
+const float FROST_GAIN = 2.0;
+const float FROST_TILT = 0.15;
+const int COAT_DIGITS = 10; // how many octaves under its own a site is placed by (the rest its last cell's middle)
+const int COAT_RINGS_MOST = 32;
+const float COAT_S0 = 64.0; // (s from here, cm: every lattice index positive)
+
+struct CoatSeen {
+	float cover; // its share of the place covered
+	float stopped; // and of the light behind it stopped (turned back white)
+	float tx; // how it turns a ray through it, across and down the screen (radians)
+	float ty;
+};
+
+CoatSeen coat_none() {
+	CoatSeen o;
+	o.cover = 0.0;
+	o.stopped = 0.0;
+	o.tx = 0.0;
+	o.ty = 0.0;
+	return o;
+}
+
+// a lattice's number for a cell at an octave, the same on any machine (bubble_mix's)
+uint coat_hash(int seed, int level, int i, int j) {
+	uint h = bubble_mix(uint(seed) + 7919u);
+	h = bubble_mix(h + uint(level + 4096));
+	h = bubble_mix(h + uint(i));
+	return bubble_mix(h + uint(j));
+}
+float coat_unit(uint h) {
+	return float(h >> 8u) / 16777216.0;
+}
+
+// The face at height y (cm): its radius and its slope there (dr/dy), and what lies on it: each ring's at its middle,
+// linear between the middles (a smooth change up the face). r < 0: no ring there.
+struct CoatFace {
+	float r;
+	float slope;
+	float size;
+	float covered;
+	float stop;
+};
+CoatFace coat_face(int start, float y) {
+	CoatFace f;
+	f.r = -1.0;
+	f.slope = 0.0;
+	f.size = 0.0;
+	f.covered = 0.0;
+	f.stop = 0.0;
+	int n = int(image_vec(start).y + 0.5);
+	int k = -1;
+	for (int i = 0; i < COAT_RINGS_MOST; i++) {
+		if (i >= n) {
+			break;
+		}
+		vec4 band = image_vec(start + 4 + 2 * i);
+		if (y >= band.x && y <= band.y) {
+			k = i;
+			break;
+		}
+	}
+	if (k < 0) {
+		return f;
+	}
+	vec4 band = image_vec(start + 4 + 2 * k);
+	float tall = max(band.y - band.x, 1.0e-6);
+	f.r = band.z + (y - band.x) / tall * (band.w - band.z);
+	f.slope = (band.w - band.z) / tall;
+	vec4 own = image_vec(start + 5 + 2 * k);
+	float mid = 0.5 * (band.x + band.y);
+	int other = y < mid ? k - 1 : k + 1;
+	float w = 0.0;
+	vec4 near = own;
+	if (other >= 0 && other < n) {
+		vec4 ob = image_vec(start + 4 + 2 * other);
+		near = image_vec(start + 5 + 2 * other);
+		float om = 0.5 * (ob.x + ob.y);
+		w = abs(om - mid) > 1.0e-6 ? clamp((y - mid) / (om - mid), 0.0, 1.0) : 0.0;
+	}
+	f.size = own.x + w * (near.x - own.x);
+	f.covered = own.y + w * (near.y - own.y);
+	f.stop = own.z + w * (near.z - own.z);
+	return f;
+}
+
+// a place of the screen in the vessel's frame: across from its axis and up from its foot, cm
+vec2 coat_local(int start, vec2 p) {
+	vec4 put = image_vec(start + 1);
+	vec4 turn = image_vec(start + 2);
+	float dx = p.x - turn.x;
+	float dy = p.y - turn.y;
+	float ux = turn.x + turn.z * dx + turn.w * dy;
+	float uy = turn.y - turn.w * dx + turn.z * dy;
+	return vec2((ux - put.x) / put.z, (put.y - uy) / put.z);
+}
+
+// a turn of a ray in the vessel's frame (across, up) as the screen has it (across, down)
+vec2 coat_on_screen(int start, float vx, float vy) {
+	vec4 turn = image_vec(start + 2);
+	return vec2(turn.z * vx + turn.w * vy, turn.w * vx - turn.z * vy);
+}
+
+// The site of a cell of the dew's lattice at an octave (cells `size` cm): its place (s, y), from its digits: at each
+// octave under its own, the child its hash chooses, COAT_DIGITS of them, then the last one's middle. A cell's site is
+// so the site of the child its own hash chooses: the four of an octave's cells hold the next one's site (the winner)
+vec2 coat_site(int seed, int level, int i, int j, float size) {
+	float s = float(i) * size;
+	float y = float(j) * size;
+	int ci = i;
+	int cj = j;
+	float cell = size;
+	for (int d = 0; d < COAT_DIGITS; d++) {
+		uint h = coat_hash(seed, level - d, ci, cj);
+		int oi = int(h & 1u);
+		int oj = int((h >> 1u) & 1u);
+		cell = cell * 0.5;
+		s = s + float(oi) * cell;
+		y = y + float(oj) * cell;
+		ci = 2 * ci + oi;
+		cj = 2 * cj + oj;
+	}
+	return vec2(s + 0.5 * cell, y + 0.5 * cell);
+}
+
+// a drop's growth, its own (1 +- COAT_JITTER / 2): its cell's at an octave
+float coat_growth(int seed, int level, int i, int j) {
+	return 1.0 + COAT_JITTER * (coat_unit(coat_hash(seed + 1, level, i, j)) - 0.5);
+}
+
+// How much of a light a drop's cap turns at its share rho of its radius out (radians), and whether it lets it through:
+// the cap's normal there is turned asin(rho sin theta) from the glass's; light from behind leaves an outside drop through
+// its cap (turned back wholly past the critical angle) and enters an inside one through it, then leaves the glass
+vec2 coat_lens(float rho, float sin_theta, float n, bool outside) {
+	float sin_tau = clamp(rho * sin_theta, 0.0, 1.0);
+	float tau = asin(sin_tau);
+	if (outside) {
+		float leaves = n * sin_tau;
+		return leaves >= 1.0 ? vec2(0.0, 1.0) : vec2(asin(leaves) - tau, 0.0);
+	}
+	return vec2(asin(clamp(n * sin(tau - asin(sin_tau / n)), -1.0, 1.0)), 0.0);
+}
+
+// three drops at a place, each (its share there, what it stops, its turn across, up), the first over the second over the
+// third: what they cover, stop, and how they turn a ray
+vec4 coat_over(vec4 a, vec4 b, vec4 c) {
+	float wa = a.x;
+	float wb = (1.0 - a.x) * b.x;
+	float wc = (1.0 - a.x) * (1.0 - b.x) * c.x;
+	return vec4(wa + wb + wc, wa * a.y + wb * b.y + wc * c.y, wa * a.z + wb * b.z + wc * c.z, wa * a.w + wb * b.w + wc * c.w);
+}
+
+// Dew at a place: its drops' cover, what they stop, how they turn a ray, each place's ramp `fine` pixels wide
+CoatSeen coat_drops(int start, vec2 p, float fine) {
+	CoatSeen o = coat_none();
+	vec4 head = image_vec(start);
+	vec4 put = image_vec(start + 1);
+	vec4 optic = image_vec(start + 3);
+	vec2 q = coat_local(start, p);
+	if (q.y < put.w) {
+		return o; // (under its liquid: the glass there is the liquid's)
+	}
+	CoatFace f = coat_face(start, q.y);
+	if (!(f.r > 0.0) || !(f.size > 0.0) || !(f.covered > 0.0) || abs(q.x) >= f.r) {
+		return o;
+	}
+	float eps = max(optic.w, 0.05);
+	float px = put.z;
+	float grown = sqrt(clamp(f.covered / eps, 0.0, 1.0)); // (a film's first drops the smaller)
+	float big = f.size * grown;
+	// its mean, as a fog of drops under a pixel is seen: what they cover, and what of that they stop
+	float mean_cover = f.covered;
+	float mean_stop = f.covered * f.stop;
+	// as drops from a radius of half a pixel to two
+	float w = clamp((big * px - 0.5) / 1.5, 0.0, 1.0);
+	if (w <= 0.0) {
+		o.cover = mean_cover;
+		o.stopped = mean_stop;
+		return o;
+	}
+	// the octave: cells KAPPA R wide, KAPPA = sqrt(pi / eps) (so many drops of R cover eps)
+	float kappa = sqrt(3.14159265 / eps);
+	float octave = log(kappa * f.size) / 0.69314718;
+	float level_f = floor(octave);
+	int level = int(level_f);
+	float frac = octave - level_f;
+	float cell = pow(2.0, level_f);
+	float r_start = cell / kappa; // (its mean radius at the octave's start)
+	float phi = asin(clamp(q.x / f.r, -1.0, 1.0));
+	float stretch = sqrt(1.0 + f.slope * f.slope);
+	float s = f.r * phi + COAT_S0;
+	int ci = int(floor(s / cell));
+	int cj = int(floor(max(q.y, 0.0) / cell));
+	int seed = int(head.z + 0.5);
+	bool outside = head.w > 0.0;
+	// the three largest drops over the place: each larger drawn over the next. A winner at its octave's end is some 1.1 cells
+	// across (cells KAPPA R, its radius twice R): the cells two away are read where one could reach the place
+	float reach = 1.25 * f.size * (1.0 + 0.5 * COAT_JITTER) * grown;
+	float s_in = s - float(ci) * cell;
+	float y_in = max(q.y, 0.0) - float(cj) * cell;
+	float r1 = 0.0;
+	float c1 = 0.0;
+	float s1 = 0.0;
+	float x1 = 0.0;
+	float y1 = 0.0;
+	float r2 = 0.0;
+	float c2 = 0.0;
+	float s2 = 0.0;
+	float x2 = 0.0;
+	float y2 = 0.0;
+	float r3 = 0.0;
+	float c3 = 0.0;
+	float s3 = 0.0;
+	float x3 = 0.0;
+	float y3 = 0.0;
+	for (int dj = -2; dj <= 2; dj++) {
+		for (int di = -2; di <= 2; di++) {
+			int i = ci + di;
+			int j = cj + dj;
+			// (how far its cell is: past the reach of any drop, none read)
+			float box_s = di < 0 ? s_in - float(di + 1) * cell : (di > 0 ? float(di) * cell - s_in : 0.0);
+			float box_y = (dj < 0 ? y_in - float(dj + 1) * cell : (dj > 0 ? float(dj) * cell - y_in : 0.0)) * stretch;
+			if (j < 0 || box_s * box_s + box_y * box_y >= reach * reach) {
+				continue;
+			}
+			vec2 site = coat_site(seed, level, i, j, cell);
+			int pi = i / 2;
+			int pj = j / 2;
+			uint ph = coat_hash(seed, level + 1, pi, pj);
+			int wi = 2 * pi + int(ph & 1u);
+			int wj = 2 * pj + int((ph >> 1u) & 1u);
+			float g_own = coat_growth(seed, level, i, j);
+			float g_up = coat_growth(seed, level + 1, pi, pj);
+			float r = 0.0;
+			if (i == wi && j == wj) {
+				// the winner: on as its parent cell's (its growth toward that cell's over the octave)
+				r = f.size * (g_own + frac * (g_up - g_own));
+			} else {
+				// a loser: it grows until it meets the winner (from the octave's start on), stops, and is covered as
+				// the winner grows over it, gone by the octave's end
+				vec2 win = coat_site(seed, level, wi, wj, cell);
+				float g_win = coat_growth(seed, level, wi, wj);
+				g_win = g_win + frac * (g_up - g_win);
+				float ds_w = site.x - win.x;
+				float dm_w = (site.y - win.y) * stretch;
+				float meets = max(sqrt(ds_w * ds_w + dm_w * dm_w) / max(grown * (g_own + g_win), 1.0e-3), r_start);
+				r = g_own * min(f.size, meets) * clamp((1.0 - frac) / (1.0 - COAT_FADE), 0.0, 1.0);
+			}
+			r = r * grown;
+			if (put.w > 0.0) {
+				r = min(r, max(site.y - put.w, 0.0) * stretch); // (none reaches under its liquid)
+			}
+			if (!(r > 0.0)) {
+				continue;
+			}
+			// the face's radius at its site's height, its place round the arc (none round the far side)
+			float rs = f.r + f.slope * (site.y - q.y);
+			if (!(rs > 0.0)) {
+				continue;
+			}
+			float phi_s = (site.x - COAT_S0) / rs;
+			if (abs(phi_s) >= 1.5707963) {
+				continue;
+			}
+			float ds = rs * (phi - phi_s);
+			float dm = (q.y - site.y) * stretch;
+			float dist = sqrt(ds * ds + dm * dm);
+			float c = clamp((r - dist) * px / max(fine, 1.0e-3) + 0.5, 0.0, 1.0);
+			if (c <= 0.0) {
+				continue;
+			}
+			float rho = min(dist / r, 1.0);
+			vec2 lens = coat_lens(rho, optic.z, optic.x, outside);
+			float e = clamp((rho - (1.0 - COAT_EDGE_WIDTH)) / COAT_EDGE_WIDTH, 0.0, 1.0);
+			float stop = max(lens.y, COAT_EDGE_STOP * e * e * (3.0 - 2.0 * e));
+			// toward its middle as seen: the place less its middle, over its own distance on the face
+			float k = -lens.x / max(dist, 1.0e-6);
+			float vx = k * (q.x - rs * sin(phi_s));
+			float vy = k * (q.y - site.y);
+			if (r > r1) {
+				r3 = r2;
+				c3 = c2;
+				s3 = s2;
+				x3 = x2;
+				y3 = y2;
+				r2 = r1;
+				c2 = c1;
+				s2 = s1;
+				x2 = x1;
+				y2 = y1;
+				r1 = r;
+				c1 = c;
+				s1 = stop;
+				x1 = vx;
+				y1 = vy;
+			} else if (r > r2) {
+				r3 = r2;
+				c3 = c2;
+				s3 = s2;
+				x3 = x2;
+				y3 = y2;
+				r2 = r;
+				c2 = c;
+				s2 = stop;
+				x2 = vx;
+				y2 = vy;
+			} else if (r > r3) {
+				r3 = r;
+				c3 = c;
+				s3 = stop;
+				x3 = vx;
+				y3 = vy;
+			}
+		}
+	}
+	// (the three largest, each over the next: a place two larger drops' edges graze keeps the one it lies in). Which is
+	// over which goes softly, over COAT_ORDER of a radius: each pair's order a share, each of the six orders of the three
+	// weighed by its pairs' shares, so drops whose radii pass trade their overlap without a snap, whichever pass
+	vec4 d1 = vec4(c1, s1, x1, y1);
+	vec4 d2 = vec4(c2, s2, x2, y2);
+	vec4 d3 = vec4(c3, s3, x3, y3);
+	float p12 = clamp(0.5 + (r1 - r2) / (COAT_ORDER * max(r1 + r2, 1.0e-9)), 0.0, 1.0);
+	float p13 = clamp(0.5 + (r1 - r3) / (COAT_ORDER * max(r1 + r3, 1.0e-9)), 0.0, 1.0);
+	float p23 = clamp(0.5 + (r2 - r3) / (COAT_ORDER * max(r2 + r3, 1.0e-9)), 0.0, 1.0);
+	float w123 = p12 * p13 * p23;
+	float w132 = p12 * p13 * (1.0 - p23);
+	float w213 = (1.0 - p12) * p13 * p23;
+	float w231 = (1.0 - p12) * (1.0 - p13) * p23;
+	float w312 = p12 * (1.0 - p13) * (1.0 - p23);
+	float w321 = (1.0 - p12) * (1.0 - p13) * (1.0 - p23);
+	float orders = max(w123 + w132 + w213 + w231 + w312 + w321, 1.0e-9);
+	vec4 seen = (coat_over(d1, d2, d3) * w123 + coat_over(d1, d3, d2) * w132 + coat_over(d2, d1, d3) * w213 + coat_over(d2, d3, d1) * w231 +
+						coat_over(d3, d1, d2) * w312 + coat_over(d3, d2, d1) * w321) *
+				(1.0 / orders);
+	o.cover = mean_cover + w * (seen.x - mean_cover);
+	o.stopped = mean_stop + w * (seen.y - mean_stop);
+	vec2 t = coat_on_screen(start, w * seen.z, w * seen.w);
+	o.tx = t.x;
+	o.ty = t.y;
+	return o;
+}
+
+// Frost's crystals at its layer's thickness `layer` (cm, lab/coat.hpp): its octave's cells (FROST_BASE 2^level wide, the
+// layer from one to two of them), how far through the octave, and their crystals' mean share of the glass. Each cell's
+// crystal has arms FROST_ARM_SHARE of the layer; the one of each four the next octave keeps (its winner, coat_site's)
+// grows on, the others fade as the octave passes: [1/4 + 3/4 (1 - f)] FROST_AREA (arm / cell)^2 of the glass, at random
+vec3 frost_octave(float layer) {
+	float level = 0.0;
+	float cell = FROST_BASE;
+	for (int k = 0; k < 24; k++) {
+		if (cell * 2.0 > layer) {
+			break;
+		}
+		cell = cell * 2.0;
+		level = level + 1.0;
+	}
+	float f = layer > FROST_BASE ? clamp(log(layer / cell) / 0.69314718, 0.0, 1.0) : 0.0;
+	float arm = FROST_ARM_SHARE * layer / cell;
+	float share = 1.0 - exp(-(0.25 + 0.75 * (1.0 - f)) * FROST_AREA * arm * arm);
+	return vec3(level, f, share);
+}
+
+// what the layer stops (its optical depth tau, its mean: lab/coat.hpp) on its crystals and between them, their share c:
+// on a crystal FROST_GAIN times the mean (no more than all of it there), between them the rest
+vec2 frost_taus(float tau, float c) {
+	float on = tau * min(FROST_GAIN, 1.0 / max(c, 1.0e-6));
+	float off = c < 1.0 ? max(tau - c * on, 0.0) / (1.0 - c) : 0.0;
+	return vec2(on, off);
+}
+
+// how near a place folded onto one arm's half (X along it, Y across it, cm) is to a crystal's arm of length `arm` and its
+// two side branches: (how far, the nearest's way, how far across it, signed)
+vec4 frost_arm(float x, float y, float arm) {
+	float ax = clamp(x, 0.0, arm);
+	float best = sqrt((x - ax) * (x - ax) + y * y);
+	vec4 o = vec4(best, 0.0, y, 0.0);
+	for (int b = 0; b < 2; b++) {
+		float at = arm * (b == 0 ? 0.35 : 0.65);
+		float reach = 0.45 * (arm - at);
+		float t = clamp((x - at) * 0.5 + y * 0.8660254, 0.0, reach);
+		float ex = x - (at + 0.5 * t);
+		float ey = y - 0.8660254 * t;
+		float d = sqrt(ex * ex + ey * ey);
+		if (d < o.x) {
+			o = vec4(d, 1.0, -ex * 0.8660254 + ey * 0.5, 0.0);
+		}
+	}
+	return o;
+}
+
+// Frost at a place: its crystals' cover, what they stop, how they turn a ray
+CoatSeen coat_crystals(int start, vec2 p, float fine) {
+	CoatSeen o = coat_none();
+	vec4 head = image_vec(start);
+	vec4 put = image_vec(start + 1);
+	vec2 q = coat_local(start, p);
+	if (q.y < put.w) {
+		return o;
+	}
+	CoatFace f = coat_face(start, q.y);
+	float layer = f.size;
+	float tau = f.covered;
+	if (!(f.r > 0.0) || !(layer > 0.0) || abs(q.x) >= f.r) {
+		return o;
+	}
+	float px = put.z;
+	vec3 oct = frost_octave(layer);
+	vec2 taus = frost_taus(tau, oct.z);
+	float mean_stop = oct.z * (1.0 - exp(-taus.x)) + (1.0 - oct.z) * (1.0 - exp(-taus.y));
+	float arm = FROST_ARM_SHARE * layer;
+	float half_w = FROST_HALF_SHARE * arm;
+	// as crystals from an arm of a pixel to four
+	float w = clamp((arm * px - 1.0) / 3.0, 0.0, 1.0);
+	if (w <= 0.0) {
+		o.cover = mean_stop;
+		o.stopped = mean_stop;
+		return o;
+	}
+	int level = int(oct.x);
+	float cell = FROST_BASE;
+	for (int k = 0; k < 24; k++) {
+		if (k >= level) {
+			break;
+		}
+		cell = cell * 2.0;
+	}
+	float phi = asin(clamp(q.x / f.r, -1.0, 1.0));
+	float stretch = sqrt(1.0 + f.slope * f.slope);
+	float s = f.r * phi + COAT_S0;
+	int ci = int(floor(s / cell));
+	int cj = int(floor(max(q.y, 0.0) / cell));
+	int seed = int(head.z + 0.5) + 3;
+	float bare = 1.0;
+	float tx = 0.0;
+	float ty = 0.0;
+	for (int dj = -1; dj <= 1; dj++) {
+		for (int di = -1; di <= 1; di++) {
+			int i = ci + di;
+			int j = cj + dj;
+			if (j < 0 || i < 0) {
+				continue;
+			}
+			// the next octave's winner of its four grows on; the others fade as the octave passes
+			uint hw = coat_hash(seed, level + 1, i / 2, j / 2);
+			bool winner = (i - 2 * (i / 2)) == int(hw & 1u) && (j - 2 * (j / 2)) == int((hw >> 1u) & 1u);
+			float here = winner ? 1.0 : 1.0 - oct.y;
+			if (here <= 0.0) {
+				continue;
+			}
+			vec2 site = coat_site(seed, level, i, j, cell);
+			float sx = site.x;
+			float sy = site.y;
+			float rs = f.r + f.slope * (sy - q.y);
+			if (!(rs > 0.0)) {
+				continue;
+			}
+			float phi_s = (sx - COAT_S0) / rs;
+			if (abs(phi_s) >= 1.5707963) {
+				continue;
+			}
+			float ds = rs * (phi - phi_s);
+			float dm = (q.y - sy) * stretch;
+			float rad = sqrt(ds * ds + dm * dm);
+			if (rad > arm + half_w + 2.0 * fine / px) {
+				continue;
+			}
+			// turned by an angle smooth in its site's place (a winner's moves by a hair between octaves: its turn with it)
+			float alpha = 1.04719755 * (1.5 + 0.5 * sin(41.0 * sx + 17.0 * sy) + 0.5 * sin(23.0 * sx - 97.0 * sy));
+			float ca = cos(alpha);
+			float sa = sin(alpha);
+			float a = ds * ca + dm * sa;
+			float b = -ds * sa + dm * ca;
+			float ang = atan(b, a);
+			ang = ang < 0.0 ? ang + 6.28318531 : ang;
+			float sector = floor(ang / 1.04719755);
+			float a1 = ang - sector * 1.04719755;
+			bool mirrored = a1 > 0.52359878;
+			float af = mirrored ? 1.04719755 - a1 : a1;
+			vec4 near = frost_arm(rad * cos(af), rad * sin(af), arm);
+			// its line, no thinner than its share of the ramp (its area kept)
+			float drawn = max(half_w * px, 0.5 * fine);
+			float c = here * clamp((drawn - near.x * px) / max(fine, 1.0e-3) + 0.5, 0.0, 1.0) * min(half_w * px / drawn, 1.0);
+			if (c <= 0.0) {
+				continue;
+			}
+			bare = bare * (1.0 - c);
+			// a prism across it, toward its middle line: its way across the nearest (the arm's, or a branch's at 60
+			// degrees), unfolded
+			float across = clamp(near.z / max(half_w, 1.0e-6), -1.0, 1.0);
+			float nx = near.y > 0.5 ? -0.8660254 : 0.0;
+			float ny = near.y > 0.5 ? 0.5 : 1.0;
+			float vx = -FROST_TILT * across * nx;
+			float vy = -FROST_TILT * across * ny;
+			if (mirrored) {
+				float rx = 0.5 * vx + 0.8660254 * vy;
+				vy = 0.8660254 * vx - 0.5 * vy;
+				vx = rx;
+			}
+			float turn = sector * 1.04719755 + alpha;
+			float ct = cos(turn);
+			float st = sin(turn);
+			float ts = vx * ct - vy * st;
+			float tm = vx * st + vy * ct;
+			// along the face and up it, as the screen sees them
+			tx = tx + c * (ts * cos(phi) + tm * f.slope * sin(phi) / stretch);
+			ty = ty + c * tm / stretch;
+		}
+	}
+	float on = 1.0 - bare;
+	float stop = on * (1.0 - exp(-taus.x)) + bare * (1.0 - exp(-taus.y));
+	o.cover = mean_stop + w * (stop - mean_stop);
+	o.stopped = o.cover;
+	vec2 t = coat_on_screen(start, w * tx, w * ty);
+	o.tx = t.x;
+	o.ty = t.y;
+	return o;
+}
+
+// a coat's texture at a place (its block's kind: 1 drops, 2 crystals)
+CoatSeen coat_seen(int start, vec2 p, float fine) {
+	float kind = image_vec(start).x;
+	return kind < 1.5 ? coat_drops(start, p, fine) : coat_crystals(start, p, fine);
+}
+
 Layer layer_at(int i, vec2 p, float across, float up) {
 	Layer l;
 	l.body = i + 256 * set_of(i);
@@ -1021,6 +1561,27 @@ Layer layer_at(int i, vec2 p, float across, float up) {
 			// there is more than its share's ramp from every stroke); a ray's point read once
 			float margin = max(across, up);
 			if (p.x < rect.x - margin || p.x > rect.x + rect.z + margin || p.y < rect.y - margin || p.y > rect.y + rect.w + margin) {
+				return l;
+			}
+			if (form.w < -1.5) {
+				// (Stage 441) a coat's texture (coat_seen): its 4 x 4 places, or the ray's point read once
+				int block = int(more.x + 0.5);
+				if (margin < 0.01) {
+					CoatSeen at_p = coat_seen(block, p, fine);
+					l.cover = at_p.cover;
+					l.solid = at_p.stopped;
+					return l;
+				}
+				float coat_stopped = 0.0;
+				for (int j = 0; j < 4; j++) {
+					for (int k = 0; k < 4; k++) {
+						CoatSeen at_k = coat_seen(block, vec2(p.x + (float(k) - 1.5) * 0.25 * across, p.y + (float(j) - 1.5) * 0.25 * up), fine);
+						covered = covered + at_k.cover;
+						coat_stopped = coat_stopped + at_k.stopped;
+					}
+				}
+				l.cover = covered / 16.0;
+				l.solid = coat_stopped / 16.0;
 				return l;
 			}
 			if (margin < 0.01) {
@@ -1166,6 +1727,14 @@ float column_open(Layer l, Path q, int c) {
 	vec4 more = scene_vec(at + 2);
 	float fine = q.size * 0.25;
 	float covered = 0.0;
+	if (form.w < -1.5) {
+		// (Stage 441) a coat's texture, read as layer_at reads it: what it stops
+		float x_c = q.x + (float(c) - 1.5) * fine;
+		for (int j = 0; j < 4; j++) {
+			covered = covered + coat_seen(int(more.x + 0.5), vec2(x_c, q.y + (float(j) - 1.5) * fine), fine).stopped;
+		}
+		return 1.0 - 0.25 * covered;
+	}
 	if (form.w < -0.5) {
 		// (Stage 345) a vessel's print, read as layer_at reads it (not by thing_at): one search for the column's places
 		vec4 head = image_vec(int(more.x + 0.5));
@@ -6537,6 +7106,40 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 				}
 			}
 			float z = -layer * gap;
+			if (leg == 0 && !back && !from_fork) {
+				// (Stage 441, GAME_SPEC §11 Drawn as drops) a coat's drops and crystals on the layer's glass turn the line
+				// where it crosses them (coat_seen): it goes on from in front of the glass, turned
+				for (int i = 0; i < MAX_BODIES; i++) {
+					int k = first + i;
+					if (k > hi) {
+						break;
+					}
+					int at_k = HEADER_VECS + k * BODY_VECS;
+					vec4 form_k = scene_vec(at_k + 1);
+					if (form_k.x < 3.5 || form_k.x > 4.5 || form_k.w > -1.5 || !(lu.z > 1.0e-6)) {
+						continue;
+					}
+					vec4 rect_k = scene_vec(at_k);
+					float zk = body_z(k);
+					float tk = (zk - lp.z) / lu.z;
+					float cx = lp.x + tk * lu.x;
+					float cy = lp.y + tk * lu.y;
+					if (cx < rect_k.x || cx > rect_k.x + rect_k.z || cy < rect_k.y || cy > rect_k.y + rect_k.w) {
+						continue;
+					}
+					CoatSeen coat = coat_seen(int(scene_vec(at_k + 2).x + 0.5), vec2(cx, cy), 0.25);
+					if (coat.tx == 0.0 && coat.ty == 0.0) {
+						continue;
+					}
+					float before = (0.5 * rect_k.z + 1.0) / lu.z; // (from in front of its vessel)
+					lp = vec3(cx - before * lu.x, cy - before * lu.y, zk - before * lu.z);
+					float ux = lu.x + coat.tx * lu.z;
+					float uy = lu.y + coat.ty * lu.z;
+					float norm = sqrt(ux * ux + uy * uy + lu.z * lu.z);
+					lu = vec3(ux / norm, uy / norm, lu.z / norm);
+					turned = true; // (Stage 518: so where it flies from here is kept)
+				}
+			}
 			vec3 ap = lp; // (the line as it arrives: what crosses the layer's planes reads where it crosses them)
 			vec3 au = lu;
 			// The search: the layer's complex the line meets first (turned back: or its flat thing, the nearest of all)
@@ -6910,7 +7513,10 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 				}
 #endif
 				Layer l = layer_at(k, at_k, 1.0e-3, 1.0e-3);
-				if (!(l.cover > 0.5)) {
+				// (Stage 441: a coat's texture by what it stops there, a mist's mean too: a thin one covers under a half of its place)
+				vec4 form_l = scene_vec(HEADER_VECS + k * BODY_VECS + 1);
+				bool mist = form_l.x > 3.5 && form_l.x < 4.5 && form_l.w < -1.5 && l.solid > 0.0;
+				if (!(l.cover > 0.5 || mist)) {
 					continue; // a thing the ray passes beside
 				}
 				through_hand = through_hand || layer > 0.5; // (it met what is in hand: Stage 61)

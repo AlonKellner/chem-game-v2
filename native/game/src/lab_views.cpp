@@ -755,17 +755,29 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 				v.contents.push_back(row);
 			}
 			// (Stage 425) a deposit on its wall: each ring's of each solid a gas deposits as, and a row of its wall
-			for (const auto &[vapour, solid] : m.deposits) {
+			std::vector<int32_t> on_walls; // (Stage 441) the places in `deposits` its rings hold any of
+			for (size_t k = 0; k < item.rings.size() && !m.deposits_of.empty(); ++k) {
+				m.world().snapshot_cell(item.rings[k]).amount.each([&](size_t s, int64_t) {
+					on_walls.insert(on_walls.end(), m.deposits_of[s].begin(), m.deposits_of[s].end());
+				});
+			}
+			std::sort(on_walls.begin(), on_walls.end());
+			on_walls.erase(std::unique(on_walls.begin(), on_walls.end()), on_walls.end());
+			for (const int32_t at : on_walls) {
+				const auto &[vapour, solid] = m.deposits[static_cast<size_t>(at)];
 				int64_t total = 0;
 				for (size_t k = 0; k < item.rings.size(); ++k) {
 					const int64_t q = m.world().snapshot_cell(item.rings[k]).amount[static_cast<size_t>(solid.index)];
 					if (q > 0) {
-						bool outside = false;
-						for (const Item::Contact &f : item.facing) {
-							outside = outside || (f.ring == k && m.world().edges()[static_cast<size_t>(f.edge.index)].deposit > 0.0);
-						}
+						const bool outside = !m.dew_inside(item, k, vapour); // (Stage 441: the side whose gas holds the more of it)
 						const double mol = static_cast<double>(q) * MOL_PER_QUANTUM;
-						v.deposits.push_back(ItemView::Deposit{ k, std::string(table.species(solid).id), mol, mol * table.species(solid).molar_volume * 1e6, outside });
+						ItemView::Deposit d{ k, std::string(table.species(solid).id), mol, mol * table.species(solid).molar_volume * 1e6, outside };
+						double t = 0.0;
+						if (table.species(solid).phase == Phase::Liquid && m.sim->temperature(item.rings[k], t) && t > 0.0) {
+							d.liquid = true;
+							d.cos_theta = m.dew_cos(item.rings[k], solid, t);
+						}
+						v.deposits.push_back(d);
 						total += q;
 					}
 				}

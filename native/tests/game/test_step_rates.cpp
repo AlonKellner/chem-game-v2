@@ -22,11 +22,12 @@ std::string text_of(const std::string &path) {
 	return s.str();
 }
 
-// what the flask's mouth exchanged with the room over the last step by buoyancy, g/s into it
+// what the flask's mouth exchanged with the room over the last step by buoyancy, g/s into it (Stage 441: with the air
+// alone; its walls' faces exchange its steam too, at a rate its gas's relaxation onto them moves a tenth of a second)
 double exchanged(const lab::Lab &l) {
 	double g = 0.0;
 	for (const lab::FlowDebug &f : l.debug("flask").flows) {
-		g += f.process == "exchange" ? f.grams_per_s : 0.0;
+		g += f.process == "exchange" && f.with == "air" ? f.grams_per_s : 0.0;
 	}
 	return g;
 }
