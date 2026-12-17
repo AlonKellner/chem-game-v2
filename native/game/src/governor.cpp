@@ -457,7 +457,7 @@ std::string check_governor(Governor governor, double base_ms, double per_k, doub
 	return "";
 }
 
-// ---- (Stage 559) O34 (f): on a display
+// ---- (Stage 559) O34 (h): on a display
 
 Paced paced(Governor governor, double base_ms, double per_k, double cpu_ms, int period, int burst, double light_ms, int frames, int settle) {
 	const double refresh = Governor::TARGET_MS;

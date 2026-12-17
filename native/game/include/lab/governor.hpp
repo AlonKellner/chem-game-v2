@@ -166,9 +166,9 @@ private:
 constexpr int FALLEN_FRAMES = 60;
 std::string check_governor(Governor governor, double base_ms, double per_k, double cpu_ms, int frames = 600, int settle = 120, int period = 1, double light_ms = 0.0, int heavy = 0, double heavy_ms = 0.0);
 
-// (Stage 559) O34 (f): the same on a display that hands out a refresh at a time, its frames as a host measures them (from
-// one's start to the next's, IN_HAND of them waiting to be shown: late and short by turns where none is missed). Bursts of `burst` frames in every `period` cost base + per_k * points / 1000 ms,
-// the rest `light_ms`. After the first `settle` of `frames` it misses no more than PACED_MOST of the refreshes, and its mean
+// (Stage 559) O34 (h): the same on a display that hands out a refresh at a time, its frames as a host measures them (from
+// one's start to the next's, IN_HAND of them waiting to be shown; one start in five 3 ms late). `burst` frames in every
+// `period` cost base + per_k * points / 1000 ms, the rest `light_ms`. After the first `settle` of `frames` it misses no more than PACED_MOST of the refreshes, and its mean
 // budget is at least half the most that, held, misses no more than a quarter of that.
 struct Paced {
 	double missed = 0.0; // the share of the refreshes missed
