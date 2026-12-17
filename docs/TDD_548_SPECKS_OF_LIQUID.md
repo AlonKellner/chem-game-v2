@@ -79,4 +79,4 @@ Against main's, within their resolution: heating_curve (0.72: 0.007 g of its ice
 | P2 | The rules | done |
 | P3 | Tests | done |
 | P4 | The goldens; records, on the merge with Stage 441 | nine goldens checked; records to make |
-| P5 | The user's look and sign-off | |
+| P5 | The user's look and sign-off | signed off 2026-12-17; Stage 540 dropped with it, the user's choice |
