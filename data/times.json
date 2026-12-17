@@ -8,7 +8,7 @@
 			"minutes": 7
 		},
 		"alum": {
-			"screen_s": 1823.5,
+			"screen_s": 1836.0,
 			"reading_s": 395.5,
 			"minutes": 37
 		},
@@ -43,7 +43,7 @@
 			"minutes": 2
 		},
 		"boiling": {
-			"screen_s": 274.8,
+			"screen_s": 283.5,
 			"reading_s": 161.5,
 			"minutes": 7
 		},
@@ -113,7 +113,7 @@
 			"minutes": 14
 		},
 		"demo": {
-			"screen_s": 130.2,
+			"screen_s": 181.4,
 			"reading_s": 683.0,
 			"minutes": 14
 		},
@@ -133,9 +133,9 @@
 			"minutes": 2
 		},
 		"dumas": {
-			"screen_s": 1767.2,
+			"screen_s": 1554.7,
 			"reading_s": 168.5,
-			"minutes": 32
+			"minutes": 29
 		},
 		"electroplating": {
 			"screen_s": 647.7,
@@ -223,7 +223,7 @@
 			"minutes": 4
 		},
 		"magnesium_oxide": {
-			"screen_s": 362.3,
+			"screen_s": 364.8,
 			"reading_s": 190.0,
 			"minutes": 9
 		},
@@ -268,7 +268,7 @@
 			"minutes": 5
 		},
 		"precipitate": {
-			"screen_s": 69.4,
+			"screen_s": 70.7,
 			"reading_s": 202.5,
 			"minutes": 5
 		},
@@ -333,9 +333,9 @@
 			"minutes": 49
 		},
 		"solubility": {
-			"screen_s": 4279.5,
-			"reading_s": 382.0,
-			"minutes": 78
+			"screen_s": 6110.7,
+			"reading_s": 381.5,
+			"minutes": 108
 		},
 		"solution_heat": {
 			"screen_s": 80.1,
@@ -343,9 +343,9 @@
 			"minutes": 6
 		},
 		"specific_heat": {
-			"screen_s": 157.2,
+			"screen_s": 173.4,
 			"reading_s": 170.5,
-			"minutes": 5
+			"minutes": 6
 		},
 		"spectra": {
 			"screen_s": 57.8,
@@ -403,9 +403,9 @@
 			"minutes": 2
 		},
 		"vacuum": {
-			"screen_s": 132.1,
+			"screen_s": 105.9,
 			"reading_s": 221.5,
-			"minutes": 6
+			"minutes": 5
 		},
 		"vapour": {
 			"screen_s": 72.9,
