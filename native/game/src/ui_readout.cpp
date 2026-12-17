@@ -56,6 +56,7 @@ auto Ui::Impl::at_view(const std::vector<OpticsBody> &bodies, float s) const -> 
 			if (at.look != 0) { // (Stage 518) and as large as the view draws it
 				at.look = (at.look * 0x9e3779b97f4a7c15ull ^ std::hash<float>{}(scale)) | 1u;
 			}
+			coat::move_block(at.coat, scale, qx(0.0f), qy(0.0f)); // (Stage 441) a coat's texture: its place on the screen
 			b.print = &at;
 		}
 		out.push_back(b); // (Stage 46: every body, on the screen or off it: a sensor's frame may be anywhere in the room)

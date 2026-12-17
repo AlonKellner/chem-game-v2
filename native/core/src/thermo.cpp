@@ -1612,6 +1612,11 @@ double gas_diffusion(const SpeciesTable &table, SpeciesId species, double temper
 	return def.air_diffusion * chem::pow(temperature / 298.15, def.air_exponent) * inverse;
 }
 
+double deposit_share(const SpeciesTable &table, SpeciesId vapour, double temperature) {
+	const double d = gas_diffusion(table, vapour, temperature);
+	return d > 0.0 ? chem::pow(d / DEPOSIT_DIFFUSION, 2.0 / 3.0) : 0.0;
+}
+
 double liquid_density(const SpeciesTable &table, const CellState &cell) {
 	double kg = 0.0, m3 = 0.0;
 	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {

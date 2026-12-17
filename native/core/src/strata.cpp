@@ -3262,6 +3262,36 @@ void Simulation::lift_volume(CellId layer, CellId top, double m3) {
 	thermal_valid_[static_cast<size_t>(top.index)] = 0;
 }
 
+std::vector<int32_t> Simulation::sized_tops() const {
+	std::vector<int32_t> tops;
+	if (columns_version_ != world_.topology_version() || sized_.size() != columns_.size()) {
+		return tops; // (its columns found again at the next step: none sized yet)
+	}
+	for (size_t k = 0; k < columns_.size(); ++k) {
+		const Column &col = columns_[k];
+		bool same = !sized_[k].empty() && sized_[k].size() == col.cells.size();
+		for (size_t i = 0; same && i < col.cells.size(); ++i) {
+			same = sized_[k][i] == world_.revision(col.cells[i]);
+		}
+		if (same) {
+			tops.push_back(col.top.index);
+		}
+	}
+	return tops;
+}
+
+void Simulation::restore_sized(const std::vector<int32_t> &tops) {
+	find_columns();
+	sized_.assign(columns_.size(), {});
+	for (size_t k = 0; k < columns_.size(); ++k) {
+		if (std::find(tops.begin(), tops.end(), columns_[k].top.index) != tops.end()) {
+			for (const CellId c : columns_[k].cells) {
+				sized_[k].push_back(world_.revision(c));
+			}
+		}
+	}
+}
+
 void Simulation::size_vessels() {
 	find_columns();
 	for (const Column &col : columns_) {
