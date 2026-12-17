@@ -1204,8 +1204,14 @@ inline constexpr double OPTICS_BENT_HELD_PX = 1.0 / 4.0;
 inline constexpr double OPTICS_BENT_TURN_PX = 1.0, OPTICS_BENT_A_FRAME = 8192.0;
 // O43, what is drawn held is near what is there (GAME_SPEC §18, Stage 496): a scene composed again and again with its
 // colours and surfaces held (`drawn`), and one composed afresh from the same room and bodies (`there`): every body's sets
-// within OPTICS_COLOUR_HELD, its liquid's index within OPTICS_BENT_HELD_PX, its surface within OPTICS_SURFACE_HELD_PX. "" when it holds.
+// within OPTICS_COLOUR_HELD, its liquid's index within OPTICS_BENT_HELD_PX (while a slight move of one is being taken up, OPTICS_BENT_TURN_PX, Stage
+// 564), its surface within OPTICS_SURFACE_HELD_PX. "" when it holds.
 std::string check_O43(const OpticsScene &drawn, const OpticsScene &there);
+// O49, a slight move of the rays is taken up once by each tile, in its turn (GAME_SPEC §18, Stage 564): between two scenes
+// in which only liquids' indices moved, each by less than OPTICS_BENT_TURN_PX, every `step`-th pixel of the screen is told
+// of it (path_of's shape) in the frame its tile's turn comes and in no other, none waits again before all have, and no frame
+// turns many more than OPTICS_BENT_A_FRAME. `turned`: how many pixels of the sample this frame turned. "" when it holds.
+std::string check_O49(const OpticsScene &before, const OpticsScene &now, int step, int64_t *turned = nullptr);
 // O45, no pixel shows less than no light (GAME_SPEC §18, Stage 517): of `pixels` colours (linear sRGB, three a pixel, as
 // OpticsFrames::colour gives them), each whose history has `settled` points or more (`points`, one a pixel: a few rays'
 // mean may overshoot) has no part of its light, X, Y or Z, under -0.05 of the room's white. A colour off the display's

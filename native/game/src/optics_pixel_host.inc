@@ -898,6 +898,9 @@ struct Frames final : OpticsFramesCore {
 		if (!(kept[0] == q.shape.x && kept[1] == q.shape.y && kept[2] == pixel && kept[3] > 0.5)) {
 			return true; // nothing kept for what it looks through now: its next read traces
 		}
+		if (bent_waits(vec2(q.x, q.y))) {
+			return true; // (Stage 564: its tile has still to take up a slight move of an index: its beams are as before it, O49's)
+		}
 		// (Stage 281) nor where a beam's guard says the light its legs brought has changed: its next read traces it
 		for (int b = 0; b < KEPT_MOST && b < static_cast<int>(to_double(kept[3])); ++b) {
 			const size_t at = static_cast<size_t>(1 + b * KEPT_BEAM) * 4;
