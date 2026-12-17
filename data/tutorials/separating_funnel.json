@@ -224,7 +224,7 @@
 							"what": "tap"
 						},
 						"compare": "above",
-						"value": 30
+						"value": 47
 					}
 				},
 				{
@@ -251,7 +251,7 @@
 		},
 		{
 			"title": "Slowly now",
-			"text": "Drag the tap nearly shut, to about 4 %, and watch the line between the two liquids come down to it.",
+			"text": "Drag the tap nearly shut, to about 5 %, and watch the line between the two liquids come down to it.",
 			"checks": [
 				{
 					"text": "the tap a little open",
@@ -262,8 +262,8 @@
 						},
 						"compare": "between",
 						"values": [
-							1,
-							15
+							3,
+							7
 						]
 					}
 				},
@@ -282,7 +282,7 @@
 			],
 			"play": [
 				{
-					"click": "cap:funnel@0.04"
+					"click": "cap:funnel@0.05"
 				}
 			]
 		},
@@ -328,7 +328,7 @@
 							"what": "tap"
 						},
 						"compare": "above",
-						"value": 50
+						"value": 95
 					}
 				}
 			],
