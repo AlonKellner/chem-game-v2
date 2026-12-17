@@ -124,7 +124,14 @@ auto Lab::Impl::detect(bool quiet) -> void {
 					const std::string says = n != nullptr && !n->says.empty() ? std::string(n->says) : std::string(reaction.id()) + " began";
 					note(static_cast<Notice::Level>(n != nullptr ? n->level : 0), x.id, x.id + ": " + says);
 				}
-			} else if (on && mol < 1e-9) {
+			} else if (on == 1 && mol < 1e-9) {
+				// (Stage 514) nothing in this reading: it has stopped if the next says so too. A step that a command's end
+				// cut short can be a reading of its own, and next to nothing moves in it whatever goes on: its time is
+				// short, and what the long step before it took too much is paid back from it first (GAME_SPEC §7)
+				on = 2;
+			} else if (on == 2 && mol >= 1e-9) {
+				on = 1;
+			} else if (on == 2) {
 				on = 0;
 				if (!quiet) {
 					std::string name(reaction.id());
