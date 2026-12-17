@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-16, Stage 551; a test reads a view it keeps)
+## 0.552.1 (2026-12-16, Stage 551; a test reads a view it keeps)
 
 - `docs/TDD_551_A_VIEW_KEPT.md`. Main's sanitizers failed on a test of pouring by hand (`pour.6`, Stage 475) that read an
   item of a view already gone. It takes a copy. Nothing of the game changes.
