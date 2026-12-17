@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-17, Stage 558; a solution spun to its gradient: sugar weighed, ethanol rising)
+## 0.558.0 (2026-12-17, Stage 558; a solution spun to its gradient: sugar weighed, ethanol rising)
 
 - `docs/TDD_558_SPUN_SOLUTIONS.md` (GAME_SPEC §6 What is dissolved in a field, §12.3 A solution's index, §13 The notebook, §20;
   T-SEP-8's experiments, R-SEP-2, R-SEP-6).
