@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-15, Stage 523; a Bunsen's gas and air apart)
+## 0.555.1 (2026-12-15, Stage 523; a Bunsen's gas and air apart)
 
 - `docs/TDD_523_GAS_AND_AIR.md` (T-BURN-4, R-BURN-3 in part; GAME_SPEC §12.5 "Gas and air apart", §13 "The Bunsen
   burner"). One slider opened a Bunsen's gas and its air together.
