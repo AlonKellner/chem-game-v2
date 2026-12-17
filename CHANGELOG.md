@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-16, Stage 546; a protein weighed by spinning it: an analytical ultracentrifuge)
+## 0.552.6 (2026-12-16, Stage 546; a protein weighed by spinning it: an analytical ultracentrifuge)
 
 - `docs/TDD_546_SCANNED_WHILE_IT_SPINS.md` (GAME_SPEC §6 A front kept inside a layer, §13 analytical_ultracentrifuge, §18
   FR1, §20; T-SEP-10 part 2, R-SEP-2, R-SEP-4, R-SEP-5, R-SEP-6).
