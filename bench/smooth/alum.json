@@ -2,14 +2,14 @@
 	"format": "chem-smooth-record/1",
 	"id": "alum",
 	"unresolved": 0,
-	"million_samples": 36,
+	"million_samples": 43,
 	"rows": [
 		{
 			"step": 4,
 			"title": "Foil in base",
 			"thing": "the screen's own",
-			"frames": 3,
-			"eye": 12.4,
+			"frames": 2,
+			"eye": 10.8,
 			"tiles": 20
 		},
 		{
@@ -25,7 +25,7 @@
 			"title": "Sulfuric acid",
 			"thing": "the screen's own",
 			"frames": 2,
-			"eye": 15.0,
+			"eye": 15.3,
 			"tiles": 20
 		},
 		{
@@ -33,16 +33,16 @@
 			"title": "Into the ice bath",
 			"thing": "beaker",
 			"frames": 1,
-			"eye": 9.8,
+			"eye": 11.3,
 			"tiles": 12
 		},
 		{
 			"step": 7,
 			"title": "Into the ice bath",
 			"thing": "the screen's own",
-			"frames": 2,
+			"frames": 1,
 			"eye": 17.7,
-			"tiles": 19
+			"tiles": 14
 		},
 		{
 			"step": 8,
@@ -61,12 +61,28 @@
 			"tiles": 5
 		},
 		{
+			"step": 14,
+			"title": "Until it has run through",
+			"thing": "crucible",
+			"frames": 1,
+			"eye": 19.0,
+			"tiles": 2
+		},
+		{
 			"step": 15,
 			"title": "Washed",
 			"thing": "wash",
 			"frames": 1,
 			"eye": 85.8,
 			"tiles": 1
+		},
+		{
+			"step": 16,
+			"title": "Until it has run through",
+			"thing": "crucible",
+			"frames": 1,
+			"eye": 19.1,
+			"tiles": 2
 		},
 		{
 			"step": 17,
@@ -77,6 +93,14 @@
 			"tiles": 1
 		},
 		{
+			"step": 18,
+			"title": "Until it has run through",
+			"thing": "crucible",
+			"frames": 1,
+			"eye": 10.2,
+			"tiles": 2
+		},
+		{
 			"step": 19,
 			"title": "Dry on the suction",
 			"thing": "bath",
@@ -85,35 +109,19 @@
 			"tiles": 6
 		},
 		{
-			"step": 20,
-			"title": "Back to the room's temperature",
+			"step": 19,
+			"title": "Dry on the suction",
 			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 78.1,
-			"tiles": 6
+			"eye": 18.4,
+			"tiles": 2
 		},
 		{
 			"step": 24,
 			"title": "About 1 g of your alum",
 			"thing": "crucible",
-			"frames": 3,
-			"eye": 110.5,
-			"tiles": 6
-		},
-		{
-			"step": 25,
-			"title": "Over the burner",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 78.1,
-			"tiles": 6
-		},
-		{
-			"step": 27,
-			"title": "Flame off, burner away",
-			"thing": "the screen's own",
 			"frames": 2,
-			"eye": 78.1,
+			"eye": 110.5,
 			"tiles": 6
 		}
 	]

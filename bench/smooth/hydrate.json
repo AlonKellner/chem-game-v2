@@ -2,29 +2,21 @@
 	"format": "chem-smooth-record/1",
 	"id": "hydrate",
 	"unresolved": 0,
-	"million_samples": 22,
+	"million_samples": 26,
 	"rows": [
 		{
 			"step": 1,
 			"title": "The dish on the balance",
 			"thing": "dish",
-			"frames": 17,
-			"eye": 19.8,
-			"tiles": 14
-		},
-		{
-			"step": 1,
-			"title": "The dish on the balance",
-			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 24.3,
-			"tiles": 11
+			"eye": 19.8,
+			"tiles": 3
 		},
 		{
 			"step": 2,
 			"title": "Tare",
 			"thing": "jar",
-			"frames": 1,
+			"frames": 2,
 			"eye": 10.2,
 			"tiles": 1
 		},
@@ -37,36 +29,20 @@
 			"tiles": 5
 		},
 		{
-			"step": 3,
-			"title": "About 2 g of the crystals",
-			"thing": "jar",
-			"frames": 17,
-			"eye": 29.1,
-			"tiles": 11
-		},
-		{
 			"step": 4,
 			"title": "Off the balance",
-			"thing": "the screen's own",
+			"thing": "dish",
 			"frames": 1,
-			"eye": 62.4,
-			"tiles": 14
+			"eye": 69.4,
+			"tiles": 2
 		},
 		{
-			"step": 6,
-			"title": "Full flame",
+			"step": 5,
+			"title": "A burner under it",
 			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 78.1,
-			"tiles": 4
-		},
-		{
-			"step": 8,
-			"title": "Flame off, burner away",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 78.1,
-			"tiles": 4
+			"eye": 89.2,
+			"tiles": 6
 		}
 	]
 }

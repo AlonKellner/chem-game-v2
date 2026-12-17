@@ -213,3 +213,48 @@ TEST_CASE("measured: a porcelain crucible is CoorsTek's 66136, 50 mm across its 
 	CHECK(g->volume_below(g->height) == doctest::Approx(30.0).epsilon(0.15));
 	CHECK(lab::instruments::wall_density("porcelain") == doctest::Approx(2.40));
 }
+
+TEST_CASE("a speck of liquid leaves a vessel's mouth as it is with none: what it holds must outlast the vapour over it to hold its gas at saturation (Stage 548)") {
+	// hydrogen in three open flasks, 2 mg of water in each as vapour: one with no more, one with a quantum of sulfuric acid,
+	// whose hold on water leaves a speck of liquid that never dries, one with 20 g of water, which keeps to diffusion (Stage
+	// 111). The speck kept its flask to diffusion too
+	const auto left = [](const std::string &more) {
+		auto l = open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+			{"id": "flask", "kind": "vessel", "glassware": "conical_flask", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [12, 7],
+				"contents": {"hydrogen": {"g": 0.015}, )" + more + "}}]}");
+		run(*l, 10.0);
+		const lab::ItemView flask = item(*l, "flask");
+		MESSAGE(more << ": " << lab::grams(flask, "hydrogen") << " g of hydrogen after 10 s, " << lab::grams(flask, "water") << " g of water, " << lab::grams(flask, "steam") << " of steam");
+		CHECK(l->view().conserved);
+		return std::pair{ lab::grams(flask, "hydrogen"), lab::grams(flask, "water") };
+	};
+	const auto dry = left(R"("water": {"g": 0.002})"), speck = left(R"("water": {"g": 0.002}, "sulfuric_acid_aq": {"mol": 1e-12})"), wet = left(R"("water": {"g": 20})");
+	CHECK(dry.second == 0.0);
+	CHECK(speck.second > 0.0);
+	CHECK(speck.second < 1e-8);
+	CHECK(wet.first > 1.3 * dry.first);
+	CHECK(std::fabs(speck.first - dry.first) < 0.1 * (wet.first - dry.first)); // (a few quanta: within a tenth of the fading, not through it)
+}
+
+TEST_CASE("a speck of water in a bed heats its crucible's wall no more than none: a film wets the wall by what it covers (Stage 548)") {
+	// 2 g of barium sulfate over a burner, dry, and with a quantum of sulfuric acid whose water stays: the wall beside the
+	// bed was heated as by a pool of its height
+	const auto after = [](const std::string &more) {
+		auto l = open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+			{"id": "crucible", "kind": "vessel", "glassware": "crucible", "volume_ml": 30, "wall": "porcelain", "wall_g": 22, "at": [12, 7],
+				"contents": {"barium_sulfate": {"g": 2.0, "particles": 100000})" + more + R"(}},
+			{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})");
+		must(*l, R"({"do": "heat", "burner": "burner", "vessel": "crucible"})");
+		must(*l, R"({"do": "valve", "burner": "burner", "to": 0.3})");
+		run(*l, 30.0);
+		CHECK(l->view().conserved);
+		const lab::ItemView crucible = item(*l, "crucible");
+		MESSAGE((more.empty() ? "dry" : more) << ": " << crucible.celsius << " C after 30 s, " << lab::grams(crucible, "water") << " g of water");
+		return std::pair{ crucible.celsius, lab::grams(crucible, "water") };
+	};
+	const auto dry = after(""), speck = after(R"(, "water": {"g": 1e-9}, "sulfuric_acid_aq": {"mol": 1e-12})");
+	CHECK(dry.first > 40.0);
+	CHECK(speck.second > 0.0);
+	CHECK(speck.second < 1e-8);
+	CHECK(std::fabs(speck.first - dry.first) < 0.1);
+}

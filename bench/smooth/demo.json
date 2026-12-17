@@ -2,8 +2,16 @@
 	"format": "chem-smooth-record/1",
 	"id": "demo",
 	"unresolved": 0,
-	"million_samples": 76,
+	"million_samples": 92,
 	"rows": [
+		{
+			"step": 2,
+			"title": "A burner under the flask",
+			"thing": "flask",
+			"frames": 1,
+			"eye": 38.1,
+			"tiles": 3
+		},
 		{
 			"step": 4,
 			"title": "Tip the malachite into the flask",
@@ -17,40 +25,16 @@
 			"title": "Catch the gas",
 			"thing": "the screen's own",
 			"frames": 3,
-			"eye": 14.1,
-			"tiles": 6
-		},
-		{
-			"step": 6,
-			"title": "Light the burner",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 78.1,
-			"tiles": 4
-		},
-		{
-			"step": 9,
-			"title": "Hand in the balloon",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 78.1,
-			"tiles": 7
-		},
-		{
-			"step": 10,
-			"title": "Let the flask cool",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 78.1,
-			"tiles": 4
-		},
-		{
-			"step": 11,
-			"title": "Bring the acid",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 7.2,
+			"eye": 31.6,
 			"tiles": 1
+		},
+		{
+			"step": 12,
+			"title": "Pour the acid onto the oxide",
+			"thing": "acid",
+			"frames": 1,
+			"eye": 29.3,
+			"tiles": 3
 		},
 		{
 			"step": 12,
@@ -63,18 +47,10 @@
 		{
 			"step": 13,
 			"title": "Stir",
-			"thing": "the screen's own",
+			"thing": "flask",
 			"frames": 1,
-			"eye": 12.4,
-			"tiles": 22
-		},
-		{
-			"step": 14,
-			"title": "A low flame",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 78.1,
-			"tiles": 4
+			"eye": 87.3,
+			"tiles": 2
 		},
 		{
 			"step": 15,
@@ -85,12 +61,12 @@
 			"tiles": 2
 		},
 		{
-			"step": 28,
-			"title": "Boil",
-			"thing": "the screen's own",
+			"step": 19,
+			"title": "Under the outlet",
+			"thing": "beaker",
 			"frames": 1,
-			"eye": 78.1,
-			"tiles": 4
+			"eye": 25.9,
+			"tiles": 1
 		},
 		{
 			"step": 29,
@@ -101,20 +77,20 @@
 			"tiles": 4
 		},
 		{
-			"step": 32,
-			"title": "Take the condenser off",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 78.1,
-			"tiles": 7
-		},
-		{
 			"step": 34,
 			"title": "Pour off the liquor",
 			"thing": "the screen's own",
 			"frames": 1,
 			"eye": 56.6,
-			"tiles": 43
+			"tiles": 19
+		},
+		{
+			"step": 34,
+			"title": "Pour off the liquor",
+			"thing": "waste",
+			"frames": 1,
+			"eye": 29.4,
+			"tiles": 1
 		},
 		{
 			"step": 35,
@@ -127,10 +103,18 @@
 		{
 			"step": 35,
 			"title": "Hand in the water",
-			"thing": "flask",
+			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 10.0,
-			"tiles": 35
+			"eye": 17.3,
+			"tiles": 5
+		},
+		{
+			"step": 37,
+			"title": "The goal",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 2
 		}
 	]
 }
