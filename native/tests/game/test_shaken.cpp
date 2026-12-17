@@ -1,0 +1,211 @@
+// A stoppered vessel shaken by hand (GAME_SPEC §13 Shaken by hand, §6 Drops; Stage 560, docs/TDD_560_SHAKEN.md): a cloud of
+// drops, its size by how hard and how long, its edge read on the cylinder's scale as it clears.
+#include "chem/world.hpp"
+#include "lab/conditions.hpp"
+#include "lab/lab.hpp"
+#include "lab/ui.hpp"
+
+#include <doctest/doctest.h>
+#include <nlohmann/json.hpp>
+
+#include <cmath>
+#include <memory>
+#include <string>
+
+namespace {
+
+using nlohmann::json;
+
+// a stoppered cylinder of 60 mL of water and 25 mL of an oil
+std::string bench(const std::string &more = "") {
+	return R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "readings": "instruments",)" + more +
+					R"("items": [{"id": "tube", "kind": "vessel", "glassware": "measuring_cylinder", "volume_ml": 100, "wall": "glass", "wall_g": 120, "at": [8, 3],
+		"contents": {"water": {"g": 60}, "cyclohexane": {"g": 19.5}}}, {"id": "stopper", "kind": "stopper", "wall": "latex", "wall_g": 8, "hold_n": 30, "loss": 0.1, "at": [16, 12]}]})";
+}
+std::unique_ptr<lab::Lab> shaker(const std::string &more = "", bool stoppered = true) {
+	std::string why;
+	auto l = lab::Lab::open(bench(more), why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	if (stoppered) {
+		REQUIRE_MESSAGE(l->command(R"({"do": "attach", "item": "stopper", "to": "tube"})", why), why);
+	}
+	return l;
+}
+void ok(lab::Lab &l, const std::string &c) {
+	std::string why;
+	REQUIRE_MESSAGE(l.command(c, why), c << ": " << why);
+}
+void run(lab::Lab &l, double seconds) {
+	std::string why;
+	REQUIRE_MESSAGE(l.run(std::llround(seconds * chem::TICKS_PER_SECOND), why), why);
+}
+lab::ItemView tube(const lab::Lab &l) {
+	return l.view().items.at(0);
+}
+// shaken, then let be: the seconds until it is clear again
+double clears(lab::Lab &l, const std::string &shake, double seconds) {
+	ok(l, shake);
+	run(l, seconds);
+	ok(l, R"({"do": "shake", "vessel": "tube", "on": false})");
+	run(l, 1.0 / 60.0);
+	double s = 1.0 / 60.0;
+	for (; s < 600.0 && tube(l).drops; s += 0.25) {
+		run(l, 0.25);
+	}
+	return s;
+}
+
+} // namespace
+
+TEST_CASE("shaken: an open vessel is not shaken; a stoppered one's oil is drops of a size, and its clear water's level rises on its scale until it stands as two liquids again (Stage 560)") {
+	std::string why;
+	{
+		auto l = shaker("", false);
+		CHECK_FALSE(l->command(R"({"do": "shake", "vessel": "tube"})", why));
+		CHECK(why.find("stopper") != std::string::npos);
+	}
+	auto l = shaker();
+	run(*l, 2.0);
+	CHECK_FALSE(tube(*l).drops);
+	ok(*l, R"({"do": "shake", "vessel": "tube"})");
+	run(*l, 5.0);
+	REQUIRE(tube(*l).drops);
+	CHECK(tube(*l).shaken_w_kg == doctest::Approx(10.24));
+	const lab::ItemView::Drops at = *tube(*l).drops;
+	MESSAGE("drops of " << at.drop_mm << " mm, " << at.share * 100.0 << " % of " << at.ml() << " mL, front " << at.front_mm_s << " mm/s");
+	CHECK(at.rising);
+	CHECK(lab::measure(l->view(), lab::Quantity{ "tube", "liquids", "g" }).value_or(0.0) == 2.0);
+	CHECK(at.drop_mm > 0.5);
+	CHECK(at.drop_mm < 2.0);
+	CHECK(at.share == doctest::Approx(0.295).epsilon(0.02));
+	CHECK(at.ml() == doctest::Approx(tube(*l).liquid_ml).epsilon(0.01));
+	ok(*l, R"({"do": "shake", "vessel": "tube", "on": false})");
+	// its edge climbs, never back, and no step of a frame moves it by more than a hair
+	double last = -1.0, most = 0.0, s = 0.0;
+	for (; s < 600.0; s += 1.0 / 60.0) {
+		run(*l, 1.0 / 60.0);
+		if (!tube(*l).drops) {
+			break;
+		}
+		const double edge = tube(*l).boundary_ml;
+		REQUIRE(edge >= last - 1e-6);
+		most = last >= 0.0 ? std::max(most, edge - last) : most;
+		last = edge;
+		REQUIRE(tube(*l).read_boundary_ml);
+		CHECK(std::fabs(*tube(*l).read_boundary_ml - edge) < 1.5);
+	}
+	MESSAGE("clear after " << s << " s; the edge's largest move in a frame " << most << " mL, its last at " << last);
+	CHECK(s > 5.0);
+	CHECK(s < 120.0);
+	CHECK(most < 0.2);
+	CHECK(last == doctest::Approx(60.1).epsilon(0.03));
+	run(*l, 1.0); // (its last drops' layers join those over and under)
+	const auto liquids = lab::measure(l->view(), lab::Quantity{ "tube", "liquids", "g" });
+	REQUIRE(liquids);
+	CHECK(*liquids == 2.0);
+}
+
+TEST_CASE("shaken: harder and longer, its drops are smaller and it clears later; saved in the middle, it clears as it would have; with its knob off it never clouds (Stage 560)") {
+	auto soft = shaker(), hard = shaker(), brief = shaker();
+	const double a = clears(*soft, R"({"do": "shake", "vessel": "tube", "m_s": 1.0, "per_s": 3})", 6.0);
+	const double b = clears(*hard, R"({"do": "shake", "vessel": "tube"})", 6.0);
+	const double c = clears(*brief, R"({"do": "shake", "vessel": "tube"})", 0.5);
+	MESSAGE("clear after " << a << " s (gently), " << b << " s (hard), " << c << " s (hard, half a second)");
+	CHECK(b > 1.05 * a);
+	CHECK(c < b);
+
+	auto l = shaker();
+	ok(*l, R"({"do": "shake", "vessel": "tube"})");
+	run(*l, 3.0);
+	std::string why;
+	auto again = lab::Lab::load(l->save(), why);
+	REQUIRE_MESSAGE(again != nullptr, why);
+	for (lab::Lab *x : { l.get(), again.get() }) {
+		run(*x, 1.0);
+		ok(*x, R"({"do": "shake", "vessel": "tube", "on": false})");
+		run(*x, 4.0);
+	}
+	CHECK(l->digest() == again->digest());
+
+	auto ideal = shaker(R"("knobs": {"mixing.parting": false},)");
+	ok(*ideal, R"({"do": "shake", "vessel": "tube"})");
+	run(*ideal, 3.0);
+	CHECK_FALSE(tube(*ideal).drops);
+
+	// opened, the shake is over
+	ok(*hard, R"({"do": "shake", "vessel": "tube"})");
+	run(*hard, 0.5);
+	ok(*hard, R"({"do": "detach", "item": "stopper"})");
+	run(*hard, 0.1);
+	CHECK(tube(*hard).shaken_w_kg == 0.0);
+}
+
+TEST_CASE("shaken by hand: the cylinder in hand moved quickly up and down clouds, carried slowly it does not; let be it clears; the S key shakes it the same; open, the key says why not (Stage 560)") {
+	std::string why;
+	const auto held = lab::Ui::open(bench(), why);
+	REQUIRE_MESSAGE(held != nullptr, why);
+	lab::Ui &ui = *held;
+	ok(ui.lab(), R"({"do": "attach", "item": "stopper", "to": "tube"})");
+	ui.whole_view();
+	constexpr double FRAME = 1.0 / 60.0;
+	for (int k = 0; k < 30; ++k) {
+		ui.frame(FRAME);
+	}
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(ui.locate("item:tube", x, y));
+	const auto pick = [&](float at_x, float at_y) {
+		ui.pointer(at_x, at_y, false);
+		ui.pointer(at_x, at_y, true);
+		ui.pointer(at_x, at_y, false);
+	};
+	pick(x, y);
+	// so many pixels each way, so many times a second
+	const auto moved = [&](double px, double per_s, double seconds) {
+		for (double t = 0.0; t < seconds; t += FRAME) {
+			ui.pointer(x, y - static_cast<float>(px * std::sin(2.0 * 3.14159265358979 * per_s * t)), false);
+			ui.frame(FRAME);
+		}
+	};
+	moved(60.0, 0.5, 4.0);
+	CHECK_FALSE(tube(ui.lab()).drops);
+	CHECK(tube(ui.lab()).shaken_w_kg == 0.0);
+	moved(40.0, 4.0, 4.0);
+	CHECK(tube(ui.lab()).shaken_w_kg > 1.0);
+	REQUIRE(tube(ui.lab()).drops);
+	MESSAGE("by hand: " << tube(ui.lab()).shaken_w_kg << " W/kg, drops of " << tube(ui.lab()).drops->drop_mm << " mm");
+	CHECK(tube(ui.lab()).drops->drop_mm < 4.0);
+	moved(0.0, 1.0, 1.0);
+	CHECK(tube(ui.lab()).shaken_w_kg == 0.0);
+	CHECK(tube(ui.lab()).drops);
+	// the key: a second each
+	ui.key(lab::Ui::KeyText, 's');
+	ui.key(lab::Ui::KeyText, 's');
+	double shook = 0.0;
+	for (int k = 0; k < 240; ++k) {
+		ui.frame(FRAME);
+		shook += tube(ui.lab()).shaken_w_kg > 0.0 ? FRAME : 0.0;
+		CHECK((tube(ui.lab()).shaken_w_kg == 0.0 || std::fabs(tube(ui.lab()).shaken_w_kg - 10.24) < 1e-9));
+	}
+	CHECK(shook == doctest::Approx(2.0).epsilon(0.3));
+	// put down in the middle of a shake: over
+	ui.key(lab::Ui::KeyText, 's');
+	ui.frame(FRAME);
+	ui.frame(FRAME);
+	CHECK(tube(ui.lab()).shaken_w_kg > 0.0);
+	pick(x, y);
+	ui.frame(FRAME);
+	ui.frame(FRAME);
+	CHECK(tube(ui.lab()).shaken_w_kg == 0.0);
+
+	const auto other = lab::Ui::open(bench(), why);
+	REQUIRE_MESSAGE(other != nullptr, why);
+	lab::Ui &open = *other;
+	open.whole_view();
+	open.frame(FRAME);
+	REQUIRE(open.locate("item:tube", x, y));
+	open.pointer(x, y, false);
+	open.pointer(x, y, true);
+	open.pointer(x, y, false);
+	open.key(lab::Ui::KeyText, 's');
+	CHECK(open.message().find("stopper") != std::string::npos);
+}

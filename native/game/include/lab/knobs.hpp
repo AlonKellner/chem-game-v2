@@ -74,14 +74,16 @@ enum class Knob : uint8_t {
 	RotorWindage = 42, // W4
 	// (Stage 509) a process's: a solid keeps one size, the mean of all its grains (a vessel's)
 	KineticsSizes = 43, // K7
+	// (Stage 560) a process's: two liquids that do not mix part at once, however they are stirred (a vessel's)
+	MixingParting = 44, // M10
 };
-inline constexpr size_t KNOBS = 44;
+inline constexpr size_t KNOBS = 45;
 inline constexpr const char *KNOB_IDS[KNOBS] = { "loss.room", "stir.heat", "exchange.diffusion", "exchange.buoyancy", "pump.efficiency", "safety.burst",
 	"kinetics.transport", "kinetics.nucleation", "kinetics.secondary", "kinetics.bubbling", "mixing.column", "mixing.diffusion", "mixing.jet",
 	"mixing.settling", "mixing.sides", "wall.capacity", "wall.conduction", "wall.film", "boil.floor", "reaction.heat", "probe.capacity",
 	"burner.losses", "burner.exhaust", "activity.electrolyte", "activity.liquids", "activity.born", "volume.expansion", "surface.capillarity", "kinetics.instant",
 	"kinetics.salt_effect", "piston.losses", "conductivity.onsager", "reading.error", "reading.resolution", "reading.lag", "reading.tolerance", "reading.wavelength",
-	"reading.hand", "volume.compressibility", "volume.mixing", "pressure.head", "mixing.sedimentation", "rotor.windage", "kinetics.sizes" };
+	"reading.hand", "volume.compressibility", "volume.mixing", "pressure.head", "mixing.sedimentation", "rotor.windage", "kinetics.sizes", "mixing.parting" };
 inline constexpr const char *id_of(Knob k) { return KNOB_IDS[static_cast<size_t>(k)]; }
 
 // one entry of the catalogue

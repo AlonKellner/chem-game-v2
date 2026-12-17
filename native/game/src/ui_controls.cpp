@@ -1380,7 +1380,7 @@ auto Ui::Impl::drawn(int index) const -> Rect {
 			return Rect{ px - (px - r.x) * size, py - (py - r.y) * size, w * size, h * size };
 		}
 		r.x = px - grab_x;
-		r.y = py - grab_y;
+		r.y = py - grab_y + shake_offset(); // (Stage 560)
 		float lx = 0, ly = 0, tx = 0, ty = 0;
 		if (pouring && pour_over >= 0 && eased > 0.0 && lip_in(index, pour_side, lx, ly, tx, ty)) {
 			// to where its tip is over the middle of the other's mouth, a little above it (Stage 172: its stream, which

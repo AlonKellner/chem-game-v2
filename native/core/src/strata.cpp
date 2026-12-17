@@ -2485,7 +2485,7 @@ void Simulation::stratify(const Column &col) {
 					std::vector<SpeciesAmount> out;
 					bool ions = false;
 					for (size_t s = of.amount.first(); s < of.amount.size(); s = of.amount.after(s)) {
-						const int64_t q = std::min(std::llround(share * static_cast<double>(of.amount[s])), state(drops_at).amount[s]);
+						const int64_t q = std::min<int64_t>(std::llround(share * static_cast<double>(of.amount[s])), state(drops_at).amount[s]);
 						if (q > 0) {
 							out.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ q } });
 							ions = ions || table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Aqueous;
@@ -4366,6 +4366,15 @@ void Simulation::cross_tubes() {
 		}
 	}
 	process_ = was;
+}
+
+bool drops_in(const SpeciesTable &table, const CellState &cell, double kelvin, double field, DropsIn &out) {
+	TwoLiquids two;
+	if (!as_two(table, cell, kelvin, field, two)) {
+		return false;
+	}
+	out = DropsIn{ two.pair, two.light_m3, two.dense_m3, std::move(two.light), std::move(two.dense) };
+	return true;
 }
 
 } // namespace chem

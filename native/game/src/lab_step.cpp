@@ -319,7 +319,7 @@ auto Lab::Impl::signals_out() const -> std::vector<char> {
 // (docs/TDD_124_SPIRIT_BURNER.md)
 auto Lab::Impl::hand_longest() const -> int64_t {
 	for (const Item &x : items) {
-		if (x.pours_into >= 0 || (x.spirit.on && !x.retired && spirit_lit(x))) {
+		if (x.pours_into >= 0 || x.shaken > 0.0 || (x.spirit.on && !x.retired && spirit_lit(x))) {
 			return STEP_TICKS;
 		}
 	}

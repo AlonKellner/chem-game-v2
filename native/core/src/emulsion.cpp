@@ -76,6 +76,24 @@ Merging merging_s(const Pair &pair, double drop_m, double packed_m, bool rising)
 	return out;
 }
 
+namespace {
+
+// the share of drops in what the stirring left, and the packing's, the mean of its two ends
+double held_share(const Batch &batch) {
+	return std::clamp(batch.share, 1e-9, 0.85);
+}
+
+double packed_of(double held, double drops, double whole) {
+	return (drops - held * whole) / (0.5 * (held + PACKED) - held);
+}
+
+} // namespace
+
+double packed_m3(const Batch &batch) {
+	const double whole = batch.light_m3 + batch.dense_m3;
+	return std::clamp(packed_of(held_share(batch), batch.rising ? batch.light_m3 : batch.dense_m3, whole), 0.0, whole);
+}
+
 Parted part(const Pair &pair, const Batch &batch, double seconds) {
 	Parted out;
 	out.grown_m = std::max(batch.grown_m, batch.drop_m);
@@ -89,12 +107,12 @@ Parted part(const Pair &pair, const Batch &batch, double seconds) {
 	if (!pair.known() || !(batch.area_m2 > 0.0) || !(batch.drop_m > 0.0) || !(drops_start > 0.0) || !(around_start > 0.0)) {
 		return finish();
 	}
-	const double held = std::clamp(batch.share, 1e-9, 0.85), packing = 0.5 * (held + PACKED), widest = capillary_m(pair);
+	const double held = held_share(batch), widest = capillary_m(pair);
 	double drops = drops_start, around = around_start, left = seconds;
 	// The packing under the boundary holds what the front has gathered of them; the rest is as the stirring left it
 	for (int round = 0; round < 2000 && left > 0.0; ++round) {
 		const double whole = drops + around;
-		double packed = (drops - held * whole) / (packing - held); // m^3
+		double packed = packed_of(held, drops, whole); // m^3
 		const bool gathered = !(packed < whole); // the front has met the packing
 		packed = std::clamp(packed, 0.0, whole);
 		const double deep = packed / batch.area_m2;

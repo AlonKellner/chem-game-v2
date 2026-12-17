@@ -208,6 +208,27 @@ struct ItemView {
 	// its sediment's level; and as its scale or marks read it (-1: no solids that settle, or no liquid)
 	double cloud_ml = -1.0;
 	std::optional<double> read_cloud_ml;
+	// (Stage 560) of liquids that do not mix, the mark the lowest stands clear up to, mL of its contents from its floor: its
+	// boundary with the next, or with a cloud of their drops; and as its scale or marks read it (-1: one liquid)
+	double boundary_ml = -1.0;
+	std::optional<double> read_boundary_ml;
+	// (Stage 560, GAME_SPEC §6 Drops, §13 Shaken by hand) the power a hand shaking it gives its liquid, W/kg (0: not shaken);
+	// and where two of its liquids are drops of one in the other: which of its layers is, what it holds of each, its drops
+	// (the lesser liquid's: rising where that is the lighter), what its front has gathered at their own liquid's boundary and
+	// the size they have grown to there, and how much liquid stands clear under and over it. None: no drops
+	double shaken_w_kg = 0.0;
+	bool shut = false; // a stopper in its mouth or its cap screwed on: it can be shaken
+	struct Drops {
+		int layer = 0;
+		double light_ml = 0.0, dense_ml = 0.0;
+		bool rising = true;
+		double drop_mm = 0.0, share = 0.0, front_mm_s = 0.0; // as they were shaken, and how fast their front moves
+		double packed_ml = 0.0, packed_mm = 0.0;
+		double under_ml = 0.0, over_ml = 0.0;
+		double light_n = 0.0, dense_n = 0.0; // each liquid's refractive index at 589 nm, its species' mean by volume (0: none known)
+		double ml() const { return light_ml + dense_ml; }
+	};
+	std::optional<Drops> drops;
 	// (Stage 485, GAME_SPEC §6 Floating and banding) its rising solids alike: held up by height (HELD_SAMPLES, from its
 	// floor up, over theirs mixed through; none: mixed through or none held up), and what lies of them in its cream
 	// under its surface as it stands, mL (0: none), and the share of that bulk they fill

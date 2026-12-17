@@ -547,7 +547,7 @@ std::vector<ProcedureLine> procedure_lines(const std::vector<ProcedureEntry> &pr
 			const char *off; // the command that ends it ("" : the same one with on: false)
 			const char *verb;
 		};
-		static constexpr Spanned SPANS[] = { { "stir", "vessel", "", "stirred " }, { "pump", "item", "", "pumped " }, { "heat", "burner", "unheat", "heated " },
+		static constexpr Spanned SPANS[] = { { "stir", "vessel", "", "stirred " }, { "shake", "vessel", "", "shook " }, { "pump", "item", "", "pumped " }, { "heat", "burner", "unheat", "heated " },
 			{ "under", "of", "undrain", "drained " }, { "log", "label", "unlog", "logged " } };
 		bool spanned = false;
 		for (const Spanned &s : SPANS) {

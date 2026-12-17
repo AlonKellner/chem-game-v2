@@ -55,5 +55,7 @@ struct Parted {
 	bool done = false;
 };
 Parted part(const Pair &pair, const Batch &batch, double seconds);
+// what of the layer is the packing under (over) its boundary, m^3: what the front has gathered; the rest is as it was stirred
+double packed_m3(const Batch &batch);
 
 } // namespace chem::emulsion

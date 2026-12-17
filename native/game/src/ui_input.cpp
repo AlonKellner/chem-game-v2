@@ -322,6 +322,9 @@ auto Ui::Impl::type(Ui::Key key, uint32_t codepoint) -> void {
 			step_speed(codepoint == '[' || codepoint == '-' ? -1 : 1);
 			return;
 		}
+		if (key == Ui::KeyText && (codepoint == 's' || codepoint == 'S') && shake_key()) {
+			return; // (Stage 560) what is in hand, shaken
+		}
 		if (key == Ui::KeyEscape && brushing) { // (Stage 360) the brush let go: no area
 			brushing = brush_down = brush_in_hand = false;
 			message.clear();

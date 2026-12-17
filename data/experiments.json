@@ -374,6 +374,13 @@
 			"tutorial": "tutorials/oil_and_water.json"
 		},
 		{
+			"id": "emulsion",
+			"title": "Shaken and left",
+			"summary": "An oil and a blue solution shaken in a stoppered cylinder: a cloud of drops a millimetre wide. Let be, the drops rise in seconds and then wait under the oil to merge, and the cylinder stands clear within a minute. Shaken for a moment, its drops are larger and it clears sooner.",
+			"bench": "benches/emulsion.json",
+			"tutorial": "tutorials/emulsion.json"
+		},
+		{
 			"id": "capillary",
 			"title": "Water in fine tubes",
 			"summary": "Three glass tubes of 2, 1 and 0.5 mm standing in water: it stands higher the finer the bore, by the pull of its surface along the glass (Jurin's height: 15, 30 and 59 mm). Taken out of the water, each tube keeps that height and lets the rest run out.",

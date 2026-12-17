@@ -1,0 +1,87 @@
+{
+	"format": "chem-play/1",
+	"note": "Stage 560: cyclohexane on a blue solution, stoppered, shaken by the S key and left; a picture of each",
+	"steps": [
+		{
+			"to": "menu:experiments",
+			"button": "click"
+		},
+		{
+			"to": "experiment:emulsion",
+			"button": "click"
+		},
+		{
+			"do": {
+				"do": "pour",
+				"from": "oil",
+				"to": "tube",
+				"ml": 25
+			}
+		},
+		{
+			"do": {
+				"do": "attach",
+				"item": "stopper",
+				"to": "tube"
+			}
+		},
+		{
+			"to": "item:tube@0.5,0.5",
+			"frames": 4
+		},
+		{
+			"frames": 60,
+			"mark": "still",
+			"shot": "emulsion-still"
+		},
+		{
+			"button": "click"
+		},
+		{
+			"type": "sssss"
+		},
+		{
+			"frames": 150
+		},
+		{
+			"frames": 60,
+			"mark": "shaken",
+			"shot": "emulsion-shaken"
+		},
+		{
+			"frames": 150
+		},
+		{
+			"button": "click"
+		},
+		{
+			"to": "square:40,10",
+			"frames": 4
+		},
+		{
+			"frames": 60,
+			"mark": "rising",
+			"shot": "emulsion-1s"
+		},
+		{
+			"frames": 90,
+			"mark": "rising",
+			"shot": "emulsion-3s"
+		},
+		{
+			"frames": 300,
+			"mark": "packed",
+			"shot": "emulsion-8s"
+		},
+		{
+			"frames": 600,
+			"mark": "packed",
+			"shot": "emulsion-18s"
+		},
+		{
+			"frames": 2400,
+			"mark": "clear",
+			"shot": "emulsion-58s"
+		}
+	]
+}
