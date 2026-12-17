@@ -1,0 +1,176 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "ksp",
+	"unresolved": 0,
+	"million_samples": 34,
+	"rows": [
+		{
+			"step": 2,
+			"title": "The solution in water through it",
+			"thing": "lime",
+			"frames": 9,
+			"eye": 8.6,
+			"tiles": 7
+		},
+		{
+			"step": 2,
+			"title": "The solution in water through it",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 65.0,
+			"tiles": 4
+		},
+		{
+			"step": 4,
+			"title": "The solution in calcium chloride through it",
+			"thing": "filtrate_a",
+			"frames": 1,
+			"eye": 28.5,
+			"tiles": 10
+		},
+		{
+			"step": 4,
+			"title": "The solution in calcium chloride through it",
+			"thing": "funnel_a",
+			"frames": 8,
+			"eye": 14.5,
+			"tiles": 7
+		},
+		{
+			"step": 6,
+			"title": "The funnels away",
+			"thing": "funnel_a",
+			"frames": 1,
+			"eye": 10.7,
+			"tiles": 1
+		},
+		{
+			"step": 6,
+			"title": "The funnels away",
+			"thing": "funnel_b",
+			"frames": 1,
+			"eye": 10.4,
+			"tiles": 2
+		},
+		{
+			"step": 6,
+			"title": "The funnels away",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 78.1,
+			"tiles": 9
+		},
+		{
+			"step": 8,
+			"title": "Until it is empty",
+			"thing": "flask_a",
+			"frames": 2,
+			"eye": 7.3,
+			"tiles": 6
+		},
+		{
+			"step": 9,
+			"title": "25.00 mL of filtrate B",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 14
+		},
+		{
+			"step": 10,
+			"title": "Until it is empty",
+			"thing": "flask_b",
+			"frames": 2,
+			"eye": 10.6,
+			"tiles": 3
+		},
+		{
+			"step": 11,
+			"title": "The pipette away",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 14
+		},
+		{
+			"step": 12,
+			"title": "Phenolphthalein in both",
+			"thing": "phenolphthalein",
+			"frames": 3,
+			"eye": 10.1,
+			"tiles": 8
+		},
+		{
+			"step": 12,
+			"title": "Phenolphthalein in both",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 10.5,
+			"tiles": 12
+		},
+		{
+			"step": 13,
+			"title": "Fill the burette",
+			"thing": "the screen's own",
+			"frames": 4,
+			"eye": 12.4,
+			"tiles": 31
+		},
+		{
+			"step": 15,
+			"title": "Most of it, fast",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 14
+		},
+		{
+			"step": 18,
+			"title": "Until the pink is gone",
+			"thing": "flask_a",
+			"frames": 2,
+			"eye": 20.6,
+			"tiles": 4
+		},
+		{
+			"step": 19,
+			"title": "Shut it, and read it",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 14
+		},
+		{
+			"step": 20,
+			"title": "Fill it again",
+			"thing": "the screen's own",
+			"frames": 4,
+			"eye": 78.1,
+			"tiles": 30
+		},
+		{
+			"step": 21,
+			"title": "The burette over flask B",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 14
+		},
+		{
+			"step": 24,
+			"title": "Until the pink is gone",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 39.4,
+			"tiles": 5
+		},
+		{
+			"step": 25,
+			"title": "Shut it, and read it",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 14
+		}
+	]
+}

@@ -1,0 +1,413 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §6 The solution's gradient, Floating and banding, §13 ultracentrifuge, refractometer; Stage 508, T-SEP-10 part 1; docs/CURRICULUM.md, year 3) on data/benches/isopycnic.json: one caesium chloride solution, 1.25 g/cm3, spun three days at 45000 rpm, makes its own gradient; beads of nylon 6,6, PMMA and PET band in it, each where the liquid is as dense as it; 0.2 mL drawn at each band is read on the refractometer, and the density is 10.8601 n - 13.4974 (Ifft, 1962, Table VII, at 25 C; the prism stands at 20 C, which moves its density by some 0.001 g/cm3 here).",
+	"title": "Experiment: a gradient that makes itself",
+	"bench": "../benches/isopycnic.json",
+	"steps": [
+		{
+			"part": "One solution",
+			"title": "Two tubes into the rotor",
+			"text": "Look at tube A first: where are its three kinds of bead? Then pick up tube A and click the ultracentrifuge; tube B the same way.",
+			"why": "Both tubes hold the same caesium chloride solution, 1.25 g/cm3 from top to foot, and 25 beads each of nylon, PMMA and PET. Nylon and PMMA are lighter than the solution and float together at the top; PET is denser and lies on the floor. That says only \"lighter\" or \"heavier\". Tube B is the balance: at 45 000 rpm half a gram between opposite buckets stops the run.",
+			"checks": [
+				{
+					"text": "tube A in its bucket",
+					"when": {
+						"item": "tube_a",
+						"place": "held"
+					}
+				},
+				{
+					"text": "tube B opposite it",
+					"when": {
+						"item": "tube_b",
+						"place": "held"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:tube_a",
+						"item:ultra"
+					]
+				},
+				{
+					"drag": [
+						"item:tube_b",
+						"item:ultra"
+					]
+				}
+			]
+		},
+		{
+			"title": "Three days at 45 000 rpm",
+			"text": "Click the ultracentrifuge, shut its lid, set 45000 rpm and 72 h, and start it.",
+			"why": "Its tubes' foot turns 9.6 cm from the axis: at 45 000 rpm that is over 200 000 times gravity. The chamber is pumped to a vacuum, so the rotor does not heat itself on air, and held at 20 °C.",
+			"checks": [
+				{
+					"text": "its rotor turning",
+					"when": {
+						"item": "ultra",
+						"spinning": true
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:ultra"
+				},
+				{
+					"click": "lid:ultra"
+				},
+				{
+					"click": "rpm:ultra:-"
+				},
+				{
+					"click": "timer:ultra:+"
+				},
+				{
+					"click": "timer:ultra:+"
+				},
+				{
+					"click": "timer:ultra:+"
+				},
+				{
+					"click": "timer:ultra:+"
+				},
+				{
+					"click": "timer:ultra:+"
+				},
+				{
+					"click": "timer:ultra:+"
+				},
+				{
+					"click": "timer:ultra:+"
+				},
+				{
+					"click": "spin:ultra"
+				}
+			]
+		},
+		{
+			"title": "The gradient makes itself",
+			"text": "Set the clock at the top to 10000x and wait until the rotor stands still again.",
+			"why": "Nothing was layered here. The field pulls the caesium and chloride ions outward, diffusion carries them back, and after three days the two all but balance: at every height the salt's chemical potential and its energy in the field add up to nearly the same. The tube is lightest at the top and densest at the foot, without a step anywhere.",
+			"checks": [
+				{
+					"text": "time runs at least 1000 times faster",
+					"when": {
+						"speed_at_least": 1000
+					}
+				},
+				{
+					"text": "the rotor at rest",
+					"wait": true,
+					"when": {
+						"item": "ultra",
+						"spinning": false
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "speed:10000"
+				}
+			]
+		},
+		{
+			"part": "Three bands",
+			"title": "Out of the rotor",
+			"text": "Set the clock back to 1x. Open the lid and take both tubes out.",
+			"why": "Each plastic now stands in a band of its own: the nylon near the top, the PMMA under it, the PET low in the tube. A bead denser than the liquid round it goes outward, a lighter one inward, so each stops where the liquid is exactly as dense as it: its isopycnic (equal-density) height. Out of the field the gradient outlasts you: the salt needs days to diffuse back.",
+			"checks": [
+				{
+					"text": "tube A on the bench",
+					"when": {
+						"item": "tube_a",
+						"place": "bench"
+					}
+				},
+				{
+					"text": "tube B on the bench",
+					"when": {
+						"item": "tube_b",
+						"place": "bench"
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "speed:1"
+				},
+				{
+					"click": "lid:ultra"
+				},
+				{
+					"click": "unload:ultra"
+				},
+				{
+					"click": "unload:ultra"
+				}
+			]
+		},
+		{
+			"part": "Their densities",
+			"title": "A drop from the nylon band",
+			"text": "Pick up micropipette 1 and lower its tip into tube A until it stands in the highest band: the mark beside it reads about 40 mm. Click to draw there. (On the keyboard: over the tube, \".\" raises the tip and \",\" lowers it.)",
+			"why": "It draws 0.2 mL, a slice of the tube less than 2 mm thick, from where its tip is; the beads are too wide for its bore.",
+			"checks": [
+				{
+					"text": "micropipette 1 filled",
+					"when": {
+						"quantity": {
+							"item": "micro1",
+							"what": "liquid_ml"
+						},
+						"compare": "above",
+						"value": 0.1
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:micro1",
+						"depth:tube_a:40"
+					]
+				}
+			]
+		},
+		{
+			"title": "Its index",
+			"text": "Pick up micropipette 1 and click the refractometer: three drops on its prism. Write down its index.",
+			"why": "For caesium chloride solutions the density follows the index along a straight line: ρ = 10.8601 n − 13.4974 (J. B. Ifft, 1962). The liquid in the band is as dense as the beads, so this is the nylon's density too.",
+			"checks": [
+				{
+					"text": "the refractometer reads the nylon band",
+					"when": {
+						"quantity": {
+							"item": "refractometer",
+							"what": "nd"
+						},
+						"compare": "between",
+						"values": [
+							1.344,
+							1.35
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:micro1",
+						"item:refractometer"
+					]
+				}
+			]
+		},
+		{
+			"title": "A drop from the PMMA band",
+			"text": "Micropipette 2, its tip in the middle band: about 29 mm.",
+			"why": "A fresh pipette each time: a little of the last sample left in it would shift the reading.",
+			"checks": [
+				{
+					"text": "micropipette 2 filled",
+					"when": {
+						"quantity": {
+							"item": "micro2",
+							"what": "liquid_ml"
+						},
+						"compare": "above",
+						"value": 0.1
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:micro2",
+						"depth:tube_a:29"
+					]
+				}
+			]
+		},
+		{
+			"title": "Its index",
+			"text": "Click the refractometer and \"wipe prism\". Then pick up micropipette 2 and click the refractometer. Write down its index.",
+			"why": "The same line: ρ = 10.8601 n − 13.4974.",
+			"checks": [
+				{
+					"text": "the refractometer reads the PMMA band",
+					"when": {
+						"quantity": {
+							"item": "refractometer",
+							"what": "nd"
+						},
+						"compare": "between",
+						"values": [
+							1.3495,
+							1.356
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:refractometer"
+				},
+				{
+					"click": "wipe:refractometer"
+				},
+				{
+					"drag": [
+						"item:micro2",
+						"item:refractometer"
+					]
+				}
+			]
+		},
+		{
+			"title": "A drop from the PET band",
+			"text": "Micropipette 3, its tip in the lowest band: about 8 mm.",
+			"why": "Near the foot the gradient is three times as steep as at the top: a millimetre off reads some 0.015 g/cm3 off.",
+			"checks": [
+				{
+					"text": "micropipette 3 filled",
+					"when": {
+						"quantity": {
+							"item": "micro3",
+							"what": "liquid_ml"
+						},
+						"compare": "above",
+						"value": 0.1
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:micro3",
+						"depth:tube_a:8"
+					]
+				}
+			]
+		},
+		{
+			"title": "Its index",
+			"text": "Click the refractometer and \"wipe prism\". Then pick up micropipette 3 and click the refractometer. Write down its index.",
+			"why": "The same line again. Three densities, between 1.1 and 1.4 g/cm3, from one uniform solution and one run. Matthew Meselson and Franklin Stahl told DNA with heavy nitrogen from DNA with light the same way in 1958.",
+			"checks": [
+				{
+					"text": "the refractometer reads the PET band",
+					"when": {
+						"quantity": {
+							"item": "refractometer",
+							"what": "nd"
+						},
+						"compare": "between",
+						"values": [
+							1.364,
+							1.377
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:refractometer"
+				},
+				{
+					"click": "wipe:refractometer"
+				},
+				{
+					"drag": [
+						"item:micro3",
+						"item:refractometer"
+					]
+				}
+			]
+		}
+	],
+	"report": [
+		{
+			"label": "nylon's density",
+			"unit": "g/cm3",
+			"truth": "1.135",
+			"tolerance": 0.02,
+			"why": "10.8601 n − 13.4974 at the index of the highest band. Nylon 6,6: 1.13 to 1.15 g/cm3."
+		},
+		{
+			"label": "PMMA's density",
+			"unit": "g/cm3",
+			"truth": "1.19",
+			"tolerance": 0.02,
+			"why": "The same line at the middle band's index. PMMA: 1.17 to 1.20 g/cm3."
+		},
+		{
+			"label": "PET's density",
+			"unit": "g/cm3",
+			"truth": "1.39",
+			"tolerance": 0.02,
+			"why": "The same line at the lowest band's index. PET: 1.38 to 1.40 g/cm3."
+		},
+		{
+			"label": "had it spun a week more, the bands would stand",
+			"single": true,
+			"choices": [
+				{
+					"label": "within a few millimetres of where they do now",
+					"truth": "1"
+				},
+				{
+					"label": "all on the floor",
+					"truth": "0"
+				},
+				{
+					"label": "all at the top",
+					"truth": "0"
+				}
+			],
+			"why": "After three days the pull outward and diffusion back nearly balance; another week moves each band by 2 mm at most. A bead rests where the liquid is as dense as it, however long it spins."
+		}
+	],
+	"results": [
+		{
+			"label": "the nylon rests at, mL up the tube (the truth)",
+			"quantity": {
+				"item": "tube_a",
+				"what": "nylon_66",
+				"measure": "rests_ml"
+			},
+			"show": [
+				"start",
+				"now"
+			]
+		},
+		{
+			"label": "the PMMA",
+			"quantity": {
+				"item": "tube_a",
+				"what": "pmma",
+				"measure": "rests_ml"
+			},
+			"show": [
+				"start",
+				"now"
+			]
+		},
+		{
+			"label": "the PET",
+			"quantity": {
+				"item": "tube_a",
+				"what": "pet",
+				"measure": "rests_ml"
+			},
+			"show": [
+				"start",
+				"now"
+			]
+		}
+	]
+}

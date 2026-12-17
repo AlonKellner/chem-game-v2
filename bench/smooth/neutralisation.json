@@ -1,0 +1,56 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "neutralisation",
+	"unresolved": 0,
+	"million_samples": 27,
+	"rows": [
+		{
+			"step": 4,
+			"title": "40 mL of the base",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 11.4,
+			"tiles": 18
+		},
+		{
+			"step": 6,
+			"title": "8 mL more",
+			"thing": "base",
+			"frames": 1,
+			"eye": 11.0,
+			"tiles": 18
+		},
+		{
+			"step": 6,
+			"title": "8 mL more",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 27.3,
+			"tiles": 16
+		},
+		{
+			"step": 7,
+			"title": "5 mL more",
+			"thing": "base",
+			"frames": 1,
+			"eye": 11.0,
+			"tiles": 18
+		},
+		{
+			"step": 7,
+			"title": "5 mL more",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 12.4,
+			"tiles": 16
+		},
+		{
+			"step": 8,
+			"title": "How warm, and how much",
+			"thing": "base",
+			"frames": 1,
+			"eye": 11.0,
+			"tiles": 18
+		}
+	]
+}

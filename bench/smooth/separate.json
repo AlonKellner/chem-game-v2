@@ -1,0 +1,88 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "separate",
+	"unresolved": 0,
+	"million_samples": 10,
+	"rows": [
+		{
+			"step": 2,
+			"title": "Water, stirred",
+			"thing": "mix",
+			"frames": 1,
+			"eye": 33.1,
+			"tiles": 2
+		},
+		{
+			"step": 2,
+			"title": "Water, stirred",
+			"thing": "the screen's own",
+			"frames": 3,
+			"eye": 138.6,
+			"tiles": 37
+		},
+		{
+			"step": 2,
+			"title": "Water, stirred",
+			"thing": "water",
+			"frames": 29,
+			"eye": 37.4,
+			"tiles": 8
+		},
+		{
+			"step": 3,
+			"title": "Until the crystals are gone",
+			"thing": "mix",
+			"frames": 7,
+			"eye": 22.1,
+			"tiles": 1
+		},
+		{
+			"step": 3,
+			"title": "Until the crystals are gone",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 23.3,
+			"tiles": 2
+		},
+		{
+			"step": 4,
+			"title": "The funnel on the flask",
+			"thing": "funnel",
+			"frames": 1,
+			"eye": 10.9,
+			"tiles": 1
+		},
+		{
+			"step": 8,
+			"title": "The dish on the balance",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 39.5,
+			"tiles": 1
+		},
+		{
+			"step": 9,
+			"title": "The powder into the dish",
+			"thing": "funnel",
+			"frames": 2,
+			"eye": 11.4,
+			"tiles": 16
+		},
+		{
+			"step": 9,
+			"title": "The powder into the dish",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 12
+		},
+		{
+			"step": 10,
+			"title": "Its mass",
+			"thing": "funnel",
+			"frames": 1,
+			"eye": 11.9,
+			"tiles": 26
+		}
+	]
+}

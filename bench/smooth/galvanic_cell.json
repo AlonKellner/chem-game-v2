@@ -1,0 +1,32 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "galvanic_cell",
+	"unresolved": 0,
+	"million_samples": 2,
+	"rows": [
+		{
+			"step": 3,
+			"title": "Join the two solutions",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 37.7,
+			"tiles": 20
+		},
+		{
+			"step": 3,
+			"title": "Join the two solutions",
+			"thing": "zinc_beaker",
+			"frames": 11,
+			"eye": 39.5,
+			"tiles": 3
+		},
+		{
+			"step": 4,
+			"title": "Read it",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 12.4,
+			"tiles": 26
+		}
+	]
+}

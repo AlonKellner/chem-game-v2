@@ -791,7 +791,7 @@ auto Lab::Impl::at_its_place(const Item &x) const -> bool {
 	const Item &h = items[static_cast<size_t>(x.held_by)];
 	const KindDef *k = kind_def(h.kind);
 	if (x.place == Place::Held) { // (Stage 468) inside a centrifuge on the bench
-		return !h.retired && h.place == Place::Bench && h.kind == Kind::Centrifuge && k != nullptr && x.held_at >= 1 && x.held_at <= k->places;
+		return !h.retired && h.place == Place::Bench && spins(h.kind) && k != nullptr && x.held_at >= 1 && x.held_at <= k->places;
 	}
 	return !h.retired && h.place == Place::Bench && k != nullptr && x.held_at >= 1 && x.held_at <= k->places && x.col == h.col + x.held_at - 1 && x.row + x.h == h.row + h.h;
 }

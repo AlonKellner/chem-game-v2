@@ -17,6 +17,18 @@ auto Ui::Impl::body_square(int index, int &c, int &r) const -> void {
 	r = std::clamp(static_cast<int>((static_cast<float>(v.h) * square() - stand_px() - h / 2) / square()), 0, v.h - 1);
 }
 
+auto Ui::Impl::height_y(int vessel, double mm, float &y) const -> bool {
+	const ItemView &t = view.items[static_cast<size_t>(vessel)];
+	const glass::Vessel *g = t.kind == "vessel" && !t.glassware.empty() ? glass::find(t.glassware, t.nominal_ml) : nullptr;
+	if (g == nullptr || !(mm >= 0.0 && mm * 0.1 <= g->height - g->floor)) {
+		return false;
+	}
+	const Rect b = rect(vessel);
+	const double px_per_cm = b.w / (2.0 * g->widest());
+	y = static_cast<float>(b.y + b.h - (g->floor + mm * 0.1) * px_per_cm);
+	return true;
+}
+
 auto Ui::Impl::tip_mm(int pipette, int target, float tip_y) const -> std::optional<double> {
 	if (pipette < 0 || target < 0) {
 		return std::nullopt;

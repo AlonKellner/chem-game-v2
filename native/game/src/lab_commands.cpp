@@ -1370,7 +1370,7 @@ bool Lab::Impl::cmd_load(const json &c, std::string &why) {
 	if (!instrument(c, nullptr, rack, why) || !item(c, "item", Kind::Vessel, thing, why)) {
 		return false;
 	}
-	if (items[static_cast<size_t>(rack)].kind == Kind::Centrifuge) {
+	if (spins(items[static_cast<size_t>(rack)].kind)) {
 		return load_centrifuge(c, rack, thing, why); // (Stage 468)
 	}
 	const Item &r = items[static_cast<size_t>(rack)];
@@ -1456,7 +1456,7 @@ bool Lab::Impl::cmd_unload(const json &c, std::string &why) {
 	if (!instrument(c, nullptr, rack, why)) {
 		return false;
 	}
-	if (items[static_cast<size_t>(rack)].kind == Kind::Centrifuge) {
+	if (spins(items[static_cast<size_t>(rack)].kind)) {
 		return unload_centrifuge(c, rack, why); // (Stage 468)
 	}
 	const std::vector<int> held = places_of(*this, items[static_cast<size_t>(rack)]); // (of the lab's own item: by its place among them)
@@ -3403,11 +3403,23 @@ bool Lab::command_run(std::string_view command_json, std::string &why) {
 		impl_->shadow.lab = std::move(ideal);
 		return d;
 	};
-	const std::string print = !waits && impl_->guide > STEP_TICKS ? own_digest() : std::string();
+	// (Stage 528) A held pour's new tilt changes the lab, whatever else is so: the digest says each vessel's tilt. A hand
+	// gives one at every frame, and the two digests about it were a tenth of a frame
+	const bool tilts = [&] {
+		if (what != "pour" || c.size() != 3 || !c.contains("from") || !c.contains("rate") || !c.at("from").is_string() || !c.at("rate").is_number()) {
+			return false;
+		}
+		const int from = impl_->find(c.at("from").get<std::string>());
+		const double rate = c.at("rate").get<double>();
+		return from >= 0 && impl_->items[static_cast<size_t>(from)].pours_into >= 0 && rate != impl_->items[static_cast<size_t>(from)].tilt;
+	}();
+	// (only a guide longer than 1/60 s is taken back: one the step has made shorter stands, whatever is changed)
+	const bool longer = !waits && impl_->guide > STEP_TICKS;
+	const std::string print = longer && !tilts ? own_digest() : std::string();
 	bool ran = false;
 	try {
 		ran = impl_->run(c, why);
-		if (ran && !print.empty() && own_digest() != print) {
+		if (ran && longer && (tilts || own_digest() != print)) {
 			impl_->guide = STEP_TICKS;
 		}
 		if (ran && !impl_->tubings.empty()) { // (Stage 97) ends follow the bench

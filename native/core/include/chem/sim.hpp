@@ -5,6 +5,7 @@
 #include "chem/error.hpp"
 #include "chem/world.hpp"
 
+#include <cmath>
 #include <array>
 #include <functional>
 #include <optional>
@@ -104,6 +105,16 @@ struct SurfaceSteps {
 	double transport = 0.0;
 	double both = 0.0;
 	bool transported = false; // a species is carried, and transport has a finite rate
+	// (Stage 509) transport to a grain of any size d is still / d + stirred (Sh 2 and Sano's, linear in d): the two parts
+	double still = 0.0, stirred = 0.0;
+	// the two steps in series on a grain d across
+	double on(double d) const {
+		if (!transported) {
+			return both;
+		}
+		const double carried = d > 0.0 ? still / d + stirred : HUGE_VAL;
+		return !(surface > 0.0) || !(carried > 0.0) ? 0.0 : carried == HUGE_VAL ? surface : surface * carried / (surface + carried);
+	}
 };
 // A pour's stream (GAME_SPEC §6, Stage 51; docs/DATA_SOURCES.md). A round turbulent jet of volume flux `flux` (m^3/s)
 // leaving at `speed` (m/s) entrains this much of what it passes, m^3/s a metre of its path: its flux grows as
@@ -319,6 +330,9 @@ public:
 	static uint64_t carry_key(Process process, int32_t edge, int32_t species) {
 		return (static_cast<uint64_t>(process) << 56) | (static_cast<uint64_t>(static_cast<uint32_t>(edge) & 0xffffffu) << 24) | (static_cast<uint64_t>(species) & 0xffffffu);
 	}
+	// (Stage 544) whether a key's low part is a species (a save's are laid by their ids): all but a circuit's, whose
+	// interface's half-reaction or segment it is
+	static constexpr bool carries_species(uint64_t key) { return (key >> 56) != static_cast<uint64_t>(Process::Circuit); }
 	// a flow's whole quanta, toward nought, what is under one carried (reset where it turns or stops)
 	int64_t carry_over(uint64_t key, double quanta);
 
@@ -453,6 +467,7 @@ private:
 	// would stand once they had taken it: the largest of `size`, down by eighths, after which they leave its affinity
 	// in its direction and the cell's entropy at its energy risen; 0 where none does.
 	int64_t settled_reach(CellId cell, const Reaction &reaction, bool forward, int64_t size, const CellState &state) const;
+	void bear(CellId cell, SpeciesId species, int64_t born); // (Stage 509) nuclei of a solid that is there
 	bool rate_driver(CellId cell, size_t reaction, bool &forward, double &driver, double &nuclei, const CellState *at = nullptr, const Thermal *thermal_at = nullptr,
 			const CellMixtures *mixtures_at = nullptr);
 	struct RateBegan {
@@ -464,6 +479,21 @@ private:
 		double ended = 0.0, ended_nuclei = 0.0; // its driver then (against its direction: below nought), its nuclei
 	};
 	std::vector<RateBegan> guide_rates_; // each rated reaction that took what its rate asked in the step
+	std::vector<char> guide_grains_; // (Stage 515) by species: a solid a surface law reads the grains of
+	// (Stage 515) the gases the last exchange brought in as they burned (burned_in): the cell, the gas, its note: what crossed
+	// as a part of what fills the cell to the outside's fraction, or of a trace of its gas where that is less
+	struct MouthBurned {
+		int32_t cell = -1, species = -1;
+		double filled = 0.0;
+	};
+	mutable std::vector<MouthBurned> guide_burned_;
+	// (Stage 533) what each reaction of the first order in a gas asked of it in the step, quanta of its extent: its rate, where
+	// the step took all there was
+	struct BurnAsked {
+		int32_t cell = -1, reaction = -1, driver = -1;
+		double wanted = 0.0;
+	};
+	std::vector<BurnAsked> burn_asked_;
 	std::vector<char> guide_short_; // a cell where one was held short of it (its reach, what the cell held)
 	// (Stage 175) Each of them read again as the step ends, and the step made the trapezoid's: what the mean of its
 	// driver's two readings would have asked beyond what its first did is carried to the reaction's remainder, the
@@ -554,7 +584,7 @@ private:
 		bool set = false, dense = false;
 	};
 	std::vector<VolumeMemo> volume_memo_;
-	Refusal transfer(EdgeId edge, CellId from, std::span<const SpeciesAmount> amounts, Energy energy);
+	Refusal transfer(EdgeId edge, CellId from, std::span<const SpeciesAmount> amounts, Energy energy, std::span<const SizeShare> sizes = {}); // (Stage 513: of which sizes)
 	Refusal transform(CellId cell, const Reaction &reaction, int64_t extent);
 	// (Stage 178) `again`: once more after the step's heat, for the reactions that found nothing to do before it
 	void react(bool again = false);
@@ -698,8 +728,12 @@ private:
 	void stratify(const Column &column);
 	// (Stage 426, GAME_SPEC §6 Its weight) a column's potential energy, J, its surface's height `surface` (m: as it is,
 	// where negative, and set to it), and what its process moved booked on gravity's edges against `before`
-	double column_potential(const Column &column, double &surface);
-	void weigh_column(const Column &column, double before, double surface, const std::vector<uint64_t> &revisions, double unweighed = 0.0);
+	double column_breadth(const Column &col) const; // (Stage 532) the cross-section a film in it lies over
+	// (Stage 508) `cooler`: its volumes read that many kelvin under its cells' temperatures
+	double column_potential(const Column &column, double &surface, double cooler = 0.0);
+	// its cells' mean temperature by their heat capacities, K
+	double column_warmth(const Column &column);
+	void weigh_column(const Column &column, double before, double warmth, double surface, const std::vector<uint64_t> &revisions, double unweighed = 0.0);
 	// (Stage 428, GAME_SPEC §6 The head in a column) each layer's head (CellMeta::head) kept from its column, as a step
 	// begins (what a command left) and before its settling (what its processes left)
 	void weigh_heads();
@@ -730,6 +764,9 @@ private:
 	// (Stage 525, GAME_SPEC §19 "Cost by what a cell holds") the two lists by species (chem/reaction_index.hpp)
 	void index_reactions();
 	ReactionsBySpecies rated_by_, fast_by_;
+	// (Stage 532, GAME_SPEC §7 "A solid and its own gas") by rated reaction: for a solid's sublimation the species that is
+	// its own liquid (the one its gas is in equilibrium with), else -1
+	std::vector<int32_t> own_liquid_;
 	std::vector<uint64_t> could_, could_rate_; // project()'s and react()'s scratch
 	std::vector<uint64_t> remained_; // by cell and rated reaction, as bits: which may carry a remainder
 	bool remained_known_ = false; // (not after a restore: found again)
