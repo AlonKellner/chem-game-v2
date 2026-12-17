@@ -302,7 +302,8 @@
 		"acetate_ion": {"cm3_mol": 14.32},
 		"chromate_ion": {"cm3_mol": 26.62},
 		"dichromate_ion": {"cm3_mol": 44.13},
-		"copper_ion": {"cm3_mol": 1.53}
+		"copper_ion": {"cm3_mol": 1.53},
+		"sucrose_aq": {"cm3_mol": 70.7}
 	},
 	"materials_note": "Optical materials that are not species (the prism demo's glass): indices as above.",
 	"materials": {

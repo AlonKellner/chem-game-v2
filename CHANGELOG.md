@@ -1,5 +1,20 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-17, Stage 558; a solution spun to its gradient: sugar weighed, ethanol rising)
+
+- `docs/TDD_558_SPUN_SOLUTIONS.md` (GAME_SPEC §6 What is dissolved in a field, §12.3 A solution's index, §13 The notebook, §20;
+  T-SEP-8's experiments, R-SEP-2, R-SEP-6).
+  - **Two experiments, year 2.** `spin_a_solution`: sugar water spun four days at 50,000 rpm; three drops on the refractometer
+    weigh sugar's molecule at 334 g/mol, where it is 342. `ethanol_rises`: ethanol and water spun ten days, the top 4.5 %
+    stronger in ethanol than the foot.
+  - **Dissolved sugar**, its volume, diffusion and index each from its source.
+  - **Fixed: the index of mixed liquids.** Ethanol and water take less room together than apart; their index left that out and
+    read 0.01 low at 30 % ethanol. It is now within 0.001 of an Abbe refractometer's to 30 %.
+  - **Fixed: a spun tube's energy.** A layer split in a tube's round foot changed the column's weight by a hundred-thousandth,
+    and the liquid paid for it in heat.
+  - **Fixed: the notebook takes a refractometer's, a density meter's and a centrifuge's readings** on a bench read by
+    instruments, each with its name and unit.
+
 ## Unreleased (2026-12-16, Stage 546; a protein weighed by spinning it: an analytical ultracentrifuge)
 
 - `docs/TDD_546_SCANNED_WHILE_IT_SPINS.md` (GAME_SPEC §6 A front kept inside a layer, §13 analytical_ultracentrifuge, §18

@@ -4316,3 +4316,41 @@ authors' manuscript read): −5.03, −5.27 ± 0.15 and −5.34 at 5, 25 and 35 
 
 **The cells** the densities are held to (volume and formula units; the file of each entry, read 2026-12-16) are in
 `native/tests/test_salts_on_demand.cpp`.
+
+## Sucrose, and ethanol and water's index (Stage 558)
+
+`data/species.json` and `data/solutions.json` (`sucrose_aq`), `data/optics/media.json` (`refractions`); GAME_SPEC §6 What is
+dissolved in a field, §12.3 A solution's index; `docs/TDD_558_SPUN_SOLUTIONS.md`. Read 2026-12-17. NIST's ThermoML is the TRC
+archive's file of each paper (trc.nist.gov/ThermoML); the papers themselves were not read.
+
+**Sucrose's volume.** *J. Chem. Thermodyn.* 2009, doi 10.1016/j.jct.2008.11.009, at 298.15 K and 101 kPa, by the mol/kg of water:
+
+| mol/kg | 0.05215 | 0.06894 | 0.09607 | 0.10246 | 0.20345 | 0.33635 |
+|---|---|---|---|---|---|---|
+| kg/m³ | 1003.775 | 1005.908 | 1009.319 | 1010.113 | 1022.405 | 1037.715 |
+
+Each is an apparent volume of 212.1 to 213.0 cm³/mol, rising with strength: **212.0** taken. **High confidence.**
+
+**Its diffusion.** *J. Chem. Eng. Data*, doi 10.1021/je0602061, Taylor dispersion at 298.15 K: **5.25e-10** m²/s at 0.002 mol/L,
+5.21e-10 at 0.005, 5.20e-10 at 0.01, 5.04e-10 at 0.1. A second set (je0601816) gives 5.46e-10 at no concentration and 4.87e-10 at
+293.2 K. **High confidence** (within 4 %).
+
+**Its index.** The OIV's *Compendium of International Methods of Analysis of Wines and Musts*, OIV-MA-AS2-02, sucrose in water at
+20 °C, the D line, by mass: 10 % 1.34782, 11 % 1.34937, 12 % 1.35093, 13 % 1.35250, 14 % 1.35408, 15 % 1.35568, 18 % 1.36054,
+20 % 1.36384; its densities 1.0391, 1.0598 and 1.0818 g/mL at 10, 15 and 20 %. By Lorentz and Lorenz, less the water's share:
+**70.7 cm³/mol**, the same from 10 to 20 % (calibrated). **High confidence.**
+
+**Ethanol and water's index.** *J. Chem. Eng. Data*, doi 10.1021/je900266h, an Abbe refractometer's, 288.15 and 298.15 K. Nothing
+is fitted to it: it checks Lorentz and Lorenz's rule over the volume the two fill together (Stage 427).
+
+| % ethanol by mass | 0 | 5.38 | 10.141 | 15.278 | 20.363 | 24.696 | 29.554 |
+|---|---|---|---|---|---|---|---|
+| nD, 15 °C | 1.33339 | 1.33686 | 1.34032 | 1.34443 | 1.34829 | 1.35137 | 1.35435 |
+| nD, 25 °C | 1.33248 | 1.33587 | 1.33915 | 1.34294 | 1.34651 | 1.34934 | 1.35212 |
+| the game, 20 °C | 1.3330 | 1.3367 | 1.3403 | 1.3442 | 1.3481 | 1.3511 | 1.3542 |
+
+The game's are up to 0.001 over the mean of the two to 30 %. The rule is itself high over the mixture's measured density (doi
+10.1021/je020173z, 25 °C: by 0.0005 at 10.8 %, 0.0017 at 28.6 %, 0.0037 at 50 %).
+
+**Gated** (`native/tests/game/test_spun_solution.cpp`): the six densities within 0.5 kg/m³, the eight indices within 0.0007, the
+diffusion within 1.5 % of its three most dilute, ethanol and water's thirteen indices.
