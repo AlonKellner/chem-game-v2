@@ -2299,6 +2299,63 @@ void Simulation::stratify(const Column &col) {
 			budget = 0.0;
 		}
 	};
+	// (Stage 560) a share of a liquid in layer `from`, with its share of what that liquid dissolves
+	const auto part_of_it = [&](size_t from, const CellState &of, double share) {
+		std::vector<SpeciesAmount> out;
+		bool ions = false;
+		for (size_t s = of.amount.first(); s < of.amount.size(); s = of.amount.after(s)) {
+			const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
+			if (d.wall || (d.phase != Phase::Liquid && d.phase != Phase::Aqueous)) {
+				continue;
+			}
+			const int64_t q = std::min<int64_t>(std::llround(share * static_cast<double>(of.amount[s])), state(from).amount[s]);
+			if (q > 0) {
+				out.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ q } });
+				ions = ions || d.phase == Phase::Aqueous;
+			}
+		}
+		if (ions) {
+			neutral_part(table, out);
+			std::erase_if(out, [](const SpeciesAmount &m) { return m.amount.quanta == 0; });
+		}
+		return out;
+	};
+	const auto send = [&](size_t from, size_t to, const std::vector<SpeciesAmount> &amounts) {
+		if (amounts.empty()) {
+			return;
+		}
+		const Energy energy = carried_from(from, amounts, kelvin(from));
+		const double m3 = moved_m3;
+		const Refusal refused = transfer(col.up[std::min(from, to)], col.cells[from], amounts, energy);
+		CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+		moved_with(from, to, m3);
+	};
+	const auto down_a_place = [&](size_t under) { // every layer under `under` down a place, the place under it left empty
+		for (size_t k = n - 1; k > under + 1; --k) {
+			if (!empty(state(k - 1))) {
+				move(k - 1, k, PHASES_ALL, 1.0);
+			}
+		}
+	};
+	const auto up_a_place = [&](size_t hole) { // every layer under an empty place up one
+		for (size_t k = hole + 1; k < n; ++k) {
+			if (!empty(state(k))) {
+				move(k, k - 1, PHASES_ALL, 1.0);
+			}
+		}
+	};
+	// the layer that holds the most of two liquids (a clear one over or under it may hold a trace past the other's saturation)
+	const auto cloudy = [&](TwoLiquids &two) {
+		size_t at = n;
+		for (size_t i = first; i < n; ++i) {
+			TwoLiquids here;
+			if (as_two(table, state(i), volume_kelvin(i), world_.meta(col.top).field, here) && (at == n || std::min(here.light_m3, here.dense_m3) > std::min(two.light_m3, two.dense_m3))) {
+				two = std::move(here);
+				at = i;
+			}
+		}
+		return at;
+	};
 	// (Stage 560, GAME_SPEC §6 "Drops") Two liquids stirred or shaken hard enough are one layer, the lesser in drops in the
 	// other: while the power lasts the column is one, its drops coming to the size the power breaks them to
 	bool shaken = false;
@@ -2321,13 +2378,53 @@ void Simulation::stratify(const Column &col) {
 			const bool rising = top.drop > 0.0 ? !top.drops_sink : two.light_m3 <= two.dense_m3;
 			const double watts_kg = top.stirring / two.kg;
 			if (emulsion::broken_m(two.pair, watts_kg, rising) < emulsion::capillary_m(two.pair)) {
-				for (size_t i = n - 1; i >= 1; --i) {
-					if (!empty(state(i))) {
-						move(i, i - 1, PHASES_ALL, 1.0);
+				// The cloud begins where the two meet and spreads into both, through the whole in SPREAD turns of its eddies
+				const double all_m3 = two.light_m3 + two.dense_m3, taken = step_seconds_ / emulsion::spread_s(watts_kg, all_m3) * all_m3; // m^3 of clear liquid a step
+				TwoLiquids in;
+				size_t at = taken < all_m3 ? cloudy(in) : n;
+				if (at < n && !(top.drop > 0.0) && std::min(in.light_m3, in.dense_m3) < 1e-3 * (in.light_m3 + in.dense_m3)) {
+					at = n; // (a trace past a clear liquid's saturation is no cloud)
+				}
+				for (size_t i = first; i + 2 < n && at == n && taken < all_m3 && empty(state(n - 1)); ++i) {
+					if (liquid(i) && liquid(i + 1) && apart(table, state(i), state(i + 1))) {
+						down_a_place(i);
+						at = i + 1;
+					}
+				}
+				double clear = 0.0;
+				for (size_t i = first; i < n && at < n; ++i) {
+					clear += i != at && liquid(i) ? column_m3(col.cells[i], volume_kelvin(i)) : 0.0;
+				}
+				if (at < n && taken < clear) {
+					// one clear layer on either side of it, and of each the same share into it
+					while (at >= first + 2 && liquid(at - 1) && liquid(at - 2)) {
+						move(at - 1, at - 2, PHASES_ALL, 1.0);
+						up_a_place(at - 1);
+						--at;
+					}
+					while (at + 2 < n && liquid(at + 1) && liquid(at + 2)) {
+						move(at + 2, at + 1, PHASES_ALL, 1.0);
+						up_a_place(at + 2);
+					}
+					if (at > first && liquid(at - 1)) {
+						send(at - 1, at, part_of_it(at - 1, state(at - 1), taken / clear));
+					}
+					if (at + 1 < n && liquid(at + 1)) {
+						send(at + 1, at, part_of_it(at + 1, state(at + 1), taken / clear));
+					}
+					if (as_two(table, state(at), volume_kelvin(at), top.field, in)) {
+						two.light_m3 = in.light_m3;
+						two.dense_m3 = in.dense_m3;
+					}
+				} else {
+					for (size_t i = n - 1; i >= 1; --i) {
+						if (!empty(state(i))) {
+							move(i, i - 1, PHASES_ALL, 1.0);
+						}
 					}
 				}
 				const double was = top.drop > 0.0 ? std::max(top.drop, top.grown) : 0.0;
-				const double drop = emulsion::stirred_m(two.pair, was, watts_kg, two.light_m3 + two.dense_m3, step_seconds_, rising);
+				const double drop = emulsion::stirred_m(two.pair, was, watts_kg, all_m3, step_seconds_, rising);
 				const double share = (rising ? two.light_m3 : two.dense_m3) / (two.light_m3 + two.dense_m3);
 				const Refusal set = world_.set_drops(col.top, drop, share, 0.0, !rising);
 				CHEM_ASSERT(set == Refusal::None, refusal_text(set));
@@ -2449,15 +2546,8 @@ void Simulation::stratify(const Column &col) {
 	size_t drops_at = n;
 	if (world_.meta(col.top).drop > 0.0 && !shaken) {
 		const CellMeta &top = world_.meta(col.top);
-		// the layer that holds the most of both (a clear one over or under it may hold a trace past the other's saturation)
 		TwoLiquids two;
-		for (size_t i = first; i < n && parts_in_time; ++i) {
-			TwoLiquids here;
-			if (as_two(table, state(i), volume_kelvin(i), top.field, here) && (drops_at == n || std::min(here.light_m3, here.dense_m3) > std::min(two.light_m3, two.dense_m3))) {
-				two = std::move(here);
-				drops_at = i;
-			}
-		}
+		drops_at = parts_in_time ? cloudy(two) : n;
 		bool done = drops_at == n;
 		if (!done) {
 			const Levels at = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double t) { return column_m3(c, t); }, col.share);
@@ -2480,44 +2570,10 @@ void Simulation::stratify(const Column &col) {
 				const Refusal set = world_.set_drops(col.top, top.drop, top.drops, parted.grown_m, top.drops_sink);
 				CHEM_ASSERT(set == Refusal::None, refusal_text(set));
 				const double least = std::max(NO_FILM, column_breadth(col) * MOLECULE);
-				// what of one of its liquids has cleared, with its share of what that liquid dissolves
-				const auto cleared = [&](const CellState &of, double share) {
-					std::vector<SpeciesAmount> out;
-					bool ions = false;
-					for (size_t s = of.amount.first(); s < of.amount.size(); s = of.amount.after(s)) {
-						const int64_t q = std::min<int64_t>(std::llround(share * static_cast<double>(of.amount[s])), state(drops_at).amount[s]);
-						if (q > 0) {
-							out.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ q } });
-							ions = ions || table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Aqueous;
-						}
-					}
-					if (ions) {
-						neutral_part(table, out);
-						std::erase_if(out, [](const SpeciesAmount &m) { return m.amount.quanta == 0; });
-					}
-					return out;
-				};
-				const auto send = [&](size_t from, size_t to, const std::vector<SpeciesAmount> &amounts) {
-					if (amounts.empty()) {
-						return;
-					}
-					const Energy energy = carried_from(from, amounts, kelvin(from));
-					const double m3 = moved_m3;
-					const Refusal refused = transfer(col.up[std::min(from, to)], col.cells[from], amounts, energy);
-					CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
-					moved_with(from, to, m3);
-				};
-				const auto down_a_place = [&](size_t under) { // every layer under `under` down a place, the place under it left empty
-					for (size_t k = n - 1; k > under + 1; --k) {
-						if (!empty(state(k - 1))) {
-							move(k - 1, k, PHASES_ALL, 1.0);
-						}
-					}
-				};
 				if (parted.dense_m3 > 0.0) {
 					const bool there = drops_at + 1 < n && liquid(drops_at + 1) && !apart(table, two.dense, state(drops_at + 1));
 					if (there || (parted.dense_m3 > least && drops_at + 1 < n && empty(state(n - 1)))) {
-						const std::vector<SpeciesAmount> amounts = cleared(two.dense, parted.dense_m3 / two.dense_m3);
+						const std::vector<SpeciesAmount> amounts = part_of_it(drops_at, two.dense, parted.dense_m3 / two.dense_m3);
 						if (!there) {
 							down_a_place(drops_at);
 						}
@@ -2525,7 +2581,7 @@ void Simulation::stratify(const Column &col) {
 					}
 				}
 				if (parted.light_m3 > 0.0) {
-					const std::vector<SpeciesAmount> amounts = cleared(two.light, parted.light_m3 / two.light_m3);
+					const std::vector<SpeciesAmount> amounts = part_of_it(drops_at, two.light, parted.light_m3 / two.light_m3);
 					if (drops_at > first && liquid(drops_at - 1) && !apart(table, two.light, state(drops_at - 1))) {
 						send(drops_at, drops_at - 1, amounts);
 					} else if (parted.light_m3 > least && drops_at + 1 < n && empty(state(n - 1))) {

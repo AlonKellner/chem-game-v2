@@ -1618,7 +1618,8 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
     - *Made.* A power ε a kilogram breaks drops to Hinze's size, d = 0.725 (σ/ρ_c)^(3/5) ε^(−2/5); they come to it from the
       capillary length √(σ / Δρ g) at an e-fold every 60 turns of an eddy as wide as the liquid, (ε / L²)^(1/3) a second, L³ its volume. Where Hinze's size is over the capillary length nothing is
       dispersed: each liquid turns in itself. A shake of speed v at f a second gives ε = f v² (each end of a stroke stops the
-      liquid). While it lasts the column is one layer.
+      liquid). The cloud begins where the two liquids meet and spreads into both, through the whole in 5 turns of that eddy (0.3 s of a
+      hard shake; a step longer than that, at once); while the shake lasts the column is then one layer.
     - *Risen.* The drops' front leaves clear liquid behind it at Pilhofer and Mewes' speed of a swarm in the column's field
       (§6 Its field: a rotor parts an emulsion faster), times 0.65; the drops pack against the boundary, 0.9 of it theirs.
     - *Merged.* At the boundary a drop joins its own liquid, and in the packing two join each other, as the film between them

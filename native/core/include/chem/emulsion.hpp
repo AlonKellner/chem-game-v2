@@ -10,6 +10,7 @@ namespace chem::emulsion {
 
 inline constexpr double HINZE = 0.725; // d = C (sigma / rho_c)^(3/5) eps^(-2/5)
 inline constexpr double TURNS = 60.0; // an e-fold of the drops' size every so many turns of an eddy as wide as the liquid
+inline constexpr double SPREAD = 5.0; // turns of that eddy for a cloud of drops to spread through the whole liquid (design)
 inline constexpr double HAMAKER = 1e-20; // N m: any pair's
 inline constexpr double SWARM = 0.65, ASYMMETRY = 0.013; // a pair's own two, an alkane and water's (calibrated)
 inline constexpr double PACKED = 0.9; // the drops' share of the packing at the boundary they merge over
@@ -32,6 +33,8 @@ double broken_m(const Pair &pair, double watts_kg, bool rising);
 // the drops' size after `seconds` at that power in `volume_m3` of liquid, from `drop_m` (nought: not yet drops, the capillary
 // length); the same over one step as over many
 double stirred_m(const Pair &pair, double drop_m, double watts_kg, double volume_m3, double seconds, bool rising);
+// how long two liquids at rest over one another take to be one cloud at that power, s: SPREAD turns of an eddy as wide as they
+double spread_s(double watts_kg, double volume_m3);
 // how fast the front of a swarm of drops `drop_m` across, `share` of its volume, leaves clear liquid behind it, m/s
 double front_m_s(const Pair &pair, double drop_m, double share, bool rising);
 // how long a drop takes to join its own liquid over the boundary, and one of its own size, s, under `packed_m` of drops

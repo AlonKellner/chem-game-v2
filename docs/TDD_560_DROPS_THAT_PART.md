@@ -39,6 +39,10 @@ clears hardly later.
 **Held to its source.** Henschke's batch runs: the model's times 108, 140, 170, 210, 272 and 348 s against the measured 100, 140,
 185, 245, 275 and 305, 10 % off at the root of the mean square. One constant, the asymmetry of two drops' film, is fitted to them.
 
+**It spreads.** As first built the whole cylinder was cloud one frame after the first stroke, which SM1's walk found (Stage 526: nothing on the
+bench changes at once). The cloud now begins at the boundary and spreads through both liquids in five turns of an eddy as wide as they: 0.3 s
+of a hard shake, 0.6 s of a gentle one. Five is a design's number, not a measured one. The times to clear are the same to the last figure.
+
 ## 2. A film with no temperature (the kernel)
 
 The first oil to clear in a stoppered cylinder is a film 4 µm thick, 1.7 µL. With it T3 failed: the layer had no temperature. Its state

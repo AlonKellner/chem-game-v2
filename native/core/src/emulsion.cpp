@@ -25,13 +25,22 @@ double broken_m(const Pair &pair, double watts_kg, bool rising) {
 	return HINZE * pow(pair.tension / around, 0.6) * pow(watts_kg, -0.4);
 }
 
+// an eddy as wide as the liquid: its turns a second, (eps / L^2)^(1/3), L = V^(1/3)
+static double turns_s(double watts_kg, double volume_m3) {
+	return cbrt(watts_kg) / pow(volume_m3, 2.0 / 9.0);
+}
+
+double spread_s(double watts_kg, double volume_m3) {
+	return watts_kg > 0.0 && volume_m3 > 0.0 ? SPREAD / turns_s(watts_kg, volume_m3) : 0.0;
+}
+
 double stirred_m(const Pair &pair, double drop_m, double watts_kg, double volume_m3, double seconds, bool rising) {
 	const double to = broken_m(pair, watts_kg, rising), widest = capillary_m(pair);
 	const double from = drop_m > 0.0 ? std::min(drop_m, widest) : widest;
 	if (!(to > 0.0) || !(volume_m3 > 0.0) || !(from > to)) {
 		return from; // (a gentler stir breaks none of them; that they merge in it is left out, §20)
 	}
-	const double turns = cbrt(watts_kg) / pow(volume_m3, 2.0 / 9.0); // (eps / L^2)^(1/3), L = V^(1/3)
+	const double turns = turns_s(watts_kg, volume_m3);
 	return to * pow(from / to, exp(-turns * seconds / TURNS));
 }
 

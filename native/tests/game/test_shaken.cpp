@@ -263,3 +263,28 @@ TEST_CASE("the S key with a stoppered cylinder chosen where it stands: shaken th
 	CHECK(tube(ui.lab()).shaken_w_kg == 0.0);
 	CHECK(tube(ui.lab()).place == "bench");
 }
+
+TEST_CASE("shaken, the cloud spreads from the boundary into both liquids, the clear water's mark falling to the floor over some tenths of a second and by no step at once; shaken gently it takes longer (Stage 560)") {
+	double took[2] = { 0.0, 0.0 };
+	for (int gentle = 0; gentle < 2; ++gentle) {
+		auto l = shaker();
+		run(*l, 1.0);
+		double was = tube(*l).boundary_ml, most = 0.0;
+		ok(*l, gentle ? R"({"do": "shake", "vessel": "tube", "m_s": 0.6, "per_s": 3})" : R"({"do": "shake", "vessel": "tube"})");
+		for (int k = 0; k < 120 && !(was <= 0.0); ++k) {
+			run(*l, 1.0 / 60.0);
+			REQUIRE(tube(*l).drops);
+			const double now = tube(*l).boundary_ml;
+			CHECK(now <= was + 1e-6);
+			most = std::max(most, was - now);
+			was = now;
+			took[gentle] += 1.0 / 60.0;
+		}
+		MESSAGE("the cloud spread in " << took[gentle] << " s, at most " << most << " mL of the mark in a sixtieth");
+		CHECK(was <= 0.0);
+		CHECK(most < 8.0);
+	}
+	CHECK(took[0] > 0.15);
+	CHECK(took[0] < 0.5);
+	CHECK(took[1] > 1.5 * took[0]);
+}
