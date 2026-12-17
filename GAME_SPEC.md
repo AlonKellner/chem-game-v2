@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.552.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.552.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -4715,7 +4715,8 @@ seen from 1× to 16×: the room is laid out anew at the view, every body, the wa
 depths (the wall's distance, a layer's gap, the room's cube and its middle) scaled with it, so a view
 is the same room larger (`O18`: for what lands on the view's own screen) and shows what is finer (a
 screen's subpixels). The wall's ruling is drawn as the pixel strips 1× paints, and a glassware
-vessel's axis stands on a whole pixel of the layout, so 1× is unchanged and every view is its
+vessel's axis stands on a whole pixel of the layout (Stage 547: at rest; in hand, and on its way from it, it is where
+it is), so 1× is unchanged and every view is its
 geometry scaled. **A view's change resamples the settled pixels** (the user's word: pixels start
 from the settled ones, a small change settles almost at once, nothing is traced while the view
 moves, and each pixel is computed once after it stops). While the view moves (it changed within the
@@ -6323,6 +6324,15 @@ input to them, and a session script is a list of them.
   a wire gauze; what is on a vessel's mouth (a balloon, a condenser) and a vessel set upside down
   are held by a retort stand and a clamp. They come and go with what they hold, are drawn by the
   pass as metal, and change nothing else (the burner's conductance is calibrated with its gauze).
+  **They unfold and fold away** (Stage 547, `SM1`), over a quarter of a second of the screen's clock: a tripod's
+  gauze from the middle and then its legs down, a stand's base, its rod and then its clamp; and back the same way from
+  where they stood. The vessel is drawn rising and coming down with its tripod (it is pressed where it stands); the
+  burner stands on the bench throughout. A support stands for as long as what it holds is joined to what is under it: either of the two taken in hand leaves it
+  standing, until that is put down elsewhere. On a bench as it is opened they stand whole.
+- **What is in hand is drawn at the view's scale over the bench and as the panels are over them** (Stage 547, `SM1`):
+  from the one to the other over 0.15 s of the screen's clock as the pointer crosses between them, about the pointer.
+  What is taken up from a box smaller than it is comes to its full size over the same time, and what is let go is drawn
+  on its way from the hand to its place for as long (not one let go into another vessel); it is pressed where it stands.
 - **Adjacency decides what joins what** (Stage 27), by each vessel's mouth (`data/glassware.json`):
   a balloon or a condenser fits a neck no wider than it seals (a flask's, a bottle's), not a
   beaker's rim; a vessel under an outlet, or under an inverted vessel, catches it if its mouth is

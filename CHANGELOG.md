@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## 0.552.2 (2026-12-16, Stage 547; stands and what is taken from the cabinet come and go gradually)
+
+- `docs/TDD_547_STANDS.md` (R-SMOOTH-1; GAME_SPEC §13.1, §18 SM1). How the lab behaves is as it was: the drawing alone changed.
+  - **A tripod or a stand unfolds and folds away**, and its beaker rises and comes down with it. Pressing a burner no
+    longer takes its tripod away; lifting the beaker off leaves the tripod standing.
+  - **What is taken from the cabinet grows to the bench's scale as it crosses onto it**, under the pointer. It was up to
+    several times as large from one frame to the next.
+  - **What is let go goes to its place**, not there at once.
+  - **A glass vessel in hand moves as the hand does.** It went by hops of a layout's pixel, three or four of the
+    screen's on a bench seen close.
+
 ## 0.552.1 (2026-12-16, Stage 551; a test reads a view it keeps)
 
 - `docs/TDD_551_A_VIEW_KEPT.md`. Main's sanitizers failed on a test of pouring by hand (`pour.6`, Stage 475) that read an
