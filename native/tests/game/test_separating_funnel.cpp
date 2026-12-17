@@ -78,7 +78,7 @@ TEST_CASE("separating funnel: run off, the heavier liquid leaves first, all of i
 	ok(*l, R"({"do": "attach", "item": "funnel", "to": "flask"})");
 	run(*l, 1.0);
 	CHECK(grams(*l, "flask", "water") < 1e-3); // (its tap shut)
-	ok(*l, R"({"do": "set", "item": "funnel", "control": "cap", "value": 0.5})");
+	ok(*l, R"({"do": "cap", "item": "funnel", "to": 0.5})");
 	double t = 0.0, water_out = 0.0;
 	for (; t < 120.0 && grams(*l, "flask", "cyclohexane") < 0.05; t += 0.1) {
 		run(*l, 0.1);
@@ -97,7 +97,7 @@ TEST_CASE("separating funnel: stoppered, its tap runs a little and stops, the th
 	auto l = bench();
 	ok(*l, R"({"do": "attach", "item": "stopper", "to": "funnel"})");
 	ok(*l, R"({"do": "attach", "item": "funnel", "to": "flask"})");
-	ok(*l, R"({"do": "set", "item": "funnel", "control": "cap", "value": 1})");
+	ok(*l, R"({"do": "cap", "item": "funnel", "to": 1})");
 	run(*l, 5.0);
 	const double held = grams(*l, "flask", "water"), kpa = item(*l, "funnel").pressure_kpa;
 	run(*l, 10.0);
