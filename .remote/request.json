@@ -1,0 +1,12 @@
+{
+ "area": "all",
+ "branch": "stage-441",
+ "kind": "check",
+ "made": 1797515484,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check area=all",
+ "worktree": "stage-441"
+}
