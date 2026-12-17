@@ -131,7 +131,8 @@ struct Path {
 	// rows of the screen between which any of that changed since then (x to y; none: x above y). A ray that passes
 	// none of those rows goes as it went.
 	vec2 content;
-	vec4 zone; // (Stage 568: two stretches of rows)
+	vec2 zone;
+	vec2 tinted; // (Stage 568) and the rows between which a colour alone changed there (what its vessels hold up): it moves no ray
 	// where it looks from, how wide a sample it is, and the vessel that bends its view (GAME_SPEC §12.3), if
 	// any: the nearest the eye of those it looks through
 	float x;
@@ -1367,15 +1368,6 @@ bool bent_waits(vec2 p) {
 	return waits > 0.0 && !(lift_first(p) < 1.0 - waits);
 }
 
-// (Stage 568, GAME_SPEC §12.3 "Where what lies in it changed") Whether rays that pass the rows lo to hi pass none that changed, and
-// whether any did
-bool zone_clear(vec4 zone, float lo, float hi) {
-	return (hi < zone.x || lo > zone.y) && (hi < zone.z || lo > zone.w);
-}
-bool zone_any(vec4 zone) {
-	return zone.x <= zone.y || zone.z <= zone.w;
-}
-
 Path path_of(vec2 p, float size) {
 	wall_base = 0;
 	Path q;
@@ -1394,7 +1386,8 @@ Path path_of(vec2 p, float size) {
 	bool lay = true;
 	q.shape = vec2(0.0, 0.0);
 	q.content = vec2(0.0, 0.0);
-	q.zone = vec4(1.0e30, -1.0e30, 1.0e30, -1.0e30);
+	q.zone = vec2(1.0e30, -1.0e30);
+	q.tinted = vec2(1.0e30, -1.0e30);
 	q.x = p.x;
 	q.y = p.y;
 	q.size = size;
@@ -1476,8 +1469,9 @@ Path path_of(vec2 p, float size) {
 		vec4 changed = shape_vec(i * SHAPE_BLOCK + 8);
 		q.shape = vec2(q.shape.x + (bent > -0.5 ? bent : tags.x) * w, q.shape.y);
 		q.content = vec2(q.content.x + tags.z * w, q.content.y + tags.w * w);
-		vec4 changed_too = shape_vec(i * SHAPE_BLOCK + 17); // (Stage 568)
-		q.zone = vec4(min(q.zone.x, changed.x), max(q.zone.y, changed.y), min(q.zone.z, changed_too.x), max(q.zone.w, changed_too.y));
+		q.zone = vec2(min(q.zone.x, changed.x), max(q.zone.y, changed.y));
+		vec4 tint = shape_vec(i * SHAPE_BLOCK + 17); // (Stage 568)
+		q.tinted = vec2(min(q.tinted.x, tint.x), max(q.tinted.y, tint.y));
 	}
 	q.key.w = own.x;
 	q.key_lay = lay ? own.y : -1.0;
@@ -1525,8 +1519,9 @@ Path path_of(vec2 p, float size) {
 		float around = waits ? scene_vec(BENT_BASE + MAX_BODIES / 4 + q.refractor / 4)[q.refractor % 4] : -1.0; // (Stage 564)
 		q.shape = vec2(q.shape.x, shape_told(around > -0.5 ? around : shape_vec(q.refractor * SHAPE_BLOCK + 7).y, band_range, lifts));
 		q.content = vec2(q.content.x + 1.37 * behind_changed.z, q.content.y + 1.37 * behind_changed.w);
-		vec4 behind_too = shape_vec(q.refractor * SHAPE_BLOCK + 17); // (Stage 568)
-		q.zone = vec4(min(q.zone.x, behind_zone.x), max(q.zone.y, behind_zone.y), min(q.zone.z, behind_too.z), max(q.zone.w, behind_too.w));
+		q.zone = vec2(min(q.zone.x, behind_zone.x), max(q.zone.y, behind_zone.y));
+		vec4 behind_tint = shape_vec(q.refractor * SHAPE_BLOCK + 17); // (Stage 568)
+		q.tinted = vec2(min(q.tinted.x, behind_tint.z), max(q.tinted.y, behind_tint.w));
 		q.key_own = q.key.w;
 		q.key.w = key_around(q, scene_vec(HEADER_VECS + q.refractor * BODY_VECS + 7).z, q.shape.y);
 	}
@@ -7349,7 +7344,7 @@ void corner_step(vec2 corner) {
 	vec2 key = vec2(-1.0, 0.0); // nothing near: its ray goes straight
 	float stood = NONE_STOOD; // (Stage 518: its surroundings' signature as the scene before had it)
 	vec2 content = vec2(0.0, 0.0);
-	vec4 zone = vec4(1.0e30, -1.0e30, 1.0e30, -1.0e30);
+	vec2 zone = vec2(1.0e30, -1.0e30);
 	bool near = near_any(corner);
 #ifdef OPTICS_NODES_ASKED
 	int corner_nodes = OPTICS_NODES_ASKED;
@@ -7375,7 +7370,7 @@ void corner_step(vec2 corner) {
 		if (passed.z == content.x) {
 			return;
 		}
-		if (passed.z == content.y && (passed.y < passed.x || zone_clear(zone, passed.x - 0.05, passed.y + 0.05))) {
+		if (passed.z == content.y && (passed.y < passed.x || passed.y + 0.05 < zone.x || passed.x - 0.05 > zone.y)) {
 			corner_put(at + 3, vec4(passed.x, passed.y, content.x, passed.w));
 			return;
 		}
@@ -9145,10 +9140,10 @@ int record_lies(Path q, vec4 head) {
 		lo = min(lo, passed.x);
 		hi = max(hi, passed.y);
 		float kind = kept_vec(kept_slot + 1 + i * KEPT_BEAM).w;
-		parted = parted || (zone_any(q.zone) && kind - (kind > 7.5 ? 8.0 : 0.0) < 3.5);
+		parted = parted || (q.zone.x <= q.zone.y && kind - (kind > 7.5 ? 8.0 : 0.0) < 3.5);
 	}
 	float beside = 1.0 + 0.25 * max(hi - lo, 0.0);
-	if (kept_vec(kept_slot + 1 + 22).z != q.content.y || !(hi < lo || zone_clear(q.zone, lo - beside, hi + beside))) {
+	if (kept_vec(kept_slot + 1 + 22).z != q.content.y || !(hi < lo || hi + beside < q.zone.x || lo - beside > q.zone.y)) {
 		return 2;
 	}
 	if (parted) {
@@ -9179,6 +9174,37 @@ bool record_lit(vec4 head) {
 	return true;
 }
 
+// (Stage 568, GAME_SPEC §12.3 "What is held up, drawn where it was") Whether a record's beams read a colour on the rows where one
+// changed (Path::tinted): a body's haze is read where its middle ray met it, where its later branch met that body again and where that went
+// on to the next (beam_shade; a pixel's own row is in its key). Of a beam whose rays part, whose corrections met them elsewhere, anywhere on
+// the rows they passed.
+bool record_tinted(Path q, vec4 head) {
+	float lo = q.tinted.x - 2.0;
+	float hi = q.tinted.y + 2.0;
+	for (int i = 0; i < KEPT_MOST; i++) {
+		if (hi < lo || i >= int(head.w)) {
+			break;
+		}
+		int at = kept_slot + 1 + i * KEPT_BEAM;
+		vec4 passed = kept_vec(at + 22);
+		float kind = kept_vec(at).w;
+		if (kind - (kind > 7.5 ? 8.0 : 0.0) < 3.5 && passed.x <= hi && passed.y >= lo) {
+			return true;
+		}
+		int layers_ways = int(kept_vec(at + 20).x);
+		for (int k = 0; k < 7; k++) {
+			vec4 met = kept_vec(at + (k < 4 ? 11 + k : k == 4 ? 45 : k == 5 ? 34 : 40));
+			vec4 share = k < 5 ? vec4(0.0) : kept_vec(at + (k == 5 ? 29 : 35));
+			bool read = k < 4 ? k < layers_ways - 8 * (layers_ways / 8) : k == 4 ? met.z > 0.5 : share.x != 0.0 || share.y != 0.0 || share.z != 0.0 || share.w != 0.0;
+			float row = k < 4 ? met.w : met.y;
+			if (read && row >= lo && row <= hi) {
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
 // (Stage 553, GAME_SPEC §12.3 "A level that moves") Whether all that has changed for a pixel whose key was `key` is where
 // what lies in the bodies it looks through lies (a level creeping up its vessel), and its record's rays pass none of the rows
 // that changed: what it shows is what it would show, and it goes on under the key of now.
@@ -9200,7 +9226,7 @@ bool lay_stood(Path q, vec4 key) {
 	if (!record_stands(q, head, floor(q.x) + 1920.0 * floor(q.y)) || !record_lit(head)) {
 		return false;
 	}
-	bool stands = record_lies(q, head) == 1 || OPTICS_LAY == 2;
+	bool stands = (record_lies(q, head) == 1 && !record_tinted(q, head)) || OPTICS_LAY == 2; // (Stage 568: and it reads no colour where one changed)
 #ifdef OPTICS_LAY_HOOK
 	if (stands) {
 		OPTICS_LAY_HOOK();
@@ -9376,7 +9402,7 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 				hi = max(hi, passed.y);
 			}
 			float beside = 1.0 + 0.25 * max(hi - lo, 0.0);
-			held = kept_vec(kept_slot + 1 + 22).z == q.content.y && (hi < lo || zone_clear(q.zone, lo - beside, hi + beside));
+			held = kept_vec(kept_slot + 1 + 22).z == q.content.y && (hi < lo || hi + beside < q.zone.x || lo - beside > q.zone.y);
 #ifdef OPTICS_KEEP_HOOK
 			OPTICS_KEEP_HOOK(held ? 7 : kept_vec(kept_slot + 1 + 22).z != q.content.y ? 2 : 3, lo, hi, q.zone.x, q.zone.y);
 #endif
@@ -9393,7 +9419,7 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 					// changed is on no row at all (a bed seen through: it moves no ray): a change of colour, as a liquid's is,
 					// and its history follows its colour
 					float kind = kept_vec(kept_slot + 1 + i * KEPT_BEAM).w;
-					parted_moved = parted_moved || (zone_any(q.zone) && kind - (kind > 7.5 ? 8.0 : 0.0) < 3.5);
+					parted_moved = parted_moved || (q.zone.x <= q.zone.y && kind - (kind > 7.5 ? 8.0 : 0.0) < 3.5);
 				}
 			}
 		}

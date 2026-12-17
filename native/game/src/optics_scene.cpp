@@ -291,12 +291,13 @@ double index_held(double across_cm, double cm_px) {
 // (Stage 568, GAME_SPEC §12.3 "What is held up, drawn where it was") What a vessel holds up by height, drawn as the scene before drew it
 // wherever it would be seen no different, from a grid that stands on its floor. Its samples reached from its floor to its
 // level: one step of a level had every one of them elsewhere, and a fine ice forming at one height had every pixel that looks
-// through its vessel, or past it, coloured again. `body` its vec4s and `table` its set's BANDS_ROW as they are, made over; `anew`
-// takes the stretches of rows that are drawn anew. `before`: what the scene before drew of it (null: nothing).
+// through its vessel, or past it, coloured again. `body` its vec4s and `table` its set's BANDS_ROW as they are, made over, `exact` its samples; `anew`
+// takes the rows between which it is drawn anew. `before`: what the scene before drew of it (null: nothing).
 constexpr double HELD_ROOM = 1.04; // (how much deeper than its liquid its grid is made, for its level to rise in)
-void held_up_stands(const OpticsScene &scene, const OpticsScene::Held *before, float *body, float *table, double across_cm, std::vector<std::pair<double, double>> &anew) {
+void held_up_stands(const OpticsScene &scene, const OpticsScene::Held *before, float *body, float *table, const std::array<float, HELD_SAMPLES> &exact, double across_cm, std::pair<double, double> &anew) {
 	const double level = static_cast<double>(body[FORM * 4 + 2]), floor_row = level + HELD_SAMPLES / static_cast<double>(body[FLOCS_DRAWN * 4 + 3]);
-	const std::vector<float> is_table(table, table + ROW);
+	std::vector<float> is_table(table, table + ROW);
+	std::copy(exact.begin(), exact.end(), is_table.begin() + HELD_AT); // (not the table's, to 3 %: each step of those is seen)
 	const std::array<float, 48> is_body = [&] {
 		std::array<float, 48> out{};
 		std::copy_n(body, BODY_VECS * 4, out.begin());
@@ -330,15 +331,11 @@ void held_up_stands(const OpticsScene &scene, const OpticsScene::Held *before, f
 		table[HELD_AT + k] = unit > 0.0 ? static_cast<float>(is / unit) : 0.0f;
 		if (stands) { // (between its neighbours' middles; the lowest to the floor and under it, the highest to the level and over it)
 			const double from = k + 1 == HELD_SAMPLES ? -1.0e30 : foot - (k + 1.5) / per_row, to = k == 0 ? 1.0e30 : foot - (k - 0.5) / per_row;
-			if (!anew.empty() && anew.back().first <= to) {
-				anew.back().first = from;
-			} else {
-				anew.emplace_back(from, to);
-			}
+			anew = { std::min(anew.first, from), std::max(anew.second, to) };
 		}
 	}
 	if (!stands) {
-		anew.emplace_back(-1.0e30, 1.0e30);
+		anew = { -1.0e30, 1.0e30 };
 	}
 }
 
@@ -1153,9 +1150,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	double bent_waits = room.held ? std::max(scene.bent_waits - scene.bent_pace, 0.0) : 0.0;
 	std::vector<char> slight(static_cast<size_t>(MAX_BODIES), 0);
 	// (Stage 568, GAME_SPEC §12.3 "What is held up, drawn where it was") each body's signature of what it holds up by height, drawn where it
-	// was (0: none so drawn), and the stretches of rows this scene draws it anew on
+	// was (0: none so drawn), and the rows between which this scene draws it anew
 	std::vector<uint64_t> held_up_ids(static_cast<size_t>(MAX_BODIES), 0);
-	std::vector<std::vector<std::pair<double, double>>> held_up_rows(static_cast<size_t>(MAX_BODIES));
+	std::vector<std::pair<double, double>> held_up_rows(static_cast<size_t>(MAX_BODIES), { 1.0e30, -1.0e30 });
 	std::vector<uint64_t> look_ids(static_cast<size_t>(MAX_BODIES), 0); // (Stage 518) a flat body's look, wherever it stands (0: a vessel's, its IDS's y)
 	const auto put = [&](int vec, int part, double v) { t[static_cast<size_t>(vec) * 4 + static_cast<size_t>(part)] = static_cast<float>(v); };
 	// how each body lies (Stage 30): the shapes' head carries it to the tracers
@@ -1942,6 +1939,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		// within it (`mie::grain_transport`). Opaque, as before (none): a solid of no index known, a metal's grains or under a
 		// metal, a bed past e^-16 within a millimetre in both (every precipitate's), one upside down or tipped. Its two in one
 		// number (`bed_code`), each to 0.35 % in its log: a melting bed keeps its pixels a while
+		std::array<float, HELD_SAMPLES> held_exact{}; // (Stage 568) what it holds up by height, its samples not rounded
 		double bed = 0.0;
 		if (solid_g > 0.0 && liquid_n >= 0.0 && !grains.empty() && !body.flipped && body.angle == 0.0f) {
 			const double around = v.liquid_ml > 0.0 && liquid_n > 1.0 ? liquid_n : 1.0;
@@ -2642,6 +2640,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					for (int k = 0; k < HELD_SAMPLES; ++k) {
 						const double x = by_height[static_cast<size_t>(k) * by_height.size() / HELD_SAMPLES];
 						held[k] = x > 1e-4 ? static_cast<float>(std::exp(std::round(std::log(x) / 0.03) * 0.03)) : 0.0f;
+						held_exact[static_cast<size_t>(k)] = x > 1e-4 ? static_cast<float>(x) : 0.0f;
 					}
 					// its w its samples a row (> 0: drawn by height): HELD_SAMPLES over its liquid's depth in rows, its floor's
 					// row and its level's as the pass reads them (so held_at reads its level alone)
@@ -2925,7 +2924,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 						before = &was;
 					}
 				}
-				held_up_stands(scene, before, &t[own], &rows[static_cast<size_t>((set * ROWS_PER_SET + BANDS_ROW) * ROW)], static_cast<double>(now.across_cm), held_up_rows[static_cast<size_t>(now.body)]);
+				held_up_stands(scene, before, &t[own], &rows[static_cast<size_t>((set * ROWS_PER_SET + BANDS_ROW) * ROW)], held_exact, static_cast<double>(now.across_cm), held_up_rows[static_cast<size_t>(now.body)]);
 				const float *table = &rows[static_cast<size_t>((set * ROWS_PER_SET + BANDS_ROW) * ROW)];
 				uint64_t its = fnv(table + HELD_FLOOR, (1 + HELD_SAMPLES) * sizeof(float));
 				its = fnv(&t[own + MORE * 4], sizeof(float), its);
@@ -3652,8 +3651,11 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		std::vector<float> &now = colour_rows[static_cast<size_t>(b)];
 		const auto rows_of = [&](size_t its) {
 			if ((its + 1) * static_cast<size_t>(ROWS_PER_SET * ROW) <= rows.size()) {
+				// (Stage 568: but for what is held up by height where it is drawn where it was: that is in its content, which says on
+				// which rows it changed)
+				const size_t table = (its * ROWS_PER_SET + BANDS_ROW) * ROW, from = rows[table + HELD_FLOOR] != 0.0f ? table + HELD_FLOOR : 0, to = from != 0 ? table + HELD_AT + HELD_SAMPLES : 0;
 				for (size_t i = its * ROWS_PER_SET * ROW; i < (its + 1) * static_cast<size_t>(ROWS_PER_SET * ROW); i += 4) {
-					now.push_back(rows[i]);
+					now.push_back(i >= from && i < to ? 0.0f : rows[i]);
 				}
 			}
 		};
@@ -3805,7 +3807,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		std::vector<uint64_t> shape_rest(static_cast<size_t>(count), 0);
 		std::vector<float> shape_tag(static_cast<size_t>(count), 0.0f), content_tag(static_cast<size_t>(count), 0.0f), content_was(static_cast<size_t>(count), 0.0f);
 		std::vector<double> surfaces(static_cast<size_t>(count), 0.0);
-		std::vector<std::vector<std::pair<double, double>>> changed(static_cast<size_t>(count)); // (Stage 568) the stretches of rows each body's content changed on
+		std::vector<double> zone_lo(static_cast<size_t>(count), 1.0e30), zone_hi(static_cast<size_t>(count), -1.0e30);
 		// the scene before: each body by its id
 		const bool had = scene.table.size() == t.size() && scene.lies.size() == lies.size();
 		const int count_was = had ? std::min(static_cast<int>(scene.table[0]), MAX_BODIES) : 0;
@@ -4139,41 +4141,18 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			// (Stage 65) the rows between its liquid's surface row as it was and as it is
 			const double form_was = scene.table[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + FORM) * 4 + 2];
 			const double form_now = t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + FORM) * 4 + 2];
-			std::vector<std::pair<double, double>> &its = changed[static_cast<size_t>(b)];
+			double rows_lo = 1.0e30, rows_hi = -1.0e30;
 			if (form_was != form_now) {
-				its.emplace_back(std::min(form_was, form_now) - 0.02, std::max(form_was, form_now) + 0.02);
+				rows_lo = std::min(form_was, form_now) - 0.02;
+				rows_hi = std::max(form_was, form_now) + 0.02;
+			}
+			if (high < low) {
+				zone_lo[static_cast<size_t>(b)] = rows_lo;
+				zone_hi[static_cast<size_t>(b)] = rows_hi;
 			}
 			if (high >= low) {
-				its.emplace_back(std::max(origin - high / std::max(cm, 1.0e-12) - 0.02, -1.0e30), std::min(origin - low / std::max(cm, 1.0e-12) + 0.02, 1.0e30));
-			}
-			its.insert(its.end(), held_up_rows[static_cast<size_t>(b)].begin(), held_up_rows[static_cast<size_t>(b)].end()); // (Stage 568: and what it holds up)
-		}
-		// (Stage 568, GAME_SPEC §12.3 "Where what lies in it changed") A body's stretches, and its surroundings', told as two: those over and those under one
-		// row of the screen, in the middle of the widest stretch of rows that nothing changed on between two that something did. (As
-		// one, a level that moved over the view and a cloud that did at its foot had every row between them changed.) One row for
-		// all, so that a pixel through several bodies, whose stretches it joins, joins none across it.
-		double split = 1.0e30;
-		{
-			std::vector<std::pair<double, double>> all;
-			for (const auto &its : changed) {
-				all.insert(all.end(), its.begin(), its.end());
-			}
-			std::sort(all.begin(), all.end());
-			double reached = all.empty() ? 0.0 : all.front().second, widest = 0.0;
-			for (const auto &[from, to] : all) {
-				if (from - reached > widest) {
-					widest = from - reached;
-					split = 0.5 * (from + reached);
-				}
-				reached = std::max(reached, to);
-			}
-		}
-		std::vector<std::array<double, 4>> zones(static_cast<size_t>(count), { 1.0e30, -1.0e30, 1.0e30, -1.0e30 });
-		for (size_t b = 0; b < changed.size(); ++b) {
-			for (const auto &[from, to] : changed[b]) {
-				const size_t which = from > split ? 2 : 0;
-				zones[b][which] = std::min(zones[b][which], from);
-				zones[b][which + 1] = std::max(zones[b][which + 1], to);
+				zone_lo[static_cast<size_t>(b)] = std::min(std::max(origin - high / std::max(cm, 1.0e-12) - 0.02, -1.0e30), rows_lo);
+				zone_hi[static_cast<size_t>(b)] = std::max(std::min(origin - low / std::max(cm, 1.0e-12) + 0.02, 1.0e30), rows_hi);
 			}
 		}
 		std::vector<uint64_t> looks(static_cast<size_t>(count), 0);
@@ -4207,7 +4186,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			bool lower = false;
 			uint64_t h = 1469598103934665603ull, now = h, was = h, look = h, lay = h, h_was = h;
 			bool waits = bent_was[static_cast<size_t>(b)] > -0.5f, behind_waits = false; // (Stage 564)
-			std::array<double, 4> around = { 1.0e30, -1.0e30, 1.0e30, -1.0e30 }; // (Stage 568)
+			double low = 1.0e30, high = -1.0e30;
+			std::pair<double, double> tint_around{ 1.0e30, -1.0e30 }; // (Stage 568: where its surroundings' colours alone changed)
 			const bool all = every(b);
 			for (int o = 0; o < count; ++o) {
 				const float *other = &t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + RECT) * 4];
@@ -4244,9 +4224,10 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					// (Stage 347) what a reflection meets changed only on its own rows: since Stage 133 a beam's rows are its
 					// reflections' too, the rows they crossed in bodies (Stage 109 took every row: a beaker's every pixel was
 					// traced again at each step of a thermometer's column standing in it)
-					for (size_t k = 0; k < 4; ++k) {
-						around[k] = k % 2 == 0 ? std::min(around[k], zones[static_cast<size_t>(o)][k]) : std::max(around[k], zones[static_cast<size_t>(o)][k]);
-					}
+					low = std::min(low, zone_lo[static_cast<size_t>(o)]);
+					high = std::max(high, zone_hi[static_cast<size_t>(o)]);
+					tint_around.first = std::min(tint_around.first, held_up_rows[static_cast<size_t>(o)].first);
+					tint_around.second = std::max(tint_around.second, held_up_rows[static_cast<size_t>(o)].second);
 				}
 			}
 			lie[28] = shape_tag[static_cast<size_t>(b)];
@@ -4276,18 +4257,18 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			}
 			lie[30] = content_tag[static_cast<size_t>(b)];
 			lie[31] = content_was[static_cast<size_t>(b)];
-			lie[32] = zones[static_cast<size_t>(b)][0];
-			lie[33] = zones[static_cast<size_t>(b)][1];
-			lie[ZONES_LIE] = zones[static_cast<size_t>(b)][2];
-			lie[ZONES_LIE + 1] = zones[static_cast<size_t>(b)][3];
+			lie[32] = zone_lo[static_cast<size_t>(b)];
+			lie[33] = zone_hi[static_cast<size_t>(b)];
 			lie[34] = lower ? tag(now) : 0.0;
 			// (Stage 518) as the scene before signed it, where its bodies are these: one that has come into reach or left it
 			// since is in what moved (above), and a beam that met neither goes on from the signature it had
 			lie[35] = stood ? lie_of(scene.lies, b)[34] : lower ? tag(was) : 0.0;
-			lie[36] = around[0];
-			lie[37] = around[1];
-			lie[ZONES_LIE + 2] = around[2];
-			lie[ZONES_LIE + 3] = around[3];
+			lie[36] = low;
+			lie[37] = high;
+			lie[ZONES_LIE] = held_up_rows[static_cast<size_t>(b)].first; // (Stage 568)
+			lie[ZONES_LIE + 1] = held_up_rows[static_cast<size_t>(b)].second;
+			lie[ZONES_LIE + 2] = tint_around.first;
+			lie[ZONES_LIE + 3] = tint_around.second;
 		}
 		scene.looks = std::move(looks);
 		// (Stage 564) a slight move begun: none of the screen has taken it up in this frame, and a tile's turn comes by how many
@@ -4835,7 +4816,9 @@ std::string check_O43(const OpticsScene &drawn, const OpticsScene &there) {
 				const float *table_is = &there.rows[static_cast<size_t>((held->sets[0] * ROWS_PER_SET + BANDS_ROW) * ROW)], *table_as = &drawn.rows[static_cast<size_t>((drawn_held->sets[0] * ROWS_PER_SET + BANDS_ROW) * ROW)];
 				for (int k = 0; table_as[HELD_FLOOR] != 0.0f && k < HELD_SAMPLES; ++k) {
 					const double row = static_cast<double>(table_as[HELD_FLOOR]) - (k + 0.5) / static_cast<double>(body_as[FLOCS_DRAWN * 4 + 3]);
-					if (!haze_alike(held_haze(body_as, table_as, row), held_haze(body_is, table_is, row), static_cast<double>(held->across_cm), 1.01 * OPTICS_COLOUR_HELD)) {
+					// (what is there is told to 3 % in its logarithm: half a step of that more)
+					const double hazed = held_haze(body_is, table_is, row), across = static_cast<double>(held->across_cm);
+					if (!haze_alike(held_haze(body_as, table_as, row), hazed, across, 1.01 * OPTICS_COLOUR_HELD + 0.016 * hazed * across)) {
 						return say("what body " + std::to_string(b) + " holds up is drawn visibly from what it is at the row " + std::to_string(row));
 					}
 				}

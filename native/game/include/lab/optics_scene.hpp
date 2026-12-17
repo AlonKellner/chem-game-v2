@@ -41,9 +41,9 @@ namespace optics_layout {
 // (Stage 485, GAME_SPEC §11 What floats) Its sixteenth and seventeenth vec4s (SLABS_LIE): the slabs of solids that lie in
 // its liquid off its floor (a cream under its surface, beads on a boundary between its liquids), SLABS_MOST at most, each
 // from a level to a level (cm along up, as the liquid's level; the two alike: none), from the lowest.
-// (Stage 568, GAME_SPEC §12.3 "Where what lies in it changed") Its eighteenth (ZONES_LIE): what its content changed on and its
-// surroundings' did are each two stretches of rows, its ninth's and tenth's x and y and these: its own second (x, y), its
-// surroundings' second (z, w); a stretch from a row to a lower number is none.
+// (Stage 568, GAME_SPEC §12.3 "What is held up, drawn where it was") Its eighteenth (ZONES_LIE): the rows between which its colour alone
+// changed with its content, which moves no ray (what it holds up by height; x, y), and those its surroundings' did (z, w);
+// from a row to a lower number: none.
 inline constexpr int SHAPE_BLOCK = 18;
 inline constexpr int STRATA_LIE = 40, STRATA_SETS = 44, SURFACE_LIE = 48, SLABS_LIE = 60, SLABS_MOST = 4, ZONES_LIE = 68;
 // (Stage 83) the head's 39th and 40th numbers (its tenth vec4's z and w): the body's depth (pixels away from the eye

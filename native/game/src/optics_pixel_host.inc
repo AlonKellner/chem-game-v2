@@ -920,7 +920,7 @@ struct Frames final : OpticsFramesCore {
 				hi = max(hi, kept[rows + 1]);
 			}
 			const real beside = 1.0 + 0.25 * max(hi - lo, 0.0);
-			if (kept[(1 + 22) * 4 + 2] != q.content.y || !(hi < lo || zone_clear(q.zone, lo - beside, hi + beside))) {
+			if (kept[(1 + 22) * 4 + 2] != q.content.y || !(hi < lo || hi + beside < q.zone.x || lo - beside > q.zone.y)) {
 				return true;
 			}
 		}
