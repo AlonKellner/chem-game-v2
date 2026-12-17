@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-16, Stage 549; what a panel hides is not drawn)
+## 0.552.3 (2026-12-16, Stage 549; what a panel hides is not drawn)
 
 - `docs/TDD_549_WHAT_A_PANEL_HIDES.md` (GAME_SPEC §12.3, §18 O47; R-GPU-5, R-GPU-1). The lab is as it was: every digest, record
   and session.
