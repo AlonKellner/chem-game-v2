@@ -1152,30 +1152,6 @@
       ],
       "additionalProperties": false
     },
-    "size_of_grain_held_up": {
-      "type": "object",
-      "description": "a size of grain held up",
-      "properties": {
-        "species": {
-          "type": "string"
-        },
-        "size_m": {
-          "type": "string"
-        },
-        "m3": {
-          "type": "string"
-        },
-        "clumped": {
-          "type": "boolean"
-        }
-      },
-      "required": [
-        "species",
-        "size_m",
-        "m3"
-      ],
-      "additionalProperties": false
-    },
     "item_s_gas": {
       "type": "object",
       "description": "item's gas",
@@ -1216,6 +1192,30 @@
         "plume",
         "radiates",
         "ml_min"
+      ],
+      "additionalProperties": false
+    },
+    "size_of_grain_held_up": {
+      "type": "object",
+      "description": "a size of grain held up",
+      "properties": {
+        "species": {
+          "type": "string"
+        },
+        "size_m": {
+          "type": "string"
+        },
+        "m3": {
+          "type": "string"
+        },
+        "clumped": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "species",
+        "size_m",
+        "m3"
       ],
       "additionalProperties": false
     },
