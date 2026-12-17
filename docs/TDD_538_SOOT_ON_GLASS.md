@@ -3,16 +3,16 @@
 A yellow flame blackens what stands over it. Stage 535 solves the soot in a flame and only draws it; this stage carries
 it to the glass: a black film, on a balance and to the eye, burned off again where the glass is hot enough.
 
-Built on Stage 535. Its drawing stands on Stage 441's coat (dew and frost on a ring), which is not on main yet: the lab
-and the kernel first, the drawing once it lands.
+Built on Stage 535, and on Stage 441 (dew and frost on a ring), merged in before it is on main: the film is one more kind
+of its coat, and the soot burns off along its faces to the room's air.
 
 | Phase | What | Status |
 |---|---|---|
 | 538.1 | The sources; how much soot the solved flames carry to a floor | done: 1 to 12 mg a minute under a floor (§4) |
-| 538.2 | The kernel: a flame's soot made of its gas's carbon, laid in a ring's cell (`Edge::soot`); burned off there | laid: done, its tests pass; burned off: needs each ring's face to the room's air, Stage 441's |
-| 538.3 | The lab: how much, and on which rings; a knob; what is said | built, its tests run |
-| 538.4 | The picture: the coat's third kind, on a floor's underside too | waits for Stage 441 |
-| 538.5 | Records, docs, the look | |
+| 538.2 | The kernel: a flame's soot made of its gas's carbon, laid in a ring's cell (`Edge::soot`); burned off there | laid: done, its tests pass; burned off (`Edge::burnt`, §6): built, its tests run |
+| 538.3 | The lab: how much, and on which rings; a knob; what is said | done |
+| 538.4 | The picture: the coat's third kind, on a floor's underside too | built (§3): on the near face, its foot on the floor's ring; its tests pass; looked at on the GPU next |
+| 538.5 | Records, docs, the look | the records wait for Stage 441 on main, to be made once |
 
 ## 1. The laws, and where each is from
 
@@ -39,7 +39,7 @@ and Croarkin, Fire and Materials 24, 227, 2000). A tenth of a gram a square metr
     w = 15.8 p_O2 T^-1/2 exp(-195 kJ/mol / RT)      (Pa, K)
 
 On grains of 30 nm (some 108 m^2/g at 1850 kg/m^3) in air: hours at 500 C, minutes at 600 C and over. So a yellow flame
-leaves a beaker of water black, and a blue one clears a crucible's bottom.
+leaves a beaker of water black, and a blue one clears a crucible's bottom (§6).
 
 **As built.** Each piece of the wall's heat `dQ` (the stagnation law's, by its distance along the glass) lays
 0.55 Pr dQ Y / (c_p T), thinned by exp(-0.55 Pr Q / (C T)) for what the gas lost on the way (`flame::soot_laid`). `Y` is
@@ -53,12 +53,16 @@ flame's. The reaction has no rate of its own (the tables' "runs when it is broug
 saved lab's list of reactions changes. It goes from the flame's zone to the ring's cell as graphite. The soot that does not stick burns, as today. A
 new reaction moves every reactions' table, so alum's resume points are made again (as Stage 514's were).
 
-## 3. What Stage 441's coat asks (Haze, 2026-12-16)
+## 3. The picture
 
-A third kind beside its drops and crystals: a dark surface (`graphite_deposit`), no turning of rays, one value a ring.
-Its limits for soot: one darkness for every wavelength (a thin film's brown is lost); no patch smaller than a ring;
-a floor's underside not yet drawn, which is where a burner's soot goes first: to look at first; `ItemView::deposits`
-lists only what condenses from its own gas, so soot enters it by itself, with its side given; redrawn at steps of 1 %.
+A third kind of Stage 441's coat beside its drops and crystals (`coat::Kind::Film`): a dark surface (`soot_deposit`) that
+stops 1 - exp(-8.7 m^2/g m) of the light behind it, m the ring's soot over its outside, and turns no ray. Seen aslant, near
+the glass's edge, there is more of it on the way: its depth over how squarely the glass faces the eye, at most four times.
+
+Its limits: one darkness for every wavelength (a thin film's brown is lost); only the glass's near face is coated, as dew
+is; a floor's underside is not drawn, so what lies there shows as the band of the glass's foot. The blocks change as the
+soot grows by some hundredth: in a minute of a yellow flame the darkest ring stops 0.85 of the light, and no frame darkens
+it by more than 0.0103 (`test_soot.cpp`).
 
 ## 4. How much soot comes (phase 1, the runners, 2026-12-16)
 
@@ -102,3 +106,15 @@ were made again: `pressure` (172 readings, the most by 0.34 of a resolution: the
 | `rate` | the hot beaker, C, at step 10 | 60.98 | 60.19 | 7.9 | a thermostat turns the burner on under 60 C and off over it; the reading is one moment of that cycle, and the moment moved |
 | `boiling_point` | the water's beaker, g, at step 10 | 87.664 | 87.681 | 1.7 | 17 mg less boiled off of 12.3 g: the soot's carbon kept its heat |
 | `dumas` | its boil-over warnings, s | 966.6 | 976.4 | 9.8 | its bath on a half-open burner boils 1.5 s later; the last warning or two of some 700 do not come |
+
+## 6. Burning off
+
+Each ring's outside has an edge to the room's air (Stage 441, for what deposits on it). `Edge::burnt` on it is the share of
+the ring's soot gone a second, set by the lab from the ring's temperature and the room's oxygen by §1's rate
+(`flame::soot_burnt_per_s`, `Lab::Impl::burn_soot_off`). The kernel burns it by `C(s) + O2(g) -> CO2(g)`, a reaction with no
+rate of its own as the soot's making has none (`Simulation::burn_soot`): oxygen from the room at its temperature, carbon
+dioxide back at the wall's, the heat the wall's. Less than a ten-millionth a second, a wall under some 350 C, is none.
+
+Its limits: it burns in the room's air though a blue flame's burnt gas stands against it, which holds less oxygen (and
+hydroxyl, which burns soot too); the rate's law is carried on under 800 K, where none was measured; a vessel in an oven or
+under another burns its soot in the room's air as well.

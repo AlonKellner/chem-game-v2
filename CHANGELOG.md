@@ -6,6 +6,9 @@
   over it clean.
   - **It blackens it**: soot is drawn to the colder glass as the flame's heat is, made of the gas's own carbon, and it
     weighs on a balance. Open the collar until the flame is blue and none comes.
+  - **It is seen**: a dark film on the glass, darkest low down and fading up the side, as dark as soot was measured to be.
+  - **It burns off**: glass or porcelain over some 500 C loses it to the room's air as carbon dioxide, in hours; at 600 C in
+    minutes. A beaker of water keeps it.
   - The knob H13 turns it off. A burner whose air goes with its gas burns yellow turned low, and lays soot there too.
 
 ## Unreleased (2026-12-13, Stage 441; every vapour condenses on a cold wall)

@@ -2636,7 +2636,9 @@ screen is drawn by it (`lab/coat.hpp` `SOOT_M2_G`), one number for the whole of 
 
 **Where it burns off (measured).** H. Guo, P. M. Anderson and P. B. Sunderland, Fuel 172, 248 (2016), eq. 12, read whole
 2026-12-16: 160 oxidation rates of twelve studies, 800 to 2000 K, within 34 %:
-15.8 K^0.5 s/m p_O2 T^-0.5 exp(-195 kJ/mol / RT), kg/(m^2 s) of the grains' surface (p in Pa).
+15.8 K^0.5 s/m p_O2 T^-0.5 exp(-195 kJ/mol / RT), kg/(m^2 s) of the grains' surface (p in Pa). `flame.json` `bunsen`
+`soot_burns`. Under 800 K the law is carried on past what was measured. Its surface is estimated: 108 m^2/g, spheres of
+30 nm at 1850 kg/m^3 (6 / (rho d)), within a third for grains of 20 to 40 nm.
 
 ## A flame's light (Stage 498)
 

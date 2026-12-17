@@ -84,6 +84,7 @@ struct Bunsen {
 	std::array<double, 3> back{}; // (Stage 531) strikes_back_per_s's
 	std::array<double, 2> off{}; // and blows_off_per_s's
 	double soot_drift = 0.0; // (Stage 538) soot_drift_m_s's
+	std::array<double, 3> soot_burns{}; // and soot_burnt_per_s's: its rate, its activation (J/mol), its surface (m^2/kg)
 	double nusselt = 0.0, barrel = 0.0; // a laminar stream's in a tube of one temperature; its barrel's length, m
 };
 const Bunsen &bunsen();
@@ -131,6 +132,10 @@ double taken_share(const Flame &f, double reached_m2, double wall_k);
 // how fast soot drifts down a fall in its gas's temperature, m/s: at `kelvin`, falling `k_per_m` (data/flame.json "bunsen"
 // "soot_drift")
 double soot_drift_m_s(double kelvin, double k_per_m);
+// and how fast it burns off a wall of `kelvin` in air whose oxygen is at `oxygen_pa`: by its grains' surface, kg/(m^2 s),
+// and the share of what lies there gone a second
+double soot_burnt_kg_m2_s(double kelvin, double oxygen_pa);
+double soot_burnt_per_s(double kelvin, double oxygen_pa);
 std::vector<double> soot_laid(const Flame &f, const glass::Vessel &g, const std::vector<double> &heights, double wall_k, const std::function<double(double)> &soot_share);
 // (Stage 531) struck back, burning at the foot of its barrel: the share of its burnt gas's heat over the barrel's
 // temperature still in it at the mouth, exp(-Nu pi k L / C)

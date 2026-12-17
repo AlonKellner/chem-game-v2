@@ -180,9 +180,35 @@ auto Lab::Impl::set_burner(Item &x) -> void {
 	lay_soot(x, &f);
 }
 
+// (Stage 538, GAME_SPEC §11 "Soot") its soot burns off where its wall is hot, in the room's air: the share of a ring's gone
+// a second (Edge::burnt), along the ring's face to the room (Stage 441). Less than a ten-millionth a second (a third of a
+// year) is none: a wall under some 350 C keeps its soot
+auto Lab::Impl::burn_soot_off(Item &x) -> void {
+	constexpr double KEEPS_K = 600.0, LEAST_PER_S = 1e-7;
+	World &w = world();
+	for (size_t k = 0; k < x.rings.size(); ++k) {
+		double wall_k = 0.0;
+		w.temperature(x.rings[k], wall_k);
+		double per_s = 0.0;
+		if (wall_k > KEEPS_K && w.amount(x.rings[k], chem::builtin::graphite).quanta > 0) {
+			find_room_faces(x);
+			double gas = 0.0;
+			w.snapshot_cell(air).amount.each([&](size_t s, int64_t n) { gas += table().species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? static_cast<double>(n) : 0.0; });
+			per_s = gas > 0.0 ? flame::soot_burnt_per_s(wall_k, 101325.0 * static_cast<double>(w.amount(air, chem::builtin::oxygen).quanta) / gas) : 0.0;
+			per_s = per_s >= LEAST_PER_S ? per_s : 0.0;
+		}
+		if (k < x.room_faces.size() && w.edges()[static_cast<size_t>(x.room_faces[k].index)].burnt != per_s) {
+			w.set_burnt(x.room_faces[k], per_s);
+		}
+	}
+}
+
 auto Lab::Impl::set_burners() -> void {
 	for (Item &x : items) {
 		set_burner(x);
+		if (!x.retired) {
+			burn_soot_off(x);
+		}
 	}
 }
 

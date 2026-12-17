@@ -1442,7 +1442,7 @@ Refusal World::transfer(EdgeId edge, CellId from, std::span<const SpeciesAmount>
 			return Refusal::Wall;
 		}
 		if ((e.phases & phase_bit(table_->species(item.species).phase)) == 0 && !(e.pumps && table_->species(item.species).phase == Phase::Gas) &&
-				!((e.deposit > 0.0 || e.feeds) && table_->species(item.species).phase == Phase::Gas) && !(e.soot > 0.0 && table_->species(item.species).phase == Phase::Solid)) {
+				!((e.deposit > 0.0 || e.feeds || e.burnt > 0.0) && table_->species(item.species).phase == Phase::Gas) && !(e.soot > 0.0 && table_->species(item.species).phase == Phase::Solid)) {
 			return Refusal::PhaseNotAllowed; // (Stage 538: a wall in a flame, its soot) (Stage 101: a pump's edge passes the gas it pumps; Stage 425: a wall's face, the gas it takes or gives)
 		}
 		bool merged = false;
@@ -2747,6 +2747,23 @@ Refusal World::set_soot(EdgeId edge, double mol_s) {
 		return Refusal::BadValue;
 	}
 	e.soot = mol_s;
+	relink(static_cast<size_t>(edge.index));
+	return Refusal::None;
+}
+
+Refusal World::set_burnt(EdgeId edge, double per_s) {
+	if (stepping()) {
+		return Refusal::MidStep;
+	}
+	if (edge.index < 0 || static_cast<size_t>(edge.index) >= edges_.size() || !edges_[static_cast<size_t>(edge.index)].open) {
+		return Refusal::UnknownEdge;
+	}
+	Edge &e = edges_[static_cast<size_t>(edge.index)];
+	if (!(per_s >= 0.0 && per_s <= 1.0e6) || (per_s > 0.0 && (e.phases != PHASES_NONE || e.column || e.side || e.tube >= 0 || e.conduit.count != 0 || e.pumps || e.feeds || e.soot > 0.0 ||
+			meta_[static_cast<size_t>(e.a.index)].reservoir))) {
+		return Refusal::BadValue;
+	}
+	e.burnt = per_s;
 	relink(static_cast<size_t>(edge.index));
 	return Refusal::None;
 }

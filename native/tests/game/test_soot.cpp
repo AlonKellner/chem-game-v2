@@ -151,6 +151,53 @@ TEST_CASE("soot: the knob H13 off, the glass stays clean; a lab saved over a yel
 	CHECK(again->digest() == on->digest());
 }
 
+TEST_CASE("measured: soot burns at the rate Guo, Anderson and Sunderland fitted to twelve studies (Stage 538)") {
+	// Fuel 172, 248 (2016), eq. 12, kg/(m^2 s), worked by hand at the ends of their range and between, p_O2 in Pa
+	CHECK(lab::flame::soot_burnt_kg_m2_s(800.0, 21000.0) == doctest::Approx(2.17e-9).epsilon(0.02));
+	CHECK(lab::flame::soot_burnt_kg_m2_s(1200.0, 21000.0) == doctest::Approx(3.11e-5).epsilon(0.02));
+	CHECK(lab::flame::soot_burnt_kg_m2_s(2000.0, 5000.0) == doctest::Approx(1.43e-2).epsilon(0.02));
+	// a film of it in air: hours at 500 C, minutes at 600 C, none to speak of on a beaker of boiling water
+	const auto half_gone_s = [](double celsius) { return 0.693 / lab::flame::soot_burnt_per_s(273.15 + celsius, 21200.0); };
+	MESSAGE("half of a film gone: " << half_gone_s(500.0) / 3600.0 << " h at 500 C, " << half_gone_s(600.0) / 60.0 << " min at 600 C");
+	CHECK(half_gone_s(500.0) > 3600.0);
+	CHECK(half_gone_s(600.0) < 600.0);
+	CHECK(half_gone_s(100.0) > 1e15);
+}
+
+TEST_CASE("soot: a blue flame burns the black off an empty crucible, its carbon to the room's air as carbon dioxide; a beaker of water keeps its own (Stage 538)") {
+	std::string why;
+	auto l = lab::Lab::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000},
+		"items": [
+			{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25, "at": [40, 20]},
+			{"id": "pot", "kind": "vessel", "glassware": "crucible", "volume_ml": 30, "wall": "porcelain", "wall_g": 20, "at": [10, 10]}
+		]})", why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	must(*l, R"({"do": "heat", "burner": "burner", "vessel": "pot"})");
+	must(*l, R"({"do": "collar", "burner": "burner", "to": 0.05})");
+	must(*l, R"({"do": "valve", "burner": "burner", "to": 1})");
+	run(*l, 20.0);
+	const double black = soot_mg(*l);
+	CHECK(black > 0.0);
+	must(*l, R"({"do": "collar", "burner": "burner", "to": 1})");
+	double was = black;
+	for (int minute = 1; minute <= 10; ++minute) {
+		run(*l, 60.0);
+		const double now = soot_mg(*l);
+		MESSAGE("a blue flame for " << minute << " min: " << now << " mg of " << black);
+		CHECK(now <= was);
+		was = now;
+	}
+	CHECK(was < 0.5 * black);
+	const auto &all = l->view().notices;
+	CHECK(std::count_if(all.begin(), all.end(), [](const lab::Notice &n) { return n.says.find("burns off") != std::string::npos; }) == 1);
+	// and its save goes on burning it the same
+	auto again = lab::Lab::load(l->save(), why);
+	REQUIRE_MESSAGE(again != nullptr, why);
+	run(*l, 5.0);
+	run(*again, 5.0);
+	CHECK(again->digest() == l->digest());
+}
+
 TEST_CASE("soot: laying it takes no more of the lab's steps: a wall that takes soot and heat is measured as one that takes heat (Stage 538)") {
 	// (the step's guide held a wall whose matter changed to its own few tenths of a kelvin: the manometer's flask over a
 	// yellow flame took 834 steps a minute where it takes 195, and every bench's readings moved with them)

@@ -1553,6 +1553,7 @@ struct Lab::Impl {
 	// plume, its light; its edge to the vessel over it led from its flame or, its gas's burning off, from its ideal body
 	void set_burners();
 	void set_burner(Item &x);
+	void burn_soot_off(Item &x); // (Stage 538) what soot burns off its hot glass, along its face to the room's air
 	void lay_soot(Item &x, const flame::Flame *f); // (Stage 538) its flame's soot on the rings of what stands over it (none: none)
 	void hold_flame(Item &x); // (Stage 531) where its flame is: at its mouth, down its barrel, out
 	void follow_burners(); // each one's account of its step's heat

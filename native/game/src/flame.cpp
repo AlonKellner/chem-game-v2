@@ -94,6 +94,7 @@ const Data &data() {
 			const nlohmann::json &b = j.at("bunsen"), &make = j.at("field").at("bunsen"), &gas = j.at("field").at("fuels").at("methane");
 			o.bunsen.over_laminar = b.at("over_laminar").get<double>();
 			o.bunsen.soot_drift = b.at("soot_drift").get<double>();
+			o.bunsen.soot_burns = { b.at("soot_burns").at("rate").get<double>(), b.at("soot_burns").at("kj_mol").get<double>() * 1e3, b.at("soot_burns").at("m2_g").get<double>() * 1e3 };
 			o.bunsen.fall = b.at("fall").get<double>();
 			o.bunsen.gap = b.at("gap_mm").get<double>() * 1e-3;
 			o.bunsen.zone_mol = b.at("zone_mol").get<double>();
@@ -507,6 +508,13 @@ double taken_share(const Flame &f, double reached, double wall_k) {
 }
 
 double soot_drift_m_s(double kelvin, double k_per_m) { return bunsen().soot_drift * walls::air_at(kelvin).nu * k_per_m / kelvin; }
+
+double soot_burnt_kg_m2_s(double kelvin, double oxygen_pa) {
+	const std::array<double, 3> &b = bunsen().soot_burns;
+	return kelvin > 0.0 ? b[0] * std::max(oxygen_pa, 0.0) / std::sqrt(kelvin) * chem::portable::exp(-b[1] / (GAS_R * kelvin)) : 0.0;
+}
+
+double soot_burnt_per_s(double kelvin, double oxygen_pa) { return soot_burnt_kg_m2_s(kelvin, oxygen_pa) * bunsen().soot_burns[2]; }
 
 std::vector<double> soot_laid(const Flame &f, const glass::Vessel &g, const std::vector<double> &heights, double wall_k, const std::function<double(double)> &soot_share) {
 	std::vector<double> laid(heights.size() + 1, 0.0);
