@@ -433,7 +433,7 @@ int medium_at(const Inside &in, const Vec3 &p) {
 		const double q = ((p.x - x) * in.up_y - (p.y - y) * in.up_x) / across, w = p.z / deep;
 		return q * q + w * w <= narrowing * narrowing;
 	};
-	if (in.solid && (level <= in.solid_level || (in.pile > 0.0 && level - in.solid_level <= in.pile && in_cone(in.pile_x, in.pile_y, in.pile_across, in.pile_deep, 1.0 - (level - in.solid_level) / in.pile)))) {
+	if (in.solid && ((in.block ? p.y : level) <= in.solid_level || (in.pile > 0.0 && level - in.solid_level <= in.pile && in_cone(in.pile_x, in.pile_y, in.pile_across, in.pile_deep, 1.0 - (level - in.solid_level) / in.pile)))) {
 		return SEDIMENT;
 	}
 	// (Stage 165) under its surface, where that is not level; a pool, within its footprint
@@ -475,8 +475,9 @@ int inside_crossings(const Inside &in, const Vec3 &o, const Vec3 &u, double t[IN
 		t[count] = (in.liquid_level - level) / rising;
 		which[count++] = 0;
 	}
-	if (in.solid && std::fabs(rising) > 1.0e-14) {
-		t[count] = (in.solid_level - level) / rising;
+	const double over = in.block ? u.y : rising; // (Stage 554: a block's top, across its vessel's axis)
+	if (in.solid && std::fabs(over) > 1.0e-14) {
+		t[count] = (in.solid_level - (in.block ? o.y : level)) / over;
 		which[count++] = 1;
 	}
 	for (size_t k = 0; in.liquid && k < in.slab_to.size() && std::fabs(rising) > 1.0e-14; ++k) { // (Stage 485: the face it comes to)

@@ -42,7 +42,9 @@ const int GRID_SLOTS = 15; // a square's bodies, at most
 const int GRID_VECS = 4; // a square's vec4s: its count, then its bodies
 const int GRID_BASE = HEADER_VECS + MAX_BODIES * BODY_VECS;
 const int STOOD_BASE = GRID_BASE + GRID_COLS * GRID_ROWS * GRID_VECS; // (Stage 518) where bodies moved, then each body's surroundings' signature before
-const int SQUARES_BASE = STOOD_BASE + 3 + MAX_BODIES / 2; // (Stage 550) what each square says of itself: two numbers, two squares a vec4
+const int LAY_BASE = STOOD_BASE + 3 + MAX_BODIES / 2; // (Stage 553) each body's signature before what lies in it moved, then its surroundings'
+const int BENT_BASE = LAY_BASE + MAX_BODIES / 2; // (Stage 564) each body's shape's tag before a slight move of its index, its surroundings' signature, and that as the scene before had it
+const int SQUARES_BASE = BENT_BASE + 3 * (MAX_BODIES / 4); // (Stage 550) what each square says of itself: two numbers, two squares a vec4
 const int FIELD_X = 16; // (Stage 313) a flame's field's grid: across its half width (lab/flame_field.hpp GRID_X)
 const int FIELD_Z = 48; // and up its height (GRID_Z)
 const int FIELD_HARMONICS = 3; // (Stage 314) its cycle's harmonics, their cosine's and sine's grids after its mean (HARMONICS)
@@ -122,6 +124,7 @@ struct Path {
 	float cover; // how much of the pixel a body covers
 	vec3 glow; // what hot solids emit, linear sRGB: for the key alone (the pass reads each body's glow at 1 nm)
 	vec4 key; // everything the pixel's colour depends on that can change
+	float key_lay; // (Stage 553) and as it was before what lies in its bodies moved (-1 and less: something else of them changed)
 	float key_own; // (Stage 518) its w before what its rays may reach beyond its own bodies was added
 	vec2 shape; // and of that, what its rays' ways depend on (Stage 33): its beams are kept while this is the same
 	// and what lies in the bodies it looks through, apart (Stage 33): now (x) and at the frame before (y); and the
@@ -1309,9 +1312,12 @@ bool hidden_at(int body, vec2 p) {
 	return hidden(body) || (in_panel(body) && hand_over(p)) || (of_view(body) && beyond_view(p));
 }
 
+float key_summed(float own, float looks, float shape, float shapes, float content) {
+	return own + 0.73 * looks + 0.61 * shape + 0.47 * shapes + 0.53 * content;
+}
 // a key's w with what its rays may reach: how it looks (its refractor's SET's z) and its shapes' signature
 float key_around(Path q, float looks, float shapes) {
-	return q.key_own + 0.73 * looks + 0.61 * q.shape.x + 0.47 * shapes + 0.53 * q.content.x;
+	return key_summed(q.key_own, looks, q.shape.x, shapes, q.content.x);
 }
 
 // (Stage 517) The shape tag of the vessel that bends a pixel's view (a whole number to 2^20, optics_scene's), with the range
@@ -1340,14 +1346,24 @@ float lift_place(vec2 p) {
 	turn = turn ^ (turn >> 16u);
 	return float(turn >> 8u) / 16777216.0;
 }
+float lift_first(vec2 p) {
+	return min(min(lift_place(vec2(p.x - 0.25, p.y - 0.25)), lift_place(vec2(p.x + 0.25, p.y - 0.25))), min(lift_place(vec2(p.x - 0.25, p.y + 0.25)), lift_place(vec2(p.x + 0.25, p.y + 0.25))));
+}
 float lifts_at(vec2 p, int tag, float share) {
 	if (share < 1.0) {
-		float first = min(min(lift_place(vec2(p.x - 0.25, p.y - 0.25)), lift_place(vec2(p.x + 0.25, p.y - 0.25))), min(lift_place(vec2(p.x - 0.25, p.y + 0.25)), lift_place(vec2(p.x + 0.25, p.y + 0.25))));
-		if (!(first < share)) {
+		if (!(lift_first(p) < share)) {
 			return float((tag + 63) % 64); // (the tag's six bits go round)
 		}
 	}
 	return float(tag);
+}
+
+// (Stage 564, GAME_SPEC §12.3 "A slight move of the rays") Whether p's tile has still to take up the last slight move of a
+// liquid's index, in the same order as a lift's: until its turn it is as it was before the move (its kept rays, its colour
+// as what it holds changes, its corrections), and a ray of it lands within OPTICS_BENT_TURN_PX of where it would.
+bool bent_waits(vec2 p) {
+	float waits = scene_vec(STOOD_BASE + 1).w;
+	return waits > 0.0 && !(lift_first(p) < 1.0 - waits);
 }
 
 Path path_of(vec2 p, float size) {
@@ -1363,6 +1379,9 @@ Path path_of(vec2 p, float size) {
 	q.glow = vec3(0.0);
 	q.key = vec4(0.0);
 	q.key_own = 0.0;
+	q.key_lay = 0.0;
+	vec2 own = vec2(0.0, 0.0); // (Stage 553: its own bodies' signatures, and as they were before what lies in them moved: one sum, each as the other)
+	bool lay = true;
 	q.shape = vec2(0.0, 0.0);
 	q.content = vec2(0.0, 0.0);
 	q.zone = vec2(1.0e30, -1.0e30);
@@ -1379,6 +1398,7 @@ Path path_of(vec2 p, float size) {
 	// the bodies of the pixel's square of the screen (the scene lists them: a pixel looks at no other)
 	int square = square_at(p);
 	int listed = int(scene_vec(square).x);
+	bool waits = bent_waits(p);
 	for (int k = 0; k < GRID_SLOTS; k++) {
 		if (k >= listed) {
 			break;
@@ -1425,7 +1445,10 @@ Path path_of(vec2 p, float size) {
 		q.cover = max(q.cover, l.cover);
 		vec4 ids = scene_vec(at + 4);
 		float w = 1.0 + 0.6180339887 * float(i);
-		q.key = q.key + vec4((l.depth_cm + 3.0 * l.haze + 0.29 * l.cover) * w, (l.solid + 7.0 * l.wall + 0.13 * l.glowing) * w, ids.x, ids.y * w);
+		q.key = q.key + vec4((l.depth_cm + 3.0 * l.haze + 0.29 * l.cover) * w, (l.solid + 7.0 * l.wall + 0.13 * l.glowing) * w, ids.x, 0.0);
+		float lay_was = scene_vec(LAY_BASE + i / 4)[i % 4];
+		own = vec2(own.x + ids.y * w, own.y + lay_was * w);
+		lay = lay && lay_was > -0.5;
 		// its temperature, where its light depends on it (Stage 46): in the long-wave, and in the visible from 500 K
 		float kelvin = body_kelvin(i);
 		float hottest = kelvin;
@@ -1439,11 +1462,14 @@ Path path_of(vec2 p, float size) {
 		}
 		// (its vec4s 7 and 8: the body's tags, and where what lies in it changed)
 		vec4 tags = shape_vec(i * SHAPE_BLOCK + 7);
+		float bent = waits ? scene_vec(BENT_BASE + i / 4)[i % 4] : -1.0; // (Stage 564)
 		vec4 changed = shape_vec(i * SHAPE_BLOCK + 8);
-		q.shape = vec2(q.shape.x + tags.x * w, q.shape.y);
+		q.shape = vec2(q.shape.x + (bent > -0.5 ? bent : tags.x) * w, q.shape.y);
 		q.content = vec2(q.content.x + tags.z * w, q.content.y + tags.w * w);
 		q.zone = vec2(min(q.zone.x, changed.x), max(q.zone.y, changed.y));
 	}
+	q.key.w = own.x;
+	q.key_lay = lay ? own.y : -1.0;
 	// what glows is a light in the pass (each body's glow at 1 nm); its colour is in the key so that a pixel shows it anew
 	q.key.y = q.key.y + 13.0 * q.back + 0.001 * (q.glow.x + 2.0 * q.glow.y + 3.0 * q.glow.z);
 	// and the range it is read in (Stage 46): its rays go other ways there
@@ -1485,7 +1511,8 @@ Path path_of(vec2 p, float size) {
 		// a pixel at rest was not told that its limits were lifted
 		q.key.x = q.key.x + 0.173 * lifts;
 #endif
-		q.shape = vec2(q.shape.x, shape_told(shape_vec(q.refractor * SHAPE_BLOCK + 7).y, band_range, lifts));
+		float around = waits ? scene_vec(BENT_BASE + MAX_BODIES / 4 + q.refractor / 4)[q.refractor % 4] : -1.0; // (Stage 564)
+		q.shape = vec2(q.shape.x, shape_told(around > -0.5 ? around : shape_vec(q.refractor * SHAPE_BLOCK + 7).y, band_range, lifts));
 		q.content = vec2(q.content.x + 1.37 * behind_changed.z, q.content.y + 1.37 * behind_changed.w);
 		q.zone = vec2(min(q.zone.x, behind_zone.x), max(q.zone.y, behind_zone.y));
 		q.key_own = q.key.w;
@@ -3057,7 +3084,8 @@ int inside_medium(int block, vec3 p) {
 	vec4 b6 = shape_vec(block + 6);
 	vec2 up = vec2(b3.x, b3.y);
 	float level = up.x * p.x + up.y * p.y;
-	if (b4.w > 0.5 && (level <= b5.z || (b5.w > 0.0 && level - b5.z <= b5.w && inside_cone(p, up, vec2(b6.z, b6.w), b6.x, b6.y, 1.0 - (level - b5.z) / b5.w)))) {
+	// (Stage 554: one grown into a block (b4's w over 1.5) lies to a level of its vessel's own, up its frame)
+	if (b4.w > 0.5 && ((b4.w > 1.5 ? p.y : level) <= b5.z || (b5.w > 0.0 && level - b5.z <= b5.w && inside_cone(p, up, vec2(b6.z, b6.w), b6.x, b6.y, 1.0 - (level - b5.z) / b5.w)))) {
 		return 4;
 	}
 	// (Stage 165) under its surface, where that is not level; a pool, within its footprint
@@ -3442,8 +3470,9 @@ vec2 inside_crossing(int block, vec3 o, vec3 u, float within) {
 	if (b3.z > 0.5 && abs(rising) > 1.0e-14) {
 		best = inside_nearer(block, o, u, (b3.w - level) / rising, 0.0, best);
 	}
-	if (b4.w > 0.5 && abs(rising) > 1.0e-14) {
-		best = inside_nearer(block, o, u, (b5.z - level) / rising, 1.0, best);
+	float over = b4.w > 1.5 ? u.y : rising; // (Stage 554: a block's top, across its vessel's axis)
+	if (b4.w > 0.5 && abs(over) > 1.0e-14) {
+		best = inside_nearer(block, o, u, (b5.z - (b4.w > 1.5 ? o.y : level)) / over, 1.0, best);
 	}
 	if (b3.z > 0.5 && abs(rising) > 1.0e-14) { // (Stage 485)
 		vec4 a = shape_vec(block + 15);
@@ -5594,7 +5623,7 @@ float stratum_of(int body, vec3 p) {
 	float x = (pivot.x + (p.x - pivot.x) * c + (p.y - pivot.y) * sn - (rect.x + rect.z * 0.5)) * cm;
 	float y = (rect.y + rect.w - (pivot.y - (p.x - pivot.x) * sn + (p.y - pivot.y) * c)) * cm;
 	vec4 up = shape_vec(block + 3);
-	float level = up.x * x + up.y * y;
+	float level = shape_vec(block + 4).w > 1.5 ? y : up.x * x + up.y * y; // (Stage 554: a block's, of its own frame)
 	// (Stage 485) a slab it came to the face of, from over it or from under it
 	int slab = max(slab_at(block, level - 2.0e-3), slab_at(block, level + 2.0e-3));
 	if (slab >= 0) {
@@ -6324,6 +6353,9 @@ float stood_before(Path q) {
 		return 0.0;
 	}
 	float was = scene_vec(STOOD_BASE + 3 + q.refractor / 4)[q.refractor % 4];
+	if (bent_waits(vec2(q.x, q.y)) && scene_vec(BENT_BASE + MAX_BODIES / 4 + q.refractor / 4)[q.refractor % 4] > -0.5) {
+		was = scene_vec(BENT_BASE + MAX_BODIES / 2 + q.refractor / 4)[q.refractor % 4]; // (Stage 564)
+	}
 	if (was < -0.5) {
 		return NONE_STOOD; // (the scene before had other bodies, or was another view)
 	}
@@ -9083,12 +9115,97 @@ bool record_stands(Path q, vec4 head, float pixel) {
 	return true;
 }
 
+// Whether a record (its head, `head`: one that stands) holds through a change of what lies in the bodies its pixel looks
+// through: 1, its rays pass none of the rows that changed, and its beams are said to be for what lies there now; 2, they do,
+// or a change was missed; 0, they do not and a beam's rays part (Stage 542: not where no row changed), nothing written.
+int record_lies(Path q, vec4 head) {
+	if (kept_vec(kept_slot + 1 + 22).z == q.content.x) {
+		return 1;
+	}
+	float lo = 1.0e30;
+	float hi = -1.0e30;
+	bool parted = false;
+	for (int i = 0; i < KEPT_MOST; i++) {
+		if (i >= int(head.w)) {
+			break;
+		}
+		vec4 passed = kept_vec(kept_slot + 1 + i * KEPT_BEAM + 22);
+		lo = min(lo, passed.x);
+		hi = max(hi, passed.y);
+		float kind = kept_vec(kept_slot + 1 + i * KEPT_BEAM).w;
+		parted = parted || (q.zone.x <= q.zone.y && kind - (kind > 7.5 ? 8.0 : 0.0) < 3.5);
+	}
+	float beside = 1.0 + 0.25 * max(hi - lo, 0.0);
+	if (kept_vec(kept_slot + 1 + 22).z != q.content.y || !(hi < lo || hi + beside < q.zone.x || lo - beside > q.zone.y)) {
+		return 2;
+	}
+	if (parted) {
+		return 0;
+	}
+	for (int i = 0; i < KEPT_MOST; i++) {
+		if (i >= int(head.w)) {
+			break;
+		}
+		vec4 passed = kept_vec(kept_slot + 1 + i * KEPT_BEAM + 22);
+		kept_put(kept_slot + 1 + i * KEPT_BEAM + 22, vec4(passed.x, passed.y, q.content.x, passed.w));
+	}
+	return 1;
+}
+
+// whether the light a record's beams keep as light (its legs', Stage 281) is of bodies that look as they did
+bool record_lit(vec4 head) {
+	for (int i = 0; i < KEPT_MOST; i++) {
+		if (i >= int(head.w)) {
+			break;
+		}
+		int at = kept_slot + 1 + i * KEPT_BEAM;
+		vec4 guard = guard_unpack(kept_vec(at + 22).w, kept_vec(at + 20).y);
+		if (guard.x < -0.5 || (guard.x > 0.5 && guard_tag(guard) != kept_vec(at + 21).w)) {
+			return false;
+		}
+	}
+	return true;
+}
+
+// (Stage 553, GAME_SPEC §12.3 "A level that moves") Whether all that has changed for a pixel whose key was `key` is where
+// what lies in the bodies it looks through lies (a level creeping up its vessel), and its record's rays pass none of the rows
+// that changed: what it shows is what it would show, and it goes on under the key of now.
+#ifndef OPTICS_LAY
+#define OPTICS_LAY 1 // (0: none goes on so, for timing; 2: its self-test on the CPU, the rows not asked)
+#endif
+bool lay_stood(Path q, vec4 key) {
+	if (OPTICS_LAY == 0) {
+		return false;
+	}
+	float looks = scene_vec(LAY_BASE + MAX_BODIES / 4 + q.refractor / 4)[q.refractor % 4];
+	if (q.key_lay < -0.5 || looks < -0.5 || q.content.x == q.content.y) {
+		return false;
+	}
+	if (key.w != key_summed(q.key_lay, looks, q.shape.x, q.shape.y, q.content.y) && key.w != key_summed(q.key_lay, looks, q.shape.x, stood_before(q), q.content.y)) {
+		return false;
+	}
+	vec4 head = kept_vec(kept_slot);
+	if (!record_stands(q, head, floor(q.x) + 1920.0 * floor(q.y)) || !record_lit(head)) {
+		return false;
+	}
+	bool stands = record_lies(q, head) == 1 || OPTICS_LAY == 2;
+#ifdef OPTICS_LAY_HOOK
+	if (stands) {
+		OPTICS_LAY_HOOK();
+	}
+#endif
+	return stands;
+}
+
 // (Stage 518) The key a pixel's state goes on under: its own; or, where that is the key the scene before gave it (what its
 // rays may reach moved, and looks as it did: a vessel carried across the bench) and its record stands, the key of now: what
 // it shows is what it would show, and it is as settled as it was.
 vec4 key_stood(Path q, vec4 key) {
 	if (q.refractor < 0 || kept_slot < 0 || key.x != q.key.x || key.y != q.key.y || key.z != q.key.z || key.w == q.key.w) {
 		return key;
+	}
+	if (lay_stood(q, key)) {
+		return q.key;
 	}
 	float looks = scene_vec(STOOD_BASE + 3 + MAX_BODIES / 4 + q.refractor / 4)[q.refractor % 4];
 	if (looks < -0.5 || key.w != key_around(q, looks, stood_before(q)) || !record_stands(q, kept_vec(kept_slot), floor(q.x) + 1920.0 * floor(q.y))) {
@@ -9997,36 +10114,7 @@ int record_waits(Path q, vec4 key) {
 	// they are (its rays moved), where a change was missed, or where a beam's rays part (held, it is taken as traced: its
 	// history starts again, which is its step's to do; Stage 542: not where no row changed), nothing is written and it is
 	// stepped now.
-	if (kept_vec(kept_slot + 1 + 22).z != q.content.x) {
-		float lo = 1.0e30;
-		float hi = -1.0e30;
-		bool parted = false;
-		for (int i = 0; i < KEPT_MOST; i++) {
-			if (i >= int(head.w)) {
-				break;
-			}
-			vec4 passed = kept_vec(kept_slot + 1 + i * KEPT_BEAM + 22);
-			lo = min(lo, passed.x);
-			hi = max(hi, passed.y);
-			float kind = kept_vec(kept_slot + 1 + i * KEPT_BEAM).w;
-			parted = parted || (q.zone.x <= q.zone.y && kind - (kind > 7.5 ? 8.0 : 0.0) < 3.5);
-		}
-		float beside = 1.0 + 0.25 * max(hi - lo, 0.0);
-		if (kept_vec(kept_slot + 1 + 22).z != q.content.y || !(hi < lo || hi + beside < q.zone.x || lo - beside > q.zone.y)) {
-			return 2;
-		}
-		if (parted) {
-			return 0;
-		}
-		for (int i = 0; i < KEPT_MOST; i++) {
-			if (i >= int(head.w)) {
-				break;
-			}
-			vec4 passed = kept_vec(kept_slot + 1 + i * KEPT_BEAM + 22);
-			kept_put(kept_slot + 1 + i * KEPT_BEAM + 22, vec4(passed.x, passed.y, q.content.x, passed.w));
-		}
-	}
-	return 1;
+	return record_lies(q, head);
 }
 bool colour_waits(Path q, vec4 key) {
 	return record_waits(q, key) == 1;
@@ -10082,6 +10170,19 @@ uint squares_told(vec2 lo, vec2 hi) {
 	told = (told ^ uint(int(OPTICS_LIFT_SHARE * 1048576.0))) * 16777619u;
 	told = told ^ (told >> 15u);
 #endif
+	// (Stage 564) and whether it has taken up the last slight move of the rays, and the tiles over it and to its left, whose
+	// corners it shares
+	if (scene_vec(STOOD_BASE + 1).w > 0.0) {
+		for (int k = 0; k < 4; k++) {
+			vec2 tile = vec2(lo.x + 0.5 - float(BATCH_TILE_X * (k - 2 * (k / 2))), lo.y + 0.5 - float(BATCH_TILE_Y * (k / 2)));
+			told = (told ^ (lift_place(tile) < 1.0 - scene_vec(STOOD_BASE + 1).w ? 5u : 3u)) * 16777619u;
+		}
+	} else {
+		for (int k = 0; k < 4; k++) {
+			told = (told ^ 5u) * 16777619u;
+		}
+	}
+	told = told ^ (told >> 15u);
 	return told == 0u ? 1u : told;
 }
 // the tile (BATCH_TILE) pixel p is in

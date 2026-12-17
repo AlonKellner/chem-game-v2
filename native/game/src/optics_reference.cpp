@@ -387,6 +387,7 @@ void build(Built &out, int body, int core, double nm, double z_axis) {
 		inside.vortex_across = block[17];
 		inside.vortex_deep = block[18];
 		inside.solid = block[19] > 0.5;
+		inside.block = block[19] > 1.5;
 		inside.vortex_x = block[20];
 		inside.vortex_y = block[21];
 		inside.solid_level = block[22];
@@ -2353,6 +2354,7 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	f.turns_unforeseen = turns_unforeseen_;
 	f.rest = rest_;
 	f.rest_blind = rest_blind_;
+	f.lay = lay_;
 	f.kept = static_cast<double>(changed_kept_);
 	f.moved_kept = static_cast<double>(moved_kept_);
 	f.asked = asked_;
@@ -2385,6 +2387,7 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	moved_kept_ = std::max(static_cast<int64_t>(moved_), moved_kept_ - moved_kept_ / 8);
 	moved_waiting_ = f.moved_waiting;
 	rested_ = f.rested;
+	laid_ = f.laid;
 	++frame_;
 }
 
@@ -2430,6 +2433,10 @@ bool OpticsFrames::kept_fresh(const OpticsScene &scene, int x, int y, bool &hold
 
 bool OpticsFrames::walls_fresh(const OpticsScene &scene, int x, int y, bool &holds) const {
 	return core_->walls_fresh(scene, x, y, holds);
+}
+
+bool OpticsFrames::went_on_fresh(const OpticsScene &scene, int x, int y, bool &holds) const {
+	return core_->went_on_fresh(scene, x, y, holds);
 }
 
 void OpticsFrames::corrupt_walls(const OpticsScene &scene, int x, int y, int how) {
@@ -2652,6 +2659,55 @@ std::string check_O46(const OpticsScene &before, const OpticsScene &now, int ste
 	return "";
 }
 
+std::string check_O49(const OpticsScene &before, const OpticsScene &now, int step, int64_t *turned) {
+	if (!shader::ready(before) || !shader::ready(now)) {
+		return "O49: the scene is not ready";
+	}
+	struct Looked {
+		bool waits;
+		double x, y;
+	};
+	const auto row_of = [&](const OpticsScene &scene, int y) {
+		const shader::Use use(scene, true);
+		std::vector<Looked> row;
+		for (int x = step / 2; x < 1920; x += step) {
+			const shader::vec2 p(x + 0.5, y + 0.5);
+			const shader::Path q = shader::path_of(p, 1.0);
+			row.push_back({ shader::bent_waits(p), shader::to_double(q.shape.x), shader::to_double(q.shape.y) });
+		}
+		return row;
+	};
+	const bool begun = now.bent_waits >= 1.0;
+	int64_t count = 0;
+	char buffer[240];
+	for (int y = step / 2; y < 1080; y += step) {
+		const std::vector<Looked> was = row_of(before, y), is = row_of(now, y);
+		for (size_t k = 0; k < is.size(); ++k) {
+			const int x = static_cast<int>(k) * step + step / 2;
+			const bool same = is[k].x == was[k].x && is[k].y == was[k].y, turn = was[k].waits && !is[k].waits;
+			if (is[k].waits && !was[k].waits && !begun) {
+				std::snprintf(buffer, sizeof buffer, "O49: pixel (%d, %d) had taken the move up and waits for it again", x, y);
+				return buffer;
+			}
+			if (!same && !turn) {
+				std::snprintf(buffer, sizeof buffer, "O49: pixel (%d, %d) is told of a slight move of the rays and it is not its tile's turn", x, y);
+				return buffer;
+			}
+			count += same ? 0 : 1;
+		}
+	}
+	// (a tile's pixels of the sample: the turns are the tiles')
+	const double whole = static_cast<double>(step) * step, tile = std::max(1.0, static_cast<double>(BATCH_TILE_X) / step) * std::max(1.0, static_cast<double>(BATCH_TILE_Y) / step);
+	if (static_cast<double>(count) > 1.5 * OPTICS_BENT_A_FRAME / whole + 8.0 * tile) {
+		std::snprintf(buffer, sizeof buffer, "O49: %lld pixels of the sample told of a slight move in a frame that has room for %.0f", static_cast<long long>(count), OPTICS_BENT_A_FRAME / whole);
+		return buffer;
+	}
+	if (turned != nullptr) {
+		*turned = count;
+	}
+	return "";
+}
+
 std::string check_O42(const OpticsFrames &frames, int64_t kept_before, int64_t moved_before) {
 	char buffer[240];
 	const int most = optics_colour_stride_most();
@@ -2721,6 +2777,28 @@ std::string check_O37(const OpticsFrames &whole, const OpticsFrames &apart, cons
 				return buffer;
 			}
 		}
+	}
+	return "";
+}
+
+std::string check_O48(const OpticsFrames &frames, const OpticsScene &scene, int x0, int y0, int x1, int y1, int step, int64_t *held) {
+	if (!shader::ready(scene)) {
+		return "O48: the scene is not ready";
+	}
+	int64_t count = 0;
+	for (int y = y0; y < y1; y += step) {
+		for (int x = x0; x < x1; x += step) {
+			bool holds = false;
+			if (!frames.went_on_fresh(scene, x, y, holds)) {
+				char buffer[200];
+				std::snprintf(buffer, sizeof buffer, "O48: pixel (%d, %d) went on as it was and does not show what it would were it read again", x, y);
+				return buffer;
+			}
+			count += holds ? 1 : 0;
+		}
+	}
+	if (held != nullptr) {
+		*held = count;
 	}
 	return "";
 }

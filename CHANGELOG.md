@@ -6,6 +6,41 @@
   that plays each experiment by keyboard speeds the clock up in a long wait, as a person would: the solubility play passed
   main's sanitizer limit of 15 minutes since Stage 514.
 
+## 0.564.0 (2026-12-17, Stage 564; the slow single frames of a close view)
+
+- `docs/TDD_564_SLIGHT_MOVES.md` (GAME_SPEC §12.3, §18 O43, O49; T-REN-ZOOM-14, R-GPU-5). The lab is as it was: every digest,
+  record and session.
+  - **The divider's column seen six times closer takes 7.4 ms a frame from 12**, its worst frame 9 from 21. The worst frame of fizz is
+    16 ms from 29, of Charles's flask 14 from 17.
+  - A liquid that bends light a little more or less than it did is taken up by the screen in turns, never more than a pixel from what
+    is there (four in a thin front between two liquids).
+  - A liquid whose colour alone changes has no ray traced again.
+
+## 0.561.2 (2026-12-17, Stage 553; a close view of what fizzes, boils or dries)
+
+- `docs/TDD_553_A_LEVEL_THAT_MOVES.md` (GAME_SPEC §12.3, §18 O43, O48; T-REN-ZOOM-13, R-GPU-5). The lab is as it was: every digest,
+  record and session.
+  - **A vessel that changes at every step takes less of the GPU seen close**: at 6x fizz 18 ms from 25, Charles's flask 10 from 21, the
+    mountain's 19 from 24, the divider 20 from 25; at 2.4x fizz 11 from 17, the mountain's 7 from 14 (the governor off).
+  - A level that creeps colours again only the pixels whose rays cross the rows it moved over.
+  - A hot wall's glow, how far up bubbles last and a column's colours running into each other are drawn anew once the change could be seen.
+
+## 0.561.1 (2026-12-17, Stage 554; what freezes solid is a block)
+
+- `docs/TDD_554_A_BLOCK.md` (T-LIQ-21; GAME_SPEC §11 "What grows in a bed's pores fills them").
+  - A tube of liquid frozen through stands as tall as its solid, level and white. It stood nearly twice as tall, as a heap of
+    loose grains.
+  - It stays in its tube when tipped, and turns with it. It poured like a powder before.
+  - Solids tipped in, rained down or poured are heaps, as they were.
+  - No instrument reads otherwise in any experiment, within its resolution.
+
+## 0.561.0 (2026-12-17, Stage 561; sealed vessels cost less)
+
+- `docs/TDD_561_SEALED_PAIRS.md` (GAME_SPEC §6, §10). The lab is as it was: every digest, record and session.
+  - **The bell jar takes 40 % less computing, Torricelli 16 %, the vacuum pump 6 %.**
+  - Two sealed vessels' common pressure is found in five or six measures, where it took thirty.
+  - A solution's volume of mixing is kept for the same solution, where each measure worked it out again.
+
 ## 0.558.0 (2026-12-17, Stage 558; a solution spun to its gradient: sugar weighed, ethanol rising)
 
 - `docs/TDD_558_SPUN_SOLUTIONS.md` (GAME_SPEC §6 What is dissolved in a field, §12.3 A solution's index, §13 The notebook, §20;

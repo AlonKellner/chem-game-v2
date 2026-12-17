@@ -941,6 +941,12 @@
         "floc_m": {
           "type": "string"
         },
+        "grown": {
+          "type": "string"
+        },
+        "grown_m3": {
+          "type": "string"
+        },
         "falling": {
           "type": "array",
           "items": {
