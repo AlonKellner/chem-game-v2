@@ -49,11 +49,11 @@ public:
 	// (Stage 511) frames kept raise the budget only where the pixels asked for this share of it: one kept while nothing
 	// was spent says nothing of what a frame that spends it would cost
 	static constexpr double SPENT = 0.8;
-	// (Stage 559) how far behind the display the frames are, in refreshes, before a late one is a miss: a display keeps a
-	// frame or two in hand, so one 11 ms long with one of 5 beside it misses no refresh, and fizz's waiting is such pairs at
-	// any budget; counted as misses, its cuts were judged by that noise and taken back, and its budget wandered up to where
-	// its bubbles' bursts did miss (37 of its 218 half seconds stuttering; none at half that budget)
-	static constexpr double BEHIND = 0.5;
+	// (Stage 559) a late frame within half a refresh of its target is a miss only where the frame on neither side of it makes
+	// it up: a display keeps a frame or two in hand, so one 11 ms long with one of 5 beside it misses no refresh, and fizz's
+	// waiting is such pairs at any budget; counted as misses, its cuts were judged by that noise and taken back, and its
+	// budget wandered up to where it did miss (37 of its 218 half seconds stuttering; none at half that budget)
+	static constexpr double UNSURE = 1.5;
 	// (Stage 559) a budget raised and missed at is known to fail: raises come as quickly as ever up to this share of it, and
 	// past it after a wait doubled at each failure, to this many frames (eight seconds: a trial costs a stutter, and what
 	// it could buy is a quicker settling)
@@ -63,6 +63,9 @@ public:
 	// WINDOW: LOST of them in the last LOST_FRAMES (a second) lower it, by the least cut
 	static constexpr int LOST_FRAMES = 120;
 	static constexpr double LOST = 2.5;
+	// such cuts are judged together, one being too small to tell: once they come to LEAK_CUT of the budget and refreshes are
+	// lost at over LEAK_LESS of the rate they were, they bought nothing (a display of 115 Hz, the host's own time) and are taken back
+	static constexpr double LEAK_CUT = 0.75, LEAK_LESS = 0.5;
 
 	// The tunables, for the check's self-tests (O34): a governor made wrong on purpose.
 	struct Rules {
@@ -127,14 +130,17 @@ private:
 	bool cut_since_raise_ = false;
 	// the cut being judged: the budget before it, the frames that missed before it, the frames since
 	bool judging_ = false;
-	double behind_ms_ = 0.0; // (Stage 559) how long the frames are behind the display: what late ones took, less what short ones gave back
+	double last_ms_ = 0.0; // (Stage 559) the frame before
+	bool unsure_ = false; // and whether it is a miss unless this one makes it up
 	bool after_late_[JUDGE_SKIP + PROBE_FRAMES] = {}; // (Stage 559) whether each of a judgement's frames missed
 	double before_mean_ms_ = 0.0; // (Stage 559) the window's mean before the cut, kept frames and missed
+	double failed_reach_ = 0.0; // what a frame could reach then
 	double failed_ = 0.0, good_ = 0.0; // (Stage 559) the budget a raise missed at (0: none known), the one before the last raise
 	int failed_wait_ = RAISE_AFTER, since_failed_ = 0; // the wait before it is tried again, the frames kept toward that
 	void failed_reset();
 	double lost_[LOST_FRAMES] = {}; // each frame's refreshes over its own, since the last change of the budget
 	int losts_ = 0;
+	double leak_from_ = 0.0, leak_rate_ = 0.0; // the budget before the first of such cuts (0: none), and the refreshes lost a frame then
 	double before_points_ = 0.0, before_ms_ = 0.0, cut_ = 1.0, reach_ms_ = 0.0, cut_cpu_ms_ = 0.0;
 	// (Stage 293) the raise being judged is a probe's (`judging_` too); the misses no cut answered since the last kept
 	// frame or cut, and their sum

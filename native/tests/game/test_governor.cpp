@@ -562,6 +562,15 @@ TEST_CASE("governor: O34 on a display: bursts of heavy frames among light ones m
 	}
 }
 
+TEST_CASE("governor: O34 where refreshes are lost a few in a hundred whatever the budget: what the one-second count cut is taken back (Stage 559)") {
+	// (a display of 115 Hz, 8.7 ms a frame; the host's own 9.0; on a display 9.0 of the GPU's: one refresh in twelve)
+	CHECK(lab::check_governor(lab::Governor(CEILING), 8.7, 0.0, 1.5, 6000, 600) == "");
+	CHECK(lab::check_governor(lab::Governor(CEILING), 9.0, 0.0, 1.5, 6000, 600) == "");
+	const lab::Paced p = lab::paced(lab::Governor(CEILING), 9.0, 0.0, 1.5, 1, 1, 5.0);
+	MESSAGE("a mean budget of " << p.points);
+	CHECK(p.points > 0.6 * CEILING);
+}
+
 TEST_CASE("governor: O34's self-test on a display: it fires on Stage 511's rule, its late frames each a miss, its cuts judged by how long a missed frame is and what failed tried again within a second; and on a budget held too low (Stage 559)") {
 	lab::Governor::Rules each;
 	each.by_refresh = each.by_mean = each.remembers = false;

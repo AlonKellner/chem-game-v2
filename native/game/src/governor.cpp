@@ -58,18 +58,28 @@ double Governor::frame(double frame_ms, double cpu_ms, double load, double asked
 	// tubes seen close: a scene composed in 10 ms, the frame 60 to 100 ms of passes, which Stage 187's rule left at
 	// the ceiling)
 	const double reach = rules_.cpu_holds && !rules_.cpu_blocks ? std::max(target_ms_, cpu_ms) : target_ms_;
-	// (Stage 559) a miss is a late frame with the display behind: by half a refresh or more once it is counted. A frame in
-	// time takes back what it was short by, and at least half of what is owed (a refresh lost is lost once: at a display's
-	// pace no frame is short, and the next late one, seconds after, is no second miss)
-	const double late = frame_ms - reach * SLACK;
-	behind_ms_ = late > 0.0 ? std::min(behind_ms_ + late, reach) : std::clamp(behind_ms_ + frame_ms - reach, 0.0, 0.5 * behind_ms_);
-	const bool missed = late > 0.0 && (!rules_.by_refresh || behind_ms_ >= BEHIND * reach);
+	// (Stage 559) a frame a little late is told by the ones beside it: made up by the one before, or by the one after (so it is
+	// counted a frame later, `missed_ms` long)
+	const double most = reach * SLACK;
+	bool missed = frame_ms > most;
+	double missed_ms = frame_ms;
+	if (rules_.by_refresh) {
+		const bool before = unsure_ && 0.5 * (last_ms_ + frame_ms) > most;
+		const bool surely = frame_ms > UNSURE * most;
+		unsure_ = missed && !surely && 0.5 * (last_ms_ + frame_ms) > most;
+		missed = surely || before;
+		missed_ms = surely ? frame_ms : last_ms_;
+		last_ms_ = frame_ms;
+	}
 	// (Stage 511) A view still arriving (its pixels traced a share a frame) is a load of its own: most of its frame is
 	// those beams and few of its pixels ask yet. A cut made in its last frames was judged on the settling's first, dearer
 	// by themselves: it seemed to have bought nothing, was taken back and held 120 frames (the tubes come to 6x: 67,000 to
 	// 120,000 points and 12 to 25 ms a frame where 25,000 keep 8.6). Its frames that miss lower the budget, and nothing is
 	// judged, held or raised by them.
 	arriving = arriving && rules_.by_arrival;
+	if (failed_ > 0.0 && reach > SLACK * failed_reach_) {
+		failed_reset(); // (Stage 559: the CPU holds the frame now; what rays it has room for is not what failed)
+	}
 	if (arriving) {
 		if (probing_) {
 			points_ = before_points_;
@@ -92,7 +102,7 @@ double Governor::frame(double frame_ms, double cpu_ms, double load, double asked
 		// change are the budget's before it (the GPU a frame or two behind), not judged
 		after_past_[afters_] = frame_ms - std::min(cpu_ms, frame_ms); // (Stage 303: a cut's too, where its frames came down to their CPU's part)
 		after_late_[afters_] = missed;
-		after_[afters_] = probing_ ? after_past_[afters_] : frame_ms;
+		after_[afters_] = probing_ ? after_past_[afters_] : missed ? missed_ms : frame_ms;
 		++afters_;
 		if (afters_ >= JUDGE_SKIP + PROBE_FRAMES) {
 			judge();
@@ -102,7 +112,7 @@ double Governor::frame(double frame_ms, double cpu_ms, double load, double asked
 	// (Stage 216) each frame into the window: a GPU's miss, or not (a frame kept, the CPU's, one while held)
 	const auto remember = [&](bool gpu_missed) {
 		recent_missed_[recent_at_] = gpu_missed;
-		recent_ms_[recent_at_] = frame_ms;
+		recent_ms_[recent_at_] = gpu_missed ? missed_ms : frame_ms;
 		recent_at_ = (recent_at_ + 1) % WINDOW;
 	};
 	// (Stage 293) a frame no cut answers (kept, or a miss held or at the floor): counted toward a raise; where any of them
@@ -217,9 +227,30 @@ double Governor::frame(double frame_ms, double cpu_ms, double load, double asked
 	for (int k = 0; k < std::min(losts_, LOST_FRAMES); ++k) {
 		lost += lost_[k];
 	}
-	const bool leaks = rules_.remembers && counted < MISSES && lost >= LOST;
+	// (where the CPU's part is over the target refreshes are lost at any budget)
+	const bool leaks = rules_.remembers && counted < MISSES && cpu_ms <= target_ms_ && lost >= LOST;
 	if (counted < MISSES && !leaks) {
 		return points_;
+	}
+	if (leaks) {
+		const double rate = lost / std::min(losts_, LOST_FRAMES);
+		if (leak_from_ <= points_) {
+			leak_from_ = points_;
+			leak_rate_ = rate;
+		} else if (points_ <= LEAK_CUT * leak_from_) {
+			const bool bought = rate < LEAK_LESS * leak_rate_;
+			const double from = leak_from_;
+			leak_from_ = 0.0;
+			if (!bought) {
+				points_ = from;
+				hold_ = HOLD;
+				hold_ms_ = reach;
+				misses_ = 0;
+				failed_reset();
+				forget();
+				return points_;
+			}
+		}
 	}
 	miss_ms_ = sum / counted;
 	double all = 0.0;
@@ -230,7 +261,7 @@ double Governor::frame(double frame_ms, double cpu_ms, double load, double asked
 	}
 	misses_ = 0;
 	forget();
-	const double cut = leaks ? MOST_CUT : std::clamp(reach / frame_ms, LEAST_CUT, MOST_CUT);
+	const double cut = leaks ? MOST_CUT : std::clamp(reach / missed_ms, LEAST_CUT, MOST_CUT);
 	const double was = points_;
 	points_ = std::max(FLOOR, points_ * cut);
 	// (Stage 559) a raise that missed: back to the budget before it, which kept (a missed frame is a refresh over on a display
@@ -239,6 +270,7 @@ double Governor::frame(double frame_ms, double cpu_ms, double load, double asked
 	bool known = false; // (back to a budget that kept: nothing to judge)
 	if (rules_.remembers) {
 		failed_ = was;
+		failed_reach_ = reach;
 		since_failed_ = 0;
 		if (good_ > 0.0 && good_ < was && since_raise_ <= LOST_FRAMES) {
 			failed_wait_ = std::min(2 * failed_wait_, FAILED_WAIT_MOST);
@@ -295,6 +327,7 @@ void Governor::failed_reset() {
 	failed_ = good_ = 0.0;
 	failed_wait_ = rules_.raise_after;
 	since_failed_ = 0;
+	leak_from_ = 0.0;
 }
 
 void Governor::calm_reset() {
@@ -403,7 +436,7 @@ std::string check_governor(Governor governor, double base_ms, double per_k, doub
 	const double best = per_k > 0.0 ? std::clamp((target * Governor::SLACK - base_ms) * 1000.0 / per_k, Governor::FLOOR, ceiling) : ceiling;
 	const bool can = cost(Governor::FLOOR) <= target * Governor::SLACK;
 	int kept = 0, counted = 0, fallen = 0;
-	double behind = 0.0; // (Stage 559: a late frame the one beside it makes up, on a display with a frame in hand, is kept)
+	double last = 0.0; // (Stage 559: a late frame the one beside it makes up, on a display with a frame in hand, is kept)
 	double spent = 0.0, frames_ms = 0.0, after_heavy = 0.0;
 	double points = governor.points();
 	char why[256];
@@ -426,8 +459,8 @@ std::string check_governor(Governor governor, double base_ms, double per_k, doub
 		}
 		if (i >= settle) {
 			++counted;
-			behind = ms > target * Governor::SLACK ? std::min(behind + ms - target * Governor::SLACK, target) : std::clamp(behind + ms - target, 0.0, 0.5 * behind);
-			kept += ms <= target * Governor::SLACK || behind < Governor::BEHIND * target ? 1 : 0;
+			kept += ms <= target * Governor::SLACK || (ms <= Governor::UNSURE * target * Governor::SLACK && 0.5 * (ms + last) <= target * Governor::SLACK) ? 1 : 0;
+			last = ms;
 			spent += points;
 			frames_ms += ms;
 		}
