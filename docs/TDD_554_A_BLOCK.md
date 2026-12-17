@@ -1,0 +1,78 @@
+# TDD 554: what freezes solid is a block (Stage 554)
+
+T-LIQ-21 (`docs/roadmap/ROADMAP.md`), the user's, 2026-12-16; GAME_SPEC §11. It follows Stage 532, which made every liquid
+freeze, and Stages 500, 509, 513 and 522, which gave each deposit a packing and sizes of its own.
+
+**In short:** every solid lies as a heap, half of it gaps. So 10 mL of liquid stands 18 mL tall once it has frozen, as
+loose grains that can be poured. What freezes should fill the gaps it freezes in, end as tall as its solid is, and stay
+put when its vessel is tipped.
+
+## 1. The law
+
+**What grows in a bed's pores fills them.** A solid that comes out of the liquid it lies in (frozen or crystallized)
+falls as a heap while there is liquid over the bed. Once the bed reaches the liquid's surface there is nowhere higher to
+grow: what comes out after that goes into the pores. The bed's bulk stays, and the share of it that is solid rises.
+
+| As 10 mL freezes | Bed's bulk | Solid share |
+|---|---|---|
+| A quarter frozen | 5 mL, liquid over it | 0.5 |
+| Half frozen | 10 mL, up to the surface | 0.5 |
+| Three quarters | 10 mL | 0.75 |
+| All of it | 10 mL | 1 |
+
+(Leaving out that the solid takes a little less or more room than its liquid.)
+
+- **One law, not freezing's own.** A salt boiled down to dryness follows it too. It moves little there: the last of a
+  saturated brine adds some 0.04 to the share.
+- **What is tipped in or rains down is a heap,** as now. Only what grew where it lies fills pores.
+- **It stays.** Liquid drained off leaves the share as it was. What melts or dissolves takes its part of the bulk with it.
+- **Floating too.** Ice grows from the surface down, and by the same law.
+
+**When it is a block.** Loose grains fill at most 0.64 of their room (Scott and Kilgour 1969, spheres shaken down). Over
+that, they can only have grown into one another. So a bed over 0.64 is a block: it neither pours nor slumps. No number is
+made up, and no species is named. The source is read and its row verified before the number is used.
+
+## 2. Scope
+
+**In:**
+
+1. The share's law, for what lies on the floor and for what floats, carried from one to the other.
+2. A block does not pour and no stirrer lifts it. Liquid over it pours as over any bed.
+3. Its height and look: as tall as its solid. Light is turned aside in a bed at its pores, so a block without any is
+   clearer than its heap was.
+4. Heat through it: a bed's conductivity is taken at a heap's half today. It is read at the bed's own share.
+5. Tipped, a block is drawn as it froze, turned with its vessel.
+
+**Out:**
+
+- A block sliding or falling out of its vessel, and breaking up.
+- Glass cracked by ice, and a tube or a pipe stopped by it.
+- A lump set out whole (an ice cube, a metal): as now.
+
+## 3. The risks, looked at first
+
+- **About thirty places take a heap's half as the most a bed can be.** Most scale a bulk by the share and only clamp it at
+  a half. Each is read, and either lifted or left with its reason here.
+- **The tipped picture (2.5)** may need a second plane in the per-pixel source, beside the liquid's. If that costs GPU time
+  in pictures without a block, it is left out and said so to the user first.
+- **Heat (2.4)** may move the freezing experiments' readings. Any reading beyond its instrument's resolution is shown to
+  the user before its record is made again.
+
+## 4. Tests
+
+- 10 mL frozen in a tube stands as tall as its solid, within 2 %; cyclohexane (sinks) and water (floats).
+- The bed's bulk never jumps from one step to the next, freezing or melting, at short and long steps alike.
+- The same solids tipped in stand as a heap and pour. A block tipped to the full pours nothing, and its liquid does.
+- Saved half frozen and loaded, it goes on as it would have.
+- A property over every deposit: its share is over nought and no more than one, and over a heap's half only where it grew.
+
+## 5. Phases
+
+| Phase | What | State |
+|---|---|---|
+| A | Scope | done |
+| B | The law, its source, the saved state | |
+| C | Pouring and stirring | |
+| D | The picture: height, look, tipped | |
+| E | Heat through a bed at its own share | |
+| F | Records, documents, the look | |
