@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-17, Stage 561; sealed vessels cost less)
+## 0.561.0 (2026-12-17, Stage 561; sealed vessels cost less)
 
 - `docs/TDD_561_SEALED_PAIRS.md` (GAME_SPEC §6, §10). The lab is as it was: every digest, record and session.
   - **The bell jar takes 40 % less computing, Torricelli 16 %, the vacuum pump 6 %.**
