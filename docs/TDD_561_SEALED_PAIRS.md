@@ -53,5 +53,5 @@ The second change alone takes alum from 1,672 to 1,641 over its whole play, and 
 | P1 | The profiles | done |
 | P2 | The two changes, digest for digest on five experiments | done |
 | P3 | The test | done |
-| P4 | Every experiment against its record; ASan; the gate | |
+| P4 | Every experiment against its record (84 with one, digest for digest, on Linux); ASan; the gate, on main at Stage 555 | the first two done |
 | P5 | The user's sign-off | |
