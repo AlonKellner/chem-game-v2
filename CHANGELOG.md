@@ -10,6 +10,11 @@
   - **It burns off**: glass or porcelain over some 500 C loses it to the room's air as carbon dioxide, in hours; at 600 C in
     minutes. A beaker of water keeps it.
   - The knob H13 turns it off. A burner whose air goes with its gas burns yellow turned low, and lays soot there too.
+  - **The demo's low flame is blue**: its tutorial asks for the burner's air collar open as well as its valve turned to a
+    fifth, so its flask stays clean and its copper sulfate blue. It warms a little faster, and its readings moved with that
+    (approved by the user).
+  - `make screenshots` waits for the demo's tutorial's own check (under 0.1 g of its oxide), not a microgram: since Stage 441
+    that took nine hours of the lab's, and the script gave up.
 
 ## 0.566.1 (2026-12-13, Stage 441; every vapour condenses on a cold wall)
 
