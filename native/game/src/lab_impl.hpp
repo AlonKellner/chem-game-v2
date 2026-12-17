@@ -306,6 +306,13 @@ struct Item : Air {
 	// each ring's edge to the room (Stage 53): its own outside, set each step by its own temperature (none found: a
 	// lab saved before them)
 	std::vector<EdgeId> outside;
+	// (Stage 441, GAME_SPEC §11 "Deposits") each ring's outside's face to the room's air: its vapours deposit on it (no heat
+	// crosses it: `outside` carries that), made at its first step (none found: a lab saved before them)
+	std::vector<EdgeId> room_faces;
+	// (Stage 441) each ring's outside's edge to the air of the oven it stands in (`oven_cell`'s): while in it, a lit oven's
+	// air is what its outsides lose to, not the room's (found or made as it is first put in one; none in no oven)
+	std::vector<EdgeId> oven_faces;
+	CellId oven_cell;
 	// what its rings hold of each wall species, summed once (their glass never changes)
 	mutable std::vector<std::pair<int32_t, int64_t>> wall_amounts;
 	// what its rings' and its column's cells were when their contacts were last set: unchanged, they stand (not saved:
@@ -426,6 +433,10 @@ struct Item : Air {
 	// (m^3 of its liquid's and their bulk under it, from its floor; 0: none) and its bed's share of its bulk (0: none yet).
 	// The rest of them are held up in its cloud, at one share between its bed's top and its cloud's, clear liquid over it
 	double lying_m3 = -1.0, cloud_m3 = 0.0, bed_share = 0.0;
+	// (Stage 554, GAME_SPEC §11 What grows in a bed's pores) the share of their bulk that what rests in it fills, where some
+	// of it grew in its pores: over a heap's packing, to 1 (0: a heap's, or a sludge's own); and the solids it was worked
+	// out for, m^3 (what is there over that arrived since, and lies as a heap)
+	double grown = 0.0, grown_m3 = 0.0;
 	// (Stage 316, GAME_SPEC §11 A precipitate's flocs) its fine grains' flocs, how wide (m; 0: none); what its solids are
 	// is read from it each step (not saved): their cohesive grains' mean diameter (m) and excess density (kg/m^3), those
 	// grains' share of their volume, and the rest's fall (m/s over all their volume)
@@ -662,7 +673,7 @@ inline double half_glass(const walls::Ring &r, const SpeciesDef &wall) {
 // (Stage 80) what a vessel's walls read, on a grid: a temperature to 0.01 K, a level to a micrometre, the water's
 // activity to 1e-6, a pressure to 0.01 Pa. What they pass is worked out again only once what they read has moved on
 // it: a convection's coefficient goes as dT^1/4, so 0.01 K at 10 K is 0.025 % of it
-constexpr double WALL_GRID_K = 0.01, WALL_GRID_CM = 1e-4, WALL_GRID_ACTIVITY = 1e-6, WALL_GRID_PA = 0.01;
+constexpr double WALL_GRID_K = 0.01, WALL_GRID_CM = 1e-4, WALL_GRID_ACTIVITY = 1e-6, WALL_GRID_PA = 0.01, WALL_GRID_SHARE = 1e-3;
 inline double gridded(double v, double step) {
 	return std::round(v / step) * step;
 }
@@ -806,6 +817,7 @@ struct Lab::Impl {
 	const SpeciesTable *opened_table = nullptr;
 	std::vector<Reaction> opened_reactions;
 	std::vector<std::pair<SpeciesId, SpeciesId>> deposits; // (Stage 425) of them: a gas that settles on a cold wall, its solid there
+	std::vector<std::vector<int32_t>> deposits_of; // (Stage 441) by species: the places in `deposits` that name it, ascending
 	struct Models {
 		struct Made {
 			SpeciesTable table;
@@ -1506,11 +1518,21 @@ struct Lab::Impl {
 	// air, in series with half its glass; its floor's base the other's lowest cell. Its rings lose to the room only by
 	// what of them stands over the other's brim. Ring by cell, never vessel by vessel.
 	void set_facings();
-	// (Stage 425, GAME_SPEC §11 "Deposits") the gases that deposit on a cold wall, each with its solid (the opened
-	// reactions' that say so: iodine's alone, the user's choice)
+	// (Stage 441) each ring's faces to the room's air found or made; its hold on its glass (what its liquid condensate's drops
+	// keep before they run, `brim`) and where they run (`spill_to`): into its vessel where its inside's gas is the more over
+	// its saturation there, else down its outside (the vessel it stands in or rests on, the floor)
+	void find_room_faces(Item &x);
+	void find_oven_faces(Item &x, CellId oven);
+	int oven_around(const Item &x) const;
+	void set_holds();
+	bool dew_inside(const Item &x, size_t k, SpeciesId vapour) const;
+	double dew_cos(CellId ring, SpeciesId liquid, double kelvin) const;
+	// (Stage 441) a ring's outside's convection to the room's air, h A, W/K: its side's as a wall's, its base's as a disc's
+	// facing down
+	static double room_face_of(const walls::Ring &r, const glass::Vessel &v, double wall_k, double air_k);
 	// a face's h_m A to a gas cell (m^3/s) from its h A there (W/K), at its film's temperature: where the gas holds a gas
 	// that deposits or the ring its solid; nought elsewhere (nothing else moves)
-	double deposit_of(const std::vector<std::pair<SpeciesId, SpeciesId>> &gases, double gas_face, double film_k, CellId gas, CellId ring) const;
+	double deposit_of(double gas_face, double film_k, CellId gas, CellId ring) const;
 	// a vessel's contacts found from the world's edges (a lab loaded: Stage 53), and its rings' edges to the room
 	void find_contacts(Item &x, const std::vector<CellId> &column);
 	// An open vessel's gas exchanges with the room's air by diffusion through its mouth (GAME_SPEC §6, Stage 50): its
@@ -1963,6 +1985,14 @@ struct Lab::Impl {
 	static double fresh_share(double fine, double grain_m, double floc_m);
 	// each stratum's packing over the step, and the bed's (their mean by bulk)
 	void pack_strata(Item &x, const Whole &all);
+	// (Stage 554, GAME_SPEC §11 What grows in a bed's pores) after the step: what came out of each vessel's liquid in it
+	// stacks as a heap up to the surface, and past that fills the pores it grew in (Item::grown)
+	void follow_grown();
+	// the solids a cell's reactions brought out of its liquid in the last step, net, m^3 (what dissolved or melted: less than
+	// nought)
+	double came_out_m3(chem::CellId cell) const;
+	// whether what rests in it has grown into one piece: more of its bulk solid than grains lying loose can fill
+	static bool block(const Item &x);
 	// what is held up of a solid (`s`, of a vessel's whole): its volume and its grains but what the strata hold of them, its
 	// grains' diameter
 	struct Held {

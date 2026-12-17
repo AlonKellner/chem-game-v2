@@ -572,7 +572,7 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	p.click("valve:burner@0.2");
 	p.watch([&] { return p.item("flask").celsius > 95.0; }, 3600);
 	p.click("valve:burner@0"); // (Stage 514: near boiling, its flame put out, as the tutorial: left on, it boils the water away)
-	p.watch([&] { return p.grams("flask", "copper_oxide") < 0.001; }, 3600);
+	p.watch([&] { return p.grams("flask", "copper_oxide") < 0.1; }, 3600); // (Stage 441: the last of it goes as the flask boils again, below: no oxide in its crystals)
 	p.click("stir:flask");
 	CHECK_FALSE(p.item("flask").stirred);
 	CHECK(p.grams("flask", "copper_sulfate_aq") > 7.0); // blue
@@ -589,7 +589,9 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	p.click("valve:burner@1");
 	p.watch([&] { return p.grams("flask", "water") < 10.0; }, 1800);
 	p.click("valve:burner@0");
-	p.watch([&] { return p.item("flask").celsius < 21.0; }, 7200); // (Stage 53: its glass cools by its own outside)
+	// (Stage 53: its glass cools by its own outside; Stage 441: its walls' dew, given back slowly, hydrates its copper
+	// sulfate, whose heat holds it some 1 K over the room for hours)
+	p.watch([&] { return p.item("flask").celsius < 21.5; }, 7200);
 	p.wait(7200); // the crystals grow for two hours (Stage 23: measured nucleation and transport)
 	p.drag("item:condenser", "square:37,18");
 	p.drag("item:waste", "square:37,27");
@@ -1174,11 +1176,21 @@ TEST_CASE("ui: a person makes a controller, lets it sense the flask, holds it at
 		p.ui->frame(1.0 / 60.0);
 	}
 	CHECK(p.item("controller1").part.tuned);
-	const double t = p.item("flask").celsius;
-	MESSAGE("the flask held at " << t << " C; the controller's level " << p.item("controller1").part.level);
 	// (Stage 514: 60 C takes 7 W and a Bunsen's least flame is many times that, so it is opened and shut: the water
-	// swings by 0.4 C in steps of a second and 1.5 C in steps of ten, at 600x)
-	CHECK(std::fabs(t - 60.0) < 2.0);
+	// swings by 0.4 C in steps of a second and 1.5 C in steps of ten, at 600x. Stage 441: its steam condenses on its upper
+	// wall, 53 C where it was 33, and it cools twice as fast: 59.7 to 62.2 C in steps of ten, 60.7 in the mean as before.
+	// So what it is held at is read over a hundred minutes more, and not at one moment of the swing: the user's, 2026-12-17)
+	constexpr int WATCHED = 60 * 10;
+	double sum = 0.0, off = 0.0;
+	for (int frame = 0; frame < WATCHED; ++frame) {
+		p.ui->frame(1.0 / 60.0);
+		const double t = p.item("flask").celsius;
+		sum += t;
+		off = std::max(off, std::fabs(t - 60.0));
+	}
+	MESSAGE("the flask held at " << sum / WATCHED << " C in the mean, at most " << off << " C off; the controller's level " << p.item("controller1").part.level);
+	CHECK(std::fabs(sum / WATCHED - 60.0) < 1.0);
+	CHECK(off < 2.5);
 	well_formed(p.ui->draw());
 }
 

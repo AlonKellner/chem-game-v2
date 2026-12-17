@@ -222,6 +222,11 @@ struct ItemView {
 	double field = chem::STANDARD_GRAVITY, field_gradient = 0.0;
 	// (zone settling) the share of its bulk what lies in it fills (a sludge's; a heap's packing where none: 0.5)
 	double bed_share = 0.5;
+	// (Stage 554) what rests in it has grown into one piece: it neither pours nor slumps
+	bool block = false;
+	// how much of a heap's slope what rests in it keeps: all of it at a heap's packing, none once it is a block (what filled
+	// its pores did so to its liquid's surface, level)
+	double heaps() const;
 	// (Stage 473, GAME_SPEC §11 A sediment as strata) what lies, as it arrived, from its floor up: each its solids' volume
 	// (cm^3), where its pile's top stands along the level line across the vessel (-1 to 1: 0 its middle), its slope (0:
 	// level, a sludge), and whether it rained (spread over the floor) or fell at a point (a tip, or dry)
@@ -399,6 +404,9 @@ struct ItemView {
 		double mol = 0.0;
 		double cm3 = 0.0; // its crystals' volume (cm^3: the solid's own molar volume)
 		bool outside = false; // on its outside: the gas of the vessel it stands in deposits on that ring, not its own
+		// (Stage 441) a liquid's (dew): drops, not crystals, meeting the glass at this angle's cosine
+		bool liquid = false;
+		double cos_theta = 1.0;
 	};
 	std::vector<Deposit> deposits;
 	std::map<std::string, bool> knobs; // (Stage 269, GAME_SPEC §13.19) its own knobs, over its bench's
@@ -599,6 +607,8 @@ struct LabView {
 	bool instruments = false;
 	uint64_t seed = 0;
 	double air_kg_m3 = 0.0;
+	// (Stage 441) what the room's air holds, mol of each gas (what its dew comes from)
+	std::map<std::string, double> air_mol;
 	Limits limits; // (Stage 214, GAME_SPEC §13.10) what the files it was opened from keep from view
 	std::map<std::string, bool> knobs; // (Stage 269, GAME_SPEC §13.19) the bench's knobs: those off
 	// (Stage 360, GAME_SPEC §13.19) the bench's areas: a rectangle of its squares each, its knobs over the bench's for

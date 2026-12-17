@@ -1,0 +1,249 @@
+// A level that moves (Stage 553; GAME_SPEC §12.3, §18: O48), and what is drawn as it was until it moves visibly (O43). Seen
+// close, a level creeps by more than a 16th of a pixel at every step of the lab, and every pixel through its vessel was
+// coloured again, though only the rays that cross the rows it moved over can show anything else. Held here: through
+// experiments seen 2.4 and 6 times closer every pixel that goes on shows what it would were it read again (O48), and far
+// fewer are read; the check fires where the rows are not asked; a vessel's own light, its steam's end, its column's runs and
+// what lies off its floor are drawn never further than O43 allows from what is there, and O43 fires past it.
+#include "lab/lab.hpp"
+#include "lab/optics_scene.hpp"
+#include "lab/play.hpp"
+#include "lab/ui.hpp"
+
+#include <doctest/doctest.h>
+
+#include <algorithm>
+#include <cmath>
+#include <fstream>
+#include <memory>
+#include <optional>
+#include <sstream>
+#include <string>
+
+namespace {
+
+namespace L = lab::optics_layout;
+constexpr int STEP = 24;
+
+std::string read(const std::string &relative) {
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/" + relative);
+	REQUIRE_MESSAGE(static_cast<bool>(in), relative);
+	std::ostringstream out;
+	out << in.rdbuf();
+	return out.str();
+}
+
+// an experiment opened, played and seen close as the census has it (data/plays/census_close.json), its frames read with the
+// rule and without
+struct Close {
+	int64_t with = 0, without = 0, held = 0;
+	std::string why;
+};
+
+Close close_up(const std::string &experiment, int how) {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->experiments(read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return read("data/" + path); }), why);
+	std::string steps = read("data/plays/census_close.json");
+	const std::string written = "experiment:capillary";
+	const size_t at = steps.find(written);
+	REQUIRE(at != std::string::npos);
+	steps.replace(at, written.size(), "experiment:" + experiment);
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(steps, play, why), why);
+	constexpr int W = (1920 - STEP / 2 + STEP - 1) / STEP, H = (1080 - STEP / 2 + STEP - 1) / STEP;
+	lab::OpticsFrames with(STEP / 2, STEP / 2, W, H, 16.0, STEP, true), without(STEP / 2, STEP / 2, W, H, 16.0, STEP, true);
+	for (lab::OpticsFrames *f : { &with, &without }) {
+		f->split(true);
+		f->apart(true);
+		f->idle(true);
+	}
+	with.lay(how);
+	without.lay(0);
+	Close out;
+	for (int i = 0; i < 60000 && out.why.empty() && play.next(*ui, 1.0 / 120.0); ++i) {
+		ui->frame(1.0 / 120.0);
+		if (play.mark().find("2.4x") == std::string::npos && play.mark().find("6x") == std::string::npos) {
+			continue;
+		}
+		const lab::OpticsScene &scene = ui->optics();
+		with.frame(scene);
+		without.frame(scene);
+		int64_t held = 0;
+		const std::string why_not = lab::check_O48(with, scene, STEP / 2, STEP / 2, 1920, 1080, STEP, &held);
+		out.why = why_not.empty() ? "" : "frame " + std::to_string(i) + " (" + play.mark() + "): " + why_not;
+		out.held += held;
+		if (play.mark().find("held") != std::string::npos) {
+			out.with += with.read();
+			out.without += without.read();
+		}
+	}
+	return out;
+}
+
+void holds(const std::string &experiment, double most) {
+	const Close c = close_up(experiment, 1);
+	REQUIRE_MESSAGE(c.why == "", experiment, " ", c.why);
+	MESSAGE(experiment, ": ", c.held, " went on as they were; while held close, ", c.with, " pixels read where every one's colours were ", c.without);
+	CHECK(c.held > 1000);
+	CHECK(static_cast<double>(c.with) < most * static_cast<double>(c.without));
+}
+
+lab::OpticsRoom screen_room(bool held) {
+	lab::OpticsRoom room;
+	room.w = 1920.0f;
+	room.h = 1080.0f;
+	room.held = held;
+	return room;
+}
+
+constexpr size_t BODY = static_cast<size_t>(L::HEADER_VECS) * 4;
+constexpr size_t STEAM = BODY + static_cast<size_t>(L::STEAM_VEC) * 4, KELVIN = BODY + static_cast<size_t>(L::KELVIN_VEC) * 4 + L::KELVIN_PART;
+
+// a vessel of a bench as a lab shows it
+lab::ItemView shown(const std::string &item) {
+	std::string why;
+	const std::unique_ptr<lab::Lab> l = lab::Lab::open(R"({"format": "chem-bench/2", "room": {"celsius": 25, "air_mol": 1000}, "items": [)" + item + "]}", why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	REQUIRE(!l->view().items.empty());
+	return l->view().items.front();
+}
+
+// `steps` views of a body, each composed on the scene before with its drawing held, and afresh: O43 at every one; how
+// often the numbers `of` reads changed, held and as they are
+template <typename View, typename Of>
+std::pair<int, int> drifts(int steps, View view, Of of) {
+	lab::OpticsScene drawn, exact;
+	int held = 0, as_is = 0;
+	for (int step = 0; step <= steps; ++step) {
+		const lab::ItemView v = view(step);
+		const lab::OpticsBody body{ &v, 700.0f, 100.0f, 520.0f, 800.0f };
+		const auto drawn_was = step > 0 ? of(drawn) : of(lab::OpticsScene()), exact_was = step > 0 ? of(exact) : of(lab::OpticsScene());
+		lab::optics_compose(drawn, screen_room(true), { body });
+		lab::optics_compose(exact, screen_room(false), { body });
+		lab::OpticsScene there;
+		lab::optics_compose(there, screen_room(false), { body });
+		const std::string why = lab::check_O43(drawn, there);
+		REQUIRE_MESSAGE(why.empty(), "step " << step << ": " << why);
+		if (step > 0) {
+			held += of(drawn) != drawn_was ? 1 : 0;
+			as_is += of(exact) != exact_was ? 1 : 0;
+		}
+	}
+	return { held, as_is };
+}
+
+} // namespace
+
+TEST_CASE("lay: a tablet fizzing, seen close: every pixel that goes on as it was while the level creeps shows what it would read again (O48), and a half of those read before are read (Stage 553)") {
+	holds("fizz", 0.5);
+}
+
+TEST_CASE("lay: a flask at the boil, seen close: every pixel that goes on as it was while the level falls shows what it would read again (O48), and a half of those read before are read (Stage 553)") {
+	holds("mountain", 0.5);
+}
+
+TEST_CASE("lay: mixtures, seen close: every pixel that goes on as it was while a level creeps shows what it would read again (O48), and a half of those read before are read (Stage 553)") {
+	holds("mixtures", 0.5);
+}
+
+TEST_CASE("lay: Charles's flask in its bath of two temperatures, its ice afloat, seen close: every pixel that goes on as it was while the ice settles shows what it would read again (O48), and fewer are read (Stage 564)") {
+	holds("charles", 0.95); // (what else of it changes is coloured on every row)
+}
+
+TEST_CASE("lay: O48 fires where the rows a level moved over are not asked (Stage 553)") {
+	// (Stage 441: the mountain's, whose level a boil moves; fizz's creep shows on a sampled pixel in some builds and not in others)
+	CHECK(close_up("mountain", 2).why.find("O48") != std::string::npos);
+}
+
+TEST_CASE("lay: a vessel's own light is drawn as it was until it has moved visibly, never further than that from what is there however long it warms (O43), and O43 fires past that (Stage 553)") {
+	lab::ItemView v = shown(R"({"id": "flask", "kind": "vessel", "glassware": "conical_flask", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [20, 10], "contents": {"water": {"g": 100}}})");
+	// its wall's lowest ring warms from 560 K, whose light nobody sees, to 1100 K, a cherry red
+	REQUIRE(!v.wall_c.empty());
+	const double from = 560.0 - 273.15;
+	const size_t table = static_cast<size_t>(L::TEMPS_ROW) * L::ROW;
+	const auto hottest = [&](const lab::OpticsScene &s) { return s.rows.empty() ? 0.0f : s.rows[table + L::TEMPS_HOTTEST]; };
+	const auto warmed = [&](double by) {
+		lab::ItemView w = v;
+		w.wall_c.front() = from + by;
+		return w;
+	};
+	const auto [dim, dim_is] = drifts(400, [&](int step) { return warmed(0.1 * step); }, hottest);
+	const auto [red, red_is] = drifts(400, [&](int step) { return warmed(440.0 + 0.25 * step); }, hottest);
+	MESSAGE("over 400 steps its hottest part drawn anew " << dim << " times under 600 K and " << red << " from 1000 K to 1100 K; as it is, " << dim_is << " and " << red_is);
+	CHECK(dim_is == 400);
+	CHECK(dim == 0);
+	CHECK(red_is == 400);
+	CHECK(red > 20); // (it shows: drawn anew as it brightens)
+	lab::OpticsScene there;
+	const lab::ItemView w = warmed(540.0);
+	lab::optics_compose(there, screen_room(false), { lab::OpticsBody{ &w, 700.0f, 100.0f, 520.0f, 800.0f } });
+	CHECK(lab::check_O43(there, there) == "");
+	lab::OpticsScene off = there;
+	off.rows[table + 2] += 10.0f; // (its lowest ring's)
+	CHECK(lab::check_O43(off, there).find("own light") != std::string::npos);
+	off = there;
+	off.table[KELVIN] += 1000.0f;
+	CHECK(lab::check_O43(off, there).find("own light") != std::string::npos);
+}
+
+TEST_CASE("lay: how far up a boiling liquid's bubbles last is drawn as it was until its haze has moved visibly, never further than that from what is there (O43), and O43 fires past that (Stage 553)") {
+	lab::ItemView v = shown(R"({"id": "flask", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [20, 10], "contents": {"water": {"g": 150}}})");
+	v.bubble_extinction = 1.5;
+	v.bubble_exponent = 0.8;
+	const auto ends = [&](double by) {
+		lab::ItemView w = v;
+		w.bubbles_end_cm = 4.0 - by;
+		return w;
+	};
+	const auto [held, as_is] = drifts(400, [&](int step) { return ends(0.002 * step); }, [](const lab::OpticsScene &s) { return s.table.empty() ? 0.0f : s.table[STEAM + 1]; });
+	MESSAGE("over 400 steps its steam's end drawn anew " << held << " times, as it is " << as_is);
+	CHECK(as_is == 400);
+	CHECK(held > 2);
+	CHECK(held * 2 < as_is);
+	lab::OpticsScene there;
+	const lab::ItemView w = ends(0.0);
+	lab::optics_compose(there, screen_room(false), { lab::OpticsBody{ &w, 700.0f, 100.0f, 520.0f, 800.0f } });
+	REQUIRE(there.table[STEAM] > 0.0f);
+	lab::OpticsScene off = there;
+	off.table[STEAM + 1] -= 0.5f;
+	CHECK(lab::check_O43(there, there) == "");
+	CHECK(lab::check_O43(off, there).find("steam") != std::string::npos);
+}
+
+TEST_CASE("lay: a column whose colour spreads by a hair a step is drawn with the runs it had until they have moved visibly, never further than that from what is there (O43), and O43 fires past that (Stage 553)") {
+	const lab::ItemView v = shown(R"({"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [20, 10], "layers": [
+		{"water": {"g": 40}}, {"water": {"g": 40}, "copper_sulfate_aq": {"mol": 0.0004}}, {"water": {"g": 40}, "copper_sulfate_aq": {"mol": 0.0012}}, {"water": {"g": 40}, "copper_sulfate_aq": {"mol": 0.0014}}]})");
+	REQUIRE(v.layers.size() == 4);
+	const auto spread = [&](double by) {
+		lab::ItemView w = v;
+		for (lab::SubstanceView &s : w.layers[1].contents) {
+			if (s.species.find("copper") != std::string::npos) {
+				s.mol *= 1.0 + by;
+				s.g *= 1.0 + by;
+			}
+		}
+		return w;
+	};
+	const size_t bands = static_cast<size_t>(L::BANDS_ROW) * L::ROW;
+	const auto row = [&](const lab::OpticsScene &s) { return s.rows.empty() ? std::vector<float>() : std::vector<float>(s.rows.begin() + static_cast<std::ptrdiff_t>(bands), s.rows.begin() + static_cast<std::ptrdiff_t>(bands) + L::ROW); };
+	const auto [held, as_is] = drifts(300, [&](int step) { return spread(0.001 * step); }, row);
+	MESSAGE("over 300 steps its column's bands drawn anew " << held << " times, as they are " << as_is);
+	CHECK(as_is > 60);
+	CHECK(held > 0);
+	CHECK(held * 3 < as_is * 2); // (Stage 564: its colours' runs and its index's each drawn anew on their own)
+	lab::OpticsScene there;
+	const lab::ItemView w = spread(0.0);
+	lab::optics_compose(there, screen_room(false), { lab::OpticsBody{ &w, 700.0f, 100.0f, 520.0f, 800.0f } });
+	REQUIRE(there.rows[bands] >= 3.0f);
+	CHECK(lab::check_O43(there, there) == "");
+	lab::OpticsScene off = there;
+	off.rows[bands + 1 + L::BAND_STRIDE + 5] += 0.3f;
+	CHECK(lab::check_O43(off, there).find("colours") != std::string::npos);
+	off = there;
+	off.rows[bands + 1 + L::BAND_STRIDE + 2] += 0.01f; // (an edge: none may move)
+	CHECK(lab::check_O43(off, there).find("colours") != std::string::npos);
+	off = there; // (and what lies off a floor, an edge of it a tenth of a pixel away)
+	off.lies[static_cast<size_t>(L::SLABS_LIE)] += 0.1 * static_cast<double>(there.table[BODY + static_cast<size_t>(L::FORM) * 4 + 1]);
+	CHECK(lab::check_O43(off, there).find("off its floor") != std::string::npos);
+}
