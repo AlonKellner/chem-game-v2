@@ -566,6 +566,9 @@ auto Lab::Impl::set_walls() -> void {
 			if (wall_k > 0.0 && cell_k > 0.0 && span.count(c.cell.index) != 0) {
 				const auto [from, to] = span[c.cell.index];
 				// (Stage 80) what it reads, on the grid; the same as when last worked out, the same conductance
+				// (Stage 554) how much of its bulk its bed fills, where some grew in its pores: to a thousandth, finer than the
+				// bed's law is good to, so a heap that took a speck into its pores conducts as a heap
+				const double packed = x.grown > 0.0 ? std::clamp(gridded(x.grown, WALL_GRID_SHARE), contents::PACKING, 1.0) : contents::PACKING;
 				double bed_read = 0.0, grain_read = 0.0, activity_read = 0.0, pressure_read = 0.0, liquid_read = 0.0;
 				if (r.floor && on_floor(c.cell)) {
 					const CellState &st = world().snapshot_cell(c.cell);
@@ -591,7 +594,7 @@ auto Lab::Impl::set_walls() -> void {
 						}
 					}
 					const double lying_m3 = solid_m3 * (1.0 - std::clamp(x.suspended, 0.0, 1.0));
-					bed_read = gridded(lying_m3 > 0.0 ? std::max(shape.level(lying_m3 * 1e6 / (x.grown > 0.0 ? x.grown : contents::PACKING)) - g->floor, 0.0) : 0.0, WALL_GRID_CM);
+					bed_read = gridded(lying_m3 > 0.0 ? std::max(shape.level(lying_m3 * 1e6 / packed) - g->floor, 0.0) : 0.0, WALL_GRID_CM);
 					grain_read = gridded(known_m3 > 0.0 ? k_sum / known_m3 : 0.0, WALL_GRID_ACTIVITY);
 					if (!(bed_read > 0.0) && wet) {
 						activity_read = gridded(activity(table(), st, builtin::water, &world().meta(c.cell)), WALL_GRID_ACTIVITY);
@@ -606,9 +609,7 @@ auto Lab::Impl::set_walls() -> void {
 					// (Stage 256) and what the liquid is, where it touches one (into_water reads it): a film's or a solute's
 					// change at a temperature held to the bit worked out again, as a loaded lab works it out
 					wet ? static_cast<double>(world().matter_revision(c.cell)) : 0.0 };
-				// (Stage 554) and how much of its bulk its bed fills, where some grew in its pores
-				const double packed = bed_read > 0.0 && x.grown > 0.0 ? std::min(gridded(x.grown, WALL_GRID_ACTIVITY), 1.0) : contents::PACKING;
-				if (packed != contents::PACKING) {
+				if (bed_read > 0.0 && packed != contents::PACKING) {
 					read.push_back(packed);
 				}
 				if (read == m.read) {

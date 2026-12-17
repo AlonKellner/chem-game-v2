@@ -83,3 +83,18 @@ took out of a liquid grew there, and whatever else arrived did not. No pour, tip
 | D | The picture: height, look, tipped | done: a block's top is read up its vessel's own frame (`lie[19]` = 2), in the per-pixel source and the reference; 378 pixels of a tipped tube, none visibly off the 3D truth |
 | E | Heat through a bed at its own share | done: `bed_conductivity` runs on to a porosity of 0 (the solid's own), and through the place where its terms cancel |
 | F | Records, documents, the look | |
+
+## 6. What was found on the way
+
+- **A speck in the pores moved ice by 10 mg.** In most experiments a solid comes and goes by a hair, so its share ends at
+  0.5000001 to 0.5001, and never creeps on. In the heating curve 0.000007 of share set the bed's heat on other steps: 10 mg of 95 g of
+  ice, as much as the balance reads. The walls now read the share to a thousandth, as they read all else on a grid.
+- **What moves.** No reading beyond its instrument's resolution, in any experiment. The most is the alum's ice bath, 7 mg of
+  37 g of ice (0.75 of the resolution); all others under a tenth. Digests move where a bed took anything into its pores.
+- **The cost.** Pictures without a block are the same bits (228 marks of 13 plays) for 0.02 % more work, and the same time
+  on the GPU (`data/plays/cost.json`, turn about).
+
+## 7. Open
+
+- A block melts through its whole, not from its faces in.
+- A tip from the panel still takes solid out of a block, as a spatula would.

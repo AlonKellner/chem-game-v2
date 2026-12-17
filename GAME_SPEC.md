@@ -1550,7 +1550,7 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   Lienhard's correction for thick boundary layers (8.37b) at every Nusselt number (Stage 73; it stopped at 10, a step
   down there, and two such surfaces stood within it): it rises with the floor's temperature, the surface is one.
   (Stage 80) What a vessel's walls read is taken on a grid: a temperature to 0.01 K, a level to a micrometre, the
-  water's activity to 1e-6, a pressure to 0.01 Pa; each ring's outside and each contact is worked out again only once
+  water's activity to 1e-6, a pressure to 0.01 Pa, a grown bed's share (Stage 554) to a thousandth; each ring's outside and each contact is worked out again only once
   what it reads has moved on it. A convection's coefficient goes as dT^1/4, so 0.01 K at 10 K is 0.025 % of it. What
   the walls pass stays a function of the state alone: a lab saved and loaded sets what it would have (D2).
 - **A powder bed** (Stage 53): solids lying on a floor take its heat through their bed over half its thickness, at

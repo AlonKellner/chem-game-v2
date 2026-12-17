@@ -647,7 +647,7 @@ inline double half_glass(const walls::Ring &r, const SpeciesDef &wall) {
 // (Stage 80) what a vessel's walls read, on a grid: a temperature to 0.01 K, a level to a micrometre, the water's
 // activity to 1e-6, a pressure to 0.01 Pa. What they pass is worked out again only once what they read has moved on
 // it: a convection's coefficient goes as dT^1/4, so 0.01 K at 10 K is 0.025 % of it
-constexpr double WALL_GRID_K = 0.01, WALL_GRID_CM = 1e-4, WALL_GRID_ACTIVITY = 1e-6, WALL_GRID_PA = 0.01;
+constexpr double WALL_GRID_K = 0.01, WALL_GRID_CM = 1e-4, WALL_GRID_ACTIVITY = 1e-6, WALL_GRID_PA = 0.01, WALL_GRID_SHARE = 1e-3;
 inline double gridded(double v, double step) {
 	return std::round(v / step) * step;
 }
