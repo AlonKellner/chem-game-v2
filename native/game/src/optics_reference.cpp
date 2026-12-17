@@ -387,6 +387,7 @@ void build(Built &out, int body, int core, double nm, double z_axis) {
 		inside.vortex_across = block[17];
 		inside.vortex_deep = block[18];
 		inside.solid = block[19] > 0.5;
+		inside.block = block[19] > 1.5;
 		inside.vortex_x = block[20];
 		inside.vortex_y = block[21];
 		inside.solid_level = block[22];

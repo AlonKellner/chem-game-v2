@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## 0.561.1 (2026-12-17, Stage 554; what freezes solid is a block)
+
+- `docs/TDD_554_A_BLOCK.md` (T-LIQ-21; GAME_SPEC §11 "What grows in a bed's pores fills them").
+  - A tube of liquid frozen through stands as tall as its solid, level and white. It stood nearly twice as tall, as a heap of
+    loose grains.
+  - It stays in its tube when tipped, and turns with it. It poured like a powder before.
+  - Solids tipped in, rained down or poured are heaps, as they were.
+  - No instrument reads otherwise in any experiment, within its resolution.
+
 ## 0.561.0 (2026-12-17, Stage 561; sealed vessels cost less)
 
 - `docs/TDD_561_SEALED_PAIRS.md` (GAME_SPEC §6, §10). The lab is as it was: every digest, record and session.
