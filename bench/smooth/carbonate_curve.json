@@ -2,8 +2,16 @@
 	"format": "chem-smooth-record/1",
 	"id": "carbonate_curve",
 	"unresolved": 0,
-	"million_samples": 14,
+	"million_samples": 19,
 	"rows": [
+		{
+			"step": 1,
+			"title": "25 mL of the carbonate",
+			"thing": "carbonate",
+			"frames": 1,
+			"eye": 17.3,
+			"tiles": 3
+		},
 		{
 			"step": 2,
 			"title": "Until it is empty",
@@ -16,81 +24,65 @@
 			"step": 3,
 			"title": "Phenolphthalein",
 			"thing": "phenolphthalein",
-			"frames": 12,
-			"eye": 27.8,
+			"frames": 1,
+			"eye": 6.1,
 			"tiles": 6
 		},
 		{
 			"step": 3,
 			"title": "Phenolphthalein",
 			"thing": "the screen's own",
-			"frames": 13,
-			"eye": 78.1,
-			"tiles": 19
+			"frames": 1,
+			"eye": 6.1,
+			"tiles": 9
 		},
 		{
 			"step": 4,
 			"title": "Fill the burette",
 			"thing": "acid",
-			"frames": 32,
-			"eye": 40.4,
-			"tiles": 11
+			"frames": 1,
+			"eye": 96.3,
+			"tiles": 22
 		},
 		{
 			"step": 4,
 			"title": "Fill the burette",
-			"thing": "burette",
+			"thing": "flask",
 			"frames": 1,
-			"eye": 26.1,
+			"eye": 45.8,
 			"tiles": 3
 		},
 		{
 			"step": 4,
 			"title": "Fill the burette",
 			"thing": "the screen's own",
-			"frames": 4,
-			"eye": 12.6,
-			"tiles": 45
+			"frames": 1,
+			"eye": 13.6,
+			"tiles": 36
 		},
 		{
 			"step": 5,
 			"title": "Log the pH",
 			"thing": "flask",
-			"frames": 1,
+			"frames": 2,
 			"eye": 16.9,
 			"tiles": 4
 		},
 		{
-			"step": 6,
-			"title": "Log the burette",
-			"thing": "the screen's own",
+			"step": 9,
+			"title": "Methyl red",
+			"thing": "flask",
 			"frames": 1,
-			"eye": 78.1,
-			"tiles": 19
-		},
-		{
-			"step": 7,
-			"title": "A slow stream",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 78.1,
-			"tiles": 19
+			"eye": 18.8,
+			"tiles": 5
 		},
 		{
 			"step": 9,
 			"title": "Methyl red",
 			"thing": "methyl_red",
-			"frames": 20,
-			"eye": 66.4,
+			"frames": 2,
+			"eye": 68.0,
 			"tiles": 10
-		},
-		{
-			"step": 9,
-			"title": "Methyl red",
-			"thing": "the screen's own",
-			"frames": 11,
-			"eye": 106.7,
-			"tiles": 19
 		},
 		{
 			"step": 10,

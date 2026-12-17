@@ -2,54 +2,38 @@
 	"format": "chem-smooth-record/1",
 	"id": "dilution",
 	"unresolved": 0,
-	"million_samples": 5,
+	"million_samples": 7,
 	"rows": [
 		{
 			"step": 1,
 			"title": "5 mL of acid into 45 mL of water",
-			"thing": "acid",
-			"frames": 27,
-			"eye": 70.8,
-			"tiles": 21
-		},
-		{
-			"step": 1,
-			"title": "5 mL of acid into 45 mL of water",
 			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 14.1,
+			"frames": 2,
+			"eye": 13.6,
 			"tiles": 44
 		},
 		{
 			"step": 2,
 			"title": "A tenth of that",
 			"thing": "tenth",
-			"frames": 12,
-			"eye": 47.2,
-			"tiles": 6
+			"frames": 1,
+			"eye": 23.2,
+			"tiles": 2
 		},
 		{
 			"step": 2,
 			"title": "A tenth of that",
 			"thing": "the screen's own",
-			"frames": 3,
-			"eye": 12.4,
-			"tiles": 38
-		},
-		{
-			"step": 3,
-			"title": "A monitor on the last beaker",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 12.4,
-			"tiles": 29
+			"frames": 2,
+			"eye": 12.3,
+			"tiles": 18
 		},
 		{
 			"step": 5,
 			"title": "And a tenth again",
 			"thing": "hundredth",
-			"frames": 13,
-			"eye": 139.6,
+			"frames": 2,
+			"eye": 139.3,
 			"tiles": 15
 		},
 		{
@@ -57,7 +41,7 @@
 			"title": "And a tenth again",
 			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 125.4,
+			"eye": 125.2,
 			"tiles": 22
 		},
 		{
@@ -65,8 +49,8 @@
 			"title": "The goal",
 			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 12.4,
-			"tiles": 30
+			"eye": 89.5,
+			"tiles": 1
 		}
 	]
 }

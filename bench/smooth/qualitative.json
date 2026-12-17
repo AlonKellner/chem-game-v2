@@ -2,95 +2,63 @@
 	"format": "chem-smooth-record/1",
 	"id": "qualitative",
 	"unresolved": 0,
-	"million_samples": 11,
+	"million_samples": 14,
 	"rows": [
 		{
 			"step": 1,
 			"title": "Four samples of the unknown",
 			"thing": "the screen's own",
-			"frames": 4,
-			"eye": 11.1,
-			"tiles": 11
+			"frames": 1,
+			"eye": 10.6,
+			"tiles": 8
 		},
 		{
 			"step": 1,
 			"title": "Four samples of the unknown",
 			"thing": "unknown",
-			"frames": 37,
-			"eye": 77.9,
+			"frames": 3,
+			"eye": 11.2,
 			"tiles": 6
 		},
 		{
 			"step": 2,
 			"title": "Chloride: silver nitrate",
 			"thing": "silver",
-			"frames": 9,
-			"eye": 68.3,
+			"frames": 1,
+			"eye": 33.9,
 			"tiles": 6
 		},
 		{
-			"step": 2,
-			"title": "Chloride: silver nitrate",
+			"step": 3,
+			"title": "Sulfate: barium chloride",
 			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 9.6,
-			"tiles": 11
-		},
-		{
-			"step": 3,
-			"title": "Sulfate: barium chloride",
-			"thing": "barium",
-			"frames": 7,
-			"eye": 67.7,
-			"tiles": 6
-		},
-		{
-			"step": 3,
-			"title": "Sulfate: barium chloride",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 10.9,
-			"tiles": 10
+			"eye": 8.5,
+			"tiles": 8
 		},
 		{
 			"step": 4,
 			"title": "Carbonate: acid",
 			"thing": "acid",
-			"frames": 9,
-			"eye": 67.7,
-			"tiles": 6
-		},
-		{
-			"step": 4,
-			"title": "Carbonate: acid",
-			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 12.3,
-			"tiles": 9
+			"eye": 11.5,
+			"tiles": 6
 		},
 		{
 			"step": 5,
 			"title": "Sodium hydroxide",
 			"thing": "base",
-			"frames": 11,
-			"eye": 61.0,
+			"frames": 1,
+			"eye": 9.7,
 			"tiles": 6
 		},
 		{
-			"step": 5,
-			"title": "Sodium hydroxide",
+			"step": 8,
+			"title": "The goal",
 			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 12.3,
+			"eye": 77.2,
 			"tiles": 10
-		},
-		{
-			"step": 6,
-			"title": "Light the burner",
-			"thing": "base",
-			"frames": 1,
-			"eye": 19.5,
-			"tiles": 9
 		}
 	]
 }

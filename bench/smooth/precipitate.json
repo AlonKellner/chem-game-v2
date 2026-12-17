@@ -2,23 +2,15 @@
 	"format": "chem-smooth-record/1",
 	"id": "precipitate",
 	"unresolved": 0,
-	"million_samples": 10,
+	"million_samples": 19,
 	"rows": [
 		{
 			"step": 1,
 			"title": "A little base into the copper sulfate",
-			"thing": "acid",
-			"frames": 1,
-			"eye": 10.3,
-			"tiles": 45
-		},
-		{
-			"step": 1,
-			"title": "A little base into the copper sulfate",
 			"thing": "base",
-			"frames": 20,
-			"eye": 26.1,
-			"tiles": 43
+			"frames": 1,
+			"eye": 9.8,
+			"tiles": 30
 		},
 		{
 			"step": 1,
@@ -31,98 +23,82 @@
 		{
 			"step": 2,
 			"title": "Base to spare",
-			"thing": "acid",
+			"thing": "base",
 			"frames": 1,
-			"eye": 10.3,
-			"tiles": 44
+			"eye": 7.6,
+			"tiles": 29
 		},
 		{
 			"step": 2,
 			"title": "Base to spare",
-			"thing": "base",
-			"frames": 19,
-			"eye": 23.8,
-			"tiles": 46
+			"thing": "beaker",
+			"frames": 1,
+			"eye": 14.0,
+			"tiles": 9
 		},
 		{
 			"step": 2,
 			"title": "Base to spare",
 			"thing": "the screen's own",
-			"frames": 3,
+			"frames": 2,
 			"eye": 13.2,
-			"tiles": 65
+			"tiles": 56
 		},
 		{
 			"step": 3,
 			"title": "A burner under it",
-			"thing": "the screen's own",
-			"frames": 14,
-			"eye": 78.1,
-			"tiles": 60
+			"thing": "base",
+			"frames": 1,
+			"eye": 7.4,
+			"tiles": 28
+		},
+		{
+			"step": 3,
+			"title": "A burner under it",
+			"thing": "beaker",
+			"frames": 1,
+			"eye": 26.2,
+			"tiles": 4
 		},
 		{
 			"step": 4,
 			"title": "Full flame",
 			"thing": "acid",
-			"frames": 1,
+			"frames": 3,
 			"eye": 5.1,
 			"tiles": 1
-		},
-		{
-			"step": 4,
-			"title": "Full flame",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 78.1,
-			"tiles": 17
 		},
 		{
 			"step": 5,
 			"title": "It turns black",
 			"thing": "beaker",
 			"frames": 1,
-			"eye": 12.8,
+			"eye": 12.0,
 			"tiles": 2
 		},
 		{
 			"step": 6,
 			"title": "Flame off",
-			"thing": "acid",
-			"frames": 1,
-			"eye": 5.1,
-			"tiles": 1
-		},
-		{
-			"step": 6,
-			"title": "Flame off",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 78.1,
-			"tiles": 17
-		},
-		{
-			"step": 7,
-			"title": "Acid on the oxide",
-			"thing": "acid",
-			"frames": 21,
-			"eye": 67.1,
-			"tiles": 54
-		},
-		{
-			"step": 7,
-			"title": "Acid on the oxide",
 			"thing": "the screen's own",
 			"frames": 2,
-			"eye": 64.7,
-			"tiles": 59
+			"eye": 28.2,
+			"tiles": 4
 		},
 		{
-			"step": 8,
-			"title": "The goal",
-			"thing": "the screen's own",
+			"step": 7,
+			"title": "Acid on the oxide",
+			"thing": "acid",
+			"frames": 2,
+			"eye": 64.0,
+			"tiles": 55
+		},
+		{
+			"step": 7,
+			"title": "Acid on the oxide",
+			"thing": "beaker",
 			"frames": 1,
-			"eye": 60.5,
-			"tiles": 2
+			"eye": 119.1,
+			"tiles": 4
 		}
 	]
 }

@@ -17,6 +17,19 @@ class KeptTiles {
 public:
 	static constexpr int TILE = 8; // (the passes' KEPT_TILE; at 16 what the tiles round up to took a tenth of the pool)
 	static constexpr int64_t RECORDS = int64_t(TILE) * TILE; // a slot's
+	// The pool's bytes: BASE at once, and past it only what a view needs (Stage 549), up to a sixteenth of the
+	// machine's memory and MOST_BYTES at the most (a close view's rectangles cover half the screen).
+	static constexpr int64_t BASE = int64_t(384) << 20, MOST_BYTES = int64_t(1024) << 20;
+	// the most slots on a machine of `memory` bytes (0 or less: not told), a record `record` bytes
+	static int64_t most_slots(int64_t memory, int64_t record) {
+		return std::clamp(memory / 16, BASE, MOST_BYTES) / record / RECORDS;
+	}
+	// the records a pool is made to hold where the tiles need `needed`: the base's (`whole`) while they fit in it, else a
+	// quarter over what they need, so that a view coming closer does not grow it at every step; never past `most`
+	static int64_t capacity(int64_t needed, int64_t most, int64_t record, bool whole) {
+		const int64_t base = BASE / record / RECORDS * RECORDS;
+		return std::min(most * RECORDS, whole && needed <= base ? base : std::max<int64_t>(needed + needed / 4, 4096));
+	}
 	struct Box {
 		int32_t left, top, right, bottom;
 		bool operator==(const Box &o) const { return left == o.left && top == o.top && right == o.right && bottom == o.bottom; }
@@ -34,17 +47,18 @@ public:
 		slots_.assign(static_cast<size_t>(across_) * static_cast<size_t>(down_), -1);
 		used_.clear();
 		boxes_.clear();
-		unkept_ = 0;
+		unkept_ = wanted_ = 0;
 		held_ = false;
 	}
 	// The rectangles as they are now, in their passes' order, and the most slots the pool may have. Whether the table
 	// changed. A tile none lies over any more gives its slot up; one newly under one takes the lowest free.
 	bool cover(const std::vector<Box> &boxes, int64_t most) {
-		if (held_ && boxes == boxes_) {
+		if (held_ && boxes == boxes_ && most == most_) {
 			return false;
 		}
 		const bool first = !held_;
 		held_ = true;
+		most_ = most; // (Stage 549: a pool grown since has room for the tiles that had none)
 		boxes_ = boxes;
 		std::vector<uint8_t> wanted(slots_.size(), 0);
 		for (const Box &b : boxes) {
@@ -69,6 +83,7 @@ public:
 		}
 		size_t free = 0;
 		unkept_ = 0;
+		wanted_ = static_cast<int64_t>(std::count(wanted.begin(), wanted.end(), uint8_t(1)));
 		for (int y = 0; y < down_; ++y) {
 			for (int x = 0; x < across_; ++x) {
 				const size_t i = index(x, y);
@@ -103,6 +118,8 @@ public:
 		}
 		return static_cast<int64_t>(n);
 	}
+	// (Stage 549) the tiles some rectangle lies over, with a slot or without: the slots a pool with room for all has
+	int64_t wanted() const { return wanted_; }
 	// the pixels some rectangle lies over that have no record (a pixel in several counted once)
 	int64_t unkept() const { return unkept_; }
 	// a pixel's record, -1 with none (the passes' own sum, for the test)
@@ -117,7 +134,7 @@ private:
 	std::vector<int32_t> slots_;
 	std::vector<uint8_t> used_;
 	std::vector<Box> boxes_;
-	int64_t unkept_ = 0;
+	int64_t unkept_ = 0, wanted_ = 0, most_ = 0;
 	size_t index(int x, int y) const { return static_cast<size_t>(y) * static_cast<size_t>(across_) + static_cast<size_t>(x); }
 	// how many of a tile's pixels some rectangle lies over
 	int64_t covered(int x, int y) const {

@@ -2,55 +2,31 @@
 	"format": "chem-smooth-record/1",
 	"id": "quota",
 	"unresolved": 0,
-	"million_samples": 15,
+	"million_samples": 21,
 	"rows": [
 		{
 			"step": 3,
 			"title": "The beaker on the balance",
 			"thing": "beaker",
-			"frames": 1,
-			"eye": 19.2,
-			"tiles": 1
-		},
-		{
-			"step": 3,
-			"title": "The beaker on the balance",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 51.8,
-			"tiles": 4
+			"frames": 2,
+			"eye": 38.2,
+			"tiles": 12
 		},
 		{
 			"step": 4,
 			"title": "About 1.90 g of malachite",
 			"thing": "the screen's own",
-			"frames": 3,
-			"eye": 38.5,
-			"tiles": 13
-		},
-		{
-			"step": 5,
-			"title": "The acid",
-			"thing": "acid",
-			"frames": 16,
-			"eye": 19.7,
-			"tiles": 9
+			"frames": 2,
+			"eye": 20.6,
+			"tiles": 12
 		},
 		{
 			"step": 5,
 			"title": "The acid",
 			"thing": "beaker",
-			"frames": 1,
+			"frames": 2,
 			"eye": 88.6,
 			"tiles": 2
-		},
-		{
-			"step": 5,
-			"title": "The acid",
-			"thing": "flask",
-			"frames": 8,
-			"eye": 16.9,
-			"tiles": 9
 		},
 		{
 			"step": 5,
@@ -58,7 +34,7 @@
 			"thing": "the screen's own",
 			"frames": 3,
 			"eye": 124.7,
-			"tiles": 40
+			"tiles": 32
 		},
 		{
 			"step": 6,
@@ -69,27 +45,19 @@
 			"tiles": 2
 		},
 		{
-			"step": 7,
-			"title": "Boil it down",
-			"thing": "the screen's own",
-			"frames": 13,
-			"eye": 78.1,
-			"tiles": 8
-		},
-		{
 			"step": 9,
 			"title": "Off, to cool",
 			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 78.1,
-			"tiles": 8
+			"frames": 2,
+			"eye": 76.0,
+			"tiles": 2
 		},
 		{
 			"step": 10,
 			"title": "Until the crop has grown",
 			"thing": "beaker",
 			"frames": 1,
-			"eye": 18.3,
+			"eye": 19.9,
 			"tiles": 2
 		},
 		{
@@ -106,31 +74,15 @@
 			"thing": "funnel",
 			"frames": 2,
 			"eye": 10.8,
-			"tiles": 18
-		},
-		{
-			"step": 15,
-			"title": "Into the dish",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 78.1,
-			"tiles": 13
-		},
-		{
-			"step": 16,
-			"title": "Hand them in",
-			"thing": "dish",
-			"frames": 1,
-			"eye": 63.8,
-			"tiles": 7
+			"tiles": 19
 		},
 		{
 			"step": 16,
 			"title": "Hand them in",
 			"thing": "funnel",
 			"frames": 1,
-			"eye": 12.3,
-			"tiles": 31
+			"eye": 65.9,
+			"tiles": 3
 		}
 	]
 }
