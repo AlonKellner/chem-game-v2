@@ -383,6 +383,7 @@ struct Ui::Impl {
 				of->supports.clear(); // (Stage 547: what stands on another bench stands whole)
 				of->bench_seen = false;
 				of->landings.clear();
+				of->instruments_at.clear();
 			}
 			if (of != nullptr && of->journal && held) {
 				const bool another = std::string_view(why) != "rollback";
@@ -668,6 +669,10 @@ struct Ui::Impl {
 		double clock = 0.0;
 		int drag = -1;
 		bool panel = false, carrying = false;
+		// (Stage 557) the vessel goes to its pouring place before the command is given to the thread: until when (below
+		// none: it is given), and that place
+		double approach = -1.0;
+		Rect over;
 		bool seen = false; // (a view taken on the way)
 		// on the way (under `gate`): the labs' views, the real one's and the ideal one's, made where a frame wants one
 		std::optional<LabView> on_the_way[2];
@@ -1185,6 +1190,7 @@ struct Ui::Impl {
 	struct Landing {
 		Rect from;
 		double since = -1.0e9;
+		double turn = 0.0; // (Stage 557) how it was turned, about its lip on the side it was turned to
 	};
 	std::map<std::string, Landing> landings; // by the item
 	void lands(); // what is in hand is about to be let go
@@ -1193,6 +1199,9 @@ struct Ui::Impl {
 	float axis_off(int index) const;
 	bool lands_past_view(int index, const Rect &r) const; // on its way with a part of it past the view's edge
 	Rect landed(int index, const Rect &r) const; // `r`, where it stands, or the place on its way there
+	// (Stage 557) where each instrument that something may stand on stood as last seen: it stands with its middle under
+	// what is on it, and goes there from where it was as what it holds changes
+	std::map<std::string, Rect> instruments_at;
 	void hand_follow(); // the pointer's crossings with something in hand: at the start of every frame, and before the bodies are made
 	double taken_at = -1.0e9; // the clock as what is in hand was taken up from off the bench
 	Rect taken_from; // its box
@@ -2301,6 +2310,8 @@ struct Ui::Impl {
 	// How a vessel pouring by hand is turned (Stage 31): about its pouring tip, a place of the screen, by an angle
 	// clockwise as seen. False for what is not turned.
 	bool turned(int index, const Rect &r, float &angle, float &pivot_x, float &pivot_y) const;
+	// (Stage 557) as it is drawn: on its way from how it was turned to how it is
+	bool turn_drawn(int index, const Rect &r, float &angle, float &pivot_x, float &pivot_y, int &side) const;
 	Rect drawn(int index) const;
 	// letting go of a selection of several, carried by one of them
 	void drop_group(int index, float x, float y);

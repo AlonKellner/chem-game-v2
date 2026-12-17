@@ -6304,6 +6304,10 @@ input to them, and a session script is a list of them.
   where they stood. The vessel is drawn rising and coming down with its tripod (it is pressed where it stands); the
   burner stands on the bench throughout. A support stands for as long as what it holds is joined to what is under it: either of the two taken in hand leaves it
   standing, until that is put down elsewhere. On a bench as it is opened they stand whole.
+- **An instrument that something stands on goes to its place under it**, and from there as it is taken off, over 0.15 s
+  (Stage 557, `SM1`): it stands with its middle under what is on it. **A pour from the panel** is seen as one by hand: the
+  vessel goes to the other's mouth over 0.15 s, and only then the pour begins; it turns over 0.15 s as it does, and turns
+  back on its way to its own place. So does one put back while it pours by hand. Drawn alone: the pour's steps are its own.
 - **What is in hand is drawn at the view's scale over the bench and as the panels are over them** (Stage 547, `SM1`):
   from the one to the other over 0.15 s of the screen's clock as the pointer crosses between them, about the pointer.
   What is taken up from a box smaller than it is comes to its full size over the same time, and what is let go is drawn

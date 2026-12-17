@@ -141,6 +141,10 @@ void Ui::Impl::collect() {
 	if (stepping_for == this) {
 		return;
 	}
+	if (alongside.on && alongside.approach >= 0.0) { // (Stage 557: asked for the lab as it goes there: given now)
+		alongside.approach = -1.0;
+		launch();
+	}
 	for (;;) {
 		if (in_flight) {
 			++waits;
@@ -323,6 +327,18 @@ auto Ui::Impl::act_beside(const json &command, std::function<void(bool)> then) -
 	alongside.why.clear();
 	alongside.clock = clock;
 	flows_found = flowing;
+	// (Stage 557) it goes to the other's mouth first, over HAND_S: there upright, its lip's tip over the middle
+	alongside.approach = -1.0;
+	alongside.over = Rect{};
+	if (const int to_pour = drag, into = command.contains("to") ? item_index(command.at("to").get<std::string>()) : -1; to_pour >= 0 && into >= 0) {
+		const Rect from_r = drawn(to_pour), mouth = rect(into);
+		float lx = 0, ly = 0, tx = 0, ty = 0;
+		if (lip_in(to_pour, mouth.cx() < rect(to_pour).cx() ? -1 : 1, lx, ly, tx, ty)) {
+			alongside.over = Rect{ mouth.cx() - tx, mouth.y - LIP_GAP - ty, from_r.w, from_r.h };
+			alongside.approach = clock + HAND_S;
+			landings[id(to_pour)] = Landing{ from_r, clock, 0.0 };
+		}
+	}
 	alongside.drag = std::exchange(drag, -1);
 	alongside.carrying = std::exchange(carrying, false);
 	alongside.panel = std::exchange(panel, false);
@@ -332,7 +348,9 @@ auto Ui::Impl::act_beside(const json &command, std::function<void(bool)> then) -
 	alongside.wanted.store(true);
 	alongside.on = true;
 	batch = Batch{};
-	launch();
+	if (alongside.approach < 0.0) {
+		launch();
+	}
 }
 
 // On the stepping thread: the command, and after a step of it the lab's view where a frame has drawn the last.
@@ -359,6 +377,19 @@ void Ui::Impl::run_beside() {
 // On the screen's thread, the command ended: the screen as its press found it, what the press does next, and then what
 // was asked meanwhile, in its order, until it is done or gives another such command (the rest is then kept for that).
 void Ui::Impl::finish_beside() {
+	// (Stage 557) from where it is drawn pouring, turned as it is: it is set back from there (its way begins as the frames
+	// of meanwhile, done again below as one, come to where they were)
+	std::string poured;
+	Landing way;
+	if (const int i = alongside.drag; i >= 0 && alongside.seen && i < static_cast<int>(view.items.size())) {
+		poured = id(i);
+		way.from = landed(i, drawn(i));
+		way.since = clock;
+		float angle = 0.0f, pivot_x = 0.0f, pivot_y = 0.0f;
+		int side = 1;
+		way.turn = turn_drawn(i, way.from, angle, pivot_x, pivot_y, side) ? static_cast<double>(angle) : 0.0;
+		landings.erase(poured);
+	}
 	alongside.on = false;
 	clock = alongside.clock;
 	flowing = std::move(flows_found);
@@ -371,6 +402,9 @@ void Ui::Impl::finish_beside() {
 	}
 	const std::function<void(bool)> then = std::move(alongside.then);
 	then(acted(alongside.ok, alongside.why));
+	if (const auto back = landings.find(poured); back != landings.end()) {
+		back->second = way;
+	}
 	while (!alongside.on && !alongside.later.empty()) {
 		const Beside::Later next = std::move(alongside.later.front());
 		alongside.later.pop_front();
@@ -390,6 +424,9 @@ void Ui::Impl::finish_beside() {
 auto Ui::Impl::beside_running() -> bool {
 	if (!alongside.on || stepping_for == this) {
 		return false;
+	}
+	if (alongside.approach >= 0.0) {
+		return true; // (Stage 557: on its way to its pouring place)
 	}
 	if (in_flight) {
 		const std::lock_guard<std::mutex> lock(gate);
@@ -441,11 +478,18 @@ void Ui::Impl::frame_beside(Ui &ui, double seconds) {
 		} else {
 			note_flows();
 		}
+		if (const int i = alongside.drag; !alongside.seen && i >= 0 && alongside.over.w > 0.0f) {
+			landings[id(i)] = Landing{ alongside.over, clock, 0.0 }; // (Stage 557: and turns there, as it begins)
+		}
 		alongside.seen = true;
 	}
 	alongside.wanted.store(true);
 	if (seconds > 0.0) {
 		clock += seconds;
+	}
+	if (alongside.approach >= 0.0 && clock >= alongside.approach) {
+		alongside.approach = -1.0;
+		launch();
 	}
 	if (alongside.later.empty() || alongside.later.back().what) {
 		alongside.later.push_back({});

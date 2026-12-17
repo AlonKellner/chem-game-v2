@@ -370,3 +370,45 @@ TEST_CASE("smooth: a glass vessel in hand is where the hand has it, not on the l
 	}
 	CHECK(last == doctest::Approx(stood).epsilon(1e-6)); // and there again
 }
+
+// (Stage 557) a balance stands with its middle under what is on its pan: it goes there from its own place, and to where the lab puts it down
+TEST_CASE("smooth: an instrument goes to its place under what is stood on it, and from under it, not there at once (Stage 557)") {
+	std::string why, missed;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/beer.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const double frame = 1.0 / 60.0;
+	float rect[4] = {};
+	const std::string meter = "spec", vessel = "c0";
+	const auto middle = [&]() {
+		REQUIRE(body_of(ui->optics(), meter + "/case", rect));
+		return rect[0] + 0.5f * rect[2];
+	};
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(frame);
+	}
+	const auto goes = [&](float was) { // the largest step of a frame's in half a second, and the way gone
+		float last = was, most = 0.0f;
+		for (int k = 0; k < 30; ++k) {
+			const float now = middle();
+			most = std::max(most, std::fabs(now - last));
+			last = now;
+			ui->frame(frame);
+		}
+		return std::pair{ most, std::fabs(last - was) };
+	};
+	REQUIRE_MESSAGE(lab::drag(*ui, "item:" + meter, "square:12,26", missed), missed); // from the cabinet
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(frame);
+	}
+	const float own = middle();
+	REQUIRE_MESSAGE(lab::drag(*ui, "item:" + vessel, "item:" + meter, missed), missed);
+	const auto [on_step, on_way] = goes(own);
+	MESSAGE("under a cuvette it stands " << on_way << " px from its own place, its largest step " << on_step);
+	REQUIRE(on_way > 2.0f);
+	CHECK(on_step < 0.3f * on_way);
+	const float under = middle();
+	REQUIRE_MESSAGE(lab::drag(*ui, "item:" + vessel, "square:40,27", missed), missed);
+	const auto [off_step, off_way] = goes(under);
+	CHECK(off_way > 2.0f); // (where the lab puts it down, a square over)
+	CHECK(off_step < 0.3f * off_way);
+}

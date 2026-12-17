@@ -840,6 +840,26 @@ auto Ui::Impl::turned(int index, const Rect &r, float &angle, float &pivot_x, fl
 	return true;
 }
 
+auto Ui::Impl::turn_drawn(int index, const Rect &r, float &angle, float &pivot_x, float &pivot_y, int &side) const -> bool {
+	const bool is = turned(index, r, angle, pivot_x, pivot_y);
+	side = side_of(index);
+	const auto at = index < supply_base && index != drag ? landings.find(id(index)) : landings.end();
+	if (at == landings.end() || (at->second.turn == 0.0 && !is)) {
+		return is;
+	}
+	const double u = std::clamp((clock - at->second.since) / HAND_S, 0.0, 1.0), e = u * u * (3.0 - 2.0 * u);
+	const double now = at->second.turn + ((is ? static_cast<double>(angle) : 0.0) - at->second.turn) * e;
+	float lx = 0, ly = 0, tx = 0, ty = 0;
+	side = now < 0.0 ? -1 : 1;
+	if (std::fabs(now) < 1.0e-4 || !lip_in(index, side, lx, ly, tx, ty)) {
+		return false;
+	}
+	angle = static_cast<float>(now);
+	pivot_x = r.x + tx;
+	pivot_y = r.y + ty;
+	return true;
+}
+
 auto Ui::Impl::breaks_of(const ItemView &v, double across_cm, double cm_s) -> double {
 	if (!(v.capillary_cm > 0.0)) {
 		return 0.0;

@@ -194,7 +194,9 @@ float Ui::Impl::hand_scale() const {
 auto Ui::Impl::lands() -> void {
 	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
 		if (i == drag || (carrying_group() && chosen(i) && view.items[static_cast<size_t>(i)].place == "bench")) {
-			landings[id(i)] = Landing{ drawn(i), clock };
+			const Rect from_r = drawn(i);
+			float angle = 0.0f, pivot_x = 0.0f, pivot_y = 0.0f;
+			landings[id(i)] = Landing{ from_r, clock, turned(i, from_r, angle, pivot_x, pivot_y) ? static_cast<double>(angle) : 0.0 };
 		}
 	}
 }
@@ -235,6 +237,22 @@ auto Ui::Impl::axis_off(int index) const -> float {
 
 auto Ui::Impl::hand_follow() -> void {
 	std::erase_if(landings, [this](const auto &l) { return clock - l.second.since >= HAND_S; });
+	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) { // (Stage 557)
+		const ItemView &v = view.items[static_cast<size_t>(i)];
+		if (stand_kind(v.kind) == nullptr) {
+			continue;
+		}
+		if (i == drag || (v.place != "bench" && v.place != "under") || (carrying_group() && chosen(i))) {
+			instruments_at.erase(v.id); // (in hand, or off the bench: lands() sees to its way from there)
+			continue;
+		}
+		const Rect now = rect(i);
+		const auto was = instruments_at.find(v.id);
+		if (was != instruments_at.end() && (was->second.x != now.x || was->second.y != now.y)) {
+			landings[v.id] = Landing{ landed(i, was->second), clock, 0.0 };
+		}
+		instruments_at[v.id] = now;
+	}
 	const bool over = in_view(px, py);
 	if (drag >= 0 && over != hand_viewed) {
 		hand_from = static_cast<double>(hand_scale());
@@ -515,8 +533,8 @@ auto Ui::Impl::compose() -> void {
 			vessel_body[static_cast<size_t>(i)] = static_cast<int>(bodies.size());
 			body.named = i >= supply_base ? supply_name(v.id) : nullptr; // (Stage 61: a supply's box is not its first copy)
 			body.flipped = v.inverted && v.pours_into >= 0; // upside down (Stage 27)
-			if (turned(i, r, body.angle, body.pivot_x, body.pivot_y)) { // pouring by hand: about its lip (Stage 31)
-				body.side = side_of(i);
+			if (int side = 1; turn_drawn(i, r, body.angle, body.pivot_x, body.pivot_y, side)) { // pouring by hand: about its lip (Stage 31)
+				body.side = side;
 			}
 			body.vortex = static_cast<float>(v.vortex); // a stirred liquid's (Stage 32)
 			if (const glass::Vessel *g = glass_of(v); g != nullptr && i < supply_base && !in_hand && !body.flipped && body.angle == 0.0f && v.outside_k > 0.0) {
@@ -737,10 +755,11 @@ auto Ui::Impl::compose() -> void {
 			// (Stage 172: what a command holds over another vessel to pour is held as a hand's is, a layer nearer the eye)
 			const ItemView &it = view.items[static_cast<size_t>(i)];
 			const bool with_hand = it.place == "bench" && carrying_group() && chosen(i);
-			Rect stands = drawn(i);
-			stands.y += with_hand || i >= supply_base ? 0.0f : rising(i);
+			const bool to_pour = alongside.on && i == alongside.drag; // (Stage 557: the pour panel's, in hand as it goes there)
+			Rect stands = to_pour && it.pours_into < 0 && alongside.over.w > 0.0f ? alongside.over : drawn(i);
+			stands.y += with_hand || to_pour || i >= supply_base ? 0.0f : rising(i);
 			const Rect at = landed(i, stands);
-			add(i, at, with_hand || (it.place == "bench" && it.pours_into >= 0 && !it.inverted) || lands_past_view(i, at));
+			add(i, at, with_hand || to_pour || (it.place == "bench" && it.pours_into >= 0 && !it.inverted) || lands_past_view(i, at));
 			for (size_t k = first; with_hand && k < bodies.size(); ++k) {
 				bodies[k].carried = true;
 			}

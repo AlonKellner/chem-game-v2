@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-17, Stage 557; instruments and the panel's pour change gradually)
+
+- `docs/TDD_557_INSTRUMENTS_AND_POURS.md` (R-SMOOTH-1; GAME_SPEC §13.1, §18 SM1). The drawing alone changed.
+  - **A balance or a spectrophotometer goes to its place under what is stood on it**, not there at once.
+  - **A pour from the panel is seen whole**: the vessel goes to the other's mouth, turns, pours, turns back and goes home.
+    It was at each of these places from one frame to the next. The pour begins 0.15 s after the press.
+  - **A vessel put back while it pours** turns upright on its way.
+
 ## Unreleased (2026-12-16, Stage 547; stands and what is taken from the cabinet come and go gradually)
 
 - `docs/TDD_547_STANDS.md` (R-SMOOTH-1; GAME_SPEC §13.1, §18 SM1). How the lab behaves is as it was: the drawing alone changed.
