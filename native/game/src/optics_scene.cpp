@@ -2930,6 +2930,11 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			}
 			h = fnv(&lie[12], 16 * sizeof(double), h);
 			h = fnv(&lie[SURFACE_LIE], 12 * sizeof(double), h); // (Stage 172: and its surface's shape, Stage 165's)
+			// (Stage 564) read by height, its light changes on every row with its level, but with what lies off its floor only where
+			// that lies: a bath of two temperatures had every pixel coloured again at each tenth of a row its ice moved by
+			if (lie[2] > 0.5 && by_height) {
+				lay_ids[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS)] = fnv(&t[static_cast<size_t>(at + STEAM_VEC) * 4], 4 * sizeof(float), h);
+			}
 			if (!slabs.empty()) {
 				h = fnv(&lie[SLABS_LIE], 2 * SLABS_MOST * sizeof(double), h); // (Stage 485)
 			}
