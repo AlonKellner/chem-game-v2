@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-16, Stage 548; a speck of liquid is no wet vessel)
+## 0.552.4 (2026-12-16, Stage 548; a speck of liquid is no wet vessel)
 
 - `docs/TDD_548_SPECKS_OF_LIQUID.md` (R-CORE-1; GAME_SPEC §6, §13). A vessel boiled dry is dry, though a few molecules of
   water are left in it.
