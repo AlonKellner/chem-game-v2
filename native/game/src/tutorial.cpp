@@ -792,6 +792,11 @@ const std::vector<TutorialGesture> &Tutorial::gestures() const {
 	return m.no_gestures;
 }
 
+const std::vector<TutorialGesture> &Tutorial::step_gestures() const {
+	const Impl &m = *impl_;
+	return m.view.state != TutorialView::Running || m.view.step >= static_cast<int>(m.steps.size()) ? m.no_gestures : m.steps[static_cast<size_t>(m.view.step)].gestures;
+}
+
 bool Tutorial::would_pass(const LabView &lv, const TutorialScreen &screen, std::string &missing) const {
 	const Impl &m = *impl_;
 	if (m.view.state != TutorialView::Running || m.view.step >= static_cast<int>(m.steps.size())) {

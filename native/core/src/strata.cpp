@@ -2531,19 +2531,26 @@ void Simulation::stratify(const Column &col) {
 					} else if (parted.light_m3 > least && drops_at + 1 < n && empty(state(n - 1))) {
 						// a new layer over it: all of its liquid but what has cleared goes a place down
 						down_a_place(drops_at);
-						std::vector<SpeciesAmount> rest;
-						const CellState &c = state(drops_at);
-						for (size_t s = c.amount.first(); s < c.amount.size(); s = c.amount.after(s)) {
-							const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
-							int64_t q = c.amount[s];
-							for (const SpeciesAmount &m : amounts) {
-								q -= static_cast<size_t>(m.species.index) == s ? m.amount.quanta : 0;
+						if (drops_at > 0) {
+							// (whole, and what has cleared sent back up by itself: what is left of a layer after nearly all of it has
+							// gone is the difference of two great energies and volumes, and under a pressure it need have no temperature)
+							move(drops_at, drops_at + 1, PHASES_ALL, 1.0);
+							send(drops_at + 1, drops_at, amounts);
+						} else {
+							std::vector<SpeciesAmount> rest;
+							const CellState &c = state(drops_at);
+							for (size_t s = c.amount.first(); s < c.amount.size(); s = c.amount.after(s)) {
+								const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
+								int64_t q = c.amount[s];
+								for (const SpeciesAmount &m : amounts) {
+									q -= static_cast<size_t>(m.species.index) == s ? m.amount.quanta : 0;
+								}
+								if (q > 0 && !d.wall && (d.phase == Phase::Liquid || d.phase == Phase::Aqueous)) {
+									rest.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ q } });
+								}
 							}
-							if (q > 0 && !d.wall && (d.phase == Phase::Liquid || d.phase == Phase::Aqueous)) {
-								rest.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ q } });
-							}
+							send(drops_at, drops_at + 1, rest);
 						}
-						send(drops_at, drops_at + 1, rest);
 						++drops_at;
 					}
 				}

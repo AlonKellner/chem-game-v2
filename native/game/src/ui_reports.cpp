@@ -72,7 +72,7 @@ auto Ui::Impl::type_predict(Ui::Key key, uint32_t codepoint) -> bool {
 	guesses.resize(tutorial->report().size());
 	predictions.resize(tutorial->report().size());
 	if (predictions[static_cast<size_t>(guess_focus)]) {
-		return true; // made: kept as it was
+		return false; // made: no longer being typed (Stage 560: the keys after it are the bench's)
 	}
 	std::string &g = guesses[static_cast<size_t>(guess_focus)];
 	if (key == Ui::KeyText && ((codepoint >= '0' && codepoint <= '9') || codepoint == '.' || codepoint == '-' || codepoint == 'e') && g.size() < 16) {

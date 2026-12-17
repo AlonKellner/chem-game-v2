@@ -376,7 +376,7 @@
 		{
 			"id": "emulsion",
 			"title": "Shaken and left",
-			"summary": "An oil and a blue solution shaken in a stoppered cylinder: a cloud of drops a millimetre wide. Let be, the drops rise in seconds and then wait under the oil to merge, and the cylinder stands clear within a minute. Shaken for a moment, its drops are larger and it clears sooner.",
+			"summary": "An oil and a blue solution shaken in a stoppered cylinder: a cloud of drops a millimetre wide. Let be, the drops rise in seconds and then wait under the oil to merge, and the cylinder stands clear within a minute.",
 			"bench": "benches/emulsion.json",
 			"tutorial": "tutorials/emulsion.json"
 		},

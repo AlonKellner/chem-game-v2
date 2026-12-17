@@ -1,6 +1,6 @@
 {
 	"format": "chem-tutorial/1",
-	"note": "An experiment (GAME_SPEC §6 Drops, §13 Shaken by hand; Stage 560, T-SEP-13; docs/CURRICULUM.md) on data/benches/emulsion.json: cyclohexane and a blue solution shaken in a stoppered cylinder, long and then for a moment; the boundary read on the cylinder's scale as the drops rise and merge.",
+	"note": "An experiment (GAME_SPEC §6 Drops, §13 Shaken by hand; Stage 560, T-SEP-13; docs/CURRICULUM.md) on data/benches/emulsion.json: cyclohexane and a blue solution shaken in a stoppered cylinder, the boundary read on its scale as the drops rise and merge.",
 	"title": "Experiment: shaken and left",
 	"bench": "../benches/emulsion.json",
 	"steps": [
@@ -83,7 +83,7 @@
 		},
 		{
 			"title": "Follow the boundary",
-			"text": "Right-click the cylinder and click \"+ boundary\", then \"log\" beside it.",
+			"text": "Right-click the cylinder and click \"+ boundary\"; then open the notebook and log it every second.",
 			"why": "The notebook then reads the mark the blue solution stands clear up to, once a second: now, some 50 mL.",
 			"checks": [
 				{
@@ -94,14 +94,37 @@
 					}
 				}
 			],
-			"play": []
+			"play": [
+				{
+					"click": "item:tube"
+				},
+				{
+					"click": "record:tube:boundary_ml"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "notebook:log:1"
+				},
+				{
+					"click": "notebook"
+				}
+			]
 		},
 		{
 			"part": "Shaken well",
 			"title": "Shake it",
-			"text": "Click the cylinder to pick it up, and move it quickly up and down for some five seconds. (The S key shakes it for a second at a time.)",
+			"text": "Click the cylinder to pick it up, and move it quickly up and down for some five seconds. (Or right-click it and press S: a second of shaking each time.)",
 			"why": "Each stroke tears the oil into smaller drops. The drops lie in the water: there is less oil than water.",
 			"checks": [
+				{
+					"text": "shaken",
+					"when": {
+						"item": "tube",
+						"shaken": true
+					}
+				},
 				{
 					"text": "cloudy, with drops under 1.5 mm",
 					"wait": true,
@@ -125,7 +148,7 @@
 			]
 		},
 		{
-			"title": "Put it down",
+			"title": "Let it stand",
 			"text": "Click to put the cylinder down.",
 			"checks": [
 				{
@@ -134,12 +157,8 @@
 						"item": "tube",
 						"shaken": false,
 						"place": "bench"
-					}
-				}
-			],
-			"play": [
-				{
-					"click": "item:tube"
+					},
+					"wait": true
 				}
 			]
 		},
@@ -159,5 +178,30 @@
 			]
 		}
 	],
-	"report": []
+	"report": [
+		{
+			"label": "how fast the clear water's edge climbs at first",
+			"unit": "mL/s",
+			"truth": "7.1",
+			"answer": "slope(time, tube.boundary_ml, x_above(time, tube.boundary_ml, 2, x_below(time, tube.boundary_ml, 1), 1e9), x_above(time, tube.boundary_ml, 25, x_below(time, tube.boundary_ml, 1), 1e9))",
+			"tolerance": 1,
+			"why": "The slope of the boundary against time, from the first points after the shake to some 30 mL. It is how fast the crowd of drops rises."
+		},
+		{
+			"label": "how long the cylinder takes to clear, from then on",
+			"unit": "s",
+			"truth": "45",
+			"answer": "x_above(time, tube.boundary_ml, last(tube.boundary_ml) - 0.2, x_below(time, tube.boundary_ml, 1), 1e9) - x_above(time, tube.boundary_ml, 2, x_below(time, tube.boundary_ml, 1), 1e9)",
+			"tolerance": 8,
+			"why": "Until the boundary stands where it ends. The drops rise within seconds; the rest of the time they wait under the oil to merge."
+		},
+		{
+			"label": "how many times larger the oil's surface is in drops 1 mm across",
+			"unit": "",
+			"truth": "6 * 25 / 0.1 / (3.14159 * 2.44 * 2.44 / 4)",
+			"tolerance": 40,
+			"predict": true,
+			"why": "A volume V in drops d wide has the surface 6 V / d: 6 x 25 cm3 / 0.1 cm = 1500 cm2. Lying on the water, it meets it over the cylinder's 4.7 cm2 (2.44 cm across inside)."
+		}
+	]
 }

@@ -2395,6 +2395,14 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 						held[k] = x > 1e-4 ? static_cast<float>(std::exp(std::round(std::log(x) / 0.01) * 0.01)) : 0.0f;
 					}
 					put(at + MORE, 0, mean);
+					// and drawn one by one, at their number, size and speed (below 0: rising), where no solid is held up among them
+					if (!(solids > 0.0) && d.drop_mm > 0.0 && d.front_mm_s > 0.0) {
+						const auto fine = [](double x) { return x > 0.0 ? std::exp(std::round(std::log(x) / 0.001) * 0.001) : 0.0; };
+						const double cm = d.drop_mm * 0.1;
+						put(at + FLOCS_DRAWN, 0, fine(d.share / (PI / 6.0 * cm * cm * cm)));
+						put(at + FLOCS_DRAWN, 1, std::round(0.5 * cm * 1e5) / 1e5);
+						put(at + FLOCS_DRAWN, 2, (d.rising ? -1.0 : 1.0) * std::round(d.front_mm_s * 0.1 * 1e5) / 1e5);
+					}
 					const auto got = [&](int vec, int part) { return t[static_cast<size_t>(vec) * 4 + static_cast<size_t>(part)]; };
 					const float floor_row = got(at + RECT, 1) + got(at + RECT, 3) - got(at + REFRACT, 2) / got(at + FORM, 1);
 					put(at + FLOCS_DRAWN, 3, static_cast<float>(HELD_SAMPLES) / std::max(floor_row - got(at + FORM, 2), 1.0e-3f));

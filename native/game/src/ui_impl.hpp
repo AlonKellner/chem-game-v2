@@ -957,17 +957,21 @@ struct Ui::Impl {
 	// cm), what power its motion was last given the lab as, W/kg (0: not shaken), and a key's steady shake, how long it has
 	// gone and has yet to (s)
 	struct Shaking {
-		std::string who;
+		std::string who, next; // what is shaken; what a key was last pressed for
 		std::vector<std::array<double, 3>> seen;
 		double at_s = 0.0, w_kg = 0.0;
 		double key_since = 0.0, key_left = 0.0;
+		bool standing = false; // a key's shake of what stands, not of what is in hand (that ends as it is put down)
+		bool asked = false; // a tutorial's step asked for it since it was picked up: it may be put down where the hand likes
 	} shaking;
 	static constexpr double KEY_M_S = 1.6, KEY_PER_S = 4.0; // (the command's own)
 	bool shakes_by_hand() const; // whether what is in hand could be shaken (shut or not)
+	int key_shakes() const; // what S shakes: what is in hand, or with nothing in hand the one vessel chosen (-1: nothing)
 	bool shake_asked() const; // whether a tutorial's step, if one leads, asks for a shake
-	bool shake_key(); // S pressed: a second more of it; false: nothing in hand to shake
+	bool shake_key(); // S pressed: a second more of it; false: nothing to shake
 	void shake_frame(double seconds);
-	float shake_offset() const; // how far a key's shake has it over the hand, px down
+	void shake_give(double m_s, double per_s);
+	float shake_offset(int index) const; // how far a key's shake has it from the hand, or from where it stands (over it), px down
 	bool putting_down = false; // a press while carrying: its release puts it down
 	// A press over a vessel: a pour by hand (Stage 27; Stage 31). What is in hand goes from the hand to where its
 	// lip is over the other's mouth, and turns about its lip while the button is held; let go, it turns back

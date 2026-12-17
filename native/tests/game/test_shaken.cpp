@@ -1,4 +1,4 @@
-// A stoppered vessel shaken by hand (GAME_SPEC §13 Shaken by hand, §6 Drops; Stage 560, docs/TDD_560_SHAKEN.md): a cloud of
+// A stoppered vessel shaken by hand (GAME_SPEC §13 Shaken by hand, §6 Drops; Stage 560, docs/TDD_560_DROPS_THAT_PART.md): a cloud of
 // drops, its size by how hard and how long, its edge read on the cylinder's scale as it clears.
 #include "chem/world.hpp"
 #include "lab/conditions.hpp"
@@ -208,4 +208,58 @@ TEST_CASE("shaken by hand: the cylinder in hand moved quickly up and down clouds
 	open.pointer(x, y, false);
 	open.key(lab::Ui::KeyText, 's');
 	CHECK(open.message().find("stopper") != std::string::npos);
+}
+
+TEST_CASE("shaken with a salt in its water, then let be in one run: the first film of oil to clear in a stoppered vessel has a temperature, every invariant held on the way (Stage 560)") {
+	std::string why;
+	auto l = lab::Lab::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "readings": "instruments",
+		"items": [{"id": "tube", "kind": "vessel", "glassware": "measuring_cylinder", "volume_ml": 100, "wall": "glass", "wall_g": 120, "at": [8, 3],
+		"contents": {"water": {"g": 50}, "copper_sulfate_aq": {"mol": 0.01}, "cyclohexane": {"g": 19.5}}}, {"id": "stopper", "kind": "stopper", "wall": "latex", "wall_g": 8, "hold_n": 30, "loss": 0.1, "at": [16, 12]}]})", why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	ok(*l, R"({"do": "attach", "item": "stopper", "to": "tube"})");
+	run(*l, 1.0);
+	for (const double seconds : { 5.2, 1.0 }) {
+		ok(*l, R"({"do": "shake", "vessel": "tube"})");
+		run(*l, seconds);
+		ok(*l, R"({"do": "shake", "vessel": "tube", "on": false})");
+		run(*l, 75.0);
+		CHECK_FALSE(tube(*l).drops);
+		CHECK(tube(*l).celsius == doctest::Approx(20.0).epsilon(0.05));
+	}
+}
+
+TEST_CASE("the S key with a stoppered cylinder chosen where it stands: shaken there, lifted and set down again, no hand on it; an open one says why not (Stage 560)") {
+	std::string why;
+	const auto held = lab::Ui::open(bench(), why);
+	REQUIRE_MESSAGE(held != nullptr, why);
+	lab::Ui &ui = *held;
+	ui.whole_view();
+	ui.frame(1.0 / 60.0);
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(ui.locate("item:tube", x, y));
+	const auto chosen = [&] {
+		ui.pointer(x, y, false, lab::Ui::ModRight);
+		ui.pointer(x, y, true, lab::Ui::ModRight);
+		ui.pointer(x, y, false, lab::Ui::ModRight);
+	};
+	chosen();
+	ui.key(lab::Ui::KeyText, 's');
+	ui.frame(1.0 / 60.0);
+	CHECK(tube(ui.lab()).shaken_w_kg == 0.0); // open
+	ok(ui.lab(), R"({"do": "attach", "item": "stopper", "to": "tube"})");
+	ui.frame(1.0 / 60.0);
+	chosen();
+	ui.key(lab::Ui::KeyText, 's');
+	ui.key(lab::Ui::KeyText, 's');
+	CHECK(tube(ui.lab()).shaken_w_kg == doctest::Approx(10.24));
+	for (int k = 0; k < 110; ++k) {
+		ui.frame(1.0 / 60.0);
+	}
+	CHECK(tube(ui.lab()).shaken_w_kg == doctest::Approx(10.24));
+	CHECK(tube(ui.lab()).drops);
+	for (int k = 0; k < 20; ++k) {
+		ui.frame(1.0 / 60.0);
+	}
+	CHECK(tube(ui.lab()).shaken_w_kg == 0.0);
+	CHECK(tube(ui.lab()).place == "bench");
 }

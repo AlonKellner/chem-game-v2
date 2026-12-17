@@ -358,8 +358,10 @@ struct Cushion {
 	}
 };
 
-// The pressure at which `gap` (falling as the pressure rises; NaN: none) is nought, from `start`: bracketed by fours,
-// then regula falsi (Illinois') in the pressure's logarithm. false where it has no sign to find.
+// The pressure at which `gap` (falling as the pressure rises; NaN: none) is nought, from `start`: bracketed by fours
+// (Stage 560: by less where there is no state so far off, as a film's, which has not the energy its vessel's gas would take
+// squeezed so: each time the factor's square root), then regula falsi (Illinois') in the pressure's logarithm. false where it
+// has no sign to find.
 template <typename Gap>
 bool pressure_root(Gap &&gap, double start, double &pressure) {
 	constexpr double LEAST = 1e-6, MOST = 1e10;
@@ -368,25 +370,36 @@ bool pressure_root(Gap &&gap, double start, double &pressure) {
 	if (f_lo != f_lo) {
 		return false;
 	}
+	double factor = 4.0;
 	if (f_lo > 0.0) {
 		while (f_hi > 0.0 && hi < MOST) {
+			const double next = hi * factor, f = gap(next);
+			if (f != f) {
+				factor = std::sqrt(factor);
+				if (!(factor - 1.0 > 1e-15)) {
+					return false;
+				}
+				continue;
+			}
 			lo = hi;
 			f_lo = f_hi;
-			hi *= 4.0;
-			f_hi = gap(hi);
-			if (f_hi != f_hi) {
-				return false;
-			}
+			hi = next;
+			f_hi = f;
 		}
 	} else if (f_lo < 0.0) {
 		while (f_lo < 0.0 && lo > LEAST) {
+			const double next = lo / factor, f = gap(next);
+			if (f != f) {
+				factor = std::sqrt(factor);
+				if (!(factor - 1.0 > 1e-15)) {
+					return false;
+				}
+				continue;
+			}
 			hi = lo;
 			f_hi = f_lo;
-			lo *= 0.25;
-			f_lo = gap(lo);
-			if (f_lo != f_lo) {
-				return false;
-			}
+			lo = next;
+			f_lo = f;
 		}
 	}
 	if (f_lo == 0.0 || !(f_lo > 0.0 && f_hi < 0.0)) {
