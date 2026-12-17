@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-16, Stage 552; the activity models behind one interface)
+## 0.552.0 (2026-12-16, Stage 552; the activity models behind one interface)
 
 - `docs/TDD_552_ACTIVITY_MODELS.md` (T-FND-6 part 1; GAME_SPEC §10 "One excess, its models"; R-PACK-3). The game is as it
   was: every digest, session and record.
