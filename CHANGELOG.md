@@ -11,7 +11,7 @@
     minutes. A beaker of water keeps it.
   - The knob H13 turns it off. A burner whose air goes with its gas burns yellow turned low, and lays soot there too.
 
-## Unreleased (2026-12-13, Stage 441; every vapour condenses on a cold wall)
+## 0.566.1 (2026-12-13, Stage 441; every vapour condenses on a cold wall)
 
 - `docs/TDD_441_CONDENSATION.md` (GAME_SPEC §11 Deposits; T-LIQ-17, R-LIQ-13; the user's choices: held then runs,
   every one by its phase, the room too, beads growing from mist).
