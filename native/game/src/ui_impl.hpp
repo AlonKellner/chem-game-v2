@@ -890,7 +890,7 @@ struct Ui::Impl {
 	std::map<std::string, Picture> spectro_shows; // each spectrophotometer's two displays, "<id>:a" and "<id>:nm" (Stage 55)
 	std::map<std::string, std::array<double, 401>> flame_glows; // (Stage 82) each lit burner's metals' light, by its id
 	struct FlameField { // (Stage 313) each lit burner's flame's field, at its parameter, and its hash
-		double param = -1.0;
+		flame_field::Point param{ -1.0 };
 		double gap = -1.0; // (Stage 320) its floor's gap (0: none)
 		uint64_t hash = 0;
 		flame_field::Field field;
@@ -1126,6 +1126,7 @@ struct Ui::Impl {
 	float stream_reach(int index) const; // (the vessel in hand: by `reach_cm`)
 	static constexpr double STREAM_PI = 3.14159265358979323846;
 	int valve_drag = -1; // the burner whose valve is being turned
+	bool collar_drag = false; // (Stage 523) its air collar, not its valve
 	// (Stage 79) the syringe whose plunger's handle is held (a physical control on the bench: dragged along its barrel,
 	// the hand pulls the plunger toward the pointer), and how far the handle's middle stood from the pointer when held
 	int plunging = -1;
@@ -1963,10 +1964,10 @@ struct Ui::Impl {
 	// top, a spirit burner's wick, Stage 124), at the bench's scale (its drawn width 56 px at 1x, a spirit burner's 40:
 	// Stage 134) times its look's `drawn`; and pixels a metre there
 	static float flame_px_m(const Rect &r, const ItemView &v);
-	// its ladder (data/flame.json "field") and where on it: a Bunsen's valve, a spirit burner's burning (to 0.5 % of its
+	// its ladder (data/flame.json "field") and where on it: a Bunsen's valve and collar (Stage 523), a spirit burner's burning (to 0.5 % of its
 	// wick's rate: a step's burning moves by less, and a pixel keeps its history while its flame is the same)
 	static const char *flame_kind(const ItemView &v) { return v.spirit ? "spirit" : "bunsen"; }
-	static double flame_param(const ItemView &v) { return v.spirit ? std::round(v.burning * 200.0) / 200.0 : v.valve; }
+	static flame_field::Point flame_param(const ItemView &v) { return v.spirit ? flame_field::Point(std::round(v.burning * 200.0) / 200.0) : flame_field::Point(v.valve, v.air); }
 	// (Stage 320) under a floor `gap_m` over its bore (0: none): its field there, its box's top the floor
 	static Rect flame_rect(const Rect &r, const ItemView &v, double gap_m = 0.0);
 	// (Stage 124) a spirit burner's cap over its collar
@@ -2156,6 +2157,9 @@ struct Ui::Impl {
 	// a burner's valve, or a vessel's cap set upside down over another (Stage 27): one slider, shut to open; and a
 	// burette's stopcock (Stage 52)
 	bool valve_rect(int index, Rect &r) const;
+	// (Stage 523) a Bunsen's air collar, a slider under its valve's; and the button that gives its air back to its gas
+	bool collar_rect(int index, Rect &r) const;
+	bool collar_follow_rect(int index, Rect &r) const;
 	// a spectrophotometer's wavelength on its slider (Stage 55): 0 its range's first nanometre, 1 its last
 	static double nm_share(double nm) { return (nm - spectro::model().first_nm) / (spectro::model().last_nm - spectro::model().first_nm); }
 	static double nm_at(double share) { return std::round(spectro::model().first_nm + share * (spectro::model().last_nm - spectro::model().first_nm)); }

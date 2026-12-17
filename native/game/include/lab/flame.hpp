@@ -9,6 +9,13 @@
 #include <utility>
 #include <vector>
 
+namespace chem {
+class SpeciesTable;
+}
+namespace lab::glass {
+struct Vessel;
+}
+
 namespace lab::flame {
 
 inline constexpr int NM = 401; // 380 to 780 nm at 1 nm
@@ -63,5 +70,59 @@ double wick_kg_s(const Spirit &s);
 // stagnation-point law over a disc of the flame's diameter's radius, the buoyant speed over the gap, air's properties
 // at the film's temperature
 double to_floor_w_k(const Spirit &s, double flame_k, double floor_k);
+
+// (Stage 514, GAME_SPEC §7, A gas burner's flame; §13, The Bunsen burner; data/flame.json's "bunsen") A gas burner's
+// flame, its gas burned as it comes
+struct Bunsen {
+	double over_laminar = 0.0, fall = 0.0, gap = 0.0; // Sibulkin's law's factor; how it falls along a wall; m
+	double zone_mol = 0.0, main_mol = 0.0; // what stands in its flame; its gas main's gas
+	// its make, the flame's field's own ("field" "bunsen"): its gas wide open, mL/min; its least, a share of it; its
+	// primary air wide open, a share of the stoichiometric; its bore, m; the gas's: air a mol of it burns in, its
+	// adiabatic flame's temperature, K; the temperature its gas is metered at, K
+	double gas_ml_min = 0.0, least = 0.0, primary_air = 0.0, bore = 0.0, air_per_mol = 0.0, adiabatic_k = 0.0, metered_k = 0.0;
+	std::array<double, 3> back{}; // (Stage 531) strikes_back_per_s's
+	std::array<double, 2> off{}; // and blows_off_per_s's
+	double nusselt = 0.0, barrel = 0.0; // a laminar stream's in a tube of one temperature; its barrel's length, m
+};
+const Bunsen &bunsen();
+// (Stage 531, GAME_SPEC §7, A flame's limits; data/flame.json's "limits") where a premixed flame holds on its bore. Near
+// the wall its stream's speed rises from nought by a gradient, 1/s; where that is under what its mixture's flame can
+// climb, the flame strikes back down the bore; where it is over what it can hold, it blows off
+enum class Holds { Port, StrikesBack, BlowsOff };
+double strikes_back_per_s(double phi); // at an equivalence ratio (0 or less given: no premixed flame, it never does)
+double blows_off_per_s(double phi);
+// what it burns at its valve (0: shut) and its collar (Stage 523: its air's opening): its gas, mol/s, of a burner of `ml_min` wide open, and its primary air's share
+struct Gas {
+	double mol_s = 0.0, air = 0.0;
+};
+Gas gas_at(double valve, double air, double ml_min);
+// (Stage 531) its stream where it leaves: its mixture's equivalence ratio (0: no air drawn in, all fuel), its gradient at
+// the bore's wall, 1/s (Poiseuille's, 4 Q / pi R^3); the bore of a burner of `ml_min` as its gas's cube root, so every size's
+// stream at its rated gas is a laboratory Bunsen's
+struct Stream {
+	double phi = 0.0, per_s = 0.0;
+};
+Stream stream_at(const Gas &gas, double ml_min);
+Holds holds(const Stream &s);
+// methane's heat burnt to carbon dioxide and steam, J/mol (the table's)
+double methane_j_mol(const chem::SpeciesTable &table);
+// its burnt gas: what it releases and the share of it radiated; the heat it carries a kelvin (its gas's heat over its
+// adiabatic rise), W/K; its temperature, what it radiates gone; its speed and its breadth where it meets what stands over
+// it, m/s and m (its mixture's speed at the bore, kept as it burns, and buoyancy's over the gap; its breadth by what it is)
+struct Flame {
+	double released_w = 0.0, radiant = 0.0, carries_w_k = 0.0, kelvin = 0.0, speed = 0.0, across = 0.0;
+};
+Flame burnt(const Gas &gas, double j_mol, double radiant, double air_k, double bore_m, double gap_m);
+// the stagnation-point coefficient of such a flame at a wall, W/m^2 K: Sibulkin's, times `over_laminar`
+double stagnation_w_m2_k(const Flame &f, double wall_k);
+// the area that coefficient acts over, m^2: the wall's outside from where the flame meets it, each ring of it by
+// (1 + s / D)^-fall, s its distance along the wall. A piece of glassware's outside; a cylinder's, its radius and height (m)
+double reached_m2(const Flame &f, const glass::Vessel &g);
+double reached_m2(const Flame &f, double radius_m, double height_m);
+// of the heat its burnt gas carries over the wall's temperature, the share the wall takes: 1 - exp(-UA / C)
+double taken_share(const Flame &f, double reached_m2, double wall_k);
+// (Stage 531) struck back, burning at the foot of its barrel: the share of its burnt gas's heat over the barrel's
+// temperature still in it at the mouth, exp(-Nu pi k L / C)
+double left_by_barrel(const Flame &f, double barrel_k);
 
 } // namespace lab::flame

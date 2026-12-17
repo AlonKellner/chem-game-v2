@@ -289,17 +289,25 @@ struct ItemView {
 	double hold_n = 0.0;
 	double lid_mm = 0.0; // (Stage 111) a stopper that is a lid: the widest mouth it rests on, mm
 	double valve = 0.0; // a burner
+	double air = 0.0; // (Stage 523) a burner's air's opening: its collar's where it is set (`collared`), else its valve's
+	bool collared = false;
+	bool struck_back = false, blown_out = false; // (Stage 531) a Bunsen's, its gas on: its flame down its barrel; none, its gas going unburnt into the room
 	std::vector<std::pair<std::string, double>> flame_load; // (Stage 82) a burner: the metals in its flame (symbol, mol)
 	std::string lamp; // (Stage 85) a discharge lamp's gas: a burner that heats nothing, its valve its power
 	bool oven = false; // (Stage 85) a drying oven: a burner with no flame, at 110 C
 	// (Stage 124) a spirit burner: its flame lit (its zone above its fuel's autoignition, its cap off), its cap on, a match
 	// burning at its wick; its contents its bottle's and its wick's; `celsius` its flame's zone's
 	bool spirit = false, lit = false, capped = false, striking = false;
+	bool flame_shows() const { return lit || (valve > 0.0 && !struck_back && !blown_out); } // (Stage 531) a burner's, over its mouth (a lamp's its glow)
 	double celsius = 0.0;
 	double burning = 0.0; // (Stage 313) a spirit burner: what it burnt over the last step, a share of its wick's rate (its flame's size)
 	// (Stage 302, GAME_SPEC §13.20 Where the heat went) a spirit burner's account since it was made, kJ: what its burning
 	// released (the table's, to steam), what went into the vessel over it, what its plume took to the air, its light to the room
 	double released_kj = 0.0, vessel_kj = 0.0, plume_kj = 0.0, light_kj = 0.0;
+	bool gas = false; // (Stage 514) a Bunsen that burns its gas: that account its own too
+	// (Stage 514) what its flame shines at, C: a Bunsen's own (its `celsius` as its bench gives it, 1927: its hottest part's,
+	// whatever its valve and whether the clock has run since it was lit); another burner's its `celsius`
+	double flame_c = 0.0;
 	// (Stage 319, GAME_SPEC §12.5 Heat shimmer) a burner's heat over the last step, W: what went into the vessel over it;
 	// a spirit burner's what its burning released and what its plume carried to the room's air (what its shimmer carries)
 	double vessel_w = 0.0, released_w = 0.0, plume_w = 0.0;

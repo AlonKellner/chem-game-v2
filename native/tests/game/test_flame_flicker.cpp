@@ -52,15 +52,16 @@ lab::CieLab lab_of(const double rgb[3]) {
 }
 
 // A Bunsen's flame at a valve, its bodies as the screen makes them (ui_compose.cpp's flame_bodies): its mantle, its
-// soot, its inner cone where it has one; drawn `wide` pixels across, its burner's top at (x, base)
+// soot, its inner cone where it has one; drawn `wide` pixels across, its burner's top at (x, base); (Stage 523) at a gas and
+// an air, under a floor `gap_m` over it (0: none)
 struct Flame {
 	ff::Field field;
 	std::vector<lab::OpticsBody> bodies;
 	float x = 0.0f, y = 0.0f, w = 0.0f, h = 0.0f;
 };
-Flame bunsen_at(double valve, float cx, float base, float wide) {
+Flame bunsen_at(ff::Point valve, double gap_m, float cx, float base, float wide) {
 	Flame f;
-	f.field = ff::at(*ff::kind("bunsen"), valve);
+	f.field = ff::at(*ff::kind("bunsen"), valve, gap_m);
 	const ff::Look &look = ff::look("bunsen");
 	const ff::Blend blend = ff::blend("bunsen", valve); // (Stage 498)
 	const double px_m = wide / (2.0 * f.field.half_width_m);
@@ -107,6 +108,10 @@ Flame bunsen_at(double valve, float cx, float base, float wide) {
 		body(ff::INNER, -1, nullptr, 5);
 	}
 	return f;
+}
+
+Flame bunsen_at(double valve, float cx, float base, float wide) {
+	return bunsen_at(ff::Point{ valve, valve }, 0.0, cx, base, wide);
 }
 
 lab::OpticsScene scene_of(const Flame &f) {
@@ -342,4 +347,67 @@ TEST_CASE("flame moves: no cell's light swings by more than light can: each harm
 	}
 	MESSAGE("the most a cell swings past it: " << worst);
 	CHECK(worst < 1e-12); // (a float's rounding)
+}
+
+TEST_CASE("flame moves: a flame mixed between its solved gaps, gases and airs keeps each harmonic within twice its mean, so none of its pixels is a speck brighter than its flame or darker than nothing (Stage 523)") {
+	// (the user's dark specks by a flame's corners under a flask: mixed as a + t (b - a) in floats, a cell bright at one
+	// gap and all but dark at the next lost its mean and kept its harmonics: 164 of these valves and gaps)
+	const ff::Kind &k = *ff::kind("bunsen");
+	double worst = 0.0;
+	int fields = 0;
+	const auto held = [&](const ff::Field &f) {
+		++fields;
+		for (size_t i = 0; i < f.grid.size(); ++i) {
+			const double mean = f.grid[i];
+			REQUIRE(mean >= 0.0);
+			for (size_t n = 0; n < static_cast<size_t>(ff::HARMONICS); ++n) {
+				const double swing = std::hypot(static_cast<double>(f.wave[2 * n][i]), static_cast<double>(f.wave[2 * n + 1][i]));
+				if (swing > 1e-36) { // (under it a float's own steps are coarse: nothing is drawn)
+					worst = std::max(worst, swing / std::max(mean, 1e-300));
+				}
+			}
+		}
+	};
+	for (int v = 1; v <= 20; ++v) {
+		for (const double air : { 1.0, 0.5 }) { // (its air by its gas, and half of that)
+			const ff::Point p{ v / 20.0, v / 20.0 * air };
+			const double high = ff::at(k, p, 0.0).height_m;
+			for (int s = 2; s <= 21; ++s) {
+				held(ff::at(k, p, s / 20.0 * high));
+			}
+		}
+	}
+	MESSAGE(fields << " fields: a harmonic at most " << worst << " times its mean");
+	CHECK(worst < 2.0 * (1.0 + 1e-5));
+	// and drawn where the specks were (a Bunsen at 0.3 of its valve, its floor at 0.3 and 0.35 of its free flame, 185 px
+	// high): no pixel at any phase is dimmer than the wall's dimmest channel, none brighter than its flame can be
+	const ff::Point p{ 0.3, 0.3 };
+	double least = 1e9, most = 0.0;
+	for (const double share : { 0.3, 0.35 }) {
+		const double gap = share * ff::at(k, p, 0.0).height_m;
+		const ff::Field field = ff::at(k, p, gap);
+		const Flame f = bunsen_at(p, gap, 200.0f, 380.0f, static_cast<float>(2.0 * field.half_width_m * static_cast<double>(static_cast<float>(185.0 / gap))));
+		lab::OpticsScene scene = scene_of(f);
+		// (the flame's left half: it is the same either side)
+		const int x0 = std::max(0, static_cast<int>(f.x)), y0 = static_cast<int>(f.y), w = 200 - x0, h = static_cast<int>(f.h) - 1;
+		lab::OpticsFrames frames(x0, y0, w, h);
+		for (int q = 0; q < 6; ++q) {
+			scene.phase = 1.0f;
+			frames.frame(scene);
+		}
+		for (int n = 0; n < 12; ++n) {
+			scene.phase = static_cast<float>((20.0 + n / 12.0) / ff::flicker_hz("bunsen"));
+			for (int y = y0; y < y0 + h; ++y) {
+				for (int x = x0; x < x0 + w; ++x) {
+					double c[3];
+					frames.colour(scene, x, y, c);
+					least = std::min({ least, c[0], c[1], c[2] });
+					most = std::max({ most, c[0], c[1], c[2] });
+				}
+			}
+		}
+	}
+	MESSAGE("drawn: its light from " << least << " to " << most << " of the room's white");
+	CHECK(least > 0.6);
+	CHECK(most < 1000.0);
 }
