@@ -12,7 +12,7 @@
     everywhere else.
   - The freezing point seen close at 60x with its notebook shut is 2 ms slower.
 
-## Unreleased (2026-12-16, Stage 550; a close view at rest)
+## 0.550.0 (2026-12-16, Stage 550; a close view at rest)
 
 - `docs/TDD_550_A_CLOSE_VIEW_AT_REST.md` (GAME_SPEC §12.3, §12.5, §18 O46; T-REN-ZOOM-12, R-GPU-5). The lab is as it was: every
   digest, record and session; the picture is the same.
