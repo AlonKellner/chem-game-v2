@@ -95,14 +95,59 @@ constexpr int SURFACE_PARTS[] = { 15, 16, 17, 18, 20, 21, SURFACE_LIE + 1, SURFA
 // numbers, pixels: its top, its foot's radius, what lies level under it)
 constexpr int BED_LIE = 22, BED_LIE_END = 28;
 constexpr int BED_PARTS[] = { FORM * 4 + 3, MORE * 4 + 2, MORE * 4 + 3 };
+// (Stage 553) Whether a column's bands as they are now would be seen no different from those drawn: the same bands (their
+// sets, their edges and their middles, to the bit, and what else the row holds), each one's shares of the differences to
+// its neighbours' (Stage 455) moved by no more than moves its colour as seen_alike has it; its index's shares (Stage 537) by no
+// more than turns a ray through the column by `index_most`, across the width it goes through the gradient for.
+bool bands_alike(const float *was, const float *now, const std::vector<float> &rows, double across_cm, double index_most, double most) {
+	const int bands = static_cast<int>(now[0]);
+	if (was[0] != now[0] || bands < 1 || bands > MAX_BANDS || !std::equal(was + 1 + BAND_STRIDE * bands, was + ROW, now + 1 + BAND_STRIDE * bands)) {
+		return false;
+	}
+	const auto set_at = [&](int k) { return static_cast<size_t>(now[1 + BAND_STRIDE * k]) * static_cast<size_t>(ROWS_PER_SET * ROW); };
+	for (int k = 0; k < bands; ++k) {
+		const float *a = was + 1 + BAND_STRIDE * k, *b = now + 1 + BAND_STRIDE * k;
+		if (!std::equal(a, a + 4, b)) {
+			return false;
+		}
+		for (int j = 4; j < BAND_STRIDE; ++j) {
+			const double moved = std::abs(static_cast<double>(b[j]) - static_cast<double>(a[j]));
+			if (moved == 0.0) {
+				continue;
+			}
+			const int other = j % 2 == 0 ? k - 1 : k + 1; // (its run down, its run up)
+			const size_t row = static_cast<size_t>((j < BAND_INDEX_RUNS ? LIQUID_ROW : LIQUID_INDEX_ROW) * ROW), all = static_cast<size_t>(ROWS_PER_SET * ROW);
+			if (other < 0 || other >= bands || set_at(k) + all > rows.size() || set_at(other) + all > rows.size()) {
+				return false;
+			}
+			const float *its = &rows[set_at(k) + row], *next = &rows[set_at(other) + row];
+			const double gap_cm = std::abs(static_cast<double>(now[1 + BAND_STRIDE * other + 3]) - static_cast<double>(b[3]));
+			for (int i = 0; i < ROW; ++i) {
+				const double apart = moved * std::abs(static_cast<double>(next[i]) - static_cast<double>(its[i]));
+				if (j < BAND_INDEX_RUNS ? !(apart * across_cm * std::exp(-static_cast<double>(std::min(its[i], next[i])) * across_cm / 3.0) <= most) : !(apart * across_cm <= index_most * gap_cm)) {
+					return false;
+				}
+			}
+		}
+	}
+	return true;
+}
+
 // (Stage 496) Whether a set's rows as they are now would be seen no different from those drawn: what absorbs (its liquid's
 // and its gas's extinction, 1/cm) over the body's width, a solid's reflectance as it is; every other row (its indices, its
 // glass, its glow, its bands) the same to the bit. The change of light weighed by its cube root, as lightness is: what
 // hardly any light gets through may move by more. (Stage 537) Its liquid's index by no more than `index_most`.
-bool seen_alike(const float *was, const float *now, double across_cm, double index_most, double most = OPTICS_COLOUR_HELD) {
+// (Stage 553) Its bands by bands_alike, `now_rows` every set's as they are now.
+bool seen_alike(const float *was, const float *now, const std::vector<float> &now_rows, double across_cm, double index_most, double most = OPTICS_COLOUR_HELD) {
 	for (int row = 0; row < TEMPS_ROW; ++row) {
 		const float *a = was + row * ROW, *b = now + row * ROW;
 		if (std::equal(a, a + ROW, b)) {
+			continue;
+		}
+		if (row == BANDS_ROW) {
+			if (!bands_alike(a, b, now_rows, across_cm, index_most, most)) {
+				return false;
+			}
 			continue;
 		}
 		if (row == LIQUID_INDEX_ROW) {
@@ -216,6 +261,57 @@ void glow_of(double kelvin, const Spectrum &reflectance, double rgb[3]) {
 	for (int c = 0; c < 3; ++c) {
 		rgb[c] = rgb[c] < 0.0 ? 0.0 : rgb[c];
 	}
+}
+
+// (Stage 553) the most a thing at `kelvin` gives off in the visible (a black one's, the greatest of its three), from a table every
+// 10 K, between them by its logarithm
+double glow_most(double kelvin) {
+	constexpr int FROM = 500, STEP = 10, MANY = 251;
+	static const std::array<double, MANY> table = [] {
+		std::array<double, MANY> o{};
+		const Spectrum black{}; // (it reflects nothing)
+		for (int i = 0; i < MANY; ++i) {
+			double rgb[3];
+			glow_of(FROM + STEP * i, black, rgb);
+			o[static_cast<size_t>(i)] = std::log(std::max({ rgb[0], rgb[1], rgb[2], 1e-300 }));
+		}
+		return o;
+	}();
+	if (kelvin < FROM) {
+		return 0.0;
+	}
+	const double at = std::min((kelvin - FROM) / STEP, static_cast<double>(MANY - 1));
+	const int i = std::min(static_cast<int>(at), MANY - 2);
+	return std::exp(table[static_cast<size_t>(i)] + (at - i) * (table[static_cast<size_t>(i + 1)] - table[static_cast<size_t>(i)]));
+}
+
+// (Stage 553) whether a thing that goes from one temperature to another would be seen to change by its own light, as a solid's
+// colour would (seen_alike): over 3000 K the table ends, and any change is one
+bool glows_alike(double was, double now, double most = OPTICS_COLOUR_HELD) {
+	if (was == now) {
+		return true;
+	}
+	if (std::max(was, now) > 3000.0) {
+		return false;
+	}
+	const double a = glow_most(was), b = glow_most(now), least = std::max(std::min(a, b), 1e-6);
+	return std::abs(b - a) <= most * std::cbrt(least * least);
+}
+
+// (Stage 553) and a vessel's parts (its set's TEMPS_ROW: its wall's rings, its layers, each where it was)
+bool temps_alike(const float *was, const float *now, double most = OPTICS_COLOUR_HELD) {
+	for (const int from : { 0, TEMPS_CONTENTS }) {
+		const int n = static_cast<int>(now[from]), room_for = from == 0 ? MAX_RINGS : MAX_BANDS;
+		if (was[from] != now[from] || n < 0 || n > room_for) {
+			return false;
+		}
+		for (int k = 0; k < n; ++k) {
+			if (was[from + 1 + 2 * k] != now[from + 1 + 2 * k] || !glows_alike(static_cast<double>(was[from + 2 + 2 * k]), static_cast<double>(now[from + 2 + 2 * k]), most)) {
+				return false;
+			}
+		}
+	}
+	return glows_alike(static_cast<double>(was[TEMPS_HOTTEST]), static_cast<double>(now[TEMPS_HOTTEST]), most);
 }
 
 // ---- the long-wave range (GAME_SPEC §12.4, Stage 46)
@@ -2527,10 +2623,23 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				bool alike = was.sets.size() == now.sets.size();
 				for (size_t k = 0; alike && k < now.sets.size(); ++k) {
 					const size_t from = static_cast<size_t>(was.sets[k] * ROWS_PER_SET * ROW), to = static_cast<size_t>(now.sets[k] * ROWS_PER_SET * ROW);
-					alike = from + static_cast<size_t>(ROWS_PER_SET * ROW) <= scene.rows.size() && seen_alike(&scene.rows[from], &rows[to], static_cast<double>(now.across_cm), index_held(static_cast<double>(now.across_cm), static_cast<double>(t[static_cast<size_t>(at + FORM) * 4 + 1])));
+					alike = from + static_cast<size_t>(ROWS_PER_SET * ROW) <= scene.rows.size() && seen_alike(&scene.rows[from], &rows[to], rows, static_cast<double>(now.across_cm), index_held(static_cast<double>(now.across_cm), static_cast<double>(t[static_cast<size_t>(at + FORM) * 4 + 1])));
 				}
 				for (size_t k = 0; alike && k < now.sets.size(); ++k) {
 					std::copy_n(scene.rows.begin() + static_cast<std::ptrdiff_t>(was.sets[k] * ROWS_PER_SET * ROW), TEMPS_ROW * ROW, rows.begin() + static_cast<std::ptrdiff_t>(now.sets[k] * ROWS_PER_SET * ROW));
+				}
+				// (Stage 553) Its temperatures, where its own light is in its key (from 500 K) and no range reads them: as they were
+				// until what it gives off has moved visibly. A flask's wall at 589 K gives off a hundred-millionth of the room's
+				// light, and a hundredth of a kelvin a step had every pixel of it coloured again.
+				if (!long_wave_seen && alike) {
+					const size_t its = static_cast<size_t>((set * ROWS_PER_SET + TEMPS_ROW) * ROW), from = static_cast<size_t>((was.sets[0] * ROWS_PER_SET + TEMPS_ROW) * ROW);
+					float &kelvin = t[static_cast<size_t>(at + KELVIN_VEC) * 4 + KELVIN_PART];
+					const size_t kelvin_was = static_cast<size_t>(HEADER_VECS + was.body * BODY_VECS + KELVIN_VEC) * 4 + KELVIN_PART;
+					if (kelvin_was < scene.table.size() && std::max(rows[its + TEMPS_HOTTEST], kelvin) >= 500.0f && temps_alike(&scene.rows[from], &rows[its]) && glows_alike(static_cast<double>(scene.table[kelvin_was]), static_cast<double>(kelvin))) {
+						std::copy_n(scene.rows.begin() + static_cast<std::ptrdiff_t>(from), SEDIMENT_AT, rows.begin() + static_cast<std::ptrdiff_t>(its));
+						std::copy_n(scene.rows.begin() + static_cast<std::ptrdiff_t>(from + TEMPS_HOTTEST), 2, rows.begin() + static_cast<std::ptrdiff_t>(its + TEMPS_HOTTEST));
+						kelvin = scene.table[kelvin_was];
+					}
 				}
 				// Its liquid's surface, drawn as it was until some part of it has moved a 16th of a pixel from where it is drawn
 				// (its level, its vortex, its shape, its surface's row: all of them or none): a level creeping by a 64th a step (a
@@ -2556,6 +2665,16 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 						lie[k] = drawn[k];
 					}
 					t[here + FORM * 4 + 2] = row_drawn;
+				}
+				// (Stage 553) And what lies off its floor (Stage 485), where its liquid's surface is drawn as it was: each slab's edges
+				if (near_it) {
+					bool near_slabs = true;
+					for (int k = SLABS_LIE; k < SLABS_LIE + 2 * SLABS_MOST; ++k) {
+						near_slabs = near_slabs && std::abs(lie[k] - drawn[k]) < most;
+					}
+					if (near_slabs) {
+						std::copy(drawn + SLABS_LIE, drawn + SLABS_LIE + 2 * SLABS_MOST, lie + SLABS_LIE);
+					}
 				}
 				// (Stage 536) And a bed seen through (Stage 490: crushed ice), by the same rule: its level and its pile, its top,
 				// its foot and what lies level under it, all of them or none. Ice melts by a 64th of a pixel every few steps, and
@@ -3557,8 +3676,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					if (a[1] > a[0] && b_now[1] > b_now[0]) {
 						// (Stage 553: one that was there and is, its edges that moved alone: a ray within it, or beside it, goes as it did)
 						for (int e = 0; e < 2; ++e) {
-							low = a[e] != b_now[e] ? std::min(low, std::min(a[e], b_now[e])) : low;
-							high = a[e] != b_now[e] ? std::max(high, std::max(a[e], b_now[e])) : high;
+							low = static_cast<float>(a[e]) != static_cast<float>(b_now[e]) ? std::min(low, std::min(a[e], b_now[e])) : low;
+							high = static_cast<float>(a[e]) != static_cast<float>(b_now[e]) ? std::max(high, std::max(a[e], b_now[e])) : high;
 						}
 					} else if (a[0] != b_now[0] || a[1] != b_now[1]) {
 						for (const double *each : { a, b_now }) {
@@ -4205,8 +4324,16 @@ std::string check_O43(const OpticsScene &drawn, const OpticsScene &there) {
 				return say("a set is not in its scene's rows");
 			}
 			// (a float's rounding past the limit, no more)
-			if (!seen_alike(&there.rows[to], &drawn.rows[from], static_cast<double>(b.across_cm), 1.001 * index_held(static_cast<double>(b.across_cm), static_cast<double>(there.table[static_cast<size_t>(HEADER_VECS + b.body * BODY_VECS + FORM) * 4 + 1])), 1.001 * OPTICS_COLOUR_HELD)) {
+			if (!seen_alike(&there.rows[to], &drawn.rows[from], drawn.rows, static_cast<double>(b.across_cm), 1.001 * index_held(static_cast<double>(b.across_cm), static_cast<double>(there.table[static_cast<size_t>(HEADER_VECS + b.body * BODY_VECS + FORM) * 4 + 1])), 1.001 * OPTICS_COLOUR_HELD)) {
 				return say("body " + std::to_string(k) + "'s colours (its set " + std::to_string(j) + ") are drawn visibly from what they are, or its index");
+			}
+		}
+		if (!b.sets.empty()) { // (Stage 553) and its own light
+			const size_t from = static_cast<size_t>((a.sets[0] * ROWS_PER_SET + TEMPS_ROW) * ROW), to = static_cast<size_t>((b.sets[0] * ROWS_PER_SET + TEMPS_ROW) * ROW);
+			const size_t kelvin = static_cast<size_t>(KELVIN_VEC) * 4 + KELVIN_PART;
+			if (!temps_alike(&there.rows[to], &drawn.rows[from], 1.001 * OPTICS_COLOUR_HELD) ||
+					!glows_alike(static_cast<double>(there.table[static_cast<size_t>(HEADER_VECS + b.body * BODY_VECS) * 4 + kelvin]), static_cast<double>(drawn.table[static_cast<size_t>(HEADER_VECS + a.body * BODY_VECS) * 4 + kelvin]), 1.001 * OPTICS_COLOUR_HELD)) {
+				return say("body " + std::to_string(k) + "'s own light is drawn visibly from what it is");
 			}
 		}
 	}
@@ -4232,6 +4359,11 @@ std::string check_O43(const OpticsScene &drawn, const OpticsScene &there) {
 		}
 		if (!(std::abs(static_cast<double>(there.table[at + FORM * 4 + 2]) - static_cast<double>(drawn.table[at + FORM * 4 + 2])) <= 1.001 * OPTICS_SURFACE_HELD_PX) && is[14] > 0.5) {
 			return say("body " + std::to_string(b) + "'s liquid's row is drawn over a 16th of a pixel from where it is");
+		}
+		for (int part = SLABS_LIE; part < SLABS_LIE + 2 * SLABS_MOST; ++part) { // (Stage 553)
+			if (!(std::abs(is[part] - as[part]) <= most)) {
+				return say("body " + std::to_string(b) + "'s layer off its floor (its lie's " + std::to_string(part) + ") is drawn over a 16th of a pixel from where it is");
+			}
 		}
 		// (Stage 536) and a bed seen through: its level and its pile, its top, its foot and what lies level under it
 		const float *bed_is = &there.table[at], *bed_as = &drawn.table[at];
