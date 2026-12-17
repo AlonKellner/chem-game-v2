@@ -173,6 +173,17 @@ double optics_bubble_weight(double x_cm, double z_cm, double t, double n, double
 	return shader::bubble_weight(x_cm, z_cm, t, n, chord_cm, r0, u, end_cm, shrink, sigma, section_cm, seed);
 }
 
+void optics_coat(const std::vector<float> &block, double x, double y, double fine, double out[4]) {
+	OpticsScene alone; // (the block is all coat_seen reads)
+	alone.images = block;
+	const shader::Use use(alone);
+	const shader::CoatSeen o = shader::coat_seen(0, shader::vec2(x, y), fine);
+	out[0] = o.cover;
+	out[1] = o.stopped;
+	out[2] = o.tx;
+	out[3] = o.ty;
+}
+
 double optics_cover(const OpticsScene &scene, int x, int y) {
 	if (!shader::ready(scene)) {
 		return 0.0;
@@ -2655,6 +2666,55 @@ std::string check_O46(const OpticsScene &before, const OpticsScene &now, int ste
 	}
 	if (same != nullptr) {
 		*same = count;
+	}
+	return "";
+}
+
+std::string check_O49(const OpticsScene &before, const OpticsScene &now, int step, int64_t *turned) {
+	if (!shader::ready(before) || !shader::ready(now)) {
+		return "O49: the scene is not ready";
+	}
+	struct Looked {
+		bool waits;
+		double x, y;
+	};
+	const auto row_of = [&](const OpticsScene &scene, int y) {
+		const shader::Use use(scene, true);
+		std::vector<Looked> row;
+		for (int x = step / 2; x < 1920; x += step) {
+			const shader::vec2 p(x + 0.5, y + 0.5);
+			const shader::Path q = shader::path_of(p, 1.0);
+			row.push_back({ shader::bent_waits(p), shader::to_double(q.shape.x), shader::to_double(q.shape.y) });
+		}
+		return row;
+	};
+	const bool begun = now.bent_waits >= 1.0;
+	int64_t count = 0;
+	char buffer[240];
+	for (int y = step / 2; y < 1080; y += step) {
+		const std::vector<Looked> was = row_of(before, y), is = row_of(now, y);
+		for (size_t k = 0; k < is.size(); ++k) {
+			const int x = static_cast<int>(k) * step + step / 2;
+			const bool same = is[k].x == was[k].x && is[k].y == was[k].y, turn = was[k].waits && !is[k].waits;
+			if (is[k].waits && !was[k].waits && !begun) {
+				std::snprintf(buffer, sizeof buffer, "O49: pixel (%d, %d) had taken the move up and waits for it again", x, y);
+				return buffer;
+			}
+			if (!same && !turn) {
+				std::snprintf(buffer, sizeof buffer, "O49: pixel (%d, %d) is told of a slight move of the rays and it is not its tile's turn", x, y);
+				return buffer;
+			}
+			count += same ? 0 : 1;
+		}
+	}
+	// (a tile's pixels of the sample: the turns are the tiles')
+	const double whole = static_cast<double>(step) * step, tile = std::max(1.0, static_cast<double>(BATCH_TILE_X) / step) * std::max(1.0, static_cast<double>(BATCH_TILE_Y) / step);
+	if (static_cast<double>(count) > 1.5 * OPTICS_BENT_A_FRAME / whole + 8.0 * tile) {
+		std::snprintf(buffer, sizeof buffer, "O49: %lld pixels of the sample told of a slight move in a frame that has room for %.0f", static_cast<long long>(count), OPTICS_BENT_A_FRAME / whole);
+		return buffer;
+	}
+	if (turned != nullptr) {
+		*turned = count;
 	}
 	return "";
 }

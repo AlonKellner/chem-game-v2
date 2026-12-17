@@ -295,6 +295,11 @@ double dissipation_per_kg(const SpeciesTable &table, const CellState &cell, doub
 // How fast a gas diffuses through the room's air at 1 atm (GAME_SPEC §6, Stage 50), m^2/s: its coefficient at
 // 298.15 K times (T / 298.15)^n. 0 for a species that is not a gas, or has none.
 double gas_diffusion(const SpeciesTable &table, SpeciesId species, double temperature);
+// (Stage 441, GAME_SPEC §11 "Deposits") How a wall's face passes a vapour at `temperature` (its film's) against one that
+// diffuses at DEPOSIT_DIFFUSION, the one Edge::deposit is set for: (D / DEPOSIT_DIFFUSION)^(2/3), Chilton and Colburn's
+// analogy, h_m as D^(2/3) at one h. Each vapour goes at its own: steam in the air does not hurry iodine. 0: no D
+inline constexpr double DEPOSIT_DIFFUSION = 1e-5; // m^2/s
+double deposit_share(const SpeciesTable &table, SpeciesId vapour, double temperature);
 // (Stage 425, GAME_SPEC §11 "Deposits") a sublimation's (one solid to one gas, each once: Kinetics::walls) gas fraction
 // at which it stands at `temperature` and `pressure` (Pa) over its solid: its saturation, the affinity's nought as a cell
 // of that meta (its pressure over the room's, a sealed cell's) has it; 0 where the table has no thermo for it

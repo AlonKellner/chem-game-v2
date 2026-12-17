@@ -503,7 +503,8 @@
 					"when": {
 						"item": "crucible",
 						"species": "water",
-						"below_g": 0.0005
+						"below_g": 0.0005,
+						"walls": true
 					}
 				}
 			],

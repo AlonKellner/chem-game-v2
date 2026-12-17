@@ -234,10 +234,11 @@ lab::Pupil screen_on(const std::string &text) {
 	return p;
 }
 
-// the readout's temperature of a vessel, as the screen draws it ("79.9 C"), found among what it drew
+// the readout's temperature of a vessel, as the screen draws it ("79.94 C": ui_readout.cpp), found among what it drew
+// (Stage 441: to its two decimals; at one, "70.1" is not in "70.06 C")
 bool reads(lab::Pupil &p, double celsius) {
 	char t[32];
-	std::snprintf(t, sizeof t, "%.1f", celsius);
+	std::snprintf(t, sizeof t, "%.2f C", celsius);
 	return p.drawn(t);
 }
 
@@ -408,7 +409,7 @@ bool half_drawn(lab::Pupil &p, int k, const std::string &text) {
 
 bool half_reads(lab::Pupil &p, int k, double celsius) {
 	char t[32];
-	std::snprintf(t, sizeof t, "%.1f", celsius);
+	std::snprintf(t, sizeof t, "%.2f C", celsius); // (as reads())
 	return half_drawn(p, k, t);
 }
 

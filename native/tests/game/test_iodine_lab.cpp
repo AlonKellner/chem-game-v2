@@ -409,7 +409,8 @@ TEST_CASE("iodine: the experiment, at a person's pace: the burner lit under the 
 		}
 		REQUIRE(body >= 0);
 		const float *r = &scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::RECT) * 4];
-		return lab::optics_point_truth(scene, r[0] + 0.5 * r[2], r[1] + 0.15 * r[3], 533.0);
+		// (Stage 441: under its neck, which the bath's steam fogs as it stands in it, above the bath's water)
+		return lab::optics_point_truth(scene, r[0] + 0.5 * r[2], r[1] + 0.3 * r[3], 533.0);
 	};
 	pause(1.5);
 	const double cold = headspace_green("flask");

@@ -116,7 +116,7 @@ TEST_CASE("recorder: every tutorial played while recorded: each name its gesture
 	std::ostringstream wrong, unproposed;
 	int checked = 0, missed = 0, proposals = 0, owns = 0, owns_missed = 0;
 	static const char *const FAMILIES[] = { "place", "under", "on", "stands_in", "above_g", "below_g", "above_c", "below_c", "valve_at_least", "valve_at_most", "stirred",
-		"capped", "lit", "recorded", "noted", "logging", "speed_at_least" };
+		"shaken", "cloudy", "capped", "lit", "recorded", "noted", "logging", "speed_at_least" };
 	for (size_t t = 0; t < all.size(); ++t) {
 		if (share[t] != part().index) {
 			continue;

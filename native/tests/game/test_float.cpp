@@ -276,7 +276,7 @@ TEST_CASE("float: a pile floats clear only where the liquid fills the pores of w
 		CHECK(v.slabs.empty());
 		CHECK(v.off_ml == 0.0);
 		for (const lab::SubstanceView &s : v.contents) {
-			if (s.species == "ice") {
+			if (s.species == "ice" && !s.wall) { // (Stage 441: not the frost on its glass)
 				CHECK(s.rests_ml == 0.0);
 			}
 		}

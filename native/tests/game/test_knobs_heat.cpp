@@ -90,7 +90,7 @@ double spread(const std::vector<double> &v) {
 
 } // namespace
 
-TEST_CASE("knobs: with the glass's heat capacity off, a hot beaker's glass keeps its temperature and its water cools through it to the room, sooner than with its glass's heat to give it; on again, the glass rejoins and nothing passes it by (Stage 271)") {
+TEST_CASE("knobs: with the glass's heat capacity off, a hot beaker's glass keeps its temperature and its water cools through it to the room; on again, the glass rejoins and nothing passes it by (Stage 271)") {
 	auto off = open(bench(80.0, R"({"wall.capacity": false})"));
 	auto on = open(bench(80.0));
 	wait(*off, 1.0);
@@ -106,7 +106,9 @@ TEST_CASE("knobs: with the glass's heat capacity off, a hot beaker's glass keeps
 		CHECK(std::fabs(x.wall_c[k] - glass[k]) < 1e-6);
 	}
 	CHECK(x.celsius < 75.0);
-	CHECK(x.celsius < y.celsius - 0.1);
+	// (Stage 441) with its glass's heat its water no longer keeps the warmer: its glass, cooler than its water, takes its
+	// steam as dew, the latent heat with it (a massless wall kept at 80 C takes none); 67 C before dew, 62.5 C with it
+	CHECK(y.celsius < 75.0);
 	CHECK(heat_from(*off, "hot", "room") < 0.0);
 	CHECK_FALSE(off->failed());
 	// on again: its glass warms or cools by what it touches, and nothing passes it by

@@ -410,6 +410,9 @@
             "type": "string"
           }
         },
+        "sized": {
+          "type": "array"
+        },
         "carried": {
           "type": "array"
         }

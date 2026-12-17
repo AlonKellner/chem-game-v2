@@ -129,7 +129,7 @@ double mol_of(const std::vector<SubstanceView> &contents, const std::string &spe
 	}
 	double mol = 0.0;
 	for (const SubstanceView &s : contents) {
-		mol += s.species == species ? s.mol : 0.0;
+		mol += s.species == species && !s.wall ? s.mol : 0.0; // (Stage 441: what its walls hold, dew or crystals, is not in it)
 	}
 	return mol;
 }
@@ -150,16 +150,24 @@ double grams(const ItemView &v, const std::string &species) {
 	}
 	double g = 0.0;
 	for (const SubstanceView &s : v.contents) {
-		if (s.species == species) {
+		if (s.species == species && !s.wall) { // (Stage 441: what its walls hold is not in it)
 			g += s.g;
 		}
 	}
 	return g;
 }
 
+double grams_on_walls(const ItemView &v, const std::string &species) {
+	double g = 0.0;
+	for (const SubstanceView &s : v.contents) {
+		g += s.species == species && s.wall ? s.g : 0.0;
+	}
+	return g;
+}
+
 const SubstanceView *substance(const ItemView &v, const std::string &species) {
 	for (const SubstanceView &s : v.contents) {
-		if (s.species == species) {
+		if (s.species == species && !s.wall) { // (Stage 441)
 			return &s;
 		}
 	}
@@ -401,7 +409,7 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 		ml = mol * chem::molar_volume_at(table, table.species(id), v->celsius + 273.15) * 1e6; // at its temperature (Stage 67)
 	}
 	for (const SubstanceView &s : v->contents) {
-		if (s.species == q.what) {
+		if (s.species == q.what && !s.wall) { // (Stage 441: a vessel's water is its contents', not its walls' dew)
 			g += s.g;
 			mol += s.mol;
 			ml += s.ml;
@@ -1174,7 +1182,7 @@ bool holds(const Cond &c, const CondContext &x) {
 		return false;
 	}
 	if (!c.species.empty()) {
-		const double g = grams(v, c.species);
+		const double g = grams(v, c.species) + (c.walls.value_or(false) ? grams_on_walls(v, c.species) : 0.0);
 		if ((c.above_g && !(g > *c.above_g)) || (c.below_g && !(g < *c.below_g)) || (c.purity_above && !(purity(v, c.species) > *c.purity_above))) {
 			return false;
 		}
@@ -1231,7 +1239,7 @@ std::string now_of(const Cond &c, const CondContext &x) {
 				return fmt("%.3f%%", 100.0 * purity(*v, c.species));
 			}
 			if (!c.species.empty() && (c.above_g || c.below_g)) {
-				return fmt("%.3f g", grams(*v, c.species));
+				return fmt("%.3f g", grams(*v, c.species) + (c.walls.value_or(false) ? grams_on_walls(*v, c.species) : 0.0));
 			}
 			if (c.above_c || c.below_c) {
 				return fmt("%.1f C", v->celsius);
