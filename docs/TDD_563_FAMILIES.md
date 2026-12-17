@@ -119,6 +119,18 @@ the user before a record is made again.
 - **First crystals went with the water's mass,** next to none in a nearly dry film. They go with the dissolved matter's where that is more.
 - **In water, heaped and stirred:** potassium iodide to 8.59 mol/kg at 19.7 °C (8.67 measured at 20), sodium nitrate to 10.1 at
   19.1 °C (10.3 at 20), ammonium nitrate cooling its water from 25 °C to 2.
+- **The readings that moved,** approved by the user (2026-12-17). 82 of 88 experiments hold within their instruments' resolution;
+  six move beyond it, every report's result as it was:
+
+  | Experiment | Reading | Before → now | Resolutions | Why |
+  |---|---|---|---|---|
+  | galvanic_cell | zinc beaker pH | 6.15 → 5.52 | 63 | zinc's hydrolysis (ZnOH⁺) |
+  | activity_series | zinc sulfate pH; iron(II) sulfate pH; four tubes | 6.09 → 5.58; 5.96 → 5.75; 5.50–5.92 → 5.48–5.71 | 51; 21; 2–35 | the hydrolysis of zinc and iron(II) |
+  | density_column | dichromate dye pH | 3.42 → 3.94 | 51 | K–Cr₂O₇'s pair, calibrated on its solubility |
+  | lechatelier | chromate pH | 9.00 → 9.08 | 8 | K–CrO₄'s measured pair |
+  | copper_cycle | first beaker pH; its conductivity; three temperatures; water and sulfate | 4.64 → 4.48; 143.5 → 145.0 mS/cm; ±0.21 °C; ~0.01 g | 16; 2; 1–2; 1.2 | Cu–NO₃'s measured pair |
+  | redox_titration | iron(II) solution conductivity; its HSO₄⁻/SO₄²⁻; iodine solution conductivity; water | 171.3 → 164.5 mS/cm; 12.5/4.9 → 13.2/4.2 g; 29.5 → 30.6 mS/cm; ≤ 0.05 g | 8; 68; 8; 1–5 | Fe–SO₄'s measured pair; triiodide now carries current (it had no diffusion coefficient) |
+
 - **The settlings' corpus** was harvested again as Stage 427's was (`tools/corpus.py --to ammine=21`, the plays on the runners, the
   sample selected here): 1,534 lines from 82 experiments, 1,373 open. The solver answers 1,360 of them, 901 within 2 quanta
   (66.3 %, 65.0 % before); of the 13 it does not, none holds a species of this stage.
@@ -150,5 +162,5 @@ the user before a record is made again.
 | 563.2 | Each solubility read at its source, its licence and a second one beside it | done |
 | 563.3 | The row by solubility, the molecule's row, the acid's row; refusals; tests | done |
 | 563.4 | The salts, iodine, the hydrolyses in the data; a solution dried out | done |
-| 563.5 | The readings that move; the records; pace | |
+| 563.5 | The readings that move; the records; pace | done: approved by the user (2026-12-17) |
 | 563.6 | Documents, the user's look | |

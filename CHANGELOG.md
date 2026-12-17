@@ -9,6 +9,9 @@
   - **Iodine dissolves**: a little in water, quickly in potassium iodide.
   - **Nickel's, zinc's, cobalt's, iron(II)'s, manganese's and magnesium's salts make water a little acid**, each by its measured constant.
   - In a pack or the data, a salt is its solubility in one short row, a molecule that dissolves another, an acid its constant.
+  - **Readings that moved** (approved): zinc and iron(II) sulfate solutions read lower pH (galvanic cell 6.15 → 5.52), the dichromate
+    dye 3.42 → 3.94, chromate 9.00 → 9.08, copper nitrate 4.64 → 4.48; the iodine solution conducts 4 % more (triiodide carries current).
+    Every report's result as it was.
 
 ## 0.566.1 (2026-12-13, Stage 441; every vapour condenses on a cold wall)
 
