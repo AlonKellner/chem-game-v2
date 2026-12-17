@@ -1,5 +1,3 @@
-#include <array>
-#include <cstdio>
 // A cell's fast equilibrium as one solve (chem/equilibrium.hpp; GAME_SPEC §8; docs/TDD_152_EQUILIBRIUM.md).
 //
 // The unknowns are the potentials of the components (what the cell's fast reactions conserve), pi, in units of RT.
@@ -1093,38 +1091,8 @@ Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &
 	return out;
 }
 
-namespace {
-// (temporary: what the solves come to)
-struct Told {
-	long n = 0, rounds = 0, unsolved = 0, unsolved_rounds = 0, rest = 0, rest_rounds = 0, twice = 0, twice_rounds = 0, most = 0;
-	std::array<uint64_t, 4096> seen{};
-	~Told() {
-		if (n > 0) std::fprintf(stderr, "TALLY solves %ld rounds %ld unsolved %ld %ld rest %ld %ld twice %ld %ld\n", n, rounds, unsolved, unsolved_rounds, rest, rest_rounds, twice, twice_rounds);
-	}
-};
-struct Telling {
-	const CellState &cell; const CellMeta *meta; const Settling &out;
-	~Telling() {
-		static Told told;
-		uint64_t h = 1469598103934665603ull;
-		const auto in = [&](uint64_t x) { h = (h ^ x) * 1099511628211ull; h ^= h >> 29; };
-		cell.amount.each([&](size_t s, int64_t n) { if (n != 0) { in(s); in(static_cast<uint64_t>(n)); } });
-		in(static_cast<uint64_t>(cell.energy));
-		in(reinterpret_cast<uintptr_t>(meta));
-		const long r = out.solve.rounds;
-		++told.n; told.rounds += r;
-		if (!out.solved) { ++told.unsolved; told.unsolved_rounds += r; }
-		else if (!out.moved) { ++told.rest; told.rest_rounds += r; }
-		uint64_t &slot = told.seen[h % 4096];
-		if (slot == h) { ++told.twice; told.twice_rounds += r; }
-		slot = h;
-	}
-};
-} // namespace
-
 Settling EquilibriumSolver::settle(const SpeciesTable &table, const CellState &cell, const CellMeta *meta) {
 	Settling out;
-	const Telling telling{ cell, meta, out };
 	out.after = cell;
 	// (Stage 428) a layer at its head: its pressure and each condensed species' potential with it
 	const double head = meta != nullptr && meta->layer && !meta->reservoir ? meta->head : 0.0;
