@@ -316,15 +316,15 @@
 			}
 		},
 		"dumas": {
-			"all_steps": 4158,
-			"most_steps": 594,
-			"samples": 55,
-			"worst": 56.9,
+			"all_steps": 4291,
+			"most_steps": 557,
+			"samples": 52,
+			"worst": 42.6,
 			"x100": {
-				"all_steps": 2254,
-				"most_steps": 594,
-				"samples": 55,
-				"worst": 55.5
+				"all_steps": 2599,
+				"most_steps": 557,
+				"samples": 52,
+				"worst": 37.3
 			}
 		},
 		"electroplating": {
