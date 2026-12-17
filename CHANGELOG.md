@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-16, Stage 535; a flame's soot modelled)
+## 0.555.3 (2026-12-16, Stage 535; a flame's soot modelled)
 
 - `docs/TDD_535_SOOT.md` (T-BURN-6, R-BURN-1 in part; GAME_SPEC §12.5 "A flame's fields"). A flame's yellow was placed by
   eye, its shape and its colour. The picture alone changes: no record moves.
