@@ -238,11 +238,16 @@ TEST_CASE("kept: a vessel carried across the bench leaves the beams whose rays f
 	int64_t held_most = 0;
 	double again = 0.0, again_everywhere = 0.0;
 	std::array<float, 4> was = {};
+	int carried = 0;
 	for (int i = 0; i < 6000 && play.next(*ui) && moves < 60 / sparse(); ++i) {
 		ui->frame(1.0 / 120.0);
 		if (play.mark() != "carry") {
 			continue;
 		}
+		// (Stage 557) taken up, a vessel comes from the bench's plane to the hand's over 0.15 s: then it moves in depth, past
+		// what the nearest layer is read to hold, and every beam it may meet is traced again (its frames cost as many on the
+		// GPU: 3.04 ms against 2.96). Its moves are counted from when it is at the hand's plane; O12 holds them all
+		const bool counted = ++carried > 24;
 		const lab::OpticsScene &scene = ui->optics();
 		const float *moved = &scene.table[static_cast<size_t>(L::STOOD_BASE) * 4];
 		// with no beam standing on what its rays flew by, as every carry was before
@@ -261,6 +266,11 @@ TEST_CASE("kept: a vessel carried across the bench leaves the beams whose rays f
 		const bool new_move = moved[2] > moved[0] && !std::equal(was.begin(), was.end(), moved);
 		std::copy(moved, moved + 4, was.begin());
 		if (!new_move) {
+			continue;
+		}
+		if (!counted) {
+			const std::string o12 = lab::check_O12(kept, scene, STEP / 2, STEP / 2, 1920, 1080, STEP);
+			CHECK_MESSAGE(o12 == "", "coming to the hand's plane: " << o12);
 			continue;
 		}
 		++moves;
