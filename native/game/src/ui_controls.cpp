@@ -1415,6 +1415,16 @@ auto Ui::Impl::drawn(int index) const -> Rect {
 	} else if (carrying_group() && chosen(index) && view.items[static_cast<size_t>(index)].place == "bench") {
 		r.x += px - press_x;
 		r.y += py - press_y;
+	} else if (index >= 0) {
+		// (Stage 560) a stopper in its vessel's mouth, and what stands in a vessel, are where that is drawn: in hand, or let
+		// go and on its way
+		const ItemView &v = view.items[static_cast<size_t>(index)];
+		const int holder = v.place == "on" && v.kind == "stopper" ? v.on : v.place == "in" && !v.stands_in.empty() ? item_index(v.stands_in) : -1;
+		if (holder >= 0 && holder != index) {
+			const Rect stood = rect(holder), is = landed(holder, drawn(holder));
+			r.x += is.cx() - stood.cx();
+			r.y += is.y - stood.y;
+		}
 	}
 	return r;
 }

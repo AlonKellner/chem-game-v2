@@ -45,6 +45,10 @@ in five turns of an eddy as wide as they, and slower while it is under a fifth o
 liquid in. A hard shake clouds the cylinder in 0.4 s, a gentle one in 0.9 s. These are design numbers, not measured ones. The times to clear
 are unchanged: 52 s; 47.5 s shaken gently, 53 s hard.
 
+**What it stands with goes with it.** A stopper, and a tube standing in a beaker, were drawn where their vessel stood on the bench, so a closed
+cylinder carried by hand left its stopper in the air behind it, and a press brought its glass over the stopper (SM1's walk found that). Both
+are now drawn where their vessel is drawn: in hand, shaken, let go and on its way.
+
 ## 2. A film with no temperature (the kernel)
 
 The first oil to clear in a stoppered cylinder is a film 4 µm thick, 1.7 µL. With it T3 failed: the layer had no temperature. Its state

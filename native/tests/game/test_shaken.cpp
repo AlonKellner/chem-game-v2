@@ -288,3 +288,144 @@ TEST_CASE("shaken, the cloud spreads from the boundary into both liquids, the cl
 	CHECK(took[0] < 0.5);
 	CHECK(took[1] > 1.5 * took[0]);
 }
+
+TEST_CASE("a stopper stays in the mouth of the cylinder a hand takes, carries and puts down, drawn over its glass all the way (Stage 560)") {
+	std::string why;
+	const auto held = lab::Ui::open(bench(), why);
+	REQUIRE_MESSAGE(held != nullptr, why);
+	lab::Ui &ui = *held;
+	ok(ui.lab(), R"({"do": "attach", "item": "stopper", "to": "tube"})");
+	ui.whole_view();
+	constexpr double FRAME = 1.0 / 60.0;
+	constexpr float width = 32.7279f; // the stopper's in that mouth
+	// how far the stopper's middle is from the cylinder's and its top from its rim, pixels; whether it is drawn after it: the
+	// cylinder is the tallest body, its stopper the narrow one lying nearest over its rim
+	struct Seen {
+		float dx = 1e9f, up = 1e9f, x = 0.0f, y = 0.0f;
+		bool after = false;
+	};
+	const auto seen = [&] {
+		namespace L = lab::optics_layout;
+		const lab::OpticsScene &s = ui.optics();
+		const int n = static_cast<int>(s.table.at(0));
+		const auto r = [&](int b) { return &s.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::RECT) * 4]; };
+		int tall = 0;
+		for (int b = 0; b < n; ++b) {
+			tall = r(b)[3] > r(tall)[3] ? b : tall;
+		}
+		Seen out;
+		out.x = r(tall)[0] + r(tall)[2] / 2;
+		out.y = r(tall)[1];
+		for (int b = 0; b < n; ++b) {
+			if (std::fabs(r(b)[2] - width) < 0.5f && std::fabs(r(b)[3] - 16.0f) < 0.5f) {
+				out.dx = r(b)[0] + r(b)[2] / 2 - out.x;
+				out.up = out.y - r(b)[1];
+				out.after = b > tall;
+			}
+		}
+		return out;
+	};
+	for (int k = 0; k < 30; ++k) {
+		ui.frame(FRAME);
+	}
+	const Seen stood = seen();
+	CHECK(std::fabs(stood.dx) < 0.5f);
+	CHECK(stood.up == doctest::Approx(8.0).epsilon(0.1));
+	CHECK(stood.after);
+	const auto stays = [&] {
+		const Seen now = seen();
+		CHECK(std::fabs(now.dx) < 1.0f);
+		CHECK(std::fabs(now.up - stood.up) < 1.0f);
+		CHECK(now.after);
+		return now;
+	};
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(ui.locate("item:tube", x, y));
+	const auto pick = [&](float at_x, float at_y) {
+		ui.pointer(at_x, at_y, false);
+		ui.pointer(at_x, at_y, true);
+		ui.frame(FRAME);
+		stays(); // pressed
+		ui.pointer(at_x, at_y, false);
+	};
+	pick(x, y);
+	float to = x;
+	for (int k = 0; k < 60; ++k) {
+		to = x + 3.0f * static_cast<float>(k);
+		ui.pointer(to, y - 40.0f, false);
+		ui.frame(FRAME);
+		stays();
+	}
+	CHECK(seen().x > stood.x + 100.0f); // (it went)
+	pick(to, y - 40.0f);
+	for (int k = 0; k < 60; ++k) {
+		ui.frame(FRAME);
+		stays();
+	}
+	CHECK(ui.lab().view().items[0].place == "bench");
+	CHECK(seen().x > stood.x + 100.0f);
+}
+
+TEST_CASE("a tube standing in a beaker goes with it when a hand takes it and carries it, and back with it when the lab refuses the move (Stage 560)") {
+	std::string why;
+	const auto held = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [8, 8], "contents": {"water": {"g": 60}}},
+		{"id": "in_it", "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 25, "at": [16, 8], "contents": {"water": {"g": 5}}}]})",
+			why);
+	REQUIRE_MESSAGE(held != nullptr, why);
+	lab::Ui &ui = *held;
+	ok(ui.lab(), R"({"do": "stand", "item": "in_it", "in": "beaker"})");
+	ui.whole_view();
+	constexpr double FRAME = 1.0 / 60.0;
+	// the tube's middle from the beaker's and its top from its rim, and where the beaker is: the two told by their shapes
+	struct Seen {
+		float dx = 1e9f, up = 1e9f, x = 0.0f;
+	};
+	const auto seen = [&] {
+		namespace L = lab::optics_layout;
+		const lab::OpticsScene &s = ui.optics();
+		const auto find = [&](float w, float h) -> const float * {
+			for (int b = 0; b < static_cast<int>(s.table.at(0)); ++b) {
+				const float *r = &s.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::RECT) * 4];
+				if (std::fabs(r[2] - w) < 0.1f && std::fabs(r[3] - h) < 0.1f) {
+					return r;
+				}
+			}
+			return nullptr;
+		};
+		const float *b = find(90.475f, 111.625f), *t = find(18.8f, 176.25f);
+		REQUIRE(b != nullptr);
+		REQUIRE(t != nullptr);
+		return Seen{ t[0] + t[2] / 2 - b[0] - b[2] / 2, b[1] - t[1], b[0] };
+	};
+	for (int k = 0; k < 30; ++k) {
+		ui.frame(FRAME);
+	}
+	const Seen stood = seen();
+	const auto stays = [&] {
+		const Seen now = seen();
+		CHECK(std::fabs(now.dx - stood.dx) < 1.0f);
+		CHECK(std::fabs(now.up - stood.up) < 1.0f);
+	};
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(ui.locate("item:beaker", x, y));
+	const auto pick = [&](float at_x, float at_y) {
+		ui.pointer(at_x, at_y, false);
+		ui.pointer(at_x, at_y, true);
+		ui.pointer(at_x, at_y, false);
+	};
+	pick(x + 30.0f, y + 20.0f);
+	for (int k = 0; k < 60; ++k) {
+		ui.pointer(x + 30.0f + 3.0f * static_cast<float>(k), y - 20.0f, false);
+		ui.frame(FRAME);
+		stays();
+	}
+	CHECK(seen().x > stood.x + 100.0f);
+	pick(x + 207.0f, y - 20.0f);
+	CHECK(ui.message().find("depends on where it stands") != std::string::npos); // (the lab's rule: the two go back, together)
+	for (int k = 0; k < 60; ++k) {
+		ui.frame(FRAME);
+		stays();
+	}
+	CHECK(std::fabs(seen().x - stood.x) < 1.0f);
+}

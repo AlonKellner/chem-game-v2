@@ -759,8 +759,10 @@ auto Ui::Impl::compose() -> void {
 			part_bodies(who, v.kind, r, ks, ringing, lit, left, sends_out ? &port : nullptr, senses_in ? &sense : nullptr, in_hand);
 		}
 	};
+	// (Stage 560) a stopper in the mouth of what the pointer holds is drawn with it, after it: the glass came over it
+	const auto stops_held = [&](int i) { return drag >= 0 && view.items[static_cast<size_t>(i)].kind == "stopper" && view.items[static_cast<size_t>(i)].place == "on" && view.items[static_cast<size_t>(i)].on == drag; };
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
-		if (i != drag && !hidden(i)) {
+		if (i != drag && !hidden(i) && !stops_held(i)) {
 			// (Stage 61) a supply's box: its picture, captured ahead, shown by a screen of the box's size; drawn by the
 			// pass only until it has one (and while its own is being captured)
 			// (Stage 61) a supply's box with its picture: painted by the screen under the pass (paint), no body of it
@@ -770,7 +772,9 @@ auto Ui::Impl::compose() -> void {
 			const size_t first = bodies.size();
 			// (Stage 172: what a command holds over another vessel to pour is held as a hand's is, a layer nearer the eye)
 			const ItemView &it = view.items[static_cast<size_t>(i)];
-			const bool with_hand = it.place == "bench" && carrying_group() && chosen(i);
+			// (Stage 560: a stopper goes with its vessel, in its hand's layer)
+			const int goes = it.kind == "stopper" && it.place == "on" && it.on >= 0 ? it.on : i;
+			const bool with_hand = carrying_group() && chosen(goes) && view.items[static_cast<size_t>(goes)].place == "bench";
 			Rect stands = drawn(i);
 			stands.y += with_hand || i >= supply_base ? 0.0f : rising(i);
 			const Rect at = landed(i, stands);
@@ -830,6 +834,11 @@ auto Ui::Impl::compose() -> void {
 	if (drag >= 0) {
 		const size_t first = bodies.size();
 		add(drag, drawn(drag), moved || carrying);
+		for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
+			if (i != drag && !hidden(i) && stops_held(i)) {
+				add(i, drawn(i), moved || carrying);
+			}
+		}
 		for (size_t k = first; k < bodies.size(); ++k) {
 			bodies[k].carried = moved || carrying;
 			bodies[k].on_its_way = true;
