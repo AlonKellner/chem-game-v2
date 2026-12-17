@@ -33,7 +33,11 @@ propane is 39.0 cm/s and methane 33.8 (its page 155), the same ratio.
 
 **Where a flame holds**: the same report's page 197: the blow-off curves of critical boundary velocity gradient against
 the share of stoichiometric air are "nearly the same" for propane, butane and Pittsburgh natural gas. So Stage 531's
-blow-off line, measured on natural gas, is theirs too. Their flashback is still to source.
+blow-off line, measured on natural gas, is theirs too. For flashback the same report (its page 191, after Lewis and von
+Elbe) gives the law but no propane or butane numbers: the critical gradient is the flame speed over its quenching
+depth, which is the mixture's thermal diffusivity over the flame speed, so g_F goes as S_L^2 / alpha. A fuel's line is
+then Stage 531's measured methane line times (its S_L / methane's)^2, the mixtures' diffusivities alike (most of each
+is air): an estimate, its method `law_scaled`, its error the flame speeds' (some 5 %) twice, a tenth.
 
 **Heats and vapour pressures**: NIST Chemistry WebBook, SRD 69 (gas, condensed and phase change data):
 
