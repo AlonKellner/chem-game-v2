@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-16, Stage 531; a flame's limits)
+## 0.555.2 (2026-12-16, Stage 531; a flame's limits)
 
 - `docs/TDD_531_A_FLAMES_LIMITS.md` (T-BURN-5, R-BURN-3 in part; GAME_SPEC §7 "A flame's limits", §13 "The Bunsen
   burner", H12). A Bunsen's flame stood at its mouth whatever its gas and air.
