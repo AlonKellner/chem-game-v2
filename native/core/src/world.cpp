@@ -1293,10 +1293,61 @@ void neutral_part(const SpeciesTable &table, std::vector<SpeciesAmount> &amounts
 	}
 }
 
+// (Stage 513) of each of a solid's classes, the share that goes where `total` quanta of it do, by what `sizes` says of the
+// nearest size (none of it named: none, every class alike). A class goes whole at most; what those named cannot give is
+// the rest's, alike
+static std::vector<double> shares_by_size(const Grades &classes, std::span<const SizeShare> sizes, double total, double molar_volume) {
+	std::vector<double> weight(classes.size(), 0.0);
+	bool any = false;
+	for (size_t k = 0; k < classes.size(); ++k) {
+		const double d = cbrt(classes[k].quanta / static_cast<double>(std::max<int64_t>(classes[k].count, 1)) * MOL_PER_QUANTUM * molar_volume * 6.0 / 3.14159265358979323846);
+		double nearest = 0.0;
+		for (const SizeShare &of : sizes) {
+			if (of.species != classes[k].species || !(of.size_m > 0.0) || !(d > 0.0)) {
+				continue;
+			}
+			const double apart = of.size_m > d ? of.size_m / d : d / of.size_m;
+			if (!(nearest > 0.0) || apart < nearest) {
+				nearest = apart;
+				weight[k] = std::max(of.share, 0.0);
+			}
+		}
+		any = any || weight[k] > 0.0;
+	}
+	if (!any) {
+		return {};
+	}
+	std::vector<double> out(classes.size(), 0.0);
+	for (int pass = 0; pass < 2; ++pass) {
+		for (size_t round = 0; round <= classes.size() && total > 0.0; ++round) {
+			double of = 0.0;
+			for (size_t k = 0; k < classes.size(); ++k) {
+				of += out[k] < 1.0 ? classes[k].quanta * weight[k] : 0.0;
+			}
+			if (!(of > 0.0)) {
+				break;
+			}
+			const double by = total / of;
+			double left = 0.0;
+			for (size_t k = 0; k < classes.size(); ++k) {
+				if (out[k] < 1.0) {
+					const double more = std::min(by * weight[k], 1.0 - out[k]);
+					left += (by * weight[k] - more) * classes[k].quanta;
+					out[k] = more < by * weight[k] ? 1.0 : out[k] + more;
+				}
+			}
+			total = left > 1e-12 * total ? left : 0.0;
+		}
+		std::fill(weight.begin(), weight.end(), 1.0);
+	}
+	return out;
+}
+
 // (Stage 509, GAME_SPEC §9 Sizes) a solid's grains as they move with `m` of it, by their sizes: what is left and what
 // `dst` then holds. Whole grains go, each size's share of them to the nearest (of few large ones among many small, none
 // until half a one's due). False where one size moves, onto none of it or onto its like: its count goes as it did before
-static bool sizes_move(const CellState &src, const CellState &dst, const SpeciesAmount &m, bool keeps, Grades &left, Grades &there) {
+// (Stage 513) `sizes`: which of its sizes go
+static bool sizes_move(const CellState &src, const CellState &dst, const SpeciesAmount &m, bool keeps, std::span<const SizeShare> sizes, double molar_volume, Grades &left, Grades &there) {
 	const auto s = static_cast<size_t>(m.species.index);
 	const bool sized = (!src.grades.empty() && graded(src, m.species)) || (!dst.grades.empty() && graded(dst, m.species));
 	if (!sized) {
@@ -1314,15 +1365,21 @@ static bool sizes_move(const CellState &src, const CellState &dst, const Species
 	const double share = static_cast<double>(m.amount.quanta) / static_cast<double>(src.amount[s]);
 	Grades goes = left;
 	if (share < 1.0) {
+		const std::vector<double> of = shares_by_size(left, sizes, static_cast<double>(m.amount.quanta), molar_volume);
 		double moved = 0.0;
-		for (Grade &g : goes) {
+		for (size_t k = 0; k < goes.size(); ++k) {
+			Grade &g = goes[k];
 			const int64_t had = g.count;
-			g.count = std::min(static_cast<int64_t>(static_cast<double>(had) * share + 0.5), had);
+			g.count = std::min(static_cast<int64_t>(static_cast<double>(had) * (of.empty() ? share : of[k]) + 0.5), had);
 			g.quanta *= static_cast<double>(g.count) / static_cast<double>(had);
 			moved += g.quanta;
 		}
 		if (!(moved > 0.0)) { // (under half a grain of any: a piece of the most numerous, as one was split before)
-			const auto most = static_cast<size_t>(std::max_element(left.begin(), left.end(), [](const Grade &a, const Grade &b) { return a.count < b.count; }) - left.begin());
+			size_t most = 0; // (Stage 513: of the sizes that go)
+			for (size_t k = 1; k < left.size(); ++k) {
+				const double a = static_cast<double>(left[most].count) * (of.empty() ? 1.0 : of[most]), b = static_cast<double>(left[k].count) * (of.empty() ? 1.0 : of[k]);
+				most = b > a ? k : most;
+			}
 			goes[most] = Grade{ m.species.index, 1, static_cast<double>(m.amount.quanta) };
 			moved = goes[most].quanta;
 			left[most].count += 1; // (the rest of it stays a grain)
@@ -1348,7 +1405,7 @@ static bool sizes_move(const CellState &src, const CellState &dst, const Species
 	return true;
 }
 
-Refusal World::transfer(EdgeId edge, CellId from, std::span<const SpeciesAmount> amounts, Energy energy) {
+Refusal World::transfer(EdgeId edge, CellId from, std::span<const SpeciesAmount> amounts, Energy energy, std::span<const SizeShare> sizes) {
 	if (edge.index < 0 || static_cast<size_t>(edge.index) >= edges_.size() || !edges_[static_cast<size_t>(edge.index)].open) {
 		return Refusal::UnknownEdge;
 	}
@@ -1432,7 +1489,7 @@ Refusal World::transfer(EdgeId edge, CellId from, std::span<const SpeciesAmount>
 		// a solid's particles go with it, in proportion: at least one with what
 		// moves, at least one left with what stays
 		const SpeciesDef &def = table_->species(m.species);
-		if (def.phase == Phase::Solid && !def.wall && src.particles[s] > 0 && sizes_move(src, dst, m, !ideal(Ideal::Sizes, to), left, there)) { // (Stage 509)
+		if (def.phase == Phase::Solid && !def.wall && src.particles[s] > 0 && sizes_move(src, dst, m, !ideal(Ideal::Sizes, to), sizes, def.molar_volume, left, there)) { // (Stage 509)
 			src.amount[s] -= m.amount.quanta;
 			dst.amount[s] += m.amount.quanta;
 			put_grades(src, m.species, std::move(left));
@@ -2104,7 +2161,7 @@ Refusal World::set_drain_from(EdgeId edge, std::span<const int64_t> solids_from)
 	return Refusal::None;
 }
 
-Refusal World::set_drain_carried(EdgeId edge, std::span<const double> carried_of) {
+Refusal World::set_drain_carried(EdgeId edge, std::span<const double> carried_of, std::span<const SizeShare> sizes) {
 	if (stepping()) {
 		return Refusal::MidStep;
 	}
@@ -2113,6 +2170,7 @@ Refusal World::set_drain_carried(EdgeId edge, std::span<const double> carried_of
 	}
 	Edge &e = edges_[static_cast<size_t>(edge.index)];
 	e.carried_of.assign(carried_of.begin(), carried_of.end());
+	e.carried_sizes.assign(sizes.begin(), sizes.end());
 	if (!e.carried_of.empty()) {
 		e.phases = static_cast<PhaseMask>(PHASES_LIQUID | phase_bit(Phase::Solid));
 	}
