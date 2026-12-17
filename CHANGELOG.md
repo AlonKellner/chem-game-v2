@@ -12,7 +12,7 @@
   - Both are warned of and never refused; the knob H12 turns them off. A burner whose air goes with its gas does neither:
     no bench, journal or record moves.
 
-## Unreleased (2026-12-15, Stage 523; a Bunsen's gas and air apart)
+## 0.555.1 (2026-12-15, Stage 523; a Bunsen's gas and air apart)
 
 - `docs/TDD_523_GAS_AND_AIR.md` (T-BURN-4, R-BURN-3 in part; GAME_SPEC §12.5 "Gas and air apart", §13 "The Bunsen
   burner"). One slider opened a Bunsen's gas and its air together.
@@ -26,6 +26,13 @@
   - A command (`collar`), a quantity and a tutorial's conditions; by the arrows, typed, and read out.
   - The dark specks by a flame's corners under a flask are gone (there since Stage 320): a rounding slip where a flame is
     mixed from two solved gaps.
+
+## 0.555.0 (2026-12-17, Stage 555; alum's drying in little over half the work)
+
+- `docs/TDD_555_FILMS_SOLVED_ONCE.md` (GAME_SPEC §7, §8). The lab is as it was: every digest, record and session.
+  - **Alum's play to the end of its drying takes 45 % less computing.**
+  - A drying film of a few micrograms was solved eight times a step, going round to where it began each time.
+  - A crystal in its last film was asked each step what dissolving all of it would do, a question the solver gave up on.
 
 ## 0.552.6 (2026-12-16, Stage 546; a protein weighed by spinning it: an analytical ultracentrifuge)
 
