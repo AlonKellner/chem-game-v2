@@ -147,6 +147,10 @@ The first two are read as something ends (a filter drained, the last ice gone), 
 the flame reads as approved (the copper cycle's beaker 100.63 C, the boiling plateau 100.19 C). Magnesium whose lid is lifted
 once, for ten seconds, keeps 5 mg of its 250 ten minutes on: Stage 533's flare ends cooler (`test_crucible_lab.cpp`).
 
+Their pace on it: 14 of the 20 take fewer steps in all (`dumas` 4,158 for 4,865, `hydrate` 3,100 for 4,671), none is under 10x. Over the margin, so
+their floors recorded again: `boiling`, `mountain` and `manometer` as before, and the busiest ten seconds of `dumas` (594 steps
+for 459) and `quota` (215 for 195).
+
 ## Open
 
 - All the heat enters the glass at its lowest ring; a real flame warms the sides it runs up.
