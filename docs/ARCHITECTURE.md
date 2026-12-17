@@ -609,6 +609,12 @@ paragraph: a line break inside one reads as a space.
   `record_waits` (a changed pixel: coloured again in turns, traced again in turns, or stepped now), `moved_stride`;
   `OpticsFrames::moved`, `moved_waiting`, `moved_kept`, held by `check_O42`. A liquid's index held as drawn:
   `OPTICS_BENT_HELD_PX`, `check_O43`. Tests: `test_work.cpp`, `test_rekey.cpp`, `test_column_lab.cpp`.
+- (Stage 564, `docs/TDD_564_SLIGHT_MOVES.md`) A slight move of the rays. `optics_scene.hpp`: `BENT_BASE` (each body's shape's tag
+  before the last slight move of its index, its surroundings' signature of those, and that as the scene before had it; -1: none
+  waits), `OpticsScene::shape_rest`, `bent_waits`, `bent_pace`, `OPTICS_BENT_TURN_PX`, `OPTICS_FRONT_TURN_PX`,
+  `OPTICS_BENT_A_FRAME`, `check_O49`. `src/optics_scene.cpp`: `bends_alike` (a set's way of bending light, beside `seen_alike`),
+  `bands_near`, `shown_rows` (a set's signature but for its index). The per-pixel source: `lift_first`, `bent_waits`, read by
+  `path_of`, `stood_before` and `squares_told`. Tests: `test_bent.cpp`.
 - (Stage 553, `docs/TDD_553_A_LEVEL_THAT_MOVES.md`) A level that moves. `optics_scene.hpp`: `LAY_BASE` (each body's signature as the
   scene before had it, where only what lies in it moved, then its surroundings'; -1: more did), `OpticsScene::lays`, `lay_looks`,
   `OpticsFrames::lay`, `laid`, `went_on_fresh`, `check_O48`. `src/optics_scene.cpp`: `bands_alike`, `glow_most`, `glows_alike`,

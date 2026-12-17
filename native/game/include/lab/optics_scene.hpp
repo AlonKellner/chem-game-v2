@@ -129,7 +129,12 @@ inline constexpr double FRONT_DEEP = 0.3, MOVED_OFF = 400.0;
 // had it, where nothing of it has changed since but where what lies in it lies (else -1), and, the same way, what its
 // surroundings looked like then (SET's z): a pixel whose rays pass none of the rows that changed goes on as it was.
 inline constexpr int LAY_BASE = STOOD_BASE + STOOD_VECS + MAX_BODIES / 4 + MAX_BODIES / 4;
-inline constexpr int SQUARES_BASE = LAY_BASE + MAX_BODIES / 4 + MAX_BODIES / 4;
+// (Stage 564, GAME_SPEC §12.3 "A slight move of the rays") And three more: its shape's tag, and its surroundings' signature
+// of theirs, as they were before its liquid's index, or that of one of them, last moved slightly (-1: none waits), and that
+// signature as the scene before had it for a tile still to take it up: what those tiles go on by. How much of the screen
+// that is yet: STOOD_BASE's second vec4's w (0: none).
+inline constexpr int BENT_BASE = LAY_BASE + MAX_BODIES / 4 + MAX_BODIES / 4;
+inline constexpr int SQUARES_BASE = BENT_BASE + 3 * (MAX_BODIES / 4);
 inline constexpr int SIZE_VECS = SQUARES_BASE + GRID_COLS * GRID_ROWS / 2;
 // within a body; REFRACT: its glass's thickness (cm), its layer (0: the bench's; each one more a gap nearer
 // the eye), its floor's thickness (cm: glass all through, which what it holds rests on), whether it refracts.
@@ -377,6 +382,8 @@ struct OpticsScene {
 	// made from. A body's colour tag is made again only once its rows have moved visibly from those (a liquid cooling by
 	// thousandths of a degree moves their last digits at every step: its pixels were read again at every step)
 	std::vector<float> colour_ids, colour_tags;
+	std::vector<uint64_t> shape_rest; // (Stage 564) each body's shape's signature but for its liquid's index
+	double bent_waits = 0.0, bent_pace = 1.0; // how much of the screen has still to take up the last slight move of an index, and how much does in a frame
 	std::vector<uint64_t> lays, lay_looks; // (Stage 553) each body's signature but for where what it holds lies, and of its surroundings by those
 	std::vector<std::vector<float>> coats; // (Stage 441) each coat's block as drawn (lab/coat.hpp; its edge none where it is its vessel's), by its body
 	std::vector<uint64_t> looks; // (Stage 518) each body's signature of how what its rays may reach looks, wherever it stands
@@ -1205,10 +1212,20 @@ std::string check_O42(const OpticsFrames &frames, int64_t kept_before, int64_t m
 inline constexpr double OPTICS_COLOUR_HELD = 1.0 / 200.0, OPTICS_SURFACE_HELD_PX = 1.0 / 16.0;
 // (Stage 537) and a liquid's index, in how far a ray through it would land elsewhere, pixels
 inline constexpr double OPTICS_BENT_HELD_PX = 1.0 / 4.0;
+// (Stage 564, GAME_SPEC §12.3 "A slight move of the rays") A move of it up to the first of these is taken up by the tiles of
+// the screen in turns, as many of the pixels it turns a frame as the second; while one is, the next waits, up to as far
+// (the third, for the few rays that go through a front so steep that they are bent out of it within the vessel)
+inline constexpr double OPTICS_BENT_TURN_PX = 1.0, OPTICS_BENT_A_FRAME = 8192.0, OPTICS_FRONT_TURN_PX = 4.0;
 // O43, what is drawn held is near what is there (GAME_SPEC §18, Stage 496): a scene composed again and again with its
 // colours and surfaces held (`drawn`), and one composed afresh from the same room and bodies (`there`): every body's sets
-// within OPTICS_COLOUR_HELD, its liquid's index within OPTICS_BENT_HELD_PX, its surface within OPTICS_SURFACE_HELD_PX. "" when it holds.
+// within OPTICS_COLOUR_HELD, its liquid's index within OPTICS_BENT_HELD_PX (while a slight move of one is being taken up, OPTICS_BENT_TURN_PX, Stage
+// 564), its surface within OPTICS_SURFACE_HELD_PX. "" when it holds.
 std::string check_O43(const OpticsScene &drawn, const OpticsScene &there);
+// O49, a slight move of the rays is taken up once by each tile, in its turn (GAME_SPEC §18, Stage 564): between two scenes
+// in which only liquids' indices moved, each by less than OPTICS_BENT_TURN_PX, every `step`-th pixel of the screen is told
+// of it (path_of's shape) in the frame its tile's turn comes and in no other, none waits again before all have, and no frame
+// turns many more than OPTICS_BENT_A_FRAME. `turned`: how many pixels of the sample this frame turned. "" when it holds.
+std::string check_O49(const OpticsScene &before, const OpticsScene &now, int step, int64_t *turned = nullptr);
 // O45, no pixel shows less than no light (GAME_SPEC §18, Stage 517): of `pixels` colours (linear sRGB, three a pixel, as
 // OpticsFrames::colour gives them), each whose history has `settled` points or more (`points`, one a pixel: a few rays'
 // mean may overshoot) has no part of its light, X, Y or Z, under -0.05 of the room's white. A colour off the display's
