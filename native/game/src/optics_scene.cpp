@@ -750,15 +750,18 @@ void squares_signed(OpticsScene &scene, std::vector<float> &t, const std::vector
 			kelvin = rows[temps + TEMPS_HOTTEST + 1];
 		}
 		own[KELVIN_VEC * 4 + KELVIN_PART] = infrared || hottest >= 500.0f ? kelvin : 0.0f;
-		uint64_t h = fnv(own, sizeof own);
+		// (Stage 559: its own and its shape's as one run, hashed in words: a byte at a time they were most of the signing)
+		float said[(BODY_VECS + SHAPE_BLOCK) * 4];
+		std::copy(own, own + BODY_VECS * 4, said);
+		size_t saying = static_cast<size_t>(BODY_VECS) * 4;
 		const size_t head = static_cast<size_t>(b) * SHAPE_BLOCK * 4;
 		for (size_t k = 2; k < static_cast<size_t>(SHAPE_BLOCK) * 4 && head + k < scene.lies.size(); ++k) { // (its first two, where its surfaces lie in the shapes' table, are the laying out's)
 			if ((k >= 31 && k <= 33) || (k >= 35 && k <= 37)) {
 				continue; // (its content as it was before its last change, and where that was: read only where its content is another than now)
 			}
-			const float v = static_cast<float>(scene.lies[head + k]);
-			h = fnv(&v, sizeof v, h);
+			said[saying++] = static_cast<float>(scene.lies[head + k]);
 		}
+		uint64_t h = run_hash(reinterpret_cast<const unsigned char *>(said), saying * sizeof(float), 1469598103934665603ull);
 		const size_t held = set + static_cast<size_t>(BANDS_ROW) * static_cast<size_t>(ROW) + HELD_AT;
 		if (own[FLOCS_DRAWN * 4 + 3] > 0.0f && own[FORM * 4] < 2.5f && held + HELD_SAMPLES <= rows.size()) {
 			h = fnv(&rows[held], HELD_SAMPLES * sizeof(float), h);
@@ -1056,6 +1059,10 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	}
 	std::vector<float> t(static_cast<size_t>(SIZE_VECS) * 4, 0.0f), rows, lines(static_cast<size_t>(MAX_LINES) * 4, 0.0f);
 	std::vector<float> lwir; // each set's long-wave rows (Stage 46), appended to `rows` at the end
+	// (Stage 559) as much room as the last frame's took, the long-wave's after the visible's: grown a set at a time, what was
+	// written was copied again at every doubling
+	rows.reserve(scene.rows.size());
+	lwir.reserve(scene.rows.size() / static_cast<size_t>(ROW + LWIR_ROW) * static_cast<size_t>(LWIR_ROW));
 	const LwirMedia &media = lwir_media();
 	const double px_per_cm = room.px_per_cm > 0.0 ? room.px_per_cm : room.wall_px / 20.0; // the room's scale at the view: the wall is 20 cm behind the bench (Stage 97: or the bench's glassware's own)
 	std::vector<uint64_t> lay_ids(static_cast<size_t>(MAX_BODIES), 0); // (Stage 553) a vessel's signature but for where what it holds lies (0: any other's, its IDS's y)
@@ -1495,7 +1502,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			put(at + REFRACT, 1, layer_of(body));
 			put(at + SET, 0, found->second);
 			put(at + IDS, 0, tag(body.id != 0 ? body.id : fnv(made.data(), made.size())));
-			uint64_t h_sig = fnv(&rows[static_cast<size_t>(found->second * ROWS_PER_SET * ROW)], ROWS_PER_SET * ROW * sizeof(float));
+			const uint64_t rows_told = fnv(&rows[static_cast<size_t>(found->second * ROWS_PER_SET * ROW)], ROWS_PER_SET * ROW * sizeof(float));
+			uint64_t h_sig = rows_told;
 			if (long_wave_seen) { // (Stage 422)
 				h_sig = fnv(&lwir[static_cast<size_t>(found->second * ROWS_PER_SET * LWIR_ROW)], ROWS_PER_SET * LWIR_ROW * sizeof(float), h_sig);
 			}
@@ -1525,7 +1533,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// (Stage 518) and how it looks wherever it stands: the same of it but its place (a bar's ends from its rectangle's
 				// corner, to a 256th of a pixel)
 				const float *own = &t[static_cast<size_t>(at) * 4];
-				uint64_t h_look = fnv(own + 2, (FORM * 4 + 4 - 2) * sizeof(float), fnv(&rows[static_cast<size_t>(found->second * ROWS_PER_SET * ROW)], ROWS_PER_SET * ROW * sizeof(float)));
+				uint64_t h_look = fnv(own + 2, (FORM * 4 + 4 - 2) * sizeof(float), rows_told);
 				const bool bar = body.shape == OpticsBody::Bar;
 				for (int k = 0; k < 4; ++k) {
 					const double part = bar ? std::round((static_cast<double>(own[MORE * 4 + k]) - static_cast<double>(own[k % 2])) * 256.0) : static_cast<double>(own[MORE * 4 + k]);
@@ -3171,21 +3179,30 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				if (drives.size() > 65536) {
 					drives.clear();
 				}
+				const size_t weights = scene.image_weights.size();
+				scene.image_weights.resize(weights + static_cast<size_t>(w) * static_cast<size_t>(h) * 3);
+				float *weight = &scene.image_weights[weights];
+				// (Stage 559) looked up again only where the next pixel is another colour: a plot's rows are runs of a few
+				uint32_t last = 0;
+				const float *drive = nullptr;
 				for (int y = 0; y < h; ++y) {
 					float *row = &scene.images[static_cast<size_t>(sums + y * (w + 1)) * 4];
 					double run[3] = { 0.0, 0.0, 0.0 };
 					for (int x = 0; x < w; ++x) {
 						const uint8_t *code = &b.image[(static_cast<size_t>(y) * static_cast<size_t>(w) + static_cast<size_t>(x)) * 3];
 						const uint32_t colour = static_cast<uint32_t>(code[0]) << 16 | static_cast<uint32_t>(code[1]) << 8 | code[2];
-						auto found = drives.find(colour);
-						if (found == drives.end()) {
-							std::array<float, 3> d{};
-							optics_screen_drive(code, d.data());
-							found = drives.emplace(colour, d).first;
+						if (drive == nullptr || colour != last) {
+							auto found = drives.find(colour);
+							if (found == drives.end()) {
+								std::array<float, 3> d{};
+								optics_screen_drive(code, d.data());
+								found = drives.emplace(colour, d).first;
+							}
+							drive = found->second.data(); // (a map's values stay where they are as it grows)
+							last = colour;
 						}
-						const float *drive = found->second.data();
 						for (int c = 0; c < 3; ++c) {
-							scene.image_weights.push_back(drive[c]);
+							*weight++ = drive[c];
 							run[c] += drive[c];
 							row[static_cast<size_t>(x + 1) * 4 + static_cast<size_t>(c)] = static_cast<float>(run[c]);
 						}
@@ -3618,8 +3635,13 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		std::vector<float> &now = colour_rows[static_cast<size_t>(b)];
 		const auto rows_of = [&](size_t its) {
 			if ((its + 1) * static_cast<size_t>(ROWS_PER_SET * ROW) <= rows.size()) {
-				for (size_t i = its * ROWS_PER_SET * ROW; i < (its + 1) * static_cast<size_t>(ROWS_PER_SET * ROW); i += 4) {
-					now.push_back(rows[i]);
+				constexpr size_t EVERY = 4, PART = (static_cast<size_t>(ROWS_PER_SET * ROW) + EVERY - 1) / EVERY;
+				const size_t had = now.size();
+				now.resize(had + PART);
+				const float *from = &rows[its * ROWS_PER_SET * ROW];
+				float *to = &now[had];
+				for (size_t i = 0; i < PART; ++i) { // (Stage 559: written in place, not pushed one by one)
+					to[i] = from[i * EVERY];
 				}
 			}
 		};
@@ -3653,7 +3675,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	}
 	scene.colour_ids = colour_ids;
 	scene.colour_tags = colour_tag;
-	scene.colour_rows = colour_rows;
+	scene.colour_rows = std::move(colour_rows);
 	// (Stage 281) each body's light as a ray past it reads it, a tag (its BUBBLES_DRAWN's w): everything of it the pass's
 	// shading reads (every row of its sets exactly, the long-wave's; its strata's; its glow, its bubbles; its temperatures
 	// where they show; what it holds and sees). A kept beam whose legs brought a body's light as light is
@@ -4307,7 +4329,12 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	put(0, 3, static_cast<double>(rows.size()));
 	rows.insert(rows.end(), lwir.begin(), lwir.end());
 	squares_signed(scene, t, rows);
-	if (t != scene.table || rows != scene.rows || lines != scene.lines) {
+	// (Stage 559: as bytes first. Most frames' rows are the last's, and floats compared one by one took a tenth of composing
+	// such a frame; a frame whose bytes differ is asked again as floats, where a nought is a nought of either sign)
+	const auto differ = [](const std::vector<float> &a, const std::vector<float> &b) {
+		return a.size() != b.size() || (!a.empty() && std::memcmp(a.data(), b.data(), a.size() * sizeof(float)) != 0 && a != b);
+	};
+	if (differ(t, scene.table) || differ(rows, scene.rows) || differ(lines, scene.lines)) {
 		scene.table = std::move(t);
 		scene.rows = std::move(rows);
 		scene.lines = std::move(lines);
