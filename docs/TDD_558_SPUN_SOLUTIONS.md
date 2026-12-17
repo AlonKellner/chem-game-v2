@@ -10,7 +10,7 @@ read by height (Stage 474). The user's choice (2026-12-17): these first, emulsio
 | 558.1 | Sources read: sugar's volume, diffusion and index; ethanol and water's index | Done |
 | 558.2 | Both solutions spun in the kernel: what they show; the two faults they found (§2, §3) | Done |
 | 558.3 | `spin_a_solution`, `ethanol_rises` (year 2): strict, by hand, free, by keys | Done |
-| 558.4 | Records, docs, the user's look | In progress |
+| 558.4 | Records, docs, the user's look | Done: signed off 2026-12-17 |
 
 ## 1. What is spun
 
