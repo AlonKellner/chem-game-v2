@@ -113,8 +113,21 @@
 			"play": [{"click": "item:burner"}, {"click": "valve:burner@0.2"}]
 		},
 		{
+			"title": "Nearly boiling",
+			"text": "Point at the flask and watch its temperature climb past 95 C.",
+			"why": "Even turned low, a Bunsen gives the flask some two hundred watts: it warms fast.",
+			"checks": [{"text": "the flask at 95 C or more", "when": {"item": "flask", "above_c": 95}}]
+		},
+		{
+			"title": "The flame off",
+			"text": "Choose the burner and drag its valve shut.",
+			"why": "Hot enough: the oxide dissolves in minutes. Left on, the flask would boil its water away into the room, and that water is wanted later.",
+			"checks": [{"text": "the burner is off", "when": {"item": "burner", "valve_at_most": 0}}],
+			"play": [{"click": "item:burner"}, {"click": "valve:burner@0"}]
+		},
+		{
 			"title": "Wait for the oxide to dissolve",
-			"text": "Watch the black powder disappear and the liquid turn blue.",
+			"text": "Watch the black powder disappear and the liquid turn blue, as the flask cools.",
 			"why": "The blue is the copper ion in water, Cu2+(aq): copper sulfate solution.",
 			"checks": [{"text": "the copper oxide all dissolved (under a microgram left)", "when": {"item": "flask", "species": "copper_oxide", "below_g": 0.000001}}]
 		},

@@ -698,7 +698,7 @@ Violations check_C7(const SpeciesTable &table, const StepTrace &trace) {
 				out.push_back(text("C7: step %lld: transfer %lld moves a species the table does not have", step, index));
 			} else if (d.amount.quanta < 0) {
 				out.push_back(text("C7: step %lld: transfer %lld moves a negative amount", step, index));
-			} else if (d.amount.quanta > 0 && (edge.pumps || edge.deposit > 0.0 ? table.species(d.species).phase != Phase::Gas : (edge.phases & phase_bit(table.species(d.species).phase)) == 0)) {
+			} else if (d.amount.quanta > 0 && (edge.pumps || edge.feeds || edge.deposit > 0.0 ? table.species(d.species).phase != Phase::Gas : (edge.phases & phase_bit(table.species(d.species).phase)) == 0)) {
 				out.push_back(text("C7: step %lld: transfer %lld moves ", step, index) + std::string(table.species(d.species).id) +
 						" along an edge that does not let its phase through");
 			}
@@ -978,6 +978,8 @@ Violations check_T1(const SpeciesTable &table, const StepTrace &trace) {
 				// (Stage 101: a pump's, up the pressures by its work: U1's)
 			} else if (entry.edge.index >= 0 && static_cast<size_t>(entry.edge.index) < trace.edges.size() && trace.edges[static_cast<size_t>(entry.edge.index)].deposit > 0.0) {
 				// (Stage 425: a wall's face, down the gas's fraction from its saturation at the wall: W1's)
+			} else if (entry.edge.index >= 0 && static_cast<size_t>(entry.edge.index) < trace.edges.size() && trace.edges[static_cast<size_t>(entry.edge.index)].feeds) {
+				// (Stage 514: a burner's gas, from its main by its tap: BF1's)
 			} else if (gas_only && trace.meta[from].sealed && trace.meta[to].sealed && an_exchange(entry)) {
 				// (Stage 101: an exchange between two cells sealed together, down its mole fraction: E1's)
 			} else if (gas_only && trace.meta[from].sealed && trace.meta[to].sealed) {
@@ -1757,6 +1759,80 @@ Violations check_U1(const SpeciesTable &table, const StepTrace &trace) {
 	for (const LedgerEntry &entry : trace.ledger) {
 		const auto i = static_cast<size_t>(entry.edge.index);
 		if (entry.kind == LedgerEntry::Kind::Transfer && entry.edge.index >= 0 && i < trace.edges.size() && trace.edges[i].pumps && seen[i] == 0) {
+			say("moved what it did not report", entry.edge.index);
+		}
+	}
+	return out;
+}
+
+Violations check_BF1(const SpeciesTable &table, const StepTrace &trace) {
+	Violations out;
+	const auto say = [&](const char *what, long long edge) {
+		if (out.size() < MAX_MESSAGES) {
+			out.push_back(text("BF1: step %lld: burner's feed %lld ", static_cast<long long>(trace.step), edge) + what);
+		}
+	};
+	std::vector<char> seen(trace.edges.size(), 0);
+	for (const Burned &x : trace.burned) {
+		const auto i = static_cast<size_t>(x.edge.index);
+		const Edge *e = x.edge.index >= 0 && i < trace.edges.size() ? &trace.edges[i] : nullptr;
+		if (e == nullptr || !e->open || !e->feeds || e->feed_air < 0 || static_cast<size_t>(e->feed_air) >= trace.edges.size() || seen[i] != 0) {
+			say("burned along an edge that is not a feed's, or twice", x.edge.index);
+			continue;
+		}
+		seen[i] = 1;
+		// no more gas than its tap lets by (a quantum of each gas besides: whole quanta, carried)
+		if (x.came <= 0 || static_cast<double>(x.came) > e->feed * trace.seconds / MOL_PER_QUANTUM * (1.0 + 1e-9) + static_cast<double>(table.species_count())) {
+			say("let by more gas than its tap", x.edge.index);
+		}
+		// what its gas and the air brought into the zone and what left it, the ledger's own: gases each, at the main's and
+		// the air's temperatures; as much of every element out as in; and the heat that left in the zone their difference
+		const CellId zone = e->b;
+		std::vector<SpeciesAmount> gas, drawn, left;
+		int64_t came = 0, kept = 0, gas_energy = 0, drawn_energy = 0, left_energy = 0;
+		bool other = false;
+		for (const LedgerEntry &entry : trace.ledger) {
+			if (entry.kind != LedgerEntry::Kind::Transfer || entry.process != Process::Exchange || !(entry.edge == x.edge || entry.edge.index == e->feed_air)) {
+				continue;
+			}
+			const bool in = entry.to == zone;
+			std::vector<SpeciesAmount> &list = entry.edge == x.edge ? gas : in ? drawn : left;
+			(entry.edge == x.edge ? gas_energy : in ? drawn_energy : left_energy) += entry.energy.quanta;
+			other = other || (entry.edge == x.edge && !in);
+			kept += in ? entry.energy.quanta : -entry.energy.quanta;
+			for (const SpeciesAmount &d : entry.delta) {
+				other = other || table.species(d.species).phase != Phase::Gas;
+				came += entry.edge == x.edge ? d.amount.quanta : 0;
+				list.push_back(d);
+			}
+		}
+		if (other || came != x.came || kept != x.heat) {
+			say("is not what its ledger moved", x.edge.index);
+			continue;
+		}
+		std::array<int64_t, MAX_ELEMENTS> atoms{};
+		for (const std::vector<SpeciesAmount> *list : { &gas, &drawn, &left }) {
+			for (const SpeciesAmount &d : *list) {
+				for (size_t k = 0; k < atoms.size(); ++k) {
+					atoms[k] = wrap_add(atoms[k], wrap_mul(list == &left ? -d.amount.quanta : d.amount.quanta, table.species(d.species).atoms[k]));
+				}
+			}
+		}
+		if (std::any_of(atoms.begin(), atoms.end(), [](int64_t a) { return a != 0; })) {
+			say("left some of what it burned in its flame, or took of what stood there", x.edge.index);
+		}
+		// (each entry's enthalpy rounded to its quantum)
+		const double slack = 2.0 + static_cast<double>(trace.ledger.size());
+		const auto off = [&](int64_t energy, const std::vector<SpeciesAmount> &list, double kelvin) {
+			return std::fabs(static_cast<double>(energy) - static_cast<double>(enthalpy_carried(table, list, kelvin).quanta)) > slack;
+		};
+		if (off(gas_energy, gas, x.gas_kelvin) || off(drawn_energy, drawn, x.air_kelvin) || off(left_energy, left, x.air_kelvin)) {
+			say("carried other than its gases' enthalpy at the main's temperature and the air's", x.edge.index);
+		}
+	}
+	for (const LedgerEntry &entry : trace.ledger) { // nothing moved along a feed that it did not report
+		const auto i = static_cast<size_t>(entry.edge.index);
+		if (entry.kind == LedgerEntry::Kind::Transfer && entry.process != Process::None && entry.edge.index >= 0 && i < trace.edges.size() && trace.edges[i].feeds && seen[i] == 0) {
 			say("moved what it did not report", entry.edge.index);
 		}
 	}
@@ -3027,7 +3103,7 @@ Violations check_all(const SpeciesTable &table, const StepTrace &trace, std::spa
 			out.insert(out.end(), v.begin(), v.end());
 		}
 	}
-	for (const auto check : { check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_X3, check_X4, check_S1, check_V1, check_V3, check_V4, check_L1, check_L2, check_E1, check_N1, check_W1, check_W2, check_P2, check_P3, check_F1, check_Z1, check_SD2, check_SD3, check_Y1, check_U1, check_J1, check_J2, check_J3, check_J4, check_K0, check_WD1 }) {
+	for (const auto check : { check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_X3, check_X4, check_S1, check_V1, check_V3, check_V4, check_L1, check_L2, check_E1, check_N1, check_W1, check_W2, check_P2, check_P3, check_F1, check_Z1, check_SD2, check_SD3, check_Y1, check_U1, check_J1, check_J2, check_J3, check_J4, check_K0, check_WD1, check_BF1 }) {
 		Violations v = check(table, trace);
 		out.insert(out.end(), v.begin(), v.end());
 	}

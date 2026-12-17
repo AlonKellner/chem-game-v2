@@ -152,8 +152,8 @@ std::optional<SpeciesTable> SpeciesTable::make(std::vector<ElementDef> elements,
 				mass += static_cast<int64_t>(s.atoms[e]) * elements[e].mass_ug_per_mol;
 				atoms += s.atoms[e];
 			}
-			if (mass >= (int64_t{ 1 } << 30)) {
-				set_why(why, "species " + name + " is heavier than the mass total allows (2^30 ug/mol)");
+			if (mass >= (int64_t{ 1 } << 40)) {
+				set_why(why, "species " + name + " is heavier than the mass total allows (2^40 ug/mol)");
 				return std::nullopt;
 			}
 		}

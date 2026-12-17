@@ -1,0 +1,13 @@
+{
+	"format": "chem-bench/2",
+	"note": "A protein at rest in a field (GAME_SPEC §6 A front kept inside a layer, §13 analytical ultracentrifuge; Stage 546, T-SEP-10 part 2; docs/CURRICULUM.md, year 3): an analytical ultracentrifuge and two sector cells of 0.10 mL, a column 3 mm tall: one of 0.4 g/L horse oxyhaemoglobin in water, one of water to balance it, at 20 C. Read by instruments. At 12000 rpm the pull outward and diffusion back balance within two days: the logarithm of its absorbance rises evenly with the radius squared, and its slope gives the molar mass with no diffusion coefficient.",
+	"readings": "instruments",
+	"seed": 41,
+	"grid": [56, 30],
+	"room": {"celsius": 20, "air_mol": 1000},
+	"items": [
+		{"id": "auc", "kind": "analytical_ultracentrifuge", "at": [4, 16]},
+		{"id": "cell_a", "kind": "vessel", "glassware": "sector_cell", "volume_ml": 0.45, "wall": "glass", "wall_g": 1.5, "at": [30, 22], "label": "cell A", "celsius": 20, "contents": {"water": {"g": 0.09982}, "haemoglobin": {"mol": 6.188e-10}}},
+		{"id": "cell_b", "kind": "vessel", "glassware": "sector_cell", "volume_ml": 0.45, "wall": "glass", "wall_g": 1.5, "at": [33, 22], "label": "cell B", "celsius": 20, "contents": {"water": {"g": 0.09982}}}
+	]
+}

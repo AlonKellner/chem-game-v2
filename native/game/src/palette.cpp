@@ -32,6 +32,12 @@ bool jar_holds(const chem::SpeciesDef &s) {
 	return !s.wall && !s.retired && s.charge == 0 && s.has_thermo;
 }
 
+// (Stage 546) a dissolved species so heavy that a jar's moles of it would not go into its water
+static bool heavy(const chem::SpeciesTable &table, chem::SpeciesId id) {
+	static const double over = json::parse(palette_data::PALETTE_JSON).at("jars").at("aqueous").at("heavy_g_mol").get<double>();
+	return table.species(id).phase == chem::Phase::Aqueous && static_cast<double>(table.molar_mass_ug(id)) * 1e-6 > over;
+}
+
 json jar_amount(const chem::SpeciesTable &table, std::string_view species) {
 	const chem::SpeciesId id = table.find(species);
 	if (!table.has(id) || !jar_holds(table.species(id))) {
@@ -44,6 +50,9 @@ json jar_amount(const chem::SpeciesTable &table, std::string_view species) {
 	case chem::Phase::Liquid:
 		return { { "g", jars.at("liquid").at("g") } };
 	case chem::Phase::Aqueous:
+		if (heavy(table, id)) { // (Stage 546: a protein: so many grams, not so many moles)
+			return { { "g", jars.at("aqueous").at("heavy_g") } };
+		}
 		return { { "mol", jars.at("aqueous").at("mol") } };
 	case chem::Phase::Gas:
 		return { { "mol", jars.at("gas").at("mol") } };
@@ -73,7 +82,11 @@ std::vector<json> palette(const chem::SpeciesTable &table) {
 			// the jar's own water, then its species (as before: the water first)
 			jar["contents"] = { { "water", { { "g", r.at("water_g") } } }, { id, amount } };
 			char molar[32];
-			std::snprintf(molar, sizeof molar, "%g M", std::round(r.at("mol").get<double>() / (r.at("water_g").get<double>() / 1000.0) * 100.0) / 100.0);
+if (heavy(table, table.find(s.id))) {
+				std::snprintf(molar, sizeof molar, "%g g/L", std::round(r.at("heavy_g").get<double>() / (r.at("water_g").get<double>() / 1000.0) * 10.0) / 10.0);
+			} else {
+				std::snprintf(molar, sizeof molar, "%g M", std::round(r.at("mol").get<double>() / (r.at("water_g").get<double>() / 1000.0) * 100.0) / 100.0);
+			}
 			jar["label"] = spaced(id) + ", " + molar;
 		}
 		out.push_back(std::move(jar));

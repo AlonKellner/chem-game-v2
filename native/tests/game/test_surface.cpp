@@ -569,7 +569,7 @@ namespace {
 // (Stage 215) every upright vessel of the table, the round-bottomed flask among them
 const std::vector<std::pair<const char *, double>> &upright_kinds() {
 	static const std::vector<std::pair<const char *, double>> kinds = { { "beaker", 50 }, { "beaker", 250 }, { "beaker", 1000 }, { "conical_flask", 250 }, { "round_flask", 250 },
-		{ "bottle", 500 }, { "test_tube", 18 }, { "volumetric_flask", 100 }, { "measuring_cylinder", 10 }, { "cuvette", 5 }, { "crucible", 30 }, { "foam_cup", 237 },
+		{ "bottle", 500 }, { "test_tube", 18 }, { "volumetric_flask", 100 }, { "measuring_cylinder", 10 }, { "cuvette", 5 }, { "crucible", 30 }, { "foam_cup", 237 }, { "sector_cell", 0.45 },
 		{ "filter_crucible", 30 }, { "burette", 50 }, { "pipette", 5 }, { "thermometer", 0.6 } };
 	return kinds;
 }

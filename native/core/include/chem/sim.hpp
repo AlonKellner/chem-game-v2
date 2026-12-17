@@ -335,6 +335,12 @@ public:
 	// (Stage 544) whether a key's low part is a species (a save's are laid by their ids): all but a circuit's, whose
 	// interface's half-reaction or segment it is
 	static constexpr bool carries_species(uint64_t key) { return (key >> 56) != static_cast<uint64_t>(Process::Circuit); }
+	// (Stage 546, GAME_SPEC §6 "A front kept inside a layer") the fronts a column in a strong field keeps of its dilute
+	// solutes, each by its column's top and its species: its shares part by part from the top (chem/lamm.hpp). State: a
+	// save holds them.
+	using Fronts = std::map<std::pair<int32_t, int32_t>, std::vector<double>>;
+	const Fronts &fronts() const { return fronts_; }
+	void restore_fronts(Fronts fronts) { fronts_ = std::move(fronts); }
 	// a flow's whole quanta, toward nought, what is under one carried (reset where it turns or stops)
 	int64_t carry_over(uint64_t key, double quanta);
 
@@ -652,6 +658,7 @@ private:
 	// (Stage 425) a wall's cell: one with a face to a gas (Edge::deposit, its `a`)
 	bool wall_face(CellId cell) const;
 	void pump_gases(); // (Stage 101) each pump's sweep of its a's gas into its b, its work the mains'
+	void feed_flames(); // (Stage 514) each gas burner's gas, burned in its flame's zone as it comes
 	void overflow();
 	void settle();
 	void build_tree();
@@ -727,6 +734,14 @@ private:
 	void configure_tubes(); // at the step's start: the conductances along a tube's runs, liquid to liquid
 	void sweep_tube(int tube); // what rounding left of energy in a cell of the row with no span and nothing in it, to the nearest slug
 	void stratify(const Column &column);
+	void find_fronts(); // (Stage 546)
+	std::vector<int32_t> fronts_in(CellId top) const;
+	double front_at(const Column &column, size_t layer, const std::vector<double> &share, double height);
+	std::map<int32_t, std::vector<double>> carry_fronts(const Column &column);
+	std::map<int32_t, double> lower_halves(const Column &column, size_t layer);
+	std::string check_fronts(const Column &column);
+	Fronts fronts_;
+	double heaviest_ = -1.0; // (the heaviest neutral solute of its table, kg/mol: once)
 	// (Stage 426, GAME_SPEC §6 Its weight) a column's potential energy, J, its surface's height `surface` (m: as it is,
 	// where negative, and set to it), and what its process moved booked on gravity's edges against `before`
 	double column_breadth(const Column &col) const; // (Stage 532) the cross-section a film in it lies over
@@ -792,6 +807,8 @@ private:
 	std::vector<Exchanged> exchanged_; // the step's (Stage 50)
 	std::vector<Pumped> pumped_; // (Stage 101)
 	std::vector<Deposited> deposited_; // (Stage 425)
+	std::vector<Burned> burned_; // (Stage 514)
+	std::vector<double> fed_; // (Stage 514) J each cell's feed left in it this step, released over it (conduct_heat); empty: none
 	std::vector<Crossed> crossed_; // the step's crossings (Stage 89)
 	std::vector<Slid> slid_; // and its interfaces' moves (Stage 95)
 	std::vector<Fell> fell_; // and what fell through a lighter slug in a wide bore (Stage 98)

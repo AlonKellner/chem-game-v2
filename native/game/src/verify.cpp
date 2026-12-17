@@ -314,7 +314,7 @@ std::string owner_of(const std::string &name) {
 // a slider's family and the value a click on it names: "valve:burner@0.4" -> ("valve:burner@", 0.4)
 bool slider_value(const std::string &name, std::string &family, double &value) {
 	const size_t at = name.find('@');
-	if (at == std::string::npos || !(begins(name, "valve:") || begins(name, "cap:") || begins(name, "nm:") || begins(name, "panel:slider@"))) {
+	if (at == std::string::npos || !(begins(name, "valve:") || begins(name, "cap:") || begins(name, "nm:") || begins(name, "scan:") || begins(name, "panel:slider@"))) {
 		return false;
 	}
 	family = name.substr(0, at + 1);
@@ -398,7 +398,7 @@ bool Pupil::reach(const std::string &what, std::string &why, const std::string &
 				continue;
 			}
 		}
-		if (t == nullptr && n == 0 && (begins(target, "valve:") || begins(target, "stir:") || begins(target, "cap:") || begins(target, "nm:"))) {
+		if (t == nullptr && n == 0 && (begins(target, "valve:") || begins(target, "stir:") || begins(target, "cap:") || begins(target, "nm:") || begins(target, "scan:"))) {
 			// an item's controls are shown for the item chosen (Stage 22): it is chosen first, by keys
 			const std::string item = "item:" + owner_of(target);
 			if (!reach(item, why)) {
@@ -607,7 +607,7 @@ bool Pupil::keys(const TutorialGesture &g, std::string &why) {
 				return of == std::string::npos || total <= 0.0 ? std::atof(said.c_str()) / 100.0 : std::atof(said.c_str()) / total;
 			}
 			const std::optional<ItemView> v = item(id);
-			return !v ? value : begins(g.what, "valve:") ? v->valve : begins(g.what, "nm:") ? v->nm : v->cap;
+			return !v ? value : begins(g.what, "valve:") ? v->valve : begins(g.what, "nm:") ? v->nm : begins(g.what, "scan:") ? v->scan.mm : v->cap;
 		};
 		double was = now();
 		for (int n = 0; n < 400 && std::fabs(was - value) > 1e-12 && !done(); ++n) {
