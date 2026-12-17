@@ -520,6 +520,18 @@ auto Ui::Impl::paint_readout() -> void {
 			rect_fill(Rect{ knob - 4, control.y - 4, 8, control.h + 8 }, INK);
 			text(control.x + control.w + 12, control.y + 15, tuned ? text_of("%.0f nm", v.nm) : text_of("%.0f%%", 100.0 * open), DIM, 15);
 			y += 42;
+			if (Rect air; collar_rect(showing, air)) { // (Stage 523) its air collar, with its gas until it is turned
+				text(READOUT.x + 16, air.y + 15, "air", INK, 16);
+				rect_fill(air, BUTTON);
+				const float at = air.x + air.w * static_cast<float>(v.air);
+				rect_fill(Rect{ air.x, air.y, at - air.x, air.h }, v.collared ? BUTTON_ON : GRID);
+				rect_fill(Rect{ at - 4, air.y - 4, 8, air.h + 8 }, v.collared ? INK : DIM);
+				text(air.x + air.w + 12, air.y + 15, text_of("%.0f%%", 100.0 * v.air), DIM, 15);
+				Rect follow;
+				collar_follow_rect(showing, follow);
+				button(follow, "with gas", !v.collared, 14);
+				y += 36;
+			}
 			for (const auto &[name, b] : spectro_buttons(showing)) {
 				const bool on = v.holder_c.has_value();
 				button(b, name == "blank" ? "blank" : name == "-" ? "-1" : name == "+" ? "+1" : name == "holder" ? (on ? text_of("holder %.0f C", *v.holder_c) : std::string("holder off")) : name == "h-" ? "-5" : "+5",
@@ -559,7 +571,7 @@ auto Ui::Impl::paint_readout() -> void {
 		}
 		for (const ControlSetting &c : view.controls) {
 			if (c.item == v.id) {
-				row(c.control + (c.control == "valve" ? text_of(" %.0f%%", 100.0 * c.value) : c.control == "cap" ? text_of(" %.0f%% open", 100.0 * c.value) : c.value > 0.5 ? " on" : " off") +
+				row((c.control == "collar" ? std::string("air") : c.control) + (c.control == "valve" || c.control == "collar" ? text_of(" %.0f%%", 100.0 * c.value) : c.control == "cap" ? text_of(" %.0f%% open", 100.0 * c.value) : c.value > 0.5 ? " on" : " off") +
 								", set by " + c.by +
 								text_of(" at %.1f s", static_cast<double>(c.ticks) / TICKS_PER_SECOND),
 						DIM, 14);
@@ -582,7 +594,17 @@ auto Ui::Impl::paint_readout() -> void {
 			row(v.lit ? text_of("lit: its flame %.0f C", v.celsius) : v.capped ? std::string("capped") : std::string("out: strike a match to light it"));
 			row(text_of("ethanol %.1f g in its bottle", fuel), DIM, 15);
 		} else if (v.kind == "burner") {
-			row(text_of("flame %.0f C, valve %.0f%%", v.celsius, 100.0 * v.valve));
+			if (Rect light, snuff; spirit_rects(showing, light, snuff)) { // (Stage 531) a Bunsen's: a match, its flame blown out
+				button(light, "light", false, 15);
+				button(snuff, "blow out", v.blown_out, 15);
+				y += 40;
+			}
+			if (v.struck_back) {
+				row("struck back: it burns inside its barrel; shut its gas", WARN, 15);
+			} else if (v.blown_out) {
+				row("out, its gas on: light it, or shut its gas", WARN, 15);
+			}
+			row(v.collared ? text_of("flame %.0f C, valve %.0f%%, ", v.celsius, 100.0 * v.valve) + text_of("air %.0f%%", 100.0 * v.air) : text_of("flame %.0f C, valve %.0f%%", v.celsius, 100.0 * v.valve));
 		} else if (v.kind == "stopper") {
 			row(v.on >= 0 ? "in the neck of " + view.items[static_cast<size_t>(v.on)].id + ": pull it out by picking it up" : "put it on a narrow neck to seal it", DIM, 15);
 			row(text_of("holds %.0f N", v.hold_n), DIM, 15);

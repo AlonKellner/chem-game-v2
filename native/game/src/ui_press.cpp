@@ -468,7 +468,24 @@ auto Ui::Impl::press(float x, float y) -> void {
 					return;
 				}
 				valve_drag = i;
+				collar_drag = false;
 				turn(x);
+				return;
+			}
+		}
+		if (collar_rect(i, r)) { // (Stage 523)
+			if (Rect{ r.x - 8, r.y - 6, r.w + 16, r.h + 12 }.has(x, y)) {
+				if (allowed_click("collar:" + id(i) + "@")) {
+					valve_drag = i;
+					collar_drag = true;
+					turn(x);
+				}
+				return;
+			}
+			if (collar_follow_rect(i, r) && r.has(x, y)) {
+				if (allowed_click("collar:" + id(i) + ":follow")) {
+					act({ { "do", "collar" }, { "burner", id(i) }, { "to", view.items[static_cast<size_t>(i)].collared ? json() : json(view.items[static_cast<size_t>(i)].valve) } });
+				}
 				return;
 			}
 		}

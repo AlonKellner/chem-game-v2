@@ -2298,7 +2298,7 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (after("flame:", rest)) { // (Stage 90) a lit burner's flame, its middle
 		const int i = index_of(rest);
 		const ItemView *b = i < 0 ? nullptr : &m.view.items[static_cast<size_t>(i)];
-		if (b == nullptr || b->kind != "burner" || !(b->valve > 0.0 || b->lit) || !m.visible(i)) {
+		if (b == nullptr || b->kind != "burner" || !b->flame_shows() || !m.visible(i)) {
 			return false;
 		}
 		const Rect f = m.flame_open(i); // (Stage 124: a spirit burner's too; Stage 313: below what stands over it)
@@ -2460,6 +2460,24 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		}
 		const double open = std::atof(std::string(rest.substr(at + 1)).c_str());
 		x = r.x + r.w * static_cast<float>(open);
+		y = r.cy();
+		covers(r);
+		return true;
+	}
+	if (after("collar:", rest)) { // (Stage 523) a Bunsen's air: "collar:<id>@<share>" on its slider, "collar:<id>:follow" its button
+		const size_t at = rest.find('@'), by = rest.rfind(":follow");
+		const int i = index_of(rest.substr(0, at != std::string_view::npos ? at : by));
+		Rect r;
+		if (i < 0 || (at == std::string_view::npos && by == std::string_view::npos)) {
+			return false;
+		}
+		if (at == std::string_view::npos) {
+			return m.collar_follow_rect(i, r) && centre(r);
+		}
+		if (!m.collar_rect(i, r)) {
+			return false;
+		}
+		x = r.x + r.w * static_cast<float>(std::atof(std::string(rest.substr(at + 1)).c_str()));
 		y = r.cy();
 		covers(r);
 		return true;
