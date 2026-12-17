@@ -82,13 +82,12 @@ double room_air() {
 
 // the closed form: what a vessel weighs on a balance, from its view alone (its glass at ISO 3585's 2.23 g/cm^3,
 // what it holds by its own volume) and the room's air
-double closed_form(const lab::ItemView &v) {
+double closed_form(const lab::ItemView &v, double air = room_air()) {
 	double g = 0.0, cm3 = 0.0;
 	for (const lab::SubstanceView &s : v.contents) {
 		g += s.g;
 		cm3 += s.wall ? s.g / 2.23 : s.ml;
 	}
-	const double air = room_air();
 	return (g - air * 1e-3 * cm3) / (1.0 - air / 8000.0);
 }
 
@@ -161,7 +160,11 @@ TEST_CASE("lab: a vessel's hot air reads light, its carbon dioxide heavy (Stage 
 	CHECK(hot.celsius > 100.0);
 	const double light = item(l->view(), "scale").gross_g;
 	CHECK(light < air_only - 0.01);
-	CHECK(std::fabs(light - closed_form(hot)) < 1e-5);
+	// (Stage 514: in the air the burner has warmed and moistened, a quarter of a percent thinner)
+	const double air = l->view().air_kg_m3;
+	CHECK(air < room_air());
+	CHECK(air == doctest::Approx(room_air()).epsilon(0.005));
+	CHECK(std::fabs(light - closed_form(hot, air)) < 1e-5);
 }
 
 TEST_CASE("lab: a balance joins nothing in the world, is left where its vessel stood, and is saved (Stage 50)") {

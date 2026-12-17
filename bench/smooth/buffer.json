@@ -2,77 +2,53 @@
 	"format": "chem-smooth-record/1",
 	"id": "buffer",
 	"unresolved": 0,
-	"million_samples": 19,
+	"million_samples": 25,
 	"rows": [
 		{
 			"step": 2,
 			"title": "The flask on the balance",
 			"thing": "buffer",
-			"frames": 1,
-			"eye": 16.1,
-			"tiles": 1
+			"frames": 2,
+			"eye": 37.8,
+			"tiles": 4
 		},
 		{
-			"step": 2,
-			"title": "The flask on the balance",
-			"thing": "the screen's own",
+			"step": 3,
+			"title": "About 0.82 g of sodium acetate",
+			"thing": "buffer",
 			"frames": 1,
-			"eye": 41.5,
-			"tiles": 3
+			"eye": 15.0,
+			"tiles": 1
 		},
 		{
 			"step": 3,
 			"title": "About 0.82 g of sodium acetate",
 			"thing": "salt",
-			"frames": 3,
-			"eye": 18.9,
-			"tiles": 10
-		},
-		{
-			"step": 4,
-			"title": "25 mL of the acid",
-			"thing": "pipette",
 			"frames": 2,
-			"eye": 18.0,
-			"tiles": 5
+			"eye": 18.5,
+			"tiles": 10
 		},
 		{
 			"step": 6,
 			"title": "To the mark, and mixed",
 			"thing": "buffer",
-			"frames": 1,
+			"frames": 3,
 			"eye": 96.4,
-			"tiles": 2
-		},
-		{
-			"step": 6,
-			"title": "To the mark, and mixed",
-			"thing": "hcl",
-			"frames": 8,
-			"eye": 9.9,
-			"tiles": 12
+			"tiles": 3
 		},
 		{
 			"step": 6,
 			"title": "To the mark, and mixed",
 			"thing": "the screen's own",
-			"frames": 4,
-			"eye": 78.1,
-			"tiles": 34
-		},
-		{
-			"step": 6,
-			"title": "To the mark, and mixed",
-			"thing": "water",
 			"frames": 2,
-			"eye": 20.9,
-			"tiles": 14
+			"eye": 11.8,
+			"tiles": 31
 		},
 		{
 			"step": 8,
 			"title": "Its pH",
 			"thing": "buffer",
-			"frames": 1,
+			"frames": 2,
 			"eye": 96.4,
 			"tiles": 2
 		},
@@ -80,47 +56,31 @@
 			"step": 9,
 			"title": "25 mL of it, and 25 mL of water",
 			"thing": "buffer",
-			"frames": 20,
+			"frames": 3,
 			"eye": 96.4,
-			"tiles": 20
+			"tiles": 19
 		},
 		{
 			"step": 9,
 			"title": "25 mL of it, and 25 mL of water",
 			"thing": "the screen's own",
 			"frames": 2,
-			"eye": 14.9,
-			"tiles": 30
-		},
-		{
-			"step": 9,
-			"title": "25 mL of it, and 25 mL of water",
-			"thing": "water",
-			"frames": 31,
-			"eye": 27.1,
-			"tiles": 10
-		},
-		{
-			"step": 10,
-			"title": "Their pH",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 12.4,
-			"tiles": 29
+			"eye": 13.0,
+			"tiles": 31
 		},
 		{
 			"step": 11,
 			"title": "The same acid into each",
 			"thing": "hcl",
-			"frames": 68,
+			"frames": 2,
 			"eye": 39.8,
-			"tiles": 10
+			"tiles": 6
 		},
 		{
 			"step": 11,
 			"title": "The same acid into each",
 			"thing": "the screen's own",
-			"frames": 6,
+			"frames": 4,
 			"eye": 138.7,
 			"tiles": 31
 		}

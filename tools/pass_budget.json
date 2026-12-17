@@ -13,16 +13,16 @@
 			"written_out": 396583
 		},
 		"BEAMS_GROUPS_LEAN": {
-			"functions": 354,
-			"instructions": 62354,
-			"reached": 233,
-			"written_out": 153565
+			"functions": 355,
+			"instructions": 62402,
+			"reached": 234,
+			"written_out": 153613
 		},
 		"BEAMS_LEAN": {
-			"functions": 334,
-			"instructions": 56292,
-			"reached": 233,
-			"written_out": 153559
+			"functions": 335,
+			"instructions": 56340,
+			"reached": 234,
+			"written_out": 153607
 		},
 		"CORNERS": {
 			"functions": 209,
@@ -50,9 +50,9 @@
 		},
 		"EXPOSE": {
 			"functions": 3,
-			"instructions": 253,
+			"instructions": 324,
 			"reached": 3,
-			"written_out": 241
+			"written_out": 308
 		},
 		"FINISH": {
 			"functions": 80,
@@ -62,9 +62,9 @@
 		},
 		"METER": {
 			"functions": 17,
-			"instructions": 1201,
+			"instructions": 1213,
 			"reached": 17,
-			"written_out": 1738
+			"written_out": 1750
 		},
 		"RELAY": {
 			"functions": 258,
@@ -80,9 +80,9 @@
 		},
 		"SCREEN": {
 			"functions": 359,
-			"instructions": 60604,
+			"instructions": 60617,
 			"reached": 297,
-			"written_out": 417053
+			"written_out": 417066
 		}
 	},
 	"tools": "glslang 11:16.7.0, spirv-opt v2026.4"

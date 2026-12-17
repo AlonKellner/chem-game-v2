@@ -304,6 +304,24 @@ Record<Item> make_item_record() {
 		};
 		f.push_back(std::move(spirit));
 	}
+	{
+		// (Stage 514) a Bunsen that burns its gas is one where its record is
+		Field<Item> gas = object<Item>("gas",
+			{ ref<Item>("main", IN(gas.main)), ref<Item>("ideal", IN(gas.ideal)), ref<Item>("feed", IN(gas.feed)), ref<Item>("air", IN(gas.air)), ref<Item>("plume", IN(gas.plume)),
+				ref<Item>("radiates", IN(gas.radiates)), num<Item>("ml_min", IN(gas.ml_min)) });
+		gas.when([](const Item &x) { return x.gas.on; }).since(514);
+		gas.members.push_back("gas.on");
+		gas.get = [get = gas.get](const json &j, Item &x, const Ctx &ctx) {
+			x.gas.on = true;
+			return get(j, x, ctx);
+		};
+		f.push_back(std::move(gas));
+	}
+	f.push_back(tuple<Item>("gas_heat", { num<Item>("released", IN(gas.released_j)), num<Item>("vessel", IN(gas.vessel_j)), num<Item>("plume", IN(gas.plume_j)),
+										num<Item>("light", IN(gas.light_j)) })
+			.when([](const Item &x) { return x.gas.released_j != 0.0 || x.gas.vessel_j != 0.0 || x.gas.plume_j != 0.0 || x.gas.light_j != 0.0; })
+			.since(514)
+			.not_digested());
 	// (Stage 302) a spirit burner's account of its heat, J: written where any is
 	f.push_back(tuple<Item>("spirit_heat", { num<Item>("released", IN(spirit.released_j)), num<Item>("vessel", IN(spirit.vessel_j)), num<Item>("plume", IN(spirit.plume_j)),
 										   num<Item>("light", IN(spirit.light_j)) })
@@ -905,6 +923,16 @@ Record<chem::Edge> make_edge_record() {
 			return get(j, e, ctx) && e.pump >= 0.0 && e.pump_least >= 0.0 && e.pump_efficiency > 0.0 && e.pump_efficiency <= 1.0 && e.phases == PHASES_NONE;
 		};
 		f.push_back(std::move(pump));
+	}
+	{
+		Field<E> feeds = tuple<E>("feeds", { num<E>("mol_s", EDGE(feed)), plain<E>("air", EDGE(feed_air), schema::INTEGER) }); // (Stage 514) a burner's gas
+		feeds.when([](const E &e) { return e.feeds; }).since(514).refused_as("the save holds a burner's feed that is none");
+		feeds.members.push_back("feeds");
+		feeds.get = [get = feeds.get](const json &j, E &e, const Ctx &ctx) {
+			e.feeds = true;
+			return get(j, e, ctx) && e.feed >= 0.0 && e.feed <= 1.0 && e.phases == PHASES_NONE;
+		};
+		f.push_back(std::move(feeds));
 	}
 	f.push_back(derived<E>({ "tube" }, "a tube's own edge: marked again as its tubing is adopted (Stage 95, 97)"));
 	return Record<E>("edge", std::move(f));

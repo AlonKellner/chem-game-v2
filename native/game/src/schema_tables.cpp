@@ -184,7 +184,8 @@ const Object &item() {
 	static const Object burner{ .name = "a burner",
 		.keys = {
 			K("celsius", NUMBER).req().u("C").d("its flame's temperature"),
-			K("conductance", NUMBER).req().u("W/K").d("its conductance to what it heats, the valve open"),
+			K("conductance", NUMBER).req().u("W/K").d("its conductance to what it heats, the valve open: with its gas's burning off (the knob burner.gas), its flame a body at `celsius`"),
+			K("gas_ml_min", NUMBER).u("mL/min").d("(Stage 514) its gas, methane, its valve wide open; none: a laboratory Bunsen's (data/flame.json)"),
 		} };
 	static const Object spirit{ .name = "a spirit burner",
 		.keys = {

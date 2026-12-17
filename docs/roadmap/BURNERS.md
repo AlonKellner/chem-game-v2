@@ -160,7 +160,8 @@ greener, a lean one bluer), sourced and held at the source's ratios. The hue whe
 other: the third read TDD 314 named (the soot dark alone). Potassium's lilac (its continuum and 404 nm doublet) and
 copper chloride's blue bands (TDD 82).
 
-**T-BURN-3: a Bunsen that burns its gas** (lab; R-BURN-2). Methane a species (NIST-JANAF's thermochemistry) and its
+**T-BURN-3: a Bunsen that burns its gas** (lab; R-BURN-2). *Stage 514 (`docs/TDD_514_BUNSEN_BURNS.md`): its gas burned
+as it comes, not in a zone that holds it. As it was planned:* Methane a species (NIST-JANAF's thermochemistry) and its
 burning a balanced reaction. The Bunsen built as the spirit burner is: its gas from the bench's tap at the burner's
 rating (Stage 336's 105 L/h wide open), its primary air drawn in by the valve as today, a zone cell where it burns,
 its carbon dioxide and water into the room's air (the room's humidity), its heat into what stands over it by a

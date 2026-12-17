@@ -827,6 +827,12 @@ if(CHEM_BUILD_TESTS)
     find_package(Python3 COMPONENTS Interpreter REQUIRED)
     # the Godot host's GDScript stays under budget
     add_test(NAME gdscript_budget COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_gdscript_budget.py)
+    # (Stage 552) the core asks a mixture's excess through its models' interface: no other source reads a model's parameters
+    add_test(NAME excess_behind_interface COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_excess_interface.py)
+    add_test(NAME excess_behind_interface_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_excess_interface.py --self-test)
+    foreach(t excess_behind_interface excess_behind_interface_self_test)
+        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/check_excess_interface.py" "reads:native/core/src")
+    endforeach()
     # (Stage 165) the per-pixel source names nothing by a word GLSL reserves: only a window compiles it as GLSL
     add_test(NAME shader_words COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_shader_words.py)
     add_test(NAME shader_words_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_shader_words.py --self-test)

@@ -36,11 +36,12 @@ auto Lab::Impl::vessel_w(const Item &burner) const -> double {
 	cells.push_back(v.cell);
 	cells.insert(cells.end(), v.rings.begin(), v.rings.end());
 	const std::span<const Edge> edges = world().edges();
+	const CellId from = flame_cell(burner); // (Stage 514)
 	double w = 0.0;
-	for (const int32_t e : world().edges_of(burner.cell)) {
+	for (const int32_t e : world().edges_of(from)) {
 		const Edge &edge = edges[static_cast<size_t>(e)];
-		if (std::find(cells.begin(), cells.end(), edge.a == burner.cell ? edge.b : edge.a) != cells.end()) {
-			w += edge_w(EdgeId{ e }, burner.cell);
+		if (std::find(cells.begin(), cells.end(), edge.a == from ? edge.b : edge.a) != cells.end()) {
+			w += edge_w(EdgeId{ e }, from);
 		}
 	}
 	return w;

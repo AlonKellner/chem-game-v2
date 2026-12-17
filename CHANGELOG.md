@@ -1,5 +1,67 @@
 # GAME_SPEC version history
 
+## 0.552.5 (2026-12-15, Stage 514; a Bunsen burns its gas)
+
+- `docs/TDD_514_BUNSEN_BURNS.md` (T-BURN-3, R-BURN-2; GAME_SPEC §7 "A gas burner's flame", §13 "The Bunsen burner", H11,
+  BF1). The Bunsen was a body at 1927 °C that burned nothing and heated a crucible as hard as a litre beaker.
+  - **It burns methane** (a species now, its burning a reaction) with the room's oxygen, its carbon dioxide and steam
+    into the room: 951 W wide open, a third of it a fifth open, each step's gas as it comes, at any pace.
+  - **What stands over it takes a share** of its burnt gas's heat by how wide it is and how hard the flame blows: wide
+    open a crucible 180 W, a 250 mL beaker 410 W, a litre's 560 W (475 W each before). The rest is its plume's and its
+    light's, all accounted for.
+  - **A low flame is livelier**: a real Bunsen turns down to a fifth of its gas, no further. The demo warms its acid
+    and puts the flame out (two steps more, and more water to distil); the solubility curve has a micro-burner, its
+    valve 30 to 90 % open where it was 0.46 to 0.97 %.
+  - The knob H11 off, the flame is the body it was.
+  - The records of the 29 Bunsen experiments and the two sessions moved, approved by the user on 2026-12-15: no report's answer by more than a
+    part of its tolerance.
+- A reaction that goes on is no longer said to have stopped, and begun again, where a wait ends in the middle of it.
+
+## 0.552.4 (2026-12-16, Stage 548; a speck of liquid is no wet vessel)
+
+- `docs/TDD_548_SPECKS_OF_LIQUID.md` (R-CORE-1; GAME_SPEC §6, §13). A vessel boiled dry is dry, though a few molecules of
+  water are left in it.
+  - Such a speck had a crucible over a burner at 261 °C after 30 s, for 129 with none: its wall was heated as by a pool.
+  - It also kept the steam in, as a vessel with water in it does.
+  - Every experiment was played with its room 1e-5 and 1e-3 K warmer: magnesium oxide's drying no longer has two answers.
+
+## 0.552.3 (2026-12-16, Stage 549; what a panel hides is not drawn)
+
+- `docs/TDD_549_WHAT_A_PANEL_HIDES.md` (GAME_SPEC §12.3, §18 O47; R-GPU-5, R-GPU-1). The lab is as it was: every digest, record
+  and session.
+  - **With the notebook open over it, the freezing point's bath seen close takes 14.5 ms a frame, from 22.** What lay under an
+    open panel was drawn all the same; it is left out while the panel hides it, and drawn again as it shuts, its last details
+    within a quarter of a second.
+  - **The Dumas flask seen close takes 11 ms, from 14; the mixtures 14, from 15; the ice bath 7, from 8.** A close view keeps more
+    of its light's paths: up to 1 GB of memory where the view needs it and the machine has 16 GB, 384 MB as before
+    everywhere else.
+  - The freezing point seen close at 60x with its notebook shut is 2 ms slower.
+
+## 0.552.2 (2026-12-16, Stage 547; stands and what is taken from the cabinet come and go gradually)
+
+- `docs/TDD_547_STANDS.md` (R-SMOOTH-1; GAME_SPEC §13.1, §18 SM1). How the lab behaves is as it was: the drawing alone changed.
+  - **A tripod or a stand unfolds and folds away**, and its beaker rises and comes down with it. Pressing a burner no
+    longer takes its tripod away; lifting the beaker off leaves the tripod standing.
+  - **What is taken from the cabinet grows to the bench's scale as it crosses onto it**, under the pointer. It was up to
+    several times as large from one frame to the next.
+  - **What is let go goes to its place**, not there at once.
+  - **A glass vessel in hand moves as the hand does.** It went by hops of a layout's pixel, three or four of the
+    screen's on a bench seen close.
+
+## 0.552.1 (2026-12-16, Stage 551; a test reads a view it keeps)
+
+- `docs/TDD_551_A_VIEW_KEPT.md`. Main's sanitizers failed on a test of pouring by hand (`pour.6`, Stage 475) that read an
+  item of a view already gone. It takes a copy. Nothing of the game changes.
+
+## 0.552.0 (2026-12-16, Stage 552; the activity models behind one interface)
+
+- `docs/TDD_552_ACTIVITY_MODELS.md` (T-FND-6 part 1; GAME_SPEC §10 "One excess, its models"; R-PACK-3). The game is as it
+  was: every digest, session and record.
+  - The four models of how a mixture departs from an ideal one (Pitzer, Born, NRTL, Redlich and Kister) each have a file
+    of their own behind one interface. Another, estimated or a pack's, is a file and a row.
+  - One test holds every model of the list: its activities, heats and volumes are the derivatives of one energy.
+  - A step costs 0.5 to 0.8 % more.
+
 ## 0.550.0 (2026-12-16, Stage 550; a close view at rest)
 
 - `docs/TDD_550_A_CLOSE_VIEW_AT_REST.md` (GAME_SPEC §12.3, §12.5, §18 O46; T-REN-ZOOM-12, R-GPU-5). The lab is as it was: every

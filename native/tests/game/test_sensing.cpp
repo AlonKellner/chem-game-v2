@@ -97,7 +97,7 @@ TEST_CASE("sensing: the guided lists offer only what the item has now, by kind (
 	// the vessel's own quantities, in order; other: a burner's valve, a balloon's fill
 	CHECK(lab::quantities_of_kind(flask, lab::QuantityKind::Vessel) == std::vector<std::string>{ "celsius", "kpa", "mass_g", "liquid_ml", "solid_ml", "suspended", "condensed_ml", "gas_ml" });
 	CHECK(lab::kinds_of(burner) == std::vector<lab::QuantityKind>{ lab::QuantityKind::Other });
-	CHECK(lab::quantities_of_kind(burner, lab::QuantityKind::Other) == std::vector<std::string>{ "valve" });
+	CHECK(lab::quantities_of_kind(burner, lab::QuantityKind::Other) == std::vector<std::string>{ "valve", "released_kj", "vessel_kj", "plume_kj", "light_kj" }); // (Stage 514: a Bunsen's heat account)
 	CHECK(lab::quantities_of_kind(balloon, lab::QuantityKind::Other) == std::vector<std::string>{ "fill" });
 	// the new quantities read what the item holds
 	const double total = *lab::measure(v, lab::Quantity{ "flask", "mass_g", "g" });

@@ -411,6 +411,11 @@ typedef struct cg_optics {
 	 * last vec4s of `table`): while it stands, no pixel looks through anything else, and no corner of the lattice has
 	 * anything to trace. 0: the scene's squares say nothing. */
 	uint64_t squares_revision;
+	/* Stage 549 (GAME_SPEC §12.3): the parts of the screen an open panel hides (left, top, right, bottom each, whole tiles of
+	 * 8 pixels by 32): `rectangles` leaves them out already; a host's pass over the whole screen and its exposure's meter leave
+	 * them out too, and where one goes the picture is shown again if the exposure has moved meanwhile. */
+	int32_t cover_count;
+	const float *covers; /* 4 * cover_count floats */
 } cg_optics;
 
 /* A host whose pass traces its rays live keeps each pixel's beams between frames

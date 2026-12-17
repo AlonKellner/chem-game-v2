@@ -354,6 +354,18 @@ struct Item : Air {
 		// drives them
 		double released_j = 0.0, vessel_j = 0.0, plume_j = 0.0, light_j = 0.0;
 	} spirit;
+	// (Stage 514, GAME_SPEC §7, A gas burner's flame; §13, The Bunsen burner) a Bunsen that burns its gas: `cell` the zone
+	// its flame stands in (an open cell of the room's air: what it holds is nothing it burns); its gas main's cell; `ideal`
+	// the body at one temperature that its flame is with its gas's burning off (the knob H11); the feed from its main to its
+	// zone, the zone's edge to the room's air (its oxygen in, its burnt gas out), its plume's heat to that air, its light's
+	// to the room; its gas wide open, mL/min. One with none of it (a save's from before it) is the body alone, its `cell`
+	struct GasFed {
+		bool on = false;
+		CellId main, ideal;
+		EdgeId feed, air, plume, radiates;
+		double ml_min = 0.0;
+		double released_j = 0.0, vessel_j = 0.0, plume_j = 0.0, light_j = 0.0; // its account, as a spirit burner's
+	} gas;
 	int on = -1; // a bag or a condenser: the vessel whose mouth it is on (Stage 437: or a piece of glassware resting on it)
 	EdgeId joint; // its edge to that vessel
 	int holds = -1; // a vessel: what is on its mouth
@@ -979,7 +991,7 @@ struct Lab::Impl {
 	std::vector<Notice> notices;
 	size_t notices_read = 0; // what the notice parts have read
 	std::vector<uint8_t> present; // item * species: a solid, liquid or dissolved species is there
-	std::vector<uint8_t> running; // item * reaction with a rate law: it runs there
+	std::vector<uint8_t> running; // item * reaction with a rate law: it runs there (1; Stage 514: 2, nothing moved in the last reading)
 	std::vector<uint8_t> boiling, full; // per item
 	std::vector<uint8_t> pressed, flowing; // per item (Stage 28): a sealed vessel near what gives way; a pour running
 	std::vector<double> water_g; // per item (Stage 28): its liquid water at the last reading
@@ -1512,6 +1524,15 @@ struct Lab::Impl {
 	// its match's power, its light's conductance (its radiant fraction of what it burns), the vessel over it's by
 	// Sibulkin's law; whether one is lit (its zone above its fuel's autoignition, its cap off, or a match at it)
 	void set_spirits();
+	// (Stage 514, lab_burner.cpp) each Bunsen's gas and its flame's conductances for the step: what stands over it, its
+	// plume, its light; its edge to the vessel over it led from its flame or, its gas's burning off, from its ideal body
+	void set_burners();
+	void set_burner(Item &x);
+	void follow_burners(); // each one's account of its step's heat
+	// the cell a burner heats from: its flame's zone, or the body its ideal limit is
+	CellId flame_cell(const Item &x) const;
+	// what it heats, in kelvin: the vessel's floor over it, or where its wall holds no heat (H2 off) its contents
+	double heated_k(const Item &x) const;
 	void follow_spirits(); // (Stage 302) each spirit burner's account of its step's heat
 	void set_exhausts(); // (Stage 302, H10) each spirit burner's exhaust: the edge its gases give their heat along first
 	bool spirit_lit(const Item &x) const;
