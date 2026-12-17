@@ -11,8 +11,8 @@ of its coat, and the soot burns off along its faces to the room's air.
 | 538.1 | The sources; how much soot the solved flames carry to a floor | done: 1 to 12 mg a minute under a floor (§4) |
 | 538.2 | The kernel: a flame's soot made of its gas's carbon, laid in a ring's cell (`Edge::soot`); burned off there | laid: done, its tests pass; burned off (`Edge::burnt`, §6): done, its tests pass |
 | 538.3 | The lab: how much, and on which rings; a knob; what is said | done |
-| 538.4 | The picture: the coat's third kind, on a floor's underside too | built (§3): on the near face, its foot on the floor's ring; its tests pass; pictures: `data/plays/soot.json` |
-| 538.5 | Records, docs, the look | the records wait for Stage 441 on main, to be made once |
+| 538.4 | The picture: the coat's third kind, on a floor's underside too | built (§3): on the near face, its foot on the floor's ring; its tests pass; pictures: `data/plays/soot.json`; the user's look passed 2026-12-17 |
+| 538.5 | Records, docs, the look | done 2026-12-17: the records made again on Stage 441 at 6d5832796 (§5), what moved beyond resolution approved by the user; signed off |
 
 ## 1. The laws, and where each is from
 
@@ -99,7 +99,7 @@ wide open none. The two sessions that heat at a valve of 0.2 moved, every readin
 were made again: `pressure` (172 readings, the most by 0.34 of a resolution: the flask's kPa) and `demo` (735, the most by
 0.094: the flask's uS/cm).
 
-**Beyond resolution, for the user to approve** (2026-12-17, on Stage 441 at cbdb2bf67; not made again yet). 77 of 88
+**Beyond resolution, approved by the user** (2026-12-17; the records made again on Stage 441 at 6d5832796). 77 of 88
 experiments are the same digest for digest; 8 moved within resolution (`demo`, `vacuum`, `rate`, `manometer`, `solubility`,
 `heating_curve`, `mixtures`, `copper_cycle`); 3 moved beyond it, and the demo session:
 
@@ -111,9 +111,11 @@ experiments are the same digest for digest; 8 moved within resolution (`demo`, `
 | the demo session | the flask after its two hours, C | 20.45 | 20.60 | 1.44 |
 
 Each heats on a burner not wide open, whose flame is yellow; the soot's carbon keeps its heat, so a little less boils and
-what waits for it comes a little later. `quota`'s crop is 2.505 g where it was 2.503 (0.14 of a resolution).
+what waits for it comes a little later. With them went what they touch: `quota`'s dish, which takes the funnel's crystals
+(34.76 to 34.88 C, 1.27), `boiling_point`'s second beaker (86.527 to 86.544 g, 1.75) and the demo's waste, which takes the
+warm flask's liquid (20.25 to 20.39 C, 1.33). `quota`'s crop is 2.505 g where it was 2.503 (0.14 of a resolution).
 
-**The demo, on Stage 441** (2026-12-17, not made again yet). Its flask ends its two hours of cooling at 20.60 C, not 20.45
+**The demo, on Stage 441** (2026-12-17). Its flask ends its two hours of cooling at 20.60 C, not 20.45
 (1.4 resolutions), and what it pours into the waste with it; with the knob H13 off every reading is the record's. Up to
 that wait the two flasks are within 0.01 C. It is the lab's long steps, not the soot: the wait is some fifty steps of over
 two minutes, and the soot moves where they fall. At steps of a second the two demos' readings agree (`chem_tool converge`:
