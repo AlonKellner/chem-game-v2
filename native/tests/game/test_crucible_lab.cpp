@@ -83,7 +83,7 @@ TEST_CASE("crucible: over a burner its lid on, the ribbon burns as air comes thr
 		must(*l, R"({"do": "attach", "item": "lid", "to": "crucible"})");
 		must(*l, R"({"do": "heat", "burner": "burner", "vessel": "crucible"})");
 		must(*l, R"({"do": "valve", "burner": "burner", "to": 1.0})");
-		run(*l, 120.0);
+		run(*l, 240.0); // (Stage 514: the Bunsen's own heat takes it past 700 C in four minutes; before, in half of one)
 		if (lift) {
 			const double before = mol_in(item(*l, "crucible"), "magnesium");
 			must(*l, R"({"do": "detach", "item": "lid"})");
@@ -102,12 +102,20 @@ TEST_CASE("crucible: over a burner its lid on, the ribbon burns as air comes thr
 	const lab::ItemView shut = burn(false, flare, nitride_shut);
 	const lab::ItemView lifted = burn(true, flare, nitride_lifted);
 	MESSAGE("lifted for ten seconds, " << flare << " mg of magnesium burned; the most nitride: shut " << nitride_shut << " mol, lifted " << nitride_lifted << " mol");
-	CHECK(flare > 50.0); // (a flare: what the gap lets burn in a minute, in seconds)
-	for (const lab::ItemView *c : { &shut, &lifted }) {
-		CHECK(mol_in(*c, "magnesium") < 1e-6);
-		CHECK(mol_in(*c, "magnesium_nitride") < 1e-6);
-		CHECK(mol_in(*c, "magnesium_oxide") == doctest::Approx(0.25 / 24.305).epsilon(1e-3));
-	}
+	CHECK(flare > 30.0); // (a flare: in ten seconds three times what the gap lets burn in a minute, 11 mg)
+	const double all = 0.25 / 24.305;
+	// (Stage 514, on Stage 533's cooler flare: lifted once, for ten seconds, the flare leaves some 11 mg of the 250, and shut
+	// again the floor is near 790 C, its gas 670 C: that burns by a milligram a minute and less, 5 mg there ten minutes on;
+	// held open until it is done, as the experiment has it, all of it is oxide: bench/verify/magnesium_oxide)
+	CHECK(mol_in(lifted, "magnesium") < 0.03 * all);
+	CHECK(mol_in(lifted, "magnesium_nitride") < 1e-6);
+	CHECK(mol_in(lifted, "magnesium_oxide") == doctest::Approx(all).epsilon(0.03));
+	// (Stage 514) never lifted, its floor near 800 C: more than half of it oxide by fourteen minutes, the rest slower and
+	// slower, as a crucible's lid is lifted for
+	CHECK(mol_in(shut, "magnesium_oxide") > 0.5 * all);
+	CHECK(mol_in(shut, "magnesium") > 0.1 * all);
+	CHECK(shut.wall_c.front() > 700.0);
+	CHECK(shut.wall_c.front() < 900.0);
 	CHECK(nitride_lifted > 0.0); // (some nitride where the flare used the oxygen up)
 }
 
@@ -204,4 +212,49 @@ TEST_CASE("measured: a porcelain crucible is CoorsTek's 66136, 50 mm across its 
 	MESSAGE("its inside to the brim: " << g->volume_below(g->height) << " mL");
 	CHECK(g->volume_below(g->height) == doctest::Approx(30.0).epsilon(0.15));
 	CHECK(lab::instruments::wall_density("porcelain") == doctest::Approx(2.40));
+}
+
+TEST_CASE("a speck of liquid leaves a vessel's mouth as it is with none: what it holds must outlast the vapour over it to hold its gas at saturation (Stage 548)") {
+	// hydrogen in three open flasks, 2 mg of water in each as vapour: one with no more, one with a quantum of sulfuric acid,
+	// whose hold on water leaves a speck of liquid that never dries, one with 20 g of water, which keeps to diffusion (Stage
+	// 111). The speck kept its flask to diffusion too
+	const auto left = [](const std::string &more) {
+		auto l = open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+			{"id": "flask", "kind": "vessel", "glassware": "conical_flask", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [12, 7],
+				"contents": {"hydrogen": {"g": 0.015}, )" + more + "}}]}");
+		run(*l, 10.0);
+		const lab::ItemView flask = item(*l, "flask");
+		MESSAGE(more << ": " << lab::grams(flask, "hydrogen") << " g of hydrogen after 10 s, " << lab::grams(flask, "water") << " g of water, " << lab::grams(flask, "steam") << " of steam");
+		CHECK(l->view().conserved);
+		return std::pair{ lab::grams(flask, "hydrogen"), lab::grams(flask, "water") };
+	};
+	const auto dry = left(R"("water": {"g": 0.002})"), speck = left(R"("water": {"g": 0.002}, "sulfuric_acid_aq": {"mol": 1e-12})"), wet = left(R"("water": {"g": 20})");
+	CHECK(dry.second == 0.0);
+	CHECK(speck.second > 0.0);
+	CHECK(speck.second < 1e-8);
+	CHECK(wet.first > 1.3 * dry.first);
+	CHECK(std::fabs(speck.first - dry.first) < 0.1 * (wet.first - dry.first)); // (a few quanta: within a tenth of the fading, not through it)
+}
+
+TEST_CASE("a speck of water in a bed heats its crucible's wall no more than none: a film wets the wall by what it covers (Stage 548)") {
+	// 2 g of barium sulfate over a burner, dry, and with a quantum of sulfuric acid whose water stays: the wall beside the
+	// bed was heated as by a pool of its height
+	const auto after = [](const std::string &more) {
+		auto l = open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+			{"id": "crucible", "kind": "vessel", "glassware": "crucible", "volume_ml": 30, "wall": "porcelain", "wall_g": 22, "at": [12, 7],
+				"contents": {"barium_sulfate": {"g": 2.0, "particles": 100000})" + more + R"(}},
+			{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})");
+		must(*l, R"({"do": "heat", "burner": "burner", "vessel": "crucible"})");
+		must(*l, R"({"do": "valve", "burner": "burner", "to": 0.3})");
+		run(*l, 30.0);
+		CHECK(l->view().conserved);
+		const lab::ItemView crucible = item(*l, "crucible");
+		MESSAGE((more.empty() ? "dry" : more) << ": " << crucible.celsius << " C after 30 s, " << lab::grams(crucible, "water") << " g of water");
+		return std::pair{ crucible.celsius, lab::grams(crucible, "water") };
+	};
+	const auto dry = after(""), speck = after(R"(, "water": {"g": 1e-9}, "sulfuric_acid_aq": {"mol": 1e-12})");
+	CHECK(dry.first > 40.0);
+	CHECK(speck.second > 0.0);
+	CHECK(speck.second < 1e-8);
+	CHECK(std::fabs(speck.first - dry.first) < 0.1);
 }

@@ -30,48 +30,48 @@
 			},
 			"parts": [
 				{
-					"all_steps": 6297,
+					"all_steps": 6477,
 					"most_steps": 431,
-					"samples": 89,
+					"samples": 92,
 					"x100": {
-						"all_steps": 2577,
+						"all_steps": 2605,
 						"most_steps": 431,
-						"samples": 89
+						"samples": 92
 					},
-					"points": "fa43be35b248d0adcf6b729a809a1fbe84e0"
+					"points": "a51565b187b130b37f1a897e2c60e35b1b48"
 				},
 				{
-					"all_steps": 4020,
+					"all_steps": 4320,
 					"most_steps": 60,
-					"samples": 67,
+					"samples": 72,
 					"x100": {
-						"all_steps": 672,
+						"all_steps": 703,
 						"most_steps": 12,
-						"samples": 67
+						"samples": 72
 					},
-					"points": "fa43be35b248d0adcf6b729a809a1fbe84e0"
+					"points": "a51565b187b130b37f1a897e2c60e35b1b48"
 				},
 				{
-					"all_steps": 4500,
+					"all_steps": 4260,
 					"most_steps": 60,
-					"samples": 75,
+					"samples": 71,
 					"x100": {
-						"all_steps": 721,
+						"all_steps": 677,
 						"most_steps": 10,
-						"samples": 75
+						"samples": 71
 					},
-					"points": "fa43be35b248d0adcf6b729a809a1fbe84e0"
+					"points": "a51565b187b130b37f1a897e2c60e35b1b48"
 				},
 				{
-					"all_steps": 6163,
-					"most_steps": 96,
-					"samples": 100,
+					"all_steps": 5917,
+					"most_steps": 112,
+					"samples": 97,
 					"x100": {
-						"all_steps": 1296,
-						"most_steps": 88,
-						"samples": 100
+						"all_steps": 1188,
+						"most_steps": 112,
+						"samples": 97
 					},
-					"points": "fa43be35b248d0adcf6b729a809a1fbe84e0"
+					"points": "a51565b187b130b37f1a897e2c60e35b1b48"
 				}
 			]
 		},
@@ -136,15 +136,15 @@
 			}
 		},
 		"boiling": {
-			"all_steps": 501,
-			"most_steps": 63,
-			"samples": 8,
-			"worst": 529.2,
+			"all_steps": 566,
+			"most_steps": 65,
+			"samples": 9,
+			"worst": 602.0,
 			"x100": {
-				"all_steps": 116,
-				"most_steps": 18,
-				"samples": 8,
-				"worst": 2007.0
+				"all_steps": 136,
+				"most_steps": 26,
+				"samples": 9,
+				"worst": 1687.4
 			}
 		},
 		"boyle": {
@@ -316,15 +316,15 @@
 			}
 		},
 		"dumas": {
-			"all_steps": 4865,
-			"most_steps": 459,
-			"samples": 65,
-			"worst": 63.7,
+			"all_steps": 4158,
+			"most_steps": 594,
+			"samples": 55,
+			"worst": 56.9,
 			"x100": {
-				"all_steps": 2635,
-				"most_steps": 459,
-				"samples": 65,
-				"worst": 60.8
+				"all_steps": 2254,
+				"most_steps": 594,
+				"samples": 55,
+				"worst": 55.5
 			}
 		},
 		"electroplating": {
@@ -412,13 +412,13 @@
 			}
 		},
 		"heating_curve": {
-			"all_steps": 2768,
-			"most_steps": 582,
+			"all_steps": 2994,
+			"most_steps": 584,
 			"samples": 23,
 			"worst": 49.2,
 			"x100": {
-				"all_steps": 1892,
-				"most_steps": 582,
+				"all_steps": 2126,
+				"most_steps": 584,
 				"samples": 23,
 				"worst": 55.3
 			}
@@ -523,12 +523,12 @@
 			"all_steps": 189,
 			"most_steps": 63,
 			"samples": 3,
-			"worst": 397.8,
+			"worst": 647.7,
 			"x100": {
-				"all_steps": 48,
-				"most_steps": 18,
+				"all_steps": 83,
+				"most_steps": 34,
 				"samples": 3,
-				"worst": 724.2
+				"worst": 977.1
 			}
 		},
 		"mixtures": {
@@ -556,15 +556,15 @@
 			}
 		},
 		"mountain": {
-			"all_steps": 309,
+			"all_steps": 369,
 			"most_steps": 63,
-			"samples": 5,
-			"worst": 665.1,
+			"samples": 6,
+			"worst": 1098.1,
 			"x100": {
-				"all_steps": 66,
-				"most_steps": 15,
-				"samples": 5,
-				"worst": 3640.1
+				"all_steps": 89,
+				"most_steps": 25,
+				"samples": 6,
+				"worst": 3290.4
 			}
 		},
 		"neutralisation": {
@@ -640,27 +640,27 @@
 			}
 		},
 		"quota": {
-			"all_steps": 2491,
-			"most_steps": 195,
-			"samples": 31,
-			"worst": 117.3,
+			"all_steps": 2336,
+			"most_steps": 215,
+			"samples": 29,
+			"worst": 133.7,
 			"x100": {
-				"all_steps": 1326,
-				"most_steps": 195,
-				"samples": 31,
-				"worst": 138.3
+				"all_steps": 1243,
+				"most_steps": 215,
+				"samples": 29,
+				"worst": 152.8
 			}
 		},
 		"rate": {
-			"all_steps": 2041,
+			"all_steps": 2093,
 			"most_steps": 65,
-			"samples": 33,
-			"worst": 201.6,
+			"samples": 34,
+			"worst": 258.6,
 			"x100": {
-				"all_steps": 514,
-				"most_steps": 32,
-				"samples": 33,
-				"worst": 548.6
+				"all_steps": 516,
+				"most_steps": 39,
+				"samples": 34,
+				"worst": 650.1
 			}
 		},
 		"rates": {

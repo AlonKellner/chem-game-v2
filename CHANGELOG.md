@@ -11,6 +11,112 @@
   - **What stands on a vessel goes with it** in the hand: a stopper stayed in the air where its flask had stood, and was
     on it again as the flask was put down.
 
+## 0.561.0 (2026-12-17, Stage 561; sealed vessels cost less)
+
+- `docs/TDD_561_SEALED_PAIRS.md` (GAME_SPEC §6, §10). The lab is as it was: every digest, record and session.
+  - **The bell jar takes 40 % less computing, Torricelli 16 %, the vacuum pump 6 %.**
+  - Two sealed vessels' common pressure is found in five or six measures, where it took thirty.
+  - A solution's volume of mixing is kept for the same solution, where each measure worked it out again.
+
+## 0.558.0 (2026-12-17, Stage 558; a solution spun to its gradient: sugar weighed, ethanol rising)
+
+- `docs/TDD_558_SPUN_SOLUTIONS.md` (GAME_SPEC §6 What is dissolved in a field, §12.3 A solution's index, §13 The notebook, §20;
+  T-SEP-8's experiments, R-SEP-2, R-SEP-6).
+  - **Two experiments, year 2.** `spin_a_solution`: sugar water spun four days at 50,000 rpm; three drops on the refractometer
+    weigh sugar's molecule at 334 g/mol, where it is 342. `ethanol_rises`: ethanol and water spun ten days, the top 4.5 %
+    stronger in ethanol than the foot.
+  - **Dissolved sugar**, its volume, diffusion and index each from its source.
+  - **Fixed: the index of mixed liquids.** Ethanol and water take less room together than apart; their index left that out and
+    read 0.01 low at 30 % ethanol. It is now within 0.001 of an Abbe refractometer's to 30 %.
+  - **Fixed: a spun tube's energy.** A layer split in a tube's round foot changed the column's weight by a hundred-thousandth,
+    and the liquid paid for it in heat.
+  - **Fixed: the notebook takes a refractometer's, a density meter's and a centrifuge's readings** on a bench read by
+    instruments, each with its name and unit. The author's picker offers them too.
+  - **A centrifuge's lid** is raised and let down over half a second, where it was up or down in one frame.
+
+## 0.555.3 (2026-12-16, Stage 535; a flame's soot modelled)
+
+- `docs/TDD_535_SOOT.md` (T-BURN-6, R-BURN-1 in part; GAME_SPEC §12.5 "A flame's fields"). A flame's yellow was placed by
+  eye, its shape and its colour. The picture alone changes: no record moves.
+  - **Its soot forms and burns at measured rates**, held to the soot NIST measured in three methane flames: a flame's base
+    is blue, its soot grows up its sides to a bright tip, and it fades as its air is opened.
+  - **It is a candle's orange** now, not a greenish yellow: hot soot's own light at 1874 K, the temperature measured where
+    a methane flame's soot is most.
+
+## 0.555.2 (2026-12-16, Stage 531; a flame's limits)
+
+- `docs/TDD_531_A_FLAMES_LIMITS.md` (T-BURN-5, R-BURN-3 in part; GAME_SPEC §7 "A flame's limits", §13 "The Bunsen
+  burner", H12). A Bunsen's flame stood at its mouth whatever its gas and air.
+  - **It strikes back** where its gas is low and its air wide open, as a real one does: it burns inside its barrel, with no
+    flame to see and less heat for what stands over it, until its gas is shut. From measured limits (natural gas in air,
+    tubes of 7 to 14 mm).
+  - **It can be blown out**, its gas still on, and lit again: two buttons, the commands `snuff` and `light`. Out, its gas
+    goes unburnt into the room. It goes out too when the room's oxygen runs out.
+  - Both are warned of and never refused; the knob H12 turns them off. A burner whose air goes with its gas does neither:
+    no bench, journal or record moves.
+
+## 0.555.1 (2026-12-15, Stage 523; a Bunsen's gas and air apart)
+
+- `docs/TDD_523_GAS_AND_AIR.md` (T-BURN-4, R-BURN-3 in part; GAME_SPEC §12.5 "Gas and air apart", §13 "The Bunsen
+  burner"). One slider opened a Bunsen's gas and its air together.
+  - **It has two now**: its valve, the gas, and "air", the collar at its foot. Gas sets the flame's size, air its colour:
+    the same gas burns tall and yellow with its air shut, short and blue with it open. A yellow flame gives more of its
+    heat to the room as light and less to what stands over it.
+  - **Until its collar is turned its air goes with its gas**, as before, and a button gives it back: no bench, journal,
+    save or record changes.
+  - The air a jet draws in keeps its share of the gas as the gas is turned down (measured: the Bureau of Standards,
+    1921), so the collar alone sets the mixture.
+  - A command (`collar`), a quantity and a tutorial's conditions; by the arrows, typed, and read out.
+  - The dark specks by a flame's corners under a flask are gone (there since Stage 320): a rounding slip where a flame is
+    mixed from two solved gaps.
+
+## 0.555.0 (2026-12-17, Stage 555; alum's drying in little over half the work)
+
+- `docs/TDD_555_FILMS_SOLVED_ONCE.md` (GAME_SPEC §7, §8). The lab is as it was: every digest, record and session.
+  - **Alum's play to the end of its drying takes 45 % less computing.**
+  - A drying film of a few micrograms was solved eight times a step, going round to where it began each time.
+  - A crystal in its last film was asked each step what dissolving all of it would do, a question the solver gave up on.
+
+## 0.552.6 (2026-12-16, Stage 546; a protein weighed by spinning it: an analytical ultracentrifuge)
+
+- `docs/TDD_546_SCANNED_WHILE_IT_SPINS.md` (GAME_SPEC §6 A front kept inside a layer, §13 analytical_ultracentrifuge, §18
+  FR1, §20; T-SEP-10 part 2, R-SEP-2, R-SEP-4, R-SEP-5, R-SEP-6).
+  - **An analytical ultracentrifuge**, a Beckman Coulter Optima XL-A with its rotor An-60 Ti: 60,000 rpm, 290,000 × g, and its
+    sector cells. It scans the cell in its first place while it spins: the absorbance against the distance from the axis, the
+    boundary's radius and spread, and the cell as it looks through its windows.
+  - **Haemoglobin**, red, its mass, volume, diffusion and colour each from its source. Its speed in a field is not given to
+    the game: it comes out at 4.0 S, where 4.2 is measured.
+  - **A solute's front** is kept down a column by Lamm's equation, so a protein's boundary moves, sharpens at the foot and
+    blurs as a real one does, the same at any speed of the clock.
+  - **Two experiments, year 3:** `sedimentation_velocity`, haemoglobin's mass from its boundary's speed and spread; and
+    `sedimentation_equilibrium`, its mass from where it rests after two days.
+  - The readout's "+" buttons name what they record: a multimeter's volts and a rotor's speed said mL.
+
+## 0.552.5 (2026-12-15, Stage 514; a Bunsen burns its gas)
+
+- `docs/TDD_514_BUNSEN_BURNS.md` (T-BURN-3, R-BURN-2; GAME_SPEC §7 "A gas burner's flame", §13 "The Bunsen burner", H11,
+  BF1). The Bunsen was a body at 1927 °C that burned nothing and heated a crucible as hard as a litre beaker.
+  - **It burns methane** (a species now, its burning a reaction) with the room's oxygen, its carbon dioxide and steam
+    into the room: 951 W wide open, a third of it a fifth open, each step's gas as it comes, at any pace.
+  - **What stands over it takes a share** of its burnt gas's heat by how wide it is and how hard the flame blows: wide
+    open a crucible 180 W, a 250 mL beaker 410 W, a litre's 560 W (475 W each before). The rest is its plume's and its
+    light's, all accounted for.
+  - **A low flame is livelier**: a real Bunsen turns down to a fifth of its gas, no further. The demo warms its acid
+    and puts the flame out (two steps more, and more water to distil); the solubility curve has a micro-burner, its
+    valve 30 to 90 % open where it was 0.46 to 0.97 %.
+  - The knob H11 off, the flame is the body it was.
+  - The records of the 29 Bunsen experiments and the two sessions moved, approved by the user on 2026-12-15: no report's answer by more than a
+    part of its tolerance.
+- A reaction that goes on is no longer said to have stopped, and begun again, where a wait ends in the middle of it.
+
+## 0.552.4 (2026-12-16, Stage 548; a speck of liquid is no wet vessel)
+
+- `docs/TDD_548_SPECKS_OF_LIQUID.md` (R-CORE-1; GAME_SPEC §6, §13). A vessel boiled dry is dry, though a few molecules of
+  water are left in it.
+  - Such a speck had a crucible over a burner at 261 °C after 30 s, for 129 with none: its wall was heated as by a pool.
+  - It also kept the steam in, as a vessel with water in it does.
+  - Every experiment was played with its room 1e-5 and 1e-3 K warmer: magnesium oxide's drying no longer has two answers.
+
 ## 0.552.3 (2026-12-16, Stage 549; what a panel hides is not drawn)
 
 - `docs/TDD_549_WHAT_A_PANEL_HIDES.md` (GAME_SPEC §12.3, §18 O47; R-GPU-5, R-GPU-1). The lab is as it was: every digest, record

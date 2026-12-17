@@ -253,7 +253,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 			return;
 		}
 	}
-	if (notices_press(x, y) || debug_press(x, y) || notebook_press(x, y) || predict_press(x, y) || report_press(x, y)) {
+	if (notices_press(x, y) || debug_press(x, y) || notebook_press(x, y) || press_scan(scanning(), x, y) || predict_press(x, y) || report_press(x, y)) {
 		return; // the notices and the debug panel are the player's, like the clock, under a tutorial too
 	}
 	if (strict_shown() && strict_rect().has(x, y)) {
@@ -468,7 +468,24 @@ auto Ui::Impl::press(float x, float y) -> void {
 					return;
 				}
 				valve_drag = i;
+				collar_drag = false;
 				turn(x);
+				return;
+			}
+		}
+		if (collar_rect(i, r)) { // (Stage 523)
+			if (Rect{ r.x - 8, r.y - 6, r.w + 16, r.h + 12 }.has(x, y)) {
+				if (allowed_click("collar:" + id(i) + "@")) {
+					valve_drag = i;
+					collar_drag = true;
+					turn(x);
+				}
+				return;
+			}
+			if (collar_follow_rect(i, r) && r.has(x, y)) {
+				if (allowed_click("collar:" + id(i) + ":follow")) {
+					act({ { "do", "collar" }, { "burner", id(i) }, { "to", view.items[static_cast<size_t>(i)].collared ? json() : json(view.items[static_cast<size_t>(i)].valve) } });
+				}
 				return;
 			}
 		}

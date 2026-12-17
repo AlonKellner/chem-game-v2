@@ -21,12 +21,35 @@ bool heat_account(const std::string &what) {
 	return what == "released_kj" || what == "vessel_kj" || what == "plume_kj" || what == "light_kj";
 }
 
+// (Stage 546, GAME_SPEC §13 analytical ultracentrifuge) what is read of its scan, mm: its cursor's radius, a boundary's
+// middle and its spread
+bool scanned(const std::string &what) {
+	return what == "scan_mm" || what == "front_mm" || what == "spread_mm";
+}
+
+// (Stage 558) what a device shows on its display: how it is named, its unit and how it is written
+struct Display {
+	const char *what, *name, *unit, *format;
+};
+const Display *display(const std::string &what) {
+	static const Display ALL[] = {
+		{ "nd", "refractive index", "", "nD %.4f" }, // (Stage 474)
+		{ "g_cm3", "density", "g/cm3", "%.4f g/cm3" },
+		{ "meter_c", "sample's temperature", "C", "%.1f C" },
+		{ "sample_ml", "sample", "mL", "%.2f mL" },
+		{ "rpm", "speed", "rpm", "%.0f rpm" }, // (Stage 468)
+		{ "rcf", "pull, in gravities", "x g", "%.0f x g" },
+	};
+	const auto *d = std::find_if(std::begin(ALL), std::end(ALL), [&what](const Display &x) { return what == x.what; });
+	return d != std::end(ALL) ? d : nullptr;
+}
+
 bool fixed(const std::string &what) {
-	return what == "celsius" || what == "gas_ml" || what == "condensed_ml" || what == "liquid_ml" || what == "solid_ml" || what == "mass_g" || what == "kpa" || what == "valve" ||
+	return what == "celsius" || what == "gas_ml" || what == "condensed_ml" || what == "liquid_ml" || what == "solid_ml" || what == "mass_g" || what == "kpa" || what == "valve" || what == "collar" ||
 			what == "fill" || what == "met" || what == "ph" || what == "us_cm" || what == "bubbles_cm" || what == "reads_g" || what == "mark_off_ml" || what == "scale_ml" || what == "tap" ||
 			what == "absorbance" || what == "nm" || what == "holder" || what == "suspended" || what == "cloud_ml" || what == "plunger_ml" || what == "reading_c" || what == "hand_n" || what == "locked" ||
 			what == "flame_umol" || what == "tubes" || what == "liquids" || what == "rise_mm" || what == "column_mm" || what == "head_mm" || what == "volts" || what == "amps" || what == "set_volts" || what == "set_amps" || what == "lightness" || what == "absorbance_at" ||
-			heat_account(what);
+			heat_account(what) || scanned(what);
 }
 
 bool is_gas(const chem::SpeciesTable &table, const std::string &species) {
@@ -180,11 +203,14 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 	if (v == nullptr) {
 		return std::nullopt;
 	}
+	if (q.what == "collar") { // (Stage 523)
+		return v->gas ? std::optional<double>(100.0 * v->air) : std::nullopt;
+	}
 	if (q.what == "valve") {
 		return v->kind == "burner" ? std::optional<double>(100.0 * v->valve) : std::nullopt;
 	}
 	if (heat_account(q.what)) { // (Stage 302) a spirit burner's account of its heat
-		if (!v->spirit) {
+		if (!v->spirit && !v->gas) { // (Stage 514: a Bunsen's)
 			return std::nullopt;
 		}
 		return q.what == "released_kj" ? v->released_kj : q.what == "vessel_kj" ? v->vessel_kj : q.what == "plume_kj" ? v->plume_kj : v->light_kj;
@@ -389,7 +415,10 @@ std::vector<Quantity> quantities_of(const ItemView &item) {
 	}
 	if (item.kind == "burner") {
 		out.push_back(Quantity{ item.id, "valve", "g" });
-		if (item.spirit) { // (Stage 302) its account of its heat
+		if (item.gas) {
+			out.push_back(Quantity{ item.id, "collar", "g" });
+		}
+		if (item.spirit || item.gas) { // (Stage 302, 514) its account of its heat
 			for (const char *what : { "released_kj", "vessel_kj", "plume_kj", "light_kj" }) {
 				out.push_back(Quantity{ item.id, what, "g" });
 			}
@@ -453,8 +482,11 @@ std::vector<Quantity> quantities_of(const ItemView &item) {
 }
 
 QuantityKind kind_of(const Quantity &q) {
-	if (q.what == "fill" || q.what == "valve" || q.what == "met" || q.what == "reads_g" || q.what == "tap" || q.what == "absorbance" || q.what == "nm" || q.what == "holder" || q.what == "hand_n" ||
-			q.what == "locked" || q.what == "flame_umol" || q.what == "tubes" || q.what == "liquids" || q.what == "rise_mm" || q.what == "column_mm" || q.what == "head_mm" || q.what == "volts" || q.what == "amps" || q.what == "set_volts" || q.what == "set_amps" || heat_account(q.what)) {
+	if (display(q.what) != nullptr) {
+		return QuantityKind::Other;
+	}
+	if (q.what == "fill" || q.what == "valve" || q.what == "collar" || q.what == "met" || q.what == "reads_g" || q.what == "tap" || q.what == "absorbance" || q.what == "nm" || q.what == "holder" || q.what == "hand_n" ||
+			q.what == "locked" || q.what == "flame_umol" || q.what == "tubes" || q.what == "liquids" || q.what == "rise_mm" || q.what == "column_mm" || q.what == "head_mm" || q.what == "volts" || q.what == "amps" || q.what == "set_volts" || q.what == "set_amps" || heat_account(q.what) || scanned(q.what)) {
 		return QuantityKind::Other;
 	}
 	return fixed(q.what) ? QuantityKind::Vessel : QuantityKind::Material;
@@ -490,7 +522,7 @@ std::vector<std::string> quantities_of_kind(const ItemView &item, QuantityKind k
 		return item.kind == "vessel" || item.kind == "balloon" ? materials_of(item) : out;
 	}
 	for (const Quantity &q : quantities_of(item)) {
-		if (fixed(q.what) && kind_of(q) == kind) {
+		if ((fixed(q.what) || display(q.what) != nullptr) && kind_of(q) == kind) { // (Stage 558: a device's display too)
 			out.push_back(q.what);
 		}
 	}
@@ -522,6 +554,9 @@ const char *kind_name(QuantityKind kind) {
 }
 
 std::string unit(const Quantity &q) {
+	if (const Display *d = display(q.what)) {
+		return d->unit;
+	}
 	if (q.what == "celsius" || q.what == "reading_c") {
 		return "C";
 	}
@@ -531,7 +566,7 @@ std::string unit(const Quantity &q) {
 	if (q.what == "amps" || q.what == "set_amps") { // (Stage 151)
 		return "A";
 	}
-	if (q.what == "valve" || q.what == "fill" || q.what == "tap" || q.what == "suspended") {
+	if (q.what == "valve" || q.what == "collar" || q.what == "fill" || q.what == "tap" || q.what == "suspended") {
 		return "%";
 	}
 	if (q.what == "met" || q.what == "ph" || q.what == "absorbance") {
@@ -564,7 +599,7 @@ std::string unit(const Quantity &q) {
 	if (q.what == "locked" || q.what == "tubes" || q.what == "liquids") {
 		return "";
 	}
-	if (q.what == "rise_mm" || q.what == "column_mm" || q.what == "head_mm") { // (Stage 100; Stage 102)
+	if (q.what == "rise_mm" || q.what == "column_mm" || q.what == "head_mm" || scanned(q.what)) { // (Stage 100; Stage 102)
 		return "mm";
 	}
 	if (q.what == "bubbles_cm") {
@@ -581,7 +616,9 @@ std::string unit(const Quantity &q) {
 
 std::string label(const LabView &view, const Quantity &q) {
 	std::string what;
-	if (q.what == "celsius") {
+	if (const Display *d = display(q.what)) {
+		what = d->name;
+	} else if (q.what == "celsius") {
 		what = "temperature";
 	} else if (q.what == "gas_ml") {
 		what = "gas";
@@ -607,6 +644,12 @@ std::string label(const LabView &view, const Quantity &q) {
 		what = "absorbance";
 	} else if (q.what == "nm") {
 		what = "wavelength";
+	} else if (q.what == "scan_mm") { // (Stage 546)
+		what = "scan's radius";
+	} else if (q.what == "front_mm") {
+		what = "boundary's radius";
+	} else if (q.what == "spread_mm") {
+		what = "boundary's spread";
 	} else if (q.what == "holder") {
 		what = "cell holder";
 	} else if (q.what == "suspended") {
@@ -659,6 +702,8 @@ std::string label(const LabView &view, const Quantity &q) {
 		what = wavelength_of(q) < 0 ? std::string("absorbance") : "absorbance at " + q.measure + " nm";
 	} else if (q.what == "valve") {
 		what = "valve";
+	} else if (q.what == "collar") {
+		what = "air collar";
 	} else if (q.what == "fill") {
 		what = "fill";
 	} else if (q.what == "met") {
@@ -671,10 +716,13 @@ std::string label(const LabView &view, const Quantity &q) {
 }
 
 std::string shown(const Quantity &q, double value) {
+	if (const Display *d = display(q.what)) {
+		return fmt(d->format, value);
+	}
 	if (q.what == "met") {
 		return value > 0.5 ? "met" : "not met";
 	}
-	if (q.what == "celsius" || q.what == "reading_c" || q.what == "valve" || q.what == "fill") {
+	if (q.what == "celsius" || q.what == "reading_c" || q.what == "valve" || q.what == "collar" || q.what == "fill") {
 		return fmt("%.1f ", value) + unit(q);
 	}
 	if (q.measure == "purity") {
@@ -691,6 +739,9 @@ std::string shown(const Quantity &q, double value) {
 	}
 	if (q.what == "nm") {
 		return fmt("%.0f nm", value);
+	}
+	if (scanned(q.what)) { // (Stage 546)
+		return fmt("%.2f mm", value);
 	}
 	if (q.what == "holder") {
 		return fmt("holder %.0f C", value);
@@ -1080,6 +1131,9 @@ bool holds(const Cond &c, const CondContext &x) {
 	if ((c.valve_at_least && !(v.valve >= *c.valve_at_least)) || (c.valve_at_most && !(v.valve <= *c.valve_at_most))) {
 		return false;
 	}
+	if ((c.collar_at_least && !(v.air >= *c.collar_at_least)) || (c.collar_at_most && !(v.air <= *c.collar_at_most))) { // (Stage 523)
+		return false;
+	}
 	if ((c.capped && v.screwed != *c.capped) || (c.pumping && v.pumping != *c.pumping)) { // (Stage 101)
 		return false;
 	}
@@ -1157,6 +1211,9 @@ std::string now_of(const Cond &c, const CondContext &x) {
 			}
 			if (c.valve_at_least || c.valve_at_most) {
 				return fmt("valve %.0f%%", 100.0 * v->valve);
+			}
+			if (c.collar_at_least || c.collar_at_most) {
+				return fmt("air %.0f%%", 100.0 * v->air);
 			}
 		}
 	}

@@ -1,0 +1,23 @@
+{"format": "chem-play/1", "note": "Stage 546: the sedimentation velocity experiment: haemoglobin's boundary in an analytical ultracentrifuge's scan an hour and a half into its run at 60000 rpm, and its cell taken out then, clear over red, seen close; pictures (LAB_SHOTS) of what the GPU's pass draws.", "steps": [
+	{"to": "menu:experiments", "button": "click"},
+	{"to": "experiment:sedimentation_velocity", "button": "click"},
+	{"frames": 20, "mark": "open", "shot": "sedimentation-0-open"},
+	{"do": {"do": "load", "analytical_ultracentrifuge": "auc", "item": "cell_a"}},
+	{"do": {"do": "load", "analytical_ultracentrifuge": "auc", "item": "cell_b"}},
+	{"do": {"do": "lid", "analytical_ultracentrifuge": "auc", "open": false}},
+	{"do": {"do": "spin", "analytical_ultracentrifuge": "auc", "rpm": 60000}},
+	{"to": "item:auc", "button": "click"},
+	{"to": "item:auc", "button": "click"},
+	{"do": {"do": "wait", "seconds": 5400}},
+	{"frames": 120, "mark": "scan", "shot": "sedimentation-1-scan"},
+	{"frames": 10},
+	{"do": {"do": "stop", "analytical_ultracentrifuge": "auc"}},
+	{"do": {"do": "wait", "seconds": 220}},
+	{"do": {"do": "lid", "analytical_ultracentrifuge": "auc", "open": true}},
+	{"do": {"do": "unload", "analytical_ultracentrifuge": "auc", "item": "cell_a"}},
+	{"frames": 60, "mark": "out", "shot": "sedimentation-2-out"},
+	{"frames": 10},
+	{"to": "item:cell_a@0.5,0.5", "frames": 20},
+	{"frames": 14, "zoom": 1.2, "mark": "zoom"},
+	{"rest": true, "frames": 240, "mark": "close", "shot": "sedimentation-3-close"}
+]}

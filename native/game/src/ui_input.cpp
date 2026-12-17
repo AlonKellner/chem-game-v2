@@ -501,12 +501,14 @@ auto Ui::Impl::slide(float x) -> void {
 
 auto Ui::Impl::turn(float x) -> void {
 	Rect r;
-	if (!valve_rect(valve_drag, r)) {
+	if (!(collar_drag ? collar_rect(valve_drag, r) : valve_rect(valve_drag, r))) {
 		return;
 	}
 	double open = (x - r.x) / r.w;
 	open = open < 0 ? 0 : open > 1 ? 1 : open;
-	if (view.items[static_cast<size_t>(valve_drag)].kind == "burner") {
+	if (collar_drag) {
+		act({ { "do", "collar" }, { "burner", id(valve_drag) }, { "to", open } });
+	} else if (view.items[static_cast<size_t>(valve_drag)].kind == "burner") {
 		act({ { "do", "valve" }, { "burner", id(valve_drag) }, { "to", open } });
 	} else if (const KindSlider *slider = slider_kind(view.items[static_cast<size_t>(valve_drag)].kind)) {
 		slider->turn(*this, valve_drag, open); // (Stage 55; Stage 185 its entry's)

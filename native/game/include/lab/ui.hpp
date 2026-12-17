@@ -481,7 +481,7 @@ public:
 	//   readout:probe:holder (the button that sends the chosen viewer's probe home)   (Stage 42)
 	//   item:<id>   square:<col>,<row> (a drop there puts the square the item is
 	//   held by on it)   cabinet   outbox
-	//   valve:<burner>@<0..1>   stir:<vessel>
+	//   valve:<burner>@<0..1>   collar:<burner>@<0..1>   collar:<burner>:follow (Stage 523: its air)   stir:<vessel>
 	//   panel:pour  panel:slider@<0..1>  panel:tip:<species>  panel:cancel
 	//   pause   speed:<1|10|60|600>   check   reset
 	//   tutorial:strict (the card's switch)   menu:experiments   experiment:<id> (while the list is open, its row

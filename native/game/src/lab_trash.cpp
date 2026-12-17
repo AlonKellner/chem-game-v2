@@ -121,6 +121,9 @@ auto Lab::Impl::own_cells(const Item &x) const -> std::vector<CellId> {
 		out.push_back(x.spirit.wick);
 		out.push_back(x.spirit.fuel);
 	}
+	if (x.gas.on) { // (Stage 514) a Bunsen's main
+		out.push_back(x.gas.main);
+	}
 	if (x.kind == Kind::Vessel && x.cell.index >= 0) {
 		for (const CellId c : layers_of(x)) {
 			out.push_back(c);

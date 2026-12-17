@@ -298,6 +298,8 @@ layers:
   - Year 2, `spin_a_solution`: sucrose or CsCl spun for simulated weeks, fractionated, each fraction on the
     refractometer, ln c against r².
   - Year 2, `ethanol_rises`: the same with ethanol in water.
+  - Both are Stage 558 (`docs/TDD_558_SPUN_SOLUTIONS.md`): sucrose four days at 50,000 rpm, ethanol ten, drops drawn by
+    height in place of fractions.
 
 **T-SEP-9, the column drawn graded.**
 - **Bands** blend by the layers' profiles. A boundary between liquids that do not mix stays a step.
@@ -307,7 +309,9 @@ layers:
 - **What it lifts:** `picture_liquids_that`.
 
 **T-SEP-10, the ultracentrifuge.** Part 1 is Stage 508 (`docs/TDD_508_ULTRACENTRIFUGE.md`): the rotor, caesium chloride,
-`isopycnic`. Part 2: the scan, the protein and the two sedimentation experiments.
+`isopycnic`. Part 2 is Stage 546 (`docs/TDD_546_SCANNED_WHILE_IT_SPINS.md`): an analytical ultracentrifuge's absorbance
+scan, haemoglobin (the user's choice, in place of serum albumin: it is seen), `sedimentation_velocity` and
+`sedimentation_equilibrium`. Interference optics are left out.
 - **The rotor.** A second row, about 100,000 g, in vacuum, refrigerated.
 - **The scan.** Absorbance and interference against radius, read by the device.
 - **Data:**

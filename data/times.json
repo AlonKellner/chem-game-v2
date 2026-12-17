@@ -8,7 +8,7 @@
 			"minutes": 7
 		},
 		"alum": {
-			"screen_s": 1822.2,
+			"screen_s": 1823.5,
 			"reading_s": 395.5,
 			"minutes": 37
 		},
@@ -43,12 +43,12 @@
 			"minutes": 2
 		},
 		"boiling": {
-			"screen_s": 228.5,
+			"screen_s": 274.8,
 			"reading_s": 161.5,
 			"minutes": 7
 		},
 		"boiling_point": {
-			"screen_s": 56.5,
+			"screen_s": 47.7,
 			"reading_s": 188.0,
 			"minutes": 4
 		},
@@ -73,7 +73,7 @@
 			"minutes": 2
 		},
 		"carbonate": {
-			"screen_s": 62.3,
+			"screen_s": 63.5,
 			"reading_s": 136.5,
 			"minutes": 3
 		},
@@ -113,9 +113,9 @@
 			"minutes": 14
 		},
 		"demo": {
-			"screen_s": 124.5,
-			"reading_s": 648.5,
-			"minutes": 13
+			"screen_s": 130.2,
+			"reading_s": 683.0,
+			"minutes": 14
 		},
 		"density_column": {
 			"screen_s": 55.4,
@@ -133,14 +133,19 @@
 			"minutes": 2
 		},
 		"dumas": {
-			"screen_s": 1826.0,
+			"screen_s": 1767.2,
 			"reading_s": 168.5,
-			"minutes": 33
+			"minutes": 32
 		},
 		"electroplating": {
 			"screen_s": 647.7,
 			"reading_s": 152.5,
 			"minutes": 13
+		},
+		"ethanol_rises": {
+			"screen_s": 141.0,
+			"reading_s": 213.5,
+			"minutes": 6
 		},
 		"fizz": {
 			"screen_s": 115.4,
@@ -178,12 +183,12 @@
 			"minutes": 9
 		},
 		"heating_curve": {
-			"screen_s": 150.2,
+			"screen_s": 138.9,
 			"reading_s": 258.5,
 			"minutes": 7
 		},
 		"hydrate": {
-			"screen_s": 68.8,
+			"screen_s": 67.5,
 			"reading_s": 258.0,
 			"minutes": 5
 		},
@@ -223,17 +228,17 @@
 			"minutes": 4
 		},
 		"magnesium_oxide": {
-			"screen_s": 343.5,
+			"screen_s": 362.3,
 			"reading_s": 190.0,
 			"minutes": 9
 		},
 		"manometer": {
-			"screen_s": 13.6,
+			"screen_s": 12.3,
 			"reading_s": 58.0,
 			"minutes": 1
 		},
 		"mixtures": {
-			"screen_s": 107.2,
+			"screen_s": 102.2,
 			"reading_s": 140.5,
 			"minutes": 4
 		},
@@ -243,7 +248,7 @@
 			"minutes": 4
 		},
 		"mountain": {
-			"screen_s": 30.8,
+			"screen_s": 33.3,
 			"reading_s": 63.0,
 			"minutes": 2
 		},
@@ -288,7 +293,7 @@
 			"minutes": 6
 		},
 		"rate": {
-			"screen_s": 69.2,
+			"screen_s": 68.0,
 			"reading_s": 181.0,
 			"minutes": 4
 		},
@@ -305,6 +310,16 @@
 		"salts_ph": {
 			"screen_s": 73.7,
 			"reading_s": 131.5,
+			"minutes": 3
+		},
+		"sedimentation_equilibrium": {
+			"screen_s": 79.2,
+			"reading_s": 118.5,
+			"minutes": 3
+		},
+		"sedimentation_velocity": {
+			"screen_s": 47.8,
+			"reading_s": 161.0,
 			"minutes": 3
 		},
 		"seed": {
@@ -333,8 +348,8 @@
 			"minutes": 49
 		},
 		"solubility": {
-			"screen_s": 4307.0,
-			"reading_s": 378.0,
+			"screen_s": 4279.5,
+			"reading_s": 382.0,
 			"minutes": 78
 		},
 		"solution_heat": {
@@ -343,7 +358,7 @@
 			"minutes": 6
 		},
 		"specific_heat": {
-			"screen_s": 154.7,
+			"screen_s": 157.2,
 			"reading_s": 170.5,
 			"minutes": 5
 		},
@@ -351,6 +366,11 @@
 			"screen_s": 57.8,
 			"reading_s": 131.5,
 			"minutes": 3
+		},
+		"spin_a_solution": {
+			"screen_s": 110.3,
+			"reading_s": 250.0,
+			"minutes": 6
 		},
 		"spin_law": {
 			"screen_s": 1057.0,
@@ -403,7 +423,7 @@
 			"minutes": 2
 		},
 		"vacuum": {
-			"screen_s": 133.4,
+			"screen_s": 132.1,
 			"reading_s": 221.5,
 			"minutes": 6
 		},

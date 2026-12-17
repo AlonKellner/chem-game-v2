@@ -10,6 +10,8 @@
 #include "lab/shimmer.hpp"
 #include "chem/math.hpp"
 
+#include <numeric>
+#include <array>
 #include <algorithm>
 #include <atomic>
 
@@ -562,6 +564,10 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		v.tube = item.tube;
 	}
 	v.valve = item.valve;
+	v.air = item.air_open(); // (Stage 523)
+	v.collared = item.collar >= 0.0;
+	v.struck_back = item.gas.on && item.gas.stands == Item::IN_BARREL; // (Stage 531)
+	v.blown_out = item.gas.on && item.gas.stands == Item::OUT;
 	v.flame_load = item.flame_load; // (Stage 82)
 	v.lamp = item.lamp; // (Stage 85)
 	v.oven = item.oven;
@@ -601,6 +607,9 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		const Fill fill = layered ? m.fill(item) : fill_of(table, cell, kelvin, &m.world().meta(item.cell));
 		if (layered) {
 			m.layers_into(item, v);
+		}
+		if (item.kind == Kind::Vessel && m.sim) { // (Stage 546)
+			m.fronts_into(item, v);
 		}
 		if (shaped && item.kind == Kind::Vessel) { // (Stage 165) its liquid's surface's shape is its liquid's
 			const surface::Liquid of = surface::of(table, cell, kelvin);
@@ -704,6 +713,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			const double liquids = chem::volume_of_mixing(table, cell, kelvin > 0.0 ? kelvin : T0, false);
 			v.liquid_ml += liquids * 1e6;
 			v.solutes_mixing_ml = (chem::volume_of_mixing(table, cell, kelvin > 0.0 ? kelvin : T0, true) - liquids) * 1e6; // (Stage 460)
+			v.liquids_mixing_ml = liquids * 1e6;
 		}
 		// its wall, in its rings (Stage 53): a row of each wall species, as when its glass was in its own cell
 		if (!item.rings.empty()) {
@@ -767,7 +777,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			if (other.index >= 0 && e.open && m.world().meta(other).reservoir && !(other == m.room) && !(other == m.mains) && !(other == gravity)) {
 				bool burner = false;
 				for (const Item &b : m.items) {
-					burner = burner || (b.kind == Kind::Burner && b.cell == other);
+					burner = burner || (b.kind == Kind::Burner && (b.cell == other || (b.gas.on && b.gas.ideal == other)));
 				}
 				v.condenser = v.condenser || !burner;
 			}
@@ -842,10 +852,22 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 				}
 			}
 		}
+	} else if (item.gas.on) {
+		// (Stage 514) a Bunsen: its flame's temperature, its account of its heat
+		v.celsius = m.kelvin(m.flame_cell(item)) - 273.15;
+		v.gas = true;
+		v.flame_c = m.kelvin(item.gas.ideal) - 273.15;
+		v.released_kj = item.gas.released_j * 1e-3;
+		v.vessel_kj = item.gas.vessel_j * 1e-3;
+		v.plume_kj = item.gas.plume_j * 1e-3;
+		v.light_kj = item.gas.light_j * 1e-3;
+		v.released_w = m.released_w(item.cell);
+		v.plume_w = m.edge_w(item.gas.plume, item.cell);
 	} else if (item.spirit.on) {
 		// (Stage 124) a spirit burner: its flame's zone's temperature; what its bottle and its wick's top hold, and its
 		// glass (a balance weighs it as it weighs a vessel)
 		v.celsius = m.kelvin(item.cell) - 273.15;
+		v.flame_c = v.celsius;
 		v.spirit = true;
 		v.lit = m.spirit_lit(item);
 		v.capped = item.spirit.capped;
@@ -1123,8 +1145,13 @@ auto Lab::Impl::cloud_into(const Item &x, ItemView &v) const -> void {
 			src.heater_water_mol_s += 3.0 * mol_s;
 		} else {
 			// methane burnt with the air it takes: CH4 + 2 O2 (+ 7.52 N2) -> CO2 + 2 H2O (+ 7.52 N2)
-			const shimmer::Heat heat = shimmer::bunsen_heat(burner.valve, t, vessel_w(burner));
-			const double j_mol = -(t.species(builtin::carbon_dioxide).hf + 2.0 * t.species(builtin::steam).hf - shimmer::constants().methane_hf_j_mol - 2.0 * t.species(builtin::oxygen).hf);
+			// (Stage 514: as the kernel burned it; a body's, its gas's burning off, what its valve's gas would give)
+			shimmer::Heat heat = shimmer::bunsen_heat({ burner.valve, burner.air_open() }, t, vessel_w(burner));
+			if (burner.gas.on && knob_on(burner, knobs::Knob::BurnerGas)) {
+				heat.released_w = released_w(burner.cell);
+				heat.plume_w = heat.released_w > 0.0 ? std::max(edge_w(burner.gas.plume, burner.cell), 0.0) : 0.0; // (shut, what stood in it leaves as it goes out)
+			}
+			const double j_mol = flame::methane_j_mol(t);
 			const double mol_s = j_mol > 0.0 ? heat.released_w / j_mol : 0.0;
 			src.heater_w += heat.plume_w;
 			src.heater_mol_s += 10.52 * mol_s;
@@ -1325,7 +1352,8 @@ auto Lab::Impl::cell_layer(CellId c) const -> LayerView {
 	const CellState &state = world().snapshot_cell(c);
 	l.liquid_ml = liquid_m3(state, volume_kelvin(c)) * 1e6;
 	if (l.liquid_ml > 0.0) { // (Stage 460)
-		l.solutes_mixing_ml = (chem::volume_of_mixing(table(), state, volume_kelvin(c), true) - chem::volume_of_mixing(table(), state, volume_kelvin(c), false)) * 1e6;
+		l.liquids_mixing_ml = chem::volume_of_mixing(table(), state, volume_kelvin(c), false) * 1e6;
+		l.solutes_mixing_ml = chem::volume_of_mixing(table(), state, volume_kelvin(c), true) * 1e6 - l.liquids_mixing_ml;
 	}
 	l.solid_ml = solid_m3(state) * 1e6;
 	l.celsius = kelvin(c) - 273.15;
@@ -1421,6 +1449,105 @@ auto Lab::Impl::layers_into(const Item &x, ItemView &v) const -> void {
 	};
 	mark(v.layers, cells);
 	mark(v.layers_right, cells_right);
+}
+
+// (Stage 546, GAME_SPEC §6 A front kept inside a layer) a column that keeps a front, as the picture takes it: each layer that
+// holds some of it cut into slabs of even volume, each with what the front's own parts hold there; slabs alike to a
+// hundredth of the layer's mean are one. Their whole amounts are the layer's; its solids lie in its lowest slab.
+auto Lab::Impl::fronts_into(const Item &x, ItemView &v) const -> void {
+	const Simulation::Fronts &fronts = sim->fronts();
+	const auto first = fronts.lower_bound({ x.cell.index, 0 });
+	if (first == fronts.end() || first->first.first != x.cell.index || v.split > 0.0) {
+		return;
+	}
+	// (a solute light goes by unseen, a gas dissolved in a dense salt's solution, shows no front)
+	const auto seen = [&](int32_t species) { return table().media().kind(SpeciesId{ species }) == chem::optics::Kind::Absorb; };
+	if (std::none_of(first, fronts.end(), [&](const auto &f) { return f.first.first == x.cell.index && seen(f.first.second); })) {
+		return;
+	}
+	constexpr size_t SLABS = 24;
+	constexpr double ALIKE = 0.01;
+	std::vector<LayerView> layers{ cell_layer(x.cell) };
+	for (const CellId c : layers_of(x)) {
+		if (layered_cell(c)) {
+			layers.push_back(cell_layer(c));
+		}
+	}
+	double all_ml = 0.0;
+	for (const LayerView &l : layers) {
+		all_ml += l.liquid_ml;
+	}
+	if (!(all_ml > 0.0)) {
+		return;
+	}
+	// what of a front lies in the column's top share `u` of its volume
+	const auto over = [](const std::vector<double> &parts, double u) {
+		const double at = std::clamp(u, 0.0, 1.0) * static_cast<double>(parts.size());
+		const size_t whole = std::min(static_cast<size_t>(at), parts.size());
+		double sum = 0.0;
+		for (size_t p = 0; p < whole; ++p) {
+			sum += parts[p];
+		}
+		return sum + (whole < parts.size() ? parts[whole] * (at - static_cast<double>(whole)) : 0.0);
+	};
+	v.layers.clear();
+	double above = 0.0; // the column's share over the layer
+	for (const LayerView &l : layers) {
+		const double its_share = l.liquid_ml / all_ml;
+		struct Row {
+			size_t row;
+			std::array<double, SLABS> share; // of the layer's amount, in each slab
+		};
+		std::vector<Row> held;
+		for (size_t r = 0; r < l.contents.size() && its_share > 0.0; ++r) {
+			const auto front = fronts.find({ x.cell.index, table().find(l.contents[r].species).index });
+			if (front == fronts.end() || !seen(front->first.second)) {
+				continue;
+			}
+			Row row{ r, {} };
+			const double from = over(front->second, above), whole = over(front->second, above + its_share) - from;
+			double before = from;
+			for (size_t s = 0; s < SLABS; ++s) {
+				const double to = over(front->second, above + its_share * static_cast<double>(s + 1) / SLABS);
+				row.share[s] = whole > 0.0 ? (to - before) / whole : 1.0 / SLABS;
+				before = to;
+			}
+			held.push_back(row);
+		}
+		above += its_share;
+		if (held.empty()) {
+			v.layers.push_back(l);
+			continue;
+		}
+		for (size_t s = 0; s < SLABS;) {
+			// this slab, and those under it alike
+			size_t e = s + 1;
+			while (e < SLABS && std::all_of(held.begin(), held.end(), [&](const Row &h) { return std::fabs(h.share[e] - h.share[s]) * SLABS <= ALIKE; })) {
+				++e;
+			}
+			const double part = static_cast<double>(e - s) / SLABS;
+			const bool foot = e == SLABS;
+			LayerView slab = l;
+			slab.liquid_ml *= part;
+			slab.solutes_mixing_ml *= part;
+			slab.liquids_mixing_ml *= part;
+			slab.solid_ml = foot ? l.solid_ml : 0.0;
+			slab.off_ml = foot ? l.off_ml : 0.0;
+			slab.apart = foot && l.apart;
+			for (size_t r = 0; r < slab.contents.size(); ++r) {
+				SubstanceView &row = slab.contents[r];
+				double of = row.phase == 's' ? (foot ? 1.0 : 0.0) : part;
+				for (const Row &h : held) {
+					of = h.row == r ? std::accumulate(h.share.begin() + static_cast<std::ptrdiff_t>(s), h.share.begin() + static_cast<std::ptrdiff_t>(e), 0.0) : of;
+				}
+				row.mol *= of;
+				row.g *= of;
+				row.ml *= of;
+			}
+			v.layers.push_back(std::move(slab));
+			s = e;
+		}
+	}
 }
 
 auto Lab::Impl::layered_cell(CellId c) const -> bool {

@@ -15,6 +15,7 @@
 #include "chem/sim.hpp"
 
 #include "chem/error.hpp"
+#include "chem/lamm.hpp"
 #include "chem/math.hpp"
 
 #include "chem/thermo.hpp"
@@ -222,6 +223,33 @@ double area_at(const CellMeta &m, double height) {
 	return column_area(m, height);
 }
 
+// (Stage 558, GAME_SPEC §6 "Its weight") The mean of `psi`, a quadratic of the height at most, over what a column holds
+// from the volume `lo` to `hi` (of its share of the cross-section). A column's shape is straight from row to row: Gauss and
+// Legendre's three points over each straight run are exact, so a layer and its halves weigh the same however it is cut (one
+// rule over a round foot gave a split 1e-5 of the column's weight, paid from its liquid's heat: T2 fell).
+template <typename Psi>
+double mean_between(const CellMeta &m, double lo, double hi, double share, const Psi &psi) {
+	constexpr double NODE = 0.774596669241483377; // sqrt(3/5)
+	const auto over = [&](double from, double to) {
+		const double mid = from + 0.5 * (to - from), half = 0.5 * (to - from);
+		return (5.0 * psi(height_of(m, (mid - NODE * half) / share)) + 8.0 * psi(height_of(m, mid / share)) + 5.0 * psi(height_of(m, (mid + NODE * half) / share))) / 18.0;
+	};
+	const std::vector<double> &v = m.column_shape;
+	if (v.size() < 3 || !(m.column_rise > 0.0) || !(hi > lo)) {
+		return over(lo, hi);
+	}
+	double sum = 0.0, from = lo;
+	const auto row = std::upper_bound(v.begin(), v.end(), lo / share);
+	for (size_t k = std::max<size_t>(static_cast<size_t>(row - v.begin()), 1); k + 1 < v.size() && v[k] * share < hi; ++k) {
+		const double under = v[k] - v[k - 1], next = v[k + 1] - v[k];
+		if (std::fabs(next - under) > 1e-9 * under && v[k] * share > from) { // (as wide on: one run)
+			sum += (v[k] * share - from) * over(from, v[k] * share);
+			from = v[k] * share;
+		}
+	}
+	return from > lo ? (sum + (hi - from) * over(from, hi)) / (hi - lo) : over(lo, hi);
+}
+
 // Each cell of a column, from the top (0) down: the heights over the floor of its liquid's bottom, middle (by
 // volume) and top, stacked from the bottom up; and the cross-section across the interface under it
 struct Levels {
@@ -294,7 +322,8 @@ static CellState drifted_half(const SpeciesTable &table, const CellState &c, dou
 // each dissolved species' share of its mass times |phi|, phi = (M - v rho) a h / RT its buoyant weight over the layer's
 // height (an ion's with the field that holds its salt together, sum z c phi / sum z^2 c: `rest_exponents`); each liquid's
 // share of the liquids' mass times how far its phi is from their mean. To first order in phi: at 1 g, a part in 1e3 of the unit.
-double field_contrast(const SpeciesTable &table, const CellState &c, double kelvin, double volume, double height, double field) {
+// (Stage 546) `fronts`: the species whose fronts are kept inside the layers (none counts: no split makes them finer).
+double field_contrast(const SpeciesTable &table, const CellState &c, double kelvin, double volume, double height, double field, const std::vector<int32_t> &fronts = {}) {
 	if (!(height > 0.0) || !(volume > 0.0)) {
 		return 0.0;
 	}
@@ -320,6 +349,9 @@ double field_contrast(const SpeciesTable &table, const CellState &c, double kelv
 			continue;
 		}
 		if (d.phase == Phase::Aqueous) {
+			if (!fronts.empty() && std::find(fronts.begin(), fronts.end(), id.index) != fronts.end()) {
+				continue;
+			}
 			out += w[s] * std::fabs(sigma[s]);
 		} else if (d.phase == Phase::Liquid && liquid_kg > 0.0) {
 			out += static_cast<double>(c.amount[s]) * static_cast<double>(table.molar_mass_ug(id)) * 1e-9 / liquid_kg * std::fabs(sigma[s] - mean);
@@ -413,15 +445,10 @@ double Simulation::column_potential(const Column &col, double &surface, double c
 	// psi(h) = a0 h + w2 (H h - h^2 / 2), J/kg: the work the field does on a kilogram from h down to the floor
 	const double a0 = m.field, w2 = m.field_gradient, top = surface;
 	const auto psi = [&](double h) { return w2 != 0.0 ? a0 * h + w2 * (top * h - 0.5 * h * h) : a0 * h; };
-	// its mean over a cell's volume: Gauss and Legendre's three points (exact for a cylinder in a linear field)
-	constexpr double NODE = 0.774596669241483377; // sqrt(3/5)
 	double energy = 0.0, below = 0.0;
 	for (size_t k = n; k-- > 0;) {
 		if (kg[k] > 0.0) {
-			const double mid = below + 0.5 * volume[k], half = 0.5 * volume[k];
-			const double mean = (5.0 * psi(height_of(m, (mid - NODE * half) / share)) + 8.0 * psi(height_of(m, mid / share)) +
-										5.0 * psi(height_of(m, (mid + NODE * half) / share))) /
-					18.0;
+			const double mean = mean_between(m, below, below + volume[k], share, psi); // (exact: Stage 558)
 			energy += kg[k] * mean;
 		}
 		below += volume[k];
@@ -552,8 +579,7 @@ void Simulation::weigh_column(const Column &col, double before, double warmth, d
 // (Stage 428, GAME_SPEC §6 "The head in a column") Each layer's head: what stands over it in its column's field, at its
 // mean depth, over its area. At a height h in a layer of density rho, p(h) = the cells over it, each rho_j (psi(top_j) -
 // psi(floor_j)), and rho (psi(top) - psi(h)); psi the field's work on a kilogram from h down to the floor (column_potential's,
-// so a(depth) = a0 + w2 depth); its mean over the layer's volume by Gauss and Legendre's three points (exact for a
-// cylinder in a linear field). None in a column whose Level is held ideal (V5), nor in a world with no temperatures.
+// so a(depth) = a0 + w2 depth); its mean over the layer's volume exact for the column's shape (`mean_between`). None in a column whose Level is held ideal (V5), nor in a world with no temperatures.
 void Simulation::weigh_heads() {
 	if (!world_.thermal()) {
 		return;
@@ -585,11 +611,7 @@ void Simulation::weigh_heads_of(const Column &col) {
 	}
 	const double top = level ? 0.0 : height_of(m, whole / share);
 	const double a0 = m.field, w2 = m.field_gradient;
-	const auto psi = [&](double v) {
-		const double h = height_of(m, v / share);
-		return w2 != 0.0 ? a0 * h + w2 * (top * h - 0.5 * h * h) : a0 * h;
-	};
-	constexpr double NODE = 0.774596669241483377; // sqrt(3/5)
+	const auto psi = [&](double h) { return w2 != 0.0 ? a0 * h + w2 * (top * h - 0.5 * h * h) : a0 * h; };
 	std::vector<double> under(n, 0.0); // each cell's floor, as the volume under it
 	for (size_t k = n - 1; k-- > 0;) {
 		under[k] = under[k + 1] + volume[k + 1];
@@ -598,18 +620,16 @@ void Simulation::weigh_heads_of(const Column &col) {
 	for (size_t k = 0; k < n; ++k) {
 		const double rho = volume[k] > 0.0 ? kg[k] / volume[k] : 0.0;
 		const double lo = under[k], hi = lo + volume[k];
-		const double at_top = psi(hi);
+		const double at_top = psi(height_of(m, hi / share));
 		if (k > 0) {
 			double head = 0.0;
 			if (!level) {
-				const double mid = lo + 0.5 * volume[k], half = 0.5 * volume[k];
-				const double mean = (5.0 * psi(mid - NODE * half) + 8.0 * psi(mid) + 5.0 * psi(mid + NODE * half)) / 18.0;
-				head = std::max(above + rho * (at_top - mean), 0.0);
+				head = std::max(above + rho * (at_top - mean_between(m, lo, hi, share, psi)), 0.0);
 			}
 			const Refusal set = world_.set_head(col.cells[k], head);
 			CHEM_ASSERT(set == Refusal::None, refusal_text(set));
 		}
-		above += rho * (at_top - psi(lo));
+		above += rho * (at_top - psi(height_of(m, lo / share)));
 	}
 }
 
@@ -641,6 +661,10 @@ double Simulation::profile(CellId layer, SpeciesId s, double height) {
 			const size_t k = static_cast<size_t>(s.index);
 			if (k >= c.amount.size() || c.amount[k] <= 0) {
 				return 1.0;
+			}
+			const auto front = fronts_.find({ col.top.index, s.index });
+			if (front != fronts_.end()) {
+				return front_at(col, i, front->second, height);
 			}
 			const Levels at = levels_of(world_, col.top, col.cells, [this](CellId x) { return column_kelvin(x); }, [this](CellId x, double t) { return column_m3(x, t); }, col.share);
 			const double kelvin = column_kelvin(layer) > 0.0 ? column_kelvin(layer) : T0;
@@ -784,10 +808,278 @@ void Simulation::find_columns() {
 	}
 }
 
+// (Stage 546, GAME_SPEC §6 "A front kept inside a layer") The solutes a column keeps a front of its own for: neutral, dilute
+// (under DILUTE of its liquid's mass: it changes nothing of how the column lies), and ordered by its field: the field's
+// rest over the column's height past an e-fold's FRONT_ORDER. One kept stays, its field gone, until it is even again or
+// its column is mixed.
+constexpr double DILUTE = 0.01, FRONT_ORDER = 0.5;
+
+void Simulation::find_fronts() {
+	const SpeciesTable &table = world_.species();
+	if (heaviest_ < 0.0) {
+		heaviest_ = 0.0;
+		for (size_t s = 0; s < static_cast<size_t>(table.species_count()); ++s) {
+			const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
+			if (d.phase == Phase::Aqueous && d.charge == 0 && !d.wall) {
+				heaviest_ = std::max(heaviest_, static_cast<double>(table.molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) })) * 1e-9);
+			}
+		}
+	}
+	std::erase_if(fronts_, [&](const auto &f) {
+		if (f.first.second < 0 || f.first.second >= table.species_count()) {
+			return true; // (a save's, of no species)
+		}
+		return std::none_of(columns_.begin(), columns_.end(), [&](const Column &col) {
+			return col.top.index == f.first.first && col.share >= 1.0 && !world_.ideal(Ideal::Mixed, col.top) &&
+					std::any_of(col.cells.begin(), col.cells.end(), [&](CellId c) { return world_.snapshot_cell(c).amount[static_cast<size_t>(f.first.second)] > 0; });
+		});
+	});
+	for (const Column &col : columns_) {
+		const CellMeta &top = world_.meta(col.top);
+		const double area = top.column_area;
+		if (!(area > 0.0) || col.share < 1.0 || world_.ideal(Ideal::Sedimentation, col.top) || world_.ideal(Ideal::Mixed, col.top) || world_.ideal(Ideal::Diffusion, col.top)) {
+			continue;
+		}
+		// (no field here orders even the heaviest solute: nothing to look for)
+		const double most = field_at(top, column_height(top, top.column_volume));
+		if (heaviest_ * most * column_height(top, top.column_volume) / (GAS_CONSTANT * T0) < FRONT_ORDER) {
+			continue;
+		}
+		const Levels at = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double t) { return column_m3(c, t); });
+		const double height = at.top[0] - at.bottom.back();
+		// its liquid as one
+		std::vector<double> kg(static_cast<size_t>(table.species_count()), 0.0), order(static_cast<size_t>(table.species_count()), 0.0);
+		double all = 0.0;
+		for (size_t i = 0; i < col.cells.size(); ++i) {
+			const CellState &c = world_.snapshot_cell(col.cells[i]);
+			const double kelvin = column_kelvin(col.cells[i]) > 0.0 ? column_kelvin(col.cells[i]) : T0;
+			const std::vector<double> sigma = rest_exponents(table, c, kelvin, solution_m3(table, c, kelvin), field_at(top, at.top[0] - at.middle[i]));
+			for (size_t s = c.amount.first(); s < c.amount.size(); s = c.amount.after(s)) {
+				const SpeciesId id{ static_cast<int32_t>(s) };
+				const SpeciesDef &d = table.species(id);
+				if (c.amount[s] <= 0 || d.wall || (d.phase != Phase::Liquid && d.phase != Phase::Aqueous)) {
+					continue;
+				}
+				const double m = static_cast<double>(c.amount[s]) * static_cast<double>(table.molar_mass_ug(id));
+				all += m;
+				kg[s] += m;
+				order[s] = std::max(order[s], std::fabs(sigma[s]) * height);
+			}
+		}
+		for (size_t s = 0; s < kg.size(); ++s) {
+			const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
+			if (kg[s] > 0.0 && kg[s] < DILUTE * all && d.phase == Phase::Aqueous && d.charge == 0 && order[s] >= FRONT_ORDER && diffusion(table, SpeciesId{ static_cast<int32_t>(s) }, T0) > 0.0) {
+				fronts_.try_emplace({ col.top.index, static_cast<int32_t>(s) }, lamm::PARTS, 1.0 / static_cast<double>(lamm::PARTS));
+			}
+		}
+	}
+}
+
+std::vector<int32_t> Simulation::fronts_in(CellId top) const {
+	std::vector<int32_t> out;
+	for (auto f = fronts_.lower_bound({ top.index, 0 }); f != fronts_.end() && f->first.first == top.index; ++f) {
+		out.push_back(f->first.second);
+	}
+	return out;
+}
+
+// Each layer's reach of the column's liquid, in parts from its top: where it ends
+static std::vector<double> part_ends(const std::vector<double> &volume) {
+	double all = 0.0;
+	for (const double v : volume) {
+		all += v;
+	}
+	std::vector<double> out(volume.size(), 0.0);
+	double to = 0.0;
+	for (size_t i = 0; i < volume.size(); ++i) {
+		to += volume[i];
+		out[i] = all > 0.0 ? std::min(to / all, 1.0) * static_cast<double>(lamm::PARTS) : 0.0;
+	}
+	return out;
+}
+
+// a column's volume under a height: column_height's inverse
+static double volume_under(const CellMeta &m, double height) {
+	const std::vector<double> &v = m.column_shape;
+	if (v.size() < 2 || !(m.column_rise > 0.0)) {
+		return height * m.column_area;
+	}
+	const double at = std::max(height / m.column_rise, 0.0);
+	const size_t k = std::min(static_cast<size_t>(at), v.size() - 2);
+	return v[k] + (v[k + 1] - v[k]) * (at - static_cast<double>(k));
+}
+
+double Simulation::front_at(const Column &col, size_t layer, const std::vector<double> &share, double height) {
+	std::vector<double> volume;
+	for (const CellId c : col.cells) {
+		volume.push_back(column_m3(c, column_kelvin(c)));
+	}
+	const std::vector<double> ends = part_ends(volume);
+	const double from = layer > 0 ? ends[layer - 1] : 0.0, to = ends[layer], held = lamm::held_between(share, from, to);
+	double all = 0.0, under = 0.0;
+	for (size_t i = 0; i < volume.size(); ++i) {
+		all += volume[i];
+		under += i > layer ? volume[i] : 0.0;
+	}
+	if (!(to > from) || !(held > 0.0) || !(all > 0.0)) {
+		return 1.0;
+	}
+	// the part at that height, linear between the parts' middles
+	const CellMeta &top = world_.meta(col.top);
+	const double v = volume_under(top, column_height(top, under) + height);
+	const double at = std::clamp((all - v) / all * static_cast<double>(lamm::PARTS), from, to) - 0.5;
+	const size_t k = at > 0.0 ? std::min(static_cast<size_t>(at), share.size() - 1) : 0, next = std::min(k + 1, share.size() - 1);
+	const double along = std::clamp(at - static_cast<double>(k), 0.0, 1.0);
+	return (share[k] * (1.0 - along) + share[next] * along) * (to - from) / held;
+}
+
+// (Stage 546) What the lower half of a layer holds of each solute with a front, of what the layer holds
+std::map<int32_t, double> Simulation::lower_halves(const Column &col, size_t layer) {
+	std::map<int32_t, double> out;
+	const std::vector<int32_t> fronted = fronts_in(col.top);
+	if (fronted.empty()) {
+		return out;
+	}
+	std::vector<double> volume;
+	for (const CellId c : col.cells) {
+		volume.push_back(column_m3(c, column_kelvin(c)));
+	}
+	const std::vector<double> ends = part_ends(volume);
+	const double from = layer > 0 ? ends[layer - 1] : 0.0, to = ends[layer];
+	for (const int32_t s : fronted) {
+		const std::vector<double> &share = fronts_[{ col.top.index, s }];
+		const double all = lamm::held_between(share, from, to);
+		out[s] = all > 0.0 ? lamm::held_between(share, 0.5 * (from + to), to) / all : 0.5;
+	}
+	return out;
+}
+
+// (Stage 546, GAME_SPEC §18 FR1) A column's fronts against its layers, as its process ends: a message where one is off
+std::string Simulation::check_fronts(const Column &col) {
+	const std::vector<int32_t> fronted = fronts_in(col.top);
+	std::vector<double> volume;
+	for (const CellId c : col.cells) {
+		volume.push_back(column_m3(c, column_kelvin(c)));
+	}
+	const std::vector<double> ends = part_ends(volume);
+	for (const int32_t s : fronted) {
+		std::vector<int64_t> held;
+		for (const CellId c : col.cells) {
+			held.push_back(world_.snapshot_cell(c).amount[static_cast<size_t>(s)]);
+		}
+		std::string off = lamm::check_FR1(fronts_[{ col.top.index, s }], ends, held);
+		if (!off.empty()) {
+			return off + " (" + std::string(world_.species().species(SpeciesId{ s }).id) + ", column " + std::to_string(col.top.index) + ")";
+		}
+	}
+	return {};
+}
+
+// One step of a column's fronts: each made its layers' first where something else has moved it (a reaction, a sample
+// drawn: past lamm::SLACK quanta, what the whole quanta a gap moves leave it behind by), then carried on by Lamm's
+// equation in the column's field. What each takes down each gap, mol.
+std::map<int32_t, std::vector<double>> Simulation::carry_fronts(const Column &col) {
+	std::map<int32_t, std::vector<double>> out;
+	const std::vector<int32_t> fronted = fronts_in(col.top);
+	if (fronted.empty()) {
+		return out;
+	}
+	const SpeciesTable &table = world_.species();
+	const size_t n = col.cells.size();
+	const CellMeta &top = world_.meta(col.top);
+	const Levels at = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double t) { return column_m3(c, t); });
+	std::vector<double> volume;
+	double all = 0.0;
+	for (const CellId c : col.cells) {
+		volume.push_back(column_m3(c, column_kelvin(c)));
+		all += volume.back();
+	}
+	if (!(all > 0.0)) {
+		return out;
+	}
+	const std::vector<double> ends = part_ends(volume);
+	const bool sediments = !world_.ideal(Ideal::Sedimentation, col.top);
+	// the column part by part: each gap's radius by the column's shape
+	lamm::Path path;
+	path.volume = all / static_cast<double>(lamm::PARTS);
+	std::vector<double> depth(lamm::PARTS - 1);
+	std::vector<size_t> in(lamm::PARTS - 1, 0);
+	const auto level = [&](double parts) { return column_height(top, all * (1.0 - parts / static_cast<double>(lamm::PARTS))); };
+	double over = level(0.5);
+	for (size_t k = 0, layer = 0; k + 1 < lamm::PARTS; ++k) {
+		const double edge = level(static_cast<double>(k) + 1.0), under = level(static_cast<double>(k) + 1.5);
+		while (layer + 1 < n && ends[layer] < static_cast<double>(k) + 1.0) {
+			++layer;
+		}
+		path.across.push_back(column_area(top, edge));
+		path.apart.push_back(over - under);
+		depth[k] = at.top[0] - edge;
+		in[k] = layer;
+		over = under;
+	}
+	std::vector<std::vector<double>> sigma(n); // (a unit of field's)
+	std::vector<double> kelvin(n, T0);
+	for (size_t i = 0; i < n; ++i) {
+		kelvin[i] = column_kelvin(col.cells[i]) > 0.0 ? column_kelvin(col.cells[i]) : T0;
+		if (volume[i] > 0.0) {
+			const CellState &c = world_.snapshot_cell(col.cells[i]);
+			sigma[i] = rest_exponents(table, c, kelvin[i], solution_m3(table, c, kelvin[i]), 1.0);
+		}
+	}
+	for (const int32_t s : fronted) {
+		std::vector<double> &share = fronts_[{ col.top.index, s }];
+		const auto amount = [&](size_t i) { return static_cast<double>(world_.snapshot_cell(col.cells[i]).amount[static_cast<size_t>(s)]); };
+		double whole = 0.0, warmth = 0.0;
+		for (size_t i = 0; i < n; ++i) {
+			whole += amount(i);
+			warmth += kelvin[i] * volume[i];
+		}
+		if (!(whole > 0.0)) {
+			continue;
+		}
+		const auto held_in = [&](size_t i) { return lamm::held_between(share, i > 0 ? ends[i - 1] : 0.0, ends[i]); };
+		bool moved = false;
+		for (size_t i = 0; i < n; ++i) {
+			moved = moved || std::fabs(held_in(i) * whole - amount(i)) > lamm::SLACK;
+		}
+		if (moved) {
+			std::vector<double> led(share.size(), 0.0);
+			for (size_t i = 0; i < n; ++i) {
+				const double from = i > 0 ? ends[i - 1] : 0.0, to = ends[i], held = held_in(i);
+				for (size_t k = static_cast<size_t>(from); k < share.size() && static_cast<double>(k) < to; ++k) {
+					const double part = std::min(to, static_cast<double>(k) + 1.0) - std::max(from, static_cast<double>(k));
+					if (part > 0.0) {
+						led[k] += held > 0.0 ? share[k] * part * amount(i) / (whole * held) : part * amount(i) / (whole * (to - from));
+					}
+				}
+			}
+			share = std::move(led);
+		}
+		std::vector<double> before(n);
+		for (size_t i = 0; i < n; ++i) {
+			before[i] = held_in(i);
+		}
+		path.sigma.assign(lamm::PARTS - 1, 0.0);
+		for (size_t k = 0; sediments && k + 1 < lamm::PARTS; ++k) {
+			path.sigma[k] = sigma[in[k]].empty() ? 0.0 : sigma[in[k]][static_cast<size_t>(s)] * field_at(top, depth[k]);
+		}
+		lamm::carry(share, path, diffusion(table, SpeciesId{ s }, warmth / all), step_seconds_);
+		std::vector<double> down(n > 1 ? n - 1 : 0, 0.0);
+		double passed = 0.0;
+		for (size_t i = 0; i + 1 < n; ++i) {
+			passed += before[i] - held_in(i);
+			down[i] = passed * whole * MOL_PER_QUANTUM;
+		}
+		out.emplace(s, std::move(down));
+	}
+	return out;
+}
+
 // At the step's start (Stage 47): a column with no spare layer, whose steep step wants one, grows by a block of
 // COLUMN_BLOCK empty layers under its bottom. From the state alone, so a saved lab grows as an unsaved one does.
 void Simulation::grow_columns() {
 	find_columns();
+	find_fronts();
 	const SpeciesTable &table = world_.species();
 	// (Stage 112) a split vessel is one again once its sides are alike, unless they are held apart; and a sealed one
 	// (a vessel at one pressure stands as one column: Stage 88)
@@ -849,11 +1141,12 @@ void Simulation::grow_columns() {
 		}
 		// (Stage 444) or a layer its field orders more than a step's worth
 		if (grow.empty() || grow.back() != col.cells[n - 1]) {
+			const std::vector<int32_t> fronted = fronts_in(col.top);
 			for (size_t i = 0; i < n && area > 0.0 && !world_.ideal(Ideal::Sedimentation, col.top); ++i) {
 				const CellState &c = world_.snapshot_cell(col.cells[i]);
 				const Thermal t = thermal_state(table, c, i == 0 ? &world_.meta(col.cells[i]) : &world_.open_meta());
 				if (t.defined && holds(table, c, Phase::Liquid) && at.thick(i) > 2.0 * THINNEST &&
-						field_contrast(table, c, t.temperature, solution_m3(table, c, t.temperature), at.thick(i), field_at(world_.meta(col.top), at.top[0] - at.middle[i])) > SPLIT_ABOVE) {
+						field_contrast(table, c, t.temperature, solution_m3(table, c, t.temperature), at.thick(i), field_at(world_.meta(col.top), at.top[0] - at.middle[i]), fronted) > SPLIT_ABOVE) {
 					grow.push_back(col.cells[n - 1]);
 					break;
 				}
@@ -947,6 +1240,13 @@ void Simulation::stratify() {
 		}
 		if (!held_off(Process::Column, col)) { // (Stage 266)
 			stratify(col);
+		}
+		if (checking_ && !fronts_.empty() && col.share >= 1.0) {
+			const std::string off = check_fronts(col);
+			CHEM_ASSERT(off.empty(), off.c_str());
+		}
+		if (!fronts_.empty() && world_.meta(col.top).mixed_ticks == ends) { // (Stage 546: what mixes it evens its fronts)
+			std::erase_if(fronts_, [&](const auto &f) { return f.first.first == col.top.index; });
 		}
 	}
 	if (!sides_.empty()) {
@@ -1556,6 +1856,7 @@ void Simulation::stratify(const Column &col) {
 	const size_t n = col.cells.size();
 	const int64_t ends = world_.ticks() + step_ticks_;
 	if (n < 2) {
+		carry_fronts(col);
 		return;
 	}
 	// (Stage 426) its potential energy as its process begins, and what its cells' matter was then
@@ -1624,6 +1925,7 @@ void Simulation::stratify(const Column &col) {
 		takes(to, m3);
 	};
 	enum class Solids { All, Sinking, Floating };
+	std::map<int32_t, double> front_share; // (Stage 546) of a layer split in two, what its lower half holds of each solute with a front
 	// what of a cell is of these phases (never its wall), with its enthalpy at its temperature; of its solids (Stage
 	// 71) those that sink into the layer `to`'s liquid (any out of a layer with none), or those that float on it
 	const auto move = [&](size_t from, size_t to, PhaseMask phases, double share, Solids which = Solids::All) {
@@ -1640,7 +1942,9 @@ void Simulation::stratify(const Column &col) {
 				}
 			}
 			if (c.amount[s] > 0 && !d.wall && (phases & phase_bit(d.phase)) != 0) {
-				const auto q = share >= 1.0 ? c.amount[s] : static_cast<int64_t>(static_cast<double>(c.amount[s]) * share);
+				const auto own = front_share.find(static_cast<int32_t>(s));
+				const double part = own != front_share.end() ? own->second : share;
+				const auto q = share >= 1.0 ? c.amount[s] : static_cast<int64_t>(static_cast<double>(c.amount[s]) * part);
 				if (q > 0) {
 					amounts.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ q } });
 				}
@@ -1733,6 +2037,7 @@ void Simulation::stratify(const Column &col) {
 	const size_t first = split ? 1 : 0; // (Stage 112: a split vessel's film merges with neither side's layer)
 	// (Stage 270, M1 off) well mixed: two layers merge wherever their liquids mix, whatever their contrast
 	const bool mixed = world_.ideal(Ideal::Mixed, col.top);
+	const std::vector<int32_t> fronted = fronts_in(col.top);
 	// (Stage 444) layers i and i + 1 as one: would their field order it past a step's worth?
 	const auto ordered_as_one = [&](size_t i) {
 		const double field = world_.meta(col.top).field;
@@ -1744,7 +2049,7 @@ void Simulation::stratify(const Column &col) {
 		const double t = volume_kelvin(i), v = solution_m3(table, both, t), a = world_.meta(col.top).column_area;
 		const Levels at = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double k) { return column_m3(c, k); }, col.share);
 		const double depth = at.top[0] - 0.5 * (at.top[i] + at.bottom[i + 1]);
-		return a > 0.0 && field_contrast(table, both, t, v, v / (a * col.share), field_at(world_.meta(col.top), depth)) > SPLIT_ABOVE;
+		return a > 0.0 && field_contrast(table, both, t, v, v / (a * col.share), field_at(world_.meta(col.top), depth), fronted) > SPLIT_ABOVE;
 	};
 	// (Stage 508) the halves of a layer its field orders, alike still, the lower a hair the warmer (what sinks warms what is
 	// under it): they overturn only if the step's drift leaves the lower the lighter. (Without it a split was undone at the
@@ -2248,6 +2553,8 @@ void Simulation::stratify(const Column &col) {
 	// that mix, each through the whole column at once. Its rest Stage 444's; its slowest mode at diffusion's pace at any
 	// step (gap by gap, each capped half the way, it relaxed by some 1/n^2 a step). Across a boundary between liquids
 	// that do not mix, the liquids' explicit crossing (Stage 99).
+	// (Stage 546) the fronts kept inside its layers, a step on: what each takes down each gap
+	const std::map<int32_t, std::vector<double>> fronts_down = carry_fronts(col);
 	if (area > 0.0 && !still && n >= 2) {
 		const Levels at = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double t) { return column_m3(c, t); }, col.share);
 		std::vector<double> volume(n, 0.0);
@@ -2380,6 +2687,13 @@ void Simulation::stratify(const Column &col) {
 			};
 			std::vector<double> field(n - 1, 0.0);
 			for (const size_t s : neutrals) {
+				const auto front = fronts_down.find(static_cast<int32_t>(s));
+				if (front != fronts_down.end()) {
+					for (size_t i = 0; i + 1 < n; ++i) {
+						moving[i][s] = gap[i].open && !gap[i].apart ? front->second[i] : 0.0;
+					}
+					continue;
+				}
 				alone(s, amounts_of(s), 0.0, field);
 			}
 			std::vector<IonLaw> majors;
@@ -2586,7 +2900,7 @@ void Simulation::stratify(const Column &col) {
 		for (size_t i = first; i < n && sediments; ++i) {
 			if (liquid(i) && levels.thick(i) > 2.0 * THINNEST) {
 				const double c = field_contrast(table, state(i), volume_kelvin(i), solution_m3(table, state(i), volume_kelvin(i)), levels.thick(i),
-						field_at(world_.meta(col.top), levels.top[0] - levels.middle[i]));
+						field_at(world_.meta(col.top), levels.top[0] - levels.middle[i]), fronted);
 				if (c > steepest) {
 					steepest = c;
 					at = i;
@@ -2603,7 +2917,9 @@ void Simulation::stratify(const Column &col) {
 			}
 			// (Stage 485, FL1) half its liquid and what is dissolved; its solids go where they lie, into the lower half
 			// those no lighter than its liquid (a sediment's foot), the rest staying in the upper
+			front_share = lower_halves(col, thick);
 			move(thick, thick + 1, PHASES_ALL & ~gas & ~solids, 0.5);
+			front_share.clear();
 			if (holds(table, state(thick), Phase::Solid)) {
 				move(thick, thick + 1, solids, 1.0, Solids::Sinking);
 			}
