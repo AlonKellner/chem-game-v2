@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.566.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.566.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1549,7 +1549,7 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   a floor that was the liquid's from the liquid's first quantum heated the gas over a dew as it heats a pool: a
   flask of vapour cooling to its dew point took 68 times the heat from its floor at the first quanta of dew, rose
   ten kelvin in four seconds and blew out 3 % of its vapour. (Stage 548) The wall beside what lies in a vessel touches
-  its liquid by the same share. A burner heats the floor. A
+  its liquid by the same share, and (Stage 562) so does what stands in it, at its base and its sides. A burner heats the floor. A
   floor boils with hysteresis: it starts past its cavities' onset and goes on down to its boiling point (its
   cavities keep their vapour), so a floor a flame holds between the two boils steadily. The floor's inside surface,
   half its glass under the middle the ring stands for, is where what crosses the glass is what the surface passes
@@ -2222,7 +2222,13 @@ The solve's answer is made a state, and a step can take it:
   settling. A sealed or a pressed cell is settled as before, and so is a cell the solve has no answer for: none in
   64 rounds since its phases last changed (a solid joining or going, a liquid or a gas forming, the range's bound
   holding or letting go: Stage 403), nor in 256 in all, or sixteen rounds in a row that take under a thousandth of
-  their step (a liquid alone far over its boiling point: a lit wick's).
+  their step.
+- **A liquid that goes whole** (Stage 562, `docs/TDD_562_LIQUIDS_THAT_GO.md`). A species of a mixture is known by its
+  logarithm, which is never that of nought, so rounds alone never take a liquid's last away. Where a round would take
+  every liquid there by more than five powers of e, the cell is tried once without its liquid: what it held begins as
+  the gas of the same sums, a sum only dissolved species held as a solid that can hold it. At rest there, no liquid past its
+  saturation, that is the answer; if not, the rounds go on as they were. A liquid that takes no part, or something
+  dissolved that takes none, is not tried without.
 - **One solver a simulation** (`EquilibriumSolver`): what depends only on which species a cell holds (the reactions
   that can go, their components, what turns a change into extents) is found once for each holding and kept; a
   memo of pure functions, no part of the state. The rounds' slope being an ideal mixture's, a strong solution's
@@ -9337,6 +9343,11 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
   replayed, a long run's hash kept with its bytes, the images made once; the colour a screen reader is told (Stage 273)
   read within its millisecond a frame and at rest once it has settled. In the eight experiments the census found
   CPU-bound, composing a frame is 0.85 to 2.0 ms on the mean, from 5.1 to 8.4 (ksp 8.4 → 1.9).
+- **Refreshes missed** (Stage 559, `make census PACED=1`; `docs/TDD_559_REFRESHES_MISSED.md`): the same plays with the display
+  waited for, 120 frames a second and no more, count what a person would see: a late frame with a short one after it misses
+  nothing. With the stages to 550 all 84 experiments play at 119.5 frames a second on the mean, 80 of them at 118 or more, fizz the least at 116.4;
+  an opening at 114. What misses is the GPU's, in bursts, but in two: mixtures (a vapour's cloud composed again, now in
+  far less time, the same to the bit) and isopycnic (a lab's step longer than two frames).
 - **Cost by what a cell holds** (Stage 525, `docs/TDD_525_COST_BY_WHAT_IS_HELD.md`). A step costs what its cells hold, not
   what the species table knows. A cell stores only the species it has, each loop over a cell walks those, and a reaction is
   asked only where a species it cannot go without is held. The order is the table's, so the bits are the same. At ten times

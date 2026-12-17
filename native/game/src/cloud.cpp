@@ -7,6 +7,7 @@
 #include <array>
 #include <cmath>
 #include <cstring>
+#include <limits>
 
 namespace lab::cloud {
 
@@ -47,8 +48,9 @@ double line_kelvin(const Source &src, const Rise &rise, double s) {
 }
 
 // what condenses at s (mol a mol, each vapour's), its latent heat warming the mixture: the temperature where the
-// mixture's own heat and what condensed balance (one root: what condenses falls as the mixture warms)
-double condense(const Source &src, const Rise &rise, double s, std::vector<double> *each, double *kelvin) {
+// mixture's own heat and what condensed balance (one root: what condenses falls as the mixture warms). `hint`: near where
+// the root is looked for from, and where it was (a neighbouring s's)
+double condense(const Source &src, const Rise &rise, double s, std::vector<double> *each, double *kelvin, double *hint = nullptr) {
 	const double t_line = line_kelvin(src, rise, s);
 	const auto excess = [&](double t, std::vector<double> *out) {
 		double heat = 0.0, total = 0.0;
@@ -73,13 +75,44 @@ double condense(const Source &src, const Rise &rise, double s, std::vector<doubl
 		}
 		return 0.0;
 	}
+	// (Stage 559) the root found first by its slope (a vapour's saturation grows by its latent heat over R T^2), and the
+	// halving below then asked only within a tenth of a billionth of a kelvin of it: the balance rises with the
+	// temperature (a kelvin or more a kelvin, its rounding a thousandth of that tenth), so past those its sign is known, and
+	// the halving ends at the same number to the bit. Its 45 evaluations a point, two vapours' logarithms and exponentials
+	// each, were half of making a cloud
+	constexpr double NEAR = 1e-10;
+	double under = t_line, over = std::numeric_limits<double>::infinity(); // (the balance under nought at the one, not at the other)
+	double root = hint != nullptr && *hint > t_line ? *hint : t_line;
+	for (int k = 0; k < 24; ++k) {
+		double slope = 1.0;
+		for (size_t i = 0; i < src.vapours.size(); ++i) {
+			const Vapour &v = src.vapours[i];
+			const double x = v.x_room + s * (rise.x[i] - v.x_room), held = v.saturation_pa(root) / src.pressure_pa, latent = v.latent_j_mol(root);
+			slope += x > held ? (held * latent * latent / (R * root * root) - (x - held) * v.dcp) / AIR_MOLAR_CP : 0.0;
+		}
+		const double step = excess(root, nullptr).first / std::max(slope, 1.0);
+		root = std::max(root - step, t_line);
+		if (std::abs(step) < 0.1 * NEAR) {
+			break;
+		}
+	}
+	if (root - NEAR > t_line && excess(root - NEAR, nullptr).first < 0.0) {
+		under = root - NEAR;
+	}
+	if (excess(root + NEAR, nullptr).first >= 0.0) {
+		over = root + NEAR;
+	}
+	if (hint != nullptr) {
+		*hint = root;
+	}
+	const auto short_of = [&](double t) { return t <= under || (t < over && excess(t, nullptr).first < 0.0); };
 	double lo = t_line, hi = t_line;
-	for (int k = 0; k < 60 && excess(hi, nullptr).first < 0.0; ++k) {
+	for (int k = 0; k < 60 && short_of(hi); ++k) {
 		hi += 1.0 + (hi - t_line);
 	}
 	for (int k = 0; k < 44 && hi - lo > 1e-9; ++k) {
 		const double mid = 0.5 * (lo + hi);
-		(excess(mid, nullptr).first < 0.0 ? lo : hi) = mid;
+		(short_of(mid) ? lo : hi) = mid;
 	}
 	if (kelvin != nullptr) {
 		*kelvin = hi;
@@ -90,9 +123,9 @@ double condense(const Source &src, const Rise &rise, double s, std::vector<doubl
 // its extinction a metre at s: its droplets, one on each nucleus the room's air brought in (NUCLEI_M3 a cubic metre of
 // it, a share 1 - s of the mixture), all the liquid condensed shared among them: n = Psi (1 - s), r = (3 V / (4 pi
 // n))^(1/3) for V the liquid's volume a cubic metre, beta = Q pi r^2 n
-double extinction_at(const Source &src, const Rise &rise, double s, std::vector<double> &each) {
+double extinction_at(const Source &src, const Rise &rise, double s, std::vector<double> &each, double *hint = nullptr) {
 	double kelvin = 0.0;
-	if (condense(src, rise, s, &each, &kelvin) <= 0.0) {
+	if (condense(src, rise, s, &each, &kelvin, hint) <= 0.0) {
 		return 0.0;
 	}
 	const double mol_m3 = src.pressure_pa / (R * kelvin);
@@ -172,8 +205,9 @@ Cloud make(const Source &source, uint64_t seed) {
 	// the extinction along the mixing line, then a line of sight's column over the plume's Gaussian width by the share
 	// on its nearest point: G(s0) = the integral over u of beta(s0 exp(-u^2)), each side
 	std::vector<double> beta(LINE + 1), each;
+	double hint = 0.0;
 	for (int k = 0; k <= LINE; ++k) {
-		beta[static_cast<size_t>(k)] = extinction_at(source, p, static_cast<double>(k) / LINE, each);
+		beta[static_cast<size_t>(k)] = extinction_at(source, p, static_cast<double>(k) / LINE, each, &hint);
 	}
 	double on = 1.0; // the least share with a fog: between the table's points, by halving (R-LIQ-8: read off the table, a
 	// room near its saturation moved it a point at a time, and the cloud's width with it)
@@ -259,14 +293,22 @@ Cloud make(const Source &source, uint64_t seed) {
 	// its box: as high and as wide as a line of sight through it, at its puffs' most, is deeper than SEEN
 	const double most = 1.0 + INTENSITY * norm * peak;
 	// (a line of sight's optical depth: its fog's, or its tint's at its most, the larger)
-	const auto deepest = [&](double z, double xi) {
-		const double s0 = std::min(axis(z) * most, 1.0) * pm::exp(-xi * xi);
-		return p.radius_at(z) * std::max(read(column, s0), absorb_most * 100.0 * read(gas_column, s0));
+	// (Stage 559: the plume at a height asked for once, not at every place across it)
+	struct Height {
+		double share = 0.0, radius = 0.0;
+	};
+	const auto at_height = [&](double z) { return Height{ axis(z) * most, p.radius_at(z) }; };
+	const auto deepest = [&](const Height &h, double xi) {
+		const double s0 = std::min(h.share, 1.0) * pm::exp(-xi * xi);
+		return h.radius * std::max(read(column, s0), absorb_most * 100.0 * read(gas_column, s0));
 	};
 	constexpr int HEIGHTS = 256, ACROSS = 64;
 	// (each edge found on a scan, then to where it crosses by halving: an edge at a scan's step moved the box, and every
 	// row of its grid with it, in jumps as what is sent changed smoothly; R-LIQ-8)
-	const auto seen_at = [&](double z) { return std::max(deepest(z, 0.0), deepest(z, 1.0)) > SEEN; };
+	const auto seen_at = [&](double z) {
+		const Height h = at_height(z);
+		return std::max(deepest(h, 0.0), deepest(h, 1.0)) > SEEN;
+	};
 	double height = 0.0;
 	for (int k = HEIGHTS; k >= 0 && height <= 0.0; --k) {
 		const double z = HIGHEST_M * k / HEIGHTS;
@@ -285,16 +327,16 @@ Cloud make(const Source &source, uint64_t seed) {
 	double half = 0.0;
 	std::array<double, ACROSS + 1> need{}; // each height's half width
 	for (int k = 0; k <= ACROSS; ++k) {
-		const double z = height * k / ACROSS;
+		const Height h = at_height(height * k / ACROSS);
 		for (int j = ACROSS; j >= 0; --j) {
 			const double xi = 4.0 * j / ACROSS;
-			if (deepest(z, xi) > SEEN) {
+			if (deepest(h, xi) > SEEN) {
 				double lo = xi, hi = 4.0 * (j + 1) / ACROSS;
 				for (int b = 0; b < 24 && j < ACROSS; ++b) {
 					const double mid = 0.5 * (lo + hi);
-					(deepest(z, mid) > SEEN ? lo : hi) = mid;
+					(deepest(h, mid) > SEEN ? lo : hi) = mid;
 				}
-				need[static_cast<size_t>(k)] = p.radius_at(z) * (lo + 2.0 * SWAY) * 1.05;
+				need[static_cast<size_t>(k)] = h.radius * (lo + 2.0 * SWAY) * 1.05;
 				half = std::max(half, need[static_cast<size_t>(k)]);
 				break;
 			}
