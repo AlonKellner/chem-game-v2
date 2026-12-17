@@ -12,7 +12,7 @@ of `make census CLOSE=1` (a tutorial played by a person, then its busiest vessel
 | 564.4 | A column's bands: near ones are one, a steep front's rays reckoned as they go | Built (§2) |
 | 564.5 | What floats in a layered liquid colours only the rows it moved over | Built (§2) |
 | 564.6 | Timed | Done (§3) |
-| 564.7 | The user's look | Waits |
+| 564.7 | The user's look | Signed off 2026-12-17 |
 
 ## 1. What the slow frames do
 
