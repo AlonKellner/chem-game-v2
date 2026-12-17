@@ -1,6 +1,7 @@
 #include "optics_compute.hpp"
 #include "msl_unforced.hpp"
 
+#include <godot_cpp/classes/os.hpp>
 #include <godot_cpp/classes/file_access.hpp>
 #include <godot_cpp/classes/hashing_context.hpp>
 #include <godot_cpp/classes/rd_shader_source.hpp>
@@ -60,7 +61,7 @@ layout(set = 0, binding = 22, std430) restrict buffer RelayBuffer { vec4 v[]; } 
 layout(push_constant, std430) uniform Params { int frame; int parity; float budget; float pixels; int left; int top; int right; int bottom; int kept; int stamp; float rays; float dt; vec4 view_now; vec4 view_from; vec4 room; int mode; float level; int rect; int listed; int plain; int apart; float phase; float phase_step; } params;
 // (Stage 90) the display's exposure: what it is, what the pixels are shown at, whether they are shown again this frame,
 // its target; and the meter's 16 x 9 blocks' summed light (a 256th of the room's white a unit)
-layout(set = 0, binding = 23, std430) restrict buffer ExposureBuffer { float e; float shown_e; uint reshow; float target; uint sums[144]; } exposure_buffer;
+layout(set = 0, binding = 23, std430) restrict buffer ExposureBuffer { float e; float shown_e; uint reshow; float target; uint sums[144]; float hidden_e; } exposure_buffer;
 // (Stage 96) the frame's rectangles of pixels read by their own rays, in the order of their passes: left, top, right,
 // bottom (on the screen)
 layout(set = 0, binding = 24, std430) restrict readonly buffer RectBuffer { ivec4 v[]; } rect_buffer;
@@ -233,7 +234,7 @@ void main() {
 		return;
 	}
 #endif
-	ivec2 at = ivec2(gl_GlobalInvocationID.xy);
+	ivec2 at = ivec2(gl_GlobalInvocationID.xy) + ivec2(params.left, params.top); // (Stage 549: round what a panel hides)
 	uint me = gl_LocalInvocationIndex;
 	float y = 0.0;
 	if (at.x < imageSize(shown_image).x && at.y < imageSize(shown_image).y) { // (Stage 255: a pass's own size)
@@ -257,7 +258,7 @@ void main() {
 		barrier();
 	}
 	if (me == 0u) {
-		int bx = int(gl_WorkGroupID.x) * OPTICS_GROUP_X / 120, by = int(gl_WorkGroupID.y) * OPTICS_GROUP_Y / 120;
+		int bx = (int(gl_WorkGroupID.x) * OPTICS_GROUP_X + params.left) / 120, by = (int(gl_WorkGroupID.y) * OPTICS_GROUP_Y + params.top) / 120;
 		if (bx < METER_X && by < METER_Y) {
 			atomicAdd(exposure_buffer.sums[by * METER_X + bx], uint(meter_sum[0] * 256.0 + 0.5));
 		}
@@ -298,6 +299,14 @@ void main() {
 		exposure_buffer.shown_e = shown;
 		exposure_buffer.reshow = 0u;
 	}
+	// (Stage 549) what an open panel hides is not shown again as the exposure moves: the exposure it was shown at is kept
+	// from the panel's opening (params.left: one is open), and where it has gone, or the view has carried its place into
+	// sight (params.top), and the exposure moved meanwhile, every pixel is shown again
+	float hidden = exposure_buffer.hidden_e;
+	if (params.top != 0 && hidden > 0.0 && abs(log(exposure_buffer.shown_e / hidden)) > 0.005) {
+		exposure_buffer.reshow = 1u;
+	}
+	exposure_buffer.hidden_e = params.left == 0 ? 0.0 : hidden > 0.0 && params.top == 0 ? hidden : exposure_buffer.shown_e;
 }
 #elif defined(OPTICS_RESAMPLE_PASS)
 // A view's change (Stage 42): what each pixel shows, carried from the anchor's pixels to the view now (mode 0, while
@@ -1086,7 +1095,7 @@ shared uint rest_most;
 shared uint rest_sum;
 void main() {
 	bool asked = (params.plain & 2) != 0;
-	ivec2 from = ivec2(gl_WorkGroupID.xy) * ivec2(OPTICS_GROUP_X, OPTICS_GROUP_Y);
+	ivec2 from = ivec2(gl_WorkGroupID.xy) * ivec2(OPTICS_GROUP_X, OPTICS_GROUP_Y) + ivec2(params.left, params.top); // (Stage 549: a part of the screen, from a tile's corner)
 	uint at = rest_at(from);
 	bool first = gl_LocalInvocationIndex == 0u;
 	vec2 tile_p = vec2(from) + vec2(0.5);
@@ -1120,7 +1129,7 @@ void main() {
 					atomicAdd(ask_buffer.total[3 - params.parity], was.z & REST_ASKS);
 				}
 			}
-			look = (was.z & REST_BARE) != 0u && shimmer_any(vec2(gl_GlobalInvocationID.xy) + vec2(0.5));
+			look = (was.z & REST_BARE) != 0u && shimmer_any(vec2(ivec2(gl_GlobalInvocationID.xy) + ivec2(params.left, params.top)) + vec2(0.5));
 			if (look) {
 				rest_buffer.v[at] = 0u; // (the air's shimmer has come over its wall)
 			}
@@ -1206,7 +1215,7 @@ void OpticsCompute::release() {
 			}
 		}
 	}
-	for (const godot::RID &rid : { corners_, kept_, relay_, scene_.rid, rows_.rid, lines_.rid, lights_.rid, wall_.rid, shapes_.rid, images_.rid, anchor_[0], anchor_[1], anchor_[2], anchor_[3], whole_, asked_, exposure_, rects_, left_, jobs_, rest_, state_[0],
+	for (const godot::RID &rid : { corners_, kept_, growing_, relay_, scene_.rid, rows_.rid, lines_.rid, lights_.rid, wall_.rid, shapes_.rid, images_.rid, anchor_[0], anchor_[1], anchor_[2], anchor_[3], whole_, asked_, exposure_, rects_, left_, jobs_, rest_, state_[0],
 				 state_[1], state_[2], state_[3], bubbles_[0], bubbles_[1], shown_ }) {
 		if (rid.is_valid()) {
 			rd_->free_rid(rid);
@@ -1593,7 +1602,7 @@ void OpticsCompute::upload(const cg_optics &optics) {
 	if (!exposure_.is_valid()) {
 		// (Stage 90) the exposure at 1, shown at 1, nothing to show again, the target 1; the sums nothing
 		godot::PackedByteArray start;
-		start.resize(4 * (4 + 144));
+		start.resize(4 * (4 + 144 + 1));
 		start.fill(0);
 		const float one = 1.0f;
 		std::memcpy(start.ptrw(), &one, 4);
@@ -1609,6 +1618,10 @@ void OpticsCompute::upload(const cg_optics &optics) {
 	phase_span_ = optics.phase_span;
 	// where the passes over the pixels read by their own rays run
 	rectangles_.assign(optics.rectangles, optics.rectangles + (optics.rectangles != nullptr && optics.rectangle_count > 0 ? 4 * optics.rectangle_count : 0));
+	// (Stage 549) and what the open panels hide, stepped by no pass; where one has gone, its place is shown again
+	const std::vector<float> covers(optics.covers, optics.covers + (optics.covers != nullptr ? 4 * std::max(0, optics.cover_count) : 0));
+	show_again_ = show_again_ || (covers != covers_ && !covers_.empty());
+	covers_ = covers;
 	rectangle_groups_.assign(static_cast<size_t>(optics.rectangle_count > 0 ? optics.rectangle_count : 0), 0);
 	if (optics.rectangle_groups != nullptr) {
 		rectangle_groups_.assign(optics.rectangle_groups, optics.rectangle_groups + optics.rectangle_count);
@@ -1660,47 +1673,106 @@ void OpticsCompute::upload(const cg_optics &optics) {
 	// grows with what the tiles need, what it held carried over; the screen's own is made whole at once (Stage 534): each
 	// closer view grew it, at 6x a new buffer of 384 MB cleared and copied into, 23 ms of the arrival's first frame.
 	{
-		static constexpr int64_t MOST = int64_t(384) * 1024 * 1024 / (CG_OPTICS_KEPT_VECS * 16) / KeptTiles::RECORDS; // slots
+		constexpr int64_t RECORD = int64_t(CG_OPTICS_KEPT_VECS) * 16;
+		if (kept_most_ == 0) {
+			// (Stage 549) the screen's pool grows past 384 MB where a view needs it and the machine has the memory; a
+			// side-by-side screen's does not. (LAB_KEPT_MB: another most, for timing)
+			const char *asked = std::getenv("LAB_KEPT_MB");
+			const int64_t memory = programs_ == nullptr ? static_cast<int64_t>(godot::OS::get_singleton()->get_memory_info().get("physical", 0)) : 0;
+			kept_most_ = asked != nullptr ? (int64_t(std::max(1, std::atoi(asked))) << 20) / RECORD / KeptTiles::RECORDS : KeptTiles::most_slots(memory, RECORD);
+		}
 		std::vector<KeptTiles::Box> boxes;
 		for (size_t i = 0; i + 3 < rectangles_.size(); i += 4) {
 			boxes.push_back({ static_cast<int32_t>(rectangles_[i]), static_cast<int32_t>(rectangles_[i + 1]), static_cast<int32_t>(rectangles_[i + 2]), static_cast<int32_t>(rectangles_[i + 3]) });
 		}
 		kept_tiles_.resize(width_, height_);
-		if (kept_tiles_.cover(boxes, MOST)) {
-			const std::vector<int32_t> &slots = kept_tiles_.slots();
-			godot::PackedByteArray bytes;
-			bytes.resize(static_cast<int64_t>(slots.size() * 4));
-			std::memcpy(bytes.ptrw(), slots.data(), slots.size() * 4);
-			rd_->buffer_update(rects_, RECTS_MOST * 16, static_cast<uint32_t>(bytes.size()), bytes);
-		}
-		// (Stage 382) the pixels with no record, for the stride of their full steps (unkept_turn)
-		unkept_ = kept_tiles_.unkept();
-		const int64_t records = kept_tiles_.needed() * KeptTiles::RECORDS;
-		if (!kept_.is_valid() || records > kept_capacity_) {
+		const auto give = [&](int64_t most) {
+			if (kept_tiles_.cover(boxes, most)) {
+				const std::vector<int32_t> &slots = kept_tiles_.slots();
+				godot::PackedByteArray bytes;
+				bytes.resize(static_cast<int64_t>(slots.size() * 4));
+				std::memcpy(bytes.ptrw(), slots.data(), slots.size() * 4);
+				rd_->buffer_update(rects_, RECTS_MOST * 16, static_cast<uint32_t>(bytes.size()), bytes);
+			}
+			unkept_ = kept_tiles_.unkept(); // (Stage 382) the pixels with no record, for the stride of their full steps (unkept_turn)
+		};
+		const auto unbind = [&] {
 			for (godot::RID &set : uniforms_) {
 				if (set.is_valid()) {
 					rd_->free_rid(set);
 					set = godot::RID();
 				}
 			}
-			// (a side-by-side screen's, a quarter of the pixels, grows: two more whole ones would hold 768 MB; LAB_KEPT_WHOLE=0:
-			// the screen's too, for timing)
-			static const bool pass_times = std::getenv("LAB_PASS_TIMES") != nullptr, whole = std::getenv("LAB_KEPT_WHOLE") == nullptr || std::atoi(std::getenv("LAB_KEPT_WHOLE")) != 0;
-			const double from_s = pass_times && asked_.is_valid() ? (rd_->buffer_get_data(asked_, 0, 4), clock_s()) : 0.0;
-			const int64_t had = kept_.is_valid() ? kept_capacity_ : 0;
-			kept_capacity_ = std::min(MOST * KeptTiles::RECORDS, std::max<int64_t>(whole && programs_ == nullptr ? MOST * KeptTiles::RECORDS : records + records / 4, 4096));
-			const uint32_t bytes = static_cast<uint32_t>(kept_capacity_ * CG_OPTICS_KEPT_VECS * 16);
-			const godot::RID grown = rd_->storage_buffer_create(bytes);
-			rd_->buffer_clear(grown, 0, bytes);
-			if (had > 0) {
-				rd_->buffer_copy(kept_, grown, 0, 0, static_cast<uint32_t>(had * CG_OPTICS_KEPT_VECS * 16));
-				rd_->free_rid(kept_);
-			}
-			kept_ = grown;
+		};
+		static const bool pass_times = std::getenv("LAB_PASS_TIMES") != nullptr;
+		const double from_s = pass_times && asked_.is_valid() ? (rd_->buffer_get_data(asked_, 0, 4), clock_s()) : 0.0;
+		const auto told = [&](const char *what, int64_t records) {
 			if (pass_times && asked_.is_valid()) {
 				rd_->buffer_get_data(asked_, 0, 4);
 				// (Stage 534) and what a pool made or grown costs
-				std::printf("PK f%d pool %lld records from %lld (%.0f MB) %.2f ms\n", frame_, static_cast<long long>(kept_capacity_), static_cast<long long>(had), bytes / 1048576.0, (clock_s() - from_s) * 1000.0);
+				std::printf("PK f%d pool %s %lld records (%.0f MB) %.2f ms\n", frame_, what, static_cast<long long>(records), static_cast<double>(records * RECORD) / 1048576.0, (clock_s() - from_s) * 1000.0);
+			}
+		};
+		// (a side-by-side screen's, a quarter of the pixels, grows at once with what it needs: two more whole ones would hold
+		// 768 MB; LAB_KEPT_WHOLE=0: the screen's too, for timing)
+		static const bool whole = std::getenv("LAB_KEPT_WHOLE") == nullptr || std::atoi(std::getenv("LAB_KEPT_WHOLE")) != 0;
+		const bool own = whole && programs_ == nullptr;
+		// (Stage 549: a pool just grown gives its new slots some tiles a frame, as many pixels as a frame traces of a view
+		// come to rest: a pixel newly given a record is traced at once, and a hundred thousand of them held a frame 36 ms)
+		constexpr int64_t GIVEN = 192;
+		const int64_t room = kept_.is_valid() ? kept_capacity_ / KeptTiles::RECORDS : KeptTiles::most_slots(0, RECORD);
+		kept_given_ = kept_given_ == 0 ? room : std::min(room, kept_given_ + GIVEN);
+		give(own ? std::min(kept_most_, kept_given_) : kept_most_);
+		if (const int64_t records = kept_tiles_.needed() * KeptTiles::RECORDS; !kept_.is_valid() || records > kept_capacity_) {
+			unbind();
+			const int64_t had = kept_.is_valid() ? kept_capacity_ : 0;
+			const int64_t capacity = KeptTiles::capacity(records, kept_most_, RECORD, own);
+			const uint32_t bytes = static_cast<uint32_t>(capacity * RECORD);
+			const godot::RID grown = rd_->storage_buffer_create(bytes);
+			rd_->buffer_clear(grown, 0, bytes);
+			if (had > 0) {
+				rd_->buffer_copy(kept_, grown, 0, 0, static_cast<uint32_t>(had * RECORD));
+				rd_->free_rid(kept_);
+			}
+			kept_ = grown;
+			kept_capacity_ = capacity;
+			told("made", capacity);
+		}
+		// (Stage 549) The screen's own pool with a view that needs more: a larger one filled beside it, a piece a frame (the
+		// records it has carried over, the rest cleared), and taken once it is whole. Grown in one frame, 384 MB to 670, it
+		// held that frame 35 ms, the first a closer view is seen in. A record carried over and written since in the old pool
+		// says whose it is and of what, as every record does: one that no longer holds is traced again.
+		const int64_t wanted = kept_tiles_.wanted() * KeptTiles::RECORDS;
+		if (growing_.is_valid() && wanted <= kept_capacity_) {
+			rd_->free_rid(growing_); // (the view has gone back meanwhile)
+			growing_ = godot::RID();
+		}
+		if (own && !growing_.is_valid() && wanted > kept_capacity_ && kept_capacity_ < kept_most_ * KeptTiles::RECORDS) {
+			growing_capacity_ = KeptTiles::capacity(wanted, kept_most_, RECORD, true);
+			growing_filled_ = 0;
+			growing_ = rd_->storage_buffer_create(static_cast<uint32_t>(growing_capacity_ * RECORD));
+			if (!growing_.is_valid()) {
+				kept_most_ = kept_capacity_ / KeptTiles::RECORDS; // (the device has no room for it: the pool stays as it is)
+			}
+			told("asked", growing_capacity_);
+		} else if (growing_.is_valid()) {
+			constexpr int64_t PIECE = (int64_t(48) << 20) / RECORD;
+			const int64_t to = growing_filled_ < kept_capacity_ ? std::min(growing_filled_ + PIECE, kept_capacity_) : std::min(growing_filled_ + PIECE, growing_capacity_);
+			const uint32_t at = static_cast<uint32_t>(growing_filled_ * RECORD), bytes = static_cast<uint32_t>((to - growing_filled_) * RECORD);
+			if (growing_filled_ < kept_capacity_) {
+				rd_->buffer_copy(kept_, growing_, at, at, bytes);
+			} else {
+				rd_->buffer_clear(growing_, at, bytes);
+			}
+			growing_filled_ = to;
+			told("filled to", to);
+			if (growing_filled_ == growing_capacity_) {
+				unbind();
+				rd_->free_rid(kept_);
+				kept_ = growing_;
+				kept_capacity_ = growing_capacity_;
+				growing_ = godot::RID();
+				told("grown to", kept_capacity_);
 			}
 		}
 	}
@@ -1927,6 +1999,7 @@ void OpticsCompute::run(double budget, bool again) {
 		rd_->buffer_update(asked_, 24, 4, bytes);
 		unkept_sent_ = unkept_;
 	}
+	phase_moved_ = show_again_ ? 1 : phase_moved_; // (Stage 549: the bubbles a panel hid, at the phase now)
 	stamp_ = stamp_ % 8000000 + 1; // (a float holds it and a half more exactly, Stage 495; 0 is no run)
 	// (Stage 90) the frame's seconds, for the exposure's step: none for a frame run again. (Stage 280) the host's frame's,
 	// as it gave them (set_frame_seconds): a play's exposure steps alike at every run
@@ -2001,7 +2074,8 @@ void OpticsCompute::run(double budget, bool again) {
 	const bool rest = rest_asked && lean && !plain && squares_now_ != 0;
 	const int32_t limit_bits = limit_bits_ | (rest ? 2 : 0); // (Stage 484) the frame's limits, above the plain bit
 	// and where no square says anything else than at the last frame, nor the limits on the rays, no corner has anything to do
-	const bool corners_due = !rest || squares_asked_ != squares_now_ || limits_asked_ != limit_bits || lift_asked_ != lift_share_;
+	// (Stage 549: and where a panel has gone: the tiles it hid were not asked while it stood, and are in this frame alone)
+	const bool corners_due = !rest || show_again_ || squares_asked_ != squares_now_ || limits_asked_ != limit_bits || lift_asked_ != lift_share_;
 	squares_asked_ = rest ? squares_now_ : 0;
 	limits_asked_ = limit_bits;
 	lift_asked_ = lift_share_;
@@ -2033,7 +2107,27 @@ void OpticsCompute::run(double budget, bool again) {
 	// the whole screen, with nothing of the reading by a pixel's own rays: what a pass costs follows what its shader
 	// could do (measured, Stage 21: with the other readings in it, a settled pass 0.58 ms and a restarting one 2.15;
 	// without, nothing and 1.56)
-	pass_over(SCREEN, 0, 0, width_, height_);
+	// (Stage 549) round what an open panel hides: the parts of the screen beside its boxes, as few as they cut it into
+	std::vector<std::array<int32_t, 4>> seen{ { 0, 0, width_, height_ } };
+	for (size_t i = 0; i + 3 < covers_.size(); i += 4) {
+		const int32_t c[4] = { static_cast<int32_t>(covers_[i]), static_cast<int32_t>(covers_[i + 1]), static_cast<int32_t>(covers_[i + 2]), static_cast<int32_t>(covers_[i + 3]) };
+		std::vector<std::array<int32_t, 4>> parts;
+		for (const std::array<int32_t, 4> &r : seen) {
+			const int32_t t = std::clamp(c[1], r[1], r[3]), b = std::clamp(c[3], t, r[3]);
+			for (const std::array<int32_t, 4> &p : { std::array<int32_t, 4>{ r[0], r[1], r[2], t }, { r[0], b, r[2], r[3] }, { r[0], t, std::clamp(c[0], r[0], r[2]), b }, { std::clamp(c[2], r[0], r[2]), t, r[2], b } }) {
+				if (p[2] > p[0] && p[3] > p[1]) {
+					parts.push_back(p);
+				}
+			}
+		}
+		seen = std::move(parts);
+	}
+	const auto pass_seen = [&](int pass) {
+		for (const std::array<int32_t, 4> &r : seen) {
+			pass_over(pass, r[0], r[1], r[2], r[3]);
+		}
+	};
+	pass_seen(SCREEN);
 	cut(0);
 	// then, over the rectangles where pixels can be read by their own rays: the corners of their pixels first (Stage
 	// 33), then the pixels (Stage 29).
@@ -2140,9 +2234,11 @@ void OpticsCompute::run(double budget, bool again) {
 	}
 	// (Stage 90) the meter over the whole screen, then the exposure's step, for the next frame's pixels
 	rd_->compute_list_add_barrier(list);
-	pass_over(METER, 0, 0, width_, height_);
+	pass_seen(METER);
 	rd_->compute_list_add_barrier(list);
-	pass_over(EXPOSE, 0, 0, 1, 1);
+	const int32_t open = covers_.empty() ? 0 : 1, gone = show_again_ ? 1 : 0; // (Stage 549: told in its place's stead, one group)
+	pass_over(EXPOSE, open, gone, open + 1, gone + 1);
+	show_again_ = false;
 	rd_->compute_list_end();
 	if (pass_times) {
 		const double t = stall_ms();
@@ -2226,6 +2322,7 @@ void OpticsCompute::dispatch_resample(const float now[4], const float from[4], c
 		return;
 	}
 	const bool rest = mode == 1;
+	show_again_ = show_again_ || (rest && !covers_.empty()); // (Stage 549: what a panel hid, carried into sight by the view)
 	if (mode != 2) { // (mode 2 folds the room's picture alone)
 		rest_forget();
 	}

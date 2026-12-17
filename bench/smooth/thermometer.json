@@ -8,7 +8,7 @@
 			"step": 3,
 			"title": "Wait for it",
 			"thing": "the screen's own",
-			"frames": 2,
+			"frames": 3,
 			"eye": 13.9,
 			"tiles": 12
 		},
@@ -18,13 +18,13 @@
 			"thing": "the screen's own",
 			"frames": 1,
 			"eye": 11.6,
-			"tiles": 4
+			"tiles": 5
 		},
 		{
 			"step": 5,
 			"title": "And read it",
 			"thing": "the screen's own",
-			"frames": 2,
+			"frames": 3,
 			"eye": 9.5,
 			"tiles": 13
 		}

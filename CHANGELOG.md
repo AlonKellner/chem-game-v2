@@ -1,5 +1,41 @@
 # GAME_SPEC version history
 
+## 0.552.4 (2026-12-16, Stage 548; a speck of liquid is no wet vessel)
+
+- `docs/TDD_548_SPECKS_OF_LIQUID.md` (R-CORE-1; GAME_SPEC §6, §13). A vessel boiled dry is dry, though a few molecules of
+  water are left in it.
+  - Such a speck had a crucible over a burner at 261 °C after 30 s, for 129 with none: its wall was heated as by a pool.
+  - It also kept the steam in, as a vessel with water in it does.
+  - Every experiment was played with its room 1e-5 and 1e-3 K warmer: magnesium oxide's drying no longer has two answers.
+
+## 0.552.3 (2026-12-16, Stage 549; what a panel hides is not drawn)
+
+- `docs/TDD_549_WHAT_A_PANEL_HIDES.md` (GAME_SPEC §12.3, §18 O47; R-GPU-5, R-GPU-1). The lab is as it was: every digest, record
+  and session.
+  - **With the notebook open over it, the freezing point's bath seen close takes 14.5 ms a frame, from 22.** What lay under an
+    open panel was drawn all the same; it is left out while the panel hides it, and drawn again as it shuts, its last details
+    within a quarter of a second.
+  - **The Dumas flask seen close takes 11 ms, from 14; the mixtures 14, from 15; the ice bath 7, from 8.** A close view keeps more
+    of its light's paths: up to 1 GB of memory where the view needs it and the machine has 16 GB, 384 MB as before
+    everywhere else.
+  - The freezing point seen close at 60x with its notebook shut is 2 ms slower.
+
+## 0.552.2 (2026-12-16, Stage 547; stands and what is taken from the cabinet come and go gradually)
+
+- `docs/TDD_547_STANDS.md` (R-SMOOTH-1; GAME_SPEC §13.1, §18 SM1). How the lab behaves is as it was: the drawing alone changed.
+  - **A tripod or a stand unfolds and folds away**, and its beaker rises and comes down with it. Pressing a burner no
+    longer takes its tripod away; lifting the beaker off leaves the tripod standing.
+  - **What is taken from the cabinet grows to the bench's scale as it crosses onto it**, under the pointer. It was up to
+    several times as large from one frame to the next.
+  - **What is let go goes to its place**, not there at once.
+  - **A glass vessel in hand moves as the hand does.** It went by hops of a layout's pixel, three or four of the
+    screen's on a bench seen close.
+
+## 0.552.1 (2026-12-16, Stage 551; a test reads a view it keeps)
+
+- `docs/TDD_551_A_VIEW_KEPT.md`. Main's sanitizers failed on a test of pouring by hand (`pour.6`, Stage 475) that read an
+  item of a view already gone. It takes a copy. Nothing of the game changes.
+
 ## 0.552.0 (2026-12-16, Stage 552; the activity models behind one interface)
 
 - `docs/TDD_552_ACTIVITY_MODELS.md` (T-FND-6 part 1; GAME_SPEC §10 "One excess, its models"; R-PACK-3). The game is as it

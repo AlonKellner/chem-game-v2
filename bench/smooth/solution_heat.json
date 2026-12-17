@@ -2,16 +2,8 @@
 	"format": "chem-smooth-record/1",
 	"id": "solution_heat",
 	"unresolved": 0,
-	"million_samples": 15,
+	"million_samples": 18,
 	"rows": [
-		{
-			"step": 7,
-			"title": "Stir it",
-			"thing": "anhydrous",
-			"frames": 1,
-			"eye": 9.7,
-			"tiles": 7
-		},
 		{
 			"step": 8,
 			"title": "The blue salt into the right beaker",
@@ -25,8 +17,8 @@
 			"title": "Stir it too",
 			"thing": "hydrate",
 			"frames": 1,
-			"eye": 51.1,
-			"tiles": 8
+			"eye": 66.1,
+			"tiles": 3
 		},
 		{
 			"step": 10,
@@ -49,7 +41,7 @@
 			"title": "Both dissolved",
 			"thing": "cool",
 			"frames": 1,
-			"eye": 23.7,
+			"eye": 23.6,
 			"tiles": 2
 		}
 	]
