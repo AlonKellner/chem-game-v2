@@ -142,6 +142,7 @@ TEST_CASE("freezing: frozen in place it pours nothing, however far it is tipped;
 	ok(*l, { { "do", "wait" }, { "seconds", 420 } });
 	REQUIRE(item(l->view(), "tube").block);
 	const double solid = grams(item(l->view(), "tube"), "solid_cyclohexane");
+	ok(*l, { { "do", "place" }, { "item", "tube" }, { "at", { 40, 23 } } });
 	ok(*l, { { "do", "hold" }, { "item", "tube" }, { "over", "salt" } });
 	ok(*l, { { "do", "pour" }, { "from", "tube" }, { "rate", 1.0 } });
 	REQUIRE(l->advance(60 * 3, why));
