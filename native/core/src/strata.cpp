@@ -223,6 +223,33 @@ double area_at(const CellMeta &m, double height) {
 	return column_area(m, height);
 }
 
+// (Stage 558, GAME_SPEC §6 "Its weight") The mean of `psi`, a quadratic of the height at most, over what a column holds
+// from the volume `lo` to `hi` (of its share of the cross-section). A column's shape is straight from row to row: Gauss and
+// Legendre's three points over each straight run are exact, so a layer and its halves weigh the same however it is cut (one
+// rule over a round foot gave a split 1e-5 of the column's weight, paid from its liquid's heat: T2 fell).
+template <typename Psi>
+double mean_between(const CellMeta &m, double lo, double hi, double share, const Psi &psi) {
+	constexpr double NODE = 0.774596669241483377; // sqrt(3/5)
+	const auto over = [&](double from, double to) {
+		const double mid = from + 0.5 * (to - from), half = 0.5 * (to - from);
+		return (5.0 * psi(height_of(m, (mid - NODE * half) / share)) + 8.0 * psi(height_of(m, mid / share)) + 5.0 * psi(height_of(m, (mid + NODE * half) / share))) / 18.0;
+	};
+	const std::vector<double> &v = m.column_shape;
+	if (v.size() < 3 || !(m.column_rise > 0.0) || !(hi > lo)) {
+		return over(lo, hi);
+	}
+	double sum = 0.0, from = lo;
+	const auto row = std::upper_bound(v.begin(), v.end(), lo / share);
+	for (size_t k = std::max<size_t>(static_cast<size_t>(row - v.begin()), 1); k + 1 < v.size() && v[k] * share < hi; ++k) {
+		const double under = v[k] - v[k - 1], next = v[k + 1] - v[k];
+		if (std::fabs(next - under) > 1e-9 * under && v[k] * share > from) { // (as wide on: one run)
+			sum += (v[k] * share - from) * over(from, v[k] * share);
+			from = v[k] * share;
+		}
+	}
+	return from > lo ? (sum + (hi - from) * over(from, hi)) / (hi - lo) : over(lo, hi);
+}
+
 // Each cell of a column, from the top (0) down: the heights over the floor of its liquid's bottom, middle (by
 // volume) and top, stacked from the bottom up; and the cross-section across the interface under it
 struct Levels {
@@ -418,15 +445,10 @@ double Simulation::column_potential(const Column &col, double &surface, double c
 	// psi(h) = a0 h + w2 (H h - h^2 / 2), J/kg: the work the field does on a kilogram from h down to the floor
 	const double a0 = m.field, w2 = m.field_gradient, top = surface;
 	const auto psi = [&](double h) { return w2 != 0.0 ? a0 * h + w2 * (top * h - 0.5 * h * h) : a0 * h; };
-	// its mean over a cell's volume: Gauss and Legendre's three points (exact for a cylinder in a linear field)
-	constexpr double NODE = 0.774596669241483377; // sqrt(3/5)
 	double energy = 0.0, below = 0.0;
 	for (size_t k = n; k-- > 0;) {
 		if (kg[k] > 0.0) {
-			const double mid = below + 0.5 * volume[k], half = 0.5 * volume[k];
-			const double mean = (5.0 * psi(height_of(m, (mid - NODE * half) / share)) + 8.0 * psi(height_of(m, mid / share)) +
-										5.0 * psi(height_of(m, (mid + NODE * half) / share))) /
-					18.0;
+			const double mean = mean_between(m, below, below + volume[k], share, psi); // (exact: Stage 558)
 			energy += kg[k] * mean;
 		}
 		below += volume[k];
@@ -557,8 +579,7 @@ void Simulation::weigh_column(const Column &col, double before, double warmth, d
 // (Stage 428, GAME_SPEC §6 "The head in a column") Each layer's head: what stands over it in its column's field, at its
 // mean depth, over its area. At a height h in a layer of density rho, p(h) = the cells over it, each rho_j (psi(top_j) -
 // psi(floor_j)), and rho (psi(top) - psi(h)); psi the field's work on a kilogram from h down to the floor (column_potential's,
-// so a(depth) = a0 + w2 depth); its mean over the layer's volume by Gauss and Legendre's three points (exact for a
-// cylinder in a linear field). None in a column whose Level is held ideal (V5), nor in a world with no temperatures.
+// so a(depth) = a0 + w2 depth); its mean over the layer's volume exact for the column's shape (`mean_between`). None in a column whose Level is held ideal (V5), nor in a world with no temperatures.
 void Simulation::weigh_heads() {
 	if (!world_.thermal()) {
 		return;
@@ -590,11 +611,7 @@ void Simulation::weigh_heads_of(const Column &col) {
 	}
 	const double top = level ? 0.0 : height_of(m, whole / share);
 	const double a0 = m.field, w2 = m.field_gradient;
-	const auto psi = [&](double v) {
-		const double h = height_of(m, v / share);
-		return w2 != 0.0 ? a0 * h + w2 * (top * h - 0.5 * h * h) : a0 * h;
-	};
-	constexpr double NODE = 0.774596669241483377; // sqrt(3/5)
+	const auto psi = [&](double h) { return w2 != 0.0 ? a0 * h + w2 * (top * h - 0.5 * h * h) : a0 * h; };
 	std::vector<double> under(n, 0.0); // each cell's floor, as the volume under it
 	for (size_t k = n - 1; k-- > 0;) {
 		under[k] = under[k + 1] + volume[k + 1];
@@ -603,18 +620,16 @@ void Simulation::weigh_heads_of(const Column &col) {
 	for (size_t k = 0; k < n; ++k) {
 		const double rho = volume[k] > 0.0 ? kg[k] / volume[k] : 0.0;
 		const double lo = under[k], hi = lo + volume[k];
-		const double at_top = psi(hi);
+		const double at_top = psi(height_of(m, hi / share));
 		if (k > 0) {
 			double head = 0.0;
 			if (!level) {
-				const double mid = lo + 0.5 * volume[k], half = 0.5 * volume[k];
-				const double mean = (5.0 * psi(mid - NODE * half) + 8.0 * psi(mid) + 5.0 * psi(mid + NODE * half)) / 18.0;
-				head = std::max(above + rho * (at_top - mean), 0.0);
+				head = std::max(above + rho * (at_top - mean_between(m, lo, hi, share, psi)), 0.0);
 			}
 			const Refusal set = world_.set_head(col.cells[k], head);
 			CHEM_ASSERT(set == Refusal::None, refusal_text(set));
 		}
-		above += rho * (at_top - psi(lo));
+		above += rho * (at_top - psi(height_of(m, lo / share)));
 	}
 }
 

@@ -382,6 +382,7 @@ struct Ui::Impl {
 			if (of != nullptr && std::string_view(why) != "rollback") {
 				of->procedure_kept.clear(); // (Stage 205: another lab's procedure begins; a resume's is its screen's work's)
 				of->supports.clear(); // (Stage 547: what stands on another bench stands whole)
+				of->lids.clear();
 				of->bench_seen = false;
 				of->landings.clear();
 			}
@@ -1198,6 +1199,16 @@ struct Ui::Impl {
 	void hand_follow(); // the pointer's crossings with something in hand: at the start of every frame, and before the bodies are made
 	double taken_at = -1.0e9; // the clock as what is in hand was taken up from off the bench
 	Rect taken_from; // its box
+	// (Stage 558, GAME_SPEC §12.8, §13 centrifuge) a centrifuge's lid as drawn, raised or let down over LID_S of the screen's
+	// clock about its foot on the housing (the lab's is open or shut at once); by the item
+	static constexpr double LID_S = 0.5;
+	struct Lid {
+		bool open = false;
+		double since = -1.0e9, from = 0.0; // the clock as it was last opened or shut, and how far up it stood (0 to 1)
+		double share(double now) const;
+	};
+	std::map<std::string, Lid> lids;
+	void lids_follow();
 	void supports_follow(); // which are needed now: as hand_follow
 	bool unfolding() const; // whether any of them is on its way
 	// (Stage 61) the supplies' pictures, by what is drawn of each (picture_key); the one being captured apart (its

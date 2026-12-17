@@ -282,4 +282,9 @@ TEST_CASE("pressure: warm water sealed under a cool jar steams into it, and the 
 	CHECK(w.pressure == doctest::Approx(j.pressure).epsilon(1e-7)); // (eight plain rounds: 2e-6 apart; balanced, 3e-9)
 	CHECK(sim.world().amount(jar, builtin::steam).quanta > 0); // its steam came over
 	CHECK(w.temperature < 313.15); // and the water cooled as it made it up
+	// (Stage 561) each balance found in a few measures of the two pressures, where halving down to a quantum took dozens
+	REQUIRE(sim.equalized() > 0);
+	const double measures = static_cast<double>(sim.gaps_measured()) / static_cast<double>(sim.equalized());
+	MESSAGE(sim.equalized() << " balances, " << measures << " measures each");
+	CHECK(measures < 12.0);
 }

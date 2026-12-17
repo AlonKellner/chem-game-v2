@@ -293,6 +293,9 @@ public:
 	uint64_t unsolved() const { return unsolved_; }
 	// (Stage 555) the rounds the solves of settled_reach took: how far a rated reaction goes through the fast equilibria
 	uint64_t reach_rounds() const { return reach_rounds_; }
+	// (Stage 561) how often two sealed cells were brought to one pressure, and the pressures measured for it
+	uint64_t equalized() const { return equalized_; }
+	uint64_t gaps_measured() const { return gaps_measured_; }
 	bool checking() const { return checking_; }
 
 	// The step, in seconds of simulated time (GAME_SPEC §3): the convergence tests' any length; (Stage 115) the game's
@@ -524,7 +527,7 @@ public:
 	// nought, as a loaded lab does. Not state.
 	void clear_counts() {
 		closure_misses_ = closure_nested_ = closure_loaded_ = closure_halved_ = halved_at_step_ = 0;
-		solved_ = unsolved_ = reach_rounds_ = 0;
+		solved_ = unsolved_ = reach_rounds_ = equalized_ = gaps_measured_ = 0;
 	}
 
 	// How far each reaction with a rate law ran in each cell since the tally was
@@ -900,6 +903,7 @@ private:
 	std::vector<size_t> dry_rated_, dry_slot_;
 	uint64_t solved_ = 0, unsolved_ = 0;
 	mutable uint64_t reach_rounds_ = 0;
+	uint64_t equalized_ = 0, gaps_measured_ = 0;
 };
 
 } // namespace chem
