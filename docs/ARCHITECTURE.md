@@ -594,6 +594,11 @@ paragraph: a line break inside one reads as a space.
   `record_waits` (a changed pixel: coloured again in turns, traced again in turns, or stepped now), `moved_stride`;
   `OpticsFrames::moved`, `moved_waiting`, `moved_kept`, held by `check_O42`. A liquid's index held as drawn:
   `OPTICS_BENT_HELD_PX`, `check_O43`. Tests: `test_work.cpp`, `test_rekey.cpp`, `test_column_lab.cpp`.
+- (Stage 550, `docs/TDD_550_A_CLOSE_VIEW_AT_REST.md`) A tile at rest. `optics_scene.hpp`: each square's signature of what is read
+  there (`SQUARES_BASE`, two floats a square; `optics_squares`, at the end of `optics_compose`; `OpticsScene::squares_revision`,
+  another where any speaks), `check_O46`, `OpticsFrames::rest` (the CPU's frames leaving a pixel alone so) and `rested`. The
+  per-pixel source: `squares_told`, `tile_told`, `asks_wait`; the air's bend held to `SHIMMER_MOST` (`shimmer_most`) and the
+  wall of one light about a pixel (`wall_even`; `optics_shimmer_most`, `optics_wall_even`). Tests: `test_rest.cpp`.
 - (Stage 495, `docs/TDD_495_WORK_UNDER_ONE_BUDGET.md`) The per-pixel source: `step_idle` (a step that would leave its
   pixel as it is), `colour_waits`, `colour_turn`, `colour_stride`, `colour_points` (a changed pixel coloured again on
   its tile's turn, the stride and its part of the rays' budget). `optics_scene.hpp` `OpticsFrames::idle`, `turns` (the
@@ -719,6 +724,7 @@ paragraph: a line break inside one reads as a space.
   Stage 484: `cg_ui_frame_detail(ui, frame_ms, cpu_ms, load)` (the next frame's level of the rays' limits; called before `cg_ui_frame_cost`, which leaves the rays' budget as it is while the level is over 0), `cg_ui_ray_limits(ui, &cg_ray_limits)` (the level's five limits, the lifts' tag and their count), `CG_RAY_LEVELS`.
   Stage 511: `cg_ui_set_rays_asked(ui, points, arriving)` (what the pixels asked of the rays' budget some frames before, and whether the view was still arriving; before `cg_ui_frame_detail`).
   Stage 517: `cg_optics_light(history, estimate, pixels)` (a host's own images of the pass held to O45).
+  Stage 550: `cg_optics.squares_revision` (another where a square of the screen says anything changed there).
   Stage 521: `cg_ray_limits.lift_share` (how much of the screen has taken the last lift up, a frame further at each `cg_ui_frame_detail`); while a lift settles its frames are `cg_ui_frame_cost`'s.
   Stage 201: `CG_OPTICS_KEPT_VECS` 59 (a kept beam's walls). Stage 281: 64 (the body a beam's later branch met next). Stage 382: 66 (the gas a beam's middle ray crossed).
   Stage 164: `cg_ui_set_threaded(ui, on, most_ms)` (the lab's steps on a thread of their own: a frame returns and the screen is painted while they run; any other call waits for them first; past the budget they go on to `most_ms` while no call waits) and `cg_ui_waits` (how many calls waited).
@@ -812,6 +818,7 @@ paragraph: a line break inside one reads as a space.
   Stage 521 (`docs/TDD_521_LIFTS_IN_TURNS.md`): a lift taken up tile by tile: `lifts_at` (the per-pixel source: the lifts' tag where a point is, by the share of the screen lifted; a corner's with the first tile it touches), the share in `params.room.x`, which only a view's change reads otherwise; LAB_LIFT_TURNS=0: at once, for timing.
   Stage 534 (`docs/TDD_534_LONE_SLOW_FRAMES.md`): the screen's pool of kept beams made whole at once (LAB_KEPT_WHOLE=0: grown, for timing), a side-by-side screen's grows; the lean pass's colouring counts the frame's own changed pixels (`colour_stride_past`; LAB_FIRST_TURNS=0: not, for timing); `LAB_PASS_TIMES` prints `PK`, `PR` and `PW` lines.
   Stage 537 (`docs/TDD_537_SEEN_CLOSE.md`): a pixel whose own record holds no more waits for its tile's turn before its lean step, and on its turn goes to the full pass's list with none (`LAB_MOVED_TURNS=1`: as Stage 464 left it, after the step; 0: no turns).
+  Stage 550 (`docs/TDD_550_A_CLOSE_VIEW_AT_REST.md`): the screen's pass a tile a group (2 by 32 pixels), `RestBuffer` (binding 27: a tile's signature at rest, the most any of its pixels asks, what they ask together) read by the lean and the corners' passes; the corners' pass left out where `squares_revision` stands (`corners_due`); `LAB_TILE_REST=0`: every pixel looked at, for timing; `LAB_PASS_TIMES` prints `PQ` lines (the tiles at rest).
   Stage 464: a pixel whose own kept record no longer holds (`record_moved`, the step's: its record its own, `head.z` the pixel, whatever shape its rays found) is traced again in turns by the lean pass (`moved_turn`, `turn_of`): at most `MOVED_A_FRAME` 4,096 a frame, by the count of the frame before (the ask buffer's fourth pair, `total[7]`/`total[8]`, binding 9 now nine words; `unsettled()` counts them), each at least one frame in `MOVED_STRIDE_MOST` 4; not a history starting again (its key cleared) nor at a new exposure. `LAB_MOVED_TURNS=0`: none, for timing.
   Stage 253: `LAB_TWICE` asks the source's `OPTICS_TWICE_ASKED` (a study's; bit 256 the parts pass's band read twice).
   Stage 280: `OpticsCompute::set_frame_seconds`: the exposure's step the seconds the host gave the frame (`ChemLab::frame_seconds_`: `delta`, a play's 1/120 s), not the machine's clock between runs; the side passes' and the demo's too.
