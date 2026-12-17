@@ -71,28 +71,53 @@ TEST_CASE("soluble salts: a solution boiled down on a burner is dry at its end, 
 			std::snprintf(b, sizeof b, " [%.1f C %.2f mL %.2f mL]", dish(v).celsius, dish(v).liquid_ml, dish(v).solid_ml);
 			line += b;
 		}
-		MESSAGE(std::string(t.from) << line);
+		INFO(line);
 		const lab::LabView v = l->view();
 		CHECK(dish(v).liquid_ml < 0.05);
 		CHECK(dish(v).solid_ml > 1.0);
 	}
 }
 
-TEST_CASE("soluble salts: a hot potassium nitrate solution grows its crystals as it cools, and holds at last what its curve says (Stage 563)") {
-	const auto l = bench({ { "water", { { "g", 100 } } }, { "potassium_nitrate_aq", { { "g", 80 } } } }, 70, 250);
+TEST_CASE("soluble salts: a hot potassium nitrate solution, stirred over a crystal, cools down its measured curve (Stage 563)") {
+	const auto l = bench({ { "water", { { "g", 100 } } }, { "potassium_nitrate_aq", { { "g", 80 } } }, { "potassium_nitrate", { { "g", 2 }, { "particles", 20000 } } } }, 40, 250);
+	must(*l, { { "do", "stir" }, { "vessel", "dish" }, { "on", true } });
 	std::string line;
-	for (int k = 0; k < 10; ++k) {
+	for (int k = 0; k < 8; ++k) {
 		must(*l, { { "do", "wait" }, { "seconds", 1800 } });
 		const lab::LabView v = l->view();
+		const double molality = mol(dish(v), "nitrate_ion") / (mol(dish(v), "water") * 0.018015);
 		char b[96];
-		std::snprintf(b, sizeof b, " [%.1f C %.3f mol out, %.3f in %.1f mL]", dish(v).celsius, mol(dish(v), "potassium_nitrate"), mol(dish(v), "nitrate_ion"), dish(v).liquid_ml);
+		std::snprintf(b, sizeof b, " [%.1f C %.3f mol out, %.3f mol/kg]", dish(v).celsius, mol(dish(v), "potassium_nitrate"), molality);
 		line += b;
 	}
-	MESSAGE(line);
+	INFO(line);
 	const lab::LabView v = l->view();
 	const double molality = mol(dish(v), "nitrate_ion") / (mol(dish(v), "water") * 0.018015);
-	MESSAGE(molality << " mol/kg at " << dish(v).celsius << " C");
-	CHECK(molality == doctest::Approx(3.1).epsilon(0.1));
+	// (docs/DATA_SOURCES.md: 31.6 g in 100 g of water at 20 C, 45.8 at 30: 3.13 and 4.53 mol/kg)
+	const double curve = 3.13 + (4.53 - 3.13) * (dish(v).celsius - 20.0) / 10.0;
+	CHECK(molality == doctest::Approx(curve).epsilon(0.06));
+}
+
+TEST_CASE("soluble salts: a heap stirred in its water dissolves until the water holds what is measured, and cools it (Stage 563)") {
+	// the molality at 20 C (docs/DATA_SOURCES.md), and how warm the water is after an hour from 25 C at the most
+	const struct {
+		const char *solid, *ion;
+		double g, at_20, warmest;
+	} tried[] = { { "potassium_iodide", "iodide_ion", 200, 8.67, 18.5 }, { "sodium_nitrate", "nitrate_ion", 120, 10.3, 18.0 } };
+	for (const auto &t : tried) {
+		CAPTURE(t.solid);
+		const auto l = bench({ { "water", { { "g", 100 } } }, { t.solid, { { "g", t.g }, { "particles", 50000 } } } }, 25, 1000);
+		must(*l, { { "do", "stir" }, { "vessel", "dish" }, { "on", true } });
+		for (int k = 0; k < 5; ++k) {
+			must(*l, { { "do", "wait" }, { "seconds", 1800 } });
+			if (k == 1) {
+				CHECK(dish(l->view()).celsius < t.warmest);
+			}
+		}
+		const lab::LabView v = l->view();
+		CHECK(mol(dish(v), t.solid) > 0.1);
+		CHECK(mol(dish(v), t.ion) / (mol(dish(v), "water") * 0.018015) == doctest::Approx(t.at_20).epsilon(0.03));
+	}
 }
 
 TEST_CASE("soluble salts: iodine hardly goes into water, and goes into potassium iodide as triiodide within minutes, not at once (Stage 563)") {
@@ -113,16 +138,22 @@ TEST_CASE("soluble salts: iodine hardly goes into water, and goes into potassium
 			std::snprintf(b, sizeof b, " [%.3f mmol in, %.3f left]", held[iodide ? 1 : 0] * 1e3, mol(dish(v), "iodine") * 1e3);
 			line += b;
 		}
-		MESSAGE(std::string(iodide ? "iodide" : "water") << line);
+		INFO(std::string(iodide ? "iodide" : "water") << line);
+		CHECK(mol(dish(l->view()), "iodine") > 0.0); // (not at once, nor all of it)
 	}
 	CHECK(held[1] > 10.0 * held[0]);
 }
 
 TEST_CASE("soluble salts: a metal's sulfate makes water a little acid, the more its ion lets a proton go (Stage 563)") {
+	double before = 7.0;
 	for (const char *from : { "magnesium_sulfate_aq", "manganese_sulfate_aq", "nickel_sulfate_aq", "iron_ii_sulfate_aq", "zinc_sulfate_aq", "copper_sulfate_aq" }) {
 		const auto l = bench({ { "water", { { "g", 100 } } }, { from, { { "mol", 0.01 } } } }, 25, 250);
 		must(*l, { { "do", "wait" }, { "seconds", 1 } });
 		const lab::LabView v = l->view();
-		MESSAGE(std::string(from) << " pH " << dish(v).ph.value_or(-1));
+		CAPTURE(from);
+		const double ph = dish(v).ph.value_or(99.0);
+		CHECK(ph < before);
+		CHECK(ph > 4.5);
+		before = ph;
 	}
 }

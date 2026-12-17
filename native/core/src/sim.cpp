@@ -51,6 +51,7 @@ void Simulation::take_reactions(std::vector<Reaction> reactions) {
 	equilibria_.clear();
 	dry_rated_.clear();
 	dry_slot_.clear();
+	boils_.clear();
 	dry_solver_ = EquilibriumSolver();
 	for (Reaction &r : reactions) {
 		if (r.table() != &world_.species()) {
@@ -78,6 +79,12 @@ void Simulation::take_reactions(std::vector<Reaction> reactions) {
 			if (!gas) {
 				dry.push_back(equilibria_[e]);
 				dry_slot_.push_back(reactions_.size() + e);
+			} else if (equilibria_[e].terms().size() == 2) {
+				const bool first = table.species(equilibria_[e].terms()[0].species).phase == Phase::Gas;
+				const SpeciesDef &other = table.species(equilibria_[e].terms()[first ? 1 : 0].species);
+				if (other.phase == Phase::Liquid && other.dissolves && !other.wall) {
+					boils_.push_back(e);
+				}
 			}
 		}
 		for (size_t r = 0; r < reactions_.size(); ++r) {
@@ -1004,6 +1011,103 @@ int64_t Simulation::settled_reach(CellId cell, const Reaction &reaction, bool fo
 		}
 	}
 	return at_least == Held::Yes ? least : 0;
+}
+
+// (Stage 563, GAME_SPEC §8, A solution dried out) A solution at the range's edge whose solvent would leave, and whose salt is
+// not yet past its saturation: a salt more soluble hot than the model can say (potassium nitrate, past 60 mol/kg at 150 C,
+// and it melts at 334), so its last solvent was held, at any heat. The salt and the solvent that held it leave together
+// where the two together gain: an extent x of a crystallization gives back the solvent its ions needed at the edge,
+// n = (K/2 sum nu z^2) / MOST - its own, which the cell's solve boils off. The edge's own first-order condition,
+// A_crystal + n A_boiling > 0, picks the salt and says whether there is anything to take (a film at rest at the edge asks no
+// more than that); of the extents from all of it down by quarters, the most whose settled cell gained entropy and is at the
+// edge still, or dry.
+Settling Simulation::boiled_out(CellId cell, const CellState &state) const {
+	Settling none;
+	const SpeciesTable &table = world_.species();
+	const CellMeta &meta = world_.meta(cell);
+	double boils = 0.0; // the most any solvent gains by leaving, J/mol
+	for (const size_t e : boils_) {
+		const Reaction &r = equilibria_[e];
+		const bool first = table.species(r.terms()[0].species).phase == Phase::Liquid;
+		const Term &liquid = r.terms()[first ? 0 : 1];
+		if (state.amount[static_cast<size_t>(liquid.species.index)] <= 0) {
+			continue;
+		}
+		const AffinityProbe probe(table, state, r.terms(), &meta);
+		double a = 0.0;
+		if (probe.at(0.0, a) && a == a) {
+			a = (liquid.nu < 0 ? a : -a) / static_cast<double>(liquid.nu < 0 ? -liquid.nu : liquid.nu);
+			boils = std::max(boils, a);
+		}
+	}
+	if (!(boils > 0.0)) {
+		return none;
+	}
+	size_t best = reactions_.size();
+	double most_gain = 0.0;
+	for (const size_t r : dry_rated_) {
+		const Reaction &reaction = reactions_[r];
+		if (feasible_extent(state, reaction.terms(), true) == 0) { // (each makes its solid forward)
+			continue;
+		}
+		const double freed = liquid_freed(table, reaction.terms());
+		if (!(freed > 0.0)) {
+			continue;
+		}
+		const AffinityProbe probe(table, state, reaction.terms(), &meta);
+		double a = 0.0;
+		if (!probe.at(0.0, a) || a != a) {
+			continue;
+		}
+		const double gain = a + freed * boils;
+		if (gain > most_gain) {
+			most_gain = gain;
+			best = r;
+		}
+	}
+	if (best == reactions_.size()) {
+		return none;
+	}
+	const Reaction &reaction = reactions_[best];
+	const double before = entropy(table, state, thermal_state(table, state, &meta).temperature, &meta);
+	constexpr int TRIES = 8;
+	int64_t take = feasible_extent(state, reaction.terms(), true);
+	for (int i = 0; i < TRIES && take > 0; ++i, take /= 4) {
+		CellState trial = state;
+		for (const Term &t : reaction.terms()) {
+			const auto at = static_cast<size_t>(t.species.index);
+			const SpeciesDef &def = table.species(t.species);
+			trial.amount[at] += t.nu * take;
+			if (t.nu > 0 && def.phase == Phase::Solid && state.amount[at] == 0) { // new: as its grains
+				const double volume = static_cast<double>(t.nu * take) * MOL_PER_QUANTUM * def.molar_volume;
+				const double grains = def.grain > 0.0 ? volume / (0.5235987755982988 * def.grain * def.grain * def.grain) : 1.0;
+				trial.particles[at] = grains < 1.0 ? 1 : grains < 1e15 ? static_cast<int64_t>(grains) : 1000000000000000;
+			}
+		}
+		Settling settling = solver_.settle(table, trial, &meta);
+		if (!settling.solved) {
+			continue;
+		}
+		if (!settling.moved) {
+			settling.after = trial;
+			settling.extents.clear();
+		}
+		const CellMixtures mixed = cell_mixtures(table, settling.after);
+		if (mixed.liquid > 0.0 && mixed.ionic < DRY_EDGE * MOST_IONIC_STRENGTH) {
+			continue; // (more salt than solvent left for it: the rest of it would dissolve again)
+		}
+		const double gained = entropy(table, settling.after, thermal_state(table, settling.after, &meta).temperature, &meta) - before;
+		if (!(gained > 0.0)) {
+			continue;
+		}
+		for (auto &[at, extent] : settling.extents) {
+			at += reactions_.size();
+		}
+		settling.extents.emplace_back(best, take);
+		settling.moved = true;
+		return settling;
+	}
+	return none;
 }
 
 // (Stage 463, GAME_SPEC §7) A rated reaction that used up a species of its cell took all of it, and asked more: where a
@@ -3433,9 +3537,9 @@ bool Simulation::project(CellId cell) {
 		const CellMeta &m = world_.meta(cell);
 		const bool pressed = m.pressed && m.layer && (m.over != 0.0 || m.cushion > 0.0);
 		if (!thermal(cell).sealed && !pressed) {
-			// a settling taken: its change made, a new solid as its grains, its extents told as the flows (§13.6); `slots`: each
+			// a settling taken: its change made, a new solid as its grains, its extents told as the flows (§13.6); `place`: each
 			// of its solver's reactions' place among the flows
-			const auto take = [&](const Settling &settling, const std::vector<size_t> *slots) {
+			const auto take = [&](const Settling &settling, const auto &place) {
 				std::vector<SpeciesAmount> delta;
 				for (size_t s2 = either_from(settling.after.amount, state.amount, 0); s2 < settling.after.amount.size(); s2 = either_from(settling.after.amount, state.amount, s2 + 1)) {
 					if (settling.after.amount[s2] != state.amount[s2]) {
@@ -3458,7 +3562,7 @@ bool Simulation::project(CellId cell) {
 					}
 				}
 				for (const auto &[reaction, extent] : settling.extents) {
-					flows_.extent[c][slots ? (*slots)[reaction] : reactions_.size() + reaction] += extent;
+					flows_.extent[c][place(reaction)] += extent;
 					flowed(c);
 				}
 				if (met && settle_observer_) {
@@ -3473,6 +3577,8 @@ bool Simulation::project(CellId cell) {
 			// solution is held at the edge with its last solvent, its ions in a film the model cannot say. A cell met at the
 			// edge (one the step's own settling left there) is crystallized first
 			bool moved = false, rest = false;
+			const auto as_fast = [&](size_t reaction) { return reactions_.size() + reaction; };
+			const auto as_dry = [&](size_t reaction) { return dry_slot_[reaction]; };
 			const auto at_edge = [&] {
 				const CellMixtures &mixed = mixtures(cell);
 				return !dry_rated_.empty() && mixed.liquid > 0.0 && mixed.ionic >= DRY_EDGE * MOST_IONIC_STRENGTH;
@@ -3482,7 +3588,7 @@ bool Simulation::project(CellId cell) {
 					return false;
 				}
 				const Settling settling = dry_solver_.settle(table, state, &m);
-				return settling.solved && settling.moved && take(settling, &dry_slot_);
+				return settling.solved && settling.moved && take(settling, as_dry);
 			};
 			moved = dry();
 			bool answered = true;
@@ -3498,12 +3604,16 @@ bool Simulation::project(CellId cell) {
 					break;
 				}
 				++solved_;
-				const bool took = settling.moved && take(settling, nullptr);
+				const bool took = settling.moved && take(settling, as_fast);
 				moved = moved || took;
 				if (pass + 1 == DRY_PASSES) {
 					break; // (the step's settling ends with a solve: the next step's takes the film on)
 				}
-				const bool crystallized = dry();
+				bool crystallized = dry();
+				if (!crystallized && at_edge()) { // (Stage 563) nothing ready to: the solvent and its salt together
+					const Settling together = boiled_out(cell, state);
+					crystallized = together.solved && take(together, [](size_t place) { return place; });
+				}
 				moved = moved || crystallized;
 				if (!crystallized) {
 					rest = true; // at its balance, and nothing at the edge to crystallize
@@ -3512,7 +3622,7 @@ bool Simulation::project(CellId cell) {
 				// (Stage 555) the dry solve gave back what the solve took, to the quantum (a film of micrograms, a hydrogen
 				// sulfate ion to and fro): every pass left would do the same, the last of them ending with the solve's
 				if (took && met_at && *met_at == state) {
-					take(settling, nullptr);
+					take(settling, as_fast);
 					break;
 				}
 			}

@@ -2174,6 +2174,12 @@ bool strengthens(const SpeciesTable &table, std::span<const Term> terms, bool fo
 	return 0.5 * SOLVENT_MOL_PER_UNIT * d_charges - MOST_IONIC_STRENGTH * d_liquid > 0.0;
 }
 
+double liquid_freed(const SpeciesTable &table, std::span<const Term> terms) {
+	double d_charges = 0.0, d_liquid = 0.0;
+	range_steps(table, terms, true, d_charges, d_liquid);
+	return d_liquid - 0.5 * SOLVENT_MOL_PER_UNIT * d_charges / MOST_IONIC_STRENGTH;
+}
+
 int64_t within_range(const SpeciesTable &table, const CellMixtures &mixtures, std::span<const Term> terms, bool forward, int64_t most) {
 	if (most <= 0 || mixtures.ionic > MOST_IONIC_STRENGTH) {
 		return most;
