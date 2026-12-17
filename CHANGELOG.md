@@ -10,6 +10,54 @@
   - **Nickel's, zinc's, cobalt's, iron(II)'s, manganese's and magnesium's salts make water a little acid**, each by its measured constant.
   - In a pack or the data, a salt is its solubility in one short row, a molecule that dissolves another, an acid its constant.
 
+## 0.566.1 (2026-12-13, Stage 441; every vapour condenses on a cold wall)
+
+- `docs/TDD_441_CONDENSATION.md` (GAME_SPEC §11 Deposits; T-LIQ-17, R-LIQ-13; the user's choices: held then runs,
+  every one by its phase, the room too, beads growing from mist).
+  - **Every vapour by its phase.** Every reaction of one condensed species to its own gas, whatever its law, is a
+    wall's pair (datagen): a vapour deposits on a wall colder than its saturation as the liquid or the solid whose
+    saturation is the least there. Water's dew over 0 C, frost under it; iodine as Stage 425 had it, to the bit.
+    So do the changes of phase Stage 532 makes: ice's, and the solids' of the liquids that freeze.
+  - **The room's air on every outside.** Each ring's outside is a face to the room's 45 % humid air. A 250 mL beaker
+    of ice water takes 89 mg of dew in ten minutes, and the room's air loses as much.
+  - **Held, then runs.** A ring's liquid condensate is held up to some 0.1 mm (Beysens's coverage, caps sliding at
+    0.37 of the capillary length: water's 108 g/m^2, its beads 1 mm). The rest runs (`run_off`, a step part before
+    the settling): from an inside into its vessel; from an outside into what it stands in, or to the bench's puddle.
+    A ring's condensate is on the side whose gas holds the more of its vapour, and only that side gives it back.
+  - **Drawn as drops that refract.** Dew and a hot vessel's steam are one texture the pass makes at each place
+    (`lab/coat.hpp`): drops on a nested lattice of octaves that grow, meet and merge into fewer, larger ones,
+    continuous in the depth, each a lens that turns the light from behind (an ellipse as the glass shows it, white at
+    its rim), the larger drawn over the smaller. Under a pixel, a mist. Steam lies only over its liquid's top. Frost
+    is a texture of six-armed ice crystals that let light through and turn it at their edges.
+  - **The experiment "Dew, frost and a steamed glass"**: ice water sweating, the freezer's ice frosting, hot water's
+    steam on its own walls.
+  - A sealed vessel's sizing memo is saved: a loaded lab no longer sizes it again an ulp apart.
+  - **A vessel in a lit oven** meets the oven's air with its rings, not the room's: a crucible dries in it, its upper
+    rings no longer taking back its steam at the room's temperature.
+  - **Long steps as short.** A gas its own liquid holds gives its walls dew at its fraction as the step's exchange
+    began; the guide leaves the heat its walls draw out of its hidden heat and holds a ring's dew by its face's rate.
+    A dish cooling at 80 C takes 78 steps in two minutes again (195 with the walls' dew counted as unforeseen).
+  - **Two tutorials.** The demo goes on once under 0.1 g of its oxide is left, which its next boil dissolves; the
+    solubility curve's last beaker is heated with its micro-burner wide open.
+  - Records: the pressure session's stoppered flask cools to 70 C in 779 s (1306 s): its steam condenses on its
+    walls. The demo's flask keeps 0.7 g more water; its distillate is 0.5 g more.
+
+## 0.566.0 (2026-12-17, Stage 566; the keyboard plays speed up their long waits)
+
+- `docs/TDD_566_KEYS_WAIT_FASTER.md` (GAME_SPEC §13, an experiment verified by keys). Nothing in the game changes. The test
+  that plays each experiment by keyboard speeds the clock up in a long wait, as a person would: the solubility play passed
+  main's sanitizer limit of 15 minutes since Stage 514.
+
+## 0.564.0 (2026-12-17, Stage 564; the slow single frames of a close view)
+
+- `docs/TDD_564_SLIGHT_MOVES.md` (GAME_SPEC §12.3, §18 O43, O49; T-REN-ZOOM-14, R-GPU-5). The lab is as it was: every digest,
+  record and session.
+  - **The divider's column seen six times closer takes 7.4 ms a frame from 12**, its worst frame 9 from 21. The worst frame of fizz is
+    16 ms from 29, of Charles's flask 14 from 17.
+  - A liquid that bends light a little more or less than it did is taken up by the screen in turns, never more than a pixel from what
+    is there (four in a thin front between two liquids).
+  - A liquid whose colour alone changes has no ray traced again.
+
 ## 0.561.2 (2026-12-17, Stage 553; a close view of what fizzes, boils or dries)
 
 - `docs/TDD_553_A_LEVEL_THAT_MOVES.md` (GAME_SPEC §12.3, §18 O43, O48; T-REN-ZOOM-13, R-GPU-5). The lab is as it was: every digest,

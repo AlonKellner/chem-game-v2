@@ -111,7 +111,8 @@ bool follow_through(Pupil &p, double wait_s, std::string &why, int *played = nul
 // then the card read every half second while the lab is waited on (at most `wait_s` a step); false, with why, as
 // follow_through, and where the clock stands while the step waits.
 bool play_as_person(Pupil &p, double wait_s, std::string &why, int *played = nullptr, const std::function<void(int step, const std::string &title)> &passed = {});
-// (Stage 288) the same by keys alone: each gesture its keyboard twin (Pupil::keys), a paused clock played on by keys
+// (Stage 288) the same by keys alone: each gesture its keyboard twin (Pupil::keys), a paused clock played on by keys;
+// (Stage 566) and in a long wait the clock sped up by keys (past a minute of the lab's 10x, past five 60x), as it was again after it
 bool play_by_keys(Pupil &p, double wait_s, std::string &why, int *played = nullptr, const std::function<void(int step, const std::string &title)> &passed = {});
 
 enum class VerifyMode { Strict, Person, Free, Keys }; // (Stage 288: Keys)

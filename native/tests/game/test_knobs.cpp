@@ -287,12 +287,13 @@ TEST_CASE("knobs: with glass bursting off, a capped bottle heated holds past its
 	ok(*l, R"({"do": "heat", "burner": "burner", "vessel": "bottle"})");
 	ok(*l, R"({"do": "valve", "burner": "burner", "to": 1})");
 	double highest = 0.0;
-	for (int s = 0; s < 120 && highest < 450.0; ++s) {
+	// (Stage 441: its steam held by its cooler upper walls, where it condenses: some 440 kPa at full flame, not more)
+	for (int s = 0; s < 120 && highest < 420.0; ++s) {
 		ok(*l, R"({"do": "wait", "seconds": 15})");
 		highest = std::max(highest, item(*l, "bottle").pressure_kpa);
 	}
 	MESSAGE("the capped bottle held to " << highest << " kPa (its glass bursts past 401 kPa)");
-	CHECK(highest > 450.0);
+	CHECK(highest > 420.0);
 	CHECK_FALSE(item(*l, "bottle").burst);
 	CHECK(item(*l, "bottle").sealed);
 	// its knob on again: past its burst, it gives way at the next step

@@ -294,6 +294,7 @@ state::SavedLab saved_of(const Lab::Impl &m) {
 	out.flows = m.sim->flows();
 	out.extent = out.flows.extents();
 	out.bubbling = m.sim->bubbling(); // (Stage 202)
+	out.sized = m.sim->sized_tops(); // (Stage 441)
 	return out;
 }
 
@@ -720,6 +721,7 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 	if (!top.bubbling.empty()) { // (Stage 202: D2)
 		impl->sim->restore_bubbling(std::move(top.bubbling));
 	}
+	impl->sim->restore_sized(top.sized); // (Stage 441: before anything touches its cells)
 	for (state::SavedTubing &st : stage.tubings) { // (Stage 97) glass tubing: each tube made again of its cells and edges
 		Impl::Tubing t = std::move(st.tubing);
 		std::vector<CellId> row;

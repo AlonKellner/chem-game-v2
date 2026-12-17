@@ -335,6 +335,8 @@ void add_phase_changes(const Files &files, TableSet &set) {
 		row.id = set.species[static_cast<size_t>(named < 0 ? from : named)].id + ending;
 		row.terms = { chem::Term{ chem::SpeciesId{ from }, -1 }, chem::Term{ chem::SpeciesId{ to }, 1 } };
 		row.kinetics = kinetics;
+		// (Stage 441, GAME_SPEC §11 "Deposits") a vapour's change deposits on a cold wall, as a listed one's does
+		row.kinetics.walls = set.species[static_cast<size_t>(to)].phase->phase == chem::Phase::Gas;
 		row.notice_says = std::move(says);
 		row.explain = std::move(explain);
 		row.family = true;

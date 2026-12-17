@@ -105,6 +105,13 @@ runs, where each stage alone has 4 to 10. The scene says -1 where the scene befo
 that is 0, the visible's tag of a vessel with nothing behind it, and its glass kept the visible's rays. None is now a value no tag
 has (`NONE_STOOD`): 4 pixels. Held by "the view turned to the infrared and back" (O12 at each turn), which fails without it.
 
+**A coat that grows (Stage 441).** A coat's drops and crystals turn the rays that cross it, but a coat's shape tag had
+its rectangle alone: one that grew within it left the beams through it as they were. On Stage 441 nothing showed it,
+since some other coat's rectangle moved at the same step and every beam that might reach it was traced again; with the
+rays' flights kept (§3) only those beams are, and `kept: through Le Chatelier's tubes in their bath` found a stale beam
+at nearly every check (GitHub, the two stages merged). A coat's shape tag now has its block: the beams that fly through
+it are traced again as it grows, and the others stand.
+
 ## 6. The A/B
 
 A player's governed frame on the M3 Pro, `tools/census.py`'s plays (a minute of a person at each experiment) against main with

@@ -884,6 +884,15 @@ bool play_as_person(Pupil &p, double wait_s, std::string &why, int *played, cons
 	return true;
 }
 
+// (Stage 566) the clock set by keys to a speed, as its slider's
+bool clock_to(Pupil &p, double speed, std::string &why) {
+	TutorialGesture g;
+	char what[32];
+	std::snprintf(what, sizeof what, "speed:%g", speed);
+	g.what = what;
+	return p.keys(g, why);
+}
+
 bool play_by_keys(Pupil &p, double wait_s, std::string &why, int *played, const std::function<void(int step, const std::string &title)> &passed) {
 	const int steps = p.tutorial().steps;
 	int made = 0;
@@ -912,6 +921,12 @@ bool play_by_keys(Pupil &p, double wait_s, std::string &why, int *played, const 
 			}
 		}
 		const int64_t limit = p.wait_until(wait_s);
+		// (Stage 566) a long wait's clock sped up by keys, as a person's is, and set back after it: past a minute of the
+		// lab's to 10x, past five to 60x
+		constexpr double LONG_WAITS[][2] = { { 60.0, 10.0 }, { 300.0, 60.0 } }; // (s, the speed)
+		const double speed = p.ui->speed();
+		const int64_t began = p.ui->lab().ticks();
+		bool sped = false;
 		while (p.tutorial().step == step && p.tutorial().state == TutorialView::Running) {
 			if (p.stop != nullptr && p.stop->load()) {
 				why = "stopped";
@@ -920,6 +935,20 @@ bool play_by_keys(Pupil &p, double wait_s, std::string &why, int *played, const 
 			if (p.ui->lab().ticks() >= limit) {
 				why = "waited too long on " + at;
 				return false;
+			}
+			double faster = p.ui->speed();
+			for (const auto &[seconds, at_least] : LONG_WAITS) {
+				faster = p.ui->lab().ticks() - began >= static_cast<int64_t>(seconds * TICKS_PER_SECOND) ? std::max(faster, at_least) : faster;
+			}
+			if (faster > p.ui->speed() && !p.ui->paused()) {
+				const double was = p.ui->speed();
+				if (!clock_to(p, faster, why)) {
+					return false;
+				}
+				sped = sped || p.ui->speed() != was;
+				if (p.ui->speed() != was) {
+					continue; // (no faster than the file allows: on at what it has)
+				}
 			}
 			p.frame(0.75);
 			if (std::getenv("CHEM_KEYS_TRACE") != nullptr) {
@@ -941,6 +970,9 @@ bool play_by_keys(Pupil &p, double wait_s, std::string &why, int *played, const 
 				why = at + ": the clock stands, waiting for a gesture its gestures did not make; " + p.ui->message();
 				return false;
 			}
+		}
+		if (sped && p.tutorial().state == TutorialView::Running && !clock_to(p, speed, why)) {
+			return false;
 		}
 		if (p.tutorial().state == TutorialView::Failed) {
 			why = at + ": " + p.tutorial().failure;

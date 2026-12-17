@@ -334,6 +334,11 @@ public:
 	// it, and a loaded lab's first step stirs its surfaces as the lab it was saved from would have.
 	const std::vector<double> &bubbling() const { return bubbling_; }
 	void restore_bubbling(std::vector<double> bubbling) { bubbling_ = std::move(bubbling); }
+	// (Stage 441, GAME_SPEC §4.5) the sealed vessels sized as they stand, by their tops' cells: state, as the remainders
+	// are. Sizing a vessel again from what its sizing left may move its top by a bit, so a lab skips one sized already;
+	// a save holds which, and a loaded lab skips where the lab it was saved from would have
+	std::vector<int32_t> sized_tops() const;
+	void restore_sized(const std::vector<int32_t> &tops);
 	static uint64_t carry_key(Process process, int32_t edge, int32_t species) {
 		return (static_cast<uint64_t>(process) << 56) | (static_cast<uint64_t>(static_cast<uint32_t>(edge) & 0xffffffu) << 24) | (static_cast<uint64_t>(species) & 0xffffffu);
 	}
@@ -658,10 +663,18 @@ private:
 	// (Stage 425, GAME_SPEC §11 "Deposits") each gas of a reaction that deposits on walls, down its fraction's difference
 	// from its saturation at each wall's temperature, along each wall's face to it (Edge::deposit): made the wall's solid
 	// where it is over it, the wall's deposit sublimed back where it is under it; a gas's walls relaxed together, from the
-	// gas as the part began (part of the Exchange)
-	void deposit_on_walls();
+	// gas as the part began (part of the Exchange); (Stage 441) a gas its own liquid holds, at its fraction as the
+	// Exchange began (`started`: the mouths' cells then)
+	void deposit_on_walls(const std::map<int32_t, CellState> &started);
 	// (Stage 425) a wall's cell: one with a face to a gas (Edge::deposit, its `a`)
 	bool wall_face(CellId cell) const;
+	// (Stage 441) the cells that are walls' faces as settle_cells began (their equilibria are their faces': a wall's cell
+	// holds no gas, so its condensate changes phase only across its face)
+	void mark_faces();
+	void run_off();
+	double spill_out(CellId cell, double excess, double kelvin, CellId into, std::vector<int32_t> &spilled);
+	std::vector<char> faces_;
+	std::vector<double> stood_; // K, by cell: what each wall's gas stood at as the step began (0: none); no state
 	void pump_gases(); // (Stage 101) each pump's sweep of its a's gas into its b, its work the mains'
 	void feed_flames(); // (Stage 514) each gas burner's gas, burned in its flame's zone as it comes
 	void overflow();
@@ -781,6 +794,13 @@ private:
 	void remap_rated(const std::vector<std::string> &was_rated, const std::vector<std::string> &was_fast); // (Stage 386)
 	std::vector<Reaction> reactions_; // with a rate law
 	std::vector<Reaction> equilibria_; // of the equilibrium law
+	// (Stage 441) every pair of a condensed species and its own gas (Kinetics::walls), whatever its law: what a wall's face
+	// trades (deposit_on_walls)
+	std::vector<Reaction> walls_;
+	// (Stage 525's rule, GAME_SPEC §19) them by vapour, in the species' order, each with its pairs' places in walls_; and by
+	// species (a vapour, a condensed one) the places in wall_groups_ that name it: what a gas or its walls hold is asked, no other
+	std::vector<std::pair<int32_t, std::vector<int32_t>>> wall_groups_;
+	std::vector<std::vector<int32_t>> wall_groups_of_;
 	std::vector<int> seen_; // project()'s scratch: the cell's version at each equilibrium's last probe
 	// (Stage 525, GAME_SPEC §19 "Cost by what a cell holds") the two lists by species (chem/reaction_index.hpp)
 	void index_reactions();

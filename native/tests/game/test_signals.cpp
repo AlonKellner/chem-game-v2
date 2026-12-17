@@ -432,7 +432,7 @@ TEST_CASE("signals: a monitor rigged to the valve closes the burner at 10 g of w
 	CHECK(item(v, "burner").valve == 0.0); // closed by the rig the step the water went below 10 g
 	double water = 0.0;
 	for (const lab::SubstanceView &s : item(v, "flask").contents) {
-		water += s.species == "water" ? s.g : 0.0;
+		water += s.species == "water" && !s.wall ? s.g : 0.0; // (Stage 441: its contents', as the monitor reads it, not its walls' dew)
 	}
 	CHECK(water < 10.0);
 	CHECK(water > 9.9);
