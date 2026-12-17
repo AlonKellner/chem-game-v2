@@ -99,6 +99,6 @@ torricelli, bell_jar and magnesium_oxide beyond it (§4), approved by the user (
 | P2 | The solve without its liquid | done |
 | P3 | What stands in a vessel | done |
 | P4 | Tests | done |
-| P5 | Every experiment against its record on Linux; ASan; the gate | running |
-| P6 | Records | to do |
-| P7 | The user's sign-off | to do |
+| P5 | Every experiment against its record on Linux; ASan (every shard); the gate | done |
+| P6 | Records: eight experiments, the demo's session; no time or pace moved; bell_jar's shares measured on main after the land | done |
+| P7 | The user's sign-off | signed off 2026-12-17, with the three records beyond their resolution |
