@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## 0.561.0 (2026-12-17, Stage 561; sealed vessels cost less)
+
+- `docs/TDD_561_SEALED_PAIRS.md` (GAME_SPEC §6, §10). The lab is as it was: every digest, record and session.
+  - **The bell jar takes 40 % less computing, Torricelli 16 %, the vacuum pump 6 %.**
+  - Two sealed vessels' common pressure is found in five or six measures, where it took thirty.
+  - A solution's volume of mixing is kept for the same solution, where each measure worked it out again.
+
 ## 0.558.0 (2026-12-17, Stage 558; a solution spun to its gradient: sugar weighed, ethanol rising)
 
 - `docs/TDD_558_SPUN_SOLUTIONS.md` (GAME_SPEC §6 What is dissolved in a field, §12.3 A solution's index, §13 The notebook, §20;
