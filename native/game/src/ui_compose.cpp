@@ -185,6 +185,29 @@ double Ui::Impl::Support::share(double now) const {
 	return from + ((wanted ? 1.0 : 0.0) - from) * e;
 }
 
+// (Stage 558) how far up a centrifuge's lid stands now: as a support's share
+double Ui::Impl::Lid::share(double now) const {
+	const double u = std::clamp((now - since) / LID_S, 0.0, 1.0), e = u * u * (3.0 - 2.0 * u);
+	return from + ((open ? 1.0 : 0.0) - from) * e;
+}
+
+auto Ui::Impl::lids_follow() -> void {
+	std::set<std::string> here;
+	for (const ItemView &v : view.items) {
+		if (v.kind.find("centrifuge") == std::string::npos) {
+			continue;
+		}
+		here.insert(v.id);
+		const auto at = lids.find(v.id);
+		if (at == lids.end()) { // (first seen: where it stands)
+			lids[v.id] = Lid{ v.spin.lid_open, -1.0e9, v.spin.lid_open ? 1.0 : 0.0 };
+		} else if (at->second.open != v.spin.lid_open) { // (turned round half way: back from there)
+			at->second = Lid{ v.spin.lid_open, clock, at->second.share(clock) };
+		}
+	}
+	std::erase_if(lids, [&here](const auto &l) { return here.count(l.first) == 0; });
+}
+
 // (Stage 547) the scale what is in hand is drawn at, and when the pointer took it between the panels and the bench
 float Ui::Impl::hand_scale() const {
 	const double u = std::clamp((clock - hand_since) / HAND_S, 0.0, 1.0), e = u * u * (3.0 - 2.0 * u);
@@ -300,6 +323,7 @@ auto Ui::Impl::supports_follow() -> void {
 		needed.insert(key);
 		wants(key, s);
 	}
+	lids_follow();
 	bench_seen = true;
 	for (auto at = supports.begin(); at != supports.end();) {
 		Support &s = at->second;
@@ -313,7 +337,8 @@ auto Ui::Impl::supports_follow() -> void {
 }
 
 bool Ui::Impl::unfolding() const {
-	return (drag >= 0 && clock - taken_at < UNFOLD_S) || !landings.empty() || std::any_of(supports.begin(), supports.end(), [this](const auto &s) { return clock - s.second.since < UNFOLD_S; });
+	return (drag >= 0 && clock - taken_at < UNFOLD_S) || !landings.empty() || std::any_of(supports.begin(), supports.end(), [this](const auto &s) { return clock - s.second.since < UNFOLD_S; }) ||
+			std::any_of(lids.begin(), lids.end(), [this](const auto &l) { return clock - l.second.since < LID_S; });
 }
 
 auto Ui::Impl::compose() -> void {
@@ -363,19 +388,24 @@ auto Ui::Impl::compose() -> void {
 	const auto flame_bodies = [&](const std::string &who, const ItemView &v, const Rect &r, bool in_hand, double gap, double over_m) -> size_t {
 		const flame_field::Look &look = flame_field::look(flame_kind(v));
 		FlameField &held = flame_fields[v.id];
-		const double param = flame_param(v);
-		if (held.param != param || held.gap != gap || held.hash == 0) {
+		const flame_field::Point param = flame_param(v);
+		if (!(held.param == param) || held.gap != gap || held.hash == 0) {
 			const flame_field::Kind *k = flame_field::kind(flame_kind(v));
 			held.field = k != nullptr ? flame_field::at(*k, param, gap) : flame_field::Field{};
 			held.param = param;
 			held.gap = gap;
 			uint64_t h = 1469598103934665603ULL ^ static_cast<uint64_t>(v.spirit);
-			for (const double x : { param, gap }) {
+			const auto mix = [&h](double x) {
 				unsigned char bits[sizeof x];
 				std::memcpy(bits, &x, sizeof x);
 				for (const unsigned char c : bits) {
 					h = (h ^ c) * 1099511628211ULL;
 				}
+			};
+			mix(param.gas);
+			mix(gap);
+			if (param.air != param.gas) { // (Stage 523)
+				mix(param.air);
 			}
 			held.hash = h | 1u; // (never nought: nought is none)
 			held.moving = false;
@@ -418,7 +448,7 @@ auto Ui::Impl::compose() -> void {
 			// (Stage 319, GAME_SPEC §12.5 Heat shimmer) what its shimmer is drawn by, on its first body: the heat its gas
 			// carries to the room's air (a spirit burner's the lab's account; a Bunsen's its gas burnt, less its light and
 			// the vessel's), its plume rising from the vessel over it as wide as it
-			shimmer::Heat heat = v.spirit ? shimmer::Heat{ v.released_w, v.plume_w, 2.0 * flame::spirit().wick_radius, 0.0 } : shimmer::bunsen_heat(v.valve, table_of(v.table), v.vessel_w);
+			shimmer::Heat heat = v.spirit ? shimmer::Heat{ v.released_w, v.plume_w, 2.0 * flame::spirit().wick_radius, 0.0 } : shimmer::bunsen_heat(flame_param(v), table_of(v.table), v.vessel_w);
 			if (v.gas && v.released_w > 0.0) { // (Stage 514) a Bunsen's as the kernel burned it
 				heat.released_w = v.released_w;
 				heat.plume_w = std::max(v.plume_w, 0.0);
@@ -690,7 +720,7 @@ auto Ui::Impl::compose() -> void {
 			}
 		} else if (v.kind == "burner") {
 			thing(who, "body", OpticsBody::Slab, r, 3.0f * ks, "burner_metal", nullptr, in_hand);
-			if (v.valve > 0.0) {
+			if (v.flame_shows()) { // (Stage 531: none over its mouth where it is down its barrel, or out)
 				// its flame: from a sooty yellow, barely open, to a blue, wide open (Stage 313: its field's, its mantle the body
 				// its metals glow in)
 				const size_t k = flame_bodies(who, v, r, in_hand, flame_gap_m(i), flame_over_m(i));

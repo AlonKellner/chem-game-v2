@@ -564,6 +564,10 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		v.tube = item.tube;
 	}
 	v.valve = item.valve;
+	v.air = item.air_open(); // (Stage 523)
+	v.collared = item.collar >= 0.0;
+	v.struck_back = item.gas.on && item.gas.stands == Item::IN_BARREL; // (Stage 531)
+	v.blown_out = item.gas.on && item.gas.stands == Item::OUT;
 	v.flame_load = item.flame_load; // (Stage 82)
 	v.lamp = item.lamp; // (Stage 85)
 	v.oven = item.oven;
@@ -709,6 +713,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			const double liquids = chem::volume_of_mixing(table, cell, kelvin > 0.0 ? kelvin : T0, false);
 			v.liquid_ml += liquids * 1e6;
 			v.solutes_mixing_ml = (chem::volume_of_mixing(table, cell, kelvin > 0.0 ? kelvin : T0, true) - liquids) * 1e6; // (Stage 460)
+			v.liquids_mixing_ml = liquids * 1e6;
 		}
 		// its wall, in its rings (Stage 53): a row of each wall species, as when its glass was in its own cell
 		if (!item.rings.empty()) {
@@ -1141,7 +1146,7 @@ auto Lab::Impl::cloud_into(const Item &x, ItemView &v) const -> void {
 		} else {
 			// methane burnt with the air it takes: CH4 + 2 O2 (+ 7.52 N2) -> CO2 + 2 H2O (+ 7.52 N2)
 			// (Stage 514: as the kernel burned it; a body's, its gas's burning off, what its valve's gas would give)
-			shimmer::Heat heat = shimmer::bunsen_heat(burner.valve, t, vessel_w(burner));
+			shimmer::Heat heat = shimmer::bunsen_heat({ burner.valve, burner.air_open() }, t, vessel_w(burner));
 			if (burner.gas.on && knob_on(burner, knobs::Knob::BurnerGas)) {
 				heat.released_w = released_w(burner.cell);
 				heat.plume_w = heat.released_w > 0.0 ? std::max(edge_w(burner.gas.plume, burner.cell), 0.0) : 0.0; // (shut, what stood in it leaves as it goes out)
@@ -1347,7 +1352,8 @@ auto Lab::Impl::cell_layer(CellId c) const -> LayerView {
 	const CellState &state = world().snapshot_cell(c);
 	l.liquid_ml = liquid_m3(state, volume_kelvin(c)) * 1e6;
 	if (l.liquid_ml > 0.0) { // (Stage 460)
-		l.solutes_mixing_ml = (chem::volume_of_mixing(table(), state, volume_kelvin(c), true) - chem::volume_of_mixing(table(), state, volume_kelvin(c), false)) * 1e6;
+		l.liquids_mixing_ml = chem::volume_of_mixing(table(), state, volume_kelvin(c), false) * 1e6;
+		l.solutes_mixing_ml = chem::volume_of_mixing(table(), state, volume_kelvin(c), true) * 1e6 - l.liquids_mixing_ml;
 	}
 	l.solid_ml = solid_m3(state) * 1e6;
 	l.celsius = kelvin(c) - 273.15;
@@ -1524,6 +1530,7 @@ auto Lab::Impl::fronts_into(const Item &x, ItemView &v) const -> void {
 			LayerView slab = l;
 			slab.liquid_ml *= part;
 			slab.solutes_mixing_ml *= part;
+			slab.liquids_mixing_ml *= part;
 			slab.solid_ml = foot ? l.solid_ml : 0.0;
 			slab.off_ml = foot ? l.off_ml : 0.0;
 			slab.apart = foot && l.apart;

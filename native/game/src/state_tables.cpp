@@ -318,6 +318,7 @@ Record<Item> make_item_record() {
 		};
 		f.push_back(std::move(gas));
 	}
+	f.push_back(whole<Item>("gas_stands", IN(gas.stands)).when([](const Item &x) { return x.gas.stands != 0; }).since(531)); // (Stage 531) a flame struck back or out
 	f.push_back(tuple<Item>("gas_heat", { num<Item>("released", IN(gas.released_j)), num<Item>("vessel", IN(gas.vessel_j)), num<Item>("plume", IN(gas.plume_j)),
 										num<Item>("light", IN(gas.light_j)) })
 			.when([](const Item &x) { return x.gas.released_j != 0.0 || x.gas.vessel_j != 0.0 || x.gas.plume_j != 0.0 || x.gas.light_j != 0.0; })
@@ -330,6 +331,7 @@ Record<Item> make_item_record() {
 			.since(302)
 			.not_digested());
 	f.push_back(flame_load());
+	f.push_back(num<Item>("collar", ITEM(collar)).when([](const Item &x) { return x.collar >= 0.0; })); // (Stage 523) a Bunsen's air set apart from its gas
 
 	// out of the world (Stage 61); poured (Stage 47); standing in a vessel (Stage 71); its wall (Stage 53)
 	f.push_back(truth<Item>("retired", ITEM(retired)).since(61));
