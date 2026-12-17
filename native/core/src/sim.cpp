@@ -4171,9 +4171,51 @@ bool Simulation::equalize(CellId cell, CellId up, EdgeId edge, double wanted, in
 	};
 	double lo = 0.0, hi = 1.0;
 	share(hi);
-	if (gap_of() >= 0.0) {
+	const double gap_at_all = gap_of();
+	if (gap_at_all >= 0.0) {
 		lo = hi;
 	} else {
+		// (Stage 561) The gap falls as the share grows, near enough in a straight line: a secant between its ends finds
+		// where it turns in a few measures, and one on either side, two quanta off, leaves the halvings below nothing to
+		// measure but what lies between. They go as they went, to the same share: a share at or under one whose gap was
+		// nought or over has such a gap, and one at or past a share under it is under it.
+		double known_lo = 0.0, known_hi = 1.0; // (known_lo: nought until one is measured)
+		{
+			int64_t most = 0;
+			for (const SpeciesAmount &x : amounts) {
+				most = std::max(most, x.amount.quanta);
+			}
+			double gap_lo = out ? a.pressure - b.pressure : b.pressure - a.pressure, gap_hi = gap_at_all;
+			const double quantum = most > 0 ? 1.0 / static_cast<double>(most) : 1.0;
+			const auto measure = [&](double f) {
+				share(f);
+				const double gap = gap_of();
+				if (gap >= 0.0) {
+					known_lo = f;
+					gap_lo = gap;
+				} else {
+					known_hi = f;
+					gap_hi = gap;
+				}
+				return gap;
+			};
+			constexpr int SECANTS = 8;
+			for (int i = 0; i < SECANTS && known_hi - known_lo > 4.0 * quantum && gap_lo > gap_hi; ++i) {
+				const double at = known_lo + (known_hi - known_lo) * (gap_lo / (gap_lo - gap_hi)), off = 2.0 * quantum;
+				const double under = at - off, over = at + off;
+				const double was_lo = known_lo, was_hi = known_hi;
+				if (under > known_lo && under < known_hi) {
+					measure(under);
+				}
+				if (over > known_lo && over < known_hi) {
+					measure(over);
+				}
+				if (known_lo == was_lo && known_hi == was_hi) {
+					break;
+				}
+			}
+			share(hi);
+		}
 		// (Stage 438) What runs is whole quanta, each a gas's amount times the share rounded down: never fewer as the
 		// share grows. So a share whose quanta are an end's has that end's gap, measured again by nothing; and once the
 		// two ends' quanta are one, every share between them runs those, and the halving is done. The same share as
@@ -4200,7 +4242,7 @@ bool Simulation::equalize(CellId cell, CellId up, EdgeId edge, double wanted, in
 				hi = middle;
 			} else if (lo_measured && same(amounts, at_lo)) {
 				lo = middle;
-			} else if (gap_of() >= 0.0) {
+			} else if (middle <= known_lo || (middle < known_hi && gap_of() >= 0.0)) {
 				lo = middle;
 				at_lo = amounts;
 				lo_measured = true;
