@@ -594,6 +594,11 @@ paragraph: a line break inside one reads as a space.
   `record_waits` (a changed pixel: coloured again in turns, traced again in turns, or stepped now), `moved_stride`;
   `OpticsFrames::moved`, `moved_waiting`, `moved_kept`, held by `check_O42`. A liquid's index held as drawn:
   `OPTICS_BENT_HELD_PX`, `check_O43`. Tests: `test_work.cpp`, `test_rekey.cpp`, `test_column_lab.cpp`.
+- (Stage 553, `docs/TDD_553_A_LEVEL_THAT_MOVES.md`) A level that moves. `optics_scene.hpp`: `LAY_BASE` (each body's signature as the
+  scene before had it, where only what lies in it moved, then its surroundings'; -1: more did), `OpticsScene::lays`, `lay_looks`,
+  `OpticsFrames::lay`, `laid`, `went_on_fresh`, `check_O48`. `src/optics_scene.cpp`: `bands_alike`, `glow_most`, `glows_alike`,
+  `temps_alike`, `steam_alike` (what is drawn as it was, beside `seen_alike`), held by `check_O43`. The per-pixel source:
+  `lay_stood`, `record_lies`, `record_lit`, `Path::key_lay` (`OPTICS_LAY`; the host's `LAB_LAY`). Tests: `test_lay.cpp`.
 - (Stage 550, `docs/TDD_550_A_CLOSE_VIEW_AT_REST.md`) A tile at rest. `optics_scene.hpp`: each square's signature of what is read
   there (`SQUARES_BASE`, two floats a square; `optics_squares`, at the end of `optics_compose`; `OpticsScene::squares_revision`,
   another where any speaks), `check_O46`, `OpticsFrames::rest` (the CPU's frames leaving a pixel alone so) and `rested`. The
