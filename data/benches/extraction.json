@@ -11,15 +11,15 @@
 		{"id": "pipette", "kind": "vessel", "glassware": "pipette", "volume_ml": 25, "wall": "glass", "wall_g": 20, "at": [10, 18], "label": "25 mL pipette"},
 		{"id": "flask_1", "kind": "vessel", "glassware": "conical_flask", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [13, 23], "label": "flask 1"},
 		{"id": "flask_2", "kind": "vessel", "glassware": "conical_flask", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [17, 23], "label": "flask 2"},
-		{"id": "funnel_1", "kind": "vessel", "glassware": "separating_funnel", "volume_ml": 250, "wall": "glass", "wall_g": 180, "at": [22, 19], "label": "funnel 1: one portion"},
-		{"id": "stopper_1", "kind": "stopper", "at": [22, 27], "label": "funnel 1's stopper", "wall": "latex", "wall_g": 8, "hold_n": 30, "loss": 0.1},
+		{"id": "funnel_1", "kind": "vessel", "glassware": "separating_funnel", "volume_ml": 250, "wall": "glass", "wall_g": 180, "at": [21, 19], "label": "funnel 1: one portion"},
+		{"id": "stopper_1", "kind": "stopper", "at": [25, 27], "label": "funnel 1's stopper", "wall": "latex", "wall_g": 8, "hold_n": 30, "loss": 0.1},
 		{"id": "funnel_2", "kind": "vessel", "glassware": "separating_funnel", "volume_ml": 250, "wall": "glass", "wall_g": 180, "at": [28, 19], "label": "funnel 2: the first of two"},
-		{"id": "stopper_2", "kind": "stopper", "at": [28, 27], "label": "funnel 2's stopper", "wall": "latex", "wall_g": 8, "hold_n": 30, "loss": 0.1},
-		{"id": "funnel_3", "kind": "vessel", "glassware": "separating_funnel", "volume_ml": 250, "wall": "glass", "wall_g": 180, "at": [34, 19], "label": "funnel 3: the second of two"},
-		{"id": "stopper_3", "kind": "stopper", "at": [34, 27], "label": "funnel 3's stopper", "wall": "latex", "wall_g": 8, "hold_n": 30, "loss": 0.1},
-		{"id": "beaker_a", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [40, 21], "label": "beaker A: once"},
-		{"id": "beaker_b", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [44, 21], "label": "beaker B: twice"},
-		{"id": "iodine", "kind": "vessel", "glassware": "bottle", "volume_ml": 500, "wall": "glass", "wall_g": 300, "at": [48, 22], "label": "iodine water, 1.00 mmol/kg", "contents": {"water": {"g": 400}, "iodine_aq": {"mol": 0.0004}}},
-		{"id": "oil", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [52, 22], "label": "cyclohexane, an oil", "contents": {"cyclohexane": {"g": 30}}}
+		{"id": "stopper_2", "kind": "stopper", "at": [32, 27], "label": "funnel 2's stopper", "wall": "latex", "wall_g": 8, "hold_n": 30, "loss": 0.1},
+		{"id": "funnel_3", "kind": "vessel", "glassware": "separating_funnel", "volume_ml": 250, "wall": "glass", "wall_g": 180, "at": [35, 19], "label": "funnel 3: the second of two"},
+		{"id": "stopper_3", "kind": "stopper", "at": [39, 27], "label": "funnel 3's stopper", "wall": "latex", "wall_g": 8, "hold_n": 30, "loss": 0.1},
+		{"id": "beaker_a", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [41, 21], "label": "beaker A: once"},
+		{"id": "beaker_b", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [45, 21], "label": "beaker B: twice"},
+		{"id": "iodine", "kind": "vessel", "glassware": "bottle", "volume_ml": 500, "wall": "glass", "wall_g": 300, "at": [49, 22], "label": "iodine water, 1.00 mmol/kg", "contents": {"water": {"g": 400}, "iodine_aq": {"mol": 0.0004}}},
+		{"id": "oil", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [53, 22], "label": "cyclohexane, an oil", "contents": {"cyclohexane": {"g": 30}}}
 	]
 }

@@ -233,7 +233,7 @@
 				{
 					"drag": [
 						"item:stopper_1",
-						"square:22,27"
+						"square:25,27"
 					]
 				}
 			]
@@ -517,7 +517,7 @@
 				{
 					"drag": [
 						"item:stopper_2",
-						"square:28,27"
+						"square:32,27"
 					]
 				}
 			]
@@ -627,15 +627,50 @@
 		},
 		{
 			"part": "2: The second portion",
-			"title": "The water into funnel 3",
-			"text": "Drag beaker B onto funnel 3, set the slider to all of it, and pour.",
+			"title": "Funnel 2 aside",
+			"text": "Pick up funnel 2 and put it back where it stood, with its violet oil.",
 			"checks": [
 				{
-					"text": "the water in funnel 3",
+					"text": "funnel 2 off the beaker",
+					"when": {
+						"not": {
+							"item": "funnel_2",
+							"on": "beaker_b"
+						}
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:funnel_2",
+						"square:28,19"
+					]
+				}
+			]
+		},
+		{
+			"title": "The water into funnel 3",
+			"text": "Drag beaker B onto funnel 3, set the slider to all of it, and pour. Wait while it runs in.",
+			"checks": [
+				{
+					"text": "the water going into funnel 3",
 					"when": {
 						"item": "funnel_3",
 						"species": "water",
-						"above_g": 90
+						"above_g": 20
+					}
+				},
+				{
+					"text": "beaker B empty",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "beaker_b",
+							"what": "condensed_ml"
+						},
+						"compare": "below",
+						"value": 0.5
 					}
 				}
 			],
@@ -801,7 +836,7 @@
 				{
 					"drag": [
 						"item:stopper_3",
-						"square:34,27"
+						"square:39,27"
 					]
 				}
 			]
