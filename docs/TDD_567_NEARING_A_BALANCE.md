@@ -40,6 +40,10 @@ spirit lamp at steps of 1/30 s read 2.4 resolutions off (0.73 now), `alum.20` gr
 at the end of a step that takes it all, 1.7 %. A crucible cooling in a trace of ethanol that burns as its mouth brings it read 0.8 C off in 220
 steps (the test allows 0.2). Such a reaction now goes straight to its end: 0.14 C, in 338 steps.
 
+**Found by the full run** (`freezing_lab.1`): a whole extent past 9e18 quanta was taken as none. A tube of cyclohexane's first crystals asked
+1.5e20 quanta of their growth in a step of 0.2 s (1e18 in the step of 0.16 s it took before), took nothing, and the tube went on cooling to
+-21.7 C, liquid. It is now the most a whole holds, which the cell's feasible extent cuts: frozen in 1,206 steps.
+
 ## 3. Tests
 
 `converge.5` (salt on the ice bath), read at 120, 121, 122, 124 and 150 s: 0.24 of a resolution from steps of 1/120 s (1.43 on Stage 441).

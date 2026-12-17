@@ -1416,7 +1416,9 @@ void Simulation::react(bool again) {
 			if (corrected && total != 0.0 && (total > 0.0) != forward) {
 				total = 0.0;
 			}
-			int64_t whole = total > -9.0e18 && total < 9.0e18 ? static_cast<int64_t>(total) : 0; // toward zero
+			// toward zero; (Stage 567) past what a whole holds, the most it holds that way, which the feasible extent then cuts (it was
+			// nought: a first crystal's growth asked 1.5e20 quanta of a tube of cyclohexane, took none, and it never froze)
+			int64_t whole = total != total ? 0 : total >= 9.0e18 ? INT64_C(9000000000000000000) : total <= -9.0e18 ? -INT64_C(9000000000000000000) : static_cast<int64_t>(total);
 			remainder = total - static_cast<double>(whole);
 			// (Stage 125) a nucleus is a count, its own mass far under a quantum: where the solid is absent its first
 			// nuclei bring its first quantum (the world holds no particles of a solid it has none of)
