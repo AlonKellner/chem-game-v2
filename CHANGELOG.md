@@ -41,7 +41,7 @@
   - **It is a candle's orange** now, not a greenish yellow: hot soot's own light at 1874 K, the temperature measured where
     a methane flame's soot is most.
 
-## Unreleased (2026-12-16, Stage 531; a flame's limits)
+## 0.555.2 (2026-12-16, Stage 531; a flame's limits)
 
 - `docs/TDD_531_A_FLAMES_LIMITS.md` (T-BURN-5, R-BURN-3 in part; GAME_SPEC §7 "A flame's limits", §13 "The Bunsen
   burner", H12). A Bunsen's flame stood at its mouth whatever its gas and air.
@@ -53,7 +53,7 @@
   - Both are warned of and never refused; the knob H12 turns them off. A burner whose air goes with its gas does neither:
     no bench, journal or record moves.
 
-## Unreleased (2026-12-15, Stage 523; a Bunsen's gas and air apart)
+## 0.555.1 (2026-12-15, Stage 523; a Bunsen's gas and air apart)
 
 - `docs/TDD_523_GAS_AND_AIR.md` (T-BURN-4, R-BURN-3 in part; GAME_SPEC §12.5 "Gas and air apart", §13 "The Bunsen
   burner"). One slider opened a Bunsen's gas and its air together.
