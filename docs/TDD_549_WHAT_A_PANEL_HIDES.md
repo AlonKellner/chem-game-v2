@@ -12,7 +12,7 @@ panel.
 | 549.4 | A pixel that lost its record takes its turn (§4) | Done |
 | 549.5 | The tests (§5) | Done |
 | 549.6 | The A/B (§6) | Done |
-| 549.7 | The user's look and sign-off | Asked (2026-12-16) |
+| 549.7 | The user's look and sign-off | Signed off (2026-12-17) |
 
 ## 1. The pool at a close view
 
