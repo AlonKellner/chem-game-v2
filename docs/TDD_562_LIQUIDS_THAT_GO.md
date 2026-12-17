@@ -84,7 +84,7 @@ The demo's session, made again: 354 readings moved, the most by 0.0002 of its re
 
 The experiments', each against its record on Linux, on main at Stages 553 and 554: 91 of 99 as they were. combustion_ideal, combustion,
 demo, dumas and heating_curve moved within their resolution (the most 0.78 of one, the Dumas bath's water, 763.398 to 763.390 g);
-torricelli, bell_jar and magnesium_oxide beyond it (§4). To be made again once approved.
+torricelli, bell_jar and magnesium_oxide beyond it (§4), approved by the user (2026-12-17). All eight are made again on the Mac.
 
 ## 8. Open
 

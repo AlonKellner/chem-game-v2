@@ -6,10 +6,10 @@
 {"digest":"2b563f2a574a26e4f4e2d449ad459258920a5b7baf25c4d93b4e1bcc466bcf65","do":"step 6: The burner under the bath","i":5,"step":8}
 {"digest":"821c1c72d15048a4865348b01cfb5229d77f419dc2e874198c5353ff6b07a4cb","do":"step 7: Stand the flask in the bath","i":6,"step":8}
 {"digest":"821c1c72d15048a4865348b01cfb5229d77f419dc2e874198c5353ff6b07a4cb","do":"step 8: Speed up time","i":7,"step":8}
-{"digest":"90d6e674c18596d45ad05713c976a8baf16cd5cd01a7259b107931d4a075af10","do":"step 9: Until the liquid has gone","i":8,"step":11242}
-{"digest":"c087effe55cee51e5ab6b1ebe3fca355fced03f49037f9f7847a7499c17aae54","do":"step 10: At the bath's temperature","i":9,"step":11323}
-{"digest":"c087effe55cee51e5ab6b1ebe3fca355fced03f49037f9f7847a7499c17aae54","do":"step 11: The vapour's temperature","i":10,"step":11323}
-{"digest":"5db4f39679a5f6cfdbeacad247cfa6e5e0ed7e5c78fb8b321811f5b24d566dad","do":"step 12: Out of the bath","i":11,"step":11323}
-{"digest":"8630659e62c7db99a7585c580ff4065ba134bda36ca0b7e943b4d9fb350b6092","do":"step 13: Cooled","i":12,"step":108074}
-{"digest":"7d2a595c1b78259e24097907025ee6f9cef29a360a5b86b52a517e2915569e32","do":"step 14: Weigh it again","i":13,"step":108074}
-{"digest":"7d2a595c1b78259e24097907025ee6f9cef29a360a5b86b52a517e2915569e32","do":"the report","i":14,"step":108074}
+{"digest":"4c635beaae7165ed0ceae02ce1e1ec934f10a78a89c9691fda3979bce7835157","do":"step 9: Until the liquid has gone","i":8,"step":11242}
+{"digest":"b03fd3f5687d6cd18bc27afa76c9625ecc060cc5fd2fd3543de1780197afa274","do":"step 10: At the bath's temperature","i":9,"step":11324}
+{"digest":"b03fd3f5687d6cd18bc27afa76c9625ecc060cc5fd2fd3543de1780197afa274","do":"step 11: The vapour's temperature","i":10,"step":11324}
+{"digest":"fdef0d4ac9e0b74aac13e380352b8a3a37c181ff087cdba6ceb6cedb79a39b5b","do":"step 12: Out of the bath","i":11,"step":11324}
+{"digest":"9bc569e980702742050b10f0fcce151b8bd8361ed8208016e34141479490b286","do":"step 13: Cooled","i":12,"step":108075}
+{"digest":"39fcb9064e6dcf4ec7dcd2cff0fe44641b43e2e984fcec0066da296ecc1d6fb7","do":"step 14: Weigh it again","i":13,"step":108075}
+{"digest":"39fcb9064e6dcf4ec7dcd2cff0fe44641b43e2e984fcec0066da296ecc1d6fb7","do":"the report","i":14,"step":108075}
