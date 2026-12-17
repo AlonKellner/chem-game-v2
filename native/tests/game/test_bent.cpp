@@ -2,8 +2,8 @@
 // little more or less at every step of the lab. Held here: its index is drawn as it was though its colour is drawn anew; a
 // move of it by less than a pixel is taken up tile by tile, once each, so many pixels a frame (O49), while what is drawn is
 // never further than O43 allows from what is there; a larger one goes at once; two layers a step of their rounding apart are
-// one band, and the edge between two that part is drawn where it was; what floats in a layered liquid is coloured only where
-// it lies. Each check fires on a scene made wrong.
+// one band, and the edge between two that part is drawn where it was (what floats in a
+// layered liquid, coloured only where it lies: test_lay.cpp). Each check fires on a scene made wrong.
 #include "lab/lab.hpp"
 #include "lab/optics_scene.hpp"
 
