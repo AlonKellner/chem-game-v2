@@ -260,6 +260,11 @@ settling runs where it rested.
   before), mixtures 46 % (72 %), fizz 23 %. O48 holds in the three. O48's self-test is the mountain's now: with the rows not
   asked the mountain's and mixtures are caught at once, and fizz, which caught it on main, shows it at no sampled
   pixel here (why was not looked into).
+- **A controlled flask swings further** (`ui.18`, the same train: 62.15 C where one reading was allowed 2 C). Steam condenses
+  on the flask's upper wall, which stands at 53 C (33 on main), and it cools twice as fast: 0.5 C in ten seconds, 0.25 on
+  main. Its burner is lit more often, each time for a step at least, ten seconds at 600x: 59.7 to 62.2 C (60.0 to 61.4),
+  60.7 C in the mean as before; at 60x 60.0 to 60.7 C. The test now reads a hundred minutes more, its mean within 1 C of 60
+  and no moment 2.5 C off (agreed by the user, 2026-12-17).
 
 **A long step past the balance.** Found on the merge with Stage 546 by its own test: haemoglobin spun for 48 hours, whose
 steps grow to 19 hours, broke T2 (the world's entropy down by 8.6e-9 J/K). A liquid holds its gas at its fraction, so its
