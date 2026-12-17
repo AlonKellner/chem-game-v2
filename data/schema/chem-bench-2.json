@@ -1295,8 +1295,34 @@
         "particles": {
           "description": "how many particles (grains, crystals) a solid is in",
           "type": "integer"
+        },
+        "sizes": {
+          "description": "a solid of several grain sizes, one to eight, in place of particles",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/size"
+          }
         }
       },
+      "additionalProperties": false
+    },
+    "size": {
+      "type": "object",
+      "description": "a size",
+      "properties": {
+        "um": {
+          "description": "its grains' diameter [um]",
+          "type": "number"
+        },
+        "share": {
+          "description": "its share of the solid, by weight (the shares as they come to one)",
+          "type": "number"
+        }
+      },
+      "required": [
+        "um",
+        "share"
+      ],
       "additionalProperties": false
     },
     "vessel_s_sides": {

@@ -95,7 +95,8 @@ TEST_CASE("phase family: what it makes stands after all the data lists, each say
 		CHECK_FALSE(set->reactions[r].notice_says.empty());
 	}
 	CHECK(set->species.size() - listed == 5);
-	CHECK(set->reactions.size() - changes == 11);
+	const auto salts = static_cast<size_t>(std::count_if(set->species.begin(), set->species.end(), [](const chemdata::SpeciesRow &r) { return r.dissolves.given; }));
+	CHECK(set->reactions.size() - changes == 11 + salts); // (a precipitation a salt, Stage 539)
 	// measured where it was: cyclohexane's density; estimated where not
 	const chemdata::SpeciesRow *cyclohexane = row_of(*set, "solid_cyclohexane"), *dodecane = row_of(*set, "solid_dodecane");
 	REQUIRE(cyclohexane);
@@ -167,8 +168,15 @@ TEST_CASE("phase family: what the data lists stands: a solid or a change of phas
 	} } });
 	CHECK(change_of(*own, "ice_goes") != nullptr);
 	CHECK(change_of(*own, "ice_sublimation") == nullptr);
-	// and a set with no estimators has what it lists and no more
-	chemdata::Files files = with({});
+	// and a set with no estimators has what it lists and no more (a salt known by its solubility needs the file's laws,
+	// Stage 539: here each is given a thermochemistry)
+	chemdata::Files files = with({ { "species.json", [](json &j) {
+		for (json &row : j.at("species")) {
+			if (row.erase("dissolves") > 0) {
+				row["thermo"] = { { "hf_kj", -1000.0 }, { "cp", 100.0 }, { "s0", 100.0 } };
+			}
+		}
+	} } });
 	const auto read = files.read;
 	files.read = [read](std::string_view asked, std::string &out) { return asked != "estimators.json" && read(asked, out); };
 	std::string why;
