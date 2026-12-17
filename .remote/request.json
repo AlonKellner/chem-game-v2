@@ -1,0 +1,13 @@
+{
+ "asan": true,
+ "branch": "stage-441",
+ "kind": "check",
+ "made": 1797508470,
+ "os_split": {
+  "linux": null
+ },
+ "regex": "chem_tests\\.(cold_deposits|lamm|sedimentation|guided|converge|sweeps?|invariants|diffusion|layers|centrifuge)\\.|lab_tests\\.(centrifuge|ultracentrifuge|condensation|analytical)",
+ "version": 1,
+ "what": "check asan=True regex=chem_tests\\.(cold_deposits|lamm|sedimentation|guided|converge|sweeps?|invariants|diffusion|layers|centrifuge)\\.|lab_tests\\.(centrifuge|ultracentrifuge|condensation|analytical)",
+ "worktree": "stage-441"
+}
