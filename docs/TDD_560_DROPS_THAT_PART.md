@@ -14,7 +14,62 @@ T-SEP-13, part 1 (`docs/roadmap/SEPARATION.md`; R-SEP-3, R-SEP-6). The user's ch
 |---|---|---|
 | 560.1 | Sources: interfacial tensions, drops' sizes by the power put in, a batch's parting measured | Done: `docs/DATA_SOURCES.md` "Drops of one liquid in another" |
 | 560.2 | Spec: the dispersed liquid as a column's state, its drop law, its invariant, the knob `mixing.parting` | Done: GAME_SPEC §6 "Drops" |
-| 560.3 | The kernel and the lab: drops carried, risen, merged; a stirrer's and a shake's power | |
-| 560.4 | The gesture, its key, the cloud drawn by its drops | |
-| 560.5 | `emulsion` (year 1), strict, by hand, free, by keys | |
+| 560.3 | The kernel and the lab: drops carried, risen, merged; a stirrer's and a shake's power | Done (§2) |
+| 560.4 | The gesture, its key, the cloud drawn by its drops | Done (§3, §4) |
+| 560.5 | `emulsion` (year 1), strict, by hand, free, by keys | Done (§5) |
 | 560.6 | Records (the immiscible ones move: the user's approval), docs, the user's look | |
+
+## 1. What a shake does
+
+100 mL cylinder, 50 g of water with copper sulfate, 25 mL of cyclohexane, stoppered; shaken at 1.6 m/s, four times a second
+(10.2 W/kg) unless it says otherwise.
+
+| Shaken | Drops | Clear again after |
+|---|---|---|
+| 5 s | 1.2 mm | 52 s |
+| 5 s, gently | larger | 48 s |
+| 5 s, hard | smaller | 53 s |
+| half a second, hard | larger | 42 s |
+| by the pointer, 40 px each way, 4 a second | 2.5 mm (2.9 W/kg) | |
+
+The boundary on the cylinder's scale climbs at 7.1 mL/s for five seconds, as the drops rise. Then it creeps from 36 to 50 mL over
+forty more, as the crowd under the oil merges. Merging is the slow part: shaken harder, the drops are smaller and yet it
+clears hardly later.
+
+**Held to its source.** Henschke's batch runs: the model's times 108, 140, 170, 210, 272 and 348 s against the measured 100, 140,
+185, 245, 275 and 305, 10 % off at the root of the mean square. One constant, the asymmetry of two drops' film, is fitted to them.
+
+## 2. A film with no temperature (the kernel)
+
+The first oil to clear in a stoppered cylinder is a film 4 µm thick, 1.7 µL. With it T3 failed: the layer had no temperature. Its state
+was right to the last figure, at the pressure where the search for it starts. But the search first tries four times that pressure, and
+there a film has not the energy its vessel's gas would take squeezed so. It gave up. `pressure_root` now takes a shorter
+step, the factor's square root, where there is no state so far off. Where it found a root before it finds the same one, bit for bit.
+
+The experiment played through without a word of this: a session with its invariants checked (`chem_tool run`) is what showed it.
+
+## 3. By hand, by key
+
+- The gesture reads the pointer over 0.6 s, so a vessel carried to and fro is not shaken.
+- S shakes what is in hand or, with nothing in hand, the one vessel chosen. A tutorial's "click" chooses and takes nothing up, and who plays by
+  the keyboard has no hand to move.
+- **A prediction's field kept the keys** after the prediction was made: S, and the clock's `[` and `]`, did nothing in any experiment that
+  opens with one. Fixed.
+
+## 4. The picture
+
+The cloud is a haze by height from its drops' own scattering, with the drops drawn one by one on it (Stage 316's flocs, let rise).
+
+## 5. The experiment
+
+`emulsion`, year 1: predict how much larger the oil's surface is in 1 mm drops (320 times); pour, stopper, log the boundary, shake, let it
+stand; report how fast the clear water climbs and how long it takes to clear. 57 s of the lab's time.
+
+## Open
+
+- **Three liquids** shaken together part at once. One cloudy layer a vessel.
+- **A cloud poured out** parts where it lands.
+- **What is dissolved** is left out of the drops' index: a strong solution's drops would show a little less, or more.
+- **With a solid held up** among the drops the haze takes the solid's colour.
+- **The splash** in the space over a shaken liquid is not drawn.
+- Next: a separating funnel; soap.

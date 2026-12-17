@@ -1,5 +1,19 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-17, Stage 560; oil and water shaken: drops that rise, merge and part)
+
+- `docs/TDD_560_DROPS_THAT_PART.md` (GAME_SPEC §6 Drops, §13 Shaken by hand, §20; T-SEP-13 part 1, R-SEP-3, R-SEP-6).
+  - **Oil and water shaken turn cloudy**, and clear in their own time: the drops rise, crowd under the oil and merge. Harder shaking
+    makes smaller drops. Until now two liquids parted at once, whatever shook them. A hard stirring does it too.
+  - **Shaken by hand:** pick a stoppered vessel up and move it quickly up and down, or press S. An open one says it needs a stopper.
+  - **A new experiment, year 1,** `emulsion`: cyclohexane and a blue solution shaken, the boundary between them read on the
+    cylinder's scale each second.
+  - **A new reading,** "+ boundary": the mark the lowest liquid stands clear up to.
+  - A knob, `mixing.parting` (M10), turned off parts two liquids at once, as before.
+  - **Fixed: keys after a prediction.** Once a prediction was made, its field went on taking every key: the clock's `[` and `]` did
+    nothing for the rest of the experiment.
+  - **Fixed: a film of liquid a few thousandths of a millimetre thick in a closed vessel** could be left with no temperature.
+
 ## Unreleased (2026-12-17, Stage 558; a solution spun to its gradient: sugar weighed, ethanol rising)
 
 - `docs/TDD_558_SPUN_SOLUTIONS.md` (GAME_SPEC §6 What is dissolved in a field, §12.3 A solution's index, §13 The notebook, §20;
