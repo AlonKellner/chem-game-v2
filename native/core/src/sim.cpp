@@ -234,7 +234,10 @@ constexpr double NEARS_ITS_BALANCE = 0.9;
 // nought) that is e^-x; far from it until its last (a burning: half = 1) 1 - x, and nought at its end
 double still_behind(double x, double half) {
 	const double slack = 1.0 / std::clamp(half, 0.5, 1.0) - 1.0; // e^(-alpha / 2)
-	const double alpha = slack > 1e-9 ? -2.0 * log(slack) : 40.0;
+	if (slack < 1e-4) { // (as fast half way there as it began: it goes on until something is used up, none of it left for a slower end)
+		return std::max(1.0 - x, 0.0);
+	}
+	const double alpha = -2.0 * log(slack);
 	if (alpha < 1e-4) {
 		return exp(-x);
 	}
