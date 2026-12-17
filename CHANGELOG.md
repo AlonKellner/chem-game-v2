@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-17, Stage 562; the last of a liquid goes)
+## 0.566.4 (2026-12-17, Stage 562; the last of a liquid goes)
 
 - `docs/TDD_562_LIQUIDS_THAT_GO.md` (GAME_SPEC §6 A vessel's walls, §8 A cell's equilibrium as one solve).
   - **Magnesium oxide takes 74 % less computing, the spirit burner about 30 %, Dumas's flask and Torricelli's tube 11 %.**
