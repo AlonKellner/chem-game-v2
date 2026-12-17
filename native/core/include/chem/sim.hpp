@@ -452,6 +452,7 @@ private:
 	// (and how far each stood behind its balance before the heat: the extent to its affinity's end then, in its
 	// direction's sign; nought for one that took its way there)
 	std::map<uint64_t, int64_t> behind_before_;
+	std::map<uint64_t, double> left_before_; // (Stage 567: what each that neared its balance left of its way there, quanta, signed)
 	std::vector<double> bubbles_next_; // (Stage 92's, gathered over the two passes)
 	std::vector<double> guide_heat_; // (each cell's conducted heat this step, J)
 	std::vector<double> guide_conductance_; // (and its edges' conductance, W/K)
