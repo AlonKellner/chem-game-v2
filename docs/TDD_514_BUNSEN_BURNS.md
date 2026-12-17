@@ -131,7 +131,7 @@ magnesium 6,450 to 5,535), and the time of the CPU is the same.
 **Their pace** (2026-12-16): four experiments take more steps than their record of before the gas burned, and were recorded again. `boiling` and `mountain` heat a sample longer at 10x (566 steps for 501, 369 for 309). At the 100x setting the burner under the vessel is followed closer: `manometer` 83 steps for 48 (its air heats faster), `boiling` 136 for 116, `mountain` 89 for 66, `rate` 39 in its most for 32. Each still runs past 100x there (the slowest of three surveys 138x, the machine shared).
 
 **On main's of 2026-12-16** (Stages 508, 509, 513, 522, 532, 533, 539 merged): the records made again, every experiment done as
-before. Where a reading's shift by this stage differs from the approved one by over its instrument's resolution:
+before, approved by the user (2026-12-17). Where a reading's shift by this stage differs from the approved one by over its instrument's resolution:
 
 | Experiment | Reading | Approved | Now |
 |---|---|---|---|
