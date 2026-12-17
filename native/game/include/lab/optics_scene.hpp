@@ -41,8 +41,11 @@ namespace optics_layout {
 // (Stage 485, GAME_SPEC §11 What floats) Its sixteenth and seventeenth vec4s (SLABS_LIE): the slabs of solids that lie in
 // its liquid off its floor (a cream under its surface, beads on a boundary between its liquids), SLABS_MOST at most, each
 // from a level to a level (cm along up, as the liquid's level; the two alike: none), from the lowest.
-inline constexpr int SHAPE_BLOCK = 17;
-inline constexpr int STRATA_LIE = 40, STRATA_SETS = 44, SURFACE_LIE = 48, SLABS_LIE = 60, SLABS_MOST = 4;
+// (Stage 568, GAME_SPEC §12.3 "Where what lies in it changed") Its eighteenth (ZONES_LIE): what its content changed on and its
+// surroundings' did are each two stretches of rows, its ninth's and tenth's x and y and these: its own second (x, y), its
+// surroundings' second (z, w); a stretch from a row to a lower number is none.
+inline constexpr int SHAPE_BLOCK = 18;
+inline constexpr int STRATA_LIE = 40, STRATA_SETS = 44, SURFACE_LIE = 48, SLABS_LIE = 60, SLABS_MOST = 4, ZONES_LIE = 68;
 // (Stage 83) the head's 39th and 40th numbers (its tenth vec4's z and w): the body's depth (pixels away from the eye
 // from its layer's plane), and the body it stands in, its index and one more; on a body that stands in none, how many
 // stand in it, the bodies after it (three at most), and eight more if its group holds a mirror, negated: -(n + 8 m)
@@ -197,7 +200,11 @@ inline constexpr int BAND_STRIDE = 8, BAND_INDEX_RUNS = 6;
 inline constexpr int MAX_BANDS = 41; // (1 + 8 a band in a row of 401, under HELD_AT: a column holds 32 layers)
 // (Stage 316) a vessel's held-up solids by height, in its own set's BANDS_ROW (vec4 11's w), before its last place, a split's
 inline constexpr int HELD_AT = 336, HELD_SAMPLES = 64;
-static_assert(1 + BAND_STRIDE * MAX_BANDS <= HELD_AT && HELD_AT + HELD_SAMPLES < ROW);
+// (Stage 568, GAME_SPEC §12.3 "What is held up, drawn where it was") Just before them, the row its samples stand from (pixels
+// down the screen: its floor's; FLOCS_DRAWN's w the samples a row from there up): they stay where they are while its level moves. 0:
+// they reach from its floor to its level.
+inline constexpr int HELD_FLOOR = HELD_AT - 1;
+static_assert(1 + BAND_STRIDE * MAX_BANDS <= HELD_FLOOR && HELD_AT + HELD_SAMPLES < ROW);
 // (Stage 476, GAME_SPEC §11 A sediment's strata coloured) a vessel's strata's table, in its own set's TEMPS_ROW after its
 // contents' temperatures: how many parts its sediment is drawn in (0: one, its own set's colour; its level's bands and
 // then its pile), the first of the sets their colours take, each band's top in its lie's frame (cm, as SHAPE_BLOCK's
