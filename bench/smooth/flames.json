@@ -2,63 +2,63 @@
 	"format": "chem-smooth-record/1",
 	"id": "flames",
 	"unresolved": 0,
-	"million_samples": 168,
+	"million_samples": 173,
 	"rows": [
 		{
-			"step": 4,
-			"title": "Sodium",
-			"thing": "sodium",
-			"frames": 2,
-			"eye": 28.4,
-			"tiles": 2
-		},
-		{
-			"step": 4,
-			"title": "Sodium",
+			"step": 5,
+			"title": "Na's line in the notebook",
 			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 30.8,
-			"tiles": 1
+			"eye": 62.0,
+			"tiles": 10
 		},
 		{
-			"step": 7,
-			"title": "Lithium",
-			"thing": "lithium",
-			"frames": 4,
-			"eye": 13.2,
-			"tiles": 2
-		},
-		{
-			"step": 11,
-			"title": "Potassium",
-			"thing": "potassium",
-			"frames": 5,
-			"eye": 7.9,
-			"tiles": 2
-		},
-		{
-			"step": 18,
-			"title": "Strontium",
+			"step": 8,
+			"title": "Li's line in the notebook",
 			"thing": "the screen's own",
-			"frames": 11,
-			"eye": 13.5,
-			"tiles": 2
+			"frames": 1,
+			"eye": 62.0,
+			"tiles": 10
+		},
+		{
+			"step": 12,
+			"title": "K's line in the notebook",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 62.0,
+			"tiles": 4
+		},
+		{
+			"step": 16,
+			"title": "Ca's band in the notebook",
+			"thing": "calcium",
+			"frames": 1,
+			"eye": 36.7,
+			"tiles": 10
+		},
+		{
+			"step": 19,
+			"title": "Sr's band in the notebook",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 61.6,
+			"tiles": 10
 		},
 		{
 			"step": 21,
 			"title": "Barium",
 			"thing": "barium",
-			"frames": 15,
+			"frames": 1,
 			"eye": 18.8,
 			"tiles": 1
 		},
 		{
-			"step": 24,
-			"title": "Copper",
-			"thing": "copper",
-			"frames": 13,
-			"eye": 14.0,
-			"tiles": 2
+			"step": 22,
+			"title": "Ba's band in the notebook",
+			"thing": "barium",
+			"frames": 1,
+			"eye": 26.7,
+			"tiles": 10
 		},
 		{
 			"step": 24,
@@ -69,12 +69,44 @@
 			"tiles": 1
 		},
 		{
+			"step": 25,
+			"title": "Cu's band in the notebook",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 60.5,
+			"tiles": 10
+		},
+		{
+			"step": 28,
+			"title": "The mixture's lines in the notebook",
+			"thing": "mixture",
+			"frames": 1,
+			"eye": 39.6,
+			"tiles": 10
+		},
+		{
+			"step": 31,
+			"title": "The flame clears",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 62.0,
+			"tiles": 10
+		},
+		{
 			"step": 32,
 			"title": "Unknown Y",
 			"thing": "the screen's own",
 			"frames": 2,
 			"eye": 9.3,
 			"tiles": 3
+		},
+		{
+			"step": 33,
+			"title": "The goal",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 62.0,
+			"tiles": 4
 		}
 	]
 }

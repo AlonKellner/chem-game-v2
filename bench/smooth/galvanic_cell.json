@@ -2,31 +2,39 @@
 	"format": "chem-smooth-record/1",
 	"id": "galvanic_cell",
 	"unresolved": 0,
-	"million_samples": 2,
+	"million_samples": 3,
 	"rows": [
+		{
+			"step": 1,
+			"title": "Each rod into its own solution",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 11.7,
+			"tiles": 8
+		},
+		{
+			"step": 2,
+			"title": "The meter's leads",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 19.5,
+			"tiles": 7
+		},
 		{
 			"step": 3,
 			"title": "Join the two solutions",
 			"thing": "the screen's own",
 			"frames": 2,
-			"eye": 37.7,
+			"eye": 37.6,
 			"tiles": 20
 		},
 		{
 			"step": 3,
 			"title": "Join the two solutions",
 			"thing": "zinc_beaker",
-			"frames": 11,
-			"eye": 39.5,
-			"tiles": 3
-		},
-		{
-			"step": 4,
-			"title": "Read it",
-			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 12.4,
-			"tiles": 26
+			"eye": 10.9,
+			"tiles": 1
 		}
 	]
 }

@@ -2,53 +2,37 @@
 	"format": "chem-smooth-record/1",
 	"id": "iodine_clock",
 	"unresolved": 0,
-	"million_samples": 52,
+	"million_samples": 60,
 	"rows": [
 		{
 			"step": 2,
 			"title": "Blank the first spectrophotometer",
-			"thing": "c0",
-			"frames": 11,
-			"eye": 64.6,
-			"tiles": 2
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 89.2,
+			"tiles": 7
 		},
 		{
 			"step": 3,
 			"title": "Blank the second",
-			"thing": "c0",
+			"thing": "the screen's own",
 			"frames": 2,
-			"eye": 64.1,
-			"tiles": 2
-		},
-		{
-			"step": 4,
-			"title": "A and B in the wells, held at 25 C",
-			"thing": "c1",
-			"frames": 1,
-			"eye": 54.2,
-			"tiles": 1
-		},
-		{
-			"step": 4,
-			"title": "A and B in the wells, held at 25 C",
-			"thing": "c2",
-			"frames": 6,
-			"eye": 37.6,
-			"tiles": 3
+			"eye": 89.2,
+			"tiles": 12
 		},
 		{
 			"step": 4,
 			"title": "A and B in the wells, held at 25 C",
 			"thing": "the screen's own",
-			"frames": 10,
-			"eye": 70.2,
-			"tiles": 2
+			"frames": 3,
+			"eye": 89.2,
+			"tiles": 12
 		},
 		{
 			"step": 6,
 			"title": "Run A: pour, start the clock",
 			"thing": "t1",
-			"frames": 9,
+			"frames": 2,
 			"eye": 150.7,
 			"tiles": 10
 		},
@@ -56,7 +40,7 @@
 			"step": 7,
 			"title": "Run B: pour, start the clock",
 			"thing": "t2",
-			"frames": 9,
+			"frames": 2,
 			"eye": 144.9,
 			"tiles": 10
 		},
@@ -71,34 +55,10 @@
 		{
 			"step": 10,
 			"title": "C and D in the wells",
-			"thing": "c1",
-			"frames": 14,
-			"eye": 10.3,
-			"tiles": 2
-		},
-		{
-			"step": 10,
-			"title": "C and D in the wells",
-			"thing": "c3",
-			"frames": 8,
-			"eye": 72.4,
-			"tiles": 3
-		},
-		{
-			"step": 10,
-			"title": "C and D in the wells",
-			"thing": "c4",
-			"frames": 4,
-			"eye": 41.1,
-			"tiles": 1
-		},
-		{
-			"step": 10,
-			"title": "C and D in the wells",
 			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 68.0,
-			"tiles": 2
+			"frames": 4,
+			"eye": 89.2,
+			"tiles": 12
 		},
 		{
 			"step": 11,
@@ -119,8 +79,16 @@
 		{
 			"step": 12,
 			"title": "Run C: pour, start the clock",
+			"thing": "c1",
+			"frames": 1,
+			"eye": 18.4,
+			"tiles": 3
+		},
+		{
+			"step": 12,
+			"title": "Run C: pour, start the clock",
 			"thing": "t3",
-			"frames": 9,
+			"frames": 2,
 			"eye": 151.9,
 			"tiles": 10
 		},
@@ -128,7 +96,7 @@
 			"step": 13,
 			"title": "Run D: pour, start the clock",
 			"thing": "t4",
-			"frames": 29,
+			"frames": 2,
 			"eye": 152.2,
 			"tiles": 9
 		},

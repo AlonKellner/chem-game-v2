@@ -2,23 +2,15 @@
 	"format": "chem-smooth-record/1",
 	"id": "capillary",
 	"unresolved": 0,
-	"million_samples": 1,
+	"million_samples": 3,
 	"rows": [
 		{
 			"step": 2,
 			"title": "Take the beaker away",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 70.0,
-			"tiles": 39
-		},
-		{
-			"step": 2,
-			"title": "Take the beaker away",
 			"thing": "water",
-			"frames": 20,
-			"eye": 51.1,
-			"tiles": 42
+			"frames": 1,
+			"eye": 10.7,
+			"tiles": 35
 		},
 		{
 			"step": 3,
@@ -27,6 +19,14 @@
 			"frames": 1,
 			"eye": 103.5,
 			"tiles": 1
+		},
+		{
+			"step": 3,
+			"title": "What each keeps",
+			"thing": "water",
+			"frames": 1,
+			"eye": 138.6,
+			"tiles": 40
 		}
 	]
 }

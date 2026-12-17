@@ -8,7 +8,7 @@
 			"minutes": 7
 		},
 		"alum": {
-			"screen_s": 1834.7,
+			"screen_s": 1823.5,
 			"reading_s": 395.5,
 			"minutes": 37
 		},
@@ -43,12 +43,12 @@
 			"minutes": 2
 		},
 		"boiling": {
-			"screen_s": 232.3,
+			"screen_s": 274.8,
 			"reading_s": 161.5,
 			"minutes": 7
 		},
 		"boiling_point": {
-			"screen_s": 59.0,
+			"screen_s": 47.7,
 			"reading_s": 188.0,
 			"minutes": 4
 		},
@@ -73,7 +73,7 @@
 			"minutes": 2
 		},
 		"carbonate": {
-			"screen_s": 62.3,
+			"screen_s": 63.5,
 			"reading_s": 136.5,
 			"minutes": 3
 		},
@@ -113,9 +113,9 @@
 			"minutes": 14
 		},
 		"demo": {
-			"screen_s": 124.5,
-			"reading_s": 648.5,
-			"minutes": 13
+			"screen_s": 130.2,
+			"reading_s": 683.0,
+			"minutes": 14
 		},
 		"density_column": {
 			"screen_s": 55.4,
@@ -133,9 +133,9 @@
 			"minutes": 2
 		},
 		"dumas": {
-			"screen_s": 1608.5,
+			"screen_s": 1767.2,
 			"reading_s": 168.5,
-			"minutes": 30
+			"minutes": 32
 		},
 		"electroplating": {
 			"screen_s": 647.7,
@@ -178,12 +178,12 @@
 			"minutes": 9
 		},
 		"heating_curve": {
-			"screen_s": 151.4,
+			"screen_s": 138.9,
 			"reading_s": 258.5,
 			"minutes": 7
 		},
 		"hydrate": {
-			"screen_s": 68.8,
+			"screen_s": 67.5,
 			"reading_s": 258.0,
 			"minutes": 5
 		},
@@ -223,17 +223,17 @@
 			"minutes": 4
 		},
 		"magnesium_oxide": {
-			"screen_s": 343.5,
+			"screen_s": 362.3,
 			"reading_s": 190.0,
 			"minutes": 9
 		},
 		"manometer": {
-			"screen_s": 13.6,
+			"screen_s": 12.3,
 			"reading_s": 58.0,
 			"minutes": 1
 		},
 		"mixtures": {
-			"screen_s": 108.5,
+			"screen_s": 102.2,
 			"reading_s": 140.5,
 			"minutes": 4
 		},
@@ -243,7 +243,7 @@
 			"minutes": 4
 		},
 		"mountain": {
-			"screen_s": 30.8,
+			"screen_s": 33.3,
 			"reading_s": 63.0,
 			"minutes": 2
 		},
@@ -288,7 +288,7 @@
 			"minutes": 6
 		},
 		"rate": {
-			"screen_s": 69.2,
+			"screen_s": 68.0,
 			"reading_s": 181.0,
 			"minutes": 4
 		},
@@ -333,9 +333,9 @@
 			"minutes": 49
 		},
 		"solubility": {
-			"screen_s": 5782.0,
-			"reading_s": 378.0,
-			"minutes": 103
+			"screen_s": 4279.5,
+			"reading_s": 382.0,
+			"minutes": 78
 		},
 		"solution_heat": {
 			"screen_s": 80.1,
@@ -343,9 +343,9 @@
 			"minutes": 6
 		},
 		"specific_heat": {
-			"screen_s": 170.9,
+			"screen_s": 157.2,
 			"reading_s": 170.5,
-			"minutes": 6
+			"minutes": 5
 		},
 		"spectra": {
 			"screen_s": 57.8,
@@ -403,9 +403,9 @@
 			"minutes": 2
 		},
 		"vacuum": {
-			"screen_s": 107.1,
+			"screen_s": 132.1,
 			"reading_s": 221.5,
-			"minutes": 5
+			"minutes": 6
 		},
 		"vapour": {
 			"screen_s": 72.9,
