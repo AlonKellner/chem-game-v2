@@ -26,6 +26,11 @@ what leaves makes room for the gas over it, whose pressure falls under the room'
 1.2 kPa, 1.2 % of the room's pressure, so some 1.2 % of the gas's volume runs out, 2 mL, and no more. The law is every outlet's, not the
 funnel's: the pressure over the tap is the head's and the gas's less the room's, and no step runs past where they are level.
 
+The first test of it failed T2 by 1.1e-9 J/K a step: 0.04 mL left a funnel 18 Pa under the room, its gas grew by as much against the
+room's pressure, and nothing had paid for the 7e-7 J. What pays is the liquid's fall. A drain books none of it (pours and drains are
+kinematic), which costs nothing in an open vessel; in a shut one that much of the fall is now booked as gravity's, in the row that a
+slug's falling liquid has (`Fell`; Z1 reads its mass, its fall and its weight), at the pressure the gas comes to.
+
 ## 2. Salt water in an oil
 
 The first play through failed T2, in the flask, not the funnel: the world's entropy fell by 4.5e-6 J/K in a step. The last of the oil,
@@ -48,6 +53,9 @@ strength it came with within 1 %, the water that left for the air (5.0e-6 mol) c
   "watch the line" are two steps.
 
 ## Open
+
+- **A shut funnel with one liquid in it** keeps all of it: its liquid is then the vessel's own cell, and a shut cell lets nothing out
+  (Stage 28). With two it runs its 2 mL.
 
 - **Air let in at the tap.** A real funnel left so gurgles now and then, a bubble of air up its stem for a gulp of liquid down. Here it
   stands still.

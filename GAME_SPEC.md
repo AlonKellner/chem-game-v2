@@ -5886,6 +5886,8 @@ the calorimeter's).
   - **Its mouth shut** (Stage 569; `docs/TDD_569_SEPARATING_FUNNEL.md`): it may stand over a vessel with a stopper in. Its liquid is then
     driven by its head and by its gas's pressure over the room's, `sqrt(2 (g h + (p - p_room) / rho))`, and held up where they are
     level or under: as it leaves, its gas has more room and its pressure falls. No step takes it past that level.
+    What its gas takes to grow against the room, the liquid's fall gives: so much of its fall is gravity's (Z1), and no heat of
+    the vessel's does it (T2). The rest of its fall is left out, as every drain's is.
   - **A separating funnel** (250 mL, ISO 4800's pear): a cone tangent to a sphere, its stopcock under the cone, a stem under that,
     dry; its liquid's head is over its stopcock. Two liquids that do not mix run off one after the other, the heavier first (an
     outlet draws from the lowest layer, §6). With its stopper in and its tap shut it is shaken by hand as any shut vessel is (below).
