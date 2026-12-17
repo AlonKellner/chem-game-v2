@@ -158,6 +158,10 @@ void entropy_sums(const SpeciesTable &table, const StepTrace &trace, double &cha
 		change += after - before;
 		magnitude += (before < 0.0 ? -before : before) + (after < 0.0 ? -after : after);
 	}
+	// (Stage 508) and what its columns' liquids, warmed, gave up to lift their own weight (Weighed::lift)
+	for (const Weighed &x : trace.weighed) {
+		change += x.lift;
+	}
 }
 
 // The step's start, to replay its ledger on: one copy a thread, its buffers kept from step to step, so a checked
@@ -1154,6 +1158,36 @@ Violations check_X1(const SpeciesTable &table, const StepTrace &trace) {
 	return out;
 }
 
+Violations check_X4(const SpeciesTable &table, const StepTrace &trace) {
+	Violations out;
+	for (size_t c = 0; c < trace.after.cells.size() && out.size() < MAX_MESSAGES; ++c) {
+		const CellState &cell = trace.after.cells[c];
+		for (size_t k = 0; k < cell.grades.size() && out.size() < MAX_MESSAGES;) {
+			const int32_t species = cell.grades[k].species;
+			const auto s = static_cast<size_t>(species);
+			int64_t count = 0;
+			double held = 0.0, last = HUGE_VAL;
+			size_t classes = 0;
+			bool right = species >= 0 && s < cell.amount.size() && s < cell.particles.size() && (k == 0 || cell.grades[k - 1].species < species);
+			for (; k < cell.grades.size() && cell.grades[k].species == species; ++k, ++classes) {
+				const Grade &g = cell.grades[k];
+				const double each = g.count > 0 ? g.quanta / static_cast<double>(g.count) : 0.0;
+				right = right && g.count > 0 && g.quanta > 0.0 && each <= last;
+				last = each;
+				count += g.count;
+				held += g.quanta;
+			}
+			const double amount = right ? static_cast<double>(cell.amount[s]) : 0.0;
+			if (!right || classes < 2 || count != cell.particles[s] || !(std::fabs(held - amount) <= 1e-9 * amount)) {
+				out.push_back("X4: step " + std::to_string(trace.step) + ": cell " + std::to_string(c) + " holds " + (species >= 0 && species < table.species_count() ? std::string(table.species(SpeciesId{ species }).id) : "no species") +
+						" in " + std::to_string(classes) + " sizes of " + std::to_string(count) + " grains and " + std::to_string(held) + " quanta, which do not come to its " +
+						(right ? std::to_string(cell.particles[s]) + " particles and its " + std::to_string(cell.amount[s]) + " quanta" : "particles, or are out of their order"));
+			}
+		}
+	}
+	return out;
+}
+
 Violations check_X2(const SpeciesTable &table, const StepTrace &trace) {
 	Violations out;
 	if (!trace.thermal) {
@@ -1982,6 +2016,65 @@ Violations check_SD3(const SpeciesTable &, const StepTrace &trace) {
 					static_cast<long long>(trace.step), static_cast<long long>(c), static_cast<long long>(m.field_since), m.held_field, m.held_age,
 					static_cast<long long>(m.held_ticks), static_cast<long long>(trace.ticks));
 			out.push_back(buffer);
+		}
+	}
+	return out;
+}
+
+Violations check_FL1(const SpeciesTable &table, const World &world, CellId top) {
+	Violations out;
+	// its cells top down: each its state, whether it holds liquid, and its liquid's density
+	struct Cell {
+		CellId id;
+		bool liquid = false;
+		double rho = 0.0;
+	};
+	std::vector<Cell> cells;
+	for (CellId at = top; at.index >= 0;) {
+		const CellState &s = world.snapshot_cell(at);
+		Cell c{ at };
+		for (size_t k = s.amount.first(); k < s.amount.size(); k = s.amount.after(k)) {
+			const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(k) });
+			c.liquid = c.liquid || (s.amount[k] > 0 && !d.wall && d.phase == Phase::Liquid);
+		}
+		if (c.liquid) {
+			const Thermal t = thermal_state(table, s, &world.meta(at));
+			const double kelvin = t.defined && t.temperature > 0.0 ? t.temperature : T0;
+			c.liquid = liquid_density(table, s, kelvin, c.rho) && c.rho > 0.0;
+		}
+		cells.push_back(c);
+		CellId next{};
+		for (const Edge &e : world.edges()) {
+			if (e.open && e.column && e.b == at) {
+				next = e.a;
+			}
+		}
+		at = next;
+	}
+	// a column whose liquids stand the wrong way up overturns before its solids rest
+	for (size_t i = 0; i + 1 < cells.size(); ++i) {
+		if (cells[i].liquid && cells[i + 1].liquid && cells[i + 1].rho < cells[i].rho * (1.0 - 1e-9)) {
+			return out;
+		}
+	}
+	for (size_t i = 0; i < cells.size() && out.size() < MAX_MESSAGES; ++i) {
+		const CellState &s = world.snapshot_cell(cells[i].id);
+		for (size_t k = s.amount.first(); k < s.amount.size() && out.size() < MAX_MESSAGES; k = s.amount.after(k)) {
+			const SpeciesId id{ static_cast<int32_t>(k) };
+			const SpeciesDef &d = table.species(id);
+			if (s.amount[k] <= 0 || d.wall || d.phase != Phase::Solid || !(d.molar_volume > 0.0)) {
+				continue;
+			}
+			const double own = static_cast<double>(table.molar_mass_ug(id)) * 1e-9 / d.molar_volume;
+			const bool sinks = i + 1 < cells.size() && cells[i + 1].liquid && (!cells[i].liquid || !(own < cells[i + 1].rho));
+			const bool floats = i >= 1 && cells[i].liquid && cells[i - 1].liquid && own < cells[i - 1].rho;
+			if (sinks || floats) {
+				char buffer[240];
+				std::snprintf(buffer, sizeof buffer, "FL1: %s (%g kg/m^3) lies in cell %d of the column, %s the liquid %s it (%g kg/m^3)", std::string(d.id).c_str(), own,
+						static_cast<int>(cells[i].id.index), sinks ? "no lighter than" : "lighter than", sinks ? "under" : "over",
+						sinks ? cells[i + 1].rho : cells[i - 1].rho);
+				out.push_back(buffer);
+			}
 		}
 	}
 	return out;
@@ -3010,7 +3103,7 @@ Violations check_all(const SpeciesTable &table, const StepTrace &trace, std::spa
 			out.insert(out.end(), v.begin(), v.end());
 		}
 	}
-	for (const auto check : { check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_X3, check_S1, check_V1, check_V3, check_V4, check_L1, check_L2, check_E1, check_N1, check_W1, check_W2, check_P2, check_P3, check_F1, check_Z1, check_SD2, check_SD3, check_Y1, check_U1, check_J1, check_J2, check_J3, check_J4, check_K0, check_WD1, check_BF1 }) {
+	for (const auto check : { check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_X3, check_X4, check_S1, check_V1, check_V3, check_V4, check_L1, check_L2, check_E1, check_N1, check_W1, check_W2, check_P2, check_P3, check_F1, check_Z1, check_SD2, check_SD3, check_Y1, check_U1, check_J1, check_J2, check_J3, check_J4, check_K0, check_WD1, check_BF1 }) {
 		Violations v = check(table, trace);
 		out.insert(out.end(), v.begin(), v.end());
 	}

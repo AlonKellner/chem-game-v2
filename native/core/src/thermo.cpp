@@ -643,6 +643,7 @@ struct Mix {
 	// its ln gamma among them by NRTL (GAME_SPEC §10), set by complete() where two or more mix otherwise than ideally
 	int liquid_kinds = 0;
 	bool mixes = false; // some ln gamma is set
+	Liquids *strata = nullptr; // (Stage 532) where the liquids it stands as are told, if asked (nrtl())
 	std::array<const SpeciesDef *, MAX_LIQUIDS> liquid_def{};
 	std::array<int32_t, MAX_LIQUIDS> liquid_species{};
 	std::array<double, MAX_LIQUIDS> liquid_amount{}, liquid_ln_gamma{};
@@ -1041,6 +1042,12 @@ void nrtl(const SpeciesTable &table, Mix &mix) {
 				mix.liquid_ln_gamma[at] = x[at] > 0.0 ? f.ln_a[at] - log(x[at]) : 0.0;
 			}
 			mix.mixes = true;
+			if (mix.strata != nullptr) {
+				mix.strata->count = f.count;
+				mix.strata->kinds = n;
+				mix.strata->species = mix.liquid_species;
+				mix.strata->share = f.share;
+			}
 			return;
 		}
 	}
@@ -2355,8 +2362,12 @@ Totals activities(const SpeciesTable &table, std::span<const double> quanta, dou
 }
 
 Totals activities(const SpeciesTable &table, std::span<const double> quanta, double pressure_ratio, Heat &heat, std::span<double> ln_activity, std::span<Presence> presence,
-		std::span<double> excess_enthalpy, std::span<const size_t> held, std::span<const size_t> wanted) {
+		std::span<double> excess_enthalpy, std::span<const size_t> held, std::span<const size_t> wanted, Liquids *strata) {
 	Mix mix(table.solution().ions.size());
+	if (strata != nullptr) {
+		strata->count = 1;
+		mix.strata = strata;
+	}
 	for (const size_t s : held) {
 		const double q = quanta[s];
 		if (!(q > 0.0)) {

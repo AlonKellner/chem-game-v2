@@ -421,7 +421,7 @@ auto Ui::Impl::guided_drop(int index, int target, float x, float y) -> bool {
 			continue;
 		}
 		const std::string &where = g.to;
-		if ((where.rfind("item:", 0) == 0 && target >= 0 && id(target) == where.substr(5)) || (where.rfind("square:", 0) == 0 && target < 0 && BENCH.has(x, y)) ||
+		if ((where.rfind("item:", 0) == 0 && target >= 0 && id(target) == where.substr(5)) || (target >= 0 && where.rfind("depth:" + id(target) + ":", 0) == 0) || (where.rfind("square:", 0) == 0 && target < 0 && BENCH.has(x, y)) ||
 				(where == "outbox" && OUTBOX.has(x, y)) || (where.rfind("slot:", 0) == 0 && slot_at(x, y) == std::atoi(where.c_str() + 5)) || (where == "cabinet" && CABINET.has(x, y))) {
 			return true;
 		}

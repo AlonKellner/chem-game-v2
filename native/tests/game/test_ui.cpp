@@ -2144,6 +2144,7 @@ TEST_CASE("ui: a hand pouring asks its vessel's law at a few tilts a frame, not 
 	const double pressed = built(); // (where its liquid comes to its lip: sixteen halvings, once)
 	double held = 0.0, most = 0.0;
 	int frames = 0;
+	const unsigned long long levels_was = lab::contents::pour_levels_filled();
 	for (int k = 1; k < 330; ++k) { // the approach, and its five seconds' pour
 		p.ui->frame(1.0 / 60.0);
 		const double n = built();
@@ -2151,12 +2152,16 @@ TEST_CASE("ui: a hand pouring asks its vessel's law at a few tilts a frame, not 
 		most = std::max(most, n);
 		++frames;
 	}
+	// (Stage 528) and the levels' volumes found for them: all 129 a table, before
+	const double levels = static_cast<double>(lab::contents::pour_levels_filled() - levels_was) / frames;
 	p.ui->pointer(fx, fy, false);
 	double back = 0.0;
 	for (int k = 0; k < 60; ++k) {
 		p.ui->frame(1.0 / 60.0);
 		back = std::max(back, built());
 	}
+	MESSAGE("levels' volumes found: " << levels << " a frame held");
+	CHECK(levels <= 100.0);
 	MESSAGE("tables built: " << pressed << " at the press, " << held / frames << " a frame held (" << most << " at the most), " << back << " a frame at the most let go");
 	CHECK(p.item("acid").liquid_ml < 1.0); // (it poured)
 	CHECK(pressed <= 20.0);

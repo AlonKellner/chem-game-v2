@@ -135,6 +135,9 @@ TEST_CASE("recorder: every tutorial played while recorded: each name its gesture
 		std::string why;
 		const auto check = [&](const std::string &n, const std::string &from) {
 			float x = 0, y = 0;
+			if (n.rfind("depth:", 0) == 0) {
+				return; // (Stage 508: where the hand puts a pipette's tip, once it holds it: what is recorded, below, holds it)
+			}
 			if (!p.ui->locate(n, x, y)) {
 				return; // (not on the screen until a gesture before it: the play finds it then)
 			}

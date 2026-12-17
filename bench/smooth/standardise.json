@@ -1,0 +1,152 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "standardise",
+	"unresolved": 0,
+	"million_samples": 13,
+	"rows": [
+		{
+			"step": 1,
+			"title": "The flask on the balance",
+			"thing": "flask",
+			"frames": 1,
+			"eye": 11.2,
+			"tiles": 2
+		},
+		{
+			"step": 1,
+			"title": "The flask on the balance",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 12.6,
+			"tiles": 6
+		},
+		{
+			"step": 2,
+			"title": "About half a gram of KHP",
+			"thing": "khp",
+			"frames": 2,
+			"eye": 17.6,
+			"tiles": 10
+		},
+		{
+			"step": 3,
+			"title": "What the balance says",
+			"thing": "khp",
+			"frames": 1,
+			"eye": 18.1,
+			"tiles": 15
+		},
+		{
+			"step": 4,
+			"title": "Water, stirred",
+			"thing": "flask",
+			"frames": 1,
+			"eye": 66.1,
+			"tiles": 2
+		},
+		{
+			"step": 4,
+			"title": "Water, stirred",
+			"thing": "the screen's own",
+			"frames": 3,
+			"eye": 136.6,
+			"tiles": 40
+		},
+		{
+			"step": 4,
+			"title": "Water, stirred",
+			"thing": "water",
+			"frames": 36,
+			"eye": 49.4,
+			"tiles": 12
+		},
+		{
+			"step": 5,
+			"title": "Until it is dissolved",
+			"thing": "flask",
+			"frames": 2,
+			"eye": 12.5,
+			"tiles": 2
+		},
+		{
+			"step": 6,
+			"title": "Three drops of phenolphthalein",
+			"thing": "phenolphthalein",
+			"frames": 15,
+			"eye": 65.8,
+			"tiles": 8
+		},
+		{
+			"step": 6,
+			"title": "Three drops of phenolphthalein",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 77.2,
+			"tiles": 7
+		},
+		{
+			"step": 7,
+			"title": "Fill the burette",
+			"thing": "base",
+			"frames": 17,
+			"eye": 49.4,
+			"tiles": 10
+		},
+		{
+			"step": 7,
+			"title": "Fill the burette",
+			"thing": "the screen's own",
+			"frames": 3,
+			"eye": 138.0,
+			"tiles": 34
+		},
+		{
+			"step": 8,
+			"title": "Its first reading",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 12.4,
+			"tiles": 38
+		},
+		{
+			"step": 9,
+			"title": "The burette over the flask",
+			"thing": "burette",
+			"frames": 1,
+			"eye": 39.0,
+			"tiles": 9
+		},
+		{
+			"step": 9,
+			"title": "The burette over the flask",
+			"thing": "phenolphthalein",
+			"frames": 2,
+			"eye": 49.9,
+			"tiles": 6
+		},
+		{
+			"step": 10,
+			"title": "Most of it, fast",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 18
+		},
+		{
+			"step": 13,
+			"title": "The first lasting pink",
+			"thing": "flask",
+			"frames": 2,
+			"eye": 16.6,
+			"tiles": 5
+		},
+		{
+			"step": 14,
+			"title": "Shut it, and read it",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 18
+		}
+	]
+}

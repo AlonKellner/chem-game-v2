@@ -110,3 +110,16 @@ TEST_CASE("smooth: a frame under a hand played again, whole or in halves, ends w
 	CHECK(screen.replayed() > 0);
 	CHECK_MESSAGE(screen.failure().empty(), screen.failure());
 }
+
+TEST_CASE("smooth: a pair shown side by side gives each half's own picture (Stage 545)") {
+	std::unique_ptr<lab::Pupil> pupil = opened("combustion_ideal");
+	lab::SmoothScreen screen(*pupil->ui, [] { return std::move(opened("combustion_ideal")->ui); });
+	screen.frame(1.0 / 60.0);
+	CHECK(pupil->ui->optics().table.empty()); // (the screen's own is the frame around the two)
+	for (const int half : { 0, 1 }) {
+		screen.set_half(half);
+		REQUIRE(!screen.scene().table.empty());
+		CHECK(screen.scene().table[0] > 0.0f);
+	}
+	CHECK(screen.halved());
+}

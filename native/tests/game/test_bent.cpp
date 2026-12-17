@@ -1334,18 +1334,20 @@ TEST_CASE("bent scene: each slug of a tube its own liquid's colour: a slug's pix
 		const size_t set = static_cast<size_t>(scene.table[static_cast<size_t>(HEADER_VECS + SET) * 4]);
 		const float *bands = &scene.rows[(set * ROWS_PER_SET + BANDS_ROW) * ROW];
 		REQUIRE(bands[0] == 3.0f);
-		CHECK(bands[1] != static_cast<float>(set));
-		CHECK(bands[2] == 0.0f);
-		CHECK(bands[3] == doctest::Approx(4.0).epsilon(1e-3));
-		CHECK(bands[4] == doctest::Approx(2.0).epsilon(1e-3)); // (Stage 455: its middle; a slug meets the next at a step)
-		CHECK((bands[5] == 0.0f && bands[6] == 0.0f));
-		CHECK(bands[7] != bands[1]);
-		CHECK(bands[8] == doctest::Approx(6.0).epsilon(1e-3));
-		CHECK(bands[9] == doctest::Approx(9.0).epsilon(1e-3));
-		CHECK((bands[11] == 0.0f && bands[12] == 0.0f));
-		CHECK(bands[13] == static_cast<float>(set)); // (no layer of its own: the item's liquid)
-		CHECK(bands[15] == doctest::Approx(12.0).epsilon(1e-3));
-		CHECK((bands[17] == 0.0f && bands[18] == 0.0f));
+		const float *first = bands + 1, *second = first + BAND_STRIDE, *third = second + BAND_STRIDE;
+		CHECK(first[0] != static_cast<float>(set));
+		CHECK(first[1] == 0.0f);
+		CHECK(first[2] == doctest::Approx(4.0).epsilon(1e-3));
+		CHECK(first[3] == doctest::Approx(2.0).epsilon(1e-3)); // (Stage 455: its middle; a slug meets the next at a step)
+		CHECK(second[0] != first[0]);
+		CHECK(second[1] == doctest::Approx(6.0).epsilon(1e-3));
+		CHECK(second[2] == doctest::Approx(9.0).epsilon(1e-3));
+		CHECK(third[0] == static_cast<float>(set)); // (no layer of its own: the item's liquid)
+		CHECK(third[2] == doctest::Approx(12.0).epsilon(1e-3));
+		for (const float *each : { first, second, third }) {
+			CHECK((each[4] == 0.0f && each[5] == 0.0f));
+			CHECK((each[BAND_INDEX_RUNS] == 0.0f && each[BAND_INDEX_RUNS + 1] == 0.0f)); // (Stage 537)
+		}
 	}
 	// a tube wholly of each liquid
 	lab::OpticsTube whole = tube;

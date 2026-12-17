@@ -244,12 +244,19 @@ bool Ui::resume(std::string_view text, std::string &why) {
 		why = "not a resume point: " + why;
 		return false;
 	}
-	std::unique_ptr<Lab> was = Lab::load(r.at("save").get<std::string>(), why, m.lab->tables());
+	std::string told; // (Stage 544) what of an older save the tables differ from
+	std::unique_ptr<Lab> was = Lab::load(r.at("save").get<std::string>(), why, m.lab->tables(), &told);
 	if (!was) {
 		why = "the resume point's lab: " + why;
 		return false;
 	}
-	return m.set_screen_work(r.at("screen"), std::move(was), why);
+	if (!m.set_screen_work(r.at("screen"), std::move(was), why)) {
+		return false;
+	}
+	if (!told.empty()) {
+		m.message = told;
+	}
+	return true;
 }
 
 } // namespace lab

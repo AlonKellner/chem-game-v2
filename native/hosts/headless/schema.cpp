@@ -3,6 +3,7 @@
 #include "lab/declared.hpp"
 #include "lab/lab.hpp"
 #include "lab/schema.hpp"
+#include "lab/tables.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -80,7 +81,8 @@ int check_save(const char *path) {
 	std::ostringstream text;
 	text << in.rdbuf();
 	std::string why;
-	const auto lab = lab::Lab::load(text.str(), why);
+	std::string told;
+	const auto lab = lab::Lab::load(text.str(), why, lab::builtin_tables(), &told);
 	if (!lab) {
 		std::printf("%s: refused: %s\n", path, why.c_str());
 		return 1;
@@ -95,6 +97,9 @@ int check_save(const char *path) {
 	const std::string format = nlohmann::json::parse(text.str()).value("format", "");
 	std::printf("%s: %s at step %lld, digest %s; saved again as chem-save/2, %s\n", path, format.c_str(), static_cast<long long>(lab->step()), lab->digest().c_str(),
 		same ? "the same lab" : "ANOTHER LAB");
+	if (!told.empty()) { // (Stage 544)
+		std::printf("%s: %s\n", path, told.c_str());
+	}
 	return same ? 0 : 1;
 }
 

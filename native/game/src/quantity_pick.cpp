@@ -57,11 +57,11 @@ std::vector<std::string> vessel_whats(const ItemView &item) {
 	if (item.kind != "vessel") {
 		return out;
 	}
-	static const char *const ORDER[] = { "celsius", "reading_c", "kpa", "plunger_ml", "ph", "us_cm", "bubbles_cm", "lightness", "scale_ml", "mark_off_ml", "mass_g", "liquid_ml", "solid_ml", "suspended", "condensed_ml", "gas_ml" };
+	static const char *const ORDER[] = { "celsius", "reading_c", "kpa", "plunger_ml", "ph", "us_cm", "bubbles_cm", "lightness", "scale_ml", "mark_off_ml", "mass_g", "liquid_ml", "solid_ml", "suspended", "cloud_ml", "condensed_ml", "gas_ml" };
 	std::vector<std::string> ordered;
 	for (const char *w : ORDER) {
 		const std::string what(w);
-		if (std::find(out.begin(), out.end(), what) != out.end() || what == "ph" || what == "us_cm" || what == "bubbles_cm" || what == "suspended") { // (Stage 474: solids held up, once it holds some)
+		if (std::find(out.begin(), out.end(), what) != out.end() || what == "ph" || what == "us_cm" || what == "bubbles_cm" || what == "suspended" || what == "cloud_ml") { // (Stage 474: solids held up, once it holds some)
 			ordered.push_back(what);
 		}
 	}
@@ -177,6 +177,9 @@ std::vector<std::string> pick_measures(const LabView &view, const std::string &n
 	const chem::SpeciesId id = table.find(what);
 	if (table.has(id) && table.species(id).phase == chem::Phase::Solid && std::find(out.begin(), out.end(), "count") == out.end()) {
 		out.insert(out.end(), { "count", "size" }); // crystals that form later (Stage 130)
+	}
+	if (table.has(id) && table.species(id).phase == chem::Phase::Solid && item->kind == "vessel" && std::find(out.begin(), out.end(), "rests_ml") == out.end()) {
+		out.emplace_back("rests_ml"); // (Stage 485) where a solid put in later rests
 	}
 	return out;
 }

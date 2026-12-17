@@ -65,6 +65,7 @@
 #include <future>
 #include <map>
 #include <set>
+#include <tuple>
 #include <utility>
 
 namespace lab {
@@ -1397,6 +1398,10 @@ struct Ui::Impl {
 	// room's layout, px), the focus the square it is in, and Enter lays the tubing's next point there
 	bool kb_point_on = false;
 	float kb_point_x = 0.0f, kb_point_y = 0.0f;
+	// (Stage 508) an empty pipette in hand over a vessel's liquid: the keys . and , move its tip a millimetre up and down
+	// from the surface (the same point, kb_point), and Enter draws there
+	bool kb_tip(Ui &ui, int step);
+	double kb_tip_mm = 0.0;
 	float kb_took_x = 0.0f, kb_took_y = 0.0f;
 	// (Stage 273, §13.18) a slider's track on the screen, its setting as a share of it, and a stop of its own (a share's
 	// twentieth, a wavelength's 5 nm); false for a name that is no slider shown now. Its setting in its own unit:
@@ -1613,7 +1618,17 @@ struct Ui::Impl {
 	void refresh_face(); // what refresh() makes of the lab drawn: its view, the cabinet's
 	bool same_items() const; // whether the other face's items are this one's, index for index
 	bool capture_ahead = false; // (a host's: supplies with no picture captured apart, one at a time)
-	static std::string picture_key(const ItemView &s);
+	// (Stage 528) a supply's key, kept with what it was spelled from (each field the spelling reads, a number by its
+	// bits): composing, painting and follow_pictures ask every supply's at every frame, and a supply hardly ever changes
+	struct KeptKey {
+		std::tuple<std::string, std::string, std::string, uint64_t, uint64_t, int, int, uint64_t, uint64_t, bool> of;
+		std::vector<std::tuple<std::string, char, uint64_t, int64_t, uint64_t>> holds;
+		std::string key;
+	};
+	mutable std::map<std::string, KeptKey> kept_keys; // by the supply's id
+	mutable std::array<std::string, DRAWN_KINDS + 1> kept_part_keys; // a part's box's: nothing it reads changes
+	const std::string &picture_key(const ItemView &s) const;
+	static std::string spell_picture_key(const ItemView &s);
 	// the wall's grey where no body is (as the room's shapes draw it)
 	static double wall_at(const OpticsRoom &room, double x, double y);
 	static Picture capture_box(const OpticsScene &scene, const OpticsRoom &room, Rect box);
@@ -1632,7 +1647,7 @@ struct Ui::Impl {
 		}
 		return -1;
 	}
-	std::string part_picture_key(int k) const;
+	const std::string &part_picture_key(int k) const;
 	// (Stage 246) a cabinet's part drawn as the bench draws one, at the box's size: a bench's own square (20 px on a 56 by 30
 	// bench) would leave its face too small to read
 	static constexpr float part_side() { return CAB_BOX - 36.0f; }
@@ -1709,7 +1724,7 @@ struct Ui::Impl {
 	// the readout's "+": a reading of the chosen item into the notebook (Stage 54)
 	std::vector<std::pair<std::string, Rect>> record_buttons() const;
 	static std::string record_name(const std::string &what) {
-		return what == "celsius" ? "+ T" : what == "ph" ? "+ pH" : what == "us_cm" ? "+ uS/cm" : what == "reads_g" ? "+ mass" : what == "kpa" ? "+ kPa" : what == "absorbance" ? "+ A" : "+ mL";
+		return what == "celsius" ? "+ T" : what == "ph" ? "+ pH" : what == "us_cm" ? "+ uS/cm" : what == "reads_g" ? "+ mass" : what == "kpa" ? "+ kPa" : what == "absorbance" ? "+ A" : what == "cloud_ml" ? "+ cloud" : "+ mL";
 	}
 
 	// ---- the debug panel (§13.6): the selected item from the inside
@@ -2054,6 +2069,8 @@ struct Ui::Impl {
 	// height over the vessel's inside floor, mm (none: not a pipette to fill, or its tip not in the liquid); where it is
 	// let go, it draws there (`tip_y`: its tip on the screen)
 	std::optional<double> tip_mm(int pipette, int target, float tip_y) const;
+	// (Stage 508) the screen's height that stands `mm` over a vessel's floor, at its drawing's scale: tip_mm's inverse
+	bool height_y(int vessel, double mm, float &y) const;
 	// (Stage 474) the vessel an empty pipette's tip is in, its tip at (x, tip_y): what it draws from when let go there,
 	// wherever it is held (a pipette is taller than a beaker: held by its middle, the hand is over the beaker's mouth);
 	// -1 for none

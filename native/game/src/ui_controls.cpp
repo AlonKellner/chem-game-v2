@@ -384,8 +384,15 @@ auto Ui::Impl::spin_rects(int index, SpinControls &r) const -> bool {
 }
 
 auto Ui::Impl::spin_chosen(const std::string &id) const -> std::pair<double, double> {
-	const auto at = spin_set.find(id);
-	return at != spin_set.end() ? at->second : std::pair<double, double>{ centrifuge::rotor().most_rpm, 0.0 };
+	if (const auto at = spin_set.find(id); at != spin_set.end()) {
+		return at->second;
+	}
+	for (const ItemView &v : view.items) {
+		if (v.id == id) {
+			return { centrifuge::rotor_of(v.kind).most_rpm, 0.0 };
+		}
+	}
+	return { centrifuge::rotor().most_rpm, 0.0 };
 }
 
 // (Stage 468) a press on a centrifuge's controls: true where it was one of them
@@ -395,44 +402,45 @@ auto Ui::Impl::press_spin(int i, float x, float y) -> bool {
 		return false;
 	}
 	const ItemView &v = view.items[static_cast<size_t>(i)];
-	const centrifuge::Rotor &rotor = centrifuge::rotor();
+	const centrifuge::Rotor &rotor = centrifuge::rotor_of(v.kind);
 	auto [rpm, seconds] = spin_chosen(v.id);
 	// its timer's steps (s; 0: continuous), as its dial's
-	static constexpr double TIMES[] = { 0.0, 60.0, 120.0, 300.0, 600.0, 900.0, 1800.0, 3600.0, 5940.0 };
+	std::vector<double> times{ 0.0 };
+	times.insert(times.end(), rotor.dial_s.begin(), rotor.dial_s.end());
 	size_t t = 0;
-	for (size_t k = 0; k < std::size(TIMES); ++k) {
-		t = TIMES[k] == seconds ? k : t;
+	for (size_t k = 0; k < times.size(); ++k) {
+		t = times[k] == seconds ? k : t;
 	}
 	if (r.lid.has(x, y)) {
 		if (allowed_click("lid:" + v.id)) {
-			act({ { "do", "lid" }, { "centrifuge", v.id }, { "open", !v.spin.lid_open } });
+			act({ { "do", "lid" }, { v.kind, v.id }, { "open", !v.spin.lid_open } });
 		}
 	} else if (r.start.has(x, y)) {
 		if (allowed_click("spin:" + v.id)) {
 			if (v.spin.turning) {
-				act({ { "do", "stop" }, { "centrifuge", v.id } });
+				act({ { "do", "stop" }, { v.kind, v.id } });
 			} else {
-				act({ { "do", "spin" }, { "centrifuge", v.id }, { "rpm", rpm }, { "seconds", seconds > 0.0 ? json(seconds) : json(nullptr) } });
+				act({ { "do", "spin" }, { v.kind, v.id }, { "rpm", rpm }, { "seconds", seconds > 0.0 ? json(seconds) : json(nullptr) } });
 			}
 		}
 	} else if (r.unload.has(x, y)) {
 		if (allowed_click("unload:" + v.id)) {
 			for (size_t p = 0; p < v.places.size(); ++p) {
 				if (v.places[p] >= 0) {
-					act({ { "do", "unload" }, { "centrifuge", v.id }, { "place", static_cast<int>(p) + 1 } });
+					act({ { "do", "unload" }, { v.kind, v.id }, { "place", static_cast<int>(p) + 1 } });
 					break;
 				}
 			}
 		}
 	} else if (r.slower.has(x, y) || r.faster.has(x, y)) {
 		if (allowed_click((r.slower.has(x, y) ? "rpm:" + v.id + ":-" : "rpm:" + v.id + ":+"))) {
-			rpm = std::clamp(rpm + (r.slower.has(x, y) ? -500.0 : 500.0), rotor.least_rpm, rotor.most_rpm);
+			rpm = std::clamp(rpm + (r.slower.has(x, y) ? -rotor.dial_rpm : rotor.dial_rpm), rotor.least_rpm, rotor.most_rpm);
 			spin_set[v.id] = { rpm, seconds };
 		}
 	} else if (r.shorter.has(x, y) || r.longer.has(x, y)) {
 		if (allowed_click((r.shorter.has(x, y) ? "timer:" + v.id + ":-" : "timer:" + v.id + ":+"))) {
-			t = r.shorter.has(x, y) ? (t > 0 ? t - 1 : 0) : std::min(t + 1, std::size(TIMES) - 1);
-			spin_set[v.id] = { rpm, TIMES[t] };
+			t = r.shorter.has(x, y) ? (t > 0 ? t - 1 : 0) : std::min(t + 1, times.size() - 1);
+			spin_set[v.id] = { rpm, times[t] };
 		}
 	} else {
 		return false;

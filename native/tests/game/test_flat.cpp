@@ -310,6 +310,33 @@ TEST_CASE("flat: a supply's picture is the visible's, flat or not, whatever the 
 	}
 }
 
+TEST_CASE("ui: a supply's picture is the supply's alone, whatever the hand holds over the box it is composed in (Stage 528)") {
+	// A supply's picture is composed in the cabinet's first box. A flask just picked up there, still in hand over the box,
+	// was in the next supply's picture, and the host kept it
+	std::unique_ptr<lab::Ui> plain = open("data/benches/lab.json");
+	REQUIRE(plain->capture_picture("beaker"));
+	const std::string alone = plain->pictures();
+	std::unique_ptr<lab::Ui> ui = open("data/benches/lab.json");
+	frames(*ui, 2);
+	float x = 0, y = 0;
+	REQUIRE(ui->locate("item:flask", x, y));
+	ui->pointer(x, y, false);
+	ui->pointer(x, y, true);
+	ui->pointer(x, y, false); // (picked up: it follows the pointer)
+	ui->pointer(x + 3.0f, y + 3.0f, false);
+	ui->frame(1.0 / 60.0); // (the hand stays over the box: `frames` takes it away)
+	ui->draw();
+	REQUIRE(ui->capture_picture("beaker"));
+	CHECK(ui->pictures() == alone);
+	// and it is in hand still: put down on the bench
+	REQUIRE(ui->locate("square:25,27", x, y));
+	ui->pointer(x, y, false);
+	ui->pointer(x, y, true);
+	ui->pointer(x, y, false);
+	frames(*ui, 2);
+	CHECK(ui->lab().view().items.size() == plain->lab().view().items.size() + 1);
+}
+
 TEST_CASE("ui: a tutorial holding the clock shows no speed the frame keeps (Stage 251)") {
 	// The frame's budget holds the clock back and the screen says the speed it keeps (Stage 36); a tutorial that
 	// waits for a gesture holds the clock, whose speed then decays to none: it read "keeping 1/infkx"
