@@ -363,7 +363,7 @@ struct Cushion {
 // squeezed so: each time the factor's square root), then regula falsi (Illinois') in the pressure's logarithm. false where it
 // has no sign to find.
 template <typename Gap>
-bool pressure_root(Gap &&gap, double start, double &pressure) {
+bool pressure_root_far(Gap &&gap, double start, double &pressure) {
 	constexpr double LEAST = 1e-6, MOST = 1e10;
 	double lo = start, hi = start;
 	double f_lo = gap(lo), f_hi = f_lo;
@@ -435,6 +435,44 @@ bool pressure_root(Gap &&gap, double start, double &pressure) {
 	}
 	pressure = hi;
 	return true;
+}
+
+// (Stage 560) The same root looked for beside `start`: outward from a part in 1e12, four times as far each time, then by
+// halves. A film a micrometre thick in a closed vessel has its state a part in 1e9 from where it was sized, and none at
+// all where the search above looks for it, squeezed to half again its pressure.
+template <typename Gap>
+bool pressure_root_near(Gap &&gap, double start, double &pressure) {
+	const double first = gap(start);
+	pressure = start;
+	if (first != first || first == 0.0) {
+		return first == 0.0;
+	}
+	const double way = first > 0.0 ? 1.0 : -1.0;
+	double near = start, far = start;
+	bool found = false;
+	for (double off = 1e-12; off < 1.0 && !found; off *= 4.0) {
+		far = start * (1.0 + way * off);
+		const double f = gap(far);
+		if (f != f) {
+			return false;
+		}
+		found = first > 0.0 ? f <= 0.0 : f >= 0.0;
+		near = found ? near : far;
+	}
+	for (int i = 0; i < 200 && found && std::fabs(far - near) > 1e-14 * start; ++i) {
+		const double middle = 0.5 * (near + far), f = gap(middle);
+		if (f != f) {
+			return false;
+		}
+		((first > 0.0 ? f <= 0.0 : f >= 0.0) ? far : near) = middle;
+	}
+	pressure = std::max(near, far); // (where it fits, as above)
+	return found;
+}
+
+template <typename Gap>
+bool pressure_root(Gap &&gap, double start, double &pressure) {
+	return pressure_root_far(gap, start, pressure) || pressure_root_near(gap, start, pressure);
 }
 
 // A sealed vessel's layer's state from the energy it holds (E = U + P_atm V, as its vessel was last sized), against

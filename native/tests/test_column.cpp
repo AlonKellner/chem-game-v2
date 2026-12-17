@@ -727,6 +727,59 @@ TEST_CASE("column: a little salt water churned up into an oil parts from it with
 	run(b, 120);
 }
 
+TEST_CASE("column: a film of oil a micrometre thick cleared in a stoppered vessel has its temperature and its vessel's pressure (T3) (Stage 560)") {
+	// (the film as a shake's cloud left it: 0.8 uL of cyclohexane on a 100 mL cylinder's breadth, its state a part in 1e9 from where it
+	// was sized, and none where the pressure was looked for first)
+	const SpeciesTable &table = builtin_species();
+	CellState film;
+	film.amount.assign(static_cast<size_t>(table.species_count()), 0);
+	film.amount[static_cast<size_t>(builtin::cyclohexane.index)] = 7275096;
+	film.amount[static_cast<size_t>(builtin::water.index)] = 2693;
+	film.amount[static_cast<size_t>(builtin::copper_ion.index)] = 10;
+	film.amount[static_cast<size_t>(builtin::sulfate_ion.index)] = 10;
+	film.energy = -1142876384;
+	CellMeta meta;
+	meta.layer = meta.pressed = true;
+	meta.over = 35.776953323100926;
+	meta.volume = 7.863231594431798e-10;
+	meta.cushion = 2.116301615981153e-05;
+	for (const double volume : { meta.volume, meta.volume * (1.0 + 1e-9), meta.volume * (1.0 - 1e-9), meta.volume * 1.001, meta.volume * 0.999 }) {
+		meta.volume = volume;
+		const Thermal t = thermal_state(table, film, &meta);
+		REQUIRE(t.defined);
+		CHECK(t.temperature == doctest::Approx(293.11).scale(0.0).epsilon(1e-4));
+		CHECK(t.pressure == doctest::Approx(101360.777).scale(0.0).epsilon(1e-6));
+	}
+}
+
+TEST_CASE("an oil's last film dries to nothing, whatever is left of it as a step begins: the trace of water it holds is under a quantum, and its vapour is at its balance (P1) (Stage 560)") {
+	const auto wetted = [](double mol_) {
+		return beaker(
+				[&](World::Builder &w, Bench &at) {
+					w.set_amount(at.top, builtin::cyclohexane, amount_of(mol_)).set_temperature(at.top, 293.15);
+					w.set_amount(at.top, builtin::cyclohexane_vapour, amount_of(1.0e-3)).set_amount(at.top, builtin::steam, amount_of(1.0e-4));
+					w.set_amount(at.top, builtin::nitrogen, amount_of(9.2e-3)); // (250 mL of gas at the room's pressure)
+					moist(w, at, 0.45);
+				},
+				false);
+	};
+	// what a step takes into the air over it, where there is plenty
+	constexpr double PLENTY = 1e-4;
+	Bench plenty = wetted(PLENTY);
+	run(plenty, 1);
+	const double dries = PLENTY - mol(plenty, plenty.top, builtin::cyclohexane);
+	REQUIRE(dries > 0.0);
+	REQUIRE(mol(plenty, plenty.top, builtin::water) > 0.0); // (it holds water)
+	// and that with a few hundred to some ten thousand quanta more: a step ends with about so much left, or none
+	for (const double left : { 300.0, 500.0, 1000.0, 2000.0, 3000.0, 5000.0, 8000.0, 12000.0, 20000.0 }) {
+		Bench b = wetted(dries + left * MOL_PER_QUANTUM);
+		CAPTURE(left);
+		run(b, 1);
+		CAPTURE(mol(b, b.top, builtin::cyclohexane));
+		run(b, 20);
+	}
+}
+
 TEST_CASE("column: ethanol laid on water is a layer of its own, which the two liquids' crossing blurs and a stir makes one (Stage 99)") {
 	Bench b = beaker([](World::Builder &w, Bench &at) {
 		w.set_amount(at.top, builtin::ethanol, amount_of(20.0 / 46.068)).set_temperature(at.top, 293.15);
