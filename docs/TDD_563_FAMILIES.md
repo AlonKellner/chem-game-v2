@@ -69,8 +69,8 @@ temperature, before it goes in: §6, 563.2.)*
   open to the room, and so move every record and cost every step. It is a stage of its own.
 - **A hydrate losing its water as it is heated,** but for those listed: it wants a default rate (T-GEN-5). Until then a dry
   hydrate stays one.
-- **Crystals that take their time,** a supersaturated solution that waits: T-GEN-5. Here a salt comes out as it saturates, as
-  Stage 539's do.
+- **Crystal rates of each salt's own:** T-GEN-5. Here each takes the rates the listed soluble salts already share, so a solution
+  can stay supersaturated and crystals take their time.
 - **A salt that melts** when it is heated dry.
 
 **Δ.** Any experiment that concentrates one of these salts can move. Each reading beyond its instrument's resolution is brought to
@@ -84,7 +84,19 @@ the user before a record is made again.
 - **Alum and the bell jar:** pace, and alum's records, which sit near knife edges.
 - **The solutions the game already dries** (copper sulfate's, alum's) keep their listed kinetics.
 
-## 5. Open
+## 5. Found
+
+- **Hot, strong solutions are past what the activity model was fitted to.** Each point of potassium nitrate's curve gives a constant
+  of its own. To 25 °C they agree with its measured heat (34.9 kJ/mol): log K −0.652 at 0 °C against −0.676. At 60 °C, where
+  water holds some 10.5 mol/kg, the curve gives 1.35 against 0.53. The pair was fitted to 3.8 mol/kg and has no terms by
+  temperature. A crystal bent to that curve has an entropy under nought, and the reader refuses it.
+- **So the crystal keeps its measured heat and its solubility at 25 °C, and the hot end is the pair's to mend:** its terms by
+  temperature, calibrated on the curve, for the salts whose curve is missed by much (potassium nitrate first: its curve is a
+  first-year experiment).
+- **The data's generator now holds the thermodynamics** (it must know the activities to make a constant). It writes a file only
+  where it changes, so an edit to the thermodynamics that moves no table rebuilds nothing that reads one.
+
+## Open
 
 ## 6. Phases
 
@@ -92,7 +104,7 @@ the user before a record is made again.
 |---|---|---|
 | 563.1 | The survey; the method tried | done |
 | 563.2 | Each solubility read at its source, its licence and a second one beside it | |
-| 563.3 | The row by solubility, the molecule's row, the acid's row; refusals; tests | |
+| 563.3 | The row by solubility, the molecule's row, the acid's row; refusals; tests | the first done |
 | 563.4 | The salts, iodine, the hydrolyses in the data; their look | |
 | 563.5 | The readings that move; the records; pace | |
 | 563.6 | Documents, the user's look | |

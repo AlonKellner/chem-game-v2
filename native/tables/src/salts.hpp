@@ -25,6 +25,10 @@ std::optional<Constitution> constitution_of(const TableSet &set, const SpeciesRo
 void read_dissolves(const json &s, SpeciesRow &row, const std::string &file);
 // the thermochemistry of each solid that has one
 void add_salts(const Files &files, TableSet &set);
+// (Stage 563) the same of each known by how much of it water holds (its "molality"): what makes its solution saturated there
+// by the table's own activities. The table is as made of the rows so far (a solid has no part in a solution's activities);
+// false where there is none, and the rows are then as they were. Else the table is to be made again of them
+bool saturate_salts(const Files &files, TableSet &set);
 // the reactions of those that no reaction lists
 void add_precipitations(const Files &files, TableSet &set);
 

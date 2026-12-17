@@ -77,6 +77,8 @@ struct SpeciesRow {
 		bool given = false, heat = false; // (its heat measured)
 		double log_k = 0.0; // its solubility product's, at 25 C, in its own formula's ions
 		double joule = 0.0, cp = 0.0; // a mole's heat of solution; its heat capacity where measured, 0: not given
+		// (Stage 563) in place of log_k, how much of it a kilogram of water holds at saturation, by temperature: (C, mol/kg)
+		std::vector<std::pair<double, double>> molality;
 	};
 	Dissolves dissolves;
 	int made_from = -1; // a phase this set made (chemdata/phases.hpp): of this species; -1: the data's own row

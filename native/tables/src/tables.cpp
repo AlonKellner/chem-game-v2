@@ -827,6 +827,17 @@ void read(const Files &files, TableSet &set) {
 	if (!table) {
 		fail(species_file, why);
 	}
+	if (detail::saturate_salts(files, set)) { // (Stage 563) the salts known by how much water holds: by this table's activities
+		for (size_t i = 0; i < species.size(); ++i) {
+			species_defs[i].hf = species[i].hf;
+			species_defs[i].s0 = species[i].s0;
+			species_defs[i].cp = species[i].cp;
+		}
+		table = chem::SpeciesTable::make(element_defs, species_defs, &why, solution);
+		if (!table) {
+			fail(species_file, why);
+		}
+	}
 
 	// ---- reactions: each must balance, or there is no build
 	const std::string reactions_file = files.where + "reactions.json";

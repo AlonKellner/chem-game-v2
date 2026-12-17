@@ -4486,3 +4486,9 @@ The game's are up to 0.001 over the mean of the two to 30 %. The rule is itself 
 
 **Gated** (`native/tests/game/test_spun_solution.cpp`): the six densities within 0.5 kg/m³, the eight indices within 0.0007, the
 diffusion within 1.5 % of its three most dilute, ethanol and water's thirteen indices.
+
+## Salts by how much of them water holds (Stage 563)
+
+**How fast their crystals come and go** (`estimators.json`, `soluble_salt`). Where no reaction lists a soluble salt, it takes the
+rates the listed ones share, sodium chloride's to caesium chloride's: copper sulfate pentahydrate's measured growth and nucleation
+(its own section above), and dissolving at transport's pace. Confidence: right in kind, an order of magnitude in size.

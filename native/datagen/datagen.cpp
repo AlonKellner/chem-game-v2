@@ -13,6 +13,8 @@
 //   <out dir>/include/chem/builtin_ids.hpp   the species' and reactions' indices by name
 #include "chemdata/tables.hpp"
 
+#include "chem/conduit.hpp"
+
 #include <algorithm>
 #include <cstdio>
 #include <filesystem>
@@ -21,6 +23,13 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
+
+// (Stage 563) the core's thermodynamics are compiled in here, to make a salt's constant of how much water holds. They name
+// the flow's table, which is made below: nothing the generator asks of them reads it
+const chem::FlowLaw &chem::builtin_flow() {
+	static const FlowLaw none{};
+	return none;
+}
 
 namespace {
 
@@ -59,6 +68,17 @@ void emit(std::ostringstream &o, const char *type, const std::string &name, cons
 		o << (i % 8 == 0 ? "\n\t" : " ") << number << ",";
 	}
 	o << "\n} };\n\n";
+}
+
+// (Stage 563) a generated file written only where it changes: the generator holds the thermodynamics now, and an edit there
+// that moves no table rebuilds nothing that reads one (ninja's restat)
+void written(const std::filesystem::path &path, const std::string &text) {
+	std::ifstream in(path, std::ios::binary);
+	std::ostringstream was;
+	was << in.rdbuf();
+	if (!in || was.str() != text) {
+		std::ofstream(path, std::ios::binary) << text;
+	}
 }
 
 int run(const std::filesystem::path &data, const std::filesystem::path &out) {
@@ -541,7 +561,7 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 		   << "const LwirFlame *lwir_flame(std::string_view name) {\n\treturn builtin_media().lwir_flame(name);\n}\n\n"
 		   << "const Spectrum &xbar() {\n\treturn XBAR;\n}\nconst Spectrum &ybar() {\n\treturn YBAR;\n}\nconst Spectrum &zbar() {\n\treturn ZBAR;\n}\n"
 		   << "const Spectrum &d65() {\n\treturn D65;\n}\n\n} // namespace chem::optics\n";
-	std::ofstream(out / "builtin_optics.cpp") << optics.str();
+	written(out / "builtin_optics.cpp", optics.str());
 
 	// (Stage 89) a conduit's flow law (data/flow.json): the correlations' own numbers, as chem::builtin_flow()
 	{
@@ -577,10 +597,10 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 			flow << " ";
 		}
 		flow << "};\n\treturn law;\n}\n\n} // namespace chem\n";
-		std::ofstream(out / "builtin_flow.cpp") << flow.str();
+		written(out / "builtin_flow.cpp", flow.str());
 	}
-	std::ofstream(out / "builtin_tables.cpp") << cpp.str();
-	std::ofstream(out / "include" / "chem" / "builtin_ids.hpp") << hpp.str();
+	written(out / "builtin_tables.cpp", cpp.str());
+	written(out / "include" / "chem" / "builtin_ids.hpp", hpp.str());
 	return 0;
 }
 

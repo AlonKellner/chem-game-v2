@@ -1,6 +1,7 @@
 // A salt by its solubility as a set of tables is read (GAME_SPEC §8 "A salt by its solubility"; Stage 539,
 // docs/TDD_539_SALTS_ON_DEMAND.md): what a pack's salt is made of, what a listed reaction keeps, what is refused.
 #include "chem/thermo.hpp"
+#include "chem/world.hpp"
 #include "chemdata/tables.hpp"
 
 #include <doctest/doctest.h>
@@ -69,6 +70,51 @@ bool estimated(const chemdata::SpeciesRow &row, const char *what, const char *me
 	return std::find(row.estimated.begin(), row.estimated.end(), std::pair<std::string, std::string>(what, method)) != row.estimated.end();
 }
 
+// (Stage 563) how much of a salt a kilogram of water holds at a temperature: the least at which it would come out (found
+// from a thin solution up: far past it a pair's terms, fitted to what dissolves, may turn over)
+double holds(const chemdata::TableSet &set, const chemdata::ReactionRow &r, double celsius) {
+	const chem::SpeciesTable &table = set.table();
+	const auto comes_out = [&](double m) {
+		chem::CellState cell;
+		cell.amount.assign(static_cast<size_t>(table.species_count()), 0);
+		cell.particles.assign(static_cast<size_t>(table.species_count()), 0);
+		for (int s = 0; s < table.species_count(); ++s) {
+			if (table.species(chem::SpeciesId{ s }).id == "water") {
+				chem::put_amount(table, cell, chem::SpeciesId{ s }, static_cast<int64_t>(55.508 * 1e12));
+			}
+		}
+		for (const chem::Term &t : r.terms) {
+			if (table.species(t.species).phase == chem::Phase::Aqueous) {
+				chem::put_amount(table, cell, t.species, static_cast<int64_t>(m * -t.nu * 1e12));
+			}
+		}
+		bool defined = false;
+		const double a = chem::affinity(table, cell, r.terms, celsius + 273.15, defined);
+		REQUIRE(defined);
+		return a > 0.0;
+	};
+	double hi = 1e-3;
+	while (hi < 60.0 && !comes_out(hi)) {
+		hi *= 1.05;
+	}
+	double lo = hi / 1.05;
+	for (int k = 0; k < 40; ++k) {
+		const double m = 0.5 * (lo + hi);
+		(comes_out(m) ? hi : lo) = m;
+	}
+	return lo;
+}
+json soluble(const char *id, const char *formula, double density, json dissolves) {
+	return { { "id", id }, { "formula", formula }, { "phase", "s" }, { "density", density }, { "dissolves", std::move(dissolves) } };
+}
+json points(std::initializer_list<std::pair<double, double>> curve) {
+	json out = json::array();
+	for (const auto &[celsius, molality] : curve) {
+		out.push_back({ celsius, molality });
+	}
+	return out;
+}
+
 // copper(II) chromate, as a pack would bring it (minteq.v4.dat's constant; no heat of it is measured)
 json copper_chromate() {
 	return { { "id", "copper_chromate" }, { "formula", "CuCrO4" }, { "phase", "s" }, { "density", 4.0 }, { "dissolves", { { "log_k", -5.44 } } } };
@@ -131,6 +177,7 @@ TEST_CASE("salt family: a \"dissolves\" that cannot be is refused with its reaso
 		{ "a solid's with a density and no thermo", changed([](json &r) { r["thermo"] = { { "hf_kj", -800 }, { "cp", 130 }, { "s0", 130 } }; }) },
 		{ "a solid's with a density and no thermo", changed([](json &r) { r.erase("density"); }) },
 		{ "gives log_k", changed([](json &r) { r["dissolves"] = { { "kj", 10 } }; }) },
+		{ "one of them", changed([](json &r) { r["dissolves"]["molality"] = json::array({ json::array({ 25, 1.0 }) }); }) }, // (Stage 563)
 		{ "no number of its", changed([](json &r) { r["dissolves"]["colour"] = 1; }) },
 		{ "cp that is not above nought", changed([](json &r) { r["dissolves"]["cp"] = 0; }) },
 		{ "is not the table's ions", changed([](json &r) { r["formula"] = "CuO"; r["form"] = "packs"; }) },
@@ -139,6 +186,66 @@ TEST_CASE("salt family: a \"dissolves\" that cannot be is refused with its reaso
 	for (const auto &c : refused) {
 		std::string why;
 		CHECK(chemdata::load_tables(with({ { "species.json", more(c.row) } }), why) == nullptr);
+		CHECK_MESSAGE(why.find(c.why) != std::string::npos, why);
+	}
+}
+
+TEST_CASE("salt family: a salt known by how much of it water holds is saturated there, by the table's own activities (Stage 563)") {
+	// (round values: what the reader makes of a row is tested here, not the row. By temperature, Epsom salt's)
+	const auto set = made({ { "species.json", [](json &j) {
+		j.at("species").push_back(soluble("a_nitrate", "KNO3", 2.11, { { "molality", points({ { 25, 3.8 } }) }, { "kj", 34.9 } }));
+		j.at("species").push_back(soluble("b_nitrate", "Ba(NO3)2", 3.24, { { "molality", points({ { 25, 0.39 } }) } }));
+		j.at("species").push_back(soluble("epsom", "MgSO4.7H2O", 1.68, { { "molality", points({ { 0, 1.85 }, { 25, 3.0 }, { 40, 3.7 } }) } }));
+	} } });
+	const auto precipitation = [&](const char *id) -> const chemdata::ReactionRow & {
+		const chemdata::ReactionRow *r = change_of(*set, std::string(id) + "_precipitation");
+		REQUIRE(r != nullptr);
+		return *r;
+	};
+	CHECK(std::abs(holds(*set, precipitation("a_nitrate"), 25) / 3.8 - 1.0) < 1e-6);
+	CHECK(std::abs(holds(*set, precipitation("b_nitrate"), 25) / 0.39 - 1.0) < 1e-6);
+	for (const auto &[celsius, molality] : std::initializer_list<std::pair<double, double>>{ { 0, 1.85 }, { 25, 3.0 }, { 40, 3.7 } }) {
+		CHECK(std::abs(holds(*set, precipitation("epsom"), celsius) / molality - 1.0) < 0.03);
+	}
+	CHECK(std::abs(log_k(*set, precipitation("epsom")) - -1.88) < 0.03); // (epsomite's, pitzer.dat: what the activities are for)
+	double heat = 0.0;
+	for (const chem::Term &t : precipitation("a_nitrate").terms) {
+		heat -= t.nu * set->species[static_cast<size_t>(t.species.index)].hf;
+	}
+	CHECK(std::abs(heat - 34.9e3) < 1e-6); // (its measured heat kept)
+	CHECK(row_of(*set, "a_nitrate")->s0 > 0.0);
+	CHECK(estimated(*row_of(*set, "b_nitrate"), "s0", "volume_entropy")); // (one temperature and no heat)
+	CHECK_FALSE(estimated(*row_of(*set, "epsom"), "s0", "volume_entropy")); // (its curve says it)
+}
+
+TEST_CASE("salt family: a soluble salt's crystals grow and dissolve as the listed ones' do (Stage 563)") {
+	const auto set = made({ { "species.json", more(soluble("a_nitrate", "KNO3", 2.11, { { "molality", points({ { 25, 3.8 } }) }, { "kj", 34.9 } })) } });
+	const chemdata::ReactionRow *made_with = change_of(*set, "a_nitrate_precipitation"), *listed = change_of(*set, "potassium_chloride_crystallization");
+	REQUIRE(made_with != nullptr);
+	REQUIRE(listed != nullptr);
+	CHECK(made_with->kinetics.law == chem::Kinetics::Law::Surface);
+	CHECK(made_with->kinetics.prefactor == listed->kinetics.prefactor);
+	CHECK(made_with->kinetics.activation == listed->kinetics.activation);
+	CHECK(made_with->kinetics.nucleation == listed->kinetics.nucleation);
+	CHECK(made_with->kinetics.nucleation_order == listed->kinetics.nucleation_order);
+	CHECK(made_with->kinetics.dissolves_by_transport);
+	CHECK(set->species[static_cast<size_t>(made_with->kinetics.in.index)].id == "a_nitrate");
+}
+
+TEST_CASE("salt family: a molality that cannot be is refused with its reason (Stage 563)") {
+	const struct {
+		const char *why;
+		json dissolves;
+	} refused[] = {
+		{ "at one temperature", { { "molality", 3.8 } } },
+		{ "at one temperature", { { "molality", json::array() } } },
+		{ "[C, mol/kg] pairs", { { "molality", points({ { 25, 3.8 }, { 20, 3.1 } }) } } },
+		{ "[C, mol/kg] pairs", { { "molality", points({ { 25, 0.0 } }) } } },
+		{ "above nought", { { "molality", points({ { 0, 0.5 }, { 25, 3.8 }, { 50, 30.0 } }) } } }, // (no crystal's entropy is so low)
+	};
+	for (const auto &c : refused) {
+		std::string why;
+		CHECK(chemdata::load_tables(with({ { "species.json", more(soluble("a_nitrate", "KNO3", 2.11, c.dissolves)) } }), why) == nullptr);
 		CHECK_MESSAGE(why.find(c.why) != std::string::npos, why);
 	}
 }

@@ -158,16 +158,34 @@ void read_dissolves(const json &s, SpeciesRow &row, const std::string &file) {
 	if (row.phase->phase != chem::Phase::Solid || row.wall || row.has_thermo || !(row.density > 0.0)) {
 		wrong("is a solid's with a density and no thermo: its enthalpy and entropy follow from it");
 	}
-	if (!j.is_object() || !j.contains("log_k")) {
-		wrong("gives log_k, its solubility product's logarithm at 25 C, its ions and waters as its formula has them");
+	if (!j.is_object() || j.contains("log_k") == j.contains("molality")) {
+		wrong("gives log_k, its solubility product's logarithm at 25 C, its ions and waters as its formula has them, or molality, how much of it a kilogram of water holds by temperature: one of them");
 	}
 	for (const auto &[name, v] : j.items()) {
+		if (name == "molality") { // (Stage 563)
+			continue;
+		}
 		if ((name != "log_k" && name != "kj" && name != "cp") || !v.is_number() || !std::isfinite(v.get<double>())) {
-			wrong("has \"" + name + "\", no number of its (log_k, kj, cp)");
+			wrong("has \"" + name + "\", no number of its (log_k or molality, kj, cp)");
 		}
 	}
 	row.dissolves.given = true;
-	row.dissolves.log_k = j.at("log_k").get<double>();
+	if (j.contains("molality")) { // (Stage 563) [[C, mol/kg], ...], the temperatures rising
+		const json &points = j.at("molality");
+		double last = -274.0;
+		for (const json &p : points.is_array() ? points : json::array()) {
+			const bool pair = p.is_array() && p.size() == 2 && p[0].is_number() && p[1].is_number();
+			if (!pair || !(p[0].get<double>() > std::max(last, -50.0)) || !(p[0].get<double>() <= 200.0) || !(p[1].get<double>() > 0.0 && p[1].get<double>() <= 100.0)) {
+				wrong("gives its molality as [C, mol/kg] pairs, the temperatures rising from -50 to 200 C, each molality above nought and to 100");
+			}
+			last = p[0].get<double>();
+			row.dissolves.molality.emplace_back(last, p[1].get<double>());
+		}
+		if (row.dissolves.molality.empty()) {
+			wrong("gives its molality at one temperature at the least");
+		}
+	}
+	row.dissolves.log_k = j.value("log_k", 0.0);
 	row.dissolves.heat = j.contains("kj");
 	row.dissolves.joule = j.value("kj", 0.0) * 1e3 + 0.0;
 	row.dissolves.cp = j.value("cp", 0.0);
@@ -220,9 +238,11 @@ void add_salts(const Files &files, TableSet &set) {
 			const std::array<double, 2> &law = into.back().species.index == water_of(set) ? wet : dry;
 			row.s0 = law[0] * row.molar_volume * NM3_PER_M3_MOL + law[1];
 			row.hf = hf - (gibbs + T25 * (s0 - row.s0));
-			row.estimated.emplace_back("s0", "volume_entropy");
+			if (row.dissolves.molality.size() < 2) { // (its curve's slope says it otherwise: saturate_salts)
+				row.estimated.emplace_back("s0", "volume_entropy");
+			}
 		}
-		if (!(row.s0 > 0.0)) {
+		if (!(row.s0 > 0.0) && row.dissolves.molality.empty()) {
 			fail(file, "species " + row.id + ": dissolves: its constant and its heat leave it an entropy of " + std::to_string(row.s0) + " J/(mol K), under nought");
 		}
 		row.cp = row.dissolves.cp;
@@ -238,6 +258,90 @@ void add_salts(const Files &files, TableSet &set) {
 	}
 }
 
+// (Stage 563) At each temperature of its curve a salt's solution, made of its ions and its own share of water, is saturated:
+// the salt's Gibbs energy is what its ions and waters come to there by the table's activities. Its enthalpy and entropy
+// (with its heat measured, its entropy and, of three temperatures or more, its heat capacity) are the curve's by least squares.
+bool saturate_salts(const Files &files, TableSet &set) {
+	const std::string file = files.where + "species.json";
+	const std::vector<int> dissolved = dissolved_ions(set);
+	const int water = water_of(set);
+	bool any = false;
+	for (size_t s = 0; s < set.species.size(); ++s) {
+		SpeciesRow &row = set.species[s];
+		if (row.dissolves.molality.empty()) {
+			continue;
+		}
+		if (water < 0) {
+			fail(file, "species " + row.id + ": dissolves: the table has no water for it to saturate");
+		}
+		any = true;
+		const std::vector<std::pair<double, double>> &curve = row.dissolves.molality;
+		std::vector<chem::Term> terms{ chem::Term{ chem::SpeciesId{ static_cast<int32_t>(s) }, 1 } };
+		for (const chem::Term &t : dissolved_as(set, row, dissolved)) {
+			terms.push_back(chem::Term{ t.species, -t.nu });
+		}
+		// what of its row the curve sets: each a column of the change in its Gibbs energy over T
+		const bool enthalpy = !row.dissolves.heat, entropy = row.dissolves.heat || curve.size() > 1;
+		const bool capacity = row.dissolves.heat && !(row.dissolves.cp > 0.0) && curve.size() > 2;
+		std::array<std::array<double, 4>, 3> normal{}; // (least squares' equations: H, S, Cp, and what they are to give)
+		for (const auto &[celsius, molality] : curve) {
+			const double kelvin = celsius + 273.15;
+			chem::CellState cell;
+			cell.amount.assign(set.species.size(), 0);
+			cell.particles.assign(set.species.size(), 0);
+			chem::put_amount(set.table(), cell, chem::SpeciesId{ water }, static_cast<int64_t>(55.508 * 1e12));
+			for (const chem::Term &t : terms) {
+				if (t.species.index != water && t.nu < 0) {
+					chem::put_amount(set.table(), cell, t.species, static_cast<int64_t>(-t.nu * molality * 1e12));
+				}
+			}
+			bool defined = false;
+			const double short_by = chem::affinity(set.table(), cell, terms, kelvin, defined);
+			if (!defined || !std::isfinite(short_by)) {
+				fail(file, "species " + row.id + ": dissolves: the table gives its solution no activity at " + std::to_string(celsius) + " C");
+			}
+			const std::array<double, 4> column{ enthalpy ? 1.0 / kelvin : 0.0, entropy ? -1.0 : 0.0,
+				capacity ? (kelvin - T25) / kelvin - chem::log(kelvin / T25) : 0.0, short_by / kelvin };
+			for (size_t i = 0; i < 3; ++i) {
+				for (size_t j = 0; j < 4; ++j) {
+					normal[i][j] += column[i] * column[j];
+				}
+			}
+		}
+		std::array<double, 3> change{};
+		const std::array<bool, 3> asked{ enthalpy, entropy, capacity };
+		for (size_t i = 0; i < 3; ++i) { // (elimination, the largest first not needed: the equations are positive definite)
+			if (!asked[i]) {
+				continue;
+			}
+			for (size_t k = i + 1; k < 3; ++k) {
+				const double f = normal[k][i] / normal[i][i];
+				for (size_t j = i; j < 4; ++j) {
+					normal[k][j] -= f * normal[i][j];
+				}
+			}
+		}
+		for (size_t i = 3; i-- > 0;) {
+			double left = normal[i][3];
+			for (size_t j = i + 1; j < 3; ++j) {
+				left -= normal[i][j] * change[j];
+			}
+			change[i] = asked[i] ? left / normal[i][i] : 0.0;
+		}
+		row.hf += change[0];
+		row.s0 += change[1];
+		if (capacity) {
+			row.cp += change[2];
+			std::erase(row.estimated, std::pair<std::string, std::string>("cp", "kopp"));
+		}
+		if (!(row.s0 > 0.0) || !(row.cp > 0.0) || !std::isfinite(row.hf)) {
+			fail(file, "species " + row.id + ": dissolves: its molality and its heat leave it an entropy of " + std::to_string(row.s0) +
+					" and a heat capacity of " + std::to_string(row.cp) + " J/(mol K): each is above nought");
+		}
+	}
+	return any;
+}
+
 void add_precipitations(const Files &files, TableSet &set) {
 	const std::string file = files.where + "reactions.json";
 	const std::vector<int> dissolved = dissolved_ions(set);
@@ -245,6 +349,20 @@ void add_precipitations(const Files &files, TableSet &set) {
 		std::replace(id.begin(), id.end(), '_', ' ');
 		return id;
 	};
+	chem::Kinetics soluble;
+	if (std::any_of(set.species.begin(), set.species.end(), [](const SpeciesRow &r) { return !r.dissolves.molality.empty(); })) {
+		try {
+			const json k = load(files, "estimators.json", "chem-estimators/1").at("soluble_salt");
+			soluble.law = chem::Kinetics::Law::Surface;
+			soluble.prefactor = k.at("prefactor").get<double>();
+			soluble.activation = k.at("activation_kj").get<double>() * 1e3;
+			soluble.nucleation = k.at("nucleation").get<double>();
+			soluble.nucleation_order = k.at("nucleation_order").get<double>();
+			soluble.dissolves_by_transport = true;
+		} catch (const json::exception &e) {
+			fail(files.where + "estimators.json", e.what());
+		}
+	}
 	for (size_t s = 0; s < set.species.size(); ++s) {
 		const SpeciesRow &salt = set.species[s];
 		if (!salt.dissolves.given) {
@@ -284,7 +402,12 @@ void add_precipitations(const Files &files, TableSet &set) {
 		if (std::any_of(set.reactions.begin(), set.reactions.end(), [&](const ReactionRow &r) { return r.id == row.id; })) {
 			fail(file, "reaction " + row.id + " is listed, and is not the precipitation it names");
 		}
-		row.kinetics.law = chem::Kinetics::Law::Equilibrium;
+		if (salt.dissolves.molality.empty()) {
+			row.kinetics.law = chem::Kinetics::Law::Equilibrium;
+		} else { // (Stage 563) a soluble salt's crystals take their time, as the listed ones' do
+			row.kinetics = soluble;
+			row.kinetics.in = chem::SpeciesId{ static_cast<int32_t>(s) };
+		}
 		row.notice_level = 1; // (an event)
 		row.notice_says = said(salt.id) + " comes out of the solution";
 		row.explain = "Where " + ions + " ions meet, the solution holds only so much of both at once. Past that " + said(salt.id) +
