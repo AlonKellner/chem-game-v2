@@ -328,6 +328,38 @@ rate (`mixtures`, `dumas` and `ammine` then read as before; the rest as now; mag
 | precipitate | step 6: the beaker's water, g | 70.00 | 69.98 | Stage 485, by its size |
 | titration | step 10: the flask's pH at its first lasting pink | 7.171 | 7.123 | the boil's fix: 0.0018 g of water at the end point |
 
+**On the merge with Stages 509 to 552 and Torch's 514, 523, 531 and 535** (the Bunsen burns its gas: Stage 514). Two rules,
+the user's (2026-12-17): a moved reading is recorded without asking where main moved the same reading the same way, by at
+least as much, when the other stage landed; the rest is shown. `mountain` stood wholly by the rule. `precipitate`, `hydrate`,
+`carbonate`, `dumas` and `heating_curve` moved by it or as main did within the reading's resolution; the fifteen below also
+moved otherwise, the largest such of each. All, the two sessions (the demo's as `demo`; the pressure's flask water 0.84 ->
+1.56 uS/cm, main's 0.80 -> 1.45: the flame's carbon dioxide in the room) and the two tutorials' steps approved (2026-12-17).
+
+| Experiment | Reading | Approved | Now | Main's, before -> now |
+|---|---|---|---|---|
+| boiling_point | the water left, g | 76.22 | 86.40 | 80.18 -> 87.66 |
+| boiling | the beaker's water, g | 197.86 | 194.08 | 198.58 -> 195.19 |
+| rate | step 9: the hot acid, C | 58.89 | 64.30 | 60.80 -> 65.60 |
+| quota | step 14: the beaker, C | 34.83 | 37.42 | 30.60 -> 32.70 |
+| magnesium_oxide | the crucible, dry, C | 418.71 | 400.96 | 418.58 -> 401.52 |
+| antacid | pH at the first lasting pink | 9.259 | 9.064 | 9.349 -> 9.208 |
+| alum | the bath's ice, the crucible dry, g | 4.60 | 3.22 | 34.60 -> 33.30 |
+| ammine | the bath's ice, dry on the suction, g | 333.65 | 333.72 | 339.09 -> 339.14 |
+| mixtures | step 11: the half's water, g | 3.705 | 3.726 | 3.853 -> 3.846 |
+| specific_heat | the cylinder at the boil, C | 25.01 | 24.63 | 23.29 -> 23.14 |
+| vacuum, vapour | the flask's water, the air boiled out, g | 97.982 | 97.952 | 99.273 -> 99.270 |
+| copper_cycle | the drained funnel, C | 61.10 | 60.64 | 69.13 -> 69.30 (61.50 at steps x 0.1: "Open") |
+| solubility | b7 as b8 heats, C | 29.58 | 27.18 | 31.78 -> 32.29 |
+| demo | the flask as its oxide's wait ends, C | 100.95 | 63.95 | 101.01 -> 59.08 |
+
+**Two tutorials on Stage 514's burner.** `demo`: Stage 514 puts the flame out at 95 C and waits for the last microgram of
+oxide. Here the flask, its steam condensing on its walls, cools the faster (some 4 K a minute for 2.8), holds 2.4 g of oxide
+at 95 C, and is cold with 0.05 g left: over 5.5 hours for main's 20 minutes. Waited for to 0.1 g (some ten minutes), the
+rest goes as the flask boils for its distillate, whose water the condenser keeps (35.7 g; the crystals as pure). Tried and
+dropped: the flame out at 0.4 g of oxide: it boils the water off at some 5 g a minute, and a free run that sees the mark a
+third of a second late at 600x lost 15 g. `solubility`: the 8 g beaker's flame is its micro-burner wide open, at least
+93 %; at Stage 514's 88 % 1.9 g never dissolved. The other three at their least (25, 55, 85 %) dissolve all.
+
 The largest move of each, by cause, against main before 316:
 
 **Steam held on a heated vessel's cooler walls** (up to 108 g/m^2 of its inside above the liquid; run back past it):

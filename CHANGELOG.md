@@ -27,6 +27,8 @@
   - **Long steps as short.** A gas its own liquid holds gives its walls dew at its fraction as the step's exchange
     began; the guide leaves the heat its walls draw out of its hidden heat and holds a ring's dew by its face's rate.
     A dish cooling at 80 C takes 78 steps in two minutes again (195 with the walls' dew counted as unforeseen).
+  - **Two tutorials.** The demo goes on once under 0.1 g of its oxide is left, which its next boil dissolves; the
+    solubility curve's last beaker is heated with its micro-burner wide open.
   - Records: the pressure session's stoppered flask cools to 70 C in 779 s (1306 s): its steam condenses on its
     walls. The demo's flask keeps 0.7 g more water; its distillate is 0.5 g more.
 
