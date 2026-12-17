@@ -1,5 +1,23 @@
 # GAME_SPEC version history
 
+## 0.561.2 (2026-12-17, Stage 553; a close view of what fizzes, boils or dries)
+
+- `docs/TDD_553_A_LEVEL_THAT_MOVES.md` (GAME_SPEC §12.3, §18 O43, O48; T-REN-ZOOM-13, R-GPU-5). The lab is as it was: every digest,
+  record and session.
+  - **A vessel that changes at every step takes less of the GPU seen close**: at 6x fizz 18 ms from 25, Charles's flask 10 from 21, the
+    mountain's 19 from 24, the divider 20 from 25; at 2.4x fizz 11 from 17, the mountain's 7 from 14 (the governor off).
+  - A level that creeps colours again only the pixels whose rays cross the rows it moved over.
+  - A hot wall's glow, how far up bubbles last and a column's colours running into each other are drawn anew once the change could be seen.
+
+## 0.561.1 (2026-12-17, Stage 554; what freezes solid is a block)
+
+- `docs/TDD_554_A_BLOCK.md` (T-LIQ-21; GAME_SPEC §11 "What grows in a bed's pores fills them").
+  - A tube of liquid frozen through stands as tall as its solid, level and white. It stood nearly twice as tall, as a heap of
+    loose grains.
+  - It stays in its tube when tipped, and turns with it. It poured like a powder before.
+  - Solids tipped in, rained down or poured are heaps, as they were.
+  - No instrument reads otherwise in any experiment, within its resolution.
+
 ## 0.561.0 (2026-12-17, Stage 561; sealed vessels cost less)
 
 - `docs/TDD_561_SEALED_PAIRS.md` (GAME_SPEC §6, §10). The lab is as it was: every digest, record and session.

@@ -193,6 +193,15 @@ TEST_CASE("measured: a powder bed conducts as Zehner and Schlünder's stagnant b
 		}
 	}
 	CHECK(lab::walls::bed_conductivity(0.026, 0.02, 0.5) == 0.026);
+	// (Stage 554) as its pores fill (ice in its water), it rises without a jump from a heap's to the solid's own
+	double was = lab::walls::bed_conductivity(0.56, 2.2, 0.5);
+	for (int k = 1; k <= 5000; ++k) {
+		const double now = lab::walls::bed_conductivity(0.56, 2.2, 0.5 * (1.0 - k / 5000.0));
+		CHECK(now > was);
+		CHECK(now < was + 0.01);
+		was = now;
+	}
+	CHECK(was == 2.2);
 	// a bed of malachite in air is several times air's, under its grains' own
 	const double bed = lab::walls::bed_conductivity(0.026, 3.59, 0.5);
 	MESSAGE("a malachite bed in air: " << bed << " W/m K");
