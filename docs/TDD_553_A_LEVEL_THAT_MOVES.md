@@ -11,7 +11,7 @@ boils or dries, seen six times closer, took 10 to 26 ms a frame ungoverned. All 
 | 553.3 | A glow, the steam's end, a column's runs and what lies off a floor drawn as they were until they move visibly | Built (§2) |
 | 553.4 | `pass_times` refuses what it cannot compare | Built (§4) |
 | 553.5 | Timed, and the pictures compared | Done (§3) |
-| 553.6 | The user's look | Asked |
+| 553.6 | The user's look | Signed off 2026-12-17 |
 
 ## 1. What changes at a step
 
