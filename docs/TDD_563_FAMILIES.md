@@ -96,6 +96,12 @@ the user before a record is made again.
 - **The data's generator now holds the thermodynamics** (it must know the activities to make a constant). It writes a file only
   where it changes, so an edit to the thermodynamics that moves no table rebuilds nothing that reads one.
 
+- **Iodine dissolving showed a path that was there before it.** A stoppered flask of iodine standing in a hot bath lost some
+  0.02 mmol of 3.94 in 80 s to the bath, its nitrogen none (the same on Stage 554's build). Iodine frosted on the inside of a
+  ring was given off on its outside: one cell holds a ring's glass and what lies on both its sides. The bath's water now takes
+  that iodine up and colours. Stage 441's "wet face" closes the path (only the side that laid it gives it back): nothing is
+  added here, and `test_iodine_lab`'s row through the bath (0.806 for 0.85) is read again once 441 is merged.
+
 ## Open
 
 ## 6. Phases
