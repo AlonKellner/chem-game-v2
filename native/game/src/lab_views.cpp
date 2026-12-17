@@ -513,6 +513,20 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		v.cream_share = z.bed_share;
 		v.cream_top = z.solids > 0.0 && z.beyond + z.bulk > 0.0 ? z.bulk / (z.beyond + z.bulk) : 0.0;
 	}
+	if (item.grown > 0.0) {
+		// (Stage 554, GAME_SPEC §11 What grows in a bed's pores) what rests in it fills more of its bulk than a heap
+		v.bed_share = item.grown;
+		v.cream_share = v.cream_share > 0.0 ? item.grown : v.cream_share;
+		v.block = Lab::Impl::block(item);
+		for (ItemView::Stratum &s : v.strata) {
+			if (s.share < flocs::constants().packing) {
+				continue; // (a sludge, level as it is)
+			}
+			s.share = item.grown;
+			s.slope *= v.heaps();
+			s.level = v.block;
+		}
+	}
 	if (item.cell.index >= 0 && item.kind == Kind::Vessel && layered(item)) {
 		// (Stage 485) its sinking solids' band: the share of its bulk under it
 		const Whole all = whole_of(item);

@@ -693,6 +693,38 @@ void volume_of(const SolutionDef &model, const Mix &mix, MixingVolume &out) {
 	}
 }
 
+// (Stage 561) volume_of, kept as excess_of_kept keeps the excess: a function of the table and the mixture's particles and
+// solvent alone, asked again at each trial of a sealed vessel's gas, which moves neither. The same inputs, the same bits.
+// (`out` is as it was made: the first model of models()' order writes it, adding to nothing)
+void volume_of_kept(const SpeciesTable &table, const Mix &mix, MixingVolume &out) {
+	const size_t n = table.solution().ions.size();
+	const auto to = static_cast<std::ptrdiff_t>(n);
+	struct Slot {
+		uint64_t table = 0;
+		double solvent = -1.0;
+		std::array<double, MAX_PARTICLES> particles;
+		MixingVolume volume;
+		bool set = false;
+	};
+	static constexpr size_t SLOTS = 8;
+	thread_local std::array<Slot, SLOTS> slots{};
+	thread_local size_t next = 0;
+	for (const Slot &slot : slots) {
+		if (slot.set && slot.solvent == mix.solvent && slot.table == table.serial() && std::equal(mix.particles.begin(), mix.particles.begin() + to, slot.particles.begin())) {
+			out = slot.volume;
+			return;
+		}
+	}
+	volume_of(table.solution(), mix, out);
+	Slot &slot = slots[next];
+	next = (next + 1) % SLOTS;
+	slot.table = table.serial();
+	slot.solvent = mix.solvent;
+	std::copy(mix.particles.begin(), mix.particles.begin() + to, slot.particles.begin());
+	slot.volume = out;
+	slot.set = true;
+}
+
 class Pitzer final : public Model {
 public:
 	std::string_view id() const override { return "pitzer"; }
@@ -717,7 +749,7 @@ public:
 	}
 	void volume(const SpeciesTable &table, const Mix &mix, bool electrolyte, MixingVolume &out) const override {
 		if (electrolyte && mix.solvent > 0.0 && mix.dissolved > 0.0) {
-			volume_of(table.solution(), mix, out);
+			volume_of_kept(table, mix, out);
 		}
 	}
 };

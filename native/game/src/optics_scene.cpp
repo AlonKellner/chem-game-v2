@@ -62,13 +62,16 @@ constexpr double PACKING = 0.5; // how much of a heap is solid
 // (Stage 316, zone settling) how much bulkier than a heap of grains what lies in it is: a sludge of flocs, at its own share
 // (ItemView::bed_share), packing as it drains; to a thousandth in its log, so a sludge packing by a hair keeps its pixels
 double bulky(const lab::ItemView &v) {
-	return v.bed_share > 0.0 && v.bed_share < PACKING ? std::exp(std::round(1000.0 * std::log(PACKING / v.bed_share)) / 1000.0) : 1.0;
+	// (Stage 554: one whose pores fill, to a 32,768th: its white top stands against the room, where a thousandth of a tube's
+	// is an eighth of a pixel, seen)
+	const double parts = v.bed_share > PACKING ? 32768.0 : 1000.0;
+	return v.bed_share > 0.0 && v.bed_share != PACKING ? std::exp(std::round(parts * std::log(PACKING / v.bed_share)) / parts) : 1.0;
 }
 // (Stage 316, the sixth look) the steepest what lies in it stands: a dry powder's angle of repose; a sludge of flocs none,
 // level across the floor, as it settled (rained onto the whole floor, and flowing: Kynch's bed, its top the bed's front,
 // the cloud resting on it). The lab's pour reads its solids as a heap's, as it reads their bulk (GAME_SPEC §20)
 double slope_of(const lab::ItemView &v) {
-	return bulky(v) > 1.0 ? 0.0 : REPOSE;
+	return bulky(v) > 1.0 ? 0.0 : REPOSE * v.heaps(); // (Stage 554: a bed whose pores filled, level)
 }
 constexpr float HEAP_HELD_PX = 1.0f / 64.0f; // (Stage 431) a heap's move under which it is drawn as it was
 constexpr double SURFACE_HELD_PX = 1.0 / 32.0; // (Stage 518) how far a carried vessel's surface may be drawn from where it was in it
@@ -95,14 +98,81 @@ constexpr int SURFACE_PARTS[] = { 15, 16, 17, 18, 20, 21, SURFACE_LIE + 1, SURFA
 // numbers, pixels: its top, its foot's radius, what lies level under it)
 constexpr int BED_LIE = 22, BED_LIE_END = 28;
 constexpr int BED_PARTS[] = { FORM * 4 + 3, MORE * 4 + 2, MORE * 4 + 3 };
+// (Stage 553) Whether a column's bands as they are now would be seen no different from those drawn: the same bands (their
+// sets, their edges and their middles, to the bit, and what else the row holds), each one's shares of the differences to
+// its neighbours' (Stage 455) moved by no more than moves its colour as seen_alike has it; its index's shares (Stage 537) by no
+// more than turns a ray through the column by `index_most`, across the width it goes through the gradient for.
+bool bands_alike(const float *was, const float *now, const std::vector<float> &rows, double across_cm, double index_most, double most) {
+	const int bands = static_cast<int>(now[0]);
+	if (was[0] != now[0] || bands < 1 || bands > MAX_BANDS || !std::equal(was + 1 + BAND_STRIDE * bands, was + ROW, now + 1 + BAND_STRIDE * bands)) {
+		return false;
+	}
+	const auto set_at = [&](int k) { return static_cast<size_t>(now[1 + BAND_STRIDE * k]) * static_cast<size_t>(ROWS_PER_SET * ROW); };
+	for (int k = 0; k < bands; ++k) {
+		const float *a = was + 1 + BAND_STRIDE * k, *b = now + 1 + BAND_STRIDE * k;
+		if (!std::equal(a, a + 4, b)) {
+			return false;
+		}
+		for (int j = 4; j < BAND_STRIDE; ++j) {
+			const double moved = std::abs(static_cast<double>(b[j]) - static_cast<double>(a[j]));
+			if (moved == 0.0) {
+				continue;
+			}
+			const int other = j % 2 == 0 ? k - 1 : k + 1; // (its run down, its run up)
+			const size_t row = static_cast<size_t>((j < BAND_INDEX_RUNS ? LIQUID_ROW : LIQUID_INDEX_ROW) * ROW), all = static_cast<size_t>(ROWS_PER_SET * ROW);
+			if (other < 0 || other >= bands || set_at(k) + all > rows.size() || set_at(other) + all > rows.size()) {
+				return false;
+			}
+			const float *its = &rows[set_at(k) + row], *next = &rows[set_at(other) + row];
+			const double gap_cm = std::abs(static_cast<double>(now[1 + BAND_STRIDE * other + 3]) - static_cast<double>(b[3]));
+			for (int i = 0; i < ROW; ++i) {
+				const double apart = moved * std::abs(static_cast<double>(next[i]) - static_cast<double>(its[i]));
+				if (j < BAND_INDEX_RUNS ? !(apart * across_cm * std::exp(-static_cast<double>(std::min(its[i], next[i])) * across_cm / 3.0) <= most) : !(apart * across_cm <= index_most * gap_cm)) {
+					return false;
+				}
+			}
+		}
+	}
+	return true;
+}
+
+// (Stage 553) Whether a body's steam (its vec4 6: extinction at its floor b.x, gone b.y cm up by (1 - z / b.y)^b.z) would be seen
+// no different from that drawn, its end alone having moved: at no height across the body does the light through it, weighed
+// by its cube root as seen_alike's, move by more
+bool steam_alike(const float *was, const float *now, double across_cm, double most = OPTICS_COLOUR_HELD) {
+	if (was[1] == now[1]) {
+		return true;
+	}
+	if (was[0] != now[0] || was[2] != now[2] || was[3] != now[3] || !(was[1] > 0.0f) || !(now[1] > 0.0f)) {
+		return false;
+	}
+	constexpr int HEIGHTS = 64;
+	const double far = static_cast<double>(std::max(was[1], now[1]));
+	const auto at = [&](const float *b, double z) { return z < static_cast<double>(b[1]) ? static_cast<double>(b[0]) * std::pow(1.0 - z / static_cast<double>(b[1]), static_cast<double>(b[2])) : 0.0; };
+	for (int k = 1; k < HEIGHTS; ++k) {
+		const double z = far * k / HEIGHTS, a = at(was, z), c = at(now, z);
+		if (!(std::abs(a - c) * across_cm * std::exp(-std::min(a, c) * across_cm / 3.0) <= most)) {
+			return false;
+		}
+	}
+	return true;
+}
+
 // (Stage 496) Whether a set's rows as they are now would be seen no different from those drawn: what absorbs (its liquid's
 // and its gas's extinction, 1/cm) over the body's width, a solid's reflectance as it is; every other row (its indices, its
 // glass, its glow, its bands) the same to the bit. The change of light weighed by its cube root, as lightness is: what
 // hardly any light gets through may move by more. (Stage 537) Its liquid's index by no more than `index_most`.
-bool seen_alike(const float *was, const float *now, double across_cm, double index_most, double most = OPTICS_COLOUR_HELD) {
+// (Stage 553) Its bands by bands_alike, `now_rows` every set's as they are now.
+bool seen_alike(const float *was, const float *now, const std::vector<float> &now_rows, double across_cm, double index_most, double most = OPTICS_COLOUR_HELD) {
 	for (int row = 0; row < TEMPS_ROW; ++row) {
 		const float *a = was + row * ROW, *b = now + row * ROW;
 		if (std::equal(a, a + ROW, b)) {
+			continue;
+		}
+		if (row == BANDS_ROW) {
+			if (!bands_alike(a, b, now_rows, across_cm, index_most, most)) {
+				return false;
+			}
 			continue;
 		}
 		if (row == LIQUID_INDEX_ROW) {
@@ -216,6 +286,57 @@ void glow_of(double kelvin, const Spectrum &reflectance, double rgb[3]) {
 	for (int c = 0; c < 3; ++c) {
 		rgb[c] = rgb[c] < 0.0 ? 0.0 : rgb[c];
 	}
+}
+
+// (Stage 553) the most a thing at `kelvin` gives off in the visible (a black one's, the greatest of its three), from a table every
+// 10 K, between them by its logarithm
+double glow_most(double kelvin) {
+	constexpr int FROM = 500, STEP = 10, MANY = 251;
+	static const std::array<double, MANY> table = [] {
+		std::array<double, MANY> o{};
+		const Spectrum black{}; // (it reflects nothing)
+		for (int i = 0; i < MANY; ++i) {
+			double rgb[3];
+			glow_of(FROM + STEP * i, black, rgb);
+			o[static_cast<size_t>(i)] = std::log(std::max({ rgb[0], rgb[1], rgb[2], 1e-300 }));
+		}
+		return o;
+	}();
+	if (kelvin < FROM) {
+		return 0.0;
+	}
+	const double at = std::min((kelvin - FROM) / STEP, static_cast<double>(MANY - 1));
+	const int i = std::min(static_cast<int>(at), MANY - 2);
+	return std::exp(table[static_cast<size_t>(i)] + (at - i) * (table[static_cast<size_t>(i + 1)] - table[static_cast<size_t>(i)]));
+}
+
+// (Stage 553) whether a thing that goes from one temperature to another would be seen to change by its own light, as a solid's
+// colour would (seen_alike): over 3000 K the table ends, and any change is one
+bool glows_alike(double was, double now, double most = OPTICS_COLOUR_HELD) {
+	if (was == now) {
+		return true;
+	}
+	if (std::max(was, now) > 3000.0) {
+		return false;
+	}
+	const double a = glow_most(was), b = glow_most(now), least = std::max(std::min(a, b), 1e-6);
+	return std::abs(b - a) <= most * std::cbrt(least * least);
+}
+
+// (Stage 553) and a vessel's parts (its set's TEMPS_ROW: its wall's rings, its layers, each where it was)
+bool temps_alike(const float *was, const float *now, double most = OPTICS_COLOUR_HELD) {
+	for (const int from : { 0, TEMPS_CONTENTS }) {
+		const int n = static_cast<int>(now[from]), room_for = from == 0 ? MAX_RINGS : MAX_BANDS;
+		if (was[from] != now[from] || n < 0 || n > room_for) {
+			return false;
+		}
+		for (int k = 0; k < n; ++k) {
+			if (was[from + 1 + 2 * k] != now[from + 1 + 2 * k] || !glows_alike(static_cast<double>(was[from + 2 + 2 * k]), static_cast<double>(now[from + 2 + 2 * k]), most)) {
+				return false;
+			}
+		}
+	}
+	return glows_alike(static_cast<double>(was[TEMPS_HOTTEST]), static_cast<double>(now[TEMPS_HOTTEST]), most);
 }
 
 // ---- the long-wave range (GAME_SPEC §12.4, Stage 46)
@@ -688,7 +809,7 @@ SedimentLie sediment_lie(const glass::Vessel &vessel, const ItemView &v, double 
 	deposits.reserve(v.strata.size());
 	// (Stage 500, GAME_SPEC §11 Each deposit its own packing) each at its own bulk (as the heap that would fill it), a sludge
 	// level whatever it arrived as: a heap of grains stands while a sludge rises about it
-	const auto bulk_of = [](const ItemView::Stratum &s) { return s.share > 0.0 && s.share < PACKING ? s.cm3 * PACKING / s.share : s.cm3; };
+	const auto bulk_of = [](const ItemView::Stratum &s) { return s.share > 0.0 && s.share != PACKING ? s.cm3 * PACKING / s.share : s.cm3; };
 	for (const ItemView::Stratum &s : v.strata) {
 		deposits.push_back(contents::Deposit{ bulk_of(s), s.apex, s.level ? 0.0 : s.slope, s.rain || s.level });
 	}
@@ -869,6 +990,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	std::vector<float> lwir; // each set's long-wave rows (Stage 46), appended to `rows` at the end
 	const LwirMedia &media = lwir_media();
 	const double px_per_cm = room.px_per_cm > 0.0 ? room.px_per_cm : room.wall_px / 20.0; // the room's scale at the view: the wall is 20 cm behind the bench (Stage 97: or the bench's glassware's own)
+	std::vector<uint64_t> lay_ids(static_cast<size_t>(MAX_BODIES), 0); // (Stage 553) a vessel's signature but for where what it holds lies (0: any other's, its IDS's y)
 	std::vector<uint64_t> look_ids(static_cast<size_t>(MAX_BODIES), 0); // (Stage 518) a flat body's look, wherever it stands (0: a vessel's, its IDS's y)
 	const auto put = [&](int vec, int part, double v) { t[static_cast<size_t>(vec) * 4 + static_cast<size_t>(part)] = static_cast<float>(v); };
 	// how each body lies (Stage 30): the shapes' head carries it to the tracers
@@ -1647,7 +1769,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			}
 		}
 		// (Stage 457) a powder whose grains' index is known is seen in what lies around it (wet_powders)
-		wet_powders(lit, grains, solid_g, liquid_n, v.liquid_ml > 0.0, solid);
+		wet_powders(lit, grains, solid_g, liquid_n, v.liquid_ml > 0.0 || v.block, solid); // (Stage 554: in a block, none of its grains stand in air)
 
 		// (Stage 490, docs/TDD_490_WET_POWDERS.md) the bed its solids lie in, packed as a heap is (a sludge at its own share),
 		// seen through where it is thin: its transport scattering a centimetre, 1.5 phi t / D by each grain's count and size,
@@ -1669,8 +1791,12 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				known_g += gr.g;
 			}
 			if (all && known_g >= solid_g * (1.0 - 1e-12) && volume > 0.0) {
-				const double phi = PACKING / bulky(v);
-				bed = bed_code(phi * wet / volume, phi * dry / volume);
+				const double phi = std::min(PACKING / bulky(v), PACKING);
+				// (Stage 554) what grows fast in its pores shuts the liquid's air in between its grains: white by the time it is a
+				// block (a fast-frozen tube's), as what floats is drawn, and as it is when tipped; on the way there between, in its log
+				const double heaps = v.heaps(), most = BED_OPAQUE / BED_SEEN_CM;
+				const auto shut = [&](double per_cm) { return heaps < 1.0 && per_cm < most ? most * std::pow(std::max(per_cm, BED_LEAST) / most, heaps) : per_cm; };
+				bed = bed_code(shut(phi * wet / volume), shut(phi * dry / volume));
 			}
 		}
 
@@ -1855,7 +1981,19 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 						v.pours_into >= 0 && !v.inverted && (v.pours_ml_s > 0.0 || v.drips_ml_s > 0.0)); // (Stage 172: a lip a stream runs over; Stage 174: or drops leave)
 				sediment_parts = sediment_lie(*made, v, sediment, slope_of(v), true); // (Stage 473: its strata; Stage 476: what each is made of)
 				const SedimentLie &lies_as = sediment_parts;
-				const contents::Lying l = contents::lying(*made, lie[3], std::max(v.condensed_ml - sediment, 0.0) + v.displaced_ml, sediment, body.vortex, body.side, of, lies_as.slope, lies_as.apex, lies_as.level_cm3);
+				contents::Lying l = contents::lying(*made, lie[3], std::max(v.condensed_ml - sediment, 0.0) + v.displaced_ml, sediment, body.vortex, body.side, of, lies_as.slope, lies_as.apex, lies_as.level_cm3);
+				// (Stage 554) a block whose liquid is all in its pores has none over it (none past a 200th of what it holds). Its
+				// white stands up the glass as far as the liquid in it still climbs: as high as a floating pile's, drawn to its
+				// surface's rim, as it comes to be a block, and no higher than itself once its pores are full
+				double climbs = 0.0; // (cm; at the glass as the pass reads an edge there, EDGE_LEAST from it)
+				if (v.block && l.solid && v.condensed_ml + v.displaced_ml - sediment / contents::PACKING < v.condensed_ml / 200.0) {
+					l.liquid = false;
+					if (v.liquid_ml > 0.0) {
+						const contents::Lying afloat = contents::lying(*made, 0.0, v.condensed_ml + v.displaced_ml, 0.0, 0.0, body.side, of);
+						const double rim = afloat.liquid_level + std::max({ afloat.edge_lo.over(5.0e-4), afloat.edge_hi.over(5.0e-4), 0.0 }) - contents::level_of(*made, 0.0, sediment / contents::PACKING);
+						climbs = std::max(rim, 0.0) * std::clamp((1.0 - v.bed_share) / lab::flocs::constants().porosity, 0.0, 1.0);
+					}
+				}
 				// Drawn to a sixty-fourth of a pixel (Stage 33): what lies in a vessel moves by less at every step of
 				// the lab (a vortex nearing its size, a liquid losing vapour), and a pixel's rays are followed again
 				// whenever what it looks through has moved at all. Nothing a sixty-fourth of a pixel can show is lost.
@@ -2129,12 +2267,19 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				lie[19] = l.solid && !(bed > 0.0) ? 1.0 : 0.0; // (Stage 490: a bed seen through is no sediment to a ray, but a haze)
 				lie[20] = drawn(l.vortex.x);
 				lie[21] = drawn(l.vortex.y);
-				lie[22] = drawn(l.solid_level);
+				lie[22] = drawn(l.solid_level + climbs);
 				lie[23] = drawn(l.pile.height);
 				lie[24] = drawn(l.pile.across);
 				lie[25] = drawn(l.pile.deep);
 				lie[26] = drawn(l.pile.x);
 				lie[27] = drawn(l.pile.y);
+				// (Stage 554) a block turns with its vessel: level in its own frame, as it froze
+				const double bed_turn = v.block && lie[3] != 0.0 ? 0.0 : lie[3];
+				if (v.block && lie[3] != 0.0 && l.solid) {
+					lie[19] = 2.0;
+					lie[22] = drawn(contents::level_of(*made, bed_turn, sediment / contents::PACKING) + climbs);
+					std::fill(lie + 23, lie + 28, 0.0);
+				}
 				// (Stage 485, GAME_SPEC §11 What floats) what lies off its floor: each slab between the levels that hold what its
 				// span stands over (its solids' gaps and all), the surface's own the liquid's; past SLABS_MOST, the thinnest not drawn
 				slabs.clear();
@@ -2153,6 +2298,23 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 							return l.liquid_level + 1.0;
 						}
 						const double under_ml = (ml - v.sediment_ml()) * stands;
+						if (l.vortex.height > 0.0 && under_ml > 0.0) {
+							// (Stage 554) stirred, its surface stands higher round its vortex, and so does what floats in it: the level
+							// with this much under it, but the vortex's own part of it (a cone, its tip down), as its surface is found.
+							// (As if flat, the first speck to float in a slowing bath was drawn a centimetre thick)
+							const double cone = PI / 3.0 * l.vortex.across * l.vortex.deep * l.vortex.height, every_ml = std::max(v.condensed_ml - sediment, 0.0) + v.displaced_ml;
+							const auto held_under = [&](double level) {
+								const double part = std::clamp(1.0 - (l.liquid_level - level) / l.vortex.height, 0.0, 1.0);
+								return contents::below(*made, lie[3], level) - cone * part * part * part;
+							};
+							const double most = held_under(l.liquid_level) - (every_ml - under_ml);
+							double lo = l.lowest, hi = l.liquid_level;
+							for (int i = 0; i < 40; ++i) {
+								const double mid = 0.5 * (lo + hi);
+								(held_under(mid) > most ? hi : lo) = mid;
+							}
+							return hi;
+						}
 						return under_ml > 0.0 ? contents::lying(*made, lie[3], under_ml, sediment, 0.0, body.side, of, lies_as.slope, lies_as.apex, lies_as.level_cm3).liquid_level : contents::level_of(*made, lie[3], ml);
 					};
 					lie[SLABS_LIE + 2 * static_cast<int>(k)] = drawn(holds(slabs[k]->from_ml));
@@ -2172,7 +2334,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					}
 					const double level_cm3 = sediment_parts.slope <= 0.0 ? sediment : sediment_parts.level_cm3;
 					for (size_t j = 0; j < sediment_parts.bands.size(); ++j) {
-						sediment_tops.push_back(j + 1 == sediment_parts.bands.size() ? lie[22] : drawn(contents::level_of(*made, lie[3], sediment_parts.bands[j].top * level_cm3 / contents::PACKING)));
+						sediment_tops.push_back(j + 1 == sediment_parts.bands.size() ? lie[22] : drawn(contents::level_of(*made, bed_turn, sediment_parts.bands[j].top * level_cm3 / contents::PACKING)));
 					}
 				} else {
 					sediment_parts = SedimentLie{};
@@ -2365,10 +2527,10 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				}
 				const auto steps = [](double x) { return x > 0.0 ? std::exp(std::round(std::log(x) / 0.03) * 0.03) : 0.0; };
 				const double back = 1.0 - bubbles::asymmetry();
-				put(at + 6, 0, steps(v.bubble_extinction * back));
-				put(at + 6, 1, std::round(v.bubbles_end_cm * 1000.0) / 1000.0);
-				put(at + 6, 2, std::round(v.bubble_exponent * 20.0) / 20.0);
-				put(at + 6, 3, steps(v.gas_extinction * back));
+				put(at + STEAM_VEC, 0, steps(v.bubble_extinction * back));
+				put(at + STEAM_VEC, 1, std::round(v.bubbles_end_cm * 1000.0) / 1000.0);
+				put(at + STEAM_VEC, 2, std::round(v.bubble_exponent * 20.0) / 20.0);
+				put(at + STEAM_VEC, 3, steps(v.gas_extinction * back));
 				if (v.plume_extinction > 0.0 && body.plume_x > 0.0f) { // (Stage 159) the plume about its electrode
 					put(at + 8, 0, steps(v.plume_extinction * back));
 					put(at + 8, 1, std::round(body.plume_x * 4.0) / 4.0);
@@ -2395,16 +2557,17 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// height over the floor; 0: none), the heap at its repose over it (its apex on the axis: every point lands there)
 				const double whole_ml = at_rest / PACKING;
 				const SedimentLie upright = made ? sediment_lie(*made, v, at_rest, slope_of(v)) : SedimentLie{ slope_of(v), 0.0, 0.0, {}, {} };
-				const bool flat = upright.slope <= 0.0;
+				const double repose = REPOSE * v.heaps(); // (Stage 554: less of a heap as its pores fill, none once a block)
+				const bool flat = upright.slope <= 0.0 || !(repose > 0.0);
 				const double level_ml = flat ? 0.0 : whole_ml * std::clamp(upright.level_cm3 / at_rest, 0.0, 1.0);
 				const double level_cm = level_ml > 0.0 ? (made ? made->level(level_ml) - made->floor : level_ml / floor_cm2) : 0.0;
 				const double heap_ml = whole_ml - level_ml;
 				const double r_wall = made ? made->radius_inside(made->floor + std::max(0.25 * made->height, level_cm)) : d_cm / 2.0;
-				double r_base = std::cbrt(3.0 * heap_ml / (PI * REPOSE));
+				double r_base = std::cbrt(3.0 * heap_ml / (PI * repose));
 				if (r_base > r_wall) {
-					r_base = (heap_ml / (2.0 * PI * REPOSE) + r_wall * r_wall * r_wall / 3.0) * 2.0 / (r_wall * r_wall);
+					r_base = (heap_ml / (2.0 * PI * repose) + r_wall * r_wall * r_wall / 3.0) * 2.0 / (r_wall * r_wall);
 				}
-				const double height_cm = flat ? (made ? made->level(whole_ml) - made->floor : whole_ml / floor_cm2) : level_cm + r_base * REPOSE;
+				const double height_cm = flat ? (made ? made->level(whole_ml) - made->floor : whole_ml / floor_cm2) : level_cm + r_base * repose;
 				// (Stage 347) drawn to a 1,024th of a pixel, as what lies in a vessel is drawn to a grain (Stage 33): a heap that
 				// grows by a hair at every step of the lab (a seed crystal) had every pixel whose rays pass it traced again at
 				// every step. (A 64th, the vessel's grain, moved pixels of the study's plays: this one moves none.)
@@ -2491,7 +2654,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				for (int i = 0; i < LWIR_ROW; ++i) {
 					colour[static_cast<size_t>(ROW + i)] = static_cast<float>(part_lw / part_g);
 				}
-				wet_powders(lit, part_grains, part_g, liquid_n, v.liquid_ml > 0.0, colour.data());
+				wet_powders(lit, part_grains, part_g, liquid_n, v.liquid_ml > 0.0 || v.block, colour.data());
 				int key = alike(colour, own_colour.data()) ? 0 : -1;
 				for (size_t c = 0; key < 0 && c < colours.size(); ++c) {
 					key = alike(colour, colours[c].data()) ? static_cast<int>(c) + 1 : -1;
@@ -2570,10 +2733,30 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				bool alike = was.sets.size() == now.sets.size();
 				for (size_t k = 0; alike && k < now.sets.size(); ++k) {
 					const size_t from = static_cast<size_t>(was.sets[k] * ROWS_PER_SET * ROW), to = static_cast<size_t>(now.sets[k] * ROWS_PER_SET * ROW);
-					alike = from + static_cast<size_t>(ROWS_PER_SET * ROW) <= scene.rows.size() && seen_alike(&scene.rows[from], &rows[to], static_cast<double>(now.across_cm), index_held(static_cast<double>(now.across_cm), static_cast<double>(t[static_cast<size_t>(at + FORM) * 4 + 1])));
+					alike = from + static_cast<size_t>(ROWS_PER_SET * ROW) <= scene.rows.size() && seen_alike(&scene.rows[from], &rows[to], rows, static_cast<double>(now.across_cm), index_held(static_cast<double>(now.across_cm), static_cast<double>(t[static_cast<size_t>(at + FORM) * 4 + 1])));
 				}
 				for (size_t k = 0; alike && k < now.sets.size(); ++k) {
 					std::copy_n(scene.rows.begin() + static_cast<std::ptrdiff_t>(was.sets[k] * ROWS_PER_SET * ROW), TEMPS_ROW * ROW, rows.begin() + static_cast<std::ptrdiff_t>(now.sets[k] * ROWS_PER_SET * ROW));
+				}
+				// (Stage 553) Its temperatures, where its own light is in its key (from 500 K) and no range reads them: as they were
+				// until what it gives off has moved visibly. A flask's wall at 589 K gives off a hundred-millionth of the room's
+				// light, and a hundredth of a kelvin a step had every pixel of it coloured again.
+				if (!long_wave_seen && alike) {
+					const size_t its = static_cast<size_t>((set * ROWS_PER_SET + TEMPS_ROW) * ROW), from = static_cast<size_t>((was.sets[0] * ROWS_PER_SET + TEMPS_ROW) * ROW);
+					float &kelvin = t[static_cast<size_t>(at + KELVIN_VEC) * 4 + KELVIN_PART];
+					const size_t kelvin_was = static_cast<size_t>(HEADER_VECS + was.body * BODY_VECS + KELVIN_VEC) * 4 + KELVIN_PART;
+					if (kelvin_was < scene.table.size() && std::max(rows[its + TEMPS_HOTTEST], kelvin) >= 500.0f && temps_alike(&scene.rows[from], &rows[its]) && glows_alike(static_cast<double>(scene.table[kelvin_was]), static_cast<double>(kelvin))) {
+						std::copy_n(scene.rows.begin() + static_cast<std::ptrdiff_t>(from), SEDIMENT_AT, rows.begin() + static_cast<std::ptrdiff_t>(its));
+						std::copy_n(scene.rows.begin() + static_cast<std::ptrdiff_t>(from + TEMPS_HOTTEST), 2, rows.begin() + static_cast<std::ptrdiff_t>(its + TEMPS_HOTTEST));
+						kelvin = scene.table[kelvin_was];
+					}
+				}
+				// (Stage 553) and how far up its bubbles last, whose haze over its floor every pixel there is keyed by
+				{
+					const float *steam = &scene.table[static_cast<size_t>(HEADER_VECS + was.body * BODY_VECS + STEAM_VEC) * 4];
+					if (alike && static_cast<size_t>(HEADER_VECS + was.body * BODY_VECS + STEAM_VEC) * 4 + 4 <= scene.table.size() && steam_alike(steam, &t[static_cast<size_t>(at + STEAM_VEC) * 4], static_cast<double>(now.across_cm))) {
+						t[static_cast<size_t>(at + STEAM_VEC) * 4 + 1] = steam[1];
+					}
 				}
 				// Its liquid's surface, drawn as it was until some part of it has moved a 16th of a pixel from where it is drawn
 				// (its level, its vortex, its shape, its surface's row: all of them or none): a level creeping by a 64th a step (a
@@ -2599,6 +2782,16 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 						lie[k] = drawn[k];
 					}
 					t[here + FORM * 4 + 2] = row_drawn;
+				}
+				// (Stage 553) And what lies off its floor (Stage 485), where its liquid's surface is drawn as it was: each slab's edges
+				if (near_it) {
+					bool near_slabs = true;
+					for (int k = SLABS_LIE; k < SLABS_LIE + 2 * SLABS_MOST; ++k) {
+						near_slabs = near_slabs && std::abs(lie[k] - drawn[k]) < most;
+					}
+					if (near_slabs) {
+						std::copy(drawn + SLABS_LIE, drawn + SLABS_LIE + 2 * SLABS_MOST, lie + SLABS_LIE);
+					}
 				}
 				// (Stage 536) And a bed seen through (Stage 490: crushed ice), by the same rule: its level and its pile, its top,
 				// its foot and what lies level under it, all of them or none. Ice melts by a 64th of a pixel every few steps, and
@@ -2644,6 +2837,12 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			// how it lies (Stage 30): its turn, and what lies in it (the liquid's level, the vortex, the sediment)
 			const double *lie = &lies[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS) * SHAPE_BLOCK * 4];
 			h = fnv(&lie[2], 2 * sizeof(double), h);
+			// (Stage 553) But for where what it holds lies: not where its colour is read by height from there (a graded liquid's
+			// bands, what is held up) or through a bed (Stage 490), whose light a level that moves changes on every row
+			const bool by_height = lie[SURFACE_LIE + 3] != 0.0 || rows[static_cast<size_t>((set * ROWS_PER_SET + BANDS_ROW) * ROW)] != 0.0f || t[static_cast<size_t>(at + FLOCS_DRAWN) * 4 + 3] > 0.0f || bed > 0.0;
+			if (lie[2] > 0.5 && !by_height) {
+				lay_ids[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS)] = fnv(&t[static_cast<size_t>(at + STEAM_VEC) * 4], 4 * sizeof(float), fnv(&lie[12], 2 * sizeof(double), h)); // (its steam's haze too: in no signature, its pixels keyed by what they see of it)
+			}
 			h = fnv(&lie[12], 16 * sizeof(double), h);
 			h = fnv(&lie[SURFACE_LIE], 12 * sizeof(double), h); // (Stage 172: and its surface's shape, Stage 165's)
 			if (!slabs.empty()) {
@@ -3228,6 +3427,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	// shading reads (every row of its sets exactly, the long-wave's; its strata's; its glow, its bubbles; its temperatures
 	// where they show; what it holds and sees). A kept beam whose legs brought a body's light as light is
 	// traced again where that body's tag changes (the per-pixel source's guard_tag): exact, as O12 holds it.
+	std::vector<uint64_t> glowing(static_cast<size_t>(count), 0); // (Stage 553) its temperatures' signature where they show (0: they do not)
 	for (int b = 0; b < count; ++b) {
 		const double *lie = &lies[static_cast<size_t>(b) * SHAPE_BLOCK * 4];
 		const int at = HEADER_VECS + b * BODY_VECS;
@@ -3262,6 +3462,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		h = fnv(&t[vec + FLOCS_DRAWN * 4], 4 * sizeof(float), h); // (Stage 316: its flocs and its solids' front)
 		if (warm) {
 			h = fnv(&t[vec + KELVIN_VEC * 4 + KELVIN_PART], sizeof(float), h);
+			uint64_t g = fnv(&t[vec + KELVIN_VEC * 4 + KELVIN_PART], sizeof(float));
+			g = temps + ROW <= rows.size() ? fnv(&rows[temps], ROW * sizeof(float), g) : g;
+			glowing[static_cast<size_t>(b)] = g == 0 ? 1 : g;
 		}
 		put(at + BUBBLES_DRAWN, 3, tag(h));
 	}
@@ -3569,9 +3772,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// its sediment: [19] whether, [22] its level, [23] to [27] its pile
 				// (Stage 536: a bed seen through is none to a ray, before and now: nothing reads where it lies here)
 				if ((was[19] > 0.5 || lie[19] > 0.5) && (was[19] != lie[19] || was[22] != lie[22] || was[23] != lie[23] || was[24] != lie[24] || was[25] != lie[25] || was[26] != lie[26] || was[27] != lie[27])) {
-					const bool both = was[19] > 0.5 && lie[19] > 0.5;
+					const bool both = was[19] > 0.5 && lie[19] > 0.5 && was[19] == lie[19] && !(lie[19] > 1.5); // (Stage 554: a block's level is of its own frame: everywhere)
 					low = std::min(low, both ? std::min(was[22], lie[22]) : -1.0e300);
-					high = std::max(high, std::max(was[19] > 0.5 ? was[22] + std::abs(was[23]) : -1.0e300, lie[19] > 0.5 ? lie[22] + std::abs(lie[23]) : -1.0e300));
+					high = was[19] > 1.5 || lie[19] > 1.5 ? 1.0e300 : std::max(high, std::max(was[19] > 0.5 ? was[22] + std::abs(was[23]) : -1.0e300, lie[19] > 0.5 ? lie[22] + std::abs(lie[23]) : -1.0e300));
 				}
 				// (Stage 174) its heap as the flat read has it: from its foot up to the higher of the two
 				{
@@ -3588,7 +3791,13 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// (Stage 485) what lies off its floor: between the lowest and the highest each slab that moved stood and stands
 				for (int k = 0; k < SLABS_MOST; ++k) {
 					const double *a = was + SLABS_LIE + 2 * k, *b_now = lie + SLABS_LIE + 2 * k;
-					if (a[0] != b_now[0] || a[1] != b_now[1]) {
+					if (a[1] > a[0] && b_now[1] > b_now[0]) {
+						// (Stage 553: one that was there and is, its edges that moved alone: a ray within it, or beside it, goes as it did)
+						for (int e = 0; e < 2; ++e) {
+							low = static_cast<float>(a[e]) != static_cast<float>(b_now[e]) ? std::min(low, std::min(a[e], b_now[e])) : low;
+							high = static_cast<float>(a[e]) != static_cast<float>(b_now[e]) ? std::max(high, std::max(a[e], b_now[e])) : high;
+						}
+					} else if (a[0] != b_now[0] || a[1] != b_now[1]) {
 						for (const double *each : { a, b_now }) {
 							low = each[1] > each[0] ? std::min(low, each[0]) : low;
 							high = each[1] > each[0] ? std::max(high, each[1]) : high;
@@ -3655,6 +3864,18 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			}
 		}
 		std::vector<uint64_t> looks(static_cast<size_t>(count), 0);
+		// (Stage 553, GAME_SPEC §12.3 "A level that moves") each body's signature but for where what it holds lies, and whether
+		// it is what it was in the scene before (`stood`: the same bodies)
+		std::vector<uint64_t> lays(static_cast<size_t>(count), 0), lay_looks(static_cast<size_t>(count), 0);
+		for (int b = 0; b < count; ++b) {
+			const float *vecs = &t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS) * 4];
+			const uint64_t its = lay_ids[static_cast<size_t>(b)] != 0 ? lay_ids[static_cast<size_t>(b)] : fnv(&vecs[FORM * 4 + 2], 2 * sizeof(float), fnv(&vecs[IDS * 4 + 1], sizeof(float)));
+			lays[static_cast<size_t>(b)] = glowing[static_cast<size_t>(b)] != 0 ? fnv(&glowing[static_cast<size_t>(b)], sizeof(uint64_t), its) : its;
+			const bool same = stood && scene.lays.size() == lays.size() && scene.lays[static_cast<size_t>(b)] == lays[static_cast<size_t>(b)];
+			// (the scene composed again with nothing lying elsewhere: what it was before that change stands)
+			const size_t was = as_before ? static_cast<size_t>(LAY_BASE) * 4 + static_cast<size_t>(b) : static_cast<size_t>(HEADER_VECS + b * BODY_VECS + IDS) * 4 + 1;
+			put(LAY_BASE + b / 4, b % 4, same ? static_cast<double>(scene.table[was]) : -1.0);
+		}
 		for (int b = 0; b < count; ++b) {
 			double *lie = &lies[static_cast<size_t>(b) * SHAPE_BLOCK * 4];
 			if (as_before) {
@@ -3669,7 +3890,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			const float *rect = &t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + RECT) * 4];
 			const float layer = t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + REFRACT) * 4 + 1];
 			bool lower = false;
-			uint64_t h = 1469598103934665603ull, now = h, was = h, look = h;
+			uint64_t h = 1469598103934665603ull, now = h, was = h, look = h, lay = h;
 			double low = 1.0e30, high = -1.0e30;
 			const bool all = every(b);
 			for (int o = 0; o < count; ++o) {
@@ -3693,6 +3914,11 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					look = fnv(&t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + FORM) * 4], 2 * sizeof(float), look);
 					look = fnv(&t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + FORM) * 4 + 3], sizeof(float), look);
 					look = fnv(&content_tag[static_cast<size_t>(o)], sizeof(float), look);
+					lay = fnv(&o, sizeof o, lay); // (Stage 553: all of it but where what it holds lies, and where it stands)
+					lay = fnv(&colour_tag[static_cast<size_t>(o)], sizeof(float), lay);
+					lay = fnv(ids, sizeof(float), lay);
+					lay = fnv(&lays[static_cast<size_t>(o)], sizeof(uint64_t), lay);
+					lay = fnv(&t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + FORM) * 4], 2 * sizeof(float), lay);
 					now = fnv(&content_tag[static_cast<size_t>(o)], sizeof(float), now);
 					was = fnv(&content_was[static_cast<size_t>(o)], sizeof(float), was);
 					// (Stage 347) what a reflection meets changed only on its own rows: since Stage 133 a beam's rows are its
@@ -3708,6 +3934,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			looks[static_cast<size_t>(b)] = look;
 			const bool looked = stood && scene.looks.size() == looks.size() && scene.looks[static_cast<size_t>(b)] == look;
 			put(STOOD_BASE + STOOD_VECS + MAX_BODIES / 4 + b / 4, b % 4, !looked ? -1.0 : static_cast<double>(scene.table[still ? static_cast<size_t>(STOOD_BASE + STOOD_VECS + MAX_BODIES / 4) * 4 + static_cast<size_t>(b) : static_cast<size_t>(HEADER_VECS + b * BODY_VECS + SET) * 4 + 2]));
+			lay_looks[static_cast<size_t>(b)] = lay;
+			const bool laid = stood && scene.lay_looks.size() == lay_looks.size() && scene.lay_looks[static_cast<size_t>(b)] == lay;
+			put(LAY_BASE + MAX_BODIES / 4 + b / 4, b % 4, !laid ? -1.0 : static_cast<double>(scene.table[as_before && still ? static_cast<size_t>(LAY_BASE + MAX_BODIES / 4) * 4 + static_cast<size_t>(b) : static_cast<size_t>(HEADER_VECS + b * BODY_VECS + SET) * 4 + 2]));
 			if (as_before) {
 				continue;
 			}
@@ -3723,6 +3952,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			lie[37] = high;
 		}
 		scene.looks = std::move(looks);
+		scene.lays = std::move(lays);
+		scene.lay_looks = std::move(lay_looks);
 		scene.surfaces = std::move(surfaces);
 	}
 	// the screen's squares: each the bodies that reach into it, in painting order, the nearest kept
@@ -4211,8 +4442,16 @@ std::string check_O43(const OpticsScene &drawn, const OpticsScene &there) {
 				return say("a set is not in its scene's rows");
 			}
 			// (a float's rounding past the limit, no more)
-			if (!seen_alike(&there.rows[to], &drawn.rows[from], static_cast<double>(b.across_cm), 1.001 * index_held(static_cast<double>(b.across_cm), static_cast<double>(there.table[static_cast<size_t>(HEADER_VECS + b.body * BODY_VECS + FORM) * 4 + 1])), 1.001 * OPTICS_COLOUR_HELD)) {
+			if (!seen_alike(&there.rows[to], &drawn.rows[from], drawn.rows, static_cast<double>(b.across_cm), 1.001 * index_held(static_cast<double>(b.across_cm), static_cast<double>(there.table[static_cast<size_t>(HEADER_VECS + b.body * BODY_VECS + FORM) * 4 + 1])), 1.001 * OPTICS_COLOUR_HELD)) {
 				return say("body " + std::to_string(k) + "'s colours (its set " + std::to_string(j) + ") are drawn visibly from what they are, or its index");
+			}
+		}
+		if (!b.sets.empty()) { // (Stage 553) and its own light
+			const size_t from = static_cast<size_t>((a.sets[0] * ROWS_PER_SET + TEMPS_ROW) * ROW), to = static_cast<size_t>((b.sets[0] * ROWS_PER_SET + TEMPS_ROW) * ROW);
+			const size_t kelvin = static_cast<size_t>(KELVIN_VEC) * 4 + KELVIN_PART;
+			if (!temps_alike(&there.rows[to], &drawn.rows[from], 1.001 * OPTICS_COLOUR_HELD) ||
+					!glows_alike(static_cast<double>(there.table[static_cast<size_t>(HEADER_VECS + b.body * BODY_VECS) * 4 + kelvin]), static_cast<double>(drawn.table[static_cast<size_t>(HEADER_VECS + a.body * BODY_VECS) * 4 + kelvin]), 1.001 * OPTICS_COLOUR_HELD)) {
+				return say("body " + std::to_string(k) + "'s own light is drawn visibly from what it is");
 			}
 		}
 	}
@@ -4238,6 +4477,18 @@ std::string check_O43(const OpticsScene &drawn, const OpticsScene &there) {
 		}
 		if (!(std::abs(static_cast<double>(there.table[at + FORM * 4 + 2]) - static_cast<double>(drawn.table[at + FORM * 4 + 2])) <= 1.001 * OPTICS_SURFACE_HELD_PX) && is[14] > 0.5) {
 			return say("body " + std::to_string(b) + "'s liquid's row is drawn over a 16th of a pixel from where it is");
+		}
+		{ // (Stage 553) its steam's end
+			const float *steam_is = &there.table[at + STEAM_VEC * 4], *steam_as = &drawn.table[at + STEAM_VEC * 4];
+			const auto held = std::find_if(there.held.begin(), there.held.end(), [&](const OpticsScene::Held &e) { return e.body == b; });
+			if (held != there.held.end() && steam_is[1] != steam_as[1] && !steam_alike(steam_is, steam_as, static_cast<double>(held->across_cm), 1.001 * OPTICS_COLOUR_HELD)) {
+				return say("body " + std::to_string(b) + "'s steam is drawn visibly from where it ends");
+			}
+		}
+		for (int part = SLABS_LIE; part < SLABS_LIE + 2 * SLABS_MOST; ++part) { // (Stage 553)
+			if (!(std::abs(is[part] - as[part]) <= most)) {
+				return say("body " + std::to_string(b) + "'s layer off its floor (its lie's " + std::to_string(part) + ") is drawn over a 16th of a pixel from where it is");
+			}
 		}
 		// (Stage 536) and a bed seen through: its level and its pile, its top, its foot and what lies level under it
 		const float *bed_is = &there.table[at], *bed_as = &drawn.table[at];

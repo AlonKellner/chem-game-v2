@@ -895,7 +895,7 @@ if(CHEM_BUILD_TESTS)
     # play from its template, and the host's series as it prints them
     add_test(NAME census_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/census.py --self-test)
     set_property(TEST census_self_test APPEND PROPERTY LABELS "reads:tools/census.py" "reads:data/plays/census.json" "reads:data/plays/census_close.json" "reads:data/experiments.json" "reads:native/hosts/godot/chem_lab.cpp")
-    set_property(TEST pass_times_self_test APPEND PROPERTY LABELS "reads:tools/pass_times.py" "reads:tools/gpu_snapshot.py" "reads:native/hosts/godot/chem_lab.cpp" "reads:engines/godot/tools/play.gd")
+    set_property(TEST pass_times_self_test APPEND PROPERTY LABELS "reads:tools/pass_times.py" "reads:tools/gpu_snapshot.py" "reads:native/game/shader/optics_pixel.glsl" "reads:native/hosts/godot/chem_lab.cpp" "reads:engines/godot/tools/play.gd")
     foreach(t shader_compiles pass_compile_self_test compile_cost_self_test pass_times_self_test gpu_snapshot_self_test)
         set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/pass_compile.py" "reads:tools/pass_budget.json" "reads:native/game/shader"
             "reads:native/hosts/godot/optics_compute.cpp" "reads:native/hosts/godot/optics_compute.hpp")

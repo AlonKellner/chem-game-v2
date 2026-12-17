@@ -566,6 +566,9 @@ auto Lab::Impl::set_walls() -> void {
 			if (wall_k > 0.0 && cell_k > 0.0 && span.count(c.cell.index) != 0) {
 				const auto [from, to] = span[c.cell.index];
 				// (Stage 80) what it reads, on the grid; the same as when last worked out, the same conductance
+				// (Stage 554) how much of its bulk its bed fills, where some grew in its pores: to a thousandth, finer than the
+				// bed's law is good to, so a heap that took a speck into its pores conducts as a heap
+				const double packed = x.grown > 0.0 ? std::clamp(gridded(x.grown, WALL_GRID_SHARE), contents::PACKING, 1.0) : contents::PACKING;
 				double bed_read = 0.0, grain_read = 0.0, activity_read = 0.0, pressure_read = 0.0, liquid_read = 0.0;
 				if (r.floor && on_floor(c.cell)) {
 					const CellState &st = world().snapshot_cell(c.cell);
@@ -591,7 +594,7 @@ auto Lab::Impl::set_walls() -> void {
 						}
 					}
 					const double lying_m3 = solid_m3 * (1.0 - std::clamp(x.suspended, 0.0, 1.0));
-					bed_read = gridded(lying_m3 > 0.0 ? std::max(shape.level(lying_m3 * 1e6 / contents::PACKING) - g->floor, 0.0) : 0.0, WALL_GRID_CM);
+					bed_read = gridded(lying_m3 > 0.0 ? std::max(shape.level(lying_m3 * 1e6 / packed) - g->floor, 0.0) : 0.0, WALL_GRID_CM);
 					grain_read = gridded(known_m3 > 0.0 ? k_sum / known_m3 : 0.0, WALL_GRID_ACTIVITY);
 					if (!(bed_read > 0.0) && wet) {
 						activity_read = gridded(activity(table(), st, builtin::water, &world().meta(c.cell)), WALL_GRID_ACTIVITY);
@@ -601,11 +604,14 @@ auto Lab::Impl::set_walls() -> void {
 				if (!r.floor) {
 					liquid_read = wets;
 				}
-				const std::vector<double> read{ wall_k, cell_k, from, to, surface, wet ? 1.0 : 0.0, on_floor(c.cell) ? 1.0 : 0.0, c.cell == x.cell ? 1.0 : 0.0, bed_read,
+				std::vector<double> read{ wall_k, cell_k, from, to, surface, wet ? 1.0 : 0.0, on_floor(c.cell) ? 1.0 : 0.0, c.cell == x.cell ? 1.0 : 0.0, bed_read,
 					grain_read, activity_read, pressure_read, x.floor_nucleating ? 1.0 : 0.0, brim, floor_of(c.cell), wall_of(c.cell), liquid_read,
 					// (Stage 256) and what the liquid is, where it touches one (into_water reads it): a film's or a solute's
 					// change at a temperature held to the bit worked out again, as a loaded lab works it out
 					wet ? static_cast<double>(world().matter_revision(c.cell)) : 0.0 };
+				if (bed_read > 0.0 && packed != contents::PACKING) {
+					read.push_back(packed);
+				}
 				if (read == m.read) {
 					conductance = m.conductance;
 					gas_face = m.gas_face;
@@ -624,7 +630,7 @@ auto Lab::Impl::set_walls() -> void {
 						// (Stage 108: its own liquid's; Stage 160: by the liquid's share of the cell's fluid, the gas's by the rest)
 						const double air_k = walls::air_at(film).k;
 						const double fluid = wet ? air_k + liquid_read * (chem::cell_liquid_at(table(), world().snapshot_cell(c.cell), film).k - air_k) : air_k;
-						const double bed = walls::bed_conductivity(fluid, grain_k, 1.0 - contents::PACKING);
+						const double bed = walls::bed_conductivity(fluid, grain_k, 1.0 - packed);
 						conductance = across(area, bed / std::max(0.5 * bed_cm * 1e-2, 1e-4));
 					} else if (on_floor(c.cell) && wet && !(split && c.cell == x.cell) && (wk & (WALL_NO_BOIL | WALL_FILM))) {
 						// (Stage 271) H5 off: the floor into its liquid by convection alone, however hot; H4 off, the
