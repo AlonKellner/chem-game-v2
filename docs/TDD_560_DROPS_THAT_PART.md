@@ -58,6 +58,19 @@ step, the factor's square root, where there is no state so far off. Where it fou
 
 The experiment played through without a word of this: a session with its invariants checked (`chem_tool run`) is what showed it.
 
+**Two more, after the sign-off.** Shaken for 32 lengths of time (0.25 to 8 s), the cylinder stopped the lab in six of them; the played
+experiment, at one length, met neither. Found by a picture of Stage 569's funnel, shaken for two seconds.
+
+- **T3 again, three times:** a film of 0.8 µL. Its state was there, a part in 1e9 from where it was sized. The search had gone to twice the
+  pressure, had found a state there at 670 K, and met none on its way back. `pressure_root` now looks beside its start
+  (`pressure_root_near`) where the first search finds nothing; what that one finds it finds as before, to the bit.
+- **P1, three times:** the emptied oil beaker, open, as its last film dries. 477 quanta of cyclohexane hold 0.045 of a quantum of water at
+  their balance, and whole numbers make that none. Pure, the film's vapour is off its balance by that share (0.23 J/mol), more than all
+  that is left of the film makes up: it should be gone. A mixed liquid the solve leaves under a micromole is now finished by the step's
+  own settling, a reaction at a time to its last quantum (`Simulation::project`). The check is as it was.
+
+Each has its kernel test, seen to fail without its fix. No digest moved.
+
 ## 3. By hand, by key
 
 - The gesture reads the pointer over 0.6 s, so a vessel carried to and fro is not shaken.

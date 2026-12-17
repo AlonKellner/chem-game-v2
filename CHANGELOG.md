@@ -16,6 +16,7 @@
   - **Fixed: a closed vessel carried by hand left its stopper hanging where it had stood,** and a beaker the tube standing in it.
     Each is now drawn where its vessel is.
   - **Fixed: a film of liquid a few thousandths of a millimetre thick in a closed vessel** could be left with no temperature.
+  - **Fixed: the last of an oil drying in an open beaker** could stop the lab, a billionth of a mole from dry.
 
 ## 0.566.1 (2026-12-13, Stage 441; every vapour condenses on a cold wall)
 
