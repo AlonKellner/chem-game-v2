@@ -9,6 +9,29 @@
   - Solids tipped in, rained down or poured are heaps, as they were.
   - No instrument reads otherwise in any experiment, within its resolution.
 
+## 0.561.0 (2026-12-17, Stage 561; sealed vessels cost less)
+
+- `docs/TDD_561_SEALED_PAIRS.md` (GAME_SPEC §6, §10). The lab is as it was: every digest, record and session.
+  - **The bell jar takes 40 % less computing, Torricelli 16 %, the vacuum pump 6 %.**
+  - Two sealed vessels' common pressure is found in five or six measures, where it took thirty.
+  - A solution's volume of mixing is kept for the same solution, where each measure worked it out again.
+
+## 0.558.0 (2026-12-17, Stage 558; a solution spun to its gradient: sugar weighed, ethanol rising)
+
+- `docs/TDD_558_SPUN_SOLUTIONS.md` (GAME_SPEC §6 What is dissolved in a field, §12.3 A solution's index, §13 The notebook, §20;
+  T-SEP-8's experiments, R-SEP-2, R-SEP-6).
+  - **Two experiments, year 2.** `spin_a_solution`: sugar water spun four days at 50,000 rpm; three drops on the refractometer
+    weigh sugar's molecule at 334 g/mol, where it is 342. `ethanol_rises`: ethanol and water spun ten days, the top 4.5 %
+    stronger in ethanol than the foot.
+  - **Dissolved sugar**, its volume, diffusion and index each from its source.
+  - **Fixed: the index of mixed liquids.** Ethanol and water take less room together than apart; their index left that out and
+    read 0.01 low at 30 % ethanol. It is now within 0.001 of an Abbe refractometer's to 30 %.
+  - **Fixed: a spun tube's energy.** A layer split in a tube's round foot changed the column's weight by a hundred-thousandth,
+    and the liquid paid for it in heat.
+  - **Fixed: the notebook takes a refractometer's, a density meter's and a centrifuge's readings** on a bench read by
+    instruments, each with its name and unit. The author's picker offers them too.
+  - **A centrifuge's lid** is raised and let down over half a second, where it was up or down in one frame.
+
 ## 0.555.3 (2026-12-16, Stage 535; a flame's soot modelled)
 
 - `docs/TDD_535_SOOT.md` (T-BURN-6, R-BURN-1 in part; GAME_SPEC §12.5 "A flame's fields"). A flame's yellow was placed by

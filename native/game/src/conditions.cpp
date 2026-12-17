@@ -27,6 +27,23 @@ bool scanned(const std::string &what) {
 	return what == "scan_mm" || what == "front_mm" || what == "spread_mm";
 }
 
+// (Stage 558) what a device shows on its display: how it is named, its unit and how it is written
+struct Display {
+	const char *what, *name, *unit, *format;
+};
+const Display *display(const std::string &what) {
+	static const Display ALL[] = {
+		{ "nd", "refractive index", "", "nD %.4f" }, // (Stage 474)
+		{ "g_cm3", "density", "g/cm3", "%.4f g/cm3" },
+		{ "meter_c", "sample's temperature", "C", "%.1f C" },
+		{ "sample_ml", "sample", "mL", "%.2f mL" },
+		{ "rpm", "speed", "rpm", "%.0f rpm" }, // (Stage 468)
+		{ "rcf", "pull, in gravities", "x g", "%.0f x g" },
+	};
+	const auto *d = std::find_if(std::begin(ALL), std::end(ALL), [&what](const Display &x) { return what == x.what; });
+	return d != std::end(ALL) ? d : nullptr;
+}
+
 bool fixed(const std::string &what) {
 	return what == "celsius" || what == "gas_ml" || what == "condensed_ml" || what == "liquid_ml" || what == "solid_ml" || what == "mass_g" || what == "kpa" || what == "valve" || what == "collar" ||
 			what == "fill" || what == "met" || what == "ph" || what == "us_cm" || what == "bubbles_cm" || what == "reads_g" || what == "mark_off_ml" || what == "scale_ml" || what == "tap" ||
@@ -465,6 +482,9 @@ std::vector<Quantity> quantities_of(const ItemView &item) {
 }
 
 QuantityKind kind_of(const Quantity &q) {
+	if (display(q.what) != nullptr) {
+		return QuantityKind::Other;
+	}
 	if (q.what == "fill" || q.what == "valve" || q.what == "collar" || q.what == "met" || q.what == "reads_g" || q.what == "tap" || q.what == "absorbance" || q.what == "nm" || q.what == "holder" || q.what == "hand_n" ||
 			q.what == "locked" || q.what == "flame_umol" || q.what == "tubes" || q.what == "liquids" || q.what == "rise_mm" || q.what == "column_mm" || q.what == "head_mm" || q.what == "volts" || q.what == "amps" || q.what == "set_volts" || q.what == "set_amps" || heat_account(q.what) || scanned(q.what)) {
 		return QuantityKind::Other;
@@ -502,7 +522,7 @@ std::vector<std::string> quantities_of_kind(const ItemView &item, QuantityKind k
 		return item.kind == "vessel" || item.kind == "balloon" ? materials_of(item) : out;
 	}
 	for (const Quantity &q : quantities_of(item)) {
-		if (fixed(q.what) && kind_of(q) == kind) {
+		if ((fixed(q.what) || display(q.what) != nullptr) && kind_of(q) == kind) { // (Stage 558: a device's display too)
 			out.push_back(q.what);
 		}
 	}
@@ -534,6 +554,9 @@ const char *kind_name(QuantityKind kind) {
 }
 
 std::string unit(const Quantity &q) {
+	if (const Display *d = display(q.what)) {
+		return d->unit;
+	}
 	if (q.what == "celsius" || q.what == "reading_c") {
 		return "C";
 	}
@@ -593,7 +616,9 @@ std::string unit(const Quantity &q) {
 
 std::string label(const LabView &view, const Quantity &q) {
 	std::string what;
-	if (q.what == "celsius") {
+	if (const Display *d = display(q.what)) {
+		what = d->name;
+	} else if (q.what == "celsius") {
 		what = "temperature";
 	} else if (q.what == "gas_ml") {
 		what = "gas";
@@ -691,6 +716,9 @@ std::string label(const LabView &view, const Quantity &q) {
 }
 
 std::string shown(const Quantity &q, double value) {
+	if (const Display *d = display(q.what)) {
+		return fmt(d->format, value);
+	}
 	if (q.what == "met") {
 		return value > 0.5 ? "met" : "not met";
 	}

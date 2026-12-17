@@ -370,3 +370,48 @@ TEST_CASE("smooth: a glass vessel in hand is where the hand has it, not on the l
 	}
 	CHECK(last == doctest::Approx(stood).epsilon(1e-6)); // and there again
 }
+
+// (Stage 558, GAME_SPEC §12.8, §13 centrifuge) a lid turns on its hinge over half a second: it was up or down at once
+TEST_CASE("smooth: a centrifuge's lid is let down and raised over half a second, and turns back from where it stands (Stage 558)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/spin_a_solution.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const double frame = 1.0 / 60.0;
+	float lid[4] = {};
+	const auto clicked = [&](const char *what) {
+		float x = 0, y = 0;
+		REQUIRE_MESSAGE(ui->locate(what, x, y), what);
+		ui->pointer(x, y, false, 0);
+		ui->pointer(x, y, true, 0);
+		ui->pointer(x, y, false, 0);
+	};
+	const auto tall = [&] { return body_of(ui->optics(), "ultra/lid", lid) ? lid[3] : 0.0f; };
+	ui->frame(frame);
+	const float open = tall(); // (a bench opened has it where it stands)
+	REQUIRE(open > 0.0f);
+	clicked("item:ultra");
+	for (int k = 0; k < 20; ++k) {
+		ui->frame(frame);
+		CHECK(tall() == doctest::Approx(open));
+	}
+	const auto turns = [&](int frames, bool down) { // how tall it comes to be, never by more than a tenth a frame
+		float last = tall();
+		for (int k = 0; k < frames; ++k) {
+			ui->frame(frame);
+			const float now = tall();
+			CHECK((down ? last - now : now - last) >= -1e-3f);
+			CHECK(std::abs(now - last) < 0.1f * open);
+			last = now;
+		}
+		return last;
+	};
+	clicked("lid:ultra");
+	const float shut = turns(40, true);
+	CHECK(shut < 0.5f * open);
+	clicked("lid:ultra");
+	const float half = turns(15, false);
+	CHECK(half > shut + 0.2f * (open - shut));
+	CHECK(half < open - 0.2f * (open - shut));
+	clicked("lid:ultra"); // turned round half way
+	CHECK(turns(40, true) == doctest::Approx(shut));
+}

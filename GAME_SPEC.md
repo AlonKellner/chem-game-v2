@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.555.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.561.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1465,6 +1465,13 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
     field, D (π²/h² + σ²/4); never below nought. A mixing clears it (held before the last mixing: none). Mason and
     Weaver's equation is linear, so the two relax on their own; the fade by the first mode alone is §20's. Saved, not
     digested: the step reads no profile (SD3).
+  - **Two solutions spun to their rest** (Stage 558, `docs/TDD_558_SPUN_SOLUTIONS.md`). Sucrose, dissolved, an ideal neutral
+    solute of 212 cm³/mol: 2 mL of 4 % at 50,000 rpm stands after four days some four times as strong at 3 mm over the
+    floor as at 15 (the refractometer's n − 1.3330), and ln (n − n₀) against r² gives its molar mass. Ethanol, whose mole
+    in water fills more room than its mass of the solution, M (1 − v̄ρ) some −7 g/mol, rises: 20 % by mass comes in ten
+    days to some 4 % more at the top than at the foot. A column's weight is its ledger's however its layers are cut: psi's
+    mean over a layer's volume is taken run by run of the column's shape (`mean_between`), so a layer split across a
+    tube's round foot moves no energy, and T2 holds.
   - **The sedimentation potential** (`Simulation::sedimentation_potential`): Σ over a column's gaps of Δ RT / F,
     the potential its foot stands at over its top, on the conventional ionic volumes (H⁺'s nought). 1 M NaCl at
     rest at 100,000 g in a 15 mL tube: 1.64 mV, the closed form's (RT/F) (σ_Na − σ_Cl) / 2 over its span 1.65.
@@ -3780,7 +3787,9 @@ truth bend alike (O39).
 
 **A solution's index** (Stage 460). By Lorentz and Lorenz, (n² − 1)/(n² + 2) of a solution is its liquids' (their mean
 index) by their share of its volume, plus each solute's molar refraction a mole over the solution's volume: its liquids',
-its solutes' at infinite dilution and their volume of mixing (§10, "Volumes that mix"). The refractions are the ions'
+its solutes' at infinite dilution and their volume of mixing (§10, "Volumes that mix"). (Stage 558) Liquids that mix with each
+other fill their own volume of mixing too: 30 % of ethanol in water reads 1.3542 at 20 °C, 1.3532 measured (1.343 by their
+volumes unmixed). The refractions are the ions'
 at the D line on Fajans' split (`data/optics/media.json` `refractions`; `docs/DATA_SOURCES.md`, "Ionic molar
 refractions (Stage 460)"); across the visible each runs as water's (n² − 1)/(n² + 2) does. A solute with none is left out,
 its volume too. A body's own index, each band's and each stratum's are a solution's; a band's index is its layer's.
@@ -6130,6 +6139,8 @@ carried onto a vessel it opens the pour menu: its residue is scraped out ("tip i
   at every whole multiple of `every` seconds (1 to 3600) from the next, at the end of the step that reaches it;
   **`unlog {item, what, measure?}`**; **`erase {entry?}`** one entry, or every one. At most 2000 entries: the oldest
   go first.
+- (Stage 558) What a device shows on its display (its kind's `stated`: a refractometer's index, a density meter's density and
+  temperature) is an instrument's reading, and a centrifuge's speed is what is set: each is noted, with its own name and unit.
 - It is saved with the lab (`notebook`: its pages and loggers, only when it has any) and not digested: it changes
   nothing in the world, and a lab with a notebook is the same lab as one without.
 - **A table and a line**: the notebook's columns by label, a row a moment (paired by the step they were read at, or
@@ -6439,7 +6450,8 @@ input to them, and a session script is a list of them.
   gauze from the middle and then its legs down, a stand's base, its rod and then its clamp; and back the same way from
   where they stood. The vessel is drawn rising and coming down with its tripod (it is pressed where it stands); the
   burner stands on the bench throughout. A support stands for as long as what it holds is joined to what is under it: either of the two taken in hand leaves it
-  standing, until that is put down elsewhere. On a bench as it is opened they stand whole.
+  standing, until that is put down elsewhere. On a bench as it is opened they stand whole. (Stage 558) A centrifuge's lid
+  is raised and let down the same way, over half a second, its foot on the housing; the lab's is open or shut at once.
 - **What is in hand is drawn at the view's scale over the bench and as the panels are over them** (Stage 547, `SM1`):
   from the one to the other over 0.15 s of the screen's clock as the pointer crosses between them, about the pointer.
   What is taken up from a box smaller than it is comes to its full size over the same time, and what is let go is drawn
@@ -9235,7 +9247,8 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 |---|---|
 | Liquids that do not mix (Stage 99): τ held at every temperature, so a pair's solubilities are its 25 C ones; a salt does not change what one liquid dissolves of another (the flash reads the liquids alone); what is dissolved does not cross a boundary; a stirrer stirs each liquid in itself and makes no drops of one in the other; in a tube such liquids stay in the order they came; dodecane mixes ideally with ethanol and with acetone; a cell's surface tension is its liquids' mean by volume | Water dissolves as much oil hot as cold; iodine cannot be extracted from water into an oil; a stirred beaker of oil and water shows two clear layers, never a cloudy emulsion; mercury over water in a wide tube would not fall through it (Stage 102) |
 | The picture of liquids that do not mix (Stage 99; Stage 127: each stratum its own index, mercury under water a mirror, §12.3): layers that mix are one medium whose index runs through its bands (Stage 460: n² linear in each half of a band, by the colour's shares; a ray bent along its parabola in chords, 24 a shape at most, then straight); a ray's way in the liquid is coloured by the band where the pixel looks, at that height (Stage 455: a band's colour linear about its middle, its slope its neighbours' differences limited, so a gradient the column has resolved is drawn graded, a step it holds a step, a column's ends flat); a boundary is flat, with no meniscus; four strata a vessel at most, a split vessel's its left side's (its bands too: the right side's gradient bends as the left's); two liquids in one layer before they part bend by the clear ones' mean, a metal among them taking light by its extinction (4πk/λ); a tube's liquids bend by one index | Ethanol laid on water shows no reflection where they meet, only their gradient's bending; a ray slanting or bent through a graded column takes the colour of the height its pixel looks at for all its way; a ray bent past 24 chords in one vessel goes on straight; a thick layer beside a thin step the column holds is drawn flat to it, though its true profile reaches into it; a ray that goes down from clear oil into a blue solution and back shows the oil's colour for all its way; mercury's top under water is level, not domed, and wets the glass; a fifth liquid would bend as the fourth; for a step or two after mercury is poured into water the liquid is dark all through; water against mercury in one tube meet with no interface to a ray (Stage 102) |
-| A solution's index (Stage 460, §12.3): Lorentz and Lorenz, its liquids' (n² − 1)/(n² + 2) by their share of its volume and each solute's molar refraction a mole over its volume, additive at every concentration; the refractions the D line's at infinite dilution, at 25 C (Heydweiller's ions at 18 C; copper's fitted to its sulfate at a few tenths molar), each running across the visible as water's (n² − 1)/(n² + 2) does; in the long wave a solution is water; a solute with no refraction found (HSO₄⁻, HCO₃⁻, the phosphates, MnO₄⁻, S₂O₃²⁻, the complexes) is left out, its volume too; the index is not a temperature's | Strong salt water's index is a little off its measured: sodium chloride's rise within about 1 %, copper sulfate's too, potassium nitrate's 3 to 7 % over; a coloured solution's index near its absorption band runs smooth where a real one swings; a bisulfate or permanganate solution bends light as water does; a warm solution bends as a cool one |
+| A solution's index (Stage 460, §12.3): Lorentz and Lorenz, its liquids' (n² − 1)/(n² + 2) by their share of its volume and each solute's molar refraction a mole over its volume, additive at every concentration; the refractions the D line's at infinite dilution, at 25 C (Heydweiller's ions at 18 C; copper's fitted to its sulfate at a few tenths molar), each running across the visible as water's (n² − 1)/(n² + 2) does; in the long wave a solution is water; liquids mixed with each other by the same rule over the volume they fill together (Stage 558); a solute with no refraction found (HSO₄⁻, HCO₃⁻, the phosphates, MnO₄⁻, S₂O₃²⁻, the complexes) is left out, its volume too; the index is not a temperature's | Strong salt water's index is a little off its measured: sodium chloride's rise within about 1 %, copper sulfate's too, potassium nitrate's 3 to 7 % over; ethanol in water reads up to 0.001 high to 30 % by mass, more beyond; a coloured solution's index near its absorption band runs smooth where a real one swings; a bisulfate or permanganate solution bends light as water does; a warm solution bends as a cool one |
+| Dissolved sugar (Stage 558) is ideal: its activity is its concentration at every strength, its volume 212 cm³/mol at every strength, its heat nought; it is in no reaction, has no solid here (its jar is none), thickens no water, and does not turn into glucose and fructose in acid | Real sugar's activity coefficient rises by about 0.14 for each mol/kg, so a real 4 % solution spun to rest is some 2 to 3 % less steep and weighs the molecule that much light; its volume grows by 1 cm³/mol to 0.3 mol/kg (a density within 0.0004 g/cm³); a strong syrup is many times as viscous as water, and its sugar diffuses slower |
 | Flexible tubing (Stage 98): drawn as glass tubing is (silicone's index is 1.41 for glass's 1.47); a nozzle's own bore (2 mm over 1 cm) is not in its law; it hangs as two straight legs and a bend, or along the floor, not as a chain's curve; it does not stretch, and comes off where it would have to | The hose a little brighter-edged than silicone; a syringe's water into its hose a little too easily; its shape a V where a chain's is a curve; a syringe moved 30 cm off loses its hose |
 | Glass tubing on the bench (Stage 97): the core's tube keeps the path as laid in the bench's plane, whatever layer the picture draws it in; a tubing is held where it was laid, as by a clamp; what closes a mouth is tight about a tubing whatever it is; a tubing's glass takes and gives no heat; what runs out of an open end lies in the room's air cell | A bridge's slant is in the picture's length, not the tube's (the drawn tube up to half again as long as the tube that flows); a slug keeps its temperature but for what it gives along the tube; a spill wets nothing and dries into the room's air |
 | A liquid's end in a tube (Stage 100): a meniscus is a cap of a sphere whatever the bore (right under a capillary length across, 2.7 mm for water; in a wider tube it flattens and pulls less); one angle of contact a liquid, its equilibrium one at 25 C, on glass whatever the tube is said to be made of; no hysteresis (mercury's advancing angle is 147° and its receding one 122°: NASA CR-54708); the same angle at every temperature (mercury's rises 6.5° to 150 C); what is dissolved does not change a liquid's tension; no step between two liquids; a vessel's own liquid lies level, with no meniscus at its wall | A wide tube's water stands a little too high (a bore of 12 mm: 2.4 mm, where a flattened meniscus gives about half); a real thread of mercury sticks and jumps as it falls back; soapy water climbs as high as clean; a burette's reading has no meniscus to read the bottom of |

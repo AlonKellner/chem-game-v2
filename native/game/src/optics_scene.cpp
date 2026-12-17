@@ -309,9 +309,11 @@ double index_share(double ml, double all) {
 // as water's (n^2 - 1) / (n^2 + 2) does; one with none known is left out, its volume too (it is as though water).
 struct Solutes {
 	double refraction = 0.0, solute_ml = 0.0, liquid_ml = 0.0; // cm3 (mol x cm3/mol), and ml
+	double shrink_ml = 0.0; // (Stage 558) what its liquids take beyond their own volumes, mixed (ethanol and water: less)
 };
-void count_solutes(const chem::SpeciesTable &table, const std::vector<SubstanceView> &contents, double mixing_ml, Solutes &into) {
+void count_solutes(const chem::SpeciesTable &table, const std::vector<SubstanceView> &contents, double mixing_ml, double liquids_mixing_ml, Solutes &into) {
 	const double refraction = into.refraction;
+	into.shrink_ml += liquids_mixing_ml;
 	for (const SubstanceView &s : contents) {
 		if (s.wall) {
 			continue;
@@ -334,8 +336,8 @@ void count_solutes(const chem::SpeciesTable &table, const std::vector<SubstanceV
 // `n`: the liquids' index, made the solution's. The liquids' share of its volume to a ten-thousandth and the solutes'
 // refraction a cm3 to 2.5e-5 (an index's 5e-5: a gradient spreading slowly keeps its pixels' histories between steps).
 void add_solutes(const Solutes &with, const Spectrum &water_n, float *n) {
-	const double all_ml = with.liquid_ml + with.solute_ml;
-	if (with.refraction == 0.0 || !(with.liquid_ml > 0.0) || !(all_ml > 0.0)) {
+	const double all_ml = with.liquid_ml + with.shrink_ml + with.solute_ml;
+	if ((with.refraction == 0.0 && with.shrink_ml == 0.0) || !(with.liquid_ml > 0.0) || !(all_ml > 0.0)) {
 		return;
 	}
 	const auto lorenz = [](double v) { return (v * v - 1.0) / (v * v + 2.0); };
@@ -1638,7 +1640,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			const bool metal = liquid_k[water_n.size() - 1] > 0.0f;
 			if (!metal) { // (Stage 460) and its solutes' share (in the visible)
 				Solutes solutes;
-				count_solutes(species_table, v.contents, v.solutes_mixing_ml, solutes);
+				count_solutes(species_table, v.contents, v.solutes_mixing_ml, v.liquids_mixing_ml, solutes);
 				add_solutes(solutes, water_n, liquid_index);
 			}
 			liquid_n = metal ? -1.0 : liquid_index[static_cast<size_t>(589 - chem::optics::FIRST_NM)]; // (Stage 457: its solutes' with it)
@@ -1765,7 +1767,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 						band_n[i] = static_cast<float>(weight > 0.0 ? n_sum[i] / weight : water_n[i]);
 					}
 					Solutes solutes;
-					count_solutes(species_table, layer.contents, layer.solutes_mixing_ml, solutes);
+					count_solutes(species_table, layer.contents, layer.solutes_mixing_ml, layer.liquids_mixing_ml, solutes);
 					add_solutes(solutes, water_n, band_n);
 				}
 				return band_set;
@@ -2033,7 +2035,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 							}
 							Stratum &stratum = strata.back();
 							stratum.top = table[3 + BAND_STRIDE * band_of[k]]; // (a stratum ends where a band does: a boundary joins none)
-							count_solutes(species_table, layer.contents, layer.solutes_mixing_ml, stratum.solutes);
+							count_solutes(species_table, layer.contents, layer.solutes_mixing_ml, layer.liquids_mixing_ml, stratum.solutes);
 							for (const SubstanceView &sv : layer.contents) {
 								const chem::SpeciesId id = sv.wall || sv.phase != 'l' || !(sv.ml > 0.0) ? chem::SpeciesId{ -1 } : species_table.find(sv.species);
 								if (id.index < 0) {
