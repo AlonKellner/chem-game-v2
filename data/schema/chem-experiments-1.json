@@ -1349,6 +1349,58 @@
             "id"
           ],
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "an analytical ultracentrifuge",
+          "properties": {
+            "kind": {
+              "const": "analytical_ultracentrifuge"
+            },
+            "id": {
+              "description": "its name, unique among the items and goals, and among the supplies (Stage 220: an item may bear a supply's, as the first copy taken out of it does)",
+              "type": "string"
+            },
+            "at": {
+              "description": "the square [column, row] it stands on; none: a supply (Stage 61)",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "size": {
+              "description": "its footprint [columns, rows] (chem-bench/2)",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "knobs": {
+              "description": "(Stage 269, §13.19) its own knobs, over its bench's",
+              "$ref": "#/$defs/knobs"
+            },
+            "celsius": {
+              "description": "(Stage 546) its chamber's temperature, 0 to 40 (none: 20) [C]",
+              "type": "number"
+            },
+            "nm": {
+              "description": "its scan's wavelength at the start, 380 to 780 (none: 542) [nm]",
+              "type": "number"
+            },
+            "mm": {
+              "description": "the radius its scan's cursor reads at the start, 57.5 to 72 (none: 65) [mm]",
+              "type": "number"
+            }
+          },
+          "required": [
+            "kind",
+            "id"
+          ],
+          "additionalProperties": false
         }
       ]
     },
@@ -2346,6 +2398,10 @@
               "description": "(Stage 508) or the ultracentrifuge, its lid open: an ultracentrifuge tube in a bucket of its rotor",
               "type": "string"
             },
+            "analytical_ultracentrifuge": {
+              "description": "(Stage 546) or the analytical ultracentrifuge, its lid open: a sector cell in a hole of its rotor",
+              "type": "string"
+            },
             "item": {
               "description": "the vessel stood in it",
               "type": "string"
@@ -2380,6 +2436,10 @@
               "description": "(Stage 508) or the ultracentrifuge, its lid open",
               "type": "string"
             },
+            "analytical_ultracentrifuge": {
+              "description": "(Stage 546) or the analytical ultracentrifuge, its lid open",
+              "type": "string"
+            },
             "place": {
               "description": "the place whose vessel is set beside it, from 1",
               "type": "integer"
@@ -2409,6 +2469,10 @@
               "description": "(Stage 508) or the ultracentrifuge",
               "type": "string"
             },
+            "analytical_ultracentrifuge": {
+              "description": "(Stage 546) or the analytical ultracentrifuge",
+              "type": "string"
+            },
             "open": {
               "description": "its lid opened (only while its rotor is still) or shut",
               "type": "boolean"
@@ -2435,8 +2499,12 @@
               "description": "(Stage 508) or the ultracentrifuge",
               "type": "string"
             },
+            "analytical_ultracentrifuge": {
+              "description": "(Stage 546) or the analytical ultracentrifuge",
+              "type": "string"
+            },
             "rpm": {
-              "description": "its speed: a centrifuge's 500 to 4000 in steps of 100, an ultracentrifuge's 5000 to 50000 in steps of 1000 (data/centrifuges.json) [rpm]",
+              "description": "its speed: a centrifuge's 500 to 4000 in steps of 100, an ultracentrifuge's 5000 to 50000 in steps of 1000, an analytical one's 3000 to 60000 (data/centrifuges.json) [rpm]",
               "type": "number"
             },
             "seconds": {
@@ -2455,6 +2523,32 @@
         },
         {
           "type": "object",
+          "description": "scan",
+          "properties": {
+            "do": {
+              "const": "scan"
+            },
+            "analytical_ultracentrifuge": {
+              "description": "the analytical ultracentrifuge",
+              "type": "string"
+            },
+            "nm": {
+              "description": "its scan's wavelength, 380 to 780 (none: as it is) [nm]",
+              "type": "number"
+            },
+            "mm": {
+              "description": "the radius its cursor reads, 57.5 to 72 (none: as it is) [mm]",
+              "type": "number"
+            }
+          },
+          "required": [
+            "do",
+            "analytical_ultracentrifuge"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
           "description": "stop",
           "properties": {
             "do": {
@@ -2466,6 +2560,10 @@
             },
             "ultracentrifuge": {
               "description": "(Stage 508) or the ultracentrifuge",
+              "type": "string"
+            },
+            "analytical_ultracentrifuge": {
+              "description": "(Stage 546) or the analytical ultracentrifuge",
               "type": "string"
             }
           },

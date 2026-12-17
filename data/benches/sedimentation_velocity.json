@@ -1,0 +1,13 @@
+{
+	"format": "chem-bench/2",
+	"note": "A protein's boundary (GAME_SPEC §6 A front kept inside a layer, §13 analytical ultracentrifuge; Stage 546, T-SEP-10 part 2; docs/CURRICULUM.md, year 3): an analytical ultracentrifuge and two sector cells of 0.42 mL, one of 0.8 g/L horse oxyhaemoglobin in water, one of water to balance it, at 20 C. Read by instruments. At 60000 rpm the haemoglobin leaves the top of its cell in some 40 minutes and its boundary crosses the cell in two hours: how fast it goes gives its sedimentation coefficient, how it spreads its diffusion coefficient, and the two its molar mass.",
+	"readings": "instruments",
+	"seed": 41,
+	"grid": [56, 30],
+	"room": {"celsius": 20, "air_mol": 1000},
+	"items": [
+		{"id": "auc", "kind": "analytical_ultracentrifuge", "at": [4, 16]},
+		{"id": "cell_a", "kind": "vessel", "glassware": "sector_cell", "volume_ml": 0.45, "wall": "glass", "wall_g": 1.5, "at": [30, 22], "label": "cell A", "celsius": 20, "contents": {"water": {"g": 0.41924}, "haemoglobin": {"mol": 5.198e-09}}},
+		{"id": "cell_b", "kind": "vessel", "glassware": "sector_cell", "volume_ml": 0.45, "wall": "glass", "wall_g": 1.5, "at": [33, 22], "label": "cell B", "celsius": 20, "contents": {"water": {"g": 0.41924}}}
+	]
+}
