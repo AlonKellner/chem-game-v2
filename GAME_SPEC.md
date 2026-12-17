@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.566.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.569.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1549,7 +1549,7 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   a floor that was the liquid's from the liquid's first quantum heated the gas over a dew as it heats a pool: a
   flask of vapour cooling to its dew point took 68 times the heat from its floor at the first quanta of dew, rose
   ten kelvin in four seconds and blew out 3 % of its vapour. (Stage 548) The wall beside what lies in a vessel touches
-  its liquid by the same share. A burner heats the floor. A
+  its liquid by the same share, and (Stage 562) so does what stands in it, at its base and its sides. A burner heats the floor. A
   floor boils with hysteresis: it starts past its cavities' onset and goes on down to its boiling point (its
   cavities keep their vapour), so a floor a flame holds between the two boils steadily. The floor's inside surface,
   half its glass under the middle the ring stands for, is where what crosses the glass is what the surface passes
@@ -1596,7 +1596,9 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
     lighter they overturn as any two layers do: they become one cell, which parts.
   - **Parting.** A layer holding two liquids parts: the lighter stays, the denser goes into a layer of its own
     under it, the layers under that a place down (where a layer is spare; until one is, the cell holds both, at the
-    hull's activities). What is dissolved goes with the liquid that dissolves it. Solids sink or float by density as
+    hull's activities). What is dissolved goes with the liquid that dissolves it, in its share of it: each part is as
+    strong as the whole was, however little of it goes (Stage 569: salt water a stream churned up into an oil leaves
+    with its salt, T2). Solids sink or float by density as
     before (Stage 71): copper sinks through water and floats on mercury.
   - **No layer is thinner than a molecule** (Stage 532, `docs/TDD_532_PHASE_SIBLINGS.md`): a cell parts only where each
     of its liquids would lie over 0.3 nm deep where the column's contents come to, and a layer whose liquid is thinner joins its
@@ -2222,7 +2224,13 @@ The solve's answer is made a state, and a step can take it:
   settling. A sealed or a pressed cell is settled as before, and so is a cell the solve has no answer for: none in
   64 rounds since its phases last changed (a solid joining or going, a liquid or a gas forming, the range's bound
   holding or letting go: Stage 403), nor in 256 in all, or sixteen rounds in a row that take under a thousandth of
-  their step (a liquid alone far over its boiling point: a lit wick's).
+  their step.
+- **A liquid that goes whole** (Stage 562, `docs/TDD_562_LIQUIDS_THAT_GO.md`). A species of a mixture is known by its
+  logarithm, which is never that of nought, so rounds alone never take a liquid's last away. Where a round would take
+  every liquid there by more than five powers of e, the cell is tried once without its liquid: what it held begins as
+  the gas of the same sums, a sum only dissolved species held as a solid that can hold it. At rest there, no liquid past its
+  saturation, that is the answer; if not, the rounds go on as they were. A liquid that takes no part, or something
+  dissolved that takes none, is not tried without.
 - **One solver a simulation** (`EquilibriumSolver`): what depends only on which species a cell holds (the reactions
   that can go, their components, what turns a change into extents) is found once for each holding and kept; a
   memo of pure functions, no part of the state. The rounds' slope being an ideal mixture's, a strong solution's
@@ -5898,6 +5906,14 @@ the calorimeter's).
   slider, rigged, followed by a controller). The tip's bore is the one that gives its standard's delivery time
   (the burette's scale in 80 s, ISO 385's 60–100; the pipette's volume in 35 s, ISO 648's 25–50). A pipette has no
   stopcock: it delivers as it stands. `detach` lifts it off, holding what is left.
+  - **Its mouth shut** (Stage 569; `docs/TDD_569_SEPARATING_FUNNEL.md`): it may stand over a vessel with a stopper in. Its liquid is then
+    driven by its head and by its gas's pressure over the room's, `sqrt(2 (g h + (p - p_room) / rho))`, and held up where they are
+    level or under: as it leaves, its gas has more room and its pressure falls. No step takes it past that level.
+    What its gas takes to grow against the room, the liquid's fall gives: so much of its fall is gravity's (Z1), and no heat of
+    the vessel's does it (T2). The rest of its fall is left out, as every drain's is.
+  - **A separating funnel** (250 mL, ISO 4800's pear): a cone tangent to a sphere, its stopcock under the cone, a stem under that,
+    dry; its liquid's head is over its stopcock. Two liquids that do not mix run off one after the other, the heavier first (an
+    outlet draws from the lowest layer, §6). With its stopper in and its tap shut it is shaken by hand as any shut vessel is (below).
 - **`fill {item, from}`, to the mark**: a pipette draws, a volumetric flask is made up, from a vessel's liquid with
   what is dissolved in it, until its own liquid stands at its mark; refused past it, from too little, or while it
   stands on something.

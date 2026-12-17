@@ -22,8 +22,23 @@ auto Lab::Impl::set_outlets() -> void {
 			continue;
 		}
 		const Fill held = fill(x);
-		const double head_m = held.defined ? g->level(held.condensed * 1e6) / 100.0 : 0.0, bore_m = g->tip_bore / 100.0;
+		// (Stage 569: over its tap where its stem is dry under it, a separating funnel's)
+		const double head_m = held.defined ? std::max(g->level(held.condensed * 1e6) - g->tap, 0.0) / 100.0 : 0.0, bore_m = g->tip_bore / 100.0;
 		double rate = x.cap * ORIFICE_CD * (PI * bore_m * bore_m / 4.0) * std::sqrt(2.0 * GRAVITY * std::max(head_m, 0.0));
+		if (sealed(x) && held.defined && !(g->frit_area > 0.0) && !(g->paper_herzberg_s > 0.0)) {
+			// (Stage 569, GAME_SPEC §13 An outlet) its mouth shut: its gas's pressure over the room's drives its liquid out with
+			// its head, or holds it up. No more leaves in a step than brings the two level, the gas growing as it goes (at its
+			// temperature) and the head falling: p' V = p (V + dV), h' = h - dV / A
+			const double p = pressure_pa(x), over = p - world().room_pressure();
+			const double heavy = chem::liquid_density(table(), world().snapshot_cell(world().edges()[static_cast<size_t>(edge.index)].a)) * GRAVITY; // Pa / m
+			const double drives = over + heavy * head_m, gas = world().meta(x.cell).volume - held.condensed, r = g->radius_inside(g->level(held.condensed * 1e6)) / 100.0;
+			if (heavy > 0.0 && drives > 0.0) {
+				const double level_at = drives / ((gas > 0.0 ? p / gas : 1.0e30) + (r > 0.0 ? heavy / (PI * r * r) : 0.0)); // m^3
+				rate = std::min(x.cap * ORIFICE_CD * (PI * bore_m * bore_m / 4.0) * std::sqrt(2.0 * GRAVITY * drives / heavy), level_at / sim->step_seconds());
+			} else {
+				rate = 0.0;
+			}
+		}
 		if (g->frit_area > 0.0) {
 			// (Stage 85) a filter crucible on a suction flask: through its flat frit by Darcy's law, in proportion to the
 			// pressure across it, the suction's and its liquid's own head, as water's viscosity goes. Drained, its residue
@@ -358,6 +373,12 @@ auto Lab::Impl::deposit_of(double gas_face, double film_k, CellId gas, CellId ri
 	return holds(gas, true) || holds(ring, false) ? walls::mass_coefficient_in_air(gas_face, film_k, chem::DEPOSIT_DIFFUSION) : 0.0;
 }
 
+// (Stage 548) how much of a floor of `cm2` a liquid covers (Stage 160's measure): all of it but for a film under a micron
+static double film_covers(double liquid_m3, double cm2) {
+	const double film_cm = cm2 > 0.0 ? liquid_m3 * 1e6 / cm2 : 0.0;
+	return film_cm >= WALL_GRID_CM ? 1.0 : gridded(film_cm / WALL_GRID_CM, WALL_GRID_ACTIVITY);
+}
+
 auto Lab::Impl::set_walls() -> void {
 	for (Item &x : items) {
 		if (x.rings.empty() || x.retired || world().meta(x.cell).frozen) {
@@ -509,16 +530,11 @@ auto Lab::Impl::set_walls() -> void {
 		const double brim = g->syringe ? gridded(std::min(g->plunger_y(world().piston_volume(x.cell) * 1e6), g->height), WALL_GRID_CM) : g->height;
 		const double surface = gridded(shape.level(below), WALL_GRID_CM), depth_m = std::max(surface - g->floor, 0.0) * 1e-2, dry_m = std::max(brim - surface, 0.0) * 1e-2;
 		const bool wet = below > 0.0 && liquid_m3(x) > 0.0;
-		// (Stage 548) how much of a floor of `cm2` the liquid covers (Stage 160's measure, below): all of it but for a film
-		const auto covers = [&](double cm2) {
-			const double film_cm = cm2 > 0.0 ? liquid_m3(x) * 1e6 / cm2 : 0.0;
-			return film_cm >= WALL_GRID_CM ? 1.0 : gridded(film_cm / WALL_GRID_CM, WALL_GRID_ACTIVITY);
-		};
 		double floors_cm2 = 0.0;
 		for (const walls::Ring &r : rings) {
 			floors_cm2 += r.floor ? r.inside_cm2 : 0.0;
 		}
-		const double wets = wet ? covers(floors_cm2) : 0.0; // what a wall beside what lies in it touches of the liquid
+		const double wets = wet ? film_covers(liquid_m3(x), floors_cm2) : 0.0; // what a wall beside what lies in it touches of the liquid
 		// each ring's and each cell's temperature, read once this step (0: none, an empty layer)
 		std::vector<double> ring_k(x.rings.size(), 0.0);
 		for (size_t k = 0; k < x.rings.size(); ++k) {
@@ -620,7 +636,7 @@ auto Lab::Impl::set_walls() -> void {
 					// is heated as a dry floor heats it. The floor's contact is the liquid's by this share, and the two
 					// in series by the rest.
 					if (wet) {
-						liquid_read = covers(r.inside_cm2 * floor_of(c.cell));
+						liquid_read = film_covers(liquid_m3(x), r.inside_cm2 * floor_of(c.cell));
 					}
 					double solid_m3 = 0.0, known_m3 = 0.0, k_sum = 0.0;
 					for (size_t s = st.amount.first(); s < st.amount.size(); s = st.amount.after(s)) {
@@ -824,6 +840,13 @@ auto Lab::Impl::set_facings() -> void {
 		}
 		const double surface = outer.level(below), depth_m = std::max(surface - go->floor, 0.0) * 1e-2, dry_m = std::max(go->height - surface, 0.0) * 1e-2;
 		const bool wet = below > 0.0 && liquid_m3(o) > 0.0;
+		// (Stage 562) what stands in the other touches its liquid by the share of its floor that covers, as its own wall does
+		// (Stage 548): three quanta of water in a bell jar drew its gas's heat into the dish in it as a pool would
+		double floors_cm2 = 0.0;
+		for (const walls::Ring &r : shape_of(go).rings) {
+			floors_cm2 += r.floor ? r.inside_cm2 : 0.0;
+		}
+		const double wets = wet ? film_covers(liquid_m3(o), floors_cm2) : 0.0;
 		const SpeciesDef *wall = nullptr;
 		for (size_t s = world().snapshot_cell(x.rings.front()).amount.first(); s < world().snapshot_cell(x.rings.front()).amount.size() && wall == nullptr; s = world().snapshot_cell(x.rings.front()).amount.after(s)) {
 			const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
@@ -856,13 +879,16 @@ auto Lab::Impl::set_facings() -> void {
 				if (r.floor && !resting) {
 					if (f.cell == lowest) {
 						const double area = r.outside_cm2 * 1e-4, scale = std::max(2.0 * r.radius * 1e-2, 1e-3);
-						conductance = wet ? across(area, walls::into_water(scale, ring_k, k, &world().snapshot_cell(f.cell), &table())) : across(area, walls::into_air(scale, ring_k, k));
+						conductance = wets > 0.0 ? wets * across(area, walls::into_water(scale, ring_k, k, &world().snapshot_cell(f.cell), &table())) : 0.0;
+						if (wets < 1.0) {
+							conductance += (1.0 - wets) * across(area, walls::into_air(scale, ring_k, k));
+						}
 					}
 				} else {
 					const double rf = foot + r.from, rt = foot + r.to, per_cm = r.outside_cm2 * 1e-4 / std::max(r.to - r.from, 1e-9);
 					const double a = std::max(rf, from), b = std::min(rt, to);
 					if (b > a && wet) {
-						conductance += across((b - a) * per_cm, walls::into_water(std::max(depth_m, 1e-3), ring_k, k, &world().snapshot_cell(f.cell), &table()));
+						conductance += wets * across((b - a) * per_cm, walls::into_water(std::max(depth_m, 1e-3), ring_k, k, &world().snapshot_cell(f.cell), &table()));
 					}
 					if (f.cell == o.cell) { // over the other's liquid, within its walls: its gas
 						const double dry_from = std::max(rf, surface), dry_to = std::min(rt, go->height);

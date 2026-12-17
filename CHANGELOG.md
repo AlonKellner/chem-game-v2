@@ -11,6 +11,27 @@
   - A stirred liquid whose level creeps has the rays through its surface traced again each quarter of a pixel, not each 16th.
   - Fix forward of main's sanitizers (`lay.8`, Stage 564): a vessel's lowest layer read the index of a band under it, past the table's end.
 
+## 0.569.0 (2026-12-17, Stage 569; a separating funnel)
+
+- `docs/TDD_569_SEPARATING_FUNNEL.md` (GAME_SPEC §6 What is dissolved, §13 An outlet; T-SEP-13 part 2, T10, R-SEP-3, R-SEP-6).
+  - **A separating funnel**, 250 mL, with a stopper and a tap. It stands over another vessel, and what it holds runs out from the
+    bottom, the heavier liquid first.
+  - **Its stopper left in, it hardly runs:** the air over the liquid thins until the room's pressure holds the rest up. The same goes
+    for every vessel with a tap.
+  - **A new experiment, year 1,** `separating_funnel`: a blue solution and cyclohexane shaken, left to clear, run off one after the
+    other and weighed.
+  - **Fixed: a little salt water in an oil left its salt behind.** A stream that carried some into the oil gave the water back without
+    its salt. Each part now keeps its strength.
+
+## 0.566.4 (2026-12-17, Stage 562; the last of a liquid goes)
+
+- `docs/TDD_562_LIQUIDS_THAT_GO.md` (GAME_SPEC §6 A vessel's walls, §8 A cell's equilibrium as one solve).
+  - **Magnesium oxide takes 74 % less computing, the spirit burner about 30 %, Dumas's flask and Torricelli's tube 11 %.**
+  - A hot or drying cell's last picograms of liquid leave it. They stayed, and were solved for in vain at every step.
+  - A dish in a bell jar or a bath takes heat as if from a pool only as far as liquid covers the floor beside it. Three
+    quanta of water in Torricelli's jar halved the time its air took to cool; the bell jar's air, pumped down, reads −2.3 °C, where
+    it read 11.0.
+
 ## 0.566.3 (2026-12-17, Stage 559; the frames a 120 Hz display misses, counted, and fewer of them)
 
 - `docs/TDD_559_REFRESHES_MISSED.md` (GAME_SPEC §19; R-GPU-5). The lab is as it was: every digest, record and session.
