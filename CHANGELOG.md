@@ -9,6 +9,15 @@
   - Solids tipped in, rained down or poured are heaps, as they were.
   - No instrument reads otherwise in any experiment, within its resolution.
 
+## 0.555.3 (2026-12-16, Stage 535; a flame's soot modelled)
+
+- `docs/TDD_535_SOOT.md` (T-BURN-6, R-BURN-1 in part; GAME_SPEC §12.5 "A flame's fields"). A flame's yellow was placed by
+  eye, its shape and its colour. The picture alone changes: no record moves.
+  - **Its soot forms and burns at measured rates**, held to the soot NIST measured in three methane flames: a flame's base
+    is blue, its soot grows up its sides to a bright tip, and it fades as its air is opened.
+  - **It is a candle's orange** now, not a greenish yellow: hot soot's own light at 1874 K, the temperature measured where
+    a methane flame's soot is most.
+
 ## 0.555.2 (2026-12-16, Stage 531; a flame's limits)
 
 - `docs/TDD_531_A_FLAMES_LIMITS.md` (T-BURN-5, R-BURN-3 in part; GAME_SPEC §7 "A flame's limits", §13 "The Bunsen

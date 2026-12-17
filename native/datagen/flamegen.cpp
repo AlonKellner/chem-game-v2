@@ -127,12 +127,12 @@ std::string rung_key(const std::string &sources, const ff::Read &read, const std
 
 // ---- a rung as the cache keeps it: its numbers to their last bit (little-endian, as every platform built is)
 
-constexpr char RUNG_MAGIC[8] = { 'F', 'L', 'R', 'U', 'N', 'G', '1', '\n' };
+constexpr char RUNG_MAGIC[8] = { 'F', 'L', 'R', 'U', 'N', 'G', '2', '\n' };
 
 std::string rung_bytes(const ff::Rung &r) {
 	std::string b(RUNG_MAGIC, sizeof RUNG_MAGIC);
 	const auto put = [&b](const void *p, size_t n) { b.append(static_cast<const char *>(p), n); };
-	const double head[7] = { r.param, r.half_width_m, r.height_m, r.flicker_hz, r.stoichiometric_m, r.steps, r.floor };
+	const double head[11] = { r.param, r.half_width_m, r.height_m, r.flicker_hz, r.stoichiometric_m, r.steps, r.floor, r.soot_ppm, r.soot_ppm_cm2, r.soot_from_m, r.soot_k };
 	put(head, sizeof head);
 	put(r.mean.data(), sizeof(float) * r.mean.size());
 	for (const auto &g : r.wave) {
@@ -155,11 +155,12 @@ bool rung_of(const std::string &b, ff::Rung &r) {
 		return true;
 	};
 	char magic[sizeof RUNG_MAGIC];
-	double head[7];
+	double head[11];
 	if (!take(magic, sizeof magic) || std::memcmp(magic, RUNG_MAGIC, sizeof magic) != 0 || !take(head, sizeof head)) {
 		return false;
 	}
 	r.param = head[0], r.half_width_m = head[1], r.height_m = head[2], r.flicker_hz = head[3], r.stoichiometric_m = head[4], r.steps = head[5], r.floor = head[6];
+	r.soot_ppm = head[7], r.soot_ppm_cm2 = head[8], r.soot_from_m = head[9], r.soot_k = head[10];
 	if (!take(r.mean.data(), sizeof(float) * r.mean.size())) {
 		return false;
 	}
@@ -209,6 +210,7 @@ struct Job {
 	double seconds = 0.0; // (Stage 488) its solve's wall time
 	ff::Stream stream;
 	double bore_m = 0.0; // (Stage 488) a check's jet: its bore (its param its flow, mg/s)
+	std::string soot; // (Stage 535) a soot check's burner, air and damping, as its key holds them (its param its gas, ml/s)
 	bool side = false; // (Stage 523) a Bunsen's side's: its gas's opening apart from its air's (its param)
 	double gas = 0.0, most_high = 0.0; // (its box's most height, bore radii; 0: the field's)
 };
@@ -385,7 +387,7 @@ Report generate(const Options &opt) {
 				}
 			}
 			if (!sources.empty()) {
-				j.key = rung_key(sources, read, j.kind == "jet" ? "jet " + hex(j.bore_m) : j.side ? std::string("bunsen side") : j.kind, j.param, j.floor_m, j.side ? &j.gas : nullptr, j.most_high);
+				j.key = rung_key(sources, read, j.kind == "jet" ? "jet " + hex(j.bore_m) : j.kind == "soot" ? "soot " + j.soot : j.side ? std::string("bunsen side") : j.kind, j.param, j.floor_m, j.side ? &j.gas : nullptr, j.most_high);
 			}
 			const fs::path entry = opt.cache / (j.key + ".rung");
 			if (use && opt.mode == "on" && fs::exists(entry)) {
@@ -412,7 +414,7 @@ Report generate(const Options &opt) {
 		for (Job *j : solve) {
 			threads.emplace_back([j, &data] {
 				const auto start = std::chrono::steady_clock::now();
-				j->stream = j->kind == "jet" ? ff::jet(data, j->bore_m, j->param * 1e-6) : j->side ? ff::bunsen(data, j->gas, j->param) : j->kind == "bunsen" ? ff::bunsen(data, j->param) : ff::spirit(data, j->param);
+				j->stream = j->kind == "jet" ? ff::jet(data, j->bore_m, j->param * 1e-6) : j->kind == "soot" ? ff::soot_check(data, j->param) : j->side ? ff::bunsen(data, j->gas, j->param) : j->kind == "bunsen" ? ff::bunsen(data, j->param) : ff::spirit(data, j->param);
 				ff::Data own = data;
 				if (j->most_high > 0.0) {
 					own.most_high = j->most_high;
@@ -499,6 +501,16 @@ Report generate(const Options &opt) {
 				j.bore_m = bore;
 				checks.push_back(j);
 			}
+		}
+	}
+	// (Stage 535) NIST's methane flames, held steady: what the soot is held to
+	for (const ff::SootCheck &c : data.soot_checks) {
+		if (opt.column.empty() || opt.column == column_of("soot", c.ml_s)) {
+			Job j;
+			j.kind = "soot";
+			j.param = c.ml_s;
+			j.soot = hex(data.soot_check_bore_mm) + " " + hex(c.coflow_m_s) + " " + hex(data.steady_damp) + " " + hex(data.steady_mean);
+			checks.push_back(j);
 		}
 	}
 	if (!opt.column.empty() && jobs.empty() && checks.empty()) {
@@ -593,6 +605,10 @@ Report generate(const Options &opt) {
 		o << "\t\tr.flicker_hz = " << hex(r.flicker_hz) << ";\n";
 		o << "\t\tr.stoichiometric_m = " << hex(r.stoichiometric_m) << ";\n";
 		o << "\t\tr.steps = " << hex(r.steps) << ";\n";
+		o << "\t\tr.soot_ppm = " << hex(r.soot_ppm) << ";\n";
+		o << "\t\tr.soot_ppm_cm2 = " << hex(r.soot_ppm_cm2) << ";\n";
+		o << "\t\tr.soot_from_m = " << hex(r.soot_from_m) << ";\n";
+		o << "\t\tr.soot_k = " << hex(r.soot_k) << ";\n";
 		if (r.floor > 0.0) {
 			o << "\t\tr.floor = " << hex(r.floor) << ";\n";
 		}
@@ -644,8 +660,12 @@ Report generate(const Options &opt) {
 		}
 	}
 	o << "}\n";
-	o << "static void built_checks(std::vector<Check> &checks) {\n";
+	o << "static void built_checks(std::vector<Check> &checks, std::vector<SootMeasure> &soot) {\n";
 	for (const Job &j : checks) {
+		if (j.kind == "soot") {
+			o << "\tsoot.push_back(SootMeasure{ " << hex(j.param) << ", " << hex(j.rung.soot_ppm) << ", " << hex(j.rung.soot_ppm_cm2) << ", " << hex(j.rung.soot_from_m) << ", " << hex(j.rung.soot_k) << ", " << hex(j.rung.stoichiometric_m) << ", " << hex(j.rung.flicker_hz) << " });\n";
+			continue;
+		}
 		o << "\tchecks.push_back(Check{ " << hex(j.bore_m) << ", " << hex(j.param * 1e-6) << ", " << hex(j.rung.stoichiometric_m) << ", " << hex(j.rung.height_m) << ", " << hex(j.rung.flicker_hz) << " });\n";
 	}
 	o << "}\n";
@@ -693,6 +713,7 @@ int self_test(const Options &base) {
 	small["field"]["bunsen"].erase("sides");
 	small["field"]["spirit"]["ladder"] = { 1.0 };
 	small["field"].erase("checks");
+	small["field"].erase("soot_checks");
 	const fs::path dir = fs::temp_directory_path() / ("chem_flamegen_self_test_" + std::to_string(std::random_device{}()));
 	Options opt = base;
 	opt.cache = dir / "rungs";
@@ -726,7 +747,7 @@ int self_test(const Options &base) {
 	const Report added = with(more);
 	expect(added.solved == 1 && added.cached == 3, "a rung added to a ladder is the only one solved");
 	nlohmann::json soot = small;
-	soot["field"]["soot"]["form"] = 44.0;
+	soot["field"]["soot"]["strain_per_s"] = 44.0;
 	expect(with(soot).solved == 3, "a change the solver reads solves the rungs again");
 	nlohmann::json bore = small;
 	bore["field"]["bunsen"]["bore_mm"] = 12.0;
