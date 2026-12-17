@@ -11,7 +11,7 @@ closer).
 | 550.3 | A tile at rest is left alone by the screen's, the corners' and the lean pass | Built (§2) |
 | 550.4 | The air's shimmer drawn only where the wall it moves has an edge | Built (§2) |
 | 550.5 | Timed | Done (§4) |
-| 550.6 | The user's look | |
+| 550.6 | The user's look | Signed off 2026-12-17 |
 
 ## 1. What a frame at rest was
 
