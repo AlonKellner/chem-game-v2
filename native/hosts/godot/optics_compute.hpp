@@ -171,6 +171,9 @@ private:
 	// at once (Stage 534), a side-by-side screen's grows with its tiles
 	godot::RID kept_;
 	int64_t kept_capacity_ = 0; // records
+	godot::RID growing_; // (Stage 549) a larger pool, filled a piece a frame beside it
+	int64_t kept_given_ = 0; // the slots it gives tiles so far (all it has, but just after it has grown)
+	int64_t growing_capacity_ = 0, growing_filled_ = 0; // records
 	godot::RID relay_; // the sensor displays' pixels' records (Stage 46)
 	int64_t relay_capacity_ = 0, relay_pool_ = -1;
 	std::atomic<double> rays_asked_{ -1.0 };
@@ -179,6 +182,7 @@ private:
 	bool asking_back_ = false; // (Stage 511) totals on their way
 	int32_t back_parity_ = 0; // and which of them were the frame's
 	KeptTiles kept_tiles_; // (Stage 511) where each pixel's record is
+	int64_t kept_most_ = 0; // (Stage 549) the most slots the pool may have on this machine (0: not asked yet)
 	int settle_frame_ = -1, settle_run_ = 0; // (Stage 442) the last frame settled() read, and how many in a row asked nothing
 	int64_t unkept_ = 0, unkept_sent_ = 0; // (Stage 382) the pixels with no record in the pool, and the count the pass has
 	// a pass's groups of pixels, across and down: pixels of a group wait for the one with most to do
@@ -198,6 +202,8 @@ private:
 	float room_level_ = 1.0f;
 	float phase_ = -1.0f; // (Stage 233)
 	int32_t phase_moved_ = 0;
+	std::vector<float> covers_; // (Stage 549) what the open panels hide (cg_optics.covers)
+	bool show_again_ = false; // and one has gone, or the view carried its place into sight, since the last run
 	float phase_span_ = 0.0f; // (Stage 314)
 	bool groups_ = false; // (Stage 114) whether a body stands in another: the passes compiled with OPTICS_GROUPS
 	std::vector<int32_t> rectangle_groups_; // (Stage 114) each rectangle's: whether its passes run with OPTICS_GROUPS
@@ -214,6 +220,11 @@ private:
 	static_assert(JOBS_MOST >= CG_OPTICS_RAY_POINTS, "a parts' list has room for the rays' budget (Stage 287)");
 	godot::RID left_;
 	godot::RID jobs_; // (Stage 221)
+	godot::RID rest_; // (Stage 550) what the screen's pass found of each tile (GAME_SPEC §12.3 "A tile at rest")
+	uint64_t squares_now_ = 0, squares_asked_ = 0; // what the scene's squares say: as uploaded, at the last frame (0: none)
+	int32_t limits_asked_ = -1;
+	float lift_asked_ = -1.0f;
+	void rest_forget();
 	godot::RID state_[4];
 	godot::RID bubbles_[2]; // (Stage 233) a pixel's bubbles as two colours: anim and tap (PixelState)
 	godot::RID shown_;

@@ -182,16 +182,39 @@ auto Ui::Impl::rect(int index) const -> Rect {
 	}
 	// on the bench: standing on its footprint's floor, raised when a burner is under it
 	const Rect c = foot(v);
-	float lift = STAND; // (Stage 102: at the bench's scale, below)
+	return Rect{ c.cx() - w / 2, c.y + c.h - stand_px(lift_of(index)) - h, w, h };
+}
+
+auto Ui::Impl::lift_of(int index) const -> float {
+	float lift = STAND; // (Stage 102: at the bench's scale, stand_px's)
 	for (const ItemView &other : view.items) {
 		if (other.kind == "burner" && other.under == index) {
-			lift = STAND + 94; // the burner, and its flame, under it
+			lift = STAND + OVER_BURNER; // the burner, and its flame, under it
 		}
 		if (const UiKind *on = stand_kind(other.kind); on != nullptr && other.under == index) {
 			lift = STAND + on->h; // on a balance's pan (Stage 50), in a spectrophotometer's well (Stage 55; Stage 185: its entry's height)
 		}
 	}
-	return Rect{ c.cx() - w / 2, c.y + c.h - stand_px(lift) - h, w, h };
+	return lift;
+}
+
+auto Ui::Impl::rising(int index) const -> float {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	const int holder = v.place == "on" ? v.on : v.place == "in" ? item_index(v.stands_in) : v.inverted ? v.pours_into : -1;
+	if (holder >= 0 && holder != index) {
+		return rising(holder); // what stands on it, in it or over it goes with it
+	}
+	if (v.place != "bench") {
+		return 0.0f;
+	}
+	const float whole = stand_px(STAND + OVER_BURNER) - stand_px();
+	for (const auto &[key, s] : supports) {
+		if (!s.stand && s.holds == v.id && s.foot.x == foot(v).x && s.foot.y == foot(v).y) {
+			const float share = static_cast<float>(s.share(clock));
+			return s.wanted ? (1.0f - share) * whole : -share * whole;
+		}
+	}
+	return 0.0f;
 }
 
 auto Ui::Impl::mouth_px(int index) const -> float {
@@ -1299,7 +1322,11 @@ auto Ui::Impl::drawn(int index) const -> Rect {
 			size_of(v, w, h);
 			const float sx = r.w > 0.0f ? w / r.w : 1.0f, sy = r.h > 0.0f ? h / r.h : 1.0f;
 			r = Rect{ px - grab_x * sx, py - grab_y * sy, w, h };
-			return r;
+			// (Stage 547) from its box to that size over HAND_S, held at the same share of it all the way
+			const double u = std::clamp((clock - taken_at) / HAND_S, 0.0, 1.0);
+			const float e = static_cast<float>(u * u * (3.0 - 2.0 * u)), k = taken_from.w > 0.0f && w > 0.0f ? std::min(1.0f, taken_from.w / w) : 1.0f;
+			const float size = k + (1.0f - k) * e;
+			return Rect{ px - (px - r.x) * size, py - (py - r.y) * size, w * size, h * size };
 		}
 		r.x = px - grab_x;
 		r.y = py - grab_y;
@@ -1369,6 +1396,7 @@ auto Ui::Impl::pours_into(int carried, int target) const -> bool {
 }
 
 auto Ui::Impl::put_back() -> void {
+	lands(); // (Stage 547: from where it is held, over another vessel's mouth while it pours)
 	stop_pouring();
 	carrying = false;
 	putting_down = false;
