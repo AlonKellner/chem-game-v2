@@ -983,3 +983,46 @@ TEST_CASE("column: EM1 holds through an emulsion, and fires on drops that fill t
 	shrunk.meta[top].grown = 0.5 * shrunk.meta[top].drop;
 	CHECK(check_EM1(builtin_species(), shrunk).size() == 1);
 }
+
+namespace {
+
+// (Stage 572) 50 g of water holding 1 mmol/kg of iodine under 10 mL of cyclohexane at 20 C, as layers or as one shaken cell
+Bench iodine_water(bool column) {
+	return beaker(
+			[column](World::Builder &w, Bench &at) {
+				const CellId under = column ? at.layers[0] : at.top;
+				water(w, under, 50.0, 293.15);
+				w.set_amount(under, builtin::iodine_aq, amount_of(5.0e-5));
+				w.set_amount(at.top, builtin::cyclohexane, amount_of(7.74 / 84.16)).set_temperature(at.top, 293.15);
+				moist(w, at, 0.97);
+			},
+			column);
+}
+
+// the vessel's iodine as the liquid (in its oil) and as the aqueous species (in its water), mol
+double iodine_as(const Bench &b, SpeciesId s) {
+	double out = mol(b, b.top, s);
+	for (const CellId c : b.layers) {
+		out += mol(b, c, s);
+	}
+	return out;
+}
+
+} // namespace
+
+TEST_CASE("column: iodine water shaken with cyclohexane as one cell shares its iodine at once, some sixty to one by volume; left as layers, the oil takes it across the still boundary, slowly, every quantum kept (Stage 572)") {
+	Bench shaken = iodine_water(false);
+	run(shaken, 2);
+	const double oil = iodine_as(shaken, builtin::iodine_l), water_ = iodine_as(shaken, builtin::iodine_aq);
+	const double share = (oil / 10.0e-3) / (water_ / 50.0e-3);
+	MESSAGE("shaken: " << oil << " mol in the oil, " << water_ << " in the water: " << share << " to 1");
+	CHECK(share > 45.0);
+	CHECK(share < 80.0);
+	Bench still = iodine_water(true);
+	still.sim->set_step_seconds(60.0);
+	run(still, 60);
+	const double crossed = iodine_as(still, builtin::iodine_l);
+	MESSAGE("still, an hour: " << crossed << " mol in the oil");
+	CHECK(crossed > 2.5e-7); // a part in two hundred, of 5e-5
+	CHECK(crossed < 0.5 * 5.0e-5);
+}

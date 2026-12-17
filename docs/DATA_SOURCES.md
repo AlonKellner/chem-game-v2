@@ -4600,3 +4600,48 @@ the liquid, 12 s in that cell at 1 W/kg and 4 s in 100 mL shaken at 10 W/kg (cal
 accelerations of 20 to 80 m/s² (its abstract as ScienceDirect shows it; the paper was not read). The key's shake is 4 a second,
 6.3 cm each way: 40 m/s², 1.6 m/s, 10 W/kg (design, inside it).
 
+
+## Iodine in an oil (Stage 572)
+
+GAME_SPEC §6 "Across a boundary", §10; `docs/TDD_572_EXTRACTION.md`. Read 2026-12-17.
+
+**Iodine melts** at 386.75 K with 15.52 kJ/mol, its liquid's heat capacity 80.67 J/mol K: JANAF (Chase 1998), the NIST WebBook's
+Shomate fits for the solid and the liquid (https://webbook.nist.gov/cgi/cbook.cgi?ID=C7553562&Mask=2), the heat of fusion
+integrated from them at the boundary (Frederick and Hildebrand, J. Am. Chem. Soc. 60, 1436, 1938: 15.65 kJ/mol at 114.1 °C, as
+Negishi 1940 quotes it). With the table's solid (hf 0, s0 116.142, cp 54.436) the liquid at 25 °C is **hf 13.1957 kJ/mol, s0
+149.4457 J/mol K**: its ideal solubility 0.2678.
+
+**Its liquid's density** is the VDI Heat Atlas's saturated liquid (PPDS: Tc 819.15 K, ρc 1637 kg/m³, A 1995.2359, B 589.1905,
+C 627.3536, D 65.6236, as the `chemicals` library transcribes them, https://github.com/CalebBell/chemicals): 3976 kg/m³ at its
+melting point (KnowledgeDoor's 3.976), 3940 at 400 K; held to it by a cubic in °C from 0 to 200 °C within 0.05 kg/m³. Its viscosity, **2.26 mPa s** at 116 °C
+(Merck's 0.57 mm²/s, as search results quote it), is held at every temperature: it barely enters a solution of a hundredth. Below its
+melting point a liquid held under it: the fit's extrapolation, **4.2106 g/cm³ at 25 °C** (60.28 cm³/mol). Medium confidence.
+
+**In cyclohexane** iodine dissolves to **2.719 g in 100 g of solution at 25 °C** (CRC Handbook 69th ed., B-96, as PubChem's
+HSDB record gives it; chemister.ru's 2.79 g in 100 g of solvent agrees): x = 0.00918, gamma 29.17. The pair's NRTL holds it
+exactly, on the shape of Hildebrand's regular solution (its theory gives gamma 32 from the solubility parameters): tau 3.9039 and
+2.2496, alpha 0.3; dilute, gamma 31.8. One temperature only: Hildebrand, Benesi and Mower 1950 (J. Am. Chem. Soc. 72, 1017) has
+others, not read.
+
+**In water**, 0.034 g in 100 g at 25 °C, **1.34e-3 mol/kg** (chemister.ru; 0.33 mg/mL, HMDB; Ramette and Sandford 1965, J. Am.
+Chem. Soc. 87, 5001, about 1.33e-3 M, not read). The table's `iodine_aq` (NBS) makes it 1.382e-3: 3 % over.
+
+**Their share,** mol/L over mol/L, measured: **66** (McDowell, J. Chem. Educ. 77, 1213, 2000, as Yue et al. 2021, Langmuir 37,
+8107, quote it); 77 and 80 against 1 M sulfate solutions at 24.9 °C (G. E. Van de Steeg, dissertation, University of New Mexico
+1968, OSTI 4770773), which salt iodine out of the water; 68 with cyclohexane untreated. The model's: 56 at 1 mmol/kg, 61 at
+saturation (the solubilities' ratio). Held to 66 within a fifth.
+
+**Its colour in the oil** is Benesi and Hildebrand's (J. Am. Chem. Soc. 71, 2703, 1949): Figure 1's curve for CCl₄ read every 5 nm
+from 380 to 595 nm (to about 30 L/mol cm), its Table III peak 517 nm, 930; their heptane's, CS₂'s and CCl₄'s bands of one shape,
+so moved to Table III's n-heptane, **520 nm, 910 L/mol cm** (Qiu et al. 2025, Molecules 30, 989, calibrate cyclohexane's at 523 to
+525 nm to about 940). Past 598 nm falling as from 585 to 595 nm (design).
+
+| What | Value | Source | Confidence |
+|---|---|---|---|
+| melting point, heat of fusion | 386.75 K, 15.52 kJ/mol | JANAF | high |
+| liquid's cp | 80.67 J/mol K | JANAF | high (Δcp ±20 %) |
+| liquid's density | 3976 kg/m³ at 386.75 K | VDI PPDS | medium |
+| solubility in cyclohexane, 25 °C | x 0.00918 | CRC | high |
+| solubility in water, 25 °C | 1.34e-3 mol/kg | chemister.ru, HMDB | high |
+| share, cyclohexane over water | 66 | McDowell 2000 (quoted) | medium |
+| band in a hydrocarbon | 520 nm, 910 L/mol cm | Benesi and Hildebrand 1949 | medium |

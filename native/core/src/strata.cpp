@@ -20,6 +20,7 @@
 #include "chem/math.hpp"
 
 #include "chem/thermo.hpp"
+#include "excess.hpp" // (Stage 572) a kilogram of water
 
 #include <algorithm>
 #include <functional>
@@ -2729,6 +2730,10 @@ void Simulation::stratify(const Column &col) {
 			if (d.phase != Phase::Liquid || d.wall || (u.amount[s] <= 0 && l.amount[s] <= 0) || !(d.molar_volume > 0.0) || !(eta > 0.0)) {
 				continue;
 			}
+			// (Stage 572) a liquid that is a dissolved species' own crosses by partners_cross, as either
+			if (std::any_of(partners_.begin(), partners_.end(), [&](const Partner &p) { return p.liquid == static_cast<int32_t>(s); })) {
+				continue;
+			}
 			double au = 0.0, al = 0.0, gu = 1.0, gl = 1.0;
 			among(alone_u, total_u, s, au, gu);
 			among(alone_l, total_l, s, al, gl);
@@ -2750,6 +2755,88 @@ void Simulation::stratify(const Column &col) {
 			const int64_t q = std::min(signed_q < 0 ? -signed_q : signed_q, (signed_q > 0 ? u : l).amount[s]);
 			if (q > 0) {
 				(signed_q > 0 ? down : up).push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ q } });
+			}
+		}
+	};
+	// (Stage 572, GAME_SPEC §6 "Across a boundary") where X(aq) -> Y(l) is an equilibrium, Y crosses a boundary as
+	// liquids_cross has a liquid cross, whichever of the two a layer holds it as: its activity there K a_X where the layer's
+	// water holds X (K the reaction's, at the gap's temperature), Y's own among the layer's liquids where that is the more; what
+	// a layer holds of it per unit of that activity the sum of the two, N_w / (K gamma_X) in its water (N_w its water as
+	// kilograms of it) and N / gamma_Y among its liquids; D A / dz (B(-phi) a_upper - B(phi) a_lower) its concentration per
+	// unit activity on the poorer side, a mol/s, D Stokes and Einstein's for Y; no further than half the way. What crosses is
+	// the form its side holds more of: X from a water, Y from an oil, each layer's own equilibrium making the other of it
+	const auto partners_cross = [&](size_t i, double vu, double vl, double dz, double across, double t, std::vector<SpeciesAmount> &down, std::vector<SpeciesAmount> &up,
+			const std::vector<double> &drift) {
+		const CellState &u = state(i), &l = state(i + 1);
+		struct Side {
+			double a = 0.0, per = 0.0; // Y's activity; quanta held per unit of it
+		};
+		for (const Partner &p : partners_) {
+			const auto x = static_cast<size_t>(p.dissolved), y = static_cast<size_t>(p.liquid);
+			if (u.amount[x] <= 0 && l.amount[x] <= 0 && u.amount[y] <= 0 && l.amount[y] <= 0) {
+				continue;
+			}
+			const SpeciesDef &dx = table.species(SpeciesId{ p.dissolved }), &dy = table.species(SpeciesId{ p.liquid });
+			const double eta = 0.5 * (cell_liquid_viscosity(table, u, t) + cell_liquid_viscosity(table, l, t));
+			if (!(dy.molar_volume > 0.0) || !(eta > 0.0)) {
+				continue;
+			}
+			const auto gibbs = [&](const SpeciesDef &d) { return d.hf + d.cp * (t - T0) - t * (d.s0 + d.cp * log(t / T0)); };
+			const double k = exp(-(gibbs(dy) - gibbs(dx)) / (GAS_CONSTANT * t)); // a_Y = k a_X
+			const auto side = [&](const CellState &c) {
+				Side out;
+				const CellMixtures mix = cell_mixtures(table, c);
+				if (mix.solvent > 0.0) {
+					const double kg = mix.solvent / SOLVENT_MOL_PER_UNIT; // quanta of X at 1 mol/kg
+					double gamma = 1.0;
+					if (c.amount[x] > 0) {
+						const double ax = activity(table, c, SpeciesId{ p.dissolved });
+						gamma = ax > 0.0 ? ax * kg / static_cast<double>(c.amount[x]) : 1.0;
+						out.a = k * ax;
+					}
+					out.per += kg / (k * gamma);
+				}
+				const CellState alone = liquids_alone(table, c);
+				double total = 0.0;
+				for (size_t s = alone.amount.first(); s < species_n; s = alone.amount.after(s)) {
+					total += static_cast<double>(alone.amount[s]);
+				}
+				if (total > 0.0) {
+					double gamma = 1.0;
+					if (alone.amount[y] > 0) {
+						const double ay = activity(table, alone, SpeciesId{ p.liquid });
+						gamma = ay * total / static_cast<double>(alone.amount[y]);
+						out.a = std::max(out.a, ay);
+					} else {
+						CellState trial = alone;
+						trial.amount[y] = std::max<int64_t>(1, std::llround(1e-12 * total));
+						gamma = activity(table, trial, SpeciesId{ p.liquid }) * (total + static_cast<double>(trial.amount[y])) / static_cast<double>(trial.amount[y]);
+					}
+					out.per += gamma > 0.0 ? total / gamma : 0.0;
+				}
+				return out;
+			};
+			const Side su = side(u), sl = side(l);
+			if (!(su.per > 0.0) || !(sl.per > 0.0)) {
+				continue;
+			}
+			const double drive = bernoulli(-drift[y]) * su.a - bernoulli(drift[y]) * sl.a;
+			if (drive == 0.0) {
+				continue;
+			}
+			constexpr double BOLTZMANN = 1.380649e-23, AVOGADRO = 6.02214076e23, PI = 3.14159265358979323846;
+			const double radius = cbrt(3.0 * dy.molar_volume / (4.0 * PI * AVOGADRO));
+			const double diffuses = BOLTZMANN * t / (6.0 * PI * eta * radius); // m^2/s
+			const double conc = std::min(su.per / vu, sl.per / vl) * MOL_PER_QUANTUM; // mol/m^3 per unit activity
+			double mol = diffuses * across / dz * conc * drive * dt; // downward
+			const double most = 0.5 * std::fabs(drive) * su.per * sl.per / (su.per + sl.per) * MOL_PER_QUANTUM;
+			mol = std::clamp(mol, -most, most);
+			const int64_t signed_q = carry_over(carry_key(Process::Column, col.up[i].index, p.liquid), mol / MOL_PER_QUANTUM);
+			const CellState &from = signed_q > 0 ? u : l;
+			const size_t form = from.amount[x] >= from.amount[y] ? x : y;
+			const int64_t q = std::min(signed_q < 0 ? -signed_q : signed_q, from.amount[form]);
+			if (q > 0) {
+				(signed_q > 0 ? down : up).push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(form) }, Amount{ q } });
 			}
 		}
 	};
@@ -2880,6 +2967,7 @@ void Simulation::stratify(const Column &col) {
 			drift_down(table, state(i), state(i + 1), tu, tl, rho_of[i], weight_of[i], over_of[i], drifts[i]);
 			if (o.apart) {
 				liquids_cross(i, volume[i], volume[i + 1], o.dz, o.across, o.t, downs[i], ups[i], drifts[i]);
+				partners_cross(i, volume[i], volume[i + 1], o.dz, o.across, o.t, downs[i], ups[i], drifts[i]);
 			}
 		}
 		const auto amounts_of = [&](size_t s) {

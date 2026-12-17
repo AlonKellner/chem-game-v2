@@ -157,6 +157,22 @@ void Simulation::index_reactions() {
 			}
 		}
 	}
+	// (Stage 572) each X(aq) -> Y(l), one of each, one to one
+	partners_.clear();
+	for (const Reaction &e : equilibria_) {
+		if (e.terms().size() != 2 || e.terms()[0].nu + e.terms()[1].nu != 0) {
+			continue;
+		}
+		Partner p;
+		for (const Term &t : e.terms()) {
+			const Phase phase = table.species(t.species).phase;
+			p.dissolved = phase == Phase::Aqueous ? t.species.index : p.dissolved;
+			p.liquid = phase == Phase::Liquid ? t.species.index : p.liquid;
+		}
+		if (p.dissolved >= 0 && p.liquid >= 0) {
+			partners_.push_back(p);
+		}
+	}
 }
 
 // (Stage 386) each rated reaction's state per cell moved to its place in the lists as they are now, by its id: where
