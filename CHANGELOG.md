@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-16, Stage 547; stands and what is taken from the cabinet come and go gradually)
+## 0.552.2 (2026-12-16, Stage 547; stands and what is taken from the cabinet come and go gradually)
 
 - `docs/TDD_547_STANDS.md` (R-SMOOTH-1; GAME_SPEC §13.1, §18 SM1). How the lab behaves is as it was: the drawing alone changed.
   - **A tripod or a stand unfolds and folds away**, and its beaker rises and comes down with it. Pressing a burner no
