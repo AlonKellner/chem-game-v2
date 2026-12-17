@@ -82,7 +82,7 @@ took out of a liquid grew there, and whatever else arrived did not. No pour, tip
 | C | Pouring and stirring | done: `by_hand`, `settle`, `floored_of` |
 | D | The picture: height, look, tipped | done: a block's top is read up its vessel's own frame (`lie[19]` = 2), in the per-pixel source and the reference; 378 pixels of a tipped tube, none visibly off the 3D truth |
 | E | Heat through a bed at its own share | done: `bed_conductivity` runs on to a porosity of 0 (the solid's own), and through the place where its terms cancel |
-| F | Records, documents, the look | records and documents done; the user's look |
+| F | Records, documents, the look | done; signed off by the user (2026-12-17) |
 
 ## 6. What was found on the way
 
