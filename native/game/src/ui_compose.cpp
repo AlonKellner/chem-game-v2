@@ -637,6 +637,55 @@ auto Ui::Impl::compose() -> void {
 					bodies[k].print = &print;
 				}
 			}
+			// (Stage 441) a coat's texture (lab/coat.hpp) on the vessel's face as it is drawn: its block placed, its box
+			const auto placed_coat = [&](OpticsPrint &coat, const coat::Texture &t, double tall_cm) {
+				coat::Placed at;
+				const double px_cm = static_cast<double>(r.h) / tall_cm;
+				at.axis_x = static_cast<double>(r.cx());
+				at.foot_y = static_cast<double>(r.y + r.h);
+				at.px_cm = px_cm;
+				const double a = body.flipped ? M_PI : static_cast<double>(body.angle);
+				at.pivot_x = body.flipped ? static_cast<double>(r.cx()) : static_cast<double>(body.pivot_x);
+				at.pivot_y = body.flipped ? static_cast<double>(r.cy()) : static_cast<double>(body.pivot_y);
+				at.cos_turn = chem::portable::cos(a);
+				at.sin_turn = chem::portable::sin(a);
+				coat.strokes.clear();
+				if (std::vector<float> now = coat::block(t, coat::Placed{}); coat::told_apart(coat.coat_held, now, px_cm * static_cast<double>(vw.scale))) {
+					coat.coat_held = std::move(now); // (Stage 518: else it is drawn as it was)
+				}
+				coat.coat = coat.coat_held;
+				coat::place_block(coat.coat, at);
+				// its box: the face's, as the screen turns it
+				// (Stage 518: of the rings it lies on: what flies past the others stands as it grows)
+				double widest = 0.0, lies_from = 0.0, lies_to = 0.0;
+				(void)coat::heights(coat.coat_held, lies_from, lies_to);
+				for (const coat::Ring &ring : t.rings) {
+					widest = std::max({ widest, ring.r_from, ring.r_to });
+				}
+				float lo_x = 1e30f, lo_y = 1e30f, hi_x = -1e30f, hi_y = -1e30f;
+				for (const double cx : { -widest, widest }) {
+					for (const double cy : { lies_from, lies_to }) {
+						const double ux = at.axis_x + cx * px_cm - at.pivot_x, uy = at.foot_y - cy * px_cm - at.pivot_y;
+						const float sx = static_cast<float>(at.pivot_x + ux * at.cos_turn - uy * at.sin_turn), sy = static_cast<float>(at.pivot_y + ux * at.sin_turn + uy * at.cos_turn);
+						lo_x = std::min(lo_x, sx);
+						hi_x = std::max(hi_x, sx);
+						lo_y = std::min(lo_y, sy);
+						hi_y = std::max(hi_y, sy);
+					}
+				}
+				const Rect box{ lo_x - 1.0f, lo_y - 1.0f, hi_x - lo_x + 2.0f, hi_y - lo_y + 2.0f };
+				coat.hash = std::hash<std::string_view>{}(std::string_view(reinterpret_cast<const char *>(coat.coat.data()), coat.coat.size() * sizeof(float)));
+				// (Stage 518) and how it looks, wherever its vessel is carried: its block as placed about its foot
+				coat::Placed stood = at;
+				const bool turn = body.flipped || body.angle != 0.0f;
+				stood.axis_x = stood.foot_y = 0.0;
+				stood.pivot_x = turn ? at.pivot_x - at.axis_x : 0.0;
+				stood.pivot_y = turn ? at.pivot_y - at.foot_y : 0.0;
+				std::vector<float> seen = coat.coat_held;
+				coat::place_block(seen, stood);
+				coat.look = std::hash<std::string_view>{}(std::string_view(reinterpret_cast<const char *>(seen.data()), seen.size() * sizeof(float))) | 1u;
+				return box;
+			};
 			if (const glass::Vessel *g = glass_of(v); g != nullptr && !v.deposits.empty() && g->height > 0.0) {
 				// (Stage 425, GAME_SPEC §11 A vapour on a cold wall) what a vapour left on its wall: each ring's crystals,
 				// grown from nothing as its coat grows, on the side of the glass whose gas left them; its own (its id's seed);
@@ -687,51 +736,7 @@ auto Ui::Impl::compose() -> void {
 							const double index = id.index >= 0 ? lab_table().media().refractive_index(id)[589 - 380] : 1.333;
 							const coat::Texture t = coat::of(*g, walls::rings_of(*g), coats, liquid ? coat::Kind::Drops : coat::Kind::Crystals,
 									static_cast<uint32_t>(print::seed_of(v.id) ^ (print::seed_of(v.id) >> 32)), above, index, 0.0);
-							coat::Placed at;
-							const double px_cm = static_cast<double>(r.h) / g->height;
-							at.axis_x = static_cast<double>(r.cx());
-							at.foot_y = static_cast<double>(r.y + r.h);
-							at.px_cm = px_cm;
-							const double a = body.flipped ? M_PI : static_cast<double>(body.angle);
-							at.pivot_x = body.flipped ? static_cast<double>(r.cx()) : static_cast<double>(body.pivot_x);
-							at.pivot_y = body.flipped ? static_cast<double>(r.cy()) : static_cast<double>(body.pivot_y);
-							at.cos_turn = chem::portable::cos(a);
-							at.sin_turn = chem::portable::sin(a);
-							coat.strokes.clear();
-							if (std::vector<float> now = coat::block(t, coat::Placed{}); coat::told_apart(coat.coat_held, now, px_cm * static_cast<double>(vw.scale))) {
-								coat.coat_held = std::move(now); // (Stage 518: else it is drawn as it was)
-							}
-							coat.coat = coat.coat_held;
-							coat::place_block(coat.coat, at);
-							// its box: the face's, as the screen turns it
-							// (Stage 518: of the rings it lies on: what flies past the others stands as it grows)
-							double widest = 0.0, lies_from = 0.0, lies_to = 0.0;
-							(void)coat::heights(coat.coat_held, lies_from, lies_to);
-							for (const coat::Ring &ring : t.rings) {
-								widest = std::max({ widest, ring.r_from, ring.r_to });
-							}
-							float lo_x = 1e30f, lo_y = 1e30f, hi_x = -1e30f, hi_y = -1e30f;
-							for (const double cx : { -widest, widest }) {
-								for (const double cy : { lies_from, lies_to }) {
-									const double ux = at.axis_x + cx * px_cm - at.pivot_x, uy = at.foot_y - cy * px_cm - at.pivot_y;
-									const float sx = static_cast<float>(at.pivot_x + ux * at.cos_turn - uy * at.sin_turn), sy = static_cast<float>(at.pivot_y + ux * at.sin_turn + uy * at.cos_turn);
-									lo_x = std::min(lo_x, sx);
-									hi_x = std::max(hi_x, sx);
-									lo_y = std::min(lo_y, sy);
-									hi_y = std::max(hi_y, sy);
-								}
-							}
-							box = Rect{ lo_x - 1.0f, lo_y - 1.0f, hi_x - lo_x + 2.0f, hi_y - lo_y + 2.0f };
-							coat.hash = std::hash<std::string_view>{}(std::string_view(reinterpret_cast<const char *>(coat.coat.data()), coat.coat.size() * sizeof(float)));
-							// (Stage 518) and how it looks, wherever its vessel is carried: its block as placed about its foot
-							coat::Placed stood = at;
-							const bool turn = body.flipped || body.angle != 0.0f;
-							stood.axis_x = stood.foot_y = 0.0;
-							stood.pivot_x = turn ? at.pivot_x - at.axis_x : 0.0;
-							stood.pivot_y = turn ? at.pivot_y - at.foot_y : 0.0;
-							std::vector<float> seen = coat.coat_held;
-							coat::place_block(seen, stood);
-							coat.look = std::hash<std::string_view>{}(std::string_view(reinterpret_cast<const char *>(seen.data()), seen.size() * sizeof(float))) | 1u;
+							box = placed_coat(coat, t, g->height);
 						} else {
 							coat.coat.clear();
 							box = place_print(coat, print::deposit(*g, walls::rings_of(*g), coats, print::seed_of(v.id)), static_cast<double>(r.h) / g->height);
@@ -742,6 +747,20 @@ auto Ui::Impl::compose() -> void {
 						}
 					}
 				}
+			}
+			if (const glass::Vessel *g = glass_of(v); g != nullptr && !v.soot_mg.empty() && g->height > 0.0) {
+				// (Stage 538, GAME_SPEC §11 "Soot") what a flame left on its outside: a dark film, over its dew
+				std::vector<print::Coat> coats;
+				for (size_t k = 0; k < v.soot_mg.size(); ++k) {
+					if (v.soot_mg[k] > 0.0) {
+						coats.push_back(print::Coat{ k, 0.0, true, false, 1.0, v.soot_mg[k] * 1e-3 });
+					}
+				}
+				OpticsPrint &coat = prints[who + "/soot"];
+				coat.own = true;
+				const Rect box = placed_coat(coat, coat::of(*g, walls::rings_of(*g), coats, coat::Kind::Film, 0, 0.0, 1.0, 0.0), g->height);
+				const size_t k = thing(who, "soot", OpticsBody::Print, box, 0.0f, "soot_deposit", nullptr, in_hand);
+				bodies[k].print = &coat;
 			}
 		} else if (const UiKind *kind = ui_kind(v.kind); kind != nullptr && kind->body != nullptr) {
 			kind->body(*this, KindBody{ thing_of, bar_of, bodies, who, v, r, ks, in_hand, i }); // (Stage 183) its entry's; (Stage 185) an instrument's

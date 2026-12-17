@@ -1515,9 +1515,28 @@ CoatSeen coat_crystals(int start, vec2 p, float fine) {
 	return o;
 }
 
-// a coat's texture at a place (its block's kind: 1 drops, 2 crystals)
+// (Stage 538) Soot at a place: what its film stops along the line of sight (lab/coat.hpp FILM_ASLANT: seen aslant it is
+// deeper, by as much at most). It turns nothing
+CoatSeen coat_film(int start, vec2 p) {
+	CoatSeen o = coat_none();
+	vec2 q = coat_local(start, p);
+	CoatFace f = coat_face(start, q.y);
+	if (!(f.r > 0.0) || !(f.covered > 0.0) || abs(q.x) >= f.r) {
+		return o;
+	}
+	float off = q.x / f.r;
+	float facing = sqrt((1.0 - off * off) / (1.0 + f.slope * f.slope));
+	o.cover = 1.0 - exp(-f.covered / max(facing, 0.25));
+	o.stopped = o.cover;
+	return o;
+}
+
+// a coat's texture at a place (its block's kind: 1 drops, 2 crystals, 3 a film)
 CoatSeen coat_seen(int start, vec2 p, float fine) {
 	float kind = image_vec(start).x;
+	if (kind > 2.5) {
+		return coat_film(start, p);
+	}
 	return kind < 1.5 ? coat_drops(start, p, fine) : coat_crystals(start, p, fine);
 }
 

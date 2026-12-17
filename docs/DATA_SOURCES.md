@@ -2630,7 +2630,9 @@ within 13 %, the law's own within 14 %. `flame.json` `bunsen` `soot_drift` 0.55.
 
 **How dark it is (measured).** 8.7 +- 1.1 m^2/g of light stopped, nearly one number for every fuel burned with air to spare:
 G. W. Mulholland and E. L. Johnsson, "New Smoke Concentration Meter", ICFRE3 (1999), NIST's abstract
-(firedoc.nist.gov, read 2026-12-16); G. W. Mulholland and C. Croarkin, Fire and Materials 24, 227 (2000).
+(firedoc.nist.gov, read 2026-12-16); G. W. Mulholland and C. Croarkin, Fire and Materials 24, 227 (2000). The film on the
+screen is drawn by it (`lab/coat.hpp` `SOOT_M2_G`), one number for the whole of the visible; what it turns back, 0.04
+(`media.json` `soot_deposit`), is set by eye as lampblack's.
 
 **Where it burns off (measured).** H. Guo, P. M. Anderson and P. B. Sunderland, Fuel 172, 248 (2016), eq. 12, read whole
 2026-12-16: 160 oxidation rates of twelve studies, 800 to 2000 K, within 34 %:

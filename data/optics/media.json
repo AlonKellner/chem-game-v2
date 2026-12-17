@@ -516,6 +516,9 @@
 		"ice_deposit": {
 			"base": 0.9
 		},
+		"soot_deposit": {
+			"base": 0.04
+		},
 		"probe_head": {
 			"base": 0.35
 		},

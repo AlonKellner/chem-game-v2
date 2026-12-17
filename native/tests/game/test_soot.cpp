@@ -1,9 +1,13 @@
 // Soot on what a flame touches (GAME_SPEC §11 "Soot"; Stage 538): a yellow flame's soot drawn to the glass over it by the
 // fall in temperature that heats it, laid on its rings as carbon of the gas it burned; none from a blue flame.
+#include "lab/coat.hpp"
 #include "lab/flame.hpp"
 #include "lab/flame_field.hpp"
 #include "lab/glassware.hpp"
 #include "lab/lab.hpp"
+#include "lab/optics_scene.hpp"
+#include "lab/ui.hpp"
+#include "lab/walls.hpp"
 
 #include <doctest/doctest.h>
 
@@ -160,4 +164,119 @@ TEST_CASE("soot: laying it takes no more of the lab's steps: a wall that takes s
 	const int64_t with = steps(true), without = steps(false);
 	MESSAGE("a minute over a yellow flame: " << with << " steps with its soot, " << without << " without");
 	CHECK(with <= without + without / 10);
+}
+
+namespace {
+
+// a beaker's soot as a block: every ring of its outside holding `g_m2`, its foot at the screen's (0, 0), upright
+std::vector<float> film_block(const lab::glass::Vessel &g, double g_m2, double px_cm) {
+	const std::vector<lab::walls::Ring> rings = lab::walls::rings_of(g);
+	std::vector<lab::print::Coat> coats;
+	for (size_t k = 0; k < rings.size(); ++k) {
+		coats.push_back({ k, 0.0, true, false, 1.0, g_m2 * rings[k].outside_cm2 * 1e-4 });
+	}
+	lab::coat::Placed p;
+	p.px_cm = px_cm;
+	return lab::coat::block(lab::coat::of(g, rings, coats, lab::coat::Kind::Film, 0, 0.0, 1.0, 0.0), p);
+}
+
+// what it stops at a place of the face: across from the axis and up from the foot, cm
+double stops(const std::vector<float> &block, double x_cm, double y_cm, double px_cm) {
+	double o[4];
+	lab::optics_coat(block, x_cm * px_cm, -y_cm * px_cm, 0.25, o);
+	CHECK(o[0] == o[1]); // (what it covers it stops: no hole in it)
+	CHECK(o[2] == 0.0); // and it turns nothing
+	CHECK(o[3] == 0.0);
+	return o[1];
+}
+
+} // namespace
+
+TEST_CASE("measured: soot's film stops the light Mulholland and Johnsson measured, 8.7 m^2 a gram; more of it seen aslant; a little more soot is a little darker, up to black (Stage 538)") {
+	const lab::glass::Vessel *g = lab::glass::find("beaker", 250.0);
+	REQUIRE(g != nullptr);
+	for (const double px_cm : { 14.0, 90.0 }) {
+		CHECK(stops(film_block(*g, 0.0, px_cm), 0.0, 4.0, px_cm) == 0.0);
+		for (const double g_m2 : { 0.01, 0.05, 0.1, 0.3 }) {
+			const double front = stops(film_block(*g, g_m2, px_cm), 0.0, 4.0, px_cm);
+			CHECK(front >= 1.0 - std::exp(-(8.7 - 1.1) * g_m2));
+			CHECK(front <= 1.0 - std::exp(-(8.7 + 1.1) * g_m2));
+			// at half a right angle round the glass the line crosses sqrt(2) of it
+			const double round = g->radius_outside(4.0) * std::sqrt(0.5);
+			CHECK(stops(film_block(*g, g_m2, px_cm), round, 4.0, px_cm) == doctest::Approx(1.0 - std::exp(-8.7 * g_m2 * std::sqrt(2.0))).epsilon(0.01));
+		}
+		// R-LIQ-8: no jump anywhere on the face as the film grows from nothing to black, nor up the glass and across it
+		const double r = g->radius_outside(4.0);
+		double was[5] = {};
+		for (int k = 1; k <= 400; ++k) {
+			const std::vector<float> now = film_block(*g, 0.0025 * k, px_cm);
+			for (int i = 0; i < 5; ++i) {
+				const double s = stops(now, r * 0.245 * i, 4.0, px_cm);
+				CHECK(s >= was[i]);
+				CHECK(s - was[i] < 0.09); // (the steepest, at the edge: 1 - exp(-4 x 8.7 x 0.0025))
+				was[i] = s;
+			}
+		}
+		CHECK(was[0] > 0.999);
+	}
+}
+
+TEST_CASE("soot: on the screen a yellow flame's soot darkens the glass over it a little more at each frame, and a blue flame's beaker has none; drawn anew only where it can be told (Stage 538)") {
+	const auto open = [](double air) {
+		std::string why;
+		auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000},
+			"items": [
+				{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25, "at": [40, 20]},
+				{"id": "pot", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [10, 10], "contents": {"water": {"g": 150}}}
+			]})", why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		must(ui->lab(), R"({"do": "heat", "burner": "burner", "vessel": "pot"})");
+		must(ui->lab(), R"({"do": "collar", "burner": "burner", "to": )" + std::to_string(air) + "}");
+		must(ui->lab(), R"({"do": "valve", "burner": "burner", "to": 1})");
+		return ui;
+	};
+	// the darkest of its rings, straight through, and what the block holds
+	const auto film = [](lab::Ui &ui, std::vector<float> &block) {
+		namespace L = lab::optics_layout;
+		block.clear();
+		const lab::OpticsScene &scene = ui.optics();
+		const float tag = static_cast<float>(1 + (std::hash<std::string>{}("pot/soot") % ((1u << 20) - 1)));
+		double most = 0.0;
+		for (int b = scene.table.empty() ? -1 : static_cast<int>(scene.table[0]) - 1; b >= 0; --b) {
+			const size_t at = static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS) * 4;
+			if (scene.table[at + static_cast<size_t>(L::IDS) * 4] != tag) {
+				continue;
+			}
+			const size_t start = static_cast<size_t>(scene.table[at + static_cast<size_t>(L::MORE) * 4] + 0.5f) * 4;
+			const size_t long_ = static_cast<size_t>(lab::coat::HEAD_VECS + lab::coat::RING_VECS * static_cast<int>(scene.images[start + 1])) * 4;
+			block.assign(scene.images.begin() + static_cast<std::ptrdiff_t>(start), scene.images.begin() + static_cast<std::ptrdiff_t>(start + long_));
+			CHECK(block[0] == 3.0f);
+			for (size_t k = static_cast<size_t>(lab::coat::HEAD_VECS) * 4; k < block.size(); k += static_cast<size_t>(lab::coat::RING_VECS) * 4) {
+				most = std::max(most, static_cast<double>(block[k + 7]));
+			}
+		}
+		return most;
+	};
+	auto yellow = open(0.05), blue = open(1.0);
+	std::vector<float> was, now;
+	double dark = 0.0, jump = 0.0;
+	int anew = 0;
+	constexpr int FRAMES = 60 * 60;
+	for (int k = 0; k < FRAMES; ++k) {
+		yellow->frame(1.0 / 60.0);
+		const double d = film(*yellow, now);
+		jump = std::max(jump, std::abs(d - dark));
+		anew += now != was ? 1 : 0;
+		dark = d;
+		was = now;
+	}
+	MESSAGE("a minute of a yellow flame: its darkest ring stops " << dark << " of the light, at most " << jump << " more a frame, drawn anew " << anew << " times in " << FRAMES << " frames");
+	CHECK(dark > 0.3);
+	CHECK(jump < 0.03);
+	CHECK(anew < FRAMES / 4);
+	for (int k = 0; k < 10 * 60; ++k) {
+		blue->frame(1.0 / 60.0);
+	}
+	CHECK(film(*blue, now) == 0.0);
+	CHECK(now.empty());
 }
