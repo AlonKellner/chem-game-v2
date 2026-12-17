@@ -228,7 +228,8 @@
 			"id": "iodine_l",
 			"density": {"source": "(Stage 572) a cubic in t fitted to the VDI Heat Atlas's saturated liquid (PPDS: Tc 819.15 K, rho_c 1637 kg/m3, A 1995.2359, B 589.1905, C 627.3536, D 65.6236) from 0 to 200 C, within 0.05 kg/m3; 3976 at its melting point (KnowledgeDoor's 3.976); below it, a liquid held under its melting point, the fit's extrapolation", "numerator": [4274.135802, -2.521788173, -0.0007138241619, -1.377874661e-06, 0.0, 0.0], "b": 0.0, "celsius": [0, 200]},
 			"dissolves": false,
-			"viscosity": [{"celsius": 116, "mpa_s": 2.26}]
+			"viscosity": [{"celsius": 116, "mpa_s": 2.26}],
+			"solvent": []
 		}
 	],
 	"pairs": [

@@ -58,3 +58,6 @@ unshaken does.
 ## 3. The experiment
 
 ## Open
+
+- **Molten iodine as a liquid of its own:** its rows for convection and conduction are not known to the game (`solvent`: none);
+  a pool of melted iodine conducts and stirs as none. Nothing in play melts iodine yet.

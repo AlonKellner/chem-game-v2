@@ -221,3 +221,22 @@ TEST_CASE("iodine: its vapour past saturation deposits on crystals there and war
 		CHECK(iodine_fraction(sim.world(), cell) * P_ATMOSPHERE < table_sublimation(temperature(sim.world(), cell)));
 	}
 }
+
+TEST_CASE("measured: iodine in an oil is violet: Benesi and Hildebrand's band at heptane's 520 nm, 910 L/mol cm, sixty nanometres redder than in water, the green and yellow taken, red and blue left (Stage 572)") {
+	using namespace builtin;
+	const auto at = [](SpeciesId s, int nm) { return optics::spectrum(s)[static_cast<size_t>(nm - 380)]; };
+	CHECK(at(iodine_l, 520) == doctest::Approx(910.0).epsilon(0.01));
+	int peak = 380, water_peak = 380;
+	for (int nm = 380; nm <= 780; ++nm) {
+		peak = at(iodine_l, nm) > at(iodine_l, peak) ? nm : peak;
+		water_peak = at(iodine_aq, nm) > at(iodine_aq, water_peak) ? nm : water_peak;
+	}
+	CHECK(peak >= 518);
+	CHECK(peak <= 522);
+	CHECK(peak - water_peak >= 50);
+	// their curve's half heights (CCl4's 473.5 and 561.4 nm, moved by 3): the blue under 450 nm and the red past 620 nm let through
+	CHECK(at(iodine_l, 476) == doctest::Approx(0.5 * 910.0).epsilon(0.05));
+	CHECK(at(iodine_l, 564) == doctest::Approx(0.5 * 910.0).epsilon(0.05));
+	CHECK(at(iodine_l, 440) < 0.1 * 910.0);
+	CHECK(at(iodine_l, 640) < 0.05 * 910.0);
+}
