@@ -2,55 +2,31 @@
 	"format": "chem-smooth-record/1",
 	"id": "partial_molar_volume",
 	"unresolved": 0,
-	"million_samples": 7,
+	"million_samples": 10,
 	"rows": [
 		{
-			"step": 3,
-			"title": "Into the flask",
-			"thing": "pipette",
-			"frames": 5,
-			"eye": 93.3,
-			"tiles": 10
-		},
-		{
-			"step": 5,
-			"title": "The ethanol's mass",
-			"thing": "pipette",
-			"frames": 18,
-			"eye": 53.5,
-			"tiles": 11
-		},
-		{
-			"step": 5,
-			"title": "The ethanol's mass",
-			"thing": "the screen's own",
+			"step": 1,
+			"title": "The flask on the balance",
+			"thing": "flask",
 			"frames": 1,
-			"eye": 78.1,
-			"tiles": 18
+			"eye": 21.1,
+			"tiles": 4
+		},
+		{
+			"step": 5,
+			"title": "The ethanol's mass",
+			"thing": "pipette",
+			"frames": 1,
+			"eye": 53.5,
+			"tiles": 1
 		},
 		{
 			"step": 6,
 			"title": "Water to the mark",
 			"thing": "the screen's own",
-			"frames": 15,
+			"frames": 2,
 			"eye": 132.8,
 			"tiles": 46
-		},
-		{
-			"step": 6,
-			"title": "Water to the mark",
-			"thing": "water",
-			"frames": 19,
-			"eye": 94.4,
-			"tiles": 10
-		},
-		{
-			"step": 7,
-			"title": "The goal",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 12.4,
-			"tiles": 48
 		}
 	]
 }

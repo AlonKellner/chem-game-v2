@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "conductivity",
 	"unresolved": 0,
-	"million_samples": 7,
+	"million_samples": 11,
 	"rows": [
 		{
 			"step": 4,
@@ -15,74 +15,26 @@
 		{
 			"step": 5,
 			"title": "Water to it",
-			"thing": "acid",
-			"frames": 1,
-			"eye": 5.2,
-			"tiles": 9
-		},
-		{
-			"step": 5,
-			"title": "Water to it",
-			"thing": "base",
-			"frames": 12,
-			"eye": 7.8,
-			"tiles": 13
-		},
-		{
-			"step": 5,
-			"title": "Water to it",
 			"thing": "the screen's own",
-			"frames": 4,
+			"frames": 2,
 			"eye": 141.8,
 			"tiles": 32
 		},
 		{
-			"step": 5,
-			"title": "Water to it",
-			"thing": "water",
-			"frames": 18,
-			"eye": 35.5,
-			"tiles": 14
-		},
-		{
-			"step": 6,
-			"title": "Fill the burette",
-			"thing": "base",
-			"frames": 30,
-			"eye": 35.5,
-			"tiles": 10
-		},
-		{
 			"step": 6,
 			"title": "Fill the burette",
 			"thing": "the screen's own",
-			"frames": 5,
+			"frames": 3,
 			"eye": 138.9,
-			"tiles": 37
+			"tiles": 34
 		},
 		{
 			"step": 7,
 			"title": "Log the conductivity",
 			"thing": "flask",
-			"frames": 1,
+			"frames": 2,
 			"eye": 11.4,
 			"tiles": 5
-		},
-		{
-			"step": 8,
-			"title": "Log the burette",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 78.1,
-			"tiles": 16
-		},
-		{
-			"step": 9,
-			"title": "A slow stream",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 78.1,
-			"tiles": 16
 		}
 	]
 }

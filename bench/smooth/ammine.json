@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "ammine",
 	"unresolved": 0,
-	"million_samples": 37,
+	"million_samples": 48,
 	"rows": [
 		{
 			"step": 4,
@@ -15,10 +15,18 @@
 		{
 			"step": 5,
 			"title": "Water",
+			"thing": "beaker",
+			"frames": 2,
+			"eye": 49.2,
+			"tiles": 1
+		},
+		{
+			"step": 5,
+			"title": "Water",
 			"thing": "the screen's own",
-			"frames": 3,
+			"frames": 1,
 			"eye": 12.4,
-			"tiles": 21
+			"tiles": 19
 		},
 		{
 			"step": 5,
@@ -33,7 +41,7 @@
 			"title": "Deep blue",
 			"thing": "beaker",
 			"frames": 1,
-			"eye": 22.4,
+			"eye": 21.7,
 			"tiles": 1
 		},
 		{
@@ -57,8 +65,8 @@
 			"title": "Into the ice bath",
 			"thing": "the screen's own",
 			"frames": 2,
-			"eye": 12.1,
-			"tiles": 21
+			"eye": 133.9,
+			"tiles": 9
 		},
 		{
 			"step": 9,
@@ -79,6 +87,14 @@
 		{
 			"step": 16,
 			"title": "Washed",
+			"thing": "the screen's own",
+			"frames": 5,
+			"eye": 103.8,
+			"tiles": 4
+		},
+		{
+			"step": 16,
+			"title": "Washed",
 			"thing": "wash",
 			"frames": 1,
 			"eye": 24.6,
@@ -93,6 +109,22 @@
 			"tiles": 3
 		},
 		{
+			"step": 18,
+			"title": "Washed with ethanol",
+			"thing": "flask",
+			"frames": 1,
+			"eye": 133.7,
+			"tiles": 2
+		},
+		{
+			"step": 18,
+			"title": "Washed with ethanol",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 134.4,
+			"tiles": 4
+		},
+		{
 			"step": 20,
 			"title": "Washed with acetone",
 			"thing": "acetone",
@@ -101,19 +133,27 @@
 			"tiles": 1
 		},
 		{
-			"step": 23,
-			"title": "Back to the room's temperature",
+			"step": 20,
+			"title": "Washed with acetone",
 			"thing": "the screen's own",
+			"frames": 4,
+			"eye": 133.6,
+			"tiles": 5
+		},
+		{
+			"step": 26,
+			"title": "The volumetric flask, tared",
+			"thing": "vol",
 			"frames": 1,
-			"eye": 78.1,
-			"tiles": 4
+			"eye": 37.3,
+			"tiles": 3
 		},
 		{
 			"step": 27,
 			"title": "About 0.3 g of your salt",
 			"thing": "crucible",
-			"frames": 2,
-			"eye": 60.7,
+			"frames": 1,
+			"eye": 16.8,
 			"tiles": 4
 		},
 		{
@@ -128,9 +168,17 @@
 			"step": 28,
 			"title": "Dissolved in ammonia",
 			"thing": "the screen's own",
-			"frames": 2,
+			"frames": 1,
 			"eye": 12.4,
-			"tiles": 22
+			"tiles": 18
+		},
+		{
+			"step": 28,
+			"title": "Dissolved in ammonia",
+			"thing": "vol",
+			"frames": 2,
+			"eye": 140.8,
+			"tiles": 2
 		},
 		{
 			"step": 30,
@@ -143,26 +191,74 @@
 		{
 			"step": 31,
 			"title": "A cuvette of it",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 10.9,
-			"tiles": 22
-		},
-		{
-			"step": 31,
-			"title": "A cuvette of it",
 			"thing": "vol",
-			"frames": 2,
+			"frames": 3,
 			"eye": 133.1,
 			"tiles": 9
 		},
 		{
 			"step": 32,
 			"title": "The spectrophotometer",
-			"thing": "vol",
+			"thing": "sample",
 			"frames": 1,
-			"eye": 129.0,
-			"tiles": 11
+			"eye": 56.4,
+			"tiles": 2
+		},
+		{
+			"step": 32,
+			"title": "The spectrophotometer",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 50.9,
+			"tiles": 3
+		},
+		{
+			"step": 33,
+			"title": "The blank",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 89.2,
+			"tiles": 3
+		},
+		{
+			"step": 34,
+			"title": "The 0.0050 M standard",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 89.2,
+			"tiles": 3
+		},
+		{
+			"step": 35,
+			"title": "The 0.0100 M standard",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 89.2,
+			"tiles": 4
+		},
+		{
+			"step": 36,
+			"title": "The 0.0150 M standard",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 89.2,
+			"tiles": 3
+		},
+		{
+			"step": 37,
+			"title": "The 0.0200 M standard",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 89.2,
+			"tiles": 3
+		},
+		{
+			"step": 38,
+			"title": "Your sample",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 89.2,
+			"tiles": 3
 		}
 	]
 }

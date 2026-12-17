@@ -109,13 +109,14 @@ lab's or the layout's own, in code this stage did not change; the rest were not 
    as a sample comes into it.
 7. An instrument (a balance, a spectrophotometer) is drawn with its middle under what stands on it, and steps to there
    (ten pixels in `beer`) as that is put down and back as it is taken off.
-8. An experiment new on main has no record, and main's daily walk fails for it (`isopycnic`, Stage 508, on the first run).
+8. An experiment new on main has no record, and main's daily walk fails for it (`isopycnic`, Stage 508, on the first run;
+   it and Stage 522's three have theirs with this stage).
 
 ## 6. Phases
 
 | Phase | What | State |
 |---|---|---|
 | 1 | Supports, the hand's scale, the landing; their tests | done |
-| 2 | Every experiment walked, and main walked as far as that can be compared | done; the record waits for the user's word on its new rows |
-| 3 | The user's look | |
-| 4 | Signed off | |
+| 2 | Every experiment walked, and main walked as far as that can be compared | done; the record made again, its 189 new and 32 worse rows approved by the user (2026-12-17) |
+| 3 | The user's look | done |
+| 4 | Signed off | by the user, 2026-12-17 ("Approved, land and proceed with your recommendations") |
