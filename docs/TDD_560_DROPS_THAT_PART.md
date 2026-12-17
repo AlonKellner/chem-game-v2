@@ -60,6 +60,9 @@ The experiment played through without a word of this: a session with its invaria
 
 The cloud is a haze by height from its drops' own scattering, with the drops drawn one by one on it (Stage 316's flocs, let rise).
 
+On the screen: milky pale blue while shaken; a second after, clear blue at the foot; then three bands, clear water, cloud, clear oil, the cloud
+thinning from both ends. A frame takes 1.5 ms still, 2.5 to 4 ms shaken, at the whole bench's view.
+
 ## 5. The experiment
 
 `emulsion`, year 1: predict how much larger the oil's surface is in 1 mm drops (320 times); pour, stopper, log the boundary, shake, let it

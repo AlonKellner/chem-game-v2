@@ -184,7 +184,9 @@ const Object &item() {
 	static const Object burner{ .name = "a burner",
 		.keys = {
 			K("celsius", NUMBER).req().u("C").d("its flame's temperature"),
-			K("conductance", NUMBER).req().u("W/K").d("its conductance to what it heats, the valve open"),
+			K("conductance", NUMBER).req().u("W/K").d("its conductance to what it heats, the valve open: with its gas's burning off (the knob burner.gas), its flame a body at `celsius`"),
+			K("gas_ml_min", NUMBER).u("mL/min").d("(Stage 514) its gas, methane, its valve wide open; none: a laboratory Bunsen's (data/flame.json)"),
+			K("collar", NUMBER).in(0, 1).d("(Stage 523) its air collar's opening; none: its air follows its valve"),
 		} };
 	static const Object spirit{ .name = "a spirit burner",
 		.keys = {
@@ -572,8 +574,13 @@ const Object &command() {
 			K("burner", STRING).req().d("a gas burner"),
 			K("to", NUMBER).req().in(0, 1).d("its opening"),
 		} };
-	static const Object light{ .name = "light", .keys = { K("burner", STRING).req().d("(Stage 124) a spirit burner") } };
-	static const Object snuff{ .name = "snuff", .keys = { K("burner", STRING).req().d("a spirit burner") } };
+	static const Object collar{ .name = "collar",
+		.keys = {
+			K("burner", STRING).req().d("(Stage 523) a Bunsen"),
+			K("to", NUMBER | NUL).req().in(0, 1).d("its air's opening, its gas's apart; null: its air with its gas again, as it opens"),
+		} };
+	static const Object light{ .name = "light", .keys = { K("burner", STRING).req().d("(Stage 124) a spirit burner; (Stage 531) a Bunsen whose gas is on and whose flame is out") } };
+	static const Object snuff{ .name = "snuff", .keys = { K("burner", STRING).req().d("a spirit burner: its cap put on; (Stage 531) a Bunsen: its flame blown out, its gas still on") } };
 	static const Object stir{ .name = "stir",
 		.keys = {
 			K("vessel", STRING).req().d("the vessel"),
@@ -852,6 +859,7 @@ const Object &command() {
 			{ "tare", &tare },
 			{ "flame_test", &flame_test },
 			{ "valve", &valve },
+			{ "collar", &collar },
 			{ "light", &light },
 			{ "snuff", &snuff },
 			{ "stir", &stir },
@@ -1019,6 +1027,8 @@ const Object &condition() {
 			K("broken", BOOL).d("an invariant failed"),
 			K("valve_at_least", NUMBER).d("a burner's valve at least this"),
 			K("valve_at_most", NUMBER).d("at most this"),
+			K("collar_at_least", NUMBER).d("(Stage 523) a Bunsen's air open at least this (its collar's, or its valve's while it follows)"),
+			K("collar_at_most", NUMBER).d("at most this"),
 			K("above_c", NUMBER).u("C").d("it is hotter than this"),
 			K("below_c", NUMBER).u("C").d("it is colder than this"),
 			K("liquid_above_ml", NUMBER).u("mL").d("it holds more liquid than this"),

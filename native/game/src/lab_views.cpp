@@ -566,6 +566,10 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		v.tube = item.tube;
 	}
 	v.valve = item.valve;
+	v.air = item.air_open(); // (Stage 523)
+	v.collared = item.collar >= 0.0;
+	v.struck_back = item.gas.on && item.gas.stands == Item::IN_BARREL; // (Stage 531)
+	v.blown_out = item.gas.on && item.gas.stands == Item::OUT;
 	v.flame_load = item.flame_load; // (Stage 82)
 	v.lamp = item.lamp; // (Stage 85)
 	v.oven = item.oven;
@@ -791,7 +795,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			if (other.index >= 0 && e.open && m.world().meta(other).reservoir && !(other == m.room) && !(other == m.mains) && !(other == gravity)) {
 				bool burner = false;
 				for (const Item &b : m.items) {
-					burner = burner || (b.kind == Kind::Burner && b.cell == other);
+					burner = burner || (b.kind == Kind::Burner && (b.cell == other || (b.gas.on && b.gas.ideal == other)));
 				}
 				v.condenser = v.condenser || !burner;
 			}
@@ -872,10 +876,22 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 				}
 			}
 		}
+	} else if (item.gas.on) {
+		// (Stage 514) a Bunsen: its flame's temperature, its account of its heat
+		v.celsius = m.kelvin(m.flame_cell(item)) - 273.15;
+		v.gas = true;
+		v.flame_c = m.kelvin(item.gas.ideal) - 273.15;
+		v.released_kj = item.gas.released_j * 1e-3;
+		v.vessel_kj = item.gas.vessel_j * 1e-3;
+		v.plume_kj = item.gas.plume_j * 1e-3;
+		v.light_kj = item.gas.light_j * 1e-3;
+		v.released_w = m.released_w(item.cell);
+		v.plume_w = m.edge_w(item.gas.plume, item.cell);
 	} else if (item.spirit.on) {
 		// (Stage 124) a spirit burner: its flame's zone's temperature; what its bottle and its wick's top hold, and its
 		// glass (a balance weighs it as it weighs a vessel)
 		v.celsius = m.kelvin(item.cell) - 273.15;
+		v.flame_c = v.celsius;
 		v.spirit = true;
 		v.lit = m.spirit_lit(item);
 		v.capped = item.spirit.capped;
@@ -1153,8 +1169,13 @@ auto Lab::Impl::cloud_into(const Item &x, ItemView &v) const -> void {
 			src.heater_water_mol_s += 3.0 * mol_s;
 		} else {
 			// methane burnt with the air it takes: CH4 + 2 O2 (+ 7.52 N2) -> CO2 + 2 H2O (+ 7.52 N2)
-			const shimmer::Heat heat = shimmer::bunsen_heat(burner.valve, t, vessel_w(burner));
-			const double j_mol = -(t.species(builtin::carbon_dioxide).hf + 2.0 * t.species(builtin::steam).hf - shimmer::constants().methane_hf_j_mol - 2.0 * t.species(builtin::oxygen).hf);
+			// (Stage 514: as the kernel burned it; a body's, its gas's burning off, what its valve's gas would give)
+			shimmer::Heat heat = shimmer::bunsen_heat({ burner.valve, burner.air_open() }, t, vessel_w(burner));
+			if (burner.gas.on && knob_on(burner, knobs::Knob::BurnerGas)) {
+				heat.released_w = released_w(burner.cell);
+				heat.plume_w = heat.released_w > 0.0 ? std::max(edge_w(burner.gas.plume, burner.cell), 0.0) : 0.0; // (shut, what stood in it leaves as it goes out)
+			}
+			const double j_mol = flame::methane_j_mol(t);
 			const double mol_s = j_mol > 0.0 ? heat.released_w / j_mol : 0.0;
 			src.heater_w += heat.plume_w;
 			src.heater_mol_s += 10.52 * mol_s;

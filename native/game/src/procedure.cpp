@@ -55,7 +55,7 @@ constexpr const char *VESSEL_KEYS[] = { "from", "to", "item", "vessel", "over", 
 // kinds of command moved by hand a frame at a time, or set again and again: like ones in a row, naming the same
 // things, are one step (the last's values)
 bool continuous(const std::string &verb, const json &c) {
-	static const char *const KINDS[] = { "plunger", "set", "tune", "thermal", "frame", "probe", "valve", "holder", "move", "supply", "divider", "cap" };
+	static const char *const KINDS[] = { "plunger", "set", "tune", "thermal", "frame", "probe", "valve", "collar", "holder", "move", "supply", "divider", "cap" };
 	if (verb == "pour") {
 		return c.contains("rate");
 	}
@@ -183,6 +183,9 @@ doc::Runs worded(const json &c) {
 	}
 	if (verb == "valve") {
 		return { text("set the gas of "), n("burner"), text(" to " + (num(c, "to") ? printed("%.0f%%", *num(c, "to") * 100.0) : str(c, "to"))) };
+	}
+	if (verb == "collar") { // (Stage 523)
+		return { text("set the air of "), n("burner"), text(num(c, "to") ? " to " + printed("%.0f%%", *num(c, "to") * 100.0) : std::string(" to follow its gas")) };
 	}
 	if (verb == "weigh") {
 		return { text("weighed "), n("vessel"), text(" on "), n("balance") };

@@ -292,6 +292,8 @@ public:
 	std::vector<double> speciation(const CellState &state, const CellMeta &meta) const;
 	uint64_t solved() const { return solved_; }
 	uint64_t unsolved() const { return unsolved_; }
+	// (Stage 555) the rounds the solves of settled_reach took: how far a rated reaction goes through the fast equilibria
+	uint64_t reach_rounds() const { return reach_rounds_; }
 	bool checking() const { return checking_; }
 
 	// The step, in seconds of simulated time (GAME_SPEC §3): the convergence tests' any length; (Stage 115) the game's
@@ -523,7 +525,7 @@ public:
 	// nought, as a loaded lab does. Not state.
 	void clear_counts() {
 		closure_misses_ = closure_nested_ = closure_loaded_ = closure_halved_ = halved_at_step_ = 0;
-		solved_ = unsolved_ = 0;
+		solved_ = unsolved_ = reach_rounds_ = 0;
 	}
 
 	// How far each reaction with a rate law ran in each cell since the tally was
@@ -657,6 +659,7 @@ private:
 	// (Stage 425) a wall's cell: one with a face to a gas (Edge::deposit, its `a`)
 	bool wall_face(CellId cell) const;
 	void pump_gases(); // (Stage 101) each pump's sweep of its a's gas into its b, its work the mains'
+	void feed_flames(); // (Stage 514) each gas burner's gas, burned in its flame's zone as it comes
 	void overflow();
 	void settle();
 	void build_tree();
@@ -805,6 +808,8 @@ private:
 	std::vector<Exchanged> exchanged_; // the step's (Stage 50)
 	std::vector<Pumped> pumped_; // (Stage 101)
 	std::vector<Deposited> deposited_; // (Stage 425)
+	std::vector<Burned> burned_; // (Stage 514)
+	std::vector<double> fed_; // (Stage 514) J each cell's feed left in it this step, released over it (conduct_heat); empty: none
 	std::vector<Crossed> crossed_; // the step's crossings (Stage 89)
 	std::vector<Slid> slid_; // and its interfaces' moves (Stage 95)
 	std::vector<Fell> fell_; // and what fell through a lighter slug in a wide bore (Stage 98)
@@ -895,6 +900,7 @@ private:
 	mutable EquilibriumSolver dry_solver_;
 	std::vector<size_t> dry_rated_, dry_slot_;
 	uint64_t solved_ = 0, unsolved_ = 0;
+	mutable uint64_t reach_rounds_ = 0;
 };
 
 // (Stage 560, GAME_SPEC §6 "Drops") A cell's liquid as the two that do not mix, the lighter and the denser, and what the laws

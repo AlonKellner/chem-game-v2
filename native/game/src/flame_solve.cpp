@@ -45,7 +45,7 @@ namespace {
 // ---- the solver: an axisymmetric buoyant jet at low Mach number (GAME_SPEC §12.5)
 // u the radial speed at the radial faces, w the axial at the axial faces, the mixture fraction Z, the soot Y and the
 // pressure at the centres; r across from the axis, z up from the burner. Each step: Z and Y carried by MacCormack's
-// semi-Lagrangian step (limited), Z diffused, soot formed and burnt; the density from Z, and the expansion that its
+// semi-Lagrangian step (limited), Z diffused, soot formed and burnt (Stage 535: at measured flames' rates); the density from Z, and the expansion that its
 // diffusion made (the flow's divergence); the speeds carried the same way, viscous, buoyant; then Dodd and Ferrante's
 // projection: a Poisson equation of a constant coefficient, solved directly (a cosine transform of the fourth kind up
 // the domain, open at its top; a tridiagonal solve across it, open at its side).
@@ -112,7 +112,7 @@ public:
 		if (r < R0) {
 			return 2.0 * st.speed_m_s * (1.0 - (r / R0) * (r / R0));
 		}
-		return r < R0 + h ? 0.0 : d.coflow; // the bore's rim, then the air drawn up past it
+		return r < R0 + h ? 0.0 : st.coflow_m_s >= 0.0 ? st.coflow_m_s : d.coflow; // the bore's rim, then the air drawn up past it
 	}
 	double inlet_z(double r) const { return r < R0 ? 1.0 : 0.0; }
 	// Burke and Schumann's temperature: linear in Z from the air to the stoichiometric and on to the stream, the corner
@@ -190,12 +190,75 @@ public:
 				back(rc[static_cast<size_t>(i)], (j + 0.5) * h, -dt, r0, z0);
 				const size_t k = static_cast<size_t>(i * Nz + j);
 				const double again = scalar(ahead, r0, z0, stream ? inlet_z(std::abs(r0)) : 0.0);
-				out[k] = limited(ahead[k], f[k], ahead[k] + 0.5 * (f[k] - again));
+				const double v = ahead[k] + 0.5 * (f[k] - again);
+				// (Stage 535) the soot's never past what was there: in slow gas by the burner its overshoots grew without end
+				out[k] = stream ? limited(ahead[k], f[k], v) : std::clamp(v, std::min(ahead[k], f[k]), std::max(ahead[k], f[k]));
 			}
 		}
 		f = std::move(out);
 	}
 	double diffusivity(double z) const { return st.diffusivity * grows(temperature(z)); }
+	double air_density() const { return 101325.0 * d.air_m * 1e-3 / (8.314462618 * d.air_k); } // kg/m^3
+	// (Stage 535) how rich a mixture is for its soot: its mixture fraction, of the pure fuel's, over the stoichiometric
+	double richness(double z) const { return z * st.fuel * (st.oxygen_per_fuel + st.air_oxygen) / st.air_oxygen; }
+	// its soot's temperature there: a real diffusion flame's, measured (Norton et al. 1993), its rise by its fuel's
+	// adiabatic one; past the measured points down to its stream's. (Burke and Schumann's, the flow's, is hotter where it
+	// is rich: no fuel cracks in it, nothing radiates.) Never over the flow's: the measured flame's was pure fuel, and a
+	// stream with air in it, too rich to burn by itself, is cold where it is as rich as that one was hot
+	double soot_kelvin(double z) const { return std::min(measured_kelvin(z), temperature(z)); }
+	// and beside a cold wall (its burner's rim, a floor over it) between the two: half way at the distance it goes out at,
+	// all its own at twice that
+	double soot_kelvin(double z, int j) const {
+		const double from_wall = std::min((j + 0.5) * h, floored ? (Nz - (j + 0.5)) * h : 2.0 * d.quench_m);
+		return d.air_k + (soot_kelvin(z) - d.air_k) * quench_share(d, 0.5 * from_wall);
+	}
+	double measured_kelvin(double z) const {
+		const double psi = richness(z), of = (st.adiabatic_k - d.air_k) / (d.methane.adiabatic_k - d.air_k);
+		const std::vector<double> &x = d.state_phi, &y = d.state_k;
+		double x0 = 0.0, y0 = d.air_k;
+		for (size_t n = 0; n < x.size(); ++n) {
+			const double here = d.air_k + (y[n] - d.air_k) * of;
+			if (psi < x[n]) {
+				return y0 + (here - y0) * (psi - x0) / (x[n] - x0);
+			}
+			x0 = x[n], y0 = here;
+		}
+		const double pure = richness(1.0);
+		return pure > x0 ? y0 + (std::min(st.kelvin, y0) - y0) * std::min((psi - x0) / (pure - x0), 1.0) : y0;
+	}
+	// the cubic that is nought at `at`'s first and last, one at its middle and level there; nought outside (the paper's)
+	static double hump(double x, const std::array<double, 3> &at) {
+		if (!(x > at[0] && x < at[2])) {
+			return 0.0;
+		}
+		const double q = (at[1] - at[0]) * (at[1] - at[2]), a = -(2.0 * at[1] - at[0] - at[2]) / (q * q), b = 1.0 / q - a * at[1];
+		return std::max((x - at[0]) * (x - at[2]) * (a * x + b), 0.0);
+	}
+	// a mixture's scalar dissipation at a cell, 2 D |grad Z|^2 (1/s)
+	double dissipation(const std::vector<double> &f, int i, int j) const {
+		const double z = c(f, i, j);
+		const double zr = ((i + 1 < Nr ? c(f, i + 1, j) : 0.0) - (i > 0 ? c(f, i - 1, j) : z)) / (2.0 * h);
+		const double zz = ((j + 1 < Nz ? c(f, i, j + 1) : z) - (j > 0 ? c(f, i, j - 1) : 2.0 * inlet_z(rc[static_cast<size_t>(i)]) - z)) / (2.0 * h);
+		return 2.0 * diffusivity(z) * (zr * zr + zz * zz);
+	}
+	// (Stage 535) its flicker damped away, to the steady flame under it: the speeds drawn to their own slow mean (a
+	// measurement's flame held still by its coflow; Akervik et al.'s selective frequency damping)
+	void steadied(double dt) {
+		if (slow_u.empty()) {
+			slow_u = u;
+			slow_w = w;
+		}
+		const auto draw = [this, dt](std::vector<double> &v, std::vector<double> &slow) {
+			for (size_t k = 0; k < v.size(); ++k) {
+				const double off = v[k] - slow[k];
+				v[k] -= dt * d.steady_damp * off;
+				slow[k] += dt * d.steady_mean * off;
+			}
+		};
+		draw(u, slow_u);
+		draw(w, slow_w);
+	}
+	std::vector<double> slow_u, slow_w;
 
 	void step(double dt) {
 		carry(Z, dt, true);
@@ -218,13 +281,22 @@ public:
 			}
 		}
 		Z = std::move(next);
-		// soot: formed past its fuel's threshold where it is hot, burnt where the mixture is lean and hot
-		for (size_t k = 0; k < Z.size(); ++k) {
-			const double t = temperature(Z[k]), ph = st.phi(Z[k]);
-			const double rich = std::clamp((ph - st.soot_phi) / (0.3 * st.soot_phi), 0.0, 1.0);
-			const double hot = std::clamp((t - d.soot_from) / d.soot_over, 0.0, 1.0);
-			const double lean = std::clamp((1.0 - ph) / 0.2, 0.0, 1.0);
-			Y[k] = std::min((Y[k] + dt * d.soot_form * rich * hot) / (1.0 + dt * d.soot_burn * lean * hot), 1.0);
+		// (Stage 535) soot by Lautenberger et al.'s rates: formed and burnt, each a kg/(m^3 s) by its mixture (a multiple of
+		// the stoichiometric) and its temperature; none where the mixture is strained faster than soot grows, nor beside
+		// the burner's cold rim or a cold floor
+		for (int i = 0; i < Nr; ++i) {
+			for (int j = 0; j < Nz; ++j) {
+				const size_t k = static_cast<size_t>(i * Nz + j);
+				const double psi = richness(Z[k]);
+				if (Y[k] <= 0.0 && (psi <= d.soot_form_phi[0] || psi >= d.soot_form_phi[2])) {
+					Y[k] = 0.0; // (the carrying's undershoot: kept, it would grow)
+					continue;
+				}
+				const double t = soot_kelvin(Z[k], j), strained = st.fuel * st.fuel * dissipation(Z, i, j) / d.soot_strain; // (of the pure fuel's mixture fraction)
+				const double forms = st.soot_rate * hump(psi, d.soot_form_phi) * hump(t, d.soot_form_k) / (1.0 + strained * strained);
+				const double burns = d.soot_burn * hump(psi, d.soot_burn_phi) * d.soot_burn_per_k * std::max(t - d.soot_burn_from, 0.0);
+				Y[k] = std::clamp(Y[k] + dt * (forms - burns) / (air_density() * carried[k]), 0.0, 1.0);
+			}
 		}
 		std::vector<double> expands(Z.size());
 		for (size_t k = 0; k < Z.size(); ++k) {
@@ -433,12 +505,10 @@ public:
 				const size_t k = static_cast<size_t>(i * Nz + j);
 				const double z = Z[k];
 				const double ln = pm::log(std::max(st.phi(z), 1e-9)) / d.sheet;
-				const double zr = ((i + 1 < Nr ? c(Z, i + 1, j) : 0.0) - (i > 0 ? c(Z, i - 1, j) : z)) / (2.0 * h);
-				const double zz = ((j + 1 < Nz ? c(Z, i, j + 1) : z) - (j > 0 ? c(Z, i, j - 1) : 2.0 * inlet_z(rc[static_cast<size_t>(i)]) - z)) / (2.0 * h);
 				// (Stage 320) within a cold floor's quench layer no flame lives: its light faded to nothing at the wall
 				const double lives = floored ? quench_share(d, (Nz - (j + 0.5)) * h) : 1.0;
-				mantle[k] = lives * pm::exp(-ln * ln) * 2.0 * diffusivity(z) * (zr * zr + zz * zz);
-				const double t = temperature(z);
+				mantle[k] = lives * pm::exp(-ln * ln) * dissipation(Z, i, j);
+				const double t = soot_kelvin(z, j);
 				soot[k] = lives * rho[k] * Y[k] * pm::exp(14387.77 / 0.6 / 2000.0 - 14387.77 / 0.6 / t);
 				hot[k] = 1.0 - rho[k];
 			}
@@ -508,7 +578,6 @@ Stream bunsen(const Data &d, double valve) {
 	s.molar_mass = mass / (1.0 + air_mol);
 	s.oxygen_per_fuel = f.oxygen_per_fuel;
 	s.adiabatic_k = f.adiabatic_k;
-	s.soot_phi = f.soot_phi;
 	s.diffusivity = f.diffusivity;
 	s.kelvin = d.air_k;
 	s.cold_speed_m_s = gas * (1.0 + air_mol) / area;
@@ -523,6 +592,9 @@ Stream bunsen(const Data &d, double valve) {
 		s.flame_speed_m_s = flame_speed(d, phi);
 		s.cone_light = smooth((f.rich_limit - phi) / f.cone_fade);
 	}
+	// (Stage 535) its soot by how much of its stream is fuel (the paper's rule), none once its inner cone burns it all: a
+	// flame premixed under its rich limit makes none
+	s.soot_rate = f.soot_rate * s.fuel * (1.0 - s.cone_light);
 	return s;
 }
 
@@ -536,12 +608,24 @@ Stream jet(const Data &d, double bore_m, double kg_s) {
 	s.molar_mass = f.molar_mass;
 	s.oxygen_per_fuel = f.oxygen_per_fuel;
 	s.adiabatic_k = f.adiabatic_k;
-	s.soot_phi = f.soot_phi;
+	s.soot_rate = f.soot_rate; // (pure fuel)
 	s.diffusivity = f.diffusivity;
 	s.kelvin = d.air_k;
 	const double density = 101325.0 * f.molar_mass * 1e-3 / (8.314462618 * d.air_k); // kg/m^3
 	s.cold_speed_m_s = std::max(kg_s, 0.0) / (density * PI * s.bore_radius_m * s.bore_radius_m);
 	s.speed_m_s = s.cold_speed_m_s;
+	return s;
+}
+
+Stream soot_check(const Data &d, double gas_ml_s) {
+	const double density = 101325.0 * d.methane.molar_mass * 1e-3 / (8.314462618 * d.air_k);
+	Stream s = jet(d, d.soot_check_bore_mm * 1e-3, gas_ml_s * 1e-6 * density);
+	s.steady = true;
+	for (const SootCheck &c : d.soot_checks) {
+		if (c.ml_s == gas_ml_s) {
+			s.coflow_m_s = c.coflow_m_s;
+		}
+	}
 	return s;
 }
 
@@ -555,7 +639,7 @@ Stream spirit(const Data &d, double share) {
 	s.molar_mass = f.molar_mass;
 	s.oxygen_per_fuel = f.oxygen_per_fuel;
 	s.adiabatic_k = f.adiabatic_k;
-	s.soot_phi = f.soot_phi;
+	s.soot_rate = f.soot_rate; // (pure fuel)
 	s.diffusivity = f.diffusivity;
 	s.kelvin = f.boils_k;
 	const double vapour = 101325.0 * f.molar_mass * 1e-3 / (8.314462618 * f.boils_k); // kg/m^3
@@ -567,7 +651,7 @@ Rung solve(const Data &d, const Stream &s, double param, double floor_m) {
 	Solver sv(d, s, floor_m);
 	Rung out;
 	out.param = param;
-	std::vector<double> mantle(sv.Z.size(), 0.0), soot = mantle, hot = mantle, sum_m = mantle, sum_s = mantle, sum_h = mantle, axis_z(static_cast<size_t>(sv.Nz), 0.0);
+	std::vector<double> mantle(sv.Z.size(), 0.0), soot = mantle, hot = mantle, sum_m = mantle, sum_s = mantle, sum_h = mantle, sum_y = mantle, axis_z(static_cast<size_t>(sv.Nz), 0.0);
 	std::vector<double> times, signal;
 	// (Stage 314) its frames: each channel's field averaged over each FRAME_S of the time it is averaged over
 	constexpr double FRAME_S = 0.002;
@@ -583,6 +667,9 @@ Rung solve(const Data &d, const Stream &s, double param, double floor_m) {
 	while (t < d.settle + d.average) {
 		const double dt = std::min({ d.courant * sv.h / sv.fastest(), 2.0e-4, sv.most_diffusive_dt() });
 		sv.step(dt);
+		if (s.steady) {
+			sv.steadied(dt);
+		}
 		t += dt;
 		++steps;
 		if (t < d.settle) {
@@ -594,6 +681,7 @@ Rung solve(const Data &d, const Stream &s, double param, double floor_m) {
 			sum_m[k] += mantle[k];
 			sum_s[k] += soot[k];
 			sum_h[k] += hot[k];
+			sum_y[k] += sv.rho[k] * sv.Y[k];
 			bin_m[k] += mantle[k] * dt;
 			bin_s[k] += soot[k] * dt;
 			bin_h[k] += hot[k] * dt;
@@ -630,6 +718,26 @@ Rung solve(const Data &d, const Stream &s, double param, double floor_m) {
 		sum_m[k] /= means;
 		sum_s[k] /= means;
 		sum_h[k] /= means;
+	}
+	// (Stage 535) its soot as it is measured: its volume fraction in parts a million, the most anywhere and the most of any
+	// height's, summed over its area (ppm cm^2), and the height it has a tenth of that by
+	{
+		const double ppm = sv.air_density() / d.soot_density * 1e6;
+		std::vector<double> across(static_cast<size_t>(sv.Nz), 0.0);
+		for (int i = 0; i < sv.Nr; ++i) {
+			for (int j = 0; j < sv.Nz; ++j) {
+				const double v = ppm * sum_y[static_cast<size_t>(i * sv.Nz + j)] / means;
+				if (v > out.soot_ppm) {
+					out.soot_ppm = v;
+					out.soot_k = sv.soot_kelvin(sv.Z[static_cast<size_t>(i * sv.Nz + j)], j);
+				}
+				across[static_cast<size_t>(j)] += v * 2.0 * PI * sv.rc[static_cast<size_t>(i)] * sv.h * 1e4;
+			}
+		}
+		out.soot_ppm_cm2 = *std::max_element(across.begin(), across.end());
+		for (int j = sv.Nz; j-- > 0;) {
+			out.soot_from_m = across[static_cast<size_t>(j)] >= 0.1 * out.soot_ppm_cm2 && out.soot_ppm_cm2 > 0.0 ? (j + 0.5) * sv.h : out.soot_from_m;
+		}
 	}
 	// its flicker: the light's crossings of its mean, smoothed over 4 ms
 	std::vector<double> cycle_ups;

@@ -54,10 +54,17 @@ Data data_of(const std::string &flame_json, Read *read) {
 	o.exponent = num("/field/air/exponent");
 	o.courant = num("/field/courant");
 	o.sheet = num("/field/sheet");
-	o.soot_form = num("/field/soot/form");
-	o.soot_burn = num("/field/soot/burn");
-	o.soot_from = num("/field/soot/from_k");
-	o.soot_over = num("/field/soot/over_k");
+	const auto three = [&at](const std::string &pointer) { return at(pointer).get<std::array<double, 3>>(); };
+	o.soot_form_phi = three("/field/soot/form_phi");
+	o.soot_form_k = three("/field/soot/form_k");
+	o.soot_burn_phi = three("/field/soot/burn_phi");
+	o.soot_burn = num("/field/soot/burn_kg_m3_s");
+	o.soot_burn_from = num("/field/soot/burn_from_k");
+	o.soot_burn_per_k = num("/field/soot/burn_per_k");
+	o.soot_strain = num("/field/soot/strain_per_s");
+	o.soot_density = num("/field/soot/density_kg_m3");
+	o.state_phi = at("/field/soot/state/phi").get<std::vector<double>>();
+	o.state_k = at("/field/soot/state/kelvin").get<std::vector<double>>();
 	const auto fuel = [&](const std::string &x) {
 		Fuel u;
 		u.molar_mass = num(x + "/molar_mass");
@@ -65,7 +72,7 @@ Data data_of(const std::string &flame_json, Read *read) {
 		u.oxygen_per_fuel = num(x + "/oxygen_per_fuel");
 		u.air_mol_per_mol = has(x + "/air_mol_per_mol") ? num(x + "/air_mol_per_mol") : 0.0;
 		u.adiabatic_k = num(x + "/adiabatic_k");
-		u.soot_phi = num(x + "/soot_phi");
+		u.soot_rate = num(x + "/soot_kg_m3_s");
 		u.boils_k = has(x + "/boils_k") ? num(x + "/boils_k") : 0.0;
 		if (has(x + "/flame_speed")) {
 			u.speed_phi = at(x + "/flame_speed/phi").get<std::vector<double>>();
@@ -77,6 +84,17 @@ Data data_of(const std::string &flame_json, Read *read) {
 	};
 	o.methane = fuel("/field/fuels/methane");
 	o.ethanol = fuel("/field/fuels/ethanol");
+	// (Stage 535) the soot's checks, read into no rung's key: a change to them solves no burner's flame again (the checks'
+	// own are in their keys)
+	if (j.at("field").contains("soot_checks")) {
+		const nlohmann::json &c = j.at("field").at("soot_checks");
+		o.soot_check_bore_mm = c.at("bore_mm").get<double>();
+		o.steady_damp = c.at("damp_per_s").get<double>();
+		o.steady_mean = c.at("mean_per_s").get<double>();
+		for (const nlohmann::json &f : c.at("flames")) {
+			o.soot_checks.push_back(SootCheck{ f.at("ml_s").get<double>(), f.at("coflow_m_s").get<double>() });
+		}
+	}
 	o.bore_mm = num("/field/bunsen/bore_mm");
 	o.gas_ml_min = num("/field/bunsen/gas_ml_min");
 	o.least = num("/field/bunsen/least");

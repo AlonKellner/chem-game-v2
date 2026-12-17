@@ -560,18 +560,8 @@
 			]
 		},
 		"flame_soot": {
-			"bands": [
-				{
-					"centre_nm": 650,
-					"width_nm": 120,
-					"peak": 0.08
-				},
-				{
-					"centre_nm": 570,
-					"width_nm": 60,
-					"peak": 0.03
-				}
-			]
+			"energy": {"flame_soot.csv": 1.0},
+			"scale": 47.1
 		},
 		"flame_cone": {
 			"energy": {"flame_ch.csv": 1.0, "flame_co2.csv": 2.1},
