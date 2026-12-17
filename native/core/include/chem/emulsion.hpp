@@ -1,0 +1,59 @@
+#pragma once
+
+// Drops of one liquid in another that it does not mix with (GAME_SPEC §6 "Drops", Stage 560): the tension between the two
+// (Fowkes), the size a power breaks them to (Hinze), how fast a swarm of them rises or falls (Pilhofer and Mewes), and how
+// they merge (Henschke). What a column's drops are is its state (CellMeta::drop, CellMeta::drops); these are the laws, pure.
+
+#include "chem/quantity.hpp"
+
+namespace chem::emulsion {
+
+inline constexpr double HINZE = 0.725; // d = C (sigma / rho_c)^(3/5) eps^(-2/5)
+inline constexpr double TURNS = 60.0; // an e-fold of the drops' size every so many turns of an eddy as wide as the liquid
+inline constexpr double HAMAKER = 1e-20; // N m: any pair's
+inline constexpr double SWARM = 0.65, ASYMMETRY = 0.013; // a pair's own two, an alkane and water's (calibrated)
+inline constexpr double PACKED = 0.9; // the drops' share of the packing at the boundary they merge over
+
+// sigma_a + sigma_b - 2 sqrt(d_a d_b), N/m, each liquid's tension against its vapour and the dispersion part of it; nought at least
+double tension_between(double a, double dispersion_a, double b, double dispersion_b);
+
+// The two liquids, at their temperature, and the field they part in
+struct Pair {
+	double light_kg_m3 = 0.0, dense_kg_m3 = 0.0;
+	double light_pa_s = 0.0, dense_pa_s = 0.0;
+	double tension = 0.0; // N/m
+	double field = STANDARD_GRAVITY; // m/s^2
+	bool known() const { return light_kg_m3 > 0.0 && dense_kg_m3 > light_kg_m3 && light_pa_s > 0.0 && dense_pa_s > 0.0 && tension > 0.0 && field > 0.0; }
+};
+// sqrt(sigma / (drho g)), m: no drop is wider, and past it nothing is dispersed
+double capillary_m(const Pair &pair);
+// the size `watts_kg` breaks drops to, m; `rising`: the lighter liquid's, in the denser
+double broken_m(const Pair &pair, double watts_kg, bool rising);
+// the drops' size after `seconds` at that power in `volume_m3` of liquid, from `drop_m` (nought: not yet drops, the capillary
+// length); the same over one step as over many
+double stirred_m(const Pair &pair, double drop_m, double watts_kg, double volume_m3, double seconds, bool rising);
+// how fast the front of a swarm of drops `drop_m` across, `share` of its volume, leaves clear liquid behind it, m/s
+double front_m_s(const Pair &pair, double drop_m, double share, bool rising);
+// how long a drop takes to join its own liquid over the boundary, and one of its own size, s, under `packed_m` of drops
+struct Merging {
+	double boundary = 0.0, each_other = 0.0;
+};
+Merging merging_s(const Pair &pair, double drop_m, double packed_m, bool rising);
+
+inline constexpr double SCATTERED = 0.15; // drops over less of the boundary than this are parted
+
+// A layer of drops as it parts: what it holds of each liquid, its cross-section, its drops
+struct Batch {
+	double light_m3 = 0.0, dense_m3 = 0.0, area_m2 = 0.0;
+	double drop_m = 0.0, share = 0.0; // as the stirring left them: their size, and their share of the layer where the front has not come
+	double grown_m = 0.0; // their size in the packing under the boundary, where they merge (nought: as they were made)
+	bool rising = true; // the drops are the lighter liquid's
+};
+// After `seconds`: what has left it as clear liquid of each, and its packed drops' size. `done`: nothing of it is left dispersed
+struct Parted {
+	double light_m3 = 0.0, dense_m3 = 0.0, grown_m = 0.0;
+	bool done = false;
+};
+Parted part(const Pair &pair, const Batch &batch, double seconds);
+
+} // namespace chem::emulsion

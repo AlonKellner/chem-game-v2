@@ -787,3 +787,121 @@ TEST_CASE("field: stirred at twice standard gravity a column mixes as it does at
 	CHECK(ni_twice < ni_same);
 	CHECK(ni_deep < ni_twice);
 }
+
+namespace {
+
+// (Stage 560) 60 mL of water under `oil_mol` of dodecane, in the beaker's column, two layers
+Bench oil_on_water(double oil_mol) {
+	return beaker([&](World::Builder &b, const Bench &x) {
+		b.set_amount(x.top, builtin::dodecane, amount_of(oil_mol)).set_temperature(x.top, 293.15);
+		b.set_amount(x.layers[0], builtin::water, amount_of(3.32)).set_temperature(x.layers[0], 293.15);
+	});
+}
+
+// how many of the column's cells hold both liquids, more than the one dissolves of the other
+int cloudy(const Bench &b) {
+	int n = mol(b, b.top, builtin::dodecane) > 1e-5 && mol(b, b.top, builtin::water) > 1e-3 ? 1 : 0;
+	for (const CellId c : column(b)) {
+		n += mol(b, c, builtin::dodecane) > 1e-5 && mol(b, c, builtin::water) > 1e-3 ? 1 : 0;
+	}
+	return n;
+}
+
+double drop_of(const Bench &b) { return b.sim->world().meta(b.top).drop; }
+
+// the seconds it takes to part once the shaking has stopped
+double clears_in(Bench &b, int most) {
+	for (int s = 1; s <= most * 60; ++s) {
+		run(b, 1);
+		if (drop_of(b) == 0.0 && cloudy(b) == 0) {
+			return s / 60.0;
+		}
+	}
+	return -1.0;
+}
+
+} // namespace
+
+TEST_CASE("column: oil and water shaken are one cloudy layer of Hinze's drops, which part in time into two clear ones, the water under the oil, every quantum kept (Stage 560)") {
+	Bench b = oil_on_water(0.13); // some 30 mL
+	run(b, 30);
+	CHECK(cloudy(b) == 0);
+	CHECK(drop_of(b) == 0.0);
+	// shaken by hand, 10 W/kg, for six seconds
+	b.sim->world().set_stirring(b.top, 0.83);
+	run(b, 6 * 60);
+	CHECK(cloudy(b) == 1);
+	CHECK(mol(b, b.top, builtin::water) > 3.3); // (one layer)
+	CHECK(drop_of(b) > 6e-4);
+	CHECK(drop_of(b) < 1.6e-3);
+	CHECK(b.sim->world().meta(b.top).drops == doctest::Approx(0.33).epsilon(0.05));
+	b.sim->world().set_stirring(b.top, 0.0);
+	// a second on: clear water stands under it
+	run(b, 60);
+	CHECK(cloudy(b) == 1);
+	double under = 0.0;
+	for (const CellId c : column(b)) {
+		under += mol(b, c, builtin::dodecane) < 1e-5 ? mol(b, c, builtin::water) : 0.0;
+	}
+	CHECK(under > 0.1);
+	const double t = clears_in(b, 120);
+	INFO("parted in ", t + 1.0, " s");
+	CHECK(t > 2.0);
+	CHECK(t < 90.0);
+	run(b, 3);
+	CHECK(mol(b, b.top, builtin::dodecane) > 0.129); // the oil on top again, whole
+	CHECK(mol(b, b.top, builtin::water) < 1e-3);
+}
+
+TEST_CASE("column: a gentle stirrer disperses nothing, a harder shake parts later, water's drops sink through oil; M10 off, two liquids part at once (Stage 560)") {
+	Bench gentle = oil_on_water(0.13);
+	gentle.sim->world().set_stirring(gentle.top, 0.001);
+	run(gentle, 120);
+	CHECK(drop_of(gentle) == 0.0);
+	CHECK(cloudy(gentle) == 0);
+	double after[2];
+	for (const int hard : { 0, 1 }) {
+		Bench b = oil_on_water(0.13);
+		b.sim->world().set_stirring(b.top, hard ? 4.0 : 0.3);
+		run(b, 20 * 60);
+		b.sim->world().set_stirring(b.top, 0.0);
+		after[hard] = clears_in(b, 200);
+	}
+	INFO("parted in ", after[0], " s and ", after[1], " s");
+	CHECK(after[0] > 0.0);
+	CHECK(after[1] > 1.1 * after[0]);
+	Bench oily = oil_on_water(0.6); // some 136 mL of oil over 60 of water: the water in drops
+	oily.sim->world().set_stirring(oily.top, 2.0);
+	run(oily, 5 * 60);
+	CHECK(oily.sim->world().meta(oily.top).drops_sink);
+	oily.sim->world().set_stirring(oily.top, 0.0);
+	CHECK(clears_in(oily, 200) > 0.5);
+	run(oily, 3);
+	CHECK(mol(oily, oily.top, builtin::dodecane) > 0.599);
+	Bench ideal = oil_on_water(0.13);
+	REQUIRE(ideal.sim->world().set_ideal(ideal.top, ideal_bit(Ideal::Parting)) == Refusal::None);
+	ideal.sim->world().set_stirring(ideal.top, 0.83);
+	run(ideal, 60);
+	CHECK(drop_of(ideal) == 0.0);
+	CHECK(cloudy(ideal) == 0);
+}
+
+TEST_CASE("column: EM1 holds through an emulsion, and fires on drops that fill their layer, that are on a layer, that are packed smaller than made (Stage 560)") {
+	Bench b = oil_on_water(0.13);
+	b.sim->world().set_stirring(b.top, 0.83);
+	run(b, 60);
+	const StepTrace trace = b.sim->step();
+	CHECK(check_EM1(builtin_species(), trace).empty());
+	const auto top = static_cast<size_t>(b.top.index), layer = static_cast<size_t>(b.layers[0].index);
+	REQUIRE(trace.meta[top].drop > 0.0);
+	StepTrace full = trace;
+	full.meta[top].drops = 1.0;
+	CHECK(check_EM1(builtin_species(), full).size() == 1);
+	StepTrace below = trace;
+	below.meta[layer].drop = 1e-3;
+	below.meta[layer].drops = 0.3;
+	CHECK(check_EM1(builtin_species(), below).size() == 1);
+	StepTrace shrunk = trace;
+	shrunk.meta[top].grown = 0.5 * shrunk.meta[top].drop;
+	CHECK(check_EM1(builtin_species(), shrunk).size() == 1);
+}

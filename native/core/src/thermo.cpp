@@ -1,5 +1,7 @@
 #include "chem/thermo.hpp"
 
+#include "chem/emulsion.hpp"
+
 #include "excess.hpp"
 #include "thermo_detail.hpp"
 
@@ -1409,6 +1411,28 @@ double cell_liquid_tension(const SpeciesTable &table, const CellState &cell, dou
 		}
 	}
 	return sigma;
+}
+
+// (Stage 560) the dispersion part of a cell's liquid's tension, N/m: its liquids' by their volumes, as its tension
+static double cell_liquid_dispersion(const SpeciesTable &table, const CellState &cell, double temperature) {
+	const Groups g = groups_of(table, cell, false);
+	double total = 0.0, sum = 0.0;
+	for (int k = 0; k < MAX_LIQUIDS; ++k) {
+		if (!(g.mol[static_cast<size_t>(k)] > 0.0)) {
+			continue;
+		}
+		const LiquidDef *l = liquid_def(table, k);
+		const double own = l == nullptr ? table.solution().water_dispersion : l->dispersion;
+		const double volume = g.volume[static_cast<size_t>(k)], whole = liquid_tension(table, k, temperature);
+		total += volume;
+		sum += volume * (own > 0.0 ? std::min(own, whole) : whole);
+	}
+	return total > 0.0 ? sum / total : 0.0;
+}
+
+double tension_between(const SpeciesTable &table, const CellState &a, const CellState &b, double temperature) {
+	return emulsion::tension_between(cell_liquid_tension(table, a, temperature), cell_liquid_dispersion(table, a, temperature),
+			cell_liquid_tension(table, b, temperature), cell_liquid_dispersion(table, b, temperature));
 }
 
 double liquid_wetting(const SpeciesTable &table, int32_t liquid, double temperature) {

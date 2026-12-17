@@ -671,6 +671,9 @@ Record<SavedCell> make_cell_record() {
 	// (Stage 444, GAME_SPEC §6 "What is dissolved in a field") when a column was last mixed, the world's ticks: what its layers'
 	// profiles are aged from (a reading's, Simulation::profile); saved, not digested (the step reads none of it)
 	f.push_back(whole<C>("mixed", META(mixed_ticks)).when([](const C &c) { return c.meta.mixed_ticks != 0; }).not_digested().since(444));
+	// (Stage 560, GAME_SPEC §6 "Drops") a column's drops: a save with none saves and digests as before
+	f.push_back(tuple<C>("drops", { num<C>("size", META(drop)), num<C>("share", META(drops)), num<C>("packed", META(grown)) }).when([](const C &c) { return c.meta.drop > 0.0; }).since(560));
+	f.push_back(truth<C>("drops_sink", [](auto &x) -> auto & { return x.meta.drops_sink; }, "meta.drops_sink").since(560));
 	// (Stage 474, GAME_SPEC §6 "a profile keeps its field") when a column's field last moved, and the field its profiles formed
 	// in before it: what a reading's profile relaxes from; saved, not digested (the step reads none of it)
 	f.push_back(tuple<C>("field", { num<C>("surface", META(field)), num<C>("gradient", META(field_gradient)) })

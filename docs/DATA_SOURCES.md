@@ -4390,20 +4390,21 @@ its table 1; the times and speeds read here off the points of its figure 8a, to 
 | Run | height, m | drops, µm | their share | fronts meet, s | the model, s | lower front, mm/s | the model |
 |---|---|---|---|---|---|---|---|
 | I | 0.457 | 847 | 0.3 | 100 | 108 | | |
-| II | 0.686 | 847 | 0.3 | 140 | 142 | | |
-| III | 0.915 | 847 | 0.3 | 185 | 173 | 8.0 | 8.6 |
-| IV | 0.915 | 847 | 0.4 | 245 | 214 | 4.7 | 5.8 |
-| V | 0.915 | 680 | 0.5 | 275 | 274 | 1.9 | 2.3 |
-| VI | 0.915 | 710 | 0.6 | 305 | 344 | 1.55 | 1.2 |
+| II | 0.686 | 847 | 0.3 | 140 | 140 | | |
+| III | 0.915 | 847 | 0.3 | 185 | 170 | 8.0 | 8.6 |
+| IV | 0.915 | 847 | 0.4 | 245 | 210 | 4.7 | 5.8 |
+| V | 0.915 | 680 | 0.5 | 275 | 272 | 1.9 | 2.3 |
+| VI | 0.915 | 710 | 0.6 | 305 | 348 | 1.55 | 1.2 |
 
-**C_h = 0.65, r_V* = 0.0115** (calibrated): the times within 9 % (root mean square), the fronts 20 %. **Medium confidence** for an
+**C_h = 0.65, r_V* = 0.013** (calibrated): the times within 10 % (root mean square), the fronts 20 %. **Medium confidence** for an
 alkane and water, the pairs here.
 
 **Another system, not fitted.** D. Leleu's thesis (Université de Liège, 2025, orbi.uliege.be/handle/2268/333687): hexane in water
 and ethylene glycol (Δρ 393 to 395 kg/m³, 3.0 to 3.3 mPa s, 22 mN/m), drops of 265 to 391 µm, a cell 18.5 cm deep, clear in 68,
-72, 73, 71, 98 and 98 s. The model at r_V* = 0.0115 is slow by three; at 0.03 it is within 35 %: r_V* is a system's own, and a pair
+72, 73, 71, 98 and 98 s. The model at r_V* = 0.013 is slow by about three; at 0.03 it is within 35 %: r_V* is a system's own, and a pair
 of liquids with a soap or an alcohol would want its own. Its shaken bottles (paraffin oil, 420 a minute) are dispersed from some
-5 s on and take the same time to part past 15 s: an e-fold every **30** strokes (calibrated). **Low confidence.**
+5 s on and take the same time to part past 15 s, its stirred cell (0.8 L) the same: an e-fold every **60** turns of an eddy as wide as
+the liquid, 12 s in that cell at 1 W/kg and 4 s in 100 mL shaken at 10 W/kg (calibrated). **Low confidence.**
 
 **A shake.** A. Deicke and R. Süverkrüp, *Eur. J. Pharm. Biopharm.* 48, 225 (1999), 79 people shaking a bottle of 5 or 100 mL: peak
 accelerations of 20 to 80 m/s² (its abstract as ScienceDirect shows it; the paper was not read). The key's shake is 4 a second,
