@@ -261,6 +261,18 @@
 			"error": "0.015 J of a liquid's turning, against the joules a minute of stirring adds"
 		},
 		{
+			"id": "a_set_at_its_mean_band",
+			"about": "model",
+			"touches": [
+				[
+					"phase:solid",
+					"phase:liquid"
+				]
+			],
+			"text": "Floating and banding (Stage 485): a vessel's sinking solids settle as one set and its rising ones as another; a set whose solids band at several interfaces rests at their mean, by volume; a lump rests at once at its band, its fall or rise through the liquid not drawn; a solid lighter than its layer's liquid rests at that layer's top",
+			"error": "Two powders of different densities sinking to two interfaces settle at one mean front and one bed between them; a 4 mm bead falls through 10 cm of water in a few seconds, here at once"
+		},
+		{
 			"id": "grains_settle_at",
 			"about": "model",
 			"touches": [
@@ -269,8 +281,8 @@
 					"phase:liquid"
 				]
 			],
-			"text": "Grains settle at Ferguson and Church's speed (Stokes' where it is slow), through their liquid's viscosity at its temperature (Stage 316; Stokes' through water's at 20 °C before it); a vessel's solids settle at their volume's mean speed, what lies not among them (Stage 500)",
-			"error": "Ferguson and Church's drag is fitted to natural sands (C2 1.0 for smooth grains): within some 10 % of a sphere's fall to a Reynolds number of 1000; a cloud's grains of two sizes settle as one, at their mean"
+			"text": "Grains settle at Ferguson and Church's speed (Stokes' where it is slow), through their liquid's viscosity at its temperature (Stage 316; Stokes' through water's at 20 °C before it); each size of them by itself where they do not clump (Stage 513), a size's solids in a narrowing vessel over the widest section they fill, what lands on its wall sliding to the bed at once (Stage 522)",
+			"error": "Ferguson and Church's drag is fitted to natural sands (C2 1.0 for smooth grains): within some 10 % of a sphere's fall to a Reynolds number of 1000; each size is slowed by all the solids there are, which runs fast for a crowded mixture; no grain takes time to slide down a wall, and no tilted tube clears faster"
 		},
 		{
 			"id": "flocs",
@@ -281,7 +293,7 @@
 					"phase:liquid"
 				]
 			],
-			"text": "A precipitate is born held up through its liquid, and its fine grains clump into one floc size a vessel: fractal (D 2.2), grown by Smoluchowski's three rates for like flocs to a cap of the shear (0.995 mm up to 30 s⁻¹) or of a gel; crowded, they settle together, hindered (Richardson and Zaki) or as their network drains (Kozeny and Carman), onto a sludge at their gel point that packs as it drains; a vessel's suspension is Kynch's three zones in its one liquid cell, a clear top, a cloud at one share and a bed, their fronts moving at the shocks' speeds, and a stirrer lifts what its work pays for at the mixing efficiency (Stage 316)",
+			"text": "A precipitate is born held up through its liquid, and its fine grains clump into one floc size a vessel: fractal (D 2.2), grown by Smoluchowski's three rates for like flocs to a cap of the shear (0.995 mm up to 30 s⁻¹) or of a gel; crowded, they settle together, hindered (Richardson and Zaki) or as their network drains (Kozeny and Carman), onto a sludge at their gel point that packs as it drains; a vessel's suspension is Kynch's three zones in its one liquid cell, a clear top, a cloud at one share and a bed, their fronts moving at the shocks' speeds (Stage 513: grains that fall alone a front a size, every one hindered by all there are, over the vessel's mean section), and a stirrer lifts what its work pays for at the mixing efficiency (Stage 316)",
 			"error": "Real flocs span a range of sizes and the large sweep the small (here one size, like meeting like); the cloud has one share from the bed to its top (no profile inside it: Kynch's rarefaction under it, a blurred top), and each deposit in its bed one share (the mean of a sludge packed more deeply than at its top; Stage 500: each its own); the solids' weight settling within one cell is not booked (Stage 426 books what crosses between cells: a precipitate's settling, some microjoules); a few grains are a lump that lies at once; a filter cake keeps its pores' liquor; the sludge's bulk is drawn but the lab reads its solids as a heap's; D and the cap are calibrated together to one measurement, Guerra et al.'s iron(III) hydroxide flocs at 1.42 mm/s, and other solids' flocs may fall at half or twice that (docs/TDD_316_FLOCS.md)"
 		},
 		{
@@ -371,6 +383,19 @@
 			],
 			"text": "Iodine (Stage 382): its crystals and its vapour ideal, each with a constant heat capacity (NIST-JANAF's at 25 C); the crystals equal spheres giving their vapour as it diffuses from each through still air (Maxwell's law), their surface's own step with a sticking coefficient of one; the cell's gas one mixture, as rich at the crystals as at the mouth; no liquid iodine and no iodine in water",
 			"error": "Its vapour pressure within 0.5 % of JANAF's from 25 to 77 C and 3 % of the triple point's 12.07 kPa; real crystals, flat and clumped, a share slower or faster than spheres of their mass, and stirred or warm air faster than still; crystals heated past 113.6 C stay crystals; crystals in water neither dissolve (0.33 g/L) nor give the water a colour"
+		},
+		{
+			"id": "phases_made",
+			"about": "model",
+			"touches": [
+				"species:cyclohexane",
+				"species:dodecane",
+				"species:ethanol",
+				"species:acetone",
+				"species:mercury"
+			],
+			"text": "A liquid's solid that no row lists is made from its melting point and heat of fusion (Stage 532): one solid form, a constant heat capacity (Kopp's sum where none was read), a density of 1.12 of the liquid's where none was read; a liquid whose supercooling was not read supercools by dodecane's share of its melting point (1.1 %); it freezes as ice does, a mush of 100 µm grains, white; a solid does not melt to a liquid the table lacks (iodine, the metals)",
+			"error": "The melting point and heat of fusion are the measured ones, so a mixture's freezing point is as good as its activities; a solid's volume within some 6 % and its heat capacity some 10 to 20 % off; a first crystal some kelvins early or late: real ones depend on the glass and the dust; cyclohexane's change of crystal form at -87 C is not made"
 		},
 		{
 			"id": "cold_wall_deposits",
@@ -707,7 +732,7 @@
 			"touches": [
 				"species:ice"
 			],
-			"text": "Ice (Stage 71): its growth into a supercooled liquid a mush of 100 µm grains, not dendrites; a floating solid drawn as a sediment on the floor and counted whole in its vessel; no sublimation; no hydrohalite; (Stage 341) Pitzer's parameters below 0 °C as their fit over 0 to 100 °C extends; (Stage 490) its pieces melting at rest by the heat each takes from its own share of the liquid, a sphere in a concentric sphere",
+			"text": "Ice (Stage 71): its growth into a supercooled liquid a mush of 100 µm grains, not dendrites; a floating solid drawn as a sediment on the floor and counted whole in its vessel; (Stage 532) its vapour given off as it diffuses from each piece through still air, and none from a piece wet with its own melt, however little (the melt evaporates); no hydrohalite; (Stage 341) Pitzer's parameters below 0 °C as their fit over 0 to 100 °C extends; (Stage 490) its pieces melting at rest by the heat each takes from its own share of the liquid, a sphere in a concentric sphere",
 			"error": "A tube's recalescence takes seconds where a dendrite's takes less; a brim-full glass with ice spills 9 % of the ice's volume more than it would; ice and salt meet at −26 °C, not −21.1 (with no hydrohalite, the anhydrous salt's own eutectic, near 6 mol/kg); sodium chloride's freezing points 1 % off to 2 mol/kg, 1.4 % at 4 (Stage 341; 3 % and 9 % before); pieces that touch, and the water's natural convection about them, are not counted"
 		},
 		{
@@ -716,8 +741,8 @@
 			"touches": [
 				"phase:solid"
 			],
-			"text": "Particles of a solid are equal spheres, counted per cell",
-			"error": "No size distribution; crystals do not move with a liquid that is poured off. Stage 66: a seed's fragments share its mass at once (a 2 mm seed and its first thousand 6 µm fragments are a thousand crystals of 0.2 mm), so a bred crop's area is overstated at first and the seed itself is not seen apart; the calibrated breeding rate takes it in"
+			"text": "A solid's grains are spheres, of eight sizes at most in a cell (Stage 509); a solid that forms by a fast equilibrium, and one that grows as a mush (ice), is of one size",
+			"error": "A crystal's shape and its faces' own rates are not kept; grains neither break nor grow together, and fine ones do not go to feed coarse ones (Ostwald ripening by curvature: under a micrometre); past eight sizes two neighbours are one, the area within a per cent"
 		},
 		{
 			"id": "crystal_nucleus_one",
@@ -945,7 +970,8 @@
 			],
 			"text": "A Bunsen burns methane, as it comes, to carbon dioxide and steam (Stage 514): a share of its burnt gas's heat goes into what stands over it by one law, a stagnation point's coefficient falling along its floor and sides, calibrated to one measured pot; its valve opens its gas, and its collar the share of the air its gas draws in (Stage 523), the same whatever the gas",
 			"error": "Natural gas is taken as methane alone; what a low flame gives a pot is over-read by some 7 % of its heat and a full one's under-read by some 5 %; all of it enters the glass at the lowest ring, where a real flame heats the sides too; no gauze's own heat; a flame always burns whole (no carbon monoxide), however little air is left in the room's share of it; struck back, its barrel stands at the room's temperature however long it burns there, and its air is what it was; it lifts off nowhere short of going out (Stage 531); its hottest place over the inner cone is not followed, only how wide and how fast its burnt gas comes; a weaker burner (a bench's gas_ml_min) is drawn as large as a Bunsen's"
-		},		{
+		},
+		{
 			"id": "flame_soot",
 			"about": "model",
 			"touches": [
@@ -954,7 +980,6 @@
 			"text": "A yellow flame's soot goes to the glass over it as its heat does (Stage 538): drawn down the gas's fall in temperature, its share of the gas as that flame is solved under a wide flat floor, and laid on each ring of the glass's outside as carbon of the gas burned",
 			"error": "The share of soot in a methane flame is good to some third (Stage 535), and is that under a floor wider than the glass; the sides take the floor's share at the same distance from the middle; a gauze catches none of it; only a vessel of glassware over a Bunsen takes it, not a spirit burner's, a rod or a loop; it does not slow the heat or change what the glass radiates; nothing burns it off the glass yet"
 		},
-
 		{
 			"id": "balloon_seen_only",
 			"about": "picture",
@@ -1019,7 +1044,8 @@
 			"about": "model",
 			"touches": [
 				"glassware:test_tube",
-				"glassware:centrifuge_tube"
+				"glassware:centrifuge_tube",
+				"glassware:ultracentrifuge_tube"
 			],
 			"text": "A tube stands on the bench's squares by itself (Stage 85); a rack holds one where it is loaded (Stage 423)",
 			"error": "A round- or cone-floored tube stands upright on the bench out of a rack, where a real one falls over"
@@ -1037,10 +1063,29 @@
 			"id": "centrifuge_swing_bucket",
 			"about": "model",
 			"touches": [
-				"kind:centrifuge"
+				"kind:centrifuge",
+				"kind:ultracentrifuge"
 			],
 			"text": "A centrifuge is a swing-out rotor alone (Stage 468): each bucket hangs at once along the resultant of g and omega^2 r at its tube's middle (no swing of its own); its field along the tube's axis, linear in depth, at the step's mean omega^2; no Coriolis or Euler force (its ramps stir nothing); its imbalance's thresholds, its trip on the way up and its unbraked coast are designs, the maker states none",
 			"error": "The field points out from the axis: across a tube's 1.7 cm its direction turns some 3° either side of the tube's axis (its size by 0.2 %), so a real tube's grains drift onto its wall and slide down it, here none; a fast ramp's swirl can lift a soft pellet that here stays packed"
+		},
+		{
+			"id": "ultracentrifuge_chamber",
+			"about": "model",
+			"touches": [
+				"kind:ultracentrifuge"
+			],
+			"text": "An ultracentrifuge (Stage 508): its chamber's vacuum is there as soon as a tube is in it, its temperature its bench's and never changed; a tube's heat goes to the chamber at 0.05 W/K; the limits of its balance and its coast down are designs; its tube is taken as glass, where the maker's are clear plastics; its rotor never breaks: past its rated speed, or with a salt's crystals at a tube's foot, it warns at most",
+			"error": "A real chamber takes some minutes to evacuate and to come to its temperature; crystals at a tube's foot, 4 g/cm3, can break a rotor (its maker's own warning), here they only lie there; light bends and reflects on the tube's wall as on glass (n 1.47), where a polypropylene or polycarbonate tube's is 1.49 or 1.58"
+		},
+		{
+			"id": "gradient_compressed_little",
+			"about": "model",
+			"touches": [
+				"kind:ultracentrifuge"
+			],
+			"text": "A gradient under an ultracentrifuge's pressure (Stage 508, some 1000 atm at a tube's foot): each layer's volume stands at its top's pressure, not at its own depth's, the salt's own compression against its solution's is left out of its potential, and a column is at most 32 layers, a band placed inside one by a straight line between its neighbours' densities",
+			"error": "A real gradient's density rises 8 to 11 % faster than its salt's alone, its liquid squeezed, and a real salt's lies some 3 % flatter at the foot; against the maker's curves a tube at rest is within 0.008 g/cm3, a band within a fraction of a millimetre of where its density is"
 		},
 		{
 			"id": "centrifuge_windage",

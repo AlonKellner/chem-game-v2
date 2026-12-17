@@ -93,7 +93,8 @@ Violations check_C9(const Totals &start, const Totals &supplied, const Totals &r
 // to the lower (Stage 28).
 Violations check_T1(const SpeciesTable &table, const StepTrace &trace);
 // T2. The world's entropy does not decrease: the sum over the cells that
-// changed of (S_after - S_before) >= -(1e-9 J/K + 4e-16 * the sum of their |S|),
+// changed of (S_after - S_before), with what its columns gave up to lift their own weight as they
+// warmed (Weighed::lift, Stage 508), >= -(1e-9 J/K + 4e-16 * the sum of their |S|),
 // the bound of the float64 rounding in the sum.
 Violations check_T2(const SpeciesTable &table, const StepTrace &trace);
 // T3. Every cell has a temperature: thermodynamic data for every species it
@@ -108,6 +109,9 @@ Violations check_X2(const SpeciesTable &table, const StepTrace &trace);
 // cell's ionic strength after a step is within it, or no further past it than before, to a part in a million (a
 // quantum's rounding at its edge).
 Violations check_X3(const SpeciesTable &table, const StepTrace &trace);
+// X4 (Stage 509, GAME_SPEC §9 Sizes). A solid's sizes come to it: each class of so many grains of so much, more than none;
+// two or more, the widest first; their counts its particles, exactly, their quanta its amount to a part in 1e9.
+Violations check_X4(const SpeciesTable &table, const StepTrace &trace);
 // S1. No NaN or infinity: every temperature and entropy of the trace is finite.
 Violations check_S1(const SpeciesTable &table, const StepTrace &trace);
 
@@ -199,6 +203,14 @@ Violations check_SD2(const SpeciesTable &table, const StepTrace &trace);
 // was left (held_ticks), no later than the step's end; a held field is above nought, its age at least nought. It fires on a
 // field moved in the future and on a held field's age under nought
 Violations check_SD3(const SpeciesTable &table, const StepTrace &trace);
+// (Stage 485, GAME_SPEC §6 "Floating and banding") FL1: a column's solids lie at their bands. Each solid of a cell
+// of a column, with the cell under it holding liquid, is lighter than that liquid and lies in liquid (else it sinks
+// through); with the cell over it holding liquid as its own does, it is no lighter than that liquid (else it floats up
+// into it): the liquid under each solid denser than it, over it lighter. Densities are the kernel's (liquid_density at
+// the cell's temperature, a solid's molar mass over its molar volume). A convergence check (SD1's kind), on a world's
+// state: the gates hold a column settled by stratify to it; a column whose lower liquid is the lighter overturns
+// first and is passed over
+Violations check_FL1(const SpeciesTable &table, const World &world, CellId top);
 // (Stage 88) W2: work between cells (LedgerEntry::work) is energy alone along a sealed vessel's column, to or from a
 // layer that stands at its pressure
 Violations check_W2(const SpeciesTable &table, const StepTrace &trace);

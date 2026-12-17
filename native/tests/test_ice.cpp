@@ -118,6 +118,40 @@ std::pair<double, double> first_ice(TestTube &t) {
 
 } // namespace
 
+TEST_CASE("ice: pressed, it melts colder, as Clapeyron has it: T (v_water - v_ice) / L, 0.0075 K an atmosphere; no rule for it (Stage 532)") {
+	const SpeciesTable &table = builtin_species();
+	CellState state;
+	state.amount.assign(static_cast<size_t>(table.species_count()), 0);
+	state.particles.assign(static_cast<size_t>(table.species_count()), 0);
+	state.amount[static_cast<size_t>(builtin::water.index)] = mol(1.0).quanta;
+	// where ice and water have one potential, the vessel `over` the room's pressure (Pa)
+	const auto melts_at = [&](double over) {
+		CellMeta layer;
+		layer.layer = true;
+		layer.pressed = true;
+		layer.over = over;
+		double lo = 265.0, hi = 275.0;
+		for (int i = 0; i < 60; ++i) {
+			const double mid = 0.5 * (lo + hi);
+			bool defined = false;
+			const double a = affinity(table, state, freezing().terms(), mid, defined, &layer);
+			REQUIRE(defined);
+			(a > 0.0 ? lo : hi) = mid;
+		}
+		return 0.5 * (lo + hi);
+	};
+	const double at_room = melts_at(0.0);
+	CHECK(at_room == doctest::Approx(273.1525).epsilon(1e-6)); // (IAPWS R10-06, at one atmosphere)
+	const double water_m3 = molar_volume_at(table, table.species(builtin::water), at_room);
+	const double ice_m3 = molar_volume_at(table, table.species(builtin::ice), at_room);
+	const double clapeyron = at_room * (water_m3 - ice_m3) / 6006.8; // K/Pa (the heat of fusion IAPWS R10-06's)
+	CHECK(clapeyron * P_ATMOSPHERE == doctest::Approx(-0.0075).epsilon(0.02));
+	for (const double atm : { 1.0, 10.0, 50.0 }) {
+		INFO(atm, " atm over the room's");
+		CHECK(melts_at(atm * P_ATMOSPHERE) - at_room == doctest::Approx(clapeyron * atm * P_ATMOSPHERE).epsilon(0.02));
+	}
+}
+
 TEST_CASE("measured: water freezes at IAPWS's point with its heat of fusion, ice its entropy there (Stage 71)") {
 	// IAPWS R10-06(2009), Table 6 and section 5: 273.152519 K at 101 325 Pa, 333.427 kJ/kg (6.0068 kJ/mol) with the
 	// liquid's (IAPWS-95, NIST WebBook); ice's absolute entropy at it, 41.36 J/(mol K)

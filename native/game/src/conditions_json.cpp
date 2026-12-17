@@ -194,6 +194,8 @@ bool CondReader::cond(const json &j, Cond &c) {
 			ok = flag(v, "stirred", c.stirred);
 		} else if (key == "spinning") { // (Stage 468)
 			ok = flag(v, "spinning", c.spinning);
+		} else if (key == "turning") { // (Stage 522)
+			ok = flag(v, "turning", c.turning);
 		} else if (key == "lit") { // (Stage 124)
 			ok = flag(v, "lit", c.lit);
 		} else if (key == "capped") { // (Stage 101)
@@ -352,7 +354,7 @@ bool CondReader::cond(const json &j, Cond &c) {
 			return fail("a quantity names no \"item\"");
 		}
 	}
-	const bool per_item = c.place || c.on || c.under || c.drains_to || c.stands_in || c.submitted || c.slot || c.stirred || c.spinning || c.lit || c.caught_up || c.burst || c.valve_at_least || c.valve_at_most || c.collar_at_least || c.collar_at_most || c.above_c || c.below_c ||
+	const bool per_item = c.place || c.on || c.under || c.drains_to || c.stands_in || c.submitted || c.slot || c.stirred || c.spinning || c.turning || c.lit || c.caught_up || c.burst || c.valve_at_least || c.valve_at_most || c.collar_at_least || c.collar_at_most || c.above_c || c.below_c ||
 			c.liquid_above_ml || c.liquid_below_ml || !c.species.empty() || c.holds_only;
 	if (per_item && c.item.empty()) {
 		return fail("a condition on an item names no \"item\"");

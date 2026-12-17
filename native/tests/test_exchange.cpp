@@ -291,7 +291,7 @@ TEST_CASE("exchange: magnesium hot under an open mouth burns the oxygen the mout
 		for (int k = 0; k < static_cast<int>(std::lround(seconds / step)); ++k) {
 			const StepTrace trace = sim.step();
 			const Violations broken = check_E1(builtin_species(), trace);
-			REQUIRE_MESSAGE(broken.empty(), broken[0]);
+			REQUIRE_MESSAGE(broken.empty(), (broken.empty() ? std::string() : broken[0]));
 			for (const Exchanged &x : trace.exchanged) {
 				if (x.species == builtin::oxygen) {
 					share = static_cast<double>(x.moved) * MOL_PER_QUANTUM / step / (P_ATMOSPHERE / (GAS_CONSTANT * 0.5 * (1600.0 + 293.15)) * Q * 0.21);

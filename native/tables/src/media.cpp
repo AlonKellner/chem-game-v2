@@ -348,6 +348,24 @@ chem::optics::MediaDef read_media(const Files &files, const TableSet &set) {
 		}
 		of.index_density = m.value("density_g_cm3", 0.0);
 	}
+	// (Stage 532) a solid this set made of a liquid, with no medium of its own: a metal's reflects as its liquid does at
+	// normal incidence (Fresnel), any other's is white grains ("frozen"; a colourless liquid's crystals scatter all they get)
+	for (size_t i = 0; i < species.size(); ++i) {
+		MediaDef::Species &of = def.species[i];
+		if (species[i].made_from < 0 || species[i].phase->phase != chem::Phase::Solid || of.kind != chem::optics::Kind::None) {
+			continue;
+		}
+		const MediaDef::Species &liquid = def.species[static_cast<size_t>(species[i].made_from)];
+		std::vector<double> values(401, media.contains("frozen") ? media.at("frozen").at("base").get<double>() : 0.5);
+		if (liquid.extinction >= 0) {
+			const auto &n = def.spectra[static_cast<size_t>(liquid.index)], &k = def.spectra[static_cast<size_t>(liquid.extinction)];
+			for (size_t w = 0; w < values.size(); ++w) {
+				values[w] = ((n[w] - 1.0) * (n[w] - 1.0) + k[w] * k[w]) / ((n[w] + 1.0) * (n[w] + 1.0) + k[w] * k[w]);
+			}
+		}
+		of.spectrum = add(def, values);
+		of.kind = chem::optics::Kind::Reflect;
+	}
 	// (Stage 460) a solute's molar refraction at the sodium D line, cm3/mol (Lorentz-Lorenz): what it adds to a solution's
 	// index; a species, dissolved
 	const json refraction_entries = media.value("refractions", json::object());

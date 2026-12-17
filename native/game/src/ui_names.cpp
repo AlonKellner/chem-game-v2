@@ -275,6 +275,18 @@ auto Ui::Impl::name_at(float x, float y, std::string_view begun) const -> std::s
 	// where it is in the room (the view's inverse), for a room's names
 	float rx = x, ry = y;
 	to_layout(rx, ry); // (Stage 290: a panel's point as it is)
+	if (drag >= 0 && carried == id(drag)) {
+		// (Stage 508) an empty pipette in hand, its tip in a vessel's liquid: the height it draws at, as `locate` puts the
+		// hand there (but where the hand is at the vessel's own place: that name puts it there too)
+		const Rect held = rect(drag);
+		const float tip_x = rx - grab_x + held.w / 2, tip_y = ry - grab_y + held.h;
+		const int in = tip_in(drag, tip_x, tip_y);
+		const std::optional<double> mm = tip_mm(drag, in, tip_y);
+		float ox = 0.0f, oy = 0.0f;
+		if (mm && !(locate_area("item:" + id(in), ox, oy, nullptr) && chem::portable::hypot(static_cast<double>(ox - x), static_cast<double>(oy - y)) <= 3.0)) {
+			return "depth:" + id(in) + ":" + text_of("%.0f", *mm);
+		}
+	}
 	std::vector<std::string> names = names_now();
 	// the bench's square under it (or the open circuit's), and a tubing's point while one is laid
 	if (rx >= BENCH.x && ry >= BENCH.y) {

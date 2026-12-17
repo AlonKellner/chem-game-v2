@@ -306,7 +306,8 @@ layers:
 - **What moves.** Pictures move; digests do not.
 - **What it lifts:** `picture_liquids_that`.
 
-**T-SEP-10, the ultracentrifuge.**
+**T-SEP-10, the ultracentrifuge.** Part 1 is Stage 508 (`docs/TDD_508_ULTRACENTRIFUGE.md`): the rotor, caesium chloride,
+`isopycnic`. Part 2: the scan, the protein and the two sedimentation experiments.
 - **The rotor.** A second row, about 100,000 g, in vacuum, refrigerated.
 - **The scan.** Absorbance and interference against radius, read by the device.
 - **Data:**
@@ -333,6 +334,7 @@ layers:
   - `size_by_settling`: a size distribution from turbidity against time;
   - `batch_settling`: the settling curve at several loadings;
   - `spin_law`: clearing time against ω²r.
+- **Built:** Stages 509, 513 and 522.
 
 **T-SEP-13, two liquids part in time.**
 - **The dispersed phase.** A two-liquid cell keeps it, and its drops cross interfaces by the Kynch flux, on 316's

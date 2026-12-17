@@ -153,7 +153,7 @@ T-EXP-2 (`chem-screen/1`) and T-ED-6 (saves by id).
 
 ## Open
 
-- **A save on other reactions** is refused. Laying its lists by reaction in another table's order (the remainders,
+- (Met by Stage 544: a save on other reactions is matched by their ids and opens.) **A save on other reactions** is refused. Laying its lists by reaction in another table's order (the remainders,
   the flows, the tallies, by the ids in its head) is for when a bench or a pack brings reactions of its own (T-ED-6).
 
 - **The digest made from the records** comes in T-LAB-2, as a digest by revision. `carried`'s keys, which hold a

@@ -594,14 +594,13 @@ bool unkept_turn(ivec2 at) {
 // (Stage 464) pixels whose own record's rays moved: at most MOVED_A_FRAME of them traced again a frame (some 2 ms of the
 // full pass on the M3 Pro, 0.45 us each), by how many there were the frame before (the totals' fourth pair), and each
 // at least one frame in MOVED_STRIDE_MOST: what one shows is at most three frames behind
-const uint MOVED_A_FRAME = 4096u;
 const uint MOVED_STRIDE_MOST = 4u;
 // (Stage 495: `after`, the stride of the colouring's turn the pixel has just had (1: none). Its turns here are counted
 // among those: the two strides neither multiply nor fall out of step with each other)
 bool moved_turn(ivec2 at, uint after, uint before) {
-	uint stride = clamp((ask_buffer.total[12] + MOVED_A_FRAME - 1u) / MOVED_A_FRAME, 1u, MOVED_STRIDE_MOST);
+	uint stride = clamp((ask_buffer.total[12] + uint(MOVED_A_FRAME) - 1u) / uint(MOVED_A_FRAME), 1u, MOVED_STRIDE_MOST);
 	// (Stage 518) and where the count kept says few, the first frame of many: past a frame's share of them, in turns
-	stride = before >= MOVED_A_FRAME ? MOVED_STRIDE_MOST : stride;
+	stride = before >= uint(MOVED_A_FRAME) ? MOVED_STRIDE_MOST : stride;
 	return after <= 1u ? turn_of(at, stride) : turn_at(at, (stride + after - 1u) / after, uint(params.frame) / after);
 }
 // (Stage 511) A view come to rest (a zoom, a pan): every pixel read by its own rays has its light carried from where it
@@ -888,9 +887,28 @@ void main() {
 	// bubbles drawn at the frame's phase. Measured: 60 ns a pixel coloured, a hundredth of it one that waits with its
 	// whole group (the tubes in their bath seen six times closer: 237,000 a frame).
 	uint colour_every = 1u;
-	if (OPTICS_COLOUR_TURNS != 0 && !waits && going_on && colour_waits(q, s.key)) {
-		atomicAdd(ask_buffer.total[10 - params.parity], 1u);
-		colour_every = uint(colour_stride(float(ask_buffer.total[11]), params.rays));
+	int waits_for = !waits && going_on && (OPTICS_COLOUR_TURNS != 0 || OPTICS_MOVED_TURNS > 1) ? record_waits(q, s.key) : 0;
+	// (Stage 537) One whose own record holds no more is traced again on its tile's turn, found before its lean step, which
+	// could only miss (345,000 of a beaker's seen sixteen times closer, stepped at every frame to be told to wait: 9 ms of
+	// them); the stride by how many there are (moved_stride), as the colouring's a power of two and eight at most. The rest
+	// wait as they are, their bubbles drawn at the frame's phase.
+	bool moved_told = false;
+	if (OPTICS_MOVED_TURNS > 1 && waits_for == 2) {
+		uint before = atomicAdd(ask_buffer.total[8 - params.parity], 1u);
+		moved_told = true;
+		if (!colour_turn(p, params.frame, moved_stride(float(ask_buffer.total[12]), float(before)))) {
+			if (!(bubble_moved && s.anim.w > 0.5)) {
+				return;
+			}
+			waits = true;
+		} else if (params.rect < RECTS_MOST) {
+			lean_leave(at); // (its beam is to be traced, as an arrived one's)
+			return;
+		}
+	}
+	if (OPTICS_COLOUR_TURNS != 0 && waits_for == 1) {
+		uint before = atomicAdd(ask_buffer.total[10 - params.parity], 1u);
+		colour_every = uint(OPTICS_FIRST_TURNS != 0 ? colour_stride_past(float(ask_buffer.total[11]), params.rays, float(before)) : colour_stride(float(ask_buffer.total[11]), params.rays));
 		if (!colour_turn(p, params.frame, float(colour_every))) {
 			if (!(bubble_moved && s.anim.w > 0.5)) {
 				return;
@@ -925,7 +943,7 @@ void main() {
 	// they are, what they show a frame or a few behind. The rays' budget does not set their share: the governor held it
 	// at its ceiling, its cuts to half buying nothing (Stage 464's A/B). Not a history starting again, a new exposure, a
 	// pixel newly covered (its record another's) nor a sensor's display: those are stepped at once.
-	if (OPTICS_MOVED_TURNS != 0 && lean_missed && record_moved && going_on) {
+	if (OPTICS_MOVED_TURNS != 0 && lean_missed && record_moved && going_on && !moved_told) { // (Stage 537: found by the step alone: a branch's light)
 		uint before = atomicAdd(ask_buffer.total[8 - params.parity], 1u);
 		if (!moved_turn(at, colour_every, before)) {
 			if (pending_now >= 0) {
@@ -1156,7 +1174,8 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why, 
 						(std::getenv("LAB_MEMBERS_BENT") != nullptr ? godot::String("#define OPTICS_MEMBERS_ASKED ") + godot::String(std::getenv("LAB_MEMBERS_BENT")) + godot::String("\n") : godot::String()) +
 						godot::String("#define OPTICS_FULL_SPREAD ") + godot::String(std::getenv("LAB_FULL_SPREAD") != nullptr ? std::getenv("LAB_FULL_SPREAD") : "1") + godot::String("\n") +
 						godot::String("#define OPTICS_ARRIVED_TURNS ") + godot::String(std::getenv("LAB_ARRIVED_TURNS") != nullptr ? std::getenv("LAB_ARRIVED_TURNS") : "1") + godot::String("\n") + // (Stage 511: LAB_ARRIVED_TURNS=0, for timing)
-						godot::String("#define OPTICS_MOVED_TURNS ") + godot::String(std::getenv("LAB_MOVED_TURNS") != nullptr ? std::getenv("LAB_MOVED_TURNS") : "1") + godot::String("\n") + // (Stage 464: 0, for timing: none)
+						godot::String("#define OPTICS_MOVED_TURNS ") + godot::String(std::getenv("LAB_MOVED_TURNS") != nullptr ? std::getenv("LAB_MOVED_TURNS") : "2") + godot::String("\n") + // (Stage 464: 0, for timing: none; Stage 537: 1, as they were, after their lean step)
+						godot::String("#define OPTICS_FIRST_TURNS ") + godot::String(std::getenv("LAB_FIRST_TURNS") != nullptr ? std::getenv("LAB_FIRST_TURNS") : "1") + godot::String("\n") + // (Stage 534: 0, for timing: a change after a quiet time coloured in one frame)
 						godot::String("#define OPTICS_COLOUR_TURNS ") + godot::String(std::getenv("LAB_COLOUR_TURNS") != nullptr ? std::getenv("LAB_COLOUR_TURNS") : "1") + godot::String("\n") + // (Stage 495: 0, for timing: none)
 						godot::String("#define OPTICS_IDLE_SKIP ") + godot::String(std::getenv("LAB_IDLE_SKIP") != nullptr ? std::getenv("LAB_IDLE_SKIP") : "1") + godot::String("\n") + // (Stage 495: 0, for timing: every step taken)
 						godot::String("#define OPTICS_FULL_PER ") + godot::String(std::getenv("LAB_FULL_PER") != nullptr ? std::getenv("LAB_FULL_PER") : "64") + godot::String("\n") +
@@ -1474,7 +1493,8 @@ void OpticsCompute::upload(const cg_optics &optics) {
 	}
 	// each pixel's record in the pool of kept beams (Stage 33), by its tile of the screen (Stage 511, kept_tiles.hpp): a
 	// tile has its own while a rectangle lies over it, whatever becomes of the others', up to the pool's most. The pool
-	// grows with what the tiles need, what it held carried over.
+	// grows with what the tiles need, what it held carried over; the screen's own is made whole at once (Stage 534): each
+	// closer view grew it, at 6x a new buffer of 384 MB cleared and copied into, 23 ms of the arrival's first frame.
 	{
 		static constexpr int64_t MOST = int64_t(384) * 1024 * 1024 / (CG_OPTICS_KEPT_VECS * 16) / KeptTiles::RECORDS; // slots
 		std::vector<KeptTiles::Box> boxes;
@@ -1499,8 +1519,12 @@ void OpticsCompute::upload(const cg_optics &optics) {
 					set = godot::RID();
 				}
 			}
+			// (a side-by-side screen's, a quarter of the pixels, grows: two more whole ones would hold 768 MB; LAB_KEPT_WHOLE=0:
+			// the screen's too, for timing)
+			static const bool pass_times = std::getenv("LAB_PASS_TIMES") != nullptr, whole = std::getenv("LAB_KEPT_WHOLE") == nullptr || std::atoi(std::getenv("LAB_KEPT_WHOLE")) != 0;
+			const double from_s = pass_times && asked_.is_valid() ? (rd_->buffer_get_data(asked_, 0, 4), clock_s()) : 0.0;
 			const int64_t had = kept_.is_valid() ? kept_capacity_ : 0;
-			kept_capacity_ = std::min(MOST * KeptTiles::RECORDS, std::max<int64_t>(records + records / 4, 4096));
+			kept_capacity_ = std::min(MOST * KeptTiles::RECORDS, std::max<int64_t>(whole && programs_ == nullptr ? MOST * KeptTiles::RECORDS : records + records / 4, 4096));
 			const uint32_t bytes = static_cast<uint32_t>(kept_capacity_ * CG_OPTICS_KEPT_VECS * 16);
 			const godot::RID grown = rd_->storage_buffer_create(bytes);
 			rd_->buffer_clear(grown, 0, bytes);
@@ -1509,6 +1533,11 @@ void OpticsCompute::upload(const cg_optics &optics) {
 				rd_->free_rid(kept_);
 			}
 			kept_ = grown;
+			if (pass_times && asked_.is_valid()) {
+				rd_->buffer_get_data(asked_, 0, 4);
+				// (Stage 534) and what a pool made or grown costs
+				std::printf("PK f%d pool %lld records from %lld (%.0f MB) %.2f ms\n", frame_, static_cast<long long>(kept_capacity_), static_cast<long long>(had), bytes / 1048576.0, (clock_s() - from_s) * 1000.0);
+			}
 		}
 	}
 	// the sensor displays' pixels' records (Stage 46): as many as the scene asks, all zero again when that changes
@@ -1964,6 +1993,12 @@ void OpticsCompute::run(double budget, bool again) {
 		if (counted[0] + counted[2] > 0) {
 			std::printf("PC f%d parts %u (most %u) steps %u (most %u)\n", frame_, counted[0], counted[1], counted[2], counted[3]);
 		}
+		// (Stage 534) what of the frame's pixels was not as it was: changed (coloured again in turns), moved or arrived (traced
+		// in turns), and the count kept of the changed, which their stride is by
+		const godot::PackedByteArray totals = rd_->buffer_get_data(asked_, 0, 64);
+		uint32_t total[16] = {};
+		std::memcpy(total, totals.ptr(), sizeof total);
+		std::printf("PW f%d changed %u moved %u kept %u\n", frame_, total[10 - parity_], total[8 - parity_], total[11]);
 		std::printf("PT f%d screen %.2f corners %.2f lean %.2f full %.2f apart %.2f meter %.2f listed %u+%u jobs %u+%u pending %u budget %.0f rays %.0f rects %d (%ld px) past %d (%ld px)%s\n", frame_, pt[0], pt[1], pt[2], pt[3], pt[5], pt[4],
 				listed[0], listed[1], jobs[0], jobs[1], jobs[2], budget, static_cast<double>(ray_points_), rects, area, past, past_area, again ? " again" : "");
 	}
@@ -1999,12 +2034,23 @@ void OpticsCompute::dispatch_resample(const float now[4], const float from[4], c
 	godot::PackedByteArray push;
 	push.resize(sizeof params);
 	std::memcpy(push.ptrw(), &params, sizeof params);
+	// (Stage 534) LAB_PASS_TIMES: what a view's change costs beside a frame's passes, a line each time (PR: its mode, 0 the
+	// picture carried while the view moves, 1 the pixels' state at its rest, 2 the room's picture at 1x; its milliseconds)
+	static const bool pass_times = std::getenv("LAB_PASS_TIMES") != nullptr;
+	const auto waited_s = [&]() {
+		rd_->buffer_get_data(asked_, 0, 4);
+		return clock_s();
+	};
+	const double from_s = pass_times ? waited_s() : 0.0;
 	const int64_t list = rd_->compute_list_begin();
 	rd_->compute_list_bind_compute_pipeline(list, pipeline(RESAMPLE));
 	rd_->compute_list_bind_uniform_set(list, uniforms_[RESAMPLE], 0);
 	rd_->compute_list_set_push_constant(list, push, static_cast<uint32_t>(push.size()));
 	rd_->compute_list_dispatch(list, static_cast<uint32_t>((width_ + GROUP_X - 1) / GROUP_X), static_cast<uint32_t>((height_ + GROUP_Y - 1) / GROUP_Y), 1);
 	rd_->compute_list_end();
+	if (pass_times) {
+		std::printf("PR mode %d %.2f ms\n", mode, (waited_s() - from_s) * 1000.0);
+	}
 	if (rest) {
 		++rests_; // (Stage 511)
 		arriving_.store(true, std::memory_order_relaxed);

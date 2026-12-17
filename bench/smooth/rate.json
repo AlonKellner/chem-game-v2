@@ -1,0 +1,40 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "rate",
+	"unresolved": 0,
+	"million_samples": 3,
+	"rows": [
+		{
+			"step": 1,
+			"title": "Stir the middle one",
+			"thing": "stirred",
+			"frames": 1,
+			"eye": 7.2,
+			"tiles": 6
+		},
+		{
+			"step": 7,
+			"title": "Light it",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 78.1,
+			"tiles": 11
+		},
+		{
+			"step": 9,
+			"title": "Warm to 60 C",
+			"thing": "stirred",
+			"frames": 2,
+			"eye": 95.5,
+			"tiles": 6
+		},
+		{
+			"step": 9,
+			"title": "Warm to 60 C",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 15.5,
+			"tiles": 12
+		}
+	]
+}

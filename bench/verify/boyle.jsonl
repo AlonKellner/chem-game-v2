@@ -1,10 +1,10 @@
 {"digest":"e3e4c23a31736f34b410b6e09f1ba020983a12d0b250dde54f69e3b65184ac32","do":"step 1: Your guess","i":0,"step":0}
 {"digest":"89954839d5cdbe044ab3db4bd4703b6d2f9c8a520790774ca508b13086b27299","do":"step 2: Lock its plunger","i":1,"step":0}
 {"digest":"89954839d5cdbe044ab3db4bd4703b6d2f9c8a520790774ca508b13086b27299","do":"step 3: At 100 mL","i":2,"step":0}
-{"digest":"12205fad7df99c88a3ca4cb7240e2cbc66c2bb1aff00fab25c097b4a01182afa","do":"step 4: Push to 80 mL","i":3,"step":90}
-{"digest":"8b40c6367510b59203cd66b8051c7580ec87cc6b4d4c6aa9dd62faf4be78ea10","do":"step 5: Let it settle","i":4,"step":1058}
-{"digest":"8b40c6367510b59203cd66b8051c7580ec87cc6b4d4c6aa9dd62faf4be78ea10","do":"step 6: At 80 mL","i":5,"step":1058}
-{"digest":"8b431875f538bd90234ecf3214063ffede775c3822c44e5097f0b8fe5e3a7737","do":"step 7: Push to 60 mL","i":6,"step":1148}
-{"digest":"7107b85f30b0dd1ad2f7391778ea75da52222ae88fd68033bedffce7bf14236d","do":"step 8: Let it settle","i":7,"step":3055}
-{"digest":"7107b85f30b0dd1ad2f7391778ea75da52222ae88fd68033bedffce7bf14236d","do":"step 9: At 60 mL","i":8,"step":3055}
-{"digest":"7107b85f30b0dd1ad2f7391778ea75da52222ae88fd68033bedffce7bf14236d","do":"the report","i":9,"step":3055}
+{"digest":"06e953608fdd06905ad1098bad3f2c2291c6aa82666b1b1899c0d732f6179b36","do":"step 4: Push to 80 mL","i":3,"step":90}
+{"digest":"e936dfc8c3a47710e226a11fd8f454ed5e46052c0df5442c53acd39e88eb1745","do":"step 5: Let it settle","i":4,"step":1058}
+{"digest":"e936dfc8c3a47710e226a11fd8f454ed5e46052c0df5442c53acd39e88eb1745","do":"step 6: At 80 mL","i":5,"step":1058}
+{"digest":"105a7bb2163cdbfb11fa3fb90884e75460a67d42c42340991e587f56ff0115ba","do":"step 7: Push to 60 mL","i":6,"step":1148}
+{"digest":"96dedfc6fb6e33f14a9f58b4343d68ada043b333e4b40b833ed13c4bc4e63656","do":"step 8: Let it settle","i":7,"step":3055}
+{"digest":"96dedfc6fb6e33f14a9f58b4343d68ada043b333e4b40b833ed13c4bc4e63656","do":"step 9: At 60 mL","i":8,"step":3055}
+{"digest":"96dedfc6fb6e33f14a9f58b4343d68ada043b333e4b40b833ed13c4bc4e63656","do":"the report","i":9,"step":3055}

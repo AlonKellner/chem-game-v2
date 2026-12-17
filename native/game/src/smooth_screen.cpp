@@ -50,6 +50,9 @@ void SmoothScreen::told() {
 			if (r.at(key).is_array()) {
 				in.values = r.at(key).get<std::vector<double>>();
 			}
+			if (kind != 'p' || in.values.size() < 4 || (in.values[2] != 0.0) != down_ || static_cast<int>(in.values[3]) != mods_) {
+				base_->steps.back().acts = true;
+			}
 			if (kind == 'p' && in.values.size() >= 4) {
 				x_ = static_cast<float>(in.values[0]);
 				y_ = static_cast<float>(in.values[1]);
@@ -247,7 +250,20 @@ double SmoothScreen::least_s() const {
 	return 1.0 / (chem::TICKS_PER_SECOND * std::max(1.0, now_->speed()));
 }
 
+// (of the playing screen's frame to come: what it was given before it, but a pointer that only moved)
+bool SmoothScreen::hand_acts() {
+	if (now_ != &playing_) {
+		return false;
+	}
+	told();
+	return base_->steps.back().acts;
+}
+
 const OpticsScene &SmoothScreen::scene() {
+	if (Ui *half = now_->side_screen(half_); half != nullptr) {
+		halved_ = true;
+		return half->optics();
+	}
 	return now_->optics();
 }
 

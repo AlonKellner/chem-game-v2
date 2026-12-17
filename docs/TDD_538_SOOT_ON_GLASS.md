@@ -101,3 +101,4 @@ were made again: `pressure` (172 readings, the most by 0.34 of a resolution: the
 |---|---|---|---|---|---|
 | `rate` | the hot beaker, C, at step 10 | 60.98 | 60.19 | 7.9 | a thermostat turns the burner on under 60 C and off over it; the reading is one moment of that cycle, and the moment moved |
 | `boiling_point` | the water's beaker, g, at step 10 | 87.664 | 87.681 | 1.7 | 17 mg less boiled off of 12.3 g: the soot's carbon kept its heat |
+| `dumas` | its boil-over warnings, s | 966.6 | 976.4 | 9.8 | its bath on a half-open burner boils 1.5 s later; the last warning or two of some 700 do not come |
