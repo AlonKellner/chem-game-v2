@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.545.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.545.7 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2005,6 +2005,19 @@ reaction may be given to the simulation at another law, the whole bench's, betwe
     comes out of it.
   - Not yet: a solid's own liquid (iodine's, a metal's; T-FND-6), a vapour's deposit on a cold wall but iodine's.
 
+- **A salt by its solubility** (Stage 539, `docs/TDD_539_SALTS_ON_DEMAND.md`; `native/tables/src/salts.hpp`): a solid's row may give
+  `"dissolves"` in place of its thermochemistry: `log_k`, its solubility product's at 25 °C in its own formula's ions, with its
+  density, and where they are measured the heat of solution (`kj`) and its heat capacity (`cp`).
+  - **Its ions and waters are read from its formula** (the fewest of the table's ions that stand in it as written, as the
+    estimators read them). One that is not the table's ions is refused.
+  - **Its enthalpy and entropy are what give that constant back**, exactly, on the table's own ions. With its heat measured,
+    its entropy follows; with none, its entropy is Glasser and Jenkins's by its volume and its enthalpy follows. A cp not
+    given is Kopp's. Each value estimated says its method. A row with both a `thermo` and a `dissolves` is refused.
+  - **Its precipitation is made with it**, by the equilibrium law, where no listed reaction is that one: its ions and waters
+    to the solid. It stands after the changes of phase.
+  - A salt's solubility estimated from its ions alone is four powers of ten off (Stage 519), so no pair without a measured
+    constant has a solid so (T-GEN-4).
+
 - **The equilibrium law** (`data/reactions.json`, `"law": "equilibrium"`): each step, in each
   cell, the reaction is taken to the last quantum before its affinity would change sign, or to the
   end of what the cell holds. The search is a secant step from the two ends with a bisection
@@ -2931,6 +2944,29 @@ any angle about the eye's axis:
     lie at their bands, the liquid under each denser and over it lighter; a layer split in halves (a steep step, a
     field's rest) sends its solids where they lie, the lower half taking those no lighter than its liquid, where it
     shared them by halves before.
+  - (Stage 513, T-SEP-12, `docs/TDD_513_SIZES_SETTLE.md`) **Sizes settling.** A cloud of several sizes, of one solid
+    (§9 Sizes) or of several, some of whose grains fall alone, has a top for each: as far under where the cloud was let
+    go as that size has fallen, at (1 − φ)^4.65 of its own speed, φ all the cloud's solids (Lockett and Al-Habbooby).
+    Under its own top a size stands as thick as it began; the bed takes what is not held, so for one size it is the
+    shock above. A size out of a spread (a neighbour within twice across) is every speed between its edges, evenly: its
+    top is a ramp. The grains that stick fall as the set's flocs, whatever their size. Kept (`Item::falling`, a rising
+    set's `rise.falling`; saved): where the cloud began, its clock (s of free fall), how far its flocs came, what it
+    holds of each size; what of each solid is held is what its strata do not hold: fewer than were kept (dissolved,
+    poured off), each size its share; more (born, stirred up), the slowest to fall first. Poured or drawn
+    from, each size stands as it stood, under the new surface. In a field
+    that grows with depth a grain's fall is `(e^{g v t} − 1)/g`. Mixed, its clock is at nought, and each size leaves it at its
+    own speed; what turning holds up is the slowest first, and a bed it lifts from gives up its slowest first. What
+    lands is graded; a pour's slice and a draw's take the sizes that stand in them (`Edge::carried_sizes`); turbidity
+    and the picture's haze are each size's own, by height. A cloud of one size, or all of it flocs, is the one front
+    above, bit for bit.
+  - (Stage 522, T-SEP-12, `docs/TDD_522_MIXED_SIZES.md`) **On a wall that narrows, and spun.** What falls on a wall that
+    slopes slides down it to the bed: a cloud clears as fast as its grains fall over the widest section it fills
+    (Ponder, Nakamura and Kuroda), not its bed's, and keeps its share. In a field that grows with depth its grains part
+    as they fall, so it thins: of several sizes, each by `1 + g d` for the `d` it has fallen. **Its top is read** on the
+    vessel's scale or marks, `cloud_ml`: where the cloud is half as thick as at its foot, all down its sediment's level.
+    A bench's solid may be set out in up to eight widths, `"sizes": [{"um", "share"}]`, shares by weight (§9 Sizes; not
+    with `particles`). Grains stick under `floc.cohesive_um`, or under the solid's own width in `floc.cohesive_um_of`
+    (plastic beads 0: size standards, they never clump).
   - Solids born in it (a precipitate, a powder poured in) join the cloud, or make one through the whole liquid where
     there is none, as thin as they are few (under a millionth of its solids with no cloud: they lie, as the last of a
     haze does); solids lost (dissolved) leave the cloud first; the level falling past the cloud's top takes it down.
@@ -5521,7 +5557,7 @@ cabinet, unlimited). Items:
     (the first held), its speed (500 to 4000 in steps of 500) and its timer (continuous, 1 to 99 min) to start at;
     the speed (rpm), the force (× g) and the time left, its balance, each place and what it holds. The rig word
     `spin` sets its speed as a share of 4000 rpm, to its step (none: stopped; §13.3); condition `spinning` (a
-    centrifuge turning: Stage 474, a run under way from its start to its rest, as its lid's lock has it) and its quantities `rpm` and `rcf`. In the report, saved and digested (its lid, its run's
+    centrifuge turning: Stage 474, a run under way from its start to its rest, as its lid's lock has it) and its quantities `rpm` and `rcf`; condition `turning` (Stage 522: a vessel's liquid stirred, or not yet at rest since). In the report, saved and digested (its lid, its run's
     start, speed, timer, stop and coast, what it holds; a held tube's windage edge).
   - **Held, out of reach.** A held tube answers only `load` (to another place) and `unload`: placing, pouring,
     stirring, capping or moving it is refused ("unload it first"); a still rotor's tube is at g.
@@ -9057,8 +9093,8 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A pile and a vortex are cones, each centred on its own level surface; no sloshing; a liquid's surface is level at once as its vessel turns | A real vortex is a paraboloid in a rigid turning and flatter beyond it: the cone has its volume and its depth's order, not its outline; a carried liquid does not swing |
 | A stirrer's work (0.01 W) and a liquid's turning time (1.5 s) are the game's choices; the work is heat in the liquid at once, not when the turning dies | 0.015 J of a liquid's turning, against the joules a minute of stirring adds |
 | Floating and banding (Stage 485): a vessel's sinking solids settle as one set and its rising ones as another; a set whose solids band at several interfaces rests at their mean, by volume; a lump rests at once at its band, its fall or rise through the liquid not drawn; a solid lighter than its layer's liquid rests at that layer's top | Two powders of different densities sinking to two interfaces settle at one mean front and one bed between them; a 4 mm bead falls through 10 cm of water in a few seconds, here at once |
-| Grains settle at Ferguson and Church's speed (Stokes' where it is slow), through their liquid's viscosity at its temperature (Stage 316; Stokes' through water's at 20 °C before it); a vessel's solids settle at their volume's mean speed, what lies not among them (Stage 500) | Ferguson and Church's drag is fitted to natural sands (C2 1.0 for smooth grains): within some 10 % of a sphere's fall to a Reynolds number of 1000; a cloud's grains of two sizes settle as one, at their mean |
-| A precipitate is born held up through its liquid, and its fine grains clump into one floc size a vessel: fractal (D 2.2), grown by Smoluchowski's three rates for like flocs to a cap of the shear (0.995 mm up to 30 s⁻¹) or of a gel; crowded, they settle together, hindered (Richardson and Zaki) or as their network drains (Kozeny and Carman), onto a sludge at their gel point that packs as it drains; a vessel's suspension is Kynch's three zones in its one liquid cell, a clear top, a cloud at one share and a bed, their fronts moving at the shocks' speeds, and a stirrer lifts what its work pays for at the mixing efficiency (Stage 316) | Real flocs span a range of sizes and the large sweep the small (here one size, like meeting like); the cloud has one share from the bed to its top (no profile inside it: Kynch's rarefaction under it, a blurred top), and each deposit in its bed one share (the mean of a sludge packed more deeply than at its top; Stage 500: each its own); the solids' weight settling within one cell is not booked (Stage 426 books what crosses between cells: a precipitate's settling, some microjoules); a few grains are a lump that lies at once; a filter cake keeps its pores' liquor; the sludge's bulk is drawn but the lab reads its solids as a heap's; D and the cap are calibrated together to one measurement, Guerra et al.'s iron(III) hydroxide flocs at 1.42 mm/s, and other solids' flocs may fall at half or twice that (docs/TDD_316_FLOCS.md) |
+| Grains settle at Ferguson and Church's speed (Stokes' where it is slow), through their liquid's viscosity at its temperature (Stage 316; Stokes' through water's at 20 °C before it); each size of them by itself where they do not clump (Stage 513), a size's solids in a narrowing vessel over the widest section they fill, what lands on its wall sliding to the bed at once (Stage 522) | Ferguson and Church's drag is fitted to natural sands (C2 1.0 for smooth grains): within some 10 % of a sphere's fall to a Reynolds number of 1000; each size is slowed by all the solids there are, which runs fast for a crowded mixture; no grain takes time to slide down a wall, and no tilted tube clears faster |
+| A precipitate is born held up through its liquid, and its fine grains clump into one floc size a vessel: fractal (D 2.2), grown by Smoluchowski's three rates for like flocs to a cap of the shear (0.995 mm up to 30 s⁻¹) or of a gel; crowded, they settle together, hindered (Richardson and Zaki) or as their network drains (Kozeny and Carman), onto a sludge at their gel point that packs as it drains; a vessel's suspension is Kynch's three zones in its one liquid cell, a clear top, a cloud at one share and a bed, their fronts moving at the shocks' speeds (Stage 513: grains that fall alone a front a size, every one hindered by all there are, over the vessel's mean section), and a stirrer lifts what its work pays for at the mixing efficiency (Stage 316) | Real flocs span a range of sizes and the large sweep the small (here one size, like meeting like); the cloud has one share from the bed to its top (no profile inside it: Kynch's rarefaction under it, a blurred top), and each deposit in its bed one share (the mean of a sludge packed more deeply than at its top; Stage 500: each its own); the solids' weight settling within one cell is not booked (Stage 426 books what crosses between cells: a precipitate's settling, some microjoules); a few grains are a lump that lies at once; a filter cake keeps its pores' liquor; the sludge's bulk is drawn but the lab reads its solids as a heap's; D and the cap are calibrated together to one measurement, Guerra et al.'s iron(III) hydroxide flocs at 1.42 mm/s, and other solids' flocs may fall at half or twice that (docs/TDD_316_FLOCS.md) |
 | What lies is kept as the deposits it arrived in (Stage 473), drawn as one level and one pile on it: a tip falls as a clump onto a point where its grains are coarse or the vessel is dry, a cloud rains over the floor, a pile is draped by rain at a slope and buried by a sludge's; a pile stands its own size at its repose, its apex where it arrived along the level's line; as a liquid spins down, what lies with a slope gathers to the middle (tea leaves); each deposit holds its own solids and is drawn in their colour, the level's as bands by height and the pile its points' (Stage 476); a hand's pour runs the top deposit first, and what settles out of a liquid arrives graded by each solid's fall (Stage 482); what is held up is drawn in its own solids' colour, each solid less what the deposits hold (Stage 487); each deposit packs at its own share, by its own grains under the weight on it, and the cloud clumps, falls and shades by its own grains (Stage 500) | Points at two places are one pile at their volumes' mean place; a burial counts the pile a free cone (the walls not); a powder poured from a tilted mouth rains; tea leaves gather at a design rate (all of what lies loose a turn of the liquid, its speed a solid body's), not by the floor's boundary layer's flow, and only as it slows; the strata are what is seen: the lab's pour reads its solids' head as a heap at the middle whatever their strata (a hand's pour takes its top deposit's solids first, Stage 482), and no reading reads them (docs/TDD_473_SEDIMENT_STRATA.md); a deposit's solids are one mix through it (one colour), graded only from one step's arrival to the next (a deposit of the same solids in shares within a quarter one), a rain that buries the pile hides it whole behind its own colour, however thin or clear the sludge (docs/TDD_476_STRATA_COLOURS.md); a reaction on a solid sees one mean grain of it in a vessel, its heap's and its cloud's together, and the vessel's heat crosses its bed as a heap's whatever its packing (docs/TDD_500_EACH_DEPOSIT.md) |
 | A lip's hold and a stream as drawn (Stage 172): a lip holds a puddle's thickness whatever its turn and its shape, dry again the moment none stands over it, and lets go at once along its whole wet width; a stream's middle falls straight from its shoulder, which is a quarter of a circle of constant thickness, 1.5 cm at most; an outlet's stream is a thread at once, whatever its rate (no drops: T-LIQ-3) | A real lip's edge pins more than a puddle's thickness (some 3 to 5 mm of water over a sharp rim) and stays wet (the next pour starts at once, a drop hangs); a real stream keeps its sideways speed (an arc: 4 cm out in a fall of 10 cm from a head of 5 mm), clings under a lip at a trickle, and is a sheet as wide as the wet lip before it draws into a thread |
 | A puddle on the floor evaporates by diffusion through still air (Stage 350: a sessile drop's rate, Hu and Larson's), at one temperature through it, its shape its pool's as it dries; the heat of its evaporation in a step past what cools it by 1 K is the room's air's | Right for a drop of a few millimetres in still air; a puddle of centimetres in a room's air evaporates faster, by a factor of up to a few, by its own convection and the room's draughts; a real drop's edge is cooler than its middle and its contact line stays pinned before it recedes |

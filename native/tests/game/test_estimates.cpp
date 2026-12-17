@@ -261,9 +261,13 @@ TEST_CASE("estimate: a method is scored on what is measured or calibrated alone,
 }
 
 TEST_CASE("estimate: what a set lacks is found, and filled by the first method that applies with its hold-out's error (Stage 519)") {
-	// two salts nobody gave a row: strontium sulfate, and burnt alum with six waters
+	// two salts with nothing known: strontium sulfate, its row's values taken from it (Stage 539), and burnt alum with six waters
 	const auto e = made(with("species.json", [](json &j) {
-		j.at("species").push_back({ { "id", "strontium_sulfate" }, { "formula", "SrSO4" }, { "phase", "s" } });
+		for (json &row : j.at("species")) {
+			if (row.at("id") == "strontium_sulfate") {
+				row = { { "id", "strontium_sulfate" }, { "formula", "SrSO4" }, { "phase", "s" } };
+			}
+		}
 		j.at("species").push_back({ { "id", "alum_hexahydrate" }, { "formula", "KAl(SO4)2.6H2O" }, { "phase", "s" } });
 	}));
 	const auto missing = e->missing();
@@ -291,6 +295,8 @@ TEST_CASE("estimate: what a set lacks is found, and filled by the first method t
 	MESSAGE("strontium sulfate: " << density << " g/cm3, " << by(Quantity::SolidEnthalpy, salt, "ion_enthalpies") << " kJ/mol");
 	CHECK(density > 2.3);
 	CHECK(density < *e->given(Quantity::SolidDensity, named(*e, "barium_sulfate")));
+	// and within 15 % of what its crystal measures, its row's
+	CHECK(std::abs(density / data().set().species[static_cast<size_t>(named(data(), "strontium_sulfate"))].density - 1.0) < 0.15);
 	by(Quantity::SolidEntropy, salt, "volume_entropy");
 	by(Quantity::SolidHeatCapacity, salt, "kopp");
 	const double wet = by(Quantity::SolidDensity, hydrate, "hydrate_density");
