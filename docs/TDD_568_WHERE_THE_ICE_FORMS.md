@@ -11,8 +11,9 @@ views of `make census CLOSE=1` (a tutorial played by a person, then its busiest 
 | 568.3 | A pixel coloured again only where the body it reads was drawn anew | Built (§2) |
 | 568.4 | A vortex that creeps | Built (§2) |
 | 568.5 | Rays that part go on too | Built (§2) |
-| 568.6 | Timed | Pending (§3) |
-| 568.7 | The user's look | Pending |
+| 568.6 | The frost Stage 441 puts on the cold beaker | Built (§2) |
+| 568.7 | Timed | Pending (§3) |
+| 568.8 | The user's look | Pending |
 
 ## 1. What is traced again, and why
 
@@ -34,6 +35,15 @@ Of 1,382 pixels sampled on `freezing_point`'s vessel at 6x, about 453 were trace
 - **A vortex that creeps.** A stirred surface is drawn as it was until a part of it has gone a quarter of a pixel, not a 16th.
 - **Rays that part go on too**, where none of them, the corrections' included, passed a changed row.
 
+**The frost.** Stage 441 landed while this stage was being built. It puts frost on the cold beaker's outside, and the same view went from 14 to 38.7 ms a
+frame. Two causes, two rules:
+
+- Every pixel read the frost's texture at 4 x 4 places in it, each looking through nine crystals' cells, and four of the frame's passes read every pixel.
+  It is read once now, its edges blended over the pixel's width. The passes' sum at 6x went from 38.6 to 19.9 ms.
+- Each ring of the frost was drawn anew when its optical depth had moved by a hundredth, finer than can be seen, and each at its own moment: some part
+  of it every third frame, and the rays through it traced again. A frost is told now by the light through it, as a mist is, and by its
+  crystals' reach, and rings nearly due are drawn anew with the one that is. All of it every 17th frame: the samples traced again in a frame went from 558 to 314.
+
 **Tried and dropped**: the haze's changed rows told to the rays, as the level's are. A haze moves no ray, yet every ray through those rows was then traced
 again: 1,100 pixels of the 1,382 in place of 453.
 
@@ -54,7 +64,11 @@ TIMES_HERE
 - A haze thickening at one height is redrawn there alone, and the cells told are those it was redrawn on.
 - `freezing_point` seen close: a third or more of the pixels that were coloured again go on as they were (none did), and each shows what it would
   read again (**O48**).
+- A frost growing for 2,000 steps is drawn anew 31 times, all its rings together, never further from what is there than can be told.
 - A vortex whose level creeps is drawn anew no more than once each quarter of a pixel.
+
+`test_kept.cpp`'s picture with kept beams against the one with none leaves out a pixel that one of them began again over the same estimate: a pixel
+whose rays part now goes on with its 98 points where the other has 8, whose noise the test read as a difference.
 
 **O43** now holds the haze at each drawn row to a colour's limit, and a stirred surface to a quarter of a pixel. It fires on a sample half as thick again
 and on a surface past its hold.

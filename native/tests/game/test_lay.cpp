@@ -4,6 +4,7 @@
 // experiments seen 2.4 and 6 times closer every pixel that goes on shows what it would were it read again (O48), and far
 // fewer are read; the check fires where the rows are not asked; a vessel's own light, its steam's end, its column's runs and
 // what lies off its floor are drawn never further than O43 allows from what is there, and O43 fires past it.
+#include "lab/coat.hpp"
 #include "lab/lab.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/play.hpp"
@@ -317,11 +318,11 @@ TEST_CASE("lay: a haze that thickens at one height while its level creeps is dra
 	CHECK(lab::check_O43(off, there).find("holds up") != std::string::npos);
 }
 
-TEST_CASE("lay: two tubes freezing in a bath of ice and salt, seen close: every pixel that goes on as it was while their fine ice forms shows what it would read again (O48), and a third of them or more do (Stage 568)") {
+TEST_CASE("lay: two tubes freezing in a bath of ice and salt, seen close: every pixel that goes on as it was while their fine ice forms shows what it would read again (O48), and a fifth of them or more do (Stage 568)") {
 	const Close c = close_up("freezing_point", 1);
 	REQUIRE_MESSAGE(c.why == "", c.why);
 	MESSAGE("freezing_point: ", c.held, " went on as they were; while held close, ", c.with, " pixels read where every one's colours were ", c.without);
-	CHECK(c.held * 3 > c.without); // (none did: its ice changed every one's colour at every step. Those still settling are read either way)
+	CHECK(c.held * 5 > c.without); // (none did: its ice changed every one's colour at every step; its frost still does, every 17 frames or so. Those still settling are read either way)
 }
 
 TEST_CASE("lay: a stirred liquid whose level creeps is drawn as it was until a part of its surface has moved a quarter of a pixel, all of it then (O43), and O43 fires past that (Stage 568)") {
@@ -362,4 +363,47 @@ TEST_CASE("lay: a stirred liquid whose level creeps is drawn as it was until a p
 	lab::OpticsScene off = drawn;
 	off.lies[15] = there.lies[15] + 0.3 * static_cast<double>(there.table[BODY + static_cast<size_t>(L::FORM) * 4 + 1]);
 	CHECK(lab::check_O43(off, there).find("liquid's surface") != std::string::npos);
+}
+
+TEST_CASE("lay: a frost that grows is drawn as it was until the light through it or its crystals' reach can be told from that, never further; its rings anew together (Stage 568)") {
+	constexpr double PX_CM = 94.0; // (a beaker seen six times closer)
+	constexpr int RINGS = 6;
+	lab::coat::Texture t;
+	t.kind = lab::coat::Kind::Crystals;
+	// each ring's frost grows at a pace of its own, by a few per cent
+	const auto grown = [&](double minutes) {
+		t.rings.clear();
+		for (int k = 0; k < RINGS; ++k) {
+			const double g_m2 = 3.4 * minutes * (1.0 + 0.02 * k);
+			lab::coat::Ring r;
+			r.from = k;
+			r.to = k + 1.0;
+			r.r_from = r.r_to = 3.5;
+			r.size = lab::coat::frost_layer_cm(g_m2);
+			r.covered = lab::coat::frost_tau(g_m2);
+			r.mean_stop = lab::coat::frost_stop(r.size, r.covered);
+			t.rings.push_back(r);
+		}
+		return lab::coat::block(t, lab::coat::Placed{});
+	};
+	const auto at = [](const std::vector<float> &b, int ring, int k) { return static_cast<double>(b[static_cast<size_t>(lab::coat::HEAD_VECS + ring * lab::coat::RING_VECS) * 4 + static_cast<size_t>(k)]); };
+	std::vector<float> drawn = grown(2.0);
+	int anew = 0, apart = 0;
+	constexpr int STEPS = 2000;
+	for (int step = 1; step <= STEPS; ++step) {
+		const std::vector<float> there = grown(2.0 + 0.002 * step), was = drawn;
+		drawn = lab::coat::held(was, there, PX_CM);
+		int rings = 0;
+		for (int k = 0; k < RINGS; ++k) {
+			rings += at(drawn, k, 4) != at(was, k, 4) ? 1 : 0;
+			REQUIRE(std::abs(std::cbrt(1.0 - at(drawn, k, 7)) - std::cbrt(1.0 - at(there, k, 7))) <= 1.001 * lab::coat::HELD_LIGHT);
+			REQUIRE(lab::coat::FROST_ARM_SHARE * std::abs(at(drawn, k, 4) - at(there, k, 4)) <= 1.001 * std::max(lab::coat::HELD_PX / PX_CM, lab::coat::FROST_ARM_SHARE * lab::coat::HELD_SIZE * at(drawn, k, 4)));
+		}
+		anew += rings > 0 ? 1 : 0;
+		apart += rings > 0 && rings < RINGS ? 1 : 0;
+	}
+	MESSAGE("over ", STEPS, " steps its frost is drawn anew ", anew, " times, ", apart, " of them some of its rings alone");
+	CHECK(anew > 5);
+	CHECK(anew * 20 < STEPS);
+	CHECK(apart * 4 <= anew);
 }

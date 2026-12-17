@@ -4472,6 +4472,9 @@ of every ray through its area, and its colour is their average (a box filter).
     What lies off a vessel's floor is held with its liquid's surface.
     (Stage 441) A coat of dew or frost is such a thing too: drawn ring by ring, each as it was until it can be told from
     that, its changes asked of the rows of the rings that changed, its lower edge its vessel's surface as drawn.
+    (Stage 568) A frost is told by the light through it and by how far its crystals' arms reach, and where one ring can be told those
+    half as far are drawn anew with it: each ray that crosses a ring drawn anew is traced again. Its texture is read once a pixel,
+    its edges blended over the pixel's width, not at sixteen places in it.
   - **A slight move of the rays** (Stage 564, `docs/TDD_564_SLIGHT_MOVES.md`). What dissolves, spreads, warms or cools changes how
     its liquid bends light by a little at each of the lab's steps. Drawn anew, every ray through the vessel is traced again.
     Its index, and how far a column's bands run on into each other's, are held on their own: a colour that moves visibly no longer
