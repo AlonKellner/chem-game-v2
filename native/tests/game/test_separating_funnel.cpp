@@ -32,18 +32,20 @@ void run(lab::Lab &l, double seconds) {
 	std::string why;
 	REQUIRE_MESSAGE(l.run(std::llround(seconds * chem::TICKS_PER_SECOND), why), why);
 }
-const lab::ItemView &item(const lab::Lab &l, const std::string &id) {
-	for (const lab::ItemView &v : l.view().items) {
+lab::ItemView item(const lab::Lab &l, const std::string &id) {
+	const lab::LabView view = l.view();
+	for (const lab::ItemView &v : view.items) {
 		if (v.id == id) {
 			return v;
 		}
 	}
 	FAIL("no " << id);
-	return l.view().items[0];
+	return view.items[0];
 }
 double grams(const lab::Lab &l, const std::string &id, const std::string &species) {
 	double g = 0.0;
-	for (const lab::SubstanceView &s : item(l, id).contents) {
+	const lab::ItemView v = item(l, id);
+	for (const lab::SubstanceView &s : v.contents) {
 		g += s.species == species ? s.g : 0.0;
 	}
 	return g;
@@ -97,7 +99,7 @@ TEST_CASE("separating funnel: stoppered, its tap runs a little and stops, the th
 	ok(*l, R"({"do": "attach", "item": "funnel", "to": "flask"})");
 	ok(*l, R"({"do": "set", "item": "funnel", "control": "cap", "value": 1})");
 	run(*l, 5.0);
-	const double held = grams(*l, "flask", "water"), kpa = item(*l, "funnel").kpa;
+	const double held = grams(*l, "flask", "water"), kpa = item(*l, "funnel").pressure_kpa;
 	run(*l, 10.0);
 	MESSAGE("stoppered: " << held << " g, then " << grams(*l, "flask", "water") << " g out, " << kpa << " kPa in it");
 	CHECK(held > 0.2);
