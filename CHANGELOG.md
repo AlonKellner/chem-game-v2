@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-17, Stage 555; alum's drying in little over half the work)
+## 0.555.0 (2026-12-17, Stage 555; alum's drying in little over half the work)
 
 - `docs/TDD_555_FILMS_SOLVED_ONCE.md` (GAME_SPEC §7, §8). The lab is as it was: every digest, record and session.
   - **Alum's play to the end of its drying takes 45 % less computing.**
