@@ -32,6 +32,12 @@
   - Records: the pressure session's stoppered flask cools to 70 C in 779 s (1306 s): its steam condenses on its
     walls. The demo's flask keeps 0.7 g more water; its distillate is 0.5 g more.
 
+## 0.566.0 (2026-12-17, Stage 566; the keyboard plays speed up their long waits)
+
+- `docs/TDD_566_KEYS_WAIT_FASTER.md` (GAME_SPEC §13, an experiment verified by keys). Nothing in the game changes. The test
+  that plays each experiment by keyboard speeds the clock up in a long wait, as a person would: the solubility play passed
+  main's sanitizer limit of 15 minutes since Stage 514.
+
 ## 0.564.0 (2026-12-17, Stage 564; the slow single frames of a close view)
 
 - `docs/TDD_564_SLIGHT_MOVES.md` (GAME_SPEC §12.3, §18 O43, O49; T-REN-ZOOM-14, R-GPU-5). The lab is as it was: every digest,
