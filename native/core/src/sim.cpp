@@ -318,16 +318,25 @@ double primary_nucleation(const Kinetics &kinetics, double ln_s) {
 
 namespace {
 
-// (Stage 532) what a mole of the liquid a first crystal comes in weighs, kg: a pure liquid's own freezing (nothing
-// dissolved in what it names) its own, a crystal out of a solution water's
-double melt_kg(const SpeciesTable &table, const Reaction &reaction) {
+// (Stage 532) what the liquid a first crystal comes in weighs, kg, `liquid` its quanta: a pure liquid's own freezing (nothing
+// dissolved in what it names) its own; a crystal's out of a solution its water's, or (Stage 563) what is dissolved in it
+// where that is the more: a melt of a salt, its water boiled off, sets as it cools
+double melt_kg(const SpeciesTable &table, const CellState &cell, const Reaction &reaction, double liquid) {
+	bool solution = false;
 	for (const Term &t : reaction.terms()) {
 		const Phase phase = table.species(t.species).phase;
-		if (phase != Phase::Liquid && phase != Phase::Solid) {
-			return 0.018015;
-		}
+		solution = solution || (phase != Phase::Liquid && phase != Phase::Solid);
 	}
-	return static_cast<double>(table.molar_mass_ug(reaction.kinetics().in)) / 1e9;
+	if (!solution) {
+		return liquid * MOL_PER_QUANTUM * (static_cast<double>(table.molar_mass_ug(reaction.kinetics().in)) / 1e9);
+	}
+	const double water = liquid * MOL_PER_QUANTUM * 0.018015;
+	double dissolved = 0.0;
+	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
+		const SpeciesId id{ static_cast<int32_t>(s) };
+		dissolved += table.species(id).phase == Phase::Aqueous ? static_cast<double>(cell.amount[s]) * static_cast<double>(table.molar_mass_ug(id)) : 0.0;
+	}
+	return std::max(water, dissolved * MOL_PER_QUANTUM / 1e9);
 }
 
 // (Stage 87) the cell's liquid, quanta (what `molality` reads a species' amount against)
@@ -469,7 +478,59 @@ double gas_extent(const SpeciesTable &table, const CellState &cell, const Kineti
 	return (c - after) / static_cast<double>(nu) * per;
 }
 
-SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, const Reaction &reaction, double temperature, double a, double dissipation, const CellMeta *meta, double pressure) {
+// (Stage 563, GAME_SPEC §7 Surface law) How much more of a substance that dissolves whole crosses the film than goes as
+// itself, where a fast equilibrium binds it one to one (iodine and iodide: triiodide): each side of the film is at that
+// equilibrium, what binds and what is bound sum to the same on both, and the bound's difference goes by its own diffusion
+// (Olander 1960). From `c` in the solution to `c_eq` at the crystal, mol per m^3 of solvent
+static double carried_as(const SpeciesTable &table, const CellState &cell, const Reaction &reaction, SpeciesId carried, double temperature, double c, double c_eq, double solvent, double coefficient,
+		std::span<const Reaction> fast) {
+	for (const Term &t : reaction.terms()) {
+		if (table.species(t.species).phase == Phase::Aqueous ? t.species != carried : t.species != reaction.kinetics().in) {
+			return 1.0; // (it does not dissolve whole)
+		}
+	}
+	const double kg = liquid_quanta(table, cell) * MOL_PER_QUANTUM * WATER_KG_PER_MOL;
+	if (!(kg > 0.0) || !(coefficient > 0.0) || c == c_eq) {
+		return 1.0;
+	}
+	const double here = c * solvent / kg, there = c_eq * solvent / kg; // mol/kg
+	double more = 1.0;
+	for (const Reaction &r : fast) {
+		const int32_t nu = r.nu(carried);
+		if ((nu != 1 && nu != -1) || r.terms().size() != 3) {
+			continue;
+		}
+		SpeciesId binds{}, bound{};
+		double over_t = 0.0; // ln K of the binding
+		const double ln_t = log(temperature / T0);
+		for (const Term &t : r.terms()) {
+			const SpeciesDef &def = table.species(t.species);
+			const double g = def.hf + def.cp * (temperature - T0) - temperature * (def.s0 + def.cp * ln_t);
+			over_t -= static_cast<double>(-nu * t.nu) * g / (GAS_CONSTANT * temperature);
+			if (def.phase != Phase::Aqueous || t.species == carried) {
+				continue;
+			}
+			if (t.nu == nu) {
+				binds = t.species;
+			} else if (t.nu == -nu) {
+				bound = t.species;
+			}
+		}
+		if (!table.has(binds) || !table.has(bound)) {
+			continue;
+		}
+		const double d = diffusion(table, bound, temperature);
+		if (!(d > 0.0)) {
+			continue;
+		}
+		const double k = exp(over_t), all = molality(table, cell, binds) + molality(table, cell, bound);
+		more += d / coefficient * all * k / ((1.0 + k * here) * (1.0 + k * there)); // (the bound's difference over its own)
+	}
+	return more;
+}
+
+SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, const Reaction &reaction, double temperature, double a, double dissipation, const CellMeta *meta, double pressure,
+		std::span<const Reaction> fast) {
 	if (!(pressure > 0.0)) {
 		pressure = meta != nullptr ? meta->room : P_ATMOSPHERE; // (Stage 101: none given, its room's)
 	}
@@ -736,7 +797,10 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 	}
 	const double c = static_cast<double>(cell.amount[x]) * MOL_PER_QUANTUM / solvent;
 	const double c_eq = static_cast<double>(n) * MOL_PER_QUANTUM / solvent * (ratio < -700.0 ? 0.0 : exp(ratio));
-	const double gap = c > c_eq ? c - c_eq : c_eq - c;
+	double gap = c > c_eq ? c - c_eq : c_eq - c;
+	if (!fast.empty() && fellows == 1 && table.species(carried).charge == 0) {
+		gap *= carried_as(table, cell, reaction, carried, temperature, c, c_eq, solvent, coefficient, fast);
+	}
 	// the film's: Sano, Yamaguchi and Adachi (1974), Sh = 2 + 0.4 (eps d^4 / nu^3)^(1/4) Sc^(1/3); 2 at rest (Stage 57)
 	double sherwood = 2.0;
 	double rho = 0.0; // at T (Stage 67)
@@ -850,7 +914,7 @@ bool Simulation::rate_driver(CellId cell, size_t r, bool &forward, double &drive
 		const bool consumed = forward == (nu < 0);
 		const double dissipation = dissipation_per_kg(table, state, world_.meta(cell).stirring) + (c < bubbling_.size() ? bubbles_stir(cell, bubbling_[c]) : 0.0);
 		const double pressure = th.pressure > 0.0 ? th.pressure : world_.room_pressure();
-		const SurfaceSteps steps = surface_steps(table, state, reaction, probe.temperature(), a, dissipation, &world_.meta(cell), pressure);
+		const SurfaceSteps steps = surface_steps(table, state, reaction, probe.temperature(), a, dissipation, &world_.meta(cell), pressure, equilibria_);
 		driver = steps.both * per;
 		if (!state.grades.empty() && graded(state, kinetics.in)) {
 			// (Stage 509) at the size its volume is to its area (Sauter's mean): where its surface is. The flux over all of
@@ -872,7 +936,7 @@ bool Simulation::rate_driver(CellId cell, size_t r, bool &forward, double &drive
 			}
 			const double excess = a / rt < 700.0 ? exp(a / rt) - 1.0 : 1e300;
 			const double mol = static_cast<double>(state.amount[in]) * MOL_PER_QUANTUM;
-			nuclei = kinetics.nucleation > 0.0 ? kinetics.nucleation * liquid * MOL_PER_QUANTUM * melt_kg(table, reaction) * primary_nucleation(kinetics, a / rt) : 0.0;
+			nuclei = kinetics.nucleation > 0.0 ? kinetics.nucleation * melt_kg(table, state, reaction, liquid) * primary_nucleation(kinetics, a / rt) : 0.0;
 			if (kinetics.secondary > 0.0 && dissipation > 0.0 && state.amount[in] > 0 && !world_.ideal(Ideal::Secondary, cell)) {
 				nuclei += kinetics.secondary * dissipation * mol * static_cast<double>(table.molar_mass_ug(kinetics.in)) * 1e-9 * pow(excess, kinetics.secondary_order);
 			}
@@ -1222,7 +1286,7 @@ void Simulation::react(bool again) {
 				// W/kg of its liquid: a stirrer's, and (Stage 92) the bubbles' the cell's reactions gave off last step
 				const double dissipation = dissipation_per_kg(table, rs, world_.meta(cell).stirring) + bubbles_stir(cell, bubbling_[c]);
 				const double pressure = rth.pressure > 0.0 ? rth.pressure : world_.room_pressure(); // (Stage 111: a gas driver's)
-				const SurfaceSteps steps = surface_steps(table, rs, reaction, rp.temperature(), ra, dissipation, &world_.meta(cell), pressure);
+				const SurfaceSteps steps = surface_steps(table, rs, reaction, rp.temperature(), ra, dissipation, &world_.meta(cell), pressure, equilibria_);
 				const double flux = steps.both * per;
 				// N equal spheres of n mol: area = (36 pi)^(1/3) N^(1/3) (n v)^(2/3), so
 				// dn/dt = -+ g n^(2/3) and n^(1/3) moves linearly: exact over the step
@@ -1250,7 +1314,7 @@ void Simulation::react(bool again) {
 					const double excess = ra / rt < 700.0 ? exp(ra / rt) - 1.0 : 1e300; // S - 1
 					// from the solution (primary), and (Stage 66) bred from the crystals there by the stirring (secondary:
 					// fragments its turning chips off them, each grown from one quantum)
-					const double primary = kinetics.nucleation > 0.0 ? kinetics.nucleation * liquid * MOL_PER_QUANTUM * melt_kg(table, reaction) * primary_nucleation(kinetics, ra / rt) : 0.0;
+					const double primary = kinetics.nucleation > 0.0 ? kinetics.nucleation * melt_kg(table, rs, reaction, liquid) * primary_nucleation(kinetics, ra / rt) : 0.0;
 					// (Stage 270, K4 off) stirring breeds none
 					const double bred = kinetics.secondary > 0.0 && dissipation > 0.0 && rhave > 0 && !world_.ideal(Ideal::Secondary, cell)
 							? kinetics.secondary * dissipation * mol * static_cast<double>(table.molar_mass_ug(kinetics.in)) * 1e-9 * pow(excess, kinetics.secondary_order)

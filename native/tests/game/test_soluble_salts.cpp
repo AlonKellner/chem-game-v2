@@ -54,21 +54,24 @@ TEST_CASE("soluble salts: a solution boiled down on a burner is dry at its end, 
 	const struct {
 		const char *from;
 		double g;
-	} tried[] = { { "potassium_nitrate_aq", 5 }, { "calcium_chloride_aq", 4 }, { "iron_ii_sulfate_aq", 4 }, { "silver_nitrate_aq", 5 }, { "magnesium_sulfate_aq", 5 }, { "potassium_iodide_aq", 5 } };
+	} tried[] = { { "potassium_nitrate_aq", 5 }, { "calcium_chloride_aq", 4 }, { "iron_ii_sulfate_aq", 4 }, { "silver_nitrate_aq", 5 }, { "magnesium_sulfate_aq", 5 }, { "potassium_iodide_aq", 5 }, { "barium_chloride_aq", 5 } };
 	for (const auto &t : tried) {
 		CAPTURE(t.from);
 		const auto l = bench({ { "water", { { "g", 20 } } }, { t.from, { { "g", t.g } } } }, 20, 50, true);
 		must(*l, { { "do", "heat" }, { "burner", "burner" }, { "vessel", "dish" } });
 		must(*l, { { "do", "valve" }, { "burner", "burner" }, { "to", 0.1 } });
 		std::string line;
-		for (int k = 0; k < 10; ++k) {
+		for (int k = 0; k < 12; ++k) {
+			if (k == 6) {
+				must(*l, { { "do", "valve" }, { "burner", "burner" }, { "to", 0.0 } });
+			}
 			must(*l, { { "do", "wait" }, { "seconds", 240 } });
 			const lab::LabView v = l->view();
 			char b[96];
 			std::snprintf(b, sizeof b, " [%.1f C %.2f mL %.2f mL]", dish(v).celsius, dish(v).liquid_ml, dish(v).solid_ml);
 			line += b;
 		}
-		MESSAGE(t.from << line);
+		MESSAGE(std::string(t.from) << line);
 		const lab::LabView v = l->view();
 		CHECK(dish(v).liquid_ml < 0.05);
 		CHECK(dish(v).solid_ml > 1.0);
@@ -110,16 +113,16 @@ TEST_CASE("soluble salts: iodine hardly goes into water, and goes into potassium
 			std::snprintf(b, sizeof b, " [%.3f mmol in, %.3f left]", held[iodide ? 1 : 0] * 1e3, mol(dish(v), "iodine") * 1e3);
 			line += b;
 		}
-		MESSAGE((iodide ? "iodide" : "water") << line);
+		MESSAGE(std::string(iodide ? "iodide" : "water") << line);
 	}
 	CHECK(held[1] > 10.0 * held[0]);
 }
 
 TEST_CASE("soluble salts: a metal's sulfate makes water a little acid, the more its ion lets a proton go (Stage 563)") {
-	for (const char *from : { "magnesium_sulfate_aq", "manganese_sulfate_aq", "nickel_sulfate_aq", "cobalt_sulfate_aq", "iron_ii_sulfate_aq", "zinc_sulfate_aq", "copper_sulfate_aq" }) {
+	for (const char *from : { "magnesium_sulfate_aq", "manganese_sulfate_aq", "nickel_sulfate_aq", "iron_ii_sulfate_aq", "zinc_sulfate_aq", "copper_sulfate_aq" }) {
 		const auto l = bench({ { "water", { { "g", 100 } } }, { from, { { "mol", 0.01 } } } }, 25, 250);
 		must(*l, { { "do", "wait" }, { "seconds", 1 } });
 		const lab::LabView v = l->view();
-		MESSAGE(from << " pH " << dish(v).ph.value_or(-1));
+		MESSAGE(std::string(from) << " pH " << dish(v).ph.value_or(-1));
 	}
 }

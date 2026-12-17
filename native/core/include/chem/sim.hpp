@@ -136,8 +136,10 @@ double split_chord(double area, double share);
 // Nu k / d (T - T_eq) / |dH| per m^2, T - T_eq = A T / dH, Nu as Sano's with Pr for Sc (2 at rest).
 // (Stage 111) a gas driver's activity is its partial pressure over the standard's, at the cell's `pressure`, Pa; its
 // transport the gas's diffusion to the grains (Stage 101: none given, the room's of its `meta`, else one atmosphere)
+// (Stage 563) `fast`, the cell's fast equilibria: a substance that dissolves whole is carried through the film as what they
+// bind it in too (iodine as triiodide); none given, as itself alone
 SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, const Reaction &reaction, double temperature, double a, double dissipation, const CellMeta *meta = nullptr,
-		double pressure = 0.0);
+		double pressure = 0.0, std::span<const Reaction> fast = {});
 // (Stage 87, GAME_SPEC §7) A solution law's rate, mol per kg of the cell's solvent per second, without its affinity
 // factor: k(T) prod_j m_j^order_j times their activity factor (`rate_activity`, Brønsted and Bjerrum's), the molalities as
 // `molality` reads them; 0 with no liquid.
