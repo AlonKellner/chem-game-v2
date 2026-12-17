@@ -9,18 +9,18 @@
 {"digest":"01f017d840623f4c79399c8122150f832bcd8f92945a06726677305de8ef186c","do":"step 9: 25.00 mL of filtrate B","i":8,"step":2672}
 {"digest":"85bb0ed0e0a7db7d7f3353f3f84f41935614e76b763be20cda4f94a679c58c3d","do":"step 10: Until it is empty","i":9,"step":4821}
 {"digest":"ac13e813cc4204e87129e8e49a45470b4eb165bb6afa95ce9fe68dfdd97a98fc","do":"step 11: The pipette away","i":10,"step":4821}
-{"digest":"65583e09136686afc75757da6e9097cdd84ce795c65b3cc407cd053390380f99","do":"step 12: Phenolphthalein in both","i":11,"step":4823}
-{"digest":"c9be75d2323263facd4010f74aeb4760e6dead143606e6cdae2d2671a05dc11b","do":"step 13: Fill the burette","i":12,"step":5041}
-{"digest":"b5bbcaac076cea15274bf9d66216ad84733faf0f1edfda2149a33db94218dfa9","do":"step 14: The burette over flask A","i":13,"step":5041}
-{"digest":"84422e1f32a1f0cf5139c548da92fe56ff08f8df4bcfc391706c977a8990c6a6","do":"step 15: Most of it, fast","i":14,"step":5041}
-{"digest":"594171f9527e2516480f97341095a6d103452353f97ebf3873e7bfbe038cce11","do":"step 16: To 15 mL","i":15,"step":8074}
-{"digest":"480306490c715710ae8ab78e9a943b2678b7d89e7a25167b74a26eaff7800eaf","do":"step 17: Then drop by drop","i":16,"step":8074}
-{"digest":"1bf15cc150a0d14107bd6c2095e88cea44ba962a6473a9f1de7d38d53824ed31","do":"step 18: Until the pink is gone","i":17,"step":26274}
-{"digest":"15e70af46bdf56180822ef4210ba1c6c6db201ab63b23bffae37ee27a3508f57","do":"step 19: Shut it, and read it","i":18,"step":26274}
-{"digest":"2ebdcec96b26e72c4acb5ef152ab39a71c9b1adaeb2967ab09e559051182fccd","do":"step 20: Fill it again","i":19,"step":26348}
-{"digest":"9e162ed3318aa25e7d062b84b09ec18cd331f93f2d78fbc5b4ee8ba6e8eb4213","do":"step 21: The burette over flask B","i":20,"step":26348}
-{"digest":"90676eeeaf44a317e4d561aae76233337094eb09ed0d66e586f61d715bf9ffe2","do":"step 22: To 10 mL more","i":21,"step":28924}
-{"digest":"a93b09704667e91e2a0b227b163b9d286df5e06854f4539775926cf1fcab5adb","do":"step 23: Then drop by drop","i":22,"step":28924}
-{"digest":"64953eccaf197ba9ebc7ca57faba5a37fad06b6533d73c818f5ff168c95fb964","do":"step 24: Until the pink is gone","i":23,"step":41502}
-{"digest":"ee725d744a9e9db93cb6ffb3c4fb3ced265bd4f513814f1c15480d4e720769ff","do":"step 25: Shut it, and read it","i":24,"step":41502}
-{"digest":"ee725d744a9e9db93cb6ffb3c4fb3ced265bd4f513814f1c15480d4e720769ff","do":"the report","i":25,"step":41502}
+{"digest":"18fab8f7eae5b257aa0a36179db7f5fce60892aee90e0fae85405a53672bbb92","do":"step 12: Phenolphthalein in both","i":11,"step":4823}
+{"digest":"1de4a532798a2635a0164e8cd5e4c10a748323fafd61e5c44e137580dc5c1678","do":"step 13: Fill the burette","i":12,"step":5041}
+{"digest":"8ac7755d8e7c545df461bd03661cf6136b2b584b72616948c74e6279b6d199ef","do":"step 14: The burette over flask A","i":13,"step":5041}
+{"digest":"7f5cfcf01e97c148cb64b6e2db5fa8158fb7c82652e65d7ebf63c95a2af684a1","do":"step 15: Most of it, fast","i":14,"step":5041}
+{"digest":"0b2a87349976e724a255af461224984b6b8f5749cffbc9e4dda41dc9b7ec705f","do":"step 16: To 15 mL","i":15,"step":8074}
+{"digest":"23fd23e8f97f527403c54494e6f1302947678dc5d513554d1f4ca5803d4b9f4d","do":"step 17: Then drop by drop","i":16,"step":8074}
+{"digest":"49ca8a38b03ae017c9776b93ead3d99b7d44a97ab4d70b18a059d8f7a86b16aa","do":"step 18: Until the pink is gone","i":17,"step":26274}
+{"digest":"b41ce663f8b94185971bb69d7da3aca626ec8f0971b50aed211ce6d598b8debe","do":"step 19: Shut it, and read it","i":18,"step":26274}
+{"digest":"b0229c1a45725c84f07512951da2f428df7ce63587d8ff39acdf75ae79bff347","do":"step 20: Fill it again","i":19,"step":26348}
+{"digest":"5ad193832af8b24280bc39eaba36425e14cb44a0c7dc405ae9e5438d60689ba6","do":"step 21: The burette over flask B","i":20,"step":26348}
+{"digest":"58e38b01cf742ae00fde763c2c9970979dfc0bec62d8025ffb1afbc0721897ca","do":"step 22: To 10 mL more","i":21,"step":28924}
+{"digest":"1c1187127ec0b3815e1fa7c0538040162925e05e834dc9f66b7402ff6bc4d5fe","do":"step 23: Then drop by drop","i":22,"step":28924}
+{"digest":"3c239c0bde8f29a5d3e773c4ac3ea0810e3d667adf8b0d5fdffe8f1fc71e8148","do":"step 24: Until the pink is gone","i":23,"step":41502}
+{"digest":"397cbcaf6dac92cd9e7d30a2f1b52308ed7e75e1cdd887a8c120250d00f624aa","do":"step 25: Shut it, and read it","i":24,"step":41502}
+{"digest":"397cbcaf6dac92cd9e7d30a2f1b52308ed7e75e1cdd887a8c120250d00f624aa","do":"the report","i":25,"step":41502}
