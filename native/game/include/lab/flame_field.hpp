@@ -56,6 +56,14 @@ struct Check {
 };
 const std::vector<Check> &checks();
 
+// (Stage 535) NIST's steady methane flames (data/flame.json "soot_checks"), solved at build time: each one's soot, as a
+// rung's
+struct SootMeasure {
+	double ml_s = 0.0;
+	double soot_ppm = 0.0, soot_ppm_cm2 = 0.0, soot_from_m = 0.0, soot_k = 0.0, stoichiometric_m = 0.0, flicker_hz = 0.0;
+};
+const std::vector<SootMeasure> &soot_measures();
+
 // A flame at a parameter: its box and its grid, each rung's grid read at the same share of its own box. Below its
 // first rung the first's, shrunk to nothing as the parameter goes to nought; above its last the last's.
 struct Field {
@@ -91,7 +99,7 @@ double puff_hz(double diameter_m);
 // How a burner's flame is drawn (data/flame.json "field"): at `drawn` of its true size, each channel's light an
 // emitter's (`emitter`, none for the hot gas) times `light` pixels of path a unit of its column a metre (its column's
 // metres the pixels'), calibrated to Stage 82's cone by luminance: its brightest line of sight as bright as the cone's
-// (across its base) at the ladder's reference (a Bunsen's inner cone `inner_light` of that), its soot's at the
+// (across its base) at the ladder's reference (a Bunsen's inner cone `inner_light` of that), its soot's `soot_light` times the
 // sootiest the cone was (a Bunsen's at `soot_at`, a spirit's at its reference); its hot gas's long-wave the cone's
 struct Look {
 	double drawn = 1.0;
