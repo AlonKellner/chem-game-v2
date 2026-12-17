@@ -15,6 +15,23 @@
     `sedimentation_equilibrium`, its mass from where it rests after two days.
   - The readout's "+" buttons name what they record: a multimeter's volts and a rotor's speed said mL.
 
+## 0.552.5 (2026-12-15, Stage 514; a Bunsen burns its gas)
+
+- `docs/TDD_514_BUNSEN_BURNS.md` (T-BURN-3, R-BURN-2; GAME_SPEC §7 "A gas burner's flame", §13 "The Bunsen burner", H11,
+  BF1). The Bunsen was a body at 1927 °C that burned nothing and heated a crucible as hard as a litre beaker.
+  - **It burns methane** (a species now, its burning a reaction) with the room's oxygen, its carbon dioxide and steam
+    into the room: 951 W wide open, a third of it a fifth open, each step's gas as it comes, at any pace.
+  - **What stands over it takes a share** of its burnt gas's heat by how wide it is and how hard the flame blows: wide
+    open a crucible 180 W, a 250 mL beaker 410 W, a litre's 560 W (475 W each before). The rest is its plume's and its
+    light's, all accounted for.
+  - **A low flame is livelier**: a real Bunsen turns down to a fifth of its gas, no further. The demo warms its acid
+    and puts the flame out (two steps more, and more water to distil); the solubility curve has a micro-burner, its
+    valve 30 to 90 % open where it was 0.46 to 0.97 %.
+  - The knob H11 off, the flame is the body it was.
+  - The records of the 29 Bunsen experiments and the two sessions moved, approved by the user on 2026-12-15: no report's answer by more than a
+    part of its tolerance.
+- A reaction that goes on is no longer said to have stopped, and begun again, where a wait ends in the middle of it.
+
 ## 0.552.4 (2026-12-16, Stage 548; a speck of liquid is no wet vessel)
 
 - `docs/TDD_548_SPECKS_OF_LIQUID.md` (R-CORE-1; GAME_SPEC §6, §13). A vessel boiled dry is dry, though a few molecules of
