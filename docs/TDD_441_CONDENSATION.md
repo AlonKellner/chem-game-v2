@@ -360,6 +360,10 @@ dropped: the flame out at 0.4 g of oxide: it boils the water off at some 5 g a m
 third of a second late at 600x lost 15 g. `solubility`: the 8 g beaker's flame is its micro-burner wide open, at least
 93 %; at Stage 514's 88 % 1.9 g never dissolved. The other three at their least (25, 55, 85 %) dissolve all.
 
+Stage 514's second fix (a reaction has stopped after two readings with nothing moved, not one) closes an item open here: the
+demo's crystals, at their balance on 150 s steps, told "growing" up to three times. They tell it once, and the demo's test
+asks for one again.
+
 The largest move of each, by cause, against main before 316:
 
 **Steam held on a heated vessel's cooler walls** (up to 108 g/m^2 of its inside above the liquid; run back past it):
@@ -464,10 +468,6 @@ steep of its knee.
 - **A drop that slides.** Past the hold the lab runs the excess off at once; the texture's drops grow on past 1 mm
   rather than one in a while sliding down and sweeping a track. The user's (2026-12-14): a later stage, its state
   designed properly (a sliding drop is state the texture's closed form does not hold).
-- **A rated reaction at its balance on long steps tells its notice again.** The demo's crystals, its walls' dew run
-  back over its two hours' wait, reach their balance at 150 s steps; a step whose growth Stage 175's correction takes
-  back moves nothing, reads "stopped", and the next "growing" again (three times, where the crossing alone is two).
-  The notice reads a reading's amount (`lab_step.cpp`), not the rate.
 - **A fourth drop over a place.** Only the three largest are composited; where four overlap within their edges the
   fourth's share is dropped (a speck, rarely).
 - **An emptied vessel's last film** (TDD_509's Open item): copper_cycle's funnel as the dish has cooled, normal pace
