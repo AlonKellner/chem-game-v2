@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-17, Stage 566; the keyboard plays speed up their long waits)
+
+- `docs/TDD_566_KEYS_WAIT_FASTER.md` (GAME_SPEC §13, an experiment verified by keys). Nothing in the game changes. The test
+  that plays each experiment by keyboard speeds the clock up in a long wait, as a person would: the solubility play passed
+  main's sanitizer limit of 15 minutes since Stage 514.
+
 ## 0.558.0 (2026-12-17, Stage 558; a solution spun to its gradient: sugar weighed, ethanol rising)
 
 - `docs/TDD_558_SPUN_SOLUTIONS.md` (GAME_SPEC §6 What is dissolved in a field, §12.3 A solution's index, §13 The notebook, §20;

@@ -7774,7 +7774,8 @@ stand on.
     - at a person's pace (a second and a half to read and reach, the pointer moved across the screen);
     - free;
     - (Stage 288) by keys: at a person's pace, each gesture made by its keyboard twin (§13.18, its fourth part) and
-      no pointer, a key a fifth of a second.
+      no pointer, a key a fifth of a second. (Stage 566) In a long wait the clock is sped up by keys, as a person
+      would: past a minute of the lab's to 10x, past five to 60x, and set back once the step passes.
 
     Every invariant is checked on every step.
 
