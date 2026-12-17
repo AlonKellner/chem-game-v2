@@ -2,6 +2,10 @@
 // docs/TDD_532_PHASE_SIBLINGS.md): the whole of a tube's freezing under the room's damp air, every invariant at every
 // step, and what its last films of melt and dew ask of the column and of the steps.
 #include "lab/lab.hpp"
+#include "lab/colour.hpp"
+#include "lab/optics_scene.hpp"
+#include "lab/ui.hpp"
+#include "sparse.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -35,7 +39,7 @@ double grams(const lab::ItemView &v, const std::string &species) {
 }
 
 // 110 g of crushed ice with 40 g of salt, and a test tube of 8 g of a liquid in it
-std::unique_ptr<lab::Lab> in_a_freezing_bath(const std::string &liquid) {
+std::string bench_of(const std::string &liquid) {
 	const json tube = { { "id", "tube" }, { "kind", "vessel" }, { "glassware", "test_tube" }, { "volume_ml", 18 }, { "wall", "glass" }, { "wall_g", 25 }, { "at", { 33, 23 } },
 		{ "contents", { { liquid, { { "g", 8 } } } } } };
 	const json bath = { { "id", "bath" }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 250 }, { "wall", "glass" }, { "wall_g", 80 }, { "celsius", 0 }, { "at", { 26, 22 } },
@@ -43,13 +47,20 @@ std::unique_ptr<lab::Lab> in_a_freezing_bath(const std::string &liquid) {
 	const json salt = { { "id", "salt" }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 50 }, { "wall", "glass" }, { "wall_g", 40 }, { "at", { 22, 23 } },
 		{ "contents", { { "sodium_chloride", { { "g", 40 }, { "particles", 1000000 } } } } } };
 	const json bench = { { "format", "chem-bench/2" }, { "grid", { 56, 30 } }, { "room", { { "celsius", 20 }, { "air_mol", 1000 } } }, { "items", { bath, salt, tube } } };
+	return bench.dump();
+}
+void into_the_bath(lab::Lab &l) {
+	ok(l, { { "do", "tip" }, { "from", "salt" }, { "to", "bath" }, { "species", "sodium_chloride" }, { "all", true } });
+	ok(l, { { "do", "stir" }, { "vessel", "bath" }, { "on", true } });
+	ok(l, { { "do", "wait" }, { "seconds", 60 } });
+	ok(l, { { "do", "stand" }, { "item", "tube" }, { "in", "bath" } });
+}
+
+std::unique_ptr<lab::Lab> in_a_freezing_bath(const std::string &liquid) {
 	std::string why;
-	auto l = lab::Lab::open(bench.dump(), why);
+	auto l = lab::Lab::open(bench_of(liquid), why);
 	REQUIRE_MESSAGE(l != nullptr, why);
-	ok(*l, { { "do", "tip" }, { "from", "salt" }, { "to", "bath" }, { "species", "sodium_chloride" }, { "all", true } });
-	ok(*l, { { "do", "stir" }, { "vessel", "bath" }, { "on", true } });
-	ok(*l, { { "do", "wait" }, { "seconds", 60 } });
-	ok(*l, { { "do", "stand" }, { "item", "tube" }, { "in", "bath" } });
+	into_the_bath(*l);
 	return l;
 }
 
@@ -149,4 +160,66 @@ TEST_CASE("freezing: frozen in place it pours nothing, however far it is tipped;
 	CHECK(grams(item(l->view(), "salt"), "solid_cyclohexane") == 0.0);
 	CHECK(grams(item(l->view(), "tube"), "solid_cyclohexane") == doctest::Approx(solid).epsilon(0.05)); // (it melts a little, in the room)
 	CHECK_FALSE(l->failed());
+}
+
+TEST_CASE("freezing: a block tipped turns with its vessel, its top across the tube as it froze, as the 3D truth has it (Stage 554)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(bench_of("cyclohexane"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	into_the_bath(ui->lab());
+	ok(ui->lab(), { { "do", "wait" }, { "seconds", 420 } });
+	ok(ui->lab(), { { "do", "place" }, { "item", "tube" }, { "at", { 40, 23 } } });
+	ok(ui->lab(), { { "do", "hold" }, { "item", "tube" }, { "over", "salt" } });
+	ok(ui->lab(), { { "do", "pour" }, { "from", "tube" }, { "rate", 0.5 } });
+	ui->frame(0.0);
+	REQUIRE(item(ui->lab().view(), "tube").block);
+	const lab::OpticsScene &scene = ui->optics();
+	namespace L = lab::optics_layout;
+	int tube = -1;
+	for (int b = 0; b < static_cast<int>(scene.table[0]); ++b) {
+		const double *lie = &scene.lies[static_cast<size_t>(b) * L::SHAPE_BLOCK * 4];
+		tube = lie[19] > 1.5 ? b : tube;
+	}
+	REQUIRE(tube >= 0);
+	const double *lie = &scene.lies[static_cast<size_t>(tube) * L::SHAPE_BLOCK * 4];
+	CHECK(lie[22] > 1.0); // (cm up the tube)
+	const auto seen = [](const double c[3]) {
+		return lab::shown(chem::optics::Xyz{ 0.4124564 * c[0] + 0.3575761 * c[1] + 0.1804375 * c[2], 0.2126729 * c[0] + 0.7151522 * c[1] + 0.0721750 * c[2], 0.0193339 * c[0] + 0.1191920 * c[1] + 0.9503041 * c[2] });
+	};
+	// its pixels under its top and over it, by their place up the tube's own frame
+	const double cm = scene.table[static_cast<size_t>(L::HEADER_VECS + tube * L::BODY_VECS + L::FORM) * 4 + 1];
+	double worst = 0.0, sum = 0.0, under = 0.0, above = 0.0;
+	int compared = 0, visible = 0, unders = 0, aboves = 0;
+	for (int y = static_cast<int>(lie[9] - lie[11]); y < static_cast<int>(lie[9] + 2.0 * lie[11]); ++y) {
+		for (int x = static_cast<int>(lie[4] - 1.2 * lie[11]); x < static_cast<int>(lie[4] + 1.2 * lie[11]); ++x) {
+			const double px = x + 0.5 - lie[4], py = y + 0.5 - lie[5];
+			const double fx = lie[4] + px * lie[6] + py * lie[7] - (lie[8] + 0.5 * lie[10]), fy = lie[9] + lie[11] - (lie[5] - px * lie[7] + py * lie[6]);
+			if (std::abs(fx) > 0.25 * lie[10] || fy * cm < 0.5 || fy > lie[11] * 0.9 || (compared + x + y) % sparse() != 0) {
+				continue;
+			}
+			double shown[3], truth[3];
+			lab::optics_truth(scene, x, y, shown);
+			lab::optics_area_truth(scene, x, y, 6, truth);
+			const double e = lab::eye_difference(seen(shown), seen(truth));
+			worst = std::max(worst, e);
+			sum += e;
+			visible += e > lab::EYE_VISIBLE ? 1 : 0;
+			++compared;
+			if (fy * cm < lie[22] - 0.2) {
+				under += truth[1];
+				++unders;
+			} else if (fy * cm > lie[22] + 0.2) {
+				above += truth[1];
+				++aboves;
+			}
+		}
+	}
+	MESSAGE(compared << " pixels of the tipped tube: worst " << worst << ", mean " << sum / std::max(compared, 1) << ", " << visible << " visible; light under its top " << under / std::max(unders, 1) << " of " << unders << ", over it " << above / std::max(aboves, 1) << " of " << aboves);
+	REQUIRE(compared > 40 / sparse());
+	REQUIRE(unders > 0);
+	REQUIRE(aboves > 0);
+	CHECK(sum / compared < 1.5);
+	CHECK(visible <= compared / 50 + 1);
+	CHECK(std::abs(under / unders - above / aboves) > 0.02); // (white under it all along the tube, the room through the glass over it)
 }

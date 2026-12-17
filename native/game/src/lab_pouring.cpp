@@ -2030,8 +2030,12 @@ auto Lab::Impl::follow_grown() -> void {
 		// what came out of its liquid: a heap as well while the bed has liquid over it, and no higher than its surface
 		const Fill stands = fill(x);
 		const double highest = std::max(bulk, stands.defined ? stands.condensed : 0.0);
-		const double share = std::min(solids / std::min(bulk + grew / packing, highest), 1.0);
-		x.grown = share > packing * (1.0 + 1e-6) ? share : 0.0;
+		const double lies = bulk + grew / packing;
+		if (!(x.grown > 0.0) && !(lies > highest)) {
+			continue; // (a heap still, its liquid over it)
+		}
+		const double share = std::min(solids / std::min(lies, highest), 1.0);
+		x.grown = share > packing * (1.0 + 1e-12) ? share : 0.0; // (however little a step adds, it is kept: short steps as long ones)
 		x.grown_m3 = x.grown > 0.0 ? solids : 0.0;
 	}
 }
@@ -3241,7 +3245,8 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g, double less_ml) c
 	p.head_cm = l.liquid && wet > 0.0 ? head : 0.0;
 	const double lip_holds = contents::below(g, p.turn, l.lip_level), brim = std::fabs(l.lip_x);
 	if (l.liquid && head > 0.0 && wet > 0.0 && lets_go(head)) {
-		const double over = std::clamp(contents::below(g, p.turn, l.liquid_level) - lip_holds + (mixture - near_mixture), 0.0, wet);
+		double over = std::max(contents::below(g, p.turn, l.liquid_level) - lip_holds + (mixture - near_mixture), 0.0);
+		over = x.grown > 0.0 ? std::min(over, wet) : over;
 		p.runs_ml_s = std::min(contents::over_brim(brim, p.turn, head), over / sim->step_seconds());
 		p.liquid = p.runs_ml_s * (liquid_m3(x) * 1e6 / wet) * 1e-6; // (the drain's rate is of the liquid itself)
 		carries(); // (Stage 316: the slice it takes from the top)
