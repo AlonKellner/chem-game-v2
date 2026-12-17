@@ -7,8 +7,8 @@
     more. `make census PACED=1` plays them so and counts the refreshes missed.
   - **Boiling points of mixtures misses about half as many refreshes while it boils**: each tube's vapour is worked out again
     in far less time, and no frame there waits for it.
-  - Every frame's scene is prepared for less, a quarter to a third less where liquids boil or flames burn, with the same
-    picture to the bit.
+  - Every frame's scene is prepared for less, a tenth to a third less in the three experiments timed where liquids boil
+    or flames burn, with the same picture to the bit.
 
 ## 0.555.0 (2026-12-17, Stage 555; alum's drying in little over half the work)
 
