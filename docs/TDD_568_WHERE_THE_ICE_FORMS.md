@@ -13,7 +13,7 @@ views of `make census CLOSE=1` (a tutorial played by a person, then its busiest 
 | 568.5 | Rays that part go on too | Built (§2) |
 | 568.6 | The frost Stage 441 puts on the cold beaker | Built (§2) |
 | 568.7 | Timed | Done (§3) |
-| 568.8 | The user's look | Pending |
+| 568.8 | The user's look | Signed off 2026-12-17 |
 
 ## 1. What is traced again, and why
 
