@@ -2298,7 +2298,7 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (after("flame:", rest)) { // (Stage 90) a lit burner's flame, its middle
 		const int i = index_of(rest);
 		const ItemView *b = i < 0 ? nullptr : &m.view.items[static_cast<size_t>(i)];
-		if (b == nullptr || b->kind != "burner" || !(b->valve > 0.0 || b->lit) || !m.visible(i)) {
+		if (b == nullptr || b->kind != "burner" || !b->flame_shows() || !m.visible(i)) {
 			return false;
 		}
 		const Rect f = m.flame_open(i); // (Stage 124: a spirit burner's too; Stage 313: below what stands over it)

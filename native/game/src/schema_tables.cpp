@@ -579,8 +579,8 @@ const Object &command() {
 			K("burner", STRING).req().d("(Stage 523) a Bunsen"),
 			K("to", NUMBER | NUL).req().in(0, 1).d("its air's opening, its gas's apart; null: its air with its gas again, as it opens"),
 		} };
-	static const Object light{ .name = "light", .keys = { K("burner", STRING).req().d("(Stage 124) a spirit burner") } };
-	static const Object snuff{ .name = "snuff", .keys = { K("burner", STRING).req().d("a spirit burner") } };
+	static const Object light{ .name = "light", .keys = { K("burner", STRING).req().d("(Stage 124) a spirit burner; (Stage 531) a Bunsen whose gas is on and whose flame is out") } };
+	static const Object snuff{ .name = "snuff", .keys = { K("burner", STRING).req().d("a spirit burner: its cap put on; (Stage 531) a Bunsen: its flame blown out, its gas still on") } };
 	static const Object stir{ .name = "stir",
 		.keys = {
 			K("vessel", STRING).req().d("the vessel"),

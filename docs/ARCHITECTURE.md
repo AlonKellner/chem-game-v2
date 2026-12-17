@@ -463,6 +463,7 @@ paragraph: a line break inside one reads as a space.
   the experiments `magnesium_oxide` and `specific_heat`.
   Stage 514: the Bunsen burner (`lab_burner.cpp`: `Item::GasFed`, its zone, main and edges; `set_burners` each step, its three conductances; `follow_burners`, its account; `flame_cell`, the zone or, its gas's burning off, the body it was);
   Stage 523: a Bunsen's air collar (`Item::collar`, `air_open`, the command `collar`; the quantity `collar`; the screen's second slider, `collar_rect`);
+  Stage 531: where its flame is (`Item::GasFed::stands`, `hold_flame`: at its mouth, struck back, out; `light` and `snuff` a Bunsen's too; `flame.hpp` `stream_at`, `holds`, `left_by_barrel`; `data/flame.json` "bunsen" "limits", "barrel"; `knobs.hpp` `Knob::BurnerLimits`, H12; `spirit_rects` its two buttons; ctest `test_flame_limits.cpp`);
   `flame.hpp`: `Bunsen`, `gas_at`, `burnt`, `stagnation_w_m2_k`, `reached_m2`, `taken_share`; `data/flame.json` "bunsen"; `knobs.hpp` `Knob::BurnerGas` (H11);
   Stage 124: the spirit burner (`lab_spirit.cpp`: its zone, wick's top and bottle, `Item::Spirit`; `set_spirits` each step: Spalding's feed, the match, its light, Sibulkin's heat to what stands over it;
   `light`, `snuff`; weighed as a vessel; `flame::wick_kg_s`, `flame::to_floor_w_k`; a lit one holds the step to 1/60 s, `hand_longest`), a burner's `lit` condition,

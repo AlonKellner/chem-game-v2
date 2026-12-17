@@ -9,6 +9,18 @@
   - Solids tipped in, rained down or poured are heaps, as they were.
   - No instrument reads otherwise in any experiment, within its resolution.
 
+## 0.555.2 (2026-12-16, Stage 531; a flame's limits)
+
+- `docs/TDD_531_A_FLAMES_LIMITS.md` (T-BURN-5, R-BURN-3 in part; GAME_SPEC §7 "A flame's limits", §13 "The Bunsen
+  burner", H12). A Bunsen's flame stood at its mouth whatever its gas and air.
+  - **It strikes back** where its gas is low and its air wide open, as a real one does: it burns inside its barrel, with no
+    flame to see and less heat for what stands over it, until its gas is shut. From measured limits (natural gas in air,
+    tubes of 7 to 14 mm).
+  - **It can be blown out**, its gas still on, and lit again: two buttons, the commands `snuff` and `light`. Out, its gas
+    goes unburnt into the room. It goes out too when the room's oxygen runs out.
+  - Both are warned of and never refused; the knob H12 turns them off. A burner whose air goes with its gas does neither:
+    no bench, journal or record moves.
+
 ## 0.555.1 (2026-12-15, Stage 523; a Bunsen's gas and air apart)
 
 - `docs/TDD_523_GAS_AND_AIR.md` (T-BURN-4, R-BURN-3 in part; GAME_SPEC §12.5 "Gas and air apart", §13 "The Bunsen

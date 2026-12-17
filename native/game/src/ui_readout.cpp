@@ -594,6 +594,16 @@ auto Ui::Impl::paint_readout() -> void {
 			row(v.lit ? text_of("lit: its flame %.0f C", v.celsius) : v.capped ? std::string("capped") : std::string("out: strike a match to light it"));
 			row(text_of("ethanol %.1f g in its bottle", fuel), DIM, 15);
 		} else if (v.kind == "burner") {
+			if (Rect light, snuff; spirit_rects(showing, light, snuff)) { // (Stage 531) a Bunsen's: a match, its flame blown out
+				button(light, "light", false, 15);
+				button(snuff, "blow out", v.blown_out, 15);
+				y += 40;
+			}
+			if (v.struck_back) {
+				row("struck back: it burns inside its barrel; shut its gas", WARN, 15);
+			} else if (v.blown_out) {
+				row("out, its gas on: light it, or shut its gas", WARN, 15);
+			}
 			row(v.collared ? text_of("flame %.0f C, valve %.0f%%, ", v.celsius, 100.0 * v.valve) + text_of("air %.0f%%", 100.0 * v.air) : text_of("flame %.0f C, valve %.0f%%", v.celsius, 100.0 * v.valve));
 		} else if (v.kind == "stopper") {
 			row(v.on >= 0 ? "in the neck of " + view.items[static_cast<size_t>(v.on)].id + ": pull it out by picking it up" : "put it on a narrow neck to seal it", DIM, 15);

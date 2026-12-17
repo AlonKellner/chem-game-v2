@@ -180,7 +180,7 @@ air, read bilinearly, smooth both ways (R-LIQ-8; from T-BURN-0's cache). Two con
 (accessibility), the commands' formats, the about card; an old journal's or replay's one valve read as today's
 coupled line, so no record moves.
 
-**T-BURN-5: a flame's limits** (lab; R-BURN-3). Flashback where the stream leaves slower than its flame speed (the
+**T-BURN-5: a flame's limits** (lab; R-BURN-3). *Stage 531 (`docs/TDD_531_A_FLAMES_LIMITS.md`): a Bunsen strikes back and goes out; on its mains it is never blown off, the law there for the torches.* Flashback where the stream leaves slower than its flame speed (the
 flame runs down the barrel and burns at the jet: the barrel heats, a roar), lift-off and blow-off where it leaves too
 fast, from Stage 313's `flame_speed` and sourced limits. A flame that goes out: the gas flows on unburnt into the
 room's air, and a match or a striker lights it again (warned of, never refused).
