@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-17, Stage 569; a separating funnel)
+## 0.569.0 (2026-12-17, Stage 569; a separating funnel)
 
 - `docs/TDD_569_SEPARATING_FUNNEL.md` (GAME_SPEC §6 What is dissolved, §13 An outlet; T-SEP-13 part 2, T10, R-SEP-3, R-SEP-6).
   - **A separating funnel**, 250 mL, with a stopper and a tap. It stands over another vessel, and what it holds runs out from the
