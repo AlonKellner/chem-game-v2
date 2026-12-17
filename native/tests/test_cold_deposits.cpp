@@ -360,3 +360,40 @@ TEST_CASE("deposits: a liquid holds its gas for the walls only where there is as
 	CHECK(pool.told > 50);
 	CHECK(pool.held == pool.told);
 }
+
+TEST_CASE("deposits: a liquid's steam condenses on a wall, or boils off it, no further than where the two stand at their balance, however long the step: the entropy never falls (Stage 441)") {
+	// a little water under its gas and a wall a little off its temperature, no heat but the steam's between them
+	for (const double off : { 0.02, 0.5, -0.02, -0.5 }) {
+		for (const double seconds : { 1.0, 600.0, 70000.0 }) {
+			CAPTURE(off);
+			CAPTURE(seconds);
+			World::Builder b(builtin_species());
+			const CellId gas = b.add_cell("gas"), wall = b.add_cell("wall");
+			b.set_amount(gas, builtin::nitrogen, mol(0.01));
+			b.set_amount(gas, builtin::water, mol(0.005));
+			b.set_temperature(gas, 293.15 + off);
+			b.set_amount(wall, builtin::glass, mol(0.01)).set_amount(wall, builtin::water, mol(1e-3));
+			b.set_temperature(wall, 293.15);
+			const EdgeId face = b.add_edge(wall, gas, PHASES_NONE, 0.0);
+			std::string why;
+			std::optional<World> world = b.build(&why);
+			REQUIRE_MESSAGE(world.has_value(), why);
+			REQUIRE(world->set_deposit(face, 2e-5) == Refusal::None);
+			Simulation sim(std::move(*world), shipped());
+			sim.step(); // (its steam over its water first)
+			sim.set_step_seconds(seconds);
+			const double apart = temperature(sim.world(), gas) - temperature(sim.world(), wall);
+			for (int i = 0; i < 6; ++i) {
+				const StepTrace trace = sim.step();
+				for (const std::string &v : check_T2(builtin_species(), trace)) {
+					FAIL_CHECK(v);
+				}
+				const double now = temperature(sim.world(), gas) - temperature(sim.world(), wall);
+				CHECK(now / apart > -0.05); // (1: as it began; under nought: past each other)
+			}
+			if (seconds > 1000.0) {
+				CHECK(std::fabs(temperature(sim.world(), gas) - temperature(sim.world(), wall)) < 0.1 * std::fabs(apart));
+			}
+		}
+	}
+}

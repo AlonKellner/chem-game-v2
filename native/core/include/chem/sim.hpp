@@ -667,6 +667,7 @@ private:
 	void run_off();
 	double spill_out(CellId cell, double excess, double kelvin, CellId into, std::vector<int32_t> &spilled);
 	std::vector<char> faces_;
+	std::vector<double> stood_; // K, by cell: what each wall's gas stood at as the step began (0: none); no state
 	void pump_gases(); // (Stage 101) each pump's sweep of its a's gas into its b, its work the mains'
 	void feed_flames(); // (Stage 514) each gas burner's gas, burned in its flame's zone as it comes
 	void overflow();

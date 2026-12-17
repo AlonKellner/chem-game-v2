@@ -3243,10 +3243,43 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 				}
 			};
 			weigh_faces();
+			double cooled = 1.0; // what the liquid holds now for what it held as the step began: its saturation's, then and now
+			if (const double then = static_cast<size_t>(gas_index) < stood_.size() ? stood_[static_cast<size_t>(gas_index)] : 0.0; held_by_liquid && then > 0.0) {
+				for (const Reaction *pair : group) {
+					if (pair->kinetics().law == Kinetics::Law::Equilibrium && began.amount[static_cast<size_t>(condensed_of(*pair).index)] > 0) {
+						const double was = saturation_fraction(table, pair->terms(), then, pressure, &world_.meta(gas));
+						cooled = was > 0.0 ? saturation_fraction(table, pair->terms(), tg.temperature, pressure, &world_.meta(gas)) / was : 1.0;
+					}
+				}
+			}
 			const double dt = step_seconds_;
+			// (Stage 441) what a face takes or gives, no further than where the liquid and the wall are at their balance: what
+			// is taken warms the wall and cools the liquid that makes it up. ln f falls by L^2 (1/C_liquid + 1/C_wall) /
+			// (R T^2) a mole (Clausius and Clapeyron), the liquid's capacity shared among its faces as they take. The
+			// liquid's fraction is its own at its temperature now: `n_held` is what it held as the step began, before its
+			// heat. Without it a spinning cell's 19-hour step took all its gas's steam for the hundredth of a kelvin its
+			// liquid had cooled by, and the world's entropy fell (T2)
+			const auto to_balance = [&](size_t i, double mol) {
+				const double ring = thermal(edges[static_cast<size_t>(list[i])].a).heat_capacity, mean = 0.5 * (tg.temperature + kelvin[i]);
+				const SpeciesDef &as = table.species(vapour), &of = table.species(condensed_of(*group[stable[i]]));
+				const double latent = as.hf - of.hf + (as.cp - of.cp) * (mean - T0); // J/mol
+				if (!(ring > 0.0) || !(tg.heat_capacity > 0.0) || !(held[i] > 0.0) || !(n_held > 0.0) || latent == 0.0) {
+					return mol;
+				}
+				const double slope = latent * latent * (k[i] / sum_k / tg.heat_capacity + 1.0 / ring) / (GAS_CONSTANT * mean * mean);
+				const double balance = chem::log(n_held * cooled / held[i]) / slope;
+				return mol > 0.0 ? std::min(mol, std::max(balance, 0.0)) : std::max(mol, std::min(balance, 0.0));
+			};
 			// (Stage 441) as much of it as the faces take or give in the step: a hot crucible gone dry keeps some quanta of
 			// water, which hold nothing (its walls' dew, boiling off, then held the guide by a heat no liquid took)
-			if (held_by_liquid && liquid * MOL_PER_QUANTUM < std::fabs(sum_k * n_held - sum_kn) * dt) {
+			const auto asked = [&] { // mol, as far as each goes
+				double sum = 0.0;
+				for (size_t i = 0; i < list.size(); ++i) {
+					sum += k[i] > 0.0 ? to_balance(i, k[i] * (n_held - held[i]) * dt) : 0.0;
+				}
+				return std::fabs(sum);
+			};
+			if (held_by_liquid && liquid * MOL_PER_QUANTUM < std::fabs(sum_k * n_held - sum_kn) * dt && liquid * MOL_PER_QUANTUM < asked()) {
 				held_by_liquid = false;
 				n_held = n0;
 				weigh_faces();
@@ -3263,7 +3296,10 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 				}
 				const auto at = static_cast<size_t>(list[i]);
 				const Edge &e = edges[at];
-				const double mol = k[i] * ((n_inf - held[i]) * dt + decayed); // over nought: deposited
+				double mol = k[i] * ((n_inf - held[i]) * dt + decayed); // over nought: deposited
+				if (held_by_liquid) {
+					mol = to_balance(i, mol);
+				}
 				const int64_t signed_q = carry_over(carry_key(Process::Exchange, static_cast<int32_t>(at), static_cast<int32_t>(x)), mol / MOL_PER_QUANTUM);
 				// (the change of phase in the wall's cell, at the wall's temperature: only the gas crosses the face)
 				if (signed_q > 0) {
@@ -4944,6 +4980,16 @@ void Simulation::begin_step() {
 	configure_columns();
 	configure_tubes(); // (Stage 95)
 	held_.clear();
+	stood_.assign(cells, 0.0); // (Stage 441: the temperatures the walls' gases stand at, their fractions their liquids' there)
+	if (world_.thermal()) {
+		for (const int32_t at : world_.links(LinkKind::Wall)) {
+			const Edge &e = world_.edges()[static_cast<size_t>(at)];
+			if (e.open && e.deposit > 0.0 && !world_.meta(e.b).reservoir) {
+				const Thermal &t = thermal(e.b);
+				stood_[static_cast<size_t>(e.b.index)] = t.defined ? t.temperature : 0.0;
+			}
+		}
+	}
 	if (guiding_) {
 		cost_lap(Cost::Begin); // (Stage 149)
 		guide_before();
