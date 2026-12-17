@@ -33,7 +33,7 @@ double broken_m(const Pair &pair, double watts_kg, bool rising);
 // the drops' size after `seconds` at that power in `volume_m3` of liquid, from `drop_m` (nought: not yet drops, the capillary
 // length); the same over one step as over many
 double stirred_m(const Pair &pair, double drop_m, double watts_kg, double volume_m3, double seconds, bool rising);
-// how long two liquids at rest over one another take to be one cloud at that power, s: SPREAD turns of an eddy as wide as they
+// how long a cloud at its fastest takes to spread through two liquids lying over one another at that power, s: SPREAD turns of an eddy as wide as they
 double spread_s(double watts_kg, double volume_m3);
 // how fast the front of a swarm of drops `drop_m` across, `share` of its volume, leaves clear liquid behind it, m/s
 double front_m_s(const Pair &pair, double drop_m, double share, bool rising);

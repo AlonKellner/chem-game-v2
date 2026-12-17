@@ -2378,14 +2378,14 @@ void Simulation::stratify(const Column &col) {
 			const bool rising = top.drop > 0.0 ? !top.drops_sink : two.light_m3 <= two.dense_m3;
 			const double watts_kg = top.stirring / two.kg;
 			if (emulsion::broken_m(two.pair, watts_kg, rising) < emulsion::capillary_m(two.pair)) {
-				// The cloud begins where the two meet and spreads into both, through the whole in SPREAD turns of its eddies
-				const double all_m3 = two.light_m3 + two.dense_m3, taken = step_seconds_ / emulsion::spread_s(watts_kg, all_m3) * all_m3; // m^3 of clear liquid a step
+				// The cloud begins where the two meet and spreads into both, at its fastest through the whole in SPREAD turns of its eddies
+				const double all_m3 = two.light_m3 + two.dense_m3, whole = step_seconds_ / emulsion::spread_s(watts_kg, all_m3) * all_m3; // m^3 of clear liquid a step, at its fastest
 				TwoLiquids in;
-				size_t at = taken < all_m3 ? cloudy(in) : n;
+				size_t at = whole < all_m3 ? cloudy(in) : n;
 				if (at < n && !(top.drop > 0.0) && std::min(in.light_m3, in.dense_m3) < 1e-3 * (in.light_m3 + in.dense_m3)) {
 					at = n; // (a trace past a clear liquid's saturation is no cloud)
 				}
-				for (size_t i = first; i + 2 < n && at == n && taken < all_m3 && empty(state(n - 1)); ++i) {
+				for (size_t i = first; i + 2 < n && at == n && whole < all_m3 && empty(state(n - 1)); ++i) {
 					if (liquid(i) && liquid(i + 1) && apart(table, state(i), state(i + 1))) {
 						down_a_place(i);
 						at = i + 1;
@@ -2395,6 +2395,8 @@ void Simulation::stratify(const Column &col) {
 				for (size_t i = first; i < n && at < n; ++i) {
 					clear += i != at && liquid(i) ? column_m3(col.cells[i], volume_kelvin(i)) : 0.0;
 				}
+				// (its own eddies draw the clear liquid in: slower while it is small, from a tenth as fast)
+				const double taken = whole * std::clamp((all_m3 - clear) / (0.2 * all_m3), 0.1, 1.0);
 				if (at < n && taken < clear) {
 					// one clear layer on either side of it, and of each the same share into it
 					while (at >= first + 2 && liquid(at - 1) && liquid(at - 2)) {

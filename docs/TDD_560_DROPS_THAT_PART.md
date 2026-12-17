@@ -40,8 +40,10 @@ clears hardly later.
 185, 245, 275 and 305, 10 % off at the root of the mean square. One constant, the asymmetry of two drops' film, is fitted to them.
 
 **It spreads.** As first built the whole cylinder was cloud one frame after the first stroke, which SM1's walk found (Stage 526: nothing on the
-bench changes at once). The cloud now begins at the boundary and spreads through both liquids in five turns of an eddy as wide as they: 0.3 s
-of a hard shake, 0.6 s of a gentle one. Five is a design's number, not a measured one. The times to clear are the same to the last figure.
+bench changes at once). The cloud now begins at the boundary and spreads through both liquids, at its fastest the whole of them
+in five turns of an eddy as wide as they, and slower while it is under a fifth of them (from a tenth as fast): its own eddies draw the clear
+liquid in. A hard shake clouds the cylinder in 0.4 s, a gentle one in 0.9 s. These are design numbers, not measured ones. The times to clear
+are unchanged: 52 s; 47.5 s shaken gently, 53 s hard.
 
 ## 2. A film with no temperature (the kernel)
 
