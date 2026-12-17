@@ -284,6 +284,14 @@
           "description": "at most this",
           "type": "number"
         },
+        "collar_at_least": {
+          "description": "(Stage 523) a Bunsen's air open at least this (its collar's, or its valve's while it follows)",
+          "type": "number"
+        },
+        "collar_at_most": {
+          "description": "at most this",
+          "type": "number"
+        },
         "above_c": {
           "description": "it is hotter than this [C]",
           "type": "number"

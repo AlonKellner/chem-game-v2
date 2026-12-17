@@ -30,6 +30,58 @@
   - Records: the pressure session's stoppered flask cools to 70 C in 779 s (1306 s): its steam condenses on its
     walls. The demo's flask keeps 0.7 g more water; its distillate is 0.5 g more.
 
+## Unreleased (2026-12-16, Stage 535; a flame's soot modelled)
+
+- `docs/TDD_535_SOOT.md` (T-BURN-6, R-BURN-1 in part; GAME_SPEC §12.5 "A flame's fields"). A flame's yellow was placed by
+  eye, its shape and its colour. The picture alone changes: no record moves.
+  - **Its soot forms and burns at measured rates**, held to the soot NIST measured in three methane flames: a flame's base
+    is blue, its soot grows up its sides to a bright tip, and it fades as its air is opened.
+  - **It is a candle's orange** now, not a greenish yellow: hot soot's own light at 1874 K, the temperature measured where
+    a methane flame's soot is most.
+
+## Unreleased (2026-12-16, Stage 531; a flame's limits)
+
+- `docs/TDD_531_A_FLAMES_LIMITS.md` (T-BURN-5, R-BURN-3 in part; GAME_SPEC §7 "A flame's limits", §13 "The Bunsen
+  burner", H12). A Bunsen's flame stood at its mouth whatever its gas and air.
+  - **It strikes back** where its gas is low and its air wide open, as a real one does: it burns inside its barrel, with no
+    flame to see and less heat for what stands over it, until its gas is shut. From measured limits (natural gas in air,
+    tubes of 7 to 14 mm).
+  - **It can be blown out**, its gas still on, and lit again: two buttons, the commands `snuff` and `light`. Out, its gas
+    goes unburnt into the room. It goes out too when the room's oxygen runs out.
+  - Both are warned of and never refused; the knob H12 turns them off. A burner whose air goes with its gas does neither:
+    no bench, journal or record moves.
+
+## Unreleased (2026-12-15, Stage 523; a Bunsen's gas and air apart)
+
+- `docs/TDD_523_GAS_AND_AIR.md` (T-BURN-4, R-BURN-3 in part; GAME_SPEC §12.5 "Gas and air apart", §13 "The Bunsen
+  burner"). One slider opened a Bunsen's gas and its air together.
+  - **It has two now**: its valve, the gas, and "air", the collar at its foot. Gas sets the flame's size, air its colour:
+    the same gas burns tall and yellow with its air shut, short and blue with it open. A yellow flame gives more of its
+    heat to the room as light and less to what stands over it.
+  - **Until its collar is turned its air goes with its gas**, as before, and a button gives it back: no bench, journal,
+    save or record changes.
+  - The air a jet draws in keeps its share of the gas as the gas is turned down (measured: the Bureau of Standards,
+    1921), so the collar alone sets the mixture.
+  - A command (`collar`), a quantity and a tutorial's conditions; by the arrows, typed, and read out.
+  - The dark specks by a flame's corners under a flask are gone (there since Stage 320): a rounding slip where a flame is
+    mixed from two solved gaps.
+
+## Unreleased (2026-12-15, Stage 514; a Bunsen burns its gas)
+
+- `docs/TDD_514_BUNSEN_BURNS.md` (T-BURN-3, R-BURN-2; GAME_SPEC §7 "A gas burner's flame", §13 "The Bunsen burner", H11,
+  BF1). The Bunsen was a body at 1927 °C that burned nothing and heated a crucible as hard as a litre beaker.
+  - **It burns methane** (a species now, its burning a reaction) with the room's oxygen, its carbon dioxide and steam
+    into the room: 951 W wide open, a third of it a fifth open, each step's gas as it comes, at any pace.
+  - **What stands over it takes a share** of its burnt gas's heat by how wide it is and how hard the flame blows: wide
+    open a crucible 180 W, a 250 mL beaker 410 W, a litre's 560 W (475 W each before). The rest is its plume's and its
+    light's, all accounted for.
+  - **A low flame is livelier**: a real Bunsen turns down to a fifth of its gas, no further. The demo warms its acid
+    and puts the flame out (two steps more, and more water to distil); the solubility curve has a micro-burner, its
+    valve 30 to 90 % open where it was 0.46 to 0.97 %.
+  - The knob H11 off, the flame is the body it was.
+  - The records of the 29 Bunsen experiments and the two sessions moved, approved by the user on 2026-12-15: no report's answer by more than a
+    part of its tolerance.
+
 ## 0.545.7 (2026-12-16, Stage 522; jars of mixed grain sizes, and three experiments on settling)
 
 - `docs/TDD_522_MIXED_SIZES.md` (GAME_SPEC §6 "Sizes settling", §13; T-SEP-12's last part; the user's ask).

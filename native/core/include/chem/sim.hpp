@@ -662,6 +662,7 @@ private:
 	double spill_out(CellId cell, double excess, double kelvin, CellId into, std::vector<int32_t> &spilled);
 	std::vector<char> faces_;
 	void pump_gases(); // (Stage 101) each pump's sweep of its a's gas into its b, its work the mains'
+	void feed_flames(); // (Stage 514) each gas burner's gas, burned in its flame's zone as it comes
 	void overflow();
 	void settle();
 	void build_tree();
@@ -809,6 +810,8 @@ private:
 	std::vector<Exchanged> exchanged_; // the step's (Stage 50)
 	std::vector<Pumped> pumped_; // (Stage 101)
 	std::vector<Deposited> deposited_; // (Stage 425)
+	std::vector<Burned> burned_; // (Stage 514)
+	std::vector<double> fed_; // (Stage 514) J each cell's feed left in it this step, released over it (conduct_heat); empty: none
 	std::vector<Crossed> crossed_; // the step's crossings (Stage 89)
 	std::vector<Slid> slid_; // and its interfaces' moves (Stage 95)
 	std::vector<Fell> fell_; // and what fell through a lighter slug in a wide bore (Stage 98)

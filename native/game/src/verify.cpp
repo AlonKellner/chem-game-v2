@@ -222,7 +222,17 @@ bool Pupil::person(const TutorialGesture &g, std::string &why) {
 		return true;
 	}
 	float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
-	if (!g.drag && g.what.rfind("valve:", 0) == 0) {
+	if (!g.drag && g.what.rfind("collar:", 0) == 0 && g.what.find('@') != std::string::npos) { // (Stage 523) its knob, as a valve's
+		const std::string burner = g.what.substr(7, g.what.find('@') - 7);
+		const std::optional<ItemView> b = item(burner);
+		if (!b) {
+			why = "no item " + burner + where();
+			return false;
+		}
+		if (!at("collar:" + burner + "@" + std::to_string(b->air), x0, y0, why) || !at(g.what, x1, y1, why)) {
+			return false;
+		}
+	} else if (!g.drag && g.what.rfind("valve:", 0) == 0) {
 		// a slider: taken at its knob, where it is now, and dragged
 		const std::string burner = g.what.substr(6, g.what.find('@') - 6);
 		const std::optional<ItemView> b = item(burner);
@@ -314,7 +324,7 @@ std::string owner_of(const std::string &name) {
 // a slider's family and the value a click on it names: "valve:burner@0.4" -> ("valve:burner@", 0.4)
 bool slider_value(const std::string &name, std::string &family, double &value) {
 	const size_t at = name.find('@');
-	if (at == std::string::npos || !(begins(name, "valve:") || begins(name, "cap:") || begins(name, "nm:") || begins(name, "panel:slider@"))) {
+	if (at == std::string::npos || !(begins(name, "valve:") || begins(name, "collar:") || begins(name, "cap:") || begins(name, "nm:") || begins(name, "panel:slider@"))) {
 		return false;
 	}
 	family = name.substr(0, at + 1);
@@ -398,7 +408,7 @@ bool Pupil::reach(const std::string &what, std::string &why, const std::string &
 				continue;
 			}
 		}
-		if (t == nullptr && n == 0 && (begins(target, "valve:") || begins(target, "stir:") || begins(target, "cap:") || begins(target, "nm:"))) {
+		if (t == nullptr && n == 0 && (begins(target, "valve:") || begins(target, "collar:") || begins(target, "stir:") || begins(target, "cap:") || begins(target, "nm:"))) {
 			// an item's controls are shown for the item chosen (Stage 22): it is chosen first, by keys
 			const std::string item = "item:" + owner_of(target);
 			if (!reach(item, why)) {
@@ -607,7 +617,7 @@ bool Pupil::keys(const TutorialGesture &g, std::string &why) {
 				return of == std::string::npos || total <= 0.0 ? std::atof(said.c_str()) / 100.0 : std::atof(said.c_str()) / total;
 			}
 			const std::optional<ItemView> v = item(id);
-			return !v ? value : begins(g.what, "valve:") ? v->valve : begins(g.what, "nm:") ? v->nm : v->cap;
+			return !v ? value : begins(g.what, "valve:") ? v->valve : begins(g.what, "collar:") ? v->air : begins(g.what, "nm:") ? v->nm : v->cap;
 		};
 		double was = now();
 		for (int n = 0; n < 400 && std::fabs(was - value) > 1e-12 && !done(); ++n) {
@@ -1209,7 +1219,7 @@ void lint(const nlohmann::json &bench, const nlohmann::json &tutorial, std::vect
 			problems.push_back("item \"" + id + "\" holds something on a bench read by instruments, and has no label (its readout shows the label, not what it holds)");
 		}
 	}
-	static const char *const naming[] = { "item", "blank", "cap", "cell", "clip", "divider", "flame", "light", "lock", "nm", "outlet", "plunger", "probe", "pump", "record",
+	static const char *const naming[] = { "item", "blank", "cap", "cell", "clip", "collar", "divider", "flame", "light", "lock", "nm", "outlet", "plunger", "probe", "pump", "record",
 		"screw", "snuff", "stir", "tare", "valve", "volts", "port", "sense", "jack" };
 	std::map<std::string, int> drawn; // parts made from the drawer, by kind
 	const auto named = [&](const std::string &target, size_t step) {

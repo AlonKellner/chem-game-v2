@@ -268,7 +268,7 @@ auto Ui::Impl::flame_open(int i) const -> Rect {
 auto Ui::Impl::flame_at(float x, float y) const -> int {
 	for (int i = static_cast<int>(view.items.size()) - 1; i >= 0; --i) {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
-		if (v.kind == "burner" && (v.valve > 0.0 || v.lit) && v.place == "bench" && visible(i)) {
+		if (v.kind == "burner" && v.flame_shows() && v.place == "bench" && visible(i)) {
 			Rect f = flame_open(i); // (Stage 124: a spirit burner's too; Stage 313: below what stands over it)
 			f.x -= 4;
 			f.w += 8;

@@ -592,8 +592,18 @@
               "type": "number"
             },
             "conductance": {
-              "description": "its conductance to what it heats, the valve open [W/K]",
+              "description": "its conductance to what it heats, the valve open: with its gas's burning off (the knob burner.gas), its flame a body at `celsius` [W/K]",
               "type": "number"
+            },
+            "gas_ml_min": {
+              "description": "(Stage 514) its gas, methane, its valve wide open; none: a laboratory Bunsen's (data/flame.json) [mL/min]",
+              "type": "number"
+            },
+            "collar": {
+              "description": "(Stage 523) its air collar's opening; none: its air follows its valve",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0
             }
           },
           "required": [
@@ -2659,13 +2669,41 @@
         },
         {
           "type": "object",
+          "description": "collar",
+          "properties": {
+            "do": {
+              "const": "collar"
+            },
+            "burner": {
+              "description": "(Stage 523) a Bunsen",
+              "type": "string"
+            },
+            "to": {
+              "description": "its air's opening, its gas's apart; null: its air with its gas again, as it opens",
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0.0,
+              "maximum": 1.0
+            }
+          },
+          "required": [
+            "do",
+            "burner",
+            "to"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
           "description": "light",
           "properties": {
             "do": {
               "const": "light"
             },
             "burner": {
-              "description": "(Stage 124) a spirit burner",
+              "description": "(Stage 124) a spirit burner; (Stage 531) a Bunsen whose gas is on and whose flame is out",
               "type": "string"
             }
           },
@@ -2683,7 +2721,7 @@
               "const": "snuff"
             },
             "burner": {
-              "description": "a spirit burner",
+              "description": "a spirit burner: its cap put on; (Stage 531) a Bunsen: its flame blown out, its gas still on",
               "type": "string"
             }
           },
@@ -4340,6 +4378,14 @@
           "type": "number"
         },
         "valve_at_most": {
+          "description": "at most this",
+          "type": "number"
+        },
+        "collar_at_least": {
+          "description": "(Stage 523) a Bunsen's air open at least this (its collar's, or its valve's while it follows)",
+          "type": "number"
+        },
+        "collar_at_most": {
           "description": "at most this",
           "type": "number"
         },

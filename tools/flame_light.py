@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """A flame's light from measured spectra (Stage 498, docs/TDD_498_FLAME_LIGHT.md; GAME_SPEC §12.5).
 
-What glows blue in a flame, each as energy a nanometre from 380 to 780 nm, made from its source's constants and written
-to data/optics: CH*'s A-X bands (flame_ch.csv), C2*'s Swan bands (flame_c2.csv) and CO2*'s continuum (flame_co2.csv).
+What glows in a flame, each as energy a nanometre from 380 to 780 nm, made from its source's constants and written
+to data/optics: CH*'s A-X bands (flame_ch.csv), C2*'s Swan bands (flame_c2.csv) and CO2*'s continuum (flame_co2.csv); and (Stage 535) its soot's glow (flame_soot.csv).
 data/optics/media.json's emitters mix them. Run ahead, never during play.
 
   python3 -I tools/flame_light.py --write      # the tables made again
@@ -143,17 +143,28 @@ def ch():
 	return [v / whole for v in out]
 
 
+SOOT_K = 1874.0  # where a methane flame's soot is most: 50 mm up NIST's 7.78 cm/s flame, 3.5 mm out; Santoro's temperature there (Stage 535)
+
+
+def soot():
+	"""Soot too thin to hide itself: Planck's law at its temperature by how much it takes in, as 1 / the wavelength."""
+	out = [(nm / 600.0) ** -6 / (math.exp(1e7 * HC_K / nm / SOOT_K) - 1.0) for nm in NM]
+	whole = sum(out)
+	return [v / whole for v in out]
+
+
 TABLES = {
 	"flame_ch.csv": (ch, "CH*'s A-X bands in a flame: energy a nm, its sum 1 over 418 to 442 nm. Huber and Herzberg's constants (NIST WebBook), 4600 K and 2000 K"),
 	"flame_c2.csv": (c2, "C2*'s Swan bands in a flame: energy a nm, its sum 1 over 500 to 518 nm. Brooke et al. 2013, 3000 K and 2000 K"),
 	"flame_co2.csv": (co2, "CO2*'s continuum (CO + O) at 2000 K: energy a nm, its sum 1 over 418 to 442 nm. Raposo et al. 2021, Table S.1"),
+	"flame_soot.csv": (soot, "Soot's glow at 1874 K, thin: energy a nm, its sum 1 over 380 to 780 nm. Planck's law over the wavelength", 535),
 }
 
 
 def text(name):
-	make, what = TABLES[name]
+	make, what, *stage = TABLES[name]
 	rows = "".join(f"{nm},{value:.5e}\n" for nm, value in zip(NM, make()))
-	return f"# {what} (tools/flame_light.py, Stage 498)\n{rows}"
+	return f"# {what} (tools/flame_light.py, Stage {stage[0] if stage else 498})\n{rows}"
 
 
 def read(name):

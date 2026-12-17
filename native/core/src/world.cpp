@@ -80,7 +80,7 @@ std::vector<CellId> sealed_cells(std::span<const CellMeta> meta, std::span<const
 	const auto gas_path = [&](const Edge &e) {
 		// (a column's edge is no gas path: Stage 47)
 		// (nor one with a conduit: it holds back what crosses, each end at its own pressure: Stage 89)
-		return e.open && (e.phases & PHASES_GAS) != 0 && !e.column && !e.pumps && e.conduit.count == 0 && static_cast<size_t>(e.a.index) < n && static_cast<size_t>(e.b.index) < n &&
+		return e.open && (e.phases & PHASES_GAS) != 0 && !e.column && !e.pumps && !e.feeds && e.conduit.count == 0 && static_cast<size_t>(e.a.index) < n && static_cast<size_t>(e.b.index) < n &&
 				e.a.index >= 0 && e.b.index >= 0;
 	};
 	for (const Edge &e : edges) {
@@ -1442,7 +1442,7 @@ Refusal World::transfer(EdgeId edge, CellId from, std::span<const SpeciesAmount>
 			return Refusal::Wall;
 		}
 		if ((e.phases & phase_bit(table_->species(item.species).phase)) == 0 && !(e.pumps && table_->species(item.species).phase == Phase::Gas) &&
-				!(e.deposit > 0.0 && table_->species(item.species).phase == Phase::Gas)) {
+				!((e.deposit > 0.0 || e.feeds) && table_->species(item.species).phase == Phase::Gas)) {
 			return Refusal::PhaseNotAllowed; // (Stage 101: a pump's edge passes the gas it pumps; Stage 425: a wall's face, the gas it takes or gives)
 		}
 		bool merged = false;
@@ -2726,10 +2726,33 @@ Refusal World::set_deposit(EdgeId edge, double deposit) {
 		return Refusal::UnknownEdge;
 	}
 	Edge &e = edges_[static_cast<size_t>(edge.index)];
-	if (!(deposit >= 0.0) || deposit > 1.0e3 || (deposit > 0.0 && (e.phases != PHASES_NONE || e.column || e.side || e.tube >= 0 || e.conduit.count != 0 || e.pumps))) {
+	if (!(deposit >= 0.0) || deposit > 1.0e3 || (deposit > 0.0 && (e.phases != PHASES_NONE || e.column || e.side || e.tube >= 0 || e.conduit.count != 0 || e.pumps || e.feeds))) {
 		return Refusal::BadValue;
 	}
 	e.deposit = deposit;
+	relink(static_cast<size_t>(edge.index));
+	return Refusal::None;
+}
+
+Refusal World::set_feed(EdgeId edge, double mol_s, EdgeId air) {
+	if (stepping()) {
+		return Refusal::MidStep;
+	}
+	const auto known = [&](EdgeId e) { return e.index >= 0 && static_cast<size_t>(e.index) < edges_.size() && edges_[static_cast<size_t>(e.index)].open; };
+	if (!known(edge) || !known(air)) {
+		return Refusal::UnknownEdge;
+	}
+	Edge &e = edges_[static_cast<size_t>(edge.index)];
+	const Edge &to = edges_[static_cast<size_t>(air.index)];
+	const CellId other = to.a == e.b ? to.b : to.a;
+	if (!(mol_s >= 0.0 && mol_s <= 1.0) || e.phases != PHASES_NONE || e.column || e.side || e.tube >= 0 || e.conduit.count != 0 || e.pumps || e.deposit > 0.0 || air == edge || !(to.a == e.b || to.b == e.b) ||
+			other == e.a || (to.phases & PHASES_GAS) == 0 || meta_[static_cast<size_t>(e.a.index)].reservoir || meta_[static_cast<size_t>(e.b.index)].reservoir ||
+			meta_[static_cast<size_t>(other.index)].reservoir) {
+		return Refusal::BadValue;
+	}
+	e.feeds = true;
+	e.feed = mol_s;
+	e.feed_air = air.index;
 	relink(static_cast<size_t>(edge.index));
 	return Refusal::None;
 }

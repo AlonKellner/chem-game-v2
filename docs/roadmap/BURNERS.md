@@ -100,7 +100,7 @@ a gate test at its source's conditions before it is used (`data/sources.json`, `
     336), and a lazy Bunsen's puffs are irregular (TDD 336);
   - the spirit burner's flame stands still (TDD 314);
   - the hue is off by up to 4 in b* where soot and mantle puff unlike each other (TDD 314);
-  - soot is calibrated by eye, not modelled (TDD 313);
+  - soot is calibrated by eye, not modelled (TDD 313; modelled since Stage 535);
   - the inner cone's and the mantle's light are Gaussians placed by eye (`data/optics/media.json`, `flame_blue`,
     `flame_mantle`), not a measured chemiluminescence spectrum;
   - a narrow floor, a warm floor, a gauze as a mesh and the spirit burner's floors are not modelled (TDD 320);
@@ -160,7 +160,8 @@ greener, a lean one bluer), sourced and held at the source's ratios. The hue whe
 other: the third read TDD 314 named (the soot dark alone). Potassium's lilac (its continuum and 404 nm doublet) and
 copper chloride's blue bands (TDD 82).
 
-**T-BURN-3: a Bunsen that burns its gas** (lab; R-BURN-2). Methane a species (NIST-JANAF's thermochemistry) and its
+**T-BURN-3: a Bunsen that burns its gas** (lab; R-BURN-2). *Stage 514 (`docs/TDD_514_BUNSEN_BURNS.md`): its gas burned
+as it comes, not in a zone that holds it. As it was planned:* Methane a species (NIST-JANAF's thermochemistry) and its
 burning a balanced reaction. The Bunsen built as the spirit burner is: its gas from the bench's tap at the burner's
 rating (Stage 336's 105 L/h wide open), its primary air drawn in by the valve as today, a zone cell where it burns,
 its carbon dioxide and water into the room's air (the room's humidity), its heat into what stands over it by a
@@ -171,25 +172,31 @@ is brought, and the user approves before they are made again (decision 2). With 
 later: this stage lists methane and its reaction; T-GEN-7 makes them a role. Peer Stage 479 (alum's crucible over
 the burner) lands first.
 
-**T-BURN-4: gas and air apart** (lab, picture, screen; R-BURN-3). A needle valve and an air collar in place of one
+**T-BURN-4: gas and air apart** (lab, picture, screen; R-BURN-3). *Stage 523 (`docs/TDD_523_GAS_AND_AIR.md`): the grid
+is the old ladder and a side either way of it, so no rung solved before was solved again.* A needle valve and an air collar in place of one
 valve: gas sets the flame's size, air its colour and stiffness (§2). The lab's heat by both: a luminous flame
 radiates more and heats less, the hottest zone just over the inner cone's tip. The flame's fields a grid of gas and
 air, read bilinearly, smooth both ways (R-LIQ-8; from T-BURN-0's cache). Two controls by their arrows and typed
 (accessibility), the commands' formats, the about card; an old journal's or replay's one valve read as today's
 coupled line, so no record moves.
 
-**T-BURN-5: a flame's limits** (lab; R-BURN-3). Flashback where the stream leaves slower than its flame speed (the
+**T-BURN-5: a flame's limits** (lab; R-BURN-3). *Stage 531 (`docs/TDD_531_A_FLAMES_LIMITS.md`): a Bunsen strikes back and goes out; on its mains it is never blown off, the law there for the torches.* Flashback where the stream leaves slower than its flame speed (the
 flame runs down the barrel and burns at the jet: the barrel heats, a roar), lift-off and blow-off where it leaves too
 fast, from Stage 313's `flame_speed` and sourced limits. A flame that goes out: the gas flows on unburnt into the
 room's air, and a match or a striker lights it again (warned of, never refused).
 
-**T-BURN-6: soot modelled** (picture; R-BURN-1). A two-equation soot model (formation from the fuel where rich and
+**T-BURN-6: soot modelled** (picture; R-BURN-1). *Stage 535 (`docs/TDD_535_SOOT.md`): measured rates held to NIST's methane flames, soot's glow at its measured temperature; one equation did for methane, and the smoke point went to T-BURN-8 with the fuels that smoke. As it was planned:* A two-equation soot model (formation from the fuel where rich and
 hot, oxidation by oxygen and OH, each rate sourced) in the solver in place of the calibrated rate; the yellow flame's
 luminous tip; the smoke point, past which a flame sends soot out of its tip (a smoke for T-LIQ-7's cloud). Held: a
 methane diffusion flame's measured soot volume fraction at its source's conditions.
 
 **T-BURN-7: soot on what a flame touches** (lab; R-BURN-3). A sooty flame meeting a floor deposits soot on it (Stage
 425's ring deposits): a black film on glass, its absorptance and emissivity, its weight on a balance; washed off.
+Planned (2026-12-16, Stage 538; started on main once Stage 441, dew and frost, is in): the soot that Stage 535 solves under
+a floor is drawn to the colder glass by thermophoresis, v = 0.55 nu (dT/dx) / T, the gas's dT/dx from the heat the glass
+takes. NIST weighed it (Technical Note 1985-upd1, 2018: soot in a channel, 200 C across a centimetre, laid down at some
+0.6 mm/s, the law's within its 13 %), and is the stage's gate. Made in the flame of its methane, carbon and steam by
+whole atoms, laid in the wall's ring as graphite; drawn as one more kind of Stage 441's coat.
 
 **T-BURN-8: fuels and a gas cartridge burner** (kit; R-BURN-4). A fuel's row (propane, butane; each one's flame
 speed, adiabatic temperature, stoichiometry and soot, sourced), so the solver and the lab burn any of them. A gas
