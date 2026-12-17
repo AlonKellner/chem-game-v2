@@ -128,6 +128,10 @@ TEST_CASE("freezing: what freezes fills the pores it froze in: a tube frozen thr
 		CHECK(most < 0.1);
 		CHECK(t.solid_ml / t.bed_share <= highest * (1.0 + 1e-4)); // (the room's frost on it lies as a heap)
 		CHECK(t.block);
+		// the crushed ice and the salt tipped on it are a heap still, though some of its water froze on the way
+		MESSAGE("the bath's share " << item(v, "bath").bed_share << " with " << item(v, "bath").solid_ml << " mL solid");
+		CHECK(item(v, "bath").bed_share < 0.55);
+		CHECK_FALSE(item(v, "bath").block);
 		CHECK(t.solid_ml / t.bed_share == doctest::Approx(t.condensed_ml).epsilon(0.04));
 	}
 }

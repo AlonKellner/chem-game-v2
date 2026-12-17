@@ -42,8 +42,9 @@ took out of a liquid grew there, and whatever else arrived did not. No pour, tip
 
 1. The share's law, for what lies on the floor and for what floats, carried from one to the other.
 2. A block does not pour and no stirrer lifts it. Liquid over it pours as over any bed.
-3. Its height and look: as tall as its solid. Light is turned aside in a bed at its pores, so a block without any is
-   clearer than its heap was.
+3. Its height and look: as tall as its solid, level, and white. (First built clear, as it has no pores left. But floating
+   ice is drawn white and so is a tipped bed, so a tube turned from white to clear as its last water froze, and white again
+   when tipped. A tube frozen fast is white: its water's air is shut in between its grains.)
 4. Heat through it: a bed's conductivity is taken at a heap's half today. It is read at the bed's own share.
 5. Tipped, a block is drawn as it froze, turned with its vessel.
 
@@ -64,7 +65,8 @@ took out of a liquid grew there, and whatever else arrived did not. No pour, tip
 
 ## 4. Tests
 
-- 10 mL frozen in a tube stands as tall as its solid, within 2 %; cyclohexane (sinks) and water (floats).
+- 10 mL frozen in a tube stands as tall as its solid; cyclohexane (sinks) and water (floats). Water ends at a share of
+  1.00, cyclohexane at 0.97: it shrinks by a twentieth as it freezes, and the gaps that leaves stay in it.
 - The bed's bulk never jumps from one step to the next, freezing or melting, at short and long steps alike.
 - The same solids tipped in stand as a heap and pour. A block tipped to the full pours nothing, and its liquid does.
 - Saved half frozen and loaded, it goes on as it would have.
@@ -75,8 +77,8 @@ took out of a liquid grew there, and whatever else arrived did not. No pour, tip
 | Phase | What | State |
 |---|---|---|
 | A | Scope | done |
-| B | The law, its source, the saved state | |
-| C | Pouring and stirring | |
-| D | The picture: height, look, tipped | |
-| E | Heat through a bed at its own share | |
+| B | The law, its source, the saved state | done: `follow_grown`, `came_out_m3`, `Item::grown`, `grown_m3` |
+| C | Pouring and stirring | done: `by_hand`, `settle`, `floored_of` |
+| D | The picture: height, look, tipped | done: a block's top is read up its vessel's own frame (`lie[19]` = 2), in the per-pixel source and the reference; 378 pixels of a tipped tube, none visibly off the 3D truth |
+| E | Heat through a bed at its own share | done: `bed_conductivity` runs on to a porosity of 0 (the solid's own), and through the place where its terms cancel |
 | F | Records, documents, the look | |
