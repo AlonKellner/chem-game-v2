@@ -1062,6 +1062,10 @@ paragraph: a line break inside one reads as a space.
   `person_ended()`; `data/plays/census.json`. `tools/census.py` (`make census`, ctest `census_self_test`): every
   experiment with a tutorial played so in a window, governed, the frames counted against 8.33 ms by phase and by the
   CPU's parts (`build/profile/census.json`); `tools/pass_times.py --limit`.
+- (Stage 559) `make census PACED=1` (`tools/census.py --paced`): the display waited for (`QUIET_GODOT_PACED=1`,
+  `tools/quiet_godot.m`: the window system's own 120 textures a second), the refreshes missed by phase and the half seconds that
+  stutter (`missed`, `paced_of`). `flame_field.hpp`'s `Box`, `box_at` (a flame's box without its field); `cloud.cpp`'s `condense`
+  finds its root by its slope before it halves.
 - (Stage 537) `make census CLOSE=1` (`tools/census.py --close`, `data/plays/census_close.json`): every experiment seen close once its
   tutorial has been played a minute: the view at the fit, 2.4 and 6 times closer about its busiest vessel (`lab::busiest`, a play's
   place `"busiest"`), its arrival, settling and holding timed and pictured (`build/profile/census_close.json`,

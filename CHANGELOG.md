@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-17, Stage 559; the frames a 120 Hz display misses, counted, and fewer of them)
+
+- `docs/TDD_559_REFRESHES_MISSED.md` (GAME_SPEC §19; R-GPU-5). The lab is as it was: every digest, record and session.
+  - **Played at a 120 Hz display's pace, the 84 experiments run at 119.5 frames a second on the mean**, 80 of them at 118 or
+    more. `make census PACED=1` plays them so and counts the refreshes missed.
+  - **Boiling points of mixtures misses about half as many refreshes while it boils**: each tube's vapour is worked out again
+    in far less time, and no frame there waits for it.
+  - Every frame's scene is prepared for less, a quarter to a third less where liquids boil or flames burn, with the same
+    picture to the bit.
+
 ## 0.555.0 (2026-12-17, Stage 555; alum's drying in little over half the work)
 
 - `docs/TDD_555_FILMS_SOLVED_ONCE.md` (GAME_SPEC §7, §8). The lab is as it was: every digest, record and session.

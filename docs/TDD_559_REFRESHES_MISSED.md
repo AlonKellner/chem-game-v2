@@ -1,6 +1,6 @@
 # TDD 559: the refreshes a display misses, and a scene composed for less
 
-Stage 559 (GAME_SPEC §12.1, §19; R-GPU-5, T-GPU-5). Ordinary play on a 120 Hz display: which refreshes are missed and by
+Stage 559 (GAME_SPEC §19; R-GPU-5, T-GPU-5). Ordinary play on a 120 Hz display: which refreshes are missed and by
 what, counted with the display waited for; then what is composed every frame made cheaper, the same to the bit.
 
 | Phase | What | Status |
