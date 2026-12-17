@@ -64,6 +64,7 @@ auto Lab::Impl::draw_at(const Item &x, double m3, double at_m, Draw &out, std::s
 	};
 	std::vector<int> set_of_species(all.state.amount.size(), -1);
 	Spans spans[2];
+	Zones zones[2]; // (Stage 513: and its cloud's sizes, where it is of several)
 	double solids = 0.0;
 	for (int r = 0; r < 2 && chains.size() <= 1; ++r) {
 		Set set;
@@ -80,6 +81,7 @@ auto Lab::Impl::draw_at(const Item &x, double m3, double at_m, Draw &out, std::s
 				set_of_species[s] = r;
 			}
 		}
+		zones[r] = z;
 		Spans &p = spans[r];
 		p.solids = z.solids;
 		solids += z.solids;
@@ -106,6 +108,24 @@ auto Lab::Impl::draw_at(const Item &x, double m3, double at_m, Draw &out, std::s
 		}
 	}
 	const double bulk = liquids + solids;
+	// (Stage 513) what of a set stands under `v` (m^3 of the bulk from the floor): of all its solids, or of one (`of`)
+	const auto set_under = [&](int r, double v, int of) {
+		const Spans &p = spans[r];
+		const Zones &z = zones[r];
+		if (z.parts.empty()) {
+			return p.under(v);
+		}
+		double cloud = 0.0, held = 0.0;
+		for (const Sized &part : z.parts) {
+			if (of < 0 || part.species == static_cast<size_t>(of)) {
+				cloud += r == 1 ? z.between(part, z.bulk - v, z.bulk) : z.between(part, 0.0, v - z.beyond);
+				held += part.m3;
+			}
+		}
+		const double bed = p.bed1 - p.bed0, in = bed > 0.0 ? std::clamp(v - p.bed0, 0.0, bed) / bed : 0.0;
+		const double all_of = of < 0 ? z.solids : static_cast<double>(all.state.amount[static_cast<size_t>(of)]) * MOL_PER_QUANTUM * table().species(SpeciesId{ of }).molar_volume;
+		return in * std::max(all_of - held, 0.0) + cloud;
+	};
 	if (!lying.empty()) {
 		const std::vector<double> rests = rests_of(x);
 		for (Lump &p : lying) {
@@ -115,7 +135,7 @@ auto Lab::Impl::draw_at(const Item &x, double m3, double at_m, Draw &out, std::s
 		}
 	}
 	const auto solids_under = [&](double v) {
-		double under = spans[0].under(v) + spans[1].under(v);
+		double under = set_under(0, v, -1) + set_under(1, v, -1);
 		for (const Lump &p : lying) {
 			under += p.m3 * std::clamp((v - p.from) / (p.to - p.from), 0.0, 1.0);
 		}
@@ -139,8 +159,13 @@ auto Lab::Impl::draw_at(const Item &x, double m3, double at_m, Draw &out, std::s
 		sample.amount.assign(all.state.amount.size(), 0);
 		double solid_m3 = 0.0;
 		double solid_share[2];
+		std::vector<chem::SizeShare> sizes; // (Stage 513)
+		for (int r = 0; r < 2 && !whole; ++r) {
+			const double bed = spans[r].bed1 - spans[r].bed0, in = std::max(std::min(b, spans[r].bed1) - std::max(a, spans[r].bed0), 0.0);
+			sizes_at(zones[r], all, r == 1 ? zones[r].bulk - b : a - zones[r].beyond, r == 1 ? zones[r].bulk - a : b - zones[r].beyond, bed > 0.0 ? in / bed : 0.0, sizes);
+		}
 		for (int r = 0; r < 2; ++r) {
-			solid_share[r] = whole ? 1.0 : spans[r].solids > 0.0 ? (spans[r].under(b) - spans[r].under(a)) / spans[r].solids : 0.0;
+			solid_share[r] = whole ? 1.0 : spans[r].solids > 0.0 ? (set_under(r, b, -1) - set_under(r, a, -1)) / spans[r].solids : 0.0;
 		}
 		for (size_t i = 0; i < cells.size(); ++i) {
 			const CellState &c = world().snapshot_cell(cells[i]);
@@ -173,7 +198,13 @@ auto Lab::Impl::draw_at(const Item &x, double m3, double at_m, Draw &out, std::s
 					}
 					want = static_cast<double>(c.amount[s]) * share * mean;
 				} else if (s < set_of_species.size() && set_of_species[s] >= 0) {
-					want = static_cast<double>(c.amount[s]) * solid_share[set_of_species[s]];
+					const int r = set_of_species[s];
+					double of = solid_share[r];
+					if (!whole && !zones[r].parts.empty()) { // (Stage 513: each solid by where it stands)
+						const double m3 = static_cast<double>(all.state.amount[s]) * MOL_PER_QUANTUM * def.molar_volume;
+						of = std::clamp((set_under(r, b, static_cast<int>(s)) - set_under(r, a, static_cast<int>(s))) / m3, 0.0, 1.0);
+					}
+					want = static_cast<double>(c.amount[s]) * of;
 					solid_m3 += want * MOL_PER_QUANTUM * def.molar_volume;
 				} else {
 					all_of = false; // (its gas, a lump: left)
@@ -189,6 +220,7 @@ auto Lab::Impl::draw_at(const Item &x, double m3, double at_m, Draw &out, std::s
 				}
 			}
 			took.all = all_of;
+			took.sizes = sizes;
 			if (!took.amounts.empty()) {
 				d.push_back(std::move(took));
 			}
@@ -244,7 +276,7 @@ auto Lab::Impl::move_drawn(const Draw &d, const Item &to) -> void {
 		Refusal refused = world().connect(took.cell, to.cell, HANDLED, &edge);
 		CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
 		const CellState &c = world().snapshot_cell(took.cell);
-		refused = world().transfer(edge, took.cell, took.amounts, took.all ? Energy{ c.energy } : enthalpy_carried(table(), took.amounts, kelvin(took.cell)));
+		refused = world().transfer(edge, took.cell, took.amounts, took.all ? Energy{ c.energy } : enthalpy_carried(table(), took.amounts, kelvin(took.cell)), took.sizes);
 		CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
 		world().disconnect(edge);
 	}
