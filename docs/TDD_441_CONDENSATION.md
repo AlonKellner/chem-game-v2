@@ -438,5 +438,11 @@ steep of its knee.
   The notice reads a reading's amount (`lab_step.cpp`), not the rate.
 - **A fourth drop over a place.** Only the three largest are composited; where four overlap within their edges the
   fourth's share is dropped (a speck, rarely).
+- **An emptied vessel's last film** (TDD_509's Open item): copper_cycle's funnel as the dish has cooled, normal pace
+  against steps x 0.1 (measured by Stage 556's session, which dropped that stage for this one; 2026-12-17): 36.36 C for
+  34.89 on main through Stage 522 with Stage 548, 36.16 for 35.78 here. Of the 0.38 C left most is the wait, not the film: 60 s
+  into the cooling the two agree within 0.09 C, and the dish nears its 20.5 C at some 0.003 C/s, so 0.01 C of it moves the
+  wait's end by 4 s. Not traced: the funnel as it has drained reads 60.64 C for 61.50, the other way; its last 7 mg of
+  water have gone by then at normal pace, and with short steps not yet.
 
 ## Next
