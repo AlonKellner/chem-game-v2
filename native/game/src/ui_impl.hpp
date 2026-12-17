@@ -1191,13 +1191,14 @@ struct Ui::Impl {
 		Rect from;
 		double since = -1.0e9;
 		double turn = 0.0; // (Stage 557) how it was turned, about its lip on the side it was turned to
+		bool by_hand = true; // (Stage 557) let go by a hand; not: an instrument on its way under what is on it
 	};
 	std::map<std::string, Landing> landings; // by the item
 	void lands(); // what is in hand is about to be let go
 	// what of an item is drawn off the layout's whole pixel (a glass vessel's axis stands on one) while it is in hand or
 	// lands: from there as it is taken up, and there again as it comes to stand
 	float axis_off(int index) const;
-	bool lands_past_view(int index, const Rect &r) const; // on its way with a part of it past the view's edge
+	bool lands_in_hand(int index, const Rect &r) const; // on its way from a hand to the bench: the hand's layer's still
 	Rect landed(int index, const Rect &r) const; // `r`, where it stands, or the place on its way there
 	// (Stage 557) where each instrument that something may stand on stood as last seen: it stands with its middle under
 	// what is on it, and goes there from where it was as what it holds changes
@@ -2313,6 +2314,11 @@ struct Ui::Impl {
 	// (Stage 557) as it is drawn: on its way from how it was turned to how it is
 	bool turn_drawn(int index, const Rect &r, float &angle, float &pivot_x, float &pivot_y, int &side) const;
 	Rect drawn(int index) const;
+	// (Stage 557) what an item stands on, in or over, and goes with: -1 for none; whether a hand has it, by itself, with the
+	// selection or by what it stands on
+	int holder_of(int index) const;
+	bool hand_has(int index) const;
+	static Rect goes_with(const Rect &r, const Rect &from, const Rect &to); // `r`, as what it stands on goes from one place to another
 	// letting go of a selection of several, carried by one of them
 	void drop_group(int index, float x, float y);
 

@@ -203,6 +203,11 @@ auto Ui::Impl::lands() -> void {
 
 auto Ui::Impl::landed(int index, const Rect &r) const -> Rect {
 	const auto at = index < supply_base ? landings.find(id(index)) : landings.end();
+	if (const int on = at == landings.end() && index < supply_base ? holder_of(index) : -1; on >= 0) { // (Stage 557: with what it stands on)
+		Rect stands = drawn(on);
+		stands.y += hand_has(on) ? 0.0f : rising(on);
+		return goes_with(r, stands, landed(on, stands));
+	}
 	// (one let go into another vessel is traced inside it from the first; one over the panels is at another scale)
 	if (at == landings.end() || view.items[static_cast<size_t>(index)].place == "in" || in_view(r.cx(), r.cy()) != in_view(at->second.from.cx(), at->second.from.cy())) {
 		return r;
@@ -213,15 +218,17 @@ auto Ui::Impl::landed(int index, const Rect &r) const -> Rect {
 	return Rect{ r.x + (f.x - r.x) * left, r.y + (f.y - r.y) * left, r.w + (f.w - r.w) * left, r.h + (f.h - r.h) * left };
 }
 
-// (Stage 547) what is let go with a part of it past the view's edge stays the hand's, over the panels, until the whole of it
-// is within the view: the bench's layer ends at that edge, and the part past it was gone at once
-auto Ui::Impl::lands_past_view(int index, const Rect &r) const -> bool {
-	if (index >= supply_base || landings.find(id(index)) == landings.end() || !in_view(r.cx(), r.cy())) {
-		return false;
+// What is let go stays the hand's, over the panels and before what stands on the bench, until it stands in its place (Stage 547:
+// where a part of it was past the view's edge, which the bench's layer ends at, and that part was gone at once; Stage 557: all
+// the way, for a vessel let go over an instrument was behind its case at once, and an instrument let go low behind the bench's
+// edge). It stands on an instrument, or on the bench, with nothing of it behind either: there the layer is told by nothing
+auto Ui::Impl::lands_in_hand(int index, const Rect &r) const -> bool {
+	const auto at = index < supply_base ? landings.find(id(index)) : landings.end();
+	if (const int on = at == landings.end() && index < supply_base ? holder_of(index) : -1; on >= 0) {
+		return lands_in_hand(on, r);
 	}
-	const Rect seen_at = on_view(r);
-	const float more = 24.0f * px_scale() * vw.scale; // (its cap, its stopcock, its handle: over its own rectangle)
-	return seen_at.x - more < VIEWED.x || seen_at.y - more < VIEWED.y || seen_at.x + seen_at.w + more > VIEWED.x + VIEWED.w || seen_at.y + seen_at.h + more > VIEWED.y + VIEWED.h;
+	// (one let go into another vessel is traced inside it from the first)
+	return at != landings.end() && at->second.by_hand && view.items[static_cast<size_t>(index)].place != "in" && in_view(r.cx(), r.cy());
 }
 
 auto Ui::Impl::axis_off(int index) const -> float {
@@ -249,7 +256,7 @@ auto Ui::Impl::hand_follow() -> void {
 		const Rect now = rect(i);
 		const auto was = instruments_at.find(v.id);
 		if (was != instruments_at.end() && (was->second.x != now.x || was->second.y != now.y)) {
-			landings[v.id] = Landing{ landed(i, was->second), clock, 0.0 };
+			landings[v.id] = Landing{ landed(i, was->second), clock, 0.0, false };
 		}
 		instruments_at[v.id] = now;
 	}
@@ -270,7 +277,6 @@ auto Ui::Impl::supports_follow() -> void {
 		const Rect f = v.place == "bench" ? foot(v) : rect(i);
 		return f.y + f.h;
 	};
-	const auto in_hand_now = [&](int i) { return (i == drag && (moved || carrying)) || (carrying_group() && chosen(i)); };
 	const auto wants = [&](const std::string &who, Support now) {
 		now.wanted = true;
 		now.since = bench_seen ? clock : -1.0e9;
@@ -294,8 +300,8 @@ auto Ui::Impl::supports_follow() -> void {
 			s.crucible = view.items[static_cast<size_t>(v.under)].glassware == "crucible";
 			s.holds = view.items[static_cast<size_t>(v.under)].id;
 			s.foot = foot(view.items[static_cast<size_t>(v.under)]);
-			s.held = in_hand_now(v.under) ? rect(v.under) : drawn(v.under);
-			s.under = in_hand_now(i) ? rect(i) : drawn(i);
+			s.held = hand_has(v.under) ? rect(v.under) : drawn(v.under);
+			s.under = hand_has(i) ? rect(i) : drawn(i);
 			s.ground = s.under.y + s.under.h;
 			s.stands = s.crucible ? s.held.y + s.held.h * 0.67f : s.held.y + s.held.h;
 			needed.insert(v.id + "/" + s.holds);
@@ -310,8 +316,8 @@ auto Ui::Impl::supports_follow() -> void {
 		Support s;
 		s.stand = true;
 		s.holds = v.id;
-		s.held = in_hand_now(i) ? rect(i) : drawn(i);
-		s.under = in_hand_now(under) ? rect(under) : drawn(under);
+		s.held = hand_has(i) ? rect(i) : drawn(i);
+		s.under = hand_has(under) ? rect(under) : drawn(under);
 		s.ground = floor_of(under);
 		s.grip = s.held.y + s.held.h * (v.inverted ? 0.5f : 0.35f);
 		const std::string key = v.id + "/" + view.items[static_cast<size_t>(under)].id;
@@ -754,19 +760,23 @@ auto Ui::Impl::compose() -> void {
 			const size_t first = bodies.size();
 			// (Stage 172: what a command holds over another vessel to pour is held as a hand's is, a layer nearer the eye)
 			const ItemView &it = view.items[static_cast<size_t>(i)];
-			const bool with_hand = it.place == "bench" && carrying_group() && chosen(i);
+			const bool with_hand = hand_has(i); // (carried with the selection, or on what is carried: Stage 557)
 			const bool to_pour = alongside.on && i == alongside.drag; // (Stage 557: the pour panel's, in hand as it goes there)
 			Rect stands = to_pour && it.pours_into < 0 && alongside.over.w > 0.0f ? alongside.over : drawn(i);
 			stands.y += with_hand || to_pour || i >= supply_base ? 0.0f : rising(i);
 			const Rect at = landed(i, stands);
-			add(i, at, with_hand || to_pour || (it.place == "bench" && it.pours_into >= 0 && !it.inverted) || lands_past_view(i, at));
+			add(i, at, with_hand || to_pour || (it.place == "bench" && it.pours_into >= 0 && !it.inverted) || lands_in_hand(i, at));
 			for (size_t k = first; with_hand && k < bodies.size(); ++k) {
 				bodies[k].carried = true;
 			}
-			if (i < supply_base && (with_hand || landings.find(id(i)) != landings.end())) {
+			int goes = i; // (what it goes with: the lowest of what it stands on)
+			for (int on = i < supply_base ? holder_of(i) : -1, k = 0; on >= 0 && k < 8 && landings.find(id(goes)) == landings.end(); on = holder_of(on), ++k) {
+				goes = on;
+			}
+			if (i < supply_base && (with_hand || landings.find(id(goes)) != landings.end())) {
 				for (size_t k = first; k < bodies.size(); ++k) {
 					bodies[k].on_its_way = true;
-					bodies[k].axis_off = axis_off(i);
+					bodies[k].axis_off = axis_off(goes);
 				}
 			}
 			const std::string &place = view.items[static_cast<size_t>(i)].place;

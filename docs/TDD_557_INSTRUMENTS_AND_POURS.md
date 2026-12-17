@@ -10,6 +10,8 @@ tilted, and the pour from the panel. The user, 2026-12-17: "proceed with your re
 | A spectrophotometer steps ten pixels sideways as a cuvette is put in it (`beer`) | It is drawn with its middle under what stands on it, and on its own squares otherwise |
 | The panel's pour: the vessel over the other's mouth, turned by 109 degrees, in one frame, and back in one | The command turns it fully for its first step and upright after its last |
 | A vessel put back while it pours is upright at once | The same |
+| A cuvette let go over a spectrophotometer, a flask over a balance: behind its case at once (`beer`, `dumas`, `battery` and others; found by this stage's first walk) | In the hand it is a layer nearer the eye; let go, it was on the bench's layer, behind what it was still over |
+| A stopper hangs where its flask stood while the flask is carried, and is on it again as that is put down (`dumas`) | What stands on a vessel was placed by where the vessel stands, not by where it is drawn |
 
 Not so, though Stage 547 said it: that the panel's pour itself is instant. Since Stage 527 it runs beside the frames and
 its level is seen to rise. The walk (Stage 526) has no thread, so for it the whole pour is one frame: those rows stay.
@@ -21,6 +23,9 @@ its level is seen to rise. The walk (Stage 526) has no thread, so for it the who
   to the stepping thread, and the vessel turns as it begins; ended, it goes from where it is drawn to its own place, and
   turns back on the way. The command is one command still, its steps its own, so a journal, a replay and a record are as
   they were. Anything that asks for the lab meanwhile has the command given at once (a save, a close).
+- **What is let go stays on the hand's layer until it stands** in its place, where nothing of it is behind an instrument or
+  the bench's edge. Stage 547 did so only where a part of it was past the view's edge.
+- **What stands on, in or over a vessel is drawn with it**, in the hand and as it lands.
 - **A turn on its way needs nothing of the lab**: the scene lays a vessel's liquid for the turn its body is drawn at.
 
 Whoever draws to no display (a script, a test, the walk) has the pour done in its press, as before.
@@ -31,6 +36,7 @@ Whoever draws to no display (a script, a test, the walk) has the pour done in it
 |---|---|---|
 | A spectrophotometer under a cuvette, at 60 frames a second | 10 px | 1.7 px |
 | The acid from the hand to the flask and home, at 120 | 493 px | 39 px |
+| A stopper from its place on its flask, the flask carried 240 px | 240 px before | under 0.001 px |
 
 ## 4. Open
 
@@ -39,6 +45,8 @@ Whoever draws to no display (a script, a test, the walk) has the pour done in it
    slower scale.
 3. A solid tipped from the panel is in the other vessel at once.
 4. A flame takes a sample's colour at once.
+5. Glass looks otherwise on the hand's layer than on the bench's (a flask's foot over a balance's pan, `dumas`: by 78 on the
+   eye metric): seen as it is taken up, and as it comes to stand.
 
 ## 5. Phases
 

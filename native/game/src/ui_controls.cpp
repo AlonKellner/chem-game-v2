@@ -1320,8 +1320,33 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 	}
 }
 
+auto Ui::Impl::holder_of(int index) const -> int {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	const int on = v.place == "on" ? v.on : v.place == "in" && !v.stands_in.empty() ? item_index(v.stands_in) : v.inverted ? v.pours_into : -1;
+	return on == index ? -1 : on;
+}
+
+auto Ui::Impl::hand_has(int index) const -> bool {
+	if (index == drag) {
+		return moved || carrying;
+	}
+	if (carrying_group() && chosen(index) && view.items[static_cast<size_t>(index)].place == "bench") {
+		return true;
+	}
+	const int on = holder_of(index);
+	return on >= 0 && hand_has(on);
+}
+
+auto Ui::Impl::goes_with(const Rect &r, const Rect &from, const Rect &to) -> Rect {
+	const float w = from.w > 0.0f ? to.w / from.w : 1.0f, h = from.h > 0.0f ? to.h / from.h : 1.0f;
+	return Rect{ to.x + (r.x - from.x) * w, to.y + (r.y - from.y) * h, r.w * w, r.h * h };
+}
+
 auto Ui::Impl::drawn(int index) const -> Rect {
 	Rect r = rect(index);
+	if (const int on = index >= 0 && index != drag ? holder_of(index) : -1; on >= 0) {
+		return goes_with(r, rect(on), drawn(on)); // (Stage 557: with what it stands on, wherever a hand has that)
+	}
 	if (index != drag && index >= 0 && view.items[static_cast<size_t>(index)].pours_into >= 0 && !view.items[static_cast<size_t>(index)].inverted &&
 			view.items[static_cast<size_t>(index)].place == "bench") {
 		// (Stage 172) held over a vessel by a command and not by this hand: where a hand would hold it, its stream

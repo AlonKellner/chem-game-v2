@@ -7,6 +7,9 @@
   - **A pour from the panel is seen whole**: the vessel goes to the other's mouth, turns, pours, turns back and goes home.
     It was at each of these places from one frame to the next. The pour begins 0.15 s after the press.
   - **A vessel put back while it pours** turns upright on its way.
+  - **What is let go over an instrument** comes to stand on it in front of it. It was behind its case at once.
+  - **What stands on a vessel goes with it** in the hand: a stopper stayed in the air where its flask had stood, and was
+    on it again as the flask was put down.
 
 ## 0.552.3 (2026-12-16, Stage 549; what a panel hides is not drawn)
 

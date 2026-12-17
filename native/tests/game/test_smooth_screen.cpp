@@ -412,3 +412,91 @@ TEST_CASE("smooth: an instrument goes to its place under what is stood on it, an
 	CHECK(off_way > 2.0f); // (where the lab puts it down, a square over)
 	CHECK(off_step < 0.3f * off_way);
 }
+
+// (Stage 557) what stands on a vessel goes with it: in hand, and on its way from the hand to where it is put down
+TEST_CASE("smooth: a stopper goes with its flask in the hand and as it is put down, and is nowhere else meanwhile (Stage 557)") {
+	std::string why, missed;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/dumas.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const double frame = 1.0 / 60.0;
+	REQUIRE_MESSAGE(lab::drag(*ui, "item:stopper", "item:flask", missed), missed);
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(frame);
+	}
+	float flask[4] = {}, stopper[4] = {}, x = 0, y = 0;
+	const auto apart = [&]() { // the stopper's middle and top from the flask's
+		const lab::OpticsScene &scene = ui->optics();
+		const int b = lab::optics_body(scene, "flask");
+		REQUIRE(b >= 0);
+		std::copy_n(&scene.table[static_cast<size_t>(lab::optics_layout::HEADER_VECS + b * lab::optics_layout::BODY_VECS + lab::optics_layout::RECT) * 4], 4, flask);
+		REQUIRE(body_of(scene, "stopper/body", stopper));
+		return std::pair{ stopper[0] + 0.5f * stopper[2] - flask[0] - 0.5f * flask[2], stopper[1] - flask[1] };
+	};
+	const auto [across, above] = apart();
+	const float stood = flask[0];
+	float most = 0.0f;
+	const auto with_it = [&]() {
+		const auto [dx, dy] = apart();
+		most = std::max({ most, std::fabs(dx - across), std::fabs(dy - above) });
+	};
+	REQUIRE(ui->locate("item:flask", x, y));
+	ui->pointer(x, y, true, 0);
+	ui->frame(frame);
+	for (int k = 1; k <= 20; ++k) {
+		ui->pointer(x + 12.0f * static_cast<float>(k), y - 4.0f * static_cast<float>(k), true, 0);
+		ui->frame(frame);
+		with_it();
+	}
+	MESSAGE("carried, the stopper is at most " << most << " px from its place on the flask");
+	CHECK(flask[0] > stood + 150.0f); // (in hand)
+	CHECK(most < 1.1f); // (a glass vessel's axis stands on a whole pixel, and leaves it in hand)
+	most = 0.0f;
+	ui->pointer(x + 240.0f, y - 80.0f, false, 0);
+	for (int k = 0; k < 30; ++k) {
+		with_it();
+		ui->frame(frame);
+	}
+	CHECK(most < 1.1f); // and as it is put down
+}
+
+// (Stage 557) what is let go over an instrument comes to stand on it in front of it all the way, never behind its case at once
+TEST_CASE("smooth: a cuvette let go over a spectrophotometer passes in front of it to where it stands (Stage 557)") {
+	namespace L = lab::optics_layout;
+	std::string why, missed;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/beer.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const double frame = 1.0 / 60.0;
+	REQUIRE_MESSAGE(lab::drag(*ui, "item:spec", "square:12,26", missed), missed);
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(frame);
+	}
+	float from_x = 0, from_y = 0, to_x = 0, to_y = 0;
+	REQUIRE(ui->locate("item:c0", from_x, from_y));
+	REQUIRE(ui->locate("item:spec", to_x, to_y));
+	ui->pointer(from_x, from_y, true, 0);
+	ui->frame(frame);
+	for (int k = 1; k <= 20; ++k) {
+		const float u = static_cast<float>(k) / 20.0f;
+		ui->pointer(from_x + (to_x - from_x) * u, from_y + (to_y - from_y) * u, true, 0);
+		ui->frame(frame);
+	}
+	ui->pointer(to_x, to_y, false, 0);
+	int over = 0, behind = 0;
+	float layer = -1.0f;
+	for (int k = 0; k < 30; ++k) {
+		const lab::OpticsScene &scene = ui->optics();
+		const int b = lab::optics_body(scene, "c0");
+		REQUIRE(b >= 0);
+		const float *body = &scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS) * 4], *at = body + L::RECT * 4;
+		layer = body[L::REFRACT * 4 + 1];
+		float its[4] = {};
+		REQUIRE(body_of(scene, "spec/case", its));
+		const bool meets = at[0] < its[0] + its[2] && its[0] < at[0] + at[2] && at[1] + at[3] > its[1] + 1.0f && at[1] < its[1] + its[3];
+		over += meets ? 1 : 0;
+		behind += meets && layer < 1.0f ? 1 : 0;
+		ui->frame(frame);
+	}
+	CHECK(over > 2); // (it is let go over the case)
+	CHECK(behind == 0);
+	CHECK(layer == 0.0f); // (it stands on the bench's layer in the end)
+}

@@ -239,6 +239,12 @@ TEST_CASE("ui: an item carried by a person is the hand's layer, and what stands 
 		}
 		return found;
 	};
+	const auto lands = [&] { // (what is let go is the hand's layer's until it stands in its place: Stage 557)
+		for (int k = 0; k < 12; ++k) {
+			p.ui->frame(1.0 / 60.0);
+		}
+	};
+	lands();
 	// everything stands: one layer
 	CHECK(p.ui->optics().table[3 * 4 + 1] == 0.0f);
 	float jx = 0, jy = 0, fx = 0, fy = 0;
@@ -284,6 +290,8 @@ TEST_CASE("ui: an item carried by a person is the hand's layer, and what stands 
 	// put back (Escape, Stage 27): it stands again, on the bench's layer
 	p.ui->key(lab::Ui::KeyEscape);
 	p.ui->frame(1.0 / 60.0);
+	CHECK(p.ui->optics().table[3 * 4 + 1] == 1.0f); // (on its way)
+	lands();
 	CHECK(p.ui->optics().table[3 * 4 + 1] == 0.0f);
 	MESSAGE("carried over the flask: through the jar and the flask's liquid at 650 nm, " << through_both << " of the room's light");
 	well_formed(p.ui->draw());
