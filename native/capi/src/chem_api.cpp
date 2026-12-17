@@ -728,6 +728,8 @@ void fill_optics(const lab::OpticsScene &scene, cg_optics *out) {
 	out->wall_tiles_count = static_cast<int32_t>(scene.wall_tiles.size() / 4); // (Stage 333)
 	out->wall_tiles = scene.wall_tiles.empty() ? nullptr : scene.wall_tiles.data();
 	out->wall_tiles_revision = scene.wall_tiles_revision;
+	out->cover_count = static_cast<int32_t>(scene.covers.size() / 4); // (Stage 549)
+	out->covers = scene.covers.empty() ? nullptr : scene.covers.data();
 	out->rectangle_count = static_cast<int32_t>(scene.rectangles.size() / 4);
 	out->rectangles = scene.rectangles.empty() ? nullptr : scene.rectangles.data();
 	out->shape_count = static_cast<int32_t>(scene.shapes.size() / 4);
@@ -736,6 +738,7 @@ void fill_optics(const lab::OpticsScene &scene, cg_optics *out) {
 	out->image_count = static_cast<int32_t>(scene.images.size() / 4);
 	out->images = scene.images.empty() ? nullptr : scene.images.data();
 	out->images_revision = scene.images_revision;
+	out->squares_revision = scene.squares_revision; // (Stage 550)
 }
 
 void fill_draw(const lab::DrawList &list, cg_draw_list *out) {

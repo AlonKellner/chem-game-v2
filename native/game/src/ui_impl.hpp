@@ -381,6 +381,9 @@ struct Ui::Impl {
 			held = std::move(next);
 			if (of != nullptr && std::string_view(why) != "rollback") {
 				of->procedure_kept.clear(); // (Stage 205: another lab's procedure begins; a resume's is its screen's work's)
+				of->supports.clear(); // (Stage 547: what stands on another bench stands whole)
+				of->bench_seen = false;
+				of->landings.clear();
 			}
 			if (of != nullptr && of->journal && held) {
 				const bool another = std::string_view(why) != "rollback";
@@ -1149,6 +1152,53 @@ struct Ui::Impl {
 	// put somewhere it stays (a square, equipment, Storage) (Stage 188: the lab before, a copy of it)
 	std::string fresh_copy;
 	std::unique_ptr<Lab> fresh_undo;
+	// (Stage 547, GAME_SPEC §12.8, §13.1 Supports) what comes with the hand unfolds over UNFOLD_S of the screen's clock,
+	// never at once (SM1): a stand or a tripod from what it holds to the bench and back, as it was when it was last
+	// needed; and what is taken up from off the bench, from its box to its full size. `bench_seen`: the bench was seen once
+	// (what stands on a bench as it is opened stands whole)
+	static constexpr double UNFOLD_S = 0.25;
+	struct Support {
+		bool crucible = false, stand = false, wanted = false; // a triangle for a gauze; a retort stand, or a tripod
+		std::string holds; // what it holds, by its id
+		Rect held, under; // that, as drawn; and what it stands by (a burner, the vessel under)
+		Rect foot; // where what it holds stands on the bench: one put elsewhere is not on it
+		float ground = 0.0f, grip = 0.0f, stands = 0.0f; // the bench; a clamp's height; a tripod's gauze, unfolded
+		double since = -1.0e9; // the clock as it was last wanted, or no longer
+		double from = 0.0; // how much of it stood then (0 to 1)
+		double share(double now) const;
+	};
+	std::map<std::string, Support> supports; // by the burner (or what is held) and what it holds (or what is under it)
+	// how high a vessel on the bench stands over its floor (stand_px's `lift`), a burner under it or not
+	static constexpr float OVER_BURNER = 94;
+	float lift_of(int index) const;
+	// how far under where it stands an item is drawn, as the tripod under it (or under what holds it) unfolds; over it,
+	// nought or less, as one folds whose burner is gone. Drawn alone: it is pressed where it stands
+	float rising(int index) const;
+	bool bench_seen = false;
+	// What is in hand is drawn at the view's scale over the bench and as it is over the panels, about the pointer: from the
+	// one to the other over HAND_S as the pointer crosses between them
+	static constexpr double HAND_S = 0.15;
+	bool hand_viewed = false; // the pointer is over the bench's view (as last composed)
+	double hand_since = -1.0e9, hand_from = 1.0; // the clock as it crossed last, and the scale then
+	float hand_scale() const;
+	// What a hand lets go of is drawn on its way from the hand to where it comes to stand, over HAND_S (drawn alone: where
+	// it is pressed is where it stands)
+	struct Landing {
+		Rect from;
+		double since = -1.0e9;
+	};
+	std::map<std::string, Landing> landings; // by the item
+	void lands(); // what is in hand is about to be let go
+	// what of an item is drawn off the layout's whole pixel (a glass vessel's axis stands on one) while it is in hand or
+	// lands: from there as it is taken up, and there again as it comes to stand
+	float axis_off(int index) const;
+	bool lands_past_view(int index, const Rect &r) const; // on its way with a part of it past the view's edge
+	Rect landed(int index, const Rect &r) const; // `r`, where it stands, or the place on its way there
+	void hand_follow(); // the pointer's crossings with something in hand: at the start of every frame, and before the bodies are made
+	double taken_at = -1.0e9; // the clock as what is in hand was taken up from off the bench
+	Rect taken_from; // its box
+	void supports_follow(); // which are needed now: as hand_follow
+	bool unfolding() const; // whether any of them is on its way
 	// (Stage 61) the supplies' pictures, by what is drawn of each (picture_key); the one being captured apart (its
 	// key, and its picture as it comes); whether one was captured since the host last took them; one to capture,
 	// alone in the cabinet's first box (capture_one)
@@ -2705,6 +2755,10 @@ struct Ui::Impl {
 	std::vector<OpticsBody> at_view(const std::vector<OpticsBody> &bodies, float s = 1.0f) const;
 	// the passes that trace rays run over the room's part of the screen alone (at the pass's scale)
 	void clip_rectangles();
+	// (Stage 549) the opaque panels open over the room now, on the pass's screen, each drawn in to whole tiles of 8 by 32
+	// pixels within it (a kept beam's tile, the passes' groups): what they hide is left out of the pass. By what is open and not by
+	// what was painted: the screen is painted after its scene is made, and a panel just shut would hide its place a frame on
+	std::vector<std::array<float, 4>> covers() const;
 
 
 	// The viewers' probes read (GAME_SPEC §12: the spectrum probe; Stage 42): the scene as the pass has it, but for

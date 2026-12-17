@@ -2,16 +2,8 @@
 	"format": "chem-smooth-record/1",
 	"id": "solubility",
 	"unresolved": 0,
-	"million_samples": 37,
+	"million_samples": 40,
 	"rows": [
-		{
-			"step": 2,
-			"title": "5 g, gently",
-			"thing": "the screen's own",
-			"frames": 10,
-			"eye": 78.1,
-			"tiles": 15
-		},
 		{
 			"step": 3,
 			"title": "Until the last crystal goes",
@@ -29,44 +21,12 @@
 			"tiles": 3
 		},
 		{
-			"step": 4,
-			"title": "Its temperature, and its solubility",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 78.1,
-			"tiles": 15
-		},
-		{
-			"step": 5,
-			"title": "6 g, gently",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 78.1,
-			"tiles": 15
-		},
-		{
 			"step": 6,
 			"title": "Until the last crystal goes",
 			"thing": "b6",
 			"frames": 1,
 			"eye": 35.0,
 			"tiles": 4
-		},
-		{
-			"step": 7,
-			"title": "Its temperature, and its solubility",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 78.1,
-			"tiles": 13
-		},
-		{
-			"step": 8,
-			"title": "7 g, gently",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 78.1,
-			"tiles": 14
 		},
 		{
 			"step": 9,
@@ -77,44 +37,12 @@
 			"tiles": 4
 		},
 		{
-			"step": 10,
-			"title": "Its temperature, and its solubility",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 78.1,
-			"tiles": 14
-		},
-		{
-			"step": 11,
-			"title": "8 g, gently",
-			"thing": "b8",
-			"frames": 1,
-			"eye": 78.1,
-			"tiles": 14
-		},
-		{
-			"step": 11,
-			"title": "8 g, gently",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 78.1,
-			"tiles": 14
-		},
-		{
 			"step": 12,
 			"title": "Until the last crystal goes",
 			"thing": "b8",
 			"frames": 1,
 			"eye": 31.8,
 			"tiles": 3
-		},
-		{
-			"step": 13,
-			"title": "Its temperature, and its solubility",
-			"thing": "b8",
-			"frames": 1,
-			"eye": 78.1,
-			"tiles": 14
 		}
 	]
 }

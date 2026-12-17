@@ -215,3 +215,42 @@ TEST_CASE("the per-pixel source: a lift is taken up tile by tile, once each, and
 		CHECK(std::count(was.begin(), was.end(), char(1)) == W * H);
 	}
 }
+
+TEST_CASE("kept tiles: the pool is 384 MB until a view needs more, then a quarter over its need, within a sixteenth of the machine's memory and 1 GB (Stage 549)") {
+	constexpr int64_t RECORD = 1072, GB = int64_t(1) << 30;
+	const int64_t base = KeptTiles::BASE / RECORD / KeptTiles::RECORDS * KeptTiles::RECORDS;
+	for (const int64_t memory : { int64_t(0), 4 * GB, 8 * GB, 16 * GB, 64 * GB }) {
+		const int64_t most = KeptTiles::most_slots(memory, RECORD), bytes = most * KeptTiles::RECORDS * RECORD;
+		CHECK(bytes <= std::max(KeptTiles::BASE, std::min(memory / 16, GB)));
+		CHECK(most * KeptTiles::RECORDS >= base);
+		for (const int64_t needed : { int64_t(1), base, base + 1, int64_t(475000), int64_t(2000000) }) {
+			const int64_t given = std::min(needed, most * KeptTiles::RECORDS); // (the tiles ask no more than the most)
+			const int64_t held = KeptTiles::capacity(given, most, RECORD, true);
+			CHECK(held >= given);
+			CHECK(held <= most * KeptTiles::RECORDS);
+			CHECK((given > base || held == base)); // (no view that fits it takes more than the base)
+			CHECK(KeptTiles::capacity(given, most, RECORD, false) >= given);
+		}
+	}
+	CHECK(KeptTiles::most_slots(8 * GB, RECORD) > KeptTiles::most_slots(0, RECORD));
+}
+
+TEST_CASE("kept tiles: a pool grown gives the tiles that had no slot theirs, and moves no other's (Stage 549)") {
+	KeptTiles tiles;
+	tiles.resize(160, 80);
+	const std::vector<Box> boxes = { { 0, 0, 160, 80 } }; // 200 tiles
+	REQUIRE(tiles.cover(boxes, 120));
+	CHECK(tiles.wanted() == 200);
+	CHECK(tiles.needed() == 120);
+	CHECK(tiles.unkept() == 80 * KeptTiles::RECORDS);
+	const std::vector<int32_t> before = tiles.slots();
+	CHECK_FALSE(tiles.cover(boxes, 120)); // (as it was: nothing to send)
+	REQUIRE(tiles.cover(boxes, 250));
+	CHECK(tiles.unkept() == 0);
+	CHECK(tiles.needed() == 200);
+	for (size_t i = 0; i < before.size(); ++i) {
+		CHECK((before[i] < 0 || tiles.slots()[i] == before[i]));
+	}
+	CHECK(tiles.cover({ { 0, 0, 16, 16 } }, 250));
+	CHECK(tiles.wanted() == 4);
+}

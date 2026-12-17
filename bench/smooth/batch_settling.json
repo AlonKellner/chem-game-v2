@@ -1,0 +1,24 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "batch_settling",
+	"unresolved": 0,
+	"million_samples": 8,
+	"rows": [
+		{
+			"step": 3,
+			"title": "Until they are mixed",
+			"thing": "middle",
+			"frames": 1,
+			"eye": 5.0,
+			"tiles": 6
+		},
+		{
+			"step": 3,
+			"title": "Until they are mixed",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 14.3,
+			"tiles": 11
+		}
+	]
+}

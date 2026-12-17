@@ -2,15 +2,15 @@
 	"format": "chem-smooth-record/1",
 	"id": "yield",
 	"unresolved": 0,
-	"million_samples": 12,
+	"million_samples": 18,
 	"rows": [
 		{
 			"step": 3,
 			"title": "The beaker on the balance",
 			"thing": "beaker",
-			"frames": 1,
-			"eye": 18.8,
-			"tiles": 2
+			"frames": 2,
+			"eye": 38.5,
+			"tiles": 5
 		},
 		{
 			"step": 4,
@@ -31,16 +31,16 @@
 		{
 			"step": 5,
 			"title": "What the balance says",
-			"thing": "jar",
+			"thing": "beaker",
 			"frames": 1,
-			"eye": 68.2,
-			"tiles": 11
+			"eye": 63.2,
+			"tiles": 1
 		},
 		{
 			"step": 6,
 			"title": "Dissolved",
 			"thing": "beaker",
-			"frames": 1,
+			"frames": 2,
 			"eye": 82.3,
 			"tiles": 2
 		},
@@ -49,23 +49,23 @@
 			"title": "Dissolved",
 			"thing": "the screen's own",
 			"frames": 2,
-			"eye": 12.4,
-			"tiles": 34
+			"eye": 89.2,
+			"tiles": 32
 		},
 		{
 			"step": 6,
 			"title": "Dissolved",
 			"thing": "water",
-			"frames": 15,
-			"eye": 23.1,
+			"frames": 1,
+			"eye": 10.9,
 			"tiles": 32
 		},
 		{
 			"step": 8,
 			"title": "The base, in excess",
 			"thing": "base",
-			"frames": 15,
-			"eye": 20.7,
+			"frames": 2,
+			"eye": 10.9,
 			"tiles": 32
 		},
 		{
@@ -79,10 +79,18 @@
 		{
 			"step": 9,
 			"title": "The funnel on the flask",
-			"thing": "the screen's own",
+			"thing": "beaker",
 			"frames": 1,
-			"eye": 12.3,
-			"tiles": 34
+			"eye": 23.1,
+			"tiles": 3
+		},
+		{
+			"step": 10,
+			"title": "Pour it through",
+			"thing": "funnel",
+			"frames": 1,
+			"eye": 10.6,
+			"tiles": 2
 		},
 		{
 			"step": 11,
@@ -90,6 +98,14 @@
 			"thing": "beaker",
 			"frames": 1,
 			"eye": 30.9,
+			"tiles": 2
+		},
+		{
+			"step": 13,
+			"title": "The dish on the balance",
+			"thing": "dish",
+			"frames": 1,
+			"eye": 37.6,
 			"tiles": 2
 		},
 		{
@@ -101,20 +117,12 @@
 			"tiles": 14
 		},
 		{
-			"step": 14,
-			"title": "The powder into the dish",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 78.1,
-			"tiles": 11
-		},
-		{
 			"step": 15,
 			"title": "Its mass, and the yield",
 			"thing": "funnel",
 			"frames": 1,
-			"eye": 9.8,
-			"tiles": 24
+			"eye": 27.3,
+			"tiles": 2
 		}
 	]
 }
