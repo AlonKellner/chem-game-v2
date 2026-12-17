@@ -2853,6 +2853,40 @@
         },
         {
           "type": "object",
+          "description": "shake",
+          "properties": {
+            "do": {
+              "const": "shake"
+            },
+            "vessel": {
+              "description": "(Stage 560) a stoppered or capped vessel, moved up and down by hand",
+              "type": "string"
+            },
+            "on": {
+              "description": "shaken, or let be",
+              "type": "boolean"
+            },
+            "m_s": {
+              "description": "how fast it moves at its fastest (1.6) [m/s]",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 5.0
+            },
+            "per_s": {
+              "description": "how many times a second it goes up and down (4) [1/s]",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 10.0
+            }
+          },
+          "required": [
+            "do",
+            "vessel"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
           "description": "divider",
           "properties": {
             "do": {
@@ -4410,6 +4444,14 @@
         },
         "spinning": {
           "description": "(Stage 468) a centrifuge's rotor turns",
+          "type": "boolean"
+        },
+        "shaken": {
+          "description": "(Stage 560) a hand shakes it",
+          "type": "boolean"
+        },
+        "cloudy": {
+          "description": "(Stage 560) one of its liquids is drops in another",
           "type": "boolean"
         },
         "turning": {

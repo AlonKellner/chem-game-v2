@@ -417,6 +417,9 @@ auto Ui::Impl::guided_drop(int index, int target, float x, float y) -> bool {
 	if (!guided()) {
 		return true;
 	}
+	if (shaking.asked && target < 0 && BENCH.has(x, y)) {
+		return true; // (Stage 560) what a step asked to be shaken by hand, put down again
+	}
 	for (const TutorialGesture &g : tutorial->gestures()) {
 		if (!g.drag || g.what != "item:" + id(index)) {
 			continue;

@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.566.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.566.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -578,6 +578,7 @@ steps, as its stirring; a layer grown under a cell takes that cell's), read wher
 | kohlrausch | a liquid's conductivity: a circuit's (§9) and its meter's (Stage 402) | Kohlrausch's limit, the sum of each ion's c λ0 |
 | level | a column's heads (its top's bit, §6 Its head; Stage 428) | one pressure down the column: every layer's head nought |
 | sedimentation | what is dissolved in a column's field (its top's bit, §6 What is dissolved in a field; Stage 444) | no field pulls on it: it drifts by its activity alone, no layer splits by its field, and the column's ledger weighs none of it |
+| parting | a column's two liquids (its top's bit, §6 Drops; Stage 560) | they part at once, whatever stirs them: no drops |
 | sizes | a solid's grains (§9, Sizes; Stage 509) | one size a solid, the mean of all its grains: a nucleus takes from the crystals there, fines tipped on coarse are all middling |
 
 A limit changes a rate, never a state: every check holds with any of them (the sweeps draw them at random). (Stage
@@ -1607,6 +1608,26 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
     half the way to equal. Between layers that mix this is Fick's law on mole fractions; across a boundary the
     liquid on the other side fills to its saturation and no further (water in dodecane: six parts in ten thousand).
     Dissolved species do not cross a boundary (their partition between two liquids, iodine's extraction, is Open).
+  - **Drops** (Stage 560; `docs/TDD_560_DROPS_THAT_PART.md`; the user's choice: shake and part). Shaken, or stirred hard
+    enough, two liquids that do not mix are one cloudy layer, the lesser volume in drops in the other, and they part in time.
+    - *The state* is the column's, on its top: the drops' size `drop` (Sauter's mean, m; nought: none, the liquids part at
+      once as above) and their share `held` of the layer's volume as the shaking ended. The layer that holds two liquids is
+      the emulsion; a column has one at most. What the drops are of is told by what it holds.
+    - *The tension between two liquids* is Fowkes' law, σ₁₂ = σ₁ + σ₂ − 2 √(σ₁ᵈ σ₂ᵈ), from each liquid's own tension (§10) and
+      its dispersion part (an oil's all of it; water's 21.8 mN/m, mercury's 244).
+    - *Made.* A power ε a kilogram breaks drops to Hinze's size, d = 0.725 (σ/ρ_c)^(3/5) ε^(−2/5); they come to it from the
+      capillary length √(σ / Δρ g) at an e-fold every 60 turns of an eddy as wide as the liquid, (ε / L²)^(1/3) a second, L³ its volume. Where Hinze's size is over the capillary length nothing is
+      dispersed: each liquid turns in itself. A shake of speed v at f a second gives ε = f v² (each end of a stroke stops the
+      liquid). The cloud begins where the two liquids meet and spreads into both, drawing clear liquid in at the whole's volume in 5 turns of that eddy, slower
+      while it is under a fifth of it (0.4 s of a hard shake in all; a step longer than that, at once); while the shake lasts the column is then one layer.
+    - *Risen.* The drops' front leaves clear liquid behind it at Pilhofer and Mewes' speed of a swarm in the column's field
+      (§6 Its field: a rotor parts an emulsion faster), times 0.65; the drops pack against the boundary, 0.9 of it theirs.
+    - *Merged.* At the boundary a drop joins its own liquid, and in the packing two join each other, as the film between them
+      drains: Henschke's times, his asymmetry 0.013; the last layer of them thins out as it covers less of the boundary, and is parted at 15 % of it. The drops grow, so an emulsion clears faster toward its end.
+    - *Moved.* Each step the emulsion gives the lighter liquid parted to the layer over it and the denser to the layer under it,
+      by `transfer`, each with what it dissolves; its last goes by the parting above. Where three liquids stand nothing is
+      dispersed: they part at once, whatever shook them (§20).
+    - Off (knob `mixing.parting`, M10): two liquids part at once, whatever shook them.
   - **In a tube** slugs of liquids that do not mix are unlike, and stay slugs, in the order they came; a liquid
     that falls through a gas in a wide bore (Stage 98) does so by its own viscosity and surface tension. A heavier
     liquid falling through a lighter one there is Open (with the columns of mercury, Stage 102: it needs the two
@@ -3405,6 +3426,11 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
     the closed form, so a bubble slides or grows as they change, and a falling rate shrinks the last bubbles to nothing.
   - A body's vec4 9 and 10 hold each source's number, radius and rise (§12.3); the pass draws them (§12.2, An animated
     pixel).
+- **A cloud of drops, seen** (Stage 560, `docs/TDD_560_DROPS_THAT_PART.md`; §6 Drops). Where two liquids are drops of one in
+  the other, a haze by height: each zone's transport scattering 1.5 φ (1 − φ) / d times Mie's Q_ext − g Q_sca of a drop in the
+  liquid around it, the zone its front has not reached at the share and size it was shaken to, the packing at the boundary at
+  its own. It takes in as little as bubbles do, and what its liquids absorb colours it. Its drops are drawn one by one at
+  their number, width and speed, rising or falling, where no solid is held up among them.
 - **A settling precipitate, seen** (Stage 316, `docs/TDD_316_FLOCS.md`; §11 A precipitate's flocs). A vessel whose
   solids settle is hazy by height: its held-up solids are drawn at 64 heights from its floor to its level, each a share
   of their mean (`ItemView::held_by_height`, from its zones: none in the bed, the cloud's share between the fronts,
@@ -6326,6 +6352,7 @@ input to them, and a session script is a list of them.
 | `snuff` | `burner` | (Stage 124) a spirit burner's cap put on: its wick fed nothing more, its flame goes out |
 | `flame_test` | `burner`, `from` | (Stage 82, §12.5) a loop's drop of `from`'s liquid in the burner's flame: each shown element's atoms in the drop join the flame's load, fading in 3 s (Stage 85: every metal of its positive ions held, those with lines coloured; a burner's `flame_umol` reads them). Refused for a burner not lit, a lamp or an oven, and a vessel with no liquid |
 | `stir` | `vessel`, `on` | stirring: the vessel's mixing is 3 while on (§7) |
+| `shake` | `vessel`, `on`, `m_s`, `per_s` | (Stage 560) a shut vessel moved up and down by hand, `m_s` at its fastest (1.6) and `per_s` times a second (4), until `on` is false (§13 Shaken by hand) |
 | `pour` | `from`, `to`, `ml` or `all`; `about` | moves liquid, with what is dissolved in it in proportion, and its enthalpy; with `about` (Stage 50), the hand's amount (Readings) |
 | `tip` | `from`, `to`, `species`, `g` or `all`; `about` | moves a solid, with its particles in proportion; with no `species` (Stage 50), the solids in proportion to their masses; with `about`, the hand's amount |
 | `weigh` | `balance`, `vessel`, `onto` | (Stage 50) puts the balance under the vessel where the vessel stands, from the bench or straight from the cabinet; with `onto`, sets the vessel on the balance where the balance stands (its foot on the balance's, centred), from the bench or the cabinet, as `place` moves it. Refused under a vessel with a burner or a balance under it, and over anything the vessel would stand on. (Stage 124) A spirit burner is weighed as a vessel is, its bottle's fuel and its glass; a weighed one goes under nothing until it is off the balance |
@@ -6918,10 +6945,25 @@ sliders and the selection's rectangle: a drag over an item moves nothing.
 | click a spirit burner's "light" or "cap" (Stage 124) | `light`, `snuff` |
 | carry a spirit burner onto a balance; a vessel onto a spirit burner (Stage 124) | `weigh` (`onto`); `heat` |
 | click a vessel's stir button | `stir` |
+| with a stoppered or capped vessel in hand, move it quickly up and down; or, with it in hand or chosen, press S (Stage 560) | `shake`, at the hand's own speed and strokes a second, while it lasts; S: a second of a steady one, up to ten (§13 Shaken by hand) |
 | click a bottle's cap button, upright (Stage 28) | `cap` 0 (screwed on: sealed) or 1 (off) |
 | drag a selection along the bench | `move` |
 | press a part's box in the cabinet (Stage 241: in the drawer until then), then press a free square (Stage 34: in hand between the two, as an item from the cabinet; Escape, or a press off the bench, puts it back); or drag it out | `part`, and its settings open (§13.3) |
 | drag from a part's port (or a monitor's sensing port) onto a part, a vessel, a burner (Stage 278: or click the port, then click where it ends; Escape lets it go) | `wire`, or the rig's settings: `rig` |
+
+**Shaken by hand** (Stage 560; `docs/TDD_560_DROPS_THAT_PART.md`; the user's choice: by hand, moving it; `src/ui_shake.cpp`). A
+vessel on the bench that is shut (a stopper in its mouth, or its cap screwed on) and in hand is shaken by moving it.
+- *The hand's motion* is read from the pointer over its last 0.6 s, in the bench's centimetres: three turns back of 1.5 cm or
+  more within it, at 0.3 W/kg or more, are a shake; its fastest speed is √2 of its mean square's root, its strokes a second half
+  its turns. The lab is told again where the power changes by a quarter. Fewer than two turns, or put down, it is over.
+- *The power* is f v² a kilogram of its liquid: each stroke's motion is lost in the liquid at its two ends. It comes along the
+  stirrer's edge, stirs as a stirrer's does (§6, §7), holds solids up, and makes drops of one liquid in another (§6 Drops).
+- *S* shakes what is in hand, or with nothing in hand the one vessel chosen (lifted from where it stands and set down there), for a second at 1.6 m/s, four times a second, 6.4 cm each way: 40 m/s² at its ends (people shaking a
+  bottle: 20 to 80). Pressed again, a second more.
+- The clock runs at 1x at the most meanwhile, its steps a sixtieth of a second, as for a pour by hand. Open, it is not shaken: a
+  stopper first. Its liquid's splashing is not drawn.
+- *Read:* `boundary_ml`, the mark the lowest of its liquids stands clear up to, on its scale or marks, "+ boundary" in the
+  readout; `drops_mm`, the drops' width as they were shaken (a condition's alone); the conditions `shaken` and `cloudy`.
 
 **The selection.**
 - A click on an item, without moving it, chooses it. A click with Shift, Ctrl or Cmd adds an item
@@ -8650,6 +8692,7 @@ lets no water out, a pump with no losses, glass that never bursts.
   | `burner.gas` | H11 | (Stage 514; in the textbook preset) a Bunsen's flame a body held at its temperature (1927 °C), giving heat through one conductance (0.25 W/K) times its valve to whatever stands over it, as it was before Stage 514: no gas burned, nothing given to the room's air |
   | `burner.limits` | H12 | (Stage 531) a Bunsen's flame at its mouth however slow or fast its gas and air leave it: it never strikes back and is never blown off |
   | `kinetics.salt_effect` | K6 | (Stage 386) its rates in solution at their concentrations: the activity factor 1 (§7, Instant and inert reactions; the cell's ideal limit `concentrations`, §4.7) |
+  | `mixing.parting` | M10 | (Stage 560; in the textbook preset) two liquids that do not mix part at once, shaken or not (§6, Drops; the cell's ideal limit `parting`, §4.7) |
   | `kinetics.sizes` | K7 | (Stage 509; in the textbook preset) a solid's grains all at their mean size (§9, Sizes; the cell's ideal limit `sizes`, §4.7): turned off, the sizes there are made one; on again, sizes part from then on |
   | `piston.losses` | W1 | (Stage 402) its plunger frictionless, its drag a thousandth of its glass's: a hand's push or pull reversible (its work the gas's and the room's alone, a few parts in 1e4 more at a hand's pace), and a plunger let go stands where its gas is at the room's pressure; not isothermal (with H6 too, Boyle's law) |
   | `conductivity.onsager` | S5 | (Stage 402; group "model" by its letter, a vessel's) its liquid conducting at Kohlrausch's limit, each ion at its own limiting conductivity: no relaxation, no electrophoresis (§10), its meter's reading and a circuit's current through it alike (the cell's ideal limit `kohlrausch`, §4.7) |
@@ -9045,6 +9088,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | SD2 | A layer's profile is aged from its column's last mixing (Stage 444; `chem/invariants.hpp`): each column's top was last mixed no later than the step's end, and as it ends where the step stirred it or poured into it. It fires on a mixing in the future and on one left behind a stir | exact | 444 |
 | CF1 | A held tube's field is its rotor's (Stage 468; `lab::centrifuge::check_CF1`, §13 centrifuge): as each step begins, each tube a centrifuge holds has its column's field (a₀, w₂) the swing-out rotor's at the step's mean ω² over the run's closed form (the exact integral of its piecewise linear speed's square): its bucket's angle the fixed point of g sin θ = ω² (r_tip − l_mid sin θ) cos θ, w₂ = ω² sin² θ, a₀ = g cos θ + ω² R sin θ at its contents' surface radius (Stage 508: solution and solids, not the solvent alone); a vessel held by none, or by a still rotor, g and none exactly. It fires on a tube left at g while its rotor turns, on a surface's field moved by a millionth, and on a gradient of another speed | 1e-9 relative (the angle read back through sin² θ near 90°), and (Stage 508) that read back's rounding, ω² r_tip 4.5e-16 / cos θ: a part in a million of g's at 1e5 × g | 468 |
 | FR1 | A front is its column's (Stage 546; `chem::lamm::check_FR1`, §6 A front kept inside a layer): a column that keeps a solute's front holds, in each of its layers, the whole quanta the front's parts over that layer make of the column's amount, each part nought or more. It fires on a part moved from one layer to another, and on a negative part | 2.5 quanta a layer | 546 |
+| EM1 | A column's drops are drops (Stage 560; `chem/invariants.hpp`, §6 Drops): on a column's top alone, a size over nought and under a metre, a share of their layer between nought and the whole, packed no smaller than they were made; none where its parting is held ideal (M10). It fires on a share of the whole, on drops on a layer and on packed drops smaller than they were made | exact | 560 |
 | SD3 | A column's field's history is in its past (Stage 474; `chem/invariants.hpp`): each column's top's field last moved, and its held field was left, no later than the step's end; a held field is nought or more and its age nought or more. It fires on a field's move in the future and on a negative age | exact | 474 |
 | FL1 | A column's solids lie at their bands (Stage 485; `chem/invariants.hpp`; a convergence check on a world's state, SD1's kind: the gates hold a column stratify has settled to it): each solid of a column's cell, with the cell under it holding liquid, lies in liquid and is lighter than the liquid under it (else it sinks through), and with the cell over it holding liquid as its own does, it is no lighter than that liquid (else it floats into it); the kernel's densities, a column whose lower liquid is the lighter (it overturns first) passed over. A layer split in halves (§6) sends its solids where they lie, the lower half taking those no lighter than its liquid. It fires on a bead set in a liquid lighter than it over a denser one, on one lighter than the liquid over it, and on one lying dry over liquid | exact | 485 |
 | DR1 | A draw by height takes what is there (Stage 474; `lab::draw::check_DR1`, §13 `fill` at a height): each species drawn from each cell is of a cell the draw crosses, at most what it held, and none of a wall; a draw whose slab is the whole of a vessel's contents takes every quantum of its liquid, dissolved and sinking species. It fires on a draw that takes a quantum more than a cell held, on a wall taken, on a cell the draw does not cross, and on a whole draw that leaves a quantum | exact | 474 |
@@ -9309,7 +9353,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 
 | Simplification | Size of the error |
 |---|---|
-| Liquids that do not mix (Stage 99): τ held at every temperature, so a pair's solubilities are its 25 C ones; a salt does not change what one liquid dissolves of another (the flash reads the liquids alone); what is dissolved does not cross a boundary; a stirrer stirs each liquid in itself and makes no drops of one in the other; in a tube such liquids stay in the order they came; dodecane mixes ideally with ethanol and with acetone; a cell's surface tension is its liquids' mean by volume | Water dissolves as much oil hot as cold; iodine cannot be extracted from water into an oil; a stirred beaker of oil and water shows two clear layers, never a cloudy emulsion; mercury over water in a wide tube would not fall through it (Stage 102) |
+| Liquids that do not mix (Stage 99): τ held at every temperature, so a pair's solubilities are its 25 C ones; a salt does not change what one liquid dissolves of another (the flash reads the liquids alone); what is dissolved does not cross a boundary; a stirrer or a shake makes drops of one in the other where two of them stand (Stage 560), none where three do, and no more than one layer of them a vessel; the drops are one size, a pair's merging two constants fitted to an alkane and water; what is poured out of a cloud parts at once; in a tube such liquids stay in the order they came; dodecane mixes ideally with ethanol and with acetone; a cell's surface tension is its liquids' mean by volume | Water dissolves as much oil hot as cold; iodine cannot be extracted from water into an oil; oil, water and mercury shaken together stand as three clear layers at once; a cloud's last drops go a little sooner than real ones, whose smallest linger; mercury over water in a wide tube would not fall through it (Stage 102) |
 | The picture of liquids that do not mix (Stage 99; Stage 127: each stratum its own index, mercury under water a mirror, §12.3): layers that mix are one medium whose index runs through its bands (Stage 460: n² linear in each half of a band, by the colour's shares; a ray bent along its parabola in chords, 24 a shape at most, then straight); a ray's way in the liquid is coloured by the band where the pixel looks, at that height (Stage 455: a band's colour linear about its middle, its slope its neighbours' differences limited, so a gradient the column has resolved is drawn graded, a step it holds a step, a column's ends flat); a boundary is flat, with no meniscus; four strata a vessel at most, a split vessel's its left side's (its bands too: the right side's gradient bends as the left's); two liquids in one layer before they part bend by the clear ones' mean, a metal among them taking light by its extinction (4πk/λ); a tube's liquids bend by one index | Ethanol laid on water shows no reflection where they meet, only their gradient's bending; a ray slanting or bent through a graded column takes the colour of the height its pixel looks at for all its way; a ray bent past 24 chords in one vessel goes on straight; a thick layer beside a thin step the column holds is drawn flat to it, though its true profile reaches into it; a ray that goes down from clear oil into a blue solution and back shows the oil's colour for all its way; mercury's top under water is level, not domed, and wets the glass; a fifth liquid would bend as the fourth; for a step or two after mercury is poured into water the liquid is dark all through; water against mercury in one tube meet with no interface to a ray (Stage 102) |
 | A solution's index (Stage 460, §12.3): Lorentz and Lorenz, its liquids' (n² − 1)/(n² + 2) by their share of its volume and each solute's molar refraction a mole over its volume, additive at every concentration; the refractions the D line's at infinite dilution, at 25 C (Heydweiller's ions at 18 C; copper's fitted to its sulfate at a few tenths molar), each running across the visible as water's (n² − 1)/(n² + 2) does; in the long wave a solution is water; liquids mixed with each other by the same rule over the volume they fill together (Stage 558); a solute with no refraction found (HSO₄⁻, HCO₃⁻, the phosphates, MnO₄⁻, S₂O₃²⁻, the complexes) is left out, its volume too; the index is not a temperature's | Strong salt water's index is a little off its measured: sodium chloride's rise within about 1 %, copper sulfate's too, potassium nitrate's 3 to 7 % over; ethanol in water reads up to 0.001 high to 30 % by mass, more beyond; a coloured solution's index near its absorption band runs smooth where a real one swings; a bisulfate or permanganate solution bends light as water does; a warm solution bends as a cool one |
 | Dissolved sugar (Stage 558) is ideal: its activity is its concentration at every strength, its volume 212 cm³/mol at every strength, its heat nought; it is in no reaction, has no solid here (its jar is none), thickens no water, and does not turn into glucose and fructose in acid | Real sugar's activity coefficient rises by about 0.14 for each mol/kg, so a real 4 % solution spun to rest is some 2 to 3 % less steep and weighs the molecule that much light; its volume grows by 1 cm³/mol to 0.3 mol/kg (a density within 0.0004 g/cm³); a strong syrup is many times as viscous as water, and its sugar diffuses slower |

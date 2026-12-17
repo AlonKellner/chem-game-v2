@@ -165,6 +165,8 @@ struct LiquidDef {
 	// 2012's form), nought past tc; tc 0: water's (chem/conduit.hpp)
 	double tension_tc = 0.0;
 	std::array<double, 3> tension_a{}, tension_n{};
+	// (Stage 560) the dispersion part of it, N/m (Fowkes: GAME_SPEC §6 "Drops"); nought: all of it, an oil's
+	double dispersion = 0.0;
 	// (Stage 100, GAME_SPEC §6, Tubes: a liquid's end pulls) the cosine of its angle of contact with glass (1: it wets
 	// it, as water does clean glass; mercury's 133.5 degrees: -0.688)
 	double contact_cos = 1.0;
@@ -234,6 +236,7 @@ struct SolutionDef {
 	// (Stage 130, GAME_SPEC §10, Salts in mixed solvents) water's static dielectric constant at 20 C (a mixture's
 	// against it: the Born term and Debye-Hückel's A in a solvent of other liquids); 0: none (salts are as in water)
 	double water_dielectric = 0.0;
+	double water_dispersion = 0.0; // (Stage 560) the dispersion part of water's tension, N/m
 	// (Stage 321, GAME_SPEC §10, Mixed electrolytes) Pitzer's mixing terms at 25 C: theta of two ions of one sign, psi
 	// of two of one sign and one of the other; and the unsymmetrical mixing of ions of one sign and unlike charges
 	// (E-theta, from the Debye-Hückel constant alone)

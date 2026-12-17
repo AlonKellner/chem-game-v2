@@ -95,7 +95,7 @@ inline constexpr int BUBBLES_DRAWN = 9, GAS_DRAWN = 10;
 // radius (cm) and fall (cm/s), drawn as its haze is (its solids' extinction then not MORE's x but its bubbles'); and 1
 // where its held-up solids are drawn by height (its set's BANDS_ROW from HELD_AT: HELD_SAMPLES from its floor to its
 // level, each a share of MORE's x there, their mean one), 0 where they are mixed through. 0 for any other body.
-inline constexpr int FLOCS_DRAWN = 11;
+inline constexpr int FLOCS_DRAWN = 11; // (Stage 560: or a liquid's drops, z below 0: rising)
 // (Stage 314, GAME_SPEC §12.5 "A flame moves") A flame's field's Cone: FLAME_CYCLE (BUBBLES_DRAWN's x, y, z) its flame's
 // first body (the one a pixel's cache names for all of them), how fast it puffs (Hz), and 0; FLAME_WEIGHTS (GAS_DRAWN)
 // each channel's light a unit of its column (its luminance: inner, mantle, soot, hot), what its cache's ratio weighs by;

@@ -1811,6 +1811,11 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			for (int i = 0; i < LWIR_ROW; ++i) {
 				lw[SOLID_ROW * LWIR_ROW + i] = static_cast<float>(solid_lw / solid_g);
 			}
+		} else if (v.drops) { // (Stage 560) its haze drops of a liquid: they turn light aside and take in none, as bubbles do
+			const chem::optics::Spectrum &albedo = *chem::optics::scatterer("bubbles")->albedo;
+			for (size_t i = 0; i < albedo.size(); ++i) {
+				solid[i] = static_cast<float>(albedo[i]);
+			}
 		}
 		const double solid_ml = v.solid_ml; // its solids alone: a solute's volume is the solution's (Stage 26)
 		if (v.liquid_ml > 0.0 || !v.glassware.empty()) {
@@ -2625,6 +2630,56 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					put(at + FLOCS_DRAWN, 2, std::round(v.floc_mm_s * 0.1 * 1e5) / 1e5);
 				}
 				put(at + MORE, 0, haze);
+			}
+			// (Stage 560, GAME_SPEC §11 A cloud of drops) two liquids, one in drops in the other: a haze where they are, by height,
+			// of their transport scattering (1.5 phi (1 - phi) / d by each zone's drops, times Q_ext - g Q_sca by Mie in the liquid
+			// around them: drops all but touching turn aside as little as drops all but none); what was shaken in and, at the
+			// boundary they merge over, what their front has gathered. With solids held up, over theirs
+			if (v.drops && !body.flipped && made != nullptr && v.condensed_ml > 0.0) {
+				const ItemView::Drops &d = *v.drops;
+				const double around_n = d.rising ? d.dense_n : d.light_n, drop_n = d.rising ? d.light_n : d.dense_n;
+				const auto turned = [&](double share, double mm) { // 1/cm
+					if (!(mm > 0.0) || !(around_n > 0.0) || !(drop_n > 0.0)) {
+						return 0.0;
+					}
+					const double um = std::exp(std::round(std::log(mm * 1e3) / 0.02) * 0.02); // (Mie's series kept by size)
+					const mie::Scattering m = mie::sphere_kept(PI * std::min(um, mie::RAYS_UM) * 1000.0 * around_n / 550.0, drop_n / around_n);
+					return 1.5 * share * (1.0 - share) / (mm * 0.1) * std::max(m.q_ext - m.g * m.q_sca, 0.0);
+				};
+				const double packed = std::clamp(d.packed_ml, 0.0, d.ml()), loose = d.ml() - packed;
+				const double in_loose = turned(d.share, d.drop_mm), in_packed = turned(0.5 * (d.share + chem::emulsion::PACKED), d.packed_mm);
+				const double floor_at = made->level(0.0), deep = made->level(v.condensed_ml) - floor_at;
+				const auto height = [&](double ml) { return (made->level(std::clamp(ml, 0.0, v.condensed_ml)) - floor_at) / deep; }; // (a share of its depth)
+				const double bottom_ml = v.condensed_ml - d.over_ml - d.ml(), low = height(bottom_ml), top = height(v.condensed_ml - d.over_ml);
+				const double meets = d.rising ? height(bottom_ml + loose) : height(bottom_ml + packed); // where the two zones meet
+				float *held = &rows[static_cast<size_t>((set * ROWS_PER_SET + BANDS_ROW) * ROW + HELD_AT)];
+				const double solids = t[static_cast<size_t>(at + MORE) * 4], by_height = t[static_cast<size_t>(at + FLOCS_DRAWN) * 4 + 3];
+				std::array<double, HELD_SAMPLES> haze{};
+				double mean = 0.0;
+				for (int k = 0; k < HELD_SAMPLES; ++k) {
+					const double from = static_cast<double>(k) / HELD_SAMPLES, to = static_cast<double>(k + 1) / HELD_SAMPLES;
+					const auto in = [&](double a, double b) { return std::max(std::min(b, to) - std::max(a, from), 0.0) * HELD_SAMPLES; };
+					haze[static_cast<size_t>(k)] = solids * (by_height > 0.0 ? held[k] : 1.0) + in(low, meets) * (d.rising ? in_loose : in_packed) + in(meets, top) * (d.rising ? in_packed : in_loose);
+					mean += haze[static_cast<size_t>(k)] / HELD_SAMPLES;
+				}
+				if (mean > 0.0 && deep > 0.0) {
+					for (int k = 0; k < HELD_SAMPLES; ++k) {
+						const double x = haze[static_cast<size_t>(k)] / mean;
+						held[k] = x > 1e-4 ? static_cast<float>(std::exp(std::round(std::log(x) / 0.01) * 0.01)) : 0.0f;
+					}
+					put(at + MORE, 0, mean);
+					// and drawn one by one, at their number, size and speed (below 0: rising), where no solid is held up among them
+					if (!(solids > 0.0) && d.drop_mm > 0.0 && d.front_mm_s > 0.0) {
+						const auto fine = [](double x) { return x > 0.0 ? std::exp(std::round(std::log(x) / 0.001) * 0.001) : 0.0; };
+						const double cm = d.drop_mm * 0.1;
+						put(at + FLOCS_DRAWN, 0, fine(d.share / (PI / 6.0 * cm * cm * cm)));
+						put(at + FLOCS_DRAWN, 1, std::round(0.5 * cm * 1e5) / 1e5);
+						put(at + FLOCS_DRAWN, 2, (d.rising ? -1.0 : 1.0) * std::round(d.front_mm_s * 0.1 * 1e5) / 1e5);
+					}
+					const auto got = [&](int vec, int part) { return t[static_cast<size_t>(vec) * 4 + static_cast<size_t>(part)]; };
+					const float floor_row = got(at + RECT, 1) + got(at + RECT, 3) - got(at + REFRACT, 2) / got(at + FORM, 1);
+					put(at + FLOCS_DRAWN, 3, static_cast<float>(HELD_SAMPLES) / std::max(floor_row - got(at + FORM, 2), 1.0e-3f));
+				}
 			}
 			// boiling's bubbles (Stage 45): steam's from the floor up to where they end, a reaction's gas's all the way
 			// up; each a haze, white, of their extinction times 1 - g (they scatter mostly forward). Quantised (steps of 3 % in extinction, a twentieth in the exponent, a hundredth

@@ -953,6 +953,25 @@ struct Ui::Impl {
 	// pointer, no button held; the next click puts it down, or, over a vessel it can pour into, pours while held
 	bool carrying = false;
 	std::unique_ptr<TutorialRecorder> tutor_rec; // (Stage 234) a tutorial being recorded: every press and key, named
+	// (Stage 560, GAME_SPEC §13 Shaken by hand) a shut vessel in hand, moved quickly up and down: where the hand was of late (s,
+	// cm), what power its motion was last given the lab as, W/kg (0: not shaken), and a key's steady shake, how long it has
+	// gone and has yet to (s)
+	struct Shaking {
+		std::string who, next; // what is shaken; what a key was last pressed for
+		std::vector<std::array<double, 3>> seen;
+		double at_s = 0.0, w_kg = 0.0;
+		double key_since = 0.0, key_left = 0.0;
+		bool standing = false; // a key's shake of what stands, not of what is in hand (that ends as it is put down)
+		bool asked = false; // a tutorial's step asked for it since it was picked up: it may be put down where the hand likes
+	} shaking;
+	static constexpr double KEY_M_S = 1.6, KEY_PER_S = 4.0; // (the command's own)
+	bool shakes_by_hand() const; // whether what is in hand could be shaken (shut or not)
+	int key_shakes() const; // what S shakes: what is in hand, or with nothing in hand the one vessel chosen (-1: nothing)
+	bool shake_asked() const; // whether a tutorial's step, if one leads, asks for a shake
+	bool shake_key(); // S pressed: a second more of it; false: nothing to shake
+	void shake_frame(double seconds);
+	void shake_give(double m_s, double per_s);
+	float shake_offset(int index) const; // how far a key's shake has it from the hand, or from where it stands (over it), px down
 	bool putting_down = false; // a press while carrying: its release puts it down
 	// A press over a vessel: a pour by hand (Stage 27; Stage 31). What is in hand goes from the hand to where its
 	// lip is over the other's mouth, and turns about its lip while the button is held; let go, it turns back
@@ -1789,7 +1808,7 @@ struct Ui::Impl {
 		// (Stage 546: each by its own name: a multimeter's volts, a rotor's speed and an index all said mL)
 		static constexpr std::pair<const char *, const char *> NAMES[] = { { "celsius", "+ T" }, { "reading_c", "+ T" }, { "ph", "+ pH" }, { "us_cm", "+ uS/cm" }, { "reads_g", "+ mass" },
 			{ "kpa", "+ kPa" }, { "absorbance", "+ A" }, { "volts", "+ V" }, { "amps", "+ A" }, { "nm", "+ nm" }, { "rpm", "+ rpm" }, { "nd", "+ index" }, { "g_cm3", "+ density" },
-			{ "front_mm", "+ front" }, { "spread_mm", "+ spread" }, { "scan_mm", "+ radius" }, { "cloud_ml", "+ cloud" } };
+			{ "front_mm", "+ front" }, { "spread_mm", "+ spread" }, { "scan_mm", "+ radius" }, { "cloud_ml", "+ cloud" }, { "boundary_ml", "+ boundary" } };
 		for (const auto &[its, name] : NAMES) {
 			if (what == its) {
 				return name;
@@ -2209,7 +2228,7 @@ struct Ui::Impl {
 	static Rect speed_rect() { return SPEED_TRACK; }
 	// (Stage 115; the user's choice) a hand at work on the bench (a pour by hand, a plunger's handle) at real time at
 	// most: what it does happens as fast as a hand does it
-	bool hand_working() const { return (pouring && drag >= 0) || plunging >= 0; }
+	bool hand_working() const { return (pouring && drag >= 0) || plunging >= 0 || shaking.w_kg > 0.0 || shaking.key_left > 0.0; } // (Stage 560: or shakes it)
 	// (Stage 214, GAME_SPEC §13.10) the speed the clock runs at: the player's, no faster than the open file allows
 	double speed_now() const { return std::min(speed, lab_view.limits.speed_most); }
 	double clock_speed() const { return hand_working() ? std::min(speed_now(), 1.0) : speed_now(); }
