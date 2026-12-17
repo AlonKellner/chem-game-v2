@@ -70,6 +70,7 @@ std::string shape(const Vessel &v) {
 	d("tolerance_ml", v.tolerance_ml);
 	d("graduation_ml", v.graduation_ml);
 	d("delivery_s", v.delivery_s);
+	d("tap", v.tap);
 	d("tip_bore", v.tip_bore);
 	d("zero", v.zero);
 	b("outlet", v.outlet);
