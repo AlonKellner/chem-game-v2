@@ -198,6 +198,36 @@ bool seen_alike(const float *was, const float *now, const std::vector<float> &no
 	return true;
 }
 
+// (Stage 564) Whether a set's way of bending light as it is now stands within the hold of that drawn, whatever its colours did:
+// its liquid's index by `index_most`, its glass's and its k to the bit; its bands the same ones where they were, each one's
+// index running on into its neighbours' by shares that turn a ray by no more.
+bool bends_alike(const float *was, const float *now, const std::vector<float> &now_rows, double across_cm, double index_most) {
+	for (const int row : { WALL_INDEX_ROW, LIQUID_K_ROW }) {
+		if (!std::equal(was + row * ROW, was + (row + 1) * ROW, now + row * ROW)) {
+			return false;
+		}
+	}
+	for (int i = LIQUID_INDEX_ROW * ROW; i < (LIQUID_INDEX_ROW + 1) * ROW; ++i) {
+		if (!(std::abs(static_cast<double>(now[i]) - static_cast<double>(was[i])) <= index_most)) {
+			return false;
+		}
+	}
+	const float *a = was + BANDS_ROW * ROW, *b = now + BANDS_ROW * ROW;
+	if (a[0] == 0.0f && b[0] == 0.0f) {
+		return true; // (no bands)
+	}
+	std::vector<float> runs(b, b + ROW); // (its colours' runs and the row's other tenants as they are drawn: asked of by seen_alike)
+	const int bands = static_cast<int>(b[0]);
+	if (a[0] != b[0] || bands < 1 || bands > MAX_BANDS) {
+		return false;
+	}
+	for (int k = 0; k < bands; ++k) {
+		std::copy_n(a + 1 + BAND_STRIDE * k + 4, BAND_INDEX_RUNS - 4, runs.begin() + 1 + BAND_STRIDE * k + 4);
+	}
+	std::copy(a + 1 + BAND_STRIDE * bands, a + ROW, runs.begin() + 1 + BAND_STRIDE * bands);
+	return bands_alike(a, runs.data(), now_rows, across_cm, index_most, 0.0);
+}
+
 // (Stage 537) How far a liquid's index may stand from the one drawn: what moves a ray's landing by OPTICS_BENT_HELD_PX at
 // the most, its way bent by the change (a ray through a round body's middle half turns by no more than the change itself)
 // over twice the body's width, through it and as far behind it. `cm_px`: how much of the room a pixel shows.
@@ -2227,6 +2257,10 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 						for (size_t k = 0; k < table.size() / BAND_STRIDE; ++k) {
 							right_sets.push_back(static_cast<int>(table[1 + BAND_STRIDE * k])); // (the left's bands too: each band's colour is in the body's signature)
 						}
+					} else { // (Stage 564) one column's bands as well: their colours drifted with no pixel told, their indices held by nothing
+						for (size_t k = 0; k < table.size() / BAND_STRIDE; ++k) {
+							right_sets.push_back(static_cast<int>(table[1 + BAND_STRIDE * k]));
+						}
 					}
 					// (the rows grew: the body's own rows are where they are now, not where they were)
 					liquid = &rows[static_cast<size_t>((set * ROWS_PER_SET + LIQUID_ROW) * ROW)];
@@ -2688,6 +2722,27 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				for (size_t k = 0; alike && k < now.sets.size(); ++k) {
 					const size_t from = static_cast<size_t>(was.sets[k] * ROWS_PER_SET * ROW), to = static_cast<size_t>(now.sets[k] * ROWS_PER_SET * ROW);
 					alike = from + static_cast<size_t>(ROWS_PER_SET * ROW) <= scene.rows.size() && seen_alike(&scene.rows[from], &rows[to], rows, static_cast<double>(now.across_cm), index_held(static_cast<double>(now.across_cm), static_cast<double>(t[static_cast<size_t>(at + FORM) * 4 + 1])));
+				}
+				// (Stage 564) What bends its light on its own: a colour that moved visibly (an acid spreading up a column, a salt
+				// dissolving) had its index drawn anew with it, however little that had moved (0.04 to 0.07 of a pixel), and every
+				// ray through it was traced again. All of its sets' indices or none
+				if (!alike && was.sets.size() == now.sets.size()) {
+					const double most = index_held(static_cast<double>(now.across_cm), static_cast<double>(t[static_cast<size_t>(at + FORM) * 4 + 1]));
+					bool bends = true;
+					for (size_t k = 0; bends && k < now.sets.size(); ++k) {
+						const size_t from = static_cast<size_t>(was.sets[k] * ROWS_PER_SET * ROW), to = static_cast<size_t>(now.sets[k] * ROWS_PER_SET * ROW);
+						bends = from + static_cast<size_t>(ROWS_PER_SET * ROW) <= scene.rows.size() && bends_alike(&scene.rows[from], &rows[to], rows, static_cast<double>(now.across_cm), most);
+					}
+					for (size_t k = 0; bends && k < now.sets.size(); ++k) {
+						const float *from = &scene.rows[static_cast<size_t>(was.sets[k] * ROWS_PER_SET * ROW)];
+						float *to = &rows[static_cast<size_t>(now.sets[k] * ROWS_PER_SET * ROW)];
+						std::copy_n(from + LIQUID_INDEX_ROW * ROW, ROW, to + LIQUID_INDEX_ROW * ROW);
+						const float *drawn = from + BANDS_ROW * ROW;
+						float *table = to + BANDS_ROW * ROW;
+						for (int j = 0; j < std::min(static_cast<int>(table[0]), MAX_BANDS); ++j) {
+							std::copy_n(drawn + 1 + BAND_STRIDE * j + BAND_INDEX_RUNS, BAND_STRIDE - BAND_INDEX_RUNS, table + 1 + BAND_STRIDE * j + BAND_INDEX_RUNS);
+						}
+					}
 				}
 				for (size_t k = 0; alike && k < now.sets.size(); ++k) {
 					std::copy_n(scene.rows.begin() + static_cast<std::ptrdiff_t>(was.sets[k] * ROWS_PER_SET * ROW), TEMPS_ROW * ROW, rows.begin() + static_cast<std::ptrdiff_t>(now.sets[k] * ROWS_PER_SET * ROW));
