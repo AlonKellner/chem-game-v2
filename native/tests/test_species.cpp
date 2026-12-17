@@ -49,7 +49,7 @@ TEST_CASE("species: a malformed table is refused with a reason (Stage 1)") {
 	CHECK_FALSE(SpeciesTable::make({ { "X", 1 } }, { { "a", "?", Phase::Solid, 0, Atoms{} } }, &why)); // no atoms
 	CHECK_FALSE(SpeciesTable::make({ { "X", 1 } }, { { "a", "XY", Phase::Solid, 0, Atoms{ { 1, 1 } } } }, &why)); // an element it does not have
 	CHECK_FALSE(SpeciesTable::make({ { "X", 1 } }, { { "a", "X", Phase::Solid, 0, Atoms{ { 1 } } }, { "a", "X2", Phase::Solid, 0, Atoms{ { 2 } } } }, &why));
-	CHECK_FALSE(SpeciesTable::make({ { "X", int64_t{ 1 } << 30 } }, { { "a", "X", Phase::Solid, 0, Atoms{ { 1 } } } }, &why)); // too heavy
+	CHECK_FALSE(SpeciesTable::make({ { "X", int64_t{ 1 } << 40 } }, { { "a", "X", Phase::Solid, 0, Atoms{ { 1 } } } }, &why)); // too heavy (a protein, of 6e10 ug/mol, is not: Stage 546)
 	CHECK_FALSE(why.empty());
 }
 

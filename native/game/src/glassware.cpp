@@ -1034,6 +1034,9 @@ std::optional<Vessel> shaped(std::string_view kind, double nominal_ml, std::stri
 	} else if (kind == "test_tube" || kind == "ultracentrifuge_tube") { // (Stage 508) the latter small and thin
 		// (Stage 71) ISO 4142: a round floor, its corner the tube's own radius, a straight tube to a plain rim
 		c = { { { 0.0, 0.0 }, 0.0, f }, { { R, 0.0 }, row->at("corner").get<double>() * v.diameter, t }, { { R, H }, 0.0, t } };
+	} else if (kind == "sector_cell") {
+		// (Stage 546) an analytical cell's sector as a round cell of its cross-section: widest at its foot, farthest from the axis
+		c = { { { 0.0, 0.0 }, 0.0, f }, { { R, 0.0 }, 0.0, t }, { { mm("top_diameter_mm") / 2.0, H }, 0.0, t } };
 	} else if (kind == "centrifuge_tube") {
 		// (Stage 423) a conical centrifuge tube: a round tip `tip_mm` across, a cone up to its bore `cone_mm` over its foot,
 		// a straight tube to its threaded rim

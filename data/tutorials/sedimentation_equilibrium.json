@@ -1,0 +1,251 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §6 A front kept inside a layer, §13 analytical ultracentrifuge; Stage 546, T-SEP-10 part 2; docs/CURRICULUM.md, year 3) on data/benches/sedimentation_equilibrium.json: horse oxyhaemoglobin, 0.4 g/L in a column 3 mm tall, spun at 12000 rpm for two days until it changes no more. ln A against the radius squared is a line of slope M (1 - v rho) w^2 / (2 R T). Measured: 64610 g/mol (Squire and Himmel, 1979).",
+	"title": "Experiment: a protein at rest in a field",
+	"bench": "../benches/sedimentation_equilibrium.json",
+	"steps": [
+		{
+			"part": "Two cells",
+			"title": "Into the rotor",
+			"text": "Pick up cell A, the red one, and click the ultracentrifuge; cell B the same way.",
+			"checks": [
+				{
+					"text": "cell A in the rotor",
+					"when": {
+						"item": "cell_a",
+						"place": "held"
+					}
+				},
+				{
+					"text": "cell B opposite it",
+					"when": {
+						"item": "cell_b",
+						"place": "held"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:cell_a",
+						"item:auc"
+					]
+				},
+				{
+					"drag": [
+						"item:cell_b",
+						"item:auc"
+					]
+				}
+			],
+			"why": "Each cell holds a tenth of a millilitre, a column only 3 mm tall: diffusion must cross all of it, and the time that takes grows as the height squared. Cell A holds horse haemoglobin, 0.4 g/L; cell B water, for balance."
+		},
+		{
+			"title": "12 000 rpm",
+			"text": "Click the ultracentrifuge, shut its lid, bring its speed down to 12000 rpm and start it.",
+			"why": "A fifth of the speed is a twenty-fifth of the pull: too weak to sweep the protein to the foot, strong enough to crowd it there.",
+			"checks": [
+				{
+					"text": "its rotor set to 12000 rpm",
+					"when": {
+						"all": [
+							{
+								"item": "auc",
+								"spinning": true
+							},
+							{
+								"quantity": {
+									"item": "auc",
+									"what": "rcf"
+								},
+								"compare": "below",
+								"value": 20000
+							}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:auc"
+				},
+				{
+					"click": "lid:auc"
+				},
+				{
+					"click": "rpm:auc:-"
+				},
+				{
+					"click": "rpm:auc:-"
+				},
+				{
+					"click": "rpm:auc:-"
+				},
+				{
+					"click": "rpm:auc:-"
+				},
+				{
+					"click": "rpm:auc:-"
+				},
+				{
+					"click": "rpm:auc:-"
+				},
+				{
+					"click": "rpm:auc:-"
+				},
+				{
+					"click": "rpm:auc:-"
+				},
+				{
+					"click": "spin:auc"
+				}
+			]
+		},
+		{
+			"title": "Two days",
+			"text": "Click the scan near its right end, at 71.5 mm, set the clock at the top to 10000x and wait two days.",
+			"why": "Haemoglobin falls outward and diffuses back. The more it crowds the foot, the more goes back, until as much goes each way: from then on the scan stands still, though the rotor turns.",
+			"checks": [
+				{
+					"text": "its cursor at 71.5 mm",
+					"when": {
+						"quantity": {
+							"item": "auc",
+							"what": "scan_mm"
+						},
+						"compare": "above",
+						"value": 71.3
+					}
+				},
+				{
+					"text": "time runs at least 1000 times faster",
+					"when": {
+						"speed_at_least": 1000
+					}
+				},
+				{
+					"text": "two days spun",
+					"wait": true,
+					"when": {
+						"step_s": 172800
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "scan:auc@71.5"
+				},
+				{
+					"click": "speed:10000"
+				}
+			]
+		},
+		{
+			"part": "The curve",
+			"title": "Read it at four radii",
+			"text": "Set the clock back to 1x. Click the scan at 69.2 mm and record its radius and its absorbance; the same at 70, 70.8 and 71.5 mm.",
+			"why": "This is the barometric law with a centrifuge for gravity: as the air thins with height, each step outward holds the same factor more of the protein.",
+			"checks": [
+				{
+					"text": "the clock back at 1x",
+					"when": {
+						"not": {
+							"speed_at_least": 2
+						}
+					}
+				},
+				{
+					"text": "four absorbances recorded",
+					"when": {
+						"item": "auc",
+						"recorded": "absorbance",
+						"recorded_count": 4
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "speed:1"
+				},
+				{
+					"click": "scan:auc@69.2"
+				},
+				{
+					"click": "record:auc:scan_mm"
+				},
+				{
+					"click": "record:auc:absorbance"
+				},
+				{
+					"click": "scan:auc@70"
+				},
+				{
+					"click": "record:auc:scan_mm"
+				},
+				{
+					"click": "record:auc:absorbance"
+				},
+				{
+					"click": "scan:auc@70.8"
+				},
+				{
+					"click": "record:auc:scan_mm"
+				},
+				{
+					"click": "record:auc:absorbance"
+				},
+				{
+					"click": "scan:auc@71.5"
+				},
+				{
+					"click": "record:auc:scan_mm"
+				},
+				{
+					"click": "record:auc:absorbance"
+				}
+			]
+		}
+	],
+	"report": [
+		{
+			"label": "haemoglobin's molar mass",
+			"unit": "kg/mol",
+			"truth": "64.6",
+			"answer": "2 * 8.314 * 293.15 * ln(last(auc.absorbance) / first(auc.absorbance)) / (1.57914e6 * (1 - 0.750 * 0.9982) * (last(auc.scan_mm) * last(auc.scan_mm) - first(auc.scan_mm) * first(auc.scan_mm)) * 1e-6)",
+			"tolerance": 0.04,
+			"relative": true,
+			"why": "At rest ln A rises evenly with r²: its slope is M (1 − v̄ρ) ω² / (2 R T), with ω = 2π × 12 000 / 60 = 1257 rad/s, haemoglobin's v̄ = 0.750 cm³/g and water's ρ = 0.998 g/cm³. So M = 2 R T ln(A₂/A₁) / ((1 − v̄ρ) ω² (r₂² − r₁²)), with r in metres. No friction, no diffusion coefficient: only the balance."
+		},
+		{
+			"label": "spun at 12 000 rpm for a week more, the scan would",
+			"single": true,
+			"choices": [
+				{
+					"label": "stay as it is",
+					"truth": "1"
+				},
+				{
+					"label": "clear at the top, all the protein at the foot",
+					"truth": "0"
+				},
+				{
+					"label": "go back to even",
+					"truth": "0"
+				}
+			],
+			"why": "It is at equilibrium: its pull outward and its diffusion back are equal at every radius. Only a change of speed moves it."
+		}
+	],
+	"results": [
+		{
+			"label": "the absorbance at the cursor",
+			"quantity": {
+				"item": "auc",
+				"what": "absorbance"
+			},
+			"show": [
+				"now"
+			]
+		}
+	]
+}
