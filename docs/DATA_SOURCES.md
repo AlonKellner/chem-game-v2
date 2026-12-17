@@ -4573,7 +4573,8 @@ in strong or hot solution shows as a curve missed. What was changed, all in `dat
 - **β⁽⁰⁾'s change with temperature is calibrated** on the salt's curve (two numbers, A1 and A3) for Na⁺, NH₄⁺ and Ag⁺–NO₃⁻, K⁺–I⁻,
   Ba²⁺–Cl⁻ and –NO₃⁻, K⁺–CrO₄²⁻, K⁺–HCO₃⁻, Co²⁺ and Mn²⁺–SO₄²⁻, Mn²⁺ and Ni²⁺–Cl⁻, Na⁺–H₂PO₄⁻ and Na⁺–S₂O₃²⁻. K⁺–NO₃⁻'s C
   changes too, and K⁺–H₂PO₄⁻'s C alone. At 25 °C every one is as it was.
-- **Pairs `held` past ionic strength 10** (GAME_SPEC §10): K⁺, Na⁺, NH₄⁺ and Ag⁺–NO₃⁻, K⁺–H₂PO₄⁻. Their fits end at 1.8 to 6 mol/kg.
+- **Pairs `held` past ionic strength 10** (GAME_SPEC §10): K⁺, Na⁺, NH₄⁺ and Ag⁺–NO₃⁻, K⁺–H₂PO₄⁻, K⁺–I⁻, K⁺–HCO₃⁻ and Na⁺–H₂PO₄⁻. Their fits
+  end at 6 mol/kg or under, and a drying film stands at 20.
 - **Left as they are**: the pairs `pitzer.dat` gives with measured temperature terms (Ca²⁺, Mg²⁺, Sr²⁺–Cl⁻, Mg²⁺–SO₄²⁻), and
   Co²⁺–Cl⁻, whose change moved cobalt's blue off Bjerrum's. Their salts are the ones 10 to 17 % off.
 

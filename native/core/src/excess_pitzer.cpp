@@ -193,10 +193,10 @@ constexpr size_t LAYERS = 3;
 // terms at 25 C take the same edge (Stage 343's, folded in: an acid salt's film past it)
 constexpr double WARM_MOST_IONIC_STRENGTH = 10.0;
 
-// (Stage 563) every term's range at 25 C: a fit runs to its salt's saturation at most (CaCl2's I about 22, the volumes'
-// edge, Stage 427), and a film boiled down past it read its m^2 and m^3 terms without bound: MgSO4's monohydrate a
-// hundred-thousandth saturated at 100 mol/kg, where it stands far past it; the film then never dried
-constexpr double MOST_IONIC_STRENGTH = 60.0;
+// (Stage 563) every pair's and mixing term's range at 25 C: a fit runs to its salt's saturation at most (CaCl2's, I about 22), and a
+// film boiled down past it read its m^2 and m^3 terms without bound: MgSO4's monohydrate a hundred-thousandth saturated at 100
+// mol/kg, where it stands far past it; the film then never dried. At 60 no curve read at its source moves (at 30 CaCl2's did)
+constexpr double PAIRS_MOST_IONIC_STRENGTH = 60.0;
 
 double layer_of(size_t layer, double value, const Warm &w) {
 	return layer == 0 ? value : w[layer - 1];
@@ -508,7 +508,7 @@ void excess_of(const SolutionDef &model, Mix &mix, const Subset *subset) {
 		const double z = static_cast<double>(model.ions[j].charge);
 		charged += 0.5 * mix.particles[j] * z * z;
 	}
-	const Edge warm_edge = edge_at(WARM_MOST_IONIC_STRENGTH, charged, mix.solvent), wide = edge_at(MOST_IONIC_STRENGTH, charged, mix.solvent);
+	const Edge warm_edge = edge_at(WARM_MOST_IONIC_STRENGTH, charged, mix.solvent), wide = edge_at(PAIRS_MOST_IONIC_STRENGTH, charged, mix.solvent);
 	const double share = warm_edge.share, share7 = warm_edge.share7, edge7 = warm_edge.edge7, by_charge = warm_edge.by_charge;
 	if (share != 1.0) {
 		// (Stage 341, GAME_SPEC §10) psi's m^3 terms are taken at the edge too, in the value layer: past the fits' range

@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-17, Stage 563; a salt in water comes back out of it)
+
+- `docs/TDD_563_FAMILIES.md` (T-GEN-4, R-GEN-1; GAME_SPEC §7, §8, §10).
+  - **45 soluble salts have a solid**: nitrates, chlorides, sulfates and their hydrates, potassium iodide, chromate and permanganate,
+    sodium thiosulfate, phosphates. Each dissolves as much as was measured, by temperature, and warms or cools its water.
+  - **A solution boiled down is dry at its end**, its salt a solid. It had stood as a liquid at 570 °C.
+  - **Iodine dissolves**: a little in water, quickly in potassium iodide.
+  - **Nickel's, zinc's, cobalt's, iron(II)'s, manganese's and magnesium's salts make water a little acid**, each by its measured constant.
+  - In a pack or the data, a salt is its solubility in one short row, a molecule that dissolves another, an acid its constant.
+
 ## 0.561.2 (2026-12-17, Stage 553; a close view of what fizzes, boils or dries)
 
 - `docs/TDD_553_A_LEVEL_THAT_MOVES.md` (GAME_SPEC §12.3, §18 O43, O48; T-REN-ZOOM-13, R-GPU-5). The lab is as it was: every digest,

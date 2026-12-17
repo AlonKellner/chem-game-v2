@@ -1779,6 +1779,11 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
     everywhere (§10). An absent species is read from one quantum's worth; where another species
     is absent and the affinity infinite, `C_eq` is 0 for what the direction uses up, and
     transport puts no limit on what it makes.
+  - **Carried as what it is bound in too** (Stage 563). A molecule that dissolves whole and that a fast equilibrium binds one to
+    one (iodine, to iodide as triiodide) crosses the film both ways: each side of the film is at that equilibrium, and what binds
+    and is bound sum to the same on both (Olander 1960). Its gap is multiplied by
+    `1 + (D_bound / D) · L K / ((1 + K c)(1 + K c_eq))`, `L` the binder's whole molality. Iodine in 0.12 mol/kg of potassium iodide
+    dissolves some fifteen times as fast as in water.
   - The carried species is the driver, if any (the acid an oxide's dissolving uses up), else the
     reaction's dissolved species (a crystal's salt).
   - **A crystal dissolving** (Stage 57; `"dissolution": "transport"`, the copper sulfates): its surface step is a
@@ -2134,6 +2139,12 @@ reaction may be given to the simulation at another law, the whole bench's, betwe
   potassium hydrogen sulfate, which stands for the acid salts K₃H(SO₄)₂ and Ky between them (Stage 297). A cell
   past the range already (a quantum's rounding) is taken no further by any reaction, fast or rated (X3); what no
   solid of the tables can take stays at the edge.
+  - **A salt that is more soluble hot than the edge** (Stage 563: potassium nitrate, 24 mol/kg at 100 °C) is never at its
+    saturation there, and its last solvent was held at any heat. Where nothing crystallizes by itself, the salt and the solvent
+    its ions hold at the edge leave together, if the two together gain: `A_crystal + n A_boiling > 0`, `n` the solvent a unit of
+    the salt holds there. The salt of the greatest gain is taken, of its extents from the whole down by quarters the
+    most after which the cell's solve leaves it at the edge still, or dry, its entropy risen. A dish of potassium nitrate solution
+    on a burner is dry crystals; a real one melts at 334 °C, which is not in the tables.
 - **A crystal whose ion is taken as it comes** (Stage 256). A rated reaction's step ends where its affinity would
   pass zero; where the reaction makes a species the cell has none of, its affinity is boundless, and where one
   quantum already passes zero, its balance lies inside its first quantum: the fast equilibria hold that species
@@ -2271,7 +2282,8 @@ crystals. The count is state, saved with the rest, but not a conserved quantity:
   its volume shared among spheres of that diameter;
 - a solid made from a solid keeps its grains (the oxide from the malachite);
 - **nucleation** adds particles where the surface law makes a solid from a supersaturated
-  solution: `k_n · (kg of solvent) · (S − 1)^p` per second, `S = e^(A/RT)` the supersaturation.
+  solution: `k_n · (kg of solvent) · (S − 1)^p` per second, `S = e^(A/RT)` the supersaturation. (Stage 563) Where what is
+  dissolved weighs more than its solvent, its mass counts in the solvent's place.
   (Stage 125, `docs/TDD_125_NUCLEUS.md`) A nucleus is a count: its own mass is far under a quantum (a critical
   nucleus holds tens to thousands of formula units, a quantum some 6e11), so nuclei add particles and nothing else,
   but where the solid is absent: its first nuclei bring its first quantum, the least the world holds of it. They grow
@@ -2776,6 +2788,11 @@ taken to second order about T0 = 298.15 K:
   edge at I = 10: `n_eff = (n⁸ + n_edge⁸)^⅛`, one function of the amounts, so a brine boiled down keeps the second law
   and Gibbs and Duhem. (ψ extrapolated had grown without bound: a film of potassium sulfate and hydrogen sulfate at
   I 20 read its potassium sulfate a tenth saturated, where it is supersaturated all the way.)
+- **Past a fit's end, at 25 °C too** (Stage 563). A pair's fit ends at its salt's saturation at most, and its m² and m³ terms read on
+  without end (magnesium sulfate's monohydrate a hundred-thousandth saturated at 100 mol/kg). So every pair's and mixing term is
+  taken with the solvent made up to an edge at I = 60 in the same way, Debye and Hückel's own term at the true strength. A pair marked
+  `held` in `data/solutions.json`, whose fit ends well under its salt's saturation (the nitrates of potassium, sodium, ammonium and
+  silver, potassium's iodide, hydrogen carbonate and dihydrogen phosphate, sodium's dihydrogen phosphate), takes the edge at I = 10.
 - At 25 °C every activity is as before; only the energy holds the heat of dilution.
 - A pair with no temperature source keeps its 25 °C values (`docs/TDD_341_ACTIVITIES_WITH_TEMPERATURE.md`, §7).
 
@@ -9351,7 +9368,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | The salts grow at copper sulfate's pentahydrate's rate (Stage 64, a stand-in); sodium acetate's trihydrate and the phosphates' hydrates are not in the tables | A solution boiled down or cooled crystallises them at a rate no measurement gave; saturated sodium acetate comes out anhydrous |
 | Ammonia and carbon dioxide at Henry's equilibrium with the gas in their cell (Stage 64) | An open vessel's headspace trades with the room at its mouth (Stage 50); what is dissolved meets the headspace at once, where a real surface takes minutes |
 | Copper's hydrolysis to CuOH⁺ alone (Stage 63); no dimer Cu₂(OH)₂²⁺; one basic copper sulfate, brochantite (Stage 256) | 0.5 mol/kg copper sulfate reads pH 4.8, a real one about 4. The dimer, at MINTEQ's constant with no interaction parameters, held most of the copper in a solution boiled down, so it is left out. Brochantite, Cu₄SO₄(OH)₆ (Stage 256), grows only on crystals of its own, which a solution dried out gives it: a solution with too little base gives the hydroxide, where a real one gives the basic salt; antlerite and the other basic salts are not in the tables |
-| Past an ionic strength of 20 mol/kg the equilibria among dissolved species alone stand (Stage 63); no reaction takes a solution past it (Stage 85, Stage 256); at it, a solution's crystallizations are at their balance (Stage 256) | A solution boiled nearly dry gives up its salts as the tables' solids and its water leaves, a few passes a step, down to a film of picograms; a very soluble salt with no solid in the tables (lithium chloride) is boiled down to a syrup at that strength and no drier, heating on with its water held |
+| Past an ionic strength of 20 mol/kg the equilibria among dissolved species alone stand (Stage 63); no reaction takes a solution past it (Stage 85, Stage 256); at it, a solution's crystallizations are at their balance (Stage 256) | A solution boiled nearly dry gives up its salts as the tables' solids and its water leaves, a few passes a step, down to a film of picograms; a salt with no solid in the tables (lithium chloride) is boiled down to a syrup at that strength and no drier, heating on with its water held; a salt more soluble than that dissolves no further (ammonium nitrate above 12 °C: 20 mol/kg, a real one 24 at 20 °C) |
 | Copper hydroxide turns to oxide at the dry solid's rate, in water too (Stage 44) | In a strong base the real one dissolves as Cu(OH)₄²⁻ and comes back as the oxide in minutes; here a boiled suspension takes half an hour, as in water |
 | A solution's pH only to 6 mol/kg of acid or base left over (Stage 44) | Beyond the activity model's fits a boiled-down base reads no pH, where a real one reads about 15 |
 | Sodium hydroxide and sodium sulfate exist only in solution, and take no room (Stage 43) | No solid NaOH to dissolve, no salt crystallising from a boiled-down solution: it stays dissolved at any strength; their volumes are left out (NaOH's is near zero) |

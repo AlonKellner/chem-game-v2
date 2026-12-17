@@ -3,9 +3,9 @@
 T-GEN-4 (`docs/roadmap/GENERAL_LAWS.md` §3.3, families I); R-GEN-1. GAME_SPEC §8. On Stages 539 (salts on demand), 525 (cost by
 what a cell holds) and 552 (activity models).
 
-**In short:** a solution of potassium nitrate boiled down never dries: the game ends with a liquid at 574 °C. Most soluble
-salts have no solid, iodine crystals do not dissolve, and nickel's, zinc's and iron's salts do not make water acid. Each gets
-one short measured row, and its reaction is made with the table.
+**In short:** a solution of potassium nitrate boiled down never dried: it ended as a liquid at 574 °C. Most soluble salts had no
+solid, iodine crystals did not dissolve, and nickel's, zinc's and iron's salts did not make water acid. Each now has one short
+measured row, and its reaction is made with the table. A solution boiled down is dry crystals at its end.
 
 ## 1. Why
 
@@ -18,15 +18,15 @@ What the table holds at 6f6945424 (251 species, 146 listed reactions, 23 made):
 | Giving a proton | 27, and the hydrolysis of copper, iron(III) and aluminium | the hydrolysis of iron(II), nickel, zinc, cobalt, manganese, magnesium |
 
 **A solution with no solid never dries.** 20 g of water and 4 or 5 g of a salt in a 50 mL beaker on the burner (its gas a tenth
-open), 40 minutes:
+open), 24 minutes, and as long again with the burner closed:
 
-| Salt | Today | With its solid in the table |
+| Salt | Before | Now |
 |---|---|---|
 | Potassium nitrate | 4.8 mL of liquid at 574 °C | dry; 2.4 mL of crystals |
-| Calcium chloride | 10.2 mL of liquid at 558 °C | dry; 4.6 mL |
-| Iron(II) sulfate | 3.8 mL of liquid at 566 °C | dry; 3.9 mL |
+| Calcium chloride | 10.2 mL of liquid at 558 °C | dry; 2.9 mL |
+| Iron(II) sulfate | 3.8 mL of liquid at 566 °C | dry; 1.4 mL |
 | Silver nitrate | 2.9 mL of liquid at 580 °C | dry; 1.2 mL |
-| Magnesium sulfate | 5.9 mL of liquid at 567 °C | dry; 6.1 mL |
+| Magnesium sulfate | 5.9 mL of liquid at 567 °C | dry; 2.2 mL |
 | Potassium iodide | 2.9 mL of liquid at 579 °C | dry; 1.6 mL |
 
 The lab's time for it is about the same either way (0.7 to 1.5 s each).
@@ -102,15 +102,40 @@ the user before a record is made again.
   that iodine up and colours. Stage 441's "wet face" closes the path (only the side that laid it gives it back): nothing is
   added here, and `test_iodine_lab`'s row through the bath (0.806 for 0.85) is read again once 441 is merged.
 
+- **A solid was not enough: the last water was held by the model's edge.** No reaction takes a solution past an ionic strength of 20
+  (Stage 85). Hot potassium nitrate is more soluble than that, so it was never saturated there, and 2.5 g of water stood in it at
+  574 °C. A salt and the water its ions hold now leave together, where the two together gain (GAME_SPEC §8, A solution dried out).
+  Moving the edge out to 60 was tried instead: 0.8 g of water was held at 60 as it had been at 20.
+- **A fit read past its end dries nothing either.** Magnesium sulfate's monohydrate read a hundred-thousandth saturated at
+  100 mol/kg. Every pair's and mixing term now ends at a soft edge at I = 60, and eight pairs whose fits end early at 10. An edge
+  at 30 moved calcium chloride's curve.
+- **Iodine crossed its film as itself alone,** and so went into potassium iodide no faster than into water. It now crosses as
+  triiodide too: fifteen times as fast in 0.12 mol/kg.
+- **First crystals went with the water's mass,** next to none in a nearly dry film. They go with the dissolved matter's where that is more.
+- **In water, heaped and stirred:** potassium iodide to 8.59 mol/kg at 19.7 °C (8.67 measured at 20), sodium nitrate to 10.1 at
+  19.1 °C (10.3 at 20), ammonium nitrate cooling its water from 25 °C to 2.
+
 ## Open
+
+- **A solution left to cool by itself crystallizes slowly.** 80 g of potassium nitrate in 100 g of water, cooled from 70 °C with no
+  crystal in it, holds for some two hours at 23 °C, and is not done in five. A real one starts within minutes. Each salt here borrows copper
+  sulfate's rates; its own are T-GEN-5's. With crystals in it and stirred it follows its curve.
+- **Past 20 mol/kg a salt dissolves no further**: ammonium nitrate above 12 °C (24 measured at 20 °C).
+- **No salt melts.** Potassium nitrate (334 °C), sodium nitrate (308), silver nitrate (212) and ammonium nitrate (170) stay solid on a burner.
+- **A dry hydrate keeps its water** on the burner, but for those listed (T-GEN-5).
+- **No solid yet, for want of a curve read at its source:** copper(II) chloride and nitrate; calcium's, magnesium's, strontium's, zinc's,
+  cobalt's and iron(III)'s nitrates; iron(III), aluminium, zinc and lithium chlorides; sodium and potassium hydroxide; the
+  ammonium phosphates. The anhydrous sulfates and chlorides of the metals were read in the NBS tables and are not added: nothing here needs them.
+- **Calcium's hydroxo ion, CaOH⁺, is left out** (log K −12.7): limewater is listed without it.
+- **Chlorides 10 to 17 % off at their hot ends** (calcium, magnesium, strontium, cobalt).
 
 ## 6. Phases
 
 | Phase | What | State |
 |---|---|---|
 | 563.1 | The survey; the method tried | done |
-| 563.2 | Each solubility read at its source, its licence and a second one beside it | |
-| 563.3 | The row by solubility, the molecule's row, the acid's row; refusals; tests | the first done |
-| 563.4 | The salts, iodine, the hydrolyses in the data; their look | |
+| 563.2 | Each solubility read at its source, its licence and a second one beside it | done |
+| 563.3 | The row by solubility, the molecule's row, the acid's row; refusals; tests | done |
+| 563.4 | The salts, iodine, the hydrolyses in the data; a solution dried out | done |
 | 563.5 | The readings that move; the records; pace | |
 | 563.6 | Documents, the user's look | |
