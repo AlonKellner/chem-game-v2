@@ -250,6 +250,15 @@ settling runs where it rested.
   once as its cover passed a half. A coat is now met wherever it stops any light. The reference had it right.
 - **Ice's vapour is Stage 532's.** See "What was built".
 
+**A long step past the balance.** Found on the merge with Stage 546 by its own test: haemoglobin spun for 48 hours, whose
+steps grow to 19 hours, broke T2 (the world's entropy down by 8.6e-9 J/K). A liquid holds its gas at its fraction, so its
+walls take at that fraction's excess times the step, with nothing to stop them. The cell's liquid had cooled by a hundredth
+of a kelvin since its steam was read; the wall, at its temperature, took all the steam of its gas for it and ended 0.1 K
+the warmer. Now a face takes or gives no more than brings the liquid and the wall to their balance, by the latent heat that
+warms the one and cools the other (Clausius and Clapeyron; `to_balance` in `deposit_on_walls`), and the liquid is asked for
+no more than that when it is judged enough to hold its gas. `test_cold_deposits.cpp` holds it at steps of 1 s, 600 s and
+70,000 s, taking and giving, by T2 and by the two never passing each other; with the limit off it fails.
+
 ## Records
 
 Every experiment's strict run passes (`make remote CMD='make verify-check'`, run 49163529490): 39 within their
