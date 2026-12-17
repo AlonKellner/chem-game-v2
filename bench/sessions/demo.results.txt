@@ -1,10 +1,10 @@
-measured after 14774 s of simulated time (8452 steps)
+measured after 14773 s of simulated time (8451 steps)
   submitted: flask, at 20.00 C, 347.2 mL of gas, 4.16 mL of solids and liquids
     CO2(g)             0.000494 g    0.08% of the gas
     H2O(g)             0.004798 g    1.85% of the gas
     N2(g)              0.313555 g   77.54% of the gas
     O2(g)              0.094851 g   20.54% of the gas
-    CuSO4.5H2O(s)      9.507498 g  100.000% of the solids and liquids, in 1638 particles of 1692.6 um
+    CuSO4.5H2O(s)      9.507508 g  100.000% of the solids and liquids, in 1641 particles of 1691.6 um
   submitted: balloon, at 20.00 C, 834.2 mL of gas, 0.34 mL of solids and liquids
     CO2(g)             0.857826 g   56.21% of the gas
     H2O(l)             0.339489 g   99.901% of the solids and liquids
@@ -16,9 +16,9 @@ measured after 14774 s of simulated time (8452 steps)
     CO2(aq)            0.000333 g    0.098% of the solids and liquids
   submitted: beaker, at 19.85 C, 291.5 mL of gas, 38.94 mL of solids and liquids
     CO2(g)             0.000438 g    0.08% of the gas
-    H2O(l)            38.866661 g  100.000% of the solids and liquids
+    H2O(l)            38.866802 g  100.000% of the solids and liquids
     H2O(g)             0.004991 g    2.29% of the gas
-    N2(g)              0.262150 g   77.19% of the gas
+    N2(g)              0.262148 g   77.19% of the gas
     O2(g)              0.079278 g   20.44% of the gas
     H+(aq)             0.000000 g    0.000% of the solids and liquids
     OH-(aq)            0.000000 g    0.000% of the solids and liquids
