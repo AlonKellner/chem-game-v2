@@ -2,13 +2,21 @@
 	"format": "chem-smooth-record/1",
 	"id": "rates",
 	"unresolved": 0,
-	"million_samples": 17,
+	"million_samples": 24,
 	"rows": [
+		{
+			"step": 2,
+			"title": "The cuvette in the holder at 25 C",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 89.2,
+			"tiles": 9
+		},
 		{
 			"step": 4,
 			"title": "The oxide in, stirred",
 			"thing": "the screen's own",
-			"frames": 3,
+			"frames": 2,
 			"eye": 10.1,
 			"tiles": 12
 		},
@@ -31,25 +39,17 @@
 		{
 			"step": 9,
 			"title": "The cuvette in the holder at 35 C",
-			"thing": "a25",
-			"frames": 9,
-			"eye": 11.3,
-			"tiles": 3
-		},
-		{
-			"step": 9,
-			"title": "The cuvette in the holder at 35 C",
-			"thing": "a35",
-			"frames": 6,
-			"eye": 65.4,
-			"tiles": 3
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 89.2,
+			"tiles": 12
 		},
 		{
 			"step": 11,
 			"title": "The oxide in, stirred",
 			"thing": "o2",
-			"frames": 2,
-			"eye": 24.0,
+			"frames": 1,
+			"eye": 12.4,
 			"tiles": 13
 		},
 		{
@@ -57,7 +57,7 @@
 			"title": "The oxide in, stirred",
 			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 14.4,
+			"eye": 12.4,
 			"tiles": 12
 		},
 		{
@@ -79,25 +79,17 @@
 		{
 			"step": 16,
 			"title": "The cuvette in the holder at 45 C",
-			"thing": "a35",
-			"frames": 14,
-			"eye": 9.5,
-			"tiles": 2
-		},
-		{
-			"step": 16,
-			"title": "The cuvette in the holder at 45 C",
-			"thing": "a45",
-			"frames": 7,
-			"eye": 65.4,
-			"tiles": 4
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 89.2,
+			"tiles": 10
 		},
 		{
 			"step": 18,
 			"title": "The oxide in, stirred",
 			"thing": "o3",
-			"frames": 15,
-			"eye": 24.0,
+			"frames": 1,
+			"eye": 12.4,
 			"tiles": 13
 		},
 		{
@@ -105,7 +97,7 @@
 			"title": "The oxide in, stirred",
 			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 14.4,
+			"eye": 12.4,
 			"tiles": 12
 		},
 		{
@@ -127,25 +119,17 @@
 		{
 			"step": 23,
 			"title": "The cuvette in the holder at 35 C",
-			"thing": "a45",
-			"frames": 13,
-			"eye": 11.6,
-			"tiles": 2
-		},
-		{
-			"step": 23,
-			"title": "The cuvette in the holder at 35 C",
-			"thing": "h35",
-			"frames": 5,
-			"eye": 60.1,
-			"tiles": 2
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 89.2,
+			"tiles": 10
 		},
 		{
 			"step": 25,
 			"title": "The oxide in, stirred",
 			"thing": "o4",
-			"frames": 15,
-			"eye": 24.0,
+			"frames": 1,
+			"eye": 12.4,
 			"tiles": 13
 		},
 		{
@@ -153,7 +137,7 @@
 			"title": "The oxide in, stirred",
 			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 14.4,
+			"eye": 12.4,
 			"tiles": 12
 		},
 		{

@@ -55,11 +55,18 @@ and density meter (Stage 474) were never added. `isopycnic` has its student writ
 pressed it. A device's reading is now whatever its kind states (`KindDef::stated`); its name, unit and format are one table
 (`display`), where an index was shown in grams.
 
+## 5. The lid
+
+In all five spinning experiments one thing changed at once (SM1): the lid, up in one frame and down in the next, over 25 tiles. It
+is now one slab whose foot stays on the housing and whose height follows the screen's clock over half a second (`Lid`, the pattern
+of Stage 547's supports). A lid turned round half way goes back from where it stands. The lab's lid is open or shut at once as
+before: no digest moves.
+
 ## Tests
 
 `native/tests/game/test_spun_solution.cpp`: the measured index of ethanol and water; sugar's density, index and diffusion; salt
 and ethanol in a round foot for two days with every invariant held; sugar's mass and ethanol's rise off the bench; the three
-devices' readings noted.
+devices' readings noted. `test_smooth_screen.cpp`: the lid let down, raised and turned round.
 
 ## Open
 

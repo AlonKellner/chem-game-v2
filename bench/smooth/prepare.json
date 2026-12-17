@@ -2,13 +2,21 @@
 	"format": "chem-smooth-record/1",
 	"id": "prepare",
 	"unresolved": 0,
-	"million_samples": 8,
+	"million_samples": 12,
 	"rows": [
+		{
+			"step": 3,
+			"title": "The flask on the balance",
+			"thing": "flask",
+			"frames": 1,
+			"eye": 31.4,
+			"tiles": 4
+		},
 		{
 			"step": 4,
 			"title": "About 1.25 g of the crystals",
 			"thing": "jar",
-			"frames": 26,
+			"frames": 1,
 			"eye": 62.4,
 			"tiles": 10
 		},
@@ -23,50 +31,50 @@
 		{
 			"step": 5,
 			"title": "What the balance says",
-			"thing": "jar",
+			"thing": "flask",
 			"frames": 1,
-			"eye": 51.1,
-			"tiles": 15
+			"eye": 66.4,
+			"tiles": 1
+		},
+		{
+			"step": 6,
+			"title": "Water to dissolve them",
+			"thing": "flask",
+			"frames": 1,
+			"eye": 52.7,
+			"tiles": 3
 		},
 		{
 			"step": 6,
 			"title": "Water to dissolve them",
 			"thing": "the screen's own",
-			"frames": 3,
-			"eye": 40.9,
-			"tiles": 48
+			"frames": 1,
+			"eye": 7.8,
+			"tiles": 45
 		},
 		{
 			"step": 6,
 			"title": "Water to dissolve them",
 			"thing": "water",
-			"frames": 32,
-			"eye": 43.4,
+			"frames": 1,
+			"eye": 7.8,
 			"tiles": 27
 		},
 		{
 			"step": 8,
 			"title": "To the mark",
 			"thing": "the screen's own",
-			"frames": 3,
+			"frames": 2,
 			"eye": 142.4,
 			"tiles": 45
 		},
 		{
-			"step": 8,
-			"title": "To the mark",
-			"thing": "water",
-			"frames": 28,
-			"eye": 43.4,
-			"tiles": 14
-		},
-		{
 			"step": 9,
 			"title": "The moles you weighed",
-			"thing": "the screen's own",
+			"thing": "flask",
 			"frames": 1,
-			"eye": 12.1,
-			"tiles": 56
+			"eye": 14.2,
+			"tiles": 13
 		}
 	]
 }

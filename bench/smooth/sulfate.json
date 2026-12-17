@@ -2,8 +2,16 @@
 	"format": "chem-smooth-record/1",
 	"id": "sulfate",
 	"unresolved": 0,
-	"million_samples": 24,
+	"million_samples": 32,
 	"rows": [
+		{
+			"step": 3,
+			"title": "25.00 mL of the unknown",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 89.2,
+			"tiles": 5
+		},
 		{
 			"step": 4,
 			"title": "Until it is empty",
@@ -13,36 +21,20 @@
 			"tiles": 4
 		},
 		{
-			"step": 5,
-			"title": "The pipette away",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 78.1,
-			"tiles": 13
-		},
-		{
-			"step": 6,
-			"title": "Barium chloride, in excess",
-			"thing": "barium",
-			"frames": 28,
-			"eye": 25.3,
-			"tiles": 7
-		},
-		{
 			"step": 6,
 			"title": "Barium chloride, in excess",
 			"thing": "the screen's own",
 			"frames": 2,
 			"eye": 111.2,
-			"tiles": 29
+			"tiles": 30
 		},
 		{
 			"step": 7,
 			"title": "The crucible on the suction flask",
 			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 12.4,
-			"tiles": 32
+			"eye": 12.8,
+			"tiles": 5
 		},
 		{
 			"step": 14,
@@ -55,58 +47,82 @@
 		{
 			"step": 16,
 			"title": "Washed",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 77.6,
+			"thing": "flask",
+			"frames": 1,
+			"eye": 36.0,
 			"tiles": 9
 		},
 		{
 			"step": 16,
 			"title": "Washed",
-			"thing": "water",
-			"frames": 18,
-			"eye": 66.3,
-			"tiles": 11
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 77.6,
+			"tiles": 8
 		},
 		{
 			"step": 18,
 			"title": "Washed again",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 78.0,
+			"thing": "flask",
+			"frames": 1,
+			"eye": 36.0,
 			"tiles": 9
 		},
 		{
 			"step": 18,
 			"title": "Washed again",
-			"thing": "water",
-			"frames": 18,
-			"eye": 66.3,
-			"tiles": 11
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.0,
+			"tiles": 8
 		},
 		{
-			"step": 20,
-			"title": "Into the oven",
+			"step": 21,
+			"title": "Until it is dry",
 			"thing": "the screen's own",
 			"frames": 1,
 			"eye": 78.1,
-			"tiles": 7
+			"tiles": 5
+		},
+		{
+			"step": 22,
+			"title": "Out, to cool",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 6
 		},
 		{
 			"step": 23,
 			"title": "Weighed",
 			"thing": "crucible",
 			"frames": 1,
-			"eye": 38.6,
-			"tiles": 2
+			"eye": 19.6,
+			"tiles": 1
+		},
+		{
+			"step": 25,
+			"title": "Warmed again",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 8.6,
+			"tiles": 4
+		},
+		{
+			"step": 26,
+			"title": "Out, to cool again",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 5
 		},
 		{
 			"step": 27,
 			"title": "Weighed again",
 			"thing": "crucible",
 			"frames": 1,
-			"eye": 38.6,
-			"tiles": 2
+			"eye": 19.6,
+			"tiles": 1
 		}
 	]
 }

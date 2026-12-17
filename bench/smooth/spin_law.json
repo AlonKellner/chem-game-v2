@@ -1,0 +1,88 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "spin_law",
+	"unresolved": 0,
+	"million_samples": 11,
+	"rows": [
+		{
+			"step": 6,
+			"title": "1000 rpm for 8 minutes",
+			"thing": "the screen's own",
+			"frames": 3,
+			"eye": 83.1,
+			"tiles": 19
+		},
+		{
+			"step": 8,
+			"title": "How far the top came",
+			"thing": "a",
+			"frames": 2,
+			"eye": 93.4,
+			"tiles": 3
+		},
+		{
+			"step": 8,
+			"title": "How far the top came",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 66.3,
+			"tiles": 19
+		},
+		{
+			"step": 9,
+			"title": "2000 rpm for 2 minutes",
+			"thing": "balance",
+			"frames": 1,
+			"eye": 75.9,
+			"tiles": 3
+		},
+		{
+			"step": 9,
+			"title": "2000 rpm for 2 minutes",
+			"thing": "the screen's own",
+			"frames": 3,
+			"eye": 83.4,
+			"tiles": 19
+		},
+		{
+			"step": 11,
+			"title": "How far the top came",
+			"thing": "b",
+			"frames": 2,
+			"eye": 75.9,
+			"tiles": 1
+		},
+		{
+			"step": 11,
+			"title": "How far the top came",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 66.3,
+			"tiles": 19
+		},
+		{
+			"step": 12,
+			"title": "1000 rpm for 4 minutes",
+			"thing": "balance",
+			"frames": 1,
+			"eye": 37.2,
+			"tiles": 2
+		},
+		{
+			"step": 12,
+			"title": "1000 rpm for 4 minutes",
+			"thing": "the screen's own",
+			"frames": 3,
+			"eye": 83.5,
+			"tiles": 19
+		},
+		{
+			"step": 14,
+			"title": "How far the top came",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 66.3,
+			"tiles": 19
+		}
+	]
+}

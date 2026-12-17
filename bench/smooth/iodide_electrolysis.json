@@ -5,18 +5,26 @@
 	"million_samples": 2,
 	"rows": [
 		{
+			"step": 1,
+			"title": "Both rods into the solution",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 36.0,
+			"tiles": 9
+		},
+		{
 			"step": 2,
 			"title": "A porous divider",
 			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 33.0,
+			"frames": 4,
+			"eye": 36.0,
 			"tiles": 8
 		},
 		{
 			"step": 3,
 			"title": "The current",
 			"thing": "the screen's own",
-			"frames": 1,
+			"frames": 2,
 			"eye": 25.8,
 			"tiles": 4
 		}
