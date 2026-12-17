@@ -260,12 +260,12 @@ TEST_CASE("a speck of water in a bed heats its crucible's wall no more than none
 }
 
 TEST_CASE("a speck of water in a beaker heats what stands in it no more than none: its base meets the liquid by what that covers (Stage 562)") {
-	// 50 g of water at 80 C in a small beaker, standing in a wide one that holds air alone, the air and a speck of water a
+	// 40 g of water at 80 C in a small beaker, standing in a wide one that holds air alone, the air and a speck of water a
 	// quantum of sulfuric acid keeps, or 100 g of water
 	const auto after = [](const std::string &holds) {
 		auto l = open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
 			{"id": "bath", "kind": "vessel", "glassware": "beaker", "volume_ml": 1000, "wall": "glass", "wall_g": 300, "at": [12, 7], "contents": {)" + holds + R"(}},
-			{"id": "dish", "kind": "vessel", "glassware": "beaker", "volume_ml": 100, "wall": "glass", "wall_g": 40, "celsius": 80, "at": [20, 7], "contents": {"water": {"g": 50}}}],
+			{"id": "dish", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 25, "celsius": 80, "at": [20, 7], "contents": {"water": {"g": 40}}}],
 			"setup": [{"do": "stand", "item": "dish", "in": "bath"}]})");
 		run(*l, 60.0);
 		CHECK(l->view().conserved);
