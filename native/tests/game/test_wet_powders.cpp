@@ -81,7 +81,7 @@ TEST_CASE("wet powders: crushed ice a little frost settles on keeps its pieces; 
 	}
 	for (const lab::ItemView &v : ui->lab().view().items) {
 		for (const lab::SubstanceView &s : v.contents) {
-			if (v.id == "beaker" && s.species == "ice") {
+			if (v.id == "beaker" && s.species == "ice" && !s.wall) { // (Stage 441: not the frost on its glass)
 				grown = s.g - 110.0;
 				pieces = s.particles;
 			}

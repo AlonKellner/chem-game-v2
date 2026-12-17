@@ -74,6 +74,19 @@ double mass_coefficient(double h, double rho_cp, double lewis);
 // the same for a vapour of diffusion coefficient `diffusion` (m^2/s) in air at a temperature (its Table A.6's)
 double mass_coefficient_in_air(double h, double kelvin, double diffusion);
 
+// (Stage 441, GAME_SPEC §11 "Deposits") a liquid's condensate on a face (data/walls.json: dew): the share of the face
+// its drops cover at an angle with the glass (its cosine), Beysens's 1 - 0.005 theta (degrees); the depth it holds
+// before they run, m (its volume over the face's area: that share of caps of that angle, their base's radius at
+// sliding a share of its capillary length, sqrt(tension / density g)); and the drops' mean base radius at a depth, m
+double dew_coverage(double cos_theta);
+double dew_hold_m(double tension, double density, double cos_theta);
+double dew_radius_m(double depth_m, double cos_theta);
+// (Stage 441) a liquid's angle with glass as its dew meets it, its cosine: data/walls.json's dew contact_deg by its species'
+// id, else `own` (its contact_cos)
+double dew_cos(std::string_view liquid, double own);
+// (Stage 441) whether a species' deposit is drawn as six-armed crystals (data/walls.json crystals: ice's), not needles
+bool hexagonal(std::string_view species);
+
 // The Nusselt number of a horizontal plate whose boundary layer is unstable (a floor heated from below, a base
 // colder than the air under it), over L* = A/P, at a Rayleigh and a Prandtl number: Raithby and Hollands as Lienhard
 // gives them, eq. 8.37a below Ra = 1e7 with its thick boundary layers' correction (8.37b), eq. 8.35 above. (Stage 73)

@@ -110,7 +110,8 @@ shown to the user again and approved:
   first approved; main has moved, by Stage 515's earlier end of the drying wait). The yield 79.96 % and 11.62 waters, as approved.
 
 **Open**: an empty vessel's last film dries late in guided steps (the funnel above, 1.5 C of its own reading): the guide's
-limit on a film about to be gone, a stage of its own, since it moves other records.
+limit on a film about to be gone. Stage 441 takes it from 1.5 C to 0.4, most of that the wait's end
+(docs/TDD_441_CONDENSATION.md, "Open").
 
 ## Not in it
 

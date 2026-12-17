@@ -164,3 +164,9 @@ alone is held to 1 mm; what its bubbles turn aside and what it takes in are its 
   times 1, 0.7, 0.5, 0.3 and 0.1 (`LAB_GUIDE_SCALE`) it reads 1,674.1, 1,665.0, 1,663.4, 1,662.3 and 1,661.9 °C. The step
   of the tutorial ends as the magnesium and the nitride are both under 0.1 mg, and the crucible is read then, as it
   cools: in each of these runs the magnesium passes last, in main's record the nitride.
+- **alum's ice bath reads further from short steps at 100x.** Reported by the session of Stage 515 (2026-12-15; not
+  measured again here), `chem_tool pace alum --part 0 --to 8 --no-samples --converge 1`, ten-second samples against the
+  guide's limits at a tenth: at step 7 the bath's water 79.926 g against 79.785 (14.1 resolutions; 1.88 before this
+  stage), at step 8 3.0 resolutions after 120 s (0.25) and 1.15 to 1.18 from 720 s (0.12). Long steps alone: the strict
+  records play 1/60 s. A guess, not checked: a grain's share of liquid (`at_rest`) is read as the step begins, and
+  nothing in the guide holds it while a bath starts as a thin film between its grains.

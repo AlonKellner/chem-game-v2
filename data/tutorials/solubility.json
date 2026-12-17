@@ -401,7 +401,7 @@
 		{
 			"part": "4: 8 g",
 			"title": "8 g, gently",
-			"text": "Pick up the burner and click the beaker of 8 g (it leaves the last one). Right-click the beaker and click \"stir\". Right-click the burner and drag its valve to about 88% open: a small flame, so the solution warms slowly.",
+			"text": "Pick up the burner and click the beaker of 8 g (it leaves the last one). Right-click the beaker and click \"stir\". Right-click the burner and drag its valve fully open: still a small flame, so the solution warms slowly.",
 			"why": "More salt in the same water: it saturates at a higher temperature.",
 			"checks": [
 				{
@@ -422,7 +422,7 @@
 					"text": "a gentle flame",
 					"when": {
 						"item": "burner",
-						"valve_at_least": 0.83
+						"valve_at_least": 0.93
 					}
 				}
 			],
@@ -443,7 +443,7 @@
 					"click": "item:burner"
 				},
 				{
-					"click": "valve:burner@0.88"
+					"click": "valve:burner@1"
 				}
 			]
 		},

@@ -121,20 +121,20 @@
 		{
 			"title": "The flame off",
 			"text": "Choose the burner and drag its valve shut.",
-			"why": "Hot enough: the oxide dissolves in minutes. Left on, the flask would boil its water away into the room, and that water is wanted later.",
+			"why": "Hot enough: most of the oxide dissolves in minutes. Left on, the flask would boil its water away into the room, and that water is wanted later.",
 			"checks": [{"text": "the burner is off", "when": {"item": "burner", "valve_at_most": 0}}],
 			"play": [{"click": "item:burner"}, {"click": "valve:burner@0"}]
 		},
 		{
 			"title": "Wait for the oxide to dissolve",
-			"text": "Watch the black powder disappear and the liquid turn blue, as the flask cools.",
-			"why": "The blue is the copper ion in water, Cu2+(aq): copper sulfate solution.",
-			"checks": [{"text": "the copper oxide all dissolved (under a microgram left)", "when": {"item": "flask", "species": "copper_oxide", "below_g": 0.000001}}]
+			"text": "Watch the black powder all but disappear and the liquid turn blue, as the flask cools: until less than 0.1 g is left.",
+			"why": "The blue is the copper ion in water, Cu2+(aq): copper sulfate solution. The last of the powder goes when the flask boils again, in the next stage.",
+			"checks": [{"text": "less than 0.1 g of copper oxide left", "when": {"item": "flask", "species": "copper_oxide", "below_g": 0.1}}]
 		},
 		{
 			"title": "Stop stirring",
 			"text": "Choose the flask and click \"stirring\" to stop.",
-			"why": "Its work is done: the oxide is gone. (Stirring would bring the salt to growing crystals faster, but they grow well enough still.)",
+			"why": "Its work is done: the oxide is all but gone. (Stirring would bring the salt to growing crystals faster, but they grow well enough still.)",
 			"checks": [{"text": "the flask is not stirred", "when": {"item": "flask", "stirred": false}}],
 			"play": [{"click": "item:flask"}, {"click": "stir:flask"}]
 		},
