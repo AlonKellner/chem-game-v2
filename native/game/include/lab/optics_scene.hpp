@@ -553,6 +553,10 @@ struct OpticsBody {
 	int span = 0;
 	bool echo = false;
 	bool carried = false; // (Stage 547) of what a hand carries: the view's scale comes to it gradually (the screen's alone)
+	// (Stage 547) a glass vessel on its way (in hand, or let go and not yet there): its axis where it is and `axis_off`
+	// along, not on the layout's nearest whole pixel (GAME_SPEC §12.3), from which it goes and to which it comes
+	bool on_its_way = false;
+	float axis_off = 0.0f;
 };
 
 inline constexpr int OPTICS_LAYERS = 6;

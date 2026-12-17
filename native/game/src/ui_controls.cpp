@@ -1396,8 +1396,8 @@ auto Ui::Impl::pours_into(int carried, int target) const -> bool {
 }
 
 auto Ui::Impl::put_back() -> void {
+	lands(); // (Stage 547: from where it is held, over another vessel's mouth while it pours)
 	stop_pouring();
-	lands(); // (Stage 547)
 	carrying = false;
 	putting_down = false;
 	drag = -1;

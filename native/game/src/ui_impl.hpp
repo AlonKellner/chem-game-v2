@@ -1188,6 +1188,9 @@ struct Ui::Impl {
 	};
 	std::map<std::string, Landing> landings; // by the item
 	void lands(); // what is in hand is about to be let go
+	// what of an item is drawn off the layout's whole pixel (a glass vessel's axis stands on one) while it is in hand or
+	// lands: from there as it is taken up, and there again as it comes to stand
+	float axis_off(int index) const;
 	bool lands_past_view(int index, const Rect &r) const; // on its way with a part of it past the view's edge
 	Rect landed(int index, const Rect &r) const; // `r`, where it stands, or the place on its way there
 	void hand_follow(); // the pointer's crossings with something in hand: at the start of every frame, and before the bodies are made

@@ -193,7 +193,7 @@ float Ui::Impl::hand_scale() const {
 
 auto Ui::Impl::lands() -> void {
 	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
-		if ((i == drag && (moved || carrying)) || (carrying_group() && chosen(i) && view.items[static_cast<size_t>(i)].place == "bench")) {
+		if (i == drag || (carrying_group() && chosen(i) && view.items[static_cast<size_t>(i)].place == "bench")) {
 			landings[id(i)] = Landing{ drawn(i), clock };
 		}
 	}
@@ -220,6 +220,17 @@ auto Ui::Impl::lands_past_view(int index, const Rect &r) const -> bool {
 	const Rect seen_at = on_view(r);
 	const float more = 24.0f * px_scale() * vw.scale; // (its cap, its stopcock, its handle: over its own rectangle)
 	return seen_at.x - more < VIEWED.x || seen_at.y - more < VIEWED.y || seen_at.x + seen_at.w + more > VIEWED.x + VIEWED.w || seen_at.y + seen_at.h + more > VIEWED.y + VIEWED.h;
+}
+
+auto Ui::Impl::axis_off(int index) const -> float {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	if (index >= supply_base || v.place == "cabinet" || v.place == "outbox" || v.place == "trash") {
+		return 0.0f;
+	}
+	const auto at = index == drag ? landings.end() : landings.find(id(index));
+	const double u = std::clamp((clock - (at == landings.end() ? taken_at : at->second.since)) / HAND_S, 0.0, 1.0), e = u * u * (3.0 - 2.0 * u);
+	const float middle = rect(index).cx();
+	return (std::round(middle) - middle) * static_cast<float>(at == landings.end() ? 1.0 - e : e);
 }
 
 auto Ui::Impl::hand_follow() -> void {
@@ -733,6 +744,12 @@ auto Ui::Impl::compose() -> void {
 			for (size_t k = first; with_hand && k < bodies.size(); ++k) {
 				bodies[k].carried = true;
 			}
+			if (i < supply_base && (with_hand || landings.find(id(i)) != landings.end())) {
+				for (size_t k = first; k < bodies.size(); ++k) {
+					bodies[k].on_its_way = true;
+					bodies[k].axis_off = axis_off(i);
+				}
+			}
 			const std::string &place = view.items[static_cast<size_t>(i)].place;
 			for (size_t k = first; (place == "cabinet" || place == "outbox" || place == "trash" || i >= supply_base) && k < bodies.size(); ++k) {
 				bodies[k].hidden |= PANEL_BIT; // (Stage 61: the panels' own: what is in hand over them does not see them)
@@ -779,8 +796,10 @@ auto Ui::Impl::compose() -> void {
 	if (drag >= 0) {
 		const size_t first = bodies.size();
 		add(drag, drawn(drag), moved || carrying);
-		for (size_t k = first; (moved || carrying) && k < bodies.size(); ++k) {
-			bodies[k].carried = true;
+		for (size_t k = first; k < bodies.size(); ++k) {
+			bodies[k].carried = moved || carrying;
+			bodies[k].on_its_way = true;
+			bodies[k].axis_off = axis_off(drag);
 		}
 	}
 	// (Stage 83) a vessel standing in another is in it: traced inside it, on its layer, at its depth (one lifted out

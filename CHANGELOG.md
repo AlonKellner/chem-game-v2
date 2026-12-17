@@ -8,6 +8,8 @@
   - **What is taken from the cabinet grows to the bench's scale as it crosses onto it**, under the pointer. It was up to
     several times as large from one frame to the next.
   - **What is let go goes to its place**, not there at once.
+  - **A glass vessel in hand moves as the hand does.** It went by hops of a layout's pixel, three or four of the
+    screen's on a bench seen close.
 
 ## 0.545.7 (2026-12-16, Stage 522; jars of mixed grain sizes, and three experiments on settling)
 

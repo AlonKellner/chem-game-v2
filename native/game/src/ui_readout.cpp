@@ -25,6 +25,7 @@ auto Ui::Impl::at_view(const std::vector<OpticsBody> &bodies, float s) const -> 
 		const auto qy = [&](float y) { return s * (b.carried ? at_y + (y - py) * held : by_view ? sy(y) : y); };
 		b.x = qx(b.x);
 		b.y = qy(b.y);
+		b.axis_off *= scale;
 		b.w *= scale;
 		b.h *= scale;
 		b.x0 = qx(b.x0);

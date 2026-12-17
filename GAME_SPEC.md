@@ -4694,7 +4694,8 @@ seen from 1× to 16×: the room is laid out anew at the view, every body, the wa
 depths (the wall's distance, a layer's gap, the room's cube and its middle) scaled with it, so a view
 is the same room larger (`O18`: for what lands on the view's own screen) and shows what is finer (a
 screen's subpixels). The wall's ruling is drawn as the pixel strips 1× paints, and a glassware
-vessel's axis stands on a whole pixel of the layout, so 1× is unchanged and every view is its
+vessel's axis stands on a whole pixel of the layout (Stage 547: at rest; in hand, and on its way from it, it is where
+it is), so 1× is unchanged and every view is its
 geometry scaled. **A view's change resamples the settled pixels** (the user's word: pixels start
 from the settled ones, a small change settles almost at once, nothing is traced while the view
 moves, and each pixel is computed once after it stops). While the view moves (it changed within the

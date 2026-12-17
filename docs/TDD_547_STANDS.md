@@ -14,6 +14,7 @@ Read from `boiling_point`'s walk and from the rectangles of its bodies, frame by
 | A burner from the cabinet 3.7 times as large in one frame | Not at the press: the bench is seen closer than the cabinet (here 3.7 times), and a body was drawn at the one scale or the other by the side its middle was on |
 | The beaker some 170 px higher in one frame, as the burner goes under | Its height was the state's |
 | A burner let go 70 px from its place, and there in the next frame | Drawn at its place from the moment it was let go |
+| A glass vessel in hand going some three pixels at a time | Its axis stood on the layout's nearest whole pixel (Stages 24, 42), which is as many of the screen's as the view is close; Stage 526 measured the hops and left them |
 
 Stage 545 §3 and this stage's first build had the third wrong ("full size at once as it is taken"); growing it from its
 box changed nothing. The rectangles told.
@@ -31,9 +32,26 @@ The last two were not in the record: see §4.
   found it; the commit gate does not run that one).
 - **What is in hand has a scale of its own**, between the panels' and the view's, over 0.15 s as the pointer crosses,
   about the pointer. After those 0.15 s it is what it was.
-- **What is let go is drawn on its way to its place** over 0.15 s. (Kept on the hand's layer until it was there, its
-  pictures were the same, and what is let go stands from that moment, Stage 21: not done.) It is pressed where it stands: no gesture meets
-  another place than before.
+- **What is let go is drawn on its way to its place** over 0.15 s. It is pressed where it stands: no gesture meets
+  another place than before. It stands on the bench's layer from that moment (Stage 21), but where a part of it is past
+  the view's edge: the bench's layer ends there, and that part was gone at once (by 138 in `dilution`, at every vessel
+  put back from over another). It stays the hand's until the whole of it is within the view.
+- **A glass vessel on its way is where it is**, not on the nearest whole pixel: it goes from the one it stood on over
+  0.15 s as it is taken up, and to its new one as it lands. At rest every vessel stands on the pixel it stood on.
+
+The last two came of walking every experiment, not of `boiling_point`, where neither shows. Changes at once, main
+(`c87b25665`) and this stage, walked side by side:
+
+| Experiment | Main | This stage |
+|---|---|---|
+| `dilution` | 20 | 9 |
+| `fizz` | 6 | 2 |
+| `hydrate` | 12 | 6 |
+| `prepare` | 24 | 10 |
+| `calorimeter` | 48 | 18 |
+
+Of what is left there some are new to the walk, not to the game (§4): the menu's pour is instant, so a cylinder put back
+after one is empty from one frame to the next.
 
 0.25 s and 0.15 s are design, not measured: quick enough to wait for nothing, some nine frames or more at 60 a second.
 
@@ -63,7 +81,9 @@ approve.
    A burner carried over a beaker by hand shows it on main as well (Stage 545's build: scattered dots). The way from the
    hand to its place shows it for 0.15 s more wherever something is let go over glass. The walk does not see it: it
    judges the picture as it settles.
-5. An experiment new on main has no record, and main's daily walk fails for it (`isopycnic`, Stage 508, on the first run).
+5. A vessel put back while it is still tilted is upright at once.
+6. The menu's pour is instant: what was in one vessel is in the other from one frame to the next.
+7. An experiment new on main has no record, and main's daily walk fails for it (`isopycnic`, Stage 508, on the first run).
 
 ## 6. Phases
 

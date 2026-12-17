@@ -284,3 +284,89 @@ TEST_CASE("smooth: what is let go goes from the hand to its place, and is presse
 	CHECK(again_x == doctest::Approx(x));
 	CHECK(again_y == doctest::Approx(y));
 }
+
+TEST_CASE("smooth: what is let go with its top over the panels stays over them until the whole of it is within the view (Stage 547)") {
+	namespace L = lab::optics_layout;
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/boiling_point.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const double frame = 1.0 / 60.0;
+	float x = 0, y = 0;
+	const auto top_and_layer = [&]() {
+		const lab::OpticsScene &scene = ui->optics();
+		const int b = lab::optics_body(scene, "water");
+		REQUIRE(b >= 0);
+		const size_t at = static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS);
+		return std::pair{ scene.table[(at + L::RECT) * 4 + 1], scene.table[(at + L::REFRACT) * 4 + 1] };
+	};
+	ui->frame(frame);
+	REQUIRE(ui->locate("item:water", x, y));
+	ui->pointer(x, y, true, 0);
+	ui->pointer(x, y, false, 0); // picked up
+	const auto [stood, bench] = top_and_layer();
+	for (int k = 1; k <= 30; ++k) { // and lifted until its top is past the top of the view
+		ui->pointer(x, y - (stood + 30.0f) * static_cast<float>(k) / 30.0f, false, 0);
+		ui->frame(frame);
+	}
+	const auto [lifted, hand] = top_and_layer();
+	CHECK(lifted == doctest::Approx(-30.0f).epsilon(0.1)); // (and the pointer within it)
+	CHECK(hand == 1.0f);
+	ui->key(lab::Ui::KeyEscape); // put back
+	int past = 0, within = 0;
+	float last = lifted;
+	for (int k = 0; k < 20; ++k) {
+		ui->frame(frame);
+		const auto [top, layer] = top_and_layer();
+		CHECK(top >= last - 1e-3f);
+		if (top < 0.0f) { // (the view begins below the screen's top)
+			CHECK(layer == 1.0f);
+			++past;
+		}
+		within += layer == 0.0f ? 1 : 0;
+		last = top;
+	}
+	CHECK(past >= 1);
+	CHECK(within >= 8);
+	CHECK(last == doctest::Approx(stood));
+}
+
+TEST_CASE("smooth: a glass vessel in hand is where the hand has it, not on the layout's nearest pixel, and stands on one once it is let go (Stage 547)") {
+	namespace L = lab::optics_layout;
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/boiling_point.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const double frame = 1.0 / 60.0;
+	float x = 0, y = 0;
+	const auto left = [&]() {
+		const lab::OpticsScene &scene = ui->optics();
+		const int b = lab::optics_body(scene, "water");
+		REQUIRE(b >= 0);
+		return scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::RECT) * 4];
+	};
+	ui->frame(frame);
+	REQUIRE(ui->locate("item:water", x, y));
+	const float stood = left();
+	ui->pointer(x, y, true, 0);
+	ui->pointer(x, y, false, 0); // picked up
+	CHECK(left() == doctest::Approx(stood).epsilon(1e-5)); // from where it stood
+	for (int k = 0; k < 20; ++k) {
+		ui->frame(frame);
+	}
+	// a tenth of a pixel of the screen at a time: so much at a time it goes
+	const float from = left();
+	float last = from;
+	for (int k = 1; k <= 60; ++k) {
+		ui->pointer(x + 0.1f * static_cast<float>(k), y, false, 0);
+		ui->frame(frame);
+		const float now = left();
+		CHECK(now - last == doctest::Approx(0.1f).epsilon(0.05));
+		last = now;
+	}
+	ui->key(lab::Ui::KeyEscape);
+	for (int k = 0; k < 20; ++k) {
+		ui->frame(frame);
+		CHECK(std::fabs(left() - last) < 2.0f);
+		last = left();
+	}
+	CHECK(last == doctest::Approx(stood).epsilon(1e-6)); // and there again
+}

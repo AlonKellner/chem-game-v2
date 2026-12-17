@@ -741,6 +741,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 				// a click on it picks it up, and chooses it (§13.1, Stage 27); with a modifier, adds it to the
 				// selection, or takes it away
 				if (mods & ModAny) {
+					m.lands(); // (Stage 547)
 					m.toggle(m.drag);
 					m.drag = -1;
 				} else {
