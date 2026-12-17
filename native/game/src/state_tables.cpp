@@ -492,7 +492,7 @@ Record<Item> make_item_record() {
 	f.push_back(knobs_field<Item>().since(269)); // (Stage 269, GAME_SPEC §13.19) its own knobs: an item with none saves as before
 	// not saved: made again as a lab loads, or worked out at each step (D6)
 	f.push_back(derived<Item>({ "walls_knobs" }, "its wall's knobs as its walls were last worked out at (Stage 271): worked out again at a loaded lab's first step"));
-	f.push_back(derived<Item>({ "contacts", "contact_read", "outside", "outside_read", "wall_amounts", "walls_were", "facing" },
+	f.push_back(derived<Item>({ "contacts", "contact_read", "outside", "outside_read", "wall_amounts", "walls_were", "facing", "room_faces", "oven_faces", "oven_cell" },
 		"a vessel's wall's contacts, found again from the world's edges at its first step (Stage 53, 71, 80)"));
 	f.push_back(derived<Item>({ "share", "share_energy", "share_for", "share_held_up" }, "a vortex's share as last worked out, and for what (a cache)"));
 	f.push_back(derived<Item>({ "grain_m", "grain_excess", "fine_share", "coarse_fall" }, "(Stage 316) what its solids are, read from it each step its zones settle (a cache)"));
@@ -1003,6 +1003,8 @@ Record<SavedLab> make_saved_record() {
 			nums<L>("bubbling", &L::bubbling, "bubbling")
 				.when([](const L &l) { return std::any_of(l.bubbling.begin(), l.bubbling.end(), [](double b) { return b != 0.0; }); })
 				.since(202),
+			// (Stage 441) the sealed vessels sized as they stand (Simulation::sized_tops): written where any is
+			plain<L>("sized", &L::sized, "sized", schema::ARRAY).when([](const L &l) { return !l.sized.empty(); }).since(441),
 			custom<L>(
 				"carried", { "carried" }, schema::ARRAY, [](const L &l) { return !l.carried.empty(); },
 				[](const L &l, const Ctx &) {
@@ -1637,7 +1639,7 @@ Record<Lab::Impl> make_bench_record() {
 			.not_digested());
 	// not saved (D6): what a lab is made of as it loads, the host's settings and measures, and what a step works out
 	f.push_back(derived<M>({ "sim" }, "the simulation: made of the save's cells, edges and remainders"));
-	f.push_back(derived<M>({ "opened_table", "opened_reactions", "deposits" }, "the tables the lab is opened on (Stage 148): the caller's, named by the save's ids"));
+	f.push_back(derived<M>({ "opened_table", "opened_reactions", "deposits", "deposits_of" }, "the tables the lab is opened on (Stage 148): the caller's, named by the save's ids"));
 	f.push_back(derived<M>({ "own_table", "own_reactions", "models", "own_laws", "phase_changes" },
 		"(Stage 362) the tables it runs on: those opened on, or their model's, from the bench's model knobs (saved); (Stage 386) each reaction at its law, from K1 and `laws` (saved)"));
 	f.push_back(derived<M>({ "check", "cost_lab", "cost_check", "stamp", "trial", "journal" }, "the host's settings and measures, and a copy's own name and role: of the lab object, not of what it holds"));

@@ -564,7 +564,7 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	p.click("valve:burner@0.2");
 	p.watch([&] { return p.item("flask").celsius > 95.0; }, 3600);
 	p.click("valve:burner@0"); // (Stage 514: near boiling, its flame put out, as the tutorial: left on, it boils the water away)
-	p.watch([&] { return p.grams("flask", "copper_oxide") < 0.001; }, 3600);
+	p.watch([&] { return p.grams("flask", "copper_oxide") < 0.1; }, 3600); // (Stage 441: the last of it goes as the flask boils again, below: no oxide in its crystals)
 	p.click("stir:flask");
 	CHECK_FALSE(p.item("flask").stirred);
 	CHECK(p.grams("flask", "copper_sulfate_aq") > 7.0); // blue
@@ -581,7 +581,9 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	p.click("valve:burner@1");
 	p.watch([&] { return p.grams("flask", "water") < 10.0; }, 1800);
 	p.click("valve:burner@0");
-	p.watch([&] { return p.item("flask").celsius < 21.0; }, 7200); // (Stage 53: its glass cools by its own outside)
+	// (Stage 53: its glass cools by its own outside; Stage 441: its walls' dew, given back slowly, hydrates its copper
+	// sulfate, whose heat holds it some 1 K over the room for hours)
+	p.watch([&] { return p.item("flask").celsius < 21.5; }, 7200);
 	p.wait(7200); // the crystals grow for two hours (Stage 23: measured nucleation and transport)
 	p.drag("item:condenser", "square:37,18");
 	p.drag("item:waste", "square:37,27");

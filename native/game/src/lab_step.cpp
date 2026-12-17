@@ -539,6 +539,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	set_brims(); // (Stage 264: after the pours and outlets, whose rates come into it)
 	set_walls();
 	set_facings(); // (Stage 71) what stands in another, ring by layer
+	set_holds(); // (Stage 441) what each ring's condensate holds on its glass, and where its drops run
 	set_stems(); // (Stage 100) a thermometer's glass at its temperature, its stem's thread to what is about it
 	set_knobs(); // (Stage 269, §13.19: last, over the edges every pass above left)
 	set_puddles(); // (Stage 350) what each puddle sends to the room's air over the step, or takes from it: moved now

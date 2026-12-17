@@ -1224,9 +1224,10 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// (Stage 345) a vessel's print: read as a bar of many strokes (its dash under nought), from where its block
 				// begins in the images' buffer (written below)
 				put(at + MORE, 0, image_next);
-				put(at + FORM, 3, -1.0);
+				put(at + FORM, 3, body.print->coat.empty() ? -1.0 : -2.0);
 				print_blocks.push_back(PrintAt{ body.print, image_next });
-				image_next += 2 + PRINT_BUCKETS / 4 + static_cast<int>(body.print->strokes.size()) * (body.print->own ? 2 : 1);
+				// (Stage 441) a coat's texture: its block (lab/coat.hpp), its vec4s
+				image_next += !body.print->coat.empty() ? static_cast<int>(body.print->coat.size() / 4) : 2 + PRINT_BUCKETS / 4 + static_cast<int>(body.print->strokes.size()) * (body.print->own ? 2 : 1);
 			}
 			if (body.shape == OpticsBody::Cone && body.field != nullptr) {
 				// (Stage 313) a flame's field: where its grid begins in the images' buffer (one for the bodies that share it)
@@ -2903,6 +2904,15 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		// then a vec4 a stroke (its ends) in order of where each begins
 		for (const PrintAt &pr : print_blocks) {
 			const OpticsPrint &print = *pr.print;
+			if (!print.coat.empty()) {
+				// (Stage 441) a coat's texture: its block as it is
+				float *to = &scene.images[static_cast<size_t>(pr.start) * 4];
+				if (!std::equal(print.coat.begin(), print.coat.end(), to)) {
+					std::copy(print.coat.begin(), print.coat.end(), to);
+					changed = true;
+				}
+				continue;
+			}
 			const size_t n = print.strokes.size();
 			float half = 0.0f;
 			for (const std::array<float, 5> &st : print.strokes) {
@@ -3274,7 +3284,13 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		if (!(other[1] < rect[1] + rect[3] + 1.0f && other[1] + other[3] + 1.0f > rect[1]) || o == b) {
 			return false;
 		}
-		return there != layer || root[static_cast<size_t>(o)] == root[static_cast<size_t>(b)];
+		if (there != layer || root[static_cast<size_t>(o)] == root[static_cast<size_t>(b)]) {
+			return true;
+		}
+		// (Stage 441) and a coat on glass of its own layer, its own glass's first: its drops and crystals turn the line where
+		// it arrives (ray_met), though it is a flat thing of no complex
+		const float *form = &t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + FORM) * 4];
+		return form[0] > 3.5f && form[0] < 4.5f && form[3] < -1.5f && other[0] < rect[0] + rect[2] + 1.0f && other[0] + other[2] + 1.0f > rect[0];
 	};
 	const auto mirrored = [&](int o, int b, float layer) {
 		const float there = t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + REFRACT) * 4 + 1];
@@ -3377,6 +3393,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			h = fnv(&t[at + REFRACT * 4], 4 * sizeof(float), h);
 			if (t[at + FORM * 4] > 1.5f) {
 				h = fnv(&t[at + GLOW * 4], 4 * sizeof(float), h); // (a prism's third corner)
+			}
+			if (t[at + FORM * 4] > 3.5f && t[at + FORM * 4] < 4.5f && t[at + FORM * 4 + 3] < -1.5f) {
+				h = fnv(&t[at + IDS * 4 + 1], sizeof(float), h); // (Stage 518) a coat's drops and crystals turn the rays that cross it (Stage 441): its block
 			}
 			const size_t set = static_cast<size_t>(t[at + SET * 4]);
 			if ((set + 1) * static_cast<size_t>(ROWS_PER_SET * ROW) <= rows.size()) {
