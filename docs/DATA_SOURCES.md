@@ -4264,6 +4264,47 @@ repeat unit):
 The crystallinities are design (a bead's own varies with its making). **Design:** no reaction names a plastic, so its
 formation terms are 0, as a wall's.
 
+## An analytical ultracentrifuge (Stage 546)
+
+`data/centrifuges.json` (`analytical_ultracentrifuge`), `data/glassware.json` (`sector_cell`); GAME_SPEC §13
+analytical_ultracentrifuge; `docs/TDD_546_SCANNED_WHILE_IT_SPINS.md`. Read 2026-12-16.
+
+**The rotor and its cells.** Beckman Coulter, *An-50 Ti and An-60 Ti Analytical Rotor, Cells, and Counterbalance*,
+LXL/A-TB-003HA, October 2011, for the Optima XL-A: the An-60 Ti has **4 holes**, three for cells and one for the
+counterbalance; **60 000 rpm**; **262 000 × g at 65 mm** and **290 000 at 72**; up in **3 min** and down in **3½**; 0 to
+40 °C; opposing cells matched within **0.5 g**. A double-sector centrepiece: two sectors of **2.5°**, **12 mm** for the light
+to cross, **14 mm** long, **0.45 mL** a sector; for equilibrium, a column of some 3 mm.
+
+**The scan.** B. Demeler, *Analytical Ultracentrifuge User Guide, Volume 1: Hardware*: absorbance from 190 to 800 nm, one
+sector's solvent taken from the other's sample, best kept at about 1 or less.
+
+**Gated:** `analytical ultracentrifuge: its rotor is an An-60 Ti's, its cell a sector's 0.45 mL and 14 mm` (its two forces, its
+cell's cross-section and its height full).
+**Design:** set from 3000 rpm (where the maker calibrates it) in steps of 1000; it shakes over 0.5 g and cuts out over 2;
+380 to 780 nm (the game's light); read each 0.1 mm, to 0.001 of absorbance and 0.01 mm, with no noise; the cell a round one
+of the sector's cross-section, its wall 0.3 mm; the machine drawn at the benchtop ultracentrifuge's size.
+
+## Haemoglobin (Stage 546)
+
+Species `haemoglobin`: horse oxyhaemoglobin, whole. Read 2026-12-16.
+
+**Its mass.** UniProt P01958 and P02062 (the horse's α and β chains): two of each with four haems and four O₂,
+C2950H4504Fe4N788O822S8, **64 641 g/mol**.
+**Its volume, speed and diffusion.** P. G. Squire and M. E. Himmel, *Hydrodynamics and protein hydration*, Arch. Biochem.
+Biophys. 196 (1979) 165, Table I, protein 18, horse oxyhaemoglobin (read from its scan; BioNumbers 100245): v̄ **0.750 cm³/g**,
+s°₂₀,w **4.22 S**, D°₂₀,w **6.02 × 10⁻⁷ cm²/s**, M 64 610. The species holds v̄ (48 481 cm³/mol) and D (6.89 × 10⁻⁷ cm²/s at
+25 °C, as T over the water's viscosity); **s is not given to the game**: it follows, M D (1 − v̄ρ)/RT = 4.01 S, 5 % under the
+table's. The table's own s and D give M 67 980, 5 % over its M: that is the table's spread.
+**Its colour.** S. Prahl, *Tabulated molar extinction coefficient for hemoglobin in water*
+(omlc.org/spectra/hemoglobin/summary.html), from W. B. Gratzer and N. Kollias: oxyhaemoglobin, every 2 nm, a tetramer
+(`data/optics/haemoglobin_oxy.csv`): 53 292 L/mol/cm at 542 nm, 32 613 at 560, 3200 at 600.
+
+**Gated:** `measured: haemoglobin falls in a spun column at Squire and Himmel's` (a cell spun at 60 000 rpm: s 4.02 S, held
+within 6 % of 4.22; D 6.10 × 10⁻⁷, within 5 % of 6.02; spun to rest, M 64 850, within 2 % of 64 610; the same at steps of 10
+and 300 s); `measured: haemoglobin absorbs as Prahl's table has it`; and through the machine, `analytical ultracentrifuge:
+haemoglobin's mass from its boundary's speed and spread, read off the scan` (M 65 360) and `... from its rest at a lower speed`
+(64 830).
+
 ## Estimated values (Stage 510)
 
 A value for which no measurement of its own was read and which is taken from something else is **estimated**

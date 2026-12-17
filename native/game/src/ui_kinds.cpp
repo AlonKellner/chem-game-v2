@@ -542,7 +542,7 @@ Rect centrifuge_display(const Rect &r) { return Rect{ r.x + 0.16f * r.w, r.y + 0
 void body_centrifuge(Ui::Impl &ui, const KindBody &b) {
 	const auto &[thing, bar, bodies, who, v, at, ks, in_hand, index] = b;
 	Rect r = at;
-	const float s = r.w / (v.kind == "ultracentrifuge" ? ULTRA_W : CENTRIFUGE_W);
+	const float s = r.w / (v.kind == "centrifuge" ? CENTRIFUGE_W : ULTRA_W);
 	if (v.spin.shaking) {
 		const double t = static_cast<double>(ui.view.ticks) / chem::TICKS_PER_SECOND;
 		r.x += 2.35f * s * static_cast<float>(chem::portable::sin(2.0 * 3.14159265358979323846 * 5.0 * t));
@@ -574,12 +574,12 @@ void readout_centrifuge(Ui::Impl &ui, const KindReadout &o) {
 		ui.button(c.start, s.turning ? "stop" : "start", s.turning, 15);
 		ui.button(c.unload, "take a tube out", false, 15);
 		ui.button(c.slower, "-", false, 15);
-		ui.text(c.slower.x + 40, c.slower.y + 6, text_of("%.0f rpm", rpm), INK, 15);
+		ui.text(c.slower.x + 40, c.slower.y + 20, text_of("%.0f rpm", rpm), INK, 15);
 		ui.button(c.faster, "+", false, 15);
 		ui.button(c.shorter, "-", false, 15);
-		ui.text(c.shorter.x + 40, c.shorter.y + 6, seconds >= 7200.0 ? text_of("%.0f h", seconds / 3600.0) : seconds > 0.0 ? text_of("%.0f min", seconds / 60.0) : std::string("continuous"), INK, 15);
+		ui.text(c.shorter.x + 40, c.shorter.y + 20, seconds >= 7200.0 ? text_of("%.0f h", seconds / 3600.0) : seconds > 0.0 ? text_of("%.0f min", seconds / 60.0) : std::string("continuous"), INK, 15);
 		ui.button(c.longer, "+", false, 15);
-		y += 82;
+		y += 92;
 	}
 	// its speed and force, its time left, its lid, its balance, each place and what it holds
 	row(s.turning ? text_of("%.0f rpm, ", s.rpm) + text_of("%.0f x g", s.rcf) : std::string("still"), s.turning ? INK : DIM, 18);
@@ -595,10 +595,18 @@ void readout_centrifuge(Ui::Impl &ui, const KindReadout &o) {
 		row(text_of("its chamber in vacuum at %.0f C", *s.chamber_c), DIM, 15);
 	}
 	row(s.lid_open ? "lid open" : s.turning ? "lid shut, locked while it turns" : "lid shut", DIM, 15);
-	for (size_t p = 0; p < v.places.size(); ++p) {
-		const int held = v.places[p];
-		row(text_of("place %.0f: ", static_cast<double>(p + 1)) + (held >= 0 ? ui.view.items[static_cast<size_t>(held)].id : std::string("free")), held >= 0 ? INK : DIM, 15);
+	// each place and what it holds, two a row
+	for (size_t p = 0; p < v.places.size(); p += 2) {
+		std::string said;
+		bool any = false;
+		for (size_t q = p; q < std::min(p + 2, v.places.size()); ++q) {
+			const int held = v.places[q];
+			any = any || held >= 0;
+			said += (q > p ? ",   " : "") + text_of("place %.0f: ", static_cast<double>(q + 1)) + (held >= 0 ? ui.view.items[static_cast<size_t>(held)].id : std::string("free"));
+		}
+		row(said, any ? INK : DIM, 15);
 	}
+
 }
 
 // ------------------------------------------------------------- a refractometer, a density meter (Stage 474)
@@ -697,6 +705,7 @@ const UiKind KINDS[] = {
 	{ .name = "rack", .w = RACK_W, .h = RACK_H, .body = body_rack, .readout = readout_rack }, // (Stage 423)
 	{ .name = "centrifuge", .w = CENTRIFUGE_W, .h = CENTRIFUGE_H, .body = body_centrifuge, .readout = readout_centrifuge, .record = "rpm" }, // (Stage 468)
 	{ .name = "ultracentrifuge", .w = ULTRA_W, .h = ULTRA_H, .body = body_centrifuge, .readout = readout_centrifuge, .record = "rpm" }, // (Stage 508)
+	{ .name = "analytical_ultracentrifuge", .w = ULTRA_W, .h = ULTRA_H, .body = body_centrifuge, .readout = readout_centrifuge }, // (Stage 546: each of its readings recorded)
 	{ .name = "refractometer", .w = REFRACTOMETER_W, .h = REFRACTOMETER_H, .body = body_refractometer, .readout = readout_refractometer, .record = "nd" }, // (Stage 474)
 	{ .name = "density_meter", .w = DENSITY_W, .h = DENSITY_H, .body = body_density_meter, .readout = readout_density_meter, .drop = drop_density_meter, .record = "g_cm3" },
 };

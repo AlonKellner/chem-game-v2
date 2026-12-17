@@ -1045,7 +1045,8 @@
 			"touches": [
 				"glassware:test_tube",
 				"glassware:centrifuge_tube",
-				"glassware:ultracentrifuge_tube"
+				"glassware:ultracentrifuge_tube",
+				"glassware:sector_cell"
 			],
 			"text": "A tube stands on the bench's squares by itself (Stage 85); a rack holds one where it is loaded (Stage 423)",
 			"error": "A round- or cone-floored tube stands upright on the bench out of a rack, where a real one falls over"
@@ -1064,16 +1065,46 @@
 			"about": "model",
 			"touches": [
 				"kind:centrifuge",
-				"kind:ultracentrifuge"
+				"kind:ultracentrifuge",
+				"kind:analytical_ultracentrifuge"
 			],
 			"text": "A centrifuge is a swing-out rotor alone (Stage 468): each bucket hangs at once along the resultant of g and omega^2 r at its tube's middle (no swing of its own); its field along the tube's axis, linear in depth, at the step's mean omega^2; no Coriolis or Euler force (its ramps stir nothing); its imbalance's thresholds, its trip on the way up and its unbraked coast are designs, the maker states none",
 			"error": "The field points out from the axis: across a tube's 1.7 cm its direction turns some 3° either side of the tube's axis (its size by 0.2 %), so a real tube's grains drift onto its wall and slide down it, here none; a fast ramp's swirl can lift a soft pellet that here stays packed"
 		},
 		{
+			"id": "front_of_dilute_solute",
+			"about": "model",
+			"touches": [
+				"kind:analytical_ultracentrifuge"
+			],
+			"text": "A front kept inside a layer (Stage 546) is of a dilute, uncharged solute: it moves by its own speed and diffusion at no concentration, and neither its crowding nor what it weighs in the liquid acts on it",
+			"error": "A protein's speed falls by about 1 % for each g/L, so a real boundary of 0.8 g/L moves some 1 % slower and is a little sharper, its dense side held back"
+		},
+		{
+			"id": "haemoglobin_whole",
+			"about": "model",
+			"touches": [
+				"species:haemoglobin"
+			],
+			"text": "Haemoglobin (Stage 546) is one species, horse oxyhaemoglobin, four chains with their haems and their oxygen: it never parts into halves, gives up its oxygen or turns brown, carries no charge, and is in no reaction",
+			"error": "Real haemoglobin at under 0.1 g/L is partly in halves and reads lighter; in plain water its charge, some -10 at pH 8, would hold it back a little; left for days in air it browns to methaemoglobin"
+		},
+		{
+			"id": "sector_cell_round",
+			"about": "model",
+			"touches": [
+				"glassware:sector_cell",
+				"kind:analytical_ultracentrifuge"
+			],
+			"text": "An analytical ultracentrifuge's cell (Stage 546) is one sector, held and drawn as the round cell of the same cross-section at each radius, its reference sector not shown; its field is a swing-out rotor's; its scan has no noise, no stray light and one wavelength exactly; the machine is drawn at a benchtop ultracentrifuge's size, where the maker's stands on the floor; it is scanned by absorbance, its interference optics left out",
+			"error": "The light crosses 12 mm in the scan and some 7 mm in the picture; a fixed cell lies along the radius where a bucket's hangs within a thousandth of it at 3000 rpm; a real scan scatters by some 0.005 to 0.01 of absorbance"
+		},
+		{
 			"id": "ultracentrifuge_chamber",
 			"about": "model",
 			"touches": [
-				"kind:ultracentrifuge"
+				"kind:ultracentrifuge",
+				"kind:analytical_ultracentrifuge"
 			],
 			"text": "An ultracentrifuge (Stage 508): its chamber's vacuum is there as soon as a tube is in it, its temperature its bench's and never changed; a tube's heat goes to the chamber at 0.05 W/K; the limits of its balance and its coast down are designs; its tube is taken as glass, where the maker's are clear plastics; its rotor never breaks: past its rated speed, or with a salt's crystals at a tube's foot, it warns at most",
 			"error": "A real chamber takes some minutes to evacuate and to come to its temperature; crystals at a tube's foot, 4 g/cm3, can break a rotor (its maker's own warning), here they only lie there; light bends and reflects on the tube's wall as on glass (n 1.47), where a polypropylene or polycarbonate tube's is 1.49 or 1.58"

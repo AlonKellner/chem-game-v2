@@ -333,6 +333,12 @@ public:
 	// (Stage 544) whether a key's low part is a species (a save's are laid by their ids): all but a circuit's, whose
 	// interface's half-reaction or segment it is
 	static constexpr bool carries_species(uint64_t key) { return (key >> 56) != static_cast<uint64_t>(Process::Circuit); }
+	// (Stage 546, GAME_SPEC §6 "A front kept inside a layer") the fronts a column in a strong field keeps of its dilute
+	// solutes, each by its column's top and its species: its shares part by part from the top (chem/lamm.hpp). State: a
+	// save holds them.
+	using Fronts = std::map<std::pair<int32_t, int32_t>, std::vector<double>>;
+	const Fronts &fronts() const { return fronts_; }
+	void restore_fronts(Fronts fronts) { fronts_ = std::move(fronts); }
 	// a flow's whole quanta, toward nought, what is under one carried (reset where it turns or stops)
 	int64_t carry_over(uint64_t key, double quanta);
 
@@ -726,6 +732,14 @@ private:
 	void configure_tubes(); // at the step's start: the conductances along a tube's runs, liquid to liquid
 	void sweep_tube(int tube); // what rounding left of energy in a cell of the row with no span and nothing in it, to the nearest slug
 	void stratify(const Column &column);
+	void find_fronts(); // (Stage 546)
+	std::vector<int32_t> fronts_in(CellId top) const;
+	double front_at(const Column &column, size_t layer, const std::vector<double> &share, double height);
+	std::map<int32_t, std::vector<double>> carry_fronts(const Column &column);
+	std::map<int32_t, double> lower_halves(const Column &column, size_t layer);
+	std::string check_fronts(const Column &column);
+	Fronts fronts_;
+	double heaviest_ = -1.0; // (the heaviest neutral solute of its table, kg/mol: once)
 	// (Stage 426, GAME_SPEC §6 Its weight) a column's potential energy, J, its surface's height `surface` (m: as it is,
 	// where negative, and set to it), and what its process moved booked on gravity's edges against `before`
 	double column_breadth(const Column &col) const; // (Stage 532) the cross-section a film in it lies over
