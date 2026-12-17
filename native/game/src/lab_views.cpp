@@ -10,6 +10,8 @@
 #include "lab/shimmer.hpp"
 #include "chem/math.hpp"
 
+#include <numeric>
+#include <array>
 #include <algorithm>
 #include <atomic>
 
@@ -605,6 +607,9 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		const Fill fill = layered ? m.fill(item) : fill_of(table, cell, kelvin, &m.world().meta(item.cell));
 		if (layered) {
 			m.layers_into(item, v);
+		}
+		if (item.kind == Kind::Vessel && m.sim) { // (Stage 546)
+			m.fronts_into(item, v);
 		}
 		if (shaped && item.kind == Kind::Vessel) { // (Stage 165) its liquid's surface's shape is its liquid's
 			const surface::Liquid of = surface::of(table, cell, kelvin);
@@ -1454,6 +1459,104 @@ auto Lab::Impl::layers_into(const Item &x, ItemView &v) const -> void {
 	};
 	mark(v.layers, cells);
 	mark(v.layers_right, cells_right);
+}
+
+// (Stage 546, GAME_SPEC §6 A front kept inside a layer) a column that keeps a front, as the picture takes it: each layer that
+// holds some of it cut into slabs of even volume, each with what the front's own parts hold there; slabs alike to a
+// hundredth of the layer's mean are one. Their whole amounts are the layer's; its solids lie in its lowest slab.
+auto Lab::Impl::fronts_into(const Item &x, ItemView &v) const -> void {
+	const Simulation::Fronts &fronts = sim->fronts();
+	const auto first = fronts.lower_bound({ x.cell.index, 0 });
+	if (first == fronts.end() || first->first.first != x.cell.index || v.split > 0.0) {
+		return;
+	}
+	// (a solute light goes by unseen, a gas dissolved in a dense salt's solution, shows no front)
+	const auto seen = [&](int32_t species) { return table().media().kind(SpeciesId{ species }) == chem::optics::Kind::Absorb; };
+	if (std::none_of(first, fronts.end(), [&](const auto &f) { return f.first.first == x.cell.index && seen(f.first.second); })) {
+		return;
+	}
+	constexpr size_t SLABS = 24;
+	constexpr double ALIKE = 0.01;
+	std::vector<LayerView> layers{ cell_layer(x.cell) };
+	for (const CellId c : layers_of(x)) {
+		if (layered_cell(c)) {
+			layers.push_back(cell_layer(c));
+		}
+	}
+	double all_ml = 0.0;
+	for (const LayerView &l : layers) {
+		all_ml += l.liquid_ml;
+	}
+	if (!(all_ml > 0.0)) {
+		return;
+	}
+	// what of a front lies in the column's top share `u` of its volume
+	const auto over = [](const std::vector<double> &parts, double u) {
+		const double at = std::clamp(u, 0.0, 1.0) * static_cast<double>(parts.size());
+		const size_t whole = std::min(static_cast<size_t>(at), parts.size());
+		double sum = 0.0;
+		for (size_t p = 0; p < whole; ++p) {
+			sum += parts[p];
+		}
+		return sum + (whole < parts.size() ? parts[whole] * (at - static_cast<double>(whole)) : 0.0);
+	};
+	v.layers.clear();
+	double above = 0.0; // the column's share over the layer
+	for (const LayerView &l : layers) {
+		const double its_share = l.liquid_ml / all_ml;
+		struct Row {
+			size_t row;
+			std::array<double, SLABS> share; // of the layer's amount, in each slab
+		};
+		std::vector<Row> held;
+		for (size_t r = 0; r < l.contents.size() && its_share > 0.0; ++r) {
+			const auto front = fronts.find({ x.cell.index, table().find(l.contents[r].species).index });
+			if (front == fronts.end() || !seen(front->first.second)) {
+				continue;
+			}
+			Row row{ r, {} };
+			const double from = over(front->second, above), whole = over(front->second, above + its_share) - from;
+			double before = from;
+			for (size_t s = 0; s < SLABS; ++s) {
+				const double to = over(front->second, above + its_share * static_cast<double>(s + 1) / SLABS);
+				row.share[s] = whole > 0.0 ? (to - before) / whole : 1.0 / SLABS;
+				before = to;
+			}
+			held.push_back(row);
+		}
+		above += its_share;
+		if (held.empty()) {
+			v.layers.push_back(l);
+			continue;
+		}
+		for (size_t s = 0; s < SLABS;) {
+			// this slab, and those under it alike
+			size_t e = s + 1;
+			while (e < SLABS && std::all_of(held.begin(), held.end(), [&](const Row &h) { return std::fabs(h.share[e] - h.share[s]) * SLABS <= ALIKE; })) {
+				++e;
+			}
+			const double part = static_cast<double>(e - s) / SLABS;
+			const bool foot = e == SLABS;
+			LayerView slab = l;
+			slab.liquid_ml *= part;
+			slab.solutes_mixing_ml *= part;
+			slab.solid_ml = foot ? l.solid_ml : 0.0;
+			slab.off_ml = foot ? l.off_ml : 0.0;
+			slab.apart = foot && l.apart;
+			for (size_t r = 0; r < slab.contents.size(); ++r) {
+				SubstanceView &row = slab.contents[r];
+				double of = row.phase == 's' ? (foot ? 1.0 : 0.0) : part;
+				for (const Row &h : held) {
+					of = h.row == r ? std::accumulate(h.share.begin() + static_cast<std::ptrdiff_t>(s), h.share.begin() + static_cast<std::ptrdiff_t>(e), 0.0) : of;
+				}
+				row.mol *= of;
+				row.g *= of;
+				row.ml *= of;
+			}
+			v.layers.push_back(std::move(slab));
+			s = e;
+		}
+	}
 }
 
 auto Lab::Impl::layered_cell(CellId c) const -> bool {

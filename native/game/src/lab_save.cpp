@@ -288,6 +288,9 @@ state::SavedLab saved_of(const Lab::Impl &m) {
 	for (const auto &[key, rest] : m.sim->carried()) {
 		out.carried.emplace_back(key, rest);
 	}
+	for (const auto &[of, share] : m.sim->fronts()) { // (Stage 546)
+		out.fronts.push_back({ of.first, of.second, share });
+	}
 	out.flows = m.sim->flows();
 	out.extent = out.flows.extents();
 	out.bubbling = m.sim->bubbling(); // (Stage 202)
@@ -511,6 +514,13 @@ bool to_tables(state::SavedLab &top, Lab::Impl &m, const TableIds &ids, std::str
 		}
 		key = (key & ~uint64_t{ 0xffffffu }) | static_cast<uint64_t>(to[k]);
 	}
+	for (auto &front : top.fronts) { // (Stage 546)
+		const size_t k = static_cast<size_t>(front.species);
+		if (front.species < 0 || k >= saved || to[k] < 0) {
+			return front.species >= 0 && k < saved ? unknown(k) : (why = "the save's fronts do not match the species table", false);
+		}
+		front.species = to[k];
+	}
 	if (!m.present.empty()) {
 		const size_t items = m.present.size() / saved;
 		std::vector<uint8_t> present(items * now, 0);
@@ -700,6 +710,13 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 	impl->sim->restore_remainders(std::move(top.heat), std::move(top.reaction), std::move(top.nucleation), std::move(top.work));
 	if (!top.carried.empty()) { // (Stage 116)
 		impl->sim->restore_carried(std::map<uint64_t, double>(top.carried.begin(), top.carried.end()));
+	}
+	if (!top.fronts.empty()) { // (Stage 546)
+		Simulation::Fronts fronts;
+		for (auto &f : top.fronts) {
+			fronts[{ f.top, f.species }] = std::move(f.share);
+		}
+		impl->sim->restore_fronts(std::move(fronts));
 	}
 	if (!top.bubbling.empty()) { // (Stage 202: D2)
 		impl->sim->restore_bubbling(std::move(top.bubbling));

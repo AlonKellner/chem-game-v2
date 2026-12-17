@@ -645,6 +645,20 @@
 			"tutorial": "tutorials/isopycnic.json"
 		},
 		{
+			"id": "sedimentation_velocity",
+			"title": "A protein's boundary",
+			"summary": "Haemoglobin spun at 60 000 rpm in an analytical ultracentrifuge and scanned as it spins. Its boundary crosses the cell in two hours: how fast it moves gives its sedimentation coefficient, how it spreads its diffusion coefficient, and the two its molar mass, by Svedberg's equation.",
+			"bench": "benches/sedimentation_velocity.json",
+			"tutorial": "tutorials/sedimentation_velocity.json"
+		},
+		{
+			"id": "sedimentation_equilibrium",
+			"title": "A protein at rest in a field",
+			"summary": "Haemoglobin spun two days at 12 000 rpm, until the pull outward and diffusion back balance. The logarithm of its absorbance rises evenly with the radius squared, and the slope gives its molar mass.",
+			"bench": "benches/sedimentation_equilibrium.json",
+			"tutorial": "tutorials/sedimentation_equilibrium.json"
+		},
+		{
 			"id": "combustion",
 			"title": "The heat of burning ethanol",
 			"summary": "A spirit burner of ethanol weighed, then heating 100 g of water 20 degrees, and weighed again: the heat the water took over the moles burned, against the table's 1367 kJ/mol, and where the rest went.",
