@@ -1,0 +1,18 @@
+{"format": "chem-play/1", "note": "Stage 441: the dew experiment: ten minutes of the lab's, the ice water's dew a whitening mist, the freezing mixture's frost, the hot beaker's steamed walls inside, at 1x (three frames in a row); an hour on, the dew's drops grown to beads, closer; pictures (LAB_SHOTS) of what the GPU's pass draws.", "steps": [
+	{"to": "menu:experiments", "button": "click"},
+	{"to": "experiment:dew", "button": "click"},
+	{"frames": 20},
+	{"do": {"do": "wait", "seconds": 600}},
+	{"frames": 240, "mark": "settled", "shot": "dew-0-1x"},
+	{"frames": 1, "mark": "settled", "shot": "dew-1-1x-next"},
+	{"frames": 1, "mark": "settled", "shot": "dew-2-1x-next"},
+	{"do": {"do": "wait", "seconds": 3600}},
+	{"frames": 240, "mark": "hour", "shot": "dew-3-hour"},
+	{"to": "item:sweating@0.5,0.7", "frames": 20},
+	{"frames": 8, "zoom": 1.25, "mark": "zoom"},
+	{"frames": 8, "zoom": 1.25, "mark": "zoom"},
+	{"frames": 8, "zoom": 1.25, "mark": "zoom"},
+	{"frames": 8, "zoom": 1.25, "mark": "zoom"},
+	{"rest": true, "frames": 240, "mark": "close", "shot": "dew-4-close"},
+	{"frames": 1, "mark": "close", "shot": "dew-5-close-next"}
+]}

@@ -144,7 +144,9 @@ TEST_CASE("resting: a round flask of ice water rests on a warm beaker of iodine:
 	const lab::glass::Vessel *g = lab::glass::find("round_flask", 250), *gb = lab::glass::find("beaker", 250);
 	const double depth = lab::glass::rests_at(*g, gb->mouth());
 	for (const lab::ItemView::Deposit &d : f->deposits) {
-		CHECK(d.ring <= static_cast<size_t>(std::ceil(depth)) + 1);
+		if (d.species == "iodine") { // (Stage 441: the room's dew is on all of its ice-cold outside)
+			CHECK(d.ring <= static_cast<size_t>(std::ceil(depth)) + 1);
+		}
 	}
 	const double after = iodine_in_all(view);
 	CHECK(after <= before);
@@ -216,8 +218,8 @@ TEST_CASE("resting: the flask of ice water experiment at a person's pace: droppe
 			ui->frame(1.0 / 60.0);
 		}
 	};
-	// the flask's deposit's body (ui_compose.cpp's id "flask/deposit"), a print whose strokes are each their own width
-	const float tag = static_cast<float>(1 + (std::hash<std::string>{}("flask/deposit") % ((1u << 20) - 1)));
+	// the flask's deposit's body (ui_compose.cpp's id "flask/deposit/iodine"), a print whose strokes are each their own width
+	const float tag = static_cast<float>(1 + (std::hash<std::string>{}("flask/deposit/iodine") % ((1u << 20) - 1)));
 	const auto coat = [&](float rect[4]) {
 		const lab::OpticsScene &scene = ui->optics();
 		if (scene.table.empty()) {
@@ -284,7 +286,19 @@ TEST_CASE("resting: the flask of ice water experiment at a person's pace: droppe
 	CHECK(fewer == 0);
 	CHECK(most_new < 10);
 	// the pass as the truth over the coat (a pixel in four each way, at most 150)
-	const lab::OpticsScene &scene = ui->optics();
+	// (Stage 441) the crystals themselves: the room's dew on the cold flask, in front of them, taken out of both. Its drops
+	// are under a pixel here, read as the mist they are on the mean; the area's rays, an eighth of a pixel apart, meet each
+	// drop, which is no truth of that mist (docs/TDD_441_CONDENSATION.md, Open)
+	lab::OpticsScene scene = ui->optics();
+	int dewed = 0;
+	for (int b = 0; b < static_cast<int>(scene.table[0]); ++b) {
+		const size_t at = static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS) * 4, form = at + static_cast<size_t>(L::FORM) * 4;
+		if (scene.table[form] == 4.0f && scene.table[form + 3] < -1.5f) {
+			scene.table[at + static_cast<size_t>(L::RECT) * 4] = -1.0e5f;
+			++dewed;
+		}
+	}
+	CHECK(dewed > 0);
 	int compared = 0, over = 0, covered = 0;
 	for (int y = static_cast<int>(rect[1]); y < static_cast<int>(rect[1] + rect[3]) && compared < 150; y += 4) {
 		for (int x = static_cast<int>(rect[0]); x < static_cast<int>(rect[0] + rect[2]) && compared < 150; x += 4) {
