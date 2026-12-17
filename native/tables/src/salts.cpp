@@ -342,6 +342,23 @@ bool saturate_salts(const Files &files, TableSet &set) {
 	return any;
 }
 
+chem::Kinetics soluble_crystals(const Files &files) {
+	chem::Kinetics out;
+	const json laws = load(files, "estimators.json", "chem-estimators/1");
+	try {
+		const json &k = laws.at("soluble_salt");
+		out.law = chem::Kinetics::Law::Surface;
+		out.prefactor = k.at("prefactor").get<double>();
+		out.activation = k.at("activation_kj").get<double>() * 1e3;
+		out.nucleation = k.at("nucleation").get<double>();
+		out.nucleation_order = k.at("nucleation_order").get<double>();
+		out.dissolves_by_transport = true;
+	} catch (const json::exception &e) {
+		fail(files.where + "estimators.json", e.what());
+	}
+	return out;
+}
+
 void add_precipitations(const Files &files, TableSet &set) {
 	const std::string file = files.where + "reactions.json";
 	const std::vector<int> dissolved = dissolved_ions(set);
@@ -351,17 +368,7 @@ void add_precipitations(const Files &files, TableSet &set) {
 	};
 	chem::Kinetics soluble;
 	if (std::any_of(set.species.begin(), set.species.end(), [](const SpeciesRow &r) { return !r.dissolves.molality.empty(); })) {
-		try {
-			const json k = load(files, "estimators.json", "chem-estimators/1").at("soluble_salt");
-			soluble.law = chem::Kinetics::Law::Surface;
-			soluble.prefactor = k.at("prefactor").get<double>();
-			soluble.activation = k.at("activation_kj").get<double>() * 1e3;
-			soluble.nucleation = k.at("nucleation").get<double>();
-			soluble.nucleation_order = k.at("nucleation_order").get<double>();
-			soluble.dissolves_by_transport = true;
-		} catch (const json::exception &e) {
-			fail(files.where + "estimators.json", e.what());
-		}
+		soluble = soluble_crystals(files);
 	}
 	for (size_t s = 0; s < set.species.size(); ++s) {
 		const SpeciesRow &salt = set.species[s];

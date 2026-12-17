@@ -1,5 +1,7 @@
 #include "phases.hpp"
 
+#include "salts.hpp"
+
 #include "chem/math.hpp"
 #include "chem/thermo.hpp"
 #include "chem/world.hpp"
@@ -328,9 +330,9 @@ void add_phase_changes(const Files &files, TableSet &set) {
 		out[0] = out[0] >= 'a' && out[0] <= 'z' ? static_cast<char>(out[0] - 'a' + 'A') : out[0];
 		return out;
 	};
-	const auto add = [&](int from, int to, const char *ending, chem::Kinetics kinetics, std::string says, std::string explain) {
+	const auto add = [&](int from, int to, const char *ending, chem::Kinetics kinetics, std::string says, std::string explain, int named = -1) {
 		ReactionRow row;
-		row.id = set.species[static_cast<size_t>(from)].id + ending;
+		row.id = set.species[static_cast<size_t>(named < 0 ? from : named)].id + ending;
 		row.terms = { chem::Term{ chem::SpeciesId{ from }, -1 }, chem::Term{ chem::SpeciesId{ to }, 1 } };
 		row.kinetics = kinetics;
 		row.notice_says = std::move(says);
@@ -349,7 +351,37 @@ void add_phase_changes(const Files &files, TableSet &set) {
 		set.reactions_made.push_back(*made);
 		set.reactions.push_back(std::move(row));
 	};
+	// (Stage 563) a substance that stands in water whole (a particle of its own, no charge): its gas goes in and out as it
+	// meets the water, its crystal as a soluble salt's
+	const auto dissolves = [&](int here) {
+		const SpeciesRow &row = set.species[static_cast<size_t>(here)];
+		const int in_water = row.wall || !row.has_thermo ? -1 : sibling(set, row, chem::Phase::Aqueous);
+		if (in_water < 0 || listed(here, in_water)) {
+			return;
+		}
+		const SpeciesRow &to = set.species[static_cast<size_t>(in_water)];
+		if (to.retired || !to.has_thermo || to.charge != 0 || to.ions.size() != 1 || to.ions[0].second != 1) {
+			return;
+		}
+		const std::string name = said(row.id);
+		if (row.phase->phase == chem::Phase::Gas) {
+			chem::Kinetics k;
+			k.law = chem::Kinetics::Law::Equilibrium;
+			add(here, in_water, "_dissolution", k, name + " dissolves, or comes out of the water",
+					Said(row.id) + " goes into water until the water holds as much as the gas over it keeps there (Henry's law), and comes out again where there is less of it in the air. Warm water holds less.");
+		} else {
+			chem::Kinetics k = soluble_crystals(files);
+			k.in = chem::SpeciesId{ here };
+			add(in_water, here, "_crystallization", k, name + " comes out of the water as crystals, or dissolves",
+					Said(row.id) + " dissolves until the water holds as much as it can at that temperature. Whatever takes it up in the water lets more of the crystals dissolve.", here);
+		}
+	};
 	const size_t species = set.species.size();
+	for (size_t s = 0; s < species; ++s) {
+		if (set.species[s].phase->phase == chem::Phase::Gas || set.species[s].phase->phase == chem::Phase::Solid) {
+			dissolves(static_cast<int>(s));
+		}
+	}
 	for (size_t s = 0; s < species; ++s) {
 		const SpeciesRow &row = set.species[s];
 		const chem::Phase phase = row.phase->phase;

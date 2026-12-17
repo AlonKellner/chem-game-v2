@@ -29,6 +29,9 @@ void add_salts(const Files &files, TableSet &set);
 // by the table's own activities. The table is as made of the rows so far (a solid has no part in a solution's activities);
 // false where there is none, and the rows are then as they were. Else the table is to be made again of them
 bool saturate_salts(const Files &files, TableSet &set);
+// (Stage 563) how the crystals of what dissolves well come, grow and go where nothing lists it (estimators.json, "soluble_salt");
+// `in`, the crystal, is the caller's to give
+chem::Kinetics soluble_crystals(const Files &files);
 // the reactions of those that no reaction lists
 void add_precipitations(const Files &files, TableSet &set);
 
