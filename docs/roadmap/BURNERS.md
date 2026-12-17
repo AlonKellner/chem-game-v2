@@ -172,7 +172,8 @@ is brought, and the user approves before they are made again (decision 2). With 
 later: this stage lists methane and its reaction; T-GEN-7 makes them a role. Peer Stage 479 (alum's crucible over
 the burner) lands first.
 
-**T-BURN-4: gas and air apart** (lab, picture, screen; R-BURN-3). A needle valve and an air collar in place of one
+**T-BURN-4: gas and air apart** (lab, picture, screen; R-BURN-3). *Stage 523 (`docs/TDD_523_GAS_AND_AIR.md`): the grid
+is the old ladder and a side either way of it, so no rung solved before was solved again.* A needle valve and an air collar in place of one
 valve: gas sets the flame's size, air its colour and stiffness (§2). The lab's heat by both: a luminous flame
 radiates more and heats less, the hottest zone just over the inner cone's tip. The flame's fields a grid of gas and
 air, read bilinearly, smooth both ways (R-LIQ-8; from T-BURN-0's cache). Two controls by their arrows and typed

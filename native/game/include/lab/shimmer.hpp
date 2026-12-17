@@ -39,8 +39,8 @@ struct Heat {
 };
 // a Bunsen's at its valve: its methane burnt to steam (`table`'s carbon dioxide and steam), less its light and what
 // went into the vessel over it (`vessel_w`)
-Heat bunsen_heat(double valve, const chem::SpeciesTable &table, double vessel_w);
-double bunsen_light(double valve); // (Stage 514) the share of it radiated, by its primary air
+Heat bunsen_heat(flame_field::Point open, const chem::SpeciesTable &table, double vessel_w);
+double bunsen_light(double air); // (Stage 514) the share of it radiated, by its primary air
 
 // What the shader draws a flame's shimmer by, each a length in its drawn box's half widths (so free of the view's
 // scale)

@@ -82,11 +82,11 @@ struct Bunsen {
 	double gas_ml_min = 0.0, least = 0.0, primary_air = 0.0, bore = 0.0, air_per_mol = 0.0, adiabatic_k = 0.0, metered_k = 0.0;
 };
 const Bunsen &bunsen();
-// what it burns at its valve (0: shut): its gas, mol/s, of a burner of `ml_min` wide open, and its primary air's share
+// what it burns at its valve (0: shut) and its collar (Stage 523: its air's opening): its gas, mol/s, of a burner of `ml_min` wide open, and its primary air's share
 struct Gas {
 	double mol_s = 0.0, air = 0.0;
 };
-Gas gas_at(double valve, double ml_min);
+Gas gas_at(double valve, double air, double ml_min);
 // methane's heat burnt to carbon dioxide and steam, J/mol (the table's)
 double methane_j_mol(const chem::SpeciesTable &table);
 // its burnt gas: what it releases and the share of it radiated; the heat it carries a kelvin (its gas's heat over its

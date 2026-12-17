@@ -38,23 +38,23 @@ double refractivity(double kelvin) {
 }
 
 // its light: premixed's share with its primary air wide open, a diffusion flame's with none, between as its air's share
-double bunsen_light(double valve) {
+double bunsen_light(double air) {
 	const Constants &c = constants();
-	return c.radiant_diffusion + (c.radiant_premixed - c.radiant_diffusion) * std::clamp(valve, 0.0, 1.0);
+	return c.radiant_diffusion + (c.radiant_premixed - c.radiant_diffusion) * std::clamp(air, 0.0, 1.0);
 }
 
-Heat bunsen_heat(double valve, const chem::SpeciesTable &table, double vessel_w) {
+Heat bunsen_heat(flame_field::Point open, const chem::SpeciesTable &table, double vessel_w) {
 	Heat h;
-	if (!(valve > 0.0)) {
+	if (!(open.gas > 0.0)) {
 		return h;
 	}
 	// its gas's methane, mol/s: its stream's cold flow (at the solver's air: its valve shut's stream is pure methane at
 	// it), its methane's share of its moles
-	const flame_field::Stream s = flame_field::bunsen(valve), shut = flame_field::bunsen(0.0);
+	const flame_field::Stream s = flame_field::bunsen(open), shut = flame_field::bunsen(0.0);
 	const double area = 3.14159265358979323846 * s.bore_radius_m * s.bore_radius_m;
 	const double mol_s = s.cold_speed_m_s * area * 101325.0 / (8.314462618 * shut.kelvin) * s.fuel * s.molar_mass / shut.molar_mass;
 	h.released_w = mol_s * flame::methane_j_mol(table); // burnt to steam: CH4 + 2 O2 -> CO2 + 2 H2O(g)
-	h.plume_w = std::max(h.released_w * (1.0 - bunsen_light(valve)) - vessel_w, 0.0);
+	h.plume_w = std::max(h.released_w * (1.0 - bunsen_light(open.air)) - vessel_w, 0.0);
 	h.bore_m = 2.0 * s.bore_radius_m;
 	return h;
 }

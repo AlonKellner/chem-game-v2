@@ -360,6 +360,9 @@ std::string Lab::report() const {
 				j["at"] = { item.col, item.row };
 			}
 			j["valve"] = item.valve;
+			if (item.collar >= 0.0) { // (Stage 523)
+				j["collar"] = item.collar;
+			}
 			j["under"] = item.under >= 0 ? json(m.items[static_cast<size_t>(item.under)].id) : json(nullptr);
 			if (item.spirit.on) { // (Stage 124) a spirit burner: its flame and what its bottle holds
 				const ItemView v = m.item_view(item, false, false);

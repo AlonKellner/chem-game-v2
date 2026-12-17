@@ -845,6 +845,9 @@
         "flame_load": {
           "type": "array"
         },
+        "collar": {
+          "type": "string"
+        },
         "retired": {
           "type": "boolean"
         },

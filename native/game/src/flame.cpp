@@ -379,7 +379,7 @@ namespace {
 constexpr double PI_ = 3.14159265358979323846, GAS_R = 8.314462618, ATM = 101325.0;
 }
 
-Gas gas_at(double valve, double ml_min) {
+Gas gas_at(double valve, double air, double ml_min) {
 	Gas g;
 	if (!(valve > 0.0) || !(ml_min > 0.0)) {
 		return g;
@@ -387,7 +387,7 @@ Gas gas_at(double valve, double ml_min) {
 	const Bunsen &b = bunsen();
 	const double open = std::min(valve, 1.0);
 	g.mol_s = ml_min * 1e-6 / 60.0 * (b.least + (1.0 - b.least) * open) * ATM / (GAS_R * b.metered_k);
-	g.air = b.primary_air * open;
+	g.air = b.primary_air * std::clamp(air, 0.0, 1.0);
 	return g;
 }
 

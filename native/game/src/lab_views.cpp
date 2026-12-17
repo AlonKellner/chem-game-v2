@@ -564,6 +564,8 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		v.tube = item.tube;
 	}
 	v.valve = item.valve;
+	v.air = item.air_open(); // (Stage 523)
+	v.collared = item.collar >= 0.0;
 	v.flame_load = item.flame_load; // (Stage 82)
 	v.lamp = item.lamp; // (Stage 85)
 	v.oven = item.oven;
@@ -1141,7 +1143,7 @@ auto Lab::Impl::cloud_into(const Item &x, ItemView &v) const -> void {
 		} else {
 			// methane burnt with the air it takes: CH4 + 2 O2 (+ 7.52 N2) -> CO2 + 2 H2O (+ 7.52 N2)
 			// (Stage 514: as the kernel burned it; a body's, its gas's burning off, what its valve's gas would give)
-			shimmer::Heat heat = shimmer::bunsen_heat(burner.valve, t, vessel_w(burner));
+			shimmer::Heat heat = shimmer::bunsen_heat({ burner.valve, burner.air_open() }, t, vessel_w(burner));
 			if (burner.gas.on && knob_on(burner, knobs::Knob::BurnerGas)) {
 				heat.released_w = released_w(burner.cell);
 				heat.plume_w = heat.released_w > 0.0 ? std::max(edge_w(burner.gas.plume, burner.cell), 0.0) : 0.0; // (shut, what stood in it leaves as it goes out)

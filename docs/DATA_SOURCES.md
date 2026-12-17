@@ -2453,6 +2453,28 @@ power; a wall flux is checked against its flame's own power before it is taken.
 **Design.** The gap from a Bunsen's top to a tripod's gauze, 55 mm; the zone, a millimole of the room's air; the main, a
 thousand moles. What each is for: `docs/TDD_514_BUNSEN_BURNS.md`.
 
+## A Bunsen's air collar (Stage 523)
+
+**A jet draws in the same air a volume of gas however its gas is throttled (measured).** W. M. Berry, I. V. Brumbaugh,
+G. F. Moulton and G. B. Shawn, "Design of Atmospheric Gas Burners", Technologic Papers of the Bureau of Standards No.
+193 (1921), pages 25 to 28, read 2026-12-15 from NIST's scan (nvlpubs.nist.gov; a public work of the United States).
+Over 2 to 6 inches of water's pressure the gas stream's momentum over the mixture's is one number for a burner and an air
+shutter's setting, whatever the gas's pressure, rate or specific gravity: R = 1658.5 X (H d)^1/2 / (Q (r + d)(r + 1)),
+X the area of the burner's ports (sq in), H the pressure (in of water), d the gas's specific gravity, Q the gas (cu
+ft/h), r the air a volume of gas. One orifice passes gas as H^1/2, so r stands as it is throttled: 67.0 cu ft/h at 4
+inches and 47.5 at 2 both draw in 3.00. **Used**: the primary air's share (`primary_air` 0.85 wide open, Stage 313's)
+times the collar's opening, whatever the valve. Held by `measured: a burner's jet draws in the same air a volume of gas
+...`, at their three examples (R 4.08, 4.09, 4.08). Confidence: high for a tap before the orifice, as a Bunsen on its
+hose is turned down; a needle valve that narrows the orifice itself at full pressure draws in more air a volume as it is
+closed (their 47.5 at 4 inches: 3.72), which is not modelled.
+
+*Read and not used*: their Table 12, the air drawn in by an air shutter's open area (138 to 318 cu ft/h over 0.2 to 4.0 sq
+in): it is of one burner, and levels off past 1.4 sq in. So the collar's percent is of the air it lets in, not of its
+holes.
+
+**Design.** The flame's fields off the line where one opening sets both (`field/bunsen/sides`): one side with its gas at
+the ladder's first rung, one with it wide open, at the line's own airs.
+
 ## A flame's fields (Stage 313)
 
 `data/flame.json`'s `field`; the solver in `native/game/src/flame_field.cpp` (run at build time by `chem_flamegen`,

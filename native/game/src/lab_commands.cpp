@@ -63,6 +63,7 @@ const Command COMMANDS[] = {
 	{ "tare", &Lab::Impl::cmd_tare, 0 },
 	{ "flame_test", &Lab::Impl::cmd_flame_test, 0 },
 	{ "valve", &Lab::Impl::cmd_valve, 0 },
+	{ "collar", &Lab::Impl::cmd_collar, 0 },
 	{ "light", &Lab::Impl::cmd_light, 0 },
 	{ "snuff", &Lab::Impl::cmd_light, 0 },
 	{ "stir", &Lab::Impl::cmd_stir, 0 },
@@ -1663,6 +1664,33 @@ bool Lab::Impl::cmd_valve(const json &c, std::string &why) {
 		set_burner(flame);
 	}
 	record(flame.id, "valve", to, "player");
+	return true;
+}
+
+// `collar` (GAME_SPEC §13, The Bunsen burner; Stage 523): a Bunsen's air set apart from its gas, or `to` null: its air
+// with its gas again, as it is until its collar is first turned
+bool Lab::Impl::cmd_collar(const json &c, std::string &why) {
+	int burner = -1;
+	if (!item(c, "burner", Kind::Burner, burner, why)) {
+		return false;
+	}
+	Item &flame = items[static_cast<size_t>(burner)];
+	if (!flame.gas.on) {
+		why = refuse("burner_has_no_collar", "\"{id}\" has no air collar: a Bunsen's alone has", { { "id", flame.id } });
+		return false;
+	}
+	const bool with_gas = c.contains("to") && c.at("to").is_null();
+	const double to = with_gas ? -1.0 : number(c, "to", -1.0);
+	if (!with_gas && !(to >= 0.0 && to <= 1.0)) {
+		why = refuse("collar_set_between_0_1", "a collar is set \"to\" between 0 and 1, or to null: its air with its gas");
+		return false;
+	}
+	if (!boundary(why)) {
+		return false;
+	}
+	flame.collar = to;
+	set_burner(flame);
+	record(flame.id, "collar", flame.air_open(), "player");
 	return true;
 }
 
