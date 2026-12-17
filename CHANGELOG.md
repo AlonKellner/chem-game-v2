@@ -16,6 +16,32 @@
   - `make screenshots` waits for the demo's tutorial's own check (under 0.1 g of its oxide), not a microgram: since Stage 441
     that took nine hours of the lab's, and the script gave up.
 
+## 0.566.3 (2026-12-17, Stage 559; the frames a 120 Hz display misses, counted, and fewer of them)
+
+- `docs/TDD_559_REFRESHES_MISSED.md` (GAME_SPEC §19; R-GPU-5). The lab is as it was: every digest, record and session.
+  - **Played at a 120 Hz display's pace, the 84 experiments run at 119.5 frames a second on the mean**, 80 of them at 118 or
+    more. `make census PACED=1` plays them so and counts the refreshes missed.
+  - **Every frame's scene is prepared for less**, a tenth to a quarter less in the four experiments timed, with the same
+    picture to the bit. In Boiling points of mixtures the processor held up 540 frames of a boil, and holds up 8.
+
+## 0.566.2 (2026-12-17, Stage 560; oil and water shaken: drops that rise, merge and part)
+
+- `docs/TDD_560_DROPS_THAT_PART.md` (GAME_SPEC §6 Drops, §13 Shaken by hand, §20; T-SEP-13 part 1, R-SEP-3, R-SEP-6).
+  - **Oil and water shaken turn cloudy**, and clear in their own time: the drops rise, crowd under the oil and merge. Harder shaking
+    makes smaller drops. Until now two liquids parted at once, whatever shook them. A hard stirring does it too.
+  - **Shaken by hand:** pick a stoppered vessel up and move it quickly up and down, or press S. An open one says it needs a stopper.
+  - **A new experiment, year 1,** `emulsion`: cyclohexane and a blue solution shaken, the boundary between them read on the
+    cylinder's scale each second.
+  - **A new reading,** "+ boundary": the mark the lowest liquid stands clear up to.
+  - A knob, `mixing.parting` (M10), turned off parts two liquids at once, as before.
+  - **The tutorial recorder** proposes a check for a vessel shaken or let be, cloudy or clear.
+  - **Fixed: keys after a prediction.** Once a prediction was made, its field went on taking every key: the clock's `[` and `]` did
+    nothing for the rest of the experiment.
+  - **Fixed: a closed vessel carried by hand left its stopper hanging where it had stood,** and a beaker the tube standing in it.
+    Each is now drawn where its vessel is.
+  - **Fixed: a film of liquid a few thousandths of a millimetre thick in a closed vessel** could be left with no temperature.
+  - **Fixed: the last of an oil drying in an open beaker** could stop the lab, a billionth of a mole from dry.
+
 ## 0.566.1 (2026-12-13, Stage 441; every vapour condenses on a cold wall)
 
 - `docs/TDD_441_CONDENSATION.md` (GAME_SPEC §11 Deposits; T-LIQ-17, R-LIQ-13; the user's choices: held then runs,

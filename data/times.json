@@ -142,6 +142,11 @@
 			"reading_s": 152.5,
 			"minutes": 13
 		},
+		"emulsion": {
+			"screen_s": 86.1,
+			"reading_s": 144.0,
+			"minutes": 4
+		},
 		"ethanol_rises": {
 			"screen_s": 141.0,
 			"reading_s": 213.5,

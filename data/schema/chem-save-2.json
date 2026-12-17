@@ -162,6 +162,17 @@
         "mixed": {
           "type": "integer"
         },
+        "drops": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "drops_sink": {
+          "type": "boolean"
+        },
         "field": {
           "type": "array",
           "items": {
@@ -997,6 +1008,9 @@
           "type": "string"
         },
         "jet_j": {
+          "type": "string"
+        },
+        "shaken": {
           "type": "string"
         },
         "strata": {

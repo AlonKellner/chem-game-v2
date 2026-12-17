@@ -1,5 +1,6 @@
 #pragma once
 
+#include "chem/emulsion.hpp"
 #include "chem/equilibrium.hpp"
 #include "chem/thermo.hpp"
 #include "chem/error.hpp"
@@ -930,5 +931,14 @@ private:
 	mutable uint64_t reach_rounds_ = 0;
 	uint64_t equalized_ = 0, gaps_measured_ = 0;
 };
+
+// (Stage 560, GAME_SPEC §6 "Drops") A cell's liquid as the two that do not mix, the lighter and the denser, and what the laws
+// of their drops ask of them in a field. False where it stands as another number of liquids, or they weigh the same.
+struct DropsIn {
+	emulsion::Pair pair;
+	double light_m3 = 0.0, dense_m3 = 0.0;
+	CellState light, dense;
+};
+bool drops_in(const SpeciesTable &table, const CellState &cell, double kelvin, double field, DropsIn &out);
 
 } // namespace chem

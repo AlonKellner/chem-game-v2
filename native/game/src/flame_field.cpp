@@ -151,6 +151,25 @@ double Field::total(int c) const {
 
 namespace {
 
+// (Stage 559) a list of rungs' box alone, read at a parameter as at_rungs reads its field
+Box box_rungs(const std::vector<Rung> &r, double param) {
+	if (r.empty()) {
+		return {};
+	}
+	size_t hi = 0;
+	while (hi < r.size() && r[hi].param < param) {
+		++hi;
+	}
+	if (hi == 0 || hi == r.size()) {
+		const Rung &e = r[hi == 0 ? 0 : r.size() - 1];
+		const double scale = hi == 0 ? std::clamp(param / e.param, 0.0, 1.0) : 1.0;
+		return { e.half_width_m * scale, e.height_m * scale };
+	}
+	const Rung &a = r[hi - 1], &b = r[hi];
+	const double t = (param - a.param) / (b.param - a.param);
+	return { a.half_width_m + t * (b.half_width_m - a.half_width_m), a.height_m + t * (b.height_m - a.height_m) };
+}
+
 // t of the way from a to b, each by its own share: a + t (b - a) loses a b far dimmer than a (a float's difference), and
 // a cell whose mean was lost while its harmonics were not was drawn at their ratio, a black or cyan speck beside the
 // flame (Stage 523). By shares a mix of lights never under nought is never under nought, each harmonic within twice its mean
@@ -225,10 +244,17 @@ namespace {
 // a burner's field free (`floor` under 0) or under its floor of that number
 const std::vector<Rung> &list_of(const Kind &k, int floor) { return floor < 0 ? k.rungs : k.floors[static_cast<size_t>(floor)]; }
 
-Field at_point(const Kind &k, Point p, int floor) {
+// (Stage 523) the two ladders a flame lies between, at its air: the line alone (`b` none), or `t` of the way from a to b,
+// shrunk by `scale`
+struct Place {
+	const std::vector<Rung> *a = nullptr, *b = nullptr;
+	double air = 0.0, t = 0.0, scale = 1.0;
+};
+
+Place place_of(const Kind &k, Point p, int floor) {
 	const std::vector<Rung> &line = list_of(k, floor);
 	if (p.gas == p.air || k.sides.empty() || line.empty()) {
-		return at_rungs(line, p.air);
+		return { &line, nullptr, p.air };
 	}
 	// (Stage 523) within the airs and gases solved: its air at least the line's first, its gas so too (a flame of less gas
 	// that one shrunk, as the line's under its first rung)
@@ -247,22 +273,45 @@ Field at_point(const Kind &k, Point p, int floor) {
 	}
 	const auto &[from, a] = stops[hi - 1];
 	const auto &[to, b] = stops[hi];
-	Field f = mixed(at_rungs(*a, air), at_rungs(*b, air), std::clamp((toward - from) / (to - from), 0.0, 1.0));
-	const double scale = std::clamp(p.gas / least, 0.0, 1.0);
-	if (scale < 1.0) {
-		f.half_width_m *= scale;
-		f.height_m *= scale;
-		for (float &x : f.soot_under) {
-			x = static_cast<float>(x * scale);
+	return { a, b, air, std::clamp((toward - from) / (to - from), 0.0, 1.0), std::clamp(p.gas / least, 0.0, 1.0) };
+}
+
+Field at_point(const Kind &k, Point p, int floor) {
+	const Place l = place_of(k, p, floor);
+	if (l.b == nullptr) {
+		return at_rungs(*l.a, l.air);
+	}
+	Field f = mixed(at_rungs(*l.a, l.air), at_rungs(*l.b, l.air), l.t);
+	if (l.scale < 1.0) {
+		f.half_width_m *= l.scale;
+		f.height_m *= l.scale;
+		for (float &x : f.soot_under) { // (Stage 538)
+			x = static_cast<float>(x * l.scale);
 		}
 		for (float &x : f.grid) {
-			x = static_cast<float>(x * scale);
+			x = static_cast<float>(x * l.scale);
 		}
 		for (auto &g : f.wave) {
 			for (float &x : g) {
-				x = static_cast<float>(x * scale);
+				x = static_cast<float>(x * l.scale);
 			}
 		}
+	}
+	return f;
+}
+
+// (Stage 559) at_point's box alone
+Box box_point(const Kind &k, Point p, int floor) {
+	const Place l = place_of(k, p, floor);
+	const Box a = box_rungs(*l.a, l.air);
+	if (l.b == nullptr) {
+		return a;
+	}
+	const Box b = box_rungs(*l.b, l.air);
+	Box f{ a.half_width_m + l.t * (b.half_width_m - a.half_width_m), a.height_m + l.t * (b.height_m - a.height_m) };
+	if (l.scale < 1.0) {
+		f.half_width_m *= l.scale;
+		f.height_m *= l.scale;
 	}
 	return f;
 }
@@ -326,6 +375,27 @@ double soot_under(Point p, double gap_m, double along_m) {
 	return (1.0 - t) * of->held[i] + t * of->held[i + 1];
 }
 
+Box box_at(const Kind &k, Point p, double gap_m) {
+	const Box free = box_point(k, p, -1);
+	if (!(gap_m > 0.0) || k.floors.empty() || k.floors.size() != k.floor_shares.size() || !(free.height_m > 0.0)) {
+		return free;
+	}
+	const double share = gap_m / free.height_m;
+	if (share >= 1.0) {
+		return free;
+	}
+	double upper = 1.0, above = free.half_width_m;
+	for (size_t n = 0; n < k.floors.size(); ++n) {
+		const double lower = k.floor_shares[n], below = box_point(k, p, static_cast<int>(n)).half_width_m;
+		if (share >= lower) {
+			const double t = (upper - share) / (upper - lower);
+			return { above + t * (below - above), gap_m };
+		}
+		upper = lower;
+		above = below;
+	}
+	return { above, gap_m };
+}
 
 Field Field::at_phase(double cycles, double span) const {
 	Field f = *this;

@@ -864,11 +864,11 @@ float bubbles_seen(int body, float x, float y, float chord_cm, float held) {
 				if (!(amount > 0.0)) {
 					continue;
 				}
-				up = (y - form.z) * form.y;
+				up = flocs.z < 0.0 ? z : (y - form.z) * form.y; // (Stage 560: a lighter liquid's drops rise, born at its floor)
 				end_cm = (rect.y + rect.w - scene_vec(at + 5).z / form.y - form.z) * form.y;
 				number = flocs.x;
 				t = shifted / FLOC_SLOW;
-				size_rise = vec2(flocs.y, flocs.z * FLOC_SLOW);
+				size_rise = vec2(flocs.y, abs(flocs.z) * FLOC_SLOW);
 			} else if (source == 0) {
 				if (!(b.y > 0.0 && z < b.y && b.x > 0.0)) {
 					continue;

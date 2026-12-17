@@ -61,8 +61,9 @@ inline constexpr const char *PROCESS_NAMES[PROCESS_PARTS] = { "reaction", "heat"
 // (Stage 444) Sedimentation (a column's top): no field pulls on what is dissolved nor on a mixture's liquids, each moving
 // down its activity alone (the knob M9)
 // (Stage 509) Sizes: a solid keeps one size, the mean of all its grains (the knob K7)
-enum class Ideal : uint8_t { Transport = 0, Barrier = 1, Secondary = 2, Bubbling = 3, Mixed = 4, Diffusion = 5, Concentrations = 6, Kohlrausch = 7, Level = 8, Sedimentation = 9, Sizes = 10 };
-inline constexpr size_t IDEALS = 11;
+// (Stage 560) Parting: two liquids that do not mix part at once, whatever shook them (the knob M10)
+enum class Ideal : uint8_t { Transport = 0, Barrier = 1, Secondary = 2, Bubbling = 3, Mixed = 4, Diffusion = 5, Concentrations = 6, Kohlrausch = 7, Level = 8, Sedimentation = 9, Sizes = 10, Parting = 11 };
+inline constexpr size_t IDEALS = 12;
 inline constexpr uint16_t ideal_bit(Ideal i) { return static_cast<uint16_t>(1u << static_cast<unsigned>(i)); }
 inline constexpr uint16_t ALL_IDEALS = (1u << IDEALS) - 1u;
 inline constexpr const char *IDEAL_NAMES[IDEALS] = { "transport", "barrier", "secondary", "bubbling", "mixed", "diffusion", "concentrations", "kohlrausch", "level", "sedimentation", "sizes" };
@@ -363,6 +364,12 @@ struct CellMeta {
 	// World::set_field; saved, not digested (the step reads none of it)
 	int64_t field_since = 0, held_ticks = 0;
 	double held_field = 0.0, held_gradient = 0.0, held_age = 0.0;
+	// (Stage 560, GAME_SPEC §6 "Drops") A column's top: the drops of its emulsion, the layer that holds two liquids. `drop`:
+	// their size as the stirring left them, m (nought: none, two liquids part at once); `drops`: their share of it then;
+	// `grown`: their size where they pack and merge, m; `drops_sink`: they are the denser liquid's. State, kept by the
+	// simulation (Simulation::stratify)
+	double drop = 0.0, drops = 0.0, grown = 0.0;
+	bool drops_sink = false;
 	double column_volume = 0.0, column_area = 0.0;
 	double column_rise = 0.0;
 	std::vector<double> column_shape;
@@ -822,6 +829,7 @@ public:
 		Builder &set_boundary(CellId cell, bool frozen, bool retired);
 		Builder &set_off(CellId cell, uint16_t off); // (Stage 266: the step's parts held off in it, CellMeta::off)
 		Builder &set_head(CellId layer, double pa); // (Stage 428: a save's layer's head, CellMeta::head)
+		Builder &set_drops(CellId top, double drop, double share, double grown, bool sink); // (Stage 560: CellMeta::drop)
 		Builder &set_mixed(CellId top, int64_t ticks); // (Stage 444: a save's column's mixing, CellMeta::mixed_ticks)
 		// (Stage 474: a save's column's field history: the field it is in, CellMeta::field_since and its held field)
 		Builder &set_held(CellId top, double now, double now_gradient, int64_t field_since, double field, double gradient, double age, int64_t ticks);
@@ -1153,6 +1161,8 @@ public:
 	// (Stage 444) When a column was last mixed (CellMeta::mixed_ticks), on its top: the simulation's own (a meta of no rate: no
 	// revision moves)
 	Refusal set_mixed(CellId top, int64_t ticks);
+	// (Stage 560) A column's drops (CellMeta::drop), on its top: the simulation's own; refused (BadValue) out of range
+	Refusal set_drops(CellId top, double drop, double share, double grown, bool sink);
 	bool ideal(Ideal i, CellId cell) const { return (meta_[static_cast<size_t>(cell.index)].ideal & ideal_bit(i)) != 0; }
 	Refusal set_edge_off(EdgeId edge, uint16_t off);
 	// a part held off in the cell, or along the edge (its own bits or either end's)

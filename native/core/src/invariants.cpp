@@ -2116,6 +2116,25 @@ Violations check_SD2(const SpeciesTable &, const StepTrace &trace) {
 	return out;
 }
 
+Violations check_EM1(const SpeciesTable &, const StepTrace &trace) {
+	Violations out;
+	for (size_t c = 0; c < trace.meta.size() && out.size() < MAX_MESSAGES; ++c) {
+		const CellMeta &m = trace.meta[c];
+		const bool none = m.drop == 0.0 && m.drops == 0.0 && m.grown == 0.0;
+		if (none) {
+			continue;
+		}
+		if (!(m.drop > 0.0) || !(m.drop <= 1.0) || !(m.drops > 0.0) || !(m.drops < 1.0) || (m.grown != 0.0 && !(m.grown >= m.drop)) || m.layer || !(m.column_area > 0.0) ||
+				(m.ideal & ideal_bit(Ideal::Parting)) != 0) {
+			char buffer[240];
+			std::snprintf(buffer, sizeof buffer, "EM1: step %lld: cell %lld's drops are none: %.9g m, %.9g of their layer, packed %.9g m%s", static_cast<long long>(trace.step),
+					static_cast<long long>(c), m.drop, m.drops, m.grown, m.layer ? " (a layer)" : "");
+			out.push_back(buffer);
+		}
+	}
+	return out;
+}
+
 Violations check_SD3(const SpeciesTable &, const StepTrace &trace) {
 	Violations out;
 	for (size_t c = 0; c < trace.meta.size() && out.size() < MAX_MESSAGES; ++c) {
@@ -3213,7 +3232,7 @@ Violations check_all(const SpeciesTable &table, const StepTrace &trace, std::spa
 			out.insert(out.end(), v.begin(), v.end());
 		}
 	}
-	for (const auto check : { check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_X3, check_X4, check_S1, check_V1, check_V3, check_V4, check_L1, check_L2, check_E1, check_N1, check_W1, check_W2, check_P2, check_P3, check_F1, check_Z1, check_SD2, check_SD3, check_Y1, check_U1, check_J1, check_J2, check_J3, check_J4, check_K0, check_WD1, check_BF1, check_BF2 }) {
+	for (const auto check : { check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_X3, check_X4, check_S1, check_V1, check_V3, check_V4, check_L1, check_L2, check_E1, check_N1, check_W1, check_W2, check_P2, check_P3, check_F1, check_Z1, check_SD2, check_EM1, check_SD3, check_Y1, check_U1, check_J1, check_J2, check_J3, check_J4, check_K0, check_WD1, check_BF1, check_BF2 }) {
 		Violations v = check(table, trace);
 		out.insert(out.end(), v.begin(), v.end());
 	}

@@ -288,6 +288,22 @@ World::Builder &World::Builder::set_head(CellId layer, double pa) {
 	return *this;
 }
 
+// (Stage 560) a size past a metre or a share past the whole is no drops'
+static bool good_drops(double drop, double share, double grown) {
+	return drop == 0.0 ? share == 0.0 && grown == 0.0 : drop > 0.0 && drop <= 1.0 && share > 0.0 && share < 1.0 && grown >= 0.0 && grown <= 1.0;
+}
+
+World::Builder &World::Builder::set_drops(CellId top, double drop, double share, double grown, bool sink) {
+	if (top.index >= 0 && static_cast<size_t>(top.index) < meta_.size() && good_drops(drop, share, grown)) {
+		CellMeta &m = meta_[static_cast<size_t>(top.index)];
+		m.drop = drop;
+		m.drops = share;
+		m.grown = grown;
+		m.drops_sink = sink;
+	}
+	return *this;
+}
+
 World::Builder &World::Builder::set_mixed(CellId top, int64_t ticks) {
 	if (top.index >= 0 && static_cast<size_t>(top.index) < meta_.size()) {
 		meta_[static_cast<size_t>(top.index)].mixed_ticks = ticks;
@@ -1003,6 +1019,21 @@ Refusal World::set_head(CellId layer, double pa) {
 		m.head = pa;
 		touch(static_cast<size_t>(layer.index));
 	}
+	return Refusal::None;
+}
+
+Refusal World::set_drops(CellId top, double drop, double share, double grown, bool sink) {
+	if (!known(top)) {
+		return Refusal::UnknownCell;
+	}
+	if (!good_drops(drop, share, grown)) {
+		return Refusal::BadValue;
+	}
+	CellMeta &m = meta_[static_cast<size_t>(top.index)];
+	m.drop = drop;
+	m.drops = share;
+	m.grown = grown;
+	m.drops_sink = sink;
 	return Refusal::None;
 }
 
