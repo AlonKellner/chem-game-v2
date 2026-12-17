@@ -351,6 +351,71 @@ TEST_CASE("a solution dried out: the film alum's liquor leaves on its beaker, in
 	CHECK(amount(potassium_ion) + 2.0 * amount(potassium_sulfate) + amount(potassium_bisulfate) == doctest::Approx(k));
 }
 
+namespace {
+
+// (Stage 555) a cell of alum's play as it dries on its suction (chem_tool pace alum), in quanta, open to a still room
+Simulation drying(std::initializer_list<std::pair<SpeciesId, int64_t>> holds, double kelvin, int64_t alum_grains) {
+	using namespace builtin;
+	World::Builder b(builtin_species());
+	const CellId cell = b.add_cell("film");
+	const CellId bath = b.add_reservoir("bath", kelvin);
+	b.add_edge(cell, bath, PHASES_NONE, 1e6);
+	for (const auto &[species, quanta] : holds) {
+		b.set_amount(cell, species, Amount{ quanta });
+	}
+	if (alum_grains > 0) {
+		b.set_particles(cell, potassium_alum, alum_grains);
+	}
+	b.set_temperature(cell, kelvin);
+	std::string why;
+	auto world = b.build(&why);
+	REQUIRE_MESSAGE(world.has_value(), why);
+	return Simulation(std::move(*world), std::vector<Reaction>(builtin_reactions().begin(), builtin_reactions().end()));
+}
+
+} // namespace
+
+TEST_CASE("a film that goes round: where the dry solve gives back what the solve took, to the quantum, a step goes round once, not eight times (Stage 555)") {
+	// what the second wash leaves on the beaker, 9 ug of water at the activity model's edge: a hydrogen sulfate ion split
+	// by the solve and joined again by the dry one, 17 solves a step and 90,000 steps
+	using namespace builtin;
+	Simulation sim = drying({ { water, 525351 }, { hydrogen_ion, 462 }, { sulfate_ion, 94 }, { hydrogen_sulfate_ion, 103842 }, { potassium_ion, 18408 }, { aluminium_ion, 28386 }, { aluminium_hydroxo_ion, 1 },
+									{ potassium_sulfate, 73573 }, { ethanol, 3 }, { ethanol_vapour, 994497 }, { carbon_dioxide, 5701068 }, { hydrogen, 379683 }, { steam, 142619049 }, { nitrogen, 10720819912 }, { oxygen, 2849837890 } },
+			293.455, 0);
+	uint64_t most = 0;
+	for (int step = 1; step <= 600; ++step) {
+		const uint64_t before = sim.solved();
+		const StepTrace trace = sim.step();
+		const Violations v = check_all(builtin_species(), trace, sim.equilibria());
+		REQUIRE_MESSAGE(v.empty(), (v.empty() ? std::string() : v.front()));
+		most = std::max(most, sim.solved() - before);
+	}
+	MESSAGE("the solves of a step, at most: " << most);
+	CHECK(most <= 3);
+	CHECK(sim.unsolved() == 0);
+}
+
+TEST_CASE("a crystal in its drying film asks how far it dissolves by a little of it first: not by all of it, at a temperature no film has (Stage 555)") {
+	// the crystals on their suction: 14 mmol of alum, its film's aluminium ion at nought by its rounding. All of the alum
+	// dissolved stands at 240 K, or 2,700: 250 rounds a step given up on, or eight solves, each answered with nothing
+	using namespace builtin;
+	Simulation sim = drying({ { water, 47761754360 }, { hydrogen_ion, 99849567 }, { sulfate_ion, 1371017 }, { hydrogen_sulfate_ion, 213517220 }, { potassium_ion, 116409403 }, { aluminium_hydroxo_ion, 142 },
+									{ ethanol, 25520852278 }, { potassium_alum, 14433953423 }, { potassium_sulfate, 657641742 }, { steam, 15715692 }, { ethanol_vapour, 27378155 }, { nitrogen, 1459829069 }, { oxygen, 388055691 } },
+			293.15, 100000);
+	const int64_t began = sim.world().snapshot_cell(CellId{ 0 }).amount[static_cast<size_t>(potassium_alum.index)];
+	constexpr int STEPS = 200;
+	for (int step = 1; step <= STEPS; ++step) {
+		const StepTrace trace = sim.step();
+		const Violations v = check_all(builtin_species(), trace, sim.equilibria());
+		REQUIRE_MESSAGE(v.empty(), (v.empty() ? std::string() : v.front()));
+	}
+	const int64_t left = sim.world().snapshot_cell(CellId{ 0 }).amount[static_cast<size_t>(potassium_alum.index)];
+	MESSAGE("rounds a step: " << static_cast<double>(sim.reach_rounds()) / STEPS << ", of the alum " << began - left << " quanta gone of " << began);
+	CHECK(sim.reach_rounds() > 0); // (it is asked)
+	CHECK(static_cast<double>(sim.reach_rounds()) / STEPS < 40.0);
+	CHECK(static_cast<double>(began - left) < 1e-3 * static_cast<double>(began));
+}
+
 TEST_CASE("a crystal dissolving into a solution that takes its ion on as it comes: basic copper sulfate goes into ammonia as the ammine, and into water hardly at all (Stage 256)") {
 	// 8.4 umol of brochantite in a billion grains (35 mg: what the ammine salt's drying leaves) in 100 mL of 1 M ammonia at
 	// 20 C. Its free copper ion's balance is some 1e-14 mol/L, under a quantum in the flask: one quantum of the crystal
