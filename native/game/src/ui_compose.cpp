@@ -723,9 +723,12 @@ auto Ui::Impl::compose() -> void {
 							at.cos_turn = chem::portable::cos(a);
 							at.sin_turn = chem::portable::sin(a);
 							coat.strokes.clear();
-							if (std::vector<float> now = coat::block(t, coat::Placed{}); coat::told_apart(coat.coat_held, now, px_cm * static_cast<double>(vw.scale))) {
-								coat.coat_held = std::move(now); // (Stage 518: else it is drawn as it was)
-							}
+							// (Stage 441) its liquid's edge is its vessel's surface as drawn (optics_compose writes it): none of its own
+							const bool over = above > 0.0 && !body.flipped && body.angle == 0.0f;
+							coat.over = over ? (body.named != nullptr ? std::string(body.named) : v.id) : std::string();
+							std::vector<float> now = coat::block(t, coat::Placed{});
+							now[coat::EDGE] = over ? coat::EDGE_OVER : now[coat::EDGE];
+							coat.coat_held = coat::held(coat.coat_held, std::move(now), px_cm * static_cast<double>(vw.scale)); // (Stage 518: each ring drawn as it was until it can be told from that)
 							coat.coat = coat.coat_held;
 							coat::place_block(coat.coat, at);
 							// its box: the face's, as the screen turns it
@@ -757,7 +760,11 @@ auto Ui::Impl::compose() -> void {
 							std::vector<float> seen = coat.coat_held;
 							coat::place_block(seen, stood);
 							coat.look = std::hash<std::string_view>{}(std::string_view(reinterpret_cast<const char *>(seen.data()), seen.size() * sizeof(float))) | 1u;
+							if (over) {
+								coat.coat[coat::EDGE] = static_cast<float>(above); // (the flat mode's)
+							}
 						} else {
+							coat.over.clear();
 							coat.coat.clear();
 							box = place_print(coat, print::deposit(*g, walls::rings_of(*g), coats, print::seed_of(v.id)), static_cast<double>(r.h) / g->height);
 						}

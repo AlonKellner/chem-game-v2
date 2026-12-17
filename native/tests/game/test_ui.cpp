@@ -1168,11 +1168,21 @@ TEST_CASE("ui: a person makes a controller, lets it sense the flask, holds it at
 		p.ui->frame(1.0 / 60.0);
 	}
 	CHECK(p.item("controller1").part.tuned);
-	const double t = p.item("flask").celsius;
-	MESSAGE("the flask held at " << t << " C; the controller's level " << p.item("controller1").part.level);
 	// (Stage 514: 60 C takes 7 W and a Bunsen's least flame is many times that, so it is opened and shut: the water
-	// swings by 0.4 C in steps of a second and 1.5 C in steps of ten, at 600x)
-	CHECK(std::fabs(t - 60.0) < 2.0);
+	// swings by 0.4 C in steps of a second and 1.5 C in steps of ten, at 600x. Stage 441: its steam condenses on its upper
+	// wall, 53 C where it was 33, and it cools twice as fast: 59.7 to 62.2 C in steps of ten, 60.7 in the mean as before.
+	// So what it is held at is read over a hundred minutes more, and not at one moment of the swing: the user's, 2026-12-17)
+	constexpr int WATCHED = 60 * 10;
+	double sum = 0.0, off = 0.0;
+	for (int frame = 0; frame < WATCHED; ++frame) {
+		p.ui->frame(1.0 / 60.0);
+		const double t = p.item("flask").celsius;
+		sum += t;
+		off = std::max(off, std::fabs(t - 60.0));
+	}
+	MESSAGE("the flask held at " << sum / WATCHED << " C in the mean, at most " << off << " C off; the controller's level " << p.item("controller1").part.level);
+	CHECK(std::fabs(sum / WATCHED - 60.0) < 1.0);
+	CHECK(off < 2.5);
 	well_formed(p.ui->draw());
 }
 

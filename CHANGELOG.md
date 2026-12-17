@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-13, Stage 441; every vapour condenses on a cold wall)
+## 0.566.1 (2026-12-13, Stage 441; every vapour condenses on a cold wall)
 
 - `docs/TDD_441_CONDENSATION.md` (GAME_SPEC §11 Deposits; T-LIQ-17, R-LIQ-13; the user's choices: held then runs,
   every one by its phase, the room too, beads growing from mist).
@@ -31,6 +31,22 @@
     solubility curve's last beaker is heated with its micro-burner wide open.
   - Records: the pressure session's stoppered flask cools to 70 C in 779 s (1306 s): its steam condenses on its
     walls. The demo's flask keeps 0.7 g more water; its distillate is 0.5 g more.
+
+## 0.566.0 (2026-12-17, Stage 566; the keyboard plays speed up their long waits)
+
+- `docs/TDD_566_KEYS_WAIT_FASTER.md` (GAME_SPEC §13, an experiment verified by keys). Nothing in the game changes. The test
+  that plays each experiment by keyboard speeds the clock up in a long wait, as a person would: the solubility play passed
+  main's sanitizer limit of 15 minutes since Stage 514.
+
+## 0.564.0 (2026-12-17, Stage 564; the slow single frames of a close view)
+
+- `docs/TDD_564_SLIGHT_MOVES.md` (GAME_SPEC §12.3, §18 O43, O49; T-REN-ZOOM-14, R-GPU-5). The lab is as it was: every digest,
+  record and session.
+  - **The divider's column seen six times closer takes 7.4 ms a frame from 12**, its worst frame 9 from 21. The worst frame of fizz is
+    16 ms from 29, of Charles's flask 14 from 17.
+  - A liquid that bends light a little more or less than it did is taken up by the screen in turns, never more than a pixel from what
+    is there (four in a thin front between two liquids).
+  - A liquid whose colour alone changes has no ray traced again.
 
 ## 0.561.2 (2026-12-17, Stage 553; a close view of what fizzes, boils or dries)
 

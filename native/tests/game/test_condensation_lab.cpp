@@ -165,6 +165,56 @@ TEST_CASE("measured: the hold of a liquid's dew on glass: Beysens's coverage, ca
 	CHECK(std::fabs(lab::walls::dew_radius_m(hold, c) - 1.0e-3) < 0.05e-3);
 }
 
+TEST_CASE("condensation: a growing coat is drawn ring by ring, each as it was until it can be told from that, and says between which heights it changed (Stage 441)") {
+	constexpr size_t HEAD = static_cast<size_t>(lab::coat::HEAD_VECS) * 4, RING = static_cast<size_t>(lab::coat::RING_VECS) * 4;
+	constexpr double PX_CM = 60.0;
+	const lab::glass::Vessel *g = lab::glass::find("beaker", 250);
+	REQUIRE(g != nullptr);
+	const std::vector<float> was = dew_block(*g, 20.0e-4, PX_CM, false); // (its drops over half a pixel)
+	REQUIRE(was.size() >= HEAD + 4 * RING);
+	REQUIRE(static_cast<double>(was[HEAD + 4]) * PX_CM > lab::coat::MIST_PX);
+	const size_t at = HEAD + 2 * RING;
+	// a ten-thousandth more on every ring: none is drawn anew, however the rest goes
+	std::vector<float> now = was;
+	for (size_t k = HEAD; k < now.size(); k += RING) {
+		now[k + 4] *= 1.0001f;
+		now[k + 6] *= 0.9999f;
+	}
+	CHECK(lab::coat::held(was, now, PX_CM) == was);
+	// and one ring's drops grown half as large again: that ring alone, and the heights its drops reach
+	now[at + 4] = was[at + 4] * 1.5f;
+	const std::vector<float> drawn = lab::coat::held(was, now, PX_CM);
+	for (size_t k = 0; k < was.size(); ++k) {
+		CHECK(drawn[k] == (k >= at && k < at + RING ? now[k] : was[k]));
+	}
+	double from = 0.0, to = 0.0;
+	REQUIRE(lab::coat::changed(was, drawn, from, to));
+	const auto middle = [&](size_t ring) { return 0.5 * (static_cast<double>(was[HEAD + ring * RING]) + static_cast<double>(was[HEAD + ring * RING + 1])); };
+	CHECK(from < middle(1)); // (what lies between two rings' middles is of both)
+	CHECK(to > middle(3));
+	CHECK(from > middle(0));
+	CHECK_FALSE(lab::coat::changed(was, was, from, to));
+	// a mist, its drops under half a pixel, is seen by the light through it alone: more of the glass covered by drops that
+	// stop less each is the same mist; more light stopped is not
+	std::vector<float> mist = was;
+	for (size_t k = HEAD; k < mist.size(); k += RING) {
+		mist[k + 4] = 0.005f;
+		mist[k + 5] = 0.50f;
+		mist[k + 6] = 0.20f;
+	}
+	std::vector<float> same = mist;
+	same[at + 4] = 0.006f;
+	same[at + 5] = 0.60f;
+	same[at + 6] = 0.50f * 0.20f / 0.60f;
+	CHECK(lab::coat::held(mist, same, PX_CM) == mist);
+	same[at + 6] = 0.25f;
+	CHECK(lab::coat::held(mist, same, PX_CM) != mist);
+	// turned, or stood elsewhere, it says nothing of where: all of it changed
+	std::vector<float> moved = drawn;
+	moved[4] += 1.0f;
+	CHECK_FALSE(lab::coat::changed(was, moved, from, to));
+}
+
 TEST_CASE("condensation: a beaker of ice water in the room's humid air takes dew on its outside, as the analogy has it, from the room's air; none inside (Stage 441)") {
 	auto l = open(bench(R"({"ice": {"g": 60}, "water": {"g": 60}})", 0.0));
 	const auto air_steam = [&] {
