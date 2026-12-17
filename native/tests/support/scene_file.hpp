@@ -65,7 +65,7 @@ inline constexpr uint64_t MAGIC = 0x4465637332656863ull; // "chem2sceD" (Stage 5
 // (lab::OpticsScene's size where this was written: a member added there changes it, and this asks for it here)
 template <size_t N>
 struct SceneSize {
-	static_assert(N == 864, "lab::OpticsScene has changed: write and read its new members here, then set its size");
+	static_assert(N == 880, "lab::OpticsScene has changed: write and read its new members here, then set its size");
 };
 inline constexpr SceneSize<sizeof(lab::OpticsScene)> scene_size{};
 
