@@ -119,6 +119,9 @@ the user before a record is made again.
 - **First crystals went with the water's mass,** next to none in a nearly dry film. They go with the dissolved matter's where that is more.
 - **In water, heaped and stirred:** potassium iodide to 8.59 mol/kg at 19.7 °C (8.67 measured at 20), sodium nitrate to 10.1 at
   19.1 °C (10.3 at 20), ammonium nitrate cooling its water from 25 °C to 2.
+- **The settlings' corpus** was harvested again as Stage 427's was (`tools/corpus.py --to ammine=21`, the plays on the runners, the
+  sample selected here): 1,534 lines from 82 experiments, 1,373 open. The solver answers 1,360 of them, 901 within 2 quanta
+  (66.3 %, 65.0 % before); of the 13 it does not, none holds a species of this stage.
 
 ## Open
 
@@ -134,6 +137,8 @@ the user before a record is made again.
 - **The solver gives up on a trace of acid under much gas** (as before this stage): 4,000 or 40,000 quanta of water as 10 mol/kg
   sulfuric acid, under 1.4e10 of air, "no rest in 64 rounds"; with a thousandth of the air, or a hundred times the film, it
   settles in some 13 to 20. The step's own rounds answer there. Films that small are left out of the drying above.
+- **With the solver off, hardness stops before its end point** (P1): the step's own settling, which answers only where the solver
+  fails, runs out of rounds on magnesium shared by its hydroxide, its dye and EDTA. In play the solver settles that flask.
 - **Calcium's hydroxo ion, CaOH⁺, is left out** (log K −12.7): limewater is listed without it.
 - **Chlorides 10 to 17 % off at their hot ends** (calcium, magnesium, strontium, cobalt).
 
