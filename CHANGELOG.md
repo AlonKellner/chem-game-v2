@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-17, Stage 553; a close view of what fizzes, boils or dries)
+
+- `docs/TDD_553_A_LEVEL_THAT_MOVES.md` (GAME_SPEC §12.3, §18 O43, O48; T-REN-ZOOM-13, R-GPU-5). The lab is as it was: every digest,
+  record and session.
+  - **A vessel that changes at every step takes less of the GPU seen close**: at 6x fizz 18 ms from 25, Charles's flask 10 from 21, the
+    mountain's 19 from 24, the divider 20 from 25; at 2.4x fizz 11 from 17, the mountain's 7 from 14 (the governor off).
+  - A level that creeps colours again only the pixels whose rays cross the rows it moved over.
+  - A hot wall's glow, how far up bubbles last and a column's colours running into each other are drawn anew once the change could be seen.
+
 ## 0.552.5 (2026-12-15, Stage 514; a Bunsen burns its gas)
 
 - `docs/TDD_514_BUNSEN_BURNS.md` (T-BURN-3, R-BURN-2; GAME_SPEC §7 "A gas burner's flame", §13 "The Bunsen burner", H11,
