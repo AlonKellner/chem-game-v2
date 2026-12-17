@@ -892,8 +892,8 @@ int64_t Simulation::settled_reach(CellId cell, const Reaction &reaction, bool fo
 		return 0;
 	}
 	constexpr int TRIES = 8; // the rate's step, and down by eighths to a two-millionth of it
-	int64_t take = size;
-	for (int i = 0; i < TRIES && take > 0; ++i, take /= 8) {
+	enum class Held { Yes, No, Unsolved };
+	const auto holds = [&](int64_t take) {
 		CellState trial = state;
 		bool whole = true;
 		for (const Term &t : reaction.terms()) {
@@ -902,11 +902,12 @@ int64_t Simulation::settled_reach(CellId cell, const Reaction &reaction, bool fo
 			whole = whole && n >= 0;
 		}
 		if (!whole) {
-			continue;
+			return Held::No;
 		}
 		const Settling settling = solver_.settle(table, trial, &meta);
+		reach_rounds_ += static_cast<uint64_t>(settling.solve.rounds);
 		if (!settling.solved) {
-			return 0;
+			return Held::Unsolved;
 		}
 		const CellState &after = settling.moved ? settling.after : trial;
 		// its affinity left in its direction, and the cell's entropy at its energy risen: a boundless affinity is no
@@ -915,14 +916,30 @@ int64_t Simulation::settled_reach(CellId cell, const Reaction &reaction, bool fo
 		const AffinityProbe probe(table, after, reaction.terms(), &meta);
 		double a = 0.0;
 		if (!probe.at(0.0, a) || a != a || (a != 0.0 && (a > 0.0) != forward)) {
-			continue;
+			return Held::No;
 		}
 		const double gained = entropy(table, after, thermal_state(table, after, &meta).temperature, &meta) - before;
-		if (gained > 0.0) {
-			return take;
+		return gained > 0.0 ? Held::Yes : Held::No;
+	};
+	// (Stage 555) The least of them first. The settled cell's entropy is concave in what is taken, and no less at nothing
+	// than the cell's as it stands: where a little of it raises none, or turns the affinity, more of it does neither. The
+	// most asked of a drying film is all of its crystal, dissolved at 240 K or at 2,700, which the solve took its every
+	// round to give up on (alum on its suction: 21,000 such askings, each answered with nothing)
+	int64_t least = size;
+	for (int i = 1; i < TRIES && least / 8 > 0; ++i) {
+		least /= 8;
+	}
+	const Held at_least = least > 0 ? holds(least) : Held::No;
+	if (at_least == Held::No) {
+		return 0;
+	}
+	for (int64_t take = size; take > least; take /= 8) {
+		const Held held = holds(take);
+		if (held != Held::No) {
+			return held == Held::Yes ? take : 0;
 		}
 	}
-	return 0;
+	return at_least == Held::Yes ? least : 0;
 }
 
 // (Stage 463, GAME_SPEC §7) A rated reaction that used up a species of its cell took all of it, and asked more: where a
@@ -3406,6 +3423,10 @@ bool Simulation::project(CellId cell) {
 			moved = dry();
 			bool answered = true;
 			for (int pass = 0; pass < DRY_PASSES; ++pass) {
+				std::optional<CellState> met_at; // the cell as this pass met it, where a dry solve may follow
+				if (!dry_rated_.empty()) {
+					met_at = state;
+				}
 				const Settling settling = solver_.settle(table, state, &m);
 				if (!settling.solved) {
 					++unsolved_;
@@ -3422,6 +3443,12 @@ bool Simulation::project(CellId cell) {
 				moved = moved || crystallized;
 				if (!crystallized) {
 					rest = true; // at its balance, and nothing at the edge to crystallize
+					break;
+				}
+				// (Stage 555) the dry solve gave back what the solve took, to the quantum (a film of micrograms, a hydrogen
+				// sulfate ion to and fro): every pass left would do the same, the last of them ending with the solve's
+				if (took && met_at && *met_at == state) {
+					take(settling, nullptr);
 					break;
 				}
 			}
