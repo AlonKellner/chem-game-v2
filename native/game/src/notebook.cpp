@@ -95,7 +95,12 @@ std::optional<double> reading(const LabView &view, const Quantity &q, bool &inst
 	if (q.what == "front_mm" || q.what == "spread_mm") {
 		return measure(view, q); // (Stage 546) read of an analytical ultracentrifuge's scan
 	}
-	if (q.what == "tap" || q.what == "valve" || q.what == "collar" || q.what == "met" || q.what == "mark_off_ml" || q.what == "nm" || q.what == "scan_mm") {
+	if (const KindDef *k = kind_def(v->kind); k != nullptr && k->stated != nullptr) { // (Stage 558) what a device states of its display: a refractometer's index, a density meter's density
+		if (const std::optional<double> shown = measure(view, q); shown && k->stated(*v, q.what, *shown)) {
+			return shown;
+		}
+	}
+	if (q.what == "tap" || q.what == "valve" || q.what == "collar" || q.what == "met" || q.what == "mark_off_ml" || q.what == "nm" || q.what == "scan_mm" || q.what == "rpm" || q.what == "rcf") {
 		instrument = false;
 		return measure(view, q); // what is set, or seen at a glance: not an instrument's reading
 	}

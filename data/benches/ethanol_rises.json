@@ -1,0 +1,16 @@
+{
+	"format": "chem-bench/2",
+	"note": "Ethanol rising in a field (GAME_SPEC §6 The solution's gradient, §13 ultracentrifuge, refractometer; Stage 558, T-SEP-8's experiment; docs/CURRICULUM.md, year 2): two 5 mL ultracentrifuge tubes, each of 4.5 mL of 20 % ethanol in water by mass; a benchtop ultracentrifuge with its swinging-bucket rotor; two 0.2 mL micropipettes and an Abbe refractometer, at 20 C. Read by instruments. A mole of ethanol in water fills more room than its own mass of solution, so the field sends it up: after ten days at 50000 rpm it is stronger at the top than at the foot, and the index says by how much.",
+	"readings": "instruments",
+	"seed": 43,
+	"grid": [56, 30],
+	"room": {"celsius": 20, "air_mol": 1000},
+	"items": [
+		{"id": "ultra", "kind": "ultracentrifuge", "at": [4, 16]},
+		{"id": "tube_a", "kind": "vessel", "glassware": "ultracentrifuge_tube", "volume_ml": 5, "wall": "glass", "wall_g": 2.5, "at": [26, 22], "label": "tube A", "celsius": 20, "contents": {"water": {"g": 3.49}, "ethanol": {"g": 0.872}}},
+		{"id": "tube_b", "kind": "vessel", "glassware": "ultracentrifuge_tube", "volume_ml": 5, "wall": "glass", "wall_g": 2.5, "at": [28, 22], "label": "tube B", "celsius": 20, "contents": {"water": {"g": 3.49}, "ethanol": {"g": 0.872}}},
+		{"id": "micro1", "kind": "vessel", "glassware": "pipette", "volume_ml": 0.2, "wall": "glass", "wall_g": 0.8, "at": [34, 18], "label": "micropipette 1"},
+		{"id": "micro2", "kind": "vessel", "glassware": "pipette", "volume_ml": 0.2, "wall": "glass", "wall_g": 0.8, "at": [36, 18], "label": "micropipette 2"},
+		{"id": "refractometer", "kind": "refractometer", "at": [46, 22]}
+	]
+}

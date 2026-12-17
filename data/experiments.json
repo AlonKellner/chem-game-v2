@@ -638,6 +638,20 @@
 			"tutorial": "tutorials/density_column.json"
 		},
 		{
+			"id": "spin_a_solution",
+			"title": "Weigh a sugar molecule",
+			"summary": "Sugar water spun four days at 50 000 rpm, until the pull outward and diffusion back balance. Three drops on a refractometer show the sugar rising evenly toward the foot, and the slope gives its molar mass.",
+			"bench": "benches/spin_a_solution.json",
+			"tutorial": "tutorials/spin_a_solution.json"
+		},
+		{
+			"id": "ethanol_rises",
+			"title": "Ethanol rises",
+			"summary": "Ethanol and water, which no shelf ever parts, spun ten days at 50 000 rpm. Two drops on a refractometer tell which end the ethanol went to, and by how much.",
+			"bench": "benches/ethanol_rises.json",
+			"tutorial": "tutorials/ethanol_rises.json"
+		},
+		{
 			"id": "isopycnic",
 			"title": "A gradient that makes itself",
 			"summary": "One caesium chloride solution and beads of three plastics, spun three days at 45 000 rpm in an ultracentrifuge. The salt orders itself into a gradient and each plastic comes to the height where the liquid is as dense as it; a drop drawn there, read on the refractometer, gives the plastic's density.",
