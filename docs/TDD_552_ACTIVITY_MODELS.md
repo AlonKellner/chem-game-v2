@@ -75,3 +75,5 @@ mixtures 1.0071, oil_and_water 1.0047, partial_molar_volume 1.0080 times main's 
 | C | Born, NRTL, Redlich and Kister | done |
 | D | The tests over the list | done |
 | E | §4's checks, documents | done |
+
+Signed off by the user on 2026-12-17.
