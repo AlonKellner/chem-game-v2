@@ -3465,7 +3465,7 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
   what the step's reactions made (`StepFlows::extent`); all that is tipped in, rained or landed lies as a heap. What melts
   or dissolves takes its part of the bulk with it. **A block** is a bed that fills more of its bulk than loose grains can,
   1 less a packed bed's porosity (0.63): its grains have grown into one another. It does not pour, no stirrer lifts it, and
-  it turns with its vessel; the liquid over it pours as over any bed. A bed's slope falls from a heap's to none as it comes
+  it is held where it froze, whatever its liquid would bear, and turns with its vessel; the liquid over it pours as over any bed. A bed's slope falls from a heap's to none as it comes
   to be a block, and its heat crosses it at its own porosity. A block is drawn white: what freezes fast shuts the liquid's
   air in between its grains.
 - **Read**: the readout and the debug panel say where the bubbles end and how hot the floor is; a monitor

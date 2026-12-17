@@ -2134,7 +2134,7 @@ auto Lab::Impl::floored_of(const Item &x) const -> Floored {
 	}
 	for (size_t k = n; k-- > 0;) {
 		deep[k] = deep[k + 1] + draw::solution_m3(table(), state_of(k), one ? kelvin(cells[k]) : kelvin(x));
-		out.aground[k] = needs[k] > deep[k];
+		out.aground[k] = needs[k] > deep[k] || block(x); // (Stage 554: one piece from glass to glass is held where it froze)
 	}
 	for (size_t k = 0; k < n; ++k) {
 		const CellState &state = state_of(k);

@@ -26,7 +26,8 @@ grow: what comes out after that goes into the pores. The bed's bulk stays, and t
   saturated brine adds some 0.04 to the share.
 - **What is tipped in or rains down is a heap,** as now. Only what grew where it lies fills pores.
 - **It stays.** Liquid drained off leaves the share as it was. What melts or dissolves takes its part of the bulk with it.
-- **Floating too.** Ice grows from the surface down, and by the same law.
+- **Floating too.** Ice grows from the surface down, and by the same law. Once it is a block it is held by its glass, and
+  floats no more: a tube of salt water, brine left in its ice, slumped level when tipped until it was.
 
 **When it is a block.** Loose grains fill at most 0.63 of their room: the lab's own packed bed, 0.37 of it pores
 (`data/flocs.json`, GAME_SPEC §11; Scott and Kilgour 1969 measured 0.6366 for spheres shaken down, which agrees). Over

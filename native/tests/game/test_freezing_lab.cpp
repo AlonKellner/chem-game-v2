@@ -114,6 +114,7 @@ TEST_CASE("freezing: what freezes fills the pores it froze in: a tube frozen thr
 			}
 			first = false;
 			was = bed;
+			CHECK((!t.block || t.off_ml == 0.0)); // (held by its glass, whatever its liquid bears)
 			share = t.bed_share;
 			if (k % 60 == 0) {
 				MESSAGE(liquid << " " << k << " s: " << t.solid_ml << " mL solid of " << t.condensed_ml << ", share " << t.bed_share << ", bed " << bed << " mL, " << t.celsius << " C, off " << t.off_ml);
