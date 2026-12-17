@@ -68,8 +68,9 @@ heating_curve, specific_heat).
 
 ## 6. Records
 
-Against main's, within their resolution: heating_curve (0.72: 0.007 g of its ice), magnesium_oxide (0.33: 0.03 °C), sulfate
-(0.13) and gravimetric (0.12). Alum, ammine and specific_heat move by digest only. None of the nine is beyond it.
+Made again on main at Stage 522, all 95; none beyond its resolution. Four move within it: heating_curve (0.72: 0.007 g of its
+ice), magnesium_oxide (0.33: 0.03 °C), sulfate (0.13) and gravimetric (0.12). batch_settling, size_by_settling and spin_law
+are written again with no reading moved: main's own play had left their digests (checked on main, on the Mac and on Linux).
 
 ## Phases
 
@@ -78,5 +79,5 @@ Against main's, within their resolution: heating_curve (0.72: 0.007 g of its ice
 | P1 | Every experiment nudged; where magnesium_oxide's and separate's plays part | done |
 | P2 | The rules | done |
 | P3 | Tests | done |
-| P4 | The goldens; records, on the merge with Stage 441 | nine goldens checked; records to make |
+| P4 | The goldens and records, on main at Stage 522 | done (Stage 441 comes after, agreed) |
 | P5 | The user's look and sign-off | signed off 2026-12-17; Stage 540 dropped with it, the user's choice |
