@@ -296,6 +296,12 @@
 		{"id": "sodium_dihydrogen_phosphate_monohydrate", "formula": "NaH2PO4.H2O", "phase": "s", "density": 2.04, "dissolves": {"molality": [[40.8, 11.85], [45, 12.39], [50, 13.23], [55, 14.24], [57.4, 14.72]], "kj": 10.76}},
 		{"id": "sodium_dihydrogen_phosphate", "formula": "NaH2PO4", "phase": "s", "density": 2.37, "dissolves": {"molality": [[57.4, 14.72], [60, 14.94], [70, 15.87], [80, 17.23], [90, 18.8], [100, 20.74]], "kj": 0.39, "cp": 116.86}},
 		{"id": "potassium_bicarbonate", "formula": "KHCO3", "phase": "s", "density": 2.169, "dissolves": {"molality": [[0, 2.24], [10, 2.77], [20, 3.32], [30, 3.89], [60, 6.0]], "kj": 18.83}},
+		{"id": "nickel_hydroxo_ion", "formula": "NiOH+1", "phase": "aq", "ions": {"NiOH+1": 1}, "from_acid": {"acid": "nickel_ion", "log_k": -9.897, "kj": 51.81}},
+		{"id": "zinc_hydroxo_ion", "formula": "ZnOH+1", "phase": "aq", "ions": {"ZnOH+1": 1}, "from_acid": {"acid": "zinc_ion", "log_k": -8.997, "kj": 55.81}},
+		{"id": "cobalt_hydroxo_ion", "formula": "CoOH+1", "phase": "aq", "ions": {"CoOH+1": 1}, "from_acid": {"acid": "cobalt_ion", "log_k": -9.697, "kj": 53.81}},
+		{"id": "iron_ii_hydroxo_ion", "formula": "FeOH+1", "phase": "aq", "ions": {"FeOH+1": 1}, "from_acid": {"acid": "iron_ii_ion", "log_k": -9.397, "kj": 55.81}},
+		{"id": "manganese_hydroxo_ion", "formula": "MnOH+1", "phase": "aq", "ions": {"MnOH+1": 1}, "from_acid": {"acid": "manganese_ion", "log_k": -10.59, "kj": 60.25}},
+		{"id": "magnesium_hydroxo_ion", "formula": "MgOH+1", "phase": "aq", "ions": {"MgOH+1": 1}, "from_acid": {"acid": "magnesium_ion", "log_k": -11.397, "kj": 67.81}},
 		{"id": "methane", "formula": "CH4", "phase": "g", "smiles": "C", "thermo": {"hf_kj": -74.87, "cp": 35.69, "s0": 186.25}, "air_diffusion": {"cm2_s": 0.221, "exponent": 1.637, "inverse_t_k": 48.119}},
 		{"id": "haemoglobin", "formula": "C2950H4504Fe4N788O822S8", "phase": "aq", "volume_cm3": 48481.0, "thermo": {"hf_kj": 0.0, "cp": 0.0, "s0": 0.0}},
 		{"id": "sucrose_aq", "formula": "C12H22O11", "phase": "aq", "volume_cm3": 212.0, "thermo": {"hf_kj": 0.0, "cp": 0.0, "s0": 0.0}}

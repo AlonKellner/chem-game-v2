@@ -17,6 +17,8 @@ namespace chemdata::detail {
 
 // a formula's text before its waters, and how many they are: "CuSO4.5H2O"; nought waters where a '.' joins anything else
 std::string dry_text(const std::string &formula, int &waters);
+// whether a reaction of the set is this one, written either way round
+bool is_listed(const TableSet &set, const std::vector<chem::Term> &terms);
 // each ion's dissolved species, or -1
 std::vector<int> dissolved_ions(const TableSet &set);
 std::optional<Constitution> constitution_of(const TableSet &set, const SpeciesRow &row, const std::vector<int> &dissolved);

@@ -1,5 +1,6 @@
 // A salt by its solubility as a set of tables is read (GAME_SPEC §8 "A salt by its solubility"; Stage 539,
-// docs/TDD_539_SALTS_ON_DEMAND.md): what a pack's salt is made of, what a listed reaction keeps, what is refused.
+// docs/TDD_539_SALTS_ON_DEMAND.md) and an acid by its constant (Stage 563): what a pack's salt or acid is made of, what a
+// listed reaction keeps, what is refused.
 #include "chem/thermo.hpp"
 #include "chem/world.hpp"
 #include "chemdata/tables.hpp"
@@ -249,4 +250,87 @@ TEST_CASE("salt family: a molality that cannot be is refused with its reason (St
 		CHECK(chemdata::load_tables(with({ { "species.json", more(soluble("a_nitrate", "KNO3", 2.11, c.dissolves)) } }), why) == nullptr);
 		CHECK_MESSAGE(why.find(c.why) != std::string::npos, why);
 	}
+}
+
+// (Stage 563) formic acid and what it leaves, as a pack would bring them (round values: what the reader makes is tested)
+json formic_acid() {
+	return { { "id", "formic_acid_aq" }, { "formula", "CH2O2" }, { "phase", "aq" }, { "volume_cm3", 34.7 }, { "thermo", { { "hf_kj", -425.4 }, { "cp", 99.0 }, { "s0", 163.0 } } } };
+}
+json formate() {
+	return { { "id", "formate_ion" }, { "formula", "CHO2-1" }, { "phase", "aq" }, { "from_acid", { { "acid", "formic_acid_aq" }, { "log_k", -3.75 }, { "kj", -0.1 } } } };
+}
+
+TEST_CASE("acid family: a pack's acid by its constant gives up its proton at it, and its thermochemistry follows (Stage 563)") {
+	const auto set = made({ { "species.json", [](json &j) {
+		j.at("species").push_back(formate()); // (before its acid: the order is no matter)
+		j.at("species").push_back(formic_acid());
+	} } });
+	const chemdata::ReactionRow *r = change_of(*set, "formic_acid_ionization");
+	REQUIRE(r != nullptr);
+	CHECK(r->family);
+	CHECK(r->kinetics.law == chem::Kinetics::Law::Equilibrium);
+	CHECK(r->terms.size() == 3);
+	CHECK(std::abs(-log_k(*set, *r) - -3.75) < 1e-9);
+	double heat = 0.0;
+	for (const chem::Term &t : r->terms) {
+		heat += t.nu * set->species[static_cast<size_t>(t.species.index)].hf;
+	}
+	CHECK(std::abs(heat - -100.0) < 1e-6);
+	const chemdata::SpeciesRow *left = row_of(*set, "formate_ion");
+	REQUIRE(left != nullptr);
+	CHECK(estimated(*left, "cp", "sum_of_parts"));
+	CHECK(estimated(*left, "volume_cm3", "sum_of_parts"));
+	CHECK(std::abs(left->molar_volume * 1e6 - 34.7) < 1e-9);
+	CHECK(left->basis.size() == 2); // (its acid, less a proton)
+}
+
+TEST_CASE("acid family: a metal's ion takes a water in, and a listed reaction stands in place of the family's (Stage 563)") {
+	const auto set = made({ { "reactions.json", [](json &j) {
+		j.at("reactions").push_back({ { "id", "zinc_makes_acid" }, { "explain", "Listed." }, { "notice", { { "level", "detail" }, { "says", "zinc makes acid" } } },
+				{ "equation", "Zn+2(aq) + H2O(l) -> ZnOH+1(aq) + H+1(aq)" }, { "kinetics", { { "law", "equilibrium" } } } });
+	} } });
+	const chemdata::ReactionRow *nickel = change_of(*set, "nickel_hydrolysis");
+	REQUIRE(nickel != nullptr);
+	CHECK(nickel->terms.size() == 4);
+	CHECK(std::abs(-log_k(*set, *nickel) - -9.897) < 1e-9);
+	CHECK(nickel->notice_says == "nickel ions give up hydrogen ions to the water");
+	CHECK(change_of(*set, "zinc_makes_acid") != nullptr);
+	CHECK(change_of(*set, "zinc_hydrolysis") == nullptr);
+}
+
+TEST_CASE("acid family: a \"from_acid\" that cannot be is refused with its reason (Stage 563)") {
+	const auto changed = [](const Change &change) {
+		json row = formate();
+		change(row);
+		return row;
+	};
+	const struct {
+		const char *why;
+		json row;
+	} refused[] = {
+		{ "no thermo and no basis", changed([](json &r) { r["thermo"] = { { "hf_kj", -425 }, { "cp", 10 }, { "s0", 90 } }; }) },
+		{ "gives acid", changed([](json &r) { r["from_acid"].erase("kj"); }) },
+		{ "no number of its", changed([](json &r) { r["from_acid"]["strength"] = 1; }) },
+		{ "is no dissolved species that", changed([](json &r) { r["from_acid"]["acid"] = "acetic_acid_aq"; }) },
+		{ "is no dissolved species that", changed([](json &r) { r["from_acid"]["acid"] = "nothing_aq"; }) },
+	};
+	for (const auto &c : refused) {
+		std::string why;
+		CHECK(chemdata::load_tables(with({ { "species.json", [&](json &j) {
+			j.at("species").push_back(formic_acid());
+			j.at("species").push_back(c.row);
+		} } }), why) == nullptr);
+		CHECK_MESSAGE(why.find(c.why) != std::string::npos, why);
+	}
+	// an acid that is what this leaves, and this what it leaves: neither has a thermochemistry to begin from
+	std::string why;
+	CHECK(chemdata::load_tables(with({ { "species.json", [&](json &j) {
+		json loop = formic_acid();
+		loop.erase("thermo");
+		loop["from_acid"] = { { "acid", "formic_next_ion" }, { "log_k", 1.0 }, { "kj", 0.0 } };
+		j.at("species").push_back(loop);
+		j.at("species").push_back({ { "id", "formic_next_ion" }, { "formula", "CH3O2+1" }, { "phase", "aq" }, { "from_acid", { { "acid", "formic_last_ion" }, { "log_k", 1.0 }, { "kj", 0.0 } } } });
+		j.at("species").push_back({ { "id", "formic_last_ion" }, { "formula", "CH4O2+2" }, { "phase", "aq" }, { "volume_cm3", 1.0 } });
+	} } }), why) == nullptr);
+	CHECK_MESSAGE(why.find("has no thermo of its own") != std::string::npos, why);
 }

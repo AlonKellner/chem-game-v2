@@ -2069,6 +2069,21 @@ reaction may be given to the simulation at another law, the whole bench's, betwe
   - A salt's solubility estimated from its ions alone is four powers of ten off (Stage 519), so no pair without a measured
     constant has a solid so (T-GEN-4).
 
+- **An acid by its constant** (Stage 563, `docs/TDD_563_FAMILIES.md`; `native/tables/src/acids.hpp`): what an acid leaves as it
+  gives up a proton may have `"from_acid"` in place of its thermochemistry: `acid`, the id of the dissolved species that gave it
+  up, `log_k`, the constant at 25 °C, `kj`, the heat it takes, and `cp` where one is measured.
+  - The waters are what balances it, whole, so a metal's hydrolysis (`M⁺² + H₂O = MOH⁺ + H⁺`) and a weak acid's ionization are the
+    same row. One that does not balance is refused, and one whose acids have no thermochemistry to begin from.
+  - Its enthalpy and entropy give that constant and heat back, exactly. Its masters are its acid's, less a proton. A heat
+    capacity or a volume not given is the sum of its parts'.
+  - **The proton's giving is made with it**, by the equilibrium law, where no listed reaction is that one.
+  - Nickel's, zinc's, cobalt's, iron(II)'s, manganese's and magnesium's first hydrolyses are so made: their salts' solutions are
+    a little acid, as copper's, iron(III)'s and aluminium's were.
+
+- **A substance that stands in water whole** (Stage 563): one whose gas or solid and whose dissolved form, no charge and a
+  particle of its own, are both in the table goes into water and comes out of it where no reaction lists it: its gas at once
+  as it meets the water (Henry's law), its crystals by the soluble salts' shared rates. Iodine's are the two so made.
+
 - **The equilibrium law** (`data/reactions.json`, `"law": "equilibrium"`): each step, in each
   cell, the reaction is taken to the last quantum before its affinity would change sign, or to the
   end of what the cell holds. The search is a secant step from the two ends with a bisection

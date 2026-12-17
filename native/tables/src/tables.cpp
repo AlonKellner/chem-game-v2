@@ -5,6 +5,7 @@
 
 #include "chem/formula.hpp"
 #include "chem/math.hpp"
+#include "acids.hpp"
 #include "detail.hpp"
 #include "phases.hpp"
 #include "salts.hpp"
@@ -364,6 +365,7 @@ void read(const Files &files, TableSet &set) {
 		}
 		detail::read_passes(s, row, species_file); // (Stage 532)
 		detail::read_dissolves(s, row, species_file); // (Stage 539)
+		detail::read_from_acid(s, row, species_file); // (Stage 563)
 		for (const SpeciesRow &other : species) {
 			if (other.id == row.id) {
 				fail(species_file, "species " + row.id + " is listed twice");
@@ -434,6 +436,7 @@ void read(const Files &files, TableSet &set) {
 		}
 	}
 
+	detail::add_bases(files, set); // (Stage 563) the thermochemistry of what an acid leaves, by its constant
 	detail::add_salts(files, set); // (Stage 539) the thermochemistry of the solids known by their solubility
 
 	// (Stage 470) a species as a data file names it: by its id, or by its formula and phase where one alone has them
@@ -999,6 +1002,7 @@ void read(const Files &files, TableSet &set) {
 	}
 	detail::add_phase_changes(files, set); // (Stage 532) the changes of phase none of them is
 	detail::add_precipitations(files, set); // (Stage 539) and the precipitations
+	detail::add_acidities(files, set); // (Stage 563) and the protons given up
 
 	// (Stage 110) the couples at an electrode (data/electrodes.json): each written as its reduction with its electrons
 	// ("Zn+2(aq) + 2 e- -> Zn(s)"), built through HalfReaction::make, so one that does not balance in its elements, or

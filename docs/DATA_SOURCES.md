@@ -4582,3 +4582,26 @@ heptahydrate, 24 % off at 35 °C.
 
 **Gated** (`native/tests/test_solubility.cpp`): every curve within 15 % (three: 17 to 25 %), the hydrate that stands at 10, 20 and
 25 °C, sodium sulfate's change of hydrate within a degree of 32.38 °C, each density against its cell.
+
+## Metals' ions give up a proton (Stage 563)
+
+`data/species.json`, each `..._hydroxo_ion`'s `from_acid`; M²⁺ + H₂O = MOH⁺ + H⁺ at 25 °C, from PHREEQC v3's databases (USGS,
+`github.com/usgs-coupled/phreeqc3`, read 2026-12-17). GAME_SPEC §8 An acid by its constant.
+
+| Ion | log K | ΔH, kJ/mol | From | The others' |
+|---|---|---|---|---|
+| Ni²⁺ | −9.897 | 51.81 | `minteq.v4.dat` | −9.86, 51.97 (`wateq4f.dat`) |
+| Zn²⁺ | −8.997 | 55.81 | `minteq.v4.dat` | −8.96, 56.07 (both) |
+| Co²⁺ | −9.697 | 53.81, estimated | `minteq.v4.dat` | none |
+| Fe²⁺ | −9.397 | 55.81 | `minteq.v4.dat` | −9.50, 55.23 (both) |
+| Mn²⁺ | −10.59 | 60.25 | `phreeqc.dat` | −10.597, 55.81 (`minteq.v4.dat`); −10.59, 60.25 (`wateq4f.dat`) |
+| Mg²⁺ | −11.397 | 67.81 | `minteq.v4.dat` | −11.44, 66.74 (both) |
+
+- Cobalt's heat is the mean of nickel's and iron(II)'s: `minteq.v4.dat` prints 0 kJ for it, a placeholder beside a constant of
+  another source.
+- Manganese's heat is the two databases' that agree; `minteq.v4.dat`'s is zinc's and iron's to the digit.
+- Each reaction's own heat capacity and volume are held at nought, none being given, as copper's (Stage 63).
+- Confidence: high for the constants (0.1 in log K between databases), medium for the heats.
+- What is left out: the second hydroxide in solution, polynuclear ions, and Ca²⁺, Sr²⁺ and Ba²⁺ (log K −12.697, −13.177 and −13.357,
+  `minteq.v4.dat`). Those make no salt's solution acid, but hold some of the metal in a strong base (limewater's CaOH⁺).
+- **Gated** (`native/tests/test_acidity.cpp`): each constant within 0.001, each measured heat within 0.01 kJ.

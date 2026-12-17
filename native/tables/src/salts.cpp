@@ -137,6 +137,19 @@ std::optional<Constitution> constitution_of(const TableSet &set, const SpeciesRo
 	return best;
 }
 
+bool is_listed(const TableSet &set, const std::vector<chem::Term> &terms) {
+	return std::any_of(set.reactions.begin(), set.reactions.end(), [&](const ReactionRow &r) {
+		for (const int sign : { 1, -1 }) {
+			if (r.terms.size() == terms.size() && std::all_of(terms.begin(), terms.end(), [&](const chem::Term &t) {
+					return std::any_of(r.terms.begin(), r.terms.end(), [&](const chem::Term &o) { return o.species.index == t.species.index && o.nu == sign * t.nu; });
+				})) {
+				return true;
+			}
+		}
+		return false;
+	});
+}
+
 std::vector<int> dissolved_ions(const TableSet &set) {
 	std::vector<int> out(set.ions.size(), -1);
 	for (size_t s = 0; s < set.species.size(); ++s) {
@@ -372,22 +385,7 @@ void add_precipitations(const Files &files, TableSet &set) {
 			}
 		}
 		row.terms.push_back(chem::Term{ chem::SpeciesId{ static_cast<int32_t>(s) }, 1 });
-		const auto same = [&](const ReactionRow &r) { // (listed either way round)
-			if (r.terms.size() != row.terms.size()) {
-				return false;
-			}
-			for (const int sign : { 1, -1 }) {
-				bool all = true;
-				for (const chem::Term &t : row.terms) {
-					all = all && std::any_of(r.terms.begin(), r.terms.end(), [&](const chem::Term &o) { return o.species.index == t.species.index && o.nu == sign * t.nu; });
-				}
-				if (all) {
-					return true;
-				}
-			}
-			return false;
-		};
-		if (std::any_of(set.reactions.begin(), set.reactions.end(), same)) {
+		if (is_listed(set, row.terms)) {
 			continue;
 		}
 		if (std::any_of(set.reactions.begin(), set.reactions.end(), [&](const ReactionRow &r) { return r.id == row.id; })) {
