@@ -548,11 +548,12 @@ void body_centrifuge(Ui::Impl &ui, const KindBody &b) {
 		r.x += 2.35f * s * static_cast<float>(chem::portable::sin(2.0 * 3.14159265358979323846 * 5.0 * t));
 	}
 	thing(who, "housing", OpticsBody::Slab, centrifuge_housing(r), 10.0f * s, "powder_grey", nullptr, in_hand);
-	if (v.spin.lid_open) { // raised on its hinge at the back: seen standing up over the housing
-		thing(who, "lid", OpticsBody::Slab, Rect{ r.x + 0.08f * r.w, r.y, 0.84f * r.w, 0.22f * r.h }, 4.0f * s, "powder_dark", nullptr, in_hand);
-	} else {
-		thing(who, "lid", OpticsBody::Slab, Rect{ r.x + 0.04f * r.w, r.y + 0.14f * r.h, 0.92f * r.w, 0.08f * r.h }, 6.0f * s, "powder_dark", nullptr, in_hand);
-	}
+	// its lid: shut, a low slab over the housing; open, raised on its hinge at the back, standing up behind it; between the
+	// two (Stage 558) as it is raised or let down
+	const auto lid = ui.lids.find(v.id);
+	const float up = lid != ui.lids.end() ? static_cast<float>(lid->second.share(ui.clock)) : v.spin.lid_open ? 1.0f : 0.0f;
+	const float side = 0.04f + 0.04f * up, tall = 0.08f + 0.14f * up;
+	thing(who, "lid", OpticsBody::Slab, Rect{ r.x + side * r.w, r.y + (0.22f - tall) * r.h, (1.0f - 2.0f * side) * r.w, tall * r.h }, (6.0f - 2.0f * up) * s, "powder_dark", nullptr, in_hand);
 	thing(who, "panel", OpticsBody::Slab, centrifuge_panel(r), 2.0f * s, "viewer_case", nullptr, in_hand);
 	Picture &shows = ui.spectro_shows[v.id + ":rpm"]; // (a display's picture, by its item's id, as a spectrophotometer's)
 	const bool on = v.place == "bench";

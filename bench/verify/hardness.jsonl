@@ -1,10 +1,10 @@
 {"digest":"c4faae65ee682c6ac53a0b802face3a754b3dd8a696cb4a4caa7ade5982c4d28","do":"step 1: 25.00 mL of the water","i":0,"step":1}
 {"digest":"842eba28566f03d611029e32c1dea1356db32415ded3ac1ad1708149efb4650b","do":"step 2: Until it is empty","i":1,"step":2151}
 {"digest":"d0b8fd85b3bdfcc49446d11efeb57bd95a4ad97a06e83bf30cfeb5523b09574f","do":"step 3: The pipette away","i":2,"step":2151}
-{"digest":"087568dcceb7f84e770928ed623aa70069eedded72f91bd66e8c9f3f1a3ec509","do":"step 4: The buffer","i":3,"step":2160}
-{"digest":"71c3f9b317874caacf0a740e88df52dc031e3a8fd60029f0a0a7ef7856a2bbcc","do":"step 5: The indicator","i":4,"step":2161}
-{"digest":"eb9e2507c5fadd4a0ac517a8a39c49771bdd86fd6cca53e14a2fd96c5c386cd9","do":"step 6: Fill the burette","i":5,"step":2385}
-{"digest":"294a5539632ef349278e3e2a67d114cbc2fc4bd9ea161372c3ded114d1fa5baf","do":"step 7: The burette over the flask, slowly","i":6,"step":2385}
-{"digest":"cf7dcc2b31665291de917b358917872912f347b711547a9da3a2b1b8fd115db3","do":"step 8: Until it turns blue","i":7,"step":22138}
-{"digest":"046f133bf318019dc6e7bbdd0e13e407228aff4c867b621523aa573db538f4c8","do":"step 9: Shut it, and read it","i":8,"step":22138}
-{"digest":"046f133bf318019dc6e7bbdd0e13e407228aff4c867b621523aa573db538f4c8","do":"the report","i":9,"step":22138}
+{"digest":"d230fb3c72b89a4eb68f310da37504bc93827bbd63698a6049a4c6ea341e85fc","do":"step 4: The buffer","i":3,"step":2160}
+{"digest":"92d53504c0736af3a9873386727af484715b380d01e391c3fb4cd1bfafb540a2","do":"step 5: The indicator","i":4,"step":2161}
+{"digest":"b44ccbfa6a983f299c26639ba352abfc979968c667db23b12e2ff3481d17b731","do":"step 6: Fill the burette","i":5,"step":2385}
+{"digest":"4126b6233ae5ee94c4cc1062d332e5c816b452dca8b884ab57d9b2d1bdf9b742","do":"step 7: The burette over the flask, slowly","i":6,"step":2385}
+{"digest":"41cc60feed05c0642d641733166943af846f5943620feba8938ca72fd93aade9","do":"step 8: Until it turns blue","i":7,"step":22138}
+{"digest":"76f3db3b55f04f27b6f77274c52a788ca037f0a608671b78b108ada15a9172c4","do":"step 9: Shut it, and read it","i":8,"step":22138}
+{"digest":"76f3db3b55f04f27b6f77274c52a788ca037f0a608671b78b108ada15a9172c4","do":"the report","i":9,"step":22138}

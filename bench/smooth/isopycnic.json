@@ -3,22 +3,5 @@
 	"id": "isopycnic",
 	"unresolved": 0,
 	"million_samples": 3,
-	"rows": [
-		{
-			"step": 2,
-			"title": "Three days at 45 000 rpm",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 66.3,
-			"tiles": 25
-		},
-		{
-			"step": 4,
-			"title": "Out of the rotor",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 66.3,
-			"tiles": 25
-		}
-	]
+	"rows": []
 }

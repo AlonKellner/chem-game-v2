@@ -186,6 +186,29 @@ double Ui::Impl::Support::share(double now) const {
 	return from + ((wanted ? 1.0 : 0.0) - from) * e;
 }
 
+// (Stage 558) how far up a centrifuge's lid stands now: as a support's share
+double Ui::Impl::Lid::share(double now) const {
+	const double u = std::clamp((now - since) / LID_S, 0.0, 1.0), e = u * u * (3.0 - 2.0 * u);
+	return from + ((open ? 1.0 : 0.0) - from) * e;
+}
+
+auto Ui::Impl::lids_follow() -> void {
+	std::set<std::string> here;
+	for (const ItemView &v : view.items) {
+		if (v.kind.find("centrifuge") == std::string::npos) {
+			continue;
+		}
+		here.insert(v.id);
+		const auto at = lids.find(v.id);
+		if (at == lids.end()) { // (first seen: where it stands)
+			lids[v.id] = Lid{ v.spin.lid_open, -1.0e9, v.spin.lid_open ? 1.0 : 0.0 };
+		} else if (at->second.open != v.spin.lid_open) { // (turned round half way: back from there)
+			at->second = Lid{ v.spin.lid_open, clock, at->second.share(clock) };
+		}
+	}
+	std::erase_if(lids, [&here](const auto &l) { return here.count(l.first) == 0; });
+}
+
 // (Stage 547) the scale what is in hand is drawn at, and when the pointer took it between the panels and the bench
 float Ui::Impl::hand_scale() const {
 	const double u = std::clamp((clock - hand_since) / HAND_S, 0.0, 1.0), e = u * u * (3.0 - 2.0 * u);
@@ -301,6 +324,7 @@ auto Ui::Impl::supports_follow() -> void {
 		needed.insert(key);
 		wants(key, s);
 	}
+	lids_follow();
 	bench_seen = true;
 	for (auto at = supports.begin(); at != supports.end();) {
 		Support &s = at->second;
@@ -314,7 +338,8 @@ auto Ui::Impl::supports_follow() -> void {
 }
 
 bool Ui::Impl::unfolding() const {
-	return (drag >= 0 && clock - taken_at < UNFOLD_S) || !landings.empty() || std::any_of(supports.begin(), supports.end(), [this](const auto &s) { return clock - s.second.since < UNFOLD_S; });
+	return (drag >= 0 && clock - taken_at < UNFOLD_S) || !landings.empty() || std::any_of(supports.begin(), supports.end(), [this](const auto &s) { return clock - s.second.since < UNFOLD_S; }) ||
+			std::any_of(lids.begin(), lids.end(), [this](const auto &l) { return clock - l.second.since < LID_S; });
 }
 
 auto Ui::Impl::compose() -> void {

@@ -361,6 +361,12 @@ moved otherwise, the largest such of each. All, the two sessions (the demo's as 
 | solubility | b7 as b8 heats, C | 29.58 | 27.18 | 31.78 -> 32.29 |
 | demo | the flask as its oxide's wait ends, C | 100.95 | 63.95 | 101.01 -> 59.08 |
 
+**After the balance's fix, on Stages 555 and 558.** Every reading of every experiment and both sessions stayed within its
+resolution of those approved but one: `magnesium_oxide`'s dry crucible, 400.95 -> 400.63 C (main 401.52; its step ends as it
+is dry and past 400 C). `dumas`'s pace is 2,599 steps at 100x's cap, 2,254 on main, 15 % more (4,291 for 4,158 at 10x's): its
+cause not traced, likely its steam on the glass. Both approved (2026-12-17). No other experiment with a pace record is over
+its margin.
+
 **Two tutorials on Stage 514's burner.** `demo`: Stage 514 puts the flame out at 95 C and waits for the last microgram of
 oxide. Here the flask, its steam condensing on its walls, cools the faster (some 4 K a minute for 2.8), holds 2.4 g of oxide
 at 95 C, and is cold with 0.05 g left: over 5.5 hours for main's 20 minutes. Waited for to 0.1 g (some ten minutes), the

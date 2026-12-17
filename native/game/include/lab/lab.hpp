@@ -80,6 +80,7 @@ struct LayerView {
 	// (Stage 460) what its solutes take beyond their volumes at infinite dilution (Stage 427's volume of mixing, its
 	// solutes' part, mL): its solution's volume is its liquids', theirs and this (a solution's index, §12.3)
 	double solutes_mixing_ml = 0.0;
+	double liquids_mixing_ml = 0.0; // (Stage 558) what its liquids take beyond their own volumes, mixed
 	// (Stage 485, GAME_SPEC §11 What floats) its solids' own volume that does not rest on the floor: they raise what is over
 	// them where they lie, so a band over them stands that much higher
 	double off_ml = 0.0;
@@ -221,6 +222,11 @@ struct ItemView {
 	double field = chem::STANDARD_GRAVITY, field_gradient = 0.0;
 	// (zone settling) the share of its bulk what lies in it fills (a sludge's; a heap's packing where none: 0.5)
 	double bed_share = 0.5;
+	// (Stage 554) what rests in it has grown into one piece: it neither pours nor slumps
+	bool block = false;
+	// how much of a heap's slope what rests in it keeps: all of it at a heap's packing, none once it is a block (what filled
+	// its pores did so to its liquid's surface, level)
+	double heaps() const;
 	// (Stage 473, GAME_SPEC §11 A sediment as strata) what lies, as it arrived, from its floor up: each its solids' volume
 	// (cm^3), where its pile's top stands along the level line across the vessel (-1 to 1: 0 its middle), its slope (0:
 	// level, a sludge), and whether it rained (spread over the floor) or fell at a point (a tip, or dry)
@@ -369,7 +375,7 @@ struct ItemView {
 	double displaced_ml = 0.0;
 	double liquid_ml = 0.0;
 	double solid_ml = 0.0; // its solids, not its wall: what rests on its floor (Stage 26: not what is condensed less what is liquid, which counts a solute's volume as solid)
-	double solutes_mixing_ml = 0.0; // (Stage 460) as a layer's (LayerView), the whole of it
+	double solutes_mixing_ml = 0.0, liquids_mixing_ml = 0.0; // (Stages 460, 558) as a layer's (LayerView), the whole of it
 	std::vector<SubstanceView> contents;
 	// a vessel's column while it is layered (Stage 47), from the top down (its own cell's liquid first); empty while
 	// it is mixed. `contents` and the rest are the whole column's.

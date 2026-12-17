@@ -116,9 +116,9 @@ func _play(dir: String) -> void:
 	_drag("item:acid", "item:flask", true)
 	await _shoot(dir, "3_pour_panel") # nothing is clicked while the panel is open: a click outside it closes it
 	_click("panel:pour"); _click("stir:flask")
-	_click("valve:burner@0.2")
-	_click("speed:600")
+	_click("valve:burner@0.2"); _click("speed:600")
 	var waiting: int = _lab.tutorial()[1] # (the tutorial's own check, under a microgram, and its step gone on: Stage 134)
+	if _watch(func(): return _of("flask") > 95.0, "the solution to heat"): _click("valve:burner@0") # (as data/sessions/demo.json, Stage 514: boiled on, its water goes to the room)
 	if not _watch(func(): return _of("flask", "copper_oxide") < 1e-6 and _lab.tutorial()[1] != waiting, "the oxide to dissolve"):
 		return
 	_click("stir:flask")
