@@ -2256,10 +2256,12 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 								its_held.emplace_back(0.5 * (from + top), layer.celsius + 273.15);
 								const LayerView *beneath = k > 0 ? &side[side.size() - k] : nullptr;
 								const bool joins = beneath != nullptr && layer.liquid_ml > 0.0 && beneath->liquid_ml > 0.0 && !layer.apart;
-								const size_t last = middles.size() - 1; // (the band under it)
+								// (the band under it: only where it joins one; the lowest layer has none, and its index read past the table,
+								// main's sanitizers, lay.8)
+								const int under_set = joins && !middles.empty() ? static_cast<int>(table[1 + BAND_STRIDE * (middles.size() - 1)]) : band_set;
 								const auto its = [&](const std::vector<float> &of_sets, int row, int which) { return of_sets.begin() + static_cast<std::ptrdiff_t>(which) * ROWS_PER_SET * row; };
-								const float *here = &*its(rows, ROW, band_set), *there = &*its(rows, ROW, static_cast<int>(table[1 + BAND_STRIDE * last]));
-								const float *here_lw = &*its(lwir, LWIR_ROW, band_set), *there_lw = &*its(lwir, LWIR_ROW, static_cast<int>(table[1 + BAND_STRIDE * last]));
+								const float *here = &*its(rows, ROW, band_set), *there = &*its(rows, ROW, under_set);
+								const float *here_lw = &*its(lwir, LWIR_ROW, band_set), *there_lw = &*its(lwir, LWIR_ROW, under_set);
 								const bool same = joins && std::equal(here, here + ROWS_PER_SET * ROW, there) && std::equal(here_lw, here_lw + ROWS_PER_SET * LWIR_ROW, there_lw);
 								// (Stage 564) and those a step of their rounding apart: a trace (nickel at 0.00014 M, a 10,000th apart) was one
 								// number on both sides at one step of the lab and two at the next. An edge the scene before drew there stands
@@ -2269,7 +2271,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 								if (same || near) {
 									rows.resize(static_cast<size_t>(band_set * ROWS_PER_SET * ROW)); // (the last set, its own)
 									lwir.resize(static_cast<size_t>(band_set * ROWS_PER_SET * LWIR_ROW));
-									even[last] = true;
+									even[middles.size() - 1] = true; // (the band under it, which it joins)
 								} else {
 									bottom = from;
 									middles.push_back(0.0);
