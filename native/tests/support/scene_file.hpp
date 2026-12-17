@@ -60,12 +60,12 @@ struct Reader {
 
 } // namespace detail
 
-inline constexpr uint64_t MAGIC = 0x4565637332656863ull; // "chem2sceE" (Stage 564: what waits of a slight move; Stage 550: the squares' revision; Stage 549: what the open panels hide; Stage 518: the looks its records stand by; Stage 496: the sets whose colours are held; Stage 431: the bodies that drew a heap; Stage 314's span; Stage 233's phase; Stage 244: each body's slot; Stage 61's wall behind glass; Stage 294: the screen's own wall; Stage 333: the wall past the screen)
+inline constexpr uint64_t MAGIC = 0x4665637332656863ull; // "chem2sceF" (Stage 568: what the rays through a vortex were traced for; Stage 564: what waits of a slight move; Stage 550: the squares' revision; Stage 549: what the open panels hide; Stage 518: the looks its records stand by; Stage 496: the sets whose colours are held; Stage 431: the bodies that drew a heap; Stage 314's span; Stage 233's phase; Stage 244: each body's slot; Stage 61's wall behind glass; Stage 294: the screen's own wall; Stage 333: the wall past the screen)
 
 // (lab::OpticsScene's size where this was written: a member added there changes it, and this asks for it here)
 template <size_t N>
 struct SceneSize {
-	static_assert(N == 968, "lab::OpticsScene has changed: write and read its new members here, then set its size");
+	static_assert(N == 992, "lab::OpticsScene has changed: write and read its new members here, then set its size");
 };
 inline constexpr SceneSize<sizeof(lab::OpticsScene)> scene_size{};
 
@@ -131,6 +131,7 @@ inline std::string write(const lab::OpticsScene &s) {
 	put(out, s.colour_ids); // (Stage 137)
 	put(out, s.colour_tags);
 	put(out, s.looks); // (Stage 518)
+	put(out, s.traced_for); // (Stage 568)
 	put(out, s.shape_rest); // (Stage 564)
 	put(out, s.bent_waits);
 	put(out, s.bent_pace);
@@ -243,6 +244,7 @@ inline bool read(const std::string &in, lab::OpticsScene &s) {
 	r.get(s.colour_ids); // (Stage 137)
 	r.get(s.colour_tags);
 	r.get(s.looks); // (Stage 518)
+	r.get(s.traced_for); // (Stage 568)
 	r.get(s.shape_rest); // (Stage 564)
 	r.get(s.bent_waits);
 	r.get(s.bent_pace);
