@@ -113,7 +113,7 @@ static bool ring_apart(const float *was, const float *now, bool drops, double px
 	// coat_drops): as larger drops that stop less each cover more of the glass, that moves by less than either. Told by the
 	// cube root of the light through them, as lightness is
 	if (drops && static_cast<double>(std::max(was[4], now[4])) * px_cm < MIST_PX) {
-		const auto through = [](const float *ring) { return std::cbrt(std::clamp(1.0 - static_cast<double>(ring[5]) * static_cast<double>(ring[6]), 0.0, 1.0)); };
+		const auto through = [](const float *ring) { return chem::portable::cbrt(std::clamp(1.0 - static_cast<double>(ring[5]) * static_cast<double>(ring[6]), 0.0, 1.0)); };
 		return std::fabs(through(now) - through(was)) > HELD_LIGHT || (now[5] > 0.0f) != (was[5] > 0.0f);
 	}
 	return (apart(4) > HELD_SIZE * static_cast<double>(was[4]) && apart(4) * px_cm >= HELD_PX) || apart(5) > HELD_SHARE || apart(6) > HELD_SHARE || apart(7) > HELD_SHARE;
