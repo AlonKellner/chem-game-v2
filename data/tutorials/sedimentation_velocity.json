@@ -1,0 +1,258 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §6 A front kept inside a layer, §13 analytical ultracentrifuge; Stage 546, T-SEP-10 part 2; docs/CURRICULUM.md, year 3) on data/benches/sedimentation_velocity.json: horse oxyhaemoglobin, 0.8 g/L, spun at 60000 rpm and scanned as it spins. s = d ln r / dt / w^2; D from the spread as a share of the radius, (spread / r)^2 = D / (w^2 s) (1 / r0^2 - 1 / r^2), since the field, growing outward, stretches the boundary as it carries it; M = R T s / (D (1 - v rho)), Svedberg's. Measured: 4.22 S, 6.02e-7 cm2/s, 64610 g/mol (Squire and Himmel, 1979).",
+	"title": "Experiment: a protein's boundary",
+	"bench": "../benches/sedimentation_velocity.json",
+	"steps": [
+		{
+			"part": "Two cells",
+			"title": "Into the rotor",
+			"text": "Pick up cell A, the red one, and click the ultracentrifuge; cell B the same way.",
+			"checks": [
+				{
+					"text": "cell A in the rotor",
+					"when": {
+						"item": "cell_a",
+						"place": "held"
+					}
+				},
+				{
+					"text": "cell B opposite it",
+					"when": {
+						"item": "cell_b",
+						"place": "held"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:cell_a",
+						"item:auc"
+					]
+				},
+				{
+					"drag": [
+						"item:cell_b",
+						"item:auc"
+					]
+				}
+			],
+			"why": "Each cell is a sector between two windows, its sides pointing at the axis: what falls outward never meets them. Cell A holds haemoglobin from horse blood, 0.8 g/L, carrying its oxygen; cell B the same volume of water, for balance: half a gram between opposite cells shakes the rotor."
+		},
+		{
+			"title": "60 000 rpm",
+			"text": "Click the ultracentrifuge, shut its lid and start it: its speed is at 60000 rpm already.",
+			"why": "At that speed the cell's foot, 7.2 cm from the axis, is pulled at 290 000 times gravity. At every turn cell A passes between a lamp and a detector, and the scan shows what it absorbs, at 542 nm, against the distance from the axis.",
+			"checks": [
+				{
+					"text": "its rotor turning",
+					"when": {
+						"item": "auc",
+						"spinning": true
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:auc"
+				},
+				{
+					"click": "lid:auc"
+				},
+				{
+					"click": "spin:auc"
+				}
+			]
+		},
+		{
+			"title": "A clear top",
+			"text": "Set the clock at the top to 600x and watch the scan until it reads a boundary past 61.5 mm.",
+			"why": "The haemoglobin leaves the top of its cell and nothing replaces it: clear solvent behind, red solution ahead, a boundary between. The strip over the plot is the cell as it looks through its windows.",
+			"checks": [
+				{
+					"text": "time runs at least 100 times faster",
+					"when": {
+						"speed_at_least": 100
+					}
+				},
+				{
+					"text": "the boundary past 61.5 mm",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "auc",
+							"what": "front_mm"
+						},
+						"compare": "above",
+						"value": 61.5
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "speed:600"
+				}
+			]
+		},
+		{
+			"part": "The run",
+			"title": "Log the boundary",
+			"text": "Set the clock back to 1x. Record the boundary (\"front\") and log it every 30 seconds in the notebook; then the same for its spread.",
+			"why": "The boundary is read where the absorbance is half of the plateau ahead of it. Its spread is the standard deviation of its blur: diffusion's.",
+			"checks": [
+				{
+					"text": "the clock back at 1x",
+					"when": {
+						"not": {
+							"speed_at_least": 2
+						}
+					}
+				},
+				{
+					"text": "its radius logged",
+					"when": {
+						"item": "auc",
+						"logging": "front_mm"
+					}
+				},
+				{
+					"text": "its spread logged",
+					"when": {
+						"item": "auc",
+						"logging": "spread_mm"
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "speed:1"
+				},
+				{
+					"click": "record:auc:front_mm"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "notebook:log:30"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "record:auc:spread_mm"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "notebook:log:30"
+				},
+				{
+					"click": "notebook"
+				}
+			]
+		},
+		{
+			"title": "Across the cell",
+			"text": "Set the clock to 600x again and wait until the boundary has passed 67 mm.",
+			"why": "It speeds up as it goes, since the field grows with the radius: ln r, not r, rises evenly with time. The plateau ahead of it thins meanwhile, as the sector widens.",
+			"checks": [
+				{
+					"text": "time runs at least 100 times faster",
+					"when": {
+						"speed_at_least": 100
+					}
+				},
+				{
+					"text": "the boundary past 67 mm",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "auc",
+							"what": "front_mm"
+						},
+						"compare": "above",
+						"value": 67
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "speed:600"
+				}
+			]
+		}
+	],
+	"report": [
+		{
+			"label": "the sedimentation coefficient s",
+			"unit": "S",
+			"truth": "4.01",
+			"answer": "slope(time, ln(auc.front_mm)) / 3.94784e7 * 1e13",
+			"tolerance": 0.03,
+			"relative": true,
+			"why": "In the notebook: the boundary's radius against time, y as ln, fit. The slope is ω² s, with ω = 2π × 60 000 / 60 = 6283 rad/s; 1 S is 10⁻¹³ s. Squire and Himmel's table (1979) has 4.22 S."
+		},
+		{
+			"label": "the diffusion coefficient D, in 10⁻⁷ cm²/s",
+			"unit": "",
+			"truth": "6.0",
+			"answer": "slope(time, ln(auc.front_mm)) * ((last(auc.spread_mm) * last(auc.spread_mm) / last(auc.front_mm) / last(auc.front_mm) - first(auc.spread_mm) * first(auc.spread_mm) / first(auc.front_mm) / first(auc.front_mm)) / (1 / first(auc.front_mm) / first(auc.front_mm) - 1 / last(auc.front_mm) / last(auc.front_mm))) * 1e5",
+			"tolerance": 0.06,
+			"relative": true,
+			"why": "The field, stronger further out, stretches the boundary as it carries it: by as much as its radius grows. So take the spread as a share of the radius: (spread/r)² at the last reading less that at the first is D/(ω² s) × (1/r₁² − 1/r₂²). In mm²/s; a hundredth of that in cm²/s. The table has 6.02."
+		},
+		{
+			"label": "haemoglobin's molar mass",
+			"unit": "kg/mol",
+			"truth": "64.6",
+			"answer": "8.314 * 293.15 / (3.94784e7 * ((last(auc.spread_mm) * last(auc.spread_mm) / last(auc.front_mm) / last(auc.front_mm) - first(auc.spread_mm) * first(auc.spread_mm) / first(auc.front_mm) / first(auc.front_mm)) / (1 / first(auc.front_mm) / first(auc.front_mm) - 1 / last(auc.front_mm) / last(auc.front_mm))) * 1e-6 * (1 - 0.750 * 0.9982))",
+			"tolerance": 0.07,
+			"relative": true,
+			"why": "Svedberg's equation: M = R T s / (D (1 − v̄ρ)), with haemoglobin's 0.750 cm³/g and water's 0.998 g/cm³. Its friction with the water, which no one knows beforehand, is in both s and D and cancels. Four chains with their haems: 64.6 kg/mol."
+		},
+		{
+			"label": "a protein twice as heavy, of the same shape and density, would move",
+			"single": true,
+			"choices": [
+				{
+					"label": "faster, but less than twice as fast",
+					"truth": "1"
+				},
+				{
+					"label": "twice as fast",
+					"truth": "0"
+				},
+				{
+					"label": "as fast: s does not depend on the mass",
+					"truth": "0"
+				}
+			],
+			"why": "Twice the mass is twice the pull, but a body 1.26 times as wide has 1.26 times the friction: s grows as the mass to the two-thirds, 1.6 times."
+		}
+	],
+	"results": [
+		{
+			"label": "the boundary, mm from the axis",
+			"quantity": {
+				"item": "auc",
+				"what": "front_mm"
+			},
+			"show": [
+				"now"
+			]
+		},
+		{
+			"label": "its spread, mm",
+			"quantity": {
+				"item": "auc",
+				"what": "spread_mm"
+			},
+			"show": [
+				"now"
+			]
+		}
+	]
+}

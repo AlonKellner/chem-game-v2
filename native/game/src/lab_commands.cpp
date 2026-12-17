@@ -53,6 +53,7 @@ const Command COMMANDS[] = {
 	{ "unload", &Lab::Impl::cmd_unload, 0 },
 	{ "lid", &Lab::Impl::cmd_lid, 0 }, // (Stage 468)
 	{ "spin", &Lab::Impl::cmd_spin, 0 },
+	{ "scan", &Lab::Impl::cmd_scan, 0 }, // (Stage 546)
 	{ "stop", &Lab::Impl::cmd_stop, 0 },
 	{ "sample", &Lab::Impl::cmd_sample, 0 }, // (Stage 474)
 	{ "empty", &Lab::Impl::cmd_empty, 0 },

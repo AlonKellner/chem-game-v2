@@ -9,6 +9,28 @@
   - A level that creeps colours again only the pixels whose rays cross the rows it moved over.
   - A hot wall's glow, how far up bubbles last and a column's colours running into each other are drawn anew once the change could be seen.
 
+## 0.555.0 (2026-12-17, Stage 555; alum's drying in little over half the work)
+
+- `docs/TDD_555_FILMS_SOLVED_ONCE.md` (GAME_SPEC §7, §8). The lab is as it was: every digest, record and session.
+  - **Alum's play to the end of its drying takes 45 % less computing.**
+  - A drying film of a few micrograms was solved eight times a step, going round to where it began each time.
+  - A crystal in its last film was asked each step what dissolving all of it would do, a question the solver gave up on.
+
+## 0.552.6 (2026-12-16, Stage 546; a protein weighed by spinning it: an analytical ultracentrifuge)
+
+- `docs/TDD_546_SCANNED_WHILE_IT_SPINS.md` (GAME_SPEC §6 A front kept inside a layer, §13 analytical_ultracentrifuge, §18
+  FR1, §20; T-SEP-10 part 2, R-SEP-2, R-SEP-4, R-SEP-5, R-SEP-6).
+  - **An analytical ultracentrifuge**, a Beckman Coulter Optima XL-A with its rotor An-60 Ti: 60,000 rpm, 290,000 × g, and its
+    sector cells. It scans the cell in its first place while it spins: the absorbance against the distance from the axis, the
+    boundary's radius and spread, and the cell as it looks through its windows.
+  - **Haemoglobin**, red, its mass, volume, diffusion and colour each from its source. Its speed in a field is not given to
+    the game: it comes out at 4.0 S, where 4.2 is measured.
+  - **A solute's front** is kept down a column by Lamm's equation, so a protein's boundary moves, sharpens at the foot and
+    blurs as a real one does, the same at any speed of the clock.
+  - **Two experiments, year 3:** `sedimentation_velocity`, haemoglobin's mass from its boundary's speed and spread; and
+    `sedimentation_equilibrium`, its mass from where it rests after two days.
+  - The readout's "+" buttons name what they record: a multimeter's volts and a rotor's speed said mL.
+
 ## 0.552.5 (2026-12-15, Stage 514; a Bunsen burns its gas)
 
 - `docs/TDD_514_BUNSEN_BURNS.md` (T-BURN-3, R-BURN-2; GAME_SPEC §7 "A gas burner's flame", §13 "The Bunsen burner", H11,

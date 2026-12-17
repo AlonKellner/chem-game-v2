@@ -245,6 +245,18 @@
 			"screw_cap": true
 		},
 		{
+			"name": "sector_cell",
+			"standard": "(Stage 546) an analytical ultracentrifuge's cell: one sector of a double-sector centrepiece, 2.5 degrees of the rotor and 12 mm across for the light, 14 mm from its top to its foot, 0.45 mL (Beckman Coulter, LXL/A-TB-003HA), between two windows; drawn as the round cell of the same cross-section at each radius, so it widens to its foot as the sector does",
+			"sizes": [
+				{"ml": 0.45, "diameter_mm": 7.54, "height_mm": 14.6, "wall_mm": 0.3, "top_diameter_mm": 6.82}
+			],
+			"floor_per_wall": 1.0,
+			"pour_ml_s": 0.5,
+			"cap_bore_mm": 1,
+			"burst_kpa": 2000,
+			"screw_cap": true
+		},
+		{
 			"name": "gas_syringe",
 			"standard": "a ground-glass gas syringe of 100 mL in 1 mL (design: its bore a 120 mm scale's for 100 mL, its body 37 mm across, its nozzle at its foot, its plunger ground to its barrel)",
 			"sizes": [

@@ -271,7 +271,8 @@ auto Ui::Impl::paint_menu() -> void {
 	if (catalogue.empty() && journals_listed.empty()) {
 		return;
 	}
-	button(menu_button(), shown_k >= 0 ? "experiments: " + catalogue[static_cast<size_t>(shown_k)].id : std::string(catalogue.empty() ? "replays" : "experiments"), menu, 15);
+	button(menu_button(), shown_k >= 0 ? "experiments: " + catalogue[static_cast<size_t>(shown_k)].id : std::string(catalogue.empty() ? "replays" : "experiments"), menu,
+			shown_k >= 0 && catalogue[static_cast<size_t>(shown_k)].id.size() > 18 ? 12.0f : 15.0f); // (Stage 546: a long id smaller, within its button)
 	if (!menu) {
 		return;
 	}
