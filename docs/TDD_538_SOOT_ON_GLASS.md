@@ -99,13 +99,19 @@ wide open none. The two sessions that heat at a valve of 0.2 moved, every readin
 were made again: `pressure` (172 readings, the most by 0.34 of a resolution: the flask's kPa) and `demo` (735, the most by
 0.094: the flask's uS/cm).
 
-**Beyond resolution, for the user to approve** (the branch's gate, 2026-12-16; not made again yet):
+**Beyond resolution, for the user to approve** (2026-12-17, on Stage 441 at cbdb2bf67; not made again yet). 77 of 88
+experiments are the same digest for digest; 8 moved within resolution (`demo`, `vacuum`, `rate`, `manometer`, `solubility`,
+`heating_curve`, `mixtures`, `copper_cycle`); 3 moved beyond it, and the demo session:
 
-| Experiment | Reading | Was | Now | Resolutions | Why |
-|---|---|---|---|---|---|
-| `rate` | the hot beaker, C, at step 10 | 60.98 | 60.19 | 7.9 | a thermostat turns the burner on under 60 C and off over it; the reading is one moment of that cycle, and the moment moved |
-| `boiling_point` | the water's beaker, g, at step 10 | 87.664 | 87.681 | 1.7 | 17 mg less boiled off of 12.3 g: the soot's carbon kept its heat |
-| `dumas` | its boil-over warnings, s | 966.6 | 976.4 | 9.8 | its bath on a half-open burner boils 1.5 s later; the last warning or two of some 700 do not come |
+| What | Reading | Was | Now | Resolutions |
+|---|---|---|---|---|
+| `boiling_point` | the water left, g | 86.397 | 86.415 | 1.76 |
+| `dumas` | its boil-over warnings, s | 516.25 | 517.69 | 1.44 |
+| `quota` | the funnel once drained, C | 35.22 | 35.36 | 1.31 |
+| the demo session | the flask after its two hours, C | 20.45 | 20.60 | 1.44 |
+
+Each heats on a burner not wide open, whose flame is yellow; the soot's carbon keeps its heat, so a little less boils and
+what waits for it comes a little later. `quota`'s crop is 2.505 g where it was 2.503 (0.14 of a resolution).
 
 **The demo, on Stage 441** (2026-12-17, not made again yet). Its flask ends its two hours of cooling at 20.60 C, not 20.45
 (1.4 resolutions), and what it pours into the waste with it; with the knob H13 off every reading is the record's. Up to
