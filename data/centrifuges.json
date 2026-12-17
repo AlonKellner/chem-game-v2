@@ -1,5 +1,5 @@
 {
-	"note": "(Stage 468, GAME_SPEC §13 centrifuge) A bench centrifuge: a Hettich ROTOFIX 32 A with its swing-out rotor 1619, from the maker's operating instructions (AB1206) and data sheet (DS.0625-EN). docs/DATA_SOURCES.md 'A bench centrifuge (Stage 468)'. (Stage 508) A benchtop ultracentrifuge: a Beckman Coulter Optima MAX-XP with its swinging-bucket rotor MLS-50, from the maker's rotor manual (TL-TB-023D) and data sheet (DS-16528A): 'An ultracentrifuge (Stage 508)'.",
+	"note": "(Stage 468, GAME_SPEC §13 centrifuge) A bench centrifuge: a Hettich ROTOFIX 32 A with its swing-out rotor 1619, from the maker's operating instructions (AB1206) and data sheet (DS.0625-EN). docs/DATA_SOURCES.md 'A bench centrifuge (Stage 468)'. (Stage 508) A benchtop ultracentrifuge: a Beckman Coulter Optima MAX-XP with its swinging-bucket rotor MLS-50, from the maker's rotor manual (TL-TB-023D) and data sheet (DS-16528A): 'An ultracentrifuge (Stage 508)'. (Stage 546) An analytical ultracentrifuge: a Beckman Coulter Optima XL-A with its rotor An-60 Ti, from the maker's rotor and cell manual (LXL/A-TB-003HA); scan: what its absorbance optics read of the cell in its first place: 'An analytical ultracentrifuge (Stage 546)'.",
 	"centrifuge": {
 		"name": "Hettich ROTOFIX 32 A",
 		"rotor": "1619",
@@ -51,5 +51,33 @@
 		"least_c": 0,
 		"most_c": 40,
 		"chamber_w_k": 0.05
+	},
+	"analytical_ultracentrifuge": {
+		"name": "Beckman Coulter Optima XL-A",
+		"rotor": "An-60 Ti",
+		"places": 4,
+		"tip_mm": 72,
+		"rcf_at_tip": 290000,
+		"most_rpm": 60000,
+		"least_rpm": 3000,
+		"step_rpm": 1000,
+		"run_up_s": 180,
+		"run_up_share": 1.0,
+		"run_down_s": 210,
+		"timer_least_s": 60,
+		"timer_most_s": 359940,
+		"warmed_k": 0,
+		"warmed_after_s": 3600,
+		"size_mm": [739, 617, 345],
+		"coast_s": 1200,
+		"shakes_g": 0.5,
+		"trips_g": 2,
+		"windage_w": 0,
+		"dial_rpm": 6000,
+		"dial_s": [3600, 7200, 14400, 28800, 57600, 86400, 172800, 259200],
+		"least_c": 0,
+		"most_c": 40,
+		"chamber_w_k": 0.05,
+		"scan": {"nm": [380, 780], "path_mm": 12, "radii_mm": [57.5, 72], "step_mm": 0.1, "resolution": 0.001, "most": 2, "radius_resolution_mm": 0.01}
 	}
 }
