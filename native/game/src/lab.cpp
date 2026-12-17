@@ -442,8 +442,34 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 			}
 			if (kind == "burner") {
 				item.kind = Kind::Burner;
-				item.cell = b.add_reservoir(item.id, j.at("celsius").get<double>() + 273.15);
 				item.full = j.at("conductance").get<double>();
+				// (Stage 514) its flame's zone, its main's gas and what its flame is with its gas's burning off (H11), each
+				// joined as GasFed says; its feed shut until its valve opens
+				const flame::Bunsen &make = flame::bunsen();
+				item.gas.on = true;
+				item.gas.ml_min = number(j, "gas_ml_min", make.gas_ml_min);
+				if (!(item.gas.ml_min > 0.0) || item.gas.ml_min > 1e5) {
+					why = "item \"" + item.id + "\": a burner's gas_ml_min is more than nothing, 100000 at most";
+					return nullptr;
+				}
+				item.cell = b.add_cell(item.id);
+				air_of(item.cell, make.zone_mol);
+				b.set_temperature(item.cell, room_kelvin);
+				b.set_passing(item.cell); // (what it holds as a step ends is its flow's, as a spirit burner's zone)
+				item.gas.main = b.add_cell(item.id + ".main");
+				b.set_amount(item.gas.main, builtin::methane, amount(make.main_mol));
+				b.set_temperature(item.gas.main, room_kelvin);
+				item.gas.ideal = b.add_reservoir(item.id + ".ideal", j.at("celsius").get<double>() + 273.15);
+				item.gas.air = b.add_edge(item.cell, impl->air, PHASES_GAS);
+				item.gas.plume = b.add_edge(item.cell, impl->air, PHASES_NONE, 0.0);
+				item.gas.radiates = b.add_edge(item.cell, impl->room, PHASES_NONE, 0.0);
+				Edge feed;
+				feed.a = item.gas.main;
+				feed.b = item.cell;
+				feed.phases = PHASES_NONE;
+				feed.feeds = true;
+				feed.feed_air = item.gas.air.index;
+				item.gas.feed = b.add_edge_as(feed);
 				impl->items.push_back(item);
 				continue;
 			}

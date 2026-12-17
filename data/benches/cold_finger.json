@@ -28,7 +28,8 @@
 			"id": "burner",
 			"kind": "burner",
 			"celsius": 1927,
-			"conductance": 0.01
+			"conductance": 0.01,
+			"gas_ml_min": 35
 		},
 		{
 			"id": "finger",

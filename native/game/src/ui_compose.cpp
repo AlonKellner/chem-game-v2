@@ -385,7 +385,7 @@ auto Ui::Impl::compose() -> void {
 		}
 		const flame_field::Blend blend = flame_field::blend(flame_kind(v), param); // (Stage 498) what its blue is made of
 		const Rect box = flame_rect(r, v, gap);
-		const double px_m = flame_px_m(r, v), kelvin = v.celsius + 273.15;
+		const double px_m = flame_px_m(r, v), kelvin = v.flame_c + 273.15;
 		const auto body = [&](const char *role, int channel, int lwir, const char *row) {
 			const double light = blend.light[static_cast<size_t>(channel)] * px_m;
 			const size_t k = thing(who, role, OpticsBody::Cone, box, 0.0f, nullptr, channel == flame_field::SOOT ? nullptr : look.emitter[static_cast<size_t>(channel)], in_hand);
@@ -419,6 +419,10 @@ auto Ui::Impl::compose() -> void {
 			// carries to the room's air (a spirit burner's the lab's account; a Bunsen's its gas burnt, less its light and
 			// the vessel's), its plume rising from the vessel over it as wide as it
 			shimmer::Heat heat = v.spirit ? shimmer::Heat{ v.released_w, v.plume_w, 2.0 * flame::spirit().wick_radius, 0.0 } : shimmer::bunsen_heat(v.valve, table_of(v.table), v.vessel_w);
+			if (v.gas && v.released_w > 0.0) { // (Stage 514) a Bunsen's as the kernel burned it
+				heat.released_w = v.released_w;
+				heat.plume_w = std::max(v.plume_w, 0.0);
+			}
 			heat.vessel_radius_m = gap > 0.0 ? over_m : 0.0;
 			bodies[mantle].shimmer = shimmer::of(held.field, look, view.room_celsius + 273.15, heat).slots();
 		}
@@ -698,7 +702,7 @@ auto Ui::Impl::compose() -> void {
 						load.emplace_back(el, chem::portable::exp(std::round(chem::portable::log(mol) / 0.05) * 0.05));
 					}
 					std::array<double, 401> &g = flame_glows[v.id];
-					g = flame::glow(load, v.celsius + 273.15);
+					g = flame::glow(load, v.flame_c + 273.15);
 					bodies[k].glow_add = &g;
 					flame_field::Blend lit = flame_field::blend(flame_kind(v), flame_param(v)); // (Stage 498: its weights with theirs)
 					flame_field::add_light(lit, flame_field::MANTLE, g);
@@ -706,7 +710,7 @@ auto Ui::Impl::compose() -> void {
 					bodies[k].field_weights = lit.xyz[1];
 					bodies[k].field_z = lit.xyz[2];
 					std::vector<std::pair<double, double>> &cut = flame_spikes[v.id];
-					cut = flame::spikes(load, v.celsius + 273.15);
+					cut = flame::spikes(load, v.flame_c + 273.15);
 					bodies[k].glow_spikes = &cut;
 				}
 			}

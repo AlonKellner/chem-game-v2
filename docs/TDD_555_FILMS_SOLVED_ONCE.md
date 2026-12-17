@@ -55,5 +55,5 @@ What is left is spread: the activity model is a fifth of it, the screen's readin
 | P1 | Where the time goes | done |
 | P2 | The two changes, alum digest for digest | done |
 | P3 | Tests | done |
-| P4 | Every experiment against its record (84 with one, digest for digest, on Linux); the gate on main at Stage 548; ASan | the gate passed; ASan running |
-| P5 | The user's sign-off | signed off 2026-12-17, to land once ASan passes |
+| P4 | Every experiment against its record (84 with one, digest for digest, on Linux); the gate on main at Stage 548; ASan | done |
+| P5 | The user's sign-off | signed off 2026-12-17, ASan passed |

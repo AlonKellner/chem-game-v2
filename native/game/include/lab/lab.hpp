@@ -299,6 +299,10 @@ struct ItemView {
 	// (Stage 302, GAME_SPEC §13.20 Where the heat went) a spirit burner's account since it was made, kJ: what its burning
 	// released (the table's, to steam), what went into the vessel over it, what its plume took to the air, its light to the room
 	double released_kj = 0.0, vessel_kj = 0.0, plume_kj = 0.0, light_kj = 0.0;
+	bool gas = false; // (Stage 514) a Bunsen that burns its gas: that account its own too
+	// (Stage 514) what its flame shines at, C: a Bunsen's own (its `celsius` as its bench gives it, 1927: its hottest part's,
+	// whatever its valve and whether the clock has run since it was lit); another burner's its `celsius`
+	double flame_c = 0.0;
 	// (Stage 319, GAME_SPEC §12.5 Heat shimmer) a burner's heat over the last step, W: what went into the vessel over it;
 	// a spirit burner's what its burning released and what its plume carried to the room's air (what its shimmer carries)
 	double vessel_w = 0.0, released_w = 0.0, plume_w = 0.0;
@@ -447,6 +451,15 @@ struct ItemView {
 		double rpm = 0.0, rcf = 0.0, set_rpm = 0.0, timer_s = 0.0, imbalance_g = 0.0;
 		std::optional<double> left_s, chamber_c; // (Stage 508: an ultracentrifuge's chamber, as it is set)
 	} spin;
+	// (Stage 546, GAME_SPEC §13 analytical ultracentrifuge) its scan: the absorbance at each of its radii (scan::radii; under
+	// nought: no liquid there; empty: its rotor too slow, or no cell in its first place), its cursor's radius, and the
+	// boundary read of it. Its wavelength is `nm`, what its cursor reads `absorbance`
+	struct Scan {
+		std::vector<double> a;
+		double mm = 0.0;
+		std::optional<double> front_mm, spread_mm;
+		std::vector<uint32_t> seen; // its colour by daylight through its windows, over each third radius (0xRRGGBBAA; nought: no liquid)
+	} scan;
 	// (Stage 474, GAME_SPEC §13 refractometer, density meter) what an instrument's own cell holds, mL (its liquid and its
 	// solids), and what it reads: a refractometer its nD, a density meter its g/cm3 and its temperature (none: too little
 	// of it, or out of its range)

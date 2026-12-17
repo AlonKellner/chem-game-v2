@@ -53,6 +53,7 @@ const Command COMMANDS[] = {
 	{ "unload", &Lab::Impl::cmd_unload, 0 },
 	{ "lid", &Lab::Impl::cmd_lid, 0 }, // (Stage 468)
 	{ "spin", &Lab::Impl::cmd_spin, 0 },
+	{ "scan", &Lab::Impl::cmd_scan, 0 }, // (Stage 546)
 	{ "stop", &Lab::Impl::cmd_stop, 0 },
 	{ "sample", &Lab::Impl::cmd_sample, 0 }, // (Stage 474)
 	{ "empty", &Lab::Impl::cmd_empty, 0 },
@@ -1189,7 +1190,7 @@ bool Lab::Impl::cmd_heat(const json &c, std::string &why) {
 	}
 	const Item &heated = items[static_cast<size_t>(vessel)];
 	const CellId over = heated.rings.empty() ? heated.cell : heated.rings.front(); // (its floor, Stage 53)
-	if (world().connect(over, flame.cell, PHASES_NONE, &flame.heats, flame.full * flame.valve) != Refusal::None) {
+	if (world().connect(over, flame_cell(flame), PHASES_NONE, &flame.heats, flame.gas.on ? 0.0 : flame.full * flame.valve) != Refusal::None) {
 		why = refuse("burner_cannot_go", "the burner cannot go there");
 		return false;
 	}
@@ -1199,6 +1200,7 @@ bool Lab::Impl::cmd_heat(const json &c, std::string &why) {
 	}
 	flame.under = vessel;
 	flame.place = Place::Under;
+	set_burner(flame); // (Stage 514)
 	return true;
 }
 
@@ -1649,9 +1651,17 @@ bool Lab::Impl::cmd_valve(const json &c, std::string &why) {
 		if (!boundary(why)) {
 			return false;
 		}
-		world().set_conductance(flame.heats, flame.full * to);
+		if (!flame.gas.on) {
+			world().set_conductance(flame.heats, flame.full * to);
+		}
 	}
 	flame.valve = to;
+	if (flame.gas.on) { // (Stage 514)
+		if (!boundary(why)) {
+			return false;
+		}
+		set_burner(flame);
+	}
 	record(flame.id, "valve", to, "player");
 	return true;
 }
