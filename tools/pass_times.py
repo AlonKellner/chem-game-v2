@@ -336,8 +336,21 @@ play.gd: done, at step 100
 	script = open(os.path.join(ROOT, "engines", "godot", "tools", "play.gd")).read()
 	forms = re.findall(r'print\("([^"]* frames: a frame [^"]*)"', script)
 	assert len(forms) == 2 and all(ROW.match(as_printed(f)) for f in forms), "the rows of tools/play.gd are not the lines read here: %s" % forms
+	# (Stage 553) a base that reads the scene's tables elsewhere is told apart; a new table after them is not
+	assert laid_apart("const int A_BASE = 4; // a\nconst int B_VECS = 2;", "const int A_BASE = 4;\nconst int B_VECS = 3;\nconst int C_BASE = 9;") == ["B_VECS"]
+	assert LAID.search(open(pass_compile.SOURCE).read())
 	print("pass_times: self-test ok")
 	return 0
+
+
+# where the pass finds the scene's tables: a base's source that has any of them elsewhere misreads what the tree's host
+# gives it, and its frames are no frames (Stage 553: a tile's squares read as at rest, a base at half its cost)
+LAID = re.compile(r"^const int ([A-Z_]*(?:BASE|VECS|BLOCK|PER_SET|STRIDE)) = ([^;]+);", re.M)
+
+
+def laid_apart(base, here):
+	its, ours = dict(LAID.findall(base)), dict(LAID.findall(here))
+	return sorted(name for name in its if name in ours and its[name] != ours[name])
 
 
 def main():
@@ -362,6 +375,10 @@ def main():
 	# (Stage 286) on a snapshot of the project taken now (tools/gpu_snapshot.py): the versions' sources go into its
 	# copy, never the tree's, and the tree builds on while this waits for the GPU and plays
 	tree_project = value("--project") or os.path.join(ROOT, "engines", "godot")
+	if os.path.realpath(tree_project) != os.path.realpath(os.path.join(ROOT, "engines", "godot")):
+		# (Stage 553: another tree's extension under this tree's per-pixel source: neither tree's frames)
+		print("pass_times: %s is not this tree's project, and the per-pixel source timed is this tree's: run that tree's own tools/pass_times.py" % tree_project)
+		return 1
 	project = tree_project
 	play = os.path.abspath(value("--play") or os.path.join(ROOT, "data", "plays", "cost.json"))
 	mode = "governed" if "--governed" in args else "plain" if "--plain" in args else "whole" if "--whole" in args else "passes"
@@ -389,6 +406,10 @@ def main():
 		shown = subprocess.run(["git", "show", "%s:native/game/shader/optics_pixel.glsl" % value("--base")], capture_output=True, text=True, cwd=ROOT)
 		if shown.returncode != 0:
 			print("pass_times: no per-pixel source at %s" % value("--base"))
+			return 1
+		apart = laid_apart(shown.stdout, here)
+		if apart:
+			print("pass_times: %s's source has the scene's tables elsewhere than this tree's host puts them (%s): time %s in a worktree of its own, by its own tools/pass_times.py" % (value("--base"), ", ".join(apart), value("--base")))
 			return 1
 		asked.append((value("--base"), shown.stdout, {}))
 	asked.append(("the tree", here, {}))

@@ -398,6 +398,7 @@ void build(Built &out, int body, int core, double nm, double z_axis) {
 		inside.vortex_across = block[17];
 		inside.vortex_deep = block[18];
 		inside.solid = block[19] > 0.5;
+		inside.block = block[19] > 1.5;
 		inside.vortex_x = block[20];
 		inside.vortex_y = block[21];
 		inside.solid_level = block[22];
@@ -2364,6 +2365,7 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	f.turns_unforeseen = turns_unforeseen_;
 	f.rest = rest_;
 	f.rest_blind = rest_blind_;
+	f.lay = lay_;
 	f.kept = static_cast<double>(changed_kept_);
 	f.moved_kept = static_cast<double>(moved_kept_);
 	f.asked = asked_;
@@ -2396,6 +2398,7 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	moved_kept_ = std::max(static_cast<int64_t>(moved_), moved_kept_ - moved_kept_ / 8);
 	moved_waiting_ = f.moved_waiting;
 	rested_ = f.rested;
+	laid_ = f.laid;
 	++frame_;
 }
 
@@ -2441,6 +2444,10 @@ bool OpticsFrames::kept_fresh(const OpticsScene &scene, int x, int y, bool &hold
 
 bool OpticsFrames::walls_fresh(const OpticsScene &scene, int x, int y, bool &holds) const {
 	return core_->walls_fresh(scene, x, y, holds);
+}
+
+bool OpticsFrames::went_on_fresh(const OpticsScene &scene, int x, int y, bool &holds) const {
+	return core_->went_on_fresh(scene, x, y, holds);
 }
 
 void OpticsFrames::corrupt_walls(const OpticsScene &scene, int x, int y, int how) {
@@ -2732,6 +2739,28 @@ std::string check_O37(const OpticsFrames &whole, const OpticsFrames &apart, cons
 				return buffer;
 			}
 		}
+	}
+	return "";
+}
+
+std::string check_O48(const OpticsFrames &frames, const OpticsScene &scene, int x0, int y0, int x1, int y1, int step, int64_t *held) {
+	if (!shader::ready(scene)) {
+		return "O48: the scene is not ready";
+	}
+	int64_t count = 0;
+	for (int y = y0; y < y1; y += step) {
+		for (int x = x0; x < x1; x += step) {
+			bool holds = false;
+			if (!frames.went_on_fresh(scene, x, y, holds)) {
+				char buffer[200];
+				std::snprintf(buffer, sizeof buffer, "O48: pixel (%d, %d) went on as it was and does not show what it would were it read again", x, y);
+				return buffer;
+			}
+			count += holds ? 1 : 0;
+		}
+	}
+	if (held != nullptr) {
+		*held = count;
 	}
 	return "";
 }
