@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-17, Stage 564; the slow single frames of a close view)
+## 0.564.0 (2026-12-17, Stage 564; the slow single frames of a close view)
 
 - `docs/TDD_564_SLIGHT_MOVES.md` (GAME_SPEC §12.3, §18 O43, O49; T-REN-ZOOM-14, R-GPU-5). The lab is as it was: every digest,
   record and session.
