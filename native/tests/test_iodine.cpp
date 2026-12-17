@@ -180,7 +180,7 @@ TEST_CASE("iodine: crystals sealed with air sublime as fast as their vapour spre
 	}
 }
 
-TEST_CASE("iodine: its vapour past saturation deposits on crystals there and warms the cell, and with none it stays (a surface to grow on: no nuclei form in the gas); a little in a warm cell all sublimes (Stage 382)") {
+TEST_CASE("iodine: its vapour past saturation deposits on crystals there and warms the cell, and with none it condenses only to its liquid's vapour pressure, a mist (a surface to grow on: no crystal forms in the gas); a little in a warm cell all sublimes (Stage 382, 572)") {
 	// 0.5 % of the gas at 25 C (1.2 L), twelve times its vapour pressure, over 20 crystals: at first each takes 2 pi d D
 	// (c - c_sat) a second; in an hour most of the excess is on them, the cell warmed by its heat
 	{
@@ -201,14 +201,22 @@ TEST_CASE("iodine: its vapour past saturation deposits on crystals there and war
 		CHECK(sim.world().amount(cell, builtin::iodine).mol() > 0.001 + 0.8 * (2.5e-4 - 0.05 * table_sublimation(298.15) / P_ATMOSPHERE));
 		CHECK(iodine_fraction(sim.world(), cell) * P_ATMOSPHERE < 2.0 * table_sublimation(t));
 	}
+	// (Stage 572) with none, its liquid's: the vapour over the liquid's vapour pressure condenses as a liquid would, to a mist of
+	// iodine held under its melting point (as every vapour over its liquid's pressure does: the liquid's change is an equilibrium),
+	// not to the crystals' lower pressure, which need a surface
 	{
 		Simulation sim = sealed(0.0, 0, 0.005, 0.995, 298.15);
 		const CellId cell{ 0 };
 		for (int i = 0; i < 240; ++i) {
 			sim.step();
 		}
-		CHECK(sim.world().amount(cell, builtin::iodine).quanta == 0);
-		CHECK(iodine_fraction(sim.world(), cell) == doctest::Approx(0.005).scale(0.0).epsilon(1e-9));
+		const double t = temperature(sim.world(), cell);
+		const SpeciesDef &l = builtin_species().species(builtin::iodine_l), &c = builtin_species().species(builtin::iodine);
+		const auto gibbs = [&](const SpeciesDef &d) { return d.hf + d.cp * (t - T0) - t * (d.s0 + d.cp * std::log(t / T0)); };
+		const double liquid = table_sublimation(t) * std::exp((gibbs(l) - gibbs(c)) / (GAS_CONSTANT * t));
+		MESSAGE("with no crystals: " << iodine_fraction(sim.world(), cell) * P_ATMOSPHERE << " Pa at " << t << " K, the liquid's " << liquid << " Pa, " << sim.world().amount(cell, builtin::iodine_l).mol() * 1e3 << " mmol of mist, " << sim.world().amount(cell, builtin::iodine).mol() * 1e3 << " mmol of crystals");
+		CHECK(iodine_fraction(sim.world(), cell) * P_ATMOSPHERE == doctest::Approx(liquid).scale(0.0).epsilon(0.02));
+		CHECK(sim.world().amount(cell, builtin::iodine).mol() < 0.01 * sim.world().amount(cell, builtin::iodine_l).mol());
 	}
 	// a milligram in a litre of air at 60 C: under its vapour pressure, so it all goes, in its time
 	{

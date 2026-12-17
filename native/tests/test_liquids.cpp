@@ -683,7 +683,7 @@ TEST_CASE("measured: iodine melts into cyclohexane to x 0.00918 at 25 C (the CRC
 	const double share = held / (oil_l * 1e3) / (1e-3 * 0.99705); // mol/L over mol/L
 	MESSAGE("shared " << share << " to 1");
 	CHECK(share == doctest::Approx(66.0).scale(0.0).epsilon(0.2));
-	// the liquid's own form in water a thousandth of the aqueous one (gamma 1.075e7 there)
+	// the liquid's own form in water a hundred-millionth of the aqueous one (gamma 1.075e12 there)
 	const double own = activity(table(), cell_of({ { builtin::water, 55.508 }, { builtin::iodine_l, 1e-6 } }), builtin::iodine_l) / (1e-6 / 55.508);
-	CHECK(own == doctest::Approx(1.075e7).scale(0.0).epsilon(0.02));
+	CHECK(own == doctest::Approx(1.075e12).scale(0.0).epsilon(0.02));
 }

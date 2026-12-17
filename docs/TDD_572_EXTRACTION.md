@@ -39,7 +39,7 @@ either: `same_substance`), so its freezing, and so its dissolving, is generated 
 - **In water** iodine is `iodine_aq`. Its table's numbers (NBS: hf 22.6, s0 137.2) already make 1.382e-3 mol/kg its solubility
   against the solid at 25 C; three sources give 1.34e-3 (3 %). The new reaction `I2(aq) -> I2(l)`, an equilibrium, links the two:
   a_l = 193.7 m at 25 C. The liquid's own pair with water is kept so far from mixing that iodine in water stays the aqueous species:
-  the liquid's own form there a thousandth of it (gamma 1.1e7, a design), not a second iodine beside the first.
+  the liquid's own form there a hundred-millionth of it (gamma 1.1e12, a design), not a second iodine beside the first.
 - **Its share** between the two liquids follows: 56 (mol/L over mol/L) at 1 mM, 61 at saturation, the solubilities' own ratio. The
   measurements: 66 (McDowell, J. Chem. Educ. 77, 1213, 2000, as Yue et al. 2021 quote it); 77 to 80 against 1 M sulfate solutions
   (Van de Steeg 1968), which salt iodine out of the water. The gate holds the model to 66 within a fifth.
