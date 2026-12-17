@@ -6450,8 +6450,9 @@ input to them, and a session script is a list of them.
   from the one to the other over 0.15 s of the screen's clock as the pointer crosses between them, about the pointer.
   What is taken up from a box smaller than it is comes to its full size over the same time, and what is let go is drawn
   on its way from the hand to its place for as long (not one let go into another vessel); it is pressed where it stands.
-  (Stage 557) Until it stands there it is before what stands on the bench, as it was in the hand; what stands on, in or
-  over a vessel goes with it, in the hand and on that way.
+  (Stage 557) It is set down from above: over 0.15 s to a little above its place (a glass vessel by half its width),
+  before what stands on the bench, as it was in the hand, and down from there over 0.1 s. It comes to the hand's distance
+  from the eye over 0.15 s as it is taken up, and goes back over as long. What stands on, in or over a vessel goes with it.
 - **Adjacency decides what joins what** (Stage 27), by each vessel's mouth (`data/glassware.json`):
   a balloon or a condenser fits a neck no wider than it seals (a flask's, a bottle's), not a
   beaker's rim; a vessel under an outlet, or under an inverted vessel, catches it if its mouth is

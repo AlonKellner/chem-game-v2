@@ -7,7 +7,8 @@
   - **A pour from the panel is seen whole**: the vessel goes to the other's mouth, turns, pours, turns back and goes home.
     It was at each of these places from one frame to the next. The pour begins 0.15 s after the press.
   - **A vessel put back while it pours** turns upright on its way.
-  - **What is let go over an instrument** comes to stand on it in front of it. It was behind its case at once.
+  - **What is let go is set down from above**, in front of an instrument it is let go over. It was behind its case at once.
+  - **A vessel taken up comes nearer to the eye over 0.15 s**, and goes back so. Its foot had the bench's edge in it at once.
   - **What stands on a vessel goes with it** in the hand: a stopper stayed in the air where its flask had stood, and was
     on it again as the flask was put down.
 

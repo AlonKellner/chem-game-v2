@@ -23,8 +23,13 @@ its level is seen to rise. The walk (Stage 526) has no thread, so for it the who
   to the stepping thread, and the vessel turns as it begins; ended, it goes from where it is drawn to its own place, and
   turns back on the way. The command is one command still, its steps its own, so a journal, a replay and a record are as
   they were. Anything that asks for the lab meanwhile has the command given at once (a save, a close).
-- **What is let go stays on the hand's layer until it stands** in its place, where nothing of it is behind an instrument or
-  the bench's edge. Stage 547 did so only where a part of it was past the view's edge.
+- **What is let go is set down from above**: over 0.15 s to above its place, on the hand's layer (Stage 547 did so only
+  where a part of it was past the view's edge), and down over 0.1 s on the bench's. Above, nothing of it is behind an
+  instrument or the bench's edge, and a glass foot has nothing dark near it: a ray sees through a vessel what is on the
+  layers behind its own and nothing of its own, so a foot on the hand's layer has the pan under it in it, and on the
+  bench's has not. Kept on the hand's layer until it stood, a vessel lost that at every put-down (the second walk: 59 rows
+  new or worse, 22 of them main's own). Higher than half its width was not tried.
+- **What is taken up comes nearer gradually** (`Nearness`): its body's depth, from the bench's plane to the hand's.
 - **What stands on, in or over a vessel is drawn with it**, in the hand and as it lands.
 - **A turn on its way needs nothing of the lab**: the scene lays a vessel's liquid for the turn its body is drawn at.
 
@@ -45,8 +50,9 @@ Whoever draws to no display (a script, a test, the walk) has the pour done in it
    slower scale.
 3. A solid tipped from the panel is in the other vessel at once.
 4. A flame takes a sample's colour at once.
-5. Glass looks otherwise on the hand's layer than on the bench's (a flask's foot over a balance's pan, `dumas`: by 78 on the
-   eye metric): seen as it is taken up, and as it comes to stand.
+5. A flask taken off a balance has its pan in its foot at once (`dumas` step 3: by 55 on the eye metric, 78 before).
+6. A flame takes a thing carried across it for a floor over it, and is flat under it at once (`mixtures`; on main since
+   Stage 320, seen more by the burners of Stages 514 to 535).
 
 ## 5. Phases
 
