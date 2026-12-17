@@ -191,7 +191,7 @@ auto Ui::Impl::flame_px_m(const Rect &r, const ItemView &v) -> float {
 
 auto Ui::Impl::flame_rect(const Rect &r, const ItemView &v, double gap_m) -> Rect {
 	const flame_field::Kind *k = flame_field::kind(flame_kind(v));
-	const flame_field::Field f = k != nullptr ? flame_field::at(*k, flame_param(v), gap_m) : flame_field::Field{};
+	const flame_field::Box f = k != nullptr ? flame_field::box_at(*k, flame_param(v), gap_m) : flame_field::Box{}; // (Stage 559: its box alone, not its field)
 	const float px = flame_px_m(r, v), wide = static_cast<float>(f.half_width_m) * px, high = static_cast<float>(f.height_m) * px;
 	const float base = v.spirit ? r.y - 4.0f * r.w / 40.0f : r.y; // (a spirit burner's wick's top, Stage 124)
 	return Rect{ r.cx() - wide, base - high, 2.0f * wide, high };

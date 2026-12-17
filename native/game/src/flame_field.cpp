@@ -111,6 +111,25 @@ double Field::total(int c) const {
 
 namespace {
 
+// (Stage 559) a list of rungs' box alone, read at a parameter as at_rungs reads its field
+Box box_rungs(const std::vector<Rung> &r, double param) {
+	if (r.empty()) {
+		return {};
+	}
+	size_t hi = 0;
+	while (hi < r.size() && r[hi].param < param) {
+		++hi;
+	}
+	if (hi == 0 || hi == r.size()) {
+		const Rung &e = r[hi == 0 ? 0 : r.size() - 1];
+		const double scale = hi == 0 ? std::clamp(param / e.param, 0.0, 1.0) : 1.0;
+		return { e.half_width_m * scale, e.height_m * scale };
+	}
+	const Rung &a = r[hi - 1], &b = r[hi];
+	const double t = (param - a.param) / (b.param - a.param);
+	return { a.half_width_m + t * (b.half_width_m - a.half_width_m), a.height_m + t * (b.height_m - a.height_m) };
+}
+
 // a list of rungs (by their parameter, rising) read at a parameter
 Field at_rungs(const std::vector<Rung> &r, double param) {
 	Field f;
@@ -193,6 +212,28 @@ Field at(const Kind &k, double param, double gap_m) {
 	}
 	above.height_m = gap_m; // (under its last floor: the last's, its box's top the floor)
 	return above;
+}
+
+Box box_at(const Kind &k, double param, double gap_m) {
+	const Box free = box_rungs(k.rungs, param);
+	if (!(gap_m > 0.0) || k.floors.empty() || k.floors.size() != k.floor_shares.size() || !(free.height_m > 0.0)) {
+		return free;
+	}
+	const double share = gap_m / free.height_m;
+	if (share >= 1.0) {
+		return free;
+	}
+	double upper = 1.0, above = free.half_width_m;
+	for (size_t n = 0; n < k.floors.size(); ++n) {
+		const double lower = k.floor_shares[n], below = box_rungs(k.floors[n], param).half_width_m;
+		if (share >= lower) {
+			const double t = (upper - share) / (upper - lower);
+			return { above + t * (below - above), gap_m };
+		}
+		upper = lower;
+		above = below;
+	}
+	return { above, gap_m };
 }
 
 

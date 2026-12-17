@@ -327,3 +327,27 @@ TEST_CASE("flame: its cone turns from blue to green as its air is closed, smooth
 	CHECK(luminance("flame_mantle") == doctest::Approx(was).epsilon(0.001));
 	CHECK(ff::blend("spirit", 1.0).toward == std::array<double, ff::CHANNELS>{}); // a wick's flame, a diffusion flame
 }
+
+TEST_CASE("flame: its box asked for alone is its field's, to the bit: every burner, under, on and past its ladder, free and under a floor (Stage 559)") {
+	namespace ff = lab::flame_field;
+	int kinds = 0, floored = 0;
+	for (const char *name : { "spirit", "bunsen" }) {
+		const ff::Kind *k = ff::kind(name);
+		if (k == nullptr || k->rungs.empty()) {
+			continue;
+		}
+		++kinds;
+		const double most = k->rungs.back().param;
+		for (const double of : { 0.0, 0.03, 0.21, 0.5, 0.777, 1.0, 1.4 }) {
+			for (const double gap : { 0.0, 0.004, 0.02, 0.047, 0.11, 0.6 }) {
+				const ff::Field f = ff::at(*k, of * most, gap);
+				const ff::Box b = ff::box_at(*k, of * most, gap);
+				CHECK(b.half_width_m == f.half_width_m);
+				CHECK(b.height_m == f.height_m);
+				floored += gap > 0.0 && b.height_m == gap ? 1 : 0;
+			}
+		}
+	}
+	CHECK(kinds >= 1);
+	CHECK(floored > 0);
+}

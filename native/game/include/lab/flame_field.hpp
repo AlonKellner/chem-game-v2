@@ -61,6 +61,11 @@ Field at(const Kind &k, double param);
 // as it is free; under it, between the free field and its first floor's, its floors' and under its last the last's,
 // bilinear in the parameter and the share, its box's top the floor
 Field at(const Kind &k, double param, double gap_m);
+// (Stage 559) its box alone, the same to the bit: where a flame stands is asked several times a frame
+struct Box {
+	double half_width_m = 0.0, height_m = 0.0;
+};
+Box box_at(const Kind &k, double param, double gap_m);
 // (Stage 314) how fast a burner's flame puffs (Hz), to a 64th of a hertz, so a whole number of cycles fits the pass's
 // 64 s of phase and its wrap is no step: (Stage 488) the mean of its free rungs' that puff (`puffs`); none, its bore's
 // (Cetegen and Ahmed, 1.5 / sqrt(D))
