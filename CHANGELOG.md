@@ -1,5 +1,23 @@
 # GAME_SPEC version history
 
+## 0.566.2 (2026-12-17, Stage 560; oil and water shaken: drops that rise, merge and part)
+
+- `docs/TDD_560_DROPS_THAT_PART.md` (GAME_SPEC §6 Drops, §13 Shaken by hand, §20; T-SEP-13 part 1, R-SEP-3, R-SEP-6).
+  - **Oil and water shaken turn cloudy**, and clear in their own time: the drops rise, crowd under the oil and merge. Harder shaking
+    makes smaller drops. Until now two liquids parted at once, whatever shook them. A hard stirring does it too.
+  - **Shaken by hand:** pick a stoppered vessel up and move it quickly up and down, or press S. An open one says it needs a stopper.
+  - **A new experiment, year 1,** `emulsion`: cyclohexane and a blue solution shaken, the boundary between them read on the
+    cylinder's scale each second.
+  - **A new reading,** "+ boundary": the mark the lowest liquid stands clear up to.
+  - A knob, `mixing.parting` (M10), turned off parts two liquids at once, as before.
+  - **The tutorial recorder** proposes a check for a vessel shaken or let be, cloudy or clear.
+  - **Fixed: keys after a prediction.** Once a prediction was made, its field went on taking every key: the clock's `[` and `]` did
+    nothing for the rest of the experiment.
+  - **Fixed: a closed vessel carried by hand left its stopper hanging where it had stood,** and a beaker the tube standing in it.
+    Each is now drawn where its vessel is.
+  - **Fixed: a film of liquid a few thousandths of a millimetre thick in a closed vessel** could be left with no temperature.
+  - **Fixed: the last of an oil drying in an open beaker** could stop the lab, a billionth of a mole from dry.
+
 ## 0.566.1 (2026-12-13, Stage 441; every vapour condenses on a cold wall)
 
 - `docs/TDD_441_CONDENSATION.md` (GAME_SPEC §11 Deposits; T-LIQ-17, R-LIQ-13; the user's choices: held then runs,

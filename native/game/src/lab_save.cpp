@@ -330,6 +330,9 @@ bool build_cells(World::Builder &b, const state::SavedLab &saved, size_t species
 		if (meta.layer && meta.head != 0.0) { // (Stage 428) a layer's head
 			b.set_head(id, meta.head);
 		}
+		if (meta.drop > 0.0) { // (Stage 560) a column's drops
+			b.set_drops(id, meta.drop, meta.drops, meta.grown, meta.drops_sink);
+		}
 		if (meta.mixed_ticks != 0) { // (Stage 444) when a column was last mixed
 			b.set_mixed(id, meta.mixed_ticks);
 		}

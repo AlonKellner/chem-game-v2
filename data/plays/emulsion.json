@@ -1,0 +1,98 @@
+{
+	"format": "chem-play/1",
+	"note": "Stage 560: cyclohexane on a blue solution, stoppered, shaken five seconds and left; a picture of each",
+	"steps": [
+		{
+			"to": "menu:experiments",
+			"button": "click"
+		},
+		{
+			"to": "experiment:emulsion",
+			"button": "click"
+		},
+		{
+			"frames": 5
+		},
+		{
+			"to": "tutorial:strict",
+			"button": "click"
+		},
+		{
+			"do": {
+				"do": "pour",
+				"from": "oil",
+				"to": "tube",
+				"ml": 25
+			}
+		},
+		{
+			"do": {
+				"do": "attach",
+				"item": "stopper",
+				"to": "tube"
+			}
+		},
+		{
+			"to": "item:tube@0.5,0.5",
+			"zoom": 1.3,
+			"frames": 4
+		},
+		{
+			"to": "square:44,6",
+			"frames": 4
+		},
+		{
+			"frames": 60,
+			"mark": "still",
+			"shot": "emulsion-still"
+		},
+		{
+			"do": {
+				"do": "shake",
+				"vessel": "tube"
+			}
+		},
+		{
+			"frames": 240
+		},
+		{
+			"frames": 60,
+			"mark": "shaken",
+			"shot": "emulsion-shaken"
+		},
+		{
+			"do": {
+				"do": "shake",
+				"vessel": "tube",
+				"on": false
+			}
+		},
+		{
+			"frames": 60,
+			"shot": "emulsion-1s"
+		},
+		{
+			"frames": 120,
+			"mark": "rising",
+			"shot": "emulsion-3s"
+		},
+		{
+			"frames": 300,
+			"shot": "emulsion-8s"
+		},
+		{
+			"frames": 600,
+			"mark": "packed",
+			"shot": "emulsion-18s"
+		},
+		{
+			"frames": 1200,
+			"shot": "emulsion-38s"
+		},
+		{
+			"frames": 1200,
+			"mark": "clear",
+			"shot": "emulsion-58s"
+		}
+	]
+}

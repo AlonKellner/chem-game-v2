@@ -208,14 +208,15 @@ auto Ui::Impl::rising(int index) const -> float {
 	if (v.place != "bench") {
 		return 0.0f;
 	}
+	const float shaken = index != drag ? shake_offset(index) : 0.0f; // (Stage 560: S, with it chosen where it stands)
 	const float whole = stand_px(STAND + OVER_BURNER) - stand_px();
 	for (const auto &[key, s] : supports) {
 		if (!s.stand && s.holds == v.id && s.foot.x == foot(v).x && s.foot.y == foot(v).y) {
 			const float share = static_cast<float>(s.share(clock));
-			return s.wanted ? (1.0f - share) * whole : -share * whole;
+			return shaken + (s.wanted ? (1.0f - share) * whole : -share * whole);
 		}
 	}
-	return 0.0f;
+	return shaken;
 }
 
 auto Ui::Impl::mouth_px(int index) const -> float {
@@ -1401,7 +1402,7 @@ auto Ui::Impl::drawn(int index) const -> Rect {
 			return Rect{ px - (px - r.x) * size, py - (py - r.y) * size, w * size, h * size };
 		}
 		r.x = px - grab_x;
-		r.y = py - grab_y;
+		r.y = py - grab_y + shake_offset(index); // (Stage 560)
 		float lx = 0, ly = 0, tx = 0, ty = 0;
 		if (pouring && pour_over >= 0 && eased > 0.0 && lip_in(index, pour_side, lx, ly, tx, ty)) {
 			// to where its tip is over the middle of the other's mouth, a little above it (Stage 172: its stream, which
@@ -1414,6 +1415,16 @@ auto Ui::Impl::drawn(int index) const -> Rect {
 	} else if (carrying_group() && chosen(index) && view.items[static_cast<size_t>(index)].place == "bench") {
 		r.x += px - press_x;
 		r.y += py - press_y;
+	} else if (index >= 0) {
+		// (Stage 560) a stopper in its vessel's mouth, and what stands in a vessel, are where that is drawn: in hand, or let
+		// go and on its way
+		const ItemView &v = view.items[static_cast<size_t>(index)];
+		const int holder = v.place == "on" && v.kind == "stopper" ? v.on : v.place == "in" && !v.stands_in.empty() ? item_index(v.stands_in) : -1;
+		if (holder >= 0 && holder != index) {
+			const Rect stood = rect(holder), is = landed(holder, drawn(holder));
+			r.x += is.cx() - stood.cx();
+			r.y += is.y - stood.y;
+		}
 	}
 	return r;
 }
