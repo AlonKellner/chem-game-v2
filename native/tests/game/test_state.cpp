@@ -1,6 +1,7 @@
 // (Stage 177, GAME_SPEC §13 Save and load, §18 D6; docs/TDD_177_DECLARED_STATE.md) The lab's state declared once:
 // saves made before it still load, to the lab they held.
 #include "lab/lab.hpp"
+#include "lab/tables.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -32,8 +33,8 @@ struct Old {
 };
 const Old OLD[] = {
 	{ "native/tests/data/saves/chem-save-1/demo_1.json", "053ad509ce9d25cfc4de04ddd1b584d6acffeec43b3370d61947979d4a44b690" }, // the demo saved after its first command
-	{ "native/tests/data/saves/chem-save-1/demo_25.json", "df1b9a12f9cbe00d0650a8ef3d9529354fa02fd4841a68873f6f30a9d2c54c63" }, // the demo near its end (Stage 256: 8e1e06b7... before; the room's water)
-	{ "bench/states/t1_expulsion_rounding.json", "b598631629c9a8eef679100c858f6a84ad588567f0285d2a8bc5a6e62661d023" }, // (Stage 12) a save of fifteen species
+	{ "native/tests/data/saves/chem-save-1/demo_25.json", "e3af8efd6b094669099a94a8154985baf80d4b49b23b6c6a5f60d132054c5e0a" }, // the demo near its end (Stage 256: 8e1e06b7... before; the room's water. Stage 544: df1b9a12...; its lists by 48 reactions no longer read as another number's)
+	{ "bench/states/t1_expulsion_rounding.json", "72f5c59693c728f12c8c57b60ca7ad7d83a34aa529667708ff9728a3d517ef52" }, // (Stage 12) a save of fifteen species (Stage 544: b5986316... before, as the demo's)
 };
 
 } // namespace
@@ -97,11 +98,147 @@ TEST_CASE("state: a save names its species by id: one made on the tables in anot
 	unknown["cells"][1]["amount"][n] = 7;
 	CHECK(lab::Lab::load(unknown.dump(), why) == nullptr);
 	CHECK(why.find("unobtainium") != std::string::npos);
-	// other reactions: refused, the first that differs named
-	json reactions = saved;
-	reactions["reactions"]["rated"][0] = "no_such_reaction";
-	CHECK(lab::Lab::load(reactions.dump(), why) == nullptr);
-	CHECK(why.find("no_such_reaction") != std::string::npos);
+}
+
+namespace {
+
+// a save's lists by reaction with its reactions `left` taken out of their columns: the save a game without them wrote
+json without_reactions(const json &saved, const std::vector<std::string> &left) {
+	json out = saved;
+	const auto thin = [](json &list, size_t width, const std::vector<bool> &keep) {
+		REQUIRE(list.size() % width == 0);
+		json kept = json::array();
+		for (size_t k = 0; k < list.size(); ++k) {
+			if (keep[k % width]) {
+				kept.push_back(list[k]);
+			}
+		}
+		list = std::move(kept);
+	};
+	std::vector<bool> rated, all;
+	for (const char *key : { "rated", "equilibria" }) {
+		json kept = json::array();
+		for (const json &id : saved.at("reactions").at(key)) {
+			const bool keep = std::find(left.begin(), left.end(), id.get<std::string>()) == left.end();
+			all.push_back(keep);
+			if (std::string(key) == "rated") {
+				rated.push_back(keep);
+			}
+			if (keep) {
+				kept.push_back(id);
+			}
+		}
+		out["reactions"][key] = std::move(kept);
+	}
+	thin(out["remainders"]["reaction"], rated.size(), rated);
+	thin(out["remainders"]["nucleation"], rated.size(), rated);
+	thin(out["bench"]["notices"]["tally"], rated.size(), rated);
+	if (out.contains("flows")) {
+		thin(out["flows"]["extent"], all.size(), all);
+		out["flows"]["reactions"] = static_cast<size_t>(std::count(all.begin(), all.end(), true));
+	}
+	return out;
+}
+
+// a reaction's id as the screen says it
+std::string words(std::string id) {
+	std::replace(id.begin(), id.end(), '_', ' ');
+	return id;
+}
+
+// the demo near its end, as this game saves it after a step (every list by reaction full)
+std::unique_ptr<lab::Lab> stepped_demo() {
+	std::string why;
+	auto lab = lab::Lab::load(read("native/tests/data/saves/chem-save-1/demo_25.json"), why);
+	REQUIRE_MESSAGE(lab != nullptr, why);
+	REQUIRE_MESSAGE(lab->advance(3, why), why);
+	return lab;
+}
+
+} // namespace
+
+TEST_CASE("state: a save made before some of the reactions opens, its lists matched by the reactions' ids, and goes on as the lab it was saved from; what was added is told (Stage 544)") {
+	std::string why, told;
+	auto lab = stepped_demo();
+	const json saved = json::parse(lab->save());
+	REQUIRE(saved.contains("flows"));
+	// reactions that did nothing in it: none of the save's own are then lost with their columns
+	const auto idle = [&](const char *list, size_t at) {
+		const size_t rated = saved.at("reactions").at("rated").size(), all = rated + saved.at("reactions").at("equilibria").size();
+		const auto still = [](const json &l, size_t width, size_t column) {
+			for (size_t k = column; k < l.size(); k += width) {
+				if (l[k] != json(0) && l[k] != l[0] && l[k] != json("0x0p+0")) {
+					return false;
+				}
+			}
+			return true;
+		};
+		const bool is_rated = std::string(list) == "rated";
+		return still(saved.at("flows").at("extent"), all, is_rated ? at : rated + at) &&
+				(!is_rated || (still(saved.at("remainders").at("reaction"), rated, at) && still(saved.at("remainders").at("nucleation"), rated, at) && still(saved.at("bench").at("notices").at("tally"), rated, at)));
+	};
+	std::vector<std::string> left;
+	for (const char *list : { "rated", "equilibria" }) { // from the middle of each list too, not only its end
+		const json &ids = saved.at("reactions").at(list);
+		size_t taken = 0;
+		for (size_t k = 2; k < ids.size() && taken < 3; k += 5) {
+			if (idle(list, k)) {
+				left.push_back(ids[k].get<std::string>());
+				++taken;
+			}
+		}
+		REQUIRE(taken >= 2);
+	}
+	const json older = without_reactions(saved, left);
+	auto opened = lab::Lab::load(older.dump(), why, lab::builtin_tables(), &told);
+	REQUIRE_MESSAGE(opened != nullptr, why);
+	CHECK(opened->digest() == lab->digest());
+	CHECK(told.find("older") != std::string::npos);
+	CHECK(told.find(words(left[0])) != std::string::npos);
+	CHECK(told.find("and 3 more") != std::string::npos);
+	REQUIRE_MESSAGE(lab->advance(20, why), why);
+	REQUIRE_MESSAGE(opened->advance(20, why), why);
+	CHECK(opened->digest() == lab->digest());
+	// this game's own: nothing told
+	REQUIRE(lab::Lab::load(saved.dump(), why, lab::builtin_tables(), &told) != nullptr);
+	CHECK(told.empty());
+}
+
+TEST_CASE("state: a save's reactions in another order load to the same lab, and one the tables have not is left out and told, its matter all kept (Stage 544)") {
+	std::string why, told;
+	auto lab = stepped_demo();
+	const json saved = json::parse(lab->save());
+	const size_t rated = saved.at("reactions").at("rated").size(), all = rated + saved.at("reactions").at("equilibria").size();
+	// each list's rows with the rated reactions turned about
+	json other = saved;
+	std::reverse(other["reactions"]["rated"].begin(), other["reactions"]["rated"].end());
+	const auto turned = [&](json &list, size_t width) {
+		for (size_t k = 0; k + width <= list.size(); k += width) {
+			std::reverse(list.begin() + static_cast<std::ptrdiff_t>(k), list.begin() + static_cast<std::ptrdiff_t>(k + rated));
+		}
+	};
+	turned(other["remainders"]["reaction"], rated);
+	turned(other["remainders"]["nucleation"], rated);
+	turned(other["bench"]["notices"]["tally"], rated);
+	turned(other["flows"]["extent"], all);
+	auto same = lab::Lab::load(other.dump(), why, lab::builtin_tables(), &told);
+	REQUIRE_MESSAGE(same != nullptr, why);
+	CHECK(same->digest() == lab->digest());
+	CHECK(told.empty());
+	// one the tables have not: as if the save had never had it, and a law set for it left out with it
+	json lost = saved;
+	lost["reactions"]["rated"][0] = "no_such_reaction";
+	lost["bench"]["laws"]["no_such_reaction"] = "inert";
+	auto without = lab::Lab::load(lost.dump(), why, lab::builtin_tables(), &told);
+	REQUIRE_MESSAGE(without != nullptr, why);
+	CHECK(told.find("no such reaction") != std::string::npos);
+	CHECK(told.find("A law was set") != std::string::npos);
+	CHECK(json::parse(without->report()).at("conserved") == json::parse(lab->report()).at("conserved"));
+	REQUIRE_MESSAGE(without->advance(5, why), why);
+	CHECK(json::parse(without->report()).at("conserved").at("unchanged").get<bool>());
+	// and a law that is none is still refused
+	lost["bench"]["laws"]["no_such_reaction"] = "now and then";
+	CHECK(lab::Lab::load(lost.dump(), why) == nullptr);
 }
 
 TEST_CASE("state: a lab loaded keeps its ledger of what crossed the world's boundary (C9; Stage 177: it began again before)") {

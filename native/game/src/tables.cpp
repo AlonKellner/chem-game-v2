@@ -1,6 +1,7 @@
 // A lab's tables (GAME_SPEC §13, Stage 148): lab/tables.hpp. The one file of the lab layer that names the built-in
 // tables (ctest `game_tables`).
 #include "lab/tables.hpp"
+#include "chem/builtin_ids.hpp"
 #include "chemdata/tables.hpp"
 #include "lab/sha256.hpp"
 
@@ -43,7 +44,7 @@ bool begins_as_builtin(const chem::SpeciesTable &table, std::string &why) {
 	if (&table == &built) {
 		return true;
 	}
-	for (int k = 0; k < built.species_count(); ++k) {
+	for (int k = 0; k < chem::builtin::SPECIES_LISTED; ++k) {
 		const std::string_view want = built.species(chem::SpeciesId{ k }).id;
 		const std::string_view has = k < table.species_count() ? table.species(chem::SpeciesId{ k }).id : std::string_view("none");
 		if (has != want) {

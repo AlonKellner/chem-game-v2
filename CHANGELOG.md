@@ -43,6 +43,232 @@
   - The records of the 29 Bunsen experiments and the two sessions moved, approved by the user on 2026-12-15: no report's answer by more than a
     part of its tolerance.
 
+## 0.545.7 (2026-12-16, Stage 522; jars of mixed grain sizes, and three experiments on settling)
+
+- `docs/TDD_522_MIXED_SIZES.md` (GAME_SPEC §6 "Sizes settling", §13; T-SEP-12's last part; the user's ask).
+  - **Three second-year experiments.** *Sizes by settling*: beads of 90, 40 and 18 um timed as they fall past a beam read
+    86.5, 39.5 and 17.9. *Crowded beads*: the same beads at 2, 10 and 20 % settle at 0.156, 0.105 and 0.062 mL/s. *The law
+    of the spin*: 8 minutes at 1000 rpm and 2 minutes at 2000 clear a tube to the same mark.
+  - **A jar may hold several sizes** (`sizes`, by weight). **The top of a settling cloud is read** on its vessel's scale
+    ("+ cloud"). The centrifuge's timer stops at 3, 4 and 8 minutes too.
+  - **Fixed: a centrifuge tube's pellet.** In a tube with a conical tip the liquid over it cleared, and nearly all the
+    grains still counted as held up: what lands on the sloping wall now slides to the tip.
+
+## 0.545.6 (2026-12-15, Stage 513; mixed grain sizes settle each at its own speed)
+
+- `docs/TDD_513_SIZES_SETTLE.md` (GAME_SPEC §6 "Sizes settling"; T-SEP-12's second part).
+  - **Coarse grains settle first.** A suspension of several sizes, or of several solids, has a top for each, where all of
+    it fell at one mean speed: malachite of 120 um is down 17 s after the stirrer stops, of 30 um at 66 s. A spread of
+    sizes has a blurred top, and lies graded.
+  - **What is poured off is the fines.** Cloudy liquid poured or drawn from over a settled bed takes the sizes that stand
+    in it; every size went in proportion before.
+  - Stirring holds up the fines first, and lifts them first from a bed. Turbidity and the picture read each size, by
+    height.
+
+## 0.545.5 (2026-12-16, Stage 539; two clear solutions mixed give their precipitate)
+
+- `docs/TDD_539_SALTS_ON_DEMAND.md` (T-GEN-3; GAME_SPEC §8 "A salt by its solubility"; R-GEN-1).
+  - **Silver nitrate and potassium iodide give yellow silver iodide.** So do twenty-two other pairs that stayed clear: silver's
+    chromate (red), carbonate and sulfate, barium chromate (yellow), strontium's sulfate and carbonate, the carbonates of
+    iron(II), zinc, nickel, cobalt, manganese and magnesium, eight phosphates, and nickel's and manganese's hydroxides.
+  - **Mohr's titration has its end:** silver takes all the chloride first, then turns the chromate red.
+  - A salt a pack brings needs its formula, its density and its measured solubility. Its heat, its entropy and its reaction
+    are made from them, and the table gives that solubility back exactly.
+
+## 0.545.4 (2026-12-15, Stage 509; a solid's grains keep their sizes)
+
+- `docs/TDD_509_SIZE_CLASSES.md` (GAME_SPEC §4.7, §7, §9 "Sizes", §13.19 K7, §18 X4, §20; T-SEP-12's kernel; the user's
+  choice). A solid in a vessel holds up to eight grain sizes at once, where it had one mean.
+  - **Each size grows and dissolves by its own grains**: fines go first, a seed keeps its size under a shower of new
+    crystals, fines tipped on coarse grains stay fine. Two sizes in one beaker dissolve as the two apart (1.693 mmol left
+    of 2 against 1.693; at their mean 1.608).
+  - **Two rates made again to their own targets**, set when every crystal was at the mean size: the breeding of crystals
+    by stirring (2e10 to 1.2e11: half a solution's excess out at 15.6 min, as before) and the black oxide's growth in
+    base (9e8 to 9.45e8: 0.60 black at two minutes, as before).
+  - **Knob K7** `kinetics.sizes`, off in the textbook preset: one size a solid, as before.
+  - How mixed sizes settle and look, and the experiments on them, are the next two parts. A solid of one size is as it
+    was, to the bit.
+
+## 0.545.3 (2026-12-16, Stage 542; the ice bath's bursts gone)
+
+- `docs/TDD_542_A_BED_MOVES_NO_RAY.md` (GAME_SPEC §12.3, §18 O12, O43; R-GPU-5, R-GPU-1). The lab is as it was: every digest,
+  record and session.
+  - **The freezing point's ice bath seen close no longer stutters as its ice melts**: 5 or 6 frames over 16.7 ms in ten
+    seconds, from 223, and 7.9 ms a frame on average, from 10.7. Light goes straight through crushed ice as it is drawn, so a melt
+    moves no ray: its pixels are coloured again, and none is traced.
+  - Its picture is nearer the truth: pixels at an edge no longer start again at each melt.
+
+## 0.545.2 (2026-12-16, Stage 537; every experiment seen close)
+
+- `docs/TDD_537_SEEN_CLOSE.md` (GAME_SPEC §12.1, §12.3, §18 O42, O43; T-REN-ZOOM-11, R-GPU-5). The lab is as it was: every
+  digest, record and session.
+  - **Zooming into the divider's two liquids takes 12 ms a frame at 6x, from 33, and 7 at 2.4x, from 23; into the boiling
+    point's flask 10, from 22.** Found by playing every experiment and zooming into its busiest vessel (`make census CLOSE=1`).
+  - A layered liquid's colour spreading no longer has its light's paths traced again, nor does a change in how many layers the
+    simulation keeps an even part in, nor an index's change too small to see.
+  - What does move is traced again a tile at a time, at most seven frames late: the hot baths' worst frames are halved
+    (the mixtures 48 ms to 29, fizz 47 to 24).
+
+## 0.545.1 (2026-12-16, Stage 544; an older save opens)
+
+- `docs/TDD_544_OLDER_SAVES.md` (GAME_SPEC §13, Save and load; §18 D2).
+  - **A save made before the game gained a reaction opens.** Until now any change in the list of reactions refused it. Its
+    reactions are matched with the game's by name; one added since acts in it from then on, one the game has no more is left
+    out, and the screen says which. So the game starts again where it was left after an update that adds a reaction.
+  - A save of a lab with an electrical circuit opens after the game has gained a species too; it was refused, or its
+    circuit's carried charge read as another's.
+
+## 0.545.0 (2026-12-16, Stage 545; every experiment walked once a day for what changes at once)
+
+- `docs/TDD_545_SMOOTH_RECORD.md` (R-SMOOTH-1; GAME_SPEC §12.8, §18 SM1). The game is as it was: no digest, record or
+  picture moved.
+  - **Every experiment is walked once a day on main** for what changes at once, in main's verification. What stands
+    today is recorded (`bench/smooth/`), and the run fails on something new or worse.
+  - **What stands most:** a stand or a tripod that is there or gone in one frame, a thing taken from the cabinet that is
+    full size at once, two cuvettes that blink as the violet fades. None is mended here.
+  - A pair of labs shown side by side is walked too, each half; a walk that saw no picture fails.
+  - `make smooth-check ID=a,b` walks experiments on a branch; `make smooth-record` writes what stands.
+
+## 0.543.2 (2026-12-15, Stage 508; an ultracentrifuge: a salt gradient that makes itself, three plastics banding in it)
+
+- `docs/TDD_508_ULTRACENTRIFUGE.md` (GAME_SPEC §6, §11, §13 ultracentrifuge, §18 CF1 and T2, §20; T-SEP-10 part 1, R-SEP-2,
+  R-SEP-4, R-SEP-6).
+  - **An ultracentrifuge**, a Beckman Coulter Optima MAX-XP with its rotor MLS-50: 50,000 rpm, 268,000 × g, in vacuum,
+    held from 0 to 40 °C; its 5 mL tubes. Contents denser than its rating are warned of.
+  - **Caesium chloride**: the element, the ion, the salt and its crystallization, each constant held to its source to
+    saturation. Spun to rest it lies within 0.008 g/mL of the maker's own gradient.
+  - **`isopycnic`** (year 3): nylon, PMMA and PET beads in one uniform solution, spun three days, each in a band where the
+    liquid is as dense as it; a drop from each band gives its density by its index.
+  - **A micropipette** (0.2 mL) dipped at a height: by hand, by keys ("." and ","), by a tutorial
+    (`depth:<vessel>:<mm>`).
+  - **A band inside a rotor's gradient** stands where the liquid's density is its own, not at a layer's face.
+  - **Corrected:** a spun tube's field is taken from its whole contents' surface, not its solvent's (9 mm off in a strong
+    salt solution); a draw at a height counts the room its beads take; a solid weighs in the ledger with what it displaces;
+    two halves of a layer the field orders no longer overturn before they have parted;
+    a filter crucible's suction stops at what its cake and frit keep, whatever its steps' length (Stage 85 drew up to a
+    step's flow more: 1.0 of 1.6 mL at 5 s a step).
+
+## 0.543.1 (2026-12-16, Stage 529; the check that nothing changes at once made cheap)
+
+- `docs/TDD_529_SMOOTH_COST.md` (R-SMOOTH-1; GAME_SPEC §12.8, §18 SM1). No digest, record or picture moved.
+  - **A whole experiment can be walked**: one to fourteen minutes on a runner, 5.5 on the mean of twelve, where it took
+    from twenty minutes to hours. Changes are found in the same frames, but that a flicker is counted fewer times.
+  - **Found by it:** the two cuvettes of `crystal_violet` blink as the violet fades. Not mended here.
+  - A fault that comes frame after frame (a vessel carried in hops) is told once, with how many frames were like it;
+    `chem_tool smooth ID --every` walks them all.
+  - **A game kept while its readings are being logged opens again.** It was refused where a report's answer could not
+    be worked out yet.
+
+## 0.543.0 (2026-12-16, Stage 543; CI's builds share what they compiled)
+
+- `docs/TDD_543_OBJECTS_SHARED.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **A build on GitHub starts from the objects of the builds most like it**: the newest trains', its branch's own, a
+    train's branches'. It started from main's of up to four hours before, and after a land that changed a header of the
+    kernel every branch compiled four fifths of the tree again.
+  - Stage 392 saved a train's objects for this, where GitHub lets `land/train` alone read them.
+  - Replayed on two days' builds: a train's compile falls from 10 minutes to 7, a branch gate's from 13 to 10.
+
+## 0.541.2 (2026-12-16, Stage 533; magnesium's flare burns as hot whatever the step)
+
+- `docs/TDD_533_A_FLARE_THAT_SETTLES.md` (R-CORE-1; GAME_SPEC §7, §11). The flare in an opened crucible read 2,910 °C; it
+  burns at 2,862.
+  - **Its mouth brings the oxygen its surface burns**, where a step longer than the burning read as burning at once.
+  - **Metal its nitride gives back thickens the grains there are**; it was counted as new crystals, four times as many.
+  - The flare reads within 3 °C from steps of 1/240 s to 1/1920 s (33 °C until now), in a quarter fewer steps in play.
+  - No other experiment's answer moves.
+
+## 0.541.1 (2026-12-16, Stage 536; a melting ice bath seen close)
+
+- `docs/TDD_536_ICE_DRAWN_AS_IT_WAS.md` (GAME_SPEC §12.3, §18 O43; R-GPU-5, R-GPU-1). The lab is as it was: every digest,
+  record and session.
+  - **The freezing point's ice bath seen close takes 13 ms a frame on average, from 31.** Melting ice is drawn as it was until it has
+    moved a 16th of a pixel, as a liquid's surface is, and then only the rays that cross its top are traced again.
+  - Its picture is nearer the truth: its pixels were started again before they had settled.
+
+## 0.541.0 (2026-12-16, Stage 541; a build starts on the cores that are free)
+
+- `docs/TDD_541_FREE_CORES.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **A build starts on three or more free slots** of this machine, its jobs cut to them: most asked six of ten, so they
+    went one at a time with four cores idle. Gates, tests and records keep their width.
+  - **A build of 15 seconds or less** has two places of its own, closed while the GPU is timed or a game is open.
+  - Replayed on three days' runs: the waits for slots fall from 38 hours to 14, waiting and running together from 91 to 69.
+
+## 0.534.3 (2026-12-16, Stage 528; a pour by hand within the frame)
+
+- `docs/TDD_528_HAND_POUR.md` (GAME_SPEC §13.1; R-GPU-5). The lab is as it was: every digest, record and session.
+  - **Pouring by hand takes well under half the time a frame**: the demo's acid 13.4 ms to 5.1. Decanting off
+    a solid, 23.6 ms to 9.0. The search for the hand's tilt asks of the vessel only what its answer reads.
+  - Every frame takes about 1 ms less of the screen's thread: the cabinet's pictures are looked up without spelling each
+    supply out again.
+  - A supply's picture in the cabinet no longer shows what the hand held over the first box as it was made.
+
+## 0.534.2 (2026-12-16, Stage 532; every liquid freezes, and ice gives its vapour to dry air)
+
+- `docs/TDD_532_PHASE_SIBLINGS.md` (T-GEN-2; GAME_SPEC §8 "A substance's phases"; R-GEN-1).
+  - **Cyclohexane freezes in an ice bath,** at 6.67 °C, and dodecane in ice and salt, at −9.56 °C, each to white crystals
+    that sink in it and melt again. Ethanol, acetone and mercury freeze too, colder than a bench gets.
+  - **Ice gives its vapour to dry air** without melting, as iodine's crystals do: 260 Pa over it at −10 °C.
+  - **A liquid a pack brings needs only its structure:** its solid and its vapour are made from it, and it evaporates,
+    boils and freezes. Measured values in its row come first, and a change of phase that is listed stands.
+  - **Ice at −10 °C is dry.** A few ng of supercooled water stayed on it and gave the beaker's wall a whole liquid's
+    contact; it goes as vapour now, so ice warms more slowly until it melts (the heating curve's).
+  - Two liquids that lie apart come each to its own vapour's balance: the cell's solve held both in one sum.
+  - No layer is thinner than a molecule, so a film drying in a vessel no longer holds the steps short.
+  - Pressure moves every one of these, as it did boiling: ice melts 0.0075 K colder an atmosphere, now held by a test.
+  - A first crystal's rate counts the liquid's own mass; it took every liquid's for water's.
+  - Four more estimated quantities are scored on the data's own rows: boiling points 12 K off, heats of vaporization 2.8
+    and of fusion 5.0 kJ/mol, melting points 59 K (root mean square). The melting points and heats of fusion in play are all
+    measured.
+
+## 0.534.1 (2026-12-15, Stage 515; what held alum's slowest samples)
+
+- `docs/TDD_515_ALUM_HELD_BY_TRACES.md` (R-CORE-1; GAME_SPEC §3, §7, §11). Alum, the slowest experiment at 100x, was held
+  by things no instrument reads.
+  - **Its dish after the flame**: 87 steps of ten seconds where it took 465; its wash 26 (198). Its second wash takes the
+    420 it did.
+  - **A gas burned as its mouth brings it** no longer holds the step by its swing from nothing, only by how nearly a step
+    fills the cell; its burning's rate is read from its law.
+  - No experiment's answer changes: the readings that move do so by the steps the guide takes.
+
+## 0.534.0 (2026-12-16, Stage 534; no hitch as a close view arrives or its liquid is drawn anew)
+
+- `docs/TDD_534_LONE_SLOW_FRAMES.md` (T-REN-ZOOM-9; GAME_SPEC §12.3, §18 O42; R-GPU-5). The lab is as it was.
+  - **The first frame after a zoom is half as long or less**: Le Chatelier's tubes come to 6x with a worst frame of 13 to 15
+    ms from 33 to 35, to 3.8x with 10 from 25. The store of traced light was made again, larger, at each closer view; it is
+    made whole as the game opens. It holds 384 MB of the GPU's memory from then, where a close zoom used to take it there.
+  - **A liquid drawn anew no longer takes one long frame**: 12 to 14 ms at 6x from 25. Its pixels are coloured within the
+    budget from the change's first frame, the last of them seven frames later.
+
+## 0.530.1 (2026-12-14, Stage 485; floating and banding: light grains rise into a cream, every solid rests at its band, a density column)
+
+- `docs/TDD_485_FLOATING_AND_BANDING.md` (GAME_SPEC §6 "Floating and banding", §18 FL1, §20; T-SEP-11, R-SEP-3,
+  R-SEP-6). Settling records move (§4 there; the user's approval at the records step).
+  - **A rising set**: grains lighter than their liquid rise by Stage 316's law, mirrored, into a cream under the
+    surface; `suspended` counts both sets.
+  - **Bands**: each solid rests on the first liquid it cannot cross (a bed on an interface, a cream under a lighter
+    layer); its law reads the liquid it crosses. Invariant FL1; a layer split in halves now sends its solids where
+    they lie, not half of them up.
+  - **Two of Stage 316's numbers corrected**: the fronts move over the section where they stand (a conical tube's
+    were 230 times too slow, a beaker's twice), and the settling liquid's density is the solution's own.
+  - **A draw by height** takes a cream from the top; **`rests_ml`**, the mark a solid rests at, read on a vessel's
+    scale by instruments.
+  - **Six plastics** (polypropylene, HDPE, polystyrene, nylon 6,6, PMMA, PET): densities from the RSC, AmesWeb and
+    LibreTexts, heat capacities from the ATHAS data bank.
+  - **What floats drawn where it floats**: a cream, floating beads, a bed on an interface, each a slab of its own
+    solids' colour; a sediment's strata the floor's alone. A hand's pour takes each solid at its own share, so a cream
+    poured off leaves what lies under it.
+  - **A column's boundaries drawn where its liquids' are**: a band's height counts its solutes' volume and what floats in
+    it (a strong salt column's were up to some 1 mL of 85 off).
+  - **`density_column`** (year 1): four tinted salt solutions laid gently in a cylinder, six kinds of bead each
+    resting on the first liquid denser than it.
+
+## 0.530.0 (2026-12-16, Stage 530; a ray its vessel magnifies a million times is held where it is)
+
+- `docs/TDD_530_A_RAY_MAGNIFIED.md` (GAME_SPEC §18 O9). No pixel changes, no record, no digest: the check was wrong, not the picture.
+  - **Main's thorough runs pass again in the freezing point's ice bath.** Crushed ice is seen through since Stage 490; a ray
+    guided round the bath's glass lands a million pixels on for a pixel of the screen, and O9 held it as if it did not.
+  - Such a ray is held to a millionth of a pixel of the screen by the truth's own ray started that far to a side.
+
 ## 0.527.2 (2026-12-16, Stage 521; a fuller picture where the frame has room, without the hitch)
 
 - `docs/TDD_521_LIFTS_IN_TURNS.md` (T-REN-ZOOM-10; GAME_SPEC §12.3, §18 O40; R-GPU-5, R-GPU-1). The lab is as it was.

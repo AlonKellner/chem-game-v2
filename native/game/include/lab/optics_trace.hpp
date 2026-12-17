@@ -108,7 +108,7 @@ struct Slug {
 };
 inline constexpr int SLUGS_MOST = 16;
 inline constexpr int SLUG = 8;
-inline constexpr int BANDS_MOST = 55; // (Stage 460: optics_layout::MAX_BANDS; 55 since Stage 316)
+inline constexpr int BANDS_MOST = 41; // (Stage 460: optics_layout::MAX_BANDS; 41 since Stage 537)
 
 // What lies in a body's core (GAME_SPEC §12.3, Stage 30; lab/contents.hpp makes it), in the body's frame: its
 // liquid under a level of the room, less a vortex's cone hanging from that surface; its sediment under another
@@ -155,6 +155,11 @@ struct Inside {
 	// none (band_count 0), the liquid's index is its strata's, or its own, everywhere.
 	int band_count = 0;
 	std::array<double, BANDS_MOST> band_from{}, band_to{}, band_middle{}, band_n2{}, band_down{}, band_up{};
+	//
+	// (Stage 485, GAME_SPEC §11 What floats) The slabs of solids in its liquid off its floor (a cream, beads on a boundary
+	// between its liquids): each from a level to a level (the two alike: none), where its liquid is. A ray that comes to
+	// one ends there, as in its sediment.
+	std::array<double, 4> slab_from{}, slab_to{};
 };
 inline constexpr int CORE_AIR = 3;
 inline constexpr int STRATA_MOST = 4;

@@ -1,0 +1,104 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "mixtures",
+	"unresolved": 0,
+	"million_samples": 9,
+	"rows": [
+		{
+			"step": 2,
+			"title": "The burner under the bath",
+			"thing": "the screen's own",
+			"frames": 9,
+			"eye": 78.1,
+			"tiles": 6
+		},
+		{
+			"step": 3,
+			"title": "A steady flame",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 19
+		},
+		{
+			"step": 4,
+			"title": "Stand the ethanol in the bath",
+			"thing": "ethanol",
+			"frames": 13,
+			"eye": 116.9,
+			"tiles": 20
+		},
+		{
+			"step": 4,
+			"title": "Stand the ethanol in the bath",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 10.2,
+			"tiles": 28
+		},
+		{
+			"step": 5,
+			"title": "Stand the 50 % mixture in it",
+			"thing": "ethanol",
+			"frames": 1,
+			"eye": 139.0,
+			"tiles": 12
+		},
+		{
+			"step": 5,
+			"title": "Stand the 50 % mixture in it",
+			"thing": "half",
+			"frames": 6,
+			"eye": 116.2,
+			"tiles": 20
+		},
+		{
+			"step": 5,
+			"title": "Stand the 50 % mixture in it",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 10.2,
+			"tiles": 27
+		},
+		{
+			"step": 6,
+			"title": "And the 20 % mixture",
+			"thing": "fifth",
+			"frames": 8,
+			"eye": 115.2,
+			"tiles": 20
+		},
+		{
+			"step": 6,
+			"title": "And the 20 % mixture",
+			"thing": "half",
+			"frames": 1,
+			"eye": 139.0,
+			"tiles": 15
+		},
+		{
+			"step": 6,
+			"title": "And the 20 % mixture",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 10.2,
+			"tiles": 29
+		},
+		{
+			"step": 7,
+			"title": "Log the ethanol's temperature",
+			"thing": "fifth",
+			"frames": 1,
+			"eye": 139.0,
+			"tiles": 15
+		},
+		{
+			"step": 13,
+			"title": "The burner off",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 19
+		}
+	]
+}

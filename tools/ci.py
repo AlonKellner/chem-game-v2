@@ -29,6 +29,11 @@
       (Stage 305; gate.yml on a stage's branch or its pre-land) the branch's newest runs' gate states (the artifact
       gate-state-TREE-LEVEL; a pre-land's land/stage-N also its stage-N's commit gate's) joined to this run's: the
       cache keeps a branch's small state an hour at most (GitHub's 10 GB, ccache's saves), an artifact a week
+  ci.py objects-take REF SHA TREE DIR
+      (Stage 543; setup-linux, every Linux build of TREE) the objects the builds most like this one used (the newest
+      trains', the branch's own, a train's branches') put into the compiler cache DIR
+  ci.py objects-pack REF TREE DIR OUT
+      (Stage 543) what this build used of DIR since objects-take, as a tar: the artifact's name on stdout (name=...)
   ci.py compare
       (Stage 192, shadow) every pre-land's local verdict beside CI's on the same merge (tools/land.py pushes it to
       land/<branch>), and main's verification beside CI's: the log ~/Library/Caches/chem-game-v2/land/ci_shadow.jsonl
@@ -661,6 +666,7 @@ def self_test():
     self_test_391()
     self_test_393()
     self_test_486()
+    self_test_543()
     print("ci: self-test ok")
     return 0
 
@@ -1042,6 +1048,195 @@ def kit_reuse(tree, key, outdir, lookup=None, fetch=None, own=None):
             return run
     print(f"ci: kit-reuse: {tree} of {key}: none built ({len(runs)} runs marked)", flush=True)
     return None
+
+
+# ------------------------------------------------------------------------------------------------ (Stage 543) objects
+
+# docs/TDD_543_OBJECTS_SHARED.md. GitHub's cache gives a run its own branch's saves and main's alone, and main's
+# compiler cache is saved once in four hours: after a land that changed a header of the kernel, every build of every
+# branch compiled its 400 objects again until the next save, though the land's own train had them. An artifact is read
+# from any branch: each build leaves the objects it used (some 190 MB), and takes those of the builds most like it.
+OBJECT_TRAINS = 2   # the newest trains' (main's own builds among them): what main is now, and a train on its way
+OBJECT_OWN = 2      # the branch's own newest: a remote run's holds one target's, its gate's every one
+OBJECTS_SINCE = "objects.since"  # beside the cache: when this build's use of it began
+
+
+def objects_who(ref):
+    """Whose objects a build of REF leaves: "train" (a train's, main's), or the branch's, whichever ref it was gated
+    or run by (land/stage-N, run/stage-N/SHA)."""
+    if ref == "main" or ref in TRAIN_REFS:
+        return "train"
+    parts = [p for p in ref.split("/") if p]
+    name = parts[1] if len(parts) > 1 and parts[0] in ("land", "run") else "-".join(parts)
+    return re.sub(r"[^A-Za-z0-9._-]", "-", name) or "branch"
+
+
+def objects_wanted(ref, tree, stages=()):
+    """[(artifact name, how many)] a build of REF takes: the trains', its own branch's, a train's STAGES' newest."""
+    who = objects_who(ref)
+    out = [(f"objects-{tree}-train", OBJECT_TRAINS)]
+    if who != "train":
+        out.append((f"objects-{tree}-{who}", OBJECT_OWN))
+    return out + [(f"objects-{tree}-stage-{n}", 1) for n in stages]
+
+
+def objects_take(ref, sha, tree, cache, lookup=None, fetch=None, own=None, now=time.time):
+    """The wanted builds' objects put into the compiler cache CACHE: [(name, run)]. An object is keyed by all it is
+    compiled of, so another build's is right or not used. Whatever cannot be had is left: the build compiles it."""
+    import tarfile
+    import tempfile
+    from concurrent.futures import ThreadPoolExecutor
+    r = os.environ.get("GITHUB_REPOSITORY") or repo()
+    lookup = lookup or (lambda path: json.loads(gh("api", path)))
+
+    def fetch_default(run, name, d):
+        try:
+            done = subprocess.run(["gh", "run", "download", str(run), "-R", r, "-n", name, "-D", d], cwd=ROOT,
+                                  capture_output=True, text=True, timeout=120)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            raise Offline(str(e))
+        if done.returncode != 0:
+            raise Offline(done.stderr.strip() or "gh run download")
+    fetch = fetch or fetch_default
+    own = str(own if own is not None else os.environ.get("GITHUB_RUN_ID", ""))
+    os.makedirs(cache, exist_ok=True)
+    stages = []
+    if ref in TRAIN_REFS:
+        try:
+            commits = lookup(f"repos/{r}/compare/main...{sha}").get("commits", [])
+            stages = train_stages([c.get("commit", {}).get("message", "") for c in commits])
+        except Offline as e:
+            print(f"ci: objects-take: the train's stages not read ({e})", flush=True)
+    picked = []
+    for name, most in objects_wanted(ref, tree, stages):
+        try:
+            had = lookup(f"repos/{r}/actions/artifacts?name={name}&per_page=10").get("artifacts") or []
+        except Offline as e:
+            print(f"ci: objects-take: {name}: not asked ({e})", flush=True)
+            continue
+        runs = []
+        for a in sorted(had, key=lambda a: a.get("created_at") or "", reverse=True):
+            w = a.get("workflow_run") or {}
+            if a.get("expired") or not w.get("id") or str(w["id"]) == own or w["id"] in runs:
+                continue
+            if w.get("head_repository_id") != w.get("repository_id"):  # (a fork's run: none of ours)
+                continue
+            runs.append(w["id"])
+        picked += [(name, run) for run in runs[:most]]
+    taken = []
+    with tempfile.TemporaryDirectory() as tmp:
+        def get(one):
+            d = os.path.join(tmp, f"{one[0]}-{one[1]}")
+            try:
+                fetch(one[1], one[0], d)
+            except Offline as e:
+                print(f"ci: objects-take: {one[0]} of run {one[1]} not had ({str(e)[:120]})", flush=True)
+                return None
+            return os.path.join(d, "objects.tar")
+        with ThreadPoolExecutor(4) as ex:
+            tars = list(ex.map(get, picked))
+        for one, path in reversed(list(zip(picked, tars))):  # (the newest last, over the older)
+            if not path or not os.path.exists(path):
+                continue
+            try:
+                with tarfile.open(path) as t:
+                    t.extractall(cache, filter="data")
+                taken.insert(0, one)
+            except (tarfile.TarError, OSError) as e:
+                print(f"ci: objects-take: {one[0]} of run {one[1]} not read ({e})", flush=True)
+    with open(os.path.join(cache, OBJECTS_SINCE), "w") as f:
+        f.write(f"{now():.3f}\n")
+    print(f"ci: objects-take: {len(taken)} builds' objects: " + ", ".join(f"{n} (run {run})" for n, run in taken), flush=True)
+    return taken
+
+
+def objects_pack(ref, tree, cache, out):
+    """What this build used of CACHE (its compiler cache touches an object it stores or hits) as the tar OUT: the
+    artifact's name, or None where nothing says since when."""
+    import tarfile
+    try:
+        since = float(open(os.path.join(cache, OBJECTS_SINCE)).read())
+    except (OSError, ValueError):
+        return None
+    n = 0
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    with tarfile.open(out, "w") as t:
+        for d, dirs, files in os.walk(cache):
+            if d == cache:
+                dirs[:] = sorted(x for x in dirs if re.fullmatch(r"[0-9a-f]", x))  # (its objects; not chem-gen's fields)
+                continue
+            for f in sorted(files):
+                path = os.path.join(d, f)
+                if f == "stats" or ".lock" in f or ".tmp" in f or os.path.getmtime(path) < since - 1:
+                    continue
+                t.add(path, os.path.relpath(path, cache), recursive=False)
+                n += 1
+    print(f"ci: objects-pack: {n} files, {os.path.getsize(out) / 1e6:.0f} MB", file=sys.stderr, flush=True)
+    return f"objects-{tree}-{objects_who(ref)}" if n else None
+
+
+def self_test_543():
+    """(Stage 543) Whose objects a build takes, and that what it used, and that alone, is what it leaves."""
+    import tarfile
+    import tempfile
+    for ref, who in (("main", "train"), ("land/train", "train"), ("land/train-tools2", "train"), ("stage-12", "stage-12"),
+                     ("land/stage-12", "stage-12"), ("run/stage-12/abc", "stage-12"), ("fix/a b", "fix-a-b")):
+        assert objects_who(ref) == who, (ref, objects_who(ref))
+    assert objects_wanted("run/stage-12/abc", "asan") == [("objects-asan-train", 2), ("objects-asan-stage-12", 2)]
+    assert objects_wanted("land/train", "core", [7, 9]) == [("objects-core-train", 2), ("objects-core-stage-7", 1),
+                                                            ("objects-core-stage-9", 1)]
+    saved = os.environ.get("GITHUB_REPOSITORY")
+    os.environ["GITHUB_REPOSITORY"] = "o/r"
+    mark = lambda run, at, **k: dict({"created_at": at, "workflow_run": {"id": run, "repository_id": 1,
+                                                                        "head_repository_id": k.pop("repo", 1)}}, **k)
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            cache = os.path.join(tmp, "cache")
+
+            def put(where, name, text, at):
+                path = os.path.join(where, name)
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                open(path, "w").write(text)
+                os.utime(path, (at, at))
+            api = {"compare/main...s": {"commits": [{"commit": {"message": "Merge Stage 7: x"}}]},
+                   "artifacts?name=objects-core-train&per_page=10": {"artifacts": [
+                       mark(1, "1"), mark(2, "2"), mark(3, "3"), mark(4, "4", expired=True), mark(5, "5", repo=2), mark(9, "9")]},
+                   "artifacts?name=objects-core-stage-7&per_page=10": {"artifacts": [mark(6, "1")]}}
+
+            def lookup(path):
+                return next(v for k, v in api.items() if path.endswith(k))
+
+            def fetch(run, name, d):
+                if run == 2:
+                    raise Offline("gone")
+                put(tmp, f"src{run}/a/{run}R", f"of {run}", 1000)
+                os.makedirs(d)
+                with tarfile.open(os.path.join(d, "objects.tar"), "w") as t:
+                    t.add(os.path.join(tmp, f"src{run}", "a"), "a")
+            got = objects_take("land/train", "s", "core", cache, lookup, fetch, own=9, now=lambda: 5000.0)
+            # (the two newest of ours that are there, the train's stage's; the one not had left; this run's own not)
+            assert got == [("objects-core-train", 3), ("objects-core-stage-7", 6)], got
+            assert sorted(os.listdir(os.path.join(cache, "a"))) == ["3R", "6R"]
+            put(cache, "b/1/new", "stored", 5010)            # this build's
+            os.utime(os.path.join(cache, "a", "6R"), (5020, 5020))  # taken, and hit
+            put(cache, "c/stats", "n", 5020)
+            put(cache, "c/x.lock", "", 5020)
+            put(cache, "chem-gen/flame", "field", 5020)      # (kept by a cache of its own)
+            out = os.path.join(tmp, "ci", "objects.tar")
+            assert objects_pack("stage-7", "core", cache, out) == "objects-core-stage-7"
+            with tarfile.open(out) as t:
+                assert sorted(t.getnames()) == ["a/6R", "b/1/new"], t.getnames()
+            os.unlink(os.path.join(cache, OBJECTS_SINCE))
+            assert objects_pack("stage-7", "core", cache, out) is None
+
+            def silent(path):
+                raise Offline("rate limit")
+            assert objects_take("stage-8", "s", "core", cache, silent, fetch, own=9) == []  # (GitHub silent: none)
+    finally:
+        if saved is None:
+            os.environ.pop("GITHUB_REPOSITORY")
+        else:
+            os.environ["GITHUB_REPOSITORY"] = saved
 
 
 def self_test_486():
@@ -1568,6 +1763,13 @@ def main(argv):
             run = kit_reuse(*argv[1:])
             print(f"run={run or ''}")
             return 0 if run else 1
+        if argv[0] == "objects-take" and len(argv) == 5:
+            objects_take(*argv[1:])
+            return 0
+        if argv[0] == "objects-pack" and len(argv) == 5:
+            name = objects_pack(*argv[1:])
+            print(f"name={name or ''}")
+            return 0 if name else 1
         if argv[0] == "main-red" and len(argv) == 1:
             red, run = main_red()
             print(f"red={'true' if red else 'false'}\nrun={run or ''}")

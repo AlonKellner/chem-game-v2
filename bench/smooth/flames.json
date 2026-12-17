@@ -1,0 +1,80 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "flames",
+	"unresolved": 0,
+	"million_samples": 168,
+	"rows": [
+		{
+			"step": 4,
+			"title": "Sodium",
+			"thing": "sodium",
+			"frames": 2,
+			"eye": 28.4,
+			"tiles": 2
+		},
+		{
+			"step": 4,
+			"title": "Sodium",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 30.8,
+			"tiles": 1
+		},
+		{
+			"step": 7,
+			"title": "Lithium",
+			"thing": "lithium",
+			"frames": 4,
+			"eye": 13.2,
+			"tiles": 2
+		},
+		{
+			"step": 11,
+			"title": "Potassium",
+			"thing": "potassium",
+			"frames": 5,
+			"eye": 7.9,
+			"tiles": 2
+		},
+		{
+			"step": 18,
+			"title": "Strontium",
+			"thing": "the screen's own",
+			"frames": 11,
+			"eye": 13.5,
+			"tiles": 2
+		},
+		{
+			"step": 21,
+			"title": "Barium",
+			"thing": "barium",
+			"frames": 15,
+			"eye": 18.8,
+			"tiles": 1
+		},
+		{
+			"step": 24,
+			"title": "Copper",
+			"thing": "copper",
+			"frames": 13,
+			"eye": 14.0,
+			"tiles": 2
+		},
+		{
+			"step": 24,
+			"title": "Copper",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 32.5,
+			"tiles": 1
+		},
+		{
+			"step": 32,
+			"title": "Unknown Y",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 9.3,
+			"tiles": 3
+		}
+	]
+}

@@ -1,0 +1,24 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "boiling",
+	"unresolved": 0,
+	"million_samples": 9,
+	"rows": [
+		{
+			"step": 1,
+			"title": "A burner under the beaker",
+			"thing": "the screen's own",
+			"frames": 12,
+			"eye": 78.1,
+			"tiles": 8
+		},
+		{
+			"step": 2,
+			"title": "Full flame",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 78.1,
+			"tiles": 23
+		}
+	]
+}

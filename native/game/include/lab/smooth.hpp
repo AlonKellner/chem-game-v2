@@ -34,6 +34,8 @@ struct SmoothMeasure {
 	// from it or nearer, each way (each of L*, a*, b* between the least and the most of them): a picture shifted by a
 	// pixel, or by a part of one, is the same picture. What came from nowhere, or went, lies outside them.
 	int reach_px = 1;
+	// How far what moved is from what is about it, both ways (what the truth tells); not: that it moved, by one way alone.
+	bool exact = false;
 	// whether a display's pixels are judged (an instrument's screen, a sensor's: a slab whose light is its image). Not,
 	// where displays are declared to change at once (data/smooth.json's "displays"): what differs on one is counted
 	bool displays = true;
@@ -45,7 +47,27 @@ struct SmoothMeasure {
 	double scaling = 0.8;
 	// whether a change at once is held to the truth before it is one
 	bool confirm = true;
-	int confirm_tiles = 8; // the tiles the truth reads of it at most: those that moved most
+	int confirm_tiles = 8; // the tiles the truth reads of it at most, one after another until one holds: those that moved most
+	// (Stage 529) how many tiles of a frame are followed into its halves at a time, those that moved most first: one
+	// change at once in one tile is all a frame needs, and only where the first few come out smooth are the rest read
+	// (0: all at once)
+	int follow = 2;
+	// and for how many halvings a sample that differs is held to the pixels about it (reach_px: nine pixels read for one);
+	// past them what differs is followed as it is, and held to them again where the halving ends
+	int about_depth = 3;
+	// (Stage 529) how many halvings a piece gone into is played for at a time: in 2 to this many slices, one after another,
+	// from one return to its beginning (a hand's costs every frame since it was last empty), and halved among their
+	// pictures. The play's own frame is halved once: most of what moves comes out smooth there
+	int played_halvings = 3;
+	// (Stage 529) whether a frame that differs as one before it did, where that one held a change at once, is taken for
+	// another of the same: walked the second time, the fourth, the eighth, ..., and counted the times between
+	// (SmoothFound::alike). Never a frame the hand acts in, which begins afresh
+	bool alike = true;
+	// (Stage 529) how many of the play's frames are looked at in one, at most (1: each): where they moved the picture by
+	// much between them, they are halved among the pictures kept of them, down to the frames that did. One at a time
+	// where much moves, twice as many after each look that found nothing; never past an act of the hand, nor past a
+	// frame in which a body comes or goes or the room's light changes
+	int stride = 8;
 };
 // A pixel's first frame: what the renderer's own frames show of a scene where they have no history (linear sRGB)
 void smooth_first(const OpticsScene &scene, int x, int y, double rgb[3]);
@@ -81,22 +103,26 @@ struct SmoothMove {
 	int samples = 0; // how many of that tile's samples moved (0: nothing did)
 	double eye = 0.0; // the most one of them moved, on the eye metric
 	int x = 0, y = 0; // the tile's corner (pixels)
-	int tiles = 0; // how many tiles had more than the measure's `most` move
+	int tiles = 0; // how many tiles had more than the measure's `most` move (or differ: Tile::sure)
 	int on_displays = 0; // samples that differed on a display and were not judged (SmoothMeasure::displays)
 	struct Tile {
 		int x = 0, y = 0, samples = 0;
 		double eye = 0.0;
+		// (Stage 529) how many of its samples differ, moved or not; and whether those that did were held to the pixels
+		// about them: where not, `samples` is as many as differ, the most that can have moved
+		int differ = 0;
+		bool sure = true;
 	};
-	std::vector<Tile> much_tiles; // each of them
-	std::vector<std::pair<int, int>> moved_tiles; // the corner of every tile a sample of which moved
+	std::vector<Tile> much_tiles; // each of them, the sure ones first
+	std::vector<Tile> moved_tiles; // every tile a sample of which moved
+	// (Stage 529) what differs of itself between the two scenes: each body's id (its IDS x) and which of its numbers, its
+	// spectra, its shape or its image, as one number; the room's own as body 0. Not what is only seen through a body
+	std::vector<std::pair<float, uint64_t>> differ;
 	// the body the tile's most moved sample lies on: its place among the later scene's bodies (`body_after`), or, where
 	// none lies there in it, the earlier scene's; -1: none in either, the wall
 	int body = -1;
 	bool body_after = true;
 	bool much(const SmoothMeasure &measure) const { return samples > measure.most; }
-	// whether it moved some tile by much and by more than the measure's share of what `whole` (the frame it is half of)
-	// moved that tile by
-	bool more_than_its_share(const SmoothMove &whole, const SmoothMeasure &measure) const;
 };
 // Two scenes' pictures held to each other: nothing read where they are one scene (smooth_same: their revisions and what
 // a frame sets, its phase and exposure); else the tiles under what differs between them (a body whose numbers, spectra
@@ -105,7 +131,11 @@ bool smooth_same(const OpticsScene &a, const OpticsScene &b);
 // (a study's) why scenes were read where they were, each reason's count since the process began
 const std::map<std::string, int64_t> &smooth_reasons();
 // `only`: of those tiles, the ones at these corners alone (the rest are taken as they were).
-SmoothMove smooth_move(SmoothPicture &before, SmoothPicture &after, const SmoothMeasure &measure, const std::vector<std::pair<int, int>> *only = nullptr);
+// (Stage 529) How many samples that differ are held to the pixels about them: all of them; none; or, as much as says
+// whether the picture moved by much, those of the tiles that differ most, some at a time until one tile moved by much
+enum class SmoothAbout { Enough, All, None };
+SmoothMove smooth_move(SmoothPicture &before, SmoothPicture &after, const SmoothMeasure &measure, const std::vector<SmoothMove::Tile> *only = nullptr,
+		SmoothAbout about = SmoothAbout::Enough);
 // What is declared to change at once (data/smooth.json, GAME_SPEC §12.8: rare, each by name with why): the causes a
 // frame from `before` to `after` shows, by the names the game knows them by ("room_lights": the room's lights' level).
 // One more is no frame's cause but the measure's own: "displays", an instrument's screen, whose pixels are then not
@@ -134,6 +164,8 @@ public:
 	virtual void frame(double seconds) = 0;
 	// the shortest frame where it stands: one tick of the lab's clock (of the screen's, where the lab's runs no faster)
 	virtual double least_s() const = 0;
+	// (Stage 529) whether the hand acts in the frame to come: a press, a release or a key, not a pointer's way alone
+	virtual bool hand_acts() { return false; }
 	// what the screen shows now
 	virtual const OpticsScene &scene() = 0;
 	// where it stands, for a report: the lab's seconds
@@ -147,22 +179,26 @@ struct SmoothFound {
 	SmoothMove move;
 	std::vector<std::string> causes; // what it shows of the causes the game knows
 	std::string excluded; // the declared cause it is excluded by ("": none, a violation)
+	int64_t alike = 0; // (Stage 529) frames after it that differed as its frame did, taken for more of it (SmoothMeasure::alike)
 	std::shared_ptr<const OpticsScene> before, after; // its two scenes, kept where asked for (SmoothWalk::keep_scenes)
 };
 
 struct SmoothReport {
 	std::vector<SmoothFound> found; // violations and the excluded, in the play's order
+	int64_t shown = 0; // (Stage 545) frames of the play that showed a thing: none, and the walk saw nothing to judge
 	int unresolved = 0; // frames whose halving spent its budget before it came out: neither held nor broken
 	int unplaced = 0; // and frames that could not be played again from before them (counted in `unresolved` too)
 	std::vector<std::pair<double, double>> unresolved_at; // each one's screen seconds and length
 	int64_t frames = 0, refined = 0; // frames walked, and of them the halvings' own
 	int64_t large = 0; // walked frames that moved the picture by much
 	int64_t left = 0; // pieces not halved further, a violation found in their frame already: a frame holds one
+	int64_t alike = 0; // (Stage 529) frames that moved it by much and were taken for more of one found (SmoothFound::alike)
 	int64_t held_whole = 0; // and of them those not halved, as asked (SmoothWalk::frame)
 	std::vector<std::pair<double, SmoothMove>> held_whole_at; // each one's screen seconds and its move
 	int64_t samples = 0; // samples read: the walk's cost
 	int64_t on_displays = 0; // samples that differed on a display and were not judged: displays declared to change at once
 	int64_t confirmed = 0, estimate_only = 0; // shortest frames the estimate found: those the truth held, those it did not
+	double read_s = 0.0, truth_s = 0.0; // (a study's: the walk's own time, reading by the estimate and by the truth: not the same twice)
 	int64_t afresh = 0; // shortest frames that moved the picture only between two screens' drawings of one place
 	int violations() const;
 };
@@ -178,7 +214,9 @@ public:
 	void keep_scenes(bool on) { keep_scenes_ = on; }
 	// (`halve` false: the frame is held as given and no further, where what is played again cannot stand where the play
 	// stood; counted, `SmoothReport::held_whole`)
+	// A frame is looked at with those after it (SmoothMeasure::stride): `finish` looks at what is still to be.
 	void frame(double seconds, bool halve = true);
+	void finish();
 	const SmoothReport &report() const { return report_; }
 	const SmoothMeasure &measure() const { return measure_; }
 
@@ -189,16 +227,51 @@ private:
 		SmoothMove move;
 		std::shared_ptr<SmoothPicture> before, after;
 	};
-	SmoothMove moved(SmoothPicture &before, SmoothPicture &after, const std::vector<std::pair<int, int>> *only = nullptr);
+	// Frames played one after another by one screen: each one's beginning, and the picture before it and after the last
+	struct Played {
+		std::vector<int> marks;
+		std::vector<double> lab_s;
+		std::vector<std::shared_ptr<SmoothPicture>> pictures; // one more than the frames
+		double screen_s = 0.0, each_s = 0.0;
+	};
+	// A piece being halved: some of the frames played (`from` to `to`), the tiles of it still to follow, those that moved
+	// most first, and how many halvings under the play's own frame it lies
+	struct Halved {
+		std::shared_ptr<const Played> played;
+		size_t from = 0, to = 1;
+		std::vector<SmoothMove::Tile> follow;
+		int depth = 0;
+		double seconds() const { return static_cast<double>(to - from) * played->each_s; }
+		double screen_s() const { return played->screen_s + static_cast<double>(from) * played->each_s; }
+	};
+	// A frame of the play, played and to be looked at: the timeline as it begins, and the picture after it
+	struct Seen {
+		int mark = -1;
+		double screen_s = 0.0, lab_s = 0.0, seconds = 0.0;
+		bool acts = false, halve = true;
+		std::shared_ptr<SmoothPicture> after;
+	};
+	void looked(size_t from, size_t to); // some of the frames played held together; halved where they moved much
+	void large(const Seen &frame, const std::shared_ptr<SmoothPicture> &before, SmoothMove move); // one that did
+	SmoothMove moved(SmoothPicture &before, SmoothPicture &after, const std::vector<SmoothMove::Tile> *only = nullptr, SmoothAbout about = SmoothAbout::Enough);
+	std::shared_ptr<SmoothPicture> pictured(const std::shared_ptr<SmoothPicture> &before); // what the timeline shows now (`before`, where nothing changed)
 	bool held_to_truth(Piece &piece);
-	void refine(Piece first);
+	bool refine(Piece first); // (whether it found a violation)
+	bool played_again(Halved &at, int &spent); // a piece of one frame played again in halves and theirs; false: the frames allowed are spent
+	void shortest(Piece piece, const std::vector<SmoothMove::Tile> &whole, std::vector<Halved> &open, std::vector<SmoothFound> &found);
+	void given_up(std::vector<Halved> &open); // the pieces still open neither held nor broken: their frame counted
+	void let_go(const Played &played);
 	void hold(int mark);
 	void let_go(int mark);
 	SmoothTimeline &timeline_;
 	SmoothMeasure measure_;
 	std::vector<std::string> excluded_;
 	SmoothReport report_;
-	std::shared_ptr<SmoothPicture> last_; // the picture as the last frame left it
+	std::shared_ptr<SmoothPicture> last_; // the picture before the frames still to be looked at
+	std::vector<Seen> seen_; // those frames
+	size_t stride_ = 1; // how many are looked at together now
+	// what was found since the hand last acted, by what differed in its frame: which one, and how many frames differed so
+	std::map<std::vector<std::pair<float, uint64_t>>, std::pair<size_t, int64_t>> alike_;
 	std::map<int, int> held_; // marks, and how many pieces begin at each
 	double screen_s_ = 0.0;
 	int budget_ = 4096;
