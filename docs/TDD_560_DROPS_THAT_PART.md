@@ -17,7 +17,7 @@ T-SEP-13, part 1 (`docs/roadmap/SEPARATION.md`; R-SEP-3, R-SEP-6). The user's ch
 | 560.3 | The kernel and the lab: drops carried, risen, merged; a stirrer's and a shake's power | Done (§2) |
 | 560.4 | The gesture, its key, the cloud drawn by its drops | Done (§3, §4) |
 | 560.5 | `emulsion` (year 1), strict, by hand, free, by keys | Done (§5) |
-| 560.6 | Records (the immiscible ones move: the user's approval), docs, the user's look | |
+| 560.6 | Records (the immiscible ones move: the user's approval), docs, the user's look | Done: no other experiment's reading moved, on main's Stages 553, 554 and 561 too; `emulsion`'s three changes at once that stand (the oil poured from the panel, the stopper put in, the cloud's first strip) approved by the user and kept in `bench/smooth/emulsion.json`; signed off 2026-12-17 |
 
 ## 1. What a shake does
 
