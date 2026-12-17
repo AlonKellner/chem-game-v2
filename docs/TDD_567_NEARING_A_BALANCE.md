@@ -1,0 +1,65 @@
+# TDD 567: a reaction nears its balance as it goes there (Stage 567)
+
+The Open item of `TDD_441_CONDENSATION.md` ("The ice bath's steps", Stage 490's first): a salted, stirred ice bath in guided
+steps of a second went to and fro between two states 0.013 K apart, 1.6 of an instrument's resolution from the short steps.
+
+| Phase | What | Status |
+|---|---|---|
+| 567.1 | Why the bath goes to and fro | Done (§1) |
+| 567.2 | A rate that falls as its balance nears, in closed form | Built (§2) |
+| 567.3 | `converge.5`'s bound back to 1 | Done (§3) |
+| 567.4 | The records against short steps | Measured (§4) |
+| 567.5 | The user's approval of the records | Pending |
+
+## 1. Why
+
+Ice in a stirred bath melts fast: over a step of a second its rate, as the step begins, asks for three times the extent to its
+balance. It was cut there. Then the step's heat moved its balance, and it was asked again (Stage 178). So one step ended at
+its balance, the next began there with nothing to do, and left all its heat to the one after. Short steps never reach the
+balance: the bath stands a little behind it, always.
+
+## 2. The rule (GAME_SPEC §7 "As it nears its balance")
+
+A rated reaction's rate is R (1 - e^-u), u its affinity in RT. Along its way u falls from alpha to nought, so
+
+    ln(e^u - 1) falls by alpha x / (1 - e^-alpha)
+
+where x is how far its first rate would take it in the step, of the way there is. What is left of the way is u / alpha
+(`still_behind`, `sim.cpp`). Near a balance that is e^-x. Far from one, where a reaction runs until something is used up, it is
+1 - x and nought at the end, as before. Alpha is read from the rate half way there. One law, no reaction named.
+
+- What the reactions before it put it behind by, in the same pass, is the lag's share, as Stage 178 has it.
+- What the step's heat adds is taken after it, always, less its lag; what it had left stays left.
+- The second pass goes over the reactions last first, so that salt sees the water the ice's second melting makes.
+
+**Tried first, and left:** e^-x for every reaction. A burning asks the whole of its fuel: it has no balance to near, and was slowed. The
+spirit lamp at steps of 1/30 s read 2.4 resolutions off (0.88 now), `alum.20` grew its crystals at another rate (it failed), alum's records moved
+16.8 resolutions and magnesium_oxide's 86.
+
+## 3. Tests
+
+`converge.5` (salt on the ice bath), read at 120, 121, 122, 124 and 150 s: 0.24 of a resolution from steps of 1/120 s (1.43 on Stage 441).
+Its bound is 1 again (Stage 441 had it at 1.25 until this). Every `converge` case and every `chem_tests` case passes.
+
+## 4. The records against short steps
+
+Six experiments have a reading that moved by more than its instrument's resolution. Each was played again with no step over 0.1 s (a probe in the
+lab's step, not kept). At the same moment of the play:
+
+| Experiment | Reading | Record | Now | Steps of 0.1 s |
+|---|---|---|---|---|
+| quota | the funnel, step 15 | 35.22 C | 35.40 C | 35.48 C |
+| heating_curve | ice, step 10 | 95.002 g | 94.990 g | 94.990 g |
+| freezing_point | ice in the bath, step 13 | 54.369 g | 54.391 g | 54.407 g |
+| freezing_ideal | the bath, step 8 | -26.4605 C | -26.4576 C | -26.4575 C |
+| magnesium_oxide | the crucible, step 12 | 1541.7 C | 1545.5 C | 1550.2 C |
+| alum | ethanol in the crucible, step 18 | 4.226 g | 4.250 g | 4.259 g |
+
+Each is nearer the short steps than its record was. freezing_ideal's largest move, 0.05 g of ice at step 8 (4.9 resolutions), is away from
+them: the step ends as the tube passes -3 C, each run at its own moment, and the bath melts 0.05 g in a fraction of a second
+then. A step later its ice is 62.3313 g where short steps have 62.3320 and the record 62.3208.
+
+## 5. What stays open
+
+- magnesium_oxide's crucible is still 4.7 C from the short steps at step 12, as it falls through 1,545 C (8.5 C before).
+- What a wait ends at differs with the steps' length: in freezing_point's step 12 and alum's step 19 by 1.4 g and 1.9 g of the bath's ice, in the record as now.

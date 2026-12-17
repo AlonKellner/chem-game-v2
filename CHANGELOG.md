@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-17, Stage 567; a reaction nears its balance as it goes there)
+
+- `docs/TDD_567_NEARING_A_BALANCE.md` (GAME_SPEC §7 "As it nears its balance"; T-LIQ).
+  - A reaction's rate falls as its balance nears, in closed form over a step. It was asked the whole of its first rate and cut
+    at its balance: a salted ice bath went to and fro between two states from step to step.
+  - The bath in guided steps reads 0.24 of a resolution from steps of 1/120 s (1.43 before).
+  - Six experiments' readings move by more than an instrument's resolution, each nearer what short steps read: quota,
+    heating_curve, freezing_point, freezing_ideal, magnesium_oxide, alum.
+
 ## 0.566.1 (2026-12-13, Stage 441; every vapour condenses on a cold wall)
 
 - `docs/TDD_441_CONDENSATION.md` (GAME_SPEC §11 Deposits; T-LIQ-17, R-LIQ-13; the user's choices: held then runs,

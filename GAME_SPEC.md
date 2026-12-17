@@ -1875,6 +1875,12 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   the heat (and made no nucleus), or was cut at its affinity's end having taken something, is asked once more after
   it, by its own law over the step, less what it took: one rate's worth a step, at whichever state. From its second
   step a bath stands at its balance as each step begins, and its melting is the step's own heat's.
+- **As it nears its balance** (Stage 567, `docs/TDD_567_NEARING_A_BALANCE.md`). A rated reaction goes at R (1 - e^-u), u
+  its affinity in RT, which falls from alpha to nought along its way: over a step ln(e^u - 1) falls by alpha x / (1 -
+  e^-alpha), x what its first rate asks of the way there is. Near its balance that leaves e^-x of the way; far from it,
+  where it goes until something is used up, 1 - x, and nought at the end. Asked the whole of its first rate and cut
+  at its balance, ice in a salted bath went past and stood by turns: two states a step apart. What the step's heat adds is taken
+  after it, less its lag, and the reactions are then gone over the last first.
 - **A cell's reactions together** (Stage 213, `docs/TDD_213_WHAT_THE_HIDDEN_HEAT_HELD.md`). The rated reactions of a
   cell go over the step at once, not each after the last: once one of them has moved the cell, the rates of those
   after it (their drivers, their nuclei, the drivers the step's end is read against) are read from the cell as the
