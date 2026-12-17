@@ -9,7 +9,7 @@ what, counted with the display waited for; then what is composed every frame mad
 | 559.2 | What misses: the GPU's bursts, two experiments' CPU (§2) | Done |
 | 559.3 | A scene composed for less (§3) | Built |
 | 559.4 | Timed in the game (§4) | Done |
-| 559.5 | The rays' budget held to the refreshes missed (§5) | Done |
+| 559.5 | The rays' budget held to the refreshes missed (§5) | Built, timed, left out |
 | 559.6 | The user's look and sign-off | |
 
 ## 1. The refreshes missed
@@ -84,9 +84,9 @@ what they missed: their composing was within the refresh, or the wait is the lab
 Two runs of one build differ by a point or two in mixtures (0.9 % missed against 2.7 in one pair), so only the CPU's counts
 and gains that hold over both turns are read here.
 
-## 5. The rays' budget, held to the refreshes missed
+## 5. The rays' budget, held to the refreshes missed: built, and left out
 
-**The GPU keeps up with the bursts of §2; the governor asked too much of it.** The budget fixed, waiting on the lab:
+**The GPU keeps up with the bursts of §2; the governor asks too much of it.** The budget fixed, waiting on the lab:
 
 | Half seconds that stutter | governed | 15,000 | 40,000 | 75,000 | 150,000 | 300,000 points |
 |---|---|---|---|---|---|---|
@@ -94,57 +94,39 @@ and gains that hold over both turns are read here.
 | molar_volume, of 210 | 21 | 0 | 0 | 0 | 73 | 92 |
 
 In fizz's governed run 216 cuts were made and 70 of them taken back as having bought nothing. Four faults, each seen on a
-modelled display (`lab::paced`: whole refreshes, two frames in hand, the host's clock 3 ms late one frame in five):
+modelled display (whole refreshes, two frames in hand, the host's clock 3 ms late one frame in five):
 
-1. **A late frame counted, though the next made it up.** With the display waited for, frames of 11 ms and 5 come in pairs at
-   any budget. A frame less than half a refresh late is now a miss only where neither neighbour makes it up.
-2. **A cut judged by how long a missed frame is.** On a display it is 16.7 ms whatever it lacked, so a cut that left one miss
-   among eight frames had "bought nothing". The mean frame counts too.
-3. **A budget a little too high went unseen.** It loses one refresh in ten frames, never two in ten. The refreshes lost over a
-   second are counted: 2.5 lower the budget by a tenth. Where three such cuts do not halve the loss they are taken back.
-4. **What had just failed was tried again** within a second. The budget before a failed raise returns, and what failed waits
-   16 frames, then twice as long at each failure, to 1,024.
+1. **A late frame counts, though the next makes it up.** With the display waited for, frames of 11 ms and 5 come in pairs at
+   any budget.
+2. **A cut is judged by how long a missed frame is.** On a display that is 16.7 ms whatever it lacked, so a cut that leaves one
+   miss among eight frames has "bought nothing".
+3. **A budget a little too high goes unseen.** It loses one refresh in ten frames, and seldom two.
+4. **What has just failed is tried again** within a second.
 
-On the modelled display, against a governor without the four (`test_governor.cpp`, 6,000 frames):
+A governor without them is on the branch `stage-559-governor` (b3f5db7a7), with its model of a display (`lab::paced`,
+`check_paced`) and tests. In the game, eight experiments, two turns each, against the governor as it is:
 
-| Load | Refreshes missed, before | After | Mean budget, before | After |
-|---|---|---|---|---|
-| fizz's waiting, 4.5 ms + 0.020 a thousand points | 10.7 % | 0.17 % | 234,000 | 191,000 |
-| a steady stir, 4 ms + 0.030 | 7.6 % | 0.28 % | 159,000 | 143,000 |
-| two heavy frames in seven | 2.8 % | 0.20 % | 194,000 | 184,000 |
-| two in five | 5.6 % | 0.99 % | 184,000 | 166,000 |
-| three in nine | 24.2 % | 0.15 % | 294,000 | 144,000 |
+| | Refreshes missed, as it is | Without the four faults | Half seconds that stutter |
+|---|---|---|---|
+| opening | 5.15 % | 4.76 % | 3 to 1 of 48 |
+| a person acting | 0.71 % | 1.20 % | 4 to 14 of 738 |
+| waiting on the lab | 1.01 % | 0.38 % | 32 to 4 of 1,420 |
 
-In the game, two turns each, the same build with the governor before and after:
+fizz's waiting 0.18 and 0.19 % from 0.82 and 2.03; molar_volume's 0.29 and 0.32 from 1.76 and 1.34. But a person at work misses
+more. **It is the level of detail's doing**: a steadier budget is whole
+more often, so `lab::Detail` lifts the rays' limits more: 44 % of the acting frames at the full level, from 27, where a frame
+costs the most when something happens and where the level, not the budget, answers a miss. The cuts made are the same in
+number. So the two have to be held together, and this half alone is not landed (§6).
 
-| Refreshes missed (half seconds that stutter) | Before | After |
-|---|---|---|
-| fizz, waiting | 1.46, 0.99 % (1, 4) | 0.23, 0.17 % (0, 0) |
-| molar_volume, waiting | 3.05, 2.74 % (20, 15) | 0.48, 0.53 % (0, 0) |
-| solubility, waiting | 0.49, 0.87 % (0, 3) | 0.16, 0.20 % (0, 0) |
-| hardness, waiting | 0.35, 0.30 % (1, 1) | 0.62, 0.34 % (1, 0) |
-| fizz, a person acting | 1.87, 0.65 % (1, 0) | 2.21, 2.60 % (1, 1) |
-| molar_volume, acting | 0.54, 0.41 % (0, 0) | 1.21, 1.63 % (1, 1) |
-| solubility, acting | 0.24, 0.38 % (0, 0) | 0.81, 0.53 % (0, 0) |
-| hardness, acting | 0.75, 0.59 % (1, 0) | 0.77, 0.96 % (1, 1) |
-
-**A person's acts miss a little more**: some ten refreshes more in a play. In fizz and molar_volume most of them are one burst
-each (the gas begins to come), and what it loses follows the level of the rays' limits it meets, not the budget: 9 to 13
-refreshes where the picture was at the full level, none at level 0 or 2. The old governor lost 11 there too in the one of its
-two fizz runs that met it at the full level (§6).
-
-Run as fast as they come, the bench's plays (`cost`, `tubes`) and the close views (`zoom`, six turns each) keep their times:
-frames over 12.5 ms as rare at every mark. Held at 6x the budget is let higher, a mean frame of 7.0 ms from 5.6, three
-refreshes lost in the hold's 70 frames from one or two. At 1.6x and 2.4x a hold is 7 or 9 ms by the level of detail it
-began at, under either governor.
-
-A first form of rule 1 counted how far the display was behind and let a run of frames of 9 to 10 ms stand for fifteen; acting
-missed 3 % in fizz and 1.3 in hardness by it. It is not kept.
+Two things tried on the way: counting how far the display is behind let a run of frames of 9 to 10 ms stand for fifteen; and the
+second's count of refreshes lost, set off by one frame of 38 ms, made its small cut and held the next for ten frames. Neither is
+in the branch's last state, and a budget nobody asks for rests there at 100,000 points.
 
 ## 6. Open
 
-- **A burst met at the full level of detail.** `lab::Detail` comes down a level at a time, some 20 frames from the full level
-  to the five limits, while each frame takes 11 to 15 ms. It could fall by what the frames miss by, as the budget does.
+- **The budget and the level of detail held together** (the next stage): the branch's governor, with a level that falls by what
+  the frames miss by (it comes down a level at a time, some 20 frames from the full level, each of 11 to 15 ms) and that is not
+  lifted to the full while a person works.
 - **isopycnic's step outlasts two frames**, and a frame waits for it (§2). A frame that finds the step still running could draw
   the lab as it was and owe its time (Stage 527's frame of no steps), so that only the picture's news is late.
 - **An opening's frames**, 20 to 50 ms as the list and the bench first appear; 100 in flames and spectra.
