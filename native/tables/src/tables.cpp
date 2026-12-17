@@ -509,6 +509,7 @@ void read(const Files &files, TableSet &set) {
 			}
 		}
 		solution.b = solutions_json.at("b").get<double>();
+		solution.water_dispersion = water_json.empty() ? 0.0 : water_json.value("dispersion_mn_m", 0.0) * 1e-3; // (Stage 560)
 		solution.water_dielectric = water_json.empty() ? 0.0 : water_json.value("dielectric", 0.0); // (Stage 130)
 		// (Stage 130) each ion's Born radius: its own, or the default; plus the offset (Angstrom in the data, m here)
 		if (solutions_json.contains("born")) {
@@ -647,6 +648,7 @@ void read(const Files &files, TableSet &set) {
 					def.tension_n[i] = terms[i].at(1).get<double>();
 				}
 			}
+			def.dispersion = l.value("dispersion_mn_m", 0.0) * 1e-3; // (Stage 560)
 			def.dissolves = l.value("dissolves", true);
 			def.dielectric = l.value("dielectric", 0.0); // (Stage 130)
 			// (Stage 100) its angle of contact with glass, degrees (none: it wets it)

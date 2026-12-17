@@ -702,6 +702,59 @@ TEST_CASE("column: dodecane over salt water holds water at its saturation and no
 	CHECK(mol(metal, cells[1], builtin::copper) == 0.0);
 }
 
+TEST_CASE("column: a film of oil a micrometre thick cleared in a stoppered vessel has its temperature and its vessel's pressure (T3) (Stage 560)") {
+	// (the film as a shake's cloud left it: 0.8 uL of cyclohexane on a 100 mL cylinder's breadth, its state a part in 1e9 from where it
+	// was sized, and none where the pressure was looked for first)
+	const SpeciesTable &table = builtin_species();
+	CellState film;
+	film.amount.assign(static_cast<size_t>(table.species_count()), 0);
+	film.amount[static_cast<size_t>(builtin::cyclohexane.index)] = 7275096;
+	film.amount[static_cast<size_t>(builtin::water.index)] = 2693;
+	film.amount[static_cast<size_t>(builtin::copper_ion.index)] = 10;
+	film.amount[static_cast<size_t>(builtin::sulfate_ion.index)] = 10;
+	film.energy = -1142876384;
+	CellMeta meta;
+	meta.layer = meta.pressed = true;
+	meta.over = 35.776953323100926;
+	meta.volume = 7.863231594431798e-10;
+	meta.cushion = 2.116301615981153e-05;
+	for (const double volume : { meta.volume, meta.volume * (1.0 + 1e-9), meta.volume * (1.0 - 1e-9), meta.volume * 1.001, meta.volume * 0.999 }) {
+		meta.volume = volume;
+		const Thermal t = thermal_state(table, film, &meta);
+		REQUIRE(t.defined);
+		CHECK(t.temperature == doctest::Approx(293.11).scale(0.0).epsilon(1e-4));
+		CHECK(t.pressure == doctest::Approx(101360.777).scale(0.0).epsilon(1e-6));
+	}
+}
+
+TEST_CASE("an oil's last film dries to nothing, whatever is left of it as a step begins: the trace of water it holds is under a quantum, and its vapour is at its balance (P1) (Stage 560)") {
+	const auto wetted = [](double mol_) {
+		return beaker(
+				[&](World::Builder &w, Bench &at) {
+					w.set_amount(at.top, builtin::cyclohexane, amount_of(mol_)).set_temperature(at.top, 293.15);
+					w.set_amount(at.top, builtin::cyclohexane_vapour, amount_of(1.0e-3)).set_amount(at.top, builtin::steam, amount_of(1.0e-4));
+					w.set_amount(at.top, builtin::nitrogen, amount_of(9.2e-3)); // (250 mL of gas at the room's pressure)
+					moist(w, at, 0.45);
+				},
+				false);
+	};
+	// what a step takes into the air over it, where there is plenty
+	constexpr double PLENTY = 1e-4;
+	Bench plenty = wetted(PLENTY);
+	run(plenty, 1);
+	const double dries = PLENTY - mol(plenty, plenty.top, builtin::cyclohexane);
+	REQUIRE(dries > 0.0);
+	REQUIRE(mol(plenty, plenty.top, builtin::water) > 0.0); // (it holds water)
+	// and that with a few hundred to some ten thousand quanta more: a step ends with about so much left, or none
+	for (const double left : { 300.0, 500.0, 1000.0, 2000.0, 3000.0, 5000.0, 8000.0, 12000.0, 20000.0 }) {
+		Bench b = wetted(dries + left * MOL_PER_QUANTUM);
+		CAPTURE(left);
+		run(b, 1);
+		CAPTURE(mol(b, b.top, builtin::cyclohexane));
+		run(b, 20);
+	}
+}
+
 TEST_CASE("column: ethanol laid on water is a layer of its own, which the two liquids' crossing blurs and a stir makes one (Stage 99)") {
 	Bench b = beaker([](World::Builder &w, Bench &at) {
 		w.set_amount(at.top, builtin::ethanol, amount_of(20.0 / 46.068)).set_temperature(at.top, 293.15);
@@ -786,4 +839,122 @@ TEST_CASE("field: stirred at twice standard gravity a column mixes as it does at
 	MESSAGE("nickel down in the blue: " << ni_same * 1e3 << " mmol at g, " << ni_twice * 1e3 << " at 2 g, " << ni_deep * 1e3 << " at 2 g growing with depth");
 	CHECK(ni_twice < ni_same);
 	CHECK(ni_deep < ni_twice);
+}
+
+namespace {
+
+// (Stage 560) 60 mL of water under `oil_mol` of dodecane, in the beaker's column, two layers
+Bench oil_on_water(double oil_mol) {
+	return beaker([&](World::Builder &b, const Bench &x) {
+		b.set_amount(x.top, builtin::dodecane, amount_of(oil_mol)).set_temperature(x.top, 293.15);
+		b.set_amount(x.layers[0], builtin::water, amount_of(3.32)).set_temperature(x.layers[0], 293.15);
+	});
+}
+
+// how many of the column's cells hold both liquids, more than the one dissolves of the other
+int cloudy(const Bench &b) {
+	int n = mol(b, b.top, builtin::dodecane) > 1e-5 && mol(b, b.top, builtin::water) > 1e-3 ? 1 : 0;
+	for (const CellId c : column(b)) {
+		n += mol(b, c, builtin::dodecane) > 1e-5 && mol(b, c, builtin::water) > 1e-3 ? 1 : 0;
+	}
+	return n;
+}
+
+double drop_of(const Bench &b) { return b.sim->world().meta(b.top).drop; }
+
+// the seconds it takes to part once the shaking has stopped
+double clears_in(Bench &b, int most) {
+	for (int s = 1; s <= most * 60; ++s) {
+		run(b, 1);
+		if (drop_of(b) == 0.0 && cloudy(b) == 0) {
+			return s / 60.0;
+		}
+	}
+	return -1.0;
+}
+
+} // namespace
+
+TEST_CASE("column: oil and water shaken are one cloudy layer of Hinze's drops, which part in time into two clear ones, the water under the oil, every quantum kept (Stage 560)") {
+	Bench b = oil_on_water(0.13); // some 30 mL
+	run(b, 30);
+	CHECK(cloudy(b) == 0);
+	CHECK(drop_of(b) == 0.0);
+	// shaken by hand, 10 W/kg, for six seconds
+	b.sim->world().set_stirring(b.top, 0.83);
+	run(b, 6 * 60);
+	CHECK(cloudy(b) == 1);
+	CHECK(mol(b, b.top, builtin::water) > 3.3); // (one layer)
+	CHECK(drop_of(b) > 6e-4);
+	CHECK(drop_of(b) < 1.6e-3);
+	CHECK(b.sim->world().meta(b.top).drops == doctest::Approx(0.33).epsilon(0.05));
+	b.sim->world().set_stirring(b.top, 0.0);
+	// a second on: clear water stands under it
+	run(b, 60);
+	CHECK(cloudy(b) == 1);
+	double under = 0.0;
+	for (const CellId c : column(b)) {
+		under += mol(b, c, builtin::dodecane) < 1e-5 ? mol(b, c, builtin::water) : 0.0;
+	}
+	CHECK(under > 0.1);
+	const double t = clears_in(b, 120);
+	INFO("parted in ", t + 1.0, " s");
+	CHECK(t > 2.0);
+	CHECK(t < 90.0);
+	run(b, 3);
+	CHECK(mol(b, b.top, builtin::dodecane) > 0.129); // the oil on top again, whole
+	CHECK(mol(b, b.top, builtin::water) < 1e-3);
+}
+
+TEST_CASE("column: a gentle stirrer disperses nothing, a harder shake parts later, water's drops sink through oil; M10 off, two liquids part at once (Stage 560)") {
+	Bench gentle = oil_on_water(0.13);
+	gentle.sim->world().set_stirring(gentle.top, 0.001);
+	run(gentle, 120);
+	CHECK(drop_of(gentle) == 0.0);
+	CHECK(cloudy(gentle) == 0);
+	double after[2];
+	for (const int hard : { 0, 1 }) {
+		Bench b = oil_on_water(0.13);
+		b.sim->world().set_stirring(b.top, hard ? 4.0 : 0.3);
+		run(b, 20 * 60);
+		b.sim->world().set_stirring(b.top, 0.0);
+		after[hard] = clears_in(b, 200);
+	}
+	INFO("parted in ", after[0], " s and ", after[1], " s");
+	CHECK(after[0] > 0.0);
+	CHECK(after[1] > 1.1 * after[0]);
+	Bench oily = oil_on_water(0.6); // some 136 mL of oil over 60 of water: the water in drops
+	oily.sim->world().set_stirring(oily.top, 2.0);
+	run(oily, 5 * 60);
+	CHECK(oily.sim->world().meta(oily.top).drops_sink);
+	oily.sim->world().set_stirring(oily.top, 0.0);
+	CHECK(clears_in(oily, 200) > 0.5);
+	run(oily, 3);
+	CHECK(mol(oily, oily.top, builtin::dodecane) > 0.599);
+	Bench ideal = oil_on_water(0.13);
+	REQUIRE(ideal.sim->world().set_ideal(ideal.top, ideal_bit(Ideal::Parting)) == Refusal::None);
+	ideal.sim->world().set_stirring(ideal.top, 0.83);
+	run(ideal, 60);
+	CHECK(drop_of(ideal) == 0.0);
+	CHECK(cloudy(ideal) == 0);
+}
+
+TEST_CASE("column: EM1 holds through an emulsion, and fires on drops that fill their layer, that are on a layer, that are packed smaller than made (Stage 560)") {
+	Bench b = oil_on_water(0.13);
+	b.sim->world().set_stirring(b.top, 0.83);
+	run(b, 60);
+	const StepTrace trace = b.sim->step();
+	CHECK(check_EM1(builtin_species(), trace).empty());
+	const auto top = static_cast<size_t>(b.top.index), layer = static_cast<size_t>(b.layers[0].index);
+	REQUIRE(trace.meta[top].drop > 0.0);
+	StepTrace full = trace;
+	full.meta[top].drops = 1.0;
+	CHECK(check_EM1(builtin_species(), full).size() == 1);
+	StepTrace below = trace;
+	below.meta[layer].drop = 1e-3;
+	below.meta[layer].drops = 0.3;
+	CHECK(check_EM1(builtin_species(), below).size() == 1);
+	StepTrace shrunk = trace;
+	shrunk.meta[top].grown = 0.5 * shrunk.meta[top].drop;
+	CHECK(check_EM1(builtin_species(), shrunk).size() == 1);
 }

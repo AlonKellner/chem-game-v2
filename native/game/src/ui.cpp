@@ -1016,6 +1016,7 @@ void Ui::frame(double seconds) {
 			m.stop_pouring();
 		}
 	}
+	m.shake_frame(seconds); // (Stage 560)
 	int64_t cut = -1; // (Stage 200) the ticks run, where the frame was cut short of what it owed
 	if (!m.paused && !m.lab->failed() && seconds > 0.0) {
 		// (Stage 117, GAME_SPEC §3, The step's length) the frame's span of the clock at its speed, in steps the lab
