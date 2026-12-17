@@ -102,9 +102,14 @@ __attribute__((constructor)) static void quiet(void) {
 		put(window, @selector(occlusionState), ^NSWindowOcclusionState(id self) {
 			return NSWindowOcclusionStateVisible;
 		});
-		put([CAMetalLayer class], @selector(nextDrawable), ^id<CAMetalDrawable>(CAMetalLayer *self) {
-			return next_of(self);
-		});
+		// (Stage 559) QUIET_GODOT_PACED=1: the window system's own textures, handed out 120 times a second and no more: a run
+		// that waits for a display as a player's does
+		const char *paced = getenv("QUIET_GODOT_PACED");
+		if (paced == NULL || paced[0] != '1') {
+			put([CAMetalLayer class], @selector(nextDrawable), ^id<CAMetalDrawable>(CAMetalLayer *self) {
+				return next_of(self);
+			});
+		}
 		awake = [[NSProcessInfo processInfo] beginActivityWithOptions:NSActivityUserInitiated | NSActivityLatencyCritical
 		                                                       reason:@"a run timed or pictured on the GPU"];
 	}

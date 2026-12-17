@@ -1,5 +1,7 @@
 #include "chem/thermo.hpp"
 
+#include "chem/emulsion.hpp"
+
 #include "excess.hpp"
 #include "thermo_detail.hpp"
 
@@ -356,35 +358,48 @@ struct Cushion {
 	}
 };
 
-// The pressure at which `gap` (falling as the pressure rises; NaN: none) is nought, from `start`: bracketed by fours,
-// then regula falsi (Illinois') in the pressure's logarithm. false where it has no sign to find.
+// The pressure at which `gap` (falling as the pressure rises; NaN: none) is nought, from `start`: bracketed by fours
+// (Stage 560: by less where there is no state so far off, as a film's, which has not the energy its vessel's gas would take
+// squeezed so: each time the factor's square root), then regula falsi (Illinois') in the pressure's logarithm. false where it
+// has no sign to find.
 template <typename Gap>
-bool pressure_root(Gap &&gap, double start, double &pressure) {
+bool pressure_root_far(Gap &&gap, double start, double &pressure) {
 	constexpr double LEAST = 1e-6, MOST = 1e10;
 	double lo = start, hi = start;
 	double f_lo = gap(lo), f_hi = f_lo;
 	if (f_lo != f_lo) {
 		return false;
 	}
+	double factor = 4.0;
 	if (f_lo > 0.0) {
 		while (f_hi > 0.0 && hi < MOST) {
+			const double next = hi * factor, f = gap(next);
+			if (f != f) {
+				factor = std::sqrt(factor);
+				if (!(factor - 1.0 > 1e-15)) {
+					return false;
+				}
+				continue;
+			}
 			lo = hi;
 			f_lo = f_hi;
-			hi *= 4.0;
-			f_hi = gap(hi);
-			if (f_hi != f_hi) {
-				return false;
-			}
+			hi = next;
+			f_hi = f;
 		}
 	} else if (f_lo < 0.0) {
 		while (f_lo < 0.0 && lo > LEAST) {
+			const double next = lo / factor, f = gap(next);
+			if (f != f) {
+				factor = std::sqrt(factor);
+				if (!(factor - 1.0 > 1e-15)) {
+					return false;
+				}
+				continue;
+			}
 			hi = lo;
 			f_hi = f_lo;
-			lo *= 0.25;
-			f_lo = gap(lo);
-			if (f_lo != f_lo) {
-				return false;
-			}
+			lo = next;
+			f_lo = f;
 		}
 	}
 	if (f_lo == 0.0 || !(f_lo > 0.0 && f_hi < 0.0)) {
@@ -420,6 +435,44 @@ bool pressure_root(Gap &&gap, double start, double &pressure) {
 	}
 	pressure = hi;
 	return true;
+}
+
+// (Stage 560) The same root looked for beside `start`: outward from a part in 1e12, four times as far each time, then by
+// halves. A film a micrometre thick in a closed vessel has its state a part in 1e9 from where it was sized, and none at
+// all where the search above looks for it, squeezed to half again its pressure.
+template <typename Gap>
+bool pressure_root_near(Gap &&gap, double start, double &pressure) {
+	const double first = gap(start);
+	pressure = start;
+	if (first != first || first == 0.0) {
+		return first == 0.0;
+	}
+	const double way = first > 0.0 ? 1.0 : -1.0;
+	double near = start, far = start;
+	bool found = false;
+	for (double off = 1e-12; off < 1.0 && !found; off *= 4.0) {
+		far = start * (1.0 + way * off);
+		const double f = gap(far);
+		if (f != f) {
+			return false;
+		}
+		found = first > 0.0 ? f <= 0.0 : f >= 0.0;
+		near = found ? near : far;
+	}
+	for (int i = 0; i < 200 && found && std::fabs(far - near) > 1e-14 * start; ++i) {
+		const double middle = 0.5 * (near + far), f = gap(middle);
+		if (f != f) {
+			return false;
+		}
+		((first > 0.0 ? f <= 0.0 : f >= 0.0) ? far : near) = middle;
+	}
+	pressure = std::max(near, far); // (where it fits, as above)
+	return found;
+}
+
+template <typename Gap>
+bool pressure_root(Gap &&gap, double start, double &pressure) {
+	return pressure_root_far(gap, start, pressure) || pressure_root_near(gap, start, pressure);
 }
 
 // A sealed vessel's layer's state from the energy it holds (E = U + P_atm V, as its vessel was last sized), against
@@ -1409,6 +1462,28 @@ double cell_liquid_tension(const SpeciesTable &table, const CellState &cell, dou
 		}
 	}
 	return sigma;
+}
+
+// (Stage 560) the dispersion part of a cell's liquid's tension, N/m: its liquids' by their volumes, as its tension
+static double cell_liquid_dispersion(const SpeciesTable &table, const CellState &cell, double temperature) {
+	const Groups g = groups_of(table, cell, false);
+	double total = 0.0, sum = 0.0;
+	for (int k = 0; k < MAX_LIQUIDS; ++k) {
+		if (!(g.mol[static_cast<size_t>(k)] > 0.0)) {
+			continue;
+		}
+		const LiquidDef *l = liquid_def(table, k);
+		const double own = l == nullptr ? table.solution().water_dispersion : l->dispersion;
+		const double volume = g.volume[static_cast<size_t>(k)], whole = liquid_tension(table, k, temperature);
+		total += volume;
+		sum += volume * (own > 0.0 ? std::min(own, whole) : whole);
+	}
+	return total > 0.0 ? sum / total : 0.0;
+}
+
+double tension_between(const SpeciesTable &table, const CellState &a, const CellState &b, double temperature) {
+	return emulsion::tension_between(cell_liquid_tension(table, a, temperature), cell_liquid_dispersion(table, a, temperature),
+			cell_liquid_tension(table, b, temperature), cell_liquid_dispersion(table, b, temperature));
 }
 
 double liquid_wetting(const SpeciesTable &table, int32_t liquid, double temperature) {

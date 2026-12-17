@@ -1,4 +1,5 @@
 // A buoyant plume (GAME_SPEC §12.5, Heat shimmer, Stage 319; lab/plume.hpp): its heat carried up and spread, never lost.
+#include "chem/math.hpp"
 #include "lab/plume.hpp"
 
 #include <doctest/doctest.h>
@@ -107,4 +108,20 @@ TEST_CASE("plume: an area source's origin is where its plume is that wide, its l
 	const pl::Plume b{ 876.0, 293.15 };
 	const double z = pl::reach_m(b, n, 0.5), bend = n * pl::at(b, z).delta * 1.5203469010662807 * 1.5;
 	CHECK(std::abs(bend / pl::constants().least_rad - 1.0) < 1e-6);
+}
+
+TEST_CASE("plume: where it is as wide as its source is what eighty halvings of its whole law found, to the bit (Stage 559)") {
+	int differ = 0;
+	for (const double heat : { -40.0, -0.3, 0.02, 1.7, 60.0, 1500.0 }) {
+		for (const double radius : { 1e-4, 0.0031, 0.02, 0.0352, 0.14 }) {
+			const lab::plume::Plume p{ heat, 293.15 };
+			double lo = -14.0, hi = 6.0;
+			for (int i = 0; i < 80; ++i) {
+				const double mid = 0.5 * (lo + hi);
+				(lab::plume::at(p, chem::portable::exp(mid)).radius_m < radius ? lo : hi) = mid;
+			}
+			differ += lab::plume::zeta_for_radius(p, radius) != chem::portable::exp(0.5 * (lo + hi)) ? 1 : 0;
+		}
+	}
+	CHECK(differ == 0);
 }
