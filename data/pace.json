@@ -30,48 +30,48 @@
 			},
 			"parts": [
 				{
-					"all_steps": 5866,
+					"all_steps": 6046,
 					"most_steps": 444,
+					"samples": 87,
+					"x100": {
+						"all_steps": 2329,
+						"most_steps": 444,
+						"samples": 87
+					},
+					"points": "dcedc5f8795825b81b6b077880f568c21498"
+				},
+				{
+					"all_steps": 3660,
+					"most_steps": 60,
+					"samples": 61,
+					"x100": {
+						"all_steps": 613,
+						"most_steps": 12,
+						"samples": 61
+					},
+					"points": "dcedc5f8795825b81b6b077880f568c21498"
+				},
+				{
+					"all_steps": 5040,
+					"most_steps": 60,
 					"samples": 84,
 					"x100": {
-						"all_steps": 2301,
-						"most_steps": 444,
+						"all_steps": 791,
+						"most_steps": 10,
 						"samples": 84
 					},
-					"points": "004ca8d85635f73b5d726f9a8ad39d2afc78"
+					"points": "dcedc5f8795825b81b6b077880f568c21498"
 				},
 				{
-					"all_steps": 3360,
-					"most_steps": 60,
-					"samples": 56,
-					"x100": {
-						"all_steps": 569,
-						"most_steps": 12,
-						"samples": 56
-					},
-					"points": "004ca8d85635f73b5d726f9a8ad39d2afc78"
-				},
-				{
-					"all_steps": 5340,
-					"most_steps": 60,
-					"samples": 89,
-					"x100": {
-						"all_steps": 836,
-						"most_steps": 10,
-						"samples": 89
-					},
-					"points": "004ca8d85635f73b5d726f9a8ad39d2afc78"
-				},
-				{
-					"all_steps": 6394,
+					"all_steps": 6226,
 					"most_steps": 108,
-					"samples": 105,
+					"samples": 102,
 					"x100": {
-						"all_steps": 1291,
+						"all_steps": 1277,
 						"most_steps": 108,
-						"samples": 105
+						"samples": 102
 					},
-					"points": "004ca8d85635f73b5d726f9a8ad39d2afc78"
+					"points": "dcedc5f8795825b81b6b077880f568c21498"
 				}
 			]
 		},
