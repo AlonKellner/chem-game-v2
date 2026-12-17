@@ -122,6 +122,26 @@ two minutes, and the soot moves where they fall. At steps of a second the two de
 the beaker's water 35.9085 and 35.9083 g), and at long steps each is as far from that as the other: 2.0 resolutions at
 300 s, 5.9 at 1,000 s. Stage 535, with neither soot nor dew, is as far from its own: 2.9 and 5.3.
 
+**What its train found** (2026-12-17, run 50144652062; it did not land). Two tests failed on the merge with Stages 441 and 564:
+
+- `lay.3`: `mixtures` seen close read 51 % of its pixels again, where at most a half is asked (46 % with no soot). The film
+  was drawn again as a ring's light moved by a hundredth. It is told by the cube root of the light through it now, as dew's
+  mist is (`coat::HELD_LIGHT`): 47 %, and finer where it is darkest.
+- `optics.12`: the demo's flask must be blue, b* under -15, and reads -13.5. Its low flame (a valve of 0.2, its air with its
+  gas) lays 0.86 mg on it in the 107 s it burns. On the test's pixel:
+
+| The demo's flask | No soot | Soot |
+|---|---|---|
+| dissolved | L* 26.3, b* -22.7 | 25.0, -13.5 |
+| boiled down | L* 55.9, b* -60.9 | 30.3, -19.3 |
+
+  With its collar at 0.6 the same flame lays 0.017 mg, at 1 none, and heats the flask to 95 C as soon (99 and 103 s against
+  107). Whether the demo's flask blackens, or its tutorial opens the collar first, is the user's to choose.
+
+`engines/godot/tools/screenshot.gd` waited for the demo's oxide to be under a microgram, nine hours of the lab's since Stage
+441: it waits for the tutorial's own check now, 0.1 g. The screenshots' O4: 21 pixels visibly off where 38 are recorded, but
+12 at `4_infrared` where 7 are; the record is as it was.
+
 ## 6. Burning off
 
 Each ring's outside has an edge to the room's air (Stage 441, for what deposits on it). `Edge::burnt` on it is the share of
