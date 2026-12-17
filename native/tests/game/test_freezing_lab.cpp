@@ -228,3 +228,49 @@ TEST_CASE("freezing: a block tipped turns with its vessel, its top across the tu
 	CHECK(visible <= compared / 50 + 1);
 	CHECK(std::abs(under / unders - above / aboves) > 0.02); // (white under it all along the tube, the room through the glass over it)
 }
+
+TEST_CASE("freezing: salt water's ice comes to be a block with no jump: where its white stands on the screen, step by step (Stage 554)") {
+	json bench = json::parse(bench_of("water"));
+	bench["items"][2]["contents"]["sodium_chloride_aq"] = { { "mol", 0.004 } };
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(bench.dump(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	into_the_bath(ui->lab());
+	namespace L = lab::optics_layout;
+	// the top of what is white in the tube, cm up its frame: its floating pile's to its surface's rim, its block's
+	const auto top_cm = [&]() {
+		ui->frame(0.0);
+		const lab::OpticsScene &scene = ui->optics();
+		double top = 0.0;
+		for (int b = 0; b < static_cast<int>(scene.table[0]); ++b) {
+			const double *lie = &scene.lies[static_cast<size_t>(b) * L::SHAPE_BLOCK * 4];
+			const float *rect = &scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::RECT) * 4];
+			if (rect[3] < 5.0f * rect[2]) {
+				continue; // (no tube)
+			}
+			const bool slab = lie[14] > 0.5 && lie[61] > lie[60];
+			top = std::max(top, lie[19] > 0.5 ? lie[22] : slab ? lie[15] + std::max({ lie[L::SURFACE_LIE + 6], lie[L::SURFACE_LIE + 8], 0.0 }) : 0.0);
+		}
+		return top;
+	};
+	double was = 0.0, most = 0.0, at_block = 0.0;
+	bool block = false;
+	for (int k = 0; k < 700; ++k) {
+		ok(ui->lab(), { { "do", "wait" }, { "seconds", 1 } });
+		const lab::LabView v = ui->lab().view();
+		const lab::ItemView &t = item(v, "tube");
+		if (!(t.bed_share > 0.55)) {
+			continue;
+		}
+		const double top = top_cm();
+		const double moved = was > 0.0 ? std::abs(top - was) : 0.0;
+		most = std::max(most, moved);
+		at_block = t.block && !block ? moved : at_block;
+		block = t.block;
+		was = top;
+	}
+	MESSAGE("its top " << was << " cm; the most it moved in a second " << most << " cm, as it came to be a block " << at_block);
+	CHECK(block);
+	CHECK(most < 0.02);
+}

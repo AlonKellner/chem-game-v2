@@ -82,7 +82,7 @@ took out of a liquid grew there, and whatever else arrived did not. No pour, tip
 | C | Pouring and stirring | done: `by_hand`, `settle`, `floored_of` |
 | D | The picture: height, look, tipped | done: a block's top is read up its vessel's own frame (`lie[19]` = 2), in the per-pixel source and the reference; 378 pixels of a tipped tube, none visibly off the 3D truth |
 | E | Heat through a bed at its own share | done: `bed_conductivity` runs on to a porosity of 0 (the solid's own), and through the place where its terms cancel |
-| F | Records, documents, the look | |
+| F | Records, documents, the look | records and documents done; the user's look |
 
 ## 6. What was found on the way
 
@@ -91,6 +91,9 @@ took out of a liquid grew there, and whatever else arrived did not. No pour, tip
   ice, as much as the balance reads. The walls now read the share to a thousandth, as they read all else on a grid.
 - **What moves.** No reading beyond its instrument's resolution, in any experiment. The most is the alum's ice bath, 7 mg of
   37 g of ice (0.75 of the resolution); all others under a tenth. Digests move where a bed took anything into its pores.
+- **A jump in the picture, none in the lab.** As salt water's ice came to be a block, its drawn top fell 1.6 mm in a frame
+  (the smoothness walk, SM1): floating ice is drawn up to its liquid's rim against the glass, a bed to its own top. All the
+  liquid is in the block's pores by then, so the rim now goes as they fill: 0.08 mm.
 - **The cost.** Pictures without a block are the same bits (228 marks of 13 plays) for 0.02 % more work, and the same time
   on the GPU (`data/plays/cost.json`, turn about).
 

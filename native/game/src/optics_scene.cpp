@@ -1857,7 +1857,19 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 						v.pours_into >= 0 && !v.inverted && (v.pours_ml_s > 0.0 || v.drips_ml_s > 0.0)); // (Stage 172: a lip a stream runs over; Stage 174: or drops leave)
 				sediment_parts = sediment_lie(*made, v, sediment, slope_of(v), true); // (Stage 473: its strata; Stage 476: what each is made of)
 				const SedimentLie &lies_as = sediment_parts;
-				const contents::Lying l = contents::lying(*made, lie[3], std::max(v.condensed_ml - sediment, 0.0) + v.displaced_ml, sediment, body.vortex, body.side, of, lies_as.slope, lies_as.apex, lies_as.level_cm3);
+				contents::Lying l = contents::lying(*made, lie[3], std::max(v.condensed_ml - sediment, 0.0) + v.displaced_ml, sediment, body.vortex, body.side, of, lies_as.slope, lies_as.apex, lies_as.level_cm3);
+				// (Stage 554) a block whose liquid is all in its pores has none over it (none past a 200th of what it holds). Its
+				// white stands up the glass as far as the liquid in it still climbs: as high as a floating pile's, drawn to its
+				// surface's rim, as it comes to be a block, and no higher than itself once its pores are full
+				double climbs = 0.0;
+				if (v.block && l.solid && v.condensed_ml + v.displaced_ml - sediment / contents::PACKING < v.condensed_ml / 200.0) {
+					l.liquid = false;
+					if (v.liquid_ml > 0.0) {
+						const contents::Lying afloat = contents::lying(*made, 0.0, v.condensed_ml + v.displaced_ml, 0.0, 0.0, body.side, of);
+						const double rim = afloat.liquid_level + std::max({ afloat.edge_lo.height, afloat.edge_hi.height, 0.0 }) - contents::level_of(*made, 0.0, sediment / contents::PACKING);
+						climbs = std::max(rim, 0.0) * std::clamp((1.0 - v.bed_share) / lab::flocs::constants().porosity, 0.0, 1.0);
+					}
+				}
 				// Drawn to a sixty-fourth of a pixel (Stage 33): what lies in a vessel moves by less at every step of
 				// the lab (a vortex nearing its size, a liquid losing vapour), and a pixel's rays are followed again
 				// whenever what it looks through has moved at all. Nothing a sixty-fourth of a pixel can show is lost.
@@ -2131,7 +2143,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				lie[19] = l.solid && !(bed > 0.0) ? 1.0 : 0.0; // (Stage 490: a bed seen through is no sediment to a ray, but a haze)
 				lie[20] = drawn(l.vortex.x);
 				lie[21] = drawn(l.vortex.y);
-				lie[22] = drawn(l.solid_level);
+				lie[22] = drawn(l.solid_level + climbs);
 				lie[23] = drawn(l.pile.height);
 				lie[24] = drawn(l.pile.across);
 				lie[25] = drawn(l.pile.deep);
@@ -2141,7 +2153,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				const double bed_turn = v.block && lie[3] != 0.0 ? 0.0 : lie[3];
 				if (v.block && lie[3] != 0.0 && l.solid) {
 					lie[19] = 2.0;
-					lie[22] = drawn(contents::level_of(*made, bed_turn, sediment / contents::PACKING));
+					lie[22] = drawn(contents::level_of(*made, bed_turn, sediment / contents::PACKING) + climbs);
 					std::fill(lie + 23, lie + 28, 0.0);
 				}
 				// (Stage 485, GAME_SPEC §11 What floats) what lies off its floor: each slab between the levels that hold what its
