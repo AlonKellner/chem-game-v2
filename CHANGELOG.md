@@ -12,7 +12,7 @@
   - **Fixed: a little salt water in an oil left its salt behind.** A stream that carried some into the oil gave the water back without
     its salt. Each part now keeps its strength.
 
-## Unreleased (2026-12-17, Stage 560; oil and water shaken: drops that rise, merge and part)
+## 0.566.2 (2026-12-17, Stage 560; oil and water shaken: drops that rise, merge and part)
 
 - `docs/TDD_560_DROPS_THAT_PART.md` (GAME_SPEC §6 Drops, §13 Shaken by hand, §20; T-SEP-13 part 1, R-SEP-3, R-SEP-6).
   - **Oil and water shaken turn cloudy**, and clear in their own time: the drops rise, crowd under the oil and merge. Harder shaking
