@@ -12,8 +12,8 @@ T-SEP-13, part 1 (`docs/roadmap/SEPARATION.md`; R-SEP-3, R-SEP-6). The user's ch
 
 | Phase | What | Status |
 |---|---|---|
-| 560.1 | Sources: interfacial tensions, drops' sizes by the power put in, a batch's parting measured | In progress |
-| 560.2 | Spec: the dispersed liquid as a column's state, its drop law, its invariant, the knob `mixing.parting` | |
+| 560.1 | Sources: interfacial tensions, drops' sizes by the power put in, a batch's parting measured | Done: `docs/DATA_SOURCES.md` "Drops of one liquid in another" |
+| 560.2 | Spec: the dispersed liquid as a column's state, its drop law, its invariant, the knob `mixing.parting` | Done: GAME_SPEC §6 "Drops" |
 | 560.3 | The kernel and the lab: drops carried, risen, merged; a stirrer's and a shake's power | |
 | 560.4 | The gesture, its key, the cloud drawn by its drops | |
 | 560.5 | `emulsion` (year 1), strict, by hand, free, by keys | |

@@ -1607,6 +1607,25 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
     half the way to equal. Between layers that mix this is Fick's law on mole fractions; across a boundary the
     liquid on the other side fills to its saturation and no further (water in dodecane: six parts in ten thousand).
     Dissolved species do not cross a boundary (their partition between two liquids, iodine's extraction, is Open).
+  - **Drops** (Stage 560; `docs/TDD_560_DROPS_THAT_PART.md`; the user's choice: shake and part). Shaken, or stirred hard
+    enough, two liquids that do not mix are one cloudy layer, the lesser volume in drops in the other, and they part in time.
+    - *The state* is the column's, on its top: the drops' size `drop` (Sauter's mean, m; nought: none, the liquids part at
+      once as above) and their share `held` of the layer's volume as the shaking ended. The layer that holds two liquids is
+      the emulsion; a column has one at most. What the drops are of is told by what it holds.
+    - *The tension between two liquids* is Fowkes' law, σ₁₂ = σ₁ + σ₂ − 2 √(σ₁ᵈ σ₂ᵈ), from each liquid's own tension (§10) and
+      its dispersion part (an oil's all of it; water's 21.8 mN/m, mercury's 244).
+    - *Made.* A power ε a kilogram breaks drops to Hinze's size, d = 0.725 (σ/ρ_c)^(3/5) ε^(−2/5); they come to it from the
+      capillary length √(σ / Δρ g) at an e-fold every 30 strokes. Where Hinze's size is over the capillary length nothing is
+      dispersed: each liquid turns in itself. A shake of speed v at f a second gives ε = f v² (each end of a stroke stops the
+      liquid). While it lasts the column is one layer.
+    - *Risen.* The drops' front leaves clear liquid behind it at Pilhofer and Mewes' speed of a swarm in the column's field
+      (§6 Its field: a rotor parts an emulsion faster), times 0.65; the drops pack against the boundary, 0.9 of it theirs.
+    - *Merged.* At the boundary a drop joins its own liquid, and in the packing two join each other, as the film between them
+      drains: Henschke's times, his asymmetry 0.0115. The drops grow, so an emulsion clears faster toward its end.
+    - *Moved.* Each step the emulsion gives the lighter liquid parted to the layer over it and the denser to the layer under it,
+      by `transfer`, each with what it dissolves; its last goes by the parting above. Three liquids: the densest parts at once
+      and the other two are the emulsion (mercury falls through water in a tenth of a second).
+    - Off (knob `mixing.parting`, M10): two liquids part at once, whatever shook them.
   - **In a tube** slugs of liquids that do not mix are unlike, and stay slugs, in the order they came; a liquid
     that falls through a gas in a wide bore (Stage 98) does so by its own viscosity and surface tension. A heavier
     liquid falling through a lighter one there is Open (with the columns of mercury, Stage 102: it needs the two
