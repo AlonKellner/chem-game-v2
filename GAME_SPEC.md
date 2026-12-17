@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.564.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.566.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2881,8 +2881,8 @@ inside a cell.
 - **Wall film:** a thin cell between bulk liquid and wall, where surface reactions, corrosion of
   the wall and preferential nucleation happen.
 - **Deposits:** crusts, soot and residue are solids held by the wall cell; they add thermal
-  resistance and change what is seen. *(A vapour's deposit on a cold wall: built, Stage 425, below; crusts,
-  soot and residue, and their resistance: PLANNED.)*
+  resistance and change what is seen. *(A vapour's deposit on a cold wall: built, Stage 425, below; every vapour's,
+  dew and frost, held and run: Stage 441; crusts, soot and residue, and their resistance: PLANNED.)*
 - **Wetting and meniscus**; **bubbles** as a transient gas population in a liquid (built for a heated floor
   and a reaction's gas, Stage 45: below).
 - **Cleaning:** removing deposits by solvent, heat or abrasion.
@@ -3595,7 +3595,8 @@ gas's vapour by the same flow:
 
 - **Its rate:** `h_m A c (x − x_w)` mol/s, `x` the vapour's fraction of the gas, `x_w` its saturation over its solid
   at the ring's temperature and the gas's pressure, `c` the gas's molar density at the face; `h_m = h / (ρ c_p
-  Le^(2/3))`, the heat and mass transfer analogy (Chilton and Colburn; Lienhard eq. 11.73), `Le = α / D`.
+  Le^(2/3))`, the heat and mass transfer analogy (Chilton and Colburn; Lienhard eq. 11.73), `Le = α / D`, each
+  vapour's by its own `D` (Stage 441).
 - **Over its saturation** the vapour is the ring's solid (a deposit, held by the ring's cell), its enthalpy at the
   gas's temperature the ring's: the latent heat warms the wall. **Under it**, a ring's deposit sublimes back, its
   enthalpy at the ring's temperature taken from the ring. Bare glass takes the first molecule and gives nothing.
@@ -3604,10 +3605,37 @@ gas's vapour by the same flow:
   air, take crystals; and a flask of ice water resting on its mouth takes them on its floor (Stage 437: its outside
   under the rim faces the beaker's gas there, a cold surface facing down, Raithby and Hollands' disc over the mouth's
   width).
-- **Which vapours:** a reaction's data says so (`"walls": true` on a sublimation, one solid to one gas): iodine's
-  alone (the user's choice). Every vapour's condensing on cold walls, water's dew among them, liquid or solid, is
-  one of the next stages (the user: "generalized condensation should be one of the next stages").
-- Invariant WD1 (§18).
+- **Which vapours** (Stage 441, the user: "every one, by its phase"): every reaction of one condensed species to a gas
+  of its own formula, whatever its law, is a wall's pair (`Kinetics::walls`, set by `chem_datagen`, never written in
+  the data). A vapour with more than one (steam: water's vaporization, ice's sublimation) is relaxed once over its
+  faces toward its saturation over the pair stable at each wall's temperature, the one whose saturation is the lower:
+  frost under 0 °C, dew over it. Ice's sublimation has no rate law: it runs only at a wall's face (in a vessel, ice
+  and water go by freezing and evaporating). A ring holds no fast equilibrium of its own: nothing boils on a wall.
+- **The room's air too** (Stage 441): each ring's outside faces the room's air (45 % RH, §13), at its outside's own
+  coefficient (a vessel stood in another, or resting on one, only what is over its rim): an ice-cold flask sweats.
+- **One side** (Stage 441): a ring is one cell, its glass and what lies on both its faces; its condensate is on the
+  side whose gas holds the more of its vapour, and is given back to that side alone (taken on either): what one
+  side's gas left there never crosses the glass.
+- **Held, then runs** (Stage 441, the user's choice): the condensate of a liquid stays on the glass up to its hold,
+  `ε r_slide depth(θ)` over the face's area: drops covering `ε = 1 − 0.005 θ` of it (θ in degrees; Beysens), caps of the liquid's
+  angle `θ` with glass, sliding at a base radius `r_slide` of 0.3745 of its capillary length (Leonard and
+  Vandewalle): 108 g/m² for water at 27°. What is past it runs at once (`Simulation::run_off`, before the step's
+  settling): from an inside, into its own vessel; from an outside, into what the vessel stands in or rests on, or to
+  the bench's puddle under it (Stage 265's). A liquid that wets glass wholly holds none: it runs as it comes.
+- **Drawn as drops** (Stage 441, the user's second look: "drops refracting the light", "many tiny drops merging,
+  fewer and larger"): a liquid's condensate, outside (dew) or inside (steam), is one texture the pass makes at each
+  place (`lab/coat.hpp`, §12.3's `coat_seen`). Its depth `h` covers `c = ε (1 − e^(−h / 1 µm))` of the glass by drops
+  of mean radius `R = h / (c f(θ))`. The drops lie on a nested lattice of octaves, cells `κR` wide (`κ = √(π/ε)`), each
+  cell's site the site of one of its four children: that child grows on as its parent's drop, the other three stop as
+  they meet it, are grown over and shrink away within the octave, so the drops grow fewer and larger continuously in
+  `h` (decision 6), each with a growth of its own (±4 %) so every meeting has its winner. Each drop is a cap of the
+  liquid's angle: a lens that turns the ray from the eye (the vessel, its contents and the wall are seen through it),
+  a disc in the face's own metric (an ellipse as the glass's turn and slope show it), white at its rim. The larger is
+  drawn over the smaller, softly over 4 % of a radius. Under a pixel, their mean: a mist that stops
+  `0.15 + 0.65 · 50 µm / (50 µm + R)` of what it covers. An inside coat lies only over its liquid's top. Frost is a
+  texture of six-armed crystals (ice is hexagonal, `data/walls.json`), each grown from nothing, letting 0.6 through
+  and turning light at its edges; iodine keeps its needles (Stage 425).
+- Invariant WD1 (§18), a liquid's condensate as a solid's; P1 and T1 leave a wall's ring to it.
 
 **Demo subset:** what lies in a vessel, as above. Crystals nucleate in the bulk cell.
 **Status:** Stages 30 to 32 implement it (`docs/TDD_30_CONTENTS.md`, `docs/TDD_32_VORTEX.md`); the rest is specified, after the demo.
@@ -4442,6 +4470,8 @@ of every ray through its area, and its colour is their average (a box filter).
     temperatures, holds none); *how far up a boiling liquid's bubbles last*, until the haze at some height would; and
     *a column's runs*, how far each band's colour runs into the next, until a colour would, its index's by what turns a ray.
     What lies off a vessel's floor is held with its liquid's surface.
+    (Stage 441) A coat of dew or frost is such a thing too: drawn ring by ring, each as it was until it can be told from
+    that, its changes asked of the rows of the rings that changed, its lower edge its vessel's surface as drawn.
   - **A slight move of the rays** (Stage 564, `docs/TDD_564_SLIGHT_MOVES.md`). What dissolves, spreads, warms or cools changes how
     its liquid bends light by a little at each of the lab's steps. Drawn anew, every ray through the vessel is traced again.
     Its index, and how far a column's bands run on into each other's, are held on their own: a colour that moves visibly no longer
@@ -7810,7 +7840,8 @@ stand on.
     - at a person's pace (a second and a half to read and reach, the pointer moved across the screen);
     - free;
     - (Stage 288) by keys: at a person's pace, each gesture made by its keyboard twin (§13.18, its fourth part) and
-      no pointer, a key a fifth of a second.
+      no pointer, a key a fifth of a second. (Stage 566) In a long wait the clock is sped up by keys, as a person
+      would: past a minute of the lab's to 10x, past five to 60x, and set back once the step passes.
 
     Every invariant is checked on every step.
 
@@ -9320,8 +9351,9 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | Steam over a mouth (Stage 369): what the mouth sends out rises in one Heskestad plume with all the heat that rises over it (the heater's gas past the vessel, fully mixed in at once; water's buoyancy at its measured β), a fire plume's spread, wider than a steam plume's; it mixes with the room's air on a straight line, condensing at equilibrium where that passes saturation, one droplet on each of the room's nuclei (one count, 6.4e9 a cubic metre), scattering the room's light once, white; its puffs a fluctuation of 0.4 about the mean in three harmonics; the long-wave sees none of it. The plume over a mouth at the source's conditions now, not as it left the mouth some seconds before. Below a boil an open vessel's vapour leaves by diffusion alone (Stage 111's choice), so its steam is far thinner than a real one's | A pure steam plume's cloud some 0.63 of its measured length; over a burning burner none, where a real beaker shows wisps at its rim before the burner's gas mixes in; a burner shut clears its hot gas at once; a hot but not boiling vessel shows no steam where a real one shows faint wisps; steam drawn white over a dark ground and faint over a light one, without the bright rim real backlit steam has |
 | Iodine (Stage 382): its crystals and its vapour ideal, each with a constant heat capacity (NIST-JANAF's at 25 C); the crystals equal spheres giving their vapour as it diffuses from each through still air (Maxwell's law), their surface's own step with a sticking coefficient of one; the cell's gas one mixture, as rich at the crystals as at the mouth; no liquid iodine and no iodine in water | Its vapour pressure within 0.5 % of JANAF's from 25 to 77 C and 3 % of the triple point's 12.07 kPa; real crystals, flat and clumped, a share slower or faster than spheres of their mass, and stirred or warm air faster than still; crystals heated past 113.6 C stay crystals; crystals in water neither dissolve (0.33 g/L) nor give the water a colour |
 | A liquid's solid that no row lists is made from its melting point and heat of fusion (Stage 532): one solid form, a constant heat capacity (Kopp's sum where none was read), a density of 1.12 of the liquid's where none was read; a liquid whose supercooling was not read supercools by dodecane's share of its melting point (1.1 %); it freezes as ice does, a mush of 100 µm grains, white; a solid does not melt to a liquid the table lacks (iodine, the metals) | The melting point and heat of fusion are the measured ones, so a mixture's freezing point is as good as its activities; a solid's volume within some 6 % and its heat capacity some 10 to 20 % off; a first crystal some kelvins early or late: real ones depend on the glass and the dust; cyclohexane's change of crystal form at -87 C is not made |
-| A vapour on a cold wall (Stage 425): each ring of a vessel's wall that faces a gas takes the gas's vapour down its fraction from its saturation at the ring's temperature, at the mass-transfer coefficient Chilton and Colburn's analogy gives from the ring's own heat coefficient (Lienhard eq. 11.73); bare glass takes the first molecule (no barrier to nucleating); a deposit adds nothing to the wall's resistance to heat; the vapour's own weight drives no flow at the wall; iodine's alone (every other vapour, water's dew too, with a later stage) | The analogy at natural convection within some 30 % for iodine in air (a Lewis number of 2.7, not near one); a real deposit starts at a small supersaturation, so a wall barely under the gas's saturation takes a little too soon; water's dew on an ice-cold flask is not made |
+| A vapour on a cold wall (Stage 425): each ring of a vessel's wall that faces a gas takes the gas's vapour down its fraction from its saturation at the ring's temperature, at the mass-transfer coefficient Chilton and Colburn's analogy gives from the ring's own heat coefficient (Lienhard eq. 11.73); bare glass takes the first molecule (no barrier to nucleating); a deposit adds nothing to the wall's resistance to heat; the vapour's own weight drives no flow at the wall; (Stage 441) every vapour by its phase: a ring takes it as the condensed species whose saturation is the lower at its temperature (frost under 0 C, dew over it) | The analogy at natural convection within some 30 % for iodine in air (a Lewis number of 2.7, not near one); a real deposit starts at a small supersaturation, so a wall barely under the gas's saturation takes a little too soon |
 | A vessel resting on another's mouth (Stage 437): it sinks till its outside meets the mouth and stays there, its weight and the gas's pressure under it never lifting or tipping it; the rim it rests on passes no heat between the two glasses (they meet along a line); the gap round the rim one width all round (0.2 mm, design), its buoyant exchange that of a round hole of its area; its outside under the rim faces the gas there as a cold or warm disc facing down over the mouth's width | A real flask rocks on a rim and leaves a gap that varies from a contact to half a millimetre, so what leaves the mouth may be some times more or less; a slit's buoyant exchange is smaller than a hole's of its area, so a little too much escapes; the rim's contact passes a few milliwatts a kelvin, nothing beside the faces' convection |
+| Dew on a wall (Stage 441): a ring's condensate is one pool on one side of its glass, the side whose gas holds the more of its vapour, given back only to that side; it holds on the glass up to one hold a ring (Beysens's coverage of caps of the liquid's angle, sliding at 0.3745 of its capillary length: 108 g/m^2 for water), every drop of a mean size, and what is past it runs at once into its vessel, what it stands in, or the bench's puddle; a ring holds no fast equilibrium of its own (nothing boils on a wall); a ring's frost gives its vapour only by its face; a wall whose heat capacity is off (H7) keeps its temperature and takes no dew | The hold within some 40 %; drops of one size run all together where real ones grow, merge and slide one at a time; a wall's dew on both its faces at once, rare (a ring colder than the gas on both sides), is pooled on one; a film of a liquid that wets glass (ethanol) runs as it comes, not as a draining film |
 | A gas's colour (Stage 382): a vessel's headspace drawn uniform, the cell's gas at its mean; what a mouth sends out a tracer on Stage 369's plume, its rise counting the mouth's buoyant exchange whole; a heavy gas's tint weighed by the square of the plume's net buoyancy over its gross, and none drawn where the plume would sink; a vapour cooled on its mixing line stays a vapour | An open beaker's headspace drawn as dark at its mouth as over its crystals; a plume that barely rises shown fainter than its mouth's gas, and one that sinks not at all, where real iodine vapour pours down a vessel's side; no smoke of fine crystals where the plume cools past saturation |
 | Bubbles are drawn as a texture on their haze (Stage 233): each a soft disc at its true size, born on a lattice of lanes and birth times fixed in the vessel, through its volume (more seen through its middle than at its sides), rising at the model's speed and shrinking as it says, as many as it counts on average; the picture's phase the lab's clock, wrapped at 64 s | A real bubble is a sphere that refracts and glints (here a disc of haze, white where it is dense; TDD_159's glints still Open); real bubbles come from nucleation sites fixed in the floor and wobble as they rise (here hashed places on lanes, rising straight); two vessels boiling alike show the same bubbles at the same places, and the pattern repeats every 64 s; a bubble slower than some 2 cm/s is drawn from fewer birth times than reach it (none of the model's are); a vessel's own bubbles are drawn where the pixel looks into it, not magnified by its curved wall; seen through another vessel that bends the light, they are placed by where its beams meet them, not by every ray (up to half of what an eye tells apart); instruments read the mean haze, not the bubbles in front of them at a moment (docs/TDD_233_BUBBLE_TEXTURE.md) |
 | A settling precipitate is seen hazy by height, its held-up solids drawn at 64 heights from its floor to its level as its zones hold them; its flocs drawn falling on the bubbles' lattice, at their true size, their clock 256 times slower than the bubbles' (Stage 316) | The haze by height is its zones', a sharp front at each, not the blurred edge a range of floc sizes gives; the haze thins as its grains clump, but the instruments read the grains; flocs are drawn only where the cohesive share is past half and they are more than twice their grains, so a coarse powder settles as a haze that clears from the top (docs/TDD_316_FLOCS.md) |

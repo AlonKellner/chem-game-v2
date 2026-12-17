@@ -105,8 +105,9 @@ Bench bench(double air_mol, double fraction, double kelvin, const std::vector<Wa
 	std::string why;
 	std::optional<World> world = b.build(&why);
 	REQUIRE_MESSAGE(world.has_value(), why);
-	for (const EdgeId f : faces) {
-		REQUIRE(world->set_deposit(f, face) == Refusal::None);
+	for (size_t at = 0; at < faces.size(); ++at) {
+		// (`face` iodine's own at its film's: the edge's is a vapour of DEPOSIT_DIFFUSION's, Stage 441)
+		REQUIRE(world->set_deposit(faces[at], face / deposit_share(builtin_species(), builtin::iodine_vapour, 0.5 * (kelvin + walls[at].kelvin))) == Refusal::None);
 	}
 	Bench out{ Simulation(std::move(*world), shipped()), gas, cells, faces };
 	out.sim.set_checking(true);
@@ -122,7 +123,7 @@ double law(double face, double gas_k, double wall_k, double x) {
 
 } // namespace
 
-TEST_CASE("deposits: a sublimation's saturation fraction is the table's vapour pressure over the pressure, and only a sublimation may deposit on walls (Stage 425)") {
+TEST_CASE("deposits: a sublimation's saturation fraction is the table's vapour pressure over the pressure, and every condensed species' own vapour deposits on walls (Stage 425; Stage 441)") {
 	const Reaction &r = sublimation();
 	CHECK(r.kinetics().walls);
 	for (const double t : { 263.15, 298.15, 333.15, 373.15 }) {
@@ -130,11 +131,17 @@ TEST_CASE("deposits: a sublimation's saturation fraction is the table's vapour p
 		CHECK(saturation_fraction(builtin_species(), r.terms(), t, P_ATMOSPHERE) == doctest::Approx(table_sublimation(t) / P_ATMOSPHERE).scale(0.0).epsilon(1e-9));
 		CHECK(saturation_fraction(builtin_species(), r.terms(), t, 2.0 * P_ATMOSPHERE) == doctest::Approx(table_sublimation(t) / (2.0 * P_ATMOSPHERE)).scale(0.0).epsilon(1e-9));
 	}
+	// (Stage 441: every vapour, by its phase) iodine's, and water's to steam as a liquid and as ice: every condensed
+	// species to its own gas, and nothing else
 	int walls = 0;
+	bool ice = false;
 	for (const Reaction &each : builtin_reactions()) {
 		walls += each.kinetics().walls ? 1 : 0;
+		ice = ice || (each.id() == "ice_sublimation" && each.kinetics().walls);
 	}
-	CHECK(walls == 1); // (iodine first, the user's choice: every other vapour with the stage of condensation)
+	MESSAGE(walls << " walls pairs");
+	CHECK(walls >= 3);
+	CHECK(ice);
 }
 
 TEST_CASE("deposits: a wall's face is set between steps, on an edge of no phase alone (Stage 425)") {
@@ -268,5 +275,125 @@ TEST_CASE("WD1: a wall's face moves its gas down the gas's fraction from its sat
 		StepTrace bad = trace; // the gas left in the wall's cell
 		bad.after.cells[static_cast<size_t>(b.walls[0].index)].amount[static_cast<size_t>(builtin::iodine_vapour.index)] += 1;
 		CHECK_FALSE(check_WD1(table, bad).empty());
+	}
+}
+
+TEST_CASE("deposits: each vapour meets a wall at its own coefficient, by how it diffuses: steam in the gas does not hurry iodine, and takes its own (Stage 441)") {
+	// iodine's vapour over a wall at 5 C in dry air, then with steam among it; (until then both went at the quicker's: iodine
+	// 2.1 times too fast in the room's air)
+	const double face = 1e-5, x0 = table_sublimation(333.15) / P_ATMOSPHERE;
+	const auto first = [&](double steam_mol) {
+		Bench b = bench(0.0366, x0, 333.15, { Wall{ 278.15, 0.0, 1.0 } }, face);
+		if (steam_mol > 0.0) {
+			World::Builder w(builtin_species());
+			const CellId gas = w.add_cell("gas"), wall = w.add_cell("wall");
+			w.set_amount(gas, builtin::nitrogen, mol(0.79 * (0.0366 - steam_mol))).set_amount(gas, builtin::oxygen, mol(0.21 * (0.0366 - steam_mol)));
+			w.set_amount(gas, builtin::iodine_vapour, mol(x0 / (1.0 - x0) * 0.0366)).set_amount(gas, builtin::steam, mol(steam_mol));
+			w.set_temperature(gas, 333.15);
+			w.set_amount(wall, builtin::glass, mol(1.0)).set_temperature(wall, 278.15);
+			const EdgeId edge = w.add_edge(wall, gas, PHASES_NONE, 0.0);
+			std::string why;
+			std::optional<World> world = w.build(&why);
+			REQUIRE_MESSAGE(world.has_value(), why);
+			REQUIRE(world->set_deposit(edge, face / deposit_share(builtin_species(), builtin::iodine_vapour, 305.65)) == Refusal::None);
+			b = Bench{ Simulation(std::move(*world), shipped()), gas, { wall }, { edge } };
+			b.sim.set_checking(true);
+			b.sim.set_step_seconds(0.25);
+		}
+		b.sim.step();
+		const World &w = b.sim.world();
+		return std::pair{ w.amount(b.walls[0], builtin::iodine).mol(), w.amount(b.walls[0], builtin::water).mol() };
+	};
+	const double steam = 0.05 * 0.0366;
+	const auto [dry, none] = first(0.0);
+	const auto [damp, water] = first(steam);
+	MESSAGE("a quarter of a second: iodine " << dry * 1e9 << " nmol in dry air, " << damp * 1e9 << " in damp; water " << water * 1e9 << " nmol");
+	CHECK(none == 0.0);
+	CHECK(damp == doctest::Approx(dry).scale(0.0).epsilon(0.005));
+	// water's own: its coefficient over iodine's as the two thirds' power of their diffusion's
+	const double ratio = deposit_share(builtin_species(), builtin::steam, 305.65) / deposit_share(builtin_species(), builtin::iodine_vapour, 305.65);
+	const double own = face * ratio * P_ATMOSPHERE / (GAS_CONSTANT * 305.65) * (steam / (0.0366 * (1.0 + x0)) - 872.6 / P_ATMOSPHERE) * 0.25; // (872.6 Pa: water's at 5 C)
+	CHECK(ratio > 1.8);
+	CHECK(water == doctest::Approx(own).scale(0.0).epsilon(0.02));
+}
+
+TEST_CASE("deposits: a liquid holds its gas for the walls only where there is as much of it as they take or give in the step: the quanta left in a gas gone dry hold nothing (Stage 441)") {
+	// a wall's dew boiling off into a hot gas, over a trace of water or over a pool of it
+	struct Run {
+		int told = 0, held = 0;
+		double given = 0.0;
+	};
+	const auto run = [](double water_mol, double gas_kelvin, double wall_kelvin, int steps) {
+		World::Builder b(builtin_species());
+		const CellId gas = b.add_cell("gas"), wall = b.add_cell("wall");
+		b.set_amount(gas, builtin::nitrogen, mol(0.01));
+		b.set_amount(gas, builtin::water, mol(water_mol));
+		b.set_temperature(gas, gas_kelvin);
+		b.set_amount(wall, builtin::glass, mol(2.0)).set_amount(wall, builtin::water, mol(2e-3));
+		b.set_temperature(wall, wall_kelvin);
+		const EdgeId face = b.add_edge(wall, gas, PHASES_NONE, 0.0);
+		std::string why;
+		std::optional<World> world = b.build(&why);
+		REQUIRE_MESSAGE(world.has_value(), why);
+		REQUIRE(world->set_deposit(face, 2e-5 / deposit_share(builtin_species(), builtin::steam, 0.5 * (gas_kelvin + wall_kelvin))) == Refusal::None);
+		Simulation sim(std::move(*world), shipped());
+		sim.set_checking(true);
+		sim.set_step_seconds(1.0 / 60.0);
+		const double before = sim.world().amount(wall, builtin::water).mol();
+		Run out;
+		for (int i = 0; i < steps; ++i) {
+			const StepTrace trace = sim.step();
+			for (const Deposited &d : trace.deposited) {
+				++out.told;
+				out.held += d.held ? 1 : 0;
+			}
+		}
+		out.given = before - sim.world().amount(wall, builtin::water).mol();
+		return out;
+	};
+	// (a step alone over the trace: it is gone after it here, with no vessel's closure to leave it)
+	const Run dry = run(9e-12, 650.0, 360.0, 1), pool = run(0.5, 300.0, 360.0, 60);
+	MESSAGE("over a trace: " << dry.told << " faces told, " << dry.held << " held, " << dry.given * 1e6 << " umol given; over a pool: " << pool.told << ", " << pool.held);
+	CHECK(dry.told == 1);
+	CHECK(dry.held == 0);
+	CHECK(dry.given > 1e-6);
+	CHECK(pool.told > 50);
+	CHECK(pool.held == pool.told);
+}
+
+TEST_CASE("deposits: a liquid's steam condenses on a wall, or boils off it, no further than where the two stand at their balance, however long the step: the entropy never falls (Stage 441)") {
+	// a little water under its gas and a wall a little off its temperature, no heat but the steam's between them
+	for (const double off : { 0.02, 0.5, -0.02, -0.5 }) {
+		for (const double seconds : { 1.0, 600.0, 70000.0 }) {
+			CAPTURE(off);
+			CAPTURE(seconds);
+			World::Builder b(builtin_species());
+			const CellId gas = b.add_cell("gas"), wall = b.add_cell("wall");
+			b.set_amount(gas, builtin::nitrogen, mol(0.01));
+			b.set_amount(gas, builtin::water, mol(0.005));
+			b.set_temperature(gas, 293.15 + off);
+			b.set_amount(wall, builtin::glass, mol(0.01)).set_amount(wall, builtin::water, mol(1e-3));
+			b.set_temperature(wall, 293.15);
+			const EdgeId face = b.add_edge(wall, gas, PHASES_NONE, 0.0);
+			std::string why;
+			std::optional<World> world = b.build(&why);
+			REQUIRE_MESSAGE(world.has_value(), why);
+			REQUIRE(world->set_deposit(face, 2e-5) == Refusal::None);
+			Simulation sim(std::move(*world), shipped());
+			sim.step(); // (its steam over its water first)
+			sim.set_step_seconds(seconds);
+			const double apart = temperature(sim.world(), gas) - temperature(sim.world(), wall);
+			for (int i = 0; i < 6; ++i) {
+				const StepTrace trace = sim.step();
+				for (const std::string &v : check_T2(builtin_species(), trace)) {
+					FAIL_CHECK(v);
+				}
+				const double now = temperature(sim.world(), gas) - temperature(sim.world(), wall);
+				CHECK(now / apart > -0.05); // (1: as it began; under nought: past each other)
+			}
+			if (seconds > 1000.0) {
+				CHECK(std::fabs(temperature(sim.world(), gas) - temperature(sim.world(), wall)) < 0.1 * std::fabs(apart));
+			}
+		}
 	}
 }

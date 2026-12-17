@@ -1,5 +1,6 @@
 // The renderer's table, from the state (GAME_SPEC §12).
 #include "lab/optics_scene.hpp"
+#include "lab/coat.hpp"
 #include "lab/shimmer.hpp"
 #include "lab/bubbles.hpp"
 #include "lab/glassware.hpp"
@@ -1065,6 +1066,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	const LwirMedia &media = lwir_media();
 	const double px_per_cm = room.px_per_cm > 0.0 ? room.px_per_cm : room.wall_px / 20.0; // the room's scale at the view: the wall is 20 cm behind the bench (Stage 97: or the bench's glassware's own)
 	std::vector<uint64_t> lay_ids(static_cast<size_t>(MAX_BODIES), 0); // (Stage 553) a vessel's signature but for where what it holds lies (0: any other's, its IDS's y)
+	std::vector<std::vector<float>> coats(static_cast<size_t>(MAX_BODIES)); // (Stage 441) each coat's block, as it is drawn now
 	// (Stage 564, GAME_SPEC §12.3 "A slight move of the rays") how much of the screen has the last one still to take up, by this
 	// frame; and the bodies whose index this scene draws anew by as little
 	double bent_waits = room.held ? std::max(scene.bent_waits - scene.bent_pace, 0.0) : 0.0;
@@ -1426,9 +1428,10 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// (Stage 345) a vessel's print: read as a bar of many strokes (its dash under nought), from where its block
 				// begins in the images' buffer (written below)
 				put(at + MORE, 0, image_next);
-				put(at + FORM, 3, -1.0);
+				put(at + FORM, 3, body.print->coat.empty() ? -1.0 : -2.0);
 				print_blocks.push_back(PrintAt{ body.print, image_next });
-				image_next += 2 + PRINT_BUCKETS / 4 + static_cast<int>(body.print->strokes.size()) * (body.print->own ? 2 : 1);
+				// (Stage 441) a coat's texture: its block (lab/coat.hpp), its vec4s
+				image_next += !body.print->coat.empty() ? static_cast<int>(body.print->coat.size() / 4) : 2 + PRINT_BUCKETS / 4 + static_cast<int>(body.print->strokes.size()) * (body.print->own ? 2 : 1);
 			}
 			if (body.shape == OpticsBody::Cone && body.field != nullptr) {
 				// (Stage 313) a flame's field: where its grid begins in the images' buffer (one for the bodies that share it)
@@ -1513,6 +1516,16 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				h_sig = fnv(&body.field_hash, sizeof body.field_hash, h_sig); // (Stage 313) a new field is a new shape
 			}
 			if (body.print != nullptr) {
+				if (!body.print->coat.empty()) {
+					// (Stage 441, by Stage 553's rule) a coat on a vessel's glass: where it grew says which rows changed (below,
+					// zone_lo), and a pixel whose rays pass none of them goes on as it was
+					const auto which = static_cast<size_t>((at - HEADER_VECS) / BODY_VECS);
+					lay_ids[which] = h_sig;
+					coats[which] = body.print->coat;
+					if (!body.print->over.empty()) {
+						coats[which][coat::EDGE] = coat::EDGE_OVER; // (its liquid's edge its vessel's to say)
+					}
+				}
 				h_sig = fnv(&body.print->hash, sizeof body.print->hash, h_sig); // (Stage 345) and a new print
 			}
 			put(at + IDS, 1, tag(h_sig));
@@ -3261,6 +3274,29 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		// then a vec4 a stroke (its ends) in order of where each begins
 		for (const PrintAt &pr : print_blocks) {
 			const OpticsPrint &print = *pr.print;
+			if (!print.coat.empty()) {
+				// (Stage 441) a coat's texture: its block as it is
+				float *to = &scene.images[static_cast<size_t>(pr.start) * 4];
+				float edge = print.coat[coat::EDGE];
+				if (!print.over.empty()) {
+					// its liquid's surface as it is drawn, up to the top of its edge at the glass: between the heights its vessel
+					// says changed whenever this does (the rows below, zone_lo)
+					const float in = tag(fnv(print.over.data(), print.over.size()));
+					for (int b = 0; b < count; ++b) {
+						const double *lie = &lies[static_cast<size_t>(b) * SHAPE_BLOCK * 4];
+						if (t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + IDS) * 4] == in && lie[2] > 0.5 && lie[14] > 0.5) {
+							edge = static_cast<float>(lie[15] + (lie[SURFACE_LIE] > 0.5 ? std::max({ lie[SURFACE_LIE + 6], lie[SURFACE_LIE + 8], 0.0 }) : 0.0));
+							break;
+						}
+					}
+				}
+				if (!std::equal(print.coat.begin(), print.coat.begin() + coat::EDGE, to) || edge != to[coat::EDGE] || !std::equal(print.coat.begin() + coat::EDGE + 1, print.coat.end(), to + coat::EDGE + 1)) {
+					std::copy(print.coat.begin(), print.coat.end(), to);
+					to[coat::EDGE] = edge;
+					changed = true;
+				}
+				continue;
+			}
 			const size_t n = print.strokes.size();
 			float half = 0.0f;
 			for (const std::array<float, 5> &st : print.strokes) {
@@ -3641,7 +3677,13 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		if (!(other[1] < rect[1] + rect[3] + 1.0f && other[1] + other[3] + 1.0f > rect[1]) || o == b) {
 			return false;
 		}
-		return there != layer || root[static_cast<size_t>(o)] == root[static_cast<size_t>(b)];
+		if (there != layer || root[static_cast<size_t>(o)] == root[static_cast<size_t>(b)]) {
+			return true;
+		}
+		// (Stage 441) and a coat on glass of its own layer, its own glass's first: its drops and crystals turn the line where
+		// it arrives (ray_met), though it is a flat thing of no complex
+		const float *form = &t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + FORM) * 4];
+		return form[0] > 3.5f && form[0] < 4.5f && form[3] < -1.5f && other[0] < rect[0] + rect[2] + 1.0f && other[0] + other[2] + 1.0f > rect[0];
 	};
 	const auto mirrored = [&](int o, int b, float layer) {
 		const float there = t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + REFRACT) * 4 + 1];
@@ -3748,6 +3790,10 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			if (t[at + FORM * 4] > 1.5f) {
 				h = fnv(&t[at + GLOW * 4], 4 * sizeof(float), h); // (a prism's third corner)
 			}
+			if (t[at + FORM * 4] > 3.5f && t[at + FORM * 4] < 4.5f && t[at + FORM * 4 + 3] < -1.5f) {
+				// (Stage 518) a coat's drops and crystals turn the rays that cross it (Stage 441): its block, which is its content (below)
+				h = fnv(coats[static_cast<size_t>(b)].data(), std::min(coats[static_cast<size_t>(b)].size(), static_cast<size_t>(coat::HEAD_VECS) * 4) * sizeof(float), h);
+			}
 			uint64_t bent = FNV_FROM; // (Stage 564: its liquid's index apart, which a slight move of changes alone)
 			const size_t set = static_cast<size_t>(t[at + SET * 4]);
 			if ((set + 1) * static_cast<size_t>(ROWS_PER_SET * ROW) <= rows.size()) {
@@ -3839,7 +3885,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				}
 			}
 			surfaces[static_cast<size_t>(b)] = surface;
-			content_tag[static_cast<size_t>(b)] = given ? tag(fnv(&surface, sizeof surface, lying)) : 0.0f;
+			const std::vector<float> &coated = coats[static_cast<size_t>(b)];
+			content_tag[static_cast<size_t>(b)] = given ? tag(fnv(&surface, sizeof surface, lying)) : coated.empty() ? 0.0f : tag(fnv(coated.data(), coated.size() * sizeof(float)));
 			as_before = as_before && o == b && static_cast<float>(lie_of(scene.lies, o)[30]) == content_tag[static_cast<size_t>(b)];
 		}
 		// (Stage 518) Whether each body is the one it was (the same things in the same order, the layers where they were),
@@ -3914,6 +3961,17 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		for (int b = 0; b < count && !as_before; ++b) {
 			const double *lie = lie_of(lies, b);
 			const int o = before[static_cast<size_t>(b)];
+			if (const std::vector<float> &now = coats[static_cast<size_t>(b)]; !now.empty()) {
+				// (Stage 441) a coat: between the heights what lies on a ring that changed reaches, as it was and as it is
+				content_was[static_cast<size_t>(b)] = o < 0 ? -1.0f : static_cast<float>(lie_of(scene.lies, o)[30]);
+				if (o >= 0 && content_was[static_cast<size_t>(b)] != content_tag[static_cast<size_t>(b)]) {
+					double from = 0.0, to = 0.0;
+					const bool told = static_cast<size_t>(o) < scene.coats.size() && coat::changed(scene.coats[static_cast<size_t>(o)], now, from, to);
+					zone_lo[static_cast<size_t>(b)] = told ? static_cast<double>(now[5]) - to * static_cast<double>(now[6]) - 1.0 : -1.0e30;
+					zone_hi[static_cast<size_t>(b)] = told ? static_cast<double>(now[5]) - from * static_cast<double>(now[6]) + 1.0 : 1.0e30;
+				}
+				continue;
+			}
 			if (!(lie[2] > 0.5)) {
 				continue;
 			}
@@ -4155,6 +4213,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			lie[37] = high;
 		}
 		scene.looks = std::move(looks);
+		scene.coats = std::move(coats);
 		// (Stage 564) a slight move begun: none of the screen has taken it up in this frame, and a tile's turn comes by how many
 		// pixels there are; none waits where what moved has gone, or moved otherwise since
 		if (std::any_of(bent_new.begin(), bent_new.end(), [](char c) { return c != 0; })) {
