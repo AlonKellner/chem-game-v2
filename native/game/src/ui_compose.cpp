@@ -751,16 +751,21 @@ auto Ui::Impl::compose() -> void {
 			if (const glass::Vessel *g = glass_of(v); g != nullptr && !v.soot_mg.empty() && g->height > 0.0) {
 				// (Stage 538, GAME_SPEC §11 "Soot") what a flame left on its outside: a dark film, over its dew
 				std::vector<print::Coat> coats;
-				for (size_t k = 0; k < v.soot_mg.size(); ++k) {
+				const std::vector<walls::Ring> rings = walls::rings_of(*g);
+				double deepest = 0.0;
+				for (size_t k = 0; k < v.soot_mg.size() && k < rings.size(); ++k) {
 					if (v.soot_mg[k] > 0.0) {
 						coats.push_back(print::Coat{ k, 0.0, true, false, 1.0, v.soot_mg[k] * 1e-3 });
+						deepest = std::max(deepest, coat::film_depth(v.soot_mg[k] * 1e-3 / std::max(rings[k].outside_cm2 * 1e-4, 1e-12)));
 					}
 				}
-				OpticsPrint &coat = prints[who + "/soot"];
-				coat.own = true;
-				const Rect box = placed_coat(coat, coat::of(*g, walls::rings_of(*g), coats, coat::Kind::Film, 0, 0.0, 1.0, 0.0), g->height);
-				const size_t k = thing(who, "soot", OpticsBody::Print, box, 0.0f, "soot_deposit", nullptr, in_hand);
-				bodies[k].print = &coat;
+				if (1.0 - chem::portable::exp(-deepest * coat::FILM_ASLANT) >= coat::FILM_UNSEEN) {
+					OpticsPrint &coat = prints[who + "/soot"];
+					coat.own = true;
+					const Rect box = placed_coat(coat, coat::of(*g, rings, coats, coat::Kind::Film, 0, 0.0, 1.0, 0.0), g->height);
+					const size_t k = thing(who, "soot", OpticsBody::Print, box, 0.0f, "soot_deposit", nullptr, in_hand);
+					bodies[k].print = &coat;
+				}
 			}
 		} else if (const UiKind *kind = ui_kind(v.kind); kind != nullptr && kind->body != nullptr) {
 			kind->body(*this, KindBody{ thing_of, bar_of, bodies, who, v, r, ks, in_hand, i }); // (Stage 183) its entry's; (Stage 185) an instrument's

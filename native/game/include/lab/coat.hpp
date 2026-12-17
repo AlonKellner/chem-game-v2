@@ -96,6 +96,7 @@ constexpr int FROST_ARMS = 6;
 // 633 nm, Mulholland and Johnsson 1999; taken for the whole of the visible: a thin film's brown is lost)
 constexpr double SOOT_M2_G = 8.7, FILM_DEPTH = 8.0, FILM_ASLANT = 4.0, FILM_CM = 1e-4;
 double film_depth(double g_m2); // straight through it
+constexpr double FILM_UNSEEN = 0.002; // what a film stops, seen aslant, under which it is not drawn (half a screen's shade)
 
 // a coat's texture from a vessel's coats of one species (all liquid: drops; else crystals), each ring's coat, the drops'
 // contact angle (cos), the ice's index, what a crystal lets through. `above`: an inside coat's floor (cm)

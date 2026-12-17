@@ -1913,7 +1913,7 @@ Violations check_BF2(const SpeciesTable &table, const StepTrace &trace) {
 				(in ? drawn : made).push_back(d);
 			}
 		}
-		if (static_cast<double>(x.quanta) > static_cast<double>(held) * (1.0 - std::exp(-e->burnt * trace.seconds)) * (1.0 + 1e-9) + 1.0) {
+		if (static_cast<double>(x.quanta) > static_cast<double>(held) * (1.0 - exp(-e->burnt * trace.seconds)) * (1.0 + 1e-9) + 1.0) {
 			say("burned off more than its share of what the wall held", x.edge.index);
 		}
 		std::array<int64_t, MAX_ELEMENTS> atoms{};
