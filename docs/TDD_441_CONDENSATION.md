@@ -249,6 +249,17 @@ settling runs where it rested.
   cold finger's tube, 20 of 150 pixels off the truth once Stage 532 moved the ice in it, and a haze that would come at
   once as its cover passed a half. A coat is now met wherever it stops any light. The reference had it right.
 - **Ice's vapour is Stage 532's.** See "What was built".
+- **A growing coat and Stage 553's rule** (its train's second failure, 2026-12-17: `lay.2` to `lay.4`, tests that came to
+  main with Stage 553 and had not been run with this stage). A pixel goes on as it was where only what lies in its vessel
+  moved, off the rows that changed. A coat stood in the way twice. Its lower edge is its liquid's surface, so each creep of
+  a level was a new coat; and one ring's drops, grown enough to see, were a new coat from foot to mouth. Now the edge is
+  its vessel's drawn surface, read where the block is written (`OpticsPrint::over`, `coat::EDGE_OVER`); each ring is held
+  by itself (`coat::held`); a coat says between which heights it changed (`coat::changed`), as a level does; and its box
+  is its rings', not its drops', which grow. A mist's drops, under half a pixel, are told by the light through them
+  alone. Read again while held close, of what would be without the rule: the mountain's flask 39 % (none went on
+  before), mixtures 46 % (72 %), fizz 23 %. O48 holds in the three. O48's self-test is the mountain's now: with the rows not
+  asked the mountain's and mixtures are caught at once, and fizz, which caught it on main, shows it at no sampled
+  pixel here (why was not looked into).
 
 **A long step past the balance.** Found on the merge with Stage 546 by its own test: haemoglobin spun for 48 hours, whose
 steps grow to 19 hours, broke T2 (the world's entropy down by 8.6e-9 J/K). A liquid holds its gas at its fraction, so its

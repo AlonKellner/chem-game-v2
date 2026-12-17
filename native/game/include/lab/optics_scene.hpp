@@ -378,6 +378,7 @@ struct OpticsScene {
 	// thousandths of a degree moves their last digits at every step: its pixels were read again at every step)
 	std::vector<float> colour_ids, colour_tags;
 	std::vector<uint64_t> lays, lay_looks; // (Stage 553) each body's signature but for where what it holds lies, and of its surroundings by those
+	std::vector<std::vector<float>> coats; // (Stage 441) each coat's block as drawn (lab/coat.hpp; its edge none where it is its vessel's), by its body
 	std::vector<uint64_t> looks; // (Stage 518) each body's signature of how what its rays may reach looks, wherever it stands
 	std::vector<double> surfaces; // and how far under its rectangle's top its liquid's surface is said to be
 	std::vector<std::vector<float>> colour_rows;
@@ -450,6 +451,10 @@ struct OpticsPrint {
 	// reading it as dew's drops or frost's crystals at each place (its body's dash -2)
 	std::vector<float> coat;
 	std::vector<float> coat_held; // (Stage 518) its block about its own foot, as last drawn anew (coat::told_apart)
+	// (Stage 441, Stage 553's rule) the vessel inside which it lies, by name, where its lower edge is that one's liquid's surface:
+	// as that surface is drawn, in neither its hash nor its look. A level creeps at every step, seen close; what a pixel shows
+	// of the coat's edge changes only on the rows the level moved over, which its vessel says
+	std::string over;
 };
 
 struct OpticsBody {

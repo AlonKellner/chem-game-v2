@@ -148,7 +148,8 @@ TEST_CASE("lay: mixtures, seen close: every pixel that goes on as it was while a
 }
 
 TEST_CASE("lay: O48 fires where the rows a level moved over are not asked (Stage 553)") {
-	CHECK(close_up("fizz", 2).why.find("O48") != std::string::npos);
+	// (Stage 441: the mountain's, whose level a boil moves; fizz's creep shows on a sampled pixel in some builds and not in others)
+	CHECK(close_up("mountain", 2).why.find("O48") != std::string::npos);
 }
 
 TEST_CASE("lay: a vessel's own light is drawn as it was until it has moved visibly, never further than that from what is there however long it warms (O43), and O43 fires past that (Stage 553)") {

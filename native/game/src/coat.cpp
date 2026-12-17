@@ -100,33 +100,76 @@ void place_block(std::vector<float> &b, const Placed &p) {
 	b[11] = f(p.sin_turn);
 }
 
-bool told_apart(const std::vector<float> &was, const std::vector<float> &now, double px_cm) {
-	if (was.size() != now.size()) {
-		return true;
-	}
-	const bool film = now[0] > 2.5f; // (a film is seen by what it stops alone: a black one's depth may grow unseen)
-	const auto apart = [&](size_t k) { return std::fabs(static_cast<double>(now[k]) - static_cast<double>(was[k])); };
-	for (size_t k = 0; k < now.size(); ++k) {
-		const size_t in_ring = k < static_cast<size_t>(HEAD_VECS) * 4 ? 0 : (k - static_cast<size_t>(HEAD_VECS) * 4) % (static_cast<size_t>(RING_VECS) * 4);
-		if (film && in_ring == 5) {
-			continue;
-		}
-		if (k == 7 ? apart(k) * px_cm >= HELD_PX || (now[k] > 0.0f) != (was[k] > 0.0f)
-						: in_ring == 4 ? apart(k) > HELD_SIZE * static_cast<double>(was[k]) && apart(k) * px_cm >= HELD_PX
-						: in_ring > 4	? apart(k) > HELD_SHARE
-										: now[k] != was[k]) {
+constexpr size_t HEAD = static_cast<size_t>(HEAD_VECS) * 4, RING = static_cast<size_t>(RING_VECS) * 4;
+
+// whether a block's head (all but its rings) can be told from another's
+static bool head_apart(const std::vector<float> &was, const std::vector<float> &now, double px_cm) {
+	for (size_t k = 0; k < HEAD; ++k) {
+		if (k == EDGE ? std::fabs(static_cast<double>(now[k]) - static_cast<double>(was[k])) * px_cm >= HELD_PX || (now[k] > 0.0f) != (was[k] > 0.0f) : now[k] != was[k]) {
 			return true;
 		}
 	}
 	return false;
 }
 
+// and a ring's
+static bool ring_apart(const float *was, const float *now, float kind, double px_cm) {
+	if (!std::equal(was, was + 4, now)) {
+		return true;
+	}
+	const auto apart = [&](size_t k) { return std::fabs(static_cast<double>(now[k]) - static_cast<double>(was[k])); };
+	// (Stage 441) Drops all under half a pixel are drawn as their mean, what they cover times what they stop of it (the pass's
+	// coat_drops): as larger drops that stop less each cover more of the glass, that moves by less than either. Told by the
+	// cube root of the light through them, as lightness is
+	if (kind < 1.5f && static_cast<double>(std::max(was[4], now[4])) * px_cm < MIST_PX) {
+		const auto through = [](const float *ring) { return chem::portable::cbrt(std::clamp(1.0 - static_cast<double>(ring[5]) * static_cast<double>(ring[6]), 0.0, 1.0)); };
+		return std::fabs(through(now) - through(was)) > HELD_LIGHT || (now[5] > 0.0f) != (was[5] > 0.0f);
+	}
+	// (Stage 538) a film is seen by what it stops alone: a black one's depth (5) may grow unseen
+	return (apart(4) > HELD_SIZE * static_cast<double>(was[4]) && apart(4) * px_cm >= HELD_PX) || (kind < 2.5f && apart(5) > HELD_SHARE) || apart(6) > HELD_SHARE || apart(7) > HELD_SHARE;
+}
+
+std::vector<float> held(const std::vector<float> &was, std::vector<float> now, double px_cm) {
+	if (was.size() != now.size() || now.size() < HEAD || head_apart(was, now, px_cm)) {
+		return now;
+	}
+	std::copy(was.begin(), was.begin() + static_cast<std::ptrdiff_t>(HEAD), now.begin());
+	for (size_t at = HEAD; at + RING <= now.size(); at += RING) {
+		if (!ring_apart(&was[at], &now[at], now[0], px_cm)) {
+			std::copy(was.begin() + static_cast<std::ptrdiff_t>(at), was.begin() + static_cast<std::ptrdiff_t>(at + RING), now.begin() + static_cast<std::ptrdiff_t>(at));
+		}
+	}
+	return now;
+}
+
+bool changed(const std::vector<float> &was, const std::vector<float> &now, double &from, double &to) {
+	if (was.size() != now.size() || now.size() < HEAD || !std::equal(now.begin(), now.begin() + static_cast<std::ptrdiff_t>(HEAD), was.begin()) || now[10] != 1.0f || now[11] != 0.0f) {
+		return false;
+	}
+	from = 1.0e30;
+	to = -1.0e30;
+	const size_t rings = (now.size() - HEAD) / RING;
+	const auto middle = [&](size_t k) { return 0.5 * (static_cast<double>(now[HEAD + k * RING]) + static_cast<double>(now[HEAD + k * RING + 1])); };
+	for (size_t k = 0; k < rings; ++k) {
+		const float *a = &was[HEAD + k * RING], *b = &now[HEAD + k * RING];
+		if (std::equal(a, a + RING, b)) {
+			continue;
+		}
+		if (!std::equal(a, a + 4, b)) {
+			return false;
+		}
+		const double past = 2.0 * static_cast<double>(std::max(a[4], b[4]));
+		from = std::min(from, (k > 0 ? middle(k - 1) : static_cast<double>(b[0])) - past);
+		to = std::max(to, (k + 1 < rings ? middle(k + 1) : static_cast<double>(b[1])) + past);
+	}
+	return to > from;
+}
+
 bool heights(const std::vector<float> &b, double &lo, double &hi) {
-	constexpr size_t RING = static_cast<size_t>(RING_VECS) * 4;
 	lo = 1.0e30;
 	hi = -1.0e30;
-	const size_t first = static_cast<size_t>(HEAD_VECS) * 4, rings = b.size() > first ? (b.size() - first) / RING : 0;
-	const auto ring = [&](size_t k) { return &b[first + k * RING]; };
+	const size_t rings = b.size() > HEAD ? (b.size() - HEAD) / RING : 0;
+	const auto ring = [&](size_t k) { return &b[HEAD + k * RING]; };
 	const auto middle = [&](size_t k) { return 0.5 * (static_cast<double>(ring(k)[0]) + static_cast<double>(ring(k)[1])); };
 	for (size_t k = 0; k < rings; ++k) {
 		if (!(ring(k)[4] > 0.0f && ring(k)[5] > 0.0f)) {
@@ -134,8 +177,9 @@ bool heights(const std::vector<float> &b, double &lo, double &hi) {
 		}
 		// (what lies on a ring passes to its neighbours' middles, coat_face; and a drop there reaches its radius past it)
 		const double wide = static_cast<double>(ring(k)[4]);
-		lo = std::min(lo, (k > 0 ? middle(k - 1) : static_cast<double>(ring(k)[0])) - wide);
-		hi = std::max(hi, (k + 1 < rings ? middle(k + 1) : static_cast<double>(ring(k)[1])) + wide);
+		// (to the far ends of its neighbours: a box that stands as the drops grow)
+		lo = std::min(lo, k > 0 ? std::min(static_cast<double>(ring(k - 1)[0]), middle(k - 1) - wide) : static_cast<double>(ring(k)[0]));
+		hi = std::max(hi, k + 1 < rings ? std::max(static_cast<double>(ring(k + 1)[1]), middle(k + 1) + wide) : static_cast<double>(ring(k)[1]));
 	}
 	lo = std::max(lo, static_cast<double>(b[7]));
 	if (hi > lo) {

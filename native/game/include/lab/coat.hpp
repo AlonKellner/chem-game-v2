@@ -108,15 +108,27 @@ Texture of(const glass::Vessel &g, const std::vector<walls::Ring> &rings, const 
 // radii there; size, covered, stop, mean stop)
 std::vector<float> block(const Texture &t, const Placed &p);
 constexpr int HEAD_VECS = 4, RING_VECS = 2;
+// where in a block the height is under which none of it is drawn, and what stands there of a coat whose edge is its vessel's
+// liquid's surface as drawn (OpticsPrint::over)
+constexpr size_t EDGE = 7;
+constexpr float EDGE_OVER = -1.0f;
 
 // (Stage 518) A coat is drawn as it was until it can be told from that: a kept ray that it turns stands until then (its
-// block is of its body's shape tag), and a coat moves at every step of the lab, by a ten-thousandth. Whether `now` can be
+// block is of its body's shape tag), and a coat moves at every step of the lab, by a ten-thousandth. `now` can be
 // told from `was` (two blocks about their own foot, placed nowhere: block(t, Placed{})) at `px_cm` pixels a cm: a ring's
 // drops' radius or its frost's layer by HELD_SIZE of it and HELD_PX of a pixel (a mist's drops, under a pixel, are seen by
 // what they stop alone), a share of light or of the glass by HELD_SHARE, the liquid's edge by HELD_PX, or anything else of
 // it at all
 constexpr double HELD_SIZE = 0.01, HELD_SHARE = 0.01, HELD_PX = 1.0 / 16.0;
-bool told_apart(const std::vector<float> &was, const std::vector<float> &now, double px_cm);
+// a mist's: drops under half a pixel in radius, told by the cube root of the light through them (OPTICS_COLOUR_HELD)
+constexpr double MIST_PX = 0.5, HELD_LIGHT = 1.0 / 200.0;
+// `now` with each ring that cannot be told from what it was as it was: what is drawn. All of it where anything but its
+// rings can be told
+std::vector<float> held(const std::vector<float> &was, std::vector<float> now, double px_cm);
+// Between which heights (cm over the vessel's foot) a block placed on the screen shows anything else than another did: what
+// lies on the rings that changed reaches their neighbours' middles, and a drop its radius past that. False where that is
+// not said: all of it (a vessel turned, placed elsewhere, another's coat)
+bool changed(const std::vector<float> &was, const std::vector<float> &now, double &from, double &to);
 // the heights (cm over the vessel's foot) a block's coat lies between: its rings with something on them, over its liquid's
 // edge; false where nothing lies anywhere
 bool heights(const std::vector<float> &b, double &lo, double &hi);
