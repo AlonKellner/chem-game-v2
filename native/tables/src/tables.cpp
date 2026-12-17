@@ -760,6 +760,7 @@ void read(const Files &files, TableSet &set) {
 			};
 			chem::PairDef pair{ ion_of("cation"), ion_of("anion"), p.at("beta0").get<double>(), p.at("beta1").get<double>(), p.value("beta2", 0.0),
 				p.at("c_phi").get<double>(), p.at("alpha1").get<double>(), p.value("alpha2", 12.0) };
+			pair.held = p.value("held", false); // (Stage 563)
 			if (p.contains("t")) { // (Stage 341) each parameter's change with temperature, pitzer.dat's A1 to A5
 				const json &t = p.at("t");
 				pair.t_beta0 = tempered(t, "beta0");

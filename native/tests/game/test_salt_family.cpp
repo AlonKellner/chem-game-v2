@@ -104,8 +104,9 @@ double holds(const chemdata::TableSet &set, const chemdata::ReactionRow &r, doub
 	}
 	return lo;
 }
+// a salt of a pack's beside the table's own of that formula: a form of its own
 json soluble(const char *id, const char *formula, double density, json dissolves) {
-	return { { "id", id }, { "formula", formula }, { "phase", "s" }, { "density", density }, { "dissolves", std::move(dissolves) } };
+	return { { "id", id }, { "formula", formula }, { "phase", "s" }, { "form", "tried" }, { "density", density }, { "dissolves", std::move(dissolves) } };
 }
 json points(std::initializer_list<std::pair<double, double>> curve) {
 	json out = json::array();

@@ -2063,7 +2063,7 @@ reaction may be given to the simulation at another law, the whole bench's, betwe
     kilogram of water at saturation, by temperature, in place of `log_k`. At each point the crystal's Gibbs energy is what
     its ions and waters come to by the table's own activities, so the solution is saturated there whatever the activity model
     misses. One temperature gives its entropy where its heat is measured, else its enthalpy; more give both by least squares,
-    and where the heat is measured its heat capacity too. A curve that leaves a crystal's entropy or heat capacity under
+    or its entropy alone where the heat is measured; its heat capacity is never the curve's. A curve that leaves a crystal's entropy or heat capacity under
     nought is refused. Its crystals come, grow and dissolve by the soluble salts' shared rates (`estimators.json`,
     `soluble_salt`), not at once.
   - A salt's solubility estimated from its ions alone is four powers of ten off (Stage 519), so no pair without a measured

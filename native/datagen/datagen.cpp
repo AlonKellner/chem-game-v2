@@ -187,7 +187,7 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 		char pair[300];
 		std::snprintf(pair, sizeof pair, "\t{ %d, %d, %.17g, %.17g, %.17g, %.17g, %.17g, %.17g, ", p.cation, p.anion, p.beta0, p.beta1, p.beta2, p.c_phi, p.alpha1,
 				p.alpha2);
-		cpp << pair << tempered_text(p.t_beta0) << ", " << tempered_text(p.t_beta1) << ", " << tempered_text(p.t_beta2) << ", " << tempered_text(p.t_c_phi) << " },\n";
+		cpp << pair << tempered_text(p.t_beta0) << ", " << tempered_text(p.t_beta1) << ", " << tempered_text(p.t_beta2) << ", " << tempered_text(p.t_c_phi) << (p.held ? ", {}, {}, {}, {}, true },\n" : " },\n");
 	}
 	if (solution.pairs.empty()) {
 		cpp << "\t{},\n";

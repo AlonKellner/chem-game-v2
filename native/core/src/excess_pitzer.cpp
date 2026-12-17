@@ -198,7 +198,7 @@ double layer_of(size_t layer, double value, const Warm &w) {
 }
 
 // (Stage 341) what of the model a pass takes: every term; psi's alone in the value layer (the others' layers whole); or
-// every term but psi's, added to what the layers hold
+// every term but psi's, added to what the layers hold. (Stage 563) A held pair goes with psi
 enum class PassTerms { All, PsiAloneAtValue, AddAllButPsi };
 
 // one pass over the layers [first, last) at molalities `scale` times the mixture's, into mix.ln_gamma (layer 0),
@@ -303,7 +303,8 @@ void excess_pass(const SolutionDef &model, Mix &mix, const Subset *subset, size_
 		of(p.alpha1, g1, h1);
 		of(p.alpha2, g2, h2);
 		const double zc = static_cast<double>(model.ions[c].charge), za = static_cast<double>(-model.ions[a].charge);
-		for (size_t L = from; L < last; ++L) {
+		// (Stage 563) a held pair's value layer is taken at the edge, where psi's is
+		for (size_t L = p.held ? first : from; L < (p.held ? psi_to : last); ++L) {
 			const double beta0 = layer_of(L, p.beta0, p.w_beta0), beta1 = layer_of(L, p.beta1, p.w_beta1), beta2 = layer_of(L, p.beta2, p.w_beta2);
 			const double b_ca = beta0 + beta1 * g1 + beta2 * g2;
 			const double b_ionic = (beta1 * h1 + beta2 * h2) / ionic; // dB/dI
@@ -494,7 +495,9 @@ void excess_of(const SolutionDef &model, Mix &mix, const Subset *subset) {
 		// (Stage 341, GAME_SPEC §10) psi's m^3 terms are taken at the edge too, in the value layer: past the fits' range
 		// they grew without bound (a film of potassium's sulfate and hydrogen sulfate at I 20 read its K2SO4 a tenth
 		// saturated); the rest of the value layer as the model has it
-		const bool psi = !model.psis.empty();
+		// (Stage 563) and a held pair's: its fit ends short of its salt's saturation, and its m^2 and m^3 terms past it
+		// went the same way (KNO3's, fitted to 3.8 mol/kg, at 24 mol/kg and 100 C: its activity a thousand times too high)
+		const bool psi = !model.psis.empty() || std::any_of(model.pairs.begin(), model.pairs.end(), [](const PairDef &p) { return p.held; });
 		excess_pass(model, mix, subset, psi ? 0 : 1, LAYERS, share, psi ? PassTerms::PsiAloneAtValue : PassTerms::All);
 		if (psi) {
 			if (edge7 != 0.0) {

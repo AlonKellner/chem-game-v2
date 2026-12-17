@@ -260,7 +260,8 @@ void add_salts(const Files &files, TableSet &set) {
 
 // (Stage 563) At each temperature of its curve a salt's solution, made of its ions and its own share of water, is saturated:
 // the salt's Gibbs energy is what its ions and waters come to there by the table's activities. Its enthalpy and entropy
-// (with its heat measured, its entropy and, of three temperatures or more, its heat capacity) are the curve's by least squares.
+// (with its heat measured, its entropy alone) are the curve's by least squares; its heat capacity is measured or estimated, never
+// the curve's, where it took up what the activity model misses (kieserite's came out at -286 J/(mol K)).
 bool saturate_salts(const Files &files, TableSet &set) {
 	const std::string file = files.where + "species.json";
 	const std::vector<int> dissolved = dissolved_ions(set);
@@ -282,8 +283,7 @@ bool saturate_salts(const Files &files, TableSet &set) {
 		}
 		// what of its row the curve sets: each a column of the change in its Gibbs energy over T
 		const bool enthalpy = !row.dissolves.heat, entropy = row.dissolves.heat || curve.size() > 1;
-		const bool capacity = row.dissolves.heat && !(row.dissolves.cp > 0.0) && curve.size() > 2;
-		std::array<std::array<double, 4>, 3> normal{}; // (least squares' equations: H, S, Cp, and what they are to give)
+		std::array<std::array<double, 3>, 2> normal{}; // (least squares' equations: H, S, and what they are to give)
 		for (const auto &[celsius, molality] : curve) {
 			const double kelvin = celsius + 273.15;
 			chem::CellState cell;
@@ -300,40 +300,24 @@ bool saturate_salts(const Files &files, TableSet &set) {
 			if (!defined || !std::isfinite(short_by)) {
 				fail(file, "species " + row.id + ": dissolves: the table gives its solution no activity at " + std::to_string(celsius) + " C");
 			}
-			const std::array<double, 4> column{ enthalpy ? 1.0 / kelvin : 0.0, entropy ? -1.0 : 0.0,
-				capacity ? (kelvin - T25) / kelvin - chem::log(kelvin / T25) : 0.0, short_by / kelvin };
-			for (size_t i = 0; i < 3; ++i) {
-				for (size_t j = 0; j < 4; ++j) {
+			const std::array<double, 3> column{ enthalpy ? 1.0 / kelvin : 0.0, entropy ? -1.0 : 0.0, short_by / kelvin };
+			for (size_t i = 0; i < 2; ++i) {
+				for (size_t j = 0; j < 3; ++j) {
 					normal[i][j] += column[i] * column[j];
 				}
 			}
 		}
-		std::array<double, 3> change{};
-		const std::array<bool, 3> asked{ enthalpy, entropy, capacity };
-		for (size_t i = 0; i < 3; ++i) { // (elimination, the largest first not needed: the equations are positive definite)
-			if (!asked[i]) {
-				continue;
-			}
-			for (size_t k = i + 1; k < 3; ++k) {
-				const double f = normal[k][i] / normal[i][i];
-				for (size_t j = i; j < 4; ++j) {
-					normal[k][j] -= f * normal[i][j];
-				}
-			}
-		}
-		for (size_t i = 3; i-- > 0;) {
-			double left = normal[i][3];
-			for (size_t j = i + 1; j < 3; ++j) {
-				left -= normal[i][j] * change[j];
-			}
-			change[i] = asked[i] ? left / normal[i][i] : 0.0;
+		std::array<double, 2> change{};
+		if (enthalpy && entropy) {
+			const double det = normal[0][0] * normal[1][1] - normal[0][1] * normal[1][0];
+			change = { (normal[0][2] * normal[1][1] - normal[0][1] * normal[1][2]) / det, (normal[0][0] * normal[1][2] - normal[0][2] * normal[1][0]) / det };
+		} else if (enthalpy) {
+			change[0] = normal[0][2] / normal[0][0];
+		} else {
+			change[1] = normal[1][2] / normal[1][1];
 		}
 		row.hf += change[0];
 		row.s0 += change[1];
-		if (capacity) {
-			row.cp += change[2];
-			std::erase(row.estimated, std::pair<std::string, std::string>("cp", "kopp"));
-		}
 		if (!(row.s0 > 0.0) || !(row.cp > 0.0) || !std::isfinite(row.hf)) {
 			fail(file, "species " + row.id + ": dissolves: its molality and its heat leave it an entropy of " + std::to_string(row.s0) +
 					" and a heat capacity of " + std::to_string(row.cp) + " J/(mol K): each is above nought");
