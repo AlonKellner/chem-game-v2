@@ -1,0 +1,93 @@
+# TDD 562: the last of a liquid goes
+
+GAME_SPEC §6 (A vessel's walls), §8 (A cell's equilibrium as one solve). Every experiment's equilibrium solves were counted:
+those asked twice of one state, and those that give up.
+
+## 1. The count
+
+Of 86 experiments with a play, few solve a state twice (alum 12 % of its rounds, gravimetric 11 %, the rest next to none). Four
+spend most of their rounds, or many, on solves that find no answer:
+
+| Experiment | Rounds in solves that give up | Their share of its computing time |
+|---|---|---|
+| magnesium_oxide | 87 % | 38 % |
+| combustion | 66 % | 24 % |
+| combustion_ideal | 65 % | 25 % |
+| dumas | 23 % | 5 % |
+
+After them the demo (7 %) and redox_titration (3 %); the rest none.
+
+## 2. Why they give up
+
+One cause in all four: the cell's answer is dry. The spirit burner's gas at 870 K holds a microgram of ethanol, the Dumas
+flask's vapour one quantum of acetone, the burned magnesium's steam nine quanta of water round one magnesium ion. The solve
+knows a mixture's species by its logarithm, so each round takes a share of the liquid and none takes the last: after 24 rounds
+the flask's acetone stood at 1e-260 mol. The step's own settling then took the reactions in turn, and where ions held the liquid,
+or one quantum was left, it left that: the same solve failed again at the next step.
+
+## 3. The rule
+
+Where a round would take every liquid there by more than five powers of e, the cell is tried once without it (GAME_SPEC §8).
+
+Over the three plays the trial answered 70,550 times. The rounds it replaced, run on beside it, would have found an answer in
+none of them.
+
+## 4. Two readings beyond their resolution
+
+| Reading | Recorded | Now | Why |
+|---|---|---|---|
+| torricelli, the jar's gas as the column is back over 750 mm | 40.4 °C | 56.5 °C | the rule below |
+| magnesium_oxide, the crucible as its wait for 400 °C ends | 401.5 °C | 400.6 °C | the step it is read at |
+
+**The jar.** It held three quanta of water, 5e-11 g. The dish in it met that as a pool: its base's contact was water's wherever the
+jar held any liquid at all, and 400 g of mercury drew the gas's heat through it. From the same 97.4 °C the gas lost 0.22 K a
+step with the three quanta and 0.11 without. Stage 548 had mended a vessel's own wall and its mouth; what stands in a vessel
+now meets its liquid by the same measure. With that rule alone, on the old solver, the jar reads 56.1 °C.
+
+**The crucible.** The two plays stand within 0.002 K of each other as it climbs to 331 °C. The wait ends at the first step past
+400 °C, and a step there is 0.9 to 1.25 K: 399.5, 400.4 in one play, 399.4, 400.8 in the other.
+
+## 5. What it gives
+
+Instructions, 1e9:
+
+| Experiment | Stage 561 | Now |
+|---|---|---|
+| magnesium_oxide | 139.3 | 36.2 |
+| combustion | 87.4 | 61.1 |
+| combustion_ideal | 42.3 | 28.7 |
+| dumas | 497 | 443 |
+| torricelli | 4.28 | 3.83 |
+| demo | 37.3 | 37.2 |
+
+## 6. Tests
+
+Each fails without its rule.
+
+- `test_equilibrium.cpp`, "a cell whose liquid goes whole is answered without it": the three cells of §2 answered dry in 2 or 3
+  rounds, the magnesium a hydroxide; water under its steam and ethanol that boils in part keep their liquid.
+- `test_crucible_lab.cpp`, "a speck of water in a beaker heats what stands in it no more than none": 40 g at 80 °C in a wide beaker
+  for a minute, 78.877 °C dry and 78.875 with a speck (76.89 without the rule), 62.4 in 100 g of water.
+
+## 7. Records
+
+The demo's session, made again: 354 readings moved, the most by 0.0002 of its resolution (the condenser, 54.2213 °C).
+
+The experiments': to do.
+
+## 8. Open
+
+- A vessel's mouth reads a speck by its share of the vapour over it (Stage 548), so a liquid that ions keep counts as wet again
+  once the vapour too is nearly gone. On the old solver that moved the crucible's reading by 0.17 K.
+
+## Phases
+
+| Phase | What | State |
+|---|---|---|
+| P1 | The count; the cells that give up | done |
+| P2 | The solve without its liquid | done |
+| P3 | What stands in a vessel | done |
+| P4 | Tests | done |
+| P5 | Every experiment against its record on Linux; ASan; the gate | running |
+| P6 | Records | to do |
+| P7 | The user's sign-off | to do |

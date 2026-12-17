@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-17, Stage 562; the last of a liquid goes)
+
+- `docs/TDD_562_LIQUIDS_THAT_GO.md` (GAME_SPEC §6 A vessel's walls, §8 A cell's equilibrium as one solve).
+  - **Magnesium oxide takes 74 % less computing, the spirit burner about 30 %, Dumas's flask and Torricelli's tube 11 %.**
+  - A hot or drying cell's last picograms of liquid leave it. They stayed, and were solved for in vain at every step.
+  - A dish in a bell jar or a bath takes heat as if from a pool only as far as liquid covers the floor beside it. Three
+    quanta of water in Torricelli's jar halved the time its air took to cool.
+
 ## 0.561.2 (2026-12-17, Stage 553; a close view of what fizzes, boils or dries)
 
 - `docs/TDD_553_A_LEVEL_THAT_MOVES.md` (GAME_SPEC §12.3, §18 O43, O48; T-REN-ZOOM-13, R-GPU-5). The lab is as it was: every digest,
