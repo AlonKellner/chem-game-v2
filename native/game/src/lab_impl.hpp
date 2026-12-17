@@ -1005,7 +1005,7 @@ struct Lab::Impl {
 	std::vector<Notice> notices;
 	size_t notices_read = 0; // what the notice parts have read
 	std::vector<uint8_t> present; // item * species: a solid, liquid or dissolved species is there
-	std::vector<uint8_t> running; // item * reaction with a rate law: it runs there
+	std::vector<uint8_t> running; // item * reaction with a rate law: it runs there (1; Stage 514: 2, nothing moved in the last reading)
 	std::vector<uint8_t> boiling, full; // per item
 	std::vector<uint8_t> pressed, flowing; // per item (Stage 28): a sealed vessel near what gives way; a pour running
 	std::vector<double> water_g; // per item (Stage 28): its liquid water at the last reading
