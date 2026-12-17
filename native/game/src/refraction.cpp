@@ -41,11 +41,13 @@ double index_d(const chem::SpeciesTable &table, const chem::CellState &cell, dou
 	}
 	const chem::optics::Spectrum &water = table.media().refractive_index(table.find("water"));
 	const double liquids = weighed_ml > 0.0 ? n_sum / weighed_ml : at_d(water);
-	if (refraction == 0.0) {
+	// (Stage 558: liquids that shrink as they mix are more of them a cm3: ethanol and water read 0.008 low without it)
+	const double shrink_ml = chem::volume_of_mixing(table, cell, kelvin, false) * 1e6;
+	if (refraction == 0.0 && shrink_ml == 0.0) {
 		return liquids;
 	}
-	solute_ml += (chem::volume_of_mixing(table, cell, kelvin, true) - chem::volume_of_mixing(table, cell, kelvin, false)) * 1e6;
-	const double all_ml = liquid_ml + solute_ml;
+	solute_ml += refraction != 0.0 ? chem::volume_of_mixing(table, cell, kelvin, true) * 1e6 - shrink_ml : 0.0;
+	const double all_ml = liquid_ml + shrink_ml + solute_ml;
 	const double l = lorenz(liquids) * liquid_ml / all_ml + refraction / all_ml;
 	return std::sqrt((1.0 + 2.0 * l) / (1.0 - l));
 }

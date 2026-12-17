@@ -3070,7 +3070,8 @@ int inside_medium(int block, vec3 p) {
 	vec4 b6 = shape_vec(block + 6);
 	vec2 up = vec2(b3.x, b3.y);
 	float level = up.x * p.x + up.y * p.y;
-	if (b4.w > 0.5 && (level <= b5.z || (b5.w > 0.0 && level - b5.z <= b5.w && inside_cone(p, up, vec2(b6.z, b6.w), b6.x, b6.y, 1.0 - (level - b5.z) / b5.w)))) {
+	// (Stage 554: one grown into a block (b4's w over 1.5) lies to a level of its vessel's own, up its frame)
+	if (b4.w > 0.5 && ((b4.w > 1.5 ? p.y : level) <= b5.z || (b5.w > 0.0 && level - b5.z <= b5.w && inside_cone(p, up, vec2(b6.z, b6.w), b6.x, b6.y, 1.0 - (level - b5.z) / b5.w)))) {
 		return 4;
 	}
 	// (Stage 165) under its surface, where that is not level; a pool, within its footprint
@@ -3455,8 +3456,9 @@ vec2 inside_crossing(int block, vec3 o, vec3 u, float within) {
 	if (b3.z > 0.5 && abs(rising) > 1.0e-14) {
 		best = inside_nearer(block, o, u, (b3.w - level) / rising, 0.0, best);
 	}
-	if (b4.w > 0.5 && abs(rising) > 1.0e-14) {
-		best = inside_nearer(block, o, u, (b5.z - level) / rising, 1.0, best);
+	float over = b4.w > 1.5 ? u.y : rising; // (Stage 554: a block's top, across its vessel's axis)
+	if (b4.w > 0.5 && abs(over) > 1.0e-14) {
+		best = inside_nearer(block, o, u, (b5.z - (b4.w > 1.5 ? o.y : level)) / over, 1.0, best);
 	}
 	if (b3.z > 0.5 && abs(rising) > 1.0e-14) { // (Stage 485)
 		vec4 a = shape_vec(block + 15);
@@ -5607,7 +5609,7 @@ float stratum_of(int body, vec3 p) {
 	float x = (pivot.x + (p.x - pivot.x) * c + (p.y - pivot.y) * sn - (rect.x + rect.z * 0.5)) * cm;
 	float y = (rect.y + rect.w - (pivot.y - (p.x - pivot.x) * sn + (p.y - pivot.y) * c)) * cm;
 	vec4 up = shape_vec(block + 3);
-	float level = up.x * x + up.y * y;
+	float level = shape_vec(block + 4).w > 1.5 ? y : up.x * x + up.y * y; // (Stage 554: a block's, of its own frame)
 	// (Stage 485) a slab it came to the face of, from over it or from under it
 	int slab = max(slab_at(block, level - 2.0e-3), slab_at(block, level + 2.0e-3));
 	if (slab >= 0) {
