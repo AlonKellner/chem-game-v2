@@ -592,7 +592,11 @@
               "type": "number"
             },
             "conductance": {
-              "description": "its conductance to what it heats, the valve open [W/K]",
+              "description": "its conductance to what it heats, the valve open: with its gas's burning off (the knob burner.gas), its flame a body at `celsius` [W/K]",
+              "type": "number"
+            },
+            "gas_ml_min": {
+              "description": "(Stage 514) its gas, methane, its valve wide open; none: a laboratory Bunsen's (data/flame.json) [mL/min]",
               "type": "number"
             }
           },

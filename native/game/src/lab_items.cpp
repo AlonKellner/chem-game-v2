@@ -226,6 +226,12 @@ auto Lab::Impl::take(size_t s, std::string &why) -> int {
 		}
 		edge[i] = joined.index;
 	}
+	for (size_t i = 0; i < tw.edges().size(); ++i) { // (Stage 514) a burner's feed, once its edge to the air is
+		const Edge &e = tw.edges()[i];
+		if (e.feeds && edge[i] >= 0 && e.feed_air >= 0 && edge[static_cast<size_t>(e.feed_air)] >= 0) {
+			w.set_feed(EdgeId{ edge[i] }, e.feed, EdgeId{ edge[static_cast<size_t>(e.feed_air)] });
+		}
+	}
 	const auto cell_of = [&](CellId c) { return c.index < 0 ? c : CellId{ cell[static_cast<size_t>(c.index)] }; };
 	const auto edge_of = [&](EdgeId e) { return e.index < 0 ? e : EdgeId{ edge[static_cast<size_t>(e.index)] }; };
 	Item x = t.items[static_cast<size_t>(ti)];
@@ -251,6 +257,13 @@ auto Lab::Impl::take(size_t s, std::string &why) -> int {
 		x.spirit.fuel = cell_of(x.spirit.fuel);
 		x.spirit.wick = cell_of(x.spirit.wick);
 		for (EdgeId *e : { &x.spirit.air, &x.spirit.plume, &x.spirit.radiates, &x.spirit.match, &x.spirit.feed }) {
+			*e = edge_of(*e);
+		}
+	}
+	if (x.gas.on) { // (Stage 514) a Bunsen's
+		x.gas.main = cell_of(x.gas.main);
+		x.gas.ideal = cell_of(x.gas.ideal);
+		for (EdgeId *e : { &x.gas.feed, &x.gas.air, &x.gas.plume, &x.gas.radiates }) {
 			*e = edge_of(*e);
 		}
 	}

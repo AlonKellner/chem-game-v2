@@ -1,7 +1,11 @@
 // A flame's light from what is in it (GAME_SPEC §12, Stage 82).
 #include "lab/flame.hpp"
+#include "chem/builtin_ids.hpp"
 #include "chem/math.hpp"
 #include "chem/quantity.hpp"
+#include "chem/species.hpp"
+#include "chem/thermo.hpp"
+#include "lab/glassware.hpp"
 #include "lab/walls.hpp"
 
 #include "lab/flame_data.hpp"
@@ -33,6 +37,7 @@ struct Data {
 	std::map<std::string, Chloride> chloride_of; // (Stage 498)
 	double per_mol = 0.0, band_fwhm = 4.0, fade = 3.0, drop = 0.02;
 	Spirit spirit;
+	Bunsen bunsen; // (Stage 514)
 };
 
 const Data &data() {
@@ -85,6 +90,21 @@ const Data &data() {
 		o.band_fwhm = m.at("band_fwhm_nm").get<double>();
 		o.fade = m.at("fade_s").get<double>();
 		o.drop = m.at("drop_ml").get<double>();
+		if (j.contains("bunsen") && j.contains("field")) { // (Stage 514)
+			const nlohmann::json &b = j.at("bunsen"), &make = j.at("field").at("bunsen"), &gas = j.at("field").at("fuels").at("methane");
+			o.bunsen.over_laminar = b.at("over_laminar").get<double>();
+			o.bunsen.fall = b.at("fall").get<double>();
+			o.bunsen.gap = b.at("gap_mm").get<double>() * 1e-3;
+			o.bunsen.zone_mol = b.at("zone_mol").get<double>();
+			o.bunsen.main_mol = b.at("main_mol").get<double>();
+			o.bunsen.gas_ml_min = make.at("gas_ml_min").get<double>();
+			o.bunsen.least = make.at("least").get<double>();
+			o.bunsen.primary_air = make.at("primary_air").get<double>();
+			o.bunsen.bore = make.at("bore_mm").get<double>() * 1e-3;
+			o.bunsen.air_per_mol = gas.at("air_mol_per_mol").get<double>();
+			o.bunsen.adiabatic_k = gas.at("adiabatic_k").get<double>();
+			o.bunsen.metered_k = j.at("field").at("air").at("kelvin").get<double>();
+		}
 		if (j.contains("spirit")) { // (Stage 124)
 			const nlohmann::json &s = j.at("spirit");
 			o.spirit.b_number = s.at("b_number").get<double>();
@@ -349,6 +369,107 @@ double to_floor_w_k(const Spirit &s, double flame_k, double floor_k) {
 	const double beta = speed / s.flame_diameter;
 	const double h = s.sibulkin * std::sqrt(beta * rho * mu) * chem::portable::pow(a.pr, -0.6) * cp;
 	return h * 3.14159265358979323846 * s.flame_diameter * s.flame_diameter;
+}
+
+const Bunsen &bunsen() {
+	return data().bunsen;
+}
+
+namespace {
+constexpr double PI_ = 3.14159265358979323846, GAS_R = 8.314462618, ATM = 101325.0;
+}
+
+Gas gas_at(double valve, double ml_min) {
+	Gas g;
+	if (!(valve > 0.0) || !(ml_min > 0.0)) {
+		return g;
+	}
+	const Bunsen &b = bunsen();
+	const double open = std::min(valve, 1.0);
+	g.mol_s = ml_min * 1e-6 / 60.0 * (b.least + (1.0 - b.least) * open) * ATM / (GAS_R * b.metered_k);
+	g.air = b.primary_air * open;
+	return g;
+}
+
+double methane_j_mol(const chem::SpeciesTable &t) {
+	return -(t.species(chem::builtin::carbon_dioxide).hf + 2.0 * t.species(chem::builtin::steam).hf - t.species(chem::builtin::methane).hf - 2.0 * t.species(chem::builtin::oxygen).hf);
+}
+
+Flame burnt(const Gas &gas, double j_mol, double radiant, double air_k, double bore_m, double gap_m) {
+	Flame f;
+	if (!(gas.mol_s > 0.0) || !(air_k > 0.0) || !(bore_m > 0.0)) {
+		return f;
+	}
+	const Bunsen &b = bunsen();
+	f.released_w = gas.mol_s * j_mol;
+	f.radiant = radiant;
+	f.carries_w_k = f.released_w / (b.adiabatic_k - chem::T0);
+	f.kelvin = air_k + (1.0 - radiant) * f.released_w / f.carries_w_k;
+	const double cold = gas.mol_s * (1.0 + gas.air * b.air_per_mol) * GAS_R * air_k / ATM / (0.25 * PI_ * bore_m * bore_m);
+	f.speed = std::sqrt(cold * cold + 2.0 * chem::STANDARD_GRAVITY * gap_m * (f.kelvin - air_k) / air_k);
+	const double m3_s = gas.mol_s * (1.0 + b.air_per_mol) * GAS_R * f.kelvin / ATM; // (as many mol burnt as came)
+	f.across = std::sqrt(4.0 * m3_s / (PI_ * f.speed));
+	return f;
+}
+
+double stagnation_w_m2_k(const Flame &f, double wall_k) {
+	if (!(f.kelvin > wall_k) || !(f.across > 0.0) || !(wall_k > 0.0)) {
+		return 0.0;
+	}
+	constexpr double AIR_KG_MOL = 0.028964;
+	const double film = 0.5 * (f.kelvin + wall_k);
+	const walls::Air a = walls::air_at(film);
+	const double rho = ATM * AIR_KG_MOL / (GAS_R * film), mu = rho * a.nu, cp = a.k / (rho * a.alpha);
+	return bunsen().over_laminar * spirit().sibulkin * std::sqrt(f.speed / f.across * rho * mu) * chem::portable::pow(a.pr, -0.6) * cp;
+}
+
+namespace {
+// a wall's rings added as they are met, from the middle of its base out and up: the area each is worth
+struct Reach {
+	double across, fall, s = 0.0, m2 = 0.0;
+	void ring(double r0, double r1, double rise) { // m: its inner radius, its outer, how much higher it ends
+		const double ds = std::sqrt((r1 - r0) * (r1 - r0) + rise * rise);
+		m2 += PI_ * (r0 + r1) * ds * chem::portable::pow(1.0 + (s + 0.5 * ds) / across, -fall);
+		s += ds;
+	}
+};
+constexpr int RINGS = 16;
+} // namespace
+
+double reached_m2(const Flame &f, const glass::Vessel &g) {
+	if (!(f.across > 0.0)) {
+		return 0.0;
+	}
+	Reach reach{ f.across, bunsen().fall };
+	const double foot = g.radius_outside(0.0) * 1e-2, rise = g.height * 1e-2 / (2 * RINGS);
+	for (int k = 0; k < RINGS; ++k) {
+		reach.ring(foot * k / RINGS, foot * (k + 1) / RINGS, 0.0);
+	}
+	double r = foot;
+	for (int k = 1; k <= 2 * RINGS; ++k) {
+		const double next = g.radius_outside(std::min(g.height, g.height * k / (2 * RINGS))) * 1e-2;
+		reach.ring(r, next, rise);
+		r = next;
+	}
+	return reach.m2;
+}
+
+double reached_m2(const Flame &f, double radius_m, double height_m) {
+	if (!(f.across > 0.0)) {
+		return 0.0;
+	}
+	Reach reach{ f.across, bunsen().fall };
+	for (int k = 0; k < RINGS; ++k) {
+		reach.ring(radius_m * k / RINGS, radius_m * (k + 1) / RINGS, 0.0);
+	}
+	for (int k = 0; k < 2 * RINGS; ++k) {
+		reach.ring(radius_m, radius_m, height_m / (2 * RINGS));
+	}
+	return reach.m2;
+}
+
+double taken_share(const Flame &f, double reached, double wall_k) {
+	return f.carries_w_k > 0.0 ? 1.0 - chem::portable::exp(-stagnation_w_m2_k(f, wall_k) * reached / f.carries_w_k) : 0.0;
 }
 
 } // namespace lab::flame

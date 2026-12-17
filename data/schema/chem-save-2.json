@@ -339,6 +339,17 @@
           },
           "minItems": 4,
           "maxItems": 4
+        },
+        "feeds": {
+          "type": "array",
+          "items": {
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 2
         }
       },
       "required": [
@@ -808,6 +819,17 @@
         "spirit": {
           "$ref": "#/$defs/item_s_spirit"
         },
+        "gas": {
+          "$ref": "#/$defs/item_s_gas"
+        },
+        "gas_heat": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
         "spirit_heat": {
           "type": "array",
           "items": {
@@ -1121,6 +1143,49 @@
         "radiant_fraction",
         "struck",
         "capped"
+      ],
+      "additionalProperties": false
+    },
+    "item_s_gas": {
+      "type": "object",
+      "description": "item's gas",
+      "properties": {
+        "main": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "ideal": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "feed": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "air": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "plume": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "radiates": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "ml_min": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "main",
+        "ideal",
+        "feed",
+        "air",
+        "plume",
+        "radiates",
+        "ml_min"
       ],
       "additionalProperties": false
     },
