@@ -214,7 +214,7 @@
 		},
 		{
 			"title": "Open the tap",
-			"text": "Right-click the funnel and drag its tap half open. The blue solution runs out first: it is the heavier.",
+			"text": "Right-click the funnel and drag its tap at least half open. The blue solution runs out first: it is the heavier.",
 			"checks": [
 				{
 					"text": "the tap open",
@@ -224,7 +224,7 @@
 							"what": "tap"
 						},
 						"compare": "above",
-						"value": 47
+						"value": 49.5
 					}
 				},
 				{
@@ -251,7 +251,7 @@
 		},
 		{
 			"title": "Slowly now",
-			"text": "Drag the tap nearly shut, to about 5 %, and watch the line between the two liquids come down to it.",
+			"text": "Drag the tap nearly shut, to 5 % or less.",
 			"checks": [
 				{
 					"text": "the tap a little open",
@@ -262,11 +262,22 @@
 						},
 						"compare": "between",
 						"values": [
-							3,
-							7
+							1,
+							5.5
 						]
 					}
-				},
+				}
+			],
+			"play": [
+				{
+					"click": "cap:funnel@0.05"
+				}
+			]
+		},
+		{
+			"title": "Watch the line",
+			"text": "The line between the two liquids comes down to the tap. Be ready.",
+			"checks": [
 				{
 					"text": "the line at the tap",
 					"wait": true,
@@ -276,13 +287,8 @@
 							"what": "boundary_ml"
 						},
 						"compare": "below",
-						"value": 0.8
+						"value": 0.15
 					}
-				}
-			],
-			"play": [
-				{
-					"click": "cap:funnel@0.05"
 				}
 			]
 		},
@@ -328,7 +334,7 @@
 							"what": "tap"
 						},
 						"compare": "above",
-						"value": 95
+						"value": 99.5
 					}
 				}
 			],

@@ -702,6 +702,31 @@ TEST_CASE("column: dodecane over salt water holds water at its saturation and no
 	CHECK(mol(metal, cells[1], builtin::copper) == 0.0);
 }
 
+TEST_CASE("column: a little salt water churned up into an oil parts from it with its salt, however small its share of the water the oil holds: no solution is left stronger than it came (T2) (Stage 569)") {
+	// 20 g of cyclohexane over a brine of 1 mol/kg; the oil holds half as much water again as it can keep, as brine
+	constexpr double MOLAL = 1.0;
+	Bench b = beaker([](World::Builder &w, Bench &at) {
+		water(w, at.layers[0], 50.0, 293.15);
+		w.set_amount(at.layers[0], builtin::sodium_ion, amount_of(0.05 * MOLAL)).set_amount(at.layers[0], builtin::chloride_ion, amount_of(0.05 * MOLAL));
+		const double oil = 20.0 / 84.16, wet_mol = 1.5 * 3.5e-4 * oil;
+		w.set_amount(at.top, builtin::cyclohexane, amount_of(oil)).set_temperature(at.top, 293.15);
+		w.set_amount(at.top, builtin::water, amount_of(wet_mol));
+		w.set_amount(at.top, builtin::sodium_ion, amount_of(wet_mol * 0.018015 * MOLAL)).set_amount(at.top, builtin::chloride_ion, amount_of(wet_mol * 0.018015 * MOLAL));
+		moist(w, at, 0.97);
+	});
+	const double before = mol(b, b.top, builtin::water), salt = dissolved(b, b.top, "Na"), damp = mol(b, b.top, builtin::steam) + mol(b, b.air, builtin::steam);
+	run(b, 1);
+	const double after = mol(b, b.top, builtin::water);
+	MESSAGE("water in the oil: " << before << " mol, then " << after << "; its salt: " << salt << " mol, then " << dissolved(b, b.top, "Na"));
+	CHECK(after < 0.9 * before); // some parted
+	CHECK(after > 0.5 * before); // and under half of what the oil held
+	// each part as strong as it was, but for the water that left the oil alone for the air over it in the same step
+	const double aired = mol(b, b.top, builtin::steam) + mol(b, b.air, builtin::steam) - damp;
+	MESSAGE("water into the air: " << aired << " mol");
+	CHECK(dissolved(b, b.top, "Na") / (after + aired) == doctest::Approx(salt / before).scale(0.0).epsilon(0.01));
+	run(b, 120);
+}
+
 TEST_CASE("column: ethanol laid on water is a layer of its own, which the two liquids' crossing blurs and a stir makes one (Stage 99)") {
 	Bench b = beaker([](World::Builder &w, Bench &at) {
 		w.set_amount(at.top, builtin::ethanol, amount_of(20.0 / 46.068)).set_temperature(at.top, 293.15);
