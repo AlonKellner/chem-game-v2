@@ -339,6 +339,7 @@ constexpr int DRAWN_KINDS = 6; // the signal parts the cabinet holds (Stage 241:
 constexpr const char *SPEEDS_NAMED[] = { "gentle", "normal", "fast" }; // a controller's (§13.3, Stage 26)
 constexpr Rect NOTICES{ 1400, 64, 520, 700 }; // the notices, over the readout (§13.4)
 constexpr Rect DEBUG{ 1400, 64, 520, 1016 }; // the debug panel, over the readout (§13.6)
+constexpr Rect SCAN{ 860, 64, 530, 330 }; // (Stage 546) an analytical ultracentrifuge's scan, while it is chosen: where the notebook opens over it
 constexpr Rect NOTEBOOK{ 860, 64, 530, 1010 }; // the notebook (Stage 54), over the bench's right: beside the readout and a report
 constexpr Comparison::Op OPS[] = { Comparison::Above, Comparison::Below, Comparison::AtLeast, Comparison::AtMost, Comparison::Reaches, Comparison::Between, Comparison::Outside };
 constexpr const char *OP_KEYS[] = { "above", "below", "at_least", "at_most", "reaches", "between", "outside" };
@@ -1773,7 +1774,16 @@ struct Ui::Impl {
 	// the readout's "+": a reading of the chosen item into the notebook (Stage 54)
 	std::vector<std::pair<std::string, Rect>> record_buttons() const;
 	static std::string record_name(const std::string &what) {
-		return what == "celsius" ? "+ T" : what == "ph" ? "+ pH" : what == "us_cm" ? "+ uS/cm" : what == "reads_g" ? "+ mass" : what == "kpa" ? "+ kPa" : what == "absorbance" ? "+ A" : what == "cloud_ml" ? "+ cloud" : "+ mL";
+		// (Stage 546: each by its own name: a multimeter's volts, a rotor's speed and an index all said mL)
+		static constexpr std::pair<const char *, const char *> NAMES[] = { { "celsius", "+ T" }, { "reading_c", "+ T" }, { "ph", "+ pH" }, { "us_cm", "+ uS/cm" }, { "reads_g", "+ mass" },
+			{ "kpa", "+ kPa" }, { "absorbance", "+ A" }, { "volts", "+ V" }, { "amps", "+ A" }, { "nm", "+ nm" }, { "rpm", "+ rpm" }, { "nd", "+ index" }, { "g_cm3", "+ density" },
+			{ "front_mm", "+ front" }, { "spread_mm", "+ spread" }, { "scan_mm", "+ radius" }, { "cloud_ml", "+ cloud" } };
+		for (const auto &[its, name] : NAMES) {
+			if (what == its) {
+				return name;
+			}
+		}
+		return "+ mL";
 	}
 
 	// ---- the debug panel (§13.6): the selected item from the inside
@@ -2159,6 +2169,16 @@ struct Ui::Impl {
 	std::map<std::string, std::pair<double, double>> spin_set; // each centrifuge's speed (rpm) and timer (s; 0: continuous) chosen
 	std::pair<double, double> spin_chosen(const std::string &id) const;
 	bool press_spin(int index, float x, float y);
+	// (Stage 546, GAME_SPEC §13 analytical ultracentrifuge) its scan, in a panel beside the readout while it is chosen: its
+	// wavelength a nanometre down and up, its cursor a tenth of a millimetre; and the scan itself, a press on it putting the
+	// cursor there. The item whose scan is shown, -1 for none.
+	int scanning() const;
+	struct ScanControls {
+		Rect shorter, longer, inner, outer, plot;
+	};
+	bool scan_rects(int index, ScanControls &r) const;
+	bool press_scan(int index, float x, float y);
+	void paint_scan();
 	// (Stage 474, GAME_SPEC §13 refractometer, density meter) its sample wiped off, or pushed out, while it is selected on
 	// the bench and holds one
 	bool wipe_rect(int index, Rect &r) const;

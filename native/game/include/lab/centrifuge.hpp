@@ -36,6 +36,7 @@ struct Rotor {
 const Rotor &rotor();
 // (Stage 508) an ultracentrifuge (an Optima MAX-XP, its rotor MLS-50: "An ultracentrifuge (Stage 508)"), and a machine by its kind's name
 const Rotor &ultra();
+const Rotor &analytical(); // (Stage 546) an analytical one (an Optima XL-A, its rotor An-60 Ti)
 const Rotor &rotor_of(std::string_view kind);
 
 // a run, its times counted in seconds from its start: the speed set (rpm; none: still), when it began to run down (a
