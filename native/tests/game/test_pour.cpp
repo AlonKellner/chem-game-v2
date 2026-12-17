@@ -285,7 +285,7 @@ TEST_CASE("pour: by hand, the liquid first and then its bed: at the full tilt th
 	// step by step: the first step the bed runs in, nothing of the liquid runs, and the most of it is out
 	bool began = false;
 	for (int k = 0; k < 60 * 30 && !began; ++k) {
-		const lab::ItemView &v = item(l->view(), "muddy");
+		const lab::ItemView v = item(l->view(), "muddy"); // (a copy: the view is gone at the line's end, Stage 551)
 		if (v.pours_solid_ml_s > 0.0) {
 			began = true;
 			CHECK_FALSE(v.pours_ml_s > 0.0);
