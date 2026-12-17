@@ -68,8 +68,13 @@ const Rotor &ultra() {
 	return r;
 }
 
+const Rotor &analytical() {
+	static const Rotor r = machine("analytical_ultracentrifuge");
+	return r;
+}
+
 const Rotor &rotor_of(std::string_view kind) {
-	return kind == "ultracentrifuge" ? ultra() : rotor();
+	return kind == "analytical_ultracentrifuge" ? analytical() : kind == "ultracentrifuge" ? ultra() : rotor();
 }
 
 double Rotor::rated_rpm(double g_ml) const {

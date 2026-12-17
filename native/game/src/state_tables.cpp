@@ -2,6 +2,7 @@
 // its state, once. A field added to a struct of the lab's state is declared here (or named derived, with what makes
 // it again as a lab loads), so a save writes and reads it with no other edit.
 #include "state_tables.hpp"
+#include "chem/lamm.hpp"
 #include "lab/declared.hpp"
 
 #include <algorithm>
@@ -427,6 +428,8 @@ Record<Item> make_item_record() {
 			.when([](const Item &x) { return is(x, Kind::Spectro); })
 			.since(55));
 	f.push_back(num<Item>("holder_c", ITEM(holder_c)).when([](const Item &x) { return is(x, Kind::Spectro) && std::isfinite(x.holder_c); }).since(56));
+	// (Stage 546) an analytical ultracentrifuge's scan: its wavelength, its cursor's radius
+	f.push_back(tuple<Item>("scan", { num<Item>("nm", ITEM(nm)), num<Item>("mm", ITEM(scan_mm)) }).when([](const Item &x) { return is(x, Kind::Analytical); }).since(546));
 	// (Stage 468, GAME_SPEC §13 centrifuge) a centrifuge's lid, and its run: its speed set, its timer and its stop (s from
 	// its start), whether it coasts, the tick it started; a tube it holds, its windage's edge
 	f.push_back(truth<Item>("lid_open", ITEM(lid_open)).when([](const Item &x) { return spins(x.kind); }).since(468));
@@ -1024,6 +1027,40 @@ Record<SavedLab> make_saved_record() {
 				.since(116) })
 			.always()
 			.req());
+	f.push_back(custom<L>(
+			"fronts", { "fronts" }, schema::ARRAY, [](const L &l) { return !l.fronts.empty(); },
+			[](const L &l, const Ctx &) {
+				json out = json::array();
+				for (const L::Front &f : l.fronts) {
+					json share = json::array();
+					for (const double s : f.share) {
+						share.push_back(bits(s));
+					}
+					out.push_back({ f.top, f.species, std::move(share) });
+				}
+				return out;
+			},
+			[](const json &j, L &l, const Ctx &) {
+				if (!j.is_array()) {
+					return false;
+				}
+				for (const json &f : j) {
+					if (!f.is_array() || f.size() != 3 || !f.at(0).is_number_integer() || !f.at(1).is_number_integer() || !f.at(2).is_array() || f.at(2).size() != chem::lamm::PARTS) {
+						return false;
+					}
+					L::Front front{ f.at(0).get<int32_t>(), f.at(1).get<int32_t>(), {} };
+					for (const json &s : f.at(2)) {
+						double share = 0.0;
+						if (!from_bits(s, share) || !(share >= 0.0)) {
+							return false;
+						}
+						front.share.push_back(share);
+					}
+					l.fronts.push_back(std::move(front));
+				}
+				return true;
+			})
+			.since(546));
 	f.push_back(object<L>("flows",
 		{ plain<L>("energy", IN(flows.energy), schema::ARRAY), nums<L>("grams", IN(flows.grams)), plain<L>("extent", IN(extent), schema::ARRAY),
 			plain<L>("reactions", IN(flows.reactions), schema::UNSIGNED) })
