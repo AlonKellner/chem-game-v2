@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-17, Stage 555; alum's drying in half the work)
+
+- `docs/TDD_555_FILMS_SOLVED_ONCE.md` (GAME_SPEC §7, §8). The lab is as it was: every digest, record and session.
+  - **Alum's play to the end of its drying takes 45 % less computing.**
+  - A drying film of a few micrograms was solved eight times a step, going round to where it began each time.
+  - A crystal in its last film was asked each step what dissolving all of it would do, a question the solver gave up on.
+
 ## 0.552.4 (2026-12-16, Stage 548; a speck of liquid is no wet vessel)
 
 - `docs/TDD_548_SPECKS_OF_LIQUID.md` (R-CORE-1; GAME_SPEC §6, §13). A vessel boiled dry is dry, though a few molecules of

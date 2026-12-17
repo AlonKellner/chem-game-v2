@@ -2062,7 +2062,8 @@ reaction may be given to the simulation at another law, the whole bench's, betwe
   balance: the rated reactions that make a solid out of the solution alone (a salt's, a hydrate's, the ammine
   salt's, copper oxide's from cuprate), with every fast equilibrium that trades with no gas, its solvent as it
   stands. What can crystallize comes out, and the solve takes the solvent on toward the edge again; up to eight such
-  passes a step, the last the solve's (P1). (One solve of both has its answer at the corner where the liquid
+  passes a step, the last the solve's (P1). (Stage 555: where a pass leaves the cell as it met it, to the quantum, the
+  rest would do the same, and the last is taken at once.) (One solve of both has its answer at the corner where the liquid
   vanishes, and its rounds crawl there without arriving.) A film of salt water in dry air leaves its salt as
   crystals and its water in the gas within a minute; a copper-ammonia liquor dried on its cake leaves the ammine
   salt, ammonium sulfate and brochantite (the basic copper sulfate: a solution's crystallization with no nucleation,
@@ -2076,7 +2077,8 @@ reaction may be given to the simulation at another law, the whole bench's, betwe
   under one (brochantite into ammonia: its free copper's balance some 1e-14 mol/L, the copper taken as the ammine).
   Its step is then judged on the cell as the fast equilibria leave it: the rate's step, or the largest of its eighths
   down to a two-millionth after which they leave the affinity in its direction and the cell's entropy at its energy
-  risen, or nothing. (The affinity alone is no promise: alum's crystals in an alkaline liquor already saturated with
+  risen, or nothing. (Stage 555) The least of them is asked first: the settled cell's entropy is concave in what is
+  taken, so where the least raises none, no more of it does. (The affinity alone is no promise: alum's crystals in an alkaline liquor already saturated with
   them as aluminate read a boundless affinity, the aluminium ion at nought by its rounding, while dissolving them
   lowered the cell's entropy.) Brochantite dissolves into 1 M ammonia within seconds, and into pure water only to its
   balance.
