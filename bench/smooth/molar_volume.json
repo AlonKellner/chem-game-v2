@@ -2,14 +2,14 @@
 	"format": "chem-smooth-record/1",
 	"id": "molar_volume",
 	"unresolved": 0,
-	"million_samples": 6,
+	"million_samples": 8,
 	"rows": [
 		{
 			"step": 2,
 			"title": "Malachite into the acid",
 			"thing": "jar",
-			"frames": 19,
-			"eye": 105.6,
+			"frames": 1,
+			"eye": 138.2,
 			"tiles": 6
 		},
 		{
@@ -23,26 +23,18 @@
 		{
 			"step": 3,
 			"title": "The syringe on its mouth",
-			"thing": "s",
-			"frames": 15,
-			"eye": 41.0,
-			"tiles": 3
+			"thing": "flask",
+			"frames": 1,
+			"eye": 35.0,
+			"tiles": 4
 		},
 		{
 			"step": 3,
 			"title": "The syringe on its mouth",
 			"thing": "the screen's own",
-			"frames": 3,
-			"eye": 137.7,
+			"frames": 2,
+			"eye": 135.8,
 			"tiles": 28
-		},
-		{
-			"step": 4,
-			"title": "Collect it",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 43.3,
-			"tiles": 59
 		},
 		{
 			"step": 5,
@@ -50,7 +42,7 @@
 			"thing": "the screen's own",
 			"frames": 2,
 			"eye": 137.7,
-			"tiles": 23
+			"tiles": 4
 		}
 	]
 }

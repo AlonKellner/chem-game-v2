@@ -1,0 +1,32 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "size_by_settling",
+	"unresolved": 0,
+	"million_samples": 26,
+	"rows": [
+		{
+			"step": 2,
+			"title": "Blank on water",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 89.2,
+			"tiles": 13
+		},
+		{
+			"step": 3,
+			"title": "The other cuvette in",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 89.2,
+			"tiles": 20
+		},
+		{
+			"step": 4,
+			"title": "Beads in, stirred",
+			"thing": "the screen's own",
+			"frames": 3,
+			"eye": 89.2,
+			"tiles": 18
+		}
+	]
+}

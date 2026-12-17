@@ -2,13 +2,21 @@
 	"format": "chem-smooth-record/1",
 	"id": "copper_cycle",
 	"unresolved": 0,
-	"million_samples": 15,
+	"million_samples": 19,
 	"rows": [
 		{
 			"step": 2,
 			"title": "Base in excess",
+			"thing": "beaker",
+			"frames": 1,
+			"eye": 19.2,
+			"tiles": 2
+		},
+		{
+			"step": 2,
+			"title": "Base in excess",
 			"thing": "the screen's own",
-			"frames": 3,
+			"frames": 2,
 			"eye": 12.4,
 			"tiles": 28
 		},
@@ -17,96 +25,88 @@
 			"title": "Heat it",
 			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 78.1,
-			"tiles": 7
+			"eye": 58.9,
+			"tiles": 2
 		},
 		{
 			"step": 5,
 			"title": "Burner off",
 			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 78.8,
-			"tiles": 7
+			"frames": 2,
+			"eye": 33.3,
+			"tiles": 1
 		},
 		{
 			"step": 6,
 			"title": "Sulfuric acid",
 			"thing": "acid",
 			"frames": 1,
-			"eye": 77.9,
+			"eye": 78.7,
 			"tiles": 21
 		},
 		{
 			"step": 6,
 			"title": "Sulfuric acid",
-			"thing": "base",
-			"frames": 7,
-			"eye": 47.3,
-			"tiles": 6
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 12.4,
+			"tiles": 24
 		},
 		{
-			"step": 6,
-			"title": "Sulfuric acid",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 12.4,
-			"tiles": 127
+			"step": 7,
+			"title": "Magnesium",
+			"thing": "beaker",
+			"frames": 1,
+			"eye": 77.0,
+			"tiles": 2
 		},
 		{
 			"step": 7,
 			"title": "Magnesium",
 			"thing": "mg",
-			"frames": 2,
-			"eye": 7.8,
-			"tiles": 13
+			"frames": 1,
+			"eye": 7.4,
+			"tiles": 6
 		},
 		{
 			"step": 7,
 			"title": "Magnesium",
 			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 7.8,
+			"eye": 7.4,
 			"tiles": 5
 		},
 		{
 			"step": 8,
 			"title": "The leftover magnesium",
-			"thing": "hcl",
+			"thing": "beaker",
 			"frames": 1,
-			"eye": 12.1,
-			"tiles": 4
+			"eye": 27.9,
+			"tiles": 5
 		},
 		{
 			"step": 8,
 			"title": "The leftover magnesium",
 			"thing": "the screen's own",
-			"frames": 3,
-			"eye": 12.4,
-			"tiles": 30
-		},
-		{
-			"step": 14,
-			"title": "The copper into the dish",
-			"thing": "funnel",
 			"frames": 2,
-			"eye": 9.2,
-			"tiles": 13
+			"eye": 12.4,
+			"tiles": 26
+		},
+		{
+			"step": 13,
+			"title": "The dish on the balance",
+			"thing": "dish",
+			"frames": 1,
+			"eye": 37.4,
+			"tiles": 2
 		},
 		{
 			"step": 14,
 			"title": "The copper into the dish",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 78.1,
-			"tiles": 7
-		},
-		{
-			"step": 15,
-			"title": "Let it cool",
 			"thing": "funnel",
-			"frames": 1,
-			"eye": 8.7,
-			"tiles": 19
+			"frames": 3,
+			"eye": 10.4,
+			"tiles": 13
 		}
 	]
 }

@@ -353,6 +353,7 @@ auto Ui::Impl::type(Ui::Key key, uint32_t codepoint) -> void {
 			return;
 		}
 		if (key == Ui::KeyEscape && carrying) {
+			lands(); // (Stage 547)
 			stop_pouring();
 			carrying = false; // put back where it was (Stage 27)
 			drag = -1;

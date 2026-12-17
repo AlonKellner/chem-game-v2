@@ -2,13 +2,21 @@
 	"format": "chem-smooth-record/1",
 	"id": "standard",
 	"unresolved": 0,
-	"million_samples": 14,
+	"million_samples": 22,
 	"rows": [
+		{
+			"step": 1,
+			"title": "The flask on the balance",
+			"thing": "flask",
+			"frames": 1,
+			"eye": 31.4,
+			"tiles": 4
+		},
 		{
 			"step": 2,
 			"title": "About 2.5 g of the crystals",
 			"thing": "jar",
-			"frames": 17,
+			"frames": 1,
 			"eye": 62.4,
 			"tiles": 14
 		},
@@ -23,26 +31,26 @@
 		{
 			"step": 3,
 			"title": "Water to dissolve them",
-			"thing": "jar",
-			"frames": 1,
-			"eye": 51.1,
-			"tiles": 16
+			"thing": "flask",
+			"frames": 2,
+			"eye": 67.2,
+			"tiles": 6
 		},
 		{
 			"step": 3,
 			"title": "Water to dissolve them",
 			"thing": "the screen's own",
-			"frames": 3,
-			"eye": 12.2,
-			"tiles": 48
+			"frames": 1,
+			"eye": 11.6,
+			"tiles": 45
 		},
 		{
 			"step": 3,
 			"title": "Water to dissolve them",
 			"thing": "water",
-			"frames": 33,
-			"eye": 38.7,
-			"tiles": 13
+			"frames": 1,
+			"eye": 11.8,
+			"tiles": 27
 		},
 		{
 			"step": 4,
@@ -61,52 +69,44 @@
 			"tiles": 45
 		},
 		{
-			"step": 5,
-			"title": "To the mark",
-			"thing": "water",
-			"frames": 34,
-			"eye": 54.0,
-			"tiles": 14
-		},
-		{
 			"step": 6,
 			"title": "25 mL of it in the pipette",
-			"thing": "pipette",
-			"frames": 4,
-			"eye": 75.4,
-			"tiles": 10
-		},
-		{
-			"step": 6,
-			"title": "25 mL of it in the pipette",
-			"thing": "the screen's own",
+			"thing": "flask",
 			"frames": 1,
-			"eye": 12.1,
-			"tiles": 56
+			"eye": 21.6,
+			"tiles": 15
+		},
+		{
+			"step": 7,
+			"title": "Into the second flask",
+			"thing": "pipette",
+			"frames": 1,
+			"eye": 16.2,
+			"tiles": 8
+		},
+		{
+			"step": 8,
+			"title": "Until it is empty",
+			"thing": "pipette",
+			"frames": 1,
+			"eye": 13.8,
+			"tiles": 2
 		},
 		{
 			"step": 9,
 			"title": "The pipette away, the second flask to its mark",
 			"thing": "the screen's own",
-			"frames": 3,
+			"frames": 2,
 			"eye": 139.4,
 			"tiles": 37
 		},
 		{
-			"step": 9,
-			"title": "The pipette away, the second flask to its mark",
-			"thing": "water",
-			"frames": 31,
-			"eye": 54.0,
-			"tiles": 15
-		},
-		{
 			"step": 10,
 			"title": "The goal",
-			"thing": "the screen's own",
+			"thing": "diluted",
 			"frames": 1,
-			"eye": 12.1,
-			"tiles": 55
+			"eye": 15.0,
+			"tiles": 13
 		}
 	]
 }
