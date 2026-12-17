@@ -119,6 +119,7 @@ func _play(dir: String) -> void:
 	_click("valve:burner@0.2")
 	_click("speed:600")
 	var waiting: int = _lab.tutorial()[1] # (the tutorial's own check, under a microgram, and its step gone on: Stage 134)
+	if _watch(func(): return _of("flask") > 95.0, "the solution to heat"): _click("valve:burner@0") # (as data/sessions/demo.json, Stage 514: boiled on, its water goes to the room)
 	if not _watch(func(): return _of("flask", "copper_oxide") < 1e-6 and _lab.tutorial()[1] != waiting, "the oxide to dissolve"):
 		return
 	_click("stir:flask")
