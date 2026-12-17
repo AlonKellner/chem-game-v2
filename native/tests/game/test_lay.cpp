@@ -313,3 +313,42 @@ TEST_CASE("lay: a haze that thickens at one height while its level creeps is dra
 TEST_CASE("lay: two tubes freezing in a bath of ice and salt, seen close: every pixel that goes on as it was while their fine ice forms shows what it would read again (O48), and a half of those read before are read (Stage 568)") {
 	holds("freezing_point", 0.5);
 }
+
+TEST_CASE("lay: a stirred liquid whose level creeps has the rays through its vortex traced again only by quarters of a pixel, its rim's rows at each move (O43), and O43 fires past that (Stage 568)") {
+	lab::ItemView v = shown(R"({"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [20, 10], "contents": {"water": {"g": 150}}})");
+	v.vortex = 0.8; // (of the largest that fits)
+	const auto sunk = [&](double ml) {
+		lab::ItemView w = v;
+		w.liquid_ml -= ml;
+		w.condensed_ml -= ml;
+		return w;
+	};
+	const auto composed = [&](lab::OpticsScene &scene, const lab::ItemView &w, bool held) { lab::optics_compose(scene, screen_room(held), { lab::OpticsBody{ &w, 700.0f, 100.0f, 520.0f, 800.0f } }); };
+	lab::OpticsScene drawn, there;
+	int rim = 0, whole = 0;
+	float content = 0.0f;
+	constexpr int STEPS = 600;
+	for (int step = 0; step <= STEPS; ++step) {
+		const lab::ItemView w = sunk(0.003 * step);
+		composed(drawn, w, true);
+		there = lab::OpticsScene();
+		composed(there, w, false);
+		const std::string why = lab::check_O43(drawn, there);
+		REQUIRE_MESSAGE(why.empty(), "step " << step << ": " << why);
+		REQUIRE(drawn.lies[16] > 1.0); // (a vortex centimetres deep)
+		if (step > 0 && static_cast<float>(drawn.lies[30]) != content) {
+			const double rows = drawn.lies[33] - drawn.lies[32];
+			CHECK((rows < 2.0 || rows > 100.0));
+			rim += rows < 2.0 ? 1 : 0;
+			whole += rows > 100.0 ? 1 : 0;
+		}
+		content = static_cast<float>(drawn.lies[30]);
+	}
+	MESSAGE("over " << STEPS << " steps the rows its rim is seen on changed alone " << rim << " times, all its vortex's " << whole);
+	CHECK(whole > 2);
+	CHECK(rim > 2 * whole);
+	lab::OpticsScene off = drawn;
+	REQUIRE(!off.traced_for.empty());
+	off.traced_for[0][0] += 0.3 * static_cast<double>(there.table[BODY + static_cast<size_t>(L::FORM) * 4 + 1]);
+	CHECK(lab::check_O43(off, there).find("vortex") != std::string::npos);
+}
