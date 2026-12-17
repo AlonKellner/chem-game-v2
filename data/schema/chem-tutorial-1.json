@@ -217,6 +217,14 @@
           "description": "(Stage 468) a centrifuge's rotor turns",
           "type": "boolean"
         },
+        "shaken": {
+          "description": "(Stage 560) a hand shakes it",
+          "type": "boolean"
+        },
+        "cloudy": {
+          "description": "(Stage 560) one of its liquids is drops in another",
+          "type": "boolean"
+        },
         "turning": {
           "description": "(Stage 522) its liquid turns: stirred, or not yet at rest since",
           "type": "boolean"

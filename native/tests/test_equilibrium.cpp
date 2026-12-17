@@ -732,3 +732,60 @@ TEST_CASE("speciation: a film of water in air has its ions by shares of a quantu
 	CHECK(film.ph_real == doctest::Approx(litre.ph_real).epsilon(2e-3));
 	CHECK(film.kappa_real == doctest::Approx(litre.kappa_real).epsilon(0.02));
 }
+
+// (Stage 562) Cells the experiments hold (quanta, 1e-12 mol) whose last liquid is going: the spirit burner's hot gas with a
+// trace of ethanol and water (it took 24 rounds to no answer), the Dumas flask's vapour with its last quanta of acetone, and
+// the burned magnesium's steam with a film that holds one magnesium ion
+TEST_CASE("equilibrium: a cell whose liquid goes whole is answered without it, what was dissolved a solid; one whose liquid stays keeps it (Stage 562)") {
+	using namespace builtin;
+	const SpeciesTable &table = builtin_species();
+	struct Case {
+		std::string name;
+		std::vector<std::pair<SpeciesId, int64_t>> holds;
+		double kelvin; // with its liquid as it is
+		bool dry;
+	};
+	const std::vector<Case> cases = {
+		{ "a spirit burner's", { { water, 16 }, { steam, 28 }, { ethanol, 1089314 }, { ethanol_vapour, 2012998 } }, 729.1, true },
+		{ "a Dumas flask's", { { carbon_dioxide, 267462 }, { water, 1 }, { steam, 58367825 }, { nitrogen, 496352659 }, { oxygen, 131940952 }, { acetone, 32 }, { acetone_vapour, 12338894320 } }, 335.0, true },
+		{ "burned magnesium's", { { carbon_dioxide, 3468 }, { water, 95 }, { steam, 926603133 }, { nitrogen, 4711773 }, { oxygen, 1253605 }, { hydroxide_ion, 2 }, { magnesium_ion, 1 }, { magnesium_oxide, 10285949392 } }, 390.0, true },
+		{ "water under its steam", { { water, 2000000000 }, { steam, 900000000 }, { nitrogen, 4711773 } }, 390.0, false },
+		{ "ethanol that boils in part", { { ethanol, 500000000 }, { ethanol_vapour, 20000000 }, { nitrogen, 20000000 } }, 400.0, false },
+	};
+	const std::vector<Reaction> fast = fast_reactions();
+	for (const Case &x : cases) {
+		CAPTURE(x.name);
+		World::Builder b(table);
+		const CellId cell = b.add_cell("cell");
+		for (const auto &[s, n] : x.holds) {
+			b.set_amount(cell, s, Amount{ n });
+		}
+		b.set_temperature(cell, x.kelvin);
+		std::string why;
+		const std::optional<World> world = b.build(&why);
+		REQUIRE_MESSAGE(world, why);
+		const CellState before = world->snapshot_cell(cell);
+		const Settling s = settle_open(table, fast, before);
+		REQUIRE_MESSAGE(s.solved, s.why);
+		int64_t liquid = 0;
+		for (int k = 0; k < table.species_count(); ++k) {
+			const Phase phase = table.species(SpeciesId{ k }).phase;
+			liquid += phase == Phase::Liquid || phase == Phase::Aqueous ? s.after.amount[static_cast<size_t>(k)] : 0;
+		}
+		MESSAGE(x.name << ": " << s.solve.rounds << " rounds, " << s.solve.temperature << " K, " << liquid << " quanta of liquid");
+		CHECK((liquid == 0) == x.dry);
+		CHECK(s.solve.rounds <= 16);
+		CHECK(s.gained >= -1e-15 * std::fabs(s.entropy));
+		CHECK(s.after.energy == before.energy);
+		// at rest there: solved again it does not move, and the elements are as they were
+		CHECK_FALSE(settle_open(table, fast, s.after).moved);
+		std::vector<int64_t> atoms(std::tuple_size_v<Atoms>, 0);
+		for (int k = 0; k < table.species_count(); ++k) {
+			const auto at = static_cast<size_t>(k);
+			for (size_t e = 0; e < atoms.size(); ++e) {
+				atoms[e] += static_cast<int64_t>(table.species(SpeciesId{ k }).atoms[e]) * (s.after.amount[at] - before.amount[at]);
+			}
+		}
+		CHECK(std::all_of(atoms.begin(), atoms.end(), [](int64_t change) { return change == 0; }));
+	}
+}

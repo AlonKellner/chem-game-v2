@@ -15,7 +15,13 @@ under. By phase: "opening" (the menu, the row, the bench fitted), "acting" (a pe
   census.py [--only ID[,ID...]] [--seconds S] [--godot PATH]   # run, then the tables
   census.py --read                                             # the tables from the kept logs, nothing run
   census.py --close [--only ID,...] [--seconds S] [--read]     # (Stage 537) each experiment's busiest vessel seen close
+  census.py --paced [--only ID,...] [--seconds S] [--read]     # (Stage 559) the display waited for: the refreshes missed
   census.py --self-test
+
+--paced (Stage 559, `make census PACED=1`): the frames are handed out 120 a second, as a 120 Hz display hands them, so a
+long frame with short ones round it costs what a person would see of it, which the share over 8.33 ms does not say. A
+phase's frames against the refreshes its time held: the refreshes missed, the frames a second, and the half seconds
+(STRETCH frames) that missed STUTTER or more, the worst named by its place. Its logs: census_paced_<id>_governed_0_1.log.
 
 --close (Stage 537, `make census CLOSE=1`): the person plays for CLOSE_SECONDS and on to their next wait on the lab, then the vessel there is the most to
 see in (lab::busiest) is seen 2.4 and 6 times closer (data/plays/census_close.json): each view's arrival (its first frame
@@ -238,6 +244,62 @@ def close_tables(results):
 	return lines
 
 
+# ------------------------------------------------------------------ (Stage 559) the display waited for
+STRETCH, STUTTER = 60, 6 # half a second's frames, and the refreshes missed in it that make it a stutter: a tenth
+
+
+def missed(ms):
+	"""The refreshes missed in a run of frames handed out one a refresh: those its time held, less the frames drawn (never
+	under none: a frame is taken up early or late by a little)."""
+	return max(0.0, sum(ms) / BUDGET_MS - len(ms))
+
+
+def paced_of(series):
+	"""Each phase: its frames, its milliseconds, the refreshes missed, its stretches, those that stutter, the worst (its
+	mark, its first frame, what it missed)."""
+	out = {}
+	for mark, (frames, _) in series.items():
+		p = out.setdefault(phase_of(mark), {"frames": 0, "ms": 0.0, "missed": 0.0, "stretches": 0, "stutters": 0, "worst": None})
+		p["frames"] += len(frames)
+		p["ms"] += sum(frames)
+		p["missed"] += missed(frames)
+		for k in range(0, len(frames), STRETCH):
+			m = missed(frames[k:k + STRETCH])
+			p["stretches"] += 1
+			p["stutters"] += 1 if m >= STUTTER else 0
+			if p["worst"] is None or m > p["worst"][2]:
+				p["worst"] = [mark, k, m]
+	return out
+
+
+def paced_sum(phases):
+	total = {"frames": 0, "ms": 0.0, "missed": 0.0, "stretches": 0, "stutters": 0, "worst": None}
+	for p in phases:
+		for key in ("frames", "ms", "missed", "stretches", "stutters"):
+			total[key] += p[key]
+		if p["worst"] is not None and (total["worst"] is None or p["worst"][2] > total["worst"][2]):
+			total["worst"] = p["worst"]
+	return total
+
+
+def paced_row(name, p):
+	w = p["worst"] or ["-", 0, 0.0]
+	return "%-22s %7d %7.1f %7.2f%% %5d of %-5d  %4.1f at %s, frame %d" % (name, p["frames"], 1000.0 * p["frames"] / max(p["ms"], 1e-9),
+			100.0 * p["missed"] / max(p["frames"] + p["missed"], 1), p["stutters"], p["stretches"], w[2], w[0], w[1])
+
+
+def paced_tables(results):
+	lines = ["%-22s %7s %7s %8s %14s  %s" % ("experiment", "frames", "fps", "missed", "stutters", "the worst half second's refreshes missed")]
+	whole = {eid: paced_sum(r.values()) for eid, r in results.items()}
+	for eid, p in sorted(whole.items(), key=lambda kv: -kv[1]["missed"] / max(kv[1]["frames"], 1)):
+		lines.append(paced_row(eid, p))
+	lines.append("")
+	for phase in ("opening", "acting", "waiting"):
+		lines.append(paced_row("all: " + phase, paced_sum([r[phase] for r in results.values() if phase in r])))
+	lines.append(paced_row("all", paced_sum(whole.values())))
+	return lines
+
+
 WINDOW_WAIT_S = 3 * 3600 # the longest a census waits for another's game window, before each experiment
 
 
@@ -257,13 +319,13 @@ def wait_for_windows():
 		waited += 30
 
 
-def run(eid, seconds, godot, close=False):
+def run(eid, seconds, godot, close=False, paced=False):
 	wait_for_windows()
 	os.makedirs(PLAYS, exist_ok=True)
-	path = os.path.join(PLAYS, "census_%s%s.json" % ("close_" if close else "", eid))
+	path = os.path.join(PLAYS, "census_%s%s.json" % ("close_" if close else "paced_" if paced else "", eid))
 	json.dump(play_of(eid, seconds, CLOSE_TEMPLATE if close else TEMPLATE), open(path, "w"), indent="\t")
 	limit = int(600 + seconds * (30 if close else 6)) # the window's: a cold compile, then frames of up to 50 ms
-	env = dict(os.environ, LAB_PLAY_SERIES="1")
+	env = dict(os.environ, LAB_PLAY_SERIES="1", QUIET_GODOT_PACED="1" if paced else "0")
 	done = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "pass_times.py"), "--godot", godot, "--project", os.path.join(ROOT, "engines", "godot"),
 			"--play", path, "--governed", "--limit", str(limit)] + (["--shots", os.path.join(ROOT, "build", "census", "close", eid)] if close else []), env=env, capture_output=True, text=True, cwd=ROOT)
 	print("census: %s: %s" % (eid, (done.stdout.splitlines() or ["(nothing)"])[min(2, len(done.stdout.splitlines()) - 1)] if done.stdout else done.stderr.strip()[-200:]), flush=True)
@@ -325,6 +387,15 @@ play.gd: done, at step 3
 	play = play_of("divider", 30, CLOSE_TEMPLATE)
 	have = {s.get("mark") for s in play["steps"]}
 	assert {"person": 30, "mark": "person", "to_wait": True} in play["steps"] and have >= {"held " + v for v in CLOSE_VIEWS} | {"arrive 6x", "settle 6x"}, play
+	# (Stage 559) the display waited for: a frame of two refreshes misses one; one late and the next early miss none
+	r = BUDGET_MS
+	assert missed([r, 2 * r, r]) > 0.99 and missed([r, 1.2 * r, 0.8 * r]) < 1e-9 and missed([0.5 * r]) == 0.0
+	p = paced_of({"opening": ([r] * 60 + [2 * r] * 6 + [r] * 54, []), "person: waiting": ([r] * 60, [])})
+	assert p["opening"]["stutters"] == 1 and p["opening"]["stretches"] == 2 and p["opening"]["worst"][:2] == ["opening", 60], p
+	assert p["waiting"]["stutters"] == 0 and abs(p["waiting"]["missed"]) < 1e-9, p
+	page = paced_tables({"a": {"waiting": p["waiting"]}, "b": p})
+	assert page[1].startswith("b ") and "1 of 3" in page[1] and page[2].startswith("a ") and " 120.0 " in page[2], page
+	assert "QUIET_GODOT_PACED" in open(os.path.join(ROOT, "tools", "quiet_godot.m")).read()
 	print("census: self-test ok")
 	return 0
 
@@ -346,11 +417,11 @@ def main():
 			return 2
 		ids = asked
 	status = 0
-	close = "--close" in args
+	close, paced = "--close" in args, "--paced" in args
 	if "--read" not in args:
 		seconds = int(value("--seconds") or (CLOSE_SECONDS if close else SECONDS))
 		for eid in ids:
-			status = run(eid, seconds, value("--godot") or "godot", close) or status
+			status = run(eid, seconds, value("--godot") or "godot", close, paced) or status
 	if close:
 		kept = {eid: os.path.join(LOGS, "census_close_%s_governed_0_1.log" % eid) for eid in ids}
 		results = {eid: close_of(open(path).read()) for eid, path in kept.items() if os.path.exists(path)}
@@ -359,6 +430,15 @@ def main():
 			return 1
 		print("\n".join(close_tables(results)))
 		json.dump({"budget_ms": BUDGET_MS, "experiments": results}, open(os.path.join(ROOT, "build", "profile", "census_close.json"), "w"), indent=1)
+		return status
+	if paced:
+		kept = {eid: os.path.join(LOGS, "census_paced_%s_governed_0_1.log" % eid) for eid in ids}
+		results = {eid: paced_of(marks(open(path).read())) for eid, path in kept.items() if os.path.exists(path)}
+		if not results:
+			print("census: no logs kept")
+			return 1
+		print("\n".join(paced_tables(results)))
+		json.dump({"refresh_ms": BUDGET_MS, "experiments": results}, open(os.path.join(ROOT, "build", "profile", "census_paced.json"), "w"), indent=1)
 		return status
 	results = {eid: r for eid in ids for r in [read_kept(eid)] if r is not None}
 	if not results:
