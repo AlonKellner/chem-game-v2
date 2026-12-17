@@ -11,6 +11,31 @@
   - **A glass vessel in hand moves as the hand does.** It went by hops of a layout's pixel, three or four of the
     screen's on a bench seen close.
 
+## 0.552.1 (2026-12-16, Stage 551; a test reads a view it keeps)
+
+- `docs/TDD_551_A_VIEW_KEPT.md`. Main's sanitizers failed on a test of pouring by hand (`pour.6`, Stage 475) that read an
+  item of a view already gone. It takes a copy. Nothing of the game changes.
+
+## 0.552.0 (2026-12-16, Stage 552; the activity models behind one interface)
+
+- `docs/TDD_552_ACTIVITY_MODELS.md` (T-FND-6 part 1; GAME_SPEC §10 "One excess, its models"; R-PACK-3). The game is as it
+  was: every digest, session and record.
+  - The four models of how a mixture departs from an ideal one (Pitzer, Born, NRTL, Redlich and Kister) each have a file
+    of their own behind one interface. Another, estimated or a pack's, is a file and a row.
+  - One test holds every model of the list: its activities, heats and volumes are the derivatives of one energy.
+  - A step costs 0.5 to 0.8 % more.
+
+## 0.550.0 (2026-12-16, Stage 550; a close view at rest)
+
+- `docs/TDD_550_A_CLOSE_VIEW_AT_REST.md` (GAME_SPEC §12.3, §12.5, §18 O46; T-REN-ZOOM-12, R-GPU-5). The lab is as it was: every
+  digest, record and session; the picture is the same.
+  - **Every frame takes half a millisecond to a whole one less of the GPU, a close view at rest up to three**: Dumas's flask seen
+    six times closer 10.2 ms from 13.2, 3.5 from 4.9 at 2.4x; a person at work on the bench 1.7 to 2.4 from 2.3 to 3.2 (the
+    governor off).
+  - Each square of the screen says when anything seen there has changed, and a tile where nothing has is left alone by the
+    screen's, the corners' and the lean pass, until its turn for another batch of rays.
+  - The air's shimmer over a flame is drawn only where the wall behind it has an edge to move.
+
 ## 0.545.7 (2026-12-16, Stage 522; jars of mixed grain sizes, and three experiments on settling)
 
 - `docs/TDD_522_MIXED_SIZES.md` (GAME_SPEC §6 "Sizes settling", §13; T-SEP-12's last part; the user's ask).
