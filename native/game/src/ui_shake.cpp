@@ -2,6 +2,8 @@
 // steady shake by the keyboard's S; either is the lab's `shake` while it lasts.
 #include "ui_impl.hpp"
 
+#include "chem/math.hpp"
+
 #include <algorithm>
 #include <cmath>
 
@@ -160,7 +162,7 @@ auto Ui::Impl::shake_offset(int index) const -> float {
 		return 0.0f;
 	}
 	const double ease = std::clamp(std::min(shaking.key_since, shaking.key_left) / EASE_S, 0.0, 1.0), turn = 2.0 * 3.14159265358979323846 * KEY_PER_S;
-	const double way = std::sin(turn * shaking.key_since), over = index == drag ? way : 1.0 - std::cos(turn * shaking.key_since); // (from where it stands, up and back down to it)
+	const double way = chem::portable::sin(turn * shaking.key_since), over = index == drag ? way : 1.0 - chem::portable::cos(turn * shaking.key_since); // (from where it stands, up and back down to it)
 	return static_cast<float>(-100.0 * KEY_M_S / turn * over * ease * ease * (3.0 - 2.0 * ease)) * glass_px_per_cm();
 }
 

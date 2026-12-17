@@ -1402,7 +1402,7 @@ auto Lab::Impl::drops_into(const Item &x, ItemView &v) const -> void {
 		if (!found || std::min(in.light_m3, in.dense_m3) > std::min(of.light_m3, of.dense_m3)) {
 			of = std::move(in);
 			at = k;
-			found.emplace();
+			found = ItemView::Drops{};
 		}
 	}
 	if (!found) {
