@@ -182,10 +182,11 @@ auto Lab::Impl::set_burner(Item &x) -> void {
 
 // (Stage 538, GAME_SPEC §11 "Soot") its soot burns off where its wall is hot, in the room's air: the share of a ring's gone
 // a second (Edge::burnt), along the ring's face to the room (Stage 441). Less than a ten-millionth a second (a third of a
-// year) is none: a wall under some 350 C keeps its soot
+// year) is none: a wall under some 350 C keeps its soot. Said as it first goes in hours (some 490 C)
 auto Lab::Impl::burn_soot_off(Item &x) -> void {
-	constexpr double KEEPS_K = 600.0, LEAST_PER_S = 1e-7;
+	constexpr double KEEPS_K = 600.0, LEAST_PER_S = 1e-7, SAID_PER_S = 1e-4;
 	World &w = world();
+	double was = 0.0, now = 0.0; // (its fastest ring's)
 	for (size_t k = 0; k < x.rings.size(); ++k) {
 		double wall_k = 0.0;
 		w.temperature(x.rings[k], wall_k);
@@ -197,9 +198,17 @@ auto Lab::Impl::burn_soot_off(Item &x) -> void {
 			per_s = gas > 0.0 ? flame::soot_burnt_per_s(wall_k, 101325.0 * static_cast<double>(w.amount(air, chem::builtin::oxygen).quanta) / gas) : 0.0;
 			per_s = per_s >= LEAST_PER_S ? per_s : 0.0;
 		}
-		if (k < x.room_faces.size() && w.edges()[static_cast<size_t>(x.room_faces[k].index)].burnt != per_s) {
-			w.set_burnt(x.room_faces[k], per_s);
+		if (k < x.room_faces.size()) {
+			const double before = w.edges()[static_cast<size_t>(x.room_faces[k].index)].burnt;
+			was = std::max(was, before);
+			now = std::max(now, per_s);
+			if (before != per_s) {
+				w.set_burnt(x.room_faces[k], per_s);
+			}
 		}
+	}
+	if (now >= SAID_PER_S && was < SAID_PER_S) {
+		note(Notice::Event, x.id, "the soot burns off " + x.id + "'s hot wall");
 	}
 }
 

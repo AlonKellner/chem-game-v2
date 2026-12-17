@@ -9,9 +9,9 @@ of its coat, and the soot burns off along its faces to the room's air.
 | Phase | What | Status |
 |---|---|---|
 | 538.1 | The sources; how much soot the solved flames carry to a floor | done: 1 to 12 mg a minute under a floor (§4) |
-| 538.2 | The kernel: a flame's soot made of its gas's carbon, laid in a ring's cell (`Edge::soot`); burned off there | laid: done, its tests pass; burned off (`Edge::burnt`, §6): built, its tests run |
+| 538.2 | The kernel: a flame's soot made of its gas's carbon, laid in a ring's cell (`Edge::soot`); burned off there | laid: done, its tests pass; burned off (`Edge::burnt`, §6): done, its tests pass |
 | 538.3 | The lab: how much, and on which rings; a knob; what is said | done |
-| 538.4 | The picture: the coat's third kind, on a floor's underside too | built (§3): on the near face, its foot on the floor's ring; its tests pass; looked at on the GPU next |
+| 538.4 | The picture: the coat's third kind, on a floor's underside too | built (§3): on the near face, its foot on the floor's ring; its tests pass; pictures: `data/plays/soot.json` |
 | 538.5 | Records, docs, the look | the records wait for Stage 441 on main, to be made once |
 
 ## 1. The laws, and where each is from
@@ -114,6 +114,14 @@ the ring's soot gone a second, set by the lab from the ring's temperature and th
 (`flame::soot_burnt_per_s`, `Lab::Impl::burn_soot_off`). The kernel burns it by `C(s) + O2(g) -> CO2(g)`, a reaction with no
 rate of its own as the soot's making has none (`Simulation::burn_soot`): oxygen from the room at its temperature, carbon
 dioxide back at the wall's, the heat the wall's. Less than a ten-millionth a second, a wall under some 350 C, is none.
+It is said once as the fastest ring's goes in hours.
+
+BF2 (GAME_SPEC §18) holds each burning: no more than its share of what the wall held, gases alone across the face, every
+atom of the soot carried off. WD1 had refused it, as it should: a wall's face moved what it did not report.
+
+**An empty crucible** (30 mL, 20 g): 20 s of a yellow flame lay 0.21 mg; a blue one leaves 0.19 mg after a minute, 0.10
+after five, 0.082 after ten. What is left lies on the upper rings, too cool to burn it: a real crucible keeps a black rim too.
+Half a film is gone in 2.2 h at 500 C, in 4.4 min at 600 C (`test_soot.cpp`).
 
 Its limits: it burns in the room's air though a blue flame's burnt gas stands against it, which holds less oxygen (and
 hydroxyl, which burns soot too); the rate's law is carried on under 800 K, where none was measured; a vessel in an oven or

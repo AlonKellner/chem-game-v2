@@ -50,6 +50,17 @@ std::unique_ptr<lab::Lab> lit(double gas, double air) {
 	return l;
 }
 
+// the soot on each ring of the pot, mg, its base first
+std::vector<double> soot_rings(const lab::Lab &l) {
+	for (const lab::ItemView &i : l.view().items) {
+		if (i.id == "pot") {
+			return { i.soot_mg.begin(), i.soot_mg.end() };
+		}
+	}
+	FAIL("no pot");
+	return {};
+}
+
 // the soot on the pot's glass, mg
 double soot_mg(const lab::Lab &l) {
 	for (const lab::ItemView &i : l.view().items) {
@@ -177,6 +188,7 @@ TEST_CASE("soot: a blue flame burns the black off an empty crucible, its carbon 
 	must(*l, R"({"do": "valve", "burner": "burner", "to": 1})");
 	run(*l, 20.0);
 	const double black = soot_mg(*l);
+	const std::vector<double> rings = soot_rings(*l);
 	CHECK(black > 0.0);
 	must(*l, R"({"do": "collar", "burner": "burner", "to": 1})");
 	double was = black;
@@ -188,6 +200,15 @@ TEST_CASE("soot: a blue flame burns the black off an empty crucible, its carbon 
 		was = now;
 	}
 	CHECK(was < 0.5 * black);
+	// gone where it is hottest, kept where it is coolest: its rim stays black
+	const std::vector<double> kept = soot_rings(*l);
+	for (size_t k = 0; k < kept.size(); ++k) {
+		MESSAGE("ring " << k << ": " << kept[k] << " mg of " << rings[k]);
+	}
+	REQUIRE(rings.front() > 0.0);
+	REQUIRE(rings.back() > 0.0);
+	CHECK(kept.front() < 0.05 * rings.front());
+	CHECK(kept.back() > 0.5 * rings.back());
 	const auto &all = l->view().notices;
 	CHECK(std::count_if(all.begin(), all.end(), [](const lab::Notice &n) { return n.says.find("burns off") != std::string::npos; }) == 1);
 	// and its save goes on burning it the same

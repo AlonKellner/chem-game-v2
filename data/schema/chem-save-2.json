@@ -328,6 +328,9 @@
         "soot": {
           "type": "string"
         },
+        "burnt": {
+          "type": "string"
+        },
         "conduit": {
           "type": "array"
         },
