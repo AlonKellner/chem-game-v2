@@ -905,6 +905,7 @@ int64_t Simulation::settled_reach(CellId cell, const Reaction &reaction, bool fo
 			return Held::No;
 		}
 		const Settling settling = solver_.settle(table, trial, &meta);
+		reach_rounds_ += static_cast<uint64_t>(settling.solve.rounds);
 		if (!settling.solved) {
 			return Held::Unsolved;
 		}
