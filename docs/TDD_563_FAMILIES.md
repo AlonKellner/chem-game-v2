@@ -106,6 +106,10 @@ the user before a record is made again.
   (Stage 85). Hot potassium nitrate is more soluble than that, so it was never saturated there, and 2.5 g of water stood in it at
   574 °C. A salt and the water its ions hold now leave together, where the two together gain (GAME_SPEC §8, A solution dried out).
   Moving the edge out to 60 was tried instead: 0.8 g of water was held at 60 as it had been at 20.
+  First each extent was solved for and the solve's answer kept: it gave up on most, and silver nitrate, whose oxide comes out by a
+  trace each pass, kept 0.9 mL. The salt and its water are now written down with no solve, the cell at the edge before and after.
+- **X3 asked more than a film can give.** It allows "a quantum's rounding" past the range and took that for a part in a million:
+  a film of 16,490 quanta of water stood a part in 43,000 past it. It now allows a quantum of the liquid the cell holds.
 - **An edge for every pair was tried and taken out.** A fit read past its end goes wrong: magnesium sulfate's monohydrate reads a
   hundred-thousandth saturated at 100 mol/kg. With every pair's terms ended at I = 60, water's activity turned up again there, and
   white copper sulfate no longer dissolved: the stronger solution read the less saturated. With the salt and its last water leaving
@@ -127,6 +131,9 @@ the user before a record is made again.
 - **No solid yet, for want of a curve read at its source:** copper(II) chloride and nitrate; calcium's, magnesium's, strontium's, zinc's,
   cobalt's and iron(III)'s nitrates; iron(III), aluminium, zinc and lithium chlorides; sodium and potassium hydroxide; the
   ammonium phosphates. The anhydrous sulfates and chlorides of the metals were read in the NBS tables and are not added: nothing here needs them.
+- **The solver gives up on a trace of acid under much gas** (as before this stage): 4,000 or 40,000 quanta of water as 10 mol/kg
+  sulfuric acid, under 1.4e10 of air, "no rest in 64 rounds"; with a thousandth of the air, or a hundred times the film, it
+  settles in some 13 to 20. The step's own rounds answer there. Films that small are left out of the drying above.
 - **Calcium's hydroxo ion, CaOH⁺, is left out** (log K −12.7): limewater is listed without it.
 - **Chlorides 10 to 17 % off at their hot ends** (calcium, magnesium, strontium, cobalt).
 

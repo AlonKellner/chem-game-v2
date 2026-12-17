@@ -2140,10 +2140,11 @@ reaction may be given to the simulation at another law, the whole bench's, betwe
   past the range already (a quantum's rounding) is taken no further by any reaction, fast or rated (X3); what no
   solid of the tables can take stays at the edge.
   - **A salt that is more soluble hot than the edge** (Stage 563: potassium nitrate, 24 mol/kg at 100 °C) is never at its
-    saturation there, and its last solvent was held at any heat. Where nothing crystallizes by itself, the salt and the solvent
-    its ions hold at the edge leave together, if the two together gain: `A_crystal + n A_boiling > 0`, `n` the solvent a unit of
-    the salt holds there. The salt of the greatest gain is taken, of its extents from the whole down by quarters the
-    most after which the cell's solve leaves it at the edge still, or dry, its entropy risen. A dish of potassium nitrate solution
+    saturation there, and its last solvent was held at any heat. Where nothing crystallizes by itself (or a trace alone, to and
+    fro), the salt and the solvent its ions hold at the edge leave together, if the two together gain:
+    `A_crystal + n A_boiling > 0`, `n` the solvent a unit of the salt holds there. The salt of the greatest gain is taken, of
+    its extents from the whole down by quarters the most whose cell, at the edge still, has gained entropy; none where less
+    than 1/256 of the liquid would go with it, and none in a film the cell's gas outnumbers ten thousand to one. A dish of potassium nitrate solution
     on a burner is dry crystals; a real one melts at 334 °C, which is not in the tables.
 - **A crystal whose ion is taken as it comes** (Stage 256). A rated reaction's step ends where its affinity would
   pass zero; where the reaction makes a species the cell has none of, its affinity is boundless, and where one
@@ -9069,7 +9070,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | V4 | A tube's slugs fill it (Stage 95; `chem/invariants.hpp`): as a step ends, the volumes of a tube's cells come to the volume of its bore along its path, none below nought (a span that holds nothing is a void), each cell marked the tube's own | 1e-9 of the tube's volume | 95 |
 | X1 | A solid has particles exactly when it is there: count > 0 where its amount is > 0, 0 where it is 0; nothing else has particles | exact | 6 |
 | X2 | A cell that holds a dissolved species holds a liquid to hold it | exact | 6 |
-| X3 | (Stage 256) No step carries a solution past the activity model's range (§8): a cell's ionic strength after a step is within 20, or no further past it than before, to a part in a million (`chem/invariants.hpp`). It fires on a film's water halved as a step ends, and not on a film past the range before and after alike | 1e-6 relative | 256 |
+| X3 | (Stage 256) No step carries a solution past the activity model's range (§8): a cell's ionic strength after a step is within 20, or no further past it than before, to a part in a million or (Stage 563) one quantum of its liquid, whichever is more (`chem/invariants.hpp`). It fires on a film's water halved as a step ends, and not on a film past the range before and after alike | 1e-6 relative, or a quantum of the liquid | 256, 563 |
 | X4 | (Stage 509) A solid's sizes come to it: where it has classes there are two at least, the widest first, their counts its particles and what they hold its amount | exact; 1e-9 | 509 |
 | D1 | Batching invariance: N steps give the same digest however grouped into frames, and whether or not they are checked and traced | exact | 7 |
 | D2 | Save, load, continue equals the uninterrupted run: the demo saved after every command (Stage 69; at six points until then), those in the middle of a step among them, reproduces its record to the next command, every invariant held; (Stage 202) and a lab whose metal fizzes in acid, its bubbles stirring its surface, copied and loaded mid-run goes on as it does, digest for digest (until then the save dropped the stirring and a loaded lab's first step went slower) | exact | 8, 202 |

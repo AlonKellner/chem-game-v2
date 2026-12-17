@@ -1214,8 +1214,17 @@ Violations check_X3(const SpeciesTable &table, const StepTrace &trace) {
 		if (!(after > MOST_IONIC_STRENGTH * (1.0 + 1e-6))) {
 			continue;
 		}
+		// (Stage 563) a quantum's rounding is that of what the cell holds: a film of 16,490 quanta of water is known to a
+		// part in 16,490, not in a million
+		double liquid = 0.0;
+		for (size_t s = trace.after.cells[c].amount.first(); s < static_cast<size_t>(table.species_count()); s = trace.after.cells[c].amount.after(s)) {
+			if (table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Liquid) {
+				liquid += static_cast<double>(trace.after.cells[c].amount[s]);
+			}
+		}
+		const double rounding = std::max(1e-6, liquid > 0.0 ? 1.0 / liquid : 0.0);
 		const double before = ionic_strength(table, trace.before.cells[c]);
-		if (after > std::max(before, MOST_IONIC_STRENGTH) * (1.0 + 1e-6)) {
+		if (after > std::max(before, MOST_IONIC_STRENGTH) * (1.0 + rounding)) {
 			char buffer[200];
 			std::snprintf(buffer, sizeof buffer, "X3: step %lld: cell %lld's solution is carried past the activity model's range: ionic strength %.6g after, %.6g before (at most %.6g)",
 					static_cast<long long>(trace.step), static_cast<long long>(c), after, before, MOST_IONIC_STRENGTH);
