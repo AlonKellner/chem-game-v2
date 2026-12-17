@@ -7,7 +7,7 @@ Main's verification at 4d06e0805 (Stage 514) failed under the sanitizers: `verif
 |---|---|---|
 | 566.1 | The cause | done (§1) |
 | 566.2 | A long wait's clock sped up by keys | done (§2) |
-| 566.3 | Every experiment's keyboard play on the runners | |
+| 566.3 | Every experiment's keyboard play on the runners | done: all 87 pass (2026-12-17) |
 
 ## 1. The cause
 
@@ -30,3 +30,5 @@ than the level allows.
 |---|---|---|
 | `solubility` | 1,516 thousand million instructions, 146 s | 221, 24 s |
 | `ammine` | 802, 79 s | 643, 84 s on a busier machine |
+
+Under the sanitizers on GitHub's runners, where they passed 900 s: `solubility` 99 s, `ammine` 324 s.
