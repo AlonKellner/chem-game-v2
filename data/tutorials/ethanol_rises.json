@@ -1,0 +1,320 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §6 The solution's gradient, Volumes that mix, §13 ultracentrifuge, refractometer; Stage 558; docs/CURRICULUM.md, year 2) on data/benches/ethanol_rises.json: 20 % ethanol by mass spun ten days at 50000 rpm is stronger at the top than at the foot, for dissolved ethanol fills more room than its mass of the solution. Two drops on the refractometer say by how much: near 20 % its index rises 0.00073 a per cent here.",
+	"title": "Experiment: ethanol rises",
+	"bench": "../benches/ethanol_rises.json",
+	"steps": [
+		{
+			"part": "Ten days' spin",
+			"title": "Two tubes into the rotor",
+			"text": "Pick up tube A and click the ultracentrifuge; tube B the same way.",
+			"why": "Each holds 4.5 mL of water with 20 % ethanol by mass, a little stronger than port. The two mix in every proportion, and once mixed nobody has seen them part on a shelf. Which way would a strong enough field send the ethanol?",
+			"checks": [
+				{
+					"text": "tube A in its bucket",
+					"when": {
+						"item": "tube_a",
+						"place": "held"
+					}
+				},
+				{
+					"text": "tube B opposite it",
+					"when": {
+						"item": "tube_b",
+						"place": "held"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:tube_a",
+						"item:ultra"
+					]
+				},
+				{
+					"drag": [
+						"item:tube_b",
+						"item:ultra"
+					]
+				}
+			]
+		},
+		{
+			"title": "50 000 rpm",
+			"text": "Click the ultracentrifuge, shut its lid, leave its speed at 50000 rpm and its timer at continuous, and start it.",
+			"why": "Over 250 000 times gravity at the tube's foot. The tubes are nearly full, four centimetres deep: a difference has far to travel, so this run takes longer than the sugar's.",
+			"checks": [
+				{
+					"text": "its rotor turning",
+					"when": {
+						"item": "ultra",
+						"spinning": true
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:ultra"
+				},
+				{
+					"click": "lid:ultra"
+				},
+				{
+					"click": "spin:ultra"
+				}
+			]
+		},
+		{
+			"title": "Ten days",
+			"text": "Set the clock at the top to 10000x and wait ten days.",
+			"why": "A mole of ethanol weighs 46 g. Dissolved in water it fills some 55 cm³, room that 53 g of the solution would fill. It is lighter than what it pushes aside, so it goes inward, to the top, and the water outward: a balloon's rise, one molecule at a time.",
+			"checks": [
+				{
+					"text": "time runs at least 1000 times faster",
+					"when": {
+						"speed_at_least": 1000
+					}
+				},
+				{
+					"text": "ten days spun",
+					"wait": true,
+					"when": {
+						"step_s": 864000
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "speed:10000"
+				}
+			]
+		},
+		{
+			"title": "Stop it",
+			"text": "Click the ultracentrifuge and stop it, then set the clock to 60x and wait until it stands still.",
+			"why": "It brakes from 50 000 rpm gently, so that nothing stirs.",
+			"checks": [
+				{
+					"text": "the clock at 60x or slower",
+					"when": {
+						"not": {
+							"speed_at_least": 61
+						}
+					}
+				},
+				{
+					"text": "the rotor at rest",
+					"wait": true,
+					"when": {
+						"item": "ultra",
+						"spinning": false
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:ultra"
+				},
+				{
+					"click": "spin:ultra"
+				},
+				{
+					"click": "speed:60"
+				}
+			]
+		},
+		{
+			"part": "Two drops",
+			"title": "Out of the rotor",
+			"text": "Set the clock back to 1x. Open the lid and take both tubes out.",
+			"why": "The tube looks just as it did: both liquids are clear. Only an instrument tells the top from the foot.",
+			"checks": [
+				{
+					"text": "tube A on the bench",
+					"when": {
+						"item": "tube_a",
+						"place": "bench"
+					}
+				},
+				{
+					"text": "tube B on the bench",
+					"when": {
+						"item": "tube_b",
+						"place": "bench"
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "speed:1"
+				},
+				{
+					"click": "lid:ultra"
+				},
+				{
+					"click": "unload:ultra"
+				},
+				{
+					"click": "unload:ultra"
+				}
+			]
+		},
+		{
+			"title": "A drop from the top",
+			"text": "Pick up micropipette 1 and lower its tip into tube A until the mark beside it reads 40 mm, just under the surface. Click to draw there. (On the keyboard: over the tube, \".\" raises the tip and \",\" lowers it.)",
+			"why": "The top first, so that the tip stirs nothing you have still to draw.",
+			"checks": [
+				{
+					"text": "micropipette 1 filled",
+					"when": {
+						"quantity": {
+							"item": "micro1",
+							"what": "liquid_ml"
+						},
+						"compare": "above",
+						"value": 0.1
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:micro1",
+						"depth:tube_a:40"
+					]
+				}
+			]
+		},
+		{
+			"title": "Its index",
+			"text": "Pick up micropipette 1 and click the refractometer: three drops on its prism. Click the refractometer and record its index.",
+			"why": "Water reads 1.3330 and this liquid, before the run, 1.3478: ethanol raises the index, up to about 80 %.",
+			"checks": [
+				{
+					"text": "one index recorded",
+					"when": {
+						"item": "refractometer",
+						"recorded": "nd"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:micro1",
+						"item:refractometer"
+					]
+				},
+				{
+					"click": "item:refractometer"
+				},
+				{
+					"click": "record:refractometer:nd"
+				}
+			]
+		},
+		{
+			"title": "A drop from the foot",
+			"text": "Micropipette 2, its tip at 3 mm.",
+			"why": "A fresh pipette: a trace of the top's drop would spoil a difference as small as this.",
+			"checks": [
+				{
+					"text": "micropipette 2 filled",
+					"when": {
+						"quantity": {
+							"item": "micro2",
+							"what": "liquid_ml"
+						},
+						"compare": "above",
+						"value": 0.1
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:micro2",
+						"depth:tube_a:3"
+					]
+				}
+			]
+		},
+		{
+			"title": "Its index",
+			"text": "Click the refractometer and \"wipe prism\". Then pick up micropipette 2 and click the refractometer. Record its index.",
+			"why": "It is lower than at the top: less ethanol here.",
+			"checks": [
+				{
+					"text": "two indices recorded",
+					"when": {
+						"item": "refractometer",
+						"recorded": "nd",
+						"recorded_count": 2
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:refractometer"
+				},
+				{
+					"click": "wipe:refractometer"
+				},
+				{
+					"drag": [
+						"item:micro2",
+						"item:refractometer"
+					]
+				},
+				{
+					"click": "item:refractometer"
+				},
+				{
+					"click": "record:refractometer:nd"
+				}
+			]
+		}
+	],
+	"report": [
+		{
+			"label": "the top is stronger in ethanol than the foot by",
+			"unit": "% by mass",
+			"truth": "100 * (micro1.ethanol.g / (micro1.ethanol.g + micro1.water.g) - micro2.ethanol.g / (micro2.ethanol.g + micro2.water.g))",
+			"answer": "(first(refractometer.nd) - last(refractometer.nd)) / 0.00073",
+			"tolerance": 0.5,
+			"why": "Near 20 % the index rises 0.00073 for each per cent of ethanol by mass: the difference of the two indices over that. On a shelf, at 1 g, the same four centimetres would come to some two hundred thousand times less than at rest here."
+		},
+		{
+			"label": "the ethanol went to the top because",
+			"single": true,
+			"choices": [
+				{
+					"label": "dissolved, it fills more room than its own mass of the solution",
+					"truth": "1"
+				},
+				{
+					"label": "it evaporated and condensed at the top",
+					"truth": "0"
+				},
+				{
+					"label": "its molecules are lighter than the water's",
+					"truth": "0"
+				}
+			],
+			"why": "Its molecule is heavier than water's, 46 against 18. What counts is its mass less that of the solution it pushes aside, M (1 − v̄ρ): 46 − 53 = −7 g/mol, so the field sends it up. Sugar's is +127 g/mol, and it goes down."
+		}
+	],
+	"results": [
+		{
+			"label": "the last index",
+			"quantity": {
+				"item": "refractometer",
+				"what": "nd"
+			},
+			"show": [
+				"now"
+			]
+		}
+	]
+}

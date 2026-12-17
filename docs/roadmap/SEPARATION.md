@@ -298,6 +298,8 @@ layers:
   - Year 2, `spin_a_solution`: sucrose or CsCl spun for simulated weeks, fractionated, each fraction on the
     refractometer, ln c against r².
   - Year 2, `ethanol_rises`: the same with ethanol in water.
+  - Both are Stage 558 (`docs/TDD_558_SPUN_SOLUTIONS.md`): sucrose four days at 50,000 rpm, ethanol ten, drops drawn by
+    height in place of fractions.
 
 **T-SEP-9, the column drawn graded.**
 - **Bands** blend by the layers' profiles. A boundary between liquids that do not mix stays a step.

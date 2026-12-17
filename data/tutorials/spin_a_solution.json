@@ -1,0 +1,373 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §6 The solution's gradient, §13 ultracentrifuge, refractometer; Stage 558; docs/CURRICULUM.md, year 2) on data/benches/spin_a_solution.json: 2 mL of 4 % sucrose spun four days at 50000 rpm comes to rest in the field; three drops drawn at 15, 9 and 3 mm give ln (n - 1.3330) against the radius squared, a line of slope M (1 - v rho) w^2 / (2 R T). Sucrose: 342.3 g/mol.",
+	"title": "Experiment: weigh a sugar molecule",
+	"bench": "../benches/spin_a_solution.json",
+	"steps": [
+		{
+			"part": "Four days' spin",
+			"title": "Two tubes into the rotor",
+			"text": "Pick up tube A and click the ultracentrifuge; tube B the same way.",
+			"why": "Each holds 2 mL of sugar water, 4 % by mass, the same from top to foot. Left on the bench it would stay so for ever, as near as anyone could measure: gravity does pull sugar down, but over two centimetres it makes the foot only a hundred-thousandth part stronger than the top. Tube B is the balance.",
+			"checks": [
+				{
+					"text": "tube A in its bucket",
+					"when": {
+						"item": "tube_a",
+						"place": "held"
+					}
+				},
+				{
+					"text": "tube B opposite it",
+					"when": {
+						"item": "tube_b",
+						"place": "held"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:tube_a",
+						"item:ultra"
+					]
+				},
+				{
+					"drag": [
+						"item:tube_b",
+						"item:ultra"
+					]
+				}
+			]
+		},
+		{
+			"title": "96 hours at 50 000 rpm",
+			"text": "Click the ultracentrifuge, shut its lid, leave its speed at 50000 rpm, set 96 h, and start it.",
+			"why": "The tube's foot turns 9.6 cm from the axis: at 50 000 rpm that is over 250 000 times gravity.",
+			"checks": [
+				{
+					"text": "its rotor turning",
+					"when": {
+						"item": "ultra",
+						"spinning": true
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:ultra"
+				},
+				{
+					"click": "lid:ultra"
+				},
+				{
+					"click": "timer:ultra:+"
+				},
+				{
+					"click": "timer:ultra:+"
+				},
+				{
+					"click": "timer:ultra:+"
+				},
+				{
+					"click": "timer:ultra:+"
+				},
+				{
+					"click": "timer:ultra:+"
+				},
+				{
+					"click": "timer:ultra:+"
+				},
+				{
+					"click": "timer:ultra:+"
+				},
+				{
+					"click": "timer:ultra:+"
+				},
+				{
+					"click": "spin:ultra"
+				}
+			]
+		},
+		{
+			"title": "The sugar comes to rest",
+			"text": "Set the clock at the top to 10000x and wait until the rotor stands still again.",
+			"why": "The field drives the sugar outward; diffusion carries it back from where there is more to where there is less. After four days the two all but balance at every height. The sugar never falls out of the water: it stays dissolved, only stronger toward the foot.",
+			"checks": [
+				{
+					"text": "time runs at least 1000 times faster",
+					"when": {
+						"speed_at_least": 1000
+					}
+				},
+				{
+					"text": "the rotor at rest",
+					"wait": true,
+					"when": {
+						"item": "ultra",
+						"spinning": false
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "speed:10000"
+				}
+			]
+		},
+		{
+			"part": "Three drops",
+			"title": "Out of the rotor",
+			"text": "Set the clock back to 1x. Open the lid and take both tubes out.",
+			"why": "Out of the field nothing holds the gradient up, but diffusion needs days to even it out. You have plenty of time.",
+			"checks": [
+				{
+					"text": "tube A on the bench",
+					"when": {
+						"item": "tube_a",
+						"place": "bench"
+					}
+				},
+				{
+					"text": "tube B on the bench",
+					"when": {
+						"item": "tube_b",
+						"place": "bench"
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "speed:1"
+				},
+				{
+					"click": "lid:ultra"
+				},
+				{
+					"click": "unload:ultra"
+				},
+				{
+					"click": "unload:ultra"
+				}
+			]
+		},
+		{
+			"title": "A drop from near the top",
+			"text": "Pick up micropipette 1 and lower its tip into tube A until the mark beside it reads 15 mm. Click to draw there. (On the keyboard: over the tube, \".\" raises the tip and \",\" lowers it.)",
+			"why": "Start at the top: a tip that goes deep first would stir what lies above. At 15 mm over the tube's floor this liquid turned 8.025 cm from the axis.",
+			"checks": [
+				{
+					"text": "micropipette 1 filled",
+					"when": {
+						"quantity": {
+							"item": "micro1",
+							"what": "liquid_ml"
+						},
+						"compare": "above",
+						"value": 0.1
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:micro1",
+						"depth:tube_a:15"
+					]
+				}
+			]
+		},
+		{
+			"title": "Its index",
+			"text": "Pick up micropipette 1 and click the refractometer: three drops on its prism. Click the refractometer and record its index.",
+			"why": "Pure water reads 1.3330. What is over that is the sugar's, and for solutions as weak as these it grows evenly with the sugar.",
+			"checks": [
+				{
+					"text": "one index recorded",
+					"when": {
+						"item": "refractometer",
+						"recorded": "nd"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:micro1",
+						"item:refractometer"
+					]
+				},
+				{
+					"click": "item:refractometer"
+				},
+				{
+					"click": "record:refractometer:nd"
+				}
+			]
+		},
+		{
+			"title": "A drop from the middle",
+			"text": "Micropipette 2, its tip at 9 mm.",
+			"why": "Here the liquid turned 8.625 cm from the axis.",
+			"checks": [
+				{
+					"text": "micropipette 2 filled",
+					"when": {
+						"quantity": {
+							"item": "micro2",
+							"what": "liquid_ml"
+						},
+						"compare": "above",
+						"value": 0.1
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:micro2",
+						"depth:tube_a:9"
+					]
+				}
+			]
+		},
+		{
+			"title": "Its index",
+			"text": "Click the refractometer and \"wipe prism\". Then pick up micropipette 2 and click the refractometer. Record its index.",
+			"why": "Compare n − 1.3330 with the first drop's: about twice as much sugar, 6 mm further out.",
+			"checks": [
+				{
+					"text": "two indices recorded",
+					"when": {
+						"item": "refractometer",
+						"recorded": "nd",
+						"recorded_count": 2
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:refractometer"
+				},
+				{
+					"click": "wipe:refractometer"
+				},
+				{
+					"drag": [
+						"item:micro2",
+						"item:refractometer"
+					]
+				},
+				{
+					"click": "item:refractometer"
+				},
+				{
+					"click": "record:refractometer:nd"
+				}
+			]
+		},
+		{
+			"title": "A drop from the foot",
+			"text": "Micropipette 3, its tip at 3 mm.",
+			"why": "Here the liquid turned 9.225 cm from the axis.",
+			"checks": [
+				{
+					"text": "micropipette 3 filled",
+					"when": {
+						"quantity": {
+							"item": "micro3",
+							"what": "liquid_ml"
+						},
+						"compare": "above",
+						"value": 0.1
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:micro3",
+						"depth:tube_a:3"
+					]
+				}
+			]
+		},
+		{
+			"title": "Its index",
+			"text": "Wipe the prism again, put micropipette 3's drops on it and record the index.",
+			"why": "Twice as much again for the next 6 mm. The same factor for each even step of r² is the mark of a balance between a pull and diffusion: air thins with height on a mountain by the same law.",
+			"checks": [
+				{
+					"text": "three indices recorded",
+					"when": {
+						"item": "refractometer",
+						"recorded": "nd",
+						"recorded_count": 3
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:refractometer"
+				},
+				{
+					"click": "wipe:refractometer"
+				},
+				{
+					"drag": [
+						"item:micro3",
+						"item:refractometer"
+					]
+				},
+				{
+					"click": "item:refractometer"
+				},
+				{
+					"click": "record:refractometer:nd"
+				}
+			]
+		}
+	],
+	"report": [
+		{
+			"label": "sugar's molar mass",
+			"unit": "g/mol",
+			"truth": "342.3",
+			"answer": "2 * 8.314 * 293.15 * ln((last(refractometer.nd) - 1.3330) / (first(refractometer.nd) - 1.3330)) / (2.74156e7 * (1 - 0.620 * 1.014) * (0.09225 * 0.09225 - 0.08025 * 0.08025)) * 1000",
+			"tolerance": 0.08,
+			"relative": true,
+			"why": "At rest the logarithm of the concentration rises evenly with r²: its slope is M (1 − v̄ρ) ω² / (2 R T), with ω = 2π × 50 000 / 60 = 5236 rad/s, dissolved sugar's v̄ = 0.620 cm³/g and the solution's ρ = 1.014 g/cm³. So M = 2 R T ln((n₃ − 1.3330)/(n₁ − 1.3330)) / ((1 − v̄ρ) ω² (r₃² − r₁²)), with r in metres. A balance for a single molecule: 342.3 g/mol is C₁₂H₂₂O₁₁."
+		},
+		{
+			"label": "salt (58 g/mol, its ions counted together) spun in place of sugar would be",
+			"single": true,
+			"choices": [
+				{
+					"label": "stronger at the foot too, but by much less",
+					"truth": "1"
+				},
+				{
+					"label": "just as much stronger at the foot",
+					"truth": "0"
+				},
+				{
+					"label": "the same from top to foot",
+					"truth": "0"
+				}
+			],
+			"why": "Anything dissolved whose mass is more than its volume of the solution is drawn outward. The slope goes with M (1 − v̄ρ): for sodium chloride some 41 g/mol, shared between two ions that diffusion scatters apart, against sugar's 127."
+		}
+	],
+	"results": [
+		{
+			"label": "the last index",
+			"quantity": {
+				"item": "refractometer",
+				"what": "nd"
+			},
+			"show": [
+				"now"
+			]
+		}
+	]
+}
