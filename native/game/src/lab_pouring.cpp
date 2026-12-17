@@ -1088,6 +1088,8 @@ auto Lab::Impl::zoned(const Item &x, const Whole &all, bool rising, Set &s, Whol
 auto Lab::Impl::settle(Item &x, double gives, double keeps) -> double {
 	// (Stage 316, GAME_SPEC §6 A settling suspension) its sinking solids' zones; (Stage 485, Floating and banding) its
 	// rising ones' alike, mirrored. What is held up of both, of all its solids, is `suspended`
+	// (Stage 554) what has grown into one piece is not lifted, however its liquid turns
+	gives = block(x) ? 0.0 : gives;
 	const Whole all = whole_of(x);
 	const double every = solid_m3(all.state);
 	const Band down = band_of(x, all, false);
@@ -1967,6 +1969,73 @@ auto Lab::Impl::pack_strata(Item &x, const Whole &all) -> void {
 	}
 }
 
+auto Lab::Impl::block(const Item &x) -> bool {
+	return x.grown > 1.0 - flocs::constants().porosity;
+}
+
+double ItemView::heaps() const {
+	const double packing = flocs::constants().packing, most = 1.0 - flocs::constants().porosity;
+	return std::clamp((most - bed_share) / (most - packing), 0.0, 1.0);
+}
+
+auto Lab::Impl::came_out_m3(CellId cell) const -> double {
+	const StepFlows &flows = sim->flows();
+	if (cell.index < 0 || static_cast<size_t>(cell.index) >= flows.extent.size()) {
+		return 0.0;
+	}
+	double m3 = 0.0;
+	const SparseCounts &ran = flows.extent[static_cast<size_t>(cell.index)];
+	for (size_t r = ran.first(); r < ran.size(); r = ran.after(r)) {
+		const std::vector<Reaction> &rated = sim->rated(), &equilibria = sim->equilibria();
+		if (ran[r] == 0 || r >= rated.size() + equilibria.size()) {
+			continue;
+		}
+		double solid = 0.0; // m^3 a quantum of its extent
+		bool wet = false;
+		for (const Term &t : (r < rated.size() ? rated[r] : equilibria[r - rated.size()]).terms()) {
+			const SpeciesDef &def = table().species(t.species);
+			solid += def.phase == Phase::Solid && !def.wall ? static_cast<double>(t.nu) * MOL_PER_QUANTUM * def.molar_volume : 0.0;
+			wet = wet || def.phase == Phase::Aqueous || def.phase == Phase::Liquid;
+		}
+		m3 += wet ? solid * static_cast<double>(ran[r]) : 0.0;
+	}
+	return m3;
+}
+
+auto Lab::Impl::follow_grown() -> void {
+	const double packing = flocs::constants().packing;
+	for (Item &x : items) {
+		if (x.kind != Kind::Vessel || x.cell.index < 0) {
+			continue;
+		}
+		double came = came_out_m3(x.cell);
+		if (layered(x)) {
+			for (const std::vector<CellId> &chain : chains_of(x)) {
+				for (const CellId c : chain) {
+					came += came_out_m3(c);
+				}
+			}
+		}
+		if (!(came > 0.0) && !(x.grown > 0.0)) {
+			continue;
+		}
+		const double solids = solid_m3(x);
+		if (!(solids > 0.0)) {
+			x.grown = x.grown_m3 = 0.0;
+			continue;
+		}
+		// what was there before: as it lay, and what has arrived since a heap
+		const double grew = std::clamp(came, 0.0, solids), was = solids - grew;
+		const double bulk = x.grown > 0.0 ? std::min(was, x.grown_m3) / x.grown + std::max(was - x.grown_m3, 0.0) / packing : was / packing;
+		// what came out of its liquid: a heap as well while the bed has liquid over it, and no higher than its surface
+		const Fill stands = fill(x);
+		const double highest = std::max(bulk, stands.defined ? stands.condensed : 0.0);
+		const double share = std::min(solids / std::min(bulk + grew / packing, highest), 1.0);
+		x.grown = share > packing * (1.0 + 1e-6) ? share : 0.0;
+		x.grown_m3 = x.grown > 0.0 ? solids : 0.0;
+	}
+}
+
 auto Lab::Impl::runs_first(const Item &x) const -> std::vector<int64_t> {
 	// (Stage 482) its top stratum's solids, each in quanta, where its strata are of more than one solid (by species id)
 	if (x.strata.empty()) {
@@ -2044,7 +2113,7 @@ auto Lab::Impl::floored_of(const Item &x) const -> Floored {
 	const Graded graded = graded_of(x); // (Stage 508: a lump in a rotor's gradient by the gradient itself)
 	const auto by_gradient = [&](size_t s) { return s < graded.at.size() && graded.lump[s]; };
 	std::vector<double> needs(n, 0.0), deep(n + 1, 0.0);
-	const double packing = flocs::constants().packing;
+	const double packing = x.grown > 0.0 ? x.grown : flocs::constants().packing; // (Stage 554)
 	for (size_t k = 0; k < n; ++k) {
 		const CellState &state = state_of(k);
 		for (size_t s = state.amount.first(); s < state.amount.size() && s < out.m3.size(); s = state.amount.after(s)) {
@@ -3123,7 +3192,12 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g, double less_ml) c
 		return head > p.hold_cm;
 	};
 	const double condensed = held.condensed * 1e6, solid = solid_m3(x) * 1e6;
-	const double sediment = x.off_m3 > 0.0 ? sediment_m3(x, solid * 1e-6) * 1e6 : (1.0 - suspended(x)) * solid, mixture = std::max(condensed - sediment - less_ml, 0.0);
+	const double rests = x.off_m3 > 0.0 ? sediment_m3(x, solid * 1e-6) * 1e6 : (1.0 - suspended(x)) * solid;
+	// (Stage 554) where some of it grew in its pores, how it lies is the heap's of the same bulk, what is more of it solid
+	// counted in that heap's pores; what can run is what is there (`wet`)
+	const double packed = x.grown > 0.0 ? x.grown : contents::PACKING;
+	const double sediment = rests * (contents::PACKING / packed), mixture = std::max(condensed - sediment - less_ml, 0.0);
+	const double wet = x.grown > 0.0 ? std::max(condensed - rests - less_ml, 0.0) : mixture;
 	// what its liquid takes with it; (Stage 485) and what floats in the slice is part of what runs over the lip, its liquid
 	// the less
 	const auto carries = [&] {
@@ -3132,7 +3206,7 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g, double less_ml) c
 		p.carried_of = std::move(c.of);
 		p.carried_sizes = std::move(c.sizes);
 		if (!p.carried_of.empty()) {
-			const double solution = std::max(mixture - x.off_m3 * 1e6, liquid_m3(x) * 1e6);
+			const double solution = std::max(wet - x.off_m3 * 1e6, liquid_m3(x) * 1e6);
 			p.liquid = solution > 0.0 ? p.runs_ml_s / (1.0 + c.thick) * (liquid_m3(x) * 1e6 / solution) * 1e-6 : 0.0;
 		}
 	};
@@ -3164,20 +3238,21 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g, double less_ml) c
 	const contents::Lying l = contents::lying(g, p.turn, near_mixture, near_sediment, near_vortex, 1);
 	const double more = l.liquid && l.surface_area > 0.0 ? (mixture - near_mixture) / l.surface_area : 0.0; // cm, up
 	const double head = l.head + more;
-	p.head_cm = l.liquid ? head : 0.0;
+	p.head_cm = l.liquid && wet > 0.0 ? head : 0.0;
 	const double lip_holds = contents::below(g, p.turn, l.lip_level), brim = std::fabs(l.lip_x);
-	if (l.liquid && head > 0.0 && mixture > 0.0 && lets_go(head)) {
-		const double over = std::max(contents::below(g, p.turn, l.liquid_level) - lip_holds + (mixture - near_mixture), 0.0);
+	if (l.liquid && head > 0.0 && wet > 0.0 && lets_go(head)) {
+		const double over = std::clamp(contents::below(g, p.turn, l.liquid_level) - lip_holds + (mixture - near_mixture), 0.0, wet);
 		p.runs_ml_s = std::min(contents::over_brim(brim, p.turn, head), over / sim->step_seconds());
-		p.liquid = p.runs_ml_s * (liquid_m3(x) * 1e6 / mixture) * 1e-6; // (the drain's rate is of the liquid itself)
+		p.liquid = p.runs_ml_s * (liquid_m3(x) * 1e6 / wet) * 1e-6; // (the drain's rate is of the liquid itself)
 		carries(); // (Stage 316: the slice it takes from the top)
 	}
 	// (Stage 475, GAME_SPEC §13; the user, 2026-12-14: "they should pour last, after all liquid layers") the bed waits
 	// under its liquid while any runs over the lip (a film its tension holds there runs none)
-	if (l.solid && l.solid_head > 0.0 && !(p.liquid > 0.0 && !film_holds(x, p.runs_ml_s))) {
+	// (Stage 554: a block stays where it grew)
+	if (l.solid && l.solid_head > 0.0 && !block(x) && !(p.liquid > 0.0 && !film_holds(x, p.runs_ml_s))) {
 		p.solid_head_cm = l.solid_head;
 		const double over = std::max(contents::below(g, p.turn, l.solid_level) - lip_holds + (sediment - near_sediment) / contents::PACKING, 0.0);
-		p.solids = contents::PACKING * std::min(contents::over_brim(brim, p.turn, l.solid_head), over / sim->step_seconds()) * 1e-6;
+		p.solids = packed * std::min(contents::over_brim(brim, p.turn, l.solid_head), over / sim->step_seconds()) * 1e-6;
 	}
 	return p;
 }

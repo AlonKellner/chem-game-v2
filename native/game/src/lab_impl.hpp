@@ -408,6 +408,10 @@ struct Item : Air {
 	// (m^3 of its liquid's and their bulk under it, from its floor; 0: none) and its bed's share of its bulk (0: none yet).
 	// The rest of them are held up in its cloud, at one share between its bed's top and its cloud's, clear liquid over it
 	double lying_m3 = -1.0, cloud_m3 = 0.0, bed_share = 0.0;
+	// (Stage 554, GAME_SPEC §11 What grows in a bed's pores) the share of their bulk that what rests in it fills, where some
+	// of it grew in its pores: over a heap's packing, to 1 (0: a heap's, or a sludge's own); and the solids it was worked
+	// out for, m^3 (what is there over that arrived since, and lies as a heap)
+	double grown = 0.0, grown_m3 = 0.0;
 	// (Stage 316, GAME_SPEC §11 A precipitate's flocs) its fine grains' flocs, how wide (m; 0: none); what its solids are
 	// is read from it each step (not saved): their cohesive grains' mean diameter (m) and excess density (kg/m^3), those
 	// grains' share of their volume, and the rest's fall (m/s over all their volume)
@@ -1934,6 +1938,14 @@ struct Lab::Impl {
 	static double fresh_share(double fine, double grain_m, double floc_m);
 	// each stratum's packing over the step, and the bed's (their mean by bulk)
 	void pack_strata(Item &x, const Whole &all);
+	// (Stage 554, GAME_SPEC §11 What grows in a bed's pores) after the step: what came out of each vessel's liquid in it
+	// stacks as a heap up to the surface, and past that fills the pores it grew in (Item::grown)
+	void follow_grown();
+	// the solids a cell's reactions brought out of its liquid in the last step, net, m^3 (what dissolved or melted: less than
+	// nought)
+	double came_out_m3(chem::CellId cell) const;
+	// whether what rests in it has grown into one piece: more of its bulk solid than grains lying loose can fill
+	static bool block(const Item &x);
 	// what is held up of a solid (`s`, of a vessel's whole): its volume and its grains but what the strata hold of them, its
 	// grains' diameter
 	struct Held {

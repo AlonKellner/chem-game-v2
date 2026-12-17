@@ -221,6 +221,11 @@ struct ItemView {
 	double field = chem::STANDARD_GRAVITY, field_gradient = 0.0;
 	// (zone settling) the share of its bulk what lies in it fills (a sludge's; a heap's packing where none: 0.5)
 	double bed_share = 0.5;
+	// (Stage 554) what rests in it has grown into one piece: it neither pours nor slumps
+	bool block = false;
+	// how much of a heap's slope what rests in it keeps: all of it at a heap's packing, none once it is a block (what filled
+	// its pores did so to its liquid's surface, level)
+	double heaps() const;
 	// (Stage 473, GAME_SPEC §11 A sediment as strata) what lies, as it arrived, from its floor up: each its solids' volume
 	// (cm^3), where its pile's top stands along the level line across the vessel (-1 to 1: 0 its middle), its slope (0:
 	// level, a sludge), and whether it rained (spread over the floor) or fell at a point (a tip, or dry)

@@ -28,9 +28,13 @@ grow: what comes out after that goes into the pores. The bed's bulk stays, and t
 - **It stays.** Liquid drained off leaves the share as it was. What melts or dissolves takes its part of the bulk with it.
 - **Floating too.** Ice grows from the surface down, and by the same law.
 
-**When it is a block.** Loose grains fill at most 0.64 of their room (Scott and Kilgour 1969, spheres shaken down). Over
-that, they can only have grown into one another. So a bed over 0.64 is a block: it neither pours nor slumps. No number is
-made up, and no species is named. The source is read and its row verified before the number is used.
+**When it is a block.** Loose grains fill at most 0.63 of their room: the lab's own packed bed, 0.37 of it pores
+(`data/flocs.json`, GAME_SPEC §11; Scott and Kilgour 1969 measured 0.6366 for spheres shaken down, which agrees). Over
+that, they can only have grown into one another. So a bed over 0.63 is a block: it neither pours nor slumps. It is the
+number the lab already has, and no species is named.
+
+**Told from what is tipped in** by the step's own record of what each reaction did (`StepFlows::extent`): what a reaction
+took out of a liquid grew there, and whatever else arrived did not. No pour, tip or drop needs a hook of its own.
 
 ## 2. Scope
 

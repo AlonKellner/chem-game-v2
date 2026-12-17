@@ -62,13 +62,13 @@ constexpr double PACKING = 0.5; // how much of a heap is solid
 // (Stage 316, zone settling) how much bulkier than a heap of grains what lies in it is: a sludge of flocs, at its own share
 // (ItemView::bed_share), packing as it drains; to a thousandth in its log, so a sludge packing by a hair keeps its pixels
 double bulky(const lab::ItemView &v) {
-	return v.bed_share > 0.0 && v.bed_share < PACKING ? std::exp(std::round(1000.0 * std::log(PACKING / v.bed_share)) / 1000.0) : 1.0;
+	return v.bed_share > 0.0 && v.bed_share != PACKING ? std::exp(std::round(1000.0 * std::log(PACKING / v.bed_share)) / 1000.0) : 1.0;
 }
 // (Stage 316, the sixth look) the steepest what lies in it stands: a dry powder's angle of repose; a sludge of flocs none,
 // level across the floor, as it settled (rained onto the whole floor, and flowing: Kynch's bed, its top the bed's front,
 // the cloud resting on it). The lab's pour reads its solids as a heap's, as it reads their bulk (GAME_SPEC §20)
 double slope_of(const lab::ItemView &v) {
-	return bulky(v) > 1.0 ? 0.0 : REPOSE;
+	return bulky(v) > 1.0 ? 0.0 : REPOSE * v.heaps(); // (Stage 554: a bed whose pores filled, level)
 }
 constexpr float HEAP_HELD_PX = 1.0f / 64.0f; // (Stage 431) a heap's move under which it is drawn as it was
 constexpr double SURFACE_HELD_PX = 1.0 / 32.0; // (Stage 518) how far a carried vessel's surface may be drawn from where it was in it
@@ -686,7 +686,7 @@ SedimentLie sediment_lie(const glass::Vessel &vessel, const ItemView &v, double 
 	deposits.reserve(v.strata.size());
 	// (Stage 500, GAME_SPEC §11 Each deposit its own packing) each at its own bulk (as the heap that would fill it), a sludge
 	// level whatever it arrived as: a heap of grains stands while a sludge rises about it
-	const auto bulk_of = [](const ItemView::Stratum &s) { return s.share > 0.0 && s.share < PACKING ? s.cm3 * PACKING / s.share : s.cm3; };
+	const auto bulk_of = [](const ItemView::Stratum &s) { return s.share > 0.0 && s.share != PACKING ? s.cm3 * PACKING / s.share : s.cm3; };
 	for (const ItemView::Stratum &s : v.strata) {
 		deposits.push_back(contents::Deposit{ bulk_of(s), s.apex, s.level ? 0.0 : s.slope, s.rain || s.level });
 	}
@@ -1635,7 +1635,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				known_g += gr.g;
 			}
 			if (all && known_g >= solid_g * (1.0 - 1e-12) && volume > 0.0) {
-				const double phi = PACKING / bulky(v);
+				// (Stage 554) by its pores: what grew in them leaves the fewer faces, as many as its grains' at a heap's packing and
+				// none where none are left (clear: polycrystalline, one index through)
+				const double share = PACKING / bulky(v), phi = v.bed_share > PACKING ? PACKING * std::max(1.0 - share, 0.0) / (1.0 - PACKING) : share;
 				bed = bed_code(phi * wet / volume, phi * dry / volume);
 			}
 		}
@@ -2361,16 +2363,17 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// height over the floor; 0: none), the heap at its repose over it (its apex on the axis: every point lands there)
 				const double whole_ml = at_rest / PACKING;
 				const SedimentLie upright = made ? sediment_lie(*made, v, at_rest, slope_of(v)) : SedimentLie{ slope_of(v), 0.0, 0.0, {}, {} };
-				const bool flat = upright.slope <= 0.0;
+				const double repose = REPOSE * v.heaps(); // (Stage 554: less of a heap as its pores fill, none once a block)
+				const bool flat = upright.slope <= 0.0 || !(repose > 0.0);
 				const double level_ml = flat ? 0.0 : whole_ml * std::clamp(upright.level_cm3 / at_rest, 0.0, 1.0);
 				const double level_cm = level_ml > 0.0 ? (made ? made->level(level_ml) - made->floor : level_ml / floor_cm2) : 0.0;
 				const double heap_ml = whole_ml - level_ml;
 				const double r_wall = made ? made->radius_inside(made->floor + std::max(0.25 * made->height, level_cm)) : d_cm / 2.0;
-				double r_base = std::cbrt(3.0 * heap_ml / (PI * REPOSE));
+				double r_base = std::cbrt(3.0 * heap_ml / (PI * repose));
 				if (r_base > r_wall) {
-					r_base = (heap_ml / (2.0 * PI * REPOSE) + r_wall * r_wall * r_wall / 3.0) * 2.0 / (r_wall * r_wall);
+					r_base = (heap_ml / (2.0 * PI * repose) + r_wall * r_wall * r_wall / 3.0) * 2.0 / (r_wall * r_wall);
 				}
-				const double height_cm = flat ? (made ? made->level(whole_ml) - made->floor : whole_ml / floor_cm2) : level_cm + r_base * REPOSE;
+				const double height_cm = flat ? (made ? made->level(whole_ml) - made->floor : whole_ml / floor_cm2) : level_cm + r_base * repose;
 				// (Stage 347) drawn to a 1,024th of a pixel, as what lies in a vessel is drawn to a grain (Stage 33): a heap that
 				// grows by a hair at every step of the lab (a seed crystal) had every pixel whose rays pass it traced again at
 				// every step. (A 64th, the vessel's grain, moved pixels of the study's plays: this one moves none.)
