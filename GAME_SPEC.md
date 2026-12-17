@@ -1609,7 +1609,16 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
     Stokes and Einstein's for a sphere of its molar volume in the two layers' mean viscosity, and no further than
     half the way to equal. Between layers that mix this is Fick's law on mole fractions; across a boundary the
     liquid on the other side fills to its saturation and no further (water in dodecane: six parts in ten thousand).
-    Dissolved species do not cross a boundary (their partition between two liquids, iodine's extraction, is Open).
+    Dissolved species do not cross a boundary, but for one kind:
+  - **Across a boundary** (Stage 572; `docs/TDD_572_EXTRACTION.md`; the user's choice: iodine shared by measured solubilities). Where
+    one dissolved species and one liquid are one substance by an equilibrium, `X(aq) -> Y(l)` (iodine: `I2(aq) -> I2(l)`), Y
+    crosses a boundary as a liquid does, whichever of the two each layer holds it as: its activity in a layer K a_X where the
+    layer's water holds X (K the reaction's at the gap's temperature), Y's own among its liquids where that is the more; what the
+    layer holds of it per unit of that activity, its water's kilograms over K γ_X and its liquid's moles over γ_Y, summed; the
+    flow D A / dz times the poorer side's concentration per unit activity times the difference, no further than half the way. The
+    form the giving side holds more of crosses (X from a water, Y from an oil), and each layer's own equilibrium makes the other.
+    Shaken, the two liquids are one cell and share it at once (§10). Other dissolved species, ions among them, stay in their
+    water (a salt's partition into an oil, and an ion's that needs a partner to keep the charge, are Open).
   - **Drops** (Stage 560; `docs/TDD_560_DROPS_THAT_PART.md`; the user's choice: shake and part). Shaken, or stirred hard
     enough, two liquids that do not mix are one cloudy layer, the lesser volume in drops in the other, and they part in time.
     - *The state* is the column's, on its top: the drops' size `drop` (Sauter's mean, m; nought: none, the liquids part at
@@ -2707,7 +2716,10 @@ outside is within the other's inside at every height.
 n_liquid + ln γ_i`, `ln γ_i` by Renon and Prausnitz's NRTL over the liquids' mole fractions (solutes not counted): for
 each pair the table lists (`liquids.json` `pairs`), `τ_ab`, `τ_ba` and `α`, held at every temperature, so `G^E/RT` is a
 function of composition alone: the excess is entropic, the energy the species table's, the entropy `−R Σ n ln(x γ)`
-(a heat of mixing is Open; Pitzer's heat of dilution is built, Stage 341). A pair not listed mixes ideally. A pair that separates where
+(a heat of mixing is Open; Pitzer's heat of dilution is built, Stage 341). A pair not listed mixes ideally. A solid that is a
+liquid's own dissolves in a mixture of liquids as it would melt into its own (Stage 572): its freezing's affinity reads the
+liquid's activity among them, so it goes in until `x γ` is the solid's activity as that liquid (iodine, its liquid `iodine_l`
+held under its melting point: 0.2678 ideal, x 0.00918 in cyclohexane at 25 °C, by the pair's γ). A pair that separates where
 it meets (`splits`: water and cyclohexane) is "Liquids that do not mix", above (Stage 99; until then it mixed ideally:
 one liquid holding both would stand at activities far above 1). Each pair is fitted to measured isobaric vapour-liquid
 equilibria with the game's own vapour pressures; the vapours' rows are calibrated to measured vapour pressures (the
