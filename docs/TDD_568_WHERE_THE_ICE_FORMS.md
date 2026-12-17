@@ -12,7 +12,7 @@ views of `make census CLOSE=1` (a tutorial played by a person, then its busiest 
 | 568.4 | A vortex that creeps | Built (§2) |
 | 568.5 | Rays that part go on too | Built (§2) |
 | 568.6 | The frost Stage 441 puts on the cold beaker | Built (§2) |
-| 568.7 | Timed | Pending (§3) |
+| 568.7 | Timed | Done (§3) |
 | 568.8 | The user's look | Pending |
 
 ## 1. What is traced again, and why
@@ -55,7 +55,26 @@ flask from 14.9 to 11.8, the mountain from 20.9 to 17.1, boiling_point from 40.9
 
 ## 3. Measured
 
-TIMES_HERE
+**A frame as a player has it**, the governor on, held: the mean, the worst, and how many of 96 frames took over 8.33 ms. Two turns of each tree, this one and
+main at 732e99b90 (Stage 441 in both), turn about.
+
+| At 6x | main | this stage |
+|---|---|---|
+| freezing_point | 38.1 and 38.0 ms, worst 41 and 41, 96 and 96 over | 14.7 and 14.7 ms, worst 22 and 22, 81 and 81 over |
+| mountain | 19.6 and 19.8, worst 29 and 30, 96 and 96 over | 8.1 and 8.1, worst 14 and 14, 41 and 40 over |
+| boiling_point | 18.1 and 17.7, worst 23 and 22, 96 and 96 over | 8.3 and 8.1, worst 13 and 12, 42 and 30 over |
+| mixtures | 14.8 and 15.2, worst 26 and 27, 84 and 84 over | 11.4 and 11.8, worst 22 and 22, 75 and 76 over |
+| fizz | 11.6 and 11.6, worst 18 and 18, 72 and 72 over | 8.5 and 8.5, worst 14 and 14, 49 and 48 over |
+| charles | 11.1 and 10.8, worst 26 and 26, 89 and 84 over | 7.4 and 7.4, worst 21 and 21, 25 and 23 over |
+| divider | 7.2 and 7.3, worst 8 and 9 | 7.2 and 7.4, worst 9 and 9 |
+
+At 2.4x the mountain goes from 18.0 and 17.8 ms to 9.2 and 9.3, boiling_point from 10.2 and 10.3 to 8.8 and 7.6, fizz from 8.7 and 8.7 to 6.0 and 5.9, the
+mixtures from 9.5 and 9.6 to 7.8 and 7.9. Charles's flask (5.5 and 8.2 to 5.2 and 5.1) and the divider (7.8 and 7.8 to 5.1 and 7.6) have turns as far
+apart as the trees are. freezing_point is as it was (6.7).
+
+What steams had Stage 441's cost too: a mist on the glass is read as a frost is.
+
+PICTURES_HERE
 
 ## 4. Tests
 
@@ -75,4 +94,8 @@ and on a surface past its hold.
 
 ## 5. What stays open
 
-OPEN_HERE
+- **freezing_point** at 6x takes 14.7 ms. Its full pass spends 0.29 us a pixel on some 33,000 pixels a frame, as rays through the whole vessel are traced again over
+  eight frames: at each 17th frame for the frost, and about every tenth when the vortex's depth jumps by some 3 px. Stage 567 (what nears a balance) may
+  end the second.
+- A growing frost's move could be taken up by tiles in turns, as a slight move of an index is (`O49`).
+- **mixtures** at 6x: 11.6 ms, its worst frames 22. **charles**: its worst 21.

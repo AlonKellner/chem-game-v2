@@ -4,7 +4,8 @@
 
 - `docs/TDD_568_WHERE_THE_ICE_FORMS.md` (GAME_SPEC §12.3, §18 O43, O48; T-REN-ZOOM-15, R-GPU-5). The lab is as it was: every digest,
   record and session.
-  - CHANGELOG_TIMES
+  - **What freezes or steams takes less of the GPU seen close**: at 6x the freezing mixture 14.7 ms a frame from 38, a flask at the boil 8.1 from 19.7,
+    boiling_point 8.2 from 17.9, fizz 8.5 from 11.6, Charles's flask 7.4 from 11.
   - Ice forming at one height of a bath, or a precipitate settling, has only what is seen at that height coloured again.
   - A growing frost is drawn anew when the light through it has changed enough to tell, all its rings together.
   - A stirred liquid whose level creeps has the rays through its surface traced again each quarter of a pixel, not each 16th.
