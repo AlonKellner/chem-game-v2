@@ -133,6 +133,11 @@ each (the gas begins to come), and what it loses follows the level of the rays' 
 refreshes where the picture was at the full level, none at level 0 or 2. The old governor lost 11 there too in the one of its
 two fizz runs that met it at the full level (§6).
 
+Run as fast as they come, the bench's plays (`cost`, `tubes`) and the close views (`zoom`, six turns each) keep their times:
+frames over 12.5 ms as rare at every mark. Held at 6x the budget is let higher, a mean frame of 7.0 ms from 5.6, three
+refreshes lost in the hold's 70 frames from one or two. At 1.6x and 2.4x a hold is 7 or 9 ms by the level of detail it
+began at, under either governor.
+
 A first form of rule 1 counted how far the display was behind and let a run of frames of 9 to 10 ms stand for fifteen; acting
 missed 3 % in fizz and 1.3 in hardness by it. It is not kept.
 
