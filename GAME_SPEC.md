@@ -5839,6 +5839,12 @@ the calorimeter's).
   slider, rigged, followed by a controller). The tip's bore is the one that gives its standard's delivery time
   (the burette's scale in 80 s, ISO 385's 60–100; the pipette's volume in 35 s, ISO 648's 25–50). A pipette has no
   stopcock: it delivers as it stands. `detach` lifts it off, holding what is left.
+  - **Its mouth shut** (Stage 569; `docs/TDD_569_SEPARATING_FUNNEL.md`): it may stand over a vessel with a stopper in. Its liquid is then
+    driven by its head and by its gas's pressure over the room's, `sqrt(2 (g h + (p - p_room) / rho))`, and held up where they are
+    level or under: as it leaves, its gas has more room and its pressure falls. No step takes it past that level.
+  - **A separating funnel** (250 mL, ISO 4800's pear): a cone tangent to a sphere, its stopcock under the cone, a stem under that,
+    dry; its liquid's head is over its stopcock. Two liquids that do not mix run off one after the other, the heavier first (an
+    outlet draws from the lowest layer, §6). With its stopper in and its tap shut it is shaken by hand as any shut vessel is (below).
 - **`fill {item, from}`, to the mark**: a pipette draws, a volumetric flask is made up, from a vessel's liquid with
   what is dissolved in it, until its own liquid stands at its mark; refused past it, from too little, or while it
   stands on something.
