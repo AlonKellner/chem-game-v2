@@ -121,7 +121,12 @@ inline constexpr int GRID_BASE = HEADER_VECS + MAX_BODIES * BODY_VECS;
 inline constexpr int STOOD_BASE = GRID_BASE + GRID_COLS * GRID_ROWS * GRID_VECS;
 inline constexpr int STOOD_VECS = 3, MOVED_COLS = 12, MOVED_ROWS = 8;
 inline constexpr double FRONT_DEEP = 0.3, MOVED_OFF = 400.0;
-inline constexpr int SIZE_VECS = STOOD_BASE + STOOD_VECS + MAX_BODIES / 4 + MAX_BODIES / 4;
+// (Stage 550, GAME_SPEC §12.3 "A tile at rest") Last, what the squares say of themselves: two numbers a square, two
+// squares a vec4, that change whenever anything a pixel there reads of the scene to find what it looks through does
+// (path_of): its bodies as they stand, what is in them, the wall, the view; not a temperature that shows in no light
+// the pass reads, nor the air's shimmer. Both 0: not said (a scene laid out by no compose), and no tile there rests.
+inline constexpr int SQUARES_BASE = STOOD_BASE + STOOD_VECS + MAX_BODIES / 4 + MAX_BODIES / 4;
+inline constexpr int SIZE_VECS = SQUARES_BASE + GRID_COLS * GRID_ROWS / 2;
 // within a body; REFRACT: its glass's thickness (cm), its layer (0: the bench's; each one more a gap nearer
 // the eye), its floor's thickness (cm: glass all through, which what it holds rests on), whether it refracts.
 // Its vec4 6 (Stage 45; until Stage 35 where a body's refraction map lay): a vessel's boiling's bubbles, its steam
@@ -336,6 +341,7 @@ struct OpticsScene {
 	// (Stage 549) what the screen's open panels hide of the pass (left, top, right, bottom each): stepped by none of a
 	// host's passes, read by none of its exposure's meter (optics_leave_out); made anew with each scene composed
 	std::vector<float> covers;
+	uint64_t squares_revision = 0; // (Stage 550) moves when what any square says of itself does (optics_squares)
 	// each body's glassware, if it is made as one (GAME_SPEC §12.3, Stage 24): its whole shape, which the truth
 	// traces (null: a cylinder, a prism, a ball, a thing of the lab)
 	std::vector<const glass::Vessel *> vessels;
@@ -376,6 +382,7 @@ struct OpticsScene {
 	std::vector<float> images;
 	uint64_t images_revision = 0;
 	uint64_t images_key = 0;
+	uint64_t images_told = 0, images_told_at = 0; // (Stage 550) the images' signature by what they hold, and the revision it was made at
 	std::vector<float> image_weights;
 	// how many records the sensor displays' pixels have in the pool (Stage 46: RELAY_RECORD vec4s each)
 	int relay_pool = 0;
@@ -1053,6 +1060,14 @@ public:
 		turns_unforeseen_ = unforeseen;
 	}
 	int64_t idled() const { return idled_; } // the steps the last frame did not take
+	// (Stage 550) Whether a pixel found with nothing to do is looked at again only once what its tile's squares say of
+	// themselves has changed, or its turn has come, as the GPU's passes (a tile at rest): the same frames, value for value
+	// (O46, by check_O41). `blind`: its self-test, the squares not asked.
+	void rest(bool on, bool blind = false) {
+		rest_ = on;
+		rest_blind_ = blind;
+	}
+	int64_t rested() const { return rested_; } // the pixels the last frame did not look at
 	int64_t changed() const { return static_cast<int64_t>(changed_); } // the pixels that had changed so, the last frame
 	int64_t waiting() const { return waiting_; } // of them, those left waiting
 	// the count kept of the changed from frame to frame, the next frame's stride by it (the most of a frame's and seven
@@ -1089,6 +1104,8 @@ private:
 	bool fresh_ = false, stale_ = false;
 	bool idle_ = false, idle_blind_ = false, turns_ = false, turns_blind_ = false; // (Stage 495)
 	bool turns_unforeseen_ = false; // (Stage 534)
+	bool rest_ = false, rest_blind_ = false; // (Stage 550)
+	int64_t rested_ = 0;
 	double changed_ = 0.0;
 	int64_t changed_kept_ = 0;
 	int64_t idled_ = 0, waiting_ = 0;
@@ -1131,6 +1148,18 @@ int optics_colour_stride_most();
 // through the same scenes as frames with every step taken (`whole`), are those frames, pixel for pixel and value for
 // value: history, estimate, what is asked, what is shown. "" when it holds.
 std::string check_O41(const OpticsFrames &whole, const OpticsFrames &idle, const OpticsScene &scene, int x0, int y0, int x1, int y1, int step);
+// (Stage 550) What each square of the screen's grid says of itself (optics_layout::SQUARES_BASE), written into the scene's
+// table from what it holds: the composing's last, and a test's that changed a table by hand.
+void optics_squares(OpticsScene &scene);
+// O46, what a square says covers what is read there (GAME_SPEC §18, Stage 550): every `step`-th pixel of the screen whose
+// tile's squares say in `now` what they said in `before` looks through the same in both: its key, what covers it, what
+// bends it, whose display it is. `same`: how many said the same (a check of none checked nothing). "" when it holds.
+std::string check_O46(const OpticsScene &before, const OpticsScene &now, int step, int64_t *same = nullptr);
+// (Stage 550) The most the air's shimmer bends a line of sight by, on the wall (pixels), and whether the wall about pixel
+// (x, y)'s tile shows one light for as far as that, over the rows about the pixel: bare, it shows the same however the air
+// moves, and a host's screen pass does not draw it again for that.
+double optics_shimmer_most(const OpticsScene &scene);
+bool optics_wall_even(const OpticsScene &scene, int x, int y);
 // O42, what waits its turn is coloured in time and within the budget (GAME_SPEC §18, Stage 495): after a frame of
 // `frames` (its turns on), no pixel has waited optics_colour_stride_most() frames; and the pixels coloured again
 // (changed less waiting) are within half as much again of the budget's room and an eighth of the changed that the stride

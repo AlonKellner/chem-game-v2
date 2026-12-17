@@ -60,12 +60,12 @@ struct Reader {
 
 } // namespace detail
 
-inline constexpr uint64_t MAGIC = 0x4365637332656863ull; // "chem2sceC" (Stage 549: what the open panels hide; Stage 518: the looks its records stand by; Stage 496: the sets whose colours are held; Stage 431: the bodies that drew a heap; Stage 314's span; Stage 233's phase; Stage 244: each body's slot; Stage 61's wall behind glass; Stage 294: the screen's own wall; Stage 333: the wall past the screen)
+inline constexpr uint64_t MAGIC = 0x4465637332656863ull; // "chem2sceD" (Stage 550: the squares' revision; Stage 549: what the open panels hide; Stage 518: the looks its records stand by; Stage 496: the sets whose colours are held; Stage 431: the bodies that drew a heap; Stage 314's span; Stage 233's phase; Stage 244: each body's slot; Stage 61's wall behind glass; Stage 294: the screen's own wall; Stage 333: the wall past the screen)
 
 // (lab::OpticsScene's size where this was written: a member added there changes it, and this asks for it here)
 template <size_t N>
 struct SceneSize {
-	static_assert(N == 856, "lab::OpticsScene has changed: write and read its new members here, then set its size");
+	static_assert(N == 864, "lab::OpticsScene has changed: write and read its new members here, then set its size");
 };
 inline constexpr SceneSize<sizeof(lab::OpticsScene)> scene_size{};
 
@@ -108,6 +108,7 @@ inline std::string write(const lab::OpticsScene &s) {
 	put(out, s.rectangle_bodies);
 	put(out, s.rectangle_groups); // (Stage 114)
 	put(out, s.covers); // (Stage 549)
+	put(out, s.squares_revision); // (Stage 550)
 	put(out, static_cast<uint64_t>(s.vessels.size()));
 	for (const lab::glass::Vessel *v : s.vessels) {
 		const std::string kind = v != nullptr ? v->kind : std::string();
@@ -138,6 +139,8 @@ inline std::string write(const lab::OpticsScene &s) {
 	put(out, s.images);
 	put(out, s.images_revision);
 	put(out, s.images_key);
+	put(out, s.images_told);
+	put(out, s.images_told_at); // (Stage 550)
 	put(out, s.image_weights);
 	put(out, s.relay_pool);
 	put(out, s.groups); // (Stage 114)
@@ -200,6 +203,7 @@ inline bool read(const std::string &in, lab::OpticsScene &s) {
 	r.get(s.rectangle_bodies);
 	r.get(s.rectangle_groups); // (Stage 114)
 	r.get(s.covers); // (Stage 549)
+	r.get(s.squares_revision); // (Stage 550)
 	uint64_t vessels = 0;
 	r.get(vessels);
 	s.vessels.clear();
@@ -246,6 +250,8 @@ inline bool read(const std::string &in, lab::OpticsScene &s) {
 	r.get(s.images);
 	r.get(s.images_revision);
 	r.get(s.images_key);
+	r.get(s.images_told);
+	r.get(s.images_told_at); // (Stage 550)
 	r.get(s.image_weights);
 	r.get(s.relay_pool);
 	r.get(s.groups); // (Stage 114)

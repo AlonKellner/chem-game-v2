@@ -220,6 +220,11 @@ private:
 	static_assert(JOBS_MOST >= CG_OPTICS_RAY_POINTS, "a parts' list has room for the rays' budget (Stage 287)");
 	godot::RID left_;
 	godot::RID jobs_; // (Stage 221)
+	godot::RID rest_; // (Stage 550) what the screen's pass found of each tile (GAME_SPEC §12.3 "A tile at rest")
+	uint64_t squares_now_ = 0, squares_asked_ = 0; // what the scene's squares say: as uploaded, at the last frame (0: none)
+	int32_t limits_asked_ = -1;
+	float lift_asked_ = -1.0f;
+	void rest_forget();
 	godot::RID state_[4];
 	godot::RID bubbles_[2]; // (Stage 233) a pixel's bubbles as two colours: anim and tap (PixelState)
 	godot::RID shown_;
