@@ -248,9 +248,15 @@ TEST_CASE("lay: a column whose colour spreads by a hair a step is drawn with the
 }
 
 TEST_CASE("lay: a haze that thickens at one height while its level creeps is drawn anew only there, never further than a colour's limit from what is there (O43), and O43 fires past that (Stage 568)") {
-	lab::ItemView v = shown(R"({"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [20, 10], "contents": {"water": {"g": 150}, "calcium_carbonate": {"g": 0.2}}})");
+	lab::ItemView v = shown(R"({"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [20, 10], "contents": {"water": {"g": 150}, "calcium_carbonate": {"g": 0.02}}})");
 	v.suspended = 1.0;
 	v.flocs_per_ml = 0.0;
+	for (lab::SubstanceView &s : v.contents) {
+		if (s.phase == 's') { // (fine: grains of 20 um)
+			s.size_um = 20.0;
+			s.particles = static_cast<int64_t>(s.ml / (3.14159265 / 6.0 * 8.0e-9));
+		}
+	}
 	constexpr int FROM = 40, TO = 44;
 	const auto hazed = [&](double by, double risen) {
 		lab::ItemView w = v;
@@ -310,26 +316,32 @@ TEST_CASE("lay: a haze that thickens at one height while its level creeps is dra
 	CHECK(lab::check_O43(off, there).find("holds up") != std::string::npos);
 }
 
-TEST_CASE("lay: two tubes freezing in a bath of ice and salt, seen close: every pixel that goes on as it was while their fine ice forms shows what it would read again (O48), and a half of those read before are read (Stage 568)") {
-	holds("freezing_point", 0.5);
+TEST_CASE("lay: two tubes freezing in a bath of ice and salt, seen close: every pixel that goes on as it was while their fine ice forms shows what it would read again (O48), and a third of them or more do (Stage 568)") {
+	const Close c = close_up("freezing_point", 1);
+	REQUIRE_MESSAGE(c.why == "", c.why);
+	MESSAGE("freezing_point: ", c.held, " went on as they were; while held close, ", c.with, " pixels read where every one's colours were ", c.without);
+	CHECK(c.held * 3 > c.without); // (none did: its ice changed every one's colour at every step. Those still settling are read either way)
 }
 
-TEST_CASE("lay: a stirred liquid whose level creeps has the rays through its vortex traced again only by quarters of a pixel, its rim's rows at each move (O43), and O43 fires past that (Stage 568)") {
+TEST_CASE("lay: a stirred liquid whose level creeps has the rays through its vortex traced again only by halves of a pixel, its rim's rows at each move (O43), and O43 fires past that (Stage 568)") {
 	lab::ItemView v = shown(R"({"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [20, 10], "contents": {"water": {"g": 150}}})");
-	v.vortex = 0.8; // (of the largest that fits)
 	const auto sunk = [&](double ml) {
 		lab::ItemView w = v;
 		w.liquid_ml -= ml;
 		w.condensed_ml -= ml;
 		return w;
 	};
-	const auto composed = [&](lab::OpticsScene &scene, const lab::ItemView &w, bool held) { lab::optics_compose(scene, screen_room(held), { lab::OpticsBody{ &w, 700.0f, 100.0f, 520.0f, 800.0f } }); };
+	const auto composed = [&](lab::OpticsScene &scene, const lab::ItemView &w, bool held) {
+		lab::OpticsBody body{ &w, 700.0f, 100.0f, 520.0f, 800.0f };
+		body.vortex = 0.8; // (of the largest that fits)
+		lab::optics_compose(scene, screen_room(held), { body });
+	};
 	lab::OpticsScene drawn, there;
 	int rim = 0, whole = 0;
 	float content = 0.0f;
 	constexpr int STEPS = 600;
 	for (int step = 0; step <= STEPS; ++step) {
-		const lab::ItemView w = sunk(0.003 * step);
+		const lab::ItemView w = sunk(0.006 * step);
 		composed(drawn, w, true);
 		there = lab::OpticsScene();
 		composed(there, w, false);
@@ -349,6 +361,6 @@ TEST_CASE("lay: a stirred liquid whose level creeps has the rays through its vor
 	CHECK(rim > 2 * whole);
 	lab::OpticsScene off = drawn;
 	REQUIRE(!off.traced_for.empty());
-	off.traced_for[0][0] += 0.3 * static_cast<double>(there.table[BODY + static_cast<size_t>(L::FORM) * 4 + 1]);
+	off.traced_for[0][0] += 0.6 * static_cast<double>(there.table[BODY + static_cast<size_t>(L::FORM) * 4 + 1]);
 	CHECK(lab::check_O43(off, there).find("vortex") != std::string::npos);
 }

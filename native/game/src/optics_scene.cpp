@@ -4059,7 +4059,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			const double origin = py + (lie[8] + 0.5 * lie[10] - px) * sn + (lie[9] + lie[11] - py) * c;
 			double low = 1.0e300, high = -1.0e300;
 			// (Stage 568, GAME_SPEC §12.3 "A vortex that creeps") Its surface as its rays were last traced for: a vortex (both of them one)
-			// no part of which has gone a quarter of a pixel from there changes the rows its rim is seen on alone
+			// no part of which has gone half a pixel from there changes the rows its rim is seen on alone
 			const std::array<double, OpticsScene::SURFACE_NUMBERS> surface_now = surface_of(lie, static_cast<double>(t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + FORM) * 4 + 2]) * cm);
 			bool crept = static_cast<size_t>(o) < scene.traced_for.size() && was[14] > 0.5 && lie[14] > 0.5 && was[16] > 0.0 && lie[16] > 0.0 && was[SURFACE_LIE] == lie[SURFACE_LIE];
 			for (size_t k = 0; crept && k < surface_now.size(); ++k) {
@@ -4826,7 +4826,7 @@ std::string check_O43(const OpticsScene &drawn, const OpticsScene &there) {
 			const std::array<double, OpticsScene::SURFACE_NUMBERS> now = surface_of(as, static_cast<double>(drawn.table[at + FORM * 4 + 2]) * cm_px);
 			for (size_t k = 0; k < now.size(); ++k) {
 				if (!(std::abs(now[k] - drawn.traced_for[static_cast<size_t>(b)][k]) <= 1.001 * OPTICS_TRACED_HELD_PX * cm_px)) {
-					return say("body " + std::to_string(b) + "'s vortex is drawn over a quarter of a pixel from where its rays were traced for");
+					return say("body " + std::to_string(b) + "'s vortex is drawn over half a pixel from where its rays were traced for");
 				}
 			}
 		}

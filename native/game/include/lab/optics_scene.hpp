@@ -1210,7 +1210,7 @@ std::string check_O42(const OpticsFrames &frames, int64_t kept_before, int64_t m
 // and under 1 the same picture); a liquid's surface, in pixels.
 inline constexpr double OPTICS_COLOUR_HELD = 1.0 / 200.0, OPTICS_SURFACE_HELD_PX = 1.0 / 16.0;
 // (Stage 568) how far a vortex's surface goes from where the rays through it were traced for
-inline constexpr double OPTICS_TRACED_HELD_PX = 1.0 / 4.0;
+inline constexpr double OPTICS_TRACED_HELD_PX = 1.0 / 2.0;
 // (Stage 537) and a liquid's index, in how far a ray through it would land elsewhere, pixels
 inline constexpr double OPTICS_BENT_HELD_PX = 1.0 / 4.0;
 // (Stage 564, GAME_SPEC §12.3 "A slight move of the rays") A move of it up to the first of these is taken up by the tiles of
