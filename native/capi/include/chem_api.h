@@ -407,6 +407,10 @@ typedef struct cg_optics {
 	int32_t wall_tiles_count;
 	const float *wall_tiles; /* 4 * wall_tiles_count floats */
 	uint64_t wall_tiles_revision;
+	/* Stage 550 (GAME_SPEC §12.3 "A tile at rest"): moves when what any square of the screen's grid says of itself does (its
+	 * last vec4s of `table`): while it stands, no pixel looks through anything else, and no corner of the lattice has
+	 * anything to trace. 0: the scene's squares say nothing. */
+	uint64_t squares_revision;
 } cg_optics;
 
 /* A host whose pass traces its rays live keeps each pixel's beams between frames
