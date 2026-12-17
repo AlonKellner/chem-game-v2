@@ -11,7 +11,7 @@ boils or dries, seen six times closer, took 10 to 26 ms a frame ungoverned. All 
 | 553.3 | A glow, the steam's end, a column's runs and what lies off a floor drawn as they were until they move visibly | Built (§2) |
 | 553.4 | `pass_times` refuses what it cannot compare | Built (§4) |
 | 553.5 | Timed, and the pictures compared | Done (§3) |
-| 553.6 | The user's look | |
+| 553.6 | The user's look | Asked |
 
 ## 1. What changes at a step
 
@@ -64,9 +64,20 @@ each in its own worktree:
 A person at work gains nothing to speak of (1.6 to 2.4 ms either way). The worst frames stay: charles 34 ms at 6x, the frame in which
 something does move visibly and all of it is coloured again.
 
-@GOV@
+**As a player has them, the governor on**, held at 6x, the same two turns (both trees on main at 4d06e0805, Stages 547 to 552 and 514 in both):
 
-@PICS@
+| | fizz | charles | mountain | mixtures | divider | boiling_point |
+|---|---|---|---|---|---|---|
+| before | 12.9 ms | 9.7 | 8.0 | 11.0 | 12.9 | 5.8 |
+| after | 9.9 | 5.1 | 5.3 | 8.0 | 12.2 | 5.6 |
+
+At 2.4x fizz 8.8 to 7.9 and charles 5.7 to 5.3, the others within their turns' spread, but the mixtures: 5.4 and 7.4 ms before, 9.6 and 6.6
+after. Its turns lie too far apart to say whether it is slower (Stage 550 found the same of the same mark); the governor off, it is not.
+
+**The pictures** of the six at 2.4x and 6x, this tree against main and main against itself. Over bands of 80 rows the mean of divider and charles at 6x is within
+0.3 of 255 of what it was. Pixels do differ, 1,478 by more than 4 of 255 in the divider at 6x where two runs of main have 29, and they
+are the edges of what is printed on the glass: a pixel half covered by a mark is softened by its corrections, and a history that starts again
+at every step never has them. Main's marks in charles are jagged where this tree's are smooth. The one figure as high in both is the boiling point at 6x (6,233 and 6,042).
 
 ## 4. A comparison that was none
 
@@ -90,7 +101,7 @@ elsewhere than this tree's. Two trees are timed each by its own `pass_times.py`.
 
 ## 6. What stays open
 
-- **mixtures** at 6x gains little on the GPU for all the CPU's count falls from 316 to 108 of 3,600: its time is in what is left (§3),
-  not found yet.
+- **mixtures** at 6x gains 0.6 ms of 26 with the governor off, though the pixels read fall from 316 to 108 of 3,600 on the CPU: where the
+  rest of its time goes is not found yet.
 - What is coloured by height (the divider's column) and a bed seen through are coloured whole at each visible step.
 - The frame in which a held thing moves visibly does all the work at once.
