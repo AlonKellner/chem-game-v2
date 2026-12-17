@@ -2351,6 +2351,8 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	f.turns = turns_;
 	f.turns_blind = turns_blind_;
 	f.turns_unforeseen = turns_unforeseen_;
+	f.rest = rest_;
+	f.rest_blind = rest_blind_;
 	f.kept = static_cast<double>(changed_kept_);
 	f.moved_kept = static_cast<double>(moved_kept_);
 	f.asked = asked_;
@@ -2382,6 +2384,7 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	moved_ = f.moved;
 	moved_kept_ = std::max(static_cast<int64_t>(moved_), moved_kept_ - moved_kept_ / 8);
 	moved_waiting_ = f.moved_waiting;
+	rested_ = f.rested;
 	++frame_;
 }
 
@@ -2587,6 +2590,64 @@ std::string check_O41(const OpticsFrames &whole, const OpticsFrames &idle, const
 				return buffer;
 			}
 		}
+	}
+	return "";
+}
+
+double optics_shimmer_most(const OpticsScene &scene) {
+	const shader::Use use(scene);
+	return shader::to_double(shader::shimmer_most());
+}
+
+bool optics_wall_even(const OpticsScene &scene, int x, int y) {
+	const shader::Use use(scene);
+	shader::wall_base = 0;
+	const int reach = static_cast<int>(std::ceil(shader::to_double(shader::shimmer_most()))) + 1, left = x - x % 2; // (its tile, two pixels wide)
+	const double light = shader::to_double(shader::wall_even(y - reach, shader::real(static_cast<double>(left - reach)), shader::real(static_cast<double>(left + 2 + reach))));
+	for (int row = y - reach; row <= y + reach; ++row) {
+		const double there = shader::to_double(shader::wall_even(row, shader::real(static_cast<double>(left - reach)), shader::real(static_cast<double>(left + 2 + reach))));
+		if (there < 0.0 || there != light) {
+			return false;
+		}
+	}
+	return true;
+}
+
+std::string check_O46(const OpticsScene &before, const OpticsScene &now, int step, int64_t *same) {
+	if (!shader::ready(before) || !shader::ready(now)) {
+		return "O46: the scene is not ready";
+	}
+	struct Looked {
+		uint32_t told;
+		double is[7];
+	};
+	const auto row_of = [&](const OpticsScene &scene, int y) {
+		const shader::Use use(scene, true);
+		std::vector<Looked> row;
+		for (int x = step / 2; x < 1920; x += step) {
+			const shader::vec2 p(x + 0.5, y + 0.5);
+			const shader::Path q = shader::path_of(p, 1.0);
+			row.push_back({ static_cast<uint32_t>(shader::tile_told(p)), { shader::to_double(q.key.x), shader::to_double(q.key.y), shader::to_double(q.key.z), shader::to_double(q.key.w), shader::to_double(q.cover), static_cast<double>(q.refractor), static_cast<double>(q.relay) } });
+		}
+		return row;
+	};
+	int64_t count = 0;
+	for (int y = step / 2; y < 1080; y += step) {
+		const std::vector<Looked> was = row_of(before, y), is = row_of(now, y);
+		for (size_t k = 0; k < is.size(); ++k) {
+			if (is[k].told == 0 || is[k].told != was[k].told) {
+				continue;
+			}
+			++count;
+			if (!std::equal(is[k].is, is[k].is + 7, was[k].is)) {
+				char buffer[240];
+				std::snprintf(buffer, sizeof buffer, "O46: pixel (%d, %d) looks through something else, and its tile's squares say what they said", static_cast<int>(k) * step + step / 2, y);
+				return buffer;
+			}
+		}
+	}
+	if (same != nullptr) {
+		*same = count;
 	}
 	return "";
 }
