@@ -94,6 +94,11 @@ took out of a liquid grew there, and whatever else arrived did not. No pour, tip
 - **A jump in the picture, none in the lab.** As salt water's ice came to be a block, its drawn top fell 1.6 mm in a frame
   (the smoothness walk, SM1): floating ice is drawn up to its liquid's rim against the glass, a bed to its own top. All the
   liquid is in the block's pores by then, so the rim now goes as they fill: 0.08 mm.
+- **The first ice afloat was drawn a centimetre thick.** Main's own (Stages 264 and 485): in a bath whose stirring has just
+  ended, the first speck of ice to lift off the pile lies between two levels 0.05 mL apart. They were found as if the surface
+  were flat while the surface was drawn round its vortex, so the speck filled the space between: 4.7 on the eye metric in one
+  frame, at 614 s of the freezing-point experiment. Both are now found with the vortex in the surface. The experiment's walk
+  gives the rows main's record has, and no other.
 - **The cost.** Pictures without a block are the same bits (228 marks of 13 plays) for 0.02 % more work, and the same time
   on the GPU (`data/plays/cost.json`, turn about).
 
