@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-17, Stage 554; what freezes solid is a block)
+## 0.561.1 (2026-12-17, Stage 554; what freezes solid is a block)
 
 - `docs/TDD_554_A_BLOCK.md` (T-LIQ-21; GAME_SPEC §11 "What grows in a bed's pores fills them").
   - A tube of liquid frozen through stands as tall as its solid, level and white. It stood nearly twice as tall, as a heap of
