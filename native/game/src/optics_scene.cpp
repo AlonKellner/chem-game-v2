@@ -133,6 +133,28 @@ bool bands_alike(const float *was, const float *now, const std::vector<float> &r
 	return true;
 }
 
+// (Stage 553) Whether a body's steam (its vec4 6: extinction at its floor b.x, gone b.y cm up by (1 - z / b.y)^b.z) would be seen
+// no different from that drawn, its end alone having moved: at no height across the body does the light through it, weighed
+// by its cube root as seen_alike's, move by more
+bool steam_alike(const float *was, const float *now, double across_cm, double most = OPTICS_COLOUR_HELD) {
+	if (was[1] == now[1]) {
+		return true;
+	}
+	if (was[0] != now[0] || was[2] != now[2] || was[3] != now[3] || !(was[1] > 0.0f) || !(now[1] > 0.0f)) {
+		return false;
+	}
+	constexpr int HEIGHTS = 64;
+	const double far = static_cast<double>(std::max(was[1], now[1]));
+	const auto at = [&](const float *b, double z) { return z < static_cast<double>(b[1]) ? static_cast<double>(b[0]) * std::pow(1.0 - z / static_cast<double>(b[1]), static_cast<double>(b[2])) : 0.0; };
+	for (int k = 1; k < HEIGHTS; ++k) {
+		const double z = far * k / HEIGHTS, a = at(was, z), c = at(now, z);
+		if (!(std::abs(a - c) * across_cm * std::exp(-std::min(a, c) * across_cm / 3.0) <= most)) {
+			return false;
+		}
+	}
+	return true;
+}
+
 // (Stage 496) Whether a set's rows as they are now would be seen no different from those drawn: what absorbs (its liquid's
 // and its gas's extinction, 1/cm) over the body's width, a solid's reflectance as it is; every other row (its indices, its
 // glass, its glow, its bands) the same to the bit. The change of light weighed by its cube root, as lightness is: what
@@ -2418,10 +2440,10 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				}
 				const auto steps = [](double x) { return x > 0.0 ? std::exp(std::round(std::log(x) / 0.03) * 0.03) : 0.0; };
 				const double back = 1.0 - bubbles::asymmetry();
-				put(at + 6, 0, steps(v.bubble_extinction * back));
-				put(at + 6, 1, std::round(v.bubbles_end_cm * 1000.0) / 1000.0);
-				put(at + 6, 2, std::round(v.bubble_exponent * 20.0) / 20.0);
-				put(at + 6, 3, steps(v.gas_extinction * back));
+				put(at + STEAM_VEC, 0, steps(v.bubble_extinction * back));
+				put(at + STEAM_VEC, 1, std::round(v.bubbles_end_cm * 1000.0) / 1000.0);
+				put(at + STEAM_VEC, 2, std::round(v.bubble_exponent * 20.0) / 20.0);
+				put(at + STEAM_VEC, 3, steps(v.gas_extinction * back));
 				if (v.plume_extinction > 0.0 && body.plume_x > 0.0f) { // (Stage 159) the plume about its electrode
 					put(at + 8, 0, steps(v.plume_extinction * back));
 					put(at + 8, 1, std::round(body.plume_x * 4.0) / 4.0);
@@ -2641,6 +2663,13 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 						kelvin = scene.table[kelvin_was];
 					}
 				}
+				// (Stage 553) and how far up its bubbles last, whose haze over its floor every pixel there is keyed by
+				{
+					const float *steam = &scene.table[static_cast<size_t>(HEADER_VECS + was.body * BODY_VECS + STEAM_VEC) * 4];
+					if (alike && static_cast<size_t>(HEADER_VECS + was.body * BODY_VECS + STEAM_VEC) * 4 + 4 <= scene.table.size() && steam_alike(steam, &t[static_cast<size_t>(at + STEAM_VEC) * 4], static_cast<double>(now.across_cm))) {
+						t[static_cast<size_t>(at + STEAM_VEC) * 4 + 1] = steam[1];
+					}
+				}
 				// Its liquid's surface, drawn as it was until some part of it has moved a 16th of a pixel from where it is drawn
 				// (its level, its vortex, its shape, its surface's row: all of them or none): a level creeping by a 64th a step (a
 				// bath's water going, its tubes' warming) had every pixel that looks through the vessel coloured again at each,
@@ -2724,7 +2753,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			// bands, what is held up) or through a bed (Stage 490), whose light a level that moves changes on every row
 			const bool by_height = lie[SURFACE_LIE + 3] != 0.0 || rows[static_cast<size_t>((set * ROWS_PER_SET + BANDS_ROW) * ROW)] != 0.0f || t[static_cast<size_t>(at + FLOCS_DRAWN) * 4 + 3] > 0.0f || bed > 0.0;
 			if (lie[2] > 0.5 && !by_height) {
-				lay_ids[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS)] = fnv(&lie[12], 2 * sizeof(double), h);
+				lay_ids[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS)] = fnv(&t[static_cast<size_t>(at + STEAM_VEC) * 4], 4 * sizeof(float), fnv(&lie[12], 2 * sizeof(double), h)); // (its steam's haze too: in no signature, its pixels keyed by what they see of it)
 			}
 			h = fnv(&lie[12], 16 * sizeof(double), h);
 			h = fnv(&lie[SURFACE_LIE], 12 * sizeof(double), h); // (Stage 172: and its surface's shape, Stage 165's)
@@ -4359,6 +4388,13 @@ std::string check_O43(const OpticsScene &drawn, const OpticsScene &there) {
 		}
 		if (!(std::abs(static_cast<double>(there.table[at + FORM * 4 + 2]) - static_cast<double>(drawn.table[at + FORM * 4 + 2])) <= 1.001 * OPTICS_SURFACE_HELD_PX) && is[14] > 0.5) {
 			return say("body " + std::to_string(b) + "'s liquid's row is drawn over a 16th of a pixel from where it is");
+		}
+		{ // (Stage 553) its steam's end
+			const float *steam_is = &there.table[at + STEAM_VEC * 4], *steam_as = &drawn.table[at + STEAM_VEC * 4];
+			const auto held = std::find_if(there.held.begin(), there.held.end(), [&](const OpticsScene::Held &e) { return e.body == b; });
+			if (held != there.held.end() && steam_is[1] != steam_as[1] && !steam_alike(steam_is, steam_as, static_cast<double>(held->across_cm), 1.001 * OPTICS_COLOUR_HELD)) {
+				return say("body " + std::to_string(b) + "'s steam is drawn visibly from where it ends");
+			}
 		}
 		for (int part = SLABS_LIE; part < SLABS_LIE + 2 * SLABS_MOST; ++part) { // (Stage 553)
 			if (!(std::abs(is[part] - as[part]) <= most)) {

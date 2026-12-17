@@ -992,7 +992,10 @@ struct Frames final : OpticsFramesCore {
 		kept_slot = -1;
 		kept_now = nullptr;
 		const vec3 now = to_linear_srgb(pair.fixed_estimate);
-		return now.x == st->s.prox.x && now.y == st->s.prox.y && now.z == st->s.prox.z;
+		// (to a hundred-thousandth of the room's white: how far up a boiling liquid's steam reaches is in no pixel's key but by
+		// what its own line crosses of it, Stage 43, so a ray that bends through its last haze may hold a millionth of the step before)
+		constexpr double NONE = 1.0e-5;
+		return std::abs(to_double(now.x - st->s.prox.x)) <= NONE && std::abs(to_double(now.y - st->s.prox.y)) <= NONE && std::abs(to_double(now.z - st->s.prox.z)) <= NONE;
 	}
 
 	// O35's reading (Stage 201): pixel (x, y)'s fixed estimate as a re-colouring reads it now (its kept walls, where they

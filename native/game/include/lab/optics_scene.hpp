@@ -149,7 +149,7 @@ inline constexpr int SIZE_VECS = SQUARES_BASE + GRID_COLS * GRID_ROWS / 2;
 // upside down.
 // FORM x is its shape: 0 a cylinder (a vessel), 1 a ball (a balloon), 2 a prism; 3 a slab, 4 a bar, 5 a cone
 // (Stage 22: FORM z its size, a slab's corners' radius or a bar's width; MORE a bar's two ends)
-inline constexpr int RECT = 0, FORM = 1, MORE = 2, GLOW = 3, IDS = 4, REFRACT = 5, SET = 7;
+inline constexpr int RECT = 0, FORM = 1, MORE = 2, GLOW = 3, IDS = 4, REFRACT = 5, STEAM_VEC = 6, SET = 7;
 // (Stage 46) where in the table a body's temperature is (SET y), and its hidden bits (GLOW w), as vec4 and part
 inline constexpr int KELVIN_VEC = SET, KELVIN_PART = 1, HIDDEN_VEC = GLOW, HIDDEN_PART = 3;
 // each set of spectra (Stage 22: what a body is made of, named by its SET; a vessel's is its own), ROW values
