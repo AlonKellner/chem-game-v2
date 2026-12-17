@@ -132,7 +132,6 @@ struct Path {
 	// none of those rows goes as it went.
 	vec2 content;
 	vec2 zone;
-	vec2 tinted; // (Stage 568) and the rows between which a colour alone changed there (what its vessels hold up): it moves no ray
 	// where it looks from, how wide a sample it is, and the vessel that bends its view (GAME_SPEC §12.3), if
 	// any: the nearest the eye of those it looks through
 	float x;
@@ -1387,7 +1386,6 @@ Path path_of(vec2 p, float size) {
 	q.shape = vec2(0.0, 0.0);
 	q.content = vec2(0.0, 0.0);
 	q.zone = vec2(1.0e30, -1.0e30);
-	q.tinted = vec2(1.0e30, -1.0e30);
 	q.x = p.x;
 	q.y = p.y;
 	q.size = size;
@@ -1470,8 +1468,6 @@ Path path_of(vec2 p, float size) {
 		q.shape = vec2(q.shape.x + (bent > -0.5 ? bent : tags.x) * w, q.shape.y);
 		q.content = vec2(q.content.x + tags.z * w, q.content.y + tags.w * w);
 		q.zone = vec2(min(q.zone.x, changed.x), max(q.zone.y, changed.y));
-		vec4 tint = shape_vec(i * SHAPE_BLOCK + 17); // (Stage 568)
-		q.tinted = vec2(min(q.tinted.x, tint.x), max(q.tinted.y, tint.y));
 	}
 	q.key.w = own.x;
 	q.key_lay = lay ? own.y : -1.0;
@@ -1520,8 +1516,6 @@ Path path_of(vec2 p, float size) {
 		q.shape = vec2(q.shape.x, shape_told(around > -0.5 ? around : shape_vec(q.refractor * SHAPE_BLOCK + 7).y, band_range, lifts));
 		q.content = vec2(q.content.x + 1.37 * behind_changed.z, q.content.y + 1.37 * behind_changed.w);
 		q.zone = vec2(min(q.zone.x, behind_zone.x), max(q.zone.y, behind_zone.y));
-		vec4 behind_tint = shape_vec(q.refractor * SHAPE_BLOCK + 17); // (Stage 568)
-		q.tinted = vec2(min(q.tinted.x, behind_tint.z), max(q.tinted.y, behind_tint.w));
 		q.key_own = q.key.w;
 		q.key.w = key_around(q, scene_vec(HEADER_VECS + q.refractor * BODY_VECS + 7).z, q.shape.y);
 	}
@@ -9174,30 +9168,34 @@ bool record_lit(vec4 head) {
 	return true;
 }
 
-// (Stage 568, GAME_SPEC §12.3 "What is held up, drawn where it was") Whether a record's beams read a colour on the rows where one
-// changed (Path::tinted): a body's haze is read where its middle ray met it, where its later branch met that body again and where that went
-// on to the next (beam_shade; a pixel's own row is in its key). Of a beam whose rays part, whose corrections met them elsewhere, anywhere on
-// the rows they passed.
+// (Stage 568, GAME_SPEC §12.3 "What is held up, drawn where it was") Whether what a body holds up was drawn anew about a row of the screen
+// with the last change of what lies in it: a bit a cell of rows (the lab's TINTS_LIE, TINT_CELL, TINT_FROM), the first and
+// the last of them all beyond
+bool tinted_at(Path q, int body, float met) {
+	float row = body == q.refractor ? q.y : met; // (bubble_place: the body that bends its view is read at its own place)
+	int cell = int(floor(clamp((row + 24.0) / 12.0, 0.0, 95.0)));
+	return ((uint(shape_vec(body * SHAPE_BLOCK + 17)[cell / 24]) >> uint(cell % 24)) & 1u) != 0u;
+}
+// and whether a record's beams read it there: a body's haze is read where its middle ray met it, and where its later branch
+// met that body again and the next (beam_shade; at a pixel's own row it is in its key)
 bool record_tinted(Path q, vec4 head) {
-	float lo = q.tinted.x - 2.0;
-	float hi = q.tinted.y + 2.0;
 	for (int i = 0; i < KEPT_MOST; i++) {
-		if (hi < lo || i >= int(head.w)) {
+		if (i >= int(head.w)) {
 			break;
 		}
 		int at = kept_slot + 1 + i * KEPT_BEAM;
-		vec4 passed = kept_vec(at + 22);
-		float kind = kept_vec(at).w;
-		if (kind - (kind > 7.5 ? 8.0 : 0.0) < 3.5 && passed.x <= hi && passed.y >= lo) {
+		int layers_ways = int(kept_vec(at + 20).x);
+		vec4 next = kept_vec(at + 45);
+		if (next.z > 0.5 && tinted_at(q, int(next.z - 1.0 + 0.5) % 257, next.y)) {
 			return true;
 		}
-		int layers_ways = int(kept_vec(at + 20).x);
-		for (int k = 0; k < 7; k++) {
-			vec4 met = kept_vec(at + (k < 4 ? 11 + k : k == 4 ? 45 : k == 5 ? 34 : 40));
-			vec4 share = k < 5 ? vec4(0.0) : kept_vec(at + (k == 5 ? 29 : 35));
-			bool read = k < 4 ? k < layers_ways - 8 * (layers_ways / 8) : k == 4 ? met.z > 0.5 : share.x != 0.0 || share.y != 0.0 || share.z != 0.0 || share.w != 0.0;
-			float row = k < 4 ? met.w : met.y;
-			if (read && row >= lo && row <= hi) {
+		for (int k = 0; k < layers_ways - 8 * (layers_ways / 8); k++) {
+			if (k >= 4) {
+				break;
+			}
+			vec4 met = kept_vec(at + 11 + k);
+			// (its later branches' body is one of these, by which record: both are asked of each)
+			if (tinted_at(q, int(met.x), met.w) || (kept_vec(at + 29) != vec4(0.0) && tinted_at(q, int(met.x), kept_vec(at + 34).y)) || (kept_vec(at + 35) != vec4(0.0) && tinted_at(q, int(met.x), kept_vec(at + 40).y))) {
 				return true;
 			}
 		}

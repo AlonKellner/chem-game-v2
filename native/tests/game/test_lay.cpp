@@ -266,7 +266,7 @@ TEST_CASE("lay: a haze that thickens at one height while its level creeps is dra
 	const auto composed = [&](lab::OpticsScene &scene, const lab::ItemView &w, bool held) { lab::optics_compose(scene, screen_room(held), { lab::OpticsBody{ &w, 700.0f, 100.0f, 520.0f, 800.0f } }); };
 	const auto profile = [&](const lab::OpticsScene &s) { return std::vector<float>(s.rows.begin() + static_cast<std::ptrdiff_t>(floor_at), s.rows.begin() + static_cast<std::ptrdiff_t>(floor_at) + 1 + L::HELD_SAMPLES); };
 	lab::OpticsScene drawn, there;
-	int anew = 0, crept = 0;
+	int anew = 0, crept = 0, cells = 0;
 	constexpr int STEPS = 400;
 	for (int step = 0; step <= STEPS; ++step) {
 		const lab::ItemView w = hazed(0.005 * step, 0.01 * step);
@@ -286,23 +286,24 @@ TEST_CASE("lay: a haze that thickens at one height while its level creeps is dra
 		const std::vector<float> now = profile(drawn);
 		anew += now != was ? 1 : 0;
 		crept += drawn.table[level_at] != level ? 1 : 0;
-		// (the rows its content changed on: a sample's reach about those that grew, or the level's own)
+		// (the cells of rows it is drawn anew on: the samples' that thickened, a sample's reach and a cell beside them)
 		const double foot = static_cast<double>(now[0]), per_row = static_cast<double>(drawn.table[per_row_at]);
-		const double depth = foot - static_cast<double>(there.table[level_at]), top = foot - depth * (TO + 2.5) / L::HELD_SAMPLES, bottom = foot - depth * (FROM - 2.5) / L::HELD_SAMPLES;
+		const double depth = foot - static_cast<double>(there.table[level_at]), top = foot - depth * (TO + 2.5) / L::HELD_SAMPLES - L::TINT_CELL, bottom = foot - depth * (FROM - 2.5) / L::HELD_SAMPLES + L::TINT_CELL;
 		CHECK(per_row * depth <= L::HELD_SAMPLES);
-		for (const int part : { 32, static_cast<int>(L::ZONES_LIE) }) {
-			const double lo = drawn.lies[static_cast<size_t>(part)], hi = drawn.lies[static_cast<size_t>(part) + 1];
-			if (lo > hi || now == was) {
+		for (int c = 0; now != was && c < 96; ++c) {
+			if (((static_cast<uint32_t>(drawn.lies[static_cast<size_t>(L::TINTS_LIE + c / 24)]) >> (c % 24)) & 1u) == 0u) {
 				continue;
 			}
-			const bool its_level = std::abs(lo - static_cast<double>(drawn.table[level_at])) < 20.0 && hi - lo < 40.0;
-			REQUIRE_MESSAGE((its_level || (lo >= top && hi <= bottom)), "step " << step << ": rows " << lo << " to " << hi << " drawn anew, the haze thicker from " << top << " to " << bottom);
+			const double row = (c + 0.5) * L::TINT_CELL - L::TINT_FROM;
+			REQUIRE_MESSAGE((row > top && row < bottom), "step " << step << ": drawn anew at the row " << row << ", the haze thicker from " << top << " to " << bottom);
+			++cells;
 		}
 	}
 	MESSAGE("over " << STEPS << " steps what it holds up is drawn anew " << anew << " times; its level moved at " << crept);
 	CHECK(crept > 100);
 	CHECK(anew > 5);
 	CHECK(anew * 3 < STEPS);
+	CHECK(cells > 0);
 	lab::OpticsScene off = drawn;
 	off.rows[floor_at + 1 + 30] *= 1.5f;
 	CHECK(lab::check_O43(off, there).find("holds up") != std::string::npos);

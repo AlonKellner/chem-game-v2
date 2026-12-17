@@ -41,11 +41,12 @@ namespace optics_layout {
 // (Stage 485, GAME_SPEC §11 What floats) Its sixteenth and seventeenth vec4s (SLABS_LIE): the slabs of solids that lie in
 // its liquid off its floor (a cream under its surface, beads on a boundary between its liquids), SLABS_MOST at most, each
 // from a level to a level (cm along up, as the liquid's level; the two alike: none), from the lowest.
-// (Stage 568, GAME_SPEC §12.3 "What is held up, drawn where it was") Its eighteenth (ZONES_LIE): the rows between which its colour alone
-// changed with its content, which moves no ray (what it holds up by height; x, y), and those its surroundings' did (z, w);
-// from a row to a lower number: none.
+// (Stage 568, GAME_SPEC §12.3 "What is held up, drawn where it was") Its eighteenth (TINTS_LIE): where its colour alone changed with its
+// content, which moves no ray (what it holds up by height): a bit a cell of TINT_CELL rows of the screen from TINT_FROM over
+// its top, 24 a number, the first and the last cell all beyond.
 inline constexpr int SHAPE_BLOCK = 18;
-inline constexpr int STRATA_LIE = 40, STRATA_SETS = 44, SURFACE_LIE = 48, SLABS_LIE = 60, SLABS_MOST = 4, ZONES_LIE = 68;
+inline constexpr int STRATA_LIE = 40, STRATA_SETS = 44, SURFACE_LIE = 48, SLABS_LIE = 60, SLABS_MOST = 4, TINTS_LIE = 68;
+inline constexpr double TINT_CELL = 12.0, TINT_FROM = 24.0;
 // (Stage 83) the head's 39th and 40th numbers (its tenth vec4's z and w): the body's depth (pixels away from the eye
 // from its layer's plane), and the body it stands in, its index and one more; on a body that stands in none, how many
 // stand in it, the bodies after it (three at most), and eight more if its group holds a mirror, negated: -(n + 8 m)
@@ -389,6 +390,10 @@ struct OpticsScene {
 	// made from. A body's colour tag is made again only once its rows have moved visibly from those (a liquid cooling by
 	// thousandths of a degree moves their last digits at every step: its pixels were read again at every step)
 	std::vector<float> colour_ids, colour_tags;
+	// (Stage 568, GAME_SPEC §12.3 "A vortex that creeps") each body's liquid's surface (its lie's parts, cm, and its flat row) as the rays
+	// through it were last traced for
+	static constexpr size_t SURFACE_NUMBERS = 17;
+	std::vector<std::array<double, SURFACE_NUMBERS>> traced_for;
 	std::vector<uint64_t> shape_rest; // (Stage 564) each body's shape's signature but for its liquid's index
 	double bent_waits = 0.0, bent_pace = 1.0; // how much of the screen has still to take up the last slight move of an index, and how much does in a frame
 	std::vector<uint64_t> lays, lay_looks; // (Stage 553) each body's signature but for where what it holds lies, and of its surroundings by those
@@ -1204,6 +1209,8 @@ std::string check_O42(const OpticsFrames &frames, int64_t kept_before, int64_t m
 // colour, in what it does to the cube root of the light (a 200th: 0.2 of L*, some 0.4 on the eye metric, where 8 is visible
 // and under 1 the same picture); a liquid's surface, in pixels.
 inline constexpr double OPTICS_COLOUR_HELD = 1.0 / 200.0, OPTICS_SURFACE_HELD_PX = 1.0 / 16.0;
+// (Stage 568) how far a vortex's surface goes from where the rays through it were traced for
+inline constexpr double OPTICS_TRACED_HELD_PX = 1.0 / 4.0;
 // (Stage 537) and a liquid's index, in how far a ray through it would land elsewhere, pixels
 inline constexpr double OPTICS_BENT_HELD_PX = 1.0 / 4.0;
 // (Stage 564, GAME_SPEC §12.3 "A slight move of the rays") A move of it up to the first of these is taken up by the tiles of

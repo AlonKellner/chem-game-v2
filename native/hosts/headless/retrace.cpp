@@ -249,7 +249,7 @@ int retrace_study(int argc, char **argv) {
 			if (lies_was.size() == scene.lies.size()) {
 				for (size_t k = 0; k < scene.lies.size(); ++k) {
 					const size_t field = k % block;
-					if (scene.lies[k] != lies_was[k] && (field < 28 || (field >= 38 && field < static_cast<size_t>(lab::optics_layout::ZONES_LIE)))) { // (not the tags and zones they make)
+					if (scene.lies[k] != lies_was[k] && (field < 28 || (field >= 38 && field < static_cast<size_t>(lab::optics_layout::TINTS_LIE)))) { // (not the tags and zones they make)
 						++m->moved["b" + std::to_string(k / block) + "[" + std::to_string(field) + "]"];
 					}
 					if (field == 28 && scene.lies[k] != lies_was[k]) {
