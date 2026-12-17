@@ -67,8 +67,31 @@ it: otherwise the stepping thread had it a frame late (found by Stage 502's test
 **A change the hand's letting go makes was not seen by Stage 545's walk.** Where no hand is at work, a frame is played
 again from a copy of the lab as it stands, taken after the frame's gestures: what they changed is there already in the
 picture before. The beaker's leap and the burner's snap were met only now, because a support on its way counts as a hand
-at work. The record of Stage 545 is so short of such changes. Not mended here: it adds rows, which are the user's to
-approve.
+at work. The record of Stage 545 is so short of such changes. The walk itself is not mended here.
+
+**So this stage's walk sees more than main's, and its record has rows that main's has not.** Every experiment walked on
+`0c1e5b540`: 659 rows where 761 were recorded, 2,099 frames with a change at once where there were 4,897; 305 rows gone,
+189 new (those of four experiments that had no record among them) and 32 worse. Whose the new ones are was asked of main
+itself (`c87b25665`): a build whose walk holds the hand at work for a fifth of a second after any press, release or key,
+so that it sees the letting go as this stage's does.
+
+| Experiment | Main, as it is walked so | This stage |
+|---|---|---|
+| `prepare` | 25 | 10 |
+| `beer` | 12 | 12 |
+| `flames` | 25 | 18 |
+| `electroplating` | 8 | 8 |
+| `lechatelier` | 57 | 24 |
+| `specific_heat` | 43 | 30 |
+| `hydrate` | 20 | 6 |
+| `dilution` | 22 | 9 |
+| All eight | 212 | 117 |
+
+99 of the 117 are on main at the same moment, as large. The other 18 are at moments where main has another, or nothing
+it tells: a walk tells one change a frame, the vessel's own leap there, and what else changed in that frame is behind it.
+Four were looked at in pictures (`dilution` 36.6 s, `beer` 67.6 s, `flames` 160.5 s, `calorimeter` 17.0 s): a monitor's
+lamp lit, a spectrophotometer moved under its cuvette, a flame red as the sample is in it, a cylinder emptied. Each is the
+lab's or the layout's own, in code this stage did not change; the rest were not looked at one by one.
 
 ## 5. Open
 
@@ -82,14 +105,17 @@ approve.
    hand to its place shows it for 0.15 s more wherever something is let go over glass. The walk does not see it: it
    judges the picture as it settles.
 5. A vessel put back while it is still tilted is upright at once.
-6. The menu's pour is instant: what was in one vessel is in the other from one frame to the next.
-7. An experiment new on main has no record, and main's daily walk fails for it (`isopycnic`, Stage 508, on the first run).
+6. The menu's pour is instant: what was in one vessel is in the other from one frame to the next. So is a flame's colour
+   as a sample comes into it.
+7. An instrument (a balance, a spectrophotometer) is drawn with its middle under what stands on it, and steps to there
+   (ten pixels in `beer`) as that is put down and back as it is taken off.
+8. An experiment new on main has no record, and main's daily walk fails for it (`isopycnic`, Stage 508, on the first run).
 
 ## 6. Phases
 
 | Phase | What | State |
 |---|---|---|
 | 1 | Supports, the hand's scale, the landing; their tests | done |
-| 2 | Every experiment walked; the record made again | running |
+| 2 | Every experiment walked, and main walked as far as that can be compared | done; the record waits for the user's word on its new rows |
 | 3 | The user's look | |
 | 4 | Signed off | |
