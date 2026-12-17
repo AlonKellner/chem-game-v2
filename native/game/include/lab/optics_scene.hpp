@@ -1201,7 +1201,8 @@ inline constexpr double OPTICS_COLOUR_HELD = 1.0 / 200.0, OPTICS_SURFACE_HELD_PX
 inline constexpr double OPTICS_BENT_HELD_PX = 1.0 / 4.0;
 // (Stage 564, GAME_SPEC §12.3 "A slight move of the rays") A move of it up to the first of these is taken up by the tiles of
 // the screen in turns, as many of the pixels it turns a frame as the second; while one is, the next waits, up to as far
-inline constexpr double OPTICS_BENT_TURN_PX = 1.0, OPTICS_BENT_A_FRAME = 8192.0;
+// (the third, for the few rays that go through a front so steep that they are bent out of it within the vessel)
+inline constexpr double OPTICS_BENT_TURN_PX = 1.0, OPTICS_BENT_A_FRAME = 8192.0, OPTICS_FRONT_TURN_PX = 4.0;
 // O43, what is drawn held is near what is there (GAME_SPEC §18, Stage 496): a scene composed again and again with its
 // colours and surfaces held (`drawn`), and one composed afresh from the same room and bodies (`there`): every body's sets
 // within OPTICS_COLOUR_HELD, its liquid's index within OPTICS_BENT_HELD_PX (while a slight move of one is being taken up, OPTICS_BENT_TURN_PX, Stage

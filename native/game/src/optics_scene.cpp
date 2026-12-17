@@ -98,8 +98,9 @@ constexpr int BED_PARTS[] = { FORM * 4 + 3, MORE * 4 + 2, MORE * 4 + 3 };
 // (Stage 553) Whether a column's bands as they are now would be seen no different from those drawn: the same bands (their
 // sets, their edges and their middles, to the bit, and what else the row holds), each one's shares of the differences to
 // its neighbours' (Stage 455) moved by no more than moves its colour as seen_alike has it; its index's shares (Stage 537) by no
-// more than turns a ray through the column by `index_most`, across the width it goes through the gradient for.
-bool bands_alike(const float *was, const float *now, const std::vector<float> &rows, double across_cm, double index_most, double most) {
+// more than turns a ray through the column by `index_most`, across as much of the width as it stays in the gradient for
+// (`fronts` times that where it does not stay for the width: Stage 564).
+bool bands_alike(const float *was, const float *now, const std::vector<float> &rows, double across_cm, double index_most, double most, double fronts = 1.0) {
 	const int bands = static_cast<int>(now[0]);
 	if (was[0] != now[0] || bands < 1 || bands > MAX_BANDS || !std::equal(was + 1 + BAND_STRIDE * bands, was + ROW, now + 1 + BAND_STRIDE * bands)) {
 		return false;
@@ -123,8 +124,11 @@ bool bands_alike(const float *was, const float *now, const std::vector<float> &r
 			const float *its = &rows[set_at(k) + row], *next = &rows[set_at(other) + row];
 			const double gap_cm = std::abs(static_cast<double>(now[1 + BAND_STRIDE * other + 3]) - static_cast<double>(b[3]));
 			for (int i = 0; i < ROW; ++i) {
-				const double apart = moved * std::abs(static_cast<double>(next[i]) - static_cast<double>(its[i]));
-				if (j < BAND_INDEX_RUNS ? !(apart * across_cm * std::exp(-static_cast<double>(std::min(its[i], next[i])) * across_cm / 3.0) <= most) : !(apart * across_cm <= index_most * gap_cm)) {
+				const double steep = std::abs(static_cast<double>(next[i]) - static_cast<double>(its[i])), apart = moved * steep;
+				// (Stage 564) no ray stays in a steep gradient for the column's width: one in level at its edge is bent out of its
+				// other side after gap sqrt(2 n / dn) (a front 0.3 mm deep: 6 mm of a beaker's 87)
+				const double through_cm = std::min(across_cm, gap_cm * std::sqrt(2.8 / std::max(steep, 1.0e-12)));
+				if (j < BAND_INDEX_RUNS ? !(apart * across_cm * std::exp(-static_cast<double>(std::min(its[i], next[i])) * across_cm / 3.0) <= most) : !(apart * through_cm <= index_most * gap_cm * (through_cm < across_cm ? fronts : 1.0))) {
 					return false;
 				}
 			}
@@ -177,14 +181,14 @@ bool bands_near(const float *a, const float *b, int row) {
 // glass, its glow, its bands) the same to the bit. The change of light weighed by its cube root, as lightness is: what
 // hardly any light gets through may move by more. (Stage 537) Its liquid's index by no more than `index_most`.
 // (Stage 553) Its bands by bands_alike, `now_rows` every set's as they are now.
-bool seen_alike(const float *was, const float *now, const std::vector<float> &now_rows, double across_cm, double index_most, double most = OPTICS_COLOUR_HELD) {
+bool seen_alike(const float *was, const float *now, const std::vector<float> &now_rows, double across_cm, double index_most, double most = OPTICS_COLOUR_HELD, double fronts = 1.0) {
 	for (int row = 0; row < TEMPS_ROW; ++row) {
 		const float *a = was + row * ROW, *b = now + row * ROW;
 		if (std::equal(a, a + ROW, b)) {
 			continue;
 		}
 		if (row == BANDS_ROW) {
-			if (!bands_alike(a, b, now_rows, across_cm, index_most, most)) {
+			if (!bands_alike(a, b, now_rows, across_cm, index_most, most, fronts)) {
 				return false;
 			}
 			continue;
@@ -218,7 +222,7 @@ bool seen_alike(const float *was, const float *now, const std::vector<float> &no
 // (Stage 564) Whether a set's way of bending light as it is now stands within the hold of that drawn, whatever its colours did:
 // its liquid's index by `index_most`, its glass's and its k to the bit; its bands the same ones where they were, each one's
 // index running on into its neighbours' by shares that turn a ray by no more.
-bool bends_alike(const float *was, const float *now, const std::vector<float> &now_rows, double across_cm, double index_most) {
+bool bends_alike(const float *was, const float *now, const std::vector<float> &now_rows, double across_cm, double index_most, double fronts) {
 	for (const int row : { WALL_INDEX_ROW, LIQUID_K_ROW }) {
 		if (!std::equal(was + row * ROW, was + (row + 1) * ROW, now + row * ROW)) {
 			return false;
@@ -242,7 +246,7 @@ bool bends_alike(const float *was, const float *now, const std::vector<float> &n
 		std::copy_n(a + 1 + BAND_STRIDE * k + 4, BAND_INDEX_RUNS - 4, runs.begin() + 1 + BAND_STRIDE * k + 4);
 	}
 	std::copy(a + 1 + BAND_STRIDE * bands, a + ROW, runs.begin() + 1 + BAND_STRIDE * bands);
-	return bands_alike(a, runs.data(), now_rows, across_cm, index_most, 0.0);
+	return bands_alike(a, runs.data(), now_rows, across_cm, index_most, 0.0, fronts);
 }
 
 // (Stage 537) How far a liquid's index may stand from the one drawn: what moves a ray's landing by OPTICS_BENT_HELD_PX at
@@ -2784,7 +2788,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				const auto bends = [&](double most_px) {
 					const double most = most_px / OPTICS_BENT_HELD_PX * index_held(static_cast<double>(now.across_cm), static_cast<double>(t[static_cast<size_t>(at + FORM) * 4 + 1]));
 					for (size_t k = 0; k < now.sets.size(); ++k) {
-						if (!(from_of(k) + all <= scene.rows.size() && bends_alike(&scene.rows[from_of(k)], &rows[to_of(k)], rows, static_cast<double>(now.across_cm), most))) {
+						if (!(from_of(k) + all <= scene.rows.size() && bends_alike(&scene.rows[from_of(k)], &rows[to_of(k)], rows, static_cast<double>(now.across_cm), most, most_px > OPTICS_BENT_HELD_PX ? OPTICS_FRONT_TURN_PX / OPTICS_BENT_TURN_PX : 1.0))) {
 							return false;
 						}
 					}
@@ -4584,7 +4588,7 @@ std::string check_O43(const OpticsScene &drawn, const OpticsScene &there) {
 				return say("a set is not in its scene's rows");
 			}
 			// (a float's rounding past the limit, no more)
-			if (!seen_alike(&there.rows[to], &drawn.rows[from], drawn.rows, static_cast<double>(b.across_cm), 1.001 * (drawn.bent_waits > 0.0 ? OPTICS_BENT_TURN_PX / OPTICS_BENT_HELD_PX : 1.0) * index_held(static_cast<double>(b.across_cm), static_cast<double>(there.table[static_cast<size_t>(HEADER_VECS + b.body * BODY_VECS + FORM) * 4 + 1])), 1.001 * OPTICS_COLOUR_HELD)) {
+			if (!seen_alike(&there.rows[to], &drawn.rows[from], drawn.rows, static_cast<double>(b.across_cm), 1.001 * (drawn.bent_waits > 0.0 ? OPTICS_BENT_TURN_PX / OPTICS_BENT_HELD_PX : 1.0) * index_held(static_cast<double>(b.across_cm), static_cast<double>(there.table[static_cast<size_t>(HEADER_VECS + b.body * BODY_VECS + FORM) * 4 + 1])), 1.001 * OPTICS_COLOUR_HELD, drawn.bent_waits > 0.0 ? OPTICS_FRONT_TURN_PX / OPTICS_BENT_TURN_PX : 1.0)) {
 				return say("body " + std::to_string(k) + "'s colours (its set " + std::to_string(j) + ") are drawn visibly from what they are, or its index");
 			}
 		}
