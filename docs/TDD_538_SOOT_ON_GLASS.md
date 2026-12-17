@@ -107,6 +107,13 @@ were made again: `pressure` (172 readings, the most by 0.34 of a resolution: the
 | `boiling_point` | the water's beaker, g, at step 10 | 87.664 | 87.681 | 1.7 | 17 mg less boiled off of 12.3 g: the soot's carbon kept its heat |
 | `dumas` | its boil-over warnings, s | 966.6 | 976.4 | 9.8 | its bath on a half-open burner boils 1.5 s later; the last warning or two of some 700 do not come |
 
+**The demo, on Stage 441** (2026-12-17, not made again yet). Its flask ends its two hours of cooling at 20.60 C, not 20.45
+(1.4 resolutions), and what it pours into the waste with it; with the knob H13 off every reading is the record's. Up to
+that wait the two flasks are within 0.01 C. It is the lab's long steps, not the soot: the wait is some fifty steps of over
+two minutes, and the soot moves where they fall. At steps of a second the two demos' readings agree (`chem_tool converge`:
+the beaker's water 35.9085 and 35.9083 g), and at long steps each is as far from that as the other: 2.0 resolutions at
+300 s, 5.9 at 1,000 s. Stage 535, with neither soot nor dew, is as far from its own: 2.9 and 5.3.
+
 ## 6. Burning off
 
 Each ring's outside has an edge to the room's air (Stage 441, for what deposits on it). `Edge::burnt` on it is the share of
