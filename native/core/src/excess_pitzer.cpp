@@ -193,17 +193,12 @@ constexpr size_t LAYERS = 3;
 // terms at 25 C take the same edge (Stage 343's, folded in: an acid salt's film past it)
 constexpr double WARM_MOST_IONIC_STRENGTH = 10.0;
 
-// (Stage 563) every pair's and mixing term's range at 25 C: a fit runs to its salt's saturation at most (CaCl2's, I about 22), and a
-// film boiled down past it read its m^2 and m^3 terms without bound: MgSO4's monohydrate a hundred-thousandth saturated at 100
-// mol/kg, where it stands far past it; the film then never dried. At 60 no curve read at its source moves (at 30 CaCl2's did)
-constexpr double PAIRS_MOST_IONIC_STRENGTH = 60.0;
-
 double layer_of(size_t layer, double value, const Warm &w) {
 	return layer == 0 ? value : w[layer - 1];
 }
 
 // (Stage 341) what of the model a pass takes: every term; in the value layer psi's and the held pairs' (Stage 563) alone, the
-// other layers whole; or every other term but Debye and Hueckel's, added to what the layers hold
+// other layers whole; or every other term, added to what the layers hold
 enum class PassTerms { All, HeldAtValue, AddRest };
 
 // one pass over the layers [first, last) at molalities `scale` times the mixture's, into mix.ln_gamma (layer 0),
@@ -269,7 +264,7 @@ void excess_pass(const SolutionDef &model, Mix &mix, const Subset *subset, size_
 	const size_t from = terms == PassTerms::HeldAtValue && first == 0 ? 1 : first;
 	const size_t psi_to = terms == PassTerms::AddRest ? first : last;
 	for (size_t L = first; L < last; ++L) {
-		if (L >= from && terms != PassTerms::AddRest) {
+		if (L >= from) {
 			f[L] = -a_phi[L] * 4.0 * ionic / model.b * lnp;
 			d_ionic[L] = -a_phi[L] * (4.0 / model.b * lnp + 2.0 * s / (1.0 + model.b * s)); // df/dI
 		}
@@ -463,36 +458,6 @@ void excess_pass(const SolutionDef &model, Mix &mix, const Subset *subset, size_
 	}
 }
 
-// A mixture's solvent made up smoothly toward an edge in ionic strength: n_eff = (n^8 + n_edge^8)^(1/8), n_edge the solvent
-// that would put it at the edge; with n its solvent and `charged` the sum of z^2 / 2 over its particles, quanta
-struct Edge {
-	double share = 1.0; // n / n_eff
-	double share7 = 1.0; // d n_eff / d n
-	double edge7 = 0.0, by_charge = 0.0; // d n_eff / d p_j over z_j^2 / 2: (n_edge / n_eff)^7 S / I_edge
-};
-Edge edge_at(double ionic_strength, double charged, double solvent) {
-	const double r = SOLVENT_MOL_PER_UNIT * charged / ionic_strength / solvent; // (n_edge / n)
-	const auto eighth = [](double x) { return std::sqrt(std::sqrt(std::sqrt(x))); };
-	double share = 1.0, edge = 0.0; // n / n_eff, and n_edge / n_eff
-	if (r > 1.0) {
-		const double q = 1.0 / r, q4 = q * q * q * q;
-		const double over = eighth(1.0 + q4 * q4); // n_eff / n_edge
-		share = q / over;
-		edge = 1.0 / over;
-	} else if (r > 0.0) {
-		const double r4 = r * r * r * r;
-		const double grow = eighth(1.0 + r4 * r4); // n_eff / n
-		share = 1.0 / grow;
-		edge = r / grow;
-	}
-	Edge out;
-	out.share = share;
-	out.share7 = share * share * share * share * share * share * share;
-	out.edge7 = edge * edge * edge * edge * edge * edge * edge;
-	out.by_charge = out.edge7 * SOLVENT_MOL_PER_UNIT / ionic_strength;
-	return out;
-}
-
 // The excess at 25 °C and its layers (Stage 341). Past the temperature terms' range (WARM_MOST_IONIC_STRENGTH) the
 // layers are the model's of the mixture with its solvent made up toward the range's edge: n_eff = (n^8 + n_edge^8)^(1/8),
 // n_edge the solvent that would put it at the edge. One function of the amounts (each particle's slope its share's
@@ -508,38 +473,48 @@ void excess_of(const SolutionDef &model, Mix &mix, const Subset *subset) {
 		const double z = static_cast<double>(model.ions[j].charge);
 		charged += 0.5 * mix.particles[j] * z * z;
 	}
-	const Edge warm_edge = edge_at(WARM_MOST_IONIC_STRENGTH, charged, mix.solvent), wide = edge_at(PAIRS_MOST_IONIC_STRENGTH, charged, mix.solvent);
-	const double share = warm_edge.share, share7 = warm_edge.share7, edge7 = warm_edge.edge7, by_charge = warm_edge.by_charge;
+	// the solvent at the edge, quanta, over the solvent's: r; n_eff / n = (1 + r^8)^(1/8)
+	const double r = SOLVENT_MOL_PER_UNIT * charged / WARM_MOST_IONIC_STRENGTH / mix.solvent;
+	const auto eighth = [](double x) { return std::sqrt(std::sqrt(std::sqrt(x))); };
+	double share = 1.0, edge = 0.0; // n / n_eff, and n_edge / n_eff
+	if (r > 1.0) {
+		const double q = 1.0 / r, q4 = q * q * q * q;
+		const double over = eighth(1.0 + q4 * q4); // n_eff / n_edge
+		share = q / over;
+		edge = 1.0 / over;
+	} else if (r > 0.0) {
+		const double r4 = r * r * r * r;
+		const double grow = eighth(1.0 + r4 * r4); // n_eff / n
+		share = 1.0 / grow;
+		edge = r / grow;
+	}
+	// each layer's derivatives through n_eff: d n_eff / d n = share^7, d n_eff / d p_j = edge^7 (S z_j^2 / 2) / I_edge
+	const double share7 = share * share * share * share * share * share * share, edge7 = edge * edge * edge * edge * edge * edge * edge;
+	const double by_charge = edge7 * SOLVENT_MOL_PER_UNIT / WARM_MOST_IONIC_STRENGTH;
 	if (share != 1.0) {
 		// (Stage 341, GAME_SPEC §10) psi's m^3 terms are taken at the edge too, in the value layer: past the fits' range
 		// they grew without bound (a film of potassium's sulfate and hydrogen sulfate at I 20 read its K2SO4 a tenth
-		// saturated); the rest of the value layer at the wider edge (Stage 563)
-		// (Stage 563) and a held pair's: its fit ends short of its salt's saturation, and its m^2 and m^3 terms past it
-		// went the same way (KNO3's, fitted to 3.8 mol/kg, at 24 mol/kg and 100 C: its activity a thousand times too high)
-		const auto through = [&](const Edge &e, double solvent_excess) { // (the value layer's derivatives through n_eff)
-			if (e.edge7 != 0.0) {
+		// saturated); the rest of the value layer as the model has it. (Stage 563) And a held pair's: its fit ends short of
+		// its salt's saturation, and its m^2 and m^3 terms past it went the same way (KNO3's, fitted to 3.8 mol/kg, at 24
+		// mol/kg and 100 C: its activity a thousand times too high)
+		bool held = !model.psis.empty();
+		for (size_t k = 0; k < model.pairs.size() && !held; ++k) {
+			held = model.pairs[k].held;
+		}
+		excess_pass(model, mix, subset, held ? 0 : 1, LAYERS, share, held ? PassTerms::HeldAtValue : PassTerms::All);
+		if (held) {
+			if (edge7 != 0.0) {
 				for (size_t k = 0; k < n; ++k) {
 					const size_t j = ion(k);
 					const double z = static_cast<double>(model.ions[j].charge);
-					mix.ln_gamma[j] += solvent_excess * e.by_charge * 0.5 * z * z;
+					mix.ln_gamma[j] += mix.solvent_excess * by_charge * 0.5 * z * z;
 				}
 			}
-			return solvent_excess * e.share7;
-		};
-		excess_pass(model, mix, subset, 0, LAYERS, share, PassTerms::HeldAtValue);
-		const double held = through(warm_edge, mix.solvent_excess);
-		mix.solvent_excess = 0.0;
-		excess_pass(model, mix, subset, 0, 1, wide.share, PassTerms::AddRest);
-		mix.solvent_excess = held + through(wide, mix.solvent_excess);
-		// Debye and Hueckel's own, of the strength as it is: it grows as a logarithm, and needs no edge
-		const double ionic = SOLVENT_MOL_PER_UNIT * charged / mix.solvent, root = std::sqrt(ionic), lnp = log(1.0 + model.b * root);
-		const double slope = -model.a_phi * (4.0 / model.b * lnp + 2.0 * root / (1.0 + model.b * root)); // dF/dI
-		for (size_t k = 0; k < n; ++k) {
-			const size_t j = ion(k);
-			const double z = static_cast<double>(model.ions[j].charge);
-			mix.ln_gamma[j] += slope * 0.5 * z * z;
+			mix.solvent_excess *= share7;
+			excess_pass(model, mix, subset, 0, 1, 1.0, PassTerms::AddRest);
+		} else {
+			excess_pass(model, mix, subset, 0, 1, 1.0);
 		}
-		mix.solvent_excess += (-model.a_phi * 4.0 * ionic / model.b * lnp - slope * ionic) / SOLVENT_MOL_PER_UNIT;
 	} else {
 		excess_pass(model, mix, subset, 0, LAYERS, 1.0);
 	}

@@ -2788,11 +2788,9 @@ taken to second order about T0 = 298.15 K:
   edge at I = 10: `n_eff = (n⁸ + n_edge⁸)^⅛`, one function of the amounts, so a brine boiled down keeps the second law
   and Gibbs and Duhem. (ψ extrapolated had grown without bound: a film of potassium sulfate and hydrogen sulfate at
   I 20 read its potassium sulfate a tenth saturated, where it is supersaturated all the way.)
-- **Past a fit's end, at 25 °C too** (Stage 563). A pair's fit ends at its salt's saturation at most, and its m² and m³ terms read on
-  without end (magnesium sulfate's monohydrate a hundred-thousandth saturated at 100 mol/kg). So every pair's and mixing term is
-  taken with the solvent made up to an edge at I = 60 in the same way, Debye and Hückel's own term at the true strength. A pair marked
-  `held` in `data/solutions.json`, whose fit ends well under its salt's saturation (the nitrates of potassium, sodium, ammonium and
-  silver, potassium's iodide, hydrogen carbonate and dihydrogen phosphate, sodium's dihydrogen phosphate), takes the edge at I = 10.
+- **A pair marked `held`** in `data/solutions.json` (Stage 563) takes that edge at 25 °C too: its fit ends well under its salt's
+  saturation, and its m² and m³ terms read on without end (potassium nitrate's, fitted to 3.8 mol/kg, at 24 mol/kg and 100 °C: its
+  activity a thousand times too high). They are the nitrates of potassium, sodium, ammonium and silver, and potassium's dihydrogen phosphate.
 - At 25 °C every activity is as before; only the energy holds the heat of dilution.
 - A pair with no temperature source keeps its 25 °C values (`docs/TDD_341_ACTIVITIES_WITH_TEMPERATURE.md`, §7).
 

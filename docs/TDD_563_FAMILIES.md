@@ -106,9 +106,10 @@ the user before a record is made again.
   (Stage 85). Hot potassium nitrate is more soluble than that, so it was never saturated there, and 2.5 g of water stood in it at
   574 °C. A salt and the water its ions hold now leave together, where the two together gain (GAME_SPEC §8, A solution dried out).
   Moving the edge out to 60 was tried instead: 0.8 g of water was held at 60 as it had been at 20.
-- **A fit read past its end dries nothing either.** Magnesium sulfate's monohydrate read a hundred-thousandth saturated at
-  100 mol/kg. Every pair's and mixing term now ends at a soft edge at I = 60, and eight pairs whose fits end early at 10. An edge
-  at 30 moved calcium chloride's curve.
+- **An edge for every pair was tried and taken out.** A fit read past its end goes wrong: magnesium sulfate's monohydrate reads a
+  hundred-thousandth saturated at 100 mol/kg. With every pair's terms ended at I = 60, water's activity turned up again there, and
+  white copper sulfate no longer dissolved: the stronger solution read the less saturated. With the salt and its last water leaving
+  together no film passes I = 20, and nothing needs that edge. Five pairs whose fits end early keep one at 10 (`held`).
 - **Iodine crossed its film as itself alone,** and so went into potassium iodide no faster than into water. It now crosses as
   triiodide too: fifteen times as fast in 0.12 mol/kg.
 - **First crystals went with the water's mass,** next to none in a nearly dry film. They go with the dissolved matter's where that is more.
