@@ -26,6 +26,27 @@ what leaves makes room for the gas over it, whose pressure falls under the room'
 1.2 kPa, 1.2 % of the room's pressure, so some 1.2 % of the gas's volume runs out, 2 mL, and no more. The law is every outlet's, not the
 funnel's: the pressure over the tap is the head's and the gas's less the room's, and no step runs past where they are level.
 
+## 2. Salt water in an oil
+
+The first play through failed T2, in the flask, not the funnel: the world's entropy fell by 4.5e-6 J/K in a step. The last of the oil,
+falling on the oil already there, churned a little of the blue solution under it into the oil (4.1e7 quanta of water with its copper
+and sulfate). The cell then held more water than the oil keeps, so it parted, and the water went back **without its ions**: they stayed
+with the oil's trace of water, 3.6 mol/kg where the solution was 0.2. Work had unmixed a solution and nothing had paid for it.
+
+The rule in the column (Stage 99, Stage 256) sent what is dissolved with its solvent only where at least half of the cell's solvent went.
+Here less than half did. It now goes in its share whatever the share is, so each part is as strong as the whole was. The kernel's
+test: 20 g of cyclohexane with half as much brine again as it can keep, over a brine; after a step, the trace in the oil has the
+strength it came with within 1 %, the water that left for the air (5.0e-6 mol) counted. Before, it was half as strong again.
+
+## 3. The experiment
+
+- **Where to close the tap.** Run to 0.8 mL of the line, the flask of oil held 0.9 g of the blue solution and weighed 4 % too much: the
+  answer is not the cyclohexane alone. At a twentieth open the line is watched down to 0.15 mL, and both answers are within
+  1.5 %.
+- **By keys** a tap moves by hundredths, and a step whose check is met asks for nothing more: each check on the tap is met at the
+  play's own value alone. The runner presses once more where the value is off by a rounding error (0.05), so "nearly shut" and
+  "watch the line" are two steps.
+
 ## Open
 
 - **Air let in at the tap.** A real funnel left so gurgles now and then, a bubble of air up its stem for a gulp of liquid down. Here it

@@ -1596,7 +1596,9 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
     lighter they overturn as any two layers do: they become one cell, which parts.
   - **Parting.** A layer holding two liquids parts: the lighter stays, the denser goes into a layer of its own
     under it, the layers under that a place down (where a layer is spare; until one is, the cell holds both, at the
-    hull's activities). What is dissolved goes with the liquid that dissolves it. Solids sink or float by density as
+    hull's activities). What is dissolved goes with the liquid that dissolves it, in its share of it: each part is as
+    strong as the whole was, however little of it goes (Stage 569: salt water a stream churned up into an oil leaves
+    with its salt, T2). Solids sink or float by density as
     before (Stage 71): copper sinks through water and floats on mercury.
   - **No layer is thinner than a molecule** (Stage 532, `docs/TDD_532_PHASE_SIBLINGS.md`): a cell parts only where each
     of its liquids would lie over 0.3 nm deep where the column's contents come to, and a layer whose liquid is thinner joins its
