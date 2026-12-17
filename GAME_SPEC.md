@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.552.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.552.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -4283,9 +4283,20 @@ of every ray through its area, and its colour is their average (a box filter).
     records are given to the screen's tiles the rectangles lie over (8 by 8 pixels), each once and held while the
     tile is covered (`O44`). The screen's pool is made whole as the game opens (Stage 534,
     `docs/TDD_534_LONE_SLOW_FRAMES.md`): grown with the view, a closer one made a new buffer and copied the old into it, 23 ms
-    of its first frame. A record's place in the pool is carried between the passes as two whole numbers (Stage 517,
+    of its first frame. Where a view's rectangles need more, the screen's pool grows past its 384 MB, up to a sixteenth of the
+    machine's memory and 1 GB at the most (Stage 549, `docs/TDD_549_WHAT_A_PANEL_HIDES.md`): the larger one is filled beside
+    it, 48 MB a frame, and taken when it is whole, the records it has carried over, its new places given to some tiles a frame;
+    a pixel that has lost its record but shows what it showed (as deep a liquid, as much glass) is traced on its turn, as one
+    whose rays moved; a side-by-side screen's pool does not
+    grow past 384 MB. A record's place in the pool is carried between the passes as two whole numbers (Stage 517,
     `docs/TDD_517_FALSE_LIGHT.md`): the pool is 25 million vec4s long, and a float holds every whole number to 16.8
     million alone (`O45`).
+  - **What a panel hides is not drawn** (Stage 549, `docs/TDD_549_WHAT_A_PANEL_HIDES.md`). An open panel (the notebook, the
+    experiments' list, a part's settings, the pour's) is painted opaque over the pass, and what lay under it was traced all
+    the same: of the freezing point's bath seen close with the notebook open, half. The open panels' boxes, drawn in to whole
+    tiles of 8 pixels by 32, are cut out of the scene's rectangles, and the pass over the whole screen and the exposure's meter go
+    round them: the eye adapts to what is seen. They are by what is open when the scene is made, so that a panel's place is
+    drawn in the very frame it shuts; what it hid is then shown as of now, as any pixel whose content changed (`O47`).
   - **A frame's work under one budget** (Stage 495, `docs/TDD_495_WORK_UNDER_ONE_BUDGET.md`; the
     zoom track's second decision: behind its budget a changing vessel's pixels update a few frames
     late instead of the frame running long). Seen close, the beams' passes' time was two kinds of
@@ -8951,6 +8962,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O44 | A pixel has one kept record (Stage 511; §12.3 "A pixel has one kept record"; `test_kept_tiles.cpp`). Over random rectangles coming, going and moving, on screens of even and odd size: every pixel a rectangle lies over has a record no other pixel has, within the pool, or is counted among those with none; a rectangle that grows moves no other pixel's record; and the shader's tile is the table's. **Self-test:** fires on a table made of other rectangles | exact | 511 |
 | O45 | No pixel shows less than no light (Stage 517; §12.3 "The wall is a table", "A pixel has one kept record"; `lab::check_O45`). Every pixel whose history has 64 points or more has no part of its light, X, Y or Z, under -0.05 of the room's white (a few rays' mean may overshoot; a colour off the display's range is allowed, its light is not negative). Held by `study pass` at every mark of every play, over a strip of the glass seams of three tubes in a bath at 6x pixel by pixel (ctest `pass_limits`), and by the Godot host at every picture a play takes, from the GPU's own history. **Self-test:** fires on one settled pixel of a colour no light has, and on a value that is no number | -0.05 of white | 517 |
 | O46 | What a square says covers what is read there (Stage 550; §12.3 "A tile at rest"; `lab::check_O46`). Between two scenes, every pixel whose tile's squares say in the second what they said in the first looks through the same in both: its key, what covers it, what bends it, whose display it is; carried, poured and stirred, over flames and to the boil, through the view's zooms, among tubes, a bath's vessels and a siphon. And frames that leave what rests alone are the frames that look at every pixel, value for value (`check_O41`). **Self-test:** fires on a vessel moved whose squares are not asked, and on frames that leave a pixel alone whatever its squares say | exact | 550 |
+| O47 | What an open panel hides is stepped by no pass, and nothing else is left out (Stage 549; §12.3 "What a panel hides is not drawn"; `test_covers.cpp`). Over random rectangles and boxes: no pixel in a box is in a rectangle, and every other is stepped by the rectangle that stepped it, its body's and its group's. On the screen: each panel's box is in the scene of the frame it opens in and in none from the frame it shuts in, and lies under a box painted opaque over the pass | exact | 549 |
 | SM1 | Nothing on the bench changes at once (Stage 526; §12.8; `lab::check_SM1`, `lab/smooth.hpp`; R-SMOOTH-1). A play is walked frame by frame; a frame that moves the picture by much (more than 4 samples of a tile of 32 pixels, each by more than 4 on the eye metric and as far outside what the other picture shows about it) is played again from before it in halves, the tiles that moved most first, to a tick of the lab's clock; a frame of a tick that still moves it by much, by the truth's reading, is a change at once, but where it shows a cause `data/smooth.json` declares. Frames like one found, with no act of the hand between, are counted with it (Stage 529). A frame whose halving spends its budget is neither held nor broken, and fails the check as unresolved. **Self-test:** fires on a colour shown at once and on a ramp three frames long at any frame's length; passes a ramp of a millisecond and a vessel swept across the screen; a declared cause is reported as excluded | 4 on the eye metric, 4 samples of a tile | 526 |
 | H1 | What lies in a vessel adds up (Stage 30; `lab/contents.hpp`): the inside under the liquid's surface, less the powder in the part of the pile under it and less the vortex, holds the liquid (Stage 165: with what its surface's edge adds, `surface::band`; Stage 215: upright, the glass under the edge's foot, the column from the foot to the middle and the edge's band); the sediment's flat section and its pile hold the powder's bulk. At any turn, for any vessel | 1e-6 of the vessel | 30 |
 | B1 | A vessel's bubbles lie in its liquid: they end from its floor to its surface, their extinction and holdup are no less than nothing and the holdup under one, and the heat its steam bubbles take is no more than its floor took (Stage 45) | exact | 45 |

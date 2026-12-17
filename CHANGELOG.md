@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## 0.552.3 (2026-12-16, Stage 549; what a panel hides is not drawn)
+
+- `docs/TDD_549_WHAT_A_PANEL_HIDES.md` (GAME_SPEC §12.3, §18 O47; R-GPU-5, R-GPU-1). The lab is as it was: every digest, record
+  and session.
+  - **With the notebook open over it, the freezing point's bath seen close takes 14.5 ms a frame, from 22.** What lay under an
+    open panel was drawn all the same; it is left out while the panel hides it, and drawn again as it shuts, its last details
+    within a quarter of a second.
+  - **The Dumas flask seen close takes 11 ms, from 14; the mixtures 14, from 15; the ice bath 7, from 8.** A close view keeps more
+    of its light's paths: up to 1 GB of memory where the view needs it and the machine has 16 GB, 384 MB as before
+    everywhere else.
+  - The freezing point seen close at 60x with its notebook shut is 2 ms slower.
+
 ## 0.552.2 (2026-12-16, Stage 547; stands and what is taken from the cabinet come and go gradually)
 
 - `docs/TDD_547_STANDS.md` (R-SMOOTH-1; GAME_SPEC §13.1, §18 SM1). How the lab behaves is as it was: the drawing alone changed.

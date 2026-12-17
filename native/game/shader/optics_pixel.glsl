@@ -9967,6 +9967,14 @@ bool colour_turn(vec2 p, int frame, float stride) {
 	return stride <= 1.0 || (turn + uint(frame)) % uint(stride) == 0u;
 }
 
+// (Stage 549) Whether a pixel with no record of its own shows what is there but for its content: as deep a liquid and as
+// much glass, within a fiftieth. One given its place in the pool since it settled (the pool grown, a panel shut) is traced
+// when its content next changes, and 118,000 of them were in one frame, 62 ms: they take turns as those whose rays moved.
+// One newly covered showed the wall, or another body: not alike, stepped at once.
+bool looks_alike(Path q, vec4 key) {
+	return abs(key.x - q.key.x) <= 0.01 + 0.02 * abs(q.key.x) && abs(key.y - q.key.y) <= 0.01 + 0.02 * abs(q.key.y);
+}
+
 // Whether a pixel is one coloured again in turns: its content changed (its key moved, its history going on) while its
 // kept record is its own for the shape it looks through, and holds. One whose rays may have moved (another shape, or
 // what lies there changed on rows they pass), one newly covered (the record another's), a history starting again: not;
@@ -9980,7 +9988,7 @@ int record_waits(Path q, vec4 key) {
 	vec4 head = kept_vec(kept_slot);
 	float pixel = floor(q.x) + 1920.0 * floor(q.y);
 	if (!record_stands(q, head, pixel)) {
-		return head.z == pixel && head.w > 0.5 ? 2 : 0;
+		return (head.z == pixel && head.w > 0.5) || looks_alike(q, key) ? 2 : 0;
 	}
 	// Its record is carried through a change of what lies in the bodies it looks through, as its step carries it
 	// (beam_means, Stage 33 and 248): a record stands through a change only as the change is met, for it is held by the

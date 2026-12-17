@@ -2778,6 +2778,14 @@ OpticsParity compare_rows(const OpticsScene &scene, const uint8_t *picture, int 
 	for (int row = from; row < h; row += stride) {
 		const uint8_t *rgba = picture + static_cast<size_t>(row) * static_cast<size_t>(w) * 4;
 		for (int col = 0; col < w; ++col, rgba += 4) {
+			const float cx = static_cast<float>(col), cy = static_cast<float>(row);
+			bool hidden = false; // (Stage 549) under an open panel: the host steps nothing there
+			for (size_t k = 0; k + 3 < scene.covers.size(); k += 4) {
+				hidden = hidden || (cx >= scene.covers[k] && cx < scene.covers[k + 2] && cy >= scene.covers[k + 1] && cy < scene.covers[k + 3]);
+			}
+			if (hidden) {
+				continue;
+			}
 			// Where a body covers less than a fiftieth of a pixel it is not held to account: whether such a
 			// pixel is in the body at all turns on the last bit of a sum, and float32 and float64 need not agree.
 			if (optics_cover(scene, col, row) < OPTICS_PARITY_COVER) {
