@@ -4157,7 +4157,9 @@ bool Simulation::equalize(CellId cell, CellId up, EdgeId edge, double wanted, in
 		}
 	};
 	// the giver's pressure less the taker's, had the share last taken (`amounts`) run
+	++equalized_;
 	const auto gap_of = [&]() {
+		++gaps_measured_;
 		CellState g = gives, t = takes;
 		for (const SpeciesAmount &x : amounts) {
 			g.amount[static_cast<size_t>(x.species.index)] -= x.amount.quanta;

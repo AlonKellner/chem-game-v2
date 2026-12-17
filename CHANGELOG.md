@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-17, Stage 561; sealed vessels cost less)
+
+- `docs/TDD_561_SEALED_PAIRS.md` (GAME_SPEC §6, §10). The lab is as it was: every digest, record and session.
+  - **The bell jar takes 40 % less computing, Torricelli 16 %, the vacuum pump 6 %.**
+  - Two sealed vessels' common pressure is found in five or six measures, where it took thirty.
+  - A solution's volume of mixing is kept for the same solution, where each measure worked it out again.
+
 ## Unreleased (2026-12-17, Stage 555; alum's drying in little over half the work)
 
 - `docs/TDD_555_FILMS_SOLVED_ONCE.md` (GAME_SPEC §7, §8). The lab is as it was: every digest, record and session.
