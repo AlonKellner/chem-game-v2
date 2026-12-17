@@ -1380,7 +1380,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		// (Stage 290: a panel's on the screen's own pixels, as it is at any view)
 		const bool panel_px = room.panel_pixel > 0.0 && (static_cast<uint32_t>(body.hidden) & (1u << 23)) != 0; // (the pixel source's PANEL_BIT)
 		const double px = panel_px ? room.panel_pixel : room.pixel, px0 = panel_px ? 0.0 : room.pixel_x0;
-		put(at + RECT, 0, v.glassware.empty() ? body.x : px0 + std::round((body.x + body.w / 2.0 - px0) / px) * px - body.w / 2.0);
+		put(at + RECT, 0, v.glassware.empty() ? body.x : body.on_its_way ? static_cast<double>(body.x) + body.axis_off : px0 + std::round((body.x + body.w / 2.0 - px0) / px) * px - body.w / 2.0);
 		put(at + RECT, 1, body.y);
 		put(at + RECT, 2, body.w);
 		put(at + RECT, 3, body.h);

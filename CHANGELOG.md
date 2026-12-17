@@ -12,6 +12,31 @@
     everywhere else.
   - The freezing point seen close at 60x with its notebook shut is 2 ms slower.
 
+## 0.552.2 (2026-12-16, Stage 547; stands and what is taken from the cabinet come and go gradually)
+
+- `docs/TDD_547_STANDS.md` (R-SMOOTH-1; GAME_SPEC §13.1, §18 SM1). How the lab behaves is as it was: the drawing alone changed.
+  - **A tripod or a stand unfolds and folds away**, and its beaker rises and comes down with it. Pressing a burner no
+    longer takes its tripod away; lifting the beaker off leaves the tripod standing.
+  - **What is taken from the cabinet grows to the bench's scale as it crosses onto it**, under the pointer. It was up to
+    several times as large from one frame to the next.
+  - **What is let go goes to its place**, not there at once.
+  - **A glass vessel in hand moves as the hand does.** It went by hops of a layout's pixel, three or four of the
+    screen's on a bench seen close.
+
+## 0.552.1 (2026-12-16, Stage 551; a test reads a view it keeps)
+
+- `docs/TDD_551_A_VIEW_KEPT.md`. Main's sanitizers failed on a test of pouring by hand (`pour.6`, Stage 475) that read an
+  item of a view already gone. It takes a copy. Nothing of the game changes.
+
+## 0.552.0 (2026-12-16, Stage 552; the activity models behind one interface)
+
+- `docs/TDD_552_ACTIVITY_MODELS.md` (T-FND-6 part 1; GAME_SPEC §10 "One excess, its models"; R-PACK-3). The game is as it
+  was: every digest, session and record.
+  - The four models of how a mixture departs from an ideal one (Pitzer, Born, NRTL, Redlich and Kister) each have a file
+    of their own behind one interface. Another, estimated or a pack's, is a file and a row.
+  - One test holds every model of the list: its activities, heats and volumes are the derivatives of one energy.
+  - A step costs 0.5 to 0.8 % more.
+
 ## 0.550.0 (2026-12-16, Stage 550; a close view at rest)
 
 - `docs/TDD_550_A_CLOSE_VIEW_AT_REST.md` (GAME_SPEC §12.3, §12.5, §18 O46; T-REN-ZOOM-12, R-GPU-5). The lab is as it was: every

@@ -5,20 +5,12 @@
 	"million_samples": 1,
 	"rows": [
 		{
-			"step": 2,
-			"title": "Gently",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 78.1,
-			"tiles": 9
-		},
-		{
 			"step": 4,
 			"title": "Enough",
 			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 83.0,
-			"tiles": 9
+			"frames": 2,
+			"eye": 76.0,
+			"tiles": 2
 		}
 	]
 }

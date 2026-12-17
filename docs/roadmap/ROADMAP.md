@@ -316,7 +316,7 @@ shown for approval. What the sessions at work asked of the order is `PACKS.md` �
 | T-FND-3 | Provenance: each value's class, source and pack; `estimated` and `licence` (with T-LIC-1) (Bit). **Stage 510** (`docs/TDD_510_PROVENANCE.md`) | M | T-FND-2 | R-GEN-2, R-LIC-1 |
 | T-FND-4 | Roles, not names, in the core (Bit) | M | T-FND-1 | R-PACK-1 |
 | T-FND-5 | Cost by what a cell holds, on a table ten times the size (T-CORE-2's rest) (Bit). **Stage 525** (`docs/TDD_525_COST_BY_WHAT_IS_HELD.md`): a step 1.07 to 1.15 times as dear, from 2.8 to 4.2 | M | — | R-GEN-4, R-CORE-2 |
-| T-FND-6 | Rate laws and excess-Gibbs models behind interfaces, with their slopes (the interface parts of T-CORE-5 and T-CORE-7) (Bit) | L | Stage 463; before T-SEP-3 | R-PACK-3 |
+| T-FND-6 | Rate laws and excess-Gibbs models behind interfaces, with their slopes (the interface parts of T-CORE-5 and T-CORE-7) (Bit). Part 1, Stage 552 (`docs/TDD_552_ACTIVITY_MODELS.md`): the activity models; part 2, after Stage 441: the rate laws, the caps | L | Stage 463; before T-SEP-3 | R-PACK-3 |
 | T-FND-7 | Processes, kinds of link and invariants as registries; a process declares itself to the guide (Bit) | M | Stage 463 | R-PACK-3 |
 | T-GEN-1 | Estimators and their hold-out (Bit). **Stage 519** (`docs/TDD_519_ESTIMATORS.md`): sixteen methods for solids', gases' and dissolved forms' rows; the rest with the stages that read them | M | T-FND-3 | R-GEN-2, R-GEN-3 |
 | T-GEN-2 | Phase siblings and molecular thermodynamics (Δ). **Stage 532** (`docs/TDD_532_PHASE_SIBLINGS.md`): every liquid freezes, boils and evaporates, ice gives its vapour to dry air; molten solids wait for T-FND-6 | L | T-GEN-1 | R-GEN-1 |

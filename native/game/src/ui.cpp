@@ -723,6 +723,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 				if (m.pouring) {
 				} else if (m.putting_down) {
 					m.putting_down = false;
+					m.lands(); // (Stage 547)
 					const int index = m.drag;
 					const bool several = m.carrying_group();
 					m.carrying = false;
@@ -734,11 +735,13 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 					}
 				}
 			} else if (m.drag >= 0 && m.moved) {
+				m.lands(); // (Stage 547)
 				m.drag = -1; // a drag over an item moves nothing (Stage 27: dragging is for wires, sensing, sliders, rectangles)
 			} else if (m.drag >= 0) {
 				// a click on it picks it up, and chooses it (§13.1, Stage 27); with a modifier, adds it to the
 				// selection, or takes it away
 				if (mods & ModAny) {
+					m.lands(); // (Stage 547)
 					m.toggle(m.drag);
 					m.drag = -1;
 				} else {
@@ -967,6 +970,11 @@ void Ui::frame(double seconds) {
 		return;
 	}
 	m.collect(); // (Stage 164: the last frame's steps, if a thread ran them)
+	if (m.lab && !m.shown_scene && m.seen().stamp() != m.viewed) {
+		m.refresh(); // (Stage 547) the lab changed behind the screen: seen before the frame, its steps on a thread or not
+	}
+	m.hand_follow(); // (Stage 547) what begins to unfold does at this frame's clock
+	m.supports_follow();
 	m.compare_work(0.012); // (Stage 249) two runs compared: read a little each frame, about 12 ms of this machine's time
 	if (m.side_by) {
 		m.side_by->watch(seconds); // (Stage 250) side by side: their transport
@@ -1927,8 +1935,10 @@ double Ui::achieved() const {
 
 bool Ui::hand_busy() const {
 	impl_->collect();
+	impl_->hand_follow();
+	impl_->supports_follow(); // (Stage 547: a stand that a gesture just now called for is on its way)
 	const Impl &m = *impl_;
-	return m.down || m.drag >= 0 || m.carrying || m.putting_down || m.pouring || m.tilt > 0.0 || m.eased > 0.0 || m.plunging >= 0 || m.back_since >= 0.0;
+	return m.down || m.drag >= 0 || m.carrying || m.putting_down || m.pouring || m.tilt > 0.0 || m.eased > 0.0 || m.plunging >= 0 || m.back_since >= 0.0 || m.unfolding();
 }
 
 double Ui::speed() const {

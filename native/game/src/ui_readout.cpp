@@ -8,6 +8,10 @@ auto Ui::Impl::at_view(const std::vector<OpticsBody> &bodies, float s) const -> 
 	prints_at_view.clear();
 	std::vector<OpticsBody> out;
 	out.reserve(bodies.size());
+	// (Stage 547) what is in hand: about the pointer, at the hand's scale
+	const float held = hand_scale();
+	float at_x = px, at_y = py;
+	to_screen(at_x, at_y);
 	for (OpticsBody b : bodies) {
 		// (Stage 290) a body by where its middle is: the view's within VIEWED, the panels' (and what is in hand over them)
 		// as they are
@@ -16,11 +20,12 @@ auto Ui::Impl::at_view(const std::vector<OpticsBody> &bodies, float s) const -> 
 		// in and out of the view's part as it grew, drawn at the view and then not, a frame to the next
 		const bool bar = b.shape == OpticsBody::Bar;
 		const bool by_view = bar ? in_view(0.5f * (b.x0 + b.x1), 0.5f * (b.y0 + b.y1)) : in_view(b.x + b.w / 2.0f, b.field_cloud ? b.y + b.h : b.y + b.h / 2.0f);
-		const float scale = (by_view ? vw.scale : 1.0f) * s;
-		const auto qx = [&](float x) { return s * (by_view ? sx(x) : x); };
-		const auto qy = [&](float y) { return s * (by_view ? sy(y) : y); };
+		const float scale = (b.carried ? held : by_view ? vw.scale : 1.0f) * s;
+		const auto qx = [&](float x) { return s * (b.carried ? at_x + (x - px) * held : by_view ? sx(x) : x); };
+		const auto qy = [&](float y) { return s * (b.carried ? at_y + (y - py) * held : by_view ? sy(y) : y); };
 		b.x = qx(b.x);
 		b.y = qy(b.y);
+		b.axis_off *= scale;
 		b.w *= scale;
 		b.h *= scale;
 		b.x0 = qx(b.x0);
