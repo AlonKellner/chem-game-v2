@@ -61,6 +61,14 @@ of each tree, this one and main at 25ef287b6, each timed by its own `pass_times.
 At 2.4x fizz 8.4 and 8.1 ms to 7.3 and 7.3, its worst 18 to 12. The divider (7.9, 6.3 to 5.3, 7.8), the mixtures (10.0, 7.5 to 6.8, 6.3)
 and the mountain (5.8, 6.2 to 6.4, 7.0) have turns as far apart as the trees are. At the fit nothing moves beyond the turns' spread.
 
+**The pictures** of the divider, fizz and charles at 2.4x and 6x, taken as the view is held, against main's and main's against itself. No seam of a
+tile shows. At 2.4x the divider has less speckle at the edge between its liquids and under it. At 6x the print on its glass has slightly harder
+edges than main's: a column's colours are signed now, so a colour that moves visibly starts the pixel's history again, and the softening of a mark's
+edge with it. 694 pixels there differ by more than 8 of 255, where two runs of main differ in 167.
+
+**The screenshots against the truth** (`make screenshots`, O4), twice a tree: 29 and 26 pixels visibly off over the 15 shots, main 25 and 27; 38 recorded.
+4_boiling has 9 and 9 where 2 are recorded, main 7 and 9: over its record before this stage, as TDD 550 §4 and 553 §3 have it.
+
 ## 4. Tests
 
 `native/tests/game/test_bent.cpp`:
