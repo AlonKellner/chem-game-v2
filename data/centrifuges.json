@@ -22,7 +22,7 @@
 		"trips_g": 10,
 		"windage_w": 0.52,
 		"dial_rpm": 500,
-		"dial_s": [60, 120, 300, 600, 900, 1800, 3600, 5940]
+		"dial_s": [60, 120, 180, 240, 300, 480, 600, 900, 1800, 3600, 5940]
 	},
 	"ultracentrifuge": {
 		"name": "Beckman Coulter Optima MAX-XP",

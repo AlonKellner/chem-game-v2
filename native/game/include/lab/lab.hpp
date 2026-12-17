@@ -193,6 +193,20 @@ struct ItemView {
 	// through
 	static constexpr int HELD_SAMPLES = 64;
 	std::vector<float> held_by_height;
+	// (Stage 513, GAME_SPEC §6 Sizes settling) where what it holds up is of several sizes, some falling alone: each size's
+	// solid, cm^3 and how many grains (none: its solids', as they are); and the share of their cross-section that its flocs
+	// hold (else fine_share, by volume)
+	struct Held {
+		std::string species;
+		double cm3 = 0.0, grains = 0.0;
+	};
+	std::vector<Held> held_sizes;
+	double flocs_shade = -1.0;
+	// (Stage 522, GAME_SPEC §6 Sizes settling) the mark its sinking solids' cloud stands to, mL of its contents from its floor:
+	// where what is held up is half as thick as it is at the cloud's foot (its front; a blurred top's middle); all of it down,
+	// its sediment's level; and as its scale or marks read it (-1: no solids that settle, or no liquid)
+	double cloud_ml = -1.0;
+	std::optional<double> read_cloud_ml;
 	// (Stage 485, GAME_SPEC §6 Floating and banding) its rising solids alike: held up by height (HELD_SAMPLES, from its
 	// floor up, over theirs mixed through; none: mixed through or none held up), and what lies of them in its cream
 	// under its surface as it stands, mL (0: none), and the share of that bulk they fill

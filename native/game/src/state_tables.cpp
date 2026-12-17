@@ -198,6 +198,15 @@ Record<Item::Stratum::Solid> make_stratum_solid_record() {
 									   num<T>("grains", &T::grains, "grains").when([](const T &s) { return s.grains > 0.0; }).since(500) }); // (none: its solid's mean)
 }
 
+// (Stage 513, GAME_SPEC §6 Sizes settling) what a cloud holds of a size: its species, its grains' width, m^3, and whether
+// those are in its flocs
+const Record<Item::Falling::Size> &falling_size_record() {
+	using T = Item::Falling::Size;
+	static const Record<T> record("a size of grain held up", { text<T>("species", &T::species, "species").always().req(), num<T>("size_m", &T::size_m, "size_m").always().req(),
+																 num<T>("m3", &T::m3, "m3").always().req(), truth<T>("clumped", &T::clumped, "clumped").when([](const T &s) { return s.clumped; }) });
+	return record;
+}
+
 // (Stage 265, GAME_SPEC §11 The floor and its puddles) a puddle: its cell, its heat's edge to the room, its gas's to
 // the room's air (Stage 350: made at its first evaporation), its centre along the bench (cm) and whether it holds anything
 Record<Lab::Impl::Puddle> make_puddle_record() {
@@ -340,6 +349,15 @@ Record<Item> make_item_record() {
 	f.push_back(num<Item>("cloud_m3", ITEM(cloud_m3)).when([](const Item &x) { return x.cloud_m3 > 0.0; }).since(316));
 	f.push_back(num<Item>("bed_share", ITEM(bed_share)).when([](const Item &x) { return x.bed_share > 0.0; }).since(316));
 	f.push_back(num<Item>("floc_m", ITEM(floc_m)).when([](const Item &x) { return x.floc_m > 0.0; }).since(316));
+	// (Stage 513) a cloud of several sizes, let go: where it began, its clock, how far its flocs came, what it held up
+	f.push_back(tuple<Item>("falling", { num<Item>("began_m3", IN(falling.began_m3)), num<Item>("clock_s", IN(falling.clock_s)), num<Item>("flocs_m3", IN(falling.flocs_m3)), num<Item>("held_m3", IN(falling.held_m3)), num<Item>("level_m3", IN(falling.level_m3)) })
+			.when([](const Item &x) { return x.falling.began_m3 > 0.0; })
+			.since(513));
+	f.push_back(list<Item>("falling_sizes", IN(falling.sizes), falling_size_record).when([](const Item &x) { return !x.falling.sizes.empty(); }).since(513));
+	f.push_back(tuple<Item>("rise_falling", { num<Item>("began_m3", IN(rise.falling.began_m3)), num<Item>("clock_s", IN(rise.falling.clock_s)), num<Item>("flocs_m3", IN(rise.falling.flocs_m3)), num<Item>("held_m3", IN(rise.falling.held_m3)), num<Item>("level_m3", IN(rise.falling.level_m3)) })
+			.when([](const Item &x) { return x.rise.falling.began_m3 > 0.0; })
+			.since(513));
+	f.push_back(list<Item>("rise_falling_sizes", IN(rise.falling.sizes), falling_size_record).when([](const Item &x) { return !x.rise.falling.sizes.empty(); }).since(513));
 	// (Stage 485) its rising solids' zones, alike (from its liquid's surface down: its cream, its cloud's foot)
 	f.push_back(num<Item>("rise_lying_m3", IN(rise.lying_m3)).when([](const Item &x) { return x.rise.lying_m3 >= 0.0; }).since(485));
 	f.push_back(num<Item>("rise_cloud_m3", IN(rise.cloud_m3)).when([](const Item &x) { return x.rise.cloud_m3 > 0.0; }).since(485));
@@ -459,6 +477,7 @@ Record<Item> make_item_record() {
 	f.push_back(derived<Item>({ "share", "share_energy", "share_for", "share_held_up" }, "a vortex's share as last worked out, and for what (a cache)"));
 	f.push_back(derived<Item>({ "grain_m", "grain_excess", "fine_share", "coarse_fall" }, "(Stage 316) what its solids are, read from it each step its zones settle (a cache)"));
 	f.push_back(derived<Item>({ "many", "bed_field", "gelled" }, "(Stage 500) whether its solids are several, its bed's field and what its cloud gelled at, set as its zones settle, read by its strata in the same step"));
+	f.push_back(derived<Item>({ "came_down" }, "(Stage 513) what came to lie in the step, each of its cloud's sizes its own: set as its zones settle, read by its strata in the same step"));
 	f.push_back(derived<Item>({ "gentle", "pour_left_m3" }, "a scripted pour's while: a command waits it out, so no save is made in it"));
 	f.push_back(derived<Item>({ "aired", "drips_m3_s", "streams_m3_s", "drop_for", "drop_m3", "jets_m3_s", "drop_rim_cm", "drop_share" },
 		"what its tip does and what a drop of its liquid is, worked out again at each step (Stage 174)"));
@@ -842,6 +861,27 @@ Record<chem::Edge> make_edge_record() {
 			return read;
 		}));
 	f.back().since(485);
+	// (Stage 513) and of which sizes that is
+	f.push_back(custom<E>(
+		"carried_sizes", { "carried_sizes" }, schema::ARRAY, [](const E &e) { return !e.carried_sizes.empty(); },
+		[](const E &e, const Ctx &) {
+			json out = json::array();
+			for (const chem::SizeShare &of : e.carried_sizes) {
+				out.push_back(json::array({ of.species, bits(of.size_m), bits(of.share) }));
+			}
+			return out;
+		},
+		[](const json &j, E &e, const Ctx &) {
+			bool read = j.is_array();
+			for (size_t i = 0; read && i < j.size(); ++i) {
+				chem::SizeShare of;
+				read = j.at(i).is_array() && j.at(i).size() == 3 && j.at(i).at(0).is_number_integer() && from_bits(j.at(i).at(1), of.size_m) && from_bits(j.at(i).at(2), of.share) && of.size_m > 0.0 && of.share >= 0.0;
+				of.species = read ? j.at(i).at(0).get<int32_t>() : -1;
+				e.carried_sizes.push_back(of);
+			}
+			return read;
+		}));
+	f.back().since(513);
 	f.push_back(num<E>("power", EDGE(power)).when([](const E &e) { return e.power != 0.0; }).since(32));
 	f.push_back(num<E>("exchange", EDGE(exchange)).when([](const E &e) { return e.exchange > 0.0; }).since(50));
 	f.push_back(num<E>("convection", EDGE(convection)).when([](const E &e) { return e.convection > 0.0; }).since(111));

@@ -15,6 +15,38 @@
     `sedimentation_equilibrium`, its mass from where it rests after two days.
   - The readout's "+" buttons name what they record: a multimeter's volts and a rotor's speed said mL.
 
+## 0.545.7 (2026-12-16, Stage 522; jars of mixed grain sizes, and three experiments on settling)
+
+- `docs/TDD_522_MIXED_SIZES.md` (GAME_SPEC §6 "Sizes settling", §13; T-SEP-12's last part; the user's ask).
+  - **Three second-year experiments.** *Sizes by settling*: beads of 90, 40 and 18 um timed as they fall past a beam read
+    86.5, 39.5 and 17.9. *Crowded beads*: the same beads at 2, 10 and 20 % settle at 0.156, 0.105 and 0.062 mL/s. *The law
+    of the spin*: 8 minutes at 1000 rpm and 2 minutes at 2000 clear a tube to the same mark.
+  - **A jar may hold several sizes** (`sizes`, by weight). **The top of a settling cloud is read** on its vessel's scale
+    ("+ cloud"). The centrifuge's timer stops at 3, 4 and 8 minutes too.
+  - **Fixed: a centrifuge tube's pellet.** In a tube with a conical tip the liquid over it cleared, and nearly all the
+    grains still counted as held up: what lands on the sloping wall now slides to the tip.
+
+## 0.545.6 (2026-12-15, Stage 513; mixed grain sizes settle each at its own speed)
+
+- `docs/TDD_513_SIZES_SETTLE.md` (GAME_SPEC §6 "Sizes settling"; T-SEP-12's second part).
+  - **Coarse grains settle first.** A suspension of several sizes, or of several solids, has a top for each, where all of
+    it fell at one mean speed: malachite of 120 um is down 17 s after the stirrer stops, of 30 um at 66 s. A spread of
+    sizes has a blurred top, and lies graded.
+  - **What is poured off is the fines.** Cloudy liquid poured or drawn from over a settled bed takes the sizes that stand
+    in it; every size went in proportion before.
+  - Stirring holds up the fines first, and lifts them first from a bed. Turbidity and the picture read each size, by
+    height.
+
+## 0.545.5 (2026-12-16, Stage 539; two clear solutions mixed give their precipitate)
+
+- `docs/TDD_539_SALTS_ON_DEMAND.md` (T-GEN-3; GAME_SPEC §8 "A salt by its solubility"; R-GEN-1).
+  - **Silver nitrate and potassium iodide give yellow silver iodide.** So do twenty-two other pairs that stayed clear: silver's
+    chromate (red), carbonate and sulfate, barium chromate (yellow), strontium's sulfate and carbonate, the carbonates of
+    iron(II), zinc, nickel, cobalt, manganese and magnesium, eight phosphates, and nickel's and manganese's hydroxides.
+  - **Mohr's titration has its end:** silver takes all the chloride first, then turns the chromate red.
+  - A salt a pack brings needs its formula, its density and its measured solubility. Its heat, its entropy and its reaction
+    are made from them, and the table gives that solubility back exactly.
+
 ## 0.545.4 (2026-12-15, Stage 509; a solid's grains keep their sizes)
 
 - `docs/TDD_509_SIZE_CLASSES.md` (GAME_SPEC §4.7, §7, §9 "Sizes", §13.19 K7, §18 X4, §20; T-SEP-12's kernel; the user's

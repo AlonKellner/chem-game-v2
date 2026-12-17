@@ -590,7 +590,7 @@ private:
 		bool set = false, dense = false;
 	};
 	std::vector<VolumeMemo> volume_memo_;
-	Refusal transfer(EdgeId edge, CellId from, std::span<const SpeciesAmount> amounts, Energy energy);
+	Refusal transfer(EdgeId edge, CellId from, std::span<const SpeciesAmount> amounts, Energy energy, std::span<const SizeShare> sizes = {}); // (Stage 513: of which sizes)
 	Refusal transform(CellId cell, const Reaction &reaction, int64_t extent);
 	// (Stage 178) `again`: once more after the step's heat, for the reactions that found nothing to do before it
 	void react(bool again = false);

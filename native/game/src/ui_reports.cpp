@@ -339,7 +339,10 @@ auto Ui::Impl::record_buttons() const -> std::vector<std::pair<std::string, Rect
 		} else if (!view.instruments || v.read_ml) {
 			whats.emplace_back("liquid_ml");
 		}
-		whats.emplace_back("kpa");
+		// (Stage 522) where its settling cloud's top stands, in an open vessel (whose pressure is the room's: there is room
+		// for one of them)
+		const bool cloud = !v.sealed && v.cloud_ml >= 0.0 && (!view.instruments || v.read_cloud_ml);
+		whats.emplace_back(cloud ? "cloud_ml" : "kpa");
 	}
 	whats.resize(std::min<size_t>(whats.size(), 5)); // (Stage 546: as many as the panel holds)
 	for (size_t k = 0; k < whats.size(); ++k) {

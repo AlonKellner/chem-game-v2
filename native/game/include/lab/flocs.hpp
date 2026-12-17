@@ -15,6 +15,10 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
+#include <map>
+#include <string>
+#include <string_view>
 
 namespace lab::flocs {
 
@@ -25,6 +29,7 @@ struct Constants {
 	double cap_shear_s = 30.0; // (a jar test's slow stir's mean velocity gradient, 1/s)
 	double breakup = 0.5; // past it, the cap goes as the shear to minus this
 	double cohesive_m = 20e-6; // grains finer than this stick when they meet; a grain this size sticks half the time
+	std::map<std::string, double, std::less<>> cohesive_of; // (Stage 522) m: a solid's own, where it has one (0: its grains never stick, their surfaces holding them apart)
 	double spread = 0.5; // the share of a floc's fall that one floc falls past another of its suspension at
 	double c1 = 18.0, c2 = 1.0; // Ferguson and Church's drag: Stokes' 18, a natural grain's drag coefficient past it
 	double hindered = 4.65; // Richardson and Zaki's exponent at a small Reynolds number: (1 - phi)^n of a free fall
@@ -45,6 +50,8 @@ double excess_kg_m3(double diameter_m, double grain_m, double grain_excess_kg_m3
 // the share of meetings that stick for grains this size (1 / (1 + (d / cohesive)^4): a grain's cohesion goes as its size
 // and its weight as its cube, so coarse grains part again)
 double sticks(double grain_m);
+// (Stage 522) of a solid's grains: by its own cohesive size where it has one (data/flocs.json `cohesive_um_of`; 0: none stick)
+double sticks(std::string_view solid, double grain_m);
 
 // the most a floc grows to: the shear's cap (cap_m up to cap_shear_s, then as G^-breakup), and where the flocs, each
 // holding the liquid of its whole size, fill the liquid (its grains' volume share `grains_share`, Kranenburg's

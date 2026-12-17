@@ -336,6 +336,7 @@ scan, haemoglobin (the user's choice, in place of serum albumin: it is seen), `s
   - `size_by_settling`: a size distribution from turbidity against time;
   - `batch_settling`: the settling curve at several loadings;
   - `spin_law`: clearing time against ω²r.
+- **Built:** Stages 509, 513 and 522.
 
 **T-SEP-13, two liquids part in time.**
 - **The dispersed phase.** A two-liquid cell keeps it, and its drops cross interfaces by the Kynch flux, on 316's
