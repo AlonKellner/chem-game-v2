@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-17, Stage 566; the keyboard plays speed up their long waits)
+## 0.566.0 (2026-12-17, Stage 566; the keyboard plays speed up their long waits)
 
 - `docs/TDD_566_KEYS_WAIT_FASTER.md` (GAME_SPEC §13, an experiment verified by keys). Nothing in the game changes. The test
   that plays each experiment by keyboard speeds the clock up in a long wait, as a person would: the solubility play passed
