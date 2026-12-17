@@ -185,7 +185,7 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 	std::snprintf(model, sizeof model, "constexpr double A_PHI = %.17g, DEBYE_B = %.17g, IONISATION_H = %.17g, IONISATION_G = %.17g, IONISATION_CP = %.17g;\n", solution.a_phi,
 			solution.b, solution.ionisation_h, solution.ionisation_g, solution.ionisation_cp);
 	char ion_size[160];
-	std::snprintf(ion_size, sizeof ion_size, "constexpr double ION_SIZE = %.17g, WATER_DIELECTRIC = %.17g;\n", solution.ion_size, solution.water_dielectric);
+	std::snprintf(ion_size, sizeof ion_size, "constexpr double ION_SIZE = %.17g, WATER_DIELECTRIC = %.17g, WATER_DISPERSION = %.17g;\n", solution.ion_size, solution.water_dielectric, solution.water_dispersion);
 	std::string a_phi_text; // (Stage 341)
 	for (const auto &[kelvin, a] : solution.a_phi_by_temperature) {
 		char row[80];
@@ -248,13 +248,13 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 		cpp << head;
 		char range[160];
 		std::snprintf(range, sizeof range, "\t\tl.density_b = %.17g;\n\t\tl.density_low = %.17g;\n\t\tl.density_high = %.17g;\n", l.density_b, l.density_low, l.density_high);
-		char more[700]; // (Stage 99)
+		char more[760]; // (Stage 99)
 		std::snprintf(more, sizeof more,
 				"\t\tl.compressibility = { %.17g, %.17g, %.17g, %.17g, %.17g, %.17g };\n\t\tl.compressibility_b = %.17g;\n\t\tl.compressibility_low = %.17g;\n"
-				"\t\tl.compressibility_high = %.17g;\n\t\tl.tension_tc = %.17g;\n\t\tl.tension_a = { %.17g, %.17g, %.17g };\n\t\tl.tension_n = { %.17g, %.17g, %.17g };\n\t\tl.dissolves = %s;\n\t\tl.contact_cos = %.17g;\n\t\tl.dielectric = %.17g;\n",
+				"\t\tl.compressibility_high = %.17g;\n\t\tl.tension_tc = %.17g;\n\t\tl.tension_a = { %.17g, %.17g, %.17g };\n\t\tl.tension_n = { %.17g, %.17g, %.17g };\n\t\tl.dissolves = %s;\n\t\tl.contact_cos = %.17g;\n\t\tl.dielectric = %.17g;\n\t\tl.dispersion = %.17g;\n",
 				l.compressibility[0], l.compressibility[1], l.compressibility[2], l.compressibility[3], l.compressibility[4], l.compressibility[5], l.compressibility_b,
 				l.compressibility_low, l.compressibility_high, l.tension_tc, l.tension_a[0], l.tension_a[1], l.tension_a[2], l.tension_n[0], l.tension_n[1], l.tension_n[2],
-				l.dissolves ? "true" : "false", l.contact_cos, l.dielectric);
+				l.dissolves ? "true" : "false", l.contact_cos, l.dielectric, l.dispersion);
 		cpp << range << more << "\t\tl.viscosity = {\n";
 		for (const chem::ViscosityPoint &v : l.viscosity) {
 			char point[80];
@@ -361,6 +361,7 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 		<< "\t\t\t\tstd::vector<ViscosityPoint>(GAS_VISCOSITY, GAS_VISCOSITY + GAS_VISCOSITY_COUNT), COMPRESSIBILITY, COMPRESSIBILITY_B,\n"
 		<< "\t\t\t\tCOMPRESSIBILITY_LOW, COMPRESSIBILITY_HIGH, builtin_liquids(), builtin_liquid_pairs() };\n"
 		<< "\t\tsolution.water_dielectric = WATER_DIELECTRIC; // (Stage 130)\n"
+		<< "\t\tsolution.water_dispersion = WATER_DISPERSION; // (Stage 560)\n"
 		<< "\t\tsolution.a_phi_by_temperature = { " << a_phi_text << " }; // (Stage 341)\n"
 		<< "\t\tsolution.thetas.assign(THETAS, THETAS + THETA_COUNT); // (Stage 321)\n"
 		<< "\t\tsolution.psis.assign(PSIS, PSIS + PSI_COUNT);\n"

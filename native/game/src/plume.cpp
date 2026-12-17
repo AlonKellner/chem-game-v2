@@ -55,11 +55,14 @@ double speed_at_one(const Plume &p) {
 	return c.speed * pm::pow(c.g / (c.cp * rho_room(p) * p.room_k), 1.0 / 3.0) * pm::pow(std::abs(p.heat_w), 1.0 / 3.0);
 }
 // A at zeta = 1 (A goes as zeta^(5/3)): rho c_p T u0 pi c^2 zeta^2 / (1 + lambda^2)
-double a_at_one(const Plume &p) {
+double a_at_one(const Plume &p, double speed_one) {
 	const Constants &c = constants();
 	const double g = growth();
 	const double lambda = 1.0 / c.ratio; // the temperature's width over the speed's
-	return rho_room(p) * c.cp * p.room_k * speed_at_one(p) * PI * g * g / (1.0 + lambda * lambda);
+	return rho_room(p) * c.cp * p.room_k * speed_one * PI * g * g / (1.0 + lambda * lambda);
+}
+double a_at_one(const Plume &p) {
+	return a_at_one(p, speed_at_one(p));
 }
 } // namespace
 
@@ -68,12 +71,13 @@ Slice at(const Plume &p, double zeta_m) {
 	if (!(zeta_m > 0.0) || p.heat_w == 0.0) {
 		return s;
 	}
-	const double a = a_at_one(p) * pm::pow(zeta_m, 5.0 / 3.0);
+	const double speed_one = speed_at_one(p); // (Stage 559: its two powers taken once, not for A and again for the speed)
+	const double a = a_at_one(p, speed_one) * pm::pow(zeta_m, 5.0 / 3.0);
 	// (a cold plume's excess no colder than the absolute zero's share: its deficit bounded either way)
 	s.excess = std::max(p.heat_w / a, -0.99);
 	s.delta = s.excess / (1.0 + s.excess);
 	s.radius_m = growth() * zeta_m * std::sqrt(1.0 + s.excess);
-	s.speed_m_s = speed_at_one(p) * pm::pow(zeta_m, -1.0 / 3.0);
+	s.speed_m_s = speed_one * pm::pow(zeta_m, -1.0 / 3.0);
 	return s;
 }
 
@@ -96,10 +100,18 @@ double zeta_for_radius(const Plume &p, double radius_m) {
 		return 0.0;
 	}
 	// (its radius grows with zeta: as zeta^(1/6) near its origin, as zeta far over it) by halves of its logarithm
+	const double one = a_at_one(p);
 	double lo = -14.0, hi = 6.0;
 	for (int i = 0; i < 80; ++i) {
 		const double mid = 0.5 * (lo + hi);
-		(at(p, pm::exp(mid)).radius_m < radius_m ? lo : hi) = mid;
+		const bool last = mid == lo || mid == hi; // (Stage 559: nothing between them: any halving more asks the same again)
+		// (Stage 559) the radius alone of `at` there: of its six powers, the one that moves with the height
+		const double zeta = pm::exp(mid);
+		const double excess = std::max(p.heat_w / (one * pm::pow(zeta, 5.0 / 3.0)), -0.99);
+		(growth() * zeta * std::sqrt(1.0 + excess) < radius_m ? lo : hi) = mid;
+		if (last) {
+			break;
+		}
 	}
 	return pm::exp(0.5 * (lo + hi));
 }

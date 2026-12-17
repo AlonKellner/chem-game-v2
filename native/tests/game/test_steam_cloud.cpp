@@ -702,3 +702,70 @@ TEST_CASE("steam: pictures of a beaker's steam, by hand (Stage 369)") {
 	}
 }
 
+
+// ---- (Stage 559) made sooner, the same to the bit
+
+namespace {
+// what condenses on the mixing line at s as it was found until Stage 559: the temperature halved to, 44 times, each
+// asked of every vapour
+double condensed_by_halving(const cl::Source &src, const cl::Rise &rise, double s) {
+	const double t_line = src.room_k + s * (rise.kelvin - src.room_k);
+	const auto excess = [&](double t) {
+		double heat = 0.0, total = 0.0;
+		for (size_t i = 0; i < src.vapours.size(); ++i) {
+			const cl::Vapour &v = src.vapours[i];
+			const double c = std::max(v.x_room + s * (rise.x[i] - v.x_room) - v.saturation_pa(t) / src.pressure_pa, 0.0);
+			heat += c * v.latent_j_mol(t);
+			total += c;
+		}
+		return std::pair<double, double>{ t - t_line - heat / 29.1, total };
+	};
+	if (excess(t_line).second <= 0.0) {
+		return 0.0;
+	}
+	double lo = t_line, hi = t_line;
+	for (int k = 0; k < 60 && excess(hi).first < 0.0; ++k) {
+		hi += 1.0 + (hi - t_line);
+	}
+	for (int k = 0; k < 44 && hi - lo > 1e-9; ++k) {
+		const double mid = 0.5 * (lo + hi);
+		(excess(mid).first < 0.0 ? lo : hi) = mid;
+	}
+	return excess(hi).second;
+}
+} // namespace
+
+TEST_CASE("steam: what condenses on the mixing line, its temperature found by its slope, is what the halving found, to the bit: one vapour and two, barely over saturation and far (Stage 559)") {
+	int fogs = 0, differ = 0;
+	for (const double mouth_c : { 31.0, 45.0, 62.5, 78.3, 99.97, 100.0 }) {
+		for (const double share : { 0.002, 0.3, 1.0 }) {
+			for (const double room_x : { 0.0, 0.0104, 0.0229 }) {
+				for (const bool two : { false, true }) {
+					cl::Source src = boil(share, mouth_c, room_x);
+					if (two) { // (a spirit's beside it: lighter bound, of another heat capacity)
+						cl::Vapour v = src.vapours[0];
+						v.dh = 42320.0;
+						v.ds = 121.7;
+						v.dcp = -46.8;
+						v.molar_kg = 0.04607;
+						v.liquid_kg_m3 = 789.0;
+						v.water = false;
+						v.x_room = 0.0;
+						v.x_mouth *= 0.6;
+						src.vapours[0].x_mouth *= 0.35;
+						src.vapours.push_back(v);
+					}
+					const cl::Rise rise = cl::rise_of(src);
+					REQUIRE(rise.x.size() == src.vapours.size());
+					for (int k = 0; k <= 97; ++k) {
+						const double s = k / 97.0, was = condensed_by_halving(src, rise, s);
+						differ += cl::condensed(src, s) != was ? 1 : 0;
+						fogs += was > 0.0 ? 1 : 0;
+					}
+				}
+			}
+		}
+	}
+	CHECK(fogs > 2000);
+	CHECK(differ == 0);
+}

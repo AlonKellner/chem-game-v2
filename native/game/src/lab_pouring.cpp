@@ -1590,6 +1590,14 @@ auto Lab::Impl::follow_jets() -> void {
 	}
 }
 
+auto Lab::Impl::shut(const Item &x) const -> bool {
+	if (x.screwed) {
+		return true;
+	}
+	const Item *on = x.holds >= 0 ? &items[static_cast<size_t>(x.holds)] : nullptr;
+	return on != nullptr && on->kind == Kind::Stopper && !(on->lid_mm > 0.0) && !(on->bore_mm > 0.0);
+}
+
 auto Lab::Impl::set_stirring() -> void {
 	const double keeps = chem::portable::exp(-sim->step_seconds() / SWIRL_SECONDS); // (Stage 115: over the step's own length)
 	for (Item &x : items) {
@@ -1598,10 +1606,18 @@ auto Lab::Impl::set_stirring() -> void {
 		}
 		const bool working = x.stirs.index >= 0 && world().edges()[static_cast<size_t>(x.stirs.index)].power != 0.0;
 		double gives = 0.0; // W: what the turning dissipates (and a stream landing in it)
-		if (x.stirred || working || x.swirl > 0.0) {
+		// (Stage 560, GAME_SPEC §13 Shaken by hand) a hand's shake, its work along the stirrer's edge: over once it is opened or
+		// taken to pour
+		if (x.shaken > 0.0 && (x.retired || x.pours_into >= 0 || !shut(x))) {
+			x.shaken = 0.0;
+		}
+		double shakes = 0.0; // W
+		if (x.stirred || working || x.swirl > 0.0 || x.shaken > 0.0) {
 			const bool turning = x.stirred && liquid_m3(x) > 0.0;
-			if (x.stirs.index >= 0 && turning != working) {
-				world().set_power(x.stirs, turning ? STIR_WATTS : 0.0);
+			shakes = x.shaken > 0.0 && liquid_m3(x) > 0.0 ? x.shaken * liquid_g(x) * 1e-3 : 0.0;
+			const double works = (turning ? STIR_WATTS : 0.0) + shakes;
+			if (x.stirs.index >= 0 && works != world().edges()[static_cast<size_t>(x.stirs.index)].power) {
+				world().set_power(x.stirs, works);
 			}
 			const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
 			const Fill held = fill(x);
@@ -1610,7 +1626,7 @@ auto Lab::Impl::set_stirring() -> void {
 			if (!(liquid > 0.0)) {
 				x.swirl = 0.0;
 				world().set_stirring(x.cell, 0.0);
-			} else if (turning || x.swirl > 0.0) {
+			} else if (turning || x.swirl > 0.0 || shakes > 0.0 || world().meta(x.cell).stirring > 0.0) { // (the last: a shake just over)
 				// what the liquid can hold: worked out when it holds something else (within a part in a thousand), and when
 				// it is tilted (a signature of the three: each part in two hundred of its volume, each fiftieth of its solids,
 				// each thousandth of a radian is another)
@@ -1636,8 +1652,8 @@ auto Lab::Impl::set_stirring() -> void {
 				}
 				// what the turning dissipates, which mixes a layered column as far as it pays (§6, Stage 49), its
 				// suspension's solids too (Stage 316: what lifts them)
-				world().set_stirring(x.cell, x.swirl > 0.0 ? mean / SWIRL_SECONDS : 0.0);
-				gives = x.swirl / SWIRL_SECONDS;
+				world().set_stirring(x.cell, (x.swirl > 0.0 ? mean / SWIRL_SECONDS : 0.0) + shakes);
+				gives = x.swirl / SWIRL_SECONDS + shakes;
 			}
 		}
 		// (Stage 316) and what a stream that landed in it left turning, given up as the swirl is (its flocs' shear)

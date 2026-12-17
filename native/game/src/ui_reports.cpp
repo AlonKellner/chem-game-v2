@@ -72,7 +72,7 @@ auto Ui::Impl::type_predict(Ui::Key key, uint32_t codepoint) -> bool {
 	guesses.resize(tutorial->report().size());
 	predictions.resize(tutorial->report().size());
 	if (predictions[static_cast<size_t>(guess_focus)]) {
-		return true; // made: kept as it was
+		return false; // made: no longer being typed (Stage 560: the keys after it are the bench's)
 	}
 	std::string &g = guesses[static_cast<size_t>(guess_focus)];
 	if (key == Ui::KeyText && ((codepoint >= '0' && codepoint <= '9') || codepoint == '.' || codepoint == '-' || codepoint == 'e') && g.size() < 16) {
@@ -342,7 +342,8 @@ auto Ui::Impl::record_buttons() const -> std::vector<std::pair<std::string, Rect
 		// (Stage 522) where its settling cloud's top stands, in an open vessel (whose pressure is the room's: there is room
 		// for one of them)
 		const bool cloud = !v.sealed && v.cloud_ml >= 0.0 && (!view.instruments || v.read_cloud_ml);
-		whats.emplace_back(cloud ? "cloud_ml" : "kpa");
+		const bool boundary = v.boundary_ml >= 0.0 && (!view.instruments || v.read_boundary_ml); // (Stage 560)
+		whats.emplace_back(cloud ? "cloud_ml" : boundary ? "boundary_ml" : "kpa");
 	}
 	whats.resize(std::min<size_t>(whats.size(), 5)); // (Stage 546: as many as the panel holds)
 	for (size_t k = 0; k < whats.size(); ++k) {

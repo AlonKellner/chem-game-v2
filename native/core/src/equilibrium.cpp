@@ -39,6 +39,9 @@ namespace {
 constexpr int ROUNDS = 64;
 constexpr int ROUNDS_MOST = 256;
 constexpr int CRAWL = 16;
+// (Stage 562) a round that would take every liquid there by more than this many powers of e is taking the liquid away: the
+// cell is tried without it. The rounds alone never come to that: an amount known by its logarithm is never nought
+constexpr double GOING = 5.0;
 constexpr double SEED = 1e-9; // quanta: what a species that could be there and is not starts at
 constexpr double MAJOR = 1e-8; // a share of the reacting matter over which a species is no trace
 // quanta: a full round that moves no species by this is rest. What is left of the series is then a few hundredths of
@@ -459,6 +462,10 @@ Settling settle_open(const SpeciesTable &table, std::span<const Reaction> fast, 
 }
 
 Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &cell, double room_pressure, const std::vector<char> *fixed, double over) {
+	return open_from(table, cell, room_pressure, fixed, over, false);
+}
+
+Equilibrium EquilibriumSolver::open_from(const SpeciesTable &table, const CellState &cell, double room_pressure, const std::vector<char> *fixed, double over, bool dried) {
 	Equilibrium out;
 	const auto count = static_cast<size_t>(table.species_count());
 	out.quanta.assign(count, 0.0);
@@ -548,6 +555,42 @@ Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &
 				out.quanta[at[r]] = SEED;
 			}
 		}
+	}
+	// (Stage 562) the cell without its liquid: each species of it begins as the gas of the same sums, where there is one
+	// (the cell's energy is that matter's too), and what else it held the rounds give the solids
+	const auto in_liquid = [&](size_t r) { return def[r]->phase == Phase::Liquid || def[r]->phase == Phase::Aqueous; };
+	if (dried) {
+		liquid = solvent = false;
+		for (size_t r = 0; r < reacting; ++r) {
+			if (!in_liquid(r)) {
+				continue;
+			}
+			for (size_t to = 0; to < reacting && start[r] > 0.0; ++to) {
+				bool same = def[to]->phase == Phase::Gas;
+				for (size_t j = 0; j < c && same; ++j) {
+					same = comp.conserved[j][to] == comp.conserved[j][r];
+				}
+				if (same) {
+					out.quanta[at[to]] += out.quanta[at[r]];
+					gas = true;
+					break;
+				}
+			}
+			active[r] = 0;
+			out.quanta[at[r]] = 0.0;
+		}
+		for (size_t r = 0; r < reacting && gas; ++r) {
+			if (def[r]->phase == Phase::Gas && !active[r]) {
+				active[r] = 1;
+				out.quanta[at[r]] = std::max(out.quanta[at[r]], SEED);
+			}
+		}
+	}
+	// whether the cell may be tried so, once a solve: where all its liquid, and all that is dissolved in it, can go
+	bool may_dry = !dried && liquid;
+	for (size_t i = 0; may_dry && i < maybe.size(); ++i) {
+		const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(maybe[i]) });
+		may_dry = plan.reacts[maybe[i]] || d.wall || !(out.quanta[maybe[i]] > 0.0) || (d.phase != Phase::Liquid && d.phase != Phase::Aqueous);
 	}
 
 	std::vector<double> ln_activity(count, 0.0), excess_enthalpy(count, 0.0), g(reacting), h(reacting), theta(reacting), m(reacting), step(reacting);
@@ -706,6 +749,32 @@ Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &
 			best = INFINITY;
 			paired = false;
 			stale = 0;
+		}
+		if (dried) {
+			// (Stage 562) a sum that only the liquid's species held any of is a solid's that can hold it: it is there
+			bool came = false;
+			for (size_t j = 0; j < c && !came; ++j) {
+				bool held = std::fabs(balance[j]) < 0.5 * MOL_PER_QUANTUM;
+				size_t can = reacting;
+				for (size_t r = 0; r < reacting && !held; ++r) {
+					held = active[r] && cm[j][r] != 0.0;
+					can = can == reacting && solid[r] && cm[j][r] * balance[j] > 0.0 ? r : can;
+				}
+				if (held) {
+					continue;
+				}
+				if (can == reacting) {
+					out.why = "what was dissolved has no solid to be";
+					return out;
+				}
+				active[can] = 1;
+				out.quanta[at[can]] = balance[j] / cm[j][can] / MOL_PER_QUANTUM;
+				came = true;
+			}
+			if (came) {
+				phases_from = out.rounds;
+				continue; // (the round again with it)
+			}
 		}
 		const size_t n = c + kinds + solids + (bound ? 1 : 0) + 1, last = n - 1, edge = last - 1; // (edge: the bound's column, where it holds)
 		a.assign(n * n, 0.0);
@@ -867,6 +936,22 @@ Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &
 			paired = false;
 			continue; // (the round again without it)
 		}
+		// (Stage 562) the liquid is going: the answer is the cell without it, if that comes to rest and no liquid would
+		// form. If not, these rounds go on as they were
+		if (may_dry) {
+			bool going = true;
+			for (size_t r = 0; r < reacting && going; ++r) {
+				going = def[r]->phase != Phase::Liquid || !active[r] || step[r] < -GOING;
+			}
+			if (going) {
+				may_dry = false;
+				Equilibrium without = open_from(table, cell, room_pressure, fixed, over, true);
+				if (without.converged) {
+					without.rounds += out.rounds;
+					return without;
+				}
+			}
+		}
 		if (most > 2.0) {
 			take = std::min(take, 2.0 / most);
 		}
@@ -1019,6 +1104,10 @@ Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &
 						forms = r;
 					}
 				}
+			}
+			if (forms < reacting && dried) {
+				out.why = "a liquid would form";
+				return out;
 			}
 			if (forms < reacting) {
 				liquid = true;
