@@ -339,6 +339,7 @@ constexpr int DRAWN_KINDS = 6; // the signal parts the cabinet holds (Stage 241:
 constexpr const char *SPEEDS_NAMED[] = { "gentle", "normal", "fast" }; // a controller's (§13.3, Stage 26)
 constexpr Rect NOTICES{ 1400, 64, 520, 700 }; // the notices, over the readout (§13.4)
 constexpr Rect DEBUG{ 1400, 64, 520, 1016 }; // the debug panel, over the readout (§13.6)
+constexpr Rect SCAN{ 860, 64, 530, 330 }; // (Stage 546) an analytical ultracentrifuge's scan, while it is chosen: where the notebook opens over it
 constexpr Rect NOTEBOOK{ 860, 64, 530, 1010 }; // the notebook (Stage 54), over the bench's right: beside the readout and a report
 constexpr Comparison::Op OPS[] = { Comparison::Above, Comparison::Below, Comparison::AtLeast, Comparison::AtMost, Comparison::Reaches, Comparison::Between, Comparison::Outside };
 constexpr const char *OP_KEYS[] = { "above", "below", "at_least", "at_most", "reaches", "between", "outside" };
@@ -380,6 +381,9 @@ struct Ui::Impl {
 			held = std::move(next);
 			if (of != nullptr && std::string_view(why) != "rollback") {
 				of->procedure_kept.clear(); // (Stage 205: another lab's procedure begins; a resume's is its screen's work's)
+				of->supports.clear(); // (Stage 547: what stands on another bench stands whole)
+				of->bench_seen = false;
+				of->landings.clear();
 			}
 			if (of != nullptr && of->journal && held) {
 				const bool another = std::string_view(why) != "rollback";
@@ -1148,6 +1152,53 @@ struct Ui::Impl {
 	// put somewhere it stays (a square, equipment, Storage) (Stage 188: the lab before, a copy of it)
 	std::string fresh_copy;
 	std::unique_ptr<Lab> fresh_undo;
+	// (Stage 547, GAME_SPEC §12.8, §13.1 Supports) what comes with the hand unfolds over UNFOLD_S of the screen's clock,
+	// never at once (SM1): a stand or a tripod from what it holds to the bench and back, as it was when it was last
+	// needed; and what is taken up from off the bench, from its box to its full size. `bench_seen`: the bench was seen once
+	// (what stands on a bench as it is opened stands whole)
+	static constexpr double UNFOLD_S = 0.25;
+	struct Support {
+		bool crucible = false, stand = false, wanted = false; // a triangle for a gauze; a retort stand, or a tripod
+		std::string holds; // what it holds, by its id
+		Rect held, under; // that, as drawn; and what it stands by (a burner, the vessel under)
+		Rect foot; // where what it holds stands on the bench: one put elsewhere is not on it
+		float ground = 0.0f, grip = 0.0f, stands = 0.0f; // the bench; a clamp's height; a tripod's gauze, unfolded
+		double since = -1.0e9; // the clock as it was last wanted, or no longer
+		double from = 0.0; // how much of it stood then (0 to 1)
+		double share(double now) const;
+	};
+	std::map<std::string, Support> supports; // by the burner (or what is held) and what it holds (or what is under it)
+	// how high a vessel on the bench stands over its floor (stand_px's `lift`), a burner under it or not
+	static constexpr float OVER_BURNER = 94;
+	float lift_of(int index) const;
+	// how far under where it stands an item is drawn, as the tripod under it (or under what holds it) unfolds; over it,
+	// nought or less, as one folds whose burner is gone. Drawn alone: it is pressed where it stands
+	float rising(int index) const;
+	bool bench_seen = false;
+	// What is in hand is drawn at the view's scale over the bench and as it is over the panels, about the pointer: from the
+	// one to the other over HAND_S as the pointer crosses between them
+	static constexpr double HAND_S = 0.15;
+	bool hand_viewed = false; // the pointer is over the bench's view (as last composed)
+	double hand_since = -1.0e9, hand_from = 1.0; // the clock as it crossed last, and the scale then
+	float hand_scale() const;
+	// What a hand lets go of is drawn on its way from the hand to where it comes to stand, over HAND_S (drawn alone: where
+	// it is pressed is where it stands)
+	struct Landing {
+		Rect from;
+		double since = -1.0e9;
+	};
+	std::map<std::string, Landing> landings; // by the item
+	void lands(); // what is in hand is about to be let go
+	// what of an item is drawn off the layout's whole pixel (a glass vessel's axis stands on one) while it is in hand or
+	// lands: from there as it is taken up, and there again as it comes to stand
+	float axis_off(int index) const;
+	bool lands_past_view(int index, const Rect &r) const; // on its way with a part of it past the view's edge
+	Rect landed(int index, const Rect &r) const; // `r`, where it stands, or the place on its way there
+	void hand_follow(); // the pointer's crossings with something in hand: at the start of every frame, and before the bodies are made
+	double taken_at = -1.0e9; // the clock as what is in hand was taken up from off the bench
+	Rect taken_from; // its box
+	void supports_follow(); // which are needed now: as hand_follow
+	bool unfolding() const; // whether any of them is on its way
 	// (Stage 61) the supplies' pictures, by what is drawn of each (picture_key); the one being captured apart (its
 	// key, and its picture as it comes); whether one was captured since the host last took them; one to capture,
 	// alone in the cabinet's first box (capture_one)
@@ -1723,7 +1774,16 @@ struct Ui::Impl {
 	// the readout's "+": a reading of the chosen item into the notebook (Stage 54)
 	std::vector<std::pair<std::string, Rect>> record_buttons() const;
 	static std::string record_name(const std::string &what) {
-		return what == "celsius" ? "+ T" : what == "ph" ? "+ pH" : what == "us_cm" ? "+ uS/cm" : what == "reads_g" ? "+ mass" : what == "kpa" ? "+ kPa" : what == "absorbance" ? "+ A" : what == "cloud_ml" ? "+ cloud" : "+ mL";
+		// (Stage 546: each by its own name: a multimeter's volts, a rotor's speed and an index all said mL)
+		static constexpr std::pair<const char *, const char *> NAMES[] = { { "celsius", "+ T" }, { "reading_c", "+ T" }, { "ph", "+ pH" }, { "us_cm", "+ uS/cm" }, { "reads_g", "+ mass" },
+			{ "kpa", "+ kPa" }, { "absorbance", "+ A" }, { "volts", "+ V" }, { "amps", "+ A" }, { "nm", "+ nm" }, { "rpm", "+ rpm" }, { "nd", "+ index" }, { "g_cm3", "+ density" },
+			{ "front_mm", "+ front" }, { "spread_mm", "+ spread" }, { "scan_mm", "+ radius" }, { "cloud_ml", "+ cloud" } };
+		for (const auto &[its, name] : NAMES) {
+			if (what == its) {
+				return name;
+			}
+		}
+		return "+ mL";
 	}
 
 	// ---- the debug panel (§13.6): the selected item from the inside
@@ -2109,6 +2169,16 @@ struct Ui::Impl {
 	std::map<std::string, std::pair<double, double>> spin_set; // each centrifuge's speed (rpm) and timer (s; 0: continuous) chosen
 	std::pair<double, double> spin_chosen(const std::string &id) const;
 	bool press_spin(int index, float x, float y);
+	// (Stage 546, GAME_SPEC §13 analytical ultracentrifuge) its scan, in a panel beside the readout while it is chosen: its
+	// wavelength a nanometre down and up, its cursor a tenth of a millimetre; and the scan itself, a press on it putting the
+	// cursor there. The item whose scan is shown, -1 for none.
+	int scanning() const;
+	struct ScanControls {
+		Rect shorter, longer, inner, outer, plot;
+	};
+	bool scan_rects(int index, ScanControls &r) const;
+	bool press_scan(int index, float x, float y);
+	void paint_scan();
 	// (Stage 474, GAME_SPEC §13 refractometer, density meter) its sample wiped off, or pushed out, while it is selected on
 	// the bench and holds one
 	bool wipe_rect(int index, Rect &r) const;

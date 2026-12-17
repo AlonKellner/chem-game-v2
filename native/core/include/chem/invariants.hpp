@@ -26,12 +26,15 @@ struct ExactMass {
 	int64_t hi = 0;
 	int64_t lo = 0;
 	constexpr bool operator==(const ExactMass &) const = default;
-	// adds quanta * mass_ug (0 <= mass_ug < 2^30)
+	// adds quanta * mass_ug (0 <= mass_ug < 2^40: Stage 546, a protein's; 2^30 before). mass_ug = m1 2^20 + m0, so no
+	// product passes 2^52; `hi` wraps modulo 2^64, as the other totals do
 	constexpr void add(int64_t quanta, int64_t mass_ug) {
 		const int64_t a = quanta >> 32; // arithmetic shift: quanta = a * 2^32 + b
 		const int64_t b = quanta & 0xffffffff;
-		lo += b * mass_ug;
-		hi += a * mass_ug + (lo >> 32);
+		const int64_t high = b * (mass_ug >> 20);
+		lo += b * (mass_ug & 0xfffff) + ((high & 0xfff) << 20);
+		const int64_t up = (high >> 12) + (lo >> 32);
+		hi = static_cast<int64_t>(static_cast<uint64_t>(hi) + static_cast<uint64_t>(a) * static_cast<uint64_t>(mass_ug) + static_cast<uint64_t>(up));
 		lo &= 0xffffffff;
 	}
 	constexpr double grams() const { return (static_cast<double>(hi) * 4294967296.0 + static_cast<double>(lo)) * 1e-18; }
@@ -235,6 +238,10 @@ Violations check_U1(const SpeciesTable &table, const StepTrace &trace);
 // the step began, and back only where it is under it, from a deposit the wall held; it carries the gas's enthalpy at the
 // giver's temperature
 Violations check_WD1(const SpeciesTable &table, const StepTrace &trace);
+// (Stage 514, GAME_SPEC §7 "A gas burner's flame") BF1: what crosses a gas burner's feed (Edge::feeds) is its main's gas, no
+// more of it than its tap lets by, as the simulation reported it (Burned); as much of every element leaves its flame's zone
+// for the air as came into it, at the air's temperature; and the heat it left in the zone is what its gases' enthalpies leave
+Violations check_BF1(const SpeciesTable &table, const StepTrace &trace);
 
 // Every check, in the order above. A trace of the wrong shape (cell or species
 // counts that disagree) yields one "SHAPE" violation and nothing else.

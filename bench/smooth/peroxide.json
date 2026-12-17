@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "peroxide",
 	"unresolved": 0,
-	"million_samples": 11,
+	"million_samples": 18,
 	"rows": [
 		{
 			"step": 2,
@@ -11,14 +11,6 @@
 			"frames": 2,
 			"eye": 44.2,
 			"tiles": 24
-		},
-		{
-			"step": 2,
-			"title": "The 0.5 M iodide into flask 1, its syringe on",
-			"thing": "t1",
-			"frames": 6,
-			"eye": 138.2,
-			"tiles": 13
 		},
 		{
 			"step": 3,
@@ -32,49 +24,25 @@
 			"step": 3,
 			"title": "The 0.25 M iodide into flask 2, its syringe on",
 			"thing": "t2",
-			"frames": 6,
-			"eye": 138.2,
+			"frames": 2,
+			"eye": 9.8,
 			"tiles": 13
-		},
-		{
-			"step": 3,
-			"title": "The 0.25 M iodide into flask 2, its syringe on",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 35.9,
-			"tiles": 38
 		},
 		{
 			"step": 4,
 			"title": "The water into flask 3, its syringe on",
 			"thing": "s3",
 			"frames": 2,
-			"eye": 138.2,
+			"eye": 139.0,
 			"tiles": 24
 		},
 		{
 			"step": 4,
 			"title": "The water into flask 3, its syringe on",
 			"thing": "t3",
-			"frames": 18,
-			"eye": 139.3,
-			"tiles": 19
-		},
-		{
-			"step": 4,
-			"title": "The water into flask 3, its syringe on",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 35.9,
-			"tiles": 38
-		},
-		{
-			"step": 5,
-			"title": "Log the three syringes",
-			"thing": "the screen's own",
-			"frames": 4,
-			"eye": 78.1,
-			"tiles": 39
+			"frames": 2,
+			"eye": 139.0,
+			"tiles": 10
 		}
 	]
 }

@@ -835,7 +835,7 @@ TEST_CASE("view: zoomed, a bar is where the view puts its ends: a tripod's legs 
 	h.must(R"({"do":"place","item":"beaker","at":[26, 18]})");
 	h.must(R"({"do":"place","item":"burner","at":[26, 26]})");
 	h.must(R"({"do":"heat","burner":"burner","vessel":"beaker"})");
-	h.frame();
+	h.pause(0.4); // (its tripod unfolded: Stage 547)
 	const lab::OpticsScene whole = h.ui->optics();
 	float bx = 0, by = 0;
 	h.point("item:burner", bx, by);

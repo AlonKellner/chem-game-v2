@@ -23,7 +23,6 @@ double refractivity(double kelvin);
 struct Constants {
 	double refractivity = 0.0, kelvin = 288.15; // Edlén's standard air's, at its temperature
 	double lit_share = 0.05; // where a flame's light ends: the highest a row's light is this share of its brightest row's
-	double methane_hf_j_mol = -74.87e3; // a Bunsen's gas's enthalpy of formation
 	double radiant_premixed = 0.045, radiant_diffusion = 0.12; // its light's share of its heat, its primary air wide open and shut
 	// (Stage 380) a vertical wall's laminar boundary layer in air, Squire and Eckert's integral solution (its excess
 	// (1 - y / delta)^2 across it): delta / x = thickness Pr^(-1/2) (pr_offset + Pr)^(1/4) Gr_x^(-1/4)
@@ -41,6 +40,7 @@ struct Heat {
 // a Bunsen's at its valve: its methane burnt to steam (`table`'s carbon dioxide and steam), less its light and what
 // went into the vessel over it (`vessel_w`)
 Heat bunsen_heat(double valve, const chem::SpeciesTable &table, double vessel_w);
+double bunsen_light(double valve); // (Stage 514) the share of it radiated, by its primary air
 
 // What the shader draws a flame's shimmer by, each a length in its drawn box's half widths (so free of the view's
 // scale)

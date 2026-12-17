@@ -250,6 +250,8 @@
 		{"id": "cobalt_phosphate", "formula": "Co3(PO4)2", "phase": "s", "density": 3.812, "grain_um": 1.0, "dissolves": {"log_k": -34.688}},
 		{"id": "iron_ii_phosphate", "formula": "Fe3(PO4)2.8H2O", "phase": "s", "density": 2.696, "grain_um": 1.0, "dissolves": {"log_k": -35.77, "kj": 5.05}},
 		{"id": "silver_phosphate", "formula": "Ag3PO4", "phase": "s", "density": 6.423, "grain_um": 1.0, "dissolves": {"log_k": -17.59}},
-		{"id": "magnesium_carbonate", "formula": "MgCO3.3H2O", "phase": "s", "density": 1.833, "grain_um": 1.0, "dissolves": {"log_k": -5.27, "kj": -17.0}}
+		{"id": "magnesium_carbonate", "formula": "MgCO3.3H2O", "phase": "s", "density": 1.833, "grain_um": 1.0, "dissolves": {"log_k": -5.27, "kj": -17.0}},
+		{"id": "methane", "formula": "CH4", "phase": "g", "smiles": "C", "thermo": {"hf_kj": -74.87, "cp": 35.69, "s0": 186.25}, "air_diffusion": {"cm2_s": 0.221, "exponent": 1.637, "inverse_t_k": 48.119}},
+		{"id": "haemoglobin", "formula": "C2950H4504Fe4N788O822S8", "phase": "aq", "volume_cm3": 48481.0, "thermo": {"hf_kj": 0.0, "cp": 0.0, "s0": 0.0}}
 	]
 }

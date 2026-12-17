@@ -2,6 +2,7 @@
 #include "ui_kinds.hpp"
 #include "chem/math.hpp"
 #include "chem/quantity.hpp"
+#include "lab/scan.hpp"
 #include "lab/reasons.hpp"
 
 namespace lab {
@@ -182,16 +183,39 @@ auto Ui::Impl::rect(int index) const -> Rect {
 	}
 	// on the bench: standing on its footprint's floor, raised when a burner is under it
 	const Rect c = foot(v);
-	float lift = STAND; // (Stage 102: at the bench's scale, below)
+	return Rect{ c.cx() - w / 2, c.y + c.h - stand_px(lift_of(index)) - h, w, h };
+}
+
+auto Ui::Impl::lift_of(int index) const -> float {
+	float lift = STAND; // (Stage 102: at the bench's scale, stand_px's)
 	for (const ItemView &other : view.items) {
 		if (other.kind == "burner" && other.under == index) {
-			lift = STAND + 94; // the burner, and its flame, under it
+			lift = STAND + OVER_BURNER; // the burner, and its flame, under it
 		}
 		if (const UiKind *on = stand_kind(other.kind); on != nullptr && other.under == index) {
 			lift = STAND + on->h; // on a balance's pan (Stage 50), in a spectrophotometer's well (Stage 55; Stage 185: its entry's height)
 		}
 	}
-	return Rect{ c.cx() - w / 2, c.y + c.h - stand_px(lift) - h, w, h };
+	return lift;
+}
+
+auto Ui::Impl::rising(int index) const -> float {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	const int holder = v.place == "on" ? v.on : v.place == "in" ? item_index(v.stands_in) : v.inverted ? v.pours_into : -1;
+	if (holder >= 0 && holder != index) {
+		return rising(holder); // what stands on it, in it or over it goes with it
+	}
+	if (v.place != "bench") {
+		return 0.0f;
+	}
+	const float whole = stand_px(STAND + OVER_BURNER) - stand_px();
+	for (const auto &[key, s] : supports) {
+		if (!s.stand && s.holds == v.id && s.foot.x == foot(v).x && s.foot.y == foot(v).y) {
+			const float share = static_cast<float>(s.share(clock));
+			return s.wanted ? (1.0f - share) * whole : -share * whole;
+		}
+	}
+	return 0.0f;
 }
 
 auto Ui::Impl::mouth_px(int index) const -> float {
@@ -364,6 +388,56 @@ auto Ui::Impl::spin_rects(int index, SpinControls &r) const -> bool {
 	r.faster = Rect{ READOUT.x + 176, top + 40, 30, 30 };
 	r.shorter = Rect{ READOUT.x + 236, top + 40, 30, 30 };
 	r.longer = Rect{ READOUT.x + 396, top + 40, 30, 30 };
+	return true;
+}
+
+auto Ui::Impl::scanning() const -> int {
+	if (selected < 0 || selected >= static_cast<int>(view.items.size()) || notebook_open || notices_open || draft.edit != Draft::None) {
+		return -1;
+	}
+	const ItemView &v = view.items[static_cast<size_t>(selected)];
+	return kind_takes(v.kind, "scan") && v.place == "bench" ? selected : -1;
+}
+
+auto Ui::Impl::scan_rects(int index, ScanControls &r) const -> bool {
+	if (index < 0 || index != scanning()) {
+		return false;
+	}
+	const float top = SCAN.y + 10;
+	r.shorter = Rect{ SCAN.x + 60, top, 30, 30 };
+	r.longer = Rect{ SCAN.x + 180, top, 30, 30 };
+	r.inner = Rect{ SCAN.x + 260, top, 30, 30 };
+	r.outer = Rect{ SCAN.x + 390, top, 30, 30 };
+	r.plot = Rect{ SCAN.x + 60, top + 60, 440, 170 }; // (the cell as seen through its windows over it)
+	return true;
+}
+
+// (Stage 546) a press on an analytical ultracentrifuge's scan: true where it was one of its controls
+auto Ui::Impl::press_scan(int i, float x, float y) -> bool {
+	ScanControls r;
+	if (!scan_rects(i, r)) {
+		return false;
+	}
+	const ItemView &v = view.items[static_cast<size_t>(i)];
+	const scan::Model &s = scan::model();
+	if (r.shorter.has(x, y) || r.longer.has(x, y)) {
+		const bool less = r.shorter.has(x, y);
+		if (allowed_click("beam:" + v.id + (less ? ":-" : ":+"))) {
+			act({ { "do", "scan" }, { v.kind, v.id }, { "nm", std::clamp(v.nm + (less ? -1.0 : 1.0), s.first_nm, s.last_nm) } });
+		}
+	} else if (r.inner.has(x, y) || r.outer.has(x, y)) {
+		const bool less = r.inner.has(x, y);
+		if ((guided() && asks_click("scan:" + v.id + "@")) || allowed_click("scan:" + v.id + (less ? ":-" : ":+"))) {
+			act({ { "do", "scan" }, { v.kind, v.id }, { "mm", std::clamp(std::round(10.0 * v.scan.mm + (less ? -1.0 : 1.0)) / 10.0, s.inner_mm, s.outer_mm) } });
+		}
+	} else if (r.plot.has(x, y)) {
+		const double mm = std::round(10.0 * (s.inner_mm + (s.outer_mm - s.inner_mm) * static_cast<double>((x - r.plot.x) / r.plot.w))) / 10.0;
+		if (allowed_click("scan:" + v.id + "@")) { // (a step that asks for a radius takes any: its answer reads the one it was)
+			act({ { "do", "scan" }, { v.kind, v.id }, { "mm", mm } });
+		}
+	} else {
+		return SCAN.has(x, y); // (the panel, not the bench under it)
+	}
 	return true;
 }
 
@@ -1299,7 +1373,11 @@ auto Ui::Impl::drawn(int index) const -> Rect {
 			size_of(v, w, h);
 			const float sx = r.w > 0.0f ? w / r.w : 1.0f, sy = r.h > 0.0f ? h / r.h : 1.0f;
 			r = Rect{ px - grab_x * sx, py - grab_y * sy, w, h };
-			return r;
+			// (Stage 547) from its box to that size over HAND_S, held at the same share of it all the way
+			const double u = std::clamp((clock - taken_at) / HAND_S, 0.0, 1.0);
+			const float e = static_cast<float>(u * u * (3.0 - 2.0 * u)), k = taken_from.w > 0.0f && w > 0.0f ? std::min(1.0f, taken_from.w / w) : 1.0f;
+			const float size = k + (1.0f - k) * e;
+			return Rect{ px - (px - r.x) * size, py - (py - r.y) * size, w * size, h * size };
 		}
 		r.x = px - grab_x;
 		r.y = py - grab_y;
@@ -1369,6 +1447,7 @@ auto Ui::Impl::pours_into(int carried, int target) const -> bool {
 }
 
 auto Ui::Impl::put_back() -> void {
+	lands(); // (Stage 547: from where it is held, over another vessel's mouth while it pours)
 	stop_pouring();
 	carrying = false;
 	putting_down = false;

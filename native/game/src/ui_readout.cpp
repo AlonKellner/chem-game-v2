@@ -1,4 +1,5 @@
 // the view's mapping, probes' readings, the readout, the editor's and the panel's paint (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
+#include "lab/scan.hpp"
 #include "ui_kinds.hpp"
 
 namespace lab {
@@ -8,6 +9,10 @@ auto Ui::Impl::at_view(const std::vector<OpticsBody> &bodies, float s) const -> 
 	prints_at_view.clear();
 	std::vector<OpticsBody> out;
 	out.reserve(bodies.size());
+	// (Stage 547) what is in hand: about the pointer, at the hand's scale
+	const float held = hand_scale();
+	float at_x = px, at_y = py;
+	to_screen(at_x, at_y);
 	for (OpticsBody b : bodies) {
 		// (Stage 290) a body by where its middle is: the view's within VIEWED, the panels' (and what is in hand over them)
 		// as they are
@@ -16,11 +21,12 @@ auto Ui::Impl::at_view(const std::vector<OpticsBody> &bodies, float s) const -> 
 		// in and out of the view's part as it grew, drawn at the view and then not, a frame to the next
 		const bool bar = b.shape == OpticsBody::Bar;
 		const bool by_view = bar ? in_view(0.5f * (b.x0 + b.x1), 0.5f * (b.y0 + b.y1)) : in_view(b.x + b.w / 2.0f, b.field_cloud ? b.y + b.h : b.y + b.h / 2.0f);
-		const float scale = (by_view ? vw.scale : 1.0f) * s;
-		const auto qx = [&](float x) { return s * (by_view ? sx(x) : x); };
-		const auto qy = [&](float y) { return s * (by_view ? sy(y) : y); };
+		const float scale = (b.carried ? held : by_view ? vw.scale : 1.0f) * s;
+		const auto qx = [&](float x) { return s * (b.carried ? at_x + (x - px) * held : by_view ? sx(x) : x); };
+		const auto qy = [&](float y) { return s * (b.carried ? at_y + (y - py) * held : by_view ? sy(y) : y); };
 		b.x = qx(b.x);
 		b.y = qy(b.y);
+		b.axis_off *= scale;
 		b.w *= scale;
 		b.h *= scale;
 		b.x0 = qx(b.x0);
@@ -262,6 +268,87 @@ auto Ui::Impl::paint_spectrum(const ItemView &v, float x, float y) -> void {
 	}
 	text(x + w + 8, y + 12, top > 1.0 ? text_of("A %.1f", top) : std::string("A 1"), DIM, 11);
 	text(x + w + 8, y + h, "380-780 nm", DIM, 11);
+}
+
+// (Stage 546, GAME_SPEC §13 analytical ultracentrifuge, Its scan) absorbance up against radius along, the axis of rotation to
+// the left: drawn flat, to the least of 0.1, 0.2, 0.5, 1 and 2 that holds it up to the foot's pile; its cursor, and a
+// boundary's middle
+auto Ui::Impl::paint_scan() -> void {
+	ScanControls c;
+	if (!scan_rects(scanning(), c)) {
+		return;
+	}
+	const ItemView &v = view.items[static_cast<size_t>(selected)];
+	rect_fill(SCAN, PANEL_FILL);
+	outline(SCAN, GLASS, 1);
+	text(SCAN.x + 14, c.shorter.y + 20, "scan", INK, 15);
+	button(c.shorter, "-", false, 15);
+	text(c.shorter.x + 40, c.shorter.y + 20, text_of("%.0f nm", v.nm), INK, 15);
+	button(c.longer, "+", false, 15);
+	button(c.inner, "-", false, 15);
+	text(c.inner.x + 36, c.inner.y + 20, text_of("at %.1f mm", v.scan.mm), INK, 15);
+	button(c.outer, "+", false, 15);
+	const Rect &r = c.plot;
+	// what it reads: the absorbance at its cursor, the boundary
+	const bool scans = !v.scan.a.empty();
+	text(SCAN.x + 14, r.y + r.h + 44,
+			!scans ? std::string("no scan: a cell in place 1, and its rotor at 3000 rpm or more")
+				: v.overload ? text_of("at %.1f mm: past its range of absorbance", v.scan.mm)
+				: v.absorbance ? text_of("at %.1f mm: ", v.scan.mm) + text_of(v.read_exact ? "A %.5f" : "A %.3f", *v.absorbance)
+							   : text_of("at %.1f mm: no liquid", v.scan.mm),
+			scans && v.absorbance ? INK : DIM, 16);
+	if (v.scan.front_mm) {
+		text(SCAN.x + 14, r.y + r.h + 68, text_of("boundary at %.2f mm, ", *v.scan.front_mm) + text_of("spread %.2f mm", v.scan.spread_mm.value_or(0.0)), INK, 16);
+	}
+	const scan::Model &s = scan::model();
+	const std::vector<double> &mm = scan::radii();
+	line(r.x, r.y + r.h, r.x + r.w, r.y + r.h, GRID, 1);
+	line(r.x, r.y, r.x, r.y + r.h, GRID, 1);
+	const auto along = [&](double at) { return r.x + r.w * static_cast<float>((at - s.inner_mm) / (s.outer_mm - s.inner_mm)); };
+	for (const double tick : { 58.0, 60.0, 62.0, 64.0, 66.0, 68.0, 70.0, 72.0 }) {
+		line(along(tick), r.y + r.h, along(tick), r.y + r.h + 4, GRID, 1);
+		text(along(tick) - 7, r.y + r.h + 16, text_of("%.0f", tick), DIM, 11);
+	}
+	text(r.x + r.w - 10, r.y + r.h - 4, "mm", DIM, 11);
+	double most = 0.0;
+	for (size_t i = 0; i < v.scan.a.size() && i < mm.size(); ++i) {
+		most = mm[i] <= s.outer_mm - 1.5 ? std::max(most, v.scan.a[i]) : most;
+	}
+	double top = s.most;
+	for (const double t : { 1.0, 0.5, 0.2, 0.1 }) {
+		top = most < 0.9 * t ? t : top;
+	}
+	text(r.x - 40, r.y + 8, text_of("A %g", top), DIM, 11);
+	text(r.x - 14, r.y + r.h, "0", DIM, 11);
+	const float cursor = along(v.scan.mm);
+	line(cursor, r.y, cursor, r.y + r.h, BUTTON_ON, 1.5f);
+	if (v.scan.front_mm) {
+		const float at = along(*v.scan.front_mm);
+		line(at, r.y + r.h - 8, at, r.y + r.h, WARN, 2);
+	}
+	// the cell by daylight, as it is seen through its windows at each radius
+	const float part = r.w / static_cast<float>(mm.size() - 1) * static_cast<float>(scan::SEEN_EVERY);
+	for (size_t i = 0; i < v.scan.seen.size(); ++i) {
+		if (v.scan.seen[i] != 0u) {
+			const float left = std::max(r.x + (static_cast<float>(i) - 0.5f) * part, r.x), right = std::min(r.x + (static_cast<float>(i) + 0.5f) * part, r.x + r.w);
+			rect_fill(Rect{ left, r.y - 20, right - left, 14 }, v.scan.seen[i]);
+		}
+	}
+	bool drawn = false;
+	float last_x = 0.0f, last_y = 0.0f;
+	for (size_t i = 0; i < v.scan.a.size() && i < mm.size(); ++i) {
+		if (!(v.scan.a[i] >= 0.0)) {
+			drawn = false;
+			continue;
+		}
+		const float qx = along(mm[i]), qy = r.y + r.h - r.h * static_cast<float>(std::min(v.scan.a[i] / top, 1.0));
+		if (drawn) {
+			line(last_x, last_y, qx, qy, INK, 1.5f);
+		}
+		last_x = qx;
+		last_y = qy;
+		drawn = true;
+	}
 }
 
 auto Ui::Impl::colour_said(int index) const -> std::string {

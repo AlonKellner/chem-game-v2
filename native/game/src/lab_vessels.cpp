@@ -491,6 +491,16 @@ auto Lab::Impl::set_walls() -> void {
 		const double brim = g->syringe ? gridded(std::min(g->plunger_y(world().piston_volume(x.cell) * 1e6), g->height), WALL_GRID_CM) : g->height;
 		const double surface = gridded(shape.level(below), WALL_GRID_CM), depth_m = std::max(surface - g->floor, 0.0) * 1e-2, dry_m = std::max(brim - surface, 0.0) * 1e-2;
 		const bool wet = below > 0.0 && liquid_m3(x) > 0.0;
+		// (Stage 548) how much of a floor of `cm2` the liquid covers (Stage 160's measure, below): all of it but for a film
+		const auto covers = [&](double cm2) {
+			const double film_cm = cm2 > 0.0 ? liquid_m3(x) * 1e6 / cm2 : 0.0;
+			return film_cm >= WALL_GRID_CM ? 1.0 : gridded(film_cm / WALL_GRID_CM, WALL_GRID_ACTIVITY);
+		};
+		double floors_cm2 = 0.0;
+		for (const walls::Ring &r : rings) {
+			floors_cm2 += r.floor ? r.inside_cm2 : 0.0;
+		}
+		const double wets = wet ? covers(floors_cm2) : 0.0; // what a wall beside what lies in it touches of the liquid
 		// each ring's and each cell's temperature, read once this step (0: none, an empty layer)
 		std::vector<double> ring_k(x.rings.size(), 0.0);
 		for (size_t k = 0; k < x.rings.size(); ++k) {
@@ -566,9 +576,7 @@ auto Lab::Impl::set_walls() -> void {
 					// is heated as a dry floor heats it. The floor's contact is the liquid's by this share, and the two
 					// in series by the rest.
 					if (wet) {
-						const double floor_cm2 = r.inside_cm2 * floor_of(c.cell);
-						const double film_cm = floor_cm2 > 0.0 ? liquid_m3(x) * 1e6 / floor_cm2 : 0.0;
-						liquid_read = film_cm >= WALL_GRID_CM ? 1.0 : gridded(film_cm / WALL_GRID_CM, WALL_GRID_ACTIVITY);
+						liquid_read = covers(r.inside_cm2 * floor_of(c.cell));
 					}
 					double solid_m3 = 0.0, known_m3 = 0.0, k_sum = 0.0;
 					for (size_t s = st.amount.first(); s < st.amount.size(); s = st.amount.after(s)) {
@@ -589,6 +597,9 @@ auto Lab::Impl::set_walls() -> void {
 						activity_read = gridded(activity(table(), st, builtin::water, &world().meta(c.cell)), WALL_GRID_ACTIVITY);
 						pressure_read = gridded(pressure_pa(x), WALL_GRID_PA);
 					}
+				}
+				if (!r.floor) {
+					liquid_read = wets;
 				}
 				const std::vector<double> read{ wall_k, cell_k, from, to, surface, wet ? 1.0 : 0.0, on_floor(c.cell) ? 1.0 : 0.0, c.cell == x.cell ? 1.0 : 0.0, bed_read,
 					grain_read, activity_read, pressure_read, x.floor_nucleating ? 1.0 : 0.0, brim, floor_of(c.cell), wall_of(c.cell), liquid_read,
@@ -666,7 +677,9 @@ auto Lab::Impl::set_walls() -> void {
 					// (what it touches: its inside's area by the share of its height, its wall hardly sloping in 5 mm)
 					const double per_cm = r.inside_cm2 * 1e-4 / (r.to - r.from) * wall_of(c.cell); // (Stage 112: a side's arc of it)
 					if (b > a && wet) {
-						conductance += across((b - a) * per_cm, walls::into_water(depth_m, wall_k, cell_k, &world().snapshot_cell(c.cell), &table()));
+						// (Stage 548) by what of it a film covers: nine quanta of water in a bed of oxide heated its crucible's
+						// wall through the bed's height as a pool does, half as much heat again in all
+						conductance += liquid_read * across((b - a) * per_cm, walls::into_water(depth_m, wall_k, cell_k, &world().snapshot_cell(c.cell), &table()));
 					}
 					if (c.cell == x.cell && std::min(r.to, brim) > surface) {
 						const double dry = (std::min(r.to, brim) - std::max(r.from, surface)) * per_cm, h = walls::into_air(std::max(dry_m, 1e-3), wall_k, cell_k);
@@ -869,6 +882,10 @@ auto Lab::Impl::find_contacts(Item &x, const std::vector<CellId> &column) -> voi
 	}
 }
 
+// (Stage 548) the liquid under which a vessel's gas is no longer held at saturation, as a share of the vapour in it. At the
+// whole of it a warm beaker's last tenth of a gram dried by buoyancy at once, 23 K colder; at a hundredth, 2 K
+constexpr double MOUTH_SPECK = 1e-6;
+
 auto Lab::Impl::set_exchanges() -> void {
 	for (Item &x : items) {
 		if (x.kind != Kind::Vessel || x.burst || x.mouth.index < 0 || x.glassware.empty() || !world().edges()[static_cast<size_t>(x.mouth.index)].open ||
@@ -912,15 +929,26 @@ auto Lab::Impl::set_exchanges() -> void {
 		// smaller of the two). A vessel that holds a liquid keeps to diffusion (the user's choice, 2026-12-01): its gas is
 		// held at its liquid's saturation, a real one's far from it (its evaporation is limited at its surface, which is not
 		// yet rated), and buoyancy would carry that saturated gas away many times faster than water evaporates
-		bool wet = false;
+		// (Stage 548) as far as it has the liquid to: a speck, under MOUTH_SPECK of what the gas holds of its vapour, adds
+		// nothing to that gas as it goes. Any at all kept it to diffusion: nine quanta of water left in a crucible boiled dry
+		// held its steam in for seconds, and a hundred-thousandth of a degree decided whether they were left
+		double liquid = 0.0, vapour = 0.0; // quanta
+		const CellState &over = world().snapshot_cell(x.cell);
 		for (const CellId c : cells) {
 			const CellState &st = world().snapshot_cell(c);
-			for (size_t k = st.amount.first(); k < st.amount.size() && !wet; k = st.amount.after(k)) {
+			for (size_t k = st.amount.first(); k < st.amount.size(); k = st.amount.after(k)) {
 				const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(k) });
-				wet = st.amount[k] > 0 && def.phase == Phase::Liquid && !def.wall;
+				liquid += def.phase == Phase::Liquid && !def.wall ? static_cast<double>(st.amount[k]) : 0.0;
 			}
 		}
-		const double inside = wet ? 0.0 : gas_density(x.cell), outside = gas_density(air);
+		const bool wet = liquid > 0.0;
+		for (size_t k = over.amount.first(); wet && k < over.amount.size(); k = over.amount.after(k)) {
+			const SpeciesId of = table().species(SpeciesId{ static_cast<int32_t>(k) }).phase == Phase::Gas ? table().liquid_of(SpeciesId{ static_cast<int32_t>(k) }) : SpeciesId{};
+			const bool lies = of.index >= 0 && std::any_of(cells.begin(), cells.end(), [&](CellId c) { return world().snapshot_cell(c).amount[static_cast<size_t>(of.index)] > 0; });
+			vapour += lies ? static_cast<double>(over.amount[k]) : 0.0;
+		}
+		const double dry = !wet ? 1.0 : MOUTH_SPECK * vapour > liquid ? 1.0 - liquid / (MOUTH_SPECK * vapour) : 0.0; // 1: none, or next to none
+		const double inside = dry > 0.0 ? gas_density(x.cell) : 0.0, outside = gas_density(air);
 		const bool buoyant = knob_on(x, knobs::Knob::ExchangeBuoyancy); // (Stage 269, M5 off: none)
 		double width = 0.02 * g->mouth(), flow = buoyant ? walls::exchange_flow(width, 0.0, inside, outside) : 0.0;
 		if (bore_mm > 0.0) {
@@ -940,6 +968,7 @@ auto Lab::Impl::set_exchanges() -> void {
 				flow *= walls::exchange_left(out_g * 1e-3 / sim->flows_seconds() / inside, width, inside, outside);
 			}
 		}
+		flow *= dry;
 		// (Stage 130) a drained cake on its suction flask: the pump draws the room's air through it, and the air leaves its
 		// pores at their liquid's saturation (a cake's pores meet it closely, as a vessel's open mouth does not): through
 		// its mouth, room air in and the cake's gas out at that rate
@@ -1060,7 +1089,7 @@ auto Lab::Impl::follow_columns() -> void {
 		}
 		const double conductance = e.conductance;
 		world().disconnect(b.heats);
-		if (world().connect(target, b.cell, PHASES_NONE, &b.heats, conductance) != Refusal::None) {
+		if (world().connect(target, flame_cell(b), PHASES_NONE, &b.heats, conductance) != Refusal::None) {
 			b.heats = EdgeId{};
 		}
 	}

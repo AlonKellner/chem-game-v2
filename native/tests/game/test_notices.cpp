@@ -449,3 +449,25 @@ TEST_CASE("notices: on the screen, a notice part's text and seconds typed, and a
 	click("edit:set");
 	CHECK(part("writer1").writes == 1);
 }
+
+TEST_CASE("notices: a reaction that goes on is not said to stop where a command's end cuts a step short (Stage 514)") {
+	std::string why;
+	// one large blue crystal dissolving slowly, the steps long past a quarter of a second (a reading of the detectors):
+	// a command's end just short of a reading, then one ten ticks on, a reading of those ten ticks alone
+	auto l = lab::Lab::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000},
+		"items": [{"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [12, 7],
+			"contents": {"water": {"g": 100}, "copper_sulfate_pentahydrate": {"g": 5, "particles": 1}}}]})", why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	constexpr int64_t READING = 15'000'000; // a quarter of a second, in ticks
+	REQUIRE_MESSAGE(l->run(2400 * READING, why), why);
+	REQUIRE(count(*l, Notice::Event, "blue copper sulfate crystals are growing (or dissolving)") == 1);
+	for (int k = 0; k < 4; ++k) {
+		const int64_t from = l->step();
+		REQUIRE_MESSAGE(l->run(400 * READING - 5 - l->ticks() % READING, why), why);
+		REQUIRE(l->step() - from < 100); // (a hundred seconds: steps longer than a reading, or this tests nothing)
+		REQUIRE_MESSAGE(l->run(10, why), why);
+	}
+	INFO(all(*l));
+	CHECK(count(*l, Notice::Detail, "pentahydrate crystallization stopped") == 0);
+	CHECK(count(*l, Notice::Event, "blue copper sulfate crystals are growing (or dissolving)") == 1);
+}

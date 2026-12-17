@@ -2,16 +2,8 @@
 	"format": "chem-smooth-record/1",
 	"id": "charles",
 	"unresolved": 0,
-	"million_samples": 6,
+	"million_samples": 8,
 	"rows": [
-		{
-			"step": 2,
-			"title": "Into the ice water",
-			"thing": "s",
-			"frames": 13,
-			"eye": 51.2,
-			"tiles": 31
-		},
 		{
 			"step": 2,
 			"title": "Into the ice water",
@@ -40,17 +32,17 @@
 			"step": 4,
 			"title": "Record it",
 			"thing": "the screen's own",
-			"frames": 1,
+			"frames": 2,
 			"eye": 58.4,
-			"tiles": 10
+			"tiles": 13
 		},
 		{
 			"step": 5,
 			"title": "Into the hot water",
 			"thing": "s",
-			"frames": 20,
-			"eye": 37.8,
-			"tiles": 16
+			"frames": 1,
+			"eye": 11.6,
+			"tiles": 10
 		},
 		{
 			"step": 5,
@@ -72,9 +64,9 @@
 			"step": 7,
 			"title": "Record it again",
 			"thing": "s",
-			"frames": 1,
-			"eye": 29.0,
-			"tiles": 6
+			"frames": 2,
+			"eye": 30.7,
+			"tiles": 9
 		},
 		{
 			"step": 7,

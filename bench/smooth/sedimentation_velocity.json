@@ -1,0 +1,16 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "sedimentation_velocity",
+	"unresolved": 0,
+	"million_samples": 1,
+	"rows": [
+		{
+			"step": 2,
+			"title": "60 000 rpm",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 66.3,
+			"tiles": 34
+		}
+	]
+}

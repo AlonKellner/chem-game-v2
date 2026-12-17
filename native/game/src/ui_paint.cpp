@@ -723,6 +723,7 @@ auto Ui::Impl::paint_screen_own() -> void {
 	}
 	paint_readout();
 	paint_notices();
+	paint_scan(); // (Stage 546)
 	paint_notebook();
 	paint_debug();
 	if (panel) {

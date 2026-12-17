@@ -8,7 +8,7 @@
 			"step": 1,
 			"title": "Stir the middle one",
 			"thing": "stirred",
-			"frames": 1,
+			"frames": 2,
 			"eye": 7.2,
 			"tiles": 6
 		},
@@ -17,8 +17,8 @@
 			"title": "Light it",
 			"thing": "the screen's own",
 			"frames": 2,
-			"eye": 78.1,
-			"tiles": 11
+			"eye": 25.0,
+			"tiles": 1
 		},
 		{
 			"step": 9,
