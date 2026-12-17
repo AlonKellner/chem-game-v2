@@ -62,7 +62,10 @@ constexpr double PACKING = 0.5; // how much of a heap is solid
 // (Stage 316, zone settling) how much bulkier than a heap of grains what lies in it is: a sludge of flocs, at its own share
 // (ItemView::bed_share), packing as it drains; to a thousandth in its log, so a sludge packing by a hair keeps its pixels
 double bulky(const lab::ItemView &v) {
-	return v.bed_share > 0.0 && v.bed_share != PACKING ? std::exp(std::round(1000.0 * std::log(PACKING / v.bed_share)) / 1000.0) : 1.0;
+	// (Stage 554: one whose pores fill, to a 32,768th: its white top stands against the room, where a thousandth of a tube's
+	// is an eighth of a pixel, seen)
+	const double parts = v.bed_share > PACKING ? 32768.0 : 1000.0;
+	return v.bed_share > 0.0 && v.bed_share != PACKING ? std::exp(std::round(parts * std::log(PACKING / v.bed_share)) / parts) : 1.0;
 }
 // (Stage 316, the sixth look) the steepest what lies in it stands: a dry powder's angle of repose; a sludge of flocs none,
 // level across the floor, as it settled (rained onto the whole floor, and flowing: Kynch's bed, its top the bed's front,
@@ -1861,12 +1864,12 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// (Stage 554) a block whose liquid is all in its pores has none over it (none past a 200th of what it holds). Its
 				// white stands up the glass as far as the liquid in it still climbs: as high as a floating pile's, drawn to its
 				// surface's rim, as it comes to be a block, and no higher than itself once its pores are full
-				double climbs = 0.0;
+				double climbs = 0.0; // (cm; at the glass as the pass reads an edge there, EDGE_LEAST from it)
 				if (v.block && l.solid && v.condensed_ml + v.displaced_ml - sediment / contents::PACKING < v.condensed_ml / 200.0) {
 					l.liquid = false;
 					if (v.liquid_ml > 0.0) {
 						const contents::Lying afloat = contents::lying(*made, 0.0, v.condensed_ml + v.displaced_ml, 0.0, 0.0, body.side, of);
-						const double rim = afloat.liquid_level + std::max({ afloat.edge_lo.height, afloat.edge_hi.height, 0.0 }) - contents::level_of(*made, 0.0, sediment / contents::PACKING);
+						const double rim = afloat.liquid_level + std::max({ afloat.edge_lo.over(5.0e-4), afloat.edge_hi.over(5.0e-4), 0.0 }) - contents::level_of(*made, 0.0, sediment / contents::PACKING);
 						climbs = std::max(rim, 0.0) * std::clamp((1.0 - v.bed_share) / lab::flocs::constants().porosity, 0.0, 1.0);
 					}
 				}
@@ -2174,6 +2177,23 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 							return l.liquid_level + 1.0;
 						}
 						const double under_ml = (ml - v.sediment_ml()) * stands;
+						if (l.vortex.height > 0.0 && under_ml > 0.0) {
+							// (Stage 554) stirred, its surface stands higher round its vortex, and so does what floats in it: the level
+							// with this much under it, but the vortex's own part of it (a cone, its tip down), as its surface is found.
+							// (As if flat, the first speck to float in a slowing bath was drawn a centimetre thick)
+							const double cone = PI / 3.0 * l.vortex.across * l.vortex.deep * l.vortex.height, every_ml = std::max(v.condensed_ml - sediment, 0.0) + v.displaced_ml;
+							const auto held_under = [&](double level) {
+								const double part = std::clamp(1.0 - (l.liquid_level - level) / l.vortex.height, 0.0, 1.0);
+								return contents::below(*made, lie[3], level) - cone * part * part * part;
+							};
+							const double most = held_under(l.liquid_level) - (every_ml - under_ml);
+							double lo = l.lowest, hi = l.liquid_level;
+							for (int i = 0; i < 40; ++i) {
+								const double mid = 0.5 * (lo + hi);
+								(held_under(mid) > most ? hi : lo) = mid;
+							}
+							return hi;
+						}
 						return under_ml > 0.0 ? contents::lying(*made, lie[3], under_ml, sediment, 0.0, body.side, of, lies_as.slope, lies_as.apex, lies_as.level_cm3).liquid_level : contents::level_of(*made, lie[3], ml);
 					};
 					lie[SLABS_LIE + 2 * static_cast<int>(k)] = drawn(holds(slabs[k]->from_ml));
