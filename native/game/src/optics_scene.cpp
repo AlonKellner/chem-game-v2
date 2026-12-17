@@ -99,7 +99,7 @@ constexpr int SURFACE_PARTS[] = { 15, 16, 17, 18, 20, 21, SURFACE_LIE + 1, SURFA
 constexpr int BED_LIE = 22, BED_LIE_END = 28;
 constexpr int BED_PARTS[] = { FORM * 4 + 3, MORE * 4 + 2, MORE * 4 + 3 };
 // Whether what else a set's BANDS_ROW holds, past its `bands`, is the same: (Stage 568) what is held up by height apart, where either
-// draws it where it was (held_alike's)
+// draws it where it was (held_up_stands's)
 bool beside_alike(const float *was, const float *now, int bands) {
 	if (was[HELD_FLOOR] == 0.0f && now[HELD_FLOOR] == 0.0f) {
 		return std::equal(was + 1 + BAND_STRIDE * bands, was + ROW, now + 1 + BAND_STRIDE * bands);
@@ -218,7 +218,7 @@ bool seen_alike(const float *was, const float *now, const std::vector<float> &no
 		}
 		if (row == BANDS_ROW) {
 			if (a[0] == 0.0f && b[0] == 0.0f && (a[HELD_FLOOR] != 0.0f || b[HELD_FLOOR] != 0.0f) && beside_alike(a, b, 0)) {
-				continue; // (Stage 568: no bands; what is held up, held_alike's)
+				continue; // (Stage 568: no bands; what is held up, held_up_stands's)
 			}
 			if (!bands_alike(a, b, now_rows, across_cm, index_most, most, fronts)) {
 				return false;
@@ -2764,6 +2764,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		}
 		bool sediment_keyed = false; // (Stage 476) whether its strata's table holds a set its own colour does not
 		// (Stage 490) a bed seen through is in its haze, with what is held up: both the whole's mix, its own set's
+		const bool bed_drawn = bed > 0.0 && t[static_cast<size_t>(at + MORE) * 4 + 1] > 0.0f; // (Stage 568: and there is one: ice that floats, all of it off the floor, makes none)
 		if (bed > 0.0) {
 			sediment_tops.clear();
 			sediment_parts = SedimentLie{};
@@ -2916,7 +2917,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					std::fill(copy + HELD_FLOOR, copy + HELD_AT + HELD_SAMPLES, 0.0f);
 				}
 			}
-			if (const size_t own = static_cast<size_t>(at) * 4; room.held && t[own + FLOCS_DRAWN * 4 + 3] > 0.0f && !(t[own + FLOCS_DRAWN * 4] > 0.0f) && !(bed > 0.0)) {
+			if (const size_t own = static_cast<size_t>(at) * 4; room.held && t[own + FLOCS_DRAWN * 4 + 3] > 0.0f && !(t[own + FLOCS_DRAWN * 4] > 0.0f) && !bed_drawn) {
 				const OpticsScene::Held *before = nullptr;
 				int which = nth;
 				for (const OpticsScene::Held &was : scene.held) {
@@ -3095,7 +3096,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			// (Stage 553) But for where what it holds lies: not where its colour is read by height from there (a graded liquid's
 			// bands, what is held up) or through a bed (Stage 490), whose light a level that moves changes on every row
 			const bool by_height = lie[SURFACE_LIE + 3] != 0.0 || rows[static_cast<size_t>((set * ROWS_PER_SET + BANDS_ROW) * ROW)] != 0.0f ||
-					(t[static_cast<size_t>(at + FLOCS_DRAWN) * 4 + 3] > 0.0f && held_up_ids[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS)] == 0) || bed > 0.0; // (Stage 568: drawn where it was, its level moves none of it)
+					(t[static_cast<size_t>(at + FLOCS_DRAWN) * 4 + 3] > 0.0f && held_up_ids[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS)] == 0) || bed_drawn; // (Stage 568: drawn where it was, its level moves none of it)
 			if (lie[2] > 0.5 && !by_height) {
 				lay_ids[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS)] = fnv(&t[static_cast<size_t>(at + STEAM_VEC) * 4], 4 * sizeof(float), fnv(&lie[12], 2 * sizeof(double), h)); // (its steam's haze too: in no signature, its pixels keyed by what they see of it)
 			}
@@ -4825,6 +4826,20 @@ std::string check_O43(const OpticsScene &drawn, const OpticsScene &there) {
 		}
 		if (!(std::abs(static_cast<double>(there.table[at + FORM * 4 + 2]) - static_cast<double>(drawn.table[at + FORM * 4 + 2])) <= 1.001 * OPTICS_SURFACE_HELD_PX) && is[14] > 0.5) {
 			return say("body " + std::to_string(b) + "'s liquid's row is drawn over a 16th of a pixel from where it is");
+		}
+		{ // (Stage 568) what it holds up, at each of the rows it is drawn by
+			const auto held = std::find_if(there.held.begin(), there.held.end(), [&](const OpticsScene::Held &e) { return e.body == b; });
+			const auto drawn_held = std::find_if(drawn.held.begin(), drawn.held.end(), [&](const OpticsScene::Held &e) { return e.body == b; });
+			if (held != there.held.end() && drawn_held != drawn.held.end() && !held->sets.empty() && !drawn_held->sets.empty()) {
+				const float *body_is = &there.table[at], *body_as = &drawn.table[at];
+				const float *table_is = &there.rows[static_cast<size_t>((held->sets[0] * ROWS_PER_SET + BANDS_ROW) * ROW)], *table_as = &drawn.rows[static_cast<size_t>((drawn_held->sets[0] * ROWS_PER_SET + BANDS_ROW) * ROW)];
+				for (int k = 0; table_as[HELD_FLOOR] != 0.0f && k < HELD_SAMPLES; ++k) {
+					const double row = static_cast<double>(table_as[HELD_FLOOR]) - (k + 0.5) / static_cast<double>(body_as[FLOCS_DRAWN * 4 + 3]);
+					if (!haze_alike(held_haze(body_as, table_as, row), held_haze(body_is, table_is, row), static_cast<double>(held->across_cm), 1.01 * OPTICS_COLOUR_HELD)) {
+						return say("what body " + std::to_string(b) + " holds up is drawn visibly from what it is at the row " + std::to_string(row));
+					}
+				}
+			}
 		}
 		{ // (Stage 553) its steam's end
 			const float *steam_is = &there.table[at + STEAM_VEC * 4], *steam_as = &drawn.table[at + STEAM_VEC * 4];
