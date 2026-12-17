@@ -301,8 +301,11 @@ double exchange_left(double net_m3_s, double width_m, double rho_below, double r
 }
 
 double bed_conductivity(double fluid, double solid, double porosity, double shape) {
-	if (!(fluid > 0.0) || !(porosity > 0.0 && porosity < 1.0)) {
+	if (!(fluid > 0.0) || !(porosity >= 0.0 && porosity < 1.0)) {
 		return 0.0;
+	}
+	if (!(porosity > 0.0)) {
+		return solid > 0.0 ? solid : fluid; // (Stage 554: no pores left, the solid itself)
 	}
 	if (!(solid > fluid)) {
 		return fluid;
@@ -310,6 +313,10 @@ double bed_conductivity(double fluid, double solid, double porosity, double shap
 	const double lambda = fluid / solid; // the fluid's over the solid's (Kandula's lambda)
 	const double b = shape * chem::portable::pow((1.0 - porosity) / porosity, 10.0 / 9.0);
 	const double n = 1.0 - lambda * b, root = std::sqrt(1.0 - porosity);
+	if (std::fabs(n) < 1e-3) {
+		// (Stage 554) where its terms each grow without end and cancel: their sum's first terms in n
+		return fluid * (1.0 - root + 2.0 * root * (0.5 + (1.0 - lambda) * b * (1.0 / 3.0 + 0.25 * n)));
+	}
 	const double core = (1.0 - lambda) * b / (n * n) * chem::portable::log(1.0 / (lambda * b)) - 0.5 * (b + 1.0) - (b - 1.0) / n;
 	return fluid * (1.0 - root + 2.0 * root / n * core);
 }

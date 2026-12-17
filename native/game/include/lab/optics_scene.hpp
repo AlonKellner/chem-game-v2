@@ -125,7 +125,11 @@ inline constexpr double FRONT_DEEP = 0.3, MOVED_OFF = 400.0;
 // squares a vec4, that change whenever anything a pixel there reads of the scene to find what it looks through does
 // (path_of): its bodies as they stand, what is in them, the wall, the view; not a temperature that shows in no light
 // the pass reads, nor the air's shimmer. Both 0: not said (a scene laid out by no compose), and no tile there rests.
-inline constexpr int SQUARES_BASE = STOOD_BASE + STOOD_VECS + MAX_BODIES / 4 + MAX_BODIES / 4;
+// (Stage 553, GAME_SPEC §12.3 "A level that moves") And two numbers a body more: its signature (IDS's y) as the scene before
+// had it, where nothing of it has changed since but where what lies in it lies (else -1), and, the same way, what its
+// surroundings looked like then (SET's z): a pixel whose rays pass none of the rows that changed goes on as it was.
+inline constexpr int LAY_BASE = STOOD_BASE + STOOD_VECS + MAX_BODIES / 4 + MAX_BODIES / 4;
+inline constexpr int SQUARES_BASE = LAY_BASE + MAX_BODIES / 4 + MAX_BODIES / 4;
 inline constexpr int SIZE_VECS = SQUARES_BASE + GRID_COLS * GRID_ROWS / 2;
 // within a body; REFRACT: its glass's thickness (cm), its layer (0: the bench's; each one more a gap nearer
 // the eye), its floor's thickness (cm: glass all through, which what it holds rests on), whether it refracts.
@@ -145,7 +149,7 @@ inline constexpr int SIZE_VECS = SQUARES_BASE + GRID_COLS * GRID_ROWS / 2;
 // upside down.
 // FORM x is its shape: 0 a cylinder (a vessel), 1 a ball (a balloon), 2 a prism; 3 a slab, 4 a bar, 5 a cone
 // (Stage 22: FORM z its size, a slab's corners' radius or a bar's width; MORE a bar's two ends)
-inline constexpr int RECT = 0, FORM = 1, MORE = 2, GLOW = 3, IDS = 4, REFRACT = 5, SET = 7;
+inline constexpr int RECT = 0, FORM = 1, MORE = 2, GLOW = 3, IDS = 4, REFRACT = 5, STEAM_VEC = 6, SET = 7;
 // (Stage 46) where in the table a body's temperature is (SET y), and its hidden bits (GLOW w), as vec4 and part
 inline constexpr int KELVIN_VEC = SET, KELVIN_PART = 1, HIDDEN_VEC = GLOW, HIDDEN_PART = 3;
 // each set of spectra (Stage 22: what a body is made of, named by its SET; a vessel's is its own), ROW values
@@ -373,6 +377,7 @@ struct OpticsScene {
 	// made from. A body's colour tag is made again only once its rows have moved visibly from those (a liquid cooling by
 	// thousandths of a degree moves their last digits at every step: its pixels were read again at every step)
 	std::vector<float> colour_ids, colour_tags;
+	std::vector<uint64_t> lays, lay_looks; // (Stage 553) each body's signature but for where what it holds lies, and of its surroundings by those
 	std::vector<uint64_t> looks; // (Stage 518) each body's signature of how what its rays may reach looks, wherever it stands
 	std::vector<double> surfaces; // and how far under its rectangle's top its liquid's surface is said to be
 	std::vector<std::vector<float>> colour_rows;
@@ -1072,6 +1077,10 @@ public:
 		rest_ = on;
 		rest_blind_ = blind;
 	}
+	// (Stage 553) Whether a pixel goes on as it was where only what lies in the vessels it looks through moved, and off the rows
+	// its rays pass (O48): 1 as the GPU's lean pass; 0 not; 2 its self-test, the rows not asked.
+	void lay(int how) { lay_ = how; }
+	int64_t laid() const { return laid_; } // the pixels that went on so, the last frame
 	int64_t rested() const { return rested_; } // the pixels the last frame did not look at
 	int64_t changed() const { return static_cast<int64_t>(changed_); } // the pixels that had changed so, the last frame
 	int64_t waiting() const { return waiting_; } // of them, those left waiting
@@ -1093,6 +1102,9 @@ public:
 	// O35's reading (Stage 201): whether pixel (x, y)'s fixed estimate, read as a re-colouring reads it (the walls kept
 	// with its beams), is value for value the one with every wall found afresh. `holds`: walls kept were read.
 	bool walls_fresh(const OpticsScene &scene, int x, int y, bool &holds) const;
+	// O48's reading (Stage 553): whether a pixel that went on so in the last frame (`holds`) shows, value for value, the
+	// estimate it would were it read again now.
+	bool went_on_fresh(const OpticsScene &scene, int x, int y, bool &holds) const;
 	// (O35's self-tests) the walls kept with pixel (x, y)'s beam corrupted: 0, a wall changed; 1, stale walls headed as
 	// the steps it reads now; (O12's, Stage 248) 2, the rows its first beam's rays passed narrowed to a point beside them
 	void corrupt_walls(const OpticsScene &scene, int x, int y, int how);
@@ -1111,6 +1123,8 @@ private:
 	bool turns_unforeseen_ = false; // (Stage 534)
 	bool rest_ = false, rest_blind_ = false; // (Stage 550)
 	int64_t rested_ = 0;
+	int lay_ = 1; // (Stage 553)
+	int64_t laid_ = 0;
 	double changed_ = 0.0;
 	int64_t changed_kept_ = 0;
 	int64_t idled_ = 0, waiting_ = 0;
@@ -1204,6 +1218,10 @@ std::string check_O37(const OpticsFrames &whole, const OpticsFrames &apart, cons
 // (`painted`: Ui::flat_painted, a body given each;
 // `rays_flat`: Ui::rays_flat, the commands over it), and where they all are, none is. "" if so, else what is unseen.
 std::string check_O38(const OpticsScene &scene, bool rays, bool groups, int32_t rays_flat, const std::vector<int32_t> &painted);
+// O48 (Stage 553), a pixel goes on only where it shows what it would (GAME_SPEC §12.3 "A level that moves"): every pixel of
+// the sample that went on in the last frame, only what lies in its vessels having moved and off its rays' rows, shows
+// the estimate it would were it read again, value for value. `held`: how many did.
+std::string check_O48(const OpticsFrames &frames, const OpticsScene &scene, int x0, int y0, int x1, int y1, int step, int64_t *held = nullptr);
 std::string check_O35(const OpticsFrames &frames, const OpticsScene &scene, int x0, int y0, int x1, int y1, int step, int64_t *held = nullptr);
 // O16, the pass in single precision is the pass (GAME_SPEC §18, Stage 35): the whole per-pixel source compiled
 // with a float's arithmetic and the GPU's tolerances (`single`: OpticsFrames made so) comes, over the pixels of
