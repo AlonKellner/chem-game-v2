@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-17, Stage 553; a close view of what fizzes, boils or dries)
+## 0.561.2 (2026-12-17, Stage 553; a close view of what fizzes, boils or dries)
 
 - `docs/TDD_553_A_LEVEL_THAT_MOVES.md` (GAME_SPEC §12.3, §18 O43, O48; T-REN-ZOOM-13, R-GPU-5). The lab is as it was: every digest,
   record and session.
