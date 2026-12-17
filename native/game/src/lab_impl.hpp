@@ -367,7 +367,11 @@ struct Item : Air {
 		EdgeId feed, air, plume, radiates;
 		double ml_min = 0.0;
 		double released_j = 0.0, vessel_j = 0.0, plume_j = 0.0, light_j = 0.0; // its account, as a spirit burner's
+		// (Stage 531, GAME_SPEC §7, A flame's limits) where its flame is while its gas is on: at its mouth (0); struck back,
+		// inside its barrel (1); out, its gas unburnt into the room (2). Its gas shut, 0: opened, it lights
+		int64_t stands = 0;
 	} gas;
+	static constexpr int64_t AT_MOUTH = 0, IN_BARREL = 1, OUT = 2;
 	int on = -1; // a bag or a condenser: the vessel whose mouth it is on (Stage 437: or a piece of glassware resting on it)
 	EdgeId joint; // its edge to that vessel
 	int holds = -1; // a vessel: what is on its mouth
@@ -1531,6 +1535,7 @@ struct Lab::Impl {
 	// plume, its light; its edge to the vessel over it led from its flame or, its gas's burning off, from its ideal body
 	void set_burners();
 	void set_burner(Item &x);
+	void hold_flame(Item &x); // (Stage 531) where its flame is: at its mouth, down its barrel, out
 	void follow_burners(); // each one's account of its step's heat
 	// the cell a burner heats from: its flame's zone, or the body its ideal limit is
 	CellId flame_cell(const Item &x) const;

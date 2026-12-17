@@ -97,6 +97,10 @@ const Data &data() {
 			o.bunsen.gap = b.at("gap_mm").get<double>() * 1e-3;
 			o.bunsen.zone_mol = b.at("zone_mol").get<double>();
 			o.bunsen.main_mol = b.at("main_mol").get<double>();
+			o.bunsen.back = b.at("limits").at("strikes_back_per_s").get<std::array<double, 3>>();
+			o.bunsen.off = b.at("limits").at("blows_off_per_s").get<std::array<double, 2>>();
+			o.bunsen.nusselt = b.at("barrel").at("nusselt").get<double>();
+			o.bunsen.barrel = b.at("barrel").at("length_mm").get<double>() * 1e-3;
 			o.bunsen.gas_ml_min = make.at("gas_ml_min").get<double>();
 			o.bunsen.least = make.at("least").get<double>();
 			o.bunsen.primary_air = make.at("primary_air").get<double>();
@@ -391,6 +395,35 @@ Gas gas_at(double valve, double air, double ml_min) {
 	return g;
 }
 
+double strikes_back_per_s(double phi) {
+	const std::array<double, 3> &c = bunsen().back;
+	return phi > 0.0 ? std::max((c[0] * phi + c[1]) * phi + c[2], 0.0) : 0.0;
+}
+
+double blows_off_per_s(double phi) {
+	const std::array<double, 2> &c = bunsen().off;
+	return phi > 0.0 ? std::max(c[0] * phi + c[1], 0.0) : 0.0;
+}
+
+Stream stream_at(const Gas &gas, double ml_min) {
+	const Bunsen &b = bunsen();
+	Stream s;
+	if (!(gas.mol_s > 0.0) || !(ml_min > 0.0)) {
+		return s;
+	}
+	const double m3_s = gas.mol_s * (1.0 + b.air_per_mol * gas.air) * GAS_R * b.metered_k / ATM;
+	s.phi = gas.air > 0.0 ? 1.0 / gas.air : 0.0;
+	s.per_s = 4.0 * m3_s / (PI_ * 0.125 * b.bore * b.bore * b.bore * (ml_min / b.gas_ml_min)); // (its bore cubed as its gas)
+	return s;
+}
+
+Holds holds(const Stream &s) {
+	if (!(s.phi > 0.0) || !(s.per_s > 0.0)) {
+		return Holds::Port; // (all fuel: a diffusion flame, at its mouth whatever its speed)
+	}
+	return s.per_s < strikes_back_per_s(s.phi) ? Holds::StrikesBack : s.per_s > blows_off_per_s(s.phi) ? Holds::BlowsOff : Holds::Port;
+}
+
 double methane_j_mol(const chem::SpeciesTable &t) {
 	return -(t.species(chem::builtin::carbon_dioxide).hf + 2.0 * t.species(chem::builtin::steam).hf - t.species(chem::builtin::methane).hf - 2.0 * t.species(chem::builtin::oxygen).hf);
 }
@@ -470,6 +503,11 @@ double reached_m2(const Flame &f, double radius_m, double height_m) {
 
 double taken_share(const Flame &f, double reached, double wall_k) {
 	return f.carries_w_k > 0.0 ? 1.0 - chem::portable::exp(-stagnation_w_m2_k(f, wall_k) * reached / f.carries_w_k) : 0.0;
+}
+
+double left_by_barrel(const Flame &f, double barrel_k) {
+	const Bunsen &b = bunsen();
+	return f.carries_w_k > 0.0 && f.kelvin > barrel_k && barrel_k > 0.0 ? chem::portable::exp(-b.nusselt * PI_ * walls::air_at(0.5 * (f.kelvin + barrel_k)).k * b.barrel / f.carries_w_k) : 1.0;
 }
 
 } // namespace lab::flame

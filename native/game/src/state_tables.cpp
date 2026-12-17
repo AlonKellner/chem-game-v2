@@ -318,6 +318,7 @@ Record<Item> make_item_record() {
 		};
 		f.push_back(std::move(gas));
 	}
+	f.push_back(whole<Item>("gas_stands", IN(gas.stands)).when([](const Item &x) { return x.gas.stands != 0; }).since(531)); // (Stage 531) a flame struck back or out
 	f.push_back(tuple<Item>("gas_heat", { num<Item>("released", IN(gas.released_j)), num<Item>("vessel", IN(gas.vessel_j)), num<Item>("plume", IN(gas.plume_j)),
 										num<Item>("light", IN(gas.light_j)) })
 			.when([](const Item &x) { return x.gas.released_j != 0.0 || x.gas.vessel_j != 0.0 || x.gas.plume_j != 0.0 || x.gas.light_j != 0.0; })
