@@ -330,6 +330,8 @@ struct Item : Air {
 	EdgeId heats; // a burner: its edge to the vessel over it
 	int under = -1; // a burner: that vessel
 	double valve = 0.0;
+	double collar = -1.0; // (Stage 523) a Bunsen's air collar's opening, 0 to 1; under 0: none set, its air follows its valve
+	double air_open() const { return collar < 0.0 ? valve : collar; }
 	// (Stage 82) a burner: the metals in its flame (an element's symbol and its mol), each fading (lab/flame.hpp)
 	std::vector<std::pair<std::string, double>> flame_load;
 	std::string lamp; // (Stage 85) a discharge lamp's gas: a burner that heats nothing, its valve its power (lab/lamps.hpp)
@@ -365,7 +367,11 @@ struct Item : Air {
 		EdgeId feed, air, plume, radiates;
 		double ml_min = 0.0;
 		double released_j = 0.0, vessel_j = 0.0, plume_j = 0.0, light_j = 0.0; // its account, as a spirit burner's
+		// (Stage 531, GAME_SPEC §7, A flame's limits) where its flame is while its gas is on: at its mouth (0); struck back,
+		// inside its barrel (1); out, its gas unburnt into the room (2). Its gas shut, 0: opened, it lights
+		int64_t stands = 0;
 	} gas;
+	static constexpr int64_t AT_MOUTH = 0, IN_BARREL = 1, OUT = 2;
 	int on = -1; // a bag or a condenser: the vessel whose mouth it is on (Stage 437: or a piece of glassware resting on it)
 	EdgeId joint; // its edge to that vessel
 	int holds = -1; // a vessel: what is on its mouth
@@ -1529,6 +1535,7 @@ struct Lab::Impl {
 	// plume, its light; its edge to the vessel over it led from its flame or, its gas's burning off, from its ideal body
 	void set_burners();
 	void set_burner(Item &x);
+	void hold_flame(Item &x); // (Stage 531) where its flame is: at its mouth, down its barrel, out
 	void follow_burners(); // each one's account of its step's heat
 	// the cell a burner heats from: its flame's zone, or the body its ideal limit is
 	CellId flame_cell(const Item &x) const;
@@ -2159,6 +2166,7 @@ struct Lab::Impl {
 	bool cmd_tare(const json &c, std::string &why);
 	bool cmd_flame_test(const json &c, std::string &why);
 	bool cmd_valve(const json &c, std::string &why);
+	bool cmd_collar(const json &c, std::string &why);
 	bool cmd_light(const json &c, std::string &why);
 	bool cmd_stir(const json &c, std::string &why);
 	bool cmd_divider(const json &c, std::string &why);

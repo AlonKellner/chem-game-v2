@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.555.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.555.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1928,6 +1928,19 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
     sides of the glassware that stands there. So a wide beaker takes more than a crucible, and a low flame gives a
     larger part of less heat: at full gas (951 W) a cold 250 mL beaker takes some 410 W, a litre's some 560 W, a
     crucible some 180 W; a fifth open (342 W) 220, 260 and 120 W.
+- **A flame's limits** (Stage 531, `docs/TDD_531_A_FLAMES_LIMITS.md`; `flame::holds`). A premixed flame holds on a bore
+  where its stream, slowest at the wall, is as fast as it. Near the wall the stream's speed rises from nought by a
+  gradient `g = 4 V / (π R³)` (Poiseuille's, 1/s; V the gas and the air it draws, cold; R the bore's radius). Under a
+  gradient g_F the flame is the faster there and **strikes back** down the bore; over a greater one, g_B, the stream is
+  faster than it can hold and it is **blown off**. Both are the mixture's alone, whatever the bore: by its equivalence
+  ratio φ, `g_F = −3807 φ² + 7729 φ − 3461` and `g_B = 6036 φ − 4050` (natural gas in air in tubes of 7, 10 and 14 mm,
+  measured: `docs/DATA_SOURCES.md`); past φ 1.36 no stream is slow enough. With no air drawn in it is a diffusion flame:
+  it holds at its mouth whatever its stream. A smaller burner's bore is taken as its gas's cube root, so its stream is a
+  laboratory Bunsen's.
+  - **Struck back** it burns the same gas at its jet. Its burnt gas climbs the barrel, laminar, and leaves it a share
+    `1 − exp(−Nu π k L / C)` of its heat (Nu 3.66, a tube of one temperature, the room's; L 100 mm); what stands over
+    the mouth meets what is left. None of its light gets out. The barrel's share goes to the room's air.
+  - **Out**, its reaction is held off in its zone: its gas goes unburned to the room's air (BF1).
 - A reaction runs in a cell only where every species it names has thermodynamic data.
 
 **Demo subset:** malachite decomposition `Cu2CO3(OH)2(s) → 2 CuO(s) + CO2(g) + H2O(g)`, first
@@ -5204,18 +5217,34 @@ A flame shows what is in it: the flame test (curriculum experiment 10). Data: `d
   the corner smoothed, its density the ideal gas's at T and the mixture's molar mass. Z and the soot are carried
   by MacCormack's semi-Lagrangian step (limited) and diffused, with viscosity and diffusivity as T^1.7. The flow is
   buoyant and expands where Z's diffusion heats it, and Dodd and Ferrante's projection solves its pressure
-  directly. Soot forms where the mixture is rich and hot and burns where it is lean and hot.
+  directly.
+- **Its soot** (Stage 535, `docs/TDD_535_SOOT.md`; `docs/DATA_SOURCES.md`, "A flame's soot (Stage 535)"): formed and
+  burnt at Lautenberger et al.'s rates, each a kg/(m^3 s) by the mixture (a multiple of the stoichiometric) and by the
+  temperature. It forms from 1.05 to 2.15 of the stoichiometric and from 1375 to 1825 K, and burns from 0.56 to 1.05 above
+  1375 K. Its temperature is a methane flame's measured one for its mixture, not the flow's (which no fuel's cracking and
+  no radiation cools), never over the flow's (a stream with air in it, too rich to burn alone, is cold at its middle) and
+  falling to the room's at a cold wall (the burner's rim, a floor over it). It forms less where the mixture is strained
+  (halved at a scalar dissipation of `strain_per_s`, the pure fuel's mixture fraction's): so a flame's base is blue and
+  its soot grows up to a bright tip. The rate goes as the share of the stream that is fuel, and is nought for a stream premixed under its rich limit: opened to its air, a flame
+  loses its yellow.
 - **Its channels**: four, each the mean through every line of sight (Abel's projection) on a grid of 16 across its
   half width by 48 up its box:
   - the premixed inner cone, a Bunsen's past its rich limit: a shell where Poiseuille's profile's speed normal to
     it is methane's laminar flame speed, its light by that speed;
   - the mantle: where the mixture is stoichiometric (a window in ln phi), times its scalar dissipation;
-  - the soot: its density times Planck's ratio at 600 nm;
+  - the soot: its density times Planck's ratio at 600 nm, at its own temperature;
   - the hot gas: how much lighter it is than the room's air.
 - **A ladder per burner**: the Bunsen's valve (gas and primary air together), the spirit burner's burning (what its
   zone burnt over the last step, a share of its wick's rate: `ItemView::burning`). Between two rungs the box goes
   straight, and each rung's grid is read at the same share of its own box, so the shape morphs and a valve's smooth
   turn is a smooth change on the screen. Nothing of it is state.
+- **Gas and air apart** (Stage 523, `docs/TDD_523_GAS_AND_AIR.md`; `lab/flame_sides.hpp`): the Bunsen's ladder is the
+  line where one opening sets both its gas and its air. Two **sides** lie off it, ladders of the same airs under the
+  same floors: one with its least gas (the ladder's first, a twentieth open), one with its gas wide open. Each meets the
+  line at one end. A burner's gas and air are a point (`flame_field::Point`): at its air, between the line and the side
+  its gas lies towards, by its share of the way there. On the line it is the line's field to the last bit; off it a
+  smooth turn of either is a smooth change (R-LIQ-8). The stream of a point is its air's mixture at its gas's flow. The
+  inner cone's and the mantle's colours are its air's alone.
 - **Drawn**: as up to three Cone bodies over the field's box that share its grid in the images' buffer (`MORE`: its
   start, 3, the channel and the long-wave channel, pixels of path a unit). `thing_at` reads the column between the
   cells' centres, and the shading is a Cone's (the path through glowing gas). The inner cone and the mantle emit
@@ -5227,7 +5256,9 @@ A flame shows what is in it: the flame test (curriculum experiment 10). Data: `d
   channel's outline, where its column passes a sixth of its most.
 - **Measured**: Roper's flame height (within 30 % for the Bunsen below its rich limit, 40 % for the spirit
   burner), the puffing frequency for its bore (Cetegen and Ahmed, within 30 %), and methane's laminar flame speed
-  through its measured points.
+  through its measured points. (Stage 535) The soot of NIST's steady methane flames on Santoro's burner: how much (within
+  25 % for the two its rate is fitted to), where it starts up the flame and how hot it is where it is most; its glow
+  Planck's law at that temperature.
 
 **A flame's blue** (Stage 498; `docs/TDD_498_FLAME_LIGHT.md`; `docs/DATA_SOURCES.md`, "A flame's light (Stage 498)").
 What a sootless flame glows with is three molecules' light, each a table of energy a nanometre made ahead from its
@@ -5265,7 +5296,9 @@ draws the same flame at the same moment:
   At 1x and 60 frames a second, the third harmonic is damped to a third. A span of a whole cycle or more (a
   speed-up) shows the mean, with no strobing. No column is under nought. (Stage 498) Nor is any harmonic
   over twice its cell's mean, which no light never under nought has: the ladders are held to it as they are read, or a
-  cell whose column is next to nothing draws a block of light beside the flame.
+  cell whose column is next to nothing draws a block of light beside the flame. (Stage 535) The soot's n-th of N harmonics
+  is drawn 1 - n / (N + 1) of itself (Fejer's means): its thin shell carried past a place is a short flash, which cut off
+  at three harmonics was drawn as a stack of discs.
 - **Drawn**: the pass is stepped in the mean scene and caches a flame as Stage 233 caches bubbles (§12.2, two
   colours):
   - the pixel's layers name the moving flame they glow with (its first body, `FLAME_CYCLE`), and its second colour
@@ -6218,6 +6251,7 @@ input to them, and a session script is a list of them.
 | `heat` | `burner`, `vessel` | puts the burner under the vessel, from the bench or straight from the cabinet (its valve as it is) |
 | `unheat` | `burner` | takes it away, to stand beside the vessel |
 | `valve` | `burner`, `to` (0 to 1) | sets the flame: the conductance to the vessel is `to` × the burner's. Refused for a spirit burner |
+| `collar` | `burner`, `to` (0 to 1, or null) | (Stage 523) sets a Bunsen's air apart from its gas; null: its air goes with its valve again. Refused for a burner with no collar (a spirit burner, a lamp, an oven) and past its ends |
 | `light` | `burner` | (Stage 124) a match struck at a spirit burner's wick: its cap off, `match_w` into its zone from the mains for `match_s` (data/flame.json), lifting it past its fuel's autoignition. Refused for any other burner |
 | `snuff` | `burner` | (Stage 124) a spirit burner's cap put on: its wick fed nothing more, its flame goes out |
 | `flame_test` | `burner`, `from` | (Stage 82, §12.5) a loop's drop of `from`'s liquid in the burner's flame: each shown element's atoms in the drop join the flame's load, fading in 3 s (Stage 85: every metal of its positive ions held, those with lines coloured; a burner's `flame_umol` reads them). Refused for a burner not lit, a lamp or an oven, and a vessel with no liquid |
@@ -6420,12 +6454,32 @@ input to them, and a session script is a list of them.
   with a gap (`bore_mm`, `bore_length_mm`) its air exchanges through. A thermometer's `caught_up` condition: its
   reading within 0.05 K of what it follows (a tutorial waits on it before a reading).
 - **The Bunsen burner** (Stage 514, `docs/TDD_514_BUNSEN_BURNS.md`; R-BURN-2): it burns its gas (§7, A gas burner's
-  flame), methane from the mains by its tap. Its valve opens gas and air together (until T-BURN-4 parts them): the gas
-  from a fifth of its rating just open to all of it wide open, as the flame drawn (Stage 336), so a fifth open it still
-  burns a third of its gas; at nought it is out, and its zone cools. Its oxygen is the room's air's; its carbon dioxide
+  flame), methane from the mains by its tap. Its valve opens its gas: from a fifth of its rating just open to all of it
+  wide open, as the flame drawn (Stage 336), so a fifth open it still burns a third of its gas; at nought it is out, and
+  its zone cools. Its oxygen is the room's air's; its carbon dioxide
   and steam go to it. Its heat goes into what stands over it, its plume and its light. Its **account**, as the spirit
   burner's: `released_kj`, `vessel_kj`, `plume_kj`, `light_kj`, saved (`gas_heat`) and not digested. Its `celsius` is
   its flame's.
+  - **Its gas and its air apart** (Stage 523, `docs/TDD_523_GAS_AND_AIR.md`; R-BURN-3). Its **air collar** (`collar`, 0
+    shut to 1 wide open) sets the air its jet draws in: 0.85 of what its gas needs, times the collar's opening. The
+    share is the collar's alone, whatever the valve: a jet draws in air by its momentum, so the two keep their ratio as
+    the gas is throttled (measured: Berry and others 1921, `docs/DATA_SOURCES.md`). So gas sets the flame's size and air
+    its colour: shut, a tall yellow flame that gives its light to the room (0.12 of its heat); open, a blue cone (0.045).
+    The collar's percent is of the air it lets in, not of its holes' area.
+  - **Until it is turned its air goes with its gas**, one opening for both, as every burner's did: a bench, a journal or
+    a save that names no collar is the one it was, digest for digest. `collar` `to` null gives it back. Its view:
+    `air` (the opening in force) and `collared` (whether it is its own).
+  - **Its limits** (Stage 531, `docs/TDD_531_A_FLAMES_LIMITS.md`; §7, A flame's limits; R-BURN-3). Its air wide open and
+    its valve under some 12 % it **strikes back**: warned of, never refused. It then burns inside its barrel, with no
+    flame over its mouth and less heat for what stands there, however it is turned, until its gas is shut; opened again,
+    it lights at its mouth. `snuff` **blows it out**, its gas still on, and the gas goes unburnt into the room, warned
+    of; `light` holds a match to its mouth; it goes out too where the room's oxygen runs out (less than half
+    of its gas burns over a step). A Bunsen on its mains is
+    never blown off: wide open its stream's gradient is 1,229 1/s, under half of the 3,051 that takes. While its air goes
+    with its gas it neither strikes back nor blows off at any valve. Its view: `struck_back`, `blown_out`; saved
+    (`gas_stands`) and digested where it is not at its mouth. The knob H12 off, it has no limits.
+  - It is turned by hand: no controller or signal is rigged to it. The knob H11 off, the burner is a body of one
+    temperature: its collar changes the flame drawn and no heat.
 - **A spirit burner** (Stage 124; a bench item of kind `spirit_burner`: `fuel_g` of ethanol, 30 g unless stated;
   `glass_g`; `radiant_fraction` to set its own): a burner (it goes under a vessel, on a gauze, as any does) of three
   cells, its flame's zone, its wick's top and its bottle (§7, Burning in a flame). It has no valve: a match lights it
@@ -6789,6 +6843,7 @@ sliders and the selection's rectangle: a drag over an item moves nothing.
 | carry an item onto a slot of the outbox | `submit` to that slot (§13.5) |
 | carry something off what it is on, or a burner from under a vessel | `detach` or `unheat`, then whatever the putting down means |
 | drag the slider beside a burner | `valve` |
+| drag a Bunsen's second slider, "air"; click its "with gas" (Stage 523) | `collar`; `collar` `to` null, or to where its valve stands |
 | click a spirit burner's "light" or "cap" (Stage 124) | `light`, `snuff` |
 | carry a spirit burner onto a balance; a vessel onto a spirit burner (Stage 124) | `weigh` (`onto`); `heat` |
 | click a vessel's stir button | `stir` |
@@ -7050,7 +7105,7 @@ so the sessions' records are unchanged.
       (`solid_ml`), its solids and liquids (`condensed_ml`), its gas (`gas_ml`); how high its
       bubbles reach over its floor (`bubbles_cm`, Stage 45: its liquid's depth where they reach the
       surface, 0 with none; while it holds a liquid);
-    - **other**: a balloon's fill (`fill`), a burner's valve (`valve`).
+    - **other**: a balloon's fill (`fill`), a burner's valve (`valve`), a Bunsen's air (`collar`, Stage 523).
 - **A monitor** (`set {part, item, what, measure, compare, value | values}`):
   - Its own condition is a comparison (§13.2's quantities and comparisons, purity included) of the
     quantity it senses, read every step.
@@ -8521,6 +8576,7 @@ lets no water out, a pump with no losses, glass that never bursts.
   | `burner.losses` | H9 | a spirit burner's whole heat to the vessel over it: its plume's and its light's conductances added to its edge to the vessel's floor, their own edges held off for Heat (alone, it loses as it does) |
   | `burner.exhaust` | H10 | (Stage 302) its gases cooled to what it heats before they leave: its air's edge's exhaust (§6) its edge to the vessel's floor, or, the vessel's wall massless (H2), its massless wall's edge from its zone to that vessel's column with the most conductance. With H9 too (no_losses, textbook), all but some tenth of what it releases reaches the vessel: what boils its fuel at its wick and warms the burner. What its steam carries as vapour still leaves (the table's 1367 kJ/mol is to liquid water) |
   | `burner.gas` | H11 | (Stage 514; in the textbook preset) a Bunsen's flame a body held at its temperature (1927 °C), giving heat through one conductance (0.25 W/K) times its valve to whatever stands over it, as it was before Stage 514: no gas burned, nothing given to the room's air |
+  | `burner.limits` | H12 | (Stage 531) a Bunsen's flame at its mouth however slow or fast its gas and air leave it: it never strikes back and is never blown off |
   | `kinetics.salt_effect` | K6 | (Stage 386) its rates in solution at their concentrations: the activity factor 1 (§7, Instant and inert reactions; the cell's ideal limit `concentrations`, §4.7) |
   | `kinetics.sizes` | K7 | (Stage 509; in the textbook preset) a solid's grains all at their mean size (§9, Sizes; the cell's ideal limit `sizes`, §4.7): turned off, the sizes there are made one; on again, sizes part from then on |
   | `piston.losses` | W1 | (Stage 402) its plunger frictionless, its drag a thousandth of its glass's: a hand's push or pull reversible (its work the gas's and the room's alone, a few parts in 1e4 more at a hand's pace), and a plunger let go stands where its gas is at the room's pressure; not isothermal (with H6 too, Boyle's law) |
@@ -9278,8 +9334,8 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | Glass, the acid and gases are perfectly clear; water absorbs as measured, and what it scatters is counted only as lost from the beam; nothing refracts (until Stage 11) | A clear liquid is seen by what it does to the light: it bends the view behind it otherwise than the air above it (until Stage 21 a line was drawn at its surface); metres of water would be blue, but the in-scattered light that makes a pool glow is not added |
 | A heap of mixed powders has the mass-weighted mean of their reflectances | Real powders mix darker than that |
 | Haze is single scattering, the light it turns back crossing its liquid to the mean depth of a first scattering: half a chord where it is thin, a scattering length where it is thick (Stage 316; its optical depth read to 16 at most) | A stirred suspension's colour is approximate (light scattered many times in a cloud is taken by its liquid more than once); its opacity follows the particles' count and size; a cloud thicker than an optical depth of 16 shows its liquid's colour through a sixteenth of its chord, not less |
-| A Bunsen burns methane, as it comes, to carbon dioxide and steam (Stage 514): a share of its burnt gas's heat goes into what stands over it by one law, a stagnation point's coefficient falling along its floor and sides, calibrated to one measured pot; its valve opens gas and air together | Natural gas is taken as methane alone; what a low flame gives a pot is over-read by some 7 % of its heat and a full one's under-read by some 5 %; all of it enters the glass at the lowest ring, where a real flame heats the sides too; no gauze's own heat; a flame always burns clean and whole (no carbon monoxide, no soot on the glass), however little air is left in the room's share of it, and never blows out; a weaker burner (a bench's gas_ml_min) is drawn as large as a Bunsen's |
-| A balloon is seen only by the light through it; a flame's shape is solved ahead of time, not by the lab (Stage 313): a jet without chemistry burnt as Burke and Schumann's sheet, its mean and its cycle's first three harmonics (Stage 314), its soot calibrated by eye; under what stands over it a Bunsen's flame is solved again against a cold, endless floor at four gaps and read between them (Stage 320) | No sheen on the rubber; a flame is some quarter shorter than Roper's height (a lazy Bunsen's at a laboratory burner's gas up to a third, a spirit burner's up to two fifths); a flame puffs at its bore's frequency where its solved fluctuation is near it, and draws only what of it repeats (Stage 336), a spirit burner's at a third of its rate standing still (its fluctuation noise), and where soot and mantle mix as it puffs their hue is off by a few units; a floor is as wide as the flame spreads (a narrow crucible's flame does not curl up its sides), cold whatever its temperature, and solid (a gauze's mesh lets no flame through); its quench layer is below the solver's cell (only the wall's cell faded); a spirit burner's flame is not spread by a floor, only cut at it |
+| A Bunsen burns methane, as it comes, to carbon dioxide and steam (Stage 514): a share of its burnt gas's heat goes into what stands over it by one law, a stagnation point's coefficient falling along its floor and sides, calibrated to one measured pot; its valve opens its gas, and its collar the share of the air its gas draws in (Stage 523), the same whatever the gas | Natural gas is taken as methane alone; what a low flame gives a pot is over-read by some 7 % of its heat and a full one's under-read by some 5 %; all of it enters the glass at the lowest ring, where a real flame heats the sides too; no gauze's own heat; a flame always burns clean and whole (no carbon monoxide, no soot on the glass), however little air is left in the room's share of it; struck back, its barrel stands at the room's temperature however long it burns there, and its air is what it was; it lifts off nowhere short of going out (Stage 531); its hottest place over the inner cone is not followed, only how wide and how fast its burnt gas comes; a weaker burner (a bench's gas_ml_min) is drawn as large as a Bunsen's |
+| A balloon is seen only by the light through it; a flame's shape is solved ahead of time, not by the lab (Stage 313): a jet without chemistry burnt as Burke and Schumann's sheet, its mean and its cycle's first three harmonics (Stage 314), its soot by measured rates (Stage 535); under what stands over it a Bunsen's flame is solved again against a cold, endless floor at four gaps and read between them (Stage 320) | No sheen on the rubber; a flame is some quarter shorter than Roper's height (a lazy Bunsen's at a laboratory burner's gas up to a third, a spirit burner's up to two fifths); a flame puffs at its bore's frequency where its solved fluctuation is near it, and draws only what of it repeats (Stage 336), a spirit burner's at a third of its rate standing still (its fluctuation noise), and where soot and mantle mix as it puffs their hue is off by a few units; a small flame's soot is some five times too much over its area and a tall one's thickest a third of what was measured, its shell as wide as the solver's cell; soot does not cool what it glows from, so no flame smokes; a spirit burner's soot forms as methane's; a floor is as wide as the flame spreads (a narrow crucible's flame does not curl up its sides), cold whatever its temperature, and solid (a gauze's mesh lets no flame through); its quench layer is below the solver's cell (only the wall's cell faded); a spirit burner's flame is not spread by a floor, only cut at it |
 | What is seen past a flame's hot gas, or a warm or cold vessel's air (Stage 380), is bent by it at its true size (Stage 319): Gladstone and Dale's index from its field's hot column, then a plume carrying the heat its flame gives the air, its energy kept at every height (Heskestad's speed and widths, its contrast solved from its heat, so it falls as it spreads), turbulent as waves about its eddies' frequency carried up with it, standing upright in still air, drawn while it bends light by more than 1e-5 rad, as a pixel is shown, a closed form of the time; a vessel's sides' laminar boundary layer (Squire's integral solution) and a plume carrying the heat its outside gives the air by convection, rising from its top or sinking from a cold one's floor | Only the bare wall, and the wall through the flame, are moved (a vessel or the burner at the flame's layer, or glass past it, are not); over a vessel its plume rises from the floor as wide as the vessel, not round its sides; Heskestad's far-field laws are taken near a small flame (begun where its light ends, no hotter than 900 K over the room), its mean carrying all its heat (his profiles some 0.75, the rest turbulent); a Bunsen's radiant fraction is a diffusion and a premixed flame's, not measured on one; the turbulence is a band of waves, not eddies of every size; no draught (the room's air still); a vessel's outside a frustum from its foot to its top (a flask's neck and shoulder not followed), its layer laminar and Squire's (some 8 % from the exact solution), its plume Heskestad's turbulent one from its top however weak, its mouth's outflow not yet its own (Stage 369's cloud), a flame's plume and its vessel's added, not merged; at most eight sources drawn; one index for every wavelength (589.3 nm); the flat tier draws none |
 | A flame's blue is three molecules' light mixed by its mixture alone (Stage 498): C2* against CH* by the equivalence ratio, CO2*'s continuum against CH* as one measured flame had it | CO2* against CH* does move with the mixture (no source read gives it on an absolute scale); a spirit flame's blue is methane's; the OH* and H2O bands outside 380 to 780 nm are not seen |
 | A flame test's drop is the burner's display state, not matter (Stage 82): its atoms' lines and their molecules' bands by a Boltzmann sum and calibrated shares, the partition function a ground level's g | The drop is not taken from the vessel (0.02 mL, under the hand's resolution); no self-absorption by amount (a strong sodium flame's lines do not reverse; potassium's red against its violet at one measured flame's ratio, Stage 498); of the chlorides' own bands copper's alone, in proportion to the chloride (the others' are not seen from a watery drop); potassium's faint continuum is not modelled; a solid's grains on the loop are not taken (a solution only) |

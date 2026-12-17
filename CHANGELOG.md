@@ -10,6 +10,42 @@
   - Every frame's scene is prepared for less, a tenth to a third less in the three experiments timed where liquids boil
     or flames burn, with the same picture to the bit.
 
+## 0.555.3 (2026-12-16, Stage 535; a flame's soot modelled)
+
+- `docs/TDD_535_SOOT.md` (T-BURN-6, R-BURN-1 in part; GAME_SPEC §12.5 "A flame's fields"). A flame's yellow was placed by
+  eye, its shape and its colour. The picture alone changes: no record moves.
+  - **Its soot forms and burns at measured rates**, held to the soot NIST measured in three methane flames: a flame's base
+    is blue, its soot grows up its sides to a bright tip, and it fades as its air is opened.
+  - **It is a candle's orange** now, not a greenish yellow: hot soot's own light at 1874 K, the temperature measured where
+    a methane flame's soot is most.
+
+## 0.555.2 (2026-12-16, Stage 531; a flame's limits)
+
+- `docs/TDD_531_A_FLAMES_LIMITS.md` (T-BURN-5, R-BURN-3 in part; GAME_SPEC §7 "A flame's limits", §13 "The Bunsen
+  burner", H12). A Bunsen's flame stood at its mouth whatever its gas and air.
+  - **It strikes back** where its gas is low and its air wide open, as a real one does: it burns inside its barrel, with no
+    flame to see and less heat for what stands over it, until its gas is shut. From measured limits (natural gas in air,
+    tubes of 7 to 14 mm).
+  - **It can be blown out**, its gas still on, and lit again: two buttons, the commands `snuff` and `light`. Out, its gas
+    goes unburnt into the room. It goes out too when the room's oxygen runs out.
+  - Both are warned of and never refused; the knob H12 turns them off. A burner whose air goes with its gas does neither:
+    no bench, journal or record moves.
+
+## 0.555.1 (2026-12-15, Stage 523; a Bunsen's gas and air apart)
+
+- `docs/TDD_523_GAS_AND_AIR.md` (T-BURN-4, R-BURN-3 in part; GAME_SPEC §12.5 "Gas and air apart", §13 "The Bunsen
+  burner"). One slider opened a Bunsen's gas and its air together.
+  - **It has two now**: its valve, the gas, and "air", the collar at its foot. Gas sets the flame's size, air its colour:
+    the same gas burns tall and yellow with its air shut, short and blue with it open. A yellow flame gives more of its
+    heat to the room as light and less to what stands over it.
+  - **Until its collar is turned its air goes with its gas**, as before, and a button gives it back: no bench, journal,
+    save or record changes.
+  - The air a jet draws in keeps its share of the gas as the gas is turned down (measured: the Bureau of Standards,
+    1921), so the collar alone sets the mixture.
+  - A command (`collar`), a quantity and a tutorial's conditions; by the arrows, typed, and read out.
+  - The dark specks by a flame's corners under a flask are gone (there since Stage 320): a rounding slip where a flame is
+    mixed from two solved gaps.
+
 ## 0.555.0 (2026-12-17, Stage 555; alum's drying in little over half the work)
 
 - `docs/TDD_555_FILMS_SOLVED_ONCE.md` (GAME_SPEC §7, §8). The lab is as it was: every digest, record and session.

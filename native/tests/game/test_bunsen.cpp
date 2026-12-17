@@ -78,7 +78,7 @@ TEST_CASE("measured: a flame's stagnation point is Sibulkin's law times the 1.2 
 	const lab::flame::Bunsen &b = lab::flame::bunsen();
 	CHECK(b.over_laminar >= 1.2);
 	CHECK(b.over_laminar <= 1.8);
-	const lab::flame::Flame f = lab::flame::burnt(lab::flame::gas_at(1.0, b.gas_ml_min), lab::flame::methane_j_mol(lab::builtin_table()), 0.045, 293.15, b.bore, b.gap);
+	const lab::flame::Flame f = lab::flame::burnt(lab::flame::gas_at(1.0, 1.0, b.gas_ml_min), lab::flame::methane_j_mol(lab::builtin_table()), 0.045, 293.15, b.bore, b.gap);
 	// (of the order of a premixed methane flame's measured 100 to 200 kW/m^2 at its stagnation point on a cold wall)
 	const double flux = lab::flame::stagnation_w_m2_k(f, 323.0) * (f.kelvin - 323.0);
 	MESSAGE("its stagnation flux " << flux / 1e3 << " kW/m^2; its burnt gas " << f.speed << " m/s, " << 1e3 * f.across << " mm across, " << f.kelvin << " K");

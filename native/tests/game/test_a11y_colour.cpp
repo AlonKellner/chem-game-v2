@@ -39,12 +39,12 @@ double setting(pupil::Pupil &p, const std::string &slider, double &stop) {
 	if (slider.rfind("cap:", 0) == 0) {
 		stop = 0.01; // (Stage 288: a tap a hundredth)
 	}
-	return slider.rfind("valve:", 0) == 0 ? v.valve : v.cap;
+	return slider.rfind("valve:", 0) == 0 ? v.valve : slider.rfind("collar:", 0) == 0 ? v.air : v.cap; // (Stage 523: a Bunsen's air)
 }
 
 // D29's slider half: `steps` presses of an arrow on a slider (its item chosen) against clicks, one a step, at the value a
 // stop on each time; "" when they leave the same lab. `off`: the clicks a stop further each time (the self-test's)
-std::string stepped_alike(const std::string &bench, const std::string &tutorial, const std::string &item, int steps, bool up, std::string &said, bool off = false) {
+std::string stepped_alike(const std::string &bench, const std::string &tutorial, const std::string &item, int steps, bool up, std::string &said, bool off = false, const std::string &of = "") {
 	pupil::Pupil a(bench, tutorial, false), b(bench, tutorial, false);
 	for (pupil::Pupil *p : { &a, &b }) {
 		p->frames(2);
@@ -53,7 +53,7 @@ std::string stepped_alike(const std::string &bench, const std::string &tutorial,
 	}
 	std::string slider;
 	for (const Element &e : a.ui->elements()) {
-		if (e.role == Role::Slider && e.name.rfind("speed:", 0) != 0 && e.name.find(":" + item + "@") != std::string::npos) {
+		if (e.role == Role::Slider && e.name.rfind("speed:", 0) != 0 && e.name.find(":" + item + "@") != std::string::npos && (!of.empty() || e.name.rfind("collar:", 0) != 0) && e.name.rfind(of, 0) == 0) {
 			slider = e.name;
 		}
 	}
@@ -191,6 +191,8 @@ TEST_CASE("a11y colour: every slider stepped by the arrows does what a click at 
 	std::string said;
 	CHECK(stepped_alike("data/benches/flames.json", "data/tutorials/flames.json", "burner", 3, true, said).empty());
 	CHECK(said == "15% open");
+	CHECK(stepped_alike("data/benches/flames.json", "data/tutorials/flames.json", "burner", 2, true, said, false, "collar:").empty()); // (Stage 523: its air, with its gas until then)
+	CHECK(said == "10% open");
 	CHECK(stepped_alike("data/benches/rates.json", "data/tutorials/rates.json", "spec", 2, true, said).empty());
 	CHECK(said.find(" nm") != std::string::npos);
 	CHECK(stepped_alike("data/benches/rates.json", "data/tutorials/rates.json", "spec", 2, false, said).empty());

@@ -2453,6 +2453,52 @@ power; a wall flux is checked against its flame's own power before it is taken.
 **Design.** The gap from a Bunsen's top to a tripod's gauze, 55 mm; the zone, a millimole of the room's air; the main, a
 thousand moles. What each is for: `docs/TDD_514_BUNSEN_BURNS.md`.
 
+## A Bunsen's air collar (Stage 523)
+
+**A jet draws in the same air a volume of gas however its gas is throttled (measured).** W. M. Berry, I. V. Brumbaugh,
+G. F. Moulton and G. B. Shawn, "Design of Atmospheric Gas Burners", Technologic Papers of the Bureau of Standards No.
+193 (1921), pages 25 to 28, read 2026-12-15 from NIST's scan (nvlpubs.nist.gov; a public work of the United States).
+Over 2 to 6 inches of water's pressure the gas stream's momentum over the mixture's is one number for a burner and an air
+shutter's setting, whatever the gas's pressure, rate or specific gravity: R = 1658.5 X (H d)^1/2 / (Q (r + d)(r + 1)),
+X the area of the burner's ports (sq in), H the pressure (in of water), d the gas's specific gravity, Q the gas (cu
+ft/h), r the air a volume of gas. One orifice passes gas as H^1/2, so r stands as it is throttled: 67.0 cu ft/h at 4
+inches and 47.5 at 2 both draw in 3.00. **Used**: the primary air's share (`primary_air` 0.85 wide open, Stage 313's)
+times the collar's opening, whatever the valve. Held by `measured: a burner's jet draws in the same air a volume of gas
+...`, at their three examples (R 4.08, 4.09, 4.08). Confidence: high for a tap before the orifice, as a Bunsen on its
+hose is turned down; a needle valve that narrows the orifice itself at full pressure draws in more air a volume as it is
+closed (their 47.5 at 4 inches: 3.72), which is not modelled.
+
+*Read and not used*: their Table 12, the air drawn in by an air shutter's open area (138 to 318 cu ft/h over 0.2 to 4.0 sq
+in): it is of one burner, and levels off past 1.4 sq in. So the collar's percent is of the air it lets in, not of its
+holes.
+
+**Design.** The flame's fields off the line where one opening sets both (`field/bunsen/sides`): one side with its gas at
+the ladder's first rung, one with it wide open, at the line's own airs.
+
+## A flame's limits (Stage 531)
+
+**Measured:** D. Vozone's thesis (Instituto Superior Técnico, Lisbon; the repository's open copy, read 2026-12-16) on
+natural gas with hydrogen in Bunsen burners of 7, 10 and 14 mm, equivalence ratios 0.8 to 1.3. With the gradient of the
+stream's speed at the wall, `g = 4 V / (π R³)`, the three tubes' points fall on one line each, which he fits (his eqs 3.6
+and 3.10, here with no hydrogen), 1/s:
+
+| | Fit | φ 0.8 | 1.0 | 1.2 |
+|---|---|---|---|---|
+| strikes back under g_F | −3807 φ² + 7729 φ − 3461 | 286 | 461 | 332 |
+| blows off over g_B | 6036 φ − 4050 | 779 | 1,986 | 3,193 |
+
+**Checked against:** a 2017 review of flashback in boundary layers (University of California, Irvine), which gives
+methane's most as some 400 1/s: this fit's is 462, 15 % over. That the gradient alone decides it, whatever the tube, is
+Lewis and von Elbe's, as NACA Report 1300 (1957, pages 200 to 210) sets out. **Confidence:** medium. A fit's value between
+its points, one laboratory's, cold tubes: a hot mouth strikes back at a faster stream.
+
+**Read past its range:** the Bunsen's mixtures are φ 1.18 (its air wide open) and richer. g_F past 1.3 is the parabola's
+own, nought at 1.36; g_B past 1.3 is the line's, and no Bunsen stream comes near it.
+
+**Design:** a barrel of 100 mm from jet to mouth; 3.66, a laminar stream's Nusselt number in a tube of one temperature.
+
+**Gated:** `measured: a natural gas flame strikes back and blows off at Vozone's gradients`.
+
 ## A flame's fields (Stage 313)
 
 `data/flame.json`'s `field`; the solver in `native/game/src/flame_field.cpp` (run at build time by `chem_flamegen`,
@@ -2506,21 +2552,18 @@ Air at 300 K: 28.97 g/mol, oxygen 0.233 by mass, kinematic viscosity 1.6e-5 m^2/
 T^1.7 (rho D as T^0.7). Confidence: medium. The diffusivities are the tables' to some 10 %, and they set the heights
 the gate reads.
 
-**The flame's sheet and its soot (calibrated).** The mantle's light where its mixture is stoichiometric,
-exp(-(ln phi / 0.25)^2), times its scalar dissipation. Soot forms at 40 a second where the mixture is past the fuel's
-`soot_phi` (methane 1.8, ethanol 2.5) and hot (ramped from 1100 K over 300 K); it burns at 300 a second where the
-mixture is lean and hot. These are set by eye so that a Bunsen is yellow with its air closed, yellow-tipped at a third
-open and blue from half open, as a Bunsen is. They are not a soot model: TDD 313, Open.
+**The flame's sheet (calibrated).** The mantle's light where its mixture is stoichiometric,
+exp(-(ln phi / 0.25)^2), times its scalar dissipation. Its soot is measured rates' since Stage 535 ("A flame's soot").
 
 **Its light (calibrated).** Each channel's light a unit of its column is calibrated to the cone it replaced (Stage 82:
 12 px wide by 12 + 30 valve px tall at 11.75 px/cm, a spirit burner's 7 by 34; `match`), by luminance against that
 cone's emitters and by what is bright of each: the 95th percentile of its columns on the grid against the cone's
 chords on the same grid. At the reference (wide open; a spirit burner's full burning), its mantle is as bright as the
-cone's blue, and a Bunsen's inner cone 1.5 times that (`inner_light`). Its soot is as bright as the cone's soot at its
-sootiest (a Bunsen's at 5 % open, a spirit burner's 15 % of its light). Its hot gas's long-wave is as bright as the cone's.
+cone's blue, and a Bunsen's inner cone 1.5 times that (`inner_light`). Its soot is twice as bright
+(`soot_light`, Stage 535) as the cone's soot at its sootiest (a Bunsen's at 5 % open, a spirit burner's 15 % of its light). Its hot gas's long-wave is as bright as the cone's.
 The 95th percentile, not the most: the mantle's brightest cell, at the bore's rim, would leave the rest of it unseen.
-The emitter `flame_soot` (`data/optics/media.json`) is calibrated as the other flame emitters are; the mantle's and the
-inner cone's are measured since Stage 498 ("A flame's light").
+The mantle's and the inner cone's emitters are measured since Stage 498 ("A flame's light"), the soot's since Stage 535
+("A flame's soot").
 Held by `flame: each channel's light is the cone's it replaced: ...`.
 
 **Design.** The solver: 6 cells a bore's radius, 5 radii wide, 16 to 48 radii high (twice Roper's height), the corner
@@ -2529,6 +2572,52 @@ step 1.5 cells of its fastest flow, settled 0.8 s, averaged 1.0 s (Stage 488: th
 laboratory burner's, below; Stage 313's a 10 mm bore, 600 mL/min of methane) a fifth of its gas at its least, primary air 0.85 of the stoichiometric wide open, its inner cone's shell
 0.3 mm, drawn at its true size. Each ladder's rungs.
 
+
+## A flame's soot (Stage 535)
+
+What forms soot in a flame and what burns it (`data/flame.json` `field.soot`, `fuels.*.soot_kg_m3_s`, `soot_checks`;
+`docs/TDD_535_SOOT.md`). Read 2026-12-16.
+
+**The rates (measured, a fit's constants).** Lautenberger, de Ris, Dembsey, Barnett and Baum, "A simplified model for
+soot formation and oxidation in CFD simulation of non-premixed hydrocarbon flames", Fire Safety J. 40, 141-176 (2005),
+NIST's copy (publication 101148), Tables 1 and 2. Soot forms at f(Z) g(T) and burns at f(Z) g(T), kg/(m^3 s), each f and
+the first g the cubic that is nought at its first and last point and one and level at its middle one. Forming: the
+mixture at 1.05, 1.77 and 2.15 of the stoichiometric, the temperature at 1375, 1625 and 1825 K. Burning: 0.56, 0.84 and
+1.05 of the stoichiometric at most 0.85 kg/(m^3 s), times 0.006 a kelvin past 1375 K. Soot is 1800 kg/m^3 (the paper's).
+The paper fitted them to Santoro's 212 W ethylene flame; its ethylene's most soot formed is 1.1 kg/(m^3 s), and another
+fuel's goes as its share of the stream (used here) and against its smoke point and its molar mass (not used: next).
+
+**Methane's most soot formed and the strain (calibrated on NIST's flames).** The paper's rule for another fuel would give
+methane 0.7 kg/(m^3 s), some fifteen times what its flames show; the paper says itself that it fails the lightly sooting
+fuels. So 0.048 kg/(m^3 s) is fitted to the two larger of NIST's steady methane flames, below, and forming is divided by
+1 + (x / 0.8 per second)^2, x the mixture's scalar dissipation: without it soot starts at the burner's rim, where the
+flame is in fact blue. Ethanol's is methane's, for want of its own: a spirit burner's soot is drawn twice as bright as it was, as a Bunsen's is.
+
+**The flames they are held to (measured).** NIST (BFRL, "Diffusion Flame Measurements", K. C. Smyth and others; the
+Internet Archive's copy of 2005-02-05 of fire.nist.gov's NotesB.html and its files Ch4-s-40, Ch4-s-78 and Ch4-s-101):
+steady methane flames on a copy of Santoro's burner, an 11.1 mm bore in a coflow of air, their soot by laser-induced
+incandescence at each 5 mm of height and 0.25 mm of radius. What was read of each file: the most soot anywhere, and its
+integral over the area at the height where that is most.
+
+| Methane, mL/s (cm/s) | Air, cm/s | Ends at | Most, ppm | Most over its area, ppm cm^2 | A tenth of that from |
+|---|---|---|---|---|---|
+| 3.87 (4.00) | 7.9 | 38 mm | 0.105 | 0.0116 | 15 mm |
+| 7.53 (7.78) | 7.9 | 79 mm | 0.342 | 0.1027 | 20 mm |
+| 9.78 (10.11) | 14.6 | 107 mm | 0.586 | 0.1948 | 25 mm |
+
+**The soot's temperature by its mixture (measured, read off a figure).** Norton, Smyth, Miller and Smooke, "Comparison of
+Experimental and Computed Species Concentration and Temperature Profiles in Laminar, Two-Dimensional Methane/Air
+Diffusion Flames", Combust. Sci. Technol. 90, 1-34 (1993), NIST's copy, Fig. 4: the thermocouple's temperature (its radiation corrected, 5 %)
+by the mixture fraction, 9 mm up a slot burner's methane and air flame, 26 points read to some 10 K: 2076 K at the most,
+1683 K at 1.75 of the stoichiometric, where Burke and Schumann's sheet has some 2140 K. Confidence: medium.
+
+**Soot's glow (measured).** Planck's law at 1874 K over the wavelength (soot's grains are far smaller than light's
+waves, so they take in as its inverse), thin: x 0.524, y 0.414. 1874 K is Santoro's thermocouple (T. F. Richardson and
+R. J. Santoro, 1993, the same page's CH4_num1-T file; its radiation corrected) at 50 mm up and 3.5 mm out in the 7.78 cm/s
+flame, 1874.7 and 1874.1 K on its two sides: where NIST's soot is most at that height (0.296 ppm). Its scale keeps the
+luminance of the emitter it replaced (Gaussians placed by eye: 0.468, 0.466).
+
+Held by `measured: a methane flame's soot is NIST's...` and `measured: soot glows a candle's orange...`.
 
 ## A flame's light (Stage 498)
 

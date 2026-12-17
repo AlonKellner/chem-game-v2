@@ -95,7 +95,7 @@ std::optional<double> reading(const LabView &view, const Quantity &q, bool &inst
 	if (q.what == "front_mm" || q.what == "spread_mm") {
 		return measure(view, q); // (Stage 546) read of an analytical ultracentrifuge's scan
 	}
-	if (q.what == "tap" || q.what == "valve" || q.what == "met" || q.what == "mark_off_ml" || q.what == "nm" || q.what == "scan_mm") {
+	if (q.what == "tap" || q.what == "valve" || q.what == "collar" || q.what == "met" || q.what == "mark_off_ml" || q.what == "nm" || q.what == "scan_mm") {
 		instrument = false;
 		return measure(view, q); // what is set, or seen at a glance: not an instrument's reading
 	}
