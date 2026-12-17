@@ -2787,7 +2787,7 @@ void Simulation::stratify(const Column &col) {
 				Side out;
 				const CellMixtures mix = cell_mixtures(table, c);
 				if (mix.solvent > 0.0) {
-					const double kg = mix.solvent / SOLVENT_MOL_PER_UNIT; // quanta of X at 1 mol/kg
+					const double kg = mix.solvent / excess::SOLVENT_MOL_PER_UNIT; // quanta of X at 1 mol/kg
 					double gamma = 1.0;
 					if (c.amount[x] > 0) {
 						const double ax = activity(table, c, SpeciesId{ p.dissolved });

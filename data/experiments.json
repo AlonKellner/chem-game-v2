@@ -388,6 +388,13 @@
 			"tutorial": "tutorials/separating_funnel.json"
 		},
 		{
+			"id": "extraction",
+			"title": "Iodine taken out by an oil",
+			"summary": "Iodine water shaken with cyclohexane in a separating funnel: the iodine goes into the oil, violet, some sixty times as much there as in the water. Once with 10 mL, and twice with 5 mL; what each left in the water titrated with thiosulfate, a little oil in the flask showing the end point.",
+			"bench": "benches/extraction.json",
+			"tutorial": "tutorials/extraction.json"
+		},
+		{
 			"id": "capillary",
 			"title": "Water in fine tubes",
 			"summary": "Three glass tubes of 2, 1 and 0.5 mm standing in water: it stands higher the finer the bore, by the pull of its surface along the glass (Jurin's height: 15, 30 and 59 mm). Taken out of the water, each tube keeps that height and lets the rest run out.",
