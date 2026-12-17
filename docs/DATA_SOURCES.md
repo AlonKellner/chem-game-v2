@@ -4577,7 +4577,7 @@ monohydrate's is the CRC Handbook (1926)'s, p. 195.
 | KNO3 (`potassium_nitrate`) | 0 to 100 | ICT IV p. 240 | 7.7 | 34.89 | -0.0 (Parker) | 2.104 | 9012754 |
 | NaNO3 (`sodium_nitrate`) | 0 to 100 | ICT IV p. 237 | 1.3 | 20.37 | -0.1 (Parker) | 2.262 | 9007554 |
 | NH4NO3 (`ammonium_nitrate`) | 0 to 84 | ICT IV p. 217 | 3.7 | 25.69 | +0.0 (Parker) | 1.715 | 1565173 |
-| AgNO3 (`silver_nitrate`) | 0 to 100 | ICT IV p. 223 | 7.5 | 22.59 | -0.0 (Parker) | 4.351 | 1509468 |
+| AgNO3 (`silver_nitrate`) | 0 to 100 | ICT IV p. 223 | 5.5 | 22.59 | -0.0 (Parker) | 4.351 | 1509468 |
 | KI (`potassium_iodide`) | 0 to 100 | ICT IV p. 239 | 0.2 | 20.33 | -0.0 (Parker) | 3.126 | 9008654 |
 | MgSO4.7H2O (`magnesium_sulfate_heptahydrate`) | 1.8 to 48.2 | ICT IV p. 228 | 4.3 | 11.78 | -4.4 (ICT V) | 1.677 | 9007483 |
 | MgSO4.6H2O (`magnesium_sulfate_hexahydrate`) | 48.2 to 68 | ICT IV p. 228 | 7.8 | -4.10 | -4.1 (ICT V) | 1.723 | 9007476 |
