@@ -228,6 +228,18 @@ double lagging(double x) {
 }
 // (Stage 567) its affinity at the end of its rate's own step under this share of what it is: its rate falls as it goes
 constexpr double NEARS_ITS_BALANCE = 0.9;
+// (Stage 567) The share a reaction is behind by still of what it was behind by as a step began, where it would go `x` of that
+// at the rate it began with, and half way there goes at `half` of that rate. Its rate R (1 - e^-u), u its affinity in RT, falls
+// along the way from alpha to nought: ln(e^u - 1) falls by alpha x / (1 - e^-alpha). Near its balance (half = 1/2, alpha
+// nought) that is e^-x; far from it until its last (a burning: half = 1) 1 - x, and nought at its end
+double still_behind(double x, double half) {
+	const double slack = 1.0 / std::clamp(half, 0.5, 1.0) - 1.0; // e^(-alpha / 2)
+	const double alpha = slack > 1e-9 ? -2.0 * log(slack) : 40.0;
+	if (alpha < 1e-4) {
+		return exp(-x);
+	}
+	return log(1.0 + (exp(alpha) - 1.0) * exp(-alpha * x / (1.0 - exp(-alpha)))) / alpha;
+}
 
 // The largest whole extent in [0, most], in the given direction, after which
 // the affinity has not passed zero and the cell still has a temperature. The
@@ -1350,11 +1362,18 @@ void Simulation::react(bool again) {
 					const int64_t way = reach(probe, forward, most);
 					if (way > 0 && way < most) {
 						const double behind = share * static_cast<double>(way), x = wanted / behind;
+						// (its rate half way there, of what it is now)
+						double middle = 0.0;
+						const double now_rate = 1.0 - exp(-std::fabs(a) / rt);
+						const double half = probe.at(forward ? 0.5 * static_cast<double>(way) : -0.5 * static_cast<double>(way), middle) && now_rate > 0.0 ? (1.0 - exp(-std::fabs(middle) / rt)) / now_rate : 1.0;
 						// (what it is still behind by once this pass is done)
-						const double left = behind * exp(-x) + (static_cast<double>(way) - behind) * lagging(x);
-						wanted = static_cast<double>(way) - left;
-						set_bit(&asked_again_[c * words], r);
-						left_before_[c * reactions_.size() + r] = forward ? left : -left;
+						const double left = behind * still_behind(x, half) + (static_cast<double>(way) - behind) * lagging(x);
+						const double goes = static_cast<double>(way) - left;
+						if (std::fabs(goes - std::min(wanted, static_cast<double>(way))) > 1e-3 * static_cast<double>(way)) { // (else its rate's own step is its way: it slows at no more than its last)
+							wanted = goes;
+							set_bit(&asked_again_[c * words], r);
+							left_before_[c * reactions_.size() + r] = forward ? left : -left;
+						}
 					}
 				}
 			}
