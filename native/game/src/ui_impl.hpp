@@ -386,6 +386,7 @@ struct Ui::Impl {
 				of->bench_seen = false;
 				of->landings.clear();
 				of->instruments_at.clear();
+				of->nearness.clear();
 			}
 			if (of != nullptr && of->journal && held) {
 				const bool another = std::string_view(why) != "rollback";
@@ -1190,6 +1191,9 @@ struct Ui::Impl {
 	float hand_scale() const;
 	// What a hand lets go of is drawn on its way from the hand to where it comes to stand, over HAND_S (drawn alone: where
 	// it is pressed is where it stands)
+	// (Stage 557) over HAND_S to a little above where it stands, on the hand's layer, and down from there over DOWN_S on the
+	// bench's: a glass vessel by as much as it is deep, for its foot has in it what is near it on the layers behind its own
+	static constexpr double DOWN_S = 0.1;
 	struct Landing {
 		Rect from;
 		double since = -1.0e9;
@@ -1197,6 +1201,16 @@ struct Ui::Impl {
 		bool by_hand = true; // (Stage 557) let go by a hand; not: an instrument on its way under what is on it
 	};
 	std::map<std::string, Landing> landings; // by the item
+	// (Stage 557) how far toward the eye an item is, of the way from the bench's layer to the hand's: it comes there over
+	// HAND_S as a hand takes it up, and goes back as it lands. What is seen through its glass, and bent by it, is by how far
+	// behind it that stands: at once, a flask's foot had the bench's edge in it as it left the bench, and lost it as it stood
+	struct Nearness {
+		double since = -1.0e9, from = 0.0; // the clock as it last turned, and where it was then (0 to 1)
+		bool up = false;
+		double share(double now) const;
+	};
+	std::map<std::string, Nearness> nearness; // by the item: one in hand, or on its way from it
+	float behind_hand(int index) const; // how far behind the hand's layer's plane it is, pixels
 	void lands(); // what is in hand is about to be let go
 	// what of an item is drawn off the layout's whole pixel (a glass vessel's axis stands on one) while it is in hand or
 	// lands: from there as it is taken up, and there again as it comes to stand
