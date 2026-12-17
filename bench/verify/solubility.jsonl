@@ -1,14 +1,14 @@
 {"digest":"ca6b32cf125bdab93d5b58552ab69aa4af94d855ca8e283d20727197755f4334","do":"step 1: Your guess","i":0,"step":0}
-{"digest":"216b832838d2f6fb140fac19494d5c1f98ce3ce1ece8253b6ce54a553258e689","do":"step 2: 5 g, gently","i":1,"step":0}
-{"digest":"62cffb3d14372dedb62082a890f0f9fba1715bbdad24e9ad92d6bd7fd37ee041","do":"step 3: Until the last crystal goes","i":2,"step":86345}
-{"digest":"069a6d68c3d45c5b13a229b54a989ed65aa37af141312a9b468de1bca83177f1","do":"step 4: Its temperature, and its solubility","i":3,"step":86345}
-{"digest":"6eb4a5b551f5845991bd3e4f335223dfc22ec02e15c227cc5cbf16d9a56bc2bb","do":"step 5: 6 g, gently","i":4,"step":86345}
-{"digest":"467da00b99819ef54c9d91f4ab04c60e2d700f606cc46ebc8d0c0f9c7e0b0e3d","do":"step 6: Until the last crystal goes","i":5,"step":168014}
-{"digest":"b4c565ba1a0f9c6e880ef85798f6838e85efad8025297b57b2e19f0f082c3101","do":"step 7: Its temperature, and its solubility","i":6,"step":168014}
-{"digest":"dce74da9113758d801c64665a5537ebdf1247856777253d145f66779138b386c","do":"step 8: 7 g, gently","i":7,"step":168014}
-{"digest":"bc68c2631da4dd9e245dcd13fd701c6f79bddaf33e6a1094029b1ed7a81f1ea9","do":"step 9: Until the last crystal goes","i":8,"step":245620}
-{"digest":"9c12932588b3100b84f88236cd6e003f9444dea28f0b972e894d79727cf36421","do":"step 10: Its temperature, and its solubility","i":9,"step":245620}
-{"digest":"d735bc39b99ff96d0ae888ba6e04a673f0439e7cfbc4d93e2547628e8aeb81a8","do":"step 11: 8 g, gently","i":10,"step":245620}
-{"digest":"f64e05158f0c19d0b1b2491c4058a21b1b7ad019bbff8b437e7517f9d127739d","do":"step 12: Until the last crystal goes","i":11,"step":358528}
-{"digest":"3cd1d0da19ac15dec518fbf9303e3c8999c87bd55a595809865706723f545fd4","do":"step 13: Its temperature, and its solubility","i":12,"step":358528}
-{"digest":"3cd1d0da19ac15dec518fbf9303e3c8999c87bd55a595809865706723f545fd4","do":"the report","i":13,"step":358528}
+{"digest":"c396ca90c37e46c9846d9f8e9d1d49d44fbec8025b70f600331399c4f131053b","do":"step 2: 5 g, gently","i":1,"step":0}
+{"digest":"0c6a892cdc6ee7063f8595aec3865b9c47dff3826ba6019dc2a35229def24774","do":"step 3: Until the last crystal goes","i":2,"step":86345}
+{"digest":"316568649759bda450d8248f33d6a3b79fc382d4c784a7cac1f2cf2bec840acb","do":"step 4: Its temperature, and its solubility","i":3,"step":86345}
+{"digest":"7cd1cf5f90d9bea0adcec1a24c4f996163ed2c782097148ed951e068f4392a4d","do":"step 5: 6 g, gently","i":4,"step":86345}
+{"digest":"594868bc4340283b7b875a954ab4622159e16935d11d72c6eba34b9245a81ba6","do":"step 6: Until the last crystal goes","i":5,"step":168014}
+{"digest":"c877d302e91111686c3bbc46b0f3294118a1011373c052a89bc3dbab43e014da","do":"step 7: Its temperature, and its solubility","i":6,"step":168014}
+{"digest":"8f703dc7a042ec8f4c967d0474744e1643dabdfd5454014e81449ed61bf6ff02","do":"step 8: 7 g, gently","i":7,"step":168014}
+{"digest":"568639c7e48c6a5ded182c5e212c47e712a0ca3c3d2c763cadf0553b22c82834","do":"step 9: Until the last crystal goes","i":8,"step":245620}
+{"digest":"f29339939c1c9d5d99b14ca20410c62850a28ae98f9ceea7b8fdc769cf8c8ae1","do":"step 10: Its temperature, and its solubility","i":9,"step":245620}
+{"digest":"26da9e274d4a09eecc750836d00badbb7eafce47d9945930384b96eb0a243b5d","do":"step 11: 8 g, gently","i":10,"step":245620}
+{"digest":"5359c99a9a8b95ad760a3cfa4b320eb3ad31214f57f870918216711c47d191d4","do":"step 12: Until the last crystal goes","i":11,"step":358528}
+{"digest":"e69c8d517f594cc3f4a4112c9d940bfa64772d3ecfe6f916b07b61fc9aacb835","do":"step 13: Its temperature, and its solubility","i":12,"step":358528}
+{"digest":"e69c8d517f594cc3f4a4112c9d940bfa64772d3ecfe6f916b07b61fc9aacb835","do":"the report","i":13,"step":358528}

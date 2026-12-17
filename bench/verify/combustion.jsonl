@@ -2,11 +2,11 @@
 {"digest":"b6004731c8c90dad52b251de3d7a1a7c66fc60f4f334d05953702c1cb6362e43","do":"step 2: Back to the bench","i":1,"step":0}
 {"digest":"421af437c0f5db8f66545682aeea036ca4b6c1403dbb01dc6397b327f85e4354","do":"step 3: The flask over the burner","i":2,"step":0}
 {"digest":"421af437c0f5db8f66545682aeea036ca4b6c1403dbb01dc6397b327f85e4354","do":"step 4: The water's temperature","i":3,"step":0}
-{"digest":"af8833b1502e98535c87cebe83c232ccbb79e9809081ba5f32f7be09c3aea2f0","do":"step 5: Light it","i":4,"step":57}
-{"digest":"af8833b1502e98535c87cebe83c232ccbb79e9809081ba5f32f7be09c3aea2f0","do":"step 6: Speed up time","i":5,"step":57}
-{"digest":"ec29374ad383d942d1ea8f9eb562ece47ca1ac59c901d52a18574801356a74c2","do":"step 7: Twenty degrees warmer","i":6,"step":34719}
-{"digest":"1645aa25af22cea042d9c057160ba3bbff1889eaf73f5f70da7399c97c7518ae","do":"step 8: Cap it","i":7,"step":34890}
-{"digest":"1645aa25af22cea042d9c057160ba3bbff1889eaf73f5f70da7399c97c7518ae","do":"step 9: The water's highest temperature","i":8,"step":34890}
-{"digest":"cf790289b6127236b0c775a6c82e2823bca68d0c1ce5e5f85c5a6518baa87d1e","do":"step 10: The burner out","i":9,"step":34890}
-{"digest":"2a169bcfcfd02eced8b4d94da00d4e6074d277d5aa7db247f8fc2db3f04c8132","do":"step 11: Weigh it again","i":10,"step":34890}
-{"digest":"2a169bcfcfd02eced8b4d94da00d4e6074d277d5aa7db247f8fc2db3f04c8132","do":"the report","i":11,"step":34890}
+{"digest":"256191a2ab038829d6b47353403cc72a1ead5a3fe6394ec96d01d474d6340672","do":"step 5: Light it","i":4,"step":57}
+{"digest":"256191a2ab038829d6b47353403cc72a1ead5a3fe6394ec96d01d474d6340672","do":"step 6: Speed up time","i":5,"step":57}
+{"digest":"259197b8945d0633c8cd0e1d849e860ad1e3b8e7364e4114361dd284107959e2","do":"step 7: Twenty degrees warmer","i":6,"step":34719}
+{"digest":"36e7f4aea12c52e8a40faf0f9732b965cf4f1e6dd80a7312d67d7318a6b115de","do":"step 8: Cap it","i":7,"step":34890}
+{"digest":"36e7f4aea12c52e8a40faf0f9732b965cf4f1e6dd80a7312d67d7318a6b115de","do":"step 9: The water's highest temperature","i":8,"step":34890}
+{"digest":"7fec169e4dcc942a944d82c64634bd4596377d5d3a5c1923661fb2c2d73fcb66","do":"step 10: The burner out","i":9,"step":34890}
+{"digest":"a1df003ce78fe79623cb2010295e2257c784cff794e4caef4cfc9350a9c94981","do":"step 11: Weigh it again","i":10,"step":34890}
+{"digest":"a1df003ce78fe79623cb2010295e2257c784cff794e4caef4cfc9350a9c94981","do":"the report","i":11,"step":34890}
