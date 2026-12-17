@@ -10,7 +10,7 @@ what, counted with the display waited for; then what is composed every frame mad
 | 559.3 | A scene composed for less (§3) | Built |
 | 559.4 | Timed in the game (§4) | Done |
 | 559.5 | The rays' budget held to the refreshes missed (§5) | Built, timed, left out |
-| 559.6 | The user's look and sign-off | |
+| 559.6 | The user's look and sign-off | Signed off (2026-12-17) |
 
 ## 1. The refreshes missed
 
