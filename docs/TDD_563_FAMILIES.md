@@ -131,6 +131,9 @@ the user before a record is made again.
   | copper_cycle | first beaker pH; its conductivity; three temperatures; water and sulfate | 4.64 → 4.48; 143.5 → 145.0 mS/cm; ±0.21 °C; ~0.01 g | 16; 2; 1–2; 1.2 | Cu–NO₃'s measured pair |
   | redox_titration | iron(II) solution conductivity; its HSO₄⁻/SO₄²⁻; iodine solution conductivity; water | 171.3 → 164.5 mS/cm; 12.5/4.9 → 13.2/4.2 g; 29.5 → 30.6 mS/cm; ≤ 0.05 g | 8; 68; 8; 1–5 | Fe–SO₄'s measured pair; triiodide now carries current (it had no diffusion coefficient) |
 
+- **Capillary's pace** (`data/pace.json`, found by the commit gate): its beaker's dye is permanganate, and the tubes' films, the beaker
+  taken away, now dry to potassium permanganate crystals. 431 steps for 369 (the most in a sample 152 for 127); at 100x's cap 316
+  for 250. Its row made again from two surveys (`check_pace.py --update`); every other experiment's steps as they were.
 - **The settlings' corpus** was harvested again as Stage 427's was (`tools/corpus.py --to ammine=21`, the plays on the runners, the
   sample selected here): 1,534 lines from 82 experiments, 1,373 open. The solver answers 1,360 of them, 901 within 2 quanta
   (66.3 %, 65.0 % before); of the 13 it does not, none holds a species of this stage.

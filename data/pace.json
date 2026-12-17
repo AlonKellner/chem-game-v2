@@ -184,15 +184,15 @@
 			}
 		},
 		"capillary": {
-			"all_steps": 369,
-			"most_steps": 127,
+			"all_steps": 431,
+			"most_steps": 152,
 			"samples": 3,
-			"worst": 93.0,
+			"worst": 105.5,
 			"x100": {
-				"all_steps": 250,
-				"most_steps": 88,
+				"all_steps": 316,
+				"most_steps": 114,
 				"samples": 3,
-				"worst": 176.7
+				"worst": 137.5
 			}
 		},
 		"carbonate": {
