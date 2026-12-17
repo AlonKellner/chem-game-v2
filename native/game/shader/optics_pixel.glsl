@@ -43,7 +43,8 @@ const int GRID_VECS = 4; // a square's vec4s: its count, then its bodies
 const int GRID_BASE = HEADER_VECS + MAX_BODIES * BODY_VECS;
 const int STOOD_BASE = GRID_BASE + GRID_COLS * GRID_ROWS * GRID_VECS; // (Stage 518) where bodies moved, then each body's surroundings' signature before
 const int LAY_BASE = STOOD_BASE + 3 + MAX_BODIES / 2; // (Stage 553) each body's signature before what lies in it moved, then its surroundings'
-const int SQUARES_BASE = LAY_BASE + MAX_BODIES / 2; // (Stage 550) what each square says of itself: two numbers, two squares a vec4
+const int BENT_BASE = LAY_BASE + MAX_BODIES / 2; // (Stage 564) each body's shape's tag before a slight move of its index, its surroundings' signature, and that as the scene before had it
+const int SQUARES_BASE = BENT_BASE + 3 * (MAX_BODIES / 4); // (Stage 550) what each square says of itself: two numbers, two squares a vec4
 const int FIELD_X = 16; // (Stage 313) a flame's field's grid: across its half width (lab/flame_field.hpp GRID_X)
 const int FIELD_Z = 48; // and up its height (GRID_Z)
 const int FIELD_HARMONICS = 3; // (Stage 314) its cycle's harmonics, their cosine's and sine's grids after its mean (HARMONICS)
@@ -1922,14 +1923,24 @@ float lift_place(vec2 p) {
 	turn = turn ^ (turn >> 16u);
 	return float(turn >> 8u) / 16777216.0;
 }
+float lift_first(vec2 p) {
+	return min(min(lift_place(vec2(p.x - 0.25, p.y - 0.25)), lift_place(vec2(p.x + 0.25, p.y - 0.25))), min(lift_place(vec2(p.x - 0.25, p.y + 0.25)), lift_place(vec2(p.x + 0.25, p.y + 0.25))));
+}
 float lifts_at(vec2 p, int tag, float share) {
 	if (share < 1.0) {
-		float first = min(min(lift_place(vec2(p.x - 0.25, p.y - 0.25)), lift_place(vec2(p.x + 0.25, p.y - 0.25))), min(lift_place(vec2(p.x - 0.25, p.y + 0.25)), lift_place(vec2(p.x + 0.25, p.y + 0.25))));
-		if (!(first < share)) {
+		if (!(lift_first(p) < share)) {
 			return float((tag + 63) % 64); // (the tag's six bits go round)
 		}
 	}
 	return float(tag);
+}
+
+// (Stage 564, GAME_SPEC §12.3 "A slight move of the rays") Whether p's tile has still to take up the last slight move of a
+// liquid's index, in the same order as a lift's: until its turn it is as it was before the move (its kept rays, its colour
+// as what it holds changes, its corrections), and a ray of it lands within OPTICS_BENT_TURN_PX of where it would.
+bool bent_waits(vec2 p) {
+	float waits = scene_vec(STOOD_BASE + 1).w;
+	return waits > 0.0 && !(lift_first(p) < 1.0 - waits);
 }
 
 Path path_of(vec2 p, float size) {
@@ -1964,6 +1975,7 @@ Path path_of(vec2 p, float size) {
 	// the bodies of the pixel's square of the screen (the scene lists them: a pixel looks at no other)
 	int square = square_at(p);
 	int listed = int(scene_vec(square).x);
+	bool waits = bent_waits(p);
 	for (int k = 0; k < GRID_SLOTS; k++) {
 		if (k >= listed) {
 			break;
@@ -2027,8 +2039,9 @@ Path path_of(vec2 p, float size) {
 		}
 		// (its vec4s 7 and 8: the body's tags, and where what lies in it changed)
 		vec4 tags = shape_vec(i * SHAPE_BLOCK + 7);
+		float bent = waits ? scene_vec(BENT_BASE + i / 4)[i % 4] : -1.0; // (Stage 564)
 		vec4 changed = shape_vec(i * SHAPE_BLOCK + 8);
-		q.shape = vec2(q.shape.x + tags.x * w, q.shape.y);
+		q.shape = vec2(q.shape.x + (bent > -0.5 ? bent : tags.x) * w, q.shape.y);
 		q.content = vec2(q.content.x + tags.z * w, q.content.y + tags.w * w);
 		q.zone = vec2(min(q.zone.x, changed.x), max(q.zone.y, changed.y));
 	}
@@ -2075,7 +2088,8 @@ Path path_of(vec2 p, float size) {
 		// a pixel at rest was not told that its limits were lifted
 		q.key.x = q.key.x + 0.173 * lifts;
 #endif
-		q.shape = vec2(q.shape.x, shape_told(shape_vec(q.refractor * SHAPE_BLOCK + 7).y, band_range, lifts));
+		float around = waits ? scene_vec(BENT_BASE + MAX_BODIES / 4 + q.refractor / 4)[q.refractor % 4] : -1.0; // (Stage 564)
+		q.shape = vec2(q.shape.x, shape_told(around > -0.5 ? around : shape_vec(q.refractor * SHAPE_BLOCK + 7).y, band_range, lifts));
 		q.content = vec2(q.content.x + 1.37 * behind_changed.z, q.content.y + 1.37 * behind_changed.w);
 		q.zone = vec2(min(q.zone.x, behind_zone.x), max(q.zone.y, behind_zone.y));
 		q.key_own = q.key.w;
@@ -6916,6 +6930,9 @@ float stood_before(Path q) {
 		return 0.0;
 	}
 	float was = scene_vec(STOOD_BASE + 3 + q.refractor / 4)[q.refractor % 4];
+	if (bent_waits(vec2(q.x, q.y)) && scene_vec(BENT_BASE + MAX_BODIES / 4 + q.refractor / 4)[q.refractor % 4] > -0.5) {
+		was = scene_vec(BENT_BASE + MAX_BODIES / 2 + q.refractor / 4)[q.refractor % 4]; // (Stage 564)
+	}
 	if (was < -0.5) {
 		return NONE_STOOD; // (the scene before had other bodies, or was another view)
 	}
@@ -10767,6 +10784,19 @@ uint squares_told(vec2 lo, vec2 hi) {
 	told = (told ^ uint(int(OPTICS_LIFT_SHARE * 1048576.0))) * 16777619u;
 	told = told ^ (told >> 15u);
 #endif
+	// (Stage 564) and whether it has taken up the last slight move of the rays, and the tiles over it and to its left, whose
+	// corners it shares
+	if (scene_vec(STOOD_BASE + 1).w > 0.0) {
+		for (int k = 0; k < 4; k++) {
+			vec2 tile = vec2(lo.x + 0.5 - float(BATCH_TILE_X * (k - 2 * (k / 2))), lo.y + 0.5 - float(BATCH_TILE_Y * (k / 2)));
+			told = (told ^ (lift_place(tile) < 1.0 - scene_vec(STOOD_BASE + 1).w ? 5u : 3u)) * 16777619u;
+		}
+	} else {
+		for (int k = 0; k < 4; k++) {
+			told = (told ^ 5u) * 16777619u;
+		}
+	}
+	told = told ^ (told >> 15u);
 	return told == 0u ? 1u : told;
 }
 // the tile (BATCH_TILE) pixel p is in
