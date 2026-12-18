@@ -26,6 +26,10 @@
 // left; each application conserves exactly and runs down its own driving force.
 namespace chem {
 
+namespace rates {
+struct Law; // (Stage 574) a rate law: src/rates.hpp
+} // namespace rates
+
 // (STEP_SECONDS, STEP_TICKS: world.hpp, Stage 115)
 
 // The last step's flows (GAME_SPEC §13.6): what the step's primitives moved,
@@ -794,6 +798,7 @@ private:
 	void take_reactions(std::vector<Reaction> reactions); // (Stage 362) the constructor's sorting, and retable()'s
 	void remap_rated(const std::vector<std::string> &was_rated, const std::vector<std::string> &was_fast); // (Stage 386)
 	std::vector<Reaction> reactions_; // with a rate law
+	std::vector<const rates::Law *> laws_; // (Stage 574) each one's law
 	std::vector<Reaction> equilibria_; // of the equilibrium law
 	// (Stage 441) every pair of a condensed species and its own gas (Kinetics::walls), whatever its law: what a wall's face
 	// trades (deposit_on_walls)
