@@ -153,14 +153,17 @@ struct Sealed {
 		// (Stage 99) each liquid g: V_g, dV_g/dT, d2V_g/dT2 and its own k, dk/dT, d2k/dT2; every term below a sum over them,
 		// one liquid's written as Stage 88 wrote it (water alone: to the bit)
 		struct Own {
-			double v = 0.0, grows = 0.0, bends = 0.0, k = 0.0, dk = 0.0, ddk = 0.0;
+			double v, grows, bends, k, dk, ddk;
 		};
-		PerLiquid<Own> own(expanding.by.size()); // (Stage 575: by its liquid groups)
+		// (Stage 575: by its liquid groups; Stage 582: set only where a group holds any, and read only there: a table's
+		// groups are many, a cell's few)
+		PerLiquid<Own> own(expanding.by.size(), unset);
 		const bool gives = expanding.total() > 0.0;
 		double liquid = 0.0, b = 0.0; // V_l, and sum of V_g k_g
 		expanding.by.each([&](size_t g) {
 			if (expanding.by[g] != 0.0) {
 				Own &o = own[g];
+				o = Own{ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 };
 				double de = 0.0, dde = 0.0;
 				const double e = expansion(table, static_cast<int32_t>(g), temperature, &de, &dde);
 				o.v = expanding.by[g] * e;
@@ -187,6 +190,9 @@ struct Sealed {
 		// the sums over its liquids, q_g = p - k_g p^2 / 2 what liquid g's potential rises by, per volume
 		double grown_at = 0.0, held = 0.0, stiffens = 0.0, a1 = 0.0, a2 = 0.0, a3 = 0.0, a4 = 0.0, b1 = 0.0, b2 = 0.0;
 		own.each([&](size_t g) { // (Stage 575: in place, a loop of fixed length)
+			if (expanding.by[g] == 0.0) {
+				return; // (none set)
+			}
 			const Own &o = own[g];
 			if (o.v == 0.0 && o.grows == 0.0) {
 				return;

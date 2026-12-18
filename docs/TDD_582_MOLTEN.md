@@ -23,7 +23,7 @@ burner's reach. They waited on a table's eight liquids (`docs/TDD_532_PHASE_SIBL
 3. **Its look:** a molten metal as mercury is seen (a liquid metal, its own reflectance); molten iodine dark, by its
    own absorption.
 4. **The cost:** the built-in table goes from 6 liquid groups to 11, past the 8 held in place (Stage 575). The in-place
-   count goes to 16, and what that costs is measured.
+   count goes to 12, and what that costs is measured.
 
 **Out:**
 
@@ -54,6 +54,19 @@ burner's reach. They waited on a table's eight liquids (`docs/TDD_532_PHASE_SIBL
 ## 5. Found
 
 ## Open
+
+- **Walking only the liquid groups a cell holds.** What is kept by liquid is walked whole, a loop of the in-place
+  count: its cost grows with the table's groups, not a cell's. Measured on today's 6 groups before the rows went in
+  (instructions, `chem_tool pace`, against Stage 575's build):
+
+  | In place | standard | yield | emulsion |
+  |---|---|---|---|
+  | 16, `Sealed::at` zero-filling each group's record | +0.13 % | +0.29 % | +2.8 % |
+  | 16, each record set only where its group holds any | +0.01 % | +0.17 % | +2.7 % |
+  | 12, so | −0.05 % | +0.05 % | +1.4 % |
+
+  12 holds the 11 groups with room for one. A walk of the groups present (as `SparseCounts` walks species) is a
+  change of its own.
 
 ## 6. Phases
 
