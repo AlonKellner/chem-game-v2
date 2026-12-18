@@ -111,4 +111,4 @@ steps (`native/tests/game/test_padded.cpp`).
 | C | The liquids' arrays; the refusals gone | done |
 | D | The padded table's own particles and liquids; the tests | done |
 | E | §3's checks, the cost (§4), documents | done |
-| F | The user's look | |
+| F | The user's look | signed off 2026-12-18, the iodine clock's and the emulsion's cost accepted |
