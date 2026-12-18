@@ -2948,6 +2948,13 @@ column. A model whose parameters a table lacks adds nothing; a knob leaves one o
 this by one test, one added later too (`native/tests/test_excess_models.cpp`), and the rest of the core reads no model's
 parameters (ctest `excess_behind_interface`).
 
+**As many as a table has** (Stage 575; `docs/TDD_575_CAPS_IN_PLAY.md`; T-FND-6, R-PACK-3). A table holds as many dissolved
+particles and as many liquids as it names (up to 65,535 particles, a particle's index 16 bits). What the kernel keeps of each (a cell's
+particles, a mixture's activities and volumes, each liquid's share) is as long as the table's lists (`chem::Sized`): 128
+particles and 8 liquid groups held in place, as many as any table of the game's has, more on the heap. A cell holds at most
+8 kinds of liquid at once in its excess and its strata (NRTL's, the flash's); a ninth mixes ideally with them, as before
+(Open). The built-in table uses 98 particles and 6 liquid groups, and does what it did, to the bit.
+
 ## 11. Surface effects
 
 **Full design.** Structure at walls, expressed as extra cells and edges rather than structure
