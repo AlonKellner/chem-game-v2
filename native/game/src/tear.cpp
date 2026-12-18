@@ -50,6 +50,28 @@ bool rect_holds(const OpticsScene &scene, float id, int nth, int x, int y) {
 	return x + 0.5 >= r[0] && x + 0.5 < r[0] + r[2] && y + 0.5 >= r[1] && y + 0.5 < r[1] + r[3];
 }
 
+// (Stage 583) whether the rectangle of a body that bends the view, and is none of `moved`, holds a place
+bool other_holds(const OpticsScene &scene, const std::vector<std::pair<float, int>> &moved, int x, int y) {
+	for (int b = 0; b < bodies_of(scene); ++b) {
+		if (!(scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::REFRACT) * 4 + 3] > 0.5f)) {
+			continue;
+		}
+		const float *r = rect_of(scene, b);
+		if (!(x + 0.5 >= r[0] && x + 0.5 < r[0] + r[2] && y + 0.5 >= r[1] && y + 0.5 < r[1] + r[3])) {
+			continue;
+		}
+		const float id = id_of(scene, b);
+		int nth = 0;
+		for (int e = 0; e < b; ++e) {
+			nth += id_of(scene, e) == id ? 1 : 0;
+		}
+		if (std::find(moved.begin(), moved.end(), std::make_pair(id, nth)) == moved.end()) {
+			return true;
+		}
+	}
+	return false;
+}
+
 // one scene: nothing a frame draws from differs (the frame's phase apart: the mean scene is held, as smooth_same)
 bool one_scene(const OpticsScene &a, const OpticsScene &b) {
 	return a.revision == b.revision && a.wall_revision == b.wall_revision && a.shapes_revision == b.shapes_revision && a.images_revision == b.images_revision && a.exposure == b.exposure &&
@@ -175,6 +197,7 @@ TearFrame Tear::frame(const OpticsScene &scene, const Shown &shown) {
 					held = held || rect_holds(of, id, nth, x, y);
 				}
 				moments[i].in_moved = held && optics_cover(of, x, y) > 0.0;
+				moments[i].over = moments[i].in_moved && other_holds(of, moved_, x, y);
 			}
 		});
 		truths_ += static_cast<int64_t>(at.size());
@@ -223,6 +246,9 @@ TearFrame Tear::frame(const OpticsScene &scene, const Shown &shown) {
 			changed = changed || apart(p.ring[0].lab, p.ring[static_cast<size_t>(m)].lab) > CHANGED;
 		}
 		out.changed += changed ? 1 : 0;
+		const bool over = p.ring[0].over;
+		out.over += over ? 1 : 0;
+		out.over_changed += over && changed ? 1 : 0;
 		p.kind = 0;
 		const double off = apart(seen, p.ring[0].lab);
 		if (!(off > EYE_VISIBLE)) {
@@ -241,6 +267,9 @@ TearFrame Tear::frame(const OpticsScene &scene, const Shown &shown) {
 		const bool was_in = then && p.ring[static_cast<size_t>(best)].in_moved, is_in = p.ring[0].in_moved;
 		p.kind = !then || (!was_in && !is_in) ? 4 : is_in && was_in ? 3 : is_in ? 2 : 1;
 		++(p.kind == 1 ? out.ghost : p.kind == 2 ? out.hole : p.kind == 3 ? out.lagging : out.off);
+		if (over) {
+			++(p.kind == 4 ? out.over_off : out.over_torn);
+		}
 	}
 	before_ = scene;
 	have_ = true;
@@ -381,6 +410,19 @@ void TearMarks::add(const std::string &mark, int frame, const TearFrame &t) {
 				m->o50_first = "frame " + std::to_string(frame) + ": " + broken;
 			}
 		}
+		if (t.over_changed > 0) {
+			++m->over_frames;
+			m->over += t.over;
+			m->over_changed += t.over_changed;
+			m->over_torn += t.over_torn;
+			m->over_off += t.over_off;
+			m->over_share_sum += t.over_share();
+			// (the worst of the frames with enough of it to tell: a handful of places is one row of an edge)
+			if (t.over_changed > TearLimits{}.few && t.over_share() > m->over_share_worst) {
+				m->over_share_worst = t.over_share();
+				m->over_worst_frame = frame;
+			}
+		}
 	}
 	if (ended) {
 		own.moving = false;
@@ -409,6 +451,13 @@ std::string TearMarks::lines(const std::string &id) const {
 				static_cast<long long>(m.lagging_worst), static_cast<double>(m.off) / n, static_cast<long long>(m.off_worst), m.cleans > 0 ? static_cast<double>(m.clean_sum) / static_cast<double>(m.cleans) : 0.0, m.clean_most,
 				static_cast<long long>(m.cleans));
 		out += line;
+		if (m.over_frames > 0) {
+			const double o = static_cast<double>(m.over_frames);
+			std::snprintf(line, sizeof line, "carry %s %s: over another body, %lld frames: torn %.1f %% of what a move changed there in the mean, %.1f %% at the worst (frame %d); a frame: changed %.0f of %.0f there, torn %.1f, off %.1f\n",
+					id.c_str(), m.name.c_str(), static_cast<long long>(m.over_frames), 100.0 * m.over_share_sum / o, 100.0 * m.over_share_worst, m.over_worst_frame, static_cast<double>(m.over_changed) / o,
+					static_cast<double>(m.over) / o, static_cast<double>(m.over_torn) / o, static_cast<double>(m.over_off) / o);
+			out += line;
+		}
 		if (m.o50 > 0) {
 			out += "carry " + id + " " + m.name + ": O50 does not hold in " + std::to_string(m.o50) + " frames, the first " + m.o50_first + "\n";
 		}
@@ -421,10 +470,11 @@ std::string TearMarks::record(const std::string &id, int step) const {
 	bool first = true;
 	for (const Mark &m : rows()) {
 		const double n = static_cast<double>(std::max<int64_t>(m.judged, 1));
-		char row[400];
-		std::snprintf(row, sizeof row, "%s\"%s\": {\"judged\": %lld, \"share\": %.2f, \"share_worst\": %.2f, \"ghost_most\": %lld, \"hole_most\": %lld, \"lagging_most\": %lld, \"off_most\": %lld, \"clean_most\": %d, \"o50\": %lld}", first ? "" : ", ",
+		char row[560];
+		std::snprintf(row, sizeof row, "%s\"%s\": {\"judged\": %lld, \"share\": %.2f, \"share_worst\": %.2f, \"ghost_most\": %lld, \"hole_most\": %lld, \"lagging_most\": %lld, \"off_most\": %lld, \"clean_most\": %d, \"o50\": %lld, \"over_frames\": %lld, \"over_share\": %.2f, \"over_share_worst\": %.2f}", first ? "" : ", ",
 				m.name.c_str(), static_cast<long long>(m.judged), 100.0 * m.share_sum / n, 100.0 * m.share_worst, static_cast<long long>(m.ghost_worst), static_cast<long long>(m.hole_worst), static_cast<long long>(m.lagging_worst),
-				static_cast<long long>(m.off_worst), m.clean_most, static_cast<long long>(m.o50));
+				static_cast<long long>(m.off_worst), m.clean_most, static_cast<long long>(m.o50), static_cast<long long>(m.over_frames),
+				m.over_frames > 0 ? 100.0 * m.over_share_sum / static_cast<double>(m.over_frames) : 0.0, 100.0 * m.over_share_worst);
 		record += row;
 		first = false;
 	}

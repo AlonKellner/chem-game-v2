@@ -28,6 +28,10 @@ struct TearFrame {
 	int64_t hole = 0; // a moved body is there, and what was there before it is shown
 	int64_t lagging = 0; // a moved body was there and is: it is shown as it was
 	int64_t off = 0; // visibly off the truth, and no earlier frame's truth explains it (a first batch's noise, what is seen through glass)
+	// (Stage 583) of those, the places where a moved body is over another: one a moved body covers now, within the rectangle of
+	// a body that bends the view and has not moved (what is seen there is both, and only one of them went)
+	int64_t over = 0, over_changed = 0, over_torn = 0, over_off = 0;
+	double over_share() const { return over_changed > 0 ? static_cast<double>(over_torn) / static_cast<double>(over_changed) : 0.0; }
 	int64_t torn() const { return ghost + hole + lagging; }
 	// the torn share of what the moves changed (0 with nothing changed)
 	double share() const { return changed > 0 ? static_cast<double>(torn()) / static_cast<double>(changed) : 0.0; }
@@ -71,6 +75,7 @@ private:
 	struct Moment {
 		std::array<float, 3> lab{};
 		bool in_moved = false; // a moved body's rectangle held the place then, and a body covered it
+		bool over = false; // (Stage 583) and the rectangle of a body that bends the view and has not moved held it too
 	};
 	struct Place {
 		std::array<Moment, KEPT + 1> ring{}; // [0] the scene now, then the scenes before it, the latest first
@@ -128,6 +133,10 @@ private:
 		int64_t clean_sum = 0, cleans = 0; // the frames from a move's last frame until under a hundredth is torn, and how many moves ended
 		int clean_most = 0;
 		int64_t o50 = 0; // the judged frames O50 does not hold in
+		// (Stage 583) where a moved body is over another: the frames with such places changed, their counts, shares and worst
+		int64_t over_frames = 0, over = 0, over_changed = 0, over_torn = 0, over_off = 0;
+		double over_share_sum = 0.0, over_share_worst = 0.0;
+		int over_worst_frame = -1;
 		std::string o50_first; // the first's
 		int since_move = -1; // frames since the last frame of a move (-1: none ended yet, or its clean frame was found)
 		bool moving = false;

@@ -168,6 +168,13 @@ TEST_CASE("tear: a play's frames gathered mark by mark: each mark's row and all'
 	rows.add("a mark", 4, clean);
 	rows.add("other", 5, clean);
 	rows.add("other", 6, lab::TearFrame{}); // (not judged: counted as a frame alone)
+	lab::TearFrame over = clean; // (Stage 583) a moved body over another: 10 of the 20 places changed there torn
+	over.over = 30;
+	over.over_changed = 20;
+	over.over_torn = 10;
+	over.over_off = 2;
+	over.lagging = 10;
+	rows.add("over", 7, over);
 	CHECK(!rows.empty());
 	const std::string lines = rows.lines("p");
 	CAPTURE(lines);
@@ -176,13 +183,16 @@ TEST_CASE("tear: a play's frames gathered mark by mark: each mark's row and all'
 	CHECK(lines.find("carry p a_mark: O50 does not hold in 1 frames, the first frame 3: O50: 40.0 % of the 50 pixels a move changed show an earlier frame") != std::string::npos);
 	CHECK(lines.find("carry p other frames 2 (moved in 0, judged 1): torn 0.0 %") != std::string::npos);
 	CHECK(lines.find("carry p other: O50") == std::string::npos);
-	CHECK(lines.find("carry p all frames 4 (moved in 1, judged 3): torn 13.3 % of what a move changed in the mean, 40.0 % at the worst (frame 3)") != std::string::npos);
+	CHECK(lines.find("carry p over: over another body, 1 frames: torn 50.0 % of what a move changed there in the mean, 50.0 % at the worst (frame 7); a frame: changed 20 of 30 there, torn 10.0, off 2.0\n") != std::string::npos);
+	CHECK(lines.find("carry p a_mark: over another body") == std::string::npos);
+	CHECK(lines.find("carry p all frames 5 (moved in 1, judged 4): torn 15.0 % of what a move changed in the mean, 40.0 % at the worst (frame 3)") != std::string::npos);
 	CHECK(lines.find("carry p all: O50 does not hold in 1 frames, the first frame 3: ") != std::string::npos);
 	const std::string record = rows.record("p", 6);
 	CAPTURE(record);
 	CHECK(record.find("{\"format\": \"chem-carry/1\", \"play\": \"p\", \"step\": 6, \"marks\": {\"a_mark\": {\"judged\": 2, \"share\": 20.00, \"share_worst\": 40.00, \"ghost_most\": 0, \"hole_most\": 0, "
-					  "\"lagging_most\": 20, \"off_most\": 0, \"clean_most\": 1, \"o50\": 1}, \"other\": {\"judged\": 1, ") == 0);
-	CHECK(record.find("\"all\": {\"judged\": 3, \"share\": 13.33, \"share_worst\": 40.00, ") != std::string::npos);
+					  "\"lagging_most\": 20, \"off_most\": 0, \"clean_most\": 1, \"o50\": 1, \"over_frames\": 0, \"over_share\": 0.00, \"over_share_worst\": 0.00}, \"other\": {\"judged\": 1, ") == 0);
+	CHECK(record.find("\"over\": {\"judged\": 1, \"share\": 20.00, ") != std::string::npos);
+	CHECK(record.find("\"over_frames\": 1, \"over_share\": 50.00, \"over_share_worst\": 50.00}, \"all\": {\"judged\": 4, \"share\": 15.00, \"share_worst\": 40.00, ") != std::string::npos);
 	CHECK(record.substr(record.size() - 3) == "}}\n");
 }
 
