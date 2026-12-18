@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-18, Stage 574; the rate laws behind one interface)
+
+- `docs/TDD_574_RATE_LAWS.md` (T-FND-6 part 2, R-PACK-3; GAME_SPEC §7). The lab is as it was: every digest, record and session.
+  - **Each rate law is a file of its own:** first order, at a solid's surface, in solution, among gases. The step asks a
+    reaction's law, and nothing else in the core names one, so a law added later (the general laws' defaults, a pack's)
+    is a file and a row of the list.
+  - Every law is held by one test, one added later too, and the test fires on a law broken on purpose.
+  - **A reaction made instant or inert between steps (the "instant" knob) asks each other reaction its own law.** As
+    first written, the list of laws was not made again with the reactions'; caught by the stage's own test, before any
+    record met it.
+  - The same computing to within 0.3 % in ten experiments.
+
 ## Unreleased (2026-12-17, Stage 563; a salt in water comes back out of it)
 
 - `docs/TDD_563_FAMILIES.md` (T-GEN-4, R-GEN-1; GAME_SPEC §7, §8, §10).
