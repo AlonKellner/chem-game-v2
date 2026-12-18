@@ -399,6 +399,8 @@ auto Ui::Impl::supports_follow() -> void {
 		}
 		supports[who] = now;
 	};
+	// what is taken up, rising or in hand, leaves its support where it stood (Stage 557: none follows its rise)
+	const auto held_still = [&](int j) { return j == drag || hand_has(j) ? rect(j) : drawn(j); };
 	std::set<std::string> needed;
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
@@ -410,8 +412,8 @@ auto Ui::Impl::supports_follow() -> void {
 			s.crucible = view.items[static_cast<size_t>(v.under)].glassware == "crucible";
 			s.holds = view.items[static_cast<size_t>(v.under)].id;
 			s.foot = foot(view.items[static_cast<size_t>(v.under)]);
-			s.held = hand_has(v.under) ? rect(v.under) : drawn(v.under);
-			s.under = hand_has(i) ? rect(i) : drawn(i);
+			s.held = held_still(v.under);
+			s.under = held_still(i);
 			s.ground = s.under.y + s.under.h;
 			s.stands = s.crucible ? s.held.y + s.held.h * 0.67f : s.held.y + s.held.h;
 			needed.insert(v.id + "/" + s.holds);
@@ -426,8 +428,8 @@ auto Ui::Impl::supports_follow() -> void {
 		Support s;
 		s.stand = true;
 		s.holds = v.id;
-		s.held = hand_has(i) ? rect(i) : drawn(i);
-		s.under = hand_has(under) ? rect(under) : drawn(under);
+		s.held = held_still(i);
+		s.under = held_still(under);
 		s.ground = floor_of(under);
 		s.grip = s.held.y + s.held.h * (v.inverted ? 0.5f : 0.35f);
 		const std::string key = v.id + "/" + view.items[static_cast<size_t>(under)].id;
