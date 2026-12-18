@@ -125,6 +125,13 @@ constexpr double MIST_PX = 0.5, HELD_LIGHT = 1.0 / 200.0;
 // `now` with each ring that cannot be told from what it was as it was, until one can be, and then those half as far too: what is drawn. All of it where anything but its
 // rings can be told
 std::vector<float> held(const std::vector<float> &was, std::vector<float> now, double px_cm);
+// (Stage 577, the user's choice) and taken up by a coat at most every TAKEN_EVERY_MS of the screen's clock: what held() would draw
+// anew waits, `was` drawn as it was, until that long since the coat last took any up (`taken_ms`, set when it does). A coat
+// growing on many rings, each told apart at its own frame, had the pixels about them traced again before they settled, and
+// never settled (a boiling mixture's tubes: TDD 570 §4); taken up together, they do between. A first block, or one whose
+// head can be told (another coat), is taken at once
+constexpr double TAKEN_EVERY_MS = 250.0;
+std::vector<float> taken(const std::vector<float> &was, std::vector<float> now, double px_cm, double screen_ms, double &taken_ms);
 // Between which heights (cm over the vessel's foot) a block placed on the screen shows anything else than another did: what
 // lies on the rings that changed reaches their neighbours' middles, and a drop its radius past that. False where that is
 // not said: all of it (a vessel turned, placed elsewhere, another's coat)

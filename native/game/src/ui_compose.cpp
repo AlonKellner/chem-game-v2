@@ -682,7 +682,7 @@ auto Ui::Impl::compose() -> void {
 				coat.over = over ? (body.named != nullptr ? std::string(body.named) : v.id) : std::string();
 				std::vector<float> now = coat::block(t, coat::Placed{});
 				now[coat::EDGE] = over ? coat::EDGE_OVER : now[coat::EDGE];
-				coat.coat_held = coat::held(coat.coat_held, std::move(now), px_cm * static_cast<double>(vw.scale)); // (Stage 518: each ring drawn as it was until it can be told from that)
+				coat.coat_held = coat::taken(coat.coat_held, std::move(now), px_cm * static_cast<double>(vw.scale), screen_ms(), coat.coat_taken_ms); // (Stage 577: all it grew taken up together, at most every quarter second; Stage 518: each ring drawn as it was until it can be told from that)
 				coat.coat = coat.coat_held;
 				coat::place_block(coat.coat, at);
 				// its box: the face's, as the screen turns it
