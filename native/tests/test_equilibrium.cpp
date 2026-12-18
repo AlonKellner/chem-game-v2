@@ -336,8 +336,9 @@ TEST_CASE("equilibrium: the corpus's open cells, each solved from the cell the s
 	CHECK(open > 1000);
 	// What holds today (floors, to rise as the solve learns the cells it cannot yet solve; TDD 152, Measured):
 	// - it solves all but a few (Stage 321: 11, from 9, by the sample alone: harvested again with the mixing terms, it
-	//   holds 1407 open cells, dumas's and heating_curve's among them; main's sample, 1427 cells, is 9 with them too);
-	CHECK(unsolved <= 11);
+	//   holds 1407 open cells, dumas's and heating_curve's among them; main's sample, 1427 cells, is 9 with them too). (Stage 563: 13, by the
+	//   sample harvested again: films of ethanol, acetone and water, ice and carbonated water, none with a new species);
+	CHECK(unsolved <= 13);
 	// - where it solves, its state is never of less entropy than the settling's, of the same matter and energy (under
 	//   the rounding of its amounts to whole ones): the settling's is the one short of the balance where they differ;
 	CHECK(lowest > -2e-8);
@@ -345,8 +346,8 @@ TEST_CASE("equilibrium: the corpus's open cells, each solved from the cell the s
 	//   940, by the sample alone: the ammine's play again took 197 lines, 163 of them where the settling stops short
 	//   of the balance (133 of 170 before), and the size left out 30 of the others'; of the others' lines the share
 	//   within 2 is as it was, 72.6 % of them against 72.4 %). (Stage 321: 907, the sample harvested again, 65.0 % of
-	//   the solved against 64.5 %)
-	CHECK(within2 >= 907);
+	//   the solved against 64.5 %). (Stage 563: 901 of 1360, 66.3 %, the sample harvested again)
+	CHECK(within2 >= 901);
 }
 
 TEST_CASE("equilibrium: the solve's answer as a state: whole amounts that keep exactly what the fast reactions conserve, taken only where the entropy rises; on the corpus's open cells (Stage 158)") {
@@ -479,7 +480,7 @@ TEST_CASE("equilibrium: the solve's answer as a state: whole amounts that keep e
 				 << near << " of the moved within 4 quanta of the first solve's amounts, the farthest " << farthest << " (" << first_far << "); the least entropy gained " << least
 				 << " J/K; " << exact << " of the moved told exactly as extents of their reactions; " << stays << " of the moved at rest where they were taken to (the first that is not: " << first_moving << "). Not solved: " << (open - solved) << " (the first: " << first_unsolved << ")" << reasons);
 	CHECK(kept == solved);
-	CHECK(solved >= 1396); // (Stage 321: the sample harvested again, 1407 open cells, 11 not solved)
+	CHECK(solved >= 1360); // (Stage 563: the sample harvested again, 1373 open cells, 13 not solved)
 	CHECK(same == open);
 	// (the others: a small species the solve leaves at a half, to the solve's own tenth of a quantum, made whole the
 	// other way from the state taken; settled once more they stay)

@@ -1,0 +1,250 @@
+// The soluble salts by how much of them water holds (GAME_SPEC §8 "A salt by its solubility"; Stage 563,
+// docs/TDD_563_FAMILIES.md): each salt's curve against its source's, by the game's own activities, and the hydrate that
+// stands at each temperature. The sources: docs/DATA_SOURCES.md "Salts by how much of them water holds (Stage 563)".
+#include "chem/optics.hpp"
+#include "chem/sim.hpp"
+#include "chem/thermo.hpp"
+#include "tables.hpp"
+
+#include <doctest/doctest.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <string>
+#include <utility>
+#include <vector>
+
+using namespace chem;
+
+namespace {
+
+struct Curve {
+	const char *id;
+	double within; // the share of the measured molality the game's own is held to, at every temperature
+	std::vector<std::pair<double, double>> points; // C, mol of the formula in a kilogram of water
+};
+const std::vector<Curve> &curves() {
+	// International Critical Tables IV (1928), each held beside Seidell (1919); potassium dihydrogen phosphate's and the
+	// rest as docs/DATA_SOURCES.md lists them
+	static const std::vector<Curve> all{
+		{ "potassium_nitrate", 0.15, { { 0, 1.3 }, { 10, 2.08 }, { 20, 3.08 }, { 25, 3.74 }, { 30, 4.47 }, { 40, 6.22 }, { 50, 8.42 }, { 60, 10.89 }, { 70, 13.72 }, { 80, 16.78 }, { 90, 20.4 }, { 100, 24.5 } } },
+		{ "sodium_nitrate", 0.15, { { 0, 8.62 }, { 10, 9.43 }, { 20, 10.31 }, { 25, 10.8 }, { 30, 11.31 }, { 40, 12.39 }, { 50, 13.5 }, { 60, 14.7 }, { 70, 16.02 }, { 80, 17.42 }, { 90, 18.96 }, { 100, 20.64 } } },
+		{ "ammonium_nitrate", 0.15, { { 0, 15.47 }, { 10, 19.71 }, { 20, 24.36 }, { 30, 29.76 }, { 32.3, 30.95 }, { 40, 35.79 }, { 60, 52.07 }, { 80, 79.88 }, { 84, 87.93 } } },
+		{ "silver_nitrate", 0.15, { { 0, 6.65 }, { 5, 7.8 }, { 10, 9.2 }, { 15, 10.75 }, { 20, 12.3 }, { 25, 14 }, { 30, 15.95 }, { 40, 19.4 }, { 50, 23.79 }, { 75, 38.58 }, { 100, 57.78 } } },
+		{ "potassium_iodide", 0.15, { { 0, 7.72 }, { 10, 8.18 }, { 20, 8.63 }, { 30, 9.1 }, { 40, 9.55 }, { 100, 12.5 } } },
+		{ "magnesium_sulfate_heptahydrate", 0.15, { { 1.8, 2.22 }, { 10, 2.53 }, { 20, 2.88 }, { 30, 3.3 }, { 40, 3.7 }, { 48.2, 4.1 } } },
+		{ "magnesium_sulfate_hexahydrate", 0.15, { { 48.2, 4.1 }, { 50, 4.15 }, { 60, 4.55 }, { 68, 4.88 } } },
+		{ "magnesium_sulfate_monohydrate", 0.15, { { 68.5, 4.85 }, { 80, 4.62 }, { 90, 4.38 }, { 100, 4.1 } } },
+		{ "sodium_sulfate_decahydrate", 0.15, { { 0, 0.342 }, { 5, 0.428 }, { 10, 0.628 }, { 15, 0.92 }, { 20, 1.33 }, { 25, 1.96 }, { 30, 2.88 }, { 32.48, 3.5 } } },
+		{ "sodium_sulfate", 0.15, { { 32.48, 3.5 }, { 35, 3.45 }, { 40, 3.4 }, { 50, 3.28 }, { 60, 3.19 }, { 70, 3.11 }, { 80, 3.05 }, { 90, 3 }, { 100, 2.97 } } },
+		{ "zinc_sulfate_heptahydrate", 0.15, { { 0, 2.595 }, { 5, 2.76 }, { 10, 2.952 }, { 15, 3.151 }, { 20, 3.358 }, { 25, 3.588 }, { 30, 3.844 }, { 35, 4.11 }, { 39, 4.34 } } },
+		{ "zinc_sulfate_hexahydrate", 0.15, { { 39, 4.34 }, { 40, 4.36 }, { 50, 4.76 }, { 60, 5.27 } } },
+		{ "zinc_sulfate_monohydrate", 0.15, { { 80, 5.364 }, { 90, 5.185 }, { 100, 5.005 } } },
+		{ "iron_ii_sulfate_heptahydrate", 0.15, { { 0, 1.03 }, { 10, 1.35 }, { 20, 1.74 }, { 30, 2.16 }, { 40, 2.65 }, { 50, 3.17 }, { 56.6, 3.6 } } },
+		{ "iron_ii_sulfate_tetrahydrate", 0.15, { { 56.6, 3.6 }, { 60, 3.62 }, { 64, 3.66 } } },
+		{ "iron_ii_sulfate_monohydrate", 0.15, { { 64, 3.66 }, { 70, 3.36 }, { 80, 2.88 }, { 90, 2.46 } } },
+		{ "nickel_sulfate_heptahydrate", 0.15, { { 0, 1.692 }, { 6, 1.957 }, { 15.65, 2.293 }, { 20, 2.436 }, { 25, 2.611 }, { 30, 2.797 } } },
+		{ "nickel_sulfate_hexahydrate", 0.15, { { 31.5, 2.82 }, { 35, 2.84 }, { 40, 2.93 }, { 50, 3.24 }, { 53.6, 3.39 } } },
+		{ "cobalt_sulfate_heptahydrate", 0.15, { { 0, 1.64 }, { 10, 1.95 }, { 20, 2.33 }, { 30, 2.72 }, { 40, 3.14 }, { 40.7, 3.17 } } },
+		{ "cobalt_sulfate_hexahydrate", 0.15, { { 40.7, 3.17 }, { 50, 3.49 } } },
+		{ "manganese_sulfate_pentahydrate", 0.15, { { 9, 3.92 }, { 10, 3.94 }, { 20, 4.16 }, { 27, 4.36 } } },
+		{ "manganese_sulfate_monohydrate", 0.15, { { 27, 4.36 }, { 30, 4.31 }, { 40, 4.1 }, { 50, 3.85 }, { 60, 3.6 }, { 70, 3.32 }, { 80, 3.02 } } },
+		{ "magnesium_chloride_hexahydrate", 0.15, { { 0, 5.5 }, { 20, 5.76 }, { 60, 6.39 }, { 80, 6.82 } } },
+		{ "calcium_chloride_hexahydrate", 0.15, { { 0, 5.35 }, { 10, 5.85 }, { 20, 6.7 }, { 25, 7.38 } } },
+		{ "calcium_chloride_tetrahydrate", 0.15, { { 30, 9.14 }, { 35, 9.74 }, { 40, 10.41 }, { 45.5, 11.73 } } },
+		{ "calcium_chloride_dihydrate", 0.17, { { 45.5, 11.73 }, { 60, 12.3 }, { 80, 13.2 }, { 100, 14.2 } } },
+		{ "barium_chloride_dihydrate", 0.15, { { 0, 1.52 }, { 10, 1.61 }, { 20, 1.72 }, { 30, 1.83 }, { 40, 1.94 }, { 100, 2.82 } } },
+		{ "strontium_chloride_hexahydrate", 0.15, { { 0, 2.81 }, { 10, 3.05 }, { 20, 3.33 }, { 30, 3.69 }, { 40, 4.13 }, { 50, 4.65 }, { 60, 5.24 }, { 61.34, 5.31 } } },
+		{ "strontium_chloride_dihydrate", 0.15, { { 61.34, 5.31 }, { 70, 5.54 }, { 80, 5.82 }, { 90, 6.08 } } },
+		{ "cobalt_chloride_hexahydrate", 0.15, { { 0, 3.2 }, { 10, 3.55 }, { 20, 3.95 }, { 30, 4.42 }, { 40, 5.03 } } },
+		{ "nickel_chloride_hexahydrate", 0.15, { { 0, 4.155 }, { 10, 4.59 }, { 20, 4.954 }, { 25, 5.144 }, { 30, 5.318 }, { 40, 5.657 }, { 50, 6.038 }, { 60, 6.339 }, { 70, 6.573 } } },
+		{ "manganese_chloride_tetrahydrate", 0.15, { { 0, 5.04 }, { 10, 5.47 }, { 20, 5.93 }, { 30, 6.42 }, { 40, 7.04 }, { 50, 7.77 } } },
+		{ "barium_nitrate", 0.15, { { 0, 0.19 }, { 10, 0.262 }, { 20, 0.359 }, { 30, 0.445 }, { 40, 0.55 }, { 50, 0.66 }, { 60, 0.78 }, { 100, 1.32 } } },
+		{ "potassium_chromate", 0.15, { { 0, 2.96 }, { 20, 3.22 }, { 40, 3.49 }, { 60, 3.78 }, { 80, 4.09 }, { 100, 4.45 } } },
+		{ "potassium_dichromate", 0.15, { { 0, 0.158 }, { 10, 0.24 }, { 20, 0.39 }, { 30, 0.616 }, { 40, 0.9 }, { 50, 1.21 }, { 60, 1.54 }, { 80, 2.31 }, { 100, 3.3 } } },
+		{ "potassium_permanganate", 0.15, { { 0, 0.18 }, { 10, 0.272 }, { 20, 0.405 }, { 25, 0.484 }, { 30, 0.569 }, { 40, 0.793 }, { 50, 1.065 }, { 65, 1.584 } } },
+		{ "sodium_thiosulfate_pentahydrate", 0.15, { { 0, 3.2 }, { 10, 3.77 }, { 20, 4.43 }, { 30, 5.24 }, { 40, 6.5 }, { 45, 7.7 } } },
+		{ "potassium_dihydrogen_phosphate", 0.15, { { 0, 0.98 }, { 5, 1.13 }, { 10, 1.29 }, { 15, 1.46 }, { 20, 1.64 }, { 25, 1.83 }, { 30, 2.04 }, { 35, 2.25 }, { 40, 2.48 }, { 50, 2.99 }, { 60, 3.58 }, { 70, 4.27 }, { 80, 5.1 }, { 90, 6.11 }, { 100, 7.39 } } },
+		{ "disodium_hydrogen_phosphate_dodecahydrate", 0.15, { { 0, 0.116 }, { 5, 0.174 }, { 10, 0.254 }, { 15, 0.336 }, { 20, 0.55 }, { 25, 0.86 }, { 29.8, 1.67 }, { 30, 1.69 }, { 32, 1.94 }, { 34, 2.44 }, { 35.1, 3 } } },
+		{ "disodium_hydrogen_phosphate_heptahydrate", 0.25, { { 35.1, 3 }, { 36, 3.16 }, { 40, 3.81 }, { 44, 4.6 }, { 48, 5.59 }, { 48.1, 5.64 } } },
+		{ "disodium_hydrogen_phosphate_dihydrate", 0.15, { { 48.1, 5.64 }, { 50, 5.66 }, { 60, 5.82 }, { 70, 6.16 }, { 80, 6.61 }, { 90, 7.24 }, { 95, 7.6 } } },
+		{ "sodium_dihydrogen_phosphate_dihydrate", 0.15, { { 0, 4.82 }, { 10, 5.82 }, { 15, 6.39 }, { 20, 7.07 }, { 25, 7.89 }, { 30, 8.85 }, { 35, 10.03 }, { 40, 11.52 }, { 40.8, 11.85 } } },
+		{ "sodium_dihydrogen_phosphate_monohydrate", 0.15, { { 40.8, 11.85 }, { 45, 12.39 }, { 50, 13.23 }, { 55, 14.24 }, { 57.4, 14.72 } } },
+		{ "sodium_dihydrogen_phosphate", 0.15, { { 57.4, 14.72 }, { 60, 14.94 }, { 70, 15.87 }, { 80, 17.23 }, { 90, 18.8 }, { 100, 20.74 } } },
+		{ "potassium_bicarbonate", 0.15, { { 0, 2.24 }, { 10, 2.77 }, { 20, 3.32 }, { 30, 3.89 }, { 60, 6 } } },
+	};
+	return all;
+}
+
+SpeciesId species(const std::string &id) {
+	const SpeciesTable &table = builtin_species();
+	for (int32_t s = 0; s < table.species_count(); ++s) {
+		if (table.species(SpeciesId{ s }).id == id) {
+			return SpeciesId{ s };
+		}
+	}
+	FAIL("no species " << id);
+	return SpeciesId{};
+}
+// the salt's own crystals coming out of its ions: the change that makes the solid from what is dissolved and the solvent
+const Reaction &coming_out(SpeciesId solid) {
+	const SpeciesTable &table = builtin_species();
+	for (const Reaction &r : builtin_reactions()) {
+		bool made = false, dissolved = true;
+		for (const Term &t : r.terms()) {
+			made = made || (t.species == solid && t.nu == 1);
+			dissolved = dissolved && (t.species == solid || (t.nu < 0 && (table.species(t.species).phase == Phase::Aqueous || table.species(t.species).phase == Phase::Liquid)));
+		}
+		if (made && dissolved) {
+			return r;
+		}
+	}
+	FAIL("nothing makes " << table.species(solid).id);
+	return builtin_reactions().front();
+}
+// the affinity of its coming out of its own solution, m of it in a kilogram of water
+double over(const Reaction &r, double molality, double celsius) {
+	const SpeciesTable &table = builtin_species();
+	CellState cell;
+	cell.amount.assign(static_cast<size_t>(table.species_count()), 0);
+	cell.particles.assign(static_cast<size_t>(table.species_count()), 0);
+	for (const Term &t : r.terms()) {
+		if (table.species(t.species).phase == Phase::Aqueous) {
+			put_amount(table, cell, t.species, static_cast<int64_t>(molality * -t.nu * 1e12));
+		}
+	}
+	put_amount(table, cell, species("water"), static_cast<int64_t>(55.508 * 1e12));
+	bool defined = false;
+	const double a = affinity(table, cell, r.terms(), celsius + 273.15, defined);
+	REQUIRE(defined);
+	return a;
+}
+// how much a kilogram of water holds: climbed to from a dilute solution, as a solution that takes it up is
+double holds(const Reaction &r, double celsius) {
+	double hi = 1e-3;
+	while (hi < 200.0 && over(r, hi, celsius) <= 0.0) {
+		hi *= 1.05;
+	}
+	double lo = hi / 1.05;
+	for (int k = 0; k < 30; ++k) {
+		const double m = 0.5 * (lo + hi);
+		(over(r, m, celsius) > 0.0 ? hi : lo) = m;
+	}
+	return lo;
+}
+
+} // namespace
+
+TEST_CASE("measured: water holds as much of each soluble salt as was measured, over its crystal's own temperatures (Stage 563)") {
+	for (const Curve &c : curves()) {
+		const Reaction &r = coming_out(species(c.id));
+		double worst = 0.0;
+		std::string line;
+		for (const auto &[celsius, molality] : c.points) {
+			const double off = holds(r, celsius) / molality - 1.0;
+			worst = std::abs(off) > std::abs(worst) ? off : worst;
+			char b[40];
+			std::snprintf(b, sizeof(b), " %g:%+.1f", celsius, 100.0 * off);
+			line += b;
+		}
+		CHECK_MESSAGE(std::abs(worst) < c.within, std::string(c.id), ", % off by C:", line);
+		MESSAGE(std::string(c.id) << " worst " << 100.0 * worst << " %:" << line);
+	}
+}
+
+TEST_CASE("measured: the hydrate that stands on the bench is each salt's own, and sodium sulfate's changes at 32.4 C (Stage 563)") {
+	const struct {
+		const char *stands;
+		std::vector<const char *> others;
+	} salts[] = {
+		{ "sodium_sulfate_decahydrate", { "sodium_sulfate" } },
+		{ "magnesium_sulfate_heptahydrate", { "magnesium_sulfate_hexahydrate", "magnesium_sulfate_monohydrate" } },
+		{ "zinc_sulfate_heptahydrate", { "zinc_sulfate_hexahydrate", "zinc_sulfate_monohydrate" } },
+		{ "iron_ii_sulfate_heptahydrate", { "iron_ii_sulfate_tetrahydrate", "iron_ii_sulfate_monohydrate" } },
+		{ "nickel_sulfate_heptahydrate", { "nickel_sulfate_hexahydrate" } },
+		{ "cobalt_sulfate_heptahydrate", { "cobalt_sulfate_hexahydrate" } },
+		{ "manganese_sulfate_pentahydrate", { "manganese_sulfate_monohydrate" } },
+		{ "calcium_chloride_hexahydrate", { "calcium_chloride_tetrahydrate", "calcium_chloride_dihydrate" } },
+		{ "strontium_chloride_hexahydrate", { "strontium_chloride_dihydrate" } },
+		{ "disodium_hydrogen_phosphate_dodecahydrate", { "disodium_hydrogen_phosphate_heptahydrate", "disodium_hydrogen_phosphate_dihydrate" } },
+		{ "sodium_dihydrogen_phosphate_dihydrate", { "sodium_dihydrogen_phosphate_monohydrate", "sodium_dihydrogen_phosphate" } },
+	};
+	for (const double celsius : { 10.0, 20.0, 25.0 }) {
+		for (const auto &salt : salts) {
+			const double held = holds(coming_out(species(salt.stands)), celsius);
+			for (const char *other : salt.others) {
+				const double more = holds(coming_out(species(other)), celsius);
+				CHECK_MESSAGE(held < more, std::string(salt.stands), " ", held, " against ", std::string(other), " ", more, " at ", celsius, " C");
+			}
+		}
+	}
+	double lo = 20.0, hi = 45.0;
+	for (int k = 0; k < 20; ++k) {
+		const double c = 0.5 * (lo + hi);
+		(holds(coming_out(species("sodium_sulfate_decahydrate")), c) < holds(coming_out(species("sodium_sulfate")), c) ? lo : hi) = c;
+	}
+	CHECK_MESSAGE(std::abs(lo - 32.38) < 1.0, "changes at ", lo, " C");
+	MESSAGE("sodium sulfate changes at " << lo << " C (32.38, measured)");
+}
+
+TEST_CASE("measured: each soluble salt is as dense as its crystal's unit cell (Stage 563)") {
+	// the Crystallography Open Database's cells (docs/DATA_SOURCES.md has each entry): their volume in A^3, and formula units
+	const struct {
+		const char *id;
+		double volume, units;
+	} cells[] = {
+		{ "potassium_nitrate", 319.14, 4 },
+		{ "sodium_nitrate", 374.432, 6 },
+		{ "ammonium_nitrate", 154.99, 2 },
+		{ "silver_nitrate", 518.642, 8 },
+		{ "potassium_iodide", 352.726, 4 },
+		{ "magnesium_sulfate_heptahydrate", 976.221, 4 },
+		{ "magnesium_sulfate_hexahydrate", 1761.17, 8 },
+		{ "magnesium_sulfate_monohydrate", 355.992, 4 },
+		{ "sodium_sulfate_decahydrate", 1460.3, 4 },
+		{ "sodium_sulfate", 709.537, 8 },
+		{ "zinc_sulfate_heptahydrate", 974.236, 4 },
+		{ "zinc_sulfate_hexahydrate", 1732.05, 8 },
+		{ "zinc_sulfate_monohydrate", 353.748, 4 },
+		{ "iron_ii_sulfate_heptahydrate", 973.287, 4 },
+		{ "iron_ii_sulfate_tetrahydrate", 650.916, 4 },
+		{ "iron_ii_sulfate_monohydrate", 364.4, 4 },
+		{ "nickel_sulfate_heptahydrate", 951.8, 4 },
+		{ "nickel_sulfate_hexahydrate", 840.522, 4 },
+		{ "cobalt_sulfate_heptahydrate", 961.665, 4 },
+		{ "cobalt_sulfate_hexahydrate", 1733.21, 8 },
+		{ "manganese_sulfate_pentahydrate", 379.62, 2 },
+		{ "manganese_sulfate_monohydrate", 381.134, 4 },
+		{ "magnesium_chloride_hexahydrate", 424.736, 2 },
+		{ "calcium_chloride_hexahydrate", 212.431, 1 },
+		{ "calcium_chloride_tetrahydrate", 331.003, 2 },
+		{ "calcium_chloride_dihydrate", 531.3, 4 },
+		{ "barium_chloride_dihydrate", 522.8, 4 },
+		{ "strontium_chloride_hexahydrate", 226.289, 1 },
+		{ "strontium_chloride_dihydrate", 119.722, 1 },
+		{ "cobalt_chloride_hexahydrate", 411.432, 2 },
+		{ "nickel_chloride_hexahydrate", 401.091, 2 },
+		{ "manganese_chloride_tetrahydrate", 649.2, 4 },
+		{ "barium_nitrate", 535.071, 4 },
+		{ "potassium_chromate", 471.41, 4 },
+		{ "potassium_dichromate", 726.12, 4 },
+		{ "potassium_permanganate", 388.793, 4 },
+		{ "sodium_thiosulfate_pentahydrate", 937.6, 4 },
+		{ "potassium_dihydrogen_phosphate", 384.8, 4 },
+		{ "disodium_hydrogen_phosphate_dodecahydrate", 1545.04, 4 },
+		{ "disodium_hydrogen_phosphate_heptahydrate", 1058.47, 4 },
+		{ "disodium_hydrogen_phosphate_dihydrate", 1153.35, 8 },
+		{ "sodium_dihydrogen_phosphate_dihydrate", 547.1, 4 },
+		{ "sodium_dihydrogen_phosphate", 672.478, 8 },
+		{ "potassium_bicarbonate", 306.626, 4 },
+	};
+	const SpeciesTable &table = builtin_species();
+	for (const auto &c : cells) {
+		const SpeciesDef &salt = table.species(species(c.id));
+		const double cm3 = c.volume * 0.602214076 / c.units; // (a mole's)
+		CHECK_MESSAGE(std::abs(salt.molar_volume * 1e6 / cm3 - 1.0) < 0.005, std::string(c.id), ": ", salt.molar_volume * 1e6, " cm3/mol against its cell's ", cm3);
+	}
+	// (no cell read: the CRC Handbook (1926)'s 2.040 g/cm3)
+	CHECK(std::abs(137.99 / (table.species(species("sodium_dihydrogen_phosphate_monohydrate")).molar_volume * 1e6) - 2.04) < 0.001);
+}

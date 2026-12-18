@@ -1,4 +1,5 @@
 #include "chem/world.hpp"
+#include "rates.hpp"
 #include "chem/circuit.hpp"
 #include "chem/grades.hpp"
 
@@ -1473,8 +1474,8 @@ Refusal World::transfer(EdgeId edge, CellId from, std::span<const SpeciesAmount>
 			return Refusal::Wall;
 		}
 		if ((e.phases & phase_bit(table_->species(item.species).phase)) == 0 && !(e.pumps && table_->species(item.species).phase == Phase::Gas) &&
-				!((e.deposit > 0.0 || e.feeds) && table_->species(item.species).phase == Phase::Gas)) {
-			return Refusal::PhaseNotAllowed; // (Stage 101: a pump's edge passes the gas it pumps; Stage 425: a wall's face, the gas it takes or gives)
+				!((e.deposit > 0.0 || e.feeds || e.burnt > 0.0) && table_->species(item.species).phase == Phase::Gas) && !(e.soot > 0.0 && table_->species(item.species).phase == Phase::Solid)) {
+			return Refusal::PhaseNotAllowed; // (Stage 538: a wall in a flame, its soot) (Stage 101: a pump's edge passes the gas it pumps; Stage 425: a wall's face, the gas it takes or gives)
 		}
 		bool merged = false;
 		for (SpeciesAmount &m : moved) {
@@ -1583,10 +1584,12 @@ Refusal World::transform(CellId cell, const Reaction &reaction, int64_t extent) 
 		delta.push_back(SpeciesAmount{ t.species, Amount{ d } });
 	}
 	touch(static_cast<size_t>(cell.index));
+	// (Stage 509: a reaction of a solid's whole, its water's going, takes each grain alike; one at its surface, a length)
+	const rates::Law *law = rates::law_of(reaction.kinetics().law);
+	const bool whole = law != nullptr && law->whole;
 	for (const SpeciesAmount &d : delta) {
 		state.amount[static_cast<size_t>(d.species.index)] += d.amount.quanta;
-		// (Stage 509: a reaction of a solid's whole, its water's going, takes each grain alike; one at its surface, a length)
-		tend_particles(state, d.species, reaction.kinetics().law == Kinetics::Law::FirstOrder);
+		tend_particles(state, d.species, whole);
 	}
 	book(LedgerEntry{ LedgerEntry::Kind::Transform, EdgeId{}, cell, CellId{}, std::move(delta), Energy{}, extent });
 	return Refusal::None;
@@ -2757,10 +2760,44 @@ Refusal World::set_deposit(EdgeId edge, double deposit) {
 		return Refusal::UnknownEdge;
 	}
 	Edge &e = edges_[static_cast<size_t>(edge.index)];
-	if (!(deposit >= 0.0) || deposit > 1.0e3 || (deposit > 0.0 && (e.phases != PHASES_NONE || e.column || e.side || e.tube >= 0 || e.conduit.count != 0 || e.pumps || e.feeds))) {
+	if (!(deposit >= 0.0) || deposit > 1.0e3 || (deposit > 0.0 && (e.phases != PHASES_NONE || e.column || e.side || e.tube >= 0 || e.conduit.count != 0 || e.pumps || e.feeds || e.soot > 0.0))) {
 		return Refusal::BadValue;
 	}
 	e.deposit = deposit;
+	relink(static_cast<size_t>(edge.index));
+	return Refusal::None;
+}
+
+Refusal World::set_soot(EdgeId edge, double mol_s) {
+	if (stepping()) {
+		return Refusal::MidStep;
+	}
+	if (edge.index < 0 || static_cast<size_t>(edge.index) >= edges_.size() || !edges_[static_cast<size_t>(edge.index)].open) {
+		return Refusal::UnknownEdge;
+	}
+	Edge &e = edges_[static_cast<size_t>(edge.index)];
+	if (!(mol_s >= 0.0 && mol_s <= 1.0) || (mol_s > 0.0 && (e.phases != PHASES_NONE || e.column || e.side || e.tube >= 0 || e.conduit.count != 0 || e.pumps || e.feeds || e.deposit > 0.0 ||
+			meta_[static_cast<size_t>(e.a.index)].reservoir || meta_[static_cast<size_t>(e.b.index)].reservoir))) {
+		return Refusal::BadValue;
+	}
+	e.soot = mol_s;
+	relink(static_cast<size_t>(edge.index));
+	return Refusal::None;
+}
+
+Refusal World::set_burnt(EdgeId edge, double per_s) {
+	if (stepping()) {
+		return Refusal::MidStep;
+	}
+	if (edge.index < 0 || static_cast<size_t>(edge.index) >= edges_.size() || !edges_[static_cast<size_t>(edge.index)].open) {
+		return Refusal::UnknownEdge;
+	}
+	Edge &e = edges_[static_cast<size_t>(edge.index)];
+	if (!(per_s >= 0.0 && per_s <= 1.0e6) || (per_s > 0.0 && (e.phases != PHASES_NONE || e.column || e.side || e.tube >= 0 || e.conduit.count != 0 || e.pumps || e.feeds || e.soot > 0.0 ||
+			meta_[static_cast<size_t>(e.a.index)].reservoir))) {
+		return Refusal::BadValue;
+	}
+	e.burnt = per_s;
 	relink(static_cast<size_t>(edge.index));
 	return Refusal::None;
 }
@@ -2776,7 +2813,7 @@ Refusal World::set_feed(EdgeId edge, double mol_s, EdgeId air) {
 	Edge &e = edges_[static_cast<size_t>(edge.index)];
 	const Edge &to = edges_[static_cast<size_t>(air.index)];
 	const CellId other = to.a == e.b ? to.b : to.a;
-	if (!(mol_s >= 0.0 && mol_s <= 1.0) || e.phases != PHASES_NONE || e.column || e.side || e.tube >= 0 || e.conduit.count != 0 || e.pumps || e.deposit > 0.0 || air == edge || !(to.a == e.b || to.b == e.b) ||
+	if (!(mol_s >= 0.0 && mol_s <= 1.0) || e.phases != PHASES_NONE || e.column || e.side || e.tube >= 0 || e.conduit.count != 0 || e.pumps || e.deposit > 0.0 || e.soot > 0.0 || air == edge || !(to.a == e.b || to.b == e.b) ||
 			other == e.a || (to.phases & PHASES_GAS) == 0 || meta_[static_cast<size_t>(e.a.index)].reservoir || meta_[static_cast<size_t>(e.b.index)].reservoir ||
 			meta_[static_cast<size_t>(other.index)].reservoir) {
 		return Refusal::BadValue;
