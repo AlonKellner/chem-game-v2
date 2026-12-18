@@ -2,6 +2,7 @@
 	"format": "chem-estimators/1",
 	"note": "The general laws' estimators (GAME_SPEC §4.1 \"Estimators\", docs/roadmap/GENERAL_LAWS.md §3.2; Stage 519): what each method of chemdata/estimate.hpp reads. An estimate stands below every measured and calibrated value, and what a table is made with reads one where its row gives nothing (GAME_SPEC §8 \"A substance's phases\", Stage 532). Each method's error is its hold-out on the data's own rows (chem_tool estimate, bench/estimates/holdout.json). Sources: docs/DATA_SOURCES.md.",
 	"hydrate": { "volume_nm3": 0.0245, "hf_kj": -298.6, "s0": 40.9, "cp": 42.8 },
+	"soluble_salt": { "prefactor": 310500000.0, "activation_kj": 58.79, "nucleation": 0.3269, "nucleation_order": 3.109 },
 	"volume_entropy": { "anhydrous": { "per_nm3": 1360, "at_nought": 15 }, "hydrated": { "per_nm3": 1579, "at_nought": 6 } },
 	"volume_heat_capacity": { "per_nm3": 1322, "at_nought": -0.8 },
 	"kopp": { "C": 7.5, "H": 9.6, "Si": 16, "O": 17, "F": 21, "P": 23, "S": 26, "other": 26 },

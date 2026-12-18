@@ -34,6 +34,9 @@ struct Ring {
 // how many rings a vessel's wall is cut into, and how tall each (data/walls.json: about 1 cm, at least 4, at most
 // 24), over the floor; with the floor first
 std::vector<Ring> rings_of(const glass::Vessel &vessel);
+// (Stage 570) the same, cut once for each of glass::find's shapes (they live as long as the program) and kept for the
+// thread: what draws a vessel every frame reads it (a vessel's coat, its deposit) without cutting its wall again
+const std::vector<Ring> &rings_kept(const glass::Vessel &vessel);
 
 // the inside wall's area between two heights over the base, cm^2 (2 pi r dy, the wall's slope aside)
 double inside_between(const glass::Vessel &vessel, double from, double to);
