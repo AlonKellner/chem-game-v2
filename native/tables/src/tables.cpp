@@ -5,6 +5,7 @@
 
 #include "chem/formula.hpp"
 #include "chem/math.hpp"
+#include "chem/thermo.hpp"
 #include "acids.hpp"
 #include "detail.hpp"
 #include "phases.hpp"
@@ -663,6 +664,18 @@ void read(const Files &files, TableSet &set) {
 			density_of(l, def.density, def.density_b, def.density_low, def.density_high);
 			viscosity_of(l, def.viscosity);
 			rows_of(l, def.solvent);
+			// (Stage 582) a liquid made from a solid's melting point, with a density of its own: its volume at 25 C (what a
+			// liquid's density is scaled from) is that density's there, so it is that density's at every temperature (its
+			// melting point's among them); without one, it keeps the density at its melting point
+			SpeciesRow &made = species[static_cast<size_t>(def.species)];
+			if (made.made_from >= 0 && made.melts.kelvin > 0.0 && def.density[0] != 0.0) {
+				int64_t mass_ug = 0;
+				for (size_t e = 0; e < symbols.size(); ++e) {
+					mass_ug += made.atoms[e] * masses[e];
+				}
+				made.molar_volume = static_cast<double>(mass_ug) * 1e-9 / chem::liquid_density(def, 298.15);
+				species_defs[static_cast<size_t>(def.species)].molar_volume = made.molar_volume;
+			}
 			solution.liquids.push_back(std::move(def));
 		}
 		if (liquids_json.contains("pairs")) {

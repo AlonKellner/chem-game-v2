@@ -1191,6 +1191,10 @@ double solvent_density(const SpeciesTable &table, double temperature, double *sl
 	return kell_density(s.density, s.density_b, s.density_low, s.density_high, temperature, slope, curve);
 }
 
+double liquid_density(const LiquidDef &liquid, double temperature) {
+	return kell_density(liquid.density, liquid.density_b, liquid.density_low, liquid.density_high, temperature, nullptr, nullptr);
+}
+
 double liquid_density_at(const SpeciesTable &table, int32_t liquid, double temperature, double *slope, double *curve) {
 	if (const LiquidDef *l = liquid_def(table, liquid)) {
 		return kell_density(l->density, l->density_b, l->density_low, l->density_high, temperature, slope, curve);
