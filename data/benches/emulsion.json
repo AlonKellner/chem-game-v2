@@ -1,0 +1,13 @@
+{
+	"format": "chem-bench/2",
+	"note": "Shaken and left (GAME_SPEC §6 Drops, §13 Shaken by hand; Stage 560, T-SEP-13): a 100 mL cylinder of 50 mL of blue copper sulfate solution, 25 mL of cyclohexane to pour on it, and a stopper.",
+	"readings": "instruments",
+	"seed": 560,
+	"grid": [56, 30],
+	"room": {"celsius": 20, "air_mol": 1000},
+	"items": [
+		{"id": "tube", "kind": "vessel", "glassware": "measuring_cylinder", "volume_ml": 100, "wall": "glass", "wall_g": 120, "at": [24, 18], "label": "copper sulfate solution, 0.2 M", "contents": {"water": {"g": 50}, "copper_sulfate_aq": {"mol": 0.01}}},
+		{"id": "oil", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [32, 23], "label": "cyclohexane, an oil", "contents": {"cyclohexane": {"g": 19.5}}},
+		{"id": "stopper", "kind": "stopper", "at": [38, 27], "label": "a stopper for the cylinder", "wall": "latex", "wall_g": 8, "hold_n": 30, "loss": 0.1}
+	]
+}

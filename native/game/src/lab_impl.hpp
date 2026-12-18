@@ -165,6 +165,9 @@ constexpr double STIRRED_W_KG = 0.1; // a stirred beaker's dissipation, W/kg, fo
 // alone keeps turning, s (dE/dt = P - E / tau). The game's choices: a small stir bar at a few hundred turns a
 // minute; a beaker of water stops turning in a few seconds.
 constexpr double STIR_WATTS = 0.01, SWIRL_SECONDS = 1.5;
+// (Stage 560, GAME_SPEC §13 Shaken by hand) a steady shake: four times a second, 6 cm each way, its fastest 1.6 m/s (a design
+// value: 40 m/s^2 at its ends, in the 20 to 80 measured of people shaking a bottle)
+constexpr double SHAKE_M_S = 1.6, SHAKE_PER_S = 4.0;
 // (Stage 473) tea leaves: the liquid's turns over which what lies loose on its floor is gathered to the middle as it
 // slows (a design value: a cup's leaves gather within a turn or two)
 constexpr double TEA_TURNS = 1.0;
@@ -465,6 +468,8 @@ struct Item : Air {
 	// what the streams that landed in it left turning in its liquid, J, given up over SWIRL_SECONDS: the shear its flocs
 	// grow in as a base poured in mixes
 	double jet_j = 0.0;
+	// (Stage 560, GAME_SPEC §13 Shaken by hand) the power a hand shaking it gives each kilogram of its liquid, W/kg (0: not)
+	double shaken = 0.0;
 	// (Stage 473, GAME_SPEC §11 A sediment as strata) what lies, as the deposits it arrived in, from the floor up: each its
 	// solids' volume (m^3), where its grains arrived (a point across the floor, `u` -1 to 1 of the room a pile there
 	// leaves, or rain over all of it) and the steepest it stands (tan: a powder's repose; a sludge's none). And what of
@@ -730,6 +735,11 @@ inline void default_size(const std::string &kind, double volume_ml, bool condens
 		// (Stage 100) a thermometer: its bulb and its stem over it, 22 cm
 		// (Stage 508) an ultracentrifuge's tube: 51 mm and its cap
 		h = glassware == "sector_cell" ? 1 : glassware == "pipette" && volume_ml < 1.0 ? 5 : glassware == "ultracentrifuge_tube" ? 3 : glassware == "burette" ? 12 : glassware == "pipette" ? 11 : glassware == "thermometer" ? 7 : glassware == "test_tube" || glassware == "centrifuge_tube" ? 6 : volume_ml > 50.0 ? 8 : 6;
+		return;
+	}
+	if (kind == "vessel" && glassware == "separating_funnel") {
+		w = 3; // (Stage 569) 8 cm across, 29 cm tall
+		h = 9;
 		return;
 	}
 	if (kind == "vessel" && glassware == "bell_jar") {
@@ -1283,6 +1293,8 @@ struct Lab::Impl {
 	// dissipation, E / tau, to give, and holds up that share of them. Fine powder stays up in a liquid barely
 	// turning; coarse heavy grains ask for more than a stirrer gives. Let go, they settle at their speed.
 	void set_stirring();
+	// (Stage 560) whether nothing in it can run out of its mouth, however it is turned: a stopper in it, or its cap screwed on
+	bool shut(const Item &x) const;
 	// A pour by hand (GAME_SPEC §13, Stage 31), from what lies in the vessel at its tilt (lab/contents.hpp): what
 	// stands over the lip runs over the brim as over a weir, and never more in a step than stands over the lip.
 	// The liquid takes with it what is dissolved and what is suspended in it; the sediment runs by the same law
@@ -2023,6 +2035,7 @@ struct Lab::Impl {
 	double grams(const std::vector<CellId> &cells, SpeciesId s) const; // in all of them
 	// its column's layers for the view, from the top down: each one's liquid, solids, temperature and contents
 	void layers_into(const Item &x, ItemView &v) const;
+	void drops_into(const Item &x, ItemView &v) const; // (Stage 560)
 	void fronts_into(const Item &x, ItemView &v) const; // (Stage 546)
 	LayerView cell_layer(CellId c) const; // (Stage 97) one cell as a layer
 	bool layered_cell(CellId c) const;
@@ -2199,6 +2212,7 @@ struct Lab::Impl {
 	bool cmd_collar(const json &c, std::string &why);
 	bool cmd_light(const json &c, std::string &why);
 	bool cmd_stir(const json &c, std::string &why);
+	bool cmd_shake(const json &c, std::string &why); // (Stage 560)
 	bool cmd_divider(const json &c, std::string &why);
 	bool cmd_hold(const json &c, std::string &why);
 	bool cmd_unpour(const json &c, std::string &why);

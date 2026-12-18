@@ -2540,6 +2540,53 @@ static int64_t runs_by_itself(const Edge &edge, const CellState &upper, size_t s
 	return s < edge.solids_from.size() ? std::clamp<int64_t>(edge.solids_from[s], 0, upper.amount[s]) : 0;
 }
 
+// (Stage 569, GAME_SPEC §6 Drains) What `m3` of liquid leaving a shut vessel's layer did against the vessel's pressure where that is
+// under the room's: its gas grows by that much against the room, and the liquid's fall does it, not the vessel's heat (T2). As
+// far of its fall as that takes, at the pressure its gas comes to (grown with no heat, the most it takes); Z1's.
+void Simulation::held_up(CellId layer, std::span<const SpeciesAmount> amounts, double m3) {
+	const CellMeta &m = world_.meta(layer);
+	if (!m.layer || !m.pressed || !(m3 > 0.0)) {
+		return;
+	}
+	CellId top = layer;
+	const std::span<const Edge> edges = world_.edges();
+	for (bool up = true; up;) {
+		up = false;
+		for (const int32_t i : world_.edges_of(top)) {
+			const Edge &e = edges[static_cast<size_t>(i)];
+			if (e.open && e.column && e.a == top) {
+				top = e.b;
+				up = true;
+				break;
+			}
+		}
+	}
+	const Thermal &at = thermal(top);
+	if (!at.defined || !at.sealed || !(at.free_volume > m3)) {
+		return;
+	}
+	const double under = world_.room_pressure() - at.pressure * (1.0 - 1.4 * m3 / at.free_volume); // Pa
+	double kg = 0.0;
+	for (const SpeciesAmount &a : amounts) {
+		const Phase phase = world_.species().species(a.species).phase;
+		kg += phase == Phase::Liquid || phase == Phase::Aqueous ? static_cast<double>(a.amount.quanta) * MOL_PER_QUANTUM * static_cast<double>(world_.species().molar_mass_ug(a.species)) * 1e-9 : 0.0;
+	}
+	const EdgeId gravity = world_.gravity_edge(layer);
+	if (!(under > 0.0) || !(kg > 0.0) || gravity.index < 0) {
+		return;
+	}
+	Fell row;
+	row.cell = layer;
+	row.kg = kg;
+	row.fall = under * m3 / (kg * STANDARD_GRAVITY);
+	row.weight = std::llround(kg * STANDARD_GRAVITY * row.fall / JOULE_PER_QUANTUM);
+	if (row.weight != 0) {
+		const Refusal weighed = transfer(gravity, world_.gravity_cell(), {}, Energy{ row.weight });
+		CHEM_ASSERT(weighed == Refusal::None, refusal_text(weighed));
+	}
+	fell_.push_back(row);
+}
+
 void Simulation::drain_liquids() {
 	const SpeciesTable &table = world_.species();
 	const std::span<const Edge> edges = world_.edges();
@@ -2625,6 +2672,9 @@ void Simulation::drain_liquids() {
 			// (Stage 513: what its liquid carries, of the sizes it holds up; a sediment running by itself, every size alike)
 			const Refusal refused = transfer(EdgeId{ static_cast<int32_t>(i) }, edge.a, amounts, enthalpy_carried(table, amounts, thermal.temperature), own > 0.0 ? std::span<const SizeShare>{} : edge.carried_sizes);
 			CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+			if (fraction > 0.0) {
+				held_up(edge.a, amounts, fraction * runs);
+			}
 			// what lands below (Stage 51): the liquid's volume and mass, for a column's jet
 			for (const SpeciesAmount &m : amounts) {
 				const SpeciesDef &def = table.species(m.species);
@@ -3637,6 +3687,21 @@ bool Simulation::project(CellId cell) {
 			};
 			moved = dry();
 			bool answered = true;
+			// (Stage 560) a mixed liquid of under a micromole: what it holds of its lesser liquid is made a whole number of
+			// quanta, none where it would be half of one, and its vapour's balance is off by that share of it, more than all it
+			// has left: the step's own settling, a reaction at a time to its last quantum, finishes it (P1)
+			bool speck = false;
+			const auto speck_of = [&table](const std::vector<double> &quanta) {
+				int kinds = 0;
+				double all = 0.0;
+				for (size_t s2 = 0; s2 < quanta.size(); ++s2) {
+					if (quanta[s2] > 0.0 && table.species(SpeciesId{ static_cast<int32_t>(s2) }).phase == Phase::Liquid) {
+						++kinds;
+						all += quanta[s2];
+					}
+				}
+				return kinds > 1 && all < 1e6;
+			};
 			for (int pass = 0; pass < DRY_PASSES; ++pass) {
 				std::optional<CellState> met_at; // the cell as this pass met it, where a dry solve may follow
 				if (!dry_rated_.empty()) {
@@ -3651,6 +3716,7 @@ bool Simulation::project(CellId cell) {
 				++solved_;
 				const bool took = settling.moved && take(settling, nullptr);
 				moved = moved || took;
+				speck = speck_of(settling.solve.quanta);
 				if (pass + 1 == DRY_PASSES) {
 					break; // (the step's settling ends with a solve: the next step's takes the film on)
 				}
@@ -3667,7 +3733,7 @@ bool Simulation::project(CellId cell) {
 					break;
 				}
 			}
-			if (answered && (rest || moved)) {
+			if (answered && !speck && (rest || moved)) {
 				if (rest) {
 					at_rest();
 				}

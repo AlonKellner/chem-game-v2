@@ -47,7 +47,7 @@ const Display *display(const std::string &what) {
 bool fixed(const std::string &what) {
 	return what == "celsius" || what == "gas_ml" || what == "condensed_ml" || what == "liquid_ml" || what == "solid_ml" || what == "mass_g" || what == "kpa" || what == "valve" || what == "collar" ||
 			what == "fill" || what == "met" || what == "ph" || what == "us_cm" || what == "bubbles_cm" || what == "reads_g" || what == "mark_off_ml" || what == "scale_ml" || what == "tap" ||
-			what == "absorbance" || what == "nm" || what == "holder" || what == "suspended" || what == "cloud_ml" || what == "plunger_ml" || what == "reading_c" || what == "hand_n" || what == "locked" ||
+			what == "absorbance" || what == "nm" || what == "holder" || what == "suspended" || what == "cloud_ml" || what == "boundary_ml" || what == "drops_mm" || what == "plunger_ml" || what == "reading_c" || what == "hand_n" || what == "locked" ||
 			what == "flame_umol" || what == "tubes" || what == "liquids" || what == "rise_mm" || what == "column_mm" || what == "head_mm" || what == "volts" || what == "amps" || what == "set_volts" || what == "set_amps" || what == "lightness" || what == "absorbance_at" ||
 			heat_account(what) || scanned(what);
 }
@@ -264,6 +264,12 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 	if (q.what == "suspended") { // the share of its solids its stirring holds up (Stage 56; Stage 32's)
 		return v->kind == "vessel" ? std::optional<double>(100.0 * v->suspended) : std::nullopt;
 	}
+	if (q.what == "boundary_ml") { // (Stage 560) the mark its lowest liquid stands clear up to
+		return v->boundary_ml >= 0.0 ? std::optional<double>(v->boundary_ml) : std::nullopt;
+	}
+	if (q.what == "drops_mm") { // (Stage 560) how wide the drops of one of its liquids in another are, as they were shaken
+		return v->drops ? std::optional<double>(v->drops->drop_mm) : std::nullopt;
+	}
 	if (q.what == "cloud_ml") { // (Stage 522) the mark its settling cloud's top stands at
 		return v->cloud_ml >= 0.0 ? std::optional<double>(v->cloud_ml) : std::nullopt;
 	}
@@ -330,7 +336,21 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 				}
 			}
 		};
-		if (v->layers.size() < 2) {
+		// how many liquids a layer stands as: one of which it holds less than a ten-thousandth is a trace past what the other
+		// dissolves, no liquid over or under it (Stage 560: an oil cleared of its drops)
+		const auto stand = [&](const chem::CellState &state) {
+			const chem::Liquids l = chem::liquids_of(table, state);
+			std::array<double, chem::MAX_LIQUIDS> mol{};
+			double whole = 0.0;
+			for (int j = 0; j < l.count; ++j) {
+				for (int k = 0; k < l.kinds; ++k) {
+					mol[static_cast<size_t>(j)] += l.share[static_cast<size_t>(j)][static_cast<size_t>(k)] * static_cast<double>(state.amount[static_cast<size_t>(l.species[static_cast<size_t>(k)])]);
+				}
+				whole += mol[static_cast<size_t>(j)];
+			}
+			return static_cast<int>(std::count_if(mol.begin(), mol.end(), [&](double m) { return m > 1e-4 * whole; }));
+		};
+		if (v->layers.size() < 2 || v->drops) { // (Stage 560: drops in one another, the liquids are the vessel's)
 			chem::CellState all;
 			add(all, v->contents);
 			return static_cast<double>(chem::liquids_of(table, all).count);
@@ -346,7 +366,7 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 			if (over == nullptr) {
 				chem::CellState top;
 				add(top, layer.contents);
-				count = static_cast<double>(std::max(chem::liquids_of(table, top).count, 1));
+				count = static_cast<double>(std::max(stand(top), 1));
 			} else {
 				count += over->apart ? 1.0 : 0.0;
 			}
@@ -473,6 +493,9 @@ std::vector<Quantity> quantities_of(const ItemView &item) {
 		}
 		if (item.solid_ml > 0.0) {
 			out.push_back(Quantity{ item.id, "suspended", "g" }); // (Stage 474) the share of its solids held up
+			if (item.boundary_ml >= 0.0) {
+				out.push_back(Quantity{ item.id, "boundary_ml", "g" }); // (Stage 560)
+			}
 			if (item.cloud_ml >= 0.0) {
 				out.push_back(Quantity{ item.id, "cloud_ml", "g" }); // (Stage 522)
 			}
@@ -535,7 +558,7 @@ std::vector<std::string> quantities_of_kind(const ItemView &item, QuantityKind k
 		}
 	}
 	if (kind == QuantityKind::Vessel) { // in the editor's order: the temperature, what it holds, then by phase
-		static const char *const ORDER[] = { "celsius", "reading_c", "kpa", "plunger_ml", "ph", "us_cm", "bubbles_cm", "lightness", "absorbance_at", "scale_ml", "mark_off_ml", "mass_g", "liquid_ml", "solid_ml", "suspended", "cloud_ml", "condensed_ml", "gas_ml" };
+		static const char *const ORDER[] = { "celsius", "reading_c", "kpa", "plunger_ml", "ph", "us_cm", "bubbles_cm", "lightness", "absorbance_at", "scale_ml", "mark_off_ml", "mass_g", "liquid_ml", "solid_ml", "suspended", "cloud_ml", "boundary_ml", "drops_mm", "condensed_ml", "gas_ml" };
 		std::vector<std::string> ordered;
 		for (const char *w : ORDER) {
 			if (std::find(out.begin(), out.end(), w) != out.end()) {
@@ -607,7 +630,7 @@ std::string unit(const Quantity &q) {
 	if (q.what == "locked" || q.what == "tubes" || q.what == "liquids") {
 		return "";
 	}
-	if (q.what == "rise_mm" || q.what == "column_mm" || q.what == "head_mm" || scanned(q.what)) { // (Stage 100; Stage 102)
+	if (q.what == "rise_mm" || q.what == "column_mm" || q.what == "head_mm" || q.what == "drops_mm" || scanned(q.what)) { // (Stage 100; Stage 102)
 		return "mm";
 	}
 	if (q.what == "bubbles_cm") {
@@ -664,6 +687,10 @@ std::string label(const LabView &view, const Quantity &q) {
 		what = "solids held up";
 	} else if (q.what == "cloud_ml") {
 		what = "cloud's top";
+	} else if (q.what == "boundary_ml") { // (Stage 560)
+		what = "boundary between liquids";
+	} else if (q.what == "drops_mm") {
+		what = "drops' width";
 	} else if (q.what == "scale_ml") {
 		what = "burette reading";
 	} else if (q.what == "reading_c") {
@@ -786,6 +813,9 @@ std::string shown(const Quantity &q, double value) {
 	}
 	if (q.what == "rise_mm" || q.what == "column_mm") { // (Stage 100)
 		return fmt("%.1f mm", value);
+	}
+	if (q.what == "drops_mm") { // (Stage 560)
+		return fmt("%.2f mm", value);
 	}
 	if (q.what == "ph") {
 		return fmt("pH %.2f", value);
@@ -1133,7 +1163,7 @@ bool holds(const Cond &c, const CondContext &x) {
 		(c.drains_to && id_at(x.view, v.drains_to) != *c.drains_to) || (c.stands_in && v.stands_in != *c.stands_in) || (c.probe_on && v.probe_on != *c.probe_on)) {
 		return false;
 	}
-	if ((c.submitted && v.submitted != *c.submitted) || (c.stirred && v.stirred != *c.stirred) || (c.spinning && v.spin.turning != *c.spinning) || (c.turning && (v.stirred || v.swirl_j > 0.0) != *c.turning) || (c.divided && (v.divider_mm > 0.0) != *c.divided) || (c.lit && v.lit != *c.lit) || (c.caught_up && (std::fabs(v.read_lag_k) < 0.05) != *c.caught_up) || (c.burst && v.burst != *c.burst) || (c.slot && v.slot != *c.slot)) {
+	if ((c.submitted && v.submitted != *c.submitted) || (c.stirred && v.stirred != *c.stirred) || (c.spinning && v.spin.turning != *c.spinning) || (c.turning && (v.stirred || v.swirl_j > 0.0) != *c.turning) || (c.shaken && (v.shaken_w_kg > 0.0) != *c.shaken) || (c.cloudy && v.drops.has_value() != *c.cloudy) || (c.divided && (v.divider_mm > 0.0) != *c.divided) || (c.lit && v.lit != *c.lit) || (c.caught_up && (std::fabs(v.read_lag_k) < 0.05) != *c.caught_up) || (c.burst && v.burst != *c.burst) || (c.slot && v.slot != *c.slot)) {
 		return false;
 	}
 	if ((c.valve_at_least && !(v.valve >= *c.valve_at_least)) || (c.valve_at_most && !(v.valve <= *c.valve_at_most))) {

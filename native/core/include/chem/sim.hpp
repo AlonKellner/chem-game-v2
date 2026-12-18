@@ -1,5 +1,6 @@
 #pragma once
 
+#include "chem/emulsion.hpp"
 #include "chem/equilibrium.hpp"
 #include "chem/thermo.hpp"
 #include "chem/error.hpp"
@@ -655,6 +656,7 @@ private:
 	bool close_nested(closure::Closing &group, const std::vector<size_t> &free, size_t k) const;
 	bool evaluate(closure::Closing &group, bool record) const;
 	void drain_liquids();
+	void held_up(CellId layer, std::span<const SpeciesAmount> amounts, double m3); // (Stage 569) a shut vessel's liquid leaving: what its fall does against the vessel's pressure
 	void exchange_gases();
 	template <typename Rate>
 	std::vector<double> burned_in(const Edge &e, const CellState &a, const CellState &b, double na, double nb, const Rate &rate_of) const; // (Stage 507) // (Stage 50) each gas down its mole fraction along an edge that exchanges it
@@ -925,5 +927,14 @@ private:
 	mutable uint64_t reach_rounds_ = 0;
 	uint64_t equalized_ = 0, gaps_measured_ = 0;
 };
+
+// (Stage 560, GAME_SPEC §6 "Drops") A cell's liquid as the two that do not mix, the lighter and the denser, and what the laws
+// of their drops ask of them in a field. False where it stands as another number of liquids, or they weigh the same.
+struct DropsIn {
+	emulsion::Pair pair;
+	double light_m3 = 0.0, dense_m3 = 0.0;
+	CellState light, dense;
+};
+bool drops_in(const SpeciesTable &table, const CellState &cell, double kelvin, double field, DropsIn &out);
 
 } // namespace chem

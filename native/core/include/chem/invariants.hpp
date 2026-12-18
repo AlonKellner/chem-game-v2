@@ -202,6 +202,9 @@ Violations check_SD1(const SpeciesTable &table, const World &world, CellId top, 
 // (Stage 444) SD2: a layer's profile is aged from its column's last mixing, never from the future: each column's top was
 // last mixed no later than the step's end (StepTrace::ticks), and as it ends where the step stirred it or poured into it
 Violations check_SD2(const SpeciesTable &table, const StepTrace &trace);
+// (Stage 560) EM1: a column's drops are drops, on its top alone: a size over nought and under a metre, a share of their layer
+// between nought and the whole, packed no smaller than they were made; none with its parting held ideal (Ideal::Parting)
+Violations check_EM1(const SpeciesTable &table, const StepTrace &trace);
 // (Stage 474) SD3: a profile's field is of its past: each column's top's field moved last (field_since), and its held field
 // was left (held_ticks), no later than the step's end; a held field is above nought, its age at least nought. It fires on a
 // field moved in the future and on a held field's age under nought

@@ -208,14 +208,15 @@ auto Ui::Impl::rising(int index) const -> float {
 	if (v.place != "bench") {
 		return 0.0f;
 	}
+	const float shaken = index != drag ? shake_offset(index) : 0.0f; // (Stage 560: S, with it chosen where it stands)
 	const float whole = stand_px(STAND + OVER_BURNER) - stand_px();
 	for (const auto &[key, s] : supports) {
 		if (!s.stand && s.holds == v.id && s.foot.x == foot(v).x && s.foot.y == foot(v).y) {
 			const float share = static_cast<float>(s.share(clock));
-			return s.wanted ? (1.0f - share) * whole : -share * whole;
+			return shaken + (s.wanted ? (1.0f - share) * whole : -share * whole);
 		}
 	}
-	return 0.0f;
+	return shaken;
 }
 
 auto Ui::Impl::mouth_px(int index) const -> float {
@@ -313,7 +314,7 @@ auto Ui::Impl::item_at(float x, float y, int except, bool on_bench, bool in_fron
 
 auto Ui::Impl::valve_rect(int index, Rect &r) const -> bool {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
-	const bool cap = v.kind == "vessel" && ((v.inverted && v.pours_into >= 0) || (has_outlet(v) && v.glassware == "burette"));
+	const bool cap = v.kind == "vessel" && ((v.inverted && v.pours_into >= 0) || (has_outlet(v) && glass_of(v)->stopcock()));
 	if (index != selected || v.spirit || (v.kind != "burner" && !slider_kind(v.kind) && !cap) || (v.place != "bench" && v.place != "under" && !cap) || draft.edit != Draft::None) {
 		return false;
 	}
@@ -1446,7 +1447,7 @@ auto Ui::Impl::drawn(int index) const -> Rect {
 			return Rect{ px - (px - r.x) * size, py - (py - r.y) * size, w * size, h * size };
 		}
 		r.x = px - grab_x;
-		r.y = py - grab_y;
+		r.y = py - grab_y + shake_offset(index); // (Stage 560)
 		float lx = 0, ly = 0, tx = 0, ty = 0;
 		if (pouring && pour_over >= 0 && eased > 0.0 && lip_in(index, pour_side, lx, ly, tx, ty)) {
 			// to where its tip is over the middle of the other's mouth, a little above it (Stage 172: its stream, which

@@ -41,8 +41,12 @@ namespace optics_layout {
 // (Stage 485, GAME_SPEC §11 What floats) Its sixteenth and seventeenth vec4s (SLABS_LIE): the slabs of solids that lie in
 // its liquid off its floor (a cream under its surface, beads on a boundary between its liquids), SLABS_MOST at most, each
 // from a level to a level (cm along up, as the liquid's level; the two alike: none), from the lowest.
-inline constexpr int SHAPE_BLOCK = 17;
-inline constexpr int STRATA_LIE = 40, STRATA_SETS = 44, SURFACE_LIE = 48, SLABS_LIE = 60, SLABS_MOST = 4;
+// (Stage 568, GAME_SPEC §12.3 "What is held up, drawn where it was") Its eighteenth (TINTS_LIE): where its colour alone changed with its
+// content, which moves no ray (what it holds up by height): a bit a cell of TINT_CELL rows of the screen from TINT_FROM over
+// its top, 24 a number, the first and the last cell all beyond.
+inline constexpr int SHAPE_BLOCK = 18;
+inline constexpr int STRATA_LIE = 40, STRATA_SETS = 44, SURFACE_LIE = 48, SLABS_LIE = 60, SLABS_MOST = 4, TINTS_LIE = 68;
+inline constexpr double TINT_CELL = 12.0, TINT_FROM = 24.0;
 // (Stage 83) the head's 39th and 40th numbers (its tenth vec4's z and w): the body's depth (pixels away from the eye
 // from its layer's plane), and the body it stands in, its index and one more; on a body that stands in none, how many
 // stand in it, the bodies after it (three at most), and eight more if its group holds a mirror, negated: -(n + 8 m)
@@ -95,7 +99,7 @@ inline constexpr int BUBBLES_DRAWN = 9, GAS_DRAWN = 10;
 // radius (cm) and fall (cm/s), drawn as its haze is (its solids' extinction then not MORE's x but its bubbles'); and 1
 // where its held-up solids are drawn by height (its set's BANDS_ROW from HELD_AT: HELD_SAMPLES from its floor to its
 // level, each a share of MORE's x there, their mean one), 0 where they are mixed through. 0 for any other body.
-inline constexpr int FLOCS_DRAWN = 11;
+inline constexpr int FLOCS_DRAWN = 11; // (Stage 560: or a liquid's drops, z below 0: rising)
 // (Stage 314, GAME_SPEC §12.5 "A flame moves") A flame's field's Cone: FLAME_CYCLE (BUBBLES_DRAWN's x, y, z) its flame's
 // first body (the one a pixel's cache names for all of them), how fast it puffs (Hz), and 0; FLAME_WEIGHTS (GAS_DRAWN)
 // each channel's light a unit of its column (its luminance: inner, mantle, soot, hot), what its cache's ratio weighs by;
@@ -197,7 +201,11 @@ inline constexpr int BAND_STRIDE = 8, BAND_INDEX_RUNS = 6;
 inline constexpr int MAX_BANDS = 41; // (1 + 8 a band in a row of 401, under HELD_AT: a column holds 32 layers)
 // (Stage 316) a vessel's held-up solids by height, in its own set's BANDS_ROW (vec4 11's w), before its last place, a split's
 inline constexpr int HELD_AT = 336, HELD_SAMPLES = 64;
-static_assert(1 + BAND_STRIDE * MAX_BANDS <= HELD_AT && HELD_AT + HELD_SAMPLES < ROW);
+// (Stage 568, GAME_SPEC §12.3 "What is held up, drawn where it was") Just before them, the row its samples stand from (pixels
+// down the screen: its floor's; FLOCS_DRAWN's w the samples a row from there up): they stay where they are while its level moves. 0:
+// they reach from its floor to its level.
+inline constexpr int HELD_FLOOR = HELD_AT - 1;
+static_assert(1 + BAND_STRIDE * MAX_BANDS <= HELD_FLOOR && HELD_AT + HELD_SAMPLES < ROW);
 // (Stage 476, GAME_SPEC §11 A sediment's strata coloured) a vessel's strata's table, in its own set's TEMPS_ROW after its
 // contents' temperatures: how many parts its sediment is drawn in (0: one, its own set's colour; its level's bands and
 // then its pile), the first of the sets their colours take, each band's top in its lie's frame (cm, as SHAPE_BLOCK's
@@ -1210,6 +1218,8 @@ std::string check_O42(const OpticsFrames &frames, int64_t kept_before, int64_t m
 // colour, in what it does to the cube root of the light (a 200th: 0.2 of L*, some 0.4 on the eye metric, where 8 is visible
 // and under 1 the same picture); a liquid's surface, in pixels.
 inline constexpr double OPTICS_COLOUR_HELD = 1.0 / 200.0, OPTICS_SURFACE_HELD_PX = 1.0 / 16.0;
+// (Stage 568, GAME_SPEC §12.3 "A vortex that creeps") and a stirred liquid's, in pixels
+inline constexpr double OPTICS_VORTEX_HELD_PX = 1.0 / 4.0;
 // (Stage 537) and a liquid's index, in how far a ray through it would land elsewhere, pixels
 inline constexpr double OPTICS_BENT_HELD_PX = 1.0 / 4.0;
 // (Stage 564, GAME_SPEC §12.3 "A slight move of the rays") A move of it up to the first of these is taken up by the tiles of
@@ -1219,7 +1229,7 @@ inline constexpr double OPTICS_BENT_TURN_PX = 1.0, OPTICS_BENT_A_FRAME = 8192.0,
 // O43, what is drawn held is near what is there (GAME_SPEC §18, Stage 496): a scene composed again and again with its
 // colours and surfaces held (`drawn`), and one composed afresh from the same room and bodies (`there`): every body's sets
 // within OPTICS_COLOUR_HELD, its liquid's index within OPTICS_BENT_HELD_PX (while a slight move of one is being taken up, OPTICS_BENT_TURN_PX, Stage
-// 564), its surface within OPTICS_SURFACE_HELD_PX. "" when it holds.
+// 564), its surface within OPTICS_SURFACE_HELD_PX (a stirred one's OPTICS_VORTEX_HELD_PX). "" when it holds.
 std::string check_O43(const OpticsScene &drawn, const OpticsScene &there);
 // O49, a slight move of the rays is taken up once by each tile, in its turn (GAME_SPEC §18, Stage 564): between two scenes
 // in which only liquids' indices moved, each by less than OPTICS_BENT_TURN_PX, every `step`-th pixel of the screen is told

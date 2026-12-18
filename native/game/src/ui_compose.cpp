@@ -673,9 +673,11 @@ auto Ui::Impl::compose() -> void {
 			if (const glass::Vessel *g = glass_of(v); g != nullptr && (g->outlet || g->mark) && !body.flipped && body.angle == 0.0f) {
 				// (Stage 52) a burette's stopcock, a key across it; a mark etched round its neck, at its true volume
 				const float px_cm = r.h / static_cast<float>(g->height);
-				if (v.glassware == "burette") {
-					const float y = r.y + r.h - static_cast<float>(0.1 + 0.075 * g->height) * px_cm;
-					thing(who, "stopcock", OpticsBody::Slab, Rect{ r.cx() - 2.5f * r.w, y - 3.0f * ks, 5.0f * r.w, 6.0f * ks }, 2.0f * ks, "cap_plastic", nullptr, in_hand);
+				if (g->stopcock()) {
+					// (Stage 569: a separating funnel's under its floor, its key as long as a burette's)
+					const float y = r.y + r.h - static_cast<float>(g->tap > 0.0 ? 0.5 * (g->stem + g->tap) : 0.1 + 0.075 * g->height) * px_cm;
+					const float key = g->tap > 0.0 ? 6.5f * px_cm : 5.0f * r.w;
+					thing(who, "stopcock", OpticsBody::Slab, Rect{ r.cx() - 0.5f * key, y - 3.0f * ks, key, 6.0f * ks }, 2.0f * ks, "cap_plastic", nullptr, in_hand);
 				}
 			}
 			// (Stage 345, 425) strokes in a vessel's own frame (cm) where the screen puts them, as it stands, is carried or is
@@ -924,8 +926,10 @@ auto Ui::Impl::compose() -> void {
 			part_bodies(who, v.kind, r, ks, ringing, lit, left, sends_out ? &port : nullptr, senses_in ? &sense : nullptr, in_hand);
 		}
 	};
+	// (Stage 560) a stopper in the mouth of what the pointer holds is drawn with it, after it: the glass came over it
+	const auto stops_held = [&](int i) { return drag >= 0 && view.items[static_cast<size_t>(i)].kind == "stopper" && view.items[static_cast<size_t>(i)].place == "on" && view.items[static_cast<size_t>(i)].on == drag; };
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
-		if (i != drag && !hidden(i)) {
+		if (i != drag && !hidden(i) && !stops_held(i)) {
 			// (Stage 61) a supply's box: its picture, captured ahead, shown by a screen of the box's size; drawn by the
 			// pass only until it has one (and while its own is being captured)
 			// (Stage 61) a supply's box with its picture: painted by the screen under the pass (paint), no body of it
@@ -1003,6 +1007,11 @@ auto Ui::Impl::compose() -> void {
 	if (drag >= 0) {
 		const size_t first = bodies.size();
 		add(drag, drawn(drag), moved || carrying);
+		for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
+			if (i != drag && !hidden(i) && stops_held(i)) {
+				add(i, drawn(i), moved || carrying);
+			}
+		}
 		for (size_t k = first; k < bodies.size(); ++k) {
 			bodies[k].carried = moved || carrying;
 			bodies[k].depth += bodies[k].layer == 1 ? behind_hand(drag) : 0.0f;

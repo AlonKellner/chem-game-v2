@@ -978,6 +978,7 @@ ISO 1042-1981 and ISO 4788:2005), 2026-11-25. Class A throughout.
 | Bulb pipettes, 5 / 10 mL (Stage 85) | ±0.015 / ±0.020 mL | at most 410 / 450 mm (395 / 435); bulb at most 12 / 16 mm (12 / 15); delivery tube 6.5 ± 1 mm, at least 145 / 160 mm (150 / 165); inside at the mark at most 4 / 4.5 mm (3.5 / 4.0); wall at least 1.0 mm; the mark at least 100 mm under the top; delivery 15–30 / 15–40 s (22 / 27) | ISO 648-1977 Tables 1–4 (the same iTeh preview, read again 2026-11-28: printed pages 2–4). The 1 and 2 mL rows (±0.008 / ±0.010 mL) are not made: in one wall throughout, a delivery tube 5 mm across holds more than 1 mL |
 | Volumetric flask, 100 / 250 mL | ±0.10 / ±0.15 mL | neck inside at the mark 12–14 / 14–17 mm (13 / 15.5); height 170 / 220 mm; bulb about 60 / 80 mm; base 40 / 55 mm; the mark in the neck's lower two thirds | ISO 1042-1981 Tables 1–3 |
 | Measuring cylinder, 10 / 25 / 100 mL | ±0.1 / ±0.25 / ±0.5 mL | subdivisions 0.2 / 0.5 / 1 mL; at most 140 / 170 / 260 mm; the top at least 20 / 25 / 35 mm over the highest line (22 / 27 / 37); 100 mL outside 29 mm (DURAN) | ISO 4788:2005 Table 1 |
+| Separating funnel, 250 mL (Stage 569) | none (not graduated) | body 76 mm across (approx.); 311 mm tall with its stopper (approx.; 285 without, a design); a No. 4 straight-bore PTFE stopcock (4 mm, its number's); a No. 22 stopper. The stem (60 mm, 9.5 mm across), the wall (1.8 mm) and the neck's inside (22 mm) are designs. Confidence: the body's width and the height are the maker's; the shape is a cone tangent to a sphere | Corning PYREX 6402-250, its catalogue's page, read 2026-12-17 |
 
 Derived, not given: a burette's and a cylinder's bore (the nominal volume over the scale's length, in the
 standard's outside diameter); a flask's bulb radius (the one that puts the nominal volume a third up the neck:
@@ -4543,3 +4544,59 @@ The game's are up to 0.001 over the mean of the two to 30 %. The rule is itself 
 
 **Gated** (`native/tests/game/test_spun_solution.cpp`): the six densities within 0.5 kg/m³, the eight indices within 0.0007, the
 diffusion within 1.5 % of its three most dilute, ethanol and water's thirteen indices.
+
+## Drops of one liquid in another (Stage 560)
+
+GAME_SPEC §6 "Drops"; `docs/TDD_560_DROPS_THAT_PART.md`. Read 2026-12-17.
+
+**The tension between two liquids** is F. M. Fowkes' law (Ind. Eng. Chem. 56, 40, 1964), σ₁₂ = σ₁ + σ₂ − 2 √(σ₁ᵈ σ₂ᵈ). The
+paper was not read: the law and water's dispersion part, **21.8 mN/m**, are as US patent 10,233,334 quotes them from it. Held
+to a paper it was not made from, alkanes over water (Fluid Phase Equilib. 2014, doi 10.1016/j.fluid.2014.06.018, NIST's ThermoML
+file), mN/m:
+
+| | hexane | heptane | octane | nonane |
+|---|---|---|---|---|
+| measured | 50.0 (25 °C), 47.9 (49 °C) | 50.6 (25 °C), 48.4 (51.5 °C) | 50.5 (39.5 °C), 48.0 (60 °C) | 50.9 (30 °C), 48.4 (60.5 °C) |
+| the law | within 1 at 25 °C, within 4 of all sixteen | | | |
+
+Cyclohexane comes to 51 at 20 °C (a compilation, DTIC AD0646869, has 51.0; a pendant drop at 25 °C 47.9 ± 1.3, Energy Fuels 40,
+14347) and dodecane to 51. **Medium confidence** (5 %). **Mercury's** part, **244 mN/m**, is calibrated to 415 mN/m against
+water at 20 °C (R. Heyrovska, J. Electrochem. Soc. 163, H639, 2016, CC BY, which cites another for it). **Low confidence**;
+mercury parts from water at once whatever it is.
+
+**The size of drops.** J. O. Hinze 1955, d = C (σ/ρ_c)^(3/5) ε^(−2/5), **C = 0.725**, as Yi, Toschi and Sun give it (J. Fluid Mech.
+912, A13, 2021; arXiv 2011.00963), who take it for the mean drop. With ε as the stirrer's speed cubed, d goes as its −1.2 power:
+Leleu's cell (below) has 0.82, 0.77 and 0.81 of the size at 800 a minute as at 650, the law 0.78. **Medium confidence.**
+
+**How drops rise and merge.** N. Evripidou et al., *Chem. Eng. Sci.* 284, 119504 (2024), CC BY, its equations 2, 5 to 8 and A1 to
+A11: Pilhofer and Mewes' speed of a swarm, with Ishii and Zuber's single drop, and M. Henschke, L. H. Schlieper and A. Pfennig's
+coalescence times (Chem. Eng. J. 85, 369, 2002), Hamaker's coefficient 1e-20 N m, 0.9 of the packing at the boundary drops. Two
+parameters are each system's own, measured: C_h and r_V*.
+
+**What they are fitted to.** S. A. K. Jeelani and S. Hartland 1998, 25 % decane in paraffin oil (837.3 kg/m³, 1.26 mPa s) in water
+(996 kg/m³, 1 mPa s), 52.4 mN/m, a settler 25 mm wide, as Mousavi et al. give them (*Chem. Eng. Sci.* 300, 120558, 2024, CC BY:
+its table 1; the times and speeds read here off the points of its figure 8a, to some 5 %):
+
+| Run | height, m | drops, µm | their share | fronts meet, s | the model, s | lower front, mm/s | the model |
+|---|---|---|---|---|---|---|---|
+| I | 0.457 | 847 | 0.3 | 100 | 108 | | |
+| II | 0.686 | 847 | 0.3 | 140 | 140 | | |
+| III | 0.915 | 847 | 0.3 | 185 | 170 | 8.0 | 8.6 |
+| IV | 0.915 | 847 | 0.4 | 245 | 210 | 4.7 | 5.8 |
+| V | 0.915 | 680 | 0.5 | 275 | 272 | 1.9 | 2.3 |
+| VI | 0.915 | 710 | 0.6 | 305 | 348 | 1.55 | 1.2 |
+
+**C_h = 0.65, r_V* = 0.013** (calibrated): the times within 10 % (root mean square), the fronts 20 %. **Medium confidence** for an
+alkane and water, the pairs here.
+
+**Another system, not fitted.** D. Leleu's thesis (Université de Liège, 2025, orbi.uliege.be/handle/2268/333687): hexane in water
+and ethylene glycol (Δρ 393 to 395 kg/m³, 3.0 to 3.3 mPa s, 22 mN/m), drops of 265 to 391 µm, a cell 18.5 cm deep, clear in 68,
+72, 73, 71, 98 and 98 s. The model at r_V* = 0.013 is slow by about three; at 0.03 it is within 35 %: r_V* is a system's own, and a pair
+of liquids with a soap or an alcohol would want its own. Its shaken bottles (paraffin oil, 420 a minute) are dispersed from some
+5 s on and take the same time to part past 15 s, its stirred cell (0.8 L) the same: an e-fold every **60** turns of an eddy as wide as
+the liquid, 12 s in that cell at 1 W/kg and 4 s in 100 mL shaken at 10 W/kg (calibrated). **Low confidence.**
+
+**A shake.** A. Deicke and R. Süverkrüp, *Eur. J. Pharm. Biopharm.* 48, 225 (1999), 79 people shaking a bottle of 5 or 100 mL: peak
+accelerations of 20 to 80 m/s² (its abstract as ScienceDirect shows it; the paper was not read). The key's shake is 4 a second,
+6.3 cm each way: 40 m/s², 1.6 m/s, 10 W/kg (design, inside it).
+

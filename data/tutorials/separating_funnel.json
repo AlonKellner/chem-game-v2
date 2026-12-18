@@ -1,0 +1,476 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §6 Drops, §13 An outlet; Stage 569, T-SEP-13; docs/CURRICULUM.md) on data/benches/separating_funnel.json: cyclohexane and a blue solution shaken in a separating funnel, left to clear, run off one after the other and weighed.",
+	"title": "Experiment: run off and weighed",
+	"bench": "../benches/separating_funnel.json",
+	"steps": [
+		{
+			"part": "Predict",
+			"title": "Your guess",
+			"text": "You will shake 25 mL of cyclohexane with 50 mL of a blue solution, then part them again. What percent of the cyclohexane, by mass, will you get back? Type your guess, then click \"predict\".",
+			"why": "Every transfer loses a little: to the glass, to the air, to the other liquid.",
+			"checks": [
+				{
+					"text": "a prediction made",
+					"when": {
+						"predicted": 1
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "predict:0"
+				},
+				{
+					"type": "95"
+				},
+				{
+					"click": "predict:make"
+				}
+			]
+		},
+		{
+			"part": "Two liquids",
+			"title": "The blue solution in",
+			"text": "Drag the blue solution onto the funnel, set the slider to all of it, and pour. The funnel's tap is shut.",
+			"checks": [
+				{
+					"text": "the blue solution in the funnel",
+					"when": {
+						"item": "funnel",
+						"species": "water",
+						"above_g": 45
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:blue",
+						"item:funnel"
+					]
+				},
+				{
+					"click": "panel:slider@1"
+				},
+				{
+					"click": "panel:pour"
+				}
+			]
+		},
+		{
+			"title": "The oil on it",
+			"text": "Drag the cyclohexane onto the funnel and pour all of it.",
+			"why": "Cyclohexane weighs 0.78 g/mL and the blue solution 1.03: it stays on top.",
+			"checks": [
+				{
+					"text": "the cyclohexane in the funnel",
+					"when": {
+						"item": "funnel",
+						"species": "cyclohexane",
+						"above_g": 18
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:oil",
+						"item:funnel"
+					]
+				},
+				{
+					"click": "panel:slider@1"
+				},
+				{
+					"click": "panel:pour"
+				}
+			]
+		},
+		{
+			"title": "Stopper it",
+			"text": "Drag the stopper onto the funnel.",
+			"checks": [
+				{
+					"text": "the stopper is in",
+					"when": {
+						"item": "stopper",
+						"on": "funnel"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:stopper",
+						"item:funnel"
+					]
+				}
+			]
+		},
+		{
+			"part": "Shake and wait",
+			"title": "Shake it",
+			"text": "Click the funnel to pick it up, and move it quickly up and down for some five seconds. (Or right-click it and press S: a second of shaking each time.)",
+			"why": "Chemists shake two liquids so that what one has dissolved can pass to the other. It needs a large surface between them.",
+			"checks": [
+				{
+					"text": "shaken",
+					"when": {
+						"item": "funnel",
+						"shaken": true
+					}
+				},
+				{
+					"text": "cloudy, with drops under 1.5 mm",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "funnel",
+							"what": "drops_mm"
+						},
+						"compare": "below",
+						"value": 1.5
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:funnel"
+				},
+				{
+					"type": "ssssss"
+				}
+			]
+		},
+		{
+			"title": "Let it clear",
+			"text": "Click to put the funnel down, and wait until there are two clear liquids.",
+			"checks": [
+				{
+					"text": "it stands still",
+					"wait": true,
+					"when": {
+						"item": "funnel",
+						"shaken": false,
+						"place": "bench"
+					}
+				},
+				{
+					"text": "two clear liquids",
+					"wait": true,
+					"when": {
+						"item": "funnel",
+						"cloudy": false
+					}
+				}
+			]
+		},
+		{
+			"part": "Run it off",
+			"title": "Over flask A",
+			"text": "Pick up the funnel and click flask A: its stem stands in the flask's neck.",
+			"checks": [
+				{
+					"text": "the funnel over flask A",
+					"when": {
+						"item": "funnel",
+						"on": "flask_a"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:funnel",
+						"item:flask_a"
+					]
+				}
+			]
+		},
+		{
+			"title": "The stopper out",
+			"text": "Pick up the stopper and click a free square.",
+			"why": "Shut, the funnel would run for a moment and stop: as liquid leaves, the air over it thins until the room's pressure holds the rest up.",
+			"checks": [
+				{
+					"text": "the funnel open",
+					"when": {
+						"not": {
+							"item": "stopper",
+							"on": "funnel"
+						}
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:stopper",
+						"square:21,27"
+					]
+				}
+			]
+		},
+		{
+			"title": "Open the tap",
+			"text": "Right-click the funnel and drag its tap at least half open. The blue solution runs out first: it is the heavier.",
+			"checks": [
+				{
+					"text": "the tap open",
+					"when": {
+						"quantity": {
+							"item": "funnel",
+							"what": "tap"
+						},
+						"compare": "above",
+						"value": 49.5
+					}
+				},
+				{
+					"text": "under 10 mL of the blue left",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "funnel",
+							"what": "boundary_ml"
+						},
+						"compare": "below",
+						"value": 10
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:funnel"
+				},
+				{
+					"click": "cap:funnel@0.5"
+				}
+			]
+		},
+		{
+			"title": "Slowly now",
+			"text": "Drag the tap nearly shut, to 5 % or less.",
+			"checks": [
+				{
+					"text": "the tap a little open",
+					"when": {
+						"quantity": {
+							"item": "funnel",
+							"what": "tap"
+						},
+						"compare": "between",
+						"values": [
+							1,
+							5.5
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "cap:funnel@0.05"
+				}
+			]
+		},
+		{
+			"title": "Watch the line",
+			"text": "The line between the two liquids comes down to the tap. Be ready.",
+			"checks": [
+				{
+					"text": "the line at the tap",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "funnel",
+							"what": "boundary_ml"
+						},
+						"compare": "below",
+						"value": 0.15
+					}
+				}
+			]
+		},
+		{
+			"title": "Shut it",
+			"text": "Drag the tap shut as the last of the blue leaves.",
+			"why": "Stop early and some solution stays with the oil; stop late and oil runs into the solution.",
+			"checks": [
+				{
+					"text": "the tap shut",
+					"when": {
+						"quantity": {
+							"item": "funnel",
+							"what": "tap"
+						},
+						"compare": "below",
+						"value": 1
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "cap:funnel@0"
+				}
+			]
+		},
+		{
+			"title": "Over flask B",
+			"text": "Pick up the funnel and click flask B, then open the tap wide.",
+			"checks": [
+				{
+					"text": "the funnel over flask B",
+					"when": {
+						"item": "funnel",
+						"on": "flask_b"
+					}
+				},
+				{
+					"text": "the tap open",
+					"when": {
+						"quantity": {
+							"item": "funnel",
+							"what": "tap"
+						},
+						"compare": "above",
+						"value": 99.5
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:funnel",
+						"item:flask_b"
+					]
+				},
+				{
+					"click": "item:funnel"
+				},
+				{
+					"click": "cap:funnel@1"
+				}
+			]
+		},
+		{
+			"title": "Until it is empty",
+			"text": "Wait while the cyclohexane runs out.",
+			"checks": [
+				{
+					"text": "the funnel empty",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "funnel",
+							"what": "condensed_ml"
+						},
+						"compare": "below",
+						"value": 0.3
+					}
+				}
+			]
+		},
+		{
+			"part": "Weigh both",
+			"title": "Flask A",
+			"text": "Pick up flask A and click the balance. Right-click the balance and click \"+ mass\".",
+			"checks": [
+				{
+					"text": "flask A on the balance",
+					"when": {
+						"item": "scale",
+						"under": "flask_a"
+					}
+				},
+				{
+					"text": "its mass recorded",
+					"when": {
+						"item": "scale",
+						"recorded": "reads_g"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:flask_a",
+						"item:scale"
+					]
+				},
+				{
+					"click": "item:scale"
+				},
+				{
+					"click": "record:scale:reads_g"
+				}
+			]
+		},
+		{
+			"title": "Flask B",
+			"text": "Put flask A back on the bench and the funnel beside it. Then weigh flask B the same way.",
+			"checks": [
+				{
+					"text": "flask B on the balance",
+					"when": {
+						"item": "scale",
+						"under": "flask_b"
+					}
+				},
+				{
+					"text": "its mass recorded",
+					"when": {
+						"item": "scale",
+						"recorded": "reads_g",
+						"recorded_count": 2
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:flask_a",
+						"square:41,21"
+					]
+				},
+				{
+					"drag": [
+						"item:funnel",
+						"square:17,19"
+					]
+				},
+				{
+					"drag": [
+						"item:flask_b",
+						"item:scale"
+					]
+				},
+				{
+					"click": "item:scale"
+				},
+				{
+					"click": "record:scale:reads_g"
+				}
+			]
+		}
+	],
+	"report": [
+		{
+			"label": "the cyclohexane you got back",
+			"unit": "%",
+			"truth": "100 * flask_b.cyclohexane.g / 19.5",
+			"answer": "100 * (last(scale.reads_g) - 120.00) / 19.5",
+			"tolerance": 1.5,
+			"predict": true,
+			"why": "Flask B's mass less the empty flask's 120.00 g, over the 19.5 g you poured in."
+		},
+		{
+			"label": "the blue solution you got back",
+			"unit": "%",
+			"truth": "100 * (flask_a.water.g + 159.6 * flask_a.copper_sulfate_aq.mol) / 51.6",
+			"answer": "100 * (first(scale.reads_g) - 120.00) / 51.6",
+			"tolerance": 1.5,
+			"why": "Flask A's mass less 120.00 g, over the 51.6 g that went in: 50.0 g of water and 1.6 g of copper sulfate."
+		}
+	]
+}

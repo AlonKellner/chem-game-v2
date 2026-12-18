@@ -52,7 +52,7 @@ TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12),
 	afresh.share(false);
 	float flask_x = 0.0f, flask_y = 0.0f;
 	bool placed = false;
-	int64_t held_most = 0, rays_kept = 0, rays_afresh = 0, differing = 0, over_one = 0, rays_block = 0, rays_block_own = 0, block_differing = 0, block_samples = 0, block_apart = 0;
+	int64_t held_most = 0, rays_kept = 0, rays_afresh = 0, differing = 0, over_one = 0, rays_block = 0, rays_block_own = 0, block_differing = 0, block_samples = 0, block_apart = 0, young = 0, samples = 0;
 	double worst = 0.0, worst_even = 0.0;
 	std::unique_ptr<lab::OpticsFrames> shared, own;
 	int frames = 0;
@@ -103,15 +103,23 @@ TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12),
 		for (int y = STEP / 2; y < 1080; y += STEP) {
 			for (int x = STEP / 2; x < 1920; x += STEP) {
 				double a[3], b[3];
+				++samples;
 				kept.colour(scene, x, y, a);
 				afresh.colour(scene, x, y, b);
 				differing += a[0] != b[0] || a[1] != b[1] || a[2] != b[2] ? 1 : 0;
 				const double eye = eye_between(a, b);
 				over_one += eye > 1.0 ? 1 : 0;
-				worst = std::max(worst, eye);
 				double h1[4], p1[4], a1[4], h2[4], p2[4], a2[4];
 				kept.state(x, y, h1, p1, a1);
 				afresh.state(x, y, h2, p2, a2);
+				// (Stage 568) a pixel whose rays part goes on where none of them passes what changed, with the points it had, where
+				// one with none kept starts again: its first few batches are noise over the same estimate, bit for bit (98 points
+				// against 8: 15.6). Counted apart
+				if (std::min(h1[3], h2[3]) < 32.0 && h1[3] != h2[3] && p1[0] == p2[0] && p1[1] == p2[1] && p1[2] == p2[2]) {
+					++young;
+					continue;
+				}
+				worst = std::max(worst, eye);
 				// (both settled: SETTLED_POINTS. Stage 518: no longer those young with as many points in both: one whose beam stood
 				// while a vessel was carried by took its points in other frames than one traced again at every move, so two draws
 				// of a dozen points over one estimate, bit for bit the same: 4.2 at the most, behind the stirred flask)
@@ -131,7 +139,8 @@ TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12),
 	// corrections found under what an eye sees: TDD 401 §3): there the pixel's points are those it had, not fresh ones.
 	// The noise between two histories of one estimate, far from visible (on Linux: 368 samples not the same bits, 54 over
 	// 1, the worst 1.9; the same bits before)
-	MESSAGE("the picture kept and with none kept: " << differing << " samples not the same bits, " << over_one << " over 1 on the eye metric, the worst " << worst << ", of those settled in both " << worst_even);
+	MESSAGE("the picture kept and with none kept: " << differing << " samples not the same bits, " << over_one << " over 1 on the eye metric, the worst " << worst << ", of those settled in both " << worst_even << "; " << young << " of one estimate, one of them begun again, left out");
+	CHECK(young * 100 < samples);
 	CHECK(worst_even < 0.5 * lab::EYE_VISIBLE);
 	// (Stage 494) a young pixel whose first batch came a turn earlier in one than in the other (the budget's turns follow
 	// what all ask, and the two ask apart): four points against none over one estimate, bit for bit the same (on main's

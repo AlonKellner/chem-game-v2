@@ -67,6 +67,7 @@ const Command COMMANDS[] = {
 	{ "light", &Lab::Impl::cmd_light, 0 },
 	{ "snuff", &Lab::Impl::cmd_light, 0 },
 	{ "stir", &Lab::Impl::cmd_stir, 0 },
+	{ "shake", &Lab::Impl::cmd_shake, 0 }, // (Stage 560)
 	{ "divider", &Lab::Impl::cmd_divider, 0 },
 	{ "hold", &Lab::Impl::cmd_hold, 0 },
 	{ "invert", &Lab::Impl::cmd_hold, 0 },
@@ -1768,6 +1769,32 @@ bool Lab::Impl::cmd_stir(const json &c, std::string &why) {
 	return true;
 }
 
+// `shake` (Stage 560, GAME_SPEC §13 Shaken by hand): a hand moves a shut vessel up and down, `m_s` fast at its fastest and `per_s`
+// times a second, until `on` is false. Each stroke's motion is lost in the liquid at its two ends: per_s x m_s^2 W a kilogram
+bool Lab::Impl::cmd_shake(const json &c, std::string &why) {
+	int at = -1;
+	if (!item(c, "vessel", Kind::Vessel, at, why)) {
+		return false;
+	}
+	Item &x = items[static_cast<size_t>(at)];
+	if (thermometer_of(x) != nullptr) {
+		why = refuse("sealed_glass_nothing_shakes", "\"{id}\" is sealed glass: nothing in it to shake", { { "id", x.id } });
+		return false;
+	}
+	const bool on = c.value("on", true);
+	if (on && !shut(x)) {
+		why = refuse("shake_open", "\"{id}\" is open: shaken, it would spill; a stopper in its mouth first", { { "id", x.id } });
+		return false;
+	}
+	if (!on_bench(x, why) || !boundary(why)) {
+		return false;
+	}
+	const double m_s = number(c, "m_s", SHAKE_M_S), per_s = number(c, "per_s", SHAKE_PER_S);
+	x.shaken = on ? per_s * m_s * m_s : 0.0;
+	record(x.id, "shake", x.shaken, "player");
+	return true;
+}
+
 // `divider` (GAME_SPEC §13)
 bool Lab::Impl::cmd_divider(const json &c, std::string &why) {
 	// (Stage 112) a porous divider set down a vessel's middle, its two sides held apart; or lifted, they run together
@@ -2437,7 +2464,8 @@ bool Lab::Impl::cmd_attach(const json &c, std::string &why) {
 				why = refuse("mouth_taken", "the mouth of \"{id}\" is taken", { { "id", v.id } });
 				return false;
 			}
-			if (x.drains_to >= 0 || x.pours_into >= 0 || x.holds >= 0 || fixed_under(thing) >= 0) {
+			// (Stage 569: a stopper may be in its mouth: the pressure in it then holds its liquid up)
+			if (x.drains_to >= 0 || x.pours_into >= 0 || (x.holds >= 0 && items[static_cast<size_t>(x.holds)].kind != Kind::Stopper) || fixed_under(thing) >= 0) {
 				why = refuse("joined_something_take_off_first", "\"{id}\" is joined to something: take it off first", { { "id", x.id } });
 				return false;
 			}
@@ -2455,7 +2483,7 @@ bool Lab::Impl::cmd_attach(const json &c, std::string &why) {
 			x.drains_to = to;
 			v.holds = thing;
 			leave_balances(thing, was);
-			if (g->kind == "pipette" || g->kind == "filter_funnel" || g->kind == "filter_crucible") { // (no stopcock: it runs as it stands; Stage 85: a crucible on its suction flask)
+			if (!g->stopcock()) { // (no stopcock: it runs as it stands; Stage 85: a crucible on its suction flask)
 				x.cap = 1.0;
 				record(x.id, "cap", 1.0, "player");
 			}
