@@ -367,11 +367,11 @@ bool pairs_of(const SpeciesTable &table, const Mix &mix, Matrix &tau, Matrix &g,
 // (Stage 571) flash, kept for the last mixtures asked: a function of the table's pairs (tau, G and which split: the
 // liquids' species alone) and the composition. A probe of a cell's equilibria asks the same liquids again and again
 // (mercury under water, 30,305 flashes of 11,846 compositions in Torricelli's play); the bits are compared
-Flash flash_kept(const SpeciesTable &table, const Mix &mix, int n, const Matrix &tau, const Matrix &g, const std::array<std::array<bool, MAX_LIQUIDS>, MAX_LIQUIDS> &splits, const Row &x) {
+Flash flash_kept(const SpeciesTable &table, const Mix &mix, int n, const Matrix &tau, const Matrix &g, const std::array<std::array<bool, LIQUID_KINDS>, LIQUID_KINDS> &splits, const Row &x) {
 	struct Kept {
 		const SpeciesTable *table = nullptr;
 		int n = 0;
-		std::array<int32_t, MAX_LIQUIDS> species{};
+		std::array<int32_t, LIQUID_KINDS> species{};
 		Row x{};
 		Flash flash;
 	};
