@@ -8,7 +8,9 @@ landed (8b0445f4c).
 |---|---|---|
 | 573.1 | Why each is slow | Done (§1) |
 | 573.2 | Longer turns for those whose rows changed, tried | Dropped (§2) |
-| 573.3 | What next | The user's choice (§3) |
+| 573.3 | What next | The user's choice (§3): the slurry |
+| 573.4 | What the turning carries slows it | Built, on trial (§4) |
+| 573.5 | A creeping surface held looser, tried | No gain (§5) |
 
 ## 1. Why each is slow
 
@@ -67,3 +69,23 @@ rays' budget. Dropped.
 - **A record of the bodies a beam met**, so a change in one tube is not a change to every ray near it by row and column:
   it would spare the 15 to 25 % that pass by, not the rest.
 - **Fizz's bubbles** drawn in the screen pass at a cost that follows the screen, not what changes.
+
+## 4. What the turning carries slows it (the user's choice, 2026-12-18)
+
+GAME_SPEC §11: a stirred suspension spins down by its relative viscosity, `τ / η_s(φ)`, Boyer, Guazzelli and Pouliquen's
+(2011, `docs/DATA_SOURCES.md`), φ what it holds up and what floats on it over them and its liquid; jammed from φm 0.585.
+The freezing mixture is jammed while it is mostly ice (116 mL of solids to 32 of brine), and turns as its ice melts: its
+vortex 0.23 of its depth held at 2.4x (0.84 before), 0.43 at 6x and growing (0.86). A clear liquid turns as it did.
+
+It costs the picture more, not less: 16.6 ms at 6x where it was 15.0. Under its ceiling the turning grows each step as the
+ice melts, so its surface passes its quarter-pixel hold in 59 frames of 96, not 7; the rows traced again rose from 1,166
+to 2,636 of a sample's frame. Of those, the vortex's alone 1,716, each tube's ice front 410.
+
+## 5. A creeping surface held looser, tried
+
+A surface that creeps is traced again by every ray that crosses it each time it passes its hold: the pixels that see it
+times how often. Taking a move up in turns (Stage 564) spreads that work and does not cut it: the vortex and the tubes'
+ice front move a pixel in 5 to 7 frames, faster than 8,192 pixels a frame take up the 200,000 that see them. Held as
+loosely as a whole pixel (the vortex's quarter and a level's 16th, both to 1), 999 rows a sample's frame were still
+traced again, and the GPU took 14.6 ms at 6x. Dropped: the freezing mixture's close view is what most of its bath sees
+moving, and the only cut left is in which rays see it (a record of the bodies a beam met, §3).
