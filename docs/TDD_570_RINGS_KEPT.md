@@ -10,7 +10,7 @@ the GPU's half is found and left Open, for the next stage.
 | 570.2 | The processor's part, sampled in the game (§2) | Done |
 | 570.3 | A shape's rings cut once and kept (§3) | Built, timed |
 | 570.4 | The GPU's part: what a growing coat costs (§4) | Found, Open |
-| 570.5 | The user's look and sign-off | Awaiting |
+| 570.5 | The user's look and sign-off | Signed off (2026-12-18) |
 
 ## 1. Stage 441
 
