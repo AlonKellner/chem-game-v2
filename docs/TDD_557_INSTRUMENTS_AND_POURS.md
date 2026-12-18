@@ -19,7 +19,13 @@ its level is seen to rise. The walk (Stage 526) has no thread, so for it the who
 
 ## 2. What was made
 
-- **An instrument goes to its place** over 0.15 s as what it holds changes, by Stage 547's way from the hand to the bench.
+- **An instrument stays on its own squares** (the user, at the look: "the cuvette is the smaller object"): what is put on
+  it is drawn at its middle, half a square from where the lab sets it where the widths differ by an odd number of
+  squares; the hand holds it by the square under the pointer where it is drawn. The lab leaves an instrument on its own
+  squares as what was on it is taken off, where they are free (before: from where that had stood, a square over). An
+  instrument moved otherwise goes to its new place over 0.15 s, by Stage 547's way from the hand to the bench.
+- **A flame flattens only under what is on its own layer** (the user, at the look): what is in hand or on its way from it
+  is before the flame, and is no floor for it. Put over it, the flame flattens at once, as before.
 - **The panel's pour**: the vessel goes from the hand to its pouring place, upright, over 0.15 s; then the command is given
   to the stepping thread, and the vessel turns as it begins; ended, it goes from where it is drawn to its own place, and
   turns back on the way. The command is one command still, its steps its own, so a journal, a replay and a record are as
@@ -62,8 +68,7 @@ Whoever draws to no display (a script, a test, the walk) has the pour done in it
    `thermometer` 3, `redox_titration` 15, `ammine` 11). Tried: a thing taken up rises on the bench's layer, as far as the
    hand has moved, until it is clear of where it stood (half its width, out of what it stood in), and only then is the
    hand's. It removes them, but a carried thing no longer follows the pointer for its first half width: left to the user.
-7. A flame takes a thing carried across it for a floor over it, and is flat under it at once (`mixtures`; on main since
-   Stage 320, seen more by the burners of Stages 514 to 535).
+7. (Done at the look: a flame flattens only under what is on its own layer.)
 
 ## 5. The walk against main's
 
@@ -80,5 +85,5 @@ threshold sees a little noise.
 |---|---|---|
 | 1 | Instruments, the panel's pour, a vessel put back turned; their tests | done |
 | 2 | Every lab entry and every experiment's walk | done: the lab tests pass on the runners; the walk against main's at the same base (§5) |
-| 3 | The user's look | |
+| 3 | The user's look | 2026-12-18: "looks really good"; the instrument stays, the flame's floor on its own layer (§2) |
 | 4 | Signed off | |

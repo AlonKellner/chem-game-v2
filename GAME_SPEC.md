@@ -5447,7 +5447,9 @@ draws the same flame at the same moment:
   under the last floor, the last's. Its box's top is the floor. A smooth change of the gap is a smooth change of the
   flame (R-LIQ-8).
 - **The floor** (`Ui::Impl::flame_gap_m`): the lowest bottom of what stands on the bench over its free flame (a beaker
-  on its gauze, a crucible), the rule `flame_open` already cut its box by; to a 20th of a millimetre. The field is made
+  on its gauze, a crucible), the rule `flame_open` already cut its box by; to a 20th of a millimetre. (Stage 557, the
+  user) Only what is on the flame's own layer: what is in hand, or on its way from the hand, is before the flame, not over
+  it, and does not flatten it (a flame flattens at once where something is put over it). The field is made
   again only where the parameter or the gap moved.
 - No column is under nought: the scheme's undershoot at a sharp edge (soot's, most under a floor) is clamped where the
   grid is written.
@@ -6568,8 +6570,11 @@ input to them, and a session script is a list of them.
   burner stands on the bench throughout. A support stands for as long as what it holds is joined to what is under it: either of the two taken in hand leaves it
   standing, until that is put down elsewhere. On a bench as it is opened they stand whole. (Stage 558) A centrifuge's lid
   is raised and let down the same way, over half a second, its foot on the housing; the lab's is open or shut at once.
-- **An instrument that something stands on goes to its place under it**, and from there as it is taken off, over 0.15 s
-  (Stage 557, `SM1`): it stands with its middle under what is on it. **A pour from the panel** is seen as one by hand: the
+- **An instrument stays on its own squares** as what it holds changes (Stage 557, `SM1`; the user): what is put on its
+  pan or in its well is drawn at its middle (the lab sets it by whole squares, so half a square from it where the two
+  widths differ by an odd number), and the hand holds it by the square of its footprint where it is drawn. Taken off, the
+  instrument stays where it stands where its squares are free (the lab: where what was on it stood, or beside it,
+  otherwise). One moved for another reason goes to its new place over 0.15 s. **A pour from the panel** is seen as one by hand: the
   vessel goes to the other's mouth over 0.15 s, and only then the pour begins; it turns over 0.15 s as it does, and turns
   back on its way to its own place. So does one put back while it pours by hand. Drawn alone: the pour's steps are its own.
 - **What is in hand is drawn at the view's scale over the bench and as the panels are over them** (Stage 547, `SM1`):

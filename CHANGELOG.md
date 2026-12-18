@@ -3,7 +3,9 @@
 ## Unreleased (2026-12-17, Stage 557; instruments and the panel's pour change gradually)
 
 - `docs/TDD_557_INSTRUMENTS_AND_POURS.md` (R-SMOOTH-1; GAME_SPEC §13.1, §18 SM1). The drawing alone changed.
-  - **A balance or a spectrophotometer goes to its place under what is stood on it**, not there at once.
+  - **A balance or a spectrophotometer stays where it stands** as something is put on it or taken off: what is put on it
+    goes to its middle. It moved to the cuvette by up to half a square, and a square over as the cuvette was taken off.
+  - **A flame flattens only under what is put over it**, not under what is held before it in the hand.
   - **A pour from the panel is seen whole**: the vessel goes to the other's mouth, turns, pours, turns back and goes home.
     It was at each of these places from one frame to the next. The pour begins 0.15 s after the press.
   - **A vessel put back while it pours** turns upright on its way.
