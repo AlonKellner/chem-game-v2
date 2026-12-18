@@ -2620,6 +2620,27 @@ luminance of the emitter it replaced (Gaussians placed by eye: 0.468, 0.466).
 
 Held by `measured: a methane flame's soot is NIST's...` and `measured: soot glows a candle's orange...`.
 
+## Soot on glass (Stage 538)
+
+**How it gets there (measured).** A. Mensch and T. Cleary, "A Soot Deposition Gauge for Fire Measurements",
+NIST Technical Note 1985-upd1 (2018, nvlpubs.nist.gov), read whole 2026-12-16: soot of a propene flame drawn through a channel between a hot
+wall and a cold one, what it laid on the cold one weighed. Its drift is thermophoresis's, v = K nu grad T / T, K 0.55
+(soot's grains, tens of nanometres, are smaller than the gas's free path). Table 4: 197.4 C/cm in gas of 69 C and
+103.9 C/cm at 46 C; Fig. 27: the weighed velocities "clustered around 0.6 mm/s" and "around 0.3 mm/s", the weighings
+within 13 %, the law's own within 14 %. `flame.json` `bunsen` `soot_drift` 0.55.
+
+**How dark it is (measured).** 8.7 +- 1.1 m^2/g of light stopped, nearly one number for every fuel burned with air to spare:
+G. W. Mulholland and E. L. Johnsson, "New Smoke Concentration Meter", ICFRE3 (1999), NIST's abstract
+(firedoc.nist.gov, read 2026-12-16); G. W. Mulholland and C. Croarkin, Fire and Materials 24, 227 (2000). The film on the
+screen is drawn by it (`lab/coat.hpp` `SOOT_M2_G`), one number for the whole of the visible; what it turns back, 0.04
+(`media.json` `soot_deposit`), is set by eye as lampblack's.
+
+**Where it burns off (measured).** H. Guo, P. M. Anderson and P. B. Sunderland, Fuel 172, 248 (2016), eq. 12, read whole
+2026-12-16: 160 oxidation rates of twelve studies, 800 to 2000 K, within 34 %:
+15.8 K^0.5 s/m p_O2 T^-0.5 exp(-195 kJ/mol / RT), kg/(m^2 s) of the grains' surface (p in Pa). `flame.json` `bunsen`
+`soot_burns`. Under 800 K the law is carried on past what was measured. Its surface is estimated: 108 m^2/g, spheres of
+30 nm at 1850 kg/m^3 (6 / (rho d)), within a third for grains of 20 to 40 nm.
+
 ## A flame's light (Stage 498)
 
 Read 2026-12-15 (`docs/TDD_498_FLAME_LIGHT.md`). `tools/flame_light.py` makes the three tables from the constants
