@@ -93,13 +93,10 @@ void place_block(std::vector<float> &b, const Placed &p) {
 
 constexpr size_t HEAD = static_cast<size_t>(HEAD_VECS) * 4, RING = static_cast<size_t>(RING_VECS) * 4;
 
-// whether a block's head (all but its rings) can be told from another's; (Stage 570) its drops' angle and the share of the
-// glass they may cover by a ring's share (HELD_SHARE): they follow the liquid's own temperature and make-up on its rings,
-// which move at every step of a boil, and a head told apart draws the whole coat anew
+// whether a block's head (all but its rings) can be told from another's
 static bool head_apart(const std::vector<float> &was, const std::vector<float> &now, double px_cm) {
 	for (size_t k = 0; k < HEAD; ++k) {
-		const double apart = std::fabs(static_cast<double>(now[k]) - static_cast<double>(was[k]));
-		if (k == EDGE ? apart * px_cm >= HELD_PX || (now[k] > 0.0f) != (was[k] > 0.0f) : k == SIN_THETA || k == EPS ? apart > HELD_SHARE : now[k] != was[k]) {
+		if (k == EDGE ? std::fabs(static_cast<double>(now[k]) - static_cast<double>(was[k])) * px_cm >= HELD_PX || (now[k] > 0.0f) != (was[k] > 0.0f) : now[k] != was[k]) {
 			return true;
 		}
 	}
@@ -193,8 +190,8 @@ std::vector<float> block(const Texture &t, const Placed &p) {
 	place_block(b, p);
 	b[12] = f(t.index);
 	b[13] = f(t.clear);
-	b[SIN_THETA] = f(t.sin_theta);
-	b[EPS] = f(t.eps);
+	b[14] = f(t.sin_theta);
+	b[15] = f(t.eps);
 	for (size_t k = 0; k < t.rings.size(); ++k) {
 		const Ring &r = t.rings[k];
 		float *at = &b[(HEAD_VECS + RING_VECS * k) * 4];
