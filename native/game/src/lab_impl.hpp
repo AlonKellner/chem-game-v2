@@ -737,6 +737,11 @@ inline void default_size(const std::string &kind, double volume_ml, bool condens
 		h = glassware == "sector_cell" ? 1 : glassware == "pipette" && volume_ml < 1.0 ? 5 : glassware == "ultracentrifuge_tube" ? 3 : glassware == "burette" ? 12 : glassware == "pipette" ? 11 : glassware == "thermometer" ? 7 : glassware == "test_tube" || glassware == "centrifuge_tube" ? 6 : volume_ml > 50.0 ? 8 : 6;
 		return;
 	}
+	if (kind == "vessel" && glassware == "separating_funnel") {
+		w = 3; // (Stage 569) 8 cm across, 29 cm tall
+		h = 9;
+		return;
+	}
 	if (kind == "vessel" && glassware == "bell_jar") {
 		w = 5; // (Stage 102) a bell jar on its plate: 15 cm across and 25 cm tall
 		h = 8;

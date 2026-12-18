@@ -527,30 +527,34 @@
    "items": [
     {
      "error": false,
-     "ideal": 29.2684160140343,
+     "ideal": 29.74064911733325,
      "label": "the water's temperature",
-     "real": 28.991736560651418,
+     "real": 29.21535591177809,
      "relative": false,
      "shares": [
-      -0.22532376558601186,
-      -0.05135568779687105
+      -0.33761686651764933,
+      -0.06363411244791924,
+      -0.059074072154492306,
+      -0.06496815443509735
      ],
      "tolerance": 1.0,
-     "truth": 28.991736560651418,
+     "truth": 29.21535591177809,
      "unit": "C"
     },
     {
      "error": false,
-     "ideal": 4.0636221915145105,
+     "ideal": 4.175543764158301,
      "label": "the jar's pressure",
-     "real": 4.062685615702316,
+     "real": 4.195563587817371,
      "relative": false,
      "shares": [
-      0.01153356877288969,
-      -0.01247014458508433
+      0.057615912167038826,
+      -0.012237618557111583,
+      -0.01012989637131915,
+      -0.015228573579538697
      ],
      "tolerance": 0.5,
-     "truth": 4.062685615702316,
+     "truth": 4.195563587817371,
      "unit": "kPa"
     }
    ],
@@ -559,6 +563,18 @@
      "id": "wall.capacity",
      "knobs": [
       "wall.capacity"
+     ]
+    },
+    {
+     "id": "kinetics.nucleation",
+     "knobs": [
+      "kinetics.nucleation"
+     ]
+    },
+    {
+     "id": "kinetics.instant",
+     "knobs": [
+      "kinetics.instant"
      ]
     },
     {
@@ -603,16 +619,16 @@
     "pressure.head",
     "mixing.sedimentation",
     "kinetics.sizes",
-    "burner.gas"
+    "burner.gas",
+    "mixing.parting"
    ],
-   "runs": 38,
+   "runs": 49,
    "subjects": [],
    "untouched": [
     "loss.room",
     "stir.heat",
     "exchange.buoyancy",
     "kinetics.transport",
-    "kinetics.nucleation",
     "kinetics.secondary",
     "kinetics.bubbling",
     "mixing.column",
@@ -626,7 +642,6 @@
     "activity.born",
     "volume.expansion",
     "surface.capillarity",
-    "kinetics.instant",
     "kinetics.salt_effect",
     "piston.losses",
     "reading.error",
@@ -640,7 +655,8 @@
     "pressure.head",
     "mixing.sedimentation",
     "kinetics.sizes",
-    "burner.gas"
+    "burner.gas",
+    "mixing.parting"
    ]
   },
   "boiling": {

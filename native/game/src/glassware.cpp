@@ -956,6 +956,59 @@ std::optional<Vessel> shaped(std::string_view kind, double nominal_ml, std::stri
 		v.diameter = (lo + hi);
 		v.make_paths();
 		return v;
+	} else if (kind == "separating_funnel") {
+		// (Stage 569) ISO 4800's pear: a stem under a stopcock, a cone from it tangent to the sphere its body is the top of, a
+		// short neck. Inside, its liquid stands over the stopcock (its floor); the stem under it is the stream's way down. The
+		// sphere's centre stands where the nominal volume comes up to the neck's foot
+		const double rs = mm("stem_diameter_mm") / 2.0, rn_in = mm("neck_inside_mm") / 2.0, rn = rn_in + t, throat = mm("throat_mm") / 2.0;
+		v.stem = mm("stem_mm");
+		v.floor = v.stem + mm("stopcock_mm");
+		v.tip_bore = mm("bore_mm");
+		v.tap = v.floor;
+		const auto line = [](Point a, Point b) {
+			Piece p;
+			p.a = a;
+			p.b = b;
+			return p;
+		};
+		// from (r, y) along the tangent to the circle of radius `rr` about (0, yc), round it up to the neck's radius `to`
+		const auto pear = [&](double r, double y, double yc, double rr, double to, Chain &into) {
+			const double down = yc - y, far = std::sqrt(r * r + down * down), reach_to = std::sqrt(std::max(far * far - rr * rr, 0.0));
+			// the angle of the tangent's touching point about the centre: the point's own, turned by acos(rr / far)
+			const double own = chem::portable::atan2(-down, r), touch = own + chem::portable::acos(std::min(rr / far, 1.0));
+			Piece p;
+			p.arc = true;
+			p.centre = { 0.0, yc };
+			p.radius = rr;
+			p.t0 = touch;
+			p.t1 = chem::portable::acos(std::clamp(to / rr, -1.0, 1.0));
+			p.a = p.at(0.0);
+			p.b = p.at(1.0);
+			if (reach_to > 0.0) {
+				into.push_back(line({ r, y }, p.a));
+			}
+			into.push_back(p);
+		};
+		const auto build = [&](double yc, Vessel &into) {
+			into.outside = { line({ 0.0, 0.0 }, { rs, 0.0 }), line({ rs, 0.0 }, { rs, v.floor }) };
+			pear(rs, v.floor, yc, R, rn, into.outside);
+			into.outside.push_back(line(into.outside.back().b, { rn, H }));
+			into.inside = { line({ 0.0, v.floor }, { throat, v.floor }) };
+			pear(throat, v.floor, yc, R - t, rn_in, into.inside);
+			const double foot = into.inside.back().b.y;
+			into.inside.push_back(line(into.inside.back().b, { rn_in, H }));
+			return foot;
+		};
+		double lo = v.floor + R, hi = H - R;
+		for (int i = 0; i < 60; ++i) {
+			const double mid = 0.5 * (lo + hi);
+			Vessel trial = v;
+			const double foot = build(mid, trial);
+			(trial.volume_below(foot) < nominal_ml ? lo : hi) = mid;
+		}
+		build(0.5 * (lo + hi), v);
+		v.make_paths();
+		return v;
 	} else if (kind == "measuring_cylinder") {
 		// ISO 4788 (Stage 52): a foot, the tube on it; inside, the tube from the foot's top (worked out below)
 		const double foot = mm("foot_mm") / 2.0, fh = k->at("foot_height_mm").get<double>() / 10.0;

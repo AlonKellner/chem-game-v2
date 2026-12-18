@@ -13,6 +13,29 @@
     dye 3.42 → 3.94, chromate 9.00 → 9.08, copper nitrate 4.64 → 4.48; the iodine solution conducts 4 % more (triiodide carries current).
     Every report's result as it was.
 
+## 0.569.1 (2026-12-17, Stage 568; a close view of what freezes)
+
+- `docs/TDD_568_WHERE_THE_ICE_FORMS.md` (GAME_SPEC §12.3, §18 O43, O48; T-REN-ZOOM-15, R-GPU-5). The lab is as it was: every digest,
+  record and session.
+  - **What freezes or steams takes less of the GPU seen close**: at 6x the freezing mixture 14.7 ms a frame from 38, a flask at the boil 8.1 from 19.7,
+    boiling_point 8.2 from 17.9, fizz 8.5 from 11.6, Charles's flask 7.4 from 11.
+  - Ice forming at one height of a bath, or a precipitate settling, has only what is seen at that height coloured again.
+  - A growing frost is drawn anew when the light through it has changed enough to tell, all its rings together.
+  - A stirred liquid whose level creeps has the rays through its surface traced again each quarter of a pixel, not each 16th.
+  - Fix forward of main's sanitizers (`lay.8`, Stage 564): a vessel's lowest layer read the index of a band under it, past the table's end.
+
+## 0.569.0 (2026-12-17, Stage 569; a separating funnel)
+
+- `docs/TDD_569_SEPARATING_FUNNEL.md` (GAME_SPEC §6 What is dissolved, §13 An outlet; T-SEP-13 part 2, T10, R-SEP-3, R-SEP-6).
+  - **A separating funnel**, 250 mL, with a stopper and a tap. It stands over another vessel, and what it holds runs out from the
+    bottom, the heavier liquid first.
+  - **Its stopper left in, it hardly runs:** the air over the liquid thins until the room's pressure holds the rest up. The same goes
+    for every vessel with a tap.
+  - **A new experiment, year 1,** `separating_funnel`: a blue solution and cyclohexane shaken, left to clear, run off one after the
+    other and weighed.
+  - **Fixed: a little salt water in an oil left its salt behind.** A stream that carried some into the oil gave the water back without
+    its salt. Each part now keeps its strength.
+
 ## 0.566.4 (2026-12-17, Stage 562; the last of a liquid goes)
 
 - `docs/TDD_562_LIQUIDS_THAT_GO.md` (GAME_SPEC §6 A vessel's walls, §8 A cell's equilibrium as one solve).

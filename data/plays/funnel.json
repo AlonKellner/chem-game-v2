@@ -1,0 +1,113 @@
+{
+	"format": "chem-play/1",
+	"note": "Stage 569: cyclohexane and a blue solution shaken in a separating funnel, left to clear, stood over a flask and run off; a picture of each",
+	"steps": [
+		{
+			"to": "menu:experiments",
+			"button": "click"
+		},
+		{
+			"to": "experiment:separating_funnel",
+			"button": "click"
+		},
+		{
+			"frames": 5
+		},
+		{
+			"to": "tutorial:strict",
+			"button": "click"
+		},
+		{
+			"do": {
+				"do": "pour",
+				"from": "blue",
+				"to": "funnel",
+				"ml": 50
+			}
+		},
+		{
+			"do": {
+				"do": "pour",
+				"from": "oil",
+				"to": "funnel",
+				"ml": 25
+			}
+		},
+		{
+			"do": {
+				"do": "attach",
+				"item": "stopper",
+				"to": "funnel"
+			}
+		},
+		{
+			"to": "item:funnel@0.5,0.5",
+			"zoom": 1.3,
+			"frames": 4
+		},
+		{
+			"to": "square:44,6",
+			"frames": 4
+		},
+		{
+			"frames": 60,
+			"mark": "still",
+			"shot": "funnel-still"
+		},
+		{
+			"do": {
+				"do": "shake",
+				"vessel": "funnel"
+			}
+		},
+		{
+			"frames": 300,
+			"mark": "shaken",
+			"shot": "funnel-shaken"
+		},
+		{
+			"do": {
+				"do": "shake",
+				"vessel": "funnel",
+				"on": false
+			}
+		},
+		{
+			"frames": 5400
+		},
+		{
+			"do": {
+				"do": "attach",
+				"item": "funnel",
+				"to": "flask_a"
+			}
+		},
+		{
+			"do": {
+				"do": "detach",
+				"item": "stopper"
+			}
+		},
+		{
+			"frames": 60,
+			"mark": "over",
+			"shot": "funnel-over"
+		},
+		{
+			"do": {
+				"do": "cap",
+				"item": "funnel",
+				"to": 0.5
+			}
+		},
+		{
+			"frames": 180,
+			"mark": "running",
+			"shot": "funnel-running"
+		},
+		{
+			"frames": 360,
+			"shot": "funnel-later"
+		}
+	]
+}
