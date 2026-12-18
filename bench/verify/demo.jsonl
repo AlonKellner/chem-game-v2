@@ -28,11 +28,11 @@
 {"digest":"0de99c20cd89600eb58d4a60c7130cb4eaa21c04d002a5ac8eee8ffb4f3bfe65","do":"step 28: An alarm","i":27,"step":3820}
 {"digest":"d11c10a149ad4bb93e6fbdf0b036fcc00ffdc8f203c39c68ec2b1c0cb2e73af3","do":"step 29: Wire the monitor to it","i":28,"step":3820}
 {"digest":"1aed743ef70ef8cd434f0b07b2a710858b4c9a04a3441def976dca1143d33e1a","do":"step 30: Boil","i":29,"step":3820}
-{"digest":"bc26f59921b05f425dd9abe473b9ca163d71674a7492a885d4e47f71b1b83574","do":"step 31: Boil it down, not dry","i":30,"step":7069}
-{"digest":"adf7233b03ddc23c65371c731226e9e7235fd0827e06e784b9297a93fc121892","do":"step 32: Let it cool","i":31,"step":8433}
-{"digest":"8f87b7fe756b95909aa0cd65968c47d4f35bc7b142a185c06f61c40ce1ac4f54","do":"step 34: Take the condenser off","i":32,"step":8433}
-{"digest":"0b89d3a8b6aa7c8636ffffce83f3e199a5404286de7b52c4480bc54bf3470340","do":"step 35: A beaker for the liquor","i":33,"step":8433}
-{"digest":"9f464fb69193c347c6f485cc0e9cda25d0c342d4fa2609beb4ce5aa28c86e1a3","do":"step 36: Pour off the liquor","i":34,"step":8472}
-{"digest":"9f464fb69193c347c6f485cc0e9cda25d0c342d4fa2609beb4ce5aa28c86e1a3","do":"step 37: Hand in the water","i":35,"step":8472}
-{"digest":"ad6a828d24613bb3f593d88497b2bd1ea509e582a3128a65e7d5ea5f1fe25dd8","do":"step 38: Hand in the crystals","i":36,"step":8472}
-{"digest":"ad6a828d24613bb3f593d88497b2bd1ea509e582a3128a65e7d5ea5f1fe25dd8","do":"the report","i":37,"step":8472}
+{"digest":"7af226292d5f4583751a85baec97f43e11bbaa48b958dadd2d719c5492824105","do":"step 31: Boil it down, not dry","i":30,"step":7069}
+{"digest":"166f191a7aa572f846d09a95ea5a215e2d27a83e3a03eca20f86f77a71dfbc73","do":"step 32: Let it cool","i":31,"step":8434}
+{"digest":"253c57b795e9cdcb1067f30ca32f19edb7449f2b66b332c55e1bea51c251039e","do":"step 34: Take the condenser off","i":32,"step":8434}
+{"digest":"7d32076df450b0bbbe60ca5f44eb337ad1705f67adf0d8522b268ee5f2deab9a","do":"step 35: A beaker for the liquor","i":33,"step":8434}
+{"digest":"79404afe91b3fb24534e478deeaca8957bc565d7592cdf134d07b94e9ab6f60d","do":"step 36: Pour off the liquor","i":34,"step":8473}
+{"digest":"79404afe91b3fb24534e478deeaca8957bc565d7592cdf134d07b94e9ab6f60d","do":"step 37: Hand in the water","i":35,"step":8473}
+{"digest":"ecded3cb25363f51146ec52e330b5b5973e77d0559ed2da7b2e8f7b8faf3662e","do":"step 38: Hand in the crystals","i":36,"step":8473}
+{"digest":"ecded3cb25363f51146ec52e330b5b5973e77d0559ed2da7b2e8f7b8faf3662e","do":"the report","i":37,"step":8473}
