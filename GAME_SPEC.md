@@ -1976,6 +1976,11 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
     `1 − exp(−Nu π k L / C)` of its heat (Nu 3.66, a tube of one temperature, the room's; L 100 mm); what stands over
     the mouth meets what is left. None of its light gets out. The barrel's share goes to the room's air.
   - **Out**, its reaction is held off in its zone: its gas goes unburned to the room's air (BF1).
+- **Its fuel** (Stage 565): the main's gas, whatever it is: methane on the mains, butane from a cartridge's can (§13, The
+  cartridge burner). The kernel burns any gas the gas law has a reaction for (propane, butane, methanol's and
+  propan-2-ol's vapours too: Westbrook and Dryer's one-step rates); the lab takes its heat of burning from the table's
+  rows, `CxHyOz + (x + y/4 − z/2) O2 → x CO2 + y/2 H2O`, and its flame's speed, temperature and limits from its fuel's
+  row in `data/flame.json`.
 - A reaction runs in a cell only where every species it names has thermodynamic data.
 
 **Demo subset:** malachite decomposition `Cu2CO3(OH)2(s) → 2 CuO(s) + CO2(g) + H2O(g)`, first
@@ -6680,6 +6685,17 @@ input to them, and a session script is a list of them.
     (`gas_stands`) and digested where it is not at its mouth. The knob H12 off, it has no limits.
   - It is turned by hand: no controller or signal is rigged to it. The knob H11 off, the burner is a body of one
     temperature: its collar changes the flame drawn and no heat.
+- **The cartridge burner** (Stage 565, `docs/TDD_565_FUELS.md`; R-BURN-4; a bench item of kind `burner` with `make`
+  `cartridge`, `fuel_g` of butane, 190 g unless stated): a Bunsen's valve and sleeve (its collar) on a can of liquid
+  butane, not on the mains. Its can is a rigid cell of the liquid and its vapour over it, at the liquid's vapour pressure;
+  its gas flows as a jet's, as the square root of the can's pressure over the room's, 60 g an hour wide open at 20 C (a
+  laboratory cartridge burner's, the maker's). What boils the liquid is the can's own heat, and the room's air gives it
+  back through 0.3 W/K: so wide open its can cools by some degrees in its first half hour and its flame weakens. In a
+  room at 0 C butane barely stands over one atmosphere and its flame is small; at 30 C it burns more than its rating. As
+  its liquid runs out, its vapour falls to the room's pressure and its flame goes out. Its flame is a Bunsen's of
+  butane, solved for it at build (§12.5): its stream from an 11 mm bore; it strikes back as butane's flame speed squared
+  over methane's (1.24 times the Bunsen's line) and blows off on the Bunsen's. Its view: `make`, `can_c`, `can_kpa`,
+  `fuel_left_g`; saved (`gas_make`).
 - **A spirit burner** (Stage 124; a bench item of kind `spirit_burner`: `fuel_g` of ethanol, 30 g unless stated;
   `glass_g`; `radiant_fraction` to set its own): a burner (it goes under a vessel, on a gauze, as any does) of three
   cells, its flame's zone, its wick's top and its bottle (§7, Burning in a flame). It has no valve: a match lights it

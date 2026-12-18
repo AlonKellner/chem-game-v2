@@ -393,10 +393,17 @@ Report generate(const Options &opt) {
 				}
 			}
 			if (!sources.empty()) {
-				// (Stage 565) another make's rungs keyed by all that was read, its own make and fuel too; the rest by what was
-				// read before them, as they were
-				const bool own = data.burner(j.base) != nullptr;
-				const ff::Read shared(read.begin(), read.begin() + static_cast<std::ptrdiff_t>(own ? read.size() : data.shared_reads));
+				// (Stage 565) another make's rungs keyed by what all share and its own make and fuel; the rest by what was read
+				// before the makes, as they were
+				ff::Read shared(read.begin(), read.begin() + static_cast<std::ptrdiff_t>(data.shared_reads));
+				if (const ff::Data::Burner *make = data.burner(j.base); make != nullptr) {
+					const std::string mine = "/field/" + make->name + "/", fuel = "/field/fuels/" + make->fuel_name + "/";
+					for (size_t n = data.shared_reads; n < read.size(); ++n) {
+						if (read[n].first.rfind(mine, 0) == 0 || read[n].first.rfind(fuel, 0) == 0) {
+							shared.push_back(read[n]);
+						}
+					}
+				}
 				j.key = rung_key(sources, shared, j.kind == "jet" ? "jet " + hex(j.bore_m) : j.kind == "soot" ? "soot " + j.soot : j.side ? j.base + " side" : j.kind, j.param, j.floor_m, j.side ? &j.gas : nullptr, j.most_high);
 			}
 			const fs::path entry = opt.cache / (j.key + ".rung");

@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-18, Stage 565; fuels, and a gas cartridge burner)
+
+- `docs/TDD_565_FUELS.md` (T-BURN-8, R-BURN-4; GAME_SPEC §7, §12.5, §13). Every bench that was is as it was.
+  - **A cartridge burner**: a burner on a can of liquid butane (`make` `cartridge`), 60 g of it an hour wide open at
+    20 C, as a laboratory cartridge burner's maker gives. Its gas is the liquid's vapour, its pressure the liquid's: as it
+    burns the can cools and its flame weakens; in a cold room it barely burns; it goes out as it empties.
+  - **Four fuels in the tables**: propane and butane (liquid and gas), methanol and propan-2-ol, with their boiling and
+    burning; each held to its sources (NIST's vapour pressures and heats, Westbrook and Dryer's rates).
+  - **A flame of any fuel**: the flame's shape is solved at build for each make of burner and its fuel, and its limits
+    follow its fuel's flame speed (NACA Report 1300).
+
 ## 0.574.2 (2026-12-18, Stage 570; a vessel's rings kept, not cut every frame)
 
 - `docs/TDD_570_RINGS_KEPT.md` (GAME_SPEC §19; R-GPU-5, T-GPU-5). Nothing in the game changes, to the bit.

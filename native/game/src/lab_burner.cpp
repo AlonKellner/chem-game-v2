@@ -36,7 +36,8 @@ auto Lab::Impl::hold_flame(Item &x) -> void {
 	if (!(x.valve > 0.0) || !burns || !limited || x.gas.stands != Item::AT_MOUTH) {
 		return;
 	}
-	switch (flame::holds(flame::stream_at(flame::gas_at(x.valve, x.air_open(), x.gas.ml_min), x.gas.ml_min))) {
+	const flame::Bunsen &make = make_of(x);
+	switch (flame::holds(make, flame::stream_at(make, gas_of(x, x.valve), x.gas.ml_min))) {
 		case flame::Holds::StrikesBack:
 			x.gas.stands = Item::IN_BARREL;
 			note(Notice::Warning, x.id, x.id + "'s flame strikes back: with so little gas and so much air its stream is slower than its flame, which burns down its barrel to its jet and heats the metal; shut its gas, then open it with less air or more gas");
@@ -60,7 +61,7 @@ auto Lab::Impl::lay_soot(Item &x, const flame::Flame *f) -> void {
 	std::vector<double> rates;
 	if (f != nullptr && g != nullptr && !v->rings.empty() && knob_on(x, knobs::Knob::BurnerSoot) && x.gas.stands == Item::AT_MOUTH) {
 		const flame_field::Point set{ x.valve, x.air_open() };
-		if (const auto share = [&](double along) { return flame_field::soot_under(set, flame::bunsen().gap, along); }; share(0.0) > 0.0 || share(0.02) > 0.0 || share(0.05) > 0.0) {
+		if (const auto share = [&](double along) { return flame_field::soot_under(make_of(x).kind, set, make_of(x).gap, along); }; share(0.0) > 0.0 || share(0.02) > 0.0 || share(0.05) > 0.0) {
 			const std::vector<walls::Ring> &shape = shape_of(g).rings;
 			std::vector<double> heights;
 			for (size_t k = 1; k < shape.size(); ++k) {
@@ -103,6 +104,32 @@ auto Lab::Impl::lay_soot(Item &x, const flame::Flame *f) -> void {
 	}
 }
 
+// (Stage 565) a gas burner's make: a cartridge's where it is one, else a Bunsen's (a save's from before has none)
+auto Lab::Impl::make_of(const Item &x) const -> const flame::Bunsen & {
+	const flame::Bunsen *b = x.gas.make.empty() ? nullptr : flame::gas_burner(x.gas.make);
+	return b != nullptr ? *b : flame::bunsen();
+}
+
+auto Lab::Impl::fuel_of(const Item &x) const -> SpeciesId {
+	if (x.gas.make.empty()) {
+		return chem::builtin::methane;
+	}
+	const SpeciesId s = table().find(make_of(x).fuel);
+	return s.index >= 0 ? s : chem::builtin::methane;
+}
+
+// what it burns at `valve`: its make's at its main's pressure; a cartridge's, a jet's at its can's pressure over the
+// room's (the square root of it), its fuel's vapour over its liquid, so it falls as its can cools and as it empties
+auto Lab::Impl::gas_of(const Item &x, double valve) const -> flame::Gas {
+	const flame::Bunsen &b = make_of(x);
+	flame::Gas g = flame::gas_at(b, valve, x.air_open(), x.gas.ml_min);
+	if (b.rated_pa > 0.0 && g.mol_s > 0.0) {
+		const Thermal t = thermal_state(table(), world().snapshot_cell(x.gas.main), &world().meta(x.gas.main));
+		g.mol_s *= flame::jet_share(b, t.defined ? t.pressure - world().room_pressure() : 0.0);
+	}
+	return g;
+}
+
 auto Lab::Impl::set_burner(Item &x) -> void {
 	if (!x.gas.on || x.retired) {
 		return;
@@ -137,16 +164,17 @@ auto Lab::Impl::set_burner(Item &x) -> void {
 		}
 	}
 	const bool over = x.under >= 0 && open(x.heats);
-	const flame::Bunsen &b = flame::bunsen();
-	const flame::Gas gas = flame::gas_at(burns ? x.valve : 0.0, x.air_open(), x.gas.ml_min);
+	const flame::Bunsen &b = make_of(x);
+	const flame::Gas gas = gas_of(x, burns ? x.valve : 0.0);
+	const double j_mol = flame::burnt_j_mol(table(), fuel_of(x));
 	if (w.edges()[static_cast<size_t>(x.gas.feed.index)].feed != gas.mol_s) {
 		w.set_feed(x.gas.feed, gas.mol_s, x.gas.air);
 	}
 	const double air_k = kelvin(air), room_k = w.meta(room).reservoir_temperature;
 	if (!(gas.mol_s > 0.0) || out) {
 		// no flame: what stands in it comes to the air's temperature, as fast as its least gas would carry its heat away
-		const flame::Gas least = flame::gas_at(1e-9, 1e-9, x.gas.ml_min);
-		set_if(x.gas.plume, least.mol_s * flame::methane_j_mol(table()) / (b.adiabatic_k - T0));
+		const flame::Gas least = flame::gas_at(b, 1e-9, 1e-9, x.gas.ml_min);
+		set_if(x.gas.plume, least.mol_s * j_mol / (b.adiabatic_k - T0));
 		set_if(x.gas.radiates, 0.0);
 		if (over) {
 			set_if(x.heats, burns ? 0.0 : x.full * x.valve);
@@ -154,7 +182,7 @@ auto Lab::Impl::set_burner(Item &x) -> void {
 		lay_soot(x, nullptr);
 		return;
 	}
-	const flame::Flame f = flame::burnt(gas, flame::methane_j_mol(table()), in_barrel ? 0.0 : shimmer::bunsen_light(x.air_open()), air_k, b.bore, b.gap);
+	const flame::Flame f = flame::burnt(b, gas, j_mol, in_barrel ? 0.0 : shimmer::bunsen_light(x.air_open()), air_k, b.gap);
 	const double light = f.radiant * f.released_w / (f.kelvin - room_k);
 	// (Stage 531: burning at its jet, what its barrel leaves of its burnt gas's heat is at its mouth, none of its light;
 	// the barrel's share goes to the room's air with its plume's)
@@ -235,7 +263,7 @@ auto Lab::Impl::follow_burners() -> void {
 		// (Stage 531) its gas fed from a main that holds some, and less than half of it burned: no oxygen left in the room's
 		// air but what comes to it from elsewhere, and its flame is out
 		const Edge &feed = world().edges()[static_cast<size_t>(x.gas.feed.index)];
-		if (x.gas.stands != Item::OUT && feed.open && feed.feed > 0.0 && seconds > 0.0 && released < 0.5 * feed.feed * flame::methane_j_mol(table()) && knob_on(x, knobs::Knob::BurnerGas) && world().snapshot_cell(x.gas.main).amount[static_cast<size_t>(chem::builtin::methane.index)] > 0) {
+		if (x.gas.stands != Item::OUT && feed.open && feed.feed > 0.0 && seconds > 0.0 && released < 0.5 * feed.feed * flame::burnt_j_mol(table(), fuel_of(x)) && knob_on(x, knobs::Knob::BurnerGas) && world().snapshot_cell(x.gas.main).amount[static_cast<size_t>(fuel_of(x).index)] > 0) {
 			x.gas.stands = Item::OUT;
 			note(Notice::Warning, x.id, x.id + "'s flame goes out: the room's air has too little oxygen left for it; its gas goes unburnt into the room until it is shut");
 		}

@@ -376,6 +376,7 @@ struct Item : Air {
 		CellId main, ideal;
 		EdgeId feed, air, plume, radiates;
 		double ml_min = 0.0;
+		std::string make; // (Stage 565) its make (data/flame.json's): "" a Bunsen on a main, "cartridge" one on its can
 		double released_j = 0.0, vessel_j = 0.0, plume_j = 0.0, light_j = 0.0; // its account, as a spirit burner's
 		// (Stage 531, GAME_SPEC §7, A flame's limits) where its flame is while its gas is on: at its mouth (0); struck back,
 		// inside its barrel (1); out, its gas unburnt into the room (2). Its gas shut, 0: opened, it lights
@@ -1572,6 +1573,11 @@ struct Lab::Impl {
 	void burn_soot_off(Item &x); // (Stage 538) what soot burns off its hot glass, along its face to the room's air
 	void lay_soot(Item &x, const flame::Flame *f); // (Stage 538) its flame's soot on the rings of what stands over it (none: none)
 	void hold_flame(Item &x); // (Stage 531) where its flame is: at its mouth, down its barrel, out
+	// (Stage 565) a gas burner's make and its fuel (the vapour its main gives); what it burns at a valve: its make's, a
+	// cartridge's by its can's pressure over the room's
+	const flame::Bunsen &make_of(const Item &x) const;
+	SpeciesId fuel_of(const Item &x) const;
+	flame::Gas gas_of(const Item &x, double valve) const;
 	void follow_burners(); // each one's account of its step's heat
 	// the cell a burner heats from: its flame's zone, or the body its ideal limit is
 	CellId flame_cell(const Item &x) const;

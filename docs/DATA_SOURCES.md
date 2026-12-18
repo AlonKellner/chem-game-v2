@@ -2693,6 +2693,31 @@ burns by propane's (Westbrook and Dryer's alkanes from ethane to propane share E
 quarter), propan-2-ol by ethanol's; each equation written for two moles, its prefactor halved. A flame burns either as
 fast as it comes, so the rate shows only in how a cold mixture stands.
 
+**Their flames (measured, scaled).** NACA Report 1300 (Barnett and Hibbard 1957, a work of the United States
+government), Table XXXII, its pages 257 and 258: greatest flame speeds relative to propane's 100, methane 87, n-butane 97;
+flame temperatures there 4025, 4050 and 4060 R (2236, 2250 and 2256 K); rich limits 164, 283 and 330 % of
+stoichiometric. The game's propane and butane flame speeds (`flame.json` field fuels, at phi 0.7, 1.0 and 1.3) are its
+measured methane's (FFCM-1's targets) times 100/87 and 97/87, their adiabatic temperatures methane's 2226 K times 2250/2236
+and 2256/2236: the shape by phi is methane's (an estimate, `scaled`, some 5 %). Their rich limits are the report's,
+measured. A flame strikes back as its speed squared over its mixture's diffusivity (the report's page 191, after Lewis
+and von Elbe): Stage 531's measured line times (its fastest speed over methane's)^2, (100/87)^2 = 1.32 for propane,
+1.24 for butane; it blows off on methane's line (its page 197: "nearly the same" for propane, butane and natural gas).
+Molar masses, stoichiometry and diffusivities in air are species.json's.
+
+**Their soot: methane's soot stands in** (Stage 535's calibrated rate) until the report's chapter IX (smoke points) is read.
+A premixed burner under its rich limit makes none, so a cartridge burner's soot shows only with its sleeve shut.
+
+**The cartridge burner.** Phywe's Labogaz 206 cartridge burner (the maker's sheet, read 2026-12-18 at phywe.com): butane
+45 g/h on average at 20 C, 60 g/h with its valve fully open, 2,700 kJ/h; a 190 g C206 cartridge; air by a rotating
+sleeve; flame 1,100 C. Remma's (remma.fr) 55 g/h, 0.76 kW. The game's: 60 g/h wide open at 20 C, 423.6 mL/min of butane
+vapour at the solver's metering temperature; its 190 g in a rigid can of 450 mL (design), the vapour over it at the
+liquid's vapour pressure (the species' fit to NIST's Antoine row, 207.6 kPa at 20 C). Its gas flows as a jet's, as the
+square root of its can's pressure over the room's: 106.2 kPa over at 20 C, its rated point. What boils the liquid is
+the can's own heat; the room's air gives it back through 0.3 W/K (estimated: Churchill and Chu's natural convection
+about a 7.5 by 10 cm cylinder and its radiation, a factor of two). At 60 g/h the liquid takes 6.6 W, so the can falls
+toward some 0 C, where butane's vapour stands at one atmosphere and the flame dies down: a butane cartridge burner fades
+in a cold room, as a person who has used one knows.
+
 ## A flame's light (Stage 498)
 
 Read 2026-12-15 (`docs/TDD_498_FLAME_LIGHT.md`). `tools/flame_light.py` makes the three tables from the constants
