@@ -40,7 +40,7 @@ either: `same_substance`), so its freezing, and so its dissolving, is generated 
   against the solid at 25 C; three sources give 1.34e-3 (3 %). The new reaction `I2(aq) -> I2(l)`, an equilibrium, links the two:
   a_l = 193.7 m at 25 C. The liquid's own pair with water is kept so far from mixing that iodine in water stays the aqueous species:
   the liquid's own form there a hundred-millionth of it (gamma 1.1e12, a design), not a second iodine beside the first.
-- **Its share** between the two liquids follows: 56 (mol/L over mol/L) at 1 mM, 61 at saturation, the solubilities' own ratio. The
+- **Its share** between the two liquids follows: 60 (mol/L over mol/L) at 1 mmol/kg and 25 C, the solubilities' own ratio at saturation. The
   measurements: 66 (McDowell, J. Chem. Educ. 77, 1213, 2000, as Yue et al. 2021 quote it); 77 to 80 against 1 M sulfate solutions
   (Van de Steeg 1968), which salt iodine out of the water. The gate holds the model to 66 within a fifth.
 
@@ -53,9 +53,21 @@ equilibrium of one aqueous species to one liquid one (`I2(aq) -> I2(l)`) holds, 
 liquid's own among its liquids or, where its water holds it, K times the aqueous one's, and what crosses is the aqueous species
 from a layer whose water holds it, or the liquid to one whose water takes it. Its scale is each side's concentration per activity:
 the water's rho_w / K, the oil's C / gamma; the smaller sets the flow, so a still funnel shares its iodine in hours, as one left
-unshaken does.
+unshaken does: a beaker of iodine water under 10 mL of cyclohexane gives the oil 2 % of its iodine in an hour (shaken, 60 to 1
+at once).
 
-## 3. The experiment
+## 3. Two older things it met
+
+- **A vapour over its liquid's pressure condenses** as that liquid: every liquid's change to its gas is an equilibrium (Stage 532),
+  and iodine now has a liquid. Iodine's vapour at twelve times the crystals' pressure, with no crystal to grow on, stayed (Stage
+  382's test); now it falls to the liquid's pressure (3.4 times the crystals' at 25 C) as a mist of liquid iodine held under its
+  melting point, which freezes in its time. A liquid's droplets need no nucleus in the game, a crystal does (§20).
+- **A solve that makes a cell's first dissolving liquid** (dew from the air into an oil) planned what could be there from what was:
+  nothing could dissolve in that water in the same solve, and the cell stood off its balance at the step's end (P1: iodine in an oil
+  with no iodine in its trace of water). Such a solve is solved again, what the new liquid dissolves awake. The crystals' test
+  failed without it.
+
+## 4. The experiment
 
 ## Open
 

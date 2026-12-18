@@ -1053,26 +1053,3 @@ TEST_CASE("column: crystals of iodine in cyclohexane dissolve to its measured so
 	CHECK(x == doctest::Approx(0.00918 * ideal(t) / ideal(T0)).scale(0.0).epsilon(0.03));
 	CHECK(mol(b, b.top, builtin::iodine) > 0.0);
 }
-
-TEST_CASE("PROBE572 (temporary)") {
-	Bench b = beaker(
-			[](World::Builder &w, Bench &at) {
-				w.set_amount(at.top, builtin::cyclohexane, amount_of(20.0 / 84.16)).set_temperature(at.top, 298.15);
-				w.set_amount(at.top, builtin::iodine, amount_of(1.0 / 253.809));
-				moist(w, at, 0.45);
-			},
-			false);
-	b.sim->set_step_seconds(10.0);
-	const std::vector<Reaction> eq = equilibria();
-	const StepTrace trace = b.sim->step();
-	const CellState c = b.sim->world().snapshot_cell(b.top);
-	for (size_t s = c.amount.first(); s < c.amount.size(); s = c.amount.after(s)) {
-		MESSAGE(builtin_species().species(SpeciesId{ static_cast<int32_t>(s) }).id << ": " << c.amount[s]);
-	}
-	const CellMixtures mix = cell_mixtures(builtin_species(), c);
-	MESSAGE("solvent " << mix.solvent << ", liquid " << mix.liquid << ", ionic " << mix.ionic << ", T " << kelvin(b, b.top));
-	MESSAGE("a(I2 l) " << activity(builtin_species(), c, builtin::iodine_l) << ", a(I2 aq) " << activity(builtin_species(), c, builtin::iodine_aq));
-	for (const std::string &v : check_all(builtin_species(), trace, eq)) {
-		MESSAGE(v);
-	}
-}
