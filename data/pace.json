@@ -30,48 +30,48 @@
 			},
 			"parts": [
 				{
-					"all_steps": 6766,
+					"all_steps": 6826,
 					"most_steps": 444,
-					"samples": 99,
+					"samples": 100,
 					"x100": {
-						"all_steps": 2456,
+						"all_steps": 2469,
 						"most_steps": 444,
-						"samples": 99
+						"samples": 100
 					},
-					"points": "49983bd08273e206328d66d67823dd881bfa"
+					"points": "9f03d300fdf2befb5b4fc6821ea0342ac98a"
 				},
 				{
-					"all_steps": 4623,
-					"most_steps": 63,
-					"samples": 77,
-					"x100": {
-						"all_steps": 751,
-						"most_steps": 22,
-						"samples": 77
-					},
-					"points": "49983bd08273e206328d66d67823dd881bfa"
-				},
-				{
-					"all_steps": 4020,
+					"all_steps": 4560,
 					"most_steps": 60,
-					"samples": 67,
+					"samples": 76,
 					"x100": {
-						"all_steps": 650,
-						"most_steps": 10,
-						"samples": 67
+						"all_steps": 727,
+						"most_steps": 12,
+						"samples": 76
 					},
-					"points": "49983bd08273e206328d66d67823dd881bfa"
+					"points": "9f03d300fdf2befb5b4fc6821ea0342ac98a"
 				},
 				{
-					"all_steps": 5614,
-					"most_steps": 108,
-					"samples": 92,
+					"all_steps": 4140,
+					"most_steps": 60,
+					"samples": 69,
 					"x100": {
-						"all_steps": 1161,
-						"most_steps": 108,
-						"samples": 92
+						"all_steps": 670,
+						"most_steps": 10,
+						"samples": 69
 					},
-					"points": "49983bd08273e206328d66d67823dd881bfa"
+					"points": "9f03d300fdf2befb5b4fc6821ea0342ac98a"
+				},
+				{
+					"all_steps": 5500,
+					"most_steps": 108,
+					"samples": 90,
+					"x100": {
+						"all_steps": 1151,
+						"most_steps": 108,
+						"samples": 90
+					},
+					"points": "9f03d300fdf2befb5b4fc6821ea0342ac98a"
 				}
 			]
 		},
@@ -679,12 +679,12 @@
 			"all_steps": 1937,
 			"most_steps": 104,
 			"samples": 28,
-			"worst": 29.9,
+			"worst": 86.5,
 			"x100": {
-				"all_steps": 663,
-				"most_steps": 76,
+				"all_steps": 711,
+				"most_steps": 99,
 				"samples": 28,
-				"worst": 56.0
+				"worst": 130.9
 			}
 		},
 		"salts_ph": {
