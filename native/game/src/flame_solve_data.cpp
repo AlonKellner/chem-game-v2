@@ -110,6 +110,24 @@ Data data_of(const std::string &flame_json, Read *read) {
 		std::snprintf(bits, sizeof bits, "%a", o.gravity);
 		read->emplace_back("chem::STANDARD_GRAVITY", bits); // (not of the file, but given as its data is)
 	}
+	// (Stage 565) the other makes of gas burner ("field" objects with a "fuel"), each its fuel's row, read after all the
+	// rest: a Bunsen's and a spirit burner's rungs are keyed by what came before (`shared_reads`), so they stand as they were
+	o.shared_reads = read != nullptr ? read->size() : 0;
+	for (const auto &[name, k] : j.at("field").items()) {
+		if (!k.is_object() || !k.contains("fuel")) {
+			continue;
+		}
+		Data::Burner b;
+		b.name = name;
+		const std::string x = "/field/" + name;
+		b.fuel_name = at(x + "/fuel").get<std::string>();
+		b.fuel = fuel("/field/fuels/" + b.fuel_name);
+		b.bore_mm = num(x + "/bore_mm");
+		b.gas_ml_min = num(x + "/gas_ml_min");
+		b.least = num(x + "/least");
+		b.primary_air = num(x + "/primary_air");
+		o.burners.push_back(b);
+	}
 	return o;
 }
 

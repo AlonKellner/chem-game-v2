@@ -217,6 +217,7 @@ struct Job {
 	std::string soot; // (Stage 535) a soot check's burner, air and damping, as its key holds them (its param its gas, ml/s)
 	bool side = false; // (Stage 523) a Bunsen's side's: its gas's opening apart from its air's (its param)
 	double gas = 0.0, most_high = 0.0; // (its box's most height, bore radii; 0: the field's)
+	std::string base; // (Stage 565) its burner's line: "bunsen", "spirit", or another make's gas burner ("cartridge")
 };
 
 struct Options {
@@ -351,7 +352,8 @@ void say(const Job &j, const ff::Data &d) {
 		std::snprintf(b, sizeof b, "%s%.3f", n == 0 ? "" : " ", r.captured[n]);
 		held += b;
 	}
-	const ff::Fuel &f = j.kind == "spirit" ? d.ethanol : d.methane;
+	const ff::Data::Burner *own = d.burner(j.base);
+	const ff::Fuel &f = j.kind == "spirit" ? d.ethanol : own != nullptr ? own->fuel : d.methane;
 	const double air_per_fuel = s.oxygen_per_fuel * f.molar_mass / 31.998 / 0.2095; // (mol of air a mol of fuel needs)
 	const double fuel_mol = s.fuel / f.molar_mass, all_mol = 1.0 / s.molar_mass;
 	const double need = fuel_mol / all_mol * air_per_fuel - (all_mol - fuel_mol) / all_mol;
@@ -391,7 +393,11 @@ Report generate(const Options &opt) {
 				}
 			}
 			if (!sources.empty()) {
-				j.key = rung_key(sources, read, j.kind == "jet" ? "jet " + hex(j.bore_m) : j.kind == "soot" ? "soot " + j.soot : j.side ? std::string("bunsen side") : j.kind, j.param, j.floor_m, j.side ? &j.gas : nullptr, j.most_high);
+				// (Stage 565) another make's rungs keyed by all that was read, its own make and fuel too; the rest by what was
+				// read before them, as they were
+				const bool own = data.burner(j.base) != nullptr;
+				const ff::Read shared(read.begin(), read.begin() + static_cast<std::ptrdiff_t>(own ? read.size() : data.shared_reads));
+				j.key = rung_key(sources, shared, j.kind == "jet" ? "jet " + hex(j.bore_m) : j.kind == "soot" ? "soot " + j.soot : j.side ? j.base + " side" : j.kind, j.param, j.floor_m, j.side ? &j.gas : nullptr, j.most_high);
 			}
 			const fs::path entry = opt.cache / (j.key + ".rung");
 			if (use && opt.mode == "on" && fs::exists(entry)) {
@@ -418,7 +424,10 @@ Report generate(const Options &opt) {
 		for (Job *j : solve) {
 			threads.emplace_back([j, &data] {
 				const auto start = std::chrono::steady_clock::now();
-				j->stream = j->kind == "jet" ? ff::jet(data, j->bore_m, j->param * 1e-6) : j->kind == "soot" ? ff::soot_check(data, j->param) : j->side ? ff::bunsen(data, j->gas, j->param) : j->kind == "bunsen" ? ff::bunsen(data, j->param) : ff::spirit(data, j->param);
+				const ff::Data::Burner *make = data.burner(j->base);
+				j->stream = j->kind == "jet" ? ff::jet(data, j->bore_m, j->param * 1e-6) : j->kind == "soot" ? ff::soot_check(data, j->param) :
+						make != nullptr ? (j->side ? ff::gas_burner(data, *make, j->gas, j->param) : ff::gas_burner(data, *make, j->param)) :
+						j->side ? ff::bunsen(data, j->gas, j->param) : j->kind == "bunsen" ? ff::bunsen(data, j->param) : ff::spirit(data, j->param);
 				ff::Data own = data;
 				if (j->most_high > 0.0) {
 					own.most_high = j->most_high;
@@ -464,15 +473,23 @@ Report generate(const Options &opt) {
 		std::vector<double> params, floors;
 		bool side = false;
 		double toward = 0.0, most_high = 0.0;
+		std::string base;
+		double least = 0.0; // (its line's first rung: a side's least gas)
 	};
 	std::vector<Ladder> ladders;
-	for (const char *name : { "bunsen", "spirit" }) {
+	// (Stage 565) the Bunsen and the spirit burner first, as they were; then each other make of gas burner
+	std::vector<std::string> names{ "bunsen", "spirit" };
+	for (const ff::Data::Burner &b : data.burners) {
+		names.push_back(b.name);
+	}
+	for (const std::string &name : names) {
 		const nlohmann::json &k = field.at(name);
-		const Ladder line{ name, k.at("ladder").get<std::vector<double>>(), k.value("floors", std::vector<double>()), false, 0.0, 0.0 };
+		Ladder line{ name, k.at("ladder").get<std::vector<double>>(), k.value("floors", std::vector<double>()), false, 0.0, 0.0, name, 0.0 };
+		line.least = line.params.front();
 		ladders.push_back(line);
 		// (Stage 523) a Bunsen's sides: its gas and its air apart, under the same floors
 		for (const auto &s : k.value("sides", nlohmann::json::array())) {
-			ladders.push_back(Ladder{ std::string(name) + "_" + s.at("name").get<std::string>(), s.at("ladder").get<std::vector<double>>(), line.floors, true, s.at("toward").get<double>(), s.value("most_high", 0.0) });
+			ladders.push_back(Ladder{ name + "_" + s.at("name").get<std::string>(), s.at("ladder").get<std::vector<double>>(), line.floors, true, s.at("toward").get<double>(), s.value("most_high", 0.0), name, line.least });
 		}
 	}
 	const double least = ladders.front().params.front();
@@ -483,7 +500,9 @@ Report generate(const Options &opt) {
 		j.share = share;
 		j.side = l.side;
 		j.most_high = l.most_high;
-		j.gas = l.side ? ff::side_gas(param, l.toward, least) : 0.0;
+		j.base = l.base;
+		// (the Bunsen's sides by its own line's least, as they were: its line is the first)
+		j.gas = l.side ? ff::side_gas(param, l.toward, l.base == "bunsen" ? least : l.least) : 0.0;
 		return j;
 	};
 	for (const Ladder &l : ladders) {

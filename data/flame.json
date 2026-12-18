@@ -626,8 +626,15 @@
 		"fuels": {
 			"methane": {"molar_mass": 16.04, "diffusivity_m2_s": 2.2e-5, "oxygen_per_fuel": 3.99, "air_mol_per_mol": 9.52, "adiabatic_k": 2226, "soot_kg_m3_s": 0.048,
 				"flame_speed": {"phi": [0.7, 1.0, 1.3], "cm_s": [15.6, 36.0, 24.7]}, "rich_limit_phi": 1.68, "cone_fade": 0.15},
-			"ethanol": {"molar_mass": 46.07, "diffusivity_m2_s": 1.2e-5, "oxygen_per_fuel": 2.084, "adiabatic_k": 2196, "soot_kg_m3_s": 0.048, "boils_k": 351.4}
+			"ethanol": {"molar_mass": 46.07, "diffusivity_m2_s": 1.2e-5, "oxygen_per_fuel": 2.084, "adiabatic_k": 2196, "soot_kg_m3_s": 0.048, "boils_k": 351.4},
+			"propane": {"molar_mass": 44.097, "diffusivity_m2_s": 1.14e-5, "oxygen_per_fuel": 3.628, "air_mol_per_mol": 23.81, "adiabatic_k": 2240, "soot_kg_m3_s": 0.048,
+				"flame_speed": {"phi": [0.7, 1.0, 1.3], "cm_s": [17.93, 41.38, 28.39]}, "rich_limit_phi": 2.83, "cone_fade": 0.15},
+			"butane": {"molar_mass": 58.123, "diffusivity_m2_s": 9.9e-6, "oxygen_per_fuel": 3.579, "air_mol_per_mol": 30.95, "adiabatic_k": 2246, "soot_kg_m3_s": 0.048,
+				"flame_speed": {"phi": [0.7, 1.0, 1.3], "cm_s": [17.39, 40.14, 27.54]}, "rich_limit_phi": 3.30, "cone_fade": 0.15}
 		},
+		"cartridge": {"fuel": "butane", "bore_mm": 11, "gas_ml_min": 423.6, "least": 0.2, "primary_air": 0.85, "drawn": 1.0,
+			"ladder": [0.05, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.0], "floors": [0.85, 0.65, 0.45, 0.25], "reference": 1.0,
+			"sides": [{"name": "less", "toward": -1.0, "ladder": [0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.0]}, {"name": "more", "toward": 1.0, "most_high": 96, "ladder": [0.05, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9]}]},
 		"bunsen": {"bore_mm": 13, "gas_ml_min": 1750, "least": 0.2, "primary_air": 0.85, "cone_mm": 0.3, "drawn": 1.0,
 			"ladder": [0.05, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.0], "floors": [0.85, 0.65, 0.45, 0.25], "reference": 1.0,
 			"sides": [{"name": "less", "toward": -1.0, "ladder": [0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.0]}, {"name": "more", "toward": 1.0, "most_high": 96, "ladder": [0.05, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9]}],
