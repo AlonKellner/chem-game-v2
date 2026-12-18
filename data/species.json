@@ -254,6 +254,8 @@
 		{"id": "methane", "formula": "CH4", "phase": "g", "smiles": "C", "thermo": {"hf_kj": -74.87, "cp": 35.69, "s0": 186.25}, "air_diffusion": {"cm2_s": 0.221, "exponent": 1.637, "inverse_t_k": 48.119}},
 		{"id": "haemoglobin", "formula": "C2950H4504Fe4N788O822S8", "phase": "aq", "volume_cm3": 48481.0, "thermo": {"hf_kj": 0.0, "cp": 0.0, "s0": 0.0}},
 		{"id": "sucrose_aq", "formula": "C12H22O11", "phase": "aq", "volume_cm3": 212.0, "thermo": {"hf_kj": 0.0, "cp": 0.0, "s0": 0.0}},
-		{"id": "iodine_l", "formula": "I2", "phase": "l", "density": 4.2106, "thermo": {"hf_kj": 13.1957, "cp": 80.67, "s0": 149.4457}, "melts": {"celsius": 113.6, "kj": 15.52}}
+		{"id": "iodine_l", "formula": "I2", "phase": "l", "density": 4.2106, "thermo": {"hf_kj": 13.1957, "cp": 80.67, "s0": 149.4457}, "melts": {"celsius": 113.6, "kj": 15.52}},
+		{"id": "starch_aq", "formula": "C48H80O40", "phase": "aq", "volume_cm3": 804.0, "thermo": {"hf_kj": 0.0, "cp": 0.0, "s0": 0.0}},
+		{"id": "starch_iodine_aq", "formula": "C48H80O40I2", "phase": "aq", "volume_cm3": 855.45, "thermo": {"hf_kj": -47.6912, "cp": 54.438, "s0": 8.1278}}
 	]
 }

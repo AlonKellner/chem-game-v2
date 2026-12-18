@@ -20,6 +20,7 @@
 		{"id": "beaker_a", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [41, 21], "label": "beaker A: once"},
 		{"id": "beaker_b", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [45, 21], "label": "beaker B: twice"},
 		{"id": "iodine", "kind": "vessel", "glassware": "bottle", "volume_ml": 500, "wall": "glass", "wall_g": 300, "at": [49, 22], "label": "iodine water, 1.00 mmol/kg", "contents": {"water": {"g": 400}, "iodine_aq": {"mol": 0.0004}}},
-		{"id": "oil", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [53, 22], "label": "cyclohexane, an oil", "contents": {"cyclohexane": {"g": 30}}}
+		{"id": "oil", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [53, 22], "label": "cyclohexane, an oil", "contents": {"cyclohexane": {"g": 30}}},
+		{"id": "starch", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [53, 27], "label": "starch solution, 1 %", "contents": {"water": {"g": 30}, "starch_aq": {"mol": 5.09e-05}}}
 	]
 }

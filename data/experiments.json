@@ -390,7 +390,7 @@
 		{
 			"id": "extraction",
 			"title": "Iodine taken out by an oil",
-			"summary": "Iodine water shaken with cyclohexane in a separating funnel: the iodine goes into the oil, violet, some sixty times as much there as in the water. Once with 10 mL, and twice with 5 mL; what each left in the water titrated with thiosulfate, a little oil in the flask showing the end point.",
+			"summary": "Iodine water shaken with cyclohexane in a separating funnel: the iodine goes into the oil, violet, some sixty times as much there as in the water. Once with 10 mL, and twice with 5 mL; what each left in the water titrated with thiosulfate, starch showing the end point.",
 			"bench": "benches/extraction.json",
 			"tutorial": "tutorials/extraction.json"
 		},

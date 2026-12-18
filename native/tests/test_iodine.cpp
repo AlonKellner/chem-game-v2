@@ -248,3 +248,24 @@ TEST_CASE("measured: iodine in an oil is violet: Benesi and Hildebrand's band at
 	CHECK(at(iodine_l, 440) < 0.1 * 910.0);
 	CHECK(at(iodine_l, 640) < 0.05 * 910.0);
 }
+
+TEST_CASE("measured: starch with iodine is blue: Baldwin's band, 43,000 L/mol cm at its peak by 628 nm, half height at 524 and 753 nm, Swanson's 0.36 of it at 480 nm; the red and orange taken, the blue left (Stage 572)") {
+	using namespace builtin;
+	const auto at = [](SpeciesId s, int nm) { return optics::spectrum(s)[static_cast<size_t>(nm - 380)]; };
+	int peak = 380;
+	for (int nm = 380; nm <= 780; ++nm) {
+		peak = at(starch_iodine_aq, nm) > at(starch_iodine_aq, peak) ? nm : peak;
+	}
+	MESSAGE("peak " << at(starch_iodine_aq, peak) << " at " << peak << " nm");
+	CHECK(at(starch_iodine_aq, peak) == doctest::Approx(43000.0).scale(0.0).epsilon(0.01));
+	CHECK(peak >= 615);
+	CHECK(peak <= 635);
+	CHECK(at(starch_iodine_aq, 524) == doctest::Approx(21500.0).scale(0.0).epsilon(0.05));
+	CHECK(at(starch_iodine_aq, 753) == doctest::Approx(21500.0).scale(0.0).epsilon(0.05));
+	// Swanson 1948, the iodine blank taken off: 0.357 of the peak at 480 nm (Baldwin's 0.363)
+	CHECK(at(starch_iodine_aq, 480) / at(starch_iodine_aq, peak) == doctest::Approx(0.36).scale(0.0).epsilon(0.03));
+	// fifty times iodine's own colour in water at its peak; the blue end let through
+	CHECK(at(starch_iodine_aq, peak) > 30.0 * at(iodine_aq, 460));
+	CHECK(at(starch_iodine_aq, 440) < 0.3 * at(starch_iodine_aq, peak));
+	CHECK(optics::spectrum(starch_aq)[200] == 0.0); // (starch alone is colourless)
+}

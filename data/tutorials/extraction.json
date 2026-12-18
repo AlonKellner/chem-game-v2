@@ -1,6 +1,6 @@
 {
 	"format": "chem-tutorial/1",
-	"note": "An experiment (GAME_SPEC §6 Across a boundary, §10; Stage 572, T-SEP-13; docs/CURRICULUM.md) on data/benches/extraction.json: iodine taken out of water by cyclohexane, once with 10 mL and twice with 5 mL, and what each left titrated with thiosulfate, the oil its indicator.",
+	"note": "An experiment (GAME_SPEC §6 Across a boundary, §10; Stage 572, T-SEP-13; docs/CURRICULUM.md) on data/benches/extraction.json: iodine taken out of water by cyclohexane, once with 10 mL and twice with 5 mL, and what each left titrated with thiosulfate, starch its indicator.",
 	"title": "Experiment: iodine taken out by an oil",
 	"bench": "../benches/extraction.json",
 	"report": [
@@ -1048,16 +1048,16 @@
 			]
 		},
 		{
-			"title": "A little oil",
-			"text": "Set the pipette back where it stood. Drag the cyclohexane onto flask 1, type 1 and click \"pour\".",
-			"why": "The oil is the indicator: stirred with the water, it takes what iodine is left and shows it violet, far stronger than the water's pale yellow.",
+			"title": "A little starch",
+			"text": "Set the pipette back where it stood. Drag the starch solution onto flask 1, type 1 and click \"pour\". It turns blue.",
+			"why": "Starch is the indicator. Its amylose winds as a helix, and iodine threads into it as a deep blue chain: fifty times iodine's own yellow in water, and held so firmly that a hundred-millionth of a mole still shows. So little iodine is left in this water that it is hardly yellow at all: the blue shows where it is.",
 			"checks": [
 				{
-					"text": "oil in the flask",
+					"text": "blue",
 					"when": {
 						"item": "flask_1",
-						"species": "cyclohexane",
-						"above_g": 0.5
+						"species": "starch_iodine_aq",
+						"above_g": 0.0005
 					}
 				}
 			],
@@ -1070,7 +1070,7 @@
 				},
 				{
 					"drag": [
-						"item:oil",
+						"item:starch",
 						"item:flask_1"
 					]
 				},
@@ -1084,7 +1084,7 @@
 		},
 		{
 			"title": "The burette over the flask, stirred",
-			"text": "Pick up the burette and click flask 1; right-click flask 1 and stir it hard.",
+			"text": "Pick up the burette and click flask 1; right-click flask 1 and stir it.",
 			"checks": [
 				{
 					"text": "the burette on the flask",
@@ -1118,7 +1118,7 @@
 		},
 		{
 			"title": "Drop by drop",
-			"text": "Right-click the burette and open its tap a little, to about 5 %. Watch the violet.",
+			"text": "Right-click the burette and open its tap a little, to about 5 %. Watch the blue.",
 			"checks": [
 				{
 					"text": "the tap a little open",
@@ -1146,32 +1146,19 @@
 		},
 		{
 			"title": "The end point",
-			"text": "Each drop of thiosulfate takes some iodine: I2 + 2 S2O3 2- -> 2 I- + S4O6 2-. At the end point the last violet goes.",
+			"text": "Each drop of thiosulfate takes some iodine: I2 + 2 S2O3 2- -> 2 I- + S4O6 2-, and the starch gives up what it held as the water's runs out. At the end point the last blue goes, at once: the flask is colourless.",
 			"checks": [
 				{
-					"text": "the end point",
+					"text": "the blue gone",
 					"wait": true,
 					"when": {
 						"quantity": {
 							"item": "flask_1",
-							"what": "iodine_l",
+							"what": "starch_iodine_aq",
 							"measure": "mol"
 						},
 						"compare": "below",
-						"value": 1e-08
-					}
-				},
-				{
-					"text": "none left in the water",
-					"wait": true,
-					"when": {
-						"quantity": {
-							"item": "flask_1",
-							"what": "iodine_aq",
-							"measure": "mol"
-						},
-						"compare": "below",
-						"value": 1e-08
+						"value": 2e-09
 					}
 				}
 			]
@@ -1267,16 +1254,16 @@
 			]
 		},
 		{
-			"title": "A little oil",
-			"text": "Set the pipette back where it stood. Drag the cyclohexane onto flask 2, type 1 and click \"pour\".",
-			"why": "The oil is the indicator: stirred with the water, it takes what iodine is left and shows it violet, far stronger than the water's pale yellow.",
+			"title": "A little starch",
+			"text": "Set the pipette back where it stood. Drag the starch solution onto flask 2, type 1 and click \"pour\". It turns blue.",
+			"why": "Starch is the indicator. Its amylose winds as a helix, and iodine threads into it as a deep blue chain: fifty times iodine's own yellow in water, and held so firmly that a hundred-millionth of a mole still shows. So little iodine is left in this water that it is hardly yellow at all: the blue shows where it is.",
 			"checks": [
 				{
-					"text": "oil in the flask",
+					"text": "blue",
 					"when": {
 						"item": "flask_2",
-						"species": "cyclohexane",
-						"above_g": 0.5
+						"species": "starch_iodine_aq",
+						"above_g": 0.0005
 					}
 				}
 			],
@@ -1289,7 +1276,7 @@
 				},
 				{
 					"drag": [
-						"item:oil",
+						"item:starch",
 						"item:flask_2"
 					]
 				},
@@ -1303,7 +1290,7 @@
 		},
 		{
 			"title": "The burette over the flask, stirred",
-			"text": "Pick up the burette and click flask 2; right-click flask 2 and stir it hard. Write down the burette's reading first: it starts where the last titration stopped.",
+			"text": "Pick up the burette and click flask 2; right-click flask 2 and stir it. Write down the burette's reading first: it starts where the last titration stopped.",
 			"checks": [
 				{
 					"text": "the burette on the flask",
@@ -1337,7 +1324,7 @@
 		},
 		{
 			"title": "Drop by drop",
-			"text": "Right-click the burette and open its tap a little, to about 5 %. Watch the violet.",
+			"text": "Right-click the burette and open its tap a little, to about 5 %. Watch the blue.",
 			"checks": [
 				{
 					"text": "the tap a little open",
@@ -1365,32 +1352,19 @@
 		},
 		{
 			"title": "The end point",
-			"text": "Each drop of thiosulfate takes some iodine: I2 + 2 S2O3 2- -> 2 I- + S4O6 2-. At the end point the last violet goes.",
+			"text": "Each drop of thiosulfate takes some iodine: I2 + 2 S2O3 2- -> 2 I- + S4O6 2-, and the starch gives up what it held as the water's runs out. At the end point the last blue goes, at once: the flask is colourless.",
 			"checks": [
 				{
-					"text": "the end point",
+					"text": "the blue gone",
 					"wait": true,
 					"when": {
 						"quantity": {
 							"item": "flask_2",
-							"what": "iodine_l",
+							"what": "starch_iodine_aq",
 							"measure": "mol"
 						},
 						"compare": "below",
-						"value": 1e-08
-					}
-				},
-				{
-					"text": "none left in the water",
-					"wait": true,
-					"when": {
-						"quantity": {
-							"item": "flask_2",
-							"what": "iodine_aq",
-							"measure": "mol"
-						},
-						"compare": "below",
-						"value": 1e-08
+						"value": 2e-09
 					}
 				}
 			]

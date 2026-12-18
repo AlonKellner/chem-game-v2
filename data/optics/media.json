@@ -105,6 +105,7 @@
 		"triiodide_ion": {"kind": "absorb", "table": "triiodide.csv", "units": "L/mol/cm"},
 		"iodine_aq": {"kind": "absorb", "table": "iodine_aq.csv", "units": "L/mol/cm"},
 		"iodine_l": {"kind": "absorb", "table": "iodine_l.csv", "units": "L/mol/cm"},
+		"starch_iodine_aq": {"kind": "absorb", "table": "starch_iodine.csv", "units": "L/mol/cm"},
 		"copper": {"kind": "reflect", "nk": "metal_copper.csv", "fine": {"below_um": 100, "factor": 0.35}},
 		"silver": {"kind": "reflect", "nk": "metal_silver.csv", "fine": {"below_um": 100, "factor": 0.2}},
 		"zinc": {"kind": "reflect", "nk": "metal_zinc.csv", "fine": {"below_um": 100, "factor": 0.3}},
