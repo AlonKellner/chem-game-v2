@@ -13,6 +13,34 @@
   - The cost: within 1 % of the instructions on ten of twelve plays measured; the iodine clock 1.2 % and the emulsion
     1.9 % more (TDD §4).
 
+## 0.577.2 (2026-12-17, Stage 567; a reaction nears its balance as it goes there)
+
+- `docs/TDD_567_NEARING_A_BALANCE.md` (GAME_SPEC §7 "As it nears its balance"; T-LIQ).
+  - A reaction's rate falls as its balance nears, in closed form over a step. It was asked the whole of its first rate and cut
+    at its balance: a salted ice bath went to and fro between two states from step to step.
+  - Only a reaction its rate's own step would take past its balance: one whose balance something else keeps moving (a mouth
+    carrying off what dried crystals give up) takes its rate's own step, as before.
+  - The bath in guided steps reads 0.08 of a resolution from steps of 1/120 s (1.43 before).
+  - Three experiments' readings move by more than an instrument's resolution, each nearer what short steps read: freezing_point,
+    freezing_ideal, alum.
+  - A sediment's band that stands no higher than the one under it is not drawn: a frozen tube's nanolitres of frost had every pixel
+    through it coloured again at each step.
+
+## 0.577.1 (2026-12-18, Stage 573; why the close views left slow at 6x are slow)
+
+- `docs/TDD_573_SLOW_FRAMES_LEFT.md` (GAME_SPEC §19; T-REN-ZOOM-16, R-GPU-5). Nothing in the game changes, to the bit.
+  - **Findings only.** Zoomed in at 6x, four views are still slower than 120 frames a second: the freezing mixture (15 ms a frame), the mixtures (12.2), fizz (8.6), and Charles's flask in its worst frames.
+  - **The freezing mixture's frames are the bath's own work.** Its stirred vortex and the ice fronts in its tubes creep a pixel every 5 to 7 frames, and about 200,000 pixels see them. Every way tried to spare that work is measured in the TDD and was dropped: longer turns speckled the picture, and a whole-pixel hold still took 14.6 ms.
+  - **A slurry that turns less** was built, measured and taken out. Ice in a stirred bath would slow its turning (Boyer, Guazzelli and Pouliquen's suspension viscosity). It made this view slower and is left Open for a physics stage, its law and sources in the TDD.
+
+## 0.577.0 (2026-12-18, Stage 577; findings: a coat that takes up what it grew together, dropped)
+
+- `docs/TDD_577_COAT_TAKEN_TOGETHER.md` (GAME_SPEC §12.3; R-GPU-5, T-GPU-5). Nothing in the game changes.
+  - **Built, timed, dropped.** A vessel's dew taking up what all its rings grew at most every quarter second (the user's
+    choice of the interval) gained nothing on main: Boiling points of mixtures misses 8 to 10 % of a 120 Hz display's
+    refreshes while it boils with it or without, down from 30 % since Stage 568 has a coat's nearby rings drawn anew together.
+    What is left is no one thing: 3.2 ms of the processor and 6 of the passes, one after the other.
+
 ## 0.574.2 (2026-12-18, Stage 570; a vessel's rings kept, not cut every frame)
 
 - `docs/TDD_570_RINGS_KEPT.md` (GAME_SPEC §19; R-GPU-5, T-GPU-5). Nothing in the game changes, to the bit.

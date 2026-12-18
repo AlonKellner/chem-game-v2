@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.574.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.577.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1903,6 +1903,14 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   the heat (and made no nucleus), or was cut at its affinity's end having taken something, is asked once more after
   it, by its own law over the step, less what it took: one rate's worth a step, at whichever state. From its second
   step a bath stands at its balance as each step begins, and its melting is the step's own heat's.
+- **As it nears its balance** (Stage 567, `docs/TDD_567_NEARING_A_BALANCE.md`). A rated reaction goes at R (1 - e^-u), u
+  its affinity in RT, which falls from alpha to nought along its way: over a step ln(e^u - 1) falls by alpha x / (1 -
+  e^-alpha), x what its first rate asks of the way there is. Near its balance that leaves e^-x of the way; far from it,
+  where it goes until something is used up, 1 - x, and nought at the end. Asked the whole of its first rate and cut
+  at its balance, ice in a salted bath went past and stood by turns: two states a step apart. What the step's heat adds is taken
+  after it, less its lag, and the reactions are then gone over the last first. Only one its first rate would take past its
+  balance (x of one or more) goes so: short of that its balance may be one something else keeps moving (a mouth carrying off
+  the water dried crystals give up), which it never nears, and it takes its rate's own step.
 - **A cell's reactions together** (Stage 213, `docs/TDD_213_WHAT_THE_HIDDEN_HEAT_HELD.md`). The rated reactions of a
   cell go over the step at once, not each after the last: once one of them has moved the cell, the rates of those
   after it (their drivers, their nuclei, the drivers the step's end is read against) are read from the cell as the
@@ -3593,7 +3601,8 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
   (mixed as a vessel's are, wet under its liquid), its top the level that holds its bulk and every band's under it, in
   the room at any turn; a rain that buried the pile hides what it buried of it (Stage 500; mixed in it before); the pile its points' colour. A ray that
   ends in the sediment takes the colour of the band, or the pile, it ended in, in the pass and in the truth alike. The
-  lab's pour takes the vessel's mix as before (but Stage 482's).
+  lab's pour takes the vessel's mix as before (but Stage 482's). A band whose top stands no higher than the one under it, to the
+  1024th of the sediment its tops are drawn to, is not drawn (Stage 567): a hair of frost a stratum was seen nowhere.
   - **What is held up its own colour** (Stage 487, `docs/TDD_487_CLOUD_COLOUR.md`; the user's choice, 2026-12-14):
     the haze and the flocs are each solid's amount less what the deposits hold of it, mixed and coloured as a deposit
     is; a layer none of it the sediment takes that colour, in the pass and the truth alike. A cloud of the whole's mix
