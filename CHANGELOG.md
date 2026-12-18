@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-16, Stage 538; soot on what a flame touches)
+## 0.569.2 (2026-12-16, Stage 538; soot on what a flame touches)
 
 - `docs/TDD_538_SOOT_ON_GLASS.md` (T-BURN-7, R-BURN-3 in part; GAME_SPEC §11 "Soot", H13). A yellow flame left the glass
   over it clean.
