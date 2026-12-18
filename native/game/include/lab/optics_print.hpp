@@ -38,6 +38,7 @@ struct Coat {
 	bool outside = false;
 	bool liquid = false; // (Stage 441) a liquid's: drops of dew meeting the glass at an angle of cosine `cos_theta`
 	double cos_theta = 1.0;
+	double g = 0.0; // (Stage 538) soot's: its mass, all its film is drawn by
 };
 // a coat's crystals as strokes, needles at sites fixed on each ring (a hash of its piece, the ring and the site): a ring's share
 // covered, 1 - exp(-V / (A COAT_CM)) (COAT_CM a deposit's crystals' size, some 50 um: a coat of them covers its
