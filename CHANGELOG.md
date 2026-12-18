@@ -12,7 +12,7 @@
     record met it.
   - The same computing to within 0.3 % in ten experiments.
 
-## Unreleased (2026-12-17, Stage 563; a salt in water comes back out of it)
+## 0.569.3 (2026-12-17, Stage 563; a salt in water comes back out of it)
 
 - `docs/TDD_563_FAMILIES.md` (T-GEN-4, R-GEN-1; GAME_SPEC §7, §8, §10).
   - **45 soluble salts have a solid**: nitrates, chlorides, sulfates and their hydrates, potassium iodide, chromate and permanganate,
@@ -24,6 +24,45 @@
   - **Readings that moved** (approved): zinc and iron(II) sulfate solutions read lower pH (galvanic cell 6.15 → 5.52), the dichromate
     dye 3.42 → 3.94, chromate 9.00 → 9.08, copper nitrate 4.64 → 4.48; the iodine solution conducts 4 % more (triiodide carries current).
     Every report's result as it was.
+
+## 0.569.2 (2026-12-16, Stage 538; soot on what a flame touches)
+
+- `docs/TDD_538_SOOT_ON_GLASS.md` (T-BURN-7, R-BURN-3 in part; GAME_SPEC §11 "Soot", H13). A yellow flame left the glass
+  over it clean.
+  - **It blackens it**: soot is drawn to the colder glass as the flame's heat is, made of the gas's own carbon, and it
+    weighs on a balance. Open the collar until the flame is blue and none comes.
+  - **It is seen**: a dark film on the glass, darkest low down and fading up the side, as dark as soot was measured to be.
+  - **It burns off**: glass or porcelain over some 500 C loses it to the room's air as carbon dioxide, in hours; at 600 C in
+    minutes. A beaker of water keeps it.
+  - The knob H13 turns it off. A burner whose air goes with its gas burns yellow turned low, and lays soot there too.
+  - **The demo's low flame is blue**: its tutorial asks for the burner's air collar open as well as its valve turned to a
+    fifth, so its flask stays clean and its copper sulfate blue. It warms a little faster, and its readings moved with that
+    (approved by the user).
+  - `make screenshots` waits for the demo's tutorial's own check (under 0.1 g of its oxide), not a microgram: since Stage 441
+    that took nine hours of the lab's, and the script gave up.
+
+## 0.569.1 (2026-12-17, Stage 568; a close view of what freezes)
+
+- `docs/TDD_568_WHERE_THE_ICE_FORMS.md` (GAME_SPEC §12.3, §18 O43, O48; T-REN-ZOOM-15, R-GPU-5). The lab is as it was: every digest,
+  record and session.
+  - **What freezes or steams takes less of the GPU seen close**: at 6x the freezing mixture 14.7 ms a frame from 38, a flask at the boil 8.1 from 19.7,
+    boiling_point 8.2 from 17.9, fizz 8.5 from 11.6, Charles's flask 7.4 from 11.
+  - Ice forming at one height of a bath, or a precipitate settling, has only what is seen at that height coloured again.
+  - A growing frost is drawn anew when the light through it has changed enough to tell, all its rings together.
+  - A stirred liquid whose level creeps has the rays through its surface traced again each quarter of a pixel, not each 16th.
+  - Fix forward of main's sanitizers (`lay.8`, Stage 564): a vessel's lowest layer read the index of a band under it, past the table's end.
+
+## 0.569.0 (2026-12-17, Stage 569; a separating funnel)
+
+- `docs/TDD_569_SEPARATING_FUNNEL.md` (GAME_SPEC §6 What is dissolved, §13 An outlet; T-SEP-13 part 2, T10, R-SEP-3, R-SEP-6).
+  - **A separating funnel**, 250 mL, with a stopper and a tap. It stands over another vessel, and what it holds runs out from the
+    bottom, the heavier liquid first.
+  - **Its stopper left in, it hardly runs:** the air over the liquid thins until the room's pressure holds the rest up. The same goes
+    for every vessel with a tap.
+  - **A new experiment, year 1,** `separating_funnel`: a blue solution and cyclohexane shaken, left to clear, run off one after the
+    other and weighed.
+  - **Fixed: a little salt water in an oil left its salt behind.** A stream that carried some into the oil gave the water back without
+    its salt. Each part now keeps its strength.
 
 ## 0.566.4 (2026-12-17, Stage 562; the last of a liquid goes)
 

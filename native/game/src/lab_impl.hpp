@@ -737,6 +737,11 @@ inline void default_size(const std::string &kind, double volume_ml, bool condens
 		h = glassware == "sector_cell" ? 1 : glassware == "pipette" && volume_ml < 1.0 ? 5 : glassware == "ultracentrifuge_tube" ? 3 : glassware == "burette" ? 12 : glassware == "pipette" ? 11 : glassware == "thermometer" ? 7 : glassware == "test_tube" || glassware == "centrifuge_tube" ? 6 : volume_ml > 50.0 ? 8 : 6;
 		return;
 	}
+	if (kind == "vessel" && glassware == "separating_funnel") {
+		w = 3; // (Stage 569) 8 cm across, 29 cm tall
+		h = 9;
+		return;
+	}
 	if (kind == "vessel" && glassware == "bell_jar") {
 		w = 5; // (Stage 102) a bell jar on its plate: 15 cm across and 25 cm tall
 		h = 8;
@@ -1564,6 +1569,8 @@ struct Lab::Impl {
 	// plume, its light; its edge to the vessel over it led from its flame or, its gas's burning off, from its ideal body
 	void set_burners();
 	void set_burner(Item &x);
+	void burn_soot_off(Item &x); // (Stage 538) what soot burns off its hot glass, along its face to the room's air
+	void lay_soot(Item &x, const flame::Flame *f); // (Stage 538) its flame's soot on the rings of what stands over it (none: none)
 	void hold_flame(Item &x); // (Stage 531) where its flame is: at its mouth, down its barrel, out
 	void follow_burners(); // each one's account of its step's heat
 	// the cell a burner heats from: its flame's zone, or the body its ideal limit is

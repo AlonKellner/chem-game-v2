@@ -52,6 +52,8 @@ void Simulation::take_reactions(std::vector<Reaction> reactions) {
 	reactions_.clear();
 	laws_.clear();
 	equilibria_.clear();
+	sooting_.clear();
+	burning_.clear();
 	walls_.clear();
 	dry_rated_.clear();
 	dry_slot_.clear();
@@ -69,6 +71,28 @@ void Simulation::take_reactions(std::vector<Reaction> reactions) {
 			reactions_.push_back(std::move(r));
 		} else if (r.kinetics().law == Kinetics::Law::Equilibrium) {
 			equilibria_.push_back(std::move(r));
+		} else if (r.kinetics().law == Kinetics::Law::None) { // (Stage 538) a flame's soot: its gas's, to one solid of one atom of it
+			int solids = 0;
+			bool gases = true;
+			for (const Term &t : r.terms()) {
+				const bool solid = world_.species().species(t.species).phase == Phase::Solid;
+				solids += solid && t.nu == 1 ? 1 : 0;
+				gases = gases && (solid ? t.nu == 1 : world_.species().species(t.species).phase == Phase::Gas);
+			}
+			if (gases && solids == 1) {
+				sooting_.push_back(std::move(r));
+				continue;
+			}
+			int taken = 0; // (or one solid burned off a wall, gases alone beside it)
+			bool off = true;
+			for (const Term &t : r.terms()) {
+				const bool solid = world_.species().species(t.species).phase == Phase::Solid;
+				taken += solid && t.nu == -1 ? 1 : 0;
+				off = off && (solid ? t.nu == -1 : world_.species().species(t.species).phase == Phase::Gas);
+			}
+			if (off && taken == 1) {
+				burning_.push_back(std::move(r));
+			}
 		}
 	}
 	{ // (Stage 441) the walls' pairs by vapour, and by what each names
@@ -2107,6 +2131,53 @@ static int64_t runs_by_itself(const Edge &edge, const CellState &upper, size_t s
 	return s < edge.solids_from.size() ? std::clamp<int64_t>(edge.solids_from[s], 0, upper.amount[s]) : 0;
 }
 
+// (Stage 569, GAME_SPEC §6 Drains) What `m3` of liquid leaving a shut vessel's layer did against the vessel's pressure where that is
+// under the room's: its gas grows by that much against the room, and the liquid's fall does it, not the vessel's heat (T2). As
+// far of its fall as that takes, at the pressure its gas comes to (grown with no heat, the most it takes); Z1's.
+void Simulation::held_up(CellId layer, std::span<const SpeciesAmount> amounts, double m3) {
+	const CellMeta &m = world_.meta(layer);
+	if (!m.layer || !m.pressed || !(m3 > 0.0)) {
+		return;
+	}
+	CellId top = layer;
+	const std::span<const Edge> edges = world_.edges();
+	for (bool up = true; up;) {
+		up = false;
+		for (const int32_t i : world_.edges_of(top)) {
+			const Edge &e = edges[static_cast<size_t>(i)];
+			if (e.open && e.column && e.a == top) {
+				top = e.b;
+				up = true;
+				break;
+			}
+		}
+	}
+	const Thermal &at = thermal(top);
+	if (!at.defined || !at.sealed || !(at.free_volume > m3)) {
+		return;
+	}
+	const double under = world_.room_pressure() - at.pressure * (1.0 - 1.4 * m3 / at.free_volume); // Pa
+	double kg = 0.0;
+	for (const SpeciesAmount &a : amounts) {
+		const Phase phase = world_.species().species(a.species).phase;
+		kg += phase == Phase::Liquid || phase == Phase::Aqueous ? static_cast<double>(a.amount.quanta) * MOL_PER_QUANTUM * static_cast<double>(world_.species().molar_mass_ug(a.species)) * 1e-9 : 0.0;
+	}
+	const EdgeId gravity = world_.gravity_edge(layer);
+	if (!(under > 0.0) || !(kg > 0.0) || gravity.index < 0) {
+		return;
+	}
+	Fell row;
+	row.cell = layer;
+	row.kg = kg;
+	row.fall = under * m3 / (kg * STANDARD_GRAVITY);
+	row.weight = std::llround(kg * STANDARD_GRAVITY * row.fall / JOULE_PER_QUANTUM);
+	if (row.weight != 0) {
+		const Refusal weighed = transfer(gravity, world_.gravity_cell(), {}, Energy{ row.weight });
+		CHEM_ASSERT(weighed == Refusal::None, refusal_text(weighed));
+	}
+	fell_.push_back(row);
+}
+
 void Simulation::drain_liquids() {
 	const SpeciesTable &table = world_.species();
 	const std::span<const Edge> edges = world_.edges();
@@ -2192,6 +2263,9 @@ void Simulation::drain_liquids() {
 			// (Stage 513: what its liquid carries, of the sizes it holds up; a sediment running by itself, every size alike)
 			const Refusal refused = transfer(EdgeId{ static_cast<int32_t>(i) }, edge.a, amounts, enthalpy_carried(table, amounts, thermal.temperature), own > 0.0 ? std::span<const SizeShare>{} : edge.carried_sizes);
 			CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+			if (fraction > 0.0) {
+				held_up(edge.a, amounts, fraction * runs);
+			}
 			// what lands below (Stage 51): the liquid's volume and mass, for a column's jet
 			for (const SpeciesAmount &m : amounts) {
 				const SpeciesDef &def = table.species(m.species);
@@ -3002,6 +3076,7 @@ void Simulation::pump_gases() {
 // with the rest.
 void Simulation::feed_flames() {
 	fed_.clear();
+	sooted_.clear();
 	const SpeciesTable &table = world_.species();
 	const std::span<const Edge> edges = world_.edges();
 	for (const int32_t at : world_.links(LinkKind::Feed)) {
@@ -3053,8 +3128,69 @@ void Simulation::feed_flames() {
 			leaves.push_back(SpeciesAmount{ s, Amount{ q } });
 		};
 		const bool burns = !world_.held_off(Process::Reaction, zone);
+		// (Stage 538, GAME_SPEC §11 "Soot") what its flame lays on the walls in it first: each wall's carbon made of the gas
+		// by a reaction with no rate of its own (its one solid the soot), a whole number of times, its oxygen the air's, its
+		// solid into the wall's cell at the wall's own temperature (the heat it brings is the gas's, in the wall's share
+		// already); the rest of the gas burns
+		const auto lay = [&](const SpeciesAmount &fuel, int64_t &left) {
+			for (const int32_t wall_at : world_.links(LinkKind::Soot)) {
+				const Edge f = edges[static_cast<size_t>(wall_at)];
+				if (!burns || left <= 0 || !f.open || !(f.b == zone) || world_.held_off(Process::Exchange, f)) {
+					continue;
+				}
+				const Reaction *made = nullptr;
+				SpeciesId solid;
+				for (const Reaction &r : sooting_) {
+					bool of_it = false;
+					SpeciesId s;
+					for (const Term &t : r.terms()) {
+						of_it = of_it || (t.species == fuel.species && t.nu == -1);
+						s = t.nu == 1 && table.species(t.species).phase == Phase::Solid ? t.species : s;
+					}
+					if (of_it) {
+						made = &r;
+						solid = s;
+						break;
+					}
+				}
+				const Thermal wall_t = thermal(f.a);
+				if (made == nullptr || !wall_t.defined || !(wall_t.temperature > 0.0)) {
+					continue;
+				}
+				int64_t extent = std::min(carry_over(carry_key(Process::Exchange, wall_at, solid.index), f.soot * step_seconds_ / MOL_PER_QUANTUM), left);
+				std::vector<SpeciesAmount> drawn;
+				for (const Term &t : made->terms()) {
+					if (t.nu < 0 && !(t.species == fuel.species)) {
+						extent = std::min(extent, world_.snapshot_cell(air).amount[static_cast<size_t>(t.species.index)] / -static_cast<int64_t>(t.nu));
+					}
+				}
+				if (extent <= 0) {
+					continue;
+				}
+				for (const Term &t : made->terms()) {
+					if (t.nu < 0 && !(t.species == fuel.species)) {
+						drawn.push_back(SpeciesAmount{ t.species, Amount{ -static_cast<int64_t>(t.nu) * extent } });
+					}
+				}
+				refused = transfer(across, air, drawn, enthalpy_carried(table, drawn, air_t.temperature));
+				CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+				refused = transform(zone, *made, extent);
+				CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+				const std::vector<SpeciesAmount> soot{ SpeciesAmount{ solid, Amount{ extent } } };
+				refused = transfer(EdgeId{ wall_at }, zone, soot, enthalpy_carried(table, soot, wall_t.temperature));
+				CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+				sooted_.emplace_back(f.a, solid);
+				for (const Term &t : made->terms()) {
+					if (t.nu > 0 && !(t.species == solid)) {
+						leave(t.species, static_cast<int64_t>(t.nu) * extent);
+					}
+				}
+				left -= extent;
+			}
+		};
 		for (const SpeciesAmount &fuel : came) {
 			int64_t left = fuel.amount.quanta;
+			lay(fuel, left);
 			for (size_t r = 0; burns && left > 0 && r < reactions_.size(); ++r) {
 				const Reaction &reaction = reactions_[r];
 				if (!laws_[r]->gases) {
@@ -3108,6 +3244,57 @@ void Simulation::feed_flames() {
 		}
 		fed_[static_cast<size_t>(zone.index)] += static_cast<double>(heat) * JOULE_PER_QUANTUM;
 		burned_.push_back(Burned{ feed, quanta, heat, main_t.temperature, air_t.temperature });
+	}
+}
+
+// (Stage 538, GAME_SPEC §11 "Soot") A hot wall's soot burns off along its face (Edge::burnt, the share of it a second): by
+// the first reaction without a rate that takes its one solid and gases to gases, as much as the face's gas has oxygen for.
+// The oxygen comes to the wall at the gas's temperature, what is made leaves at the wall's, and the heat is the wall's
+void Simulation::burn_soot() {
+	const SpeciesTable &table = world_.species();
+	const std::span<const Edge> edges = world_.edges();
+	for (const int32_t at : world_.links(LinkKind::Burnt)) {
+		const Edge e = edges[static_cast<size_t>(at)];
+		if (!e.open || world_.held_off(Process::Exchange, e) || world_.held_off(Process::Reaction, e.a)) {
+			continue;
+		}
+		const Thermal wall_t = thermal(e.a), gas_t = thermal(e.b);
+		if (!wall_t.defined || !gas_t.defined || !(wall_t.temperature > 0.0) || !(gas_t.temperature > 0.0)) {
+			continue;
+		}
+		for (const Reaction &r : burning_) {
+			SpeciesId solid;
+			for (const Term &t : r.terms()) {
+				solid = table.species(t.species).phase == Phase::Solid ? t.species : solid;
+			}
+			const int64_t have = world_.snapshot_cell(e.a).amount[static_cast<size_t>(solid.index)];
+			if (have <= 0) {
+				continue;
+			}
+			int64_t extent = std::min(carry_over(carry_key(Process::Exchange, at, solid.index), static_cast<double>(have) * (1.0 - exp(-e.burnt * step_seconds_))), have);
+			for (const Term &t : r.terms()) {
+				if (t.nu < 0 && !(t.species == solid)) {
+					extent = std::min(extent, world_.snapshot_cell(e.b).amount[static_cast<size_t>(t.species.index)] / -static_cast<int64_t>(t.nu));
+				}
+			}
+			if (extent <= 0) {
+				continue;
+			}
+			std::vector<SpeciesAmount> drawn, made;
+			for (const Term &t : r.terms()) {
+				if (!(t.species == solid)) {
+					(t.nu < 0 ? drawn : made).push_back(SpeciesAmount{ t.species, Amount{ (t.nu < 0 ? -1 : 1) * static_cast<int64_t>(t.nu) * extent } });
+				}
+			}
+			Refusal refused = transfer(EdgeId{ at }, e.b, drawn, enthalpy_carried(table, drawn, gas_t.temperature));
+			CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+			refused = transform(e.a, r, extent);
+			CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+			refused = transfer(EdgeId{ at }, e.a, made, enthalpy_carried(table, made, wall_t.temperature));
+			CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+			burnt_off_.push_back(BurntOff{ EdgeId{ at }, solid, extent, gas_t.temperature, wall_t.temperature });
+			sooted_.emplace_back(e.a, solid); // (no rate reads how much lies there: the guide leaves it out)
+		}
 	}
 }
 
@@ -4639,6 +4826,7 @@ void Simulation::begin_step() {
 	pumped_.clear(); // (Stage 101)
 	deposited_.clear(); // (Stage 425)
 	burned_.clear(); // (Stage 514)
+	burnt_off_.clear(); // (Stage 538)
 	conducted_.clear(); // (Stage 110)
 	fell_.clear();
 	weighed_.clear(); // (Stage 426)
@@ -5052,7 +5240,13 @@ void Simulation::guide_after() {
 	guide_group_species_.assign(tops.size() * words, 0);
 	std::vector<char> group_took(tops.size(), 0), group_read(tops.size(), 0), group_rated_gas(tops.size(), 0), group_by_rate(tops.size(), 0);
 	std::vector<char> group_changed(tops.size(), 0);
-	const auto counted = [&](size_t c, size_t s) { return !(guide_drained_[c] != 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Liquid); };
+	// (Stage 538) the soot a flame laid in a wall's cell this step: it comes at the flame's rate, and no rate or balance reads
+	// how much lies there, so it is no change the guide holds; a cell that changed by it alone is measured as one that took
+	// only heat (held to it, a wall over a yellow flame warmed at a fourth of the step)
+	const auto soot = [&](size_t c, size_t s) {
+		return std::any_of(sooted_.begin(), sooted_.end(), [&](const std::pair<CellId, SpeciesId> &x) { return static_cast<size_t>(x.first.index) == c && static_cast<size_t>(x.second.index) == s; });
+	};
+	const auto counted = [&](size_t c, size_t s) { return !soot(c, s) && !(guide_drained_[c] != 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Liquid); };
 	// (Stage 195) whether a vapour's own liquid lies in a cell as the step ends (as it began: guide_liquid_under_)
 	const auto liquid_in = [&](size_t s, const SparseCounts &now) {
 		const int32_t bit = s < guide_vapour_bit_.size() ? guide_vapour_bit_[s] : -1;
@@ -5129,7 +5323,7 @@ void Simulation::guide_after() {
 		bool matter_changed = now.size() != g.amount.size();
 		for (size_t k = 0; k < either.size() && !matter_changed; ++k) {
 			const auto s = static_cast<size_t>(either[k]);
-			matter_changed = now[s] != g.amount[s];
+			matter_changed = now[s] != g.amount[s] && !soot(c, s);
 		}
 		// (Stage 441) a wall's ring with a face to a gas: what crosses its face is a vapour taken or given at its own
 		// temperature, its heat the change of phase's, which the hidden heat below measures; its temperature the
@@ -5141,7 +5335,8 @@ void Simulation::guide_after() {
 			const double above = std::max(1.0, std::min(t.temperature, g.kelvin) / GUIDE_KELVIN_AT);
 			note(std::fabs(t.temperature - g.kelvin) / (KELVIN * above * above), -1);
 		}
-		if (g.capacity > 0.0 && t.defined && g.kelvin > 0.0 && tubed[c] == 0) {
+		const bool soot_alone = !matter_changed && std::any_of(sooted_.begin(), sooted_.end(), [&](const std::pair<CellId, SpeciesId> &x) { return x.first == id; });
+		if (g.capacity > 0.0 && t.defined && g.kelvin > 0.0 && tubed[c] == 0 && !soot_alone) {
 			// The heat the cell's own changes took or gave in the step, which no conduction saw: a phase change's, a
 			// reaction's. (Stage 161) By what changed in it: each reaction's extent in the step (the rated ones', the
 			// settling's, a solve's told as extents) times its enthalpy at the cell's temperature. It was what the heat
@@ -5432,6 +5627,7 @@ void Simulation::run_processes() {
 		{ Process::Reaction, Process::Reaction, &Simulation::react_first, Cost::React },
 		{ Process::Circuit, Process::Reaction, &Simulation::conduct, Cost::Circuit }, // (Stage 110) each circuit's current
 		{ Process::Exchange, Process::Exchange, &Simulation::feed_flames, Cost::React }, // (Stage 514) its heat the solve's that follows
+		{ Process::Exchange, Process::Exchange, &Simulation::burn_soot, Cost::React }, // (Stage 538) and what burns off the walls: its heat too
 		{ Process::Heat, Process::Heat, &Simulation::conduct_heat, Cost::Heat },
 		{ Process::Reaction, Process::Reaction, &Simulation::react_again, Cost::React },
 		{ Process::Work, Process::Work, &Simulation::do_work, Cost::Work },
@@ -5536,6 +5732,7 @@ void Simulation::step(StepTrace &trace) {
 		trace.pumped = pumped_; // (Stage 101)
 		trace.deposited = deposited_; // (Stage 425)
 		trace.burned = burned_; // (Stage 514)
+		trace.burnt_off = burnt_off_; // (Stage 538)
 		trace.conducted = conducted_; // (Stage 110)
 		trace.seconds = step_seconds_;
 		trace.ticks = world_.ticks(); // (Stage 444: the clock as it ends)

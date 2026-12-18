@@ -651,7 +651,7 @@ Rung solve(const Data &d, const Stream &s, double param, double floor_m) {
 	Solver sv(d, s, floor_m);
 	Rung out;
 	out.param = param;
-	std::vector<double> mantle(sv.Z.size(), 0.0), soot = mantle, hot = mantle, sum_m = mantle, sum_s = mantle, sum_h = mantle, sum_y = mantle, axis_z(static_cast<size_t>(sv.Nz), 0.0);
+	std::vector<double> mantle(sv.Z.size(), 0.0), soot = mantle, hot = mantle, sum_m = mantle, sum_s = mantle, sum_h = mantle, sum_y = mantle, sum_rho = mantle, axis_z(static_cast<size_t>(sv.Nz), 0.0);
 	std::vector<double> times, signal;
 	// (Stage 314) its frames: each channel's field averaged over each FRAME_S of the time it is averaged over
 	constexpr double FRAME_S = 0.002;
@@ -682,6 +682,7 @@ Rung solve(const Data &d, const Stream &s, double param, double floor_m) {
 			sum_s[k] += soot[k];
 			sum_h[k] += hot[k];
 			sum_y[k] += sv.rho[k] * sv.Y[k];
+			sum_rho[k] += sv.rho[k];
 			bin_m[k] += mantle[k] * dt;
 			bin_s[k] += soot[k] * dt;
 			bin_h[k] += hot[k] * dt;
@@ -737,6 +738,22 @@ Rung solve(const Data &d, const Stream &s, double param, double floor_m) {
 		out.soot_ppm_cm2 = *std::max_element(across.begin(), across.end());
 		for (int j = sv.Nz; j-- > 0;) {
 			out.soot_from_m = across[static_cast<size_t>(j)] >= 0.1 * out.soot_ppm_cm2 && out.soot_ppm_cm2 > 0.0 ? (j + 0.5) * sv.h : out.soot_from_m;
+		}
+	}
+	// (Stage 538) its soot just under its floor, in rings a bore's radius wide: what that gas holds of it, by mass
+	if (floor_m > 0.0) {
+		std::array<double, UNDER> held{}, gas{};
+		const int rows = std::clamp(static_cast<int>(sv.R0 / sv.h + 0.5), 1, sv.Nz);
+		for (int i = 0; i < sv.Nr; ++i) {
+			const int ring = static_cast<int>(sv.rc[static_cast<size_t>(i)] / sv.R0);
+			for (int j = sv.Nz - rows; j < sv.Nz && ring < UNDER; ++j) {
+				const auto k = static_cast<size_t>(i * sv.Nz + j);
+				held[static_cast<size_t>(ring)] += std::max(sum_y[k], 0.0) * sv.rc[static_cast<size_t>(i)];
+				gas[static_cast<size_t>(ring)] += sum_rho[k] * sv.rc[static_cast<size_t>(i)];
+			}
+		}
+		for (size_t r = 0; r < out.soot_under.size(); ++r) {
+			out.soot_under[r] = gas[r] > 0.0 ? static_cast<float>(held[r] / gas[r]) : 0.0f;
 		}
 	}
 	// its flicker: the light's crossings of its mean, smoothed over 4 ms

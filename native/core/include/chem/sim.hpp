@@ -664,6 +664,7 @@ private:
 	bool close_nested(closure::Closing &group, const std::vector<size_t> &free, size_t k) const;
 	bool evaluate(closure::Closing &group, bool record) const;
 	void drain_liquids();
+	void held_up(CellId layer, std::span<const SpeciesAmount> amounts, double m3); // (Stage 569) a shut vessel's liquid leaving: what its fall does against the vessel's pressure
 	void exchange_gases();
 	template <typename Rate>
 	std::vector<double> burned_in(const Edge &e, const CellState &a, const CellState &b, double na, double nb, const Rate &rate_of) const; // (Stage 507) // (Stage 50) each gas down its mole fraction along an edge that exchanges it
@@ -683,6 +684,7 @@ private:
 	std::vector<char> faces_;
 	std::vector<double> stood_; // K, by cell: what each wall's gas stood at as the step began (0: none); no state
 	void pump_gases(); // (Stage 101) each pump's sweep of its a's gas into its b, its work the mains'
+	void burn_soot(); // (Stage 538) a hot wall's soot, off it into the gas its face meets (Edge::burnt)
 	void feed_flames(); // (Stage 514) each gas burner's gas, burned in its flame's zone as it comes
 	void overflow();
 	void settle();
@@ -802,6 +804,8 @@ private:
 	std::vector<Reaction> reactions_; // with a rate law
 	std::vector<const rates::Law *> laws_; // (Stage 574) each one's law
 	std::vector<Reaction> equilibria_; // of the equilibrium law
+	std::vector<Reaction> burning_; // (Stage 538) nor with a rate: of one solid and gases to gases alone: its burning off (burn_soot)
+	std::vector<Reaction> sooting_; // (Stage 538) with no rate of their own, of gases alone to one solid: a flame's soot (feed_flames)
 	// (Stage 441) every pair of a condensed species and its own gas (Kinetics::walls), whatever its law: what a wall's face
 	// trades (deposit_on_walls)
 	std::vector<Reaction> walls_;
@@ -840,7 +844,9 @@ private:
 	std::vector<Exchanged> exchanged_; // the step's (Stage 50)
 	std::vector<Pumped> pumped_; // (Stage 101)
 	std::vector<Deposited> deposited_; // (Stage 425)
+	std::vector<std::pair<CellId, SpeciesId>> sooted_; // (Stage 538) the walls' cells a flame laid its soot in this step, and which solid: no rate reads it, so the guide does not (guide_after)
 	std::vector<Burned> burned_; // (Stage 514)
+	std::vector<BurntOff> burnt_off_; // (Stage 538)
 	std::vector<double> fed_; // (Stage 514) J each cell's feed left in it this step, released over it (conduct_heat); empty: none
 	std::vector<Crossed> crossed_; // the step's crossings (Stage 89)
 	std::vector<Slid> slid_; // and its interfaces' moves (Stage 95)

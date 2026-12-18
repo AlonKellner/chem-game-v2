@@ -134,6 +134,12 @@ the user before a record is made again.
 - **Capillary's pace** (`data/pace.json`, found by the commit gate): its beaker's dye is permanganate, and the tubes' films, the beaker
   taken away, now dry to potassium permanganate crystals. 431 steps for 369 (the most in a sample 152 for 127); at 100x's cap 316
   for 250. Its row made again from two surveys (`check_pace.py --update`); every other experiment's steps as they were.
+- **Redox titration's pace at 100x's cap** (found by the train's full gate): as the permanganate goes into the flask (step 15)
+  its sample takes 99 steps for 76, and runs 131 lab seconds a CPU second for 162 (Stage 568's build, main without this
+  stage), the equilibria 29 % of it: the triiodide and the bisulfate's split it now settles. Some 98x to 100x with the steps on
+  their own thread, from above 100x; 711 steps at 100x's cap for 663, the 10x pace as it was (1,937 steps, at most 104). Its
+  row made again from two surveys. Alum's four parts' points taken again on main's merge (`make pace-parts`), their steps as
+  they were.
 - **The settlings' corpus** was harvested again as Stage 427's was (`tools/corpus.py --to ammine=21`, the plays on the runners, the
   sample selected here): 1,534 lines from 82 experiments, 1,373 open. The solver answers 1,360 of them, 901 within 2 quanta
   (66.3 %, 65.0 % before); of the 13 it does not, none holds a species of this stage.
@@ -154,6 +160,7 @@ the user before a record is made again.
   settles in some 13 to 20. The step's own rounds answer there. Films that small are left out of the drying above.
 - **With the solver off, hardness stops before its end point** (P1): the step's own settling, which answers only where the solver
   fails, runs out of rounds on magnesium shared by its hydroxide, its dye and EDTA. In play the solver settles that flask.
+- **Redox titration at 100x's cap: some 98x to 100x** (above): its settling as the permanganate goes in, for T-CORE's pace.
 - **Calcium's hydroxo ion, CaOH⁺, is left out** (log K −12.7): limewater is listed without it.
 - **Chlorides 10 to 17 % off at their hot ends** (calcium, magnesium, strontium, cobalt).
 

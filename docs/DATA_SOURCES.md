@@ -978,6 +978,7 @@ ISO 1042-1981 and ISO 4788:2005), 2026-11-25. Class A throughout.
 | Bulb pipettes, 5 / 10 mL (Stage 85) | ±0.015 / ±0.020 mL | at most 410 / 450 mm (395 / 435); bulb at most 12 / 16 mm (12 / 15); delivery tube 6.5 ± 1 mm, at least 145 / 160 mm (150 / 165); inside at the mark at most 4 / 4.5 mm (3.5 / 4.0); wall at least 1.0 mm; the mark at least 100 mm under the top; delivery 15–30 / 15–40 s (22 / 27) | ISO 648-1977 Tables 1–4 (the same iTeh preview, read again 2026-11-28: printed pages 2–4). The 1 and 2 mL rows (±0.008 / ±0.010 mL) are not made: in one wall throughout, a delivery tube 5 mm across holds more than 1 mL |
 | Volumetric flask, 100 / 250 mL | ±0.10 / ±0.15 mL | neck inside at the mark 12–14 / 14–17 mm (13 / 15.5); height 170 / 220 mm; bulb about 60 / 80 mm; base 40 / 55 mm; the mark in the neck's lower two thirds | ISO 1042-1981 Tables 1–3 |
 | Measuring cylinder, 10 / 25 / 100 mL | ±0.1 / ±0.25 / ±0.5 mL | subdivisions 0.2 / 0.5 / 1 mL; at most 140 / 170 / 260 mm; the top at least 20 / 25 / 35 mm over the highest line (22 / 27 / 37); 100 mL outside 29 mm (DURAN) | ISO 4788:2005 Table 1 |
+| Separating funnel, 250 mL (Stage 569) | none (not graduated) | body 76 mm across (approx.); 311 mm tall with its stopper (approx.; 285 without, a design); a No. 4 straight-bore PTFE stopcock (4 mm, its number's); a No. 22 stopper. The stem (60 mm, 9.5 mm across), the wall (1.8 mm) and the neck's inside (22 mm) are designs. Confidence: the body's width and the height are the maker's; the shape is a cone tangent to a sphere | Corning PYREX 6402-250, its catalogue's page, read 2026-12-17 |
 
 Derived, not given: a burette's and a cylinder's bore (the nominal volume over the scale's length, in the
 standard's outside diameter); a flask's bulb radius (the one that puts the nominal volume a third up the neck:
@@ -2618,6 +2619,27 @@ flame, 1874.7 and 1874.1 K on its two sides: where NIST's soot is most at that h
 luminance of the emitter it replaced (Gaussians placed by eye: 0.468, 0.466).
 
 Held by `measured: a methane flame's soot is NIST's...` and `measured: soot glows a candle's orange...`.
+
+## Soot on glass (Stage 538)
+
+**How it gets there (measured).** A. Mensch and T. Cleary, "A Soot Deposition Gauge for Fire Measurements",
+NIST Technical Note 1985-upd1 (2018, nvlpubs.nist.gov), read whole 2026-12-16: soot of a propene flame drawn through a channel between a hot
+wall and a cold one, what it laid on the cold one weighed. Its drift is thermophoresis's, v = K nu grad T / T, K 0.55
+(soot's grains, tens of nanometres, are smaller than the gas's free path). Table 4: 197.4 C/cm in gas of 69 C and
+103.9 C/cm at 46 C; Fig. 27: the weighed velocities "clustered around 0.6 mm/s" and "around 0.3 mm/s", the weighings
+within 13 %, the law's own within 14 %. `flame.json` `bunsen` `soot_drift` 0.55.
+
+**How dark it is (measured).** 8.7 +- 1.1 m^2/g of light stopped, nearly one number for every fuel burned with air to spare:
+G. W. Mulholland and E. L. Johnsson, "New Smoke Concentration Meter", ICFRE3 (1999), NIST's abstract
+(firedoc.nist.gov, read 2026-12-16); G. W. Mulholland and C. Croarkin, Fire and Materials 24, 227 (2000). The film on the
+screen is drawn by it (`lab/coat.hpp` `SOOT_M2_G`), one number for the whole of the visible; what it turns back, 0.04
+(`media.json` `soot_deposit`), is set by eye as lampblack's.
+
+**Where it burns off (measured).** H. Guo, P. M. Anderson and P. B. Sunderland, Fuel 172, 248 (2016), eq. 12, read whole
+2026-12-16: 160 oxidation rates of twelve studies, 800 to 2000 K, within 34 %:
+15.8 K^0.5 s/m p_O2 T^-0.5 exp(-195 kJ/mol / RT), kg/(m^2 s) of the grains' surface (p in Pa). `flame.json` `bunsen`
+`soot_burns`. Under 800 K the law is carried on past what was measured. Its surface is estimated: 108 m^2/g, spheres of
+30 nm at 1850 kg/m^3 (6 / (rho d)), within a third for grains of 20 to 40 nm.
 
 ## A flame's light (Stage 498)
 
