@@ -956,6 +956,7 @@ struct Ui::Impl {
 	std::vector<OpticsTube> tubing_tubes;
 	float grab_x = 0, grab_y = 0; // where in it it was taken
 	int anchor_c = 0, anchor_r = 0; // the square of its footprint under the pointer
+	float anchor_shift = 0.0f; // (Stage 557) where it was drawn from its footprint when it was taken: an instrument's middle
 	float press_x = 0, press_y = 0; // where the button went down
 	int mods = 0; // Ui::Mod: the keys held with the pointer
 	// the selection (§13.1): what was chosen, in order; `selected` is the last of it

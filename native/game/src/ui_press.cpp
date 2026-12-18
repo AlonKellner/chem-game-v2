@@ -734,9 +734,11 @@ auto Ui::Impl::grab(int hit, float x, float y, std::optional<Rect> held_by) -> v
 	const ItemView &v = view.items[static_cast<size_t>(hit)];
 	if (v.place == "bench") { // held by the square under the pointer
 		const float shift = rect(hit).cx() - foot(v).cx(); // (Stage 557: of its footprint where it is drawn, at an instrument's middle)
+		anchor_shift = shift;
 		anchor_c = std::clamp(static_cast<int>((x - shift - BENCH.x) / square()) - v.col, 0, v.w - 1);
 		anchor_r = std::clamp(static_cast<int>((y - BENCH.y) / square()) - v.row, 0, v.h - 1);
 	} else { // held by its body, which lands under the pointer
+		anchor_shift = 0.0f;
 		body_square(hit, anchor_c, anchor_r);
 	}
 }

@@ -779,7 +779,8 @@ auto Ui::Impl::own_place(int index, float x, float y) const -> bool {
 	if (v.place != "bench") {
 		return rect(index).has(x, y);
 	}
-	const int col = std::clamp(static_cast<int>((x - BENCH.x) / square()) - anchor_c, 0, std::max(0, view.cols - v.w));
+	// (Stage 557) back where it was taken, it is seen as it was there: at an instrument's middle, by the same shift
+	const int col = std::clamp(static_cast<int>((x - anchor_shift - BENCH.x) / square()) - anchor_c, 0, std::max(0, view.cols - v.w));
 	const int row = std::clamp(static_cast<int>((y - BENCH.y) / square()) - anchor_r, 0, std::max(0, view.rows - v.h));
 	return BENCH.has(x, y) && col == v.col && row == v.row;
 }
