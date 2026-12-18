@@ -89,6 +89,9 @@ public:
 
 private:
 	struct Plan;
+	// open()'s rounds. (Stage 562) `dried`: the cell tried without its liquid, what it held the gas's and the solids'; no
+	// answer where a liquid would form
+	Equilibrium open_from(const SpeciesTable &table, const CellState &cell, double room_pressure, const std::vector<char> *fixed, double over, bool dried);
 	std::shared_ptr<const Plan> plan_of(const SpeciesTable &table, const CellState &cell, const std::vector<char> *fixed = nullptr);
 	std::vector<Reaction> fast_;
 	const SpeciesTable *table_ = nullptr; // whose species the plans are of

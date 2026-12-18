@@ -22,6 +22,7 @@
 		{ "id": "measuring_cylinder_25ml", "kind": "vessel", "glassware": "measuring_cylinder", "volume_ml": 25, "wall": "glass", "wall_g": 50 },
 		{ "id": "measuring_cylinder_100ml", "kind": "vessel", "glassware": "measuring_cylinder", "volume_ml": 100, "wall": "glass", "wall_g": 120 },
 		{ "id": "foam_cup", "kind": "vessel", "glassware": "foam_cup", "volume_ml": 237, "wall": "polystyrene_foam", "wall_g": 2.6, "loss": 0.12 },
+		{ "id": "separating_funnel", "kind": "vessel", "glassware": "separating_funnel", "volume_ml": 250, "wall": "glass", "wall_g": 180 },
 		{ "id": "filter_funnel", "kind": "vessel", "glassware": "filter_funnel", "volume_ml": 100, "wall": "glass", "wall_g": 40 },
 		{ "id": "filter_crucible", "kind": "vessel", "glassware": "filter_crucible", "volume_ml": 30, "wall": "glass", "wall_g": 25 },
 		{ "id": "cuvette", "kind": "vessel", "glassware": "cuvette", "volume_ml": 5, "wall": "glass", "wall_g": 4 },

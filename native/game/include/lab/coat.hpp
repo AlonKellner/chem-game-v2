@@ -117,12 +117,12 @@ constexpr float EDGE_OVER = -1.0f;
 // block is of its body's shape tag), and a coat moves at every step of the lab, by a ten-thousandth. `now` can be
 // told from `was` (two blocks about their own foot, placed nowhere: block(t, Placed{})) at `px_cm` pixels a cm: a ring's
 // drops' radius or its frost's layer by HELD_SIZE of it and HELD_PX of a pixel (a mist's drops, under a pixel, are seen by
-// what they stop alone), a share of light or of the glass by HELD_SHARE, the liquid's edge by HELD_PX, or anything else of
-// it at all
+// what they stop alone; a frost by the light through it and its crystals' arms' reach, Stage 568), a share of light or of the
+// glass by HELD_SHARE, the liquid's edge by HELD_PX, or anything else of it at all
 constexpr double HELD_SIZE = 0.01, HELD_SHARE = 0.01, HELD_PX = 1.0 / 16.0;
-// a mist's: drops under half a pixel in radius, told by the cube root of the light through them (OPTICS_COLOUR_HELD)
+// a mist's and a frost's: drops under half a pixel in radius, told by the cube root of the light through them (OPTICS_COLOUR_HELD)
 constexpr double MIST_PX = 0.5, HELD_LIGHT = 1.0 / 200.0;
-// `now` with each ring that cannot be told from what it was as it was: what is drawn. All of it where anything but its
+// `now` with each ring that cannot be told from what it was as it was, until one can be, and then those half as far too: what is drawn. All of it where anything but its
 // rings can be told
 std::vector<float> held(const std::vector<float> &was, std::vector<float> now, double px_cm);
 // Between which heights (cm over the vessel's foot) a block placed on the screen shows anything else than another did: what

@@ -605,9 +605,11 @@ auto Ui::Impl::compose() -> void {
 			if (const glass::Vessel *g = glass_of(v); g != nullptr && (g->outlet || g->mark) && !body.flipped && body.angle == 0.0f) {
 				// (Stage 52) a burette's stopcock, a key across it; a mark etched round its neck, at its true volume
 				const float px_cm = r.h / static_cast<float>(g->height);
-				if (v.glassware == "burette") {
-					const float y = r.y + r.h - static_cast<float>(0.1 + 0.075 * g->height) * px_cm;
-					thing(who, "stopcock", OpticsBody::Slab, Rect{ r.cx() - 2.5f * r.w, y - 3.0f * ks, 5.0f * r.w, 6.0f * ks }, 2.0f * ks, "cap_plastic", nullptr, in_hand);
+				if (g->stopcock()) {
+					// (Stage 569: a separating funnel's under its floor, its key as long as a burette's)
+					const float y = r.y + r.h - static_cast<float>(g->tap > 0.0 ? 0.5 * (g->stem + g->tap) : 0.1 + 0.075 * g->height) * px_cm;
+					const float key = g->tap > 0.0 ? 6.5f * px_cm : 5.0f * r.w;
+					thing(who, "stopcock", OpticsBody::Slab, Rect{ r.cx() - 0.5f * key, y - 3.0f * ks, key, 6.0f * ks }, 2.0f * ks, "cap_plastic", nullptr, in_hand);
 				}
 			}
 			// (Stage 345, 425) strokes in a vessel's own frame (cm) where the screen puts them, as it stands, is carried or is

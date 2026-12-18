@@ -112,26 +112,35 @@ static bool head_apart(const std::vector<float> &was, const std::vector<float> &
 	return false;
 }
 
-// and a ring's
-static bool ring_apart(const float *was, const float *now, float kind, double px_cm) {
+// and how far a ring is from what it was, in shares of what can be told (1: it can be)
+static double ring_moved(const float *was, const float *now, float kind, double px_cm) {
+	constexpr double ALL = 1.0e30;
 	if (!std::equal(was, was + 4, now)) {
-		return true;
+		return ALL;
 	}
 	const auto apart = [&](size_t k) { return std::fabs(static_cast<double>(now[k]) - static_cast<double>(was[k])); };
-	// (Stage 441) Drops all under half a pixel are drawn as their mean, what they cover times what they stop of it (the pass's
-	// coat_drops): as larger drops that stop less each cover more of the glass, that moves by less than either. Told by the
-	// cube root of the light through them, as lightness is
-	if (kind < 1.5f && static_cast<double>(std::max(was[4], now[4])) * px_cm < MIST_PX) {
-		const auto through = [](const float *ring) { return chem::portable::cbrt(std::clamp(1.0 - static_cast<double>(ring[5]) * static_cast<double>(ring[6]), 0.0, 1.0)); };
-		return std::fabs(through(now) - through(was)) > HELD_LIGHT || (now[5] > 0.0f) != (was[5] > 0.0f);
-	}
+	// the cube root of the light through it, as lightness is
+	const auto through = [](double stopped) { return chem::portable::cbrt(std::clamp(1.0 - stopped, 0.0, 1.0)); };
+	const double size = std::max(HELD_SIZE * static_cast<double>(was[4]), HELD_PX / std::max(px_cm, 1.0e-12));
 	// (Stage 538) a film is seen by what it stops alone, aslant and straight, told as a mist's is: a black one's depth (5)
 	// may grow unseen
 	if (kind > 2.5f) {
-		const auto through = [](float stop) { return chem::portable::cbrt(std::clamp(1.0 - static_cast<double>(stop), 0.0, 1.0)); };
-		return std::fabs(through(now[6]) - through(was[6])) > HELD_LIGHT || std::fabs(through(now[7]) - through(was[7])) > HELD_LIGHT || (now[5] > 0.0f) != (was[5] > 0.0f);
+		return (now[5] > 0.0f) != (was[5] > 0.0f) ? ALL : std::max(std::fabs(through(static_cast<double>(now[6])) - through(static_cast<double>(was[6]))), std::fabs(through(static_cast<double>(now[7])) - through(static_cast<double>(was[7])))) / HELD_LIGHT;
 	}
-	return (apart(4) > HELD_SIZE * static_cast<double>(was[4]) && apart(4) * px_cm >= HELD_PX) || apart(5) > HELD_SHARE || apart(6) > HELD_SHARE || apart(7) > HELD_SHARE;
+	if (kind > 1.5f) {
+		// (Stage 568) Frost: by the light through its mean, and by how far its crystals' arms reach (FROST_ARM_SHARE of its layer).
+		// Its optical depth told by a hundredth, as a share is, had each ring drawn anew every few steps of the lab, at a third
+		// of what can be told, and every ray that crosses it traced again
+		const double reach = std::max(HELD_SIZE * static_cast<double>(was[4]), HELD_PX / (FROST_ARM_SHARE * std::max(px_cm, 1.0e-12)));
+		return (now[5] > 0.0f) != (was[5] > 0.0f) ? ALL : std::max(apart(4) / std::max(reach, 1.0e-30), std::fabs(through(static_cast<double>(now[7])) - through(static_cast<double>(was[7]))) / HELD_LIGHT);
+	}
+	// (Stage 441) Drops all under half a pixel are drawn as their mean, what they cover times what they stop of it (the pass's
+	// coat_drops): as larger drops that stop less each cover more of the glass, that moves by less than either
+	if (static_cast<double>(std::max(was[4], now[4])) * px_cm < MIST_PX) {
+		const auto mist = [&](const float *ring) { return through(static_cast<double>(ring[5]) * static_cast<double>(ring[6])); };
+		return (now[5] > 0.0f) != (was[5] > 0.0f) ? ALL : std::fabs(mist(now) - mist(was)) / HELD_LIGHT;
+	}
+	return std::max({ apart(4) / std::max(size, 1.0e-30), apart(5) / HELD_SHARE, apart(6) / HELD_SHARE, apart(7) / HELD_SHARE });
 }
 
 std::vector<float> held(const std::vector<float> &was, std::vector<float> now, double px_cm) {
@@ -139,8 +148,15 @@ std::vector<float> held(const std::vector<float> &was, std::vector<float> now, d
 		return now;
 	}
 	std::copy(was.begin(), was.begin() + static_cast<std::ptrdiff_t>(HEAD), now.begin());
+	// (Stage 568) where one ring can be told, those half as far are drawn anew with it: rings that grow alike, each in its own
+	// step, had the rays through the whole coat traced again at each
+	const auto moved = [&](size_t at) { return ring_moved(&was[at], &now[at], now[0], px_cm); };
+	double most = 0.0;
 	for (size_t at = HEAD; at + RING <= now.size(); at += RING) {
-		if (!ring_apart(&was[at], &now[at], now[0], px_cm)) {
+		most = std::max(most, moved(at));
+	}
+	for (size_t at = HEAD; at + RING <= now.size(); at += RING) {
+		if (most <= 1.0 || moved(at) <= 0.5) {
 			std::copy(was.begin() + static_cast<std::ptrdiff_t>(at), was.begin() + static_cast<std::ptrdiff_t>(at + RING), now.begin() + static_cast<std::ptrdiff_t>(at));
 		}
 	}
