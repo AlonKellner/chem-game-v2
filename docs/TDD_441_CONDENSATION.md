@@ -490,8 +490,8 @@ steep of its knee.
   the extent to its balance, is cut there, and asks for the less at the next step: the bath goes between two states 0.013
   K apart. Salt on ice, stirred, against 1/120 s: on main (309110b77) 0.31 of a resolution at 120 s, 1.34 at 124 s, 1.62
   at 150 s; with this stage 1.08 at 120 s, 0.39 at 121 s, 1.57 at 150 s. At fixed steps of 1/30 s to 0.5 s both
-  stages converge alike. The test's bound is 1.25 until the melting is fixed, then 1 again (the user, 2026-12-16): a stage
-  of its own, next.
+  stages converge alike. The test's bound is 1.25 until the melting is fixed, then 1 again (the user, 2026-12-16).
+  Fixed by Stage 567 (`docs/TDD_567_NEARING_A_BALANCE.md`), the bound 1 again.
 - **The back face's coat is not drawn.** The texture is on the face toward the eye; the far wall's drops would be seen
   through the vessel, turned by it. A second plane, read after the vessel's crossing.
 - **Flat mode** (`ui_flat.cpp`, no compute) draws a coat as each ring's face tinted by its mean stop (found by

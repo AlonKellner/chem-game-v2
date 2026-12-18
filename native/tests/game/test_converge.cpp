@@ -66,11 +66,9 @@ TEST_CASE("converge: a flask over the burner a minute in guided steps reads as a
 			{ 1.0 / 120.0, 0.0 });
 }
 
-TEST_CASE("converge: salt on the ice bath, stirred two minutes in guided steps, melts the ice as at 1/120 s: the heat its melting hid holds the steps short (Stage 117)") {
-	// (Stage 441, the user's choice) 1.25 for 1: since Stage 490 a long step melts past its balance and the next short of
-	// it (1.08 here at 120 s; main 1.34 at 124 s). docs/TDD_441_CONDENSATION.md, Open; back to 1 with its fix
-	converges("freezing_point.json", R"([{"do": "tip", "species": "sodium_chloride", "from": "salt", "to": "bath", "all": true}, {"do": "stir", "vessel": "bath", "on": true}, {"do": "wait", "seconds": 120}])",
-			{ 1.0 / 120.0, 0.0 }, 1.25);
+TEST_CASE("converge: salt on the ice bath, stirred two minutes in guided steps, melts the ice as at 1/120 s: the heat its melting hid holds the steps short; read at 120, 121, 122, 124 and 150 s (Stage 117, 567)") {
+	converges("freezing_point.json", R"([{"do": "tip", "species": "sodium_chloride", "from": "salt", "to": "bath", "all": true}, {"do": "stir", "vessel": "bath", "on": true}, {"do": "wait", "seconds": 120}, {"do": "wait", "seconds": 1}, {"do": "wait", "seconds": 1}, {"do": "wait", "seconds": 2}, {"do": "wait", "seconds": 26}])",
+			{ 1.0 / 120.0, 0.0 });
 }
 
 TEST_CASE("converge: the iodine clock's water takes the room's carbon dioxide for ten minutes in guided steps as at 1/120 s (Stage 117)") {
