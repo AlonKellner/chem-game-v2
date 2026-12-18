@@ -15,11 +15,11 @@ choices (2026-12-17):
 
 | Phase | What | Status |
 |---|---|---|
-| 572.1 | Sources: iodine's fusion, its solubilities in water and in cyclohexane, its share between them, its colour in the oil | |
-| 572.2 | Spec: a solid melts into a mixture of liquids; a dissolved species crosses a boundary into its own liquid | |
-| 572.3 | Kernel: liquid iodine, its pair with cyclohexane and water, `I2(aq) -> I2(l)`; the crossing | |
-| 572.4 | The colour: iodine in an oil | |
-| 572.5 | The experiment, strict, by hand, free, by keys; starch, its indicator | |
+| 572.1 | Sources: iodine's fusion, its solubilities in water and in cyclohexane, its share between them, its colour in the oil | done |
+| 572.2 | Spec: a solid melts into a mixture of liquids; a dissolved species crosses a boundary into its own liquid | done |
+| 572.3 | Kernel: liquid iodine, its pair with cyclohexane and water, `I2(aq) -> I2(l)`; the crossing | done |
+| 572.4 | The colour: iodine in an oil | done |
+| 572.5 | The experiment, strict, by hand, free, by keys; starch, its indicator | done |
 | 572.6 | Records, docs, the user's look | |
 
 ## 1. Iodine as a liquid
@@ -98,6 +98,20 @@ run off into beaker B again. 25 mL of each beaker titrated with 0.00200 M thiosu
   for the slider's end; it now presses on until three in a row say nothing new (`verify.cpp`). Calorimetry's and specific heat's
   plays now pour their cylinders once, not 50 mL and then the rest; the hand's next pours take other rolls of the seed, so their
   records move (the records' table).
+
+## 5. Records
+
+Every experiment checked against its golden record (the runners): 83 records moved by digest alone,
+every reading within its resolution (the most by 3e-5 of one: redox titration, the emulsion, the separating funnel, the iodine
+clock, iodide's electrolysis; the starch's two species in the table), made again. Two moved beyond it by the slider's fix, and
+the user approved them (2026-12-18):
+
+| Record | Readings moved | Most | Readings |
+|---|---|---|---|
+| calorimeter | 172 | 198x | cylinder water 25.93 -> 24.02 g; cup water 80.59 -> 78.61 g; cup pH 11.94 -> 12.46; cup 43,846 -> 52,046 uS/cm |
+| specific_heat | 839 | 70x | cylinder water 46.20 -> 45.50 g; warm water 103.65 -> 104.36 g; cup water 97.84 -> 97.14 g |
+
+The sessions `demo` and `pressure` moved by digest alone, no reading. `extraction`'s record is new.
 
 ## Open
 
