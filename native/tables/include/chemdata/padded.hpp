@@ -25,9 +25,15 @@ struct Padded {
 	std::vector<chem::Reaction> reactions; // over `made`: the given ones in their order, then each copy's
 };
 
+// What a copy's dissolved species are made of, and how its liquids flow (Stage 575)
+enum class Copies {
+	Shared, // the first's particles, and a copy's liquids water's in what they flow by (Stage 525's: what the table_cost gate measures)
+	Own, // particles of its own, with the first's pairs among them, and liquids of its own: a table with `times` as many
+	     // particles and liquids (T-FND-6: both sized in play)
+};
+
 // `times` as many species and reactions (1: the table and its reactions made again, no copy), or null with the reason.
-// A copy's dissolved species are made of the particles the first's are (a table holds MAX_PARTICLES of them), and a
-// copy's liquids are water's in what they flow by (MAX_LIQUIDS): both are sized in play by T-FND-6.
-std::shared_ptr<const Padded> padded(const chem::SpeciesTable &table, std::span<const chem::Reaction> reactions, int times, std::string &why);
+std::shared_ptr<const Padded> padded(const chem::SpeciesTable &table, std::span<const chem::Reaction> reactions, int times, std::string &why,
+		Copies copies = Copies::Shared);
 
 } // namespace chemdata

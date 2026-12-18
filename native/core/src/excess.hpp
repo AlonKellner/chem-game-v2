@@ -32,15 +32,18 @@ inline constexpr double SOLVENT_MOL_PER_UNIT = 1.0 / 0.018015;
 // With them, the excess of the solution (GAME_SPEC §10): each particle's
 // ln gamma, and the solvent's share of it.
 struct Mix {
-	// (Stage 64) the table's own particles only are set and read: n of them zeroed, not the whole bound's
+	// (Stage 64) the table's own particles only are set and read: n of them zeroed, not the whole bound's. (Stage 575) As
+	// many as the table has, `n`
 	explicit Mix(size_t n) {
+		grow(n);
 		std::fill_n(particles.begin(), n, 0.0);
 		std::fill_n(ln_gamma.begin(), n, 0.0);
 		std::fill_n(ln_gamma_slope.begin(), n, 0.0);
 		std::fill_n(ln_gamma_curve.begin(), n, 0.0);
 	}
-	// (Stage 64) the listed particles only: no other is read
-	explicit Mix(const uint8_t *ions, size_t count) {
+	// (Stage 64) the listed particles only: no other is read (Stage 575: of a table of `n`)
+	Mix(const ParticleIndex *ions, size_t count, size_t n) {
+		grow(n);
 		for (size_t k = 0; k < count; ++k) {
 			particles[ions[k]] = 0.0;
 			ln_gamma[ions[k]] = 0.0;
@@ -53,33 +56,41 @@ struct Mix {
 	// (Stage 99) the liquids that hold what is dissolved (SpeciesDef::dissolves), quanta: what molality is per, and whose
 	// share of the solution's excess the solvent's is. Every liquid dissolving: `liquid`, to the bit
 	double solvent = 0.0;
-	std::array<double, MAX_PARTICLES> particles;
+	PerParticle<double> particles{ unset };
 	double dissolved = 0.0; // the particles' sum
-	std::array<double, MAX_PARTICLES> ln_gamma;
+	PerParticle<double> ln_gamma{ unset };
 	double solvent_excess = 0.0; // the excess part of ln a of the solvent
 	// (Stage 341, GAME_SPEC §10) the excess's slope and curve in T at 25 °C, each particle's and the solvent's, and
 	// their sums over the mixture's moles: what its heat is (heat_of), and what takes ln gamma to T
-	std::array<double, MAX_PARTICLES> ln_gamma_slope, ln_gamma_curve;
+	PerParticle<double> ln_gamma_slope{ unset }, ln_gamma_curve{ unset };
 	double solvent_slope = 0.0, solvent_curve = 0.0;
 	double lambda = 0.0, kappa = 0.0; // mol/K, mol/K^2
 	bool layered = false;
 	double pressure_ratio = P_ATMOSPHERE / P_STANDARD; // the cell's pressure over the standard's (Stage 28: a sealed cell's own)
 	double kelvin = T0; // (Stage 341) the liquid's temperature, which the excess is of (GAME_SPEC §10)
-	// (Stage 108) each liquid species it holds (MAX_LIQUIDS at most: what more there are mixes ideally), its quanta, and
+	// (Stage 108) each liquid species it holds (LIQUID_KINDS at most: what more there are mixes ideally), its quanta, and
 	// its ln gamma among them (GAME_SPEC §10), set by complete() where two or more mix otherwise than ideally
 	int liquid_kinds = 0;
 	bool mixes = false; // some ln gamma is set
 	Liquids *strata = nullptr; // (Stage 532) where the liquids it stands as are told, if asked (Model::at_kelvin)
-	std::array<const SpeciesDef *, MAX_LIQUIDS> liquid_def{};
-	std::array<int32_t, MAX_LIQUIDS> liquid_species{};
-	std::array<double, MAX_LIQUIDS> liquid_amount{}, liquid_ln_gamma{};
+	std::array<const SpeciesDef *, LIQUID_KINDS> liquid_def{};
+	std::array<int32_t, LIQUID_KINDS> liquid_species{};
+	std::array<double, LIQUID_KINDS> liquid_amount{}, liquid_ln_gamma{};
 	void add_liquid(const SpeciesDef &def, int32_t species, double quanta) {
-		if (liquid_kinds < MAX_LIQUIDS) {
+		if (liquid_kinds < LIQUID_KINDS) {
 			liquid_def[static_cast<size_t>(liquid_kinds)] = &def;
 			liquid_species[static_cast<size_t>(liquid_kinds)] = species;
 			liquid_amount[static_cast<size_t>(liquid_kinds)] = quanta;
 			++liquid_kinds;
 		}
+	}
+
+private:
+	void grow(size_t n) {
+		particles.grow(n);
+		ln_gamma.grow(n);
+		ln_gamma_slope.grow(n);
+		ln_gamma_curve.grow(n);
 	}
 };
 
@@ -88,7 +99,7 @@ struct Mix {
 // nought, so the same values bit for bit for the particles listed; another's ln gamma is left as it was. `pairs` null:
 // every pair
 struct Subset {
-	const uint8_t *ions = nullptr;
+	const ParticleIndex *ions = nullptr;
 	size_t ion_count = 0;
 	const uint16_t *pairs = nullptr;
 	size_t pair_count = 0;
@@ -110,9 +121,11 @@ inline ExcessHeat heat_of(const Mix &mix) {
 // over the amounts (Euler: each part is of degree one in them).
 struct MixingVolume {
 	bool any = false;
-	std::array<double, MAX_LIQUIDS> by{}; // each liquid group's share, m^3 (the solutes' in water's, 0)
-	std::array<double, MAX_PARTICLES> particle{}; // each particle's partial molar volume of mixing, m^3/mol (the table's own)
-	std::array<double, MAX_LIQUIDS> liquid{}; // each of the mixture's liquids', in mix.liquid_species' order, m^3/mol
+	MixingVolume() = default;
+	explicit MixingVolume(const SpeciesTable &table) : by(liquid_groups(table)), particle(particle_count(table)) {} // (Stage 575)
+	PerLiquid<double> by; // each liquid group's share, m^3 (the solutes' in water's, 0)
+	PerParticle<double> particle; // each particle's partial molar volume of mixing, m^3/mol (the table's own)
+	std::array<double, LIQUID_KINDS> liquid{}; // each of the mixture's liquids', in mix.liquid_species' order, m^3/mol
 	double solvent = 0.0; // m^3 per mol of the solvent's units (a dissolving liquid's mol times its solvent_weight)
 	bool solutes = false; // some particle's is set
 };

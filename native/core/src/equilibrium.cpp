@@ -51,7 +51,7 @@ constexpr double REST = 0.1;
 constexpr int64_t SMALL = 2000000;
 enum Sum : size_t { GAS = 0, SOLVENT = 1, LIQUID = 2, DISSOLVED = 3, SUMS = 4 };
 // (Stage 532) the liquids' second stratum's sum and those after it, behind the four: LIQUID is the first's
-constexpr size_t SUMS_MOST = SUMS + MAX_LIQUIDS - 1;
+constexpr size_t SUMS_MOST = SUMS + LIQUID_KINDS - 1;
 constexpr size_t stratum_sum(size_t p) { return p == 0 ? static_cast<size_t>(LIQUID) : SUMS + p - 1; }
 
 // a x = b by elimination, each row over its largest entry first and the largest pivot of a column taken; false

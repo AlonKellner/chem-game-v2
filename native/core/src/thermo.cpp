@@ -46,6 +46,7 @@ struct Volumes {
 
 Volumes volumes_of(const SpeciesTable &table, const CellState &cell) {
 	Volumes out;
+	out.expanding.by.grow(liquid_groups(table)); // (Stage 575)
 	int liquids = 0;
 	bool aqueous = false;
 	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
@@ -154,7 +155,7 @@ struct Sealed {
 		struct Own {
 			double v = 0.0, grows = 0.0, bends = 0.0, k = 0.0, dk = 0.0, ddk = 0.0;
 		};
-		std::array<Own, MAX_LIQUIDS> own{};
+		PerLiquid<Own> own(expanding.by.size()); // (Stage 575: by its liquid groups)
 		const bool gives = expanding.total() > 0.0;
 		double liquid = 0.0, b = 0.0; // V_l, and sum of V_g k_g
 		for (size_t g = 0; g < expanding.by.size(); ++g) {
@@ -768,7 +769,8 @@ void add_mixing_from(const SpeciesTable &table, const Amounts &amount, bool elec
 	}
 	const MixingVolume v = mixing_volume(table, mix_from(table, amount, NO_EXCESS), electrolyte);
 	if (v.any) {
-		for (size_t k = 0; k < x.by.size(); ++k) {
+		x.by.grow(v.by.size()); // (Stage 575)
+		for (size_t k = 0; k < v.by.size(); ++k) {
 			x.by[k] += v.by[k];
 		}
 	}
@@ -1368,12 +1370,13 @@ namespace {
 
 // (Stage 108) each liquid group's share of a cell's liquid: its moles, and its volume at 25 C (m^3), solutes in water's
 struct Groups {
-	std::array<double, MAX_LIQUIDS> mol{}, volume{};
+	explicit Groups(const SpeciesTable &table) : mol(liquid_groups(table)), volume(liquid_groups(table)) {} // (Stage 575)
+	PerLiquid<double> mol, volume;
 	int count = 0, only = -1; // how many groups hold any liquid, and the one where it is one
 };
 
 Groups groups_of(const SpeciesTable &table, const CellState &cell, bool solutes) {
-	Groups g;
+	Groups g(table);
 	int liquids = 0;
 	bool aqueous = false;
 	for (size_t s = cell.amount.first(); s < cell.amount.size(); s = cell.amount.after(s)) {
@@ -1391,16 +1394,16 @@ Groups groups_of(const SpeciesTable &table, const CellState &cell, bool solutes)
 		liquids += def.phase == Phase::Liquid ? 1 : 0;
 		aqueous = aqueous || def.phase == Phase::Aqueous;
 	}
-	for (int k = 0; k < MAX_LIQUIDS; ++k) {
+	for (int k = 0; k < static_cast<int>(g.mol.size()); ++k) {
 		if (g.mol[static_cast<size_t>(k)] > 0.0) {
 			++g.count;
 			g.only = k;
 		}
 	}
 	if (liquids >= 2 || (aqueous && liquids > 0)) { // (Stage 427) and its volume of mixing: without its solutes, its liquids' alone
-		Expanding mixing;
+		Expanding mixing(table);
 		add_mixing(table, cell.amount, solutes, mixing);
-		for (int k = 0; k < MAX_LIQUIDS; ++k) {
+		for (int k = 0; k < static_cast<int>(g.mol.size()); ++k) {
 			g.volume[static_cast<size_t>(k)] += mixing.by[static_cast<size_t>(k)];
 		}
 	}
@@ -1416,10 +1419,10 @@ double viscosity_of(const SpeciesTable &table, const Groups &g, double temperatu
 		return g.count == 1 ? liquid_viscosity(table, g.only, temperature) : 0.0;
 	}
 	double total = 0.0, ln = 0.0;
-	for (int k = 0; k < MAX_LIQUIDS; ++k) {
+	for (int k = 0; k < static_cast<int>(g.mol.size()); ++k) {
 		total += g.mol[static_cast<size_t>(k)];
 	}
-	for (int k = 0; k < MAX_LIQUIDS; ++k) {
+	for (int k = 0; k < static_cast<int>(g.mol.size()); ++k) {
 		if (g.mol[static_cast<size_t>(k)] > 0.0) {
 			ln += g.mol[static_cast<size_t>(k)] / total * log(liquid_viscosity(table, k, temperature));
 		}
@@ -1453,10 +1456,10 @@ double cell_liquid_tension(const SpeciesTable &table, const CellState &cell, dou
 		return g.count == 1 ? liquid_tension(table, g.only, temperature) : 0.0;
 	}
 	double total = 0.0, sigma = 0.0;
-	for (int k = 0; k < MAX_LIQUIDS; ++k) {
+	for (int k = 0; k < static_cast<int>(g.mol.size()); ++k) {
 		total += g.mol[static_cast<size_t>(k)] > 0.0 ? g.volume[static_cast<size_t>(k)] : 0.0;
 	}
-	for (int k = 0; k < MAX_LIQUIDS; ++k) {
+	for (int k = 0; k < static_cast<int>(g.mol.size()); ++k) {
 		if (g.mol[static_cast<size_t>(k)] > 0.0 && total > 0.0) {
 			sigma += g.volume[static_cast<size_t>(k)] / total * liquid_tension(table, k, temperature);
 		}
@@ -1468,7 +1471,7 @@ double cell_liquid_tension(const SpeciesTable &table, const CellState &cell, dou
 static double cell_liquid_dispersion(const SpeciesTable &table, const CellState &cell, double temperature) {
 	const Groups g = groups_of(table, cell, false);
 	double total = 0.0, sum = 0.0;
-	for (int k = 0; k < MAX_LIQUIDS; ++k) {
+	for (int k = 0; k < static_cast<int>(g.mol.size()); ++k) {
 		if (!(g.mol[static_cast<size_t>(k)] > 0.0)) {
 			continue;
 		}
@@ -1500,10 +1503,10 @@ double cell_liquid_wetting(const SpeciesTable &table, const CellState &cell, dou
 		return g.count == 1 ? liquid_wetting(table, g.only, temperature) : 0.0;
 	}
 	double total = 0.0, pull = 0.0;
-	for (int k = 0; k < MAX_LIQUIDS; ++k) {
+	for (int k = 0; k < static_cast<int>(g.mol.size()); ++k) {
 		total += g.mol[static_cast<size_t>(k)] > 0.0 ? g.volume[static_cast<size_t>(k)] : 0.0;
 	}
-	for (int k = 0; k < MAX_LIQUIDS; ++k) {
+	for (int k = 0; k < static_cast<int>(g.mol.size()); ++k) {
 		if (g.mol[static_cast<size_t>(k)] > 0.0 && total > 0.0) {
 			pull += g.volume[static_cast<size_t>(k)] / total * liquid_wetting(table, k, temperature);
 		}
@@ -1516,14 +1519,14 @@ double cell_liquid_viscosity(const SpeciesTable &table, const CellState &cell, d
 }
 
 double liquid_viscosity_of(const SpeciesTable &table, std::span<const SpeciesAmount> amounts, double temperature) {
-	Groups g;
+	Groups g(table);
 	for (const SpeciesAmount &a : amounts) {
 		const SpeciesDef &def = table.species(a.species);
 		if (a.amount.quanta > 0 && def.phase == Phase::Liquid && !def.wall) {
 			g.mol[static_cast<size_t>(def.liquid)] += static_cast<double>(a.amount.quanta) * MOL_PER_QUANTUM;
 		}
 	}
-	for (int k = 0; k < MAX_LIQUIDS; ++k) {
+	for (int k = 0; k < static_cast<int>(g.mol.size()); ++k) {
 		if (g.mol[static_cast<size_t>(k)] > 0.0) {
 			++g.count;
 			g.only = k;
@@ -1538,11 +1541,11 @@ SolventPoint cell_liquid_at(const SpeciesTable &table, const CellState &cell, do
 		return liquid_at(table, g.count == 1 ? g.only : 0, temperature);
 	}
 	double total = 0.0;
-	for (int k = 0; k < MAX_LIQUIDS; ++k) {
+	for (int k = 0; k < static_cast<int>(g.mol.size()); ++k) {
 		total += g.volume[static_cast<size_t>(k)];
 	}
 	SolventPoint out{ temperature };
-	for (int k = 0; k < MAX_LIQUIDS; ++k) {
+	for (int k = 0; k < static_cast<int>(g.mol.size()); ++k) {
 		const double w = total > 0.0 ? g.volume[static_cast<size_t>(k)] / total : 0.0;
 		if (w > 0.0) {
 			const SolventPoint p = liquid_at(table, k, temperature);
@@ -1561,7 +1564,7 @@ SolventPoint cell_liquid_at(const SpeciesTable &table, const CellState &cell, do
 double cell_liquid_volume(const SpeciesTable &table, const CellState &cell, double temperature, bool solutes) {
 	const Groups g = groups_of(table, cell, solutes);
 	double volume = 0.0;
-	for (int k = 0; k < MAX_LIQUIDS; ++k) {
+	for (int k = 0; k < static_cast<int>(g.mol.size()); ++k) {
 		const double v = g.volume[static_cast<size_t>(k)];
 		volume += v != 0.0 ? v * expansion(table, k, temperature) : 0.0;
 	}
@@ -2052,10 +2055,12 @@ bool onsager_constants(const SpeciesTable &table, double temperature, double &b1
 
 namespace {
 template <typename Amounts>
-bool ion_terms_of(const SpeciesTable &table, const Amounts &amount, double temperature, std::array<double, MAX_PARTICLES> &terms, double *limit,
-		std::array<double, MAX_PARTICLES> *limiting) {
+bool ion_terms_of(const SpeciesTable &table, const Amounts &amount, double temperature, PerParticle<double> &terms, double *limit,
+		PerParticle<double> *limiting) {
+	terms.grow(particle_count(table)); // (Stage 575)
 	terms.fill(0.0);
 	if (limiting != nullptr) {
+		limiting->grow(particle_count(table));
 		limiting->fill(0.0);
 	}
 	const SolutionDef &solution = table.solution();
@@ -2135,13 +2140,13 @@ bool ion_terms_of(const SpeciesTable &table, const Amounts &amount, double tempe
 }
 } // namespace
 
-bool ion_terms(const SpeciesTable &table, const CellState &cell, double temperature, std::array<double, MAX_PARTICLES> &terms, double *limit,
-		std::array<double, MAX_PARTICLES> *limiting) {
+bool ion_terms(const SpeciesTable &table, const CellState &cell, double temperature, PerParticle<double> &terms, double *limit,
+		PerParticle<double> *limiting) {
 	return ion_terms_of(table, cell.amount, temperature, terms, limit, limiting);
 }
 
 bool conductivity(const SpeciesTable &table, const CellState &cell, double temperature, double &kappa, double *limit) {
-	std::array<double, MAX_PARTICLES> terms;
+	PerParticle<double> terms{ unset };
 	if (!ion_terms(table, cell, temperature, terms, limit)) {
 		return false;
 	}
@@ -2155,7 +2160,7 @@ bool conductivity(const SpeciesTable &table, const CellState &cell, double tempe
 }
 
 bool conductivity(const SpeciesTable &table, std::span<const double> quanta, double temperature, double &kappa, double *limit) {
-	std::array<double, MAX_PARTICLES> terms;
+	PerParticle<double> terms{ unset };
 	if (!ion_terms_of(table, quanta, temperature, terms, limit, nullptr)) {
 		return false;
 	}
@@ -2175,12 +2180,14 @@ CellMixtures cell_mixtures(const SpeciesTable &table, const CellState &cell) {
 	out.solvent = mix.solvent;
 	// the table's particles; the rest of the array none (a Mix fills only as many as the table has: Stage 64)
 	const std::vector<IonDef> &ions = table.solution().ions;
+	out.particles.grow(ions.size()); // (Stage 575: as many as its table has)
+	out.present.grow(ions.size());
 	std::copy_n(mix.particles.begin(), ions.size(), out.particles.begin());
 	// (Stage 81) those it has, and its ionic strength
 	double ionic = 0.0;
 	for (size_t j = 0; j < ions.size(); ++j) {
 		if (out.particles[j] != 0.0) {
-			out.present[out.present_count++] = static_cast<uint8_t>(j);
+			out.present[out.present_count++] = static_cast<ParticleIndex>(j);
 			const double z = static_cast<double>(ions[j].charge);
 			ionic += 0.5 * out.particles[j] / out.solvent * SOLVENT_MOL_PER_UNIT * z * z;
 		}
@@ -2360,6 +2367,7 @@ Content content_of(const SpeciesTable &table, const CellState &cell) {
 
 Content content_of(const SpeciesTable &table, std::span<const SpeciesAmount> amounts) {
 	Content out;
+	out.expanding.by.grow(liquid_groups(table)); // (Stage 575)
 	for (const SpeciesAmount &a : amounts) {
 		const SpeciesDef &def = table.species(a.species);
 		const double mol = static_cast<double>(a.amount.quanta) * MOL_PER_QUANTUM;
@@ -2418,7 +2426,7 @@ AtPressure at_pressure(const SpeciesTable &table, const Content &content, double
 
 double volume_at(const SpeciesTable &table, std::span<const SpeciesAmount> amounts, double temperature, double pressure, double room) {
 	double fixed = 0.0, gas = 0.0; // m^3 (the table's), mol
-	Expanding expanding;
+	Expanding expanding(table);
 	for (const SpeciesAmount &a : amounts) {
 		const SpeciesDef &def = table.species(a.species);
 		if (def.wall) {
@@ -2474,7 +2482,7 @@ double enthalpy_over(const SpeciesTable &table, std::span<const SpeciesAmount> a
 		return 0.0;
 	}
 	double fixed = 0.0; // m^3, the table's (at 25 C)
-	Expanding expanding;
+	Expanding expanding(table);
 	for (const SpeciesAmount &a : amounts) {
 		const SpeciesDef &def = table.species(a.species);
 		if (def.wall || def.phase == Phase::Gas) {
@@ -2630,6 +2638,13 @@ AffinityProbe::AffinityProbe(const SpeciesTable &table, const CellState &cell, s
 		AffinityProbe(table, cell, terms, thermal, meta, cell_mixtures(table, cell)) {}
 
 AffinityProbe::AffinityProbe(const SpeciesTable &table, const CellState &cell, std::span<const Term> terms, const Thermal &thermal, const CellMeta *meta, const CellMixtures &mix) {
+	// (Stage 575) as many as its table has (where it has more than are held in place)
+	const size_t particles = particle_count(table), groups = liquid_groups(table);
+	particles_.grow(particles);
+	particles_step_.grow(particles);
+	ions_.grow(particles);
+	expanding_.by.grow(groups);
+	expanding_step_.by.grow(groups);
 	// (Stage 81) the reaction's own particles nought before they are summed (the cell's others are set below)
 	for (const Term &t : terms) {
 		if (table.has(t.species)) {
@@ -2703,7 +2718,7 @@ AffinityProbe::AffinityProbe(const SpeciesTable &table, const CellState &cell, s
 		while (k < liquid_kinds_ && liquid_species_[static_cast<size_t>(k)] != index) {
 			++k;
 		}
-		if (k == liquid_kinds_ && liquid_kinds_ < MAX_LIQUIDS) {
+		if (k == liquid_kinds_ && liquid_kinds_ < LIQUID_KINDS) {
 			liquid_species_[static_cast<size_t>(liquid_kinds_++)] = index;
 		}
 		if (k < liquid_kinds_) {
@@ -2713,8 +2728,8 @@ AffinityProbe::AffinityProbe(const SpeciesTable &table, const CellState &cell, s
 	// (Stage 64) the particles the cell has or the reaction makes or uses, and the pairs among them: at() reads no other.
 	// (Stage 81) the cell's from its mixtures' list, the reaction's beside them, merged in ascending order: not a pass
 	// over every particle of the table
-	std::array<bool, MAX_PARTICLES> listed{};
-	std::array<uint8_t, MAX_TERMS * MAX_IONS> own{};
+	PerParticle<bool> listed(particles);
+	std::array<ParticleIndex, MAX_TERMS * MAX_IONS> own{};
 	size_t own_count = 0;
 	for (size_t i = 0; i < count_; ++i) {
 		for (const IonCount &ion : parts_[i].def->ions) {
@@ -2723,7 +2738,7 @@ AffinityProbe::AffinityProbe(const SpeciesTable &table, const CellState &cell, s
 			}
 			if (!listed[static_cast<size_t>(ion.ion)]) {
 				listed[static_cast<size_t>(ion.ion)] = true;
-				own[own_count++] = static_cast<uint8_t>(ion.ion);
+				own[own_count++] = static_cast<ParticleIndex>(ion.ion);
 			}
 		}
 	}
@@ -2738,7 +2753,7 @@ AffinityProbe::AffinityProbe(const SpeciesTable &table, const CellState &cell, s
 			particles_step_[j] = 0.0; // (the cell's alone: the reaction neither makes nor uses it)
 		}
 		particles_[j] = mix.particles[j];
-		ions_[ion_count_++] = static_cast<uint8_t>(j);
+		ions_[ion_count_++] = static_cast<ParticleIndex>(j);
 		listed[j] = true;
 	}
 	// (Stage 75) every pair only when its own pairs overflow the list, not when the table's would: a table past 64
@@ -2783,7 +2798,7 @@ bool AffinityProbe::at(double extent, double &a) const {
 	const auto clamp = [](double v) { return v > 0.0 ? v : 0.0; };
 	// (Stage 341) the amounts first, then the excess at 25 °C and its heat: what the extent's temperature holds
 	// (Stage 64) the listed particles alone: every other is nought before and after, and adds nought
-	Mix mix(ions_.data(), ion_count_);
+	Mix mix(ions_.data(), ion_count_, particle_count(*table_));
 	mix.gas = clamp(gas_ + extent * gas_step_);
 	mix.liquid = clamp(liquid_ + extent * liquid_step_);
 	mix.solvent = clamp(solvent_ + extent * solvent_step_);
