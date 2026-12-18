@@ -501,14 +501,18 @@ auto Ui::Impl::settings_names() const -> std::vector<std::string> {
 	return out;
 }
 
+namespace {
+constexpr float SETTINGS_ROW = 42; // (Stage 538: heat's thirteen knobs, seven rows of them, inside the panel)
+} // namespace
+
 auto Ui::Impl::knobs_top() const -> float {
-	return menu_rect().y + MENU_TOP - 20 + 46 * (7.6f + static_cast<float>(rule_rows().size()) + 1.1f);
+	return menu_rect().y + MENU_TOP - 20 + SETTINGS_ROW * (7.6f + static_cast<float>(rule_rows().size()) + 1.1f);
 }
 
 auto Ui::Impl::settings_rect(const std::string &name) const -> Rect {
 	const Rect r = menu_rect();
 	const float x = r.x + 470, w = 300, h = 34;
-	const auto row = [&](float n) { return r.y + MENU_TOP - 20 + 46 * n; };
+	const auto row = [&](float n) { return r.y + MENU_TOP - 20 + SETTINGS_ROW * n; };
 	if (name == "settings:name") {
 		return Rect{ x, row(0), w + 160, h };
 	}

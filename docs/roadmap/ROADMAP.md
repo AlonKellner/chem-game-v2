@@ -270,7 +270,7 @@ cartridge), T-BURN-10 (the safety burner) and T-BURN-13 (the torches; the wing-t
 | T-BURN-4 | **Stage 523.** **Gas and air apart:** a needle valve and an air collar; heat by both; the fields a grid of gas and air, read bilinearly; two controls on the screen, typed and by arrows; an old journal's one valve the coupled line | L (lab, renderer, screen) | T-BURN-0, T-BURN-3 | R-BURN-3, R-LIQ-8 |
 | T-BURN-5 | **Stage 531.** **A flame's limits:** flashback, lift-off, blow-off from the stream's speed against its flame speed; a flame that goes out lets its gas into the room, lit again by a match or a striker | M (lab) | T-BURN-4 | R-BURN-3 |
 | T-BURN-6 | **Stage 535.** **Soot modelled:** formation and oxidation at measured rates in the solver, held to NIST's methane flames; a blue base, a luminous tip; soot's glow at its measured temperature. Picture | L (renderer) | T-BURN-1 | R-BURN-1 |
-| T-BURN-7 | **Soot on what a flame touches:** a black film on glass from Stage 425's ring deposits, its absorptance, its weight; washed off | M (lab) | T-BURN-6, T-BURN-4 | R-BURN-3 |
+| T-BURN-7 | **Stage 538.** **Soot on what a flame touches:** a yellow flame's soot drawn to the colder glass over it by measured thermophoresis, made of its gas's carbon; a black film, weighed; burned off where the glass is hot enough | M (lab) | T-BURN-6, T-BURN-4 | R-BURN-3 |
 | T-BURN-8 | **Fuels and a gas cartridge burner:** propane and butane (flame speed, adiabatic temperature, soot, the smoke point: TDD 535, Open); a cartridge that empties and cools by its vapour pressure; methanol and propanol for the spirit burner, its wick's height | M (lab, kit) | T-BURN-4 | R-BURN-4 |
 | T-BURN-9 | **A Meker burner:** many small inner cones over a grid, short, hot and even | M (kit) | T-BURN-4 | R-BURN-4 |
 | T-BURN-10 | **A safety burner:** a pilot, a button, a thermocouple's flame-failure cutoff | M (kit) | T-BURN-5 | R-BURN-4 |
@@ -324,7 +324,7 @@ shown for approval. What the sessions at work asked of the order is `PACKS.md` �
 | T-GEN-1 | Estimators and their hold-out (Bit). **Stage 519** (`docs/TDD_519_ESTIMATORS.md`): sixteen methods for solids', gases' and dissolved forms' rows; the rest with the stages that read them | M | T-FND-3 | R-GEN-2, R-GEN-3 |
 | T-GEN-2 | Phase siblings and molecular thermodynamics (Δ). **Stage 532** (`docs/TDD_532_PHASE_SIBLINGS.md`): every liquid freezes, boils and evaporates, ice gives its vapour to dry air; molten solids wait for T-FND-6 | L | T-GEN-1 | R-GEN-1 |
 | T-GEN-3 | Ionic solids on demand; anchors (Δ). **Stage 539** (`docs/TDD_539_SALTS_ON_DEMAND.md`): a salt by its measured solubility, its heat, entropy and precipitation made from it; 23 salts | L | T-GEN-1, T-FND-5 | R-GEN-1 |
-| T-GEN-4 | Families I, the fast network; candidates screened, with a margin (Δ) | L | T-GEN-3, T-FND-6; T-LIQ-20 if taken | R-GEN-1 |
+| T-GEN-4 | Families I, the fast network; candidates screened, with a margin (Δ). **Stage 563** (`docs/TDD_563_FAMILIES.md`) | L | T-GEN-3, T-FND-6; T-LIQ-20 if taken | R-GEN-1 |
 | T-GEN-5 | Families II, default kinetics (Δ) | L | T-GEN-4; Stage 463, T-CORE-6's rest, T-CORE-7 | R-GEN-1 |
 | T-GEN-6 | Redox generalized: a metal in a solution as a mixed potential (Δ) | L | T-GEN-4 | R-GEN-1 |
 | T-GEN-7 | Combustion: a fuel role; fuels as species (with T-BURN: T-BURN-3 lists methane, T-BURN-8 the other fuels) (Δ) | M | T-GEN-2 | R-GEN-1 |

@@ -32,11 +32,16 @@ Texture of(const glass::Vessel &g, const std::vector<walls::Ring> &rings, const 
 		out.r_from = radius(out.from);
 		out.r_to = radius(out.to);
 		for (const print::Coat &c : coats) {
-			if (c.ring != k || !(c.cm3 > 0.0)) {
+			if (c.ring != k || !((kind == Kind::Film ? c.g : c.cm3) > 0.0)) {
 				continue;
 			}
 			const double area = std::max(c.outside ? r.outside_cm2 : r.inside_cm2, 1e-6);
-			if (kind == Kind::Drops) {
+			if (kind == Kind::Film) {
+				out.covered = film_depth(c.g / area * 1e4);
+				out.size = FILM_CM;
+				out.stop = 1.0 - chem::portable::exp(-FILM_ASLANT * out.covered);
+				out.mean_stop = 1.0 - chem::portable::exp(-out.covered);
+			} else if (kind == Kind::Drops) {
 				// (as print::deposit's drops were: their depth, the share covered, their mean radius, what one stops)
 				const double h = c.cm3 / area;
 				const double covered = t.eps * (1.0 - chem::portable::exp(-h / print::DEW_FILM_CM));
@@ -55,6 +60,10 @@ Texture of(const glass::Vessel &g, const std::vector<walls::Ring> &rings, const 
 		t.rings.push_back(out);
 	}
 	return t;
+}
+
+double film_depth(double g_m2) {
+	return std::clamp(SOOT_M2_G * g_m2, 0.0, FILM_DEPTH);
 }
 
 double frost_layer_cm(double g_m2) {
@@ -104,7 +113,7 @@ static bool head_apart(const std::vector<float> &was, const std::vector<float> &
 }
 
 // and how far a ring is from what it was, in shares of what can be told (1: it can be)
-static double ring_moved(const float *was, const float *now, bool drops, double px_cm) {
+static double ring_moved(const float *was, const float *now, float kind, double px_cm) {
 	constexpr double ALL = 1.0e30;
 	if (!std::equal(was, was + 4, now)) {
 		return ALL;
@@ -113,7 +122,12 @@ static double ring_moved(const float *was, const float *now, bool drops, double 
 	// the cube root of the light through it, as lightness is
 	const auto through = [](double stopped) { return chem::portable::cbrt(std::clamp(1.0 - stopped, 0.0, 1.0)); };
 	const double size = std::max(HELD_SIZE * static_cast<double>(was[4]), HELD_PX / std::max(px_cm, 1.0e-12));
-	if (!drops) {
+	// (Stage 538) a film is seen by what it stops alone, aslant and straight, told as a mist's is: a black one's depth (5)
+	// may grow unseen
+	if (kind > 2.5f) {
+		return (now[5] > 0.0f) != (was[5] > 0.0f) ? ALL : std::max(std::fabs(through(static_cast<double>(now[6])) - through(static_cast<double>(was[6]))), std::fabs(through(static_cast<double>(now[7])) - through(static_cast<double>(was[7])))) / HELD_LIGHT;
+	}
+	if (kind > 1.5f) {
 		// (Stage 568) Frost: by the light through its mean, and by how far its crystals' arms reach (FROST_ARM_SHARE of its layer).
 		// Its optical depth told by a hundredth, as a share is, had each ring drawn anew every few steps of the lab, at a third
 		// of what can be told, and every ray that crosses it traced again
@@ -136,7 +150,7 @@ std::vector<float> held(const std::vector<float> &was, std::vector<float> now, d
 	std::copy(was.begin(), was.begin() + static_cast<std::ptrdiff_t>(HEAD), now.begin());
 	// (Stage 568) where one ring can be told, those half as far are drawn anew with it: rings that grow alike, each in its own
 	// step, had the rays through the whole coat traced again at each
-	const auto moved = [&](size_t at) { return ring_moved(&was[at], &now[at], now[0] < 1.5f, px_cm); };
+	const auto moved = [&](size_t at) { return ring_moved(&was[at], &now[at], now[0], px_cm); };
 	double most = 0.0;
 	for (size_t at = HEAD; at + RING <= now.size(); at += RING) {
 		most = std::max(most, moved(at));

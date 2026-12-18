@@ -113,8 +113,8 @@
 			"minutes": 14
 		},
 		"demo": {
-			"screen_s": 128.9,
-			"reading_s": 697.0,
+			"screen_s": 132.4,
+			"reading_s": 718.5,
 			"minutes": 14
 		},
 		"density_column": {
@@ -337,6 +337,11 @@
 			"reading_s": 149.5,
 			"minutes": 3
 		},
+		"separating_funnel": {
+			"screen_s": 133.3,
+			"reading_s": 198.5,
+			"minutes": 6
+		},
 		"settle_or_spin": {
 			"screen_s": 118.6,
 			"reading_s": 247.5,
@@ -353,7 +358,7 @@
 			"minutes": 49
 		},
 		"solubility": {
-			"screen_s": 6110.7,
+			"screen_s": 6113.2,
 			"reading_s": 381.5,
 			"minutes": 108
 		},

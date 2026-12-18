@@ -109,8 +109,8 @@ Violations check_X1(const SpeciesTable &table, const StepTrace &trace);
 // X2. A cell that holds a dissolved species holds a liquid to hold it.
 Violations check_X2(const SpeciesTable &table, const StepTrace &trace);
 // X3 (Stage 256). No step carries a solution past the activity model's range (thermo.hpp, MOST_IONIC_STRENGTH): a
-// cell's ionic strength after a step is within it, or no further past it than before, to a part in a million (a
-// quantum's rounding at its edge).
+// cell's ionic strength after a step is within it, or no further past it than before, to a part in a million or
+// a quantum of its liquid (Stage 563), whichever is more: what rounding leaves at the edge.
 Violations check_X3(const SpeciesTable &table, const StepTrace &trace);
 // X4 (Stage 509, GAME_SPEC §9 Sizes). A solid's sizes come to it: each class of so many grains of so much, more than none;
 // two or more, the widest first; their counts its particles, exactly, their quanta its amount to a part in 1e9.
@@ -245,6 +245,10 @@ Violations check_WD1(const SpeciesTable &table, const StepTrace &trace);
 // more of it than its tap lets by, as the simulation reported it (Burned); as much of every element leaves its flame's zone
 // for the air as came into it, at the air's temperature; and the heat it left in the zone is what its gases' enthalpies leave
 Violations check_BF1(const SpeciesTable &table, const StepTrace &trace);
+// (Stage 538, GAME_SPEC §11 "Soot") BF2: what burns off a wall along its face (Edge::burnt) is one solid it held, no more of
+// it than the face's share for the step, as the simulation reported it (BurntOff); gases alone cross the face, at the gas's
+// temperature in and the wall's out, and carry off every atom of what burned and no other
+Violations check_BF2(const SpeciesTable &table, const StepTrace &trace);
 
 // Every check, in the order above. A trace of the wrong shape (cell or species
 // counts that disagree) yields one "SHAPE" violation and nothing else.

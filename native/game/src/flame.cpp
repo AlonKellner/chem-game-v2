@@ -93,6 +93,8 @@ const Data &data() {
 		if (j.contains("bunsen") && j.contains("field")) { // (Stage 514)
 			const nlohmann::json &b = j.at("bunsen"), &make = j.at("field").at("bunsen"), &gas = j.at("field").at("fuels").at("methane");
 			o.bunsen.over_laminar = b.at("over_laminar").get<double>();
+			o.bunsen.soot_drift = b.at("soot_drift").get<double>();
+			o.bunsen.soot_burns = { b.at("soot_burns").at("rate").get<double>(), b.at("soot_burns").at("kj_mol").get<double>() * 1e3, b.at("soot_burns").at("m2_g").get<double>() * 1e3 };
 			o.bunsen.fall = b.at("fall").get<double>();
 			o.bunsen.gap = b.at("gap_mm").get<double>() * 1e-3;
 			o.bunsen.zone_mol = b.at("zone_mol").get<double>();
@@ -503,6 +505,60 @@ double reached_m2(const Flame &f, double radius_m, double height_m) {
 
 double taken_share(const Flame &f, double reached, double wall_k) {
 	return f.carries_w_k > 0.0 ? 1.0 - chem::portable::exp(-stagnation_w_m2_k(f, wall_k) * reached / f.carries_w_k) : 0.0;
+}
+
+double soot_drift_m_s(double kelvin, double k_per_m) { return bunsen().soot_drift * walls::air_at(kelvin).nu * k_per_m / kelvin; }
+
+double soot_burnt_kg_m2_s(double kelvin, double oxygen_pa) {
+	const std::array<double, 3> &b = bunsen().soot_burns;
+	return kelvin > 0.0 ? b[0] * std::max(oxygen_pa, 0.0) / std::sqrt(kelvin) * chem::portable::exp(-b[1] / (GAS_R * kelvin)) : 0.0;
+}
+
+double soot_burnt_per_s(double kelvin, double oxygen_pa) { return soot_burnt_kg_m2_s(kelvin, oxygen_pa) * bunsen().soot_burns[2]; }
+
+std::vector<double> soot_laid(const Flame &f, const glass::Vessel &g, const std::vector<double> &heights, double wall_k, const std::function<double(double)> &soot_share) {
+	std::vector<double> laid(heights.size() + 1, 0.0);
+	if (!(f.across > 0.0) || !(f.carries_w_k > 0.0) || !(f.kelvin > wall_k) || !(wall_k > 0.0)) {
+		return laid;
+	}
+	const double film = 0.5 * (f.kelvin + wall_k), coefficient = stagnation_w_m2_k(f, wall_k);
+	const walls::Air a = walls::air_at(film);
+	const double rho = ATM * 0.028964 / (GAS_R * film);
+	const double foot = g.radius_outside(0.0) * 1e-2, rise = g.height * 1e-2 / (2 * RINGS);
+	Reach reach{ f.across, bunsen().fall };
+	double taken = 0.0, r = foot;
+	const auto piece = [&](double r0, double r1, double up, double low) { // (`low`: where a side's piece begins, m over the base)
+		const double from = reach.s;
+		reach.ring(r0, r1, up);
+		const double now = 1.0 - chem::portable::exp(-coefficient * reach.m2 / f.carries_w_k);
+		const double heat = (now - taken) * f.carries_w_k * (f.kelvin - wall_k); // W, into this piece
+		// what is left of its soot: of the burnt gas's, the same law over the heat it gave on the way
+		const double left = chem::portable::exp(-bunsen().soot_drift * a.pr * 0.5 * (now + taken) * (f.kelvin - wall_k) / film);
+		taken = now;
+		const double soot = rho * soot_drift_m_s(film, heat / a.k) * std::max(soot_share(0.5 * (from + reach.s)), 0.0) * left;
+		if (!(up > 0.0) || heights.empty()) {
+			laid[0] += soot;
+			return;
+		}
+		// each ring's of it by how much of its height is the ring's, the last ring's all that is over it
+		double at = low;
+		for (size_t ring = 0; ring < heights.size() && at < low + up; ++ring) {
+			const double to = ring + 1 < heights.size() ? std::min(heights[ring], low + up) : low + up;
+			if (to > at) {
+				laid[ring + 1] += soot * (to - at) / up;
+				at = to;
+			}
+		}
+	};
+	for (int k = 0; k < RINGS; ++k) {
+		piece(foot * k / RINGS, foot * (k + 1) / RINGS, 0.0, 0.0);
+	}
+	for (int k = 1; k <= 2 * RINGS; ++k) {
+		const double next = g.radius_outside(std::min(g.height, g.height * k / (2 * RINGS))) * 1e-2;
+		piece(r, next, rise, (k - 1) * rise);
+		r = next;
+	}
+	return laid;
 }
 
 double left_by_barrel(const Flame &f, double barrel_k) {

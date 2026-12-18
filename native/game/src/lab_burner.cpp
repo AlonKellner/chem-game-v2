@@ -6,6 +6,7 @@
 // temperature whatever the step's length.
 #include "chem/math.hpp"
 #include "lab/flame.hpp"
+#include "lab/flame_field.hpp"
 #include "lab/shimmer.hpp"
 #include "lab_impl.hpp"
 
@@ -46,6 +47,59 @@ auto Lab::Impl::hold_flame(Item &x) -> void {
 			break;
 		case flame::Holds::Port:
 			break;
+	}
+}
+
+// (Stage 538, GAME_SPEC §11 "Soot") what its flame lays on each ring of the glass over it, carbon by the mole a second,
+// along an edge from the ring to its zone the kernel lays it by (Edge::soot). The edges are found by what they join: the
+// zone's own with no phase and no heat, but for its fixed ones
+auto Lab::Impl::lay_soot(Item &x, const flame::Flame *f) -> void {
+	World &w = world();
+	const Item *v = x.under >= 0 ? &items[static_cast<size_t>(x.under)] : nullptr;
+	const glass::Vessel *g = v != nullptr ? glass::find(v->glassware, v->nominal_ml) : nullptr;
+	std::vector<double> rates;
+	if (f != nullptr && g != nullptr && !v->rings.empty() && knob_on(x, knobs::Knob::BurnerSoot) && x.gas.stands == Item::AT_MOUTH) {
+		const flame_field::Point set{ x.valve, x.air_open() };
+		if (const auto share = [&](double along) { return flame_field::soot_under(set, flame::bunsen().gap, along); }; share(0.0) > 0.0 || share(0.02) > 0.0 || share(0.05) > 0.0) {
+			const std::vector<walls::Ring> &shape = shape_of(g).rings;
+			std::vector<double> heights;
+			for (size_t k = 1; k < shape.size(); ++k) {
+				heights.push_back(shape[k].to * 1e-2);
+			}
+			rates = flame::soot_laid(*f, *g, heights, heated_k(x), share);
+		}
+	}
+	std::vector<EdgeId> laid(v != nullptr ? v->rings.size() : 0), stray;
+	for (const int32_t at : w.edges_of(x.cell)) {
+		const Edge &e = w.edges()[static_cast<size_t>(at)];
+		if (!e.open || !(e.b == x.cell) || e.phases != PHASES_NONE || e.feeds || e.conductance != 0.0 || at == x.heats.index || at == x.gas.plume.index || at == x.gas.radiates.index || at == x.gas.air.index) {
+			continue;
+		}
+		size_t ring = 0;
+		while (ring < laid.size() && !(v->rings[ring] == e.a)) {
+			++ring;
+		}
+		(ring < laid.size() ? laid[ring] : stray.emplace_back()) = EdgeId{ at };
+	}
+	for (const EdgeId e : stray) { // (of a vessel taken from it)
+		w.disconnect(e);
+	}
+	// said as it begins on clean glass: no soot on its rings yet, and none being laid
+	if (std::any_of(rates.begin(), rates.end(), [](double r) { return r > 0.0; }) && std::none_of(laid.begin(), laid.end(), [&](EdgeId e) { return e.index >= 0 && w.edges()[static_cast<size_t>(e.index)].soot > 0.0; })) {
+		const auto graphite = static_cast<size_t>(chem::builtin::graphite.index);
+		if (std::none_of(v->rings.begin(), v->rings.end(), [&](CellId c) { return w.snapshot_cell(c).amount[graphite] > 0; })) {
+			note(Notice::Event, v->id, x.id + "'s yellow flame blackens " + v->id + " with soot: open its collar, and it burns blue and lays none");
+		}
+	}
+	constexpr double CARBON_KG_MOL = 0.012011;
+	for (size_t k = 0; k < laid.size(); ++k) {
+		const double mol_s = k < rates.size() ? rates[k] / CARBON_KG_MOL : 0.0;
+		if (laid[k].index < 0 && (!(mol_s > 0.0) || w.connect(v->rings[k], x.cell, PHASES_NONE, &laid[k], 0.0) != Refusal::None)) {
+			continue;
+		}
+		if (w.edges()[static_cast<size_t>(laid[k].index)].soot != mol_s) {
+			w.set_soot(laid[k], mol_s);
+		}
 	}
 }
 
@@ -97,6 +151,7 @@ auto Lab::Impl::set_burner(Item &x) -> void {
 		if (over) {
 			set_if(x.heats, burns ? 0.0 : x.full * x.valve);
 		}
+		lay_soot(x, nullptr);
 		return;
 	}
 	const flame::Flame f = flame::burnt(gas, flame::methane_j_mol(table()), in_barrel ? 0.0 : shimmer::bunsen_light(x.air_open()), air_k, b.bore, b.gap);
@@ -122,11 +177,47 @@ auto Lab::Impl::set_burner(Item &x) -> void {
 	}
 	set_if(x.gas.plume, plume);
 	set_if(x.gas.radiates, light);
+	lay_soot(x, &f);
+}
+
+// (Stage 538, GAME_SPEC §11 "Soot") its soot burns off where its wall is hot, in the room's air: the share of a ring's gone
+// a second (Edge::burnt), along the ring's face to the room (Stage 441). Less than a ten-millionth a second (a third of a
+// year) is none: a wall under some 350 C keeps its soot. Said as it first goes in hours (some 490 C)
+auto Lab::Impl::burn_soot_off(Item &x) -> void {
+	constexpr double KEEPS_K = 600.0, LEAST_PER_S = 1e-7, SAID_PER_S = 1e-4;
+	World &w = world();
+	double was = 0.0, now = 0.0; // (its fastest ring's)
+	for (size_t k = 0; k < x.rings.size(); ++k) {
+		double wall_k = 0.0;
+		w.temperature(x.rings[k], wall_k);
+		double per_s = 0.0;
+		if (wall_k > KEEPS_K && w.amount(x.rings[k], chem::builtin::graphite).quanta > 0) {
+			find_room_faces(x);
+			double gas = 0.0;
+			w.snapshot_cell(air).amount.each([&](size_t s, int64_t n) { gas += table().species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? static_cast<double>(n) : 0.0; });
+			per_s = gas > 0.0 ? flame::soot_burnt_per_s(wall_k, 101325.0 * static_cast<double>(w.amount(air, chem::builtin::oxygen).quanta) / gas) : 0.0;
+			per_s = per_s >= LEAST_PER_S ? per_s : 0.0;
+		}
+		if (k < x.room_faces.size()) {
+			const double before = w.edges()[static_cast<size_t>(x.room_faces[k].index)].burnt;
+			was = std::max(was, before);
+			now = std::max(now, per_s);
+			if (before != per_s) {
+				w.set_burnt(x.room_faces[k], per_s);
+			}
+		}
+	}
+	if (now >= SAID_PER_S && was < SAID_PER_S) {
+		note(Notice::Event, x.id, "the soot burns off " + x.id + "'s hot wall");
+	}
 }
 
 auto Lab::Impl::set_burners() -> void {
 	for (Item &x : items) {
 		set_burner(x);
+		if (!x.retired) {
+			burn_soot_off(x);
+		}
 	}
 }
 
