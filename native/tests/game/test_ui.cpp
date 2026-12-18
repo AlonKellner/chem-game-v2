@@ -630,6 +630,21 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 										<< " g of crystals, in " << view.step / 60 << " s");
 }
 
+TEST_CASE("ui: the pour slider's end is all of it, and a play's slider@1 lands on the track (Stage 572)") {
+	// (Stage 572) one past the track's last pixel was off it: a play's "all of it" from more than the panel's 50 mL poured
+	// 50 mL by hand, and the track's last pixel a pixel's share short of all
+	Player p;
+	p.drag("item:flask", "square:25,27");
+	p.drag("item:acid", "square:21,27");
+	const double whole = p.item("acid").liquid_ml;
+	REQUIRE(whole > 60.0);
+	p.drag("item:acid", "item:flask");
+	p.click("panel:slider@1");
+	p.click("panel:pour");
+	CHECK(p.item("acid").liquid_ml == 0.0);
+	CHECK(p.item("flask").liquid_ml == doctest::Approx(whole).epsilon(0.01));
+}
+
 TEST_CASE("ui: items are chosen by a click, a click with a key held, or a rectangle, and the chosen move together (Stage 13)") {
 	Player p;
 	p.click("pause");
