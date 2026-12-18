@@ -99,7 +99,8 @@ Fewer changes did not help (a mist held, a coat taken up less often): only a coa
 
 ## 5. Open
 
-- **A growing coat traces again what crosses it (§4), the next stage.** Two ways, both the renderer's: a mist's change
+- **A growing coat traces again what crosses it (§4), the next stage.** (Stage 577: on main with Stage 568, mixtures misses 8 to
+  10 % while it boils, and a coat taken up together gained nothing more: TDD 577.) Two ways, both the renderer's: a mist's change
   (its drops under half a pixel turn no ray: `coat_drops` gives no `tx`, `ty`) re-coloured where its rays are kept, not
   traced again; and a coat's growth taken up by the screen in turns, as Stage 564 takes up a slight move.
 - The colour reader's point traced on the processor every time it reads (18 % of the boil's composing).
