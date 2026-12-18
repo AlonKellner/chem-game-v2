@@ -25,7 +25,8 @@ its level is seen to rise. The walk (Stage 526) has no thread, so for it the who
   turns back on the way. The command is one command still, its steps its own, so a journal, a replay and a record are as
   they were. Anything that asks for the lab meanwhile has the command given at once (a save, a close).
 - **What is let go is set down from above**: over 0.15 s to above its place, on the hand's layer (Stage 547 did so only
-  where a part of it was past the view's edge), and down over 0.1 s on the bench's. Above, nothing of it is behind an
+  where a part of it was past the view's edge), and down over 0.1 s on the bench's (on the hand's while a part of it is
+  past the view's edge there, but for one whose place is past it too: `combustion_ideal`'s flask over its burner). Above, nothing of it is behind an
   instrument or the bench's edge, and a glass foot has nothing dark near it: a ray sees through a vessel what is on the
   layers behind its own and nothing of its own, so a foot on the hand's layer has the pan under it in it, and on the
   bench's has not. Kept on the hand's layer until it stood, a vessel lost that at every put-down (the second walk: 59 rows
@@ -53,17 +54,31 @@ Whoever draws to no display (a script, a test, the walk) has the pour done in it
 3. A solid tipped from the panel is in the other vessel at once.
 4. A flame takes a sample's colour at once.
 5. A flask taken off a balance has its pan in its foot at once (`dumas` step 3: by 55 on the eye metric, 78 before).
-6. A thermometer taken up out of a beaker is in front of the beaker's glass and water at once (`thermometer` step 3: by
-   15.9, one tile; main's walk has it by 13.9 as "the screen's own": the walk names it by its own item now). A thing
-   taken from a vessel would stay of the vessel's complex until it is clear of its mouth.
+6. What is taken up is on the hand's layer at once, at the bench's plane: a stand's top or a gauze is in its foot at once,
+   and a thing taken out of a vessel is in front of its liquid at once (a thermometer out of its beaker, a pipette out of
+   the iodine, a beaker out of a bath). So is a click whose pointer moves a little, as a person's does: it takes up and
+   puts down in place. Main has the same moments, each the thing 120 px nearer at once; this stage's walk finds them
+   larger in a smaller area, and by the thing's name (`mountain` 3, `boiling_point` 5 and 6, `solubility` 4,
+   `thermometer` 3, `redox_titration` 15, `ammine` 11). Tried: a thing taken up rises on the bench's layer, as far as the
+   hand has moved, until it is clear of where it stood (half its width, out of what it stood in), and only then is the
+   hand's. It removes them, but a carried thing no longer follows the pointer for its first half width: left to the user.
 7. A flame takes a thing carried across it for a floor over it, and is flat under it at once (`mixtures`; on main since
    Stage 320, seen more by the burners of Stages 514 to 535).
 
-## 5. Phases
+## 5. The walk against main's
+
+Every experiment walked on this stage and on main at the same base (8b0445f4c): 79 rows new or worse against the
+record on this stage, 76 on main, 60 of them shared. Of the 19 the stage alone has, 8 are main's same moments under the
+thing's own name (`flames` 22 and 28, `charles` 7, `vapour` 6 and 7, `ammine` 11, `separating_funnel` 16, `capillary`
+2, each no larger than main's); 6 are Open 6; `combustion_ideal` 2 is mended (§2); `vinegar` 7 (13.9) and `ksp` 10
+(12.0) are a flask beside a burette's stand as a pipette is let go into it. Main has 16 rows the stage has not: the walk's
+threshold sees a little noise.
+
+## 6. Phases
 
 | Phase | What | State |
 |---|---|---|
 | 1 | Instruments, the panel's pour, a vessel put back turned; their tests | done |
-| 2 | Every lab entry and every experiment's walk | |
+| 2 | Every lab entry and every experiment's walk | done: the lab tests pass on the runners; the walk against main's at the same base (§5) |
 | 3 | The user's look | |
 | 4 | Signed off | |

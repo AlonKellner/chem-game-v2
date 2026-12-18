@@ -264,9 +264,15 @@ auto Ui::Impl::lands_in_hand(int index, const Rect &r) const -> bool {
 		return true;
 	}
 	// (Stage 547) and while a part of it is past the view's edge: the bench's layer ends there, and that part was gone at once
-	const Rect seen_at = on_view(r);
-	const float more = 24.0f * px_scale() * vw.scale; // (its cap, its stopcock, its handle: over its own rectangle)
-	return seen_at.x - more < VIEWED.x || seen_at.y - more < VIEWED.y || seen_at.x + seen_at.w + more > VIEWED.x + VIEWED.w || seen_at.y + seen_at.h + more > VIEWED.y + VIEWED.h;
+	// (not where its place itself is: there it is cut as it comes down from above, not when it stands)
+	const float over = 24.0f * px_scale() * vw.scale; // (its cap, its stopcock, its handle: over its own rectangle)
+	const auto past = [&](const Rect &at, float more) {
+		const Rect seen_at = on_view(at);
+		return seen_at.x - more < VIEWED.x || seen_at.y - more < VIEWED.y || seen_at.x + seen_at.w + more > VIEWED.x + VIEWED.w || seen_at.y + seen_at.h + more > VIEWED.y + VIEWED.h;
+	};
+	Rect place = drawn(index);
+	place.y += rising(index);
+	return past(r, over) && !past(place, over);
 }
 
 auto Ui::Impl::axis_off(int index) const -> float {
