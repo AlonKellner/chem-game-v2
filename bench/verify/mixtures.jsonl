@@ -1,14 +1,14 @@
 {"digest":"61a569cd8f937e122f3f8fb12130810e3ef783b66aa07c2d21f445c7a71fd4f8","do":"step 1: Your guess","i":0,"step":0}
-{"digest":"0fd0127d04db7035c38fe7cd5df1d5f2e8785f6c864a97f47ecacccc33dfda48","do":"step 2: The burner under the bath","i":1,"step":0}
-{"digest":"8785abb08e335909ab9ead880246fe175fba6df7d607bdf06fad911b57784db0","do":"step 3: A steady flame","i":2,"step":0}
-{"digest":"05896202ea3225424ba2943f129fad5a0f9f3483a2cc805802c838f264bc3d4d","do":"step 4: Stand the ethanol in the bath","i":3,"step":0}
-{"digest":"b6dd2bb54b4f2d6d113c50ef4bd6ea20ede602db36e5b8e3a26ea549723e1ea7","do":"step 5: Stand the 50 % mixture in it","i":4,"step":0}
-{"digest":"fa40ea285bd33d1359f783facedb8d33f1eddb16513da48a8511b497cebcb2ea","do":"step 6: And the 20 % mixture","i":5,"step":0}
-{"digest":"fa40ea285bd33d1359f783facedb8d33f1eddb16513da48a8511b497cebcb2ea","do":"step 7: Log the ethanol's temperature","i":6,"step":0}
-{"digest":"fa40ea285bd33d1359f783facedb8d33f1eddb16513da48a8511b497cebcb2ea","do":"step 8: Log the 50 % mixture's","i":7,"step":0}
-{"digest":"fa40ea285bd33d1359f783facedb8d33f1eddb16513da48a8511b497cebcb2ea","do":"step 9: Log the 20 % mixture's","i":8,"step":0}
-{"digest":"fa40ea285bd33d1359f783facedb8d33f1eddb16513da48a8511b497cebcb2ea","do":"step 10: Speed up time","i":9,"step":0}
-{"digest":"ef567e766a539ff800b66b02808da43ed795cea3d2a574acc21075c6c7449160","do":"step 11: The ethanol boils","i":10,"step":2005}
-{"digest":"7848ce6780a478cec2424dd45f9b5df8421639532faeffca7c1dd884433c3f30","do":"step 12: The mixtures boil","i":11,"step":2147}
-{"digest":"33e9134f47d73c57169605523652aeb9b9a883fd92a3b998815d6e9b9ba8d480","do":"step 13: The burner off","i":12,"step":2147}
-{"digest":"33e9134f47d73c57169605523652aeb9b9a883fd92a3b998815d6e9b9ba8d480","do":"the report","i":13,"step":2147}
+{"digest":"f868e9452c67b896746c1727b5a8a3ba266cac1feb3ba842f902daf565be2990","do":"step 2: The burner under the bath","i":1,"step":0}
+{"digest":"e09cad36265f0ecc0c098e32dedecec3cd89cab1a082364c15705f0ff8c81cc2","do":"step 3: A steady flame","i":2,"step":0}
+{"digest":"b20ac1eeacc6e8f1d6d189d75e9b5d551a21f4e543ede2341d7499e977cf0919","do":"step 4: Stand the ethanol in the bath","i":3,"step":0}
+{"digest":"9d14cc8f1b584da801f4e1e8f720582f43e6fb7209098e8c524f268634da47bd","do":"step 5: Stand the 50 % mixture in it","i":4,"step":0}
+{"digest":"2111ed0d1ab22229f51a8749cc37d346a4c5062f77c957be9e8725b5e2e2665d","do":"step 6: And the 20 % mixture","i":5,"step":0}
+{"digest":"2111ed0d1ab22229f51a8749cc37d346a4c5062f77c957be9e8725b5e2e2665d","do":"step 7: Log the ethanol's temperature","i":6,"step":0}
+{"digest":"2111ed0d1ab22229f51a8749cc37d346a4c5062f77c957be9e8725b5e2e2665d","do":"step 8: Log the 50 % mixture's","i":7,"step":0}
+{"digest":"2111ed0d1ab22229f51a8749cc37d346a4c5062f77c957be9e8725b5e2e2665d","do":"step 9: Log the 20 % mixture's","i":8,"step":0}
+{"digest":"2111ed0d1ab22229f51a8749cc37d346a4c5062f77c957be9e8725b5e2e2665d","do":"step 10: Speed up time","i":9,"step":0}
+{"digest":"9a5ea35c07376f61cac0a7e5963ae626205b287157d3ec8cbec35b78f8d07aed","do":"step 11: The ethanol boils","i":10,"step":2005}
+{"digest":"9f6fa8b3ff671c9f764b210df0678c0eb57402181b5c75f4094aa0a131670c75","do":"step 12: The mixtures boil","i":11,"step":2147}
+{"digest":"3b9ffe1bd33c2dea67956f4011a7ebfaa4c5cbe1c19a57ad4c7019c37c6fcb7f","do":"step 13: The burner off","i":12,"step":2147}
+{"digest":"3b9ffe1bd33c2dea67956f4011a7ebfaa4c5cbe1c19a57ad4c7019c37c6fcb7f","do":"the report","i":13,"step":2147}

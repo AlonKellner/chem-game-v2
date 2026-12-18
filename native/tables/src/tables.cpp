@@ -5,6 +5,7 @@
 
 #include "chem/formula.hpp"
 #include "chem/math.hpp"
+#include "acids.hpp"
 #include "detail.hpp"
 #include "phases.hpp"
 #include "salts.hpp"
@@ -364,6 +365,7 @@ void read(const Files &files, TableSet &set) {
 		}
 		detail::read_passes(s, row, species_file); // (Stage 532)
 		detail::read_dissolves(s, row, species_file); // (Stage 539)
+		detail::read_from_acid(s, row, species_file); // (Stage 563)
 		for (const SpeciesRow &other : species) {
 			if (other.id == row.id) {
 				fail(species_file, "species " + row.id + " is listed twice");
@@ -434,6 +436,7 @@ void read(const Files &files, TableSet &set) {
 		}
 	}
 
+	detail::add_bases(files, set); // (Stage 563) the thermochemistry of what an acid leaves, by its constant
 	detail::add_salts(files, set); // (Stage 539) the thermochemistry of the solids known by their solubility
 
 	// (Stage 470) a species as a data file names it: by its id, or by its formula and phase where one alone has them
@@ -762,6 +765,7 @@ void read(const Files &files, TableSet &set) {
 			};
 			chem::PairDef pair{ ion_of("cation"), ion_of("anion"), p.at("beta0").get<double>(), p.at("beta1").get<double>(), p.value("beta2", 0.0),
 				p.at("c_phi").get<double>(), p.at("alpha1").get<double>(), p.value("alpha2", 12.0) };
+			pair.held = p.value("held", false); // (Stage 563)
 			if (p.contains("t")) { // (Stage 341) each parameter's change with temperature, pitzer.dat's A1 to A5
 				const json &t = p.at("t");
 				pair.t_beta0 = tempered(t, "beta0");
@@ -828,6 +832,17 @@ void read(const Files &files, TableSet &set) {
 	table = chem::SpeciesTable::make(element_defs, species_defs, &why, solution);
 	if (!table) {
 		fail(species_file, why);
+	}
+	if (detail::saturate_salts(files, set)) { // (Stage 563) the salts known by how much water holds: by this table's activities
+		for (size_t i = 0; i < species.size(); ++i) {
+			species_defs[i].hf = species[i].hf;
+			species_defs[i].s0 = species[i].s0;
+			species_defs[i].cp = species[i].cp;
+		}
+		table = chem::SpeciesTable::make(element_defs, species_defs, &why, solution);
+		if (!table) {
+			fail(species_file, why);
+		}
 	}
 
 	// ---- reactions: each must balance, or there is no build
@@ -992,6 +1007,7 @@ void read(const Files &files, TableSet &set) {
 	}
 	detail::add_phase_changes(files, set); // (Stage 532) the changes of phase none of them is
 	detail::add_precipitations(files, set); // (Stage 539) and the precipitations
+	detail::add_acidities(files, set); // (Stage 563) and the protons given up
 
 	// (Stage 110) the couples at an electrode (data/electrodes.json): each written as its reduction with its electrons
 	// ("Zn+2(aq) + 2 e- -> Zn(s)"), built through HalfReaction::make, so one that does not balance in its elements, or

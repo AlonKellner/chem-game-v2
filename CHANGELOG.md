@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## 0.569.3 (2026-12-17, Stage 563; a salt in water comes back out of it)
+
+- `docs/TDD_563_FAMILIES.md` (T-GEN-4, R-GEN-1; GAME_SPEC §7, §8, §10).
+  - **45 soluble salts have a solid**: nitrates, chlorides, sulfates and their hydrates, potassium iodide, chromate and permanganate,
+    sodium thiosulfate, phosphates. Each dissolves as much as was measured, by temperature, and warms or cools its water.
+  - **A solution boiled down is dry at its end**, its salt a solid. It had stood as a liquid at 570 °C.
+  - **Iodine dissolves**: a little in water, quickly in potassium iodide.
+  - **Nickel's, zinc's, cobalt's, iron(II)'s, manganese's and magnesium's salts make water a little acid**, each by its measured constant.
+  - In a pack or the data, a salt is its solubility in one short row, a molecule that dissolves another, an acid its constant.
+  - **Readings that moved** (approved): zinc and iron(II) sulfate solutions read lower pH (galvanic cell 6.15 → 5.52), the dichromate
+    dye 3.42 → 3.94, chromate 9.00 → 9.08, copper nitrate 4.64 → 4.48; the iodine solution conducts 4 % more (triiodide carries current).
+    Every report's result as it was.
+
 ## 0.569.2 (2026-12-16, Stage 538; soot on what a flame touches)
 
 - `docs/TDD_538_SOOT_ON_GLASS.md` (T-BURN-7, R-BURN-3 in part; GAME_SPEC §11 "Soot", H13). A yellow flame left the glass
