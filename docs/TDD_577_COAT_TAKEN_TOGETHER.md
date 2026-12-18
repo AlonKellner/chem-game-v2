@@ -11,7 +11,7 @@ against main as it had become, it gained nothing, and the user dropped it.
 | 577.1 | The interval, measured (§1) | Done |
 | 577.2 | `coat::taken`, built (§2) | Built, dropped |
 | 577.3 | Timed against main (§3) | Done: no gain |
-| 577.4 | The user's choice | Dropped, its findings landed (2026-12-18) |
+| 577.4 | The user's choice | Signed off as findings: the code dropped (2026-12-18) |
 
 ## 1. The interval
 
