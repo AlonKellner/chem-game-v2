@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## 0.577.2 (2026-12-17, Stage 567; a reaction nears its balance as it goes there)
+
+- `docs/TDD_567_NEARING_A_BALANCE.md` (GAME_SPEC §7 "As it nears its balance"; T-LIQ).
+  - A reaction's rate falls as its balance nears, in closed form over a step. It was asked the whole of its first rate and cut
+    at its balance: a salted ice bath went to and fro between two states from step to step.
+  - Only a reaction its rate's own step would take past its balance: one whose balance something else keeps moving (a mouth
+    carrying off what dried crystals give up) takes its rate's own step, as before.
+  - The bath in guided steps reads 0.08 of a resolution from steps of 1/120 s (1.43 before).
+  - Three experiments' readings move by more than an instrument's resolution, each nearer what short steps read: freezing_point,
+    freezing_ideal, alum.
+  - A sediment's band that stands no higher than the one under it is not drawn: a frozen tube's nanolitres of frost had every pixel
+    through it coloured again at each step.
+
 ## 0.577.1 (2026-12-18, Stage 573; why the close views left slow at 6x are slow)
 
 - `docs/TDD_573_SLOW_FRAMES_LEFT.md` (GAME_SPEC §19; T-REN-ZOOM-16, R-GPU-5). Nothing in the game changes, to the bit.
