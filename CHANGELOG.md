@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-17, Stage 563; a salt in water comes back out of it)
+## 0.569.3 (2026-12-17, Stage 563; a salt in water comes back out of it)
 
 - `docs/TDD_563_FAMILIES.md` (T-GEN-4, R-GEN-1; GAME_SPEC §7, §8, §10).
   - **45 soluble salts have a solid**: nitrates, chlorides, sulfates and their hydrates, potassium iodide, chromate and permanganate,
