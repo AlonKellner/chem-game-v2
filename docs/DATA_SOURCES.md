@@ -2641,6 +2641,58 @@ screen is drawn by it (`lab/coat.hpp` `SOOT_M2_G`), one number for the whole of 
 `soot_burns`. Under 800 K the law is carried on past what was measured. Its surface is estimated: 108 m^2/g, spheres of
 30 nm at 1850 kg/m^3 (6 / (rho d)), within a third for grains of 20 to 40 nm.
 
+## Fuels (Stage 565)
+
+Propane and butane, liquid in a cartridge under their own vapour and gas over it; methanol and propan-2-ol, liquid in a
+spirit burner and their vapours. Each burns with the air's oxygen to carbon dioxide and steam. Read 2026-12-17 and
+2026-12-18. Tests: `native/tests/test_fuels.cpp`.
+
+**The liquids' rows (measured).** NIST Chemistry WebBook (SRD 69), at 298.15 K:
+
+| | hf, kJ/mol | S, J/(mol K) | Cp, J/(mol K) | density, g/cm3 |
+|---|---|---|---|---|
+| propane (liquid) | -119.50: the gas's -104.7 ± 0.5 (Pittam and Pilcher 1972) less 14.80, the heat of vaporisation at 298.15 K by the fluid tables' saturated enthalpies | 198.42: Kemp and Egan 1938's 171.0 at its boiling point (231.1 K), carried up by the liquid's Cp (theirs 98.28 at 230 K, the fluid tables' 108.92 to 119.89 at 270 to 298.15 K, joined straight) | 119.89, the fluid tables' | 0.49236, saturated (9.52 bar) |
+| butane (liquid) | -146.61: the gas's -125.6 ± 0.67 (Pittam and Pilcher 1972) less 21.01, as propane's | 231.0, Aston and Messerly 1940 (extrapolated to 298 K) | 141.86, the fluid tables' | 0.57283, saturated (2.43 bar) |
+| methanol | -239.5 ± 0.2, Chao and Rossini 1965 | 127.19, Carlson and Westrum 1971 | 81.13, Carlson and Westrum 1971 | 0.78624, the fluid tables' |
+| propan-2-ol | -317.0 ± 0.3, Chao and Rossini 1965 | 180.58, Andon, Counsell et al. 1963 | 154.43, Andon, Counsell et al. 1963 | 0.7808: Alaoui, Montero and Bazile 2012 (J. Chem. Thermodyn. 54, 358), 785.0 and 776.6 kg/m3 at 293.15 and 303.15 K and 0.1 MPa, by NIST's ThermoML transcription, halfway |
+
+"The fluid tables" are the WebBook's Thermophysical Properties of Fluid Systems, saturation, by temperature. Confidence:
+high.
+
+**The vapours' rows (calibrated).** As ethanol's (Stage 108, `tools/nrtl_fit.py`): each vapour's hf, S and Cp fitted by
+least squares in ln p to the WebBook's Antoine rows, the liquid's held. Propane: Rips 1963 (230.6 to 277.6 K) and
+Helgeson and Sage 1967 (277.6 to 360.8 K), fitted from -20 to 60 C, within 1.6 %; butane: Aston and Messerly 1940 (to
+272.7 K) and Das, Reed et al. 1973 (272.66 to 425 K), -20 to 60 C, within 1.1 %; methanol: Ambrose and Sprake 1970
+(288.1 to 356.83 K) to its boiling point, within 0.03 %; propan-2-ol: Biddiscombe, Collerson et al. 1963 (329.92 to
+362.41 K), the one row near a room's temperature, to its boiling point, within 0.01 %. At 25 C the game's propane
+stands at 9.55 bar (the fluid tables' 9.52), butane 2.43 (2.43), methanol 0.169 (0.170). Propan-2-ol's, extrapolated
+from 57 C, is 5.8 kPa at 25 C. Its gases' heats then differ from the measured gases' by the fit: propane's
+hf -100.88 against -104.7, butane's -123.66 against -125.6, methanol's -201.08 against -201.49, propan-2-ol's -270.97
+against -272.3. Each burns for its measured heat of combustion (Pittam and Pilcher 1972; Chao and Rossini 1965, less
+44.0 kJ for each mole of water left as steam) within 0.2 %. **The cost of an ideal vapour**: the heat a mole takes to
+boil is the slope of its vapour pressure, 18.6 kJ for propane where the fluid tables give 14.80 at 25 C (its vapour at
+9.5 bar is far from ideal), 22.95 for butane against 21.01: a propane cartridge cools a quarter faster than a real one,
+a butane one a tenth.
+
+**The vapours in air (measured).** Tang, Shiraiwa, Pöschl, Cox and Kalberer 2015 (Atmos. Chem. Phys. 15, 5585, CC BY
+3.0), their preferred values at 298 K, as NIST TN 2279 (Burgess 2024) lists them in air: propane 0.114 cm2/s, n-butane
+0.099, methanol 0.166, 2-propanol 0.104. Propane's and butane's rise with temperature by TN 2279's fits in nitrogen
+(McGivern and Manion, 300 to 723 K; ln D = A + B/T + C ln T): propane B -131.167, C 1.442; n-butane B -96.357, C 1.526.
+The alcohols' by Fuller's 1.75, as ethanol's; propan-2-ol's measured 92 Torr cm2/s at 332 K (Gilliland 1934, Tang et
+al.'s appendix) within 6 %. Confidence: medium (TN 2279 gives propane's D298 in nitrogen 16 % uncertain).
+
+**Their burning's rate (measured).** Westbrook and Dryer 1981 (Combust. Sci. Technol. 27, 31), one-step global rates
+in cm, mol, s, Ea 30.0 kcal/mol: propane A 8.6e11, orders 0.1 and 1.65; methanol A 3.2e12, orders 0.25 and 1.5. Read as
+a CFD reference (cfdyna.com, "OF_Combustion") reprints their table in kmol and m: 4.836e9 and 1.800e10, times
+1000^0.75. The same reprint's ethanol, 8.440e9, is the game's 1.5e12 (Stage 108), which another reprint gave: the two
+agree. The paper itself was not read: the copy a university course keeps did not answer, 2026-12-18. Methanol's
+equation is written for two moles (whole coefficients), so its prefactor is half theirs. Confidence: medium.
+
+**Butane's and propan-2-ol's rates (estimated).** The reprint has no butane row and the paper no propanol's. Butane
+burns by propane's (Westbrook and Dryer's alkanes from ethane to propane share Ea and orders, their A within a
+quarter), propan-2-ol by ethanol's; each equation written for two moles, its prefactor halved. A flame burns either as
+fast as it comes, so the rate shows only in how a cold mixture stands.
+
 ## A flame's light (Stage 498)
 
 Read 2026-12-15 (`docs/TDD_498_FLAME_LIGHT.md`). `tools/flame_light.py` makes the three tables from the constants
