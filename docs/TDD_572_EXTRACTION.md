@@ -8,6 +8,8 @@ choices (2026-12-17):
   for any solute in any oil are not this stage.
 - **Titrate it:** the year 1 experiment takes the iodine out of iodine water with cyclohexane once, and again in two halves, and
   titrates what each left in the water with thiosulfate, a little cyclohexane in the flask its end point (its violet goes).
+- **Starch indicator** (2026-12-18, after §4's finding): the titration's end point is starch's blue, the textbook's; the oil is
+  in the extraction only.
 
 ## Phases
 
@@ -17,7 +19,7 @@ choices (2026-12-17):
 | 572.2 | Spec: a solid melts into a mixture of liquids; a dissolved species crosses a boundary into its own liquid | |
 | 572.3 | Kernel: liquid iodine, its pair with cyclohexane and water, `I2(aq) -> I2(l)`; the crossing | |
 | 572.4 | The colour: iodine in an oil | |
-| 572.5 | The experiment, strict, by hand, free, by keys | |
+| 572.5 | The experiment, strict, by hand, free, by keys; starch, its indicator | |
 | 572.6 | Records, docs, the user's look | |
 
 ## 1. Iodine as a liquid
@@ -69,7 +71,36 @@ at once).
 
 ## 4. The experiment
 
+`extraction` (year 1): 100 mL of iodine water at 1.00 mmol/kg in each of three 250 mL separating funnels; one shaken with 10 mL of
+cyclohexane, run off into beaker A; one with 5 mL, its water run into beaker B, poured into the third and shaken with 5 mL more,
+run off into beaker B again. 25 mL of each beaker titrated with 0.00200 M thiosulfate. Two portions leave less than one: 1/(1 +
+60 x 10/100) = 14 % against (1/(1 + 60 x 5/100))^2 = 6 %.
+
+- **The oil as its own indicator did not work** (the user's first choice, and mine). A stirred flask of 25 mL of the water and 1 mL
+  of cyclohexane is two layers, not a cloud: the stirrer's 10 mW (a real stir bar's at 600 rpm) is capped by the swirl a small
+  volume holds (`swirl_most`), some 1e-3 W/kg, where breaking cyclohexane into drops in water wants some 0.1 (Hinze; Stage 560:
+  "a gentle stirrer disperses nothing"). The oil's iodine then comes back only across the still boundary, tens of hours for its
+  last 0.4 %; the end point never came. A real lab stoppers and shakes near the end; with no thiosulfate in excess a shake leaves
+  two thirds of the oil's iodine in the oil, so some nine rounds a flask. The user chose starch (2026-12-18).
+- **Starch** (`starch_aq`, a segment of amylose that holds one I2; `starch_iodine_aq`, its blue complex; the equilibrium
+  `starch_takes_iodine`): Khan 1970's constants (the free iodine at half saturation, 1.4 to 20.4 C) and Takahashi and Ono 1972's
+  calorimetric heat, -16,800 cal a mole: K 3.74e5 at 25 C, each of Khan's held within 13 %, the blue fading as it warms (4.5e3 at
+  80 C). Its colour is Baldwin 1943's band scaled to his potato amylose's 43,000 L/mol cm at 628 nm. A 1 % potato starch solution
+  (22 % amylose), 1 mL of it in each flask: 1.7e-6 mol of segments, enough to hold most of the iodine. The end point is the blue's
+  last trace, under 2e-9 mol of the complex in the flask (an absorbance under 0.02 across the flask's width): a ten-thousandth of
+  what the flask held, so the titration reads the iodine to a drop.
+- **A slider's end** (found on the way): a play's `panel:slider@1` named one pixel past the pour slider's track, so its click did
+  nothing and a pour of "all of it" from more than 50 mL poured the panel's opening 50 mL by hand (beaker B's 100 mL into the third
+  funnel). The track's last pixel is now all of it, and `slider@1` names it (`test_ui.cpp`). Calorimetry's and specific heat's
+  plays now pour their cylinders once, not 50 mL and then the rest; the hand's next pours take other rolls of the seed, so their
+  records move (the records' table).
+
 ## Open
+
+- **Starch:** its amylopectin (some 78 % of potato starch; a red-violet complex, some twenty times less avid) is left out; it
+  binds I2 whether iodide is there or not (really triiodide, more firmly); a strong iodine solution's blue is let go at once (in
+  a lab it lets go slowly: starch is put in near the end point there); dried out, starch stays as it was dissolved (no solid of
+  its own); it does not diffuse (neutral species do only by a measured coefficient: none for amylose).
 
 - **Molten iodine as a liquid of its own:** its rows for convection and conduction are not known to the game (`solvent`: none);
   a pool of melted iodine conducts and stirs as none. Nothing in play melts iodine yet.

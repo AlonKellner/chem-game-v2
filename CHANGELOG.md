@@ -8,8 +8,12 @@
   - **Iodine shares itself between water and an oil**, about sixty to one toward cyclohexane. Shaken, the two share it at
     once; left standing, it crosses the line between them slowly, a few percent an hour.
   - **A new experiment, year 1,** `extraction`: iodine water shaken with cyclohexane once with 10 mL and twice with 5 mL; what
-    each left titrated with thiosulfate, a little oil in the flask showing the end point. Two small portions take more than one
-    large.
+    each left titrated with thiosulfate, starch showing the end point. Two small portions take more than one large.
+  - **Starch**, the indicator of iodine's titrations: dissolved, it takes iodine into its helix, deep blue (fifty times iodine's
+    own colour), so firmly that the last trace shows; its blue fades as it warms. Measured: how firmly at 1 to 20 C, its heat,
+    its colour.
+  - **Fixed: "all of it" on the pour slider,** clicked at its very end, poured a pixel's share short of all; a recorded play's
+    click there missed the slider, and poured 50 mL by hand from a vessel holding more.
   - **Changed: iodine's vapour with no crystals to grow on** no longer stays at any strength. Over its liquid's vapour pressure it
     condenses, as every vapour does, to a mist of liquid iodine that freezes in time.
   - **Fixed: water condensing into a dry vessel** (dew into an oil) could hold nothing dissolved until the next step: its balance
