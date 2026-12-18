@@ -33,14 +33,10 @@ namespace lab {
 
 namespace {
 
-// a vessel's wall as rings (Stage 53: lab/walls.hpp), cut once for each shape
+// a vessel's wall as rings (Stage 53: lab/walls.hpp), cut once for each shape (Stage 570: walls::rings_kept)
 const std::vector<lab::walls::Ring> &rings_cut(const lab::glass::Vessel *made) {
-	static thread_local std::map<const lab::glass::Vessel *, std::vector<lab::walls::Ring>> cut;
-	auto found = cut.find(made);
-	if (found == cut.end()) {
-		found = cut.emplace(made, made != nullptr ? lab::walls::rings_of(*made) : std::vector<lab::walls::Ring>{}).first;
-	}
-	return found->second;
+	static const std::vector<lab::walls::Ring> none;
+	return made != nullptr ? lab::walls::rings_kept(*made) : none;
 }
 
 // A revision names what it is of across every scene (Stage 47): a host that shows one scene and then another (the

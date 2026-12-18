@@ -13,6 +13,64 @@
   - A sediment's band that stands no higher than the one under it is not drawn: a frozen tube's nanolitres of frost had every pixel
     through it coloured again at each step.
 
+## 0.577.1 (2026-12-18, Stage 573; why the close views left slow at 6x are slow)
+
+- `docs/TDD_573_SLOW_FRAMES_LEFT.md` (GAME_SPEC §19; T-REN-ZOOM-16, R-GPU-5). Nothing in the game changes, to the bit.
+  - **Findings only.** Zoomed in at 6x, four views are still slower than 120 frames a second: the freezing mixture (15 ms a frame), the mixtures (12.2), fizz (8.6), and Charles's flask in its worst frames.
+  - **The freezing mixture's frames are the bath's own work.** Its stirred vortex and the ice fronts in its tubes creep a pixel every 5 to 7 frames, and about 200,000 pixels see them. Every way tried to spare that work is measured in the TDD and was dropped: longer turns speckled the picture, and a whole-pixel hold still took 14.6 ms.
+  - **A slurry that turns less** was built, measured and taken out. Ice in a stirred bath would slow its turning (Boyer, Guazzelli and Pouliquen's suspension viscosity). It made this view slower and is left Open for a physics stage, its law and sources in the TDD.
+
+## 0.577.0 (2026-12-18, Stage 577; findings: a coat that takes up what it grew together, dropped)
+
+- `docs/TDD_577_COAT_TAKEN_TOGETHER.md` (GAME_SPEC §12.3; R-GPU-5, T-GPU-5). Nothing in the game changes.
+  - **Built, timed, dropped.** A vessel's dew taking up what all its rings grew at most every quarter second (the user's
+    choice of the interval) gained nothing on main: Boiling points of mixtures misses 8 to 10 % of a 120 Hz display's
+    refreshes while it boils with it or without, down from 30 % since Stage 568 has a coat's nearby rings drawn anew together.
+    What is left is no one thing: 3.2 ms of the processor and 6 of the passes, one after the other.
+
+## 0.574.2 (2026-12-18, Stage 570; a vessel's rings kept, not cut every frame)
+
+- `docs/TDD_570_RINGS_KEPT.md` (GAME_SPEC §19; R-GPU-5, T-GPU-5). Nothing in the game changes, to the bit.
+  - **Half of a boiling mixture's frame on the processor gone.** Since Stage 441 each vessel's dew, drawn every frame,
+    cut the vessel's wall into rings from its shape again: 43 % of the frame's time on the processor while Boiling
+    points of mixtures boils. A shape's rings are now cut once and kept (`walls::rings_kept`): composing a frame 5.4 ms
+    to 2.8, as it was before 441, and the frames whose processor's part is over 8.33 ms 590 to 240 of 4,350.
+  - **Found, not mended: the GPU's half.** Mixtures still misses some 30 % of a 120 Hz display's refreshes while it
+    boils. Its dew grows, a ring at a time, and each change traces again what looks through it, through the tubes'
+    bath (the passes 17.5 ms a frame against 7.4 with the rings standing). The next stage's (TDD 570 §5).
+
+## 0.574.1 (2026-12-17, Stage 571; oil and water, and mercury, cost less)
+
+- `docs/TDD_571_KEPT_FLASHES.md` (GAME_SPEC §6, §10). The lab is as it was: every digest, record and session.
+  - **The emulsion takes 47 % less computing, oil and water 33 %, Torricelli's tube 29 %.**
+  - Two liquids that do not mix are parted once for each mixture, where every probe of the equilibria parted them again.
+  - A bent tube's friction is worked out once a stretch, where each bend worked it out again.
+
+## 0.574.0 (2026-12-18, Stage 574; the rate laws behind one interface)
+
+- `docs/TDD_574_RATE_LAWS.md` (T-FND-6 part 2, R-PACK-3; GAME_SPEC §7). The lab is as it was: every digest, record and session.
+  - **Each rate law is a file of its own:** first order, at a solid's surface, in solution, among gases. The step asks a
+    reaction's law, and nothing else in the core names one, so a law added later (the general laws' defaults, a pack's)
+    is a file and a row of the list.
+  - Every law is held by one test, one added later too, and the test fires on a law broken on purpose.
+  - **A reaction made instant or inert between steps (the "instant" knob) asks each other reaction its own law.** As
+    first written, the list of laws was not made again with the reactions'; caught by the stage's own test, before any
+    record met it.
+  - The same computing to within 0.3 % in ten experiments.
+
+## 0.569.3 (2026-12-17, Stage 563; a salt in water comes back out of it)
+
+- `docs/TDD_563_FAMILIES.md` (T-GEN-4, R-GEN-1; GAME_SPEC §7, §8, §10).
+  - **45 soluble salts have a solid**: nitrates, chlorides, sulfates and their hydrates, potassium iodide, chromate and permanganate,
+    sodium thiosulfate, phosphates. Each dissolves as much as was measured, by temperature, and warms or cools its water.
+  - **A solution boiled down is dry at its end**, its salt a solid. It had stood as a liquid at 570 °C.
+  - **Iodine dissolves**: a little in water, quickly in potassium iodide.
+  - **Nickel's, zinc's, cobalt's, iron(II)'s, manganese's and magnesium's salts make water a little acid**, each by its measured constant.
+  - In a pack or the data, a salt is its solubility in one short row, a molecule that dissolves another, an acid its constant.
+  - **Readings that moved** (approved): zinc and iron(II) sulfate solutions read lower pH (galvanic cell 6.15 → 5.52), the dichromate
+    dye 3.42 → 3.94, chromate 9.00 → 9.08, copper nitrate 4.64 → 4.48; the iodine solution conducts 4 % more (triiodide carries current).
+    Every report's result as it was.
+
 ## 0.569.2 (2026-12-16, Stage 538; soot on what a flame touches)
 
 - `docs/TDD_538_SOOT_ON_GLASS.md` (T-BURN-7, R-BURN-3 in part; GAME_SPEC §11 "Soot", H13). A yellow flame left the glass

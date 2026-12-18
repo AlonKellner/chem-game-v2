@@ -1,6 +1,7 @@
 #include "excess.hpp"
 
 #include <cmath>
+#include <cstring>
 
 // NRTL among a mixture's liquids, and the liquids one that will not mix parts into (GAME_SPEC §10). Moved out of
 // thermo.cpp as it was (Stage 552).
@@ -363,6 +364,35 @@ bool pairs_of(const SpeciesTable &table, const Mix &mix, Matrix &tau, Matrix &g,
 	return any;
 }
 
+// (Stage 571) flash, kept for the last mixtures asked: a function of the table's pairs (tau, G and which split: the
+// liquids' species alone) and the composition. A probe of a cell's equilibria asks the same liquids again and again
+// (mercury under water, 30,305 flashes of 11,846 compositions in Torricelli's play); the bits are compared
+Flash flash_kept(const SpeciesTable &table, const Mix &mix, int n, const Matrix &tau, const Matrix &g, const std::array<std::array<bool, MAX_LIQUIDS>, MAX_LIQUIDS> &splits, const Row &x) {
+	struct Kept {
+		const SpeciesTable *table = nullptr;
+		int n = 0;
+		std::array<int32_t, MAX_LIQUIDS> species{};
+		Row x{};
+		Flash flash;
+	};
+	thread_local std::array<Kept, 8> kept{};
+	thread_local size_t next = 0;
+	for (const Kept &k : kept) {
+		if (k.table == &table && k.n == n && std::memcmp(k.species.data(), mix.liquid_species.data(), sizeof(int32_t) * static_cast<size_t>(n)) == 0 &&
+				std::memcmp(k.x.data(), x.data(), sizeof(double) * static_cast<size_t>(n)) == 0) {
+			return k.flash;
+		}
+	}
+	Kept &slot = kept[next];
+	next = (next + 1) % kept.size();
+	slot.table = &table;
+	slot.n = n;
+	slot.species = mix.liquid_species;
+	slot.x = x;
+	slot.flash = flash(n, tau, g, splits, x);
+	return slot.flash;
+}
+
 void mix_liquids(const SpeciesTable &table, Mix &mix) {
 	const int n = mix.liquid_kinds;
 	if (n < 2 || table.solution().liquid_pairs.empty()) {
@@ -386,7 +416,7 @@ void mix_liquids(const SpeciesTable &table, Mix &mix) {
 		x[static_cast<size_t>(i)] = mix.liquid_amount[static_cast<size_t>(i)] / total;
 	}
 	if (any_splits) { // (Stage 99) two liquids, or more: each species at the hull's activity
-		const Flash f = flash(n, tau, g, splits, x);
+		const Flash f = flash_kept(table, mix, n, tau, g, splits, x);
 		if (f.count > 1) {
 			for (int i = 0; i < n; ++i) {
 				const auto at = static_cast<size_t>(i);
