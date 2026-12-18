@@ -198,7 +198,7 @@ TEST_CASE("phase family: a row's \"melts\" or \"boils\" that cannot be is refuse
 		};
 	};
 	const std::vector<std::pair<std::string, Change>> bad{
-		{ "melts is a liquid's", row("copper", "melts", { { "celsius", 1084.62 }, { "kj", 13.26 } }) },
+		{ "boils is a liquid's", row("copper", "boils", { { "celsius", 2562.0 }, { "kj", 300.4 } }) },
 		{ "melts is a liquid's", row("acetone", "melts", { { "celsius", -94.6 } }) },
 		{ "no number of its", row("acetone", "melts", { { "celsius", -94.6 }, { "kj", -5.7 } }) },
 		{ "no number of its", row("acetone", "melts", { { "celsius", -94.6 }, { "kj", 5.7 }, { "colour", 1 } }) },
@@ -211,4 +211,52 @@ TEST_CASE("phase family: a row's \"melts\" or \"boils\" that cannot be is refuse
 		INFO(why);
 		CHECK(why.find(says) != std::string::npos);
 	}
+}
+
+TEST_CASE("phase family: a solid whose row says where it melts has its liquid, which melts there exactly with its heat (Stage 582)") {
+	const auto melts = [](json value) {
+		return [value](json &j) {
+			for (json &s : j.at("species")) {
+				if (s.at("id") == "copper") {
+					s["melts"] = value;
+				}
+			}
+		};
+	};
+	// copper (CRC Handbook's): its point, its heat of fusion, its liquid's density and heat capacity there
+	const auto set = made({ { "species.json", melts({ { "celsius", 1084.62 }, { "kj", 13.26 }, { "density", 7.998 }, { "cp", 32.8 } }) } });
+	const chemdata::SpeciesRow *solid = row_of(*set, "copper");
+	const chemdata::SpeciesRow *liquid = row_of(*set, "molten_copper");
+	REQUIRE(solid != nullptr);
+	REQUIRE(liquid != nullptr);
+	CHECK(liquid->phase->phase == chem::Phase::Liquid);
+	CHECK(liquid->made_from == static_cast<int>(solid - set->species.data()));
+	CHECK(liquid->estimated.empty());
+	CHECK(liquid->cp == 32.8);
+	CHECK(liquid->density == 7.998);
+	// the two phases' Gibbs energies meet at the point, where a mole takes the heat given
+	const double t = 1084.62 + 273.15, t25 = 298.15, dcp = liquid->cp - solid->cp;
+	const double dh = liquid->hf - solid->hf + dcp * (t - t25), ds = liquid->s0 - solid->s0 + dcp * std::log(t / t25);
+	CHECK(std::fabs(dh - 13.26e3) < 1e-6);
+	CHECK(std::fabs(dh - t * ds) < 1e-6);
+	// its freezing is the family's, at that point
+	const chemdata::ReactionRow *freezing = change_of(*set, "molten_copper_freezing");
+	REQUIRE(freezing != nullptr);
+	CHECK(freezing->family);
+	// a row that gives no density or heat capacity: each estimated, and said so
+	const auto bare = made({ { "species.json", melts({ { "celsius", 1084.62 }, { "kj", 13.26 } }) } });
+	const chemdata::SpeciesRow *guessed = row_of(*bare, "molten_copper");
+	REQUIRE(guessed != nullptr);
+	CHECK(estimated(*guessed, "density", "melt_density"));
+	CHECK(estimated(*guessed, "cp", "kopp"));
+	CHECK(guessed->density < solid->density); // (a melt stands lighter than its crystal, by the file's share)
+	// and where the data lists the liquid, none is made: ice's water stands
+	const auto listed = made({ { "species.json", [](json &j) {
+		for (json &s : j.at("species")) {
+			if (s.at("id") == "ice") {
+				s["melts"] = { { "celsius", 0.0 }, { "kj", 6.01 } };
+			}
+		}
+	} } });
+	CHECK(row_of(*listed, "molten_ice") == nullptr);
 }

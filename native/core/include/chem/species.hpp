@@ -160,7 +160,7 @@ struct PsiDef {
 // is water's. (Stage 575) LIQUIDS_IN_PLACE of them, water included, are held in place in what is kept by liquid; a table
 // with more is given as many as it has (`PerLiquid`). As many kinds of liquid in one cell are told apart in its
 // mixture; more mix with them ideally.
-inline constexpr int LIQUIDS_IN_PLACE = 8;
+inline constexpr int LIQUIDS_IN_PLACE = 16;
 template <class T>
 using PerLiquid = Sized<T, LIQUIDS_IN_PLACE>;
 // (Stage 108) the kinds of liquid one cell's mixture tells apart (NRTL's, the strata's): more mix with them ideally

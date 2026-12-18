@@ -1,0 +1,67 @@
+# TDD 582: molten iodine and molten metals (Stage 582)
+
+T-GEN-2 part 2 (`docs/roadmap/GENERAL_LAWS.md` §3.2); R-GEN-1. GAME_SPEC §8 "A substance's phases". On Stage 575. **In
+progress.**
+
+## 1. Why
+
+Stage 532 gave every liquid its solid and its vapour. It left out the other way: a solid with no liquid. Iodine heated past
+114 °C, and lead, zinc, magnesium and aluminium past 327, 420, 650 and 660 °C, stay solid in the game, all within a
+burner's reach. They waited on a table's eight liquids (`docs/TDD_532_PHASE_SIBLINGS.md` §4), which Stage 575 lifted.
+
+## 2. Scope
+
+**In:**
+
+1. **A solid's liquid, made with the table** (`native/tables/src/phases.cpp`): a solid's row may say `"melts"` (the
+   temperature, the heat of fusion, the liquid's density and heat capacity), and its liquid is made as Stage 532 makes a
+   liquid's solid: its enthalpy and entropy from those, so it melts exactly there; its freezing and melting by the
+   family's law. A listed liquid overrides it.
+2. **Each molten liquid a liquid of its own** (`data/liquids.json`): its density, viscosity, heat transport (convection
+   and conduction), compressibility and surface tension by temperature, measured. Iodine, lead, zinc, magnesium,
+   aluminium.
+3. **Its look:** a molten metal as mercury is seen (a liquid metal, its own reflectance); molten iodine dark, by its
+   own absorption.
+4. **The cost:** the built-in table goes from 6 liquid groups to 11, past the 8 held in place (Stage 575). The in-place
+   count goes to 16, and what that costs is measured.
+
+**Out:**
+
+| What | Why |
+|---|---|
+| Molten salts | Ions with no solvent: another model |
+| Other metals (tin, copper, iron) | Not in the table as solids yet |
+| A metal's vapour | Its boiling point is past a bench's reach (zinc 907 °C is the nearest) |
+
+## 3. Data (each row in `docs/DATA_SOURCES.md` and `data/sources.json`, a gate test at its source's conditions)
+
+| Liquid | Melts | Fusion | Density, viscosity | Tension | Heat transport |
+|---|---|---|---|---|---|
+| iodine | | | | | |
+| lead | | | | | |
+| zinc | | | | | |
+| magnesium | | | | | |
+| aluminium | | | | | |
+
+## 4. Tests
+
+- Each solid melts at its measured point at one atmosphere, by Clapeyron's slope under pressure, and its heat of fusion
+  is taken (a calorimeter's reading).
+- Each liquid's density, viscosity and tension at its source's temperatures.
+- A crucible of each heated past its point: it melts, flows when poured, freezes again as it cools; every invariant held.
+- The experiments that heat them: their readings before and after, for the user's approval where any moves.
+
+## 5. Found
+
+## Open
+
+## 6. Phases
+
+| Phase | What | State |
+|---|---|---|
+| A | Scope; the data surveyed | |
+| B | A solid's liquid in the tables | |
+| C | The five liquids' rows, sourced and gated | |
+| D | The look | |
+| E | The cost; the experiments that move; records | |
+| F | The user's look | |
