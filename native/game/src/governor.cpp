@@ -50,7 +50,7 @@ double Governor::frame(double frame_ms, double cpu_ms, double load, double asked
 			return points_;
 		}
 		if (load_ <= 0.0 || load * GROWN < load_) {
-			failed_reset(); // (Stage 559: what failed under the heavier load is not known of this one)
+			failed_reset(); // (Stage 580: what failed under the heavier load is not known of this one)
 			load_ = load;
 		}
 	}
@@ -58,7 +58,7 @@ double Governor::frame(double frame_ms, double cpu_ms, double load, double asked
 	// tubes seen close: a scene composed in 10 ms, the frame 60 to 100 ms of passes, which Stage 187's rule left at
 	// the ceiling)
 	const double reach = rules_.cpu_holds && !rules_.cpu_blocks ? std::max(target_ms_, cpu_ms) : target_ms_;
-	// (Stage 559) a frame a little late is told by the ones beside it: made up by the one before, or by the one after (so it is
+	// (Stage 580) a frame a little late is told by the ones beside it: made up by the one before, or by the one after (so it is
 	// counted a frame later, `missed_ms` long)
 	const double most = reach * SLACK;
 	bool missed = frame_ms > most;
@@ -78,7 +78,7 @@ double Governor::frame(double frame_ms, double cpu_ms, double load, double asked
 	// judged, held or raised by them.
 	arriving = arriving && rules_.by_arrival;
 	if (failed_ > 0.0 && reach > SLACK * failed_reach_) {
-		failed_reset(); // (Stage 559: the CPU holds the frame now; what rays it has room for is not what failed)
+		failed_reset(); // (Stage 580: the CPU holds the frame now; what rays it has room for is not what failed)
 	}
 	if (arriving) {
 		if (probing_) {
@@ -159,7 +159,7 @@ double Governor::frame(double frame_ms, double cpu_ms, double load, double asked
 		if (judging_) {
 			return points_; // (a probe's raise, just made)
 		}
-		// (Stage 559) near the budget a raise failed at, a wait of its own
+		// (Stage 580) near the budget a raise failed at, a wait of its own
 		if (failed_ > 0.0 && points_ >= failed_ && kept_ >= LOST_FRAMES) {
 			failed_reset(); // (it held: the load has eased)
 		}
@@ -270,7 +270,7 @@ double Governor::frame(double frame_ms, double cpu_ms, double load, double asked
 	const double cut = leaks ? MOST_CUT : std::clamp(reach / missed_ms, LEAST_CUT, MOST_CUT);
 	const double was = points_;
 	points_ = std::max(FLOOR, points_ * cut);
-	// (Stage 559) a raise that missed: back to the budget before it, which kept (a missed frame is a refresh over on a display
+	// (Stage 580) a raise that missed: back to the budget before it, which kept (a missed frame is a refresh over on a display
 	// whatever it lacked, and a cut by its length halved the budget for a millisecond); a frame longer than two refreshes is
 	// another load's
 	bool known = false; // (back to a budget that kept: nothing to judge)
@@ -364,7 +364,7 @@ void Governor::judge() {
 		// (what it would cost a frame that is all rays; a raise buys only a quicker settling, so it is taken back at half
 		// the cut's measure)
 		const double could = before_ms_ * (points_ / before_points_ - 1.0);
-		// (Stage 559: one whose frames all keep the target costs nothing that shows)
+		// (Stage 580: one whose frames all keep the target costs nothing that shows)
 		const bool kept = rules_.by_mean && std::none_of(after_late_ + JUDGE_SKIP, after_late_ + JUDGE_SKIP + PROBE_FRAMES, [](bool m) { return m; });
 		if (!kept && could > 0.0 && sum / PROBE_FRAMES - before_past_ms_ >= PROBE_FUTILE * could) {
 			points_ = before_points_;
@@ -388,7 +388,7 @@ void Governor::judge() {
 	if (missed > 0) {
 		const double after = sum / missed;
 		const double could = before_ms_ * (1.0 - cut_); // (what the cut buys a frame that is all rays)
-		// (Stage 559) on a display a missed frame is two refreshes long whatever it lacked: a cut that leaves fewer of them
+		// (Stage 580) on a display a missed frame is two refreshes long whatever it lacked: a cut that leaves fewer of them
 		// shortens the mean frame, not the missed ones
 		double mean = 0.0;
 		for (int k = JUDGE_SKIP; k < JUDGE_SKIP + PROBE_FRAMES; ++k) {
@@ -419,7 +419,7 @@ void Governor::judge() {
 		judging_ = probing_ = true;
 		afters_ = 0;
 		since_probe_ = 0;
-		failed_reset(); // (Stage 559: what failed was the spell's)
+		failed_reset(); // (Stage 580: what failed was the spell's)
 		const double cut_to = points_;
 		points_ = before_points_;
 		before_points_ = cut_to;
@@ -442,7 +442,7 @@ std::string check_governor(Governor governor, double base_ms, double per_k, doub
 	const double best = per_k > 0.0 ? std::clamp((target * Governor::SLACK - base_ms) * 1000.0 / per_k, Governor::FLOOR, ceiling) : ceiling;
 	const bool can = cost(Governor::FLOOR) <= target * Governor::SLACK;
 	int kept = 0, counted = 0, fallen = 0;
-	double last = 0.0; // (Stage 559: a late frame the one beside it makes up, on a display with a frame in hand, is kept)
+	double last = 0.0; // (Stage 580: a late frame the one beside it makes up, on a display with a frame in hand, is kept)
 	double spent = 0.0, frames_ms = 0.0, after_heavy = 0.0;
 	double points = governor.points();
 	char why[256];
@@ -496,7 +496,7 @@ std::string check_governor(Governor governor, double base_ms, double per_k, doub
 	return "";
 }
 
-// ---- (Stage 559) O34 (h): on a display
+// ---- (Stage 580) O34 (h): on a display
 
 Paced paced(Governor governor, double base_ms, double per_k, double cpu_ms, int period, int burst, double light_ms, int frames, int settle) {
 	const double refresh = Governor::TARGET_MS;
@@ -602,6 +602,11 @@ int Detail::frame(double frame_ms, double cpu_ms, bool whole, double load, bool 
 	}
 	// (Stage 521) a lift's pixels traced again and asking for their corrections: its frames are not the level's
 	bool unsettled = false;
+	if (settling_ && working) {
+		settling_ = false; // (Stage 580: a person's work, not the lift, is what its frames are of now)
+		since_lift_ms_ = 0.0;
+		forget();
+	}
 	if (settling_) {
 		if (std::abs(load - lift_load_) > MOVED * lift_load_) {
 			settling_ = false; // (another load: its frames are judged as any)
@@ -657,19 +662,17 @@ int Detail::frame(double frame_ms, double cpu_ms, bool whole, double load, bool 
 		}
 		// the lift's own frames (under the load it was made under, soon after it): down to where it was made from at the
 		// lowest, and that step not tried again soon. Else a load come by itself (a closer view, a pour): down as far as
-		// the frames ask. A person's gesture's misses are the gesture's, not the lift's (Stage 580)
-		const bool lifts_own = !working && lifted_to_ == level_ && std::abs(load - lift_load_) <= MOVED * lift_load_ && since_lift_ms_ <= std::max(BLAME_MS, 2.0 * wait_ms_[lifted_from_]);
+		// the frames ask
+		const bool lifts_own = lifted_to_ == level_ && std::abs(load - lift_load_) <= MOVED * lift_load_ && since_lift_ms_ <= std::max(BLAME_MS, 2.0 * wait_ms_[lifted_from_]);
 		const int lowest = lifts_own ? lifted_from_ : 0;
-		// down by what the frames missed by, each step counted at its usual cost: one level at least; (Stage 580) a person at
-		// work, all the way
-		double left = working ? 1.0e30 : counted > 0 ? over / counted : 1.0;
+		// down by what the frames missed by, each step counted at its usual cost: one level at least
+		double left = counted > 0 ? over / counted : 1.0;
 		do {
 			left /= STEP[level_ - 1];
 			--level_;
 		} while (level_ > lowest && left > 1.0);
-		// every step passed on the way down failed under this load: none is tried in a lift over several; (Stage 580) but a
-		// person's gesture's misses are the gesture's, and say nothing of the load once it is done
-		for (int k = level_; k < was && !working; ++k) {
+		// every step passed on the way down failed under this load: none is tried in a lift over several
+		for (int k = level_; k < was; ++k) {
 			fail_load_[k] = load;
 		}
 		if (lifts_own && rules_.backs_off) {

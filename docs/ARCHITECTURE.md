@@ -606,6 +606,13 @@ paragraph: a line break inside one reads as a space.
   `OPTICS_KEEP_HOOK`: a step's later "held" leaves its first read's reason. `hosts/headless/retrace.cpp` names every
   row of a set (a static_assert on their count).
 - (Stage 521, `docs/TDD_521_LIFTS_IN_TURNS.md`) `governor.hpp`: `LiftTurns` (how much of the screen has taken a lift up, its pace by the frames), `Detail::settling` (a lift judged once settled, a level kept on the mean of 48 frames, level 0 for a closer view), `Governor::lift` and `answered`, `check_lifts` (O40 (e)).
+- (Stage 580, `docs/TDD_580_BUDGET_AND_DETAIL.md`) `governor.hpp`: `Governor::Rules::by_refresh`, `by_mean`, `rests`,
+  `remembers` (a late frame the ones beside it make up is no miss; a cut judged by the frames it leaves missed; an unspent
+  budget rests at `RESTING`; a failed raise remembered, `NEAR_FAILED`, `FAILED_WAIT_MOST`), `LOST_FRAMES` and `LOST` (a
+  second's lost refreshes cut by `LEAK_CUT`); `paced` and `check_paced` (O34 (h): a display that hands out refreshes);
+  `Detail::frame`'s `working` and `Detail::Rules::by_hand` (no lift while a person works, a miss then to level 0).
+  `ui.hpp`: `Ui::working` (a hand at work or the view moving, as the last frame left it). `chem_api.cpp`'s
+  `cg_ui_frame_detail` gives it. Tests: `test_governor.cpp`, `test_detail.cpp`.
 - (Stage 484, `docs/TDD_484_LIMITS_BY_THE_FRAME.md`) `governor.hpp`: `RayLimits` (the five limits on a ray: as made, Stage
   465's) and `Detail` (the level they are lifted to, held to the frame: `limits(level)`, `frame(frame_ms, cpu_ms, whole,
   load)`: the next frame's level, a lift through every step not known to fail under the load, tried after frames kept

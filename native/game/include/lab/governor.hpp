@@ -49,22 +49,22 @@ public:
 	// (Stage 511) frames kept raise the budget only where the pixels asked for this share of it: one kept while nothing
 	// was spent says nothing of what a frame that spends it would cost
 	static constexpr double SPENT = 0.8;
-	// (Stage 559) and a budget unspent for RESTING_FRAMES rests at RESTING: every pixel may ask at once in the next frame (a
+	// (Stage 580) and a budget unspent for RESTING_FRAMES rests at RESTING: every pixel may ask at once in the next frame (a
 	// bench first shown, its gas begun), which is traced before what it costs is known (precipitate's opening: 0 points
 	// asked, then 1,683,000: frames of 14 to 38 ms for nine frames from the whole budget, 9 to 13 from a third of it)
 	static constexpr int RESTING_FRAMES = 24;
 	static constexpr double RESTING = 100000.0;
-	// (Stage 559) a late frame within half a refresh of its target is a miss only where the frame on neither side of it makes
+	// (Stage 580) a late frame within half a refresh of its target is a miss only where the frame on neither side of it makes
 	// it up: a display keeps a frame or two in hand, so one 11 ms long with one of 5 beside it misses no refresh, and fizz's
 	// waiting is such pairs at any budget; counted as misses, its cuts were judged by that noise and taken back, and its
 	// budget wandered up to where it did miss (37 of its 218 half seconds stuttering; none at half that budget)
 	static constexpr double UNSURE = 1.5;
-	// (Stage 559) a budget raised and missed at is known to fail: raises come as quickly as ever up to this share of it, and
+	// (Stage 580) a budget raised and missed at is known to fail: raises come as quickly as ever up to this share of it, and
 	// past it after a wait doubled at each failure, to this many frames (eight seconds: a trial costs a stutter, and what
 	// it could buy is a quicker settling)
 	static constexpr double NEAR_FAILED = 0.9;
 	static constexpr int FAILED_WAIT_MOST = 1024;
-	// (Stage 559) and a budget a little over what the display keeps loses a refresh in every ten frames or more, never two in
+	// (Stage 580) and a budget a little over what the display keeps loses a refresh in every ten frames or more, never two in
 	// WINDOW: LOST of them in the last LOST_FRAMES (a second) lower it, by the least cut
 	static constexpr int LOST_FRAMES = 120;
 	static constexpr double LOST = 2.5;
@@ -88,10 +88,10 @@ public:
 		bool by_load = true; // (Stage 496) a grown load begins with less
 		bool by_asked = true; // (Stage 511) a budget nobody asks is not raised
 		bool by_arrival = true; // (Stage 511) nothing is judged, held or raised by the frames of a view still arriving
-		bool by_refresh = true; // (Stage 559) a late frame the ones beside it make up is no miss
-		bool by_mean = true; // (Stage 559) a cut that leaves fewer frames missed bought something, however long each still is
-		bool rests = true; // (Stage 559) an unspent budget rests lower
-		bool remembers = true; // (Stage 559) the budget a raise failed at is remembered
+		bool by_refresh = true; // (Stage 580) a late frame the ones beside it make up is no miss
+		bool by_mean = true; // (Stage 580) a cut that leaves fewer frames missed bought something, however long each still is
+		bool rests = true; // (Stage 580) an unspent budget rests lower
+		bool remembers = true; // (Stage 580) the budget a raise failed at is remembered
 	};
 
 	// target_ms 0 or less: off, the budget always the ceiling
@@ -136,12 +136,12 @@ private:
 	bool cut_since_raise_ = false;
 	// the cut being judged: the budget before it, the frames that missed before it, the frames since
 	bool judging_ = false;
-	double last_ms_ = 0.0; // (Stage 559) the frame before
+	double last_ms_ = 0.0; // (Stage 580) the frame before
 	bool unsure_ = false; // and whether it is a miss unless this one makes it up
-	bool after_late_[JUDGE_SKIP + PROBE_FRAMES] = {}; // (Stage 559) whether each of a judgement's frames missed
-	double before_mean_ms_ = 0.0; // (Stage 559) the window's mean before the cut, kept frames and missed
+	bool after_late_[JUDGE_SKIP + PROBE_FRAMES] = {}; // (Stage 580) whether each of a judgement's frames missed
+	double before_mean_ms_ = 0.0; // (Stage 580) the window's mean before the cut, kept frames and missed
 	double failed_reach_ = 0.0; // what a frame could reach then
-	double failed_ = 0.0, good_ = 0.0; // (Stage 559) the budget a raise missed at (0: none known), the one before the last raise
+	double failed_ = 0.0, good_ = 0.0; // (Stage 580) the budget a raise missed at (0: none known), the one before the last raise
 	int failed_wait_ = RAISE_AFTER, since_failed_ = 0; // the wait before it is tried again, the frames kept toward that
 	void failed_reset();
 	double lost_[LOST_FRAMES] = {}; // each frame's refreshes over its own, since the last change of the budget
@@ -178,7 +178,7 @@ private:
 constexpr int FALLEN_FRAMES = 60;
 std::string check_governor(Governor governor, double base_ms, double per_k, double cpu_ms, int frames = 600, int settle = 120, int period = 1, double light_ms = 0.0, int heavy = 0, double heavy_ms = 0.0);
 
-// (Stage 559) O34 (h): the same on a display that hands out a refresh at a time, its frames as a host measures them (from
+// (Stage 580) O34 (h): the same on a display that hands out a refresh at a time, its frames as a host measures them (from
 // one's start to the next's, IN_HAND of them waiting to be shown; one start in five 3 ms late). `burst` frames in every
 // `period` cost base + per_k * points / 1000 ms, the rest `light_ms`. After the first `settle` of `frames` it misses no more than PACED_MOST of the refreshes, and its mean
 // budget is at least half the most that, held, misses no more than a quarter of that.
@@ -250,7 +250,7 @@ public:
 		bool backs_off = true; // a lift taken back waits longer before the next
 		bool settles = true; // (Stage 521) a lift is judged once its pixels have settled (Stage 484: from its fourth frame)
 		bool answers = true; // (Stage 521) and at once where the rays' budget has no answer to its misses
-		bool by_hand = true; // (Stage 580) no lift while a person works, and a miss then is answered at level 0
+		bool by_hand = true; // (Stage 580) no lift while a person works, and a lift's settling ended by their work
 	};
 
 	// The limits at a level: 0, Stage 465's five; 1, the meetings (sixteen a body, four turnings back); 2, the branch
@@ -264,11 +264,10 @@ public:
 	// One frame's measure. Returns the level the next frame's rays are traced at. (Stage 521) `tracing`: a lift's pixels are
 	// still being traced again; `least`: the
 	// rays' budget has no answer to a miss (Governor::answered: at its floor, or a cut of it bought nothing)
-	// (Stage 580) `working`: a person works on the screen (a hand at work, the view moving). Where a gesture changes what is
-	// drawn, a frame at a lifted level costs the most (molar_volume's and isopycnic's acting frames missed at the picture with
-	// none), and a level lifted while a hand moves is the one its next change finds dearest: none is lifted then (its frames
-	// count toward no lift), and a miss then goes down to level 0 at once, where the rays' budget answers, not a step a
-	// judgement (some twenty frames of 11 to 15 ms from the full level, TDD 559 §5)
+	// (Stage 580) `working`: a person works on the screen (a hand at work, the view moving). A level lifted while a hand
+	// moves is the one its next change finds dearest, so none is lifted then (its frames count toward no lift); and a lift
+	// still settling is settled no longer: its frames are the person's work, judged as any (fizz's gestures at the full
+	// level missed 13 to 15 ms frames forty in a row, the level held for the lift's settling)
 	int frame(double frame_ms, double cpu_ms, bool whole, double load, bool tracing = false, bool least = false, bool working = false);
 	// (Stage 521) whether the last lift's pixels have yet to settle: the frame is the rays' governor's
 	bool settling() const { return settling_; }

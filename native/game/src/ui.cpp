@@ -1945,7 +1945,7 @@ bool Ui::hand_busy() const {
 
 bool Ui::working() const {
 	const Impl &m = *impl_;
-	return m.down || m.drag >= 0 || m.carrying || m.putting_down || m.pouring || m.tilt > 0.0 || m.eased > 0.0 || m.plunging >= 0 || m.back_since >= 0.0 || m.unfolding() || m.view_moving();
+	return m.down || m.drag >= 0 || m.carrying || m.putting_down || m.pouring || m.tilt > 0.0 || m.eased > 0.0 || m.plunging >= 0 || m.back_since >= 0.0 || m.unfolding() || view_moving();
 }
 
 double Ui::speed() const {

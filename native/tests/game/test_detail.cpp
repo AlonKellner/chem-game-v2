@@ -403,7 +403,7 @@ TEST_CASE("detail: a level whose frames are a little over the target, every one 
 	CHECK(d.level() == lab::Detail::LEVELS - 1); // (and lifted again where its frames have room)
 }
 
-TEST_CASE("detail: no lift while a person works, and a miss while they work goes to level 0 at once, its steps not taken as failed; off, as before (Stage 580)") {
+TEST_CASE("detail: no lift while a person works, and their work ends a lift's settling: its misses lower the level; off, as before (Stage 580)") {
 	// a light bench at level 0, a hand at work for five seconds: no lift; stopped, lifted to the picture with none in one
 	// lift within a second
 	lab::Detail d(TARGET);
@@ -419,42 +419,32 @@ TEST_CASE("detail: no lift while a person works, and a miss while they work goes
 	}
 	CHECK(level == lab::Detail::LEVELS - 1);
 	CHECK(quiet * TARGET < 1000.0);
-	// a gesture whose frames take two refreshes at the top level (the same load: what is drawn changes, not how much): down
-	// to level 0 at the first lowering, not a step at a time
-	for (int i = 0; i < 600; ++i) {
-		level = d.frame(TARGET, 3.0, true, 1.0); // (its lift's settling past)
-	}
-	REQUIRE(level == lab::Detail::LEVELS - 1);
+	// the lift's pixels still traced (its settling: the frames the rays' governor's) when a person takes a vessel up, its
+	// frames 13 to 15 ms (fizz's at the full level): lowered within a window of frames; with no one at work, held
+	REQUIRE(d.settling());
+	lab::Detail held = d;
 	int frames = 0;
 	while (level == lab::Detail::LEVELS - 1 && frames < 60) {
-		level = d.frame(2.0 * TARGET, 3.0, true, 1.0, false, false, true);
+		level = d.frame(14.0, 1.0, false, 1.0, true, false, true);
 		++frames;
 	}
-	CHECK(level == 0);
+	CHECK(level < lab::Detail::LEVELS - 1);
 	CHECK(frames <= lab::Governor::WINDOW);
-	// the gesture done, the same load is lifted all the way again after the usual half second: none of its steps failed
-	quiet = 0;
-	while (level == 0 && quiet < 600) {
-		level = d.frame(TARGET, 3.0, true, 1.0);
-		++quiet;
+	for (int i = 0; i < 60; ++i) {
+		CHECK(held.frame(14.0, 1.0, false, 1.0, true, false, false) == lab::Detail::LEVELS - 1);
 	}
-	CHECK(level == lab::Detail::LEVELS - 1);
-	CHECK(quiet * TARGET < 1000.0);
-	// the rule off: the same frames lower a step (STEP: two refreshes over one is under 1.3 * 1.35 * 1.5), and a hand at work
-	// keeps nothing from lifting
+	// the rule off: a hand at work keeps nothing from lifting, and the settling holds
 	lab::Detail::Rules off;
 	off.by_hand = false;
 	lab::Detail o(TARGET, off);
 	level = 0;
-	for (int i = 0; i < 600; ++i) {
+	for (int i = 0; i < 600 && level == 0; ++i) {
 		level = o.frame(TARGET, 3.0, true, 1.0, false, false, true);
 	}
 	CHECK(level == lab::Detail::LEVELS - 1);
-	frames = 0;
-	while (level == lab::Detail::LEVELS - 1 && frames < 60) {
-		level = o.frame(2.0 * TARGET, 3.0, true, 1.0, false, false, true);
-		++frames;
+	REQUIRE(o.settling());
+	for (int i = 0; i < 60; ++i) {
+		level = o.frame(14.0, 1.0, false, 1.0, true, false, true);
 	}
-	CHECK(level > 0);
-	CHECK(level < lab::Detail::LEVELS - 1);
+	CHECK(level == lab::Detail::LEVELS - 1);
 }

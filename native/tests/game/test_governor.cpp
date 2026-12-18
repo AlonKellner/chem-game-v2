@@ -536,7 +536,7 @@ TEST_CASE("governor: a cut made while a view arrives is not judged by the settli
 
 // (measured on the M3 Pro with the display waited for, docs/TDD_559_REFRESHES_MISSED.md §5: fizz waiting, its budget fixed,
 // missed 0.09 % of the refreshes at 150,000 points and 12.2 % at 300,000; its bubbles' bursts some two frames in seven)
-TEST_CASE("governor: O34 on a display: bursts of heavy frames among light ones miss no refreshes a fixed budget keeps, nor starve; a frame late beside one short is no miss (Stage 559)") {
+TEST_CASE("governor: O34 on a display: bursts of heavy frames among light ones miss no refreshes a fixed budget keeps, nor starve; a frame late beside one short is no miss (Stage 580)") {
 	struct Load {
 		const char *what;
 		double base_ms, per_k;
@@ -562,7 +562,7 @@ TEST_CASE("governor: O34 on a display: bursts of heavy frames among light ones m
 	}
 }
 
-TEST_CASE("governor: O34 where refreshes are lost a few in a hundred whatever the budget: what the one-second count cut is taken back (Stage 559)") {
+TEST_CASE("governor: O34 where refreshes are lost a few in a hundred whatever the budget: what the one-second count cut is taken back (Stage 580)") {
 	// (a display of 115 Hz, 8.7 ms a frame; the host's own 9.0; on a display 9.0 of the GPU's: one refresh in twelve)
 	CHECK(lab::check_governor(lab::Governor(CEILING), 8.7, 0.0, 1.5, 6000, 600) == "");
 	CHECK(lab::check_governor(lab::Governor(CEILING), 9.0, 0.0, 1.5, 6000, 600) == "");
@@ -571,7 +571,7 @@ TEST_CASE("governor: O34 where refreshes are lost a few in a hundred whatever th
 	CHECK(p.points > 0.6 * CEILING);
 }
 
-TEST_CASE("governor: O34's self-test on a display: it fires on Stage 511's rule, its late frames each a miss, its cuts judged by how long a missed frame is and what failed tried again within a second; and on a budget held too low (Stage 559)") {
+TEST_CASE("governor: O34's self-test on a display: it fires on Stage 511's rule, its late frames each a miss, its cuts judged by how long a missed frame is and what failed tried again within a second; and on a budget held too low (Stage 580)") {
 	lab::Governor::Rules each;
 	each.by_refresh = each.by_mean = each.remembers = false;
 	const std::string a = lab::check_paced(lab::Governor(CEILING, lab::Governor::TARGET_MS, each), 4.5, 0.02, 1.5, 1, 1, 5.0);
@@ -591,7 +591,7 @@ TEST_CASE("governor: O34's self-test on a display: it fires on Stage 511's rule,
 }
 
 // (measured on the M3 Pro, precipitate's opening: nothing asked for a second, then every pixel's corrections)
-TEST_CASE("governor: every pixel asking at once after a rest: the budget rested lower, and one long frame is no slow loss, whose small cut would hold the next (Stage 559)") {
+TEST_CASE("governor: every pixel asking at once after a rest: the budget rested lower, and one long frame is no slow loss, whose small cut would hold the next (Stage 580)") {
 	// refreshes lost over the burst's first 24 frames, 6 ms + 0.05 a thousand points spent, what is asked told two frames late
 	const auto burst = [](lab::Governor::Rules rules) {
 		lab::Governor g(CEILING, lab::Governor::TARGET_MS, rules);
