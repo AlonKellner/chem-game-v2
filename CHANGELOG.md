@@ -1,5 +1,20 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-18, Stage 572; iodine taken out of water by an oil)
+
+- `docs/TDD_572_EXTRACTION.md` (GAME_SPEC §6 Across a boundary, §10; T-SEP-13 part 3, T10, R-SEP-3, R-SEP-6).
+  - **Iodine dissolves in an oil.** Crystals of iodine dissolve in cyclohexane to its measured solubility (2.7 g in 100 g at
+    25 C), as they would melt into a liquid of their own, and turn it violet.
+  - **Iodine shares itself between water and an oil**, about sixty to one toward cyclohexane. Shaken, the two share it at
+    once; left standing, it crosses the line between them slowly, a few percent an hour.
+  - **A new experiment, year 1,** `extraction`: iodine water shaken with cyclohexane once with 10 mL and twice with 5 mL; what
+    each left titrated with thiosulfate, a little oil in the flask showing the end point. Two small portions take more than one
+    large.
+  - **Changed: iodine's vapour with no crystals to grow on** no longer stays at any strength. Over its liquid's vapour pressure it
+    condenses, as every vapour does, to a mist of liquid iodine that freezes in time.
+  - **Fixed: water condensing into a dry vessel** (dew into an oil) could hold nothing dissolved until the next step: its balance
+    is now found in the same step.
+
 ## Unreleased (2026-12-17, Stage 569; a separating funnel)
 
 - `docs/TDD_569_SEPARATING_FUNNEL.md` (GAME_SPEC §6 What is dissolved, §13 An outlet; T-SEP-13 part 2, T10, R-SEP-3, R-SEP-6).
