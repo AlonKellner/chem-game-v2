@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-18, Stage 580; the rays' budget and the level of detail held together)
+
+- `docs/TDD_580_BUDGET_AND_DETAIL.md` (GAME_SPEC §12.2, §12.3, §18 O34 (h), O40 (f); R-GPU-5, T-GPU-5). The picture is drawn as
+  before; which rays a frame traces, and at which level, follows the frames.
+  - **Waiting on the lab misses fewer than half the refreshes it did.** The rays' budget is judged by the refreshes a 120 Hz
+    display shows (TDD 559 §5's governor): a late frame the next one makes up is no miss, a cut is judged by the frames it
+    leaves missed, a slow loss of a refresh in ten frames is seen, and a raise that failed is not tried again at once. Over
+    eleven experiments at a person's pace: 1.93 % of the refreshes missed while waiting, down to 0.83 %; half seconds that
+    stutter, some 77 in two turns down to 13. Boiling points of mixtures, 9.5 % down to 0.8.
+  - **A person at work holds the level of detail.** Nothing is lifted while a hand is at work or the view moves, and a lift
+    still settling is settled no longer: a gesture's misses lower the level as any. So acting misses no more than before
+    (0.45 % against 0.49), where the budget alone made it 0.71.
+
 ## 0.578.0 (2026-12-18, Stage 578; what moves is shown where it is)
 
 - `docs/TDD_578_WHAT_MOVES.md` (GAME_SPEC §12.3 "What moves is shown where it is", §18 `O50`; R-SMOOTH-1). The lab is as
