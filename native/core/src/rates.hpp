@@ -56,7 +56,8 @@ struct Law {
 	bool whole = false;
 	// (Stage 108) among a cell's gases, at its pressure: what a burner's mouth burns as it comes
 	bool gases = false;
-	// its driver as the step begins, quanta of extent a second, |f| in it
+	// its driver as the step begins, in its law's own measure (a first order's 1/s, a surface's mol/m^2/s): what the guide
+	// holds a step to by its change over the step; |f| in it
 	double (*driver)(const Ask &ask) = nullptr;
 	// the extent the step asks over `seconds`, quanta, in the affinity's way; `sizes`: a surface law's grains
 	double (*extent)(const Ask &ask, double seconds, Sizes *sizes) = nullptr;
