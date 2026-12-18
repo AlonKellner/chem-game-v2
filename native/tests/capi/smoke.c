@@ -281,8 +281,9 @@ int main(void) {
 		fprintf(stderr, "the draw list is not in two parts around the optical pass\n");
 		return 1;
 	}
-	if (cg_ui_optics(ui, &optics) != CG_OK || optics.vec_count != 12 + 8 * 5 + 256 * 12 + 48 * 27 * 4 + 3 + 2 * 256 / 4 /* (Stage 518: what moved) */ + 48 * 27 / 2 /* (Stage 550: the squares) */ + 2 * 256 / 4 /* (Stage 553: what lies in them moved) */ + 3 * 256 / 4 /* (Stage 564: what waits of a slight move) */ || optics.table[0] < 1.0f || optics.revision == 0 || optics.row_count < 1 * 11 * (401 + 301) || optics.row_count % (11 * (401 + 301)) != 0 || /* (Stage 316: 12 vecs a body; Stage 382: 11 rows a set) */
-			optics.line_count != 256 || optics.light_count != 2 * (4097 + 401) || optics.rows == NULL || optics.lights == NULL || optics.lights[4 * 4096 + 2] < 0.99f || optics.phase < 0.0f || optics.phase >= 64.0f) { /* (Stage 233: the phase) */
+	if (cg_ui_optics(ui, &optics) != CG_OK || optics.vec_count != 12 + 8 * 5 + 256 * 12 + 48 * 27 * 4 + 3 + 2 * 256 / 4 /* (Stage 518: what moved) */ + 48 * 27 / 2 /* (Stage 550: the squares) */ + 2 * 256 / 4 /* (Stage 553: what lies in them moved) */ + 3 * 256 / 4 /* (Stage 564: what waits of a slight move) */ + 1 + 16 /* (Stage 578: the carries) */ || optics.table[0] < 1.0f || optics.revision == 0 || optics.row_count < 1 * 11 * (401 + 301) || optics.row_count % (11 * (401 + 301)) != 0 || /* (Stage 316: 12 vecs a body; Stage 382: 11 rows a set) */
+			optics.line_count != 256 || optics.light_count != 2 * (4097 + 401) || optics.rows == NULL || optics.lights == NULL || optics.lights[4 * 4096 + 2] < 0.99f || optics.phase < 0.0f || optics.phase >= 64.0f || /* (Stage 233: the phase) */
+			optics.carry_count != 0) { /* (Stage 578: nothing moved: no carry) */
 		/* (Stage 246) the cup first; after it, the cabinet's parts' boxes as bodies (each with its spectra's rows) until
 		 * their pictures are captured (capturing them all here would cost some 13 s of the CPU) */
 		fprintf(stderr, "the optical pass's scene is not one vessel in its vectors, with its spectra, its lines and the room light's table (%d vectors, %g bodies, %d rows, phase %g): %s\n", optics.vec_count, (double)optics.table[0], optics.row_count, (double)optics.phase, cg_last_error());
@@ -312,6 +313,15 @@ int main(void) {
 	parity.size = sizeof parity;
 	if (cg_ui_optics_compare(ui, picture, 64, 36, &parity) != CG_OK || parity.covered != 0 || cg_ui_optics_compare(ui, NULL, 64, 36, &parity) != CG_ERR_INVALID_ARGUMENT) {
 		fprintf(stderr, "the comparison did not find the corner of the screen empty\n");
+		return 1;
+	}
+	/* (Stage 578) a host's frames held to the truth: a frame under a mark with nothing moved is given and counted, one
+	 * under no mark needs no picture, a mark with no picture is refused; the rows as lines and as a record */
+	const char *tear_lines = NULL, *tear_record = NULL;
+	if (cg_ui_tear(ui, "a mark", picture, 64, 36, 6) != CG_OK || cg_ui_tear(ui, NULL, NULL, 0, 0, 6) != CG_OK || cg_ui_tear(ui, "a mark", NULL, 64, 36, 6) != CG_ERR_INVALID_ARGUMENT ||
+			(tear_lines = cg_ui_tear_report(ui, "p", 0)) == NULL || strstr(tear_lines, "carry p a_mark frames 1 (moved in 0, judged 0)") == NULL || strstr(tear_lines, "carry p all frames 1 ") == NULL ||
+			(tear_record = cg_ui_tear_report(ui, "p", 1)) == NULL || strstr(tear_record, "{\"format\": \"chem-carry/1\", \"play\": \"p\", \"step\": 6, \"marks\": {\"a_mark\": {\"judged\": 0, ") != tear_record) {
+		fprintf(stderr, "a frame's tear was not counted under its mark: %s\n", tear_lines != NULL ? tear_lines : cg_last_error());
 		return 1;
 	}
 	/* (Stage 517) a pass's own images: a settled pixel with less than no light is refused, said where */

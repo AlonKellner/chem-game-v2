@@ -1,0 +1,434 @@
+// What moves is shown where it is (Stage 578, GAME_SPEC §12.3, §18 O50): lab/tear.hpp
+#include "lab/tear.hpp"
+
+#include "chem/math.hpp"
+#include "lab/colour.hpp"
+#include "optics_frames.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+
+namespace lab {
+
+namespace {
+
+namespace L = optics_layout;
+
+constexpr int SCREEN_W = 1920, SCREEN_H = 1080;
+constexpr int BESIDE = 2; // pixels about a moved body's rectangle judged with it (its edge's own pixels)
+
+int bodies_of(const OpticsScene &scene) {
+	return scene.table.empty() ? 0 : std::min(static_cast<int>(scene.table[0]), L::MAX_BODIES);
+}
+
+const float *rect_of(const OpticsScene &scene, int body) {
+	return &scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::RECT) * 4];
+}
+
+float id_of(const OpticsScene &scene, int body) {
+	return scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::IDS) * 4];
+}
+
+// the body of a scene that is the n-th with an id (as the scene's own composing tells a body from frame to frame: bodies
+// of one thing share its id), -1 with none
+int body_of(const OpticsScene &scene, float id, int nth) {
+	for (int b = 0; b < bodies_of(scene); ++b) {
+		if (id_of(scene, b) == id && nth-- == 0) {
+			return b;
+		}
+	}
+	return -1;
+}
+
+bool rect_holds(const OpticsScene &scene, float id, int nth, int x, int y) {
+	const int body = body_of(scene, id, nth);
+	if (body < 0) {
+		return false;
+	}
+	const float *r = rect_of(scene, body);
+	return x + 0.5 >= r[0] && x + 0.5 < r[0] + r[2] && y + 0.5 >= r[1] && y + 0.5 < r[1] + r[3];
+}
+
+// one scene: nothing a frame draws from differs (the frame's phase apart: the mean scene is held, as smooth_same)
+bool one_scene(const OpticsScene &a, const OpticsScene &b) {
+	return a.revision == b.revision && a.wall_revision == b.wall_revision && a.shapes_revision == b.shapes_revision && a.images_revision == b.images_revision && a.exposure == b.exposure &&
+			a.lights_level == b.lights_level && a.table.empty() == b.table.empty();
+}
+
+// what the screen shows (sRGB-encoded) as L*a*b*
+std::array<float, 3> lab_of(const double rgba[4]) {
+	double lin[3];
+	for (int c = 0; c < 3; ++c) {
+		const double e = std::clamp(rgba[c], 0.0, 1.0);
+		lin[c] = e <= 0.04045 ? e / 12.92 : chem::portable::pow((e + 0.055) / 1.055, 2.4);
+	}
+	const CieLab v = to_lab(chem::optics::Xyz{ 0.4124564 * lin[0] + 0.3575761 * lin[1] + 0.1804375 * lin[2], 0.2126729 * lin[0] + 0.7151522 * lin[1] + 0.0721750 * lin[2],
+			0.0193339 * lin[0] + 0.1191920 * lin[1] + 0.9503041 * lin[2] });
+	return { static_cast<float>(v.l), static_cast<float>(v.a), static_cast<float>(v.b) };
+}
+
+double apart(const std::array<float, 3> &p, const std::array<float, 3> &q) {
+	return p == q ? 0.0 : eye_difference(CieLab{ p[0], p[1], p[2] }, CieLab{ q[0], q[1], q[2] });
+}
+
+uint32_t key_of(int x, int y) {
+	return static_cast<uint32_t>(y) * static_cast<uint32_t>(SCREEN_W) + static_cast<uint32_t>(x);
+}
+
+} // namespace
+
+std::vector<TearMove> tear_moves(const OpticsScene &before, const OpticsScene &now) {
+	std::vector<TearMove> out;
+	if (before.table.empty() || now.table.empty() || before.table.size() != now.table.size()) {
+		return out;
+	}
+	for (int b = 0; b < bodies_of(now); ++b) {
+		const float id = id_of(now, b);
+		int nth = 0;
+		for (int e = 0; e < b; ++e) {
+			nth += id_of(now, e) == id ? 1 : 0;
+		}
+		const int o = body_of(before, id, nth);
+		if (o < 0) {
+			continue; // (a body come: its coming is SM1's to hold)
+		}
+		const float *was = rect_of(before, o), *is = rect_of(now, b);
+		if (std::equal(was, was + 4, is)) {
+			continue;
+		}
+		TearMove m;
+		m.id = id;
+		m.nth = nth;
+		std::copy(was, was + 4, m.was.begin());
+		std::copy(is, is + 4, m.is.begin());
+		out.push_back(m);
+	}
+	return out;
+}
+
+TearFrame Tear::frame(const OpticsScene &scene, const Shown &shown) {
+	TearFrame out;
+	++frame_;
+	const bool same = have_ && one_scene(before_, scene);
+	// the bodies whose rectangles moved since the scene before, as they were and as they are
+	if (have_ && !same) {
+		for (const TearMove &m : tear_moves(before_, scene)) {
+			out.moved = true;
+			for (const float *r : { &m.was[0], &m.is[0] }) {
+				boxes_.push_back(Box{ static_cast<int>(std::floor(r[0])) - BESIDE, static_cast<int>(std::floor(r[1])) - BESIDE, static_cast<int>(std::ceil(r[0] + r[2])) + BESIDE, static_cast<int>(std::ceil(r[1] + r[3])) + BESIDE, frame_ });
+			}
+			if (std::find(moved_.begin(), moved_.end(), std::make_pair(m.id, m.nth)) == moved_.end()) {
+				moved_.emplace_back(m.id, m.nth);
+			}
+		}
+	}
+	boxes_.erase(std::remove_if(boxes_.begin(), boxes_.end(), [&](const Box &b) { return frame_ - b.frame > HELD; }), boxes_.end());
+	if (boxes_.empty()) {
+		moved_.clear();
+		places_.clear();
+		box_ = { 0, 0, 0, 0 };
+		before_ = scene;
+		have_ = true;
+		return out;
+	}
+	// the places judged: the sample's within the boxes
+	box_ = { SCREEN_W, SCREEN_H, 0, 0 };
+	std::vector<uint32_t> keys;
+	for (const Box &b : boxes_) {
+		const int x0 = std::max(b.x0, 0), y0 = std::max(b.y0, 0), x1 = std::min(b.x1, SCREEN_W), y1 = std::min(b.y1, SCREEN_H);
+		if (x1 <= x0 || y1 <= y0) {
+			continue;
+		}
+		box_ = { std::min(box_[0], x0), std::min(box_[1], y0), std::max(box_[2], x1), std::max(box_[3], y1) };
+		const auto first = [&](int from) { return from + ((step_ / 2 - from) % step_ + step_) % step_; };
+		for (int y = first(y0); y < y1; y += step_) {
+			for (int x = first(x0); x < x1; x += step_) {
+				keys.push_back(key_of(x, y));
+			}
+		}
+	}
+	std::sort(keys.begin(), keys.end());
+	keys.erase(std::unique(keys.begin(), keys.end()), keys.end());
+	for (auto it = places_.begin(); it != places_.end();) {
+		it = std::binary_search(keys.begin(), keys.end(), it->first) ? std::next(it) : places_.erase(it);
+	}
+	std::vector<uint32_t> fresh; // the places come into the boxes at this frame
+	for (const uint32_t k : keys) {
+		if (places_.find(k) == places_.end()) {
+			fresh.push_back(k);
+		}
+	}
+	// a place's moment in a scene: its truth as the screen shows it, and whether a moved body is there
+	const auto read = [&](const OpticsScene &of, const std::vector<uint32_t> &at) {
+		std::vector<Moment> moments(at.size());
+		constexpr int PIECE = 64;
+		in_pieces(static_cast<int>((at.size() + PIECE - 1) / PIECE), [&](int piece) {
+			const size_t end = std::min(at.size(), static_cast<size_t>(piece + 1) * PIECE);
+			for (size_t i = static_cast<size_t>(piece) * PIECE; i < end; ++i) {
+				const int x = static_cast<int>(at[i] % SCREEN_W), y = static_cast<int>(at[i] / SCREEN_W);
+				double rgba[4];
+				optics_pixel(of, x, y, rgba);
+				moments[i].lab = lab_of(rgba);
+				bool held = false;
+				for (const auto &[id, nth] : moved_) {
+					held = held || rect_holds(of, id, nth, x, y);
+				}
+				moments[i].in_moved = held && optics_cover(of, x, y) > 0.0;
+			}
+		});
+		truths_ += static_cast<int64_t>(at.size());
+		return moments;
+	};
+	if (have_ && !same && !fresh.empty()) {
+		const std::vector<Moment> were = read(before_, fresh);
+		for (size_t i = 0; i < fresh.size(); ++i) {
+			Place &p = places_[fresh[i]];
+			p.ring[0] = were[i];
+			p.count = 1;
+		}
+	}
+	const std::vector<uint32_t> &now_at = same ? fresh : keys;
+	if (!now_at.empty()) {
+		const std::vector<Moment> are = read(scene, now_at);
+		for (size_t i = 0; i < now_at.size(); ++i) {
+			Place &p = places_[now_at[i]];
+			// (a scene that shows the same here is the same moment: the places it left alone keep the moments they had)
+			if (p.count > 0 && (apart(p.ring[0].lab, are[i].lab) > 0.5 || p.ring[0].in_moved != are[i].in_moved)) {
+				for (int k = std::min(p.count, KEPT); k >= 1; --k) {
+					p.ring[static_cast<size_t>(k)] = p.ring[static_cast<size_t>(k - 1)];
+				}
+				p.count = std::min(p.count + 1, KEPT + 1);
+			}
+			p.ring[0] = are[i];
+			p.count = std::max(p.count, 1);
+		}
+	}
+	// each place: what is shown against the truth now; where visibly off it, against the moments before
+	out.judged = true;
+	for (const uint32_t k : keys) {
+		Place &p = places_[k];
+		const int x = static_cast<int>(k % SCREEN_W), y = static_cast<int>(k / SCREEN_W);
+		double rgba[4] = { 0.0, 0.0, 0.0, 1.0 };
+		shown(x, y, rgba);
+		p.kind = 0;
+		if (rgba[3] < 0.5) {
+			continue; // (what the pass leaves clear is a panel's, painted over it: not the pass's to show)
+		}
+		const std::array<float, 3> seen = lab_of(rgba);
+		++out.pixels;
+		out.covered += p.ring[0].in_moved ? 1 : 0;
+		bool changed = false;
+		for (int m = 1; m < p.count; ++m) {
+			changed = changed || apart(p.ring[0].lab, p.ring[static_cast<size_t>(m)].lab) > CHANGED;
+		}
+		out.changed += changed ? 1 : 0;
+		p.kind = 0;
+		const double off = apart(seen, p.ring[0].lab);
+		if (!(off > EYE_VISIBLE)) {
+			continue;
+		}
+		int best = 0;
+		double least = off;
+		for (int m = 1; m < p.count; ++m) {
+			const double d = apart(seen, p.ring[static_cast<size_t>(m)].lab);
+			if (d < least) {
+				least = d;
+				best = m;
+			}
+		}
+		const bool then = best > 0 && least < 0.5 * off; // it shows an earlier moment
+		const bool was_in = then && p.ring[static_cast<size_t>(best)].in_moved, is_in = p.ring[0].in_moved;
+		p.kind = !then || (!was_in && !is_in) ? 4 : is_in && was_in ? 3 : is_in ? 2 : 1;
+		++(p.kind == 1 ? out.ghost : p.kind == 2 ? out.hole : p.kind == 3 ? out.lagging : out.off);
+	}
+	before_ = scene;
+	have_ = true;
+	return out;
+}
+
+Tear::Shot Tear::shot(const Shown &shown) const {
+	Shot out;
+	out.box = box_;
+	const int bw = box_[2] - box_[0], bh = box_[3] - box_[1];
+	if (bw <= 0 || bh <= 0) {
+		return out;
+	}
+	out.shown.resize(static_cast<size_t>(bw) * static_cast<size_t>(bh) * 3);
+	out.kinds.resize(static_cast<size_t>(bw) * static_cast<size_t>(bh));
+	for (int row = 0; row < bh; ++row) {
+		for (int col = 0; col < bw; ++col) {
+			const int x = box_[0] + col, y = box_[1] + row;
+			const size_t i = static_cast<size_t>(row) * static_cast<size_t>(bw) + static_cast<size_t>(col);
+			double rgba[4] = { 0.0, 0.0, 0.0, 1.0 };
+			shown(x, y, rgba);
+			for (int c = 0; c < 3; ++c) {
+				out.shown[i * 3 + static_cast<size_t>(c)] = rgba[3] < 0.5 ? 96 : static_cast<uint8_t>(std::lround(std::clamp(rgba[c], 0.0, 1.0) * 255.0)); // (a panel's: grey)
+			}
+			// the place of the sample this pixel is nearest
+			const int sx = x - ((x - step_ / 2) % step_ + step_) % step_, sy = y - ((y - step_ / 2) % step_ + step_) % step_;
+			const auto found = places_.find(key_of(std::clamp(sx, 0, SCREEN_W - 1), std::clamp(sy, 0, SCREEN_H - 1)));
+			out.kinds[i] = found == places_.end() ? 0 : found->second.kind;
+		}
+	}
+	return out;
+}
+
+std::vector<uint8_t> tear_strip(const OpticsScene &scene, const Tear::Shot &shot, int &w, int &h, int every) {
+	every = std::max(every, 1);
+	const int bw = shot.box[2] - shot.box[0], bh = shot.box[3] - shot.box[1];
+	constexpr int GAP = 6;
+	w = bw > 0 && bh > 0 ? 3 * bw + 2 * GAP : 0;
+	h = w > 0 ? bh : 0;
+	std::vector<uint8_t> out(static_cast<size_t>(w) * static_cast<size_t>(h) * 3, 255);
+	if (w == 0) {
+		return out;
+	}
+	static constexpr uint8_t KINDS[5][3] = { { 0, 0, 0 }, { 230, 40, 40 }, { 50, 90, 240 }, { 240, 200, 30 }, { 150, 150, 150 } };
+	in_pieces(bh, [&](int row) {
+		uint8_t *px = &out[static_cast<size_t>(row) * static_cast<size_t>(w) * 3];
+		double last[4] = { 0.0, 0.0, 0.0, 1.0 };
+		for (int col = 0; col < bw; ++col) {
+			const size_t i = static_cast<size_t>(row) * static_cast<size_t>(bw) + static_cast<size_t>(col);
+			double rgba[4];
+			if (col % every == 0 || col == 0) {
+				optics_pixel(scene, shot.box[0] + col, shot.box[1] + row - row % every, rgba);
+				std::copy(rgba, rgba + 4, last);
+			}
+			std::copy(last, last + 4, rgba);
+			const uint8_t kind = shot.kinds[i];
+			for (int c = 0; c < 3; ++c) {
+				const uint8_t t = static_cast<uint8_t>(std::lround(std::clamp(rgba[c], 0.0, 1.0) * 255.0));
+				px[static_cast<size_t>(col) * 3 + static_cast<size_t>(c)] = shot.shown[i * 3 + static_cast<size_t>(c)];
+				px[static_cast<size_t>(bw + GAP + col) * 3 + static_cast<size_t>(c)] = t;
+				px[static_cast<size_t>(2 * (bw + GAP) + col) * 3 + static_cast<size_t>(c)] = kind == 0 ? static_cast<uint8_t>(128 + t / 2) : KINDS[kind][c];
+			}
+		}
+	});
+	return out;
+}
+
+std::string check_O50(const TearFrame &frame, const TearLimits &limits) {
+	if (!frame.judged) {
+		return "";
+	}
+	char text[240];
+	const double changed = static_cast<double>(frame.changed);
+	if (frame.ghost > limits.few && static_cast<double>(frame.ghost) > limits.ghosts * changed) {
+		std::snprintf(text, sizeof text, "O50: %lld of the %lld pixels a move changed show a body that has moved away (%.1f %% allowed)", static_cast<long long>(frame.ghost), static_cast<long long>(frame.changed), 100.0 * limits.ghosts);
+		return text;
+	}
+	if (frame.hole > limits.few && static_cast<double>(frame.hole) > limits.holes * changed) {
+		std::snprintf(text, sizeof text, "O50: %lld of the %lld pixels a move changed show what was there before a body moved over them (%.1f %% allowed)", static_cast<long long>(frame.hole), static_cast<long long>(frame.changed),
+				100.0 * limits.holes);
+		return text;
+	}
+	if (frame.torn() > limits.few && frame.share() > limits.share) {
+		std::snprintf(text, sizeof text, "O50: %.1f %% of the %lld pixels a move changed show an earlier frame (%lld ghost, %lld hole, %lld lagging; %.1f %% allowed)", 100.0 * frame.share(), static_cast<long long>(frame.changed),
+				static_cast<long long>(frame.ghost), static_cast<long long>(frame.hole), static_cast<long long>(frame.lagging), 100.0 * limits.share);
+		return text;
+	}
+	return "";
+}
+
+void TearMarks::add(const std::string &mark, int frame, const TearFrame &t) {
+	auto at = std::find_if(marks_.begin(), marks_.end(), [&](const Mark &m) { return m.name == mark; });
+	if (at == marks_.end()) {
+		marks_.emplace_back();
+		marks_.back().name = mark;
+		at = marks_.end() - 1;
+	}
+	Mark &own = *at;
+	// a move's end: its last moved frame, and the frames from it until under a hundredth of what it changed is torn
+	if (t.moved) {
+		own.moving = true;
+		own.since_move = 0;
+	} else if (own.since_move >= 0) {
+		++own.since_move;
+	}
+	const bool clean = t.judged && t.share() < 0.01;
+	const bool ended = own.moving && !t.moved && own.since_move >= 0 && (clean || !t.judged);
+	for (Mark *m : { &own, &all_ }) {
+		++m->frames;
+		m->moves += t.moved ? 1 : 0;
+		if (ended) {
+			m->clean_sum += own.since_move;
+			++m->cleans;
+			m->clean_most = std::max(m->clean_most, own.since_move);
+		}
+		if (!t.judged) {
+			continue;
+		}
+		++m->judged;
+		m->pixels += t.pixels;
+		m->covered += t.covered;
+		m->changed += t.changed;
+		m->ghost += t.ghost;
+		m->hole += t.hole;
+		m->lagging += t.lagging;
+		m->off += t.off;
+		m->share_sum += t.share();
+		m->ghost_worst = std::max(m->ghost_worst, t.ghost);
+		m->hole_worst = std::max(m->hole_worst, t.hole);
+		m->lagging_worst = std::max(m->lagging_worst, t.lagging);
+		m->off_worst = std::max(m->off_worst, t.off);
+		if (t.share() > m->share_worst) {
+			m->share_worst = t.share();
+			m->worst_frame = frame;
+		}
+		if (const std::string broken = check_O50(t, TearLimits{}); !broken.empty()) {
+			if (m->o50++ == 0) {
+				m->o50_first = "frame " + std::to_string(frame) + ": " + broken;
+			}
+		}
+	}
+	if (ended) {
+		own.moving = false;
+		own.since_move = -1;
+	}
+}
+
+std::vector<TearMarks::Mark> TearMarks::rows() const {
+	std::vector<Mark> rows = marks_;
+	rows.push_back(all_);
+	rows.back().name = "all";
+	for (Mark &m : rows) {
+		std::replace(m.name.begin(), m.name.end(), ' ', '_');
+	}
+	return rows;
+}
+
+std::string TearMarks::lines(const std::string &id) const {
+	std::string out;
+	for (const Mark &m : rows()) {
+		const double n = static_cast<double>(std::max<int64_t>(m.judged, 1));
+		char line[900];
+		std::snprintf(line, sizeof line, "carry %s %s frames %lld (moved in %lld, judged %lld): torn %.1f %% of what a move changed in the mean, %.1f %% at the worst (frame %d); a frame: changed %.0f of %.0f judged, ghost %.1f (most %lld), hole %.1f (most %lld), lagging %.1f (most %lld), off %.1f (most %lld); clean %.1f frames after a move (most %d, %lld moves)\n",
+				id.c_str(), m.name.c_str(), static_cast<long long>(m.frames), static_cast<long long>(m.moves), static_cast<long long>(m.judged), 100.0 * m.share_sum / n, 100.0 * m.share_worst, m.worst_frame, static_cast<double>(m.changed) / n,
+				static_cast<double>(m.pixels) / n, static_cast<double>(m.ghost) / n, static_cast<long long>(m.ghost_worst), static_cast<double>(m.hole) / n, static_cast<long long>(m.hole_worst), static_cast<double>(m.lagging) / n,
+				static_cast<long long>(m.lagging_worst), static_cast<double>(m.off) / n, static_cast<long long>(m.off_worst), m.cleans > 0 ? static_cast<double>(m.clean_sum) / static_cast<double>(m.cleans) : 0.0, m.clean_most,
+				static_cast<long long>(m.cleans));
+		out += line;
+		if (m.o50 > 0) {
+			out += "carry " + id + " " + m.name + ": O50 does not hold in " + std::to_string(m.o50) + " frames, the first " + m.o50_first + "\n";
+		}
+	}
+	return out;
+}
+
+std::string TearMarks::record(const std::string &id, int step) const {
+	std::string record = "{\"format\": \"chem-carry/1\", \"play\": \"" + id + "\", \"step\": " + std::to_string(step) + ", \"marks\": {";
+	bool first = true;
+	for (const Mark &m : rows()) {
+		const double n = static_cast<double>(std::max<int64_t>(m.judged, 1));
+		char row[400];
+		std::snprintf(row, sizeof row, "%s\"%s\": {\"judged\": %lld, \"share\": %.2f, \"share_worst\": %.2f, \"ghost_most\": %lld, \"hole_most\": %lld, \"lagging_most\": %lld, \"off_most\": %lld, \"clean_most\": %d, \"o50\": %lld}", first ? "" : ", ",
+				m.name.c_str(), static_cast<long long>(m.judged), 100.0 * m.share_sum / n, 100.0 * m.share_worst, static_cast<long long>(m.ghost_worst), static_cast<long long>(m.hole_worst), static_cast<long long>(m.lagging_worst),
+				static_cast<long long>(m.off_worst), m.clean_most, static_cast<long long>(m.o50));
+		record += row;
+		first = false;
+	}
+	return record + "}}\n";
+}
+
+} // namespace lab

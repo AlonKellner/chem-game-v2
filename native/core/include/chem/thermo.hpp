@@ -55,16 +55,16 @@ struct Thermal {
 struct CellMixtures {
 	double gas = 0.0, liquid = 0.0;
 	double solvent = 0.0; // (Stage 99) the liquids that hold what is dissolved, quanta: what molality is per
-	std::array<double, MAX_PARTICLES> particles{};
+	PerParticle<double> particles; // (Stage 575: as many as its table has)
 	// (Stage 81) the particles it has, ascending, and its ionic strength: what a probe and stands() read, once a matter
 	// change, not once a reaction
-	std::array<uint8_t, MAX_PARTICLES> present{};
+	PerParticle<ParticleIndex> present;
 	size_t present_count = 0;
 	double ionic = 0.0;
-	// (Stage 108) its liquid species (MAX_LIQUIDS at most) and their quanta: what NRTL reads
+	// (Stage 108) its liquid species (LIQUID_KINDS at most) and their quanta: what NRTL reads
 	int liquid_kinds = 0;
-	std::array<int32_t, MAX_LIQUIDS> liquid_species{};
-	std::array<double, MAX_LIQUIDS> liquid_amount{};
+	std::array<int32_t, LIQUID_KINDS> liquid_species{};
+	std::array<double, LIQUID_KINDS> liquid_amount{};
 };
 CellMixtures cell_mixtures(const SpeciesTable &table, const CellState &cell);
 
@@ -74,8 +74,8 @@ CellMixtures cell_mixtures(const SpeciesTable &table, const CellState &cell);
 // summing to 1. `count` 0: it holds no liquid.
 struct Liquids {
 	int count = 0, kinds = 0;
-	std::array<int32_t, MAX_LIQUIDS> species{};
-	std::array<std::array<double, MAX_LIQUIDS>, MAX_LIQUIDS> share{};
+	std::array<int32_t, LIQUID_KINDS> species{};
+	std::array<std::array<double, LIQUID_KINDS>, LIQUID_KINDS> share{};
 };
 Liquids liquids_of(const SpeciesTable &table, const CellState &cell);
 
@@ -102,20 +102,21 @@ double enthalpy_at(const SpeciesTable &table, const CellState &cell, double temp
 // (Stage 108) What grows with temperature, m^3 at the table's state (25 C): each liquid's own (SpeciesDef::liquid), the
 // solutes' with water's (liquid 0)
 struct Expanding {
-	std::array<double, MAX_LIQUIDS> by{};
+	Expanding() = default;
+	explicit Expanding(const SpeciesTable &table) : by(liquid_groups(table)) {} // (Stage 575: as many as its table has)
+	PerLiquid<double> by;
 	double total() const {
 		double t = 0.0;
-		for (const double v : by) {
-			t += v;
-		}
+		by.each([&](size_t k) { t += by[k]; }); // (Stage 575: in place, a loop of fixed length)
 		return t;
 	}
 	// this, and `extent` times `step` (a reaction's extent: what it makes grows with what it is)
 	Expanding plus(const Expanding &step, double extent) const {
 		Expanding out;
-		for (size_t k = 0; k < by.size(); ++k) {
+		out.by.grow(by.size());
+		by.each([&](size_t k) {
 			out.by[k] = by[k] + extent * step.by[k];
-		}
+		});
 		return out;
 	}
 };
@@ -270,8 +271,8 @@ bool conductivity(const SpeciesTable &table, std::span<const double> quanta, dou
 // (Stage 110) Each ion's share of it, S/m: `terms[j]` is particle j's c_j lambda_j (none for a neutral one), so the
 // conductivity is their sum in order, the same to the bit, and an ion's transport number its term over that sum
 // (GAME_SPEC §10). false as conductivity's.
-bool ion_terms(const SpeciesTable &table, const CellState &cell, double temperature, std::array<double, MAX_PARTICLES> &terms, double *limit = nullptr,
-		std::array<double, MAX_PARTICLES> *limiting = nullptr);
+bool ion_terms(const SpeciesTable &table, const CellState &cell, double temperature, PerParticle<double> &terms, double *limit = nullptr,
+		PerParticle<double> *limiting = nullptr);
 // The solvent's dielectric constant at T (Stage 65), read between the table's rows, held beyond its ends; 0: none.
 double solvent_dielectric(const SpeciesTable &table, double temperature);
 // (Stage 341) Pitzer's Debye-Hückel slope A_phi at T as the excess takes it (GAME_SPEC §10): the table's a_phi at
@@ -354,11 +355,11 @@ private:
 	double liquid_ = 0.0, liquid_step_ = 0.0; // quanta of liquid
 	double solvent_ = 0.0, solvent_step_ = 0.0; // (Stage 99) of the liquids that dissolve: the solvent
 	// (Stage 81: only the table's own particles are set and read, as a Mix's: a probe is built tens of millions of times a
-	// play, and filling all MAX_PARTICLES of each cost a fifth of a step)
-	std::array<double, MAX_PARTICLES> particles_, particles_step_; // quanta of each particle dissolved
+	// play, and filling all of each cost a fifth of a step)
+	PerParticle<double> particles_{ unset }, particles_step_{ unset }; // quanta of each particle dissolved
 	// (Stage 64) the particles it has or the reaction touches, ascending, and the solution's pairs among them: at() reads
 	// these alone (more pairs than fit: every pair)
-	std::array<uint8_t, MAX_PARTICLES> ions_;
+	PerParticle<ParticleIndex> ions_{ unset };
 	size_t ion_count_ = 0;
 	std::array<uint16_t, 64> pairs_{};
 	size_t pair_count_ = 0;
@@ -379,8 +380,8 @@ private:
 	// (Stage 108) its liquid species, the cell's and the reaction's, their quanta and what a quantum of extent adds: NRTL
 	// among them at each extent, where there are two or more
 	int liquid_kinds_ = 0;
-	std::array<int32_t, MAX_LIQUIDS> liquid_species_{};
-	std::array<double, MAX_LIQUIDS> liquid_amount_{}, liquid_amount_step_{};
+	std::array<int32_t, LIQUID_KINDS> liquid_species_{};
+	std::array<double, LIQUID_KINDS> liquid_amount_{}, liquid_amount_step_{};
 };
 
 // The activity of a species in the cell (GAME_SPEC §4.6). A gas: its partial
@@ -489,9 +490,10 @@ struct Content {
 		capacity += share * other.capacity;
 		gas += share * other.gas;
 		fixed += share * other.fixed;
-		for (size_t k = 0; k < expanding.by.size(); ++k) {
+		expanding.by.grow(other.expanding.by.size()); // (Stage 575)
+		expanding.by.each([&](size_t k) {
 			expanding.by[k] += share * other.expanding.by[k];
-		}
+		});
 		return *this;
 	}
 };
