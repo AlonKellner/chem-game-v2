@@ -1056,6 +1056,19 @@ SedimentLie sediment_lie(const glass::Vessel &vessel, const ItemView &v, double 
 			under += held[j];
 			out.bands[j].top = j + 1 == out.bands.size() ? 1.0 : std::round(1024.0 * under / total) / 1024.0;
 		}
+		// (Stage 567) a band that stands no higher than the one under it, to that 1024th, is not seen: none. A tube's frozen
+		// water took a hair of frost from its vapour now and then, nanolitres, each a stratum of the lab's that came and went
+		// with the next; each took a set, the bands under SEDIMENT_SETS were joined anew, and every pixel through the tube was
+		// coloured again (Stage 568's freezing_point seen close)
+		for (size_t j = out.bands.size(); j-- > 0;) {
+			const double floor_of = j > 0 ? out.bands[j - 1].top : 0.0;
+			if (out.bands.size() > 1 && !(out.bands[j].top > floor_of)) {
+				if (j + 1 == out.bands.size()) {
+					out.bands[j - 1].top = 1.0; // (the top one's: the band under it reaches the top)
+				}
+				out.bands.erase(out.bands.begin() + static_cast<std::ptrdiff_t>(j));
+			}
+		}
 		if (all_level) {
 			out.pile.clear();
 		} else if (!(out.level_cm3 > 0.0)) {
