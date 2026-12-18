@@ -77,6 +77,10 @@ then. A step later its ice is 62.3313 g where short steps have 62.3320 and the r
 
 ## 5. What stays open
 
+- **quota's drain depends on the step.** On Stage 538's merge quota moved again at step 14: the flask's water 5.7025 to 5.7794 g (7.7
+  resolutions), the funnel 35.36 to 35.16 C, the dish 34.88 to 34.69 C (the user approved, 2026-12-18). Its steps capped at 2, 1, 0.5, 0.2 and
+  0.05 s give the water 5.73, 5.79, 5.79, 5.73 and 5.66 g and the funnel 35.45 to 35.64 C: no limit as the steps shrink. The water stands
+  inside that spread, the funnel and the dish some 2 resolutions under it.
 - magnesium_oxide's crucible is still 11.6 C from the short steps at step 12, as it falls through 1,545 C (14.3 C before), and 2.2 C at its
   flare's end (2.6).
 - What a wait ends at differs with the steps' length: in freezing_point's step 12 and alum's step 19 by 1.4 g and 1.9 g of the bath's ice, in the record as now.
