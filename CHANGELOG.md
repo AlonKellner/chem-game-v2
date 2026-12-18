@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-18, Stage 573; why the close views left slow at 6x are slow)
+
+- `docs/TDD_573_SLOW_FRAMES_LEFT.md` (GAME_SPEC §19; T-REN-ZOOM-16, R-GPU-5). Nothing in the game changes, to the bit.
+  - **Findings only.** Zoomed in at 6x, four views are still slower than 120 frames a second: the freezing mixture (15 ms a frame), the mixtures (12.2), fizz (8.6), and Charles's flask in its worst frames.
+  - **The freezing mixture's frames are the bath's own work.** Its stirred vortex and the ice fronts in its tubes creep a pixel every 5 to 7 frames, and about 200,000 pixels see them. Every way tried to spare that work is measured in the TDD and was dropped: longer turns speckled the picture, and a whole-pixel hold still took 14.6 ms.
+  - **A slurry that turns less** was built, measured and taken out. Ice in a stirred bath would slow its turning (Boyer, Guazzelli and Pouliquen's suspension viscosity). It made this view slower and is left Open for a physics stage, its law and sources in the TDD.
+
 ## 0.574.2 (2026-12-18, Stage 570; a vessel's rings kept, not cut every frame)
 
 - `docs/TDD_570_RINGS_KEPT.md` (GAME_SPEC §19; R-GPU-5, T-GPU-5). Nothing in the game changes, to the bit.
