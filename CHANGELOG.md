@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-18, Stage 573; why the close views left slow at 6x are slow)
+## 0.577.1 (2026-12-18, Stage 573; why the close views left slow at 6x are slow)
 
 - `docs/TDD_573_SLOW_FRAMES_LEFT.md` (GAME_SPEC §19; T-REN-ZOOM-16, R-GPU-5). Nothing in the game changes, to the bit.
   - **Findings only.** Zoomed in at 6x, four views are still slower than 120 frames a second: the freezing mixture (15 ms a frame), the mixtures (12.2), fizz (8.6), and Charles's flask in its worst frames.
