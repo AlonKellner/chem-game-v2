@@ -20,7 +20,7 @@ choices (2026-12-17):
 | 572.3 | Kernel: liquid iodine, its pair with cyclohexane and water, `I2(aq) -> I2(l)`; the crossing | done |
 | 572.4 | The colour: iodine in an oil | done |
 | 572.5 | The experiment, strict, by hand, free, by keys; starch, its indicator | done |
-| 572.6 | Records, docs, the user's look | |
+| 572.6 | Records, docs, the user's look | done (signed off 2026-12-18) |
 
 ## 1. Iodine as a liquid
 
