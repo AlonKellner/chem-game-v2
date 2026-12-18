@@ -1883,6 +1883,7 @@ bool Simulation::conduct_heat_once() {
 	std::vector<double> heat(edges.size(), 0.0); // J along each edge, a to b
 	// the nodes: each cell with a temperature on an edge that conducts; a reservoir's temperature fixed
 	const auto cells = static_cast<size_t>(world_.cell_count());
+	sunk_.assign(cells, 0.0);
 	std::vector<int32_t> node(cells, -2); // -2 unseen, -1 a reservoir or no temperature, else its index
 	std::vector<double> c, t0;
 	std::vector<int32_t> cell_of; // each node's cell
@@ -2002,6 +2003,15 @@ bool Simulation::conduct_heat_once() {
 					source[u] = released;
 					ts[u] = t0[u] - released / capacity;
 				}
+			}
+		}
+		// (Stage 576) a sink foretold (sinks_): what the cell's equilibria will take of its heat, over the step, as a source of
+		// the other sign. Its temperature as the step begins is its own (they take it after the heat, as they settle)
+		for (size_t u = 0; u < n; ++u) {
+			const auto at = static_cast<size_t>(cell_of[u]);
+			if (at < sinks_.size() && sinks_[at] != 0.0 && size[static_cast<size_t>(find(static_cast<int32_t>(u)))] <= 64 && t0[u] - sinks_[at] * h / c[u] > 0.0) {
+				source[u] -= sinks_[at] * h;
+				sunk_[at] = sinks_[at] * h;
 			}
 		}
 		// f0 = -K T0 + r: each node's flow as the step begins (W); the diagonal of K, each node's conductances
@@ -2504,7 +2514,8 @@ bool Simulation::conduct_heat_once() {
 				}
 				for (size_t u = 0; u < n; ++u) {
 					const Thermal &began = thermal(CellId{ cell_of[u] });
-					ends[u] = t0[u] + (began.heat_capacity > 0.0 ? ends[u] / began.heat_capacity : 0.0);
+					// (Stage 576) with its sink: what it is foretold to take
+					ends[u] = t0[u] + (began.heat_capacity > 0.0 ? (ends[u] - sunk_[static_cast<size_t>(cell_of[u])]) / began.heat_capacity : 0.0);
 				}
 				std::vector<char> wagered(n, 0); // by a network's root: it holds a foretold cell
 				for (size_t u = 0; u < n; ++u) {
@@ -5354,6 +5365,8 @@ void Simulation::restore_tally(const std::vector<int64_t> &tally) {
 void Simulation::foretell_hidden() {
 	const auto cells = static_cast<size_t>(world_.cell_count());
 	hides_.assign(cells, 0.0);
+	sinks_.assign(cells, 0.0);
+	sunk_.assign(cells, 0.0); // (the step's heat solve says what it took)
 	if (!(guide_limits_.pinned > 0.0) || !world_.thermal()) {
 		return;
 	}
@@ -5380,7 +5393,9 @@ void Simulation::foretell_hidden() {
 	// (by the flows alone, which a save holds: not by which cells this simulation saw write them)
 	for (const int32_t cell : world_.cells_of(CellRole::Matter)) { // (Stage 268: no reservoir's)
 		const auto c = static_cast<size_t>(cell);
-		if (c >= cells || came[c] == 0.0 || !present(CellId{ cell }).matter) { // (a ring of glass hides nothing)
+		// (Stage 576) and one no heat came into, whose equilibria took some: its sink is foretold below
+		const bool went_any = c < flowed_.size() && flowed_[c] != 0 && flows_.seconds > 0.0;
+		if (c >= cells || (came[c] == 0.0 && !went_any) || !present(CellId{ cell }).matter) { // (a ring of glass hides nothing)
 			continue;
 		}
 		const Thermal &t = kept_thermal(CellId{ cell });
@@ -5406,6 +5421,14 @@ void Simulation::foretell_hidden() {
 		const double fed = taken > 0.0 && came[c] > 0.0 ? std::min(taken, came[c]) : taken < 0.0 && came[c] < 0.0 ? std::max(taken, came[c]) : 0.0;
 		if (std::fabs(came[c]) > guide_limits_.hidden_joules) {
 			hides_[c] = std::min(fed / came[c], MOST_HIDDEN_SHARE);
+		}
+		// (Stage 576) What its equilibria took where no conducted heat fed them, as a rate: a crucible's acetone evaporating
+		// into the air a suction draws through, 6 W from 5 J/K, cooled it 1.2 K a second, all of it hidden heat, and its
+		// steps were held to 25 ms by it. Foretold where it would hold a step by a quarter of the hidden heat's limit (the
+		// guide's least, below): what is less holds no step, and is left as it was
+		const double least = std::max(guide_limits_.hidden * t.heat_capacity, guide_limits_.hidden_joules);
+		if (hides_[c] == 0.0 && went_any && std::fabs(taken) > 0.25 * least) {
+			sinks_[c] = taken / flows_.seconds;
 		}
 	}
 }
@@ -5991,7 +6014,8 @@ void Simulation::guide_after() {
 			// leaves the less: the liquid evaporated it, or it came in with the gas. A jar's air whose steam comes from the
 			// beaker under it takes the walls' share from what comes in, and no liquid of its cell evaporates for them:
 			// taken off whole, it was a heat of its own, and held the jar's steps
-			const double unforetold = taken - foretold * guide_heat_[c];
+			// (Stage 576) and what the heat solve took as its sink over the step
+			const double unforetold = taken - foretold * guide_heat_[c] - (c < sunk_.size() ? sunk_[c] : 0.0);
 			note(std::min(std::fabs(unforetold), std::fabs(unforetold - walls_drew[c])) / g.capacity / least, -2);
 			// (in kelvin, as the hidden heat is counted: the foretold part of the step's heat over the cell's capacity,
 			// against `pinned` of the drive, and the hidden heat's own floors under it: a vessel of water at rest, the
