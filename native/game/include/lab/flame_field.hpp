@@ -70,6 +70,7 @@ struct Field {
 	double half_width_m = 0.0, height_m = 0.0;
 	std::array<float, GRID> grid{};
 	std::array<std::array<float, GRID>, WAVES> wave{}; // (Stage 314) its cycle's harmonics, as a rung's
+	Under soot_under{}; // (Stage 538) the soot just under what it meets, as a rung's
 	float at(int x, int z, int c) const { return grid[static_cast<size_t>((z * GRID_X + x) * CHANNELS + c)]; }
 	// a channel's column at (across, up), shares of the box's half width and height: bilinear between cell centres
 	double read(int c, double across, double up) const;
@@ -87,6 +88,14 @@ Field at(const Kind &k, Point p);
 // as it is free; under it, between the free field and its first floor's, its floors' and under its last the last's,
 // bilinear in the parameter and the share, its box's top the floor
 Field at(const Kind &k, Point p, double gap_m);
+// (Stage 538) the soot just under what stands `gap_m` over it, at a distance (m) from the middle along its outside: its
+// share of the gas by mass (a Bunsen's; none past what is solved). The last flames asked for are kept
+double soot_under(Point p, double gap_m, double along_m);
+// (Stage 559) its box alone, the same to the bit: where a flame stands is asked several times a frame
+struct Box {
+	double half_width_m = 0.0, height_m = 0.0;
+};
+Box box_at(const Kind &k, Point p, double gap_m);
 // (Stage 314) how fast a burner's flame puffs (Hz), to a 64th of a hertz, so a whole number of cycles fits the pass's
 // 64 s of phase and its wrap is no step: (Stage 488) the mean of its free rungs' that puff (`puffs`); none, its bore's
 // (Cetegen and Ahmed, 1.5 / sqrt(D))

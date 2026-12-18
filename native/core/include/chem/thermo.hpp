@@ -436,6 +436,9 @@ int64_t within_range(const SpeciesTable &table, const CellMixtures &mixtures, st
 // (Stage 130) whether a reaction, that way, takes its solution toward the range's edge (its ions' z^2 grow faster than
 // its liquid, for the bound): a rated one stands where it would carry a solution already past the range further
 bool strengthens(const SpeciesTable &table, std::span<const Term> terms, bool forward);
+// (Stage 563) the liquid a quantum of a reaction's extent leaves over at the range's edge, quanta: what the ions it takes needed
+// there, with the liquid it makes itself
+double liquid_freed(const SpeciesTable &table, std::span<const Term> terms);
 
 // (Stage 87, GAME_SPEC §7) A solution law's activity factor, as its ln: prod_j gamma_j^n_j over its ordered species,
 // over gamma of the activated complex (a particle of their charge, sum_j n_j z_j, with Debye and Hückel's part of the

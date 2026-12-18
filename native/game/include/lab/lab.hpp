@@ -430,6 +430,9 @@ struct ItemView {
 		double cos_theta = 1.0;
 	};
 	std::vector<Deposit> deposits;
+	// (Stage 538, GAME_SPEC §11 "Soot") the soot a flame laid on each ring's outside, mg (as wall_c's, the floor first);
+	// empty where it holds none
+	std::vector<double> soot_mg;
 	std::map<std::string, bool> knobs; // (Stage 269, GAME_SPEC §13.19) its own knobs, over its bench's
 	Part part; // a signal part (§13.3): its settings and state
 	// a spectral viewer (§13, Stage 42): where its probe is fixed: on an item or a part (probe_on, its id), at

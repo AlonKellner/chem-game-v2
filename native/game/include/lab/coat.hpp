@@ -23,6 +23,10 @@
 // drops it starts from (FROST_BASE_CM), the one of each four the next octave keeps growing on as the others are buried
 // (dew's octaves); what it stops by its optical depth, its grains the frozen drops' size (FROST_GRAIN_CM); translucent,
 // each arm a prism that turns the rays across it.
+//
+// Soot (Stage 538, GAME_SPEC §11 "Soot"): a film of grains far under a pixel, dark and turning nothing: it stops
+// 1 - exp(-s m) of what is seen through it, m its grams a square metre along the line of sight (a face seen aslant holds
+// more of it: 1 / cos, as far as FILM_ASLANT), smooth up the wall from ring to ring.
 #include "lab/glassware.hpp"
 #include "lab/optics_print.hpp"
 #include "lab/walls.hpp"
@@ -32,11 +36,12 @@
 
 namespace lab::coat {
 
-enum class Kind : int { Drops = 1, Crystals = 2 };
+enum class Kind : int { Drops = 1, Crystals = 2, Film = 3 };
 
 // what the shader's block holds of a ring: its band of the face drawn (cm over the vessel's foot), the face's radius
 // at its two ends (cm), and what lies on it: drops' mean radius (cm) and the share of the glass they cover; frost's
-// layer's thickness (cm) and its optical depth
+// layer's thickness (cm) and its optical depth; a film's, FILM_CM, its optical depth straight through it (FILM_DEPTH at
+// most: black), and what it stops seen aslant and straight
 struct Ring {
 	double from = 0.0, to = 0.0, r_from = 0.0, r_to = 0.0;
 	double size = 0.0, covered = 0.0;
@@ -87,6 +92,11 @@ double frost_tau(double g_m2);
 // what a frost stops of the glass, its mean (optics_pixel.glsl's frost_octave and frost_taus)
 double frost_stop(double layer_cm, double tau);
 constexpr int FROST_ARMS = 6;
+// Soot's film (docs/DATA_SOURCES.md "Soot on glass, Stage 538"): it stops SOOT_M2_G of light a gram (8.7 +- 1.1 m^2/g at
+// 633 nm, Mulholland and Johnsson 1999; taken for the whole of the visible: a thin film's brown is lost)
+constexpr double SOOT_M2_G = 8.7, FILM_DEPTH = 8.0, FILM_ASLANT = 4.0, FILM_CM = 1e-4;
+double film_depth(double g_m2); // straight through it
+constexpr double FILM_UNSEEN = 0.002; // what a film stops, seen aslant, under which it is not drawn (half a screen's shade)
 
 // a coat's texture from a vessel's coats of one species (all liquid: drops; else crystals), each ring's coat, the drops'
 // contact angle (cos), the ice's index, what a crystal lets through. `above`: an inside coat's floor (cm)
@@ -107,12 +117,12 @@ constexpr float EDGE_OVER = -1.0f;
 // block is of its body's shape tag), and a coat moves at every step of the lab, by a ten-thousandth. `now` can be
 // told from `was` (two blocks about their own foot, placed nowhere: block(t, Placed{})) at `px_cm` pixels a cm: a ring's
 // drops' radius or its frost's layer by HELD_SIZE of it and HELD_PX of a pixel (a mist's drops, under a pixel, are seen by
-// what they stop alone), a share of light or of the glass by HELD_SHARE, the liquid's edge by HELD_PX, or anything else of
-// it at all
+// what they stop alone; a frost by the light through it and its crystals' arms' reach, Stage 568), a share of light or of the
+// glass by HELD_SHARE, the liquid's edge by HELD_PX, or anything else of it at all
 constexpr double HELD_SIZE = 0.01, HELD_SHARE = 0.01, HELD_PX = 1.0 / 16.0;
-// a mist's: drops under half a pixel in radius, told by the cube root of the light through them (OPTICS_COLOUR_HELD)
+// a mist's and a frost's: drops under half a pixel in radius, told by the cube root of the light through them (OPTICS_COLOUR_HELD)
 constexpr double MIST_PX = 0.5, HELD_LIGHT = 1.0 / 200.0;
-// `now` with each ring that cannot be told from what it was as it was: what is drawn. All of it where anything but its
+// `now` with each ring that cannot be told from what it was as it was, until one can be, and then those half as far too: what is drawn. All of it where anything but its
 // rings can be told
 std::vector<float> held(const std::vector<float> &was, std::vector<float> now, double px_cm);
 // Between which heights (cm over the vessel's foot) a block placed on the screen shows anything else than another did: what

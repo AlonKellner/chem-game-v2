@@ -161,7 +161,8 @@ if(EMSCRIPTEN)
 else()
     # (Stage 478) the tables' reader (native/tables) is what reads the data here, compiled in with the core's sources it
     # stands on: the species' validation, the core's math and the media
-    add_executable(chem_datagen datagen/datagen.cpp tables/src/tables.cpp tables/src/media.cpp tables/src/phases.cpp tables/src/salts.cpp tables/src/groups.cpp core/src/species.cpp core/src/math.cpp core/src/media.cpp) # (Stage 341: species.cpp fits with chem::log)
+    add_executable(chem_datagen datagen/datagen.cpp tables/src/tables.cpp tables/src/media.cpp tables/src/phases.cpp tables/src/salts.cpp tables/src/acids.cpp tables/src/groups.cpp core/src/species.cpp core/src/math.cpp core/src/media.cpp # (Stage 341: species.cpp fits with chem::log)
+        core/src/thermo.cpp core/src/excess.cpp core/src/excess_pitzer.cpp core/src/excess_born.cpp core/src/excess_nrtl.cpp core/src/excess_redlich_kister.cpp core/src/conduit.cpp core/src/emulsion.cpp) # (Stage 563: a salt's constant from how much water holds, by the activities)
     target_include_directories(chem_datagen PRIVATE core/include datagen tables/include)
     target_include_directories(chem_datagen SYSTEM PRIVATE extern)
     chem_apply_flags(chem_datagen)
@@ -833,6 +834,12 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME excess_behind_interface_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_excess_interface.py --self-test)
     foreach(t excess_behind_interface excess_behind_interface_self_test)
         set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/check_excess_interface.py" "reads:native/core/src")
+    endforeach()
+    # (Stage 574) the core asks a rated reaction's law through the list of laws: no other source names one
+    add_test(NAME rates_behind_interface COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_rate_interface.py)
+    add_test(NAME rates_behind_interface_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_rate_interface.py --self-test)
+    foreach(t rates_behind_interface rates_behind_interface_self_test)
+        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/check_rate_interface.py" "reads:native/core/src")
     endforeach()
     # (Stage 165) the per-pixel source names nothing by a word GLSL reserves: only a window compiles it as GLSL
     add_test(NAME shader_words COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_shader_words.py)

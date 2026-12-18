@@ -212,19 +212,29 @@ struct Edge {
 	bool feeds = false;
 	double feed = 0.0;
 	int32_t feed_air = -1;
+	// (Stage 538, GAME_SPEC §11 "Soot") a wall in a flame: `a` the wall's cell (a ring of a vessel's glass), `b` a gas
+	// burner's flame's zone; the carbon its flame lays on it as soot, mol/s (0: none), the lab's. It is made of the gas
+	// the burner is fed (a reaction with no rate of its own, of one of the gas, to one solid), never more than that, and only while that
+	// burns (Simulation::feed_flames). An edge of no phase: the soot alone crosses it
+	double soot = 0.0;
+	// (Stage 538) and where it burns off: `a` the wall's cell, `b` the gas its face meets; the share of its soot that burns
+	// away a second as the wall is hot (0: none), the lab's, by a reaction with no rate of its own that takes the one solid
+	// and gases to gases: what of the gas it needs drawn from `b`, what it makes given back, its heat the wall's
+	// (Simulation::burn_soot). It may be a wall's face too (`deposit`)
+	double burnt = 0.0;
 };
 
 // (GAME_SPEC §4.8, Stage 267) What an edge is a link of, from its own fields: a drain's, a stirrer's work, a column's, a
 // split vessel's side, a mouth's exchange, a conduit's, a tube's (its runs and its ends), a pump's. One edge may be several
 // (a tube's run is a conduit's too). Heat is any edge's: the heat network takes every edge with a conductance
-enum class LinkKind : uint8_t { Drain = 0, Work = 1, Column = 2, Side = 3, Mouth = 4, Conduit = 5, Tube = 6, Pump = 7, Wall = 8, Feed = 9 };
-inline constexpr size_t LINK_KINDS = 10;
+enum class LinkKind : uint8_t { Drain = 0, Work = 1, Column = 2, Side = 3, Mouth = 4, Conduit = 5, Tube = 6, Pump = 7, Wall = 8, Feed = 9, Soot = 10, Burnt = 11 };
+inline constexpr size_t LINK_KINDS = 12;
 inline constexpr uint16_t link_bit(LinkKind k) { return static_cast<uint16_t>(1u << static_cast<unsigned>(k)); }
-inline constexpr const char *LINK_NAMES[LINK_KINDS] = { "drain", "work", "column", "side", "mouth", "conduit", "tube", "pump", "wall", "feed" };
+inline constexpr const char *LINK_NAMES[LINK_KINDS] = { "drain", "work", "column", "side", "mouth", "conduit", "tube", "pump", "wall", "feed", "soot", "burnt" };
 inline uint16_t link_kinds(const Edge &e) {
 	return static_cast<uint16_t>((e.drain ? link_bit(LinkKind::Drain) : 0) | (e.power != 0.0 ? link_bit(LinkKind::Work) : 0) | (e.column ? link_bit(LinkKind::Column) : 0) |
 		(e.side ? link_bit(LinkKind::Side) : 0) | (e.exchange > 0.0 || e.convection > 0.0 ? link_bit(LinkKind::Mouth) : 0) | (e.conduit.count > 0 ? link_bit(LinkKind::Conduit) : 0) |
-		(e.tube >= 0 ? link_bit(LinkKind::Tube) : 0) | (e.pumps ? link_bit(LinkKind::Pump) : 0) | (e.deposit > 0.0 ? link_bit(LinkKind::Wall) : 0) | (e.feeds ? link_bit(LinkKind::Feed) : 0));
+		(e.tube >= 0 ? link_bit(LinkKind::Tube) : 0) | (e.pumps ? link_bit(LinkKind::Pump) : 0) | (e.deposit > 0.0 ? link_bit(LinkKind::Wall) : 0) | (e.feeds ? link_bit(LinkKind::Feed) : 0) | (e.soot > 0.0 ? link_bit(LinkKind::Soot) : 0) | (e.burnt > 0.0 ? link_bit(LinkKind::Burnt) : 0));
 }
 
 // (Stage 94) A column's heights (Stage 51): the height over its floor under which its inside holds a volume, and its
@@ -616,6 +626,15 @@ struct Burned {
 	double gas_kelvin = 0.0, air_kelvin = 0.0;
 };
 
+// (Stage 538) What burned off a wall in a step along its face (Edge::burnt), as the simulation reckoned it: how much of its
+// solid (quanta), the temperature its oxygen came at and the wall's, at which what was made left
+struct BurntOff {
+	EdgeId edge;
+	SpeciesId solid;
+	int64_t quanta = 0;
+	double gas_kelvin = 0.0, wall_kelvin = 0.0;
+};
+
 // One gas's exchange along an edge in a step (Stage 50), as the simulation reckoned it: from the cell where its mole
 // fraction was the higher, the two fractions and the two cells' gas (mol) before it moved, and what moved (quanta).
 struct Exchanged {
@@ -730,6 +749,7 @@ struct StepTrace {
 	std::vector<Conducted> conducted; // (Stage 110) and each circuit as it was solved, for J1 to J4
 	std::vector<Deposited> deposited; // (Stage 425) and what each wall's face moved, for WD1
 	std::vector<Burned> burned; // (Stage 514) and what each burner's feed burned, for BF1
+	std::vector<BurntOff> burnt_off; // (Stage 538) and what burned off each wall, for BF2
 };
 
 // Why a call changed nothing.
@@ -1056,6 +1076,11 @@ public:
 	// (Stage 514) a gas burner's feed (Edge::feeds), mol/s of its a's gas (0: shut), burned in its b with the air across
 	// `air`, an edge between its b and the air; between steps; refused on an edge with a phase or with another part's work
 	Refusal set_feed(EdgeId edge, double mol_s, EdgeId air);
+	// (Stage 538) a wall in a flame (Edge::soot), mol/s of carbon (0: none); between steps; refused on an edge with a phase
+	// or any other work of its own
+	Refusal set_soot(EdgeId edge, double mol_s);
+	// (Stage 538) the share of a wall's soot that burns off along its face a second (Edge::burnt); as set_soot
+	Refusal set_burnt(EdgeId edge, double per_s);
 	// (Stage 302) a mouth's exhaust (Edge::exhaust): the edge `along`, which joins its `a` to another cell, that a gas
 	// leaving its `a` gives its heat along first; none (an invalid id) to clear it. Between steps; refused for an edge
 	// `along` that is not open or does not meet the mouth's `a` (UnknownEdge), or is the mouth itself (BadValue)
