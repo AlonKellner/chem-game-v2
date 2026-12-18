@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-18, Stage 570; a vessel's rings kept, not cut every frame)
+## 0.574.2 (2026-12-18, Stage 570; a vessel's rings kept, not cut every frame)
 
 - `docs/TDD_570_RINGS_KEPT.md` (GAME_SPEC §19; R-GPU-5, T-GPU-5). Nothing in the game changes, to the bit.
   - **Half of a boiling mixture's frame on the processor gone.** Since Stage 441 each vessel's dew, drawn every frame,
