@@ -193,6 +193,9 @@ Field at_rungs(const std::vector<Rung> &r, double param) {
 		const double scale = hi == 0 ? std::clamp(param / e.param, 0.0, 1.0) : 1.0;
 		f.half_width_m = e.half_width_m * scale;
 		f.height_m = e.height_m * scale;
+		for (size_t i = 0; i < f.soot_under.size(); ++i) {
+			f.soot_under[i] = static_cast<float>(e.soot_under[i] * scale);
+		}
 		for (size_t i = 0; i < f.grid.size(); ++i) {
 			f.grid[i] = static_cast<float>(e.mean[i] * scale);
 			for (int w = 0; w < WAVES; ++w) {
@@ -205,6 +208,9 @@ Field at_rungs(const std::vector<Rung> &r, double param) {
 	const double t = (param - a.param) / (b.param - a.param);
 	f.half_width_m = a.half_width_m + t * (b.half_width_m - a.half_width_m);
 	f.height_m = a.height_m + t * (b.height_m - a.height_m);
+	for (size_t i = 0; i < f.soot_under.size(); ++i) {
+		f.soot_under[i] = between(a.soot_under[i], b.soot_under[i], t);
+	}
 	for (size_t i = 0; i < f.grid.size(); ++i) {
 		f.grid[i] = between(a.mean[i], b.mean[i], t);
 		for (size_t w = 0; w < static_cast<size_t>(WAVES); ++w) {
@@ -219,6 +225,9 @@ Field mixed(const Field &a, const Field &b, double t) {
 	Field f;
 	f.half_width_m = a.half_width_m + t * (b.half_width_m - a.half_width_m);
 	f.height_m = a.height_m + t * (b.height_m - a.height_m);
+	for (size_t i = 0; i < f.soot_under.size(); ++i) {
+		f.soot_under[i] = between(a.soot_under[i], b.soot_under[i], t);
+	}
 	for (size_t i = 0; i < f.grid.size(); ++i) {
 		f.grid[i] = between(a.grid[i], b.grid[i], t);
 		for (size_t w = 0; w < static_cast<size_t>(WAVES); ++w) {
@@ -276,6 +285,9 @@ Field at_point(const Kind &k, Point p, int floor) {
 	if (l.scale < 1.0) {
 		f.half_width_m *= l.scale;
 		f.height_m *= l.scale;
+		for (float &x : f.soot_under) { // (Stage 538)
+			x = static_cast<float>(x * l.scale);
+		}
 		for (float &x : f.grid) {
 			x = static_cast<float>(x * l.scale);
 		}
@@ -335,6 +347,32 @@ Field at(const Kind &k, Point p, double gap_m) {
 	}
 	above.height_m = gap_m; // (under its last floor: the last's, its box's top the floor)
 	return above;
+}
+
+double soot_under(Point p, double gap_m, double along_m) {
+	struct Last {
+		Point p;
+		double gap = -1.0;
+		Under held{};
+	};
+	static thread_local std::array<Last, 4> kept; // (a pure function's: a field's mixing is some ten thousand numbers a call)
+	static thread_local size_t next = 0;
+	const auto found = std::find_if(kept.begin(), kept.end(), [&](const Last &l) { return l.gap == gap_m && l.p == p; });
+	const Last *of = found != kept.end() ? &*found : nullptr;
+	if (of == nullptr) {
+		const Kind *k = kind("bunsen");
+		Last &l = kept[next];
+		next = (next + 1) % kept.size();
+		l = Last{ p, gap_m, k != nullptr && p.gas > 0.0 ? at(*k, p, gap_m).soot_under : Under{} };
+		of = &l;
+	}
+	const double at = along_m / (0.5e-3 * data().bore_mm) - 0.5; // (its rings a bore's radius wide, read at their middles)
+	if (!(at < UNDER - 1)) {
+		return 0.0;
+	}
+	const auto i = static_cast<size_t>(std::max(at, 0.0));
+	const double t = std::clamp(at - static_cast<double>(i), 0.0, 1.0);
+	return (1.0 - t) * of->held[i] + t * of->held[i + 1];
 }
 
 Box box_at(const Kind &k, Point p, double gap_m) {

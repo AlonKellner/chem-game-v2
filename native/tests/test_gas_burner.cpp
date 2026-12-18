@@ -203,3 +203,169 @@ TEST_CASE("BF1: what a burner's feed burns is its main's gas, no more than its t
 		}
 	});
 }
+
+namespace {
+
+// (Stage 538) a burner with a plate of carbon in its flame, which takes `laid` mol of soot a second
+struct Sooted {
+	Burner b;
+	CellId plate;
+	EdgeId wall;
+};
+Sooted sooted(double laid, double air_mol = 1000.0) {
+	Sooted out{ burner(air_mol), {}, {} };
+	World &w = out.b.sim->world();
+	// (the pot's edge is the plate's too: the pot's cell holds water and, laid on it, the soot)
+	out.plate = out.b.pot;
+	REQUIRE(w.connect(out.plate, out.b.zone, PHASES_NONE, &out.wall, 0.0) == Refusal::None);
+	REQUIRE(w.set_soot(out.wall, laid) == Refusal::None);
+	return out;
+}
+
+} // namespace
+
+TEST_CASE("soot: a wall in a flame takes carbon of the flame's gas at the rate it is given, whatever the step; the rest burns, every atom counted (Stage 538)") {
+	for (const double step : { 1.0 / 60.0, 1.0, 10.0 }) {
+		Sooted s = sooted(1e-7); // (some 1.2 ug/s)
+		s.b.sim->set_step_seconds(step);
+		const auto steps = static_cast<int>(std::lround(60.0 / step));
+		for (int k = 0; k < steps; ++k) {
+			const StepTrace trace = s.b.sim->step();
+			const Violations wrong = check_all(builtin_species(), trace, s.b.sim->equilibria());
+			REQUIRE_MESSAGE(wrong.empty(), wrong.front());
+		}
+		const World &w = s.b.sim->world();
+		const double laid = mol_of(w, s.plate, builtin::graphite), fed = 100.0 - mol_of(w, s.b.main, builtin::methane);
+		CHECK(laid == within(6e-6, 1e-12, 2e-12));
+		CHECK(mol_of(w, s.b.air, builtin::carbon_dioxide) == within(fed - laid, 1e-12, 1e-13));
+		CHECK(mol_of(w, s.b.air, builtin::steam) == within(2.0 * fed, 1e-12, 1e-13));
+		CHECK(mol_of(w, s.b.zone, builtin::graphite) == 0.0);
+	}
+}
+
+TEST_CASE("soot: never more than the gas's carbon; none with the flame out, or no oxygen (Stage 538)") {
+	Sooted all = sooted(1.0); // (a mole a second asked of a feed of a millimole)
+	all.b.sim->set_step_seconds(1.0);
+	for (int k = 0; k < 5; ++k) {
+		const Violations wrong = check_all(builtin_species(), all.b.sim->step(), all.b.sim->equilibria());
+		REQUIRE_MESSAGE(wrong.empty(), wrong.front());
+	}
+	CHECK(mol_of(all.b.sim->world(), all.plate, builtin::graphite) == within(FEED * 5.0, 1e-12, 2e-12));
+	CHECK(mol_of(all.b.sim->world(), all.b.air, builtin::carbon_dioxide) == 0.0);
+	Sooted out = sooted(1e-6);
+	REQUIRE(out.b.sim->world().set_off(out.b.zone, process_bit(Process::Reaction)) == Refusal::None);
+	out.b.sim->set_step_seconds(1.0);
+	CHECK(check_all(builtin_species(), out.b.sim->step(), out.b.sim->equilibria()).empty());
+	CHECK(mol_of(out.b.sim->world(), out.plate, builtin::graphite) == 0.0);
+}
+
+TEST_CASE("soot: refused on an edge that lets a phase through, a feed's, or past a mol a second (Stage 538)") {
+	Sooted s = sooted(1e-7);
+	World &w = s.b.sim->world();
+	CHECK(w.set_soot(s.wall, 0.0) == Refusal::None);
+	CHECK(w.set_soot(s.wall, -1.0) == Refusal::BadValue);
+	CHECK(w.set_soot(s.wall, 2.0) == Refusal::BadValue);
+	CHECK(w.set_soot(s.b.across, 1e-7) == Refusal::BadValue);
+	CHECK(w.set_soot(s.b.feed, 1e-7) == Refusal::BadValue);
+	CHECK(w.set_soot(EdgeId{ 99 }, 1e-7) == Refusal::UnknownEdge);
+}
+
+TEST_CASE("soot: it burns off a wall by the share it is given, whatever the step, into carbon dioxide of the air's oxygen; none with no oxygen (Stage 538)") {
+	double left[3] = {};
+	const double lengths[3] = { 1.0 / 60.0, 1.0, 10.0 };
+	for (int i = 0; i < 3; ++i) {
+		Sooted s = sooted(1e-7);
+		World &w = s.b.sim->world();
+		EdgeId face;
+		REQUIRE(w.connect(s.plate, s.b.air, PHASES_NONE, &face, 0.0) == Refusal::None);
+		s.b.sim->set_step_seconds(lengths[i]);
+		const auto run = [&](double seconds) {
+			for (int k = 0; k < static_cast<int>(std::lround(seconds / lengths[i])); ++k) {
+				const Violations wrong = check_all(builtin_species(), s.b.sim->step(), s.b.sim->equilibria());
+				REQUIRE_MESSAGE(wrong.empty(), wrong.front());
+			}
+		};
+		run(60.0);
+		REQUIRE(w.set_soot(s.wall, 0.0) == Refusal::None);
+		const double black = mol_of(w, s.plate, builtin::graphite), was = mol_of(w, s.b.air, builtin::carbon_dioxide), fed = mol_of(w, s.b.main, builtin::methane);
+		REQUIRE(black > 0.0);
+		REQUIRE(w.set_burnt(face, 0.05) == Refusal::None);
+		run(60.0);
+		left[i] = mol_of(w, s.plate, builtin::graphite);
+		CHECK(left[i] == within(black * std::exp(-3.0), 1e-12, 1e-9));
+		CHECK(mol_of(w, s.b.air, builtin::carbon_dioxide) - was == within(fed - mol_of(w, s.b.main, builtin::methane) + black - left[i], 1e-9, 1e-11));
+	}
+	CHECK(left[0] == within(left[2], 1e-12, 1e-9));
+	// refused where it is no wall's face
+	Sooted s = sooted(1e-7);
+	CHECK(s.b.sim->world().set_burnt(s.wall, 0.1) == Refusal::BadValue);
+	CHECK(s.b.sim->world().set_burnt(s.b.feed, 0.1) == Refusal::BadValue);
+	CHECK(s.b.sim->world().set_burnt(EdgeId{ 99 }, 0.1) == Refusal::UnknownEdge);
+}
+
+TEST_CASE("BF1: the soot a feed lays is counted among what its gas became; it fires on a corrupted trace (Stage 538)") {
+	Sooted s = sooted(1e-6);
+	s.b.sim->set_step_seconds(0.5);
+	const SpeciesTable &table = builtin_species();
+	s.b.sim->step();
+	const StepTrace trace = s.b.sim->step();
+	const Violations clean = check_BF1(table, trace);
+	REQUIRE_MESSAGE(clean.empty(), clean.front());
+	const auto fires = [&](const char *what, const auto &spoil) {
+		StepTrace bad = trace;
+		spoil(bad);
+		CHECK_MESSAGE(!check_BF1(table, bad).empty(), what);
+	};
+	const auto laid = [&](StepTrace &t) -> LedgerEntry & {
+		for (LedgerEntry &e : t.ledger) {
+			if (e.edge == s.wall && e.kind == LedgerEntry::Kind::Transfer && !e.delta.empty()) {
+				return e;
+			}
+		}
+		FAIL("no soot was laid");
+		return t.ledger.front();
+	};
+	fires("more than its wall takes", [&](StepTrace &t) { t.edges[static_cast<size_t>(s.wall.index)].soot *= 0.5; });
+	fires("an atom more than came", [&](StepTrace &t) { laid(t).delta[0].amount.quanta -= 1; });
+	fires("a gas for soot", [&](StepTrace &t) { laid(t).delta[0].species = builtin::steam; });
+	fires("with no flame", [&](StepTrace &t) { t.burned.clear(); t.ledger = { laid(t) }; });
+}
+
+TEST_CASE("BF2: what burns off a wall is the solid it held, no more than its face's share, every atom of it out as gas at the wall's temperature; it fires on a corrupted trace (Stage 538)") {
+	Sooted s = sooted(1e-6);
+	World &w = s.b.sim->world();
+	EdgeId face;
+	REQUIRE(w.connect(s.plate, s.b.air, PHASES_NONE, &face, 0.0) == Refusal::None);
+	REQUIRE(w.set_burnt(face, 0.2) == Refusal::None);
+	s.b.sim->set_step_seconds(0.5);
+	const SpeciesTable &table = builtin_species();
+	for (int k = 0; k < 5; ++k) {
+		s.b.sim->step();
+	}
+	const StepTrace trace = s.b.sim->step();
+	REQUIRE(trace.burnt_off.size() == 1);
+	const Violations clean = check_BF2(table, trace);
+	REQUIRE_MESSAGE(clean.empty(), clean.front());
+	const auto fires = [&](const char *what, const auto &spoil) {
+		StepTrace bad = trace;
+		spoil(bad);
+		CHECK_MESSAGE(!check_BF2(table, bad).empty(), what);
+	};
+	const auto along = [&](StepTrace &t, bool in) -> LedgerEntry & {
+		for (LedgerEntry &e : t.ledger) {
+			if (e.edge == face && e.kind == LedgerEntry::Kind::Transfer && !e.delta.empty() && (e.to == s.plate) == in) {
+				return e;
+			}
+		}
+		FAIL("nothing crossed the face");
+		return t.ledger.front();
+	};
+	fires("more than its share", [&](StepTrace &t) { t.edges[static_cast<size_t>(face.index)].burnt *= 0.5; });
+	fires("an edge that burns none", [&](StepTrace &t) { t.edges[static_cast<size_t>(face.index)].burnt = 0.0; });
+	fires("twice", [](StepTrace &t) { t.burnt_off.push_back(t.burnt_off[0]); });
+	fires("unreported", [](StepTrace &t) { t.burnt_off.clear(); });
+	fires("an atom of oxygen too many", [&](StepTrace &t) { along(t, true).delta[0].amount.quanta += 1; });
+	fires("less made than burned", [&](StepTrace &t) { along(t, false).delta[0].amount.quanta -= 1; });
+	fires("a solid out", [&](StepTrace &t) { along(t, false).delta[0].species = builtin::graphite; });
+	fires("at another temperature", [](StepTrace &t) { t.burnt_off[0].gas_kelvin += 5.0; });
+}

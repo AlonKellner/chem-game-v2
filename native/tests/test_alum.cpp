@@ -485,6 +485,21 @@ TEST_CASE("invariants: a step that carries a solution past the activity model's 
 	t.before.cells[at].amount[w] = t.after.cells[at].amount[w]; // past it already: no further
 	t.before.cells[at].amount[static_cast<size_t>(nitrogen.index)] += 1; // (a step that changed the cell)
 	CHECK(check_X3(builtin_species(), t).empty());
+	// (Stage 563) a film of 10,000 quanta of water at the edge: past it by a fifth of a quantum is rounding, by three is
+	// not; of a film a million times that, half a part in a million is, as before, and ten are not
+	const auto stands = [&](int64_t ion, double liquid) {
+		for (Snapshot *side : { &t.before, &t.after }) {
+			side->cells[at].amount[static_cast<size_t>(sodium_ion.index)] = ion;
+			side->cells[at].amount[static_cast<size_t>(chloride_ion.index)] = ion;
+			side->cells[at].amount[w] = static_cast<int64_t>(static_cast<double>(ion) / 0.36);
+		}
+		t.after.cells[at].amount[w] = static_cast<int64_t>(liquid);
+		return check_X3(builtin_species(), t).empty();
+	};
+	CHECK(stands(3602, 9997.0)); // (the edge at 9,997.2)
+	CHECK_FALSE(stands(3602, 9994.0));
+	CHECK(stands(3602000000, 9997224535.0 * (1.0 - 5e-7)));
+	CHECK_FALSE(stands(3602000000, 9997224535.0 * (1.0 - 1e-5)));
 }
 
 TEST_CASE("measured: potassium alum heated at 10 C a minute loses nine waters by 200 C and the last three past 250 C, as Sun et al. measured (Stage 138)") {

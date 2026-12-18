@@ -772,6 +772,28 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 				row.g = row.mol * static_cast<double>(table.molar_mass_ug(SpeciesId{ s })) * 1e-6;
 				v.contents.push_back(row);
 			}
+			{ // (Stage 538) a flame's soot on its outside: each ring's, and a row of its wall
+				const SpeciesId carbon = chem::builtin::graphite;
+				const double mg_mol = static_cast<double>(table.molar_mass_ug(carbon)) * 1e-3;
+				int64_t total = 0;
+				for (const CellId r : item.rings) {
+					total += m.world().snapshot_cell(r).amount[static_cast<size_t>(carbon.index)];
+				}
+				if (total > 0) {
+					for (const CellId r : item.rings) {
+						v.soot_mg.push_back(static_cast<double>(m.world().snapshot_cell(r).amount[static_cast<size_t>(carbon.index)]) * MOL_PER_QUANTUM * mg_mol);
+					}
+					const SpeciesDef &def = table.species(carbon);
+					SubstanceView row;
+					row.species = std::string(def.id);
+					row.formula = chem::written(def.formula);
+					row.phase = PHASE[static_cast<int>(def.phase)];
+					row.wall = true;
+					row.mol = static_cast<double>(total) * MOL_PER_QUANTUM;
+					row.g = row.mol * mg_mol * 1e-3;
+					v.contents.push_back(row);
+				}
+			}
 			// (Stage 425) a deposit on its wall: each ring's of each solid a gas deposits as, and a row of its wall
 			std::vector<int32_t> on_walls; // (Stage 441) the places in `deposits` its rings hold any of
 			for (size_t k = 0; k < item.rings.size() && !m.deposits_of.empty(); ++k) {

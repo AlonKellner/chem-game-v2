@@ -127,7 +127,7 @@ std::string rung_key(const std::string &sources, const ff::Read &read, const std
 
 // ---- a rung as the cache keeps it: its numbers to their last bit (little-endian, as every platform built is)
 
-constexpr char RUNG_MAGIC[8] = { 'F', 'L', 'R', 'U', 'N', 'G', '2', '\n' };
+constexpr char RUNG_MAGIC[8] = { 'F', 'L', 'R', 'U', 'N', 'G', '3', '\n' };
 
 std::string rung_bytes(const ff::Rung &r) {
 	std::string b(RUNG_MAGIC, sizeof RUNG_MAGIC);
@@ -138,6 +138,7 @@ std::string rung_bytes(const ff::Rung &r) {
 	for (const auto &g : r.wave) {
 		put(g.data(), sizeof(float) * g.size());
 	}
+	put(r.soot_under.data(), sizeof(float) * r.soot_under.size()); // (Stage 538)
 	const uint64_t n = r.captured.size();
 	put(&n, sizeof n);
 	put(r.captured.data(), sizeof(double) * r.captured.size());
@@ -168,6 +169,9 @@ bool rung_of(const std::string &b, ff::Rung &r) {
 		if (!take(g.data(), sizeof(float) * g.size())) {
 			return false;
 		}
+	}
+	if (!take(r.soot_under.data(), sizeof(float) * r.soot_under.size())) {
+		return false;
 	}
 	uint64_t n = 0;
 	if (!take(&n, sizeof n) || n > 64) {
@@ -628,6 +632,13 @@ Report generate(const Options &opt) {
 				o << (i % 8 == 0 ? "\n\t\t\t" : " ") << hexf(r.wave[static_cast<size_t>(w)][i]) << ",";
 			}
 			o << "\n\t\t};\n";
+		}
+		if (std::any_of(r.soot_under.begin(), r.soot_under.end(), [](float v) { return v > 0.0f; })) {
+			o << "\t\tr.soot_under = {"; // (Stage 538)
+			for (const float v : r.soot_under) {
+				o << " " << hexf(v) << ",";
+			}
+			o << " };\n";
 		}
 		if (!r.captured.empty()) {
 			o << "\t\tr.captured = {"; // (Stage 314: what its first harmonics hold, for the tests)

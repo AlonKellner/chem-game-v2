@@ -26,6 +26,10 @@
 // left; each application conserves exactly and runs down its own driving force.
 namespace chem {
 
+namespace rates {
+struct Law; // (Stage 574) a rate law: src/rates.hpp
+} // namespace rates
+
 // (STEP_SECONDS, STEP_TICKS: world.hpp, Stage 115)
 
 // The last step's flows (GAME_SPEC §13.6): what the step's primitives moved,
@@ -137,8 +141,10 @@ double split_chord(double area, double share);
 // Nu k / d (T - T_eq) / |dH| per m^2, T - T_eq = A T / dH, Nu as Sano's with Pr for Sc (2 at rest).
 // (Stage 111) a gas driver's activity is its partial pressure over the standard's, at the cell's `pressure`, Pa; its
 // transport the gas's diffusion to the grains (Stage 101: none given, the room's of its `meta`, else one atmosphere)
+// (Stage 563) `fast`, the cell's fast equilibria: a substance that dissolves whole is carried through the film as what they
+// bind it in too (iodine as triiodide); none given, as itself alone
 SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, const Reaction &reaction, double temperature, double a, double dissipation, const CellMeta *meta = nullptr,
-		double pressure = 0.0);
+		double pressure = 0.0, std::span<const Reaction> fast = {});
 // (Stage 87, GAME_SPEC §7) A solution law's rate, mol per kg of the cell's solvent per second, without its affinity
 // factor: k(T) prod_j m_j^order_j times their activity factor (`rate_activity`, Brønsted and Bjerrum's), the molalities as
 // `molality` reads them; 0 with no liquid.
@@ -523,6 +529,8 @@ public:
 	const std::vector<Reaction> &equilibria() const { return equilibria_; }
 	// the reactions with a rate law, in the order the tally counts them
 	const std::vector<Reaction> &rated() const { return reactions_; }
+	// (Stage 574) the law rated reaction r goes by (src/rates.hpp), as the step asks it
+	const rates::Law *rated_law(size_t r) const { return laws_[r]; }
 	// (Stage 89) how many times the closure did not bring a group's pressures within its tolerance (it then applies
 	// nothing that round): none is expected; the tests ask. Not state.
 	uint64_t closure_misses() const { return closure_misses_; }
@@ -676,6 +684,7 @@ private:
 	std::vector<char> faces_;
 	std::vector<double> stood_; // K, by cell: what each wall's gas stood at as the step began (0: none); no state
 	void pump_gases(); // (Stage 101) each pump's sweep of its a's gas into its b, its work the mains'
+	void burn_soot(); // (Stage 538) a hot wall's soot, off it into the gas its face meets (Edge::burnt)
 	void feed_flames(); // (Stage 514) each gas burner's gas, burned in its flame's zone as it comes
 	void overflow();
 	void settle();
@@ -793,7 +802,10 @@ private:
 	void take_reactions(std::vector<Reaction> reactions); // (Stage 362) the constructor's sorting, and retable()'s
 	void remap_rated(const std::vector<std::string> &was_rated, const std::vector<std::string> &was_fast); // (Stage 386)
 	std::vector<Reaction> reactions_; // with a rate law
+	std::vector<const rates::Law *> laws_; // (Stage 574) each one's law
 	std::vector<Reaction> equilibria_; // of the equilibrium law
+	std::vector<Reaction> burning_; // (Stage 538) nor with a rate: of one solid and gases to gases alone: its burning off (burn_soot)
+	std::vector<Reaction> sooting_; // (Stage 538) with no rate of their own, of gases alone to one solid: a flame's soot (feed_flames)
 	// (Stage 441) every pair of a condensed species and its own gas (Kinetics::walls), whatever its law: what a wall's face
 	// trades (deposit_on_walls)
 	std::vector<Reaction> walls_;
@@ -832,7 +844,9 @@ private:
 	std::vector<Exchanged> exchanged_; // the step's (Stage 50)
 	std::vector<Pumped> pumped_; // (Stage 101)
 	std::vector<Deposited> deposited_; // (Stage 425)
+	std::vector<std::pair<CellId, SpeciesId>> sooted_; // (Stage 538) the walls' cells a flame laid its soot in this step, and which solid: no rate reads it, so the guide does not (guide_after)
 	std::vector<Burned> burned_; // (Stage 514)
+	std::vector<BurntOff> burnt_off_; // (Stage 538)
 	std::vector<double> fed_; // (Stage 514) J each cell's feed left in it this step, released over it (conduct_heat); empty: none
 	std::vector<Crossed> crossed_; // the step's crossings (Stage 89)
 	std::vector<Slid> slid_; // and its interfaces' moves (Stage 95)
@@ -923,6 +937,11 @@ private:
 	// is. `dry_slot_`: each of its reactions' place among the flows' (the rated, then the equilibria)
 	mutable EquilibriumSolver dry_solver_;
 	std::vector<size_t> dry_rated_, dry_slot_;
+	// (Stage 563) the equilibria by which a solvent leaves as its own gas, for boiled_out; a cell at the range's edge whose
+	// solvent would boil and whose salt does not come out by itself gives both up together: what it takes, its extents each at
+	// its place among the flows. solved false: nothing to take
+	std::vector<size_t> boils_;
+	Settling boiled_out(CellId cell, const CellState &state) const;
 	uint64_t solved_ = 0, unsolved_ = 0;
 	mutable uint64_t reach_rounds_ = 0;
 	uint64_t equalized_ = 0, gaps_measured_ = 0;
