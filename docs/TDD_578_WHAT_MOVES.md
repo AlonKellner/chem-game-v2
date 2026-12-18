@@ -184,10 +184,15 @@ not alike: without the carry a bottle in vertical strips, with it one bottle.
 - After a move ends, on the GPU a hundredth or more of what it changed still shows an earlier frame sixteen frames on, in
   four of the six moves, with the carry and without; the CPU's frames are clean in three (§7).
 
-**The frame's cost.** The play's marks, a frame's median with the carry and without (`make pass-cost`, the same build,
-`LAB_NO_CARRY=1`): across 7.00 and 6.81 ms, before another 7.39 and 7.49, set down 6.67 and 6.55, close 3.89 and 4.39.
-Within the runs' noise: the carry is one dispatch over the moved bodies' part of the screen and four copies of it, and the
-frame traces what it traced before. The resample pass is 532 instructions longer (§6).
+**The frame's cost.** The play's marks on the GPU, a frame's mean over three turns about, with the carry and without
+(`make pass-cost PLAY=data/plays/carried.json`, the same build, `LAB_NO_CARRY=1`): across 7.05 and 7.08 ms, before another
+7.46 and 7.51, set down 6.71 and 6.73, close 5.36 and 5.45. Nothing: the carry is one dispatch over the moved bodies' part
+of the screen and four copies of it, and the frame traces what it traced before. (The marks after, the turned ones, run in
+two modes of 3.7 and 6.4 ms from turn to turn, with the carry and without: frames paired, Stage 449.) The resample pass is
+532 instructions longer (§6).
+
+**Settled pictures.** `make screenshots`: every shot as its record but the boiling flask's two (12 and 16 pixels visibly
+off of 44,461, 2 and 7 recorded), which are the same with the carry off (12 and 17): not this stage's.
 
 ## 6. Tests and gates
 
