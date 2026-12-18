@@ -113,6 +113,20 @@ the user approved them (2026-12-18):
 
 The sessions `demo` and `pressure` moved by digest alone, no reading. `extraction`'s record is new.
 
+## 6. Found by the branch's gate
+
+- Two simplifications said `"about": "data"`, which the format does not have (the trust page, the schema, the times and
+  shares pages refused the file): both are the model's now.
+- Liquid iodine's freezing and boiling are generated as every liquid's are (Stage 563's families): the family test counts 15
+  changes, not 13.
+- "titr" now finds eleven experiments (extraction titrates): the list's test holds ten rows of matches, not all of them.
+- A plume's fog: iodine's vapour, having a liquid now, became a plume's vapour, and a warm flask's plume made a mist of
+  liquid iodine as it cooled, its field's foot jumping from the tint's taper to the fog's full width (Stage 382's sweep of
+  the mouth's temperature, a step's share 0.07 against 0.03). A liquid whose solid melts above both the mouth and the room
+  is frozen all along the plume's mixing line, where what condenses is crystals, which the plume does not make: its vapour
+  is no plume vapour (`lab_views.cpp`), and iodine's plume is a tint as before. Water's (ice melts below every room) is
+  unchanged.
+
 ## Open
 
 - **Starch:** its amylopectin (some 78 % of potato starch; a red-violet complex, some twenty times less avid) is left out; it
