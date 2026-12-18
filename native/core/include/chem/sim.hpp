@@ -442,15 +442,9 @@ private:
 	// step begins, from the last step's flows (a save holds them). The heat solve takes the cell's capacity as
 	// C / (1 - share): a cell at a phase change keeps its temperature as heat comes.
 	std::vector<double> hides_;
-	// (Stage 576, GAME_SPEC §5) The heat each cell's fast equilibria took in the last step where no conducted heat fed it (a
-	// crucible's acetone evaporating into the air a suction draws through it), W (> 0: they took it): found with hides_,
-	// where it foretells nothing. The heat solve takes it over the step as a source (Stage 483's, of the other sign), and the
-	// guide counts what the step's took past it
-	std::vector<double> sinks_;
 	// (Stage 576) by gas species: the equilibrium that makes it of its own liquid (its two terms, its liquid's evaporation),
 	// its place in equilibria_; -1 for none
 	std::vector<int32_t> evaporates_;
-	std::vector<double> sunk_; // (Stage 576) J of each cell's sink the step's heat solve took (0: none; a network it does edge by edge)
 	void foretell_hidden();
 	// (Stage 178, GAME_SPEC §7) A rated reaction that stood at its balance as the step began (ice in a bath at its
 	// melting point) has nothing to do until the step's heat is in, and taken a step on, by the next react(), what
