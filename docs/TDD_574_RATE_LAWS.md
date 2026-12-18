@@ -112,4 +112,4 @@ keyed by its reactants) and `sim.cpp` ask the properties.
 | B2 | The caps sized in play, measured | moved to part 3 (§5) |
 | C | The tests over the list | done |
 | D | §4's checks, documents | done |
-| E | The user's look | |
+| E | The user's look | signed off (2026-12-18) |
