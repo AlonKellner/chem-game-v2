@@ -32,11 +32,16 @@ Texture of(const glass::Vessel &g, const std::vector<walls::Ring> &rings, const 
 		out.r_from = radius(out.from);
 		out.r_to = radius(out.to);
 		for (const print::Coat &c : coats) {
-			if (c.ring != k || !(c.cm3 > 0.0)) {
+			if (c.ring != k || !((kind == Kind::Film ? c.g : c.cm3) > 0.0)) {
 				continue;
 			}
 			const double area = std::max(c.outside ? r.outside_cm2 : r.inside_cm2, 1e-6);
-			if (kind == Kind::Drops) {
+			if (kind == Kind::Film) {
+				out.covered = film_depth(c.g / area * 1e4);
+				out.size = FILM_CM;
+				out.stop = 1.0 - chem::portable::exp(-FILM_ASLANT * out.covered);
+				out.mean_stop = 1.0 - chem::portable::exp(-out.covered);
+			} else if (kind == Kind::Drops) {
 				// (as print::deposit's drops were: their depth, the share covered, their mean radius, what one stops)
 				const double h = c.cm3 / area;
 				const double covered = t.eps * (1.0 - chem::portable::exp(-h / print::DEW_FILM_CM));
@@ -55,6 +60,10 @@ Texture of(const glass::Vessel &g, const std::vector<walls::Ring> &rings, const 
 		t.rings.push_back(out);
 	}
 	return t;
+}
+
+double film_depth(double g_m2) {
+	return std::clamp(SOOT_M2_G * g_m2, 0.0, FILM_DEPTH);
 }
 
 double frost_layer_cm(double g_m2) {
