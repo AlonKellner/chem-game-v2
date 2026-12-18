@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-17, Stage 567; a reaction nears its balance as it goes there)
+## 0.577.2 (2026-12-17, Stage 567; a reaction nears its balance as it goes there)
 
 - `docs/TDD_567_NEARING_A_BALANCE.md` (GAME_SPEC §7 "As it nears its balance"; T-LIQ).
   - A reaction's rate falls as its balance nears, in closed form over a step. It was asked the whole of its first rate and cut
