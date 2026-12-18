@@ -758,7 +758,13 @@ if(CHEM_BUILD_TESTS)
         # (Stage 288, GAME_SPEC §13.18, D31) and its tutorial played to its end by keys alone, at a person's pace
         add_test(NAME verify_keys.${chem_experiment_id} COMMAND "$<TARGET_FILE:chem_tool>" verify ${chem_experiment_id} --catalogue ../../data/experiments.json --modes keys)
         set_property(TEST verify_keys.${chem_experiment_id} APPEND PROPERTY LABELS "reads:data")
-        set_tests_properties(verify_keys.${chem_experiment_id} PROPERTIES TIMEOUT 900) # (a keys way that never ends: failed, not a runner held)
+        # (a keys way that never ends: failed, not a runner held) (Stage 579) the sanitizers' an hour: they run ten to thirty
+        # times the release tree (Stage 363), and hydrogen_volume's 78 s took 705 s alone on a runner, past 900 on a shard
+        if(CHEM_SANITIZE)
+            set_tests_properties(verify_keys.${chem_experiment_id} PROPERTIES TIMEOUT 3600)
+        else()
+            set_tests_properties(verify_keys.${chem_experiment_id} PROPERTIES TIMEOUT 900)
+        endif()
     endforeach()
     # the demo, played through the C API with every invariant on every step,
     # reproduces its golden record digest for digest (GAME_SPEC §18: D4)
