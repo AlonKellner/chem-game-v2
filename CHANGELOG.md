@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-18, Stage 578; what moves is shown where it is)
+## 0.578.0 (2026-12-18, Stage 578; what moves is shown where it is)
 
 - `docs/TDD_578_WHAT_MOVES.md` (GAME_SPEC §12.3 "What moves is shown where it is", §18 `O50`; R-SMOOTH-1). The lab is as
   it was: every digest, record and session.
