@@ -13,7 +13,7 @@
     own colour), so firmly that the last trace shows; its blue fades as it warms. Measured: how firmly at 1 to 20 C, its heat,
     its colour.
   - **Fixed: "all of it" on the pour slider,** clicked at its very end, poured a pixel's share short of all; a recorded play's
-    click there missed the slider, and poured 50 mL by hand from a vessel holding more.
+    click there missed the slider, and poured 50 mL by hand from a vessel holding more. The arrow keys now reach all of it too.
   - **Changed: iodine's vapour with no crystals to grow on** no longer stays at any strength. Over its liquid's vapour pressure it
     condenses, as every vapour does, to a mist of liquid iodine that freezes in time.
   - **Fixed: water condensing into a dry vessel** (dew into an oil) could hold nothing dissolved until the next step: its balance

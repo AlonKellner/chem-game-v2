@@ -91,7 +91,9 @@ run off into beaker B again. 25 mL of each beaker titrated with 0.00200 M thiosu
   what the flask held, so the titration reads the iodine to a drop.
 - **A slider's end** (found on the way): a play's `panel:slider@1` named one pixel past the pour slider's track, so its click did
   nothing and a pour of "all of it" from more than 50 mL poured the panel's opening 50 mL by hand (beaker B's 100 mL into the third
-  funnel). The track's last pixel is now all of it, and `slider@1` names it (`test_ui.cpp`). Calorimetry's and specific heat's
+  funnel). The track's last pixel is now all of it, and `slider@1` names it (`test_ui.cpp`). The keys' last stop pressed the same
+  pixel past it, so the keys never reached all of it either (extraction by keys stopped at the third funnel); it presses the last
+  pixel now (`ui_a11y.cpp`, a second case in `test_ui.cpp`). Calorimetry's and specific heat's
   plays now pour their cylinders once, not 50 mL and then the rest; the hand's next pours take other rolls of the seed, so their
   records move (the records' table).
 
