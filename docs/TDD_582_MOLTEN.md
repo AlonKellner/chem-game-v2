@@ -18,11 +18,10 @@ burner's reach. They waited on a table's eight liquids (`docs/TDD_532_PHASE_SIBL
    liquid's solid: its enthalpy and entropy from those, so it melts exactly there; its freezing and melting by the
    family's law. A listed liquid overrides it.
 2. **Each molten liquid a liquid of its own** (`data/liquids.json`): its density, viscosity, heat transport (convection
-   and conduction), compressibility and surface tension by temperature, measured. Iodine, lead, zinc, magnesium,
-   aluminium.
+   and conduction), compressibility and surface tension by temperature, measured. Iodine, lead, zinc, aluminium.
 3. **Its look:** a molten metal as mercury is seen (a liquid metal, its own reflectance); molten iodine dark, by its
    own absorption.
-4. **The cost:** the built-in table goes from 6 liquid groups to 11, past the 8 held in place (Stage 575). The in-place
+4. **The cost:** the built-in table goes from 6 liquid groups to 10, past the 8 held in place (Stage 575). The in-place
    count goes to 12, and what that costs is measured.
 
 **Out:**
@@ -32,6 +31,7 @@ burner's reach. They waited on a table's eight liquids (`docs/TDD_532_PHASE_SIBL
 | Molten salts | Ions with no solvent: another model |
 | Other metals (tin, copper, iron) | Not in the table as solids yet |
 | A metal's vapour | Its boiling point is past a bench's reach (zinc 907 °C is the nearest) |
+| Molten magnesium | `magnesium_oxide`'s ribbon goes from 600 °C to 2,808 °C in its flare: molten, it would stop burning, since its reactions (`magnesium_oxidation`, `magnesium_nitridation`) name the solid. It waits for a liquid that takes its solid's surface reactions, a general law of its own (Open) |
 
 ## 3. Data (each row in `docs/DATA_SOURCES.md` and `data/sources.json`, a gate test at its source's conditions)
 
@@ -40,7 +40,6 @@ burner's reach. They waited on a table's eight liquids (`docs/TDD_532_PHASE_SIBL
 | iodine | | | | | |
 | lead | | | | | |
 | zinc | | | | | |
-| magnesium | | | | | |
 | aluminium | | | | | |
 
 ## 4. Tests
@@ -55,6 +54,9 @@ burner's reach. They waited on a table's eight liquids (`docs/TDD_532_PHASE_SIBL
 
 ## Open
 
+- **A liquid takes its solid's surface reactions** (molten magnesium waits for it): a reaction listed with a solid
+  holds for its molten sibling too, its surface the liquid's own. Proposed as a stage of its own.
+
 - **Walking only the liquid groups a cell holds.** What is kept by liquid is walked whole, a loop of the in-place
   count: its cost grows with the table's groups, not a cell's. Measured on today's 6 groups before the rows went in
   (instructions, `chem_tool pace`, against Stage 575's build):
@@ -65,7 +67,7 @@ burner's reach. They waited on a table's eight liquids (`docs/TDD_532_PHASE_SIBL
   | 16, each record set only where its group holds any | +0.01 % | +0.17 % | +2.7 % |
   | 12, so | −0.05 % | +0.05 % | +1.4 % |
 
-  12 holds the 11 groups with room for one. A walk of the groups present (as `SparseCounts` walks species) is a
+  12 holds the 10 groups with room for two. A walk of the groups present (as `SparseCounts` walks species) is a
   change of its own.
 
 ## 6. Phases
