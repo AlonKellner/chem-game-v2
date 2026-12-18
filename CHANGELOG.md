@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-18, Stage 577; findings: a coat that takes up what it grew together, dropped)
+## 0.577.0 (2026-12-18, Stage 577; findings: a coat that takes up what it grew together, dropped)
 
 - `docs/TDD_577_COAT_TAKEN_TOGETHER.md` (GAME_SPEC §12.3; R-GPU-5, T-GPU-5). Nothing in the game changes.
   - **Built, timed, dropped.** A vessel's dew taking up what all its rings grew at most every quarter second (the user's
