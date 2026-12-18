@@ -1211,6 +1211,7 @@ struct Ui::Impl {
 	};
 	std::map<std::string, Nearness> nearness; // by the item: one in hand, or on its way from it
 	float behind_hand(int index) const; // how far behind the hand's layer's plane it is, pixels
+	Rect seen(int index) const; // (Stage 557) where it is drawn now: `drawn`, risen with its tripod, and on its way from the hand
 	void lands(); // what is in hand is about to be let go
 	// what of an item is drawn off the layout's whole pixel (a glass vessel's axis stands on one) while it is in hand or
 	// lands: from there as it is taken up, and there again as it comes to stand

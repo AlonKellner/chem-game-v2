@@ -12,6 +12,7 @@ tilted, and the pour from the panel. The user, 2026-12-17: "proceed with your re
 | A vessel put back while it pours is upright at once | The same |
 | A cuvette let go over a spectrophotometer, a flask over a balance: behind its case at once (`beer`, `dumas`, `battery` and others; found by this stage's first walk) | In the hand it is a layer nearer the eye; let go, it was on the bench's layer, behind what it was still over |
 | A stopper hangs where its flask stood while the flask is carried, and is on it again as that is put down (`dumas`) | What stands on a vessel was placed by where the vessel stands, not by where it is drawn |
+| A meter's lead ends where a carried beaker's rod stood, and is on the rod at once as the beaker lands (`galvanic_cell`, 131.6); a beaker's dew is where the beaker stands while it glides (`ammine`, `dumas`) | What is drawn from a vessel (a lead's end, a pour's stream, a coat, a hose) took where the vessel stands, not where it is seen |
 
 Not so, though Stage 547 said it: that the panel's pour itself is instant. Since Stage 527 it runs beside the frames and
 its level is seen to rise. The walk (Stage 526) has no thread, so for it the whole pour is one frame: those rows stay.
@@ -30,7 +31,8 @@ its level is seen to rise. The walk (Stage 526) has no thread, so for it the who
   bench's has not. Kept on the hand's layer until it stood, a vessel lost that at every put-down (the second walk: 59 rows
   new or worse, 22 of them main's own). Higher than half its width was not tried.
 - **What is taken up comes nearer gradually** (`Nearness`): its body's depth, from the bench's plane to the hand's.
-- **What stands on, in or over a vessel is drawn with it**, in the hand and as it lands.
+- **What stands on, in or over a vessel is drawn with it**, in the hand and as it lands; and what is drawn from a vessel
+  (a meter's lead, a pour's stream, a coat of dew or steam, a hose) goes from where the vessel is seen, on its layer.
 - **A turn on its way needs nothing of the lab**: the scene lays a vessel's liquid for the turn its body is drawn at.
 
 Whoever draws to no display (a script, a test, the walk) has the pour done in its press, as before.
@@ -51,7 +53,10 @@ Whoever draws to no display (a script, a test, the walk) has the pour done in it
 3. A solid tipped from the panel is in the other vessel at once.
 4. A flame takes a sample's colour at once.
 5. A flask taken off a balance has its pan in its foot at once (`dumas` step 3: by 55 on the eye metric, 78 before).
-6. A flame takes a thing carried across it for a floor over it, and is flat under it at once (`mixtures`; on main since
+6. A thermometer taken up out of a beaker is in front of the beaker's glass and water at once (`thermometer` step 3: by
+   15.9, one tile; main's walk has it by 13.9 as "the screen's own": the walk names it by its own item now). A thing
+   taken from a vessel would stay of the vessel's complex until it is clear of its mouth.
+7. A flame takes a thing carried across it for a floor over it, and is flat under it at once (`mixtures`; on main since
    Stage 320, seen more by the burners of Stages 514 to 535).
 
 ## 5. Phases

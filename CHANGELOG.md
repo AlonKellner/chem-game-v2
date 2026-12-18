@@ -11,6 +11,8 @@
   - **A vessel taken up comes nearer to the eye over 0.15 s**, and goes back so. Its foot had the bench's edge in it at once.
   - **What stands on a vessel goes with it** in the hand: a stopper stayed in the air where its flask had stood, and was
     on it again as the flask was put down.
+  - **A meter's lead, a pour's stream and a coat of dew go with their vessel** as it is carried and lands: a lead's end
+    was where a carried beaker's rod had stood, and a beaker's dew where the beaker stood while it glided home.
 
 ## 0.566.1 (2026-12-13, Stage 441; every vapour condenses on a cold wall)
 
