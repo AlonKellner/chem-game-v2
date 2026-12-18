@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## 0.574.2 (2026-12-18, Stage 570; a vessel's rings kept, not cut every frame)
+
+- `docs/TDD_570_RINGS_KEPT.md` (GAME_SPEC §19; R-GPU-5, T-GPU-5). Nothing in the game changes, to the bit.
+  - **Half of a boiling mixture's frame on the processor gone.** Since Stage 441 each vessel's dew, drawn every frame,
+    cut the vessel's wall into rings from its shape again: 43 % of the frame's time on the processor while Boiling
+    points of mixtures boils. A shape's rings are now cut once and kept (`walls::rings_kept`): composing a frame 5.4 ms
+    to 2.8, as it was before 441, and the frames whose processor's part is over 8.33 ms 590 to 240 of 4,350.
+  - **Found, not mended: the GPU's half.** Mixtures still misses some 30 % of a 120 Hz display's refreshes while it
+    boils. Its dew grows, a ring at a time, and each change traces again what looks through it, through the tubes'
+    bath (the passes 17.5 ms a frame against 7.4 with the rings standing). The next stage's (TDD 570 §5).
+
 ## 0.574.1 (2026-12-17, Stage 571; oil and water, and mercury, cost less)
 
 - `docs/TDD_571_KEPT_FLASHES.md` (GAME_SPEC §6, §10). The lab is as it was: every digest, record and session.

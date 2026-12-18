@@ -448,3 +448,24 @@ TEST_CASE("walls: a warm tube cooling in ice water goes on alike in a room a bil
 	MESSAGE("the most any ring of the tube parted in 300 s: " << most << " K");
 	CHECK(most < 1e-6);
 }
+
+TEST_CASE("walls: a shape's rings are cut once and kept, the same as cut again, for every shape (Stage 570)") {
+	// what draws a vessel every frame reads its rings kept (its coat, its deposit): cutting them was half a boiling
+	// mixture's frame on the processor (TDD_570)
+	for (const auto &[kind, ml] : { std::pair{ "beaker", 250.0 }, std::pair{ "test_tube", 18.0 } }) {
+		const lab::glass::Vessel *g = lab::glass::find(kind, ml);
+		REQUIRE(g != nullptr);
+		const std::vector<lab::walls::Ring> cut = lab::walls::rings_of(*g);
+		const std::vector<lab::walls::Ring> &kept = lab::walls::rings_kept(*g);
+		CHECK(&kept == &lab::walls::rings_kept(*g));
+		REQUIRE(kept.size() == cut.size());
+		for (size_t k = 0; k < cut.size(); ++k) {
+			CHECK(kept[k].from == cut[k].from);
+			CHECK(kept[k].to == cut[k].to);
+			CHECK(kept[k].glass_cm3 == cut[k].glass_cm3);
+			CHECK(kept[k].inside_cm2 == cut[k].inside_cm2);
+			CHECK(kept[k].outside_cm2 == cut[k].outside_cm2);
+			CHECK(kept[k].radius == cut[k].radius);
+		}
+	}
+}

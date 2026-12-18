@@ -767,13 +767,13 @@ auto Ui::Impl::compose() -> void {
 							}
 							const chem::SpeciesId id = lab_table().find(species);
 							const double index = id.index >= 0 ? lab_table().media().refractive_index(id)[589 - 380] : 1.333;
-							const coat::Texture t = coat::of(*g, walls::rings_of(*g), coats, liquid ? coat::Kind::Drops : coat::Kind::Crystals,
+							const coat::Texture t = coat::of(*g, walls::rings_kept(*g), coats, liquid ? coat::Kind::Drops : coat::Kind::Crystals,
 									static_cast<uint32_t>(print::seed_of(v.id) ^ (print::seed_of(v.id) >> 32)), above, index, 0.0);
 							box = placed_coat(coat, t, g->height, above);
 						} else {
 							coat.over.clear();
 							coat.coat.clear();
-							box = place_print(coat, print::deposit(*g, walls::rings_of(*g), coats, print::seed_of(v.id)), static_cast<double>(r.h) / g->height);
+							box = place_print(coat, print::deposit(*g, walls::rings_kept(*g), coats, print::seed_of(v.id)), static_cast<double>(r.h) / g->height);
 						}
 						if (!coat.strokes.empty() || !coat.coat.empty()) {
 							const size_t k = thing(who, interned(named), OpticsBody::Print, box, 0.0f, ink, nullptr, in_hand);
