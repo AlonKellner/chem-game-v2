@@ -312,6 +312,7 @@ auto Ui::Impl::inspector_layout() const -> std::vector<InspectWidget> {
 		};
 		// (Stage 362) an area's preset leaves the model's knobs to the bench: all its own off is all off
 		preset_rows("inspect:bench:preset:", y, [&](const std::string &k) { return (area != nullptr && knobs::is_model(k)) || off_in(k); });
+		const float pitch = knob_pitch(y);
 		for (const knobs::Def &d : knobs::catalogue()) {
 			if (!knob_shown(d)) {
 				continue;
@@ -320,7 +321,7 @@ auto Ui::Impl::inspector_layout() const -> std::vector<InspectWidget> {
 			const bool its = area == nullptr || knob_in(*area, d.id).is_boolean();
 			text_at(x + 16, y + 22, d.label, INK, 15);
 			pressable("inspect:bench:knob:" + d.id, Rect{ x + 330, y, 174, 32 }, std::string(on ? "on" : "off: ideal") + (its ? "" : " (bench)"), !on);
-			y += 38;
+			y += pitch;
 		}
 		return out;
 	}
@@ -360,6 +361,7 @@ auto Ui::Impl::inspector_layout() const -> std::vector<InspectWidget> {
 		if (knob_group == knobs::GROUP_IDS[4]) { // (Stage 362) the model's: the bench's alone
 			text_at(x + 16, y + 22, "the model's knobs are the whole bench's: set them on the bench", DIM, 14);
 		}
+		const float pitch = knob_pitch(y);
 		for (const knobs::Def &d : knobs::catalogue()) {
 			if (!knob_shown(d) || knobs::is_model(d)) {
 				continue;
@@ -369,7 +371,7 @@ auto Ui::Impl::inspector_layout() const -> std::vector<InspectWidget> {
 			const std::string shown = own.is_boolean() ? (own.get<bool>() ? "on (its own)" : "off: ideal (its own)") : bench_on ? "as the bench: on" : "as the bench: off";
 			text_at(x + 16, y + 22, d.label, INK, 15);
 			pressable("inspect:knob:" + d.id, Rect{ x + 290, y, 214, 32 }, shown, own.is_boolean());
-			y += 38;
+			y += pitch;
 		}
 		return out;
 	}

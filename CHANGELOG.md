@@ -1,5 +1,21 @@
 # GAME_SPEC version history
 
+## 0.569.2 (2026-12-16, Stage 538; soot on what a flame touches)
+
+- `docs/TDD_538_SOOT_ON_GLASS.md` (T-BURN-7, R-BURN-3 in part; GAME_SPEC §11 "Soot", H13). A yellow flame left the glass
+  over it clean.
+  - **It blackens it**: soot is drawn to the colder glass as the flame's heat is, made of the gas's own carbon, and it
+    weighs on a balance. Open the collar until the flame is blue and none comes.
+  - **It is seen**: a dark film on the glass, darkest low down and fading up the side, as dark as soot was measured to be.
+  - **It burns off**: glass or porcelain over some 500 C loses it to the room's air as carbon dioxide, in hours; at 600 C in
+    minutes. A beaker of water keeps it.
+  - The knob H13 turns it off. A burner whose air goes with its gas burns yellow turned low, and lays soot there too.
+  - **The demo's low flame is blue**: its tutorial asks for the burner's air collar open as well as its valve turned to a
+    fifth, so its flask stays clean and its copper sulfate blue. It warms a little faster, and its readings moved with that
+    (approved by the user).
+  - `make screenshots` waits for the demo's tutorial's own check (under 0.1 g of its oxide), not a microgram: since Stage 441
+    that took nine hours of the lab's, and the script gave up.
+
 ## 0.569.1 (2026-12-17, Stage 568; a close view of what freezes)
 
 - `docs/TDD_568_WHERE_THE_ICE_FORMS.md` (GAME_SPEC §12.3, §18 O43, O48; T-REN-ZOOM-15, R-GPU-5). The lab is as it was: every digest,
