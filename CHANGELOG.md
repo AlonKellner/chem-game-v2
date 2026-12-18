@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## 0.577.3 (2026-12-18, Stage 575; a table as large as its chemistry)
+
+- `docs/TDD_575_CAPS_IN_PLAY.md` (T-FND-6 part 3, R-PACK-3; GAME_SPEC §10 "As many as a table has"). **The lab is as it was**:
+  every digest, record and session.
+  - **A table may hold as many dissolved particles (to 65,535) and liquids as it names.** It was refused past 128 particles
+    and 8 liquids. The general laws and packs will pass both.
+  - What the kernel keeps of each (a cell's particles, a mixture's activities and volumes, each liquid's share) is as long
+    as the table's lists: 128 and 8 held in place, as before, more on the heap.
+  - A table four times the size, each copy with its own particles and liquids, is a test: its first copy goes as the
+    table does, to the bit, and a copy's salt dissolves in a copy's liquids, every invariant held.
+  - The cost: within 1 % of the instructions on ten of twelve plays measured; the iodine clock 1.2 % and the emulsion
+    1.9 % more (TDD §4).
+
 ## 0.577.2 (2026-12-17, Stage 567; a reaction nears its balance as it goes there)
 
 - `docs/TDD_567_NEARING_A_BALANCE.md` (GAME_SPEC §7 "As it nears its balance"; T-LIQ).

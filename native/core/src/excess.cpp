@@ -41,7 +41,7 @@ bool has_mixing_volume(const SpeciesTable &table, bool electrolyte) {
 }
 
 MixingVolume mixing_volume(const SpeciesTable &table, const Mix &mix, bool electrolyte) {
-	MixingVolume out;
+	MixingVolume out(table); // (Stage 575: as many as its table has)
 	for (const Model *m : models()) {
 		if (m->has_volume(table, electrolyte)) {
 			m->volume(table, mix, electrolyte, out);
