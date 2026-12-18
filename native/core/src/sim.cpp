@@ -3718,6 +3718,18 @@ bool Simulation::project(CellId cell) {
 				}
 				return kinds > 1 && all < 1e6;
 			};
+			// (Stage 572) whether the cell holds a liquid that dissolves: a solve plans what can be there from what is, so
+			// one that makes the first of it (dew into an oil) leaves what it dissolves dormant, and is solved again
+			const auto wet = [&table](const CellState &c) {
+				for (size_t s2 = c.amount.first(); s2 < c.amount.size(); s2 = c.amount.after(s2)) {
+					const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s2) });
+					if (d.phase == Phase::Liquid && d.dissolves && !d.wall) {
+						return true;
+					}
+				}
+				return false;
+			};
+			bool was_wet = wet(state);
 			for (int pass = 0; pass < DRY_PASSES; ++pass) {
 				std::optional<CellState> met_at; // the cell as this pass met it, where a dry solve may follow
 				if (!dry_rated_.empty()) {
@@ -3733,6 +3745,12 @@ bool Simulation::project(CellId cell) {
 				const bool took = settling.moved && take(settling, nullptr);
 				moved = moved || took;
 				speck = speck_of(settling.solve.quanta);
+				if (!was_wet && wet(state)) {
+					was_wet = true;
+					if (pass + 1 < DRY_PASSES) {
+						continue; // (its first dissolving liquid made: solved again, what it holds awake)
+					}
+				}
 				if (pass + 1 == DRY_PASSES) {
 					break; // (the step's settling ends with a solve: the next step's takes the film on)
 				}
