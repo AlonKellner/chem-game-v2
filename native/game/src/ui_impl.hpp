@@ -1230,6 +1230,7 @@ struct Ui::Impl {
 	};
 	std::map<std::string, Nearness> nearness; // by the item: one in hand, or on its way from it
 	float behind_hand(int index) const; // how far behind the hand's layer's plane it is, pixels
+	bool in_front(int index) const; // (Stage 557) on the hand's layer: in hand, or on its way from it
 	Rect seen(int index) const; // (Stage 557) where it is drawn now: `drawn`, risen with its tripod, and on its way from the hand
 	void lands(); // what is in hand is about to be let go
 	// what of an item is drawn off the layout's whole pixel (a glass vessel's axis stands on one) while it is in hand or
@@ -1951,6 +1952,11 @@ struct Ui::Impl {
 	float glass_px_per_cm() const { return GLASS_PX_PER_CM * px_scale(); }
 	Rect square_rect(int col, int row) const { return Rect{ BENCH.x + static_cast<float>(col) * square(), BENCH.y + static_cast<float>(row) * square(), square(), square() }; }
 	// an item's footprint on the bench
+	// (Stage 557) whether an instrument under a vessel stands on its own squares, the vessel's foot over them (set on it); one
+	// set under a vessel stands where the vessel does
+	static bool on_own_squares(const ItemView &instrument, const ItemView &vessel) {
+		return instrument.col >= 0 && vessel.col >= instrument.col && vessel.col + vessel.w <= instrument.col + instrument.w && vessel.row + vessel.h == instrument.row + instrument.h;
+	}
 	Rect foot(const ItemView &v) const { return Rect{ BENCH.x + static_cast<float>(v.col) * square(), BENCH.y + static_cast<float>(v.row) * square(), static_cast<float>(v.w) * square(), static_cast<float>(v.h) * square() }; }
 	// a vessel's foot above its footprint's floor: the floor's plate, a square at half scale (Stage 265: the user's,
 	// "one grid square above" the bench's bottom; 34 before); with a burner under it, 40 + 94

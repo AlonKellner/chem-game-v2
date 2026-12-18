@@ -166,7 +166,8 @@ auto Ui::Impl::rect(int index) const -> Rect {
 	if (v.place == "under" && v.under >= 0) {
 		const Rect vessel = rect(v.under);
 		if (stand_kind(v.kind) != nullptr) { // the vessel stands on its pan (Stage 50), in its well (Stage 55; Stage 185: its lab entry's `under`)
-			return Rect{ vessel.cx() - w / 2, vessel.y + vessel.h, w, h };
+			const float middle = on_own_squares(v, view.items[static_cast<size_t>(v.under)]) ? foot(v).cx() : vessel.cx(); // (Stage 557, the user: on its own squares; the vessel at its middle)
+			return Rect{ middle - w / 2, vessel.y + vessel.h, w, h };
 		}
 		return Rect{ vessel.cx() - w / 2, vessel.y + vessel.h + 64 * px_scale(), w, h };
 	}
@@ -181,9 +182,16 @@ auto Ui::Impl::rect(int index) const -> Rect {
 		const Rect f = foot(v);
 		return Rect{ f.x + 3, f.y + 3, f.w - 6, f.h - 6 }; // a part fills its square
 	}
-	// on the bench: standing on its footprint's floor, raised when a burner is under it
+	// on the bench: standing on its footprint's floor, raised when a burner is under it; (Stage 557, the user) on a balance
+	// or in a spectrophotometer, at its middle: the larger is not moved to the smaller (the lab sets it by whole squares)
 	const Rect c = foot(v);
-	return Rect{ c.cx() - w / 2, c.y + c.h - stand_px(lift_of(index)) - h, w, h };
+	float middle = c.cx();
+	for (const ItemView &other : view.items) {
+		if (stand_kind(other.kind) != nullptr && other.place == "under" && other.under == index && on_own_squares(other, v)) {
+			middle = foot(other).cx();
+		}
+	}
+	return Rect{ middle - w / 2, c.y + c.h - stand_px(lift_of(index)) - h, w, h };
 }
 
 auto Ui::Impl::lift_of(int index) const -> float {
