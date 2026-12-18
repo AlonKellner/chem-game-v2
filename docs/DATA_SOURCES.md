@@ -872,6 +872,13 @@ Chosen for the game (`native/game/src/lab.cpp`; GAME_SPEC §11): the stirrer's w
 order of a 3 cm stir bar at 600 turns a minute, `Np ρ N³ d⁵` with a power number near 1: 0.02 W);
 how long a liquid left alone keeps turning, 1.5 s.
 
+### What the turning carries slows it (Stage 573)
+
+| What | Value | Source | Held by |
+|---|---|---|---|
+| A dense suspension's relative shear viscosity, grains too large to diffuse (non-Brownian), in the viscous regime | `η_s(φ) = μ(J) / J` at `J = (φm / φ − 1)²`, from `μ(J) = μ1 + (μ2 − μ1) / (1 + J0 / J) + J + (5/2) φm √J` and `φ(J) = φm / (1 + √J)`; μ1 = 0.32, μ2 = 0.7, J0 = 0.005, φm = 0.585 (`contents::suspension_viscosity`) | F. Boyer, É. Guazzelli and O. Pouliquen, 2011, "Unifying suspension and granular rheology", *Phys. Rev. Lett.* 107, 188301: pressure-imposed shear of spheres in a viscous liquid, J from 10⁻⁶ to 10⁻¹. The paper itself refused an automated read (APS, HAL); the law and the constants are as C. Rettinger, S. Eibl, U. Rüde and B. Vowinckel restate them, "Rheology of mobile sediment beds in laminar shear flow: effects of creep and polydispersity", arXiv:2103.04103v2 (2021), eqs. 4.1 and 4.2 and Table 3, Boyer et al.'s row (read 2026-12-18). The divergence near 0.59 for frictional grains (0.64 frictionless) as Y. Forterre and O. Pouliquen give it, *C. R. Physique* 19, 271–284 (2018), §2.1.2 and §3. Confidence: the fit holds its data within its scatter, some 10%; ice and salt grains are rougher and less round than its spheres (Rettinger et al.'s Table 3: φm 0.565 to 0.589 across the studies it lists), so φm is good to some 0.02, which near jamming moves η_s by a factor of a few | `suspension: Boyer, Guazzelli and Pouliquen's law at its own conditions ...` (`native/tests/game/test_contents.cpp`): the viscosity against `μ(J)/J` along J from 10⁻⁶ to 10⁻¹, Einstein's slope dilute, its divergence at φm |
+| How the turning's spin-down follows the suspension's viscosity | `τ_s = τ / η_s(φ)` | Chosen for the game: the laminar spin-down's scaling (a time over the viscosity), not the turbulent Ekman layer's (over its square root); a slurry turned by a stirrer is slow and viscous. A clear liquid's `τ` (1.5 s, above) is unchanged | the same, and `stirring: a slurry turns less ...` |
+
 ## Stirring a layered column: the mixing efficiency (Stage 49)
 
 | What | Value | Source | Held by |

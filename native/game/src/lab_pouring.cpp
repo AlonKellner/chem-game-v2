@@ -1606,6 +1606,16 @@ auto Lab::Impl::set_stirring() -> void {
 		}
 		const bool working = x.stirs.index >= 0 && world().edges()[static_cast<size_t>(x.stirs.index)].power != 0.0;
 		double gives = 0.0; // W: what the turning dissipates (and a stream landing in it)
+		// (Stage 573, GAME_SPEC §11 "What the turning carries slows it") what it holds up turns with its liquid, a suspension
+		// more viscous than its liquid that spins down the sooner: over SWIRL_SECONDS / eta_s(phi), phi the held-up solids'
+		// share of what turns (as the last step held them up), and what floats on it, lying in its cream, which its surface
+		// carries round. A clear liquid's is SWIRL_SECONDS itself; jammed (phi from phi_m) none turns, and the stirrer's work
+		// is dissipated as it is done
+		const double held_up = (x.suspended > 0.0 ? x.suspended * solid_m3(x) : 0.0) + std::max(x.rise.lying_m3, 0.0), turns = liquid_m3(x) + held_up;
+		const double viscous = held_up > 0.0 && turns > 0.0 ? contents::suspension_viscosity(held_up / turns) : 1.0;
+		const bool jammed = !(viscous <= 1e300); // (from phi_m: infinite)
+		const double spins = jammed ? 0.0 : SWIRL_SECONDS / viscous;
+		const double keeps_it = jammed ? 0.0 : viscous == 1.0 ? keeps : chem::portable::exp(-sim->step_seconds() / spins);
 		// (Stage 560, GAME_SPEC §13 Shaken by hand) a hand's shake, its work along the stirrer's edge: over once it is opened or
 		// taken to pour
 		if (x.shaken > 0.0 && (x.retired || x.pours_into >= 0 || !shut(x))) {
@@ -1644,22 +1654,23 @@ auto Lab::Impl::set_stirring() -> void {
 				// (Stage 213) the swirl goes toward what the turning holds it at exponentially over the step: what the step
 				// dissipates is its mean over the step, not its end's (a cup's ice melted by a stirrer spinning up took the
 				// end's pace for the whole of a long step, and led short steps' by a quarter)
-				const double toward = turning ? STIR_WATTS * SWIRL_SECONDS : 0.0, span = sim->step_seconds() / SWIRL_SECONDS;
-				const double mean = std::min(toward + (x.swirl - toward) * (span > 0.0 ? (1.0 - keeps) / span : 1.0), x.swirl_most);
-				x.swirl = std::min(x.swirl * keeps + toward * (1.0 - keeps), x.swirl_most);
+				const double toward = turning ? STIR_WATTS * spins : 0.0, span = jammed ? 0.0 : sim->step_seconds() / spins;
+				const double mean = std::min(toward + (x.swirl - toward) * (span > 0.0 ? (1.0 - keeps_it) / span : 1.0), x.swirl_most);
+				x.swirl = std::min(x.swirl * keeps_it + toward * (1.0 - keeps_it), x.swirl_most);
 				if (x.swirl < 1e-9) {
 					x.swirl = 0.0;
 				}
 				// what the turning dissipates, which mixes a layered column as far as it pays (§6, Stage 49), its
-				// suspension's solids too (Stage 316: what lifts them)
-				world().set_stirring(x.cell, (x.swirl > 0.0 ? mean / SWIRL_SECONDS : 0.0) + shakes);
-				gives = x.swirl / SWIRL_SECONDS + shakes;
+				// suspension's solids too (Stage 316: what lifts them); jammed, the stirrer's work as it is done
+				const double dissipates = jammed ? (turning ? STIR_WATTS : 0.0) : x.swirl > 0.0 ? mean / spins : 0.0;
+				world().set_stirring(x.cell, dissipates + shakes);
+				gives = (jammed ? dissipates : x.swirl / spins) + shakes;
 			}
 		}
 		// (Stage 316) and what a stream that landed in it left turning, given up as the swirl is (its flocs' shear)
 		if (x.jet_j > 0.0) {
-			gives += x.jet_j * (1.0 - keeps) / sim->step_seconds();
-			x.jet_j = x.jet_j * keeps > 1e-12 ? x.jet_j * keeps : 0.0;
+			gives += x.jet_j * (1.0 - keeps_it) / sim->step_seconds();
+			x.jet_j = x.jet_j * keeps_it > 1e-12 ? x.jet_j * keeps_it : 0.0;
 		}
 		// (Stage 316) its zones: settled where it holds a solid in a liquid; in a clear liquid, none lies; dry or empty, what
 		// it holds lies (most vessels, most steps: nothing to do)
@@ -1671,7 +1682,7 @@ auto Lab::Impl::set_stirring() -> void {
 		const bool set_out = x.lying_m3 < 0.0; // (as a bench sets them out, or dry: all of it lies)
 		double held_m3 = 0.0; // (Stage 485: of its sinking solids)
 		if (solid && liquid) {
-			held_m3 = settle(x, gives, keeps);
+			held_m3 = settle(x, gives, keeps_it);
 		} else if (liquid ? x.lying_m3 != 0.0 || x.cloud_m3 > 0.0 || x.floc_m > 0.0 : x.lying_m3 >= 0.0 || x.cloud_m3 > 0.0) {
 			x.lying_m3 = liquid ? 0.0 : -1.0;
 			x.cloud_m3 = x.bed_share = x.suspended = 0.0;
