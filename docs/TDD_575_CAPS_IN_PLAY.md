@@ -40,8 +40,9 @@ table has: today's sizes in place, so today's table does exactly what it did, an
 | Check | Passes when | Found |
 |---|---|---|
 | `make sessions-check` | every digest the same | the same, digest for digest (ec90856cc) |
-| Every experiment's strict run on the runners | every digest the same | PENDING_VERIFY |
-| `chem_tests` under the sanitizers | pass | PENDING_ASAN |
+| Every experiment's strict run on the runners | every digest the same | the same, digest for digest, all 90 with a tutorial; the 12 without open (df7ff6f10, before main's merge; runs 50367246259, 50378081331) |
+| `chem_tests` under the sanitizers | pass | 761 entries pass on Linux (ebd813e6f, run 50372622777; `Sized`'s bounds checked there). Its first run found the asserts' build compares a cell's kept particles with `==`: `Sized` compares as a `std::array` did |
+| CI's commit gate, on the merge with main | pass | passed (ebd813e6f, run 50372668653) |
 | The instructions a play retires, against main's (`chem_tool pace ID --no-samples`, main's build at 466ede7da) | within 1 % | ten of twelve; the iodine clock +1.15 %, the emulsion +1.89 % (§4); every play's state, steps and ticks the same |
 
 ## 4. Found
@@ -109,5 +110,5 @@ steps (`native/tests/game/test_padded.cpp`).
 | B | `Sized`; the particles' arrays | done |
 | C | The liquids' arrays; the refusals gone | done |
 | D | The padded table's own particles and liquids; the tests | done |
-| E | §3's checks, the cost (§4), documents | PENDING_E |
+| E | §3's checks, the cost (§4), documents | done |
 | F | The user's look | |
