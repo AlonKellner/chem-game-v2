@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-18, Stage 575; a table as large as its chemistry)
+## 0.577.3 (2026-12-18, Stage 575; a table as large as its chemistry)
 
 - `docs/TDD_575_CAPS_IN_PLAY.md` (T-FND-6 part 3, R-PACK-3; GAME_SPEC §10 "As many as a table has"). **The lab is as it was**:
   every digest, record and session.
