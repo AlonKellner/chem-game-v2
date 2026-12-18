@@ -81,8 +81,12 @@ struct Vessel {
 	// its foot (a burette's, a pipette's) and its tip's bore, cm, made to give the standard's delivery time `delivery_s`
 	// (Torricelli's, the orifice's Cd, from its zero line or its mark to empty); a burette's zero line, cm over its tip
 	double tolerance_ml = 0.0, graduation_ml = 0.0, delivery_s = 0.0, tip_bore = 0.0, zero = 0.0;
+	double tap = 0.0; // (Stage 569) where its liquid's head is over, cm over its base: its stopcock's, its stem dry under it (a separating funnel's); 0: its tip
 	bool outlet = false;
 	bool mark = false; // one mark it is filled to (a pipette's, a volumetric flask's)
+	// (Stage 569) whether its outlet has a stopcock (a burette's, a separating funnel's): a pipette, a filter's paper or frit
+	// runs as it stands
+	bool stopcock() const { return outlet && !mark && !(paper_herzberg_s > 0.0) && !(frit_area > 0.0); }
 	// (Stage 59) a filter funnel's: its stem's length over which its cone starts, cm; its cone's half-angle, radians;
 	// its paper's Herzberg time (s for 100 mL of water at 20 C through 10 cm2 under 10 cm of head) and the height its
 	// paper cone stands to, cm over the cone's apex (0: no paper)

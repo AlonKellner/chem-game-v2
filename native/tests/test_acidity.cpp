@@ -247,6 +247,29 @@ TEST_CASE("measured: copper's first hydrolysis constant and heat are MINTEQ's (S
 	CHECK(p < 5.0);
 }
 
+TEST_CASE("measured: six metals' first hydrolysis constants and heats are the databases' (Stage 563)") {
+	// PHREEQC v3 (USGS), M+2 + H2O = MOH+ + H+: minteq.v4.dat, manganese's phreeqc.dat's; cobalt's heat is none's
+	const struct {
+		SpeciesId metal, held;
+		double log_k, kj;
+	} read[] = {
+		{ builtin::nickel_ion, builtin::nickel_hydroxo_ion, -9.897, 51.81 },
+		{ builtin::zinc_ion, builtin::zinc_hydroxo_ion, -8.997, 55.81 },
+		{ builtin::cobalt_ion, builtin::cobalt_hydroxo_ion, -9.697, 0.0 },
+		{ builtin::iron_ii_ion, builtin::iron_ii_hydroxo_ion, -9.397, 55.81 },
+		{ builtin::manganese_ion, builtin::manganese_hydroxo_ion, -10.59, 60.25 },
+		{ builtin::magnesium_ion, builtin::magnesium_hydroxo_ion, -11.397, 67.81 },
+	};
+	const SpeciesTable &t = builtin_species();
+	for (const auto &r : read) {
+		CAPTURE(t.species(r.metal).id);
+		const auto terms = { std::pair{ r.metal, -1 }, std::pair{ builtin::water, -1 }, std::pair{ r.held, 1 }, std::pair{ builtin::hydrogen_ion, 1 } };
+		CHECK(std::abs(std::log10(constant_of(terms, 298.15)) - r.log_k) < 1e-3);
+		const double heat = t.species(r.held).hf + t.species(builtin::hydrogen_ion).hf - t.species(r.metal).hf - t.species(builtin::water).hf;
+		CHECK((r.kj == 0.0 || std::abs(heat / 1e3 - r.kj) < 0.01));
+	}
+}
+
 TEST_CASE("acidity: a retired formula unit is read as what its ions make, by each element and the balance of protons (Stage 63)") {
 	const SpeciesTable &t = builtin_species();
 	const auto units = [&](const CellState &c, SpeciesId unit) {

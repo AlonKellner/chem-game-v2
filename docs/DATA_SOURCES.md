@@ -978,6 +978,7 @@ ISO 1042-1981 and ISO 4788:2005), 2026-11-25. Class A throughout.
 | Bulb pipettes, 5 / 10 mL (Stage 85) | ±0.015 / ±0.020 mL | at most 410 / 450 mm (395 / 435); bulb at most 12 / 16 mm (12 / 15); delivery tube 6.5 ± 1 mm, at least 145 / 160 mm (150 / 165); inside at the mark at most 4 / 4.5 mm (3.5 / 4.0); wall at least 1.0 mm; the mark at least 100 mm under the top; delivery 15–30 / 15–40 s (22 / 27) | ISO 648-1977 Tables 1–4 (the same iTeh preview, read again 2026-11-28: printed pages 2–4). The 1 and 2 mL rows (±0.008 / ±0.010 mL) are not made: in one wall throughout, a delivery tube 5 mm across holds more than 1 mL |
 | Volumetric flask, 100 / 250 mL | ±0.10 / ±0.15 mL | neck inside at the mark 12–14 / 14–17 mm (13 / 15.5); height 170 / 220 mm; bulb about 60 / 80 mm; base 40 / 55 mm; the mark in the neck's lower two thirds | ISO 1042-1981 Tables 1–3 |
 | Measuring cylinder, 10 / 25 / 100 mL | ±0.1 / ±0.25 / ±0.5 mL | subdivisions 0.2 / 0.5 / 1 mL; at most 140 / 170 / 260 mm; the top at least 20 / 25 / 35 mm over the highest line (22 / 27 / 37); 100 mL outside 29 mm (DURAN) | ISO 4788:2005 Table 1 |
+| Separating funnel, 250 mL (Stage 569) | none (not graduated) | body 76 mm across (approx.); 311 mm tall with its stopper (approx.; 285 without, a design); a No. 4 straight-bore PTFE stopcock (4 mm, its number's); a No. 22 stopper. The stem (60 mm, 9.5 mm across), the wall (1.8 mm) and the neck's inside (22 mm) are designs. Confidence: the body's width and the height are the maker's; the shape is a cone tangent to a sphere | Corning PYREX 6402-250, its catalogue's page, read 2026-12-17 |
 
 Derived, not given: a burette's and a cylinder's bore (the nominal volume over the scale's length, in the
 standard's outside diameter); a flask's bulb radius (the one that puts the nominal volume a third up the neck:
@@ -1936,7 +1937,7 @@ oxidises iodide at Jette and King's rate...`, `measured: triiodide's balance is 
   (2^(5/2)/3)C^φ, converted): Na₂S₂O₃ 0.06615, 1.2758, 0.003739 (to 3.5 mol/kg); MnCl₂ 0.3272, 1.5503, −0.0205 (to 2.5). Not
   found open: KMnO₄, K₂S₂O₈, MnSO₄ (Pitzer and Mayorga 1974 not read): their ions meet by Debye and Hückel's part alone.
 - **Diffusion** (the CRC Handbook, Vanýsek, *Ionic conductivity and diffusion at infinite dilution*): MnO₄⁻ 1.632e-9,
-  Mn²⁺ 0.712e-9, S₂O₃²⁻ 1.132e-9, S₂O₈²⁻ 1.145e-9 m²/s. None read for I₂, I₃⁻ and S₄O₆²⁻ (left at nought, as Stage 81's
+  Mn²⁺ 0.712e-9, S₂O₃²⁻ 1.132e-9, S₂O₈²⁻ 1.145e-9 m²/s. None read for I₂, I₃⁻ (estimated since Stage 563) and S₄O₆²⁻ (left at nought, as Stage 81's
   complexes).
 
 **Their colours**:
@@ -2618,6 +2619,27 @@ flame, 1874.7 and 1874.1 K on its two sides: where NIST's soot is most at that h
 luminance of the emitter it replaced (Gaussians placed by eye: 0.468, 0.466).
 
 Held by `measured: a methane flame's soot is NIST's...` and `measured: soot glows a candle's orange...`.
+
+## Soot on glass (Stage 538)
+
+**How it gets there (measured).** A. Mensch and T. Cleary, "A Soot Deposition Gauge for Fire Measurements",
+NIST Technical Note 1985-upd1 (2018, nvlpubs.nist.gov), read whole 2026-12-16: soot of a propene flame drawn through a channel between a hot
+wall and a cold one, what it laid on the cold one weighed. Its drift is thermophoresis's, v = K nu grad T / T, K 0.55
+(soot's grains, tens of nanometres, are smaller than the gas's free path). Table 4: 197.4 C/cm in gas of 69 C and
+103.9 C/cm at 46 C; Fig. 27: the weighed velocities "clustered around 0.6 mm/s" and "around 0.3 mm/s", the weighings
+within 13 %, the law's own within 14 %. `flame.json` `bunsen` `soot_drift` 0.55.
+
+**How dark it is (measured).** 8.7 +- 1.1 m^2/g of light stopped, nearly one number for every fuel burned with air to spare:
+G. W. Mulholland and E. L. Johnsson, "New Smoke Concentration Meter", ICFRE3 (1999), NIST's abstract
+(firedoc.nist.gov, read 2026-12-16); G. W. Mulholland and C. Croarkin, Fire and Materials 24, 227 (2000). The film on the
+screen is drawn by it (`lab/coat.hpp` `SOOT_M2_G`), one number for the whole of the visible; what it turns back, 0.04
+(`media.json` `soot_deposit`), is set by eye as lampblack's.
+
+**Where it burns off (measured).** H. Guo, P. M. Anderson and P. B. Sunderland, Fuel 172, 248 (2016), eq. 12, read whole
+2026-12-16: 160 oxidation rates of twelve studies, 800 to 2000 K, within 34 %:
+15.8 K^0.5 s/m p_O2 T^-0.5 exp(-195 kJ/mol / RT), kg/(m^2 s) of the grains' surface (p in Pa). `flame.json` `bunsen`
+`soot_burns`. Under 800 K the law is carried on past what was measured. Its surface is estimated: 108 m^2/g, spheres of
+30 nm at 1850 kg/m^3 (6 / (rho d)), within a third for grains of 20 to 40 nm.
 
 ## A flame's light (Stage 498)
 
@@ -4543,6 +4565,126 @@ The game's are up to 0.001 over the mean of the two to 30 %. The rule is itself 
 
 **Gated** (`native/tests/game/test_spun_solution.cpp`): the six densities within 0.5 kg/m³, the eight indices within 0.0007, the
 diffusion within 1.5 % of its three most dilute, ethanol and water's thirteen indices.
+
+## Iodine and triiodide through water (Stage 563)
+
+- **I₂ 1.27e-9 and I₃⁻ 1.00e-9 m²/s at 25 °C, estimated**: the mean of the Wilke–Chang and Hayduk–Minhas correlations, as the
+  indicators' (Stage 64). Le Bas's molar volume at the boiling point for iodine, 71.5 cm³/mol; half as much again for triiodide.
+  The correlations give 1.31 and 1.23, and 1.03 and 0.97.
+- Why not measured: the two papers that measured them (Cantrel, Chaouche and Chopin-Dumas 1997; Darrall and Oldham 1968) could
+  not be opened. Replace these values when one is read.
+- Confidence: medium, some 10 %. What reads them: how fast iodine dissolves, and how far triiodide carries a current.
+
+## Salts by how much of them water holds (Stage 563)
+
+**How fast their crystals come and go** (`estimators.json`, `soluble_salt`). Where no reaction lists a soluble salt, it takes the
+rates the listed ones share, sodium chloride's to caesium chloride's: copper sulfate pentahydrate's measured growth and nucleation
+(its own section above), and dissolving at transport's pace. Confidence: right in kind, an order of magnitude in size.
+
+**What the curves are.** The molality of the salt, as its anhydrous formula, in a kilogram of water at saturation over the named
+solid. Read 2026-12-17. 40 are the International Critical Tables' (vol. IV, 1928: evaluated curves, public domain); each was held
+beside Seidell's *Solubilities* (2nd ed., 1919) or a later source. **Magnesium sulfate's monohydrate is computed, not measured**:
+the old books' curve is of another solid, so it is the saturation `pitzer.dat` itself gives. Potassium dihydrogen phosphate's is
+the IUPAC Solubility Data Series' (vol. 31, 1988), evaluated.
+
+**What the heats are.** The NBS tables' (Wagman et al. 1982): the crystal's formation against its ions' and its water's, 25 °C, at no
+concentration. The check is another source less it. Parker 1965 (NSRDS-NBS 2) is at the same conditions and agrees. The
+International Critical Tables V's are at 18 °C in some 400 mol of water, where a hydrated ion gives out less: 1 to 9 kJ under.
+
+**The densities** are from unit cells in the Crystallography Open Database (CC0), read 2026-12-17; sodium dihydrogen phosphate's
+monohydrate's is the CRC Handbook (1926)'s, p. 195.
+
+| Salt | °C | Curve | The game's, % off at worst | Heat of solution, kJ/mol | Its check, kJ | g/cm³ | COD entry |
+|---|---|---|---|---|---|---|---|
+| KNO3 (`potassium_nitrate`) | 0 to 100 | ICT IV p. 240 | 7.7 | 34.89 | -0.0 (Parker) | 2.104 | 9012754 |
+| NaNO3 (`sodium_nitrate`) | 0 to 100 | ICT IV p. 237 | 1.3 | 20.37 | -0.1 (Parker) | 2.262 | 9007554 |
+| NH4NO3 (`ammonium_nitrate`) | 0 to 84 | ICT IV p. 217 | 3.7 | 25.69 | +0.0 (Parker) | 1.715 | 1565173 |
+| AgNO3 (`silver_nitrate`) | 0 to 100 | ICT IV p. 223 | 5.5 | 22.59 | -0.0 (Parker) | 4.351 | 1509468 |
+| KI (`potassium_iodide`) | 0 to 100 | ICT IV p. 239 | 0.2 | 20.33 | -0.0 (Parker) | 3.126 | 9008654 |
+| MgSO4.7H2O (`magnesium_sulfate_heptahydrate`) | 1.8 to 48.2 | ICT IV p. 228 | 4.3 | 11.78 | -4.4 (ICT V) | 1.677 | 9007483 |
+| MgSO4.6H2O (`magnesium_sulfate_hexahydrate`) | 48.2 to 68 | ICT IV p. 228 | 7.8 | -4.10 | -4.1 (ICT V) | 1.723 | 9007476 |
+| MgSO4.H2O (`magnesium_sulfate_monohydrate`) | 68.5 to 100 | pitzer.dat | 6.5 | -59.85 | -3.9 (ICT V) | 2.582 | 9017854 |
+| Na2SO4.10H2O (`sodium_sulfate_decahydrate`) | 0 to 32.48 | ICT IV p. 236 | 8.6 | 79.45 | +0.3 (ICT V) | 1.465 | 1008758 |
+| Na2SO4 (`sodium_sulfate`) | 32.48 to 100 | ICT IV p. 236 | 7.1 | -2.43 | -0.1 (ICT V) | 2.659 | 9004092 |
+| ZnSO4.7H2O (`zinc_sulfate_heptahydrate`) | 0 to 39 | ICT IV p. 221 | 6.7 | 13.79 | -4.1 (ICT V) | 1.96 | 9017541 |
+| ZnSO4.6H2O (`zinc_sulfate_hexahydrate`) | 39 to 60 | ICT IV p. 221 | 7.8 | -0.67 | -4.2 (ICT V) | 2.067 | 9014688 |
+| ZnSO4.H2O (`zinc_sulfate_monohydrate`) | 80 to 100 | Seidell p. 754 | 2.4 | -44.49 | -2.7 (ICT V) | 3.369 | 9009373 |
+| FeSO4.7H2O (`iron_ii_sulfate_heptahydrate`) | 0 to 56.6 | ICT IV p. 224 | 8.1 | 15.46 | -2.6 (ICT V) | 1.897 | 9007482 |
+| FeSO4.4H2O (`iron_ii_sulfate_tetrahydrate`) | 56.6 to 64 | ICT IV p. 224 | 1.5 | -12.42 | -5.7 (ICT V) | 2.285 | 9007473 |
+| FeSO4.H2O (`iron_ii_sulfate_monohydrate`) | 64 to 90 | ICT IV p. 224 | 8.4 | -40.44 | -8.9 (ICT V) | 3.097 | 2103101 |
+| NiSO4.7H2O (`nickel_sulfate_heptahydrate`) | 0 to 30 | Seidell p. 1315 | 2.8 | 12.32 | — | 1.96 | 2101829 |
+| NiSO4.6H2O (`nickel_sulfate_hexahydrate`) | 31.5 to 53.6 | ICT IV p. 226 | 4.7 | 4.64 | — | 2.077 | 9011078 |
+| CoSO4.7H2O (`cobalt_sulfate_heptahydrate`) | 0 to 40.7 | ICT IV p. 225 | 3.3 | 11.82 | — | 1.941 | 9012366 |
+| CoSO4.6H2O (`cobalt_sulfate_hexahydrate`) | 40.7 to 50 | ICT IV p. 225 | 3.7 | 1.32 | — | 2.016 | 9011365 |
+| MnSO4.5H2O (`manganese_sulfate_pentahydrate`) | 9 to 27 | ICT IV p. 224 | 0.7 | -6.15 | — | 2.109 | 9012360 |
+| MnSO4.H2O (`manganese_sulfate_monohydrate`) | 27 to 80 | ICT IV p. 224 | 3.0 | -39.43 | — | 2.945 | 9009369 |
+| MgCl2.6H2O (`magnesium_chloride_hexahydrate`) | 0 to 80 | ICT IV p. 228 | 13.1 | -17.11 | -4.8 (ICT V) | 1.59 | 9011352 |
+| CaCl2.6H2O (`calcium_chloride_hexahydrate`) | 0 to 25 | ICT IV p. 229 | 9.4 | 15.79 | -3.3 (ICT V) | 1.712 | 9007715 |
+| CaCl2.4H2O (`calcium_chloride_tetrahydrate`) | 30 to 45.5 | ICT IV p. 229 | 14.0 | -10.85 | -3.1 (ICT V) | 1.836 | 9015889 |
+| CaCl2.2H2O (`calcium_chloride_dihydrate`) | 45.5 to 100 | ICT IV p. 229 | 16.5 | -45.89 | -3.9 (ICT V) | 1.838 | 1001835 |
+| BaCl2.2H2O (`barium_chloride_dihydrate`) | 0 to 100 | ICT IV p. 232 | 0.7 | 16.52 | -4.1 (ICT V) | 3.103 | 1008028 |
+| SrCl2.6H2O (`strontium_chloride_hexahydrate`) | 0 to 61.34 | ICT IV p. 231 | 12.8 | 28.72 | — | 1.956 | 9007716 |
+| SrCl2.2H2O (`strontium_chloride_dihydrate`) | 61.34 to 90 | ICT IV p. 231 | 10.5 | -13.76 | — | 2.698 | 1537467 |
+| CoCl2.6H2O (`cobalt_chloride_hexahydrate`) | 0 to 40 | ICT IV p. 225 | 14.0 | 7.92 | — | 1.921 | 1535460 |
+| NiCl2.6H2O (`nickel_chloride_hexahydrate`) | 0 to 70 | Seidell p. 452 | 2.5 | -0.11 | — | 1.968 | 9012472 |
+| MnCl2.4H2O (`manganese_chloride_tetrahydrate`) | 0 to 50 | ICT IV p. 224 | 3.4 | -10.97 | — | 2.025 | 8103034 |
+| Ba(NO3)2 (`barium_nitrate`) | 0 to 100 | ICT IV p. 232 | 2.8 | 39.71 | +0.1 (ICT V) | 3.244 | 9011343 |
+| K2CrO4 (`potassium_chromate`) | 0 to 100 | ICT IV p. 242 | 1.5 | 17.79 | -4.2 (ICT V) | 2.736 | 9007570 |
+| K2Cr2O7 (`potassium_dichromate`) | 0 to 100 | ICT IV p. 242 | 5.6 | 66.60 | -6.4 (ICT V) | 2.691 | 2102643 |
+| KMnO4 (`potassium_permanganate`) | 0 to 65 | ICT IV p. 241 | 13.5 | 43.50 | -0.1 (Parker) | 2.7 | 1521179 |
+| Na2S2O3.5H2O (`sodium_thiosulfate_pentahydrate`) | 0 to 45 | ICT IV p. 236 | 6.0 | 46.38 | -1.2 (ICT V) | 1.758 | 2200375 |
+| KH2PO4 (`potassium_dihydrogen_phosphate`) | 0 to 100 | IUPAC 31 p. 208 | 2.5 | 19.66 | -0.3 (ICT V) | 2.349 | 1010458 |
+| Na2HPO4.12H2O (`disodium_hydrogen_phosphate_dodecahydrate`) | 0 to 35.1 | ICT IV p. 237 | 9.5 | 95.46 | — | 1.54 | 2106273 |
+| Na2HPO4.7H2O (`disodium_hydrogen_phosphate_heptahydrate`) | 35.1 to 48.1 | ICT IV p. 237 | 24.4 | 48.51 | — | 1.682 | 9007516 |
+| Na2HPO4.2H2O (`disodium_hydrogen_phosphate_dihydrate`) | 48.1 to 95 | ICT IV p. 237 | 14.7 | 1.96 | — | 2.05 | 9011179 |
+| NaH2PO4.2H2O (`sodium_dihydrogen_phosphate_dihydrate`) | 0 to 40.8 | ICT IV p. 237 | 7.7 | 20.33 | — | 1.894 | 2107062 |
+| NaH2PO4.H2O (`sodium_dihydrogen_phosphate_monohydrate`) | 40.8 to 57.4 | ICT IV p. 237 | 1.4 | 10.76 | — | 2.04 | none (CRC Handbook (1926)) |
+| NaH2PO4 (`sodium_dihydrogen_phosphate`) | 57.4 to 100 | ICT IV p. 237 | 2.0 | 0.39 | — | 2.37 | 8000213 |
+| KHCO3 (`potassium_bicarbonate`) | 0 to 60 | ICT IV p. 240 | 0.6 | 18.83 | — | 2.169 | 9014545 |
+
+**The activities past their fits.** Each row makes its crystal's constant with the table's own activities, so a pair that goes wrong
+in strong or hot solution shows as a curve missed. What was changed, all in `data/solutions.json`:
+
+- **Seven pairs were missing** and the game fell back to Debye and Hückel's law alone. Fe²⁺–SO₄²⁻ is `pitzer.dat`'s. Mn²⁺–SO₄²⁻ and
+  Co²⁺–SO₄²⁻ are Pitzer and Mayorga 1974's (LBL-2282, Table I, read on the page; cobalt's fit ends at 0.1 mol/kg). K⁺–CrO₄²⁻,
+  Na⁺–CrO₄²⁻, Cu²⁺–NO₃⁻ and NH₄⁺–NO₃⁻ are Pitzer and Mayorga 1973's, through pytzer.
+- **K⁺–Cr₂O₇²⁻ is calibrated**: β⁽⁰⁾ 0.1308 and β⁽¹⁾ 1.8567, the least squares of the salt's own curve. No osmotic coefficient was read.
+- **β⁽⁰⁾'s change with temperature is calibrated** on the salt's curve (two numbers, A1 and A3) for Na⁺, NH₄⁺ and Ag⁺–NO₃⁻, K⁺–I⁻,
+  Ba²⁺–Cl⁻ and –NO₃⁻, K⁺–CrO₄²⁻, K⁺–HCO₃⁻, Co²⁺ and Mn²⁺–SO₄²⁻, Mn²⁺ and Ni²⁺–Cl⁻, Na⁺–H₂PO₄⁻ and Na⁺–S₂O₃²⁻. K⁺–NO₃⁻'s C
+  changes too, and K⁺–H₂PO₄⁻'s C alone. At 25 °C every one is as it was.
+- **Pairs `held` past ionic strength 10** (GAME_SPEC §10): K⁺, Na⁺, NH₄⁺ and Ag⁺–NO₃⁻, K⁺–H₂PO₄⁻. Their fits end at 1.8 to 6 mol/kg.
+  Silver nitrate's two numbers are not the best fit of its curve (7 % at worst) but one within 10 % that leaves a strong solution its heat capacity.
+- **Left as they are**: the pairs `pitzer.dat` gives with measured temperature terms (Ca²⁺, Mg²⁺, Sr²⁺–Cl⁻, Mg²⁺–SO₄²⁻), and
+  Co²⁺–Cl⁻, whose change moved cobalt's blue off Bjerrum's. Their salts are the ones 10 to 17 % off.
+
+Confidence: high for the 1:1 nitrates, the sulfates and the chromates; medium for the rest; low for disodium hydrogen phosphate's
+heptahydrate, 24 % off at 35 °C.
+
+**Gated** (`native/tests/test_solubility.cpp`): every curve within 15 % (three: 17 to 25 %), the hydrate that stands at 10, 20 and
+25 °C, sodium sulfate's change of hydrate within a degree of 32.38 °C, each density against its cell.
+
+## Metals' ions give up a proton (Stage 563)
+
+`data/species.json`, each `..._hydroxo_ion`'s `from_acid`; M²⁺ + H₂O = MOH⁺ + H⁺ at 25 °C, from PHREEQC v3's databases (USGS,
+`github.com/usgs-coupled/phreeqc3`, read 2026-12-17). GAME_SPEC §8 An acid by its constant.
+
+| Ion | log K | ΔH, kJ/mol | From | The others' |
+|---|---|---|---|---|
+| Ni²⁺ | −9.897 | 51.81 | `minteq.v4.dat` | −9.86, 51.97 (`wateq4f.dat`) |
+| Zn²⁺ | −8.997 | 55.81 | `minteq.v4.dat` | −8.96, 56.07 (both) |
+| Co²⁺ | −9.697 | 53.81, estimated | `minteq.v4.dat` | none |
+| Fe²⁺ | −9.397 | 55.81 | `minteq.v4.dat` | −9.50, 55.23 (both) |
+| Mn²⁺ | −10.59 | 60.25 | `phreeqc.dat` | −10.597, 55.81 (`minteq.v4.dat`); −10.59, 60.25 (`wateq4f.dat`) |
+| Mg²⁺ | −11.397 | 67.81 | `minteq.v4.dat` | −11.44, 66.74 (both) |
+
+- Cobalt's heat is the mean of nickel's and iron(II)'s: `minteq.v4.dat` prints 0 kJ for it, a placeholder beside a constant of
+  another source.
+- Manganese's heat is the two databases' that agree; `minteq.v4.dat`'s is zinc's and iron's to the digit.
+- Each reaction's own heat capacity and volume are held at nought, none being given, as copper's (Stage 63).
+- Confidence: high for the constants (0.1 in log K between databases), medium for the heats.
+- What is left out: the second hydroxide in solution, polynuclear ions, and Ca²⁺, Sr²⁺ and Ba²⁺ (log K −12.697, −13.177 and −13.357,
+  `minteq.v4.dat`). Those make no salt's solution acid, but hold some of the metal in a strong base (limewater's CaOH⁺).
+- **Gated** (`native/tests/test_acidity.cpp`): each constant within 0.001, each measured heat within 0.01 kJ.
 
 ## Drops of one liquid in another (Stage 560)
 

@@ -1,4 +1,5 @@
 #include "chem/reaction_index.hpp"
+#include "rates.hpp"
 
 namespace chem {
 
@@ -62,7 +63,7 @@ ReactionsBySpecies rated_by_species(const SpeciesTable &table, std::span<const R
 			key = order.order > 0.0 ? rarer(named, key, order.species) : key;
 		}
 		put(out, key, r);
-		if (kinetics.law == Kinetics::Law::Surface && kinetics.nucleation > 0.0) {
+		if (const rates::Law *law = rates::law_of(kinetics.law); law != nullptr && law->surface && kinetics.nucleation > 0.0) { // (Stage 574: it bears nuclei)
 			SpeciesId from;
 			for (const Term &t : rated[r].terms()) {
 				from = t.nu < 0 ? rarer(named, from, t.species) : from;

@@ -22,8 +22,23 @@ auto Lab::Impl::set_outlets() -> void {
 			continue;
 		}
 		const Fill held = fill(x);
-		const double head_m = held.defined ? g->level(held.condensed * 1e6) / 100.0 : 0.0, bore_m = g->tip_bore / 100.0;
+		// (Stage 569: over its tap where its stem is dry under it, a separating funnel's)
+		const double head_m = held.defined ? std::max(g->level(held.condensed * 1e6) - g->tap, 0.0) / 100.0 : 0.0, bore_m = g->tip_bore / 100.0;
 		double rate = x.cap * ORIFICE_CD * (PI * bore_m * bore_m / 4.0) * std::sqrt(2.0 * GRAVITY * std::max(head_m, 0.0));
+		if (sealed(x) && held.defined && !(g->frit_area > 0.0) && !(g->paper_herzberg_s > 0.0)) {
+			// (Stage 569, GAME_SPEC §13 An outlet) its mouth shut: its gas's pressure over the room's drives its liquid out with
+			// its head, or holds it up. No more leaves in a step than brings the two level, the gas growing as it goes (at its
+			// temperature) and the head falling: p' V = p (V + dV), h' = h - dV / A
+			const double p = pressure_pa(x), over = p - world().room_pressure();
+			const double heavy = chem::liquid_density(table(), world().snapshot_cell(world().edges()[static_cast<size_t>(edge.index)].a)) * GRAVITY; // Pa / m
+			const double drives = over + heavy * head_m, gas = world().meta(x.cell).volume - held.condensed, r = g->radius_inside(g->level(held.condensed * 1e6)) / 100.0;
+			if (heavy > 0.0 && drives > 0.0) {
+				const double level_at = drives / ((gas > 0.0 ? p / gas : 1.0e30) + (r > 0.0 ? heavy / (PI * r * r) : 0.0)); // m^3
+				rate = std::min(x.cap * ORIFICE_CD * (PI * bore_m * bore_m / 4.0) * std::sqrt(2.0 * GRAVITY * drives / heavy), level_at / sim->step_seconds());
+			} else {
+				rate = 0.0;
+			}
+		}
 		if (g->frit_area > 0.0) {
 			// (Stage 85) a filter crucible on a suction flask: through its flat frit by Darcy's law, in proportion to the
 			// pressure across it, the suction's and its liquid's own head, as water's viscosity goes. Drained, its residue

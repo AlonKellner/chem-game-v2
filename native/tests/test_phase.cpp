@@ -278,7 +278,29 @@ TEST_CASE("phase: a drain with a rate runs at most its rate's volume a step, its
 	// formula unit, none since Stage 63, and passed by its absolute margin.) (Stage 321: and as the hydroxide, which the
 	// drained water's evaporating leaves below: 4.5e-10 mol with the mixing terms.)
 	const double share_of_liquid = rate * STEP_SECONDS / (2.0 * molar_volume_at(builtin_species(), water(), 293.15));
-	const auto copper = [&](CellId c) { return sim.world().amount(c, builtin::copper_ion).mol() + sim.world().amount(c, builtin::copper_hydroxide_ion).mol() + sim.world().amount(c, builtin::copper_hydroxide).mol(); };
+	// (Stage 563: and as the crystals the last of it dries to, whichever they are: every species, by its copper.)
+	const std::vector<std::pair<SpeciesId, double>> holds = [] {
+		const SpeciesTable &t = builtin_species();
+		int cu = 0;
+		while (t.element(cu).symbol != "Cu") {
+			++cu;
+		}
+		std::vector<std::pair<SpeciesId, double>> out;
+		for (int32_t k = 0; k < t.species_count(); ++k) {
+			const SpeciesId s{ k };
+			if (t.species(s).atoms[static_cast<size_t>(cu)] > 0 && s != builtin::malachite) {
+				out.emplace_back(s, static_cast<double>(t.species(s).atoms[static_cast<size_t>(cu)]));
+			}
+		}
+		return out;
+	}();
+	const auto copper = [&](CellId c) {
+		double out = 0.0;
+		for (const auto &[s, atoms] : holds) {
+			out += atoms * sim.world().amount(c, s).mol();
+		}
+		return out;
+	};
 	CHECK(copper(lower) == doctest::Approx(0.01 * share_of_liquid).epsilon(1e-3));
 	CHECK(copper(lower) + copper(upper) == doctest::Approx(0.01).epsilon(1e-9));
 	const double upper_water = sim.world().amount(upper, builtin::water).mol() + sim.world().amount(upper, builtin::steam).mol();
