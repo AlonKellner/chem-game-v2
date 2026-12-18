@@ -885,6 +885,19 @@ if(CHEM_BUILD_TESTS)
     # (Stage 442) the screenshots' O4 against the record of the pixels that stand off
     add_test(NAME o4_record_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/o4_record.py --self-test)
     set_property(TEST o4_record_self_test APPEND PROPERTY LABELS "reads:tools/o4_record.py" "reads:bench/o4/screenshots.json")
+    # (Stage 578) how torn a play's moves are shown, against the record of what stands (O50): the tool's own test here; the
+    # play measured and held is carry_record (below, the long tier)
+    add_test(NAME carry_record_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/carry_record.py --self-test)
+    set_property(TEST carry_record_self_test APPEND PROPERTY LABELS "reads:tools/carry_record.py" "reads:bench/carry")
+    # (Stage 578, GAME_SPEC §18: O50) a bottle carried by hand, every frame of its moves held to the truth of its scene on
+    # the pass's own frames: O50 in every straight move, and no mark more torn than its row of the record (make carry-check)
+    add_test(NAME carry_record COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" study carry --play data/plays/carried.json --step 6 --json carry_run.json && \"$<TARGET_FILE:Python3::Interpreter>\" -I ../../tools/carry_record.py check carry_run.json")
+    set_property(TEST carry_record APPEND PROPERTY LABELS "reads:data" "reads:bench/carry" "reads:tools/carry_record.py")
+    set_tests_properties(carry_record PROPERTIES PROCESSORS 4 ENVIRONMENT "LAB_THREADS=4")
+    # and its self-test: with no carry (the pass as it was before Stage 578) the close-up carry is torn past O50, and said so
+    add_test(NAME carry_torn_without COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" study carry --play data/plays/carried.json --marks close --step 6 --carry 0 > carry_without.txt && grep -q '^carry carried close: O50 does not hold' carry_without.txt")
+    set_property(TEST carry_torn_without APPEND PROPERTY LABELS "reads:data")
+    set_tests_properties(carry_torn_without PROPERTIES PROCESSORS 4 ENVIRONMENT "LAB_THREADS=4")
     # (Stage 545) what changes at once in each experiment, against the record of what stands (SM1)
     add_test(NAME smooth_record_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/smooth_record.py --self-test)
     set_property(TEST smooth_record_self_test APPEND PROPERTY LABELS "reads:tools/smooth_record.py")
