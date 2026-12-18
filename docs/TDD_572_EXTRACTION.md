@@ -93,7 +93,9 @@ run off into beaker B again. 25 mL of each beaker titrated with 0.00200 M thiosu
   nothing and a pour of "all of it" from more than 50 mL poured the panel's opening 50 mL by hand (beaker B's 100 mL into the third
   funnel). The track's last pixel is now all of it, and `slider@1` names it (`test_ui.cpp`). The keys' last stop pressed the same
   pixel past it, so the keys never reached all of it either (extraction by keys stopped at the third funnel); it presses the last
-  pixel now (`ui_a11y.cpp`, a second case in `test_ui.cpp`). Calorimetry's and specific heat's
+  pixel now (`ui_a11y.cpp`, a second case in `test_ui.cpp`). The keys player then stopped at 81 % of the slider: with instruments on, the panel says the share in
+  whole millilitres by the vessel's marks, so a press of one real millilitre can say the same, and the player took one such press
+  for the slider's end; it now presses on until three in a row say nothing new (`verify.cpp`). Calorimetry's and specific heat's
   plays now pour their cylinders once, not 50 mL and then the rest; the hand's next pours take other rolls of the seed, so their
   records move (the records' table).
 
