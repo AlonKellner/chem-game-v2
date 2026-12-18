@@ -80,7 +80,7 @@ keyed by its reactants) and `sim.cpp` ask the properties.
 |---|---|---|
 | `make sessions-check` | every digest the same | both sessions, the same output as the base's (ad9cd98bb), byte for byte |
 | The experiments whose record main's merge moved (within resolution) | the same record as the base's | recorded by both builds to a scratch copy: demo, torricelli, dumas, emulsion, combustion, combustion_ideal, heating_curve, magnesium_oxide, bell_jar, digest for digest and reading for reading |
-| Every experiment's strict run on the runners | every digest the base held, held | (filled in at D) |
+| Every experiment's strict run on the runners | every digest the base held, held | all 101 on b352a78b3: 92 the same, digest for digest; the other nine moved within resolution on the base already (main's merge, Stage 563's records), and are the base's, digest for digest, by the row above |
 | `chem_tests` under the sanitizers | pass | (filled in at D) |
 | The instructions a play retires, against the base's | within 1 % | 0.997 to 1.0001: demo 1.0001, standard 0.9970, rate 1.0001, iodine_clock 0.9993, crystal_violet 0.9985, combustion 0.9988, yield 0.9985, ammine 0.9996, heating_curve 1.0001, precipitate 0.9988; each the same end state in the same steps (`chem_tool pace X --no-samples`) |
 
