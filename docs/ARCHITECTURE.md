@@ -616,6 +616,13 @@ paragraph: a line break inside one reads as a space.
   `record_waits` (a changed pixel: coloured again in turns, traced again in turns, or stepped now), `moved_stride`;
   `OpticsFrames::moved`, `moved_waiting`, `moved_kept`, held by `check_O42`. A liquid's index held as drawn:
   `OPTICS_BENT_HELD_PX`, `check_O43`. Tests: `test_work.cpp`, `test_rekey.cpp`, `test_column_lab.cpp`.
+- (Stage 568, `docs/TDD_568_WHERE_THE_ICE_FORMS.md`) What is held up, drawn where it was. `optics_scene.hpp`: `HELD_FLOOR` (the row the
+  samples of what a vessel holds up stand from; 0: up to its level, as a scene that holds nothing has them), `TINTS_LIE` (the
+  cells of rows a body's colour alone changed on, `TINT_CELL`, `TINT_FROM`), `OPTICS_VORTEX_HELD_PX` (how far a stirred surface is
+  drawn from where it is). `src/optics_scene.cpp`: `held_up_stands` (the samples drawn as they were, or anew, and
+  where), `held_haze`, `haze_alike`, `surface_held`, held by `check_O43`. The per-pixel source: `held_at`, `tinted_at`, `record_tinted`, read by
+  `lay_stood`. `coat.hpp`'s `held`: a frost's
+  rings by the light through them, drawn anew together. `layer_at` reads a coat's texture once a pixel. Tests: `test_lay.cpp`.
 - (Stage 564, `docs/TDD_564_SLIGHT_MOVES.md`) A slight move of the rays. `optics_scene.hpp`: `BENT_BASE` (each body's shape's tag
   before the last slight move of its index, its surroundings' signature of those, and that as the scene before had it; -1: none
   waits), `OpticsScene::shape_rest`, `bent_waits`, `bent_pace`, `OPTICS_BENT_TURN_PX`, `OPTICS_FRONT_TURN_PX`,

@@ -72,7 +72,7 @@ const int SEDIMENT_SETS = 9;
 const int SEDIMENT_KEYS = 10; // (each part's key: 0 its own set's colour, k the first set's k-th)
 const int SEDIMENT_CLOUD = 19; // (Stage 487) what it holds up's key: its solids but its strata's
 const int SEDIMENT_SLABS = 20; // (Stage 485) each of its slabs' key (what lies off its floor)
-const int SHAPE_BLOCK = 17; // a body's vec4s in the shapes (the lab's SHAPE_BLOCK, held to it as it is compiled)
+const int SHAPE_BLOCK = 18; // a body's vec4s in the shapes (the lab's SHAPE_BLOCK, held to it as it is compiled)
 const int LIGHT_ENTRIES = 4097;
 const int LIGHT_SIZE = LIGHT_ENTRIES + ROW; // a light's table, then the way back (Stage 46: two lights, one a range)
 const int MAX_LAYERS = 4; // bodies one pixel looks through
@@ -516,9 +516,10 @@ float held_at(int at, float y) {
 	if (!(per_row > 0.0)) {
 		return 1.0;
 	}
-	float h = clamp(float(HELD_SAMPLES) - 0.5 - (y - scene_vec(at + 1).z) * per_row, 0.0, float(HELD_SAMPLES - 1));
-	int j = min(int(h), HELD_SAMPLES - 2);
 	int base = set_of((at - HEADER_VECS) / BODY_VECS) * ROWS_PER_SET * ROW + BANDS_ROW * ROW + HELD_AT;
+	float floor_row = row_value(base - 1); // (Stage 568: where they stand from, whatever its level does; 0: up to its level)
+	float h = clamp(floor_row != 0.0 ? (floor_row - y) * per_row - 0.5 : float(HELD_SAMPLES) - 0.5 - (y - scene_vec(at + 1).z) * per_row, 0.0, float(HELD_SAMPLES - 1));
+	int j = min(int(h), HELD_SAMPLES - 2);
 	return mix(row_value(base + j), row_value(base + j + 1), h - float(j));
 }
 // its flocs' extinction a centimetre at a height where `held` is held_at's there, in the mean: its held-up solids',
@@ -1579,16 +1580,9 @@ Layer layer_at(int i, vec2 p, float across, float up) {
 					l.solid = at_p.stopped;
 					return l;
 				}
-				float coat_stopped = 0.0;
-				for (int j = 0; j < 4; j++) {
-					for (int k = 0; k < 4; k++) {
-						CoatSeen at_k = coat_seen(block, vec2(p.x + (float(k) - 1.5) * 0.25 * across, p.y + (float(j) - 1.5) * 0.25 * up), fine);
-						covered = covered + at_k.cover;
-						coat_stopped = coat_stopped + at_k.stopped;
-					}
-				}
-				l.cover = covered / 16.0;
-				l.solid = coat_stopped / 16.0;
+				CoatSeen at_p = coat_seen(block, p, margin);
+				l.cover = at_p.cover;
+				l.solid = at_p.stopped;
 				return l;
 			}
 			if (margin < 0.01) {
@@ -9731,14 +9725,13 @@ bool record_stands(Path q, vec4 head, float pixel) {
 
 // Whether a record (its head, `head`: one that stands) holds through a change of what lies in the bodies its pixel looks
 // through: 1, its rays pass none of the rows that changed, and its beams are said to be for what lies there now; 2, they do,
-// or a change was missed; 0, they do not and a beam's rays part (Stage 542: not where no row changed), nothing written.
+// or a change was missed, nothing written. (Stage 568) Where its rays part too: the rows its corrections' rays passed are with its own.
 int record_lies(Path q, vec4 head) {
 	if (kept_vec(kept_slot + 1 + 22).z == q.content.x) {
 		return 1;
 	}
 	float lo = 1.0e30;
 	float hi = -1.0e30;
-	bool parted = false;
 	for (int i = 0; i < KEPT_MOST; i++) {
 		if (i >= int(head.w)) {
 			break;
@@ -9746,15 +9739,10 @@ int record_lies(Path q, vec4 head) {
 		vec4 passed = kept_vec(kept_slot + 1 + i * KEPT_BEAM + 22);
 		lo = min(lo, passed.x);
 		hi = max(hi, passed.y);
-		float kind = kept_vec(kept_slot + 1 + i * KEPT_BEAM).w;
-		parted = parted || (q.zone.x <= q.zone.y && kind - (kind > 7.5 ? 8.0 : 0.0) < 3.5);
 	}
 	float beside = 1.0 + 0.25 * max(hi - lo, 0.0);
 	if (kept_vec(kept_slot + 1 + 22).z != q.content.y || !(hi < lo || hi + beside < q.zone.x || lo - beside > q.zone.y)) {
 		return 2;
-	}
-	if (parted) {
-		return 0;
 	}
 	for (int i = 0; i < KEPT_MOST; i++) {
 		if (i >= int(head.w)) {
@@ -9781,6 +9769,41 @@ bool record_lit(vec4 head) {
 	return true;
 }
 
+// (Stage 568, GAME_SPEC §12.3 "What is held up, drawn where it was") Whether what a body holds up was drawn anew about a row of the screen
+// with the last change of what lies in it: a bit a cell of rows (the lab's TINTS_LIE, TINT_CELL, TINT_FROM), the first and
+// the last of them all beyond
+bool tinted_at(Path q, int body, float met) {
+	float row = body == q.refractor ? q.y : met; // (bubble_place: the body that bends its view is read at its own place)
+	int cell = int(floor(clamp((row + 24.0) / 12.0, 0.0, 95.0)));
+	return ((uint(shape_vec(body * SHAPE_BLOCK + 17)[cell / 24]) >> uint(cell % 24)) & 1u) != 0u;
+}
+// and whether a record's beams read it there: a body's haze is read where its middle ray met it, and where its later branch
+// met that body again and the next (beam_shade; at a pixel's own row it is in its key)
+bool record_tinted(Path q, vec4 head) {
+	for (int i = 0; i < KEPT_MOST; i++) {
+		if (i >= int(head.w)) {
+			break;
+		}
+		int at = kept_slot + 1 + i * KEPT_BEAM;
+		int layers_ways = int(kept_vec(at + 20).x);
+		vec4 next = kept_vec(at + 45);
+		if (next.z > 0.5 && tinted_at(q, int(next.z - 1.0 + 0.5) % 257, next.y)) {
+			return true;
+		}
+		for (int k = 0; k < layers_ways - 8 * (layers_ways / 8); k++) {
+			if (k >= 4) {
+				break;
+			}
+			vec4 met = kept_vec(at + 11 + k);
+			// (its later branches' body is one of these, by which record: both are asked of each)
+			if (tinted_at(q, int(met.x), met.w) || (kept_vec(at + 29) != vec4(0.0) && tinted_at(q, int(met.x), kept_vec(at + 34).y)) || (kept_vec(at + 35) != vec4(0.0) && tinted_at(q, int(met.x), kept_vec(at + 40).y))) {
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
 // (Stage 553, GAME_SPEC §12.3 "A level that moves") Whether all that has changed for a pixel whose key was `key` is where
 // what lies in the bodies it looks through lies (a level creeping up its vessel), and its record's rays pass none of the rows
 // that changed: what it shows is what it would show, and it goes on under the key of now.
@@ -9802,7 +9825,7 @@ bool lay_stood(Path q, vec4 key) {
 	if (!record_stands(q, head, floor(q.x) + 1920.0 * floor(q.y)) || !record_lit(head)) {
 		return false;
 	}
-	bool stands = record_lies(q, head) == 1 || OPTICS_LAY == 2;
+	bool stands = (record_lies(q, head) == 1 && !record_tinted(q, head)) || OPTICS_LAY == 2; // (Stage 568: and it reads no colour where one changed)
 #ifdef OPTICS_LAY_HOOK
 	if (stands) {
 		OPTICS_LAY_HOOK();
@@ -9958,7 +9981,6 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 		beam_same = were > 0.5;
 		bool held = record_stands(q, head, pixel);
 		bool own = head.z == pixel && head.w > 0.5; // (Stage 464: whatever shape its rays found)
-		bool parted_moved = false; // (Stage 248: held through a change of what lies there, its rays parting)
 #ifdef OPTICS_KEEP_HOOK
 		OPTICS_KEEP_HOOK(held ? 0 : head.z != pixel ? 5 : head.w <= 0.5 ? 6 : 1, 0.0, 0.0, q.zone.x, q.zone.y); // (Stage 248: a study's, why a record was not held)
 #endif
@@ -9989,13 +10011,8 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 					}
 					vec4 passed = kept_vec(kept_slot + 1 + i * KEPT_BEAM + 22);
 					kept_put(kept_slot + 1 + i * KEPT_BEAM + 22, vec4(passed.x, passed.y, q.content.x, passed.w));
-					// (Stage 248) a beam whose rays part was traced again here, at any change of what lies where it looks:
-					// now it is held, and taken as traced (its history starts again and its first corrections wait, as
-					// they did: the same picture, value for value); only its tracing is spared. (Stage 542) Not where what
-					// changed is on no row at all (a bed seen through: it moves no ray): a change of colour, as a liquid's is,
-					// and its history follows its colour
-					float kind = kept_vec(kept_slot + 1 + i * KEPT_BEAM).w;
-					parted_moved = parted_moved || (q.zone.x <= q.zone.y && kind - (kind > 7.5 ? 8.0 : 0.0) < 3.5);
+					// (Stage 568: a beam whose rays part too. Until then it was taken as traced, its history starting again, for the
+					// same picture as when it was traced; but what its corrections found passed none of those rows either)
 				}
 			}
 		}
@@ -10019,8 +10036,7 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 		if (held && fixed_too) {
 			// its rays go as they went, and only its colour can have changed: its fixed estimate is read again,
 			// and its points are by need, as any pixel's (the history says whether it still holds)
-			beam_held = !parted_moved;
-			beam_deferred = parted_moved;
+			beam_held = true;
 			beam_one_way = true;
 			for (int i = 0; i < KEPT_MOST; i++) {
 				if (i >= int(head.w)) {
@@ -10725,9 +10741,7 @@ int record_waits(Path q, vec4 key) {
 	// (beam_means, Stage 33 and 248): a record stands through a change only as the change is met, for it is held by the
 	// scene's tag before this one and the rows this change touched. A pixel that waited through two would lose it, and
 	// be traced again. Where the rows its rays pass are not touched the record takes the new tag, and the pixel waits; where
-	// they are (its rays moved), where a change was missed, or where a beam's rays part (held, it is taken as traced: its
-	// history starts again, which is its step's to do; Stage 542: not where no row changed), nothing is written and it is
-	// stepped now.
+	// they are (its rays moved), or where a change was missed, nothing is written and it is stepped now.
 	return record_lies(q, head);
 }
 bool colour_waits(Path q, vec4 key) {
