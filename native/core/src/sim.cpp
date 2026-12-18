@@ -50,6 +50,7 @@ void Simulation::take_reactions(std::vector<Reaction> reactions) {
 		was_fast.emplace_back(r.id());
 	}
 	reactions_.clear();
+	laws_.clear();
 	equilibria_.clear();
 	walls_.clear();
 	dry_rated_.clear();

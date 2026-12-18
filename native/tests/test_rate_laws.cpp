@@ -8,8 +8,10 @@
 #include <doctest/doctest.h>
 
 #include <cmath>
+#include <optional>
 #include <set>
 #include <string>
+#include <string_view>
 #include <vector>
 
 using namespace chem;
@@ -184,4 +186,72 @@ TEST_CASE("the rate laws' test fires on a law broken on purpose (Stage 574)") {
 		return true;
 	};
 	CHECK(faults(bears, rates::SURFACE.law, fast).find("fewer than none") != std::string::npos);
+}
+
+namespace {
+
+// the table's reactions at their own laws, but `instant`, given as a fast equilibrium (K1)
+std::vector<Reaction> with_instant(std::string_view instant) {
+	std::vector<Reaction> out;
+	for (const Reaction &r : builtin_reactions()) {
+		std::string why;
+		std::optional<Reaction> again = Reaction::make(builtin_species(), r.id(), r.terms(), &why, r.id() == instant ? equilibrium() : r.kinetics());
+		REQUIRE_MESSAGE(again.has_value(), why);
+		out.push_back(std::move(*again));
+	}
+	return out;
+}
+
+// a kilogram of water at 25 C supersaturated with potassium chloride (6 mol/kg; its solubility some 4.8), a gram of its crystals
+Simulation supersaturated(std::vector<Reaction> reactions) {
+	World::Builder b(builtin_species());
+	const CellId cell = b.add_cell("beaker");
+	b.set_amount(cell, builtin::water, Amount{ static_cast<int64_t>(55.51 / MOL_PER_QUANTUM) });
+	b.set_amount(cell, builtin::potassium_ion, Amount{ static_cast<int64_t>(6.0 / MOL_PER_QUANTUM) });
+	b.set_amount(cell, builtin::chloride_ion, Amount{ static_cast<int64_t>(6.0 / MOL_PER_QUANTUM) });
+	b.set_amount(cell, builtin::potassium_chloride, Amount{ static_cast<int64_t>(0.0134 / MOL_PER_QUANTUM) });
+	b.set_particles(cell, builtin::potassium_chloride, 100);
+	b.set_temperature(cell, ROOM_K);
+	std::string why;
+	std::optional<World> world = b.build(&why);
+	REQUIRE_MESSAGE(world.has_value(), why);
+	return Simulation(std::move(*world), std::move(reactions));
+}
+
+} // namespace
+
+TEST_CASE("the rate laws: lists changed between steps (K1) ask each reaction its own law, as a simulation built with them does, to the bit (Stage 574)") {
+	// the table's first rated reaction made instant: every rated reaction after it one place on in the list
+	std::string first;
+	for (const Reaction &r : builtin_reactions()) {
+		if (rates::law_of(r.kinetics().law) != nullptr) {
+			first = std::string(r.id());
+			break;
+		}
+	}
+	REQUIRE(!first.empty());
+	Simulation changed = supersaturated(with_instant(""));
+	const auto own_laws = [](const Simulation &sim) {
+		for (size_t r = 0; r < sim.rated().size(); ++r) {
+			INFO(sim.rated()[r].id());
+			CHECK(sim.rated_law(r) == rates::law_of(sim.rated()[r].kinetics().law));
+		}
+	};
+	own_laws(changed);
+	REQUIRE(changed.retable(builtin_species(), with_instant(first)));
+	own_laws(changed);
+	REQUIRE(changed.retable(builtin_species(), with_instant("")));
+	own_laws(changed);
+	REQUIRE(changed.retable(builtin_species(), with_instant(first)));
+	Simulation built = supersaturated(with_instant(first));
+	for (int i = 0; i < 20; ++i) {
+		changed.step();
+		built.step();
+	}
+	CHECK(changed.reaction_remainders() == built.reaction_remainders());
+	const auto kcl = static_cast<size_t>(builtin::potassium_chloride.index);
+	const CellState &a = changed.world().snapshot_cell(CellId{ 0 }), &b = built.world().snapshot_cell(CellId{ 0 });
+	CHECK(a.amount[kcl] == b.amount[kcl]);
+	CHECK(a.amount[kcl] > static_cast<int64_t>(0.0134 / MOL_PER_QUANTUM)); // (it grew)
+	CHECK(a.particles[kcl] == b.particles[kcl]);
 }

@@ -529,6 +529,8 @@ public:
 	const std::vector<Reaction> &equilibria() const { return equilibria_; }
 	// the reactions with a rate law, in the order the tally counts them
 	const std::vector<Reaction> &rated() const { return reactions_; }
+	// (Stage 574) the law rated reaction r goes by (src/rates.hpp), as the step asks it
+	const rates::Law *rated_law(size_t r) const { return laws_[r]; }
 	// (Stage 89) how many times the closure did not bring a group's pressures within its tolerance (it then applies
 	// nothing that round): none is expected; the tests ask. Not state.
 	uint64_t closure_misses() const { return closure_misses_; }
