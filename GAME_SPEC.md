@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.569.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.574.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1985,6 +1985,14 @@ acid, with transport in series.
 surface law, stirring and the oxide's dissolution. Stage 23: transport in series with the surface
 step, the driver's order, and every rate measured (`docs/DATA_SOURCES.md`). Stage 87: the solution law, its salt
 effect and catalysts. Stage 91: persulfate oxidising iodide (the iodine clock).
+
+**One step, its laws** (Stage 574; `docs/TDD_574_RATE_LAWS.md`; T-FND-6, R-PACK-3). A rated reaction goes by one law of
+a list: first order, at a surface, in solution, among gases. The step asks its law the rate as the step begins (what the
+guide holds a step to), the extent over the step, and the nuclei it bears; and what it is: at a solid's surface (its
+grains are what it works on), of a solid's whole (each grain alike), among a cell's gases (what a burner's mouth burns).
+Nothing else in the core names a law, so a law added later is a file and a row. Every law is held by one test, one added
+later too (`native/tests/test_rate_laws.cpp`): nothing in no time, more in more time, no more at less affinity, nothing
+negative; and the core names no law outside its file (ctest `rates_behind_interface`).
 
 **Instant and inert reactions** (Stage 386, `docs/TDD_386_INSTANT_REACTIONS.md`; the knobs K1 and K6, §13.19). A rated
 reaction may be given to the simulation at another law, the whole bench's, between steps:
