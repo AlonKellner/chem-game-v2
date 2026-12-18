@@ -1,0 +1,13 @@
+{
+ "branch": "stage-574",
+ "command": "native/build-core/chem_tool verify {item} --check bench/verify",
+ "items": "@experiments",
+ "kind": "cmd",
+ "made": 1797554097,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "native/build-core/chem_tool verify {item} --check bench/verify",
+ "worktree": "stage-574"
+}
