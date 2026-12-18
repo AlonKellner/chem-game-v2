@@ -191,15 +191,6 @@ struct Swirl {
 // `mass_g`: of the liquid with what is dissolved in it; `energy`: J.
 Swirl swirl(const glass::Vessel &vessel, double turn, double liquid_cm3, double solid_cm3, double mass_g, double energy);
 
-// (Stage 573, GAME_SPEC §11 "What the turning carries slows it") A suspension's shear viscosity over its liquid's, its
-// grains too large to diffuse, at `phi` of its volume: Boyer, Guazzelli and Pouliquen's (2011), mu(J) / J at the viscous
-// number J = (phi_m / phi - 1)^2 that gives that share. 1 with nothing in it; Einstein's 1 + 5 phi / 2 dilute; infinite
-// from phi_m (0.585), where the grains jam.
-struct Suspension {
-	double mu1 = 0.32, mu2 = 0.7, j0 = 0.005, phi_m = 0.585;
-};
-double suspension_viscosity(double phi, const Suspension &law = {});
-
 // ---- invariants (GAME_SPEC §18): "" or the failure, starting with its id
 
 // H1: what lies in a vessel adds up: the liquid's region, less the powder in the part of the pile under it and

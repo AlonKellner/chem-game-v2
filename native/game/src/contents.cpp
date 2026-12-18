@@ -7,7 +7,6 @@
 #include <atomic>
 #include <cmath>
 #include <cstdio>
-#include <limits>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -1171,18 +1170,6 @@ double over_brim(double brim, double turn, double head) {
 		}
 	}
 	return WEIR_CD * seen * sum;
-}
-
-double suspension_viscosity(double phi, const Suspension &law) {
-	if (!(phi > 0.0)) {
-		return 1.0;
-	}
-	if (!(phi < law.phi_m)) {
-		return std::numeric_limits<double>::infinity();
-	}
-	const double root = law.phi_m / phi - 1.0, j = root * root; // (phi(J) = phi_m / (1 + sqrt J), turned about)
-	const double mu = law.mu1 + (law.mu2 - law.mu1) / (1.0 + law.j0 / j) + j + 2.5 * law.phi_m * root;
-	return mu / j;
 }
 
 Swirl swirl(const glass::Vessel &vessel, double turn, double liquid_cm3, double solid_cm3, double mass_g, double energy) {

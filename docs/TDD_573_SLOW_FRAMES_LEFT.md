@@ -8,8 +8,8 @@ landed (8b0445f4c).
 |---|---|---|
 | 573.1 | Why each is slow | Done (§1) |
 | 573.2 | Longer turns for those whose rows changed, tried | Dropped (§2) |
-| 573.3 | What next | The user's choice (§3): the slurry |
-| 573.4 | What the turning carries slows it | Built, on trial (§4) |
+| 573.3 | What next | The user's choice (§3): the slurry, then the findings alone (§6) |
+| 573.4 | What the turning carries slows it | Built, measured, taken out (§4): Open for a physics stage |
 | 573.5 | A creeping surface held looser, tried | No gain (§5) |
 
 ## 1. Why each is slow
@@ -70,7 +70,7 @@ rays' budget. Dropped.
   it would spare the 15 to 25 % that pass by, not the rest.
 - **Fizz's bubbles** drawn in the screen pass at a cost that follows the screen, not what changes.
 
-## 4. What the turning carries slows it (the user's choice, 2026-12-18)
+## 4. What the turning carries slows it (the user's choice, 2026-12-18; taken out, §6)
 
 GAME_SPEC §11: a stirred suspension spins down by its relative viscosity, `τ / η_s(φ)`, Boyer, Guazzelli and Pouliquen's
 (2011, `docs/DATA_SOURCES.md`), φ what it holds up and what floats on it over them and its liquid; jammed from φm 0.585.
@@ -89,3 +89,21 @@ ice front move a pixel in 5 to 7 frames, faster than 8,192 pixels a frame take u
 loosely as a whole pixel (the vortex's quarter and a level's 16th, both to 1), 999 rows a sample's frame were still
 traced again, and the GPU took 14.6 ms at 6x. Dropped: the freezing mixture's close view is what most of its bath sees
 moving, and the only cut left is in which rays see it (a record of the bodies a beam met, §3).
+
+## 6. Closed: the findings alone (the user, 2026-12-18)
+
+The slurry made this view slower, moved the lab's records, and is the lab's physics, not this track's: it is taken out,
+and nothing in the game changes. The freezing mixture at 6x stays some 15 ms a frame, its bath's own work (§1, §5).
+
+**Open, for a physics stage** (GAME_SPEC §11's stirring): what the turning carries slows it. As tried here
+(22ffe4662, `set_stirring` in `lab_pouring.cpp`, `contents::suspension_viscosity`):
+
+- `τ_s = τ / η_s(φ)`, φ the held-up solids and what floats on the liquid, over them and the liquid; jammed (no turning,
+  the stirrer's work all dissipated) from φm. The scaling is a game's choice: the laminar spin-down's.
+- `η_s = μ(J)/J` at `J = (φm/φ − 1)²`, `μ(J) = μ1 + (μ2 − μ1)/(1 + J0/J) + J + (5/2) φm √J`; μ1 0.32, μ2 0.7, J0 0.005,
+  φm 0.585: Boyer, Guazzelli and Pouliquen, *Phys. Rev. Lett.* 107, 188301 (2011), as Rettinger, Eibl, Rüde and
+  Vowinckel restate it (arXiv:2103.04103v2, eqs. 4.1, 4.2, Table 3; the paper refused an automated read); φm 0.565 to
+  0.589 across the studies they list; Forterre and Pouliquen, *C. R. Physique* 19, 271 (2018), on its divergence.
+  Einstein's `1 + 5φ/2` dilute, 32 at φ 0.5.
+- Its rows in `docs/DATA_SOURCES.md` and its gate tests (the law at its own conditions; a slurry turns less) were drafted
+  and not written; the bath's dissipation rose from 6.8 mW to 10 mW and its ice melted sooner: records to re-make.

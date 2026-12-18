@@ -2957,17 +2957,6 @@ any angle about the eye's axis:
   (Stage 213) A step stirs its liquid by the dissipation's mean over the step, `E / τ` averaged along its exponential
   toward its end, not by its end's: a stirrer spinning up gave a long step its end's for the whole of it, and ice in a
   stirred cup (a sphere's heat by the dissipation to a quarter) melted a quarter faster over a first long step.
-- **What the turning carries slows it** (Stage 573). The solids the turning holds up turn with its liquid, and a
-  suspension is more viscous than its liquid: it spins down sooner, `τ_s = τ / η_s(φ)`, φ the held-up solids' share of
-  what turns (their volume over theirs and the liquid's). `η_s` is the dense suspension's relative viscosity of Boyer,
-  Guazzelli and Pouliquen (2011), for grains too large to diffuse: in the viscous number `J`, the friction
-  `μ(J) = μ1 + (μ2 − μ1) / (1 + J0 / J) + J + (5/2) φm √J` and the share `φ(J) = φm / (1 + √J)`, so
-  `η_s = μ(J) / J` at `J = (φm / φ − 1)²` (μ1 0.32, μ2 0.7, J0 0.005, φm 0.585). Dilute it is Einstein's `1 + 5φ/2`;
-  at φ = 0.5, 32; it diverges at φm, where the grains jam and the stirrer turns nothing. Held at its work, the turning
-  then holds `P τ_s`, a smaller vortex, and dissipates the stirrer's whole work under `E_most`. A freezing mixture, half
-  ice by volume, turns as a slurry: its vortex a third of the brine's depth, not the whole of it. A clear liquid turns
-  as before. The spin-down's scaling with the viscosity is the game's choice (the laminar spin-down's); the law is
-  measured (`docs/DATA_SOURCES.md`).
 - **What the turning holds up.** A grain falls through the liquid at Stokes' speed,
   `v = (ρ_s − ρ) g d² / 18 μ`; holding the solids up takes the power they would give up falling,
   their weight in the liquid times that speed; the turning has its dissipation, `E / τ`, to give,
