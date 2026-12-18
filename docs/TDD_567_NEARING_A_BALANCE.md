@@ -9,7 +9,8 @@ steps of a second went to and fro between two states 0.013 K apart, 1.6 of an in
 | 567.2 | A rate that falls as its balance nears, in closed form | Built (§2) |
 | 567.3 | `converge.5`'s bound back to 1 | Done (§3) |
 | 567.4 | The records against short steps | Measured (§4) |
-| 567.5 | The user's approval of the records | Pending |
+| 567.5 | The user's approval of the records | Approved 2026-12-18 |
+| 567.6 | A band of a sediment that is not seen, not drawn (Stage 568's close view) | Built (§3) |
 
 ## 1. Why
 
@@ -48,6 +49,13 @@ steps (the test allows 0.2). Such a reaction now goes straight to its end: 0.14 
 
 `converge.5` (salt on the ice bath), read at 120, 121, 122, 124 and 150 s: 0.24 of a resolution from steps of 1/120 s (1.43 on Stage 441).
 Its bound is 1 again (Stage 441 had it at 1.25 until this). Every `converge` case and every `chem_tests` case passes.
+
+**Found by the train, on Stage 568's merge.** `lay.10` (Stage 568: `freezing_point` seen close, a fifth of the pixels or more go on as they
+were) had 1,959 of 81,896. The lab was as on main to the gram, but a frozen tube's top took a hair of frost from its vapour, nanolitres a
+stratum, and one such came and went from step to step (seven strata, then eight). Each stratum is a band of the sediment in the picture,
+with a set of rows of its own; the bands past `SEDIMENT_SETS` are joined into the one over them, so the tube's every set was made anew and
+every pixel through it coloured again. A band of a sediment whose top stands no higher than the one under it, to the 1024th its tops are
+drawn to, is now not drawn (`sediment_lie`): it was seen nowhere. 29,780 pixels go on as they were (main, without Stage 567: 20,491).
 
 ## 4. The records against short steps
 

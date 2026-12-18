@@ -8,6 +8,8 @@
   - The bath in guided steps reads 0.24 of a resolution from steps of 1/120 s (1.43 before).
   - Six experiments' readings move by more than an instrument's resolution, each nearer what short steps read: quota,
     heating_curve, freezing_point, freezing_ideal, magnesium_oxide, alum.
+  - A sediment's band that stands no higher than the one under it is not drawn: a frozen tube's nanolitres of frost had every pixel
+    through it coloured again at each step.
 
 ## 0.569.1 (2026-12-17, Stage 568; a close view of what freezes)
 

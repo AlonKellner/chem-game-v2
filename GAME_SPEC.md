@@ -3523,7 +3523,8 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
   (mixed as a vessel's are, wet under its liquid), its top the level that holds its bulk and every band's under it, in
   the room at any turn; a rain that buried the pile hides what it buried of it (Stage 500; mixed in it before); the pile its points' colour. A ray that
   ends in the sediment takes the colour of the band, or the pile, it ended in, in the pass and in the truth alike. The
-  lab's pour takes the vessel's mix as before (but Stage 482's).
+  lab's pour takes the vessel's mix as before (but Stage 482's). A band whose top stands no higher than the one under it, to the
+  1024th of the sediment its tops are drawn to, is not drawn (Stage 567): a hair of frost a stratum was seen nowhere.
   - **What is held up its own colour** (Stage 487, `docs/TDD_487_CLOUD_COLOUR.md`; the user's choice, 2026-12-14):
     the haze and the flocs are each solid's amount less what the deposits hold of it, mixed and coloured as a deposit
     is; a layer none of it the sediment takes that colour, in the pass and the truth alike. A cloud of the whole's mix
