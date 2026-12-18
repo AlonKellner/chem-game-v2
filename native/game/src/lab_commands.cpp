@@ -2469,7 +2469,8 @@ bool Lab::Impl::cmd_attach(const json &c, std::string &why) {
 				why = refuse("mouth_taken", "the mouth of \"{id}\" is taken", { { "id", v.id } });
 				return false;
 			}
-			if (x.drains_to >= 0 || x.pours_into >= 0 || x.holds >= 0 || fixed_under(thing) >= 0) {
+			// (Stage 569: a stopper may be in its mouth: the pressure in it then holds its liquid up)
+			if (x.drains_to >= 0 || x.pours_into >= 0 || (x.holds >= 0 && items[static_cast<size_t>(x.holds)].kind != Kind::Stopper) || fixed_under(thing) >= 0) {
 				why = refuse("joined_something_take_off_first", "\"{id}\" is joined to something: take it off first", { { "id", x.id } });
 				return false;
 			}
@@ -2487,7 +2488,7 @@ bool Lab::Impl::cmd_attach(const json &c, std::string &why) {
 			x.drains_to = to;
 			v.holds = thing;
 			leave_balances(thing, was);
-			if (g->kind == "pipette" || g->kind == "filter_funnel" || g->kind == "filter_crucible") { // (no stopcock: it runs as it stands; Stage 85: a crucible on its suction flask)
+			if (!g->stopcock()) { // (no stopcock: it runs as it stands; Stage 85: a crucible on its suction flask)
 				x.cap = 1.0;
 				record(x.id, "cap", 1.0, "player");
 			}

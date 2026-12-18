@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.566.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.569.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1596,7 +1596,9 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
     lighter they overturn as any two layers do: they become one cell, which parts.
   - **Parting.** A layer holding two liquids parts: the lighter stays, the denser goes into a layer of its own
     under it, the layers under that a place down (where a layer is spare; until one is, the cell holds both, at the
-    hull's activities). What is dissolved goes with the liquid that dissolves it. Solids sink or float by density as
+    hull's activities). What is dissolved goes with the liquid that dissolves it, in its share of it: each part is as
+    strong as the whole was, however little of it goes (Stage 569: salt water a stream churned up into an oil leaves
+    with its salt, T2). Solids sink or float by density as
     before (Stage 71): copper sinks through water and floats on mercury.
   - **No layer is thinner than a molecule** (Stage 532, `docs/TDD_532_PHASE_SIBLINGS.md`): a cell parts only where each
     of its liquids would lie over 0.3 nm deep where the column's contents come to, and a layer whose liquid is thinner joins its
@@ -5910,6 +5912,14 @@ the calorimeter's).
   slider, rigged, followed by a controller). The tip's bore is the one that gives its standard's delivery time
   (the burette's scale in 80 s, ISO 385's 60–100; the pipette's volume in 35 s, ISO 648's 25–50). A pipette has no
   stopcock: it delivers as it stands. `detach` lifts it off, holding what is left.
+  - **Its mouth shut** (Stage 569; `docs/TDD_569_SEPARATING_FUNNEL.md`): it may stand over a vessel with a stopper in. Its liquid is then
+    driven by its head and by its gas's pressure over the room's, `sqrt(2 (g h + (p - p_room) / rho))`, and held up where they are
+    level or under: as it leaves, its gas has more room and its pressure falls. No step takes it past that level.
+    What its gas takes to grow against the room, the liquid's fall gives: so much of its fall is gravity's (Z1), and no heat of
+    the vessel's does it (T2). The rest of its fall is left out, as every drain's is.
+  - **A separating funnel** (250 mL, ISO 4800's pear): a cone tangent to a sphere, its stopcock under the cone, a stem under that,
+    dry; its liquid's head is over its stopcock. Two liquids that do not mix run off one after the other, the heavier first (an
+    outlet draws from the lowest layer, §6). With its stopper in and its tap shut it is shaken by hand as any shut vessel is (below).
 - **`fill {item, from}`, to the mark**: a pipette draws, a volumetric flask is made up, from a vessel's liquid with
   what is dissolved in it, until its own liquid stands at its mark; refused past it, from too little, or while it
   stands on something.

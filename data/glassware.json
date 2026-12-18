@@ -171,6 +171,18 @@
 			"outlet": true
 		},
 		{
+			"name": "separating_funnel",
+			"standard": "a pear-shaped separating funnel as ISO 4800's, 250 mL (Corning's PYREX 6402-250: 76 mm across, 311 mm tall with its stopper, a No. 4 straight-bore stopcock)",
+			"sizes": [
+				{"ml": 250, "diameter_mm": 76, "height_mm": 285, "neck_inside_mm": 22, "stem_mm": 60, "stem_diameter_mm": 9.5, "stopcock_mm": 20, "throat_mm": 6, "bore_mm": 4, "wall_mm": 1.8}
+			],
+			"floor_per_wall": 1.0,
+			"pour_ml_s": 12,
+			"cap_bore_mm": 4,
+			"burst_kpa": 150,
+			"outlet": true
+		},
+		{
 			"name": "filter_crucible",
 			"standard": "a sintered glass filter crucible, 30 mL, its frit of porosity P16 (ISO 4793: pores 10 to 16 um), on a suction flask (Stage 85)",
 			"sizes": [

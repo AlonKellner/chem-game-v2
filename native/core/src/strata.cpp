@@ -2648,8 +2648,10 @@ void Simulation::stratify(const Column &col) {
 			}
 			// (Stage 256) what is dissolved goes as its solvent goes: by the share of the cell's solvent that goes with the
 			// liquid (a molality is per all of a cell's solvent), so what stays of the solvent (its trace in the other
-			// liquid) keeps its share and neither is left more concentrated (T2); all of it where it is all that goes
-			if (solvent > 0.0 && solvent_there >= 0.5 * solvent) {
+			// liquid) keeps its share and neither is left more concentrated (T2); all of it where it is all that goes.
+			// (Stage 569) However small the share: a stream's churning lifts a little salt water into an oil, and less than the
+			// trace of water the oil holds parts from it again; it left its salt there
+			if (solvent_there > 0.0) {
 				const double share = solvent_there / solvent;
 				for (size_t s = whole.amount.first(); s < whole.amount.size(); s = whole.amount.after(s)) {
 					if (whole.amount[s] > 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Aqueous) {

@@ -337,6 +337,11 @@
 			"reading_s": 149.5,
 			"minutes": 3
 		},
+		"separating_funnel": {
+			"screen_s": 133.3,
+			"reading_s": 198.5,
+			"minutes": 6
+		},
 		"settle_or_spin": {
 			"screen_s": 118.6,
 			"reading_s": 247.5,
