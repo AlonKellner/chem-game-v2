@@ -45,6 +45,14 @@ steps (the test allows 0.2). Such a reaction now goes straight to its end: 0.14 
 1.5e20 quanta of their growth in a step of 0.2 s (1e18 in the step of 0.16 s it took before), took nothing, and the tube went on cooling to
 -21.7 C, liquid. It is now the most a whole holds, which the cell's feasible extent cuts: frozen in 1,206 steps.
 
+**Found on Stage 538's merge** (the demo's session): only a reaction its rate's own step would take past its balance (x of one or more)
+takes the closed form; short of that it takes its rate's own step, as before. In the demo's last wait the flask's dried copper sulfate gives
+its water up to air its mouth keeps carrying away: a balance something else keeps moving, never neared. Held back by the closed form step
+after step (x from 0.4 to 1.1 at steps of 600 s) the crystals gave up too little water and the flask ended 20.71 C, where steps of 2 s or less
+read 20.41 and main's record 20.44. Now 20.45. Keeping what each reaction left as its step ended, to take what came since as it came, was
+tried first: the leftover was never under what the next step began behind by, and nothing changed. The ice bath gained: 0.08 of a resolution
+from steps of 1/120 s (0.24 with every reaction past nine tenths of its affinity's fall).
+
 ## 3. Tests
 
 `converge.5` (salt on the ice bath), read at 120, 121, 122, 124 and 150 s: 0.24 of a resolution from steps of 1/120 s (1.43 on Stage 441).
@@ -59,28 +67,25 @@ drawn to, is now not drawn (`sediment_lie`): it was seen nowhere. 29,780 pixels 
 
 ## 4. The records against short steps
 
-Six experiments have a reading that moved by more than its instrument's resolution. Each was played again with no step over 0.1 s (a probe in the
-lab's step, not kept). At the same moment of the play:
+Three experiments have a reading that moved by more than its instrument's resolution. Each was played again with no step over 0.1 s (a
+probe in the lab's step, not kept). At the same moment of the play:
 
 | Experiment | Reading | Record | Now | Steps of 0.1 s |
 |---|---|---|---|---|
-| quota | the funnel, step 15 | 35.22 C | 35.40 C | 35.48 C |
-| heating_curve | ice, step 10 | 95.002 g | 94.990 g | 94.990 g |
 | freezing_point | ice in the bath, step 13 | 54.369 g | 54.391 g | 54.407 g |
 | freezing_ideal | the bath, step 8 | -26.4605 C | -26.4576 C | -26.4575 C |
-| magnesium_oxide | the crucible, step 12 | 1541.7 C | 1544.4 C | 1556.0 C |
-| alum | ethanol in the crucible, step 18 | 4.226 g | 4.250 g | 4.259 g |
+| alum | ethanol in the crucible, step 18 | 4.2265 g | 4.2625 g | 4.2585 g |
 
-Each is nearer the short steps than its record was. freezing_ideal's largest move, 0.05 g of ice at step 8 (4.9 resolutions), is away from
-them: the step ends as the tube passes -3 C, each run at its own moment, and the bath melts 0.05 g in a fraction of a second
-then. A step later its ice is 62.3313 g where short steps have 62.3320 and the record 62.3208.
+Each is nearer the short steps than its record was (the user approved the three, 2026-12-17 and 2026-12-18). freezing_ideal's largest move,
+0.05 g of ice at step 8 (4.9 resolutions), is away from them: the step ends as the tube passes -3 C, each run at its own moment, and the bath
+melts 0.05 g in a fraction of a second then. A step later its ice is 62.3313 g where short steps have 62.3320 and the record 62.3208.
+
+Under the first rule (every reaction past nine tenths of its affinity's fall) quota, heating_curve and magnesium_oxide moved too, magnesium's
+crucible at step 12 from 1541.7 to 1544.4 C (short steps 1556.0); under this one each reads as its record, within its resolution.
 
 ## 5. What stays open
 
-- **quota's drain depends on the step.** On Stage 538's merge quota moved again at step 14: the flask's water 5.7025 to 5.7794 g (7.7
-  resolutions), the funnel 35.36 to 35.16 C, the dish 34.88 to 34.69 C (the user approved, 2026-12-18). Its steps capped at 2, 1, 0.5, 0.2 and
-  0.05 s give the water 5.73, 5.79, 5.79, 5.73 and 5.66 g and the funnel 35.45 to 35.64 C: no limit as the steps shrink. The water stands
-  inside that spread, the funnel and the dish some 2 resolutions under it.
-- magnesium_oxide's crucible is still 11.6 C from the short steps at step 12, as it falls through 1,545 C (14.3 C before), and 2.2 C at its
-  flare's end (2.6).
+- **quota's drain depends on the step.** Its steps capped at 2, 1, 0.5, 0.2 and 0.05 s give the flask's water at step 14 5.73, 5.79, 5.79,
+  5.73 and 5.66 g and the funnel 35.45 to 35.64 C: no limit as the steps shrink (its record 5.70 g and 35.36 C).
+- magnesium_oxide's crucible is 14.3 C from the short steps at step 12, as it falls through 1,545 C, and 2.6 C at its flare's end, as before.
 - What a wait ends at differs with the steps' length: in freezing_point's step 12 and alum's step 19 by 1.4 g and 1.9 g of the bath's ice, in the record as now.

@@ -5,9 +5,11 @@
 - `docs/TDD_567_NEARING_A_BALANCE.md` (GAME_SPEC §7 "As it nears its balance"; T-LIQ).
   - A reaction's rate falls as its balance nears, in closed form over a step. It was asked the whole of its first rate and cut
     at its balance: a salted ice bath went to and fro between two states from step to step.
-  - The bath in guided steps reads 0.24 of a resolution from steps of 1/120 s (1.43 before).
-  - Six experiments' readings move by more than an instrument's resolution, each nearer what short steps read: quota,
-    heating_curve, freezing_point, freezing_ideal, magnesium_oxide, alum.
+  - Only a reaction its rate's own step would take past its balance: one whose balance something else keeps moving (a mouth
+    carrying off what dried crystals give up) takes its rate's own step, as before.
+  - The bath in guided steps reads 0.08 of a resolution from steps of 1/120 s (1.43 before).
+  - Three experiments' readings move by more than an instrument's resolution, each nearer what short steps read: freezing_point,
+    freezing_ideal, alum.
   - A sediment's band that stands no higher than the one under it is not drawn: a frozen tube's nanolitres of frost had every pixel
     through it coloured again at each step.
 

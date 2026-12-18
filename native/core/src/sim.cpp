@@ -252,6 +252,11 @@ double lagging(double x) {
 }
 // (Stage 567) its affinity at the end of its rate's own step under this share of what it is: its rate falls as it goes
 constexpr double NEARS_ITS_BALANCE = 0.9;
+// (Stage 567) and only one its rate's own step would take past its balance (x, what it asks of what it is behind by, one or more).
+// Short of that its rate's own step is taken, as before: a balance something else keeps moving (a mouth carrying off the vapour
+// a salt's crystals give up) is not neared, and the closed form held such a reaction back step after step; the demo's flask of
+// dried crystals ended 0.3 C warm at steps of 600 s
+constexpr double PAST_ITS_BALANCE = 1.0;
 // (Stage 567) The share a reaction is behind by still of what it was behind by as a step began, where it would go `x` of that
 // at the rate it began with, and half way there goes at `half` of that rate. Its rate R (1 - e^-u), u its affinity in RT, falls
 // along the way from alpha to nought: ln(e^u - 1) falls by alpha x / (1 - e^-alpha). Near its balance (half = 1/2, alpha
@@ -1396,7 +1401,7 @@ void Simulation::react(bool again) {
 						// (what it is still behind by once this pass is done)
 						const double left = behind * still_behind(x, half) + (static_cast<double>(way) - behind) * lagging(x);
 						const double goes = static_cast<double>(way) - left;
-						if (std::fabs(goes - std::min(wanted, static_cast<double>(way))) > 1e-3 * static_cast<double>(way)) { // (else its rate's own step is its way: it slows at no more than its last)
+						if (x >= PAST_ITS_BALANCE && std::fabs(goes - std::min(wanted, static_cast<double>(way))) > 1e-3 * static_cast<double>(way)) { // (else its rate's own step is its way: it slows at no more than its last)
 							wanted = goes;
 							set_bit(&asked_again_[c * words], r);
 							left_before_[c * reactions_.size() + r] = forward ? left : -left;

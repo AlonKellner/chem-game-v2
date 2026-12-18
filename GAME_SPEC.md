@@ -1903,7 +1903,9 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   e^-alpha), x what its first rate asks of the way there is. Near its balance that leaves e^-x of the way; far from it,
   where it goes until something is used up, 1 - x, and nought at the end. Asked the whole of its first rate and cut
   at its balance, ice in a salted bath went past and stood by turns: two states a step apart. What the step's heat adds is taken
-  after it, less its lag, and the reactions are then gone over the last first.
+  after it, less its lag, and the reactions are then gone over the last first. Only one its first rate would take past its
+  balance (x of one or more) goes so: short of that its balance may be one something else keeps moving (a mouth carrying off
+  the water dried crystals give up), which it never nears, and it takes its rate's own step.
 - **A cell's reactions together** (Stage 213, `docs/TDD_213_WHAT_THE_HIDDEN_HEAT_HELD.md`). The rated reactions of a
   cell go over the step at once, not each after the last: once one of them has moved the cell, the rates of those
   after it (their drivers, their nuclei, the drivers the step's end is read against) are read from the cell as the
