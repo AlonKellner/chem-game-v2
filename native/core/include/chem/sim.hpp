@@ -447,6 +447,9 @@ private:
 	// where it foretells nothing. The heat solve takes it over the step as a source (Stage 483's, of the other sign), and the
 	// guide counts what the step's took past it
 	std::vector<double> sinks_;
+	// (Stage 576) by gas species: the equilibrium that makes it of its own liquid (its two terms, its liquid's evaporation),
+	// its place in equilibria_; -1 for none
+	std::vector<int32_t> evaporates_;
 	std::vector<double> sunk_; // (Stage 576) J of each cell's sink the step's heat solve took (0: none; a network it does edge by edge)
 	void foretell_hidden();
 	// (Stage 178, GAME_SPEC §7) A rated reaction that stood at its balance as the step began (ice in a bath at its

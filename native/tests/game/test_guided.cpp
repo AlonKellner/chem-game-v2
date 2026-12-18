@@ -332,6 +332,26 @@ TEST_CASE("guided: ice melts in the step its heat comes in: an ice bath in a war
 	CHECK(std::fabs(now.celsius - fine.celsius) < 0.1);
 }
 
+TEST_CASE("guided: a cake drying on its suction flask, its air leaving at its liquid's saturation however long the step, takes fewer steps and reads as at short steps (Stage 576)") {
+	// acetone on a cake of crystals, the room's air drawn through it: what evaporates is carried off by the air, and the
+	// crucible cools by it, more than a kelvin a second. The air took at most what the pores' gas held a step, and every
+	// long step dried it less (0.5 K warmer after 30 s); and its cooling, a heat no conduction fed, was foretold by nothing
+	const std::string bench_json = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "crucible", "kind": "vessel", "glassware": "filter_crucible", "volume_ml": 30, "wall": "glass", "wall_g": 25, "at": [3, 1], "celsius": 20,
+			"contents": {"potassium_alum": {"g": 2.0, "particles": 2000}, "acetone": {"g": 1.5}}},
+		{"id": "flask", "kind": "vessel", "glassware": "conical_flask", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [3, 8]}]})";
+	const std::vector<std::string> setup = { R"({"do": "attach", "item": "crucible", "to": "flask"})" };
+	const Played now = played(bench_json, setup, 30.0, -1, "crucible", "acetone"), held = played(bench_json, setup, 30.0, -1, "crucible", "acetone", -1.0, 1.0, 100.0, 0.0),
+				 fine = played(bench_json, setup, 30.0, -1, "crucible", "acetone", -1.0, 0.1, 0.5);
+	MESSAGE("thirty seconds of a cake drying: " << now.steps << " steps (" << held.steps << " with nothing foretold, " << fine.steps << " at short steps); acetone left " << now.grams << " g (" << held.grams
+												<< ", " << fine.grams << "), " << now.celsius << " C (" << held.celsius << ", " << fine.celsius << ")");
+	CHECK(fine.grams < 1.4); // (it dries)
+	CHECK(fine.celsius < 10.0); // (and cools as it dries)
+	CHECK(now.steps < held.steps);
+	CHECK(std::fabs(now.grams - fine.grams) < 0.005); // half of a balance's 0.01 g
+	CHECK(std::fabs(now.celsius - fine.celsius) < 0.1); // a thermometer's 0.1 K
+}
+
 TEST_CASE("guided: a gas that leaves by its mouth holds a step to a share of it of 0.06: malachite fizzing in an open flask takes fewer steps and reads as at short steps (Stage 195)") {
 	// Cu2CO3(OH)2 + 2 H2SO4 -> 2 CuSO4 + CO2 + 3 H2O: the flask's air takes the carbon dioxide and its mouth carries
 	// it off. The mouth's exchange reads the gas's fraction exactly over the step; held to a fiftieth of it, its
