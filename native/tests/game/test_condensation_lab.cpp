@@ -165,38 +165,6 @@ TEST_CASE("measured: the hold of a liquid's dew on glass: Beysens's coverage, ca
 	CHECK(std::fabs(lab::walls::dew_radius_m(hold, c) - 1.0e-3) < 0.05e-3);
 }
 
-TEST_CASE("condensation: a coat takes up what it grew all together, at most every quarter second of the screen's clock; a first coat, or another, at once (Stage 577)") {
-	// a boiling mixture's tubes: their rings told apart each at its own frame had the pixels about them traced again before
-	// they settled, 30 % of a display's refreshes missed while it boiled (TDD 570 §4); the user's choice, a quarter second
-	constexpr size_t HEAD = static_cast<size_t>(lab::coat::HEAD_VECS) * 4, RING = static_cast<size_t>(lab::coat::RING_VECS) * 4;
-	constexpr double PX_CM = 60.0;
-	const lab::glass::Vessel *g = lab::glass::find("beaker", 250);
-	REQUIRE(g != nullptr);
-	const std::vector<float> was = dew_block(*g, 20.0e-4, PX_CM, false);
-	REQUIRE(was.size() >= HEAD + 4 * RING);
-	double taken_ms = -1.0e30;
-	// the first: at once
-	CHECK(lab::coat::taken({}, was, PX_CM, 1000.0, taken_ms) == was);
-	CHECK(taken_ms == 1000.0);
-	// a ring grown half as large again, a tenth of a second on: it waits, drawn as it was
-	std::vector<float> grown = was;
-	grown[HEAD + 2 * RING + 4] *= 1.5f;
-	const std::vector<float> drawn = lab::coat::held(was, grown, PX_CM);
-	REQUIRE(drawn != was);
-	CHECK(lab::coat::taken(was, grown, PX_CM, 1100.0, taken_ms) == was);
-	CHECK(taken_ms == 1000.0);
-	// a quarter second since the last: taken up, as held() draws it
-	CHECK(lab::coat::taken(was, grown, PX_CM, 1000.0 + lab::coat::TAKEN_EVERY_MS, taken_ms) == drawn);
-	CHECK(taken_ms == 1000.0 + lab::coat::TAKEN_EVERY_MS);
-	// nothing told apart: nothing taken, and its time as it was
-	CHECK(lab::coat::taken(drawn, drawn, PX_CM, 2000.0, taken_ms) == drawn);
-	CHECK(taken_ms == 1000.0 + lab::coat::TAKEN_EVERY_MS);
-	// another coat (its head told apart: another seed) at once, however soon
-	std::vector<float> other = drawn;
-	other[2] += 1.0f;
-	CHECK(lab::coat::taken(drawn, other, PX_CM, 1000.0 + lab::coat::TAKEN_EVERY_MS + 1.0, taken_ms) == other);
-}
-
 TEST_CASE("condensation: a growing coat is drawn ring by ring, each as it was until it can be told from that, and says between which heights it changed (Stage 441)") {
 	constexpr size_t HEAD = static_cast<size_t>(lab::coat::HEAD_VECS) * 4, RING = static_cast<size_t>(lab::coat::RING_VECS) * 4;
 	constexpr double PX_CM = 60.0;

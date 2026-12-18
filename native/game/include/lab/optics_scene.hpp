@@ -466,7 +466,6 @@ struct OpticsPrint {
 	// reading it as dew's drops or frost's crystals at each place (its body's dash -2)
 	std::vector<float> coat;
 	std::vector<float> coat_held; // (Stage 518) its block about its own foot, as last drawn anew (coat::told_apart)
-	double coat_taken_ms = -1.0e30; // (Stage 577) the screen's time it was last drawn anew at (coat::taken)
 	// (Stage 441, Stage 553's rule) the vessel inside which it lies, by name, where its lower edge is that one's liquid's surface:
 	// as that surface is drawn, in neither its hash nor its look. A level creeps at every step, seen close; what a pixel shows
 	// of the coat's edge changes only on the rows the level moved over, which its vessel says

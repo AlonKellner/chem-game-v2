@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-18, Stage 577; findings: a coat that takes up what it grew together, dropped)
+
+- `docs/TDD_577_COAT_TAKEN_TOGETHER.md` (GAME_SPEC §12.3; R-GPU-5, T-GPU-5). Nothing in the game changes.
+  - **Built, timed, dropped.** A vessel's dew taking up what all its rings grew at most every quarter second (the user's
+    choice of the interval) gained nothing on main: Boiling points of mixtures misses 8 to 10 % of a 120 Hz display's
+    refreshes while it boils with it or without, down from 30 % since Stage 568 has a coat's nearby rings drawn anew together.
+    What is left is no one thing: 3.2 ms of the processor and 6 of the passes, one after the other.
+
 ## 0.574.2 (2026-12-18, Stage 570; a vessel's rings kept, not cut every frame)
 
 - `docs/TDD_570_RINGS_KEPT.md` (GAME_SPEC §19; R-GPU-5, T-GPU-5). Nothing in the game changes, to the bit.

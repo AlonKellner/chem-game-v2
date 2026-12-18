@@ -163,19 +163,6 @@ std::vector<float> held(const std::vector<float> &was, std::vector<float> now, d
 	return now;
 }
 
-std::vector<float> taken(const std::vector<float> &was, std::vector<float> now, double px_cm, double screen_ms, double &taken_ms) {
-	std::vector<float> drawn = held(was, std::move(now), px_cm);
-	if (drawn == was) {
-		return drawn;
-	}
-	const bool another = was.size() != drawn.size() || was.size() < HEAD || !std::equal(was.begin(), was.begin() + static_cast<std::ptrdiff_t>(HEAD), drawn.begin());
-	if (!another && screen_ms - taken_ms < TAKEN_EVERY_MS) {
-		return was;
-	}
-	taken_ms = screen_ms;
-	return drawn;
-}
-
 bool changed(const std::vector<float> &was, const std::vector<float> &now, double &from, double &to) {
 	if (was.size() != now.size() || now.size() < HEAD || !std::equal(now.begin(), now.begin() + static_cast<std::ptrdiff_t>(HEAD), was.begin()) || now[10] != 1.0f || now[11] != 0.0f) {
 		return false;
