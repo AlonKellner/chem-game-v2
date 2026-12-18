@@ -943,6 +943,11 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			v.can_c = m.kelvin(item.gas.main) - 273.15;
 			v.can_kpa = (t.defined ? t.pressure : m.world().room_pressure()) / 1000.0;
 			const SpeciesId liquid = m.table().liquid_of(m.fuel_of(item));
+			const flame::Bunsen &make = m.make_of(item);
+			const double rated = flame::gas_at(make, item.valve, item.air_open(), item.gas.ml_min).mol_s, now = m.gas_of(item, item.valve).mol_s;
+			const double share = rated > 0.0 ? now / rated * (make.least + (1.0 - make.least) * std::min(item.valve, 1.0)) : 0.0; // (of its gas wide open)
+			v.flame_valve = std::clamp((share - make.least) / (1.0 - make.least), 0.0, 1.0);
+			v.starved = item.valve > 0.0 && share < 0.5 * make.least;
 			v.fuel_left_g = liquid.index >= 0 ? m.world().amount(item.gas.main, liquid).mol() * static_cast<double>(m.table().molar_mass_ug(liquid)) * 1e-6 : 0.0;
 		}
 	} else if (item.spirit.on) {

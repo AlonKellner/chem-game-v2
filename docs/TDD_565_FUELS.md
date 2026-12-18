@@ -7,9 +7,9 @@ Built on Stage 538.
 |---|---|---|
 | 565.1 | The sources: each fuel's heats, vapour pressure, flame speed, flame temperature, limits, soot | heats, vapour pressures, densities, diffusion, rates, flame speeds and temperatures read (§1); soot not yet |
 | 565.2 | The kernel's data: propane and butane (liquid and gas), methanol, propan-2-ol, their boiling and burning | done: eight species, eight reactions, `test_fuels.cpp` (5 cases); DATA_SOURCES "Fuels (Stage 565)" |
-| 565.3 | A flame of any fuel: the lab's flame, and the solver's fields for each | |
-| 565.4 | The cartridge burner: its gas its liquid's vapour, so it cools and weakens as it runs, and empties | |
-| 565.5 | The spirit burner's fuel, and its wick raised or lowered | |
+| 565.3 | A flame of any fuel: the lab's flame, and the solver's fields for each | done: the solver's `Data::Burner` (a make of gas burner and its fuel), `gas_burner`; `chem_flamegen` solves each make's ladders and sides (a make's rungs keyed by what all share and its own reads); the lab's `flame::Bunsen` per make, `burnt_j_mol` (§3) |
+| 565.4 | The cartridge burner: its gas its liquid's vapour, so it cools and weakens as it runs, and empties | done: `make` `cartridge` (§4), `test_cartridge.cpp` |
+| 565.5 | The spirit burner's fuel, and its wick raised or lowered | moved to its own stage (§5) |
 | 565.6 | Records, docs, the look | |
 
 ## 1. The sources
@@ -69,6 +69,52 @@ source's rate.
 **The kernel needs nothing new**: `Simulation::feed_flames` already feeds whatever gas a burner's main holds and burns it
 by whichever gas-law reaction takes it (any coefficient). What is methane's alone is in the lab (`flame::methane_j_mol`,
 the main's methane, the flame field's ladder).
+
+## 3. A flame of any fuel
+
+The solver read one gas burner, the Bunsen, on methane. A **make** is now any object of `data/flame.json`'s "field" that
+names a `fuel` (its row in "fuels"), with its bore, its gas wide open, its least and its primary air: `Data::Burner`.
+`gas_burner(d, make, valve)` is the Bunsen's stream with the make's numbers; `bunsen(d, valve)` builds the Bunsen's make
+from the old fields and calls it, so every Bunsen rung is what it was, to the bit. `chem_flamegen` solves each make's
+ladder and its sides as the Bunsen's.
+
+**Keys.** A rung's key is the solver's text and every value it read. A make's rows are read after all the rest
+(`shared_reads` counts what came before): a Bunsen's and a spirit burner's rungs are keyed by that prefix alone, so a make
+added solves none of theirs again, and each other make's by the prefix and its own reads (its object's and its fuel's
+paths), so a second make solves none of the first's again. The solver's sources changed in this stage, so every rung was
+solved again once, on the runners (`make flame-fields`).
+
+**In the lab** `flame::Bunsen` is per make (`gas_burner(kind)`: the Bunsen's or the cartridge's), and `gas_at`,
+`stream_at`, `holds`, `burnt` and the limits take one. Its heat of burning is `burnt_j_mol(table, fuel)`, from any
+CxHyOz's formation and the table's carbon dioxide, steam and oxygen (methane's `methane_j_mol` to its bit). A flame
+strikes back as its fuel's speed squared over methane's: butane's line is 1.24 times the Bunsen's (NACA Report 1300,
+page 191); it blows off on methane's line (its page 197).
+
+## 4. The cartridge burner
+
+A bench `burner` with `"make": "cartridge"` (`fuel_g`, 190 unless given). Its main is a rigid cell of `can_ml` holding the
+fuel's liquid and its vapour (set at the rated pressure as it is made; the first steps bring it to the liquid's vapour
+pressure at the room's temperature), joined to the room's air by `can_w_k`. Its gas at a valve is the Bunsen's way of
+the make's `gas_ml_min`, times `jet_share`, the square root of (its can's pressure over the room's) over the rated
+(`rated_kpa`, butane's at 20 C less an atmosphere). Nothing new in the kernel: the feed takes the vapour, the fast
+equilibrium boils the liquid to stand at its vapour pressure, and the boiling's heat comes out of the can's. So:
+
+- wide open at 20 C it burns 60 g/h (the maker's), 0.77 kW;
+- the can cools (6.6 W of boiling against 0.3 W/K from the room: toward some 0 C) and its gas falls with it;
+- in a room at 0 C butane stands barely over one atmosphere: a small flame; at 30 C 1.3 times its rating;
+- empty, its vapour falls to the room's pressure and its flame goes out (`follow_burners`: less than half its gas burnt).
+
+Its view: `make`, `can_c`, `can_kpa`, `fuel_left_g`, in its readout. Saved: `gas_make` (the can is a cell, saved as
+any). Its picture: a low can and its burner's tube; its flame field the make's own ("cartridge", solved at build). About:
+`kind:cartridge_burner`. The palette offers it.
+
+## 5. Moved: the spirit burner's fuels and its wick
+
+The spirit burner's other fuels want their own flame fields (the solver's spirit is ethanol's: its wick's vapour at its
+boiling point, its soot) and their own measured burning (Spalding's B, the film's k/cp, autoignition, the radiant
+share), and a wick raised or lowered is a new control (a command, its journal, its condition, its readout and its
+keys, as the collar was in Stage 523). Each is a stage's worth: they go to the next stage of the track, with methanol and
+propan-2-ol already in the tables (565.2).
 
 ## 2. Open
 

@@ -842,7 +842,14 @@ auto Ui::Impl::compose() -> void {
 				flame_bodies(who, v, r, in_hand, flame_gap_m(i), flame_over_m(i)); // (Stage 313) its field's (Stage 320: under its floor)
 			}
 		} else if (v.kind == "burner") {
-			thing(who, "body", OpticsBody::Slab, r, 3.0f * ks, "burner_metal", nullptr, in_hand);
+			if (v.make == "cartridge") {
+				// (Stage 565) a cartridge burner: its can, low and wide, and its burner's tube on it, its flame over the tube
+				const float tube = 12.0f * ks, can = 16.0f * ks;
+				thing(who, "body", OpticsBody::Slab, Rect{ r.x + 4 * ks, r.y + r.h - can, r.w - 8 * ks, can }, 6.0f * ks, "burner_metal", nullptr, in_hand);
+				thing(who, "tube", OpticsBody::Slab, Rect{ r.cx() - tube * 0.5f, r.y, tube, r.h - can + 1 * ks }, 1.0f * ks, "burner_metal", nullptr, in_hand);
+			} else {
+				thing(who, "body", OpticsBody::Slab, r, 3.0f * ks, "burner_metal", nullptr, in_hand);
+			}
 			if (v.flame_shows()) { // (Stage 531: none over its mouth where it is down its barrel, or out)
 				// its flame: from a sooty yellow, barely open, to a blue, wide open (Stage 313: its field's, its mantle the body
 				// its metals glow in)
