@@ -34,16 +34,20 @@ inline constexpr double SOLVENT_MOL_PER_UNIT = 1.0 / 0.018015;
 struct Mix {
 	// (Stage 64) the table's own particles only are set and read: n of them zeroed, not the whole bound's. (Stage 575) As
 	// many as the table has, `n`
-	explicit Mix(size_t n) {
-		grow(n);
+	[[gnu::always_inline]] explicit Mix(size_t n) noexcept {
+		if (n > PARTICLES_IN_PLACE) [[unlikely]] {
+			grow(n);
+		}
 		std::fill_n(particles.begin(), n, 0.0);
 		std::fill_n(ln_gamma.begin(), n, 0.0);
 		std::fill_n(ln_gamma_slope.begin(), n, 0.0);
 		std::fill_n(ln_gamma_curve.begin(), n, 0.0);
 	}
 	// (Stage 64) the listed particles only: no other is read (Stage 575: of a table of `n`)
-	Mix(const ParticleIndex *ions, size_t count, size_t n) {
-		grow(n);
+	[[gnu::always_inline]] Mix(const ParticleIndex *ions, size_t count, size_t n) noexcept {
+		if (n > PARTICLES_IN_PLACE) [[unlikely]] {
+			grow(n);
+		}
 		for (size_t k = 0; k < count; ++k) {
 			particles[ions[k]] = 0.0;
 			ln_gamma[ions[k]] = 0.0;
@@ -86,7 +90,7 @@ struct Mix {
 	}
 
 private:
-	void grow(size_t n) {
+	[[gnu::noinline, gnu::cold]] void grow(size_t n) noexcept {
 		particles.grow(n);
 		ln_gamma.grow(n);
 		ln_gamma_slope.grow(n);

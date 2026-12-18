@@ -107,18 +107,16 @@ struct Expanding {
 	PerLiquid<double> by;
 	double total() const {
 		double t = 0.0;
-		for (const double v : by) {
-			t += v;
-		}
+		by.each([&](size_t k) { t += by[k]; }); // (Stage 575: in place, a loop of fixed length)
 		return t;
 	}
 	// this, and `extent` times `step` (a reaction's extent: what it makes grows with what it is)
 	Expanding plus(const Expanding &step, double extent) const {
 		Expanding out;
 		out.by.grow(by.size());
-		for (size_t k = 0; k < by.size(); ++k) {
+		by.each([&](size_t k) {
 			out.by[k] = by[k] + extent * step.by[k];
-		}
+		});
 		return out;
 	}
 };
@@ -493,9 +491,9 @@ struct Content {
 		gas += share * other.gas;
 		fixed += share * other.fixed;
 		expanding.by.grow(other.expanding.by.size()); // (Stage 575)
-		for (size_t k = 0; k < expanding.by.size(); ++k) {
+		expanding.by.each([&](size_t k) {
 			expanding.by[k] += share * other.expanding.by[k];
-		}
+		});
 		return *this;
 	}
 };
