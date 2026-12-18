@@ -1244,6 +1244,14 @@ struct Ui::Impl {
 	void hand_follow(); // the pointer's crossings with something in hand: at the start of every frame, and before the bodies are made
 	double taken_at = -1.0e9; // the clock as what is in hand was taken up from off the bench
 	Rect taken_from; // its box
+	// (Stage 557, the user) what is taken up from the bench rises first on the bench's layer, by as much as the hand has
+	// moved, until it is clear of where it stood (half its width; out of the vessel it stands in); then it is the hand's,
+	// and goes to the pointer over HAND_S. A press that hardly moves lifts it a little, and sets it down on the bench's layer
+	bool lifted = false;
+	double lifted_at = -1.0e9;
+	Rect lift_place; // where it was seen as it was taken
+	float lift_need() const; // how far it rises before it is the hand's: 0, at once
+	Rect taken(const Rect &r) const; // where what is in hand is seen, `r` where the pointer has it
 	// (Stage 558, GAME_SPEC §12.8, §13 centrifuge) a centrifuge's lid as drawn, raised or let down over LID_S of the screen's
 	// clock about its foot on the housing (the lab's is open or shut at once); by the item
 	static constexpr double LID_S = 0.5;

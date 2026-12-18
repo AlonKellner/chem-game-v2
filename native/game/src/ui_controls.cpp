@@ -1409,7 +1409,7 @@ auto Ui::Impl::holder_of(int index) const -> int {
 
 auto Ui::Impl::hand_has(int index) const -> bool {
 	if (index == drag) {
-		return moved || carrying;
+		return (moved || carrying) && lifted; // (Stage 557: once it has risen clear of where it stood)
 	}
 	if (carrying_group() && chosen(index) && view.items[static_cast<size_t>(index)].place == "bench") {
 		return true;

@@ -564,8 +564,14 @@ TEST_CASE("supplies: what is held over Supplies sees the room's wall through it,
 		ui->pointer(fx, fy, true);
 		ui->pointer(fx, fy, false);
 		ui->pointer(60.0f, 214.0f, false); // over Supplies' first box (Stage 241: under its tabs)
+		for (int k = 0; k < 20; ++k) {
+			ui->frame(1.0 / 60.0); // (Stage 557: it rises from where it stood, then goes to the hand)
+		}
 		std::vector<double> seen = held_colours(*ui);
 		ui->key(lab::Ui::KeyEscape, 0); // back where it stood
+		for (int k = 0; k < 20; ++k) {
+			ui->frame(1.0 / 60.0);
+		}
 		float sx = 0, sy = 0;
 		REQUIRE(ui->locate("search:supplies", sx, sy));
 		ui->pointer(sx, sy, true);

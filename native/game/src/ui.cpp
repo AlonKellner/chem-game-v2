@@ -332,7 +332,7 @@ auto Ui::Impl::act_beside(const json &command, std::function<void(bool)> then) -
 	alongside.approach = -1.0;
 	alongside.over = Rect{};
 	if (const int to_pour = drag, into = command.contains("to") ? item_index(command.at("to").get<std::string>()) : -1; to_pour >= 0 && into >= 0) {
-		const Rect from_r = drawn(to_pour), mouth = rect(into);
+		const Rect from_r = taken(drawn(to_pour)), mouth = rect(into); // (from where it is seen: risen, on its way to the hand)
 		float lx = 0, ly = 0, tx = 0, ty = 0;
 		if (lip_in(to_pour, mouth.cx() < rect(to_pour).cx() ? -1 : 1, lx, ly, tx, ty)) {
 			alongside.over = Rect{ mouth.cx() - tx, mouth.y - LIP_GAP - ty, from_r.w, from_r.h };

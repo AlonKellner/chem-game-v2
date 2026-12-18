@@ -6584,6 +6584,11 @@ input to them, and a session script is a list of them.
   (Stage 557) It is set down from above: over 0.15 s to a little above its place (a glass vessel by half its width),
   before what stands on the bench, as it was in the hand, and down from there over 0.1 s. It comes to the hand's distance
   from the eye over 0.15 s as it is taken up, and goes back over as long. What stands on, in or over a vessel goes with it.
+  (Stage 557, the user) Taken up, it rises first on the bench's layer, in its place, by as far as the hand has moved, until
+  it is clear of where it stood: a glass vessel by half its width, a thing standing in a vessel until its foot is over
+  that one's mouth (others at once). Then it is the hand's, and goes to the pointer over 0.15 s. A press that hardly
+  moves lifts it a little and sets it down again on the bench's layer: nothing of the stand under it, or of the liquid it
+  stood in, is in its glass or behind it at once.
 - **Adjacency decides what joins what** (Stage 27), by each vessel's mouth (`data/glassware.json`):
   a balloon or a condenser fits a neck no wider than it seals (a flask's, a bottle's), not a
   beaker's rim; a vessel under an outlet, or under an inverted vessel, catches it if its mouth is

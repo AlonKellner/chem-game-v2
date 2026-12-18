@@ -218,14 +218,17 @@ float Ui::Impl::hand_scale() const {
 auto Ui::Impl::lands() -> void {
 	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
 		if (i == drag || (carrying_group() && chosen(i) && view.items[static_cast<size_t>(i)].place == "bench")) {
-			const Rect from_r = drawn(i);
+			const Rect from_r = i == drag ? taken(drawn(i)) : drawn(i); // (Stage 557: from where it is seen)
 			float angle = 0.0f, pivot_x = 0.0f, pivot_y = 0.0f;
-			landings[id(i)] = Landing{ from_r, clock, turned(i, from_r, angle, pivot_x, pivot_y) ? static_cast<double>(angle) : 0.0 };
+			landings[id(i)] = Landing{ from_r, clock, turned(i, from_r, angle, pivot_x, pivot_y) ? static_cast<double>(angle) : 0.0, i != drag || lifted };
 		}
 	}
 }
 
 auto Ui::Impl::landed(int index, const Rect &r) const -> Rect {
+	if (index >= 0 && index == drag) {
+		return taken(r); // (Stage 557: taken up, it rises first)
+	}
 	const auto at = index < supply_base ? landings.find(id(index)) : landings.end();
 	if (const int on = at == landings.end() && index < supply_base ? holder_of(index) : -1; on >= 0) { // (Stage 557: with what it stands on)
 		Rect stands = drawn(on);
@@ -291,6 +294,34 @@ double Ui::Impl::Nearness::share(double now) const {
 	return from + ((up ? 1.0 : 0.0) - from) * e;
 }
 
+auto Ui::Impl::lift_need() const -> float {
+	if (drag < 0 || drag >= supply_base) {
+		return 0.0f;
+	}
+	const ItemView &v = view.items[static_cast<size_t>(drag)];
+	const Rect &r = lift_place;
+	if (const int in = v.place == "in" ? holder_of(drag) : -1; in >= 0 && in != drag) {
+		return std::max(0.5f * r.w, r.y + r.h - seen(in).y + 4.0f); // (its foot over the mouth of what it stood in)
+	}
+	return (v.place == "bench" || v.place == "on") && glass_of(v) != nullptr ? 0.5f * r.w : 0.0f; // (glass: on the bench, on a balance)
+}
+
+auto Ui::Impl::taken(const Rect &r) const -> Rect {
+	const float need = lift_need();
+	if (drag < 0 || !(need > 0.0f) || !(moved || carrying)) {
+		return r;
+	}
+	Rect up = lift_place;
+	if (!lifted) {
+		up.y -= std::min(need, static_cast<float>(chem::portable::hypot(px - press_x, py - press_y)));
+		return up;
+	}
+	up.y -= need;
+	const double u = std::clamp((clock - lifted_at) / HAND_S, 0.0, 1.0);
+	const float e = static_cast<float>(u * u * (3.0 - 2.0 * u));
+	return Rect{ up.x + (r.x - up.x) * e, up.y + (r.y - up.y) * e, up.w + (r.w - up.w) * e, up.h + (r.h - up.h) * e };
+}
+
 auto Ui::Impl::seen(int index) const -> Rect {
 	Rect r = drawn(index);
 	r.y += index >= supply_base || hand_has(index) ? 0.0f : rising(index);
@@ -303,6 +334,12 @@ auto Ui::Impl::behind_hand(int index) const -> float {
 }
 
 auto Ui::Impl::hand_follow() -> void {
+	if (drag < 0) {
+		lifted = false;
+	} else if (!lifted && (moved || carrying) && chem::portable::hypot(px - press_x, py - press_y) >= static_cast<double>(lift_need())) {
+		lifted = true; // (Stage 557: clear of where it stood, it is the hand's)
+		lifted_at = clock;
+	}
 	std::erase_if(landings, [this](const auto &l) { return clock - l.second.since >= HAND_S + (l.second.by_hand ? DOWN_S : 0.0); });
 	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
 		const bool up = hand_has(i) || (alongside.on && i == alongside.drag);
@@ -1012,14 +1049,14 @@ auto Ui::Impl::compose() -> void {
 	}
 	if (drag >= 0) {
 		const size_t first = bodies.size();
-		add(drag, drawn(drag), moved || carrying);
+		add(drag, taken(drawn(drag)), hand_has(drag));
 		for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
 			if (i != drag && !hidden(i) && stops_held(i)) {
-				add(i, drawn(i), moved || carrying);
+				add(i, landed(i, drawn(i)), hand_has(drag));
 			}
 		}
 		for (size_t k = first; k < bodies.size(); ++k) {
-			bodies[k].carried = moved || carrying;
+			bodies[k].carried = hand_has(drag);
 			bodies[k].depth += bodies[k].layer == 1 ? behind_hand(drag) : 0.0f;
 			bodies[k].on_its_way = true;
 			bodies[k].axis_off = axis_off(drag);
@@ -1030,7 +1067,7 @@ auto Ui::Impl::compose() -> void {
 	for (size_t i = 0; i < view.items.size(); ++i) {
 		const ItemView &v = view.items[i];
 		const int k = vessel_body[i];
-		if (k < 0 || v.place != "in" || v.stands_in.empty() || (static_cast<int>(i) == drag && (moved || carrying))) {
+		if (k < 0 || v.place != "in" || v.stands_in.empty() || (static_cast<int>(i) == drag && hand_has(drag))) {
 			continue;
 		}
 		for (size_t o = 0; o < view.items.size(); ++o) {
@@ -2234,14 +2271,18 @@ auto Ui::Impl::compose() -> void {
 		for (const std::array<double, 2> &p : t.path) {
 			points.push_back(tubing::Point{ p[0], p[1] });
 		}
-		int layer = t.layer, carried = -1;
+		int layer = t.layer, carried = -1, stem_within = -1;
 		if (t.stem && t.from >= 0 && t.from < static_cast<int>(view.items.size())) {
 			// (Stage 100) a thermometer's stem is of its glass: in hand it is carried with its bulb (the lab lays it where
 			// the bulb is put down), from where the bulb is drawn, in no vessel, on the hand's layer; put away, with it
 			const int owner = t.from;
 			const std::string &place = view.items[static_cast<size_t>(owner)].place;
 			const Rect r = landed(owner, drawn(owner)); // (Stage 557: and on its way from the hand, with its bulb)
-			const bool held = hand_has(owner) || lands_in_hand(owner, r);
+			const bool rising_out = owner == drag && (moved || carrying) && !lifted; // (Stage 557: in its vessel still, on its way out)
+			const bool held = hand_has(owner) || rising_out || lands_in_hand(owner, r);
+			if (rising_out && holder_of(owner) >= 0 && vessel_body[static_cast<size_t>(holder_of(owner))] >= 0) {
+				stem_within = vessel_body[static_cast<size_t>(holder_of(owner))];
+			}
 			if (hidden(owner) || (!held && place != "bench" && place != "in")) {
 				continue;
 			}
@@ -2315,6 +2356,7 @@ auto Ui::Impl::compose() -> void {
 				s.layer = carried; // (a carried thermometer's stem: with its bulb)
 				s.carried = true;
 				s.depth += behind;
+				s.within = stem_within >= 0 ? stem_within : s.within;
 			}
 			// in a vessel that stands on the bench: of its complex (one in hand is carried away from it)
 			if (host >= 0 && host < static_cast<int>(vessel_body.size()) && vessel_body[static_cast<size_t>(host)] >= 0 && bodies[static_cast<size_t>(vessel_body[static_cast<size_t>(host)])].layer == 0) {

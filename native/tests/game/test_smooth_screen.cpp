@@ -349,6 +349,13 @@ TEST_CASE("smooth: a glass vessel in hand is where the hand has it, not on the l
 	ui->pointer(x, y, true, 0);
 	ui->pointer(x, y, false, 0); // picked up
 	CHECK(left() == doctest::Approx(stood).epsilon(1e-5)); // from where it stood
+	// (Stage 557) lifted clear of where it stood, straight up: then it is the hand's
+	const float up = 200.0f; // (the view zoomed: half its width drawn)
+	for (int k = 1; k <= 20; ++k) {
+		ui->pointer(x, y - up * static_cast<float>(k) / 20.0f, false, 0);
+		ui->frame(frame);
+		CHECK(left() == doctest::Approx(stood).epsilon(1e-5));
+	}
 	for (int k = 0; k < 20; ++k) {
 		ui->frame(frame);
 	}
@@ -356,7 +363,7 @@ TEST_CASE("smooth: a glass vessel in hand is where the hand has it, not on the l
 	const float from = left();
 	float last = from;
 	for (int k = 1; k <= 60; ++k) {
-		ui->pointer(x + 0.1f * static_cast<float>(k), y, false, 0);
+		ui->pointer(x + 0.1f * static_cast<float>(k), y - up, false, 0);
 		ui->frame(frame);
 		const float now = left();
 		CHECK(now - last == doctest::Approx(0.1f).epsilon(0.05));

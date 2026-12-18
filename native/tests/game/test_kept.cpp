@@ -247,7 +247,7 @@ TEST_CASE("kept: a vessel carried across the bench leaves the beams whose rays f
 	int64_t held_most = 0;
 	double again = 0.0, again_everywhere = 0.0;
 	std::array<float, 4> was = {};
-	int carried = 0;
+	int carried = 0, at_hand = -1;
 	for (int i = 0; i < 6000 && play.next(*ui) && moves < 60 / sparse(); ++i) {
 		ui->frame(1.0 / 120.0);
 		if (play.mark() != "carry") {
@@ -255,10 +255,13 @@ TEST_CASE("kept: a vessel carried across the bench leaves the beams whose rays f
 		}
 		// (Stage 557) taken up, a vessel comes from the bench's plane to the hand's over 0.15 s: then it moves in depth, past
 		// what the nearest layer is read to hold, and every beam it may meet is traced again (its frames cost as many on the
-		// GPU: 3.04 ms against 2.96). Its moves are counted from when it is at the hand's plane; O12 holds them all
-		const bool counted = ++carried > 24;
+		// GPU: 3.04 ms against 2.96). It rises first on the bench's layer until it is clear of where it stood. Its moves are
+		// counted from when it is at the hand's plane, first its move alone; O12 holds them all
+		++carried;
 		const lab::OpticsScene &scene = ui->optics();
 		const float *moved = &scene.table[static_cast<size_t>(L::STOOD_BASE) * 4];
+		at_hand = at_hand < 0 && moved[4] > 0.5f ? carried : at_hand;
+		const bool counted = at_hand >= 0 && carried > at_hand + 24; // (its nearness over 0.15 s: 18 frames)
 		// with no beam standing on what its rays flew by, as every carry was before
 		lab::OpticsScene unsaid = scene;
 		for (size_t b = 0; b < static_cast<size_t>(L::MAX_BODIES); ++b) {
@@ -296,7 +299,7 @@ TEST_CASE("kept: a vessel carried across the bench leaves the beams whose rays f
 		}
 	}
 	MESSAGE(moves << " moves, " << in_hand << " of them only of what is in hand: beams traced again " << again << ", " << again_everywhere << " were every move everywhere; O12 fired " << fired << " times with the flights unsaid");
-	CHECK(moves >= 60 / sparse());
+	CHECK(moves >= 30 / sparse()); // (Stage 557: counted from the hand's plane, after its rise and its nearness)
 	CHECK(in_hand * 10 > moves * 8);
 	CHECK(held_most > 250);
 	CHECK(again < 0.5 * again_everywhere);

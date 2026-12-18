@@ -257,12 +257,20 @@ TEST_CASE("ui: an item carried by a person is the hand's layer, and what stands 
 	CHECK(p.ui->optics().table[3 * 4 + 1] == 0.0f);
 	p.ui->pointer(jx, jy, false); // let go over it: picked up (Stage 27)
 	// carried, a person's pace: about four pixels a frame, toward the flask, no button held
+	// (Stage 557) it rises on the bench's layer first, as far as the hand has gone, until it is clear of where it stood:
+	// then it is the hand's, all the way
 	const int frames = 50;
+	int first = -1;
 	for (int k = 1; k <= frames; ++k) {
 		p.ui->pointer(jx + (fx - jx) * static_cast<float>(k) / frames, jy + (fy - jy) * static_cast<float>(k) / frames, false);
 		p.ui->frame(1.0 / 60.0);
-		REQUIRE(p.ui->optics().table[3 * 4 + 1] == 1.0f); // in hand all the way
+		const bool held = p.ui->optics().table[3 * 4 + 1] == 1.0f;
+		REQUIRE((first < 0 || held)); // never back on the bench's layer once in hand
+		first = first < 0 && held ? k : first;
 	}
+	MESSAGE("in hand from the carry's frame " << first << " of " << frames);
+	CHECK(first > 1);
+	CHECK(first < frames / 2);
 	// held still over the flask
 	for (int k = 0; k < 10; ++k) {
 		p.ui->frame(1.0 / 60.0);

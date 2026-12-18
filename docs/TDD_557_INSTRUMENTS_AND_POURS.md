@@ -38,6 +38,13 @@ its level is seen to rise. The walk (Stage 526) has no thread, so for it the who
   bench's has not. Kept on the hand's layer until it stood, a vessel lost that at every put-down (the second walk: 59 rows
   new or worse, 22 of them main's own). Higher than half its width was not tried.
 - **What is taken up comes nearer gradually** (`Nearness`): its body's depth, from the bench's plane to the hand's.
+- **What is taken up rises first** (the user approved it, 2026-12-18; Open 6): on the bench's layer, in its place, by as far
+  as the hand has moved from the press, until it is clear of where it stood (a glass vessel half its width; a thing
+  standing in a vessel until its foot is over that one's mouth; anything else at once). Then it is the hand's, its
+  nearness begins, and it goes to the pointer over 0.15 s. Let go before, it is set down on the bench's layer. A carried
+  thing follows the pointer only from there: the tests that held it to the pointer from its first pixel hold it from
+  its rise (`ui` Stage 21, `smooth` Stage 547, `kept.3` counted from the hand's plane). The panel's pour starts from
+  where the vessel is seen.
 - **What stands on, in or over a vessel is drawn with it**, in the hand and as it lands; and what is drawn from a vessel
   (a meter's lead, a pour's stream, a coat of dew or steam, a hose) goes from where the vessel is seen, on its layer.
 - **A turn on its way needs nothing of the lab**: the scene lays a vessel's liquid for the turn its body is drawn at.
@@ -65,9 +72,7 @@ Whoever draws to no display (a script, a test, the walk) has the pour done in it
    the iodine, a beaker out of a bath). So is a click whose pointer moves a little, as a person's does: it takes up and
    puts down in place. Main has the same moments, each the thing 120 px nearer at once; this stage's walk finds them
    larger in a smaller area, and by the thing's name (`mountain` 3, `boiling_point` 5 and 6, `solubility` 4,
-   `thermometer` 3, `redox_titration` 15, `ammine` 11). Tried: a thing taken up rises on the bench's layer, as far as the
-   hand has moved, until it is clear of where it stood (half its width, out of what it stood in), and only then is the
-   hand's. It removes them, but a carried thing no longer follows the pointer for its first half width: left to the user.
+   `thermometer` 3, `redox_titration` 15, `ammine` 11). Done: what is taken up rises first (§2), the user's choice.
 7. (Done at the look: a flame flattens only under what is on its own layer.)
 
 ## 5. The walk against main's
