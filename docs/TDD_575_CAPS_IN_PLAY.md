@@ -30,7 +30,7 @@ table has: today's sizes in place, so today's table does exactly what it did, an
 
 ## 2. Tests
 
-- A table four times the size whose copies have their own particles (some 390) and liquids (some 24): a world holding
+- A table four times the size whose copies have their own particles (392) and liquid groups (21): a world holding
   the first copy's species goes as on the table, to the bit.
 - A copy's salt (its own particles past 128) dissolved in a copy's liquid (past 8): every invariant held, finite.
 - `Sized`: in place and beyond, copied and moved, zeroed and unset.
@@ -88,7 +88,7 @@ By play (`chem_tool pace`, main's build at 466ede7da; every state, step and tick
 The emulsion's is the liquids' arrays: with them a plain array it is main's (−0.04 %). The iodine clock's is the particles'.
 The pace gate holds a play's CPU to half its record's, so neither moves a gate.
 
-**A larger table.** `padded(table, reactions, 4, why, Copies::Own)`: 392 particles and 25 liquid groups. The first copy's
+**A larger table.** `padded(table, reactions, 4, why, Copies::Own)`: 392 particles and 21 liquid groups. The first copy's
 species do what they do on the table, to the bit; the last copy's copper sulfate dissolves in its own water and ethanol
 (its copper ion's particle past the 128th, its ethanol past the eighth liquid group), every invariant held each of 100
 steps (`native/tests/game/test_padded.cpp`).
