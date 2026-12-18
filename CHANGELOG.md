@@ -1,5 +1,35 @@
 # GAME_SPEC version history
 
+## 0.574.2 (2026-12-18, Stage 570; a vessel's rings kept, not cut every frame)
+
+- `docs/TDD_570_RINGS_KEPT.md` (GAME_SPEC §19; R-GPU-5, T-GPU-5). Nothing in the game changes, to the bit.
+  - **Half of a boiling mixture's frame on the processor gone.** Since Stage 441 each vessel's dew, drawn every frame,
+    cut the vessel's wall into rings from its shape again: 43 % of the frame's time on the processor while Boiling
+    points of mixtures boils. A shape's rings are now cut once and kept (`walls::rings_kept`): composing a frame 5.4 ms
+    to 2.8, as it was before 441, and the frames whose processor's part is over 8.33 ms 590 to 240 of 4,350.
+  - **Found, not mended: the GPU's half.** Mixtures still misses some 30 % of a 120 Hz display's refreshes while it
+    boils. Its dew grows, a ring at a time, and each change traces again what looks through it, through the tubes'
+    bath (the passes 17.5 ms a frame against 7.4 with the rings standing). The next stage's (TDD 570 §5).
+
+## 0.574.1 (2026-12-17, Stage 571; oil and water, and mercury, cost less)
+
+- `docs/TDD_571_KEPT_FLASHES.md` (GAME_SPEC §6, §10). The lab is as it was: every digest, record and session.
+  - **The emulsion takes 47 % less computing, oil and water 33 %, Torricelli's tube 29 %.**
+  - Two liquids that do not mix are parted once for each mixture, where every probe of the equilibria parted them again.
+  - A bent tube's friction is worked out once a stretch, where each bend worked it out again.
+
+## 0.574.0 (2026-12-18, Stage 574; the rate laws behind one interface)
+
+- `docs/TDD_574_RATE_LAWS.md` (T-FND-6 part 2, R-PACK-3; GAME_SPEC §7). The lab is as it was: every digest, record and session.
+  - **Each rate law is a file of its own:** first order, at a solid's surface, in solution, among gases. The step asks a
+    reaction's law, and nothing else in the core names one, so a law added later (the general laws' defaults, a pack's)
+    is a file and a row of the list.
+  - Every law is held by one test, one added later too, and the test fires on a law broken on purpose.
+  - **A reaction made instant or inert between steps (the "instant" knob) asks each other reaction its own law.** As
+    first written, the list of laws was not made again with the reactions'; caught by the stage's own test, before any
+    record met it.
+  - The same computing to within 0.3 % in ten experiments.
+
 ## 0.569.3 (2026-12-17, Stage 563; a salt in water comes back out of it)
 
 - `docs/TDD_563_FAMILIES.md` (T-GEN-4, R-GEN-1; GAME_SPEC §7, §8, §10).

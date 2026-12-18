@@ -26,6 +26,10 @@
 // left; each application conserves exactly and runs down its own driving force.
 namespace chem {
 
+namespace rates {
+struct Law; // (Stage 574) a rate law: src/rates.hpp
+} // namespace rates
+
 // (STEP_SECONDS, STEP_TICKS: world.hpp, Stage 115)
 
 // The last step's flows (GAME_SPEC §13.6): what the step's primitives moved,
@@ -525,6 +529,8 @@ public:
 	const std::vector<Reaction> &equilibria() const { return equilibria_; }
 	// the reactions with a rate law, in the order the tally counts them
 	const std::vector<Reaction> &rated() const { return reactions_; }
+	// (Stage 574) the law rated reaction r goes by (src/rates.hpp), as the step asks it
+	const rates::Law *rated_law(size_t r) const { return laws_[r]; }
 	// (Stage 89) how many times the closure did not bring a group's pressures within its tolerance (it then applies
 	// nothing that round): none is expected; the tests ask. Not state.
 	uint64_t closure_misses() const { return closure_misses_; }
@@ -796,6 +802,7 @@ private:
 	void take_reactions(std::vector<Reaction> reactions); // (Stage 362) the constructor's sorting, and retable()'s
 	void remap_rated(const std::vector<std::string> &was_rated, const std::vector<std::string> &was_fast); // (Stage 386)
 	std::vector<Reaction> reactions_; // with a rate law
+	std::vector<const rates::Law *> laws_; // (Stage 574) each one's law
 	std::vector<Reaction> equilibria_; // of the equilibrium law
 	std::vector<Reaction> burning_; // (Stage 538) nor with a rate: of one solid and gases to gases alone: its burning off (burn_soot)
 	std::vector<Reaction> sooting_; // (Stage 538) with no rate of their own, of gases alone to one solid: a flame's soot (feed_flames)
