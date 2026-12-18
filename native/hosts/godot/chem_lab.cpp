@@ -1704,6 +1704,53 @@ void ChemLab::optics_frame() {
 	// callable_mp keeps the pointer, and a lab freed meanwhile was called through it)
 	compute_.ask_back(godot::Callable(this, "rays_told"));
 	pass_ms_ = static_cast<double>(godot::Time::get_singleton()->get_ticks_usec() - composed) / 1000.0;
+	static const int tear_step = std::getenv("LAB_TEAR") != nullptr ? std::atoi(std::getenv("LAB_TEAR")) : 0;
+	if (tear_step > 0) {
+		tear_frame(tear_step);
+	}
+}
+
+// (Stage 578, GAME_SPEC §18 O50) LAB_TEAR=N: each frame of a play, what this pass shows of the scene it has just stepped
+// held to that scene's truth on every N-th pixel of what moves (cg_ui_tear), mark by mark; at the play's end the rows
+// printed as `chem_tool study carry` prints the CPU's frames', and written as its record to LAB_TEAR_JSON (the play's
+// name in them the file's; make carry-gpu). Slow: the picture is read back and the truth read at every frame of a move.
+void ChemLab::tear_frame(int step) {
+	if (!compute_.ready()) {
+		return; // (no pass: a headless run's)
+	}
+	const char *mark = cg_ui_playing(ui_);
+	if (mark != nullptr) {
+		tear_fed_ = true;
+		if (mark[0] == '\0') {
+			cg_ui_tear(ui_, mark, nullptr, 0, 0, step);
+			return;
+		}
+		const godot::PackedByteArray shown = compute_.shown_pixels();
+		if (shown.size() != static_cast<int64_t>(4) * compute_.width() * compute_.height() || cg_ui_tear(ui_, mark, shown.ptr(), compute_.width(), compute_.height(), step) != CG_OK) {
+			godot::UtilityFunctions::push_error("ChemLab: LAB_TEAR: ", shown.size() == 0 ? "no picture of the pass" : cg_last_error());
+		}
+		return;
+	}
+	if (!tear_fed_) {
+		return;
+	}
+	tear_fed_ = false;
+	const char *json = std::getenv("LAB_TEAR_JSON");
+	std::string id = json != nullptr ? json : "play";
+	id = id.substr(id.find_last_of('/') + 1);
+	id = id.substr(0, id.rfind('.'));
+	if (const char *lines = cg_ui_tear_report(ui_, id.c_str(), 0); lines != nullptr) {
+		std::fputs(lines, stdout);
+		std::fflush(stdout);
+	}
+	if (const char *record = json != nullptr ? cg_ui_tear_report(ui_, id.c_str(), 1) : nullptr; record != nullptr) {
+		if (std::FILE *out = std::fopen(json, "w"); out != nullptr) {
+			std::fputs(record, out);
+			std::fclose(out);
+		} else {
+			godot::UtilityFunctions::push_error("ChemLab: LAB_TEAR_JSON: could not write ", json);
+		}
+	}
 }
 
 void ChemLab::rays_told(const godot::PackedByteArray &bytes) {

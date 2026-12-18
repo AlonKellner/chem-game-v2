@@ -4151,6 +4151,50 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			const size_t part = static_cast<size_t>(k % 4);
 			put(STOOD_BASE, k, still ? static_cast<double>(scene.table[static_cast<size_t>(STOOD_BASE) * 4 + static_cast<size_t>(k)]) : k < 4 ? moved_in[part] : k < 8 ? where[part] : cells[part]);
 		}
+		// (Stage 578, GAME_SPEC §12.3 "What moves is shown where it is") the carries: each body that bends the view and stands
+		// elsewhere than it did, as wide, as high and as turned as it was, the view the same: its pixels' picture goes with it by
+		// the whole pixels between its places, each rounded (so the pictures of many moves never drift from it). Said for the
+		// frames that stepped the scene before, by its revision; a scene in which nothing moved says what the last said.
+		if (!still) {
+			const bool same_view = had && scene.table[5 * 4] == t[5 * 4] && scene.table[5 * 4 + 1] == t[5 * 4 + 1] && scene.table[5 * 4 + 2] == t[5 * 4 + 2];
+			int carries = 0;
+			double carried_in[4] = { 1.0e30, 1.0e30, -1.0e30, -1.0e30 };
+			for (int b = 0; b < count && same_view && carries < CARRY_MOST; ++b) {
+				const int o = before[static_cast<size_t>(b)];
+				const size_t at = static_cast<size_t>(HEADER_VECS + b * BODY_VECS) * 4;
+				if (o < 0 || !(t[at + REFRACT * 4 + 3] > 0.5f)) {
+					continue;
+				}
+				const size_t was_at = static_cast<size_t>(HEADER_VECS + o * BODY_VECS) * 4;
+				const float *is = &t[at + RECT * 4], *was = &scene.table[was_at + RECT * 4];
+				if (is[2] != was[2] || is[3] != was[3] || t[at + FORM * 4] != scene.table[was_at + FORM * 4] || lie_of(lies, b)[3] != lie_of(scene.lies, o)[3]) {
+					continue;
+				}
+				const double dx = std::round(static_cast<double>(is[0])) - std::round(static_cast<double>(was[0]));
+				const double dy = std::round(static_cast<double>(is[1])) - std::round(static_cast<double>(was[1]));
+				if (dx == 0.0 && dy == 0.0) {
+					continue;
+				}
+				put(CARRY_BASE + 1 + carries, 0, b);
+				put(CARRY_BASE + 1 + carries, 1, dx);
+				put(CARRY_BASE + 1 + carries, 2, dy);
+				++carries;
+				for (const double back : { 0.0, 1.0 }) {
+					carried_in[0] = std::min(carried_in[0], static_cast<double>(is[0]) - back * dx - 2.0);
+					carried_in[1] = std::min(carried_in[1], static_cast<double>(is[1]) - back * dy - 2.0);
+					carried_in[2] = std::max(carried_in[2], static_cast<double>(is[0]) + is[2] - back * dx + 2.0);
+					carried_in[3] = std::max(carried_in[3], static_cast<double>(is[1]) + is[3] - back * dy + 2.0);
+				}
+			}
+			put(CARRY_BASE, 0, carries);
+			scene.carry_count = carries;
+			scene.carry_from = scene.revision;
+			for (size_t k = 0; k < 4; ++k) {
+				scene.carry_box[k] = carries > 0 ? static_cast<float>(k < 2 ? std::floor(carried_in[k]) : std::ceil(carried_in[k])) : 0.0f;
+			}
+		} else {
+			std::copy_n(&scene.table[static_cast<size_t>(CARRY_BASE) * 4], static_cast<size_t>(1 + CARRY_MOST) * 4, &t[static_cast<size_t>(CARRY_BASE) * 4]);
+		}
 		for (int b = 0; b < count && !as_before; ++b) {
 			const double *lie = lie_of(lies, b);
 			const int o = before[static_cast<size_t>(b)];
