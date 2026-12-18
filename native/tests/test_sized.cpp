@@ -60,3 +60,17 @@ TEST_CASE("sized: a copy is its own, in place or on the heap; a move takes the h
 	CHECK(assigned.data() == heap);
 	CHECK(assigned.size() == 5);
 }
+
+TEST_CASE("sized: equal where as many are held and each is the same (Stage 575)") {
+	Sized<int, 2> a, b;
+	CHECK(a == b);
+	b[1] = 3;
+	CHECK(!(a == b));
+	a[1] = 3;
+	CHECK(a == b);
+	Sized<int, 2> c(3);
+	c[1] = 3;
+	CHECK(!(a == c)); // (as many held: 2 and 3)
+	a.grow(3);
+	CHECK(a == c);
+}

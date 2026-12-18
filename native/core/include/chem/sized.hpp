@@ -68,6 +68,8 @@ public:
 	const T *begin() const { return at_; }
 	const T *end() const { return at_ + size_; }
 	bool spilled() const { return at_ != in_.data(); }
+	// (as a std::array's: as many held, each the same; the asserts' builds compare a cell's kept particles so)
+	friend bool operator==(const Sized &a, const Sized &b) { return a.size_ == b.size_ && std::equal(a.begin(), a.end(), b.begin()); }
 	// each index held, `f(i)`: where nothing spilled a loop of N, a fixed length as a std::array's is (unrolled as it
 	// was before Stage 575), else of as many as held
 	template <class F>
