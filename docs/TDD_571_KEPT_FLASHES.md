@@ -52,5 +52,5 @@ activities worked out alone on a thread of its own, then on one thread in turn, 
 | P1 | The profile | done |
 | P2 | The two changes, digest for digest | done |
 | P3 | The test | done |
-| P4 | Every experiment against its record on Linux (on main at Stage 560); the gate; ASan | done; ASan running |
+| P4 | Every experiment against its record on Linux (on main at Stage 560); the gate; ASan | done; ASan: every shard passed (72 min) |
 | P5 | The user's sign-off | to do |
