@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## 0.574.1 (2026-12-17, Stage 571; oil and water, and mercury, cost less)
+
+- `docs/TDD_571_KEPT_FLASHES.md` (GAME_SPEC §6, §10). The lab is as it was: every digest, record and session.
+  - **The emulsion takes 47 % less computing, oil and water 33 %, Torricelli's tube 29 %.**
+  - Two liquids that do not mix are parted once for each mixture, where every probe of the equilibria parted them again.
+  - A bent tube's friction is worked out once a stretch, where each bend worked it out again.
+
 ## 0.574.0 (2026-12-18, Stage 574; the rate laws behind one interface)
 
 - `docs/TDD_574_RATE_LAWS.md` (T-FND-6 part 2, R-PACK-3; GAME_SPEC §7). The lab is as it was: every digest, record and session.

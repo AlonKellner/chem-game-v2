@@ -243,9 +243,20 @@ double dean_ratio(double dean) {
 	return 1.0 / (1.0 - pow(inner, 1.0 / law.dean_power));
 }
 
-double curved_friction(double reynolds, double curvature) {
+namespace {
+
+// (Stage 571) Churchill's turbulent sum at a Reynolds number, (A^n + B^n): friction_factor's and a turn's, the same
+// operations in the same order, so a stretch works it out once for all its turns
+double churchill_sum(double reynolds) {
 	const FlowLaw &law = builtin_flow();
-	const double straight = friction_factor(reynolds);
+	const int n = static_cast<int>(law.power);
+	return power(law.log * log(1.0 / pow(law.smooth / reynolds, law.smooth_power)), n) + power(law.transition / reynolds, n);
+}
+
+// curved_friction with the straight pipe's friction at its Reynolds number given, and its Churchill sum, or NaN: worked
+// out here where a turn is turbulent, and kept in `sum`
+double curved_with(double reynolds, double curvature, double straight, double &sum) {
+	const FlowLaw &law = builtin_flow();
 	if (!(reynolds > 0.0) || !(curvature > 0.0)) {
 		return straight;
 	}
@@ -255,19 +266,32 @@ double curved_friction(double reynolds, double curvature) {
 	const double x = reynolds * curvature * curvature;
 	double turbulent = 0.0;
 	if (x > law.curved_onset && reynolds >= 100.0) {
-		const int n = static_cast<int>(law.power);
-		const double sum = power(law.log * log(1.0 / pow(law.smooth / reynolds, law.smooth_power)), n) + power(law.transition / reynolds, n);
+		if (sum != sum) {
+			sum = churchill_sum(reynolds);
+		}
 		const double fall = pow(x, -law.curved_power);
 		turbulent = law.laminar * pow(1.0 / (sum * std::sqrt(sum)), 1.0 / law.join) * std::max((law.curved + law.curved_slope * fall) / (law.curved_straight * fall), 1.0);
 	}
 	return std::max(straight, std::max(laminar, turbulent));
 }
 
-double turn_heads(double bore, double radius, double length, double reynolds) {
+double turn_heads_with(double bore, double radius, double length, double reynolds, double straight, double &sum) {
 	if (!(bore > 0.0) || !(radius > 0.0) || !(length > 0.0) || !(reynolds > 0.0)) {
 		return 0.0;
 	}
-	return std::max(curved_friction(reynolds, 0.5 * bore / radius) - friction_factor(reynolds), 0.0) * length / bore;
+	return std::max(curved_with(reynolds, 0.5 * bore / radius, straight, sum) - straight, 0.0) * length / bore;
+}
+
+} // namespace
+
+double curved_friction(double reynolds, double curvature) {
+	double sum = std::numeric_limits<double>::quiet_NaN();
+	return curved_with(reynolds, curvature, friction_factor(reynolds), sum);
+}
+
+double turn_heads(double bore, double radius, double length, double reynolds) {
+	double sum = std::numeric_limits<double>::quiet_NaN();
+	return turn_heads_with(bore, radius, length, reynolds, reynolds > 0.0 ? friction_factor(reynolds) : 0.0, sum);
 }
 
 namespace {
@@ -299,8 +323,9 @@ double stretch_drive(const Stretch &s, double rate, double viscosity) {
 	const double reynolds = rate * s.bore / (a * viscosity);
 	const double friction = friction_factor(reynolds);
 	double heads = std::max(heads_with(s.bore, s.to, reynolds, friction) - (s.from > 0.0 ? heads_with(s.bore, s.from, reynolds, friction) : 0.0), 0.0);
+	double sum = std::numeric_limits<double>::quiet_NaN(); // (Stage 571) Churchill's sum, once for all the turns
 	for (const Turn &t : s.turns) {
-		heads += turn_heads(s.bore, t.radius, t.length, reynolds);
+		heads += turn_heads_with(s.bore, t.radius, t.length, reynolds, friction, sum);
 	}
 	return head * (heads + (s.out ? 1.0 : 0.0));
 }
