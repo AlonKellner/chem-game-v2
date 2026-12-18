@@ -15,7 +15,7 @@ GAME_SPEC §12.3 "What moves is shown where it is", §18 `O50`; R-SMOOTH-1.
 | 578.4 | The carry on the GPU (the resample pass's mode 3) | Done (§3, §5) |
 | 578.5 | `O50`, the record (`bench/carry/`), `make carry-check` | Done (§2) |
 | 578.6 | The measure on the GPU's own frames (`LAB_TEAR`, `make carry-gpu`), its record | Done (§2, §5) |
-| 578.7 | The user's look | Pending |
+| 578.7 | The user's look | Passed 2026-12-18: "much better"; what is left is where a vessel moves in front of another (§7) |
 
 ## 1. The cause
 
@@ -208,6 +208,9 @@ off of 44,461, 2 and 7 recorded), which are the same with the carry off (12 and 
 - `tests/support/scene_file.hpp`: the scene's three new members.
 
 ## 7. Open
+
+- **A vessel moved in front of another** (the user's look, 2026-12-18): where the two overlap the strips are still there.
+  The next stage's.
 
 - **After a move ends** the GPU keeps a hundredth or more of what it changed an earlier frame's for over sixteen frames
   (four of six moves; the carry changes nothing of it). Which pixels is not found: the measure gives no picture of a GPU
