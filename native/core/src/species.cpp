@@ -6,6 +6,7 @@
 #include <array>
 #include <atomic>
 #include <cmath>
+#include <limits>
 #include <numeric>
 #include <utility>
 
@@ -338,8 +339,9 @@ std::optional<SpeciesTable> SpeciesTable::make(std::vector<ElementDef> elements,
 			s.ions[0] = IonCount{ static_cast<int32_t>(solution.ions.size() - 1), 1 };
 		}
 	}
-	if (solution.ions.size() > static_cast<size_t>(MAX_PARTICLES)) {
-		set_why(why, "a table has at most " + std::to_string(MAX_PARTICLES) + " particles in solution");
+	// (Stage 575, T-FND-6) as many particles as a table has, each kept by a ParticleIndex
+	if (solution.ions.size() > static_cast<size_t>(std::numeric_limits<ParticleIndex>::max())) {
+		set_why(why, "a table has at most " + std::to_string(std::numeric_limits<ParticleIndex>::max()) + " particles in solution");
 		return std::nullopt;
 	}
 	for (const PairDef &p : solution.pairs) {
@@ -386,10 +388,7 @@ std::optional<SpeciesTable> SpeciesTable::make(std::vector<ElementDef> elements,
 	table.elements_ = std::move(elements);
 	// (Stage 108) each liquid of its own (water is liquid 0): a liquid species, named once, its density's range and its
 	// tables by rising temperature; and each pair of liquids two different liquid species, its alpha positive
-	if (solution.liquids.size() + 1 > static_cast<size_t>(MAX_LIQUIDS)) {
-		set_why(why, "a table knows at most " + std::to_string(MAX_LIQUIDS - 1) + " liquids beside water");
-		return std::nullopt;
-	}
+	// (Stage 575, T-FND-6) as many liquids as a table knows: a cell's arrays are by the liquids it holds (LIQUID_KINDS)
 	for (SpeciesDef &s : species) {
 		s.liquid = 0; // (derived here, never entered: a table made from another's species sets it again)
 		s.solvent_weight = 1.0;

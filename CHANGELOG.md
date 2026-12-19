@@ -15,7 +15,17 @@
   - The tear measure counts what a move changes over another body apart, and the frames after a move as the pass at
     rest; `data/plays/carried_over.json`, its records in `bench/carry/`.
 
-## Unreleased (2026-12-18, Stage 578; what moves is shown where it is)
+## 0.578.1 (2026-12-19, Stage 576; the slowest experiments at 100x: two rules measured, dropped)
+
+- `docs/TDD_576_HIDDEN_HEAT_AND_HELD_VAPOUR.md` (GAME_SPEC §3, §5, §6; R-CORE-1). Findings only: the game is as it was.
+  ammine, the slowest at 100x, is held by three windows of short steps: its copper oxide's nucleation rate (2 % a step),
+  the acetone drying under suction (the hidden heat's 0.03 K), its crucible's ammonia. Foretelling a hidden heat no
+  conducted heat fed by its rate cut ammine's drying from 384 steps to 239, but read vinegar 4.3 resolutions from short
+  steps (0.85 on main). Holding a vapour at its liquid's saturation over the step took a drying cake from 0.52 K off
+  short steps to 0.05 K, but read quota 7.6 off (1.03 on main), its funnel's liquor draining within the step. Both
+  dropped by the user. Open: main's drying on a suction is 0.5 K warm after 30 s at long steps.
+
+## 0.578.0 (2026-12-18, Stage 578; what moves is shown where it is)
 
 - `docs/TDD_578_WHAT_MOVES.md` (GAME_SPEC §12.3 "What moves is shown where it is", §18 `O50`; R-SMOOTH-1). The lab is as
   it was: every digest, record and session.
@@ -39,6 +49,32 @@
     its turn, and what is seen through a carried glass goes with it for up to eight frames (grey specks of the wall's
     lines on clear glass). A vessel turned to pour, and one changing size on its way out of the cabinet while zoomed,
     wait their turn as before.
+
+## 0.577.3 (2026-12-18, Stage 575; a table as large as its chemistry)
+
+- `docs/TDD_575_CAPS_IN_PLAY.md` (T-FND-6 part 3, R-PACK-3; GAME_SPEC §10 "As many as a table has"). **The lab is as it was**:
+  every digest, record and session.
+  - **A table may hold as many dissolved particles (to 65,535) and liquids as it names.** It was refused past 128 particles
+    and 8 liquids. The general laws and packs will pass both.
+  - What the kernel keeps of each (a cell's particles, a mixture's activities and volumes, each liquid's share) is as long
+    as the table's lists: 128 and 8 held in place, as before, more on the heap.
+  - A table four times the size, each copy with its own particles and liquids, is a test: its first copy goes as the
+    table does, to the bit, and a copy's salt dissolves in a copy's liquids, every invariant held.
+  - The cost: within 1 % of the instructions on ten of twelve plays measured; the iodine clock 1.2 % and the emulsion
+    1.9 % more (TDD §4).
+
+## 0.577.2 (2026-12-17, Stage 567; a reaction nears its balance as it goes there)
+
+- `docs/TDD_567_NEARING_A_BALANCE.md` (GAME_SPEC §7 "As it nears its balance"; T-LIQ).
+  - A reaction's rate falls as its balance nears, in closed form over a step. It was asked the whole of its first rate and cut
+    at its balance: a salted ice bath went to and fro between two states from step to step.
+  - Only a reaction its rate's own step would take past its balance: one whose balance something else keeps moving (a mouth
+    carrying off what dried crystals give up) takes its rate's own step, as before.
+  - The bath in guided steps reads 0.08 of a resolution from steps of 1/120 s (1.43 before).
+  - Three experiments' readings move by more than an instrument's resolution, each nearer what short steps read: freezing_point,
+    freezing_ideal, alum.
+  - A sediment's band that stands no higher than the one under it is not drawn: a frozen tube's nanolitres of frost had every pixel
+    through it coloured again at each step.
 
 ## 0.577.1 (2026-12-18, Stage 573; why the close views left slow at 6x are slow)
 
