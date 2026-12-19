@@ -4652,13 +4652,14 @@ of every ray through its area, and its colour is their average (a box filter).
     wide and the screen's height, each strip whole groups of the GPU (a lattice of single pixels, one in sixteen of every
     group, cost as much as colouring them all: a group runs as long as its slowest pixel). Each strip's first column keeps
     its change, its estimate's new over its old in each colour, with the change's signatures. A pixel between waits as it
-    was for one frame, then takes the change the strips either side kept in its row, between them as it lies, onto its
+    was until the strips either side in its row have kept its change (they wait their tiles' turns to be coloured as any
+    pixel does: under the governor's budget, up to eight frames), at most nine frames, then takes their change, between them as it lies, onto its
     own estimate and history (its bubbles' second colour too), and is stepped as one whose content is as it was; not where
-    a strip kept another change or none, nor where the two differ by more than a hundredth in a colour (a rim, a meniscus,
-    an edge of the pile): those are coloured from their beams as ever. Each tile is also coloured from its beam at one of
+    a strip kept another change, nor where the two differ by more than a hundredth in a colour (a rim, a meniscus, an edge
+    of the pile), nor where they have not kept it in nine frames: those are coloured from their beams as ever. Each tile is also coloured from its beam at one of
     its changes in 16, a sixteenth of the tiles at each by where the tile lies, so what the ratios leave of the truth is
-    found again within sixteen changes (`O51`). The strips keep their changes in two slots by the frame's parity and a pixel
-    reads only the slot the frame before wrote: no pixel reads what another is writing.
+    found again within sixteen changes (`O51`). A strip keeps its change with the frame it kept it, at both ends of what it writes,
+    and a pixel reads only a change kept whole in an earlier frame: no pixel reads what another is writing.
   - **A pixel within a body's rectangle and beyond its outline** is not its pixel (each shape
     carries its reach in 32 bands of its height).
 - **Brightness is not made or lost by bending.** Glass that squeezes a larger patch of wall into

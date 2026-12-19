@@ -67,8 +67,13 @@ column of tiles (`RATIO_PITCH` 16). A pixel between takes, along its row, the ch
 (`ratio_between`), where they keep this change (the bodies' tag, the signatures before and after) and lie within a
 hundredth of each other in every colour (`RATIO_SPREAD`); else it is coloured from its beam. Each tile is also coloured
 from its beam at one of its changes in 16, a sixteenth of the tiles at each (`ratio_own_turn`), so a pixel never takes
-ratios at 16 changes on end (`O51`). The strips write a slot by the frame's parity and the pixels between read the other:
-no pixel reads what another writes in the same frame, on the GPU or in the CPU's threads. The pixel that takes the ratio
+ratios at 16 changes on end (`O51`). A strip keeps its change with the frame it kept it, at both ends
+of its two places (`ratio_keep`), and a pixel between reads only a change kept in an earlier frame and whole
+(`ratio_kept`): no pixel reads what another writes in the same frame, on the GPU or in the CPU's threads. A pixel between
+waits for its strips up to `RATIO_WAIT` (9) frames, the colouring's longest stride and one: governed, the rays' budget at
+its floor leaves room to colour some 5,600 pixels a frame, the strips wait their tiles' turns as any pixel does, and a
+first lattice that waited one frame found them uncoloured and coloured its pixels from their beams (390,000 a step, the
+eight slow frames of §3 unchanged). The pixel that takes the ratio
 is then stepped as one whose content is as it was (its batch if its turn): without that its history lost two frames of
 batches at each change, and three in a hundred of its pixels showed a point apart from the beams' frames.
 
