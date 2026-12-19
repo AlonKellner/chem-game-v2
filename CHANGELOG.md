@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## 0.597.1 (2026-12-19, Stage 594; main's carry record after Stage 557)
+
+- `docs/TDD_594_CARRY_RECORD_AFTER_557.md` (GAME_SPEC §12.3, §18 O50). Nothing in the game changes.
+  - **Main's carry record made again** (the user's approval): since Stage 557 a vessel taken up comes nearer over 0.15 s,
+    and the pass does not carry a picture that changes size, so the close carry's worst frame is 11.8 % torn where 9.4 was
+    recorded, and a set-down's mean 5.3 % where 4.8. It failed ctest `carry_record` on main, and every train with it.
+
 ## 0.597.0 (2026-12-19, Stage 597; land first, approve after)
 
 - `docs/TDD_597_LAND_FIRST.md` (T-DEV; the user's decision, 2026-12-19). No behaviour of the lab changes, and no record
