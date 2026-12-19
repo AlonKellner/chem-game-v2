@@ -114,7 +114,7 @@ auto Lab::Impl::fuel_of(const Item &x) const -> SpeciesId {
 	if (x.gas.make.empty()) {
 		return chem::builtin::methane;
 	}
-	const SpeciesId s = table().find(make_of(x).fuel);
+	const SpeciesId s = flame::fuel_gas(table(), make_of(x).fuel);
 	return s.index >= 0 ? s : chem::builtin::methane;
 }
 

@@ -114,6 +114,16 @@ Measured (`test_cartridge.cpp`, 2026-12-19):
 | a room at 30 C | | 284 kPa | 1,000 W |
 | 4 g, ten minutes on | none left | 100.3 kPa | 0 W |
 
+**Names.** As first written the new liquids were `propane_liquid` and `butane_liquid`, their gases `propane` and
+`butane`: the other way round from the table's own (`ethanol`, `ethanol_vapour`), so Stage 563's generator made
+`solid_propane_liquid`. Now the liquids are `propane` and `butane`, the gases `propane_vapour` and `butane_vapour`; a
+fuel in `data/flame.json` names its gas by `flame::fuel_gas` (the species of its name where that is a gas, as methane,
+else its `_vapour`).
+
+**The records.** The demo's and Pressure's sessions' digests moved at their first steps: the table is larger (eight
+species and their generated solids, twelve reactions), so every cell's amounts and the table's hash are. No reading moved
+(0 of either session's): recorded again, as the rule has it.
+
 **A fault found in the kernel's builder.** A bench with a cartridge was refused: "a temperature is set in a cell that
 cannot have one". `World::Builder::build` asked whether a cell had a temperature before giving it the energy of the
 temperature set: at no energy a sealed can of liquid butane works out to some 1,300 K, where its liquid (growing as

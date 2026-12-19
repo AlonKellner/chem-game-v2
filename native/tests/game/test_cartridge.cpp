@@ -83,7 +83,7 @@ TEST_CASE("measured: propane's and butane's flames are NACA Report 1300's: their
 	// their stoichiometry, air 21 % oxygen; their molar masses and diffusivities the species table's
 	const chem::SpeciesTable &t = lab::builtin_table();
 	for (const auto &[name, f, o2] : { std::tuple{ "propane", &propane, 5.0 }, std::tuple{ "butane", &butane, 6.5 } }) {
-		const chem::SpeciesId s = t.find(name);
+		const chem::SpeciesId s = lab::flame::fuel_gas(t, name);
 		REQUIRE(s.index >= 0);
 		const double mm = static_cast<double>(t.molar_mass_ug(s)) * 1e-6;
 		CHECK(f->molar_mass == doctest::Approx(mm).epsilon(1e-3));

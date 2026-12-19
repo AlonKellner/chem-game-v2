@@ -72,8 +72,8 @@ TEST_CASE("measured: the fuels' vapour pressures are NIST's Antoine rows, a cart
 	// al. 1973; methanol Ambrose and Sprake 1970; propan-2-ol Biddiscombe, Collerson et al. 1963. A constant heat
 	// capacity and an ideal vapour bend the curve a little away from them over 80 K: within 2 %
 	const Fuel fuels[] = {
-		{ builtin::propane_liquid, builtin::propane, { { 230.6, 277.6, 3.98292, 819.296, -24.417 }, { 277.6, 360.8, 4.53678, 1149.36, 24.906 } }, 253.15, 333.15, 0.02 },
-		{ builtin::butane_liquid, builtin::butane, { { 195.11, 272.7, 3.85002, 909.65, -36.146 }, { 272.7, 425.0, 4.35576, 1175.581, -2.071 } }, 253.15, 333.15, 0.015 },
+		{ builtin::propane, builtin::propane_vapour, { { 230.6, 277.6, 3.98292, 819.296, -24.417 }, { 277.6, 360.8, 4.53678, 1149.36, 24.906 } }, 253.15, 333.15, 0.02 },
+		{ builtin::butane, builtin::butane_vapour, { { 195.11, 272.7, 3.85002, 909.65, -36.146 }, { 272.7, 425.0, 4.35576, 1175.581, -2.071 } }, 253.15, 333.15, 0.015 },
 		{ builtin::methanol, builtin::methanol_vapour, { { 288.1, 356.83, 5.20409, 1581.341, -33.50 } }, 288.1, 337.8, 0.002 },
 		{ builtin::isopropanol, builtin::isopropanol_vapour, { { 329.92, 362.41, 4.8610, 1357.427, -75.814 } }, 329.92, 355.5, 0.002 },
 	};
@@ -89,10 +89,10 @@ TEST_CASE("measured: the fuels' vapour pressures are NIST's Antoine rows, a cart
 	}
 	// what a cartridge stands at (NIST WebBook's fluid tables, saturated): butane 1.33 bar at 280 K, 2.43 at 298.15 K;
 	// propane 5.82 and 9.52
-	CHECK(vapour_pressure(builtin::butane_liquid, builtin::butane, 280.0) == doctest::Approx(1.3282e5).epsilon(0.02));
-	CHECK(vapour_pressure(builtin::butane_liquid, builtin::butane, 298.15) == doctest::Approx(2.4329e5).epsilon(0.02));
-	CHECK(vapour_pressure(builtin::propane_liquid, builtin::propane, 280.0) == doctest::Approx(5.8168e5).epsilon(0.02));
-	CHECK(vapour_pressure(builtin::propane_liquid, builtin::propane, 298.15) == doctest::Approx(9.5207e5).epsilon(0.02));
+	CHECK(vapour_pressure(builtin::butane, builtin::butane_vapour, 280.0) == doctest::Approx(1.3282e5).epsilon(0.02));
+	CHECK(vapour_pressure(builtin::butane, builtin::butane_vapour, 298.15) == doctest::Approx(2.4329e5).epsilon(0.02));
+	CHECK(vapour_pressure(builtin::propane, builtin::propane_vapour, 280.0) == doctest::Approx(5.8168e5).epsilon(0.02));
+	CHECK(vapour_pressure(builtin::propane, builtin::propane_vapour, 298.15) == doctest::Approx(9.5207e5).epsilon(0.02));
 }
 
 TEST_CASE("measured: each fuel burns for its measured heat, its liquids weigh as measured (Stage 565)") {
@@ -101,8 +101,8 @@ TEST_CASE("measured: each fuel burns for its measured heat, its liquids weigh as
 	// steam. The vapours' rows are fitted to their vapour pressures (the liquids held), so the gases' heats are within
 	// 0.2 %
 	const double co2 = hf(builtin::carbon_dioxide), steam = hf(builtin::steam), water = 44.0;
-	CHECK(-(3.0 * co2 + 4.0 * steam - hf(builtin::propane)) == doctest::Approx(2219.2 - 4.0 * water).epsilon(0.002));
-	CHECK(-(4.0 * co2 + 5.0 * steam - hf(builtin::butane)) == doctest::Approx(2877.5 - 5.0 * water).epsilon(0.002));
+	CHECK(-(3.0 * co2 + 4.0 * steam - hf(builtin::propane_vapour)) == doctest::Approx(2219.2 - 4.0 * water).epsilon(0.002));
+	CHECK(-(4.0 * co2 + 5.0 * steam - hf(builtin::butane_vapour)) == doctest::Approx(2877.5 - 5.0 * water).epsilon(0.002));
 	CHECK(-(co2 + 2.0 * steam - hf(builtin::methanol)) == doctest::Approx(725.7 - 2.0 * water).epsilon(0.001));
 	CHECK(-(3.0 * co2 + 4.0 * steam - hf(builtin::isopropanol)) == doctest::Approx(2006.9 - 4.0 * water).epsilon(0.001));
 	// each liquid's density at 25 C: NIST WebBook's fluid tables (saturated), propan-2-ol Alaoui, Montero and Bazile
@@ -111,7 +111,7 @@ TEST_CASE("measured: each fuel burns for its measured heat, its liquids weigh as
 		SpeciesId liquid;
 		double kg_m3;
 	};
-	for (const Density &d : { Density{ builtin::propane_liquid, 492.36 }, Density{ builtin::butane_liquid, 572.83 }, Density{ builtin::methanol, 786.24 },
+	for (const Density &d : { Density{ builtin::propane, 492.36 }, Density{ builtin::butane, 572.83 }, Density{ builtin::methanol, 786.24 },
 				 Density{ builtin::isopropanol, 780.8 } }) {
 		const SpeciesDef &def = table().species(d.liquid);
 		const double grams = static_cast<double>(table().molar_mass_ug(d.liquid)) * 1e-6;
@@ -121,15 +121,15 @@ TEST_CASE("measured: each fuel burns for its measured heat, its liquids weigh as
 
 TEST_CASE("measured: the fuels' vapours diffuse in air as Tang et al. 2015 evaluate them, propane's and butane's by NIST TN 2279's fits in nitrogen (Stage 565)") {
 	// at 298 K, 1 atm: NIST TN 2279's "Air" rows, Tang et al.'s (their Torr cm2/s over 760)
-	CHECK(gas_diffusion(table(), builtin::propane, 298.15) == doctest::Approx(0.114e-4).epsilon(0.005));
-	CHECK(gas_diffusion(table(), builtin::butane, 298.15) == doctest::Approx(0.099e-4).epsilon(0.005));
+	CHECK(gas_diffusion(table(), builtin::propane_vapour, 298.15) == doctest::Approx(0.114e-4).epsilon(0.005));
+	CHECK(gas_diffusion(table(), builtin::butane_vapour, 298.15) == doctest::Approx(0.099e-4).epsilon(0.005));
 	CHECK(gas_diffusion(table(), builtin::methanol_vapour, 298.15) == doctest::Approx(0.166e-4).epsilon(0.005));
 	CHECK(gas_diffusion(table(), builtin::isopropanol_vapour, 298.15) == doctest::Approx(0.104e-4).epsilon(0.005));
 	// propane's and butane's rise with T as their fits in nitrogen do (McGivern and Manion's, 300 to 723 K): ln D = A +
 	// B / T + C ln T, the ratio at 600 K to 298.15 K
 	const auto ratio = [](double b, double c) { return std::exp(b / 600.0 + c * std::log(600.0) - b / 298.15 - c * std::log(298.15)); };
-	CHECK(gas_diffusion(table(), builtin::propane, 600.0) / gas_diffusion(table(), builtin::propane, 298.15) == doctest::Approx(ratio(-131.167, 1.442)).epsilon(1e-3));
-	CHECK(gas_diffusion(table(), builtin::butane, 600.0) / gas_diffusion(table(), builtin::butane, 298.15) == doctest::Approx(ratio(-96.357, 1.526)).epsilon(1e-3));
+	CHECK(gas_diffusion(table(), builtin::propane_vapour, 600.0) / gas_diffusion(table(), builtin::propane_vapour, 298.15) == doctest::Approx(ratio(-131.167, 1.442)).epsilon(1e-3));
+	CHECK(gas_diffusion(table(), builtin::butane_vapour, 600.0) / gas_diffusion(table(), builtin::butane_vapour, 298.15) == doctest::Approx(ratio(-96.357, 1.526)).epsilon(1e-3));
 	// propan-2-ol's T^1.75 against its measurements in air (Tang et al.'s appendix, Torr cm2/s): Gilliland 1934's 92 at
 	// 332 K
 	CHECK(gas_diffusion(table(), builtin::isopropanol_vapour, 332.0) == doctest::Approx(92.0 / 760.0 * 1e-4).epsilon(0.06));
@@ -156,7 +156,7 @@ TEST_CASE("fuels: a hot mixture of each fuel and air burns out in a step, keepin
 		SpeciesId gas;
 		double o2; // per mole burned
 	};
-	for (const Fuel &f : { Fuel{ builtin::propane, 5.0 }, Fuel{ builtin::butane, 6.5 }, Fuel{ builtin::methanol_vapour, 1.5 }, Fuel{ builtin::isopropanol_vapour, 4.5 } }) {
+	for (const Fuel &f : { Fuel{ builtin::propane_vapour, 5.0 }, Fuel{ builtin::butane_vapour, 6.5 }, Fuel{ builtin::methanol_vapour, 1.5 }, Fuel{ builtin::isopropanol_vapour, 4.5 } }) {
 		const double fuel = 0.005, air = f.o2 * fuel / 0.21;
 		World::Builder b(table());
 		const CellId cell = b.add_cell("flame");

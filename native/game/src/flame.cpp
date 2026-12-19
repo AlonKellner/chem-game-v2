@@ -483,6 +483,15 @@ double methane_j_mol(const chem::SpeciesTable &t) {
 	return -(t.species(chem::builtin::carbon_dioxide).hf + 2.0 * t.species(chem::builtin::steam).hf - t.species(chem::builtin::methane).hf - 2.0 * t.species(chem::builtin::oxygen).hf);
 }
 
+chem::SpeciesId fuel_gas(const chem::SpeciesTable &t, const std::string &fuel) {
+	const chem::SpeciesId named = t.find(fuel);
+	if (named.index >= 0 && t.species(named).phase == chem::Phase::Gas) {
+		return named;
+	}
+	const chem::SpeciesId vapour = t.find(fuel + "_vapour");
+	return vapour.index >= 0 && t.species(vapour).phase == chem::Phase::Gas ? vapour : chem::SpeciesId{};
+}
+
 double burnt_j_mol(const chem::SpeciesTable &t, const chem::SpeciesId &fuel) {
 	if (fuel == chem::builtin::methane) {
 		return methane_j_mol(t); // (to its last bit)

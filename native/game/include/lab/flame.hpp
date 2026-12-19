@@ -128,6 +128,9 @@ Stream stream_at(const Bunsen &b, const Gas &gas, double ml_min); // (Stage 565)
 Holds holds(const Bunsen &b, const Stream &s);
 // methane's heat burnt to carbon dioxide and steam, J/mol (the table's)
 double methane_j_mol(const chem::SpeciesTable &table);
+// (Stage 565) a fuel's gas by its name in data/flame.json: the table's species of that id where it is a gas (methane),
+// else its `_vapour` (butane's, the liquid's name its own); none where neither is
+chem::SpeciesId fuel_gas(const chem::SpeciesTable &table, const std::string &fuel);
 // (Stage 565) any fuel's of carbon, hydrogen and oxygen, the same way
 double burnt_j_mol(const chem::SpeciesTable &table, const chem::SpeciesId &fuel);
 // its burnt gas: what it releases and the share of it radiated; the heat it carries a kelvin (its gas's heat over its
