@@ -10754,6 +10754,21 @@ float urgent_stride(float moved, float before) {
 	return before >= by * MOVED_A_FRAME ? COLOUR_STRIDE_MOST : by;
 }
 
+// (Stage 583, "What moves is shown where it is": over another) Whether it is the turn of a pixel of the over-another class:
+// pixel by pixel, not by tile, one in `stride` at each frame on a lattice that spreads them evenly (the cells' x plus
+// 1, 2 or 3 times their y: a checkerboard; rows two apart; rows three apart, the turns' nearest ones at most two cells
+// away), so a pixel that waits has a pixel traced this frame beside it, whose picture it takes (the fill, the GPU's
+// resample pass's mode 4), where in tiles it waited among a column of its kind. The GPU traces the pixels a turn leaves
+// in a packed list (lean_leave): scattered turns cost no more than tiles' there.
+bool interleaved_turn(int cx, int cy, int frame, float stride) {
+	int by = stride > 6.0 ? 8 : stride > 3.0 ? 4 : stride > 1.5 ? 2 : 1;
+	if (by <= 1) {
+		return true;
+	}
+	int shear = by == 2 ? 1 : by == 4 ? 2 : 3;
+	return ((cx + shear * cy + frame) % by + by) % by == 0;
+}
+
 // Whether it is the turn of the pixel's tile (BATCH_TILE, as the corrections' batches: on the GPU a group of pixels
 // runs as long as its slowest, so turns scattered pixel by pixel save nothing), one frame in `stride`.
 bool colour_turn(vec2 p, int frame, float stride) {
@@ -12186,7 +12201,9 @@ PixelState anchor_state(vec2 p, vec4 now, vec4 from, float key_z) {
 // a pass's cost follows the size of its code.
 OPTICS_THREAD float carry_key = 0.0;
 OPTICS_THREAD float carry_cover = 0.0; // (and how much of the pixel a body covers)
+OPTICS_THREAD bool carry_over = false; // (Stage 583: and whether it looks through the carried body and another that stood)
 vec3 carry_at(vec2 p, float size, bool carries) {
+	carry_over = false;
 	int n = carries ? min(int(scene_vec(CARRY_BASE).x), CARRY_MOST) : 0; // (none asked: the pixel's path alone, its key and cover)
 	for (int k = -1; k < CARRY_MOST; k++) {
 		if (k >= n) {
@@ -12221,6 +12238,7 @@ vec3 carry_at(vec2 p, float size, bool carries) {
 			}
 			vec4 c = scene_vec(CARRY_BASE + 1 + j);
 			if (int(c.x) == q.refractor) {
+				carry_over = carried_over_another(q);
 				return vec3(p.x - c.y, p.y - c.z, 1.0);
 			}
 		}

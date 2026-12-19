@@ -13,7 +13,8 @@ GAME_SPEC §12.3 "What moves is shown where it is" (over another), §18 `O42`, `
 | 583.4 | The retrace budget measured: what more traces a frame would buy | Done (§4) |
 | 583.5 | The pixels whose carried picture changed take turns of their own | Done (§5) |
 | 583.6 | Records, gates | Done (§6) |
-| 583.7 | The user's look | |
+| 583.7 | Interleaved turns and the fill (the user's, 2026-12-19) | Built, measured (§5) |
+| 583.8 | The user's look | |
 
 ## 1. The cause
 
@@ -144,7 +145,33 @@ against 5.04, 6.95, 6.97 (6.32). Some 0.45 ms a frame while a vessel moves in fr
 (their frames come in two modes, Stage 449): the retraces the class adds, at most `MOVED_A_FRAME` of them at 0.45 µs. A
 frame with no carry over another pays nothing (the class is empty, its test one key's compare).
 
-`LAB_URGENT_TURNS=0` (the GPU) puts them back among the others, for a comparison.
+**Interleaved, and filled from a neighbour** (the user, 2026-12-19: "pixelated is preferable over fragmented"). The
+class's turns are taken pixel by pixel on a lattice (`interleaved_turn`: one pixel in the stride at each frame, the cells'
+x plus 1, 2 or 3 times their y), not by 2 by 32 tiles, so a pixel that waits has one traced this frame within two pixels;
+and after the frame's tracing each that waits takes the estimate and picture of the nearest one traced this frame that
+looks through the same bodies (its key's content part the same): the fill (the GPU's resample pass's mode 4, the CPU's
+frames `fill`). The GPU traces what the lean pass leaves in packed lists, so scattered turns cost what tiles did.
+
+| over another body, torn (worst) | GPU | CPU's frames |
+|---|---|---|
+| tiles (§5 above) | 5.8 % (15.4) | 5.0 % (17.6) |
+| interleaved, no fill | 5.7 % (15.4) | |
+| interleaved and filled | 5.5 % (16.9) | 5.0 % (13.1) |
+| every carried pixel over another in the class, interleaved and filled (`LAB_URGENT_ALL=1`) | 5.9 % (17.4) | |
+
+The count does not move: a pixel filled from a neighbour two pixels away shows another place's picture, and is off by
+as much as one that waits. What moves is how it looks: in tiles the overlap is cut into vertical strips of the vessel's
+earlier places; interleaved, a fine dither of them; filled, blocks of a pixel or two, each of now, the overlap's colours
+even, its edges and the print stepped (with every carried pixel in the class, the print's lines dotted). Pictures of the
+middle of a move, the three side by side: `build/over_gpu/zoom-over-a.png`, `zoom-past-a.png`, `zoom2-*.png`
+(`LAB_SHOTS=... make pass-cost PLAY=data/plays/carried_over.json`). The frame's mean as before (over another 7.02 ms, past
+both 6.65, with every carried pixel in the class).
+
+Held to the GPU's record (written for the tiles), the fill's worst frames are worse: over another, the worst frame's
+torn share 9.5 % to 13.0 %; the most holes in a frame 13 to 22 (past both). Not recorded again until the user's look.
+
+`LAB_URGENT_TURNS` (the GPU): 0, the class among the others whose rays moved; 1, in tiles; 2, interleaved (as it is).
+`LAB_URGENT_FILL=0`: no fill. `LAB_URGENT_ALL=1`: every carried pixel over another in the class.
 
 ## 6. Tests, gates, records
 

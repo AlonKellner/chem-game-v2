@@ -105,6 +105,9 @@ struct OpticsFramesCore {
 		// picture with it, as the GPU's carry pass; the revision of the scene these frames stepped last (the scene's carries
 		// are from one scene, and taken once); how many pixels were carried, and how many a carried body left start again
 		bool carry = false;
+		// (Stage 583) the over-another class's turns pixel by pixel (interleaved_turn) rather than by tile, and its fill:
+		// one that waits takes the picture of the nearest traced this frame (as the GPU's resample pass's mode 4)
+		bool urgent_interleaved = true, urgent_fill = true;
 		uint64_t carry_from = 0;
 		int64_t carried = 0, left = 0;
 	};

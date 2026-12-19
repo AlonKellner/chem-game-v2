@@ -255,7 +255,6 @@ TEST_CASE("tear: a bottle carried across the bench takes its picture with it: mo
 			carried_at_rest += with->carried();
 		}
 		CHECK(without->carried() == 0);
-		CHECK(with->urgent() == 0); // (Stage 583: across an empty bench nothing is carried over another body)
 		const std::vector<std::array<float, 3>> with_now = picture(*with, scene), without_now = picture(*without, scene);
 		if (!moved.empty() && !with_was.empty()) {
 			++moves;

@@ -530,9 +530,62 @@ struct Frames final : OpticsFramesCore {
 				++carried_of[static_cast<size_t>(piece)];
 			}
 		});
+		carried_box_ = { c0, r0, c1, r1 }; // (Stage 583: the fill's, after this frame's steps)
+		carried_now_ = true;
 		for (int piece = 0; piece < down; ++piece) {
 			f.carried += carried_of[static_cast<size_t>(piece)];
 			f.left += left_of[static_cast<size_t>(piece)];
+		}
+	}
+
+	// (Stage 583, GAME_SPEC §12.3 "What moves is shown where it is": over another) After a frame's steps, over what its
+	// carries reached: a carried pixel over another whose picture changed (CARRIED_APART) and whose turn it was not takes the
+	// estimate and history of the nearest pixel of the sample stepped this frame that looks through what it does (its key's
+	// content part the same), as the GPU's resample pass's mode 4: its picture until its turn
+	std::array<int, 4> carried_box_{};
+	bool carried_now_ = false;
+	void fill() {
+		const int c0 = carried_box_[0], r0 = carried_box_[1], c1 = carried_box_[2], r1 = carried_box_[3];
+		const double carried = to_double(CARRIED), apart = to_double(CARRIED_APART);
+		std::vector<std::pair<size_t, size_t>> takes;
+		for (int row = r0; row < r1; ++row) {
+			for (int col = c0; col < c1; ++col) {
+				const size_t i = static_cast<size_t>(row) * static_cast<size_t>(w_) + static_cast<size_t>(col);
+				const vec4 &k = states_[i].s.key;
+				if (to_double(k.x) != carried || to_double(k.w) != apart) {
+					continue;
+				}
+				for (int r = 1; r <= 2; ++r) {
+					int best = -1;
+					int near = 1 << 30;
+					for (int dy = -r; dy <= r; ++dy) {
+						for (int dx = -r; dx <= r; ++dx) {
+							if (std::max(std::abs(dx), std::abs(dy)) != r) {
+								continue;
+							}
+							const int mc = col + dx, mr = row + dy;
+							if (mc < c0 || mr < r0 || mc >= c1 || mr >= r1) {
+								continue;
+							}
+							const size_t m = static_cast<size_t>(mr) * static_cast<size_t>(w_) + static_cast<size_t>(mc);
+							const vec4 &km = states_[m].s.key;
+							const int d = dx * dx + dy * dy;
+							if (to_double(km.x) >= 0.0 && to_double(km.z) == to_double(k.z) && d < near) {
+								near = d;
+								best = static_cast<int>(m);
+							}
+						}
+					}
+					if (best >= 0) {
+						takes.emplace_back(i, static_cast<size_t>(best));
+						break;
+					}
+				}
+			}
+		}
+		for (const auto &[i, m] : takes) {
+			states_[i].s.hist = states_[m].s.hist;
+			states_[i].s.prox = states_[m].s.prox;
 		}
 	}
 
@@ -706,7 +759,9 @@ struct Frames final : OpticsFramesCore {
 						const bool urgent = f.carry && to_double(st.key.w) == to_double(CARRIED_APART) && carried_over_another(q);
 						const double whole = static_cast<double>(step_) * step_, before_it = static_cast<double>((urgent ? urgent_of : moved_of)[static_cast<size_t>(row)]++) * h_;
 						const real found = real(f.turns_unforeseen ? 0.0 : before_it * whole);
-						if (!colour_turn(centre, f.turns_blind ? 0 : f.number, urgent ? urgent_stride(real(f.urgent_kept * whole), found) : moved_stride(real(f.moved_kept * whole), found))) {
+						const real stride = urgent ? urgent_stride(real(f.urgent_kept * whole), found) : moved_stride(real(f.moved_kept * whole), found);
+						const int turn_frame = f.turns_blind ? 0 : f.number;
+						if (!(urgent && f.urgent_interleaved ? interleaved_turn(col, row, turn_frame, stride) : colour_turn(centre, turn_frame, stride))) {
 							st.aux.w = 0.0;
 							++(urgent ? urgent_waiting_of : moved_waiting_of)[static_cast<size_t>(row)];
 							waited_[i] = waited_was + 1;
@@ -865,6 +920,10 @@ struct Frames final : OpticsFramesCore {
 		for (const std::vector<OpticsPixelWork> &r : studied) {
 			f.study->insert(f.study->end(), r.begin(), r.end());
 		}
+		if (carried_now_ && f.urgent_fill) {
+			fill();
+		}
+		carried_now_ = false;
 		f.asked = f.points = f.ray_asked = f.beams_traced = 0.0;
 		for (const double a : ray_asked_of) {
 			f.ray_asked += a;

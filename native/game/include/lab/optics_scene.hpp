@@ -1131,6 +1131,11 @@ public:
 	// traced again on its tile's turn as before), and one it bent before, which another body bends now, starts again at
 	// once. Without, such a pixel shows what was at its place until its turn (these frames' own way, which every digest holds).
 	void carry(bool on) { carry_ = on; }
+	// (Stage 583) the over-another class's turns pixel by pixel, and its fill (off: a study's comparison)
+	void urgent_turns(bool interleaved, bool fill) {
+		urgent_interleaved_ = interleaved;
+		urgent_fill_ = fill;
+	}
 	int64_t carried() const { return carried_; } // the pixels carried so, the last frame
 	int64_t left() const { return left_; } // and those a carried body left, started again
 	int64_t laid() const { return laid_; } // the pixels that went on so, the last frame
@@ -1185,6 +1190,7 @@ private:
 	bool bare_ = false; // (Stage 578)
 	bool carry_ = false;
 	uint64_t seen_revision_ = 0;
+	bool urgent_interleaved_ = true, urgent_fill_ = true;
 	int64_t carried_ = 0, left_ = 0;
 	int64_t laid_ = 0;
 	double changed_ = 0.0;
