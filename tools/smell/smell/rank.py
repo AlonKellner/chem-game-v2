@@ -18,9 +18,12 @@ The measures, each with its zero said (M0r and M0s give them measured):
 - `between` (E5): a half-and-half mixture's parameters, how far from the middle of its parts' as a share of their
   distance (0: straight between). `steady`: how far the structure's reading moves the picture from the rows', as a
   share of the distance between two smells (0: not at all; 1: as far as another smell).
-- `people_colour`, `people_shape` (E7): the published matches (`known_answers.json`), measured and not imposed: how
-  much more often a smell whose words a pair names is in the pair's colour region than one without (0.5: no more),
-  and the AUROC of the look's harshness, smells with spiky words above smells with round ones.
+- `people_colour`, `people_shape` (E7): the published matches (`known_answers.json`), measured and not imposed: the
+  chance that a smell whose words a pair names is shown nearer the pair's colour (the middle of its region, in
+  OKLab) than a smell without them (0.5: no nearer), and the AUROC of the look's harshness, smells with spiky words
+  above smells with round ones. (Nearness and not "inside the region": a smell has some four words and its colour
+  is all of theirs, so even the table's own colours for a smell's true words put few lemon smells inside yellow:
+  0.55 by that count, with 1 the most.)
 """
 
 from __future__ import annotations
@@ -33,7 +36,7 @@ from sklearn.metrics import roc_auc_score
 
 from . import cache, e0, looks, mappings, priors, space, surrogate, tables
 
-VERSION = 1
+VERSION = 2
 TRAINED_ON, SCORED_BY = "siglip2", "clip_laion"
 N = 2048
 # the measures the ranking reads, and which way is better
@@ -105,12 +108,14 @@ def measures(s: space.Space, held: np.ndarray, look_id: str, params: np.ndarray,
         return np.array([any(w in said for w in ws) for said in has])
 
     lab_colour = looks.colour_lab(canon[:, :3])
+    grid = e0.lab_of(e0.colour_grid())
     each = []
     for pair in k["colour"]:
         c = carriers(pair["words"])
         if c.sum() >= 10:
-            inside = e0.inside(k["regions"][pair["expect"]], lab=lab_colour)
-            each.append(0.5 + 0.5 * (inside[c].mean() - inside[~c].mean()))
+            middle = grid[e0.inside(k["regions"][pair["expect"]], lab=grid)].mean(axis=0)  # the region's own colour
+            near = -np.linalg.norm(lab_colour - middle, axis=1)
+            each.append(_auroc(near[c], near[~c]))
     out["people_colour"] = float(np.mean(each)) if each else float("nan")
     harsh = canon[:, priors.CHANNELS.index("harshness")]
     if np.isfinite(harsh).all():
@@ -161,6 +166,26 @@ def fold_of(s: space.Space, look_id: str, mapping: str, fold: int, seed: int = 0
     out["params_read"] = np.round(p_read, 4).tolist()
     kept.write_text(json.dumps(out), encoding="utf-8")
     return out
+
+
+def rendered(look_id: str, mapping: str, enc, seed: int = 0, said=print) -> dict:
+    """The funnel's second step: one combination's held-out smells truly rendered and embedded by the scoring
+    encoder, the measures again beside the surrogate's. `enc` is the scoring encoder, loaded."""
+    s = space.load()
+    by = _Kept(SCORED_BY)
+    sur_by = surrogate.fit(look_id, SCORED_BY, N)
+    t_by = space.prompts(by, s.texts)
+    rows = []
+    for fold in sorted(set(s.fold.tolist())):
+        kept = fold_of(s, look_id, mapping, fold, seed)
+        train, held = np.flatnonzero(s.fold != fold), np.flatnonzero(s.fold == fold)
+        p = np.array(kept["params_read"], dtype=np.float32)
+        z = np.concatenate([e0.embedded(enc, look_id, p[i : i + tables.CHUNK], tables.PHASES) for i in range(0, len(p), tables.CHUNK)])
+        centre = t_by[train].mean(axis=0)
+        m = measures(s, held, look_id, p, surrogate.centred(z, sur_by.centre), t_by[held] - centre, space.prompts(by, s.label_names) - centre, seed)
+        rows.append({name: [kept[name + "_read"], v] for name, v in m.items() if name not in ("dims", "people_colour", "people_shape")})
+        said(f"{look_id} {mapping} fold {fold}: " + ", ".join(f"{k} {a:.3f} -> {b:.3f}" for k, (a, b) in rows[-1].items()))
+    return {name: [round(float(np.mean([r[name][i] for r in rows])), 4) for i in (0, 1)] for name in rows[0]}
 
 
 def run(only_looks=None, only_mappings=None, folds=None, said=print) -> dict:

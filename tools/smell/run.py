@@ -71,6 +71,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--mappings")
     p.add_argument("--jobs", type=int, default=4)
     p.add_argument("--record", help="write the leaderboard to this file (bench/smell/leaderboard.json)")
+    p.add_argument("--rendered", help="these combinations truly rendered (V2:M5,V3:M2), on --device; --record: their file")
+    p.add_argument("--device", default="cpu")
     sub.add_parser("psycho", help="intensity's growth with concentration, fitted from Keller's two dilutions")
 
     args = ap.parse_args(argv)
@@ -233,6 +235,20 @@ def main(argv: list[str] | None = None) -> int:
         from smell import rank
 
         torch.set_num_threads(max(1, args.jobs))
+        if args.rendered:
+            from smell.encoders import Encoder
+
+            enc = Encoder(rank.SCORED_BY, args.device)
+            out = {"format": "smell-rendered/1", "about": "each measure by the surrogate, then by frames truly rendered", "rows": {}}
+            for combo in args.rendered.split(","):
+                look_id, mapping = combo.split(":")
+                out["rows"][combo] = rank.rendered(look_id, mapping, enc)
+                print(combo, out["rows"][combo], flush=True)
+            if args.record:
+                with open(args.record, "w", encoding="utf-8") as f:
+                    json.dump(out, f, indent="\t")
+                    f.write("\n")
+            return 0
         report = rank.run(args.looks.split(",") if args.looks else None, args.mappings.split(",") if args.mappings else None)
         print("the order, by the mean rank over", ", ".join(rank.RANKED))
         for row in report["rows"]:
