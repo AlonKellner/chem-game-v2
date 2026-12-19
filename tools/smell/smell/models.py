@@ -4,6 +4,10 @@
   olfaction challenge's winners used; Keller et al. 2017).
 - `Net`: a small multi-task network, the student's shape: one trunk, a head a target. On the student's features it
   is what the game would run.
+- `Trees`: forests for the targets few rows have (the flags, the scalars); on the student's features, what the game
+  could run as well (a tree is comparisons alone).
+- `Mixed`: a network for the words and the character, trees for the rest.
+- `Taught`: a network alone, taught by trees: where a row lacks a flag or a scalar, it takes the trees' reading.
 - `Mean`: the null, each target's training mean.
 
 Each has `fit(x, targets, train)` and `predict(x) -> dict`, the targets as inputs.targets() gives them: a table a
@@ -33,45 +37,71 @@ class Mean:
         return {k: np.broadcast_to(m, (x.shape[0],) + np.shape(m)).copy() for k, m in self.mean.items()}
 
 
-class Forest:
-    """A forest a target: the labels together, each flag and each scalar its own; the character's first components."""
+class Trees:
+    """A forest for each flag and each scalar, fitted on the rows that have it."""
 
-    def __init__(self, trees: int = 300, jobs: int = 4, seed: int = 0, character_k: int = 16):
-        self.trees, self.jobs, self.seed, self.character_k = trees, jobs, seed, character_k
+    NAMES = ("flags", "scalars")
 
-    def _reg(self, leaf=2):
+    def __init__(self, trees: int = 300, jobs: int = 4, seed: int = 0, leaf: int = 2):
+        self.trees, self.jobs, self.seed, self.leaf = trees, jobs, seed, leaf
+
+    def _reg(self, leaf=None, oob=False):
         return RandomForestRegressor(
-            n_estimators=self.trees, min_samples_leaf=leaf, max_features=0.33, n_jobs=self.jobs, random_state=self.seed
-        )
+            n_estimators=self.trees, min_samples_leaf=leaf or self.leaf, max_features=0.33, n_jobs=self.jobs,
+            random_state=self.seed, oob_score=oob,
+        )  # fmt: skip
 
-    def fit(self, x, targets, train):
-        self.models, self.width = {}, {k: v.shape[1] for k, v in targets.items()}
-        rows = train & has(targets["labels"][:, 0])
-        clf = RandomForestClassifier(n_estimators=self.trees, max_features="sqrt", n_jobs=self.jobs, random_state=self.seed)
-        self.models["labels"] = clf.fit(x[rows], targets["labels"][rows].astype(np.int8))
-        for name in ("flags", "scalars"):
+    def fit(self, x, targets, train, oob: bool = False):
+        self.models, self.width, self.rows = {}, {k: targets[k].shape[1] for k in self.NAMES}, {}
+        for name in self.NAMES:
             for j in range(targets[name].shape[1]):
                 rows = train & has(targets[name][:, j])
-                self.models[name, j] = self._reg().fit(x[rows], targets[name][rows, j])
+                self.models[name, j] = self._reg(oob=oob).fit(x[rows], targets[name][rows, j])
+                self.rows[name, j] = rows
+        return self
+
+    def predict(self, x):
+        return {n: np.stack([self.models[n, j].predict(x) for j in range(self.width[n])], axis=1) for n in self.NAMES}
+
+    def readings(self, x):
+        """Every row's reading; a row a forest was fitted on gets the reading of the trees that never saw it."""
+        out = self.predict(x)
+        for (name, j), rows in self.rows.items():
+            out[name][rows, j] = self.models[name, j].oob_prediction_
+        return out
+
+    def nodes(self) -> int:
+        return sum(t.tree_.node_count for m in self.models.values() for t in m.estimators_)
+
+
+class Forest(Trees):
+    """The clean teacher: forests throughout. The labels together, the character's first components together."""
+
+    def __init__(self, trees: int = 300, jobs: int = 4, seed: int = 0, character_k: int = 16):
+        super().__init__(trees, jobs, seed)
+        self.character_k = character_k
+
+    def fit(self, x, targets, train):
+        super().fit(x, targets, train)
+        rows = train & has(targets["labels"][:, 0])
+        clf = RandomForestClassifier(n_estimators=self.trees, max_features="sqrt", n_jobs=self.jobs, random_state=self.seed)
+        self.labels = clf.fit(x[rows], targets["labels"][rows].astype(np.int8))
         rows = train & has(targets["character"][:, 0])
         y = targets["character"][rows]
         self.c_mu = y.mean(axis=0)
         _, _, vt = np.linalg.svd(y - self.c_mu, full_matrices=False)
         self.c_basis = vt[: self.character_k]
-        self.models["character"] = self._reg(leaf=3).fit(x[rows], (y - self.c_mu) @ self.c_basis.T)
+        self.character = self._reg(leaf=3).fit(x[rows], (y - self.c_mu) @ self.c_basis.T)
         return self
 
     def predict(self, x):
-        out = {}
-        clf = self.models["labels"]
+        out = super().predict(x)
         cols = []
-        for p, classes in zip(clf.predict_proba(x), clf.classes_):
+        for p, classes in zip(self.labels.predict_proba(x), self.labels.classes_):
             # a label with no positive in the training rows has one class: its probability is 0
             cols.append(p[:, list(classes).index(1)] if 1 in classes else np.zeros(x.shape[0]))
         out["labels"] = np.stack(cols, axis=1)
-        for name in ("flags", "scalars"):
-            out[name] = np.stack([self.models[name, j].predict(x) for j in range(self.width[name])], axis=1)
-        out["character"] = self.models["character"].predict(x) @ self.c_basis + self.c_mu
+        out["character"] = self.character.predict(x) @ self.c_basis + self.c_mu
         return out
 
 
@@ -191,3 +221,36 @@ class Net:
 
     def weights(self) -> int:
         return sum(p.numel() for p in self.net.parameters())
+
+
+class Mixed:
+    """A network for what thousands of rows teach (the words, the character), trees for what hundreds do."""
+
+    def __init__(self, net: Net, trees: Trees):
+        self.net, self.trees = net, trees
+
+    def fit(self, x, targets, train):
+        self.net.fit(x, targets, train)
+        self.trees.fit(x, targets, train)
+        return self
+
+    def predict(self, x):
+        return self.net.predict(x) | self.trees.predict(x)
+
+
+class Taught:
+    """A network alone, taught by trees: a row with no value of a flag or a scalar takes the trees' reading of it."""
+
+    def __init__(self, net: Net, trees: Trees):
+        self.net, self.trees = net, trees
+
+    def fit(self, x, targets, train):
+        soft = self.trees.fit(x, targets, train, oob=True).readings(x)
+        filled = dict(targets)
+        for name, reading in soft.items():
+            filled[name] = np.where(has(targets[name]), targets[name], reading).astype(np.float32)
+        self.net.fit(x, filled, train)
+        return self
+
+    def predict(self, x):
+        return self.net.predict(x)

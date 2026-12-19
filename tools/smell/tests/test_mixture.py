@@ -48,9 +48,9 @@ def test_an_odourless_gas_changes_nothing(seed):
 def test_a_single_compounds_intensity_rises_with_its_amount():
     oav = 10.0 ** np.linspace(-6, 9, 400)
     i = intensity_of(oav)
-    assert np.all(np.diff(i) > 0.0) and i[0] < 1e-9 and 0.99 < i[-1] < 1.0
+    assert np.all(np.diff(i) > 0.0) and i[0] < 1e-9 and 0.95 < i[-1] < 1.0
     # at its threshold a compound is faint, far below it nothing, far above it strong
-    assert intensity_of(np.array([1.0]))[0] < 0.05
+    assert intensity_of(np.array([1.0]))[0] < 0.1
     assert intensity_of(np.array([0.1]))[0] < 1e-3
     assert intensity_of(np.array([1e5]))[0] > 0.9
 

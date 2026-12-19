@@ -4,7 +4,8 @@ True to the nose: each compound's strength is set by its concentration over its 
 activity value), a compound with no odour adds nothing, and an irritant shows on a channel of its own.
 
 No public model handles a mixture of unequal concentrations (SMELL.md §2.3), so this rule is an assumption, said as
-one, and every constant here is a design value until T-SMELL-1 fits it:
+one. Intensity's growth is fitted (psycho_fit.py: Keller's two dilutions); every other constant is a design value,
+which no public set can fit:
 
 - a compound's perceived intensity is a detection probability times a compressive (Hill) growth above threshold;
 - the mixture's character is its parts' weighted by intensity to a power above one (the strongest overshadows);
@@ -24,10 +25,10 @@ import numpy as np
 
 @dataclass(frozen=True)
 class Psycho:
-    """How an amount over a threshold is perceived. Design values (to be fitted in T-SMELL-1)."""
+    """How an amount over a threshold is perceived: `growth` fitted (psycho_fit.py), the others design values."""
 
     detect_slope: float = 2.0  # the psychometric function's steepness: half are detected at the threshold itself
-    growth: float = 0.5  # Stevens' exponent above threshold: compressive, under one
+    growth: float = 0.3  # the Hill exponent above threshold: Keller 2016's two dilutions, median of 253 molecules
     half: float = 1.0e3  # the odour activity value at half of the greatest intensity
     overshadow: float = 1.5  # the power of intensity a part's character is weighted by: above one
     norm: float = 3.0  # the p of the mixture's intensity: one is a sum, large is the strongest alone

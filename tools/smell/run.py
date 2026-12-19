@@ -26,10 +26,20 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("rows", help="make each set's table and say how many molecules each holds")
 
     p = sub.add_parser("e1", help="E1: each model's hold-out by split (is a smell predicted from a structure?)")
-    p.add_argument("--models", default="null,student,student_small,formula,forest")
+    p.add_argument("--models", default="null,student,student_trees,student_taught,student_small,formula,formula_trees,forest")
     p.add_argument("--splits", default="grouped,random,small")
     p.add_argument("--jobs", type=int, default=4)
     p.add_argument("--record", help="write the results to this file (bench/smell/e1.json)")
+
+    p = sub.add_parser("panel", help="the lab panel, each predicted by a model fitted on every other row")
+    p.add_argument("--model", default="student")
+    p.add_argument("--jobs", type=int, default=4)
+    p.add_argument("--record", help="write the report to this file (bench/smell/panel.json)")
+
+    sub.add_parser("sums", help="a hash of the molecules' order and of each split's folds: the same on two machines?")
+    p = sub.add_parser("take", help="a remote run's kept predictions into the cache, if its sums are this machine's")
+    p.add_argument("dir", help="the run's fetched directory (it holds sums.txt and made/e1)")
+    sub.add_parser("psycho", help="intensity's growth with concentration, fitted from Keller's two dilutions")
 
     args = ap.parse_args(argv)
     if args.cmd == "fetch":
@@ -62,6 +72,49 @@ def main(argv: list[str] | None = None) -> int:
         print(e1.table_of(results))
         if args.record:
             e1.record(results, args.record)
+        return 0
+    if args.cmd == "sums":
+        from smell import e1
+
+        print("\n".join(e1.sums()))
+        return 0
+    if args.cmd == "take":
+        import shutil
+
+        from smell import cache, e1
+
+        src = Path(args.dir)
+        theirs = (src / "sums.txt").read_text(encoding="utf-8").split()
+        if theirs != " ".join(e1.sums()).split():
+            print("smell take: the run's rows or folds are not this machine's; nothing taken", file=sys.stderr)
+            return 1
+        taken = 0
+        for f in sorted((src / "made" / "e1").glob("*.npz")):
+            to = cache.made("e1", f.name)
+            if not to.exists():
+                shutil.copyfile(f, to)
+                taken += 1
+        print(f"smell take: {taken} folds' predictions taken")
+        return 0
+    if args.cmd == "psycho":
+        from smell import psycho_fit
+
+        print(psycho_fit.growth())
+        return 0
+    if args.cmd == "panel":
+        import json
+
+        import torch
+
+        from smell import panel
+
+        torch.set_num_threads(max(1, args.jobs))
+        report = panel.run(args.model, jobs=args.jobs)
+        print(panel.table_of(report))
+        if args.record:
+            with open(args.record, "w", encoding="utf-8") as f:
+                json.dump(report, f, indent="\t")
+                f.write("\n")
         return 0
     return 2
 

@@ -5,8 +5,9 @@ Each model on each split, every fitted part fitted on the training rows alone:
 - splits: `grouped` (five folds, near copies together: the honest one), `random` (five folds at random: only to set
   beside published numbers made that way), `small` (every molecule with no carbon or at most four heavy atoms held
   out at once: what a compound unlike a fragrance gets);
-- models: the null, the clean teacher (forests), the student (a network on what the game can count) in two sizes,
-  the student's formula tier;
+- models: the null, the clean teacher (forests on RDKit's features), the student on what the game can count (a
+  network alone in two sizes, a network with trees for the few-row targets, a network taught by those trees), the
+  student's formula tier;
 - measures: the descriptors' AUROC (macro over those with at least five of each kind in the test rows), odourless
   and irritant AUROC, pleasantness's r, the hedonic sign's AUROC, the threshold's r and error in log units on each
   of its two scales, and the character: its cosine to the truth (both centred on the training mean) and how often
@@ -35,6 +36,9 @@ def model_table(jobs: int) -> dict:
         "null": ("student", lambda: models.Mean()),
         "forest": ("teacher", lambda: models.Forest(jobs=jobs)),
         "student": ("student", lambda: models.Net()),
+        "student_trees": ("student", lambda: models.Mixed(models.Net(), models.Trees(jobs=jobs))),
+        "student_taught": ("student", lambda: models.Taught(models.Net(), models.Trees(jobs=jobs))),
+        "formula_trees": ("formula", lambda: models.Mixed(models.Net(hidden=(64, 64)), models.Trees(jobs=jobs))),
         "student_small": ("student", lambda: models.Net(hidden=(128,))),
         "formula": ("formula", lambda: models.Net(hidden=(64, 64))),
     }
@@ -55,6 +59,20 @@ def split_of(name: str, smiles: list[str], seed: int = 0) -> np.ndarray:
         raise ValueError(name)
     np.save(path, f)
     return f
+
+
+def sums() -> list[str]:
+    """A hash of the molecules in their order, of the targets, and of each split's folds."""
+    import hashlib
+
+    smiles = list(inputs.molecules())
+    out = ["molecules " + hashlib.sha256("\n".join(smiles).encode()).hexdigest()[:16]]
+    t = inputs.targets()
+    for name in ("labels", "flags", "scalars"):
+        out.append(f"{name} " + hashlib.sha256(np.nan_to_num(t[name], nan=-9.0).round(4).tobytes()).hexdigest()[:16])
+    for split in SPLITS:
+        out.append(f"{split} " + hashlib.sha256(split_of(split, smiles).astype(np.int64).tobytes()).hexdigest()[:16])
+    return out
 
 
 def _pearson(a: np.ndarray, b: np.ndarray) -> float:

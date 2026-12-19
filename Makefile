@@ -491,7 +491,7 @@ estimates-record: chem-tool
 SMELL_CACHE ?= $(HOME)/Library/Caches/chem-game-v2/smell
 SMELL_PY := $(SMELL_CACHE)/venv/bin/python
 SMELL := $(SMELL_PY) -I tools/smell/run.py
-.PHONY: smell-env smell-fetch smell-check smell-e1
+.PHONY: smell-env smell-fetch smell-check smell-e1 smell-remote smell-take
 smell-env:
 	@mkdir -p $(SMELL_CACHE)
 	$(if $(filter 1,$(COMPILE)),uv pip compile -q --python-version 3.12 tools/smell/requirements.in -o tools/smell/requirements.txt)
@@ -504,6 +504,13 @@ smell-fetch:
 smell-e1:
 	@mkdir -p bench/smell
 	$(SLOT) --slots 4 --kind test --name smell-e1 -- $(SMELL) e1 --jobs 4 $(if $(MODELS),--models $(MODELS)) $(if $(SPLITS),--splits $(SPLITS)) $(if $(filter 1,$(RECORD)),--record bench/smell/e1.json)
+# (Stage 593) a command of the pipeline on GitHub's runners, what a run of over five minutes takes: WHAT='e1 --models
+# forest --splits random'; then make smell-take DIR=<the run's fetched directory> brings its folds' predictions into
+# this machine's cache, held to the same rows and folds
+smell-remote:
+	@python3 -I tools/remote.py cmd --build none -- bash tools/smell/remote.sh $(WHAT)
+smell-take:
+	@$(SMELL) take $(DIR)
 smell-check:
 	$(SLOT) --slots 2 --kind test --name smell-check -- $(SMELL_PY) -I -m pytest -q -p no:cacheprovider tools/smell/tests $(if $(K),-k '$(K)')
 # (Stage 332, GAME_SPEC §13.7 Each reason's share) each experiment's report items measured with its reasons off in
