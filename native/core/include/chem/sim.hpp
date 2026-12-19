@@ -442,9 +442,6 @@ private:
 	// step begins, from the last step's flows (a save holds them). The heat solve takes the cell's capacity as
 	// C / (1 - share): a cell at a phase change keeps its temperature as heat comes.
 	std::vector<double> hides_;
-	// (Stage 576) by gas species: the equilibrium that makes it of its own liquid (its two terms, its liquid's evaporation),
-	// its place in equilibria_; -1 for none
-	std::vector<int32_t> evaporates_;
 	void foretell_hidden();
 	// (Stage 178, GAME_SPEC §7) A rated reaction that stood at its balance as the step began (ice in a bath at its
 	// melting point) has nothing to do until the step's heat is in, and taken a step on, by the next react(), what

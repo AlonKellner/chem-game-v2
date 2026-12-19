@@ -115,21 +115,6 @@ void Simulation::take_reactions(std::vector<Reaction> reactions) {
 		}
 	}
 	solver_ = EquilibriumSolver(equilibria_);
-	// (Stage 576) each vapour's evaporation: a liquid and its gas, one of each
-	evaporates_.assign(static_cast<size_t>(world_.species().species_count()), -1);
-	for (size_t e = 0; e < equilibria_.size(); ++e) {
-		const std::span<const Term> terms = equilibria_[e].terms();
-		if (terms.size() == 2 && terms[0].nu == -terms[1].nu && std::abs(terms[0].nu) == 1) {
-			const SpeciesDef &x = world_.species().species(terms[0].species), &y = world_.species().species(terms[1].species);
-			const bool gas_first = x.phase == Phase::Gas && y.phase == Phase::Liquid && !y.wall, gas_second = y.phase == Phase::Gas && x.phase == Phase::Liquid && !x.wall;
-			if (gas_first || gas_second) {
-				const SpeciesId gas = gas_first ? terms[0].species : terms[1].species, liquid = gas_first ? terms[1].species : terms[0].species;
-				if (world_.species().liquid_of(gas) == liquid && evaporates_[static_cast<size_t>(gas.index)] < 0) {
-					evaporates_[static_cast<size_t>(gas.index)] = static_cast<int32_t>(e);
-				}
-			}
-		}
-	}
 	// (Stage 256) the rated reactions that make a solid of the solution alone (what they take dissolved or the solvent,
 	// what they make a solid and the solution): at the range's edge they are at their balance, as the fast ones are
 	{
@@ -3345,48 +3330,16 @@ void Simulation::exchange_gases() {
 				continue;
 			}
 			const double xa = static_cast<double>(a.amount[s]) * MOL_PER_QUANTUM / na, xb = static_cast<double>(b.amount[s]) * MOL_PER_QUANTUM / nb;
-			// (Stage 576) An end that holds the vapour's own liquid is held at its fraction over the step: its settling keeps its
-			// gas at the liquid's saturation as the step goes, so what crosses is the relaxation of the other end's alone (the
-			// rate over the step, where that is the room's air): not of what its gas held. A cake's pores, 20 mL of gas, under a
-			// suction drawing 30 mL a second, gave the air at most what they held a step, and every long step dried it less
-			const int32_t vaporizes = s < evaporates_.size() ? evaporates_[s] : -1;
-			const auto holds_liquid = [&](const CellState &at) {
-				return vaporizes >= 0 && at.amount[static_cast<size_t>(table.liquid_of(id).index)] > 0;
-			};
-			const bool held_a = holds_liquid(a), held_b = holds_liquid(b);
-			double mol = 0.0;
-			if (held_a || held_b) {
-				const double free = (held_a ? 0.0 : 1.0 / na) + (held_b ? 0.0 : 1.0 / nb);
-				mol = free > 0.0 ? std::fabs(xa - xb) / free * (1.0 - chem::exp(-rate * free * step_seconds_)) : std::fabs(xa - xb) * rate * step_seconds_;
-			} else {
-				mol = std::fabs(xa - xb) / inverse * (1.0 - chem::exp(-rate * inverse * step_seconds_));
-			}
+			double mol = std::fabs(xa - xb) / inverse * (1.0 - chem::exp(-rate * inverse * step_seconds_));
 			const bool down = xa > xb; // from a to b
 			if (!burned.empty() && burned[s] != 0.0) { // (Stage 507)
 				// (never against its fraction nor past equal fractions, E1: what the burning adds may stop a gas, not turn it)
 				mol = std::clamp(mol + (down ? burned[s] : -burned[s]), 0.0, std::fabs(xa - xb) / inverse);
 			}
-			int64_t have = world_.snapshot_cell(down ? e.a : e.b).amount[s]; // (what it holds now: an earlier edge may have taken some)
+			const int64_t have = world_.snapshot_cell(down ? e.a : e.b).amount[s]; // (what it holds now: an earlier edge may have taken some)
 			// (Stage 116) what is under a quantum carried, signed a to b: a gas crossing a few quanta a step at its rate
 			const int64_t signed_q = carry_over(carry_key(Process::Exchange, static_cast<int32_t>(i), static_cast<int32_t>(s)), (down ? mol : -mol) / MOL_PER_QUANTUM);
-			const int64_t asked = signed_q < 0 ? -signed_q : signed_q;
-			// (Stage 576) past what its gas holds, an end held by its liquid evaporates it as it goes: that liquid's evaporation,
-			// as much as the gas lacks and the liquid has (its heat the cell's, as its settling's would be)
-			if (asked > have && (down ? held_a : held_b)) {
-				const CellId wet = down ? e.a : e.b;
-				const Reaction &evaporation = equilibria_[static_cast<size_t>(vaporizes)];
-				const int64_t liquid = world_.snapshot_cell(wet).amount[static_cast<size_t>(table.liquid_of(id).index)];
-				const int64_t more = std::min(asked - have, liquid);
-				if (more > 0) {
-					const int32_t sign = evaporation.terms()[0].species == id ? (evaporation.terms()[0].nu > 0 ? 1 : -1) : (evaporation.terms()[1].nu > 0 ? 1 : -1);
-					const Refusal refused = transform(wet, evaporation, sign * more);
-					CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
-					if (refused == Refusal::None) {
-						have += more;
-					}
-				}
-			}
-			const int64_t q = std::min(asked, have);
+			const int64_t q = std::min(signed_q < 0 ? -signed_q : signed_q, have);
 			if (q <= 0) {
 				continue;
 			}
