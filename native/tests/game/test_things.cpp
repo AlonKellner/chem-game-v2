@@ -278,7 +278,7 @@ TEST_CASE("things: a print whose strokes are each their own width (a deposit's c
 	MESSAGE(coat.strokes.size() << " crystals; " << compared << " pixels of a coat against 64 rays each: " << over << " over the eye's least, worst " << worst);
 }
 
-TEST_CASE("things: a crystal's face is a mirror: a deposit's needles each a face toward the eye, kept as its coat grows; a face shows Fresnel's share of what its mirror meets, by the angle it is met at (Stage 584)") {
+TEST_CASE("things: a crystal's face: a deposit's needles each a face toward the eye, within its tilt of the glass's, kept as its coat grows (Stage 584)") {
 	const lab::glass::Vessel *g = lab::glass::find("test_tube", 18.0);
 	REQUIRE(g != nullptr);
 	const auto rings = lab::walls::rings_of(*g);
@@ -296,30 +296,8 @@ TEST_CASE("things: a crystal's face is a mirror: a deposit's needles each a face
 		CHECK(kept);
 	}
 	CHECK(facing * 10 >= static_cast<int>(half.size()) * 9);
-	// one crystal 20 px long and 8 wide, its face met straight on, turned by 0.4 rad, and with none: what it shows over its
-	// diffuse colour is its face's share of what its mirror meets (far off, the same light either way)
-	const auto through = [](float nx, float nz, double nm) {
-		lab::OpticsPrint print;
-		print.own = true;
-		print.strokes = { { 300.0f, 300.0f, 320.0f, 300.0f, 4.0f, nx, 0.0f, nz } };
-		const OpticsScene scene = scene_of({ print_body(print, "iodine_deposit") });
-		return lab::optics_through(scene, 310, 300, nm);
-	};
-	const auto faces = chem::optics::faces("iodine_deposit");
-	REQUIRE(faces.first != nullptr);
-	REQUIRE(faces.second != nullptr);
-	for (const double nm : { 450.0, 550.0, 650.0 }) {
-		CAPTURE(nm);
-		const size_t i = static_cast<size_t>(nm - 380.0);
-		const double n = (*faces.first)[i], k = (*faces.second)[i];
-		const double plain = through(0.0f, 0.0f, nm), straight = through(0.0f, -1.0f, nm) - plain, turned = through(static_cast<float>(std::sin(0.4)), static_cast<float>(-std::cos(0.4)), nm) - plain;
-		CHECK(plain == doctest::Approx(surface_at("iodine_deposit", nm)).epsilon(1e-5));
-		const double r0 = chem::optics::fresnel_reflectance(1.0, 0.0, n, k, 1.0), r1 = chem::optics::fresnel_reflectance(1.0, 0.0, n, k, std::cos(0.4));
-		CHECK(r0 == doctest::Approx(((n - 1.0) * (n - 1.0) + k * k) / ((n + 1.0) * (n + 1.0) + k * k)).epsilon(1e-6));
-		CHECK(straight > 0.5 * r0);
-		CHECK(turned / straight == doctest::Approx(r1 / r0).epsilon(1e-4));
-		MESSAGE("at " << nm << " nm: diffuse " << plain << ", a face met straight on adds " << straight << " (its share " << r0 << "), turned by 0.4 rad " << turned);
-	}
+	// (what a face shows: test_reflection.cpp, on a beaker's glass: a print is always on a vessel, whose glass sends its pixels
+	// down the traced path)
 }
 
 TEST_CASE("things: a lamp's face glows: the room's light off its glass and its own light (Stage 22)") {

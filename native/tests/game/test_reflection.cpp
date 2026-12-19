@@ -316,6 +316,66 @@ TEST_CASE("reflection: a thing beside a beaker of mercury and one in hand are se
 	MESSAGE("mercury beside a part and under a held one: " << changed << " of " << compared << " pixels show them, the worst " << worst << " on the eye metric, " << visible << " visible");
 }
 
+TEST_CASE("reflection: a crystal's face on a beaker's glass turns its Fresnel share back into the room, walked as the glass's own reflection is, the pass's walk the truth's ray by ray (Stage 584)") {
+	// one crystal of iodine across a beaker of water, 50 px long and 12 wide, its face met straight on, turned by 0.3 rad,
+	// and with none (as a mark's stroke): in the game's room (its front face ruled), at three wavelengths
+	const ItemView item = beaker(150.0, false);
+	const int middle = static_cast<int>(row_of(0.5 * level_cm(150.0)));
+	const auto scene_with = [&](float nx, float nz, lab::OpticsPrint &print, OpticsScene &scene) {
+		print.own = true;
+		print.strokes = { { X + 20.0f, static_cast<float>(middle) + 0.5f, X + 70.0f, static_cast<float>(middle) + 0.5f, 6.0f, nx, 0.0f, nz } };
+		lab::OpticsBody crystal;
+		crystal.shape = lab::OpticsBody::Print;
+		crystal.print = &print;
+		crystal.surface = "iodine_deposit";
+		crystal.x = X + 14.0f;
+		crystal.y = static_cast<float>(middle) - 6.0f;
+		crystal.w = 62.0f;
+		crystal.h = 13.0f;
+		crystal.id = 9;
+		lab::optics_compose(scene, cube_room(), { lab::OpticsBody{ &item, X, Y, W, height_px() }, crystal });
+		REQUIRE(lab::check_O1(scene) == "");
+	};
+	lab::OpticsPrint plain_print, straight_print, turned_print;
+	OpticsScene plain, straight, turned;
+	scene_with(0.0f, 0.0f, plain_print, plain);
+	scene_with(0.0f, -1.0f, straight_print, straight);
+	scene_with(static_cast<float>(std::sin(0.3)), static_cast<float>(-std::cos(0.3)), turned_print, turned);
+	const int x = static_cast<int>(X) + 45;
+	for (const double nm : { 450.0, 550.0, 650.0 }) {
+		CAPTURE(nm);
+		const double shown = lab::optics_through(plain, x, middle, nm), lit = lab::optics_through(straight, x, middle, nm), turned_lit = lab::optics_through(turned, x, middle, nm);
+		// its share, 0.2, of the room's front face (the white of its ruled squares, 0.73), as the truth's ray brings it
+		CHECK(lit - shown > 0.1);
+		CHECK(turned_lit - shown > 0.1);
+		CHECK(lit == doctest::Approx(lab::optics_point_truth(straight, x + 0.5, middle + 0.5, nm)).epsilon(1e-4));
+		MESSAGE("at " << nm << " nm: the crystal alone " << shown << ", its face met straight on " << lit << ", turned " << turned_lit);
+	}
+	// ray by ray, the pass's walk is the truth's; and what its pixels show
+	for (const OpticsScene *scene : { &straight, &turned }) {
+		CHECK(lab::check_O9(*scene, x - 30, middle - 8, x + 30, middle + 8, sparse() > 1 ? 3 : 1) == "");
+		int compared = 0, visible = 0;
+		double worst = 0.0;
+		for (int px = x - 24; px <= x + 24; px += 6 * sparse()) {
+			for (int py = middle - 4; py <= middle + 4; py += 4) {
+				double shown[3], truth[3];
+				lab::OpticsFrames settle(px, py, 1, 1);
+				for (int f = 0; f < 100; ++f) {
+					settle.frame(*scene);
+				}
+				settle.colour(*scene, px, py, shown);
+				lab::optics_area_truth(*scene, px, py, 8, truth);
+				const double e = eye(shown, truth);
+				visible += e >= lab::EYE_VISIBLE ? 1 : 0;
+				worst = std::max(worst, e);
+				++compared;
+			}
+		}
+		CHECK(visible == 0);
+		MESSAGE(compared << " pixels of a crystal's face against the truth: the worst " << worst << " on the eye metric");
+	}
+}
+
 TEST_CASE("reflection: a thing beside a beaker of water and one in hand are seen in its glass's first reflection, as the truth's rays see them (Stage 109)") {
 	// the first clear surface a ray meets turns a share of it back along the mirror: a ray of its own, walked as a ray
 	// mercury turns back is (the layers in front, then the room's faces); so what mercury shows, glass shows, faintly
