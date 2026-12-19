@@ -60,6 +60,17 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--record", help="write the report to this file (bench/smell/axes.json)")
     p = sub.add_parser("cost", help="each look's milliseconds a frame over a whole screen, on this machine's GPU")
     p.add_argument("--record", help="write the report to this file (bench/smell/cost.json)")
+    p = sub.add_parser("tables", help="each look's render table: parameter points and their pictures' vectors")
+    p.add_argument("--encoders", default="siglip2,clip_laion")
+    p.add_argument("--n", type=int, default=2048)
+    p.add_argument("--device", default="cpu", help="cpu, or mps: the GPU (held: make smell-tables)")
+    p.add_argument("--looks")
+    p.add_argument("--jobs", type=int, default=4)
+    p = sub.add_parser("rank", help="the mappings by the looks, cross-validated: the leaderboard")
+    p.add_argument("--looks")
+    p.add_argument("--mappings")
+    p.add_argument("--jobs", type=int, default=4)
+    p.add_argument("--record", help="write the leaderboard to this file (bench/smell/leaderboard.json)")
     sub.add_parser("psycho", help="intensity's growth with concentration, fitted from Keller's two dilutions")
 
     args = ap.parse_args(argv)
@@ -198,6 +209,37 @@ def main(argv: list[str] | None = None) -> int:
             report["looks"][entry["id"]] = render.cost(entry["id"])
             print(f"{entry['id']} {entry['name']:<14} {report['looks'][entry['id']]['median_ms']:.2f} ms a frame at 1920x1080")
         if args.record:
+            with open(args.record, "w", encoding="utf-8") as f:
+                json.dump(report, f, indent="\t")
+                f.write("\n")
+        return 0
+    if args.cmd == "tables":
+        import torch
+
+        from smell import tables
+
+        torch.set_num_threads(max(1, args.jobs))
+        tables.run(args.encoders.split(","), args.n, args.device, args.looks.split(",") if args.looks else None)
+        if not args.looks:
+            from smell import space
+
+            space.run_texts(args.encoders.split(","), args.device)
+        return 0
+    if args.cmd == "rank":
+        import json
+
+        import torch
+
+        from smell import rank
+
+        torch.set_num_threads(max(1, args.jobs))
+        report = rank.run(args.looks.split(",") if args.looks else None, args.mappings.split(",") if args.mappings else None)
+        print("the order, by the mean rank over", ", ".join(rank.RANKED))
+        for row in report["rows"]:
+            print(f"  {row['mean_rank']:>6.2f}  {row['look']} {row['mapping']}")
+        if args.record:
+            for row in report["rows"]:
+                row.pop("params_rows", None)
             with open(args.record, "w", encoding="utf-8") as f:
                 json.dump(report, f, indent="\t")
                 f.write("\n")

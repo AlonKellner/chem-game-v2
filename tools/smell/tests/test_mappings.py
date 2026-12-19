@@ -1,0 +1,149 @@
+"""The mappings and their scoring, on planted answers: no encoder and no table is read (Stage 602)."""
+
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from smell import e0, looks, mappings, priors  # noqa: E402
+
+
+def test_the_colour_s_parameters_are_found_again_from_the_colour():
+    rng = np.random.default_rng(0)
+    c = rng.uniform(0.02, 0.98, (300, 3))
+    again = looks.colour_params(looks.colour_lab(c))
+    assert np.abs(again - c).max() < 0.02
+    grey = looks.colour_params(np.array([[0.625, 0.0, 0.0]]))
+    assert np.allclose(grey, [[0.5, 0.5, 0.5]], atol=1e-6)
+
+
+def test_a_colour_past_the_screen_is_the_nearest_the_parameters_reach():
+    p = looks.colour_params(np.array([[0.7, 0.6, 0.0], [1.2, 0.0, 0.0], [0.1, 0.0, 0.0]]))
+    assert p.min() >= 0.0 and p.max() <= 1.0
+    assert p[0, 1] == pytest.approx(1.0) and p[1, 0] == 1.0 and p[2, 0] == 0.0
+
+
+def test_the_table_says_the_published_pairs():
+    """A word a published pair names has its colour in the pair's region, and its harshness on the pair's side."""
+    t, k = priors.table(), e0.known()
+    at = {name: i for i, name in enumerate(t["words"])}
+    shown = looks.colour_lab(looks.colour_params(np.nan_to_num(t["lab"], nan=0.5)))
+    met = 0
+    for pair in k["colour"]:
+        # the table's words that a pair's word begins ("caramel": caramellic), but for a compound's other part
+        named = [name for w in pair["words"].split(",") for name in at if name.startswith(w.strip()) and " " not in name]
+        met += bool(named)
+        for w in named:
+            assert e0.inside(k["regions"][pair["expect"]], lab=shown[[at[w]]])[0], (w, pair["expect"], shown[at[w]])
+    assert met >= 7  # "putrid, rotten" is no word of the vocabulary by itself
+    for pair in k["shape"]:
+        for w in (w.strip() for w in pair["words"].split(",")):
+            if w in at and np.isfinite(t["harshness"][at[w]]):
+                assert (t["harshness"][at[w]] > 0.5) == (pair["expect"] == "spiky"), w
+
+
+def test_every_value_of_the_table_is_in_range():
+    t = priors.table()
+    assert len(t["words"]) > 200
+    for name in ("harshness", "fineness"):
+        v = t[name][np.isfinite(t[name])]
+        assert v.min() >= 0.0 and v.max() <= 1.0
+    lab = t["lab"][np.isfinite(t["lab"][:, 0])]
+    assert 0.15 < lab[:, 0].min() and lab[:, 0].max() <= 1.0
+
+
+@pytest.mark.parametrize("look_id", [e["id"] for e in looks.looks()])
+def test_a_look_s_parameters_and_the_canonical_channels_are_each_other_s(look_id):
+    rng = np.random.default_rng(1)
+    canon = rng.uniform(0, 1, (20, len(priors.CHANNELS)))
+    p = priors.to_look(look_id, canon)
+    assert p.shape == (20, looks.width(look_id))
+    back = priors.from_look(look_id, p)
+    known = np.isfinite(back[0])
+    assert np.allclose(back[:, known], canon[:, known]) and known[:3].all()
+
+
+def test_a_smell_s_channels_are_its_words():
+    t = priors.table()
+    w = np.zeros((3, len(t["words"])))
+    w[0, t["words"].index("lemon")] = 1.0
+    w[1, t["words"].index("burnt")] = 1.0
+    w[2, t["words"].index("natural")] = 1.0  # a word that says nothing: the defaults
+    canon = priors.channels(w, t, irritancy=np.array([0.0, 1.0, 0.0]))
+    k = e0.known()
+    lab = looks.colour_lab(canon[:, :3])
+    assert e0.inside(k["regions"]["yellow"], lab=lab[[0]])[0] and e0.inside(k["regions"]["dark"], lab=lab[[1]])[0]
+    harsh = canon[:, priors.CHANNELS.index("harshness")]
+    assert harsh[1] > t["harshness"][t["words"].index("burnt")]  # an irritant is harsher than its words
+    assert np.allclose(canon[2, 1:3], 0.5, atol=1e-6)  # no colour said: grey
+
+
+def test_the_decoder_reads_a_smell_s_words_back():
+    rng = np.random.default_rng(2)
+    names = priors.table()["words"]
+    pick = rng.integers(0, 40, 600)
+    texts = [names[i] for i in pick]
+    axes = rng.standard_normal((40, mappings.K))
+    x = axes[pick] + 0.3 * rng.standard_normal((600, mappings.K))
+    d = priors.Decoder(ridge=1.0).fit(x[:500], texts[:500])
+    top = d.weights(x[500:]).argmax(axis=1)
+    assert (np.array([names[i] for i in top]) == np.array(texts[500:])).mean() > 0.9
+
+
+class _Planted:
+    """A look as a made-up encoder sees it: a fixed linear map of its parameters."""
+
+    def __init__(self, p, d=48, seed=3):
+        import torch
+
+        self.a = torch.tensor(np.random.default_rng(seed).standard_normal((p, d)).astype(np.float32))
+
+    def torch(self, params):
+        return (params - 0.5) @ self.a
+
+    def __call__(self, params):
+        import torch
+
+        return self.torch(torch.tensor(np.asarray(params, dtype=np.float32))).numpy()
+
+
+def _planted(n=1500, seed=4):
+    rng = np.random.default_rng(seed)
+    p = looks.width("V2")
+    x = rng.standard_normal((n, mappings.K)).astype(np.float32)
+    truth = 1.0 / (1.0 + np.exp(-(x[:, :8] @ rng.standard_normal((8, p)))))  # the mapping that was planted
+    sur = _Planted(p)
+    t = sur(truth) + 0.1 * rng.standard_normal((n, 48)).astype(np.float32)  # each smell's prompt: its true picture
+    points = rng.uniform(0, 1, (4000, p)).astype(np.float32)
+    tr = mappings.Train("V2", x[:1200], np.zeros(1200), [""] * 1200, t[:1200], sur, (points, sur(points)))
+    return tr, x[1200:], truth[1200:], sur
+
+
+def _agreement(sur, got, truth):
+    a, b = sur(got), sur(truth)
+    return float(np.mean(np.sum(a * b, axis=1) / (np.linalg.norm(a, axis=1) * np.linalg.norm(b, axis=1))))
+
+
+@pytest.mark.parametrize("mapping,least", [("M3", 0.8), ("M4", 0.8)])
+def test_a_planted_mapping_is_recovered_on_smells_held_out(mapping, least):
+    tr, x, truth, sur = _planted()
+    got = mappings.make(mapping).fit(tr).params(x, np.zeros(len(x)))
+    assert got.shape == truth.shape and got.min() >= 0.0 and got.max() <= 1.0
+    assert _agreement(sur, got, truth) > least
+
+
+@pytest.mark.parametrize("mapping", ["M0r", "M0s"])
+def test_a_null_recovers_nothing(mapping):
+    tr, x, truth, sur = _planted()
+    got = mappings.make(mapping).fit(tr).params(x, np.zeros(len(x)))
+    assert abs(_agreement(sur, got, truth)) < 0.2
+
+
+def test_the_components_spread_each_parameter_evenly():
+    tr, x, _, _ = _planted()
+    got = mappings.make("M1").fit(tr).params(x)
+    assert got.shape[1] == looks.width("V2")
+    assert np.all(np.abs(np.quantile(got, [0.25, 0.5, 0.75], axis=0) - np.array([[0.25], [0.5], [0.75]])) < 0.08)
