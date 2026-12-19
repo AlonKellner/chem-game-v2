@@ -3,11 +3,12 @@
 - `Forest`: the clean teacher, random forests on RDKit's descriptors and fingerprint counts (what the DREAM
   olfaction challenge's winners used; Keller et al. 2017).
 - `Net`: a small multi-task network, the student's shape: one trunk, a head a target. On the student's features it
-  is what the game would run; on the teacher's features it is a second teacher.
+  is what the game would run.
 - `Mean`: the null, each target's training mean.
 
-Each has `fit(x, targets, train)` and `predict(x) -> dict`, the targets as inputs.targets() gives them (NaN where a
-molecule has none).
+Each has `fit(x, targets, train)` and `predict(x) -> dict`, the targets as inputs.targets() gives them: a table a
+target, NaN wherever a molecule has no value. A target of kind "bce" holds shares in [0, 1], one of kind "mse"
+numbers (inputs.KINDS).
 """
 
 from __future__ import annotations
@@ -16,11 +17,11 @@ import numpy as np
 import torch
 from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
 
-SCALARS = ("pleasantness", "log_odt")
+from .inputs import KINDS
 
 
-def _has(y: np.ndarray) -> np.ndarray:
-    return ~np.isnan(y if y.ndim == 1 else y[:, 0])
+def has(y: np.ndarray) -> np.ndarray:
+    return ~np.isnan(y)
 
 
 class Mean:
@@ -33,56 +34,68 @@ class Mean:
 
 
 class Forest:
-    def __init__(self, trees: int = 300, jobs: int = 4, seed: int = 0):
-        self.trees, self.jobs, self.seed = trees, jobs, seed
+    """A forest a target: the labels together, each flag and each scalar its own; the character's first components."""
+
+    def __init__(self, trees: int = 300, jobs: int = 4, seed: int = 0, character_k: int = 16):
+        self.trees, self.jobs, self.seed, self.character_k = trees, jobs, seed, character_k
+
+    def _reg(self, leaf=2):
+        return RandomForestRegressor(
+            n_estimators=self.trees, min_samples_leaf=leaf, max_features=0.33, n_jobs=self.jobs, random_state=self.seed
+        )
 
     def fit(self, x, targets, train):
-        self.models = {}
-        rows = train & _has(targets["labels"])
-        clf = RandomForestClassifier(
-            n_estimators=self.trees, min_samples_leaf=1, max_features="sqrt", n_jobs=self.jobs, random_state=self.seed
-        )
+        self.models, self.width = {}, {k: v.shape[1] for k, v in targets.items()}
+        rows = train & has(targets["labels"][:, 0])
+        clf = RandomForestClassifier(n_estimators=self.trees, max_features="sqrt", n_jobs=self.jobs, random_state=self.seed)
         self.models["labels"] = clf.fit(x[rows], targets["labels"][rows].astype(np.int8))
-        for k in SCALARS:
-            rows = train & _has(targets[k])
-            reg = RandomForestRegressor(
-                n_estimators=self.trees, min_samples_leaf=2, max_features=0.33, n_jobs=self.jobs, random_state=self.seed
-            )
-            self.models[k] = reg.fit(x[rows], targets[k][rows])
+        for name in ("flags", "scalars"):
+            for j in range(targets[name].shape[1]):
+                rows = train & has(targets[name][:, j])
+                self.models[name, j] = self._reg().fit(x[rows], targets[name][rows, j])
+        rows = train & has(targets["character"][:, 0])
+        y = targets["character"][rows]
+        self.c_mu = y.mean(axis=0)
+        _, _, vt = np.linalg.svd(y - self.c_mu, full_matrices=False)
+        self.c_basis = vt[: self.character_k]
+        self.models["character"] = self._reg(leaf=3).fit(x[rows], (y - self.c_mu) @ self.c_basis.T)
         return self
 
     def predict(self, x):
         out = {}
-        proba = self.models["labels"].predict_proba(x)
         clf = self.models["labels"]
         cols = []
-        for p, classes in zip(proba, clf.classes_):
+        for p, classes in zip(clf.predict_proba(x), clf.classes_):
             # a label with no positive in the training rows has one class: its probability is 0
             cols.append(p[:, list(classes).index(1)] if 1 in classes else np.zeros(x.shape[0]))
         out["labels"] = np.stack(cols, axis=1)
-        for k in SCALARS:
-            out[k] = self.models[k].predict(x)
+        for name in ("flags", "scalars"):
+            out[name] = np.stack([self.models[name, j].predict(x) for j in range(self.width[name])], axis=1)
+        out["character"] = self.models["character"].predict(x) @ self.c_basis + self.c_mu
         return out
 
 
 class _Body(torch.nn.Module):
-    def __init__(self, width: int, labels: int, hidden: tuple[int, ...], drop: float):
+    def __init__(self, width: int, heads: dict[str, int], hidden: tuple[int, ...], drop: float):
         super().__init__()
         layers, last = [], width
         for h in hidden:
             layers += [torch.nn.Linear(last, h), torch.nn.SiLU(), torch.nn.Dropout(drop)]
             last = h
         self.trunk = torch.nn.Sequential(*layers)
-        self.labels = torch.nn.Linear(last, labels)
-        self.scalars = torch.nn.Linear(last, len(SCALARS))
+        self.heads = torch.nn.ModuleDict({k: torch.nn.Linear(last, n) for k, n in heads.items()})
 
     def forward(self, x):
         z = self.trunk(x)
-        return self.labels(z), self.scalars(z)
+        return {k: head(z) for k, head in self.heads.items()}
 
 
 class Net:
-    """One trunk, a head a target; trained on every row for the targets that row has."""
+    """One trunk, a head a target; trained on every row for whatever targets that row has.
+
+    The character (384 wide) is learned as its first `character_k` principal components, fitted on the training
+    rows; a prediction is given back in the full space.
+    """
 
     def __init__(
         self,
@@ -91,17 +104,17 @@ class Net:
         drop: float = 0.2,
         lr: float = 2e-3,
         decay: float = 1e-4,
-        scalar_weight: float = 1.0,
-        log_inputs: bool = True,
+        weights: dict[str, float] | None = None,
+        character_k: int = 32,
         seed: int = 0,
     ):
         self.hidden, self.epochs, self.drop, self.lr, self.decay = hidden, epochs, drop, lr, decay
-        self.scalar_weight, self.log_inputs, self.seed = scalar_weight, log_inputs, seed
+        self.loss_weights = {"labels": 1.0, "flags": 0.5, "scalars": 1.0, "character": 1.0} | (weights or {})
+        self.character_k, self.seed = character_k, seed
 
     def _scale(self, x):
         x = np.asarray(x, dtype=np.float32)
-        if self.log_inputs:
-            x = np.sign(x) * np.log1p(np.abs(x))
+        x = np.sign(x) * np.log1p(np.abs(x))
         # clipped: an input far outside the training rows (a bucket none of them filled, a salt of forty atoms) must
         # not be extrapolated along
         return np.clip((x - self.mu) / self.sd, -6.0, 6.0)
@@ -110,38 +123,52 @@ class Net:
         torch.manual_seed(self.seed)
         rng = np.random.default_rng(self.seed)
         raw = np.asarray(x, dtype=np.float32)
-        base = np.sign(raw) * np.log1p(np.abs(raw)) if self.log_inputs else raw
+        base = np.sign(raw) * np.log1p(np.abs(raw))
         self.mu = base[train].mean(axis=0)
         self.sd = np.maximum(base[train].std(axis=0), 0.25)  # a floor: a column the training rows hardly fill
         xs = torch.from_numpy(self._scale(raw))
-        lab = torch.from_numpy(np.nan_to_num(targets["labels"], nan=0.0))
-        has_lab = torch.from_numpy(_has(targets["labels"]))
+
+        # each target as the numbers its head learns, and where a row has them
         self.t_mu, self.t_sd = {}, {}
-        sc = np.zeros((raw.shape[0], len(SCALARS)), dtype=np.float32)
-        has_sc = np.zeros_like(sc, dtype=bool)
-        for j, k in enumerate(SCALARS):
-            rows = train & _has(targets[k])
-            self.t_mu[k] = float(targets[k][rows].mean())
-            self.t_sd[k] = float(targets[k][rows].std() + 1e-6)
-            sc[:, j] = np.nan_to_num((targets[k] - self.t_mu[k]) / self.t_sd[k], nan=0.0)
-            has_sc[:, j] = _has(targets[k])
-        sc, has_sc = torch.from_numpy(sc), torch.from_numpy(has_sc)
-        self.net = _Body(raw.shape[1], lab.shape[1], self.hidden, self.drop)
+        ys, masks = {}, {}
+        for name, y in targets.items():
+            y = np.asarray(y, dtype=np.float32)
+            if name == "character":
+                rows = train & has(y[:, 0])
+                self.c_mu = y[rows].mean(axis=0)
+                _, s, vt = np.linalg.svd(y[rows] - self.c_mu, full_matrices=False)
+                self.c_basis = vt[: self.character_k]
+                self.c_sd = (s[: self.character_k] / np.sqrt(max(1, rows.sum() - 1))).astype(np.float32)
+                m = has(y[:, :1]).repeat(self.character_k, axis=1)
+                y = np.nan_to_num((np.nan_to_num(y) - self.c_mu) @ self.c_basis.T / self.c_sd)
+            elif KINDS[name] == "mse":
+                m = has(y)
+                self.t_mu[name] = np.nanmean(np.where(train[:, None], y, np.nan), axis=0)
+                self.t_sd[name] = np.nanstd(np.where(train[:, None], y, np.nan), axis=0) + 1e-6
+                y = np.nan_to_num((y - self.t_mu[name]) / self.t_sd[name])
+            else:
+                m = has(y)
+                y = np.nan_to_num(y)
+            ys[name], masks[name] = torch.from_numpy(y.astype(np.float32)), torch.from_numpy(m)
+
+        self.net = _Body(raw.shape[1], {k: v.shape[1] for k, v in ys.items()}, self.hidden, self.drop)
         opt = torch.optim.AdamW(self.net.parameters(), lr=self.lr, weight_decay=self.decay)
         idx = np.flatnonzero(train)
-        few = np.flatnonzero(train & has_sc.numpy().any(axis=1))  # the rows with a rating or a threshold: few
+        few = np.flatnonzero(train & masks["scalars"].numpy().any(axis=1))  # a rating or a threshold: few rows
         steps = self.epochs * max(1, len(idx) // 128)
         sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=self.lr, total_steps=steps)
         bce = torch.nn.BCEWithLogitsLoss(reduction="none")
         self.net.train()
         for _ in range(steps):
-            rows = np.concatenate([rng.choice(idx, 128), rng.choice(few, 64)]) if len(few) else rng.choice(idx, 128)
-            rows = torch.from_numpy(rows)
-            out_lab, out_sc = self.net(xs[rows])
-            m = has_lab[rows].float()
-            loss = (bce(out_lab, lab[rows]).mean(dim=1) * m).sum() / m.sum().clamp(min=1.0)
-            ms = has_sc[rows].float()
-            loss = loss + self.scalar_weight * (((out_sc - sc[rows]) ** 2) * ms).sum() / ms.sum().clamp(min=1.0)
+            rows = torch.from_numpy(np.concatenate([rng.choice(idx, 128), rng.choice(few, 64)]))
+            out = self.net(xs[rows])
+            loss = 0.0
+            for name, y in ys.items():
+                m = masks[name][rows].float()
+                each = bce(out[name], y[rows]) if KINDS[name] == "bce" else (out[name] - y[rows]) ** 2
+                # the mean over the values the rows have, each column weighing the same
+                per_col = (each * m).sum(dim=0) / m.sum(dim=0).clamp(min=1.0)
+                loss = loss + self.loss_weights[name] * per_col.mean()
             opt.zero_grad()
             loss.backward()
             opt.step()
@@ -151,10 +178,15 @@ class Net:
 
     def predict(self, x):
         with torch.no_grad():
-            out_lab, out_sc = self.net(torch.from_numpy(self._scale(x)))
-        out = {"labels": torch.sigmoid(out_lab).numpy()}
-        for j, k in enumerate(SCALARS):
-            out[k] = out_sc[:, j].numpy() * self.t_sd[k] + self.t_mu[k]
+            raw = {k: v.numpy() for k, v in self.net(torch.from_numpy(self._scale(x))).items()}
+        out = {}
+        for name, v in raw.items():
+            if name == "character":
+                out[name] = (v * self.c_sd) @ self.c_basis + self.c_mu
+            elif KINDS[name] == "mse":
+                out[name] = v * self.t_sd[name] + self.t_mu[name]
+            else:
+                out[name] = 1.0 / (1.0 + np.exp(-v))
         return out
 
     def weights(self) -> int:

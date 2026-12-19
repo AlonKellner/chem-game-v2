@@ -1,25 +1,41 @@
-"""Every molecule of the rows as inputs, made once and kept: the student's features (features.py), a formula's
-alone, and the teacher's (RDKit's descriptors and circular fingerprint counts, which the game does not compute).
+"""Every molecule of the rows as inputs and targets, made once and kept.
+
+Inputs: the student's features (features.py), a formula's alone, and the teacher's (RDKit's descriptors and circular
+fingerprint counts, which the game does not compute).
+
+Targets, each over `molecules()` with NaN where a molecule has none:
+
+- `labels` (n x 138, 0/1): GS-LF's descriptors;
+- `flags` (n x 2, 0..1): odourless, irritant;
+- `scalars` (n x 4): pleasantness (Keller's mean over its two dilutions, scaled to [-1, 1]), log_odt (Abraham's,
+  log10 ppm), log_odt_hsdb (the hazard data's, which run higher: a scale of its own), hedonic (the sign hazard
+  data's words give);
+- `character` (n x 384): the sentence embedding of how the molecule's odour is described (S3, SMELL.md §4).
 """
 
 from __future__ import annotations
+
+import re
 
 import numpy as np
 import pandas as pd
 from rdkit.Chem import Descriptors, rdFingerprintGenerator
 
-from . import cache, datasets
+from . import cache, datasets, pubchem
 from .features import COUNTS, Shape, features_of
 from .graph import graph_of, mol_of
 
 # what a formula alone gives: the atoms by element, the hydrogens, the charges, the mass
 FORMULA = [c for c in COUNTS if c.startswith("n_")] + ["heavy", "plus", "minus", "mass", "log_heavy"]
+FLAGS = ["odourless", "irritant"]
+SCALARS = ["pleasantness", "log_odt", "log_odt_hsdb", "hedonic"]
+KINDS = {"labels": "bce", "flags": "bce", "scalars": "mse", "character": "mse"}
 
 
 def molecules() -> pd.Index:
     """Every molecule any set holds, in one fixed order."""
     idx = datasets.labels().index
-    for t in (datasets.keller(), datasets.dravnieks(), datasets.thresholds()):
+    for t in (datasets.keller(), datasets.dravnieks(), datasets.thresholds(), pubchem.odour_rows(), pubchem.threshold_rows()):
         idx = idx.union(t.index)
     return pd.Index(sorted(idx), name="smiles")
 
@@ -61,19 +77,69 @@ def teacher() -> np.ndarray:
     return _kept(f"teacher_n{len(molecules())}", make)
 
 
-def targets() -> dict[str, np.ndarray]:
-    """Each target over `molecules()`, NaN where a molecule has none.
+_NOTE = re.compile(r"\[[^\]]*\]|/[^/]*/|\([^)]*\)")
+_FILLER = re.compile(r"\b(?:odou?rs?|smells?|characteristic|distinctive|typical)\b", re.I)
 
-    labels: n x 138 (0/1); pleasantness: Keller's mean over its two dilutions, scaled to [-1, 1];
-    log_odt: log10 ppm.
-    """
+
+def clean(text: str) -> str:
+    """A hazard statement as its descriptors: notes in brackets and the word "odor" itself taken out."""
+    text = _FILLER.sub(" ", _NOTE.sub(" ", text))
+    text = re.sub(r"\s+", " ", re.sub(r"\s*([;,.])\s*(?=[;,.])", "", text)).strip(" ;,.-")
+    return text.lower()
+
+
+def descriptions() -> pd.Series:
+    """How each molecule's odour is described in words; "" where it is not, or where it has none."""
     idx = molecules()
-    lab = datasets.labels().reindex(idx).to_numpy(dtype=np.float32)
+    lab = datasets.labels().reindex(idx)
+    words = lab.columns[lab.columns != "odorless"]
+    haz = pubchem.odour_rows().reindex(idx)
+    out = []
+    for i, s in enumerate(idx):
+        parts = []
+        row = lab.iloc[i]
+        if not np.isnan(row.iloc[0]):
+            parts.append(", ".join(w for w in words if row[w] == 1))
+        t = haz["text"].iloc[i]
+        if isinstance(t, str) and t:
+            parts.append(clean(t))
+        out.append("; ".join(p for p in parts if p))
+    return pd.Series(out, index=idx)
+
+
+def character() -> np.ndarray:
+    """Each description's sentence embedding (384 wide, unit length); NaN rows where there is no description."""
+
+    def make():
+        from sentence_transformers import SentenceTransformer
+
+        texts = descriptions()
+        has = (texts != "").to_numpy()
+        model = SentenceTransformer(str(cache.path_of("minilm", "config.json").parent), device="cpu")
+        emb = model.encode(texts[has].tolist(), normalize_embeddings=True, batch_size=128, show_progress_bar=False)
+        out = np.full((len(texts), emb.shape[1]), np.nan, dtype=np.float32)
+        out[has] = emb
+        return out
+
+    return _kept(f"character_minilm_n{len(molecules())}", make)
+
+
+def targets() -> dict[str, np.ndarray]:
+    idx = molecules()
+    lab = datasets.labels().reindex(idx)
+    haz = pubchem.odour_rows().reindex(idx)
+    # odourless: hazard data's share of statements that say so; else GS-LF's "odorless" label
+    odourless = haz["odourless"].where(haz["odourless"].notna(), lab["odorless"]).to_numpy(dtype=np.float32)
+    flags = np.stack([odourless, haz["irritant"].to_numpy(dtype=np.float32)], axis=1)
     k = datasets.keller().reindex(idx)
     pleasant = ((k["pleasantness_high"] + k["pleasantness_low"]) / 2.0 - 50.0) / 50.0
-    odt = datasets.thresholds().reindex(idx)["log_odt_ppm"]
-    return {
-        "labels": lab,
-        "pleasantness": pleasant.to_numpy(dtype=np.float32),
-        "log_odt": odt.to_numpy(dtype=np.float32),
-    }
+    scalars = np.stack(
+        [
+            pleasant.to_numpy(dtype=np.float32),
+            datasets.thresholds().reindex(idx)["log_odt_ppm"].to_numpy(dtype=np.float32),
+            pubchem.threshold_rows().reindex(idx)["log_odt_ppm"].to_numpy(dtype=np.float32),
+            haz["hedonic"].to_numpy(dtype=np.float32),
+        ],
+        axis=1,
+    )
+    return {"labels": lab.to_numpy(dtype=np.float32), "flags": flags, "scalars": scalars, "character": character()}

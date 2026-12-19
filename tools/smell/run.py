@@ -26,7 +26,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("rows", help="make each set's table and say how many molecules each holds")
 
     p = sub.add_parser("e1", help="E1: each model's hold-out by split (is a smell predicted from a structure?)")
-    p.add_argument("--models", default="null,student,student_small,formula,forest,net_teacher")
+    p.add_argument("--models", default="null,student,student_small,formula,forest")
     p.add_argument("--splits", default="grouped,random,small")
     p.add_argument("--jobs", type=int, default=4)
     p.add_argument("--record", help="write the results to this file (bench/smell/e1.json)")
