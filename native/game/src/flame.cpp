@@ -39,6 +39,7 @@ struct Data {
 	Spirit spirit;
 	Bunsen bunsen; // (Stage 514)
 	Bunsen cartridge; // (Stage 565)
+	Bunsen meker; // (Stage 595)
 	std::map<std::string, Spirit> spirits; // (Stage 587) the spirit burner's other fuels
 };
 
@@ -137,6 +138,24 @@ const Data &data() {
 				k.rated_pa = c.at("rated_kpa").get<double>() * 1e3;
 				k.rated_k = c.at("rated_c").get<double>() + 273.15;
 				k.can_w_k = c.at("can_w_k").get<double>();
+			}
+			// (Stage 595) a Meker burner: the Bunsen's on the main, its gas all through its head's grid, premixed with
+			// the air each cell needs; its bore its head (its cells light one another: it holds as one mouth); it never
+			// strikes back (its cells under its gas's quenching distance)
+			if (j.contains("meker") && j.at("field").contains("meker")) {
+				const nlohmann::json &m = j.at("meker"), &own = j.at("field").at("meker");
+				Bunsen &k = o.meker;
+				k = o.bunsen;
+				k.kind = "meker";
+				k.fuel = own.at("fuel").get<std::string>();
+				const nlohmann::json &fuel = j.at("field").at("fuels").at(k.fuel);
+				k.gas_ml_min = m.at("gas_ml_min").get<double>();
+				k.least = own.at("least").get<double>();
+				k.primary_air = own.at("primary_air").get<double>();
+				k.bore = own.at("grid").at("head_mm").get<double>() * 1e-3;
+				k.air_per_mol = fuel.at("air_mol_per_mol").get<double>();
+				k.adiabatic_k = fuel.at("adiabatic_k").get<double>();
+				k.back_scale = m.at("strikes_back").get<double>();
 			}
 		}
 		if (j.contains("spirit")) { // (Stage 124)
@@ -448,6 +467,9 @@ constexpr double PI_ = 3.14159265358979323846, GAS_R = 8.314462618, ATM = 101325
 }
 
 const Bunsen *gas_burner(const std::string &kind) {
+	if (kind == "meker") { // (Stage 595)
+		return data().meker.kind == "meker" ? &data().meker : nullptr;
+	}
 	return kind == "bunsen" ? &bunsen() : kind == "cartridge" && !data().cartridge.fuel.empty() && data().cartridge.kind == "cartridge" ? &data().cartridge : nullptr;
 }
 

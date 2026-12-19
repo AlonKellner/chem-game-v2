@@ -606,6 +606,9 @@ auto Ui::Impl::paint_readout() -> void {
 				row("out, its gas on: light it, or shut its gas", WARN, 15);
 			}
 			row(v.collared ? text_of("flame %.0f C, valve %.0f%%, ", v.celsius, 100.0 * v.valve) + text_of("air %.0f%%", 100.0 * v.air) : text_of("flame %.0f C, valve %.0f%%", v.celsius, 100.0 * v.valve));
+			if (v.make == "meker") { // (Stage 595)
+				row(text_of("its grid of %.0f holes, a small cone over each", static_cast<double>(flame_field::grid_of("meker") != nullptr ? flame_field::grid_of("meker")->holes : 0)), DIM, 15);
+			}
 			if (v.make == "cartridge") { // (Stage 565) its can
 				row(text_of("its can %.1f C, %.0f kPa", v.can_c, v.can_kpa), DIM, 15);
 				row(v.fuel_left_g > 0.05 ? text_of("butane %.1f g left", v.fuel_left_g) : std::string("empty: its butane is gone"), v.fuel_left_g > 0.05 ? DIM : WARN, 15);
