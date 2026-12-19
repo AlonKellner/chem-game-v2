@@ -49,6 +49,15 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--record", help="write the report to this file (bench/smell/s1.json)")
     p = sub.add_parser("page", help="the candidate looks on one HTML page, their own GLSL in WebGL 2")
     p.add_argument("--out", default="build/smell/looks.html")
+    p = sub.add_parser("e0", help="E0: does a picture's encoder carry any signal for a smell's words?")
+    p.add_argument("--encoders", default="siglip2,clip_laion")
+    p.add_argument("--jobs", type=int, default=4)
+    p.add_argument("--record", help="write the reports to this file (bench/smell/e0.json)")
+    p = sub.add_parser("axes", help="each look's parameters measured: seen by the encoder, alike, even to the eye")
+    p.add_argument("--encoder", default="siglip2")
+    p.add_argument("--looks", help="these looks alone (V2,V3)")
+    p.add_argument("--jobs", type=int, default=4)
+    p.add_argument("--record", help="write the report to this file (bench/smell/axes.json)")
     sub.add_parser("psycho", help="intensity's growth with concentration, fitted from Keller's two dilutions")
 
     args = ap.parse_args(argv)
@@ -145,6 +154,37 @@ def main(argv: list[str] | None = None) -> int:
         from smell import page
 
         print(page.write(args.out))
+        return 0
+    if args.cmd == "e0":
+        import json
+
+        import torch
+
+        from smell import e0
+
+        torch.set_num_threads(max(1, args.jobs))
+        reports = {}
+        for name in args.encoders.split(","):
+            reports[name] = e0.run(name)
+            print(e0.table_of(reports[name]), flush=True)
+        if args.record:
+            with open(args.record, "w", encoding="utf-8") as f:
+                json.dump({"format": "smell-e0/1", "encoders": reports}, f, indent="\t")
+                f.write("\n")
+        return 0
+    if args.cmd == "axes":
+        import json
+
+        import torch
+
+        from smell import axes
+
+        torch.set_num_threads(max(1, args.jobs))
+        report = axes.run(args.encoder, args.looks.split(",") if args.looks else None)
+        if args.record:
+            with open(args.record, "w", encoding="utf-8") as f:
+                json.dump(report, f, indent="\t")
+                f.write("\n")
         return 0
     if args.cmd == "psycho":
         from smell import psycho_fit
