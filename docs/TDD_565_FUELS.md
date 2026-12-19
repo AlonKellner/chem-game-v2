@@ -10,7 +10,7 @@ Built on Stage 538.
 | 565.3 | A flame of any fuel: the lab's flame, and the solver's fields for each | done: the solver's `Data::Burner` (a make of gas burner and its fuel), `gas_burner`; `chem_flamegen` solves each make's ladders and sides (a make's rungs keyed by what all share and its own reads); the lab's `flame::Bunsen` per make, `burnt_j_mol` (§3) |
 | 565.4 | The cartridge burner: its gas its liquid's vapour, so it cools and weakens as it runs, and empties | done: `make` `cartridge` (§4), `test_cartridge.cpp` |
 | 565.5 | The spirit burner's fuel, and its wick raised or lowered | moved to its own stage (§5) |
-| 565.6 | Records, docs, the look | |
+| 565.6 | Records, docs, the look | done: the demo's and Pressure's sessions recorded again (no reading moved); signed off by the user 2026-12-19 |
 
 ## 1. The sources
 
