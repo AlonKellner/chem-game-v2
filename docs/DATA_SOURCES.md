@@ -3876,6 +3876,22 @@ Confidence: medium (±12 %, and no bands).
 **The crystals' look (calibrated).** Grey-black with a violet metallic sheen: a diffuse reflectance of 0.05 with bands
 of 0.04 at 420 nm and 0.02 at 720 nm (`media.json`), the user's eye to judge.
 
+## A crystal's face is a mirror (Stage 584)
+
+Iodine's crystals glint (GAME_SPEC §12.3 "A crystal's face is a mirror"; `docs/TDD_584_SHEEN.md`). Read 2026-12-19.
+
+- **The faces' index (calibrated).** `data/optics/media.json`, `iodine_deposit`'s `faces`: n + ik, flat over the
+  visible, n 2.0 and k 1.0 to begin with (Fresnel's reflectance at normal incidence, `((n - 1)^2 + k^2) / ((n + 1)^2 +
+  k^2)`: 0.2). n: "Some optical properties of iodine single crystals" (J. Phys. Chem. Solids, 1963,
+  `sciencedirect.com/science/article/abs/pii/0022369763900489`), as a search quotes its abstract: "the refractive index
+  is about 2 as calculated from the reflectivity in the infrared"; the paper itself was not read (its publisher refuses
+  an automated fetch), and its visible reflectivity ("a structure similar to the photoconductivity response" where it
+  absorbs strongly) not seen. No visible-range n and k of solid iodine was found (refractiveindex.info has none read).
+  k: the user's eye (their choice, 2026-12-19), as the crystals' diffuse 0.05 was (Stage 425). Confidence: low; a
+  measured visible reflectivity of iodine's crystals replaces it.
+- **A face's tilt (design).** `lab/optics_print.hpp` `SHEEN_TILT`, 30° (0.5236 rad): a face's normal uniform over a cone
+  that wide about the glass's own normal where it grew; judged by eye with the index.
+
 ## A vapour deposits on a cold wall (Stage 425)
 
 What crosses a wall's face to a gas, by the heat that face passes (GAME_SPEC §11 "Deposits";

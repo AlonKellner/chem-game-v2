@@ -626,10 +626,14 @@ auto Ui::Impl::compose() -> void {
 				print.strokes.clear();
 				float lo_x = 1e30f, lo_y = 1e30f, hi_x = -1e30f, hi_y = -1e30f;
 				for (const print::Stroke &st : cm) {
-					std::array<float, 5> at{};
+					std::array<float, 8> at{};
 					seen(st.x0, st.y0, at[0], at[1]);
 					seen(st.x1, st.y1, at[2], at[3]);
 					at[4] = static_cast<float>(st.half * px_cm);
+					// (Stage 584) its face's normal as the screen has it (y down), turned with the vessel
+					at[5] = static_cast<float>(turn ? st.nx * c + st.ny * sn : st.nx);
+					at[6] = static_cast<float>(turn ? st.nx * sn - st.ny * c : -st.ny);
+					at[7] = static_cast<float>(st.nz);
 					lo_x = std::min({ lo_x, at[0] - at[4], at[2] - at[4] });
 					lo_y = std::min({ lo_y, at[1] - at[4], at[3] - at[4] });
 					hi_x = std::max({ hi_x, at[0] + at[4], at[2] + at[4] });
@@ -638,7 +642,7 @@ auto Ui::Impl::compose() -> void {
 				}
 				print.up_x = static_cast<float>(turn ? sn : 0.0);
 				print.up_y = static_cast<float>(turn ? -c : -1.0);
-				print.hash = std::hash<std::string_view>{}(std::string_view(reinterpret_cast<const char *>(print.strokes.data()), print.strokes.size() * sizeof(std::array<float, 5>)));
+				print.hash = std::hash<std::string_view>{}(std::string_view(reinterpret_cast<const char *>(print.strokes.data()), print.strokes.size() * sizeof(std::array<float, 8>)));
 				{
 					// (Stage 518) and how it looks, wherever its vessel is carried
 					const double as[4] = { px_cm, a, turn ? 1.0 : 0.0, body.flipped ? 1.0 : 0.0 };

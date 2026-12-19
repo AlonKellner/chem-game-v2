@@ -160,7 +160,7 @@ lab::OpticsPrint beaker_print(float x, float y, double px_cm, double turn) {
 			ox = x + static_cast<float>(ux * c - uy * sn);
 			oy = y + static_cast<float>(ux * sn + uy * c);
 		};
-		std::array<float, 5> at{};
+		std::array<float, 8> at{};
 		seen(st.x0, st.y0, at[0], at[1]);
 		seen(st.x1, st.y1, at[2], at[3]);
 		at[4] = static_cast<float>(st.half * px_cm);
@@ -177,7 +177,7 @@ OpticsBody print_body(const lab::OpticsPrint &print, const char *ink) {
 	b.print = &print;
 	b.surface = ink;
 	float lo_x = 1e30f, lo_y = 1e30f, hi_x = -1e30f, hi_y = -1e30f;
-	for (const std::array<float, 5> &st : print.strokes) {
+	for (const std::array<float, 8> &st : print.strokes) {
 		lo_x = std::min({ lo_x, st[0] - st[4], st[2] - st[4] });
 		lo_y = std::min({ lo_y, st[1] - st[4], st[3] - st[4] });
 		hi_x = std::max({ hi_x, st[0] + st[4], st[2] + st[4] });
@@ -197,7 +197,7 @@ TEST_CASE("things: a vessel's print is every place within half a stroke's width 
 		const OpticsScene scene = scene_of({ print_body(print, "enamel_amber") });
 		// every stroke is there: the middle of each, of the ink (a stroke 0.6 mm wide, 2.4 px: its middle wholly ink)
 		int strokes = 0, inked = 0;
-		for (const std::array<float, 5> &st : print.strokes) {
+		for (const std::array<float, 8> &st : print.strokes) {
 			const int x = static_cast<int>(std::floor(0.5f * (st[0] + st[2]))), y = static_cast<int>(std::floor(0.5f * (st[1] + st[3])));
 			++strokes;
 			inked += lab::optics_cover(scene, x, y) > 0.0 ? 1 : 0;
@@ -249,7 +249,8 @@ TEST_CASE("things: a print whose strokes are each their own width (a deposit's c
 	lab::OpticsPrint coat;
 	coat.own = true;
 	for (const lab::print::Stroke &st : lab::print::deposit(*g, lab::walls::rings_of(*g), { { 2, 0.03, true }, { 3, 0.06, true } }, lab::print::seed_of("finger"))) {
-		coat.strokes.push_back({ 300.0f + static_cast<float>(st.x0 * 40.0), 700.0f - static_cast<float>(st.y0 * 40.0), 300.0f + static_cast<float>(st.x1 * 40.0), 700.0f - static_cast<float>(st.y1 * 40.0), static_cast<float>(st.half * 40.0) });
+		coat.strokes.push_back({ 300.0f + static_cast<float>(st.x0 * 40.0), 700.0f - static_cast<float>(st.y0 * 40.0), 300.0f + static_cast<float>(st.x1 * 40.0), 700.0f - static_cast<float>(st.y1 * 40.0), static_cast<float>(st.half * 40.0),
+				static_cast<float>(st.nx), static_cast<float>(-st.ny), static_cast<float>(st.nz) }); // (Stage 584: its face, as the screen has it)
 	}
 	REQUIRE(coat.strokes.size() > 50);
 	const OpticsScene scene = scene_of({ print_body(coat, "iodine_deposit") });
@@ -275,6 +276,50 @@ TEST_CASE("things: a print whose strokes are each their own width (a deposit's c
 	CHECK(over * 50 <= compared);
 	CHECK(worst < 2.0 * lab::EYE_VISIBLE);
 	MESSAGE(coat.strokes.size() << " crystals; " << compared << " pixels of a coat against 64 rays each: " << over << " over the eye's least, worst " << worst);
+}
+
+TEST_CASE("things: a crystal's face is a mirror: a deposit's needles each a face toward the eye, kept as its coat grows; a face shows Fresnel's share of what its mirror meets, by the angle it is met at (Stage 584)") {
+	const lab::glass::Vessel *g = lab::glass::find("test_tube", 18.0);
+	REQUIRE(g != nullptr);
+	const auto rings = lab::walls::rings_of(*g);
+	const std::vector<lab::print::Stroke> half = lab::print::deposit(*g, rings, { { 2, 0.03, true }, { 3, 0.06, true } }, lab::print::seed_of("finger"));
+	const std::vector<lab::print::Stroke> more = lab::print::deposit(*g, rings, { { 2, 0.06, true }, { 3, 0.12, true } }, lab::print::seed_of("finger"));
+	REQUIRE(half.size() > 50);
+	int facing = 0;
+	for (const lab::print::Stroke &st : half) {
+		CHECK(st.nx * st.nx + st.ny * st.ny + st.nz * st.nz == doctest::Approx(1.0).epsilon(1e-12));
+		facing += st.nz < 0.0 ? 1 : 0;
+		// within its tilt of a normal in the plane across the glass (its section's face, toward the eye)
+		CHECK(std::abs(st.ny) <= std::sin(lab::print::SHEEN_TILT) + 1e-12);
+		// the same face as its coat grows (its site's, not its size's)
+		const bool kept = std::any_of(more.begin(), more.end(), [&](const lab::print::Stroke &o) { return o.nx == st.nx && o.ny == st.ny && o.nz == st.nz; });
+		CHECK(kept);
+	}
+	CHECK(facing * 10 >= static_cast<int>(half.size()) * 9);
+	// one crystal 20 px long and 8 wide, its face met straight on, turned by 0.4 rad, and with none: what it shows over its
+	// diffuse colour is its face's share of what its mirror meets (far off, the same light either way)
+	const auto through = [](float nx, float nz, double nm) {
+		lab::OpticsPrint print;
+		print.own = true;
+		print.strokes = { { 300.0f, 300.0f, 320.0f, 300.0f, 4.0f, nx, 0.0f, nz } };
+		const OpticsScene scene = scene_of({ print_body(print, "iodine_deposit") });
+		return lab::optics_through(scene, 310, 300, nm);
+	};
+	const auto faces = chem::optics::faces("iodine_deposit");
+	REQUIRE(faces.first != nullptr);
+	REQUIRE(faces.second != nullptr);
+	for (const double nm : { 450.0, 550.0, 650.0 }) {
+		CAPTURE(nm);
+		const size_t i = static_cast<size_t>(nm - 380.0);
+		const double n = (*faces.first)[i], k = (*faces.second)[i];
+		const double plain = through(0.0f, 0.0f, nm), straight = through(0.0f, -1.0f, nm) - plain, turned = through(static_cast<float>(std::sin(0.4)), static_cast<float>(-std::cos(0.4)), nm) - plain;
+		CHECK(plain == doctest::Approx(surface_at("iodine_deposit", nm)).epsilon(1e-5));
+		const double r0 = chem::optics::fresnel_reflectance(1.0, 0.0, n, k, 1.0), r1 = chem::optics::fresnel_reflectance(1.0, 0.0, n, k, std::cos(0.4));
+		CHECK(r0 == doctest::Approx(((n - 1.0) * (n - 1.0) + k * k) / ((n + 1.0) * (n + 1.0) + k * k)).epsilon(1e-6));
+		CHECK(straight > 0.5 * r0);
+		CHECK(turned / straight == doctest::Approx(r1 / r0).epsilon(1e-4));
+		MESSAGE("at " << nm << " nm: diffuse " << plain << ", a face met straight on adds " << straight << " (its share " << r0 << "), turned by 0.4 rad " << turned);
+	}
 }
 
 TEST_CASE("things: a lamp's face glows: the room's light off its glass and its own light (Stage 22)") {

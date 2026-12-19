@@ -363,8 +363,9 @@ int print_first(vec4 more, float from) {
 }
 
 // how far within its nearest stroke a place is (pixels; under nought, outside every one): of the strokes from `first`
-// on, those that begin before it and end past it along the axis (up to PRINT_TRIED)
-float print_from(vec4 more, int first, vec2 p) {
+// on, those that begin before it and end past it along the axis (up to PRINT_TRIED); (Stage 584) and which it is (y: its
+// index, -1 none)
+vec2 print_near(vec4 more, int first, vec2 p) {
 	int start = int(more.x + 0.5);
 	vec4 head = image_vec(start);
 	vec4 more_head = image_vec(start + 1);
@@ -374,6 +375,7 @@ float print_from(vec4 more, int first, vec2 p) {
 	float half_width = more_head.x;
 	float along = p.x * head.y + p.y * head.z;
 	float best = -1.0e30;
+	float best_k = -1.0;
 	for (int i = 0; i < PRINT_TRIED; i++) {
 		int k = first + i;
 		if (k >= count) {
@@ -394,9 +396,34 @@ float print_from(vec4 more, int first, vec2 p) {
 		float ex = p.x - (a.x + t * ux);
 		float ey = p.y - (a.y + t * uy);
 		float own = stride > 1 ? image_vec(strokes + k * stride + 1).x : half_width;
-		best = max(best, own - sqrt(ex * ex + ey * ey));
+		float within = own - sqrt(ex * ex + ey * ey);
+		if (within > best) {
+			best = within;
+			best_k = float(k);
+		}
 	}
-	return best;
+	return vec2(best, best_k);
+}
+
+float print_from(vec4 more, int first, vec2 p) {
+	return print_near(more, first, p).x;
+}
+
+// (Stage 584, GAME_SPEC §12.3 "A crystal's face is a mirror") the face of the crystal nearest a place: its normal as the
+// screen has it (z away from the eye) and 1; nothing (w 0) where its print's strokes have no face
+vec4 print_face(vec4 more, vec2 p) {
+	int start = int(more.x + 0.5);
+	vec4 head = image_vec(start);
+	if (head.x >= 0.0) {
+		return vec4(0.0);
+	}
+	vec2 near = print_near(more, print_first(more, p.x * head.y + p.y * head.z - head.w), p);
+	if (near.y < -0.5) {
+		return vec4(0.0);
+	}
+	vec4 more_head = image_vec(start + 1);
+	vec4 own = image_vec(start + 2 + int(more_head.w + 0.5) / 4 + int(near.y + 0.5) * 2 + 1);
+	return own.y * own.y + own.z * own.z + own.w * own.w > 0.5 ? vec4(own.y, own.z, own.w, 1.0) : vec4(0.0);
 }
 
 // how far within its nearest stroke one place is (a stroke that reaches a place begins within the longest below it)
@@ -7542,9 +7569,37 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 				h = route_mix(h, uint(k * 8 + (l.solid > 0.5 ? 2 : 0) + (l.depth_cm > 0.0 ? 4 : 0)));
 				h = route_mix(h, grating ? uint(ray_way) + (ended ? 64u : 32u) : 0u);
 				h = route_mix(h, uint(0));
+				// (Stage 584, GAME_SPEC §12.3 "A crystal's face is a mirror") a crystal's face turns its share away (Fresnel's, of its
+				// faces' index, from the room's air), a ray of its own walked as the first clear surface's mirror is: the one mirror
+				// walked, where its share passes that surface's met before (whose share then shows the wall's light at the pixel,
+				// as the limit's of Stage 465)
+				vec2 face_mirror = vec2(0.0, 0.0);
+				if (leg == 0 && !grating && r.count < 4 && form_l.x > 3.5 && form_l.x < 4.5 && form_l.w > -1.5 && form_l.w < -0.5 && l.solid > 0.0) {
+					int faces = set_of(k) * ROWS_PER_SET * ROW; // (its n where a liquid's index is, row 3; its k where a liquid's k is)
+					float k_face = row_at(faces + LIQUID_K_ROW * ROW, nm);
+					vec4 face = k_face > 0.0 ? print_face(scene_vec(HEADER_VECS + k * BODY_VECS + 2), at_k) : vec4(0.0);
+					float cos_face = -(au.x * face.x + au.y * face.y + au.z * face.z);
+					if (face.w > 0.5 && cos_face > 0.0) {
+						float share = l.solid * metal_reflectance(1.0, row_at(faces + 3 * ROW, nm), k_face, cos_face);
+						if (share > m_w) {
+							if (m_slot >= 0 && lit) {
+								float stood = m_w * wall_point(p);
+								r.mlit = vec4(m_slot == 0 ? r.mlit.x + stood : r.mlit.x, m_slot == 1 ? r.mlit.y + stood : r.mlit.y, m_slot == 2 ? r.mlit.z + stood : r.mlit.z, m_slot == 3 ? r.mlit.w + stood : r.mlit.w);
+							}
+							m_slot = r.count;
+							m_w = share;
+							m_p = vec3(at_k.x, at_k.y, zk);
+							m_u = vec3(au.x + 2.0 * cos_face * face.x, au.y + 2.0 * cos_face * face.y, au.z + 2.0 * cos_face * face.z);
+							m_first = first;
+							m_hi = hi;
+							m_through = through_hand;
+							face_mirror = vec2(share, 0.0);
+						}
+					}
+				}
 				if (r.count < 4) {
 					// (2: a grating, which passes a share as a body that bends does, and holds no liquid)
-					r = met_put(r, r.count, vec4(float(k), grating ? 2.0 : 0.0, grating ? (ended ? 0.0 : GRATING_PASS) : 1.0, 0.0), at_k, 0.0, vec2(0.0, 0.0));
+					r = met_put(r, r.count, vec4(float(k), grating ? 2.0 : 0.0, grating ? (ended ? 0.0 : GRATING_PASS) : 1.0, 0.0), at_k, 0.0, face_mirror);
 					r.count = r.count + 1;
 				}
 				if (ended) {

@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-19, Stage 584; a crystal's sheen)
+
+- `docs/TDD_584_SHEEN.md` (T-LIQ-18, R-LIQ-13; GAME_SPEC §12.3 "A crystal's face is a mirror").
+  - **Iodine's crystals glint.** Each needle of a deposit has a face, turned from the glass it grew on by a tilt of its
+    own, that turns away Fresnel's share of iodine's index (n 2, k 1 to begin: 0.2 met straight on, the user's eye to
+    judge). What it turns away is a ray of its own, walked into the room as the glass's front reflection is: a coat
+    of crystals shows a violet-grey sheen over its near-black, each face by its angle. It turns with its vessel and
+    grows from nothing with its crystal: nothing pops. Lamps and flames light nothing yet, so there are no sparks.
+  - `data/optics/media.json`: a surface may name its faces' index (`faces`, an `nk_table`); iodine's deposit does.
+
 ## 0.578.0 (2026-12-18, Stage 578; what moves is shown where it is)
 
 - `docs/TDD_578_WHAT_MOVES.md` (GAME_SPEC §12.3 "What moves is shown where it is", §18 `O50`; R-SMOOTH-1). The lab is as

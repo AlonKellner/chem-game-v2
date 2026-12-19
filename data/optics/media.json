@@ -554,7 +554,10 @@
 			"bands": [
 				{"centre_nm": 420, "width_nm": 50, "peak": 0.04},
 				{"centre_nm": 720, "width_nm": 60, "peak": 0.02}
-			]
+			],
+			"faces": {
+				"nk_table": [[380, 2.0, 1.0], [780, 2.0, 1.0]]
+			}
 		},
 		"water_deposit": {
 			"base": 0.85

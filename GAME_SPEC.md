@@ -3753,7 +3753,8 @@ gas's vapour by the same flow:
   drawn over the smaller, softly over 4 % of a radius. Under a pixel, their mean: a mist that stops
   `0.15 + 0.65 · 50 µm / (50 µm + R)` of what it covers. An inside coat lies only over its liquid's top. Frost is a
   texture of six-armed crystals (ice is hexagonal, `data/walls.json`), each grown from nothing, letting 0.6 through
-  and turning light at its edges; iodine keeps its needles (Stage 425).
+  and turning light at its edges; iodine keeps its needles (Stage 425). (Stage 584) Each needle's face is a mirror, iodine's
+  lustre: §12.3 "A crystal's face is a mirror".
 - Invariant WD1 (§18), a liquid's condensate as a solid's; P1 and T1 leave a wall's ring to it.
 
 **Demo subset:** what lies in a vessel, as above. Crystals nucleate in the bulk cell.
@@ -5077,6 +5078,20 @@ showed one radiance, the room's faces' mean, and every liquid bent as water.
   The colours of the bodies behind a body are not in its beam key: a change of colour traces again only the beams that
   met it, of any layer (a body's own layer's too, whose light no key held before: O12 failed in Le Chatelier's tubes).
   The colours stay in what a pixel's history follows, while the corrections bring light (Stage 170).
+- **A crystal's face is a mirror** (Stage 584, `docs/TDD_584_SHEEN.md`; T-LIQ-18; the user's choices, 2026-12-19: its
+  index by their eye, its light the room's as a metal's is). A deposit's crystal (§11, a needle of a print whose strokes
+  are each their own) has one face toward the eye: the glass's own normal where it grew (the face of the vessel's
+  section there, `x / r` across it), turned by a tilt of its own (a hash of its site, uniform over a cone of
+  `SHEEN_TILT`), in the vessel's frame, so it turns with the vessel. A surface that names its faces' index `n + ik`
+  (`media.json`'s `faces`; iodine's) turns away Fresnel's unpolarised share of what meets a face (the metal's form,
+  from the room's air), at the angle the ray meets it: a ray of its own, walked as the first clear surface's mirror is
+  (the bullet above: the layers in front, the room's faces, the wall). One mirror is walked a ray: a face's takes the
+  walk where its share passes the first clear surface's met before it (a vessel the crystals are seen through), whose
+  share then shows the wall's light at the pixel (as the limit's, Stage 465). What is not turned away is the crystals'
+  diffuse colour, as before. The truth walks both. A face comes and goes only as its crystal grows from nothing, and
+  its mirror's way turns with the vessel's turn: a glint never pops (decision 6). The room's light is the only light
+  a face can send (lamps and flames light nothing yet: T-BURN-12b), so a coat shows a sheen whose faces differ by
+  their angle and by the room's faces, not sparks.
 - **The limits the picture is drawn with** (Stage 465, `docs/TDD_465_ZOOM_MEASURED.md` §10; the user's choice,
   2026-12-14, on each one's measured gain and its pictures beside the picture with none). The GPU's passes are compiled
   with five limits on a ray. The truth and the CPU's frames keep none: they are the picture the limits are held to.
