@@ -491,7 +491,7 @@ estimates-record: chem-tool
 SMELL_CACHE ?= $(HOME)/Library/Caches/chem-game-v2/smell
 SMELL_PY := $(SMELL_CACHE)/venv/bin/python
 SMELL := $(SMELL_PY) -I tools/smell/run.py
-.PHONY: smell-env smell-fetch smell-check smell-e1 smell-remote smell-take
+.PHONY: smell-env smell-fetch smell-check smell-e1 smell-remote smell-take smell-openpom
 smell-env:
 	@mkdir -p $(SMELL_CACHE)
 	$(if $(filter 1,$(COMPILE)),uv pip compile -q --python-version 3.12 tools/smell/requirements.in -o tools/smell/requirements.txt)
@@ -509,6 +509,10 @@ smell-e1:
 # this machine's cache, held to the same rows and folds
 smell-remote:
 	@python3 -I tools/remote.py cmd --build none -- bash tools/smell/remote.sh $(WHAT)
+# (Stage 593) OpenPOM's published ensemble asked about every molecule of the rows, on a runner (DGL has no wheel for this
+# Mac): its label probabilities and its 256-wide embedding come back as openpom.npz
+smell-openpom:
+	@python3 -I tools/remote.py cmd --build none -- bash tools/smell/openpom_remote.sh
 smell-take:
 	@$(SMELL) take $(DIR)
 smell-check:

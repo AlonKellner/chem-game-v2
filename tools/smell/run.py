@@ -36,9 +36,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--jobs", type=int, default=4)
     p.add_argument("--record", help="write the report to this file (bench/smell/panel.json)")
 
+    sub.add_parser("molecules", help="print every molecule of the rows and of the panel, a line each")
     sub.add_parser("sums", help="a hash of the molecules' order and of each split's folds: the same on two machines?")
     p = sub.add_parser("take", help="a remote run's kept predictions into the cache, if its sums are this machine's")
     p.add_argument("dir", help="the run's fetched directory (it holds sums.txt and made/e1)")
+    p = sub.add_parser("mixtures", help="Snitz 2013: do mixtures rated alike lie near in each smell space?")
+    p.add_argument("--model", default="student_trees")
+    p.add_argument("--record", help="write the report to this file (bench/smell/mixtures.json)")
     sub.add_parser("psycho", help="intensity's growth with concentration, fitted from Keller's two dilutions")
 
     args = ap.parse_args(argv)
@@ -73,6 +77,12 @@ def main(argv: list[str] | None = None) -> int:
         if args.record:
             e1.record(results, args.record)
         return 0
+    if args.cmd == "molecules":
+        from smell import inputs, panel
+
+        rows = list(inputs.molecules())
+        print("\n".join(rows + sorted({s for _, _, s in panel.members()} - set(rows))))
+        return 0
     if args.cmd == "sums":
         from smell import e1
 
@@ -95,6 +105,18 @@ def main(argv: list[str] | None = None) -> int:
                 shutil.copyfile(f, to)
                 taken += 1
         print(f"smell take: {taken} folds' predictions taken")
+        return 0
+    if args.cmd == "mixtures":
+        import json
+
+        from smell import mixtures
+
+        report = mixtures.run(args.model)
+        print(mixtures.table_of(report))
+        if args.record:
+            with open(args.record, "w", encoding="utf-8") as f:
+                json.dump(report, f, indent="\t")
+                f.write("\n")
         return 0
     if args.cmd == "psycho":
         from smell import psycho_fit

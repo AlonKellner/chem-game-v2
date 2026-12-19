@@ -1,0 +1,46 @@
+{
+	"pairs": 312,
+	"same_stimulus_pairs_left_out": 48,
+	"molecules": 86,
+	"in_the_rows": 85,
+	"described": 83,
+	"model": "student_trees",
+	"spaces": {
+		"structure (the student's counts)": {
+			"r": 0.019,
+			"low": -0.12,
+			"high": 0.154,
+			"r_singles": 0.362,
+			"r_mixtures": -0.105
+		},
+		"S2 words, predicted": {
+			"r": 0.381,
+			"low": 0.279,
+			"high": 0.473,
+			"r_singles": 0.527,
+			"r_mixtures": 0.365
+		},
+		"S3 character, predicted": {
+			"r": 0.343,
+			"low": 0.253,
+			"high": 0.436,
+			"r_singles": 0.329,
+			"r_mixtures": 0.398
+		},
+		"S2 words, as the rows say": {
+			"r": 0.338,
+			"low": 0.238,
+			"high": 0.429,
+			"r_singles": 0.348,
+			"r_mixtures": 0.378
+		},
+		"S3 character, as the rows say": {
+			"r": 0.321,
+			"low": 0.229,
+			"high": 0.416,
+			"r_singles": 0.293,
+			"r_mixtures": 0.444
+		}
+	},
+	"single_pairs": 77
+}

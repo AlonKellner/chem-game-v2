@@ -38,6 +38,29 @@
 				}
 			}
 		},
+		"snitz_2013": {
+			"what": "Snitz et al. 2013: how alike people rated pairs of odorant mixtures (1 to 43 components, each diluted to equal intensity) and single molecules",
+			"cite": "Snitz K, Yablonka A, Weiss T, Frumin I, Khan RM, Sobel N. Predicting odor perceptual similarity from odor structure. PLoS Comput Biol 9(9):e1003184 (2013), doi:10.1371/journal.pcbi.1003184",
+			"terms": "PLOS Computational Biology: open access under CC BY (the article and its supporting tables); read here as pyrfume-data's processed files.",
+			"ships": null,
+			"files": {
+				"behavior.csv": {
+					"url": "https://raw.githubusercontent.com/pyrfume/pyrfume-data/main/snitz_2013/behavior.csv",
+					"sha256": "24b2006a0541c6b7ddd77e503136785dbdcfdfd7ac13b3d427871292e3dc5904",
+					"bytes": 51335
+				},
+				"stimuli.csv": {
+					"url": "https://raw.githubusercontent.com/pyrfume/pyrfume-data/main/snitz_2013/stimuli.csv",
+					"sha256": "88bf3c0612ab57ece9b6fc9a0a41c7c5dd1b349c70cba6b90ac048fefa03135f",
+					"bytes": 15431
+				},
+				"molecules.csv": {
+					"url": "https://raw.githubusercontent.com/pyrfume/pyrfume-data/main/snitz_2013/molecules.csv",
+					"sha256": "9c329c4ea67093b0f24c45bfce9653eedcd83565f6624ae8e61e759b7358d08e",
+					"bytes": 123332
+				}
+			}
+		},
 		"dravnieks_1985": {
 			"what": "Dravnieks' Atlas of Odor Character Profiles: odorants rated by a panel on 146 descriptors",
 			"cite": "Dravnieks A. Atlas of Odor Character Profiles. ASTM Data Series DS 61 (1985)",
