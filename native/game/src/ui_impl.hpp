@@ -385,6 +385,8 @@ struct Ui::Impl {
 				of->lids.clear();
 				of->bench_seen = false;
 				of->landings.clear();
+				of->instruments_at.clear();
+				of->nearness.clear();
 			}
 			if (of != nullptr && of->journal && held) {
 				const bool another = std::string_view(why) != "rollback";
@@ -677,6 +679,10 @@ struct Ui::Impl {
 		double clock = 0.0;
 		int drag = -1;
 		bool panel = false, carrying = false;
+		// (Stage 557) the vessel goes to its pouring place before the command is given to the thread: until when (below
+		// none: it is given), and that place
+		double approach = -1.0;
+		Rect over;
 		bool seen = false; // (a view taken on the way)
 		// on the way (under `gate`): the labs' views, the real one's and the ideal one's, made where a frame wants one
 		std::optional<LabView> on_the_way[2];
@@ -950,6 +956,7 @@ struct Ui::Impl {
 	std::vector<OpticsTube> tubing_tubes;
 	float grab_x = 0, grab_y = 0; // where in it it was taken
 	int anchor_c = 0, anchor_r = 0; // the square of its footprint under the pointer
+	float anchor_shift = 0.0f; // (Stage 557) where it was drawn from its footprint when it was taken: an instrument's middle
 	float press_x = 0, press_y = 0; // where the button went down
 	int mods = 0; // Ui::Mod: the keys held with the pointer
 	// the selection (§13.1): what was chosen, in order; `selected` is the last of it
@@ -1211,20 +1218,48 @@ struct Ui::Impl {
 	float hand_scale() const;
 	// What a hand lets go of is drawn on its way from the hand to where it comes to stand, over HAND_S (drawn alone: where
 	// it is pressed is where it stands)
+	// (Stage 557) over HAND_S to a little above where it stands, on the hand's layer, and down from there over DOWN_S on the
+	// bench's: a glass vessel by as much as it is deep, for its foot has in it what is near it on the layers behind its own
+	static constexpr double DOWN_S = 0.1;
 	struct Landing {
 		Rect from;
 		double since = -1.0e9;
+		double turn = 0.0; // (Stage 557) how it was turned, about its lip on the side it was turned to
+		bool by_hand = true; // (Stage 557) let go by a hand; not: an instrument on its way under what is on it
 	};
 	std::map<std::string, Landing> landings; // by the item
+	// (Stage 557) how far toward the eye an item is, of the way from the bench's layer to the hand's: it comes there over
+	// HAND_S as a hand takes it up, and goes back as it lands. What is seen through its glass, and bent by it, is by how far
+	// behind it that stands: at once, a flask's foot had the bench's edge in it as it left the bench, and lost it as it stood
+	struct Nearness {
+		double since = -1.0e9, from = 0.0; // the clock as it last turned, and where it was then (0 to 1)
+		bool up = false;
+		double share(double now) const;
+	};
+	std::map<std::string, Nearness> nearness; // by the item: one in hand, or on its way from it
+	float behind_hand(int index) const; // how far behind the hand's layer's plane it is, pixels
+	bool in_front(int index) const; // (Stage 557) on the hand's layer: in hand, or on its way from it
+	Rect seen(int index) const; // (Stage 557) where it is drawn now: `drawn`, risen with its tripod, and on its way from the hand
 	void lands(); // what is in hand is about to be let go
 	// what of an item is drawn off the layout's whole pixel (a glass vessel's axis stands on one) while it is in hand or
 	// lands: from there as it is taken up, and there again as it comes to stand
 	float axis_off(int index) const;
-	bool lands_past_view(int index, const Rect &r) const; // on its way with a part of it past the view's edge
+	bool lands_in_hand(int index, const Rect &r) const; // on its way from a hand to the bench: the hand's layer's still
 	Rect landed(int index, const Rect &r) const; // `r`, where it stands, or the place on its way there
+	// (Stage 557) where each instrument that something may stand on stood as last seen: it stands with its middle under
+	// what is on it, and goes there from where it was as what it holds changes
+	std::map<std::string, Rect> instruments_at;
 	void hand_follow(); // the pointer's crossings with something in hand: at the start of every frame, and before the bodies are made
 	double taken_at = -1.0e9; // the clock as what is in hand was taken up from off the bench
 	Rect taken_from; // its box
+	// (Stage 557, the user) what is taken up from the bench rises first on the bench's layer, by as much as the hand has
+	// moved, until it is clear of where it stood (half its width; out of the vessel it stands in); then it is the hand's,
+	// and goes to the pointer over HAND_S. A press that hardly moves lifts it a little, and sets it down on the bench's layer
+	bool lifted = false;
+	double lifted_at = -1.0e9;
+	Rect lift_place; // where it was seen as it was taken
+	float lift_need() const; // how far it rises before it is the hand's: 0, at once
+	Rect taken(const Rect &r) const; // where what is in hand is seen, `r` where the pointer has it
 	// (Stage 558, GAME_SPEC §12.8, §13 centrifuge) a centrifuge's lid as drawn, raised or let down over LID_S of the screen's
 	// clock about its foot on the housing (the lab's is open or shut at once); by the item
 	static constexpr double LID_S = 0.5;
@@ -1933,6 +1968,11 @@ struct Ui::Impl {
 	float glass_px_per_cm() const { return GLASS_PX_PER_CM * px_scale(); }
 	Rect square_rect(int col, int row) const { return Rect{ BENCH.x + static_cast<float>(col) * square(), BENCH.y + static_cast<float>(row) * square(), square(), square() }; }
 	// an item's footprint on the bench
+	// (Stage 557) whether an instrument under a vessel stands on its own squares, the vessel's foot over them (set on it); one
+	// set under a vessel stands where the vessel does
+	static bool on_own_squares(const ItemView &instrument, const ItemView &vessel) {
+		return instrument.col >= 0 && vessel.col >= instrument.col && vessel.col + vessel.w <= instrument.col + instrument.w && vessel.row + vessel.h == instrument.row + instrument.h;
+	}
 	Rect foot(const ItemView &v) const { return Rect{ BENCH.x + static_cast<float>(v.col) * square(), BENCH.y + static_cast<float>(v.row) * square(), static_cast<float>(v.w) * square(), static_cast<float>(v.h) * square() }; }
 	// a vessel's foot above its footprint's floor: the floor's plate, a square at half scale (Stage 265: the user's,
 	// "one grid square above" the bench's bottom; 34 before); with a burner under it, 40 + 94
@@ -2362,7 +2402,14 @@ struct Ui::Impl {
 	// How a vessel pouring by hand is turned (Stage 31): about its pouring tip, a place of the screen, by an angle
 	// clockwise as seen. False for what is not turned.
 	bool turned(int index, const Rect &r, float &angle, float &pivot_x, float &pivot_y) const;
+	// (Stage 557) as it is drawn: on its way from how it was turned to how it is
+	bool turn_drawn(int index, const Rect &r, float &angle, float &pivot_x, float &pivot_y, int &side) const;
 	Rect drawn(int index) const;
+	// (Stage 557) what an item stands on, in or over, and goes with: -1 for none; whether a hand has it, by itself, with the
+	// selection or by what it stands on
+	int holder_of(int index) const;
+	bool hand_has(int index) const;
+	static Rect goes_with(const Rect &r, const Rect &from, const Rect &to); // `r`, as what it stands on goes from one place to another
 	// letting go of a selection of several, carried by one of them
 	void drop_group(int index, float x, float y);
 

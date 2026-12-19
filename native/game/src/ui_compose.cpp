@@ -218,13 +218,23 @@ float Ui::Impl::hand_scale() const {
 auto Ui::Impl::lands() -> void {
 	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
 		if (i == drag || (carrying_group() && chosen(i) && view.items[static_cast<size_t>(i)].place == "bench")) {
-			landings[id(i)] = Landing{ drawn(i), clock };
+			const Rect from_r = i == drag ? taken(drawn(i)) : drawn(i); // (Stage 557: from where it is seen)
+			float angle = 0.0f, pivot_x = 0.0f, pivot_y = 0.0f;
+			landings[id(i)] = Landing{ from_r, clock, turned(i, from_r, angle, pivot_x, pivot_y) ? static_cast<double>(angle) : 0.0, i != drag || lifted };
 		}
 	}
 }
 
 auto Ui::Impl::landed(int index, const Rect &r) const -> Rect {
+	if (index >= 0 && index == drag) {
+		return taken(r); // (Stage 557: taken up, it rises first)
+	}
 	const auto at = index < supply_base ? landings.find(id(index)) : landings.end();
+	if (const int on = at == landings.end() && index < supply_base ? holder_of(index) : -1; on >= 0) { // (Stage 557: with what it stands on)
+		Rect stands = drawn(on);
+		stands.y += hand_has(on) ? 0.0f : rising(on);
+		return goes_with(r, stands, landed(on, stands));
+	}
 	// (one let go into another vessel is traced inside it from the first; one over the panels is at another scale)
 	if (at == landings.end() || view.items[static_cast<size_t>(index)].place == "in" || in_view(r.cx(), r.cy()) != in_view(at->second.from.cx(), at->second.from.cy())) {
 		return r;
@@ -232,18 +242,40 @@ auto Ui::Impl::landed(int index, const Rect &r) const -> Rect {
 	const double u = std::clamp((clock - at->second.since) / HAND_S, 0.0, 1.0);
 	const float left = static_cast<float>(1.0 - u * u * (3.0 - 2.0 * u));
 	const Rect &f = at->second.from;
-	return Rect{ r.x + (f.x - r.x) * left, r.y + (f.y - r.y) * left, r.w + (f.w - r.w) * left, r.h + (f.h - r.h) * left };
+	// (Stage 557) to above where it stands first, and then down: by no more than it has come, for one hardly moved
+	const double v = std::clamp((clock - at->second.since - HAND_S) / DOWN_S, 0.0, 1.0);
+	const float above = !at->second.by_hand || glass_of(view.items[static_cast<size_t>(index)]) == nullptr ? 0.0f
+																												   : std::min(0.5f * r.w, static_cast<float>(chem::portable::hypot(f.x - r.x, f.y - r.y))) * static_cast<float>(1.0 - v * v * (3.0 - 2.0 * v));
+	const float y = r.y - above;
+	return Rect{ r.x + (f.x - r.x) * left, y + (f.y - y) * left, r.w + (f.w - r.w) * left, r.h + (f.h - r.h) * left };
 }
 
-// (Stage 547) what is let go with a part of it past the view's edge stays the hand's, over the panels, until the whole of it
-// is within the view: the bench's layer ends at that edge, and the part past it was gone at once
-auto Ui::Impl::lands_past_view(int index, const Rect &r) const -> bool {
-	if (index >= supply_base || landings.find(id(index)) == landings.end() || !in_view(r.cx(), r.cy())) {
+// What is let go stays the hand's, over the panels and before what stands on the bench, until it stands in its place (Stage 547:
+// where a part of it was past the view's edge, which the bench's layer ends at, and that part was gone at once; Stage 557: all
+// the way, for a vessel let go over an instrument was behind its case at once, and an instrument let go low behind the bench's
+// edge). It stands on an instrument, or on the bench, with nothing of it behind either: there the layer is told by nothing
+auto Ui::Impl::lands_in_hand(int index, const Rect &r) const -> bool {
+	const auto at = index < supply_base ? landings.find(id(index)) : landings.end();
+	if (const int on = at == landings.end() && index < supply_base ? holder_of(index) : -1; on >= 0) {
+		return lands_in_hand(on, r);
+	}
+	// (one let go into another vessel is traced inside it from the first)
+	if (at == landings.end() || !at->second.by_hand || view.items[static_cast<size_t>(index)].place == "in" || !in_view(r.cx(), r.cy())) {
 		return false;
 	}
-	const Rect seen_at = on_view(r);
-	const float more = 24.0f * px_scale() * vw.scale; // (its cap, its stopcock, its handle: over its own rectangle)
-	return seen_at.x - more < VIEWED.x || seen_at.y - more < VIEWED.y || seen_at.x + seen_at.w + more > VIEWED.x + VIEWED.w || seen_at.y + seen_at.h + more > VIEWED.y + VIEWED.h;
+	if (clock - at->second.since < HAND_S) {
+		return true;
+	}
+	// (Stage 547) and while a part of it is past the view's edge: the bench's layer ends there, and that part was gone at once
+	// (not where its place itself is: there it is cut as it comes down from above, not when it stands)
+	const float over = 24.0f * px_scale() * vw.scale; // (its cap, its stopcock, its handle: over its own rectangle)
+	const auto past = [&](const Rect &at, float more) {
+		const Rect seen_at = on_view(at);
+		return seen_at.x - more < VIEWED.x || seen_at.y - more < VIEWED.y || seen_at.x + seen_at.w + more > VIEWED.x + VIEWED.w || seen_at.y + seen_at.h + more > VIEWED.y + VIEWED.h;
+	};
+	Rect place = drawn(index);
+	place.y += rising(index);
+	return past(r, over) && !past(place, over);
 }
 
 auto Ui::Impl::axis_off(int index) const -> float {
@@ -257,8 +289,87 @@ auto Ui::Impl::axis_off(int index) const -> float {
 	return (std::round(middle) - middle) * static_cast<float>(at == landings.end() ? 1.0 - e : e);
 }
 
+double Ui::Impl::Nearness::share(double now) const {
+	const double u = std::clamp((now - since) / HAND_S, 0.0, 1.0), e = u * u * (3.0 - 2.0 * u);
+	return from + ((up ? 1.0 : 0.0) - from) * e;
+}
+
+auto Ui::Impl::lift_need() const -> float {
+	if (drag < 0 || drag >= supply_base) {
+		return 0.0f;
+	}
+	const ItemView &v = view.items[static_cast<size_t>(drag)];
+	const Rect &r = lift_place;
+	if (const int in = v.place == "in" ? holder_of(drag) : -1; in >= 0 && in != drag) {
+		return std::max(0.5f * r.w, r.y + r.h - seen(in).y + 4.0f); // (its foot over the mouth of what it stood in)
+	}
+	return (v.place == "bench" || v.place == "on") && glass_of(v) != nullptr ? 0.5f * r.w : 0.0f; // (glass: on the bench, on a balance)
+}
+
+auto Ui::Impl::taken(const Rect &r) const -> Rect {
+	const float need = lift_need();
+	if (drag < 0 || !(need > 0.0f) || !(moved || carrying)) {
+		return r;
+	}
+	Rect up = lift_place;
+	if (!lifted) {
+		up.y -= std::min(need, static_cast<float>(chem::portable::hypot(px - press_x, py - press_y)));
+		return up;
+	}
+	up.y -= need;
+	const double u = std::clamp((clock - lifted_at) / HAND_S, 0.0, 1.0);
+	const float e = static_cast<float>(u * u * (3.0 - 2.0 * u));
+	return Rect{ up.x + (r.x - up.x) * e, up.y + (r.y - up.y) * e, up.w + (r.w - up.w) * e, up.h + (r.h - up.h) * e };
+}
+
+auto Ui::Impl::seen(int index) const -> Rect {
+	Rect r = drawn(index);
+	r.y += index >= supply_base || hand_has(index) ? 0.0f : rising(index);
+	return index < supply_base ? landed(index, r) : r;
+}
+
+auto Ui::Impl::behind_hand(int index) const -> float {
+	const auto at = index < supply_base ? nearness.find(id(index)) : nearness.end();
+	return at == nearness.end() ? 0.0f : static_cast<float>((1.0 - at->second.share(clock)) * OpticsRoom().gap_px);
+}
+
 auto Ui::Impl::hand_follow() -> void {
-	std::erase_if(landings, [this](const auto &l) { return clock - l.second.since >= HAND_S; });
+	if (drag < 0) {
+		lifted = false;
+	} else if (!lifted && (moved || carrying) && chem::portable::hypot(px - press_x, py - press_y) >= static_cast<double>(lift_need())) {
+		lifted = true; // (Stage 557: clear of where it stood, it is the hand's)
+		lifted_at = clock;
+	}
+	std::erase_if(landings, [this](const auto &l) { return clock - l.second.since >= HAND_S + (l.second.by_hand ? DOWN_S : 0.0); });
+	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
+		const bool up = hand_has(i) || (alongside.on && i == alongside.drag);
+		const auto at = nearness.find(id(i));
+		if (at == nearness.end()) {
+			if (up) {
+				nearness[id(i)] = Nearness{ clock, 0.0, true };
+			}
+		} else if (at->second.up != up) {
+			at->second = Nearness{ clock, at->second.share(clock), up };
+		} else if (!up && clock - at->second.since >= HAND_S) {
+			nearness.erase(at);
+		}
+	}
+	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) { // (Stage 557)
+		const ItemView &v = view.items[static_cast<size_t>(i)];
+		if (stand_kind(v.kind) == nullptr) {
+			continue;
+		}
+		if (i == drag || (v.place != "bench" && v.place != "under") || (carrying_group() && chosen(i))) {
+			instruments_at.erase(v.id); // (in hand, or off the bench: lands() sees to its way from there)
+			continue;
+		}
+		const Rect now = rect(i);
+		const auto was = instruments_at.find(v.id);
+		if (was != instruments_at.end() && (was->second.x != now.x || was->second.y != now.y)) {
+			landings[v.id] = Landing{ landed(i, was->second), clock, 0.0, false };
+		}
+		instruments_at[v.id] = now;
+	}
 	const bool over = in_view(px, py);
 	if (drag >= 0 && over != hand_viewed) {
 		hand_from = static_cast<double>(hand_scale());
@@ -276,7 +387,6 @@ auto Ui::Impl::supports_follow() -> void {
 		const Rect f = v.place == "bench" ? foot(v) : rect(i);
 		return f.y + f.h;
 	};
-	const auto in_hand_now = [&](int i) { return (i == drag && (moved || carrying)) || (carrying_group() && chosen(i)); };
 	const auto wants = [&](const std::string &who, Support now) {
 		now.wanted = true;
 		now.since = bench_seen ? clock : -1.0e9;
@@ -289,6 +399,8 @@ auto Ui::Impl::supports_follow() -> void {
 		}
 		supports[who] = now;
 	};
+	// what is taken up, rising or in hand, leaves its support where it stood (Stage 557: none follows its rise)
+	const auto held_still = [&](int j) { return j == drag || hand_has(j) ? rect(j) : drawn(j); };
 	std::set<std::string> needed;
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
@@ -300,8 +412,8 @@ auto Ui::Impl::supports_follow() -> void {
 			s.crucible = view.items[static_cast<size_t>(v.under)].glassware == "crucible";
 			s.holds = view.items[static_cast<size_t>(v.under)].id;
 			s.foot = foot(view.items[static_cast<size_t>(v.under)]);
-			s.held = in_hand_now(v.under) ? rect(v.under) : drawn(v.under);
-			s.under = in_hand_now(i) ? rect(i) : drawn(i);
+			s.held = held_still(v.under);
+			s.under = held_still(i);
 			s.ground = s.under.y + s.under.h;
 			s.stands = s.crucible ? s.held.y + s.held.h * 0.67f : s.held.y + s.held.h;
 			needed.insert(v.id + "/" + s.holds);
@@ -316,8 +428,8 @@ auto Ui::Impl::supports_follow() -> void {
 		Support s;
 		s.stand = true;
 		s.holds = v.id;
-		s.held = in_hand_now(i) ? rect(i) : drawn(i);
-		s.under = in_hand_now(under) ? rect(under) : drawn(under);
+		s.held = held_still(i);
+		s.under = held_still(under);
 		s.ground = floor_of(under);
 		s.grip = s.held.y + s.held.h * (v.inverted ? 0.5f : 0.35f);
 		const std::string key = v.id + "/" + view.items[static_cast<size_t>(under)].id;
@@ -338,7 +450,8 @@ auto Ui::Impl::supports_follow() -> void {
 }
 
 bool Ui::Impl::unfolding() const {
-	return (drag >= 0 && clock - taken_at < UNFOLD_S) || !landings.empty() || std::any_of(supports.begin(), supports.end(), [this](const auto &s) { return clock - s.second.since < UNFOLD_S; }) ||
+	return (drag >= 0 && clock - taken_at < UNFOLD_S) || !landings.empty() ||
+			std::any_of(nearness.begin(), nearness.end(), [this](const auto &n) { return clock - n.second.since < HAND_S; }) || std::any_of(supports.begin(), supports.end(), [this](const auto &s) { return clock - s.second.since < UNFOLD_S; }) ||
 			std::any_of(lids.begin(), lids.end(), [this](const auto &l) { return clock - l.second.since < LID_S; });
 }
 
@@ -550,8 +663,8 @@ auto Ui::Impl::compose() -> void {
 			vessel_body[static_cast<size_t>(i)] = static_cast<int>(bodies.size());
 			body.named = i >= supply_base ? supply_name(v.id) : nullptr; // (Stage 61: a supply's box is not its first copy)
 			body.flipped = v.inverted && v.pours_into >= 0; // upside down (Stage 27)
-			if (turned(i, r, body.angle, body.pivot_x, body.pivot_y)) { // pouring by hand: about its lip (Stage 31)
-				body.side = side_of(i);
+			if (int side = 1; turn_drawn(i, r, body.angle, body.pivot_x, body.pivot_y, side)) { // pouring by hand: about its lip (Stage 31)
+				body.side = side;
 			}
 			body.vortex = static_cast<float>(v.vortex); // a stirred liquid's (Stage 32)
 			if (const glass::Vessel *g = glass_of(v); g != nullptr && i < supply_base && !in_hand && !body.flipped && body.angle == 0.0f && v.outside_k > 0.0) {
@@ -902,20 +1015,26 @@ auto Ui::Impl::compose() -> void {
 			const size_t first = bodies.size();
 			// (Stage 172: what a command holds over another vessel to pour is held as a hand's is, a layer nearer the eye)
 			const ItemView &it = view.items[static_cast<size_t>(i)];
-			// (Stage 560: a stopper goes with its vessel, in its hand's layer)
-			const int goes = it.kind == "stopper" && it.place == "on" && it.on >= 0 ? it.on : i;
-			const bool with_hand = carrying_group() && chosen(goes) && view.items[static_cast<size_t>(goes)].place == "bench";
-			Rect stands = drawn(i);
-			stands.y += with_hand || i >= supply_base ? 0.0f : rising(i);
+			const bool with_hand = hand_has(i); // (carried with the selection, or on what is carried: Stage 557)
+			const bool to_pour = alongside.on && i == alongside.drag; // (Stage 557: the pour panel's, in hand as it goes there)
+			Rect stands = to_pour && it.pours_into < 0 && alongside.over.w > 0.0f ? alongside.over : drawn(i);
+			stands.y += with_hand || to_pour || i >= supply_base ? 0.0f : rising(i);
 			const Rect at = landed(i, stands);
-			add(i, at, with_hand || (it.place == "bench" && it.pours_into >= 0 && !it.inverted) || lands_past_view(i, at));
+			add(i, at, with_hand || to_pour || (it.place == "bench" && it.pours_into >= 0 && !it.inverted) || lands_in_hand(i, at));
 			for (size_t k = first; with_hand && k < bodies.size(); ++k) {
 				bodies[k].carried = true;
 			}
-			if (i < supply_base && (with_hand || landings.find(id(i)) != landings.end())) {
+			for (size_t k = first; k < bodies.size(); ++k) {
+				bodies[k].depth += bodies[k].layer == 1 ? behind_hand(i) : 0.0f;
+			}
+			int goes = i; // (what it goes with: the lowest of what it stands on)
+			for (int on = i < supply_base ? holder_of(i) : -1, k = 0; on >= 0 && k < 8 && landings.find(id(goes)) == landings.end(); on = holder_of(on), ++k) {
+				goes = on;
+			}
+			if (i < supply_base && (with_hand || landings.find(id(goes)) != landings.end())) {
 				for (size_t k = first; k < bodies.size(); ++k) {
 					bodies[k].on_its_way = true;
-					bodies[k].axis_off = axis_off(i);
+					bodies[k].axis_off = axis_off(goes);
 				}
 			}
 			const std::string &place = view.items[static_cast<size_t>(i)].place;
@@ -963,14 +1082,15 @@ auto Ui::Impl::compose() -> void {
 	}
 	if (drag >= 0) {
 		const size_t first = bodies.size();
-		add(drag, drawn(drag), moved || carrying);
+		add(drag, taken(drawn(drag)), hand_has(drag));
 		for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
 			if (i != drag && !hidden(i) && stops_held(i)) {
-				add(i, drawn(i), moved || carrying);
+				add(i, landed(i, drawn(i)), hand_has(drag));
 			}
 		}
 		for (size_t k = first; k < bodies.size(); ++k) {
-			bodies[k].carried = moved || carrying;
+			bodies[k].carried = hand_has(drag);
+			bodies[k].depth += bodies[k].layer == 1 ? behind_hand(drag) : 0.0f;
 			bodies[k].on_its_way = true;
 			bodies[k].axis_off = axis_off(drag);
 		}
@@ -980,7 +1100,7 @@ auto Ui::Impl::compose() -> void {
 	for (size_t i = 0; i < view.items.size(); ++i) {
 		const ItemView &v = view.items[i];
 		const int k = vessel_body[i];
-		if (k < 0 || v.place != "in" || v.stands_in.empty() || (static_cast<int>(i) == drag && (moved || carrying))) {
+		if (k < 0 || v.place != "in" || v.stands_in.empty() || (static_cast<int>(i) == drag && hand_has(drag))) {
 			continue;
 		}
 		for (size_t o = 0; o < view.items.size(); ++o) {
@@ -1067,7 +1187,7 @@ auto Ui::Impl::compose() -> void {
 		if (dot != std::string::npos) {
 			const int at = item_index(end.substr(0, dot));
 			Jack j;
-			if (at < 0 || at >= supply_base || !jack_at(view.items[static_cast<size_t>(at)].kind, drawn(at), std::string_view(end).substr(dot + 1), j)) {
+			if (at < 0 || at >= supply_base || !jack_at(view.items[static_cast<size_t>(at)].kind, seen(at), std::string_view(end).substr(dot + 1), j)) {
 				return false;
 			}
 			x = j.r.cx();
@@ -1079,7 +1199,7 @@ auto Ui::Impl::compose() -> void {
 		if (at < 0 || at >= supply_base) {
 			return false;
 		}
-		const Rect e = drawn(at);
+		const Rect e = seen(at);
 		x = e.cx();
 		y = e.y + 0.02f * e.h;
 		return true;
@@ -1499,7 +1619,7 @@ auto Ui::Impl::compose() -> void {
 		}
 		// (Stage 172: a vessel a command holds over another is held as a hand's is, a layer nearer the eye, its stream with it)
 		const int layer = (i == drag && (moved || carrying)) || (i != drag && v.pours_into >= 0 && !v.inverted && v.place == "bench") ? 1 : 0;
-		const Rect from_r = drawn(i), to_r = drawn(into);
+		const Rect from_r = seen(i), to_r = seen(into);
 		const float land = lands_at(into, to_r);
 		const bool at_lip = v.pours_into >= 0 && !v.inverted, at_tip = v.drains_to >= 0 || (v.pours_into >= 0 && v.inverted);
 		// where it leaves, on the screen: a lip's edge as the vessel is turned, and the axis its stream comes down on;
@@ -1826,12 +1946,22 @@ auto Ui::Impl::compose() -> void {
 		if (made == nullptr || hidden(i) || (v.coat.empty() && v.coat_way.empty() && v.foot_aloft.empty() && !(v.coat_hangs_ml > 0.0))) {
 			continue;
 		}
-		const Rect r = drawn(i);
+		const Rect r = seen(i); // (Stage 557: where its glass is drawn: on its way, and risen)
 		float angle = 0.0f, pivot_x = 0.0f, pivot_y = 0.0f;
-		if (turned(i, r, angle, pivot_x, pivot_y) && std::fabs(angle) > 1.0e-4f) {
+		if (int side = 1; turn_drawn(i, r, angle, pivot_x, pivot_y, side) && std::fabs(angle) > 1.0e-4f) {
 			continue;
 		}
-		const int layer = i == drag && (moved || carrying) ? 1 : 0;
+		const int layer = hand_has(i) || lands_in_hand(i, r) ? 1 : 0;
+		const struct Nearer { // (Stage 557) as far behind the hand's plane as its glass, wherever the loop leaves it
+			std::vector<OpticsBody> &all;
+			size_t first;
+			float behind;
+			~Nearer() {
+				for (size_t k = first; k < all.size(); ++k) {
+					all[k].depth += all[k].layer == 1 ? behind : 0.0f;
+				}
+			}
+		} nearer{ bodies, bodies.size(), layer == 1 ? behind_hand(i) : 0.0f };
 		const float px_glass = r.w / static_cast<float>(2.0 * made->widest()); // (the vessel's pixels a centimetre of its glass)
 		const float base_row = r.y + r.h;
 		const auto x_of = [&](double radius) { return bench_cm_x(r.cx() + static_cast<float>(radius) * px_glass); };
@@ -2124,7 +2254,7 @@ auto Ui::Impl::compose() -> void {
 		if (std::any_of(view.tubings.begin(), view.tubings.end(), [&](const TubingView &t) { return t.flexible && (t.from == static_cast<int>(i) || t.to == static_cast<int>(i)); })) {
 			continue;
 		}
-		const Rect a = drawn(static_cast<int>(i)), b = drawn(v.tube);
+		const Rect a = seen(static_cast<int>(i)), b = seen(v.tube);
 		const float x0 = a.cx(), y0 = a.y + a.h, x1 = b.cx(), y1 = b.y + b.h;
 		const float sag = 18.0f + 0.1f * std::fabs(x1 - x0);
 		constexpr int PIECES = 8;
@@ -2174,18 +2304,22 @@ auto Ui::Impl::compose() -> void {
 		for (const std::array<double, 2> &p : t.path) {
 			points.push_back(tubing::Point{ p[0], p[1] });
 		}
-		int layer = t.layer, carried = -1;
+		int layer = t.layer, carried = -1, stem_within = -1;
 		if (t.stem && t.from >= 0 && t.from < static_cast<int>(view.items.size())) {
 			// (Stage 100) a thermometer's stem is of its glass: in hand it is carried with its bulb (the lab lays it where
 			// the bulb is put down), from where the bulb is drawn, in no vessel, on the hand's layer; put away, with it
 			const int owner = t.from;
 			const std::string &place = view.items[static_cast<size_t>(owner)].place;
-			const bool held = (owner == drag && (moved || carrying)) || (carrying_group() && chosen(owner) && place == "bench");
+			const Rect r = landed(owner, drawn(owner)); // (Stage 557: and on its way from the hand, with its bulb)
+			const bool rising_out = owner == drag && (moved || carrying) && !lifted; // (Stage 557: in its vessel still, on its way out)
+			const bool held = hand_has(owner) || rising_out || lands_in_hand(owner, r);
+			if (rising_out && holder_of(owner) >= 0 && vessel_body[static_cast<size_t>(holder_of(owner))] >= 0) {
+				stem_within = vessel_body[static_cast<size_t>(holder_of(owner))];
+			}
 			if (hidden(owner) || (!held && place != "bench" && place != "in")) {
 				continue;
 			}
 			if (held) {
-				const Rect r = drawn(owner);
 				const double x = bench_cm_x(r.cx()), z = bench_cm_z(r.y), along = t.length_cm;
 				points = { tubing::Point{ x, z }, tubing::Point{ x, z + along } };
 				a = tubing::End{};
@@ -2243,6 +2377,7 @@ auto Ui::Impl::compose() -> void {
 		section.tubing = &tubing_tubes.back();
 		section.x = BENCH.x; // (where the bench's own origin stands: its left edge, its lowest row's foot)
 		section.y = BENCH.y + static_cast<float>(view.rows) * square() - stand_px();
+		const float behind = carried == 1 ? behind_hand(t.from) : 0.0f; // (as far behind the hand's plane as its bulb)
 		const auto stretch = [&](double from, double to, int host) {
 			if (!(to - from > 1e-6)) {
 				return static_cast<OpticsBody *>(nullptr);
@@ -2253,6 +2388,8 @@ auto Ui::Impl::compose() -> void {
 			if (carried >= 0) {
 				s.layer = carried; // (a carried thermometer's stem: with its bulb)
 				s.carried = true;
+				s.depth += behind;
+				s.within = stem_within >= 0 ? stem_within : s.within;
 			}
 			// in a vessel that stands on the bench: of its complex (one in hand is carried away from it)
 			if (host >= 0 && host < static_cast<int>(vessel_body.size()) && vessel_body[static_cast<size_t>(host)] >= 0 && bodies[static_cast<size_t>(vessel_body[static_cast<size_t>(host)])].layer == 0) {

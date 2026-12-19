@@ -61,6 +61,14 @@
 			"tiles": 10
 		},
 		{
+			"step": 22,
+			"title": "Ba's band in the notebook",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 26.5,
+			"tiles": 6
+		},
+		{
 			"step": 24,
 			"title": "Copper",
 			"thing": "the screen's own",
@@ -83,6 +91,14 @@
 			"frames": 1,
 			"eye": 39.6,
 			"tiles": 10
+		},
+		{
+			"step": 28,
+			"title": "The mixture's lines in the notebook",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 37.3,
+			"tiles": 6
 		},
 		{
 			"step": 31,

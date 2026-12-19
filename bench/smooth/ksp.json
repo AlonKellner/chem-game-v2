@@ -53,6 +53,14 @@
 			"tiles": 3
 		},
 		{
+			"step": 10,
+			"title": "Until it is empty",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 12.0,
+			"tiles": 3
+		},
+		{
 			"step": 12,
 			"title": "Phenolphthalein in both",
 			"thing": "flask_a",

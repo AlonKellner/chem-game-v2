@@ -166,7 +166,8 @@ auto Ui::Impl::rect(int index) const -> Rect {
 	if (v.place == "under" && v.under >= 0) {
 		const Rect vessel = rect(v.under);
 		if (stand_kind(v.kind) != nullptr) { // the vessel stands on its pan (Stage 50), in its well (Stage 55; Stage 185: its lab entry's `under`)
-			return Rect{ vessel.cx() - w / 2, vessel.y + vessel.h, w, h };
+			const float middle = on_own_squares(v, view.items[static_cast<size_t>(v.under)]) ? foot(v).cx() : vessel.cx(); // (Stage 557, the user: on its own squares; the vessel at its middle)
+			return Rect{ middle - w / 2, vessel.y + vessel.h, w, h };
 		}
 		return Rect{ vessel.cx() - w / 2, vessel.y + vessel.h + 64 * px_scale(), w, h };
 	}
@@ -181,9 +182,16 @@ auto Ui::Impl::rect(int index) const -> Rect {
 		const Rect f = foot(v);
 		return Rect{ f.x + 3, f.y + 3, f.w - 6, f.h - 6 }; // a part fills its square
 	}
-	// on the bench: standing on its footprint's floor, raised when a burner is under it
+	// on the bench: standing on its footprint's floor, raised when a burner is under it; (Stage 557, the user) on a balance
+	// or in a spectrophotometer, at its middle: the larger is not moved to the smaller (the lab sets it by whole squares)
 	const Rect c = foot(v);
-	return Rect{ c.cx() - w / 2, c.y + c.h - stand_px(lift_of(index)) - h, w, h };
+	float middle = c.cx();
+	for (const ItemView &other : view.items) {
+		if (stand_kind(other.kind) != nullptr && other.place == "under" && other.under == index && on_own_squares(other, v)) {
+			middle = foot(other).cx();
+		}
+	}
+	return Rect{ middle - w / 2, c.y + c.h - stand_px(lift_of(index)) - h, w, h };
 }
 
 auto Ui::Impl::lift_of(int index) const -> float {
@@ -774,7 +782,8 @@ auto Ui::Impl::own_place(int index, float x, float y) const -> bool {
 	if (v.place != "bench") {
 		return rect(index).has(x, y);
 	}
-	const int col = std::clamp(static_cast<int>((x - BENCH.x) / square()) - anchor_c, 0, std::max(0, view.cols - v.w));
+	// (Stage 557) back where it was taken, it is seen as it was there: at an instrument's middle, by the same shift
+	const int col = std::clamp(static_cast<int>((x - anchor_shift - BENCH.x) / square()) - anchor_c, 0, std::max(0, view.cols - v.w));
 	const int row = std::clamp(static_cast<int>((y - BENCH.y) / square()) - anchor_r, 0, std::max(0, view.rows - v.h));
 	return BENCH.has(x, y) && col == v.col && row == v.row;
 }
@@ -911,6 +920,26 @@ auto Ui::Impl::turned(int index, const Rect &r, float &angle, float &pivot_x, fl
 		return false;
 	}
 	angle = static_cast<float>(side_of(index) * v.turn);
+	pivot_x = r.x + tx;
+	pivot_y = r.y + ty;
+	return true;
+}
+
+auto Ui::Impl::turn_drawn(int index, const Rect &r, float &angle, float &pivot_x, float &pivot_y, int &side) const -> bool {
+	const bool is = turned(index, r, angle, pivot_x, pivot_y);
+	side = side_of(index);
+	const auto at = index < supply_base && index != drag ? landings.find(id(index)) : landings.end();
+	if (at == landings.end() || (at->second.turn == 0.0 && !is)) {
+		return is;
+	}
+	const double u = std::clamp((clock - at->second.since) / HAND_S, 0.0, 1.0), e = u * u * (3.0 - 2.0 * u);
+	const double now = at->second.turn + ((is ? static_cast<double>(angle) : 0.0) - at->second.turn) * e;
+	float lx = 0, ly = 0, tx = 0, ty = 0;
+	side = now < 0.0 ? -1 : 1;
+	if (std::fabs(now) < 1.0e-4 || !lip_in(index, side, lx, ly, tx, ty)) {
+		return false;
+	}
+	angle = static_cast<float>(now);
 	pivot_x = r.x + tx;
 	pivot_y = r.y + ty;
 	return true;
@@ -1376,8 +1405,33 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 	}
 }
 
+auto Ui::Impl::holder_of(int index) const -> int {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	const int on = v.place == "on" ? v.on : v.place == "in" && !v.stands_in.empty() ? item_index(v.stands_in) : v.inverted ? v.pours_into : -1;
+	return on == index ? -1 : on;
+}
+
+auto Ui::Impl::hand_has(int index) const -> bool {
+	if (index == drag) {
+		return (moved || carrying) && lifted; // (Stage 557: once it has risen clear of where it stood)
+	}
+	if (carrying_group() && chosen(index) && view.items[static_cast<size_t>(index)].place == "bench") {
+		return true;
+	}
+	const int on = holder_of(index);
+	return on >= 0 && hand_has(on);
+}
+
+auto Ui::Impl::goes_with(const Rect &r, const Rect &from, const Rect &to) -> Rect {
+	const float w = from.w > 0.0f ? to.w / from.w : 1.0f, h = from.h > 0.0f ? to.h / from.h : 1.0f;
+	return Rect{ to.x + (r.x - from.x) * w, to.y + (r.y - from.y) * h, r.w * w, r.h * h };
+}
+
 auto Ui::Impl::drawn(int index) const -> Rect {
 	Rect r = rect(index);
+	if (const int on = index >= 0 && index != drag ? holder_of(index) : -1; on >= 0) {
+		return goes_with(r, rect(on), drawn(on)); // (Stage 557: with what it stands on, wherever a hand has that)
+	}
 	if (index != drag && index >= 0 && view.items[static_cast<size_t>(index)].pours_into >= 0 && !view.items[static_cast<size_t>(index)].inverted &&
 			view.items[static_cast<size_t>(index)].place == "bench") {
 		// (Stage 172) held over a vessel by a command and not by this hand: where a hand would hold it, its stream
@@ -1418,16 +1472,6 @@ auto Ui::Impl::drawn(int index) const -> Rect {
 	} else if (carrying_group() && chosen(index) && view.items[static_cast<size_t>(index)].place == "bench") {
 		r.x += px - press_x;
 		r.y += py - press_y;
-	} else if (index >= 0) {
-		// (Stage 560) a stopper in its vessel's mouth, and what stands in a vessel, are where that is drawn: in hand, or let
-		// go and on its way
-		const ItemView &v = view.items[static_cast<size_t>(index)];
-		const int holder = v.place == "on" && v.kind == "stopper" ? v.on : v.place == "in" && !v.stands_in.empty() ? item_index(v.stands_in) : -1;
-		if (holder >= 0 && holder != index) {
-			const Rect stood = rect(holder), is = landed(holder, drawn(holder));
-			r.x += is.cx() - stood.cx();
-			r.y += is.y - stood.y;
-		}
 	}
 	return r;
 }
