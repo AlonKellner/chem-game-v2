@@ -305,6 +305,39 @@ TEST_CASE("solution: slow cooling grows fewer, larger crystals than fast cooling
 	MESSAGE("slow: " << slow_count << " crystals of " << slow_size * 1e6 << " um; fast: " << fast_count << " of " << fast_size * 1e6 << " um; crop " << slow_crop * 249.677 << " g");
 }
 
+TEST_CASE("solution: a nucleation rate is borne by the trapezoid: long steps start nearer the crystals short ones start than each step's first rate alone (Stage 585)") {
+	// copper hydroxide in strong base warmed from 20 C by a hot bath: its cuprate's black copper oxide (ammine's step 5)
+	// nucleates fast, then slower as the cuprate goes (its rate falling by a third a second at its fastest). Its crystals counted after a minute at steps of 0.01 s (the
+	// truth), at steps of 1 s (the trapezoid, close_rates) and at steps of 1 s with no rate measured (the guide's rate
+	// limit nought: no step read again as it ended, each step bearing its nucleation rate as it began)
+	const auto crystals = [](double h, bool measured) {
+		World::Builder b(builtin_species());
+		const CellId cell = b.add_cell("beaker");
+		const CellId bath = b.add_reservoir("bath", 353.15);
+		b.add_edge(cell, bath, PHASES_NONE, 2.0);
+		b.set_amount(cell, builtin::water, mol(50.0 / 18.015)).set_amount(cell, builtin::sodium_hydroxide_aq, mol(0.2));
+		b.set_amount(cell, builtin::copper_hydroxide, mol(0.01)).set_particles(cell, builtin::copper_hydroxide, 1000000);
+		b.set_amount(cell, builtin::glass, mol(1.5)).set_temperature(cell, 293.15);
+		Simulation sim(build(b), shipped());
+		sim.set_step_seconds(h);
+		Simulation::GuideLimits limits;
+		limits.rate = measured ? limits.rate : 0.0;
+		sim.set_guide_limits(limits);
+		const auto steps = static_cast<int>(60.0 / h + 0.5);
+		for (int step = 0; step < steps; ++step) {
+			sim.step();
+		}
+		return static_cast<double>(sim.world().particles(cell, builtin::copper_oxide));
+	};
+	const double truth = crystals(0.01, true), trapezoid = crystals(1.0, true), first = crystals(1.0, false);
+	MESSAGE("crystals in a minute: " << truth << " at 0.01 s; at 1 s " << trapezoid << " by the trapezoid, " << first << " by each step's first rate");
+	// (1.317e12 at 0.01 s; at 1 s 1.361e12, 3.4 % over, by the trapezoid, and 1.405e12, 6.7 %, by the first rate: what
+	// is left is not the nuclei's integration (at 0.25 s 1.5 % and 2.1 %), docs/TDD_585_NUCLEI_BY_THE_TRAPEZOID.md)
+	CHECK(truth > 1e12);
+	CHECK(std::abs(trapezoid - truth) < 0.6 * std::abs(first - truth));
+	CHECK(std::abs(trapezoid - truth) < 0.05 * truth);
+}
+
 TEST_CASE("solution: overheated crystals lose their water step by step, to the white anhydrous salt (Stage 19)") {
 	// dry crystals in a flask open to the air, held hot for twenty minutes:
 	// at 150 C the first four waters go (the monohydrate), at 300 C the last
