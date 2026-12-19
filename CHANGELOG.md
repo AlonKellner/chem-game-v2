@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-19, Stage 600; the inbox's sign-off lands)
+## 0.600.0 (2026-12-19, Stage 600; the inbox's sign-off lands)
 
 - `docs/TDD_600_INBOX_SIGN_OFF_LANDS.md` (fix forward of Stage 599). No behaviour of the lab changes, and no record does.
   - **`make land` takes the inbox's sign-off.** It took only "signed off by the user", so it refused every stage the
