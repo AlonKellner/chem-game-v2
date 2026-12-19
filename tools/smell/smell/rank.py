@@ -127,16 +127,16 @@ def measures(s: space.Space, held: np.ndarray, look_id: str, params: np.ndarray,
     return out
 
 
-def fold_of(s: space.Space, look_id: str, mapping: str, fold: int, seed: int = 0) -> dict:
+def fold_of(s: space.Space, look_id: str, mapping: str, fold: int, seed: int = 0, tag: str = "") -> dict:
     """One fold of one mapping on one look: the held-out smells' parameters both ways and their measures."""
-    kept = cache.made("rank", f"v{VERSION}_{look_id}_{mapping}_f{fold}_s{seed}_n{len(s)}.json")
+    kept = cache.made("rank", f"v{VERSION}_{look_id}_{mapping}_f{fold}_s{seed}_n{len(s)}{tag}.json")
     if kept.exists():
         return json.loads(kept.read_text(encoding="utf-8"))
     train, held = np.flatnonzero(s.fold != fold), np.flatnonzero(s.fold == fold)
     red = mappings.Reduce().fit(s.q[train])
     x, x_read = red(s.q), red(np.nan_to_num(s.q_read))
     on, by = _Kept(TRAINED_ON), _Kept(SCORED_BY)
-    t_on = space.prompts(on, s.texts)
+    t_on = space.prompts_of(on, s.texts)
     t_on = t_on - t_on[train].mean(axis=0)
     sur_on, sur_by = surrogate.fit(look_id, TRAINED_ON, N), surrogate.fit(look_id, SCORED_BY, N)
     at, z = tables.table(on, look_id, N)
@@ -145,7 +145,7 @@ def fold_of(s: space.Space, look_id: str, mapping: str, fold: int, seed: int = 0
     m = mappings.make(mapping).fit(tr)
     p_rows = np.clip(m.params(x[held], s.irritant[held]), 0.0, 1.0)
     p_read = np.clip(m.params(x_read[held], s.irritant[held]), 0.0, 1.0)
-    t_by = space.prompts(by, s.texts)
+    t_by = space.prompts_of(by, s.texts)
     centre = t_by[train].mean(axis=0)
     label_t = space.prompts(by, s.label_names) - centre
     out = {"n": int(len(held)), "surrogate": {TRAINED_ON: sur_on.fidelity, SCORED_BY: sur_by.fidelity}}
@@ -168,57 +168,73 @@ def fold_of(s: space.Space, look_id: str, mapping: str, fold: int, seed: int = 0
     return out
 
 
-def rendered(look_id: str, mapping: str, enc, seed: int = 0, said=print) -> dict:
-    """The funnel's second step: one combination's held-out smells truly rendered and embedded by the scoring
-    encoder, the measures again beside the surrogate's. `enc` is the scoring encoder, loaded."""
+def rendered(look_id: str, mapping: str, enc, seed: int = 0, each: int = 400, said=print) -> dict:
+    """The funnel's second step: one combination's held-out smells (`each` a fold, drawn by the seed) truly
+    rendered and embedded by the scoring encoder; each measure by the surrogate and by the frames, on the same
+    smells. `enc` is the scoring encoder, loaded."""
     s = space.load()
     by = _Kept(SCORED_BY)
     sur_by = surrogate.fit(look_id, SCORED_BY, N)
-    t_by = space.prompts(by, s.texts)
+    t_by = space.prompts_of(by, s.texts)
     rows = []
     for fold in sorted(set(s.fold.tolist())):
         kept = fold_of(s, look_id, mapping, fold, seed)
         train, held = np.flatnonzero(s.fold != fold), np.flatnonzero(s.fold == fold)
-        p = np.array(kept["params_read"], dtype=np.float32)
+        pick = np.sort(np.random.default_rng(seed + fold).choice(len(held), min(each, len(held)), replace=False))
+        p = np.array(kept["params_read"], dtype=np.float32)[pick]
         z = np.concatenate([e0.embedded(enc, look_id, p[i : i + tables.CHUNK], tables.PHASES) for i in range(0, len(p), tables.CHUNK)])
         centre = t_by[train].mean(axis=0)
-        m = measures(s, held, look_id, p, surrogate.centred(z, sur_by.centre), t_by[held] - centre, space.prompts(by, s.label_names) - centre, seed)
-        rows.append({name: [kept[name + "_read"], v] for name, v in m.items() if name not in ("dims", "people_colour", "people_shape")})
-        said(f"{look_id} {mapping} fold {fold}: " + ", ".join(f"{k} {a:.3f} -> {b:.3f}" for k, (a, b) in rows[-1].items()))
+        label_t = space.prompts(by, s.label_names) - centre
+        a = measures(s, held[pick], look_id, p, sur_by(p), t_by[held[pick]] - centre, label_t, seed)
+        b = measures(s, held[pick], look_id, p, surrogate.centred(z, sur_by.centre), t_by[held[pick]] - centre, label_t, seed)
+        rows.append({name: [a[name], b[name]] for name in ("words", "labels", "near", "apart")})
+        said(f"{look_id} {mapping} fold {fold}: " + ", ".join(f"{k} {u:.3f} -> {v:.3f}" for k, (u, v) in rows[-1].items()))
     return {name: [round(float(np.mean([r[name][i] for r in rows])), 4) for i in (0, 1)] for name in rows[0]}
 
 
-def run(only_looks=None, only_mappings=None, folds=None, said=print) -> dict:
-    s = space.load()
-    report = {"format": "smell-leaderboard/1", "trained_on": TRAINED_ON, "scored_by": SCORED_BY, "smells": len(s), "rows": []}
+def run(only_looks=None, only_mappings=None, folds=None, said=print, kind: str = "S3", common: bool = False) -> dict:
+    s = space.load(kind=kind, common=common)
+    tag = "" if (kind, common) == ("S3", False) else f"_{kind}{'c' if common else ''}"
+    report = {"format": "smell-leaderboard/2", "trained_on": TRAINED_ON, "scored_by": SCORED_BY, "space": kind, "smells": len(s), "rows": []}
     for entry in looks.looks():
         if only_looks and entry["id"] not in only_looks:
             continue
         for mapping in mappings.IDS:
             if only_mappings and mapping not in only_mappings:
                 continue
-            each = [fold_of(s, entry["id"], mapping, f) for f in (folds or sorted(set(s.fold.tolist())))]
-            row = {"look": entry["id"], "mapping": mapping, "P": looks.width(entry["id"]), "folds": len(each), "surrogate": each[0]["surrogate"]}
+            each = [fold_of(s, entry["id"], mapping, f, tag=tag) for f in (folds or sorted(set(s.fold.tolist())))]
+            row = {"look": entry["id"], "mapping": mapping, "P": looks.width(entry["id"]), "folds": len(each), "surrogate": each[0]["surrogate"], "by_fold": {}}
             for name in each[0]:
                 if isinstance(each[0][name], float):
                     v = np.array([e[name] for e in each])
                     row[name] = [round(float(np.nanmean(v)), 4), round(float(np.nanstd(v)), 4)]
+                    row["by_fold"][name] = [round(float(x), 4) for x in v]
             report["rows"].append(row)
             said(line_of(row))
     rank(report)
     return report
 
 
-def rank(report: dict) -> None:
-    """Each row's rank by each ranked measure (1 the best) and their mean, the rows sorted by it."""
-    rows = report["rows"]
+def _ranks(rows: list[dict], value) -> np.ndarray:
+    """Each row's mean rank over the ranked measures (1 the best), by `value(row, name)`."""
+    total = np.zeros(len(rows))
     for name, sense in RANKED.items():
-        v = np.array([r[name][0] if name in r else np.nan for r in rows])
-        order = rankdata(np.where(np.isfinite(v), -sense * v, np.inf), method="average")
-        for r, o in zip(rows, order):
-            r.setdefault("ranks", {})[name] = float(o)
-    for r in rows:
-        r["mean_rank"] = round(float(np.mean(list(r["ranks"].values()))), 2)
+        v = np.array([value(r, name) for r in rows], dtype=float)
+        total += rankdata(np.where(np.isfinite(v), -sense * v, np.inf), method="average")
+    return total / len(RANKED)
+
+
+def rank(report: dict) -> None:
+    """Each row's mean rank over the ranked measures, the rows sorted by it; and, where the folds are kept, the
+    spread of that mean rank from fold to fold (each fold ranked by itself): what an order's difference is worth."""
+    rows = report["rows"]
+    for r, m in zip(rows, _ranks(rows, lambda r, name: r[name][0] if name in r else np.nan)):
+        r["mean_rank"] = round(float(m), 2)
+    if rows and all("by_fold" in r for r in rows):
+        k = min(len(r["by_fold"][next(iter(RANKED))]) for r in rows)
+        per = np.array([_ranks(rows, lambda r, name, f=f: r["by_fold"][name][f]) for f in range(k)])
+        for r, sd in zip(rows, per.std(axis=0)):
+            r["mean_rank_sd"] = round(float(sd), 2)
     rows.sort(key=lambda r: r["mean_rank"])
 
 

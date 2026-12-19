@@ -542,10 +542,11 @@ smell-cost:
 smell-tables:
 	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-tables ($(notdir $(CURDIR)))" --most 2400 --quiet 0 -- $(SMELL) tables --device mps $(if $(ENCODERS),--encoders $(ENCODERS)) $(if $(LOOKS),--looks $(LOOKS)) $(if $(N),--n $(N))
 # (Stage 602) the mappings by the looks, cross-validated (LOOKS=V2, MAPPINGS=M2,M5 some alone; each fold kept in the
-# cache; RECORD=1 writes bench/smell/leaderboard.json). Reads the tables and prompts of make smell-tables
+# cache; RECORD=1 writes bench/smell/leaderboard.json; SPACE=S1|S2|S3: that smell space, on the molecules all three hold:
+# bench/smell/spaces_<SPACE>.json; J=2: on two cores). Reads the tables and prompts of make smell-tables
 smell-rank:
 	@mkdir -p bench/smell
-	HF_HUB_OFFLINE=1 $(SLOT) --slots $(or $(J),4) --kind test --name smell-rank$(if $(LOOKS),-$(LOOKS)) -- $(SMELL) rank --jobs $(or $(J),4) $(if $(LOOKS),--looks $(LOOKS)) $(if $(MAPPINGS),--mappings $(MAPPINGS)) $(if $(filter 1,$(RECORD)),--record bench/smell/leaderboard.json)
+	HF_HUB_OFFLINE=1 $(SLOT) --slots $(or $(J),4) --kind test --name smell-rank$(if $(LOOKS),-$(LOOKS)) -- $(SMELL) rank --jobs $(or $(J),4) $(if $(LOOKS),--looks $(LOOKS)) $(if $(MAPPINGS),--mappings $(MAPPINGS)) $(if $(SPACE),--space $(SPACE) --common) $(if $(filter 1,$(RECORD)),--record bench/smell/$(if $(SPACE),spaces_$(SPACE),leaderboard).json)
 # the funnel's second step: these combinations' held-out smells truly rendered and scored, on the GPU (held)
 smell-rendered:
 	@mkdir -p bench/smell

@@ -212,3 +212,21 @@ def test_the_ranking_orders_rows_by_their_mean_rank_each_measure_its_own_way():
     rank.rank(report)
     assert [r["look"] for r in report["rows"]] == ["V2", "V1", "V3"]
     assert report["rows"][0]["mean_rank"] == 1.0 and report["rows"][2]["mean_rank"] == 3.0
+
+
+def test_an_order_s_spread_is_said_from_fold_to_fold():
+    from smell import rank
+
+    def row(look, folds):
+        r = {"look": look, "mapping": "M2", "by_fold": {}}
+        for name, sense in rank.RANKED.items():
+            r["by_fold"][name] = [0.5 + 0.1 * sense * f for f in folds]
+            r[name] = [float(np.mean(r["by_fold"][name])), 0.0]
+        return r
+
+    # V1 is better in every fold: no spread; V2 and V3 change places from fold to fold: some
+    report = {"rows": [row("V1", [3, 3, 3, 3]), row("V2", [1, 0, 1, 0]), row("V3", [0, 1, 0, 1.1])]}
+    rank.rank(report)
+    by = {r["look"]: r for r in report["rows"]}
+    assert report["rows"][0]["look"] == "V1" and by["V1"]["mean_rank_sd"] == 0.0
+    assert by["V2"]["mean_rank_sd"] > 0.4 and by["V3"]["mean_rank_sd"] > 0.4

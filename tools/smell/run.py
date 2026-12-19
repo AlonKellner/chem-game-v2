@@ -71,6 +71,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--mappings")
     p.add_argument("--jobs", type=int, default=4)
     p.add_argument("--record", help="write the leaderboard to this file (bench/smell/leaderboard.json)")
+    p.add_argument("--space", default="S3", help="S3 (the descriptions' vectors), S1 (OpenPOM's embedding), S2 (the descriptors)")
+    p.add_argument("--common", action="store_true", help="only the molecules all three spaces hold")
     p.add_argument("--rendered", help="these combinations truly rendered (V2:M5,V3:M2), on --device; --record: their file")
     p.add_argument("--device", default="cpu")
     p = sub.add_parser("report", help="the leaderboard as a page")
@@ -252,10 +254,11 @@ def main(argv: list[str] | None = None) -> int:
                     json.dump(out, f, indent="\t")
                     f.write("\n")
             return 0
-        report = rank.run(args.looks.split(",") if args.looks else None, args.mappings.split(",") if args.mappings else None)
+        report = rank.run(args.looks.split(",") if args.looks else None, args.mappings.split(",") if args.mappings else None,
+                          kind=args.space, common=args.common)  # fmt: skip
         print("the order, by the mean rank over", ", ".join(rank.RANKED))
         for row in report["rows"]:
-            print(f"  {row['mean_rank']:>6.2f}  {row['look']} {row['mapping']}")
+            print(f"  {row['mean_rank']:>6.2f} +- {row.get('mean_rank_sd', 0):.2f}  {row['look']} {row['mapping']}")
         if args.record:
             for row in report["rows"]:
                 row.pop("params_rows", None)

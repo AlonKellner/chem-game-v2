@@ -1,5 +1,25 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-19, Stage 602; a smell mapped to a look, the mappings ranked)
+
+- `docs/TDD_602_SMELL_MAPPINGS.md` (T-SMELL-3; R-SMELL-3 partly). Research tools only (`tools/smell/`, outside every
+  gate): the game is as it was.
+  - **A smell is mapped to a look's parameters seven ways, and the ways are ranked by cross-validation.** Two nulls,
+    the smell space's own components, a table from the literature (each smell word's source colour, harshness and
+    fineness), the two steps through a picture's encoder, the same end to end, and both together; each on all eight
+    looks, fitted on four fifths of the molecules and asked of the rest, trained against one encoder and scored by
+    another (`bench/smell/leaderboard.json`; `make smell-report` shows the table).
+  - **It works, and two mappings lead for opposite reasons.** A held-out smell's picture beats 82 % of the other
+    smells' descriptions with the end-to-end mapping (a null: 50 %), 64 % when the smell is read from the molecule's
+    structure alone. The literature's table is weaker at the words (54 %) and the best at what people are published
+    to match: colour 0.64, round against spiky 0.76 (the end-to-end: 0.57 and 0.56). The measures do not choose
+    between the two; the user's eye will. The two together, expected to win, land between them.
+  - **A look with a shape beats a flat colour** on every mapping that means something; the blob leads, by less than
+    the mappings differ.
+  - **Reading the smell from the structure is the weak link:** the picture of a compound never seen lies about two
+    thirds of the way to another smell's. With OpenPOM's embedding as the smell space that falls to 0.38 and the
+    words rise to 67 %; its labels' licence is the open question it has been since Stage 592.
+
 ## Unreleased (2026-12-19, Stage 598; the smell's looks, and what an encoder sees of them)
 
 - `docs/TDD_598_SMELL_LOOKS.md` (T-SMELL-2; R-SMELL-3 and R-SMELL-4 partly). Research tools only (`tools/smell/`,
