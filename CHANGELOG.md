@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-19, Stage 597; land first, approve after)
+
+- `docs/TDD_597_LAND_FIRST.md` (T-DEV; the user's decision, 2026-12-19). No behaviour of the lab changes, and no record
+  does.
+  - **A reading that moved beyond its instrument's resolution no longer stops a stage.** Its record is made, and what
+    moved is listed for the user, who looks at it when back: `make approvals` (every make says how many lists wait). A
+    reading the user does not take becomes a fix-forward stage.
+  - The train, the pre-land, `make remake`, `make verify-record`, `make records` and `make sessions` do so.
+    `APPROVED=0` (or `APPROVE_LATER=0`): refused, as before. Smooth's, carry's and the estimators' records wait for
+    `APPROVED=1` as they did.
+  - Fixed stages waited 5 to 14 hours overnight for an approval of records that main's merges had moved (514, 441,
+    567).
+
 ## 0.580.0 (2026-12-18, Stage 580; the rays' budget and the level of detail held together)
 
 - `docs/TDD_580_BUDGET_AND_DETAIL.md` (GAME_SPEC §12.2, §12.3, §18 O34 (h), O40 (f); R-GPU-5, T-GPU-5). The picture is drawn as

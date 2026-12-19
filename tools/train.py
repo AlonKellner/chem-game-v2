@@ -714,7 +714,7 @@ def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
                 # (Stage 277) the sessions played on the train's build and re-recorded, where every reading is one
                 # side's (the train's or the branch's) or within its instrument's resolution of one; else left out
                 log(f"{b}: its merge marks {', '.join(open(mark).read().split())[:200]}: re-recorded on the train's build")
-                moved = L.rerecord(scratch, e["tip"], main_rev=tip)
+                moved = L.rerecord(scratch, e["tip"], main_rev=tip, who=f"{b}, on the train")
                 os.unlink(mark)
                 if moved:
                     sh("reset", "--hard", "-q", cwd=scratch)
@@ -900,10 +900,12 @@ def points_once(scratch, main_tip, carried, doubt, marked, run=None, hold=None, 
     if held:
         log(f"the train {tip[:9]}: {', '.join(held)}'s records are the merged build's, digest for digest: not made again")
     records, points = [i for i in records if i not in held], [i for i in points if i not in held]
-    made, moved = L.records_remade(scratch, "the train", records, run=run, commit=False, build=False,
+    trains = "the train of " + ", ".join(e["branch"] for e, _ in carried)  # (Stage 597: who the list names)
+    made, moved = L.records_remade(scratch, trains, records, run=run, commit=False, build=False,
                                    sides=(main_tip, *[e["tip"] for e, _ in carried])) if records else ([], [])
     if not moved:  # (a record made again made its points on this build too)
-        stale, moved = L.points_checked(scratch, [i for i in points if i not in made], run, hold, build=False)
+        stale, moved = L.points_checked(scratch, [i for i in points if i not in made], run, hold, build=False,
+                                        who=trains)
     if moved:
         sh("reset", "--hard", "-q", cwd=scratch)
         return tip, moved
@@ -3337,15 +3339,18 @@ def self_test_367():
                 put(f"{where}/main.json", "2"); g("commit", "-qm", "main moved")
                 return out, g("rev-parse", "HEAD")
 
-            def fakes(stale=(), beyond=lambda cwd: False):
-                """RUN and HOLD: STALE's parts do not hold; BEYOND(cwd): the record moves beyond its resolution."""
+            def fakes(stale=(), beyond=lambda cwd: False, kept=False):
+                """RUN and HOLD: STALE's parts do not hold; BEYOND(cwd): the record moves beyond its resolution
+                ((Stage 597) KEPT: said as chem_tool says it, and made with --approved)."""
                 calls = []
 
                 def run(argv, cwd):
                     calls.append(" ".join(os.path.basename(a) if a.startswith(d) or a == sys.executable else a for a in argv))
                     if argv[1:2] == ["verify"]:
-                        if beyond(cwd):
-                            return 1, "MOVED"
+                        if beyond(cwd) and not (kept and "--approved" in argv):
+                            return 1, ("MOVED      alum: its yield 61.2 g (kept 60.1 g)\n"
+                                       "           (kept: --approved, only after the user approved the change)\n"
+                                       if kept else "MOVED")
                         for i in argv[2:argv.index("--record")] if "--record" in argv else ():
                             open(os.path.join(cwd, "bench", "verify", f"{i}.points.jsonl"), "w").write(i + " again\n")
                     return 0, ""
@@ -3393,6 +3398,16 @@ def self_test_367():
             assert sum("made again with its points and records checked at each stage's merge" in x for x in said) == 1, said
             assert calls.count("make -s core") == 4, calls  # (once on the tip, then at each of the three merges)
             assert not any(x.startswith("The train:") for x in subjects(tip, main_tip))
+            # (c') (Stage 597) the same move, said as chem_tool says it: made with --approved on the train's tip and
+            # listed for the user by the train's branches; none left out
+            import approvals
+            run, hold, calls = fakes(beyond=lambda cwd: os.path.exists(os.path.join(cwd, "data", "b2.json")), kept=True)
+            tip, carried, left = make_train(entries, main_tip, d, run=run, hold=hold)
+            assert [e["branch"] for e, _ in carried] == ["stage-1", "stage-2", "stage-3"] and not left, (carried, left)
+            assert "chem_tool verify alum --record bench/verify --approved" in calls, calls
+            assert [e["who"] for _, _, e in approvals.pending()] == ["the train of stage-1, stage-2, stage-3"], \
+                approvals.pending()
+            approvals.done("all")
             # (LAND_POINTS_ONCE=0: at each merge, as before)
             run, hold, calls = fakes()
             make_train(entries, main_tip, d, per_entry=True, run=run, hold=hold,
@@ -4104,6 +4119,8 @@ def self_test_337():
 
 def main(argv):
     if argv[:1] == ["--self-test"]:
+        import tempfile  # (Stage 597) never the user's own list of approvals
+        os.environ["CHEM_APPROVALS"] = tempfile.mkdtemp(prefix="approvals.")
         return self_test()
     if argv[:1] == ["enqueue"] and len(argv) == 4:
         print(f"train: {argv[1]} queued, {enqueue(*argv[1:])} in the queue")
