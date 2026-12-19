@@ -2730,12 +2730,16 @@ std::string check_O49(const OpticsScene &before, const OpticsScene &now, int ste
 	return "";
 }
 
+#ifdef OPTICS_RATIO_SOURCE
 int optics_ratio_every() { return shader::RATIO_EVERY; }
+#else
+int optics_ratio_every() { return 16; } // (make pass-ab: a base's source without the lattice)
+#endif
 
 std::string check_O51(const OpticsFrames &frames) {
-	if (frames.most_streak() >= shader::RATIO_EVERY) {
+	if (frames.most_streak() >= optics_ratio_every()) {
 		char buffer[200];
-		std::snprintf(buffer, sizeof buffer, "O51: a pixel has taken its corners' ratios at %d of its changes on end (it is coloured from its beam at one in %d)", frames.most_streak(), shader::RATIO_EVERY);
+		std::snprintf(buffer, sizeof buffer, "O51: a pixel has taken its strips' ratios at %d of its changes on end (it is coloured from its beam at one in %d)", frames.most_streak(), optics_ratio_every());
 		return buffer;
 	}
 	return "";

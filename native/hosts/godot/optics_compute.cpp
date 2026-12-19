@@ -1028,6 +1028,7 @@ void pixel_main() {
 	// (Stage 590, GAME_SPEC §12.3 "A colour's change by a lattice of ratios") one between the lattice's strips takes the
 	// change they made, a frame later (ratio_decide), and is stepped as one whose content is as it was, nothing counted of
 	// it; or it waits as it is this frame, its strips coloured meanwhile. Else it is coloured as ever, on its tile's turn.
+#ifdef OPTICS_RATIO_SOURCE
 	if (OPTICS_RATIO != 0 && waits_for == 1) {
 		int ratio = ratio_decide(params.frame, at.x, at.y, s.key, q.key, s);
 		if (ratio == 1) {
@@ -1042,6 +1043,7 @@ void pixel_main() {
 			waits = true;
 		}
 	}
+#endif
 	if (OPTICS_COLOUR_TURNS != 0 && waits_for == 1) {
 		uint before = atomicAdd(ask_buffer.total[10 - params.parity], 1u);
 		colour_every = uint(OPTICS_FIRST_TURNS != 0 ? colour_stride_past(float(ask_buffer.total[11]), params.rays, float(before)) : colour_stride(float(ask_buffer.total[11]), params.rays));
@@ -1095,7 +1097,7 @@ void pixel_main() {
 		return;
 	}
 #endif
-#ifdef OPTICS_BEAM_PASS
+#if defined(OPTICS_BEAM_PASS) && defined(OPTICS_RATIO_SOURCE)
 	if (OPTICS_RATIO != 0) {
 		ratio_stepped(params.frame, at.x, at.y, ratio_was_key, s.key, ratio_was, s.prox); // (Stage 590: the lean pass's step, or the full pass's where it missed)
 	}

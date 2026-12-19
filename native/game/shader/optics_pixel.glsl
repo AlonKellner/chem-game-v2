@@ -10765,6 +10765,7 @@ bool colour_waits(Path q, vec4 key) {
 // The includer provides vec4 ratio_vec(int i), void ratio_put(int i, vec4 v) (two slots, by the frame's parity, of
 // RATIO_COLUMNS by 1080 places, two vec4 each) and float ratio_mark(int i), void ratio_mark_put(int i, float v) (a pixel's
 // of 1920 by 1080: the frame it waited for its strips, and its changes counted, below).
+#define OPTICS_RATIO_SOURCE 1 // (what an includer asks before its own use of what follows: make pass-ab builds a base's source without it)
 const int RATIO_PITCH = 16;
 const int RATIO_COLUMNS = 121;
 const float RATIO_SPREAD = 0.01;
@@ -10857,7 +10858,7 @@ PixelState ratio_took(PixelState s, vec3 r) {
 // whether a pixel off the strips is coloured as ever at this change: one of its changes in RATIO_EVERY (`count` of them so
 // far), its whole tile with it, a sixteenth of the tiles at each by where the tile lies
 bool ratio_own_turn(int x, int y, int count) {
-	int tile = (x / BATCH_TILE_X) % (RATIO_PITCH / BATCH_TILE_X) + (RATIO_PITCH / BATCH_TILE_X) * ((y / BATCH_TILE_Y) % 2);
+	int tile = (x / BATCH_TILE_X) % (RATIO_PITCH / BATCH_TILE_X) + (RATIO_PITCH / BATCH_TILE_X) * ((y / BATCH_TILE_Y) % (RATIO_EVERY * BATCH_TILE_X / RATIO_PITCH));
 	return (count + 7 * tile) % RATIO_EVERY == 0;
 }
 // What a pixel whose colours alone changed, its record holding (record_waits' 1), does with it at frame `frame`: 0, coloured

@@ -585,10 +585,12 @@ struct Frames final : OpticsFramesCore {
 		if (told_.size() != states_.size()) {
 			told_.assign(states_.size(), 0);
 		}
+#ifdef OPTICS_RATIO_SOURCE
 		if (f.ratio && marks_.empty()) {
 			ratios_.assign(static_cast<size_t>(2 * 2 * RATIO_COLUMNS * 1080) * 4, real(0.0));
 			marks_.assign(static_cast<size_t>(1920 * 1080), real(0.0));
 		}
+#endif
 		if (streak_.size() != states_.size()) {
 			streak_.assign(states_.size(), 0);
 		}
@@ -756,6 +758,7 @@ struct Frames final : OpticsFramesCore {
 							continue;
 						}
 					}
+#ifdef OPTICS_RATIO_SOURCE
 					ratio_counts = false;
 					if (f.ratio && waits_for == 1) {
 						// (Stage 590) as the GPU's lean pass: one between the lattice's corners takes the change they made a frame
@@ -770,7 +773,7 @@ struct Frames final : OpticsFramesCore {
 							streak_of[static_cast<size_t>(row)] = std::max(streak_of[static_cast<size_t>(row)], ++streak_[i]);
 							if (f.ratio_blind) {
 								// (O51's self-test) its changes counted so that its own turn never comes
-								const int tile = (x / BATCH_TILE_X) % (RATIO_PITCH / BATCH_TILE_X) + (RATIO_PITCH / BATCH_TILE_X) * ((y / BATCH_TILE_Y) % 2);
+								const int tile = (x / BATCH_TILE_X) % (RATIO_PITCH / BATCH_TILE_X) + (RATIO_PITCH / BATCH_TILE_X) * ((y / BATCH_TILE_Y) % (RATIO_EVERY * BATCH_TILE_X / RATIO_PITCH));
 								const int never = (RATIO_EVERY - (7 * tile) % RATIO_EVERY + 1) % RATIO_EVERY;
 								ratio_mark_put(y * 1920 + x, real(static_cast<double>(never)));
 							}
@@ -783,6 +786,7 @@ struct Frames final : OpticsFramesCore {
 							continue;
 						}
 					}
+#endif
 					if (waits_for == 1) {
 						// (Stage 534) how many came before it: the rows are stepped side by side, as the GPU's groups are, so as many
 						// as its row has had, a row (the same whatever thread steps which)
@@ -839,11 +843,15 @@ struct Frames final : OpticsFramesCore {
 						const PixelState was = st;
 						st = lean;
 						++lean_of[static_cast<size_t>(row)];
+#ifdef OPTICS_RATIO_SOURCE
 						if (f.ratio) {
 							ratio_stepped(f.number, x, y, was.key, st.key, was.prox, st.prox); // (Stage 590: as the GPU's lean pass)
 						}
+#endif
 					}
+#ifdef OPTICS_RATIO_SOURCE
 					ratio_counts = false;
+#endif
 				}
 				if (!stepped) {
 					if (f.fresh && f.splitting && by_rays && q.relay < 0) {
@@ -889,9 +897,11 @@ struct Frames final : OpticsFramesCore {
 					parts_apart = false;
 					parts_frames = false;
 					parts_blind = false;
+#ifdef OPTICS_RATIO_SOURCE
 					if (f.ratio && by_rays && q.relay < 0) {
-						ratio_stepped(f.number, x, y, was_full.key, st.key, was_full.prox, st.prox); // (Stage 590: as the GPU's full pass, a corner's change kept)
+						ratio_stepped(f.number, x, y, was_full.key, st.key, was_full.prox, st.prox); // (Stage 590: as the GPU's full pass, a strip's change kept)
 					}
+#endif
 					if (studying) {
 						OpticsPixelWork w;
 						w.x = x;

@@ -9,7 +9,10 @@ is on the M3 Pro, a mark's mean over 96 frames (TDD 449), on main after Stage 57
 | 590.1 | Where fizz's frame goes at 6x | Done (§1) |
 | 590.2 | The bubbles: what they cost, a cache by chord tried | Dropped (§2) |
 | 590.3 | Why every 16th frame is slow | Done (§3) |
-| 590.4 | A colour held to a looser step | (§4) |
+| 590.4 | A colour held to a looser step | Dropped (§4) |
+| 590.5 | A colour's change by a lattice of ratios: the ceiling | Done (§5) |
+| 590.6 | The lattice of single pixels, then of strips; O51 | Done (§6) |
+| 590.7 | A player's frames | (§7) |
 
 ## 1. Where fizz's frame goes at 6x
 
@@ -40,4 +43,50 @@ the same picture, Stage 496), so its content's tag moves and every pixel of it i
 
 ## 4. A colour held to a looser step
 
-(to come)
+`OPTICS_COLOUR_HELD` at a 100th (twice as loose): the flask coloured again one step in two (every 29 frames, not 16), but
+its frames read slower, 8.6 and 10.2 ms against 7.8 and 8.2 (an A/A against a main that had moved on meanwhile): a
+bigger step held restarts more histories when it comes. Dropped; the user chose the lattice of ratios (2026-12-19).
+
+## 5. The ceiling
+
+Off a lattice of one pixel in 16, a pixel whose colours alone changed took the new key and kept its colour, nothing
+read (`LAB_RATIO_PROBE`, scratch). The lean pass in the frames of a step at 6x: 12.4 to 16.6 ms on the mean, 33 at the
+worst, came to 5.2 to 5.8 and 8.3; over the mark, 5.0 to 7.1 ms a frame to 3.1 to 3.4. Worth building.
+
+## 6. The lattice
+
+**Single pixels.** One pixel in 16 (every fourth row and column) coloured from its beam keeps its change, each colour's new
+over its old; a pixel between waits a frame, then takes its four corners' changes, between them as it lies. On the CPU
+the estimates came out as the beams' to 0.08 on the eye metric (a mean of 0.0002). On the GPU the step's frame went from
+32 ms (408,000 changed, some 149,000 coloured by the turns' stride) to 46 ms for 51,000 coloured: a group of the GPU (2
+by 32 pixels) runs as long as its slowest, and a lattice of single pixels put one or two to colour in every group of the
+flask. Stage 495's lesson (turns by tile, not by pixel) again.
+
+**Strips.** The pixels coloured from their beams are whole tiles: a strip two pixels wide down the screen in every eighth
+column of tiles (`RATIO_PITCH` 16). A pixel between takes, along its row, the changes the strips either side kept
+(`ratio_between`), where they keep this change (the bodies' tag, the signatures before and after) and lie within a
+hundredth of each other in every colour (`RATIO_SPREAD`); else it is coloured from its beam. Each tile is also coloured
+from its beam at one of its changes in 16, a sixteenth of the tiles at each (`ratio_own_turn`), so a pixel never takes
+ratios at 16 changes on end (`O51`). The strips write a slot by the frame's parity and the pixels between read the other:
+no pixel reads what another writes in the same frame, on the GPU or in the CPU's threads. The pixel that takes the ratio
+is then stepped as one whose content is as it was (its batch if its turn): without that its history lost two frames of
+batches at each change, and three in a hundred of its pixels showed a point apart from the beams' frames.
+
+Held on the CPU (`test_ratio.cpp`, the CPU's frames stepping as the GPU's lean pass): a beaker of acid seen 2.4 times
+closer, 129 by 128 pixels side by side, its colours changed every fourth frame forty times. With no lattice 569,920
+pixels were coloured from their beams; with it 174,399, and 395,521 changes taken by ratios. The estimates the ratios gave
+lie within 0.17 on the eye metric of the beams' (a mean of 0.0002), none over 1; what the pixels show, a mean of 0.10 and
+176 pixels over 1 (1 %), a noisy pixel's history being another draw of its points. A tube 48 pixels wide (lab.json)
+took half its changes by ratios: its walls and outline are much of its cells.
+
+On the GPU (fizz held at 6x, each pass waited for, `LAB_RATIO=0` turn about): the step's frame of the lean pass 23 ms
+(408,000 changed over five frames: 23, 11, 13, 12, 8) against 19 ms for 77,000 coloured and 8 ms the frame after (the
+pixels between taking their ratios): the lean pass's work for a step 67 ms to 27. Over the mark, the lean pass 5.3 to 5.8
+ms a frame to 3.7 to 4.5. At the fit view every pass read slower with the lattice, frames with nothing changed as well,
+the same work counted (pixels listed, corrections, rectangles) and an A/A of the lattice against itself between the two:
+a lighter GPU clocked down (each pass waited for times the GPU at the clock it chose). Judged by a player's frames, §7.
+
+A lattice every 32 columns (a tile coloured from its beam at one change in 32) halves what a step colours, and on the CPU
+took fewer changes by ratios in the beaker at 2.4x (331,042 to 395,521: across 32 pixels the strips differ by more than
+a hundredth oftener). Not taken.
+
