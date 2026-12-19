@@ -129,6 +129,17 @@ main for the first time has no `tools/merge_tables.py` of its own yet. Such a br
 probe merge by main's attributes always (the train's tip's), so a branch from before a new driver merges by it too. ctest `merge_drivers` holds them in a scratch
 repository.
 
+## Sign-off: the inbox (Stage 599)
+
+(The user, 2026-12-19, `docs/TDD_599_INBOX.md`.) A stage's sign-off is asked of the inbox, not of the user in its
+session: `make ask SUMMARY='what it does, what moved' [LOOK='cd <worktree> && make run'] [QUESTION='...']
+[EVIDENCE='a.png,b.png']` (after `make play-ready` where a look is asked), then `make ask-wait` in the background.
+The inbox session judges every request on the user's behalf: it signs it off (`Stage N: signed off by the inbox, on
+the user's behalf (DATE; inbox request R)`, then `make land`), rejects it where the user plainly would (its why:
+fix, ask again), or brings it to the user, whose verdict ends the wait. It keeps every verdict and its notes on what
+the user cares about (`~/Library/Caches/chem-game-v2/inbox/`: `verdicts.jsonl`, `taste.md`). A question that is not a
+sign-off is still asked in the session.
+
 ## Landing
 
 (Stage 118; the user's goal: a land in well under 5 minutes, 5 minutes the bound.)

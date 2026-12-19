@@ -1086,6 +1086,8 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME flame_fields_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/flame_fields.py --self-test)
     # (Stage 283) tools/docs_only.py: documents alone need no commit gate
     add_test(NAME docs_only_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/docs_only.py --self-test)
+    # (Stage 599) tools/inbox.py: sign-off requests, their verdicts, the user's kept
+    add_test(NAME inbox_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/inbox.py --self-test)
     # (Stage 597) tools/approvals.py: readings recorded beyond their resolution, listed for the user (make approvals)
     add_test(NAME approvals_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/approvals.py --self-test)
     # (Stage 276) tools/train.py's pure parts: the queue's order, halving, a train's outcome

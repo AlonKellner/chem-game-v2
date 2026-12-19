@@ -102,6 +102,7 @@ make smooth-check ID=a,b        # (Stage 545) SM1: what changes at once on the b
 make carry-check                # (Stage 578) O50: a bottle carried by hand (data/plays/carried.json), each frame of its moves held to the truth on the pass's own frames (some 4 min; ctest carry_record, the long tier), against the record of how torn each mark stands (bench/carry/; make carry-record writes it, APPROVED=1 for a row worse); make carry-study SHOTS=dir: each mark's worst frame as a picture (CARRY=0: as before the stage)
 make carry-gpu                  # (Stage 578) the same measure of the GPU's own frames: the play in the game, each frame as the pass shows it read back and held to the truth (LAB_TEAR; a window, time-limited, some 3 min), against bench/carry/<play>_gpu.json (make carry-gpu-record writes it; CARRY=0: without the carry)
 make shares-record ID=a,b       # (Stage 332) each reason's share measured on the runners and merged into data/shares.json (none named: every experiment); ctest shares_drift holds it to the golden records: a record moved past a tenth of its gap wants it again
+make ask SUMMARY='...'          # (Stage 599) a stage's sign-off asked of the inbox (LOOK=, QUESTION=, EVIDENCE=); make ask-wait in the background: its verdict; make inbox: the inbox session's
 make approvals                  # (Stage 597) the readings recorded beyond their resolution, the stages gone on, for the user to look at (DONE=1,2 or DONE=all: taken)
 make records                    # (Stage 416) a behaviour stage's records in one chain: verify-record (APPROVED=1 as its), pace-parts, times-record, then shares-pending (a record moved past its shares: named in bench/verify/shares_pending.txt, measured on main after the land, written in by the next train) and shares-smoke (once over on the runners; SMOKE=0 not)
 ```
@@ -131,16 +132,22 @@ make records                    # (Stage 416) a behaviour stage's records in one
    (DATE, Stage N; ...)` (not GAME_SPEC's Version line: landing sets both), its lines in `docs/ARCHITECTURE.md`;
    the commit gate closes the stage (Stage 119: the full run is main's verification's, after the land;
    `make gates` only when the stage wants the long tier or the sanitizers before it lands)
-6. The user tests interactively (or reviews the headless report) and gives pass/fail feedback. Before asking, start
-   `make play-ready` in the background and ask once it is done: the user never waits on a build. At the sign-off,
+6. The sign-off is asked of the inbox (Stage 599, the user, 2026-12-19), not of the user in the session: `make ask
+   SUMMARY='...'` (what the stage does, what moved, what to look at: `LOOK='cd <worktree> && make run'`, `QUESTION=`,
+   `EVIDENCE=` pictures), then `make ask-wait` in the background. The inbox session signs it off on the user's behalf,
+   rejects it (its why: fix and ask again), or brings it to the user, who tests interactively (or reviews the headless
+   report). Where a look is asked, start `make play-ready` in the background first: the user never waits on a build.
+   A question that is not a sign-off is still asked of the user in the session. At the sign-off,
    `make land` (in the background) queues the stage: the train's CI full gate is its one full gate (Stage 306; `make
    pre-land` is optional). Trust it and go on: a train's failure is fixed on the branch and queued again, no new
    sign-off; a failure found on main after a land is fixed forward by a new stage, never by a revert
 7. Failing interactive tests become automated tests; fix and re-run until all pass
 
-**No stage is complete without the user's sign-off.**
+**No stage is complete without its sign-off: the user's, or the inbox's on the user's behalf (`make ask-wait` says
+which).**
 
-Commits: `Stage N: <behaviour sentence>` on a branch; the sign-off a commit `Stage N: signed off by the user ...`;
+Commits: `Stage N: <behaviour sentence>` on a branch; the sign-off a commit `Stage N: signed off by the user ...` (or `by
+the inbox, on the user's behalf (DATE; inbox request R)`);
 then `make land` (docs/WORKFLOW.md, "Landing") merges it to `main` as `Merge Stage N: <summary> (GAME_SPEC x.y.z)`.
 A land passes the fast tier; main's full verification runs after, once merges stop for half an hour and the machine is quiet
 (`tools/verify_main.py`). **When make prints `!! main's verification failed`, fix it on a branch and land the fix.**
