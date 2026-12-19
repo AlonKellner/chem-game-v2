@@ -1,0 +1,40 @@
+{
+ "branch": "stage-595",
+ "build": [
+  "chem_flamegen"
+ ],
+ "command": "g=$(ls native/build*/chem_flamegen | head -1); \"$g\" --column \"{item}\" --data data/flame.json --cache \"$OUT\" --root .",
+ "items": [
+  "meker:0x1.3333333333333p-1",
+  "meker:0x1.3333333333333p-2",
+  "meker:0x1.3333333333333p-3",
+  "meker:0x1.8p-1",
+  "meker:0x1.999999999999ap-5",
+  "meker:0x1.ccccccccccccdp-1",
+  "meker:0x1.ccccccccccccdp-2",
+  "meker:0x1p+0",
+  "meker_less:0x1.3333333333333p-1",
+  "meker_less:0x1.3333333333333p-2",
+  "meker_less:0x1.3333333333333p-3",
+  "meker_less:0x1.8p-1",
+  "meker_less:0x1.ccccccccccccdp-1",
+  "meker_less:0x1.ccccccccccccdp-2",
+  "meker_less:0x1p+0",
+  "meker_more:0x1.3333333333333p-1",
+  "meker_more:0x1.3333333333333p-2",
+  "meker_more:0x1.3333333333333p-3",
+  "meker_more:0x1.8p-1",
+  "meker_more:0x1.999999999999ap-5",
+  "meker_more:0x1.ccccccccccccdp-1",
+  "meker_more:0x1.ccccccccccccdp-2"
+ ],
+ "kind": "cmd",
+ "made": 1797714361,
+ "os_split": {
+  "linux": null
+ },
+ "shards": 22,
+ "version": 1,
+ "what": "g=$(ls native/build*/chem_flamegen | head -1); \"$g\" --column \"{item}\" --data data/flame.json --cache \"$OUT\" --root .",
+ "worktree": "stage-595"
+}
