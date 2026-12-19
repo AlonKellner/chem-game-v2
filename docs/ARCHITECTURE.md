@@ -686,9 +686,11 @@ paragraph: a line break inside one reads as a space.
   its housekeeping out meanwhile; a play waits). `lab.hpp`: `Lab::command` with `after_step`. A frame of no steps
   (`replay_cut` 0) owes none. Tests: `test_threaded.cpp`, `test_screen_replay.cpp`.
 - (Stage 586, `docs/TDD_586_FRAME_NOT_WAITED.md`) `ui.hpp`: `Ui::set_unwaited`, `frames_kept` (threaded, a frame that finds the
-  last batch still running, nothing on the screen moving by itself, keeps its time for the next and waits for none).
-  `ui_impl.hpp`: `unwaited`, `kept_s`, `kept_frames`, `KEPT_MOST_S`, `batch_done`, `at_rest`. `chem_api.h`:
-  `cg_ui_set_unwaited`, `cg_ui_frames_kept`; `hosts/godot`: asked (`LAB_UNWAITED=0`: off). Tests: `test_threaded.cpp`.
+  last batch still running, nothing on the screen moving by itself, gives it its time and waits for none), `steps_running`.
+  `ui_impl.hpp`: `unwaited`, `kept_s`, `kept_frames`, `KEPT_MOST_S`, `more_ticks`, `more_frames` (what kept frames gave the
+  batch: the thread reads them as it goes), `keep_frame`, `batch_done`, `at_rest`. `chem_api.h`: `cg_ui_set_unwaited`,
+  `cg_ui_frames_kept`, `cg_ui_steps_running`; `hosts/godot`: asked (`LAB_UNWAITED=0`: off), its files kept once the steps
+  have ended (`KEPT_LATE_USEC`). Tests: `test_threaded.cpp`.
 - (Stage 512, `docs/TDD_512_NOTHING_WAITS.md`) `ui_side.cpp`: `side_screen`, which the host asks every frame, waits for
   no step. `ui.cpp`: `step_batch` makes the labs' views after its steps (`Batch::taken`, `view_ms` counted in the
   thread's most), `ui_notebook.cpp`'s `refresh_face` takes them by their stamps; `Ui::views_made` (what the screen's

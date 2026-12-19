@@ -544,6 +544,10 @@ int64_t cg_ui_frames_kept(cg_ui *ui) {
 	return ui != nullptr ? ui->ui->frames_kept() : 0;
 }
 
+int32_t cg_ui_steps_running(cg_ui *ui) {
+	return ui != nullptr && ui->ui->steps_running() ? 1 : 0;
+}
+
 int64_t cg_ui_waits(cg_ui *ui) {
 	return ui != nullptr ? ui->ui->waits() : 0;
 }

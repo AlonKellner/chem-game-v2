@@ -640,10 +640,15 @@ struct Ui::Impl {
 	int64_t views_made = 0; // the lab's views the screen's thread made itself (Ui::views_made)
 	int64_t waits = 0; // collections that found a batch with the stepping thread (Ui::waits)
 	// (Stage 586, GAME_SPEC §13.1 "A frame that finds the steps still running") A frame that finds the last batch still
-	// with the thread, where nothing on the screen moves by itself, keeps its time for the next and waits for none:
-	// that frame is one of both, as a host's slower frame would be (the same steps: D1). Asked by a host (Ui::set_unwaited).
+	// with the thread, where nothing on the screen moves by itself, gives that batch its time and waits for none: the
+	// batch's frame is one of both, as a host's slower frame would be (the same steps: D1). Asked by a host (Ui::set_unwaited).
 	bool unwaited = false;
-	double kept_s = 0.0; // the frames' time kept so (seconds)
+	double kept_s = 0.0; // the frames' time kept so, since the batch in flight was launched (seconds)
+	// what the frames that kept their time gave the batch in flight: their ticks, and a frame's share of the thread each
+	// (the thread goes straight on: waiting for the next frame to launch another, isopycnic's lab ran 27 % slower)
+	std::atomic<int64_t> more_ticks{ 0 };
+	std::atomic<int> more_frames{ 0 };
+	void keep_frame(double seconds); // a frame's time given to the batch in flight
 	int64_t kept_frames = 0; // how many frames kept theirs (Ui::frames_kept)
 	static constexpr double KEPT_MOST_S = 0.25; // past it a frame waits: the lab's clock behind the screen's by no more
 	bool batch_done(); // (the screen's thread's) whether the batch in flight has ended: asked, not waited for

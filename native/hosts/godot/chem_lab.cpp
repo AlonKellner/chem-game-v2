@@ -907,8 +907,12 @@ void ChemLab::_process(double delta) {
 		// (Stage 164) What asks the screen of its lab comes before the frame: from cg_ui_frame until the next of these
 		// the frame's steps are on their own thread, and the scene and the draw list are made while they run (the
 		// first of these waits for them: counted with the screen's time)
-		// (Stage 527) while a command runs beside the frames there is nothing new to hand over: these wait for its end
-		if (cg_ui_command_running(ui_) == 0) {
+		// (Stage 527) while a command runs beside the frames there is nothing new to hand over: these wait for its end.
+		// (Stage 586) And while the last frame's steps still run: the first of these would wait for them (isopycnic's
+		// step outlasts a frame, and every other frame waited some 10 ms here), and none of it is wanted at once; a
+		// quarter second late at most
+		if (cg_ui_command_running(ui_) == 0 && (cg_ui_steps_running(ui_) == 0 || now - kept_usec_ >= KEPT_LATE_USEC)) {
+			kept_usec_ = now;
 			keep_progress();
 			keep_pictures();
 			keep_export();
