@@ -12,6 +12,7 @@
 
 namespace chem {
 class SpeciesTable;
+struct SpeciesId;
 }
 namespace lab::glass {
 struct Vessel;
@@ -128,7 +129,7 @@ Holds holds(const Bunsen &b, const Stream &s);
 // methane's heat burnt to carbon dioxide and steam, J/mol (the table's)
 double methane_j_mol(const chem::SpeciesTable &table);
 // (Stage 565) any fuel's of carbon, hydrogen and oxygen, the same way
-double burnt_j_mol(const chem::SpeciesTable &table, chem::SpeciesId fuel);
+double burnt_j_mol(const chem::SpeciesTable &table, const chem::SpeciesId &fuel);
 // its burnt gas: what it releases and the share of it radiated; the heat it carries a kelvin (its gas's heat over its
 // adiabatic rise), W/K; its temperature, what it radiates gone; its speed and its breadth where it meets what stands over
 // it, m/s and m (its mixture's speed at the bore, kept as it burns, and buoyancy's over the gap; its breadth by what it is)

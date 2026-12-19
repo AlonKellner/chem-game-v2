@@ -483,7 +483,7 @@ double methane_j_mol(const chem::SpeciesTable &t) {
 	return -(t.species(chem::builtin::carbon_dioxide).hf + 2.0 * t.species(chem::builtin::steam).hf - t.species(chem::builtin::methane).hf - 2.0 * t.species(chem::builtin::oxygen).hf);
 }
 
-double burnt_j_mol(const chem::SpeciesTable &t, chem::SpeciesId fuel) {
+double burnt_j_mol(const chem::SpeciesTable &t, const chem::SpeciesId &fuel) {
 	if (fuel == chem::builtin::methane) {
 		return methane_j_mol(t); // (to its last bit)
 	}

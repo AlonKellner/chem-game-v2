@@ -479,7 +479,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				} else {
 					// (Stage 565) a cartridge: a rigid can of its fuel's liquid and its vapour over it, at the pressure the
 					// liquid's vapour has at the room's temperature (its first steps make it so), its heat to the room's air
-					const SpeciesId vapour = table.find(make.fuel), liquid = vapour.index >= 0 ? table.liquid_of(vapour) : SpeciesId{};
+					const SpeciesId gas = table.find(make.fuel), liquid = gas.index >= 0 ? table.liquid_of(gas) : SpeciesId{};
 					if (liquid.index < 0) {
 						why = "item \"" + item.id + "\": a cartridge's fuel " + make.fuel + " has no liquid in the species table";
 						return nullptr;
@@ -492,7 +492,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 					}
 					item.gas.main = b.add_rigid_cell(item.id + ".main", make.can_volume);
 					b.set_amount(item.gas.main, liquid, amount(fuel_mol));
-					b.set_amount(item.gas.main, vapour, amount((make.rated_pa + room_pa) * (make.can_volume - fuel_m3) / (GAS_CONSTANT * room_kelvin)));
+					b.set_amount(item.gas.main, gas, amount((make.rated_pa + room_pa) * (make.can_volume - fuel_m3) / (GAS_CONSTANT * room_kelvin)));
 					b.add_edge(item.gas.main, impl->air, PHASES_NONE, make.can_w_k);
 				}
 				b.set_temperature(item.gas.main, room_kelvin);

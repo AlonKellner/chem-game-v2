@@ -162,3 +162,4 @@ TEST_CASE("cartridge: in a room at 0 C its butane barely boils over the room's p
 	CHECK(cold < 0.35 * rated);
 	CHECK(warm > 1.1 * rated);
 }
+

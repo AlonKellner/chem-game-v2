@@ -1244,11 +1244,11 @@ auto Lab::Impl::cloud_into(const Item &x, ItemView &v) const -> void {
 			const double mol_s = j_mol > 0.0 ? heat.released_w / j_mol : 0.0;
 			double carbon = 1.0, hydrogen = 4.0, oxygen = 0.0;
 			if (fuel != chem::builtin::methane) {
-				for (int e = 0; e < t.element_count(); ++e) {
-					const double n = static_cast<double>(t.species(fuel).atoms[static_cast<size_t>(e)]);
-					carbon = t.element(e).symbol == "C" ? n : carbon;
-					hydrogen = t.element(e).symbol == "H" ? n : hydrogen;
-					oxygen = t.element(e).symbol == "O" ? n : oxygen;
+				for (int el = 0; el < t.element_count(); ++el) {
+					const double n = static_cast<double>(t.species(fuel).atoms[static_cast<size_t>(el)]);
+					carbon = t.element(el).symbol == "C" ? n : carbon;
+					hydrogen = t.element(el).symbol == "H" ? n : hydrogen;
+					oxygen = t.element(el).symbol == "O" ? n : oxygen;
 				}
 			}
 			src.heater_w += heat.plume_w;
