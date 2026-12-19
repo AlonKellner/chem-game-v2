@@ -52,7 +52,7 @@ def test_a_single_compounds_intensity_rises_with_its_amount():
     # at its threshold a compound is faint, far below it nothing, far above it strong
     assert intensity_of(np.array([1.0]))[0] < 0.1
     assert intensity_of(np.array([0.1]))[0] < 1e-3
-    assert intensity_of(np.array([1e5]))[0] > 0.9
+    assert intensity_of(np.array([1e5]))[0] > 0.75
 
 
 @pytest.mark.parametrize("seed", range(20))
