@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.594.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.594.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -121,7 +121,11 @@ solution, then recover pure water and grow copper sulfate crystals.
     hundredth of its cell at least, as a liquid's trace is, but the grains a surface law grows on or wears away: alum's
     trihydrate, made from nothing as the crucible warmed, grew by the driver's own share a step and held it there),
     and its nuclei a second alike, by how many the step's were of the particles
-    there. What is condensed in such a cell is then read by no rate: it may change by a tenth, not a fiftieth
+    there (Stage 585, `docs/TDD_585_NUCLEI_BY_THE_TRAPEZOID.md`: the nuclei a step bears are its rate as it began
+    over the step and, as the step ends, half the rate's change more, the trapezoid an extent already had; so their
+    rate's change a step is held to what the trapezoid misjudges, a twelfth of its square to half of 2 %, a third of
+    itself: ammine's copper oxide took 332 steps of its ten seconds at 100x and takes 177, no farther from short
+    steps). What is condensed in such a cell is then read by no rate: it may change by a tenth, not a fiftieth
     (its heat, its volumes and its mouth still read it), and the gases its measured reactions make or take are
     read by those drivers, so they keep the fraction or the whole as a vessel's other gases do. A cell where a
     rated reaction was held short of what its rate asked (at its affinity's end, by what the cell held) took an
@@ -7581,7 +7585,9 @@ says. The player may silence any level.
     ten-millionth of a mole a reading, or none.
     - Its start's level and text are the reaction's own, from `data/reactions.json` (`notice`):
       an event for the malachite breaking down, a warning for the crystals losing their water.
-    - Its stop is a detail.
+    - Its stop is a detail, said after two readings of none (Stage 514: a reading a command's end cut short moves
+      next to nothing), and not while it pays back what a long step took too much (Stage 585: its carry below
+      nought, the reading taking nothing however it goes on).
     - Reactions of the equilibrium law (evaporation) are not noticed.
   - **A solid, liquid or dissolved species appearing in an item** (at least a milligram), or used
     up there (under a tenth of one): an event. Not when a hand moved it: an item poured or tipped
