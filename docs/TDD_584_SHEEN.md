@@ -9,7 +9,7 @@ mirror, its lustre. GAME_SPEC §12.3 "A crystal's face is a mirror"; §11 "A vap
 | 584.1 | Where the faces' index comes from; what light a face sends | The user's choices, 2026-12-19 (§1) |
 | 584.2 | Each needle a face, turned with its vessel | Built (§2) |
 | 584.3 | A face's mirror, walked: the pass and the truth | Built (§3) |
-| 584.4 | Tests: the faces, a face's share, the truth's rays | In progress (§4) |
+| 584.4 | Tests: the faces, a face's share, the truth's rays | Built (§4) |
 | 584.5 | The user's look: k by their eye | — |
 
 ## 1. The user's choices (2026-12-19)
@@ -43,6 +43,14 @@ vessel in `place_print`) and the print's block (a stroke's second vec4: half, th
   mirror is walked a ray: a face takes the walk where its share passes the mirror's met before it (the first clear
   surface, a vessel's glass in front of the crystals), whose share then shows the wall's light at the pixel (the limit
   Stage 465 draws a branch with). A face whose share does not pass it has none.
+- **Kept in its pixel's beam.** A beam keeps a mirror only for the two bodies it records (those that bent its rays), so a
+  face's slot is met as kind `FACE_MET` (0.25: a flat thing to every test of a kind) and the first such slot's share and
+  light at each node are kept apart (`Beam::fshare`, `flit`; a kept beam two vec4s longer, `KEPT_GEOMETRY` 51,
+  `KEPT_VECS` 69, `CG_OPTICS_KEPT_VECS`), read where that layer is (its share up to what the crystal covers). A ray's
+  own shading (`slot_does`) passes a flat thing's mirror as a bent one's. Found by the test: before both, the pass showed
+  the bare diffuse while the truth showed the glint.
+- **A print over no vessel** would show no glint: a pixel is traced only where something bends its view (`beamed`), and
+  a flat pixel walks no ray. A print is always on a vessel's glass (its graduations, a deposit), which does.
 - **What is not turned away** is the crystal's diffuse colour as before (body_does: a print passes all, so its mirror
   adds to what it shows).
 - **The truth** (`exact_ray`) walks every face's mirror and the first clear surface's both; the beam's own truth
@@ -51,8 +59,11 @@ vessel in `place_print`) and the print's block (a stroke's second vec4: half, th
 ## 4. Tests
 
 - `test_things.cpp`: a deposit's faces (unit, toward the eye, within the tilt of the glass's normal; the same face as
-  the coat grows); a face met straight on shows the diffuse colour plus its Fresnel share of what its mirror sees; the
-  coat of crystals against the truth's rays, now with its faces.
+  the coat grows); the coat of crystals against the truth's rays, now with its faces.
+- `test_reflection.cpp`: one crystal across a beaker of water in the game's room, its face met straight on and turned
+  0.3 rad: at 450, 550 and 650 nm it shows 0.146 over its diffuse (0.2 of the front face's 0.73), the truth's ray's to
+  1e-4; the pass's walk the truth's ray by ray (O9); its pixels settled against 64 of the truth's rays, the worst 0.55
+  on the eye metric.
 
 ## 5. Open
 
