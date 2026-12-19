@@ -51,6 +51,9 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 
+if os.path.dirname(os.path.abspath(__file__)) not in sys.path:  # (Stage 597: approvals; -I leaves the tools out)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -523,7 +526,7 @@ def pre_once(args):
         mark = os.path.join(out("rev-parse", "--path-format=absolute", "--git-dir", cwd=scratch), "golden_rerecord")
         if os.path.exists(mark) and os.path.getsize(mark) > 0:
             goldens = open(mark).read().split()
-            moved = rerecord(scratch, tip, approved=args.approved)
+            moved = rerecord(scratch, tip, approved=args.approved, who=b)
             if build_failed(moved):  # (Stage 337) the merged build's failure, not a reading's: no approval asked
                 save_state(b, {**load_state(b), "result": "build", "moved": moved[:5], "ended": int(time.time())})
                 print(f"land pre: {moved[0][:600]}\n   fix the build on the branch, main merged, then make pre-land again")
@@ -699,7 +702,10 @@ def build_failed(moved):
     return bool(moved) and moved[0].startswith(BUILD_FAILED)
 
 
-def rerecord(scratch, branch_tip, approved=False, main_rev=None):
+NO_SIDES = "no results of both sides to hold it to (or of other lengths)"
+
+
+def rerecord(scratch, branch_tip, approved=False, main_rev=None, who=None):
     """The sessions played on the merged build (unchecked: its state is the same, D1; the gates' demo_record checks
     every step), their records re-made, and each measured result held to main's and the branch's (their
     bench/sessions/<name>.results.txt; (Stage 277) MAIN_REV: a train's tip for main): [] when every line is one side's (or the user approved), else what moved.
@@ -736,12 +742,23 @@ def rerecord(scratch, branch_tip, approved=False, main_rev=None):
             text = git("show", f"{rev}:bench/sessions/{name}.results.txt", cwd=scratch, check=False)
             sides.append(text.stdout.splitlines() if text.returncode == 0 else None)
         if None in sides or any(len(side) != len(merged) for side in sides):
-            moved.append(f"{name}: no results of both sides to hold it to (or of other lengths)")
+            moved.append(f"{name}: {NO_SIDES}")
             continue
         for i, line in enumerate(merged):
             if line != sides[0][i] and line != sides[1][i]:
                 moved.append(f"{name}: {line.strip()}   (main: {sides[0][i].strip()}; branch: {sides[1][i].strip()})")
-    return [] if approved else moved
+    return [] if approved else sessions_later(moved, who, scratch)
+
+
+def sessions_later(moved, who=None, cwd=None):
+    """(Stage 597) The sessions' readings that moved (MOVED, rerecord's: recorded already) listed for the user, and []:
+    the stage goes on. As they are where a session has nothing to hold it to (still the branch's to answer), or with
+    APPROVE_LATER=0."""
+    import approvals
+    if approvals.LATER and moved and not any(NO_SIDES in m for m in moved):
+        approvals.listed("sessions made again on the merged build", moved, who=who, cwd=cwd)
+        return []
+    return moved
 
 
 # (Stage 310) an experiment played in parts (bench/verify/parts.json) starts each part from a point, a lab saved on
@@ -799,7 +816,7 @@ def records_run(argv, cwd):
     return r.returncode, (r.stdout + r.stderr).strip()
 
 
-def points_checked(scratch, doubt, run=None, hold=None, build=True):
+def points_checked(scratch, doubt, run=None, hold=None, build=True, who=None):
     """(Stage 310; Stage 367 its own, for the train's tip) The parted experiments DOUBT checked by their parts on
     SCRATCH's build (made first: BUILD); where one does not hold, its golden record and points made again (held to the
     record within its readings' resolutions, never approved here) and its pace parts (tools/check_pace.py
@@ -818,7 +835,8 @@ def points_checked(scratch, doubt, run=None, hold=None, build=True):
     if not stale:
         return [], []
     code, said = run([tool, "verify", *stale, "--record", "bench/verify"], scratch)
-    if code != 0:
+    if code != 0 and not later(scratch, ", ".join(stale), said,
+                               lambda: run([tool, "verify", *stale, "--record", "bench/verify", "--approved"], scratch), who):
         return stale, [f"{', '.join(stale)}: the golden record moved beyond its readings' resolution on the merged "
                        f"build: {said[-300:]}"]
     code, said = run([sys.executable, "-I", "tools/check_pace.py", "--make-parts", tool, *stale], scratch)
@@ -991,7 +1009,7 @@ def records_remade(scratch, branch, ids, run=None, commit=True, sides=(), build=
         timed = beside.submit(run, [tool, "verify", *ids, "--times", "data/times.json"], scratch)
         surveyed = beside.submit(run, [sys.executable, "-I", "tools/pace_survey.py", "--out", survey, *paced],
                                  scratch) if paced else None
-        moved = recorded_held(scratch, ids, run, tool, sides)
+        moved = recorded_held(scratch, ids, run, tool, sides, who=branch)
         timed, surveyed = timed.result(), surveyed.result() if surveyed else (0, "")
     if moved:
         return ids, moved
@@ -1018,11 +1036,27 @@ def records_remade(scratch, branch, ids, run=None, commit=True, sides=(), build=
     return ids, []
 
 
-def recorded_held(scratch, ids, run, tool, sides):
+def later(scratch, what_of, said, record_approved, who=None):
+    """(Stage 597) A record refused for readings beyond their resolution (SAID: chem_tool verify --record's output)
+    made with --approved (RECORD_APPROVED() -> (code, output)) and its moved readings listed for the user: whether it
+    was. Not where APPROVE_LATER=0, nor a run that failed for another reason (no record kept for a move)."""
+    import approvals
+    lines = approvals.moved_of(said)
+    if not approvals.LATER or not lines:
+        return False
+    code, again = record_approved()
+    if code not in (0, 3):
+        return False
+    approvals.listed(f"golden records ({what_of}) made again on the merged build", lines, who=who, cwd=scratch)
+    return True
+
+
+def recorded_held(scratch, ids, run, tool, sides, who=None):
     """(Stage 359; Stage 461 its own) IDS' golden records made again on SCRATCH's build, each held to the kept one
-    within its readings' resolutions, else to each of SIDES' in turn: [] or what moved beyond."""
-    def record(these):
-        return run([tool, "verify", *these, "--record", "bench/verify"], scratch)
+    within its readings' resolutions, else to each of SIDES' in turn: [] or what moved beyond. (Stage 597) One that
+    moved beyond them all is recorded and listed for the user (tools/approvals.py, by WHO), not waited for."""
+    def record(these, approved=False):
+        return run([tool, "verify", *these, "--record", "bench/verify"] + (["--approved"] if approved else []), scratch)
     code, said = record(ids)
     if code != 0:  # each alone, held to the kept record, then to each side's (2026-12-09's replay of 340's merge:
         moved = []  # copper_cycle's answers main's, its kept record the branch's)
@@ -1042,8 +1076,9 @@ def recorded_held(scratch, ids, run, tool, sides):
                 if code == 0:
                     break
             else:
-                moved.append(f"{i}: the golden record moved beyond its readings' resolution of both sides' on the "
-                             f"merged build (or a run failed): {said[-300:]}")
+                if not later(scratch, i, said, lambda: record([i], approved=True), who):
+                    moved.append(f"{i}: the golden record moved beyond its readings' resolution of both sides' on the "
+                                 f"merged build (or a run failed): {said[-300:]}")
         return moved
     return []
 
@@ -1487,7 +1522,51 @@ def self_test_503():
         assert records_held(d, ["alum"], main, [chosen, still], check=lambda *a: [0]) == ["alum"]
 
 
+def self_test_597(d, head, g):
+    """(Stage 597) A record that moved beyond its readings' resolution on every side is made (--approved) and listed
+    for the user, the stage going on; a run that failed is not; APPROVE_LATER=0 as before. The sessions' likewise."""
+    import approvals
+    import tempfile
+    kept = ("MOVED      ksp: its Ksp 1.9e-10 (kept 1.7e-10, resolution 0.1e-10)\n"
+            "           (kept: --approved, only after the user approved the change)\n")
+    calls = []
+
+    def moves(argv, cwd):
+        if argv[1:2] != ["verify"] or "--record" not in argv:
+            return 0, ""
+        calls.append("--approved" in argv)
+        return (0, "") if "--approved" in argv else (1, kept)
+
+    with tempfile.TemporaryDirectory() as lists:
+        os.environ["CHEM_APPROVALS"] = lists
+        try:
+            g("reset", "-q", "--hard", head)
+            got = records_remade(d, "stage-7", ["ksp"], moves)
+            assert got == (["ksp"], []) and calls[-1] is True, (got, calls)
+            listed = approvals.pending()
+            assert [(e["who"], e["lines"][0][:14]) for _, _, e in listed] == [("stage-7", "MOVED      ksp")], listed
+            g("reset", "-q", "--hard", head)
+            got = records_remade(d, "stage-7", ["ksp"], lambda argv, cwd: (1, "a run failed") if argv[1:2] == ["verify"]
+                                 else (0, ""))
+            assert "beyond its readings' resolution" in got[1][0], got  # (no record kept for a move: the branch's)
+            approvals.LATER = False
+            g("reset", "-q", "--hard", head)
+            got = records_remade(d, "stage-7", ["ksp"], moves)
+            assert "beyond its readings' resolution" in got[1][0], got
+            assert sessions_later(["demo: its mass 1.2 g (main: 1.0 g; branch: 1.0 g)"], "stage-7", d) != []
+            approvals.LATER = True
+            assert sessions_later(["demo: its mass 1.2 g (main: 1.0 g; branch: 1.0 g)"], "stage-7", d) == []
+            assert sessions_later([f"demo: {NO_SIDES}"], "stage-7", d) != []  # (nothing to hold it to)
+            assert len(approvals.pending()) == 2
+        finally:
+            approvals.LATER = True
+            os.environ["CHEM_APPROVALS"] = tempfile.mkdtemp(prefix="approvals.")
+            g("reset", "-q", "--hard", head)
+
+
 def self_test(args):
+    import tempfile  # (Stage 597) never the user's own list of approvals
+    os.environ["CHEM_APPROVALS"] = tempfile.mkdtemp(prefix="approvals.")
     self_test_503()
     """refresh_plan's choices."""
     # (Stage 417) land-check's probe sends every merge driver's mark to a scratch file, never the worktree's
@@ -1750,6 +1829,7 @@ def self_test(args):
         got = records_remade(d, "stage-7", ["ksp"], run3, sides=(head, head, mside, mside))
         assert got == (["ksp"], []) and tries == ["ksp:mine", "ksp:mine", "ksp:main's"], (got, tries)
         assert marked_records("data/pace.json ksp\nbench/verify/ksp.jsonl ksp\ndata/times.json alum\n") == ["ksp", "alum"]
+        self_test_597(d, head, g)
     print("land: self-test ok")
     return 0
 

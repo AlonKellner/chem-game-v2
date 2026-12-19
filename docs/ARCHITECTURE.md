@@ -608,6 +608,13 @@ paragraph: a line break inside one reads as a space.
   `OPTICS_KEEP_HOOK`: a step's later "held" leaves its first read's reason. `hosts/headless/retrace.cpp` names every
   row of a set (a static_assert on their count).
 - (Stage 521, `docs/TDD_521_LIFTS_IN_TURNS.md`) `governor.hpp`: `LiftTurns` (how much of the screen has taken a lift up, its pace by the frames), `Detail::settling` (a lift judged once settled, a level kept on the mean of 48 frames, level 0 for a closer view), `Governor::lift` and `answered`, `check_lifts` (O40 (e)).
+- (Stage 580, `docs/TDD_580_BUDGET_AND_DETAIL.md`) `governor.hpp`: `Governor::Rules::by_refresh`, `by_mean`, `rests`,
+  `remembers` (a late frame the ones beside it make up is no miss; a cut judged by the frames it leaves missed; an unspent
+  budget rests at `RESTING`; a failed raise remembered, `NEAR_FAILED`, `FAILED_WAIT_MOST`), `LOST_FRAMES` and `LOST` (a
+  second's lost refreshes cut by `LEAK_CUT`); `paced` and `check_paced` (O34 (h): a display that hands out refreshes);
+  `Detail::frame`'s `working` and `Detail::Rules::by_hand` (no lift while a person works, a miss then to level 0).
+  `ui.hpp`: `Ui::working` (a hand at work or the view moving, as the last frame left it). `chem_api.cpp`'s
+  `cg_ui_frame_detail` gives it. Tests: `test_governor.cpp`, `test_detail.cpp`.
 - (Stage 484, `docs/TDD_484_LIMITS_BY_THE_FRAME.md`) `governor.hpp`: `RayLimits` (the five limits on a ray: as made, Stage
   465's) and `Detail` (the level they are lifted to, held to the frame: `limits(level)`, `frame(frame_ms, cpu_ms, whole,
   load)`: the next frame's level, a lift through every step not known to fail under the load, tried after frames kept
@@ -753,6 +760,7 @@ paragraph: a line break inside one reads as a space.
 - (Stage 583, `docs/TDD_583_IN_FRONT_OF_ANOTHER.md`, GAME_SPEC §12.3 "What moves is shown where it is": over another) `tear.hpp`: what a move changed over another body counted apart (`TearFrame::over*`, the marks' "over another body" line, the record's `over_*`), the frames twelve and more after a move as the pass at rest (`TearMarks::REST`, `rest_*`). `optics_scene.hpp`: `OpticsFrames::urgent`, `urgent_kept`, `urgent_waiting`; `check_O42`'s `urgent_before`. `optics_pixel.glsl`: `carried_over_another`, `urgent_stride`, `CARRIED_APART`, `seen_apart`, `seen_plain` (a carried pixel whose picture changed, over another body, in turns of its own), `interleaved_turn` (those turns pixel by pixel on a lattice); `TearFrame::jumps`, `over_jumps` (what changed in a frame by visibly more than its truth did; the record's `jump_*`); the CPU's frames' `fill` and `OpticsFrames::urgent_turns`.
   `optics_scene.hpp`: `CARRY_BASE`, `CARRY_MOST` (the table's carries), `OpticsScene::carry_count`, `carry_from`, `carry_box`; `OpticsFrames::carry`, `carried`, `left`, `bare`. `src/optics_scene.cpp` says the carries; `shader/optics_pixel.glsl`: `carry_at`, `carried_state`, `carried_from`; `src/optics_pixel_host.inc`: `Frames::carry`.
 - (Stage 547, `docs/TDD_547_STANDS.md`) `ui_impl.hpp`: `UNFOLD_S`, `Support` and `supports` (a tripod or a retort stand on its way out or in, kept after what needed it is gone), `rising` (a vessel drawn on its way up its tripod; `lift_of`, where it stands), `hand_scale` (what is in hand between the panels' scale and the view's, about the pointer; `OpticsBody::carried`), `taken_at`, `taken_from` (from its box's size), `Landing`, `landed` (from the hand to its place, drawn alone), `lands_past_view` (the hand's layer until it is within the view), `axis_off` (`OpticsBody::on_its_way`: a vessel off the layout's pixel while it moves), `hand_follow`, `supports_follow` (when each began: the frame's clock, never the picture's), `unfolding` (read by `hand_busy`); `src/ui_compose.cpp`'s supports, `src/ui_controls.cpp`'s `drawn`.
+- (Stage 557, `docs/TDD_557_INSTRUMENTS_AND_POURS.md`) `ui_impl.hpp`: `instruments_at` (an instrument's place as last seen: it goes from there), `Landing::turn`, `turn_drawn` (a vessel on its way from how it was turned to how it is), `Beside::approach`, `over` (the pour panel's vessel goes to its pouring place before the command is given to the thread), `Landing` in two parts (`HAND_S` to above its place, `DOWN_S` down), `Nearness` and `behind_hand` (how far an item is of the way from the bench's layer to the hand's: `OpticsBody::depth`), `lands_in_hand` (what is let go stays on the hand's layer until it is above its place, and while it comes down with a part of it past the view's edge, as Stage 547 had it), `holder_of`, `hand_has`, `goes_with` (what stands on, in or over a vessel is drawn with it in hand and as it lands), `seen` (where a vessel is seen: what is drawn from it, a meter's lead, a pour's stream, a coat, a hose, goes from there), `on_own_squares` (an instrument set under a vessel's foot stays on its squares, the vessel drawn at its middle; `lab_step.cpp`'s `leave_balances` leaves it there), `in_front` (on the hand's layer: no floor for a flame, `ui_geometry.cpp`), `lifted`, `lift_place`, `lift_need`, `taken` (what is taken up rises on the bench's layer until it is clear of where it stood, then goes to the hand).
 
 ## `native/capi/`
 
@@ -1223,6 +1231,11 @@ paragraph: a line break inside one reads as a space.
   failed on its runners alone); `tools/train.py`'s `infra_failed`, `rerun_wait` and `RERUNS` (its failed jobs once more
   on the same run, waited for, settled on); `tools/ci/apt_install.sh`'s `APT_DEBS` and setup-linux's cache of the
   packages' files; `tools/impact.py`'s `FETCH_RUNS` (the newest run that holds a map).
+- (Stage 597, `docs/TDD_597_LAND_FIRST.md`) `tools/approvals.py`: the readings recorded beyond their resolution,
+  listed for the user (`make approvals`, the banner); `tools/land.py`'s `later` and `sessions_later`,
+  `tools/records_fan.py`'s `recorded` (`--later`): a record made with `--approved` and listed, the stage going on.
+- (Stage 596, `docs/TDD_596_NETWORK_NOT_THE_STAGE.md`) `SETUP_STEPS` holds the Godot job's download (`Godot`), and
+  `run_failures`' `ready`: any job that failed making its runner ready, a cancelled job counted against nothing.
 - (Stage 417, `docs/TDD_417_REMOTE_CHECK_IS_THE_GATE.md`) `tools/remote.py`'s `unfiltered`, `stage_state` and
   `branch_gate`: a check with no filter waits for the branch's own commit gate; `THOROUGH` (`make remote-check
   THOROUGH=1`) the run as before. `tools/land.py`'s `check` and `merge_conflicts`: every merge driver's mark in a

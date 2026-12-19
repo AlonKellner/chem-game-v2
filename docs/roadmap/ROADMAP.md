@@ -350,6 +350,25 @@ shown for approval. What the sessions at work asked of the order is `PACKS.md` �
 | T-PACK-13 | The pack manager on the screen | M | T-PACK-2, T-PACK-7 | R-PACK-4, R-PACK-5 |
 | T-PACK-14 | The proof (the halogens, T-Y1-6, as a pack; a first pull request); then per-pixel modules and migrations | M each | T-PACK-12 | R-PACK-7 |
 
+### T-SMELL: smell (`SMELL.md`; the user, 2026-12-19)
+
+Approved as a track on 2026-12-19 (Stage 592, `docs/TDD_592_SMELL_TRACK.md`): what the air smells like, shown around
+the cursor and over the picture by one core mechanic (the airborne mixture to a point in smell space, to a few
+parameters, to an animated look). The research comes first; the game's stages (T-SMELL-5 to 8) follow the user's
+verdict under a plan of their own. The user's decisions: `SMELL.md` §9. What every stage keeps: `SMELL.md` §10.
+
+| Label | Scope | Size | Needs | Meets |
+|---|---|---|---|---|
+| T-SMELL-0 | **Stage 592.** The track written down: the survey (the game, the literature, the models and their data's terms), the plan | S (docs) | — | — |
+| T-SMELL-1 | **Smell from structure:** `tools/smell/` with an environment of its own; the rows (fragrance sets, NIOSH's descriptions, thresholds) and their terms; a teacher (the best offline model) and a student on what the tables layer can count from a `Molecule`; the mixture's rule; three smell spaces compared; scored on molecules held out, inorganic ones apart, and on a lab panel never trained on | L (tools) | — | R-SMELL-1, R-SMELL-2 |
+| T-SMELL-2 | **The looks:** a GLSL contract one function serves both modes by; eight looks (a flat swatch the floor), four pleasantness marks; rendered offline and on a page from one source; each parameter's reach measured; whether a picture's encoder carries any signal (go or no-go) | L (tools) | — | R-SMELL-3, R-SMELL-4 |
+| T-SMELL-3 | **Mappings and ranking:** six mappings (a null, shape alone, the literature, the user's two steps, end to end, both) by every look; cross-validated; a record and a report | L (tools) | T-SMELL-1, T-SMELL-2 | R-SMELL-3 |
+| T-SMELL-4 | **The judge and the verdict:** a multimodal language model choosing between two (evaluation only); the blind gallery; the user's ranking; the findings | M (tools) | T-SMELL-3 | R-SMELL-3, R-SMELL-4 |
+| T-SMELL-5 | *(after the verdict)* **The game predicts a smell:** the student an estimator when a table is made, its hold-out a record and a ctest; a `smiles` on every volatile species | M (tables, data) | T-SMELL-4 | R-SMELL-1 |
+| T-SMELL-6 | *(after the verdict)* **The smell at a point:** the gases at a bench position and in a disc (the room, each plume), the mixture's smell point, the mapping; invariants | M (lab) | T-SMELL-5 | R-SMELL-2 |
+| T-SMELL-7 | *(after the verdict)* **Cursor mode:** the panel with its look, mark and words; a level's limit; the screen reader | M (screen) | T-SMELL-6 | R-SMELL-5 |
+| T-SMELL-8 | *(after the verdict)* **Overlay mode:** the look over the picture, a shader of the host's with a flat fallback | M-L (host, screen) | T-SMELL-6 | R-SMELL-6 |
+
 ### T-LIC: licence
 
 | Label | Scope | Size | Needs | Meets |

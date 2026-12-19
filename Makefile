@@ -35,12 +35,14 @@ _setup_git := $(shell tools/setup_git.sh 1>&2)
 _verify_banner := $(shell python3 -I tools/verify_main.py banner)
 # (Stage 277) this worktree's branch's land outcome, from the train (tools/train.py): said without being asked
 _train_banner := $(shell python3 -I tools/train.py banner)
+# (Stage 597) readings recorded beyond their resolution, the stages gone on: said until the user has looked
+_approvals_banner := $(shell python3 -I tools/approvals.py banner)
 
 BUILD_CORE := native/build-core
 BUILD_EXT := native/build
 BUILD_ASAN := native/build-asan
 
-.PHONY: web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait flame-fields flame-share ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-priority land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check estimates-record smooth-check smooth-record shares-record shares-check shares-pending shares-smoke records schema screenshots
+.PHONY: approvals web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait flame-fields flame-share ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-priority land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check estimates-record smooth-check smooth-record shares-record shares-check shares-pending shares-smoke records schema screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -440,13 +442,16 @@ sessions-check: core
 	@for s in data/sessions/*.json; do $(BUILD_CORE)/chem_tool run $$s --quiet --check bench/sessions/$$(basename $$s .json).jsonl | tail -1 || exit 1; done
 # (Stage 147, lab/record.hpp) A digest that moved with every reading within its instrument's resolution of the
 # record's (bench/sessions/NAME.readings.jsonl) is re-recorded as it is, the readings that moved printed for the
-# stage's TDD. A reading beyond its resolution is a change in behaviour: shown and approved first, then APPROVED=1.
+# stage's TDD. A reading beyond its resolution is a change in behaviour: (Stage 597, the user) re-recorded and listed
+# for the user (make approvals); APPROVED=0: refused, as before. One that cannot be compared still waits for APPROVED=1.
 sessions: core
 	@for s in data/sessions/*.json; do n=$$(basename $$s .json); \
 		$(BUILD_CORE)/chem_tool bench $$s --check bench/sessions/$$n.jsonl > $(BUILD_CORE)/session_$$n.check.txt 2>&1; c=$$?; \
 		if [ $$c != 0 ]; then sed -n '/THE SESSION DIFFERS/,$$p' $(BUILD_CORE)/session_$$n.check.txt; fi; \
 		if [ $$c != 0 ] && [ $$c != 3 ] && [ "$(APPROVED)" != 1 ]; then \
-			echo "!! $$n: a reading moved beyond its instrument's resolution, or cannot be compared: make sessions APPROVED=1, only after the user approved the change in behaviour"; exit 1; fi; \
+			if [ "$(APPROVED)" != 0 ] && grep -q 'BEYOND their instrument' $(BUILD_CORE)/session_$$n.check.txt; then \
+				sed -n '/BEYOND their instrument/,$$p' $(BUILD_CORE)/session_$$n.check.txt | python3 -I tools/approvals.py add "sessions ($$n) made again" || exit 1; \
+			else echo "!! $$n: its readings cannot be compared with the record's (or APPROVED=0 and one moved beyond its resolution): make sessions APPROVED=1, only after the user approved the change in behaviour"; exit 1; fi; fi; \
 		$(BUILD_CORE)/chem_tool run $$s --record bench/sessions/$$n.jsonl > $(BUILD_CORE)/session_$$n.txt || exit 1; \
 		python3 -I tools/land.py results < $(BUILD_CORE)/session_$$n.txt > bench/sessions/$$n.results.txt || exit 1; \
 		tail -1 $(BUILD_CORE)/session_$$n.txt; done
@@ -459,17 +464,18 @@ verify-check: core
 	@$(SLOT) --slots 1 --kind test --name verify-check --hint "make remote CMD='make verify-check' OS=linux" -- \
 		$(BUILD_CORE)/chem_tool verify --check bench/verify > $(BUILD_CORE)/verify_check.txt 2>&1; c=$$?; \
 		grep -v '^ok ' $(BUILD_CORE)/verify_check.txt; [ $$c = 0 ] || [ $$c = 3 ]
-# the records made again in one pass, each held to the one kept first: one moved beyond its readings' resolutions is
-# kept until the user approved (APPROVED=1);
+# the records made again in one pass, each held to the one kept first: (Stage 597, the user) one moved beyond its
+# readings' resolutions is made, its moved readings listed for the user (make approvals); APPROVED=1: not listed (the
+# user approved it already), APPROVED=0: kept, as before Stage 597;
 # an experiment with no record yet is recorded
 # (Stage 458) the records made with the experiments side by side (tools/records_fan.py), RECORD_JOBS at a time: the same
 # records as one run over the catalogue, in a fifth of the time
 RECORD_JOBS ?= $(JOBS)
 verify-record: core
 	@mkdir -p bench/verify; $(SLOT) --slots $(RECORD_JOBS) --kind test --name verify-record --hint "it writes records, the Mac's: LOCAL=only REASON='records' (Stage 263: no macOS runs on CI)" -- \
-		python3 -I tools/records_fan.py record $(BUILD_CORE)/chem_tool --jobs $(RECORD_JOBS) $(if $(filter 1,$(APPROVED)),--approved) > $(BUILD_CORE)/verify_record.txt; c=$$?; \
+		python3 -I tools/records_fan.py record $(BUILD_CORE)/chem_tool --jobs $(RECORD_JOBS) $(if $(filter 1,$(APPROVED)),--approved,$(if $(filter 0,$(APPROVED)),,--later)) > $(BUILD_CORE)/verify_record.txt; c=$$?; \
 		grep -v '^ok \|(the same)$$' $(BUILD_CORE)/verify_record.txt; \
-		if [ $$c != 0 ]; then echo "!! a run failed, or a reading moved beyond its resolution (kept): make verify-record APPROVED=1, only after the user approved the change in behaviour"; exit 1; fi
+		if [ $$c != 0 ]; then echo "!! a run failed (or, with APPROVED=0, a reading moved beyond its resolution: kept)"; exit 1; fi
 
 # (Stage 229, GAME_SPEC §13.7) each experiment's time at a person's pace: its person run's (the screen's seconds, its
 # cards' reading) kept in data/times.json, or held to it (the same minutes; within a tenth, 3)
@@ -499,6 +505,11 @@ shares-pending: core
 	@python3 -I tools/shares.py pending $(if $(ID),--ids $(ID))
 shares-smoke: core
 	@python3 -I tools/shares.py smoke $(if $(ID),--ids $(ID)) $(if $(filter only,$(LOCAL)),--local)
+# (Stage 597, docs/TDD_597_LAND_FIRST.md; the user, 2026-12-19) the readings recorded beyond their instrument's
+# resolution, each stage gone on: listed for the user (DONE=1,2 or DONE=all: looked at and taken; one not taken is a
+# fix-forward stage)
+approvals:
+	@python3 -I tools/approvals.py $(if $(DONE),done $(DONE),list)
 # (Stage 416) a behaviour stage's records in one chain: the golden records (APPROVED=1 as verify-record's), pace's
 # parts, the times, the shares named pending (measured after the land) and smoked on the runners (SMOKE=0: not)
 records:
