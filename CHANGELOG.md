@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-19, Stage 576; the slowest experiments at 100x: two rules measured, dropped)
+
+- `docs/TDD_576_HIDDEN_HEAT_AND_HELD_VAPOUR.md` (GAME_SPEC §3, §5, §6; R-CORE-1). Findings only: the game is as it was.
+  ammine, the slowest at 100x, is held by three windows of short steps: its copper oxide's nucleation rate (2 % a step),
+  the acetone drying under suction (the hidden heat's 0.03 K), its crucible's ammonia. Foretelling a hidden heat no
+  conducted heat fed by its rate cut ammine's drying from 384 steps to 239, but read vinegar 4.3 resolutions from short
+  steps (0.85 on main). Holding a vapour at its liquid's saturation over the step took a drying cake from 0.52 K off
+  short steps to 0.05 K, but read quota 7.6 off (1.03 on main), its funnel's liquor draining within the step. Both
+  dropped by the user. Open: main's drying on a suction is 0.5 K warm after 30 s at long steps.
+
 ## 0.578.0 (2026-12-18, Stage 578; what moves is shown where it is)
 
 - `docs/TDD_578_WHAT_MOVES.md` (GAME_SPEC §12.3 "What moves is shown where it is", §18 `O50`; R-SMOOTH-1). The lab is as
