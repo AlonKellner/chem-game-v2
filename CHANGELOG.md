@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-18, Stage 580; the rays' budget and the level of detail held together)
+## 0.580.0 (2026-12-18, Stage 580; the rays' budget and the level of detail held together)
 
 - `docs/TDD_580_BUDGET_AND_DETAIL.md` (GAME_SPEC §12.2, §12.3, §18 O34 (h), O40 (f); R-GPU-5, T-GPU-5). The picture is drawn as
   before; which rays a frame traces, and at which level, follows the frames.
