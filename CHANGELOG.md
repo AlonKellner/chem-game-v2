@@ -9,6 +9,8 @@
     of crystals shows a violet-grey sheen over its near-black, each face by its angle. It turns with its vessel and
     grows from nothing with its crystal: nothing pops. Lamps and flames light nothing yet, so there are no sparks.
   - `data/optics/media.json`: a surface may name its faces' index (`faces`, an `nk_table`); iodine's deposit does.
+  - **Fixed: a wall's dew dried up whole left what was dissolved in it dry** (invariant X2, the user's cold finger): the
+    last quantum of its water now stays while something is dissolved in it, as everywhere else in the kernel.
 
 ## 0.578.0 (2026-12-18, Stage 578; what moves is shown where it is)
 

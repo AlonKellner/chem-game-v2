@@ -913,3 +913,4 @@ TEST_CASE("strata: what a beaker of dodecane over water over mercury shows is wh
 	CHECK(std::max({ mirror[0], mirror[1], mirror[2] }) - std::min({ mirror[0], mirror[1], mirror[2] }) < 0.06 * grey);
 	MESSAGE("three liquids: " << compared << " pixels, the worst " << worst << " on the eye metric; the mercury's middle " << grey << ", the water's " << (clear[0] + clear[1] + clear[2]) / 3.0);
 }
+

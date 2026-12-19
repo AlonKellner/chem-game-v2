@@ -11,6 +11,7 @@ mirror, its lustre. GAME_SPEC §12.3 "A crystal's face is a mirror"; §11 "A vap
 | 584.3 | A face's mirror, walked: the pass and the truth | Built (§3) |
 | 584.4 | Tests: the faces, a face's share, the truth's rays | Built (§4) |
 | 584.5 | The user's look: k by their eye | — |
+| 584.6 | X2 at the look: a ring's dew boiled off whole left its iodine dry | Fixed (§6) |
 
 ## 1. The user's choices (2026-12-19)
 
@@ -64,6 +65,16 @@ vessel in `place_print`) and the print's block (a stroke's second vec4: half, th
   0.3 rad: at 450, 550 and 650 nm it shows 0.146 over its diffuse (0.2 of the front face's 0.73), the truth's ray's to
   1e-4; the pass's walk the truth's ray by ray (O9); its pixels settled against 64 of the truth's rays, the worst 0.55
   on the eye metric.
+
+## 6. Found at the look: a ring's dew left its iodine dry (invariant X2)
+
+The user's cold finger (2026-12-19) failed X2: its tube's top ring held 1e-12 mol of dissolved iodine and no water (a
+save past it cannot be loaded). The room's humid air leaves dew on the ice-cold tube (Stage 441), iodine dissolves in
+it, and a ring's dew given back to its gas (`deposit_on_walls`) could take its last quantum of water. Everywhere else
+the last of a solvent stays while something is dissolved in it (the equilibrium's own rule); now the give-back keeps
+it too: a liquid that dissolves, holding a solute, no other such liquid there, keeps one quantum. Test
+(`test_cold_deposits.cpp`): a ring's iodine-bearing dew boiled off into a hot dry gas, X2 at every step (it fails
+without the rule at the step the dew is gone). A kernel change: `chem_tests` under the sanitizers before the land.
 
 ## 5. Open
 

@@ -397,3 +397,40 @@ TEST_CASE("deposits: a liquid's steam condenses on a wall, or boils off it, no f
 		}
 	}
 }
+
+TEST_CASE("X2: a wall's dew boiled off whole keeps the last quantum of its water while something is dissolved in it: the iodine in it is never left dry (Stage 584)") {
+	// a ring's dew holding iodine dissolved, over its crystals, boiling off into a hot dry gas within a step
+	World::Builder b(builtin_species());
+	const CellId gas = b.add_cell("gas"), wall = b.add_cell("wall");
+	b.set_amount(gas, builtin::nitrogen, mol(0.01));
+	b.set_temperature(gas, 650.0);
+	b.set_amount(wall, builtin::glass, mol(2.0)).set_amount(wall, builtin::water, mol(2e-3)).set_amount(wall, builtin::iodine_aq, mol(1e-9));
+	b.set_amount(wall, builtin::iodine, mol(1e-5)).set_particles(wall, builtin::iodine, 1);
+	b.set_temperature(wall, 360.0);
+	const EdgeId face = b.add_edge(wall, gas, PHASES_NONE, 0.0);
+	std::string why;
+	std::optional<World> world = b.build(&why);
+	REQUIRE_MESSAGE(world.has_value(), why);
+	REQUIRE(world->set_deposit(face, 2e-5 / deposit_share(builtin_species(), builtin::steam, 505.0)) == Refusal::None);
+	Simulation sim(std::move(*world), shipped());
+	sim.set_checking(true);
+	sim.set_step_seconds(1.0);
+	int steps = 0;
+	for (; steps < 4000 && sim.world().amount(wall, builtin::water).quanta > 1; ++steps) {
+		const StepTrace trace = sim.step();
+		for (const std::string &v : check_X2(builtin_species(), trace)) {
+			FAIL_CHECK(v);
+		}
+	}
+	for (int i = 0; i < 20; ++i) { // (and on, dry)
+		const StepTrace trace = sim.step();
+		for (const std::string &v : check_X2(builtin_species(), trace)) {
+			FAIL_CHECK(v);
+		}
+	}
+	MESSAGE("boiled off in " << steps << " s");
+	const World &w = sim.world();
+	MESSAGE("left on the wall: water " << w.amount(wall, builtin::water).quanta << " quanta, iodine dissolved " << w.amount(wall, builtin::iodine_aq).quanta);
+	CHECK(w.amount(wall, builtin::water).mol() < 1e-6); // (it boiled off)
+	CHECK((w.amount(wall, builtin::iodine_aq).quanta == 0 || w.amount(wall, builtin::water).quanta > 0));
+}
