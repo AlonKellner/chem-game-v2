@@ -767,6 +767,19 @@ int self_test(const Options &base) {
 	small["field"]["spirit"]["ladder"] = { 1.0 };
 	small["field"].erase("checks");
 	small["field"].erase("soot_checks");
+	// (Stage 565) the other makes left out: the cache's laws are the Bunsen's and the spirit burner's (a make's key, the
+	// shared reads and its own, is held by the ladders themselves)
+	for (const std::string &make : [&small] {
+		std::vector<std::string> names;
+		for (const auto &[name, k] : small["field"].items()) {
+			if (k.is_object() && (k.contains("fuel") || k.contains("spirit_fuel"))) {
+				names.push_back(name);
+			}
+		}
+		return names;
+	}()) {
+		small["field"].erase(make);
+	}
 	const fs::path dir = fs::temp_directory_path() / ("chem_flamegen_self_test_" + std::to_string(std::random_device{}()));
 	Options opt = base;
 	opt.cache = dir / "rungs";
