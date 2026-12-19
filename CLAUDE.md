@@ -53,6 +53,7 @@ work in before changing it.
   committed (`sources.json`: each source's terms and hash); its records in `bench/smell/`. The game reads nothing of it.
   (Stage 598) `viz/`: the candidate looks' GLSL (`make smell-page`: all on one page; `smell-e0`, `smell-axes`, `smell-cost`).
   (Stage 602) the mappings ranked (`make smell-tables` on the GPU, `smell-rank`, `smell-rendered`, `smell-report`).
+  (Stage 603) `make smell-gallery` (the blind gallery), `smell-verdict FILE=`, `smell-judge STEP=` (paid: the user's go first).
 - `.github/` — the gates on GitHub's runners (Stage 191, `docs/WORKFLOW.md` "CI"): `gate.yml` (one build, its ctest
   entries in shards, the Godot suite, one verdict), the Linux determinism probe; since Stage 193 a land waits for CI's full gate (Stage 306: the train's, the one full gate a stage has).
 - `docs/DATA_SOURCES.md` — every physical value with its source and confidence. A value is used only once its row is

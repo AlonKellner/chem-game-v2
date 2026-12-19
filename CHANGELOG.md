@@ -1,5 +1,26 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-19, Stage 603; the blind gallery, the verdict's ranking and the judge)
+
+- `docs/TDD_603_SMELL_VERDICT.md` (T-SMELL-4; R-SMELL-3 and R-SMELL-4 partly). Research tools only (`tools/smell/`,
+  outside every gate): the game is as it was.
+  - **A blind gallery to choose from** (`make smell-gallery`: `build/smell/gallery.html`, one file): nine
+    candidates, the leaderboard's best and its floors, each mapping fitted on every smell and shown on the lab
+    panel's 41 smells by their own GLSL, their names behind letters. Five parts: which of two pictures is this
+    smell's; which candidate shows a smell better; which of two is stronger or more pleasant at a glance, by each
+    mark and by the gauge; the panel side by side (from the measured description, or from the structure alone);
+    strips of a smell growing stronger and mixing into another. `CHECK=1`: a headless browser walks the page.
+  - **The choices are ranked** (`make smell-verdict FILE=`): shares told with intervals, the candidates' strengths
+    by Bradley and Terry's model, and the rank correlation of the eye's order with the leaderboard's.
+  - **An independent judge is ready and not sent** (`make smell-judge`): Claude asked the gallery's questions of
+    seven candidates, every question twice with its pictures swapped, as one batch. Its cost is said without a
+    network: 1,724 requests, 5 to 23 dollars (11 likely). It runs on the user's go and their key, for evaluation
+    only.
+  - **Found on the panel:** methane is shown with a smell (no row says it has none; the student reads one); a
+    smell read from its structure lands two thirds of the panel's spread from its measured description's picture;
+    the literature's table uses a third of a look's range and the trained mapping most of it.
+  - **Not in this stage:** the user's verdict and the judge's answers, which are the user's to give.
+
 ## Unreleased (2026-12-19, Stage 602; a smell mapped to a look, the mappings ranked)
 
 - `docs/TDD_602_SMELL_MAPPINGS.md` (T-SMELL-3; R-SMELL-3 partly). Research tools only (`tools/smell/`, outside every
