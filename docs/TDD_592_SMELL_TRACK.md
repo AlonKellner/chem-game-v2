@@ -57,4 +57,4 @@ gases and folded pleasantness and intensity into the learned look.
 |---|---|---|
 | 1 | The survey, the plan, the user's corrections and approval | done (2026-12-19) |
 | 2 | `SMELL.md`; `ROADMAP.md` T-SMELL; `REQUIREMENTS.md` R-SMELL-1 to 6, U11; the roadmap's README; CHANGELOG | done |
-| 3 | The commit gate; the user's sign-off; the land | |
+| 3 | The commit gate (CI's, on 0064a6e74: ok); the user's sign-off (2026-12-19: "Approved, land and proceed"); the land | signed off |
