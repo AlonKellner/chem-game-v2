@@ -168,13 +168,44 @@ What it says:
 The funnel's second step: 400 held-out smells a fold of each combination below rendered and embedded by the scoring
 encoder, each measure by the surrogate and by the frames on the same smells (`bench/smell/rendered.json`).
 
-RENDERED_TABLE
+| Combination | Words: surrogate, frames | Labels | Near | Apart |
+|---|---|---|---|---|
+| V3 blob, M4 | 0.64, 0.62 | 0.59, 0.56 | 0.19, 0.16 | 0.72, 0.68 |
+| V7 ripples, M2 | 0.52, 0.51 | 0.51, 0.51 | 0.26, 0.22 | 0.76, 0.73 |
+| V3 blob, M2 | 0.55, 0.54 | 0.56, 0.54 | 0.26, 0.21 | 0.75, 0.71 |
+| V1 lines, M2 | 0.55, 0.53 | 0.54, 0.52 | 0.25, 0.19 | 0.74, 0.70 |
+| V4 motes, M2 | 0.51, 0.52 | 0.53, 0.52 | 0.28, 0.23 | 0.77, 0.72 |
+| V7 ripples, M4 | 0.65, 0.61 | 0.56, 0.54 | 0.26, 0.18 | 0.76, 0.69 |
+| V5 flow, M4 | 0.66, 0.64 | 0.60, 0.59 | 0.23, 0.20 | 0.75, 0.73 |
+| V1 lines, M4 | 0.63, 0.62 | 0.58, 0.57 | 0.18, 0.13 | 0.71, 0.68 |
+| V3 blob, M5 | 0.61, 0.61 | 0.59, 0.57 | 0.20, 0.16 | 0.71, 0.68 |
+| V4 motes, M4 | 0.64, 0.61 | 0.59, 0.56 | 0.25, 0.15 | 0.76, 0.69 |
+| V2 wisps, M2 | 0.54, 0.53 | 0.52, 0.53 | 0.24, 0.25 | 0.73, 0.71 |
+| V5 flow, M5 | 0.64, 0.63 | 0.59, 0.56 | 0.24, 0.23 | 0.73, 0.73 |
+| V0 swatch, M2 | 0.55, 0.54 | 0.58, 0.55 | 0.17, 0.13 | 0.68, 0.66 |
+| V0 swatch, M4 | 0.63, 0.62 | 0.60, 0.58 | 0.12, 0.11 | 0.68, 0.66 |
+| V3 blob, M0r | 0.49, 0.49 | 0.49, 0.49 | 0.13, 0.11 | 0.68, 0.66 |
+| V3 blob, M0s | 0.50, 0.51 | 0.50, 0.51 | 0.17, 0.13 | 0.68, 0.63 |
+
+Over the 16 combinations the frames' order follows the surrogate's (rank correlation: words 0.91, labels 0.94, near 0.77, apart 0.79), each measure a little lower on frames (words by 0.011, labels 0.015, near 0.040, apart 0.035 in the mean): the surrogate flatters a mapping slightly and keeps the order, closely for the words and the labels and less so for near and apart.
 
 ## 7. The three smell spaces
 
 The same on the molecules all three spaces hold, on the blob (`bench/smell/spaces_S*.json`; rows, then structure):
 
-SPACES_TABLE
+(4793 smells.)
+
+| Space | Mapping | Words | Labels | Near | Apart | Steady | Colour | Shape |
+|---|---|---|---|---|---|---|---|---|
+| S3 | M0r | 0.50, 0.49 | 0.48, 0.48 | 0.16, 0.16 | 0.84, 0.66 | 0.70 | 0.50, 0.49 | 0.39, 0.45 |
+| S3 | M2 | 0.68, 0.56 | 0.58, 0.54 | 0.42, 0.26 | 0.92, 0.73 | 0.61 | 0.77, 0.64 | 0.95, 0.73 |
+| S3 | M4 | 0.85, 0.62 | 0.64, 0.58 | 0.27, 0.19 | 0.90, 0.73 | 0.66 | 0.70, 0.62 | 0.61, 0.56 |
+| S1 | M0r | 0.50, 0.51 | 0.50, 0.51 | 0.10, 0.09 | 0.67, 0.66 | 0.43 | 0.51, 0.50 | 0.46, 0.50 |
+| S1 | M2 | 0.62, 0.58 | 0.57, 0.55 | 0.35, 0.27 | 0.84, 0.77 | 0.36 | 0.71, 0.67 | 0.85, 0.76 |
+| S1 | M4 | 0.74, 0.67 | 0.61, 0.60 | 0.23, 0.20 | 0.81, 0.77 | 0.38 | 0.67, 0.64 | 0.59, 0.56 |
+| S2 | M0r | 0.47, 0.49 | 0.53, 0.51 | 0.21, 0.11 | 0.87, 0.68 | 0.68 | 0.42, 0.43 | 0.74, 0.57 |
+| S2 | M2 | 0.70, 0.58 | 0.59, 0.55 | 0.44, 0.24 | 0.94, 0.74 | 0.60 | 0.80, 0.65 | 0.95, 0.74 |
+| S2 | M4 | 0.84, 0.65 | 0.65, 0.59 | 0.30, 0.16 | 0.93, 0.74 | 0.62 | 0.72, 0.63 | 0.67, 0.57 |
 
 - **Read from the structure, OpenPOM's embedding (S1) is the best space**: the words at 0.67 against 0.62 and 0.65,
   and far the steadiest (the structure's reading moves the picture 0.36 to 0.38 of the way to another smell,
@@ -200,7 +231,7 @@ SPACES_TABLE
 
 ## 9. Tests
 
-`make smell-check`: TESTS_COUNT cases; `tests/test_mappings.py` (23): the colour's parameters found again from a
+`make smell-check`: 225 cases; `tests/test_mappings.py` (23): the colour's parameters found again from a
 colour; a colour past the screen is the nearest the parameters reach; the table says the published pairs and holds
 only values in range; each look's parameters and the canonical channels are each other's; a smell's channels are
 its words'; the read-back finds a smell's words; a planted mapping is recovered by M3 and M4 and by no null; the
