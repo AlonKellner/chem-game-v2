@@ -587,7 +587,7 @@ struct Frames final : OpticsFramesCore {
 		}
 #ifdef OPTICS_RATIO_SOURCE
 		if (f.ratio && marks_.empty()) {
-			ratios_.assign(static_cast<size_t>(2 * 2 * RATIO_COLUMNS * 1080) * 4, real(0.0));
+			ratios_.assign(static_cast<size_t>(2 * RATIO_COLUMNS * 1080) * 4, real(0.0));
 			marks_.assign(static_cast<size_t>(1920 * 1080), real(0.0));
 		}
 #endif
@@ -759,7 +759,6 @@ struct Frames final : OpticsFramesCore {
 						}
 					}
 #ifdef OPTICS_RATIO_SOURCE
-					ratio_counts = false;
 					if (f.ratio && waits_for == 1) {
 						// (Stage 590) as the GPU's lean pass: one between the lattice's corners takes the change they made a frame
 						// later, nothing counted of it; or it waits as it is this frame; else it is coloured on its tile's turn
@@ -851,9 +850,6 @@ struct Frames final : OpticsFramesCore {
 						}
 #endif
 					}
-#ifdef OPTICS_RATIO_SOURCE
-					ratio_counts = false;
-#endif
 				}
 				if (!stepped) {
 					if (f.fresh && f.splitting && by_rays && q.relay < 0) {

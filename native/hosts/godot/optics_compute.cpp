@@ -1734,7 +1734,7 @@ void OpticsCompute::upload(const cg_optics &optics) {
 		}
 		if (!ratios_.is_valid()) {
 			// (Stage 590) the lattice of ratios' two slots, and each pixel's mark: none
-			constexpr uint32_t ratio_bytes = 2 * 2 * 121 * 1080 * 16, mark_bytes = 1920 * 1080 * 4; // (the per-pixel source's RATIO_COLUMNS)
+			constexpr uint32_t ratio_bytes = 2 * 121 * 1080 * 16, mark_bytes = 1920 * 1080 * 4; // (the per-pixel source's RATIO_COLUMNS)
 			ratios_ = rd_->storage_buffer_create(ratio_bytes);
 			marks_ = rd_->storage_buffer_create(mark_bytes);
 			rd_->buffer_clear(ratios_, 0, ratio_bytes);
