@@ -561,8 +561,11 @@ auto Ui::Impl::spirit_rects(int index, Rect &light, Rect &snuff) const -> bool {
 	if (index != selected || !v.spirit || (v.place != "bench" && v.place != "under") || draft.edit != Draft::None) {
 		return false;
 	}
-	light = Rect{ READOUT.x + 16, readout_top() + 90, 90, 30 };
-	snuff = Rect{ READOUT.x + 116, readout_top() + 90, 90, 30 };
+	// (Stage 587) under its wick's slider
+	Rect wick;
+	const float top = valve_rect(index, wick) ? wick.y + 30 : readout_top() + 90;
+	light = Rect{ READOUT.x + 16, top, 90, 30 };
+	snuff = Rect{ READOUT.x + 116, top, 90, 30 };
 	return true;
 }
 
