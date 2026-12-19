@@ -9,7 +9,7 @@ spirit burner's wick (Stage 587)", "The spirit burner's fuels (Stage 587)". Spli
 | 587.2 | The sources: each alcohol's transfer number, film, autoignition, radiant share, flame | read and estimated (§2) |
 | 587.3 | The lab: a spirit burner of methanol or propan-2-ol | done (§3) |
 | 587.4 | Their flames' fields, solved without a rung of another's solved again | done (§4): 8 rungs on the runners |
-| 587.5 | Records, docs, the look | |
+| 587.5 | Records, docs, the look | done: no record moved (every bench burns as it did, the gate's goldens unchanged); signed off by the user 2026-12-19 |
 
 ## 1. The wick
 
@@ -89,6 +89,9 @@ The generator's self-test leaves the other makes out (Stage 565's cartridge made
 Stage 565 before it landed).
 
 ## 5. Records
+
+No record moved: a bench that names no wick and no fuel burns on the same bits (`wick_share` 1 exactly, ethanol's
+heat and plume gas as they were). The commit gate's goldens and every session unchanged.
 
 ## 6. Open
 
