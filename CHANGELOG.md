@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-19, Stage 594; main's carry record after Stage 557)
+## 0.594.0 (2026-12-19, Stage 594; main's carry record after Stage 557)
 
 - `docs/TDD_594_CARRY_RECORD_AFTER_557.md` (GAME_SPEC §12.3, §18 O50). Nothing in the game changes.
   - **Main's carry record made again** (the user's approval): since Stage 557 a vessel taken up comes nearer over 0.15 s,
