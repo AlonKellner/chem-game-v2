@@ -7,7 +7,7 @@
 		{
 			"step": 2,
 			"title": "Fill the burette with permanganate",
-			"thing": "the screen's own",
+			"thing": "permanganate",
 			"frames": 2,
 			"eye": 142.4,
 			"tiles": 19
@@ -31,9 +31,17 @@
 		{
 			"step": 5,
 			"title": "Until it is empty",
-			"thing": "the screen's own",
+			"thing": "pipette1",
 			"frames": 1,
 			"eye": 11.9,
+			"tiles": 3
+		},
+		{
+			"step": 6,
+			"title": "The burette over the flask, stirred",
+			"thing": "burette1",
+			"frames": 2,
+			"eye": 111.0,
 			"tiles": 3
 		},
 		{
@@ -45,17 +53,9 @@
 			"tiles": 1
 		},
 		{
-			"step": 6,
-			"title": "The burette over the flask, stirred",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 111.0,
-			"tiles": 3
-		},
-		{
 			"step": 8,
 			"title": "Nearly there",
-			"thing": "the screen's own",
+			"thing": "flask1",
 			"frames": 1,
 			"eye": 11.9,
 			"tiles": 3
@@ -64,25 +64,17 @@
 			"step": 11,
 			"title": "The end point",
 			"thing": "flask1",
-			"frames": 2,
-			"eye": 16.4,
-			"tiles": 3
-		},
-		{
-			"step": 13,
-			"title": "Fill the burette with thiosulfate",
-			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 12.4,
-			"tiles": 17
+			"eye": 18.7,
+			"tiles": 2
 		},
 		{
 			"step": 13,
 			"title": "Fill the burette with thiosulfate",
 			"thing": "thiosulfate",
-			"frames": 2,
+			"frames": 3,
 			"eye": 74.8,
-			"tiles": 11
+			"tiles": 17
 		},
 		{
 			"step": 16,
@@ -95,18 +87,18 @@
 		{
 			"step": 19,
 			"title": "Nearly there",
-			"thing": "the screen's own",
+			"thing": "flask2",
 			"frames": 1,
-			"eye": 11.9,
+			"eye": 11.5,
 			"tiles": 3
 		},
 		{
 			"step": 22,
 			"title": "The end point",
 			"thing": "flask2",
-			"frames": 2,
-			"eye": 11.0,
-			"tiles": 3
+			"frames": 1,
+			"eye": 9.3,
+			"tiles": 1
 		}
 	]
 }

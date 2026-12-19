@@ -15,7 +15,7 @@
 		{
 			"step": 3,
 			"title": "Close the cylinder",
-			"thing": "the screen's own",
+			"thing": "oil",
 			"frames": 1,
 			"eye": 75.3,
 			"tiles": 5
@@ -23,7 +23,7 @@
 		{
 			"step": 5,
 			"title": "Shake it",
-			"thing": "the screen's own",
+			"thing": "tube",
 			"frames": 1,
 			"eye": 14.1,
 			"tiles": 1

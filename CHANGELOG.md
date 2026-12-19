@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-19, Stage 579; main's verification mended: the smoothness walk's names, the sanitizers' keys)
+
+- `docs/TDD_579_SMOOTH_NAMES.md` (GAME_SPEC §12.8, §18 SM1; R-SMOOTH-1). The lab is as it was: every digest, record and session.
+  - **The smoothness walk names a change by the thing it lies on.** A stirring rod or a tripod's leg lying across a vessel had taken the vessel's changes, and they were told as the screen's own: 76 rows of main's walk on 2026-12-18. A bar now counts only where it lies.
+  - **The record of what changes at once made again on all 90 experiments** (`bench/smooth/`): 105 rows renamed, and 45 rows new or worse since 2026-12-17, recorded with the user's approval and listed as Open in the TDD. Main's daily walk is green again and catches the next one.
+  - **A keys run under the sanitizers has an hour, not 900 s.** `hydrogen_volume` does the same work as before, and took 705 s alone on a runner.
+
 ## 0.577.1 (2026-12-18, Stage 573; why the close views left slow at 6x are slow)
 
 - `docs/TDD_573_SLOW_FRAMES_LEFT.md` (GAME_SPEC §19; T-REN-ZOOM-16, R-GPU-5). Nothing in the game changes, to the bit.

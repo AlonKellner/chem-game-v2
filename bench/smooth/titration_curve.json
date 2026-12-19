@@ -8,15 +8,7 @@
 			"step": 1,
 			"title": "Fill the burette",
 			"thing": "base",
-			"frames": 1,
-			"eye": 13.6,
-			"tiles": 22
-		},
-		{
-			"step": 1,
-			"title": "Fill the burette",
-			"thing": "the screen's own",
-			"frames": 1,
+			"frames": 2,
 			"eye": 93.6,
 			"tiles": 47
 		},

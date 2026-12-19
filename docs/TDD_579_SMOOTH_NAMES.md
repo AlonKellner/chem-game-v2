@@ -10,7 +10,7 @@ could not name.
 | 579.2 | The body a change lies on, by its shape | Done (§2) |
 | 579.3 | Every experiment walked again: what stays new | Done (§3) |
 | 579.4 | A keys way under the sanitizers: an hour | Done (§4) |
-| 579.5 | The record made again | The user's choice (§3) |
+| 579.5 | The record made again | Done (§5): all, with the user's approval |
 
 ## 1. Why the rows are new
 
@@ -91,3 +91,19 @@ work as where it passed (466ede7da): 1.0272 and 1.0285 million million instructi
 under the sanitizers alone on a runner 705 s, past 900 on a shard beside others. A keys way's TIMEOUT is 900 s in the
 release tree (one that never ends fails, not a runner held) and an hour under the sanitizers (ten to thirty times, Stage
 363).
+
+## 5. The record made again (the user, 2026-12-19)
+
+The user chose to record every row, the 45 of §3 too, so main's walk is green and catches what comes next
+(`smooth_record.py write --approved` over the 90 walks; it then checks with none new or worse). Each of §3's rows stays
+Open, for a stage that mends its family:
+
+- **Weighings and the menu's pour** (magnesium_oxide 2 and 20, hydrate 2, specific_heat 8): Stage 557, open (a balance
+  glides under what stands on it; the menu's pour is seen running).
+- **A vessel stood in a bath or taken out of it** (mixtures 4 to 6, dumas 11 and 12, specific_heat 6): the bath's
+  liquid drawn anew at once.
+- **The burner off** (heating_curve 14, mixtures 13, copper_cycle 5): the flame or the gauze's glow gone in a frame.
+- **Solids that dissolve or come out** (solubility's nine, demo 17, 31, 36, quota 13 and 15, precipitate 8,
+  copper_cycle 6): since Stage 563's salts.
+- **Ice** (heating_curve 10 and 13, freezing_point 14, freezing_ideal 8) and the rest (alum 18, galvanic_cell 3 and 4,
+  vacuum 15, iodine_clock 13, demo 21, 37, 39, partial_molar_volume 7).

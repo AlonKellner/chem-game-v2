@@ -7,7 +7,7 @@
 		{
 			"step": 1,
 			"title": "Fill the burette",
-			"thing": "the screen's own",
+			"thing": "base",
 			"frames": 2,
 			"eye": 81.6,
 			"tiles": 47
@@ -39,14 +39,6 @@
 		{
 			"step": 7,
 			"title": "Nearly there",
-			"thing": "flask",
-			"frames": 1,
-			"eye": 11.9,
-			"tiles": 6
-		},
-		{
-			"step": 10,
-			"title": "The end point",
 			"thing": "flask",
 			"frames": 1,
 			"eye": 11.9,

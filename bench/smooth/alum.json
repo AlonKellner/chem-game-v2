@@ -2,12 +2,12 @@
 	"format": "chem-smooth-record/1",
 	"id": "alum",
 	"unresolved": 0,
-	"million_samples": 43,
+	"million_samples": 42,
 	"rows": [
 		{
 			"step": 4,
 			"title": "Foil in base",
-			"thing": "the screen's own",
+			"thing": "base",
 			"frames": 2,
 			"eye": 10.8,
 			"tiles": 20
@@ -16,15 +16,7 @@
 			"step": 6,
 			"title": "Sulfuric acid",
 			"thing": "acid",
-			"frames": 1,
-			"eye": 8.7,
-			"tiles": 1
-		},
-		{
-			"step": 6,
-			"title": "Sulfuric acid",
-			"thing": "the screen's own",
-			"frames": 2,
+			"frames": 3,
 			"eye": 15.3,
 			"tiles": 20
 		},
@@ -32,16 +24,8 @@
 			"step": 7,
 			"title": "Into the ice bath",
 			"thing": "beaker",
-			"frames": 1,
-			"eye": 11.3,
-			"tiles": 12
-		},
-		{
-			"step": 7,
-			"title": "Into the ice bath",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 17.7,
+			"frames": 2,
+			"eye": 10.1,
 			"tiles": 14
 		},
 		{
@@ -49,24 +33,16 @@
 			"title": "Crystals",
 			"thing": "beaker",
 			"frames": 1,
-			"eye": 61.5,
-			"tiles": 10
+			"eye": 23.4,
+			"tiles": 9
 		},
 		{
 			"step": 10,
 			"title": "Out of the bath",
 			"thing": "beaker",
-			"frames": 2,
-			"eye": 14.0,
-			"tiles": 5
-		},
-		{
-			"step": 14,
-			"title": "Until it has run through",
-			"thing": "crucible",
 			"frames": 1,
-			"eye": 19.0,
-			"tiles": 2
+			"eye": 10.8,
+			"tiles": 5
 		},
 		{
 			"step": 15,
@@ -81,7 +57,7 @@
 			"title": "Until it has run through",
 			"thing": "crucible",
 			"frames": 1,
-			"eye": 19.1,
+			"eye": 18.4,
 			"tiles": 2
 		},
 		{
@@ -96,8 +72,8 @@
 			"step": 18,
 			"title": "Until it has run through",
 			"thing": "crucible",
-			"frames": 1,
-			"eye": 10.2,
+			"frames": 2,
+			"eye": 19.1,
 			"tiles": 2
 		},
 		{
@@ -105,15 +81,15 @@
 			"title": "Dry on the suction",
 			"thing": "bath",
 			"frames": 1,
-			"eye": 9.3,
+			"eye": 7.9,
 			"tiles": 6
 		},
 		{
 			"step": 19,
 			"title": "Dry on the suction",
-			"thing": "the screen's own",
+			"thing": "crucible",
 			"frames": 1,
-			"eye": 18.4,
+			"eye": 19.1,
 			"tiles": 2
 		},
 		{
@@ -121,7 +97,7 @@
 			"title": "About 1 g of your alum",
 			"thing": "crucible",
 			"frames": 2,
-			"eye": 110.5,
+			"eye": 83.6,
 			"tiles": 6
 		}
 	]

@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "iodine_clock",
 	"unresolved": 0,
-	"million_samples": 60,
+	"million_samples": 61,
 	"rows": [
 		{
 			"step": 2,
@@ -48,9 +48,9 @@
 			"step": 8,
 			"title": "The clocks",
 			"thing": "c1",
-			"frames": 53,
-			"eye": 13.4,
-			"tiles": 2
+			"frames": 33,
+			"eye": 16.2,
+			"tiles": 3
 		},
 		{
 			"step": 10,
@@ -64,24 +64,24 @@
 			"step": 11,
 			"title": "Warming",
 			"thing": "c1",
-			"frames": 22,
-			"eye": 18.4,
-			"tiles": 6
+			"frames": 32,
+			"eye": 18.3,
+			"tiles": 4
 		},
 		{
 			"step": 11,
 			"title": "Warming",
 			"thing": "c2",
-			"frames": 3,
-			"eye": 6.3,
+			"frames": 4,
+			"eye": 6.5,
 			"tiles": 3
 		},
 		{
 			"step": 12,
 			"title": "Run C: pour, start the clock",
-			"thing": "c1",
+			"thing": "c2",
 			"frames": 1,
-			"eye": 18.4,
+			"eye": 7.0,
 			"tiles": 3
 		},
 		{
@@ -95,6 +95,14 @@
 		{
 			"step": 13,
 			"title": "Run D: pour, start the clock",
+			"thing": "c1",
+			"frames": 1,
+			"eye": 18.4,
+			"tiles": 3
+		},
+		{
+			"step": 13,
+			"title": "Run D: pour, start the clock",
 			"thing": "t4",
 			"frames": 2,
 			"eye": 152.2,
@@ -104,24 +112,24 @@
 			"step": 14,
 			"title": "The clocks again",
 			"thing": "c1",
-			"frames": 105,
-			"eye": 21.1,
-			"tiles": 9
+			"frames": 389,
+			"eye": 22.0,
+			"tiles": 6
 		},
 		{
 			"step": 14,
 			"title": "The clocks again",
 			"thing": "c2",
-			"frames": 336,
-			"eye": 12.3,
+			"frames": 62,
+			"eye": 13.2,
 			"tiles": 3
 		},
 		{
 			"step": 14,
 			"title": "The clocks again",
 			"thing": "c4",
-			"frames": 1,
-			"eye": 20.9,
+			"frames": 3,
+			"eye": 15.3,
 			"tiles": 3
 		}
 	]

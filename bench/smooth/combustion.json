@@ -15,50 +15,50 @@
 		{
 			"step": 3,
 			"title": "The flask over the burner",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 89.2,
+			"thing": "flask",
+			"frames": 1,
+			"eye": 19.1,
 			"tiles": 16
+		},
+		{
+			"step": 3,
+			"title": "The flask over the burner",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 89.2,
+			"tiles": 11
 		},
 		{
 			"step": 4,
 			"title": "The water's temperature",
 			"thing": "flask",
-			"frames": 2,
+			"frames": 3,
 			"eye": 76.2,
 			"tiles": 21
-		},
-		{
-			"step": 4,
-			"title": "The water's temperature",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 64.4,
-			"tiles": 14
 		},
 		{
 			"step": 7,
 			"title": "Twenty degrees warmer",
 			"thing": "the screen's own",
-			"frames": 2,
+			"frames": 4,
 			"eye": 165.6,
-			"tiles": 3
+			"tiles": 4
 		},
 		{
 			"step": 8,
 			"title": "Cap it",
 			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 79.2,
+			"eye": 12.6,
 			"tiles": 5
 		},
 		{
 			"step": 9,
 			"title": "The water's highest temperature",
-			"thing": "the screen's own",
+			"thing": "flask",
 			"frames": 2,
-			"eye": 64.4,
-			"tiles": 14
+			"eye": 60.1,
+			"tiles": 13
 		},
 		{
 			"step": 11,

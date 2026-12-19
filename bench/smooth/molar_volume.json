@@ -8,15 +8,7 @@
 			"step": 2,
 			"title": "Malachite into the acid",
 			"thing": "jar",
-			"frames": 1,
-			"eye": 138.2,
-			"tiles": 6
-		},
-		{
-			"step": 2,
-			"title": "Malachite into the acid",
-			"thing": "the screen's own",
-			"frames": 1,
+			"frames": 2,
 			"eye": 138.2,
 			"tiles": 14
 		},
@@ -24,24 +16,24 @@
 			"step": 3,
 			"title": "The syringe on its mouth",
 			"thing": "flask",
-			"frames": 1,
-			"eye": 35.0,
-			"tiles": 4
+			"frames": 2,
+			"eye": 42.9,
+			"tiles": 28
 		},
 		{
 			"step": 3,
 			"title": "The syringe on its mouth",
 			"thing": "the screen's own",
-			"frames": 2,
+			"frames": 1,
 			"eye": 135.8,
-			"tiles": 28
+			"tiles": 13
 		},
 		{
 			"step": 5,
 			"title": "Read it",
 			"thing": "the screen's own",
 			"frames": 2,
-			"eye": 137.7,
+			"eye": 139.0,
 			"tiles": 4
 		}
 	]
