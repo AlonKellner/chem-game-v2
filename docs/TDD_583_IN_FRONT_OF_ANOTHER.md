@@ -17,6 +17,7 @@ GAME_SPEC §12.3 "What moves is shown where it is" (over another), §18 `O42`, `
 | 583.8 | The user's look | Passed 2026-12-19: "it looks much better"; of the four, interleaved and filled (as it is) and every carried pixel over another filled lead, tiles and interleaved alone better than before |
 | 583.9 | The measure made to agree with the look: what jumps (§5a) | Done |
 | 583.10 | Main merged (Stage 557's rise, 580's governor): the four records made again on the merge | Done (§6) |
+| 583.11 | Sign-off | Signed by the inbox on the user's behalf, 2026-12-19 (request 4), on the user's look |
 
 ## 1. The cause
 
