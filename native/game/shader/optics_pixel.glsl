@@ -10750,6 +10750,162 @@ bool colour_waits(Path q, vec4 key) {
 	return record_waits(q, key) == 1;
 }
 
+// (Stage 590, GAME_SPEC §12.3 "A colour's change by a lattice of ratios") A liquid's colour that moves at each step of the
+// lab (fizz's, a reaction's) has every pixel of its vessel coloured again from its kept beam: seen six times closer, 400,000
+// pixels at a step, 12 to 33 ms of the lean pass, one frame in sixteen. Where only colours changed (the key's signatures,
+// not what is there nor how deep: record_waits' 1), the pixels of one column of tiles in RATIO_PITCH / BATCH_TILE_X are
+// coloured so, a lattice of strips, each whole groups of the GPU (a group runs as long as its slowest pixel: a lattice of
+// single pixels, one in sixteen of every group, cost as much as colouring them all, 46 ms). Each strip's first column keeps
+// its change: its estimate's new over its old, each colour. A pixel between takes, a frame later, the change the strips
+// either side kept in its row, between them as it lies, onto its own estimate and history; not where a strip kept another
+// change or none, nor where the two differ by more than RATIO_SPREAD in any colour (a rim, a meniscus, an edge of the
+// pile): those are coloured as ever. Each tile is also coloured as ever at one of its changes in RATIO_EVERY, a sixteenth
+// of the tiles at each (by where the tile lies): what the ratios leave of the truth is found again within so many
+// changes (O51).
+// The includer provides vec4 ratio_vec(int i), void ratio_put(int i, vec4 v) (two slots, by the frame's parity, of
+// RATIO_COLUMNS by 1080 places, two vec4 each) and float ratio_mark(int i), void ratio_mark_put(int i, float v) (a pixel's
+// of 1920 by 1080: the frame it waited for its strips, and its changes counted, below).
+const int RATIO_PITCH = 16;
+const int RATIO_COLUMNS = 121;
+const float RATIO_SPREAD = 0.01;
+const int RATIO_EVERY = 16;
+const int RATIO_FRAMES = 524288; // (a frame's number in a mark, so many apart: below 2^24 / RATIO_EVERY)
+bool ratio_corner(int x) {
+	return x % RATIO_PITCH < BATCH_TILE_X;
+}
+// the first of a strip's two vec4 in the slot of the frame `frame`, in row y
+int ratio_at(int frame, int x, int y) {
+	return 2 * (((frame % 2) * 1080 + y) * RATIO_COLUMNS + x / RATIO_PITCH);
+}
+// a colour's change, new over old, each colour (four times at most; -1 where it had none and has some now)
+vec3 ratio_of(vec3 was, vec3 now) {
+	float r = was.x > 1.0e-6 ? clamp(now.x / was.x, 0.0, 4.0) : (now.x <= 1.0e-6 ? 1.0 : -1.0);
+	float g = was.y > 1.0e-6 ? clamp(now.y / was.y, 0.0, 4.0) : (now.y <= 1.0e-6 ? 1.0 : -1.0);
+	float b = was.z > 1.0e-6 ? clamp(now.z / was.z, 0.0, 4.0) : (now.z <= 1.0e-6 ? 1.0 : -1.0);
+	return vec3(r, g, b);
+}
+// whether a key's change is of colours alone (its signatures; what is there and how deep as they were)
+bool ratio_colours(vec4 was, vec4 now) {
+	return was.x == now.x && was.y == now.y && was.z == now.z && was.w != now.w;
+}
+// what a strip keeps of its change: the ratio and the bodies' tag (x, y, z, w), and its signatures before and after (x, y: a
+// pixel between takes it where its own were the same, its bodies the same); one whose change was not of colours alone
+// keeps -1, which no pixel takes
+void ratio_keep(int frame, int x, int y, vec4 was_key, vec4 key, vec4 was, vec4 now) {
+	vec3 r = ratio_of(vec3(was.x, was.y, was.z), vec3(now.x, now.y, now.z));
+	bool fits = ratio_colours(was_key, key) && r.x >= 0.0 && r.y >= 0.0 && r.z >= 0.0;
+	int i = ratio_at(frame, x, y);
+	ratio_put(i, fits ? vec4(r.x, r.y, r.z, key.z) : vec4(-1.0));
+	ratio_put(i + 1, vec4(was_key.w, key.w, 0.0, 0.0));
+}
+vec3 ratio_times(vec3 a, vec3 b) {
+	return vec3(a.x * b.x, a.y * b.y, a.z * b.z);
+}
+vec3 ratio_kept(int first, int x, int y, vec4 was_key, vec4 key) {
+	int i = ratio_at(first, x, y);
+	vec4 a = ratio_vec(i);
+	vec4 b = ratio_vec(i + 1);
+	return a.x < 0.0 || a.w != key.z || b.x != was_key.w || b.y != key.w ? vec3(-1.0) : vec3(a.x, a.y, a.z);
+}
+// The ratio a pixel between strips takes for its change, from those the frame `first` kept in its row: its x -1 where one
+// did not keep this change (another's, or none), or where they differ by more than RATIO_SPREAD in a colour.
+vec3 ratio_between(int first, int x, int y, vec4 was_key, vec4 key) {
+	int x0 = x - x % RATIO_PITCH;
+	if (x0 + RATIO_PITCH >= 1920 || !ratio_colours(was_key, key)) {
+		return vec3(-1.0);
+	}
+	vec3 left = ratio_kept(first, x0, y, was_key, key);
+	vec3 right = ratio_kept(first, x0 + RATIO_PITCH, y, was_key, key);
+	if (left.x < 0.0 || right.x < 0.0 || max(max(abs(left.x - right.x), abs(left.y - right.y)), abs(left.z - right.z)) > RATIO_SPREAD) {
+		return vec3(-1.0);
+	}
+	float fx = float(x - x0) / float(RATIO_PITCH);
+	return left * (1.0 - fx) + right * fx;
+}
+// whether a pixel's history goes on through the ratio `r` (as step_pixel's through a change: its drift within DRIFT_MOST,
+// or a pixel that is its estimate)
+bool ratio_keeps(PixelState s, vec3 r) {
+	vec3 prox = vec3(s.prox.x, s.prox.y, s.prox.z);
+	vec3 d = vec3(s.hist.x, s.hist.y, s.hist.z);
+	bool plain = s.hist.w >= SETTLED_POINTS && apart(prox, prox + d) < 1.0;
+	return plain || s.prox.w + apart(prox, ratio_times(prox, r)) <= DRIFT_MOST;
+}
+// the pixel through it, as step_pixel carries a history through a change of colour: what its estimate is (and its
+// bubbles' second colour), by the ratio; what its points found, by the ratio where it is its estimate, else kept at a
+// weight halved by each unit its estimate moved
+PixelState ratio_took(PixelState s, vec3 r) {
+	vec3 prox = vec3(s.prox.x, s.prox.y, s.prox.z);
+	vec3 now = ratio_times(prox, r);
+	vec3 d = vec3(s.hist.x, s.hist.y, s.hist.z);
+	float moved = apart(prox, now);
+	bool plain = s.hist.w >= SETTLED_POINTS && apart(prox, prox + d) < 1.0;
+	PixelState t = s;
+	if (plain) {
+		d = ratio_times(d, r);
+		t.hist = vec4(d.x, d.y, d.z, s.hist.w);
+		t.prox = vec4(now.x, now.y, now.z, min(s.prox.w + moved, DRIFT_MOST));
+	} else {
+		t.hist = vec4(d.x, d.y, d.z, s.hist.w * pow(0.5, moved));
+		t.prox = vec4(now.x, now.y, now.z, s.prox.w + moved);
+		t.aux = vec4(s.aux.x, min(s.aux.y, SETTLED_FRAMES), s.aux.z, s.aux.w);
+	}
+	if (s.anim.w > 0.5) {
+		t.anim = vec4(s.anim.x * r.x, s.anim.y * r.y, s.anim.z * r.z, s.anim.w);
+	}
+	return t;
+}
+// whether a pixel off the strips is coloured as ever at this change: one of its changes in RATIO_EVERY (`count` of them so
+// far), its whole tile with it, a sixteenth of the tiles at each by where the tile lies
+bool ratio_own_turn(int x, int y, int count) {
+	int tile = (x / BATCH_TILE_X) % (RATIO_PITCH / BATCH_TILE_X) + (RATIO_PITCH / BATCH_TILE_X) * ((y / BATCH_TILE_Y) % 2);
+	return (count + 7 * tile) % RATIO_EVERY == 0;
+}
+// What a pixel whose colours alone changed, its record holding (record_waits' 1), does with it at frame `frame`: 0, coloured
+// as ever (a strip's; one at its own turn; one whose strips did not keep its change the frame before, or keep it apart);
+// 1, it takes ratio_found; 2, it waits as it is this frame, its strips coloured meanwhile. Its mark (ratio_mark) holds
+// the frame it waited, from 1 (0: none), times RATIO_EVERY, and its changes counted so far.
+OPTICS_THREAD vec3 ratio_found = vec3(0.0);
+OPTICS_THREAD bool ratio_counts = false; // (its step is one of its changes: counted at it, and a corner keeps it)
+OPTICS_THREAD int ratio_count = 0;
+int ratio_decide(int frame, int x, int y, vec4 was_key, vec4 key, PixelState s) {
+	int f = frame % RATIO_FRAMES;
+	int i = y * 1920 + x;
+	float mark = ratio_mark(i);
+	int first = int(floor(mark / float(RATIO_EVERY))) - 1;
+	ratio_count = int(mark - float(first + 1) * float(RATIO_EVERY));
+	ratio_counts = true;
+	if (ratio_corner(x) || ratio_own_turn(x, y, ratio_count) || !ratio_colours(was_key, key)) {
+		return 0;
+	}
+	int since = first < 0 ? RATIO_FRAMES : (f - first + RATIO_FRAMES) % RATIO_FRAMES;
+	if (since == 0 || since > 2 * RATIO_EVERY) {
+		ratio_mark_put(i, float((f + 1) * RATIO_EVERY + ratio_count));
+		ratio_counts = false;
+		return 2;
+	}
+	if (since == 1) {
+		vec3 r = ratio_between(first, x, y, was_key, key);
+		if (r.x >= 0.0 && ratio_keeps(s, r)) {
+			ratio_found = r;
+			ratio_mark_put(i, float((ratio_count + 1) % RATIO_EVERY));
+			ratio_counts = false;
+			return 1;
+		}
+	}
+	return 0;
+}
+// and at its step, where it was coloured as ever: its change counted (where ratio_decide was asked), and a strip's first
+// column keeps a change of colours alone for those between, whichever pass stepped it
+void ratio_stepped(int frame, int x, int y, vec4 was_key, vec4 key, vec4 was, vec4 now) {
+	if (ratio_counts) {
+		ratio_mark_put(y * 1920 + x, float((ratio_count + 1) % RATIO_EVERY));
+	}
+	if (x % RATIO_PITCH == 0 && ratio_colours(was_key, key)) {
+		ratio_keep(frame % RATIO_FRAMES, x, y, was_key, key, was, now);
+	}
+	ratio_counts = false;
+}
+
 // whether what a pixel asks (`asks` points) waits this frame: under a whole batch after the budget's scale, and the frame
 // not its tile's turn for one. What waits while its tile's most asking pixel does: a smaller ask's turns are among a
 // greater's

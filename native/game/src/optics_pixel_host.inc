@@ -223,6 +223,33 @@ inline void corner_put(int i, const vec4 &v) {
 	to[2] = v.z;
 	to[3] = v.w;
 }
+// (Stage 590) the lattice of ratios, two slots by the frame's parity, and each pixel's mark (ratio_decide), as the GPU's
+// buffers: none given, a corner keeps nothing and a pixel has no mark
+thread_local std::vector<real> *ratios_now = nullptr;
+thread_local std::vector<real> *marks_now = nullptr;
+inline vec4 ratio_vec(int i) {
+	if (ratios_now == nullptr) {
+		return vec4(-1.0);
+	}
+	const real *v = &(*ratios_now)[static_cast<size_t>(i) * 4];
+	return vec4(v[0], v[1], v[2], v[3]);
+}
+inline void ratio_put(int i, const vec4 &v) {
+	if (ratios_now == nullptr) {
+		return;
+	}
+	real *to = &(*ratios_now)[static_cast<size_t>(i) * 4];
+	to[0] = v.x;
+	to[1] = v.y;
+	to[2] = v.z;
+	to[3] = v.w;
+}
+inline real ratio_mark(int i) { return marks_now == nullptr ? real(0.0) : (*marks_now)[static_cast<size_t>(i)]; }
+inline void ratio_mark_put(int i, real v) {
+	if (marks_now != nullptr) {
+		(*marks_now)[static_cast<size_t>(i)] = v;
+	}
+}
 #define float real
 // (whether a stretch of the spectrum is halved where its nodes miss the ray between them: off for O10's own test)
 thread_local real beam_between = OPTICS_HOST_BETWEEN;
@@ -440,6 +467,10 @@ struct Frames final : OpticsFramesCore {
 	std::vector<uint32_t> told_; // (Stage 550) what each pixel's tile's squares said where it was found with nothing to do (0: it was not)
 	std::vector<uint8_t> went_on_; // (Stage 553) whether each pixel went on in the last frame where only what lies in its vessels moved
 	std::vector<int> waited_; // (Stage 495) the frames on end each pixel has waited its turn to be coloured again
+	// (Stage 590) the lattice of ratios and each pixel's mark, as the GPU's buffers; and the changes on end each pixel has
+	// taken by its corners' ratios since it was last coloured from its beam (O51)
+	std::vector<real> ratios_, marks_;
+	std::vector<int> streak_;
 
 	Frames(int x, int y, int w, int h, int step) :
 			x_(x), y_(y), w_(w), h_(h), step_(step), states_(static_cast<size_t>(w) * static_cast<size_t>(h)) {
@@ -458,6 +489,8 @@ struct Frames final : OpticsFramesCore {
 		begin();
 		waited_.clear();
 		told_.clear();
+		streak_.clear();
+		std::fill(marks_.begin(), marks_.end(), real(0.0));
 	}
 	// the state of pixel (x, y) of the screen, if it is of the sample's rectangle
 	const State *state_at(int x, int y) const {
@@ -552,6 +585,15 @@ struct Frames final : OpticsFramesCore {
 		if (told_.size() != states_.size()) {
 			told_.assign(states_.size(), 0);
 		}
+		if (f.ratio && marks_.empty()) {
+			ratios_.assign(static_cast<size_t>(2 * 2 * RATIO_COLUMNS * 1080) * 4, real(0.0));
+			marks_.assign(static_cast<size_t>(1920 * 1080), real(0.0));
+		}
+		if (streak_.size() != states_.size()) {
+			streak_.assign(states_.size(), 0);
+		}
+		std::vector<int64_t> ratioed_of(static_cast<size_t>(h_), 0), ratio_waiting_of(static_cast<size_t>(h_), 0);
+		std::vector<int> streak_of(static_cast<size_t>(h_), 0);
 		std::vector<int64_t> rested_of(static_cast<size_t>(h_), 0), laid_of(static_cast<size_t>(h_), 0);
 		went_on_.assign(states_.size(), 0);
 		std::vector<int64_t> idled_of(static_cast<size_t>(h_), 0), waiting_of(static_cast<size_t>(h_), 0), changed_of(static_cast<size_t>(h_), 0), moved_of(static_cast<size_t>(h_), 0), moved_waiting_of(static_cast<size_t>(h_), 0);
@@ -598,6 +640,14 @@ struct Frames final : OpticsFramesCore {
 		in_pieces(h_, [&](int row) {
 			const Use use(scene);
 			bubble_phase = -1.0; // (Stage 233: as the corners')
+			ratios_now = f.ratio ? &ratios_ : nullptr; // (Stage 590)
+			marks_now = f.ratio ? &marks_ : nullptr;
+			struct Unratio {
+				~Unratio() {
+					ratios_now = nullptr;
+					marks_now = nullptr;
+				}
+			} unratio;
 			double &asked = asked_of[static_cast<size_t>(row)], &points = points_of[static_cast<size_t>(row)];
 			for (int col = 0; col < w_; ++col) {
 				const size_t i = static_cast<size_t>(row) * static_cast<size_t>(w_) + static_cast<size_t>(col);
@@ -676,6 +726,7 @@ struct Frames final : OpticsFramesCore {
 				lattice_now = &corners_;
 				lattice_on = f.sharing;
 				const bool by_rays = beamed(q);
+				bool took_ratio = false; // (Stage 590: its change taken by its strips' ratios, this frame)
 				if (by_rays && q.relay < 0) {
 					// (Stage 495) as the GPU's beams' passes: a step that would leave the pixel as it is, not taken (what it
 					// asks still asked); and one whose content changed, its record its own, coloured again on its tile's turn
@@ -691,7 +742,7 @@ struct Frames final : OpticsFramesCore {
 						kept_slot = -1;
 						continue;
 					}
-					const int waits_for = f.turns && f.keeping ? record_waits(q, st.key) : 0;
+					int waits_for = f.turns && f.keeping ? record_waits(q, st.key) : 0;
 					if (waits_for == 2) {
 						// (Stage 537) its own record's rays moved: traced again on its tile's turn (of the whole screen's count, the
 						// sample's as many times over; how many came before it as below)
@@ -700,6 +751,33 @@ struct Frames final : OpticsFramesCore {
 							st.aux.w = 0.0;
 							++moved_waiting_of[static_cast<size_t>(row)];
 							waited_[i] = waited_was + 1;
+							lattice_on = false;
+							kept_slot = -1;
+							continue;
+						}
+					}
+					ratio_counts = false;
+					if (f.ratio && waits_for == 1) {
+						// (Stage 590) as the GPU's lean pass: one between the lattice's corners takes the change they made a frame
+						// later, nothing counted of it; or it waits as it is this frame; else it is coloured on its tile's turn
+						const int ratio = ratio_decide(f.number, x, y, st.key, q.key, st);
+						if (ratio == 1) {
+							st = ratio_took(st, ratio_found);
+							st.key = q.key; // (and stepped as one whose content is as it was, below)
+							waits_for = 0;
+							took_ratio = true;
+							++ratioed_of[static_cast<size_t>(row)];
+							streak_of[static_cast<size_t>(row)] = std::max(streak_of[static_cast<size_t>(row)], ++streak_[i]);
+							if (f.ratio_blind) {
+								// (O51's self-test) its changes counted so that its own turn never comes
+								const int tile = (x / BATCH_TILE_X) % (RATIO_PITCH / BATCH_TILE_X) + (RATIO_PITCH / BATCH_TILE_X) * ((y / BATCH_TILE_Y) % 2);
+								const int never = (RATIO_EVERY - (7 * tile) % RATIO_EVERY + 1) % RATIO_EVERY;
+								ratio_mark_put(y * 1920 + x, real(static_cast<double>(never)));
+							}
+						}
+						if (ratio == 2) {
+							st.aux.w = 0.0;
+							++ratio_waiting_of[static_cast<size_t>(row)];
 							lattice_on = false;
 							kept_slot = -1;
 							continue;
@@ -758,9 +836,14 @@ struct Frames final : OpticsFramesCore {
 					parts_apart = false;
 					parts_blind = false;
 					if (stepped) {
+						const PixelState was = st;
 						st = lean;
 						++lean_of[static_cast<size_t>(row)];
+						if (f.ratio) {
+							ratio_stepped(f.number, x, y, was.key, st.key, was.prox, st.prox); // (Stage 590: as the GPU's lean pass)
+						}
 					}
+					ratio_counts = false;
 				}
 				if (!stepped) {
 					if (f.fresh && f.splitting && by_rays && q.relay < 0) {
@@ -784,6 +867,7 @@ struct Frames final : OpticsFramesCore {
 					parts_blind = f.apart_blind;
 					parts_now.clear();
 					parts_pending = false;
+					const PixelState was_full = st;
 					st = step_pixel(q, st, vec2(x + 0.5, y + 0.5), f.number, by_rays ? ray_scale : scale);
 					if (parts_pending) {
 						// (the step's tallies, read after it, are the step's: the parts' fresh globals leave them)
@@ -805,6 +889,9 @@ struct Frames final : OpticsFramesCore {
 					parts_apart = false;
 					parts_frames = false;
 					parts_blind = false;
+					if (f.ratio && by_rays && q.relay < 0) {
+						ratio_stepped(f.number, x, y, was_full.key, st.key, was_full.prox, st.prox); // (Stage 590: as the GPU's full pass, a corner's change kept)
+					}
 					if (studying) {
 						OpticsPixelWork w;
 						w.x = x;
@@ -825,6 +912,9 @@ struct Frames final : OpticsFramesCore {
 				}
 				lattice_on = false;
 				kept_slot = -1;
+				if (!took_ratio) {
+					streak_[i] = 0; // (Stage 590: coloured from its beam)
+				}
 				if (q.relay >= 0) {
 					// a sensor's display: its record's step (Stage 46), what it asks for added to the pixel's
 					if (f.fresh && by_rays) {
@@ -866,6 +956,15 @@ struct Frames final : OpticsFramesCore {
 		f.idled = f.waiting = f.moved_waiting = f.rested = f.laid = 0;
 		f.changed = f.moved = 0.0;
 		f.most_waited = 0;
+		f.ratioed = f.ratio_waiting = 0;
+		f.most_streak = 0;
+		for (int row = 0; row < h_; ++row) {
+			f.ratioed += ratioed_of[static_cast<size_t>(row)];
+			f.ratio_waiting += ratio_waiting_of[static_cast<size_t>(row)];
+		}
+		for (const int k : streak_) {
+			f.most_streak = std::max(f.most_streak, k);
+		}
 		for (const int w : waited_) {
 			f.most_waited = std::max(f.most_waited, w);
 		}

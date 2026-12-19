@@ -103,6 +103,13 @@ struct OpticsFramesCore {
 		bool carry = false;
 		uint64_t carry_from = 0;
 		int64_t carried = 0, left = 0;
+		// (Stage 590, GAME_SPEC §12.3 "A colour's change by a lattice of ratios") whether a pixel whose colours alone changed
+		// takes its lattice corners' ratios, as the GPU's lean pass (with `turns`); `ratio_blind` O51's self-test, its own
+		// turn never coming; how many took them, how many waited a frame for their corners, and the most changes on end any
+		// pixel took them since it was last coloured from its beam
+		bool ratio = false, ratio_blind = false;
+		int64_t ratioed = 0, ratio_waiting = 0;
+		int most_streak = 0;
 	};
 	virtual ~OpticsFramesCore() = default;
 	// (false, and nothing done, where the scene is not one the source can read)

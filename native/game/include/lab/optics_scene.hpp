@@ -1111,6 +1111,17 @@ public:
 		turns_unforeseen_ = unforeseen;
 	}
 	int64_t idled() const { return idled_; } // the steps the last frame did not take
+	// (Stage 590, GAME_SPEC §12.3 "A colour's change by a lattice of ratios") Whether a pixel whose colours alone changed, its
+	// record holding, takes the change its lattice corners' estimates made a frame later, as the GPU's lean pass (with
+	// turns, and the lean pass's step: split): one in RATIO_PITCH squared coloured from its beam, and each pixel at one of
+	// its changes in RATIO_EVERY. `blind`: O51's self-test, a pixel's own turn never coming.
+	void ratio(bool on, bool blind = false) {
+		ratio_ = on;
+		ratio_blind_ = blind;
+	}
+	int64_t ratioed() const { return ratioed_; } // the pixels that took their corners' ratios, the last frame
+	int64_t ratio_waiting() const { return ratio_waiting_; } // and those that waited a frame for their corners
+	int most_streak() const { return most_streak_; } // the most changes on end a pixel has taken so since its beam coloured it (O51)
 	// (Stage 550) Whether a pixel found with nothing to do is looked at again only once what its tile's squares say of
 	// themselves has changed, or its turn has come, as the GPU's passes (a tile at rest): the same frames, value for value
 	// (O46, by check_O41). `blind`: its self-test, the squares not asked.
@@ -1178,6 +1189,9 @@ private:
 	int64_t rested_ = 0;
 	int lay_ = 1; // (Stage 553)
 	bool bare_ = false; // (Stage 578)
+	bool ratio_ = false, ratio_blind_ = false; // (Stage 590)
+	int64_t ratioed_ = 0, ratio_waiting_ = 0;
+	int most_streak_ = 0;
 	bool carry_ = false;
 	uint64_t seen_revision_ = 0;
 	int64_t carried_ = 0, left_ = 0;
@@ -1243,6 +1257,10 @@ bool optics_wall_even(const OpticsScene &scene, int x, int y);
 // (Stage 537) those traced again because their own record's rays moved, MOVED_A_FRAME their room, where `moved_before` is given
 // (Stage 534: in the first frame of a change too, which the count kept knew nothing of). "" when it holds.
 std::string check_O42(const OpticsFrames &frames, int64_t kept_before, int64_t moved_before = -1);
+// O51 (Stage 590, GAME_SPEC §12.3 "A colour's change by a lattice of ratios"): after a frame, no pixel has taken its corners'
+// ratios at optics_ratio_every() of its changes on end, unless coloured from its beam between. "" when it holds.
+std::string check_O51(const OpticsFrames &frames);
+int optics_ratio_every(); // (the per-pixel source's RATIO_EVERY)
 // How far what is drawn may lie from what is there (Stage 496, GAME_SPEC §12.3 "Drawn as it was until it moves visibly"): a
 // colour, in what it does to the cube root of the light (a 200th: 0.2 of L*, some 0.4 on the eye metric, where 8 is visible
 // and under 1 the same picture); a liquid's surface, in pixels.

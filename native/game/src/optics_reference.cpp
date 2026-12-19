@@ -2363,6 +2363,8 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	f.turns = turns_;
 	f.turns_blind = turns_blind_;
 	f.turns_unforeseen = turns_unforeseen_;
+	f.ratio = ratio_;
+	f.ratio_blind = ratio_blind_;
 	f.rest = rest_;
 	f.rest_blind = rest_blind_;
 	f.lay = lay_;
@@ -2398,6 +2400,9 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	// (as the GPU's exposure pass keeps it, in whole numbers)
 	changed_kept_ = std::max(static_cast<int64_t>(changed_), changed_kept_ - changed_kept_ / 8);
 	idled_ = f.idled;
+	ratioed_ = f.ratioed;
+	ratio_waiting_ = f.ratio_waiting;
+	most_streak_ = f.most_streak;
 	waiting_ = f.waiting;
 	most_waited_ = f.most_waited;
 	moved_ = f.moved;
@@ -2721,6 +2726,17 @@ std::string check_O49(const OpticsScene &before, const OpticsScene &now, int ste
 	}
 	if (turned != nullptr) {
 		*turned = count;
+	}
+	return "";
+}
+
+int optics_ratio_every() { return shader::RATIO_EVERY; }
+
+std::string check_O51(const OpticsFrames &frames) {
+	if (frames.most_streak() >= shader::RATIO_EVERY) {
+		char buffer[200];
+		std::snprintf(buffer, sizeof buffer, "O51: a pixel has taken its corners' ratios at %d of its changes on end (it is coloured from its beam at one in %d)", frames.most_streak(), shader::RATIO_EVERY);
+		return buffer;
 	}
 	return "";
 }
