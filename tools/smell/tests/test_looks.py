@@ -79,8 +79,38 @@ def _oklab_to_srgb(lab):
 @pytest.mark.parametrize("c", [(0.5, 0.5, 0.5), (0.8, 0.45, 0.6), (0.3, 0.55, 0.4), (0.6, 0.6, 0.55)])
 def test_the_swatch_is_the_oklab_colour(c):
     frame = _renderer("V0", (8, 8)).frame(c)
-    want = _oklab_to_srgb((0.30 + 0.65 * c[0], (c[1] - 0.5) * 0.5, (c[2] - 0.5) * 0.5))
+    want = _oklab_to_srgb(looks.colour_lab(c)[0])
     assert np.abs(frame[4, 4].astype(float) - want).max() <= 1.0
+
+
+def test_grey_is_the_middle_and_the_square_s_edge_is_the_screen_s_own():
+    """Stage 598: the colour parameters span what the screen shows at each lightness and hue."""
+    assert np.allclose(looks.colour_lab((0.5, 0.5, 0.5))[0], (0.625, 0.0, 0.0))
+    rng = np.random.default_rng(0)
+    edge = rng.uniform(0.0, 1.0, (200, 3))
+    edge[np.arange(200), 1 + rng.integers(0, 2, 200)] = rng.integers(0, 2, 200)  # one chroma parameter at an end
+    lin = looks._linear(looks.colour_lab(edge))
+    assert lin.min() >= -0.001 and lin.max() <= 1.001  # shown
+    past = looks.colour_lab(edge)
+    past[:, 1:] *= 1.03
+    out = looks._linear(past)
+    assert ((out.min(axis=1) < -0.0005) | (out.max(axis=1) > 1.0005)).mean() > 0.97  # and no further could be
+
+
+@pytest.mark.parametrize("axis", [1, 2])
+@pytest.mark.parametrize("lightness", [0.1, 0.5, 0.9])
+def test_no_stretch_of_a_colour_axis_is_flat(axis, lightness):
+    """As clipped to the gamut, a quarter of each axis changed nothing; now each step of an axis changes the colour."""
+    r = _renderer("V0", (8, 8))
+    walk = []
+    for v in np.linspace(0.0, 1.0, 9):
+        c = [lightness, 0.5, 0.5]
+        c[axis] = v
+        walk.append(r.frame(c)[4, 4].astype(float))
+    steps = [np.abs(b - a).sum() for a, b in zip(walk, walk[1:])]
+    # (the two halves of an axis are not alike: the screen shows more yellow than blue when pale, and the reverse
+    # when dark, so a step is larger on the side the gamut reaches further)
+    assert min(steps) >= 0.1 * max(steps) and min(steps) >= 4.0
 
 
 def test_a_colour_the_screen_cannot_show_keeps_its_lightness_order():

@@ -8,7 +8,7 @@ For each look, over random parameter points and along each parameter's own axis:
   what a look adds to colour alone;
 - **redundancy**: how alike two parameters' effects are (the cosine of their directions in the embedding, from a
   linear fit): near 1, the encoder cannot tell which of the two moved;
-- **even steps**: along each axis in eight equal steps, the change a step makes, to the encoder (cosine distance) and
+- **even steps**: along each axis in eight equal steps (the others held, at four points), the change a step makes, to the encoder (cosine distance) and
   to the eye's stand-in (the mean OKLab difference of the two frames, blurred): the largest step over the smallest.
   An axis whose steps are far from even is re-scaled before a mapping uses it.
 
@@ -18,23 +18,16 @@ T-SMELL-3's, for E3.
 
 from __future__ import annotations
 
-import hashlib
-
 import numpy as np
 
 from . import cache, e0, looks
 
 BINS = 6
+BASES = 4
 
 
 def _embedded(enc, look_id: str, points: np.ndarray, phases=(0.0, 1.3)) -> np.ndarray:
-    text = enc.name + looks.source(look_id) + points.tobytes().hex() + str(phases)
-    kept = cache.made("embedded", f"{look_id}_{hashlib.sha256(text.encode()).hexdigest()[:16]}.npy")
-    if kept.exists():
-        return np.load(kept)
-    z = enc.clips(e0._frames(look_id, points, enc.size, phases=phases))
-    np.save(kept, z)
-    return z
+    return e0.embedded(enc, look_id, points, phases)
 
 
 def _oklab(frames: np.ndarray) -> np.ndarray:
@@ -75,16 +68,20 @@ def measure(look_id: str, enc, n: int = 256, seed: int = 0) -> dict:
     unit = beta / np.maximum(np.linalg.norm(beta, axis=1, keepdims=True), 1e-12)
     alike = np.abs(unit @ unit.T)
     worst = max(((float(alike[i, j]), names[i], names[j]) for i in range(p) for j in range(i)), default=(0.0, "", ""))
-    # along each axis, the others at their middle
+    # along each axis, the others held: at their middle, and at three points of their own (at the middle alone a
+    # look of two colours shows one grey, and its bands are not seen at all)
     steps = np.linspace(0.0, 1.0, 9)
+    bases = np.vstack([np.full((1, p), 0.5), np.random.default_rng(seed + 1).uniform(0.15, 0.85, (BASES - 1, p))])
     even = []
     for i in range(p):
-        walk = np.full((len(steps), p), 0.5, dtype=np.float32)
-        walk[:, i] = steps
-        zw = _embedded(enc, look_id, walk)
-        d_enc = 1.0 - (zw[1:] * zw[:-1]).sum(axis=1)
-        lab = _oklab(e0._frames(look_id, walk, enc.size, phases=(0.0, 1.3)))
-        d_eye = np.sqrt(((lab[1:] - lab[:-1]) ** 2).sum(axis=-1)).mean(axis=(1, 2, 3))
+        d_enc, d_eye = np.zeros(len(steps) - 1), np.zeros(len(steps) - 1)
+        for base in bases:
+            walk = np.tile(base.astype(np.float32), (len(steps), 1))
+            walk[:, i] = steps
+            zw = _embedded(enc, look_id, walk)
+            d_enc += (1.0 - (zw[1:] * zw[:-1]).sum(axis=1)) / BASES
+            lab = _oklab(e0._frames(look_id, walk, enc.size, phases=(0.0, 1.3)))
+            d_eye += np.sqrt(((lab[1:] - lab[:-1]) ** 2).sum(axis=-1)).mean(axis=(1, 2, 3)) / BASES
         even.append({
             "encoder_length": round(float(d_enc.sum()), 4),
             "encoder_uneven": round(float(d_enc.max() / max(d_enc.min(), 1e-9)), 1),
@@ -102,7 +99,7 @@ def run(encoder_name: str = "siglip2", only: list[str] | None = None, n: int = 2
     from .encoders import Encoder
 
     enc = Encoder(encoder_name)
-    out = {"format": "smell-axes/1", "encoder": encoder_name, "points": n, "looks": {}}
+    out = {"format": "smell-axes/2", "encoder": encoder_name, "points": n, "looks": {}}
     for entry in looks.looks():
         if only and entry["id"] not in only:
             continue

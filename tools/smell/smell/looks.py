@@ -55,3 +55,37 @@ def source(look_id: str, es: bool = False) -> str:
 
 def vertex(es: bool = False) -> str:
     return (ES if es else GL) + VERTEX
+
+
+def _linear(lab):
+    import numpy as np
+
+    l_ = (lab[:, 0] + 0.3963377774 * lab[:, 1] + 0.2158037573 * lab[:, 2]) ** 3
+    m_ = (lab[:, 0] - 0.1055613458 * lab[:, 1] - 0.0638541728 * lab[:, 2]) ** 3
+    s_ = (lab[:, 0] - 0.0894841775 * lab[:, 1] - 1.2914855480 * lab[:, 2]) ** 3
+    return np.stack([
+        4.0767416621 * l_ - 3.3077115913 * m_ + 0.2309699292 * s_,
+        -1.2684380046 * l_ + 2.6097574011 * m_ - 0.3413193965 * s_,
+        -0.0041960863 * l_ - 0.7034186147 * m_ + 1.7076147010 * s_,
+    ], axis=1)  # fmt: skip
+
+
+def colour_lab(c):
+    """The three colour parameters (n, 3) as the OKLab colour shown: viz/common.glsl's colour_lab, step for step
+    (the chroma a share of what the screen shows at that lightness and hue, found by its nine halvings)."""
+    import numpy as np
+
+    c = np.atleast_2d(np.asarray(c, dtype=np.float64))
+    lightness = 0.30 + 0.65 * c[:, 0]
+    d = c[:, 1:3] * 2.0 - 1.0
+    share = np.abs(d).max(axis=1)
+    norm = np.maximum(np.linalg.norm(d, axis=1), 1e-12)
+    unit = d / norm[:, None]
+    lo, hi = np.zeros(len(c)), np.full(len(c), 0.4)
+    for _ in range(9):
+        mid = 0.5 * (lo + hi)
+        lin = _linear(np.column_stack([lightness, unit * mid[:, None]]))
+        ok = (lin >= -0.0005).all(axis=1) & (lin <= 1.0005).all(axis=1)
+        lo, hi = np.where(ok, mid, lo), np.where(ok, hi, mid)
+    chroma = np.where(share < 1e-4, 0.0, lo * share)
+    return np.column_stack([lightness, unit * chroma[:, None]])

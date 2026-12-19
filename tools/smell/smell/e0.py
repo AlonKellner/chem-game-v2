@@ -35,33 +35,9 @@ def known() -> dict:
     return json.loads(FILE.read_text(encoding="utf-8"))
 
 
-def _linear(lab: np.ndarray) -> np.ndarray:
-    l_ = (lab[:, 0] + 0.3963377774 * lab[:, 1] + 0.2158037573 * lab[:, 2]) ** 3
-    m_ = (lab[:, 0] - 0.1055613458 * lab[:, 1] - 0.0638541728 * lab[:, 2]) ** 3
-    s_ = (lab[:, 0] - 0.0894841775 * lab[:, 1] - 1.2914855480 * lab[:, 2]) ** 3
-    return np.stack([
-        4.0767416621 * l_ - 3.3077115913 * m_ + 0.2309699292 * s_,
-        -1.2684380046 * l_ + 2.6097574011 * m_ - 0.3413193965 * s_,
-        -0.0041960863 * l_ - 0.7034186147 * m_ + 1.7076147010 * s_,
-    ], axis=1)  # fmt: skip
-
-
 def lab_of(c: np.ndarray) -> np.ndarray:
-    """The colour parameters as the OKLab colour that is shown: viz/common.glsl's colour_lab, its chroma drawn in
-    until the screen can show it (oklab_to_srgb's eight halvings)."""
-    lab = np.stack([0.30 + 0.65 * c[:, 0], (c[:, 1] - 0.5) * 0.5, (c[:, 2] - 0.5) * 0.5], axis=1).astype(np.float64)
-
-    def shown(k):
-        lin = _linear(np.column_stack([lab[:, 0], lab[:, 1] * k, lab[:, 2] * k]))
-        return (lin >= -0.0005).all(axis=1) & (lin <= 1.0005).all(axis=1)
-
-    lo, hi = np.zeros(len(lab)), np.ones(len(lab))
-    for _ in range(8):
-        mid = 0.5 * (lo + hi)
-        ok = shown(mid)
-        lo, hi = np.where(ok, mid, lo), np.where(ok, hi, mid)
-    k = np.where(shown(np.ones(len(lab))), 1.0, lo)
-    return np.column_stack([lab[:, 0], lab[:, 1] * k, lab[:, 2] * k])
+    """The colour parameters as the OKLab colour that is shown (viz/common.glsl's colour_lab)."""
+    return looks.colour_lab(c)
 
 
 def inside(region: dict, lab: np.ndarray | None = None, harshness: np.ndarray | None = None) -> np.ndarray:
@@ -124,6 +100,19 @@ def _frames(look_id: str, points: np.ndarray, size: int, phases=(0.0,)) -> np.nd
     return out
 
 
+def embedded(enc, look_id: str, points: np.ndarray, phases=(0.0,)) -> np.ndarray:
+    """Each point's picture as the encoder's unit vector (its frames' mean), kept in the cache by what was asked."""
+    import hashlib
+
+    text = enc.name + looks.source(look_id) + points.tobytes().hex() + str(phases)
+    kept = cache.made("embedded", f"{look_id}_{hashlib.sha256(text.encode()).hexdigest()[:16]}.npy")
+    if kept.exists():
+        return np.load(kept)
+    z = enc.clips(_frames(look_id, points, enc.size, phases=phases))
+    np.save(kept, z)
+    return z
+
+
 def _auroc(scores: np.ndarray, region: np.ndarray) -> float:
     if region.sum() < 3 or (~region).sum() < 3:
         return float("nan")
@@ -166,7 +155,7 @@ def run(encoder_name: str = "siglip2", device: str = "cpu") -> dict:
 
     # colour, on the swatch
     grid = colour_grid()
-    pictures = enc.clips(_frames("V0", grid, enc.size))
+    pictures = embedded(enc, "V0", grid)
     lab = lab_of(grid)
     pairs = k["colour"]
     regions = [inside(k["regions"][p["expect"]], lab=lab) for p in pairs]
@@ -180,7 +169,7 @@ def run(encoder_name: str = "siglip2", device: str = "cpu") -> dict:
         if "harshness" not in [c for c, _ in looks.channels(entry["id"])]:
             continue
         points, harsh = shape_grid(entry["id"])
-        pictures = enc.clips(_frames(entry["id"], points, enc.size, phases=(0.0, 1.3)))
+        pictures = embedded(enc, entry["id"], points, phases=(0.0, 1.3))
         sims = sims_of([p["words"] for p in pairs], pictures)
         # one question a look: does a spiky word prefer its harsh pictures and a round word its mild ones?
         keep = (harsh >= 0.65) | (harsh <= 0.35)

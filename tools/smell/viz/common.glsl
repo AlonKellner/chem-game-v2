@@ -105,9 +105,28 @@ vec3 oklab_to_srgb(vec3 lab) {
 	return linear_to_srgb(oklab_to_linear(lab));
 }
 
-// The three colour parameters as OKLab: lightness 0.30 to 0.95, a and b each -0.25 to 0.25.
+// The three colour parameters as an OKLab colour the screen can show: lightness 0.30 to 0.95; green to red and blue
+// to yellow as a share of the chroma the screen shows at that lightness and hue, so the parameters' square is the
+// gamut's own and no stretch of an axis is flat (Stage 598: as clipped, a quarter of each axis changed nothing).
 vec3 colour_lab(float c0, float c1, float c2) {
-	return vec3(mix(0.30, 0.95, c0), (c1 - 0.5) * 0.5, (c2 - 0.5) * 0.5);
+	float lightness = mix(0.30, 0.95, c0);
+	vec2 d = vec2(c1, c2) * 2.0 - 1.0;
+	float share = max(abs(d.x), abs(d.y));
+	if (share < 1e-4) {
+		return vec3(lightness, 0.0, 0.0);
+	}
+	vec2 dir = normalize(d);
+	float lo = 0.0;
+	float hi = 0.4;
+	for (int i = 0; i < 9; i++) {
+		float mid = 0.5 * (lo + hi);
+		if (in_gamut(oklab_to_linear(vec3(lightness, dir * mid)))) {
+			lo = mid;
+		} else {
+			hi = mid;
+		}
+	}
+	return vec3(lightness, dir * lo * share);
 }
 
 vec3 smell_colour(float c0, float c1, float c2) {
