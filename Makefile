@@ -499,7 +499,7 @@ estimates-record: chem-tool
 SMELL_CACHE ?= $(HOME)/Library/Caches/chem-game-v2/smell
 SMELL_PY := $(SMELL_CACHE)/venv/bin/python
 SMELL := $(SMELL_PY) -I tools/smell/run.py
-.PHONY: smell-env smell-fetch smell-check smell-e1 smell-remote smell-take smell-openpom smell-page smell-e0 smell-axes smell-cost smell-tables smell-rank smell-rendered smell-report smell-gallery smell-verdict
+.PHONY: smell-env smell-fetch smell-check smell-e1 smell-remote smell-take smell-openpom smell-page smell-e0 smell-axes smell-cost smell-tables smell-rank smell-rendered smell-report smell-gallery smell-verdict smell-judge
 smell-env:
 	@mkdir -p $(SMELL_CACHE)
 	$(if $(filter 1,$(COMPILE)),uv pip compile -q --python-version 3.12 tools/smell/requirements.in -o tools/smell/requirements.txt)
@@ -555,11 +555,18 @@ smell-rendered:
 smell-report:
 	@$(SMELL) report
 # (Stage 603) the blind gallery: the finalists on the lab panel, their names hidden: build/smell/gallery.html; the
-# choices saved there as a file are ranked by make smell-verdict FILE=<it>
+# choices saved there as a file are ranked by make smell-verdict FILE=<it>. CHECK=1: a headless Chrome walks the page
+# (a minute at most), its choices read by the verdict
 smell-gallery:
-	@HF_HUB_OFFLINE=1 $(SLOT) --slots 2 --kind test --name smell-gallery -- $(SMELL) gallery
+	@HF_HUB_OFFLINE=1 $(SLOT) --slots 2 --kind test --name smell-gallery -- $(SMELL) gallery $(if $(filter 1,$(CHECK)),--selftest)
 smell-verdict:
 	@$(SMELL) verdict $(FILE)
+# (Stage 603) the independent judge (Claude, for evaluation only): STEP=estimate what it would cost, no network;
+# STEP=sheet some trials' pictures in build/smell/judge; STEP=send YES=1 one paid batch (ONLY=n: the first n of each
+# kind), only after the user heard the estimate; STEP=take its answers read (RECORD=1 writes bench/smell/judge.json).
+# The key is the environment's (ant auth login, or ANTHROPIC_API_KEY), never a file's
+smell-judge:
+	@$(if $(filter send sheet,$(STEP)),$(GPU)) $(SMELL) judge $(or $(STEP),estimate) $(if $(ONLY),--only $(ONLY)) $(if $(filter 1,$(YES)),--yes) $(if $(filter 1,$(RECORD)),--record bench/smell/judge.json)
 smell-take:
 	@$(SMELL) take $(DIR)
 smell-check:

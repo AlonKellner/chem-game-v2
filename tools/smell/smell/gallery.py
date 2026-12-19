@@ -133,7 +133,7 @@ const parts = {
     const head = table.insertRow(); head.insertCell();
     DATA.finalists.forEach((c, i) => { const th = document.createElement("th"); th.textContent = letter(i); head.append(th); });
     DATA.smells.forEach((s, i) => { const row = table.insertRow(); const name = row.insertCell(); name.className = "l"; name.textContent = s.name; name.title = s.words;
-      DATA.finalists.forEach(cand => tile(row.insertCell(), 248, 124, () => ({ cand, glyph: true, mark: Number($("mark4").value), dark: $("dark").checked, h: s.h, presence: s.odourless ? 0 : 0.85, params: (read() ? DATA.params_read : DATA.params)[cand][i] }))); });
+      DATA.finalists.forEach(cand => tile(row.insertCell(), 248, 124, () => ({ cand, glyph: true, mark: s.odourless ? 0 : Number($("mark4").value), dark: $("dark").checked, h: s.h, presence: s.odourless ? 0 : 0.85, params: (read() ? DATA.params_read : DATA.params)[cand][i] }))); });
     host.replaceChildren(table);
     const f = $("f4"); f.replaceChildren();
     DATA.finalists.forEach((cand, i) => { const b = document.createElement("button"); b.className = "act"; b.style.marginRight = "4px"; b.textContent = letter(i);
@@ -158,6 +158,15 @@ $("save").addEventListener("click", () => { const a = document.createElement("a"
 $("clear").addEventListener("click", () => { if (confirm("Forget every choice made here?")) { localStorage.removeItem(KEY); location.reload(); } });
 if (!gl) document.querySelector("main").insertAdjacentHTML("afterbegin", "<p><b>WebGL 2 is not available in this browser.</b></p>");
 show(Math.min(6, Math.max(1, Number(location.hash.slice(1)) || 1)));
+if (location.hash === "#selftest") { // the page walks itself: some choices in every part, and whether anything was drawn
+  store.choices = [];
+  const drawn = {};
+  for (const n of [1, 2, 3]) for (let k = 0; k < 4; k++) { show(n); if (gl) { tiles.forEach(paint); const t = tiles[0], d = t.ctx.getImageData(0, 0, t.c.width, t.c.height).data; const seen = new Set(); for (let i = 0; i < d.length; i += 4 * 97) seen.add(d[i] << 16 | d[i + 1] << 8 | d[i + 2]); drawn[n] = Math.max(drawn[n] || 0, seen.size); } document.querySelector("#p" + n + " .pick").click(); }
+  show(4); document.querySelector("#f4 button").click(); const panel = tiles.length;
+  show(5); document.querySelector("#t5 .strip button").click(); const strips = tiles.length;
+  show(6);
+  const pre = document.createElement("pre"); pre.id = "selftest"; pre.textContent = JSON.stringify({ store, drawn, panel, strips, programs: Object.keys(progs).length }); document.body.append(pre);
+}
 </script></body></html>
 """
 
@@ -170,6 +179,32 @@ def html() -> str:
         "mixes": d["mixes"], "vertex": looks.vertex(es=True), "sources": {look_id: looks.source(look_id, es=True) for look_id in used},
     }  # fmt: skip
     return PAGE.replace("__DATA__", json.dumps(data).replace("</", "<\\/"))
+
+
+CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+
+
+def selftest(path: str, seconds: int = 60) -> dict:
+    """The page opened by a headless Chrome, walking itself through every part; what it chose, read by the verdict.
+    Bounded: the browser is ended after `seconds`."""
+    import re
+    import subprocess
+    import tempfile
+
+    from . import verdict
+
+    with tempfile.TemporaryDirectory() as profile:
+        cmd = [CHROME, "--headless=new", "--use-angle=metal", f"--user-data-dir={profile}", "--virtual-time-budget=4000", "--dump-dom", f"file://{Path(path).resolve()}#selftest"]
+        dom = subprocess.run(cmd, capture_output=True, text=True, timeout=seconds, check=False).stdout
+    found = re.search(r'<pre id="selftest">(.*?)</pre>', dom, re.S)
+    if not found:
+        raise RuntimeError("the page did not finish its walk")
+    import html as html_text
+
+    doc = json.loads(html_text.unescape(found.group(1)))
+    v = verdict.read(doc["store"])
+    return {"choices": v["choices"], "drawn": doc["drawn"], "panel_tiles": doc["panel"], "strip_tiles": doc["strips"], "programs": doc["programs"],
+            "parts": dict(sorted(__import__("collections").Counter(c["part"] for c in doc["store"]["choices"]).items())), "letters": len(doc["store"]["key"])}  # fmt: skip
 
 
 def write(path: str) -> str:
