@@ -785,7 +785,19 @@ def self_test_337():
              ok_results, False),
             ([job("g / shard-linux (0)", "success"), setup_failed,
               job("g / shard-linux (2)", "failure", ["run"])], ok_results, False),  # (one lost its results past setup)
-            ([job("g / shard-linux (0)", "success")], ok_results, False)):  # (nothing failed: not a failure at all)
+            ([job("g / shard-linux (0)", "success")], ok_results, False),  # (nothing failed: not a failure at all)
+            # (Stage 596) 2026-12-18's run 50376051039: GitHub's network: the Godot job's download and every shard's
+            # checkout failed, the rest cancelled by the train's end of the run (Stage 499), no shard left results
+            ([job("g / build-linux", "success"), job("g / godot", "failure", ["Godot"]),
+              job("g / shard-linux (0)", "failure", ["Run actions/checkout@v4"]),
+              job("g / shard-linux (1)", "failure", ["Run actions/checkout@v4"]),
+              job("g / shard-linux (2)", "cancelled", ["run"]), job("g / shard-linux (3)", "cancelled", []),
+              job("g / kept", "failure", ["Run actions/checkout@v4"]), job("g / verdict", "cancelled", [])], [], True),
+            ([job("g / build-linux", "failure", ["Set up job"]), job("g / verdict", "cancelled", [])], [], True),
+            ([job("g / godot", "failure", ["Godot"]), job("g / build-linux", "failure", ["build"])], [], False),
+            ([job("g / shard-linux (0)", "cancelled", ["run"]), job("g / verdict", "cancelled", [])], [], False),
+            ([job("g / shard-linux (0)", "failure", ["Run actions/checkout@v4"]),
+              job("g / shard-linux (1)", "cancelled", ["run"])], shard_results[:1], False)):  # (an entry failed)
         api = {"runs/9/jobs": {"jobs": jobs}, "runs/9": {"head_sha": "h", "status": "completed"}}
         got = run_failures(9, lambda p: next(v for k_, v in api.items() if p.split("?")[0].endswith(k_)),
                            fetcher(results), cache=False)
@@ -979,7 +991,8 @@ def branch_states(ref, tree, level, outdir, lookup=None, fetch=None, join=None, 
 ENTRY_STEPS = {"shard-linux": {"run"}, "verdict": {"merge", "verdict"}}
 # (Stage 415) a job's steps that make a runner ready, before anything of the tree runs: a failure there (a mirror's
 # empty index, a runner lost at its start) is the runner's, never the branch's (run_failures' "infra")
-SETUP_STEPS = re.compile(r"^(Set up job|Run \./\.github/actions/(setup-linux|merge-main)|"
+# (Stage 596) "Godot" is the Godot job's download of Godot (gate.yml): a runner made ready, as a checkout is
+SETUP_STEPS = re.compile(r"^(Set up job|Godot|Run \./\.github/actions/(setup-linux|merge-main)|"
                          r"Run actions/(checkout|cache/restore|download-artifact|setup-[a-z]+)@v\d+)$")
 KNOWN_WORKFLOWS = ("main.yml", "verify-main.yml")  # main's verification: its gate after a land, its sanitizers
 KNOWN_RUNS = 15  # how far back main's runs are read to find where an entry first failed
@@ -1453,7 +1466,7 @@ def run_failures(run, lookup=None, fetch=None, cache=True):
     fetch = fetch or (lambda run_, pattern, d: gh("run", "download", str(run_), "-R", r, "-p", pattern, "-D", d))
     info = lookup(f"repos/{r}/actions/runs/{run}")
     jobs = lookup(f"repos/{r}/actions/runs/{run}/jobs?filter=latest&per_page=100").get("jobs", [])
-    why, shards, setup, other = [], 0, 0, 0
+    why, shards, setup, ready, other = [], 0, 0, 0, 0
     for j in jobs:
         kind = job_kind(j.get("name", ""))
         if kind == "shard-linux" and j.get("conclusion") in ("success", "failure"):
@@ -1463,10 +1476,15 @@ def run_failures(run, lookup=None, fetch=None, cache=True):
         steps = {s.get("name") for s in j.get("steps", []) if s.get("conclusion") in ("failure", "timed_out", "cancelled")}
         if j.get("conclusion") != "failure" or kind not in ENTRY_STEPS or not steps <= ENTRY_STEPS[kind]:
             why.append(f"{j.get('name')}: {j.get('conclusion')}" + (f" ({', '.join(sorted(s for s in steps if s))})" if steps else ""))
-            # (Stage 415) failed making its runner ready (a shard so left no results: counted against those missing)
-            if steps and all(SETUP_STEPS.match(s or "") for s in steps):
+            # (Stage 415) failed making its runner ready (a shard so left no results: counted against those missing);
+            # (Stage 596) any job so, not a shard's alone (2026-12-18: GitHub's network, every checkout and the Godot
+            # job's download), and a job cancelled (by a failure beside it, or by the train's end of the run, Stage
+            # 499) counts against nothing: a run some job of which failed making its runner ready is the runners'
+            if j.get("conclusion") == "cancelled":
+                pass
+            elif steps and all(SETUP_STEPS.match(s or "") for s in steps):
                 setup += kind == "shard-linux"
-                other += kind != "shard-linux"
+                ready += 1
             else:
                 other += 1
     import tempfile
@@ -1491,7 +1509,7 @@ def run_failures(run, lookup=None, fetch=None, cache=True):
     flaky = sorted({n for r_ in results for n in r_.get("flaky", [])})  # (Stage 346) passed when run once more
     # (Stage 415) the run failed on its runners alone: no entry failed, and every job that failed did so making its
     # runner ready (a train runs those jobs once more and waits for them: TDD 415)
-    infra = bool(why) and not any(entries.values()) and other == 0 and setup >= missing
+    infra = bool(why) and not any(entries.values()) and other == 0 and setup >= missing and ready > 0
     out = {"entries": entries, "ran": ran, "flaky": flaky, "only_tests": not why, "infra": infra, "why": why,
            "sha": info.get("head_sha", ""),
            "created_at": info.get("created_at", ""), "conclusion": info.get("conclusion")}
