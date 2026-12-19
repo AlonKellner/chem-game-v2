@@ -840,7 +840,9 @@ struct Frames final : OpticsFramesCore {
 					parts_apart = false;
 					parts_blind = false;
 					if (stepped) {
+#ifdef OPTICS_RATIO_SOURCE
 						const PixelState was = st;
+#endif
 						st = lean;
 						++lean_of[static_cast<size_t>(row)];
 #ifdef OPTICS_RATIO_SOURCE
