@@ -545,7 +545,7 @@ smell-tables:
 # cache; RECORD=1 writes bench/smell/leaderboard.json). Reads the tables and prompts of make smell-tables
 smell-rank:
 	@mkdir -p bench/smell
-	HF_HUB_OFFLINE=1 $(SLOT) --slots 4 --kind test --name smell-rank$(if $(LOOKS),-$(LOOKS)) -- $(SMELL) rank --jobs 4 $(if $(LOOKS),--looks $(LOOKS)) $(if $(MAPPINGS),--mappings $(MAPPINGS)) $(if $(filter 1,$(RECORD)),--record bench/smell/leaderboard.json)
+	HF_HUB_OFFLINE=1 $(SLOT) --slots $(or $(J),4) --kind test --name smell-rank$(if $(LOOKS),-$(LOOKS)) -- $(SMELL) rank --jobs $(or $(J),4) $(if $(LOOKS),--looks $(LOOKS)) $(if $(MAPPINGS),--mappings $(MAPPINGS)) $(if $(filter 1,$(RECORD)),--record bench/smell/leaderboard.json)
 # the funnel's second step: these combinations' held-out smells truly rendered and scored, on the GPU (held)
 smell-rendered:
 	@mkdir -p bench/smell
