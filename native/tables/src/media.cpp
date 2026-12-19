@@ -75,6 +75,7 @@ chem::optics::MediaDef read_media(const Files &files, const TableSet &set) {
 	MediaDef def;
 	def.species.resize(species.size());
 	std::map<int, std::vector<double>> absorbs; // (Stage 63) each absorber's spectrum, for the formula units of its ions
+	std::map<int, json> metals; // (Stage 582) each metal's measured n + ik, as an nk_table, for a liquid this set made of it
 	for (const auto &[name, m] : media.at("media").items()) {
 		int index = -1;
 		for (size_t i = 0; i < species.size(); ++i) {
@@ -117,6 +118,7 @@ chem::optics::MediaDef read_media(const Files &files, const TableSet &set) {
 				}
 				const double n = cells[1], k = cells[2];
 				measured.emplace_back(cells[0], ((n - 1.0) * (n - 1.0) + k * k) / ((n + 1.0) * (n + 1.0) + k * k));
+				metals[index].push_back(json::array({ cells[0], n, k }));
 			}
 			if (measured.empty() || measured.front().first > 380.0 || measured.back().first < 780.0) {
 				fail(file, "does not run from 380 to 780 nm");
@@ -347,6 +349,19 @@ chem::optics::MediaDef read_media(const Files &files, const TableSet &set) {
 			of.extinction = add(def, k);
 		}
 		of.index_density = m.value("density_g_cm3", 0.0);
+	}
+	// (Stage 582) a liquid this set made of a solid, with no index of its own: a metal's (its solid reflects by a measured
+	// n + ik) is its solid's, so it is seen as a liquid metal, as mercury is; its melt's own is not measured here
+	for (size_t i = 0; i < species.size(); ++i) {
+		MediaDef::Species &of = def.species[i];
+		const auto solid = metals.find(species[i].made_from);
+		if (species[i].made_from < 0 || species[i].phase->phase != chem::Phase::Liquid || of.index >= 0 || solid == metals.end()) {
+			continue;
+		}
+		std::vector<double> k;
+		const std::vector<double> n = index_of(species[i].id, json{ { "nk_table", solid->second } }, k);
+		of.index = add(def, n);
+		of.extinction = add(def, k);
 	}
 	// (Stage 532) a solid this set made of a liquid, with no medium of its own: a metal's reflects as its liquid does at
 	// normal incidence (Fresnel), any other's is white grains ("frozen"; a colourless liquid's crystals scatter all they get)

@@ -237,39 +237,6 @@ void add_phases(const Files &files, TableSet &set, Names &names) {
 		}
 		set.species.push_back(std::move(made));
 	};
-	// (Stage 582, GAME_SPEC §8 "A substance's phases") a solid whose row says where it melts, and no liquid of it listed: its
-	// liquid, "molten_" its name, its enthalpy and entropy from the melting point and the heat a mole takes, so it melts
-	// there exactly; its density and heat capacity the row's, measured (else its solid's density over the share a solid
-	// stands to its melt, and Kopp's sum of its atoms' heat capacities, each said estimated). Its own melting point
-	// and supercooling go with it, so its freezing is the family's at that point
-	for (size_t s = 0; s < listed; ++s) {
-		const SpeciesRow row = set.species[s];
-		if (row.phase->phase != chem::Phase::Solid || row.wall || !row.has_thermo || !(row.melts.kelvin > 0.0) || !(row.density > 0.0) ||
-				sibling(set, row, chem::Phase::Liquid) >= 0) {
-			continue;
-		}
-		SpeciesRow liquid;
-		liquid.id = "molten_" + row.id;
-		liquid.formula = row.formula;
-		liquid.phase = &phase_of(chem::Phase::Liquid);
-		liquid.atoms = row.atoms;
-		liquid.has_structure = row.has_structure;
-		liquid.structure = row.structure;
-		liquid.form = row.form;
-		liquid.made_from = static_cast<int>(s);
-		if (!(row.melts.cp > 0.0)) {
-			liquid.estimated.emplace_back("cp", "kopp");
-		}
-		if (!(row.melts.density > 0.0)) {
-			liquid.estimated.emplace_back("density", "melt_density");
-		}
-		liquid.cp = row.melts.cp > 0.0 ? row.melts.cp : kopp(set, *rules, row);
-		liquid.density = row.melts.density > 0.0 ? row.melts.density : row.density / rules->dense;
-		liquid.molar_volume = molar_kg(set, row) / liquid.density * 1e-3;
-		liquid.melts = row.melts;
-		level(row, row.melts.kelvin, row.melts.joule, 0.0, liquid);
-		add(std::move(liquid), "l");
-	}
 	for (size_t s = 0; s < listed; ++s) {
 		const SpeciesRow row = set.species[s];
 		if (row.phase->phase != chem::Phase::Liquid || row.wall || !row.has_thermo || !(row.density > 0.0)) {
@@ -339,6 +306,40 @@ void add_phases(const Files &files, TableSet &set, Names &names) {
 				add(std::move(gas), "g");
 			}
 		}
+	}
+	// (Stage 582, GAME_SPEC §8 "A substance's phases") a solid whose row says where it melts, and no liquid of it listed: its
+	// liquid, "molten_" its name, its enthalpy and entropy from the melting point and the heat a mole takes, so it melts
+	// there exactly; its density and heat capacity the row's, measured (else its solid's density over the share a solid
+	// stands to its melt, and Kopp's sum of its atoms' heat capacities, each said estimated). Its own melting point
+	// and supercooling go with it, so its freezing is the family's at that point. Made after the
+	// liquids' own siblings: a table grows at its end (Stage 43), what stood before keeping its place
+	for (size_t s = 0; s < listed; ++s) {
+		const SpeciesRow row = set.species[s];
+		if (row.phase->phase != chem::Phase::Solid || row.wall || !row.has_thermo || !(row.melts.kelvin > 0.0) || !(row.density > 0.0) ||
+				sibling(set, row, chem::Phase::Liquid) >= 0) {
+			continue;
+		}
+		SpeciesRow liquid;
+		liquid.id = "molten_" + row.id;
+		liquid.formula = row.formula;
+		liquid.phase = &phase_of(chem::Phase::Liquid);
+		liquid.atoms = row.atoms;
+		liquid.has_structure = row.has_structure;
+		liquid.structure = row.structure;
+		liquid.form = row.form;
+		liquid.made_from = static_cast<int>(s);
+		if (!(row.melts.cp > 0.0)) {
+			liquid.estimated.emplace_back("cp", "kopp");
+		}
+		if (!(row.melts.density > 0.0)) {
+			liquid.estimated.emplace_back("density", "melt_density");
+		}
+		liquid.cp = row.melts.cp > 0.0 ? row.melts.cp : kopp(set, *rules, row);
+		liquid.density = row.melts.density > 0.0 ? row.melts.density : row.density / rules->dense;
+		liquid.molar_volume = molar_kg(set, row) / liquid.density * 1e-3;
+		liquid.melts = row.melts;
+		level(row, row.melts.kelvin, row.melts.joule, 0.0, liquid);
+		add(std::move(liquid), "l");
 	}
 }
 

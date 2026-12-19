@@ -94,10 +94,10 @@ TEST_CASE("phase family: what it makes stands after all the data lists, each say
 		CHECK_FALSE(set->reactions[r].explain.empty());
 		CHECK_FALSE(set->reactions[r].notice_says.empty());
 	}
-	CHECK(set->species.size() - listed == 5);
+	CHECK(set->species.size() - listed == 8); // (Stage 582: three of them molten metals)
 	const auto salts = static_cast<size_t>(std::count_if(set->species.begin(), set->species.end(), [](const chemdata::SpeciesRow &r) { return r.dissolves.given; }));
 	const auto acids = static_cast<size_t>(std::count_if(set->species.begin(), set->species.end(), [](const chemdata::SpeciesRow &r) { return !r.from_acid.acid.empty(); }));
-	CHECK(set->reactions.size() - changes == 13 + salts + acids); // (a precipitation a salt, Stage 539; iodine's two goings into water and a proton an acid, Stage 563)
+	CHECK(set->reactions.size() - changes == 16 + salts + acids); // (a precipitation a salt, Stage 539; iodine's two goings into water and a proton an acid, Stage 563; three metals' freezing, Stage 582)
 	// measured where it was: cyclohexane's density; estimated where not
 	const chemdata::SpeciesRow *cyclohexane = row_of(*set, "solid_cyclohexane"), *dodecane = row_of(*set, "solid_dodecane");
 	REQUIRE(cyclohexane);
@@ -171,12 +171,16 @@ TEST_CASE("phase family: what the data lists stands: a solid or a change of phas
 	CHECK(change_of(*own, "ice_sublimation") == nullptr);
 	// and a set with no estimators has what it lists and no more (a salt known by its solubility needs the file's laws,
 	// Stage 539: here each is given a thermochemistry)
+	// (Stage 582: nor the molten metals, whose rows its liquids then name no more)
 	chemdata::Files files = with({ { "species.json", [](json &j) {
 		for (json &row : j.at("species")) {
 			if (row.erase("dissolves") > 0) {
 				row["thermo"] = { { "hf_kj", -1000.0 }, { "cp", 100.0 }, { "s0", 100.0 } };
 			}
 		}
+	} }, { "liquids.json", [](json &j) {
+		json &liquids = j.at("liquids");
+		liquids.erase(std::remove_if(liquids.begin(), liquids.end(), [](const json &l) { return l.at("id").get<std::string>().rfind("molten_", 0) == 0; }), liquids.end());
 	} } });
 	const auto read = files.read;
 	files.read = [read](std::string_view asked, std::string &out) { return asked != "estimators.json" && read(asked, out); };
@@ -184,6 +188,7 @@ TEST_CASE("phase family: what the data lists stands: a solid or a change of phas
 	const auto plain = chemdata::load_tables(files, why);
 	REQUIRE_MESSAGE(plain != nullptr, why);
 	CHECK(row_of(*plain, "solid_cyclohexane") == nullptr);
+	CHECK(row_of(*plain, "molten_lead") == nullptr);
 	CHECK(change_of(*plain, "ice_sublimation") == nullptr);
 }
 
@@ -259,4 +264,31 @@ TEST_CASE("phase family: a solid whose row says where it melts has its liquid, w
 		}
 	} } });
 	CHECK(row_of(*listed, "molten_ice") == nullptr);
+}
+
+TEST_CASE("phase family: a molten metal is seen as a liquid metal, by its solid's measured n + ik; a non-metal's melt has no index from its solid (Stage 582)") {
+	const auto set = made({});
+	const chem::SpeciesTable &table = set->table();
+	const chem::optics::Media &media = table.media();
+	for (const char *metal : { "lead", "zinc", "aluminium" }) {
+		INFO(metal);
+		const chemdata::SpeciesRow *molten = row_of(*set, std::string("molten_") + metal);
+		REQUIRE(molten != nullptr);
+		const auto liquid = chem::SpeciesId{ static_cast<int32_t>(molten - set->species.data()) };
+		const auto solid = chem::SpeciesId{ molten->made_from };
+		const chem::optics::Spectrum &n = media.refractive_index(liquid), &k = media.extinction_index(liquid);
+		const chem::optics::Spectrum &r = media.spectrum(solid);
+		// at every nanometre, Fresnel's reflectance at normal incidence from the liquid's n + ik is its solid's measured
+		// reflectance (the solid's read between its points in reflectance, the liquid's in the dielectric function)
+		for (size_t i = 0; i < n.size(); i += 20) {
+			INFO(static_cast<int>(380 + i));
+			CHECK(k[i] > 1.0);
+			const double fresnel = ((n[i] - 1.0) * (n[i] - 1.0) + k[i] * k[i]) / ((n[i] + 1.0) * (n[i] + 1.0) + k[i] * k[i]);
+			CHECK(fresnel == doctest::Approx(r[i]).scale(0.0).epsilon(0.01));
+		}
+	}
+	// solid mercury's index is its liquid's, the other way (Stage 532); an oil's solid has no extinction of its own
+	const chemdata::SpeciesRow *cyclo = row_of(*set, "solid_cyclohexane");
+	REQUIRE(cyclo != nullptr);
+	CHECK(media.extinction_index(chem::SpeciesId{ static_cast<int32_t>(cyclo - set->species.data()) })[200] == 0.0);
 }
