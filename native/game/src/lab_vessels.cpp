@@ -510,6 +510,15 @@ auto Lab::Impl::set_walls() -> void {
 				now.push_back(std::llround(massless_k(x, k) / WALL_GRID_K));
 			}
 		}
+		// (Stage 589) its mouth, open or not, what is in it, and whether what is over it is the room's air (its contents' top
+		// radiates there, to the room)
+		now.push_back(x.mouth.index);
+		now.push_back(x.holds);
+		now.push_back(knob_on(x, knobs::Knob::LossRoom) ? 1 : 0);
+		if (x.mouth.index >= 0) {
+			const Edge &mouth = world().edges()[static_cast<size_t>(x.mouth.index)];
+			now.push_back(mouth.open && (mouth.a == air || mouth.b == air) ? 1 : 0);
+		}
 		now.push_back(x.floor_nucleating ? 1 : 0);
 		// (Stage 441) the room's air on the grid, what its outside's face to it is worked out at (its own outside alone)
 		double room_air_k = 0.0;
@@ -521,15 +530,6 @@ auto Lab::Impl::set_walls() -> void {
 		const int oven = own ? oven_around(x) : -1; // (Stage 441: a lit oven it stands in)
 		const double around_k = oven >= 0 ? world().meta(items[static_cast<size_t>(oven)].cell).reservoir_temperature : room_k;
 		now.push_back(oven >= 0 ? 1 + std::llround(around_k / WALL_GRID_K) : 0);
-		// (Stage 589) its mouth, open or not, what is in it and what is over it (its contents' top radiates there)
-		now.push_back(x.mouth.index);
-		now.push_back(x.holds);
-		now.push_back(knob_on(x, knobs::Knob::LossRoom) ? 1 : 0);
-		if (x.mouth.index >= 0) {
-			const Edge &mouth = world().edges()[static_cast<size_t>(x.mouth.index)];
-			double over_k = 0.0;
-			now.push_back(sim->temperature(mouth.a == x.cell ? mouth.b : mouth.a, over_k) ? std::llround(over_k / WALL_GRID_K) : 0);
-		}
 		if (now == x.walls_were) {
 			continue;
 		}
@@ -896,26 +896,29 @@ auto Lab::Impl::set_walls() -> void {
 				all_known = false; // (refused mid-step: set again at the next)
 			}
 		}
-		// (Stage 589) its contents' top to what is over its mouth, through what of the mouth is open (a bored lid's bore): the
-		// room's air or a chamber's gas, at its temperature, as a black room; none where its heat is kept from the room (H1
-		// off), nor in a lit oven or a vacuum
-		if (x.mouth.index >= 0) {
+		// (Stage 589) its contents' top to the room, out of its mouth where that opens to the room's air, through what of it
+		// is open (a bored lid's bore): the room's surfaces at its temperature, as a black room, along an edge of its own
+		// (`sky`: the room's air is a node of the heat's networks, and every vessel's mouth to it made one of them all);
+		// none where its heat is kept from the room (H1 off), nor in a lit oven or a vacuum
+		{
 			double through = 0.0;
-			const Edge &mouth = world().edges()[static_cast<size_t>(x.mouth.index)];
-			const CellId over = mouth.a == x.cell ? mouth.b : mouth.a;
-			double over_k = 0.0;
 			const auto known = cell_temperature.find(x.cell.index);
 			const double cell_k = known == cell_temperature.end() ? 0.0 : known->second;
-			if (glow > 0.0 && mouth.open && (mouth.a == x.cell || mouth.b == x.cell) && knob_on(x, knobs::Knob::LossRoom) && oven < 0 && !in_vacuum && cell_k > 0.0 && sim->temperature(over, over_k) && over_k > 0.0) {
+			const bool to_room = x.mouth.index >= 0 && world().edges()[static_cast<size_t>(x.mouth.index)].open &&
+					(world().edges()[static_cast<size_t>(x.mouth.index)].a == air || world().edges()[static_cast<size_t>(x.mouth.index)].b == air);
+			if (glow > 0.0 && to_room && knob_on(x, knobs::Knob::LossRoom) && oven < 0 && !in_vacuum && cell_k > 0.0) {
 				double open = 1.0;
 				if (x.holds >= 0 && x.holds < static_cast<int>(items.size())) {
 					const Item &lid = items[static_cast<size_t>(x.holds)];
 					const double bore = 0.05 * lid.bore_mm, mouth_r = g->mouth();
 					open = lid.kind == Kind::Stopper && mouth_r > 0.0 ? std::min(1.0, (bore / mouth_r) * (bore / mouth_r)) : 0.0;
 				}
-				through = open * top_m2 * walls::disc_view(top_r, radius_at(brim), brim - top) * walls::radiation(glow, cell_k, gridded(over_k, WALL_GRID_K));
+				through = open * top_m2 * walls::disc_view(top_r, radius_at(brim), brim - top) * walls::radiation(glow, cell_k, gridded(room_k, WALL_GRID_K));
 			}
-			if (mouth.conductance != through && world().set_conductance(x.mouth, through) != Refusal::None) {
+			if (through > 0.0 || !x.sky_sought) { // (found once, a lab loaded; made as it first radiates)
+				find_sky(x, through > 0.0);
+			}
+			if (x.sky.index >= 0 && world().edges()[static_cast<size_t>(x.sky.index)].conductance != through && world().set_conductance(x.sky, through) != Refusal::None) {
 				all_known = false;
 			}
 		}
@@ -1221,6 +1224,27 @@ auto Lab::Impl::find_room_faces(Item &x) -> void {
 		if (x.room_faces[r].index < 0) {
 			world().connect(x.rings[r], air, PHASES_NONE, &x.room_faces[r], 0.0);
 		}
+	}
+}
+
+// (Stage 589) its contents' edge to the room (`sky`): found in the world once (a lab loaded), or made where it radiates
+auto Lab::Impl::find_sky(Item &x, bool make) -> void {
+	if (x.sky.index >= 0) {
+		return;
+	}
+	if (!x.sky_sought) {
+		x.sky_sought = true;
+		const std::span<const Edge> edges = world().edges();
+		for (size_t e = 0; e < edges.size(); ++e) {
+			const Edge &edge = edges[e];
+			if ((edge.open || edge.frozen) && edge.a == x.cell && edge.b == room && edge.phases == PHASES_NONE && !edge.column && !edge.drain) {
+				x.sky = EdgeId{ static_cast<int32_t>(e) };
+				return;
+			}
+		}
+	}
+	if (make) {
+		world().connect(x.cell, room, PHASES_NONE, &x.sky, 0.0);
 	}
 }
 

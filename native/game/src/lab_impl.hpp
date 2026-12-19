@@ -316,6 +316,9 @@ struct Item : Air {
 	// air is what its outsides lose to, not the room's (found or made as it is first put in one; none in no oven)
 	std::vector<EdgeId> oven_faces;
 	CellId oven_cell;
+	// (Stage 589) its contents' edge to the room: what their top radiates out of its mouth (found or made at its first step)
+	EdgeId sky;
+	bool sky_sought = false;
 	// what its rings hold of each wall species, summed once (their glass never changes)
 	mutable std::vector<std::pair<int32_t, int64_t>> wall_amounts;
 	// what its rings' and its column's cells were when their contacts were last set: unchanged, they stand (not saved:
@@ -1546,6 +1549,7 @@ struct Lab::Impl {
 	// its saturation there, else down its outside (the vessel it stands in or rests on, the floor)
 	void find_room_faces(Item &x);
 	void find_oven_faces(Item &x, CellId oven);
+	void find_sky(Item &x, bool make);
 	int oven_around(const Item &x) const;
 	void set_holds();
 	bool dew_inside(const Item &x, size_t k, SpeciesId vapour) const;
