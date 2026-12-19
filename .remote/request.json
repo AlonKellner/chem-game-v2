@@ -1,0 +1,15 @@
+{
+ "branch": "stage-593",
+ "build": [
+  "none"
+ ],
+ "command": "bash tools/smell/remote.sh e1 --jobs 4",
+ "kind": "cmd",
+ "made": 1797713107,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "bash tools/smell/remote.sh e1 --jobs 4",
+ "worktree": "stage-593"
+}
