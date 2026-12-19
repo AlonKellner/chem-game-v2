@@ -129,6 +129,17 @@ main for the first time has no `tools/merge_tables.py` of its own yet. Such a br
 probe merge by main's attributes always (the train's tip's), so a branch from before a new driver merges by it too. ctest `merge_drivers` holds them in a scratch
 repository.
 
+## Sign-off: the inbox (Stage 599)
+
+(The user, 2026-12-19, `docs/TDD_599_INBOX.md`.) A stage's sign-off is asked of the inbox, not of the user in its
+session: `make ask SUMMARY='what it does, what moved' [LOOK='cd <worktree> && make run'] [QUESTION='...']
+[EVIDENCE='a.png,b.png']` (after `make play-ready` where a look is asked), then `make ask-wait` in the background.
+The inbox session judges every request on the user's behalf: it signs it off (`Stage N: signed off by the inbox, on
+the user's behalf (DATE; inbox request R)`, then `make land`), rejects it where the user plainly would (its why:
+fix, ask again), or brings it to the user, whose verdict ends the wait. It keeps every verdict and its notes on what
+the user cares about (`~/Library/Caches/chem-game-v2/inbox/`: `verdicts.jsonl`, `taste.md`). A question that is not a
+sign-off is still asked in the session.
+
 ## Landing
 
 (Stage 118; the user's goal: a land in well under 5 minutes, 5 minutes the bound.)
@@ -213,7 +224,8 @@ repository.
   marks sessions' records for re-recording, they are played on the train's build and re-recorded there (`Stage N: the
   sessions re-recorded on the merged build`) if every reading is the train's or the branch's, or within its
   instrument's resolution of one; else the branch is left out (`records`, what moved: the user's approval, then
-  `make pre-land APPROVED=1` on the branch). (Stage 310) **An experiment played in parts** (`bench/verify/parts.json`)
+  `make pre-land APPROVED=1` on the branch). (Stage 597, the user) Since, a reading beyond is recorded and listed for
+  the user (`make approvals`) and the branch goes on; one with nothing to hold it to is still left out. (Stage 310) **An experiment played in parts** (`bench/verify/parts.json`)
   has its points checked on the train's build where a merge put them in doubt (no side has both the merged points
   and the merged lab: `land.parts_in_doubt`): its parts side by side (about 100 s); where one does not hold, its
   golden record and points are made again and its pace parts, the record held within its readings' resolutions.
@@ -238,7 +250,8 @@ repository.
   log's command (its shards ran each failed entry once more already, Stage 346). (Stage 415) A run that failed on its
   runners alone (no entry failed; every failed job failed making its runner ready: `tools/ci.py`'s `SETUP_STEPS`) is
   neither halved nor made again: its failed jobs run once more on the same run, waited for, and the train settles
-  on that verdict (once a train). (Stage 499) A train whose build or Godot job failed is failed at once, its run
+  on that verdict (once a train; Stage 596: any job's setting up, the Godot job's download among them, and the jobs a
+  failure cancelled counted against nothing). (Stage 499) A train whose build or Godot job failed is failed at once, its run
   cancelled (`LAND_BUILD_ENDS=0`: run to its end), and a failed train first leaves out the branches whose own gate is
   red by now, the rest made a train again, before anything is searched or halved. (Stage 355) A branch pushed or queued
   again while its train ran is left out of the push, and main lands with the rest. What the train took of it is in
@@ -1011,7 +1024,13 @@ while a file under `bench/` differs from the index.
 Any change to the physics, the data or a session's script changes its record's digests. What that change is, the
 record's readings say (Stage 147, below): within each instrument's resolution, `make sessions` makes the record again
 as it is; beyond it, re-recording is a behaviour change: show what changed (the readings' table, `make demo`) and
-why, get the user's approval, then `make sessions APPROVED=1` and commit the record with the change.
+why, get the user's approval, then `make sessions APPROVED=1` and commit the record with the change. (Stage 597, the
+user, 2026-12-19) Land first, approve after: `make sessions`, `make verify-record` (and `make records`), `make
+pre-land`, `make remake` and the train record a reading beyond its resolution and list it for the user
+(`tools/approvals.py`, `make approvals`; every make says how many lists wait), the stage going on; `APPROVED=1`: the
+user approved it already, not listed; `APPROVED=0` or `APPROVE_LATER=0`: refused, as before. A stage shows its own
+table at its sign-off; a reading the user does not take becomes a fix-forward stage. Smooth's, carry's and the
+estimators' records still wait for `APPROVED=1`.
 
 - (Stage 147) **Each record's readings beside it**, `bench/sessions/<name>.readings.jsonl` (`lab/record.hpp`,
   GAME_SPEC §13: what instruments read of each vessel after each command and when the lab warned, each with its
@@ -1023,7 +1042,8 @@ why, get the user's approval, then `make sessions APPROVED=1` and commit the rec
   - **a stage whose digests move within the readings** runs `make sessions` (no approval asked: nothing a player could
     read moved), and puts the table it prints in its TDD;
   - **a stage that moves a reading beyond its resolution** shows the table to the user, and re-records with
-    `make sessions APPROVED=1` once they approved.
+    `make sessions APPROVED=1` once they approved (Stage 597: `make sessions` records it and lists it for the user,
+    shown at the stage's sign-off).
   A merge's re-record (`make pre-land`) holds the merged build's readings to main's and the branch's in the same way:
   each within its resolution of one side's (`tools/land.py`, `readings_moved`), where both sides keep their readings;
   a side from before Stage 147 is held line by line, as below.
