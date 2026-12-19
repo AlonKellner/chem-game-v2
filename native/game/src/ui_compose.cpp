@@ -336,8 +336,8 @@ auto Ui::Impl::behind_hand(int index) const -> float {
 auto Ui::Impl::hand_follow() -> void {
 	if (drag < 0) {
 		lifted = false;
-	} else if (!lifted && (moved || carrying) && chem::portable::hypot(px - press_x, py - press_y) >= static_cast<double>(lift_need())) {
-		lifted = true; // (Stage 557: clear of where it stood, it is the hand's)
+	} else if (const double need = static_cast<double>(lift_need()), gone = chem::portable::hypot(px - press_x, py - press_y); !lifted && (moved || carrying) && gone >= need && gone > 0.0) {
+		lifted = true; // (Stage 557: clear of where it stood, it is the hand's; Stage 588: and moved by it at all: a burner clicked for its valve, under a tripod, came before its gauze at once)
 		lifted_at = clock;
 	}
 	std::erase_if(landings, [this](const auto &l) { return clock - l.second.since >= HAND_S + (l.second.by_hand ? DOWN_S : 0.0); });
@@ -1016,9 +1016,13 @@ auto Ui::Impl::compose() -> void {
 		}
 	};
 	// (Stage 560) a stopper in the mouth of what the pointer holds is drawn with it, after it: the glass came over it
-	const auto stops_held = [&](int i) { return drag >= 0 && view.items[static_cast<size_t>(i)].kind == "stopper" && view.items[static_cast<size_t>(i)].place == "on" && view.items[static_cast<size_t>(i)].on == drag; };
+	// (Stage 588, SM1) what is pressed, or rises with the pointer, still stands among the rest, in its place in their order:
+	// drawn apart, after them all, only once the hand has it. Pressed, a burner under a tripod came after the gauze, and
+	// its flame stood before it at once (the later of two as deep)
+	const bool drag_apart = drag >= 0 && hand_has(drag);
+	const auto stops_held = [&](int i) { return drag_apart && view.items[static_cast<size_t>(i)].kind == "stopper" && view.items[static_cast<size_t>(i)].place == "on" && view.items[static_cast<size_t>(i)].on == drag; };
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
-		if (i != drag && !hidden(i) && !stops_held(i)) {
+		if ((i != drag || !drag_apart) && !hidden(i) && !stops_held(i)) {
 			// (Stage 61) a supply's box: its picture, captured ahead, shown by a screen of the box's size; drawn by the
 			// pass only until it has one (and while its own is being captured)
 			// (Stage 61) a supply's box with its picture: painted by the screen under the pass (paint), no body of it
@@ -1093,7 +1097,7 @@ auto Ui::Impl::compose() -> void {
 			bodies[b].hidden |= PANEL_BIT;
 		}
 	}
-	if (drag >= 0) {
+	if (drag_apart) {
 		const size_t first = bodies.size();
 		add(drag, taken(drawn(drag)), hand_has(drag));
 		for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
