@@ -340,7 +340,7 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 		// dissolves, no liquid over or under it (Stage 560: an oil cleared of its drops)
 		const auto stand = [&](const chem::CellState &state) {
 			const chem::Liquids l = chem::liquids_of(table, state);
-			std::array<double, chem::MAX_LIQUIDS> mol{};
+			std::array<double, chem::LIQUID_KINDS> mol{};
 			double whole = 0.0;
 			for (int j = 0; j < l.count; ++j) {
 				for (int k = 0; k < l.kinds; ++k) {

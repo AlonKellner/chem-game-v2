@@ -15,12 +15,12 @@ constexpr double BORN = 1.602176634e-19 * 1.602176634e-19 * 6.02214076e23 / (8.0
 // water and one other liquid with one (read straight between its points); else their mole-fraction mean (each one's
 // own; a liquid with none left out); and its derivative by each of the mixture's liquids' amount, per quantum (`slopes`,
 // indexed as its liquids; exact: what each liquid's share of Born's term is)
-double mixture_dielectric(const SpeciesTable &table, const Mix &mix, std::array<double, MAX_LIQUIDS> *slopes = nullptr) {
+double mixture_dielectric(const SpeciesTable &table, const Mix &mix, std::array<double, LIQUID_KINDS> *slopes = nullptr) {
 	const SolutionDef &model = table.solution();
 	double total = 0.0, weighted = 0.0, water = 0.0, other = 0.0;
 	int count = 0, other_k = -1, water_k = -1;
-	std::array<double, MAX_LIQUIDS> own{};
-	std::array<bool, MAX_LIQUIDS> in{};
+	std::array<double, LIQUID_KINDS> own{};
+	std::array<bool, LIQUID_KINDS> in{};
 	for (int k = 0; k < mix.liquid_kinds; ++k) {
 		const SpeciesDef &def = *mix.liquid_def[static_cast<size_t>(k)];
 		if (!def.dissolves) {
@@ -100,7 +100,7 @@ bool mixed_solvent(const SpeciesTable &table, const Mix &mix) {
 
 // (Stage 130) Born's term in each ion's ln gamma at the mixture's dielectric constant, and each liquid's share of it as
 // the mixture's dielectric constant moves with it (Gibbs-Duhem: d(sum n_j B_j) / d n_k, by its derivative)
-void add_born(const SpeciesTable &table, Mix &mix, const Subset *subset, double eps, const std::array<double, MAX_LIQUIDS> &slopes) {
+void add_born(const SpeciesTable &table, Mix &mix, const Subset *subset, double eps, const std::array<double, LIQUID_KINDS> &slopes) {
 	const SolutionDef &model = table.solution();
 	const double ew = model.water_dielectric;
 	const size_t n = subset ? subset->ion_count : model.ions.size();
@@ -131,7 +131,7 @@ public:
 		if (!(mix.solvent > 0.0 && mix.dissolved > 0.0 && mixed_solvent(table, mix))) {
 			return;
 		}
-		std::array<double, MAX_LIQUIDS> slopes{}; // (Stage 132: its slopes with it, not asked twice)
+		std::array<double, LIQUID_KINDS> slopes{}; // (Stage 132: its slopes with it, not asked twice)
 		const double eps = mixture_dielectric(table, mix, &slopes);
 		add_born(table, mix, subset, eps, slopes);
 	}

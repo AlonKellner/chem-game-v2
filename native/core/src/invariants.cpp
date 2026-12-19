@@ -2977,7 +2977,7 @@ Violations check_J3(const SpeciesTable &table, const StepTrace &trace) {
 		}
 		const CellId down_from = g.charge > 0 ? g.a : g.b, down_to = g.charge > 0 ? g.b : g.a;
 		// (each ion's transport number its share of the limiting terms, c lambda0: §10)
-		std::array<double, MAX_PARTICLES> terms{}, terms_from{}, terms_to{};
+		PerParticle<double> terms, terms_from, terms_to; // (Stage 575: grown to the table's by ion_terms)
 		double k_from = 0.0, k_to = 0.0, kappa_from = 0.0, kappa_to = 0.0;
 		if (!temperature_of(table, trace, state, static_cast<size_t>(down_from.index), k_from) || !temperature_of(table, trace, state, static_cast<size_t>(down_to.index), k_to) ||
 				!ion_terms(table, state.cells[static_cast<size_t>(down_from.index)], k_from, terms, &kappa_from, &terms_from) ||

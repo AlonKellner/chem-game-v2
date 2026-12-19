@@ -45,6 +45,8 @@ const int STOOD_BASE = GRID_BASE + GRID_COLS * GRID_ROWS * GRID_VECS; // (Stage 
 const int LAY_BASE = STOOD_BASE + 3 + MAX_BODIES / 2; // (Stage 553) each body's signature before what lies in it moved, then its surroundings'
 const int BENT_BASE = LAY_BASE + MAX_BODIES / 2; // (Stage 564) each body's shape's tag before a slight move of its index, its surroundings' signature, and that as the scene before had it
 const int SQUARES_BASE = BENT_BASE + 3 * (MAX_BODIES / 4); // (Stage 550) what each square says of itself: two numbers, two squares a vec4
+const int CARRY_BASE = SQUARES_BASE + GRID_COLS * GRID_ROWS / 2; // (Stage 578) the bodies that moved straight since the scene before: how many, that scene; then each's body and how far
+const int CARRY_MOST = 16;
 const int FIELD_X = 16; // (Stage 313) a flame's field's grid: across its half width (lab/flame_field.hpp GRID_X)
 const int FIELD_Z = 48; // and up its height (GRID_Z)
 const int FIELD_HARMONICS = 3; // (Stage 314) its cycle's harmonics, their cosine's and sine's grids after its mean (HARMONICS)
@@ -12124,6 +12126,80 @@ PixelState anchor_state(vec2 p, vec4 now, vec4 from, float key_z) {
 	s.aux = vec4(noise, points > 0.0 ? SETTLED_FRAMES : 0.0, 0.0, 0.0);
 	s.key = vec4(-2.0, -2.0, key_z, -2.0);
 	s.anim = vec4(0.0); // (its estimate is read again: its shape key is none; so are its bubbles' colours)
+	s.tap = vec4(0.0);
+	return s;
+}
+
+// (Stage 578, GAME_SPEC §12.3 "What moves is shown where it is") What the pixel at p takes of the scene's carries, the
+// bodies that bend the view and moved straight since the scene before. z 1: the body that bends its view is one, and (x, y)
+// is where that body showed, in the frame before, what it shows here: the pixel's state is carried from there
+// (carried_state). z 2: a body carried away bent its view before, and another does now: its history starts again at once.
+// z 0: neither (the wall, a body that stood, one that turned). Its colour key is left in carry_key (its state's, if carried).
+// One place where a pixel's path is found, for every place it is asked at and for a view's rest (the GPU's resample pass):
+// a pass's cost follows the size of its code.
+OPTICS_THREAD float carry_key = 0.0;
+OPTICS_THREAD float carry_cover = 0.0; // (and how much of the pixel a body covers)
+vec3 carry_at(vec2 p, float size, bool carries) {
+	int n = carries ? min(int(scene_vec(CARRY_BASE).x), CARRY_MOST) : 0; // (none asked: the pixel's path alone, its key and cover)
+	for (int k = -1; k < CARRY_MOST; k++) {
+		if (k >= n) {
+			break;
+		}
+		vec2 at = p;
+		int body = -1;
+		if (k >= 0) {
+			vec4 c = scene_vec(CARRY_BASE + 1 + k);
+			body = int(c.x);
+			vec4 rect = scene_vec(HEADER_VECS + body * BODY_VECS);
+			at = vec2(p.x + c.y, p.y + c.z); // (where the body's part that was here is now)
+			if (at.x < rect.x - 1.0 || at.y < rect.y - 1.0 || at.x > rect.x + rect.z + 1.0 || at.y > rect.y + rect.w + 1.0) {
+				continue;
+			}
+		}
+		Path q = path_of(at, size);
+		if (k >= 0) {
+			if (q.refractor == body) {
+				return vec3(0.0, 0.0, 2.0);
+			}
+			continue;
+		}
+		carry_key = q.key.z;
+		carry_cover = q.cover;
+		if (q.cover <= 0.0 || q.relay >= 0 || q.refractor < 0) {
+			return vec3(0.0); // (the wall; or nothing bends its view: it is drawn at once whatever it showed)
+		}
+		for (int j = 0; j < CARRY_MOST; j++) {
+			if (j >= n) {
+				break;
+			}
+			vec4 c = scene_vec(CARRY_BASE + 1 + j);
+			if (int(c.x) == q.refractor) {
+				return vec3(p.x - c.y, p.y - c.z, 1.0);
+			}
+		}
+	}
+	return vec3(0.0);
+}
+
+// The state a carried pixel starts from: the state `from` the pixel it came from had (its estimate, its history, its noise,
+// its frames and what it asks, as the anchor's of a view that moved, anchor_state), under a key that is no content's and
+// no arrival's (CARRIED: its beam is its own place's of before, which stands no more, so it is traced again on its tile's
+// turn as one whose rays moved, record_waits; with no record of its own, at once). Its bubbles' colours are read again.
+// carried_from: whether a key is a body's pixel's, one a step or a carry has left (not a history to start again, -1; not
+// the wall's, its tag's first -1, or -3 where a view's rest left it): what a host that reads the key before the carry asks
+// of the pixel carried from. One that cannot (the GPU's pass writes the keys it would read) asks its own of the state.
+const float CARRIED = -4.0;
+bool carried_from(vec4 key) {
+	return key.x != -1.0 && key.x != -3.0;
+}
+PixelState carried_state(PixelState from, float key_z) {
+	PixelState s;
+	float points = from.hist.w < 1.0 ? 0.0 : from.hist.w;
+	s.hist = vec4(from.hist.x, from.hist.y, from.hist.z, points);
+	s.prox = vec4(from.prox.x, from.prox.y, from.prox.z, 0.0);
+	s.aux = vec4(from.aux.x, from.aux.y, from.aux.z, 0.0);
+	s.key = vec4(CARRIED, CARRIED, key_z, CARRIED);
+	s.anim = vec4(0.0);
 	s.tap = vec4(0.0);
 	return s;
 }
