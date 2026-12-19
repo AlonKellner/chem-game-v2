@@ -515,6 +515,9 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 		if (s.lwir_n >= 0) {
 			row << "\t\ts.lwir_n = " << s.lwir_n << ";\n\t\ts.lwir_k = " << s.lwir_k << ";\n";
 		}
+		if (s.metal) {
+			row << "\t\ts.metal = true;\n";
+		}
 		if (!row.str().empty()) {
 			optics << "\t{ // " << species[i].id << "\n\t\tMediaDef::Species &s = def.species[" << i << "];\n" << row.str() << "\t}\n";
 		}

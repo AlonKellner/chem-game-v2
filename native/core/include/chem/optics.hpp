@@ -223,6 +223,9 @@ struct MediaDef {
 		int32_t extinction = -1;
 		double refraction = 0.0;
 		int32_t lwir_n = -1, lwir_k = -1;
+		// (Stage 589) a metal: a solid that reflects by its measured n + ik, a liquid whose index has an extinction (mercury, a
+		// molten metal), a solid frozen of one; what a vessel's walls take its emittance and its grains' conduction by
+		bool metal = false;
 	};
 	struct Named {
 		std::string name;
@@ -272,6 +275,7 @@ public:
 	double index_density(SpeciesId species) const { return of(species).index_density; }
 	const Spectrum &extinction_index(SpeciesId species) const; // zeros where none is known
 	double molar_refraction(SpeciesId species) const { return of(species).refraction; }
+	bool metal(SpeciesId species) const { return of(species).metal; } // (Stage 589)
 	const LwirSpectrum *lwir_n(SpeciesId species) const;
 	const LwirSpectrum *lwir_k(SpeciesId species) const;
 	const Spectrum *material_index(std::string_view name) const;

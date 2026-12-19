@@ -701,6 +701,8 @@ inline double ring_link_w_k(const std::vector<walls::Ring> &rings, size_t k, dou
 // joins by (a wall of no resistance, a bath that holds what it touches at its temperature). The network's solve is
 // exact at any conductance (sim.cpp, conduct_heat)
 constexpr double IDEAL_W_K = 1e6;
+// (Stage 589) a non-metal's emittance where nothing is tabled of it: the thermal camera's (optics_scene.cpp, lwir_reflectance)
+constexpr double NONMETAL_EMITTANCE = 0.9;
 // (Stage 271) a vessel's wall's knobs off, as bits (H2 its capacity, H3 its glass's conduction, H4 its film, H5 its
 // floor's boiling): what its walls are worked out at
 enum WallIdeal : uint32_t { WALL_MASSLESS = 1, WALL_GLASS = 2, WALL_FILM = 4, WALL_NO_BOIL = 8 };
@@ -1029,6 +1031,15 @@ struct Lab::Impl {
 	bool restored_notices = false; // a load found them in its save
 
 	const SpeciesTable &table() const { return *own_table; } // (Stage 148: the world's own, sim->world().species())
+	// (Stage 589, GAME_SPEC §6 "What lies in a vessel") what a vessel's walls meet of what lies in it, by species, made
+	// once for its table: a solid's grains' conductivity, W/m K (its own measured, else its class's middle: the metals' or
+	// the rest's measured), and a solid's or a liquid's emittance (as the thermal camera sees it: its long-wave emissivity
+	// tabled, else from its long-wave n + ik, else its class's: the metals' tabled middle, a non-metal's 0.9)
+	struct Inside {
+		std::vector<double> grain_k, emittance;
+	};
+	mutable std::optional<Inside> inside_made;
+	const Inside &inside() const;
 	World &world() { return sim->world(); }
 	const World &world() const { return sim->world(); }
 

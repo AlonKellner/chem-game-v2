@@ -120,6 +120,7 @@ chem::optics::MediaDef read_media(const Files &files, const TableSet &set) {
 				measured.emplace_back(cells[0], ((n - 1.0) * (n - 1.0) + k * k) / ((n + 1.0) * (n + 1.0) + k * k));
 				metals[index].push_back(json::array({ cells[0], n, k }));
 			}
+			of.metal = true; // (Stage 589)
 			if (measured.empty() || measured.front().first > 380.0 || measured.back().first < 780.0) {
 				fail(file, "does not run from 380 to 780 nm");
 			}
@@ -347,6 +348,7 @@ chem::optics::MediaDef read_media(const Files &files, const TableSet &set) {
 		of.index = add(def, n);
 		if (std::any_of(k.begin(), k.end(), [](double v) { return v > 0.0; })) {
 			of.extinction = add(def, k);
+			of.metal = of.metal || species[static_cast<size_t>(index)].phase->phase == chem::Phase::Liquid; // (Stage 589: mercury)
 		}
 		of.index_density = m.value("density_g_cm3", 0.0);
 	}
@@ -362,6 +364,7 @@ chem::optics::MediaDef read_media(const Files &files, const TableSet &set) {
 		const std::vector<double> n = index_of(species[i].id, json{ { "nk_table", solid->second } }, k);
 		of.index = add(def, n);
 		of.extinction = add(def, k);
+		of.metal = true; // (Stage 589)
 	}
 	// (Stage 532) a solid this set made of a liquid, with no medium of its own: a metal's reflects as its liquid does at
 	// normal incidence (Fresnel), any other's is white grains ("frozen"; a colourless liquid's crystals scatter all they get)
@@ -380,6 +383,7 @@ chem::optics::MediaDef read_media(const Files &files, const TableSet &set) {
 		}
 		of.spectrum = add(def, values);
 		of.kind = chem::optics::Kind::Reflect;
+		of.metal = liquid.metal; // (Stage 589: solid mercury)
 	}
 	// (Stage 460) a solute's molar refraction at the sodium D line, cm3/mol (Lorentz-Lorenz): what it adds to a solution's
 	// index; a species, dissolved

@@ -4545,6 +4545,40 @@ a solid metal under water would still send a trace of melt into it, which no met
 not); the dispersion part of their surface tension (none: all of it, as an oil's); how they mix with each other and with
 mercury (no pair: ideally; lead and zinc in truth separate below some 800 C).
 
+## What lies in a vessel (Stage 589)
+
+A vessel's walls meet what lies in it by its bed's conduction, at its floor and now at its sides, and by radiation
+(GAME_SPEC §6, What lies in a vessel). Read 2026-12-19 from Lienhard and Lienhard, A Heat Transfer Textbook, 6th ed.
+v6.00 (2024, the free edition at ahtt.mit.edu, the source of the walls' own emittance since Stage 53). Held by the gate
+tests "measured: a metal's grains, magnesium oxide's and graphite's conduct at Lienhard's Tables A.1 and A.2" and
+"measured: water radiates by its long-wave index as Lienhard's Table 10.1 gives it" (`native/tests/game/test_walls.cpp`).
+
+**The grains' conduction (measured).** Table A.1 (Properties of metallic solids), k at 20 °C: aluminium (pure) 237,
+copper (pure) 398, iron (pure) 80, lead 35, magnesium 156, silver (99.99+ %) 427, zinc 121 W/(m K). Table A.2
+(Properties of nonmetallic solids), at 27 °C: magnesium oxide, polycrystalline (98 % dense), 48 W/(m K); AGOT graphite
+138 across its extrusion axis and 220 along it ("k varies with structure"), a grain of random orientation taken as their
+mean over its three axes, (2 × 138 + 220) / 3 = 165.3. Each is its value at room temperature, held at any (Table A.1's
+aluminium 238 at 200 °C, 228 at 400 °C; lead 34 at 100 °C, 32 at 300 °C): a bed's conduction goes as a slow function of
+its grains' (Zehner and Schlünder's), and its gas sets most of it. Confidence: high.
+
+**A grain with none measured (estimated).** Its class's middle (`Lab::Impl::inside`, from the table's own rows): the
+measured metals' median, 156 W/(m K), or the rest's (the four copper salts' stand-ins of Stage 53, ice, magnesium oxide
+and graphite), 2.92 W/(m K). Each measured row held out against the median of the others is off by a typical factor of
+2.5 (metals) and 2.7 (the rest), the test "walls: a solid with no conductivity measured is its class's middle". Before
+this stage a bed with none measured conducted as its gas alone. Confidence: low, and little hangs on it: a bed of grains
+a hundred times its gas conducts some three times as well as one of grains ten times it.
+
+**Emittance (one source, the thermal camera's).** A solid's or a liquid's is its long-wave emissivity where tabled
+(data/optics/media.json "lwir" "emissivity", Stage 46), else its hemispherical emittance from its long-wave n + ik
+where measured (water's, Hale and Querry), each point of the band its own (Fresnel's, the two polarizations' mean, over
+the hemisphere by its projected solid angle), else its class's: a metal the tabled metals' median, any other 0.9 (the
+camera's own). Table 10.1 (Total emittances for a variety of surfaces) checks it: water at least 0.1 mm thick, 40 °C,
+0.96; ice, 0 °C, 0.97 to 0.98; aluminium polished 0.04 to 0.06, commercial sheet 0.09, heavily oxidized 0.20 to 0.33;
+lead polished 0.05 to 0.08, oxidized 0.63; mercury 0.10 to 0.12; "most metals have quite low emittances, unless they are
+oxidized. Most nonmetals have emittances that are quite high". The metals' tabled values are their clean faces' (from
+their n + ik): a lab's metal dulled or oxidized radiates more, two to ten times. Confidence: medium (metals: low; it
+matters little, a metal's radiation is a small part of what it takes).
+
 ## Salts by their solubility (Stage 539)
 
 A salt's row gives its solubility product and its heat of solution; its enthalpy and entropy follow from them and from its ions'
