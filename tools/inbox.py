@@ -153,6 +153,20 @@ def decide(n, verdict, why, by="inbox"):
     return e
 
 
+def not_signed(rid, stage, branch):
+    """(Stage 600) Why request RID is not the inbox's sign-off of STAGE on BRANCH (None: it is): make land's check of a
+    commit `Stage N: signed off by the inbox, on the user's behalf (DATE; inbox request R)`."""
+    try:
+        e = load(rid)
+    except (OSError, ValueError):
+        return f"inbox request {rid} is not in {root()}"
+    if e.get("stage") != stage or e.get("branch") != branch:
+        return f"inbox request {rid} is Stage {e.get('stage')}'s ({e.get('branch')}), not Stage {stage}'s ({branch})"
+    if e.get("status") != "signed":
+        return f"inbox request {rid} is {e.get('status')}, not signed"
+    return None
+
+
 def wait(n=None, most_h=24.0, poll_s=20.0, cwd=None, out=sys.stdout):
     """The verdict on request N (else this worktree's newest): 0 signed, 1 rejected or withdrawn, 3 still open at MOST_H."""
     if n is None:
@@ -251,6 +265,10 @@ def self_test():
             raise AssertionError("a final verdict changed by the inbox")
         except ValueError:
             pass
+        # (Stage 600) make land's check: the request signed, for this stage and branch
+        assert not_signed(n, 7, "stage-7") is None
+        assert "not Stage 8's" in not_signed(n, 8, "stage-8") and "rejected" in not_signed(m, 8, "stage-8")
+        assert "not in" in not_signed(99, 7, "stage-7")
         v = [json.loads(l) for l in open(os.path.join(d, "verdicts.jsonl"))]
         assert [(x["id"], x["by"], x["verdict"]) for x in v] == [(n, "inbox", "escalated"), (n, "user", "signed"),
                                                                  (m, "inbox", "rejected")], v
