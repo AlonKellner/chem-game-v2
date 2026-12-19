@@ -6,6 +6,8 @@
 #include "lab/flame_solve.hpp"
 
 #include <algorithm>
+#include <string>
+#include <vector>
 
 namespace lab::flame_field {
 
@@ -28,6 +30,32 @@ inline Stream sided(Stream s, double least, double gas, double air) {
 
 inline Stream bunsen(const Data &d, double gas, double air) {
 	return sided(bunsen(d, air), d.least, gas, air);
+}
+
+// (Stage 587) a spirit burner of another fuel (data/flame.json "field" objects with a "spirit_fuel"): its fuel's row and
+// its wick's rate, Spalding's by its own film. Apart from the solver: a fuel added solves none of the others' rungs again
+struct SpiritMake {
+	std::string name, fuel_name;
+	Fuel fuel;
+	double wick_kg_s = 0.0;
+};
+// what data_of leaves: `read` gets what was read, after its own (a make's key: the reads before the makes, and those of
+// its own field, its fuel's row and its film)
+std::vector<SpiritMake> spirit_makes(const std::string &flame_json, Read *read = nullptr);
+// a spirit make's data: the spirit burner's, its fuel and its wick its own
+inline Data spirit_data(const Data &d, const SpiritMake &m) {
+	Data o = d;
+	o.ethanol = m.fuel;
+	o.wick_kg_s = m.wick_kg_s;
+	return o;
+}
+inline const SpiritMake *spirit_make(const std::vector<SpiritMake> &all, const std::string &name) {
+	for (const SpiritMake &m : all) {
+		if (m.name == name) {
+			return &m;
+		}
+	}
+	return nullptr;
 }
 
 // (Stage 565) another make's gas burner, its gas and air apart as a Bunsen's

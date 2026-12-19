@@ -375,7 +375,7 @@ std::string Lab::report() const {
 				j["celsius"] = v.celsius;
 				double fuel = 0.0;
 				for (const SubstanceView &r : v.contents) {
-					fuel += r.species == "ethanol" ? r.g : 0.0;
+					fuel += r.species == v.fuel ? r.g : 0.0; // (Stage 587: its own fuel)
 				}
 				j["fuel_g"] = fuel;
 				items.push_back(j);

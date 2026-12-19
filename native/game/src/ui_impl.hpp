@@ -1992,7 +1992,7 @@ struct Ui::Impl {
 	static float flame_px_m(const Rect &r, const ItemView &v);
 	// its ladder (data/flame.json "field") and where on it: a Bunsen's valve and collar (Stage 523), a spirit burner's burning (to 0.5 % of its
 	// wick's rate: a step's burning moves by less, and a pixel keeps its history while its flame is the same)
-	static const char *flame_kind(const ItemView &v) { return v.spirit ? "spirit" : v.make.empty() ? "bunsen" : v.make.c_str(); } // (Stage 565: a cartridge's own)
+	static const char *flame_kind(const ItemView &v) { return v.spirit ? (v.make.empty() ? "spirit" : v.spirit_kind.c_str()) : v.make.empty() ? "bunsen" : v.make.c_str(); } // (Stage 565: a cartridge's own; Stage 587: a spirit burner's fuel's)
 	static flame_field::Point flame_param(const ItemView &v) { return v.spirit ? flame_field::Point(std::round(v.burning * 200.0) / 200.0) : flame_field::Point(v.make.empty() ? v.valve : v.flame_valve, v.air); }
 	// (Stage 320) under a floor `gap_m` over its bore (0: none): its field there, its box's top the floor
 	static Rect flame_rect(const Rect &r, const ItemView &v, double gap_m = 0.0);

@@ -64,8 +64,18 @@ struct Spirit {
 	double radiant_fraction = 0.0; // of what it burns, radiated away
 	double sibulkin = 0.0; // the laminar stagnation point's constant
 	double match_w = 0.0, match_s = 0.0; // a match: its power into the zone, and for how long
+	// (Stage 587) its fuel (a liquid's id: ethanol's unless "spirit" "fuels" gives another its own B, film, autoignition
+	// and radiant share); its wick out of its collar, mm: as it is made, and the least and the most it is turned to
+	std::string fuel = "ethanol";
+	double wick_mm = 0.0, wick_least_mm = 0.0, wick_most_mm = 0.0;
 };
 const Spirit &spirit();
+// (Stage 587) a spirit burner of a fuel: ethanol's, or another's of data/flame.json's "spirit" "fuels"; none for one it lacks
+const Spirit *spirit_of(const std::string &fuel);
+// (Stage 587) its burning at a wick `mm` out of its collar, a share of its rate as it is made: the wick's burning surface
+// a cylinder of its radius and that height with its top, its rate as Spalding's sphere of the same surface's radius
+// (the rate goes as the radius): sqrt((r h / 2 + r^2 / 4) / r_made^2); 1 at the height it is made at
+double wick_share(const Spirit &s, double mm);
 // its wick's burning rate, kg/s: Spalding's, 4 pi r (k/cp) ln(1 + B)
 double wick_kg_s(const Spirit &s);
 // the conductance from its zone at `flame_k` to the floor of what stands over it at `floor_k`, W/K: Sibulkin's

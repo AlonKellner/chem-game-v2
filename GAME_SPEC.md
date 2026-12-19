@@ -6729,7 +6729,7 @@ input to them, and a session script is a list of them.
   `fuel_left_g`; saved (`gas_make`).
 - **A spirit burner** (Stage 124; a bench item of kind `spirit_burner`: `fuel_g` of ethanol, 30 g unless stated;
   `glass_g`; `radiant_fraction` to set its own): a burner (it goes under a vessel, on a gauze, as any does) of three
-  cells, its flame's zone, its wick's top and its bottle (§7, Burning in a flame). It has no valve: a match lights it
+  cells, its flame's zone, its wick's top and its bottle (§7, Burning in a flame). It has no valve (its wick, Stage 587, below): a match lights it
   (`light`), its cap puts it out (`snuff`). Its view: `lit`, `capped`, `striking`, its contents its bottle's and its
   wick's, its `celsius` its zone's. On the screen a glass lamp, its fuel's level seen in it, its wick and its flame (a
   cone of its zone's temperature, blue with a little yellow at its tip); in its readout "light" and "cap". What stands
@@ -6739,6 +6739,13 @@ input to them, and a session script is a list of them.
     it (along every edge to a cell of it: its floor's, a massless wall's, and an exhaust's), what its plume took to the
     air and its light to the room. Its quantities `released_kj`, `vessel_kj`, `plume_kj`, `light_kj` (a report's and
     a record's, "lamp.vessel_kj"); saved (`spirit_heat`), not digested: what the steps did.
+  - (Stage 587, `docs/TDD_587_SPIRIT_FUELS.md`; R-BURN-4) **Its wick and its fuel.** Its wick stands `wick_mm` out of
+    its collar, 4.5 mm as it is made, turned from 1 to 9 mm on the burner's slider (`valve`: its place between the
+    two; on the screen "wick", in mm). Its wick's top and sides burn as one surface, its rate Spalding's as a sphere of
+    that surface's (as it is made the wick's radius's, Stage 124's rate to the bit): turned up it burns faster and its
+    flame stands taller. Its `fuel` ethanol, methanol or isopropanol (propan-2-ol), its bottle's liquid; each its own
+    transfer number and film (its rate), its autoignition, its radiant share, its heat of burning (the table's) and its
+    flame (§12.5, solved for each). Its view: `fuel`, `wick_mm`; saved (`spirit_fuel`, `wick_mm`).
 - **Sealing, and what gives way** (Stage 28; asked for by the user, 2026-11-22). A vessel sealed has
   its own pressure (§6), in its report and its readout.
   - **A rubber stopper** (`attach {item: stopper, to}`, a bench item of kind `stopper`) seals a neck

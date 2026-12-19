@@ -576,6 +576,10 @@ auto Ui::Impl::slider_said(const std::string &name, double share) const -> std::
 	if (slider_kind(v.kind) != nullptr) {
 		return text_of("%.0f nm", nm_at(share));
 	}
+	if (v.kind == "burner" && v.spirit) { // (Stage 587) its wick
+		const flame::Spirit *s = flame::spirit_of(v.fuel);
+		return s != nullptr ? text_of("wick %.1f mm", s->wick_least_mm + share * (s->wick_most_mm - s->wick_least_mm)) : std::string();
+	}
 	return v.kind == "burner" && !v.lamp.empty() ? text_of("power %.0f%%", 100.0 * share) : text_of("%.0f%% open", 100.0 * share);
 }
 

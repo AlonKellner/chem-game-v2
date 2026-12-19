@@ -343,7 +343,7 @@ void write_preview(const char *preview, const std::vector<Job> &jobs, const std:
 // what was solved, a line a rung: its box, its puffing, its height on its axis against Roper's laminar height (Roper
 // 1977: 1330 Q (T_room / T_stream) / ln(1 + 1/S), S the moles of air a mole of the stream needs), its steps and its
 // time; (Stage 488) its stream too, for a study
-void say(const Job &j, const ff::Data &d) {
+void say(const Job &j, const ff::Data &d, const std::vector<ff::SpiritMake> &spirits) {
 	const ff::Rung &r = j.rung;
 	const ff::Stream &s = j.stream;
 	std::string held;
@@ -353,7 +353,8 @@ void say(const Job &j, const ff::Data &d) {
 		held += b;
 	}
 	const ff::Data::Burner *own = d.burner(j.base);
-	const ff::Fuel &f = j.kind == "spirit" ? d.ethanol : own != nullptr ? own->fuel : d.methane;
+	const ff::SpiritMake *lamp = ff::spirit_make(spirits, j.base); // (Stage 587)
+	const ff::Fuel &f = j.kind == "spirit" ? d.ethanol : lamp != nullptr ? lamp->fuel : own != nullptr ? own->fuel : d.methane;
 	const double air_per_fuel = s.oxygen_per_fuel * f.molar_mass / 31.998 / 0.2095; // (mol of air a mol of fuel needs)
 	const double fuel_mol = s.fuel / f.molar_mass, all_mol = 1.0 / s.molar_mass;
 	const double need = fuel_mol / all_mol * air_per_fuel - (all_mol - fuel_mol) / all_mol;
@@ -369,6 +370,7 @@ Report generate(const Options &opt) {
 	Report rep;
 	ff::Read read;
 	const ff::Data data = ff::data_of(opt.data_text, &read);
+	const std::vector<ff::SpiritMake> spirits = ff::spirit_makes(opt.data_text, &read); // (Stage 587: after the rest)
 	const nlohmann::json field = nlohmann::json::parse(opt.data_text).at("field");
 	const bool use = !opt.cache.empty() && opt.mode != "off";
 	std::string sources;
@@ -404,6 +406,15 @@ Report generate(const Options &opt) {
 						}
 					}
 				}
+				// (Stage 587) a spirit burner's other fuel's by its own field, its fuel's row and its film
+				if (const ff::SpiritMake *lamp = ff::spirit_make(spirits, j.base); lamp != nullptr) {
+					const std::string mine = "/field/" + lamp->name + "/", fuel = "/field/fuels/" + lamp->fuel_name + "/", film = "/spirit/fuels/" + lamp->fuel_name + "/";
+					for (size_t n = data.shared_reads; n < read.size(); ++n) {
+						if (read[n].first.rfind(mine, 0) == 0 || read[n].first.rfind(fuel, 0) == 0 || read[n].first.rfind(film, 0) == 0) {
+							shared.push_back(read[n]);
+						}
+					}
+				}
 				j.key = rung_key(sources, shared, j.kind == "jet" ? "jet " + hex(j.bore_m) : j.kind == "soot" ? "soot " + j.soot : j.side ? j.base + " side" : j.kind, j.param, j.floor_m, j.side ? &j.gas : nullptr, j.most_high);
 			}
 			const fs::path entry = opt.cache / (j.key + ".rung");
@@ -429,13 +440,15 @@ Report generate(const Options &opt) {
 		}
 		std::vector<std::thread> threads;
 		for (Job *j : solve) {
-			threads.emplace_back([j, &data] {
+			threads.emplace_back([j, &data, &spirits] {
 				const auto start = std::chrono::steady_clock::now();
 				const ff::Data::Burner *make = data.burner(j->base);
+				const ff::SpiritMake *lamp = ff::spirit_make(spirits, j->base); // (Stage 587)
+				const ff::Data mine = lamp != nullptr ? ff::spirit_data(data, *lamp) : data;
 				j->stream = j->kind == "jet" ? ff::jet(data, j->bore_m, j->param * 1e-6) : j->kind == "soot" ? ff::soot_check(data, j->param) :
 						make != nullptr ? (j->side ? ff::gas_burner(data, *make, j->gas, j->param) : ff::gas_burner(data, *make, j->param)) :
-						j->side ? ff::bunsen(data, j->gas, j->param) : j->kind == "bunsen" ? ff::bunsen(data, j->param) : ff::spirit(data, j->param);
-				ff::Data own = data;
+						j->side ? ff::bunsen(data, j->gas, j->param) : j->kind == "bunsen" ? ff::bunsen(data, j->param) : ff::spirit(mine, j->param);
+				ff::Data own = mine;
 				if (j->most_high > 0.0) {
 					own.most_high = j->most_high;
 				}
@@ -449,7 +462,7 @@ Report generate(const Options &opt) {
 		}
 		for (const Job *j : solve) {
 			if (!opt.quiet) {
-				say(*j, data);
+				say(*j, data, spirits);
 			}
 		}
 		rep.solved += static_cast<int>(solve.size());
@@ -488,6 +501,9 @@ Report generate(const Options &opt) {
 	std::vector<std::string> names{ "bunsen", "spirit" };
 	for (const ff::Data::Burner &b : data.burners) {
 		names.push_back(b.name);
+	}
+	for (const ff::SpiritMake &m : spirits) { // (Stage 587)
+		names.push_back(m.name);
 	}
 	for (const std::string &name : names) {
 		const nlohmann::json &k = field.at(name);

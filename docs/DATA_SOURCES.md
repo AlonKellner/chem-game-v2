@@ -2718,6 +2718,20 @@ about a 7.5 by 10 cm cylinder and its radiation, a factor of two). At 60 g/h the
 toward some 0 C, where butane's vapour stands at one atmosphere and the flame dies down: a butane cartridge burner fades
 in a cold room, as a person who has used one knows.
 
+## The spirit burner's wick (Stage 587)
+
+`data/flame.json`'s `spirit` `wick_mm`, `wick_least_mm`, `wick_most_mm`; `flame::wick_share` in
+`native/game/src/flame.cpp`; gates in `native/tests/game/test_spirit_wick.cpp`. No measured burning rate of a lamp's
+wick by its height was found.
+
+**Its heights (design).** As it is made, 4.5 mm out of its collar: there its burning surface, the wick's top and its
+sides, pi r^2 + 2 pi r h, is a sphere's of the wick's radius (4 pi r^2, r 3 mm), so Spalding's rate over the wick's
+radius (Stage 124) is the rate of a wick at that height, to the bit. Turned from 1 to 9 mm; at 9 mm it burns 1.32 times
+as fast, within the flame's ladder (its last rung 1.35). Its rate at a height h goes as the radius of the sphere of the
+same surface, sqrt(r^2 / 4 + r h / 2): Spalding's law is a sphere's, and the wick's top and sides burn as one surface
+(the flame's own shape over a cylinder left out). Held by `spirit burner: its wick as it is made burns at Spalding's
+rate to the bit; turned up it burns faster, down slower, as its surface's sphere`.
+
 ## A flame's light (Stage 498)
 
 Read 2026-12-15 (`docs/TDD_498_FLAME_LIGHT.md`). `tools/flame_light.py` makes the three tables from the constants

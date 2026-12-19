@@ -360,6 +360,10 @@ struct Item : Air {
 		double glass_g = 0.0, radiant_fraction = 0.0;
 		int64_t struck = 0;
 		bool capped = false;
+		// (Stage 587) its fuel, a liquid's id ("": ethanol, as every one was); its wick out of its collar, mm (less than
+		// nought: as it is made)
+		std::string fuel_name;
+		double wick_mm = -1.0;
 		// (Stage 302, GAME_SPEC §13.20 Where the heat went) its account since it was made, J: what its burning released (the
 		// table's, to steam), what crossed its edge to the vessel over it (its flame's heat and, H10 off, its exhaust's),
 		// what its plume took to the air and its light to the room. Saved, not digested: what the steps did, not what
@@ -1588,6 +1592,12 @@ struct Lab::Impl {
 	bool spirit_lit(const Item &x) const;
 	// the heat its fuel gives burned to carbon dioxide and steam, J/mol (the table's)
 	double spirit_heat_j_mol() const;
+	// (Stage 587) a spirit burner's make, its fuel's; its fuel's liquid; its heat of burning, J/mol (its liquid's to
+	// steam, the table's); its wick's burning, a share of its make's rate
+	const flame::Spirit &spirit_make(const Item &x) const;
+	SpeciesId spirit_fuel(const Item &x) const;
+	double spirit_heat_j_mol(const Item &x) const;
+	double spirit_wick(const Item &x) const;
 	// the heat a cell's rated reactions released over the last step, W (the table's enthalpies of their extents)
 	double released_w(CellId cell) const;
 	// (Stage 319) the heat that crossed an edge over the last step out of `from`, W (every process's)
