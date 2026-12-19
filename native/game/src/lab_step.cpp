@@ -111,6 +111,11 @@ auto Lab::Impl::detect(bool quiet) -> void {
 		}
 		// a reaction with a rate law starting or stopping there (moving more than a ten-millionth of a mole a reading, or none)
 		const chem::SparseCounts *ran = sim->tallied(x.cell);
+		const auto reaction_debt = [&](chem::CellId cell, size_t r) {
+			const std::vector<double> &carried = sim->reaction_remainders();
+			const size_t slot = static_cast<size_t>(cell.index) * sim->rated().size() + r;
+			return slot < carried.size() && carried[slot] <= -1.0;
+		};
 		const auto next_run = [&](size_t r) { return std::min(next_on(running.data() + i * rated, rated, r), ran != nullptr ? ran->from(r) : rated); };
 		for (size_t r = next_run(0); r < rated; r = next_run(r + 1)) {
 			const int64_t extent = ran != nullptr ? (*ran)[r] : 0;
@@ -131,6 +136,9 @@ auto Lab::Impl::detect(bool quiet) -> void {
 				on = 2;
 			} else if (on == 2 && mol >= 1e-9) {
 				on = 1;
+			} else if (on == 2 && reaction_debt(x.cell, r)) {
+				// (Stage 585) still paying back what a long step took too much (its trapezoid's carry below nought, GAME_SPEC
+				// §7): it goes on. A reaction that stops (at its balance, with nothing to go with) carries nothing
 			} else if (on == 2) {
 				on = 0;
 				if (!quiet) {
