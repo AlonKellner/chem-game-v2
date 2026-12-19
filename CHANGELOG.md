@@ -1,5 +1,26 @@
 # GAME_SPEC version history
 
+## 0.578.2 (2026-12-17, Stage 557; instruments and the panel's pour change gradually)
+
+- `docs/TDD_557_INSTRUMENTS_AND_POURS.md` (R-SMOOTH-1; GAME_SPEC §13.1, §18 SM1). The drawing alone changed.
+  - **A balance or a spectrophotometer stays where it stands** as something is put on it or taken off: what is put on it
+    goes to its middle. It moved to the cuvette by up to half a square, and a square over as the cuvette was taken off.
+  - **A flame flattens only under what is put over it**, not under what is held before it in the hand.
+  - **A pour from the panel is seen whole**: the vessel goes to the other's mouth, turns, pours, turns back and goes home.
+    It was at each of these places from one frame to the next. The pour begins 0.15 s after the press.
+  - **A vessel put back while it pours** turns upright on its way.
+  - **What is let go is set down from above**, in front of an instrument it is let go over. It was behind its case at once.
+  - **A vessel taken up comes nearer to the eye over 0.15 s**, and goes back so. Its foot had the bench's edge in it at once.
+  - **What is taken up rises first**, in its place, as far as the hand has moved, until it is clear of where it stood: off
+    its stand, out of the vessel it stood in. Only then does it go to the hand. A stand's top was in its glass at once, a
+    thermometer was in front of its beaker's water at once, and a click that moved a little did both.
+  - **A stand, a clamp or a tripod stays** while what it held rises out of it: it rose with it and snapped back.
+  - **A flask clicked and put back on an instrument's middle stays**: it went a square over (a tutorial refused it).
+  - **What stands on a vessel goes with it** in the hand: a stopper stayed in the air where its flask had stood, and was
+    on it again as the flask was put down.
+  - **A meter's lead, a pour's stream and a coat of dew go with their vessel** as it is carried and lands: a lead's end
+    was where a carried beaker's rod had stood, and a beaker's dew where the beaker stood while it glided home.
+
 ## 0.578.1 (2026-12-19, Stage 576; the slowest experiments at 100x: two rules measured, dropped)
 
 - `docs/TDD_576_HIDDEN_HEAT_AND_HELD_VAPOUR.md` (GAME_SPEC §3, §5, §6; R-CORE-1). Findings only: the game is as it was.
