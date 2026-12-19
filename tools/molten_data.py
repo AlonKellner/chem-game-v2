@@ -9,7 +9,8 @@ the repository's root:
 Each liquid's density is its source's line in T, written in Kell's form in t (C) exactly (no fit); its viscosity its
 source's equation at the rows; its isothermal compressibility from what was measured, the adiabatic one by the speed of
 sound and the thermodynamic identity kappa_T = 1 / (rho u^2) + T alpha^2 / (rho c_p), a cubic in t fitted to it; its
-surface tension its source's line, sigma = A - B T, as a (1 - T / tc) with tc = A / B where the line is nought.
+surface tension its source's line, sigma = A - B T, as a (1 - T / tc) with tc = A / B where the line is nought; its
+pairs with the molecular liquids mercury's (`pairs_of`).
 (tools/liquids_data.py writes the other liquids' rows from their tables; it predates the hand-kept keys of Stages 130,
 427 and 560, so this one edits the file in place.)
 """
@@ -128,6 +129,46 @@ def entry(m):
     }, worst
 
 
+# (design) a molten metal and a molecular liquid take up none of each other: each in the other at exp(-TAU) of its
+# activity, under a quantum (1e-12 mol) at a bench's amounts. With no pair the two would mix ideally, and a lump of
+# aluminium in boiling water would go into it as a melt; with mercury's (its measured 5.4e-9 in water) a solid
+# metal under water would still send a trace of melt into it, which none does
+TAU = 40.0
+
+
+def pairs_of(doc):
+    """each molten metal with each liquid mercury splits from (the molecular liquids), apart at TAU both ways, NRTL's
+    alpha mercury's"""
+    out = []
+    for m in METALS:
+        for p in doc["pairs"]:
+            if p["a"] == "mercury" and p.get("splits"):
+                q = {"id": "%s_%s" % (m["id"], p["b"]), "a": m["id"], "b": p["b"], "tau_ab": TAU, "tau_ba": TAU, "alpha": p["alpha"],
+                     "splits": True, "source": "a liquid metal and %s take up none of each other: under a quantum at a bench's amounts (design; none measured; tools/molten_data.py)" % p["b"]}
+                out.append(q)
+    return out
+
+
+def put_pairs(text, made):
+    """each made pair in data/liquids.json's "pairs", by id: in its place, or after the last; a pair a line"""
+    one = lambda v: json.dumps(v, ensure_ascii=False)
+    lines = text.split("\n")
+    for e in made:
+        doc = json.loads("\n".join(lines))
+        ids = [p["id"] for p in doc["pairs"]]
+        start = lines.index('\t"pairs": [')
+        rows = [i for i in range(start + 1, len(lines)) if lines[i].startswith("\t\t{")][:len(ids)]
+        if e["id"] in ids:
+            n = ids.index(e["id"])
+            lines[rows[n]] = "\t\t" + one(e) + ("," if lines[rows[n]].endswith(",") else "")
+        else:
+            last = rows[-1]
+            if not lines[last].endswith(","):
+                lines[last] += ","
+            lines.insert(last + 1, "\t\t" + one(e))
+    return "\n".join(lines)
+
+
 def put(text, made):
     """each made entry in data/liquids.json's "liquids", by id: in its place, or after the last; a row of a table a line"""
     one = lambda v: json.dumps(v, ensure_ascii=False)
@@ -172,8 +213,10 @@ def main():
     if "--write" in sys.argv:
         with open("data/liquids.json") as f:
             text = f.read()
+        text = put(text, made)
+        text = put_pairs(text, pairs_of(json.loads(text)))
         with open("data/liquids.json", "w") as f:
-            f.write(put(text, made))
+            f.write(text)
         print("wrote data/liquids.json")
 
 

@@ -125,3 +125,21 @@ TEST_CASE("molten: aluminium poured molten into a crucible at 700 C freezes at i
 	CHECK(cold.celsius < 660.323);
 	CHECK(cold.liquid + cold.solid == doctest::Approx(5.0).epsilon(1e-9));
 }
+
+TEST_CASE("molten: a lump of a metal under boiling water stays solid, none of it going into the water as a melt (Stage 582)") {
+	// (with no pair a molten metal and water mixed ideally, and 30 g of aluminium in water at 80 C went into it as a melt in
+	// ten seconds: specific_heat's lump; with mercury's pairs a trace of melt went into the water)
+	for (const char *metal : { "aluminium", "lead", "zinc" }) {
+		INFO(std::string(metal));
+		std::string why;
+		auto l = lab::Lab::open(std::string(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000},
+			"items": [{"id": "crucible", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "celsius": 99, "at": [37, 23],
+				"contents": {"water": {"g": 150}, ")") + metal + R"(": {"g": 30, "particles": 1}}}]})",
+				why);
+		REQUIRE_MESSAGE(l != nullptr, why);
+		run(*l, 120.0);
+		const Held h = held(*l, metal);
+		CHECK(h.liquid == 0.0);
+		CHECK(h.solid == doctest::Approx(30.0).epsilon(1e-9));
+	}
+}

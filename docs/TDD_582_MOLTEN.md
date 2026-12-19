@@ -1,7 +1,7 @@
 # TDD 582: molten metals (Stage 582)
 
-T-GEN-2 part 2 (`docs/roadmap/GENERAL_LAWS.md` §3.2); R-GEN-1. GAME_SPEC §8 "A substance's phases". On Stage 575. **Awaiting the
-user's look.**
+T-GEN-2 part 2 (`docs/roadmap/GENERAL_LAWS.md` §3.2); R-GEN-1. GAME_SPEC §8 "A substance's phases". On Stage 575. **Signed off
+by the user (2026-12-19).**
 
 ## 1. Why
 
@@ -113,4 +113,4 @@ row's at every temperature (a liquid's molar volume is its 25 °C one, scaled by
 | C | The three liquids' rows, sourced and gated | done |
 | D | The look | done: by the solid's n + ik |
 | E | The cost; the experiments that move; records | done: no reading moved; the sessions' records made again |
-| F | The user's look | |
+| F | The user's look | signed off 2026-12-19 |

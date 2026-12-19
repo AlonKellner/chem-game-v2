@@ -179,8 +179,10 @@ TEST_CASE("phase family: what the data lists stands: a solid or a change of phas
 			}
 		}
 	} }, { "liquids.json", [](json &j) {
-		json &liquids = j.at("liquids");
-		liquids.erase(std::remove_if(liquids.begin(), liquids.end(), [](const json &l) { return l.at("id").get<std::string>().rfind("molten_", 0) == 0; }), liquids.end());
+		for (const char *key : { "liquids", "pairs" }) {
+			json &rows = j.at(key);
+			rows.erase(std::remove_if(rows.begin(), rows.end(), [](const json &l) { return l.at("id").get<std::string>().rfind("molten_", 0) == 0; }), rows.end());
+		}
 	} } });
 	const auto read = files.read;
 	files.read = [read](std::string_view asked, std::string &out) { return asked != "estimators.json" && read(asked, out); };

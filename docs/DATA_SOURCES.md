@@ -4534,9 +4534,16 @@ c_p), α the density line's own expansion: lead 3.42·10⁻¹¹ per Pa at its me
 gives the same κ_S), zinc 2.3·10⁻¹¹ and aluminium 2.5·10⁻¹¹. A cubic in t fitted to it over each range, within a part in
 10⁵. Confidence: medium.
 
+**With the other liquids (design).** A molten metal and a molecular liquid (water, ethanol, acetone, cyclohexane,
+dodecane) take up none of each other: each pair NRTL's with tau 40 both ways and mercury's alpha, 0.1, so each stands in
+the other at exp(−40) of its activity, under a quantum at a bench's amounts. None is measured. With no pair they mixed
+ideally, and a 30 g lump of aluminium in water at 80 C went into it as a melt within ten seconds (its melt's activity
+there 0.21 of the solid's, and ideal mixing outweighs that); with mercury's measured pairs (mercury in water at 5.4·10⁻⁹)
+a solid metal under water would still send a trace of melt into it, which no metal does.
+
 **Not measured here.** Their angle of contact with glass (none: each wets glass as water does, which a liquid metal does
 not); the dispersion part of their surface tension (none: all of it, as an oil's); how they mix with each other and with
-the other liquids (no pair: ideally; lead and zinc in truth separate below some 800 C, and none of them takes up water).
+mercury (no pair: ideally; lead and zinc in truth separate below some 800 C).
 
 ## Salts by their solubility (Stage 539)
 

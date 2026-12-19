@@ -15,6 +15,7 @@
 #include <cmath>
 #include <cstring>
 #include <thread>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -516,12 +517,24 @@ TEST_CASE("measured: the pairs that split have the taus of their measured solubi
 		}
 	}
 	CHECK(found == std::size(pairs));
-	// every pair the table says splits is one of these: none entered unmeasured
-	size_t splitting = 0;
+	// every pair the table says splits is one of these: none entered unmeasured, but (Stage 582) a molten metal's with a
+	// molecular liquid, by design apart: each at infinite dilution in the other under exp(-40) of its activity, so a
+	// mole of either holds under a quantum of the other
+	size_t splitting = 0, molten = 0;
 	for (const LiquidPairDef &d : table().solution().liquid_pairs) {
+		const bool metal = std::string_view(table().species(SpeciesId{ d.a }).id).rfind("molten_", 0) == 0;
+		if (metal) {
+			++molten;
+			CHECK(d.splits);
+			const auto in_b = ln_gammas(1e-12, d.tau_ab, d.tau_ba, d.alpha), in_a = ln_gammas(1.0 - 1e-12, d.tau_ab, d.tau_ba, d.alpha);
+			CHECK(in_b.first > 40.0);
+			CHECK(in_a.second > 40.0);
+			continue;
+		}
 		splitting += d.splits ? 1 : 0;
 	}
 	CHECK(splitting == std::size(pairs));
+	CHECK(molten == 15);
 }
 
 // ---- Stage 99, the hull (GAME_SPEC §10, Liquids that do not mix)
