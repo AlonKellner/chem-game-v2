@@ -119,6 +119,7 @@ public:
 	bool empty() const { return marks_.empty(); }
 	// The rows as lines ("carry <id> <mark> frames ...", and a line where O50 does not hold), the marks as met, then all.
 	std::string lines(const std::string &id) const;
+	static constexpr int REST = 12; // the frames after a move's last from which a judged frame is one at rest (the longest stride is 8)
 	// The rows as a record (chem-carry/1, tools/carry_record.py); `step`: the sample's.
 	std::string record(const std::string &id, int step) const;
 
@@ -137,6 +138,11 @@ private:
 		int64_t over_frames = 0, over = 0, over_changed = 0, over_torn = 0, over_off = 0;
 		double over_share_sum = 0.0, over_share_worst = 0.0;
 		int over_worst_frame = -1;
+		// (Stage 583) what stands where nothing moves: the judged frames REST and more after a move's last, their shares (a
+		// pass that draws under limits of its own differs from the truth there at rest too: a carry's tear is what is over it)
+		int64_t rest_frames = 0, rest_over_frames = 0;
+		double rest_share_sum = 0.0, rest_over_share_sum = 0.0;
+		int after_move = -1; // frames since the last frame of a move (-1: none yet)
 		std::string o50_first; // the first's
 		int since_move = -1; // frames since the last frame of a move (-1: none ended yet, or its clean frame was found)
 		bool moving = false;

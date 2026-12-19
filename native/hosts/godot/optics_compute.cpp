@@ -282,6 +282,7 @@ void main() {
 	// the last frame's count was none at every move, and a whole bench (a reflection may meet the vessel carried: 69,000
 	// pixels) was traced again in one frame
 	ask_buffer.total[12] = max(ask_buffer.total[8 - params.parity], ask_buffer.total[12] - ask_buffer.total[12] / 8u);
+	ask_buffer.total[15] = max(ask_buffer.total[14 - params.parity], ask_buffer.total[15] - ask_buffer.total[15] / 8u); // (Stage 583: and of them, those over another)
 	float brightest = 0.0;
 	for (int k = 0; k < METER_X * METER_Y; ++k) {
 		brightest = max(brightest, float(exposure_buffer.sums[k]) / (256.0 * 14400.0));
@@ -438,13 +439,19 @@ void main() {
 		}
 		PixelState s = carried_state(was, carry_key);
 		s.aux.w = was.aux.w;
+		// (Stage 583) one whose carried picture is not the one that stood here: marked, for its turn
+		vec4 came_seen = imageLoad(anchor_seen, came);
+		vec4 here_seen = imageLoad(anchor_seen, at);
+		if (seen_apart(vec3(came_seen.x, came_seen.y, came_seen.z), vec3(here_seen.x, here_seen.y, here_seen.z))) {
+			s.key.w = CARRIED_APART;
+		}
 		imageStore(hist_image, at, s.hist);
 		imageStore(key_image, at, s.key);
 		imageStore(prox_image, at, s.prox);
 		imageStore(aux_image, at, s.aux);
 		imageStore(anim_image, at, s.anim);
 		imageStore(tap_image, at, s.tap);
-		imageStore(shown_image, at, imageLoad(anchor_seen, came));
+		imageStore(shown_image, at, came_seen);
 		return;
 	}
 	if (bare || !covered) {
@@ -1005,9 +1012,13 @@ void pixel_main() {
 	// wait as they are, their bubbles drawn at the frame's phase.
 	bool moved_told = false;
 	if (OPTICS_MOVED_TURNS > 1 && waits_for == 2) {
-		uint before = atomicAdd(ask_buffer.total[8 - params.parity], 1u);
+		// (Stage 583) one that looks through a carried vessel and another that stood, its carried picture not the one that
+		// stood at its place: among its own, by their count (the totals' last pair and the count kept of them, the
+		// exposure's pass)
+		bool urgent = OPTICS_URGENT_TURNS != 0 && s.key.w == CARRIED_APART && carried_over_another(q);
+		uint before = atomicAdd(ask_buffer.total[urgent ? 14 - params.parity : 8 - params.parity], 1u);
 		moved_told = true;
-		if (!colour_turn(p, params.frame, moved_stride(float(ask_buffer.total[12]), float(before)))) {
+		if (!colour_turn(p, params.frame, urgent ? urgent_stride(float(ask_buffer.total[15]), float(before)) : moved_stride(float(ask_buffer.total[12]), float(before)))) {
 			if (!(bubble_moved && s.anim.w > 0.5)) {
 				return;
 			}
@@ -1381,6 +1392,8 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why, 
 						(std::getenv("LAB_MEMBERS_BENT") != nullptr ? godot::String("#define OPTICS_MEMBERS_ASKED ") + godot::String(std::getenv("LAB_MEMBERS_BENT")) + godot::String("\n") : godot::String()) +
 						godot::String("#define OPTICS_FULL_SPREAD ") + godot::String(std::getenv("LAB_FULL_SPREAD") != nullptr ? std::getenv("LAB_FULL_SPREAD") : "1") + godot::String("\n") +
 						godot::String("#define OPTICS_ARRIVED_TURNS ") + godot::String(std::getenv("LAB_ARRIVED_TURNS") != nullptr ? std::getenv("LAB_ARRIVED_TURNS") : "1") + godot::String("\n") + // (Stage 511: LAB_ARRIVED_TURNS=0, for timing)
+						(std::getenv("LAB_MOVED_A_FRAME") != nullptr ? godot::String("#define OPTICS_MOVED_A_FRAME_ASKED ") + godot::String(std::getenv("LAB_MOVED_A_FRAME")) + godot::String("\n") : godot::String()) + // (Stage 583: a study's)
+						godot::String("#define OPTICS_URGENT_TURNS ") + godot::String(std::getenv("LAB_URGENT_TURNS") != nullptr ? std::getenv("LAB_URGENT_TURNS") : "1") + godot::String("\n") + // (Stage 583: 0, for a comparison: with the others whose rays moved)
 						godot::String("#define OPTICS_MOVED_TURNS ") + godot::String(std::getenv("LAB_MOVED_TURNS") != nullptr ? std::getenv("LAB_MOVED_TURNS") : "2") + godot::String("\n") + // (Stage 464: 0, for timing: none; Stage 537: 1, as they were, after their lean step)
 						godot::String("#define OPTICS_LAY ") + godot::String(std::getenv("LAB_LAY") != nullptr ? std::getenv("LAB_LAY") : "1") + godot::String("\n") + // (Stage 553: 0, for timing: a level that moves has every pixel of its vessel coloured again)
 						godot::String("#define OPTICS_FIRST_TURNS ") + godot::String(std::getenv("LAB_FIRST_TURNS") != nullptr ? std::getenv("LAB_FIRST_TURNS") : "1") + godot::String("\n") + // (Stage 534: 0, for timing: a change after a quiet time coloured in one frame)
@@ -2058,6 +2071,7 @@ void OpticsCompute::run(double budget, bool again) {
 		rd_->buffer_clear(asked_, static_cast<uint32_t>(4 * (5 - parity_)), 4);
 		rd_->buffer_clear(asked_, static_cast<uint32_t>(4 * (8 - parity_)), 4);
 		rd_->buffer_clear(asked_, static_cast<uint32_t>(4 * (10 - parity_)), 4);
+		rd_->buffer_clear(asked_, static_cast<uint32_t>(4 * (14 - parity_)), 4); // (Stage 583)
 	}
 	if (unkept_ != unkept_sent_) {
 		// (Stage 382) how many pixels have no record in the pool: their full steps' stride (unkept_turn)
@@ -2349,7 +2363,7 @@ void OpticsCompute::run(double budget, bool again) {
 			}
 			std::printf("PQ f%d tiles %d rest %d lean %d bare %d bare not at rest %d corners %d\n", frame_, static_cast<int>(held.size() / 16), rests, leans, bares, walls, int(corners_due));
 		}
-		std::printf("PW f%d changed %u moved %u kept %u\n", frame_, total[10 - parity_], total[8 - parity_], total[11]);
+		std::printf("PW f%d changed %u moved %u kept %u (moved kept %u; over another %u, kept %u)\n", frame_, total[10 - parity_], total[8 - parity_], total[11], total[12], total[14 - parity_], total[15]);
 		std::printf("PT f%d screen %.2f corners %.2f lean %.2f full %.2f apart %.2f meter %.2f listed %u+%u jobs %u+%u pending %u budget %.0f rays %.0f rects %d (%ld px) past %d (%ld px)%s\n", frame_, pt[0], pt[1], pt[2], pt[3], pt[5], pt[4],
 				listed[0], listed[1], jobs[0], jobs[1], jobs[2], budget, static_cast<double>(ray_points_), rects, area, past, past_area, again ? " again" : "");
 	}

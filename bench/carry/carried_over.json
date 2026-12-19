@@ -1,0 +1,59 @@
+{
+	"note": "How torn each mark of the play's moves is shown (Stage 578, GAME_SPEC \u00a712.3 'What moves is shown where it is'; chem_tool study carry, tools/carry_record.py): of the pixels a move changed, the share that show an earlier frame, in the mean over the judged frames and in the worst (percent), and the most ghosts and holes of a frame (sampled pixels, every step-th). make carry-check fails where a mark is worse than its row, or O50 does not hold in a straight move; make carry-record writes it (APPROVED=1 for a row worse).",
+	"format": "chem-carry/1",
+	"play": "carried_over",
+	"step": 6,
+	"marks": {
+		"over_another": {
+			"judged": 145,
+			"share": 4.13,
+			"share_worst": 8.79,
+			"ghost_most": 15,
+			"hole_most": 18,
+			"lagging_most": 84,
+			"off_most": 79,
+			"clean_most": 6,
+			"o50": 0,
+			"over_frames": 120,
+			"over_share": 5.1,
+			"over_share_worst": 17.63,
+			"rest_frames": 5,
+			"rest_share": 0.0,
+			"rest_over_share": 0.0
+		},
+		"past_both": {
+			"judged": 195,
+			"share": 4.08,
+			"share_worst": 9.31,
+			"ghost_most": 16,
+			"hole_most": 10,
+			"lagging_most": 77,
+			"off_most": 67,
+			"clean_most": 7,
+			"o50": 0,
+			"over_frames": 195,
+			"over_share": 5.11,
+			"over_share_worst": 11.51,
+			"rest_frames": 5,
+			"rest_share": 0.05,
+			"rest_over_share": 0.0
+		},
+		"all": {
+			"judged": 340,
+			"share": 4.1,
+			"share_worst": 9.31,
+			"ghost_most": 16,
+			"hole_most": 18,
+			"lagging_most": 84,
+			"off_most": 79,
+			"clean_most": 7,
+			"o50": 0,
+			"over_frames": 315,
+			"over_share": 5.11,
+			"over_share_worst": 17.63,
+			"rest_frames": 10,
+			"rest_share": 0.03,
+			"rest_over_share": 0.0
+		}
+	}
+}

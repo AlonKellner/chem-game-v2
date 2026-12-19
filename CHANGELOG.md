@@ -1,5 +1,20 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-19, Stage 583; a vessel moved in front of another)
+
+- `docs/TDD_583_IN_FRONT_OF_ANOTHER.md` (GAME_SPEC §12.3 "What moves is shown where it is": over another, §18 `O42`,
+  `O50`; R-SMOOTH-1). The lab is as it was: every digest, record and session.
+  - **A vessel carried in front of another tears less where they overlap.** Stage 578's carry takes a moving vessel's
+    picture with it, and over another vessel that picture holds the other one too, which was dragged along in strips
+    until each strip's turn. A carried pixel whose picture is visibly not the one its place showed, and that looks
+    through the carried vessel and one that stood, is now traced again in turns of its own: on the GPU, of what a move
+    changed over another body, 7.9 % shown torn to 5.8 %, the worst frame 23 % to 15 %.
+  - Measured and not built: a picture composed over what stands behind (worse on both hosts: a vessel seen through
+    another is not the vessel seen directly), and what more retraces a frame would buy (32,768 a frame: 5.0 %, some
+    2 ms a frame).
+  - The tear measure counts what a move changes over another body apart, and the frames after a move as the pass at
+    rest; `data/plays/carried_over.json`, its records in `bench/carry/`.
+
 ## Unreleased (2026-12-18, Stage 578; what moves is shown where it is)
 
 - `docs/TDD_578_WHAT_MOVES.md` (GAME_SPEC §12.3 "What moves is shown where it is", §18 `O50`; R-SMOOTH-1). The lab is as

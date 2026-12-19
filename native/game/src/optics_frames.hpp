@@ -86,6 +86,10 @@ struct OpticsFramesCore {
 		// caller's, as `kept`)
 		double moved = 0.0, moved_kept = 0.0;
 		int64_t moved_waiting = 0;
+		// (Stage 583) of them, apart: those that look through a carried vessel and another that stood (carried_over_another),
+		// their turns by their own count (with `carry`)
+		double urgent = 0.0, urgent_kept = 0.0;
+		int64_t urgent_waiting = 0;
 		// (Stage 550) a pixel at rest not looked at while its tile's squares say what they said (O46; `rest_blind`, its
 		// self-test: whatever they say); how many were not
 		bool rest = false, rest_blind = false;

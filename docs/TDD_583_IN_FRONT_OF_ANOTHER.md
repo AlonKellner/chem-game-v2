@@ -1,0 +1,152 @@
+# Stage 583: a vessel moved in front of another
+
+The user, 2026-12-18, at Stage 578's look: "It looks much better! Now the only left artifacts are when a vessel moves in
+front of another vessel, then we have the same artifact on their overlapping sections."
+
+GAME_SPEC §12.3 "What moves is shown where it is" (over another), §18 `O42`, `O50`; R-SMOOTH-1.
+
+| Phase | What | Status |
+|---|---|---|
+| 583.1 | The measure counts what a move changes over another body apart; the rest after a move; a play before two others | Done (§2) |
+| 583.2 | The cause on the overlap | Done (§1) |
+| 583.3 | A picture composed over what stands behind: built on both hosts, measured, rejected | Done (§3) |
+| 583.4 | The retrace budget measured: what more traces a frame would buy | Done (§4) |
+| 583.5 | The pixels whose carried picture changed take turns of their own | Done (§5) |
+| 583.6 | Records, gates, the user's look | §6 |
+
+## 1. The cause
+
+Stage 578 carries a moving vessel's pixels with it: each pixel the vessel bends takes the state of the pixel it came from,
+and is traced again on its tile's turn (2 by 32 pixels, up to eight frames apart: `moved_stride`). A pixel's state is one
+estimate of all it shows. Over the bare wall that is nearly all the vessel's own: its glass, its liquid, its print, with the
+wall's faint lines through it. Over another vessel the estimate holds the other vessel too, seen through the moving one:
+its outline, its liquid, its print. The carry takes all of it along, so until a tile's turn the vessel behind is dragged
+with the one in front, by strips: the artifact the user saw.
+
+So the carry is right for what moves and wrong for what stands; over another body each pixel holds both.
+
+## 2. The measure
+
+`lab::Tear` (Stage 578) gains, per frame:
+
+- **over another body**: of the pixels a move changed, those whose rays pass a moved body and one that stood
+  (`TearFrame::over`, `over_changed`, `over_torn`, `over_off`); the mark's line "over another body: N frames: torn x % of
+  what a move changed there", and the record's `over_frames`, `over_share`, `over_share_worst` (ratcheted:
+  `tools/carry_record.py`, a tenth and half a point of slack; a key a recorded row lacks is skipped).
+- **at rest**: frames twelve and more after a move's last (`TearMarks::REST`): what still shows an earlier picture there is
+  not a move's tear but the pass's standing difference from the truth (the GPU's ray limits). The record's `rest_frames`,
+  `rest_share`, `rest_over_share`, not held.
+- `LAB_TEAR_FRAMES=1` (`cg_ui_tear`): a line for each frame judged, for a study.
+
+A play, `data/plays/carried_over.json`: three bottles on the bench (cobalt chloride, chromate, dichromate) seen 2.4 times
+closer; the dichromate's picked up and carried in front of the other two and held still ("over another"), then carried
+past both ("past both").
+
+Main (Stage 578) by it:
+
+| | CPU's frames | GPU |
+|---|---|---|
+| all that moves changed, torn | 4.7 % (worst 10.8) | 5.7 % (14.1) |
+| over another body, torn | 6.6 % (17.4) | 7.9 % (23.1) |
+| over another body, without the carry | | 20.1 % |
+| at rest, over another body | 0.0 % | 1.7 % |
+| clean after a move | 2 frames | 17 frames |
+| over another, with no turns at all (`--turns 0`) | 1.9 % (7.7) | |
+
+## 3. Composed over what stands behind: rejected
+
+The idea: a pixel over another body shows the carried vessel's picture *composed over* what stood behind, the one moving
+with the vessel and the other staying. Each body's pixels were split in two plates (the vessel's own light and what shows
+through it) and the carry took the first, the second left where it was.
+
+Built on the CPU's frames and the GPU, then measured (over another body, torn):
+
+| | CPU | GPU |
+|---|---|---|
+| main | 6.6 % | 7.9 % |
+| composed everywhere | 9.3 % | 10.2 % |
+| glass alone composed | 7.9 % | |
+| the shown picture alone (the state untouched) | 7.9 % | |
+| only where both are bodies | 8.0 % | |
+
+Worse in every form. A pixel dump showed why: a vessel seen through another is not the vessel seen directly. Only the
+nearest body bends the view (`Path.refractor`), so the one behind loses its dark edges and its own lens; a liquid is a lens
+and moves what is behind by many pixels; even plain glass shifts the far wall. What a pixel showed before the move is
+therefore not what will show through the moving vessel at its place. Retracing the overlap's pixels and comparing:
+their estimates were 0.112 off the truth without composition (46 % visibly), 0.144 with it (55 %). The patch is kept
+outside the tree; nothing of it is in the stage.
+
+Carrying the kept beams instead (a carried vessel's rays are the same in its own frame) was judged too deep for a
+stage: a kept record is 67 vectors with absolute landings.
+
+## 4. The retrace budget
+
+The overlap's pixels are traced again on their tile's turn, by the count of all whose rays moved. In this play that count
+is 35,000 to 37,000 a frame, and those over another body 8,000 to 24,000 of them (most of the bottle, when it stands in
+front of another): far past `MOVED_A_FRAME` (4,096), so every stride is eight. A pixel retraced costs some 0.45 µs.
+
+The GPU with more traced a frame (`LAB_MOVED_A_FRAME`, a study's knob), over another body torn, the frame's ms (median and
+mean of "over another"; mean of "past both"), one run each:
+
+| a frame's budget | torn (worst) | median | mean | mean, past both |
+|---|---|---|---|---|
+| 4,096 (as it is) | 7.9 % (23.1) | 5.03 | 6.71 | 6.86 |
+| 8,192 | 7.9 % | 4.96 | 6.58 | 7.01 |
+| 16,384 | 7.1 % | 4.71 | 6.02 | 5.75 |
+| 32,768 | 5.0 % (15.4) | 8.10 | 8.47 | 8.83 |
+
+8,192 is the same: the strides only shorten past four budgets' worth. 32,768 takes the overlap's tear to two thirds at
+some 2 ms a frame. Above the floor at rest the overlap's tear falls with what is traced: some 4,400 a frame, 5.4 points;
+17,500, 1.7.
+
+## 5. Turns of their own
+
+A pixel whose rays moved and that looks through a carried vessel and another body that bends the view and stood
+(`carried_over_another`) takes its tile's turn among its own, by their count (`urgent_stride`: as `moved_stride` but each
+frame's share of them `MOVED_A_FRAME`; the GPU's totals' last pair and the count kept of them in the exposure's pass; the
+CPU's frames `Frame::urgent`, `urgent_kept`). They are fewer than all that moved, so their strides are shorter; a frame traces
+some `MOVED_A_FRAME` more of them (an eighth of them where they are past four budgets' worth, as the others).
+
+First every such pixel: over another body 7.9 % to 6.9 % on the GPU (worst 23.1 to 15.8), 6.6 % to 5.9 % on the CPU's
+frames. Too many are in the class (most of the bottle stands in front of another), so their strides stay long.
+
+Then only those whose **carried picture is not the one that stood there**: the carry marks a pixel whose picture
+from where it came differs from what its place showed the frame before by more than 6 of 255 in a channel
+(`seen_apart`, `CARRIED_APART` in the key's last part; the GPU compares the shown pictures the anchor holds, the CPU's
+frames the states' estimates, `seen_plain`). There an edge crossed the pixel: the carried vessel's own (the carry is right,
+and a retrace changes little) or one of what shows through it (the carry dragged it). Where the two pictures are one,
+neither's edge is near, and the pixel is as right as it was.
+
+| over another body, torn (worst) | CPU's frames | GPU |
+|---|---|---|
+| Stage 578 | 6.6 % (17.4) | 7.9 % (23.1) |
+| every such pixel | 5.9 % (18.1) | 6.9 % (15.8) |
+| **those whose picture changed** | **5.1 % (17.6)** | **5.8 % (15.4)** |
+| all that moves changed | 4.7 % to 4.1 % | 5.7 % to 4.8 % |
+
+On the GPU the class is at most some 9,900 pixels a frame (kept count), against 8,000 to 24,000 before.
+
+**The frame's cost.** `make pass-cost PLAY=data/plays/carried_over.json`, three turns about with `LAB_URGENT_TURNS=0`,
+a frame's mean: over another 6.94, 7.28, 5.99 ms (6.74) against 5.74, 6.80, 6.33 (6.29); past both 7.43, 7.25, 5.71 (6.80)
+against 5.04, 6.95, 6.97 (6.32). Some 0.45 ms a frame while a vessel moves in front of another, within the runs' spread
+(their frames come in two modes, Stage 449): the retraces the class adds, at most `MOVED_A_FRAME` of them at 0.45 µs. A
+frame with no carry over another pays nothing (the class is empty, its test one key's compare).
+
+`LAB_URGENT_TURNS=0` (the GPU) puts them back among the others, for a comparison.
+
+## 6. Tests, gates, records
+
+- `native/tests/game/test_tear.cpp`: the over-another counts and the rest rows (lines and record); `O42` with the class's
+  clause (`check_O42(..., urgent_before)`: those of the class traced again within their room).
+- `bench/carry/carried_over.json` and `carried_over_gpu.json`: the new play's rows.
+
+## 7. Open
+
+- **The retrace budget.** The overlap's tear is set by how many pixels a frame traces again (§4). A budget governed by the
+  frame's time (as the rays' budget is, Stage 293), or a retrace at half the resolution while a body moves, would take more
+  where the frame has room.
+- **After a move on the GPU** some 3 % of what it changed over another body stays off the truth (17 frames to "clean"):
+  the GPU's standing difference under its ray limits, at rest (§2), not a move's.
+- **What is seen through a moving vessel** could be found again from where its rays land (a lens-aware composition),
+  were a pixel's landings kept by the body they pass: §3 shows that without them composition is worse than none.
+- Knobs for studies: `LAB_MOVED_A_FRAME` (the GPU's budget of retraces a frame), `LAB_URGENT_TURNS`, `LAB_TEAR_FRAMES`.

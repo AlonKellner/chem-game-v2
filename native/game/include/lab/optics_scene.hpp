@@ -1146,6 +1146,11 @@ public:
 	int64_t moved() const { return static_cast<int64_t>(moved_); }
 	int64_t moved_waiting() const { return moved_waiting_; }
 	int64_t moved_kept() const { return moved_kept_; }
+	// (Stage 583) of them, counted apart with `carry`: those that look through a carried vessel and another that stood
+	// (what shows there cannot be carried), their turns by their own count
+	int64_t urgent() const { return static_cast<int64_t>(urgent_); }
+	int64_t urgent_waiting() const { return urgent_waiting_; }
+	int64_t urgent_kept() const { return urgent_kept_; }
 	double ray_points() const { return ray_points_; }
 	int step() const { return step_; }
 	// O12's reading: whether pixel (x, y)'s kept beams are those of what it looks through now (its record is for
@@ -1188,6 +1193,8 @@ private:
 	int most_waited_ = 0;
 	double moved_ = 0.0; // (Stage 537)
 	int64_t moved_kept_ = 0, moved_waiting_ = 0;
+	double urgent_ = 0.0; // (Stage 583)
+	int64_t urgent_kept_ = 0, urgent_waiting_ = 0;
 	OpticsFramesCore *core_ = nullptr; // its pixels and their histories, in the arithmetic asked for
 	int64_t read_ = 0, rays_ = 0, most_rays_ = 0, corrections_ = 0, walls_ = 0, lean_ = 0;
 	double budget_;
@@ -1242,7 +1249,7 @@ bool optics_wall_even(const OpticsScene &scene, int x, int y);
 // for `kept_before` (the count kept before the frame, changed_kept()) had no room for, and four tiles' pixels more; so too
 // (Stage 537) those traced again because their own record's rays moved, MOVED_A_FRAME their room, where `moved_before` is given
 // (Stage 534: in the first frame of a change too, which the count kept knew nothing of). "" when it holds.
-std::string check_O42(const OpticsFrames &frames, int64_t kept_before, int64_t moved_before = -1);
+std::string check_O42(const OpticsFrames &frames, int64_t kept_before, int64_t moved_before = -1, int64_t urgent_before = -1);
 // How far what is drawn may lie from what is there (Stage 496, GAME_SPEC §12.3 "Drawn as it was until it moves visibly"): a
 // colour, in what it does to the cube root of the light (a 200th: 0.2 of L*, some 0.4 on the eye metric, where 8 is visible
 // and under 1 the same picture); a liquid's surface, in pixels.
