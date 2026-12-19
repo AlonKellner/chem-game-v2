@@ -1,5 +1,26 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-19, Stage 598; the smell's looks, and what an encoder sees of them)
+
+- `docs/TDD_598_SMELL_LOOKS.md` (T-SMELL-2; R-SMELL-3 and R-SMELL-4 partly). Research tools only (`tools/smell/`,
+  outside every gate): the game is as it was.
+  - **Eight candidate looks for a smell, and three marks for its pleasantness, to be looked at:** `make smell-page`
+    writes one page that draws them all (a flat swatch as the floor, lines, wisps, a blob, motes, a flow of two
+    colours, strokes, ripples), with sliders for intensity (the opacity, and a ring gauge), pleasantness (a face, a
+    nose, or a face whose nose wrinkles) and the look's colour, harshness and fineness. Each look is one GLSL
+    function of three to eight parameters that serves a glyph at the cursor and a field over the screen alike.
+  - **A picture's encoder carries a smell's colour and not its shape.** Asked the published matches (lemon yellow,
+    mint green, berry pink, caramel and musty brown, burnt and putrid dark), two encoders each put the expected
+    colours above the others with an AUROC of 0.93 (0.47 with the words dealt to other colours). Asked whether
+    pungent and sour are spiky and sweet is round, they fail on every look but one, and disagree with each other. So
+    a mapping may be trained against an encoder for colour, and harshness comes from the literature
+    (`bench/smell/e0.json`).
+  - **The colour's parameters span what the screen shows.** Measured, a quarter of each chroma axis changed nothing
+    (the colour asked for was outside the gamut); the parameters now say a share of the chroma the screen shows at
+    that lightness and hue.
+  - **Each look's parameters are measured** as an encoder and a stand-in for the eye see them, and each look's cost:
+    0.6 to 2.3 ms a frame at 1920x1080, the strokes and the ripples over 7 (`bench/smell/axes.json`, `cost.json`).
+
 ## Unreleased (2026-12-19, Stage 593; a smell from a structure, measured)
 
 - `docs/TDD_593_SMELL_FROM_STRUCTURE.md` (T-SMELL-1; R-SMELL-1 and R-SMELL-2 partly). Research tools only
