@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-19, Stage 595; a Meker burner)
+
+- `docs/TDD_595_MEKER.md` (T-BURN-9, R-BURN-4; GAME_SPEC §12.5, §13). Every bench that was burns as it did.
+  - **A Meker burner** (`make` `meker`, in the cabinet's supplies): a Bunsen's valve and collar on the gas main, its
+    wide head a grid of 97 small square holes. Its flame is many small blue cones side by side, one over each hole: short,
+    as wide as its head and even across it, for heating a crucible held some 10 mm over its grid. It never strikes back:
+    its holes are too narrow for a flame to pass down them.
+  - Its flame is one hole's flame, solved at build, repeated over every hole of its head as it loads; where the small
+    flames' hot gas merges, it is one gas over the whole head, not their sum.
+
 ## Unreleased (2026-12-19, Stage 587; the spirit burner's wick and its fuels)
 
 - `docs/TDD_587_SPIRIT_FUELS.md` (T-BURN-8b, R-BURN-4; GAME_SPEC §12.5, §13). Every bench that was burns as it did.

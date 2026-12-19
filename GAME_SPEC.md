@@ -5484,6 +5484,17 @@ A flame shows what is in it: the flame test (curriculum experiment 10). Data: `d
   its gas lies towards, by its share of the way there. On the line it is the line's field to the last bit; off it a
   smooth turn of either is a smooth change (R-LIQ-8). The stream of a point is its air's mixture at its gas's flow. The
   inner cone's and the mantle's colours are its air's alone.
+- **A grid of small flames** (Stage 595, `docs/TDD_595_MEKER.md`; `flame_field::Grid`, `tiled`): a burner whose mouth is
+  a head of a grid of holes (a Meker's: a "field" object with a `grid`, its hole its `bore_mm`) has its ladders solved
+  for one hole's flame, and each rung, as the ladders load, made its head's: the holes are those of a square lattice
+  at its pitch, one at its middle, whose squares lie wholly within its head; a line of sight at x crosses each column
+  of holes at x_k, n_k of them, and meets as many of the hole's flames at x - x_k. Its inner cones, apart, are summed:
+  `Σ n_k c(x - x_k)`. Its mantle, soot and hot gas merge: summed, no more than one gas over the whole head as bright as a
+  hole's middle, a disc of the radius of its farthest column and of the hole's flame's own (the top hat that holds a
+  height's columns: radius `2 A / (π c(0))`, its light `c(0) / 2a`). Its box is its head's and the hole's flame's
+  height; its many flames, out of step with one another, are drawn still; its soot under a floor is one gas, as much as
+  one hole's flame holds over its own share of the head. Its light is a Bunsen's unit of column (its columns are what
+  differ).
 - **Drawn**: as up to three Cone bodies over the field's box that share its grid in the images' buffer (`MORE`: its
   start, 3, the channel and the long-wave channel, pixels of path a unit). `thing_at` reads the column between the
   cells' centres, and the shading is a Cone's (the path through glowing gas). The inner cone and the mantle emit
@@ -6759,6 +6770,13 @@ input to them, and a session script is a list of them.
   butane, solved for it at build (§12.5): its stream from an 11 mm bore; it strikes back as butane's flame speed squared
   over methane's (1.24 times the Bunsen's line) and blows off on the Bunsen's. Its view: `make`, `can_c`, `can_kpa`,
   `fuel_left_g`; saved (`gas_make`).
+- **The Meker burner** (Stage 595, `docs/TDD_595_MEKER.md`; R-BURN-4; a bench item of kind `burner` with `make`
+  `meker`): a Bunsen's valve and collar on the bench's gas main, its mouth a head 32 mm across of a grid of square holes
+  2 mm across at 2.6 mm (Meker's own), 97 of them; 2000 mL of methane a minute wide open (a laboratory Meker's 120 L/h),
+  premixed with all the air it needs, a small cone over each hole (§12.5, A grid of small flames): a short flame as
+  wide as its head, even across it, for a crucible held some 10 mm over its grid. Its holes are narrower than methane's
+  quenching distance (2.54 mm, NACA Report 1300), so it never strikes back; it blows off on the Bunsen's line, its head
+  its bore. Its heat is a Bunsen's burnt gas from its whole head (§7). Its view: `make`; saved (`gas_make`).
 - **A spirit burner** (Stage 124; a bench item of kind `spirit_burner`: `fuel_g` of ethanol, 30 g unless stated;
   `glass_g`; `radiant_fraction` to set its own): a burner (it goes under a vessel, on a gauze, as any does) of three
   cells, its flame's zone, its wick's top and its bottle (§7, Burning in a flame). It has no valve (its wick, Stage 587, below): a match lights it

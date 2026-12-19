@@ -140,8 +140,9 @@ const Data &data() {
 				k.can_w_k = c.at("can_w_k").get<double>();
 			}
 			// (Stage 595) a Meker burner: the Bunsen's on the main, its gas all through its head's grid, premixed with
-			// the air each cell needs; its bore its head (its cells light one another: it holds as one mouth); it never
-			// strikes back (its cells under its gas's quenching distance)
+			// the air each hole needs; its bore its head (its holes light one another: it holds as one mouth); it never
+			// strikes back where its holes are narrower than its gas's quenching distance (a square hole quenches more than a
+			// slit as wide)
 			if (j.contains("meker") && j.at("field").contains("meker")) {
 				const nlohmann::json &m = j.at("meker"), &own = j.at("field").at("meker");
 				Bunsen &k = o.meker;
@@ -155,7 +156,7 @@ const Data &data() {
 				k.bore = own.at("grid").at("head_mm").get<double>() * 1e-3;
 				k.air_per_mol = fuel.at("air_mol_per_mol").get<double>();
 				k.adiabatic_k = fuel.at("adiabatic_k").get<double>();
-				k.back_scale = m.at("strikes_back").get<double>();
+				k.back_scale = own.at("bore_mm").get<double>() < m.at("quenching_mm").get<double>() ? 0.0 : 1.0;
 			}
 		}
 		if (j.contains("spirit")) { // (Stage 124)
