@@ -2,47 +2,23 @@
 	"format": "chem-smooth-record/1",
 	"id": "iodine_clock",
 	"unresolved": 0,
-	"million_samples": 61,
+	"million_samples": 60,
 	"rows": [
-		{
-			"step": 2,
-			"title": "Blank the first spectrophotometer",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 89.2,
-			"tiles": 7
-		},
-		{
-			"step": 3,
-			"title": "Blank the second",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 89.2,
-			"tiles": 12
-		},
-		{
-			"step": 4,
-			"title": "A and B in the wells, held at 25 C",
-			"thing": "the screen's own",
-			"frames": 3,
-			"eye": 89.2,
-			"tiles": 12
-		},
 		{
 			"step": 6,
 			"title": "Run A: pour, start the clock",
 			"thing": "t1",
 			"frames": 2,
-			"eye": 150.7,
-			"tiles": 10
+			"eye": 153.0,
+			"tiles": 15
 		},
 		{
 			"step": 7,
 			"title": "Run B: pour, start the clock",
 			"thing": "t2",
-			"frames": 2,
-			"eye": 144.9,
-			"tiles": 10
+			"frames": 1,
+			"eye": 89.7,
+			"tiles": 11
 		},
 		{
 			"step": 7,
@@ -57,16 +33,8 @@
 			"title": "The clocks",
 			"thing": "c1",
 			"frames": 33,
-			"eye": 16.2,
-			"tiles": 3
-		},
-		{
-			"step": 10,
-			"title": "C and D in the wells",
-			"thing": "the screen's own",
-			"frames": 4,
-			"eye": 89.2,
-			"tiles": 12
+			"eye": 17.1,
+			"tiles": 4
 		},
 		{
 			"step": 11,
@@ -97,8 +65,8 @@
 			"title": "Run C: pour, start the clock",
 			"thing": "t3",
 			"frames": 2,
-			"eye": 151.9,
-			"tiles": 10
+			"eye": 153.0,
+			"tiles": 15
 		},
 		{
 			"step": 13,
@@ -112,9 +80,9 @@
 			"step": 13,
 			"title": "Run D: pour, start the clock",
 			"thing": "t4",
-			"frames": 2,
-			"eye": 152.2,
-			"tiles": 9
+			"frames": 1,
+			"eye": 89.7,
+			"tiles": 11
 		},
 		{
 			"step": 13,
@@ -136,8 +104,8 @@
 			"step": 14,
 			"title": "The clocks again",
 			"thing": "c2",
-			"frames": 62,
-			"eye": 13.2,
+			"frames": 61,
+			"eye": 11.2,
 			"tiles": 3
 		},
 		{
@@ -145,8 +113,8 @@
 			"title": "The clocks again",
 			"thing": "c4",
 			"frames": 3,
-			"eye": 15.3,
-			"tiles": 3
+			"eye": 14.9,
+			"tiles": 2
 		}
 	]
 }

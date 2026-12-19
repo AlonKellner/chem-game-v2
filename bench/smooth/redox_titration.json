@@ -18,39 +18,15 @@
 			"thing": "permanganate",
 			"frames": 1,
 			"eye": 117.0,
-			"tiles": 10
+			"tiles": 8
 		},
 		{
 			"step": 5,
 			"title": "Until it is empty",
 			"thing": "flask1",
-			"frames": 1,
+			"frames": 2,
 			"eye": 11.9,
 			"tiles": 3
-		},
-		{
-			"step": 5,
-			"title": "Until it is empty",
-			"thing": "pipette1",
-			"frames": 1,
-			"eye": 11.9,
-			"tiles": 3
-		},
-		{
-			"step": 6,
-			"title": "The burette over the flask, stirred",
-			"thing": "burette1",
-			"frames": 2,
-			"eye": 111.0,
-			"tiles": 3
-		},
-		{
-			"step": 6,
-			"title": "The burette over the flask, stirred",
-			"thing": "flask1",
-			"frames": 2,
-			"eye": 25.4,
-			"tiles": 1
 		},
 		{
 			"step": 8,
@@ -72,8 +48,8 @@
 			"step": 13,
 			"title": "Fill the burette with thiosulfate",
 			"thing": "thiosulfate",
-			"frames": 3,
-			"eye": 74.8,
+			"frames": 2,
+			"eye": 37.6,
 			"tiles": 17
 		},
 		{
@@ -88,14 +64,6 @@
 			"step": 16,
 			"title": "Until it is empty",
 			"thing": "flask2",
-			"frames": 2,
-			"eye": 11.9,
-			"tiles": 3
-		},
-		{
-			"step": 16,
-			"title": "Until it is empty",
-			"thing": "the screen's own",
 			"frames": 1,
 			"eye": 11.5,
 			"tiles": 3

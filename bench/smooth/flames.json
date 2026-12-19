@@ -2,31 +2,23 @@
 	"format": "chem-smooth-record/1",
 	"id": "flames",
 	"unresolved": 0,
-	"million_samples": 174,
+	"million_samples": 179,
 	"rows": [
 		{
 			"step": 5,
 			"title": "Na's line in the notebook",
 			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 62.0,
-			"tiles": 10
+			"eye": 36.7,
+			"tiles": 6
 		},
 		{
 			"step": 8,
 			"title": "Li's line in the notebook",
 			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 62.0,
-			"tiles": 10
-		},
-		{
-			"step": 12,
-			"title": "K's line in the notebook",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 62.0,
-			"tiles": 4
+			"eye": 49.4,
+			"tiles": 6
 		},
 		{
 			"step": 16,
@@ -34,31 +26,15 @@
 			"thing": "calcium",
 			"frames": 1,
 			"eye": 36.7,
-			"tiles": 10
+			"tiles": 6
 		},
 		{
 			"step": 19,
 			"title": "Sr's band in the notebook",
 			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 61.6,
-			"tiles": 10
-		},
-		{
-			"step": 21,
-			"title": "Barium",
-			"thing": "barium",
-			"frames": 1,
-			"eye": 18.8,
-			"tiles": 1
-		},
-		{
-			"step": 22,
-			"title": "Ba's band in the notebook",
-			"thing": "barium",
-			"frames": 1,
-			"eye": 26.7,
-			"tiles": 10
+			"eye": 59.1,
+			"tiles": 6
 		},
 		{
 			"step": 22,
@@ -69,28 +45,12 @@
 			"tiles": 6
 		},
 		{
-			"step": 24,
-			"title": "Copper",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 32.5,
-			"tiles": 1
-		},
-		{
 			"step": 25,
 			"title": "Cu's band in the notebook",
 			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 60.5,
-			"tiles": 10
-		},
-		{
-			"step": 28,
-			"title": "The mixture's lines in the notebook",
-			"thing": "mixture",
-			"frames": 1,
-			"eye": 39.6,
-			"tiles": 10
+			"eye": 20.7,
+			"tiles": 6
 		},
 		{
 			"step": 28,
@@ -105,24 +65,8 @@
 			"title": "The flame clears",
 			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 62.0,
-			"tiles": 10
-		},
-		{
-			"step": 32,
-			"title": "Unknown Y",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 9.3,
-			"tiles": 3
-		},
-		{
-			"step": 33,
-			"title": "The goal",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 62.0,
-			"tiles": 4
+			"eye": 48.5,
+			"tiles": 6
 		}
 	]
 }

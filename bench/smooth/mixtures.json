@@ -13,14 +13,6 @@
 			"tiles": 16
 		},
 		{
-			"step": 4,
-			"title": "Stand the ethanol in the bath",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 41.9,
-			"tiles": 30
-		},
-		{
 			"step": 5,
 			"title": "Stand the 50 % mixture in it",
 			"thing": "ethanol",
@@ -37,14 +29,6 @@
 			"tiles": 16
 		},
 		{
-			"step": 5,
-			"title": "Stand the 50 % mixture in it",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 40.9,
-			"tiles": 30
-		},
-		{
 			"step": 6,
 			"title": "And the 20 % mixture",
 			"thing": "fifth",
@@ -59,14 +43,6 @@
 			"frames": 1,
 			"eye": 138.9,
 			"tiles": 15
-		},
-		{
-			"step": 6,
-			"title": "And the 20 % mixture",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 51.1,
-			"tiles": 31
 		},
 		{
 			"step": 7,

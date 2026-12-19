@@ -13,19 +13,11 @@
 			"tiles": 47
 		},
 		{
-			"step": 3,
-			"title": "Into the flask",
-			"thing": "acid",
-			"frames": 1,
-			"eye": 9.4,
-			"tiles": 3
-		},
-		{
 			"step": 4,
 			"title": "Until it is empty",
 			"thing": "flask",
 			"frames": 2,
-			"eye": 11.9,
+			"eye": 9.8,
 			"tiles": 6
 		},
 		{
@@ -35,22 +27,6 @@
 			"frames": 1,
 			"eye": 34.7,
 			"tiles": 1
-		},
-		{
-			"step": 6,
-			"title": "Log the pH",
-			"thing": "burette",
-			"frames": 2,
-			"eye": 15.6,
-			"tiles": 2
-		},
-		{
-			"step": 6,
-			"title": "Log the pH",
-			"thing": "flask",
-			"frames": 2,
-			"eye": 29.5,
-			"tiles": 4
 		}
 	]
 }
