@@ -41,6 +41,23 @@
   - Long runs go to GitHub's runners (`make smell-remote`), which make the same rows and folds as this machine, bit
     for bit.
 
+## 0.600.0 (2026-12-19, Stage 600; the inbox's sign-off lands)
+
+- `docs/TDD_600_INBOX_SIGN_OFF_LANDS.md` (fix forward of Stage 599). No behaviour of the lab changes, and no record does.
+  - **`make land` takes the inbox's sign-off.** It took only "signed off by the user", so it refused every stage the
+    inbox signed (stage-593 first).
+  - The inbox's sign-off is checked against the inbox's own record: the request it names must be signed for that
+    stage and branch.
+
+## 0.599.0 (2026-12-19, Stage 599; the inbox)
+
+- `docs/TDD_599_INBOX.md` (T-DEV; the user's request, 2026-12-19). No behaviour of the lab changes, and no record does.
+  - **A stage's sign-off is asked of the inbox, not of the user in each session.** `make ask SUMMARY='...'` puts the
+    request in one inbox with what the stage changed; `make ask-wait` waits for the verdict. An inbox session signs
+    it off on the user's behalf, rejects it where the user plainly would, or brings it to the user.
+  - The user's verdicts and overrulings are kept, for the inbox to learn what the user cares about.
+  - The user answered about two thirds of some 160 messages in five days with "status?", "signed off" or "proceed".
+
 ## 0.597.1 (2026-12-19, Stage 594; main's carry record after Stage 557)
 
 - `docs/TDD_594_CARRY_RECORD_AFTER_557.md` (GAME_SPEC §12.3, §18 O50). Nothing in the game changes.

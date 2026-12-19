@@ -37,12 +37,14 @@ _verify_banner := $(shell python3 -I tools/verify_main.py banner)
 _train_banner := $(shell python3 -I tools/train.py banner)
 # (Stage 597) readings recorded beyond their resolution, the stages gone on: said until the user has looked
 _approvals_banner := $(shell python3 -I tools/approvals.py banner)
+# (Stage 599) this worktree's sign-off request's verdict, from the inbox
+_inbox_banner := $(shell python3 -I tools/inbox.py banner)
 
 BUILD_CORE := native/build-core
 BUILD_EXT := native/build
 BUILD_ASAN := native/build-asan
 
-.PHONY: approvals web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait flame-fields flame-share ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-priority land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check estimates-record smooth-check smooth-record shares-record shares-check shares-pending shares-smoke records schema screenshots
+.PHONY: approvals ask ask-wait inbox inbox-show inbox-decide inbox-filtered inbox-user inbox-verdicts web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait flame-fields flame-share ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-priority land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check estimates-record smooth-check smooth-record shares-record shares-check shares-pending shares-smoke records schema screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -556,6 +558,28 @@ shares-pending: core
 	@python3 -I tools/shares.py pending $(if $(ID),--ids $(ID))
 shares-smoke: core
 	@python3 -I tools/shares.py smoke $(if $(ID),--ids $(ID)) $(if $(filter only,$(LOCAL)),--local)
+# (Stage 599, docs/TDD_599_INBOX.md; the user, 2026-12-19) a stage's sign-off asked of the inbox, not of the user
+# in its session: make ask SUMMARY='...' [LOOK='cd ... && make run'] [QUESTION='...'] [EVIDENCE='a.png,b.png'], then
+# make ask-wait in the background (exit 0: signed, then the sign-off commit and make land; 1: rejected, its why).
+# The inbox session: make inbox (open requests), make inbox-show ID=, make inbox-decide ID= VERDICT=signed|rejected|
+# escalated WHY='...', make inbox-filtered (what it brought to the user), make inbox-user ID= VERDICT=signed|rejected|
+# note NOTE='...' (the user's own), make inbox-verdicts
+ask:
+	@python3 -I tools/inbox.py ask --summary "$(SUMMARY)" --look "$(LOOK)" --question "$(QUESTION)" --evidence "$(EVIDENCE)"
+ask-wait:
+	@python3 -I tools/inbox.py wait $(ID) $(if $(MOST_H),--most-h $(MOST_H))
+inbox:
+	@python3 -I tools/inbox.py list $(if $(ALL),--all)
+inbox-show:
+	@python3 -I tools/inbox.py show $(ID)
+inbox-decide:
+	@python3 -I tools/inbox.py decide $(ID) $(VERDICT) --why "$(WHY)"
+inbox-filtered:
+	@python3 -I tools/inbox.py filtered
+inbox-user:
+	@python3 -I tools/inbox.py user $(ID) $(VERDICT) --note "$(NOTE)"
+inbox-verdicts:
+	@python3 -I tools/inbox.py verdicts
 # (Stage 597, docs/TDD_597_LAND_FIRST.md; the user, 2026-12-19) the readings recorded beyond their instrument's
 # resolution, each stage gone on: listed for the user (DONE=1,2 or DONE=all: looked at and taken; one not taken is a
 # fix-forward stage)

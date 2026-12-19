@@ -1,0 +1,371 @@
+#!/usr/bin/env python3
+"""(Stage 599, docs/TDD_599_INBOX.md; the user, 2026-12-19) The sign-off requests of every session, in one inbox. A
+stage's session asks (`make ask`) and waits for the verdict (`make ask-wait`, in the background); the inbox session
+judges each on the user's behalf: signs it off, rejects it (only where the user plainly would), or brings it to the
+user. The user's own verdicts, and their overrulings, are kept for the inbox to learn what the user cares about.
+
+    inbox.py ask --summary S [--look CMD] [--question Q] [--evidence PATHS] [--kind signoff]   # from a stage's worktree
+    inbox.py wait [ID] [--most-h H]       # the verdict: exit 0 signed, 1 rejected, 3 still open at the limit
+    inbox.py withdraw ID                  # the session's own request, taken back
+    inbox.py list [--all]                 # the inbox session's: open requests, each with its context
+    inbox.py show ID                      # one request whole
+    inbox.py decide ID VERDICT --why W    # the inbox: signed | rejected | escalated
+    inbox.py user ID VERDICT [--note N]   # the user's own verdict (signed | rejected), or a note on the inbox's
+    inbox.py filtered                     # the user's inbox: what the inbox brought to them
+    inbox.py verdicts [--last N]          # every verdict, the user's and the inbox's (what it learns from)
+    inbox.py banner                       # at every make in a stage's worktree: its request's verdict
+    inbox.py --self-test
+
+Kept on this Mac, in ~/Library/Caches/chem-game-v2/inbox/ (CHEM_INBOX: another): requests/N.json, verdicts.jsonl,
+taste.md (the inbox session's notes on what the user cares about, kept by it).
+"""
+import argparse
+import fcntl
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+
+FINAL = ("signed", "rejected", "withdrawn")
+VERDICTS = ("signed", "rejected", "escalated")
+
+
+def root():
+    return os.environ.get("CHEM_INBOX") or os.path.expanduser("~/Library/Caches/chem-game-v2/inbox")
+
+
+def path_of(n):
+    return os.path.join(root(), "requests", f"{int(n)}.json")
+
+
+def load(n):
+    with open(path_of(n)) as f:
+        return json.load(f)
+
+
+def save(entry):
+    os.makedirs(os.path.join(root(), "requests"), exist_ok=True)
+    p = path_of(entry["id"])
+    with open(p + ".tmp", "w") as f:
+        json.dump(entry, f, indent=1)
+    os.replace(p + ".tmp", p)
+
+
+def requests():
+    d = os.path.join(root(), "requests")
+    got = []
+    for name in os.listdir(d) if os.path.isdir(d) else []:
+        if re.fullmatch(r"\d+\.json", name):
+            try:
+                got.append(load(name[:-5]))
+            except (OSError, ValueError):
+                continue
+    return sorted(got, key=lambda e: e["id"])
+
+
+def next_id():
+    os.makedirs(root(), exist_ok=True)
+    with open(os.path.join(root(), "ids.lock"), "a+") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        counter = os.path.join(root(), "last_id")
+        n = int(open(counter).read().strip() or 0) + 1 if os.path.exists(counter) else 1
+        with open(counter, "w") as f:
+            f.write(str(n))
+        return n
+
+
+def git(*a, cwd=None):
+    r = subprocess.run(["git", *a], cwd=cwd, capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def context(cwd=None):
+    """What the inbox reads of the asking worktree, gathered here (git alone): its branch, head, what it changed
+    against main, the CHANGELOG lines it adds, its TDDs, the records it moved, the approvals listed by it."""
+    branch = git("symbolic-ref", "--short", "-q", "HEAD", cwd=cwd)
+    base = git("merge-base", "HEAD", "origin/main", cwd=cwd)
+    files = git("diff", "--name-only", f"{base}..HEAD", cwd=cwd).splitlines() if base else []
+    added = git("diff", "-U0", f"{base}..HEAD", "--", "CHANGELOG.md", cwd=cwd) if base else ""
+    changelog = [l[1:] for l in added.splitlines() if l.startswith("+") and not l.startswith("+++")]
+    pending = []
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import approvals
+        pending = [e for _, _, e in approvals.pending() if e.get("branch") == branch or branch in str(e.get("who"))]
+    except (ImportError, OSError):
+        pass
+    m = re.search(r"(\d+)", branch or "")
+    return {
+        "branch": branch, "stage": int(m.group(1)) if m else None, "head": git("rev-parse", "--short=9", "HEAD", cwd=cwd),
+        "worktree": os.path.abspath(cwd or os.getcwd()),
+        "commits": git("log", "--format=%h %s", f"{base}..HEAD", cwd=cwd).splitlines()[:40] if base else [],
+        "stat": git("diff", "--shortstat", f"{base}..HEAD", cwd=cwd) if base else "",
+        "files": files[:200],
+        "records_moved": [f for f in files if f.startswith(("bench/", "data/pace.json", "data/times.json"))][:60],
+        "pictures_moved": [f for f in files if f.startswith(("bench/o4", "bench/carry", "bench/smooth"))][:40],
+        "tdds": [f for f in files if re.match(r"docs/TDD_\d+", f)],
+        "changelog": changelog[:60],
+        "approvals": [{"what": e.get("what"), "lines": e.get("lines", [])[:20]} for e in pending],
+        "dirty": bool(git("status", "--porcelain", "--untracked-files=no", cwd=cwd)),
+    }
+
+
+def ask(summary, look="", question="", evidence="", kind="signoff", cwd=None, now=None):
+    """A request put in the inbox: its id. One open request a branch: asking again replaces the open one (its id kept)."""
+    ctx = context(cwd)
+    open_one = next((e for e in requests() if e.get("branch") == ctx["branch"] and e["status"] in ("open", "escalated")),
+                    None)
+    entry = {"id": open_one["id"] if open_one else next_id(), "at": now or time.time(), "kind": kind,
+             "summary": summary, "look": look, "question": question,
+             "evidence": [p for p in re.split(r"[,\s]+", evidence or "") if p], "status": "open", "history": [], **ctx}
+    if open_one:
+        entry["history"] = open_one.get("history", []) + [{"at": entry["at"], "by": "session", "verdict": "asked again"}]
+    save(entry)
+    return entry["id"]
+
+
+def record(entry, by, verdict, why):
+    line = {"at": time.time(), "id": entry["id"], "stage": entry.get("stage"), "branch": entry.get("branch"),
+            "by": by, "verdict": verdict, "why": why, "summary": entry.get("summary", "")[:300]}
+    os.makedirs(root(), exist_ok=True)
+    with open(os.path.join(root(), "verdicts.jsonl"), "a") as f:
+        f.write(json.dumps(line) + "\n")
+
+
+def decide(n, verdict, why, by="inbox"):
+    """The inbox's verdict on request N (or the user's: BY="user"), kept in its history and in verdicts.jsonl."""
+    if verdict not in VERDICTS or (by == "user" and verdict == "escalated"):
+        raise ValueError(f"verdict: one of {VERDICTS}")
+    if not why.strip() and by == "inbox":
+        raise ValueError("a verdict says why (the user reads it, and the inbox learns from it)")
+    e = load(n)
+    if e["status"] in FINAL and by == "inbox":
+        raise ValueError(f"request {n} is {e['status']} already")
+    e["status"] = verdict
+    e["by"] = by
+    e["why"] = why
+    e["history"].append({"at": time.time(), "by": by, "verdict": verdict, "why": why})
+    save(e)
+    record(e, by, verdict, why)
+    return e
+
+
+def not_signed(rid, stage, branch):
+    """(Stage 600) Why request RID is not the inbox's sign-off of STAGE on BRANCH (None: it is): make land's check of a
+    commit `Stage N: signed off by the inbox, on the user's behalf (DATE; inbox request R)`."""
+    try:
+        e = load(rid)
+    except (OSError, ValueError):
+        return f"inbox request {rid} is not in {root()}"
+    if e.get("stage") != stage or e.get("branch") != branch:
+        return f"inbox request {rid} is Stage {e.get('stage')}'s ({e.get('branch')}), not Stage {stage}'s ({branch})"
+    if e.get("status") != "signed":
+        return f"inbox request {rid} is {e.get('status')}, not signed"
+    return None
+
+
+def wait(n=None, most_h=24.0, poll_s=20.0, cwd=None, out=sys.stdout):
+    """The verdict on request N (else this worktree's newest): 0 signed, 1 rejected or withdrawn, 3 still open at MOST_H."""
+    if n is None:
+        branch = git("symbolic-ref", "--short", "-q", "HEAD", cwd=cwd)
+        mine = [e for e in requests() if e.get("branch") == branch]
+        if not mine:
+            print("inbox: no request of this branch's", file=out)
+            return 2
+        n = mine[-1]["id"]
+    end, said = time.time() + most_h * 3600, ""
+    while True:
+        e = load(n)
+        if e["status"] != said and e["status"] == "escalated":
+            print(f"inbox: request {n} brought to the user: {e.get('why', '')}", file=out, flush=True)
+        said = e["status"]
+        if e["status"] in FINAL:
+            who = "the user" if e.get("by") == "user" else "the inbox, on the user's behalf"
+            print(f"inbox: request {n} (Stage {e.get('stage')}) {e['status']} by {who}: {e.get('why', '')}", file=out)
+            if e["status"] == "signed":
+                print(f"   commit: Stage {e.get('stage')}: signed off by {who} ({time.strftime('%Y-%m-%d')}; inbox "
+                      f"request {n}), then make land", file=out)
+            return 0 if e["status"] == "signed" else 1
+        if time.time() >= end:
+            print(f"inbox: request {n} still {e['status']} after {most_h:g} h", file=out)
+            return 3
+        time.sleep(poll_s)
+
+
+def brief(e, whole=False):
+    when = time.strftime("%m-%d %H:%M", time.localtime(e["at"]))
+    lines = [f"[{e['id']}] {when} Stage {e.get('stage')} ({e.get('branch')} at {e.get('head')}) {e['status']}"
+             + (f" by {e.get('by')}: {e.get('why')}" if e["status"] != "open" else "")]
+    lines.append(f"    asks: {e.get('summary')}")
+    if e.get("question"):
+        lines.append(f"    question: {e['question']}")
+    if e.get("look"):
+        lines.append(f"    to look: {e['look']}")
+    lines.append(f"    changed: {e.get('stat')}; records moved: {len(e.get('records_moved', []))}; pictures' records: "
+                 f"{len(e.get('pictures_moved', []))}; approvals listed: {len(e.get('approvals', []))}"
+                 + ("; UNCOMMITTED changes in its worktree" if e.get("dirty") else ""))
+    if whole:
+        for k in ("tdds", "evidence", "commits", "changelog", "records_moved", "pictures_moved", "approvals", "history", "files"):
+            if e.get(k):
+                lines.append(f"    {k}:")
+                lines += [f"      {x if isinstance(x, str) else json.dumps(x)}" for x in e[k]]
+    return "\n".join(lines)
+
+
+def banner(cwd=None):
+    branch = git("symbolic-ref", "--short", "-q", "HEAD", cwd=cwd)
+    if not branch or branch == "main":
+        return 0
+    mine = [e for e in requests() if e.get("branch") == branch and e["status"] in ("signed", "rejected", "escalated")
+            and e.get("history") and time.time() - e["history"][-1]["at"] < 2 * 86400]
+    for e in mine[-1:]:
+        print(f"!! inbox: request {e['id']} (Stage {e.get('stage')}) {e['status']} by {e.get('by')}: {e.get('why')}"
+              + (" (make ask-wait reads it)" if e["status"] != "escalated" else ""), file=sys.stderr)
+    return 0
+
+
+def self_test():
+    with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as repo:
+        os.environ["CHEM_INBOX"] = d
+        g = lambda *a: subprocess.run(["git", *a], cwd=repo, check=True, capture_output=True, text=True).stdout.strip()
+        g("init", "-q", "-b", "main"); g("config", "user.email", "t@t"); g("config", "user.name", "t")
+        open(os.path.join(repo, "CHANGELOG.md"), "w").write("# h\n")
+        g("add", "-A"); g("commit", "-qm", "base"); g("update-ref", "refs/remotes/origin/main", "HEAD")
+        g("checkout", "-qb", "stage-7")
+        open(os.path.join(repo, "CHANGELOG.md"), "w").write("# h\n## Unreleased (Stage 7; x)\n- it does y\n")
+        os.makedirs(os.path.join(repo, "bench", "verify")); open(os.path.join(repo, "bench", "verify", "a.jsonl"), "w").write("1\n")
+        g("add", "-A"); g("commit", "-qm", "Stage 7: y")
+        n = ask("Stage 7 does y", look="make run", cwd=repo)
+        e = load(n)
+        assert (e["stage"], e["branch"], e["status"]) == (7, "stage-7", "open"), e
+        assert e["records_moved"] == ["bench/verify/a.jsonl"] and "- it does y" in e["changelog"], e
+        assert ask("Stage 7 does y, and z", cwd=repo) == n and len(requests()) == 1  # (asked again: the same request)
+        try:
+            decide(n, "signed", "")
+            raise AssertionError("a verdict without why taken")
+        except ValueError:
+            pass
+        decide(n, "escalated", "it moves a reading the user cared about before")
+        import io
+        s = io.StringIO()
+        assert wait(n, most_h=0, poll_s=0, out=s) == 3 and "brought to the user" in s.getvalue(), s.getvalue()
+        decide(n, "signed", "the user looked: fine", by="user")
+        s = io.StringIO()
+        assert wait(cwd=repo, poll_s=0, out=s) == 0 and "signed by the user" in s.getvalue(), s.getvalue()
+        g("checkout", "-qb", "stage-8", "main")
+        m = ask("Stage 8: a refactor", cwd=repo)
+        assert m == n + 1
+        decide(m, "rejected", "its CHANGELOG says no behaviour moves, yet a record moved")
+        assert wait(m, poll_s=0, out=io.StringIO()) == 1
+        try:
+            decide(m, "signed", "late")
+            raise AssertionError("a final verdict changed by the inbox")
+        except ValueError:
+            pass
+        # (Stage 600) make land's check: the request signed, for this stage and branch
+        assert not_signed(n, 7, "stage-7") is None
+        assert "not Stage 8's" in not_signed(n, 8, "stage-8") and "rejected" in not_signed(m, 8, "stage-8")
+        assert "not in" in not_signed(99, 7, "stage-7")
+        v = [json.loads(l) for l in open(os.path.join(d, "verdicts.jsonl"))]
+        assert [(x["id"], x["by"], x["verdict"]) for x in v] == [(n, "inbox", "escalated"), (n, "user", "signed"),
+                                                                 (m, "inbox", "rejected")], v
+        assert "[1]" in brief(load(n), whole=True) and "changelog:" in brief(load(n), whole=True)
+        del os.environ["CHEM_INBOX"]
+    print("inbox: self-test ok")
+    return 0
+
+
+def main(argv):
+    if argv[:1] == ["--self-test"]:
+        return self_test()
+    p = argparse.ArgumentParser(prog="inbox.py")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    a = sub.add_parser("ask")
+    a.add_argument("--summary", required=True)
+    a.add_argument("--look", default="")
+    a.add_argument("--question", default="")
+    a.add_argument("--evidence", default="")
+    a.add_argument("--kind", default="signoff")
+    w = sub.add_parser("wait")
+    w.add_argument("id", nargs="?", type=int)
+    w.add_argument("--most-h", type=float, default=24.0)
+    x = sub.add_parser("withdraw")
+    x.add_argument("id", type=int)
+    li = sub.add_parser("list")
+    li.add_argument("--all", action="store_true")
+    s = sub.add_parser("show")
+    s.add_argument("id", type=int)
+    dd = sub.add_parser("decide")
+    dd.add_argument("id", type=int)
+    dd.add_argument("verdict", choices=VERDICTS)
+    dd.add_argument("--why", required=True)
+    u = sub.add_parser("user")
+    u.add_argument("id", type=int)
+    u.add_argument("verdict", choices=("signed", "rejected", "note"))
+    u.add_argument("--note", default="")
+    sub.add_parser("filtered")
+    v = sub.add_parser("verdicts")
+    v.add_argument("--last", type=int, default=40)
+    sub.add_parser("banner")
+    args = p.parse_args(argv)
+    if args.cmd == "ask":
+        n = ask(args.summary, args.look, args.question, args.evidence, args.kind)
+        print(f"inbox: request {n} put in the inbox; its verdict: make ask-wait (in the background)")
+        return 0
+    if args.cmd == "wait":
+        return wait(args.id, args.most_h)
+    if args.cmd == "withdraw":
+        e = load(args.id)
+        e["status"], e["by"], e["why"] = "withdrawn", "session", "taken back by its session"
+        e["history"].append({"at": time.time(), "by": "session", "verdict": "withdrawn"})
+        save(e)
+        return 0
+    if args.cmd == "list":
+        got = [e for e in requests() if args.all or e["status"] == "open"]
+        print(f"inbox: {len(got)} {'requests' if args.all else 'open requests'}"
+              + ("" if args.all else f"; {sum(e['status'] == 'escalated' for e in requests())} with the user"))
+        for e in got:
+            print(brief(e))
+        return 0
+    if args.cmd == "show":
+        print(brief(load(args.id), whole=True))
+        return 0
+    if args.cmd == "decide":
+        e = decide(args.id, args.verdict, args.why)
+        print(f"inbox: request {e['id']} {e['status']}")
+        return 0
+    if args.cmd == "user":
+        if args.verdict == "note":
+            e = load(args.id)
+            record(e, "user", "note", args.note)
+            print(f"inbox: the user's note on request {args.id} kept")
+            return 0
+        e = decide(args.id, args.verdict, args.note or "the user's verdict", by="user")
+        print(f"inbox: request {e['id']} {e['status']} by the user")
+        return 0
+    if args.cmd == "filtered":
+        got = [e for e in requests() if e["status"] == "escalated"]
+        print(f"inbox: {len(got)} brought to the user" + ("" if got else ": nothing needs them"))
+        for e in got:
+            print(brief(e))
+        return 0
+    if args.cmd == "verdicts":
+        f = os.path.join(root(), "verdicts.jsonl")
+        for line in (open(f).read().splitlines() if os.path.exists(f) else [])[-args.last:]:
+            x = json.loads(line)
+            print(f"{time.strftime('%m-%d %H:%M', time.localtime(x['at']))} [{x['id']}] Stage {x.get('stage')} "
+                  f"{x['by']}: {x['verdict']}: {x.get('why')}")
+        return 0
+    if args.cmd == "banner":
+        try:
+            return banner()
+        except (OSError, ValueError):
+            return 0
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
