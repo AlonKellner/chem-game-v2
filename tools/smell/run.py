@@ -23,6 +23,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("sources", nargs="*", help="these sources alone")
 
     sub.add_parser("where", help="print the cache's directory")
+    sub.add_parser("rows", help="make each set's table and say how many molecules each holds")
 
     args = ap.parse_args(argv)
     if args.cmd == "fetch":
@@ -35,6 +36,11 @@ def main(argv: list[str] | None = None) -> int:
         from smell import cache
 
         print(cache.root())
+        return 0
+    if args.cmd == "rows":
+        from smell import datasets
+
+        print(datasets.summary())
         return 0
     return 2
 
