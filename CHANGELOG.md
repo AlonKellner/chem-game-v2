@@ -13,6 +13,27 @@
   - Fixed stages waited 5 to 14 hours overnight for an approval of records that main's merges had moved (514, 441,
     567).
 
+## 0.596.1 (2026-12-19, Stage 592; the smell track written down)
+
+- `docs/TDD_592_SMELL_TRACK.md` (T-SMELL-0; R-SMELL-1 to R-SMELL-6). Documents only: the game is as it was.
+  - **A track for smell** (`docs/roadmap/SMELL.md`, the user's ask of 2026-12-19): what the air smells like, shown
+    around the cursor and over the picture by one core mechanic: the airborne mixture's place in smell space, a trained
+    mapping to a few parameters, an animated look.
+  - **The research comes first:** any compound's smell predicted from its structure, eight candidate looks and four
+    pleasantness marks, six mappings, a cross-validated ranking and a blind gallery for the user's choice. The game's
+    two modes follow that verdict.
+  - **What was surveyed:** how the game holds its gases, what people match to a smell, what a picture's encoder can
+    tell, the models and their data's terms.
+
+## 0.596.0 (2026-12-19, Stage 596; a train GitHub's network failed is run again)
+
+- `docs/TDD_596_NETWORK_NOT_THE_STAGE.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **A train that GitHub's network failed runs its failed jobs once more**, and its branch stays in the queue. On
+    2026-12-18 one whose checkouts and Godot download failed was read as its stage's failure, and Stage 572 was out of
+    the queue for a day: the download was not counted as a runner's setting up, nor a job other than a shard's, and the
+    jobs cancelled beside them were counted against it.
+  - **Godot's download is tried again** before its job fails.
+
 ## 0.580.0 (2026-12-18, Stage 580; the rays' budget and the level of detail held together)
 
 - `docs/TDD_580_BUDGET_AND_DETAIL.md` (GAME_SPEC §12.2, §12.3, §18 O34 (h), O40 (f); R-GPU-5, T-GPU-5). The picture is drawn as

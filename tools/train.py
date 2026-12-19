@@ -3671,6 +3671,7 @@ def self_test_499():
     assert build_failed("9", built(job("build-linux", "failure", ("Set up job", "success"), ("build", "failure")))) \
         == "gate (full) / build-linux"
     assert build_failed("9", built(job("godot", "failure", ("Run ./.github/actions/setup-linux", "failure")))) is None
+    assert build_failed("9", built(job("godot", "failure", ("Godot", "failure")))) is None  # (Stage 596: its download)
     assert build_failed("9", built(job("shard-linux (2)", "failure", ("run", "failure")))) is None
     assert build_failed("9", built(job("godot", "cancelled"), job("build-linux", None))) is None
 

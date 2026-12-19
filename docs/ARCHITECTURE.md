@@ -1231,6 +1231,8 @@ paragraph: a line break inside one reads as a space.
 - (Stage 597, `docs/TDD_597_LAND_FIRST.md`) `tools/approvals.py`: the readings recorded beyond their resolution,
   listed for the user (`make approvals`, the banner); `tools/land.py`'s `later` and `sessions_later`,
   `tools/records_fan.py`'s `recorded` (`--later`): a record made with `--approved` and listed, the stage going on.
+- (Stage 596, `docs/TDD_596_NETWORK_NOT_THE_STAGE.md`) `SETUP_STEPS` holds the Godot job's download (`Godot`), and
+  `run_failures`' `ready`: any job that failed making its runner ready, a cancelled job counted against nothing.
 - (Stage 417, `docs/TDD_417_REMOTE_CHECK_IS_THE_GATE.md`) `tools/remote.py`'s `unfiltered`, `stage_state` and
   `branch_gate`: a check with no filter waits for the branch's own commit gate; `THOROUGH` (`make remote-check
   THOROUGH=1`) the run as before. `tools/land.py`'s `check` and `merge_conflicts`: every merge driver's mark in a
