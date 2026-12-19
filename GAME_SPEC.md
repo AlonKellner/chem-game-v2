@@ -2099,7 +2099,9 @@ reaction may be given to the simulation at another law, the whole bench's, betwe
     every temperature); else water's, as any liquid with no row. A metal's melt is seen by its solid's measured n + ik,
     as mercury is.
   - Lead, zinc and aluminium so, each a liquid of its own (density, viscosity, conduction, compressibility and tension
-    measured: `docs/DATA_SOURCES.md` "Molten metals"). Lead and zinc melt in a crucible over a burner.
+    measured: `docs/DATA_SOURCES.md` "Molten metals"). Lead and zinc melt in a crucible over a burner. A molten metal
+    and a molecular liquid take up none of each other (a pair of each, NRTL's tau 40 both ways): unpaired, a liquid
+    mixes ideally, and a solid metal under water went into it as a melt.
   - Not yet: iodine's melt (its liquid's density, viscosity and conduction are not in a source read here), magnesium's
     (its burning is the solid's: a liquid that takes its solid's surface reactions first), aluminium melted over a
     burner (what lies in a vessel takes its walls' heat by contact, not by their radiation: a bed of shot on a red-hot

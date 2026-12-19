@@ -60,10 +60,22 @@ row's at every temperature (a liquid's molar volume is its 25 °C one, scaled by
 
 ## 5. Found
 
-- **No reading of any experiment or session moved.** The digests did, with the table's size alone: a lab's save holds
-  each cell's amounts and each reaction's remainders by the table's count, and its tables' hash (`demo` at its second
-  command: every amount the same, every remainder nought, three species and three reactions more). As Stage 539 found,
-  "as whenever a species is added". The sessions' records made again: "0 moved, the most by 0 of one".
+- **A molten metal mixed with water, until it was given pairs.** With no pair to water a liquid mixes with it ideally,
+  and a solid metal's melt, made by the family, went into the water: at 80 °C the melt's activity is 0.21 of the solid's
+  (ΔG of melting 4.9 kJ/mol), and ideal mixing outweighs that, so 30 g of aluminium under water became "molten aluminium"
+  dissolved in it within ten seconds. Three experiments failed so (`specific_heat`'s lump, `alum`'s foil,
+  `activity_series`'s zinc), found by the runners' verify and the records' run after the look (the look's report had
+  said, too early, that no reading moved). Mercury's own pairs (fitted to its measured solubilities) still sent a trace
+  of melt from a solid metal into water, which moved `alum` 0.83 of a resolution. A molten metal and each molecular
+  liquid are now apart by design, NRTL's tau 40 both ways: under a quantum of either in the other
+  (`docs/DATA_SOURCES.md` "Molten metals", "With the other liquids"). `specific_heat` then reads as recorded to the bit;
+  `activity_series` moves by 0.014 of a resolution at most (the molten zinc's family in its tubes changes the steps'
+  path, not what is there). Lesson: a liquid made with the table needs its pairs with every liquid it can meet; the
+  table's unpaired liquids mix ideally (T-GEN-9).
+- **No other reading moved.** The digests did, with the table's size alone: a lab's save holds each cell's amounts and
+  each reaction's remainders by the table's count, and its tables' hash (`demo` at its second command: every amount the
+  same, every remainder nought, three species and three reactions more). As Stage 539 found, "as whenever a species is
+  added". The sessions' records made again: "0 moved, the most by 0 of one".
 - **The molten species stand last.** Made first, they took places before Stage 532's solids (`solid_mercury` and the
   rest moved by three); a table grows at its end, so they are made after every other sibling, and their families come
   last too.
@@ -85,8 +97,8 @@ row's at every temperature (a liquid's molar volume is its 25 °C one, scaled by
   do to the room. It would move `magnesium_oxide` (its ribbon is heated so): a stage of its own.
 - **Molten iodine:** its liquid's density, viscosity and conduction from a source (NIST WTT, DETHERM, Kaiho 2014), or
   T-GEN-9's estimates; its look by its own absorption.
-- **The metals with each other and with the other liquids** mix ideally (no pair): lead and zinc in truth separate
-  below some 800 °C, and none takes up water. Their angle of contact with glass (none: wetting) and the dispersion part
+- **The metals with each other and with mercury** mix ideally (no pair): lead and zinc in truth separate
+  below some 800 °C. Their angle of contact with glass (none: wetting) and the dispersion part
   of their tension (none: all of it) are not measured here.
 - **A liquid takes its solid's surface reactions** (molten magnesium waits for it): a reaction listed with a solid
   holds for its molten sibling too, its surface the liquid's own. Proposed as a stage of its own.
@@ -112,5 +124,5 @@ row's at every temperature (a liquid's molar volume is its 25 °C one, scaled by
 | B | A solid's liquid in the tables | done |
 | C | The three liquids' rows, sourced and gated | done |
 | D | The look | done: by the solid's n + ik |
-| E | The cost; the experiments that move; records | done: no reading moved; the sessions' records made again |
+| E | The cost; the experiments that move; records | done: the molten metals apart from the molecular liquids; every reading within its resolution; the records made again |
 | F | The user's look | signed off 2026-12-19 |
