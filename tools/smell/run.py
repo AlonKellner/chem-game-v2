@@ -73,6 +73,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--record", help="write the leaderboard to this file (bench/smell/leaderboard.json)")
     p.add_argument("--rendered", help="these combinations truly rendered (V2:M5,V3:M2), on --device; --record: their file")
     p.add_argument("--device", default="cpu")
+    p = sub.add_parser("report", help="the leaderboard as a page")
+    p.add_argument("--record", default="bench/smell/leaderboard.json")
+    p.add_argument("--out", default="build/smell/leaderboard.html")
     sub.add_parser("psycho", help="intensity's growth with concentration, fitted from Keller's two dilutions")
 
     args = ap.parse_args(argv)
@@ -259,6 +262,11 @@ def main(argv: list[str] | None = None) -> int:
             with open(args.record, "w", encoding="utf-8") as f:
                 json.dump(report, f, indent="\t")
                 f.write("\n")
+        return 0
+    if args.cmd == "report":
+        from smell import report
+
+        print(report.write(args.record, args.out))
         return 0
     if args.cmd == "psycho":
         from smell import psycho_fit

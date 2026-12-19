@@ -147,3 +147,68 @@ def test_the_components_spread_each_parameter_evenly():
     got = mappings.make("M1").fit(tr).params(x)
     assert got.shape[1] == looks.width("V2")
     assert np.all(np.abs(np.quantile(got, [0.25, 0.5, 0.75], axis=0) - np.array([[0.25], [0.5], [0.75]])) < 0.08)
+
+
+def _made_up_space(n=400, seed=5):
+    """Smells with made-up descriptors: each has two of twelve, its text their names, a published word among them."""
+    from smell import space
+
+    rng = np.random.default_rng(seed)
+    names = ["lemon", "mint", "strawberry", "caramellic", "burnt", "pungent", "sweet", "creamy", "woody", "rose", "fishy", "earthy"]
+    lab = np.zeros((n, len(names)), dtype=np.float32)
+    for i in range(n):
+        lab[i, rng.choice(len(names), 2, replace=False)] = 1.0
+    texts = [", ".join(names[j] for j in np.flatnonzero(row)) for row in lab]
+    q = lab @ rng.standard_normal((len(names), 16))
+    return space.Space([str(i) for i in range(n)], q, q, np.zeros(n), lab, names, texts, np.arange(n) % 5), rng
+
+
+def test_the_measures_tell_a_true_picture_from_a_dealt_one():
+    """A picture that is its smell's own prompt scores the most; the same pictures dealt to other smells, nothing."""
+    from smell import rank
+
+    s, rng = _made_up_space()
+    held = np.arange(len(s))
+    axes = rng.standard_normal((len(s.label_names), 24))
+    t = s.labels @ axes  # each smell's prompt: its descriptors'
+    t = t - t.mean(axis=0)
+    label_t = axes - axes.mean(axis=0)
+    # a look of five parameters whose colour and harshness are the table's for the smell's words
+    table = priors.table()
+    w = np.zeros((len(s), len(table["words"])))
+    for i, row in enumerate(s.labels):
+        for j in np.flatnonzero(row):
+            w[i, table["words"].index(s.label_names[j])] = 1.0
+    params = priors.to_look("V3", priors.channels(w / w.sum(axis=1, keepdims=True), table))
+    true = rank.measures(s, held, "V3", params, t + 0.05 * rng.standard_normal(t.shape), t, label_t)
+    assert true["words"] > 0.97 and true["labels"] > 0.9 and true["near"] > 0.5 and true["apart"] > 0.9
+    assert true["people_colour"] > 0.75 and true["people_shape"] > 0.9
+    deal = rng.permutation(len(s))
+    dealt = rank.measures(s, held, "V3", params[deal], t[deal], t, label_t)
+    for name in ("words", "labels", "apart", "people_colour", "people_shape"):
+        assert abs(dealt[name] - 0.5) < 0.08, (name, dealt[name])
+    assert abs(dealt["near"]) < 0.05
+
+
+def test_a_look_with_no_harshness_shows_no_shape():
+    from smell import rank
+
+    s, rng = _made_up_space()
+    t = rng.standard_normal((len(s), 8))
+    m = rank.measures(s, np.arange(len(s)), "V0", rng.uniform(0, 1, (len(s), 3)), t, t, rng.standard_normal((len(s.label_names), 8)))
+    assert m["people_shape"] == 0.5 and 0.0 < m["dims"] <= 1.0
+
+
+def test_the_ranking_orders_rows_by_their_mean_rank_each_measure_its_own_way():
+    from smell import rank
+
+    def row(look, good):
+        r = {"look": look, "mapping": "M2"}
+        for name, sense in rank.RANKED.items():
+            r[name] = [0.5 + 0.2 * good * sense, 0.0]
+        return r
+
+    report = {"rows": [row("V1", 0), row("V2", 1), row("V3", -1)]}
+    rank.rank(report)
+    assert [r["look"] for r in report["rows"]] == ["V2", "V1", "V3"]
+    assert report["rows"][0]["mean_rank"] == 1.0 and report["rows"][2]["mean_rank"] == 3.0
