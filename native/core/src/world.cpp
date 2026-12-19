@@ -1,4 +1,5 @@
 #include "chem/world.hpp"
+#include "rates.hpp"
 #include "chem/circuit.hpp"
 #include "chem/grades.hpp"
 
@@ -1583,10 +1584,12 @@ Refusal World::transform(CellId cell, const Reaction &reaction, int64_t extent) 
 		delta.push_back(SpeciesAmount{ t.species, Amount{ d } });
 	}
 	touch(static_cast<size_t>(cell.index));
+	// (Stage 509: a reaction of a solid's whole, its water's going, takes each grain alike; one at its surface, a length)
+	const rates::Law *law = rates::law_of(reaction.kinetics().law);
+	const bool whole = law != nullptr && law->whole;
 	for (const SpeciesAmount &d : delta) {
 		state.amount[static_cast<size_t>(d.species.index)] += d.amount.quanta;
-		// (Stage 509: a reaction of a solid's whole, its water's going, takes each grain alike; one at its surface, a length)
-		tend_particles(state, d.species, reaction.kinetics().law == Kinetics::Law::FirstOrder);
+		tend_particles(state, d.species, whole);
 	}
 	book(LedgerEntry{ LedgerEntry::Kind::Transform, EdgeId{}, cell, CellId{}, std::move(delta), Energy{}, extent });
 	return Refusal::None;

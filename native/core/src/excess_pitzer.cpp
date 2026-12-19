@@ -207,7 +207,7 @@ void excess_pass(const SolutionDef &model, Mix &mix, const Subset *subset, size_
 	const size_t n = subset ? subset->ion_count : model.ions.size();
 	const auto ion = [&](size_t k) { return subset ? static_cast<size_t>(subset->ions[k]) : k; };
 	const std::array<double, LAYERS> a_phi{ model.a_phi, model.a_phi_slope, model.a_phi_curve };
-	std::array<double, MAX_PARTICLES> m; // (Stage 64: the table's own particles only are set and read)
+	PerParticle<double> m(model.ions.size(), unset); // (Stage 64: the table's own particles only are set and read; Stage 575: as many as it has)
 	const bool mixes = !model.thetas.empty() || !model.psis.empty();
 	if (subset != nullptr && mixes) {
 		std::fill(m.begin(), m.begin() + static_cast<std::ptrdiff_t>(model.ions.size()), 0.0); // (Stage 321: a mixing term reads any)
@@ -218,7 +218,7 @@ void excess_pass(const SolutionDef &model, Mix &mix, const Subset *subset, size_
 		double m;
 		std::array<double, LAYERS> d;
 	};
-	std::array<Charge, MAX_PARTICLES> charges; // (only those met are set and read)
+	std::array<Charge, PARTICLES_IN_PLACE> charges; // (only those met are set and read: a charge each, of the few a table's ions have)
 	size_t charge_count = 0;
 	const auto charge_of = [&](int32_t z) -> Charge & {
 		for (size_t k = 0; k < charge_count; ++k) {
@@ -232,7 +232,7 @@ void excess_pass(const SolutionDef &model, Mix &mix, const Subset *subset, size_
 	// (Stage 387) the particles present, in order: only theirs are summed and differentiated (an absent one adds nought
 	// to every sum, and no term of a pair, a triple or E-theta reaches it: its ln gamma is its charge's alone, below), the
 	// same values bit for bit
-	std::array<uint8_t, MAX_PARTICLES> present;
+	PerParticle<ParticleIndex> present(model.ions.size(), unset);
 	size_t present_count = 0;
 	double ionic = 0.0, z_sum = 0.0;
 	for (size_t k = 0; k < n; ++k) {
@@ -241,7 +241,7 @@ void excess_pass(const SolutionDef &model, Mix &mix, const Subset *subset, size_
 			m[j] = 0.0;
 			continue;
 		}
-		present[present_count++] = static_cast<uint8_t>(j);
+		present[present_count++] = static_cast<ParticleIndex>(j);
 		m[j] = mix.particles[j] / mix.solvent * SOLVENT_MOL_PER_UNIT;
 		if (scale != 1.0) {
 			m[j] *= scale;
@@ -259,7 +259,8 @@ void excess_pass(const SolutionDef &model, Mix &mix, const Subset *subset, size_
 	const double s = std::sqrt(ionic);
 	const double lnp = log(1.0 + model.b * s);
 	std::array<double, LAYERS> f{}, d_ionic{}, d_z{}; // F, dF/dI, dF/dZ
-	std::array<std::array<double, MAX_PARTICLES>, LAYERS> d; // dF/dm_j
+	std::array<PerParticle<double>, LAYERS> d{ PerParticle<double>(model.ions.size(), unset), PerParticle<double>(model.ions.size(), unset),
+		PerParticle<double>(model.ions.size(), unset) }; // dF/dm_j
 	// (Stage 341) the layers every term but psi's is taken in, and those psi's is
 	const size_t from = terms == PassTerms::HeldAtValue && first == 0 ? 1 : first;
 	const size_t psi_to = terms == PassTerms::AddRest ? first : last;
@@ -413,7 +414,7 @@ void excess_pass(const SolutionDef &model, Mix &mix, const Subset *subset, size_
 		}
 	}
 	for (size_t L = first; L < last; ++L) {
-		std::array<double, MAX_PARTICLES> &out = L == 0 ? mix.ln_gamma : L == 1 ? mix.ln_gamma_slope : mix.ln_gamma_curve;
+		PerParticle<double> &out = L == 0 ? mix.ln_gamma : L == 1 ? mix.ln_gamma_slope : mix.ln_gamma_curve;
 		const bool adds = terms == PassTerms::AddRest;
 		double weighted = 0.0;
 		for (size_t k = 0; k < present_count; ++k) {
@@ -579,7 +580,7 @@ void excess_of_kept(const SpeciesTable &table, Mix &mix) {
 	struct Slot {
 		uint64_t table = 0, hash = 0;
 		double solvent = 0.0;
-		std::array<double, MAX_PARTICLES> particles, ln_gamma, slope, curve;
+		PerParticle<double> particles, ln_gamma, slope, curve;
 		double solvent_excess = 0.0, solvent_slope = 0.0, solvent_curve = 0.0, lambda = 0.0, kappa = 0.0;
 		bool set = false;
 	};
@@ -603,6 +604,9 @@ void excess_of_kept(const SpeciesTable &table, Mix &mix) {
 	slot.table = table.serial();
 	slot.hash = hash;
 	slot.solvent = mix.solvent;
+	for (PerParticle<double> *kept : { &slot.particles, &slot.ln_gamma, &slot.slope, &slot.curve }) {
+		kept->grow(n); // (Stage 575)
+	}
 	std::copy(mix.particles.begin(), mix.particles.begin() + to, slot.particles.begin());
 	std::copy(mix.ln_gamma.begin(), mix.ln_gamma.begin() + to, slot.ln_gamma.begin());
 	std::copy(mix.ln_gamma_slope.begin(), mix.ln_gamma_slope.begin() + to, slot.slope.begin());
@@ -647,7 +651,7 @@ void volume_of(const SolutionDef &model, const Mix &mix, MixingVolume &out) {
 			share = 1.0 / grow;
 			edge = r / grow;
 		}
-		std::array<double, MAX_PARTICLES> m{}, d{};
+		PerParticle<double> m(n), d(n);
 		double ionic = 0.0, z_sum = 0.0;
 		for (size_t j = 0; j < n; ++j) {
 			if (mix.particles[j] == 0.0) {
@@ -708,7 +712,7 @@ void volume_of_kept(const SpeciesTable &table, const Mix &mix, MixingVolume &out
 	struct Slot {
 		uint64_t table = 0;
 		double solvent = -1.0;
-		std::array<double, MAX_PARTICLES> particles;
+		PerParticle<double> particles;
 		MixingVolume volume;
 		bool set = false;
 	};
@@ -726,6 +730,7 @@ void volume_of_kept(const SpeciesTable &table, const Mix &mix, MixingVolume &out
 	next = (next + 1) % SLOTS;
 	slot.table = table.serial();
 	slot.solvent = mix.solvent;
+	slot.particles.grow(n); // (Stage 575)
 	std::copy(mix.particles.begin(), mix.particles.begin() + to, slot.particles.begin());
 	slot.volume = out;
 	slot.set = true;

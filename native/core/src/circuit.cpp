@@ -327,10 +327,11 @@ void Simulation::conduct() {
 	// each cell's conductivity (its ions' terms), and each ion's transport number: its share of the limiting terms, c
 	// lambda0 (§10: the conductivity's corrections for the ions' atmosphere, beyond their range in a strong 2:2 salt,
 	// would leave its cations none)
-	std::vector<std::array<double, MAX_PARTICLES>> share_of(liquid.size()), limiting_of(liquid.size());
+	std::vector<PerParticle<double>> share_of(liquid.size(), PerParticle<double>(particle_count(table))), limiting_of(liquid.size()); // (Stage 575)
 	for (size_t k = 0; k < liquid.size(); ++k) {
 		double kappa = 0.0, limiting = 0.0;
-		std::array<double, MAX_PARTICLES> terms{};
+		PerParticle<double> terms;
+		limiting_of[k].grow(particle_count(table));
 		limiting_of[k].fill(0.0);
 		if (ion_terms(table, world_.snapshot_cell(liquid[k]), kelvin_of[terminals + k], terms, &limiting, &limiting_of[k])) {
 			for (size_t j = 0; j < table.solution().ions.size(); ++j) {

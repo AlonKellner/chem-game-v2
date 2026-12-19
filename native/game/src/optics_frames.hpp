@@ -94,6 +94,15 @@ struct OpticsFramesCore {
 		// self-test, the rows not asked; how many did
 		int lay = 1;
 		int64_t laid = 0;
+		// (Stage 578) a pixel no body covers takes the wall's key and asks nothing, as the GPU's screen pass leaves it: a body
+		// that comes over it starts its history (else it keeps the state it had when something last covered it)
+		bool bare = false;
+		// (Stage 578, GAME_SPEC §12.3 "What moves is shown where it is") whether a body that moved straight carries its pixels'
+		// picture with it, as the GPU's carry pass; the revision of the scene these frames stepped last (the scene's carries
+		// are from one scene, and taken once); how many pixels were carried, and how many a carried body left start again
+		bool carry = false;
+		uint64_t carry_from = 0;
+		int64_t carried = 0, left = 0;
 	};
 	virtual ~OpticsFramesCore() = default;
 	// (false, and nothing done, where the scene is not one the source can read)

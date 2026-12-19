@@ -217,11 +217,11 @@ TEST_CASE("excess: a mixture's volume is its species' partial volumes over their
 		}
 		CHECK(std::fabs(sum - by) <= 1e-12 * std::fabs(by));
 		// the particles there are, and the pairs among them: the same bits
-		std::vector<uint8_t> ions;
-		std::array<bool, MAX_PARTICLES> listed{};
+		std::vector<ParticleIndex> ions;
+		PerParticle<bool> listed(table.solution().ions.size());
 		for (size_t j = 0; j < table.solution().ions.size(); ++j) {
 			if (mix.particles[j] > 0.0) {
-				ions.push_back(static_cast<uint8_t>(j));
+				ions.push_back(static_cast<ParticleIndex>(j));
 				listed[j] = true;
 			}
 		}
@@ -232,7 +232,7 @@ TEST_CASE("excess: a mixture's volume is its species' partial volumes over their
 		const excess::Subset subset{ ions.data(), ions.size(), pairs.data(), count };
 		excess::complete(table, mix);
 		excess::complete(table, part, &subset);
-		for (const uint8_t j : ions) {
+		for (const ParticleIndex j : ions) {
 			CHECK(part.ln_gamma[j] == mix.ln_gamma[j]);
 		}
 		CHECK(part.solvent_excess == mix.solvent_excess);

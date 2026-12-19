@@ -1,6 +1,7 @@
 #include "excess.hpp"
 
 #include <cmath>
+#include <cstring>
 
 // NRTL among a mixture's liquids, and the liquids one that will not mix parts into (GAME_SPEC §10). Moved out of
 // thermo.cpp as it was (Stage 552).
@@ -12,8 +13,8 @@ namespace {
 // tau_ii = 0) over the liquids' mole fractions x (solutes not counted),
 //   ln gamma_i = sum_j x_j tau_ji G_ji / sum_k x_k G_ki + sum_j (x_j G_ij / sum_k x_k G_kj) (tau_ij - sum_m x_m tau_mj G_mj / sum_k x_k G_kj)
 // a pair the table does not list with tau 0: ideal.
-using Matrix = std::array<std::array<double, MAX_LIQUIDS>, MAX_LIQUIDS>;
-using Row = std::array<double, MAX_LIQUIDS>;
+using Matrix = std::array<std::array<double, LIQUID_KINDS>, LIQUID_KINDS>;
+using Row = std::array<double, LIQUID_KINDS>;
 
 // each liquid's ln gamma at the mole fractions x (the sums as Stage 108 wrote them)
 void nrtl_at(int n, const Matrix &tau, const Matrix &g, const Row &x, Row &ln_gamma) {
@@ -51,10 +52,10 @@ struct Flash {
 	Row ln_a{};
 	Matrix share{}; // [liquid][species]
 };
-Flash flash(int n, const Matrix &tau, const Matrix &g, const std::array<std::array<bool, MAX_LIQUIDS>, MAX_LIQUIDS> &splits, const Row &z) {
+Flash flash(int n, const Matrix &tau, const Matrix &g, const std::array<std::array<bool, LIQUID_KINDS>, LIQUID_KINDS> &splits, const Row &z) {
 	Flash out;
 	// the candidates: the liquids that split from one another, the most plentiful first
-	std::array<int, MAX_LIQUIDS> seed{}, order{};
+	std::array<int, LIQUID_KINDS> seed{}, order{};
 	int phases = 0;
 	for (int i = 0; i < n; ++i) {
 		order[static_cast<size_t>(i)] = i;
@@ -150,7 +151,7 @@ Flash flash(int n, const Matrix &tau, const Matrix &g, const std::array<std::arr
 					h[static_cast<size_t>(p)][static_cast<size_t>(r)] = sum;
 				}
 			}
-			std::array<bool, MAX_LIQUIDS> held{};
+			std::array<bool, LIQUID_KINDS> held{};
 			int moving = 0;
 			for (int p = 0; p < phases; ++p) {
 				held[static_cast<size_t>(p)] = !(beta[static_cast<size_t>(p)] > 0.0) && slope[static_cast<size_t>(p)] >= 0.0;
@@ -333,7 +334,7 @@ double pair_weight(double alpha, double tau) {
 }
 
 // the table's pairs among a mixture's liquids: tau, G, and which split; false where none is listed among them
-bool pairs_of(const SpeciesTable &table, const Mix &mix, Matrix &tau, Matrix &g, std::array<std::array<bool, MAX_LIQUIDS>, MAX_LIQUIDS> &splits, bool &any_splits) {
+bool pairs_of(const SpeciesTable &table, const Mix &mix, Matrix &tau, Matrix &g, std::array<std::array<bool, LIQUID_KINDS>, LIQUID_KINDS> &splits, bool &any_splits) {
 	const int n = mix.liquid_kinds;
 	const std::vector<LiquidPairDef> &pairs = table.solution().liquid_pairs;
 	bool any = false;
@@ -363,13 +364,42 @@ bool pairs_of(const SpeciesTable &table, const Mix &mix, Matrix &tau, Matrix &g,
 	return any;
 }
 
+// (Stage 571) flash, kept for the last mixtures asked: a function of the table's pairs (tau, G and which split: the
+// liquids' species alone) and the composition. A probe of a cell's equilibria asks the same liquids again and again
+// (mercury under water, 30,305 flashes of 11,846 compositions in Torricelli's play); the bits are compared
+Flash flash_kept(const SpeciesTable &table, const Mix &mix, int n, const Matrix &tau, const Matrix &g, const std::array<std::array<bool, LIQUID_KINDS>, LIQUID_KINDS> &splits, const Row &x) {
+	struct Kept {
+		const SpeciesTable *table = nullptr;
+		int n = 0;
+		std::array<int32_t, LIQUID_KINDS> species{};
+		Row x{};
+		Flash flash;
+	};
+	thread_local std::array<Kept, 8> kept{};
+	thread_local size_t next = 0;
+	for (const Kept &k : kept) {
+		if (k.table == &table && k.n == n && std::memcmp(k.species.data(), mix.liquid_species.data(), sizeof(int32_t) * static_cast<size_t>(n)) == 0 &&
+				std::memcmp(k.x.data(), x.data(), sizeof(double) * static_cast<size_t>(n)) == 0) {
+			return k.flash;
+		}
+	}
+	Kept &slot = kept[next];
+	next = (next + 1) % kept.size();
+	slot.table = &table;
+	slot.n = n;
+	slot.species = mix.liquid_species;
+	slot.x = x;
+	slot.flash = flash(n, tau, g, splits, x);
+	return slot.flash;
+}
+
 void mix_liquids(const SpeciesTable &table, Mix &mix) {
 	const int n = mix.liquid_kinds;
 	if (n < 2 || table.solution().liquid_pairs.empty()) {
 		return;
 	}
 	Matrix tau{}, g{};
-	std::array<std::array<bool, MAX_LIQUIDS>, MAX_LIQUIDS> splits{};
+	std::array<std::array<bool, LIQUID_KINDS>, LIQUID_KINDS> splits{};
 	bool any_splits = false;
 	if (!pairs_of(table, mix, tau, g, splits, any_splits)) {
 		return;
@@ -386,7 +416,7 @@ void mix_liquids(const SpeciesTable &table, Mix &mix) {
 		x[static_cast<size_t>(i)] = mix.liquid_amount[static_cast<size_t>(i)] / total;
 	}
 	if (any_splits) { // (Stage 99) two liquids, or more: each species at the hull's activity
-		const Flash f = flash(n, tau, g, splits, x);
+		const Flash f = flash_kept(table, mix, n, tau, g, splits, x);
 		if (f.count > 1) {
 			for (int i = 0; i < n; ++i) {
 				const auto at = static_cast<size_t>(i);
@@ -416,7 +446,7 @@ public:
 	bool apart(const SpeciesTable &table, const Mix &mix, Liquids &out) const override {
 		const int n = mix.liquid_kinds;
 		Matrix tau{}, g{};
-		std::array<std::array<bool, MAX_LIQUIDS>, MAX_LIQUIDS> splits{};
+		std::array<std::array<bool, LIQUID_KINDS>, LIQUID_KINDS> splits{};
 		bool any_splits = false;
 		if (n < 2 || !pairs_of(table, mix, tau, g, splits, any_splits) || !any_splits) {
 			return false;

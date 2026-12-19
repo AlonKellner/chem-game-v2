@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.569.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.578.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1903,6 +1903,14 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   the heat (and made no nucleus), or was cut at its affinity's end having taken something, is asked once more after
   it, by its own law over the step, less what it took: one rate's worth a step, at whichever state. From its second
   step a bath stands at its balance as each step begins, and its melting is the step's own heat's.
+- **As it nears its balance** (Stage 567, `docs/TDD_567_NEARING_A_BALANCE.md`). A rated reaction goes at R (1 - e^-u), u
+  its affinity in RT, which falls from alpha to nought along its way: over a step ln(e^u - 1) falls by alpha x / (1 -
+  e^-alpha), x what its first rate asks of the way there is. Near its balance that leaves e^-x of the way; far from it,
+  where it goes until something is used up, 1 - x, and nought at the end. Asked the whole of its first rate and cut
+  at its balance, ice in a salted bath went past and stood by turns: two states a step apart. What the step's heat adds is taken
+  after it, less its lag, and the reactions are then gone over the last first. Only one its first rate would take past its
+  balance (x of one or more) goes so: short of that its balance may be one something else keeps moving (a mouth carrying off
+  the water dried crystals give up), which it never nears, and it takes its rate's own step.
 - **A cell's reactions together** (Stage 213, `docs/TDD_213_WHAT_THE_HIDDEN_HEAT_HELD.md`). The rated reactions of a
   cell go over the step at once, not each after the last: once one of them has moved the cell, the rates of those
   after it (their drivers, their nuclei, the drivers the step's end is read against) are read from the cell as the
@@ -1985,6 +1993,14 @@ acid, with transport in series.
 surface law, stirring and the oxide's dissolution. Stage 23: transport in series with the surface
 step, the driver's order, and every rate measured (`docs/DATA_SOURCES.md`). Stage 87: the solution law, its salt
 effect and catalysts. Stage 91: persulfate oxidising iodide (the iodine clock).
+
+**One step, its laws** (Stage 574; `docs/TDD_574_RATE_LAWS.md`; T-FND-6, R-PACK-3). A rated reaction goes by one law of
+a list: first order, at a surface, in solution, among gases. The step asks its law the rate as the step begins (what the
+guide holds a step to), the extent over the step, and the nuclei it bears; and what it is: at a solid's surface (its
+grains are what it works on), of a solid's whole (each grain alike), among a cell's gases (what a burner's mouth burns).
+Nothing else in the core names a law, so a law added later is a file and a row. Every law is held by one test, one added
+later too (`native/tests/test_rate_laws.cpp`): nothing in no time, more in more time, no more at less affinity, nothing
+negative; and the core names no law outside its file (ctest `rates_behind_interface`).
 
 **Instant and inert reactions** (Stage 386, `docs/TDD_386_INSTANT_REACTIONS.md`; the knobs K1 and K6, §13.19). A rated
 reaction may be given to the simulation at another law, the whole bench's, between steps:
@@ -2940,6 +2956,13 @@ column. A model whose parameters a table lacks adds nothing; a knob leaves one o
 this by one test, one added later too (`native/tests/test_excess_models.cpp`), and the rest of the core reads no model's
 parameters (ctest `excess_behind_interface`).
 
+**As many as a table has** (Stage 575; `docs/TDD_575_CAPS_IN_PLAY.md`; T-FND-6, R-PACK-3). A table holds as many dissolved
+particles and as many liquids as it names (up to 65,535 particles, a particle's index 16 bits). What the kernel keeps of each (a cell's
+particles, a mixture's activities and volumes, each liquid's share) is as long as the table's lists (`chem::Sized`): 128
+particles and 8 liquid groups held in place, as many as any table of the game's has, more on the heap. A cell holds at most
+8 kinds of liquid at once in its excess and its strata (NRTL's, the flash's); a ninth mixes ideally with them, as before
+(Open). The built-in table uses 98 particles and 6 liquid groups, and does what it did, to the bit.
+
 ## 11. Surface effects
 
 **Full design.** Structure at walls, expressed as extra cells and edges rather than structure
@@ -3578,7 +3601,8 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
   (mixed as a vessel's are, wet under its liquid), its top the level that holds its bulk and every band's under it, in
   the room at any turn; a rain that buried the pile hides what it buried of it (Stage 500; mixed in it before); the pile its points' colour. A ray that
   ends in the sediment takes the colour of the band, or the pile, it ended in, in the pass and in the truth alike. The
-  lab's pour takes the vessel's mix as before (but Stage 482's).
+  lab's pour takes the vessel's mix as before (but Stage 482's). A band whose top stands no higher than the one under it, to the
+  1024th of the sediment its tops are drawn to, is not drawn (Stage 567): a hair of frost a stratum was seen nowhere.
   - **What is held up its own colour** (Stage 487, `docs/TDD_487_CLOUD_COLOUR.md`; the user's choice, 2026-12-14):
     the haze and the flocs are each solid's amount less what the deposits hold of it, mixed and coloured as a deposit
     is; a layer none of it the sediment takes that colour, in the pass and the truth alike. A cloud of the whole's mix
@@ -4596,6 +4620,21 @@ of every ray through its area, and its colour is their average (a box filter).
     time it is drawn anew. It is drawn as it was until a part of it has gone a quarter of a pixel, where a still surface moves by a 16th (`O43`).
   - **Rays that part go on too** (Stage 568). A pixel whose rays part started its history again at any change of what lies where it looks, though none of
     them passed the rows that changed. The rows its corrections' rays passed are kept with its own, so it goes on as any other.
+  - **What moves is shown where it is** (Stage 578, `docs/TDD_578_WHAT_MOVES.md`). A pixel whose rays have moved is traced again
+    on its tile's turn (Stage 464), up to eight frames on, and until then it showed what was at its place: a vessel in hand
+    was drawn in strips, each where the vessel had been at that strip's last turn, and looked shattered while it moved. A body
+    that bends the view and stands elsewhere than in the scene before, as wide, as high and as turned as it was, the view the
+    same, now *carries its picture*: the scene says how far it went in whole pixels (its place now, rounded, less its place
+    before, rounded: pictures carried many times over never drift a pixel from their body), and before a frame's passes each
+    pixel the body bends takes the state of the pixel it came from (its estimate, its history, its noise), under a key that is
+    no content's. Such a pixel is traced again on its tile's turn exactly as before (its own beam stands no more), so a frame
+    traces no more than it did; what waits shows the body where it is, within a pixel. A pixel the body bent before, which
+    another body bends now, starts again at once and shows no ghost of it; over the bare wall the wall was shown at once
+    already. Said for the frames that stepped the scene before, once; a view's own move carries every pixel its own way
+    (Stage 42) and no body's carry is taken with it. Not carried: a body that turns (poured from) or changes size (on its way
+    out of the cabinet while zoomed), which waits its turn as before; and what is seen *through* a carried glass goes with
+    it until its tile's turn. Held by the truth: in every frame of a straight move, of the pixels the move changed no more
+    than a fifth show an earlier frame, and no more than 8 % a body that has gone or lack one that has come (`O50`).
   - **A pixel within a body's rectangle and beyond its outline** is not its pixel (each shape
     carries its reach in 32 bands of its height).
 - **Brightness is not made or lost by bending.** Glass that squeezes a larger patch of wall into
@@ -9306,6 +9345,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O47 | What an open panel hides is stepped by no pass, and nothing else is left out (Stage 549; §12.3 "What a panel hides is not drawn"; `test_covers.cpp`). Over random rectangles and boxes: no pixel in a box is in a rectangle, and every other is stepped by the rectangle that stepped it, its body's and its group's. On the screen: each panel's box is in the scene of the frame it opens in and in none from the frame it shuts in, and lies under a box painted opaque over the pass | exact | 549 |
 | O48 | A pixel goes on only where it shows what it would (Stage 553; §12.3 "A level that moves"; `lab::check_O48`). Every pixel that went on as it was, only what lies in its vessels having moved and off the rows its rays pass, shows the estimate it would were it read again; through fizz, the mountain's flask at the boil and the mixtures, opened and played by a person, then seen 2.4 and 6 times closer. **Self-test:** fires on frames that do not ask the rows | 1e-5 of the room's white | 553 |
 | O49 | A slight move of the rays is taken up once by each tile, in its turn (Stage 564; §12.3 "A slight move of the rays"; `lab::check_O49`). Between two scenes in which only liquids' indices moved, each by less than a pixel: a pixel is told of it in the frame its tile's turn comes and in no other; none waits for it again once it has taken it up; and no frame turns more than half as much again as 8,192 pixels and eight tiles. Over 1,500 steps of a brine strengthening, at each. **Self-test:** fires on a move that goes at once, on one every tile takes up in one frame, and on one taken back | exact; 8,192 pixels a frame | 564 |
+| O50 | What moves is shown where it is (Stage 578; §12.3 "What moves is shown where it is"; `lab::check_O50`, `lab/tear.hpp`; R-SMOOTH-1). A play is played as a host plays it and the pass's own frames stepped as the GPU steps them; in each frame within 16 of a body's move, each sampled pixel of the moved bodies' boxes is held to the truth of that frame's scene. One visibly off it (above 8 on the eye metric) that is nearer an earlier scene's truth at its place is torn: a ghost (no moved body covers it now), a hole (one does, and did not then) or a lagging piece (one did and does). Of the pixels the moves changed, no more than 20 % are torn, no more than 8 % ghosts and no more than 8 % holes (counts of 8 sampled pixels or fewer let be: a rim's row); a bottle carried by hand across the bench, before another, set down, seen 2.4 times closer and to a beaker (`data/plays/carried.json`, ctest `carry_record`), each mark also held to its row of `bench/carry/carried.json`. The same on the GPU's own frames, by hand as the screenshots are: each frame of the play as the game's pass shows it, read back and held to the truth (`LAB_TEAR`, `make carry-gpu`, `bench/carry/carried_gpu.json`). A body turned in hand is measured and not held. **Self-test:** fires on a picture two moves behind, by each kind; and on the frames with no carry, as they were before the stage (ctest `carry_torn_without`) | 20 % torn, 8 % ghosts, 8 % holes of what a move changed | 578 |
 | SM1 | Nothing on the bench changes at once (Stage 526; §12.8; `lab::check_SM1`, `lab/smooth.hpp`; R-SMOOTH-1). A play is walked frame by frame; a frame that moves the picture by much (more than 4 samples of a tile of 32 pixels, each by more than 4 on the eye metric and as far outside what the other picture shows about it) is played again from before it in halves, the tiles that moved most first, to a tick of the lab's clock; a frame of a tick that still moves it by much, by the truth's reading, is a change at once, but where it shows a cause `data/smooth.json` declares. Frames like one found, with no act of the hand between, are counted with it (Stage 529). A frame whose halving spends its budget is neither held nor broken, and fails the check as unresolved. **Self-test:** fires on a colour shown at once and on a ramp three frames long at any frame's length; passes a ramp of a millisecond and a vessel swept across the screen; a declared cause is reported as excluded | 4 on the eye metric, 4 samples of a tile | 526 |
 | H1 | What lies in a vessel adds up (Stage 30; `lab/contents.hpp`): the inside under the liquid's surface, less the powder in the part of the pile under it and less the vortex, holds the liquid (Stage 165: with what its surface's edge adds, `surface::band`; Stage 215: upright, the glass under the edge's foot, the column from the foot to the middle and the edge's band); the sediment's flat section and its pile hold the powder's bulk. At any turn, for any vessel | 1e-6 of the vessel | 30 |
 | B1 | A vessel's bubbles lie in its liquid: they end from its floor to its surface, their extinction and holdup are no less than nothing and the holdup under one, and the heat its steam bubbles take is no more than its floor took (Stage 45) | exact | 45 |

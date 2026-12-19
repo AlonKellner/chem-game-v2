@@ -11,7 +11,10 @@
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstring>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -634,4 +637,31 @@ TEST_CASE("liquids: what is dissolved is dissolved in the liquids that dissolve 
 	const CellState stranded = cell_of({ { builtin::mercury, 1.0 }, { builtin::sodium_ion, 0.01 }, { builtin::chloride_ion, 0.01 } });
 	CHECK(dry_solute(table(), stranded));
 	CHECK(molality(table(), stranded, builtin::sodium_ion) == 0.0);
+}
+
+TEST_CASE("liquids: two liquids' flash kept for the mixtures last asked gives each mixture's own activities, to the bit, asked in any order (Stage 571)") {
+	// water and cyclohexane at twelve shares, more than are kept: each share's activities worked out first on a thread of
+	// its own (nothing kept there yet), then on this one, the shares in turn and again backwards
+	std::vector<double> shares;
+	for (int k = 0; k < 12; ++k) {
+		shares.push_back(0.04 + 0.08 * k);
+	}
+	const auto read = [&](double share) {
+		const CellState cell = cell_of({ { builtin::water, share }, { builtin::cyclohexane, 1.0 - share } });
+		return std::array<double, 2>{ activity(table(), cell, builtin::water), activity(table(), cell, builtin::cyclohexane) };
+	};
+	std::vector<std::array<double, 2>> alone(shares.size());
+	for (size_t k = 0; k < shares.size(); ++k) {
+		std::thread([&, k] { alone[k] = read(shares[k]); }).join();
+	}
+	for (int pass = 0; pass < 2; ++pass) {
+		for (size_t i = 0; i < shares.size(); ++i) {
+			const size_t k = pass == 0 ? i : shares.size() - 1 - i;
+			for (int again = 0; again < 2; ++again) {
+				const std::array<double, 2> now = read(shares[k]);
+				CHECK(std::memcmp(now.data(), alone[k].data(), sizeof now) == 0);
+			}
+		}
+	}
+	CHECK(alone[0][0] < 1.0); // (they do part: the flash is what is asked)
 }

@@ -312,6 +312,8 @@ void main() {
 // A view's change (Stage 42): what each pixel shows, carried from the anchor's pixels to the view now (mode 0, while
 // the view moves); and at rest (mode 1), its state too, its content key's shape parts no longer its. (Stage 330) Mode
 // 2, as the view starts to move: the anchor's part of the room folded into the room's picture at 1x (whole_seen).
+// (Stage 578) Mode 3, a body's carry: over the part of the screen the bodies that moved straight reach, each pixel one of
+// them bends takes the state of the pixel it came from (below).
 
 // (Stage 330) what the room's picture at 1x shows at a place of it (linear), and whether every pixel it reads there
 // was seen (1: folded from some view; 0: none has shown it yet)
@@ -390,7 +392,7 @@ void main() {
 	// else the bare wall (Stage 330)
 	vec3 a = anchor_place(p, now, from);
 	bool covered = still || anchor_covers(a, params.room);
-	if (!still) {
+	if (!still && params.mode != 3) {
 		// (Stage 330) a pixel past the view is left as it is, its alpha too: where a panel shows only its own drawing
 		// the pass's pixel is clear, and it stays clear (written opaque, it was black)
 		vec3 c;
@@ -405,17 +407,51 @@ void main() {
 	if (params.mode == 0) {
 		return;
 	}
+	// (Stage 578: the pixel's path found at one place for a view's rest and a body's carry, carry_at)
 	bool bare = !near_any(p);
-	Path q;
+	vec3 takes = vec3(0.0);
 	if (!bare) {
-		q = path_of(p, 1.0);
-		bare = q.cover <= 0.0;
+		takes = carry_at(p, 1.0, params.mode == 3);
+		bare = carry_cover <= 0.0;
+	}
+	if (params.mode == 3) {
+		// (Stage 578, GAME_SPEC §12.3 "What moves is shown where it is") Mode 3, a body's carry, over the part of the screen
+		// the scene's carries reach (the anchor's images hold that part as it was, copied before this pass): a pixel a
+		// carried body bends takes the state, and what was shown, of the pixel it came from; one such a body bent before,
+		// which another bends now, starts again
+		if (takes.z == 2.0) {
+			imageStore(key_image, at, vec4(-1.0));
+		}
+		ivec2 came = ivec2(int(floor(takes.x)), int(floor(takes.y)));
+		if (takes.z != 1.0 || came.x < params.left || came.y < params.top || came.x >= params.right || came.y >= params.bottom) {
+			return;
+		}
+		PixelState was;
+		was.hist = anchor_vec(0, came.x, came.y);
+		was.prox = anchor_vec(1, came.x, came.y);
+		was.aux = anchor_vec(2, came.x, came.y);
+		// A body's pixel, by its state (this pass writes the keys it would read, carried_from): one a pass stepped is
+		// stamped with its run, the wall's has no stamp (its state is cleared where it is shown); one a view's rest left has
+		// its frames. The stamp goes with the state, so one carried is carried again before its turn comes.
+		if (was.aux.w == 0.0 && !(was.aux.y > 0.0)) {
+			return; // (the wall's, or never stepped: nothing of the body's to carry)
+		}
+		PixelState s = carried_state(was, carry_key);
+		s.aux.w = was.aux.w;
+		imageStore(hist_image, at, s.hist);
+		imageStore(key_image, at, s.key);
+		imageStore(prox_image, at, s.prox);
+		imageStore(aux_image, at, s.aux);
+		imageStore(anim_image, at, s.anim);
+		imageStore(tap_image, at, s.tap);
+		imageStore(shown_image, at, imageLoad(anchor_seen, came));
+		return;
 	}
 	if (bare || !covered) {
 		imageStore(key_image, at, vec4(-3.0)); // the wall, shown again from its table; or no anchor: it starts afresh
 		return;
 	}
-	PixelState s = anchor_state(p, now, from, q.key.z);
+	PixelState s = anchor_state(p, now, from, carry_key);
 	imageStore(hist_image, at, s.hist);
 	imageStore(key_image, at, s.key);
 	imageStore(prox_image, at, s.prox);
@@ -1240,6 +1276,11 @@ godot::RID OpticsCompute::image(RenderingDevice::DataFormat format) {
 	return rd_->texture_create(f, view);
 }
 
+// (Stage 578) what the pass shows now, as its image holds it (4 bytes a pixel, red first, rows from the top): LAB_TEAR
+godot::PackedByteArray OpticsCompute::shown_pixels() const {
+	return rd_ != nullptr && shown_.is_valid() ? rd_->texture_get_data(shown_, 0) : godot::PackedByteArray();
+}
+
 void OpticsCompute::pixels_held(godot::PackedByteArray &history, godot::PackedByteArray &estimate) const {
 	if (rd_ != nullptr && state_[0].is_valid()) {
 		history = rd_->texture_get_data(state_[0], 0);
@@ -1564,6 +1605,9 @@ void OpticsCompute::upload(const cg_optics &optics) {
 		return;
 	}
 	if (!have_scene_ || optics.revision != uploaded_) {
+		// (Stage 578) its carries are of the scene these passes had: carried before the next frame's passes, once
+		carry_due_ = have_scene_ && optics.carry_count > 0 && optics.carry_from == uploaded_;
+		std::copy(optics.carry_box, optics.carry_box + 4, carry_box_);
 		hold(scene_, optics.table, 4 * optics.vec_count);
 		hold(rows_, optics.rows, optics.row_count);
 		hold(lines_, optics.lines, 4 * optics.line_count);
@@ -1955,10 +1999,31 @@ double OpticsCompute::ray_load() const {
 	return pixels;
 }
 
+// (Stage 549) The parts of the screen no open panel hides: the screen beside the panels' boxes, as few parts as they cut
+// it into (a method since Stage 578: a body's carry runs over them too).
+std::vector<std::array<int32_t, 4>> OpticsCompute::seen_parts() const {
+	std::vector<std::array<int32_t, 4>> seen{ { 0, 0, width_, height_ } };
+	for (size_t i = 0; i + 3 < covers_.size(); i += 4) {
+		const int32_t c[4] = { static_cast<int32_t>(covers_[i]), static_cast<int32_t>(covers_[i + 1]), static_cast<int32_t>(covers_[i + 2]), static_cast<int32_t>(covers_[i + 3]) };
+		std::vector<std::array<int32_t, 4>> parts;
+		for (const std::array<int32_t, 4> &r : seen) {
+			const int32_t t = std::clamp(c[1], r[1], r[3]), b = std::clamp(c[3], t, r[3]);
+			for (const std::array<int32_t, 4> &p : { std::array<int32_t, 4>{ r[0], r[1], r[2], t }, { r[0], b, r[2], r[3] }, { r[0], t, std::clamp(c[0], r[0], r[2]), b }, { std::clamp(c[2], r[0], r[2]), t, r[2], b } }) {
+				if (p[2] > p[0] && p[3] > p[1]) {
+					parts.push_back(p);
+				}
+			}
+		}
+		seen = std::move(parts);
+	}
+	return seen;
+}
+
 void OpticsCompute::restart() {
 	if (rd_ != nullptr) {
 		rd_->texture_clear(state_[1], godot::Color(-1, -1, -1, -1), 0, 1, 0, 1);
 		rest_forget();
+		carry_due_ = false; // (Stage 578: every history starts again: nothing to carry)
 	}
 }
 
@@ -1979,6 +2044,9 @@ void OpticsCompute::run(double budget, bool again) {
 	if (const int built_now = compiled(); built_now != seen_built_) {
 		seen_built_ = built_now;
 		restart();
+	}
+	if (carry_due_) {
+		carry(); // (Stage 578: what moved straight since the scene these passes had takes its picture with it)
 	}
 	if (again) {
 		--frame_;
@@ -2109,20 +2177,7 @@ void OpticsCompute::run(double budget, bool again) {
 	// could do (measured, Stage 21: with the other readings in it, a settled pass 0.58 ms and a restarting one 2.15;
 	// without, nothing and 1.56)
 	// (Stage 549) round what an open panel hides: the parts of the screen beside its boxes, as few as they cut it into
-	std::vector<std::array<int32_t, 4>> seen{ { 0, 0, width_, height_ } };
-	for (size_t i = 0; i + 3 < covers_.size(); i += 4) {
-		const int32_t c[4] = { static_cast<int32_t>(covers_[i]), static_cast<int32_t>(covers_[i + 1]), static_cast<int32_t>(covers_[i + 2]), static_cast<int32_t>(covers_[i + 3]) };
-		std::vector<std::array<int32_t, 4>> parts;
-		for (const std::array<int32_t, 4> &r : seen) {
-			const int32_t t = std::clamp(c[1], r[1], r[3]), b = std::clamp(c[3], t, r[3]);
-			for (const std::array<int32_t, 4> &p : { std::array<int32_t, 4>{ r[0], r[1], r[2], t }, { r[0], b, r[2], r[3] }, { r[0], t, std::clamp(c[0], r[0], r[2]), b }, { std::clamp(c[2], r[0], r[2]), t, r[2], b } }) {
-				if (p[2] > p[0] && p[3] > p[1]) {
-					parts.push_back(p);
-				}
-			}
-		}
-		seen = std::move(parts);
-	}
+	const std::vector<std::array<int32_t, 4>> seen = seen_parts();
 	const auto pass_seen = [&](int pass) {
 		for (const std::array<int32_t, 4> &r : seen) {
 			pass_over(pass, r[0], r[1], r[2], r[3]);
@@ -2314,6 +2369,46 @@ void OpticsCompute::anchor(const float view[4], const float room[4]) {
 	dispatch_resample(view, view, room, 2); // (Stage 330) folded into the room's picture at 1x
 }
 
+// (Stage 578, GAME_SPEC §12.3 "What moves is shown where it is") The scene's carries, before a frame's passes: the part of
+// the screen they reach as it was (its pixels' estimate, history, noise and what they showed) copied into the anchor's
+// images, which no view reads while the view rests, and the resample pass's mode 3 over that part. No tile's rest is
+// forgotten: where a body moved the squares say so themselves.
+void OpticsCompute::carry() {
+	carry_due_ = false;
+	if (rd_ == nullptr || !have_scene_ || !uniforms_[RESAMPLE].is_valid() || std::getenv("LAB_NO_CARRY") != nullptr) {
+		return;
+	}
+	const int x0 = std::clamp(static_cast<int>(carry_box_[0]), 0, width_), y0 = std::clamp(static_cast<int>(carry_box_[1]), 0, height_);
+	const int x1 = std::clamp(static_cast<int>(carry_box_[2]), 0, width_), y1 = std::clamp(static_cast<int>(carry_box_[3]), 0, height_);
+	if (x1 <= x0 || y1 <= y0) {
+		return;
+	}
+	const godot::Vector3 origin(x0, y0, 0), size(x1 - x0, y1 - y0, 1);
+	const godot::RID from[4] = { state_[0], state_[2], state_[3], shown_ };
+	for (int i = 0; i < 4; ++i) {
+		rd_->texture_copy(from[i], anchor_[i], origin, origin, size, 0, 0, 0, 0);
+	}
+	// (Stage 549) what an open panel hides is stepped by no pass: a pixel is carried within one part beside the panels,
+	// from a pixel of that part (one across a panel's edge waits its turn, as before)
+	for (const std::array<int32_t, 4> &part : seen_parts()) {
+		const int32_t left = std::max(x0, part[0]), top = std::max(y0, part[1]), right = std::min(x1, part[2]), bottom = std::min(y1, part[3]);
+		if (right <= left || bottom <= top) {
+			continue;
+		}
+		Params params{ frame_, parity_, 0.0f, static_cast<float>(width_ * height_), left, top, right, bottom, -1, stamp_, ray_points_, 0.0f, {}, {}, {}, 3, room_level_, 0, wall_tiles_at_, 0, 0, phase_, -1.0f };
+		godot::PackedByteArray push;
+		push.resize(sizeof params);
+		std::memcpy(push.ptrw(), &params, sizeof params);
+		const int64_t list = rd_->compute_list_begin();
+		rd_->compute_list_bind_compute_pipeline(list, pipeline(RESAMPLE));
+		rd_->compute_list_bind_uniform_set(list, uniforms_[RESAMPLE], 0);
+		rd_->compute_list_set_push_constant(list, push, static_cast<uint32_t>(push.size()));
+		rd_->compute_list_dispatch(list, static_cast<uint32_t>((right - left + GROUP_X - 1) / GROUP_X), static_cast<uint32_t>((bottom - top + GROUP_Y - 1) / GROUP_Y), 1);
+		rd_->compute_list_end();
+	}
+	++carries_;
+}
+
 void OpticsCompute::resample(const float now[4], const float from[4], const float room[4], bool rest) {
 	dispatch_resample(now, from, room, rest ? 1 : 0);
 }
@@ -2323,6 +2418,7 @@ void OpticsCompute::dispatch_resample(const float now[4], const float from[4], c
 		return;
 	}
 	const bool rest = mode == 1;
+	carry_due_ = false; // (Stage 578: the view moved: every pixel is carried by it, and the anchor's images are its)
 	show_again_ = show_again_ || (rest && !covers_.empty()); // (Stage 549: what a panel hid, carried into sight by the view)
 	if (mode != 2) { // (mode 2 folds the room's picture alone)
 		rest_forget();
