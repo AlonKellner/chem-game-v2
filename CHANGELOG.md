@@ -12,6 +12,28 @@
   - **What was surveyed:** how the game holds its gases, what people match to a smell, what a picture's encoder can
     tell, the models and their data's terms.
 
+## 0.596.0 (2026-12-19, Stage 596; a train GitHub's network failed is run again)
+
+- `docs/TDD_596_NETWORK_NOT_THE_STAGE.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **A train that GitHub's network failed runs its failed jobs once more**, and its branch stays in the queue. On
+    2026-12-18 one whose checkouts and Godot download failed was read as its stage's failure, and Stage 572 was out of
+    the queue for a day: the download was not counted as a runner's setting up, nor a job other than a shard's, and the
+    jobs cancelled beside them were counted against it.
+  - **Godot's download is tried again** before its job fails.
+
+## 0.580.0 (2026-12-18, Stage 580; the rays' budget and the level of detail held together)
+
+- `docs/TDD_580_BUDGET_AND_DETAIL.md` (GAME_SPEC §12.2, §12.3, §18 O34 (h), O40 (f); R-GPU-5, T-GPU-5). The picture is drawn as
+  before; which rays a frame traces, and at which level, follows the frames.
+  - **Waiting on the lab misses fewer than half the refreshes it did.** The rays' budget is judged by the refreshes a 120 Hz
+    display shows (TDD 559 §5's governor): a late frame the next one makes up is no miss, a cut is judged by the frames it
+    leaves missed, a slow loss of a refresh in ten frames is seen, and a raise that failed is not tried again at once. Over
+    eleven experiments at a person's pace, two turns each: 2.07 % of the refreshes missed while waiting, down to 0.99 %; half
+    seconds that stutter, 98 down to 43. Boiling points of mixtures, 10.5 % down to 0.8.
+  - **A person at work holds the level of detail.** Nothing is lifted while a hand is at work or the view moves, and a lift
+    still settling is settled no longer: a gesture's misses lower the level as any. So acting misses fewer than before
+    (0.41 % against 0.48; stutters 4 to 1), where the budget alone made it worse (0.49 to 0.71 before main's Stage 578).
+
 ## 0.578.2 (2026-12-17, Stage 557; instruments and the panel's pour change gradually)
 
 - `docs/TDD_557_INSTRUMENTS_AND_POURS.md` (R-SMOOTH-1; GAME_SPEC §13.1, §18 SM1). The drawing alone changed.

@@ -238,7 +238,8 @@ repository.
   log's command (its shards ran each failed entry once more already, Stage 346). (Stage 415) A run that failed on its
   runners alone (no entry failed; every failed job failed making its runner ready: `tools/ci.py`'s `SETUP_STEPS`) is
   neither halved nor made again: its failed jobs run once more on the same run, waited for, and the train settles
-  on that verdict (once a train). (Stage 499) A train whose build or Godot job failed is failed at once, its run
+  on that verdict (once a train; Stage 596: any job's setting up, the Godot job's download among them, and the jobs a
+  failure cancelled counted against nothing). (Stage 499) A train whose build or Godot job failed is failed at once, its run
   cancelled (`LAND_BUILD_ENDS=0`: run to its end), and a failed train first leaves out the branches whose own gate is
   red by now, the rest made a train again, before anything is searched or halved. (Stage 355) A branch pushed or queued
   again while its train ran is left out of the push, and main lands with the rest. What the train took of it is in

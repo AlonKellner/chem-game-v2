@@ -460,6 +460,7 @@ int main(void) {
 		fprintf(stderr, "two frames of 40 ms did not lower the rays' budget\n");
 		return 1;
 	}
+	cg_ui_frame(ui, 0.25); /* (Stage 580: a quarter second's quiet: no hand at work and the view at rest, or nothing is lifted) */
 	/* Stage 484: the level of the rays' limits. Off with the governor: level 0, Stage 465's five, whatever the frames.
 	 * On: kept frames lift it to the picture with none while the rays' budget is whole, in one lift on a light bench;
 	 * a level's missed frames lower the level and leave the rays' budget and the tag; a size not its own is
