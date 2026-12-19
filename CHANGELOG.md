@@ -7,11 +7,11 @@
   - **Waiting on the lab misses fewer than half the refreshes it did.** The rays' budget is judged by the refreshes a 120 Hz
     display shows (TDD 559 §5's governor): a late frame the next one makes up is no miss, a cut is judged by the frames it
     leaves missed, a slow loss of a refresh in ten frames is seen, and a raise that failed is not tried again at once. Over
-    eleven experiments at a person's pace: 1.93 % of the refreshes missed while waiting, down to 0.83 %; half seconds that
-    stutter, some 77 in two turns down to 13. Boiling points of mixtures, 9.5 % down to 0.8.
+    eleven experiments at a person's pace, two turns each: 2.07 % of the refreshes missed while waiting, down to 0.99 %; half
+    seconds that stutter, 98 down to 43. Boiling points of mixtures, 10.5 % down to 0.8.
   - **A person at work holds the level of detail.** Nothing is lifted while a hand is at work or the view moves, and a lift
-    still settling is settled no longer: a gesture's misses lower the level as any. So acting misses no more than before
-    (0.45 % against 0.49), where the budget alone made it 0.71.
+    still settling is settled no longer: a gesture's misses lower the level as any. So acting misses fewer than before
+    (0.41 % against 0.48; stutters 4 to 1), where the budget alone made it worse (0.49 to 0.71 before main's Stage 578).
 
 ## 0.578.0 (2026-12-18, Stage 578; what moves is shown where it is)
 

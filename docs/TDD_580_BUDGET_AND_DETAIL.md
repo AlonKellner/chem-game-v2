@@ -11,8 +11,8 @@ sit at the picture with none through gestures. This stage lands that governor wi
 | 580.1 | Main timed, paced, eleven experiments (§1) | Done |
 | 580.2 | Stage 559's governor, the level held while a person works, a miss then to level 0 (§2) | Built, timed: acting worse |
 | 580.3 | The level held, and a lift's settling ended by a person's work, lowered a step at a time (§3) | Built, timed |
-| 580.4 | Main merged (575, 567, 578), timed again (§4) | Running |
-| 580.5 | Tests: `test_governor.cpp` (O34 (h)), `test_detail.cpp` (O40 (f)), the C smoke | Done; the branch's CI gate ok on a0bc20234 |
+| 580.4 | Main merged (575, 567, 578), timed again (§4) | Done: acting 0.48 to 0.41 %, waiting 2.07 to 0.99 % |
+| 580.5 | Tests: `test_governor.cpp` (O34 (h)), `test_detail.cpp` (O40 (f)), the C smoke | Done; the branch's CI gate ok on a0bc20234, on the merge 5a4e742a9 (§4) |
 | 580.6 | The user's look and sign-off | Pending |
 
 ## 1. Main, as it was
@@ -85,7 +85,35 @@ refreshes there).
 
 ## 4. Main merged, timed again
 
-(Running: main at 0b6a1a2cb, with Stage 578's carried vessel traced again in tiles.)
+Main at 0b6a1a2cb (Stage 578's carried vessel traced again in tiles, 575, 567) against this stage merged with it, two turns each,
+turn about:
+
+| | Refreshes missed, main | this | Half seconds that stutter, main | this |
+|---|---|---|---|---|
+| acting (95,094 frames) | 0.48 % | 0.41 % | 4 of 1,572 | 1 |
+| waiting (97,027 frames) | 2.07 % | 0.99 % | 98 of 1,608 | 43 |
+
+| | acting, main | this | waiting, main | this |
+|---|---|---|---|---|
+| fizz | 1.22 % | 0.99 % | 0.49 % | 0.26 % |
+| molar_volume | 0.37 % | 0.63 % | 1.29 % | 0.36 % |
+| isopycnic | 0.28 % | 0.32 % | 7.54 % | 8.55 % |
+| torricelli | 0.49 % | 0.50 % | 0.00 % (300 frames) | 0.69 % |
+| mixtures | 0.40 % | 0.38 % | 10.53 % | 0.81 % |
+| bell_jar | 0.90 % | 0.63 % | 1.31 % | 1.14 % |
+| hardness | 0.57 % | 0.46 % | 0.10 % | 0.52 % |
+| manometer | 0.79 % | 0.64 % | 0.00 % (300 frames) | 0.02 % |
+| precipitate | 1.29 % | 0.82 % | 0.22 % | 0.40 % |
+| prepare | 0.15 % | 0.14 % | | |
+| standard | 0.48 % | 0.40 % | 0.64 % (300 frames) | 0.45 % |
+
+Acting better in eight of eleven, molar_volume's the one clearly worse (0.37 to 0.63 %). Waiting better where it was worst
+(mixtures' boil 10.5 to 0.8 %, molar_volume 1.3 to 0.4), hardness's and precipitate's a little worse at under 0.6 %, isopycnic's
+its lab's step either way.
+
+The second turns ran overnight: eight runs hung until their limit (two hours) and were run again in the day, and three more
+held frames of 300 to 450 ms and twice their processor's time (the machine's, not the frame's work: torricelli at 10 %, bell_jar
+at 8 % under this stage, manometer at 11 % under main), and were run again too (their logs kept beside, `stalled/`).
 
 ## 5. Lessons
 
@@ -94,6 +122,8 @@ refreshes there).
 - **"Answer at level 0" is not free.** The level lowered leaves the budget to answer, and the budget at level 0 is no longer
   whole, so nothing lifts it again: a level a step down with a smaller budget kept torricelli's frames where level 0 with more
   rays did not.
+- **An A/B run unattended is checked for the machine's stalls.** A run whose frames hold several of 300 ms or more, its
+  processor's time twice the other turn's, is the machine's state, and is run again.
 - **A Ui's clock is its frames'.** `view_moving` runs on the screen's clock; the C smoke drove the governor without framing the
   screen, so its view moved forever and nothing lifted (a quarter second's frame before it now).
 
