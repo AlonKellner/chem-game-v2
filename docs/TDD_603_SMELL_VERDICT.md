@@ -122,7 +122,7 @@ reported beside the answers.
 `YES=1`, and `STEP=estimate` needs no network.
 
 **The cost, said before it runs** (`make smell-judge`): 1,724 requests, 1.21 million tokens in (a picture counted
-at a token a 28 x 28 patch: 196 a sheet, 276 a glyph), and an answer with its thinking guessed at 150, 500 or 1,200
+at a token a 28 x 28 patch: 225 a sheet, 276 a glyph), and an answer with its thinking guessed at 150, 500 or 1,200
 tokens: **5, 11 or 23 dollars** as a batch (at 4 and 20 dollars a million tokens, halved). `ONLY=n` sends the first
 n of each kind: a trial of a few cents that says what an answer does cost, before the whole.
 
