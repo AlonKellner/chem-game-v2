@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-19, Stage 586; a frame that finds the lab's steps still running waits for none of them)
+
+- `docs/TDD_586_FRAME_NOT_WAITED.md` (GAME_SPEC §13.1; R-GPU-5, T-GPU-5). The lab and the picture are as before: the same
+  steps, drawn when they end.
+  - **Waiting on the lab misses a third of the refreshes it did.** A frame that finds the last frame's steps still running,
+    nothing on the screen moving by itself, gives them its time and waits for none; the game keeps its files (progress,
+    pictures, exports) once the steps have ended, where the first of them waited for the steps before every frame. Over
+    eleven experiments at a person's pace: 1.12 % of a 120 Hz display's refreshes missed while waiting, down to 0.33 %;
+    half seconds that stutter, 73 down to 4. The density bottle (isopycnic), 10.2 % down to 0.2.
+  - **The density bottle's lab is a little behind while it runs fast through a wait**: 10 to 19 % (some 2.5 to 5 s of a
+    person's 88), its step longer than a frame. Every other experiment keeps its pace to the frame.
+
 ## 0.580.0 (2026-12-18, Stage 580; the rays' budget and the level of detail held together)
 
 - `docs/TDD_580_BUDGET_AND_DETAIL.md` (GAME_SPEC §12.2, §12.3, §18 O34 (h), O40 (f); R-GPU-5, T-GPU-5). The picture is drawn as
