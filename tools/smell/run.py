@@ -25,12 +25,22 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("where", help="print the cache's directory")
     sub.add_parser("rows", help="make each set's table and say how many molecules each holds")
 
+    p = sub.add_parser("e1", help="E1: each model's hold-out by split (is a smell predicted from a structure?)")
+    p.add_argument("--models", default="null,student,student_small,formula,forest,net_teacher")
+    p.add_argument("--splits", default="grouped,random,small")
+    p.add_argument("--jobs", type=int, default=4)
+    p.add_argument("--record", help="write the results to this file (bench/smell/e1.json)")
+
     args = ap.parse_args(argv)
     if args.cmd == "fetch":
         from smell import cache
 
         for path in cache.fetch_all(pin=args.pin, only=args.sources or None):
             print(path)
+        if not args.sources or "pubchem_structures" in args.sources:
+            from smell import pubchem_fetch
+
+            print(pubchem_fetch.structures(pin=args.pin))
         return 0
     if args.cmd == "where":
         from smell import cache
@@ -41,6 +51,17 @@ def main(argv: list[str] | None = None) -> int:
         from smell import datasets
 
         print(datasets.summary())
+        return 0
+    if args.cmd == "e1":
+        import torch
+
+        from smell import e1
+
+        torch.set_num_threads(max(1, args.jobs))
+        results = e1.run(args.models.split(","), args.splits.split(","), jobs=args.jobs)
+        print(e1.table_of(results))
+        if args.record:
+            e1.record(results, args.record)
         return 0
     return 2
 

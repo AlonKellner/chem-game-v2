@@ -58,10 +58,10 @@ def fetch(source: str, name: str, *, pin: bool = False, quiet: bool = False) -> 
 
     pin: a file the ledger has no hash for is given the one read now (the first fetch of a new source).
     """
-    doc = ledger()
-    entry = doc["sources"][source]
-    row = entry["files"][name]
+    row = ledger()["sources"][source]["files"][name]
     path = path_of(source, name)
+    if not path.exists() and "url" not in row:
+        raise SystemExit(f"{source}/{name}: made from other fetches ({row.get('made', '?')}), not downloaded by itself")
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_suffix(path.suffix + ".part")
@@ -72,6 +72,14 @@ def fetch(source: str, name: str, *, pin: bool = False, quiet: bool = False) -> 
         tmp.replace(path)
         if not quiet:
             print(f"fetched {source}/{name} ({path.stat().st_size} bytes)", file=sys.stderr)
+    return hold(source, name, pin=pin)
+
+
+def hold(source: str, name: str, *, pin: bool = False) -> Path:
+    """The cache's copy of a source's file held to the ledger's hash (pin: a file with none is given the one read)."""
+    doc = ledger()
+    row = doc["sources"][source]["files"][name]
+    path = path_of(source, name)
     got = sha256_of(path)
     want = row.get("sha256")
     if want is None:
@@ -93,8 +101,9 @@ def fetch_all(*, pin: bool = False, only: list[str] | None = None) -> list[Path]
     for source, entry in ledger()["sources"].items():
         if only and source not in only:
             continue
-        for name in entry["files"]:
-            out.append(fetch(source, name, pin=pin))
+        for name, row in entry["files"].items():
+            if "url" in row:
+                out.append(fetch(source, name, pin=pin))
     return out
 
 

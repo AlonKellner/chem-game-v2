@@ -88,6 +88,55 @@
 					"bytes": 2805
 				}
 			}
+		},
+		"pubchem_odor": {
+			"what": "PubChem's annotations under the heading Odor: some 3,000 compounds' odour as described in the Hazardous Substances Data Bank, inorganic gases and odourless compounds among them, each statement with its reference (the NIOSH Pocket Guide among them)",
+			"cite": "PubChem (pubchem.ncbi.nlm.nih.gov), PUG-View annotations; Hazardous Substances Data Bank (HSDB), U.S. National Library of Medicine",
+			"terms": "A U.S. government database (each annotation's LicenseURL is nlm.nih.gov/web_policies.html: government-authored content is in the public domain; a statement quoted from a copyrighted reference stays its author's). Used as facts: which words describe a compound's odour.",
+			"ships": null,
+			"files": {
+				"odor_p1.json": {
+					"url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug_view/annotations/heading/JSON?heading=Odor&page=1",
+					"sha256": "0eac62800dcedb6b0b14bec7233e5c409d77f4476abab3d4a26e8af141e3096e",
+					"bytes": 2646694
+				},
+				"odor_p2.json": {
+					"url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug_view/annotations/heading/JSON?heading=Odor&page=2",
+					"sha256": "32b8ccbc6aed8250c760697016d63a2907d962715cb69ca0507e8119cb94a994",
+					"bytes": 2185694
+				},
+				"odor_p3.json": {
+					"url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug_view/annotations/heading/JSON?heading=Odor&page=3",
+					"sha256": "1b6cde37cd2ae752b95fdf4782a75abc415750473bd96e4afbbfe070f3faf080",
+					"bytes": 796068
+				}
+			}
+		},
+		"pubchem_odor_threshold": {
+			"what": "PubChem's annotations under the heading Odor Threshold: odour thresholds in air and water as free text, from HSDB and Haz-Map",
+			"cite": "PubChem PUG-View annotations; HSDB (U.S. National Library of Medicine); Haz-Map",
+			"terms": "HSDB as above; Haz-Map's terms to be read before anything derived from its rows ships. Measured values (facts).",
+			"ships": null,
+			"files": {
+				"odor_threshold_p1.json": {
+					"url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug_view/annotations/heading/JSON?heading=Odor+Threshold&page=1",
+					"sha256": "1730e8840c33f255b17038d2e7910168a3edeed90ec139320182671e8c2ec98f",
+					"bytes": 2015522
+				}
+			}
+		},
+		"pubchem_structures": {
+			"what": "The structure (SMILES without stereo) and molar mass of every compound the two PubChem odour sources name, by CID",
+			"cite": "PubChem PUG REST, compound/cid/.../property/ConnectivitySMILES,MolecularWeight",
+			"terms": "PubChem's compound records: public domain (a U.S. government database).",
+			"ships": null,
+			"files": {
+				"structures.csv": {
+					"made": "smell/pubchem.py structures(): PUG REST property requests for the CIDs of pubchem_odor's and pubchem_odor_threshold's files, 200 a request",
+					"sha256": "543e2cccee3fa837fd4a9b779ed89e8f1e48c642f2e5f4e213656c5efdb6ac88",
+					"bytes": 91471
+				}
+			}
 		}
 	}
 }
