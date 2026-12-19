@@ -349,6 +349,13 @@ TEST_CASE("smooth: a glass vessel in hand is where the hand has it, not on the l
 	ui->pointer(x, y, true, 0);
 	ui->pointer(x, y, false, 0); // picked up
 	CHECK(left() == doctest::Approx(stood).epsilon(1e-5)); // from where it stood
+	// (Stage 557) lifted clear of where it stood, straight up: then it is the hand's
+	const float up = 200.0f; // (the view zoomed: half its width drawn)
+	for (int k = 1; k <= 20; ++k) {
+		ui->pointer(x, y - up * static_cast<float>(k) / 20.0f, false, 0);
+		ui->frame(frame);
+		CHECK(left() == doctest::Approx(stood).epsilon(1e-5));
+	}
 	for (int k = 0; k < 20; ++k) {
 		ui->frame(frame);
 	}
@@ -356,7 +363,7 @@ TEST_CASE("smooth: a glass vessel in hand is where the hand has it, not on the l
 	const float from = left();
 	float last = from;
 	for (int k = 1; k <= 60; ++k) {
-		ui->pointer(x + 0.1f * static_cast<float>(k), y, false, 0);
+		ui->pointer(x + 0.1f * static_cast<float>(k), y - up, false, 0);
 		ui->frame(frame);
 		const float now = left();
 		CHECK(now - last == doctest::Approx(0.1f).epsilon(0.05));
@@ -369,6 +376,178 @@ TEST_CASE("smooth: a glass vessel in hand is where the hand has it, not on the l
 		last = left();
 	}
 	CHECK(last == doctest::Approx(stood).epsilon(1e-6)); // and there again
+}
+
+// (Stage 557, the user) an instrument stays on its own squares as what it holds changes: what is put on its pan or in its
+// well goes to its middle, the smaller to the larger (the lab sets a cuvette by whole squares, half a square from it)
+TEST_CASE("smooth: an instrument stays on its squares as a cuvette is put in it and taken out, and the cuvette goes to its middle (Stage 557)") {
+	std::string why, missed;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/beer.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const double frame = 1.0 / 60.0;
+	float rect[4] = {};
+	const std::string meter = "spec", vessel = "c0";
+	const auto middle = [&]() {
+		REQUIRE(body_of(ui->optics(), meter + "/case", rect));
+		return rect[0] + 0.5f * rect[2];
+	};
+	const auto held = [&]() {
+		const lab::OpticsScene &scene = ui->optics();
+		const int b = lab::optics_body(scene, vessel);
+		REQUIRE(b >= 0);
+		const float *r = &scene.table[static_cast<size_t>(lab::optics_layout::HEADER_VECS + b * lab::optics_layout::BODY_VECS + lab::optics_layout::RECT) * 4];
+		return r[0] + 0.5f * r[2];
+	};
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(frame);
+	}
+	REQUIRE_MESSAGE(lab::drag(*ui, "item:" + meter, "square:12,26", missed), missed); // from the cabinet
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(frame);
+	}
+	const float own = middle();
+	const auto stays = [&]() { // half a second: it does not move
+		float most = 0.0f;
+		for (int k = 0; k < 30; ++k) {
+			most = std::max(most, std::fabs(middle() - own));
+			ui->frame(frame);
+		}
+		return most;
+	};
+	REQUIRE_MESSAGE(lab::drag(*ui, "item:" + vessel, "item:" + meter, missed), missed);
+	CHECK(stays() < 0.01f);
+	MESSAGE("in it, the cuvette's middle is " << held() - own << " px from the instrument's");
+	CHECK(std::fabs(held() - own) < 0.5f);
+	REQUIRE_MESSAGE(lab::drag(*ui, "item:" + vessel, "square:40,27", missed), missed);
+	CHECK(stays() < 0.01f);
+}
+
+// (Stage 557, the user) a flame takes for its floor what stands over it on its own layer: not what is held before it
+TEST_CASE("smooth: a flame keeps its shape behind a beaker held low before it (Stage 557)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "water", "at": [14, 7], "kind": "vessel", "volume_ml": 50, "wall": "glass", "glassware": "beaker", "wall_g": 40, "contents": {"water": {"g": 20}}},
+		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	for (const char *c : { R"({"do": "place", "item": "burner", "at": [20, 7]})", R"({"do": "valve", "burner": "burner", "to": 1})" }) {
+		REQUIRE_MESSAGE(ui->lab().command(c, why), c << ": " << why);
+	}
+	const double frame = 1.0 / 60.0;
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(frame);
+	}
+	float free_flame[4] = {}, flame[4] = {};
+	REQUIRE(body_of(ui->optics(), "burner/flame", free_flame));
+	const lab::OpticsScene &scene = ui->optics();
+	const int b = lab::optics_body(scene, "water");
+	REQUIRE(b >= 0);
+	const float *r = &scene.table[static_cast<size_t>(lab::optics_layout::HEADER_VECS + b * lab::optics_layout::BODY_VECS + lab::optics_layout::RECT) * 4];
+	float x = 0, y = 0;
+	REQUIRE(ui->locate("item:water", x, y));
+	const float below = r[1] + r[3] - y; // (its foot under the pointer)
+	const float tx = free_flame[0] + 0.5f * free_flame[2], ty = free_flame[1] + 0.4f * free_flame[3] - below; // its foot in the flame
+	ui->pointer(x, y, true, 0);
+	ui->frame(frame);
+	float most = 0.0f;
+	for (int k = 1; k <= 60; ++k) {
+		const float u = std::min(1.0f, static_cast<float>(k) / 40.0f);
+		ui->pointer(x + (tx - x) * u, y + (ty - y) * u, true, 0);
+		ui->frame(frame);
+		REQUIRE(body_of(ui->optics(), "burner/flame", flame));
+		most = std::max({ most, std::fabs(flame[1] - free_flame[1]), std::fabs(flame[3] - free_flame[3]) });
+	}
+	MESSAGE("held before it, its foot in the flame: the flame's box moved by " << most << " px at most");
+	CHECK(most < 0.01f);
+	ui->key(lab::Ui::KeyEscape);
+}
+
+// (Stage 557) what stands on a vessel goes with it: in hand, and on its way from the hand to where it is put down
+TEST_CASE("smooth: a stopper goes with its flask in the hand and as it is put down, and is nowhere else meanwhile (Stage 557)") {
+	std::string why, missed;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/dumas.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const double frame = 1.0 / 60.0;
+	REQUIRE_MESSAGE(lab::drag(*ui, "item:stopper", "item:flask", missed), missed);
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(frame);
+	}
+	float flask[4] = {}, stopper[4] = {}, x = 0, y = 0;
+	const auto apart = [&]() { // the stopper's middle and top from the flask's
+		const lab::OpticsScene &scene = ui->optics();
+		const int b = lab::optics_body(scene, "flask");
+		REQUIRE(b >= 0);
+		std::copy_n(&scene.table[static_cast<size_t>(lab::optics_layout::HEADER_VECS + b * lab::optics_layout::BODY_VECS + lab::optics_layout::RECT) * 4], 4, flask);
+		REQUIRE(body_of(scene, "stopper/body", stopper));
+		return std::pair{ stopper[0] + 0.5f * stopper[2] - flask[0] - 0.5f * flask[2], stopper[1] - flask[1] };
+	};
+	const auto [across, above] = apart();
+	const float stood = flask[0];
+	float most = 0.0f;
+	const auto with_it = [&]() {
+		const auto [dx, dy] = apart();
+		most = std::max({ most, std::fabs(dx - across), std::fabs(dy - above) });
+	};
+	REQUIRE(ui->locate("item:flask", x, y));
+	ui->pointer(x, y, true, 0);
+	ui->frame(frame);
+	for (int k = 1; k <= 20; ++k) {
+		ui->pointer(x + 12.0f * static_cast<float>(k), y - 4.0f * static_cast<float>(k), true, 0);
+		ui->frame(frame);
+		with_it();
+	}
+	MESSAGE("carried, the stopper is at most " << most << " px from its place on the flask");
+	CHECK(flask[0] > stood + 150.0f); // (in hand)
+	CHECK(most < 1.1f); // (a glass vessel's axis stands on a whole pixel, and leaves it in hand)
+	most = 0.0f;
+	ui->pointer(x + 240.0f, y - 80.0f, false, 0);
+	for (int k = 0; k < 30; ++k) {
+		with_it();
+		ui->frame(frame);
+	}
+	CHECK(most < 1.1f); // and as it is put down
+}
+
+// (Stage 557) what is let go over an instrument comes to stand on it in front of it all the way, never behind its case at once
+TEST_CASE("smooth: a cuvette let go over a spectrophotometer passes in front of it to where it stands (Stage 557)") {
+	namespace L = lab::optics_layout;
+	std::string why, missed;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/beer.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const double frame = 1.0 / 60.0;
+	REQUIRE_MESSAGE(lab::drag(*ui, "item:spec", "square:12,26", missed), missed);
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(frame);
+	}
+	float from_x = 0, from_y = 0, to_x = 0, to_y = 0;
+	REQUIRE(ui->locate("item:c0", from_x, from_y));
+	REQUIRE(ui->locate("item:spec", to_x, to_y));
+	ui->pointer(from_x, from_y, true, 0);
+	ui->frame(frame);
+	for (int k = 1; k <= 20; ++k) {
+		const float u = static_cast<float>(k) / 20.0f;
+		ui->pointer(from_x + (to_x - from_x) * u, from_y + (to_y - from_y) * u, true, 0);
+		ui->frame(frame);
+	}
+	ui->pointer(to_x, to_y, false, 0);
+	int over = 0, behind = 0;
+	float layer = -1.0f;
+	for (int k = 0; k < 30; ++k) {
+		const lab::OpticsScene &scene = ui->optics();
+		const int b = lab::optics_body(scene, "c0");
+		REQUIRE(b >= 0);
+		const float *body = &scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS) * 4], *at = body + L::RECT * 4;
+		layer = body[L::REFRACT * 4 + 1];
+		float its[4] = {};
+		REQUIRE(body_of(scene, "spec/case", its));
+		const bool meets = at[0] < its[0] + its[2] && its[0] < at[0] + at[2] && at[1] + at[3] > its[1] + 1.0f && at[1] < its[1] + its[3];
+		over += meets ? 1 : 0;
+		behind += meets && layer < 1.0f ? 1 : 0;
+		ui->frame(frame);
+	}
+	CHECK(over > 2); // (it is let go over the case)
+	CHECK(behind == 0);
+	CHECK(layer == 0.0f); // (it stands on the bench's layer in the end)
 }
 
 // (Stage 558, GAME_SPEC §12.8, §13 centrifuge) a lid turns on its hinge over half a second: it was up or down at once

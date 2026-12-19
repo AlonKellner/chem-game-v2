@@ -29,6 +29,14 @@
 			"tiles": 5
 		},
 		{
+			"step": 7,
+			"title": "Until it is empty",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 13.9,
+			"tiles": 3
+		},
+		{
 			"step": 9,
 			"title": "Fill the burette",
 			"thing": "base",

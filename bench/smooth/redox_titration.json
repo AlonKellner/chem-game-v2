@@ -77,11 +77,27 @@
 			"tiles": 17
 		},
 		{
+			"step": 15,
+			"title": "Into the flask",
+			"thing": "iodine",
+			"frames": 1,
+			"eye": 95.1,
+			"tiles": 3
+		},
+		{
 			"step": 16,
 			"title": "Until it is empty",
 			"thing": "flask2",
 			"frames": 2,
 			"eye": 11.9,
+			"tiles": 3
+		},
+		{
+			"step": 16,
+			"title": "Until it is empty",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 11.5,
 			"tiles": 3
 		},
 		{

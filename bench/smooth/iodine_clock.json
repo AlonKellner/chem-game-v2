@@ -45,6 +45,14 @@
 			"tiles": 10
 		},
 		{
+			"step": 7,
+			"title": "Run B: pour, start the clock",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 154.5,
+			"tiles": 14
+		},
+		{
 			"step": 8,
 			"title": "The clocks",
 			"thing": "c1",
@@ -107,6 +115,14 @@
 			"frames": 2,
 			"eye": 152.2,
 			"tiles": 9
+		},
+		{
+			"step": 13,
+			"title": "Run D: pour, start the clock",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 154.5,
+			"tiles": 14
 		},
 		{
 			"step": 14,

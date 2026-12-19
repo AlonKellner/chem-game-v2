@@ -16,6 +16,14 @@
 			"step": 4,
 			"title": "The oxide in, stirred",
 			"thing": "o1",
+			"frames": 1,
+			"eye": 7.8,
+			"tiles": 11
+		},
+		{
+			"step": 4,
+			"title": "The oxide in, stirred",
+			"thing": "the screen's own",
 			"frames": 2,
 			"eye": 10.1,
 			"tiles": 12
@@ -25,7 +33,7 @@
 			"title": "Blank, and the start",
 			"thing": "a25",
 			"frames": 1,
-			"eye": 31.9,
+			"eye": 31.5,
 			"tiles": 2
 		},
 		{
@@ -48,16 +56,24 @@
 			"step": 11,
 			"title": "The oxide in, stirred",
 			"thing": "o2",
-			"frames": 2,
+			"frames": 1,
 			"eye": 12.4,
 			"tiles": 13
+		},
+		{
+			"step": 11,
+			"title": "The oxide in, stirred",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 12.4,
+			"tiles": 12
 		},
 		{
 			"step": 13,
 			"title": "Blank, and the start",
 			"thing": "a35",
 			"frames": 1,
-			"eye": 32.0,
+			"eye": 31.9,
 			"tiles": 2
 		},
 		{
@@ -65,7 +81,7 @@
 			"title": "Until it reads 0.050",
 			"thing": "a35",
 			"frames": 2,
-			"eye": 27.3,
+			"eye": 25.6,
 			"tiles": 1
 		},
 		{
@@ -80,9 +96,17 @@
 			"step": 18,
 			"title": "The oxide in, stirred",
 			"thing": "o3",
-			"frames": 2,
+			"frames": 1,
 			"eye": 12.4,
 			"tiles": 13
+		},
+		{
+			"step": 18,
+			"title": "The oxide in, stirred",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 12.4,
+			"tiles": 12
 		},
 		{
 			"step": 20,
@@ -97,7 +121,7 @@
 			"title": "Until it reads 0.050",
 			"thing": "a45",
 			"frames": 2,
-			"eye": 27.5,
+			"eye": 25.1,
 			"tiles": 1
 		},
 		{
@@ -112,16 +136,24 @@
 			"step": 25,
 			"title": "The oxide in, stirred",
 			"thing": "o4",
-			"frames": 2,
+			"frames": 1,
 			"eye": 12.4,
 			"tiles": 13
+		},
+		{
+			"step": 25,
+			"title": "The oxide in, stirred",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 12.4,
+			"tiles": 12
 		},
 		{
 			"step": 27,
 			"title": "Blank, and the start",
 			"thing": "h35",
 			"frames": 1,
-			"eye": 32.0,
+			"eye": 31.9,
 			"tiles": 2
 		},
 		{
@@ -129,7 +161,7 @@
 			"title": "Until it reads 0.050",
 			"thing": "h35",
 			"frames": 1,
-			"eye": 23.2,
+			"eye": 20.9,
 			"tiles": 1
 		}
 	]

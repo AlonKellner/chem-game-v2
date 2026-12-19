@@ -7,6 +7,88 @@
   - **The record of what changes at once made again on all 90 experiments** (`bench/smooth/`): 105 rows renamed, and 45 rows new or worse since 2026-12-17, recorded with the user's approval and listed as Open in the TDD. Main's daily walk is green again and catches the next one.
   - **A keys run under the sanitizers has an hour, not 900 s.** `hydrogen_volume` does the same work as before, and took 705 s alone on a runner.
 
+## 0.578.2 (2026-12-17, Stage 557; instruments and the panel's pour change gradually)
+
+- `docs/TDD_557_INSTRUMENTS_AND_POURS.md` (R-SMOOTH-1; GAME_SPEC §13.1, §18 SM1). The drawing alone changed.
+  - **A balance or a spectrophotometer stays where it stands** as something is put on it or taken off: what is put on it
+    goes to its middle. It moved to the cuvette by up to half a square, and a square over as the cuvette was taken off.
+  - **A flame flattens only under what is put over it**, not under what is held before it in the hand.
+  - **A pour from the panel is seen whole**: the vessel goes to the other's mouth, turns, pours, turns back and goes home.
+    It was at each of these places from one frame to the next. The pour begins 0.15 s after the press.
+  - **A vessel put back while it pours** turns upright on its way.
+  - **What is let go is set down from above**, in front of an instrument it is let go over. It was behind its case at once.
+  - **A vessel taken up comes nearer to the eye over 0.15 s**, and goes back so. Its foot had the bench's edge in it at once.
+  - **What is taken up rises first**, in its place, as far as the hand has moved, until it is clear of where it stood: off
+    its stand, out of the vessel it stood in. Only then does it go to the hand. A stand's top was in its glass at once, a
+    thermometer was in front of its beaker's water at once, and a click that moved a little did both.
+  - **A stand, a clamp or a tripod stays** while what it held rises out of it: it rose with it and snapped back.
+  - **A flask clicked and put back on an instrument's middle stays**: it went a square over (a tutorial refused it).
+  - **What stands on a vessel goes with it** in the hand: a stopper stayed in the air where its flask had stood, and was
+    on it again as the flask was put down.
+  - **A meter's lead, a pour's stream and a coat of dew go with their vessel** as it is carried and lands: a lead's end
+    was where a carried beaker's rod had stood, and a beaker's dew where the beaker stood while it glided home.
+
+## 0.578.1 (2026-12-19, Stage 576; the slowest experiments at 100x: two rules measured, dropped)
+
+- `docs/TDD_576_HIDDEN_HEAT_AND_HELD_VAPOUR.md` (GAME_SPEC §3, §5, §6; R-CORE-1). Findings only: the game is as it was.
+  ammine, the slowest at 100x, is held by three windows of short steps: its copper oxide's nucleation rate (2 % a step),
+  the acetone drying under suction (the hidden heat's 0.03 K), its crucible's ammonia. Foretelling a hidden heat no
+  conducted heat fed by its rate cut ammine's drying from 384 steps to 239, but read vinegar 4.3 resolutions from short
+  steps (0.85 on main). Holding a vapour at its liquid's saturation over the step took a drying cake from 0.52 K off
+  short steps to 0.05 K, but read quota 7.6 off (1.03 on main), its funnel's liquor draining within the step. Both
+  dropped by the user. Open: main's drying on a suction is 0.5 K warm after 30 s at long steps.
+
+## 0.578.0 (2026-12-18, Stage 578; what moves is shown where it is)
+
+- `docs/TDD_578_WHAT_MOVES.md` (GAME_SPEC §12.3 "What moves is shown where it is", §18 `O50`; R-SMOOTH-1). The lab is as
+  it was: every digest, record and session.
+  - **A vessel in hand no longer looks shattered.** Since Stage 464 a pixel whose rays moved is traced again on its
+    tile's turn, up to eight frames on, and until then showed what was at its place: a carried vessel was drawn in
+    strips, each where the vessel had been at that strip's last turn. A body that bends the view and moves straight
+    now takes its pixels' picture with it, by the whole pixels it went; each is still traced again on its turn, so a
+    frame traces no more than before. Where it bent the view before and another body does now, the pixel starts again
+    at once.
+  - **Measured, in the game.** A new measure, tear: each frame of a move is held to the truth of its scene, and a
+    pixel that shows an earlier frame instead is torn (a ghost, a hole, a lagging piece). A bottle carried by hand
+    (`data/plays/carried.json`) on the GPU's own frames (`make carry-gpu`), of what a move changed: seen 2.4 times
+    closer 11.3 % torn in the mean and 36.6 % in the worst frame before, 5.6 % and 12.0 % now; set down 9.0 % and 41.0 %,
+    now 6.4 % and 20.5 %; before another bottle 6.0 % and 18.3 %, now 4.1 % and 9.8 %. With the room whole in view a
+    single bottle was little torn before (2.3 %; now 1.8 %): so few pixels are all traced at every frame. It is where
+    much moves, the default 2x and closer, that a vessel was in strips.
+  - **Held.** `O50`: no frame of a straight move over a fifth torn (before, 8 frames of this play). `bench/carry/`
+    records how torn each mark stands, on the GPU and on the pass's frames as the CPU steps them, which every runner
+    can check (`make carry-check`, `chem_tool study carry`).
+  - **Not better:** the pixels visibly off the truth in all fall little. A carried picture is up to a pixel aside until
+    its turn, and what is seen through a carried glass goes with it for up to eight frames (grey specks of the wall's
+    lines on clear glass). A vessel turned to pour, and one changing size on its way out of the cabinet while zoomed,
+    wait their turn as before.
+
+## 0.577.3 (2026-12-18, Stage 575; a table as large as its chemistry)
+
+- `docs/TDD_575_CAPS_IN_PLAY.md` (T-FND-6 part 3, R-PACK-3; GAME_SPEC §10 "As many as a table has"). **The lab is as it was**:
+  every digest, record and session.
+  - **A table may hold as many dissolved particles (to 65,535) and liquids as it names.** It was refused past 128 particles
+    and 8 liquids. The general laws and packs will pass both.
+  - What the kernel keeps of each (a cell's particles, a mixture's activities and volumes, each liquid's share) is as long
+    as the table's lists: 128 and 8 held in place, as before, more on the heap.
+  - A table four times the size, each copy with its own particles and liquids, is a test: its first copy goes as the
+    table does, to the bit, and a copy's salt dissolves in a copy's liquids, every invariant held.
+  - The cost: within 1 % of the instructions on ten of twelve plays measured; the iodine clock 1.2 % and the emulsion
+    1.9 % more (TDD §4).
+
+## 0.577.2 (2026-12-17, Stage 567; a reaction nears its balance as it goes there)
+
+- `docs/TDD_567_NEARING_A_BALANCE.md` (GAME_SPEC §7 "As it nears its balance"; T-LIQ).
+  - A reaction's rate falls as its balance nears, in closed form over a step. It was asked the whole of its first rate and cut
+    at its balance: a salted ice bath went to and fro between two states from step to step.
+  - Only a reaction its rate's own step would take past its balance: one whose balance something else keeps moving (a mouth
+    carrying off what dried crystals give up) takes its rate's own step, as before.
+  - The bath in guided steps reads 0.08 of a resolution from steps of 1/120 s (1.43 before).
+  - Three experiments' readings move by more than an instrument's resolution, each nearer what short steps read: freezing_point,
+    freezing_ideal, alum.
+  - A sediment's band that stands no higher than the one under it is not drawn: a frozen tube's nanolitres of frost had every pixel
+    through it coloured again at each step.
+
 ## 0.577.1 (2026-12-18, Stage 573; why the close views left slow at 6x are slow)
 
 - `docs/TDD_573_SLOW_FRAMES_LEFT.md` (GAME_SPEC §19; T-REN-ZOOM-16, R-GPU-5). Nothing in the game changes, to the bit.
