@@ -343,6 +343,7 @@ static_assert(HEADER_VECS == optics_layout::HEADER_VECS && BODY_VECS == optics_l
 				LIGHT_ENTRIES == optics_layout::LIGHT_ENTRIES && TEMPS_ROW == optics_layout::TEMPS_ROW && TEMPS_CONTENTS == optics_layout::TEMPS_CONTENTS &&
 				TEMPS_HOTTEST == optics_layout::TEMPS_HOTTEST && BANDS_ROW == optics_layout::BANDS_ROW && BAND_STRIDE == optics_layout::BAND_STRIDE && MAX_BANDS == optics_layout::MAX_BANDS,
 		"the per-pixel source and lab/optics_scene.hpp lay the scene out alike");
+static_assert(CARRY_BASE == optics_layout::CARRY_BASE && CARRY_MOST == optics_layout::CARRY_MOST, "the scene's carries (Stage 578)");
 static_assert(1 + KEPT_MOST * KEPT_BEAM == optics_layout::KEPT_VECS, "a pixel's kept beams are a record of KEPT_VECS");
 static_assert(RELAY_HEAD_VECS == optics_layout::RELAY_HEAD_VECS && RELAY_PALETTE == optics_layout::RELAY_PALETTE && RELAY_RECORD == optics_layout::RELAY_RECORD, "a sensor display's block and record");
 #ifndef OPTICS_LIMITS_HOST // (Stage 465: the limits study's build asks its own)
@@ -467,9 +468,74 @@ struct Frames final : OpticsFramesCore {
 		return &states_[static_cast<size_t>(row) * static_cast<size_t>(w_) + static_cast<size_t>(col)];
 	}
 
+	// (Stage 578, GAME_SPEC §12.3 "What moves is shown where it is") Before a frame's steps, the scene's carries, where they
+	// are from the scene these frames stepped last: over the part of the sample the carried bodies cover, as they are and as
+	// they were, each pixel a carried body bends now takes the state of the pixel it came from (carried_state: none where
+	// that was the wall's, or is not of the sample: it goes on as it would have), and each one such a body bent before, which
+	// another bends now, starts again (its key no content's: stepped at once). As the GPU's carry pass.
+	void carry(const OpticsScene &scene, Frame &f) {
+		if (scene.carry_count <= 0 || scene.carry_from != f.carry_from) {
+			return;
+		}
+		const double lo_x = scene.carry_box[0], lo_y = scene.carry_box[1], hi_x = scene.carry_box[2], hi_y = scene.carry_box[3];
+		const auto cell = [](double v, int origin, int step, int most) { return std::clamp(static_cast<int>(std::floor((v - origin) / step)), 0, most); };
+		const int c0 = cell(lo_x, x_, step_, w_), c1 = cell(hi_x + step_, x_, step_, w_), r0 = cell(lo_y, y_, step_, h_), r1 = cell(hi_y + step_, y_, step_, h_);
+		if (c1 <= c0 || r1 <= r0) {
+			return;
+		}
+		const int across = c1 - c0, down = r1 - r0;
+		std::vector<PixelState> was(static_cast<size_t>(across) * static_cast<size_t>(down)); // as they were: what a carried pixel starts from
+		for (int row = r0; row < r1; ++row) {
+			for (int col = c0; col < c1; ++col) {
+				was[static_cast<size_t>(row - r0) * static_cast<size_t>(across) + static_cast<size_t>(col - c0)] = states_[static_cast<size_t>(row) * static_cast<size_t>(w_) + static_cast<size_t>(col)].s;
+			}
+		}
+		std::vector<int64_t> carried_of(static_cast<size_t>(down), 0), left_of(static_cast<size_t>(down), 0);
+		in_pieces(down, [&](int piece) {
+			const Use use(scene);
+			const int row = r0 + piece;
+			for (int col = c0; col < c1; ++col) {
+				const int x = x_ + col * step_, y = y_ + row * step_;
+				const vec3 takes = carry_at(vec2(x + 0.5, y + 0.5), 1.0, true);
+				const size_t i = static_cast<size_t>(row) * static_cast<size_t>(w_) + static_cast<size_t>(col);
+				if (to_double(takes.z) == 2.0) {
+					states_[i].s.key = vec4(-1.0);
+					if (i < told_.size()) {
+						told_[i] = 0; // (its tile is not at rest)
+					}
+					++left_of[static_cast<size_t>(piece)];
+				}
+				if (to_double(takes.z) != 1.0) {
+					continue;
+				}
+				// (a sample of every step-th pixel carries where the pixel it came from is one of its own)
+				const int fx = static_cast<int>(std::floor(to_double(takes.x))) - x_, fy = static_cast<int>(std::floor(to_double(takes.y))) - y_;
+				if (fx < c0 * step_ || fy < r0 * step_ || fx % step_ != 0 || fy % step_ != 0 || fx / step_ >= c1 || fy / step_ >= r1) {
+					continue;
+				}
+				const PixelState &from = was[static_cast<size_t>(fy / step_ - r0) * static_cast<size_t>(across) + static_cast<size_t>(fx / step_ - c0)];
+				if (!carried_from(from.key)) {
+					continue; // (the wall's: nothing of the body's to carry)
+				}
+				states_[i].s = carried_state(from, carry_key);
+				if (i < told_.size()) {
+					told_[i] = 0;
+				}
+				++carried_of[static_cast<size_t>(piece)];
+			}
+		});
+		for (int piece = 0; piece < down; ++piece) {
+			f.carried += carried_of[static_cast<size_t>(piece)];
+			f.left += left_of[static_cast<size_t>(piece)];
+		}
+	}
+
 	bool frame(const OpticsScene &scene, Frame &f, std::vector<uint8_t> &restarted) override {
 		if (!ready(scene)) {
 			return false;
+		}
+		if (f.carry) {
+			carry(scene, f);
 		}
 		// the screen's budget for the pixels no body bends, the rays' for those read by their own rays (of the
 		// whole screen's, the sample's share)
@@ -578,6 +644,10 @@ struct Frames final : OpticsFramesCore {
 				const int waited_was = waited_[i];
 				waited_[i] = 0;
 				if (q.cover <= 0.0) {
+					if (f.bare) { // (Stage 578: as the GPU's screen pass, the wall's key)
+						states_[i].s.key = wall_key();
+						states_[i].s.aux = vec4(0.0);
+					}
 					continue; // nothing here: the pixel keeps what it had, and asks nothing
 				}
 				PixelState &st = states_[i].s;

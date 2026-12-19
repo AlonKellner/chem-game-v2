@@ -12,6 +12,7 @@
 #include "lab/record.hpp"
 #include "lab/screen_replay.hpp"
 #include "lab/tables.hpp"
+#include "lab/tear.hpp"
 #include "lab/ui.hpp"
 #include "lab/verify.hpp"
 
@@ -55,6 +56,10 @@ struct cg_ui {
 	bool arriving = false; // and whether that frame's pixels were still traced in turns, the view just come to rest
 	bool detailed = false; // the frame just given to it was a level's over 0: not the rays' governor's
 	std::unique_ptr<cg_ui> sides[2] = {}; // (Stage 250) side by side: each screen, borrowed (pointed at it as it is now)
+	std::unique_ptr<lab::Tear> tear = nullptr; // (Stage 578) a host's frames held to the truth: the mark's measure, its rows
+	std::string tear_mark = {};
+	lab::TearMarks tear_marks = {};
+	int tear_step = 0, tear_frame = 0;
 };
 
 // the draw list crosses the boundary as it is
@@ -739,6 +744,9 @@ void fill_optics(const lab::OpticsScene &scene, cg_optics *out) {
 	out->images = scene.images.empty() ? nullptr : scene.images.data();
 	out->images_revision = scene.images_revision;
 	out->squares_revision = scene.squares_revision; // (Stage 550)
+	out->carry_count = scene.carry_count; // (Stage 578)
+	out->carry_from = scene.carry_from;
+	std::copy(scene.carry_box, scene.carry_box + 4, out->carry_box);
 }
 
 void fill_draw(const lab::DrawList &list, cg_draw_list *out) {
@@ -856,6 +864,53 @@ cg_status cg_ui_optics_compare(cg_ui *ui, const uint8_t *rgba, int32_t width, in
 		return CG_OK;
 	} catch (const std::exception &e) {
 		return fail(CG_ERR_INTERNAL, e.what());
+	}
+}
+
+cg_status cg_ui_tear(cg_ui *ui, const char *mark, const uint8_t *rgba, int32_t width, int32_t height, int32_t step) {
+	const bool marked = mark != nullptr && mark[0] != '\0';
+	if (ui == nullptr || step <= 0 || (marked && (rgba == nullptr || width <= 0 || height <= 0))) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_tear: null argument, no picture, or no step");
+	}
+	try {
+		const int frame = ui->tear_frame++;
+		const std::string name = marked ? mark : "";
+		if (name != ui->tear_mark || step != ui->tear_step) {
+			ui->tear.reset(); // (a mark's measure is its own: what moved under the mark before is not this one's)
+			ui->tear_mark = name;
+			ui->tear_step = step;
+		}
+		if (name.empty()) {
+			return CG_OK;
+		}
+		if (ui->tear == nullptr) {
+			ui->tear = std::make_unique<lab::Tear>(step);
+		}
+		const auto shown = [&](int x, int y, double out[4]) {
+			const bool in = x >= 0 && y >= 0 && x < width && y < height;
+			const uint8_t *px = in ? rgba + 4 * (static_cast<size_t>(y) * static_cast<size_t>(width) + static_cast<size_t>(x)) : nullptr;
+			for (int c = 0; c < 4; ++c) {
+				out[c] = in ? px[c] / 255.0 : 0.0;
+			}
+		};
+		ui->tear_marks.add(name, frame, ui->tear->frame(ui->ui->optics(), shown));
+		return CG_OK;
+	} catch (const std::exception &e) {
+		return fail(CG_ERR_INTERNAL, e.what());
+	}
+}
+
+const char *cg_ui_tear_report(cg_ui *ui, const char *id, int32_t record) {
+	if (ui == nullptr || id == nullptr) {
+		fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_tear_report: null argument");
+		return nullptr;
+	}
+	try {
+		ui->text = record != 0 ? ui->tear_marks.record(id, ui->tear_step) : ui->tear_marks.lines(id);
+		return ui->text.c_str();
+	} catch (const std::exception &e) {
+		fail(CG_ERR_INTERNAL, e.what());
+		return nullptr;
 	}
 }
 

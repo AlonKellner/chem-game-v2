@@ -416,6 +416,14 @@ typedef struct cg_optics {
 	 * them out too, and where one goes the picture is shown again if the exposure has moved meanwhile. */
 	int32_t cover_count;
 	const float *covers; /* 4 * cover_count floats */
+	/* Stage 578 (GAME_SPEC §12.3 "What moves is shown where it is"): the scene's carries (the last vec4s of `table`: the
+	 * bodies that bend the view and moved straight since the scene before, each by how many whole pixels): how many, the
+	 * revision of the scene they are from, and the part of the screen they reach (left, top, right, bottom: those bodies as
+	 * they are and as they were). A host whose last scene was that one carries those pixels' states before its passes, once:
+	 * each takes what the per-pixel source's carry_at says of it. 0: none. */
+	int32_t carry_count;
+	uint64_t carry_from;
+	float carry_box[4];
 } cg_optics;
 
 /* A host whose pass traces its rays live keeps each pixel's beams between frames
@@ -446,6 +454,16 @@ typedef struct cg_optics_parity {
 } cg_optics_parity;
 
 CG_API cg_status cg_ui_optics_compare(cg_ui *ui, const uint8_t *rgba, int32_t width, int32_t height, cg_optics_parity *out);
+
+/* (Stage 578, GAME_SPEC §12.3 "What moves is shown where it is", §18: O50) How torn a host's own frames show what
+ * moves. cg_ui_tear: one frame of a play as the host's pass shows it now (width * height pixels of 4 bytes, red
+ * first, rows from the top; alpha 0 where the pass leaves a pixel clear), held to the truth of the screen's scene on
+ * every step-th pixel of what moved, its count added to the row of `mark` (the play's mark; NULL or "": nothing is
+ * read or counted, no picture is needed, and the next mark starts anew). cg_ui_tear_report: the rows so far as `chem_tool study carry`
+ * prints them (record 0) or as its record (otherwise: chem-carry/1, tools/carry_record.py), `id` the play's name
+ * in them; valid until the next call that hands out text on the screen. */
+CG_API cg_status cg_ui_tear(cg_ui *ui, const char *mark, const uint8_t *rgba, int32_t width, int32_t height, int32_t step);
+CG_API const char *cg_ui_tear_report(cg_ui *ui, const char *id, int32_t record);
 
 /* Whether a host's own images of the pass hold light (GAME_SPEC §18: O45):
  * `history` and `estimate`, a vec4 a pixel (the history's mean correction and

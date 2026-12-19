@@ -19,6 +19,44 @@
   - **Fixed: water condensing into a dry vessel** (dew into an oil) could hold nothing dissolved until the next step: its balance
     is now found in the same step.
 
+## 0.578.0 (2026-12-18, Stage 578; what moves is shown where it is)
+
+- `docs/TDD_578_WHAT_MOVES.md` (GAME_SPEC §12.3 "What moves is shown where it is", §18 `O50`; R-SMOOTH-1). The lab is as
+  it was: every digest, record and session.
+  - **A vessel in hand no longer looks shattered.** Since Stage 464 a pixel whose rays moved is traced again on its
+    tile's turn, up to eight frames on, and until then showed what was at its place: a carried vessel was drawn in
+    strips, each where the vessel had been at that strip's last turn. A body that bends the view and moves straight
+    now takes its pixels' picture with it, by the whole pixels it went; each is still traced again on its turn, so a
+    frame traces no more than before. Where it bent the view before and another body does now, the pixel starts again
+    at once.
+  - **Measured, in the game.** A new measure, tear: each frame of a move is held to the truth of its scene, and a
+    pixel that shows an earlier frame instead is torn (a ghost, a hole, a lagging piece). A bottle carried by hand
+    (`data/plays/carried.json`) on the GPU's own frames (`make carry-gpu`), of what a move changed: seen 2.4 times
+    closer 11.3 % torn in the mean and 36.6 % in the worst frame before, 5.6 % and 12.0 % now; set down 9.0 % and 41.0 %,
+    now 6.4 % and 20.5 %; before another bottle 6.0 % and 18.3 %, now 4.1 % and 9.8 %. With the room whole in view a
+    single bottle was little torn before (2.3 %; now 1.8 %): so few pixels are all traced at every frame. It is where
+    much moves, the default 2x and closer, that a vessel was in strips.
+  - **Held.** `O50`: no frame of a straight move over a fifth torn (before, 8 frames of this play). `bench/carry/`
+    records how torn each mark stands, on the GPU and on the pass's frames as the CPU steps them, which every runner
+    can check (`make carry-check`, `chem_tool study carry`).
+  - **Not better:** the pixels visibly off the truth in all fall little. A carried picture is up to a pixel aside until
+    its turn, and what is seen through a carried glass goes with it for up to eight frames (grey specks of the wall's
+    lines on clear glass). A vessel turned to pour, and one changing size on its way out of the cabinet while zoomed,
+    wait their turn as before.
+
+## 0.577.3 (2026-12-18, Stage 575; a table as large as its chemistry)
+
+- `docs/TDD_575_CAPS_IN_PLAY.md` (T-FND-6 part 3, R-PACK-3; GAME_SPEC §10 "As many as a table has"). **The lab is as it was**:
+  every digest, record and session.
+  - **A table may hold as many dissolved particles (to 65,535) and liquids as it names.** It was refused past 128 particles
+    and 8 liquids. The general laws and packs will pass both.
+  - What the kernel keeps of each (a cell's particles, a mixture's activities and volumes, each liquid's share) is as long
+    as the table's lists: 128 and 8 held in place, as before, more on the heap.
+  - A table four times the size, each copy with its own particles and liquids, is a test: its first copy goes as the
+    table does, to the bit, and a copy's salt dissolves in a copy's liquids, every invariant held.
+  - The cost: within 1 % of the instructions on ten of twelve plays measured; the iodine clock 1.2 % and the emulsion
+    1.9 % more (TDD §4).
+
 ## 0.577.2 (2026-12-17, Stage 567; a reaction nears its balance as it goes there)
 
 - `docs/TDD_567_NEARING_A_BALANCE.md` (GAME_SPEC §7 "As it nears its balance"; T-LIQ).
