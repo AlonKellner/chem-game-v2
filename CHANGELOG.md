@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-19, Stage 576; the slowest experiments at 100x: two rules measured, dropped)
+## 0.578.1 (2026-12-19, Stage 576; the slowest experiments at 100x: two rules measured, dropped)
 
 - `docs/TDD_576_HIDDEN_HEAT_AND_HELD_VAPOUR.md` (GAME_SPEC §3, §5, §6; R-CORE-1). Findings only: the game is as it was.
   ammine, the slowest at 100x, is held by three windows of short steps: its copper oxide's nucleation rate (2 % a step),
