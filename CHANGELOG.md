@@ -32,6 +32,74 @@
   - **A sealed can of liquid butane could not be made**: a sealed cell's temperature was judged before it was given its
     energy. Now it is judged at the energy it is given.
 
+## 0.601.0 (2026-12-19, Stage 601; a slimmer context)
+
+- `docs/TDD_601_SLIMMER_CONTEXT.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **CLAUDE.md cut from 27.5 KB to 9.8 KB.** Its full command catalogue moves, word for word, to `docs/WORKFLOW.md`
+    "Commands", and its per-header map to `docs/ARCHITECTURE.md` "The map". It keeps the rules, the everyday
+    commands and a directory a line. A line that went in CLAUDE.md's map or catalogue goes there now.
+  - **Every make's banners are said once per worktree**, again after an hour or when they change (`tools/said.py`;
+    `BANNERS=all`: every make). This covers main's failure, the approvals waiting and the inbox's verdict.
+  - **`make remote CMD=` passes its command as written**: `$OUT` and a redirect are the runner's.
+
+## 0.600.0 (2026-12-19, Stage 600; the inbox's sign-off lands)
+
+- `docs/TDD_600_INBOX_SIGN_OFF_LANDS.md` (fix forward of Stage 599). No behaviour of the lab changes, and no record does.
+  - **`make land` takes the inbox's sign-off.** It took only "signed off by the user", so it refused every stage the
+    inbox signed (stage-593 first).
+  - The inbox's sign-off is checked against the inbox's own record: the request it names must be signed for that
+    stage and branch.
+
+## 0.599.0 (2026-12-19, Stage 599; the inbox)
+
+- `docs/TDD_599_INBOX.md` (T-DEV; the user's request, 2026-12-19). No behaviour of the lab changes, and no record does.
+  - **A stage's sign-off is asked of the inbox, not of the user in each session.** `make ask SUMMARY='...'` puts the
+    request in one inbox with what the stage changed; `make ask-wait` waits for the verdict. An inbox session signs
+    it off on the user's behalf, rejects it where the user plainly would, or brings it to the user.
+  - The user's verdicts and overrulings are kept, for the inbox to learn what the user cares about.
+  - The user answered about two thirds of some 160 messages in five days with "status?", "signed off" or "proceed".
+
+## 0.597.1 (2026-12-19, Stage 594; main's carry record after Stage 557)
+
+- `docs/TDD_594_CARRY_RECORD_AFTER_557.md` (GAME_SPEC §12.3, §18 O50). Nothing in the game changes.
+  - **Main's carry record made again** (the user's approval): since Stage 557 a vessel taken up comes nearer over 0.15 s,
+    and the pass does not carry a picture that changes size, so the close carry's worst frame is 11.8 % torn where 9.4 was
+    recorded, and a set-down's mean 5.3 % where 4.8. It failed ctest `carry_record` on main, and every train with it.
+
+## 0.597.0 (2026-12-19, Stage 597; land first, approve after)
+
+- `docs/TDD_597_LAND_FIRST.md` (T-DEV; the user's decision, 2026-12-19). No behaviour of the lab changes, and no record
+  does.
+  - **A reading that moved beyond its instrument's resolution no longer stops a stage.** Its record is made, and what
+    moved is listed for the user, who looks at it when back: `make approvals` (every make says how many lists wait). A
+    reading the user does not take becomes a fix-forward stage.
+  - The train, the pre-land, `make remake`, `make verify-record`, `make records` and `make sessions` do so.
+    `APPROVED=0` (or `APPROVE_LATER=0`): refused, as before. Smooth's, carry's and the estimators' records wait for
+    `APPROVED=1` as they did.
+  - Fixed stages waited 5 to 14 hours overnight for an approval of records that main's merges had moved (514, 441,
+    567).
+
+## 0.596.1 (2026-12-19, Stage 592; the smell track written down)
+
+- `docs/TDD_592_SMELL_TRACK.md` (T-SMELL-0; R-SMELL-1 to R-SMELL-6). Documents only: the game is as it was.
+  - **A track for smell** (`docs/roadmap/SMELL.md`, the user's ask of 2026-12-19): what the air smells like, shown
+    around the cursor and over the picture by one core mechanic: the airborne mixture's place in smell space, a trained
+    mapping to a few parameters, an animated look.
+  - **The research comes first:** any compound's smell predicted from its structure, eight candidate looks and four
+    pleasantness marks, six mappings, a cross-validated ranking and a blind gallery for the user's choice. The game's
+    two modes follow that verdict.
+  - **What was surveyed:** how the game holds its gases, what people match to a smell, what a picture's encoder can
+    tell, the models and their data's terms.
+
+## 0.596.0 (2026-12-19, Stage 596; a train GitHub's network failed is run again)
+
+- `docs/TDD_596_NETWORK_NOT_THE_STAGE.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **A train that GitHub's network failed runs its failed jobs once more**, and its branch stays in the queue. On
+    2026-12-18 one whose checkouts and Godot download failed was read as its stage's failure, and Stage 572 was out of
+    the queue for a day: the download was not counted as a runner's setting up, nor a job other than a shard's, and the
+    jobs cancelled beside them were counted against it.
+  - **Godot's download is tried again** before its job fails.
+
 ## 0.580.0 (2026-12-18, Stage 580; the rays' budget and the level of detail held together)
 
 - `docs/TDD_580_BUDGET_AND_DETAIL.md` (GAME_SPEC §12.2, §12.3, §18 O34 (h), O40 (f); R-GPU-5, T-GPU-5). The picture is drawn as
