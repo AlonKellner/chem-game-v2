@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-19, Stage 596; a train GitHub's network failed is run again)
+## 0.596.0 (2026-12-19, Stage 596; a train GitHub's network failed is run again)
 
 - `docs/TDD_596_NETWORK_NOT_THE_STAGE.md` (T-DEV). No behaviour of the lab changes, and no record does.
   - **A train that GitHub's network failed runs its failed jobs once more**, and its branch stays in the queue. On
