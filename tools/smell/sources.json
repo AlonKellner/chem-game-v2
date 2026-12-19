@@ -1,0 +1,93 @@
+{
+	"format": "smell-sources/1",
+	"about": "Every file the smell pipeline downloads (docs/roadmap/SMELL.md §2.4): where from, under which terms, its SHA-256 as first read. None is committed; tools/smell/smell/cache.py holds each fetch to its hash.",
+	"sources": {
+		"gs_lf": {
+			"what": "OpenPOM's curated merge of The Good Scents Company's and Leffingwell's odour labels: 4,983 molecules, 138 descriptors",
+			"cite": "Lee et al. 2023, Science 381:999; OpenPOM (github.com/BioMachineLearning/openpom)",
+			"terms": "The repository's code is MIT. The labels are Leffingwell's (CC BY-NC 4.0, zenodo.org/record/4085098) and a scrape of thegoodscentscompany.com (no licence stated). Research only: nothing derived from it ships (R-LIC-1).",
+			"ships": false,
+			"files": {
+				"curated_GS_LF_merged_4983.csv": {
+					"url": "https://raw.githubusercontent.com/BioMachineLearning/openpom/main/openpom/data/curated_datasets/curated_GS_LF_merged_4983.csv",
+					"sha256": "0c18b6e9f0f99b772203ba4da30a96b3d60db700349376cbafe23512a9baa704",
+					"bytes": 1647971
+				}
+			}
+		},
+		"keller_2016": {
+			"what": "Keller & Vosshall 2016: 480 molecules at two dilutions rated by 55 people for intensity, pleasantness, familiarity and 19 descriptors",
+			"cite": "Keller A, Vosshall LB. Olfactory perception of chemically diverse molecules. BMC Neurosci 17:55 (2016), doi:10.1186/s12868-016-0287-2",
+			"terms": "The article and its additional files are open access under CC BY 4.0 (to confirm on the article's page before anything derived from it ships).",
+			"ships": null,
+			"files": {
+				"behavior.csv": {
+					"url": "https://raw.githubusercontent.com/pyrfume/pyrfume-data/main/keller_2016/behavior.csv",
+					"sha256": "ab31c17c475c8b471706822f89aaf9e148bebe5f50f33ff03ebc42b32ac94df8",
+					"bytes": 68163172
+				},
+				"molecules.csv": {
+					"url": "https://raw.githubusercontent.com/pyrfume/pyrfume-data/main/keller_2016/molecules.csv",
+					"sha256": "5f862b6ea62dd3ee0a15138605ea2567d06a527263284348a5982844f9bec81f",
+					"bytes": 35670
+				},
+				"stimuli.csv": {
+					"url": "https://raw.githubusercontent.com/pyrfume/pyrfume-data/main/keller_2016/stimuli.csv",
+					"sha256": "49c1a6bfb8c1665a31e13f515add95a95291f29416be1bb0b54d3317efb6665b",
+					"bytes": 59481
+				}
+			}
+		},
+		"dravnieks_1985": {
+			"what": "Dravnieks' Atlas of Odor Character Profiles: odorants rated by a panel on 146 descriptors",
+			"cite": "Dravnieks A. Atlas of Odor Character Profiles. ASTM Data Series DS 61 (1985)",
+			"terms": "An ASTM publication digitised by academics; no licence stated in pyrfume-data's manifest. Research only until its terms are read.",
+			"ships": false,
+			"files": {
+				"behavior_1.csv": {
+					"url": "https://raw.githubusercontent.com/pyrfume/pyrfume-data/main/dravnieks_1985/behavior_1.csv",
+					"sha256": "4598d408bab20a3e43d4ff377a63a377373e79832b02a51c0437b2c73a6a092a",
+					"bytes": 115455
+				},
+				"behavior_2.csv": {
+					"url": "https://raw.githubusercontent.com/pyrfume/pyrfume-data/main/dravnieks_1985/behavior_2.csv",
+					"sha256": "7c0bbc5b2f9587786ba0299b0f0c61ec57891f1e4d7699a773f6182b270af9f7",
+					"bytes": 116540
+				},
+				"molecules.csv": {
+					"url": "https://raw.githubusercontent.com/pyrfume/pyrfume-data/main/dravnieks_1985/molecules.csv",
+					"sha256": "25e70dd347d9b0840cd37dde2b65147aea1546c85c94d5415f0fc1b7552e8aa2",
+					"bytes": 10861
+				},
+				"stimuli.csv": {
+					"url": "https://raw.githubusercontent.com/pyrfume/pyrfume-data/main/dravnieks_1985/stimuli.csv",
+					"sha256": "4d4953e66f7497f4d04c20e231ef283d9af1f7fd1c15f6aff59621f21db87a0d",
+					"bytes": 8367
+				}
+			}
+		},
+		"abraham_2012": {
+			"what": "Abraham et al. 2012: 353 odour detection thresholds in humans, with the equation fitted to them",
+			"cite": "Abraham MH, Sánchez-Moreno R, Cometto-Muñiz JE, Cain WS. An algorithm for 353 odor detection thresholds in humans. Chem Senses 37:207 (2012), doi:10.1093/chemse/bjr094",
+			"terms": "Measured values from a journal's tables (facts); pyrfume-data's manifest states no licence.",
+			"ships": null,
+			"files": {
+				"behavior.csv": {
+					"url": "https://raw.githubusercontent.com/pyrfume/pyrfume-data/main/abraham_2012/behavior.csv",
+					"sha256": "d0d4f8682e0bbad9163f3d908bfd106f91930f8ea464c731413852f60d170e08",
+					"bytes": 28003
+				},
+				"molecules.csv": {
+					"url": "https://raw.githubusercontent.com/pyrfume/pyrfume-data/main/abraham_2012/molecules.csv",
+					"sha256": "75415d71c881f0fe450bab1a79c9f8ffef6f1194649bfb5646dcd478cbf08e6e",
+					"bytes": 15237
+				},
+				"stimuli.csv": {
+					"url": "https://raw.githubusercontent.com/pyrfume/pyrfume-data/main/abraham_2012/stimuli.csv",
+					"sha256": "842ab197ba8f79ae2f7c744866be316b3189bd645d5ff5351e00af1cc1ce1bce",
+					"bytes": 2805
+				}
+			}
+		}
+	}
+}

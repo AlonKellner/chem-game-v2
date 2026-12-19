@@ -482,6 +482,24 @@ times-record: core
 estimates-record: chem-tool
 	@mkdir -p bench/estimates
 	@$(BUILD_CORE)/chem_tool estimate --record bench/estimates/holdout.json $(if $(filter 1,$(APPROVED)),--approved) --data data
+# (Stage 593, docs/roadmap/SMELL.md) the smell pipeline, tools/smell/: an interpreter of its own (uv, Python 3.12) in the
+# cache every worktree shares, outside every gate. smell-env makes it from tools/smell/requirements.txt (COMPILE=1:
+# resolves requirements.in into it again); smell-fetch downloads the ledger's sources (tools/smell/sources.json), each
+# held to its hash (PIN=1: a new file's hash written); smell-check runs the pipeline's own tests. The environment is
+# wheels alone (nothing compiled: a download, so it takes no slot); what computes takes its slots as any run does
+SMELL_CACHE ?= $(HOME)/Library/Caches/chem-game-v2/smell
+SMELL_PY := $(SMELL_CACHE)/venv/bin/python
+SMELL := $(SMELL_PY) -I tools/smell/run.py
+.PHONY: smell-env smell-fetch smell-check
+smell-env:
+	@mkdir -p $(SMELL_CACHE)
+	$(if $(filter 1,$(COMPILE)),uv pip compile -q --python-version 3.12 tools/smell/requirements.in -o tools/smell/requirements.txt)
+	@[ -x $(SMELL_PY) ] || uv venv -q --python 3.12 $(SMELL_CACHE)/venv
+	uv pip install -q --only-binary :all: --python $(SMELL_PY) -r tools/smell/requirements.txt
+smell-fetch:
+	@$(SMELL) fetch $(if $(filter 1,$(PIN)),--pin) $(SOURCES)
+smell-check:
+	$(SLOT) --slots 2 --kind test --name smell-check -- $(SMELL_PY) -I -m pytest -q -p no:cacheprovider tools/smell/tests $(if $(K),-k '$(K)')
 # (Stage 332, GAME_SPEC §13.7 Each reason's share) each experiment's report items measured with its reasons off in
 # every combination, kept in data/shares.json (ID=a,b: those alone; an experiment kept with the same reasons keeps its
 # players). Some hours of CPU for every experiment: on the runners, in shards (the files come back, merged here);
