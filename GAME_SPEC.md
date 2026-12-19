@@ -7147,6 +7147,13 @@ thread's most. The Godot host's most is three quarters of the display's frame (6
 where the budget is 3, 12.5 of a 60 Hz display's), the rest left for the screen to take its lab back before the
 next frame begins.
 
+**A frame that finds the steps still running** (Stage 586, `docs/TDD_586_FRAME_NOT_WAITED.md`). A step is whole, and
+some outlast a frame (isopycnic's: every other frame waited some 10 ms for it). Where a host asks (`cg_ui_set_unwaited`;
+the Godot host, `LAB_UNWAITED=0` off), a frame that finds the last frame's steps still running, while nothing on the
+screen moves by itself (no hand at work, no shake, the view still), waits for none of them: its time is kept for the
+next frame, a quarter second at most, and the picture stands as the lab stood. The next frame is one of both, as a
+host's slower frame would be, so the steps are the same (`D1`), and a journal records the one frame it was.
+
 **A command that runs the lab's time itself** (Stage 527): the pour panel's pour, whose every step is run as it is
 pressed, up to a minute of the lab at once. On a screen whose steps have a thread and a most (a host that draws to a
 display) the stepper runs it, as the one command it is, and the screen goes on drawing: the panel away, the pour as it
