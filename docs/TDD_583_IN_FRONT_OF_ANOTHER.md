@@ -77,8 +77,19 @@ therefore not what will show through the moving vessel at its place. Retracing t
 their estimates were 0.112 off the truth without composition (46 % visibly), 0.144 with it (55 %). The patch is kept
 outside the tree; nothing of it is in the stage.
 
-Carrying the kept beams instead (a carried vessel's rays are the same in its own frame) was judged too deep for a
-stage: a kept record is 67 vectors with absolute landings.
+**Left where it was, where the glass is weak** (the user's question at the look, 2026-12-19: a reset with no bending,
+where the carried vessel bends little). Where the carried body is clear glass alone (no liquid, solid, haze or glow; its
+walls crossed straight, at most 2.5 reference thicknesses) and covered the pixel the frame before too, the pixel was left
+as it was (what shows through the glass is where it was) and only the rest carried. On the GPU, over another body: 5.8 %
+as without it, where it was asked only over another body; 6.0 % (worst 15.7) and all that moves changed 4.8 % to 5.6 %
+where it was asked over the wall too. The bottle carried is full: almost none of it is clear glass, and a filled cylinder
+is a strong lens; what clear glass there is (its shoulder and neck) carries glints, which then lag. Not built (the patch
+is kept outside the tree).
+
+**The kept beams carried** (a carried vessel's rays are the same in its own frame, and colouring from a kept beam costs
+some 60 ns against a retrace's 450). Over the wall it would hold; over another body it cannot: a beam's record holds the
+bodies its later branches met next (`bat`, `nhas`, `nat`: the vessel behind), which are not where they were relative to
+the carried one. So in the overlap the picture is the two vessels' together, and only new rays find it.
 
 ## 4. The retrace budget
 
