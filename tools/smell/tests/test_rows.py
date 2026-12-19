@@ -52,8 +52,11 @@ def test_the_panel_is_in_the_rows_and_its_gases_read_as_the_sources_say():
 def test_a_description_is_cleaned_of_its_notes():
     from smell import inputs, words
 
-    assert inputs.clean("Characteristic odor of rotten eggs [NIOSH]; Offensive odor /Gas/") == "of rotten eggs ; offensive"
-    assert words.phrases("of rotten eggs ; very faintly pungent, sweet and fruity") == ["rotten eggs", "pungent", "sweet", "fruity"]
+    assert inputs.clean("Characteristic odor of rotten eggs [NIOSH]; Offensive odor /Gas/") == "of rotten eggs"
+    # how strong and how pleasant are not the character's: they have channels of their own
+    assert inputs.clean("Very faintly pungent, not unpleasant odor; Sweet") == "pungent; sweet"
+    assert inputs.clean("Disagreeable odor") == ""
+    assert words.phrases("of rotten eggs ; pungent, sweet and fruity") == ["rotten eggs", "pungent", "sweet", "fruity"]
     vocab = words.vocabulary()
     for w in ("fruity", "pungent", "rotten eggs", "ammonia-like", "sweet"):
         assert w in vocab, w

@@ -78,14 +78,28 @@ def teacher() -> np.ndarray:
 
 
 _NOTE = re.compile(r"\[[^\]]*\]|/[^/]*/|\([^)]*\)")
-_FILLER = re.compile(r"\b(?:odou?rs?|smells?|characteristic|distinctive|typical)\b", re.I)
+_FILLER = re.compile(r"\b(?:odou?rs?|smell(?:s|ing)?|characteristic|distinctive|typical|has|having|with)\b", re.I)
+# how strong and how pleasant are channels of their own (SMELL.md §3): the character is what the smell is like
+_STRENGTH = re.compile(
+    r"\b(?:very|extremely|slight(?:ly)?|faint(?:ly)?|mild(?:ly)?|strong(?:ly)?|weak(?:ly)?|powerful|intense(?:ly)?|"
+    r"practically|almost|nearly|essentially|somewhat|rather|quite|highly|moderate(?:ly)?|distinct|detectable|"
+    r"perceptible|noticeable|pronounced)\b", re.I)  # fmt: skip
+_VALENCE = re.compile(
+    r"\b(?:not\s+)?(?:(?:un)?pleasant(?:ly)?|(?:dis)?agreeable|offensive|objectionable|obnoxious|repulsive|repellent)\b",
+    re.I)  # fmt: skip
 
 
 def clean(text: str) -> str:
-    """A hazard statement as its descriptors: notes in brackets and the word "odor" itself taken out."""
-    text = _FILLER.sub(" ", _NOTE.sub(" ", text))
-    text = re.sub(r"\s+", " ", re.sub(r"\s*([;,.])\s*(?=[;,.])", "", text)).strip(" ;,.-")
-    return text.lower()
+    """A hazard statement as what the smell is like: its notes in brackets, the word "odor" itself, and the words
+    for how strong and how pleasant taken out."""
+    text = _VALENCE.sub(" ", _STRENGTH.sub(" ", _FILLER.sub(" ", _NOTE.sub(" ", text))))
+    text = re.sub(r"\s+", " ", text)
+    while True:  # a separator left with nothing after it
+        cut = re.sub(r"\s*[;,.]\s*(?=[;,.])", "", text)
+        if cut == text:
+            break
+        text = cut
+    return text.strip(" ;,.-").lower()
 
 
 def descriptions() -> pd.Series:
@@ -121,7 +135,7 @@ def character() -> np.ndarray:
         out[has] = emb
         return out
 
-    return _kept(f"character_minilm_n{len(molecules())}", make)
+    return _kept(f"character_minilm_v2_n{len(molecules())}", make)
 
 
 def targets() -> dict[str, np.ndarray]:

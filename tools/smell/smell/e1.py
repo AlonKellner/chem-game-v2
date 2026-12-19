@@ -28,7 +28,7 @@ from . import cache, folds, inputs, models
 from .features import Shape
 
 SPLITS = ("grouped", "random", "small")
-VERSION = 2  # of the targets and the models: a kept prediction of another version is not read
+VERSION = 3  # of the targets and the models: a kept prediction of another version is not read
 
 
 def model_table(jobs: int) -> dict:
@@ -70,6 +70,8 @@ def sums() -> list[str]:
     t = inputs.targets()
     for name in ("labels", "flags", "scalars"):
         out.append(f"{name} " + hashlib.sha256(np.nan_to_num(t[name], nan=-9.0).round(4).tobytes()).hexdigest()[:16])
+    described = "\n".join(inputs.descriptions())
+    out.append("descriptions " + hashlib.sha256(described.encode()).hexdigest()[:16])
     for split in SPLITS:
         out.append(f"{split} " + hashlib.sha256(split_of(split, smiles).astype(np.int64).tobytes()).hexdigest()[:16])
     return out

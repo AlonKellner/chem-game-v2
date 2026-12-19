@@ -35,7 +35,7 @@ def phrases(text: str) -> list[str]:
 
 
 def vocabulary(least: int = 3) -> list[str]:
-    path = cache.made("words", f"vocabulary_n{len(inputs.molecules())}_l{least}.json")
+    path = cache.made("words", f"vocabulary_v2_n{len(inputs.molecules())}_l{least}.json")
     if path.exists():
         return json.loads(path.read_text(encoding="utf-8"))
     counts: Counter = Counter()
@@ -48,7 +48,7 @@ def vocabulary(least: int = 3) -> list[str]:
 
 def embedded(least: int = 3) -> np.ndarray:
     """The vocabulary's embeddings (unit length), a row a word."""
-    path = cache.made("words", f"embedded_n{len(inputs.molecules())}_l{least}.npy")
+    path = cache.made("words", f"embedded_v2_n{len(inputs.molecules())}_l{least}.npy")
     if path.exists():
         return np.load(path)
     from sentence_transformers import SentenceTransformer
