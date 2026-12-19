@@ -96,6 +96,25 @@ def run(model: str = "student_trees") -> dict:
             "r_singles": round(float(np.corrcoef(cos[single], rated[single])[0, 1]), 3),
             "r_mixtures": round(float(np.corrcoef(cos[~single], rated[~single])[0, 1]), 3),
         }  # fmt: skip
+    try:  # S1, where OpenPOM's answers are in the cache: its embedding as fitted (these molecules are its own rows),
+        # over the pairs whose every molecule it placed, the predicted spaces beside it on the same pairs
+        from . import s1
+
+        latent = s1.answers()["latent"]
+        placed = ~np.isnan(latent[:, 0])
+        has = {s for s in mols if s in where and placed[where[s]]}
+        keep = [i for i, (a, b, _) in enumerate(ps) if set(a + b) <= has]
+        sub = [ps[i] for i in keep]
+        middle = latent[placed].mean(axis=0)
+        s1_points = {s: latent[where[s]] - middle for s in has}
+        out["s1"] = {"pairs": len(keep), "molecules_placed": len(has), "spaces": {}}
+        beside = {"S1 OpenPOM's embedding, as fitted": s1_points}
+        beside.update({k: v for k, v in spaces.items() if k.endswith("predicted")})
+        for name, points in beside.items():
+            r, lo, hi = _r(_cosines(points, sub), rated[keep])
+            out["s1"]["spaces"][name] = {"r": round(r, 3), "low": round(lo, 3), "high": round(hi, 3)}
+    except FileNotFoundError:
+        pass
     return out
 
 
@@ -109,4 +128,8 @@ def table_of(report: dict) -> str:
             f"  {name:<34} r {s['r']:.3f}  [{s['low']:.3f}, {s['high']:.3f}]   two single molecules "
             f"{s['r_singles']:.3f}, a mixture among them {s['r_mixtures']:.3f}"
         )
+    if "s1" in report:
+        lines.append(f"  over the {report['s1']['pairs']} pairs whose every molecule OpenPOM placed:")
+        for name, s in report["s1"]["spaces"].items():
+            lines.append(f"    {name:<34} r {s['r']:.3f}  [{s['low']:.3f}, {s['high']:.3f}]")
     return "\n".join(lines)

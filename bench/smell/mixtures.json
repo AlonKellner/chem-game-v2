@@ -14,33 +14,54 @@
 			"r_mixtures": -0.105
 		},
 		"S2 words, predicted": {
-			"r": 0.381,
-			"low": 0.279,
+			"r": 0.383,
+			"low": 0.282,
 			"high": 0.473,
-			"r_singles": 0.527,
-			"r_mixtures": 0.365
+			"r_singles": 0.424,
+			"r_mixtures": 0.397
 		},
 		"S3 character, predicted": {
-			"r": 0.343,
-			"low": 0.253,
-			"high": 0.436,
-			"r_singles": 0.329,
-			"r_mixtures": 0.398
+			"r": 0.378,
+			"low": 0.288,
+			"high": 0.47,
+			"r_singles": 0.35,
+			"r_mixtures": 0.437
 		},
 		"S2 words, as the rows say": {
-			"r": 0.338,
-			"low": 0.238,
-			"high": 0.429,
-			"r_singles": 0.348,
+			"r": 0.344,
+			"low": 0.245,
+			"high": 0.435,
+			"r_singles": 0.374,
 			"r_mixtures": 0.378
 		},
 		"S3 character, as the rows say": {
-			"r": 0.321,
-			"low": 0.229,
-			"high": 0.416,
-			"r_singles": 0.293,
-			"r_mixtures": 0.444
+			"r": 0.323,
+			"low": 0.23,
+			"high": 0.417,
+			"r_singles": 0.29,
+			"r_mixtures": 0.434
 		}
 	},
-	"single_pairs": 77
+	"single_pairs": 77,
+	"s1": {
+		"pairs": 305,
+		"molecules_placed": 85,
+		"spaces": {
+			"S1 OpenPOM's embedding, as fitted": {
+				"r": 0.395,
+				"low": 0.302,
+				"high": 0.486
+			},
+			"S2 words, predicted": {
+				"r": 0.382,
+				"low": 0.283,
+				"high": 0.477
+			},
+			"S3 character, predicted": {
+				"r": 0.378,
+				"low": 0.28,
+				"high": 0.471
+			}
+		}
+	}
 }

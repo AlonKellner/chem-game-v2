@@ -43,6 +43,10 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("mixtures", help="Snitz 2013: do mixtures rated alike lie near in each smell space?")
     p.add_argument("--model", default="student_trees")
     p.add_argument("--record", help="write the report to this file (bench/smell/mixtures.json)")
+    p = sub.add_parser("s1", help="OpenPOM's embedding as a smell space: what it places, what the student reads of it")
+    p.add_argument("--take", help="first keep this openpom.npz (a run of make smell-openpom) in the cache")
+    p.add_argument("--jobs", type=int, default=4)
+    p.add_argument("--record", help="write the report to this file (bench/smell/s1.json)")
     sub.add_parser("psycho", help="intensity's growth with concentration, fitted from Keller's two dilutions")
 
     args = ap.parse_args(argv)
@@ -113,6 +117,23 @@ def main(argv: list[str] | None = None) -> int:
 
         report = mixtures.run(args.model)
         print(mixtures.table_of(report))
+        if args.record:
+            with open(args.record, "w", encoding="utf-8") as f:
+                json.dump(report, f, indent="\t")
+                f.write("\n")
+        return 0
+    if args.cmd == "s1":
+        import json
+
+        import torch
+
+        from smell import s1
+
+        torch.set_num_threads(max(1, args.jobs))
+        if args.take:
+            s1.take(args.take)
+        report = s1.run(args.jobs)
+        print(s1.table_of(report))
         if args.record:
             with open(args.record, "w", encoding="utf-8") as f:
                 json.dump(report, f, indent="\t")

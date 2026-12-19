@@ -4,7 +4,7 @@
 		"hydrogen"
 	],
 	"scores": {
-		"labels_auroc": 0.7832792207792207,
+		"labels_auroc": 0.8118506493506494,
 		"labels_scored": 2,
 		"odourless_auroc": 0.8470588235294118,
 		"odourless_n": 41,
@@ -21,16 +21,16 @@
 		"log_odt_hsdb_rmse": 1.3325706720352173,
 		"hedonic_n": 12,
 		"hedonic_auroc": 0.942857142857143,
-		"character_n": 36,
-		"character_cos": 0.4491039514541626,
-		"character_top10": 0.4444444444444444
+		"character_n": 35,
+		"character_cos": 0.4332108497619629,
+		"character_top10": 0.42857142857142855
 	},
 	"members": [
 		{
 			"group": "game",
 			"name": "carbon dioxide",
 			"smiles": "O=C=O",
-			"said": "faintly pungent",
+			"said": "pungent",
 			"odourless": [
 				0.5,
 				0.185
@@ -93,9 +93,9 @@
 			],
 			"words": [
 				"ammonia-like",
-				"chlorine-like",
-				"amine-like",
-				"chloroform-like"
+				"ammonia",
+				"solvent",
+				"ammoniacal"
 			]
 		},
 		{
@@ -129,9 +129,9 @@
 			],
 			"words": [
 				"ethereal",
-				"ether-like",
-				"unpleasant",
-				"not unpleasant"
+				"ether",
+				"amine",
+				"ether-like"
 			]
 		},
 		{
@@ -164,17 +164,17 @@
 				-0.334
 			],
 			"words": [
-				"has faint",
-				"faint",
-				"mild",
-				"not unpleasant"
+				"sweet",
+				"sweetish",
+				"sharp penetrating",
+				"sharp"
 			]
 		},
 		{
 			"group": "game",
 			"name": "ammonia",
 			"smiles": "N",
-			"said": "sharp, cloying, repellent; pungent, suffocating ; sharp, intensely irritating ; very pungent",
+			"said": "sharp, cloying; pungent, suffocating ; sharp, irritating ; pungent",
 			"odourless": [
 				0.0,
 				0.398
@@ -201,16 +201,16 @@
 			],
 			"words": [
 				"sharp penetrating",
-				"amine-like",
 				"sharp",
-				"chlorine-like"
+				"penetrating",
+				"solvent"
 			]
 		},
 		{
 			"group": "game",
 			"name": "ethanol",
 			"smiles": "CCO",
-			"said": "alcoholic, ethereal, medicinal, sweet; pleasant; fragrant ; alcohol ; weak, ethereal, vinous",
+			"said": "alcoholic, ethereal, medicinal, sweet; fragrant ; alcohol, ethereal, vinous",
 			"odourless": [
 				0.0,
 				0.02
@@ -236,10 +236,10 @@
 				0.783
 			],
 			"words": [
-				"ammonia-like",
 				"ether-like",
+				"ammonia-like",
 				"gasoline-like",
-				"rum-like"
+				"ethereal"
 			]
 		},
 		{
@@ -273,16 +273,16 @@
 			],
 			"words": [
 				"pungent",
-				"unpleasant",
-				"not unpleasant",
-				"mild"
+				"sweet pungent",
+				"aromatic",
+				"benzene-like"
 			]
 		},
 		{
 			"group": "game",
 			"name": "cyclohexane",
 			"smiles": "C1CCCCC1",
-			"said": "sweet; solvent ; pungent when impure; pungent petroleum-like ; mild sweet ; chloroform-like",
+			"said": "sweet; solvent ; pungent when impure; pungent petroleum-like ; sweet ; chloroform-like",
 			"odourless": [
 				0.0,
 				0.005
@@ -308,10 +308,10 @@
 				0.384
 			],
 			"words": [
-				"benzene-like",
+				"sweet",
 				"aromatic",
-				"chloroform-like",
-				"camphor-like"
+				"benzene-like",
+				"benzene"
 			]
 		},
 		{
@@ -344,10 +344,10 @@
 				-0.085
 			],
 			"words": [
-				"slight",
-				"not unpleasant",
-				"mild",
-				"unpleasant"
+				"sweet",
+				"clean",
+				"burnt",
+				"suffocating"
 			]
 		},
 		{
@@ -416,17 +416,17 @@
 				-0.379
 			],
 			"words": [
-				"slight",
-				"has slight",
-				"irritating",
-				"sharp"
+				"pungent",
+				"ammonia-like",
+				"ammonia",
+				"ether-like"
 			]
 		},
 		{
 			"group": "game",
 			"name": "methane",
 			"smiles": "C",
-			"said": "weak",
+			"said": "",
 			"odourless": [
 				0.5,
 				0.308
@@ -452,17 +452,17 @@
 				1.65
 			],
 			"words": [
-				"ammonia-like",
 				"chlorine-like",
 				"chloroform-like",
-				"amine-like"
+				"ammonia-like",
+				"chloroform"
 			]
 		},
 		{
 			"group": "classic",
 			"name": "hydrogen sulfide",
 			"smiles": "S",
-			"said": "strong of rotten eggs ; offensive",
+			"said": "of rotten eggs",
 			"odourless": [
 				0.0,
 				0.242
@@ -488,10 +488,10 @@
 				-0.785
 			],
 			"words": [
-				"sulfur-like",
+				"sulfur",
 				"sulfur dioxide",
-				"sulfurous",
-				"garlic"
+				"hydrogen sulfide",
+				"sulfur-like"
 			]
 		},
 		{
@@ -525,16 +525,16 @@
 			],
 			"words": [
 				"pungent",
-				"unpleasant",
-				"not unpleasant",
-				"sulfurous"
+				"sweet pungent",
+				"chlorine-like",
+				"chloroform-like"
 			]
 		},
 		{
 			"group": "classic",
 			"name": "sulfur dioxide",
 			"smiles": "O=S=O",
-			"said": "strong suffocating, irritating, pungent",
+			"said": "suffocating, irritating, pungent",
 			"odourless": [
 				0.0,
 				0.25
@@ -560,10 +560,10 @@
 				-1.241
 			],
 			"words": [
-				"unpleasant",
 				"pungent",
 				"sharp penetrating",
-				"not unpleasant"
+				"penetrating",
+				"irritating"
 			]
 		},
 		{
@@ -596,10 +596,10 @@
 				0.246
 			],
 			"words": [
-				"mild",
-				"not unpleasant",
-				"unpleasant",
-				"pleasant"
+				"gasoline",
+				"odorless",
+				"ether",
+				"odorless or"
 			]
 		},
 		{
@@ -634,15 +634,15 @@
 			"words": [
 				"ammonia-like",
 				"ammonia",
-				"chlorine-like",
-				"pungent"
+				"sweet",
+				"ammoniacal"
 			]
 		},
 		{
 			"group": "classic",
 			"name": "ozone",
 			"smiles": "O=[O+][O-]",
-			"said": "in concn less than 2 ppm; pungent ; very pungent",
+			"said": "in concn less than 2 ppm; pungent ; pungent",
 			"odourless": [
 				0.0,
 				0.266
@@ -668,10 +668,10 @@
 				0.222
 			],
 			"words": [
-				"chloroform-like",
+				"caramellic",
 				"chlorine-like",
-				"has faint",
-				"faint"
+				"chloroform-like",
+				"hydrochloric acid"
 			]
 		},
 		{
@@ -707,7 +707,7 @@
 				"sharp penetrating",
 				"sharp",
 				"penetrating",
-				"slight"
+				"chlorine"
 			]
 		},
 		{
@@ -740,10 +740,10 @@
 				1.222
 			],
 			"words": [
-				"not unpleasant",
-				"unpleasant",
-				"mild",
-				"ether-like"
+				"ether-like",
+				"sharp penetrating",
+				"penetrating",
+				"ethereal"
 			]
 		},
 		{
@@ -778,15 +778,15 @@
 			"words": [
 				"sweet",
 				"sweetish",
-				"pleasant",
-				"faint"
+				"quality: sweet",
+				"acrid"
 			]
 		},
 		{
 			"group": "classic",
 			"name": "phosphine",
 			"smiles": "P",
-			"said": "disagreeable, garlic-like ; almost odorless in purest form, but of decaying fish when occurring industrially; foul of decaying fish; fish- or garlic-like",
+			"said": "garlic-like ; odorless in purest form, but of decaying fish when occurring industrially; foul of decaying fish; fish- or garlic-like",
 			"odourless": [
 				0.0,
 				0.063
@@ -812,17 +812,17 @@
 				0.559
 			],
 			"words": [
-				"not unpleasant",
-				"unpleasant",
-				"mild",
-				"pleasant"
+				"ether-like",
+				"solvent",
+				"benzene-like",
+				"pungent"
 			]
 		},
 		{
 			"group": "classic",
 			"name": "carbon disulfide",
 			"smiles": "S=C=S",
-			"said": "purest distillates have sweet, pleasing, and ethereal. usual commercial and reagent grades are foul smelling; when pure, carbon disulfide has sweetish aromatic similar to that of chloroform",
+			"said": "purest distillates have sweet, pleasing, and ethereal. usual commercial and reagent grades are foul ; when pure, carbon disulfide sweetish aromatic similar to that of chloroform",
 			"odourless": [
 				0.0,
 				0.189
@@ -848,17 +848,17 @@
 				-0.895
 			],
 			"words": [
+				"sulfur",
 				"sulfurous",
-				"sulfur-like",
 				"sulfur dioxide",
-				"rotten eggs"
+				"sulfur-like"
 			]
 		},
 		{
 			"group": "classic",
 			"name": "hydrogen peroxide",
 			"smiles": "OO",
-			"said": "slightly sharp ; odorless, or having an resembling that of ozone",
+			"said": "sharp ; odorless, or an resembling that of ozone",
 			"odourless": [
 				0.0,
 				0.565
@@ -886,8 +886,8 @@
 			"words": [
 				"pungent",
 				"ether-like",
-				"ammonia-like",
-				"unpleasant"
+				"solvent",
+				"sweet pungent"
 			]
 		},
 		{
@@ -920,10 +920,10 @@
 				0.276
 			],
 			"words": [
-				"powerful",
 				"pungent",
-				"irritating",
-				"unpleasant"
+				"acrid",
+				"clean",
+				"irritating"
 			]
 		},
 		{
@@ -956,17 +956,17 @@
 				0.86
 			],
 			"words": [
-				"ethereal",
-				"ether-like",
-				"acetone-like",
-				"amine-like"
+				"acetic acid",
+				"solvent",
+				"ammonia-like",
+				"acetone-like"
 			]
 		},
 		{
 			"group": "classic",
 			"name": "butyric acid",
 			"smiles": "CCCC(=O)O",
-			"said": "buttery, cheesy, dairy, fruity, sharp, sour; unpleasant, rancid ; penetrating and obnoxious",
+			"said": "buttery, cheesy, dairy, fruity, sharp, sour; rancid ; penetrating and",
 			"odourless": [
 				0.0,
 				0.012
@@ -992,17 +992,17 @@
 				-0.088
 			],
 			"words": [
-				"unpleasant",
-				"pungent",
 				"sulfur-like",
-				"not unpleasant"
+				"sulfurous",
+				"pungent",
+				"sweet pungent"
 			]
 		},
 		{
 			"group": "classic",
 			"name": "ethyl acetate",
 			"smiles": "CCOC(C)=O",
-			"said": "brandy, ethereal, fruity, grape, green, rummy, sharp, sweet, weedy, winey; ether-like reminiscent of pineapple; fragrant ; ether-like, fruity ; fruity with a brandy note",
+			"said": "brandy, ethereal, fruity, grape, green, rummy, sharp, sweet, weedy, winey; ether-like reminiscent of pineapple; fragrant ; ether-like, fruity ; fruity a brandy note",
 			"odourless": [
 				0.0,
 				0.007
@@ -1030,15 +1030,15 @@
 			"words": [
 				"ethereal",
 				"ether-like",
-				"not unpleasant",
-				"pleasant smelling"
+				"ripe",
+				"pear"
 			]
 		},
 		{
 			"group": "classic",
 			"name": "isoamyl acetate",
 			"smiles": "CC(=O)OCCC(C)C",
-			"said": "banana, fruity, pear, ripe, solvent, sweet; pear-like ; fruity, banana, sweet, fragrant, powerful ; at room temperature, the low molecular- weight ester isoamyl acetate. is a liquid with an intense, but pleasant banana-like ; sweet fruity",
+			"said": "banana, fruity, pear, ripe, solvent, sweet; pear-like ; fruity, banana, sweet, fragrant; at room temperature, the low molecular- weight ester isoamyl acetate. is a liquid an , but banana-like ; sweet fruity",
 			"odourless": [
 				0.0,
 				0.0
@@ -1067,14 +1067,14 @@
 				"fruity",
 				"fruit-like",
 				"pear",
-				"fruit skin"
+				"strawberry"
 			]
 		},
 		{
 			"group": "classic",
 			"name": "methyl salicylate",
 			"smiles": "COC(=O)c1ccccc1O",
-			"said": "aromatic, camphoreous, mint, phenolic, sweet, warm; liquid having the of wintergreen",
+			"said": "aromatic, camphoreous, mint, phenolic, sweet, warm; liquid the of wintergreen",
 			"odourless": [
 				0.0,
 				0.0
@@ -1102,8 +1102,8 @@
 			"words": [
 				"floral",
 				"herbal",
-				"grapefruit",
-				"phenolic"
+				"medicinal",
+				"lavender"
 			]
 		},
 		{
@@ -1138,15 +1138,15 @@
 			"words": [
 				"ethereal",
 				"ether-like",
-				"ester-like",
-				"aromatic"
+				"ether",
+				"solvent"
 			]
 		},
 		{
 			"group": "classic",
 			"name": "methanol",
 			"smiles": "CO",
-			"said": "alcoholic; slight alcoholic when pure; repulsive, pungent when crude; pungent",
+			"said": "alcoholic; alcoholic when pure, pungent when crude; pungent",
 			"odourless": [
 				0.0,
 				0.197
@@ -1172,10 +1172,10 @@
 				1.185
 			],
 			"words": [
-				"ethereal",
-				"ether-like",
-				"aldehydic",
-				"alcoholic"
+				"chlorine-like",
+				"hydrochloric acid",
+				"chlorine",
+				"chloroform-like"
 			]
 		},
 		{
@@ -1208,10 +1208,10 @@
 				1.359
 			],
 			"words": [
-				"unpleasant",
-				"not unpleasant",
-				"faint",
-				"has faint"
+				"sharp penetrating",
+				"penetrating",
+				"suffocating",
+				"solvent"
 			]
 		},
 		{
@@ -1244,17 +1244,17 @@
 				-0.567
 			],
 			"words": [
-				"aromatic",
-				"cinnamon",
 				"balsamic",
-				"bitter almonds"
+				"sweet pungent",
+				"bitter almonds",
+				"cinnamon"
 			]
 		},
 		{
 			"group": "classic",
 			"name": "benzene",
 			"smiles": "c1ccccc1",
-			"said": "aromatic ; gasoline-like ; rather pleasant aromatic . threshold = 4.68 ppm",
+			"said": "aromatic ; gasoline-like ; aromatic . threshold = 4.68 ppm",
 			"odourless": [
 				0.0,
 				0.011
@@ -1282,8 +1282,8 @@
 			"words": [
 				"aromatic",
 				"benzene-like",
-				"ether-like",
-				"solvent"
+				"solvent",
+				"benzene"
 			]
 		},
 		{
@@ -1319,7 +1319,7 @@
 				"aromatic",
 				"benzene-like",
 				"benzene",
-				"ester-like"
+				"solvent"
 			]
 		},
 		{
@@ -1352,17 +1352,17 @@
 				-1.18
 			],
 			"words": [
-				"floral",
 				"aromatic",
+				"floral",
 				"benzene-like",
-				"pleasant smelling"
+				"benzene"
 			]
 		},
 		{
 			"group": "classic",
 			"name": "chloroform",
 			"smiles": "ClC(Cl)Cl",
-			"said": "pleasant, etheric, nonirritating; pleasant ; threshold: 205-307 ppm",
+			"said": "etheric, nonirritating; threshold: 205-307 ppm",
 			"odourless": [
 				0.0,
 				0.011
@@ -1389,16 +1389,16 @@
 			],
 			"words": [
 				"pungent",
+				"sweet pungent",
 				"chlorine-like",
-				"chloroform-like",
-				"ammonia-like"
+				"chloroform-like"
 			]
 		},
 		{
 			"group": "classic",
 			"name": "methanethiol",
 			"smiles": "CS",
-			"said": "alliaceous, cabbage, creamy, garlic, oily, savory, sulfurous, vegetable; of rotten cabbage; sulfidy; powerful, unpleasant ; disagreeable like garlic; pungent, decayed cabbage",
+			"said": "alliaceous, cabbage, creamy, garlic, oily, savory, sulfurous, vegetable; of rotten cabbage; sulfidy; like garlic; pungent, decayed cabbage",
 			"odourless": [
 				0.0,
 				0.161
@@ -1425,9 +1425,9 @@
 			],
 			"words": [
 				"sulfur-like",
-				"sulfurous",
-				"ammonia-like",
-				"sulfur dioxide"
+				"acrid",
+				"onion",
+				"sulfur"
 			]
 		},
 		{
@@ -1461,9 +1461,9 @@
 			],
 			"words": [
 				"pungent",
-				"ammonia-like",
-				"unpleasant",
-				"fermented"
+				"sweet pungent",
+				"bitter almonds",
+				"clean"
 			]
 		},
 		{
@@ -1496,10 +1496,10 @@
 				0.953
 			],
 			"words": [
-				"ammonia-like",
-				"amine-like",
-				"ammonia",
-				"fish-like"
+				"fishy",
+				"meaty",
+				"fish-like",
+				"ammonia-like"
 			]
 		}
 	]

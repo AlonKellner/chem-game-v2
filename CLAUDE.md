@@ -48,6 +48,9 @@ work in before changing it.
 - `data/` — source-of-truth data: the tables embedded at build, benches, sessions, tutorials, experiments;
   `bench/sessions/` the sessions' records (digests, and what instruments read); `bench/verify/` each experiment's
   golden record (Stage 204). `simplifications.json` is GAME_SPEC §20 (§20 written from it: `tools/simplifications.py --write`). Every number has an entry in `data/sources.json`.
+- `tools/smell/` — (Stage 593) the smell track's research pipeline (`docs/roadmap/SMELL.md`, T-SMELL): an interpreter of
+  its own (`make smell-env`, `smell-fetch`, `smell-check`, `smell-e1`, `smell-remote`), outside every gate; nothing fetched is
+  committed (`sources.json`: each source's terms and hash); its records in `bench/smell/`. The game reads nothing of it.
 - `.github/` — the gates on GitHub's runners (Stage 191, `docs/WORKFLOW.md` "CI"): `gate.yml` (one build, its ctest
   entries in shards, the Godot suite, one verdict), the Linux determinism probe; since Stage 193 a land waits for CI's full gate (Stage 306: the train's, the one full gate a stage has).
 - `docs/DATA_SOURCES.md` — every physical value with its source and confidence. A value is used only once its row is

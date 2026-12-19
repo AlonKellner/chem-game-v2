@@ -3,7 +3,7 @@
 
     openpom_embed.py SMILES.txt OPENPOM_DIR OUT.npz
 
-Runs in OpenPOM's own interpreter (Python 3.10, torch 2.4, DGL: none of which this pipeline's has), so it imports
+Runs in OpenPOM's own interpreter (Python 3.10, torch 2.2, DGL 2.1: none of which this pipeline's has), so it imports
 nothing of the pipeline. For each molecule: the ten models' mean of the 138 label probabilities and of the 256-wide
 embedding before the last layer (the "principal odour map", S1 of docs/roadmap/SMELL.md §4). A molecule OpenPOM's
 featurizer refuses keeps NaN rows.

@@ -18,7 +18,7 @@
 		"keller_2016": {
 			"what": "Keller & Vosshall 2016: 480 molecules at two dilutions rated by 55 people for intensity, pleasantness, familiarity and 19 descriptors",
 			"cite": "Keller A, Vosshall LB. Olfactory perception of chemically diverse molecules. BMC Neurosci 17:55 (2016), doi:10.1186/s12868-016-0287-2",
-			"terms": "The article and its additional files are open access under CC BY 4.0 (to confirm on the article's page before anything derived from it ships).",
+			"terms": "The article is CC BY 4.0 and its data are under the Creative Commons Public Domain Dedication waiver (\"applies to the data made available in this article, unless otherwise stated\"; read at link.springer.com/article/10.1186/s12868-016-0287-2, 2026-12-19). Read here as pyrfume-data's processed files.",
 			"ships": null,
 			"files": {
 				"behavior.csv": {
@@ -218,6 +218,13 @@
 					"bytes": 231508
 				}
 			}
+		},
+		"openpom": {
+			"what": "OpenPOM's published ensemble (ten message-passing networks fitted on GS-LF) asked about every molecule of the rows on a GitHub runner: the mean of its 138 label probabilities and of its 256-wide embedding (make smell-openpom; smell/s1.py)",
+			"cite": "github.com/BioMachineLearning/openpom at commit 5434c4b7badebca8e7d180aa34d2f787402121ee (an open copy of Lee et al. 2023, Science 381:999); run with torch 2.2.1, DGL 2.1.0, deepchem 2.8.1.dev20260821122258",
+			"terms": "The code is MIT. The weights were fitted on GS-LF (Leffingwell CC BY-NC, a scrape of GoodScents): what they give is research only.",
+			"ships": false,
+			"files": {}
 		}
 	}
 }

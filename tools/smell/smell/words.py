@@ -15,7 +15,8 @@ import numpy as np
 
 from . import cache, inputs
 
-_SPLIT = re.compile(r"[;,]| and | or | with ")
+_SPLIT = re.compile(r"[;,:.]| and | or | with | but | when ")
+_NOT_A_SMELL = re.compile(r"odou?rless|threshold|hedonic|ppm|concn|\d")
 _LEAD = re.compile(r"^(?:slight(?:ly)?|faint(?:ly)?|mild(?:ly)?|strong(?:ly)?|weak(?:ly)?|very|a|an|the|of|like|somewhat|"
                    r"rather|intense(?:ly)?|extremely|practically|almost|nearly|essentially)\s+")  # fmt: skip
 
@@ -29,13 +30,13 @@ def phrases(text: str) -> list[str]:
             if cut == part:
                 break
             part = cut
-        if 2 < len(part) <= 30:
+        if 2 < len(part) <= 30 and not _NOT_A_SMELL.search(part):
             out.append(part)
     return out
 
 
 def vocabulary(least: int = 3) -> list[str]:
-    path = cache.made("words", f"vocabulary_v2_n{len(inputs.molecules())}_l{least}.json")
+    path = cache.made("words", f"vocabulary_v5_n{len(inputs.molecules())}_l{least}.json")
     if path.exists():
         return json.loads(path.read_text(encoding="utf-8"))
     counts: Counter = Counter()
@@ -48,7 +49,7 @@ def vocabulary(least: int = 3) -> list[str]:
 
 def embedded(least: int = 3) -> np.ndarray:
     """The vocabulary's embeddings (unit length), a row a word."""
-    path = cache.made("words", f"embedded_v2_n{len(inputs.molecules())}_l{least}.npy")
+    path = cache.made("words", f"embedded_v5_n{len(inputs.molecules())}_l{least}.npy")
     if path.exists():
         return np.load(path)
     from sentence_transformers import SentenceTransformer
