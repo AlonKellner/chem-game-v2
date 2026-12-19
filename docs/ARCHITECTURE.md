@@ -1228,6 +1228,9 @@ paragraph: a line break inside one reads as a space.
   failed on its runners alone); `tools/train.py`'s `infra_failed`, `rerun_wait` and `RERUNS` (its failed jobs once more
   on the same run, waited for, settled on); `tools/ci/apt_install.sh`'s `APT_DEBS` and setup-linux's cache of the
   packages' files; `tools/impact.py`'s `FETCH_RUNS` (the newest run that holds a map).
+- (Stage 597, `docs/TDD_597_LAND_FIRST.md`) `tools/approvals.py`: the readings recorded beyond their resolution,
+  listed for the user (`make approvals`, the banner); `tools/land.py`'s `later` and `sessions_later`,
+  `tools/records_fan.py`'s `recorded` (`--later`): a record made with `--approved` and listed, the stage going on.
 - (Stage 596, `docs/TDD_596_NETWORK_NOT_THE_STAGE.md`) `SETUP_STEPS` holds the Godot job's download (`Godot`), and
   `run_failures`' `ready`: any job that failed making its runner ready, a cancelled job counted against nothing.
 - (Stage 417, `docs/TDD_417_REMOTE_CHECK_IS_THE_GATE.md`) `tools/remote.py`'s `unfiltered`, `stage_state` and

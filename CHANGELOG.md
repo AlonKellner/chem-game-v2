@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## 0.597.0 (2026-12-19, Stage 597; land first, approve after)
+
+- `docs/TDD_597_LAND_FIRST.md` (T-DEV; the user's decision, 2026-12-19). No behaviour of the lab changes, and no record
+  does.
+  - **A reading that moved beyond its instrument's resolution no longer stops a stage.** Its record is made, and what
+    moved is listed for the user, who looks at it when back: `make approvals` (every make says how many lists wait). A
+    reading the user does not take becomes a fix-forward stage.
+  - The train, the pre-land, `make remake`, `make verify-record`, `make records` and `make sessions` do so.
+    `APPROVED=0` (or `APPROVE_LATER=0`): refused, as before. Smooth's, carry's and the estimators' records wait for
+    `APPROVED=1` as they did.
+  - Fixed stages waited 5 to 14 hours overnight for an approval of records that main's merges had moved (514, 441,
+    567).
+
 ## 0.596.1 (2026-12-19, Stage 592; the smell track written down)
 
 - `docs/TDD_592_SMELL_TRACK.md` (T-SMELL-0; R-SMELL-1 to R-SMELL-6). Documents only: the game is as it was.
