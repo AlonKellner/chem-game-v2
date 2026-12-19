@@ -567,6 +567,9 @@ auto Ui::Impl::compose() -> void {
 				heat.released_w = v.released_w;
 				heat.plume_w = std::max(v.plume_w, 0.0);
 			}
+			if (const flame::Bunsen *make = v.spirit || v.make.empty() ? nullptr : flame::gas_burner(v.make)) {
+				heat.bore_m = make->bore; // (Stage 595) its plume from its own mouth: a Meker's its head
+			}
 			heat.vessel_radius_m = gap > 0.0 ? over_m : 0.0;
 			bodies[mantle].shimmer = shimmer::of(held.field, look, view.room_celsius + 273.15, heat).slots();
 		}

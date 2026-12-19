@@ -144,19 +144,19 @@ const Data &data() {
 			// strikes back where its holes are narrower than its gas's quenching distance (a square hole quenches more than a
 			// slit as wide)
 			if (j.contains("meker") && j.at("field").contains("meker")) {
-				const nlohmann::json &m = j.at("meker"), &own = j.at("field").at("meker");
+				const nlohmann::json &head = j.at("meker"), &hole = j.at("field").at("meker");
 				Bunsen &k = o.meker;
 				k = o.bunsen;
 				k.kind = "meker";
-				k.fuel = own.at("fuel").get<std::string>();
+				k.fuel = hole.at("fuel").get<std::string>();
 				const nlohmann::json &fuel = j.at("field").at("fuels").at(k.fuel);
-				k.gas_ml_min = m.at("gas_ml_min").get<double>();
-				k.least = own.at("least").get<double>();
-				k.primary_air = own.at("primary_air").get<double>();
-				k.bore = own.at("grid").at("head_mm").get<double>() * 1e-3;
+				k.gas_ml_min = head.at("gas_ml_min").get<double>();
+				k.least = hole.at("least").get<double>();
+				k.primary_air = hole.at("primary_air").get<double>();
+				k.bore = hole.at("grid").at("head_mm").get<double>() * 1e-3;
 				k.air_per_mol = fuel.at("air_mol_per_mol").get<double>();
 				k.adiabatic_k = fuel.at("adiabatic_k").get<double>();
-				k.back_scale = own.at("bore_mm").get<double>() < m.at("quenching_mm").get<double>() ? 0.0 : 1.0;
+				k.back_scale = hole.at("bore_mm").get<double>() < head.at("quenching_mm").get<double>() ? 0.0 : 1.0;
 			}
 		}
 		if (j.contains("spirit")) { // (Stage 124)
