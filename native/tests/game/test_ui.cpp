@@ -315,7 +315,9 @@ TEST_CASE("ui: everything on the bench that takes space is a body of the optical
 				 R"({"do": "wire", "from": "monitor1", "to": "alarm1"})", R"({"do": "rig", "from": "monitor1", "item": "burner", "control": "valve", "on": 0})" }) {
 		REQUIRE_MESSAGE(p.ui->lab().command(c, why), why);
 	}
-	p.ui->frame(1.0 / 60.0);
+	for (int k = 0; k < 20; ++k) {
+		p.ui->frame(1.0 / 60.0); // (Stage 588: the flame comes to its valve over a quarter of a second)
+	}
 	const lab::OpticsScene &scene = p.ui->optics();
 	REQUIRE(lab::check_O1(scene) == "");
 	int slabs = 0, bars = 0, cones = 0, vessels = 0, prints = 0;

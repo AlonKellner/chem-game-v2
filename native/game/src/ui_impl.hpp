@@ -910,6 +910,15 @@ struct Ui::Impl {
 		bool moving = false; // (Stage 314) whether it has a cycle (any harmonic not none)
 	};
 	std::map<std::string, FlameField> flame_fields;
+	// (Stage 588, GAME_SPEC §12.5 "A flame comes and goes", SM1) a flame as it is drawn: its level (a Bunsen's valve, a
+	// spirit burner's burning) and its light come to the lab's over FLAME_S of the lab's clock, as the gas left in the
+	// barrel burns out or a lit flame spreads over the mouth; the lab's heat is the lab's
+	static constexpr double FLAME_S = 0.25;
+	struct FlameShown {
+		double level = 0.0, on = 0.0;
+		int64_t at = -1; // the lab's tick it was last brought to (none: as the lab has it)
+	};
+	std::map<std::string, FlameShown> flames_shown;
 	struct CloudField { // (Stage 369) each vessel's steam: its cloud at what its mouth sends out (rounded), and its key
 		uint64_t key = 0;
 		cloud::Cloud cloud;
