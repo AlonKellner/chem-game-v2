@@ -1231,6 +1231,8 @@ paragraph: a line break inside one reads as a space.
 - (Stage 597, `docs/TDD_597_LAND_FIRST.md`) `tools/approvals.py`: the readings recorded beyond their resolution,
   listed for the user (`make approvals`, the banner); `tools/land.py`'s `later` and `sessions_later`,
   `tools/records_fan.py`'s `recorded` (`--later`): a record made with `--approved` and listed, the stage going on.
+- (Stage 599, `docs/TDD_599_INBOX.md`) `tools/inbox.py`: sign-off requests (`make ask`, `make ask-wait`), the inbox
+  session's verdicts (`make inbox`, `inbox-decide`, `inbox-filtered`, `inbox-user`), kept with the user's for it to learn.
 - (Stage 596, `docs/TDD_596_NETWORK_NOT_THE_STAGE.md`) `SETUP_STEPS` holds the Godot job's download (`Godot`), and
   `run_failures`' `ready`: any job that failed making its runner ready, a cancelled job counted against nothing.
 - (Stage 417, `docs/TDD_417_REMOTE_CHECK_IS_THE_GATE.md`) `tools/remote.py`'s `unfiltered`, `stage_state` and

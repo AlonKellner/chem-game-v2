@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## 0.599.0 (2026-12-19, Stage 599; the inbox)
+
+- `docs/TDD_599_INBOX.md` (T-DEV; the user's request, 2026-12-19). No behaviour of the lab changes, and no record does.
+  - **A stage's sign-off is asked of the inbox, not of the user in each session.** `make ask SUMMARY='...'` puts the
+    request in one inbox with what the stage changed; `make ask-wait` waits for the verdict. An inbox session signs
+    it off on the user's behalf, rejects it where the user plainly would, or brings it to the user.
+  - The user's verdicts and overrulings are kept, for the inbox to learn what the user cares about.
+  - The user answered about two thirds of some 160 messages in five days with "status?", "signed off" or "proceed".
+
 ## 0.597.1 (2026-12-19, Stage 594; main's carry record after Stage 557)
 
 - `docs/TDD_594_CARRY_RECORD_AFTER_557.md` (GAME_SPEC §12.3, §18 O50). Nothing in the game changes.
