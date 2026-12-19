@@ -139,7 +139,14 @@ inline constexpr int LAY_BASE = STOOD_BASE + STOOD_VECS + MAX_BODIES / 4 + MAX_B
 // that is yet: STOOD_BASE's second vec4's w (0: none).
 inline constexpr int BENT_BASE = LAY_BASE + MAX_BODIES / 4 + MAX_BODIES / 4;
 inline constexpr int SQUARES_BASE = BENT_BASE + 3 * (MAX_BODIES / 4);
-inline constexpr int SIZE_VECS = SQUARES_BASE + GRID_COLS * GRID_ROWS / 2;
+// (Stage 578, GAME_SPEC §12.3 "What moves is shown where it is") Last, the carries: the bodies that bend the view and stand
+// elsewhere than in the scene before, as they were but for where they stand, the view the same. First how many (CARRY_MOST at
+// most); then each's body and how far it went in whole pixels (its place now, rounded, less its place before, rounded: a
+// picture carried many times over is never a pixel from where its body is). Nothing moved since the scene before: the block
+// as it was. Which scene they are from, and where on the screen they reach: OpticsScene's carry_from and carry_box.
+inline constexpr int CARRY_BASE = SQUARES_BASE + GRID_COLS * GRID_ROWS / 2;
+inline constexpr int CARRY_MOST = 16;
+inline constexpr int SIZE_VECS = CARRY_BASE + 1 + CARRY_MOST;
 // within a body; REFRACT: its glass's thickness (cm), its layer (0: the bench's; each one more a gap nearer
 // the eye), its floor's thickness (cm: glass all through, which what it holds rests on), whether it refracts.
 // Its vec4 6 (Stage 45; until Stage 35 where a body's refraction map lay): a vessel's boiling's bubbles, its steam
@@ -359,6 +366,12 @@ struct OpticsScene {
 	// host's passes, read by none of its exposure's meter (optics_leave_out); made anew with each scene composed
 	std::vector<float> covers;
 	uint64_t squares_revision = 0; // (Stage 550) moves when what any square says of itself does (optics_squares)
+	// (Stage 578, GAME_SPEC §12.3 "What moves is shown where it is") the table's carries (CARRY_BASE): how many, the revision
+	// of the scene they are from (frames whose last scene that was carry, once), and the part of the screen they reach
+	// (left, top, right, bottom: the carried bodies as they are and as they were, two pixels about them)
+	int carry_count = 0;
+	uint64_t carry_from = 0;
+	float carry_box[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 	// each body's glassware, if it is made as one (GAME_SPEC §12.3, Stage 24): its whole shape, which the truth
 	// traces (null: a cylinder, a prism, a ball, a thing of the lab)
 	std::vector<const glass::Vessel *> vessels;
@@ -1108,6 +1121,18 @@ public:
 	// (Stage 553) Whether a pixel goes on as it was where only what lies in the vessels it looks through moved, and off the rows
 	// its rays pass (O48): 1 as the GPU's lean pass; 0 not; 2 its self-test, the rows not asked.
 	void lay(int how) { lay_ = how; }
+	// (Stage 578) Whether a pixel no body covers takes the wall's key and asks nothing, as the GPU's screen pass leaves it:
+	// a body that comes over it then starts its history at once. Without, it keeps the state it had when something last
+	// covered it, and a body come back over it may go on from that (these frames' own way, which every digest holds).
+	void bare(bool on) { bare_ = on; }
+	// (Stage 578, GAME_SPEC §12.3 "What moves is shown where it is", O50) Whether a body that bends the view and moved
+	// straight since the scene these frames stepped last carries its pixels' picture with it, as the GPU's carry pass: each
+	// pixel it bends now starts from what the pixel it came from showed (its estimate and history, no beam of its own yet,
+	// traced again on its tile's turn as before), and one it bent before, which another body bends now, starts again at
+	// once. Without, such a pixel shows what was at its place until its turn (these frames' own way, which every digest holds).
+	void carry(bool on) { carry_ = on; }
+	int64_t carried() const { return carried_; } // the pixels carried so, the last frame
+	int64_t left() const { return left_; } // and those a carried body left, started again
 	int64_t laid() const { return laid_; } // the pixels that went on so, the last frame
 	int64_t rested() const { return rested_; } // the pixels the last frame did not look at
 	int64_t changed() const { return static_cast<int64_t>(changed_); } // the pixels that had changed so, the last frame
@@ -1152,6 +1177,10 @@ private:
 	bool rest_ = false, rest_blind_ = false; // (Stage 550)
 	int64_t rested_ = 0;
 	int lay_ = 1; // (Stage 553)
+	bool bare_ = false; // (Stage 578)
+	bool carry_ = false;
+	uint64_t seen_revision_ = 0;
+	int64_t carried_ = 0, left_ = 0;
 	int64_t laid_ = 0;
 	double changed_ = 0.0;
 	int64_t changed_kept_ = 0;

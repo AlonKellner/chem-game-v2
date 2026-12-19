@@ -2366,6 +2366,9 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	f.rest = rest_;
 	f.rest_blind = rest_blind_;
 	f.lay = lay_;
+	f.bare = bare_ || carry_; // (what is carried is a body's: a pixel of the wall holds nothing of one)
+	f.carry = carry_;
+	f.carry_from = seen_revision_;
 	f.kept = static_cast<double>(changed_kept_);
 	f.moved_kept = static_cast<double>(moved_kept_);
 	f.asked = asked_;
@@ -2378,6 +2381,9 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	if (!core_->frame(scene, f, restarted_)) {
 		return;
 	}
+	seen_revision_ = scene.revision;
+	carried_ = f.carried;
+	left_ = f.left;
 	asked_ = f.asked;
 	ray_asked_ = f.ray_asked;
 	beams_traced_ = f.beams_traced;
