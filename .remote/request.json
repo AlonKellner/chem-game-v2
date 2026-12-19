@@ -1,0 +1,40 @@
+{
+ "branch": "stage-588",
+ "build": [
+  "chem_tool"
+ ],
+ "command": "timeout 5400 $(find . -name chem_tool -type f -perm -u+x | head -n 1) smooth {item} --shots $OUT/shots --pictures 40 > $OUT/walk.txt 2>&1 || echo \"{item}: exit $?\"",
+ "items": [
+  "alum",
+  "antacid",
+  "copper_cycle",
+  "crystal_violet",
+  "demo",
+  "freezing_ideal",
+  "freezing_point",
+  "galvanic_cell",
+  "heating_curve",
+  "iodine_clock",
+  "mixtures",
+  "partial_molar_volume",
+  "precipitate",
+  "quota",
+  "rates",
+  "redox_titration",
+  "settle_or_spin",
+  "solubility",
+  "solution_heat",
+  "specific_heat",
+  "vacuum",
+  "yield"
+ ],
+ "kind": "cmd",
+ "made": 1797707461,
+ "os_split": {
+  "linux": null
+ },
+ "shards": 8,
+ "version": 1,
+ "what": "timeout 5400 $(find . -name chem_tool -type f -perm -u+x | head -n 1) smooth {item} --shots $OUT/shots --pictures 40 > $",
+ "worktree": "stage-588"
+}
