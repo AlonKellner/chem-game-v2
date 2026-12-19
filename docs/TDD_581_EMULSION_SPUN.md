@@ -12,7 +12,7 @@ was written.
 | 581.1 | What exists: the drops' laws read the column's field | Done (§1) |
 | 581.2 | `emulsion`'s second part, strict, by hand, free, by keys | Done (§2) |
 | 581.3 | Found on the way: the S key on a second vessel | Done (§3) |
-| 581.4 | Records (`emulsion`'s moves: the user's approval), its changes at once, docs, the user's look | |
+| 581.4 | Records (`emulsion`'s moves: the user's approval), its changes at once, docs, the user's look | Done (signed off 2026-12-19) |
 
 ## 1. The field was already there
 
