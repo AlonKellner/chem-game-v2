@@ -2,14 +2,17 @@
 // thread and returns; whoever next looks at the screen or its lab finds them run. The same steps (D1), the same
 // screen.
 #include "lab/lab.hpp"
+#include "lab/optics_scene.hpp"
 #include "lab/ui.hpp"
 
 #include "../support/pupil.hpp"
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <cmath>
 #include <memory>
 #include <string>
 #include <thread>
@@ -378,6 +381,55 @@ TEST_CASE("threaded: the pour panel's pour runs beside the frames: the panel awa
 	CHECK(beside->selection() == plain->selection());
 	CHECK(beside->draw().text == plain->draw().text);
 	CHECK_FALSE(beside->lab().failed());
+}
+
+TEST_CASE("threaded: the pour panel's vessel goes to the other's mouth, turns there, and goes back to its place, none of it at once (Stage 557)") {
+	std::unique_ptr<lab::Ui> ui = poured_about(true, 6.0);
+	press(*ui, "pause");
+	struct Seen {
+		float x = 0.0f, y = 0.0f, angle = 0.0f;
+	};
+	const auto seen = [&]() {
+		const lab::OpticsScene &scene = ui->optics();
+		const int b = lab::optics_body(scene, "acid");
+		REQUIRE(b >= 0);
+		const float *rect = &scene.table[static_cast<size_t>(lab::optics_layout::HEADER_VECS + b * lab::optics_layout::BODY_VECS + lab::optics_layout::RECT) * 4];
+		return Seen{ rect[0] + 0.5f * rect[2], rect[1] + 0.5f * rect[3], rect[2] };
+	};
+	const Seen home = seen();
+	Hand hand{ *ui, {} };
+	hand.over("acid", "flask");
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(ui->locate("panel:pour", x, y));
+	ui->pointer(x, y, false); // (in hand it goes with the pointer to the panel's button)
+	ui->frame(1.0 / 120.0);
+	const Seen held = seen();
+	hand.click("panel:pour");
+	REQUIRE(ui->command_running());
+	Seen last = seen();
+	CHECK(std::hypot(last.x - held.x, last.y - held.y) < 1.0f); // from the hand
+	float step = 0.0f, widest = 0.0f, wider = 0.0f, way = 0.0f;
+	int running = 0;
+	for (int k = 0, after = 0; after < 40 && k < 200000; ++k) {
+		const bool was = ui->command_running();
+		running += was ? 1 : 0;
+		after += was ? 0 : 1;
+		ui->frame(1.0 / 120.0);
+		const Seen now = seen();
+		step = std::max(step, std::hypot(now.x - last.x, now.y - last.y));
+		way = std::max(way, std::hypot(now.x - home.x, now.y - home.y));
+		wider = std::max(wider, std::fabs(now.angle - last.angle)); // (turned, its rectangle is the wider)
+		widest = std::max(widest, now.angle);
+		last = now;
+	}
+	MESSAGE("seen over " << running << " frames of the pour: " << way << " px from its place at most, " << step << " px in a frame; " << widest << " px wide, upright " << home.angle << ", by " << wider << " in a frame");
+	CHECK(running >= 18); // (its way there alone: 0.15 s)
+	CHECK(step < 0.25f * way);
+	CHECK(widest > 1.1f * home.angle); // it was seen turned
+	CHECK(wider < 0.4f * home.angle);
+	CHECK(last.x == doctest::Approx(home.x));
+	CHECK(last.y == doctest::Approx(home.y));
+	CHECK(last.angle == doctest::Approx(home.angle));
 }
 
 TEST_CASE("threaded: a pour the lab refuses, given beside the frames, leaves the panel open and says why, as one waited for; asked for the lab at once, or closed, a screen waits for the pour's end (Stage 527)") {

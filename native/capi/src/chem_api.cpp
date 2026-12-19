@@ -598,7 +598,7 @@ int32_t cg_ui_frame_detail(cg_ui *ui, double frame_ms, double cpu_ms, double loa
 	ui->load = load; // (Stage 496: the rays' governor's too)
 	const int before = ui->detail.level(), lifts = ui->detail.lifts();
 	const bool lifting = ui->lift_turns.share() < 1.0; // (Stage 521)
-	const int level = ui->detail.frame(frame_ms, cpu_ms, !ui->governor.lowered() || ui->governor.unspent(ui->asked), load, lifting || ui->arriving, !ui->governor.answered() && (!lifting || ui->lift_turns.slowest()));
+	const int level = ui->detail.frame(frame_ms, cpu_ms, !ui->governor.lowered() || ui->governor.unspent(ui->asked), load, lifting || ui->arriving, !ui->governor.answered() && (!lifting || ui->lift_turns.slowest()), ui->ui->working()); // (Stage 580: a person at work)
 	ui->detailed = (before > 0 || level > 0) && !ui->detail.settling(); // (Stage 521: a lift's settling is the rays' governor's)
 	if (ui->detail.lifts() != lifts) {
 		ui->lift_turns.begin(); // (Stage 521: taken up tile by tile, from the next frame)

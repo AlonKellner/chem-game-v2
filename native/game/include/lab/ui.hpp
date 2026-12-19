@@ -480,6 +480,9 @@ public:
 	// a pour by hand on its way there or back, a plunger held. What a resume point does not hold: a screen placed at one
 	// has no hand.
 	bool hand_busy() const;
+	// (Stage 580) whether a person works on the screen now, as the last frame left it: a hand at work (hand_busy's, its
+	// lab's steps not collected first) or the view moving. What the level of the rays' detail is held to (lab::Detail)
+	bool working() const;
 	bool paused() const;
 
 	// The centre of a named thing on the screen, for tests and scripted hosts:
