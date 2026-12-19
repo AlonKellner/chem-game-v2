@@ -17,6 +17,7 @@
 #include <godot_cpp/variant/rid.hpp>
 #include <godot_cpp/variant/string.hpp>
 
+#include <array>
 #include <atomic>
 #include <mutex>
 #include <thread>
@@ -50,6 +51,7 @@ public:
 	// (Stage 517) its pixels' history and fixed estimate, as the GPU holds them (rgba32f, a pixel a vec4): read back, the
 	// frame waiting for them (a picture's check alone, O45)
 	void pixels_held(godot::PackedByteArray &history, godot::PackedByteArray &estimate) const;
+	godot::PackedByteArray shown_pixels() const; // (Stage 578) what the pass shows now: LAB_TEAR
 	bool complete() const;
 	// (Stage 349) whether the passes over a rectangle's pixels are compiled: its corners', its beams' and (Stage 201's,
 	// LAB_LEAN) its lean beams'; `groups`: those compiled with OPTICS_GROUPS. Where a frame's rectangle's are not, run()
@@ -112,6 +114,8 @@ private:
 	godot::RID image(godot::RenderingDevice::DataFormat format);
 	// the resample pass over the screen: 0 the view moving, 1 at rest, 2 the anchor folded into the room at 1x (Stage 330)
 	void dispatch_resample(const float now[4], const float from[4], const float room[4], int mode);
+	void carry(); // (Stage 578) the scene's carries, before a frame's passes
+	std::vector<std::array<int32_t, 4>> seen_parts() const; // (Stage 549) the parts of the screen no open panel hides
 
 	godot::RenderingDevice *rd_ = nullptr;
 	// three passes of one source (GAME_SPEC §12.3): over the whole screen, compiled without the reading by a pixel's
@@ -236,6 +240,9 @@ private:
 	uint64_t uploaded_wall_tiles_ = 0;
 	std::vector<float> wall_joined_;
 	bool have_scene_ = false;
+	bool carry_due_ = false; // (Stage 578) the scene uploaded says carries from the one before it: carried at the next frame
+	float carry_box_[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+	int64_t carries_ = 0; // (how many times a body's carry ran: LAB_PASS_TIMES)
 	int32_t frame_ = 0;
 	int32_t stamp_ = 0; // counts the runs of the passes (a pixel is stepped once in each)
 	float ray_points_ = static_cast<float>(CG_OPTICS_RAY_POINTS); // the rays' budget (LAB_RAY_POINTS: another, for measuring)

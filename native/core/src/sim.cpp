@@ -259,6 +259,34 @@ constexpr double FILM_BESIDE_GAS = 1e-4;
 // (Stage 256) the passes of a solve and a dry solve a step's settling takes at most
 constexpr int DRY_PASSES = 8;
 
+// (Stage 178) The share a reaction in proportion to what it is behind by is behind still of what came steadily over a
+// step: (1 - e^-x) / x, x its rate's share of it over the step
+double lagging(double x) {
+	return x < 1e-4 ? 1.0 - x * (0.5 - x / 6.0) : (1.0 - exp(-x)) / x;
+}
+// (Stage 567) its affinity at the end of its rate's own step under this share of what it is: its rate falls as it goes
+constexpr double NEARS_ITS_BALANCE = 0.9;
+// (Stage 567) and only one its rate's own step would take past its balance (x, what it asks of what it is behind by, one or more).
+// Short of that its rate's own step is taken, as before: a balance something else keeps moving (a mouth carrying off the vapour
+// a salt's crystals give up) is not neared, and the closed form held such a reaction back step after step; the demo's flask of
+// dried crystals ended 0.3 C warm at steps of 600 s
+constexpr double PAST_ITS_BALANCE = 1.0;
+// (Stage 567) The share a reaction is behind by still of what it was behind by as a step began, where it would go `x` of that
+// at the rate it began with, and half way there goes at `half` of that rate. Its rate R (1 - e^-u), u its affinity in RT, falls
+// along the way from alpha to nought: ln(e^u - 1) falls by alpha x / (1 - e^-alpha). Near its balance (half = 1/2, alpha
+// nought) that is e^-x; far from it until its last (a burning: half = 1) 1 - x, and nought at its end
+double still_behind(double x, double half) {
+	const double slack = 1.0 / std::clamp(half, 0.5, 1.0) - 1.0; // e^(-alpha / 2)
+	if (slack < 1e-4) { // (as fast half way there as it began: it goes on until something is used up, none of it left for a slower end)
+		return std::max(1.0 - x, 0.0);
+	}
+	const double alpha = -2.0 * log(slack);
+	if (alpha < 1e-4) {
+		return exp(-x);
+	}
+	return log(1.0 + (exp(alpha) - 1.0) * exp(-alpha * x / (1.0 - exp(-alpha)))) / alpha;
+}
+
 // The largest whole extent in [0, most], in the given direction, after which
 // the affinity has not passed zero and the cell still has a temperature. The
 // affinity keeps its sign at 0 (the caller checked) and falls along the
@@ -726,6 +754,7 @@ void Simulation::react(bool again) {
 		asked_again_.assign(two ? cells * words : 0, 0);
 		took_before_.clear();
 		behind_before_.clear();
+		left_before_.clear();
 		bubbles_next_.assign(cells, 0.0); // (Stage 92) what each cell's gas will stir it by next step, W/kg
 	}
 	bubbling_.resize(cells, 0.0);
@@ -791,7 +820,18 @@ void Simulation::react(bool again) {
 				remained_[c * words + w] = here;
 			}
 		}
-		for (size_t r = next_bit(could.data(), reactions_.size(), 0); r < reactions_.size(); r = next_bit(could.data(), reactions_.size(), r + 1)) {
+		// (Stage 567) asked again, the last first: each then sees what those after it did in the first pass and in this one
+		// (salt in an ice bath sees the water the ice's second melting makes; else it lagged by that, the more the longer the step)
+		std::vector<size_t> turns;
+		if (again) {
+			for (size_t r = next_bit(could.data(), reactions_.size(), 0); r < reactions_.size(); r = next_bit(could.data(), reactions_.size(), r + 1)) {
+				turns.push_back(r);
+			}
+			std::reverse(turns.begin(), turns.end());
+		}
+		size_t turn = 0;
+		const auto following = [&](size_t from) { return again ? (turn < turns.size() ? turns[turn++] : reactions_.size()) : next_bit(could.data(), reactions_.size(), from); };
+		for (size_t r = following(0); r < reactions_.size(); r = following(r + 1)) {
 			const Reaction &reaction = reactions_[r];
 			const Kinetics &kinetics = reaction.kinetics();
 			const bool surface = laws_[r]->surface; // (Stage 574: at a solid's surface, it bears nuclei)
@@ -906,6 +946,36 @@ void Simulation::react(bool again) {
 					}
 				}
 			}
+			// (Stage 567, GAME_SPEC §7) One whose rate, held over the step, would take it a good part of the way to its
+			// balance (a tenth of its affinity gone) goes there as it nears it: with k = wanted / (b0 h), what its law asks of
+			// what it is behind by as the step begins, b0 e^-kh of that is left, and of what the reactions before it put it
+			// behind by over the step (far - b0), the lag's share. What the step's heat adds is taken after it, always. Asked
+			// the whole of its rate and cut at its balance, ice in a salted bath asked three times its way there, was cut and
+			// melted again after the heat; the next step began near its balance, was not cut, and left all its heat for the
+			// one after: the bath went to and fro between two states
+			if (two && !again && corrected && born == 0 && wanted >= 1.0 && a - a == 0.0) {
+				const double share = std::min(std::fabs(ra / a), 1.0); // (b0 of the way there is now: its rate is read as the step began)
+				const double held = std::min(wanted / share, static_cast<double>(most));
+				double then = 0.0;
+				if (!probe.at(forward ? held : -held, then) || (forward ? then : -then) < NEARS_ITS_BALANCE * std::fabs(a)) {
+					const int64_t way = reach(probe, forward, most);
+					if (way > 0 && way < most) {
+						const double behind = share * static_cast<double>(way), x = wanted / behind;
+						// (its rate half way there, of what it is now)
+						double middle = 0.0;
+						const double now_rate = 1.0 - exp(-std::fabs(a) / rt);
+						const double half = probe.at(forward ? 0.5 * static_cast<double>(way) : -0.5 * static_cast<double>(way), middle) && now_rate > 0.0 ? (1.0 - exp(-std::fabs(middle) / rt)) / now_rate : 1.0;
+						// (what it is still behind by once this pass is done)
+						const double left = behind * still_behind(x, half) + (static_cast<double>(way) - behind) * lagging(x);
+						const double goes = static_cast<double>(way) - left;
+						if (x >= PAST_ITS_BALANCE && std::fabs(goes - std::min(wanted, static_cast<double>(way))) > 1e-3 * static_cast<double>(way)) { // (else its rate's own step is its way: it slows at no more than its last)
+							wanted = goes;
+							set_bit(&asked_again_[c * words], r);
+							left_before_[c * reactions_.size() + r] = forward ? left : -left;
+						}
+					}
+				}
+			}
 			if (again) {
 				// (Stage 178) It stood at its balance as the step began, and the step's heat moved its balance away from
 				// it: by `far`, the extent to its affinity's end as the cell now stands. That did not happen at once but
@@ -916,14 +986,18 @@ void Simulation::react(bool again) {
 				// by half of `far` on average). Asked the whole of its rate at the end's imbalance, the bath's melting
 				// led short steps' by half a step's where it had lagged by one.
 				const int64_t far = reach(probe, forward, most);
-				if (far > 0 && wanted > 0.0) {
+				const auto nearing = left_before_.find(c * reactions_.size() + r);
+				if (nearing != left_before_.end() && far > 0 && wanted > 0.0) {
+					// (Stage 567) it has had its step: what came since, the heat's, less its lag; what it left then stays left
+					const double still = (nearing->second > 0.0) == forward ? std::fabs(nearing->second) : 0.0;
+					wanted = std::max((static_cast<double>(far) - still) * (1.0 - lagging(wanted / static_cast<double>(far))), 0.0);
+				} else if (far > 0 && wanted > 0.0) {
 					// (what it was behind by as the step began, the same way: it took nothing then for its rate, not for
 					// want of a way to go. b' = v - k b from b0, v h = far - b0: it takes far - b(h))
 					const auto before = behind_before_.find(c * reactions_.size() + r);
 					const double behind = before != behind_before_.end() && (before->second > 0) == forward ? std::min(std::fabs(static_cast<double>(before->second)), static_cast<double>(far)) : 0.0;
 					const double x = wanted / static_cast<double>(far), came = static_cast<double>(far) - behind;
-					const double decay = exp(-x), lag = x < 1e-4 ? 1.0 - x * (0.5 - x / 6.0) : (1.0 - decay) / x; // (1 - e^-x) / x
-					wanted = static_cast<double>(far) - (came * lag + behind * decay);
+					wanted = static_cast<double>(far) - (came * lagging(x) + behind * exp(-x));
 				} else {
 					wanted = 0.0;
 				}
@@ -938,7 +1012,9 @@ void Simulation::react(bool again) {
 			if (corrected && total != 0.0 && (total > 0.0) != forward) {
 				total = 0.0;
 			}
-			int64_t whole = total > -9.0e18 && total < 9.0e18 ? static_cast<int64_t>(total) : 0; // toward zero
+			// toward zero; (Stage 567) past what a whole holds, the most it holds that way, which the feasible extent then cuts (it was
+			// nought: a first crystal's growth asked 1.5e20 quanta of a tube of cyclohexane, took none, and it never froze)
+			int64_t whole = total != total ? 0 : total >= 9.0e18 ? INT64_C(9000000000000000000) : total <= -9.0e18 ? -INT64_C(9000000000000000000) : static_cast<int64_t>(total);
 			remainder = total - static_cast<double>(whole);
 			// (Stage 125) a nucleus is a count, its own mass far under a quantum: where the solid is absent its first
 			// nuclei bring its first quantum (the world holds no particles of a solid it has none of)
@@ -1006,6 +1082,8 @@ void Simulation::react(bool again) {
 				guide_short_[c] = 1; // (Stage 175: its step was not its rate's)
 			} else if (again) {
 				guide_short_[c] = guide_short_[c] != 0 || size > 0 ? 1 : 0; // (Stage 178: a balance followed, no rate's own step: its cell keeps the share)
+			} else if (left_before_.find(c * reactions_.size() + r) != left_before_.end()) {
+				guide_short_[c] = 1; // (Stage 567: a balance neared, no rate's own step)
 			} else if (corrected && (wanted != 0.0 || born > 0) && !(two && size == 0 && born == 0 && factor < 1e-6)) { // (what is asked again is not this pass's to measure)
 				// (Stage 175) it takes what its rate asks: what the step holds of it, as it begins
 				RateBegan began;

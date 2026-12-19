@@ -181,6 +181,7 @@ private:
 	void paint_side(int64_t run); // (Stage 250) a side-by-side screen's draw signal
 	void show_sides(); // (Stage 250) the side-by-side screens, while shown
 	void optics_frame(); // on the render thread
+	void tear_frame(int step); // (Stage 578) LAB_TEAR: the frame just shown held to its scene's truth, on the render thread
 	void rays_told(const godot::PackedByteArray &bytes); // (Stage 511) there too, some frames after one: what its pixels asked of the rays' budget
 	void side_optics_frame(); // (Stage 255) the side-by-side screens' passes, on the render thread
 	void close_side_passes(); // (Stage 255) on the render thread, once they are no longer shown
@@ -322,6 +323,7 @@ private:
 	Timed *timed_for(const godot::String &mark);
 	godot::String mark_; // of the frame given last
 	godot::String mark_said_ = "?"; // (Stage 272) LAB_PASS_TIMES: the mark its last line named
+	bool tear_fed_ = false; // (Stage 578) LAB_TEAR: a play's frames were given to the measure, its rows not yet printed
 	uint64_t last_usec_ = 0;
 	bool flat_visible_ = true;
 	bool threaded_ = false; // the lab's steps on a thread of their own (Stage 164)
