@@ -31,14 +31,13 @@ gen = $(if $(wildcard $(1)/CMakeCache.txt),,$(if $(NINJA),-G Ninja,))
 # (Stage 118) the merge drivers .gitattributes names, registered in the clone's git config and kept current
 # (tools/setup_git.sh: quiet unless it changes something; docs/WORKFLOW.md, "Merging main")
 _setup_git := $(shell tools/setup_git.sh 1>&2)
-# (Stage 118) main's verification failed: said at every make, until a fix lands (tools/verify_main.py)
-_verify_banner := $(shell python3 -I tools/verify_main.py banner)
-# (Stage 277) this worktree's branch's land outcome, from the train (tools/train.py): said without being asked
-_train_banner := $(shell python3 -I tools/train.py banner)
-# (Stage 597) readings recorded beyond their resolution, the stages gone on: said until the user has looked
-_approvals_banner := $(shell python3 -I tools/approvals.py banner)
-# (Stage 599) this worktree's sign-off request's verdict, from the inbox
-_inbox_banner := $(shell python3 -I tools/inbox.py banner)
+# The banners, without being asked: (Stage 118) main's verification failed, until a fix lands (tools/verify_main.py);
+# (Stage 277) this worktree's branch's land outcome, from the train (tools/train.py); (Stage 597) readings recorded
+# beyond their resolution, until the user has looked (tools/approvals.py); (Stage 599) this worktree's sign-off
+# request's verdict, from the inbox (tools/inbox.py). (Stage 601) Each line said once a worktree, again after an hour
+# (SAID_S) or when it changes, not at every make (tools/said.py; BANNERS=all: every make)
+_banners := $(shell { python3 -I tools/verify_main.py banner; python3 -I tools/train.py banner; \
+	python3 -I tools/approvals.py banner; python3 -I tools/inbox.py banner; } 2>&1 >/dev/null | python3 -I tools/said.py 1>&2)
 
 BUILD_CORE := native/build-core
 BUILD_EXT := native/build
@@ -212,8 +211,9 @@ remote-check:
 	@REMOTE_THOROUGH=$(THOROUGH) python3 -I tools/remote.py check $(remote_os) $(if $(filter 1,$(ASAN)),--asan,) $(if $(filter-out all,$(AREA)),--area $(AREA),) \
 		$(if $(RE),--regex '$(RE)',) $(if $(TC),--tc '$(TC)',) $(if $(LTC),--ltc '$(LTC)',) $(if $(LSF),--lsf '$(LSF)',) \
 		$(if $(SPARSE),--sparse $(SPARSE),)
+# (Stage 601) CMD as written, one word for the runner's shell: $OUT and a redirect are the runner's, not make's or this shell's
 remote:
-	@python3 -I tools/remote.py cmd $(remote_os) $(if $(BUILD),--build $(BUILD),) $(if $(ITEMS),--items '$(ITEMS)',) -- $(CMD)
+	@python3 -I tools/remote.py cmd $(remote_os) $(if $(BUILD),--build $(BUILD),) $(if $(ITEMS),--items '$(ITEMS)',) -- '$(subst ','"'"',$(value CMD))'
 # (Stage 481) the flame fields' rungs this machine's cache lacks (a change to the solver or its data), solved on GitHub's
 # runners, a column a shard, and kept here, so the build solves nothing (WAIT=0: started; tools/flame_fields.py fetch RUN)
 flame-fields: core-config
