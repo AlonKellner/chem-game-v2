@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-19, Stage 601; a slimmer context)
+
+- `docs/TDD_601_SLIMMER_CONTEXT.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **CLAUDE.md cut from 27.5 KB to 9.8 KB.** Its full command catalogue moves, word for word, to `docs/WORKFLOW.md`
+    "Commands", and its per-header map to `docs/ARCHITECTURE.md` "The map". It keeps the rules, the everyday
+    commands and a directory a line. A line that went in CLAUDE.md's map or catalogue goes there now.
+  - **Every make's banners are said once per worktree**, again after an hour or when they change (`tools/said.py`;
+    `BANNERS=all`: every make). This covers main's failure, the approvals waiting and the inbox's verdict.
+  - **`make remote CMD=` passes its command as written**: `$OUT` and a redirect are the runner's.
+
 ## 0.599.0 (2026-12-19, Stage 599; the inbox)
 
 - `docs/TDD_599_INBOX.md` (T-DEV; the user's request, 2026-12-19). No behaviour of the lab changes, and no record does.

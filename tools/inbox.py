@@ -208,8 +208,10 @@ def banner(cwd=None):
     mine = [e for e in requests() if e.get("branch") == branch and e["status"] in ("signed", "rejected", "escalated")
             and e.get("history") and time.time() - e["history"][-1]["at"] < 2 * 86400]
     for e in mine[-1:]:
-        print(f"!! inbox: request {e['id']} (Stage {e.get('stage')}) {e['status']} by {e.get('by')}: {e.get('why')}"
-              + (" (make ask-wait reads it)" if e["status"] != "escalated" else ""), file=sys.stderr)
+        why = e.get("why") or ""
+        why = why if len(why) <= 120 else why[:117].rstrip() + "..."  # (Stage 601: the whole of it, make inbox-show)
+        print(f"!! inbox: request {e['id']} (Stage {e.get('stage')}) {e['status']} by {e.get('by')}: {why} "
+              f"(make inbox-show ID={e['id']})", file=sys.stderr)
     return 0
 
 
