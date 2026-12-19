@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-17, Stage 557; instruments and the panel's pour change gradually)
+## 0.578.2 (2026-12-17, Stage 557; instruments and the panel's pour change gradually)
 
 - `docs/TDD_557_INSTRUMENTS_AND_POURS.md` (R-SMOOTH-1; GAME_SPEC §13.1, §18 SM1). The drawing alone changed.
   - **A balance or a spectrophotometer stays where it stands** as something is put on it or taken off: what is put on it
