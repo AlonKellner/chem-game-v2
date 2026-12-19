@@ -138,16 +138,46 @@ frames a picture; `make smell-cost` for the last column.
 - **The eye's length** of an axis: the summed colour difference (OKLab, the frames blurred four by four) over its
   eight steps; the **largest step over the smallest** says how even the axis is.
 
-AXES_TABLES
+| Look | Apart (SigLIP 2, CLIP) | Each parameter's share of the embedding (SigLIP 2; CLIP) | Most alike | ms a frame |
+|---|---|---|---|---|
+| V0 swatch | 0.065, 0.127 | lightness 0.14; 0.15, green to red 0.22; 0.16, blue to yellow 0.23; 0.20 | blue to yellow and lightness: 0.26 | 0.8 |
+| V1 lines | 0.073, 0.117 | lightness 0.08; 0.10, green to red 0.13; 0.12, blue to yellow 0.11; 0.10, amplitude 0.10; 0.17, sine to zigzag 0.17; 0.09 | amplitude and lightness: 0.18 | 0.9 |
+| V2 wisps | 0.086, 0.146 | lightness 0.09; 0.12, green to red 0.12; 0.11, blue to yellow 0.10; 0.08, turbulence 0.08; 0.06, grain 0.14; 0.09 | grain and turbulence: 0.53 | 2.3 |
+| V3 blob | 0.095, 0.155 | lightness 0.06; 0.05, green to red 0.10; 0.08, blue to yellow 0.09; 0.08, spikiness 0.12; 0.15, lobes 0.18; 0.17 | lobes and spikiness: 0.50 | 0.7 |
+| V4 motes | 0.093, 0.168 | lightness 0.06; 0.07, green to red 0.09; 0.07, blue to yellow 0.08; 0.05, round to shard 0.24; 0.18, small size 0.09; 0.10 | blue to yellow and lightness: 0.13 | 2.1 |
+| V5 flow | 0.108, 0.199 | lightness 0.03; 0.02, green to red 0.05; 0.05, blue to yellow 0.04; 0.04, lightness B 0.04; 0.03, green to red B 0.06; 0.05, blue to yellow B 0.04; 0.04, narrow bands 0.11; 0.14, hard edges 0.09; 0.09 | blue to yellow B and blue to yellow: 0.93 | 1.9 |
+| V6 strokes | 0.082, 0.151 | lightness 0.09; 0.12, green to red 0.11; 0.10, blue to yellow 0.10; 0.08, curved to zigzag 0.15; 0.11, stroke length 0.08; 0.07 | stroke length and curved to zigzag: 0.24 | 7.2 |
+| V7 ripples | 0.085, 0.143 | lightness 0.08; 0.10, green to red 0.10; 0.08, blue to yellow 0.09; 0.07, close rings 0.16; 0.17, irregularity 0.15; 0.13 | irregularity and close rings: 0.17 | 7.4 |
+
+| Look | The eye's largest step over its smallest: the colour's axes | the others | The encoders' (SigLIP 2, CLIP), the worst axis |
+|---|---|---|---|
+| V0 | 1.0, 1.6, 1.3 | none | lightness: 13, 32 |
+| V1 | 1.2, 3.3, 1.6 | amplitude 1.2, sine to zigzag 1.0 | sine to zigzag: 15, 15 |
+| V2 | 1.1, 3.0, 1.5 | turbulence 1.1, grain 2.1 | lightness: 7, 15 |
+| V3 | 1.1, 2.4, 1.6 | spikiness 1.5, lobes 1.1 | lobes: 14, 20 |
+| V4 | 1.2, 3.9, 1.8 | round to shard 3.2, small size 1.1 | round to shard: 13, 10 |
+| V5 | 1.2, 2.6, 2.0, 1.0, 1.9, 1.7 | narrow bands 2.8, hard edges 1.3 | hard edges: 23, 46 |
+| V6 | 1.1, 2.9, 1.5 | curved to zigzag 1.2, stroke length 2.2 | lightness: 12, 15 |
+| V7 | 1.2, 3.6, 1.8 | close rings 1.1, irregularity 1.0 | blue to yellow: 10, 16 |
+
+(Each parameter's every step is in the records. Before the colour was re-made over the gamut, the colour axes'
+largest step was 20 to 140 times their smallest to the eye, and thousands of times to an encoder: steps that changed
+nothing.)
 
 What it says:
 
-- **Every look reaches further than the swatch**, by a third to three quarters: shape adds to what colour tells the
-  encoder, though §4 says not in the direction people's matches run.
-- **A shape parameter is seen as well as a colour axis** on every look of five: none is wasted on the encoder.
+- **Most looks reach further than the swatch**, the flow by a half and more, the blob and the motes by a third to
+  a half; the lines hardly (and on CLIP a little less than the swatch: thin lines leave most of the picture to the
+  ground). Shape adds to what colour tells the encoder, though §4 says not in the direction people's matches run.
+- **A shape parameter is seen about as well as a colour axis** on every look of five (0.06 to 0.24 of the
+  embedding's variance against 0.05 to 0.13): none is wasted on the encoder.
+- **The axes are even to the eye's stand-in within a few times** (at most 3.9, green to red, where the gamut reaches
+  further on one side). To an encoder a step is 4 to 46 times another along the same axis: its distances are not
+  the eye's, one more reason E3 scores nearness on rendered frames by a measure that is not the encoder trained
+  against.
 - **V5's second colour buys little**: its two colours' directions are nearly one to the encoder, which cannot say
   which of the two is which. Eight parameters for the reach of five.
-- **The strokes and the ripples are dear**: over 7 ms a frame at 1920x1080 as written, against 0.6 to 2.3 for the
+- **The strokes and the ripples are dear**: over 7 ms a frame at 1920x1080 as written, against 0.7 to 2.3 for the
   others. An overlay at 120 frames a second has 8.3 ms for everything; they would be drawn at half size or made
   cheaper before the game takes one (T-SMELL-8).
 - **The eye's stand-in is colour difference alone**, which a thin line's change of shape hardly moves; it measures
@@ -165,7 +195,7 @@ What it says:
 
 ## 7. Tests
 
-`make smell-check`: TESTS_COUNT cases, of which `test_looks.py` (the declarations against the sources; each look
+`make smell-check`: 202 cases, of which `test_looks.py` (the declarations against the sources; each look
 valid GLSL ES 3.00; the swatch is the reference's colour; presence is opacity alone; a look reads only its own
 parameters; the phase is smooth; a field meets each side; a mark follows pleasantness alone; no stretch of a colour
 axis is flat; the page holds every look) and `test_e0.py` (every pair names a region and a source; each region is

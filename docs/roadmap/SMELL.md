@@ -247,9 +247,9 @@ Before any training each look is measured: what each parameter moves in the enco
 axis then scaled so that equal steps look equal), which parameters do the same thing, the cost of a pixel.
 
 **As measured (Stage 598,** `docs/TDD_598_SMELL_LOOKS.md` §5, `bench/smell/axes.json`, `cost.json`**):** written as
-`tools/smell/viz/` (`make smell-page` shows all). Every look reaches further in an encoder's space than the swatch,
-and a shape parameter is seen as well as a colour axis; V5's second colour is nearly one with its first to an
-encoder; V6 and V7 cost over 7 ms a frame at 1920x1080, the others 0.6 to 2.3. The colour's two chroma parameters
+`tools/smell/viz/` (`make smell-page` shows all). Most looks reach further in an encoder's space than the swatch (the lines hardly),
+and a shape parameter is seen about as well as a colour axis; V5's second colour is nearly one with its first to an
+encoder; V6 and V7 cost over 7 ms a frame at 1920x1080, the others 0.7 to 2.3. The colour's two chroma parameters
 were re-made as a share of the screen's gamut at each lightness and hue: clipped to it, a quarter of each axis
 changed nothing.
 

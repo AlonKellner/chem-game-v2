@@ -19,7 +19,7 @@
     (the colour asked for was outside the gamut); the parameters now say a share of the chroma the screen shows at
     that lightness and hue.
   - **Each look's parameters are measured** as an encoder and a stand-in for the eye see them, and each look's cost:
-    0.6 to 2.3 ms a frame at 1920x1080, the strokes and the ripples over 7 (`bench/smell/axes.json`, `cost.json`).
+    0.7 to 2.3 ms a frame at 1920x1080, the strokes and the ripples over 7 (`bench/smell/axes.json`, `cost.json`).
 
 ## Unreleased (2026-12-19, Stage 593; a smell from a structure, measured)
 
