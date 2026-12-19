@@ -47,6 +47,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--take", help="first keep this openpom.npz (a run of make smell-openpom) in the cache")
     p.add_argument("--jobs", type=int, default=4)
     p.add_argument("--record", help="write the report to this file (bench/smell/s1.json)")
+    p = sub.add_parser("page", help="the candidate looks on one HTML page, their own GLSL in WebGL 2")
+    p.add_argument("--out", default="build/smell/looks.html")
     sub.add_parser("psycho", help="intensity's growth with concentration, fitted from Keller's two dilutions")
 
     args = ap.parse_args(argv)
@@ -138,6 +140,11 @@ def main(argv: list[str] | None = None) -> int:
             with open(args.record, "w", encoding="utf-8") as f:
                 json.dump(report, f, indent="\t")
                 f.write("\n")
+        return 0
+    if args.cmd == "page":
+        from smell import page
+
+        print(page.write(args.out))
         return 0
     if args.cmd == "psycho":
         from smell import psycho_fit

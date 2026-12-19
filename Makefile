@@ -497,7 +497,7 @@ estimates-record: chem-tool
 SMELL_CACHE ?= $(HOME)/Library/Caches/chem-game-v2/smell
 SMELL_PY := $(SMELL_CACHE)/venv/bin/python
 SMELL := $(SMELL_PY) -I tools/smell/run.py
-.PHONY: smell-env smell-fetch smell-check smell-e1 smell-remote smell-take smell-openpom
+.PHONY: smell-env smell-fetch smell-check smell-e1 smell-remote smell-take smell-openpom smell-page
 smell-env:
 	@mkdir -p $(SMELL_CACHE)
 	$(if $(filter 1,$(COMPILE)),uv pip compile -q --python-version 3.12 tools/smell/requirements.in -o tools/smell/requirements.txt)
@@ -519,6 +519,9 @@ smell-remote:
 # Mac): its label probabilities and its 256-wide embedding come back as openpom.npz
 smell-openpom:
 	@python3 -I tools/remote.py cmd --build none -- bash tools/smell/openpom_remote.sh
+# (Stage 598) the candidate looks on one page, their own GLSL in WebGL 2: build/smell/looks.html (open it in a browser)
+smell-page:
+	@$(SMELL) page --out build/smell/looks.html
 smell-take:
 	@$(SMELL) take $(DIR)
 smell-check:

@@ -8,3 +8,4 @@ rdkit
 torch
 sentence-transformers
 pytest
+moderngl
