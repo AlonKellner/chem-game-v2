@@ -37,6 +37,14 @@
 			"tiles": 6
 		},
 		{
+			"step": 5,
+			"title": "The burette over the flask",
+			"thing": "pipette",
+			"frames": 1,
+			"eye": 34.7,
+			"tiles": 1
+		},
+		{
 			"step": 6,
 			"title": "Log the pH",
 			"thing": "burette",

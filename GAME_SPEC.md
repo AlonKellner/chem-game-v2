@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.578.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.578.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -5562,7 +5562,9 @@ draws the same flame at the same moment:
   under the last floor, the last's. Its box's top is the floor. A smooth change of the gap is a smooth change of the
   flame (R-LIQ-8).
 - **The floor** (`Ui::Impl::flame_gap_m`): the lowest bottom of what stands on the bench over its free flame (a beaker
-  on its gauze, a crucible), the rule `flame_open` already cut its box by; to a 20th of a millimetre. The field is made
+  on its gauze, a crucible), the rule `flame_open` already cut its box by; to a 20th of a millimetre. (Stage 557, the
+  user) Only what is on the flame's own layer: what is in hand, or on its way from the hand, is before the flame, not over
+  it, and does not flatten it (a flame flattens at once where something is put over it). The field is made
   again only where the parameter or the gap moved.
 - No column is under nought: the scheme's undershoot at a sharp edge (soot's, most under a floor) is clamped where the
   grid is written.
@@ -6683,10 +6685,25 @@ input to them, and a session script is a list of them.
   burner stands on the bench throughout. A support stands for as long as what it holds is joined to what is under it: either of the two taken in hand leaves it
   standing, until that is put down elsewhere. On a bench as it is opened they stand whole. (Stage 558) A centrifuge's lid
   is raised and let down the same way, over half a second, its foot on the housing; the lab's is open or shut at once.
+- **An instrument stays on its own squares** as what it holds changes (Stage 557, `SM1`; the user): what is put on its
+  pan or in its well is drawn at its middle (the lab sets it by whole squares, so half a square from it where the two
+  widths differ by an odd number), and the hand holds it by the square of its footprint where it is drawn. Taken off, the
+  instrument stays where it stands where its squares are free (the lab: where what was on it stood, or beside it,
+  otherwise). One moved for another reason goes to its new place over 0.15 s. **A pour from the panel** is seen as one by hand: the
+  vessel goes to the other's mouth over 0.15 s, and only then the pour begins; it turns over 0.15 s as it does, and turns
+  back on its way to its own place. So does one put back while it pours by hand. Drawn alone: the pour's steps are its own.
 - **What is in hand is drawn at the view's scale over the bench and as the panels are over them** (Stage 547, `SM1`):
   from the one to the other over 0.15 s of the screen's clock as the pointer crosses between them, about the pointer.
   What is taken up from a box smaller than it is comes to its full size over the same time, and what is let go is drawn
   on its way from the hand to its place for as long (not one let go into another vessel); it is pressed where it stands.
+  (Stage 557) It is set down from above: over 0.15 s to a little above its place (a glass vessel by half its width),
+  before what stands on the bench, as it was in the hand, and down from there over 0.1 s. It comes to the hand's distance
+  from the eye over 0.15 s as it is taken up, and goes back over as long. What stands on, in or over a vessel goes with it.
+  (Stage 557, the user) Taken up, it rises first on the bench's layer, in its place, by as far as the hand has moved, until
+  it is clear of where it stood: a glass vessel by half its width, a thing standing in a vessel until its foot is over
+  that one's mouth (others at once). Then it is the hand's, and goes to the pointer over 0.15 s. A press that hardly
+  moves lifts it a little and sets it down again on the bench's layer: nothing of the stand under it, or of the liquid it
+  stood in, is in its glass or behind it at once.
 - **Adjacency decides what joins what** (Stage 27), by each vessel's mouth (`data/glassware.json`):
   a balloon or a condenser fits a neck no wider than it seals (a flask's, a bottle's), not a
   beaker's rim; a vessel under an outlet, or under an inverted vessel, catches it if its mouth is
