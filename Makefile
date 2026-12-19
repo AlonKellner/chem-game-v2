@@ -499,7 +499,7 @@ estimates-record: chem-tool
 SMELL_CACHE ?= $(HOME)/Library/Caches/chem-game-v2/smell
 SMELL_PY := $(SMELL_CACHE)/venv/bin/python
 SMELL := $(SMELL_PY) -I tools/smell/run.py
-.PHONY: smell-env smell-fetch smell-check smell-e1 smell-remote smell-take smell-openpom smell-page smell-e0 smell-axes smell-cost smell-tables smell-rank smell-rendered smell-report
+.PHONY: smell-env smell-fetch smell-check smell-e1 smell-remote smell-take smell-openpom smell-page smell-e0 smell-axes smell-cost smell-tables smell-rank smell-rendered smell-report smell-gallery smell-verdict
 smell-env:
 	@mkdir -p $(SMELL_CACHE)
 	$(if $(filter 1,$(COMPILE)),uv pip compile -q --python-version 3.12 tools/smell/requirements.in -o tools/smell/requirements.txt)
@@ -554,6 +554,12 @@ smell-rendered:
 # the leaderboard as a page: build/smell/leaderboard.html
 smell-report:
 	@$(SMELL) report
+# (Stage 603) the blind gallery: the finalists on the lab panel, their names hidden: build/smell/gallery.html; the
+# choices saved there as a file are ranked by make smell-verdict FILE=<it>
+smell-gallery:
+	@HF_HUB_OFFLINE=1 $(SLOT) --slots 2 --kind test --name smell-gallery -- $(SMELL) gallery
+smell-verdict:
+	@$(SMELL) verdict $(FILE)
 smell-take:
 	@$(SMELL) take $(DIR)
 smell-check:

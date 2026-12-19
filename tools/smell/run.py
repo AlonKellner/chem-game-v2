@@ -78,6 +78,11 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("report", help="the leaderboard as a page")
     p.add_argument("--record", default="bench/smell/leaderboard.json")
     p.add_argument("--out", default="build/smell/leaderboard.html")
+    p = sub.add_parser("gallery", help="the blind gallery as a page")
+    p.add_argument("--out", default="build/smell/gallery.html")
+    p = sub.add_parser("verdict", help="the gallery's saved choices, ranked")
+    p.add_argument("file")
+    p.add_argument("--record", help="write what was read to this file (bench/smell/verdict.json)")
     sub.add_parser("psycho", help="intensity's growth with concentration, fitted from Keller's two dilutions")
 
     args = ap.parse_args(argv)
@@ -270,6 +275,23 @@ def main(argv: list[str] | None = None) -> int:
         from smell import report
 
         print(report.write(args.record, args.out))
+        return 0
+    if args.cmd == "gallery":
+        from smell import gallery
+
+        print(gallery.write(args.out))
+        return 0
+    if args.cmd == "verdict":
+        import json
+
+        from smell import verdict
+
+        v = verdict.run(args.file)
+        print(verdict.table_of(v))
+        if args.record:
+            with open(args.record, "w", encoding="utf-8") as f:
+                json.dump(v, f, indent="\t")
+                f.write("\n")
         return 0
     if args.cmd == "psycho":
         from smell import psycho_fit
