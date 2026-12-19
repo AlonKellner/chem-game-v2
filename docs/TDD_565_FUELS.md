@@ -104,6 +104,24 @@ equilibrium boils the liquid to stand at its vapour pressure, and the boiling's 
 - in a room at 0 C butane stands barely over one atmosphere: a small flame; at 30 C 1.3 times its rating;
 - empty, its vapour falls to the room's pressure and its flame goes out (`follow_burners`: less than half its gas burnt).
 
+Measured (`test_cartridge.cpp`, 2026-12-19):
+
+| | its gas | its can | its flame |
+|---|---|---|---|
+| 20 C, its first minute wide open | 59.3 g/h | 19.2 C, 203 kPa | 748 W |
+| half an hour on | 37.5 g/h (63 %) | 8.8 C, 143 kPa | |
+| a room at 0 C | | 103.3 kPa (NIST's 103.4) | 105 W |
+| a room at 30 C | | 284 kPa | 1,000 W |
+| 4 g, ten minutes on | none left | 100.3 kPa | 0 W |
+
+**A fault found in the kernel's builder.** A bench with a cartridge was refused: "a temperature is set in a cell that
+cannot have one". `World::Builder::build` asked whether a cell had a temperature before giving it the energy of the
+temperature set: at no energy a sealed can of liquid butane works out to some 1,300 K, where its liquid (growing as
+water's does past its range) leaves no room. Methanol, propan-2-ol and ethanol passed by chance (2,000 K and more, past
+where the growth stops). Now its energy at the temperature asked comes first, then its state there: a world that was
+built is the same to its bit; only a sealed cell of a liquid whose vapour stands over the room's could have been
+refused.
+
 Its view: `make`, `can_c`, `can_kpa`, `fuel_left_g`, in its readout. Saved: `gas_make` (the can is a cell, saved as
 any). Its picture: a low can and its burner's tube; its flame field the make's own ("cartridge", solved at build). About:
 `kind:cartridge_burner`. The palette offers it.

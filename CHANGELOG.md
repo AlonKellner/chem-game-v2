@@ -10,6 +10,8 @@
     burning; each held to its sources (NIST's vapour pressures and heats, Westbrook and Dryer's rates).
   - **A flame of any fuel**: the flame's shape is solved at build for each make of burner and its fuel, and its limits
     follow its fuel's flame speed (NACA Report 1300).
+  - **A sealed can of liquid butane could not be made**: a sealed cell's temperature was judged before it was given its
+    energy. Now it is judged at the energy it is given.
 
 ## 0.578.0 (2026-12-18, Stage 578; what moves is shown where it is)
 
