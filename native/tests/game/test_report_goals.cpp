@@ -67,6 +67,8 @@ TEST_CASE("report and goals: every quantity the game's tutorials name in a truth
 		std::string why;
 		const auto lab = lab::Lab::open(pupil::read("data/" + e.at("bench").get<std::string>()), why);
 		REQUIRE_MESSAGE(lab != nullptr, e.at("id") << ": " << why);
+		// (Stage 581) the bench a second in, as a person first meets it: two liquids parted, a boundary between them
+		REQUIRE_MESSAGE(lab->command(R"({"do": "wait", "seconds": 1})", why), e.at("id") << ": " << why);
 		const lab::LabView view = lab->view();
 		const auto check = [&](const std::string &item, const std::string &what, const std::string &measure, const std::string &where) {
 			++names;
