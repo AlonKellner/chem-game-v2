@@ -1,5 +1,22 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-19, Stage 590; a colour's change by a lattice of ratios)
+
+- `docs/TDD_590_FIZZ_CLOSE.md` (T-REN-ZOOM-17; R-GPU-5). Fizz seen six times closer, and any liquid whose colour moves at
+  each step of the lab, seen close.
+  - **Where fizz's frame goes at 6x**: every sixteenth frame the flask's 400,000 pixels were coloured again from their
+    kept beams (its copper's blue deepening past what a colour is held to), the lean pass 12 to 33 ms in those frames.
+    Its bubbles are a seventh of a frame; a cache of them by place alone, and a colour held to a looser step, were tried
+    and dropped.
+  - **A colour's change by a lattice of ratios** (GAME_SPEC §12.3; `LAB_RATIO=0` as before). Where only colours changed,
+    strips of whole tiles (two pixels wide, every 16 columns) are coloured from their beams and keep their change, new over
+    old in each colour; a pixel between takes the change of the strips either side in its row a frame later, where the
+    two agree within a hundredth, and each tile is coloured from its beam at one of its changes in 16 (`O51`). The lean
+    pass's work for a step 67 ms to 27 at 6x.
+  - Held on the CPU's frames (`test_ratio.cpp`): a beaker at 2.4x, 70 % of its changes taken by ratios, the estimates
+    within 0.17 on the eye metric of its beams' (0.0002 the mean); O51 and its self-test. The CPU's frames with the
+    lattice off are the same bits (`make pass-ab`); a host's ratio calls build against a source without them.
+
 ## 0.601.0 (2026-12-19, Stage 601; a slimmer context)
 
 - `docs/TDD_601_SLIMMER_CONTEXT.md` (T-DEV). No behaviour of the lab changes, and no record does.
