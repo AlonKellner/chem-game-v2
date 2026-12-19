@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-19, Stage 597; land first, approve after)
+## 0.597.0 (2026-12-19, Stage 597; land first, approve after)
 
 - `docs/TDD_597_LAND_FIRST.md` (T-DEV; the user's decision, 2026-12-19). No behaviour of the lab changes, and no record
   does.
