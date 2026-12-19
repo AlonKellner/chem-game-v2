@@ -82,6 +82,16 @@
   - Long runs go to GitHub's runners (`make smell-remote`), which make the same rows and folds as this machine, bit
     for bit.
 
+## 0.601.0 (2026-12-19, Stage 601; a slimmer context)
+
+- `docs/TDD_601_SLIMMER_CONTEXT.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **CLAUDE.md cut from 27.5 KB to 9.8 KB.** Its full command catalogue moves, word for word, to `docs/WORKFLOW.md`
+    "Commands", and its per-header map to `docs/ARCHITECTURE.md` "The map". It keeps the rules, the everyday
+    commands and a directory a line. A line that went in CLAUDE.md's map or catalogue goes there now.
+  - **Every make's banners are said once per worktree**, again after an hour or when they change (`tools/said.py`;
+    `BANNERS=all`: every make). This covers main's failure, the approvals waiting and the inbox's verdict.
+  - **`make remote CMD=` passes its command as written**: `$OUT` and a redirect are the runner's.
+
 ## 0.600.0 (2026-12-19, Stage 600; the inbox's sign-off lands)
 
 - `docs/TDD_600_INBOX_SIGN_OFF_LANDS.md` (fix forward of Stage 599). No behaviour of the lab changes, and no record does.

@@ -1,9 +1,53 @@
 # Architecture, layer by layer
 
-What each directory holds, stage by stage (Stage 118: moved here from CLAUDE.md, which keeps the map). Read the
+What each directory holds, stage by stage (Stage 118: moved here from CLAUDE.md; Stage 601: the map too). Read the
 section of the layer you work in. A clause a line: a stage adds its own lines (`(Stage N) ...`) where its subject is,
 and a merge of two stages touches different lines (docs/WORKFLOW.md, "Merging main"). The lines of an item are one
 paragraph: a line break inside one reads as a space.
+
+## The map (Stage 601: moved here from CLAUDE.md, verbatim)
+
+Each directory and what its headers hold, in a line or two; a stage changes it only where it adds a directory or a
+header. The clauses stage by stage follow, a section a layer.
+
+- `native/core/include/chem/` — the simulation kernel, namespace `chem` (GAME_SPEC §3–§12): `quantity.hpp` (integer
+  amounts and energy), `species.hpp` (tables, balanced `Reaction`s, half-reactions, ions), `sparse_counts.hpp` (what a cell holds, stored and walked as what is held), `reaction_index.hpp` (reactions looked up by it), `components.hpp` (what a set of reactions conserves, in whole numbers), `sized.hpp` (an array as long as a table's particles or liquids: today's in place, more on the heap), `equilibrium.hpp` (a cell's fast equilibrium as one solve), `world.hpp` (cells, edges,
+  `transfer`, `transform` and `conduct`, pistons, conduits, tubes, circuits, the ledger), `thermo.hpp` (what state
+  implies), `conduit.hpp` and `path.hpp` (flow and a tube's path), `circuit.hpp` (electrodes' materials and their
+  kinetics), `optics.hpp` (spectra), `sim.hpp` (the step and its processes, settling, the closure, a circuit's
+  current), `invariants.hpp` (the checks, GAME_SPEC §18), `math.hpp` (no libm: ctest `core_no_libm`; `chem::portable`, the C library's functions for the lab: ctest `lab_no_libm`), `formula.hpp` and `smiles.hpp` (namespace `chemdata`: formulas, equations, a species' names and its structure as the data spells them; read at build).
+- `native/tables/include/chemdata/` — `chem_tables` (Stage 478): the data's reader, at build and in play (`tables.hpp`: `load_tables`, a `TableSet`: the species table with its media and electrodes, the reactions with their texts; no libm: ctest `tables_no_libm`; `provenance.hpp`: where each value comes from, `data/sources.json` in play; `estimate.hpp`: a value the data lacks, estimated from what a species is made of, each method scored on the data's own rows; none read in play yet; `padded.hpp`: a table many times the size, to measure by).
+- `native/datagen/` — `chem_datagen`: the data's JSON read by `chem_tables` and embedded in the core at build time, an unbalanced reaction
+  refused (ctest `datagen_refuses_*`); generates `chem/builtin_ids.hpp`.
+- `native/game/include/lab/` — the engine-free lab, namespace `lab` (GAME_SPEC §13): `lab.hpp` (`Lab`: a bench
+  driven by JSON commands, reports, a digest, save and load), `schema.hpp` (every format the game reads, declared once:
+  the strict check and its JSON Schema, `chem_tool schema`), `declared.hpp` (the lab's state as declared: every field
+  saved or derived, whether the digest reads it; `chem_tool state`, D6), `reasons.hpp` (a refusal as a reason: an
+  id, its values, its English), `record.hpp` (what a session's record holds of what was measured), `tables.hpp` (the species table and reactions a lab is opened on), `palette.hpp` (the author mode's palette: every kind, glassware size and species' jar as a bench's supplies; `src/ui_author.cpp` the author mode, `src/ui_inspector.cpp` its inspector), `about.hpp` (what each thing the cabinet holds is and how it is used: `data/about.json`, the right button), `unknowns.hpp` (a range's and an alternative's roll for a seed, the next seed), `recorder.hpp` (a tutorial recorded from a person's gestures: its checks proposed, its text drafted; `src/ui_recorder.cpp` on the screen; `src/ui_tutor_panel.cpp` its texts written and "test", its report and results), `quantity_pick.hpp` (a quantity's name picked in steps from a bench: the report's truths and results), `export.hpp` (the notebook, plot, report and spectra as
+  files), `report_doc.hpp` and `procedure.hpp` (the lab report as one document, its writers a format (Word's: `src/report_docx.cpp`), its procedure from the journal, as steps and two runs' edit distance), `zip.hpp` (a zip of stored entries: Word's file), `pack.hpp` (a level pack: a zip of levels, read and made; `src/ui_packs.cpp` the list's packs panel), `trust.hpp` (each experiment's "how far to trust it" page, from `data/simplifications.json`), `shares.hpp` (each reason's share of an experiment's result: its knobs off in every combination, Shapley; `data/shares.json`, `make shares-record` on the runners), `times.hpp` (each experiment's time at a person's pace, `data/times.json`), `ui.hpp` (`Ui`: the screen, every gesture), `a11y.hpp` (the screen's element tree for a screen reader and the keyboard; `src/ui_a11y.cpp` the keys, the focus, what is said), `colour_names.hpp` (a colour's ISCC–NBS name and lightness: `data/colour_names.json`, `tools/colour_names.py`), the
+  optics (`optics_scene.hpp`, `optics_trace.hpp`, `coat.hpp` (a vessel's dew, steam and frost drawn as a texture the pass makes), `native/game/shader/optics_pixel.glsl`: one per-pixel source for
+  the GPU and the CPU), `tutorial.hpp`, `limits.hpp` (a level's rules: what a file keeps from view while it is open), `knobs.hpp` (the physics knobs: `data/knobs.json`, each phenomenon on or off as its ideal limit), `shadow.hpp` (a lab's ideal lab: one input, one clock, D32), `level.hpp` (a level's identity: SHA-256 over its files; what a replay's level is to its viewer), `conditions.hpp`, `signals.hpp`, `control.hpp`, instruments and glassware
+  (`instruments.hpp`, `glassware.hpp`, `spectro.hpp`, `spectrometer.hpp`, `thermal.hpp`, `lamps.hpp`, `flame.hpp`; `flame_field.hpp`, a flame's shape solved at build time by `chem_flamegen` (`flame_solve.hpp`, the solver alone, Stage 481); `shimmer.hpp`, what its hot gas bends; `plume.hpp`, a plume whose heat is kept at every height),
+  what lies in a vessel and what leaves it (`contents.hpp`, `surface.hpp`, `drops.hpp`, `stream.hpp`, `rivulet.hpp`, `walls.hpp`, `bubbles.hpp`), study aids (`notebook.hpp`, `calculator.hpp`,
+  `planner.hpp`), the journal and its replays (`journal.hpp`, `screen_replay.hpp`; `library.hpp`, the replay library's reading of a journal; `compare.hpp`, two runs read by replay and compared; `side_by_side.hpp`, two replays on one transport), `verify.hpp` (an experiment verified by playing it), `colour.hpp`, `mie.hpp` (a sphere's scattering by Mie's series; a powder's colour under a liquid), `view.hpp`, `search.hpp`, `play.hpp`, `governor.hpp` (the frame's ray budget held to its cost), `pass_digest.hpp` (the optical pass's frames as a digest: what a change of the per-pixel source is held to), `smooth.hpp` and `smooth_screen.hpp` (nothing on the bench changes at once, SM1: a play walked frame by frame, a frame that moves the picture by much halved to a tick of the lab's clock; `chem_tool smooth`, `data/smooth.json` the declared exceptions), `tear.hpp` (what moves is shown where it is, O50: each frame of a move held to the truth of its scene, the pixels that show an earlier frame; `chem_tool study carry`, `bench/carry/` the record).
+- `native/capi/` — `chem_api.h`: the game behind a plain C ABI (size-prefixed structs, borrowed views, statuses).
+- `native/hosts/headless/` — `chem_tool`: the game without an engine (`run`, `bench`, `capture`, `study <name>`, `verify`, `trust`, `levels`, `pack`).
+- `native/hosts/godot/` — the Godot host: `ChemLab`, one `Node2D` that forwards input, calls a frame and paints (the
+  optical pass in compute shaders). No game logic.
+- `engines/godot/` — the Godot project (`make native` builds the extension and copies `data/` and the shader in).
+- `data/` — source-of-truth data: the tables embedded at build, benches, sessions, tutorials, experiments;
+  `bench/sessions/` the sessions' records (digests, and what instruments read); `bench/verify/` each experiment's
+  golden record (Stage 204). `simplifications.json` is GAME_SPEC §20 (§20 written from it: `tools/simplifications.py --write`). Every number has an entry in `data/sources.json`.
+- `tools/smell/` — (Stage 593) the smell track's research pipeline (`docs/roadmap/SMELL.md`, T-SMELL): an interpreter of
+  its own (`make smell-env`, `smell-fetch`, `smell-check`, `smell-e1`, `smell-remote`), outside every gate; nothing fetched is
+  committed (`sources.json`: each source's terms and hash); its records in `bench/smell/`. The game reads nothing of it.
+  (Stage 598) `viz/`: the candidate looks' GLSL (`make smell-page`: all on one page; `smell-e0`, `smell-axes`, `smell-cost`).
+  (Stage 602) the mappings ranked (`make smell-tables` on the GPU, `smell-rank`, `smell-rendered`, `smell-report`).
+  (Stage 603) `make smell-gallery` (the blind gallery), `smell-verdict FILE=`, `smell-judge STEP=` (paid: the user's go first).
+- `.github/` — the gates on GitHub's runners (Stage 191, `docs/WORKFLOW.md` "CI"): `gate.yml` (one build, its ctest
+  entries in shards, the Godot suite, one verdict), the Linux determinism probe; since Stage 193 a land waits for CI's full gate (Stage 306: the train's, the one full gate a stage has).
+- `docs/DATA_SOURCES.md` — every physical value with its source and confidence. A value is used only once its row is
+  verified.
 
 ## `native/core/include/chem/`
 
@@ -1233,6 +1277,7 @@ paragraph: a line break inside one reads as a space.
   `tools/records_fan.py`'s `recorded` (`--later`): a record made with `--approved` and listed, the stage going on.
 - (Stage 599, `docs/TDD_599_INBOX.md`) `tools/inbox.py`: sign-off requests (`make ask`, `make ask-wait`), the inbox
   session's verdicts (`make inbox`, `inbox-decide`, `inbox-filtered`, `inbox-user`), kept with the user's for it to learn.
+- (Stage 601, `docs/TDD_601_SLIMMER_CONTEXT.md`) `tools/said.py`: every make's banners said once a worktree (an hour, or till they change; `BANNERS=all`).
 - (Stage 600, `docs/TDD_600_INBOX_SIGN_OFF_LANDS.md`) `tools/land.py`: `signed_off`, the user's sign-off or the inbox's (its request signed for that stage and branch, `inbox.not_signed`).
 - (Stage 596, `docs/TDD_596_NETWORK_NOT_THE_STAGE.md`) `SETUP_STEPS` holds the Godot job's download (`Godot`), and
   `run_failures`' `ready`: any job that failed making its runner ready, a cancelled job counted against nothing.
