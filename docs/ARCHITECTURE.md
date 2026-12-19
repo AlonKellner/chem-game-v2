@@ -1272,6 +1272,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 599, `docs/TDD_599_INBOX.md`) `tools/inbox.py`: sign-off requests (`make ask`, `make ask-wait`), the inbox
   session's verdicts (`make inbox`, `inbox-decide`, `inbox-filtered`, `inbox-user`), kept with the user's for it to learn.
 - (Stage 601, `docs/TDD_601_SLIMMER_CONTEXT.md`) `tools/said.py`: every make's banners said once a worktree (an hour, or till they change; `BANNERS=all`).
+- (Stage 600, `docs/TDD_600_INBOX_SIGN_OFF_LANDS.md`) `tools/land.py`: `signed_off`, the user's sign-off or the inbox's (its request signed for that stage and branch, `inbox.not_signed`).
 - (Stage 596, `docs/TDD_596_NETWORK_NOT_THE_STAGE.md`) `SETUP_STEPS` holds the Godot job's download (`Godot`), and
   `run_failures`' `ready`: any job that failed making its runner ready, a cancelled job counted against nothing.
 - (Stage 417, `docs/TDD_417_REMOTE_CHECK_IS_THE_GATE.md`) `tools/remote.py`'s `unfiltered`, `stage_state` and
