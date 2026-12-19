@@ -9,6 +9,8 @@
   its ten seconds where it took 332, no farther from short steps (its worst sample, step 22's drying, is as it was).
   Every experiment against short steps: 80 of 90 alike, all steps 2.1 % fewer (alum 12 %, ammine 12 %, solubility
   18 %, yield 24 %), the same 34 over a resolution.
+  A reaction still paying back what a long step took too much is no longer said to stop (the demo's crystals were
+  said to grow twice).
 
 ## 0.580.0 (2026-12-18, Stage 580; the rays' budget and the level of detail held together)
 

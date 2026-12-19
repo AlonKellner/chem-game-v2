@@ -7585,7 +7585,9 @@ says. The player may silence any level.
     ten-millionth of a mole a reading, or none.
     - Its start's level and text are the reaction's own, from `data/reactions.json` (`notice`):
       an event for the malachite breaking down, a warning for the crystals losing their water.
-    - Its stop is a detail.
+    - Its stop is a detail, said after two readings of none (Stage 514: a reading a command's end cut short moves
+      next to nothing), and not while it pays back what a long step took too much (Stage 585: its carry below
+      nought, the reading taking nothing however it goes on).
     - Reactions of the equilibrium law (evaporation) are not noticed.
   - **A solid, liquid or dissolved species appearing in an item** (at least a milligram), or used
     up there (under a tenth of one): an event. Not when a hand moved it: an item poured or tipped

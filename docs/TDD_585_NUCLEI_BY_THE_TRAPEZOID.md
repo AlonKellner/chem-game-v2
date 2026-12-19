@@ -10,6 +10,7 @@ experiment at 100x, is held by three windows of short steps, the first its coppe
 | 585.3 | The kernel test: copper oxide nucleating from base, at long and short steps (`test_solution.cpp`) | Done |
 | 585.4 | Every experiment against its record and against short steps (`tools/converge_survey.py`), main 9616dcbbe and the stage | Done |
 | 585.5 | Records: five beyond their resolution, the user's approval | Approved (2026-12-19), re-made |
+| 585.6 | The demo's notices: a reaction paying back what a long step took too much is not said to stop (§5) | Done |
 
 ## 1. What held ammine's step 5
 
@@ -119,7 +120,21 @@ Alum's crucible pH and torricelli's mercury are knife edges the records have met
 last of its film (TDD 404, TDD 419), torricelli's evacuation, where the survey reads the stage 3.6 resolutions nearer
 short steps than main.
 
-## 5. Open
+## 5. The demo's crystals said to grow twice
+
+With the records re-made, the demo's notices (`test_demo_record.cpp`) heard "blue copper sulfate crystals are growing"
+twice: the crystallization was said to stop at 8189 and to grow again the reading after. Its growth through the long
+steps of the demo's last stage alternates, step by step, on main as on the stage (2.5e-5, 5.2e-5, 2.0e-5 ... mol a
+reading): a step that took too much pays it back from the next (the trapezoid's carry, `close_rates`), which then
+takes nothing. Near the end every other reading is nothing; Stage 514's rule takes one empty reading as no stop and two
+as a stop, and on the stage two fell together once (main's end happened not to).
+
+The rule now asks the reaction's carry too (`Lab::Impl` notices, `lab_step.cpp`): a reaction whose carry is a quantum
+or more below nought is still paying back a long step, and goes on; it is said to stop once its carry is paid. A
+reaction that stops at its balance, or with nothing to go with, carries nothing (`react` sets its carry to nought), so
+its stop is said as before. Every experiment against its record after it: (see the stage's last check).
+
+## 6. Open
 
 - Ammine's worst sample at 100x is its step 22, the crucible's hidden heat drying under suction (TDD 576 §3).
 - After this stage, ammine's step 5 is held by its beaker's hidden heat (148 of 177 steps).
