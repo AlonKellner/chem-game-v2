@@ -12,7 +12,7 @@ is on the M3 Pro, a mark's mean over 96 frames (TDD 449), on main after Stage 57
 | 590.4 | A colour held to a looser step | Dropped (§4) |
 | 590.5 | A colour's change by a lattice of ratios: the ceiling | Done (§5) |
 | 590.6 | The lattice of single pixels, then of strips; O51 | Done (§6) |
-| 590.7 | A player's frames | (§7) |
+| 590.7 | A player's frames | Done (§7): no gain beyond the turns' spread |
 
 ## 1. Where fizz's frame goes at 6x
 
@@ -94,4 +94,24 @@ a lighter GPU clocked down (each pass waited for times the GPU at the clock it c
 A lattice every 32 columns (a tile coloured from its beam at one change in 32) halves what a step colours, and on the CPU
 took fewer changes by ratios in the beaker at 2.4x (331,042 to 395,521: across 32 pixels the strips differ by more than
 a hundredth oftener). Not taken.
+
+## 7. A player's frames
+
+Governed, three turns about against `LAB_RATIO=0` (`fz_wait`), each mark's mean:
+
+| Mark | Lattice | `LAB_RATIO=0` | |
+|---|---|---|---|
+| held fit | 5.70 (5.45..7.70) | 6.27 (5.71..6.89) | overlap |
+| settle 2.4x | 7.26 (6.08..7.43) | 6.24 (6.14..6.54) | overlap |
+| held 2.4x | 6.06 (5.93..7.04) | 6.20 (6.06..6.50) | overlap |
+| settle 6x | 9.91 (9.85..11.72) | 9.47 (9.30..9.66) | apart |
+| held 6x | 8.92 (8.73..10.93) | 8.75 (8.69..8.82) | overlap |
+
+No mark gains a tenth of its mean, nor 1 ms over 8.33. Each pass waited for in governed frames (one turn,
+`fz_govpass2`), held at 6x: the lean pass 5.86 ms a frame with the lattice, 5.57 without, though the pixels it lists as
+changed are 90,000 a frame against 106,000; at 2.4x 4.02 against 4.19 (42,000 against 63,000). After a step the lean
+pass reads 7 to 10 ms a frame for the seven or eight frames the colouring's stride spreads it over, with the lattice or
+without (a step's lean pass 60 ms against 73). So a player's slow frames at a step are not the colouring the lattice
+saves (as they are with every pass waited for and nothing governed, §6): the governor already spreads it, and what the
+lean pass spends in those frames goes on with fewer pixels coloured.
 
