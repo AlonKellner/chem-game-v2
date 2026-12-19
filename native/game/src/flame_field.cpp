@@ -41,7 +41,8 @@ bool spirit_fuel_of(const std::string &kind) {
 const Grid *grid_of(const std::string &kind) {
 	static const std::map<std::string, Grid> grids = [] {
 		std::map<std::string, Grid> out;
-		for (const auto &[name, k] : nlohmann::json::parse(lab::flame::FLAME_JSON).at("field").items()) {
+		const nlohmann::json field = nlohmann::json::parse(lab::flame::FLAME_JSON).at("field");
+		for (const auto &[name, k] : field.items()) {
 			if (!k.is_object() || !k.contains("grid")) {
 				continue;
 			}

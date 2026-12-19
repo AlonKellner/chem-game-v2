@@ -73,12 +73,33 @@ grid; its about text says what it is and how it is used.
 
 ## 5. Results
 
-(to come: its flame's size, its crucible's heating against a Bunsen's)
+From `test_meker.cpp` (its MESSAGEs):
+
+| | Meker | Bunsen |
+|---|---|---|
+| holes in its head | 97, in 11 columns (5, 7, 9, 11 x 5, 9, 7, 5), the outermost at 13 mm | one bore, 13 mm |
+| its flame wide open, drawn | 28.2 mm wide, 5.2 mm tall | 14.3 mm wide, 220 mm tall |
+| its last column's cones against its middle's | 0.41 (its holes' share 5/11 = 0.45) | |
+| its middle's hot gas, tiled | 0.0319 m of path (one disc of its head: 0.032) | |
+| wide open on the gas main | 2000 mL/min, 1086 W, its flame 1862 C | |
+| an empty porcelain crucible, a minute over it | 285 C | 294 C |
+
+Its flame is its head's width and one hole's height, its cones side by side and even across its head by their chord.
+Open or shut its collar, at a twentieth of its valve or wide open, it never strikes back (its holes narrower than
+methane's quenching distance).
+
+A crucible heats over it about as fast as over a Bunsen: its flame stands at the Bunsen's temperature (§1: Meker's
+catalogue has it 200 C hotter, Labomoderne's sheet the same), and its holes, half its head's area, meet a crucible
+as one wide jet (their strain its head's, lower than a Bunsen's; the more of the crucible reached makes up for it).
+What it gives a crucible is an even heat across its foot (§7).
 
 ## 6. Records
 
 ## 7. Open
 
+- Its flame's temperature: the Bunsen's (the sources disagree). A crucible over it heats as fast as over a Bunsen
+  (§5). Were Meker's catalogue taken (all its air premixed, no cooler mantle: 1640-1775 C against a Bunsen's
+  1450-1570), its flame would stand some 200 C hotter and heat a crucible faster.
 - With its collar shut its holes' flames are diffusion flames, tiled as its premixed cones are: a real Meker's would
   merge into one lazy flame taller than one hole's. A Meker is used open.
 - Its blow-off is its head's: a hole's own lip does not hold its cone (its wall gradient wide open, some 4,600 /s, is

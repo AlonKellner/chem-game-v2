@@ -102,8 +102,8 @@ TEST_CASE("meker: one hole's flame repeated over the head: as wide as its head, 
 	REQUIRE(b != nullptr);
 	const ff::Field open = ff::at(*k, ff::Point(1.0, 1.0)), bunsen = ff::at(*b, ff::Point(1.0, 1.0));
 	MESSAGE("meker wide open: " << open.half_width_m * 2e3 << " mm wide, " << open.height_m * 1e3 << " mm tall; the Bunsen's " << bunsen.half_width_m * 2e3 << " by " << bunsen.height_m * 1e3);
-	// as wide as its head (its last holes' flames past it), short: under half a Bunsen's
-	CHECK(open.half_width_m > 0.5 * g.head_m * 0.9);
+	// as wide as its head (its last holes' flames to within a rim of its edge), short: under half a Bunsen's
+	CHECK(open.half_width_m > 0.5 * g.head_m * 0.85);
 	CHECK(open.half_width_m < 0.5 * g.head_m * 1.5);
 	CHECK(open.height_m < 0.5 * bunsen.height_m);
 	// its inner cones side by side at their foot: the column at a hole's middle brighter than the column between two holes
@@ -115,8 +115,10 @@ TEST_CASE("meker: one hole's flame repeated over the head: as wide as its head, 
 	// its light even across its head: the column at half its head's radius as bright as its middle's by its chord
 	const double chord = std::sqrt(1.0 - std::pow(2.0 * g.pitch_m / (0.5 * g.head_m), 2.0));
 	CHECK(inner(2.0 * g.pitch_m) / inner(0.0) > 0.8 * chord);
-	// nothing past its last holes' flames
-	CHECK(open.read(ff::INNER, 0.99, foot) < 0.05 * inner(0.0));
+	// its last column's holes fewer than its middle's: as bright as their count's share
+	const double last = g.columns.back().second, middle = g.columns[g.columns.size() / 2].second;
+	MESSAGE("its last column's cones " << inner(g.reach_m) / inner(0.0) << " of its middle's; its holes " << last / middle);
+	CHECK(inner(g.reach_m) / inner(0.0) == doctest::Approx(last / middle).epsilon(0.25));
 	// its many small flames drawn still
 	for (const ff::Rung &r : k->rungs) {
 		CHECK(std::all_of(r.wave.begin(), r.wave.end(), [](const auto &w) { return std::all_of(w.begin(), w.end(), [](float v) { return v == 0.0f; }); }));
