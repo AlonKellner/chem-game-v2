@@ -21,9 +21,9 @@
 {"digest":"840597cae84407305a765e914a6e4b3f2f9e680caa4cf65b2485b5ff60c34a3d","do":"wait_until","i":20,"step":7044}
 {"digest":"716994c7198271e529ec189241cfd891ab805130ed20f6072cd1746e572506da","do":"valve","i":21,"step":7044}
 {"digest":"97d0b01d5a8c335f7f590970f5015a84ae093da7b1c7eb5fc9d3896162c23f10","do":"wait_until","i":22,"step":8234}
-{"digest":"1b75affc2309de72fcbdb0cab0d41c82d44a700dfd3149cfc24cde68ee464af3","do":"wait","i":23,"step":8287}
-{"digest":"01c4fcefc7709338e2bef49aa384853051828d246165bef009b349adc1ed2b8a","do":"detach","i":24,"step":8287}
-{"digest":"65352fdb25683bb38403518171413ffd55cef9fe1ad080cca5685dcebf5be156","do":"pour","i":25,"step":8326}
-{"digest":"242e0b007d0189eabe8ebabd9bab8150b4775910e64b1111797ca47ea3a46b51","do":"submit","i":26,"step":8326}
-{"digest":"3b59d7e980b5f8739de1ba421ea979682c429c3fe87428683638d23eb2b3cd44","do":"submit","i":27,"step":8326}
-{"digest":"3da653a745f207f8c4cc5c0d5758f5b88d972a43cec4a6a4d13e993c02adfbca","do":"wait","i":28,"step":8338}
+{"digest":"e6bdaf690beb434dce55b02037f6d3308447081f9275f79b3f6eb1c6f386bc0d","do":"wait","i":23,"step":8284}
+{"digest":"f8ca2fd644d9b9a7f441e9ac2a9f0dac851611caafff08620c9f7bec7b15c5ff","do":"detach","i":24,"step":8284}
+{"digest":"a4a54f2a64e5b1e3446cdf5c49223e9807f35a656a7f461a475623f51ca65efd","do":"pour","i":25,"step":8323}
+{"digest":"ee0c9de6fe3f468350be7573068c732ab10e3e88f6692137fbae9e87a2600753","do":"submit","i":26,"step":8323}
+{"digest":"d689dd894f2569e6b271c296a6e7138f83c0b637b57d5c85e9b12f355d88a65c","do":"submit","i":27,"step":8323}
+{"digest":"85e4a9375abd4399a714e64b6c6b1e3304a094c77f514b265a000ce2c488d783","do":"wait","i":28,"step":8335}

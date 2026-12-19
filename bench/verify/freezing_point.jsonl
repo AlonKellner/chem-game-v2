@@ -8,8 +8,8 @@
 {"digest":"88140a96504eb5a8b91e40b465b7c3d6d1d836955a5518d83373093c6e9d4598","do":"step 8: Log the water's temperature","i":7,"step":355}
 {"digest":"88140a96504eb5a8b91e40b465b7c3d6d1d836955a5518d83373093c6e9d4598","do":"step 9: Log the solution's temperature","i":8,"step":355}
 {"digest":"88140a96504eb5a8b91e40b465b7c3d6d1d836955a5518d83373093c6e9d4598","do":"step 10: Faster","i":9,"step":355}
-{"digest":"078731a7f223775c6598a5d390c98b7665fdd7427e22f676a5800a3b03c23c3e","do":"step 11: Below its freezing point, still liquid","i":10,"step":769}
-{"digest":"2685ca6bf62b55ed029cda65f53088d1bbe96a71ae832723cbcd4e17f6641809","do":"step 12: The jump back","i":11,"step":988}
-{"digest":"5b544b677f08887598a9a14b373afd005bba7dbfcc1db9c73239cc2c2b44e826","do":"step 13: The solution freezes lower","i":12,"step":1117}
-{"digest":"f4ee92214db7769a6a18e0f33eacbc4b92a8c82e99aa163aa5b520c6f6ee619f","do":"step 14: Frozen","i":13,"step":2548}
-{"digest":"f4ee92214db7769a6a18e0f33eacbc4b92a8c82e99aa163aa5b520c6f6ee619f","do":"the report","i":14,"step":2548}
+{"digest":"d70195e24e996bcbeffcaff44d08da3ea21f77a43e053a9045140040febb4ad5","do":"step 11: Below its freezing point, still liquid","i":10,"step":706}
+{"digest":"b2a10fb43fe0cee327147ffce431afb01e342a759ef3d6039ef8385609b53c7b","do":"step 12: The jump back","i":11,"step":902}
+{"digest":"2f9fe17ac8333e55fdcab959c11d0d2599fa513b5ca28c27fd533e25db2e6a96","do":"step 13: The solution freezes lower","i":12,"step":1031}
+{"digest":"a6f5ca226d4cb4058a440222a1bcf9f29837b1805a52ab66b78cb8454fe257bd","do":"step 14: Frozen","i":13,"step":2430}
+{"digest":"a6f5ca226d4cb4058a440222a1bcf9f29837b1805a52ab66b78cb8454fe257bd","do":"the report","i":14,"step":2430}

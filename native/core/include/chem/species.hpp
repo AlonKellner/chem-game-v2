@@ -1,5 +1,7 @@
 #pragma once
 
+#include "chem/sized.hpp"
+
 #include <array>
 #include <cstdint>
 #include <initializer_list>
@@ -44,7 +46,14 @@ struct ElementDef {
 // dissolved species, and a neutral particle for each dissolved species that
 // names none.
 inline constexpr int MAX_IONS = 3; // per species
-inline constexpr int MAX_PARTICLES = 128; // per table (Stage 64: 16 until the weak acids and the indicators; Stage 81: 64 until the complexes, EDTA and its indicator)
+// (Stage 575) a table's particles held in place in what is kept of a cell's solution: a table with more is given as many
+// as it has (`PerParticle`). Stage 64: 16 until the weak acids and the indicators; Stage 81: 64 until the complexes, EDTA
+// and its indicator; Stage 575: no most
+inline constexpr size_t PARTICLES_IN_PLACE = 128;
+template <class T>
+using PerParticle = Sized<T, PARTICLES_IN_PLACE>;
+// a particle's index where it is kept small (Stage 575: 16 bits, where 8 held 128)
+using ParticleIndex = uint16_t;
 
 struct IonCount {
 	int32_t ion = -1;
@@ -148,8 +157,14 @@ struct PsiDef {
 
 // (Stage 108) The liquids a table knows apart from water (GAME_SPEC §10, Each liquid's own): water is liquid 0 (its
 // density, compressibility, viscosity and rows are the solution model's own); a liquid with no entry, and every solute,
-// is water's. MAX_LIQUIDS bounds them, water included.
-inline constexpr int MAX_LIQUIDS = 8;
+// is water's. (Stage 575) LIQUIDS_IN_PLACE of them, water included, are held in place in what is kept by liquid; a table
+// with more is given as many as it has (`PerLiquid`). As many kinds of liquid in one cell are told apart in its
+// mixture; more mix with them ideally.
+inline constexpr int LIQUIDS_IN_PLACE = 8;
+template <class T>
+using PerLiquid = Sized<T, LIQUIDS_IN_PLACE>;
+// (Stage 108) the kinds of liquid one cell's mixture tells apart (NRTL's, the strata's): more mix with them ideally
+inline constexpr int LIQUID_KINDS = 8;
 struct LiquidDef {
 	int32_t species = -1; // the liquid species' index
 	// its density at 1 atm in Kell's form, (n0 + n1 t + ... + n5 t^5) / (1 + b t) kg/m^3, t in C, from `low` to `high` C,
@@ -528,8 +543,7 @@ public:
 	// twice or has no name; a species names ions without being dissolved, an
 	// ion out of range or a count that is not positive, or ions whose charges
 	// do not sum to its own; a pair is not one cation and one anion, or a
-	// parameter is not finite, or an alpha or b not positive; there are more
-	// than MAX_PARTICLES particles; an ion's diffusion coefficient is negative
+	// parameter is not finite, or an alpha or b not positive; an ion's diffusion coefficient is negative
 	// or not finite; the solvent's viscosity is not positive at rising temperatures. A dissolved species that names no ions is
 	// given a neutral particle of its own.
 	static std::optional<SpeciesTable> make(std::vector<ElementDef> elements, std::vector<SpeciesDef> species, std::string *why = nullptr,
@@ -615,6 +629,15 @@ private:
 	};
 	Serial serial_;
 };
+
+// (Stage 575) how many of each a table counts, which what is kept of a cell's mixtures holds: its particles in solution,
+// its liquid groups (water's, and each liquid of its own)
+inline size_t particle_count(const SpeciesTable &table) {
+	return table.solution().ions.size();
+}
+inline size_t liquid_groups(const SpeciesTable &table) {
+	return table.solution().liquids.size() + 1;
+}
 
 // What the game says of a built-in reaction (data/reactions.json "notice",
 // GAME_SPEC §13.4): the level of the notice when it starts in an item (0

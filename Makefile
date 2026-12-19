@@ -71,6 +71,36 @@ pass-study: chem-tool
 compose-study: chem-tool
 	@test -n "$(PLAY)" || { echo "make compose-study PLAY=build/census/plays/census_ksp.json"; exit 2; }
 	@$(SLOT) --slots 1 --kind test --name "study compose $(notdir $(PLAY)) $(FRAMES)" -- $(BUILD_CORE)/chem_tool study compose --play $(CURDIR)/$(PLAY) $(if $(FRAMES),--frames $(FRAMES),) $(if $(filter 1,$(STILL)),--still,)
+# (Stage 578, GAME_SPEC §12.3 "What moves is shown where it is", §18 O50) how torn a play's moves are shown: each frame of a
+# move held to its scene's truth, the pass's own frames stepped on the CPU as the GPU steps them (lab/tear.hpp, chem_tool
+# study carry); CARRIED=play (data/plays/carried.json), MARKS=a,b the marks measured, STEP=n every n-th pixel's truth,
+# TURNS=0 moved pixels traced at once, CARRY=0 a moved body's picture not carried (as before Stage 578), SHOTS=dir each
+# mark's worst frame as a picture.
+#   make carry-check    the play's marks against the record of what stands (bench/carry/, tools/carry_record.py): O50 in
+#                       every straight move, no mark worse than its row (ctest carry_record, the long tier)
+#   make carry-record   the record written (APPROVED=1 where a row is worse, after the user's approval)
+.PHONY: carry-study carry-check carry-record carry-gpu carry-gpu-record
+CARRIED ?= data/plays/carried.json
+CARRY_STEP := 6
+CARRY_RUN = build/carry/$(basename $(notdir $(CARRIED))).json
+carry-study: chem-tool
+	@$(SLOT) --slots 4 --kind test --name "study carry $(notdir $(CARRIED)) $(MARKS)" -- $(BUILD_CORE)/chem_tool study carry --play $(CARRIED) $(if $(MARKS),--marks "$(MARKS)",) $(if $(STEP),--step $(STEP),) $(if $(TURNS),--turns $(TURNS),) $(if $(CARRY),--carry $(CARRY),) $(if $(SHOTS),--shots $(SHOTS),) $(if $(JSON),--json $(JSON),)
+carry-check carry-record: chem-tool
+	@mkdir -p build/carry
+	@LAB_THREADS=4 $(SLOT) --slots 4 --kind test --name "$@ $(notdir $(CARRIED))" -- $(BUILD_CORE)/chem_tool study carry --play $(CARRIED) --step $(CARRY_STEP) --json $(CARRY_RUN)
+	@python3 -I tools/carry_record.py $(if $(filter carry-record,$@),write,check) $(CARRY_RUN)
+# (Stage 578) the same measure of the GPU's own frames: the play in the game, the governor off, each frame of a move as the
+# pass shows it read back and held to the truth of its scene (LAB_TEAR: ChemLab::tear_frame), against the record of what
+# stands on this machine (bench/carry/<play>_gpu.json; carry-gpu-record writes it). Headless first, then a window under a
+# time limit. CARRY=0: a moved body's picture not carried, as before the stage.
+#   make carry-gpu [CARRIED=data/plays/carried.json] [CARRY=0]
+CARRY_GPU_RUN = build/carry/$(basename $(notdir $(CARRIED)))_gpu.json
+carry-gpu carry-gpu-record: native
+	@mkdir -p build/carry
+	@rm -f $(CARRY_GPU_RUN)
+	LAB_GOVERNOR=0 LAB_TEAR=$(CARRY_STEP) LAB_TEAR_JSON=$(CURDIR)/$(CARRY_GPU_RUN) $(if $(filter 0,$(CARRY)),LAB_NO_CARRY=1,) $(SNAP) sh -c 'perl -e "alarm 60; exec @ARGV" $(GODOT) --headless --path "$$GPU_PROJECT" -s tools/play.gd -- $(CURDIR)/$(CARRIED) && \
+		LAB_COMPILE_WAIT=1 $(GPU) perl -e "alarm 900; exec @ARGV" $(GODOT) --disable-vsync --path "$$GPU_PROJECT" -s tools/play.gd -- $(CURDIR)/$(CARRIED)'
+	@python3 -I tools/carry_record.py $(if $(filter carry-gpu-record,$@),write,check) $(CARRY_GPU_RUN)
 pass-ab:
 	@test -n "$(BASE)" || { echo "make pass-ab BASE=<commit>"; exit 2; }
 	@python3 -I tools/pass_ab.py $(BASE) $(if $(ONLY),--only $(ONLY),) $(if $(filter 1,$(PICTURE)),--picture,) $(if $(filter 1,$(WHOLE)),--whole,) $(if $(WITHIN),--within $(WITHIN),)

@@ -1,0 +1,96 @@
+{
+	"note": "How torn each mark of the play's moves is shown (Stage 578, GAME_SPEC \u00a712.3 'What moves is shown where it is'; chem_tool study carry, tools/carry_record.py): of the pixels a move changed, the share that show an earlier frame, in the mean over the judged frames and in the worst (percent), and the most ghosts and holes of a frame (sampled pixels, every step-th). make carry-check fails where a mark is worse than its row, or O50 does not hold in a straight move; make carry-record writes it (APPROVED=1 for a row worse).",
+	"format": "chem-carry/1",
+	"play": "carried_gpu",
+	"step": 6,
+	"marks": {
+		"across": {
+			"judged": 105,
+			"share": 1.8,
+			"share_worst": 8.79,
+			"ghost_most": 3,
+			"hole_most": 9,
+			"lagging_most": 14,
+			"off_most": 19,
+			"clean_most": 1,
+			"o50": 0
+		},
+		"before_another": {
+			"judged": 135,
+			"share": 4.1,
+			"share_worst": 9.77,
+			"ghost_most": 3,
+			"hole_most": 7,
+			"lagging_most": 20,
+			"off_most": 25,
+			"clean_most": 17,
+			"o50": 0
+		},
+		"set_down": {
+			"judged": 73,
+			"share": 6.43,
+			"share_worst": 20.51,
+			"ghost_most": 1,
+			"hole_most": 8,
+			"lagging_most": 32,
+			"off_most": 23,
+			"clean_most": 17,
+			"o50": 0
+		},
+		"close": {
+			"judged": 105,
+			"share": 5.56,
+			"share_worst": 11.98,
+			"ghost_most": 14,
+			"hole_most": 5,
+			"lagging_most": 96,
+			"off_most": 106,
+			"clean_most": 7,
+			"o50": 0
+		},
+		"to_pour": {
+			"judged": 75,
+			"share": 2.14,
+			"share_worst": 9.04,
+			"ghost_most": 2,
+			"hole_most": 15,
+			"lagging_most": 12,
+			"off_most": 30,
+			"clean_most": 17,
+			"o50": 0
+		},
+		"pour": {
+			"judged": 120,
+			"share": 6.88,
+			"share_worst": 33.33,
+			"ghost_most": 0,
+			"hole_most": 8,
+			"lagging_most": 47,
+			"off_most": 16,
+			"clean_most": 0,
+			"o50": 7
+		},
+		"upright": {
+			"judged": 75,
+			"share": 14.29,
+			"share_worst": 42.31,
+			"ghost_most": 0,
+			"hole_most": 8,
+			"lagging_most": 40,
+			"off_most": 27,
+			"clean_most": 17,
+			"o50": 20
+		},
+		"all": {
+			"judged": 688,
+			"share": 5.6,
+			"share_worst": 42.31,
+			"ghost_most": 14,
+			"hole_most": 15,
+			"lagging_most": 96,
+			"off_most": 106,
+			"clean_most": 17,
+			"o50": 27
+		}
+	}
+}
