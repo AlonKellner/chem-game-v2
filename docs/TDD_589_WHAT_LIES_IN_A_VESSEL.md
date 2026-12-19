@@ -31,8 +31,9 @@ The user chose all three (2026-12-19).
    the wall's radius in place of half the bed's height, where no liquid fills the bed.
 4. **Radiation inside** (`set_walls`): the contents' top a disc (a dry bed's bulk top, else the surface), each ring
    over it exchanging with it by the view between coaxial discs (`walls::disc_view`), grey to grey.
-5. **Radiation out of the mouth** (`set_walls`): the top to what is over an open mouth, on the mouth's edge, a bored
-   lid's bore its share of it.
+5. **Radiation out of the mouth** (`set_walls`): the top to the room's surfaces (the room's reservoir) where the mouth
+   opens to the room's air, along an edge of its own (`Item::sky`, made as it first radiates, found again on a load), a
+   bored lid's bore its share of it.
 6. **One emittance a species** (`Lab::Impl::inside`): the thermal camera's (Stage 46): its tabled long-wave
    emissivity, else its hemispherical emittance from its long-wave n + ik (`walls::hemispherical_emittance`), else its
    class's.
@@ -72,6 +73,21 @@ The user chose all three (2026-12-19).
 - The probe (aluminium 5 g, porcelain crucible, burner fully open, 1200 s): before, the bed at 473.5 °C, the floor ring at
   802 °C. After, with the lid on, it is all molten by some 600 s and at 695 °C; with the lid off it holds at 660.35 °C
   while it melts and is at 671 °C at 1200 s. The floor ring falls to some 720 to 740 °C: its heat now goes in.
+- Aluminium was no metal to the media at first (a solid metal has no extinction index tabled, only a reflectance): its
+  emittance came out as a non-metal's 0.9. Each species now carries `metal` (an "nk" reflector, a liquid with an
+  extinction index, a molten metal and its frozen solid); aluminium's is 0.03. With it, aluminium melts by some 420 s
+  with the lid on and 500 s with it off, at some 708 °C both: its own radiation is little, so the lid's test is a bed of
+  magnesium oxide (ε 0.9): 574 °C with the lid off, 622 °C with it on, at 20 minutes.
+- The first radiation out of the mouth went on the mouth's own edge, to the room's air. The air is a node of the heat's
+  networks, not a reservoir, so every open vessel's mouth made one network of the whole bench, past the 64 cells the
+  direct solve takes, and it was taken edge by edge: a tube stood in an 80 °C bath stayed at 20.0 °C for six minutes. Six
+  experiments failed their waits on the runners (lechatelier's warm tube, alum's and the ammine's ice, gravimetric's and
+  sulfate's crucible out to cool, the copper cycle's black oxide). It now goes to the room's surfaces, a reservoir, along
+  an edge of its own: the tube is at 71 °C at three minutes, as before the stage.
+- Stage 582's train failed on activity_series's pace (1823 steps, its record 1521). Zinc's freezing family, melting
+  into no molten zinc, cut its step to nothing at its balance, and the cut marked the cell held short, so the guide judged
+  zinc's displacing iron, stirred, by the iron's amount. A reaction whose product is absent and whose balance lies
+  inside its first quantum no longer holds a cell short (`sim.cpp`, Stage 582's branch, merged here): 1521 again.
 
 ## Open
 
