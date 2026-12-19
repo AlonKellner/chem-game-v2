@@ -15,6 +15,14 @@
 		{
 			"step": 4,
 			"title": "The oxide in, stirred",
+			"thing": "o1",
+			"frames": 1,
+			"eye": 7.8,
+			"tiles": 11
+		},
+		{
+			"step": 4,
+			"title": "The oxide in, stirred",
 			"thing": "the screen's own",
 			"frames": 2,
 			"eye": 10.1,
