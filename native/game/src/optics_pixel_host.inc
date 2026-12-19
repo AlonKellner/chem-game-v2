@@ -875,7 +875,9 @@ struct Frames final : OpticsFramesCore {
 					parts_blind = f.apart_blind;
 					parts_now.clear();
 					parts_pending = false;
+#ifdef OPTICS_RATIO_SOURCE
 					const PixelState was_full = st;
+#endif
 					st = step_pixel(q, st, vec2(x + 0.5, y + 0.5), f.number, by_rays ? ray_scale : scale);
 					if (parts_pending) {
 						// (the step's tallies, read after it, are the step's: the parts' fresh globals leave them)
