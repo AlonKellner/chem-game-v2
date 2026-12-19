@@ -43,6 +43,7 @@ players' replays loaded at once and navigated; nothing tied to a class, such as 
 | `SEPARATION.md` | **Approved (2026-12-12):** separation in a field: one law for a true solution's gradient, a sol, grains and drops; the bench centrifuge and the ultracentrifuge; volumes that mix, the head, potential energy; experiments for the first to third years (T-SEP) |
 | `GENERAL_LAWS.md` | **Approved (2026-12-14):** any combination of materials simulated reasonably where no data exists: a resolution chain per value, estimators, reaction families, anchors, all at the bake; how "reasonable" is measured (T-GEN) |
 | `PACKS.md` | **Approved (2026-12-14):** the game as an engine and its packs, ours included: four layers, `chem-pack/1`, knobs by layer, one plugin interface in three tiers, rendering primitives, the standard and the pull-request automation; the foundations both tracks stand on; what the sessions at work said (T-PACK, T-FND) |
+| `SMELL.md` | **Approved (2026-12-19):** what the air smells like, shown around the cursor and over the picture: any compound's smell predicted from its structure, a mixture's by odour thresholds, a trained mapping to a few parameters of an animated look, intensity as opacity and pleasantness as a mark; the research first (candidates, a cross-validated ranking, a blind gallery), the game's modes after the user's verdict (T-SMELL) |
 | `REDESIGN.md` | The redesign under all of it (Stage 146): one equation of state for a cell, three solves on shared links, a lab of declared parts; what every stage keeps; which roadmap stages stand on which of its stages |
 | `research/R1`–`R8` | The research notes behind each document, with sources, kept as gathered (not reviewed line by line) |
 
@@ -64,6 +65,7 @@ players' replays loaded at once and navigated; nothing tied to a class, such as 
 | Gravity and acceleration on separation and equilibrium with entropy; a centrifuge; density-settling experiments of the first to third years; a true solution's continuous gradient "simulated correctly" (2026-12-12) | R-SEP-1 to R-SEP-8 | `SEPARATION.md` |
 | "A realistic sandbox with open extensibility": general mechanisms where no data exists, fitted data still the source of truth; an engine, and data and code "treated as if they are community added features" (2026-12-14) | R-GEN-1 to R-GEN-4, R-PACK-1 to R-PACK-7 | `GENERAL_LAWS.md`, `PACKS.md` |
 | "Start the torch/burner track, making flames look better, and making torches and burners more realistic and extensive" (2026-12-14) | R-BURN-1 to R-BURN-4 | `BURNERS.md` |
+| "A new feature of smell visualization": a trained, "semantic and meaningful mapping from smell space to the parametric visualization space", a cursor mode and an overlay mode on one core mechanic (2026-12-19) | R-SMELL-1 to R-SMELL-6 | `SMELL.md` |
 | "Refactor and optimize this repo in a way which will make it more sustainable and scalable for its long term ambitious goals" (2026-12-02; approved 2026-12-03) | R-CORE-1 to R-CORE-3, R-LAB-1, R-DEV-1 | `REDESIGN.md` |
 
 ## Where things stand
