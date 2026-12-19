@@ -197,6 +197,12 @@ auto Ui::Impl::flame_rect(const Rect &r, const ItemView &v, double gap_m) -> Rec
 	return Rect{ r.cx() - wide, base - high, 2.0f * wide, high };
 }
 
+// (Stage 557, the user) what is on the hand's layer, in hand or on its way from it, is before a flame, not over it: a flame
+// takes for its floor only what stands on its own layer
+auto Ui::Impl::in_front(int j) const -> bool {
+	return hand_has(j) || lands_in_hand(j, seen(j));
+}
+
 auto Ui::Impl::flame_gap_m(int i) const -> double {
 	if (i < 0 || i >= supply_base) { // (a supply's in the cabinet: nothing stands over it)
 		return 0.0;
@@ -208,7 +214,7 @@ auto Ui::Impl::flame_gap_m(int i) const -> double {
 	float lowest = f.y;
 	for (int j = 0; j < static_cast<int>(view.items.size()); ++j) {
 		const ItemView &o = view.items[static_cast<size_t>(j)];
-		if (j == i || o.place != "bench" || !visible(j)) {
+		if (j == i || o.place != "bench" || !visible(j) || in_front(j)) { // (Stage 557: what is held before it is no floor)
 			continue;
 		}
 		const Rect a = drawn(j);
@@ -232,7 +238,7 @@ auto Ui::Impl::flame_over_m(int i) const -> double {
 	float lowest = f.y, wide = 0.0f;
 	for (int j = 0; j < static_cast<int>(view.items.size()); ++j) {
 		const ItemView &o = view.items[static_cast<size_t>(j)];
-		if (j == i || o.place != "bench" || !visible(j)) {
+		if (j == i || o.place != "bench" || !visible(j) || in_front(j)) { // (Stage 557: what is held before it is no floor)
 			continue;
 		}
 		const Rect a = drawn(j);
@@ -252,7 +258,7 @@ auto Ui::Impl::flame_open(int i) const -> Rect {
 	const float base = f.y + f.h;
 	for (int j = 0; j < static_cast<int>(view.items.size()); ++j) {
 		const ItemView &o = view.items[static_cast<size_t>(j)];
-		if (j == i || o.place != "bench" || !visible(j)) {
+		if (j == i || o.place != "bench" || !visible(j) || in_front(j)) { // (Stage 557: what is held before it is no floor)
 			continue;
 		}
 		const Rect a = drawn(j);

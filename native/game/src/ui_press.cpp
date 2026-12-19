@@ -716,6 +716,8 @@ auto Ui::Impl::press(float x, float y) -> void {
 
 auto Ui::Impl::grab(int hit, float x, float y, std::optional<Rect> held_by) -> void {
 	const Rect r = held_by ? *held_by : rect(hit); // (held where it was pressed: a supply's box, its copy's size)
+	lift_place = held_by ? r : seen(hit); // (Stage 557: as it was seen, before it is in hand)
+	lifted = false;
 	drag = hit;
 	taken_at = clock; // (Stage 547: from off the bench, it comes to its full size from here)
 	taken_from = r;
@@ -731,9 +733,12 @@ auto Ui::Impl::grab(int hit, float x, float y, std::optional<Rect> held_by) -> v
 	moved = false;
 	const ItemView &v = view.items[static_cast<size_t>(hit)];
 	if (v.place == "bench") { // held by the square under the pointer
-		anchor_c = std::clamp(static_cast<int>((x - BENCH.x) / square()) - v.col, 0, v.w - 1);
+		const float shift = rect(hit).cx() - foot(v).cx(); // (Stage 557: of its footprint where it is drawn, at an instrument's middle)
+		anchor_shift = shift;
+		anchor_c = std::clamp(static_cast<int>((x - shift - BENCH.x) / square()) - v.col, 0, v.w - 1);
 		anchor_r = std::clamp(static_cast<int>((y - BENCH.y) / square()) - v.row, 0, v.h - 1);
 	} else { // held by its body, which lands under the pointer
+		anchor_shift = 0.0f;
 		body_square(hit, anchor_c, anchor_r);
 	}
 }

@@ -831,10 +831,20 @@ auto Lab::Impl::release_probes() -> void {
 auto Lab::Impl::leave_balances(int thing, const Item &was) -> void {
 	for (size_t i = 0; i < items.size(); ++i) {
 		if (stands_under(items[i].kind) && items[i].under == thing) {
+			// (Stage 557, the user) on its own squares, where what was set on it stood over them and they are free: it does
+			// not move for what is taken off it; else where that stood, or beside it
+			const Item own = items[i];
+			const bool under_it = own.col >= 0 && was.col >= own.col && was.col + was.w <= own.col + own.w && was.row + was.h == own.row + own.h;
 			items[i].under = -1;
 			to_storage(items[i]);
 			items[i].col = items[i].row = -1;
-			set_beside(static_cast<int>(i), was);
+			if (under_it && on_grid(own.col, own.row, own.w, own.h) && standing_in(own.col, own.row, own.w, own.h, static_cast<int>(i)) < 0) {
+				items[i].place = Place::Bench;
+				items[i].col = own.col;
+				items[i].row = own.row;
+			} else {
+				set_beside(static_cast<int>(i), was);
+			}
 		}
 	}
 }
