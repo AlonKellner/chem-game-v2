@@ -1,12 +1,12 @@
-# TDD 582: molten iodine and molten metals (Stage 582)
+# TDD 582: molten metals (Stage 582)
 
-T-GEN-2 part 2 (`docs/roadmap/GENERAL_LAWS.md` §3.2); R-GEN-1. GAME_SPEC §8 "A substance's phases". On Stage 575. **In
-progress.**
+T-GEN-2 part 2 (`docs/roadmap/GENERAL_LAWS.md` §3.2); R-GEN-1. GAME_SPEC §8 "A substance's phases". On Stage 575. **Awaiting the
+user's look.**
 
 ## 1. Why
 
 Stage 532 gave every liquid its solid and its vapour. It left out the other way: a solid with no liquid. Iodine heated past
-114 °C, and lead, zinc, magnesium and aluminium past 327, 420, 650 and 660 °C, stay solid in the game, all within a
+114 °C, and lead, zinc, magnesium and aluminium past 327, 420, 650 and 660 °C, stayed solid in the game, all within a
 burner's reach. They waited on a table's eight liquids (`docs/TDD_532_PHASE_SIBLINGS.md` §4), which Stage 575 lifted.
 
 ## 2. Scope
@@ -18,10 +18,9 @@ burner's reach. They waited on a table's eight liquids (`docs/TDD_532_PHASE_SIBL
    liquid's solid: its enthalpy and entropy from those, so it melts exactly there; its freezing and melting by the
    family's law. A listed liquid overrides it.
 2. **Each molten liquid a liquid of its own** (`data/liquids.json`): its density, viscosity, heat transport (convection
-   and conduction), compressibility and surface tension by temperature, measured. Iodine, lead, zinc, aluminium.
-3. **Its look:** a molten metal as mercury is seen (a liquid metal, its own reflectance); molten iodine dark, by its
-   own absorption.
-4. **The cost:** the built-in table goes from 6 liquid groups to 10, past the 8 held in place (Stage 575). The in-place
+   and conduction), compressibility and surface tension by temperature, measured. Lead, zinc, aluminium.
+3. **Its look:** a molten metal as mercury is seen, a liquid metal, by its solid's measured n + ik.
+4. **The cost:** the built-in table goes from 6 liquid groups to 9, past the 8 held in place (Stage 575). The in-place
    count goes to 12, and what that costs is measured.
 
 **Out:**
@@ -31,29 +30,64 @@ burner's reach. They waited on a table's eight liquids (`docs/TDD_532_PHASE_SIBL
 | Molten salts | Ions with no solvent: another model |
 | Other metals (tin, copper, iron) | Not in the table as solids yet |
 | A metal's vapour | Its boiling point is past a bench's reach (zinc 907 °C is the nearest) |
+| Molten iodine | Its melting, heat, liquid cp (JANAF) and tension (Kim and Chang 1965) are measured; its liquid's density, viscosity and conduction are only in paywalled databases (NIST WTT, DETHERM; Kaiho 2014's chapter unread). The user, 2026-12-19: the metals now, iodine when its rows are found or T-GEN-9 estimates them |
 | Molten magnesium | `magnesium_oxide`'s ribbon goes from 600 °C to 2,808 °C in its flare: molten, it would stop burning, since its reactions (`magnesium_oxidation`, `magnesium_nitridation`) name the solid. It waits for a liquid that takes its solid's surface reactions, a general law of its own (Open) |
 
-## 3. Data (each row in `docs/DATA_SOURCES.md` and `data/sources.json`, a gate test at its source's conditions)
+## 3. Data (`docs/DATA_SOURCES.md` "Molten metals (Stage 582)", `data/sources.json`; `tools/molten_data.py`)
 
-| Liquid | Melts | Fusion | Density, viscosity | Tension | Heat transport |
-|---|---|---|---|---|---|
-| iodine | | | | | |
-| lead | | | | | |
-| zinc | | | | | |
-| aluminium | | | | | |
+| Liquid | Melts (ITS-90), fusion, cp (JANAF) | Density | Viscosity | Tension | Conduction | Compressibility |
+|---|---|---|---|---|---|---|
+| lead | 327.462 °C, 4.774 kJ/mol, 30.627 J/mol K | NEA 2015: 11441 − 1.2795 T kg/m³ | NEA: 4.55·10⁻⁴ e^(1069/T) Pa s | NEA: 525.9 − 0.113 T mN/m | NEA: 9.2 + 0.011 T | NEA's sound and the identity: 3.42·10⁻¹¹/Pa |
+| zinc | 419.527 °C, 7.322, 31.380 | Assael 2012: 6559 − 0.884 (T − 692.677) | Assael 2012: 10^(−0.3291 + 631.12/T) mPa s | Mills and Su 2006: 789 − 0.21 (T − 693) | Iida and Guthrie: 9.592 + 0.0576 T | Blairs's sound: 2.3·10⁻¹¹ |
+| aluminium | 660.323 °C, 10.711, 31.751 | Assael 2006: 2377.23 − 0.311 (T − 933.47) | Assael 2006: 10^(−0.7324 + 803.49/T) | Leitner 2017: 993 − 0.127 T (in air) | Leitner: 33.9 + 0.07892 T − 2.099·10⁻⁵ T² | Blairs's sound: 2.5·10⁻¹¹ |
+
+Each source's equation is written as it is (the density's line in Kell's form exactly; the viscosity at rows 50 K apart
+from the melting point, read between them in its logarithm, within 1 %). The isothermal compressibility is the measured
+adiabatic one, 1/(ρu²), with T α²/(ρ c_p) added. A row's `melts.density` (the melt's at its point) stands only where
+the liquid has no row of its own; with one, its volume at 25 °C is that row's density there, so its density is the
+row's at every temperature (a liquid's molar volume is its 25 °C one, scaled by its density's ratio).
 
 ## 4. Tests
 
-- Each solid melts at its measured point at one atmosphere, by Clapeyron's slope under pressure, and its heat of fusion
-  is taken (a calorimeter's reading).
-- Each liquid's density, viscosity and tension at its source's temperatures.
-- A crucible of each heated past its point: it melts, flows when poured, freezes again as it cools; every invariant held.
-- The experiments that heat them: their readings before and after, for the user's approval where any moves.
+| What | Where |
+|---|---|
+| A solid's `"melts"` makes its liquid, melting there with its heat; estimated where the row lacks a density or cp; none where a liquid is listed | `test_phase_family.cpp` "a solid whose row says where it melts has its liquid" |
+| What is made stands after all that is listed, eight species and sixteen changes; a set with no estimators makes none | the same file, Stage 532's cases |
+| Each metal melts at its ITS-90 point with JANAF's heat; the melt is lighter than its solid | `test_phases.cpp` "measured: each molten metal's solid melts at its fixed point" |
+| Density, viscosity, conduction, tension and compressibility at the sources' temperatures, 601 to 1270 K | `test_liquids.cpp` "measured: molten lead is the NEA handbook's" |
+| Lead and zinc shot over a burner melt, all of it, and freeze again off the heat; molten aluminium freezes at 660.3 °C; every invariant at every step | `test_molten_lab.cpp` |
+| A molten metal's Fresnel reflectance is its solid's measured one at every 20 nm | `test_phase_family.cpp` "a molten metal is seen as a liquid metal" |
 
 ## 5. Found
 
+- **No reading of any experiment or session moved.** The digests did, with the table's size alone: a lab's save holds
+  each cell's amounts and each reaction's remainders by the table's count, and its tables' hash (`demo` at its second
+  command: every amount the same, every remainder nought, three species and three reactions more). As Stage 539 found,
+  "as whenever a species is added". The sessions' records made again: "0 moved, the most by 0 of one".
+- **The molten species stand last.** Made first, they took places before Stage 532's solids (`solid_mercury` and the
+  rest moved by three); a table grows at its end, so they are made after every other sibling, and their families come
+  last too.
+- **Over a Bunsen burner,** 5 g of lead shot in the magnesium experiment's crucible is all molten in 60 s, at 594 °C;
+  off the heat, all solid in 50 s. Zinc: molten in 150 s, solid in 50 s. **Aluminium does not melt there:** its
+  crucible's floor stands at 801 °C, the shot at 473 °C, lid on or off. What lies in a vessel takes its walls' heat by
+  contact alone; the walls radiate to the room, not to it (Open). Poured in molten at 700 °C, it freezes holding at
+  660.31 °C.
+- **The cost**, instructions (`chem_tool pace`) against Stage 575's build, the table with its 9 groups: standard +0.19 %,
+  yield +0.23 %, emulsion +1.38 %, iodine clock +0.42 %, each the same state and steps.
+- **The data's own generator was stale.** `tools/liquids_data.py --write` drops what Stages 130, 427 and 560 added to
+  `data/liquids.json` by hand (the dielectric constants, the excess volumes, the dispersion parts); `tools/molten_data.py`
+  writes its rows into the file by id and leaves the rest.
+
 ## Open
 
+- **What lies in a vessel takes its walls' radiation.** A red-hot crucible's floor at 801 °C holds a bed of shot at
+  473 °C: contact alone. Aluminium cannot be melted over a burner until a vessel's walls radiate to its contents as they
+  do to the room. It would move `magnesium_oxide` (its ribbon is heated so): a stage of its own.
+- **Molten iodine:** its liquid's density, viscosity and conduction from a source (NIST WTT, DETHERM, Kaiho 2014), or
+  T-GEN-9's estimates; its look by its own absorption.
+- **The metals with each other and with the other liquids** mix ideally (no pair): lead and zinc in truth separate
+  below some 800 °C, and none takes up water. Their angle of contact with glass (none: wetting) and the dispersion part
+  of their tension (none: all of it) are not measured here.
 - **A liquid takes its solid's surface reactions** (molten magnesium waits for it): a reaction listed with a solid
   holds for its molten sibling too, its surface the liquid's own. Proposed as a stage of its own.
 
@@ -74,9 +108,9 @@ burner's reach. They waited on a table's eight liquids (`docs/TDD_532_PHASE_SIBL
 
 | Phase | What | State |
 |---|---|---|
-| A | Scope; the data surveyed | |
-| B | A solid's liquid in the tables | |
-| C | The five liquids' rows, sourced and gated | |
-| D | The look | |
-| E | The cost; the experiments that move; records | |
+| A | Scope; the data surveyed | done: magnesium out (its burning), iodine out (the user, 2026-12-19) |
+| B | A solid's liquid in the tables | done |
+| C | The three liquids' rows, sourced and gated | done |
+| D | The look | done: by the solid's n + ik |
+| E | The cost; the experiments that move; records | done: no reading moved; the sessions' records made again |
 | F | The user's look | |

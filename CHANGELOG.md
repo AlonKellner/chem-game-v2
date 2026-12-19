@@ -1,5 +1,22 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-19, Stage 582; molten lead, zinc and aluminium)
+
+- `docs/TDD_582_MOLTEN.md` (T-GEN-2 part 2, R-GEN-1; GAME_SPEC §8 "A substance's phases"). The lab is as it was: no reading
+  of any experiment or session moved; the digests moved with the table's size alone.
+  - **A solid melts to a liquid of its own.** A solid's row may say where it melts and with what heat; its liquid is
+    made with the table, `molten_<solid>`, melting exactly there. Lead (327.46 °C), zinc (419.53 °C) and aluminium
+    (660.32 °C) so, each with its density, viscosity, conduction, compressibility and surface tension from the reference
+    correlations (the NEA's lead handbook; Assael et al.; Leitner et al.), its heat of fusion and heat capacity
+    NIST-JANAF's. Molten, each is seen as a liquid metal, by its solid's measured index, as mercury is.
+  - **On the bench:** lead and zinc shot in a crucible over a Bunsen burner melt, and freeze again off the heat.
+    Aluminium does not melt there yet: a vessel's walls do not radiate to what lies in it, and a bed of shot on a
+    red-hot floor stands near 470 °C (Open).
+  - Iodine and magnesium wait: iodine's liquid lacks a measured density, viscosity and conduction in any source read;
+    molten magnesium would stop burning, its reactions being the solid's.
+  - The liquids kept in place go from 8 to 12 (Stage 575's `PerLiquid`): the emulsion's steps cost 1.4 % more work, the
+    other plays measured 0.2 to 0.4 %.
+
 ## 0.578.0 (2026-12-18, Stage 578; what moves is shown where it is)
 
 - `docs/TDD_578_WHAT_MOVES.md` (GAME_SPEC §12.3 "What moves is shown where it is", §18 `O50`; R-SMOOTH-1). The lab is as
