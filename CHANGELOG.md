@@ -14,6 +14,8 @@
   - **What is taken up rises first**, in its place, as far as the hand has moved, until it is clear of where it stood: off
     its stand, out of the vessel it stood in. Only then does it go to the hand. A stand's top was in its glass at once, a
     thermometer was in front of its beaker's water at once, and a click that moved a little did both.
+  - **A stand, a clamp or a tripod stays** while what it held rises out of it: it rose with it and snapped back.
+  - **A flask clicked and put back on an instrument's middle stays**: it went a square over (a tutorial refused it).
   - **What stands on a vessel goes with it** in the hand: a stopper stayed in the air where its flask had stood, and was
     on it again as the flask was put down.
   - **A meter's lead, a pour's stream and a coat of dew go with their vessel** as it is carried and lands: a lead's end

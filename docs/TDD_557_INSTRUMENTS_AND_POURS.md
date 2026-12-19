@@ -47,6 +47,12 @@ its level is seen to rise. The walk (Stage 526) has no thread, so for it the who
   where the vessel is seen.
 - **What stands on, in or over a vessel is drawn with it**, in the hand and as it lands; and what is drawn from a vessel
   (a meter's lead, a pour's stream, a coat of dew or steam, a hose) goes from where the vessel is seen, on its layer.
+- **A stand, a clamp or a tripod stays where its thing stood** while that thing rises: none follows its rise, to snap
+  back as the hand takes it (a pipette's clamp 3 px, a beaker's tripod half its width: `hardness` 3, `gravimetric` and
+  `sulfate` 20, `alum` 20, `ammine` 23, `quota` 12 and 13, `ksp` 6, `separate` 9, `copper_cycle` 10 and 11, by 78.1 each).
+- **A vessel drawn at an instrument's middle, taken up and put back where it was, stays**: the grab keeps how far it was
+  drawn from its footprint, and its own place is judged by it (`antacid` played as a person: a flask clicked was put a
+  square over, which a tutorial refuses).
 - **A turn on its way needs nothing of the lab**: the scene lays a vessel's liquid for the turn its body is drawn at.
 
 Whoever draws to no display (a script, a test, the walk) has the pour done in its press, as before.
@@ -74,6 +80,9 @@ Whoever draws to no display (a script, a test, the walk) has the pour done in it
    larger in a smaller area, and by the thing's name (`mountain` 3, `boiling_point` 5 and 6, `solubility` 4,
    `thermometer` 3, `redox_titration` 15, `ammine` 11). Done: what is taken up rises first (§2), the user's choice.
 7. (Done at the look: a flame flattens only under what is on its own layer.)
+8. What rises out of a vessel tall enough reaches the band over the room, and is on the hand's layer there at once:
+   `titration` and `titration_curve` 5 (a pipette, by 34.7), `siphon` 4 (the syringe at 60 mL, by 138.6 where the
+   record's was 77.3). Recorded with the user's approval (2026-12-19), for the next SM1 stage.
 
 ## 5. The walk against main's
 
@@ -84,6 +93,15 @@ thing's own name (`flames` 22 and 28, `charles` 7, `vapour` 6 and 7, `ammine` 11
 (12.0) are a flask beside a burette's stand as a pipette is let go into it. Main has 16 rows the stage has not: the walk's
 threshold sees a little noise.
 
+Again with the rise, on main 5a8aeba29 merged (2026-12-19): 73 rows new or worse on this stage, 78 on main walked at
+5a8aeba29 itself. Main's 24 the stage has not are mended by it (taken up and put down: `dumas` 11 and 12,
+`magnesium_oxide` 2 and 20, `specific_heat` 8, 14 and 17, `settle_or_spin` 8, `combustion` 9, ...). The stage's own 19
+are recorded, the user's approval (2026-12-18 for groups A to C, 2026-12-19 for the rest): `flames` 22 and 28,
+`iodine_clock` 7 and 13 and `rates` 4 and `standardise` 2 (standing rows under another body's name), `mixtures` 4 to 6
+(main's own under the vessel's name, smaller), `quota` 4, `standardise` 3, `redox_titration` 15 and 16, `vinegar` 7,
+`ksp` 10, and Open 8's three. Main's 54 left are its own (smooth.yml has failed on them since 2026-12-16), for the next
+SM1 stage.
+
 ## 6. Phases
 
 | Phase | What | State |
@@ -91,4 +109,4 @@ threshold sees a little noise.
 | 1 | Instruments, the panel's pour, a vessel put back turned; their tests | done |
 | 2 | Every lab entry and every experiment's walk | done: the lab tests pass on the runners; the walk against main's at the same base (§5) |
 | 3 | The user's look | 2026-12-18: "looks really good"; the instrument stays, the flame's floor on its own layer (§2) |
-| 4 | Signed off | |
+| 4 | Signed off | 2026-12-19: "Approved, land and proceed"; the stage's own 19 rows recorded (§5) |
