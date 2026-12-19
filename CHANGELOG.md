@@ -20,7 +20,27 @@
   - Long runs go to GitHub's runners (`make smell-remote`), which make the same rows and folds as this machine, bit
     for bit.
 
-## Unreleased (2026-12-19, Stage 592; the smell track written down)
+## 0.597.1 (2026-12-19, Stage 594; main's carry record after Stage 557)
+
+- `docs/TDD_594_CARRY_RECORD_AFTER_557.md` (GAME_SPEC §12.3, §18 O50). Nothing in the game changes.
+  - **Main's carry record made again** (the user's approval): since Stage 557 a vessel taken up comes nearer over 0.15 s,
+    and the pass does not carry a picture that changes size, so the close carry's worst frame is 11.8 % torn where 9.4 was
+    recorded, and a set-down's mean 5.3 % where 4.8. It failed ctest `carry_record` on main, and every train with it.
+
+## 0.597.0 (2026-12-19, Stage 597; land first, approve after)
+
+- `docs/TDD_597_LAND_FIRST.md` (T-DEV; the user's decision, 2026-12-19). No behaviour of the lab changes, and no record
+  does.
+  - **A reading that moved beyond its instrument's resolution no longer stops a stage.** Its record is made, and what
+    moved is listed for the user, who looks at it when back: `make approvals` (every make says how many lists wait). A
+    reading the user does not take becomes a fix-forward stage.
+  - The train, the pre-land, `make remake`, `make verify-record`, `make records` and `make sessions` do so.
+    `APPROVED=0` (or `APPROVE_LATER=0`): refused, as before. Smooth's, carry's and the estimators' records wait for
+    `APPROVED=1` as they did.
+  - Fixed stages waited 5 to 14 hours overnight for an approval of records that main's merges had moved (514, 441,
+    567).
+
+## 0.596.1 (2026-12-19, Stage 592; the smell track written down)
 
 - `docs/TDD_592_SMELL_TRACK.md` (T-SMELL-0; R-SMELL-1 to R-SMELL-6). Documents only: the game is as it was.
   - **A track for smell** (`docs/roadmap/SMELL.md`, the user's ask of 2026-12-19): what the air smells like, shown
@@ -31,6 +51,28 @@
     two modes follow that verdict.
   - **What was surveyed:** how the game holds its gases, what people match to a smell, what a picture's encoder can
     tell, the models and their data's terms.
+
+## 0.596.0 (2026-12-19, Stage 596; a train GitHub's network failed is run again)
+
+- `docs/TDD_596_NETWORK_NOT_THE_STAGE.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **A train that GitHub's network failed runs its failed jobs once more**, and its branch stays in the queue. On
+    2026-12-18 one whose checkouts and Godot download failed was read as its stage's failure, and Stage 572 was out of
+    the queue for a day: the download was not counted as a runner's setting up, nor a job other than a shard's, and the
+    jobs cancelled beside them were counted against it.
+  - **Godot's download is tried again** before its job fails.
+
+## 0.580.0 (2026-12-18, Stage 580; the rays' budget and the level of detail held together)
+
+- `docs/TDD_580_BUDGET_AND_DETAIL.md` (GAME_SPEC §12.2, §12.3, §18 O34 (h), O40 (f); R-GPU-5, T-GPU-5). The picture is drawn as
+  before; which rays a frame traces, and at which level, follows the frames.
+  - **Waiting on the lab misses fewer than half the refreshes it did.** The rays' budget is judged by the refreshes a 120 Hz
+    display shows (TDD 559 §5's governor): a late frame the next one makes up is no miss, a cut is judged by the frames it
+    leaves missed, a slow loss of a refresh in ten frames is seen, and a raise that failed is not tried again at once. Over
+    eleven experiments at a person's pace, two turns each: 2.07 % of the refreshes missed while waiting, down to 0.99 %; half
+    seconds that stutter, 98 down to 43. Boiling points of mixtures, 10.5 % down to 0.8.
+  - **A person at work holds the level of detail.** Nothing is lifted while a hand is at work or the view moves, and a lift
+    still settling is settled no longer: a gesture's misses lower the level as any. So acting misses fewer than before
+    (0.41 % against 0.48; stutters 4 to 1), where the budget alone made it worse (0.49 to 0.71 before main's Stage 578).
 
 ## 0.578.2 (2026-12-17, Stage 557; instruments and the panel's pour change gradually)
 
