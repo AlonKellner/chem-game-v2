@@ -287,4 +287,4 @@ What may ship is decided at the verdict with the measured gap of a model fitted 
 | 4 | The models; E1's harness, splits and measures | done |
 | 5 | The lab panel, the words, intensity's growth fitted, Snitz's pairs | done |
 | 6 | E1 whole on the runners, the record; OpenPOM asked | done |
-| 7 | The commit gate; the user's sign-off; the land | |
+| 7 | The commit gate (`SKIP_GODOT=1 make gate` on 5854d28ad: 119 entries, ok; no digest, record or session moved; after merging Stage 599 the machine was full and CI's commit gate takes the commit); the sign-off asked of the inbox (Stage 599); the land | gate passed; sign-off asked |
