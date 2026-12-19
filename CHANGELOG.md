@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-19, Stage 585; a nucleation rate's nuclei borne by the trapezoid)
+
+- `docs/TDD_585_NUCLEI_BY_THE_TRAPEZOID.md` (GAME_SPEC §3; R-CORE-1). A step bore its nuclei at its nucleation rate
+  as the step began, and the guide held that rate to 2 % of itself a step. The nuclei now have the trapezoid an
+  extent has had since Stage 175: half the rate's change over the step is borne with the next. Their rate's change is
+  held to what the trapezoid misjudges instead, a third of itself a step. Ammine's step 5 at 100x takes 177 steps of
+  its ten seconds where it took 332, no farther from short steps (its worst sample, step 22's drying, is as it was).
+  Every experiment against short steps: 80 of 90 alike, all steps 2.1 % fewer (alum 12 %, ammine 12 %, solubility
+  18 %, yield 24 %), the same 34 over a resolution.
+
 ## 0.578.1 (2026-12-19, Stage 576; the slowest experiments at 100x: two rules measured, dropped)
 
 - `docs/TDD_576_HIDDEN_HEAT_AND_HELD_VAPOUR.md` (GAME_SPEC §3, §5, §6; R-CORE-1). Findings only: the game is as it was.

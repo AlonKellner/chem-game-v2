@@ -121,7 +121,11 @@ solution, then recover pure water and grow copper sulfate crystals.
     hundredth of its cell at least, as a liquid's trace is, but the grains a surface law grows on or wears away: alum's
     trihydrate, made from nothing as the crucible warmed, grew by the driver's own share a step and held it there),
     and its nuclei a second alike, by how many the step's were of the particles
-    there. What is condensed in such a cell is then read by no rate: it may change by a tenth, not a fiftieth
+    there (Stage 585, `docs/TDD_585_NUCLEI_BY_THE_TRAPEZOID.md`: the nuclei a step bears are its rate as it began
+    over the step and, as the step ends, half the rate's change more, the trapezoid an extent already had; so their
+    rate's change a step is held to what the trapezoid misjudges, a twelfth of its square to half of 2 %, a third of
+    itself: ammine's copper oxide took 332 steps of its ten seconds at 100x and takes 177, no farther from short
+    steps). What is condensed in such a cell is then read by no rate: it may change by a tenth, not a fiftieth
     (its heat, its volumes and its mouth still read it), and the gases its measured reactions make or take are
     read by those drivers, so they keep the fraction or the whole as a vessel's other gases do. A cell where a
     rated reaction was held short of what its rate asked (at its affinity's end, by what the cell held) took an
