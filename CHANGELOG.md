@@ -19,6 +19,14 @@
   - The liquids kept in place go from 8 to 12 (Stage 575's `PerLiquid`): the emulsion's steps cost 1.4 % more work, the
     other plays measured 0.2 to 0.4 %.
 
+## 0.600.0 (2026-12-19, Stage 600; the inbox's sign-off lands)
+
+- `docs/TDD_600_INBOX_SIGN_OFF_LANDS.md` (fix forward of Stage 599). No behaviour of the lab changes, and no record does.
+  - **`make land` takes the inbox's sign-off.** It took only "signed off by the user", so it refused every stage the
+    inbox signed (stage-593 first).
+  - The inbox's sign-off is checked against the inbox's own record: the request it names must be signed for that
+    stage and branch.
+
 ## 0.599.0 (2026-12-19, Stage 599; the inbox)
 
 - `docs/TDD_599_INBOX.md` (T-DEV; the user's request, 2026-12-19). No behaviour of the lab changes, and no record does.
