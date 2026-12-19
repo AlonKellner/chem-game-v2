@@ -58,6 +58,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--looks", help="these looks alone (V2,V3)")
     p.add_argument("--jobs", type=int, default=4)
     p.add_argument("--record", help="write the report to this file (bench/smell/axes.json)")
+    p = sub.add_parser("cost", help="each look's milliseconds a frame over a whole screen, on this machine's GPU")
+    p.add_argument("--record", help="write the report to this file (bench/smell/cost.json)")
     sub.add_parser("psycho", help="intensity's growth with concentration, fitted from Keller's two dilutions")
 
     args = ap.parse_args(argv)
@@ -181,6 +183,20 @@ def main(argv: list[str] | None = None) -> int:
 
         torch.set_num_threads(max(1, args.jobs))
         report = axes.run(args.encoder, args.looks.split(",") if args.looks else None)
+        if args.record:
+            with open(args.record, "w", encoding="utf-8") as f:
+                json.dump(report, f, indent="\t")
+                f.write("\n")
+        return 0
+    if args.cmd == "cost":
+        import json
+
+        from smell import looks, render
+
+        report = {"format": "smell-cost/1", "looks": {}}
+        for entry in looks.looks():
+            report["looks"][entry["id"]] = render.cost(entry["id"])
+            print(f"{entry['id']} {entry['name']:<14} {report['looks'][entry['id']]['median_ms']:.2f} ms a frame at 1920x1080")
         if args.record:
             with open(args.record, "w", encoding="utf-8") as f:
                 json.dump(report, f, indent="\t")

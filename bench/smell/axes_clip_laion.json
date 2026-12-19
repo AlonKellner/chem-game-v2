@@ -1,0 +1,865 @@
+{
+	"format": "smell-axes/1",
+	"encoder": "clip_laion",
+	"points": 256,
+	"looks": {
+		"V0": {
+			"params": [
+				"lightness",
+				"green to red",
+				"blue to yellow"
+			],
+			"seen": [
+				0.158,
+				0.145,
+				0.188
+			],
+			"seen_together": 0.492,
+			"apart": 0.1194,
+			"most_alike": [
+				0.37,
+				"blue to yellow",
+				"lightness"
+			],
+			"even": [
+				{
+					"encoder_length": 1.1005,
+					"encoder_uneven": 34.1,
+					"eye_length": 0.6479,
+					"eye_uneven": 1.1,
+					"eye_steps": [
+						0.0817,
+						0.0811,
+						0.0812,
+						0.0782,
+						0.0823,
+						0.0832,
+						0.081,
+						0.0792
+					]
+				},
+				{
+					"encoder_length": 0.7812,
+					"encoder_uneven": 12090.3,
+					"eye_length": 0.3687,
+					"eye_uneven": 20.8,
+					"eye_steps": [
+						0.003,
+						0.003,
+						0.0512,
+						0.0617,
+						0.0628,
+						0.0614,
+						0.0633,
+						0.0622
+					]
+				},
+				{
+					"encoder_length": 0.751,
+					"encoder_uneven": 15581.3,
+					"eye_length": 0.3305,
+					"eye_uneven": 38.4,
+					"eye_steps": [
+						0.0136,
+						0.062,
+						0.0631,
+						0.0625,
+						0.0627,
+						0.0623,
+						0.0026,
+						0.0016
+					]
+				}
+			]
+		},
+		"V1": {
+			"params": [
+				"lightness",
+				"green to red",
+				"blue to yellow",
+				"amplitude",
+				"sine to zigzag"
+			],
+			"seen": [
+				0.09,
+				0.121,
+				0.117,
+				0.16,
+				0.082
+			],
+			"seen_together": 0.569,
+			"apart": 0.1211,
+			"most_alike": [
+				0.24,
+				"sine to zigzag",
+				"amplitude"
+			],
+			"even": [
+				{
+					"encoder_length": 0.0778,
+					"encoder_uneven": 4.7,
+					"eye_length": 0.0741,
+					"eye_uneven": 1.1,
+					"eye_steps": [
+						0.0089,
+						0.009,
+						0.0092,
+						0.0091,
+						0.0094,
+						0.0095,
+						0.0095,
+						0.0095
+					]
+				},
+				{
+					"encoder_length": 0.2804,
+					"encoder_uneven": 12132.8,
+					"eye_length": 0.051,
+					"eye_uneven": 70.1,
+					"eye_steps": [
+						0.0002,
+						0.0002,
+						0.0088,
+						0.0074,
+						0.0071,
+						0.0073,
+						0.0081,
+						0.012
+					]
+				},
+				{
+					"encoder_length": 0.2605,
+					"encoder_uneven": 11840.4,
+					"eye_length": 0.0415,
+					"eye_uneven": 69.6,
+					"eye_steps": [
+						0.0017,
+						0.0074,
+						0.0073,
+						0.0072,
+						0.0073,
+						0.0097,
+						0.0009,
+						0.0001
+					]
+				},
+				{
+					"encoder_length": 0.0392,
+					"encoder_uneven": 12.8,
+					"eye_length": 0.0192,
+					"eye_uneven": 1.2,
+					"eye_steps": [
+						0.0026,
+						0.0025,
+						0.0025,
+						0.0025,
+						0.0024,
+						0.0023,
+						0.0023,
+						0.0021
+					]
+				},
+				{
+					"encoder_length": 0.0165,
+					"encoder_uneven": 13.0,
+					"eye_length": 0.003,
+					"eye_uneven": 1.0,
+					"eye_steps": [
+						0.0004,
+						0.0004,
+						0.0004,
+						0.0004,
+						0.0004,
+						0.0004,
+						0.0004,
+						0.0004
+					]
+				}
+			]
+		},
+		"V2": {
+			"params": [
+				"lightness",
+				"green to red",
+				"blue to yellow",
+				"turbulence",
+				"grain"
+			],
+			"seen": [
+				0.116,
+				0.107,
+				0.096,
+				0.046,
+				0.083
+			],
+			"seen_together": 0.448,
+			"apart": 0.1545,
+			"most_alike": [
+				0.45,
+				"grain",
+				"turbulence"
+			],
+			"even": [
+				{
+					"encoder_length": 0.2052,
+					"encoder_uneven": 40.2,
+					"eye_length": 0.3075,
+					"eye_uneven": 1.1,
+					"eye_steps": [
+						0.0373,
+						0.0378,
+						0.0382,
+						0.038,
+						0.0389,
+						0.0392,
+						0.0391,
+						0.039
+					]
+				},
+				{
+					"encoder_length": 0.3943,
+					"encoder_uneven": 1322.6,
+					"eye_length": 0.1995,
+					"eye_uneven": 80.4,
+					"eye_steps": [
+						0.0005,
+						0.0005,
+						0.0325,
+						0.0304,
+						0.0296,
+						0.03,
+						0.0325,
+						0.0434
+					]
+				},
+				{
+					"encoder_length": 0.3738,
+					"encoder_uneven": 2661.8,
+					"eye_length": 0.1673,
+					"eye_uneven": 74.4,
+					"eye_steps": [
+						0.0067,
+						0.0304,
+						0.03,
+						0.0297,
+						0.0302,
+						0.0369,
+						0.0028,
+						0.0005
+					]
+				},
+				{
+					"encoder_length": 0.0649,
+					"encoder_uneven": 11.5,
+					"eye_length": 0.0214,
+					"eye_uneven": 1.2,
+					"eye_steps": [
+						0.0029,
+						0.0028,
+						0.0028,
+						0.0028,
+						0.0027,
+						0.0026,
+						0.0025,
+						0.0024
+					]
+				},
+				{
+					"encoder_length": 0.1275,
+					"encoder_uneven": 3.1,
+					"eye_length": 0.0487,
+					"eye_uneven": 2.1,
+					"eye_steps": [
+						0.0041,
+						0.0074,
+						0.0089,
+						0.0062,
+						0.0049,
+						0.0064,
+						0.0061,
+						0.0047
+					]
+				}
+			]
+		},
+		"V3": {
+			"params": [
+				"lightness",
+				"green to red",
+				"blue to yellow",
+				"spikiness",
+				"lobes"
+			],
+			"seen": [
+				0.05,
+				0.086,
+				0.089,
+				0.139,
+				0.168
+			],
+			"seen_together": 0.533,
+			"apart": 0.1596,
+			"most_alike": [
+				0.62,
+				"lobes",
+				"spikiness"
+			],
+			"even": [
+				{
+					"encoder_length": 0.0952,
+					"encoder_uneven": 9.5,
+					"eye_length": 0.0744,
+					"eye_uneven": 1.1,
+					"eye_steps": [
+						0.0093,
+						0.0093,
+						0.0093,
+						0.009,
+						0.0095,
+						0.0096,
+						0.0094,
+						0.0092
+					]
+				},
+				{
+					"encoder_length": 0.2878,
+					"encoder_uneven": 2194.4,
+					"eye_length": 0.0442,
+					"eye_uneven": 25.8,
+					"eye_steps": [
+						0.0003,
+						0.0003,
+						0.0065,
+						0.0072,
+						0.0072,
+						0.0071,
+						0.0075,
+						0.0082
+					]
+				},
+				{
+					"encoder_length": 0.2484,
+					"encoder_uneven": 1692.9,
+					"eye_length": 0.0387,
+					"eye_uneven": 42.7,
+					"eye_steps": [
+						0.0016,
+						0.0072,
+						0.0073,
+						0.0072,
+						0.0072,
+						0.0077,
+						0.0004,
+						0.0002
+					]
+				},
+				{
+					"encoder_length": 0.0951,
+					"encoder_uneven": 11.5,
+					"eye_length": 0.0029,
+					"eye_uneven": 1.4,
+					"eye_steps": [
+						0.0003,
+						0.0003,
+						0.0003,
+						0.0003,
+						0.0004,
+						0.0004,
+						0.0004,
+						0.0004
+					]
+				},
+				{
+					"encoder_length": 0.4926,
+					"encoder_uneven": 39.2,
+					"eye_length": 0.0172,
+					"eye_uneven": 1.1,
+					"eye_steps": [
+						0.0019,
+						0.0022,
+						0.0022,
+						0.0022,
+						0.0022,
+						0.0022,
+						0.0021,
+						0.0021
+					]
+				}
+			]
+		},
+		"V4": {
+			"params": [
+				"lightness",
+				"green to red",
+				"blue to yellow",
+				"round to shard",
+				"small size"
+			],
+			"seen": [
+				0.074,
+				0.078,
+				0.061,
+				0.163,
+				0.095
+			],
+			"seen_together": 0.47,
+			"apart": 0.176,
+			"most_alike": [
+				0.21,
+				"green to red",
+				"lightness"
+			],
+			"even": [
+				{
+					"encoder_length": 0.0878,
+					"encoder_uneven": 8.2,
+					"eye_length": 0.0563,
+					"eye_uneven": 1.1,
+					"eye_steps": [
+						0.0067,
+						0.0068,
+						0.007,
+						0.0069,
+						0.0072,
+						0.0073,
+						0.0072,
+						0.0072
+					]
+				},
+				{
+					"encoder_length": 0.4383,
+					"encoder_uneven": 6378.2,
+					"eye_length": 0.0396,
+					"eye_uneven": 45.5,
+					"eye_steps": [
+						0.0002,
+						0.0002,
+						0.0069,
+						0.0056,
+						0.0054,
+						0.0055,
+						0.0062,
+						0.0094
+					]
+				},
+				{
+					"encoder_length": 0.326,
+					"encoder_uneven": 6778.7,
+					"eye_length": 0.0318,
+					"eye_uneven": 56.7,
+					"eye_steps": [
+						0.0013,
+						0.0056,
+						0.0056,
+						0.0054,
+						0.0056,
+						0.0075,
+						0.0007,
+						0.0001
+					]
+				},
+				{
+					"encoder_length": 0.081,
+					"encoder_uneven": 15.9,
+					"eye_length": 0.0055,
+					"eye_uneven": 3.1,
+					"eye_steps": [
+						0.0013,
+						0.001,
+						0.0008,
+						0.0006,
+						0.0005,
+						0.0005,
+						0.0004,
+						0.0004
+					]
+				},
+				{
+					"encoder_length": 0.1174,
+					"encoder_uneven": 8.6,
+					"eye_length": 0.015,
+					"eye_uneven": 1.2,
+					"eye_steps": [
+						0.0017,
+						0.0019,
+						0.0019,
+						0.0017,
+						0.0018,
+						0.002,
+						0.002,
+						0.0018
+					]
+				}
+			]
+		},
+		"V5": {
+			"params": [
+				"lightness",
+				"green to red",
+				"blue to yellow",
+				"lightness B",
+				"green to red B",
+				"blue to yellow B",
+				"narrow bands",
+				"hard edges"
+			],
+			"seen": [
+				0.017,
+				0.054,
+				0.042,
+				0.024,
+				0.053,
+				0.046,
+				0.126,
+				0.065
+			],
+			"seen_together": 0.427,
+			"apart": 0.1906,
+			"most_alike": [
+				0.93,
+				"green to red B",
+				"green to red"
+			],
+			"even": [
+				{
+					"encoder_length": 1.0931,
+					"encoder_uneven": 124.9,
+					"eye_length": 0.3082,
+					"eye_uneven": 1.1,
+					"eye_steps": [
+						0.0387,
+						0.0385,
+						0.0386,
+						0.0371,
+						0.0395,
+						0.0393,
+						0.0386,
+						0.038
+					]
+				},
+				{
+					"encoder_length": 1.2362,
+					"encoder_uneven": 102.4,
+					"eye_length": 0.1827,
+					"eye_uneven": 10.3,
+					"eye_steps": [
+						0.0029,
+						0.0048,
+						0.026,
+						0.0295,
+						0.0298,
+						0.0293,
+						0.0301,
+						0.0302
+					]
+				},
+				{
+					"encoder_length": 1.1519,
+					"encoder_uneven": 114.1,
+					"eye_length": 0.1689,
+					"eye_uneven": 10.3,
+					"eye_steps": [
+						0.0109,
+						0.0296,
+						0.0299,
+						0.0298,
+						0.0298,
+						0.03,
+						0.0061,
+						0.0029
+					]
+				},
+				{
+					"encoder_length": 1.0953,
+					"encoder_uneven": 123.9,
+					"eye_length": 0.3403,
+					"eye_uneven": 1.1,
+					"eye_steps": [
+						0.0427,
+						0.0425,
+						0.0426,
+						0.041,
+						0.0435,
+						0.0434,
+						0.0426,
+						0.0419
+					]
+				},
+				{
+					"encoder_length": 1.2524,
+					"encoder_uneven": 74.5,
+					"eye_length": 0.2009,
+					"eye_uneven": 10.7,
+					"eye_steps": [
+						0.0031,
+						0.0049,
+						0.0286,
+						0.0326,
+						0.0329,
+						0.0324,
+						0.0332,
+						0.0333
+					]
+				},
+				{
+					"encoder_length": 1.1702,
+					"encoder_uneven": 101.2,
+					"eye_length": 0.1853,
+					"eye_uneven": 11.0,
+					"eye_steps": [
+						0.0116,
+						0.0326,
+						0.033,
+						0.0329,
+						0.0328,
+						0.0331,
+						0.0062,
+						0.003
+					]
+				},
+				{
+					"encoder_length": 0.0,
+					"encoder_uneven": 1.0,
+					"eye_length": 0.0,
+					"eye_uneven": 0.0,
+					"eye_steps": [
+						0.0,
+						0.0,
+						0.0,
+						0.0,
+						0.0,
+						0.0,
+						0.0,
+						0.0
+					]
+				},
+				{
+					"encoder_length": 0.0,
+					"encoder_uneven": 1.0,
+					"eye_length": 0.0,
+					"eye_uneven": 0.0,
+					"eye_steps": [
+						0.0,
+						0.0,
+						0.0,
+						0.0,
+						0.0,
+						0.0,
+						0.0,
+						0.0
+					]
+				}
+			]
+		},
+		"V6": {
+			"params": [
+				"lightness",
+				"green to red",
+				"blue to yellow",
+				"curved to zigzag",
+				"stroke length"
+			],
+			"seen": [
+				0.11,
+				0.098,
+				0.091,
+				0.103,
+				0.065
+			],
+			"seen_together": 0.467,
+			"apart": 0.1614,
+			"most_alike": [
+				0.25,
+				"stroke length",
+				"curved to zigzag"
+			],
+			"even": [
+				{
+					"encoder_length": 0.1614,
+					"encoder_uneven": 14.1,
+					"eye_length": 0.2088,
+					"eye_uneven": 1.1,
+					"eye_steps": [
+						0.0253,
+						0.0256,
+						0.0259,
+						0.0257,
+						0.0265,
+						0.0267,
+						0.0266,
+						0.0264
+					]
+				},
+				{
+					"encoder_length": 0.3282,
+					"encoder_uneven": 2234.4,
+					"eye_length": 0.1368,
+					"eye_uneven": 61.0,
+					"eye_steps": [
+						0.0005,
+						0.0005,
+						0.0225,
+						0.0206,
+						0.0201,
+						0.0204,
+						0.0222,
+						0.03
+					]
+				},
+				{
+					"encoder_length": 0.3666,
+					"encoder_uneven": 3608.1,
+					"eye_length": 0.114,
+					"eye_uneven": 64.4,
+					"eye_steps": [
+						0.0046,
+						0.0206,
+						0.0204,
+						0.0201,
+						0.0205,
+						0.0253,
+						0.002,
+						0.0004
+					]
+				},
+				{
+					"encoder_length": 0.239,
+					"encoder_uneven": 7.7,
+					"eye_length": 0.0639,
+					"eye_uneven": 1.2,
+					"eye_steps": [
+						0.0079,
+						0.008,
+						0.0085,
+						0.0079,
+						0.0073,
+						0.0077,
+						0.0078,
+						0.0087
+					]
+				},
+				{
+					"encoder_length": 0.0694,
+					"encoder_uneven": 4.3,
+					"eye_length": 0.0191,
+					"eye_uneven": 2.4,
+					"eye_steps": [
+						0.0033,
+						0.0026,
+						0.002,
+						0.0017,
+						0.0015,
+						0.0018,
+						0.0026,
+						0.0036
+					]
+				}
+			]
+		},
+		"V7": {
+			"params": [
+				"lightness",
+				"green to red",
+				"blue to yellow",
+				"close rings",
+				"irregularity"
+			],
+			"seen": [
+				0.087,
+				0.088,
+				0.079,
+				0.157,
+				0.115
+			],
+			"seen_together": 0.526,
+			"apart": 0.1506,
+			"most_alike": [
+				0.17,
+				"irregularity",
+				"lightness"
+			],
+			"even": [
+				{
+					"encoder_length": 0.1212,
+					"encoder_uneven": 13.6,
+					"eye_length": 0.2299,
+					"eye_uneven": 1.1,
+					"eye_steps": [
+						0.0273,
+						0.0279,
+						0.0285,
+						0.0285,
+						0.0292,
+						0.0294,
+						0.0296,
+						0.0297
+					]
+				},
+				{
+					"encoder_length": 0.2984,
+					"encoder_uneven": 8113.4,
+					"eye_length": 0.1612,
+					"eye_uneven": 140.4,
+					"eye_steps": [
+						0.0003,
+						0.0003,
+						0.0283,
+						0.0232,
+						0.022,
+						0.0228,
+						0.0254,
+						0.0389
+					]
+				},
+				{
+					"encoder_length": 0.2901,
+					"encoder_uneven": 1805.2,
+					"eye_length": 0.1299,
+					"eye_uneven": 82.0,
+					"eye_steps": [
+						0.0052,
+						0.0232,
+						0.0224,
+						0.0222,
+						0.0228,
+						0.0308,
+						0.0029,
+						0.0004
+					]
+				},
+				{
+					"encoder_length": 0.1514,
+					"encoder_uneven": 10.7,
+					"eye_length": 0.0368,
+					"eye_uneven": 1.1,
+					"eye_steps": [
+						0.0046,
+						0.0048,
+						0.0048,
+						0.0047,
+						0.0044,
+						0.0045,
+						0.0046,
+						0.0044
+					]
+				},
+				{
+					"encoder_length": 0.0243,
+					"encoder_uneven": 11.5,
+					"eye_length": 0.0146,
+					"eye_uneven": 1.0,
+					"eye_steps": [
+						0.0019,
+						0.0019,
+						0.0019,
+						0.0018,
+						0.0018,
+						0.0018,
+						0.0018,
+						0.0018
+					]
+				}
+			]
+		}
+	}
+}

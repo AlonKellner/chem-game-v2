@@ -1,0 +1,255 @@
+{
+	"format": "smell-e0/1",
+	"encoders": {
+		"siglip2": {
+			"encoder": "siglip2",
+			"pass_rule": {
+				"auroc": 0.65,
+				"p": 0.01
+			},
+			"colour": {
+				"auroc": 0.929,
+				"each": [
+					0.997,
+					0.992,
+					0.912,
+					0.976,
+					0.973,
+					0.983,
+					0.852,
+					0.748
+				],
+				"null_mean": 0.471,
+				"dealings": 1193,
+				"p": 0.0008,
+				"passes": true,
+				"pairs": [
+					"lemon, citrus -> yellow",
+					"mint, spearmint -> green_turquoise",
+					"fresh, green, grassy -> green_turquoise",
+					"strawberry, berry -> pink_red",
+					"caramel -> brown",
+					"musty, earthy -> brown",
+					"roasted, burnt -> dark",
+					"putrid, rotten -> dark"
+				]
+			},
+			"shape": {
+				"pairs": [
+					"pungent, sharp -> spiky",
+					"sour, acidic -> spiky",
+					"spicy, peppery -> spiky",
+					"juicy, smooth -> round",
+					"sweet, creamy, vanilla -> round"
+				],
+				"looks": {
+					"V1": {
+						"auroc": 0.817,
+						"each": [
+							0.992,
+							0.937,
+							0.987,
+							0.36,
+							0.809
+						],
+						"passes": false
+					},
+					"V2": {
+						"auroc": 0.603,
+						"each": [
+							0.56,
+							0.749,
+							0.604,
+							0.562,
+							0.539
+						],
+						"passes": false
+					},
+					"V3": {
+						"auroc": 0.577,
+						"each": [
+							0.589,
+							0.107,
+							0.676,
+							0.855,
+							0.656
+						],
+						"passes": false
+					},
+					"V4": {
+						"auroc": 0.668,
+						"each": [
+							0.941,
+							0.163,
+							0.753,
+							0.833,
+							0.648
+						],
+						"passes": false
+					},
+					"V5": {
+						"auroc": 0.483,
+						"each": [
+							0.537,
+							0.298,
+							0.419,
+							0.591,
+							0.572
+						],
+						"passes": false
+					},
+					"V6": {
+						"auroc": 0.569,
+						"each": [
+							0.878,
+							0.632,
+							0.395,
+							0.364,
+							0.574
+						],
+						"passes": false
+					},
+					"V7": {
+						"auroc": 0.591,
+						"each": [
+							0.738,
+							0.618,
+							0.574,
+							0.56,
+							0.464
+						],
+						"passes": false
+					}
+				},
+				"passes": []
+			},
+			"go": true
+		},
+		"clip_laion": {
+			"encoder": "clip_laion",
+			"pass_rule": {
+				"auroc": 0.65,
+				"p": 0.01
+			},
+			"colour": {
+				"auroc": 0.929,
+				"each": [
+					0.996,
+					0.993,
+					0.916,
+					0.974,
+					0.967,
+					0.978,
+					0.804,
+					0.804
+				],
+				"null_mean": 0.445,
+				"dealings": 1193,
+				"p": 0.0008,
+				"passes": true,
+				"pairs": [
+					"lemon, citrus -> yellow",
+					"mint, spearmint -> green_turquoise",
+					"fresh, green, grassy -> green_turquoise",
+					"strawberry, berry -> pink_red",
+					"caramel -> brown",
+					"musty, earthy -> brown",
+					"roasted, burnt -> dark",
+					"putrid, rotten -> dark"
+				]
+			},
+			"shape": {
+				"pairs": [
+					"pungent, sharp -> spiky",
+					"sour, acidic -> spiky",
+					"spicy, peppery -> spiky",
+					"juicy, smooth -> round",
+					"sweet, creamy, vanilla -> round"
+				],
+				"looks": {
+					"V1": {
+						"auroc": 0.782,
+						"each": [
+							1.0,
+							0.99,
+							0.521,
+							0.87,
+							0.53
+						],
+						"passes": true
+					},
+					"V2": {
+						"auroc": 0.486,
+						"each": [
+							0.425,
+							0.697,
+							0.678,
+							0.417,
+							0.211
+						],
+						"passes": false
+					},
+					"V3": {
+						"auroc": 0.61,
+						"each": [
+							0.965,
+							0.296,
+							0.946,
+							0.527,
+							0.313
+						],
+						"passes": false
+					},
+					"V4": {
+						"auroc": 0.524,
+						"each": [
+							0.711,
+							0.174,
+							0.929,
+							0.658,
+							0.147
+						],
+						"passes": false
+					},
+					"V5": {
+						"auroc": 0.433,
+						"each": [
+							0.486,
+							0.184,
+							0.854,
+							0.477,
+							0.167
+						],
+						"passes": false
+					},
+					"V6": {
+						"auroc": 0.626,
+						"each": [
+							0.97,
+							0.918,
+							0.648,
+							0.265,
+							0.33
+						],
+						"passes": false
+					},
+					"V7": {
+						"auroc": 0.384,
+						"each": [
+							0.173,
+							0.392,
+							0.098,
+							0.751,
+							0.507
+						],
+						"passes": false
+					}
+				},
+				"passes": [
+					"V1"
+				]
+			},
+			"go": true
+		}
+	}
+}

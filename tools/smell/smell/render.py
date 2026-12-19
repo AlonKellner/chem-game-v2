@@ -79,6 +79,32 @@ class Renderer:
         return np.stack([self.frame(params, phase=i * step, **kw) for i in range(frames)])
 
 
+def cost(look_id: str, size: tuple[int, int] = (1920, 1080), frames: int = 60, seed: int = 0) -> dict:
+    """What a look costs the GPU over a whole screen: milliseconds a frame as a field (the overlay: the parameters
+    varying across it, the dearest case), each frame finished before the next. The device is this machine's; a
+    look's cost beside another's is what is read."""
+    import time
+
+    import moderngl
+
+    r = Renderer(look_id, size)
+    rng = np.random.default_rng(seed)
+    a, b = rng.uniform(0.0, 1.0, (2, looks.width(look_id)))
+    r.frame(a, to_params=b)  # the program compiled and warm
+    full = np.zeros((2, looks.P_MAX), dtype="f4")
+    full[0, : len(a)], full[1, : len(b)] = a, b
+    times = []
+    for i in range(frames):
+        r._set("u_phase", 0.1 * i)
+        Renderer._ctx.finish()
+        t0 = time.perf_counter()
+        r.vao.render(moderngl.TRIANGLE_STRIP)
+        Renderer._ctx.finish()
+        times.append(time.perf_counter() - t0)
+    times = np.sort(np.array(times)) * 1e3
+    return {"size": list(size), "median_ms": round(float(np.median(times)), 3), "least_ms": round(float(times[0]), 3)}
+
+
 def sheet(rows: list[list[np.ndarray]], gap: int = 4, ground: int = 255) -> np.ndarray:
     """Pictures of one size as a grid, a row a list."""
     h, w = rows[0][0].shape[:2]
