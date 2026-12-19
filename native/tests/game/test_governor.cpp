@@ -56,7 +56,7 @@ TEST_CASE("governor: O34, the frame held: a settled bench at its ceiling, a stir
 TEST_CASE("governor: O34's self-test: it fires on a governor that raises every frame it keeps, on one that lowers for the CPU, and on one that keeps a cut that buys nothing (Stage 187)") {
 	lab::Governor::Rules eager;
 	eager.raise_after = 1;
-	eager.back_off = false;
+	eager.back_off = eager.remembers = false;
 	const std::string a = lab::check_governor(lab::Governor(CEILING, lab::Governor::TARGET_MS, eager), 4.0, 0.03, 3.0);
 	CHECK(a.rfind("O34", 0) == 0);
 	MESSAGE(a);
@@ -532,4 +532,99 @@ TEST_CASE("governor: a cut made while a view arrives is not judged by the settli
 		g.frame(6.0, 3.0, 1.0e6, 1.0e6);
 	}
 	CHECK(g.points() > lab::Governor::FLOOR);
+}
+
+// (measured on the M3 Pro with the display waited for, docs/TDD_559_REFRESHES_MISSED.md §5: fizz waiting, its budget fixed,
+// missed 0.09 % of the refreshes at 150,000 points and 12.2 % at 300,000; its bubbles' bursts some two frames in seven)
+TEST_CASE("governor: O34 on a display: bursts of heavy frames among light ones miss no refreshes a fixed budget keeps, nor starve; a frame late beside one short is no miss (Stage 580)") {
+	struct Load {
+		const char *what;
+		double base_ms, per_k;
+		int period, burst;
+		double light_ms;
+	};
+	const Load loads[] = {
+		{ "fizz's bubbles, two frames in seven", 6.0, 0.045, 7, 2, 5.0 },
+		{ "the same, nearer together", 6.0, 0.045, 5, 2, 5.0 },
+		{ "three frames in nine", 5.0, 0.05, 9, 3, 5.0 },
+		{ "a load the display keeps at any budget", 6.0, 0.005, 7, 2, 5.0 },
+		{ "a steady stir", 4.0, 0.03, 1, 1, 5.0 },
+		{ "fizz's waiting: every pixel asking, 340,000 points", 4.5, 0.02, 1, 1, 5.0 },
+	};
+	lab::Governor::Rules each;
+	each.by_refresh = each.by_mean = each.remembers = false;
+	for (const Load &l : loads) {
+		CAPTURE(l.what);
+		const std::string what = l.what;
+		const lab::Paced now = lab::paced(lab::Governor(CEILING), l.base_ms, l.per_k, 1.5, l.period, l.burst, l.light_ms), was = lab::paced(lab::Governor(CEILING, lab::Governor::TARGET_MS, each), l.base_ms, l.per_k, 1.5, l.period, l.burst, l.light_ms);
+		MESSAGE(what << ": missed " << 100.0 * now.missed << " % at a mean of " << now.points << " points; each late frame a miss: " << 100.0 * was.missed << " % at " << was.points);
+		CHECK(lab::check_paced(lab::Governor(CEILING), l.base_ms, l.per_k, 1.5, l.period, l.burst, l.light_ms) == "");
+	}
+}
+
+TEST_CASE("governor: O34 where refreshes are lost a few in a hundred whatever the budget: what the one-second count cut is taken back (Stage 580)") {
+	// (a display of 115 Hz, 8.7 ms a frame; the host's own 9.0; on a display 9.0 of the GPU's: one refresh in twelve)
+	CHECK(lab::check_governor(lab::Governor(CEILING), 8.7, 0.0, 1.5, 6000, 600) == "");
+	CHECK(lab::check_governor(lab::Governor(CEILING), 9.0, 0.0, 1.5, 6000, 600) == "");
+	const lab::Paced p = lab::paced(lab::Governor(CEILING), 9.0, 0.0, 1.5, 1, 1, 5.0);
+	MESSAGE("a mean budget of " << p.points);
+	CHECK(p.points > 0.6 * CEILING);
+}
+
+TEST_CASE("governor: O34's self-test on a display: it fires on Stage 511's rule, its late frames each a miss, its cuts judged by how long a missed frame is and what failed tried again within a second; and on a budget held too low (Stage 580)") {
+	lab::Governor::Rules each;
+	each.by_refresh = each.by_mean = each.remembers = false;
+	const std::string a = lab::check_paced(lab::Governor(CEILING, lab::Governor::TARGET_MS, each), 4.5, 0.02, 1.5, 1, 1, 5.0);
+	CHECK(a.rfind("O34", 0) == 0);
+	MESSAGE(a);
+	const std::string b = lab::check_paced(lab::Governor(CEILING, lab::Governor::TARGET_MS, each), 5.0, 0.05, 1.5, 9, 3, 5.0);
+	CHECK(b.rfind("O34", 0) == 0);
+	MESSAGE(b);
+	lab::Governor::Rules still; // (one that never raises again)
+	still.raise_after = 1 << 20;
+	still.probes = still.falls = false;
+	lab::Governor low = lab::Governor(CEILING, lab::Governor::TARGET_MS, still);
+	low.lift(); // (at the floor)
+	const std::string d = lab::check_paced(low, 4.0, 0.03, 1.5, 1, 1, 5.0);
+	CHECK(d.rfind("O34", 0) == 0);
+	MESSAGE(d);
+}
+
+// (measured on the M3 Pro, precipitate's opening: nothing asked for a second, then every pixel's corrections)
+TEST_CASE("governor: every pixel asking at once after a rest: the budget rested lower, and one long frame is no slow loss, whose small cut would hold the next (Stage 580)") {
+	// refreshes lost over the burst's first 24 frames, 6 ms + 0.05 a thousand points spent, what is asked told two frames late
+	const auto burst = [](lab::Governor::Rules rules) {
+		lab::Governor g(CEILING, lab::Governor::TARGET_MS, rules);
+		double points = g.points(), asks = 1683000.0, lost = 0.0;
+		double told[3] = {};
+		for (int i = 0; i < 144; ++i) {
+			const double want = i < 120 ? 0.0 : asks, spent = std::min(want, points);
+			const double ms = std::max(6.0 + 0.05 * spent / 1000.0, lab::Governor::TARGET_MS);
+			asks -= i < 120 ? 0.0 : spent;
+			lost += ms / lab::Governor::TARGET_MS - 1.0;
+			points = g.frame(ms, 1.0, 0.0, told[2]);
+			told[2] = told[1];
+			told[1] = told[0];
+			told[0] = want;
+		}
+		return lost;
+	};
+	lab::Governor::Rules whole;
+	whole.rests = false;
+	const double now = burst({}), then = burst(whole);
+	MESSAGE("refreshes lost in the burst: " << now << ", from the whole budget " << then);
+	CHECK(now < 0.6 * then);
+	// a rest brings it no lower than that, nor raises one already lower; asked again and kept, it is whole again
+	lab::Governor g(CEILING);
+	for (int i = 0; i < 600; ++i) {
+		g.frame(lab::Governor::TARGET_MS, 1.0, 0.0, 0.0);
+	}
+	CHECK(g.points() == lab::Governor::RESTING);
+	int whole_at = -1;
+	for (int i = 0; i < 400 && whole_at < 0; ++i) {
+		whole_at = g.frame(7.0, 1.0, 0.0, 1e6) >= CEILING ? i + 1 : -1;
+	}
+	MESSAGE("whole again after " << whole_at << " frames");
+	CHECK(whole_at > 0);
+	CHECK(whole_at <= 60);
 }

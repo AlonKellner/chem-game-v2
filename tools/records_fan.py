@@ -4,7 +4,7 @@ experiment its own `chem_tool verify ID`, JOBS of them at a time, the longest fi
 `chem_tool verify` over the catalogue (an experiment's run is its own: no state passes between two), in a fifth of
 the time or less: `make verify-record` took 16 to 27 minutes, `make times-record` 12 to 20, every behaviour stage.
 
-    records_fan.py record TOOL [--approved] [--jobs N] [--ids a,b]   # bench/verify (make verify-record)
+    records_fan.py record TOOL [--approved | --later] [--jobs N] [--ids a,b]   # bench/verify (make verify-record)
     records_fan.py times TOOL [--jobs N] [--ids a,b]                 # data/times.json (make times-record)
     records_fan.py --self-test
 
@@ -21,6 +21,8 @@ import subprocess
 import sys
 import tempfile
 import threading
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # (Stage 597: approvals; -I leaves the tools out)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CATALOGUE = "data/experiments.json"
@@ -97,6 +99,24 @@ def merged_times(kept_text, runs):
     return json.dumps(doc, indent="\t", ensure_ascii=False) + "\n"
 
 
+def recorded(i, cmd, later, run=None):
+    """(Stage 597) I's record made (CMD: chem_tool verify I --record ...): (exit code, its output). LATER: one kept for
+    a reading beyond its resolution is made with --approved, its moved readings listed for the user
+    (tools/approvals.py): the stage goes on, approved after. RUN(cmd) -> (code, stdout) (tests give their own)."""
+    run = run or (lambda c: (lambda r: (r.returncode, r.stdout + r.stderr))(
+        subprocess.run(c, cwd=ROOT, capture_output=True, text=True)))
+    code, out = run(cmd)
+    if code == 1 and later:
+        import approvals
+        lines = approvals.moved_of(out)
+        if lines and approvals.LATER:
+            again, said = run(cmd + ["--approved"])
+            if again in (0, 3):
+                approvals.listed(f"golden records ({i}) made again", lines, cwd=ROOT)
+                return again, "\n".join(lines) + "\n" + said
+    return code, out
+
+
 def main(argv):
     if not argv or argv[0] not in ("record", "times") or len(argv) < 2:
         print(__doc__)
@@ -114,6 +134,7 @@ def main(argv):
             cmd = [tool, "verify", i, "--catalogue", CATALOGUE]
             if what == "record":
                 cmd += ["--record", RECORDS] + (["--approved"] if "--approved" in argv else [])
+                return recorded(i, cmd, "--later" in argv and "--approved" not in argv)
             else:
                 copy = os.path.join(scratch, f"{i}.times.json")
                 shutil.copyfile(os.path.join(ROOT, TIMES), copy)
@@ -178,6 +199,20 @@ def self_test():
         {k: v for k, v in doc["experiments"].items() if k != first}
     assert list(got["experiments"]) == sorted(got["experiments"])
     assert len(ids_of()) > 10
+    # (Stage 597) a record kept for a move beyond its resolution: made with --approved and listed (LATER); a run that
+    # failed otherwise, or no --later, as before
+    import approvals
+    with tempfile.TemporaryDirectory() as lists:
+        os.environ["CHEM_APPROVALS"] = lists
+        said = ("MOVED      ksp: its Ksp 1.9e-10 (kept 1.7e-10)\n"
+                "           (kept: --approved, only after the user approved the change)\n")
+        fake = lambda c: (0, "golden     ksp: recorded\n") if "--approved" in c else (1, said)
+        assert recorded("ksp", ["t", "verify", "ksp"], False, fake) == (1, said) and not approvals.pending()
+        code, out = recorded("ksp", ["t", "verify", "ksp"], True, fake)
+        assert code == 0 and "MOVED      ksp" in out and [e["what"] for _, _, e in approvals.pending()] == \
+            ["golden records (ksp) made again"], (code, out, approvals.pending())
+        assert recorded("ksp", ["t"], True, lambda c: (1, "FAILED ksp: its run stopped\n"))[0] == 1
+        del os.environ["CHEM_APPROVALS"]
     print("records_fan: self-test ok")
     return 0
 

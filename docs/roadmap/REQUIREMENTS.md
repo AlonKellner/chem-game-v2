@@ -73,6 +73,12 @@ A requirement is closed only by the user's sign-off on the stage that meets it, 
   large steps; a step with a large visual difference played again from before it twice as slowly, and so on, until
   there is none or the slowest scale is reached. And: "There could be exceptions, like a light switch turning on,
   but they should be rare and explicitly excluded."
+- **U11:** the user, 2026-12-19: "I want to plan a new feature of smell visualization in the game", a pipeline that
+  "trains a semantic and meaningful mapping from smell space to the parametric visualization space", used by a cursor
+  mode and an overlay mode that share one core mechanic. Their decisions the same day are in `SMELL.md` §9: research
+  first, with the user choosing among several looks and baselines; the smell of any compound predicted from its
+  structure; true to the nose; intensity as opacity and pleasantness as an element of its own, both read easily; few
+  parameters, a colour among them.
 - **C:** `docs/CURRICULUM.md` (the user, 2026-11-24): the first-year canon and its principles.
 
 ## GPU quality (`GPU_QUALITY.md`)
@@ -238,6 +244,17 @@ The user's 2026-12-06 asks (U6). Constraint on all of them: nothing tied to a cl
 | R-PACK-5 | **Every pack has a knob and a preset of its own,** beside the knobs it declares; the engine has its own | U8 | Knobs by layer, the kind `source`, today's 42 ids kept (T-PACK-7) | Unmet. 42 knobs as an enum mirrored in `data/knobs.json` |
 | R-PACK-6 | **A rendering effect is an instance of a general primitive** a pack fills with data and baked fields; per-pixel source from a pack later | U8 | The scene from one description; a field medium, a particle lattice, a bend field, a print layer; the same bits and the same frame (T-PACK-11) | Unmet |
 | R-PACK-7 | **A community pull request that keeps the standard is accepted by an automation;** anything else has the normal review | U8 | `docs/PACK_STANDARD.md`, `tools/pack_check.py`, `pack-pr.yml`; a first pull request through it (T-PACK-12, T-PACK-14) | Unmet |
+
+## Smell (`SMELL.md`, T-SMELL)
+
+| Id | Requirement | Source | Met when | Status |
+|---|---|---|---|---|
+| R-SMELL-1 | **Any compound's smell is predicted from its structure:** its character, its pleasantness, its odour threshold and its irritancy, by a model the game runs itself; a compound not known yet too; a measured value above the estimate; how well, measured on compounds held out, inorganic ones apart | U11 | T-SMELL-1 (measured), T-SMELL-5 (in the game) | Unmet. No species has a smell; eleven have a structure |
+| R-SMELL-2 | **A mixture's smell is true to the nose:** from the airborne amounts, each compound's strength by its odour threshold; a gas with no odour adds nothing; an irritant shows as pungency | U11 | T-SMELL-1 (the rule), T-SMELL-6 (the gases at a point) | Unmet |
+| R-SMELL-3 | **A trained mapping from smell space to a parametric look,** semantic and meaningful, of few parameters (some five, a colour among them), animated; several looks and baselines ranked by cross-validation, the user choosing the one the game takes | U11 | T-SMELL-2 to T-SMELL-4 | Unmet |
+| R-SMELL-4 | **Intensity and pleasantness are read at a glance:** the intensity the look's opacity, the pleasantness an element of its own (a face from delighted to disgusted, or a nose that wrinkles); the rest of the look left to the smell's character | U11 | T-SMELL-2, T-SMELL-4 (read by a judge and by the user) | Unmet |
+| R-SMELL-5 | **Cursor mode:** the airborne compounds averaged around the cursor (a radius of 1/20 to 1/25 of the screen's diagonal, scaled by the zoom), their smell shown on a side panel | U11 | T-SMELL-7 | Unmet |
+| R-SMELL-6 | **Overlay mode:** over the fully rendered picture, every smell on the screen, by the same core mechanic as the cursor's | U11 | T-SMELL-8 | Unmet |
 
 ## The redesign (`REDESIGN.md`)
 
