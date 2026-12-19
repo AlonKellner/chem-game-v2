@@ -46,7 +46,7 @@ inbox for its sign-off and waits for the verdict; the inbox session signs off, r
 |---|---|---|
 | 599.1 | `tools/inbox.py`: requests, verdicts, the user's kept, the banner; make targets | done |
 | 599.2 | CLAUDE.md, WORKFLOW.md: the sign-off asked of the inbox | done |
-| 599.3 | taste.md seeded from the user's history; the inbox session's prompt | done |
+| 599.3 | taste.md seeded from the user's history; the inbox session's charter, `docs/INBOX_SESSION.md` | done |
 
 ## 5. Open
 
