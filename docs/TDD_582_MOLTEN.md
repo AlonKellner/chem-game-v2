@@ -89,6 +89,14 @@ row's at every temperature (a liquid's molar volume is its 25 °C one, scaled by
 - **The data's own generator was stale.** `tools/liquids_data.py --write` drops what Stages 130, 427 and 560 added to
   `data/liquids.json` by hand (the dielectric constants, the excess volumes, the dispersion parts); `tools/molten_data.py`
   writes its rows into the file by id and leaves the rest.
+- **The train failed on activity_series's pace** (CI run 50536688388: 1823 steps, its record 1521; the x100 run 1571
+  against 1268). Bisected to zinc's freezing family: with molten zinc absent, melting zinc has an affinity without end,
+  its step cut to nothing at its balance (Stage 256's `settled_reach`), and that cut marked the cell held short
+  (`guide_short_`), so the guide judged the cell by its condensed amounts, not by its rated reactions' drivers. Zinc
+  displacing iron in a stirred tube was held to its iron's share: 2035 steps of its 300 s for 1841 with the family inert,
+  the same amounts at the end. A reaction whose product is absent and whose balance lies inside its first quantum now
+  stands at its balance and holds no cell short (`sim.cpp`): the family active and inert take the same 1841 steps, and
+  activity_series is at 1521 again.
 
 ## Open
 
