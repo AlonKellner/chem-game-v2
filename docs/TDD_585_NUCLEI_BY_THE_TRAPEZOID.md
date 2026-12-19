@@ -132,7 +132,9 @@ as a stop, and on the stage two fell together once (main's end happened not to).
 The rule now asks the reaction's carry too (`Lab::Impl` notices, `lab_step.cpp`): a reaction whose carry is a quantum
 or more below nought is still paying back a long step, and goes on; it is said to stop once its carry is paid. A
 reaction that stops at its balance, or with nothing to go with, carries nothing (`react` sets its carry to nought), so
-its stop is said as before. Every experiment against its record after it: (see the stage's last check).
+its stop is said as before. Every experiment against its record after it, on the runners: all 102 the same (no stop notice of any record moved).
+
+chem_tests under ASan and UBSan on the runners (`make remote-check AREA=core ASAN=1`): passed.
 
 ## 6. Open
 
