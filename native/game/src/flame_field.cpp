@@ -73,9 +73,36 @@ const Grid *grid_of(const std::string &kind) {
 }
 
 Rung tiled(const Grid &g, const Rung &hole) {
+	// its hole's box as its light stands: the solver's box reaches where any channel passes 1 % of its own most, so a
+	// trace of soot in a premixed hole (a millionth of its light and less) stretches it as far as it drifts; here a
+	// channel counts only where it holds 1 % of the brightest's light, its top a tenth over its last such row (a floor's
+	// box its floor's)
+	double crop = 1.0;
+	if (!(hole.floor > 0.0)) {
+		std::array<double, CHANNELS> peak{};
+		for (const int c : { INNER, MANTLE, SOOT }) {
+			for (int k = 0; k < GRID_X * GRID_Z; ++k) {
+				peak[static_cast<size_t>(c)] = std::max(peak[static_cast<size_t>(c)], static_cast<double>(hole.mean[static_cast<size_t>(k * CHANNELS + c)]));
+			}
+		}
+		const double brightest = std::max({ peak[INNER], peak[MANTLE], peak[SOOT] });
+		int top = 0;
+		for (const int c : { INNER, MANTLE, SOOT }) {
+			const double most = peak[static_cast<size_t>(c)];
+			if (!(most > 0.01 * brightest)) {
+				continue;
+			}
+			for (int j = 0; j < GRID_Z; ++j) {
+				for (int i = 0; i < GRID_X; ++i) {
+					top = hole.at(i, j, c) > 0.01 * most ? std::max(top, j + 1) : top;
+				}
+			}
+		}
+		crop = top > 0 ? std::min(1.0, 1.1 * top / GRID_Z) : 1.0;
+	}
 	Rung o;
 	o.param = hole.param;
-	o.height_m = hole.height_m;
+	o.height_m = hole.height_m * crop;
 	o.floor = hole.floor;
 	o.stoichiometric_m = hole.stoichiometric_m;
 	o.steps = hole.steps;
@@ -87,16 +114,16 @@ Rung tiled(const Grid &g, const Rung &hole) {
 	// (its many small flames, out of step with one another, drawn still: o.wave none, o.flicker_hz none)
 	const double hw = hole.half_width_m;
 	for (int j = 0; j < GRID_Z; ++j) {
-		const double up = (j + 0.5) / GRID_Z;
+		const double up = (j + 0.5) / GRID_Z * crop; // (of its hole's box)
 		// a merged gas's: of one flame's columns at this height, the disc as wide and as bright at its middle that holds
 		// as much (a top hat of radius a: its column at its middle 2 a e, its columns across it pi a^2 e)
 		std::array<double, CHANNELS> e{}, a{};
 		for (const int c : { MANTLE, SOOT, HOT }) {
 			double all = 0.0;
 			for (int i = 0; i < GRID_X; ++i) {
-				all += 2.0 * hole.at(i, j, c) * hw / GRID_X;
+				all += 2.0 * read_grid(hole.mean, c, (i + 0.5) / GRID_X, up) * hw / GRID_X;
 			}
-			const double middle = hole.at(0, j, c);
+			const double middle = read_grid(hole.mean, c, 0.5 / GRID_X, up);
 			if (middle > 0.0 && all > 0.0) {
 				a[static_cast<size_t>(c)] = 2.0 * all / (PI * middle);
 				e[static_cast<size_t>(c)] = middle / (2.0 * a[static_cast<size_t>(c)]);

@@ -65,6 +65,14 @@ As the ladders load, every rung of a kind with a `grid` (its floors' and its sid
 
 Its light is a Bunsen's unit of column (Stage 565's look of a make): its columns are what differ.
 
+A hole's box, tiled, is cut to its light. The solver's box reaches wherever any channel passes 1 % of its own most;
+a premixed hole's trace of soot (a ten-billionth of its mantle's light) drifts up past its cone, and its rung at 0.6
+of its valve came out 21 mm tall where its neighbours are 2-5 mm. A ladder read between such boxes changed its light
+by 3-4 % of its most in a four-hundredth of its valve (`flame: a parameter's sweep`, its limit 2 %). Tiled, a channel
+counts only where it holds 1 % of the brightest channel's light, its top a tenth over its last such row (a floor's
+rung keeps its floor as its top). The sweep's test skips a channel with under a millionth of the brightest's light
+(the Meker's soot): a step in nothing is nothing to see.
+
 ## 4. The screen
 
 Its foot, its barrel (14 px) and its head as wide as its grid at the flame's own scale (`flame_px_m`), all of
@@ -78,7 +86,7 @@ From `test_meker.cpp` (its MESSAGEs):
 | | Meker | Bunsen |
 |---|---|---|
 | holes in its head | 97, in 11 columns (5, 7, 9, 11 x 5, 9, 7, 5), the outermost at 13 mm | one bore, 13 mm |
-| its flame wide open, drawn | 28.2 mm wide, 5.2 mm tall | 14.3 mm wide, 220 mm tall |
+| its flame wide open, drawn | 28.2 mm wide, 3.2 mm tall (one hole's cone worked out: 2.9 mm) | 14.3 mm wide, 220 mm tall |
 | its last column's cones against its middle's | 0.41 (its holes' share 5/11 = 0.45) | |
 | its middle's hot gas, tiled | 0.0319 m of path (one disc of its head: 0.032) | |
 | wide open on the gas main | 2000 mL/min, 1086 W, its flame 1862 C | |
