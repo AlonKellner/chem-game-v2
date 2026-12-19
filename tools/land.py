@@ -18,7 +18,9 @@ the verification's, on main, after (tools/verify_main.py: a failure is made plai
 The stage's entry in CHANGELOG.md is headed `## Unreleased (DATE, Stage N; ...)` on its branch; landing gives it its
 version (0.N.0 when N is past main's, else main's next patch: a stage numbered below one already landed) and writes
 GAME_SPEC.md's Version line. An entry headed `## Stage N (...; GAME_SPEC stays ...)` changes no version.
-A stage lands only with its sign-off: a commit `Stage N: signed off by the user` on the branch.
+A stage lands only with its sign-off: a commit `Stage N: signed off by the user` on the branch, or (Stage 600) `Stage N:
+signed off by the inbox, on the user's behalf (DATE; inbox request R)` where the inbox signed request R for that stage
+and branch (tools/inbox.py, Stage 599).
 
 (Stage 119) A pre-land is kept current: one that finds main moved while it ran merges the new main and runs again
 (PRE_ROUNDS times at most), and each land starts `refresh` in the background, which makes every other branch's pre-land
@@ -1195,6 +1197,21 @@ def versioning_errors(changelog, spec, n):
     return lint_changelog.lint(changelog, lint_changelog.spec_version_of(spec))
 
 
+def signed_off(n, b, subjects):
+    """Why the branch B's commits (SUBJECTS, a line each) hold no sign-off of Stage N (None: they do): the user's, or
+    (Stage 600) the inbox's on the user's behalf, its request signed for that stage and branch (tools/inbox.py)."""
+    if re.search(rf"^Stage {n}: signed off by the user", subjects, re.M):
+        return None
+    ids = re.findall(rf"^Stage {n}: signed off by the inbox, on the user's behalf \(.*?inbox request (\d+)\)", subjects, re.M)
+    if not ids:
+        return (f"no sign-off on the branch (a commit 'Stage {n}: signed off by the user ...', or the inbox's: make ask, "
+                "make ask-wait): no stage is complete without its sign-off")
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import inbox
+    whys = [inbox.not_signed(int(r), n, b) for r in ids]
+    return None if None in whys else f"the inbox's sign-off is not the inbox's: {'; '.join(whys)}"
+
+
 def land(args):
     os.environ["LAND_LANDING"] = "1"
     b = branch()
@@ -1202,9 +1219,9 @@ def land(args):
     trees, primary = worktrees()
     if git("status", "--porcelain", "--untracked-files=no").stdout.strip():
         raise SystemExit("land: the branch's tree has changes not committed")
-    if not re.search(rf"^Stage {n}: signed off by the user", out("log", "--format=%s", "main..HEAD"), re.M):
-        raise SystemExit(f"land: no sign-off on the branch (a commit 'Stage {n}: signed off by the user ...'): "
-                         "no stage is complete without the user's")
+    why = signed_off(n, b, out("log", "--format=%s", "main..HEAD"))
+    if why:
+        raise SystemExit(f"land: {why}")
     if LAND_TRAIN == "1" and not args.no_push:
         # (Stage 276) the land queue: the branch as signed off, landed by the conductor with the others ready beside it
         # after one full gate for them all (tools/train.py); this waits for its outcome (LAND_WAIT=0: returns at once)
@@ -1564,6 +1581,31 @@ def self_test_597(d, head, g):
             g("reset", "-q", "--hard", head)
 
 
+def self_test_600():
+    """(Stage 600) the inbox's sign-off taken where the inbox signed that stage's request on that branch."""
+    import tempfile
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import inbox
+    kept = os.environ.get("CHEM_INBOX")
+    with tempfile.TemporaryDirectory() as d:
+        os.environ["CHEM_INBOX"] = d
+        try:
+            for rid, stage, branch, status in ((1, 593, "stage-593", "signed"), (2, 594, "stage-594", "rejected")):
+                inbox.save({"id": rid, "stage": stage, "branch": branch, "status": status, "history": []})
+            by_inbox = "Stage 593: signed off by the inbox, on the user's behalf (2026-12-19; inbox request 1)"
+            assert signed_off(593, "stage-593", "Stage 593: x\n" + by_inbox + "\n") is None
+            assert signed_off(593, "stage-593", "Stage 593: signed off by the user (2026-12-19)\n") is None
+            assert "no sign-off" in signed_off(593, "stage-593", "Stage 593: x\n")
+            assert "not Stage 595's" in signed_off(595, "stage-595", by_inbox.replace("593", "595"))  # another's request
+            assert "rejected" in signed_off(594, "stage-594", by_inbox.replace("593", "594").replace("request 1", "request 2"))
+            assert "not in" in signed_off(593, "stage-593", by_inbox.replace("request 1", "request 9"))
+        finally:
+            if kept is None:
+                os.environ.pop("CHEM_INBOX", None)
+            else:
+                os.environ["CHEM_INBOX"] = kept
+
+
 def self_test(args):
     import tempfile  # (Stage 597) never the user's own list of approvals
     os.environ["CHEM_APPROVALS"] = tempfile.mkdtemp(prefix="approvals.")
@@ -1830,6 +1872,7 @@ def self_test(args):
         assert got == (["ksp"], []) and tries == ["ksp:mine", "ksp:mine", "ksp:main's"], (got, tries)
         assert marked_records("data/pace.json ksp\nbench/verify/ksp.jsonl ksp\ndata/times.json alum\n") == ["ksp", "alum"]
         self_test_597(d, head, g)
+        self_test_600()
     print("land: self-test ok")
     return 0
 
