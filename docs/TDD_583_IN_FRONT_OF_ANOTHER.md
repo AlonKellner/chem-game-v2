@@ -16,6 +16,7 @@ GAME_SPEC §12.3 "What moves is shown where it is" (over another), §18 `O42`, `
 | 583.7 | Interleaved turns and the fill (the user's, 2026-12-19) | Done (§5) |
 | 583.8 | The user's look | Passed 2026-12-19: "it looks much better"; of the four, interleaved and filled (as it is) and every carried pixel over another filled lead, tiles and interleaved alone better than before |
 | 583.9 | The measure made to agree with the look: what jumps (§5a) | Done |
+| 583.10 | Main merged (Stage 557's rise, 580's governor): the four records made again on the merge | Done (§6) |
 
 ## 1. The cause
 
@@ -171,7 +172,9 @@ both 6.65, with every carried pixel in the class).
 Held to the GPU's record (written for the tiles), the fill's worst frames are worse: over another, the worst frame's
 torn share 9.5 % to 13.0 %; the most holes in a frame 13 to 22 (past both). In the first play (`carried.json`, GPU) the
 mean is as it was (all moves 5.6 % to 5.5 %, over another 6.4 % either way) and one mark's worst frame is worse: carried
-before another, 9.8 % to 13.4 %. Both plays recorded again after the user's look (APPROVED, §6), the CPU's records too.
+before another, 9.8 % to 13.4 %. Both plays recorded again after the user's look (APPROVED, §6), the CPU's records too. Made again on main's merge (Stage
+557: a vessel taken up comes nearer over 0.15 s): on the GPU, over another body, the second play 5.3 % torn (14.2 % at the
+worst), 2.7 % jumping; the first play's all moves 5.5 % torn, 3.4 % jumping; on the CPU 4.9 % and 4.3 % over another.
 
 `LAB_URGENT_TURNS` (the GPU): 0, the class among the others whose rays moved; 1, in tiles; 2, interleaved (as it is).
 `LAB_URGENT_FILL=0`: no fill. `LAB_URGENT_ALL=1`: every carried pixel over another in the class.
