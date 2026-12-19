@@ -13,7 +13,7 @@ sit at the picture with none through gestures. This stage lands that governor wi
 | 580.3 | The level held, and a lift's settling ended by a person's work, lowered a step at a time (§3) | Built, timed |
 | 580.4 | Main merged (575, 567, 578), timed again (§4) | Done: acting 0.48 to 0.41 %, waiting 2.07 to 0.99 % |
 | 580.5 | Tests: `test_governor.cpp` (O34 (h)), `test_detail.cpp` (O40 (f)), the C smoke | Done; the branch's CI gate ok on a0bc20234, on the merge 5a4e742a9 (§4) |
-| 580.6 | The user's look and sign-off | Pending |
+| 580.6 | The user's look and sign-off | Signed off (2026-12-19) |
 
 ## 1. Main, as it was
 
