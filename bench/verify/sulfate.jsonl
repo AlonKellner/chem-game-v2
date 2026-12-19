@@ -22,7 +22,7 @@
 {"digest":"069aed0fa2a0a1eb7ca7c8522e662da3c2bc004349fbef51f10f452cab79773d","do":"step 22: Out, to cool","i":21,"step":35700}
 {"digest":"ec5c10bfacdac72e99ebc1cb6e2c4bde0b2a48e196683093f2fee5ba3035c7e6","do":"step 23: Weighed","i":22,"step":35700}
 {"digest":"75c0a8cc0b3449bb8584a3c353a16e6205b706fce58336933c1f6fc8ad5b16bf","do":"step 24: Again, to constant mass","i":23,"step":35700}
-{"digest":"94ea3500d58007ace21fdb3c94b82c615c5790ef1cb5957993463efa3354de40","do":"step 25: Warmed again","i":24,"step":35823}
+{"digest":"e2781bb514c363a5cb56c8c96aba517abfc763b706cf65505032e4268635480c","do":"step 25: Warmed again","i":24,"step":35823}
 {"digest":"419771dd297c0fb193c5cd3e1c73e30d7865249be0a6ebbae4a3e383a214c29f","do":"step 26: Out, to cool again","i":25,"step":36563}
 {"digest":"0da5f3eb84df9954198d03586df0787055c536594bebce2456714820edeb3a70","do":"step 27: Weighed again","i":26,"step":36563}
 {"digest":"0da5f3eb84df9954198d03586df0787055c536594bebce2456714820edeb3a70","do":"the report","i":27,"step":36563}

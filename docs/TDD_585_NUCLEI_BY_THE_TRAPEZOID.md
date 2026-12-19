@@ -9,7 +9,7 @@ experiment at 100x, is held by three windows of short steps, the first its coppe
 | 585.2 | The nuclei a step bears by the trapezoid (`Simulation::close_rates`), its rate's change held to the trapezoid's error (`guide_after`) | Done |
 | 585.3 | The kernel test: copper oxide nucleating from base, at long and short steps (`test_solution.cpp`) | Done |
 | 585.4 | Every experiment against its record and against short steps (`tools/converge_survey.py`), main 9616dcbbe and the stage | Done |
-| 585.5 | Records: five beyond their resolution, the user's approval | Asked |
+| 585.5 | Records: five beyond their resolution, the user's approval | Approved (2026-12-19), re-made |
 
 ## 1. What held ammine's step 5
 
