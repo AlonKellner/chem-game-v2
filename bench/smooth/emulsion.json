@@ -2,31 +2,39 @@
 	"format": "chem-smooth-record/1",
 	"id": "emulsion",
 	"unresolved": 0,
-	"million_samples": 6,
+	"million_samples": 18,
 	"rows": [
 		{
 			"step": 2,
 			"title": "Pour the oil on",
-			"thing": "tube",
+			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 47.2,
-			"tiles": 8
+			"eye": 6.4,
+			"tiles": 4
 		},
 		{
 			"step": 3,
 			"title": "Close the cylinder",
 			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 75.3,
-			"tiles": 5
+			"eye": 12.8,
+			"tiles": 2
 		},
 		{
-			"step": 5,
-			"title": "Shake it",
+			"step": 12,
+			"title": "Tube A and the balance in the centrifuge",
 			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 14.1,
-			"tiles": 1
+			"eye": 14.2,
+			"tiles": 3
+		},
+		{
+			"step": 16,
+			"title": "Out of the centrifuge",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 76.7,
+			"tiles": 3
 		}
 	]
 }
