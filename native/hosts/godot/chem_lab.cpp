@@ -672,6 +672,7 @@ void ChemLab::_ready() {
 	}
 	cg_ui_set_budget(ui_, LAB_STEP_BUDGET_MS);
 	cg_ui_set_threaded(ui_, threaded_ ? 1 : 0, thread_most());
+	cg_ui_set_unwaited(ui_, std::getenv("LAB_UNWAITED") == nullptr || std::strcmp(std::getenv("LAB_UNWAITED"), "0") != 0 ? 1 : 0); // (Stage 586; LAB_UNWAITED=0: off)
 	// the supplies' pictures (Stage 61): those built ahead, then those kept from before; any still missing captured
 	// apart, a supply at a time, and kept
 	for (const godot::String &path : { pictures_built_, pictures_kept_ }) {

@@ -138,6 +138,15 @@ void Ui::Impl::launch() {
 	woke.notify_all();
 }
 
+bool Ui::Impl::batch_done() {
+	const std::lock_guard<std::mutex> lock(gate);
+	return batch_finished;
+}
+
+bool Ui::Impl::at_rest() const {
+	return !(down || drag >= 0 || carrying || putting_down || pouring || tilt > 0.0 || eased > 0.0 || plunging >= 0 || back_since >= 0.0 || unfolding() || shaking.w_kg > 0.0 || shaking.key_left > 0.0 || view_moving());
+}
+
 void Ui::Impl::collect() {
 	if (stepping_for == this) {
 		return;
@@ -462,6 +471,14 @@ void Ui::set_threaded(bool on, double most_ms) {
 	impl_->collect();
 	impl_->threaded = on;
 	impl_->thread_most_ms = most_ms > 0.0 ? most_ms : 0.0;
+}
+
+void Ui::set_unwaited(bool on) {
+	impl_->unwaited = on;
+}
+
+int64_t Ui::frames_kept() const {
+	return impl_->kept_frames;
 }
 
 bool Ui::threaded() const {
@@ -970,6 +987,14 @@ void Ui::frame(double seconds) {
 		m.frame_beside(*this, seconds);
 		return;
 	}
+	// (Stage 586) the last batch still with the thread, nothing on the screen moving by itself: this frame's time is the
+	// next's, and nothing waits (isopycnic's step outlasts two frames: every other frame waited 10 ms for it)
+	if (m.unwaited && m.threaded && m.in_flight && !m.alongside.on && !m.replaying && !m.side_by && m.lab && !m.shown_scene && seconds > 0.0 && m.kept_s + seconds <= Impl::KEPT_MOST_S && m.at_rest() && !m.batch_done()) {
+		m.kept_s += seconds;
+		++m.kept_frames;
+		return;
+	}
+	seconds += std::exchange(m.kept_s, 0.0);
 	m.collect(); // (Stage 164: the last frame's steps, if a thread ran them)
 	if (m.lab && !m.shown_scene && m.seen().stamp() != m.viewed) {
 		m.refresh(); // (Stage 547) the lab changed behind the screen: seen before the frame, its steps on a thread or not

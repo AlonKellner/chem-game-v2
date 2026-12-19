@@ -534,6 +534,16 @@ void cg_ui_set_threaded(cg_ui *ui, int32_t on, double most_ms) {
 	}
 }
 
+void cg_ui_set_unwaited(cg_ui *ui, int32_t on) {
+	if (ui != nullptr) {
+		ui->ui->set_unwaited(on != 0);
+	}
+}
+
+int64_t cg_ui_frames_kept(cg_ui *ui) {
+	return ui != nullptr ? ui->ui->frames_kept() : 0;
+}
+
 int64_t cg_ui_waits(cg_ui *ui) {
 	return ui != nullptr ? ui->ui->waits() : 0;
 }

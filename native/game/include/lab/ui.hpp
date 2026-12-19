@@ -133,6 +133,11 @@ public:
 	// they have had `most_ms` (0: the budget alone). Off as a screen opens: a host with a second core turns it on,
 	// and gives `most_ms` most of a frame.
 	void set_threaded(bool on, double most_ms = 0.0);
+	// (Stage 586, GAME_SPEC §13.1) threaded, a frame that finds the last frame's steps still running, nothing on the
+	// screen moving by itself (no hand at work, no shake, the view still), keeps its time for the next frame (a quarter
+	// second at most) and waits for none of them: the picture stands as the lab stood. The same steps (D1). Off as opened.
+	void set_unwaited(bool on);
+	int64_t frames_kept() const; // how many frames kept their time so
 	bool threaded() const;
 	// How many times something asked of the screen found a frame's steps on their thread and waited for them (one a
 	// frame, for a host that asks in the right order: what it paints with, draw(), optics(), view(), scene_view() and
