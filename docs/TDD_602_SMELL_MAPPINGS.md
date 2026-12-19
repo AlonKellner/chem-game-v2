@@ -247,4 +247,4 @@ harshness shows no shape; the ranking orders by the mean rank, each measure its 
 | 3 | The measures, tested on themselves; one look's trial; the colour measure changed | done |
 | 4 | The full grid; the order's spread; the frames' check; the three spaces | done |
 | 5 | The documents; the commit gate (`SKIP_GODOT=1 make gate` on 1e1f17724: ok; `make smell-check` 225 passed) | done |
-| 6 | The sign-off asked of the inbox; the land (after Stages 593 and 598, which it is built on) | asked |
+| 6 | The sign-off asked of the inbox; the land (after Stages 593 and 598, which it is built on) | signed off by the inbox, on the user's behalf (2026-12-19; inbox request 6) |
