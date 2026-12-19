@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-19, Stage 592; the smell track written down)
+
+- `docs/TDD_592_SMELL_TRACK.md` (T-SMELL-0; R-SMELL-1 to R-SMELL-6). Documents only: the game is as it was.
+  - **A track for smell** (`docs/roadmap/SMELL.md`, the user's ask of 2026-12-19): what the air smells like, shown
+    around the cursor and over the picture by one core mechanic: the airborne mixture's place in smell space, a trained
+    mapping to a few parameters, an animated look.
+  - **The research comes first:** any compound's smell predicted from its structure, eight candidate looks and four
+    pleasantness marks, six mappings, a cross-validated ranking and a blind gallery for the user's choice. The game's
+    two modes follow that verdict.
+  - **What was surveyed:** how the game holds its gases, what people match to a smell, what a picture's encoder can
+    tell, the models and their data's terms.
+
 ## 0.578.2 (2026-12-17, Stage 557; instruments and the panel's pour change gradually)
 
 - `docs/TDD_557_INSTRUMENTS_AND_POURS.md` (R-SMOOTH-1; GAME_SPEC §13.1, §18 SM1). The drawing alone changed.
