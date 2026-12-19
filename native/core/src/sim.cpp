@@ -3078,12 +3078,13 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 							continue;
 						}
 						left -= q;
+						const int64_t had = on.amount[static_cast<size_t>(solid.index)];
 						const SpeciesAmount as_gas[] = { SpeciesAmount{ vapour, Amount{ q } } };
 						Refusal refused = transform(e.a, reaction, q);
 						CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
 						refused = transfer(EdgeId{ static_cast<int32_t>(at) }, e.a, as_gas, enthalpy_carried(table, as_gas, kelvin[i]));
 						CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
-						deposited_.push_back(Deposited{ EdgeId{ static_cast<int32_t>(at) }, vapour, solid, false, n_held / n_gas, n_end / n_gas, pressure, kelvin[i], kelvin[i], q, held_by_liquid });
+						deposited_.push_back(Deposited{ EdgeId{ static_cast<int32_t>(at) }, vapour, solid, false, n_held / n_gas, n_end / n_gas, pressure, kelvin[i], kelvin[i], q, held_by_liquid, had });
 					}
 				}
 			}

@@ -272,6 +272,15 @@ TEST_CASE("WD1: a wall's face moves its gas down the gas's fraction from its sat
 		CHECK_FALSE(check_WD1(table, bad).empty());
 	}
 	{
+		StepTrace bad = trace; // given back more than the wall held (Stage 584)
+		bad.deposited[0].taken = false;
+		bad.deposited[0].wall_kelvin = 345.0; // (under its saturation there, so only what it held is wrong)
+		bad.deposited[0].had = bad.deposited[0].quanta - 1;
+		CHECK_FALSE(check_WD1(table, bad).empty());
+		bad.deposited[0].had = bad.deposited[0].quanta;
+		CHECK(check_WD1(table, bad).size() < check_WD1(table, [&] { StepTrace w = bad; w.deposited[0].had = 0; return w; }()).size());
+	}
+	{
 		StepTrace bad = trace; // the gas left in the wall's cell
 		bad.after.cells[static_cast<size_t>(b.walls[0].index)].amount[static_cast<size_t>(builtin::iodine_vapour.index)] += 1;
 		CHECK_FALSE(check_WD1(table, bad).empty());
@@ -399,7 +408,8 @@ TEST_CASE("deposits: a liquid's steam condenses on a wall, or boils off it, no f
 }
 
 TEST_CASE("X2: a wall's dew boiled off whole keeps the last quantum of its water while something is dissolved in it: the iodine in it is never left dry (Stage 584)") {
-	// a ring's dew holding iodine dissolved, over its crystals, boiling off into a hot dry gas within a step
+	// a ring's dew holding iodine dissolved, over its crystals, boiling off into a hot dry gas within a step; every invariant
+	// (WD1: its last quantum lets go of what was dissolved in it a quantum a step, given back as it is made)
 	World::Builder b(builtin_species());
 	const CellId gas = b.add_cell("gas"), wall = b.add_cell("wall");
 	b.set_amount(gas, builtin::nitrogen, mol(0.01));
@@ -418,13 +428,13 @@ TEST_CASE("X2: a wall's dew boiled off whole keeps the last quantum of its water
 	int steps = 0;
 	for (; steps < 4000 && sim.world().amount(wall, builtin::water).quanta > 1; ++steps) {
 		const StepTrace trace = sim.step();
-		for (const std::string &v : check_X2(builtin_species(), trace)) {
+		for (const std::string &v : check_all(builtin_species(), trace)) {
 			FAIL_CHECK(v);
 		}
 	}
 	for (int i = 0; i < 20; ++i) { // (and on, dry)
 		const StepTrace trace = sim.step();
-		for (const std::string &v : check_X2(builtin_species(), trace)) {
+		for (const std::string &v : check_all(builtin_species(), trace)) {
 			FAIL_CHECK(v);
 		}
 	}

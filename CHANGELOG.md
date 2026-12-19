@@ -10,7 +10,7 @@
     grows from nothing with its crystal: nothing pops. Lamps and flames light nothing yet, so there are no sparks.
   - `data/optics/media.json`: a surface may name its faces' index (`faces`, an `nk_table`); iodine's deposit does.
   - **Fixed: a wall's dew dried up whole left what was dissolved in it dry** (invariant X2, the user's cold finger): the
-    last quantum of its water now stays while something is dissolved in it, as everywhere else in the kernel.
+    last quantum of its water now stays while something is dissolved in it, as everywhere else in the kernel. Invariant WD1 reads what a wall held of its solid as it gave it back, not as the step began.
 
 ## 0.578.0 (2026-12-18, Stage 578; what moves is shown where it is)
 

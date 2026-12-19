@@ -1963,7 +1963,7 @@ Violations check_WD1(const SpeciesTable &table, const StepTrace &trace) {
 		}
 	};
 	const size_t cells = trace.before.cells.size();
-	std::vector<char> reported(trace.edges.size(), 0), given(cells, 0);
+	std::vector<char> reported(trace.edges.size(), 0);
 	for (const Deposited &x : trace.deposited) {
 		const auto i = static_cast<size_t>(x.edge.index);
 		const Edge *e = x.edge.index >= 0 && i < trace.edges.size() ? &trace.edges[i] : nullptr;
@@ -1982,10 +1982,11 @@ Violations check_WD1(const SpeciesTable &table, const StepTrace &trace) {
 		if (x.taken ? !(std::max(x.began, x.ended) > saturated * (1.0 - 1e-9)) : !(std::min(x.began, x.ended) < saturated * (1.0 + 1e-9))) {
 			say(x.taken ? "took a gas under its saturation at the wall" : "gave a gas over its saturation at the wall", x.edge.index);
 		}
-		if (!x.taken && trace.before.cells[wall].amount[static_cast<size_t>(x.solid.index)] <= 0 && given[wall] == 0) {
-			say("gave from a wall that held none of its solid", x.edge.index);
+		// (Stage 584) given back no more than the wall held of its solid as it gave: its own settling may have made it in the
+		// step (a dew's last quantum letting go of what was dissolved in it), so not the wall as the step began
+		if (!x.taken && x.had < x.quanta) {
+			say("gave more than its wall held of its solid", x.edge.index);
 		}
-		given[wall] = x.taken ? 1 : given[wall];
 		if (trace.after.cells[wall].amount[static_cast<size_t>(x.species.index)] != 0) {
 			say("left its gas in the wall's cell", x.edge.index);
 		}

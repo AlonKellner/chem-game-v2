@@ -10,7 +10,7 @@ mirror, its lustre. GAME_SPEC §12.3 "A crystal's face is a mirror"; §11 "A vap
 | 584.2 | Each needle a face, turned with its vessel | Built (§2) |
 | 584.3 | A face's mirror, walked: the pass and the truth | Built (§3) |
 | 584.4 | Tests: the faces, a face's share, the truth's rays | Built (§4) |
-| 584.5 | The user's look: k by their eye | — |
+| 584.5 | The user's look: k by their eye | Signed off 2026-12-19 ("Go ahead, finish 584 and land it"): k 1 kept |
 | 584.6 | X2 at the look: a ring's dew boiled off whole left its iodine dry | Fixed (§6) |
 
 ## 1. The user's choices (2026-12-19)
@@ -74,7 +74,15 @@ it, and a ring's dew given back to its gas (`deposit_on_walls`) could take its l
 the last of a solvent stays while something is dissolved in it (the equilibrium's own rule); now the give-back keeps
 it too: a liquid that dissolves, holding a solute, no other such liquid there, keeps one quantum. Test
 (`test_cold_deposits.cpp`): a ring's iodine-bearing dew boiled off into a hot dry gas, X2 at every step (it fails
-without the rule at the step the dew is gone). A kernel change: `chem_tests` under the sanitizers before the land.
+without the rule at the step the dew is gone).
+
+The sanitizers' run found the next step: the kept quantum lets go of what was dissolved in it a quantum a step (the
+wall's own settling), and the face gives that iodine straight back to the gas, from a wall that held none of it as the
+step began. WD1 read "from a deposit the wall held" as the wall at the step's start (a wall that took in the step
+excused); it now reads what the wall held of its solid as it gave (`Deposited::had`, the face's own clamp), and fires
+on more given than that: the property as GAME_SPEC §18 states it, stricter on the amount. Its self-test gains the
+corruption. The test holds every invariant at every step (a release build reports one and goes on: the first run's
+WD1 went unseen here).
 
 ## 5. Open
 
