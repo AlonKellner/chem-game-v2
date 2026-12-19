@@ -13,16 +13,16 @@
 			"written_out": 567141
 		},
 		"BEAMS_GROUPS_LEAN": {
-			"functions": 375,
-			"instructions": 66370,
-			"reached": 254,
-			"written_out": 242737
+			"functions": 377,
+			"instructions": 66666,
+			"reached": 256,
+			"written_out": 243036
 		},
 		"BEAMS_LEAN": {
-			"functions": 355,
-			"instructions": 60308,
-			"reached": 254,
-			"written_out": 242731
+			"functions": 357,
+			"instructions": 60604,
+			"reached": 256,
+			"written_out": 243030
 		},
 		"CORNERS": {
 			"functions": 227,
@@ -50,9 +50,9 @@
 		},
 		"EXPOSE": {
 			"functions": 3,
-			"instructions": 326,
+			"instructions": 340,
 			"reached": 3,
-			"written_out": 310
+			"written_out": 324
 		},
 		"FINISH": {
 			"functions": 80,
@@ -73,10 +73,10 @@
 			"written_out": 510017
 		},
 		"RESAMPLE": {
-			"functions": 98,
-			"instructions": 12516,
-			"reached": 98,
-			"written_out": 49960
+			"functions": 99,
+			"instructions": 12575,
+			"reached": 99,
+			"written_out": 50017
 		},
 		"SCREEN": {
 			"functions": 377,

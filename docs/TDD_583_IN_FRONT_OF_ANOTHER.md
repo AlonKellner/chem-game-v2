@@ -12,7 +12,8 @@ GAME_SPEC §12.3 "What moves is shown where it is" (over another), §18 `O42`, `
 | 583.3 | A picture composed over what stands behind: built on both hosts, measured, rejected | Done (§3) |
 | 583.4 | The retrace budget measured: what more traces a frame would buy | Done (§4) |
 | 583.5 | The pixels whose carried picture changed take turns of their own | Done (§5) |
-| 583.6 | Records, gates, the user's look | §6 |
+| 583.6 | Records, gates | Done (§6) |
+| 583.7 | The user's look | |
 
 ## 1. The cause
 
@@ -138,7 +139,14 @@ frame with no carry over another pays nothing (the class is empty, its test one 
 
 - `native/tests/game/test_tear.cpp`: the over-another counts and the rest rows (lines and record); `O42` with the class's
   clause (`check_O42(..., urgent_before)`: those of the class traced again within their room).
-- `bench/carry/carried_over.json` and `carried_over_gpu.json`: the new play's rows.
+- ctest `carry_record_over` (the long tier): the new play on the pass's own frames against `bench/carry/carried_over.json`;
+  `bench/carry/carried_over_gpu.json` its GPU's rows (`make carry-gpu CARRIED=data/plays/carried_over.json`).
+- `bench/carry/carried.json` and `carried_gpu.json` written again under the rule, every row within the ratchet's slack
+  (before another on the GPU 4.10 % to 3.99 %; the turned marks as they were), with the new keys.
+- `tools/shader_budget.json`: 45 lines, 4 functions (`carried_over_another`, `urgent_stride`, `seen_apart`, `seen_plain`).
+  `tools/pass_budget.json`: the lean passes 296 instructions more (66,370 to 66,666; 60,308 to 60,604), the resample pass
+  59 (12,516 to 12,575), the exposure's 14 (326 to 340).
+- `make gate` (no Godot) on the merge with main: 1,703 entries, all but the two budgets above, written since.
 
 ## 7. Open
 
