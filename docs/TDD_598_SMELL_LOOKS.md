@@ -211,5 +211,5 @@ axes' measure; the record holds the rule it was judged by).
 | 2 | The encoders in the ledger and read offline; E0's pairs, rule and tests | done |
 | 3 | E0 run on both encoders: a go for colour, not for shape | done |
 | 4 | The axes measured; the colour re-made over the gamut; all run again | done |
-| 5 | The documents; the commit gate | |
-| 6 | The user's look at the page and sign-off; the land | |
+| 5 | The documents; the commit gate (CI's, on 02757107b: ok; `make smell-check` 202 passed; the machine was full for the local one) | done |
+| 6 | The sign-off asked of the inbox (Stage 599), with the page to look at; the land (after Stage 593's, which it is built on) | signed off by the inbox, on the user's behalf (2026-12-19; inbox request 5) |
