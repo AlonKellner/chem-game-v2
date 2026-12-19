@@ -32,6 +32,14 @@ struct TearFrame {
 	// a body that bends the view and has not moved (what is seen there is both, and only one of them went)
 	int64_t over = 0, over_changed = 0, over_torn = 0, over_off = 0;
 	double over_share() const { return over_changed > 0 ? static_cast<double>(over_torn) / static_cast<double>(over_changed) : 0.0; }
+	// (Stage 583) jumped: what a place shows changed since the frame before by visibly more than its truth did (EYE_VISIBLE
+	// more on the eye metric), of the places a move changed; and of those over another. A place that waits shows an earlier
+	// frame and then catches up at once: in tiles side by side that do so on different frames, a picture in strips that
+	// flicker, which the eye reads as broken where the count of what is torn in a frame sees no worse than blocks of a
+	// pixel or two of now (the user's look, 2026-12-19)
+	int64_t jumps = 0, over_jumps = 0;
+	double jump_share() const { return changed > 0 ? static_cast<double>(jumps) / static_cast<double>(changed) : 0.0; }
+	double over_jump_share() const { return over_changed > 0 ? static_cast<double>(over_jumps) / static_cast<double>(over_changed) : 0.0; }
 	int64_t torn() const { return ghost + hole + lagging; }
 	// the torn share of what the moves changed (0 with nothing changed)
 	double share() const { return changed > 0 ? static_cast<double>(torn()) / static_cast<double>(changed) : 0.0; }
@@ -81,6 +89,8 @@ private:
 		std::array<Moment, KEPT + 1> ring{}; // [0] the scene now, then the scenes before it, the latest first
 		int count = 0;
 		uint8_t kind = 0; // the last frame's: 0 as the truth, 1 ghost, 2 hole, 3 lagging, 4 off
+		std::array<float, 3> seen_last{}, truth_last{}; // (Stage 583) what it showed in the frame before, and its truth then
+		bool judged_last = false;
 	};
 	struct Box {
 		int x0 = 0, y0 = 0, x1 = 0, y1 = 0, frame = 0;
@@ -137,6 +147,8 @@ private:
 		// (Stage 583) where a moved body is over another: the frames with such places changed, their counts, shares and worst
 		int64_t over_frames = 0, over = 0, over_changed = 0, over_torn = 0, over_off = 0;
 		double over_share_sum = 0.0, over_share_worst = 0.0;
+		// (Stage 583) the jumps: their shares' sums and the worst, and over another body's
+		double jump_sum = 0.0, jump_worst = 0.0, over_jump_sum = 0.0;
 		int over_worst_frame = -1;
 		// (Stage 583) what stands where nothing moves: the judged frames REST and more after a move's last, their shares (a
 		// pass that draws under limits of its own differs from the truth there at rest too: a carry's tear is what is over it)

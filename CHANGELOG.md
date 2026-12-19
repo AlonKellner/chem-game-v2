@@ -7,13 +7,16 @@
   - **A vessel carried in front of another tears less where they overlap.** Stage 578's carry takes a moving vessel's
     picture with it, and over another vessel that picture holds the other one too, which was dragged along in strips
     until each strip's turn. A carried pixel whose picture is visibly not the one its place showed, and that looks
-    through the carried vessel and one that stood, is now traced again in turns of its own: on the GPU, of what a move
-    changed over another body, 7.9 % shown torn to 5.8 %, the worst frame 23 % to 15 %.
+    through the carried vessel and one that stood, is now traced again in turns of its own, pixel by pixel on an even
+    lattice rather than by tiles, and until its turn shows its nearest neighbour traced that frame: pixelated rather than
+    in strips (the user's choice at the look). On the GPU, of what a move changed over another body: 7.9 % shown torn to
+    5.5 %; 6.7 % jumping in a frame by visibly more than the truth did to 2.7 %.
   - Measured and not built: a picture composed over what stands behind (worse on both hosts: a vessel seen through
     another is not the vessel seen directly), and what more retraces a frame would buy (32,768 a frame: 5.0 %, some
     2 ms a frame).
-  - The tear measure counts what a move changes over another body apart, and the frames after a move as the pass at
-    rest; `data/plays/carried_over.json`, its records in `bench/carry/`.
+  - The tear measure counts what a move changes over another body apart, the frames after a move as the pass at rest,
+    and what jumps (the count of what is torn in a frame alone did not see what the look saw);
+    `data/plays/carried_over.json`, its records in `bench/carry/`.
 
 ## 0.578.1 (2026-12-19, Stage 576; the slowest experiments at 100x: two rules measured, dropped)
 

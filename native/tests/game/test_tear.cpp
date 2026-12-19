@@ -41,7 +41,8 @@ TEST_CASE("tear: a bottle carried across the bench, shown as the truth, is not t
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	lab::Play play;
 	REQUIRE_MESSAGE(lab::Play::read(read("data/plays/carried.json"), play, why), why);
-	lab::Tear truth(8 * sparse()), behind(8 * sparse());
+	lab::Tear truth(8 * sparse()), behind(8 * sparse()), catching(8 * sparse());
+	int64_t jumps = 0; // (Stage 583) a picture that holds two moves behind and then catches up, turn about: it jumps
 	std::deque<lab::OpticsScene> scenes; // the scenes of the last moves, the latest last
 	int moves = 0, judged = 0, fired_ghost = 0, fired_hole = 0, fired_share = 0;
 	int64_t ghost = 0, hole = 0, lagging = 0, changed = 0;
@@ -62,10 +63,13 @@ TEST_CASE("tear: a bottle carried across the bench, shown as the truth, is not t
 		const lab::TearFrame as_is = truth.frame(scene, [&](int x, int y, double rgba[4]) { lab::optics_pixel(scene, x, y, rgba); });
 		const lab::OpticsScene &then = scenes.front();
 		const lab::TearFrame late = behind.frame(scene, [&](int x, int y, double rgba[4]) { lab::optics_pixel(then, x, y, rgba); });
+		const lab::OpticsScene &shown_now = moves % 2 == 0 ? then : scene;
+		jumps += catching.frame(scene, [&](int x, int y, double rgba[4]) { lab::optics_pixel(shown_now, x, y, rgba); }).jumps;
 		if (as_is.judged) {
 			++judged;
 			CHECK(as_is.torn() == 0);
 			CHECK(as_is.off == 0);
+			CHECK(as_is.jumps == 0); // (Stage 583: the truth changes as the truth does)
 			CHECK(lab::check_O50(as_is, lab::TearLimits{}) == "");
 		}
 		if (!as_is.moved || scenes.size() < 3) {
@@ -94,6 +98,7 @@ TEST_CASE("tear: a bottle carried across the bench, shown as the truth, is not t
 	CHECK(fired_ghost > 0);
 	CHECK(fired_hole > 0);
 	CHECK(fired_share == moves);
+	CHECK(jumps > 0);
 }
 
 namespace {
@@ -190,9 +195,9 @@ TEST_CASE("tear: a play's frames gathered mark by mark: each mark's row and all'
 	const std::string record = rows.record("p", 6);
 	CAPTURE(record);
 	CHECK(record.find("{\"format\": \"chem-carry/1\", \"play\": \"p\", \"step\": 6, \"marks\": {\"a_mark\": {\"judged\": 2, \"share\": 20.00, \"share_worst\": 40.00, \"ghost_most\": 0, \"hole_most\": 0, "
-					  "\"lagging_most\": 20, \"off_most\": 0, \"clean_most\": 1, \"o50\": 1, \"over_frames\": 0, \"over_share\": 0.00, \"over_share_worst\": 0.00, \"rest_frames\": 0, \"rest_share\": 0.00, \"rest_over_share\": 0.00}, \"other\": {\"judged\": 1, ") == 0);
+					  "\"lagging_most\": 20, \"off_most\": 0, \"clean_most\": 1, \"o50\": 1, \"over_frames\": 0, \"over_share\": 0.00, \"over_share_worst\": 0.00, \"rest_frames\": 0, \"rest_share\": 0.00, \"rest_over_share\": 0.00, \"jump_share\": 0.00, \"jump_share_worst\": 0.00, \"over_jump_share\": 0.00}, \"other\": {\"judged\": 1, ") == 0);
 	CHECK(record.find("\"over\": {\"judged\": 1, \"share\": 20.00, ") != std::string::npos);
-	CHECK(record.find("\"over_frames\": 1, \"over_share\": 50.00, \"over_share_worst\": 50.00, \"rest_frames\": 0, \"rest_share\": 0.00, \"rest_over_share\": 0.00}, \"all\": {\"judged\": 4, \"share\": 15.00, \"share_worst\": 40.00, ") != std::string::npos);
+	CHECK(record.find("\"over_frames\": 1, \"over_share\": 50.00, \"over_share_worst\": 50.00, \"rest_frames\": 0, \"rest_share\": 0.00, \"rest_over_share\": 0.00, \"jump_share\": 0.00, \"jump_share_worst\": 0.00, \"over_jump_share\": 0.00}, \"all\": {\"judged\": 4, \"share\": 15.00, \"share_worst\": 40.00, ") != std::string::npos);
 	CHECK(record.substr(record.size() - 3) == "}}\n");
 	CHECK(lines.find("at rest") == std::string::npos);
 	// (Stage 583) what stands at rest: the judged frames TearMarks::REST and more after a move's last (a pass that draws
@@ -209,7 +214,7 @@ TEST_CASE("tear: a play's frames gathered mark by mark: each mark's row and all'
 	const std::string rest = still.lines("p");
 	CAPTURE(rest);
 	CHECK(rest.find("carry p m: at rest (12 frames and more after a move), 2 frames: 10.0 % of what the move changed still nearer an earlier picture than the truth (over another body 20.0 %)") != std::string::npos);
-	CHECK(still.record("p", 6).find("\"rest_frames\": 2, \"rest_share\": 10.00, \"rest_over_share\": 20.00}") != std::string::npos);
+	CHECK(still.record("p", 6).find("\"rest_frames\": 2, \"rest_share\": 10.00, \"rest_over_share\": 20.00, \"jump_share\": 0.00, ") != std::string::npos);
 }
 
 // ctest: threads 4

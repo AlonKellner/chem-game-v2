@@ -26,7 +26,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TURNED = ("pour", "upright") # a body turned in hand: its picture would have to turn with it (docs/TDD_578, Open)
 # what a row may be over its record by: (of its value, and at least)
 # (Stage 583) over_share, over_share_worst: where a moved body is over another; held where the record has them
-SLACK = {"share": (0.10, 0.3), "share_worst": (0.15, 1.5), "ghost_most": (0.25, 3), "hole_most": (0.25, 3), "over_share": (0.10, 0.5), "over_share_worst": (0.15, 2.5)}
+SLACK = {"share": (0.10, 0.3), "share_worst": (0.15, 1.5), "ghost_most": (0.25, 3), "hole_most": (0.25, 3), "over_share": (0.10, 0.5), "over_share_worst": (0.15, 2.5), "jump_share": (0.10, 0.5), "over_jump_share": (0.10, 0.5)}
 NOTE = ("How torn each mark of the play's moves is shown (Stage 578, GAME_SPEC §12.3 'What moves is shown where it is'; "
 		"chem_tool study carry, tools/carry_record.py): of the pixels a move changed, the share that show an earlier frame, "
 		"in the mean over the judged frames and in the worst (percent), and the most ghosts and holes of a frame (sampled "

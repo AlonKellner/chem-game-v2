@@ -236,10 +236,15 @@ TearFrame Tear::frame(const OpticsScene &scene, const Shown &shown) {
 		shown(x, y, rgba);
 		p.kind = 0;
 		if (rgba[3] < 0.5) {
+			p.judged_last = false;
 			continue; // (what the pass leaves clear is a panel's, painted over it: not the pass's to show)
 		}
 		const std::array<float, 3> seen = lab_of(rgba);
 		++out.pixels;
+		const bool jumped = p.judged_last && apart(seen, p.seen_last) > apart(p.ring[0].lab, p.truth_last) + EYE_VISIBLE;
+		p.seen_last = seen;
+		p.truth_last = p.ring[0].lab;
+		p.judged_last = true;
 		out.covered += p.ring[0].in_moved ? 1 : 0;
 		bool changed = false;
 		for (int m = 1; m < p.count; ++m) {
@@ -249,6 +254,8 @@ TearFrame Tear::frame(const OpticsScene &scene, const Shown &shown) {
 		const bool over = p.ring[0].over;
 		out.over += over ? 1 : 0;
 		out.over_changed += over && changed ? 1 : 0;
+		out.jumps += changed && jumped ? 1 : 0;
+		out.over_jumps += over && changed && jumped ? 1 : 0;
 		p.kind = 0;
 		const double off = apart(seen, p.ring[0].lab);
 		if (!(off > EYE_VISIBLE)) {
@@ -399,6 +406,8 @@ void TearMarks::add(const std::string &mark, int frame, const TearFrame &t) {
 		m->lagging += t.lagging;
 		m->off += t.off;
 		m->share_sum += t.share();
+		m->jump_sum += t.jump_share();
+		m->jump_worst = std::max(m->jump_worst, t.changed > TearLimits{}.few ? t.jump_share() : 0.0);
 		m->ghost_worst = std::max(m->ghost_worst, t.ghost);
 		m->hole_worst = std::max(m->hole_worst, t.hole);
 		m->lagging_worst = std::max(m->lagging_worst, t.lagging);
@@ -427,6 +436,7 @@ void TearMarks::add(const std::string &mark, int frame, const TearFrame &t) {
 			m->over_torn += t.over_torn;
 			m->over_off += t.over_off;
 			m->over_share_sum += t.over_share();
+			m->over_jump_sum += t.over_jump_share();
 			// (the worst of the frames with enough of it to tell: a handful of places is one row of an edge)
 			if (t.over_changed > TearLimits{}.few && t.over_share() > m->over_share_worst) {
 				m->over_share_worst = t.over_share();
@@ -468,6 +478,9 @@ std::string TearMarks::lines(const std::string &id) const {
 					static_cast<double>(m.over) / o, static_cast<double>(m.over_torn) / o, static_cast<double>(m.over_off) / o);
 			out += line;
 		}
+		std::snprintf(line, sizeof line, "carry %s %s: jumps, %.1f %% of what a move changed shown changed in a frame by visibly more than its truth did, in the mean, %.1f %% at the worst (over another body %.1f %%): a picture that catches up at once, in strips\n",
+				id.c_str(), m.name.c_str(), 100.0 * m.jump_sum / n, 100.0 * m.jump_worst, m.over_frames > 0 ? 100.0 * m.over_jump_sum / static_cast<double>(m.over_frames) : 0.0);
+		out += line;
 		if (m.rest_frames > 0) {
 			std::snprintf(line, sizeof line, "carry %s %s: at rest (%d frames and more after a move), %lld frames: %.1f %% of what the move changed still nearer an earlier picture than the truth (over another body %.1f %%): what the pass shows apart from the truth where nothing moves\n",
 					id.c_str(), m.name.c_str(), REST, static_cast<long long>(m.rest_frames), 100.0 * m.rest_share_sum / static_cast<double>(m.rest_frames),
@@ -486,12 +499,13 @@ std::string TearMarks::record(const std::string &id, int step) const {
 	bool first = true;
 	for (const Mark &m : rows()) {
 		const double n = static_cast<double>(std::max<int64_t>(m.judged, 1));
-		char row[680];
-		std::snprintf(row, sizeof row, "%s\"%s\": {\"judged\": %lld, \"share\": %.2f, \"share_worst\": %.2f, \"ghost_most\": %lld, \"hole_most\": %lld, \"lagging_most\": %lld, \"off_most\": %lld, \"clean_most\": %d, \"o50\": %lld, \"over_frames\": %lld, \"over_share\": %.2f, \"over_share_worst\": %.2f, \"rest_frames\": %lld, \"rest_share\": %.2f, \"rest_over_share\": %.2f}", first ? "" : ", ",
+		char row[900];
+		std::snprintf(row, sizeof row, "%s\"%s\": {\"judged\": %lld, \"share\": %.2f, \"share_worst\": %.2f, \"ghost_most\": %lld, \"hole_most\": %lld, \"lagging_most\": %lld, \"off_most\": %lld, \"clean_most\": %d, \"o50\": %lld, \"over_frames\": %lld, \"over_share\": %.2f, \"over_share_worst\": %.2f, \"rest_frames\": %lld, \"rest_share\": %.2f, \"rest_over_share\": %.2f, \"jump_share\": %.2f, \"jump_share_worst\": %.2f, \"over_jump_share\": %.2f}", first ? "" : ", ",
 				m.name.c_str(), static_cast<long long>(m.judged), 100.0 * m.share_sum / n, 100.0 * m.share_worst, static_cast<long long>(m.ghost_worst), static_cast<long long>(m.hole_worst), static_cast<long long>(m.lagging_worst),
 				static_cast<long long>(m.off_worst), m.clean_most, static_cast<long long>(m.o50), static_cast<long long>(m.over_frames),
 				m.over_frames > 0 ? 100.0 * m.over_share_sum / static_cast<double>(m.over_frames) : 0.0, 100.0 * m.over_share_worst, static_cast<long long>(m.rest_frames),
-				m.rest_frames > 0 ? 100.0 * m.rest_share_sum / static_cast<double>(m.rest_frames) : 0.0, m.rest_over_frames > 0 ? 100.0 * m.rest_over_share_sum / static_cast<double>(m.rest_over_frames) : 0.0);
+				m.rest_frames > 0 ? 100.0 * m.rest_share_sum / static_cast<double>(m.rest_frames) : 0.0, m.rest_over_frames > 0 ? 100.0 * m.rest_over_share_sum / static_cast<double>(m.rest_over_frames) : 0.0,
+				100.0 * m.jump_sum / n, 100.0 * m.jump_worst, m.over_frames > 0 ? 100.0 * m.over_jump_sum / static_cast<double>(m.over_frames) : 0.0);
 		record += row;
 		first = false;
 	}

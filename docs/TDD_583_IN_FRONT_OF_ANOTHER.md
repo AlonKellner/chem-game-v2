@@ -13,8 +13,9 @@ GAME_SPEC §12.3 "What moves is shown where it is" (over another), §18 `O42`, `
 | 583.4 | The retrace budget measured: what more traces a frame would buy | Done (§4) |
 | 583.5 | The pixels whose carried picture changed take turns of their own | Done (§5) |
 | 583.6 | Records, gates | Done (§6) |
-| 583.7 | Interleaved turns and the fill (the user's, 2026-12-19) | Built, measured (§5) |
-| 583.8 | The user's look | |
+| 583.7 | Interleaved turns and the fill (the user's, 2026-12-19) | Done (§5) |
+| 583.8 | The user's look | Passed 2026-12-19: "it looks much better"; of the four, interleaved and filled (as it is) and every carried pixel over another filled lead, tiles and interleaved alone better than before |
+| 583.9 | The measure made to agree with the look: what jumps (§5a) | Done |
 
 ## 1. The cause
 
@@ -168,14 +169,46 @@ middle of a move, the three side by side: `build/over_gpu/zoom-over-a.png`, `zoo
 both 6.65, with every carried pixel in the class).
 
 Held to the GPU's record (written for the tiles), the fill's worst frames are worse: over another, the worst frame's
-torn share 9.5 % to 13.0 %; the most holes in a frame 13 to 22 (past both). Not recorded again until the user's look.
+torn share 9.5 % to 13.0 %; the most holes in a frame 13 to 22 (past both). In the first play (`carried.json`, GPU) the
+mean is as it was (all moves 5.6 % to 5.5 %, over another 6.4 % either way) and one mark's worst frame is worse: carried
+before another, 9.8 % to 13.4 %. Both plays recorded again after the user's look (APPROVED, §6), the CPU's records too.
 
 `LAB_URGENT_TURNS` (the GPU): 0, the class among the others whose rays moved; 1, in tiles; 2, interleaved (as it is).
 `LAB_URGENT_FILL=0`: no fill. `LAB_URGENT_ALL=1`: every carried pixel over another in the class.
 
+## 5a. What the look saw and the count did not: jumps
+
+The user, at the look (2026-12-19): "it looks much better ... Something about your metric must be incorrect." The torn
+count is of each frame alone: how many places show an earlier frame. Two pictures with as many such places look unlike:
+strips of earlier frames side by side, each tile catching up on a frame of its own, flicker as the vessel moves; blocks of
+a pixel or two of now change with the truth at every frame.
+
+- **At the eye's scale** (each place judged over a square of three pixels, the light's mean, its truth at all nine):
+  measured and dropped. Over another, tiles 5.2 % and the fill 5.3 %: what the fill shows is of now and still off by its
+  neighbour's offset, as much as a strip of a frame before. (A picture of now in blocks of three pixels: off at 60 places
+  pixel by pixel, 18 at the eye's scale; the patch is kept outside the tree.)
+- **Jumps** (`TearFrame::jumps`, `over_jumps`): of the places a move changed, those whose shown picture changed since the
+  frame before by visibly more (`EYE_VISIBLE`) than their truth did. A tile that waits and then catches up jumps; a
+  picture that follows the truth, even a pixel aside, does not. The mark's line "jumps", the record's `jump_share`,
+  `jump_share_worst`, `over_jump_share` (ratcheted, a tenth and half a point).
+
+On the GPU (`carried_over.json`), of what a move changed over another body, a frame:
+
+| | jumps | torn |
+|---|---|---|
+| Stage 578 (the class off: `LAB_URGENT_TURNS=0`) | 6.7 % | 7.9 % |
+| tiles (option 2 at the look) | 3.8 % | 5.8 % |
+| every carried pixel over another, filled (option 4) | 4.2 % | 5.8 % |
+| interleaved and filled (option 1, as it is) | **2.7 %** | 5.5 % |
+
+So jumps order them as the look did, but for option 4, which the user ranked with option 1 and which jumps put behind
+tiles; the user found the two "very small" apart, and option 1 is kept (the print stays whole). In all that moves: 4.8 %
+(Stage 578), 3.5 % (tiles), 2.7 % (as it is).
+
 ## 6. Tests, gates, records
 
-- `native/tests/game/test_tear.cpp`: the over-another counts and the rest rows (lines and record); `O42` with the class's
+- `native/tests/game/test_tear.cpp`: the truth shown jumps nowhere; a picture two moves behind and the truth turn about
+  jumps; the over-another counts, the rest rows and the jumps' keys (lines and record); `O42` with the class's
   clause (`check_O42(..., urgent_before)`: those of the class traced again within their room).
 - ctest `carry_record_over` (the long tier): the new play on the pass's own frames against `bench/carry/carried_over.json`;
   `bench/carry/carried_over_gpu.json` its GPU's rows (`make carry-gpu CARRIED=data/plays/carried_over.json`).
@@ -187,6 +220,11 @@ torn share 9.5 % to 13.0 %; the most holes in a frame 13 to 22 (past both). Not 
 - `make gate` (no Godot) on the merge with main: 1,703 entries, all but the two budgets above, written since.
 
 ## 7. Open
+
+- **The measure of how a move looks.** Jumps order the variants as the look did but for one (every carried pixel over
+  another filled: put behind tiles, ranked with the kept one by the user). What the eye reads as broken is likely the
+  seams between pieces of unlike age (long straight edges the truth has not); a measure of those is not built. Jumps are
+  recorded and ratcheted, not held by `O50`.
 
 - **The retrace budget.** The overlap's tear is set by how many pixels a frame traces again (§4). A budget governed by the
   frame's time (as the rays' budget is, Stage 293), or a retrace at half the resolution while a body moves, would take more

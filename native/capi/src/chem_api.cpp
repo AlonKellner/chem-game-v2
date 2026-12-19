@@ -899,9 +899,9 @@ cg_status cg_ui_tear(cg_ui *ui, const char *mark, const uint8_t *rgba, int32_t w
 		// (Stage 583) LAB_TEAR_FRAMES: each frame's counts, a line a frame (a study's: where in a move, and how long after it, the picture is torn)
 		static const bool frames = std::getenv("LAB_TEAR_FRAMES") != nullptr;
 		if (frames && t.judged) {
-			std::printf("tear f%d %s%s: changed %lld of %lld, ghost %lld, hole %lld, lagging %lld, off %lld; over another: changed %lld, torn %lld, off %lld\n", frame, name.c_str(), t.moved ? " moved" : "", static_cast<long long>(t.changed),
+			std::printf("tear f%d %s%s: changed %lld of %lld, ghost %lld, hole %lld, lagging %lld, off %lld; over another: changed %lld, torn %lld, off %lld; jumps %lld (over another %lld)\n", frame, name.c_str(), t.moved ? " moved" : "", static_cast<long long>(t.changed),
 					static_cast<long long>(t.pixels), static_cast<long long>(t.ghost), static_cast<long long>(t.hole), static_cast<long long>(t.lagging), static_cast<long long>(t.off), static_cast<long long>(t.over_changed),
-					static_cast<long long>(t.over_torn), static_cast<long long>(t.over_off));
+					static_cast<long long>(t.over_torn), static_cast<long long>(t.over_off), static_cast<long long>(t.jumps), static_cast<long long>(t.over_jumps));
 		}
 		ui->tear_marks.add(name, frame, t);
 		return CG_OK;
