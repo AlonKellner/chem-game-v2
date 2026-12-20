@@ -53,7 +53,18 @@ digested).
 
 ## 5. SM1 row 12 (out of the bath)
 
-(filled at the stage's end)
+Not the spill. The walk's pictures (runner run 50664260199): as the flask is dragged out of the bath it leaves it in one
+frame, its stopper a moment where it was; the bath's row (10.3 by eye, 4 tiles) is its water as the flask leaves it at
+once, the lab holding the flask in the bath until the drop. On the 750 mL bath the flask's row is 31 tiles where 15 (61.6
+by eye where 94: less water about it as it goes), and six rows of the record are gone (steps 2, 3 twice, 7, 11, 14). The
+user's choice (inbox question 63, 2026-12-20): the record made so (`make smooth-record ID=dumas APPROVED=1`), row 12
+standing.
+
+## Open
+
+- **Lifting a vessel out of another** (dumas's SM1 row 12): the level falling as it rises, the vessel carried, not gone
+  at once. The carry family's (Stages 547, 578), Artifact's, after Stages 621 and 612 (the user, inbox question 63).
+- **The wall's dew at its edge** (700 mL above): Haze's, after Stage 591.
 
 ## 6. Phases
 
@@ -61,5 +72,5 @@ digested).
 |---|---|---|
 | A | The cause: the fill, the warning a drop at a time | done |
 | B | One spill told once (a lab test), dumas's bath 750 mL | done |
-| C | Row 12; records (verify, pace, times, shares) | |
+| C | Row 12 (standing: the carry family's); records (verify, pace, times, shares, smooth) | done |
 | D | The inbox's sign-off | |
