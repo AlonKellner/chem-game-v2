@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 617; the user reads the inbox alone, and a session with no work tells it)
+## 0.617.0 (2026-12-20, Stage 617; the user reads the inbox alone, and a session with no work tells it)
 
 - `docs/TDD_617_NO_WORK_TOLD.md` (T-DEV; the user's request, 2026-12-20). No behaviour of the lab changes, and no record
   does.
