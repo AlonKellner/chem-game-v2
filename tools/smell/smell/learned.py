@@ -1,0 +1,351 @@
+"""A look that is learned: a mask between two colours, drawn by a small network from a code of a few numbers
+(Stage 619).
+
+What `dream.py` found: asked for the picture that says a smell's words, an encoder draws the smell's source (a
+lemon's slices, a rose, coffee beans), as a crisp mask between two colours where it is given no more. None of the
+eight looks can draw that: their shapes are textures. This look can: its parameters are a colour (three), a second
+colour where it is given one (three), and a **code** (two numbers by default), and a small network draws the mask
+from the code. It is the user's black box (parameters in, a picture out; 2026-12-20: "a mask and two colors,
+background and foreground, and the mask interpolates between them ... will focus on patterns which are reasonably
+possible for us"), with the box itself learned: the network that draws and the mapping from a smell to the
+parameters are trained together, end to end, so that a smell's picture is the one its prompt picks among a batch's
+and the prompt the one the picture picks (M4's contrast), through the encoders themselves (no surrogate: the look
+is differentiable).
+
+What the game would hold of it: the network's weights (some 200 thousand numbers), asked once when the smell under
+the cursor changes, or the code's square drawn once into an atlas of masks.
+
+`fit` trains on some smells; `score` asks the others, from the structure alone, by encoders that took no part.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+from . import cache, e0, looks, mappings, render, space
+
+SIDE, CODE = 64, 2
+STEPS, BATCH = 3000, 96
+TRAINED_ON = ("clip_laion",)
+SCORED_BY = ("siglip2", "clip_h14")
+
+
+def colour_torch(c):
+    """The three colour parameters (n, 3) in 0 to 1 as sRGB (n, 3): `looks.colour_lab` and OKLab to sRGB, with a
+    gradient (the chroma the screen shows at a lightness and hue is found by halvings and held still)."""
+    import torch
+
+    lightness = 0.30 + 0.65 * c[:, 0]
+    d = c[:, 1:3] * 2.0 - 1.0
+    share = d.abs().amax(dim=1)
+    unit = d / d.norm(dim=1, keepdim=True).clamp_min(1e-6)
+
+    def linear(lab):
+        l_ = (lab[:, 0] + 0.3963377774 * lab[:, 1] + 0.2158037573 * lab[:, 2]) ** 3
+        m_ = (lab[:, 0] - 0.1055613458 * lab[:, 1] - 0.0638541728 * lab[:, 2]) ** 3
+        s_ = (lab[:, 0] - 0.0894841775 * lab[:, 1] - 1.2914855480 * lab[:, 2]) ** 3
+        return torch.stack([4.0767416621 * l_ - 3.3077115913 * m_ + 0.2309699292 * s_,
+                            -1.2684380046 * l_ + 2.6097574011 * m_ - 0.3413193965 * s_,
+                            -0.0041960863 * l_ - 0.7034186147 * m_ + 1.7076147010 * s_], dim=1)  # fmt: skip
+
+    with torch.no_grad():
+        lo, hi = torch.zeros_like(lightness), torch.full_like(lightness, 0.4)
+        for _ in range(9):
+            mid = 0.5 * (lo + hi)
+            lin = linear(torch.cat([lightness[:, None], unit * mid[:, None]], dim=1))
+            ok = ((lin >= -0.0005) & (lin <= 1.0005)).all(dim=1)
+            lo, hi = torch.where(ok, mid, lo), torch.where(ok, hi, mid)
+    lin = linear(torch.cat([lightness[:, None], unit * (lo * share)[:, None]], dim=1)).clamp(1e-6, 1.0)
+    return torch.where(lin <= 0.0031308, 12.92 * lin, 1.055 * lin ** (1.0 / 2.4) - 0.055)
+
+
+def _module():
+    import torch
+
+    class Print(torch.nn.Module):
+        """Parameters (n, P) in 0 to 1 to pictures (n, 3, side, side): P = 3 (the foreground's colour) + 3 (the
+        background's, where `two`) + `code`. The code goes in as itself and as waves of it (so a small step of the
+        code can be another mask), through two layers to a 4 by 4 grid, doubled four times to the mask."""
+
+        def __init__(self, code: int = CODE, two: bool = False, width: int = 48, waves: int = 4, side: int = SIDE):
+            super().__init__()
+            self.code, self.two, self.waves, self.side, self.width = code, two, waves, side, width
+            self.P = 3 + (3 if two else 0) + code
+            self.start = torch.nn.Sequential(torch.nn.Linear(code * (1 + 2 * waves), 256), torch.nn.SiLU(), torch.nn.Linear(256, 4 * width * 16), torch.nn.SiLU())
+            ch = [4 * width, 2 * width, 2 * width, width, width]
+            ups = []
+            size = 4
+            k = 0
+            while size < side:
+                ups += [torch.nn.Upsample(scale_factor=2, mode="nearest"), torch.nn.Conv2d(ch[k], ch[k + 1], 3, padding=1), torch.nn.SiLU()]
+                size, k = size * 2, min(k + 1, len(ch) - 2)
+            self.ups = torch.nn.Sequential(*ups)
+            self.last = torch.nn.Conv2d(ch[k], 1, 3, padding=1)
+            self.bg = torch.nn.Parameter(torch.tensor(render.GREY, dtype=torch.float32), requires_grad=False)
+
+        def mask(self, code):
+            c = code * 2.0 - 1.0
+            w = torch.cat([c] + [f(np.pi * (2**k) * c) for k in range(self.waves) for f in (torch.sin, torch.cos)], dim=1)
+            x = self.start(w).reshape(len(code), 4 * self.width, 4, 4)
+            return torch.sigmoid(self.last(self.ups(x)))
+
+        def forward(self, params):
+            fg = colour_torch(params[:, 0:3])
+            bg = colour_torch(params[:, 3:6]) if self.two else self.bg.expand(len(params), 3)
+            m = self.mask(params[:, self.P - self.code :])
+            return bg[:, :, None, None] * (1.0 - m) + fg[:, :, None, None] * m
+
+    return Print
+
+
+def look(code: int = CODE, two: bool = False, **more):
+    return _module()(code, two, **more)
+
+
+def views(img, rng: np.random.Generator, size: int, noise: float = 0.02):
+    """One look at each picture, at the encoder's size: a random part of it (0.75 to 1 of its side), turned up to
+    10 degrees, a little noise. Where the look leaves the picture, its edge goes on."""
+    import torch
+
+    n = len(img)
+    scale = rng.uniform(0.75, 1.0, n)
+    angle = np.radians(rng.uniform(-10, 10, n))
+    shift = rng.uniform(-1, 1, (n, 2)) * (1.0 - scale)[:, None]
+    theta = np.zeros((n, 2, 3), dtype=np.float32)
+    theta[:, 0, 0], theta[:, 0, 1], theta[:, 0, 2] = scale * np.cos(angle), -scale * np.sin(angle), shift[:, 0]
+    theta[:, 1, 0], theta[:, 1, 1], theta[:, 1, 2] = scale * np.sin(angle), scale * np.cos(angle), shift[:, 1]
+    grid = torch.nn.functional.affine_grid(torch.tensor(theta, device=img.device), [n, 3, size, size], align_corners=False)
+    out = torch.nn.functional.grid_sample(img, grid, mode="bilinear", padding_mode="border", align_corners=False)
+    return (out + noise * torch.randn(out.shape, device=img.device)).clamp(0, 1)
+
+
+class Learned:
+    """A trained look with its mapping: `params` of smells, `pictures` of parameters."""
+
+    def __init__(self, reduce, net, drawn, config: dict):
+        self.reduce, self.net, self.look, self.config = reduce, net, drawn, config
+
+    def _in(self, x, irritant):
+        import torch
+
+        g = np.nan_to_num(np.asarray(irritant, dtype=np.float32), nan=0.0)[:, None]
+        return torch.tensor(np.column_stack([x, g]).astype(np.float32))
+
+    def params(self, q: np.ndarray, irritant: np.ndarray) -> np.ndarray:
+        import torch
+
+        with torch.no_grad():
+            return torch.sigmoid(self.net.cpu()(self._in(self.reduce(q), irritant))).numpy().astype(np.float32)
+
+    def pictures(self, params: np.ndarray, size: int = 224, batch: int = 256) -> np.ndarray:
+        """Parameters (n, P) as pictures (n, size, size, 3) of bytes: the mask at its own side, then enlarged."""
+        import torch
+
+        out = []
+        self.look.cpu()
+        with torch.no_grad():
+            for i in range(0, len(params), batch):
+                img = self.look(torch.tensor(np.asarray(params[i : i + batch], dtype=np.float32)))
+                img = torch.nn.functional.interpolate(img, size=(size, size), mode="bilinear", align_corners=False)
+                out.append((img.permute(0, 2, 3, 1).numpy() * 255.0 + 0.5).clip(0, 255).astype(np.uint8))
+        return np.concatenate(out)
+
+
+def _contrast(seen, want, temperature: float = 0.07):
+    import torch
+
+    v = torch.nn.functional.normalize(seen - seen.mean(dim=0, keepdim=True), dim=1)
+    logits = v @ want.T / temperature
+    target = torch.arange(len(v), device=v.device)
+    return 0.5 * (torch.nn.functional.cross_entropy(logits, target) + torch.nn.functional.cross_entropy(logits.T, target))
+
+
+def fit(q: np.ndarray, irritant: np.ndarray, texts: list[np.ndarray], critics: list, code: int = CODE, two: bool = False,
+        steps: int = STEPS, batch: int = BATCH, seed: int = 0, shuffle: bool = False, device: str = "cpu", said=None, **more) -> Learned:  # fmt: skip
+    """The look and the mapping trained together on smells (`q`: their points; `texts`: an array of their prompts'
+    vectors a critic, centred on their mean; `critics`: pictures (n, 3, size, size) to unit vectors, each with a
+    `size`). `shuffle`: the prompts dealt to other smells, the zero. A quarter of a batch are half-and-half
+    mixtures, as M4's."""
+    import torch
+
+    torch.manual_seed(seed)
+    rng = np.random.default_rng(seed)
+    reduce = mappings.Reduce().fit(q)
+    drawn = look(code, two, **more).to(device)
+    net = torch.nn.Sequential(torch.nn.Linear(mappings.K + 1, 128), torch.nn.SiLU(), torch.nn.Linear(128, drawn.P)).to(device)
+    model = Learned(reduce, net, drawn, {"code": code, "two": two, "steps": steps, "batch": batch, "seed": seed, "shuffle": shuffle} | more)
+    xs = model._in(reduce(q), irritant).to(device)
+    deal = rng.permutation(len(q)) if shuffle else np.arange(len(q))
+    ts = [torch.tensor(mappings._unit(t[deal]).astype(np.float32), device=device) for t in texts]
+    opt = torch.optim.AdamW(list(net.parameters()) + [w for w in drawn.parameters() if w.requires_grad], lr=1e-3, weight_decay=1e-4)
+    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, steps, eta_min=1e-4)
+    n = len(xs)
+    for step in range(steps):
+        i, j = torch.tensor(rng.integers(0, n, batch), device=device), torch.tensor(rng.integers(0, n, batch), device=device)
+        mix = torch.tensor((rng.random(batch) < 0.25).astype(np.float32), device=device)[:, None] * 0.5
+        img = drawn(torch.sigmoid(net((1 - mix) * xs[i] + mix * xs[j])))
+        loss = 0.0
+        for c, t in zip(critics, ts):
+            want = torch.nn.functional.normalize((1 - mix) * t[i] + mix * t[j], dim=1)
+            loss = loss + _contrast(c(views(img, rng, c.size)), want)
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+        sched.step()
+        if said and (step % 100 == 99 or step == steps - 1):
+            said(f"step {step + 1} of {steps}: loss {float(loss) / len(critics):.3f}")
+    return model
+
+
+def keep(model: Learned, name: str) -> str:
+    """The trained look and mapping in the cache (safetensors: numbers alone)."""
+    import json
+
+    from safetensors.torch import save_file
+
+    path = cache.made("learned", f"{name}.safetensors")
+    state = {f"net.{k}": v.cpu() for k, v in model.net.state_dict().items()} | {f"look.{k}": v.cpu() for k, v in model.look.state_dict().items()}
+    state |= {"reduce.mean": _t(model.reduce.mean), "reduce.axes": _t(model.reduce.axes), "reduce.scale": _t(model.reduce.scale)}
+    save_file(state, str(path), metadata={"config": json.dumps(model.config)})
+    return str(path)
+
+
+def _t(a):
+    import torch
+
+    return torch.tensor(np.ascontiguousarray(a, dtype=np.float32))
+
+
+def kept(name: str) -> Learned | None:
+    import json
+
+    import torch
+    from safetensors import safe_open
+
+    path = cache.made("learned", f"{name}.safetensors")
+    if not path.exists():
+        return None
+    with safe_open(str(path), framework="pt") as f:
+        config = json.loads(f.metadata()["config"])
+        state = {k: f.get_tensor(k) for k in f.keys()}
+    more = {k: v for k, v in config.items() if k not in ("code", "two", "steps", "batch", "seed", "shuffle")}
+    drawn = look(config["code"], config["two"], **more)
+    drawn.load_state_dict({k[5:]: v for k, v in state.items() if k.startswith("look.")})
+    net = torch.nn.Sequential(torch.nn.Linear(mappings.K + 1, 128), torch.nn.SiLU(), torch.nn.Linear(128, drawn.P))
+    net.load_state_dict({k[4:]: v for k, v in state.items() if k.startswith("net.")})
+    reduce = mappings.Reduce()
+    reduce.mean, reduce.axes, reduce.scale = (state[f"reduce.{k}"].numpy().astype(np.float64) for k in ("mean", "axes", "scale"))
+    return Learned(reduce, net, drawn, config)
+
+
+def table(model: Learned, n: int = 512, seed: int = 0) -> np.ndarray:
+    """The look's own spread of parameters (a Sobol sequence), what its pictures' vectors are centred on."""
+    from scipy.stats import qmc
+
+    return qmc.Sobol(model.look.P, scramble=True, seed=seed).random(n).astype(np.float32)
+
+
+def score(model: Learned, s: space.Space, held: np.ndarray, train: np.ndarray, enc, seed: int = 0) -> dict:
+    """The held-out smells' pictures, from the structure alone and from the rows, by a scoring encoder (loaded):
+    `rank.core`'s measures, and the words by the shape alone (every picture one plain colour, the four of E0) and by
+    the colour alone (the code at its middle)."""
+    from . import rank
+
+    t_all = space.prompts_of(rank._Kept(enc.name), s.texts)
+    centre = t_all[train].mean(axis=0)
+    t = t_all[held] - centre
+    label_t = space.prompts(rank._Kept(enc.name), s.label_names) - centre
+    middle = enc.images(model.pictures(table(model))).mean(axis=0)
+
+    def see(p):
+        return enc.images(model.pictures(p)) - middle
+
+    P, code = model.look.P, model.look.code
+    out = {}
+    for name, q in (("", s.q[held]), ("_read", s.q_read[held])):
+        p = model.params(q, s.irritant[held])
+        got = rank.core(s, held, see(p), t, label_t, seed)
+        each = []
+        for colour in rank.PLAIN:
+            plain = p.copy()
+            plain[:, 0:3] = colour
+            if model.look.two:
+                plain[:, 3:6] = (0.5, 0.5, 0.5)
+            each.append(rank._words(see(plain), t))
+        got["words_shape"] = float(np.mean(each))
+        still = p.copy()
+        still[:, P - code :] = 0.5
+        got["words_colour"] = float(rank._words(see(still), t))
+        eig = np.clip(np.linalg.eigvalsh(np.cov(p.T)), 0.0, None)
+        got["dims"] = float(eig.sum() ** 2 / max((eig**2).sum(), 1e-12) / p.shape[1])
+        out.update({k + name: round(float(v), 4) for k, v in got.items()})
+    return out
+
+
+def sheet(model: Learned, path: str, params: np.ndarray | None = None, names: list[str] | None = None, per_row: int = 10, size: int = 128) -> str:
+    """Pictures on one sheet: of the parameters given, each with its name; or, with none, the code's own square
+    (each code's mask in one colour: the look's atlas)."""
+    from pathlib import Path
+
+    from PIL import Image, ImageDraw
+
+    if params is None:
+        side = per_row
+        at = (np.arange(side) + 0.5) / side
+        params = np.zeros((side * side, model.look.P), dtype=np.float32)
+        params[:, 0:3] = (0.25, 0.5, 0.5)
+        if model.look.two:
+            params[:, 3:6] = (0.9, 0.5, 0.5)
+        code = model.look.code
+        params[:, model.look.P - code] = np.tile(at, side)
+        if code > 1:
+            params[:, model.look.P - code + 1] = np.repeat(at, side)
+        if code > 2:
+            params[:, model.look.P - code + 2 :] = 0.5
+        names = None
+    pics = model.pictures(params, size)
+    rows = -(-len(pics) // per_row)
+    label = 16 if names else 0
+    out = Image.new("RGB", (per_row * (size + 4) + 4, rows * (size + 4 + label) + 4), (244, 241, 234))
+    draw = ImageDraw.Draw(out)
+    for i, pic in enumerate(pics):
+        x, y = 4 + (i % per_row) * (size + 4), 4 + (i // per_row) * (size + 4 + label)
+        out.paste(Image.fromarray(pic), (x, y))
+        if names:
+            draw.text((x, y + size + 2), names[i][:22], fill=(31, 29, 26))
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    out.save(path)
+    return path
+
+
+def run(device: str = "cpu", fold: int = 0, code: int = CODE, two: bool = False, steps: int = STEPS, shuffle: bool = False,
+        on: tuple = TRAINED_ON, by: tuple = SCORED_BY, said=lambda line: print(line, flush=True)) -> dict:  # fmt: skip
+    """One fold: the look and its mapping trained on the other folds' smells against `on`, the fold's smells scored
+    by `by`. The trained model is kept in the cache by what was asked."""
+    import torch
+
+    from . import dream, rank
+    from .encoders import Encoder
+
+    s = space.load()
+    train, held = np.flatnonzero(s.fold != fold), np.flatnonzero(s.fold == fold)
+    name = f"print_c{code}{'_two' if two else ''}_f{fold}_s{steps}_{'-'.join(on)}{'_dealt' if shuffle else ''}"
+    model = kept(name)
+    if model is None:
+        critics, texts = [], []
+        for enc_name in on:
+            critics.append(dream.Critic(Encoder(enc_name, device)))
+            t = space.prompts_of(rank._Kept(enc_name), s.texts)
+            texts.append(t[train] - t[train].mean(axis=0))
+        model = fit(s.q[train], s.irritant[train], texts, critics, code=code, two=two, steps=steps, shuffle=shuffle, device=device, said=said)
+        keep(model, name)
+        del critics
+        if device == "mps":
+            torch.mps.empty_cache()
+    out = {"name": name, "code": code, "two": two, "P": model.look.P, "fold": fold, "steps": steps, "trained_on": list(on), "dealt": shuffle, "held": len(held), "by": {}}
+    for enc_name in by:
+        enc = Encoder(enc_name, device)
+        out["by"][enc_name] = score(model, s, held, train, enc)
+        said(f"{name} by {enc_name}: " + ", ".join(f"{k} {v:.3f}" for k, v in out["by"][enc_name].items()))
+        del enc
+    return out

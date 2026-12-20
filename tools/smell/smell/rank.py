@@ -118,17 +118,13 @@ def shape_words(look_id: str, params: np.ndarray, t: np.ndarray, see) -> dict:
             "shape_spread": float(params[:, ~is_colour].std(axis=0).mean())}  # fmt: skip
 
 
-def measures(s: space.Space, held: np.ndarray, look_id: str, params: np.ndarray, picture: np.ndarray, t: np.ndarray,
-             label_t: np.ndarray, seed: int = 0, see=None) -> dict:  # fmt: skip
-    """One fold's measures of one set of pictures (`picture`: the held-out smells' vectors by the scoring encoder,
-    centred; `t`: their prompts', centred; `label_t`: the descriptors'; `see`: parameters to such vectors, for the
-    measures that ask the shape and the colour apart)."""
+def core(s: space.Space, held: np.ndarray, picture: np.ndarray, t: np.ndarray, label_t: np.ndarray, seed: int = 0) -> dict:
+    """What any pictures can be asked, whatever drew them (`picture`: the held-out smells' vectors by the scoring
+    encoder, centred; `t`: their prompts', centred; `label_t`: the descriptors'): words, labels, near, apart."""
     rng = np.random.default_rng(seed)
     out: dict[str, float] = {}
     img = _unit(picture)
     out["words"] = _words(picture, t)
-    if see is not None:
-        out.update(shape_words(look_id, params, t, see))
     # each descriptor
     lab = s.labels[held]
     known = np.isfinite(lab).all(axis=1)
@@ -146,6 +142,17 @@ def measures(s: space.Space, held: np.ndarray, look_id: str, params: np.ndarray,
     far = 1.0 - (img[i] * img[j]).sum(axis=1)
     out["near"] = float(spearmanr(unlike, far).statistic)
     out["apart"] = _auroc(far[unlike >= 0.999], far[unlike <= 0.5])
+    return out
+
+
+def measures(s: space.Space, held: np.ndarray, look_id: str, params: np.ndarray, picture: np.ndarray, t: np.ndarray,
+             label_t: np.ndarray, seed: int = 0, see=None) -> dict:  # fmt: skip
+    """One fold's measures of one set of pictures (`picture`: the held-out smells' vectors by the scoring encoder,
+    centred; `t`: their prompts', centred; `label_t`: the descriptors'; `see`: parameters to such vectors, for the
+    measures that ask the shape and the colour apart)."""
+    out = core(s, held, picture, t, label_t, seed)
+    if see is not None:
+        out.update(shape_words(look_id, params, t, see))
     # the parameters in use
     eig = np.clip(np.linalg.eigvalsh(np.cov(params.T)), 0.0, None)
     out["dims"] = float(eig.sum() ** 2 / max((eig**2).sum(), 1e-12) / params.shape[1])

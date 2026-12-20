@@ -128,3 +128,112 @@ def test_patches_by_a_product_are_the_convolution_s_own_numbers():
     assert torch.allclose(before, after, atol=1e-5)
     after.sum().backward()
     assert x.grad is not None and float(x.grad.abs().sum()) > 0
+
+
+# ---- the learned look (smell/learned.py)
+
+
+class _Planted:
+    """A made-up encoder for a learned look: a picture's vector is its mean colour away from grey and how much
+    more of it is in its left half than its right, so a colour and a shape can each carry a meaning."""
+
+    size = 32
+
+    def __call__(self, img):
+        import torch
+
+        colour = img.mean(dim=(2, 3)) - 0.5
+        light = img.mean(dim=1)
+        side = (light[:, :, : light.shape[2] // 2].mean(dim=(1, 2)) - light[:, :, light.shape[2] // 2 :].mean(dim=(1, 2)))[:, None]
+        return torch.nn.functional.normalize(torch.cat([colour, 4.0 * side], dim=1), dim=-1)
+
+
+def test_the_colour_parameters_are_the_looks_own_colour_with_a_gradient():
+    import torch
+
+    from smell import learned, looks
+
+    rng = np.random.default_rng(0)
+    c = rng.random((64, 3))
+    want = looks.srgb_of_oklab(looks.colour_lab(c)) if hasattr(looks, "srgb_of_oklab") else None
+    got = learned.colour_torch(torch.tensor(c, dtype=torch.float32))
+    assert got.shape == (64, 3) and float(got.min()) >= 0.0 and float(got.max()) <= 1.0
+    back = looks.oklab_of_srgb(got.numpy().astype(np.float64))
+    assert np.abs(back - looks.colour_lab(c)).max() < 0.02  # the same colour as every look's
+    if want is not None:
+        assert np.abs(got.numpy() - want).max() < 0.02
+    x = torch.tensor(c, dtype=torch.float32, requires_grad=True)
+    learned.colour_torch(x).sum().backward()
+    assert float(x.grad.abs().sum()) > 0
+
+
+def test_a_learned_look_is_a_mask_between_its_colour_and_the_background():
+    import torch
+
+    from smell import learned, render
+
+    torch.manual_seed(0)
+    drawn = learned.look(code=2, two=False, width=8, side=32)
+    assert drawn.P == 5
+    p = torch.rand(3, 5)
+    img = drawn(p)
+    m = drawn.mask(p[:, 3:])
+    fg = learned.colour_torch(p[:, :3])
+    bg = torch.tensor(render.GREY)
+    assert img.shape == (3, 3, 32, 32) and m.shape == (3, 1, 32, 32)
+    assert torch.allclose(img, bg[None, :, None, None] * (1 - m) + fg[:, :, None, None] * m, atol=1e-6)
+    assert learned.look(code=3, two=True, width=8, side=32).P == 9
+    v = learned.views(img.detach(), np.random.default_rng(0), 48, noise=0.0)
+    assert v.shape == (3, 3, 48, 48)
+
+
+def test_a_learned_look_and_its_mapping_find_a_planted_colour_and_shape_and_dealt_prompts_find_none():
+    import torch
+
+    from smell import learned, mappings, rank
+
+    rng = np.random.default_rng(1)
+    n = 600
+    q = rng.normal(size=(n, mappings.K + 8)).astype(np.float32)
+    # the truth: a smell's prompt is three of its point's directions as a colour and one as a side
+    r = mappings.Reduce().fit(q)
+    x = r(q)
+    t = np.column_stack([np.tanh(x[:, 0]), np.tanh(x[:, 1]), np.tanh(x[:, 2]), 2.0 * np.tanh(x[:, 3])]).astype(np.float32)
+    t = t - t.mean(axis=0)
+    train, held = np.arange(0, 480), np.arange(480, n)
+    scores = {}
+    for dealt in (False, True):
+        model = learned.fit(q[train], np.zeros(len(train)), [t[train]], [_Planted()], code=2, two=False, steps=250, batch=64, seed=0, shuffle=dealt, width=8, side=32)
+        p = model.params(q[held], np.zeros(len(held)))
+        assert p.shape == (len(held), 5) and p.min() >= 0 and p.max() <= 1
+        pics = model.pictures(p, size=32)
+        assert pics.shape == (len(held), 32, 32, 3) and pics.dtype == np.uint8
+        with torch.no_grad():
+            z = _Planted()(torch.tensor(pics.astype(np.float32) / 255.0).permute(0, 3, 1, 2)).numpy()
+        scores[dealt] = rank._words(z - z.mean(axis=0), t[held])
+        if not dealt:
+            plain = p.copy()
+            plain[:, :3] = (0.7, 0.5, 0.5)  # every picture one colour: only the mask can answer
+            with torch.no_grad():
+                zs = _Planted()(torch.tensor(model.pictures(plain, size=32).astype(np.float32) / 255.0).permute(0, 3, 1, 2)).numpy()
+            shape_alone = rank._words(zs - zs.mean(axis=0), t[held])
+    assert scores[False] > 0.8, scores
+    assert abs(scores[True] - 0.5) < 0.1, scores
+    assert shape_alone > 0.6, shape_alone
+
+
+def test_a_learned_look_is_kept_and_read_back_the_same(tmp_path, monkeypatch):
+    from smell import cache, learned, mappings
+
+    monkeypatch.setattr(cache, "made", lambda kind, name: tmp_path / name)
+    rng = np.random.default_rng(2)
+    q = rng.normal(size=(80, mappings.K + 4)).astype(np.float32)
+    t = rng.normal(size=(80, 4)).astype(np.float32)
+    model = learned.fit(q, np.zeros(80), [t], [_Planted()], code=2, two=True, steps=3, batch=16, width=8, side=32)
+    learned.keep(model, "a")
+    again = learned.kept("a")
+    assert learned.kept("b") is None
+    p, p2 = model.params(q, np.zeros(80)), again.params(q, np.zeros(80))
+    assert np.allclose(p, p2, atol=1e-6)
+    assert np.array_equal(model.pictures(p[:4], 32), again.pictures(p[:4], 32))
+    assert again.look.two and again.look.P == 8
