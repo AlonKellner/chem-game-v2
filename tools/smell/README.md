@@ -21,6 +21,9 @@ make smell-tables   # (Stage 602) each look's render table and every smell's pro
 make smell-rank     # the mappings by the looks, cross-validated (LOOKS=, MAPPINGS=, J=2; RECORD=1: bench/smell/leaderboard.json)
 make smell-rendered COMBOS=V3:M5,V2:M2   # those combinations' held-out smells truly rendered and scored, on the GPU
 make smell-report   # the leaderboard as a page: build/smell/leaderboard.html
+make smell-gallery  # (Stage 603) the blind gallery, the finalists on the lab panel: build/smell/gallery.html (CHECK=1: walked)
+make smell-verdict FILE=<the gallery's saved file>   # the choices ranked
+make smell-judge    # the judge's cost, no network (STEP=sheet: sample pictures; STEP=send YES=1 [ONLY=n]: paid; STEP=take)
 ```
 
 `python -I tools/smell/run.py panel | mixtures | psycho | rows | sums` (with the pipeline's interpreter): the lab

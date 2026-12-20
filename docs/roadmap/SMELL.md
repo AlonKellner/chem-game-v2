@@ -312,6 +312,13 @@ animations: which fits? (2) One smell by two candidates: which evokes it better?
 which more pleasant, by mark and by gauge. (4) The lab panel side by side over a screenshot of the game. (5) A strip:
 a smell growing stronger, one smell mixing into another. The choices are saved and ranked.
 
+**As built (Stage 603,** `docs/TDD_603_SMELL_VERDICT.md`**):** the gallery shows nine finalists (the leaderboard's
+best by each leading mapping, the next looks, the swatch and a random map) on the lab panel, over the bench's colour
+and not a screenshot (one file a browser opens); the judge asks parts 1 to 3 of seven candidates, every question
+twice with its pictures swapped, as one batch whose cost is said first (1,724 requests, 5 to 23 dollars) and which
+is sent only on the user's go. The five-step scales of E6 are not asked: which of two, at steps of known size,
+says the same and is scored without a scale's anchors. The verdict and the judge's answers are the user's to give.
+
 ## 8. The stages (approved 2026-12-19)
 
 | Label | Scope |
