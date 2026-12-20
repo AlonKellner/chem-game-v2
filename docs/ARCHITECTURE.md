@@ -1310,6 +1310,10 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 597, `docs/TDD_597_LAND_FIRST.md`) `tools/approvals.py`: the readings recorded beyond their resolution,
   listed for the user (`make approvals`, the banner); `tools/land.py`'s `later` and `sessions_later`,
   `tools/records_fan.py`'s `recorded` (`--later`): a record made with `--approved` and listed, the stage going on.
+- (Stage 631, `docs/TDD_631_APPROVALS_RANKED.md`) `tools/approvals.py`'s `attributed` (who moved a list's record: its
+  land on main's first-parent line, a branch's own build), `ranked` (record_compare's moves collapsed by reading: the
+  answer, a notice newly fired, past ten of its resolution), `bisect` and `on_runners` (a train's merges searched on the
+  runners); `brief`, the inbox's evidence.
 - (Stage 599, `docs/TDD_599_INBOX.md`) `tools/inbox.py`: sign-off requests (`make ask`, `make ask-wait`), the inbox
   session's verdicts (`make inbox`, `inbox-decide`, `inbox-filtered`, `inbox-user`), kept with the user's for it to learn.
 - (Stage 606, `docs/TDD_606_FLAME_TABLE_OFF_THE_STACK.md`) `native/datagen/flamegen.cpp`: the table's grids as `static const float flame_field_N[]`, each rung made in its list (`emplace_back`) and copied into: `built_kinds`'s frame no longer grows with the table.
@@ -1317,6 +1321,10 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 614, `docs/TDD_614_NO_MISSED_HANDOFFS.md`) `tools/inbox.py`'s wait: a signed request's next step is `make land` at once (it waits for the branch's gate itself).
 - (Stage 609, `docs/TDD_609_QUESTIONS_TO_THE_INBOX.md`) `tools/inbox.py`: a request's kind, a sign-off or a question (`make ask KIND=question`): a question answered or brought to the user (`make ask-wait`: 0 or 4).
 - (Stage 618, `docs/TDD_618_MOVED_ON_THE_MERGED_BUILD.md`) `tools/train.py`'s `records_moved`, `marked_moved`, `MOVED_ALONE`: a train failed on golden records alone made again once with them marked (made on its tip, a reading beyond its resolution listed).
+- (Stage 626, `docs/TDD_626_ONE_CI_READER.md`) `tools/ci.py`'s `gh()` is the one reader every tool here asks GitHub through: reads cached for every session (`ci_reads/`, `CI_READS_TTL_S`), a rate limit a backoff all keep, the conductor (`CI_PRIORITY`) asked first; `ci.py reads` / `make ci-reads` its census; `no_github()` keeps self-tests off GitHub.
+- (Stage 630, `docs/TDD_630_RECORDS_BESIDE_THE_LANE.md`) `tools/train.py`'s `records_only`, `early_kept` (a tip moved by its records alone keeps its early run to its end), `Making`, `unmade` (a stacked train made on a thread; the train below settles first); `tools/ci.py` `train_states` takes its own ref's run before.
+- (Stage 629, `docs/TDD_629_SESSION_STATUS.md`) `tools/status.py`: each worktree's one status line in the inbox's folder (`status/`), `make status`, `make sessions-status` (with each branch's train state and open requests), `make status-clear`.
+- (Stage 627, `docs/TDD_627_STALE_EXTENSION_REFUSED.md`) `tools/gpu_snapshot.py`'s `extension_stale` (`EXT_INPUTS`, `newest_input`): `snapshot` refuses the tree's own project when its extension is older than its sources (`GPU_STALE_OK=1`).
 - (Stage 604, `docs/TDD_604_SESSION_RECORDS_HELD.md`) `tools/test_session_record.py`: its record made as it begins, not `bench/sessions`; `make sessions-check` fails when a session is not digest for digest.
 - (Stage 601, `docs/TDD_601_SLIMMER_CONTEXT.md`) `tools/said.py`: every make's banners said once a worktree (an hour, or till they change; `BANNERS=all`).
 - (Stage 600, `docs/TDD_600_INBOX_SIGN_OFF_LANDS.md`) `tools/land.py`: `signed_off`, the user's sign-off or the inbox's (its request signed for that stage and branch, `inbox.not_signed`).
