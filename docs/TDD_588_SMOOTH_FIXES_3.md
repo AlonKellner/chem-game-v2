@@ -6,10 +6,10 @@ answer to the hand, or the screen's drawing of the lab, and lists the rest by fa
 
 ## 1. What changed
 
-- **A flame comes and goes** (GAME_SPEC §12.5). A spirit burner lit or capped, or a Bunsen's valve turned, drew its
+- **A flame comes and goes** (GAME_SPEC §12.5). A spirit burner lit or put out, or a Bunsen's valve turned, drew its
   flame at its new level in one frame. Now the flame is drawn going to the new level over `FLAME_S` (0.25 s of the lab's
   clock), its light from none or to none with it (`flames_shown`, one for each burner drawn: the bench's and the supply
-  box's apart). It reads the lab's clock as the frame has it (`view.ticks`), never the lab's own: compose does not wait
+  box's apart), going out as it last burned (`FlameShown::lit`); a spirit burner capped is smothered at once. It reads the lab's clock as the frame has it (`view.ticks`), never the lab's own: compose does not wait
   for the step thread (Stage 512).
 - **What is clicked stands where it is until the pointer moves it** (GAME_SPEC §13.1). A click picks an item up
   (Stage 27). A burner has no rise to make, so it was the hand's at once: on the hand's layer, and drawn after
@@ -57,7 +57,18 @@ mends 8 of main's (the two families "mended" in §2). It had 6 of its own, each 
   it in the order to be the innermost; kept in its own place it was drawn behind the bath's glass until it was the hand's.
   What is in a vessel is drawn apart as it is pressed, as before.
 
-The 47 rows left are main's own, listed in §2 as "left".
+The 47 rows left were main's own, listed in §2 as "left"; the user approved recording them (2026-12-20).
+
+**Again on main bb8bc1baa** (main merged: Stages 565, 572, 579, 581, 582, 584, 585, 587 and others, whose records took
+most of the 47 in the meantime). Every experiment walked on the stage (49ff53754; run/stage-588/f47074099) and on main
+(run/HEAD/36b7214ae): main 12 rows new or worse, the stage the same 12 and one more, and some 33 recorded rows gone on the
+stage alone (the burner on and off in `precipitate`, `vacuum`, `quota`, `rate`, `vapour`, `combustion`,
+`combustion_ideal`, `heating_curve`, `mixtures`, `copper_cycle`, `solubility`; a switch clicked in `electroplating`,
+`iodide_electrolysis`, `battery`; `salts_ph`'s four; and others). The one more, `combustion_ideal` 5 "Cap it" (23.1, the
+record's 9.9): a spirit burner capped had its flame going out drawn as the lab has it, unlit, turned yellow at once, and
+drawn as it last burned its foot shone where the cap now is. A flame going out is drawn as it last burned
+(`FlameShown::lit`), and one capped is smothered at once, as the cap comes: on main the cap comes in one frame, a row of
+the record. Walked again: `combustion_ideal` has none new or worse.
 
 ## 4. Open
 
@@ -67,6 +78,11 @@ The 47 rows left are main's own, listed in §2 as "left".
   layer ends at the edge for every pixel at once. A smooth version needs the edge to cut it gradually: deferred.
 - The families "left" in §2 are the lab's own changes drawn at once (a phase gone, a colour at its moment, a pour
   arriving), each a stage of its own.
+
+- Main's 12 rows on bb8bc1baa, recorded as standing with the user's approval (2026-12-20, through the Inbox: "Both
+  approved, proceed with your recommendations"), each with its owner: `extraction` 2, 13, 25, 36, 38 and 46 (Stage 572's
+  experiment) and `iodine_clock` 12: this track's, after 588; `dumas` 12 (with its bath's overflow stage),
+  `freezing_ideal` 8 and 9, `freezing_point` 12 ("the jump back") and `specific_heat` 4: Stage 589's (a wall's heat).
 
 ## 5. Phases
 
