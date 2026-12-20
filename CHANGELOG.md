@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-19, Stage 603; the blind gallery, the verdict's ranking and the judge)
+## 0.604.5 (2026-12-19, Stage 603; the blind gallery, the verdict's ranking and the judge)
 
 - `docs/TDD_603_SMELL_VERDICT.md` (T-SMELL-4; R-SMELL-3 and R-SMELL-4 partly). Research tools only (`tools/smell/`,
   outside every gate): the game is as it was.
