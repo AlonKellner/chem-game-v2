@@ -60,8 +60,12 @@ class Tear {
 public:
 	static constexpr int KEPT = 8; // the scenes before this one whose truth a place keeps
 	static constexpr int HELD = 16; // the frames after a move its boxes are still judged (the longest stride is 8)
+	static constexpr int VIEW_HELD = 40; // (Stage 621) after a view's change: an arrival's turns are 32 frames at the most
 	static constexpr double CHANGED = 4.0; // the eye metric: half of what is visible side by side (SmoothMeasure::moved)
 	explicit Tear(int step = 2) : step_(step < 1 ? 1 : step) {}
+	// (Stage 621) Only the places within (left, top, right, bottom) judged: the part of the screen a study's frames hold
+	// (a view's change moves all of it)
+	void within(int x0, int y0, int x1, int y1) { within_ = { x0, y0, x1, y1 }; }
 	// What the pass shows at a pixel of the screen (sRGB-encoded, as OpticsFrames::shown and a host's picture; alpha 0
 	// where it leaves the pixel clear for a panel painted over it: such a pixel is not judged).
 	using Shown = std::function<void(int x, int y, double rgba[4])>;
@@ -93,9 +97,10 @@ private:
 		bool judged_last = false;
 	};
 	struct Box {
-		int x0 = 0, y0 = 0, x1 = 0, y1 = 0, frame = 0;
+		int x0 = 0, y0 = 0, x1 = 0, y1 = 0, frame = 0, held = HELD;
 	};
 	int step_;
+	std::array<int, 4> within_ = { 0, 0, 1 << 30, 1 << 30 };
 	int frame_ = 0;
 	bool have_ = false;
 	OpticsScene before_; // the scene of the frame before

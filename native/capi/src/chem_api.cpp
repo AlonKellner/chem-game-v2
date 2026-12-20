@@ -891,13 +891,13 @@ cg_status cg_ui_tear(cg_ui *ui, const char *mark, const uint8_t *rgba, int32_t w
 	try {
 		const int frame = ui->tear_frame++;
 		const std::string name = marked ? mark : "";
+		if (name.empty()) {
+			return CG_OK; // (Stage 621) a frame no mark holds (a rest step's wait for the view to rest) ends no mark's measure
+		}
 		if (name != ui->tear_mark || step != ui->tear_step) {
 			ui->tear.reset(); // (a mark's measure is its own: what moved under the mark before is not this one's)
 			ui->tear_mark = name;
 			ui->tear_step = step;
-		}
-		if (name.empty()) {
-			return CG_OK;
 		}
 		if (ui->tear == nullptr) {
 			ui->tear = std::make_unique<lab::Tear>(step);
