@@ -1316,6 +1316,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 614, `docs/TDD_614_NO_MISSED_HANDOFFS.md`) `tools/inbox.py`'s wait: a signed request's next step is `make land` at once (it waits for the branch's gate itself).
 - (Stage 609, `docs/TDD_609_QUESTIONS_TO_THE_INBOX.md`) `tools/inbox.py`: a request's kind, a sign-off or a question (`make ask KIND=question`): a question answered or brought to the user (`make ask-wait`: 0 or 4).
 - (Stage 618, `docs/TDD_618_MOVED_ON_THE_MERGED_BUILD.md`) `tools/train.py`'s `records_moved`, `marked_moved`, `MOVED_ALONE`: a train failed on golden records alone made again once with them marked (made on its tip, a reading beyond its resolution listed).
+- (Stage 629, `docs/TDD_629_SESSION_STATUS.md`) `tools/status.py`: each worktree's one status line in the inbox's folder (`status/`), `make status`, `make sessions-status` (with each branch's train state and open requests), `make status-clear`.
 - (Stage 627, `docs/TDD_627_STALE_EXTENSION_REFUSED.md`) `tools/gpu_snapshot.py`'s `extension_stale` (`EXT_INPUTS`, `newest_input`): `snapshot` refuses the tree's own project when its extension is older than its sources (`GPU_STALE_OK=1`).
 - (Stage 604, `docs/TDD_604_SESSION_RECORDS_HELD.md`) `tools/test_session_record.py`: its record made as it begins, not `bench/sessions`; `make sessions-check` fails when a session is not digest for digest.
 - (Stage 601, `docs/TDD_601_SLIMMER_CONTEXT.md`) `tools/said.py`: every make's banners said once a worktree (an hour, or till they change; `BANNERS=all`).
