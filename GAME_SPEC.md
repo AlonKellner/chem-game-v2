@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.624.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.643.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -130,7 +130,14 @@ solution, then recover pure water and grow copper sulfate crystals.
     read by those drivers, so they keep the fraction or the whole as a vessel's other gases do. A cell where a
     rated reaction was held short of what its rate asked (at its affinity's end, by what the cell held) took an
     equilibrium's extent, no rate's: it keeps the fiftieth of every amount, as before. Copper oxide in stirred
-    acid, its copper ion growing from none, took 70 steps of ten seconds and takes 15, to the same microgram);
+    acid, its copper ion growing from none, took 70 steps of ten seconds and takes 15, to the same microgram)
+    (Stage 620, `docs/TDD_620_SPIRIT_BURNS_STEADY.md`: **a rate that spent its own species is not measured**. One that
+    took in its step 1 - e^-2 or more of what its cell held of its species as the step began (`GUIDE_SPENT`,
+    `chem::guide_spent`) left as its driver what was brought in the step, not what the rate left: a holdup fed and
+    burnt within a step, as a spirit lamp's vapour is (all but e^-9 of it each frame), held as each step ends by that
+    step's length. Followed, it held methanol's and propan-2-ol's lamps in a cycle of steps of 1/240 s and 1/60 s, their
+    flames between 0.6 and 2.9 of what they burnt, frame to frame; what brings it (the wick's boiling, its heat) is
+    measured where it is);
     and the heat a phase change or a reaction hid (Stage 161: each reaction's extent in the
     cell in the step, the rated ones', the settling's and a solve's, times its enthalpy; it was what the heat
     conducted in and the work done would have made of the cell's temperature against what it became, which in a
@@ -583,6 +590,7 @@ steps, as its stirring; a layer grown under a cell takes that cell's), read wher
 | level | a column's heads (its top's bit, §6 Its head; Stage 428) | one pressure down the column: every layer's head nought |
 | sedimentation | what is dissolved in a column's field (its top's bit, §6 What is dissolved in a field; Stage 444) | no field pulls on it: it drifts by its activity alone, no layer splits by its field, and the column's ledger weighs none of it |
 | parting | a column's two liquids (its top's bit, §6 Drops; Stage 560) | they part at once, whatever stirs them: no drops |
+| soap | a soap in a column's water (its top's bit, §6 Drops, Soap; Stage 605) | it lowers no tension and holds no film between drops: an emulsion parts as one with none |
 | sizes | a solid's grains (§9, Sizes; Stage 509) | one size a solid, the mean of all its grains: a nucleus takes from the crystals there, fines tipped on coarse are all middling |
 
 A limit changes a rate, never a state: every check holds with any of them (the sweeps draw them at random). (Stage
@@ -720,7 +728,14 @@ reactions to the step, gas activities, affinity and the affinity factor.
   1.36 resolutions cooler at 1/30 s than at 1/240 s; it reads 0.785. A cell the guide measures holds its step to what
   its reactions change of it, so their heat a step is small: there the heat stays at the step's start (taken over the
   step in every cell, six experiments' records moved past their resolution and none nearer its run at a tenth of the
-  guide's limits), as it does in a cell at a phase change, whose capacity C / (1 − share) already takes it. A network runs as far as leaves each of its cells, by its own
+  guide's limits), as it does in a cell at a phase change, whose capacity C / (1 − share) already takes it. (Stage 615,
+  `docs/TDD_615_A_SOURCE_IN_THE_SOLVE.md`) **But a measured cell's rated reactions far from their balance** (an affinity
+  past 4.6 RT: their rate's factor within a hundredth of 1, whatever the step's heat does to their balance) are a source
+  as a flame's are, and the solve takes them so; the guide's hidden heat (§3) counts what the solve took as seen. A
+  crucible's burning magnesium, its contents within kelvins of its walls (Stage 589), held the guide to 1/240 s for the
+  minute before its flare by heat the solve never saw: 9196 steps, 6421 now, and it reads nearer short steps than it
+  did (0.55 resolutions of its converge, 1.0 before). T1 takes a sourced cell's temperature without its source among
+  its network's extremes, as the solve's bound does. A network runs as far as leaves each of its cells, by its own
   state, within the extremes it began with (Stage 100: a sealed cell, whose energy is no straight line in its
   temperature; Stage 155: every cell, within half of T1's slack, as a thin layer the circuit has heated with the gas its
   electrode made; Stage 419: a sealed cell within half of T1's quanta, its heat rounded to whole ones, so a speck sealed
@@ -1656,6 +1671,24 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
       by `transfer`, each with what it dissolves; its last goes by the parting above. Where three liquids stand nothing is
       dispersed: they part at once, whatever shook them (§20).
     - Off (knob `mixing.parting`, M10): two liquids part at once, whatever shook them.
+    - *Soap* (Stage 605; `docs/TDD_605_SOAP.md`; the user's choices: sodium dodecyl sulfate, spun and salted by one law,
+      DLVO and one length). An ion whose `surfactants` row (`data/solutions.json`) names it is a soap: in a column's water it
+      lowers the tension between its two liquids and keeps its drops apart, so a shaken tube's drops are finer and its cream stands.
+      - *Free in the water* is what is dissolved up to the critical micelle concentration, Corrin and Harkins':
+        log CMC = log CMC_T − k log((CMC + c_others) / CMC_T), c_others the ions of the soap's other sign from elsewhere,
+        and CMC_T = CMC (1 + b (T − 298.15 K)²). Over it the rest is micelles, which adsorb nothing (§20).
+      - *Its tension* is Szyszkowski's in the mean activity: σ falls by 2 R T Γ∞ ln(1 + K a), a = √(c_free (c_free + c_others)),
+        Γ∞ the full surface's excess, K its adsorption; never under 1e-4 N/m. Hinze's drops follow it (finer), and so does Henschke's merging.
+      - *Its film.* The adsorbed share θ = K a / (1 + K a) holds a charge σ_s = q F Γ∞ θ, q the share of the soap's ions that keeps
+        its charge (the rest bound by counter-ions); Grahame's potential ψ = (2kT/e) asinh(σ_s / √(8 ε kT n)) over a Debye length
+        1/κ of the water's ionic strength. Between two drops of radius R, DLVO's weak overlap: E(h) = πR 64 n kT g²/κ² e^(−κh)
+        − A R / 12h, g = tanh(eψ/4kT), A = 5.4e-21 J, and the film's pressure Π(h) = 64 n kT g² e^(−κh) − A / 6π h³, scanned over
+        401 steps of h from 0.1 nm to 30/κ. Where E's barrier is nought or less the drops merge as with no soap (salt screens it:
+        Krebs, Schroen and Boom's 0.1 M holds, 0.3 M merges).
+      - *Holding.* Otherwise the packed drops merge only where the cream presses on them harder than Π_max L / R, L 0.4986 µm (one
+        length, calibrated to 0.2 Pa m at 1 % of the soap, Kruglyakov's and Tcholakova's), the pressing Δρ a 0.9 d (a the column's
+        field, d the cream's depth): a tube standing keeps its cream, a rotor's field breaks it, and the cream left is thin.
+      - Off (knob `mixing.soap`, M11): a soap lowers no tension and holds no film; the drops part as with none.
   - **In a tube** slugs of liquids that do not mix are unlike, and stay slugs, in the order they came; a liquid
     that falls through a gas in a wide bore (Stage 98) does so by its own viscosity and surface tension. A heavier
     liquid falling through a lighter one there is Open (with the columns of mercury, Stage 102: it needs the two
@@ -9018,6 +9051,7 @@ lets no water out, a pump with no losses, glass that never bursts.
   | `burner.soot` | H13 | (Stage 538) a yellow flame lays no soot on what it heats |
   | `kinetics.salt_effect` | K6 | (Stage 386) its rates in solution at their concentrations: the activity factor 1 (§7, Instant and inert reactions; the cell's ideal limit `concentrations`, §4.7) |
   | `mixing.parting` | M10 | (Stage 560; in the textbook preset) two liquids that do not mix part at once, shaken or not (§6, Drops; the cell's ideal limit `parting`, §4.7) |
+  | `mixing.soap` | M11 | (Stage 605; in the textbook preset) a soap in the water lowers no tension between two liquids and keeps no drops apart: an emulsion parts as it would with none (§6, Drops, Soap; the cell's ideal limit `soap`, §4.7) |
   | `kinetics.sizes` | K7 | (Stage 509; in the textbook preset) a solid's grains all at their mean size (§9, Sizes; the cell's ideal limit `sizes`, §4.7): turned off, the sizes there are made one; on again, sizes part from then on |
   | `piston.losses` | W1 | (Stage 402) its plunger frictionless, its drag a thousandth of its glass's: a hand's push or pull reversible (its work the gas's and the room's alone, a few parts in 1e4 more at a hand's pace), and a plunger let go stands where its gas is at the room's pressure; not isothermal (with H6 too, Boyle's law) |
   | `conductivity.onsager` | S5 | (Stage 402; group "model" by its letter, a vessel's) its liquid conducting at Kohlrausch's limit, each ion at its own limiting conductivity: no relaxation, no electrophoresis (§10), its meter's reading and a circuit's current through it alike (the cell's ideal limit `kohlrausch`, §4.7) |
@@ -9850,3 +9884,5 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 572) A vapour over its liquid's vapour pressure condenses as that liquid at once, needing no droplet to start on (every liquid's change to its gas is an equilibrium, Stage 532), while a crystal needs a surface to grow on: iodine's vapour with no crystals falls to its liquid's pressure as a mist of liquid iodine held under its melting point, which freezes in its time | Real iodine vapour three times over its liquid's pressure, with no surface, stays a vapour for a long while; the game's falls to the liquid's pressure in a step |
 | (Stage 572) Iodine's pair with cyclohexane is fitted at 25 C alone (its tau held at every temperature): a warmer oil dissolves more of it by the ideal part only; iodine's own liquid in water is kept a hundred-millionth of the aqueous species (a design), and its viscosity is one point's (116 C) | Its solubility in cyclohexane at 40 C is the ideal part's rise, 1.3 times 25 C's, where measured data would decide it; its share with water 60 at 25 C against a teaching lab's 66 |
 | (Stage 572) Starch is its amylose alone, a segment of 8 glucose units holding one I2 by Khan's constants: its amylopectin (some 78 % of potato starch, red-violet with iodine and some twenty times less avid) is left out; it holds I2 whether iodide is there or not (really triiodide, more firmly) and lets it go at once; dried out it stays as it was dissolved; it does not diffuse | A strong iodine solution's starch gives up its iodine to thiosulfate at once, where a lab's does so slowly (so starch is put in near the end point); a starch solution's blue a little bluer than a whole starch's (its peak 620 nm, potato starch's 571) |
+| (Stage 605) A soap between two liquids: micelles are only where the laws put them, past the critical micelle concentration, holding nothing and scattering nothing; what the boundary adsorbs takes nothing from the water; its tension is Szyszkowski's at once, never under 0.1 mN/m; a film's charge is held fixed as two drops near (DLVO's weak overlap, no hydration nor steric force), its zeta potential the surface's own; the cream holds by one length, L = 0.4986 um, calibrated to one measured pressure; one soap a column, the first its water holds; the Krafft point is not modelled | A tube's cream holds or breaks at a pressing within a factor of about two of a real one's (the measured span is 0.1 to 0.4 Pa m); a soap below its Krafft point (about 16 C) still lowers the tension; drops in a very dilute soap stay apart a little longer than real ones, which take what their boundary adsorbs from it |
+| (Stage 605) Sodium dodecyl sulfate's data: its ion's enthalpy of formation is dodecanol's and the hydrogen sulfate ion's, less water's, and its entropy is set by its measured solubility at 20 C; the solid's heat capacity and entropy are estimates; it dissolves and crystallises at the soluble salts' surface rates | Its heat of solution is about nought, and its solubility follows the right one at 20 C only: hot or cold it may be some tens of per cent off; it dissolves at a common salt's pace |

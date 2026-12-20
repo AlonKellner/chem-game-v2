@@ -1,0 +1,174 @@
+{
+	"format": "smell-dream-prompts/1",
+	"about": "Stage 619: the smells an encoder is asked to draw by gradient (smell/dream.py). The first fourteen are drawn twice, from other noise, to tell what is the smell's from what is the start's.",
+	"prompts": [
+		{
+			"key": "lemon",
+			"words": "lemon, citrus, fresh"
+		},
+		{
+			"key": "orange",
+			"words": "orange, sweet, citrus peel"
+		},
+		{
+			"key": "mint",
+			"words": "mint, cooling, fresh"
+		},
+		{
+			"key": "pine",
+			"words": "pine, resinous, woody"
+		},
+		{
+			"key": "rose",
+			"words": "rose, floral, sweet"
+		},
+		{
+			"key": "jasmine",
+			"words": "jasmine, heavy floral"
+		},
+		{
+			"key": "lavender",
+			"words": "lavender, herbal, floral"
+		},
+		{
+			"key": "grass",
+			"words": "green, cut grass, leafy"
+		},
+		{
+			"key": "apple",
+			"words": "apple, fruity, green"
+		},
+		{
+			"key": "banana",
+			"words": "banana, fruity, sweet"
+		},
+		{
+			"key": "strawberry",
+			"words": "strawberry, berry, sweet"
+		},
+		{
+			"key": "coconut",
+			"words": "coconut, creamy, sweet"
+		},
+		{
+			"key": "vanilla",
+			"words": "vanilla, sweet, creamy"
+		},
+		{
+			"key": "caramel",
+			"words": "caramel, burnt sugar, sweet"
+		},
+		{
+			"key": "honey",
+			"words": "honey, sweet, waxy"
+		},
+		{
+			"key": "chocolate",
+			"words": "chocolate, cocoa, roasted"
+		},
+		{
+			"key": "coffee",
+			"words": "coffee, roasted, bitter"
+		},
+		{
+			"key": "almond",
+			"words": "bitter almond, cherry, marzipan"
+		},
+		{
+			"key": "butter",
+			"words": "buttery, creamy, fatty"
+		},
+		{
+			"key": "cheese",
+			"words": "cheesy, sour, sweaty"
+		},
+		{
+			"key": "vinegar",
+			"words": "vinegar, sour, sharp, acidic"
+		},
+		{
+			"key": "smoke",
+			"words": "smoky, burnt wood, tar"
+		},
+		{
+			"key": "burnt",
+			"words": "burnt, charred, acrid"
+		},
+		{
+			"key": "leather",
+			"words": "leather, animal, tarry"
+		},
+		{
+			"key": "earth",
+			"words": "earthy, musty, damp soil"
+		},
+		{
+			"key": "mushroom",
+			"words": "mushroom, earthy, fungal"
+		},
+		{
+			"key": "wood",
+			"words": "woody, cedar, dry"
+		},
+		{
+			"key": "clove",
+			"words": "clove, spicy, warm"
+		},
+		{
+			"key": "pepper",
+			"words": "peppery, spicy, pungent"
+		},
+		{
+			"key": "garlic",
+			"words": "garlic, onion, sulfurous"
+		},
+		{
+			"key": "rotten_egg",
+			"words": "rotten eggs, sulfurous, foul"
+		},
+		{
+			"key": "fish",
+			"words": "fishy, amine, rotten"
+		},
+		{
+			"key": "fecal",
+			"words": "fecal, putrid, animal"
+		},
+		{
+			"key": "ammonia",
+			"words": "ammonia, pungent, sharp, irritating"
+		},
+		{
+			"key": "chlorine",
+			"words": "chlorine, bleach, pungent, suffocating"
+		},
+		{
+			"key": "solvent",
+			"words": "solvent, ether, sweet chemical"
+		},
+		{
+			"key": "petrol",
+			"words": "gasoline, petroleum, oily"
+		},
+		{
+			"key": "camphor",
+			"words": "camphor, medicinal, cooling"
+		},
+		{
+			"key": "phenol",
+			"words": "medicinal, phenolic, antiseptic"
+		},
+		{
+			"key": "soap",
+			"words": "soapy, clean, waxy"
+		},
+		{
+			"key": "metal",
+			"words": "metallic, blood, cold"
+		},
+		{
+			"key": "musk",
+			"words": "musky, warm, animal, powdery"
+		}
+	]
+}
