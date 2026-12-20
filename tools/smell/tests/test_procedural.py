@@ -155,3 +155,60 @@ def test_stamps_are_glyphs_of_their_own_and_fade_at_their_edges():
     assert float(shown[0, 0]) == 0.0 or float(shown[110, 110]) == 0.0  # between stamps nothing is shown
     a, b = m[110:220, 0:110], m[110:220, 110:220]  # the lower row's two cells: one glyph twice
     assert float((a - b).abs().max()) < 1e-3
+
+
+class _Colours:
+    """A made-up critic: a picture's vector is its mean colour away from grey beside a constant."""
+
+    size = 32
+
+    def __call__(self, img):
+        v = img.mean(dim=(2, 3)) - 0.5
+        return torch.nn.functional.normalize(torch.cat([v, 0.2 * torch.ones(len(v), 1)], dim=1), dim=-1)
+
+
+def _made_up_smells(n=96):
+    from smell import mappings
+
+    rng = np.random.default_rng(3)
+    q = rng.normal(size=(n, mappings.K + 4)).astype(np.float32)
+    x = mappings.Reduce().fit(q)(q)
+    t = np.column_stack([np.tanh(x[:, 0]), np.tanh(x[:, 1]), np.tanh(x[:, 2]), np.zeros(n)]).astype(np.float32)
+    return q, t - t.mean(axis=0)
+
+
+def test_parameters_found_for_words_alone_have_the_lighter_colour_in_front():
+    from smell import learned, mappings
+
+    q, t = _made_up_smells()
+    drawn = learned.look(kind="bands")
+    drawn.side = 32
+    ts = [torch.tensor(mappings._unit(t))]
+    got = learned.found(drawn, [_Colours()], ts, np.arange(24), np.random.default_rng(0), table=32, steps=25, chunk=12)
+    assert got.shape == (24, 15) and (got > 0).all() and (got < 1).all()
+    assert (got[:, 0] >= got[:, 3]).all()  # one answer a smell: the lighter colour the foreground's
+    pics = learned.Learned(None, None, drawn, {}).pictures(got, size=32).astype(np.float32) / 255.0
+    z = _Colours()(torch.tensor(pics).permute(0, 3, 1, 2))
+    z = torch.nn.functional.normalize(z - z.mean(dim=0, keepdim=True), dim=1).numpy()
+    sim = z @ mappings._unit(t[:24]).T
+    assert (sim.argmax(axis=1) == np.arange(24)).mean() > 0.3  # a picture says its own words best of the 24 (1 in 24 by chance)
+
+
+def test_a_mapping_is_linear_when_asked_and_a_warm_one_starts_from_the_found_parameters(tmp_path, monkeypatch):
+    from smell import cache, learned
+
+    monkeypatch.setattr(cache, "made", lambda kind, name: tmp_path / name)
+    q, t = _made_up_smells()
+    plain = learned.fit(q, np.zeros(len(q)), [t], [_Colours()], steps=2, batch=16, kind="bands", linear=True)
+    assert len(list(plain.net.parameters())) == 2 and plain.config["linear"] and plain.look.P == 15
+    learned.keep(plain, "linear")
+    back = learned.kept("linear")
+    assert np.allclose(back.params(q[:5], np.zeros(5)), plain.params(q[:5], np.zeros(5)), atol=1e-6)
+    said = []
+    warm = learned.fit(q, np.zeros(len(q)), [t], [_Colours()], steps=1, batch=16, kind="bands", warm=24, said=said.append)
+    which, goal = warm.found
+    assert len(which) == 24 and goal.shape == (24, 15) and warm.config["warm"] == 24
+    assert any(line.startswith("taught 24") for line in said)
+    start = warm.params(q[which], np.zeros(24))
+    cold = learned.fit(q, np.zeros(len(q)), [t], [_Colours()], steps=1, batch=16, kind="bands").params(q[which], np.zeros(24))
+    assert np.abs(start - goal).mean() < 0.6 * np.abs(cold - goal).mean()  # taught: nearer the found than a cold start

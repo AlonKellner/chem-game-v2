@@ -102,6 +102,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--by", default="siglip2,clip_h14", help="the encoders that score")
     p.add_argument("--out", default="build/smell", help="where the sheets go")
     p.add_argument("--record", help="merge the result into this file (bench/smell/learned.json)")
+    p.add_argument("--linear", action="store_true", help="the mapping with no hidden layer")
+    p.add_argument("--warm", type=int, default=0, help="so many smells are first given parameters found for their words alone, and the mapping taught those (bands)")
     p.add_argument("--space", default="S3", choices=["S1", "S2", "S3"], help="which space a smell's point is of: S3 its description's vector, S1 OpenPOM's embedding, S2 the descriptors")
     p.add_argument("--kind", default="print", choices=["print", "bands"], help="the look trained through: a learned mask, or the bands' nine knobs (the mapping alone trained)")
     p = sub.add_parser("dream", help="pictures optimised by gradient for a smell's prompt: drawn, measured, scored by another encoder")
@@ -379,7 +381,7 @@ def main(argv: list[str] | None = None) -> int:
         from smell import learned, space
 
         out = learned.run(args.device, args.fold, args.code, args.two, args.steps, args.dealt, tuple(args.on.split(",")), tuple(args.by.split(",")),
-                          grid=args.grid, against=not args.plain, kind=args.kind, smell=args.space)  # fmt: skip
+                          grid=args.grid, against=not args.plain, kind=args.kind, smell=args.space, linear=args.linear, warm=args.warm)  # fmt: skip
         model = learned.kept(out["name"])
         print(learned.sheet(model, f"{args.out}/{out['name']}_codes.png"))
         s = learned.smells(args.space)
