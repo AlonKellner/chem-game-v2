@@ -318,6 +318,12 @@ auto Lab::Impl::set_knots() -> void {
 		}
 		x.lying = std::move(lying);
 		// each face of its wet and dry walls: the knots its stretch takes in, each by its share of the stretch's inside
+		// (those read last step and not now read as one: a loaded lab has none of them, so neither may this one)
+		for (const auto &[edge, which] : x.face_knots) {
+			if (edge >= 0 && static_cast<size_t>(edge) < world().edges().size()) {
+				world().set_face_knots(EdgeId{ edge }, FaceKnots{});
+			}
+		}
 		x.face_knots.clear();
 		const std::vector<walls::Ring> rings = rings_now(x, g);
 		const auto read = [&](EdgeId edge, size_t k, double from, double to) {
@@ -1155,7 +1161,9 @@ auto Lab::Impl::set_walls() -> void {
 					grain_read, activity_read, pressure_read, x.floor_nucleating ? 1.0 : 0.0, brim, floor_of(c.cell), wall_of(c.cell), liquid_read,
 					// (Stage 256) and what the liquid is, where it touches one (into_water reads it): a film's or a solute's
 					// change at a temperature held to the bit worked out again, as a loaded lab works it out
-					wet ? static_cast<double>(world().matter_revision(c.cell)) : 0.0 };
+					wet ? static_cast<double>(world().matter_revision(c.cell)) : 0.0,
+					// (Stage 591) and its wall cell's stretch, which moves with the split
+					r.from, r.to };
 				if (bed_read > 0.0 && packed != contents::PACKING) {
 					read.push_back(packed);
 				}
@@ -1490,6 +1498,11 @@ auto Lab::Impl::set_holds() -> void {
 				}
 			}
 			double t = 0.0;
+			if (most < 0 && world().meta(ring).brim != 0.0) {
+				// (Stage 591) none on it: no hold, as a loaded lab has none (a hold kept from what lay on it before ran its
+				// next dew off in one lab and not in the other, D2); what comes in a step is held from the next
+				world().set_brim(ring, 0.0);
+			}
 			if (most < 0 || !sim->temperature(ring, t) || !(t > 0.0)) {
 				continue;
 			}

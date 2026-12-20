@@ -234,6 +234,24 @@ most 1.84 K (its limit 2 K).
   are rebuilt after a load, after the walls' pass: a save and its load parted at test_bath:164); with no profile (a
   massless or conduction-off wall) the cells' links are set plainly, as before (test_knobs_heat:318).
 
+- **What the gate found** (its commit gate, 99 entries; most of them one cause):
+  - *a loaded lab parted from its original* (D2) where a wall's split had moved: the outside of a wall cell (Stage 80's
+    `outside_read`) and each contact's (`ContactRead`) were kept by their temperatures alone, and a cell's stretch, which
+    moves with the split, is in what they are worked out from: both now keyed by it too;
+  - a face read last step and not now kept its knots in the world (a loaded lab has none): cleared;
+  - a wall cell holding no liquid kept the hold of what lay on it before, so its next dew ran off in one lab and not in
+    the other: no liquid, no hold (`set_holds`), what comes in a step held from the next;
+  - *the split moved a wall's dew without what was dissolved in it* (a syringe's wet wall left with an ion and no water:
+    X3): what is dissolved goes with its liquid's share;
+  - *a wall with no profile made* (its heat capacity or its conduction off: a shadow's ideal lab) read its faces' knots
+    at the profile it had before: dew condensed at a cold knot of an old profile on glass now warmer than the gas (T2,
+    the world's entropy fell): no profile, no knots, each face read as one at its cell's temperature, as before this
+    stage. And what a knot gives back carries its cell's temperature, not the knot's (the cell is of one temperature;
+    the knot's only says where).
+- **Soot burns knot by knot**: a crucible's soot burnt at its dry wall's mean, which its cool rim pulled down, so its
+  hot foot no longer burnt clean (test_soot); each knot now burns at the profile's temperature there, the wall cell's
+  share the mean of its knots' by what lies at each, and what burns off comes off the knots by their rates.
+
 ### 10.3 What lies on the wall, by knots
 
 32 fixed heights a wall (`walls::KNOTS`, `walls::knot_from`); the kernel's faces carry a share, a temperature and
