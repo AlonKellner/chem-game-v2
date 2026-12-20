@@ -22,6 +22,7 @@ GAME_SPEC §12.3 "What moves is shown where it is", §18 `O50`; R-SMOOTH-1.
 | 612.6 | An easing body's waiting pixels take the fill (Stage 583's) | Built: the GPU's take-up better; `close` unchanged (§4) |
 | 612.7 | What `close`'s failing frames are | Done (§5) |
 | 612.8 | The time box spent without `close` passing: B | The code taken out (`c7b27cf6b`); the study kept in the branch's history (§6) |
+| 612.9 | Sign-off | Signed by the inbox, on the user's behalf, 2026-12-20 (request 73): findings only; the GPU `close` mark is this lane's next after dumas's SM1 row 12 |
 
 ## 1. The cause
 
