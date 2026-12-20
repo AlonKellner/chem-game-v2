@@ -168,34 +168,61 @@ def test_a_walk_in_even_steps_is_in_order_and_a_walk_with_a_jump_is_caught():
     assert tell.between(np.abs(back[:, None] - back[None]) + 1e-3 * np.abs(at[:, None] - at[None]))["in_order"] < 0.5
 
 
-# ---- the icons, the motion
+# ---- the tint, the face, the motion
 
 
-def test_the_icon_is_a_flower_or_a_fly_its_size_the_magnitude_and_nothing_at_none():
-    x, y = procedural._grid(160)
-    area = lambda p: float(torch.maximum(*procedural.icon_at(x, y, torch.tensor(p))).mean())  # noqa: E731
-    assert area(0.0) == 0.0
-    assert area(1e-5) < 1e-5 and area(0.004) < 5e-4  # it grows from nothing: no icon appears at once
-    assert area(0.1) < area(0.3) < area(0.6) < area(1.0)
-    assert area(-0.1) < area(-0.3) < area(-0.6) < area(-1.0)
-    flower = torch.maximum(*procedural.icon_at(x, y, torch.tensor(1.0)))
-    fly = torch.maximum(*procedural.icon_at(x, y, torch.tensor(-1.0)))
-    assert float((flower - fly).abs().mean()) > 0.25 * float(flower.mean())  # two outlines, not one
-    body, line = procedural.icon_at(x, y, torch.tensor(0.7))
-    assert 0.0 <= float(body.min()) and float(body.max()) <= 1.0 and 0.0 <= float(line.min()) and float(line.max()) <= 1.0
-    assert float(torch.maximum(body, line)[0].max()) == 0.0  # it stays inside its glyph
-    got = tell.icon_reads(np.array([[PALE, BLUE], [(0.5, 0.5, 0.5), (0.45, 0.5, 0.55)]]))
-    assert got["grows_with_magnitude"] and got["contrast_least"] >= 3.0  # read over a mid grey too
+def test_the_tint_pulses_smoothly_and_is_nothing_between_pulses_and_at_no_pleasantness():
+    at = torch.linspace(0.0, 9.0, 901)
+    level = procedural.pulse(at)
+    assert float(level.min()) == 0.0 and float(level.max()) == pytest.approx(1.0, abs=1e-4)
+    assert float((level[1:] - level[:-1]).abs().max()) < 0.04  # a hundredth of a second moves it little: no step (SM1)
+    assert float((level == 0).float().mean()) > 0.6  # the look is its own most of the time
+    assert torch.allclose(procedural.pulse(at), procedural.pulse(at + procedural.PERIOD), atol=1e-4)
+    grey = torch.full((4, 4, 3), 0.5)
+    assert torch.equal(procedural.tinted(grey, 0.0), grey) and torch.equal(procedural.tinted(grey, 0.8, 0.0), grey)
+    assert float((procedural.tinted(grey, 1e-6) - grey).abs().max()) < 1e-3  # it grows from nothing
+    k = [float(procedural.tint_strength(m)) for m in (0.1, 0.3, 0.6, 1.0)]
+    assert k[0] < k[1] < k[2] < k[3] == pytest.approx(procedural.PEAK, abs=1e-5)
+    fair, foul = procedural.tinted(grey, 1.0), procedural.tinted(grey, -1.0)
+    assert tell.luminance(fair[0, 0].numpy()) > tell.luminance(grey[0, 0].numpy()) > tell.luminance(foul[0, 0].numpy())  # lighter, darker
+    assert float(fair[0, 0, 2] - fair[0, 0, 0]) > 0.1 and float(foul[0, 0, 0] - foul[0, 0, 2]) > 0.1  # toward blue, toward orange
 
 
-def test_a_glyph_wears_its_icon_at_its_middle_and_none_without_a_pleasantness():
+def test_a_pulse_is_seen_over_a_look_and_which_way_it_goes_is_read_by_every_eye():
+    some = np.array([[PALE, BLUE], [(0.5, 0.5, 0.5), (0.45, 0.5, 0.55)], [(0.2, 0.3, 0.1), (0.8, 0.7, 0.2)], [(0.9, 0.5, 0.7), (0.3, 0.1, 0.3)]])
+    got = tell.tint_reads(some, np.array([0.8, -0.5, 0.3, 0.0]))
+    assert got["grows_with_magnitude"]
+    assert got["seen"]["pleasant 1.0"]["median"] > 3.0 and got["seen"]["unpleasant 1.0"]["median"] > 3.0
+    assert all(got["told"][eye]["1.0"] == 1.0 for eye in ("usual", "protan", "deutan", "grey"))
+    assert got["own"]["smells"] == 3 and got["own"]["least"] > 1.0
+    near = tell.tint_reads(np.array([[procedural.FAIR, procedural.FAIR]]))  # a look already the tint's colour: nothing to see
+    assert near["seen"]["pleasant 1.0"]["least"] < 0.01 < near["seen"]["unpleasant 1.0"]["least"]
+
+
+def test_a_glyph_is_tinted_whole_at_a_pulse_top_and_not_without_a_pleasantness():
     one = looks(({}, (PALE, BLUE)))
     bare = procedural.glyph(one["knobs"], one["colours"], None, None, 96)
-    worn = procedural.glyph(one["knobs"], one["colours"], np.array([0.8], dtype=np.float32), None, 96)
-    none = procedural.glyph(one["knobs"], one["colours"], np.array([0.0], dtype=np.float32), None, 96)
-    assert (bare == none).all()
-    changed = (bare != worn).any(axis=-1)[0]
-    assert changed[40:56, 40:56].mean() > 0.5 and not changed[:16].any() and not changed[:, :16].any()
+    assert (bare == procedural.glyph(one["knobs"], one["colours"], np.array([0.0], dtype=np.float32), None, 96)).all()
+    assert (bare == procedural.glyph(one["knobs"], one["colours"], np.array([0.8], dtype=np.float32), None, 96, 0.0)).all()  # between pulses
+    worn = procedural.glyph(one["knobs"], one["colours"], np.array([-0.8], dtype=np.float32), None, 96)
+    assert (bare != worn).any(axis=-1).mean() > 0.95  # the whole look, not a mark on it
+    assert worn.astype(int).sum() < bare.astype(int).sum()  # an unpleasant smell's pulse darkens
+
+
+def test_the_face_goes_from_disgust_to_joy_with_no_part_appearing_at_once():
+    x, y = procedural._grid(96)
+    line = lambda p: procedural.face_at(1.1 * x, -1.1 * y, torch.tensor(p))[1]  # noqa: E731
+    mouth = lambda p: (line(p)[50:78, 27:69] > 0.5).nonzero()[:, 0].float()  # noqa: E731  # rows of the mouth's ink (under the eyes, inside the rim)
+    middle = lambda p: float((line(p)[50:78, 44:52] > 0.5).nonzero()[:, 0].float().mean())  # noqa: E731
+    ends = lambda p: float((line(p)[50:78, 27:31] > 0.5).nonzero()[:, 0].float().mean())  # noqa: E731
+    assert middle(1.0) > ends(1.0) + 3 and middle(-1.0) < ends(-1.0) - 3  # a smile hangs in the middle, a frown rises there
+    assert len(mouth(0.0)) > 0 and abs(middle(0.0) - ends(0.0)) < 1.5  # a level mouth at neutral
+    for p in (-1.0, -0.4, 0.0, 0.5):  # a little pleasantness moves the face a little
+        assert float((line(p + 0.02) - line(p)).abs().mean()) < 0.01
+    assert tell.luminance(procedural.scale_colour(1.0).numpy()) > tell.luminance(procedural.scale_colour(0.0).numpy()) > tell.luminance(procedural.scale_colour(-1.0).numpy())
+    assert procedural.face(0.7, 48).shape == (48, 48, 3) and procedural.scale(240, 40).shape == (40, 240, 3)
+    for p in (-1.0, 0.0, 1.0):  # the line reads on the head at both ends
+        assert tell.contrast(procedural.scale_colour(p).numpy(), procedural.INK) >= 3.0
 
 
 def test_the_bands_move_by_their_shift_and_a_whole_period_brings_them_back():
@@ -213,8 +240,6 @@ def test_the_bands_move_by_their_shift_and_a_whole_period_brings_them_back():
     knobs = [torch.full_like(x, float(v)) for v in MIDDLE]
     assert torch.equal(procedural.bands_field(knobs, 3 * x, 3 * y), procedural.bands_field(knobs, 3 * x, 3 * y, shift=(0.0, 0.0)))
     assert float((procedural.bands_field(knobs, 3 * x, 3 * y, shift=(0.2, 0.1)) - procedural.bands_field(knobs, 3 * x, 3 * y)).abs().mean()) > 0.05
-    body, line = procedural.icons_field(3 * x, 3 * y, torch.full_like(x, -0.8))
-    assert float(body.max()) > 0.9 and float(body.mean()) < 0.2  # an icon a cell, not a wash
 
 
 def test_a_little_shift_moves_the_picture_a_little():

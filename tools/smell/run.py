@@ -542,8 +542,12 @@ def main(argv: list[str] | None = None) -> int:
             if "d1" in out:
                 print(f"{name}: D1 {out['d1']['top1']}; D3 on the lab's {out['d3_lab']}; S1 {out.get('s1_lab')}; M {out['m']}")
             if "p2" in out:
-                print(f"{name}: S2 {out['s2']}; P1 {out['p1'].get('told_by_encoder')} contrast {out['p1']['contrast_least']}; P2 {out['p2']}")
+                print(f"{name}: S2 {out['s2']}; P2 {out['p2']}")
+            p1 = out["p1"]
+            print(f"{name}: P1: a pulse moves a look's colours by {p1['own']['median']} just-noticeable differences (the median at each smell's own pleasantness; the least {p1['own']['least']}, {p1['own']['under_one']} of {p1['own']['smells']} under one); "
+                  "which way it goes read by " + ", ".join(f"{eye} {v['1.0']}/{v['0.25']}" for eye, v in p1["told"].items()) + " (at the most/a quarter)")
             print(tell.sheet(model, f"{args.out}/{name.replace(':', '_')}_lab.png"))
+            print(tell.moving(model, f"{args.out}/{name.replace(':', '_')}_moving.png"))
             if args.record:
                 doc = json.loads(Path(args.record).read_text()) if Path(args.record).exists() else {"format": "smell-tell/1", "runs": {}}
                 doc["runs"][name] = out

@@ -19,9 +19,9 @@ smells held out of the training.
         the second in order
     M2  without a jump: the largest step of that walk as a share of its whole length
     S2  the user's three groups (foul, sharp, sweet): a look's nearest look is of its own group
-    P1  pleasantness read at a glance: the icon against any look (its contrast), its size by the magnitude, and
-        flower or fly told by an encoder
-    P2  the icons and the motion cost no telling apart: D1 with the icons drawn, against without
+    P1  pleasantness read at a glance: the tint's pulse over any look: how far it moves the look's colours (in
+        just-noticeable differences), more with the magnitude, and which way it goes read by every eye
+    P2  the tint and the motion cost no telling apart: D1 with each sighting at its pulse's top, against without
 
 The eye's stand-in is of no learned weights, as Stage 598's: **colour** is the distance between two pictures' pixels
 as heaps of colour in OKLab (blurred as the eye pools, wherever in the picture a colour is: the look moves), **form**
@@ -95,8 +95,8 @@ def shifts(n: int, moments: int, seed: int = 0) -> np.ndarray:
 
 
 def pictures(looks: dict, pleasantness: np.ndarray | None = None, moments: int = MOMENTS, size: int = SIZE, seed: int = 0) -> np.ndarray:
-    """Each look at `moments` moments of its motion (n, moments, size, size, 3) of bytes, with its icon where a
-    pleasantness is given."""
+    """Each look at `moments` moments of its motion (n, moments, size, size, 3) of bytes, at the top of its tint's
+    pulse where a pleasantness is given."""
     n = len(looks["knobs"])
     moved = shifts(n, moments, seed)
     return np.stack([procedural.glyph(looks["knobs"], looks["colours"], pleasantness, moved[:, k], size) for k in range(moments)], axis=1)
@@ -345,7 +345,7 @@ def mixtures(model, smells: dict, see, pairs: int = 30, steps: int = 17, seed: i
             "worst_pair": worst["pair"], "even": round(each[0]["even"], 3)}  # fmt: skip
 
 
-# ---- the icons
+# ---- the tint
 
 
 def luminance(c) -> float:
@@ -360,34 +360,48 @@ def contrast(a, b) -> float:
     return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
 
 
-def icon_reads(colours: np.ndarray) -> dict:
-    """P1's part that needs no eye: over every look's two colours, the least contrast of the icon's body or its
-    line (the better of the two) with the colour behind it; and the icon's drawn share of the glyph at each
-    magnitude, which must grow with it."""
+def tint_reads(colours: np.ndarray, pleasantness: np.ndarray | None = None) -> dict:
+    """P1, which needs no encoder. Over every look's two colours (n, 2, 3), each tinted at a pulse's top as a
+    pleasant and as an unpleasant smell of three magnitudes:
+      `seen`  how far the pulse moves the look's colours (the mean over its two, in OKLab, in just-noticeable
+              differences): the least over the looks (a look already near the tint's colour) and the median;
+      `told`  the share of looks whose colours move toward the end the pulse is of (along the line between the
+              scale's two ends) as each eye sees it: the usual one, a red-blind, a green-blind, one with no hue.
+    `own`: the same at each smell's own `pleasantness`."""
     import torch
 
-    least = min(max(contrast(procedural.LIGHT, c), contrast(procedural.DARK, c)) for look in colours for c in look)
-    x, y = procedural._grid(SIZE)
-    area = {}
-    for sign in (1.0, -1.0):
-        for m in (0.1, 0.25, 0.5, 0.75, 1.0):
-            body, line = procedural.icon_at(x, y, torch.tensor(sign * m))
-            area[f"{'flower' if sign > 0 else 'fly'} {m}"] = round(float(torch.maximum(body, line).mean()), 4)
-    grows = all(area[f"{k} {a}"] < area[f"{k} {b}"] for k in ("flower", "fly") for a, b in ((0.1, 0.25), (0.25, 0.5), (0.5, 0.75), (0.75, 1.0)))
-    return {"contrast_least": round(float(least), 2), "area": area, "grows_with_magnitude": bool(grows)}
+    c = np.asarray(colours, dtype=np.float64)
 
+    def lab_(x, eye):
+        if eye != "usual":
+            f = np.asarray(x, dtype=np.float64)
+            lin = np.where(f <= 0.04045, f / 12.92, ((f + 0.055) / 1.055) ** 2.4)
+            lin = np.clip(lin @ np.array(_CVD[eye]).T, 0.0, 1.0)
+            x = np.where(lin <= 0.0031308, 12.92 * lin, 1.055 * lin ** (1.0 / 2.4) - 0.055)
+        return axes.oklab_of(x)
 
-def icon_told(enc, looks: dict, seed: int = 0) -> dict:
-    """P1's part by an encoder: every look with a flower and with a fly of each of three sizes; the share of the
-    pictures nearer the words of their own icon than the other's (a half: not told)."""
-    n = len(looks["knobs"])
-    words = enc.texts(["a drawing of a flower", "a drawing of a fly, the insect"])
-    out = {}
-    for m in (1.0, 0.5, 0.25):
-        z = np.concatenate([enc.images(procedural.glyph(looks["knobs"], looks["colours"], np.full(n, s * m, dtype=np.float32), None, SIZE)) for s in (1.0, -1.0)])
-        z = z - z.mean(axis=0)
-        says = (z @ (words[0] - words[1])) > 0
-        out[str(m)] = round(float(0.5 * (says[:n].mean() + (~says[n:]).mean())), 3)
+    def top(p):  # the looks' colours at a pulse's top, of pleasantness `p` (n,)
+        return procedural.tinted(torch.tensor(c, dtype=torch.float32), torch.tensor(p, dtype=torch.float32)[:, None], 1.0).numpy().astype(np.float64)
+
+    out = {"seen": {}, "told": {}}
+    for eye in ("usual", *_CVD):
+        axis = lab_(np.array(procedural.FAIR), eye) - lab_(np.array(procedural.FOUL), eye)
+        out["told"][eye] = {}
+        for m in (1.0, 0.5, 0.25):
+            told = []
+            for sign in (1.0, -1.0):
+                moved = lab_(top(np.full(len(c), sign * m)), eye) - lab_(c, eye)
+                told.append(sign * (moved.mean(axis=1) @ axis) > 0)
+                if eye == "usual":
+                    far = np.linalg.norm(moved, axis=-1).mean(axis=1) / JND
+                    out["seen"][f"{'pleasant' if sign > 0 else 'unpleasant'} {m}"] = {"least": round(float(far.min()), 2), "median": round(float(np.median(far)), 2)}
+            out["told"][eye][str(m)] = round(float(np.mean(told)), 3)
+    out["grows_with_magnitude"] = bool(all(out["seen"][f"{k} {a}"]["median"] < out["seen"][f"{k} {b}"]["median"] for k in ("pleasant", "unpleasant") for a, b in ((0.25, 0.5), (0.5, 1.0))))
+    if pleasantness is not None:
+        p = np.asarray(pleasantness, dtype=np.float64)
+        far = np.linalg.norm(lab_(top(p), "usual") - lab_(c, "usual"), axis=-1).mean(axis=1) / JND
+        some = np.abs(p) > 0.02
+        out["own"] = {"median": round(float(np.median(far[some])), 2), "least": round(float(far[some].min()), 2), "under_one": int((far[some] < 1.0).sum()), "smells": int(some.sum())}
     return out
 
 
@@ -441,7 +455,7 @@ def measure(model, enc=None, held: dict | None = None, doc: dict | None = None, 
         other = same_to_the_eye(as_seen(pics, eye), smells["apart"], ids)
         out["d4"][eye] = {"same_pairs": len(other["pairs"]), "failures": len(other["failures"]), "colour_apart_share": other["colour_apart_share"],
                           "colour_nearest": other["colour_nearest"]}  # fmt: skip
-    out["p1"] = icon_reads(looks["colours"])
+    out["p1"] = tint_reads(looks["colours"], smells["pleasantness"])
     out["s2_eye"] = {"colour": nearest_own(colour, smells["group"]), "form": nearest_own(form, smells["group"])}
     out["looks"] = {i: {"knobs": [round(float(v), 3) for v in looks["knobs"][k]], "colours": [[round(float(v), 3) for v in c] for c in looks["colours"][k]]}
                     for k, i in enumerate(ids)}  # fmt: skip
@@ -464,11 +478,9 @@ def measure(model, enc=None, held: dict | None = None, doc: dict | None = None, 
     for eye in _CVD:
         got = recognised(enc.images(as_seen(pics[:, 0], eye)), enc.images(as_seen(seen, eye)), own)
         out["d4"][eye]["top1"] = round(got["top1"], 3)
-    with_icons = pictures(looks, smells["pleasantness"], MOMENTS, SIZE, seed)
-    got = recognised(enc.images(with_icons[:, 0]), enc.images(sightings(with_icons.reshape(n * MOMENTS, *pics.shape[2:]), seed)), own)
-    out["p2"] = {"top1_with_icons": round(got["top1"], 3), "top1_without": round(out["d1"]["top1"], 3)}
-    if hasattr(enc, "texts"):
-        out["p1"]["told_by_encoder"] = icon_told(enc, looks, seed)
+    at_top = pictures(looks, smells["pleasantness"], MOMENTS, SIZE, seed)  # each sighting at its pulse's top, the known looks as they are
+    got = recognised(known, enc.images(sightings(at_top.reshape(n * MOMENTS, *pics.shape[2:]), seed)), own)
+    out["p2"] = {"top1_at_a_pulse_top": round(got["top1"], 3), "top1_without": round(out["d1"]["top1"], 3)}
     if hasattr(enc, "prompts"):
         out["s1_lab"] = says(enc, looks, smells["words"])
         note(f"S1: a lab picture's own words among the lab's {out['s1_lab']['words']:.3f}, by form alone {out['s1_lab']['form_alone']:.3f}, by colour alone {out['s1_lab']['colour_alone']:.3f}")
@@ -494,15 +506,15 @@ def _named(got: dict, ids: list[str]) -> dict:
 
 
 def sheet(model, path: str, doc: dict | None = None, size: int = 150, per_row: int = 9) -> str:
-    """The lab's smells as their looks on one sheet, group by group (the user's three first), each with its icon,
-    its name and its first words: what a person looks over."""
+    """The lab's smells as their looks on one sheet, group by group (the user's three first), each as it is
+    between pulses, with its name, its first words and its pleasantness' face: what a person looks over."""
     from pathlib import Path
 
     from PIL import Image, ImageDraw
 
     smells = lab_smells(doc)
     looks = lab_looks(model, smells)
-    pics = procedural.glyph(looks["knobs"], looks["colours"], smells["pleasantness"], None, size)
+    pics = procedural.glyph(looks["knobs"], looks["colours"], None, None, size)
     order = [g for g in ("foul", "sharp", "sweet", "game", "classic") if g in smells["group"]]
     rows = sum(-(-sum(g == k for g in smells["group"]) // per_row) for k in order)
     cell = size + 34
@@ -515,12 +527,59 @@ def sheet(model, path: str, doc: dict | None = None, size: int = 150, per_row: i
         for c, i in enumerate(at):
             x, y = 86 + (c % per_row) * (size + 6), 6 + (r + c // per_row) * cell
             out.paste(Image.fromarray(pics[i]), (x, y))
-            draw.text((x, y + size + 2), smells["ids"][i][:24], fill=(31, 29, 26))
-            draw.text((x, y + size + 14), smells["words"][i][:26], fill=(110, 106, 100))
+            draw.text((x, y + size + 2), smells["ids"][i][:20], fill=(31, 29, 26))
+            draw.text((x, y + size + 14), smells["words"][i][:21], fill=(110, 106, 100))
+            out.paste(Image.fromarray(procedural.face(float(smells["pleasantness"][i]), 26, (244 / 255, 241 / 255, 234 / 255))), (x + size - 26, y + size + 2))
         r += -(-len(at) // per_row)
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     out.save(path)
     return path
+
+
+SHOWN = ("hydrogen sulfide", "butyric acid", "ammonia", "pyridine", "chlorine", "acetic acid", "acetone", "ethanol",
+         "benzaldehyde", "isoamyl acetate", "methyl salicylate", "(R)-limonene")  # fmt: skip
+
+
+def moving(model, path: str, doc: dict | None = None, ids: tuple = SHOWN, seconds: float = 6.0, fps: int = 12, size: int = 128) -> str:
+    """Some lab smells as they are on the screen, for a person to watch: each look moving (its bands' two shifts)
+    and pulsing under its pleasantness' tint, its face and name under it, the scale below. An animated picture
+    `path` (.png) and a page beside it that plays it (`open` the .html). The motion starts again at the loop's end
+    (a band's travel is not a whole number of pulses): the game's does not."""
+    from pathlib import Path
+
+    from PIL import Image, ImageDraw
+
+    smells = lab_smells(doc)
+    looks = lab_looks(model, smells)
+    at = [smells["ids"].index(i) for i in ids if i in smells["ids"]]
+    knobs, colours, pleasant = looks["knobs"][at], looks["colours"][at], np.asarray(smells["pleasantness"], dtype=np.float32)[at]
+    per_row = 6
+    rows = -(-len(at) // per_row)
+    cell, paper = size + 34, (244, 241, 234)
+    base = Image.new("RGB", (12 + per_row * (size + 6), 6 + rows * cell + 76), paper)
+    draw = ImageDraw.Draw(base)
+    where = [(6 + (k % per_row) * (size + 6), 6 + (k // per_row) * cell) for k in range(len(at))]
+    for (x, y), i, p in zip(where, at, pleasant):
+        draw.text((x, y + size + 2), smells["ids"][i][:17], fill=(31, 29, 26))
+        draw.text((x, y + size + 14), f"pleasantness {p:+.2f}", fill=(110, 106, 100))
+        base.paste(Image.fromarray(procedural.face(float(p), 26, tuple(v / 255 for v in paper))), (x + size - 26, y + size + 2))
+    legend = procedural.scale(360, 60, tuple(v / 255 for v in paper))
+    base.paste(Image.fromarray(legend), ((base.width - 360) // 2, 6 + rows * cell + 8))
+    frames = []
+    shift = np.zeros((len(at), 2), dtype=np.float32)
+    for f in range(int(seconds * fps)):
+        t_ = f / fps
+        pics = procedural.glyph(knobs, colours, pleasant, shift, size, float(procedural.pulse(t_)))
+        frame = base.copy()
+        for (x, y), pic in zip(where, pics):
+            frame.paste(Image.fromarray(pic), (x, y))
+        frames.append(frame)
+        shift = np.stack(procedural.moved((shift[:, 0], shift[:, 1]), 1.0 / fps), axis=1).astype(np.float32)
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    frames[0].save(path, save_all=True, append_images=frames[1:], duration=int(1000 / fps), loop=0)
+    page = str(Path(path).with_suffix(".html"))
+    Path(page).write_text(f'<!doctype html><meta charset="utf-8"><title>smells, moving</title><body style="background:#f4f1ea;margin:24px"><img src="{Path(path).name}" style="image-rendering:auto;width:{2 * base.width}px;max-width:100%">')
+    return page
 
 
 # ---- a compound with no row, beside the truth

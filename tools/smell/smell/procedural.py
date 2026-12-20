@@ -24,8 +24,10 @@ nothing a fragment shader has not: sines, a triangle wave, powers, a fixed sum o
     cover      how much of the picture the foreground takes
 
 (Stage 639) **It moves**: the pattern's two coordinates are each shifted (`shift`: across the bands, they travel;
-along them, the teeth slide), which costs a shader nothing and changes no knob. **Pleasantness is an icon in the
-look**: a flower where pleasant, a fly where not, its size the magnitude (`icon_at`, `glyph`).
+along them, the teeth slide), which costs a shader nothing and changes no knob. **Pleasantness is a slow tint**:
+every few seconds the look pulses toward a light sky blue where pleasant and a dark brown where not, by the
+magnitude (`pulse`, `tinted`); a face in the same colours for the cursor (`face_at`) and their scale for the overlay
+(`scale`). (An icon in the look, a flower or a fly, was built first and dropped by the user: it sat on the bands.)
 
 `fit`: each target mask's knobs, found by an encoder's eye (its picture's vector nearest the target's, colourless):
 the nearest of a table of random knobs, then by gradient. `report`: what of a target survives its fit, by an encoder
@@ -189,72 +191,119 @@ def moved(shift, dt: float, speeds=SPEEDS):
     return (shift[0] + speeds[0] * dt, shift[1] + speeds[1] * dt)
 
 
-ICON = 0.5  # the icon's radius at the most pleasantness, in the look's units (a glyph is -1 to 1: a quarter of its width)
-PETALS = 5
+# ---- pleasantness: a slow tint, a face and a scale (the user, 2026-12-20, in place of an icon in the look: "a slow
+# blinking every couple of seconds opacity ... tint ... and an emoji with the same color is displayed in the cursor
+# mode, and in screen mode it's a scale of the colors correlated to the emojis ... This way things look good, but
+# occasionally we get a visual reminder of the pleasentness"; "any couple of colors ... perhaps we could do brown and
+# blue or something like that, make sure the brightness is also a part of it")
+
+FOUL, FAIR = (0.62, 0.32, 0.06), (0.60, 0.84, 1.00)  # the scale's two ends (sRGB): a burnt orange ("bright brown
+# (dark orange)", the user), a light sky blue. Darker against lighter, and on the axis a red-blind and a green-blind
+# eye keep: which way a pulse goes is read by every eye, one with no hue too (an orange and a blue of one
+# lightness: by a half of those, chance; a green and a pink of one lightness: by 0.6; `tell.tint_reads`)
+NEUTRAL = (0.62, 0.62, 0.60)  # the scale's middle, between the two in lightness: no tint at all
+PERIOD = 3.0  # seconds from one pulse to the next
+UP = 1.0  # seconds of it the tint is there: it rises and falls smoothly, and the look is its own the rest
+PEAK = 0.4  # the tint's opacity at a pulse's top, at the most pleasantness
 
 
-def icon_at(x, y, pleasantness, radius: float = ICON, edge: float = 0.035, crisp: float = 300.0):
-    """The pleasantness icon about the origin at the points `x`, `y` (the look's units): a **flower** where the
-    smell is pleasant (`pleasantness` above 0, to 1), a **fly** where it is not (below 0, to -1), **its size the
-    magnitude** (the user, 2026-12-20; its area: the radius goes by the square root, so a mild smell's icon can
-    still be made out), nothing at 0 and growing from nothing without a step. `edge`: the line's width, in the
-    look's units whatever the icon's size. Two parts in 0 to 1,
-    each of shapes a shader has (a cosine about the middle; ellipses): `body`, drawn light, and `line`, drawn dark
-    (its outline and what is drawn inside it), so it reads over any two colours with no choice to make by what is
-    behind it (a choice would flip at once somewhere). Told apart by outline alone: a ring of petals; a body
-    between two wings. `pleasantness`: a number, or a tensor that goes with `x`."""
+def pulse(t, period: float = PERIOD, up: float = UP):
+    """How much of the tint is there at the time `t` (seconds; a number or a tensor), 0 to 1: a raised cosine `up`
+    seconds long at the start of every `period`, nothing between. Smooth everywhere (SM1: no step)."""
+    import torch
+
+    s = (torch.as_tensor(t, dtype=torch.float32) % period) / up
+    return torch.where(s < 1.0, 0.5 * (1.0 - torch.cos(2.0 * np.pi * s)), torch.zeros_like(s))  # exactly nothing between
+
+
+def tint_strength(pleasantness, level=1.0, peak: float = PEAK):
+    """The tint's opacity: by the square root of the pleasantness' magnitude (a mild smell's pulse is still seen:
+    in proportion, a quarter of the lab's would be under a just-noticeable difference), times the pulse's `level`.
+    Exactly nothing at 0, and no step from it."""
     import torch
 
     p = torch.as_tensor(pleasantness, dtype=torch.float32)
-    size = radius * torch.sqrt(p.abs().clamp(0.0, 1.0))
-    r = size.clamp_min(1e-4)
-    xs, ys = x / r, y / r  # the icon in its own units: 1 its radius
-    w = (edge / r).clamp(max=0.3)  # the line as wide on the screen at any size, at most a third of a small icon
-    sharp = crisp * r  # as crisp on the screen at any size
-
-    def inside(d):  # of a signed distance in the icon's units (negative inside)
-        return torch.sigmoid(-sharp * d)
-
-    def ring(d):
-        return inside(d - 0.5 * w) - inside(d + 0.5 * w)
-
-    def ellipse(cx, cy, a, b, turn=0.0):
-        dx, dy = xs - cx, ys - cy
-        ex, ey = dx * np.cos(turn) + dy * np.sin(turn), -dx * np.sin(turn) + dy * np.cos(turn)
-        return (torch.sqrt((ex / a) ** 2 + (ey / b) ** 2 + 1e-9) - 1.0) * min(a, b)
-
-    rho, theta = torch.sqrt(xs * xs + ys * ys + 1e-9), torch.atan2(ys, xs)
-    petals = rho - (0.62 + 0.38 * torch.cos(PETALS * theta))
-    heart = rho - 0.27
-    flower_body, flower_line = inside(petals), torch.maximum(ring(petals), inside(heart))
-    wings = [ellipse(s * 0.46, 0.12, 0.25, 0.56, s * 0.95) for s in (-1.0, 1.0)]
-    trunk, head = ellipse(0.0, -0.10, 0.20, 0.50), ellipse(0.0, 0.56, 0.19, 0.19)
-    fly_body = torch.maximum(inside(wings[0]), inside(wings[1]))
-    fly_dark = torch.maximum(inside(trunk), inside(head))
-    fly_line = torch.maximum(torch.maximum(ring(wings[0]), ring(wings[1])), fly_dark)
-    fly_body = torch.maximum(fly_body, fly_dark)
-    pleasant = (p > 0).to(torch.float32)
-    there = (size / (0.15 * radius)).clamp(0.0, 1.0)  # under a seventh of its most size it fades to nothing
-    body = there * (pleasant * flower_body + (1.0 - pleasant) * fly_body)
-    line = there * (pleasant * flower_line + (1.0 - pleasant) * fly_line)
-    return body, line
+    return peak * torch.sqrt(p.abs().clamp(0.0, 1.0)) * level
 
 
-LIGHT, DARK = (0.97, 0.96, 0.92), (0.10, 0.09, 0.09)  # the icon's body and its line
-
-
-def with_icon(picture, body, line):
-    """A picture (..., 3) in 0 to 1 with the icon over it: its body light, its line dark."""
+def tinted(picture, pleasantness, level=1.0, ends=(FOUL, FAIR)):
+    """A picture (..., 3) in 0 to 1 under its pleasantness' tint at a pulse's `level` (0: as it is, 1: the top):
+    mixed toward the pleasant end's colour where `pleasantness` (a number or a tensor that goes with the picture's
+    points) is above 0 and the unpleasant end's where below. What a shader does in one line."""
     import torch
 
-    out = picture * (1.0 - body[..., None]) + torch.tensor(LIGHT) * body[..., None]
-    return out * (1.0 - line[..., None]) + torch.tensor(DARK) * line[..., None]
+    p = torch.as_tensor(pleasantness, dtype=torch.float32)
+    k = tint_strength(p, level)[..., None]
+    to = torch.where((p > 0)[..., None], torch.tensor(ends[1]), torch.tensor(ends[0]))
+    return picture * (1.0 - k) + to * k
 
 
-def glyph(q, colours, pleasantness=None, shift=None, size: int = SIZE) -> np.ndarray:
+def scale_colour(pleasantness, ends=(FOUL, FAIR), middle=NEUTRAL):
+    """The scale's colour at a pleasantness in -1 to 1 (..., 3): the unpleasant end, the neutral middle, the
+    pleasant end, mixed between; the face's colour and the overlay's legend."""
+    import torch
+
+    p = torch.as_tensor(pleasantness, dtype=torch.float32).clamp(-1.0, 1.0)
+    to = torch.where((p > 0)[..., None], torch.tensor(ends[1]), torch.tensor(ends[0]))
+    k = p.abs()[..., None]
+    return torch.tensor(middle) * (1.0 - k) + to * k
+
+
+def face_at(x, y, pleasantness, crisp: float = 60.0):
+    """The cursor mode's face about the origin at the points `x`, `y` (its own units: the head's radius 1, `y`
+    up): two parts in 0 to 1, its **head** and its **line** (the rim, the eyes, the mouth). One face for every
+    pleasantness, each part moving with it and none appearing at once: the mouth bends up into a smile or down,
+    and where unpleasant it also wavers and the eyes narrow (disgust). Drawn by the game, not a font's emoji: the
+    same on every machine and in the scale's own colours."""
+    import torch
+
+    p = torch.as_tensor(pleasantness, dtype=torch.float32).clamp(-1.0, 1.0)
+    foul = (-p).clamp(min=0.0)
+    r = torch.sqrt(x * x + y * y)
+    head = torch.sigmoid(crisp * (1.0 - r))
+    rim = torch.sigmoid(crisp * (r - 0.90)) * head
+    tall = 0.17 * (1.0 - 0.6 * foul)  # the eyes narrow
+    eyes = sum(torch.sigmoid(crisp * (1.0 - torch.sqrt(((x - s * 0.36) / 0.12) ** 2 + ((y - 0.28) / tall) ** 2)) * 0.12) for s in (-1.0, 1.0))
+    bend = -0.40 + 0.10 * p - 0.26 * p * (1.0 - (x / 0.5) ** 2) + 0.06 * foul * torch.sin(4.0 * np.pi * x / 0.5)  # the mouth's line
+    mouth = torch.sigmoid(crisp * (0.055 - (y - bend).abs())) * torch.sigmoid(crisp * (0.5 - x.abs()))
+    return head, torch.maximum(torch.maximum(rim, eyes.clamp(0, 1)), mouth)
+
+
+INK = (0.12, 0.10, 0.09)  # the face's line
+
+
+def face(pleasantness: float, size: int = 64, behind=(0.957, 0.945, 0.918)) -> np.ndarray:
+    """The face of a pleasantness as a picture (size, size, 3) of bytes: its head in the scale's colour there."""
+    import torch
+
+    with torch.no_grad():
+        x, y = _grid(size)
+        head, line = face_at(1.1 * x, -1.1 * y, torch.tensor(float(pleasantness)))
+        out = torch.tensor(behind) * (1.0 - head[..., None]) + scale_colour(torch.tensor(float(pleasantness))) * head[..., None]
+        out = out * (1.0 - line[..., None]) + torch.tensor(INK) * line[..., None]
+        return (out.clamp(0, 1).numpy() * 255.0 + 0.5).astype(np.uint8)
+
+
+def scale(width: int = 360, height: int = 64, behind=(0.957, 0.945, 0.918)) -> np.ndarray:
+    """The overlay's legend as a picture (height, width, 3) of bytes: the scale from the unpleasant end through the
+    neutral middle to the pleasant end, a face at each of the three."""
+    import torch
+
+    with torch.no_grad():
+        bar = scale_colour(torch.linspace(-1.0, 1.0, width - 2 * height))[None].expand(height // 3, -1, -1)
+        out = torch.tensor(behind).expand(height, width, 3).clone()
+        out[height // 3 : height // 3 + bar.shape[0], height : width - height] = bar
+        out = (out.numpy() * 255.0 + 0.5).astype(np.uint8)
+    for k, p in enumerate((-1.0, 0.0, 1.0)):
+        at = (0, (width - height) // 2, width - height)[k]
+        out[:, at : at + height] = face(p, height, behind)
+    return out
+
+
+def glyph(q, colours, pleasantness=None, shift=None, size: int = SIZE, level: float = 1.0) -> np.ndarray:
     """The cursor's glyph of each smell as pictures (n, size, size, 3) of bytes: the bands of knobs `q` (n, 9)
     between its two colours (n, 2, 3: the background's, the foreground's; sRGB in 0 to 1), moved by `shift`
-    (n, 2), with its pleasantness icon at the middle (`pleasantness` (n,); none: no icon)."""
+    (n, 2); under its pleasantness' tint at a pulse's `level` where a `pleasantness` (n,) is given (none: as it is)."""
     import torch
 
     with torch.no_grad():
@@ -263,21 +312,8 @@ def glyph(q, colours, pleasantness=None, shift=None, size: int = SIZE) -> np.nda
         m = bands(q, size, shift=None if shift is None else torch.as_tensor(np.asarray(shift, dtype=np.float32)))[..., None]
         out = c[:, 0, None, None, :] * (1.0 - m) + c[:, 1, None, None, :] * m
         if pleasantness is not None:
-            x, y = _grid(size)
-            body, line = icon_at(x[None], -y[None], torch.as_tensor(np.asarray(pleasantness, dtype=np.float32))[:, None, None])
-            out = with_icon(out, body, line)
+            out = tinted(out, torch.as_tensor(np.asarray(pleasantness, dtype=np.float32))[:, None, None], level)
         return (out.clamp(0, 1).numpy() * 255.0 + 0.5).astype(np.uint8)
-
-
-def icons_field(x, y, pleasantness, cell: float = 2.0):
-    """The icons over a plane: one at the middle of each of `bands_field`'s cells (where its swirl turns about),
-    by the pleasantness there (a tensor that goes with `x`, read at each point: a cell's icon is drawn by the
-    pleasantness about its own middle, which changes slowly across a cell). They stay where they are while the
-    bands move through."""
-    import torch
-
-    cx, cy = (torch.floor(x / cell) + 0.5) * cell, (torch.floor(y / cell) + 0.5) * cell
-    return icon_at(x - cx, -(y - cy), pleasantness)
 
 
 MOST = 0.5  # the overlay's most opacity (the user, 2026-12-20: "the full screen layer case should have a maximum opacity
