@@ -910,43 +910,8 @@
 			]
 		},
 		{
-			"title": "A little starch",
-			"text": "Set the pipette back where it stood. Drag the starch solution onto flask 2, type 1 and click \"pour\". It turns blue.",
-			"why": "Starch is the indicator. This water is brown with triiodide, and the starch turns it a deep blue-black; as the thiosulfate takes the iodine the triiodide gives up its own, and the last blue goes at the end point.",
-			"checks": [
-				{
-					"text": "blue",
-					"when": {
-						"item": "flask_2",
-						"species": "starch_iodine_aq",
-						"above_g": 0.0005
-					}
-				}
-			],
-			"play": [
-				{
-					"drag": [
-						"item:pipette",
-						"square:10,18"
-					]
-				},
-				{
-					"drag": [
-						"item:starch",
-						"item:flask_2"
-					]
-				},
-				{
-					"type": "1"
-				},
-				{
-					"click": "panel:pour"
-				}
-			]
-		},
-		{
 			"title": "The burette over the flask, stirred",
-			"text": "Pick up the burette and click flask 2; right-click flask 2 and stir it. Write down the burette's reading first: it starts where the last titration stopped.",
+			"text": "Set the pipette back where it stood. Pick up the burette and click flask 2; right-click flask 2 and stir it.",
 			"checks": [
 				{
 					"text": "the burette on the flask",
@@ -966,6 +931,12 @@
 			"play": [
 				{
 					"drag": [
+						"item:pipette",
+						"square:10,18"
+					]
+				},
+				{
+					"drag": [
 						"item:burette",
 						"item:flask_2"
 					]
@@ -975,6 +946,96 @@
 				},
 				{
 					"click": "stir:flask_2"
+				}
+			]
+		},
+		{
+			"title": "Fast to a pale yellow",
+			"text": "Right-click the burette and open its tap halfway. The brown fades as the thiosulfate takes the iodine: watch for a pale straw yellow.",
+			"why": "This water holds some ten times funnel 1's iodine: some 35 mL of thiosulfate. Most of it can run in fast; only the end needs care, and the starch goes in near it (put in early, it holds iodine firmly and gives it up slowly).",
+			"checks": [
+				{
+					"text": "the tap open",
+					"when": {
+						"quantity": {
+							"item": "burette",
+							"what": "tap"
+						},
+						"compare": "above",
+						"value": 40
+					}
+				},
+				{
+					"text": "a pale yellow",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "flask_2",
+							"what": "triiodide_ion",
+							"measure": "mol"
+						},
+						"compare": "below",
+						"value": 1.5e-05
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:burette"
+				},
+				{
+					"click": "cap:burette@0.5"
+				}
+			]
+		},
+		{
+			"title": "Shut it",
+			"text": "Drag the tap shut.",
+			"checks": [
+				{
+					"text": "the tap shut",
+					"when": {
+						"quantity": {
+							"item": "burette",
+							"what": "tap"
+						},
+						"compare": "below",
+						"value": 1
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "cap:burette@0"
+				}
+			]
+		},
+		{
+			"title": "A little starch",
+			"text": "Drag the starch solution onto flask 2, type 1 and click \"pour\". It turns blue-black.",
+			"why": "Starch is the indicator: the little iodine left threads into its helix as a deep blue chain.",
+			"checks": [
+				{
+					"text": "blue",
+					"when": {
+						"item": "flask_2",
+						"species": "starch_iodine_aq",
+						"above_g": 0.0005
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:starch",
+						"item:flask_2"
+					]
+				},
+				{
+					"type": "1"
+				},
+				{
+					"click": "panel:pour"
 				}
 			]
 		},
