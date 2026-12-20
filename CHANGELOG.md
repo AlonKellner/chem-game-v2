@@ -1,5 +1,19 @@
 # GAME_SPEC version history
 
+## 0.631.3 (2026-12-20, Stage 615; a reaction far from its balance is a source the heat solve sees)
+
+- `docs/TDD_615_A_SOURCE_IN_THE_SOLVE.md` (R-CORE-1; GAME_SPEC §5 "Conduction", §3). The user's choice through the
+  inbox (question 22).
+  - **The heat of a rated reaction far from its balance goes into the heat solve as a source over the step**, in any
+    cell (Stage 483 did it for a flame's zone alone). The guide no longer counts it as heat hidden from the solve.
+    magnesium_oxide takes 6421 steps where it took 9196 (its slowest minute 532 where 2400: the crucible's burning
+    magnesium, its contents within kelvins of its walls since Stage 589, was held to 1/240 s by it), activity_series 801
+    where 1521; the crucible's converge reads 0.55 resolutions from short steps where it read 1.0.
+  - T1 takes a sourced cell's temperature without its source among its network's extremes, as the solve's bound does
+    (the step's trace carries the sources).
+  - demo's flask reads 0.11 K warmer from step 17 (1.13 of its resolution) and magnesium_oxide's flare 3.5 K hotter
+    (1217.2 °C); 30 experiments' readings move within their resolution.
+
 ## 0.631.2 (2026-12-20, Stage 620; a spirit burner burns steadily)
 
 - `docs/TDD_620_SPIRIT_BURNS_STEADY.md` (fix forward of Stage 587, T-BURN; R-SMOOTH-1; GAME_SPEC §3, the step guide).

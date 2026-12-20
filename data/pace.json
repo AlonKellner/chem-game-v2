@@ -6,15 +6,15 @@
 	},
 	"experiments": {
 		"activity_series": {
-			"all_steps": 1521,
-			"most_steps": 463,
+			"all_steps": 801,
+			"most_steps": 141,
 			"samples": 9,
-			"worst": 8.7,
+			"worst": 28.2,
 			"x100": {
-				"all_steps": 1268,
-				"most_steps": 463,
+				"all_steps": 482,
+				"most_steps": 135,
 				"samples": 9,
-				"worst": 9.6
+				"worst": 49.0
 			}
 		},
 		"alum": {
