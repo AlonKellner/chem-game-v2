@@ -48,9 +48,11 @@ std::string chain(const Chain &c) {
 	return out + "}";
 }
 
-std::string shape(const Vessel &v) {
+// (Stage 638) each shape a function of its own, never inlined: under ASan every block of one function kept its own
+// slots, and built_shapes' frame grew with the table (161 KB at 31 shapes: Stage 606's class)
+std::string shape(const Vessel &v, int n) {
 	std::ostringstream o;
-	o << "\t{\n\t\tVessel v;\n";
+	o << "[[gnu::noinline]] void shape_" << n << "(std::vector<Vessel> &out) {\n\t{\n\t\tVessel v;\n";
 	o << "\t\tv.kind = \"" << v.kind << "\";\n";
 	const auto d = [&](const char *name, double x) { o << "\t\tv." << name << " = " << hex(x) << ";\n"; };
 	const auto b = [&](const char *name, bool x) { o << "\t\tv." << name << " = " << (x ? "true" : "false") << ";\n"; };
@@ -126,7 +128,7 @@ std::string shape(const Vessel &v) {
 	}
 	o << "};\n";
 	d("capacity_cached", v.capacity_cached);
-	o << "\t\tout.push_back(std::move(v));\n\t}\n";
+	o << "\t\tout.push_back(std::move(v));\n\t}\n}\n";
 	return o.str();
 }
 
@@ -138,7 +140,7 @@ int main(int argc, char **argv) {
 		return 2;
 	}
 	const nlohmann::json table = nlohmann::json::parse(lab::glass::GLASSWARE_JSON);
-	std::string body;
+	std::string body, calls;
 	int count = 0;
 	for (const nlohmann::json &kind : table.at("kinds")) {
 		for (const nlohmann::json &size : kind.at("sizes")) {
@@ -148,7 +150,8 @@ int main(int argc, char **argv) {
 				std::fprintf(stderr, "chem_glassgen: %s\n", why.c_str());
 				return 1;
 			}
-			body += shape(*v);
+			body += shape(*v, count);
+			calls += "\tshape_" + std::to_string(count) + "(out);\n";
 			++count;
 		}
 	}
@@ -157,8 +160,7 @@ int main(int argc, char **argv) {
 					   "namespace {\n"
 					   "inline Piece P(bool arc, double ar, double ay, double br, double by, double cr, double cy, double radius, double t0, double t1) {\n"
 					   "\tPiece p;\n\tp.arc = arc;\n\tp.a = { ar, ay };\n\tp.b = { br, by };\n\tp.centre = { cr, cy };\n\tp.radius = radius;\n\tp.t0 = t0;\n\tp.t1 = t1;\n\treturn p;\n}\n"
-					   "void built_shapes(std::vector<Vessel> &out) {\n" +
-			body + "}\n} // namespace\n";
+					   + body + "void built_shapes(std::vector<Vessel> &out) {\n" + calls + "}\n} // namespace\n";
 	// written only when it changes, so what includes it is not compiled again for nothing
 	{
 		std::ifstream in(argv[1], std::ios::binary);

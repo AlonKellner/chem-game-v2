@@ -362,6 +362,11 @@
 			"reading_s": 226.5,
 			"minutes": 49
 		},
+		"soap": {
+			"screen_s": 334.1,
+			"reading_s": 264.5,
+			"minutes": 10
+		},
 		"solubility": {
 			"screen_s": 6280.7,
 			"reading_s": 381.5,

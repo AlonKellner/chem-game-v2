@@ -20,6 +20,90 @@
     finger's tube 29.68 → 29.63 mg; frost in 5 min 1.49 → 1.12 mg; the 90 s screen run's frost 85.5 → 77.2 mg.
     Every digest moves (a bench's cells changed); the records' readings judge them (§10 of the TDD).
 
+## 0.643.0 (2026-12-20, Stage 643; a CI job's partial checkout holds what its scripts import)
+
+- `docs/TDD_643_CHECKOUT_HOLDS_IMPORTS.md` (dev cycle; no behaviour, no record changes).
+  - **Every branch's commit gate on CI runs again**: since Stage 626, stage.yml's `decide` job checked out
+    `tools/commit_gate.py` alone, which now imports `tools/ci.py`, and failed. It checks out `tools`.
+  - **A new gate entry, `workflow_imports`**, fails when a job's partial checkout lacks a script it runs or a module of
+    tools/ that script imports.
+
+## 0.640.2 (2026-12-20, Stage 605; soap)
+
+- `docs/TDD_605_SOAP.md` (GAME_SPEC §6 Drops, Soap; T-SEP-13 part 5, R-SEP-3, R-SEP-6).
+  - **A soap: sodium dodecyl sulfate**, its ion and its salt, from measured data (its solubility, its critical micelle
+    concentration with salt and with temperature, its surface excess) and two calibrated values (its adsorption, the share of
+    its charge kept), each held to its source.
+  - **A soap keeps an emulsion.** In the water under an oil it lowers the tension between them (Szyszkowski), so a shake
+    makes finer drops, and it charges their surfaces, so the water between two drops holds them apart (DLVO, the charge held
+    fixed). A tube's cream then stands at the bench and never clears. Salt screens the charge and the drops merge as if
+    there were no soap; a centrifuge presses them past what their films stand. One law decides both.
+  - **A new experiment, `soap`:** four capped tubes of water and cyclohexane, three of them soapy, shaken alike. One soapy
+    tube salted, one spun, one left standing, and a tube with no soap beside them; the report reads their boundaries.
+  - **Knob M11, `mixing.soap`** (in the textbook preset): off, a soap lowers no tension and holds no drops apart.
+  - **Fixed: a tube carried by hand into a centrifuge** kept being shaken in its bucket, unseen while it spun; as the rotor
+    stopped it clouded over again. A shake now ends where its vessel leaves the bench.
+
+## 0.640.1 (2026-12-20, Stage 619; what an encoder draws for a smell, and the bands: a look of nine knobs)
+
+- `docs/TDD_619_SMELL_DRAWN_BY_GRADIENT.md` (T-SMELL-3 again; R-SMELL-3: the look chosen). Research tools only
+  (`tools/smell/`, outside every gate): the game is as it was.
+  - **Pictures drawn by gradient** (the user, 2026-12-20: "What happens if we optimize the gradient of an image for
+    the prompt? ... What are their common attributes?"; `make smell-dream`, `bench/smell/dream.json`): a picture,
+    free or a mask between two colours, optimised for a smell's words by two encoders and scored by a third. Asked
+    for one word they drew the thing and its name in letters; so every view is mirrored half the time, and **a
+    smell is asked for by its words of experience alone** (the user: "Using smell descriptors detaches the source
+    from it's smelled experience, and that should be the core of our efforts"; `tools/smell/experience.json`,
+    `Space.asked`: across the pipeline).
+  - **A budget on detail that gives no form**: a price on a mask's boundary length (`EDGE=`; the user's choice over
+    a low-rank or folded form). A free mask at a price of 0.01 says its smell's words at 0.995, by its shape alone
+    0.976 (Stage 607's best look 0.79), with a boundary of 32 picture widths in place of 82.
+  - **The bands** (`smell/procedural.py`, `make smell-procedural`, `smell-speak`; `bench/smell/procedural.json`):
+    the elements the user saw in the masks (swirls, grain, spikes and fuzz, zigzag, plumes and waves, dots and
+    drops, stains, straight edges) as one set of parallel bands bent by nine knobs (scale, teeth, direction, curl,
+    wiggle, point, breakup, rough, cover) between two colours, of nothing a fragment shader has not. Its knobs and
+    colours found for 28 smells' words: 0.907, by the shape alone 0.697 (Stage 607's looks 0.60 to 0.62). **The
+    user chose it.**
+  - **Over a whole screen** (`procedural.bands_field`): scale and teeth mixed between their doublings, one
+    direction, a swirl a cell, so a knob that changes across the screen moves no band elsewhere; the layer's
+    opacity from nothing to a half by the smell's strength (the user's).
+  - **The mapping to the bands, trained end to end through the look's own pictures** (`smell/learned.py`, `make
+    smell-learned`; `bench/smell/learned.json`), held-out smells by SigLIP 2: from the description's vector a
+    picture says its own words at 0.78 (0.64 from the structure alone); from OpenPOM's embedding 0.69 (0.67); with
+    no hidden layer 0.66; a warm start (parameters found smell by smell, taught first) does not help (0.64).
+    **Nearly all of it is the colours'** (shape alone 0.51 to 0.54): the knobs hardly move between smells.
+  - **What a smell's point tells of parameters found smell by smell** (`make smell-told`): under a ceiling of 0.61
+    (colours) and 0.30 (knobs) between two findings, the description's vector tells 0.19 and 0.08, OpenPOM's
+    embedding 0.06 and 0.02, as any reading of the structure does. Two knobs (direction, cover) a smell does not
+    decide at all.
+  - A training takes a time (`SPEND=`, `MOST=`): it stops there with what it has and the same command goes on, so
+    a hold of the GPU is short while another session waits; a procedure's pictures are drawn where the encoder
+    lives (a step 0.73 s to 0.52 s).
+  - What follows is the track's second plan (the user, 2026-12-20): no gallery (Stage 611 dropped); a table of
+    smell rows made at build time, the lab's compounds first, mixed into one look at run time; telling smells
+    apart first.
+
+## 0.640.0 (2026-12-20, Stage 640; the flame worker's frames off the stack)
+
+- `docs/TDD_640_FLAME_FRAMES.md` (dev cycle; no behaviour, no record changes).
+  - **The flame field's large locals left the stack.** A flame's field is 86 KB, and under ASan each one a function
+    held kept its own slot: `flame_field::at` 259 KB, `table()`'s lambda 173 KB, `at_point` 172 KB, `look`'s lambda and
+    `soot_under` 87 KB, of a macOS worker thread's 512 KB. Each is now written into its caller's field or a thread's
+    scratch, and none of these functions passes 3 KB. The arithmetic is the same, in the same order: every value to the
+    bit.
+  - **`asan_frames`' cap for a hand-written function in those units is 64 KB** (it was 384 KB).
+
+## 0.638.0 (2026-12-20, Stage 638; every generated function's frame held under ASan, before a land)
+
+- `docs/TDD_638_ASAN_FRAMES.md` (dev cycle; no behaviour, no record changes).
+  - **A new gate entry, `asan_frames`**, compiles the units that hold generated functions as the asan tree does, and
+    holds each generated function's frame to 32 KB, every other function there to 384 KB. It runs in the train's gate
+    when the generators, their data or those units change, about 19 s. It catches Stage 606's class (a generated
+    table's frame growing with the table until main's sanitizer run overflowed a stack) before a land, not after.
+    Each run proves itself on a planted function too big.
+  - **Glassware's generated table writes each shape as a function of its own:** `built_shapes` was 161 KB under ASan
+    with 31 shapes, and each shape's function is now under 200 bytes. Its values and order are as before.
+
 ## 0.631.3 (2026-12-20, Stage 615; a reaction far from its balance is a source the heat solve sees)
 
 - `docs/TDD_615_A_SOURCE_IN_THE_SOLVE.md` (R-CORE-1; GAME_SPEC §5 "Conduction", §3). The user's choice through the

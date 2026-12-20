@@ -118,17 +118,13 @@ def shape_words(look_id: str, params: np.ndarray, t: np.ndarray, see) -> dict:
             "shape_spread": float(params[:, ~is_colour].std(axis=0).mean())}  # fmt: skip
 
 
-def measures(s: space.Space, held: np.ndarray, look_id: str, params: np.ndarray, picture: np.ndarray, t: np.ndarray,
-             label_t: np.ndarray, seed: int = 0, see=None) -> dict:  # fmt: skip
-    """One fold's measures of one set of pictures (`picture`: the held-out smells' vectors by the scoring encoder,
-    centred; `t`: their prompts', centred; `label_t`: the descriptors'; `see`: parameters to such vectors, for the
-    measures that ask the shape and the colour apart)."""
+def core(s: space.Space, held: np.ndarray, picture: np.ndarray, t: np.ndarray, label_t: np.ndarray, seed: int = 0) -> dict:
+    """What any pictures can be asked, whatever drew them (`picture`: the held-out smells' vectors by the scoring
+    encoder, centred; `t`: their prompts', centred; `label_t`: the descriptors'): words, labels, near, apart."""
     rng = np.random.default_rng(seed)
     out: dict[str, float] = {}
     img = _unit(picture)
     out["words"] = _words(picture, t)
-    if see is not None:
-        out.update(shape_words(look_id, params, t, see))
     # each descriptor
     lab = s.labels[held]
     known = np.isfinite(lab).all(axis=1)
@@ -146,6 +142,17 @@ def measures(s: space.Space, held: np.ndarray, look_id: str, params: np.ndarray,
     far = 1.0 - (img[i] * img[j]).sum(axis=1)
     out["near"] = float(spearmanr(unlike, far).statistic)
     out["apart"] = _auroc(far[unlike >= 0.999], far[unlike <= 0.5])
+    return out
+
+
+def measures(s: space.Space, held: np.ndarray, look_id: str, params: np.ndarray, picture: np.ndarray, t: np.ndarray,
+             label_t: np.ndarray, seed: int = 0, see=None) -> dict:  # fmt: skip
+    """One fold's measures of one set of pictures (`picture`: the held-out smells' vectors by the scoring encoder,
+    centred; `t`: their prompts', centred; `label_t`: the descriptors'; `see`: parameters to such vectors, for the
+    measures that ask the shape and the colour apart)."""
+    out = core(s, held, picture, t, label_t, seed)
+    if see is not None:
+        out.update(shape_words(look_id, params, t, see))
     # the parameters in use
     eig = np.clip(np.linalg.eigvalsh(np.cov(params.T)), 0.0, None)
     out["dims"] = float(eig.sum() ** 2 / max((eig**2).sum(), 1e-12) / params.shape[1])
@@ -181,14 +188,14 @@ def measures(s: space.Space, held: np.ndarray, look_id: str, params: np.ndarray,
 
 def fold_of(s: space.Space, look_id: str, mapping: str, fold: int, seed: int = 0, tag: str = "") -> dict:
     """One fold of one mapping on one look: the held-out smells' parameters both ways and their measures."""
-    kept = cache.made("rank", f"v{VERSION}_{TRAINED_ON}_{SCORED_BY}_{look_id}_{mapping}_f{fold}_s{seed}_n{len(s)}{tag}.json")
+    kept = cache.made("rank", f"v{VERSION}_{TRAINED_ON}_{SCORED_BY}_{look_id}_{mapping}_f{fold}_s{seed}_n{len(s)}{tag}{space.asked_tag()}.json")
     if kept.exists():
         return json.loads(kept.read_text(encoding="utf-8"))
     train, held = np.flatnonzero(s.fold != fold), np.flatnonzero(s.fold == fold)
     red = mappings.Reduce().fit(s.q[train])
     x, x_read = red(s.q), red(np.nan_to_num(s.q_read))
     on, by = _Kept(TRAINED_ON), _Kept(SCORED_BY)
-    t_on = space.prompts_of(on, s.texts)
+    t_on = space.prompts_of(on, s.asked)
     t_on = t_on - t_on[train].mean(axis=0)
     sur_on, sur_by = surrogate.fit(look_id, TRAINED_ON, N), surrogate.fit(look_id, SCORED_BY, N)
     at, z = tables.table(on, look_id, N)
@@ -197,7 +204,7 @@ def fold_of(s: space.Space, look_id: str, mapping: str, fold: int, seed: int = 0
     m = mappings.make(mapping).fit(tr)
     p_rows = np.clip(m.params(x[held], s.irritant[held]), 0.0, 1.0)
     p_read = np.clip(m.params(x_read[held], s.irritant[held]), 0.0, 1.0)
-    t_by = space.prompts_of(by, s.texts)
+    t_by = space.prompts_of(by, s.asked)
     centre = t_by[train].mean(axis=0)
     label_t = space.prompts(by, s.label_names) - centre
     out = {"n": int(len(held)), "surrogate": {TRAINED_ON: sur_on.fidelity, SCORED_BY: sur_by.fidelity}}
@@ -229,7 +236,7 @@ def rendered(look_id: str, mapping: str, enc, seed: int = 0, each: int = 400, sa
     s = space.load()
     by = _Kept(SCORED_BY)
     sur_by = surrogate.fit(look_id, SCORED_BY, N)
-    t_by = space.prompts_of(by, s.texts)
+    t_by = space.prompts_of(by, s.asked)
     rows = []
     for fold in sorted(set(s.fold.tolist())):
         kept = fold_of(s, look_id, mapping, fold, seed)
@@ -253,7 +260,7 @@ def rendered(look_id: str, mapping: str, enc, seed: int = 0, each: int = 400, sa
 def run(only_looks=None, only_mappings=None, folds=None, said=print, kind: str = "S3", common: bool = False) -> dict:
     s = space.load(kind=kind, common=common)
     tag = "" if (kind, common) == ("S3", False) else f"_{kind}{'c' if common else ''}"
-    report = {"format": "smell-leaderboard/3", "trained_on": TRAINED_ON, "scored_by": SCORED_BY, "space": kind, "smells": len(s), "rows": []}
+    report = {"format": "smell-leaderboard/3", "trained_on": TRAINED_ON, "scored_by": SCORED_BY, "space": kind, "smells": len(s), "asked": space.ASKED, "rows": []}
     for entry in looks.looks():
         if only_looks and entry["id"] not in only_looks:
             continue

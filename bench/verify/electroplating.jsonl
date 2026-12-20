@@ -1,8 +1,8 @@
 {"digest":"ada95d25b1ded0571bebc5f34328b0d9f89b809a17372ad3eff861336a82559a","do":"step 1: Weigh the cathode","i":0,"step":0}
 {"digest":"7b573e3314298383fcb9c20a22cbae58315004a4c3600b789c3427856139e7ea","do":"step 2: Both rods into the bath","i":1,"step":0}
 {"digest":"8488631cf0e1856f8197a61d89790ca2b6917883e77cc9134c8c2a32bf505b5a","do":"step 3: The circuit","i":2,"step":0}
-{"digest":"b177e6c0ce5d8b4fdd8f0ecbb8582075508f44d81240d7578bfe787b3a64c936","do":"step 4: Switch on","i":3,"step":2}
-{"digest":"c88dbb4267cb862090c6ac053f33755e284da4ff3180f5f91ba1ea7feea2a124","do":"step 5: Ten minutes","i":4,"step":36002}
-{"digest":"3d18548a79a77d145f511db3521e67f06f35a63a5703593e1c59e9c55e637f3c","do":"step 6: Switch off","i":5,"step":36003}
-{"digest":"0c9c6a135341fde298cf27c3dbc7efde89299c364fdc06ca4115ad4b6e0ea53e","do":"step 7: Weigh it again","i":6,"step":36003}
-{"digest":"0c9c6a135341fde298cf27c3dbc7efde89299c364fdc06ca4115ad4b6e0ea53e","do":"the report","i":7,"step":36003}
+{"digest":"6e72bd3a7f7f24942a716d6d25d4340dc76d750ddee779f0cbeeec69cf37625d","do":"step 4: Switch on","i":3,"step":2}
+{"digest":"279693e11305c070576531a976a315a141e77a8f9274c8a5c7fc43c65139f429","do":"step 5: Ten minutes","i":4,"step":36002}
+{"digest":"93554c922435dde917d90837aa14f93bfeb46b7bf71fb172cfcae0052d3ea43e","do":"step 6: Switch off","i":5,"step":36003}
+{"digest":"fadf60af286e219e794ccf2d3ddb9d3f19f29ceaaa35093941d7f864ec952a42","do":"step 7: Weigh it again","i":6,"step":36003}
+{"digest":"fadf60af286e219e794ccf2d3ddb9d3f19f29ceaaa35093941d7f864ec952a42","do":"the report","i":7,"step":36003}
