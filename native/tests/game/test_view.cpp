@@ -896,3 +896,45 @@ TEST_CASE("flame: a beaker on its gauze over a lit burner is its flame's floor: 
 	CHECK(h.ui->name_at(x, top - 1.5f) == "item:beaker"); // (what is over it is the beaker)
 	CHECK(wide > free_wide); // (it goes out along the floor)
 }
+
+TEST_CASE("flame: a flask over a lit spirit burner, its wick up, is its flame's floor: the flame's box ends at the flask's bottom and spreads wider than it stands free (Stage 616)") {
+	const auto reach = [](Hand &h, float x, float y, float dx, float dy) {
+		float at = 0.0f;
+		while (at < 400.0f && h.ui->name_at(x + dx * (at + 1.0f), y + dy * (at + 1.0f)) == "flame:lamp") {
+			at += 1.0f;
+		}
+		return at;
+	};
+	const auto widest = [&](Hand &h, float x, float y0, float y1) {
+		float most = 0.0f;
+		for (float y = y0; y <= y1; y += 1.0f) {
+			if (h.ui->name_at(x, y) == "flame:lamp") {
+				most = std::max(most, reach(h, x, y, 1.0f, 0.0f));
+			}
+		}
+		return most;
+	};
+	Hand free(true, "data/benches/combustion.json");
+	free.must(R"({"do":"place","item":"lamp","at":[26, 26]})");
+	free.must(R"({"do":"light","burner":"lamp"})");
+	free.must(R"({"do":"valve","burner":"lamp","to":1.0})");
+	free.frame();
+	float fx = 0, fy = 0;
+	free.point("flame:lamp", fx, fy);
+	const float free_top = fy - reach(free, fx, fy, 0.0f, -1.0f);
+	const float free_wide = widest(free, fx, free_top, fy + 10.0f);
+	Hand h(true, "data/benches/combustion.json");
+	h.must(R"({"do":"place","item":"lamp","at":[26, 26]})");
+	h.must(R"({"do":"heat","burner":"lamp","vessel":"flask"})");
+	h.must(R"({"do":"light","burner":"lamp"})");
+	h.must(R"({"do":"valve","burner":"lamp","to":1.0})");
+	h.frame();
+	float x = 0, y = 0;
+	h.point("flame:lamp", x, y);
+	const float top = y - reach(h, x, y, 0.0f, -1.0f);
+	const float free_high = (fy - free_top) / 0.4f, high = (y - top) / 0.4f, wide = widest(h, x, top, y + 10.0f);
+	MESSAGE("free: " << free_high << " px high, " << free_wide << " px from its axis; under the flask: " << high << " px high, " << wide << " px from its axis; over it " << h.ui->name_at(x, top - 1.5f));
+	CHECK(high < 0.9f * free_high); // (the flask stands within its free flame)
+	CHECK(h.ui->name_at(x, top - 1.5f) == "item:flask");
+	CHECK(wide > free_wide);
+}
