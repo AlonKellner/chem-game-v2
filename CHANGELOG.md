@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-20, Stage 627; a GPU run refuses an extension older than its tree)
+
+- `docs/TDD_627_STALE_EXTENSION_REFUSED.md` (dev cycle; no behaviour, no record changes).
+  - **A GPU run on a tree's own project refuses an extension older than what it is built from** (`native/`'s
+    sources, `data/`), and says `make native`. After `make land` fast-forwarded FPS's branch, a census played today's
+    tools on yesterday's extension and hung the GPU ("timeout waiting for fence" every frame).
+  - It is checked in `tools/gpu_snapshot.py`'s `snapshot`, so it covers pass_times, census, compile_cost and every
+    `gpu_snapshot.py run`. `GPU_STALE_OK=1` plays it anyway.
+  - The make targets already built first, and `make run` and `make play-ready` fingerprint their inputs.
+
 ## 0.618.7 (2026-12-19, Stage 589; what lies in a vessel takes its walls' heat)
 
 - `docs/TDD_589_WHAT_LIES_IN_A_VESSEL.md` (T-GEN-2 part 2's Open, R-GEN-1; GAME_SPEC §6 "What lies in a vessel").
