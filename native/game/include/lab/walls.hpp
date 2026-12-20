@@ -39,6 +39,7 @@ std::vector<Ring> rings_of(const glass::Vessel &vessel);
 // LEAST_CM; and back, the split under which the wall (floor to brim, the floor's own glass aside) holds a share of its
 // glass
 inline constexpr double LEAST_CM = 0.1;
+inline constexpr size_t KNOTS = 32; // (Stage 591: where what lies on a wall is kept, design)
 std::vector<Ring> rings_at(const glass::Vessel &vessel, double split);
 double split_of(const glass::Vessel &vessel, double wet_share);
 // (Stage 570) the same, cut once for each of glass::find's shapes (they live as long as the program) and kept for the

@@ -616,6 +616,26 @@ struct Deposited {
 	int64_t quanta = 0;
 	bool held = false; // (Stage 441) the gas held at its fraction by its own liquid in its cell (Simulation::deposit_on_walls)
 	int64_t had = 0; // (Stage 584) given back: what the wall held of its solid as it gave (its own settling may have made it this step)
+	int32_t knot = -1; // (Stage 591) the knot of the face it crossed at (FaceKnots), -1: the face as one
+};
+
+// (Stage 591, GAME_SPEC §6 "The wall") A wall's face read along its height: each knot its share of the face's area and
+// its glass's temperature there (the wall's profile, the lab's), and of each species lying on the wall, the share of
+// the wall's amount of it that lies at each knot. A face with none is one, at its wall's temperature
+struct FaceKnot {
+	double share = 0.0, kelvin = 0.0;
+};
+struct FaceKnots {
+	std::vector<FaceKnot> knots;
+	std::vector<std::pair<int32_t, std::vector<double>>> lies; // species index -> a share a knot
+	double lies_at(int32_t species, size_t knot) const {
+		for (const auto &[s, shares] : lies) {
+			if (s == species) {
+				return knot < shares.size() ? shares[knot] : 0.0;
+			}
+		}
+		return 0.0;
+	}
 };
 
 // (Stage 514) What a burner's feed burned in a step, as the simulation reckoned it: along `edge` from the gas main to the
@@ -1074,6 +1094,11 @@ public:
 	// (Stage 425) a wall's face to a gas (Edge::deposit), m^3/s (0: none); between steps; refused on an edge with a
 	// phase, or one that is a column's, a side's, a tube's, a conduit's or a pump's
 	Refusal set_deposit(EdgeId edge, double deposit);
+	// (Stage 591) a wall's face read along its height (none: cleared); between steps; refused on an edge that is no face
+	Refusal set_face_knots(EdgeId edge, FaceKnots knots);
+	const FaceKnots *face_knots(EdgeId edge) const {
+		return edge.index >= 0 && static_cast<size_t>(edge.index) < face_knots_.size() && !face_knots_[static_cast<size_t>(edge.index)].knots.empty() ? &face_knots_[static_cast<size_t>(edge.index)] : nullptr;
+	}
 	// (Stage 514) a gas burner's feed (Edge::feeds), mol/s of its a's gas (0: shut), burned in its b with the air across
 	// `air`, an edge between its b and the air; between steps; refused on an edge with a phase or with another part's work
 	Refusal set_feed(EdgeId edge, double mol_s, EdgeId air);
@@ -1253,6 +1278,7 @@ private:
 	void touch(size_t cell);
 	void touch_energy(size_t cell);
 	void touch_all();
+	std::vector<FaceKnots> face_knots_; // (Stage 591) by edge: what the lab read along each face
 	std::vector<Edge> edges_;
 	std::vector<Tube> tubes_; // (Stage 95)
 	Circuit circuit_; // (Stage 110)

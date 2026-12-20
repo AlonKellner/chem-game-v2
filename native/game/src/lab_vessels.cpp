@@ -256,6 +256,127 @@ auto Lab::Impl::profile_wall(Item &x, const glass::Vessel &g, const std::vector<
 	}
 }
 
+auto Lab::Impl::set_knots() -> void {
+	constexpr size_t N = walls::KNOTS;
+	for (Item &x : items) {
+		if (x.rings.size() != 3 || x.retired || world().meta(x.cell).frozen || !(x.profile.length() > 0.0)) {
+			continue;
+		}
+		const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+		if (g == nullptr) {
+			continue;
+		}
+		const double span_cm = g->height - g->floor, split_cm = x.profile_from + x.profile.split() * 100.0;
+		const auto knot_from = [&](size_t j) { return g->floor + span_cm * static_cast<double>(j) / static_cast<double>(N); };
+		const auto owner = [&](size_t j) { return 0.5 * (knot_from(j) + knot_from(j + 1)) < split_cm ? size_t{ 1 } : size_t{ 2 }; };
+		// what lies at the knots, brought to what each cell holds besides its glass: scaled where it lay; spread by area
+		// where none of it lay (what a strip of glass brought, a save's first step)
+		std::vector<std::pair<int32_t, std::vector<double>>> lying;
+		for (size_t k = 1; k < 3; ++k) {
+			const CellState &st = world().snapshot_cell(x.rings[k]);
+			for (size_t s = st.amount.first(); s < st.amount.size(); s = st.amount.after(s)) {
+				if (st.amount[s] <= 0 || table().species(SpeciesId{ static_cast<int32_t>(s) }).wall) {
+					continue;
+				}
+				auto row = std::find_if(lying.begin(), lying.end(), [&](const auto &l) { return l.first == static_cast<int32_t>(s); });
+				if (row == lying.end()) {
+					lying.emplace_back(static_cast<int32_t>(s), std::vector<double>(N, 0.0));
+					row = lying.end() - 1;
+				}
+				const auto was = std::find_if(x.lying.begin(), x.lying.end(), [&](const auto &l) { return l.first == static_cast<int32_t>(s); });
+				double there = 0.0, area = 0.0;
+				for (size_t j = 0; j < N; ++j) {
+					if (owner(j) == k) {
+						there += was != x.lying.end() ? std::max(was->second[j], 0.0) : 0.0;
+						area += walls::inside_between(*g, knot_from(j), knot_from(j + 1));
+					}
+				}
+				const double amount = static_cast<double>(st.amount[s]);
+				for (size_t j = 0; j < N; ++j) {
+					if (owner(j) == k) {
+						row->second[j] = there > 0.0 ? std::max(was->second[j], 0.0) * amount / there : (area > 0.0 ? amount * walls::inside_between(*g, knot_from(j), knot_from(j + 1)) / area : 0.0);
+					}
+				}
+			}
+		}
+		x.lying = std::move(lying);
+		// each face of its wet and dry walls: the knots its stretch takes in, each by its share of the stretch's inside
+		x.face_knots.clear();
+		const std::vector<walls::Ring> rings = rings_now(x, g);
+		const auto read = [&](EdgeId edge, size_t k, double from, double to) {
+			if (edge.index < 0 || !(world().edges()[static_cast<size_t>(edge.index)].deposit > 0.0)) {
+				return;
+			}
+			FaceKnots out;
+			std::vector<size_t> which;
+			double whole = 0.0;
+			for (size_t j = 0; j < N; ++j) {
+				const double a = std::max(from, knot_from(j)), b = std::min(to, knot_from(j + 1));
+				if (owner(j) == k && b > a) {
+					const double area = walls::inside_between(*g, a, b);
+					const double mid = 0.5 * (a + b);
+					out.knots.push_back(FaceKnot{ area, std::max(x.profile.at((mid - x.profile_from) * 1e-2), 1.0) });
+					which.push_back(j);
+					whole += area;
+				}
+			}
+			if (out.knots.empty() || !(whole > 0.0)) {
+				world().set_face_knots(edge, FaceKnots{});
+				return;
+			}
+			for (FaceKnot &kn : out.knots) {
+				kn.share /= whole;
+			}
+			const CellState &st = world().snapshot_cell(x.rings[k]);
+			for (const auto &[species, at] : x.lying) {
+				const double amount = static_cast<double>(st.amount[static_cast<size_t>(species)]);
+				std::vector<double> shares(which.size(), 0.0);
+				for (size_t i = 0; i < which.size(); ++i) {
+					shares[i] = amount > 0.0 ? at[which[i]] / amount : 0.0;
+				}
+				out.lies.emplace_back(species, std::move(shares));
+			}
+			world().set_face_knots(edge, std::move(out));
+			x.face_knots[edge.index] = std::move(which);
+		};
+		for (size_t ci = 0; ci < x.contacts.size() && ci < x.contact_span.size(); ++ci) {
+			if (x.contacts[ci].ring > 0) {
+				read(x.contacts[ci].edge, x.contacts[ci].ring, x.contact_span[ci].first, x.contact_span[ci].second);
+			}
+		}
+		for (size_t k = 1; k < 3 && k < x.room_faces.size(); ++k) {
+			read(x.room_faces[k], k, rings[k].from, rings[k].to);
+		}
+		for (size_t fi = 0; fi < x.facing.size() && fi < x.facing_span.size(); ++fi) {
+			if (x.facing[fi].ring > 0) {
+				read(x.facing[fi].edge, x.facing[fi].ring, x.facing_span[fi].first, x.facing_span[fi].second);
+			}
+		}
+	}
+}
+
+auto Lab::Impl::follow_knots() -> void {
+	// what each knot's face took and gave in the step, at that knot
+	for (const Deposited &d : sim->deposited()) {
+		if (d.knot < 0) {
+			continue;
+		}
+		for (Item &x : items) {
+			const auto found = x.face_knots.find(d.edge.index);
+			if (found == x.face_knots.end() || static_cast<size_t>(d.knot) >= found->second.size()) {
+				continue;
+			}
+			auto row = std::find_if(x.lying.begin(), x.lying.end(), [&](const auto &l) { return l.first == d.solid.index; });
+			if (row == x.lying.end()) {
+				x.lying.emplace_back(d.solid.index, std::vector<double>(walls::KNOTS, 0.0));
+				row = x.lying.end() - 1;
+			}
+			row->second[found->second[static_cast<size_t>(d.knot)]] += (d.taken ? 1.0 : -1.0) * static_cast<double>(d.quanta);
+			break;
+		}
+	}
+}
+
 auto Lab::Impl::move_split(Item &x, const glass::Vessel *g, double split) -> void {
 	// (Stage 591) the wet wall's share of the wall's glass at the new split; the strip between moved from the cell that
 	// held it to the other along their edge, with its share of what lay on that cell, carrying its enthalpy there
@@ -984,6 +1105,10 @@ auto Lab::Impl::set_walls() -> void {
 		// temperature, each cell's mean its own. Its contacts each pass what the profile over their stretch passes (a
 		// wet wall over two layers gives the warmer more), and its glass's two junctions the steady profile's heat
 		// through them over the steady means' difference (the wet wall's tie to its floor, the dry wall's to the wet)
+		x.contact_span.resize(x.contacts.size());
+		for (size_t ci = 0; ci < x.contacts.size(); ++ci) {
+			x.contact_span[ci] = { overlap_from[ci], overlap_to[ci] };
+		}
 		std::vector<double> scale(x.contacts.size(), 1.0);
 		if (wall != nullptr && !(wk & (WALL_GLASS | WALL_MASSLESS)) && ring_k[0] > 0.0 && ring_k[1] > 0.0 && ring_k[2] > 0.0) {
 			profile_wall(x, *g, rings, *wall, ring_k, cell_temperature, conductances, overlap_from, overlap_to, scale);
@@ -1099,8 +1224,10 @@ auto Lab::Impl::set_facings() -> void {
 			return resting && r.floor && foot + r.from >= go->height - 1e-9 ? 3.14159265358979323846 * std::min(base, mouth) * std::min(base, mouth) : 0.0;
 		};
 		const uint32_t wk = wall_knobs(x); // (Stage 271: its own wall's knobs, as set_walls reads them)
+		x.facing_span.assign(x.facing.size(), { 0.0, 0.0 });
 		for (const Item::Contact &f : x.facing) {
 			const walls::Ring &r = rings[f.ring];
+			std::pair<double, double> &stretch = x.facing_span[static_cast<size_t>(&f - x.facing.data())]; // (Stage 591: its own heights)
 			double ring_k = 0.0;
 			world().temperature(x.rings[f.ring], ring_k);
 			ring_k = (wk & WALL_MASSLESS) && ring_k > 0.0 ? massless_k(x, f.ring) : ring_k;
@@ -1129,8 +1256,10 @@ auto Lab::Impl::set_facings() -> void {
 					if (b > a && wet) {
 						conductance += wets * across((b - a) * per_cm, walls::into_water(std::max(depth_m, 1e-3), ring_k, k, &world().snapshot_cell(f.cell), &table()));
 					}
+					stretch = { a - foot, b - foot };
 					if (f.cell == o.cell) { // over the other's liquid, within its walls: its gas
 						const double dry_from = std::max(rf, surface), dry_to = std::min(rt, go->height);
+						stretch = { dry_from - foot, dry_to - foot };
 						// (Stage 437) a resting vessel's outside there faces down into it, over the mouth's width (a disc)
 						const double h = resting ? walls::under_disc(2.0 * mouth * 1e-2, ring_k, k) : walls::into_air(std::max(dry_m, 1e-3), ring_k, k);
 						const double area = (dry_to > dry_from ? (dry_to - dry_from) * per_cm : 0.0) + (surface < go->height ? disc_cm2(r) * 1e-4 : 0.0);

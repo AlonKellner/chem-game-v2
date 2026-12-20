@@ -2756,6 +2756,29 @@ Refusal World::set_convection(EdgeId edge, double convection) {
 	return Refusal::None;
 }
 
+Refusal World::set_face_knots(EdgeId edge, FaceKnots knots) {
+	if (stepping()) {
+		return Refusal::MidStep;
+	}
+	if (edge.index < 0 || static_cast<size_t>(edge.index) >= edges_.size() || !edges_[static_cast<size_t>(edge.index)].open) {
+		return Refusal::UnknownEdge;
+	}
+	const auto at = static_cast<size_t>(edge.index);
+	if (face_knots_.size() <= at) {
+		if (knots.knots.empty()) {
+			return Refusal::None;
+		}
+		face_knots_.resize(edges_.size());
+	}
+	for (const FaceKnot &k : knots.knots) {
+		if (!(k.share >= 0.0) || !(k.kelvin > 0.0)) {
+			return Refusal::BadValue;
+		}
+	}
+	face_knots_[at] = std::move(knots);
+	return Refusal::None;
+}
+
 Refusal World::set_deposit(EdgeId edge, double deposit) {
 	if (stepping()) {
 		return Refusal::MidStep;

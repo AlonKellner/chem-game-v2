@@ -341,6 +341,12 @@ struct Item : Air {
 	// saved: worked out again from its cells)
 	walls::Profile profile;
 	double profile_from = 0.0;
+	// (Stage 591) what lies on its wall at each of its knots (walls::KNOTS heights from its floor's top to its brim, each
+	// the cell's its middle is in): each species' quanta. Its faces' stretches as last set (cm over its base: each
+	// contact's, each facing's) and each face's knots by the wall's knot they are (not saved)
+	std::vector<std::pair<int32_t, std::vector<double>>> lying;
+	std::vector<std::pair<double, double>> contact_span, facing_span;
+	std::map<int32_t, std::vector<size_t>> face_knots;
 	EdgeId mouth; // a vessel's opening to the room's air, while open
 	double full = 0.0; // a burner's conductance with its valve fully open, W/K
 	EdgeId heats; // a burner: its edge to the vessel over it
@@ -1507,6 +1513,10 @@ struct Lab::Impl {
 	void move_split(Item &x, const glass::Vessel *g, double split);
 	void set_links(const Item &x, const std::vector<walls::Ring> &rings, const SpeciesDef *wall);
 	static constexpr double SPLIT_MOVE_CM = 0.01;
+	// (Stage 591) each vessel's knots: what lies at them brought to its cells' amounts, and each face of its wet and dry
+	// walls read along its height (World::set_face_knots); after the step, what each knot's face took and gave
+	void set_knots();
+	void follow_knots();
 	// (Stage 591) its wall's profile worked out (Item::profile) from its contacts' conductances as set_walls found them and
 	// what its rings lose outside, each contact's share of them by its stretch of the profile (`scale`), and its glass's
 	// two junctions set by the steady profile's heat through them

@@ -511,11 +511,12 @@ bool to_tables(state::SavedLab &top, Lab::Impl &m, const TableIds &ids, std::str
 		if (!Simulation::carries_species(key)) {
 			continue;
 		}
-		const size_t k = static_cast<size_t>(key & 0xffffffu);
+		// (Stage 591) a wall face's knot over the species (bits 16 to 23), kept
+		const size_t k = static_cast<size_t>(key & 0xffffu);
 		if (k >= saved || to[k] < 0) {
 			return k < saved ? unknown(k) : (why = "the save's carried flows do not match the species table", false);
 		}
-		key = (key & ~uint64_t{ 0xffffffu }) | static_cast<uint64_t>(to[k]);
+		key = (key & ~uint64_t{ 0xffffu }) | static_cast<uint64_t>(to[k]);
 	}
 	for (auto &front : top.fronts) { // (Stage 546)
 		const size_t k = static_cast<size_t>(front.species);

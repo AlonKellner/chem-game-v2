@@ -548,6 +548,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	set_walls();
 	set_facings(); // (Stage 71) what stands in another, ring by layer
 	set_holds(); // (Stage 441) what each ring's condensate holds on its glass, and where its drops run
+	set_knots(); // (Stage 591) each wall's faces read along its height
 	set_stems(); // (Stage 100) a thermometer's glass at its temperature, its stem's thread to what is about it
 	set_knobs(); // (Stage 269, §13.19: last, over the edges every pass above left)
 	set_puddles(); // (Stage 350) what each puddle sends to the room's air over the step, or takes from it: moved now
@@ -573,6 +574,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 			return false;
 		}
 	}
+	follow_knots(); // (Stage 591) where on its wall each face took and gave
 	follow_grown(); // (Stage 554) what came out of a liquid in the step, in the pores of what lies there
 	follow_coats(); // (Stage 264) what ran over a brim in the step, on its wall
 	follow_jets(); // (Stage 316) what a stream that landed left turning

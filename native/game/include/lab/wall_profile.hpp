@@ -52,9 +52,12 @@ private:
 		double from = 0.0, length = 0.0, along = 0.0, exchange = 0.0, far = 0.0, heat = 0.0, m = 0.0;
 		double theta0 = 0.0, theta1 = 0.0, flux0 = 0.0;
 	};
+	// a cell's offset's shape: the fin's own response to a uniform change of what it touches, nought where it meets
+	// another cell, flat a fin's length 1/m from there (m over the cell's stretches); as m goes to nought the
+	// conduction's parabola. Scaled to a mean of one over the cell's heat capacity
 	struct Mode {
-		double from = 0.0, to = 0.0, wave = 0.0, scale = 0.0, offset = 0.0;
-		bool free_top = false;
+		double from = 0.0, to = 0.0, m = 0.0, scale = 1.0, offset = 0.0;
+		bool free_top = false; // (the dry wall's brim passes nothing; the wet wall is held at both ends)
 		double at(double s) const;
 		double integral(double a, double b) const;
 	};

@@ -2008,8 +2008,10 @@ Violations check_WD1(const SpeciesTable &table, const StepTrace &trace) {
 		int64_t moved = 0, energy = 0;
 		bool other = false;
 		for (const LedgerEntry &entry : trace.ledger) {
-			if (entry.kind == LedgerEntry::Kind::Transfer && entry.edge == x.edge && !entry.delta.empty() && entry.delta[0].species == x.species) {
-				other = other || entry.from != (x.taken ? e->b : e->a);
+			// (Stage 591) its own way alone: a face read along its height may take at its cold knots and give back at its
+			// warm ones in one step, each way's rows the ledger's that way
+			if (entry.kind == LedgerEntry::Kind::Transfer && entry.edge == x.edge && !entry.delta.empty() && entry.delta[0].species == x.species &&
+					entry.from == (x.taken ? e->b : e->a)) {
 				energy += entry.energy.quanta;
 				for (const SpeciesAmount &d : entry.delta) {
 					other = other || d.species != x.species;

@@ -11,7 +11,6 @@ namespace lab::walls {
 
 namespace {
 
-constexpr double PI = 3.14159265358979323846;
 using chem::portable::exp;
 
 // sinh(m x) / m and (cosh(m x) - 1) / m^2, each exact as m x goes to nought (x and x^2 / 2 at m 0)
@@ -98,8 +97,20 @@ Profile::Profile(std::vector<Segment> segments, double foot_k, double split, dou
 		foot = p.far + p.theta1;
 	}
 	// each cell's slowest mode, scaled to a mean of one over its heat capacity, and its offset
-	wet_ = Mode{ 0.0, split_, split_ > 0.0 ? PI / split_ : 0.0, 1.0, 0.0, false };
-	dry_ = Mode{ split_, s, s > split_ ? PI / 2.0 / (s - split_) : 0.0, 1.0, 0.0, true };
+	// each cell's m over its stretches, by their lengths
+	const auto fin_m = [&](double from, double to) {
+		double exchange = 0.0, along = 0.0;
+		for (const Piece &p : pieces_) {
+			const double a = std::max(from, p.from), b = std::min(to, p.from + p.length);
+			if (b > a) {
+				exchange += p.exchange * (b - a);
+				along += p.along * (b - a);
+			}
+		}
+		return along > 0.0 && exchange > 0.0 ? std::sqrt(exchange / along) : 0.0;
+	};
+	wet_ = Mode{ 0.0, split_, fin_m(0.0, split_), 1.0, 0.0, false };
+	dry_ = Mode{ split_, s, fin_m(split_, s), 1.0, 0.0, true };
 	for (Mode *w : { &wet_, &dry_ }) {
 		const double one = mode_integral(*w, w->from, w->to, true);
 		double capacity = 0.0;
@@ -139,20 +150,51 @@ double Profile::steady(double s) const {
 	return p.far + a * exp(-p.m * x) + b * exp(-p.m * (p.length - x));
 }
 
+namespace {
+
+// (cosh(m c) - cosh(m u)) / (m^2 cosh(m c)) for |u| <= c, and its antiderivative in u: exact as m c goes to nought
+// (the parabola (c^2 - u^2) / 2), and with nothing growing past what a double holds as it grows
+double fin_shape(double m, double c, double u) {
+	const double y = m * c;
+	if (y < 1e-2) {
+		const double u2 = u * u, c2 = c * c;
+		return (c2 - u2) / 2.0 + m * m * ((c2 * c2 - u2 * u2) / 24.0 - c2 * (c2 - u2) / 4.0);
+	}
+	const double a = std::fabs(u);
+	const double ratio = (exp(m * (a - c)) + exp(-m * (a + c))) / (1.0 + exp(-2.0 * y));
+	return (1.0 - ratio) / (m * m);
+}
+double fin_integral(double m, double c, double u) {
+	const double y = m * c;
+	if (y < 1e-2) {
+		const double c2 = c * c, u2 = u * u;
+		return (c2 * u - u * u2 / 3.0) / 2.0 + m * m * ((c2 * c2 * u - u2 * u2 * u / 5.0) / 24.0 - c2 * (c2 * u - u * u2 / 3.0) / 4.0);
+	}
+	const double ratio = (exp(m * (u - c)) - exp(-m * (u + c))) / (1.0 + exp(-2.0 * y)); // sinh(m u) / cosh(m c)
+	return (u - ratio / m) / (m * m);
+}
+
+} // namespace
+
 double Profile::Mode::at(double s) const {
 	if (!(to > from) || s < from || s > to) {
 		return 0.0;
 	}
-	return scale * chem::portable::sin(wave * (s - from));
+	const double l = to - from, x = s - from;
+	return scale * (free_top ? fin_shape(m, l, l - x) : fin_shape(m, l / 2.0, x - l / 2.0));
 }
 
 double Profile::Mode::integral(double a, double b) const {
 	a = std::max(a, from);
 	b = std::min(b, to);
-	if (!(b > a) || !(wave > 0.0)) {
+	if (!(b > a)) {
 		return 0.0;
 	}
-	return scale * (chem::portable::cos(wave * (a - from)) - chem::portable::cos(wave * (b - from))) / wave;
+	const double l = to - from;
+	if (free_top) {
+		return scale * (fin_integral(m, l, l - (a - from)) - fin_integral(m, l, l - (b - from)));
+	}
+	return scale * (fin_integral(m, l / 2.0, b - from - l / 2.0) - fin_integral(m, l / 2.0, a - from - l / 2.0));
 }
 
 double Profile::at(double s) const {
