@@ -160,12 +160,48 @@ the smell's own point and from its structure alone ("as read": the student's poi
 
 **A warm start** (`WARM=N`): the parameters of N smells spread over the space are first found smell by smell for
 their words alone (`found`, what `speak` does; the lighter colour always the foreground's, so a smell has one
-answer), the mapping is taught those, then trained. From a cold start every knob begins at its middle, the colours
+answer), the mapping is taught those (as a ridge of them says every smell's: §6.1), then trained. From a cold start every knob begins at its middle, the colours
 pay at once and the knobs' ground is bumpy. The found parameters are kept by the smell's own name
 (`found_*.npz`), so another mapping or another space is taught the same ones without an encoder (`STEPS=0`: taught
 and nothing more).
 
-Results: §6.1 (filled when the runs end).
+### 6.1 What a smell's point tells of parameters found smell by smell
+
+The user: "how well does the POM smell manifold map to this parameter space? (including colors)". The direct
+question first (`make smell-told`, `bench/smell/learned.json`, `told`): the 15 parameters found for each of 384
+smells' words alone, and on held-out folds how much of each a mapping from the smell's point tells (R squared: 0
+nothing, 1 all). Beside it a **ceiling**: 96 of the smells found a second time with other dice, and how the two
+findings go together (what of a finding is the smell's and not the start's).
+
+| From | The six colour numbers | The nine knobs |
+|---|---|---|
+| The ceiling: a second finding | 0.61 | 0.30 |
+| The prompt's own vector (LAION's small CLIP), a ridge | 0.42 | 0.15 |
+| The description's vector (S3), a ridge of 32 components | 0.19 | 0.08 |
+| S3 from the structure alone (the student's) | 0.05 | 0.02 |
+| **OpenPOM's embedding (S1), a ridge of 32 components** | **0.06** | **0.02** |
+| S1, every one of its 256 numbers | 0.08 | 0.02 |
+| S1 from the structure alone (the student's) | 0.04 | 0.02 |
+| The network of 128, taught the found parameters in 800 steps | below 0 (−1.9) | below 0 (−1.3) |
+
+- **Which parameters a smell's words decide** (the ceiling, each): the background's lightness 0.76, roughness
+  0.69, the background's hue 0.66 and 0.68, the foreground's lightness 0.62, curl 0.53, scale 0.42, teeth 0.38,
+  wiggle 0.33, breakup 0.27, point 0.17; **direction 0.00 and cover −0.08: the smell does not decide them at
+  all.** Those two knobs are free for something else (the air's own direction; the amount).
+- **OpenPOM's embedding tells what any reading of the structure tells, and no more.** It stands where the
+  description's vector read from the structure stands (0.06 and 0.02 against 0.05 and 0.02), a third of the
+  description's own vector. The embedding is itself a reading of the structure: what limits it is how well a
+  smell's words are told from its molecule, not the way from the words to the look (the prompt's vector reaches
+  two thirds of the colours' ceiling and half the knobs').
+- More components, a kernel and nearest neighbours tell no more than the ridge of 32.
+- **A network taught the found parameters learns them by heart**: off by 0.02 of a parameter's range on the 384,
+  worse than their mean on the others; its held-out pictures say their words at 0.55 (chance 0.5) and its map of
+  the space is another picture at every smell. So a warm start is now taught **a ridge's answers** over every
+  training smell (the ridge's strength by leave-one-out: what of the findings a point tells and no more).
+
+### 6.2 Trained end to end
+
+(The runs: filled when they end.)
 
 ## 7. The bands over a whole screen
 
