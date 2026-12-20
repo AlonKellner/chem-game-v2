@@ -1364,6 +1364,7 @@ header. The clauses stage by stage follow, a section a layer.
   `~/Library/Caches/chem-game-v2/peers/`): stage numbers claimed (`make claim`, `claims`: `next_free` over claims,
   branches, worktrees, main's history and TDDs) and the lands' news (`told`, from `train.py`'s `settle` on main;
   `banner`, from `train.py banner` at every make; `make news`).
+- (Stage 641, `docs/TDD_641_GPU_BY_MINUTES.md`) `tools/slots.py gpu`: `--minutes` (`gpu_minutes`: declared, its name's past runs', its class's); `gpu_order` by minutes (a ticket's `minutes`; a `yielded` one after those asked before it); `turn` (a run inside a hold past its minutes, with a waiter: `gpu_yield.json`) and `held_run`'s `between` (`give_way`: the lock let go, asked again, taken back).
 - (Stage 451, `docs/TDD_451_REFRESH_READS_RECORDS.md`) `tools/land.py`'s `a_state` (a branch's land record: never the
   queue, `shares_follow.json` or the train's `train.*.json`) and `refresh`'s pre-lands only with `LAND_REFRESH_PRE=1`.
 - (Stage 456, `docs/TDD_456_PENDING_STAYS_OUT.md`) `tools/merge_lines.py` (ctest `merge_lines_self_test`): the merge
