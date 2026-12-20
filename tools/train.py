@@ -1158,11 +1158,9 @@ def choose(est, wait_s, ci_s, most_s):
 
 
 def queued_runs():
-    try:
-        r = subprocess.run(["gh", "api", f"repos/{{owner}}/{{repo}}/actions/runs?status=queued&per_page=1", "-q",
-                            ".total_count"], cwd=ROOT, capture_output=True, text=True, timeout=30)
-        return int(r.stdout.strip() or 0) if r.returncode == 0 else 0
-    except (OSError, ValueError, subprocess.TimeoutExpired):
+    try:  # (Stage 626) through the shared reader
+        return int(json.loads(ci.gh("api", f"repos/{ci.repo()}/actions/runs?status=queued&per_page=1"))["total_count"])
+    except (ci.Offline, OSError, ValueError, KeyError):
         return 0
 
 
@@ -4434,6 +4432,7 @@ def self_test_337():
 
 def main(argv):
     if argv[:1] == ["--self-test"]:
+        ci.no_github()  # (Stage 626)
         import tempfile  # (Stage 597) never the user's own list of approvals
         os.environ["CHEM_APPROVALS"] = tempfile.mkdtemp(prefix="approvals.")
         return self_test()
@@ -4441,6 +4440,10 @@ def main(argv):
         print(f"train: {argv[1]} queued, {enqueue(*argv[1:])} in the queue")
         return 0
     if argv[:1] == ["conduct"]:
+        # (Stage 626) the conductor's questions to GitHub come first: near the limit the others wait, not it (its
+        # children too: the land's and the gates' tools it runs)
+        os.environ["CI_PRIORITY"] = "1"
+        ci.PRIORITY = True
         return conduct()
     if argv[:1] == ["queue"]:
         return show_queue()

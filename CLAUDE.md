@@ -57,6 +57,7 @@ make play-ready                 # before a look: the game built and warmed; make
   main's verification and nothing more** (Stage 263, the user), anything more on macOS by hand; since Stage 257
   the lab calls `chem::portable`, never libm (ctest `lab_no_libm`), so Linux checks the Mac's digests bit for bit.
 - **A script that runs on Godot's own thread never waits unbounded**: every loop in `engines/godot/tools/` has a limit, and a windowed Godot started from a shell is given a time limit (`perl -e 'alarm 90; exec @ARGV' godot …`). An unbounded wait froze the window once. (Stage 516) Such a Godot runs under `tools/slots.py gpu`, which shows no window and takes no focus (`GPU_WINDOW=1`: shown).
+- **GitHub is asked through one reader** (Stage 626): a session's own watch or loop on CI runs `python3 -I tools/ci.py gh ARGS...` (cached for every session, backing off at GitHub's rate limit, the conductor first), never `gh` in a loop; `make ci-reads` shows who asks how much.
 - **Invariants over examples**: a property goes in the catalogue (GAME_SPEC §18) as a named check with a self-test that proves it fires on a corrupted trace.
 - **Fetched data is documented and held to its source**: `docs/DATA_SOURCES.md` in full, and a gate test at the
   source's own conditions; every number in `data/` has an entry in `data/sources.json` (ctest `data_sources`). In full:

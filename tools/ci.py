@@ -67,9 +67,18 @@
       (Stage 384) the newest kit a run built of that key (its artifact kit-key-TREE-KEY) into DIR/kit.tgz: run=<id>,
       exit 0; none, exit 1. A tooling change gated (a train of the tooling lane, a branch's commit gate) builds nothing
 
+  ci.py reads [MINUTES]
+      (Stage 626) who on this machine asked GitHub how much in the last MINUTES (60): every question goes through one
+      shared reader (gh() here): reads answered from a cache all sessions share (CI_READS_TTL_S, 20 s), GitHub's rate
+      limit a backoff they all keep, the conductor's questions first (~/Library/Caches/chem-game-v2/ci_reads/)
+  ci.py gh ARGS...
+      (Stage 626) `gh ARGS` through the shared reader: a session's own questions to GitHub (a watch, a loop) ask here
+
 Everything through `gh` (GitHub's command line, logged in): offline, each says so and exits 3.
 """
 import calendar
+import fcntl
+import hashlib
 import json
 import os
 import re
@@ -128,18 +137,251 @@ class Offline(Exception):
     pass
 
 
-def gh(*args):
+# (Stage 626, docs/TDD_626_ONE_CI_READER.md) every question to GitHub from this machine goes through gh() below: a
+# read (gh api GET, run list, run view) is answered from one cache all sessions share while it is younger than
+# CI_READS_TTL_S; GitHub's rate limit (a 403 or 429 that names it) sets a backoff all sessions keep (60 s, doubled
+# to 15 minutes); near the limit (CI_READS_SOFT reads asked in the last minute) and in a backoff, a caller that is
+# not the conductor is answered from the cache however old, or waits, and the conductor is always asked first.
+# Every question is logged (ci.py reads: who asked how much)
+READS_TTL_S = float(os.environ.get("CI_READS_TTL_S", "20"))
+READS_SOFT = int(os.environ.get("CI_READS_SOFT", "30"))  # questions a minute from this machine before the rest wait
+BACKOFF_FIRST_S, BACKOFF_MOST_S = 60.0, 900.0
+READS_KEEP_S = 7200.0  # the log and the answers kept two hours
+PRIORITY = os.environ.get("CI_PRIORITY") == "1"  # the conductor's (tools/train.py conduct sets it)
+_gh_run = None  # tests: a stand-in for GitHub (args -> (code, stdout, stderr))
+
+
+def reads_dir():
+    """The shared reader's folder (CI_READS_DIR), or None where it is off (CI_READS=0, and on GitHub's runners)."""
+    if os.environ.get("CI_READS") == "0" or (os.environ.get("GITHUB_ACTIONS") and not os.environ.get("CI_READS_DIR")):
+        return None
+    base = os.path.expanduser("~/Library/Caches") if sys.platform == "darwin" else (
+        os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"))
+    d = os.environ.get("CI_READS_DIR") or os.path.join(base, "chem-game-v2", "ci_reads")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def is_read(args):
+    """A question that changes nothing on GitHub (and so may be answered from the cache)."""
+    if not args:
+        return False
+    if args[0] == "api":
+        return not any(a in ("-X", "--method", "-f", "-F", "--field", "--raw-field", "--input") or
+                       a.startswith(("-X", "--method=")) for a in args[1:])
+    return tuple(args[:2]) in (("run", "list"), ("run", "view"), ("repo", "view"))
+
+
+def rate_limited(err):
+    return bool(re.search(r"rate limit|HTTP 429|abuse detection", err or "", re.I))
+
+
+def who_asks():
+    return ("conductor " if PRIORITY else "") + os.path.basename(sys.argv[0] if sys.argv and sys.argv[0] else "python")
+
+
+def _reads_log(d, kind, args, now):
+    line = json.dumps({"t": round(now, 1), "who": who_asks(), "kind": kind, "pid": os.getpid(),
+                       "what": " ".join(args)[:160]})
+    path = os.path.join(d, "reads.jsonl")
+    try:
+        with open(path, "a") as f:
+            f.write(line + "\n")
+        if os.path.getsize(path) > 4 << 20:  # kept to the last two hours
+            keep = [l for l in open(path) if json.loads(l).get("t", 0) > now - READS_KEEP_S]
+            with open(path + ".tmp", "w") as f:
+                f.writelines(keep)
+            os.replace(path + ".tmp", path)
+            for name in os.listdir(d):
+                if name.endswith((".answer", ".answer.lock")) and os.path.getmtime(os.path.join(d, name)) < now - READS_KEEP_S:
+                    os.remove(os.path.join(d, name))
+    except (OSError, ValueError):
+        pass
+
+
+def _asked_lately(d, now, within=60.0):
+    """GitHub questions this machine asked in the last minute (the log's tail)."""
+    try:
+        with open(os.path.join(d, "reads.jsonl"), "rb") as f:
+            f.seek(0, 2)
+            f.seek(max(0, f.tell() - 65536))
+            tail = f.read().decode(errors="replace").splitlines()[1:]
+    except OSError:
+        return 0
+    n = 0
+    for line in tail:
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        n += e.get("kind") in ("asked", "limited") and e.get("t", 0) > now - within
+    return n
+
+
+def _backoff(d):
+    try:
+        return json.load(open(os.path.join(d, "backoff.json")))
+    except (OSError, ValueError):
+        return {}
+
+
+def _set_backoff(d, value):
+    path = os.path.join(d, "backoff.json")
+    try:
+        with open(path + f".{os.getpid()}", "w") as f:
+            json.dump(value, f)
+        os.replace(path + f".{os.getpid()}", path)
+    except OSError:
+        pass
+
+
+def no_github():
+    """(Stage 626) A self-test asks GitHub nothing (it, and every tool it starts): each question is refused as offline.
+    Train's self-test asked for run 5 of the repository on every run."""
+    os.environ["CI_NO_GITHUB"] = "1"
+    if not os.environ.get("CI_READS_DIR"):
+        import tempfile
+        os.environ["CI_READS_DIR"] = tempfile.mkdtemp(prefix="ci_reads.")  # nor the machine's shared reader
+
+
+def _ask(args):
+    if _gh_run:
+        return _gh_run(args)
+    if os.environ.get("CI_NO_GITHUB") == "1":
+        raise Offline("a self-test: GitHub not asked (CI_NO_GITHUB)")
     try:
         done = subprocess.run(["gh", *args], cwd=ROOT, capture_output=True, text=True, timeout=60)
     except (OSError, subprocess.TimeoutExpired) as e:
         raise Offline(str(e))
-    if done.returncode != 0:
-        raise Offline(done.stderr.strip() or f"gh {' '.join(args)}: {done.returncode}")
-    return done.stdout
+    return done.returncode, done.stdout, done.stderr
+
+
+def gh(*args, fresh=False, now=time.time, sleep=time.sleep):
+    """GitHub's answer to `gh ARGS` (Offline when there is none), through the shared reader (Stage 626). FRESH: a read
+    asked of GitHub whatever the cache holds (a mutation always is)."""
+    args = list(args)
+    d = reads_dir()
+    read = is_read(args)
+    key = None
+    if d and read:
+        key = os.path.join(d, hashlib.sha1("\0".join(args).encode()).hexdigest() + ".answer")
+    lock = None
+    try:
+        if key:
+            lock = open(key + ".lock", "a")
+            fcntl.flock(lock, fcntl.LOCK_EX)  # one session asks; the others wait for its answer
+        cached = None
+        if key:
+            try:
+                cached = json.load(open(key))
+            except (OSError, ValueError):
+                cached = None
+            if cached and not fresh and now() - cached["at"] < READS_TTL_S:
+                _reads_log(d, "cached", args, now())
+                return cached["out"]
+        if d and not PRIORITY:
+            waited = 0.0
+            while True:
+                t = now()
+                off = _backoff(d).get("until", 0) > t
+                busy = _asked_lately(d, t) >= READS_SOFT
+                if not (off or busy):
+                    break
+                if cached:  # an older answer serves while GitHub is spared
+                    _reads_log(d, "stale", args, t)
+                    return cached["out"]
+                if off:
+                    _reads_log(d, "refused", args, t)
+                    raise Offline(f"GitHub's rate limit: every session waits until "
+                                  f"{time.strftime('%H:%M:%S', time.localtime(_backoff(d)['until']))} (ci.py reads)")
+                if waited >= 30:
+                    break
+                sleep(2)
+                waited += 2
+        code, out, err = _ask(args)
+        t = now()
+        if code != 0:
+            if d and rate_limited(err):
+                was = _backoff(d)
+                step = min(BACKOFF_MOST_S, max(BACKOFF_FIRST_S, 2 * was.get("step", 0))
+                           if was.get("until", 0) > t - BACKOFF_MOST_S else BACKOFF_FIRST_S)
+                _set_backoff(d, {"until": t + step, "step": step, "at": t, "who": who_asks()})
+                _reads_log(d, "limited", args, t)
+                if cached:
+                    return cached["out"]
+            elif d:
+                _reads_log(d, "asked", args, t)
+            raise Offline(err.strip() or f"gh {' '.join(args)}: {code}")
+        if d:
+            _reads_log(d, "asked", args, t)
+            if _backoff(d).get("until", 0) and _backoff(d).get("until", 0) <= t:
+                _set_backoff(d, {})
+        if key:
+            try:
+                with open(key + f".{os.getpid()}", "w") as f:
+                    json.dump({"at": t, "out": out}, f)
+                os.replace(key + f".{os.getpid()}", key)
+            except OSError:
+                pass
+        return out
+    finally:
+        if lock:
+            lock.close()
+
+
+def reads(minutes=60, now=None):
+    """(Stage 626) who on this machine asked GitHub how much in the last MINUTES: questions asked, answered from the
+    cache, served old while GitHub was spared, refused in a backoff, and the rate limit's answers."""
+    d = reads_dir()
+    now = time.time() if now is None else now
+    if not d:
+        print("ci: the shared reader is off here")
+        return 0
+    rows = {}
+    try:
+        lines = open(os.path.join(d, "reads.jsonl")).read().splitlines()
+    except OSError:
+        lines = []
+    for line in lines:
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        if e.get("t", 0) < now - minutes * 60:
+            continue
+        r = rows.setdefault(e.get("who", "?"), {})
+        r[e.get("kind")] = r.get(e.get("kind"), 0) + 1
+    kinds = ("asked", "cached", "stale", "refused", "limited")
+    print(f"ci reads, the last {minutes} minutes (per minute asked of GitHub: "
+          f"{sum(r.get('asked', 0) + r.get('limited', 0) for r in rows.values()) / minutes:.1f})")
+    print("  " + f"{'who':28}" + "".join(f"{k:>9}" for k in kinds))
+    for who, r in sorted(rows.items(), key=lambda kv: -kv[1].get("asked", 0)):
+        print("  " + f"{who[:28]:28}" + "".join(f"{r.get(k, 0):9}" for k in kinds))
+    b = _backoff(d)
+    if b.get("until", 0) > now:
+        print(f"  backing off until {time.strftime('%H:%M:%S', time.localtime(b['until']))} (GitHub's rate limit)")
+    return 0
+
+
+_repo = []
 
 
 def repo():
-    return json.loads(gh("repo", "view", "--json", "nameWithOwner"))["nameWithOwner"]
+    """The repository's owner/name: from GITHUB_REPOSITORY or origin's address, asked of GitHub only when neither
+    says (Stage 626: one question less on every read)."""
+    if not _repo:
+        name = os.environ.get("GITHUB_REPOSITORY", "")
+        if not name:
+            url = subprocess.run(["git", "remote", "get-url", "origin"], cwd=ROOT, capture_output=True,
+                                 text=True).stdout.strip()
+            name = repo_of_url(url)
+        _repo.append(name or json.loads(gh("repo", "view", "--json", "nameWithOwner"))["nameWithOwner"])
+    return _repo[0]
+
+
+def repo_of_url(url):
+    m = re.match(r"^(?:https://github\.com/|git@github\.com:|ssh://git@github\.com/)([^/]+/[^/]+?)(?:\.git)?/?$", url)
+    return m.group(1) if m else ""
 
 
 def state_of(run):
@@ -684,8 +926,110 @@ def self_test():
     self_test_393()
     self_test_486()
     self_test_543()
+    self_test_626()
     print("ci: self-test ok")
     return 0
+
+
+def self_test_626():
+    """(Stage 626) the shared reader: a read asked once within its time-to-live, a mutation every time, GitHub's
+    rate limit a backoff every caller but the conductor keeps (an old answer serving), the log's census."""
+    global _gh_run, PRIORITY
+    import contextlib
+    import io
+    import tempfile
+    saved = (_gh_run, PRIORITY, os.environ.get("CI_READS_DIR"), os.environ.get("CI_READS"))
+    asked, answers, clock = [], [], [1000.0]
+    _gh_run = lambda args: (asked.append(args), answers.pop(0) if answers else (0, "a", ""))[1]
+    now = lambda: clock[0]
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            os.environ["CI_READS_DIR"] = d
+            os.environ.pop("CI_READS", None)
+            PRIORITY = False
+            q = ("api", "repos/o/r/actions/runs?head_sha=1")
+            assert gh(*q, now=now) == "a" and gh(*q, now=now) == "a" and len(asked) == 1   # the second from the cache
+            clock[0] += READS_TTL_S + 1
+            assert gh(*q, now=now) == "a" and len(asked) == 2                               # past its time to live: asked
+            assert gh(*q, fresh=True, now=now) == "a" and len(asked) == 3                   # fresh: asked
+            for m in (("run", "cancel", "5"), ("api", "-X", "POST", "repos/o/r/x"), ("workflow", "run", "w.yml")):
+                gh(*m, now=now)
+                gh(*m, now=now)
+            assert len(asked) == 9                                                           # a mutation every time
+            assert is_read(["run", "view", "5", "--log-failed"]) and not is_read(["run", "download", "5"])
+            # GitHub's rate limit: the old answer serves, and a backoff all keep
+            clock[0] += READS_TTL_S + 1
+            answers.append((1, "", "HTTP 403: API rate limit exceeded for user ID 1"))
+            assert gh(*q, now=now) == "a" and len(asked) == 10
+            b = _backoff(d)
+            assert b["until"] == clock[0] + BACKOFF_FIRST_S and b["step"] == BACKOFF_FIRST_S, b
+            assert gh(*q, now=now) == "a" and len(asked) == 10          # in the backoff: the old answer, GitHub spared
+            try:
+                gh("api", "repos/o/r/never-asked", now=now)
+                assert False, "a read with no answer in a backoff is refused"
+            except Offline as e:
+                assert "rate limit" in str(e) and len(asked) == 10
+            PRIORITY = True                                               # the conductor is asked first
+            assert gh("api", "repos/o/r/conductor", now=now) == "a" and len(asked) == 11
+            PRIORITY = False
+            answers.append((1, "", "HTTP 429: too many requests"))
+            clock[0] += 1
+            try:
+                gh("api", "repos/o/r/limited-again", fresh=True, now=now, sleep=lambda s: None)
+            except Offline:
+                pass
+            assert len(asked) == 11                                       # still backing off: not asked
+            PRIORITY = True
+            try:
+                gh("api", "repos/o/r/limited-again", now=now)
+                assert False
+            except Offline:
+                pass
+            assert _backoff(d)["step"] == 2 * BACKOFF_FIRST_S              # limited again within it: doubled
+            PRIORITY = False
+            clock[0] += 2 * BACKOFF_FIRST_S + 1
+            assert gh("api", "repos/o/r/after", now=now) == "a"           # the backoff over: asked, and cleared
+            assert _backoff(d) == {}
+            # another failure is no backoff
+            answers.append((1, "", "HTTP 404: Not Found"))
+            try:
+                gh("api", "repos/o/r/missing", now=now)
+                assert False
+            except Offline as e:
+                assert "404" in str(e) and _backoff(d) == {}
+            # near the limit: a caller that is not the conductor waits (then asks), served old where it can
+            clock[0] += 120
+            for i in range(READS_SOFT):
+                _reads_log(d, "asked", ["api", f"x{i}"], clock[0])
+            slept = []
+            n = len(asked)
+            gh("api", "repos/o/r/busy", now=now, sleep=slept.append)
+            assert len(slept) == 15 and len(asked) == n + 1, slept     # 30 s at most, then asked
+            clock[0] += READS_TTL_S + 1
+            for i in range(READS_SOFT):
+                _reads_log(d, "asked", ["api", f"y{i}"], clock[0])
+            slept.clear()
+            assert gh("api", "repos/o/r/busy", now=now, sleep=slept.append) == "a" and not slept and len(asked) == n + 1
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                reads(60, now=clock[0])
+            assert "cached" in out.getvalue() and "refused" in out.getvalue(), out.getvalue()
+            # off on GitHub's runners, and by CI_READS=0: asked every time
+            os.environ["CI_READS"] = "0"
+            assert reads_dir() is None
+            n = len(asked)
+            gh(*q, now=now)
+            gh(*q, now=now)
+            assert len(asked) == n + 2
+        assert repo_of_url("https://github.com/AlonKellner/chem-game-v2.git") == "AlonKellner/chem-game-v2"
+        assert repo_of_url("git@github.com:o/r.git") == "o/r" and repo_of_url("https://example.com/o/r") == ""
+    finally:
+        _gh_run, PRIORITY = saved[0], saved[1]
+        for k, v in (("CI_READS_DIR", saved[2]), ("CI_READS", saved[3])):
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
 
 
 def self_test_421():
@@ -1804,6 +2148,7 @@ def main(argv):
         print(__doc__)
         return 2
     if argv[0] == "--self-test":
+        no_github()
         return self_test()
     try:
         if argv[0] == "landed" and len(argv) == 2:
@@ -1891,6 +2236,11 @@ def main(argv):
             return 0
         if argv[0] == "costs" and len(argv) in (1, 3) and (len(argv) == 1 or argv[1] == "--since"):
             return costs(argv[2] if len(argv) == 3 else time.strftime("%Y-%m-%d", time.gmtime(time.time() - 2 * 86400)))
+        if argv[0] == "gh" and len(argv) > 1:
+            sys.stdout.write(gh(*argv[1:]))
+            return 0
+        if argv[0] == "reads" and len(argv) in (1, 2):
+            return reads(int(argv[1]) if len(argv) == 2 else 60)
         if argv[0] == "queue" and len(argv) == 1:
             print(queue_depth())
             return 0

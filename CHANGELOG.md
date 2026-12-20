@@ -1,5 +1,20 @@
 # GAME_SPEC version history
 
+## 0.630.1 (2026-12-20, Stage 626; one reader asks GitHub for every session)
+
+- `docs/TDD_626_ONE_CI_READER.md` (dev cycle; no behaviour, no record changes).
+  - **Every question to GitHub from this machine goes through one reader** (`tools/ci.py` `gh()`). On 2026-12-20
+    GitHub's secondary rate limit refused this account for minutes, and the conductor with it. `remote.py wait`
+    asked three questions every 15 s, and `ci.repo()` asked one more on every read.
+    - A read's answer is shared by every session for 20 s (`CI_READS_TTL_S`).
+    - A rate-limit refusal starts a backoff that every session keeps (60 s, doubled up to 15 minutes).
+    - Near the limit (`CI_READS_SOFT`, 30 a minute) and during a backoff, everyone but the conductor is answered
+      from the cache or waits.
+    - `make ci-reads` shows who asked how much. `ci.py gh ARGS` runs a session's own reads through the reader.
+  - `remote.py wait` asks once a minute, with one jobs list, and asks again later, not sooner, when GitHub does not
+    answer.
+  - `repo()` reads origin's address. Self-tests ask GitHub nothing: `train.py`'s asked for run 5 on every run.
+
 ## 0.630.0 (2026-12-20, Stage 630; a train's records no longer hold the train)
 
 - `docs/TDD_630_RECORDS_BESIDE_THE_LANE.md` (dev cycle; no behaviour, no record changes).

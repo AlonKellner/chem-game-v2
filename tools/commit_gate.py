@@ -54,11 +54,14 @@ TRAIN_NEEDS = 14  # a train's full gate at once: its 12 shards, its build (a sta
 
 
 def gh_api(repo):
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import ci  # (Stage 626) through the shared reader (tools/ci.py gh)
+
     def api(path):
-        r = subprocess.run(["gh", "api", f"repos/{repo}/{path}"], capture_output=True, text=True)
-        if r.returncode != 0:
-            raise RuntimeError(r.stderr.strip()[:200])
-        return json.loads(r.stdout)
+        try:
+            return json.loads(ci.gh("api", f"repos/{repo}/{path}"))
+        except ci.Offline as e:
+            raise RuntimeError(str(e)[:200])
     return api
 
 
