@@ -18,6 +18,7 @@ the machine, and asks GitHub nothing itself: main's known failures as the conduc
   alarms.py list                # the alarms that hold, with their owners and requests
   alarms.py --self-test
 """
+import calendar
 import fcntl
 import glob
 import json
@@ -89,8 +90,10 @@ def owner_said(stage, claims):
 def known_alarms(known, now, claims, lands_since=lambda sha: None, pending=lambda wf, sha: False):
 	"""Main's known failures open past ALARM_KNOWN_H: [(key, owner branches, summary, question)], one per run that
 	first failed them (its entries together). (The Inbox, 2026-12-20) One whose workflow runs again on a newer main
-	(PENDING(workflow, the failing run's commit)) waits for that run's verdict, PENDING_MOST_H at most: a land since
-	may be its fix (Stage 606's was, while alarms 39 and 40 fired on the run before it)."""
+	(PENDING(workflow, the failing run's commit): when that run was made, else None) waits for that run's verdict, while
+	it is younger than PENDING_MOST_H (a run stuck that long is no answer): a land since may be its fix (Stage 606's
+	was, while alarms 39 and 40 fired on the run before it). (2026-12-20, alarm 56) Counted from the newer run, not
+	from the failure: a failure 12 h old whose newer run had run 4.7 h was not held."""
 	groups = {}
 	for name, info in sorted((known or {}).items()):
 		try:
@@ -105,7 +108,8 @@ def known_alarms(known, now, claims, lands_since=lambda sha: None, pending=lambd
 	out = []
 	for key, g in groups.items():
 		info, names = g["info"], g["names"]
-		if now - g["at"] < (ALARM_KNOWN_H + PENDING_MOST_H) * 3600 and pending(info.get("workflow"), info.get("run_sha")):
+		newer = pending(info.get("workflow"), info.get("run_sha"))
+		if newer is not None and newer is not False and now - float(newer) < PENDING_MOST_H * 3600:
 			continue
 		stages = [int(s) for s in info.get("stages") or [] if str(s).isdigit()]
 		hours = (now - g["at"]) / 3600
@@ -221,20 +225,25 @@ def gather(now, known_reader=None, pending=None):
 
 
 def pending_run(workflow, sha):
-	"""Whether WORKFLOW runs (or waits to run) on a main newer than SHA: one question of GitHub's (the shared reader)."""
+	"""When the newest run of WORKFLOW that runs (or waits to run) on a main newer than SHA was made (seconds since the
+	epoch), else None: one question of GitHub's (the shared reader)."""
 	if not workflow or not sha:
-		return False
+		return None
 	import ci
 	try:
 		runs = json.loads(ci.gh("api", f"repos/{ci.repo()}/actions/workflows/{workflow}/runs?branch=main&per_page=10"))
 	except (ci.Offline, OSError, ValueError):
-		return False
+		return None
+	made = []
 	for r in runs.get("workflow_runs", []):
 		h = r.get("head_sha", "")
 		if r.get("status") != "completed" and h and h != sha and subprocess.run(
 				["git", "-C", ROOT, "merge-base", "--is-ancestor", sha, h], capture_output=True).returncode == 0:
-			return True
-	return False
+			try:
+				made.append(calendar.timegm(time.strptime(r.get("created_at", ""), "%Y-%m-%dT%H:%M:%SZ")))
+			except ValueError:
+				made.append(time.time())
+	return max(made) if made else None
 
 
 def check(now=None, force=False, known_reader=None, ask=None, status=None, say=None, pending=None):
@@ -303,11 +312,16 @@ def self_test():
 	two = next(a for a in got if "y.two" in a[2])
 	assert two[1] == ["stage-601", "stage-602"] and "one of" in two[2] and "bisect" in two[2], two
 	assert next(a for a in got if "z.none" in a[2])[1] == [] and "Dev" in next(a for a in got if "z.none" in a[2])[2]
-	# a newer run of the workflow under way: waited for, PENDING_MOST_H at most
-	waits = known_alarms(known, t0, claims, pending=lambda wf, sha: wf == "main.yml")
+	# a newer run of the workflow under way: waited for while it is younger than PENDING_MOST_H
+	waits = known_alarms(known, t0, claims, pending=lambda wf, sha: t0 - 3600 if wf == "main.yml" else None)
 	assert not any("rest.8" in w for _, _, w, _ in waits) and len(waits) == 2, waits
-	late = known_alarms(known, t0 + PENDING_MOST_H * 3600, claims, pending=lambda wf, sha: True)
-	assert len(late) == 3, late  # waited long enough (x.young, 7 h old, still waits till 9)
+	late = known_alarms(known, t0, claims, pending=lambda wf, sha: t0 - PENDING_MOST_H * 3600 - 1)
+	assert len(late) == 3, late  # a newer run stuck past PENDING_MOST_H: no answer, the alarms raised
+	# (alarm 56) a failure 12 h old, its newer run made 4.7 h ago: held (before, the hold ended 9 h after the failure)
+	old = {"lab_tests.threaded.13": dict(known["lab_tests.rest.8"], since_at=time.strftime(
+		"%Y-%m-%dT%H:%M:%SZ", time.gmtime(t0 - 12 * 3600)))}
+	assert known_alarms(old, t0, claims, pending=lambda wf, sha: t0 - 4.7 * 3600) == []
+	assert len(known_alarms(old, t0, claims, pending=lambda wf, sha: None)) == 1
 	states = {"stage-605": {"train": "failed", "train_at": t0 - 4 * 3600, "train_hint": "its own gate failed"},
 	          "stage-610": {"train": "failed", "train_at": t0 - 4 * 3600},                 # queued again
 	          "stage-611": {"train": "failed", "train_at": t0 - 3600},                     # out an hour: not yet

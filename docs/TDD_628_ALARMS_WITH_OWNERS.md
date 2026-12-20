@@ -53,8 +53,11 @@ themselves. The next KPI reading after it lands shows the effect on "left out" a
 - **A newer run waited for** (the Inbox's tuning, after requests 39 and 40). While the failure's workflow runs, or
   waits to run, on a main newer than the failing run's commit (`pending_run`: one question through the shared reader;
   `ci.known_failures` now keeps that commit as `run_sha`), its alarm waits for that run's verdict. A land since may be
-  the fix. It waits `PENDING_MOST_H` (6 h) at most past `ALARM_KNOWN_H`. With this, 39 and 40 would have waited for
-  run 50625227865, which carries 606.
+  the fix. It waits while that run is younger than `PENDING_MOST_H` (6 h): a run stuck longer is no answer. With
+  this, 39 and 40 would have waited for run 50625227865, which carries 606. (Alarm 56, 2026-12-20 18:35: the hold
+  was first counted from the failure, 9 h at most, and a 12-hour-old failure was raised while its newer run
+  50633698908, which carries 606, had run 4.7 h. The hold now counts from the newer run's start; `pending_run` gives
+  it.)
 - **`out_alarms`**: a branch whose train ended it with `failed`, `conflict`, `records`, `version` or `stopped`, out
   between `ALARM_OUT_H` and three days, and not queued again.
 - **`check`**: at most once in `CHECK_EVERY_S` (10 minutes) on the machine, under a lock that a make never waits on.
