@@ -66,6 +66,10 @@ holds your notes on what the user cares about. Read `taste.md` and the last verd
 6. **Write the why** in one or two sentences the asking session can act on. For an escalation, write what exactly the
    user should look at, the look command in full (`cd <worktree> && make ...`), and the question. This is what the
    user reads in their filtered inbox.
+7. **Signed means land now** (Stage 614). A signed verdict carries no precondition such as "once CI passes" or "after
+   X": `make land` already holds a branch until its own gate passes, and the train's full gate follows. A session that
+   reads a condition in a sign-off waits on it by hand, and the user sees a stage "waiting" with nothing to wait for.
+   If something must happen first, leave the request open, or reject it with what to do, and decide when it has.
 
 ## Learning the user's taste
 

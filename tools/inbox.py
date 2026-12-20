@@ -213,7 +213,8 @@ def wait(n=None, most_h=24.0, poll_s=20.0, cwd=None, out=sys.stdout):
             print(f"inbox: request {n} (Stage {e.get('stage')}) {e['status']} by {who}: {e.get('why', '')}", file=out)
             if e["status"] == "signed":
                 print(f"   commit: Stage {e.get('stage')}: signed off by {who} ({time.strftime('%Y-%m-%d')}; inbox "
-                      f"request {n}), then make land", file=out)
+                      f"request {n}), then make land at once, in the background: it waits for the branch's own gate "
+                      f"itself (Stage 614), so wait for nothing else first", file=out)
             return 0 if e["status"] == "signed" else 1
         if time.time() >= end:
             print(f"inbox: request {n} still {e['status']} after {most_h:g} h", file=out)
@@ -284,6 +285,7 @@ def self_test():
         decide(n, "signed", "the user looked: fine", by="user")
         s = io.StringIO()
         assert wait(cwd=repo, poll_s=0, out=s) == 0 and "signed by the user" in s.getvalue(), s.getvalue()
+        assert "make land at once" in s.getvalue() and "wait for nothing else" in s.getvalue(), s.getvalue()  # (Stage 614)
         g("checkout", "-qb", "stage-8", "main")
         m = ask("Stage 8: a refactor", cwd=repo)
         assert m == n + 1

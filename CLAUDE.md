@@ -89,7 +89,10 @@ should first get your own opinion before it comes to me"). Not only sign-offs: a
 "proceed?", anything AskUserQuestion would ask. `make ask KIND=question SUMMARY='...' QUESTION='the options, your
 recommendation' [LOOK='cd <worktree> && make ...']`, then `make ask-wait ID=n` in the background. Exit 0: the inbox
 answered on the user's behalf; go on. Exit 4: it is the user's; only now ask the user, with the inbox's opinion in the
-question. Never ask the user and the inbox the same question at once.
+question. Never ask the user and the inbox the same question at once. (Stage 614) Once `make ask-wait` says signed, commit
+the sign-off and `make land` at once: the land waits for the branch's gate itself. **Whenever you tell the user you are
+waiting, name on what**: the inbox's request N (open or brought to the user), a run's URL, or the user's answer to a
+question the inbox gave them. Never "waiting" alone.
 
 **No stage is complete without its sign-off: the user's, or the inbox's on the user's behalf (`make ask-wait` says
 which).**
