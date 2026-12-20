@@ -66,7 +66,15 @@ over the share, the rest triiodide.
 
 ## 4. Records
 
-(to come)
+Made on the Mac on the build merged with main (Stage 589), then Stage 610 merged (the shader alone):
+
+| What | Moved |
+|---|---|
+| Every experiment's digest (104), the sessions (demo, pressure), the schema | none: extraction, iodine_clock and every starch and iodine experiment bit for bit as they were (the holders act only where two liquids share a species a fast balance binds in the water) |
+| alum's pace points | re-cut by CPU share (where the pace's parts are cut), its end digest as it was |
+| triiodide | new: its golden record (`bench/verify/triiodide.jsonl`, readings), its time (about 23 min: 768 s on the screen, 594 s reading), its pace, its 20 SM1 rows (`bench/smooth/triiodide.json`) |
+
+No reading moved; `make approvals` holds nothing of this stage's; shares pending: none.
 
 ## Open
 
