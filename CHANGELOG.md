@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 631; the approvals say who moved each record, and what moved first)
+## 0.631.0 (2026-12-20, Stage 631; the approvals say who moved each record, and what moved first)
 
 - `docs/TDD_631_APPROVALS_RANKED.md` (dev cycle; no behaviour, no record changes).
   - **Each list names the stage that moved its record.** For a landed record, it is the merge on main's first-parent
