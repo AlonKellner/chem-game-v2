@@ -231,3 +231,38 @@ TEST_CASE("ui: a spirit burner chosen, its wick is its slider, in mm, its match 
 	CHECK(lamp(ui->lab()).lit);
 	CHECK(lamp(ui->lab()).burning > 1.2);
 }
+
+TEST_CASE("spirit burner: of each fuel, its wick up and lit, it burns steadily frame to frame once it has settled, alone and under a flask: what it burns (its flame's size) never jumps (SM1) (Stage 620)") {
+	for (const std::string fuel : { "", "methanol", "isopropanol" }) {
+		for (const bool flask : { false, true }) {
+			CAPTURE(fuel);
+			CAPTURE(flask);
+			const std::string lamp_json = R"({"id": "lamp", "kind": "spirit_burner", "fuel_g": 30, "at": [10, 12])" + (fuel.empty() ? std::string() : R"(, "fuel": ")" + fuel + R"(")") + "}";
+			const std::string flask_json = R"(, {"id": "flask", "kind": "vessel", "glassware": "conical_flask", "volume_ml": 250, "wall": "glass", "wall_g": 110, "at": [29, 22], "contents": {"water": {"g": 100}}})";
+			const std::string text = R"({"format": "chem-bench/2", "grid": [48, 32], "room": {"celsius": 20, "air_mol": 1000}, "items": [)" + lamp_json + (flask ? flask_json : std::string()) + "]}";
+			auto l = open(text);
+			if (flask) {
+				must(*l, R"({"do": "heat", "burner": "lamp", "vessel": "flask"})");
+			}
+			must(*l, R"({"do": "light", "burner": "lamp"})");
+			must(*l, R"({"do": "valve", "burner": "lamp", "to": 1})");
+			run(*l, 120.0);
+			std::vector<double> b;
+			for (int k = 0; k < 240; ++k) {
+				std::string why;
+				REQUIRE_MESSAGE(l->advance(1, why), why);
+				b.push_back(lamp(*l).burning);
+			}
+			double mean = 0.0, step = 0.0, lo = b.front(), hi = b.front();
+			for (size_t k = 0; k < b.size(); ++k) {
+				mean += b[k] / static_cast<double>(b.size());
+				lo = std::min(lo, b[k]);
+				hi = std::max(hi, b[k]);
+				step = k > 0 ? std::max(step, std::abs(b[k] - b[k - 1])) : step;
+			}
+			MESSAGE((fuel.empty() ? std::string("ethanol") : fuel) << std::string(flask ? " under a flask" : " alone") << ": burning " << mean << " (" << lo << " to " << hi << "), its biggest step a frame " << step / mean << " of it");
+			CHECK(mean > 0.3);
+			CHECK(step <= 0.02 * mean);
+		}
+	}
+}
