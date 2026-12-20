@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-19, Stage 582; molten lead, zinc and aluminium)
+## 0.604.2 (2026-12-19, Stage 582; molten lead, zinc and aluminium)
 
 - `docs/TDD_582_MOLTEN.md` (T-GEN-2 part 2, R-GEN-1; GAME_SPEC §8 "A substance's phases"). Every reading within its
   resolution (the most, `activity_series`'s, 0.014 of one); the digests moved with the table's size.
