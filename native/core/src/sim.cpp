@@ -3086,17 +3086,33 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 						const size_t p = turn == 0 ? stable[i] : (turn <= stable[i] ? turn - 1 : turn);
 						const Reaction &reaction = *group[p];
 						const SpeciesId solid = condensed_of(reaction);
-						const int64_t q = std::min(left, world_.snapshot_cell(e.a).amount[static_cast<size_t>(solid.index)]);
+						// (Stage 584, invariant X2) the last of a liquid that dissolves stays while something is dissolved in it and
+						// no other such liquid holds it, as a cell's own settling leaves it one: a ring's dew boiled off whole left the
+						// iodine dissolved in it dry (the cold finger, the user's look at Stage 584)
+						const CellState &on = world_.snapshot_cell(e.a);
+						int64_t keep = 0;
+						if (const SpeciesDef &def = table.species(solid); def.phase == Phase::Liquid && def.dissolves) {
+							bool solute = false;
+							int64_t others = 0;
+							for (size_t s = on.amount.first(); s < on.amount.size(); s = on.amount.after(s)) {
+								const SpeciesDef &there = table.species(SpeciesId{ static_cast<int32_t>(s) });
+								solute = solute || (there.phase == Phase::Aqueous && on.amount[s] > 0);
+								others += there.phase == Phase::Liquid && there.dissolves && s != static_cast<size_t>(solid.index) ? on.amount[s] : 0;
+							}
+							keep = solute && others == 0 ? 1 : 0;
+						}
+						const int64_t q = std::min(left, on.amount[static_cast<size_t>(solid.index)] - keep);
 						if (q <= 0) {
 							continue;
 						}
 						left -= q;
+						const int64_t had = on.amount[static_cast<size_t>(solid.index)];
 						const SpeciesAmount as_gas[] = { SpeciesAmount{ vapour, Amount{ q } } };
 						Refusal refused = transform(e.a, reaction, q);
 						CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
 						refused = transfer(EdgeId{ static_cast<int32_t>(at) }, e.a, as_gas, enthalpy_carried(table, as_gas, kelvin[i]));
 						CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
-						deposited_.push_back(Deposited{ EdgeId{ static_cast<int32_t>(at) }, vapour, solid, false, n_held / n_gas, n_end / n_gas, pressure, kelvin[i], kelvin[i], q, held_by_liquid });
+						deposited_.push_back(Deposited{ EdgeId{ static_cast<int32_t>(at) }, vapour, solid, false, n_held / n_gas, n_end / n_gas, pressure, kelvin[i], kelvin[i], q, held_by_liquid, had });
 					}
 				}
 			}

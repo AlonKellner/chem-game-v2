@@ -116,21 +116,22 @@ alone compete with the trained ones.
   intensity or concentration". **No public model handles unequal concentrations.** What is defensible: each part's
   perceived intensity a compressive function of its concentration over its detection threshold (its odour activity
   value), the mixture's character its parts' weighted by it, its intensity near its strongest part's (intensity adds
-  to less than the sum), its pleasantness its parts' weighted by intensity (Lapid, Harel & Sobel 2008 *(to
-  confirm)*). This ignores masking and synergy (Thomas-Danguin et al. 2014); it is an assumption, said as one.
+  to less than the sum), its pleasantness its parts' weighted by intensity (Lapid, Harel & Sobel 2008, Chem. Senses
+  33:599: a binary mixture's pleasantness "from the pleasantness of their separated constituents weighted by their
+  respective perceived intensities"; 84 people, five mixtures). This ignores masking and synergy (Thomas-Danguin et al. 2014); it is an assumption, said as one.
 
 ### 2.4 The data
 
 | Rows | What | Terms |
 |---|---|---|
 | GS-LF (OpenPOM's file) | 4,983 molecules, 138 descriptors | Leffingwell CC BY-NC; GoodScents scraped, none stated |
-| Dravnieks 1985 | Some 150 odorants, 146 descriptors by a panel *(count to confirm)* | An ASTM atlas digitised; none stated |
-| Keller & Vosshall 2016 | 480 molecules, 55 people, two concentrations: intensity, pleasantness, familiarity, 19 descriptors | An open-access article's data *(to confirm)* |
-| Nagata 2003 | 223 detection thresholds, inorganic gases among them (hydrogen sulfide 0.00041 ppm; ammonia, sulfur dioxide, chlorine, nitrogen dioxide, ozone *(values to confirm)*) | Japan's Ministry of the Environment, a PDF; facts |
-| Abraham et al. 2012 | 353 thresholds and an equation for them (R² 0.76, SD 0.82 log units) | In pyrfume-data; none stated |
-| Cometto-Muñiz & Abraham | Nasal pungency thresholds, some 44 volatile organics | *(to confirm)* |
-| NIOSH Pocket Guide | Some 600 industrial chemicals' "physical description", an odour's words among them | US government |
-| Snitz 2013, Bushdid 2014, Ravia 2020 | Mixtures' similarity (POMMix's combined file) | Academic; the file MIT |
+| Dravnieks 1985 | 160 samples (144 single compounds, oils and mixtures besides; 138 molecules in pyrfume-data's copy), 146 descriptors by a panel (the counts as Zarzo 2011 gives them, Sensors 11:3667; ASTM's page refuses reading) | An ASTM atlas digitised; none stated |
+| Keller & Vosshall 2016 | 480 molecules (476 distinct structures in pyrfume-data's files), 55 people analysed of 61, two dilutions a hundredfold apart (1/1,000 and 1/100,000 in paraffin oil for most): intensity, pleasantness, familiarity, 19 descriptors | The article CC BY 4.0, its data under the CC0 waiver (read at the article's page, Stage 593) |
+| Nagata 2003 | 223 detection thresholds, inorganic gases among them (read from its Table 2, Stage 593, ppm by volume: hydrogen sulfide 0.00041, ammonia 1.5, sulfur dioxide 0.87, chlorine 0.049, nitrogen dioxide 0.12, ozone 0.0032; no row for hydrogen chloride, bromine, hydrogen cyanide or phosphine). Not read as a file: 193 of its rows arrive through Abraham's | Japan's Ministry of the Environment, a PDF; facts |
+| Abraham et al. 2012 | 353 thresholds as log(1/ODT), ODT in ppm by volume, and an equation for them (R² 0.759, SD 0.818 log units); 193 are Nagata's own, the rest put on his scale. pyrfume-data's copy holds 268 rows (266 molecules) | In pyrfume-data; none stated |
+| Cometto-Muñiz, Cain & Abraham | Nasal pungency thresholds: 44 compounds (Abraham et al. 1998, Arch. Toxicol. 72:227); a pungency threshold "lies above the odor threshold by as little as one or as many as four orders of magnitude" (Exp. Brain Res. 118:180, 1998). Not read as a file yet | Articles; the values facts |
+| PubChem's odour annotations (Stage 593, in place of NIOSH's guide alone) | The Hazardous Substances Data Bank's "Odor" and "Odor Threshold" statements, which cite NIOSH among others: 2,356 compounds' statements, 2,167 molecules with a structure (682 said to have no odour), 452 thresholds in air | US National Library of Medicine; each statement names its own reference |
+| Snitz 2013, Bushdid 2014, Ravia 2020 | Mixtures' similarity (POMMix's combined file). Stage 593 reads Snitz 2013 alone (pyrfume-data): 360 rated pairs of 86 molecules | Academic; the file MIT; Snitz 2013 CC BY |
 
 Most load through `pyrfume-data` (github.com/pyrfume/pyrfume-data), each archive under its source's terms.
 
@@ -172,6 +173,25 @@ So a species' smell row is a model's prediction from its structure, as an estima
   stands above the estimate. A species the student can say nothing of has no odour, with a warning.
 - **Rows beyond fragrance:** the fragrance sets hold few small or inorganic molecules, so NIOSH's odour descriptions
   are turned into labels (each reviewed) and added, and the folds of §7 score inorganics apart.
+
+**As measured (Stage 593, `docs/TDD_593_SMELL_FROM_STRUCTURE.md`; the records `bench/smell/`):**
+
+- The rows beyond fragrance are PubChem's hazard annotations (2,167 molecules, read by tested rules), which hold the
+  databank that cites NIOSH; with them the model has "no odour" and "irritant" as outputs of their own.
+- **The student is a network with trees:** a network for the words and the character, random forests on the same
+  counted features for the targets few rows have (odourless, irritant, pleasantness, threshold). The teacher's lead
+  over a network alone was the model's kind, not its features: forests on the student's own features nearly reach
+  it. A tree is comparisons alone.
+- **How well** (grouped folds, the student): the words' AUROC 0.80, odourless 0.95, pleasantness r 0.61, the
+  threshold within 1.0 log units (the null 1.58; Abraham's own equation 0.82). Small and inorganic molecules read
+  worse (odourless 0.86, threshold 1.3): for the lab's known gases the measured row must stand above the estimate.
+- **The character is S3,** a description's sentence embedding with the words for strength and pleasantness taken
+  out. On Snitz 2013's rated mixtures S1, S2 and S3 do alike and weakly (r 0.32 to 0.40); S3 is kept for what the
+  others cannot do (a word outside the 138, 700 more molecules described, a molecule of one heavy atom, which
+  OpenPOM cannot place). The student reads OpenPOM's embedding from a structure well (cosine 0.76 held out), so S1
+  stays an alternative for T-SMELL-3.
+- **Intensity's growth is fitted** (a Hill exponent of 0.30, Keller's two dilutions); the mixture's other constants
+  stay design values.
 
 **The character's space,** three compared:
 
