@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-20, Stage 625; what a soot film costs a frame, findings)
+
+- `docs/TDD_625_SOOT_FRAME_COST.md` (R-GPU-5). Findings only: nothing in the game changes, to the bit.
+  - **Mixtures seen close slowed with Stage 538's soot.** Its bath's beaker stands over a yellow flame, and the soot on
+    it darkens all through the boil at the tutorial's 10x clock. Each commit's tree timed by its own close census: 6x
+    12.5 ms on Stage 568's, 19.6 on 538's, 18 to 23 since. With the `burner.soot` knob off, same build: the fit 2.6 ms
+    against 6, 6x 12 against 19.
+  - **Why**: a film is drawn anew as a ring's lightness moves by 1/200, some ten times a second there, and every kept beam
+    through its rows is traced again, though a film turns no ray.
+  - **Tried and dropped**: its darkness left out of what traces a ray again (traced pixels then keep the old soot, one or
+    two visibly); a film held to 1/100 (half the gain, pixels past 1 on the eye metric). Open: a beam that records the
+    films it crossed and is re-coloured as they darken.
+
 ## 0.618.7 (2026-12-19, Stage 589; what lies in a vessel takes its walls' heat)
 
 - `docs/TDD_589_WHAT_LIES_IN_A_VESSEL.md` (T-GEN-2 part 2's Open, R-GEN-1; GAME_SPEC §6 "What lies in a vessel").
