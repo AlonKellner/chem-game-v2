@@ -14,6 +14,7 @@
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <memory>
 #include <vector>
@@ -246,4 +247,61 @@ TEST_CASE("shimmer: in the game, a beaker of water over a Bunsen is a source of 
 	CHECK(scene.table[static_cast<size_t>(L::SHIMMER_VEC) * 4] >= 2.0f); // (its flame's, its own)
 	const float *second = &scene.table[static_cast<size_t>(L::SOURCE_BASE + L::SOURCE_VECS) * 4];
 	CHECK(second[L::S_WHERE * 4] == 0.0f); // (a body with no field: a vessel's)
+}
+
+TEST_CASE("shimmer: in the game, a beaker over a Bunsen and its flame rise as one plume of their summed heat from the beaker's top: the flame's gas passes up its sides into it, its own plume to the beaker's top alone (Stages 616, 624)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(pupil::read("data/plays/shimmer_vessel.json"), play, why), why);
+	for (int i = 0; i < 6000 && play.next(*ui) && play.mark() != "8x"; ++i) {
+		ui->frame(1.0 / 120.0);
+	}
+	REQUIRE(play.mark() == "8x");
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "wait", "seconds": 120})", why), why);
+	for (int i = 0; i < 4; ++i) {
+		ui->frame(1.0 / 120.0);
+	}
+	const lab::LabView view = ui->lab().view();
+	const lab::ItemView *beaker = nullptr, *burner = nullptr;
+	for (const lab::ItemView &v : view.items) {
+		beaker = v.id == "beaker" ? &v : beaker;
+		burner = v.kind == "burner" && v.flame_shows() ? &v : burner;
+	}
+	REQUIRE(beaker != nullptr);
+	REQUIRE(burner != nullptr);
+	const double room_k = view.room_celsius + 273.15;
+	REQUIRE(beaker->outside_k > room_k);
+	REQUIRE(burner->plume_w > 0.0);
+	const lab::glass::Vessel *g = lab::glass::find(beaker->glassware, beaker->nominal_ml);
+	REQUIRE(g != nullptr);
+	// the beaker's outside as the screen gives it (ui_compose.cpp), its heat alone and with its flame's
+	const double rise = std::min(0.05, 0.25 * g->height);
+	lab::shimmer::Wall alone{ g->height * 1e-2, g->widest() * 1e-2, g->radius_outside(rise) * 1e-2, g->radius_outside(g->height - rise) * 1e-2, beaker->outside_k, beaker->outside_air_w + beaker->floor_air_w };
+	lab::shimmer::Wall merged = alone;
+	merged.convective_w += burner->plume_w;
+	const std::array<double, 15> mine = lab::shimmer::of_wall(alone, room_k).slots(), ours = lab::shimmer::of_wall(merged, room_k).slots();
+	MESSAGE("its flame's plume " << burner->plume_w << " W, the beaker's outside " << alone.convective_w << " W");
+	namespace L = lab::optics_layout;
+	const lab::OpticsScene scene = ui->optics();
+	REQUIRE(scene.table[static_cast<size_t>(L::SHIMMER_VEC) * 4] >= 2.0f);
+	const float *flame = &scene.table[static_cast<size_t>(L::SOURCE_BASE) * 4];
+	const float *vessel = &scene.table[static_cast<size_t>(L::SOURCE_BASE + L::SOURCE_VECS) * 4];
+	REQUIRE(flame[L::S_WHERE * 4] != 0.0f); // (its field's: the flame's, first)
+	REQUIRE(vessel[L::S_WHERE * 4] == 0.0f); // (a vessel's)
+	// the flame's own: its plume from the beaker's floor to its top alone, eased out there (Stage 624: cut at the floor,
+	// its hot gas ended within a pixel)
+	CHECK(flame[L::S_MORE * 4 + 1] > 0.0f); // (its plume's excess where it begins)
+	CHECK(flame[L::S_MORE * 4 + 3] > 0.0f); // (how far past that it is drawn, half widths)
+	CHECK(flame[L::S_MORE * 4 + 3] * flame[L::S_PLUME * 4 + 1] <= doctest::Approx(g->height * 1e-2).epsilon(1e-5)); // (to the beaker's top)
+	// the beaker's: the plume of their summed heat, hotter and further than its own alone
+	MESSAGE("its plume's excess where it begins: " << vessel[L::S_MORE * 4 + 1] << " (its own alone " << mine[5] << ", summed " << ours[5] << ")");
+	CHECK(vessel[L::S_MORE * 4 + 1] == doctest::Approx(ours[5]).epsilon(1e-5));
+	CHECK(vessel[L::S_PLUME * 4 + 2] == doctest::Approx(ours[2]).epsilon(1e-5));
+	CHECK(ours[5] > 1.5 * mine[5]);
+	CHECK(ours[7] > mine[7]);
+	// its heat, read back from the summed plume at heights over its top: the two sources' together
+	const lab::plume::Plume p{ merged.convective_w, room_k };
+	CHECK(lab::plume::check_heat(p, { ours[2] * merged.half_width_m, 0.2, 0.5 }, 1e-6).empty());
 }

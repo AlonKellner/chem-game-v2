@@ -4954,6 +4954,24 @@ void optics_wall_tiles(OpticsScene &scene, const std::vector<OpticsRoom> &tiles)
 	scene.wall_tiles_revision = next_revision();
 }
 
+// (Stage 622, GAME_SPEC §18 O51) a second colour taken by ratio within `bound` of the exact one on the eye metric, and
+// never more than `most` changes after an exact read
+std::string check_O51(const OpticsRatioHeld &held, double bound, int most) {
+	char line[200];
+	if (held.taken == 0) {
+		return "O51: no second colour was taken by ratio (nothing held)";
+	}
+	if (held.over > 0 || held.worst > bound) {
+		std::snprintf(line, sizeof line, "O51: %lld of %lld second colours by ratio lie over %.2f from the exact one (the worst %.2f)", static_cast<long long>(held.over), static_cast<long long>(held.taken), bound, held.worst);
+		return line;
+	}
+	if (held.most_since > most) {
+		std::snprintf(line, sizeof line, "O51: a second colour went %d changes by ratio after an exact read (at most %d)", held.most_since, most);
+		return line;
+	}
+	return "";
+}
+
 std::string check_O45(const double *colours, const double *points, size_t pixels, double settled) {
 	constexpr double LEAST = -0.05;
 	size_t under = 0, first = 0;

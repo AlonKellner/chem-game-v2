@@ -222,7 +222,10 @@ time to drop out, sourced); beside a plain burner whose flame goes out (T-BURN-5
 **T-BURN-11: a flame against what it meets** (picture; R-BURN-1, R-LIQ-12). A floor's width as a parameter of the
 ladder (a crucible's bottom narrower than the flame: the flame curls up its sides), a warm floor's thinner quench
 layer, a gauze as a mesh that passes some flame, the spirit burner's flame under a floor; a flame's plume and its
-vessel's merged into one (TDD 380).
+vessel's merged into one (TDD 380). *Split (the inbox, on the user's behalf, 2026-12-20, question 18): Stage 616
+(`docs/TDD_616_FLAME_MEETS.md`) the two that need no change to the solver, the spirit burner's floors and the merged
+plume; T-BURN-11b (Stage 616b) the narrow floor, the warm floor and the gauze in one solver change (every rung re-keyed
+once, some 23 h on the runners), asked of the inbox with its measured cost before it starts.*
 
 **T-BURN-12: a flame lights what is around it** (renderer; R-BURN-1; the user's scope, 2026-12-15, §7 decision 5). Two
 parts, each a stage of its own. O4, the GPU's cost and the compile cost are measured first, against the governor.

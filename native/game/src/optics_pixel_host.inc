@@ -164,8 +164,46 @@ static int limit_tag = 0;
 static real limit_share = 1.0; // (Stage 521) how much of the screen has taken the last lift up
 #define OPTICS_LIFT_SHARE limit_share
 #define OPTICS_LIMITS_LIVE 1 // (the meetings and the turnings back read where they are used, not once as the build begins)
+// (Stage 622, docs/TDD_622_SECOND_COLOUR_BY_RATIO.md) the second colour by its first's change at most N - 1 changes after
+// an exact read (LAB_SECOND_RATIO=N, 1 to 32: 1 always read; unasked, the game's 16)
+static const int limit_second_ratio = limit_asked("LAB_SECOND_RATIO", 16, 1, 32);
+#define OPTICS_SECOND_RATIO_ASKED limit_second_ratio
 #endif
 #define OPTICS_THREAD thread_local
+// (Stage 622, GAME_SPEC §18 O51) the second colour by ratio held to the exact one: with `ratio_mode` 1 (OpticsFrames::ratio)
+// the exact colour is read as well where a pixel's takes it by ratio, and each one's distance from it (the eye metric, as
+// the pixel shows them with no bubbles in front) counted: a frame's in `ratio_frame` (taken, read, over 1, the worst in
+// thousandths, the most changes since an exact read), the study's (`chem_tool study pass --limits`, LAB_RATIO_STUDY) in
+// `ratio_bins` by quarters to 16 and by changes since; 2: the same with the ratio a quarter too bright (O51's self-test)
+thread_local int ratio_mode = 0;
+#define OPTICS_RATIO_STUDY ratio_mode
+#define OPTICS_RATIO_SKEW (ratio_mode == 2 ? real(1.25) : real(1.0))
+inline std::atomic<int64_t> ratio_frame[5] = {};
+inline std::atomic<int64_t> ratio_bins[65] = {};
+inline std::atomic<int64_t> ratio_by_since[33] = {};
+inline std::atomic<int64_t> ratio_over_by_since[33] = {};
+inline void atomic_most(std::atomic<int64_t> &at, int64_t v) {
+	int64_t was = at.load(std::memory_order_relaxed);
+	while (v > was && !at.compare_exchange_weak(was, v, std::memory_order_relaxed)) {
+	}
+}
+inline void ratio_seen(double apart, int since) {
+	if (apart < 0.0) {
+		ratio_frame[1].fetch_add(1, std::memory_order_relaxed);
+		return;
+	}
+	ratio_frame[0].fetch_add(1, std::memory_order_relaxed);
+	const int k = std::min(std::max(since, 0), 32);
+	ratio_bins[std::min(64, static_cast<int>(apart * 4.0))].fetch_add(1, std::memory_order_relaxed);
+	ratio_by_since[k].fetch_add(1, std::memory_order_relaxed);
+	if (apart > 1.0) {
+		ratio_frame[2].fetch_add(1, std::memory_order_relaxed);
+		ratio_over_by_since[k].fetch_add(1, std::memory_order_relaxed);
+	}
+	atomic_most(ratio_frame[3], static_cast<int64_t>(apart * 1000.0));
+	atomic_most(ratio_frame[4], k);
+}
+#define OPTICS_RATIO_HOOK(apart, since) ratio_seen(to_double(apart), static_cast<int>(to_double(since)))
 thread_local int lay_mode = 1; // (Stage 553: OpticsFrames::lay)
 #define OPTICS_LAY lay_mode
 thread_local int64_t lays_stood = 0;
@@ -728,6 +766,7 @@ struct Frames final : OpticsFramesCore {
 					told_[i] = told;
 					continue;
 				}
+				ratio_mode = f.ratio; // (Stage 622)
 				const double before = to_double(st.hist.w);
 				const int64_t rays_before = rays_followed, walls_before = walls_found;
 				kept_now = states_[i].kept.data();
@@ -934,6 +973,12 @@ struct Frames final : OpticsFramesCore {
 		}
 		f.read = f.rays = f.most_rays = f.corrections = f.walls = f.lean = 0;
 		f.idled = f.waiting = f.moved_waiting = f.urgent_waiting = f.rested = f.laid = 0;
+		// (Stage 622) the frame's second colours by ratio, where they were held to the exact one
+		f.ratio_taken = ratio_frame[0].exchange(0);
+		f.ratio_read = ratio_frame[1].exchange(0);
+		f.ratio_over = ratio_frame[2].exchange(0);
+		f.ratio_worst = static_cast<double>(ratio_frame[3].exchange(0)) / 1000.0;
+		f.ratio_most_since = static_cast<int>(ratio_frame[4].exchange(0));
 		f.changed = f.moved = f.urgent = 0.0;
 		f.most_waited = 0;
 		for (const int w : waited_) {

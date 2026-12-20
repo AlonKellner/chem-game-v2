@@ -43,7 +43,7 @@ BUILD_CORE := native/build-core
 BUILD_EXT := native/build
 BUILD_ASAN := native/build-asan
 
-.PHONY: approvals ask ask-wait inbox inbox-show inbox-decide inbox-filtered inbox-user inbox-verdicts web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait flame-fields flame-share ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-priority land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check estimates-record smooth-check smooth-record shares-record shares-check shares-pending shares-smoke records schema screenshots
+.PHONY: ci-reads approvals ask ask-wait inbox inbox-show inbox-decide inbox-filtered inbox-user inbox-verdicts web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait flame-fields flame-share ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-priority land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check estimates-record smooth-check smooth-record shares-record shares-check shares-pending shares-smoke records schema screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -410,6 +410,9 @@ gpu-study:
 .PHONY: kpi kpi-trend
 kpi:
 	@python3 -I tools/dev_kpi.py --hours $(or $(HOURS),72) --record
+# (Stage 626) who on this machine asked GitHub how much (MINUTES=, 60): every question through one shared reader
+ci-reads:
+	@python3 -I tools/ci.py reads $(or $(MINUTES),60)
 kpi-trend:
 	@python3 -I tools/dev_kpi.py --trend
 # (Stage 193) the slots are taken by land.py around its local tier alone: the wait for CI's full gate holds none
@@ -504,7 +507,7 @@ estimates-record: chem-tool
 SMELL_CACHE ?= $(HOME)/Library/Caches/chem-game-v2/smell
 SMELL_PY := $(SMELL_CACHE)/venv/bin/python
 SMELL := $(SMELL_PY) -I tools/smell/run.py
-.PHONY: smell-env smell-fetch smell-check smell-e1 smell-remote smell-take smell-openpom smell-page smell-e0 smell-axes smell-cost smell-tables smell-rank smell-rendered smell-report smell-gallery smell-verdict smell-judge
+.PHONY: smell-env smell-fetch smell-check smell-e1 smell-remote smell-take smell-openpom smell-page smell-e0 smell-axes smell-cost smell-tables smell-rank smell-agree smell-rendered smell-report smell-gallery smell-verdict smell-judge
 smell-env:
 	@mkdir -p $(SMELL_CACHE)
 	$(if $(filter 1,$(COMPILE)),uv pip compile -q --python-version 3.12 tools/smell/requirements.in -o tools/smell/requirements.txt)
@@ -531,10 +534,11 @@ smell-page:
 	@$(SMELL) page --out build/smell/looks.html
 # (Stage 598) E0, the go or no-go: does a picture's encoder carry any signal for a smell's words (ENCODERS= some alone;
 # RECORD=1 writes bench/smell/e0.json); smell-axes: each look's parameters measured (LOOKS=V2,V3 some alone; ENCODER=clip_laion
-# the second's; RECORD=1 writes bench/smell/axes.json). Offline: the encoders are read from the cache (make smell-fetch), nothing is fetched
+# the second's; RECORD=1 writes bench/smell/axes.json). Offline: the encoders are read from the cache (make smell-fetch), nothing is fetched.
+# (Stage 607) DEVICE=mps: on the GPU (held), what a larger encoder wants; RECORD=1 keeps the record's other encoders
 smell-e0:
 	@mkdir -p bench/smell
-	HF_HUB_OFFLINE=1 $(SLOT) --slots 4 --kind test --name smell-e0 -- $(SMELL) e0 --jobs 4 $(if $(ENCODERS),--encoders $(ENCODERS)) $(if $(filter 1,$(RECORD)),--record bench/smell/e0.json)
+	HF_HUB_OFFLINE=1 $(if $(filter mps,$(DEVICE)),python3 -I tools/slots.py gpu --class long --name "smell-e0 ($(notdir $(CURDIR)))" --most 2400 --quiet 0 --,$(SLOT) --slots 4 --kind test --name smell-e0 --) $(SMELL) e0 --jobs 4 $(if $(DEVICE),--device $(DEVICE)) $(if $(ENCODERS),--encoders $(ENCODERS)) $(if $(filter 1,$(RECORD)),--record bench/smell/e0.json)
 smell-axes:
 	@mkdir -p bench/smell
 	HF_HUB_OFFLINE=1 $(SLOT) --slots 4 --kind test --name smell-axes$(if $(LOOKS),-$(LOOKS)) -- $(SMELL) axes --jobs 4 $(if $(ENCODER),--encoder $(ENCODER)) $(if $(LOOKS),--looks $(LOOKS)) $(if $(filter 1,$(RECORD)),--record bench/smell/axes$(if $(ENCODER),_$(ENCODER)).json)
@@ -551,11 +555,17 @@ smell-tables:
 # bench/smell/spaces_<SPACE>.json; J=2: on two cores). Reads the tables and prompts of make smell-tables
 smell-rank:
 	@mkdir -p bench/smell
-	HF_HUB_OFFLINE=1 $(SLOT) --slots $(or $(J),4) --kind test --name smell-rank$(if $(LOOKS),-$(LOOKS)) -- $(SMELL) rank --jobs $(or $(J),4) $(if $(LOOKS),--looks $(LOOKS)) $(if $(MAPPINGS),--mappings $(MAPPINGS)) $(if $(SPACE),--space $(SPACE) --common) $(if $(filter 1,$(RECORD)),--record bench/smell/$(if $(SPACE),spaces_$(SPACE),leaderboard).json)
+	HF_HUB_OFFLINE=1 $(SLOT) --slots $(or $(J),4) --kind test --name smell-rank$(if $(LOOKS),-$(LOOKS)) -- $(SMELL) rank --jobs $(or $(J),4) $(if $(ON),--on $(ON)) $(if $(BY),--by $(BY)) $(if $(LOOKS),--looks $(LOOKS)) $(if $(MAPPINGS),--mappings $(MAPPINGS)) $(if $(SPACE),--space $(SPACE) --common) $(if $(filter 1,$(RECORD)),--record bench/smell/$(if $(SPACE),spaces_$(SPACE),leaderboard).json)
+# (Stage 607) ON=, BY=: the encoder the mappings are trained against and the one they are scored by (the ledger's
+# names). smell-agree A= B=: each mapping trained against either, the two pictures of a held-out smell compared, the
+# colour's and the shape's parameters apart (RECORD=1 writes bench/smell/agreement.json)
+smell-agree:
+	@mkdir -p bench/smell
+	HF_HUB_OFFLINE=1 $(SLOT) --slots $(or $(J),4) --kind test --name smell-agree$(if $(LOOKS),-$(LOOKS)) -- $(SMELL) agree --a $(A) --b $(B) --jobs $(or $(J),4) $(if $(LOOKS),--looks $(LOOKS)) $(if $(MAPPINGS),--mappings $(MAPPINGS)) $(if $(filter 1,$(RECORD)),--record bench/smell/agreement.json)
 # the funnel's second step: these combinations' held-out smells truly rendered and scored, on the GPU (held)
 smell-rendered:
 	@mkdir -p bench/smell
-	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-rendered ($(notdir $(CURDIR)))" --most 2400 --quiet 0 -- $(SMELL) rank --rendered $(COMBOS) --device mps --record bench/smell/rendered.json
+	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-rendered ($(notdir $(CURDIR)))" --most 2400 --quiet 0 -- $(SMELL) rank $(if $(ON),--on $(ON)) $(if $(BY),--by $(BY)) --rendered $(COMBOS) --device mps --record bench/smell/rendered.json
 # the leaderboard as a page: build/smell/leaderboard.html
 smell-report:
 	@$(SMELL) report
@@ -606,6 +616,15 @@ ask:
 # ID=n (0: answered, its answer; one the inbox brings to the user is waited for: they answer through it, Stage 617)
 ask-wait:
 	@python3 -I tools/inbox.py wait $(ID) $(if $(MOST_H),--most-h $(MOST_H))
+# (Stage 629, docs/TDD_629_SESSION_STATUS.md) each session's one line (what it does, what it waits on, since when):
+# make status DOING='...' WAITING='...' [WHO=<its name>] in its worktree; make sessions-status every one (ALL=1 older)
+.PHONY: status status-clear sessions-status
+status:
+	@python3 -I tools/status.py set --doing "$(DOING)" --waiting "$(WAITING)" --who "$(WHO)"
+status-clear:
+	@python3 -I tools/status.py clear
+sessions-status:
+	@python3 -I tools/status.py show $(if $(filter 1,$(ALL)),--all)
 inbox:
 	@python3 -I tools/inbox.py list $(if $(ALL),--all)
 inbox-show:
@@ -622,7 +641,7 @@ inbox-verdicts:
 # resolution, each stage gone on: listed for the user (DONE=1,2 or DONE=all: looked at and taken; one not taken is a
 # fix-forward stage)
 approvals:
-	@python3 -I tools/approvals.py $(if $(DONE),done $(DONE),list)
+	@python3 -I tools/approvals.py $(if $(DONE),done $(DONE),$(if $(BISECT),bisect $(BISECT),list $(if $(filter 1,$(FULL)),--full,)))
 # (Stage 416) a behaviour stage's records in one chain: the golden records (APPROVED=1 as verify-record's), pace's
 # parts, the times, the shares named pending (measured after the land) and smoked on the runners (SMOKE=0: not)
 records:

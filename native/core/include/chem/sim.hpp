@@ -78,6 +78,13 @@ inline constexpr double GUIDE_TRACE = 0.01;
 // as the dish cools, gone out by it, a third of itself each step) changes by its share of this part a step; the room's
 // carbon dioxide (four hundred) and what a reaction makes keep their own
 inline constexpr double GUIDE_GAS_TRACE = 1.0e-4;
+// (Stage 620) the part of what its cell held of a rate's own species (its driver's) as a step began that the step's extent
+// took for the rate to have spent it, 1 - e^-2 (two of its e-folds): its driver as the step ends is then what was brought
+// in the step, and the guide reads it no more (Simulation::guide_after). A spirit lamp's vapour, burnt as its wick boils
+// it, all but e^-9 a step of 1/60 s
+inline constexpr double GUIDE_SPENT = 0.8646647167633873;
+// whether a step that began with `began_with` quanta of a rate's own species and took `took` of it spent it (GUIDE_SPENT)
+bool guide_spent(int64_t began_with, double took);
 // (Stage 178) the most of a step's conducted heat a cell's transforms are taken to hide of the next step's
 inline constexpr double MOST_HIDDEN_SHARE = 0.999;
 inline constexpr double GUIDE_FLOOR = 1.0e-6;

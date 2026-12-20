@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.618.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.631.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -130,7 +130,14 @@ solution, then recover pure water and grow copper sulfate crystals.
     read by those drivers, so they keep the fraction or the whole as a vessel's other gases do. A cell where a
     rated reaction was held short of what its rate asked (at its affinity's end, by what the cell held) took an
     equilibrium's extent, no rate's: it keeps the fiftieth of every amount, as before. Copper oxide in stirred
-    acid, its copper ion growing from none, took 70 steps of ten seconds and takes 15, to the same microgram);
+    acid, its copper ion growing from none, took 70 steps of ten seconds and takes 15, to the same microgram)
+    (Stage 620, `docs/TDD_620_SPIRIT_BURNS_STEADY.md`: **a rate that spent its own species is not measured**. One that
+    took in its step 1 - e^-2 or more of what its cell held of its species as the step began (`GUIDE_SPENT`,
+    `chem::guide_spent`) left as its driver what was brought in the step, not what the rate left: a holdup fed and
+    burnt within a step, as a spirit lamp's vapour is (all but e^-9 of it each frame), held as each step ends by that
+    step's length. Followed, it held methanol's and propan-2-ol's lamps in a cycle of steps of 1/240 s and 1/60 s, their
+    flames between 0.6 and 2.9 of what they burnt, frame to frame; what brings it (the wick's boiling, its heat) is
+    measured where it is);
     and the heat a phase change or a reaction hid (Stage 161: each reaction's extent in the
     cell in the step, the rated ones', the settling's and a solve's, times its enthalpy; it was what the heat
     conducted in and the work done would have made of the cell's temperature against what it became, which in a
@@ -1567,8 +1574,21 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   the walls pass stays a function of the state alone: a lab saved and loaded sets what it would have (D2).
 - **A powder bed** (Stage 53): solids lying on a floor take its heat through their bed over half its thickness, at
   Zehner and Schlünder's stagnant conductivity (broken grains, C = 1.40; the porosity a heap's, or its own where some of it
-  grew in its pores, Stage 554), with the liquid over them as its fluid, or the gas. A grain's conductivity is its species'; a bed's grains are those of its
-  solids that have one, and a bed with none conducts as its fluid.
+  grew in its pores, Stage 554), with the liquid over them as its fluid, or the gas. A grain's conductivity is its species'
+  (Stage 589: the metals', magnesium oxide's and graphite's measured, Lienhard's Tables A.1 and A.2); one with none
+  measured, its class's middle, the measured metals' or the rest's (estimated, `Lab::Impl::inside`).
+- **What lies in a vessel** (Stage 589, `docs/TDD_589_WHAT_LIES_IN_A_VESSEL.md`): a bed against a ring of the wall's side
+  takes its heat as on the floor, over half the wall's radius, where no liquid fills it. Its top (a dry bed's bulk, else
+  the liquid's surface) is a disc, and each ring over it radiates to it and it to the ring, grey to grey:
+  A F σ ε_c ε_w (T_w² + T_c²)(T_w + T_c), F the share of the disc's view through the disc at the ring's foot and not
+  the one at its head (coaxial discs), ε_c the contents' emittance by volume over the share of the floor they cover (a
+  film's micron covers), ε_w the wall's. The top radiates out of an open mouth (a bored lid's bore its share of it) to
+  what is over it (the room's air, a chamber's gas) as to a black room at that gas's temperature, along the mouth's
+  edge; none in a lit oven or a vacuum, nor with H1 off (heat lost to the room); with H4 off (the film) the wall is at
+  its contents' temperature, its radiation with it. A species' emittance is the thermal camera's (§12.4): its
+  long-wave emissivity tabled, else its hemispherical emittance from its long-wave n + ik (water's: 0.96, Lienhard's
+  Table 10.1), else a metal's the tabled metals' median, any other's 0.9. So aluminium shot in a porcelain crucible
+  melts over a burner.
 - **L1** (§18) holds a column together.
 - **Its overflow** (Stage 71): a column that holds more than its vessel (another stood in it, its liquids grown)
   spills its excess from its topmost liquid down, past what L1 allows and no sooner.
@@ -4075,6 +4095,14 @@ For each light:
    pixel whose light passes two bubbly bodies is drawn in the mean. A vessel's own bubbles are read where the pixel
    looks into it, whatever ray asks; one seen through another vessel, where the ray meets it. Instruments (the
    spectrometer's sample, the thermal camera, the meter) read the mean scene.
+   **The second colour by ratio** (Stage 622): where a changed pixel's beam was kept (its colour alone changed), its
+   bubbly body is the one its last second colour was of and both its colours are lit, its second colour is not read
+   again: it is the last one times the first colour's change, new over old in each colour. A change counts one, and one
+   more for each hundredth its most changed colour moved by (in its log); once the count since an exact read would reach
+   16 the second colour is read exactly. What a ratio misses is the bubbles' own light, which does not follow the liquid's
+   colour; it grows with how far the colour has gone since the exact read, so the count follows that. Within an eighth
+   of what is visible of the exact colour (O51); seen close, a reaction's slow colour change reads its second colour
+   once in some fifteen changes (docs/TDD_622_SECOND_COLOUR_BY_RATIO.md).
    **A place read once** (Stage 287): of what a band reads of a layer at its point, only the spectra's rows depend
    on the wavelength. Which band of a layered or split vessel's liquid lies at the place (its side, the split's
    profile, the search down its column, a tube's length along its path), its contents' and its wall's temperatures
@@ -5626,8 +5654,9 @@ draws the same flame at the same moment:
   shares of its free box's height. At the wall: no flow through it, no slip along it, no flux of pressure or of its
   scalars; the expansion's sponge at the side, where the gas leaves; a domain `floor_across` bore radii wide. No
   flame lives within half the quenching distance of the wall (`quench_mm`): the mantle's, the soot's and the inner
-  cone's light fade to nothing across it, the hot gas does not. The spirit burner's flame is short of any floor the
-  bench puts over it, so its ladder has none.
+  cone's light fade to nothing across it, the hot gas does not. (Stage 616, `docs/TDD_616_FLAME_MEETS.md`) The spirit
+  burner's ladders, each fuel's, are solved again at the same shares: its wick up, its flame reaches what stands
+  over it.
 - **Read at the gap** (`flame_field::at(kind, param, gap)`): at a share of its free box's height of 1 or more, the
   free field as it is; under it, between the free field and each floor's, bilinear in the parameter and the share;
   under the last floor, the last's. Its box's top is the floor. A smooth change of the gap is a smooth change of the
@@ -5705,6 +5734,13 @@ the frame's time.
   A vessel whose layer and plume bend light by less than 1e-5 rad is none (a beaker a few degrees off the room's).
   Each source is a block of the scene's header (up to eight: flames first), in no body's vectors (a body's tags follow
   them, and a source's heat moves at every step).
+- **One plume over a heated vessel** (Stage 616, `docs/TDD_616_FLAME_MEETS.md`). A flame's gas under a vessel passes up
+  its sides and leaves over its top, where it and the vessel's own warm air rise as one plume: where the vessel is a
+  source and warmer than the room, its plume carries their summed heat from its top as wide as it, and the flame's
+  source keeps its own plume only to the vessel's top, eased out over its last fifth there as any plume's end is (Stage
+  624, `docs/TDD_624_PLUME_TO_THE_TOP.md`: cut at the vessel's floor, the flame's hot gas ended within a pixel and bent
+  the wall seen across that edge by the most the pass allows). Where the vessel is no source, or no warmer than the
+  room, the flame's plume rises on its own from the vessel's floor.
 - **Neither state nor anything an instrument reads**, which is the mean scene's. The flat tier draws none.
 
 ### 12.6 Discharge lamps (Stage 85)
@@ -9505,6 +9541,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O48 | A pixel goes on only where it shows what it would (Stage 553; §12.3 "A level that moves"; `lab::check_O48`). Every pixel that went on as it was, only what lies in its vessels having moved and off the rows its rays pass, shows the estimate it would were it read again; through fizz, the mountain's flask at the boil and the mixtures, opened and played by a person, then seen 2.4 and 6 times closer. **Self-test:** fires on frames that do not ask the rows | 1e-5 of the room's white | 553 |
 | O49 | A slight move of the rays is taken up once by each tile, in its turn (Stage 564; §12.3 "A slight move of the rays"; `lab::check_O49`). Between two scenes in which only liquids' indices moved, each by less than a pixel: a pixel is told of it in the frame its tile's turn comes and in no other; none waits for it again once it has taken it up; and no frame turns more than half as much again as 8,192 pixels and eight tiles. Over 1,500 steps of a brine strengthening, at each. **Self-test:** fires on a move that goes at once, on one every tile takes up in one frame, and on one taken back | exact; 8,192 pixels a frame | 564 |
 | O50 | What moves is shown where it is (Stage 578; §12.3 "What moves is shown where it is"; `lab::check_O50`, `lab/tear.hpp`; R-SMOOTH-1). A play is played as a host plays it and the pass's own frames stepped as the GPU steps them; in each frame within 16 of a body's move, each sampled pixel of the moved bodies' boxes is held to the truth of that frame's scene. One visibly off it (above 8 on the eye metric) that is nearer an earlier scene's truth at its place is torn: a ghost (no moved body covers it now), a hole (one does, and did not then) or a lagging piece (one did and does). Of the pixels the moves changed, no more than 20 % are torn, no more than 8 % ghosts and no more than 8 % holes (counts of 8 sampled pixels or fewer let be: a rim's row); a bottle carried by hand across the bench, before another, set down, seen 2.4 times closer and to a beaker (`data/plays/carried.json`, ctest `carry_record`), each mark also held to its row of `bench/carry/carried.json`; and (Stage 583) a bottle carried in front of two others and past them (`data/plays/carried_over.json`), what a move changed over another body counted apart and its torn share held to its own row (`bench/carry/carried_over.json`), the frames twelve and more after a move counted as the pass at rest. And what jumps: of the places a move changed, those whose shown picture changed in a frame by visibly more than their truth did (a piece that waited and catches up at once), recorded with the rows and ratcheted, not held. The same on the GPU's own frames, by hand as the screenshots are: each frame of the play as the game's pass shows it, read back and held to the truth (`LAB_TEAR`, `make carry-gpu`, `bench/carry/carried_gpu.json`). A body turned in hand is measured and not held. **Self-test:** fires on a picture two moves behind, by each kind; and on the frames with no carry, as they were before the stage (ctest `carry_torn_without`) | 20 % torn, 8 % ghosts, 8 % holes of what a move changed | 578, 583 |
+| O51 | A changed pixel's second colour taken by ratio lies within an eighth of what is visible of the exact one (Stage 622; §12.2 "The second colour by ratio"; `lab::check_O51`, `OpticsFrames::ratio`). With the exact second colour read as well wherever one is taken by ratio, none lies over 1 on the eye metric from it, as the pixel shows them with no bubbles in front (where they lie furthest apart), and none is taken once its changes since an exact read count 16 (a change one, and one more for each hundredth its colour moved by). A boiling beaker of copper sulfate deepening a hundredth a step, seen through its own bending liquid (`test_bubble_texture.cpp`); every mark of a play by `chem_tool study pass --limits` with `LAB_RATIO_STUDY`. **Self-test:** fires on a ratio a quarter too bright, and on a count of 16 | 1 on the eye metric; 16 | 622 |
 | SM1 | Nothing on the bench changes at once (Stage 526; §12.8; `lab::check_SM1`, `lab/smooth.hpp`; R-SMOOTH-1). A play is walked frame by frame; a frame that moves the picture by much (more than 4 samples of a tile of 32 pixels, each by more than 4 on the eye metric and as far outside what the other picture shows about it) is played again from before it in halves, the tiles that moved most first, to a tick of the lab's clock; a frame of a tick that still moves it by much, by the truth's reading, is a change at once, but where it shows a cause `data/smooth.json` declares. Frames like one found, with no act of the hand between, are counted with it (Stage 529). A frame whose halving spends its budget is neither held nor broken, and fails the check as unresolved. **Self-test:** fires on a colour shown at once and on a ramp three frames long at any frame's length; passes a ramp of a millisecond and a vessel swept across the screen; a declared cause is reported as excluded | 4 on the eye metric, 4 samples of a tile | 526 |
 | H1 | What lies in a vessel adds up (Stage 30; `lab/contents.hpp`): the inside under the liquid's surface, less the powder in the part of the pile under it and less the vortex, holds the liquid (Stage 165: with what its surface's edge adds, `surface::band`; Stage 215: upright, the glass under the edge's foot, the column from the foot to the middle and the edge's band); the sediment's flat section and its pile hold the powder's bulk. At any turn, for any vessel | 1e-6 of the vessel | 30 |
 | B1 | A vessel's bubbles lie in its liquid: they end from its floor to its surface, their extinction and holdup are no less than nothing and the holdup under one, and the heat its steam bubbles take is no more than its floor took (Stage 45) | exact | 45 |
@@ -9702,7 +9739,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A thermal camera (Stage 48): one sensor pixel a layout pixel, every frame; no noise of its own, no lens's blur, no frame rate; its search a few times a second; its overlay a 3 × 5 font | A real camera's 160 × 120 or 320 × 240 pixels, its NETD of about 0.05 K and its 9 Hz are a better experience left out (the user's word: "same resolution and frame rate as the rest of the rendered lab") |
 | A vessel's column (Stage 47): layers homogeneous in their chemistry (Stage 444: a profile within one is read by height, never stepped), its volumes the table's at 25 °C; a layer's middle by volume (Stage 51) | A layer's buoyancy reads the solvent's measured expansion, but its volume does not change with it (roadmap area 8c); an overturn mixes the two layers whole (no plume); water does not diffuse back against a solute; a band ignores the narrow lines of its liquid; in a narrowing column a layer's centre of mass is a little under its middle by volume |
 | A vessel side by side (Stage 112): two columns, each at its share of the cross-section at every height | Its partition is no surface (nothing is drawn at it, nothing reflects there; a porous divider is not drawn either: the colours either side of it show where it stands); a gradient across is a profile between the two columns, not cells (an error function of its age: exact for plain diffusion between two uniform liquids; a reaction where two reagents meet across, or a zone turning unstable, is not resolved within it, the user's choice); the exchange by height's speed at a height is its own pressure difference's (no shear between the currents); the sides' levels in a tipped vessel are an upright one's at their shares; a place's side drawn by the vessel's half-width at a share other than a half; a pour's stream lands on the film (no jet into a split vessel); a drain leaves from one side |
-| A vessel's wall in rings (Stage 53): rings of fixed heights; each one's contact by overlap, the wall's slope within a ring aside; a vertical wall's correlation for a flask's sloping sides, inside and out; each ring's outside convects as a part of the whole wall's (its average over the vessel's height, at its own temperature); a floor's base faces free air (the bench or the burner under it not modelled); each radiates to a black room (no ring sees another, nor another vessel); the inside's rings do not radiate to each other; a bed's grains by mineral analogues; a bed with no grain of known conductivity conducts as its fluid | A conical flask's sloping wall convects as a vertical one; the controller's trial fits a flask as an integrator, and its gentle speed overshoots a step by about a tenth; the pass reads a ring's temperature along its axis at the place a ray crosses its silhouette (front and back walls alike) |
+| A vessel's wall in rings (Stage 53): rings of fixed heights; each one's contact by overlap, the wall's slope within a ring aside; a vertical wall's correlation for a flask's sloping sides, inside and out; each ring's outside convects as a part of the whole wall's (its average over the vessel's height, at its own temperature); a floor's base faces free air (the bench or the burner under it not modelled); each radiates to a black room (no ring sees another, nor another vessel); the inside's rings do not radiate to each other; a bed's grains by mineral analogues; (Stage 589) a bed's grain with none measured by its class's middle (the metals' or the rest's); a bed's side conducts as its floor does, over half the wall's radius; what lies in a vessel radiates from its top alone, a flat disc at its top's height, to each ring over it by the view between coaxial discs and out of its mouth to a black room at the air's temperature, grey surfaces each taking its emittance of what the other gives (what each reflects goes nowhere), a powder's top as flat as a pool's (no cavities), a lid's underside reflecting all it gets back | A conical flask's sloping wall convects as a vertical one; the controller's trial fits a flask as an integrator, and its gentle speed overshoots a step by about a tenth; the pass reads a ring's temperature along its axis at the place a ray crosses its silhouette (front and back walls alike) |
 | A pour's stream (Stage 51): a free round jet's entrainment (Ricou and Spalding's, from gas jets far from their nozzle) and a forced fountain's reach, from where it lands; all of its kinetic energy work on the column at Linden's 0.2 | A stream a few centimetres long in a beaker is near its nozzle and confined, ± 30%; the energy that stays in the layer it lands in is counted as if it reached the interfaces below, so a pour mixes at most as much as it could |
 | Stirring a column (Stage 49): the mixing efficiency a constant, Linden's maximum (0.2); the stirring's work spent from the bottom up, at the interfaces alone | A weakly stratified column mixes faster than it would (its efficiency would be lower); the layer the stirrer stirs deepens up the column, the top's mixed last |
 | One temperature per vessel (a vessel of no standard shape; any vessel while it is mixed) | The whole flask reaches the solid's temperature in stage 1; heat losses are overstated |

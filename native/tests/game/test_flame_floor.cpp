@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <string>
 #include <vector>
 
 namespace ff = lab::flame_field;
@@ -40,9 +41,6 @@ TEST_CASE("flame: under a floor, a Bunsen's ladder is solved again at each of it
 			CHECK(std::abs(f.height_m - k.floor_shares[n] * k.rungs[r].height_m) < 1e-12);
 		}
 	}
-	const ff::Kind *spirit = ff::kind("spirit");
-	REQUIRE(spirit != nullptr);
-	CHECK(spirit->floors.empty()); // (its flame short of any floor the bench puts over it: TDD 320 Open)
 }
 
 TEST_CASE("flame: a floor past its free flame changes nothing; under it, its box's top is the floor and the flame spreads along it (Stage 320)") {
@@ -120,6 +118,89 @@ TEST_CASE("flame: a sweep of the gap from past its flame to a fifth of it, and o
 			// grows from 45 to 74 mm, so 3.5 cm crosses two floors there, where soot fades from its most to nothing: a
 			// fortieth of its most a step at that corner, the free sweep's 1.4 % elsewhere)
 			CHECK(biggest <= 0.025 * most);
+		}
+	}
+}
+
+// (Stage 616) a spirit burner's ladders, each of its fuels', solved again under a floor at the Bunsen's shares
+TEST_CASE("flame: under a floor, a spirit burner's ladder is solved again at each of its floors, each fuel's; past its free flame a floor changes nothing, under it its box's top is the floor and the flame spreads along it; a sweep of the gap and of its burning is a smooth change of each channel's light (Stage 616)") {
+	for (const std::string name : { "spirit", "spirit_methanol", "spirit_isopropanol" }) {
+		CAPTURE(name);
+		const ff::Kind *found = ff::kind(name);
+		REQUIRE(found != nullptr);
+		const ff::Kind &k = *found;
+		REQUIRE(k.floor_shares == bunsen().floor_shares);
+		REQUIRE(k.floors.size() == k.floor_shares.size());
+		for (size_t n = 0; n < k.floors.size(); ++n) {
+			REQUIRE(k.floors[n].size() == k.rungs.size());
+			for (size_t r = 0; r < k.rungs.size(); ++r) {
+				const ff::Rung &f = k.floors[n][r];
+				CHECK(f.param == k.rungs[r].param);
+				CHECK(f.floor == k.floor_shares[n]);
+				CHECK(std::abs(f.height_m - k.floor_shares[n] * k.rungs[r].height_m) < 1e-12);
+			}
+		}
+		for (const ff::Rung &r : k.rungs) {
+			CAPTURE(r.param);
+			const ff::Field free = ff::at(k, r.param);
+			for (const double gap : { 0.0, free.height_m, 1.5 * free.height_m }) {
+				const ff::Field same = ff::at(k, r.param, gap);
+				CHECK(same.grid == free.grid);
+				CHECK(same.height_m == free.height_m);
+			}
+			double widest = 0.0;
+			for (const double share : { 0.9, 0.7, 0.5, 0.3, 0.2 }) {
+				const ff::Field f = ff::at(k, r.param, share * free.height_m);
+				CHECK(std::abs(f.height_m - share * free.height_m) < 1e-12);
+				widest = std::max(widest, f.half_width_m);
+			}
+			MESSAGE(name << " " << r.param << ": free " << free.half_width_m * 1e3 << " mm wide, " << free.height_m * 1e3 << " mm tall; under a floor at its widest " << widest * 1e3 << " mm");
+			CHECK(widest >= 1.5 * free.half_width_m); // (what reaches the floor goes out along it)
+		}
+		const double lo = k.rungs.front().param, hi = k.rungs.back().param;
+		const double brightest = [&] {
+			double b = 0.0;
+			for (int c = 0; c < ff::CHANNELS; ++c) {
+				b = std::max(b, light(ff::at(k, 1.0), c));
+			}
+			return b;
+		}();
+		for (int c = 0; c < ff::CHANNELS; ++c) {
+			CAPTURE(c);
+			if (!(light(ff::at(k, 1.0), c) > 1e-6 * brightest)) {
+				continue; // (a channel it has no light in)
+			}
+			for (const double param : { lo, 0.65, 1.0, hi }) {
+				CAPTURE(param);
+				const double high = ff::at(k, param).height_m;
+				double was = -1.0, most = 0.0, biggest = 0.0;
+				for (int i = 0; i <= 400; ++i) {
+					const double l = light(ff::at(k, param, high * (1.2 - 1.0 * i / 400.0)), c);
+					most = std::max(most, l);
+					if (was >= 0.0) {
+						biggest = std::max(biggest, std::abs(l - was));
+					}
+					was = l;
+				}
+				MESSAGE(name << " " << param << " channel " << c << ", the gap: the biggest step " << biggest / std::max(most, 1e-30) << " of its most");
+				CHECK(biggest <= 0.02 * most);
+			}
+			// its burning, under a floor at half and at a third of its free flame at its middle rung
+			const double middle = ff::at(k, 1.0).height_m;
+			for (const double gap : { 0.5 * middle, 0.33 * middle }) {
+				CAPTURE(gap);
+				double was = -1.0, most = 0.0, biggest = 0.0;
+				for (int i = 0; i <= 400; ++i) {
+					const double l = light(ff::at(k, lo + (hi - lo) * i / 400.0, gap), c);
+					most = std::max(most, l);
+					if (was >= 0.0) {
+						biggest = std::max(biggest, std::abs(l - was));
+					}
+					was = l;
+				}
+				MESSAGE(name << " under " << gap << " m, channel " << c << ", its burning: the biggest step " << biggest / std::max(most, 1e-30) << " of its most");
+				CHECK(biggest <= 0.025 * most);
+			}
 		}
 	}
 }

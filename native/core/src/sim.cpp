@@ -5069,6 +5069,10 @@ void Simulation::guide_before() {
 }
 
 // what the step changed, as a share of what a step may (GUIDE_*): the largest, and where
+bool guide_spent(int64_t began_with, double took) {
+	return began_with > 0 && took >= GUIDE_SPENT * static_cast<double>(began_with);
+}
+
 void Simulation::guide_after() {
 	const double KELVIN = guide_limits_.kelvin, HIDDEN = guide_limits_.hidden, SHARE = guide_limits_.share;
 	const auto dissolved_gas = [&](size_t s) { return s < guide_dissolved_gas_.size() && guide_dissolved_gas_[s] != 0; };
@@ -5256,6 +5260,19 @@ void Simulation::guide_after() {
 		by_rate[c] = by_driver ? 1 : 0;
 		read_condensed[c] = (c < guide_conducted_.size() && guide_conducted_[c] != 0) || (rated && !by_driver) || world_.meta(CellId{ static_cast<int32_t>(c) }).sealed;
 	}
+	// (Stage 620) whether reaction r took, in the step, GUIDE_SPENT of what cell c held of its species `in` as the step
+	// began
+	const auto spent = [&](size_t c, size_t r, int32_t in) {
+		const SparseCounts &held = guide_cells_[c].amount;
+		const auto at = static_cast<size_t>(in);
+		const int64_t began_with = at < held.size() ? held[at] : 0;
+		const int64_t extent = flowed_[c] != 0 ? flows_.extent_of(c, r) : 0;
+		double took = 0.0;
+		for (const Term &term : reactions_[r].terms()) {
+			took -= term.species.index == in ? static_cast<double>(term.nu) * static_cast<double>(extent) : 0.0;
+		}
+		return guide_spent(began_with, took);
+	};
 	if (rates) {
 		for (const RateBegan &began : guide_rates_) {
 			const auto c = static_cast<size_t>(began.cell);
@@ -5266,6 +5283,12 @@ void Simulation::guide_after() {
 			const Reaction &reaction = reactions_[r];
 			const int32_t in = reaction.kinetics().in.index;
 			if (!began.closed) {
+				continue;
+			}
+			// (Stage 620) a rate that spent its own species in the step, GUIDE_SPENT of what its cell held of it as the step
+			// began: its driver as the step ends is what was brought in the step (a holdup fed and burnt within it: a
+			// spirit lamp's vapour), whose length it follows, not the rate's; what brings it is measured where it is
+			if (spent(c, r, in)) {
 				continue;
 			}
 			const double nuclei = began.ended_nuclei;
