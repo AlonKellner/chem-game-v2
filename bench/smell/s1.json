@@ -1,0 +1,49 @@
+{
+	"molecules": 6747,
+	"read": 6665,
+	"panel_not_read": [
+		"water",
+		"ammonia",
+		"mercury",
+		"methane",
+		"hydrogen sulfide",
+		"hydrogen chloride",
+		"phosphine"
+	],
+	"labels_auroc_fitted_on": 0.949,
+	"odourless_outside_gs_lf": {
+		"molecules": 1575,
+		"auroc": 0.682
+	},
+	"student_reads_the_embedding": {
+		"cos": 0.761,
+		"top10": 0.991,
+		"folds": [
+			{
+				"cos": 0.7704417109489441,
+				"top10": 0.9932381667918858,
+				"n": 1331
+			},
+			{
+				"cos": 0.7624483108520508,
+				"top10": 0.9864763335837716,
+				"n": 1331
+			},
+			{
+				"cos": 0.7525846362113953,
+				"top10": 0.9917726252804787,
+				"n": 1337
+			},
+			{
+				"cos": 0.7644175291061401,
+				"top10": 0.9887302779864763,
+				"n": 1331
+			},
+			{
+				"cos": 0.7569941282272339,
+				"top10": 0.9940074906367041,
+				"n": 1335
+			}
+		]
+	}
+}

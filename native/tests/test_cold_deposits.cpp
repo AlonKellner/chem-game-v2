@@ -272,6 +272,27 @@ TEST_CASE("WD1: a wall's face moves its gas down the gas's fraction from its sat
 		CHECK_FALSE(check_WD1(table, bad).empty());
 	}
 	{
+		// (Stage 584) one gas moved as two rows, each its own transfer (a gas given back from two of its phases): the
+		// ledger's sum is the rows'; either row changed fires
+		StepTrace two = trace;
+		const auto along = std::find_if(two.ledger.begin(), two.ledger.end(), [&](const LedgerEntry &entry) { return entry.kind == LedgerEntry::Kind::Transfer && entry.edge == two.deposited[0].edge && !entry.delta.empty(); });
+		REQUIRE(along != two.ledger.end());
+		two.ledger.push_back(*along);
+		two.deposited.push_back(two.deposited[0]);
+		CHECK(check_WD1(table, two).empty());
+		two.deposited[1].quanta += 5;
+		CHECK_FALSE(check_WD1(table, two).empty());
+	}
+	{
+		StepTrace bad = trace; // given back more than the wall held (Stage 584)
+		bad.deposited[0].taken = false;
+		bad.deposited[0].wall_kelvin = 345.0; // (under its saturation there, so only what it held is wrong)
+		bad.deposited[0].had = bad.deposited[0].quanta - 1;
+		CHECK_FALSE(check_WD1(table, bad).empty());
+		bad.deposited[0].had = bad.deposited[0].quanta;
+		CHECK(check_WD1(table, bad).size() < check_WD1(table, [&] { StepTrace w = bad; w.deposited[0].had = 0; return w; }()).size());
+	}
+	{
 		StepTrace bad = trace; // the gas left in the wall's cell
 		bad.after.cells[static_cast<size_t>(b.walls[0].index)].amount[static_cast<size_t>(builtin::iodine_vapour.index)] += 1;
 		CHECK_FALSE(check_WD1(table, bad).empty());
@@ -396,4 +417,42 @@ TEST_CASE("deposits: a liquid's steam condenses on a wall, or boils off it, no f
 			}
 		}
 	}
+}
+
+TEST_CASE("X2: a wall's dew boiled off whole keeps the last quantum of its water while something is dissolved in it: the iodine in it is never left dry (Stage 584)") {
+	// a ring's dew holding iodine dissolved, over its crystals, boiling off into a hot dry gas within a step; every invariant
+	// (WD1: its last quantum lets go of what was dissolved in it a quantum a step, given back as it is made)
+	World::Builder b(builtin_species());
+	const CellId gas = b.add_cell("gas"), wall = b.add_cell("wall");
+	b.set_amount(gas, builtin::nitrogen, mol(0.01));
+	b.set_temperature(gas, 650.0);
+	b.set_amount(wall, builtin::glass, mol(2.0)).set_amount(wall, builtin::water, mol(2e-3)).set_amount(wall, builtin::iodine_aq, mol(1e-9));
+	b.set_amount(wall, builtin::iodine, mol(1e-5)).set_particles(wall, builtin::iodine, 1);
+	b.set_temperature(wall, 360.0);
+	const EdgeId face = b.add_edge(wall, gas, PHASES_NONE, 0.0);
+	std::string why;
+	std::optional<World> world = b.build(&why);
+	REQUIRE_MESSAGE(world.has_value(), why);
+	REQUIRE(world->set_deposit(face, 2e-5 / deposit_share(builtin_species(), builtin::steam, 505.0)) == Refusal::None);
+	Simulation sim(std::move(*world), shipped());
+	sim.set_checking(true);
+	sim.set_step_seconds(1.0);
+	int steps = 0;
+	for (; steps < 4000 && sim.world().amount(wall, builtin::water).quanta > 1; ++steps) {
+		const StepTrace trace = sim.step();
+		for (const std::string &v : check_all(builtin_species(), trace)) {
+			FAIL_CHECK(v);
+		}
+	}
+	for (int i = 0; i < 20; ++i) { // (and on, dry)
+		const StepTrace trace = sim.step();
+		for (const std::string &v : check_all(builtin_species(), trace)) {
+			FAIL_CHECK(v);
+		}
+	}
+	MESSAGE("boiled off in " << steps << " s");
+	const World &w = sim.world();
+	MESSAGE("left on the wall: water " << w.amount(wall, builtin::water).quanta << " quanta, iodine dissolved " << w.amount(wall, builtin::iodine_aq).quanta);
+	CHECK(w.amount(wall, builtin::water).mol() < 1e-6); // (it boiled off)
+	CHECK((w.amount(wall, builtin::iodine_aq).quanta == 0 || w.amount(wall, builtin::water).quanta > 0));
 }

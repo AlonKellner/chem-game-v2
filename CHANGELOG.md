@@ -13,6 +13,38 @@
   - **A sealed can of liquid butane could not be made**: a sealed cell's temperature was judged before it was given its
     energy. Now it is judged at the energy it is given.
 
+## 0.601.5 (2026-12-19, Stage 593; a smell from a structure, measured)
+
+- `docs/TDD_593_SMELL_FROM_STRUCTURE.md` (T-SMELL-1; R-SMELL-1 and R-SMELL-2 partly). Research tools only
+  (`tools/smell/`, outside every gate): the game is as it was.
+  - **A compound's smell is predicted from its structure and the prediction is measured.** From what the game can
+    count of a molecule, a model gives the words that describe its smell, whether it smells at all, whether it
+    irritates, how pleasant it is and at what amount it is first smelled. On molecules held out it finds the words
+    with an AUROC of 0.80 and "no odour" with 0.95, pleasantness with r 0.61, and the threshold within a factor of
+    ten (`bench/smell/e1.json`).
+  - **Small and inorganic molecules read worse,** and are scored apart, as is a panel of the game's gases and a
+    laboratory's classic smells that the model never sees (`bench/smell/panel.json`). For the lab's known gases a
+    measured row has to stand above the estimate.
+  - **The rows:** five public sets joined on structure, 6,747 molecules. Each source's terms and each file's hash are
+    in a ledger (`tools/smell/sources.json`); nothing fetched is committed, and what may not ship is marked.
+  - **A mixture's smell** follows the rule of `docs/roadmap/SMELL.md` §3, its invariants tested. How intensity grows
+    with concentration is fitted from people's ratings at two dilutions; the rule's other constants are design
+    values, said as such.
+  - Long runs go to GitHub's runners (`make smell-remote`), which make the same rows and folds as this machine, bit
+    for bit.
+
+## 0.601.4 (2026-12-19, Stage 584; a crystal's sheen)
+
+- `docs/TDD_584_SHEEN.md` (T-LIQ-18, R-LIQ-13; GAME_SPEC §12.3 "A crystal's face is a mirror").
+  - **Iodine's crystals glint.** Each needle of a deposit has a face, turned from the glass it grew on by a tilt of its
+    own, that turns away Fresnel's share of iodine's index (n 2, k 1 to begin: 0.2 met straight on, the user's eye to
+    judge). What it turns away is a ray of its own, walked into the room as the glass's front reflection is: a coat
+    of crystals shows a violet-grey sheen over its near-black, each face by its angle. It turns with its vessel and
+    grows from nothing with its crystal: nothing pops. Lamps and flames light nothing yet, so there are no sparks.
+  - `data/optics/media.json`: a surface may name its faces' index (`faces`, an `nk_table`); iodine's deposit does.
+  - **Fixed: a wall's dew dried up whole left what was dissolved in it dry** (invariant X2, the user's cold finger): the
+    last quantum of its water now stays while something is dissolved in it, as everywhere else in the kernel. Invariant WD1 reads what a wall held of its solid as it gave it back, not as the step began, and a face's rows of one gas summed against its ledger (a gas given back from two of its phases in one step).
+
 ## 0.601.3 (2026-12-19, Stage 585; a nucleation rate's nuclei borne by the trapezoid)
 
 - `docs/TDD_585_NUCLEI_BY_THE_TRAPEZOID.md` (GAME_SPEC §3; R-CORE-1). A step bore its nuclei at its nucleation rate
