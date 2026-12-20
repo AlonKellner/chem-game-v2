@@ -1,6 +1,7 @@
 // A safety burner (GAME_SPEC §13, The safety burner; §7, A flame's limits; Stage 608): a gas burner's flame-failure
 // device. A thermocouple's tip in its flame's foot holds its gas's valve open while it is hot; its button pushes the
 // valve open, and once the tip is hot enough it holds it; its flame out, the tip cools and the valve shuts its gas.
+#include "lab/a11y.hpp"
 #include "lab/flame.hpp"
 #include "lab/flame_data.hpp"
 #include "lab/lab.hpp"
@@ -234,4 +235,75 @@ TEST_CASE("safety: on the screen its button is held while the pointer is down on
 	ui->frame(1.0 / 60.0);
 	CHECK(!burner().button_held);
 	CHECK(burner().gas_shut);
+}
+
+TEST_CASE("safety: from the keyboard a press on its button holds it until the next, the screen reader saying what holds its valve, and that its gas goes unburnt while it is held unlit (Stage 613)") {
+	std::string why;
+	auto ui = lab::Ui::open(bench(), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	float x = 0.0f, y = 0.0f;
+	const auto click = [&](const std::string &what) {
+		REQUIRE_MESSAGE(ui->locate(what, x, y), what);
+		ui->pointer(x, y, false);
+		ui->pointer(x, y, true);
+		ui->pointer(x, y, false);
+		ui->frame(1.0 / 60.0);
+	};
+	const auto burner = [&] { return item(ui->lab(), "burner"); };
+	const auto element = [&] {
+		for (const lab::a11y::Element &e : ui->elements()) {
+			if (e.name == "button:burner") {
+				return e;
+			}
+		}
+		FAIL("no button:burner element");
+		return lab::a11y::Element{};
+	};
+	const auto frames = [&](int n) {
+		for (int k = 0; k < n; ++k) {
+			ui->frame(1.0 / 60.0);
+			ui->draw(); // (as a host: what the screen reader reads is the frame last drawn)
+		}
+	};
+	click("item:burner");
+	click("valve:burner@0.8");
+	CHECK(element().value.find("shut") != std::string::npos);
+	ui->focus("button:burner");
+	ui->take_spoken();
+	ui->key(lab::Ui::KeyEnter); // (pressed: held, and it stays so)
+	frames(180); // (a focused value is said once it has held 1 s, 2 s after what was said last)
+	CHECK(burner().button_held);
+	CHECK(burner().blown_out);
+	const lab::a11y::Element held = element();
+	MESSAGE("held, unlit: " << held.label << " / " << held.value);
+	CHECK(held.value.find("unburnt") != std::string::npos);
+	CHECK((held.state & lab::a11y::On) != 0);
+	const std::string said = ui->take_spoken();
+	MESSAGE("said: " << said);
+	CHECK(said.find("button held") == 0);
+	CHECK(said.find("unburnt") != std::string::npos);
+	REQUIRE(ui->press("light:burner"));
+	frames(30);
+	CHECK(burner().flame_shows());
+	CHECK(element().value.find("flows") != std::string::npos);
+	ui->focus("button:burner");
+	ui->key(lab::Ui::KeyEnter); // (pressed again: let go, its thermocouple not yet holding)
+	frames(2);
+	CHECK(!burner().button_held);
+	CHECK(burner().gas_shut);
+	CHECK(element().value.find("shut") != std::string::npos);
+	// held long enough from the keyboard: its thermocouple holds, and let go it burns on
+	ui->key(lab::Ui::KeyEnter);
+	frames(2);
+	REQUIRE(ui->press("light:burner"));
+	for (int s = 0; s < 30 && !burner().safety_holds; ++s) {
+		frames(60);
+	}
+	CHECK(burner().safety_holds);
+	CHECK(element().value.find("thermocouple holds") != std::string::npos);
+	ui->focus("button:burner");
+	ui->key(lab::Ui::KeyEnter);
+	frames(60);
+	CHECK(!burner().button_held);
+	CHECK(burner().flame_shows());
 }

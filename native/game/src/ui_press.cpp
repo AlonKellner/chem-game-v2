@@ -552,9 +552,14 @@ auto Ui::Impl::press(float x, float y) -> void {
 			return;
 		}
 		if (Rect held; safety_button_rect(i, held) && held.has(x, y)) {
-			// (Stage 608) a safety burner's button: held while the pointer is down on it
-			if (allowed_click("button:" + id(i)) && act({ { "do", "button" }, { "burner", id(i) }, { "held", true } })) {
-				pressing_button = i;
+			// (Stage 608) a safety burner's button: held while the pointer is down on it; (Stage 613) from the keyboard a press
+			// holds it until the next (a latch: a hold no one need keep up, WCAG 2.5.7), and a press on it held lets it go
+			if (allowed_click("button:" + id(i))) {
+				if (view.items[static_cast<size_t>(i)].button_held) {
+					act({ { "do", "button" }, { "burner", id(i) }, { "held", false } });
+				} else if (act({ { "do", "button" }, { "burner", id(i) }, { "held", true } })) {
+					pressing_button = i;
+				}
 			}
 			return;
 		}

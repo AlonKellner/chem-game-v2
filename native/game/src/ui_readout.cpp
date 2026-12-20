@@ -603,6 +603,9 @@ auto Ui::Impl::paint_readout() -> void {
 			if (Rect held; safety_button_rect(showing, held)) { // (Stage 608) its flame-failure valve's button
 				button(held, v.button_held ? "button held" : "hold its button", v.button_held, 15);
 				y += 40;
+				if (v.button_held && v.blown_out) {
+					row("held, unlit: its gas goes unburnt into the room", WARN, 15); // (Stage 613)
+				}
 				row(v.safety_holds ? text_of("its thermocouple %.0f C holds its gas's valve open", v.tip_c) : v.button_held ? text_of("its button holds its valve open; its thermocouple %.0f C", v.tip_c) : text_of("its gas's valve shut: hold its button to light it; its thermocouple %.0f C", v.tip_c),
 					v.gas_shut ? WARN : DIM, 15);
 			}
