@@ -1,0 +1,100 @@
+"""The looks made by a procedure of a few knobs (Stage 619)."""
+
+import numpy as np
+import pytest
+
+torch = pytest.importorskip("torch")
+
+from smell import procedural  # noqa: E402
+
+MIDDLE = np.array([[procedural.MIDDLE[k] for k in procedural.KNOBS["bands"]]], dtype=np.float32)
+
+
+def _with(**knobs):
+    q = MIDDLE.copy()
+    for k, v in knobs.items():
+        q[0, procedural.KNOBS["bands"].index(k)] = v
+    return q
+
+
+def test_the_bands_are_a_mask_every_knob_reaches():
+    q = torch.tensor(np.random.default_rng(0).uniform(0.2, 0.8, (3, 9)).astype(np.float32), requires_grad=True)
+    m = procedural.bands(q, 48)
+    assert m.shape == (3, 48, 48) and float(m.detach().min()) >= 0.0 and float(m.detach().max()) <= 1.0
+    (m * torch.linspace(0, 1, 48)[None, :, None]).sum().backward()
+    assert (q.grad.abs().sum(dim=0) > 0).all()  # no knob without an effect
+
+
+def test_each_knob_does_what_it_is_named_for():
+    bands = lambda **k: procedural.masks("bands", _with(**k), 96)[0]  # noqa: E731
+    assert bands(cover=0.85).mean() > bands(cover=0.5).mean() > bands(cover=0.15).mean()
+    straight = bands(wiggle=0.0)
+    assert np.abs(straight - straight[:1]).max() < 1e-4  # no swing: bands the same all the way down
+    assert np.abs(bands(wiggle=0.6) - bands(wiggle=0.6)[:1]).max() > 0.5
+
+    def crossings(m):  # how many times a row goes from one side to the other
+        return int((np.diff((m > 0.5).astype(int), axis=1) != 0).sum())
+
+    assert crossings(bands(wiggle=0.0, scale=0.9)) > 2 * crossings(bands(wiggle=0.0, scale=0.2))  # finer: more bands
+
+    def swings(m):  # how many times down the picture its columns come again, most strongly
+        f = np.abs(np.fft.rfft(m - m.mean(axis=0), axis=0)).sum(axis=1)
+        return int(f[1:].argmax()) + 1
+
+    assert swings(bands(wiggle=0.4, teeth=0.9)) > 2 * swings(bands(wiggle=0.4, teeth=0.3))  # finer teeth
+    one = bands(scale=0.0, wiggle=0.0)
+    assert crossings(one) <= 2 * one.shape[0]  # the coarsest: one band across, so one region with its edges
+    for knob in ("curl", "rough", "breakup", "point", "direction"):
+        assert np.abs(bands(**{knob: 0.9}) - bands(**{knob: 0.1})).mean() > 0.02, knob
+
+
+def test_a_swing_goes_from_steps_to_a_sine_to_a_triangle_to_thorns():
+    t = torch.linspace(0, 1, 201)
+    step = procedural.swing(t, torch.tensor(0.0))
+    assert float(step[10]) > 0.8 and float(step[90]) > 0.8 and float(step[110]) < -0.8  # flat tops, a sheer side
+    assert torch.allclose(procedural.swing(t, torch.tensor(1 / 3)), torch.sin(2 * np.pi * t), atol=2e-3)
+    tri = procedural.swing(t, torch.tensor(2 / 3))
+    assert abs(float(tri[50]) - 1.0) < 1e-4 and abs(float(tri[25]) - 0.5) < 1e-3  # a straight rise to its peak
+    thorn = procedural.swing(t, torch.tensor(1.0))
+    assert abs(float(thorn[50]) - 1.0) < 1e-4 and abs(float(thorn[25])) < 0.05  # its peak kept, its flanks flat
+    for a, b in ((0.3, 0.36), (0.63, 0.7)):  # no jump where one form hands over to the next
+        assert float((procedural.swing(t, torch.tensor(a)) - procedural.swing(t, torch.tensor(b))).abs().max()) < 0.25
+
+
+def test_a_fit_finds_knobs_whose_picture_a_made_up_eye_takes_for_the_target():
+    def eye(pictures):  # how striped a picture is each way, and how much of it is light
+        x = pictures.astype(np.float64).mean(axis=-1) / 255.0
+        v = np.stack([np.abs(np.diff(x, axis=2)).mean(axis=(1, 2)), np.abs(np.diff(x, axis=1)).mean(axis=(1, 2)), x.mean(axis=(1, 2)) * 0.2, np.full(len(x), 0.02)], axis=1)
+        return v / np.linalg.norm(v, axis=1, keepdims=True)
+
+    want = np.array([[0.7, 0.5, 0.0, 0.0, 0.0, 0.2, 0.0, 0.0, 0.5], [0.4, 0.5, 0.5, 0.0, 0.0, 0.2, 0.0, 0.0, 0.5]], dtype=np.float32)
+    targets = procedural.masks("bands", want)
+    got = procedural.fit(targets, "bands", None, eye, n=256, seed=1)
+    assert got["q"].shape == (2, 9) and (got["q"] >= 0).all() and (got["q"] <= 1).all()
+    assert (got["near"] > 0.93).all()
+    fitted = procedural.masks("bands", got["q"])
+    across = lambda m: np.abs(np.diff(m, axis=1)).mean() - np.abs(np.diff(m, axis=0)).mean()  # noqa: E731
+    assert across(fitted[0]) > 0 > across(fitted[1])  # upright bands for the first, lying ones for the second
+
+
+def test_knobs_found_for_words_say_them_to_a_made_up_critic():
+    from smell import dream
+
+    class _MeanColour:  # a made-up critic: a picture's vector is its mean colour away from grey, beside a constant
+        class enc:
+            device = "cpu"
+
+        def __call__(self, img):
+            v = img.mean(dim=(2, 3)) - 0.5
+            return torch.nn.functional.normalize(torch.cat([v, 0.5 * torch.ones(len(v), 1)], dim=1), dim=-1)
+
+    t_ = torch.tensor([[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0]])
+    old, procedural.SIZE = procedural.SIZE, 32
+    try:
+        got = procedural.speak([_MeanColour()], [t_], [0, 1, 2], table=16, steps=40, n_views=2, pictures=8)
+    finally:
+        procedural.SIZE = old
+    assert got["q"].shape == (3, 9) and got["pictures"].shape == (3, 32, 32, 3) and got["mask"].shape == (3, 32, 32)
+    mean = got["pictures"].reshape(3, -1, 3).mean(axis=1)
+    assert (mean.argmax(axis=1) == np.arange(3)).all()  # each smell's picture mostly its own colour
+    assert dream.edge_of(torch.tensor(got["mask"])).shape == (3,)

@@ -1977,6 +1977,2861 @@
 				"pictures": 14,
 				"lettered": {}
 			}
+		},
+		"experience_free_edge0.01": {
+			"study": "experience",
+			"trained_on": [
+				"siglip2",
+				"clip_laion"
+			],
+			"prompts": 28,
+			"steps": 160,
+			"asked": {
+				"ammonia": "sharp, cloying, pungent, suffocating, irritating",
+				"acetic acid": "pungent, sharp, sour",
+				"butyric acid": "buttery, cheesy, dairy, fruity, sharp, sour, rancid, penetrating",
+				"isoamyl acetate": "fruity, ripe, solvent, sweet, fragrant",
+				"methanethiol": "alliaceous, creamy, oily, savory, sulfurous, vegetable, rotten, pungent",
+				"chlorine": "suffocating, pungent, irritating, choking",
+				"ethanol": "alcoholic, ethereal, medicinal, sweet, fragrant, winey",
+				"limonene": "aromatic, citrus, fresh, herbal, phenolic, sweet, terpenic, woody",
+				"vanillin": "creamy, sweet, aromatic",
+				"menthol": "bitter, camphoreous, cooling, earthy, herbal, musty, sweet, woody",
+				"eugenol": "dry, phenolic, pungent, savory, smoky, spicy, sweet, woody, warm, floral",
+				"indole": "animal, cheesy, floral, musty, pungent, light",
+				"diacetyl": "buttery, caramellic, creamy, pungent, sweet",
+				"hexanal": "aldehydic, clean, fatty, fresh, fruity, grassy, green, leafy, sweaty, vegetable, woody, sharp",
+				"ethyl acetate": "ethereal, fruity, green, rummy, sharp, sweet, weedy, winey, fragrant",
+				"methyl salicylate": "aromatic, camphoreous, phenolic, sweet, warm",
+				"benzaldehyde": "bitter, fruity, nutty, oily, powdery, sharp, sweet",
+				"trimethylamine": "fishy, fruity, oily, pungent, sweaty, ammoniacal",
+				"pyridine": "burnt, fishy, sour, sharp, nauseating, sickening",
+				"sulfur dioxide": "suffocating, irritating, pungent",
+				"naphthalene": "camphoreous, dry, pungent, aromatic",
+				"linalool": "citrus, floral, fresh, green, natural, sweet, woody, camphoreous, terpenic, spicy",
+				"geraniol": "citrus, floral, fresh, fruity, natural, sweet, waxy",
+				"cinnamaldehyde": "aldehydic, aromatic, balsamic, powdery, spicy, sweet, warm, pungent",
+				"guaiacol": "meaty, medicinal, phenolic, savory, smoky, spicy, sweet, woody, aromatic",
+				"camphor": "camphoreous, cooling, fresh, green, herbal, medicinal, phenolic, woody, fragrant, penetrating, aromatic",
+				"skatole": "animal, floral, fruity, fecal, sweet, warm",
+				"gamma-decalactone": "buttery, caramellic, creamy, fatty, fresh, fruity, oily, sweet, waxy"
+			},
+			"modes": {
+				"mask": {
+					"drawn": 14,
+					"pictures": {
+						"ammonia": {
+							"lightness": 0.6434,
+							"contrast": 0.1159,
+							"chroma": 0.1007,
+							"hue_x": -0.0592,
+							"hue_y": -0.0509,
+							"colours": 2.5259,
+							"second_colour": 0.27,
+							"detail": 2.123,
+							"sharpness": 0.5307,
+							"one_way": 0.066,
+							"mirror": 0.5239,
+							"repeat": 0.4054
+						},
+						"acetic acid": {
+							"lightness": 0.6275,
+							"contrast": 0.0543,
+							"chroma": 0.1088,
+							"hue_x": 0.0297,
+							"hue_y": -0.0402,
+							"colours": 2.335,
+							"second_colour": 0.2057,
+							"detail": 2.2101,
+							"sharpness": 0.5026,
+							"one_way": 0.0283,
+							"mirror": 0.2256,
+							"repeat": 0.262
+						},
+						"butyric acid": {
+							"lightness": 0.6216,
+							"contrast": 0.1207,
+							"chroma": 0.0988,
+							"hue_x": -0.0615,
+							"hue_y": 0.0094,
+							"colours": 2.5119,
+							"second_colour": 0.2984,
+							"detail": 2.0131,
+							"sharpness": 0.5919,
+							"one_way": 0.0445,
+							"mirror": 0.1858,
+							"repeat": 0.2149
+						},
+						"isoamyl acetate": {
+							"lightness": 0.6661,
+							"contrast": 0.0947,
+							"chroma": 0.1514,
+							"hue_x": -0.1299,
+							"hue_y": 0.0434,
+							"colours": 2.5942,
+							"second_colour": 0.2265,
+							"detail": 1.8463,
+							"sharpness": 0.5867,
+							"one_way": 0.054,
+							"mirror": 0.0706,
+							"repeat": 0.3614
+						},
+						"methanethiol": {
+							"lightness": 0.6642,
+							"contrast": 0.1619,
+							"chroma": 0.0778,
+							"hue_x": -0.0678,
+							"hue_y": -0.0161,
+							"colours": 3.5219,
+							"second_colour": 0.3337,
+							"detail": 2.3335,
+							"sharpness": 0.4423,
+							"one_way": 0.0611,
+							"mirror": 0.3628,
+							"repeat": 0.2989
+						},
+						"chlorine": {
+							"lightness": 0.5878,
+							"contrast": 0.0717,
+							"chroma": 0.1072,
+							"hue_x": 0.0228,
+							"hue_y": -0.0783,
+							"colours": 2.5381,
+							"second_colour": 0.1839,
+							"detail": 2.2405,
+							"sharpness": 0.4425,
+							"one_way": 0.0753,
+							"mirror": -0.1307,
+							"repeat": 0.2467
+						},
+						"ethanol": {
+							"lightness": 0.6021,
+							"contrast": 0.119,
+							"chroma": 0.0708,
+							"hue_x": 0.0239,
+							"hue_y": -0.0411,
+							"colours": 2.7039,
+							"second_colour": 0.2593,
+							"detail": 2.4154,
+							"sharpness": 0.4422,
+							"one_way": 0.0418,
+							"mirror": 0.3332,
+							"repeat": 0.275
+						},
+						"limonene": {
+							"lightness": 0.657,
+							"contrast": 0.1169,
+							"chroma": 0.0991,
+							"hue_x": -0.0489,
+							"hue_y": 0.0415,
+							"colours": 2.3179,
+							"second_colour": 0.2687,
+							"detail": 1.8578,
+							"sharpness": 0.5489,
+							"one_way": 0.0236,
+							"mirror": 0.2364,
+							"repeat": 0.3679
+						},
+						"vanillin": {
+							"lightness": 0.7536,
+							"contrast": 0.1325,
+							"chroma": 0.0709,
+							"hue_x": 0.0422,
+							"hue_y": -0.0179,
+							"colours": 2.5715,
+							"second_colour": 0.3139,
+							"detail": 1.8294,
+							"sharpness": 0.56,
+							"one_way": 0.021,
+							"mirror": 0.1567,
+							"repeat": 0.3084
+						},
+						"menthol": {
+							"lightness": 0.5079,
+							"contrast": 0.1412,
+							"chroma": 0.0511,
+							"hue_x": 0.0116,
+							"hue_y": 0.0429,
+							"colours": 2.7133,
+							"second_colour": 0.2763,
+							"detail": 2.2726,
+							"sharpness": 0.4865,
+							"one_way": 0.0633,
+							"mirror": 0.0108,
+							"repeat": 0.2054
+						},
+						"eugenol": {
+							"lightness": 0.5879,
+							"contrast": 0.1004,
+							"chroma": 0.0671,
+							"hue_x": 0.0548,
+							"hue_y": 0.0241,
+							"colours": 2.5852,
+							"second_colour": 0.1978,
+							"detail": 3.0995,
+							"sharpness": 0.3626,
+							"one_way": 0.0342,
+							"mirror": 0.1474,
+							"repeat": 0.114
+						},
+						"indole": {
+							"lightness": 0.569,
+							"contrast": 0.0772,
+							"chroma": 0.0664,
+							"hue_x": -0.0155,
+							"hue_y": -0.0323,
+							"colours": 1.9171,
+							"second_colour": 0.1694,
+							"detail": 2.2345,
+							"sharpness": 0.4958,
+							"one_way": 0.0422,
+							"mirror": 0.2371,
+							"repeat": 0.2834
+						},
+						"diacetyl": {
+							"lightness": 0.7146,
+							"contrast": 0.071,
+							"chroma": 0.0922,
+							"hue_x": 0.0341,
+							"hue_y": 0.0565,
+							"colours": 2.351,
+							"second_colour": 0.194,
+							"detail": 1.7234,
+							"sharpness": 0.5957,
+							"one_way": 0.0408,
+							"mirror": 0.2582,
+							"repeat": 0.3553
+						},
+						"hexanal": {
+							"lightness": 0.6852,
+							"contrast": 0.0911,
+							"chroma": 0.1122,
+							"hue_x": -0.0997,
+							"hue_y": 0.0402,
+							"colours": 2.3507,
+							"second_colour": 0.1941,
+							"detail": 2.4287,
+							"sharpness": 0.3951,
+							"one_way": 0.0745,
+							"mirror": 0.1673,
+							"repeat": 0.2725
+						}
+					},
+					"drawn_twice": 0,
+					"mask": {
+						"cover": {
+							"mean": 0.4918,
+							"spread": 0.1187,
+							"least": 0.3066,
+							"most": 0.706
+						},
+						"crisp": {
+							"mean": 0.8928,
+							"spread": 0.032,
+							"least": 0.83,
+							"most": 0.9296
+						},
+						"edge": {
+							"mean": 32.4411,
+							"spread": 5.4249,
+							"least": 24.8296,
+							"most": 44.3528
+						},
+						"fg_lightness": {
+							"mean": 0.6611,
+							"spread": 0.1474,
+							"least": 0.3682,
+							"most": 0.8494
+						},
+						"fg_a": {
+							"mean": 0.0126,
+							"spread": 0.0766,
+							"least": -0.1223,
+							"most": 0.1185
+						},
+						"fg_b": {
+							"mean": -0.007,
+							"spread": 0.0571,
+							"least": -0.09,
+							"most": 0.1287
+						},
+						"bg_lightness": {
+							"mean": 0.6137,
+							"spread": 0.1158,
+							"least": 0.4681,
+							"most": 0.8121
+						},
+						"bg_a": {
+							"mean": -0.0452,
+							"spread": 0.0561,
+							"least": -0.1349,
+							"most": 0.0384
+						},
+						"bg_b": {
+							"mean": 0.0014,
+							"spread": 0.0764,
+							"least": -0.1267,
+							"most": 0.1315
+						},
+						"detail": {
+							"mean": 2.0965,
+							"spread": 0.3612,
+							"least": 1.5701,
+							"most": 3.0256
+						},
+						"sharpness": {
+							"mean": 0.4691,
+							"spread": 0.0631,
+							"least": 0.3546,
+							"most": 0.5447
+						},
+						"one_way": {
+							"mean": 0.0466,
+							"spread": 0.0184,
+							"least": 0.0152,
+							"most": 0.0773
+						},
+						"mirror": {
+							"mean": 0.201,
+							"spread": 0.1605,
+							"least": -0.1499,
+							"most": 0.5499
+						},
+						"repeat": {
+							"mean": 0.2952,
+							"spread": 0.0795,
+							"least": 0.1063,
+							"most": 0.4325
+						}
+					},
+					"masks": {
+						"ammonia": {
+							"cover": 0.3066,
+							"crisp": 0.9169,
+							"edge": 30.7551,
+							"bg_lightness": 0.7277,
+							"bg_a": -0.1009,
+							"bg_b": -0.0334,
+							"fg_lightness": 0.4557,
+							"fg_a": 0.0401,
+							"fg_b": -0.09,
+							"detail": 1.9794,
+							"sharpness": 0.4845,
+							"one_way": 0.0689,
+							"mirror": 0.5499,
+							"repeat": 0.4325
+						},
+						"acetic acid": {
+							"cover": 0.5873,
+							"crisp": 0.9228,
+							"edge": 32.3779,
+							"bg_lightness": 0.5634,
+							"bg_a": -0.0911,
+							"bg_b": -0.0228,
+							"fg_lightness": 0.6789,
+							"fg_a": 0.1185,
+							"fg_b": -0.049,
+							"detail": 1.9901,
+							"sharpness": 0.495,
+							"one_way": 0.0264,
+							"mirror": 0.2365,
+							"repeat": 0.2979
+						},
+						"butyric acid": {
+							"cover": 0.3292,
+							"crisp": 0.9104,
+							"edge": 25.708,
+							"bg_lightness": 0.5316,
+							"bg_a": -0.0698,
+							"bg_b": -0.0514,
+							"fg_lightness": 0.8103,
+							"fg_a": -0.0395,
+							"fg_b": 0.1287,
+							"detail": 1.8837,
+							"sharpness": 0.5354,
+							"one_way": 0.0464,
+							"mirror": 0.1914,
+							"repeat": 0.2292
+						},
+						"isoamyl acetate": {
+							"cover": 0.4234,
+							"crisp": 0.9239,
+							"edge": 27.2937,
+							"bg_lightness": 0.58,
+							"bg_a": -0.1349,
+							"bg_b": 0.1036,
+							"fg_lightness": 0.7845,
+							"fg_a": -0.1223,
+							"fg_b": -0.041,
+							"detail": 1.733,
+							"sharpness": 0.5409,
+							"one_way": 0.054,
+							"mirror": 0.0748,
+							"repeat": 0.3689
+						},
+						"methanethiol": {
+							"cover": 0.4795,
+							"crisp": 0.8796,
+							"edge": 36.7521,
+							"bg_lightness": 0.4919,
+							"bg_a": -0.0435,
+							"bg_b": -0.0478,
+							"fg_lightness": 0.8494,
+							"fg_a": -0.094,
+							"fg_b": 0.0173,
+							"detail": 2.2815,
+							"sharpness": 0.4176,
+							"one_way": 0.0605,
+							"mirror": 0.3617,
+							"repeat": 0.3037
+						},
+						"chlorine": {
+							"cover": 0.5085,
+							"crisp": 0.837,
+							"edge": 34.6633,
+							"bg_lightness": 0.5083,
+							"bg_a": -0.0559,
+							"bg_b": -0.0789,
+							"fg_lightness": 0.6721,
+							"fg_a": 0.1053,
+							"fg_b": -0.0736,
+							"detail": 2.2133,
+							"sharpness": 0.4199,
+							"one_way": 0.0671,
+							"mirror": -0.1499,
+							"repeat": 0.2617
+						},
+						"ethanol": {
+							"cover": 0.6648,
+							"crisp": 0.8915,
+							"edge": 39.3855,
+							"bg_lightness": 0.7874,
+							"bg_a": -0.0568,
+							"bg_b": -0.0216,
+							"fg_lightness": 0.5094,
+							"fg_a": 0.0658,
+							"fg_b": -0.0504,
+							"detail": 2.3674,
+							"sharpness": 0.4339,
+							"one_way": 0.0434,
+							"mirror": 0.3383,
+							"repeat": 0.2766
+						},
+						"limonene": {
+							"cover": 0.6064,
+							"crisp": 0.9296,
+							"edge": 29.6382,
+							"bg_lightness": 0.8121,
+							"bg_a": 0.0025,
+							"bg_b": 0.1315,
+							"fg_lightness": 0.5587,
+							"fg_a": -0.0801,
+							"fg_b": -0.0178,
+							"detail": 1.7703,
+							"sharpness": 0.5236,
+							"one_way": 0.0206,
+							"mirror": 0.2522,
+							"repeat": 0.3737
+						},
+						"vanillin": {
+							"cover": 0.706,
+							"crisp": 0.9041,
+							"edge": 26.4754,
+							"bg_lightness": 0.5286,
+							"bg_a": 0.0342,
+							"bg_b": -0.1267,
+							"fg_lightness": 0.8475,
+							"fg_a": 0.0445,
+							"fg_b": 0.0265,
+							"detail": 1.7333,
+							"sharpness": 0.5447,
+							"one_way": 0.0152,
+							"mirror": 0.1522,
+							"repeat": 0.3243
+						},
+						"menthol": {
+							"cover": 0.548,
+							"crisp": 0.9003,
+							"edge": 32.7047,
+							"bg_lightness": 0.676,
+							"bg_a": 0.0384,
+							"bg_b": 0.0285,
+							"fg_lightness": 0.3682,
+							"fg_a": -0.011,
+							"fg_b": 0.0548,
+							"detail": 2.1822,
+							"sharpness": 0.4606,
+							"one_way": 0.0598,
+							"mirror": -0.0037,
+							"repeat": 0.2116
+						},
+						"eugenol": {
+							"cover": 0.5259,
+							"crisp": 0.8462,
+							"edge": 44.3528,
+							"bg_lightness": 0.4681,
+							"bg_a": 0.0002,
+							"bg_b": -0.016,
+							"fg_lightness": 0.6972,
+							"fg_a": 0.1032,
+							"fg_b": 0.0601,
+							"detail": 3.0256,
+							"sharpness": 0.3546,
+							"one_way": 0.0301,
+							"mirror": 0.1551,
+							"repeat": 0.1063
+						},
+						"indole": {
+							"cover": 0.3838,
+							"crisp": 0.8879,
+							"edge": 32.0937,
+							"bg_lightness": 0.5038,
+							"bg_a": -0.0616,
+							"bg_b": -0.0454,
+							"fg_lightness": 0.6793,
+							"fg_a": 0.0626,
+							"fg_b": -0.0089,
+							"detail": 2.1989,
+							"sharpness": 0.4488,
+							"one_way": 0.0457,
+							"mirror": 0.2284,
+							"repeat": 0.2873
+						},
+						"diacetyl": {
+							"cover": 0.4488,
+							"crisp": 0.9185,
+							"edge": 24.8296,
+							"bg_lightness": 0.6467,
+							"bg_a": 0.0307,
+							"bg_b": 0.1259,
+							"fg_lightness": 0.7997,
+							"fg_a": 0.04,
+							"fg_b": -0.0337,
+							"detail": 1.5701,
+							"sharpness": 0.5438,
+							"one_way": 0.0375,
+							"mirror": 0.2566,
+							"repeat": 0.3857
+						},
+						"hexanal": {
+							"cover": 0.3669,
+							"crisp": 0.83,
+							"edge": 37.1452,
+							"bg_lightness": 0.7662,
+							"bg_a": -0.1242,
+							"bg_b": 0.0737,
+							"fg_lightness": 0.5445,
+							"fg_a": -0.0568,
+							"fg_b": -0.0204,
+							"detail": 2.4219,
+							"sharpness": 0.3635,
+							"one_way": 0.0773,
+							"mirror": 0.1707,
+							"repeat": 0.2741
+						}
+					},
+					"attributes": {
+						"lightness": {
+							"mean": 0.6348,
+							"spread": 0.0607,
+							"least": 0.5079,
+							"most": 0.7536
+						},
+						"contrast": {
+							"mean": 0.1049,
+							"spread": 0.0292,
+							"least": 0.0543,
+							"most": 0.1619
+						},
+						"chroma": {
+							"mean": 0.091,
+							"spread": 0.0249,
+							"least": 0.0511,
+							"most": 0.1514
+						},
+						"hue_x": {
+							"mean": -0.0188,
+							"spread": 0.0563,
+							"least": -0.1299,
+							"most": 0.0548
+						},
+						"hue_y": {
+							"mean": -0.0013,
+							"spread": 0.0419,
+							"least": -0.0783,
+							"most": 0.0565
+						},
+						"colours": {
+							"mean": 2.5384,
+							"spread": 0.3358,
+							"least": 1.9171,
+							"most": 3.5219
+						},
+						"second_colour": {
+							"mean": 0.2423,
+							"spread": 0.0511,
+							"least": 0.1694,
+							"most": 0.3337
+						},
+						"detail": {
+							"mean": 2.1877,
+							"spread": 0.3359,
+							"least": 1.7234,
+							"most": 3.0995
+						},
+						"sharpness": {
+							"mean": 0.4988,
+							"spread": 0.0718,
+							"least": 0.3626,
+							"most": 0.5957
+						},
+						"one_way": {
+							"mean": 0.0479,
+							"spread": 0.0174,
+							"least": 0.021,
+							"most": 0.0753
+						},
+						"mirror": {
+							"mean": 0.1989,
+							"spread": 0.152,
+							"least": -0.1307,
+							"most": 0.5239
+						},
+						"repeat": {
+							"mean": 0.2837,
+							"spread": 0.0735,
+							"least": 0.114,
+							"most": 0.4054
+						}
+					}
+				}
+			},
+			"against_depiction": true,
+			"cut": 0,
+			"edge_cost": 0.01,
+			"numbers_a_mask": 50176,
+			"headroom": {
+				"scored_by": "clip_h14",
+				"prompts": 14,
+				"drawn": {
+					"mask": 0.9947
+				},
+				"looks": {
+					"V0": 0.7354,
+					"V1": 0.7804,
+					"V2": 0.6825,
+					"V3": 0.7302,
+					"V4": 0.7302,
+					"V5": 0.6534,
+					"V6": 0.7857,
+					"V7": 0.7937
+				}
+			},
+			"apart": {
+				"scored_by": "clip_h14",
+				"both": 0.9947,
+				"abstract": 0.5672,
+				"shape_alone": 0.9762,
+				"colour_alone": 0.6958,
+				"pictures": 14,
+				"lettered": {}
+			}
+		},
+		"qualities_cut4": {
+			"study": "qualities",
+			"trained_on": [
+				"siglip2",
+				"clip_laion"
+			],
+			"prompts": 28,
+			"steps": 160,
+			"asked": {
+				"ammonia": "sharp, cloying, pungent, suffocating, irritating",
+				"acetic acid": "pungent, sharp, sour",
+				"butyric acid": "sharp, sour, rancid, penetrating",
+				"isoamyl acetate": "ripe, sweet, fragrant",
+				"methanethiol": "creamy, oily, savory, rotten, pungent",
+				"chlorine": "suffocating, pungent, irritating, choking",
+				"ethanol": "ethereal, sweet, fragrant",
+				"limonene": "aromatic, fresh, sweet",
+				"vanillin": "creamy, sweet, aromatic",
+				"menthol": "bitter, cooling, musty, sweet",
+				"eugenol": "dry, pungent, savory, smoky, sweet, warm",
+				"indole": "musty, pungent, light",
+				"diacetyl": "creamy, pungent, sweet",
+				"hexanal": "clean, fatty, fresh, sharp",
+				"ethyl acetate": "ethereal, sharp, sweet, fragrant",
+				"methyl salicylate": "aromatic, sweet, warm",
+				"benzaldehyde": "bitter, oily, powdery, sharp, sweet",
+				"trimethylamine": "oily, pungent",
+				"pyridine": "burnt, sour, sharp, nauseating, sickening",
+				"sulfur dioxide": "suffocating, irritating, pungent",
+				"naphthalene": "dry, pungent, aromatic",
+				"linalool": "fresh, natural, sweet",
+				"geraniol": "fresh, natural, sweet, waxy",
+				"cinnamaldehyde": "aromatic, powdery, sweet, warm, pungent",
+				"guaiacol": "savory, smoky, sweet, aromatic",
+				"camphor": "cooling, fresh, fragrant, penetrating, aromatic",
+				"skatole": "sweet, warm",
+				"gamma-decalactone": "creamy, fatty, fresh, oily, sweet, waxy"
+			},
+			"modes": {
+				"mask": {
+					"drawn": 14,
+					"pictures": {
+						"ammonia": {
+							"lightness": 0.5822,
+							"contrast": 0.0924,
+							"chroma": 0.0955,
+							"hue_x": -0.0341,
+							"hue_y": -0.0516,
+							"colours": 2.6311,
+							"second_colour": 0.2697,
+							"detail": 0.6377,
+							"sharpness": 0.4179,
+							"one_way": 0.3784,
+							"mirror": 0.687,
+							"repeat": 0.5583
+						},
+						"acetic acid": {
+							"lightness": 0.5351,
+							"contrast": 0.0733,
+							"chroma": 0.128,
+							"hue_x": 0.0168,
+							"hue_y": -0.0101,
+							"colours": 3.3026,
+							"second_colour": 0.3316,
+							"detail": 1.1383,
+							"sharpness": 0.4461,
+							"one_way": 0.1792,
+							"mirror": 0.1881,
+							"repeat": 0.3208
+						},
+						"butyric acid": {
+							"lightness": 0.5376,
+							"contrast": 0.0616,
+							"chroma": 0.0838,
+							"hue_x": 0.0545,
+							"hue_y": -0.0195,
+							"colours": 2.6672,
+							"second_colour": 0.2111,
+							"detail": 1.4303,
+							"sharpness": 0.3579,
+							"one_way": 0.1161,
+							"mirror": 0.4902,
+							"repeat": 0.2816
+						},
+						"isoamyl acetate": {
+							"lightness": 0.6032,
+							"contrast": 0.0212,
+							"chroma": 0.2207,
+							"hue_x": 0.2011,
+							"hue_y": 0.0688,
+							"colours": 1.3196,
+							"second_colour": 0.292,
+							"detail": 1.5512,
+							"sharpness": 0.4757,
+							"one_way": 0.5452,
+							"mirror": -0.1156,
+							"repeat": 0.2948
+						},
+						"methanethiol": {
+							"lightness": 0.7565,
+							"contrast": 0.0989,
+							"chroma": 0.0743,
+							"hue_x": -0.0087,
+							"hue_y": 0.0678,
+							"colours": 2.902,
+							"second_colour": 0.2307,
+							"detail": 1.466,
+							"sharpness": 0.3417,
+							"one_way": 0.1572,
+							"mirror": 0.1073,
+							"repeat": 0.3773
+						},
+						"chlorine": {
+							"lightness": 0.4727,
+							"contrast": 0.0581,
+							"chroma": 0.0731,
+							"hue_x": 0.0374,
+							"hue_y": -0.0376,
+							"colours": 1.8791,
+							"second_colour": 0.1561,
+							"detail": 1.0496,
+							"sharpness": 0.325,
+							"one_way": 0.2065,
+							"mirror": 0.6588,
+							"repeat": 0.5175
+						},
+						"ethanol": {
+							"lightness": 0.7574,
+							"contrast": 0.0721,
+							"chroma": 0.0429,
+							"hue_x": 0.0097,
+							"hue_y": -0.0066,
+							"colours": 1.977,
+							"second_colour": 0.156,
+							"detail": 0.8594,
+							"sharpness": 0.3271,
+							"one_way": 0.3188,
+							"mirror": 0.0466,
+							"repeat": 0.5723
+						},
+						"limonene": {
+							"lightness": 0.6696,
+							"contrast": 0.0779,
+							"chroma": 0.1539,
+							"hue_x": -0.119,
+							"hue_y": 0.0967,
+							"colours": 2.5133,
+							"second_colour": 0.116,
+							"detail": 0.9664,
+							"sharpness": 0.2856,
+							"one_way": 0.1078,
+							"mirror": -0.2515,
+							"repeat": 0.3191
+						},
+						"vanillin": {
+							"lightness": 0.7494,
+							"contrast": 0.1213,
+							"chroma": 0.0607,
+							"hue_x": 0.0505,
+							"hue_y": 0.0022,
+							"colours": 2.9581,
+							"second_colour": 0.2844,
+							"detail": 1.0437,
+							"sharpness": 0.3547,
+							"one_way": 0.4404,
+							"mirror": 0.3488,
+							"repeat": 0.4355
+						},
+						"menthol": {
+							"lightness": 0.5646,
+							"contrast": 0.0257,
+							"chroma": 0.1691,
+							"hue_x": 0.0573,
+							"hue_y": -0.1124,
+							"colours": 2.8412,
+							"second_colour": 0.2823,
+							"detail": 1.4147,
+							"sharpness": 0.371,
+							"one_way": 0.0867,
+							"mirror": 0.1133,
+							"repeat": 0.4062
+						},
+						"eugenol": {
+							"lightness": 0.5873,
+							"contrast": 0.0328,
+							"chroma": 0.0747,
+							"hue_x": 0.0543,
+							"hue_y": 0.0507,
+							"colours": 1.0,
+							"second_colour": 0.0,
+							"detail": 1.1714,
+							"sharpness": 0.2124,
+							"one_way": 0.3117,
+							"mirror": 0.1581,
+							"repeat": 0.3826
+						},
+						"indole": {
+							"lightness": 0.515,
+							"contrast": 0.1128,
+							"chroma": 0.0864,
+							"hue_x": 0.0121,
+							"hue_y": -0.02,
+							"colours": 4.8185,
+							"second_colour": 0.0811,
+							"detail": 0.5567,
+							"sharpness": 0.3435,
+							"one_way": 0.2962,
+							"mirror": 0.939,
+							"repeat": 0.707
+						},
+						"diacetyl": {
+							"lightness": 0.7683,
+							"contrast": 0.0809,
+							"chroma": 0.0792,
+							"hue_x": 0.0555,
+							"hue_y": 0.0386,
+							"colours": 2.5348,
+							"second_colour": 0.1899,
+							"detail": 1.3916,
+							"sharpness": 0.3825,
+							"one_way": 0.3656,
+							"mirror": 0.3969,
+							"repeat": 0.2772
+						},
+						"hexanal": {
+							"lightness": 0.7654,
+							"contrast": 0.0585,
+							"chroma": 0.1399,
+							"hue_x": -0.1322,
+							"hue_y": 0.0236,
+							"colours": 1.777,
+							"second_colour": 0.1552,
+							"detail": 1.2366,
+							"sharpness": 0.4677,
+							"one_way": 0.486,
+							"mirror": 0.4578,
+							"repeat": 0.5888
+						}
+					},
+					"drawn_twice": 0,
+					"mask": {
+						"cover": {
+							"mean": 0.478,
+							"spread": 0.142,
+							"least": 0.1348,
+							"most": 0.7088
+						},
+						"crisp": {
+							"mean": 0.6436,
+							"spread": 0.1284,
+							"least": 0.3392,
+							"most": 0.8304
+						},
+						"edge": {
+							"mean": 4.002,
+							"spread": 0.9412,
+							"least": 2.3505,
+							"most": 5.6185
+						},
+						"fg_lightness": {
+							"mean": 0.6283,
+							"spread": 0.1603,
+							"least": 0.4143,
+							"most": 0.9204
+						},
+						"fg_a": {
+							"mean": 0.037,
+							"spread": 0.0993,
+							"least": -0.1296,
+							"most": 0.1738
+						},
+						"fg_b": {
+							"mean": -0.0038,
+							"spread": 0.067,
+							"least": -0.1096,
+							"most": 0.1142
+						},
+						"bg_lightness": {
+							"mean": 0.6586,
+							"spread": 0.1281,
+							"least": 0.3904,
+							"most": 0.8581
+						},
+						"bg_a": {
+							"mean": -0.0118,
+							"spread": 0.123,
+							"least": -0.171,
+							"most": 0.2305
+						},
+						"bg_b": {
+							"mean": 0.0241,
+							"spread": 0.0694,
+							"least": -0.1507,
+							"most": 0.1123
+						},
+						"detail": {
+							"mean": 1.0545,
+							"spread": 0.3119,
+							"least": 0.4719,
+							"most": 1.4406
+						},
+						"sharpness": {
+							"mean": 0.3362,
+							"spread": 0.0526,
+							"least": 0.2117,
+							"most": 0.4209
+						},
+						"one_way": {
+							"mean": 0.2725,
+							"spread": 0.1343,
+							"least": 0.0392,
+							"most": 0.4767
+						},
+						"mirror": {
+							"mean": 0.3562,
+							"spread": 0.2991,
+							"least": -0.2623,
+							"most": 0.9227
+						},
+						"repeat": {
+							"mean": 0.4514,
+							"spread": 0.1404,
+							"least": 0.2683,
+							"most": 0.7181
+						}
+					},
+					"masks": {
+						"ammonia": {
+							"cover": 0.3302,
+							"crisp": 0.7305,
+							"edge": 3.4597,
+							"bg_lightness": 0.6712,
+							"bg_a": -0.0932,
+							"bg_b": -0.0184,
+							"fg_lightness": 0.4248,
+							"fg_a": 0.0992,
+							"fg_b": -0.1096,
+							"detail": 0.6358,
+							"sharpness": 0.3635,
+							"one_way": 0.3671,
+							"mirror": 0.6834,
+							"repeat": 0.5505
+						},
+						"acetic acid": {
+							"cover": 0.5428,
+							"crisp": 0.684,
+							"edge": 4.6043,
+							"bg_lightness": 0.6619,
+							"bg_a": -0.1482,
+							"bg_b": 0.073,
+							"fg_lightness": 0.4853,
+							"fg_a": 0.1738,
+							"fg_b": -0.0594,
+							"detail": 1.0509,
+							"sharpness": 0.3482,
+							"one_way": 0.1608,
+							"mirror": 0.215,
+							"repeat": 0.3419
+						},
+						"butyric acid": {
+							"cover": 0.4666,
+							"crisp": 0.6407,
+							"edge": 5.2377,
+							"bg_lightness": 0.6328,
+							"bg_a": -0.0542,
+							"bg_b": 0.0156,
+							"fg_lightness": 0.4647,
+							"fg_a": 0.173,
+							"fg_b": -0.043,
+							"detail": 1.3837,
+							"sharpness": 0.3173,
+							"one_way": 0.1148,
+							"mirror": 0.533,
+							"repeat": 0.3131
+						},
+						"isoamyl acetate": {
+							"cover": 0.1348,
+							"crisp": 0.8304,
+							"edge": 2.7581,
+							"bg_lightness": 0.608,
+							"bg_a": 0.2305,
+							"bg_b": 0.0683,
+							"fg_lightness": 0.6985,
+							"fg_a": -0.0778,
+							"fg_b": 0.1142,
+							"detail": 1.3903,
+							"sharpness": 0.3837,
+							"one_way": 0.4141,
+							"mirror": 0.1374,
+							"repeat": 0.3312
+						},
+						"methanethiol": {
+							"cover": 0.5446,
+							"crisp": 0.6294,
+							"edge": 5.17,
+							"bg_lightness": 0.6016,
+							"bg_a": 0.0384,
+							"bg_b": 0.0855,
+							"fg_lightness": 0.887,
+							"fg_a": -0.0445,
+							"fg_b": 0.0535,
+							"detail": 1.4406,
+							"sharpness": 0.332,
+							"one_way": 0.1485,
+							"mirror": 0.1148,
+							"repeat": 0.3702
+						},
+						"chlorine": {
+							"cover": 0.5462,
+							"crisp": 0.4794,
+							"edge": 4.1974,
+							"bg_lightness": 0.3904,
+							"bg_a": -0.0524,
+							"bg_b": -0.0444,
+							"fg_lightness": 0.5732,
+							"fg_a": 0.13,
+							"fg_b": -0.0161,
+							"detail": 1.1543,
+							"sharpness": 0.2907,
+							"one_way": 0.2045,
+							"mirror": 0.6072,
+							"repeat": 0.4591
+						},
+						"ethanol": {
+							"cover": 0.4514,
+							"crisp": 0.5981,
+							"edge": 3.6099,
+							"bg_lightness": 0.8581,
+							"bg_a": -0.0502,
+							"bg_b": 0.0142,
+							"fg_lightness": 0.6406,
+							"fg_a": 0.0877,
+							"fg_b": -0.0297,
+							"detail": 0.8694,
+							"sharpness": 0.3158,
+							"one_way": 0.2976,
+							"mirror": 0.0402,
+							"repeat": 0.5579
+						},
+						"limonene": {
+							"cover": 0.5773,
+							"crisp": 0.531,
+							"edge": 3.5061,
+							"bg_lightness": 0.8239,
+							"bg_a": -0.0948,
+							"bg_b": 0.1123,
+							"fg_lightness": 0.5593,
+							"fg_a": -0.1296,
+							"fg_b": 0.0865,
+							"detail": 0.9653,
+							"sharpness": 0.2853,
+							"one_way": 0.1243,
+							"mirror": -0.2623,
+							"repeat": 0.3223
+						},
+						"vanillin": {
+							"cover": 0.498,
+							"crisp": 0.637,
+							"edge": 4.915,
+							"bg_lightness": 0.5795,
+							"bg_a": 0.1,
+							"bg_b": -0.0337,
+							"fg_lightness": 0.9204,
+							"fg_a": 0.003,
+							"fg_b": 0.0375,
+							"detail": 1.0764,
+							"sharpness": 0.3394,
+							"one_way": 0.4486,
+							"mirror": 0.3497,
+							"repeat": 0.4191
+						},
+						"menthol": {
+							"cover": 0.5292,
+							"crisp": 0.8105,
+							"edge": 3.4048,
+							"bg_lightness": 0.6039,
+							"bg_a": 0.2168,
+							"bg_b": -0.1507,
+							"fg_lightness": 0.5634,
+							"fg_a": -0.0778,
+							"fg_b": -0.0594,
+							"detail": 0.4719,
+							"sharpness": 0.4127,
+							"one_way": 0.0392,
+							"mirror": 0.6093,
+							"repeat": 0.7181
+						},
+						"eugenol": {
+							"cover": 0.526,
+							"crisp": 0.3392,
+							"edge": 3.5179,
+							"bg_lightness": 0.5087,
+							"bg_a": 0.0098,
+							"bg_b": -0.0114,
+							"fg_lightness": 0.6661,
+							"fg_a": 0.093,
+							"fg_b": 0.0988,
+							"detail": 1.1613,
+							"sharpness": 0.2117,
+							"one_way": 0.3367,
+							"mirror": 0.1626,
+							"repeat": 0.3971
+						},
+						"indole": {
+							"cover": 0.7088,
+							"crisp": 0.6227,
+							"edge": 2.3505,
+							"bg_lightness": 0.829,
+							"bg_a": -0.171,
+							"bg_b": 0.0656,
+							"fg_lightness": 0.4143,
+							"fg_a": 0.1126,
+							"fg_b": -0.0453,
+							"detail": 0.5412,
+							"sharpness": 0.315,
+							"one_way": 0.304,
+							"mirror": 0.9227,
+							"repeat": 0.7041
+						},
+						"diacetyl": {
+							"cover": 0.5807,
+							"crisp": 0.6842,
+							"edge": 5.6185,
+							"bg_lightness": 0.6415,
+							"bg_a": 0.0528,
+							"bg_b": 0.109,
+							"fg_lightness": 0.8619,
+							"fg_a": 0.0583,
+							"fg_b": -0.0172,
+							"detail": 1.405,
+							"sharpness": 0.3711,
+							"one_way": 0.378,
+							"mirror": 0.3785,
+							"repeat": 0.2683
+						},
+						"hexanal": {
+							"cover": 0.2553,
+							"crisp": 0.7926,
+							"edge": 3.6786,
+							"bg_lightness": 0.8098,
+							"bg_a": -0.149,
+							"bg_b": 0.0522,
+							"fg_lightness": 0.6366,
+							"fg_a": -0.0834,
+							"fg_b": -0.0635,
+							"detail": 1.2171,
+							"sharpness": 0.4209,
+							"one_way": 0.4767,
+							"mirror": 0.4959,
+							"repeat": 0.5674
+						}
+					},
+					"attributes": {
+						"lightness": {
+							"mean": 0.6332,
+							"spread": 0.1035,
+							"least": 0.4727,
+							"most": 0.7683
+						},
+						"contrast": {
+							"mean": 0.0705,
+							"spread": 0.0293,
+							"least": 0.0212,
+							"most": 0.1213
+						},
+						"chroma": {
+							"mean": 0.1059,
+							"spread": 0.0477,
+							"least": 0.0429,
+							"most": 0.2207
+						},
+						"hue_x": {
+							"mean": 0.0182,
+							"spread": 0.0781,
+							"least": -0.1322,
+							"most": 0.2011
+						},
+						"hue_y": {
+							"mean": 0.0065,
+							"spread": 0.0537,
+							"least": -0.1124,
+							"most": 0.0967
+						},
+						"colours": {
+							"mean": 2.5087,
+							"spread": 0.9015,
+							"least": 1.0,
+							"most": 4.8185
+						},
+						"second_colour": {
+							"mean": 0.1969,
+							"spread": 0.0897,
+							"least": 0.0,
+							"most": 0.3316
+						},
+						"detail": {
+							"mean": 1.1367,
+							"spread": 0.2961,
+							"least": 0.5567,
+							"most": 1.5512
+						},
+						"sharpness": {
+							"mean": 0.3649,
+							"spread": 0.0688,
+							"least": 0.2124,
+							"most": 0.4757
+						},
+						"one_way": {
+							"mean": 0.2854,
+							"spread": 0.142,
+							"least": 0.0867,
+							"most": 0.5452
+						},
+						"mirror": {
+							"mean": 0.3018,
+							"spread": 0.3168,
+							"least": -0.2515,
+							"most": 0.939
+						},
+						"repeat": {
+							"mean": 0.4314,
+							"spread": 0.1309,
+							"least": 0.2772,
+							"most": 0.707
+						}
+					}
+				}
+			},
+			"against_depiction": true,
+			"cut": 4,
+			"edge_cost": 0.0,
+			"repeat_paid": 0.0,
+			"numbers_a_mask": 81,
+			"headroom": {
+				"scored_by": "clip_h14",
+				"prompts": 14,
+				"drawn": {
+					"mask": 0.9683
+				},
+				"looks": {
+					"V0": 0.7566,
+					"V1": 0.7857,
+					"V2": 0.5714,
+					"V3": 0.8651,
+					"V4": 0.7725,
+					"V5": 0.8386,
+					"V6": 0.7169,
+					"V7": 0.7222
+				}
+			},
+			"apart": {
+				"scored_by": "clip_h14",
+				"both": 0.9683,
+				"abstract": 0.3233,
+				"shape_alone": 0.8889,
+				"colour_alone": 0.7116,
+				"pictures": 14,
+				"lettered": {}
+			},
+			"elements": {
+				"scored_by": "clip_h14",
+				"share": {
+					"swirls": 0.124,
+					"grain": 0.192,
+					"spikes": 0.09,
+					"zigzag": 0.186,
+					"plumes": 0.133,
+					"dots": 0.102,
+					"stains": 0.172
+				},
+				"smells": {
+					"ammonia": {
+						"mask": "spikes",
+						"words": "spikes"
+					},
+					"acetic acid": {
+						"mask": "spikes",
+						"words": "spikes"
+					},
+					"butyric acid": {
+						"mask": "stains",
+						"words": "spikes"
+					},
+					"isoamyl acetate": {
+						"mask": "dots",
+						"words": "dots"
+					},
+					"methanethiol": {
+						"mask": "zigzag",
+						"words": "stains"
+					},
+					"chlorine": {
+						"mask": "spikes",
+						"words": "plumes"
+					},
+					"ethanol": {
+						"mask": "plumes",
+						"words": "plumes"
+					},
+					"limonene": {
+						"mask": "swirls",
+						"words": "swirls"
+					},
+					"vanillin": {
+						"mask": "swirls",
+						"words": "swirls"
+					},
+					"menthol": {
+						"mask": "stains",
+						"words": "stains"
+					},
+					"eugenol": {
+						"mask": "zigzag",
+						"words": "plumes"
+					},
+					"indole": {
+						"mask": "dots",
+						"words": "stains"
+					},
+					"diacetyl": {
+						"mask": "swirls",
+						"words": "swirls"
+					},
+					"hexanal": {
+						"mask": "stains",
+						"words": "grain"
+					}
+				},
+				"agree": 0.571,
+				"together": 0.52
+			}
+		},
+		"experience_free_edge0.03": {
+			"study": "experience",
+			"trained_on": [
+				"siglip2",
+				"clip_laion"
+			],
+			"prompts": 28,
+			"steps": 160,
+			"asked": {
+				"ammonia": "sharp, cloying, pungent, suffocating, irritating",
+				"acetic acid": "pungent, sharp, sour",
+				"butyric acid": "buttery, cheesy, dairy, fruity, sharp, sour, rancid, penetrating",
+				"isoamyl acetate": "fruity, ripe, solvent, sweet, fragrant",
+				"methanethiol": "alliaceous, creamy, oily, savory, sulfurous, vegetable, rotten, pungent",
+				"chlorine": "suffocating, pungent, irritating, choking",
+				"ethanol": "alcoholic, ethereal, medicinal, sweet, fragrant, winey",
+				"limonene": "aromatic, citrus, fresh, herbal, phenolic, sweet, terpenic, woody",
+				"vanillin": "creamy, sweet, aromatic",
+				"menthol": "bitter, camphoreous, cooling, earthy, herbal, musty, sweet, woody",
+				"eugenol": "dry, phenolic, pungent, savory, smoky, spicy, sweet, woody, warm, floral",
+				"indole": "animal, cheesy, floral, musty, pungent, light",
+				"diacetyl": "buttery, caramellic, creamy, pungent, sweet",
+				"hexanal": "aldehydic, clean, fatty, fresh, fruity, grassy, green, leafy, sweaty, vegetable, woody, sharp",
+				"ethyl acetate": "ethereal, fruity, green, rummy, sharp, sweet, weedy, winey, fragrant",
+				"methyl salicylate": "aromatic, camphoreous, phenolic, sweet, warm",
+				"benzaldehyde": "bitter, fruity, nutty, oily, powdery, sharp, sweet",
+				"trimethylamine": "fishy, fruity, oily, pungent, sweaty, ammoniacal",
+				"pyridine": "burnt, fishy, sour, sharp, nauseating, sickening",
+				"sulfur dioxide": "suffocating, irritating, pungent",
+				"naphthalene": "camphoreous, dry, pungent, aromatic",
+				"linalool": "citrus, floral, fresh, green, natural, sweet, woody, camphoreous, terpenic, spicy",
+				"geraniol": "citrus, floral, fresh, fruity, natural, sweet, waxy",
+				"cinnamaldehyde": "aldehydic, aromatic, balsamic, powdery, spicy, sweet, warm, pungent",
+				"guaiacol": "meaty, medicinal, phenolic, savory, smoky, spicy, sweet, woody, aromatic",
+				"camphor": "camphoreous, cooling, fresh, green, herbal, medicinal, phenolic, woody, fragrant, penetrating, aromatic",
+				"skatole": "animal, floral, fruity, fecal, sweet, warm",
+				"gamma-decalactone": "buttery, caramellic, creamy, fatty, fresh, fruity, oily, sweet, waxy"
+			},
+			"modes": {
+				"mask": {
+					"drawn": 14,
+					"pictures": {
+						"ammonia": {
+							"lightness": 0.6464,
+							"contrast": 0.113,
+							"chroma": 0.1086,
+							"hue_x": -0.032,
+							"hue_y": -0.0441,
+							"colours": 2.2134,
+							"second_colour": 0.3118,
+							"detail": 1.17,
+							"sharpness": 0.9523,
+							"one_way": 0.1245,
+							"mirror": 0.3533,
+							"repeat": 0.4937
+						},
+						"acetic acid": {
+							"lightness": 0.6259,
+							"contrast": 0.0209,
+							"chroma": 0.1069,
+							"hue_x": -0.0061,
+							"hue_y": -0.0224,
+							"colours": 2.188,
+							"second_colour": 0.2064,
+							"detail": 1.3158,
+							"sharpness": 0.8994,
+							"one_way": 0.0652,
+							"mirror": 0.091,
+							"repeat": 0.435
+						},
+						"butyric acid": {
+							"lightness": 0.6462,
+							"contrast": 0.1208,
+							"chroma": 0.1119,
+							"hue_x": -0.0641,
+							"hue_y": 0.0328,
+							"colours": 2.1337,
+							"second_colour": 0.3017,
+							"detail": 1.2054,
+							"sharpness": 0.948,
+							"one_way": 0.0862,
+							"mirror": 0.1557,
+							"repeat": 0.4559
+						},
+						"isoamyl acetate": {
+							"lightness": 0.6924,
+							"contrast": 0.1124,
+							"chroma": 0.1306,
+							"hue_x": -0.0885,
+							"hue_y": 0.0179,
+							"colours": 2.3398,
+							"second_colour": 0.3058,
+							"detail": 1.3236,
+							"sharpness": 0.8994,
+							"one_way": 0.0609,
+							"mirror": 0.0612,
+							"repeat": 0.4066
+						},
+						"methanethiol": {
+							"lightness": 0.6536,
+							"contrast": 0.1773,
+							"chroma": 0.0871,
+							"hue_x": -0.0761,
+							"hue_y": -0.0067,
+							"colours": 2.9524,
+							"second_colour": 0.3753,
+							"detail": 1.2441,
+							"sharpness": 0.8096,
+							"one_way": 0.0875,
+							"mirror": 0.5987,
+							"repeat": 0.5002
+						},
+						"chlorine": {
+							"lightness": 0.5844,
+							"contrast": 0.0798,
+							"chroma": 0.1084,
+							"hue_x": 0.036,
+							"hue_y": -0.0753,
+							"colours": 2.1854,
+							"second_colour": 0.2078,
+							"detail": 1.2935,
+							"sharpness": 0.8427,
+							"one_way": 0.0586,
+							"mirror": 0.2701,
+							"repeat": 0.4877
+						},
+						"ethanol": {
+							"lightness": 0.6276,
+							"contrast": 0.123,
+							"chroma": 0.0775,
+							"hue_x": 0.0415,
+							"hue_y": -0.0283,
+							"colours": 2.3325,
+							"second_colour": 0.2866,
+							"detail": 1.4773,
+							"sharpness": 0.7995,
+							"one_way": 0.0111,
+							"mirror": 0.218,
+							"repeat": 0.4412
+						},
+						"limonene": {
+							"lightness": 0.7282,
+							"contrast": 0.0591,
+							"chroma": 0.1075,
+							"hue_x": -0.0389,
+							"hue_y": 0.0884,
+							"colours": 1.9588,
+							"second_colour": 0.1601,
+							"detail": 1.1604,
+							"sharpness": 0.9303,
+							"one_way": 0.0538,
+							"mirror": -0.0019,
+							"repeat": 0.4991
+						},
+						"vanillin": {
+							"lightness": 0.6035,
+							"contrast": 0.1682,
+							"chroma": 0.1293,
+							"hue_x": 0.0648,
+							"hue_y": -0.0888,
+							"colours": 2.4626,
+							"second_colour": 0.3748,
+							"detail": 1.1286,
+							"sharpness": 0.8603,
+							"one_way": 0.0572,
+							"mirror": 0.5772,
+							"repeat": 0.5
+						},
+						"menthol": {
+							"lightness": 0.5584,
+							"contrast": 0.1596,
+							"chroma": 0.0528,
+							"hue_x": 0.0159,
+							"hue_y": 0.0438,
+							"colours": 2.3258,
+							"second_colour": 0.3241,
+							"detail": 1.2931,
+							"sharpness": 0.8896,
+							"one_way": 0.0725,
+							"mirror": 0.3307,
+							"repeat": 0.3496
+						},
+						"eugenol": {
+							"lightness": 0.5807,
+							"contrast": 0.0992,
+							"chroma": 0.1155,
+							"hue_x": 0.1089,
+							"hue_y": 0.0249,
+							"colours": 2.3302,
+							"second_colour": 0.2066,
+							"detail": 1.9051,
+							"sharpness": 0.6888,
+							"one_way": 0.0141,
+							"mirror": 0.2514,
+							"repeat": 0.1979
+						},
+						"indole": {
+							"lightness": 0.5834,
+							"contrast": 0.0932,
+							"chroma": 0.0775,
+							"hue_x": -0.0025,
+							"hue_y": -0.0251,
+							"colours": 2.437,
+							"second_colour": 0.2425,
+							"detail": 1.2463,
+							"sharpness": 0.7621,
+							"one_way": 0.0364,
+							"mirror": -0.2521,
+							"repeat": 0.4686
+						},
+						"diacetyl": {
+							"lightness": 0.7503,
+							"contrast": 0.0741,
+							"chroma": 0.0954,
+							"hue_x": 0.0362,
+							"hue_y": 0.0587,
+							"colours": 2.2514,
+							"second_colour": 0.2079,
+							"detail": 1.3392,
+							"sharpness": 0.8413,
+							"one_way": 0.0402,
+							"mirror": 0.1032,
+							"repeat": 0.4301
+						},
+						"hexanal": {
+							"lightness": 0.7164,
+							"contrast": 0.0611,
+							"chroma": 0.1444,
+							"hue_x": -0.1262,
+							"hue_y": 0.0663,
+							"colours": 1.9171,
+							"second_colour": 0.1396,
+							"detail": 0.929,
+							"sharpness": 0.8645,
+							"one_way": 0.0942,
+							"mirror": 0.57,
+							"repeat": 0.6214
+						}
+					},
+					"drawn_twice": 0,
+					"mask": {
+						"cover": {
+							"mean": 0.4767,
+							"spread": 0.1099,
+							"least": 0.32,
+							"most": 0.6739
+						},
+						"crisp": {
+							"mean": 0.9577,
+							"spread": 0.0141,
+							"least": 0.9295,
+							"most": 0.9745
+						},
+						"edge": {
+							"mean": 13.6057,
+							"spread": 2.3818,
+							"least": 9.0487,
+							"most": 19.0146
+						},
+						"fg_lightness": {
+							"mean": 0.6647,
+							"spread": 0.1374,
+							"least": 0.3616,
+							"most": 0.8737
+						},
+						"fg_a": {
+							"mean": 0.0272,
+							"spread": 0.0816,
+							"least": -0.1072,
+							"most": 0.1289
+						},
+						"fg_b": {
+							"mean": 0.0122,
+							"spread": 0.0681,
+							"least": -0.0739,
+							"most": 0.1489
+						},
+						"bg_lightness": {
+							"mean": 0.6347,
+							"spread": 0.1362,
+							"least": 0.4577,
+							"most": 0.8396
+						},
+						"bg_a": {
+							"mean": -0.0425,
+							"spread": 0.0641,
+							"least": -0.1368,
+							"most": 0.0806
+						},
+						"bg_b": {
+							"mean": -0.0007,
+							"spread": 0.0789,
+							"least": -0.158,
+							"most": 0.1481
+						},
+						"detail": {
+							"mean": 1.2114,
+							"spread": 0.2079,
+							"least": 0.8771,
+							"most": 1.8199
+						},
+						"sharpness": {
+							"mean": 0.7705,
+							"spread": 0.0682,
+							"least": 0.6452,
+							"most": 0.8603
+						},
+						"one_way": {
+							"mean": 0.0617,
+							"spread": 0.0302,
+							"least": 0.0071,
+							"most": 0.1217
+						},
+						"mirror": {
+							"mean": 0.2481,
+							"spread": 0.234,
+							"least": -0.2419,
+							"most": 0.6099
+						},
+						"repeat": {
+							"mean": 0.4604,
+							"spread": 0.0895,
+							"least": 0.2224,
+							"most": 0.6344
+						}
+					},
+					"masks": {
+						"ammonia": {
+							"cover": 0.32,
+							"crisp": 0.9745,
+							"edge": 11.3062,
+							"bg_lightness": 0.7258,
+							"bg_a": -0.0964,
+							"bg_b": -0.0297,
+							"fg_lightness": 0.4796,
+							"fg_a": 0.1074,
+							"fg_b": -0.0739,
+							"detail": 1.0872,
+							"sharpness": 0.8477,
+							"one_way": 0.1217,
+							"mirror": 0.3616,
+							"repeat": 0.5044
+						},
+						"acetic acid": {
+							"cover": 0.4544,
+							"crisp": 0.9737,
+							"edge": 12.0135,
+							"bg_lightness": 0.6085,
+							"bg_a": -0.1024,
+							"bg_b": -0.0125,
+							"fg_lightness": 0.6509,
+							"fg_a": 0.1113,
+							"fg_b": -0.0331,
+							"detail": 1.1293,
+							"sharpness": 0.8596,
+							"one_way": 0.0643,
+							"mirror": 0.1247,
+							"repeat": 0.4452
+						},
+						"butyric acid": {
+							"cover": 0.3699,
+							"crisp": 0.974,
+							"edge": 11.8008,
+							"bg_lightness": 0.5528,
+							"bg_a": -0.0819,
+							"bg_b": -0.0359,
+							"fg_lightness": 0.8086,
+							"fg_a": -0.0326,
+							"fg_b": 0.1489,
+							"detail": 1.1502,
+							"sharpness": 0.8378,
+							"one_way": 0.0776,
+							"mirror": 0.1589,
+							"repeat": 0.4566
+						},
+						"isoamyl acetate": {
+							"cover": 0.617,
+							"crisp": 0.9638,
+							"edge": 12.8775,
+							"bg_lightness": 0.8396,
+							"bg_a": -0.0984,
+							"bg_b": 0.1481,
+							"fg_lightness": 0.602,
+							"fg_a": -0.0811,
+							"fg_b": -0.0644,
+							"detail": 1.2646,
+							"sharpness": 0.8288,
+							"one_way": 0.0574,
+							"mirror": 0.0632,
+							"repeat": 0.417
+						},
+						"methanethiol": {
+							"cover": 0.4112,
+							"crisp": 0.9519,
+							"edge": 15.231,
+							"bg_lightness": 0.4998,
+							"bg_a": -0.0571,
+							"bg_b": -0.0424,
+							"fg_lightness": 0.8737,
+							"fg_a": -0.1029,
+							"fg_b": 0.0434,
+							"detail": 1.1803,
+							"sharpness": 0.7244,
+							"one_way": 0.0893,
+							"mirror": 0.6099,
+							"repeat": 0.5123
+						},
+						"chlorine": {
+							"cover": 0.6042,
+							"crisp": 0.9505,
+							"edge": 14.2092,
+							"bg_lightness": 0.4836,
+							"bg_a": -0.052,
+							"bg_b": -0.0842,
+							"fg_lightness": 0.6531,
+							"fg_a": 0.095,
+							"fg_b": -0.0675,
+							"detail": 1.1996,
+							"sharpness": 0.7782,
+							"one_way": 0.0623,
+							"mirror": 0.289,
+							"repeat": 0.5075
+						},
+						"ethanol": {
+							"cover": 0.6739,
+							"crisp": 0.9543,
+							"edge": 16.9922,
+							"bg_lightness": 0.8121,
+							"bg_a": -0.05,
+							"bg_b": -0.0115,
+							"fg_lightness": 0.5389,
+							"fg_a": 0.0859,
+							"fg_b": -0.0358,
+							"detail": 1.4233,
+							"sharpness": 0.7533,
+							"one_way": 0.0071,
+							"mirror": 0.2049,
+							"repeat": 0.4439
+						},
+						"limonene": {
+							"cover": 0.6002,
+							"crisp": 0.973,
+							"edge": 13.2194,
+							"bg_lightness": 0.8023,
+							"bg_a": -0.0607,
+							"bg_b": 0.0168,
+							"fg_lightness": 0.679,
+							"fg_a": -0.0236,
+							"fg_b": 0.1348,
+							"detail": 1.0965,
+							"sharpness": 0.8603,
+							"one_way": 0.052,
+							"mirror": 0.004,
+							"repeat": 0.5073
+						},
+						"vanillin": {
+							"cover": 0.4082,
+							"crisp": 0.9561,
+							"edge": 13.749,
+							"bg_lightness": 0.4592,
+							"bg_a": 0.0564,
+							"bg_b": -0.158,
+							"fg_lightness": 0.8134,
+							"fg_a": 0.0751,
+							"fg_b": 0.0116,
+							"detail": 1.042,
+							"sharpness": 0.7612,
+							"one_way": 0.0579,
+							"mirror": 0.604,
+							"repeat": 0.5203
+						},
+						"menthol": {
+							"cover": 0.4102,
+							"crisp": 0.9656,
+							"edge": 12.3559,
+							"bg_lightness": 0.6949,
+							"bg_a": 0.035,
+							"bg_b": 0.0322,
+							"fg_lightness": 0.3616,
+							"fg_a": -0.0114,
+							"fg_b": 0.0606,
+							"detail": 1.2113,
+							"sharpness": 0.7758,
+							"one_way": 0.08,
+							"mirror": 0.334,
+							"repeat": 0.3651
+						},
+						"eugenol": {
+							"cover": 0.5791,
+							"crisp": 0.9306,
+							"edge": 19.0146,
+							"bg_lightness": 0.4577,
+							"bg_a": 0.0806,
+							"bg_b": -0.0167,
+							"fg_lightness": 0.67,
+							"fg_a": 0.1289,
+							"fg_b": 0.0548,
+							"detail": 1.8199,
+							"sharpness": 0.6452,
+							"one_way": 0.0129,
+							"mirror": 0.2616,
+							"repeat": 0.2224
+						},
+						"indole": {
+							"cover": 0.3937,
+							"crisp": 0.9295,
+							"edge": 14.847,
+							"bg_lightness": 0.5056,
+							"bg_a": -0.0632,
+							"bg_b": -0.039,
+							"fg_lightness": 0.7073,
+							"fg_a": 0.0939,
+							"fg_b": -0.0021,
+							"detail": 1.1896,
+							"sharpness": 0.6641,
+							"one_way": 0.0397,
+							"mirror": -0.2419,
+							"repeat": 0.4764
+						},
+						"diacetyl": {
+							"cover": 0.4624,
+							"crisp": 0.9581,
+							"edge": 13.8151,
+							"bg_lightness": 0.68,
+							"bg_a": 0.0315,
+							"bg_b": 0.1323,
+							"fg_lightness": 0.8335,
+							"fg_a": 0.0421,
+							"fg_b": -0.0291,
+							"detail": 1.2882,
+							"sharpness": 0.7535,
+							"one_way": 0.0414,
+							"mirror": 0.1176,
+							"repeat": 0.4325
+						},
+						"hexanal": {
+							"cover": 0.3689,
+							"crisp": 0.9521,
+							"edge": 9.0487,
+							"bg_lightness": 0.7646,
+							"bg_a": -0.1368,
+							"bg_b": 0.0909,
+							"fg_lightness": 0.6337,
+							"fg_a": -0.1072,
+							"fg_b": 0.023,
+							"detail": 0.8771,
+							"sharpness": 0.6974,
+							"one_way": 0.1001,
+							"mirror": 0.5814,
+							"repeat": 0.6344
+						}
+					},
+					"attributes": {
+						"lightness": {
+							"mean": 0.6427,
+							"spread": 0.0578,
+							"least": 0.5584,
+							"most": 0.7503
+						},
+						"contrast": {
+							"mean": 0.1044,
+							"spread": 0.0429,
+							"least": 0.0209,
+							"most": 0.1773
+						},
+						"chroma": {
+							"mean": 0.1038,
+							"spread": 0.0233,
+							"least": 0.0528,
+							"most": 0.1444
+						},
+						"hue_x": {
+							"mean": -0.0094,
+							"spread": 0.063,
+							"least": -0.1262,
+							"most": 0.1089
+						},
+						"hue_y": {
+							"mean": 0.003,
+							"spread": 0.0514,
+							"least": -0.0888,
+							"most": 0.0884
+						},
+						"colours": {
+							"mean": 2.2877,
+							"spread": 0.2389,
+							"least": 1.9171,
+							"most": 2.9524
+						},
+						"second_colour": {
+							"mean": 0.2608,
+							"spread": 0.0726,
+							"least": 0.1396,
+							"most": 0.3753
+						},
+						"detail": {
+							"mean": 1.2879,
+							"spread": 0.2098,
+							"least": 0.929,
+							"most": 1.9051
+						},
+						"sharpness": {
+							"mean": 0.8563,
+							"spread": 0.0711,
+							"least": 0.6888,
+							"most": 0.9523
+						},
+						"one_way": {
+							"mean": 0.0616,
+							"spread": 0.0298,
+							"least": 0.0111,
+							"most": 0.1245
+						},
+						"mirror": {
+							"mean": 0.2376,
+							"spread": 0.2321,
+							"least": -0.2521,
+							"most": 0.5987
+						},
+						"repeat": {
+							"mean": 0.4491,
+							"spread": 0.0913,
+							"least": 0.1979,
+							"most": 0.6214
+						}
+					}
+				}
+			},
+			"against_depiction": true,
+			"cut": 0,
+			"edge_cost": 0.03,
+			"repeat_paid": 0.0,
+			"numbers_a_mask": 50176,
+			"headroom": {
+				"scored_by": "clip_h14",
+				"prompts": 14,
+				"drawn": {
+					"mask": 0.9921
+				},
+				"looks": {
+					"V0": 0.7354,
+					"V1": 0.7804,
+					"V2": 0.6825,
+					"V3": 0.7302,
+					"V4": 0.7302,
+					"V5": 0.6534,
+					"V6": 0.7857,
+					"V7": 0.7937
+				}
+			},
+			"apart": {
+				"scored_by": "clip_h14",
+				"both": 0.9921,
+				"abstract": 0.4841,
+				"shape_alone": 0.9868,
+				"colour_alone": 0.5926,
+				"pictures": 14,
+				"lettered": {}
+			},
+			"elements": {
+				"scored_by": "clip_h14",
+				"share": {
+					"swirls": 0.094,
+					"grain": 0.082,
+					"spikes": 0.16,
+					"zigzag": 0.074,
+					"plumes": 0.095,
+					"dots": 0.189,
+					"stains": 0.307
+				},
+				"smells": {
+					"ammonia": {
+						"mask": "spikes",
+						"words": "spikes"
+					},
+					"acetic acid": {
+						"mask": "grain",
+						"words": "spikes"
+					},
+					"butyric acid": {
+						"mask": "dots",
+						"words": "grain"
+					},
+					"isoamyl acetate": {
+						"mask": "dots",
+						"words": "dots"
+					},
+					"methanethiol": {
+						"mask": "plumes",
+						"words": "dots"
+					},
+					"chlorine": {
+						"mask": "zigzag",
+						"words": "plumes"
+					},
+					"ethanol": {
+						"mask": "swirls",
+						"words": "swirls"
+					},
+					"limonene": {
+						"mask": "swirls",
+						"words": "grain"
+					},
+					"vanillin": {
+						"mask": "swirls",
+						"words": "swirls"
+					},
+					"menthol": {
+						"mask": "zigzag",
+						"words": "stains"
+					},
+					"eugenol": {
+						"mask": "dots",
+						"words": "grain"
+					},
+					"indole": {
+						"mask": "spikes",
+						"words": "spikes"
+					},
+					"diacetyl": {
+						"mask": "swirls",
+						"words": "swirls"
+					},
+					"hexanal": {
+						"mask": "grain",
+						"words": "grain"
+					}
+				},
+				"agree": 0.5,
+				"together": 0.437
+			}
+		},
+		"experience_free_edge0.01_repeat1": {
+			"study": "experience",
+			"trained_on": [
+				"siglip2",
+				"clip_laion"
+			],
+			"prompts": 28,
+			"steps": 160,
+			"asked": {
+				"ammonia": "sharp, cloying, pungent, suffocating, irritating",
+				"acetic acid": "pungent, sharp, sour",
+				"butyric acid": "buttery, cheesy, dairy, fruity, sharp, sour, rancid, penetrating",
+				"isoamyl acetate": "fruity, ripe, solvent, sweet, fragrant",
+				"methanethiol": "alliaceous, creamy, oily, savory, sulfurous, vegetable, rotten, pungent",
+				"chlorine": "suffocating, pungent, irritating, choking",
+				"ethanol": "alcoholic, ethereal, medicinal, sweet, fragrant, winey",
+				"limonene": "aromatic, citrus, fresh, herbal, phenolic, sweet, terpenic, woody",
+				"vanillin": "creamy, sweet, aromatic",
+				"menthol": "bitter, camphoreous, cooling, earthy, herbal, musty, sweet, woody",
+				"eugenol": "dry, phenolic, pungent, savory, smoky, spicy, sweet, woody, warm, floral",
+				"indole": "animal, cheesy, floral, musty, pungent, light",
+				"diacetyl": "buttery, caramellic, creamy, pungent, sweet",
+				"hexanal": "aldehydic, clean, fatty, fresh, fruity, grassy, green, leafy, sweaty, vegetable, woody, sharp",
+				"ethyl acetate": "ethereal, fruity, green, rummy, sharp, sweet, weedy, winey, fragrant",
+				"methyl salicylate": "aromatic, camphoreous, phenolic, sweet, warm",
+				"benzaldehyde": "bitter, fruity, nutty, oily, powdery, sharp, sweet",
+				"trimethylamine": "fishy, fruity, oily, pungent, sweaty, ammoniacal",
+				"pyridine": "burnt, fishy, sour, sharp, nauseating, sickening",
+				"sulfur dioxide": "suffocating, irritating, pungent",
+				"naphthalene": "camphoreous, dry, pungent, aromatic",
+				"linalool": "citrus, floral, fresh, green, natural, sweet, woody, camphoreous, terpenic, spicy",
+				"geraniol": "citrus, floral, fresh, fruity, natural, sweet, waxy",
+				"cinnamaldehyde": "aldehydic, aromatic, balsamic, powdery, spicy, sweet, warm, pungent",
+				"guaiacol": "meaty, medicinal, phenolic, savory, smoky, spicy, sweet, woody, aromatic",
+				"camphor": "camphoreous, cooling, fresh, green, herbal, medicinal, phenolic, woody, fragrant, penetrating, aromatic",
+				"skatole": "animal, floral, fruity, fecal, sweet, warm",
+				"gamma-decalactone": "buttery, caramellic, creamy, fatty, fresh, fruity, oily, sweet, waxy"
+			},
+			"modes": {
+				"mask": {
+					"drawn": 14,
+					"pictures": {
+						"ammonia": {
+							"lightness": 0.6447,
+							"contrast": 0.1416,
+							"chroma": 0.1064,
+							"hue_x": -0.0566,
+							"hue_y": -0.0535,
+							"colours": 2.5505,
+							"second_colour": 0.3294,
+							"detail": 1.3343,
+							"sharpness": 0.6848,
+							"one_way": 0.0442,
+							"mirror": -0.1058,
+							"repeat": 0.6728
+						},
+						"acetic acid": {
+							"lightness": 0.6055,
+							"contrast": 0.051,
+							"chroma": 0.1019,
+							"hue_x": -0.0099,
+							"hue_y": -0.0277,
+							"colours": 2.3381,
+							"second_colour": 0.2138,
+							"detail": 1.851,
+							"sharpness": 0.6259,
+							"one_way": 0.0553,
+							"mirror": 0.1056,
+							"repeat": 0.6724
+						},
+						"butyric acid": {
+							"lightness": 0.6631,
+							"contrast": 0.1374,
+							"chroma": 0.1084,
+							"hue_x": -0.0527,
+							"hue_y": 0.0495,
+							"colours": 2.8026,
+							"second_colour": 0.3148,
+							"detail": 1.3727,
+							"sharpness": 0.6245,
+							"one_way": 0.0577,
+							"mirror": -0.1747,
+							"repeat": 0.7351
+						},
+						"isoamyl acetate": {
+							"lightness": 0.7088,
+							"contrast": 0.1319,
+							"chroma": 0.1368,
+							"hue_x": -0.0923,
+							"hue_y": 0.0484,
+							"colours": 2.6498,
+							"second_colour": 0.3212,
+							"detail": 1.7014,
+							"sharpness": 0.6084,
+							"one_way": 0.0317,
+							"mirror": 0.1031,
+							"repeat": 0.6872
+						},
+						"methanethiol": {
+							"lightness": 0.6618,
+							"contrast": 0.1692,
+							"chroma": 0.0979,
+							"hue_x": -0.0864,
+							"hue_y": -0.0179,
+							"colours": 2.971,
+							"second_colour": 0.3433,
+							"detail": 1.7697,
+							"sharpness": 0.5151,
+							"one_way": 0.0661,
+							"mirror": 0.0825,
+							"repeat": 0.6687
+						},
+						"chlorine": {
+							"lightness": 0.5681,
+							"contrast": 0.0641,
+							"chroma": 0.1079,
+							"hue_x": 0.0105,
+							"hue_y": -0.0754,
+							"colours": 2.2507,
+							"second_colour": 0.1956,
+							"detail": 0.9066,
+							"sharpness": 0.725,
+							"one_way": 0.0811,
+							"mirror": -0.1414,
+							"repeat": 0.8528
+						},
+						"ethanol": {
+							"lightness": 0.618,
+							"contrast": 0.1391,
+							"chroma": 0.086,
+							"hue_x": 0.0017,
+							"hue_y": -0.0506,
+							"colours": 2.5976,
+							"second_colour": 0.3132,
+							"detail": 1.5434,
+							"sharpness": 0.581,
+							"one_way": 0.0258,
+							"mirror": 0.1195,
+							"repeat": 0.6376
+						},
+						"limonene": {
+							"lightness": 0.6481,
+							"contrast": 0.1209,
+							"chroma": 0.1006,
+							"hue_x": -0.062,
+							"hue_y": 0.0495,
+							"colours": 2.3698,
+							"second_colour": 0.2678,
+							"detail": 1.2863,
+							"sharpness": 0.6421,
+							"one_way": 0.0304,
+							"mirror": 0.4813,
+							"repeat": 0.6409
+						},
+						"vanillin": {
+							"lightness": 0.6946,
+							"contrast": 0.1543,
+							"chroma": 0.0919,
+							"hue_x": 0.0488,
+							"hue_y": -0.0502,
+							"colours": 2.7321,
+							"second_colour": 0.334,
+							"detail": 1.1377,
+							"sharpness": 0.6261,
+							"one_way": 0.0243,
+							"mirror": 0.6251,
+							"repeat": 0.7102
+						},
+						"menthol": {
+							"lightness": 0.5777,
+							"contrast": 0.1652,
+							"chroma": 0.057,
+							"hue_x": 0.0052,
+							"hue_y": 0.0536,
+							"colours": 2.6934,
+							"second_colour": 0.3281,
+							"detail": 1.1408,
+							"sharpness": 0.6664,
+							"one_way": 0.0707,
+							"mirror": 0.4391,
+							"repeat": 0.6665
+						},
+						"eugenol": {
+							"lightness": 0.5909,
+							"contrast": 0.0697,
+							"chroma": 0.0846,
+							"hue_x": 0.0133,
+							"hue_y": 0.0139,
+							"colours": 2.3541,
+							"second_colour": 0.2085,
+							"detail": 1.4534,
+							"sharpness": 0.541,
+							"one_way": 0.0579,
+							"mirror": -0.151,
+							"repeat": 0.7286
+						},
+						"indole": {
+							"lightness": 0.6008,
+							"contrast": 0.1152,
+							"chroma": 0.1005,
+							"hue_x": 0.0037,
+							"hue_y": -0.0265,
+							"colours": 2.729,
+							"second_colour": 0.3026,
+							"detail": 0.9429,
+							"sharpness": 0.7207,
+							"one_way": 0.0381,
+							"mirror": 0.8303,
+							"repeat": 0.8371
+						},
+						"diacetyl": {
+							"lightness": 0.7829,
+							"contrast": 0.0792,
+							"chroma": 0.0904,
+							"hue_x": -0.0339,
+							"hue_y": 0.0562,
+							"colours": 2.3065,
+							"second_colour": 0.2041,
+							"detail": 1.1351,
+							"sharpness": 0.627,
+							"one_way": 0.0477,
+							"mirror": 0.0064,
+							"repeat": 0.7475
+						},
+						"hexanal": {
+							"lightness": 0.6644,
+							"contrast": 0.1014,
+							"chroma": 0.1199,
+							"hue_x": -0.1053,
+							"hue_y": 0.0432,
+							"colours": 2.2883,
+							"second_colour": 0.2262,
+							"detail": 0.6685,
+							"sharpness": 0.7576,
+							"one_way": 0.0517,
+							"mirror": 0.8368,
+							"repeat": 0.88
+						}
+					},
+					"drawn_twice": 0,
+					"mask": {
+						"cover": {
+							"mean": 0.4864,
+							"spread": 0.0704,
+							"least": 0.3457,
+							"most": 0.6218
+						},
+						"crisp": {
+							"mean": 0.9215,
+							"spread": 0.0145,
+							"least": 0.8846,
+							"most": 0.9388
+						},
+						"edge": {
+							"mean": 24.1746,
+							"spread": 3.9845,
+							"least": 16.0949,
+							"most": 31.4416
+						},
+						"fg_lightness": {
+							"mean": 0.6319,
+							"spread": 0.1568,
+							"least": 0.3882,
+							"most": 0.8594
+						},
+						"fg_a": {
+							"mean": 0.0102,
+							"spread": 0.0812,
+							"least": -0.1205,
+							"most": 0.1253
+						},
+						"fg_b": {
+							"mean": -0.0081,
+							"spread": 0.0649,
+							"least": -0.0936,
+							"most": 0.1389
+						},
+						"bg_lightness": {
+							"mean": 0.662,
+							"spread": 0.1282,
+							"least": 0.4873,
+							"most": 0.8562
+						},
+						"bg_a": {
+							"mean": -0.0595,
+							"spread": 0.0492,
+							"least": -0.1353,
+							"most": 0.045
+						},
+						"bg_b": {
+							"mean": 0.0124,
+							"spread": 0.083,
+							"least": -0.1315,
+							"most": 0.1535
+						},
+						"detail": {
+							"mean": 1.2422,
+							"spread": 0.3272,
+							"least": 0.6109,
+							"most": 1.725
+						},
+						"sharpness": {
+							"mean": 0.5672,
+							"spread": 0.0439,
+							"least": 0.4751,
+							"most": 0.6382
+						},
+						"one_way": {
+							"mean": 0.0495,
+							"spread": 0.0167,
+							"least": 0.0274,
+							"most": 0.0804
+						},
+						"mirror": {
+							"mean": 0.2199,
+							"spread": 0.3527,
+							"least": -0.1933,
+							"most": 0.8481
+						},
+						"repeat": {
+							"mean": 0.735,
+							"spread": 0.0738,
+							"least": 0.645,
+							"most": 0.8876
+						}
+					},
+					"masks": {
+						"ammonia": {
+							"cover": 0.3457,
+							"crisp": 0.9388,
+							"edge": 23.268,
+							"bg_lightness": 0.7537,
+							"bg_a": -0.1073,
+							"bg_b": -0.032,
+							"fg_lightness": 0.4398,
+							"fg_a": 0.0423,
+							"fg_b": -0.0936,
+							"detail": 1.2559,
+							"sharpness": 0.5924,
+							"one_way": 0.0471,
+							"mirror": -0.103,
+							"repeat": 0.6837
+						},
+						"acetic acid": {
+							"cover": 0.39,
+							"crisp": 0.9233,
+							"edge": 25.6467,
+							"bg_lightness": 0.5654,
+							"bg_a": -0.0915,
+							"bg_b": -0.0236,
+							"fg_lightness": 0.6772,
+							"fg_a": 0.1253,
+							"fg_b": -0.0291,
+							"detail": 1.725,
+							"sharpness": 0.5448,
+							"one_way": 0.0581,
+							"mirror": 0.1124,
+							"repeat": 0.7003
+						},
+						"butyric acid": {
+							"cover": 0.4888,
+							"crisp": 0.9341,
+							"edge": 25.9127,
+							"bg_lightness": 0.5229,
+							"bg_a": -0.0707,
+							"bg_b": -0.0386,
+							"fg_lightness": 0.8119,
+							"fg_a": -0.031,
+							"fg_b": 0.1389,
+							"detail": 1.291,
+							"sharpness": 0.5648,
+							"one_way": 0.0607,
+							"mirror": -0.1933,
+							"repeat": 0.7501
+						},
+						"isoamyl acetate": {
+							"cover": 0.5126,
+							"crisp": 0.9038,
+							"edge": 25.4412,
+							"bg_lightness": 0.8562,
+							"bg_a": -0.103,
+							"bg_b": 0.1535,
+							"fg_lightness": 0.5713,
+							"fg_a": -0.0782,
+							"fg_b": -0.0566,
+							"detail": 1.6648,
+							"sharpness": 0.5618,
+							"one_way": 0.0297,
+							"mirror": 0.109,
+							"repeat": 0.6967
+						},
+						"methanethiol": {
+							"cover": 0.4666,
+							"crisp": 0.8846,
+							"edge": 30.6835,
+							"bg_lightness": 0.4873,
+							"bg_a": -0.056,
+							"bg_b": -0.0561,
+							"fg_lightness": 0.8594,
+							"fg_a": -0.1205,
+							"fg_b": 0.0242,
+							"detail": 1.7178,
+							"sharpness": 0.4751,
+							"one_way": 0.0678,
+							"mirror": 0.0746,
+							"repeat": 0.68
+						},
+						"chlorine": {
+							"cover": 0.4395,
+							"crisp": 0.9351,
+							"edge": 20.5621,
+							"bg_lightness": 0.5093,
+							"bg_a": -0.0613,
+							"bg_b": -0.0644,
+							"fg_lightness": 0.6457,
+							"fg_a": 0.1061,
+							"fg_b": -0.0884,
+							"detail": 0.8482,
+							"sharpness": 0.6007,
+							"one_way": 0.0804,
+							"mirror": -0.1575,
+							"repeat": 0.8556
+						},
+						"ethanol": {
+							"cover": 0.6218,
+							"crisp": 0.906,
+							"edge": 26.9949,
+							"bg_lightness": 0.8117,
+							"bg_a": -0.0861,
+							"bg_b": -0.0114,
+							"fg_lightness": 0.5009,
+							"fg_a": 0.0565,
+							"fg_b": -0.0744,
+							"detail": 1.5137,
+							"sharpness": 0.5464,
+							"one_way": 0.0274,
+							"mirror": 0.1225,
+							"repeat": 0.645
+						},
+						"limonene": {
+							"cover": 0.5841,
+							"crisp": 0.9274,
+							"edge": 24.2705,
+							"bg_lightness": 0.8005,
+							"bg_a": -0.0406,
+							"bg_b": 0.1316,
+							"fg_lightness": 0.5408,
+							"fg_a": -0.0758,
+							"fg_b": -0.0102,
+							"detail": 1.235,
+							"sharpness": 0.5985,
+							"one_way": 0.03,
+							"mirror": 0.4846,
+							"repeat": 0.6532
+						},
+						"vanillin": {
+							"cover": 0.5285,
+							"crisp": 0.922,
+							"edge": 24.2243,
+							"bg_lightness": 0.5212,
+							"bg_a": 0.045,
+							"bg_b": -0.1315,
+							"fg_lightness": 0.8495,
+							"fg_a": 0.051,
+							"fg_b": 0.0212,
+							"detail": 1.0842,
+							"sharpness": 0.5648,
+							"one_way": 0.0293,
+							"mirror": 0.6289,
+							"repeat": 0.7181
+						},
+						"menthol": {
+							"cover": 0.4605,
+							"crisp": 0.9308,
+							"edge": 22.009,
+							"bg_lightness": 0.7386,
+							"bg_a": 0.0226,
+							"bg_b": 0.0433,
+							"fg_lightness": 0.3882,
+							"fg_a": -0.0151,
+							"fg_b": 0.0652,
+							"detail": 1.0803,
+							"sharpness": 0.5768,
+							"one_way": 0.0746,
+							"mirror": 0.4745,
+							"repeat": 0.6823
+						},
+						"eugenol": {
+							"cover": 0.455,
+							"crisp": 0.9166,
+							"edge": 31.4416,
+							"bg_lightness": 0.5257,
+							"bg_a": -0.0579,
+							"bg_b": -0.0316,
+							"fg_lightness": 0.675,
+							"fg_a": 0.1,
+							"fg_b": 0.0701,
+							"detail": 1.4065,
+							"sharpness": 0.4839,
+							"one_way": 0.048,
+							"mirror": -0.1691,
+							"repeat": 0.7351
+						},
+						"indole": {
+							"cover": 0.4615,
+							"crisp": 0.9246,
+							"edge": 18.991,
+							"bg_lightness": 0.7158,
+							"bg_a": -0.0883,
+							"bg_b": 0.0054,
+							"fg_lightness": 0.4709,
+							"fg_a": 0.1133,
+							"fg_b": -0.0619,
+							"detail": 0.8951,
+							"sharpness": 0.6183,
+							"one_way": 0.04,
+							"mirror": 0.8352,
+							"repeat": 0.8417
+						},
+						"diacetyl": {
+							"cover": 0.5577,
+							"crisp": 0.9179,
+							"edge": 22.9034,
+							"bg_lightness": 0.6891,
+							"bg_a": -0.0024,
+							"bg_b": 0.135,
+							"fg_lightness": 0.8594,
+							"fg_a": -0.0569,
+							"fg_b": -0.0098,
+							"detail": 1.063,
+							"sharpness": 0.5743,
+							"one_way": 0.0466,
+							"mirror": 0.0116,
+							"repeat": 0.7602
+						},
+						"hexanal": {
+							"cover": 0.4969,
+							"crisp": 0.9356,
+							"edge": 16.0949,
+							"bg_lightness": 0.7707,
+							"bg_a": -0.1353,
+							"bg_b": 0.094,
+							"fg_lightness": 0.5571,
+							"fg_a": -0.0749,
+							"fg_b": -0.0093,
+							"detail": 0.6109,
+							"sharpness": 0.6382,
+							"one_way": 0.0538,
+							"mirror": 0.8481,
+							"repeat": 0.8876
+						}
+					},
+					"attributes": {
+						"lightness": {
+							"mean": 0.645,
+							"spread": 0.0562,
+							"least": 0.5681,
+							"most": 0.7829
+						},
+						"contrast": {
+							"mean": 0.1172,
+							"spread": 0.0371,
+							"least": 0.051,
+							"most": 0.1692
+						},
+						"chroma": {
+							"mean": 0.0993,
+							"spread": 0.0177,
+							"least": 0.057,
+							"most": 0.1368
+						},
+						"hue_x": {
+							"mean": -0.0297,
+							"spread": 0.0451,
+							"least": -0.1053,
+							"most": 0.0488
+						},
+						"hue_y": {
+							"mean": 0.0009,
+							"spread": 0.0469,
+							"least": -0.0754,
+							"most": 0.0562
+						},
+						"colours": {
+							"mean": 2.5452,
+							"spread": 0.2191,
+							"least": 2.2507,
+							"most": 2.971
+						},
+						"second_colour": {
+							"mean": 0.2788,
+							"spread": 0.0545,
+							"least": 0.1956,
+							"most": 0.3433
+						},
+						"detail": {
+							"mean": 1.3031,
+							"spread": 0.3311,
+							"least": 0.6685,
+							"most": 1.851
+						},
+						"sharpness": {
+							"mean": 0.639,
+							"spread": 0.066,
+							"least": 0.5151,
+							"most": 0.7576
+						},
+						"one_way": {
+							"mean": 0.0488,
+							"spread": 0.0168,
+							"least": 0.0243,
+							"most": 0.0811
+						},
+						"mirror": {
+							"mean": 0.2183,
+							"spread": 0.3448,
+							"least": -0.1747,
+							"most": 0.8368
+						},
+						"repeat": {
+							"mean": 0.7241,
+							"spread": 0.0765,
+							"least": 0.6376,
+							"most": 0.88
+						}
+					}
+				}
+			},
+			"against_depiction": true,
+			"cut": 0,
+			"edge_cost": 0.01,
+			"repeat_paid": 1.0,
+			"numbers_a_mask": 50176,
+			"headroom": {
+				"scored_by": "clip_h14",
+				"prompts": 14,
+				"drawn": {
+					"mask": 1.0
+				},
+				"looks": {
+					"V0": 0.7354,
+					"V1": 0.7804,
+					"V2": 0.6825,
+					"V3": 0.7302,
+					"V4": 0.7302,
+					"V5": 0.6534,
+					"V6": 0.7857,
+					"V7": 0.7937
+				}
+			},
+			"apart": {
+				"scored_by": "clip_h14",
+				"both": 1.0,
+				"abstract": 0.5261,
+				"shape_alone": 0.9868,
+				"colour_alone": 0.6111,
+				"pictures": 14,
+				"lettered": {}
+			},
+			"elements": {
+				"scored_by": "clip_h14",
+				"share": {
+					"swirls": 0.127,
+					"grain": 0.083,
+					"spikes": 0.153,
+					"zigzag": 0.071,
+					"plumes": 0.082,
+					"dots": 0.206,
+					"stains": 0.279
+				},
+				"smells": {
+					"ammonia": {
+						"mask": "spikes",
+						"words": "spikes"
+					},
+					"acetic acid": {
+						"mask": "spikes",
+						"words": "spikes"
+					},
+					"butyric acid": {
+						"mask": "stains",
+						"words": "grain"
+					},
+					"isoamyl acetate": {
+						"mask": "dots",
+						"words": "dots"
+					},
+					"methanethiol": {
+						"mask": "plumes",
+						"words": "dots"
+					},
+					"chlorine": {
+						"mask": "grain",
+						"words": "plumes"
+					},
+					"ethanol": {
+						"mask": "swirls",
+						"words": "swirls"
+					},
+					"limonene": {
+						"mask": "dots",
+						"words": "grain"
+					},
+					"vanillin": {
+						"mask": "swirls",
+						"words": "swirls"
+					},
+					"menthol": {
+						"mask": "grain",
+						"words": "stains"
+					},
+					"eugenol": {
+						"mask": "grain",
+						"words": "grain"
+					},
+					"indole": {
+						"mask": "zigzag",
+						"words": "spikes"
+					},
+					"diacetyl": {
+						"mask": "swirls",
+						"words": "swirls"
+					},
+					"hexanal": {
+						"mask": "stains",
+						"words": "grain"
+					}
+				},
+				"agree": 0.5,
+				"together": 0.504
+			}
 		}
 	}
 }

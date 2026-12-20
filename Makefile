@@ -504,7 +504,7 @@ estimates-record: chem-tool
 SMELL_CACHE ?= $(HOME)/Library/Caches/chem-game-v2/smell
 SMELL_PY := $(SMELL_CACHE)/venv/bin/python
 SMELL := $(SMELL_PY) -I tools/smell/run.py
-.PHONY: smell-env smell-fetch smell-check smell-e1 smell-remote smell-take smell-openpom smell-page smell-e0 smell-axes smell-cost smell-tables smell-rank smell-agree smell-dream smell-texts smell-learned smell-rendered smell-report smell-gallery smell-verdict smell-judge
+.PHONY: smell-env smell-fetch smell-check smell-e1 smell-remote smell-take smell-openpom smell-page smell-e0 smell-axes smell-cost smell-tables smell-rank smell-agree smell-dream smell-texts smell-learned smell-procedural smell-speak smell-rendered smell-report smell-gallery smell-verdict smell-judge
 smell-env:
 	@mkdir -p $(SMELL_CACHE)
 	$(if $(filter 1,$(COMPILE)),uv pip compile -q --python-version 3.12 tools/smell/requirements.in -o tools/smell/requirements.txt)
@@ -579,6 +579,17 @@ smell-texts:
 smell-learned:
 	@mkdir -p bench/smell
 	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-learned ($(notdir $(CURDIR)))" --most 2400 --quiet 0 -- $(SMELL) learned --device mps $(if $(FOLD),--fold $(FOLD)) $(if $(CODE),--code $(CODE)) $(if $(filter 1,$(TWO)),--two) $(if $(STEPS),--steps $(STEPS)) $(if $(filter 1,$(DEALT)),--dealt) $(if $(GRID),--grid $(GRID)) $(if $(filter 1,$(PLAIN)),--plain) $(if $(ON),--on $(ON)) $(if $(BY),--by $(BY)) $(if $(filter 1,$(RECORD)),--record bench/smell/learned.json)
+# (Stage 619) a look of a few knobs (LOOK=bands) fitted to the gradient study's masks (EDGE=0.01 REPEAT= COUNT=14: which
+# run's), target above fit in build/smell/; KNOBS=1: only the sheet of what each knob does (RECORD=1:
+# bench/smell/procedural.json)
+smell-procedural:
+	@mkdir -p bench/smell
+	HF_HUB_OFFLINE=1 python3 -I tools/slots.py run --slots 4 --kind test --name smell-procedural -- $(SMELL) procedural --jobs 4 $(if $(LOOK),--look $(LOOK)) $(if $(STUDY),--study $(STUDY)) $(if $(EDGE),--edge $(EDGE)) $(if $(REPEAT),--repeat $(REPEAT)) $(if $(COUNT),--count $(COUNT)) $(if $(TABLE),--table $(TABLE)) $(if $(STEPS),--steps $(STEPS)) $(if $(filter 1,$(KNOBS)),--knobs) $(if $(filter 1,$(RECORD)),--record bench/smell/procedural.json)
+# (Stage 619) the look's knobs found for each smell's words, not for a target, through the gradient study's encoders,
+# on the GPU (held); its sheet build/smell/procedural_<look>_<study>_spoken.png
+smell-speak:
+	@mkdir -p bench/smell
+	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-speak ($(notdir $(CURDIR)))" --most 1200 --quiet 0 -- $(SMELL) procedural --speak --device mps --jobs 4 $(if $(LOOK),--look $(LOOK)) $(if $(STUDY),--study $(STUDY)) $(if $(EDGE),--edge $(EDGE)) $(if $(REPEAT),--repeat $(REPEAT)) $(if $(COUNT),--count $(COUNT)) $(if $(TABLE),--table $(TABLE)) $(if $(STEPS),--steps $(STEPS)) $(if $(filter 1,$(KNOBS)),--knobs) $(if $(filter 1,$(RECORD)),--record bench/smell/procedural.json)
 # the funnel's second step: these combinations' held-out smells truly rendered and scored, on the GPU (held)
 smell-rendered:
 	@mkdir -p bench/smell

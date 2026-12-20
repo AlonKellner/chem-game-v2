@@ -115,6 +115,21 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--edge", type=float, default=0.0, help="what a picture width of a mask's edge costs: a budget on detail that says nothing of its form (0: none)")
     p.add_argument("--repeat", type=float, default=0.0, help="what a mask that comes again wholly somewhere else is paid: a pattern and not a scene, no motif given (0: nothing)")
     p.add_argument("--second", type=int, default=14, help="how many of the first smells are drawn again from other noise (0: none)")
+    p = sub.add_parser("procedural", help="a look of a few knobs fitted to the gradient study's masks (Stage 619)")
+    p.add_argument("--look", default="bands", choices=["bands"])
+    p.add_argument("--study", default="experience", choices=["experience", "qualities"])
+    p.add_argument("--cut", type=int)
+    p.add_argument("--edge", type=float, default=0.01)
+    p.add_argument("--repeat", type=float, default=0.0)
+    p.add_argument("--count", type=int, default=14)
+    p.add_argument("--table", type=int, help="how many random settings of the knobs a fit starts from (2048; 512 for the words)")
+    p.add_argument("--steps", type=int, help="the gradient's steps (60; 80 for the words)")
+    p.add_argument("--knobs", action="store_true", help="only the sheet of what each knob does")
+    p.add_argument("--speak", action="store_true", help="the knobs found for each smell's words, not for a target")
+    p.add_argument("--device", default="cpu")
+    p.add_argument("--jobs", type=int, default=4)
+    p.add_argument("--out", default="build/smell")
+    p.add_argument("--record")
     p = sub.add_parser("report", help="the leaderboard as a page")
     p.add_argument("--record", default="bench/smell/leaderboard.json")
     p.add_argument("--out", default="build/smell/leaderboard.html")
@@ -411,6 +426,62 @@ def main(argv: list[str] | None = None) -> int:
         if args.record:
             doc = json.loads(Path(args.record).read_text()) if Path(args.record).exists() else {"format": "smell-dream/2", "studies": {}}
             doc["studies"][name] = out
+            Path(args.record).write_text(json.dumps(doc, indent="\t") + "\n")
+        return 0
+    if args.cmd == "procedural":  # (Stage 619) a look of a few knobs fitted to the gradient study's masks
+        import json
+
+        import numpy as np
+        import torch
+
+        from smell import dream, procedural
+        from smell.encoders import Encoder
+
+        torch.set_num_threads(max(1, args.jobs))
+        print(procedural.knobs_sheet(args.look, f"{args.out}/procedural_{args.look}_knobs.png"))
+        if args.knobs:
+            return 0
+        args.table = args.table or (512 if args.speak else 2048)
+        args.steps = args.steps or (80 if args.speak else 60)
+        if args.speak:  # the knobs found for each smell's words, through the encoders the gradient study draws by
+            ps = dream.prompts(args.study)
+            encs = [Encoder(name, args.device) for name in dream.TRAINED_ON]
+            texts = [torch.tensor(dream.texts_of(e, [p["words"] for p in ps]), device=args.device) for e in encs]
+            got = procedural.speak([dream.Critic(e) for e in encs], texts, list(range(min(args.count, len(ps)))), args.look, table=args.table, steps=args.steps,
+                                   said=lambda line: print(line, flush=True))  # fmt: skip
+            del encs
+            out = procedural.spoken(got, args.look, Encoder(dream.SCORED_BY, args.device), args.study)
+            name = f"{args.look}_{args.study}_spoken"
+            print(procedural.spoken_sheet(got, args.look, f"{args.out}/procedural_{name}.png", study=args.study))
+            print(f"{args.look}'s knobs found for {out['smells']} smells' words, by {out['scored_by']}: both {out['both']}, shape alone {out['shape_alone']}, colour alone {out['colour_alone']}; its masks: " + ", ".join(f"{k} {v}" for k, v in out["mask"].items()))
+            if "elements" in out:
+                el = out["elements"]
+                print("  the elements: " + ", ".join(f"{k} {v}" for k, v in el["share"].items()) + f"; a mask's and its words' agree {el['agree']} (a seventh by chance), the tables together {el['together']}")
+                print("  " + "; ".join(f"{k}: {v['mask']} (words: {v['words']})" for k, v in el["smells"].items()))
+            print("  each knob's spread over the smells: " + ", ".join(f"{k} {v}" for k, v in out["knob_spread"].items()))
+            if args.record:
+                doc = json.loads(Path(args.record).read_text()) if Path(args.record).exists() else {"format": "smell-procedural/1", "fits": {}}
+                doc.setdefault("spoken", {})[name] = out
+                Path(args.record).write_text(json.dumps(doc, indent="\t") + "\n")
+            return 0
+        cut = 0 if args.cut is None else args.cut
+        made = dream.run(args.device, study=args.study, cut=cut, count=args.count, second=0, edge=args.edge, repeat=args.repeat)["mask"]
+        n = sum((i, 0) in made for i in range(len(dream.prompts(args.study))))
+        targets = np.stack([made[(i, 0)]["mask"] for i in range(n)])
+        eye = Encoder(procedural.FIT_BY, args.device)
+        fits = procedural.fit(targets, args.look, dream.Critic(eye), eye.images, n=args.table, steps=args.steps, said=lambda line: print(line, flush=True))
+        del eye
+        out = procedural.report(made, fits, args.look, Encoder(dream.SCORED_BY, args.device), args.study)
+        name = f"{args.look}_{args.study}" + (f"_cut{cut}" if cut else "_free") + (f"_edge{args.edge:g}" if args.edge else "") + (f"_repeat{args.repeat:g}" if args.repeat else "")
+        print(procedural.sheet(made, fits, args.look, f"{args.out}/procedural_{name}.png", study=args.study))
+        print(f"{args.look} fitted to {n} masks ({name}), by {out['scored_by']}: words: the targets {out['words']['target']}, the fits {out['words']['fit']}; colourless: {out['shape']['target']}, {out['shape']['fit']}; a fit's nearness to its target {out['near']}")
+        if "elements" in out:
+            print(f"  a fit shows its target's element {out['elements']['agree']} of the time (a seventh by chance); the tables together {out['elements']['together']}")
+            print("  " + "; ".join(f"{k}: {v['target']} -> {v['fit']}" for k, v in out["elements"]["smells"].items()))
+        print("  each knob's spread over the smells: " + ", ".join(f"{k} {v}" for k, v in out["knob_spread"].items()))
+        if args.record:
+            doc = json.loads(Path(args.record).read_text()) if Path(args.record).exists() else {"format": "smell-procedural/1", "fits": {}}
+            doc["fits"][name] = out
             Path(args.record).write_text(json.dumps(doc, indent="\t") + "\n")
         return 0
     if args.cmd == "report":
