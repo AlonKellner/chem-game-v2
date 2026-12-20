@@ -990,6 +990,17 @@ struct OpticsFramesCore; // (src/optics_frames.hpp)
 // (Stage 221) What one pixel's step did in full (not the lean pass's), for a study of what a frame's pass costs: where,
 // its time on this machine's CPU, the rays it followed, the walls under a beam it found, its corrections, whether its
 // beam was traced now, and the tracer's work (optics_work's [1] to [8])
+// (Stage 622, GAME_SPEC §18 O51) a changed pixel's second colours taken by ratio, held to the exact ones read as well
+// (OpticsFrames::ratio): how many, how many read exactly, how many lay over 1 on the eye metric from theirs, the worst,
+// and the most changes after an exact read any went
+struct OpticsRatioHeld {
+	int64_t taken = 0, read = 0, over = 0;
+	double worst = 0.0;
+	int most_since = 0;
+};
+// O51: none over `bound` from its exact colour, and none more than `most` changes after an exact read; and some taken
+std::string check_O51(const OpticsRatioHeld &held, double bound = 1.0, int most = 15);
+
 struct OpticsPixelWork {
 	int x = 0, y = 0;
 	bool lean_tried = false; // the lean pass's step came first, and missed
@@ -1121,6 +1132,11 @@ public:
 	// (Stage 553) Whether a pixel goes on as it was where only what lies in the vessels it looks through moved, and off the rows
 	// its rays pass (O48): 1 as the GPU's lean pass; 0 not; 2 its self-test, the rows not asked.
 	void lay(int how) { lay_ = how; }
+	// (Stage 622, GAME_SPEC §12.2, O51) Whether a changed pixel's second colour taken by ratio is held to the exact one: 0 as
+	// the game (not read); 1 read as well, each one by ratio counted by its distance from it (ratio_held, since these frames
+	// began); 2 that with the ratio a quarter too bright, O51's self-test.
+	void ratio(int how) { ratio_mode_ = how; }
+	const OpticsRatioHeld &ratio_held() const { return ratio_held_; }
 	// (Stage 578) Whether a pixel no body covers takes the wall's key and asks nothing, as the GPU's screen pass leaves it:
 	// a body that comes over it then starts its history at once. Without, it keeps the state it had when something last
 	// covered it, and a body come back over it may go on from that (these frames' own way, which every digest holds).
@@ -1187,6 +1203,8 @@ private:
 	bool rest_ = false, rest_blind_ = false; // (Stage 550)
 	int64_t rested_ = 0;
 	int lay_ = 1; // (Stage 553)
+	int ratio_mode_ = 0; // (Stage 622)
+	OpticsRatioHeld ratio_held_;
 	bool bare_ = false; // (Stage 578)
 	bool carry_ = false;
 	uint64_t seen_revision_ = 0;

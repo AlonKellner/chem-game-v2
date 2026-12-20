@@ -43,7 +43,7 @@ BUILD_CORE := native/build-core
 BUILD_EXT := native/build
 BUILD_ASAN := native/build-asan
 
-.PHONY: approvals ask ask-wait inbox inbox-show inbox-decide inbox-filtered inbox-user inbox-verdicts web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait flame-fields flame-share ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-priority land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check estimates-record smooth-check smooth-record shares-record shares-check shares-pending shares-smoke records schema screenshots
+.PHONY: ci-reads approvals ask ask-wait inbox inbox-show inbox-decide inbox-filtered inbox-user inbox-verdicts web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait flame-fields flame-share ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-priority land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check estimates-record smooth-check smooth-record shares-record shares-check shares-pending shares-smoke records schema screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -410,6 +410,9 @@ gpu-study:
 .PHONY: kpi kpi-trend
 kpi:
 	@python3 -I tools/dev_kpi.py --hours $(or $(HOURS),72) --record
+# (Stage 626) who on this machine asked GitHub how much (MINUTES=, 60): every question through one shared reader
+ci-reads:
+	@python3 -I tools/ci.py reads $(or $(MINUTES),60)
 kpi-trend:
 	@python3 -I tools/dev_kpi.py --trend
 # (Stage 193) the slots are taken by land.py around its local tier alone: the wait for CI's full gate holds none
@@ -613,6 +616,15 @@ ask:
 # ID=n (0: answered, its answer; one the inbox brings to the user is waited for: they answer through it, Stage 617)
 ask-wait:
 	@python3 -I tools/inbox.py wait $(ID) $(if $(MOST_H),--most-h $(MOST_H))
+# (Stage 629, docs/TDD_629_SESSION_STATUS.md) each session's one line (what it does, what it waits on, since when):
+# make status DOING='...' WAITING='...' [WHO=<its name>] in its worktree; make sessions-status every one (ALL=1 older)
+.PHONY: status status-clear sessions-status
+status:
+	@python3 -I tools/status.py set --doing "$(DOING)" --waiting "$(WAITING)" --who "$(WHO)"
+status-clear:
+	@python3 -I tools/status.py clear
+sessions-status:
+	@python3 -I tools/status.py show $(if $(filter 1,$(ALL)),--all)
 inbox:
 	@python3 -I tools/inbox.py list $(if $(ALL),--all)
 inbox-show:

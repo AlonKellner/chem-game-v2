@@ -1607,6 +1607,9 @@ def self_test_600():
 
 
 def self_test(args):
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import ci
+    ci.no_github()  # (Stage 626) a self-test asks GitHub nothing, nor the machine's shared reader
     import tempfile  # (Stage 597) never the user's own list of approvals
     os.environ["CHEM_APPROVALS"] = tempfile.mkdtemp(prefix="approvals.")
     self_test_503()
