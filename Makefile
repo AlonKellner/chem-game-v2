@@ -504,7 +504,7 @@ estimates-record: chem-tool
 SMELL_CACHE ?= $(HOME)/Library/Caches/chem-game-v2/smell
 SMELL_PY := $(SMELL_CACHE)/venv/bin/python
 SMELL := $(SMELL_PY) -I tools/smell/run.py
-.PHONY: smell-env smell-fetch smell-check smell-e1 smell-remote smell-take smell-openpom smell-page smell-e0 smell-axes smell-cost smell-tables smell-rank smell-agree smell-dream smell-learned smell-rendered smell-report smell-gallery smell-verdict smell-judge
+.PHONY: smell-env smell-fetch smell-check smell-e1 smell-remote smell-take smell-openpom smell-page smell-e0 smell-axes smell-cost smell-tables smell-rank smell-agree smell-dream smell-texts smell-learned smell-rendered smell-report smell-gallery smell-verdict smell-judge
 smell-env:
 	@mkdir -p $(SMELL_CACHE)
 	$(if $(filter 1,$(COMPILE)),uv pip compile -q --python-version 3.12 tools/smell/requirements.in -o tools/smell/requirements.txt)
@@ -567,12 +567,16 @@ smell-agree:
 smell-dream:
 	@mkdir -p bench/smell
 	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-dream ($(notdir $(CURDIR)))" --most 2400 --quiet 0 -- $(SMELL) dream --device mps $(if $(STUDY),--study $(STUDY)) $(if $(filter 1,$(PLAIN)),--plain) $(if $(MODES),--modes $(MODES)) $(if $(CUT),--cut $(CUT)) $(if $(COUNT),--count $(COUNT)) $(if $(SECOND),--second $(SECOND)) $(if $(filter 1,$(RECORD)),--record bench/smell/dream.json)
+# (Stage 619) every smell's prompt by each encoder's text side (ENCODERS=clip_laion,siglip2,clip_h14), kept in the
+# cache: wanted once after what a prompt says changes (a smell's words of experience, without its things)
+smell-texts:
+	HF_HUB_OFFLINE=1 python3 -I tools/slots.py run --slots 4 --kind test --name smell-texts -- $(SMELL) texts --jobs 4 $(if $(ENCODERS),--encoders $(ENCODERS))
 # (Stage 619) a look that is learned: a mask between two colours drawn from a code (CODE=2; TWO=1: the background's
 # colour too), trained with its mapping on four folds against ON (clip_laion) and scored on the fifth (FOLD=0) by BY;
 # DEALT=1 the zero; on the GPU (held); its sheets in build/smell/ (RECORD=1 merges into bench/smell/learned.json)
 smell-learned:
 	@mkdir -p bench/smell
-	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-learned ($(notdir $(CURDIR)))" --most 2400 --quiet 0 -- $(SMELL) learned --device mps $(if $(FOLD),--fold $(FOLD)) $(if $(CODE),--code $(CODE)) $(if $(filter 1,$(TWO)),--two) $(if $(STEPS),--steps $(STEPS)) $(if $(filter 1,$(DEALT)),--dealt) $(if $(ON),--on $(ON)) $(if $(BY),--by $(BY)) $(if $(filter 1,$(RECORD)),--record bench/smell/learned.json)
+	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-learned ($(notdir $(CURDIR)))" --most 2400 --quiet 0 -- $(SMELL) learned --device mps $(if $(FOLD),--fold $(FOLD)) $(if $(CODE),--code $(CODE)) $(if $(filter 1,$(TWO)),--two) $(if $(STEPS),--steps $(STEPS)) $(if $(filter 1,$(DEALT)),--dealt) $(if $(GRID),--grid $(GRID)) $(if $(filter 1,$(PLAIN)),--plain) $(if $(ON),--on $(ON)) $(if $(BY),--by $(BY)) $(if $(filter 1,$(RECORD)),--record bench/smell/learned.json)
 # the funnel's second step: these combinations' held-out smells truly rendered and scored, on the GPU (held)
 smell-rendered:
 	@mkdir -p bench/smell

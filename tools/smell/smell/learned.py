@@ -12,8 +12,10 @@ parameters are trained together, end to end, so that a smell's picture is the on
 and the prompt the one the picture picks (M4's contrast), through the encoders themselves (no surrogate: the look
 is differentiable).
 
-What the game would hold of it: the network's weights (some 200 thousand numbers), asked once when the smell under
-the cursor changes, or the code's square drawn once into an atlas of masks.
+The mask is few numbers on purpose (a `grid` by `grid` square, 8 by 8, enlarged smoothly and cut at its middle): a
+form that is large and simple, which a shader can draw from 64 numbers. What the game would hold of it: the
+network's weights (some 100 thousand numbers), asked once when the smell under the cursor changes, or the code's
+square drawn once into an atlas of grids.
 
 `fit` trains on some smells; `score` asks the others, from the structure alone, by encoders that took no part.
 """
@@ -24,7 +26,7 @@ import numpy as np
 
 from . import cache, e0, looks, mappings, render, space
 
-SIDE, CODE = 64, 2
+SIDE, CODE, GRID = 64, 2, 8
 STEPS, BATCH = 3000, 96
 TRAINED_ON = ("clip_laion",)
 SCORED_BY = ("siglip2", "clip_h14")
@@ -65,29 +67,28 @@ def _module():
     class Print(torch.nn.Module):
         """Parameters (n, P) in 0 to 1 to pictures (n, 3, side, side): P = 3 (the foreground's colour) + 3 (the
         background's, where `two`) + `code`. The code goes in as itself and as waves of it (so a small step of the
-        code can be another mask), through two layers to a 4 by 4 grid, doubled four times to the mask."""
+        code can be another mask), through two layers to a `grid` by `grid` square of numbers, which is enlarged
+        smoothly to the picture and cut at its middle (a sigmoid): a mask of `grid` squared numbers can only be
+        large and simple (the user, 2026-12-20: "some regularization which prefers simpler forms"; 8 is
+        `dream.CUT`'s four cycles across the picture)."""
 
-        def __init__(self, code: int = CODE, two: bool = False, width: int = 48, waves: int = 4, side: int = SIDE):
+        def __init__(self, code: int = CODE, two: bool = False, grid: int = GRID, waves: int = 4, side: int = SIDE):
             super().__init__()
-            self.code, self.two, self.waves, self.side, self.width = code, two, waves, side, width
+            self.code, self.two, self.waves, self.side, self.grid = code, two, waves, side, grid
             self.P = 3 + (3 if two else 0) + code
-            self.start = torch.nn.Sequential(torch.nn.Linear(code * (1 + 2 * waves), 256), torch.nn.SiLU(), torch.nn.Linear(256, 4 * width * 16), torch.nn.SiLU())
-            ch = [4 * width, 2 * width, 2 * width, width, width]
-            ups = []
-            size = 4
-            k = 0
-            while size < side:
-                ups += [torch.nn.Upsample(scale_factor=2, mode="nearest"), torch.nn.Conv2d(ch[k], ch[k + 1], 3, padding=1), torch.nn.SiLU()]
-                size, k = size * 2, min(k + 1, len(ch) - 2)
-            self.ups = torch.nn.Sequential(*ups)
-            self.last = torch.nn.Conv2d(ch[k], 1, 3, padding=1)
+            self.start = torch.nn.Sequential(torch.nn.Linear(code * (1 + 2 * waves), 256), torch.nn.SiLU(), torch.nn.Linear(256, 256), torch.nn.SiLU(),
+                                             torch.nn.Linear(256, grid * grid))  # fmt: skip
             self.bg = torch.nn.Parameter(torch.tensor(render.GREY, dtype=torch.float32), requires_grad=False)
 
-        def mask(self, code):
+        def numbers(self, code):
+            """The mask's own numbers (n, grid, grid), before they are enlarged and cut."""
             c = code * 2.0 - 1.0
             w = torch.cat([c] + [f(np.pi * (2**k) * c) for k in range(self.waves) for f in (torch.sin, torch.cos)], dim=1)
-            x = self.start(w).reshape(len(code), 4 * self.width, 4, 4)
-            return torch.sigmoid(self.last(self.ups(x)))
+            return self.start(w).reshape(len(code), self.grid, self.grid)
+
+        def mask(self, code):
+            x = self.numbers(code)[:, None]
+            return torch.sigmoid(torch.nn.functional.interpolate(x, size=(self.side, self.side), mode="bicubic", align_corners=False))
 
         def forward(self, params):
             fg = colour_torch(params[:, 0:3])
@@ -164,33 +165,40 @@ def _contrast(seen, want, temperature: float = 0.07):
 
 
 def fit(q: np.ndarray, irritant: np.ndarray, texts: list[np.ndarray], critics: list, code: int = CODE, two: bool = False,
-        steps: int = STEPS, batch: int = BATCH, seed: int = 0, shuffle: bool = False, device: str = "cpu", said=None, **more) -> Learned:  # fmt: skip
+        steps: int = STEPS, batch: int = BATCH, seed: int = 0, shuffle: bool = False, said=None, kinds: list | None = None, **more) -> Learned:  # fmt: skip
     """The look and the mapping trained together on smells (`q`: their points; `texts`: an array of their prompts'
     vectors a critic, centred on their mean; `critics`: pictures (n, 3, size, size) to unit vectors, each with a
     `size`). `shuffle`: the prompts dealt to other smells, the zero. A quarter of a batch are half-and-half
-    mixtures, as M4's."""
+    mixtures, as M4's. `kinds` (a critic's `dream.kinds_of` each): the term against depiction, every picture to be
+    abstract by every critic. The look and the mapping are small and stay on the processor; a critic takes its
+    pictures where it lives."""
+    from . import dream
+
     import torch
 
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
     reduce = mappings.Reduce().fit(q)
-    drawn = look(code, two, **more).to(device)
-    net = torch.nn.Sequential(torch.nn.Linear(mappings.K + 1, 128), torch.nn.SiLU(), torch.nn.Linear(128, drawn.P)).to(device)
+    drawn = look(code, two, **more)
+    net = torch.nn.Sequential(torch.nn.Linear(mappings.K + 1, 128), torch.nn.SiLU(), torch.nn.Linear(128, drawn.P))
     model = Learned(reduce, net, drawn, {"code": code, "two": two, "steps": steps, "batch": batch, "seed": seed, "shuffle": shuffle} | more)
-    xs = model._in(reduce(q), irritant).to(device)
+    xs = model._in(reduce(q), irritant)
     deal = rng.permutation(len(q)) if shuffle else np.arange(len(q))
-    ts = [torch.tensor(mappings._unit(t[deal]).astype(np.float32), device=device) for t in texts]
+    ts = [torch.tensor(mappings._unit(t[deal]).astype(np.float32)) for t in texts]
     opt = torch.optim.AdamW(list(net.parameters()) + [w for w in drawn.parameters() if w.requires_grad], lr=1e-3, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, steps, eta_min=1e-4)
     n = len(xs)
     for step in range(steps):
-        i, j = torch.tensor(rng.integers(0, n, batch), device=device), torch.tensor(rng.integers(0, n, batch), device=device)
-        mix = torch.tensor((rng.random(batch) < 0.25).astype(np.float32), device=device)[:, None] * 0.5
+        i, j = torch.tensor(rng.integers(0, n, batch)), torch.tensor(rng.integers(0, n, batch))
+        mix = torch.tensor((rng.random(batch) < 0.25).astype(np.float32))[:, None] * 0.5
         img = drawn(torch.sigmoid(net((1 - mix) * xs[i] + mix * xs[j])))
         loss = 0.0
-        for c, t in zip(critics, ts):
+        for k, (c, t) in enumerate(zip(critics, ts)):
             want = torch.nn.functional.normalize((1 - mix) * t[i] + mix * t[j], dim=1)
-            loss = loss + _contrast(c(views(img, rng, c.size)), want)
+            z = c(views(img, rng, c.size))
+            loss = loss + _contrast(z, want.to(z.device)).cpu()
+            if kinds is not None:
+                loss = loss - torch.log(dream.abstract_of(z, kinds[k]).clamp_min(1e-6)).mean().cpu()
         opt.zero_grad()
         loss.backward()
         opt.step()
@@ -254,7 +262,7 @@ def score(model: Learned, s: space.Space, held: np.ndarray, train: np.ndarray, e
     the colour alone (the code at its middle)."""
     from . import rank
 
-    t_all = space.prompts_of(rank._Kept(enc.name), s.texts)
+    t_all = space.prompts_of(rank._Kept(enc.name), s.asked)
     centre = t_all[train].mean(axis=0)
     t = t_all[held] - centre
     label_t = space.prompts(rank._Kept(enc.name), s.label_names) - centre
@@ -334,9 +342,10 @@ def sheet(model: Learned, path: str, params: np.ndarray | None = None, names: li
 
 
 def run(device: str = "cpu", fold: int = 0, code: int = CODE, two: bool = False, steps: int = STEPS, shuffle: bool = False,
-        on: tuple = TRAINED_ON, by: tuple = SCORED_BY, said=lambda line: print(line, flush=True)) -> dict:  # fmt: skip
-    """One fold: the look and its mapping trained on the other folds' smells against `on`, the fold's smells scored
-    by `by`. The trained model is kept in the cache by what was asked."""
+        on: tuple = TRAINED_ON, by: tuple = SCORED_BY, said=lambda line: print(line, flush=True), grid: int = GRID, against: bool = True) -> dict:  # fmt: skip
+    """One fold: the look and its mapping trained on the other folds' smells against `on` (each smell asked for by
+    `Space.asked`, with the term against depiction unless `against` is False), the fold's smells scored by `by`.
+    The trained model is kept in the cache by what was asked."""
     import torch
 
     from . import dream, rank
@@ -344,20 +353,23 @@ def run(device: str = "cpu", fold: int = 0, code: int = CODE, two: bool = False,
 
     s = space.load()
     train, held = np.flatnonzero(s.fold != fold), np.flatnonzero(s.fold == fold)
-    name = f"print_c{code}{'_two' if two else ''}_f{fold}_s{steps}_{'-'.join(on)}{'_dealt' if shuffle else ''}"
+    name = f"print_c{code}{'_two' if two else ''}_g{grid}_f{fold}_s{steps}_{'-'.join(on)}{'_dealt' if shuffle else ''}{'' if against else '_plain'}{space.asked_tag()}"
     model = kept(name)
     if model is None:
-        critics, texts = [], []
+        critics, texts, kinds = [], [], []
         for enc_name in on:
             critics.append(dream.Critic(Encoder(enc_name, device)))
-            t = space.prompts_of(rank._Kept(enc_name), s.texts)
+            t = space.prompts_of(rank._Kept(enc_name), s.asked)
             texts.append(t[train] - t[train].mean(axis=0))
-        model = fit(s.q[train], s.irritant[train], texts, critics, code=code, two=two, steps=steps, shuffle=shuffle, device=device, said=said)
+            kinds.append(torch.tensor(dream.kinds_of(critics[-1].enc), device=device))
+        model = fit(s.q[train], s.irritant[train], texts, critics, code=code, two=two, steps=steps, shuffle=shuffle, said=said,
+                    kinds=kinds if against else None, grid=grid)  # fmt: skip
         keep(model, name)
         del critics
         if device == "mps":
             torch.mps.empty_cache()
-    out = {"name": name, "code": code, "two": two, "P": model.look.P, "fold": fold, "steps": steps, "trained_on": list(on), "dealt": shuffle, "held": len(held), "by": {}}
+    out = {"name": name, "code": code, "two": two, "grid": grid, "P": model.look.P, "fold": fold, "steps": steps, "trained_on": list(on), "dealt": shuffle,
+           "asked": space.ASKED, "against_depiction": against, "held": len(held), "by": {}}  # fmt: skip
     for enc_name in by:
         enc = Encoder(enc_name, device)
         out["by"][enc_name] = score(model, s, held, train, enc)
@@ -367,6 +379,6 @@ def run(device: str = "cpu", fold: int = 0, code: int = CODE, two: bool = False,
     pick = held[np.random.default_rng(0).choice(len(held), min(120, len(held)), replace=False)]
     words = dream.worded(dream.letters(model.pictures(model.params(s.q_read[pick], s.irritant[pick])), limit=400))
     out["read_for_letters"] = len(pick)
-    out["lettered"] = {s.texts[i][:40]: w for i, w in zip(pick, words) if w}
+    out["lettered"] = {s.asked[i][:40]: w for i, w in zip(pick, words) if w}
     said(f"{name}: a word read in {len(out['lettered'])} of {len(pick)} pictures")
     return out

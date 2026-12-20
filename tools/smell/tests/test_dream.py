@@ -215,7 +215,7 @@ def test_a_learned_look_is_a_mask_between_its_colour_and_the_background():
     from smell import learned, render
 
     torch.manual_seed(0)
-    drawn = learned.look(code=2, two=False, width=8, side=32)
+    drawn = learned.look(code=2, two=False, grid=4, side=32)
     assert drawn.P == 5
     p = torch.rand(3, 5)
     img = drawn(p)
@@ -224,7 +224,7 @@ def test_a_learned_look_is_a_mask_between_its_colour_and_the_background():
     bg = torch.tensor(render.GREY)
     assert img.shape == (3, 3, 32, 32) and m.shape == (3, 1, 32, 32)
     assert torch.allclose(img, bg[None, :, None, None] * (1 - m) + fg[:, :, None, None] * m, atol=1e-6)
-    assert learned.look(code=3, two=True, width=8, side=32).P == 9
+    assert learned.look(code=3, two=True, grid=4, side=32).P == 9
     v = learned.views(img.detach(), np.random.default_rng(0), 48, noise=0.0)
     assert v.shape == (3, 3, 48, 48)
 
@@ -245,7 +245,7 @@ def test_a_learned_look_and_its_mapping_find_a_planted_colour_and_shape_and_deal
     train, held = np.arange(0, 480), np.arange(480, n)
     scores = {}
     for dealt in (False, True):
-        model = learned.fit(q[train], np.zeros(len(train)), [t[train]], [_Planted()], code=2, two=False, steps=250, batch=64, seed=0, shuffle=dealt, width=8, side=32)
+        model = learned.fit(q[train], np.zeros(len(train)), [t[train]], [_Planted()], code=2, two=False, steps=250, batch=64, seed=0, shuffle=dealt, grid=4, side=32)
         p = model.params(q[held], np.zeros(len(held)))
         assert p.shape == (len(held), 5) and p.min() >= 0 and p.max() <= 1
         pics = model.pictures(p, size=32)
@@ -271,7 +271,7 @@ def test_a_learned_look_is_kept_and_read_back_the_same(tmp_path, monkeypatch):
     rng = np.random.default_rng(2)
     q = rng.normal(size=(80, mappings.K + 4)).astype(np.float32)
     t = rng.normal(size=(80, 4)).astype(np.float32)
-    model = learned.fit(q, np.zeros(80), [t], [_Planted()], code=2, two=True, steps=3, batch=16, width=8, side=32)
+    model = learned.fit(q, np.zeros(80), [t], [_Planted()], code=2, two=True, steps=3, batch=16, grid=4, side=32)
     learned.keep(model, "a")
     again = learned.kept("a")
     assert learned.kept("b") is None

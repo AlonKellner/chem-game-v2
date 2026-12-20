@@ -85,6 +85,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--mappings")
     p.add_argument("--jobs", type=int, default=4)
     p.add_argument("--record", help="write the report to this file (bench/smell/agreement.json)")
+    p = sub.add_parser("texts", help="every smell's prompt (its words of experience), every descriptor and the vocabulary by each encoder's text side, kept in the cache")
+    p.add_argument("--encoders", default="clip_laion,siglip2,clip_h14")
+    p.add_argument("--device", default="cpu")
+    p.add_argument("--jobs", type=int, default=4)
     p = sub.add_parser("learned", help="a look that is learned (a mask between two colours from a code), trained with its mapping on four folds and scored on the fifth")
     p.add_argument("--device", default="cpu", help="cpu, or mps: the GPU (held: make smell-learned)")
     p.add_argument("--fold", type=int, default=0)
@@ -92,6 +96,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--two", action="store_true", help="the background's colour a parameter too")
     p.add_argument("--steps", type=int, default=3000)
     p.add_argument("--dealt", action="store_true", help="the zero: the prompts dealt to other smells")
+    p.add_argument("--grid", type=int, default=8, help="the mask's own numbers: a square of so many a side, enlarged smoothly")
+    p.add_argument("--plain", action="store_true", help="without the term against depiction")
     p.add_argument("--on", default="clip_laion", help="the encoders trained against, by commas")
     p.add_argument("--by", default="siglip2,clip_h14", help="the encoders that score")
     p.add_argument("--out", default="build/smell", help="where the sheets go")
@@ -332,6 +338,19 @@ def main(argv: list[str] | None = None) -> int:
                 json.dump(out, f, indent="\t")
                 f.write("\n")
         return 0
+    if args.cmd == "texts":
+        import collections
+
+        import torch
+
+        from smell import space
+
+        torch.set_num_threads(max(1, args.jobs))
+        s = space.load()
+        print(f"asked by {space.ASKED}: {len(s)} smells, {len(set(s.asked))} prompts apart, {int(s.borrowed.sum())} with their neighbours' words; "
+              + "the commonest: " + "; ".join(f"{w} ({n})" for w, n in collections.Counter(s.asked).most_common(5)))  # fmt: skip
+        space.run_texts(args.encoders.split(","), args.device)
+        return 0
     if args.cmd == "learned":
         import json
 
@@ -339,13 +358,14 @@ def main(argv: list[str] | None = None) -> int:
 
         from smell import learned, space
 
-        out = learned.run(args.device, args.fold, args.code, args.two, args.steps, args.dealt, tuple(args.on.split(",")), tuple(args.by.split(",")))
+        out = learned.run(args.device, args.fold, args.code, args.two, args.steps, args.dealt, tuple(args.on.split(",")), tuple(args.by.split(",")),
+                          grid=args.grid, against=not args.plain)  # fmt: skip
         model = learned.kept(out["name"])
         print(learned.sheet(model, f"{args.out}/{out['name']}_codes.png"))
         s = space.load()
         held = np.flatnonzero(s.fold == args.fold)
         pick = held[np.random.default_rng(0).choice(len(held), 60, replace=False)]
-        print(learned.sheet(model, f"{args.out}/{out['name']}_smells.png", model.params(s.q_read[pick], s.irritant[pick]), [s.texts[i] for i in pick]))
+        print(learned.sheet(model, f"{args.out}/{out['name']}_smells.png", model.params(s.q_read[pick], s.irritant[pick]), [s.asked[i] for i in pick]))
         if args.record:
             doc = json.loads(Path(args.record).read_text()) if Path(args.record).exists() else {"format": "smell-learned/1", "runs": {}}
             doc["runs"][out["name"]] = out
