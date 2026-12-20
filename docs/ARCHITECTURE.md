@@ -748,6 +748,12 @@ header. The clauses stage by stage follow, a section a layer.
   (a pointer, a key, the view's calls), `frame_beside`; `Ui::command_running`, `cg_ui_command_running` (the host leaves
   its housekeeping out meanwhile; a play waits). `lab.hpp`: `Lab::command` with `after_step`. A frame of no steps
   (`replay_cut` 0) owes none. Tests: `test_threaded.cpp`, `test_screen_replay.cpp`.
+- (Stage 586, `docs/TDD_586_FRAME_NOT_WAITED.md`) `ui.hpp`: `Ui::set_unwaited`, `frames_kept` (threaded, a frame that finds the
+  last batch still running, nothing on the screen moving by itself, gives it its time and waits for none), `steps_running`.
+  `ui_impl.hpp`: `unwaited`, `kept_s`, `kept_frames`, `KEPT_MOST_S`, `more_ticks`, `more_frames` (what kept frames gave the
+  batch: the thread reads them as it goes), `keep_frame`, `batch_done`, `at_rest`. `chem_api.h`: `cg_ui_set_unwaited`,
+  `cg_ui_frames_kept`, `cg_ui_steps_running`; `hosts/godot`: asked (`LAB_UNWAITED=0`: off), its files kept once the steps
+  have ended (`KEPT_LATE_USEC`). Tests: `test_threaded.cpp`.
 - (Stage 512, `docs/TDD_512_NOTHING_WAITS.md`) `ui_side.cpp`: `side_screen`, which the host asks every frame, waits for
   no step. `ui.cpp`: `step_batch` makes the labs' views after its steps (`Batch::taken`, `view_ms` counted in the
   thread's most), `ui_notebook.cpp`'s `refresh_face` takes them by their stamps; `Ui::views_made` (what the screen's
@@ -1292,7 +1298,11 @@ header. The clauses stage by stage follow, a section a layer.
   `tools/records_fan.py`'s `recorded` (`--later`): a record made with `--approved` and listed, the stage going on.
 - (Stage 599, `docs/TDD_599_INBOX.md`) `tools/inbox.py`: sign-off requests (`make ask`, `make ask-wait`), the inbox
   session's verdicts (`make inbox`, `inbox-decide`, `inbox-filtered`, `inbox-user`), kept with the user's for it to learn.
+- (Stage 606, `docs/TDD_606_FLAME_TABLE_OFF_THE_STACK.md`) `native/datagen/flamegen.cpp`: the table's grids as `static const float flame_field_N[]`, each rung made in its list (`emplace_back`) and copied into: `built_kinds`'s frame no longer grows with the table.
+- (Stage 617, `docs/TDD_617_NO_WORK_TOLD.md`) CLAUDE.md and `docs/INBOX_SESSION.md`: a session with no active work asks the inbox (`make ask KIND=question`, "no active work"): next work, stop, or the user's.
+- (Stage 614, `docs/TDD_614_NO_MISSED_HANDOFFS.md`) `tools/inbox.py`'s wait: a signed request's next step is `make land` at once (it waits for the branch's gate itself).
 - (Stage 609, `docs/TDD_609_QUESTIONS_TO_THE_INBOX.md`) `tools/inbox.py`: a request's kind, a sign-off or a question (`make ask KIND=question`): a question answered or brought to the user (`make ask-wait`: 0 or 4).
+- (Stage 618, `docs/TDD_618_MOVED_ON_THE_MERGED_BUILD.md`) `tools/train.py`'s `records_moved`, `marked_moved`, `MOVED_ALONE`: a train failed on golden records alone made again once with them marked (made on its tip, a reading beyond its resolution listed).
 - (Stage 604, `docs/TDD_604_SESSION_RECORDS_HELD.md`) `tools/test_session_record.py`: its record made as it begins, not `bench/sessions`; `make sessions-check` fails when a session is not digest for digest.
 - (Stage 601, `docs/TDD_601_SLIMMER_CONTEXT.md`) `tools/said.py`: every make's banners said once a worktree (an hour, or till they change; `BANNERS=all`).
 - (Stage 600, `docs/TDD_600_INBOX_SIGN_OFF_LANDS.md`) `tools/land.py`: `signed_off`, the user's sign-off or the inbox's (its request signed for that stage and branch, `inbox.not_signed`).

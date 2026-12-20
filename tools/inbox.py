@@ -183,7 +183,7 @@ def not_signed(rid, stage, branch):
 
 def wait(n=None, most_h=24.0, poll_s=20.0, cwd=None, out=sys.stdout):
     """The verdict on request N (else this worktree's newest): 0 signed (a question: answered), 1 rejected or withdrawn,
-    3 still open at MOST_H; (Stage 609) 4 a question the inbox brought to the user: ask the user now, with its opinion."""
+    3 still open at MOST_H. (Stage 617) One brought to the user is waited for: the user answers through the inbox."""
     if n is None:
         branch = git("symbolic-ref", "--short", "-q", "HEAD", cwd=cwd)
         mine = [e for e in requests() if e.get("branch") == branch]
@@ -194,7 +194,7 @@ def wait(n=None, most_h=24.0, poll_s=20.0, cwd=None, out=sys.stdout):
     end, said = time.time() + most_h * 3600, ""
     while True:
         e = load(n)
-        if kind_of(e) == "question" and e["status"] in ("answered", "escalated", "withdrawn"):
+        if kind_of(e) == "question" and e["status"] in ("answered", "withdrawn"):
             if e["status"] == "answered":
                 who = "the user" if e.get("by") == "user" else "the inbox, on the user's behalf"
                 print(f"inbox: question {n} answered by {who}: {e.get('why', '')}", file=out)
@@ -202,18 +202,19 @@ def wait(n=None, most_h=24.0, poll_s=20.0, cwd=None, out=sys.stdout):
             if e["status"] == "withdrawn":
                 print(f"inbox: question {n} withdrawn", file=out)
                 return 1
-            print(f"inbox: question {n} is the user's. Ask the user now, with the inbox's opinion in your question: "
-                  f"{e.get('why', '')}", file=out)
-            return 4
         if e["status"] != said and e["status"] == "escalated":
-            print(f"inbox: request {n} brought to the user: {e.get('why', '')}", file=out, flush=True)
+            # (Stage 617) the user reads the inbox alone: what is theirs is brought by it, and answered through it
+            print(f"inbox: {'question' if kind_of(e) == 'question' else 'request'} {n} brought to the user by the inbox "
+                  f"(do not ask the user yourself: they read the inbox alone); still waiting for their answer: "
+                  f"{e.get('why', '')}", file=out, flush=True)
         said = e["status"]
         if e["status"] in FINAL:
             who = "the user" if e.get("by") == "user" else "the inbox, on the user's behalf"
             print(f"inbox: request {n} (Stage {e.get('stage')}) {e['status']} by {who}: {e.get('why', '')}", file=out)
             if e["status"] == "signed":
                 print(f"   commit: Stage {e.get('stage')}: signed off by {who} ({time.strftime('%Y-%m-%d')}; inbox "
-                      f"request {n}), then make land", file=out)
+                      f"request {n}), then make land at once, in the background: it waits for the branch's own gate "
+                      f"itself (Stage 614), so wait for nothing else first", file=out)
             return 0 if e["status"] == "signed" else 1
         if time.time() >= end:
             print(f"inbox: request {n} still {e['status']} after {most_h:g} h", file=out)
@@ -284,6 +285,7 @@ def self_test():
         decide(n, "signed", "the user looked: fine", by="user")
         s = io.StringIO()
         assert wait(cwd=repo, poll_s=0, out=s) == 0 and "signed by the user" in s.getvalue(), s.getvalue()
+        assert "make land at once" in s.getvalue() and "wait for nothing else" in s.getvalue(), s.getvalue()  # (Stage 614)
         g("checkout", "-qb", "stage-8", "main")
         m = ask("Stage 8: a refactor", cwd=repo)
         assert m == n + 1
@@ -325,8 +327,10 @@ def self_test():
         assert wait(q1, poll_s=0, out=s) == 0 and "answered by the inbox" in s.getvalue() and "A: the" in s.getvalue()
         decide(q2, "escalated", "the user's: a physics source to choose; I recommend keeping it")
         s = io.StringIO()
-        assert wait(q2, poll_s=0, out=s) == 4 and "Ask the user now" in s.getvalue() and "I recommend" in s.getvalue()
-        decide(q2, "answered", "keep it", by="user")
+        assert wait(q2, most_h=0, poll_s=0, out=s) == 3 and "do not ask the user yourself" in s.getvalue(), s.getvalue()
+        decide(q2, "answered", "keep it", by="user")  # (Stage 617: the user answers through the inbox)
+        s = io.StringIO()
+        assert wait(q2, poll_s=0, out=s) == 0 and "answered by the user: keep it" in s.getvalue(), s.getvalue()
         assert "QUESTION" in brief(load(q2)) and "QUESTION" not in brief(load(s8))
         try:
             ask("x", kind="chat", cwd=repo)

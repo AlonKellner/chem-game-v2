@@ -129,6 +129,9 @@ void Ui::Impl::launch() {
 		stepper = std::make_unique<Stepper>(*this);
 	}
 	yield.store(false);
+	more_ticks.store(0);
+	more_frames.store(0);
+	kept_s = 0.0;
 	{
 		const std::lock_guard<std::mutex> lock(gate);
 		batch_pending = true;
@@ -136,6 +139,15 @@ void Ui::Impl::launch() {
 	}
 	in_flight = true;
 	woke.notify_all();
+}
+
+bool Ui::Impl::batch_done() {
+	const std::lock_guard<std::mutex> lock(gate);
+	return batch_finished;
+}
+
+bool Ui::Impl::at_rest() const {
+	return !(down || drag >= 0 || carrying || putting_down || pouring || tilt > 0.0 || eased > 0.0 || plunging >= 0 || back_since >= 0.0 || unfolding() || shaking.w_kg > 0.0 || shaking.key_left > 0.0 || view_moving());
 }
 
 void Ui::Impl::collect() {
@@ -186,7 +198,9 @@ void Ui::Impl::step_batch() {
 	// asks, as it always did.
 	// (Stage 512) the thread's most holds the labs' views too, which are taken after the steps: as long as the last took
 	const double most_ms = std::max(b.budget_ms, b.most_ms - view_ms);
-	const auto until = [&] { return yield.load() ? b.budget_ms : most_ms; };
+	// (Stage 586) a frame that kept its time gave its ticks and its share of the thread to this batch
+	const auto until = [&] { return yield.load() ? b.budget_ms : most_ms + b.most_ms * more_frames.load(); };
+	const auto owed_now = [&] { return b.owed + more_ticks.load(); };
 	const auto spent = [&] { return b.budget_ms > 0.0 ? clock_ms() - start >= until() : b.steps >= 1200; };
 	const auto fits = [&]() -> int64_t {
 		if (!(b.budget_ms > 0.0)) {
@@ -197,7 +211,7 @@ void Ui::Impl::step_batch() {
 		const double left = until() - (clock_ms() - start), within = b.budget_ms - (clock_ms() - start);
 		return std::clamp<int64_t>(static_cast<int64_t>((within > 0.0 ? within : std::min(left, PIECE_MS)) / each), 1, b.steps < 9 ? 8 : 1 << 20);
 	};
-	while (b.ok && b.done < b.owed && !b.stopped && !(b.done > 0 && spent())) {
+	while (b.ok && b.done < owed_now() && !b.stopped && !(b.done > 0 && spent())) {
 		const int64_t before = l.step();
 		int64_t ran = 0;
 		l.set_checking(first || b.check_all);
@@ -209,7 +223,7 @@ void Ui::Impl::step_batch() {
 		if (b.guided && tutorial) {
 			o.until = tutorial->watches(); // (Stage 404) a wait ends where what it waits for is met
 		}
-		b.ok = l.run(b.guided ? std::min(b.owed - b.done, static_cast<int64_t>(TICKS_PER_SECOND)) : b.owed - b.done, b.why, o, &ran);
+		b.ok = l.run(b.guided ? std::min(owed_now() - b.done, static_cast<int64_t>(TICKS_PER_SECOND)) : owed_now() - b.done, b.why, o, &ran);
 		l.set_checking(false);
 		first = false;
 		b.done += ran;
@@ -256,6 +270,8 @@ void Ui::Impl::step_batch() {
 // the steps it always held.
 void Ui::Impl::finish_batch() {
 	Batch &b = batch;
+	b.owed += more_ticks.exchange(0); // (Stage 586: the frames that kept their time, one frame with this one)
+	more_frames.store(0);
 	if (b.ok && b.stopped) {
 		ring();
 	}
@@ -313,6 +329,20 @@ void Ui::Impl::frame_threaded(int64_t owed_ticks, int64_t longest, double asked,
 		batch.screen = screen_now();
 	}
 	launch();
+}
+
+// (Stage 586) a frame that finds the batch still running, nothing on the screen moving by itself: its time is the batch's,
+// whose frame it becomes one with (its seconds, what it asked, its ticks: the same steps, D1), and the thread goes on
+void Ui::Impl::keep_frame(double seconds) {
+	kept_s += seconds;
+	++kept_frames;
+	const double asked = seconds * clock_speed() * TICKS_PER_SECOND;
+	owed += asked;
+	batch.seconds += seconds;
+	batch.asked += asked;
+	more_ticks.store(std::max<int64_t>(static_cast<int64_t>(std::floor(owed + 1e-3)) - batch.owed, 0));
+	more_frames.fetch_add(1);
+	clock += seconds;
 }
 
 // ---- (Stage 527, GAME_SPEC §13.1) a command that runs the lab's time itself, beside the frames
@@ -506,6 +536,18 @@ void Ui::set_threaded(bool on, double most_ms) {
 	impl_->collect();
 	impl_->threaded = on;
 	impl_->thread_most_ms = most_ms > 0.0 ? most_ms : 0.0;
+}
+
+void Ui::set_unwaited(bool on) {
+	impl_->unwaited = on;
+}
+
+int64_t Ui::frames_kept() const {
+	return impl_->kept_frames;
+}
+
+bool Ui::steps_running() {
+	return impl_->in_flight && !impl_->batch_done();
 }
 
 bool Ui::threaded() const {
@@ -1019,6 +1061,12 @@ void Ui::frame(double seconds) {
 	++m.frames_made; // (Stage 244)
 	if (m.beside_running()) { // (Stage 527) a command that runs the lab's time, beside the frames
 		m.frame_beside(*this, seconds);
+		return;
+	}
+	// (Stage 586) the last batch still with the thread, nothing on the screen moving by itself: this frame's time is that
+	// batch's, and nothing waits (isopycnic's step outlasts a frame: every other frame waited some 10 ms for it)
+	if (m.unwaited && m.threaded && m.in_flight && !m.alongside.on && !m.replaying && !m.side_by && m.lab && !m.shown_scene && !m.paused && m.clock_speed() == m.owed_speed && seconds > 0.0 && m.kept_s + seconds <= Impl::KEPT_MOST_S && m.at_rest() && !m.batch_done()) {
+		m.keep_frame(seconds);
 		return;
 	}
 	m.collect(); // (Stage 164: the last frame's steps, if a thread ran them)

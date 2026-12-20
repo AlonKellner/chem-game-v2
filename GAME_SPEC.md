@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.609.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.618.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -7283,6 +7283,16 @@ and past it they go on while nobody waits for the lab, a millisecond's steps at 
 thread's most. The Godot host's most is three quarters of the display's frame (6.2 ms of a 120 Hz display's 8.3
 where the budget is 3, 12.5 of a 60 Hz display's), the rest left for the screen to take its lab back before the
 next frame begins.
+
+**A frame that finds the steps still running** (Stage 586, `docs/TDD_586_FRAME_NOT_WAITED.md`). A step is whole, and
+some outlast a frame (isopycnic's: every other frame waited some 10 ms for it). Where a host asks (`cg_ui_set_unwaited`;
+the Godot host, `LAB_UNWAITED=0` off), a frame that finds the last frame's steps still running, while nothing on the
+screen moves by itself (no hand at work, no shake, the view still), waits for none of them: its time, its ticks and a
+frame's share of the thread go to the steps running (a quarter second at most), so the thread goes straight on, and
+the picture stands as the lab stood. Their frame is one of both, as a host's slower frame would be, so the steps are
+the same (`D1`), and a journal records the one frame it was. The host keeps what it keeps of the lab every frame (its
+files: progress, pictures, exports) once the steps have ended, a quarter second late at most (`cg_ui_steps_running`):
+the first of those waited for them before every frame.
 
 **A command that runs the lab's time itself** (Stage 527): the pour panel's pour, whose every step is run as it is
 pressed, up to a minute of the lab at once. On a screen whose steps have a thread and a most (a host that draws to a
