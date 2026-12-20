@@ -1051,6 +1051,17 @@
           "minItems": 2,
           "maxItems": 2
         },
+        "afloat": {
+          "type": "array",
+          "items": {
+            "type": [
+              "string",
+              "boolean"
+            ]
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
         "tipped": {
           "type": "array",
           "items": {
