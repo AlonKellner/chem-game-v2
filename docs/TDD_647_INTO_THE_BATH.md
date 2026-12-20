@@ -54,7 +54,15 @@ pour or whether to stand it there), then `click panel:stand`. dumas is seen 1.91
 | Most it moves in a frame | 535.5 px | 28 px (rising over the mouth, and going down: as any glide) |
 | Most the level rises in a frame | 1.46 cm | 0.95 cm, of 4.55 |
 
-- The SM1 walk (`chem_tool smooth dumas --json` on GitHub's runners): WALK.
+- The SM1 walk (`chem_tool smooth dumas --json` on GitHub's runners, run 50687353143, 599 s; held to Stage 646's
+  record): nothing new, nothing worse; 2 rows gone, 2 stand. `bench/smooth/dumas.json` made again (rows gone only).
+
+| Step | Thing | Stage 646's record (eye, tiles) | Now |
+|---|---|---|---|
+| 4 A little of the unknown | unknown | 9.4, 11 | gone: its bottle let go over the flask, the panel asking how much to pour (the same panel, held as it asks: not traced further) |
+| **7 Stand the flask in the bath** | **flask** | **119.9, 30** | **gone** |
+| 12 Out of the bath | the screen's own | 63.2, 3 | stands (the burner's flame put out: T-BURN's, Stage 646's Open) |
+| 13 Cooled | the screen's own | 17.2, 341 | stands |
 
 ## Phases
 
@@ -62,7 +70,7 @@ pour or whether to stand it there), then `click panel:stand`. dumas is seen 1.91
 |---|---|---|
 | 647.1 | Trace step 7: the pointer in the panel's frame laid out as the room's; the level at once | done |
 | 647.2 | `hand_held` and the hand's point; over the mouth; into it from there; the test; GAME_SPEC §13.3 | done |
-| 647.3 | The SM1 walk on the runners; dumas's record | WALK |
+| 647.3 | The SM1 walk on the runners; dumas's record made again (rows gone only) | done |
 
 ## Open
 
