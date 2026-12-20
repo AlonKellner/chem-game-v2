@@ -121,4 +121,9 @@ the same, unseen (nothing there is read after its rotor stops).
 
 ## 6. Records
 
-(to come)
+- **Every golden record's digest moved, and no reading** (`make records`, on the Mac): the table's two new species are in
+  every state the digest hashes. 87 of `bench/verify/` and both sessions (`demo`, `pressure`), every reading within its
+  instrument's resolution of the record's, the most by nought (`make approvals`: nothing waits for the user).
+- **`soap`'s own**: its golden record and readings, new; its time at a person's pace about 10 minutes (334 s on the screen,
+  264 s reading; `data/times.json`).
+- The schema and the pace records are as they were; the demo's notices hold.
