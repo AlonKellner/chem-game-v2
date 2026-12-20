@@ -201,7 +201,45 @@ findings go together (what of a finding is the smell's and not the start's).
 
 ### 6.2 Trained end to end
 
-(The runs: filled when they end.)
+Fold 0's 1,165 smells held out, the other four folds trained on; scored by SigLIP 2 (`bench/smell/learned.json`,
+`runs`). "Its own words": a held-out smell's picture beside its own prompt against another smell's (AUROC, chance
+0.5); "shape", "colour": the same with every picture one plain colour, or with its mask flattened; "as read": from
+the smell's structure alone. "Near": how a smell's nearest pictures are its nearest smells (rank correlation);
+"apart": two different smells' pictures told apart; "dims": the share of the look's range in use.
+
+| Trained from | Steps | Its own words | Shape | Colour | As read | Near | Apart | Dims |
+|---|---|---|---|---|---|---|---|---|
+| The description's vector (S3), the network | 3,000 | 0.781 | 0.543 | 0.757 | 0.642 | 0.356 | 0.882 | 0.42 |
+| OpenPOM's embedding (S1), the network | 1,500 | 0.688 | 0.519 | 0.676 | 0.667 | 0.332 | 0.817 | 0.35 |
+| S1, no hidden layer | 1,500 | 0.658 | 0.522 | 0.651 | 0.640 | 0.250 | 0.757 | 0.50 |
+| S1, the network, warm (a ridge's answers of 384 found) | 1,500 | 0.640 | 0.506 | 0.631 | 0.609 | 0.312 | 0.825 | 0.39 |
+| S1, no hidden layer, taught and not trained | 0 | 0.582 | 0.498 | 0.584 | 0.549 | 0.183 | 0.706 | 0.42 |
+| S1, the network taught the 384 by heart (§6.1), not trained | 0 | 0.550 | 0.499 | 0.553 | 0.539 | 0.067 | 0.571 | 0.75 |
+
+The first row is from its run's log and is not in the record: that run was stopped at its scoring by a second
+encoder so another session's runs could have the GPU (§8), before the record was written. It was not run again;
+the next stage's trainings are from S3 and are recorded.
+
+- **The answer to the user's question: OpenPOM's embedding maps to the bands, but the description's vector maps
+  better where a smell has one** (0.69 against 0.78; half the steps explain a part of that, not measured apart).
+  Where a smell has only its structure the two are level (0.67 from S1's own reading, 0.64 from S3's): the
+  embedding is the better place to stand only for a compound nobody has described.
+- **The colours carry nearly all of it; the knobs almost nothing** (shape alone 0.51 to 0.54 beside colour alone
+  0.63 to 0.76). The knobs hardly move between smells: a knob's spread over the held-out smells is 0.06 to 0.19 of
+  its range, and the knobs a mapping gives go with the knobs found for the same smell's words at −0.3 to 0.4, no
+  better than not at all. The contrast against other smells in the batch is won by colour first, and nothing in
+  the loss asks for the shapes to differ as the smells do.
+- **No hidden layer is close to the network** (0.66 against 0.69; told apart 0.76 against 0.82) **and uses more of
+  the look's range** (0.50 against 0.35). With no hidden layer a mixture's parameters are the weighted mean of its
+  parts' own, so the game would need no network at run time: worth its three points if the next stage's measures
+  agree.
+- **The warm start does not help** (0.64 against 0.69 cold at the same steps). What a point tells of the found
+  parameters is too little (§6.1) for the teaching to be more than another start.
+- A mapping only taught, never trained, says little (0.55 to 0.58): the end-to-end training is what makes the
+  pictures say their words.
+
+The sheets (in `build/smell/`, by the run's name): `_map` (the space as a map of the look), `_map_read` (the same
+from the structure), `_walks` (walks between smells), `_smells` (the held-out smells drawn twice), `_codes`.
 
 ## 7. The bands over a whole screen
 
@@ -234,11 +272,26 @@ run gives (the views' noise is dealt by the process's own dice).
 
 ## 9. What follows
 
-- The gallery (Stage 611) shows the bands beside Stage 607's leaders, with no forced choice and a larger pool (the
-  user's of the first gallery).
+The user chose the bands (2026-12-20: "I really like these! I think this might be the winner!") and approved a
+second plan for the track the same day. What it changes:
+
+- **No gallery.** Stage 611 (the bands beside Stage 607's leaders) is dropped; the user reviews the lab's own table
+  of looks instead.
+- **A table, not a model, in the game**: every documented compound's smell row is made at build time (the lab's
+  list first: the compounds the user named, the game's gases, the panel), looked up at run time, mixed by the fixed rule
+  (`mixture.py`) into one blended look. A compound with no row takes its relatives' smell, altered as relatives'
+  smells are seen to differ in the data. Adding a compound is one procedure with a gate that points at it.
+- **Telling smells apart comes first**, reading the words from the picture second. This stage's finding that the
+  knobs hardly move is the next stage's work: a term so that looks spread as smells do, the linear mapping against
+  the network, and the two knobs a smell does not decide (§6.1) given to something else.
+- Pleasantness as an icon in the look (a flower, a fly; its size the magnitude); the bands sliding slowly in their
+  two directions; a room with no smell untouched to the bit; the strength shown normalised as the frame's
+  brightness is.
 - The measures this stage found wanting: `repeat_of` (the peak less the trough); the palette as a pair in either
   order as the study's own colour measure.
-- T-SMELL-5 to 8 wait for the user's verdict, as before.
+- Four of the first studies' records (`experience_cut8`, `experience_free`, `experience_free_edge0.01`,
+  `experience_plain_cut4`) were made before the elements were read (§4) and do not have that reading; they were not
+  made again (the GPU was another session's), and nothing here rests on them.
 
 ## 10. Verification
 
@@ -248,7 +301,7 @@ run gives (the views' noise is dealt by the process's own dice).
   stay where they are under a ramp of scale, where the plain formula's do not; found parameters have the lighter
   colour in front; a mapping with no hidden layer; a warm start nearer the found parameters than a cold one; the
   found parameters kept by name and taught again without finding; a training stopped at its time goes on from its
-  step.
+  step; what a point tells of found parameters is the planted part and under its ceiling.
 - `SKIP_GODOT=1 make gate`: the game untouched.
 
 ## Phases
@@ -258,6 +311,6 @@ run gives (the views' noise is dealt by the process's own dice).
 | 1 | Pictures by gradient: free and as a mask; the first study (things) and its correction | done |
 | 2 | The band limit, the price on the boundary, the reward for coming again; the elements | done |
 | 3 | The bands: nine knobs, fitted and asked for the words | done |
-| 4 | The mapping to the bands: the spaces, the linear one, the warm start | running |
+| 4 | The mapping to the bands: the spaces, the linear one, the warm start | done |
 | 5 | The bands over a screen | done |
-| 6 | Documents, gate, sign-off | |
+| 6 | Documents, gate, sign-off | asked |
