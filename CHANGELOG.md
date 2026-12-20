@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 640; the flame worker's frames off the stack)
+## 0.640.0 (2026-12-20, Stage 640; the flame worker's frames off the stack)
 
 - `docs/TDD_640_FLAME_FRAMES.md` (dev cycle; no behaviour, no record changes).
   - **The flame field's large locals left the stack.** A flame's field is 86 KB, and under ASan each one a function
