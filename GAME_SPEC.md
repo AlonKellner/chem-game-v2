@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.618.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.618.5 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -5626,8 +5626,9 @@ draws the same flame at the same moment:
   shares of its free box's height. At the wall: no flow through it, no slip along it, no flux of pressure or of its
   scalars; the expansion's sponge at the side, where the gas leaves; a domain `floor_across` bore radii wide. No
   flame lives within half the quenching distance of the wall (`quench_mm`): the mantle's, the soot's and the inner
-  cone's light fade to nothing across it, the hot gas does not. The spirit burner's flame is short of any floor the
-  bench puts over it, so its ladder has none.
+  cone's light fade to nothing across it, the hot gas does not. (Stage 616, `docs/TDD_616_FLAME_MEETS.md`) The spirit
+  burner's ladders, each fuel's, are solved again at the same shares: its wick up, its flame reaches what stands
+  over it.
 - **Read at the gap** (`flame_field::at(kind, param, gap)`): at a share of its free box's height of 1 or more, the
   free field as it is; under it, between the free field and each floor's, bilinear in the parameter and the share;
   under the last floor, the last's. Its box's top is the floor. A smooth change of the gap is a smooth change of the
@@ -5705,6 +5706,11 @@ the frame's time.
   A vessel whose layer and plume bend light by less than 1e-5 rad is none (a beaker a few degrees off the room's).
   Each source is a block of the scene's header (up to eight: flames first), in no body's vectors (a body's tags follow
   them, and a source's heat moves at every step).
+- **One plume over a heated vessel** (Stage 616, `docs/TDD_616_FLAME_MEETS.md`). A flame's gas under a vessel passes up
+  its sides and leaves over its top, where it and the vessel's own warm air rise as one plume: where the vessel is a
+  source and warmer than the room, its plume carries their summed heat from its top as wide as it, and the flame's
+  source keeps its field's hot gas to the vessel's floor with no plume of its own. Where the vessel is no source, or
+  no warmer than the room, the flame's plume rises on its own from the vessel's floor.
 - **Neither state nor anything an instrument reads**, which is the mean scene's. The flat tier draws none.
 
 ### 12.6 Discharge lamps (Stage 85)
