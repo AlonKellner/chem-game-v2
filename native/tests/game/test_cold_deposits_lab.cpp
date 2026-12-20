@@ -112,6 +112,47 @@ TEST_CASE("deposits: a cold test tube stood in a warm beaker of iodine takes its
 	}
 	MESSAGE("the tube's highest knot with iodine: " << over << " of " << lab::walls::KNOTS);
 	CHECK(over + 1 < lab::walls::KNOTS);
+	// (Stage 591, GAME_SPEC §18 WP2) what lies on each wall adds up, each cell's at its own knots; and fires on each corrupted
+	CHECK(lab::check_WP2(*f).empty());
+	CHECK(lab::check_WP2(*b).empty());
+	lab::ItemView bad = *f;
+	lab::ItemView::Deposit *iodine = nullptr;
+	for (lab::ItemView::Deposit &d : bad.deposits) {
+		iodine = d.species == "iodine" && !d.knots.empty() && d.mol > 0.0 && iodine == nullptr ? &d : iodine;
+	}
+	REQUIRE(iodine != nullptr);
+	size_t its = 0; // (its knot holding the most)
+	for (size_t j = 0; j < iodine->knots.size(); ++j) {
+		its = iodine->knots[j] > iodine->knots[its] ? j : its;
+	}
+	lab::ItemView more = bad;
+	for (lab::ItemView::Deposit &d : more.deposits) {
+		if (d.species == iodine->species && d.ring == iodine->ring) {
+			d.knots[its] *= 1.001;
+		}
+	}
+	CHECK(lab::check_WP2(more).find("adds to") != std::string::npos);
+	lab::ItemView crossed = bad;
+	for (lab::ItemView::Deposit &d : crossed.deposits) {
+		if (d.species == iodine->species && d.ring == iodine->ring) {
+			// moved to a knot of its other cell (the first of the other's, from the split)
+			size_t j = 0;
+			while (j < d.knots.size() && (0.5 * (lab::walls::knot_from(*lab::glass::find(bad.glassware, bad.nominal_ml), j) + lab::walls::knot_from(*lab::glass::find(bad.glassware, bad.nominal_ml), j + 1)) < bad.wall_split_cm) == (d.ring == 1)) {
+				++j;
+			}
+			REQUIRE(j < d.knots.size());
+			d.knots[j] += d.knots[its];
+			d.knots[its] = 0.0;
+		}
+	}
+	CHECK(lab::check_WP2(crossed).find("wall's") != std::string::npos);
+	lab::ItemView negative = bad;
+	for (lab::ItemView::Deposit &d : negative.deposits) {
+		if (d.species == iodine->species && d.ring == iodine->ring) {
+			d.knots[its] = -d.knots[its];
+		}
+	}
+	CHECK(lab::check_WP2(negative).find("less than nothing") != std::string::npos);
 	// what left is what its mouth let out: no more than it had
 	CHECK(total(view) <= before);
 	CHECK(total(view) > 0.9 * before);

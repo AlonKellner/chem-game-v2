@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <utility>
 
 namespace lab::walls {
@@ -250,6 +251,41 @@ double Profile::steady_heat(double s) const {
 	}
 	const Piece &p = piece_at(steady_, ends_, s);
 	return flux(p, s - p.from);
+}
+
+std::string check_WP1(const std::function<double(double)> &at, const std::function<double(double)> &heat, const std::function<double(double, double)> &mean, double split,
+		double length, double wet_k, double dry_k) {
+	char out[200];
+	if (split > 0.0 && std::fabs(mean(0.0, split) - wet_k) > 1e-9) {
+		std::snprintf(out, sizeof out, "WP1: the wet wall's profile has a mean of %.9f K, its cell %.9f K", mean(0.0, split), wet_k);
+		return out;
+	}
+	if (length > split && std::fabs(mean(split, length) - dry_k) > 1e-9) {
+		std::snprintf(out, sizeof out, "WP1: the dry wall's profile has a mean of %.9f K, its cell %.9f K", mean(split, length), dry_k);
+		return out;
+	}
+	constexpr double EPS = 1e-12;
+	if (split > EPS && length - split > EPS) {
+		const double below = at(split - EPS), above = at(split + EPS);
+		if (std::fabs(below - above) > 1e-6) {
+			std::snprintf(out, sizeof out, "WP1: the profile parts at the split, %.9f K under it and %.9f K over it", below, above);
+			return out;
+		}
+		const double under = heat(split - EPS), over = heat(split + EPS);
+		if (std::fabs(under - over) > 1e-6 * std::max(std::fabs(under), std::fabs(over)) + 1e-12) {
+			std::snprintf(out, sizeof out, "WP1: the heat along the glass parts at the split, %.9g W under it and %.9g W over it", under, over);
+			return out;
+		}
+	}
+	if (length > 0.0 && std::fabs(heat(length)) > 1e-9) {
+		std::snprintf(out, sizeof out, "WP1: the brim passes %.9g W along the glass", heat(length));
+		return out;
+	}
+	return "";
+}
+
+std::string check_WP1(const Profile &p, double wet_k, double dry_k) {
+	return check_WP1([&](double s) { return p.at(s); }, [&](double s) { return p.heat(s); }, [&](double a, double b) { return p.mean(a, b); }, p.split(), p.length(), wet_k, dry_k);
 }
 
 } // namespace lab::walls

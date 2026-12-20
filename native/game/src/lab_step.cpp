@@ -574,6 +574,15 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 			note(Notice::Danger, "", why + ": the lab stopped");
 			return false;
 		}
+		// (Stage 591, GAME_SPEC §18 WP1) each wall's profile held its cells as the step began
+		for (const Item &x : items) {
+			if (const std::string wp1 = x.profile.length() > 0.0 && !x.retired ? walls::check_WP1(x.profile, x.profile_wet_k, x.profile_dry_k) : std::string{}; !wp1.empty()) {
+				broken = true;
+				why = refuse("invariant_failed", "an invariant failed: {value}", { { "value", x.id + ": " + wp1 } });
+				note(Notice::Danger, "", why + ": the lab stopped");
+				return false;
+			}
+		}
 	}
 	follow_knots(); // (Stage 591) where on its wall each face took and gave
 	follow_grown(); // (Stage 554) what came out of a liquid in the step, in the pores of what lies there

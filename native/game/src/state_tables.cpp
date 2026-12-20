@@ -526,7 +526,7 @@ Record<Item> make_item_record() {
 			.since(264));
 	f.push_back(knobs_field<Item>().since(269)); // (Stage 269, GAME_SPEC §13.19) its own knobs: an item with none saves as before
 	// not saved: made again as a lab loads, or worked out at each step (D6)
-	f.push_back(derived<Item>({ "profile", "profile_from", "split_to", "laid_at", "contact_span", "facing_span", "face_knots" },
+	f.push_back(derived<Item>({ "profile", "profile_from", "profile_wet_k", "profile_dry_k", "split_to", "laid_at", "contact_span", "facing_span", "face_knots" },
 		"(Stage 591) its wall's profile, where its split goes, where what comes to it is laid, its faces' stretches and knots: worked out again at each step from what is saved"));
 	f.push_back(derived<Item>({ "walls_knobs" }, "its wall's knobs as its walls were last worked out at (Stage 271): worked out again at a loaded lab's first step"));
 	f.push_back(derived<Item>({ "contacts", "contact_read", "outside", "outside_read", "wall_amounts", "walls_were", "facing", "room_faces", "oven_faces", "oven_cell" },

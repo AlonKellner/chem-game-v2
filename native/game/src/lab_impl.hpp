@@ -341,6 +341,7 @@ struct Item : Air {
 	// saved: worked out again from its cells)
 	walls::Profile profile;
 	double profile_from = 0.0;
+	double profile_wet_k = 0.0, profile_dry_k = 0.0; // (Stage 591) the cells' temperatures its profile was made to hold (WP1)
 	double split_to = -1.0; // (Stage 591) where set_walls found its liquid's level, for move_splits (-1: none)
 	// (Stage 591) where on its wall what comes to it by no face's knot is laid, by species, a weight a knot (a flame's
 	// soot, by the heights it lays it at: lay_soot's, each step); none: by the glass's inside area

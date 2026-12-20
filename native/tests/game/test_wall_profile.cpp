@@ -151,3 +151,24 @@ TEST_CASE("wall profile: two cells and their profile through two minutes of a wa
 	MESSAGE("the profile off the nodes by at most " << worst << " K");
 	CHECK(worst < 2.0);
 }
+
+TEST_CASE("wall profile: WP1 holds a wall's profile to its cells, continuous at its split and passing nothing at its brim, and fires on each corrupted (Stage 591)") {
+	const double l = 0.10, split = 0.04;
+	const std::vector<Segment> wall{ segment(split, 300.0, 333.15, 10.0, 293.15), segment(l - split, 5.0, 313.15, 10.0, 293.15) };
+	const Profile p(wall, 335.15, split, 330.0, 318.0);
+	CHECK(lab::walls::check_WP1(p, 330.0, 318.0).empty());
+	const auto at = [&](double s) { return p.at(s); };
+	const auto heat = [&](double s) { return p.heat(s); };
+	const auto mean = [&](double a, double b) { return p.mean(a, b); };
+	// its cells' temperatures not what it holds
+	CHECK(lab::walls::check_WP1(p, 330.001, 318.0).find("WP1: the wet wall") == 0);
+	CHECK(lab::walls::check_WP1(p, 330.0, 317.999).find("WP1: the dry wall") == 0);
+	// a step in its temperature at the split, and in its heat
+	const auto stepped = [&](double s) { return p.at(s) + (s > split ? 0.01 : 0.0); };
+	CHECK(lab::walls::check_WP1(stepped, heat, mean, split, l, 330.0, 318.0).find("WP1: the profile parts") == 0);
+	const auto kinked = [&](double s) { return p.heat(s) * (s > split ? 1.01 : 1.0); };
+	CHECK(lab::walls::check_WP1(at, kinked, mean, split, l, 330.0, 318.0).find("WP1: the heat along the glass parts") == 0);
+	// heat leaving by its brim
+	const auto leaking = [&](double s) { return p.heat(s) + (s >= l ? 1e-6 : 0.0); };
+	CHECK(lab::walls::check_WP1(at, leaking, mean, split, l, 330.0, 318.0).find("WP1: the brim passes") == 0);
+}

@@ -6,16 +6,16 @@ profiles or dual ring gradient", then: "it should be true for all layered cells 
 applies the rule to a vessel's wall, Stage 53's rings (GAME_SPEC §6 "The wall in rings"; `lab/walls.hpp`,
 `docs/TDD_53_WALLS.md`), and names the other layered sets it leaves for stages of their own (§7).
 
-**Status: a design, for the user's approval.** Nothing is built.
+**Status: built** (the user's choices, §8; what was built and what it found, §10).
 
 | Phase | What | Status |
 |---|---|---|
 | 591.1 | The design: the wall's cells, its profile, what reads it (this document) | The user's choices, 2026-12-20 (§8) |
-| 591.2 | The profile: the fin equation by segments, the cells' means held (lab, `walls.hpp`) | — |
-| 591.3 | The wall's cells: a floor, a wet wall and a dry wall, glass moved at the level (lab, kernel's `transfer`) | — |
-| 591.4 | Deposits, dew, frost and soot by the profile: where each lies, at the temperature where it lies (kernel, lab) | — |
-| 591.5 | Drawn and read: the temperature row, the coats, the prints, the thermal camera (lab, the pass) | — |
-| 591.6 | Tests: the profile against the fin's closed form; the invariants and their self-tests; SM1's rows | — |
+| 591.2 | The profile: the fin equation by segments, the cells' means held (lab, `wall_profile.hpp`) | Done (§10.1) |
+| 591.3 | The wall's cells: a floor, a wet wall and a dry wall, glass moved at the level (lab, kernel's `Edge::glass`) | Done (§10.2) |
+| 591.4 | Deposits, dew, frost and soot by the profile: where each lies, at the temperature where it lies (kernel, lab) | Done (§10.3) |
+| 591.5 | Drawn and read: the temperature row, the coats, the prints, the thermal camera (lab, the pass) | Done (§10.4) |
+| 591.6 | Tests: the profile against the fin's closed form; the invariants and their self-tests; SM1's rows | Done (§10.5) |
 | 591.7 | Records, cost, the user's look | — |
 
 ## 1. What there is now
@@ -76,7 +76,8 @@ is two unknowns a segment and a banded solve: some 2 to 40 segments a wall, each
 changes (as `walls_were` keeps the contacts now). With glass of 1.5 mm and 10 W/(m² K) a face, `1/m` is about 1 cm:
 the profile resolves what the 1 cm rings did, and no less near the contact line, where it is exact.
 
-**The cells' means hold it to their heat.** The steady shape is what the wall would come to; the cells' energies say
+**The cells' means hold it to their heat.** (As designed; built otherwise, §10.1: each cell's offset is a uniform
+source in the fin equation, not a mode added to its steady shape.) The steady shape is what the wall would come to; the cells' energies say
 where it is now. Each cell's profile is the steady shape plus its own offset in the shape of the cell's slowest mode:
 
     T(s) = T_ss(s) + Δ_c w_c(s)
@@ -195,3 +196,67 @@ Asked, the user chose each recommended option: the wall split at the liquid's le
   is smaller (the direct solve's 64 nodes further off). Added: a banded solve and 32 exponentials a wall a step, kept
   while nothing changes. Measured on the free lab, the demo and the cold finger (`make demo-bench`, the step's µs)
   before the records.
+
+## 10. What was built, and what it found
+
+### 10.1 The profile (`lab/wall_profile.hpp`)
+
+The design's offsets (§3: the steady shape plus a mode a cell, nought at its junctions) pinned the contact line to the
+steady temperature: a flask's wall just filled with water at 90 °C read 70 °C at its level while both cells were at 90.
+Built instead: each cell's offset is **a uniform source** `q` (W/m) in the fin equation over its stretch, its glass
+warming or cooling at one rate (the cell's own lumped change), the two found by a 2×2 solve so that each cell's mean,
+weighted by its glass's heat capacity, is its temperature. The profile is then one solution of the equation,
+continuous in its temperature and in its heat along the glass everywhere, junctions free; it settles to the steady
+shape as the sources go to nought (the test "a wall at steady state", to 1e-6 of the span). Three sweeps a profile
+(the steady one, a unit source in each cell), each the brim-down pass of the junctions' heat against their temperature
+and the foot-up pass; a piece with no exchange (a bare stretch with nothing on either face) takes the source as a
+parabola. The conductances between the cells (§3, "heat crosses between the cells' means") read the steady part, so
+they do not depend on where the cells' means are.
+
+Against Stage 53's rings (test "two cells against the rings' nodes": a beaker of hot water 2 min in, the old
+twenty-node wall run beside): the wet wall's mean within 0.15 K of the nodes', the dry wall's 43.75 °C against 44.14,
+the profile off any node by at most 1.84 K.
+
+### 10.2 The cells, and the glass moving between them
+
+- **`Edge::glass`** (kernel, `chem/world.hpp`): an edge along one wall's glass, between two cells of it. Wall species
+  (glass is one) cross no edge but such an edge (`Refusal::Wall` otherwise), of any phase; a deposit or dew on the
+  strip crosses it with the glass. An edge of no phase: nothing else crosses it, and C7 (a transfer's phase against
+  its edge's) does not read it. `World::set_glass` is refused on an edge that carries anything else.
+- **The split moves between steps, in its own pass** (`move_splits`, after the knobs and before the puddles): a
+  transfer between steps opens the world's ledger, and until the step no edge's setting may change (Refusal 10,
+  MidStep); moved within the walls' pass, it locked the knobs' masks that followed it. It moves when the level is
+  more than `SPLIT_MOVE_CM` off it, never under the massless knob (H2: a split moved there drifted 1.6e-5 K).
+- **A contact's overlap** starts from the cell's own bottom: a column's top cell overlapped the wet wall by nothing,
+  and the profile spiked at the level.
+- **Saves**: the profile reads what is outside the wall from the world's edges, not the lab's lists of them (those
+  are rebuilt after a load, after the walls' pass: a save and its load parted at test_bath:164); with no profile (a
+  massless or conduction-off wall) the cells' links are set plainly, as before (test_knobs_heat:318).
+
+### 10.3 What lies on the wall, by knots
+
+32 fixed heights a wall (`walls::KNOTS`, `walls::knot_from`); the kernel's faces carry a share, a temperature and
+what lies at each knot (`FaceKnots`), a deposit row a knot; the lab keeps each species' lying per knot
+(`Item::lying`, saved: the field `lying`, since 591; a load maps its species). A knot belongs to the cell whose glass
+holds it (`wall_split`), so ownership moves with the glass, not with the profile. Each step the lab follows the
+kernel's rows and reconciles: a gain lies by the flame's soot weights (`laid_at`) where it has them, else by the knots'
+inside area; a loss is taken in proportion. WD1 counts a row's ledger only the row's own way, since one face may take
+on its cold knots and give back on its warm ones in a step.
+
+### 10.4 Drawn and read
+
+- `ItemView::wall_profile`: the floor and 23 samples of the profile (°C, by height), read into TEMPS_ROW in place of
+  the rings' middles (`optics_scene.cpp`, at most `MAX_RINGS + 1`); `wall_c` is the three cells.
+- `ItemView::Deposit::knots` and `soot_knots_mg`: what lies at each knot; the coats and the soot are drawn a coat a
+  knot (`ui_compose.cpp`, `coats_of`, `drawn_rings`: the knots' stretches where the view has them, else the rings).
+
+### 10.5 Tests and invariants
+
+- **WP1** (`walls::check_WP1`, GAME_SPEC §18): a wall's profile holds its cells' means (1e-9 K), is one at the split
+  in its temperature (1e-6 K) and its heat (1e-6 of it), and passes nothing through the brim (1e-9 W). Run on every
+  checked step of the lab (the profile's targets kept beside it); its self-test corrupts each.
+- **WP2** (`lab::check_WP2`): a deposit's knots, 32, sum to what lies on its cell (1e-9 of it), none negative, none
+  on a knot the other cell owns. Live on the cold finger's tube and beaker; its self-test corrupts each.
+- Rewritten from ring indices to the profile and the knots, no limit changed: test_walls (the flame's top, the poured
+  flask's wall over its level), test_bath (the tube's top), test_condensation_lab (the hold, by the split),
+  test_cold_deposits_lab ("only on rings below the brim": the highest iodine knot under the brim's).

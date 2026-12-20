@@ -539,6 +539,11 @@ struct ItemView {
 	const chem::SpeciesTable *table = nullptr;
 };
 
+// (Stage 591, GAME_SPEC §18 WP2) what lies on a wall adds up: each deposit on its wet or dry wall has its mol at each of
+// its wall's knots, none under nought, summed to its mol (to a billionth), and none at a knot its own cell does not own
+// (its wet wall's under its split, its dry wall's over it). "" where it holds; else what fails
+std::string check_WP2(const ItemView &v);
+
 // What the lab says happened (GAME_SPEC §13.4), at a level the player may
 // silence: a detail, an event, a warning, a danger.
 struct Notice {

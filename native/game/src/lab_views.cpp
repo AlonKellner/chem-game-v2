@@ -1951,4 +1951,33 @@ auto Lab::Impl::puddle_views(LabView &out) const -> void {
 	}
 }
 
+std::string check_WP2(const ItemView &v) {
+	const glass::Vessel *g = glass::find(v.glassware, v.nominal_ml);
+	for (const ItemView::Deposit &d : v.deposits) {
+		if (d.knots.empty()) {
+			continue;
+		}
+		if (g == nullptr || d.knots.size() != walls::KNOTS || d.ring < 1 || d.ring > 2) {
+			return "WP2: " + v.id + "'s " + d.species + " lies at knots of a wall it has none of";
+		}
+		double sum = 0.0;
+		for (size_t j = 0; j < d.knots.size(); ++j) {
+			const double mid = 0.5 * (walls::knot_from(*g, j) + walls::knot_from(*g, j + 1));
+			const size_t owner = mid < v.wall_split_cm ? 1 : 2;
+			if (d.knots[j] < 0.0) {
+				return "WP2: " + v.id + "'s " + d.species + " lies at knot " + std::to_string(j) + " less than nothing";
+			}
+			if (d.knots[j] > 0.0 && owner != d.ring) {
+				return "WP2: " + v.id + "'s " + d.species + " of its " + (d.ring == 1 ? "wet" : "dry") + " wall lies at knot " + std::to_string(j) + ", its " + (owner == 1 ? "wet" : "dry") + " wall's";
+			}
+			sum += d.knots[j];
+		}
+		if (std::fabs(sum - d.mol) > 1e-9 * std::max(d.mol, 1e-300)) {
+			return "WP2: " + v.id + "'s " + d.species + " at its knots adds to " + std::to_string(sum) + " mol, not its " + std::to_string(d.mol);
+		}
+	}
+	return "";
+}
+
 } // namespace lab
+

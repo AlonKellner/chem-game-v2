@@ -224,6 +224,8 @@ auto Lab::Impl::profile_wall(Item &x, const glass::Vessel &g, const std::vector<
 	}
 	const double split_m = (rings[1].to - g.floor) * 1e-2, length_m = (g.height - g.floor) * 1e-2;
 	x.profile = walls::Profile(std::move(segments), ring_k[0], split_m, ring_k[1], ring_k[2]);
+	x.profile_wet_k = ring_k[1];
+	x.profile_dry_k = ring_k[2];
 	x.profile_from = g.floor;
 	// each contact by what its stretch of the profile passes: over the ring's mean, the profile's there
 	for (size_t ci = 0; ci < x.contacts.size(); ++ci) {

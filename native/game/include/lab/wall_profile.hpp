@@ -4,6 +4,8 @@
 // wall up to the liquid's level, the dry wall over it). Heat stays in the cells: the profile is the shape their means
 // take, read for what a cell's one temperature cannot say (a face's deposit where it is cold, the drawing, the
 // conductances between the cells and what they touch).
+#include <functional>
+#include <string>
 #include <vector>
 
 namespace lab::walls {
@@ -59,5 +61,13 @@ private:
 	std::vector<double> ends_;
 	double split_ = 0.0, wet_q_ = 0.0, dry_q_ = 0.0;
 };
+
+// (Stage 591, GAME_SPEC §18 WP1) a wall's profile holds its cells: each cell's mean over its stretch, weighted by its
+// glass's heat capacity, is its cell's temperature (to 1e-9 K); its temperature and its heat along the glass are each
+// one at the split (to a micro-kelvin and a millionth of the heat there, read a picometre either side); its brim passes
+// none (1e-9 W). "" where it holds; else what fails. Read by its functions, so that a self-test may corrupt them
+std::string check_WP1(const std::function<double(double)> &at, const std::function<double(double)> &heat, const std::function<double(double, double)> &mean, double split,
+		double length, double wet_k, double dry_k);
+std::string check_WP1(const Profile &p, double wet_k, double dry_k);
 
 } // namespace lab::walls
