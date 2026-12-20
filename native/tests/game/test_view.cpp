@@ -745,57 +745,47 @@ double wall_read(const std::vector<float> &t, size_t at, double x, double y) {
 	return v(WALL_BREAK_BASE + m + profile * (m + 1) + j);
 }
 
-TEST_CASE("view: zoomed, the room past the screen is the room at 1x laid out by the view, what a view in motion shows where none has been (its self-test: the screen's edge, as Stage 330 read it) (Stage 333)") {
+TEST_CASE("view: zoomed, the room a view in motion draws where none has shown a body is the room at 1x with the bench's plate at the radiance the pass shows it (its self-test: the room's table alone, no plate) (Stage 621)") {
 	using namespace lab::optics_layout;
 	Hand h;
 	set_up(h);
 	h.pause(0.2);
 	const lab::OpticsScene whole = h.ui->optics();
-	REQUIRE(whole.wall_tiles.size() == 36); // (at 1x: none, the room's table holds the screen)
-	for (int k = 0; k < 9; ++k) {
-		CHECK(whole.wall_tiles[static_cast<size_t>(4 * k)] == -1.0f);
-	}
-	const uint64_t wall_revision = whole.wall_revision;
+	CHECK(whole.wall_tiles.empty()); // (at 1x: none, the room's table is the room at 1x)
 	for (const float z : { 2.0f, 4.0f }) {
 		CAPTURE(z);
 		float ax = 0, ay = 0;
 		h.point("item:acid", ax, ay);
 		h.ui->zoom(ax, ay, z / h.ui->view().scale);
 		h.pause(0.2);
-		const lab::View v = h.ui->view();
-		REQUIRE(v.scale == z);
+		REQUIRE(h.ui->view().scale == z);
 		const lab::OpticsScene zoomed = h.ui->optics();
-		REQUIRE(zoomed.wall_revision != wall_revision);
-		CHECK(zoomed.wall_tiles[16] == -1.0f); // (the screen's own: the room's table)
-		const lab::ViewRoom room = lab::Ui::view_room();
-		const lab::View at1 = lab::view_whole(room);
-		int samples = 0, same = 0, before = 0, room_seen = 0;
-		for (int k = 0; k < 9; ++k) {
-			if (k == 4) {
-				continue;
-			}
-			const float first = zoomed.wall_tiles[static_cast<size_t>(4 * k)];
-			REQUIRE(first >= 9.0f);
-			const double ox = (k % 3 - 1) * WALL_COLUMNS, oy = (k / 3 - 1) * WALL_ROWS;
-			for (double y = 0.5; y < WALL_ROWS; y += 37.0) {
-				for (double x = 0.5; x < WALL_COLUMNS; x += 41.0) {
-					const double px = x + ox, py = y + oy;
-					const double lx = lab::layout_x(v, room, static_cast<float>(px)), ly = lab::layout_y(v, room, static_cast<float>(py));
-					const double wx = lab::screen_x(at1, room, static_cast<float>(lx)), wy = lab::screen_y(at1, room, static_cast<float>(ly));
-					const double truth = wall_read(whole.wall, 0, wx, wy);
-					const double got = wall_read(zoomed.wall_tiles, static_cast<size_t>(first), x, y);
-					const double edge = wall_read(zoomed.wall, 0, px, std::clamp(py, -1.0, static_cast<double>(WALL_ROWS)));
-					++samples;
-					same += std::abs(got - truth) < 1.0e-6 ? 1 : 0;
-					before += std::abs(edge - truth) < 1.0e-6 ? 1 : 0;
-					room_seen += wx >= 0.0 && wx < WALL_COLUMNS && wy >= 0.0 && wy < WALL_ROWS ? 1 : 0;
+		REQUIRE(zoomed.wall_tiles.size() > 4);
+		const size_t first = static_cast<size_t>(zoomed.wall_tiles[0]);
+		REQUIRE(first == 1);
+		int samples = 0, same = 0, plate = 0, plate_seen = 0, plate_bare = 0;
+		for (double y = 0.5; y < WALL_ROWS; y += 7.0) {
+			for (double x = 0.5; x < WALL_COLUMNS; x += 41.0) {
+				const double room = wall_read(whole.wall, 0, x, y), got = wall_read(zoomed.wall_tiles, first, x, y);
+				++samples;
+				if (std::abs(got - room) < 1.0e-6) {
+					++same;
+					continue;
 				}
+				// a place the plate takes: the pass shows the plate there, at the radiance drawn (to a fiftieth)
+				++plate;
+				double rgb[3];
+				lab::optics_truth(whole, static_cast<int>(x), static_cast<int>(y), rgb);
+				const double seen = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+				plate_seen += std::abs(got - seen) <= 0.02 * seen ? 1 : 0;
+				plate_bare += std::abs(room - seen) <= 0.02 * seen ? 1 : 0;
 			}
 		}
-		INFO("samples " << samples << ", as at 1x " << same << ", the screen's edge as at 1x " << before << ", of the room at 1x " << room_seen);
-		CHECK(room_seen > samples / 10); // (the room at 1x lies past the screen)
-		CHECK(same >= samples * 99 / 100);
-		CHECK(samples - before > room_seen / 4); // (the self-test: the screen's edge, read past it, is not the room)
+		INFO("samples " << samples << ", the room at 1x " << same << ", the plate " << plate << " (as seen " << plate_seen << ", the room's table as seen " << plate_bare << ")");
+		CHECK(plate > samples / 100); // (the bench's plate is drawn)
+		CHECK(same + plate == samples);
+		CHECK(plate_seen >= plate * 9 / 10);
+		CHECK(plate_bare < plate / 10); // (the self-test: the room's table alone shows the wall where the plate is)
 	}
 }
 

@@ -333,45 +333,14 @@ vec4 whole_shown(vec3 a) {
 	return vec4(c, seen);
 }
 
-// (Stage 330) the bare wall the scene shows at a place of the anchor's screen (linear): what a view shows where no
-// view has been yet (its bodies come at rest). The room's table (base 0), not wall_from's: past the view that is the
-// screen's own, its panels' paint, while the room's is continued past it (Stage 294). (Stage 333) Past the screen, while
-// zoomed, the room there as the view lays it out: the table of the place (each the screen's extent across and down;
-// params.listed their directory in the wall's buffer), where the room's has only its edge's rows and columns.
-vec3 wall_seen(vec3 a) {
-	vec2 p = a.xy;
-	wall_base = 0;
-	if (params.listed >= 0) {
-		vec2 extent = vec2(float(WALL_COLUMNS), float(WALL_ROWS));
-		ivec2 t = ivec2(clamp(floor(a.xy / extent), vec2(-1.0), vec2(1.0)));
-		int k = (t.y + 1) * 3 + t.x + 1;
-		int first = k == 4 ? -1 : int(wall_vec(params.listed + k).x);
-		if (first >= 0) {
-			wall_base = params.listed + first;
-			p = p - vec2(t) * extent;
-		}
-	}
-	p.y = clamp(p.y, -1.0, float(WALL_ROWS));
-	vec3 c;
-	if (scene_vec(4).w > 0.5) {
-		vec4 v = infrared_shown(1.0); // the room's own temperature (Stage 46)
-		c = vec3(anchor_linear(v.x), anchor_linear(v.y), anchor_linear(v.z));
-	} else {
-		float half_span = 0.5 * max(a.z, 1.0e-3);
-		c = vec3(min(display_exposure() * wall_span(wall_profile(p.y), p.x - half_span, p.x + half_span), 1.0));
-	}
-	wall_base = 0;
-	return c;
-}
-
 // (Stage 621, GAME_SPEC §12.3 "A view's change resamples the settled pixels") the bare room at a place of the room's
 // picture at 1x (linear; `l` as anchor_place gives it for the view at 1x, its z the span there of a pixel of the view
-// now): the scene's own table of the screen at 1x (the header's eleventh vec4's z, while the anchor is zoomed; else
-// its own, made at 1x), read over the place's box as the screen's pass reads the wall. Its edges are the room's at 1x,
-// so a view in motion shows it where it stands at any zoom, its ruling and the bench with it.
+// now): the scene's table of the room at 1x with the bench's plate (the first of the wall's tiles, Ui's fixed_room:
+// params.listed its directory), read over the place's box as the screen's pass reads the wall. Its edges are the room's
+// at 1x, so a view in motion shows it where it stands at any zoom: its ruling and the bench's plate. (Not zoomed, the
+// scene's own table is the room at 1x.)
 vec3 room_at(vec3 l) {
-	float listed = scene_vec(10).z;
-	wall_base = listed > 0.0 ? int(listed) : 0;
+	wall_base = params.listed >= 0 ? params.listed + int(wall_vec(params.listed).x) : 0;
 	vec3 c;
 	if (scene_vec(4).w > 0.5) {
 		vec4 v = infrared_shown(1.0);
@@ -1714,8 +1683,8 @@ void OpticsCompute::upload(const cg_optics &optics) {
 	}
 	if (!have_scene_ || optics.wall_revision != uploaded_wall_ || optics.wall_tiles_revision != uploaded_wall_tiles_) {
 		if (optics.wall_tiles != nullptr && optics.wall_tiles_count > 0) {
-			// (Stage 333) the wall past the screen after the wall's own table: its reads (wall_of) as they were, the
-			// resample pass's from the tiles' place on
+			// (Stage 333; Stage 621) the room a view in motion draws after the wall's own table: its reads (wall_of) as
+			// they were, the resample pass's from the tiles' place on
 			wall_joined_.assign(optics.wall, optics.wall + 4 * static_cast<size_t>(optics.wall_count));
 			wall_joined_.insert(wall_joined_.end(), optics.wall_tiles, optics.wall_tiles + 4 * static_cast<size_t>(optics.wall_tiles_count));
 			hold(wall_, wall_joined_.data(), static_cast<int32_t>(wall_joined_.size()));
