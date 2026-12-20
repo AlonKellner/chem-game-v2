@@ -775,6 +775,9 @@ struct StepTrace {
 	std::vector<Deposited> deposited; // (Stage 425) and what each wall's face moved, for WD1
 	std::vector<Burned> burned; // (Stage 514) and what each burner's feed burned, for BF1
 	std::vector<BurntOff> burnt_off; // (Stage 538) and what burned off each wall, for BF2
+	// (Stage 615) and each cell whose heat the heat solve took as a source over the step (a flame's zone, a burner's feed,
+	// a reaction far from its balance), with that heat (J): for T1, which takes its network's extremes with and without it
+	std::vector<std::pair<int32_t, double>> sourced;
 };
 
 // Why a call changed nothing.
