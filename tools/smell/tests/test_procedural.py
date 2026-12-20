@@ -212,3 +212,21 @@ def test_a_mapping_is_linear_when_asked_and_a_warm_one_starts_from_the_found_par
     start = warm.params(q[which], np.zeros(24))
     cold = learned.fit(q, np.zeros(len(q)), [t], [_Colours()], steps=1, batch=16, kind="bands").params(q[which], np.zeros(24))
     assert np.abs(start - goal).mean() < 0.6 * np.abs(cold - goal).mean()  # taught: nearer the found than a cold start
+
+
+def test_found_parameters_are_kept_by_name_and_taught_again_without_finding(tmp_path):
+    from smell import learned
+
+    q, t = _made_up_smells()
+    names = [f"smell {i}" for i in range(len(q))]
+    store = tmp_path / "found.npz"
+    said = []
+    first = learned.fit(q, np.zeros(len(q)), [t], [_Colours()], steps=0, batch=16, kind="bands", warm=24, names=names, store=store, said=said.append)
+    assert store.exists() and any(line.startswith("found for") for line in said)
+    said.clear()
+    again = learned.fit(q, np.zeros(len(q)), [t], [_Colours()], steps=0, batch=16, kind="bands", warm=24, names=names, store=store, linear=True, said=said.append)
+    assert not any(line.startswith("found for") for line in said)  # taken from the store
+    assert set(again.found[0].tolist()) == set(first.found[0].tolist())
+    a, b = dict(zip(first.found[0].tolist(), first.found[1])), dict(zip(again.found[0].tolist(), again.found[1]))
+    assert all(np.allclose(a[i], b[i]) for i in a)
+    assert "names" not in again.config and "store" not in again.config

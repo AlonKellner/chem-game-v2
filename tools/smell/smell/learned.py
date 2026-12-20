@@ -261,7 +261,7 @@ def found(drawn, critics: list, ts: list, which: np.ndarray, rng: np.random.Gene
 
 def fit(q: np.ndarray, irritant: np.ndarray, texts: list[np.ndarray], critics: list, code: int = CODE, two: bool = False,
         steps: int = STEPS, batch: int = BATCH, seed: int = 0, shuffle: bool = False, said=None, kinds: list | None = None,
-        linear: bool = False, warm: int = 0, **more) -> Learned:  # fmt: skip
+        linear: bool = False, warm: int = 0, names: list[str] | None = None, store=None, **more) -> Learned:  # fmt: skip
     """The look and the mapping trained together on smells (`q`: their points; `texts`: an array of their prompts'
     vectors a critic, centred on their mean; `critics`: pictures (n, 3, size, size) to unit vectors, each with a
     `size`). `shuffle`: the prompts dealt to other smells, the zero. A quarter of a batch are half-and-half
@@ -270,7 +270,10 @@ def fit(q: np.ndarray, irritant: np.ndarray, texts: list[np.ndarray], critics: l
     pictures where it lives. `linear`: the mapping with no hidden layer (`_net`). `warm`: so many of the smells,
     spread over the space, are first given parameters found for their words alone (`found`) and the mapping is
     taught those before the training: from where it starts, every knob at its middle, the colours pay at once and
-    the knobs' ground is bumpy, so a mapping may never leave the middle."""
+    the knobs' ground is bumpy, so a mapping may never leave the middle. `store` (a path) with `names` (each
+    smell's own, its structure's spelling): the found parameters are kept there by name and taken from there, so
+    another mapping, or another space's, is taught the same ones without the encoders (with `steps` 0, taught and
+    nothing more)."""
     from . import dream
 
     import torch
@@ -287,8 +290,20 @@ def fit(q: np.ndarray, irritant: np.ndarray, texts: list[np.ndarray], critics: l
     ts = [torch.tensor(mappings._unit(t[deal]).astype(np.float32)) for t in texts]
     n = len(xs)
     if warm:
-        which = spread(xs.numpy()[:, :8], warm, seed)
-        goal = torch.tensor(found(drawn, critics, ts, which, rng, said=said))
+        have = {}
+        if store is not None and names is not None and store.exists():
+            z = np.load(store, allow_pickle=False)
+            have = dict(zip(z["names"].tolist(), z["params"]))
+        known = [i for i in range(n) if names is not None and names[i] in have]
+        which = np.array(known[:warm]) if len(known) >= warm else spread(xs.numpy()[:, :8], warm, seed)
+        key = (lambda i: names[i]) if names is not None else str
+        missing = np.array([i for i in which if key(i) not in have], dtype=int)
+        if len(missing):
+            for i, got in zip(missing, found(drawn, critics, ts, missing, rng, said=said)):
+                have[key(i)] = got
+            if store is not None and names is not None:
+                np.savez(store, names=np.array(list(have)), params=np.stack(list(have.values())).astype(np.float32))
+        goal = torch.tensor(np.stack([have[key(i)] for i in which]).astype(np.float32))
         model.found = (which, goal.numpy())
         first = torch.optim.Adam(net.parameters(), lr=3e-3)
         for step in range(800):
@@ -299,7 +314,7 @@ def fit(q: np.ndarray, irritant: np.ndarray, texts: list[np.ndarray], critics: l
         if said:
             said(f"taught {warm} smells' found parameters: off by {float(miss) ** 0.5:.3f} of a parameter's range")
     opt = torch.optim.AdamW(list(net.parameters()) + [w for w in drawn.parameters() if w.requires_grad], lr=1e-3, weight_decay=1e-4)
-    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, steps, eta_min=1e-4)
+    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, max(steps, 1), eta_min=1e-4)
     for step in range(steps):
         i, j = torch.tensor(rng.integers(0, n, batch)), torch.tensor(rng.integers(0, n, batch))
         mix = torch.tensor((rng.random(batch) < 0.25).astype(np.float32))[:, None] * 0.5
@@ -569,6 +584,8 @@ def run(device: str = "cpu", fold: int = 0, code: int = CODE, two: bool = False,
             t = space.prompts_of(rank._Kept(enc_name), s.asked)
             texts.append(t[train] - t[train].mean(axis=0))
             kinds.append(torch.tensor(dream.kinds_of(critics[-1].enc), device=device))
+        if warm and not shuffle:  # the found parameters, kept by the smell's own name for every mapping taught them
+            more |= {"names": [s.smiles[i] for i in train], "store": cache.made("learned", f"found_{kind}_{'-'.join(on)}{space.asked_tag()}.npz")}
         model = fit(s.q[train], s.irritant[train], texts, critics, code=code, two=two, steps=steps, shuffle=shuffle, said=said,
                     kinds=kinds if against else None, **more)  # fmt: skip
         keep(model, name)
