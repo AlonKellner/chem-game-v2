@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-20, Stage 647; a flask stood in a bath is held over it while the panel asks, and goes down into it)
+
+- `docs/TDD_647_INTO_THE_BATH.md` (GAME_SPEC §13.3; dumas's SM1 step 7, the inbox's order with Stage 646's sign-off).
+  - **What is let go over another vessel stays where the hand let it go while the panel asks**, rising until its foot
+    is over the other's mouth. In a view seen closer it was drawn far off, at a corner of the screen, for as long as the
+    panel asked: the pointer is then the panel's, in the screen's pixels, and was laid out as if it were the room's.
+    It then followed the pointer to the panel's button, and glided back from there.
+  - **Stood in the other, it goes down into it from over its mouth, and the liquid rises as it goes in**, where the
+    level rose by 4.5 cm in one frame (dumas's bath).
+
 ## Unreleased (2026-12-20, Stage 646; a flask lifted out of a bath rises out of it, the bath's level falling)
 
 - `docs/TDD_646_OUT_OF_THE_BATH.md` (GAME_SPEC §13.3; dumas's SM1 row 12, the inbox's order, user-approved).

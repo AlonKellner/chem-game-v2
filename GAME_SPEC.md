@@ -6843,6 +6843,9 @@ input to them, and a session script is a list of them.
   press that puts it down: let go before it is clear, it goes to its place from where it is seen, with what stands on it,
   out of what it stood in. As it rises out of a vessel's liquid, that liquid falls by what of its outside is no longer
   under the surface, and in hand it displaces none: the lab has it standing there until it is set down elsewhere.
+  (Stage 647) Let go over another vessel, the panel asking what to do with it, it stays in the hand where it was let go
+  and rises over 0.15 s until its foot is over the other's mouth, whatever the pointer does on the panel; stood in that
+  one, it goes down into it from there, as anything is set down, and that one's liquid rises as it goes in.
 - **Adjacency decides what joins what** (Stage 27), by each vessel's mouth (`data/glassware.json`):
   a balloon or a condenser fits a neck no wider than it seals (a flask's, a bottle's), not a
   beaker's rim; a vessel under an outlet, or under an inverted vessel, catches it if its mouth is
