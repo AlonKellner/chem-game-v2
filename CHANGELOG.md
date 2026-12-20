@@ -1,5 +1,23 @@
 # GAME_SPEC version history
 
+## 0.618.4 (2026-12-19, Stage 583; a vessel moved in front of another)
+
+- `docs/TDD_583_IN_FRONT_OF_ANOTHER.md` (GAME_SPEC §12.3 "What moves is shown where it is": over another, §18 `O42`,
+  `O50`; R-SMOOTH-1). The lab is as it was: every digest, record and session.
+  - **A vessel carried in front of another tears less where they overlap.** Stage 578's carry takes a moving vessel's
+    picture with it, and over another vessel that picture holds the other one too, which was dragged along in strips
+    until each strip's turn. A carried pixel whose picture is visibly not the one its place showed, and that looks
+    through the carried vessel and one that stood, is now traced again in turns of its own, pixel by pixel on an even
+    lattice rather than by tiles, and until its turn shows its nearest neighbour traced that frame: pixelated rather than
+    in strips (the user's choice at the look). On the GPU, of what a move changed over another body: 7.9 % shown torn to
+    5.5 %; 6.7 % jumping in a frame by visibly more than the truth did to 2.7 %.
+  - Measured and not built: a picture composed over what stands behind (worse on both hosts: a vessel seen through
+    another is not the vessel seen directly), and what more retraces a frame would buy (32,768 a frame: 5.0 %, some
+    2 ms a frame).
+  - The tear measure counts what a move changes over another body apart, the frames after a move as the pass at rest,
+    and what jumps (the count of what is torn in a frame alone did not see what the look saw);
+    `data/plays/carried_over.json`, its records in `bench/carry/`.
+
 ## 0.618.3 (2026-12-20, Stage 613; the safety burner's button from the keyboard)
 
 - `docs/TDD_613_SAFETY_BUTTON_KEYS.md` (T-BURN-10b, R-BURN-4; GAME_SPEC §13). Every bench that was burns as it did.
