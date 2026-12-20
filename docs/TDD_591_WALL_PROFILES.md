@@ -468,8 +468,10 @@ The inbox, for the user (question 76): A, in this stage. Now:
   by its weights (a flame's soot) outside, any other inside; it now runs for every three-cell wall, profile or not.
 - **Each face reads only its side's** (`FaceKnots::lies`): an inside face takes nothing of what lies outside. The room's
   face of a vessel standing in a bath reads only what stands over the bath's brim (`room_span`).
-- **The kernel**: a face read at its knots gives back what lies there on its side; Stage 441's one wet face a ring
-  (the side whose gas holds the more of the vapour) stays for a face read as one (`Simulation::deposit_on_walls`).
+- **The kernel is as it was**: a face gives back only through its ring's one wet face (Stage 441's, the side whose
+  gas holds the more of the vapour), now of what lies at its knot on its side. Lifting that for a face read at its
+  knots (each side giving back its own) was tried: it parted Stage 411's tube in ice water, two rooms a billionth of a
+  kelvin apart, by 1.4e-5 K at its floor (limit 1e-6), where that floor swings a kelvin a step. Open.
 - **The view** gives a deposit for each side, each its own knots (`outside_share`, `knots_held(…, side)`), and `set_holds`
   runs dew to the side most of it lies on. Stage 441's `dew_inside` (the side whose gas held the more of its vapour)
   is retired.
@@ -496,6 +498,9 @@ bath's dew outside, its air's water its own, WP2 held.
   profile weighted by each height's view of the top (`walls::disc_view`) is the right drive. Tried here: it moved an
   aluminium bed 2 K, and magnesium burnt under a shut crucible lid from 9.8 % left (main) to 6.5 %, past its test's 8 %
   (11 % without it). A stage of its own, with its readings judged.
+- **Each side giving back its own** (§10.13): a face read at its knots gives back only through its ring's wet face, so
+  a ring's inside dew under a wetter room stays until the inside's gas is the wetter. Lifting it parted Stage 411's
+  cusp test (a tube's floor in ice water swinging a kelvin a step): that floor's swing first, then the rule.
 - **A contact between two of a cell's heights** (§10.12). Heat crosses between cells' means; a contact passes what the
   profile over its stretch passes by scaling its conductance by the profile's difference over the means', held to
   [0, 10]. Where the contact's cell is near its ring's mean but the profile over its stretch is not (a syringe's gas over

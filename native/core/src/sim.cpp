@@ -3042,10 +3042,8 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 						}
 						holds = holds || (world_.snapshot_cell(e.a).amount[static_cast<size_t>(condensed_of(*group[p]).index)] > 0 && lies(i, condensed_of(*group[p])) > 0.0);
 					}
-					// (Stage 591, question 76) a face read at its knots gives back what lies at its knot on its side (the
-					// lab's lies: each side its own); a face as one, only its ring's wet face (Stage 441)
 					const auto w = wet.find(std::make_pair(e.a.index, vapour_index));
-					const bool gives = holds && (knots[i] >= 0 || (w != wet.end() && w->second.second == list[i]));
+					const bool gives = holds && w != wet.end() && w->second.second == list[i];
 					if (!(n_held > held[i]) && !gives) {
 						continue; // (bare glass under the gas's saturation, or its condensate the other side's: nothing to give)
 					}

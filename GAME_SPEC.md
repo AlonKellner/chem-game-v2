@@ -3851,7 +3851,7 @@ gas's vapour by the same flow:
 - **One side** (Stage 441): a ring is one cell, its glass and what lies on both its faces; its condensate is on the
   side whose gas holds the more of its vapour, and is given back to that side alone (taken on either): what one
   side's gas left there never crosses the glass. (Stage 591: a wall read at its knots keeps each side's at each knot,
-  and each face gives back its own side's; a face read as one, its ring's one side as here.)
+  and a face gives back only its own side's, through its ring's one wet face as here.)
 - **Held, then runs** (Stage 441, the user's choice): the condensate of a liquid stays on the glass up to its hold,
   `ε r_slide depth(θ)` over the face's area: drops covering `ε = 1 − 0.005 θ` of it (θ in degrees; Beysens), caps of the liquid's
   angle `θ` with glass, sliding at a base radius `r_slide` of 0.3745 of its capillary length (Leonard and
