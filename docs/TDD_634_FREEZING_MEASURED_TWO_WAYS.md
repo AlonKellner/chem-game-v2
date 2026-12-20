@@ -9,7 +9,7 @@ the stage that added it, then mend it or give it to that stage's owner. Every ti
 |---|---|---|
 | 634.1 | Where 22 to 24 ms and 15.0 come from | Done (§1): two plays, not two builds |
 | 634.2 | Both plays on main | Done (§2): 15.7 and 21.0, as before |
-| 634.3 | Findings only | Nothing in the game changes |
+| 634.3 | Findings only | Signed off by the inbox, on the user's behalf (2026-12-20; inbox request 55) |
 
 ## 1. Two plays
 
