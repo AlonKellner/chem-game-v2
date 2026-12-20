@@ -1,6 +1,9 @@
 # Stage 590: fizz seen close (T-REN-ZOOM-17)
 
-Stage 573 left fizz at 6x slower than 120 frames a second, and named its bubbles drawn in the screen pass. Every time here
+Stage 573 left fizz at 6x slower than 120 frames a second, and named its bubbles drawn in the screen pass. **Findings
+only** (the user, 2026-12-20): nothing in the game changes. The lattice of ratios (§6) was built and held to its beams,
+and gained a player's frames nothing beyond the turns' spread (§7): by the track's rule it is reported and dropped. It
+is kept in the branch's history at `1ea67e11b` (`optics_pixel.glsl`'s `ratio_*`, `test_ratio.cpp`, O51). Every time here
 is on the M3 Pro, a mark's mean over 96 frames (TDD 449), on main after Stage 579's base (0b6a1a2cb and later), the play
 `census_close_fizz` (Stage 537's census of close views, cut to 20 s steps).
 
@@ -11,8 +14,8 @@ is on the M3 Pro, a mark's mean over 96 frames (TDD 449), on main after Stage 57
 | 590.3 | Why every 16th frame is slow | Done (§3) |
 | 590.4 | A colour held to a looser step | Dropped (§4) |
 | 590.5 | A colour's change by a lattice of ratios: the ceiling | Done (§5) |
-| 590.6 | The lattice of single pixels, then of strips; O51 | Done (§6) |
-| 590.7 | A player's frames | Done (§7): no gain beyond the turns' spread |
+| 590.6 | The lattice of single pixels, then of strips; O51 | Built, then dropped (§6, §7) |
+| 590.7 | A player's frames | Done (§7): no gain beyond the turns' spread; findings only |
 
 ## 1. Where fizz's frame goes at 6x
 
@@ -115,3 +118,6 @@ without (a step's lean pass 60 ms against 73). So a player's slow frames at a st
 saves (as they are with every pass waited for and nothing governed, §6): the governor already spreads it, and what the
 lean pass spends in those frames goes on with fewer pixels coloured.
 
+**Open.** What the lean pass spends its 7 to 10 ms a frame on in a player's frames after a step, with fewer pixels
+coloured: the pixels listed again at each frame of the stride (each of the flask's some 400,000 changed pixels is
+listed, and its key and record read, at every frame until its tile's turn) are the next to measure.

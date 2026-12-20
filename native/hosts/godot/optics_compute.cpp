@@ -96,10 +96,6 @@ layout(set = 0, binding = 26, std430) restrict buffer JobBuffer { uvec4 args[4];
 // by the screen's pass alone, read by the corners' and the lean pass after it. params.plain's second bit: whether they are
 // asked at all.
 layout(set = 0, binding = 27, std430) restrict buffer RestBuffer { uint v[]; } rest_buffer;
-// (Stage 590) the lattice of ratios: what its corners keep of a change of colour, two slots by the frame's parity; and each
-// pixel's mark (the per-pixel source's ratio_decide)
-layout(set = 0, binding = 28, std430) restrict buffer RatioBuffer { vec4 v[]; } ratio_buffer;
-layout(set = 0, binding = 29, std430) restrict buffer MarkBuffer { float v[]; } mark_buffer;
 const uint REST_LEAN = 0x80000000u;
 const uint REST_CORNERS = 0x40000000u;
 const uint REST_BARE = 0x20000000u;
@@ -125,10 +121,6 @@ vec4 wall_vec(int i) { return wall_buffer.v[i]; }
 vec4 shape_vec(int i) { return shape_buffer.v[i]; }
 vec4 corner_vec(int i) { return corner_buffer.v[i]; }
 void corner_put(int i, vec4 v) { corner_buffer.v[i] = v; }
-vec4 ratio_vec(int i) { return ratio_buffer.v[i]; }
-void ratio_put(int i, vec4 v) { ratio_buffer.v[i] = v; }
-float ratio_mark(int i) { return mark_buffer.v[i]; }
-void ratio_mark_put(int i, float v) { mark_buffer.v[i] = v; }
 vec4 kept_vec(int i) { return kept_buffer.v[i]; }
 // (Stage 201) a lean step that met what only the full pass does writes nothing more of its record. (Not under
 // OPTICS_LEAN_PASS: this head comes before the pass's defines, so the test is every pass's; the full pass's never misses.)
@@ -1025,25 +1017,6 @@ void pixel_main() {
 			return;
 		}
 	}
-	// (Stage 590, GAME_SPEC §12.3 "A colour's change by a lattice of ratios") one between the lattice's strips takes the
-	// change they made, a frame later (ratio_decide), and is stepped as one whose content is as it was, nothing counted of
-	// it; or it waits as it is this frame, its strips coloured meanwhile. Else it is coloured as ever, on its tile's turn.
-#ifdef OPTICS_RATIO_SOURCE
-	if (OPTICS_RATIO != 0 && waits_for == 1) {
-		int ratio = ratio_decide(params.frame, at.x, at.y, s.key, q.key, s);
-		if (ratio == 1) {
-			s = ratio_took(s, ratio_found);
-			s.key = q.key; // (and stepped as one whose content is as it was: its batch, if its turn)
-			waits_for = 0;
-		} else if (ratio == 2) {
-			waits_for = 0;
-			if (!(bubble_moved && s.anim.w > 0.5)) {
-				return;
-			}
-			waits = true;
-		}
-	}
-#endif
 	if (OPTICS_COLOUR_TURNS != 0 && waits_for == 1) {
 		uint before = atomicAdd(ask_buffer.total[10 - params.parity], 1u);
 		colour_every = uint(OPTICS_FIRST_TURNS != 0 ? colour_stride_past(float(ask_buffer.total[11]), params.rays, float(before)) : colour_stride(float(ask_buffer.total[11]), params.rays));
@@ -1059,8 +1032,6 @@ void pixel_main() {
 #ifdef OPTICS_CORRECTIONS_APART
 	pixel_at = at;
 #endif
-	vec4 ratio_was_key = s.key;
-	vec4 ratio_was = s.prox;
 	s = step_pixel(q, s, p, params.frame, scale);
 #if defined(OPTICS_COUNT_ASKED) && defined(OPTICS_CORRECTIONS_APART)
 	// (Stage 221) LAB_COUNT: the full pass's band parts and steps, summed and the most of a pixel's (in the jobs' fourth args;
@@ -1095,11 +1066,6 @@ void pixel_main() {
 	if (lean_missed) {
 		lean_leave(at);
 		return;
-	}
-#endif
-#if defined(OPTICS_BEAM_PASS) && defined(OPTICS_RATIO_SOURCE)
-	if (OPTICS_RATIO != 0) {
-		ratio_stepped(params.frame, at.x, at.y, ratio_was_key, s.key, ratio_was, s.prox); // (Stage 590: the lean pass's step, or the full pass's where it missed)
 	}
 #endif
 	// a sensor's display: its record's step (Stage 46), what it asks for added to the pixel's
@@ -1285,7 +1251,7 @@ void OpticsCompute::release() {
 			}
 		}
 	}
-	for (const godot::RID &rid : { corners_, kept_, growing_, relay_, scene_.rid, rows_.rid, lines_.rid, lights_.rid, wall_.rid, shapes_.rid, images_.rid, anchor_[0], anchor_[1], anchor_[2], anchor_[3], whole_, asked_, exposure_, rects_, left_, jobs_, rest_, ratios_, marks_, state_[0],
+	for (const godot::RID &rid : { corners_, kept_, growing_, relay_, scene_.rid, rows_.rid, lines_.rid, lights_.rid, wall_.rid, shapes_.rid, images_.rid, anchor_[0], anchor_[1], anchor_[2], anchor_[3], whole_, asked_, exposure_, rects_, left_, jobs_, rest_, state_[0],
 				 state_[1], state_[2], state_[3], bubbles_[0], bubbles_[1], shown_ }) {
 		if (rid.is_valid()) {
 			rd_->free_rid(rid);
@@ -1418,7 +1384,6 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why, 
 						godot::String("#define OPTICS_MOVED_TURNS ") + godot::String(std::getenv("LAB_MOVED_TURNS") != nullptr ? std::getenv("LAB_MOVED_TURNS") : "2") + godot::String("\n") + // (Stage 464: 0, for timing: none; Stage 537: 1, as they were, after their lean step)
 						godot::String("#define OPTICS_LAY ") + godot::String(std::getenv("LAB_LAY") != nullptr ? std::getenv("LAB_LAY") : "1") + godot::String("\n") + // (Stage 553: 0, for timing: a level that moves has every pixel of its vessel coloured again)
 						godot::String("#define OPTICS_FIRST_TURNS ") + godot::String(std::getenv("LAB_FIRST_TURNS") != nullptr ? std::getenv("LAB_FIRST_TURNS") : "1") + godot::String("\n") + // (Stage 534: 0, for timing: a change after a quiet time coloured in one frame)
-						godot::String("#define OPTICS_RATIO ") + godot::String(std::getenv("LAB_RATIO") != nullptr ? std::getenv("LAB_RATIO") : "1") + godot::String("\n") + // (Stage 590: 0, for timing: every changed pixel coloured from its beam)
 						godot::String("#define OPTICS_COLOUR_TURNS ") + godot::String(std::getenv("LAB_COLOUR_TURNS") != nullptr ? std::getenv("LAB_COLOUR_TURNS") : "1") + godot::String("\n") + // (Stage 495: 0, for timing: none)
 						godot::String("#define OPTICS_IDLE_SKIP ") + godot::String(std::getenv("LAB_IDLE_SKIP") != nullptr ? std::getenv("LAB_IDLE_SKIP") : "1") + godot::String("\n") + // (Stage 495: 0, for timing: every step taken)
 						godot::String("#define OPTICS_FULL_PER ") + godot::String(std::getenv("LAB_FULL_PER") != nullptr ? std::getenv("LAB_FULL_PER") : "64") + godot::String("\n") +
@@ -1732,14 +1697,6 @@ void OpticsCompute::upload(const cg_optics &optics) {
 			rest_ = rd_->storage_buffer_create(bytes);
 			rest_forget();
 		}
-		if (!ratios_.is_valid()) {
-			// (Stage 590) the lattice of ratios' two slots, and each pixel's mark: none
-			constexpr uint32_t ratio_bytes = 2 * 121 * 1080 * 16, mark_bytes = 1920 * 1080 * 4; // (the per-pixel source's RATIO_COLUMNS)
-			ratios_ = rd_->storage_buffer_create(ratio_bytes);
-			marks_ = rd_->storage_buffer_create(mark_bytes);
-			rd_->buffer_clear(ratios_, 0, ratio_bytes);
-			rd_->buffer_clear(marks_, 0, mark_bytes);
-		}
 		if (!rects_.is_valid()) {
 			// (Stage 511) and the tiles' slots in the pool of kept beams after them (kept_tiles_, below)
 			const int64_t tiles = int64_t((width_ + KeptTiles::TILE - 1) / KeptTiles::TILE) * ((height_ + KeptTiles::TILE - 1) / KeptTiles::TILE);
@@ -1924,8 +1881,6 @@ void OpticsCompute::upload(const cg_optics &optics) {
 		add(RenderingDevice::UNIFORM_TYPE_STORAGE_BUFFER, 25, left_); // (Stage 201)
 		add(RenderingDevice::UNIFORM_TYPE_STORAGE_BUFFER, 26, jobs_); // (Stage 221)
 		add(RenderingDevice::UNIFORM_TYPE_STORAGE_BUFFER, 27, rest_); // (Stage 550)
-		add(RenderingDevice::UNIFORM_TYPE_STORAGE_BUFFER, 28, ratios_); // (Stage 590)
-		add(RenderingDevice::UNIFORM_TYPE_STORAGE_BUFFER, 29, marks_);
 		for (int pass = 0; pass < PASSES; ++pass) {
 			if (uniforms_[pass].is_valid()) {
 				rd_->free_rid(uniforms_[pass]);
