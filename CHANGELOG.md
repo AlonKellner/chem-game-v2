@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 619; what an encoder draws for a smell, and the bands: a look of nine knobs)
+## 0.640.1 (2026-12-20, Stage 619; what an encoder draws for a smell, and the bands: a look of nine knobs)
 
 - `docs/TDD_619_SMELL_DRAWN_BY_GRADIENT.md` (T-SMELL-3 again; R-SMELL-3: the look chosen). Research tools only
   (`tools/smell/`, outside every gate): the game is as it was.
