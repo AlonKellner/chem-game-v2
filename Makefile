@@ -504,6 +504,7 @@ estimates-record: chem-tool
 SMELL_CACHE ?= $(HOME)/Library/Caches/chem-game-v2/smell
 SMELL_PY := $(SMELL_CACHE)/venv/bin/python
 SMELL := $(SMELL_PY) -I tools/smell/run.py
+.PHONY: smell-row smell-table
 .PHONY: smell-env smell-fetch smell-check smell-e1 smell-remote smell-take smell-openpom smell-page smell-e0 smell-axes smell-cost smell-tables smell-rank smell-agree smell-dream smell-texts smell-learned smell-told smell-procedural smell-speak smell-rendered smell-report smell-gallery smell-verdict smell-judge
 smell-env:
 	@mkdir -p $(SMELL_CACHE)
@@ -599,6 +600,16 @@ smell-procedural:
 smell-speak:
 	@mkdir -p bench/smell
 	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-speak ($(notdir $(CURDIR)))" --most 1200 --quiet 0 -- $(SMELL) procedural --speak --device mps --jobs 4 $(if $(LOOK),--look $(LOOK)) $(if $(STUDY),--study $(STUDY)) $(if $(EDGE),--edge $(EDGE)) $(if $(REPEAT),--repeat $(REPEAT)) $(if $(COUNT),--count $(COUNT)) $(if $(TABLE),--table $(TABLE)) $(if $(STEPS),--steps $(STEPS)) $(if $(filter 1,$(KNOBS)),--knobs) $(if $(filter 1,$(RECORD)),--record bench/smell/procedural.json)
+# (Stage 637) a compound's smell, the one procedure (tools/smell/README.md, "A compound's smell"): make smell-row
+# ID=<a compound's name, or one of the game's species' ids> [SMILES='...' with its stereo marks] [CID=] [GROUP=]: what
+# every source in the cache says of it, each statement with its reference, where else to look, and its row drafted in
+# tools/smell/lab_smells.json (DRY=1: nothing written). The author settles the row; then make smell-table: refused
+# while a row is not settled or one of the game's airborne species has none (RECORD=1: bench/smell/rows.json)
+smell-row:
+	@HF_HUB_OFFLINE=1 $(SMELL) row --id "$(ID)" $(if $(SMILES),--smiles '$(SMILES)') $(if $(CID),--cid $(CID)) $(if $(GROUP),--group $(GROUP)) $(if $(filter 1,$(DRY)),--dry)
+smell-table:
+	@mkdir -p bench/smell
+	@HF_HUB_OFFLINE=1 $(SMELL) table $(if $(filter 1,$(RECORD)),--record bench/smell/rows.json)
 # the funnel's second step: these combinations' held-out smells truly rendered and scored, on the GPU (held)
 smell-rendered:
 	@mkdir -p bench/smell
