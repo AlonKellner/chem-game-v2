@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-19, Stage 595; a Meker burner)
+## 0.618.1 (2026-12-19, Stage 595; a Meker burner)
 
 - `docs/TDD_595_MEKER.md` (T-BURN-9, R-BURN-4; GAME_SPEC §12.5, §13). Every bench that was burns as it did.
   - **A Meker burner** (`make` `meker`, in the cabinet's supplies): a Bunsen's valve and collar on the gas main, its
