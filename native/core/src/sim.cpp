@@ -280,6 +280,9 @@ constexpr int DRY_PASSES = 8;
 double lagging(double x) {
 	return x < 1e-4 ? 1.0 - x * (0.5 - x / 6.0) : (1.0 - exp(-x)) / x;
 }
+// (Stage 615) a rated reaction whose affinity is past this many RT is far from its balance: its rate's factor
+// (1 - e^-A/RT) within a hundredth of 1, whatever a step's heat does to its balance
+constexpr double FAR_FROM_BALANCE = 4.6;
 // (Stage 567) its affinity at the end of its rate's own step under this share of what it is: its rate falls as it goes
 constexpr double NEARS_ITS_BALANCE = 0.9;
 // (Stage 567) and only one its rate's own step would take past its balance (x, what it asks of what it is behind by, one or more).
@@ -5515,19 +5518,40 @@ void Simulation::guide_after() {
 			// beaker under it takes the walls' share from what comes in, and no liquid of its cell evaporates for them:
 			// taken off whole, it was a heat of its own, and held the jar's steps
 			const double unforetold = taken - foretold * guide_heat_[c];
-			const double hidden = std::min(std::fabs(unforetold), std::fabs(unforetold - walls_drew[c])) / g.capacity;
-			// (Stage 615) The floors bound what the hidden heat misjudges of the conduction, not the heat: heat a cell's
-			// own changes take or give steadily over a step, unseen by the solve, is carried off by its links within the
-			// step by 1 - (1 - e^-x) / x of it, x its links' conductance times the step over its capacity (its share of
-			// its own relaxation); the rest stays in the cell, whose temperature its state then gives. Half x for a step
-			// short beside it, the whole for a long one. The share of the drive is that already (what was hidden over
-			// twice the drive is what it misjudges of the heat conducted). A crucible's burning magnesium, its contents
-			// within kelvins of their walls, was held to 0.1 J a step: 1/240 s for its last minute before the flare, of
-			// which its links carried off a few millijoules (docs/TDD_615_HIDDEN_BY_WHAT_IT_MISJUDGES.md)
-			const double carried = guide_conductance_[c] > 0.0 ? 1.0 - lagging(guide_conductance_[c] * step_seconds_ / g.capacity) : 1.0;
-			const double by_drive = drive > 0.0 ? hidden / (guide_limits_.hidden_share * drive) : HUGE_VAL;
+			// (Stage 615) Of it, a rated reaction's far from its balance (its affinity past FAR_FROM_BALANCE of RT: its rate
+			// the same whatever a step's heat does to its balance) is a source: heat it gives or takes steadily over the
+			// step, which its cell's links carry off within the step by 1 - (1 - e^-x) / x of it, x the links' conductance
+			// times the step over the cell's capacity; the rest stays in the cell, whose temperature its state then gives
+			// (and whose change the limit on temperature above weighs). The floors weigh that share of it. A phase change, a
+			// boil, a balance a rated reaction follows, is weighed whole as before: its extent follows the heat, and a step
+			// misjudged is its lag. A crucible's burning magnesium, its contents within kelvins of their walls, was held to
+			// 0.1 J a step, 1/240 s for its last minute before the flare, of which its links carried off a few millijoules
+			// (docs/TDD_615_A_SOURCE_BY_WHAT_IT_MISJUDGES.md)
+			double far = 0.0; // J, by its rated reactions far from their balance
+			if (taken != 0.0 && t.defined && flowed_[c] != 0 && c < flows_.extent.size() && guide_conductance_[c] > 0.0) {
+				const SparseCounts &went = flows_.extent[c];
+				for (size_t r = went.first(); r < went.size() && r < reactions_.size(); r = went.after(r)) {
+					const Reaction &reaction = reactions_[r];
+					bool defined = true;
+					const double a = affinity(table, world_.snapshot_cell(id), reaction.terms(), t.temperature, defined, &world_.meta(id));
+					if (!defined || !std::isfinite(a) || std::fabs(a) < FAR_FROM_BALANCE * GAS_CONSTANT * t.temperature) {
+						continue;
+					}
+					double enthalpy = 0.0;
+					for (const Term &term : reaction.terms()) {
+						const SpeciesDef &def = table.species(term.species);
+						enthalpy += static_cast<double>(term.nu) * (def.hf + def.cp * (g.kelvin - T0));
+					}
+					far += enthalpy * static_cast<double>(went[r]) * MOL_PER_QUANTUM;
+				}
+			}
+			static const double probe_w = std::getenv("P615W") ? std::atof(std::getenv("P615W")) : 0.0;
+			const double carried = far != 0.0 ? std::max(probe_w, 1.0 - lagging(guide_conductance_[c] * step_seconds_ / g.capacity)) : 1.0;
+			const double near = taken - far - foretold * guide_heat_[c];
+			const double weighed = std::min(std::fabs(near), std::fabs(near - walls_drew[c])) + carried * std::fabs(far);
+			const double by_drive = drive > 0.0 ? std::min(std::fabs(unforetold), std::fabs(unforetold - walls_drew[c])) / g.capacity / (guide_limits_.hidden_share * drive) : HUGE_VAL;
 			// (Stage 132) or what a few joules make of its temperature, however small it is
-			note(std::min(by_drive, carried * hidden / std::max(HIDDEN, guide_limits_.hidden_joules / g.capacity)), -2);
+			note(std::min(by_drive, weighed / g.capacity / std::max(HIDDEN, guide_limits_.hidden_joules / g.capacity)), -2);
 			// (in kelvin, as the hidden heat is counted: the foretold part of the step's heat over the cell's capacity,
 			// against `pinned` of the drive, and the hidden heat's own floors under it: a vessel of water at rest, the
 			// room's heat paying for its evaporation milliwatt for milliwatt, is foretold whole and held by nothing)
