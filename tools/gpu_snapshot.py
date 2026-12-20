@@ -47,9 +47,59 @@ def prune(now=None):
 			pass
 
 
+# (Stage 627, docs/TDD_627_STALE_EXTENSION_REFUSED.md) what the extension is built from (`make native`): a file here
+# newer than the extension means a fast-forward (make land's, a merge) or an edit the build has not taken yet
+EXT_INPUTS = ("native/core", "native/game", "native/capi", "native/hosts/godot", "native/tables", "native/datagen",
+              "native/cmake", "native/CMakeLists.txt", "data")
+
+
+def newest_input(root=None):
+	"""(mtime, path) of the newest file the extension is built from (build trees skipped)."""
+	root = root or ROOT
+	best = (0.0, "")
+	for top in EXT_INPUTS:
+		path = os.path.join(root, top)
+		if os.path.isfile(path):
+			best = max(best, (os.stat(path).st_mtime, path))
+			continue
+		for d, dirs, files in os.walk(path):
+			dirs[:] = [x for x in dirs if not x.startswith(("build", "."))]
+			for f in files:
+				fp = os.path.join(d, f)
+				try:
+					best = max(best, (os.stat(fp).st_mtime, fp))
+				except OSError:
+					pass
+	return best
+
+
+def extension_stale(project, root=None):
+	"""(Stage 627) Why the tree's own project's extension is older than what it is built from, else None. Another
+	project (a snapshot, a test's), or one with no extension built, is not judged here."""
+	root = root or ROOT
+	if os.path.realpath(project) != os.path.realpath(os.path.join(root, "engines", "godot")):
+		return None
+	exts = [os.path.join(project, "bin", f) for f in os.listdir(os.path.join(project, "bin"))
+	        if f.endswith((".dylib", ".so", ".dll"))] if os.path.isdir(os.path.join(project, "bin")) else []
+	if not exts:
+		return None
+	built = max(os.stat(f).st_mtime for f in exts)
+	t, path = newest_input(root)
+	if t <= built + 1:
+		return None
+	return (f"the extension ({time.strftime('%m-%d %H:%M', time.localtime(built))}) is older than "
+	        f"{os.path.relpath(path, root)} ({time.strftime('%m-%d %H:%M', time.localtime(t))}): a GPU run would play "
+	        f"today's tools on yesterday's build (Stage 625: a GPU hung, 'timeout waiting for fence' every frame)")
+
+
 def snapshot(project):
-	"""PROJECT cloned as it stands: the snapshot's path (a fresh directory of its own)."""
+	"""PROJECT cloned as it stands: the snapshot's path (a fresh directory of its own). (Stage 627) The tree's own
+	project with an extension older than its sources is refused (GPU_STALE_OK=1: played anyway)."""
 	project = os.path.abspath(project)
+	why = extension_stale(project)
+	if why and os.environ.get("GPU_STALE_OK") != "1":
+		raise SystemExit(f"gpu_snapshot: refused: {why}. Run `make native` in {ROOT} first (a make target that plays "
+		                 "builds it), or GPU_STALE_OK=1 to play it anyway")
 	name = f"{os.path.basename(ROOT)}-{os.getpid()}-{int(time.time() * 1000) % 10**9}"
 	dest = os.path.join(base_dir(), name)
 	# (Stage 311) the system's cp: a GNU cp first on the PATH has no -c, and every snapshot was then a full copy
@@ -119,8 +169,57 @@ def self_test():
 			assert os.path.exists(snap), "a fresh snapshot of an old project pruned"
 		finally:
 			base_dir = saved
+	self_test_627()
 	print("gpu_snapshot: self-test ok")
 	return 0
+
+
+def self_test_627():
+	"""(Stage 627) the tree's own project: refused when a source is newer than its extension, played when not;
+	another project, or none built, not judged; GPU_STALE_OK=1 plays it anyway."""
+	import tempfile
+	with tempfile.TemporaryDirectory() as root:
+		project = os.path.join(root, "engines", "godot")
+		os.makedirs(os.path.join(project, "bin"))
+		os.makedirs(os.path.join(root, "native", "game", "src"))
+		os.makedirs(os.path.join(root, "native", "build", "x"))
+		src = os.path.join(root, "native", "game", "src", "lab.cpp")
+		ext = os.path.join(project, "bin", "libchem_gd.macos.arm64.dylib")
+		open(src, "w").write("a")
+		assert extension_stale(project, root) is None                       # nothing built: not judged
+		open(ext, "w").write("built")
+		t = time.time()
+		os.utime(src, (t - 100, t - 100))
+		os.utime(ext, (t - 50, t - 50))
+		assert extension_stale(project, root) is None                       # built after its sources
+		built_out = os.path.join(root, "native", "build", "x", "o.o")      # a build tree's output: not a source
+		open(built_out, "w").write("o")
+		assert extension_stale(project, root) is None
+		os.makedirs(os.path.join(root, "data"))
+		open(os.path.join(root, "data", "x.json"), "w").write("{}")
+		why = extension_stale(project, root)                                # data changed after (embedded at build)
+		assert why and "data/x.json" in why, why
+		os.utime(os.path.join(root, "data", "x.json"), (t - 100, t - 100))
+		os.utime(src, (t, t))                                               # a fast-forward touched a source
+		why = extension_stale(project, root)
+		assert why and "native/game/src/lab.cpp" in why, why
+		assert extension_stale(os.path.join(root, "elsewhere"), root) is None  # another project: not judged
+		global ROOT
+		saved = ROOT
+		ROOT = root
+		try:
+			try:
+				snapshot(project)
+				assert False, "a stale extension's project snapshotted"
+			except SystemExit as e:
+				assert "make native" in str(e), e
+			os.environ["GPU_STALE_OK"] = "1"
+			try:
+				shutil.rmtree(snapshot(project))
+			finally:
+				os.environ.pop("GPU_STALE_OK", None)
+		finally:
+			ROOT = saved
 
 
 def main(argv):

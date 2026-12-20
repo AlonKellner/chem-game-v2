@@ -55,7 +55,7 @@ make smell-rank                 # (Stage 602) a smell's mappings by the looks, c
 make smell-gallery              # (Stage 603) the blind gallery of a smell's finalists (CHECK=1: walked by a headless browser); smell-verdict FILE= ranks its saved choices; smell-judge STEP=estimate|sheet|send YES=1|take (send is paid: the user's go first)
 make ask SUMMARY='...'          # (Stage 599) a stage's sign-off asked of the inbox (LOOK=, QUESTION=, EVIDENCE=); make ask-wait in the background: its verdict; make inbox: the inbox session's
 make ask KIND=question SUMMARY='...' QUESTION='...'   # (Stage 609) any other question for the user, asked of the inbox first; make ask-wait ID=n: 0 answered, 4 the user's (ask them now, with the inbox's opinion)
-make approvals                  # (Stage 597) the readings recorded beyond their resolution, the stages gone on, for the user to look at (DONE=1,2 or DONE=all: taken)
+make approvals                  # (Stage 597) the readings recorded beyond their resolution, the stages gone on, for the user to look at (DONE=1,2 or DONE=all: taken; Stage 631: each list's mover and its ranked moves, the answer's first; FULL=1 every big move; BISECT=n|all a train's lists' mover found on the runners)
 make records                    # (Stage 416) a behaviour stage's records in one chain: verify-record (APPROVED=1 as its), pace-parts, times-record, then shares-pending (a record moved past its shares: named in bench/verify/shares_pending.txt, measured on main after the land, written in by the next train) and shares-smoke (once over on the runners; SMOKE=0 not)
 ```
 
@@ -752,6 +752,18 @@ them. Fix those and push: the next gate runs every shard.
     change, main's record files whole where they conflict, merge main soon after a tools change. `make news` lists
     the last day's. A peer is messaged only for what the news does not say.
 - Pushing a workflow needs `gh`'s `workflow` scope (`gh auth refresh -h github.com -s workflow`).
+- **One reader asks GitHub for every session** (Stage 626, `docs/TDD_626_ONE_CI_READER.md`). GitHub limits the
+  questions a minute across the account, and the conductor shares that limit with every session. So every tool here
+  asks through `tools/ci.py`'s `gh()`:
+  - **The cache.** A read (`gh api` GET, `run list`, `run view`) is answered from a cache all sessions share, for 20 s
+    (`CI_READS_TTL_S`).
+  - **The backoff.** A rate-limit refusal starts a backoff that every session keeps: 60 s, doubled up to 15 minutes.
+  - **The order.** Near the limit (`CI_READS_SOFT`, 30 a minute) and during a backoff, everyone but the conductor
+    (`CI_PRIORITY=1`) is answered from the cache or waits.
+  - **A session's own watch or loop** asks through `python3 -I tools/ci.py gh ARGS...`, never `gh` in a loop.
+    `remote.py wait` asks once a minute.
+  - **Who asked how much:** `make ci-reads [MINUTES=]`. `CI_READS=0` turns the reader off, and it is off on the
+    runners.
 
 ## Packages
 
