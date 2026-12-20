@@ -57,6 +57,20 @@ support 48 to 66 s for such a time against a tolerance of 5); a boundary read at
   never went on. The key ends the other's shake and starts its own at once (`ui_shake.cpp`; a case in
   `test_spun_emulsion.cpp`, which fails without it).
 
+- **A boundary with no solid under it.** The picker offered a vessel's `boundary_ml` (Stage 560) only inside the
+  branch for a vessel holding solids, so two tubes of water and oil had none to pick, and the report's truths naming it
+  failed `report_goals` (Stage 240's reach). It is offered wherever the vessel shows a boundary (`conditions.cpp`); the
+  check reads each bench a second in, when two liquids have parted, as a person first meets it.
+
+## 4. Records on the merge with main (Stages 572, 579, 584, 585, 565 and others)
+
+- Every golden record made again: digests moved in 85 experiments by main's stages since 572's records, every reading
+  within its resolution (none moved by any of it); `data/times.json` emulsion 73.7 to 72.7 s on screen. Shares: none
+  pending.
+- `bench/smooth/emulsion.json`: main's (Stage 579 names a row by what moved) walked again on the merge: the same four rows
+  the user approved (6.4, 12.8, 14.2, 76.7 on the eye metric, at the same steps), under 579's names; three of the old
+  ones gone.
+
 ## Open
 
 - **A tube's clearing time** is not read by an instrument, only by eye: a person sees the haze go. The notebook has no

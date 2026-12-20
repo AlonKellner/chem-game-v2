@@ -1,16 +1,16 @@
 {"digest":"f3d04c4e405c92df22070521cd33c568b33466fb1926ca9ea123fff0bc241cf8","do":"step 1: The flask on the balance","i":0,"step":0}
 {"digest":"ff0c9d2240a9b54e2d74c87fdc7979685097b7bc8311fce3024692baaa1d1b14","do":"step 2: The tablet","i":1,"step":0}
-{"digest":"4e081eaa8ac11f25e2ba6030eee9e303ee6f8b84e5d485cadf2cc9c903988136","do":"step 3: 25 mL of the acid","i":2,"step":1}
-{"digest":"79f30b59fac4748d1f632b1f6d297fc95cd8de3c6f92ecfbb5a8d77a8966b877","do":"step 4: Until it is empty","i":3,"step":2139}
-{"digest":"32029dda50b851d1e21583c652f3ee5576b45dfcc62be873425227c71917411e","do":"step 5: Swirled","i":4,"step":2139}
-{"digest":"6389908a0408fd36953c87b0daa87d3096e946715bfc3e1edbb061324f2d728f","do":"step 6: Until it has dissolved","i":5,"step":3591}
-{"digest":"3d8ebf21a52d2f67fdee802bb32bd3b76f96fae4bc3ab9f7386a8fdd02922510","do":"step 7: Over a burner","i":6,"step":3591}
-{"digest":"ebb1fef5f5e585ae73cfe0b0e06d3caab2f6dec5b340cc6b1f8013de5b06d329","do":"step 8: Boil it","i":7,"step":3591}
-{"digest":"fe6339142fece4111f2ad162f6fc8a6348c3e5e1d4c3a496c637977acef4e5db","do":"step 9: Until its gas has gone","i":8,"step":4066}
-{"digest":"64f0f2b8c55b02b0ab3aa5b074dfda5105b2757704dd219270de743772462cf5","do":"step 10: Let it cool","i":9,"step":5611}
-{"digest":"42f104eb86fe333b26bf04bb1a90a1372420ff085cadc9dc5f0d86eb932a5dbf","do":"step 11: Phenolphthalein","i":10,"step":5612}
-{"digest":"103d98709c88976058aef2e38652cc16f37b3d6f82267c9942ee55dcfb4a6687","do":"step 12: Fill the burette","i":11,"step":5832}
-{"digest":"010b268764cd3aeffd3a200af5fc7b7f05e26a90a053f79d57d35133d40db934","do":"step 13: Drop by drop","i":12,"step":5832}
-{"digest":"745bcad57caca2cc9c2d8fc425b893f9fbdb2343eb8f8af76b3da22ad96fe905","do":"step 14: The first lasting pink","i":13,"step":6138}
-{"digest":"51bccd32f733870434c80aa18a6bc8095b22ec4280cb64b131070565e7b36f1e","do":"step 15: Shut it, and read it","i":14,"step":6138}
-{"digest":"51bccd32f733870434c80aa18a6bc8095b22ec4280cb64b131070565e7b36f1e","do":"the report","i":15,"step":6138}
+{"digest":"5707ebf897d8315f0d7884dcb6851877a1933e0c1abb4ca1eb5e49ebb2d2a108","do":"step 3: 25 mL of the acid","i":2,"step":1}
+{"digest":"162af370e53e24686c41ff71e749947e2f404249b57c23bf2936f955518c1420","do":"step 4: Until it is empty","i":3,"step":2139}
+{"digest":"2fed23e293854c46a9acc84dbade588998a0291925318c0d5dff29dc4be4ce69","do":"step 5: Swirled","i":4,"step":2139}
+{"digest":"1967ac1329ec82fdf800a4498bde91b59da9886b94da509ea99d4d2c028795f2","do":"step 6: Until it has dissolved","i":5,"step":3591}
+{"digest":"47ea21a3cc9be6dd9a770c408569dc12f6eb51f1bd92a7fce6463c3f2c130739","do":"step 7: Over a burner","i":6,"step":3591}
+{"digest":"93ad1fcacd6784774d4317c84df9f2ede338643666346d975a9c5d7b8af9de2f","do":"step 8: Boil it","i":7,"step":3591}
+{"digest":"f22269e70ee9d7b1564df23a259281fd1539a5fb1745e303d9046cd259c568ae","do":"step 9: Until its gas has gone","i":8,"step":4066}
+{"digest":"bc1fbd788d2226522123968e22c7475edb201b61230f89910538ba5ede0bbc93","do":"step 10: Let it cool","i":9,"step":5611}
+{"digest":"4436911dde951ecb10705f642c2c3241c4fea559790247fda51d53e040e6c791","do":"step 11: Phenolphthalein","i":10,"step":5612}
+{"digest":"6f6e5806549a253a4ef2fe53faf333f387f4f1aad7e453bfd599a487d5525876","do":"step 12: Fill the burette","i":11,"step":5832}
+{"digest":"0975dae0eded5d03e94cfe42420be0da83b7574ae917ed35650ddca5cebfe059","do":"step 13: Drop by drop","i":12,"step":5832}
+{"digest":"39b57fc178ce70ece55a59c90dabc269e072f72995bf71f98091aa54c4dbab82","do":"step 14: The first lasting pink","i":13,"step":6138}
+{"digest":"59c48f33f901ce10fae764cfd8c88b4cad0b002d9ba43b026ec3bc841f75f269","do":"step 15: Shut it, and read it","i":14,"step":6138}
+{"digest":"59c48f33f901ce10fae764cfd8c88b4cad0b002d9ba43b026ec3bc841f75f269","do":"the report","i":15,"step":6138}

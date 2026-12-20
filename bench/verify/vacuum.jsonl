@@ -1,17 +1,17 @@
 {"digest":"0c1413bc4b5eb55a30fd087a29be0472fdda8f94de7f401f3642f735415ec415","do":"step 1: A burner under the flask","i":0,"step":0}
 {"digest":"85b5ea8c8750ebcd01246a3e7463317d6dcd3358fcc614562c65bd6ff08206cf","do":"step 2: Light it","i":1,"step":0}
 {"digest":"85b5ea8c8750ebcd01246a3e7463317d6dcd3358fcc614562c65bd6ff08206cf","do":"step 3: Speed up time","i":2,"step":0}
-{"digest":"d3c37e2901e3848d4904b2d6cc9202c94eda75b1ddff0a977de118b7919067ac","do":"step 4: Boil the air out","i":3,"step":286}
-{"digest":"d49002970e6927837a14484a300a003a13727567a491a611849430d78e5d7987","do":"step 5: Off the heat","i":4,"step":286}
-{"digest":"4cdd72a6442cbae1b695b459700c093f054726e442c9735777091eeb7d549a7d","do":"step 6: Stopper it at once","i":5,"step":286}
-{"digest":"e819b6b978e3a1af2d99957c9e4dd5121636f52884872108f98ebd725f898361","do":"step 7: A monitor","i":6,"step":286}
-{"digest":"133239d4345319b5032fa6b424c808ca90648bead5c0b05e0c937b3e1e07b67a","do":"step 8: Let it sense the flask","i":7,"step":286}
-{"digest":"133239d4345319b5032fa6b424c808ca90648bead5c0b05e0c937b3e1e07b67a","do":"step 9: Its pressure","i":8,"step":286}
-{"digest":"1d65bfa6efff72cc11bf968a5342408474d35fdefcf924b72dec50779c68b7e7","do":"step 10: Below 10 kPa","i":9,"step":286}
-{"digest":"e14f91083eb42f75d8580604e8089a3087439cd13951be19ba51afe850a7659b","do":"step 11: Let it cool","i":10,"step":3465}
-{"digest":"5cf198034963c6edcf1b2b4c2a37c3b584fe5150c02b5e8cd63a3e4866964277","do":"step 12: A gentle flame","i":11,"step":3465}
-{"digest":"d7eb4be3dfebe0ad09f268977e4b87b51de87da0b9059860f469bc889fb00fa8","do":"step 13: It boils at 50 C","i":12,"step":3525}
-{"digest":"4ec9cf8af4f63c3320bcebb96af8602aab4dfa4ed0417e85819cf4e9172f22b1","do":"step 14: The full flame","i":13,"step":3525}
-{"digest":"592d330028071799f31e80072153328e5d84241a5c058067976dc935e8bf2352","do":"step 15: Until the stopper pops","i":14,"step":3681}
-{"digest":"6d6d61c1b0586cd4c63067144b43f1943a190b14d1517873b843f8e1f5402ebf","do":"step 16: Off","i":15,"step":3681}
-{"digest":"6d6d61c1b0586cd4c63067144b43f1943a190b14d1517873b843f8e1f5402ebf","do":"the report","i":16,"step":3681}
+{"digest":"7c24f7aedf8d2d323bc1036da94fb866f9fd9fb92e1dacc935e59ff417a206cd","do":"step 4: Boil the air out","i":3,"step":286}
+{"digest":"d58fc8a04b912447fa27e94452c53cb5308ec22186ca961c80f476d8d69c53e9","do":"step 5: Off the heat","i":4,"step":286}
+{"digest":"898b1583e49a07a4fd438e132501f2a6c7e062e4457e6a991e44b12221e26964","do":"step 6: Stopper it at once","i":5,"step":286}
+{"digest":"e34685873c8930fc6c8b8b3684328bb2c48ae460ff820b123e1ecf78f94f7d5d","do":"step 7: A monitor","i":6,"step":286}
+{"digest":"6f15b464659b03d158c9f4baa93ece9b690e69ab81d806e557f6c6fd1d563904","do":"step 8: Let it sense the flask","i":7,"step":286}
+{"digest":"6f15b464659b03d158c9f4baa93ece9b690e69ab81d806e557f6c6fd1d563904","do":"step 9: Its pressure","i":8,"step":286}
+{"digest":"a0aecaaf425d45d7c6d666015f1a548e358710730aa3db5bb15520bef7787d8d","do":"step 10: Below 10 kPa","i":9,"step":286}
+{"digest":"223150357cffeeea9a78241d637c7468f0e7f034de582da20ac1672ecc5a92b0","do":"step 11: Let it cool","i":10,"step":3465}
+{"digest":"66a4e0f2f416f8234cd4c960b8e5c3216d65df160d893beb427f354709b9d526","do":"step 12: A gentle flame","i":11,"step":3465}
+{"digest":"11ee4db6808edaf0750bd352ac4e6c2429cf14bff21d09a59506d2b411d27963","do":"step 13: It boils at 50 C","i":12,"step":3525}
+{"digest":"66beec099e66f75b83528e22cd7f10d0304caf56a31edd37a67ac6fb66171272","do":"step 14: The full flame","i":13,"step":3525}
+{"digest":"5e83b047818e9d7244415f9c25ceaf663d8b71ea4512d8d8cb16db85f4ec2109","do":"step 15: Until the stopper pops","i":14,"step":3681}
+{"digest":"4516bf28c8c819c05f2bc33b08eae234de77d352c87fc537586abd630852157c","do":"step 16: Off","i":15,"step":3681}
+{"digest":"4516bf28c8c819c05f2bc33b08eae234de77d352c87fc537586abd630852157c","do":"the report","i":16,"step":3681}
