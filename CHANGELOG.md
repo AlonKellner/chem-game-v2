@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-20, Stage 612; a vessel taken up, on the GPU: findings only)
+
+- `docs/TDD_612_TAKEN_UP.md` (GAME_SPEC §12.3 "What moves is shown where it is", §18 `O50`; R-SMOOTH-1). Findings only:
+  nothing in the game changes, and no record moves.
+  - Since Stage 557, a vessel taken up eases nearer. Its picture changes in place at every pixel, so the carry cannot
+    take it. Its pixels wait their turns, and its rim, covered a little more each frame, shows the wall while it waits.
+    Measured on the CPU: stepping the rim at once holds O50 for the take-up. Letting the waiting pixels take their
+    traced neighbours' pictures (Stage 583's fill) cuts the tear further.
+  - Main's failing GPU carry record (`close`, seen 2.4 times closer) is not this: its failing frames are the zoomed
+    carry's first, lagging on the GPU alone, untouched by every rule tried. Left open with the next step to take; the
+    study's code taken out within its time box.
+
 ## 0.631.2 (2026-12-20, Stage 620; a spirit burner burns steadily)
 
 - `docs/TDD_620_SPIRIT_BURNS_STEADY.md` (fix forward of Stage 587, T-BURN; R-SMOOTH-1; GAME_SPEC §3, the step guide).
