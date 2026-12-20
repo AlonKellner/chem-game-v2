@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 626; one reader asks GitHub for every session)
+## 0.630.1 (2026-12-20, Stage 626; one reader asks GitHub for every session)
 
 - `docs/TDD_626_ONE_CI_READER.md` (dev cycle; no behaviour, no record changes).
   - **Every question to GitHub from this machine goes through one reader** (`tools/ci.py` `gh()`). On 2026-12-20
