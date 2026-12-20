@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 620; a spirit burner burns steadily)
+## 0.631.2 (2026-12-20, Stage 620; a spirit burner burns steadily)
 
 - `docs/TDD_620_SPIRIT_BURNS_STEADY.md` (fix forward of Stage 587, T-BURN; R-SMOOTH-1; GAME_SPEC §3, the step guide).
   Records with a lit spirit burner move (listed in the TDD; they land first, approved after).
