@@ -10,8 +10,12 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <functional>
 #include <map>
+#include <memory>
+#include <unordered_map>
 
 namespace lab::walls {
 
@@ -75,7 +79,7 @@ struct Integrals {
 	double glass = 0.0, inside = 0.0, outside = 0.0;
 };
 
-Integrals integrate(const glass::Vessel &v, double from, double to) {
+Integrals integrate_now(const glass::Vessel &v, double from, double to) {
 	Integrals out;
 	const double dy = (to - from) / SAMPLES;
 	for (int k = 0; k < SAMPLES; ++k) {
@@ -87,13 +91,62 @@ Integrals integrate(const glass::Vessel &v, double from, double to) {
 	return out;
 }
 
+// (Stage 591) the same, kept by thread for the vessels glass::find keeps: a step asks for its walls' stretches and its knots'
+// insides again and again (its cells, its knots, its holds, its faces), each sixteen of the glass's radii; the same
+// numbers, worked out once
+Integrals integrate(const glass::Vessel &v, double from, double to) {
+	if (!glass::kept(&v)) {
+		return integrate_now(v, from, to);
+	}
+	struct Key {
+		const glass::Vessel *v;
+		double from, to;
+		bool operator==(const Key &) const = default;
+	};
+	struct Hash {
+		size_t operator()(const Key &k) const {
+			const size_t a = std::hash<const void *>{}(k.v), b = std::hash<double>{}(k.from), c = std::hash<double>{}(k.to);
+			return (a * 0x9e3779b97f4a7c15ull) ^ (b + 0x7f4a7c15ull + (a << 6)) ^ (c * 0xff51afd7ed558ccdull);
+		}
+	};
+	thread_local std::unordered_map<Key, Integrals, Hash> memo;
+	const Key key{ &v, from, to };
+	if (const auto at = memo.find(key); at != memo.end()) {
+		return at->second;
+	}
+	if (memo.size() >= 16384) {
+		memo.clear(); // (a bound: a split that wanders asks for new stretches without end)
+	}
+	const Integrals out = integrate_now(v, from, to);
+	memo.emplace(key, out);
+	return out;
+}
+
 } // namespace
 
 const Divider &divider() {
 	return data().divider;
 }
 
+namespace {
+std::vector<Ring> rings_made(const glass::Vessel &v);
+} // namespace
+
 std::vector<Ring> rings_of(const glass::Vessel &v) {
+	// (Stage 591) kept by thread for the vessels glass::find keeps: a step asks for them in every wall's stretch
+	if (!glass::kept(&v)) {
+		return rings_made(v);
+	}
+	static thread_local std::map<const glass::Vessel *, std::vector<Ring>> made;
+	auto found = made.find(&v);
+	if (found == made.end()) {
+		found = made.emplace(&v, rings_made(v)).first;
+	}
+	return found->second;
+}
+
+namespace {
+std::vector<Ring> rings_made(const glass::Vessel &v) {
 	const Data &d = data();
 	std::vector<Ring> out;
 	const double nudge = 1e-6 * v.height;
@@ -133,6 +186,7 @@ std::vector<Ring> rings_of(const glass::Vessel &v) {
 	}
 	return out;
 }
+} // namespace
 
 // (Stage 591) a vessel's wall from its floor to its brim, its glass and its surfaces under each of WALL_TABLE heights,
 // worked out once a shape (they live as long as the program) and kept for the thread
@@ -142,10 +196,8 @@ struct Cumulative {
 	double floor = 0.0, height = 0.0;
 	std::vector<double> glass, inside, outside; // under floor + (height - floor) k / WALL_TABLE
 };
-const Cumulative &cumulative(const glass::Vessel &v) {
-	static thread_local std::map<const glass::Vessel *, Cumulative> kept;
-	auto found = kept.find(&v);
-	if (found == kept.end()) {
+Cumulative cumulative_made(const glass::Vessel &v) {
+	{
 		Cumulative c;
 		c.floor = v.floor;
 		c.height = v.height;
@@ -159,7 +211,18 @@ const Cumulative &cumulative(const glass::Vessel &v) {
 			c.inside[k + 1] = c.inside[k] + i.inside;
 			c.outside[k + 1] = c.outside[k] + i.outside;
 		}
-		found = kept.emplace(&v, std::move(c)).first;
+		return c;
+	}
+}
+// (kept by its address for a vessel glass::find keeps alone: another's address may be a later vessel's)
+std::shared_ptr<const Cumulative> cumulative(const glass::Vessel &v) {
+	if (!glass::kept(&v)) {
+		return std::make_shared<const Cumulative>(cumulative_made(v));
+	}
+	static thread_local std::map<const glass::Vessel *, std::shared_ptr<const Cumulative>> kept;
+	auto found = kept.find(&v);
+	if (found == kept.end()) {
+		found = kept.emplace(&v, std::make_shared<const Cumulative>(cumulative_made(v))).first;
 	}
 	return found->second;
 }
@@ -186,18 +249,50 @@ Ring stretch(const glass::Vessel &v, const Cumulative &c, double from, double to
 }
 } // namespace
 
+namespace {
+std::vector<Ring> rings_at_made(const glass::Vessel &v, double split);
+} // namespace
+
 std::vector<Ring> rings_at(const glass::Vessel &v, double split) {
+	// (Stage 591) the last few asked, kept by thread for the vessels glass::find keeps: a step asks its wall as it stands of
+	// its cells, its knots, its holds and its faces, the same split each time
+	if (!glass::kept(&v)) {
+		return rings_at_made(v, split);
+	}
+	struct Asked {
+		const glass::Vessel *v = nullptr;
+		double split = 0.0;
+		std::vector<Ring> rings;
+	};
+	constexpr size_t LAST = 16;
+	static thread_local std::array<Asked, LAST> last;
+	static thread_local size_t next = 0;
+	for (const Asked &a : last) {
+		if (a.v == &v && a.split == split) {
+			return a.rings;
+		}
+	}
+	Asked &a = last[next++ % LAST];
+	a = Asked{ &v, split, rings_at_made(v, split) };
+	return a.rings;
+}
+
+namespace {
+std::vector<Ring> rings_at_made(const glass::Vessel &v, double split) {
 	std::vector<Ring> out{ rings_of(v).front() };
-	const Cumulative &c = cumulative(v);
+	const std::shared_ptr<const Cumulative> held = cumulative(v);
+	const Cumulative &c = *held;
 	const double at = std::clamp(split, v.floor + LEAST_CM, std::max(v.height - LEAST_CM, v.floor + LEAST_CM));
 	out.push_back(stretch(v, c, v.floor, at));
 	out.push_back(stretch(v, c, at, v.height));
 	return out;
 }
+} // namespace
 
 double split_of(const glass::Vessel &v, double wet_share) {
 	// the height under which the wall (floor to brim) holds that share of its glass
-	const Cumulative &c = cumulative(v);
+	const std::shared_ptr<const Cumulative> held = cumulative(v);
+	const Cumulative &c = *held;
 	const double want = std::clamp(wet_share, 0.0, 1.0) * c.glass.back();
 	const auto it = std::lower_bound(c.glass.begin(), c.glass.end(), want);
 	if (it == c.glass.begin()) {
@@ -218,13 +313,13 @@ double knot_from(const glass::Vessel &v, size_t j) {
 const std::vector<Ring> &knots_of(const glass::Vessel &v) {
 	static thread_local std::map<const glass::Vessel *, std::vector<Ring>> cut;
 	auto found = cut.find(&v);
-	if (found == cut.end()) {
+	if (found == cut.end() || !glass::kept(&v)) { // (kept by its address for a vessel glass::find keeps alone)
+		const std::shared_ptr<const Cumulative> held = cumulative(v);
 		std::vector<Ring> out{ rings_of(v).front() };
-		const Cumulative &c = cumulative(v);
 		for (size_t j = 0; j < KNOTS; ++j) {
-			out.push_back(stretch(v, c, knot_from(v, j), knot_from(v, j + 1)));
+			out.push_back(stretch(v, *held, knot_from(v, j), knot_from(v, j + 1)));
 		}
-		found = cut.emplace(&v, std::move(out)).first;
+		found = cut.insert_or_assign(&v, std::move(out)).first;
 	}
 	return found->second;
 }

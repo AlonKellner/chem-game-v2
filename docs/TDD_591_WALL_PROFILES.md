@@ -331,6 +331,24 @@ cell's temperature; a switch for the probe alone, not kept).
   reaches (coat::changed). Releasing a coat's knots together when one is told (tried) read more: 0.577, the band each
   release reaches the whole coat. (Open: the neighbours' band.)
 
+### 10.8 What it costs
+
+`make demo-bench` (the demo's session, 8113 steps, this machine):
+
+| | µs a step | instructions a step |
+| --- | --- | --- |
+| main (bb8bc1baa) | 352 | 4.80 M |
+| the stage as first built | 15 686 | 96.9 M |
+| its wall's shape kept | 394 | 5.36 M |
+
+The stage as first built asked for its wall's stretches as they stand (`rings_now`: the floor's, the wet's, the dry's)
+and its knots' insides (`walls::inside_between`) several times a step (its cells, its holds, its knots, its faces), each
+of them sixteen of the glass's radii and each radius found along its shape's arcs (`glass::s_at`, sines and cosines):
+95 % of a step. Now each is worked out once and kept by thread, by its exact arguments: a stretch's integrals, a shape's
+rings, the last few splits' walls (`walls.cpp`). Kept only for a vessel `glass::find` keeps (`glass::kept`: its shape
+never changes and its address is never another's), so a vessel made in a test is worked out afresh. The same numbers:
+every session's digests, step by step, as before it. What is left over main, 12 %, is the profile's solve and its knots.
+
 ## 11. Open
 
 - **A long wait's gas behind its glass** (a kernel stage, mine after 591). One wait of 30 s leaves a syringe's gas some
