@@ -107,3 +107,10 @@ held. Seven verify records moved, one of them beyond its resolution:
 `separate` failed 620's branch gate before main was merged (run 50632335857), so the move is this stage's: a rate the
 guide followed to its last quanta is now taken as spent, and the funnel drains in the steps it chooses. Pace: alum's
 fourth part takes 1432 steps at x100, 1545 before (`data/pace.json`). No golden record moved past its shares.
+
+## 6. Open
+
+- **A wait's cut last step disturbs the lamp about a second** (§4; the inbox, request 48): the zone some 370 K cooler,
+  its wick ringing some twenty frames. SM1-exempt (a JSON wait), met by no player. To close it: burn the step's own
+  feed (the zone's rate after the wick's boiling), a change in every step's order of processes; its own stage, asked
+  of the inbox with its records' cost.
