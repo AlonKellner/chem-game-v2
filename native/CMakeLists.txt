@@ -1079,6 +1079,10 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME merge_lines_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/merge_lines.py --self-test)
     add_test(NAME changelog_form COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/lint_changelog.py)
     add_test(NAME changelog_form_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/lint_changelog.py --self-test)
+    # (Stage 643) a CI job's partial checkout holds every script it runs and every one of tools/ those import
+    add_test(NAME workflow_imports COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/workflow_imports.py ${CHEM_REPO_ROOT})
+    set_tests_properties(workflow_imports PROPERTIES LABELS "reads:.github/workflows;reads:tools")
+    add_test(NAME workflow_imports_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/workflow_imports.py --self-test)
     # main's full verification, when merges have stopped for ten minutes (the user's rule)
     add_test(NAME verify_main_rule COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/verify_main.py --self-test)
     # (Stage 119) which branches' pre-lands a land makes again on the new main, and which records it forgets

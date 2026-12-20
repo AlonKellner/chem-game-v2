@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-20, Stage 643; a CI job's partial checkout holds what its scripts import)
+
+- `docs/TDD_643_CHECKOUT_HOLDS_IMPORTS.md` (dev cycle; no behaviour, no record changes).
+  - **Every branch's commit gate on CI runs again**: since Stage 626, stage.yml's `decide` job checked out
+    `tools/commit_gate.py` alone, which now imports `tools/ci.py`, and failed. It checks out `tools`.
+  - **A new gate entry, `workflow_imports`**, fails when a job's partial checkout lacks a script it runs or a module of
+    tools/ that script imports.
+
 ## 0.631.3 (2026-12-20, Stage 615; a reaction far from its balance is a source the heat solve sees)
 
 - `docs/TDD_615_A_SOURCE_IN_THE_SOLVE.md` (R-CORE-1; GAME_SPEC §5 "Conduction", §3). The user's choice through the

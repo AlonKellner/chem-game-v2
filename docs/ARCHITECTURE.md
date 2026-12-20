@@ -1318,6 +1318,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 599, `docs/TDD_599_INBOX.md`) `tools/inbox.py`: sign-off requests (`make ask`, `make ask-wait`), the inbox
   session's verdicts (`make inbox`, `inbox-decide`, `inbox-filtered`, `inbox-user`), kept with the user's for it to learn.
 - (Stage 606, `docs/TDD_606_FLAME_TABLE_OFF_THE_STACK.md`) `native/datagen/flamegen.cpp`: the table's grids as `static const float flame_field_N[]`, each rung made in its list (`emplace_back`) and copied into: `built_kinds`'s frame no longer grows with the table.
+- (Stage 643, `docs/TDD_643_CHECKOUT_HOLDS_IMPORTS.md`) `tools/workflow_imports.py` (ctest `workflow_imports`): each workflow job's `sparse-checkout` holds the scripts it runs and the tools/ modules they import; stage.yml's `decide` checks out `tools`.
 - (Stage 617, `docs/TDD_617_NO_WORK_TOLD.md`) CLAUDE.md and `docs/INBOX_SESSION.md`: a session with no active work asks the inbox (`make ask KIND=question`, "no active work"): next work, stop, or the user's.
 - (Stage 614, `docs/TDD_614_NO_MISSED_HANDOFFS.md`) `tools/inbox.py`'s wait: a signed request's next step is `make land` at once (it waits for the branch's gate itself).
 - (Stage 609, `docs/TDD_609_QUESTIONS_TO_THE_INBOX.md`) `tools/inbox.py`: a request's kind, a sign-off or a question (`make ask KIND=question`): a question answered or brought to the user (`make ask-wait`: 0 or 4).
