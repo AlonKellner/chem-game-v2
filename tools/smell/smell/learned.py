@@ -282,8 +282,9 @@ def fit(q: np.ndarray, irritant: np.ndarray, texts: list[np.ndarray], critics: l
     abstract by every critic. The look and the mapping are small and stay on the processor; a critic takes its
     pictures where it lives. `linear`: the mapping with no hidden layer (`_net`). `warm`: so many of the smells,
     spread over the space, are first given parameters found for their words alone (`found`) and the mapping is
-    taught those before the training: from where it starts, every knob at its middle, the colours pay at once and
-    the knobs' ground is bumpy, so a mapping may never leave the middle. `store` (a path) with `names` (each
+    taught those before the training (as a ridge of them says every smell's, not the found ones by heart): from
+    where it starts, every knob at its middle, the colours pay at once and the knobs' ground is bumpy, so a mapping
+    may never leave the middle. `store` (a path) with `names` (each
     smell's own, its structure's spelling): the found parameters are kept there by name and taken from there, so
     another mapping, or another space's, is taught the same ones without the encoders (with `steps` 0, taught and
     nothing more). `until` (a moment of `time.monotonic`): a run that may hold the GPU so long and no longer stops
@@ -332,14 +333,25 @@ def fit(q: np.ndarray, irritant: np.ndarray, texts: list[np.ndarray], critics: l
                 np.savez(store, names=np.array(list(have)), params=np.stack(list(have.values())).astype(np.float32))
         goal = torch.tensor(np.stack([have[key(i)] for i in which]).astype(np.float32))
         model.found = (which, goal.numpy())
+        # Taught the found parameters themselves, a mapping of 6,000 weights learns 384 smells by heart (off by 0.02
+        # of a parameter's range on them, worse than their mean on others: `told`), for a finding is half the
+        # start's and not the smell's. So a ridge is fitted to them (its strength by leave-one-out: what of them a
+        # point tells and no more) and the mapping is taught the ridge's answers over every training smell.
+        from sklearn.linear_model import RidgeCV
+
+        g = goal.numpy().clip(0.02, 0.98)
+        ridge = RidgeCV(alphas=np.logspace(-2, 5, 22)).fit(xs[which].numpy(), np.log(g / (1.0 - g)))
+        smooth = torch.sigmoid(torch.tensor(ridge.predict(xs.numpy()).astype(np.float32)))
         first = torch.optim.Adam(net.parameters(), lr=3e-3)
         for step in range(800):
-            miss = ((torch.sigmoid(net(xs[which])) - goal) ** 2).mean()
+            miss = ((torch.sigmoid(net(xs)) - smooth) ** 2).mean()
             first.zero_grad()
             miss.backward()
             first.step()
         if said:
-            said(f"taught {warm} smells' found parameters: off by {float(miss.detach()) ** 0.5:.3f} of a parameter's range")
+            away = float(((smooth[which] - goal) ** 2).mean()) ** 0.5
+            said(f"taught {warm} smells' found parameters, as a ridge of them says every smell's: off the ridge by {float(miss.detach()) ** 0.5:.3f} of a "
+                 f"parameter's range, the ridge off the found by {away:.3f}")  # fmt: skip
     where = _where(drawn, critics)
     opt = torch.optim.AdamW(list(net.parameters()) + [w for w in drawn.parameters() if w.requires_grad], lr=1e-3, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, max(steps, 1), eta_min=1e-4)
@@ -393,14 +405,18 @@ def _circled(y: np.ndarray, at: int) -> np.ndarray:
     return np.column_stack([y[:, :at], 0.5 + 0.5 * np.sin(turn), 0.5 + 0.5 * np.cos(turn), y[:, at + 1 :]]).astype(np.float32)
 
 
-def told(s: space.Space, have: dict, names: list[str] | None = None, again: dict | None = None, seed: int = 0) -> dict:
+def told(s: space.Space, have: dict, names: list[str] | None = None, again: dict | None = None, seed: int = 0,
+         prompts: np.ndarray | None = None) -> dict:  # fmt: skip
     """How much of each parameter found for a smell's words alone (`have`: a smell's structure to its 15 found
     parameters, `found`'s store) the smell's point tells. The found smells' folds in turn: the reducer fitted on
     every smell of the other folds, a mapping taught the other folds' found parameters, the fold's asked. A
     parameter's share is 1 less the squared miss over the squared miss of the others' mean (R squared: 0 is
     nothing told, 1 all), over every fold's smells. Three mappings: a ridge (its strength by leave-one-out), and
-    the two `fit` teaches (no hidden layer, one of 128), taught as it teaches them; each from the smell's own point
-    and from its structure alone ("read": the student's point). The direction goes round, so it is asked as its
+    the two of `fit` (no hidden layer, one of 128) taught the found parameters themselves in 800 steps (the one of
+    128 learns them by heart: why `fit` teaches a ridge's answers); each from the smell's own point and from its
+    structure alone ("read": the student's point). Two more ridges for scale: `ridge_whole` from the point's every
+    number, not its 32 components; `ridge_prompt` from the vector of the smell's own prompt (`prompts`, by the
+    encoder the parameters were found against): what a ridge of so few smells tells of the words themselves. The direction goes round, so it is asked as its
     sine and cosine and its share is their mean. `again`: the same smells' parameters found a second time with
     other dice; a parameter's **ceiling** is how the two findings go together (their correlation: what of a
     finding is the smell's and not the start's), which no mapping can pass."""
@@ -418,6 +434,7 @@ def told(s: space.Space, have: dict, names: list[str] | None = None, again: dict
     g = np.nan_to_num(np.asarray(s.irritant, dtype=np.float32), nan=0.0)[:, None]
     ways = ("ridge", "linear", "network")
     miss = {(w, r): np.zeros(yc.shape[1]) for w in ways for r in ("", "_read")}
+    more = {"ridge_whole": np.zeros(yc.shape[1])} | ({"ridge_prompt": np.zeros(yc.shape[1])} if prompts is not None else {})
     whole = np.zeros(yc.shape[1])
     for f in np.unique(s.fold[idx]):
         tr, te = s.fold[idx] != f, s.fold[idx] == f
@@ -428,6 +445,12 @@ def told(s: space.Space, have: dict, names: list[str] | None = None, again: dict
         ridge = RidgeCV(alphas=np.logspace(-1, 4, 16)).fit(x[tr], yc[tr])
         miss["ridge", ""] += ((ridge.predict(x[te]) - yc[te]) ** 2).sum(axis=0)
         miss["ridge", "_read"] += ((ridge.predict(xr) - yc[te]) ** 2).sum(axis=0)
+        out_of = s.fold != f
+        for name, v in (("ridge_whole", (s.q - s.q[out_of].mean(axis=0)) / (s.q[out_of].std() + 1e-9)),
+                        ("ridge_prompt", None if prompts is None else 5.0 * mappings._unit(prompts - prompts[out_of].mean(axis=0)))):  # fmt: skip
+            if v is not None:
+                v = v[idx]
+                more[name] += ((RidgeCV(alphas=np.logspace(-2, 5, 22)).fit(v[tr], yc[tr]).predict(v[te]) - yc[te]) ** 2).sum(axis=0)
         for way in ("linear", "network"):
             torch.manual_seed(seed)
             net = _net(yc.shape[1], way == "linear")
@@ -453,6 +476,7 @@ def told(s: space.Space, have: dict, names: list[str] | None = None, again: dict
 
     out = {"smells": int(len(idx)), "folds": int(len(np.unique(s.fold[idx])))}
     out |= {w + r: shares(1.0 - miss[w, r] / whole) for w in ways for r in ("", "_read")}
+    out |= {name: shares(1.0 - v / whole) for name, v in more.items()}
     out["spread"] = {n: round(float(a), 3) for n, a in zip(names, y.std(axis=0))}
     if again:
         both = [smi for smi in again if smi in have]

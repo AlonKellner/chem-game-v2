@@ -430,7 +430,7 @@ def main(argv: list[str] | None = None) -> int:
         import numpy as np
         import torch
 
-        from smell import learned
+        from smell import learned, rank, space
 
         torch.set_num_threads(max(1, args.jobs))
         have = learned.found_kept(learned.found_store())
@@ -443,8 +443,9 @@ def main(argv: list[str] | None = None) -> int:
             np.savez(learned.found_store(again=True), names=np.array(list(again)), params=np.stack(list(again.values())).astype(np.float32))
         out = {}
         for kind in args.space.split(","):
-            got = out[kind] = learned.told(learned.smells(kind), have, again=again or None)
-            cols = [c for c in ("ridge", "linear", "network", "ridge_read", "network_read", "ceiling") if c in got]
+            s = learned.smells(kind)
+            got = out[kind] = learned.told(s, have, again=again or None, prompts=space.prompts_of(rank._Kept(learned.TRAINED_ON[0]), s.asked))
+            cols = [c for c in ("ridge", "ridge_read", "ridge_whole", "network", "ridge_prompt", "ceiling") if c in got]
             print(f"\n{kind}: {got['smells']} smells' found parameters, {got['folds']} folds; the share of each a smell's point tells (0 nothing, 1 all)")
             print(f"{'':18}" + "".join(f"{c:>14}" for c in cols + ["spread"]))
             for name in list(got["ridge"]):

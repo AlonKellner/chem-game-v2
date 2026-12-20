@@ -72,6 +72,26 @@
  },
  "told": {
   "S1": {
+   "ceiling": {
+    "back colour a": 0.662,
+    "back colour b": 0.684,
+    "back lightness": 0.762,
+    "breakup": 0.267,
+    "cover": -0.08,
+    "curl": 0.53,
+    "direction": -0.003,
+    "front colour a": 0.373,
+    "front colour b": 0.552,
+    "front lightness": 0.616,
+    "point": 0.172,
+    "rough": 0.687,
+    "scale": 0.416,
+    "smells": 96,
+    "teeth": 0.377,
+    "the colours": 0.608,
+    "the knobs": 0.3,
+    "wiggle": 0.333
+   },
    "folds": 4,
    "linear": {
     "back colour a": 0.097,
@@ -168,6 +188,25 @@
     "the knobs": 0.016,
     "wiggle": -0.01
    },
+   "ridge_prompt": {
+    "back colour a": 0.472,
+    "back colour b": 0.548,
+    "back lightness": 0.566,
+    "breakup": 0.052,
+    "cover": 0.046,
+    "curl": 0.305,
+    "direction": -0.001,
+    "front colour a": 0.191,
+    "front colour b": 0.323,
+    "front lightness": 0.416,
+    "point": 0.018,
+    "rough": 0.426,
+    "scale": 0.159,
+    "teeth": 0.193,
+    "the colours": 0.419,
+    "the knobs": 0.145,
+    "wiggle": 0.108
+   },
    "ridge_read": {
     "back colour a": 0.057,
     "back colour b": 0.129,
@@ -185,6 +224,25 @@
     "teeth": 0.015,
     "the colours": 0.042,
     "the knobs": 0.016,
+    "wiggle": -0.007
+   },
+   "ridge_whole": {
+    "back colour a": 0.118,
+    "back colour b": 0.189,
+    "back lightness": 0.046,
+    "breakup": -0.003,
+    "cover": -0.016,
+    "curl": 0.066,
+    "direction": 0.0,
+    "front colour a": 0.012,
+    "front colour b": 0.044,
+    "front lightness": 0.039,
+    "point": 0.018,
+    "rough": 0.088,
+    "scale": 0.026,
+    "teeth": 0.004,
+    "the colours": 0.075,
+    "the knobs": 0.02,
     "wiggle": -0.007
    },
    "smells": 384,
@@ -207,6 +265,26 @@
    }
   },
   "S3": {
+   "ceiling": {
+    "back colour a": 0.662,
+    "back colour b": 0.684,
+    "back lightness": 0.762,
+    "breakup": 0.267,
+    "cover": -0.08,
+    "curl": 0.53,
+    "direction": -0.003,
+    "front colour a": 0.373,
+    "front colour b": 0.552,
+    "front lightness": 0.616,
+    "point": 0.172,
+    "rough": 0.687,
+    "scale": 0.416,
+    "smells": 96,
+    "teeth": 0.377,
+    "the colours": 0.608,
+    "the knobs": 0.3,
+    "wiggle": 0.333
+   },
    "folds": 4,
    "linear": {
     "back colour a": 0.205,
@@ -303,6 +381,25 @@
     "the knobs": 0.075,
     "wiggle": 0.037
    },
+   "ridge_prompt": {
+    "back colour a": 0.472,
+    "back colour b": 0.548,
+    "back lightness": 0.566,
+    "breakup": 0.052,
+    "cover": 0.046,
+    "curl": 0.305,
+    "direction": -0.001,
+    "front colour a": 0.191,
+    "front colour b": 0.323,
+    "front lightness": 0.416,
+    "point": 0.018,
+    "rough": 0.426,
+    "scale": 0.159,
+    "teeth": 0.193,
+    "the colours": 0.419,
+    "the knobs": 0.145,
+    "wiggle": 0.108
+   },
    "ridge_read": {
     "back colour a": 0.064,
     "back colour b": 0.119,
@@ -321,6 +418,25 @@
     "the colours": 0.054,
     "the knobs": 0.017,
     "wiggle": -0.003
+   },
+   "ridge_whole": {
+    "back colour a": 0.246,
+    "back colour b": 0.375,
+    "back lightness": 0.221,
+    "breakup": 0.068,
+    "cover": 0.027,
+    "curl": 0.156,
+    "direction": 0.023,
+    "front colour a": 0.095,
+    "front colour b": 0.157,
+    "front lightness": 0.211,
+    "point": 0.019,
+    "rough": 0.265,
+    "scale": 0.095,
+    "teeth": 0.167,
+    "the colours": 0.217,
+    "the knobs": 0.097,
+    "wiggle": 0.049
    },
    "smells": 384,
    "spread": {
