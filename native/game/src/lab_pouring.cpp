@@ -2286,10 +2286,13 @@ auto Lab::Impl::slabs_of(const Item &x, ItemView &v) const -> void {
 			// its liquid's (Archimedes), the rest over it. At the depth that first bears it, its liquid fills the pores of its
 			// part under just to there: its underside is on what lies under it, where it stood
 			const double under = std::clamp(q.kg / (q.rho * q.m3), 0.0, 1.0), over = (1.0 - under) * q.m3, waterline = q.mark - over;
-			const double from = std::max(waterline - under * q.bulk, 0.0);
-			v.over_ml += over * 1e6;
-			v.slabs.push_back(ItemView::Slab{ from * 1e6, (from + q.bulk) * 1e6, q.solids, x.afloat.rain ? 0.0 : x.afloat.u, x.afloat.rain ? 0.0 : x.afloat.slope });
-			continue;
+			const double from = waterline - under * q.bulk;
+			if (from >= 0.0) {
+				v.over_ml += over * 1e6;
+				v.slabs.push_back(ItemView::Slab{ from * 1e6, (from + q.bulk) * 1e6, q.solids, x.afloat.rain ? 0.0 : x.afloat.u, x.afloat.rain ? 0.0 : x.afloat.slope });
+				continue;
+			}
+			// (what would reach under the floor fills its liquid: the floor holds it, its liquid in its pores, to the surface)
 		}
 		v.slabs.push_back(ItemView::Slab{ (q.hangs ? std::max(q.mark - q.bulk, 0.0) : q.mark) * 1e6, (q.hangs ? q.mark : std::min(q.mark + q.bulk, foot[n])) * 1e6, q.solids });
 	}

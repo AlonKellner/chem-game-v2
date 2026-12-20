@@ -607,7 +607,10 @@ TEST_CASE("strata: what floats is drawn where it floats: polypropylene's cream a
 	const lab::ItemView v = item(ui->lab(), "bed");
 	REQUIRE(v.slabs.size() == 1);
 	MESSAGE("its slab " << v.slabs[0].from_ml << " to " << v.slabs[0].to_ml << " mL of " << v.condensed_ml << ", its sediment " << v.sediment_ml() << " cm3");
-	CHECK(v.slabs[0].to_ml == doctest::Approx(v.condensed_ml).epsilon(1e-3));
+	// (Stage 645) about its waterline: polypropylene's density over water's of it under the surface, the rest over it
+	const double waterline = v.condensed_ml - v.over_ml;
+	CHECK(v.over_ml > 0.0);
+	CHECK((waterline - v.slabs[0].from_ml) / (v.slabs[0].to_ml - v.slabs[0].from_ml) == doctest::Approx(0.905 / 0.998).epsilon(5e-3));
 	CHECK(v.slabs[0].solids[0].second == doctest::Approx(6.0 / 0.905).epsilon(1e-3));
 	ui->frame(1.0 / 60.0);
 	const lab::OpticsScene scene = ui->optics();

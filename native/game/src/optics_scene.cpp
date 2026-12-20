@@ -2234,6 +2234,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					for (size_t k = 1; split && k < v.layers_right.size(); ++k) {
 						layered_ml += v.layers_right[k].solution_ml();
 					}
+					layered_ml = std::max(layered_ml - v.over_ml, 0.0); // (Stage 645: what floats over its surface is in no band)
 					const double liquid_cm3 = std::max(v.condensed_ml - v.over_ml - sediment, 0.0) + v.displaced_ml, scale = layered_ml > 0.0 ? liquid_cm3 / layered_ml : 0.0;
 					// (Stage 208) each band's top the level of the surface's own shape holding what lies under it, as the surface
 					// is that holding all of it: a lip it runs over stands its head over a flat surface's level, and a top
