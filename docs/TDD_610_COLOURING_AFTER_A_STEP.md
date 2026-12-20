@@ -10,6 +10,7 @@ Every time here is on the M3 Pro, a mark's mean over 96 frames (TDD 449), the pl
 | 610.1 | What the lean pass steps after a step (`LAB_LEAN_COUNT`) | Done (§1) |
 | 610.2 | The bubbles shown again as their phase moves | Done (§2): not the cost |
 | 610.3 | A changed pixel's second colour | Done (§3): the cost |
+| 610.4 | One walk of the kept beams for both colours (option (b) of the Inbox's question 17) | Done (§4): its ceiling short of 8.33 ms; not built |
 
 ## 1. What the lean pass steps
 
@@ -48,3 +49,35 @@ that body's bubbles left out (Stage 233, GAME_SPEC §12.2: the second of its two
 
 The second colour is a fifth of fizz's frame seen close, and its gain is significant at every close mark (a tenth of
 the mean, 1 ms over 8.33): held at 6x it brings fizz under 8.33 ms.
+
+## 4. What one walk for both colours could save
+
+The Inbox's answer to question 17 (on the user's behalf, 2026-12-20): first (b), the second colour read in the same walk
+of the pixel's kept beams as the first, the same picture bit for bit; (a), the second colour taken from the first by
+the pixel's own ratio, only if (b) does not bring fizz's marks under 8.33 ms. Before building (b), its ceiling:
+each band's light carries the bubbles' haze (`bubbles_seen`, read by `beam_spots` and `beam_band_by` within
+`beam_read`), and the body to leave out is known only once the first read has passed it, so one walk still reads every
+band's light twice. It shares only the walk: each kept beam's loads, its cuts, the loop. `LAB_SECOND_COLOUR=2` (for
+timing alone) keeps the second walk and reads none of its bands' light (`beam_read` returns nothing for it): the frame
+(b) cannot go under. Governed, three turns about:
+
+| Mark | The tree | Second walk, no light (`=2`) | No second colour (`=0`) | The walk alone |
+|---|---|---|---|---|
+| held fit | 6.81 (6.16..6.88) | 6.38 (5.90..6.51) | 6.21 (5.64..6.76) | 0.17 |
+| arrive 2.4x | 10.71 (10.56..11.97) | 8.89 (8.38..8.92) | 7.67 (7.12..7.84) | 1.22 |
+| settle 2.4x | 6.93 (6.61..7.16) | 5.95 (5.63..6.86) | 6.44 (4.86..6.81) | within spread |
+| held 2.4x | 6.90 (6.56..7.14) | 5.67 (5.66..6.57) | 6.21 (4.86..6.30) | within spread |
+| arrive 6x | 16.31 (15.55..16.54) | 13.24 (12.65..14.99) | 11.98 (11.76..12.62) | 1.26 |
+| settle 6x | 10.59 (10.30..10.87) | 8.55 (8.31..8.92) | 8.08 (7.93..8.33) | 0.47 |
+| held 6x | 9.53 (9.47..10.25) | 7.71 (7.51..8.04) | 7.56 (7.31..7.76) | 0.15 |
+| restart | 82.56 | 49.31 | 41.46 | 7.85 |
+
+The second colour's cost is its bands' light, not its walk: held at 6x the walk is 0.15 ms of its 1.97, settling
+0.47 of 2.51. (b) would take fizz held at 6x from 9.53 to some 9.4 ms, settling from 10.6 to some 10.1: short of 8.33,
+as the Inbox's answer foresaw it might be. Not built. What would reach 8.33 does not read the second colour's light
+band by band: (a), the second colour from the first, approximate, and so the user's to judge by eye at fizz's bubbles
+seen close, proposed as its own stage with its invariant.
+
+(The rule this stage's status to the Inbox gave before the run read the other way round, "if the walk-only version
+lands close to no second read, build (b)"; it was written wrongly: the version close to no second read is the one whose
+saving (b) cannot share.)
