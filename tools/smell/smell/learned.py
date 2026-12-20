@@ -318,7 +318,8 @@ class Found:
     (before their sigmoid), which is what the game does with a table."""
 
     def __init__(self, ids: list[str], rows: np.ndarray, drawn=None, config: dict | None = None):
-        self.ids, self.rows, self.look, self.config = list(ids), np.asarray(rows, dtype=np.float32), drawn or look(kind="bands"), dict(config or {})
+        self.ids, self.rows, self.config = list(ids), np.asarray(rows, dtype=np.float32), dict(config or {})
+        self.look = drawn or look(kind="bands", fixed=self.config.get("fixed"))
 
     def of(self, ids: list[str]) -> np.ndarray:
         at = {i: k for k, i in enumerate(self.ids)}
@@ -353,7 +354,7 @@ def found_together(drawn, critics: list, ts: list, qs, rng: np.random.Generator,
     pictures a step: every row being found and as many of the frozen ones as fit, dealt anew each step."""
     import torch
 
-    assert hasattr(drawn, "at") and not getattr(drawn, "fixed", None), "a look of a procedure's, every knob free"
+    assert hasattr(drawn, "at"), "a look of a procedure's"
     P, code, n = drawn.P, drawn.code, len(qs)
     assert n <= most, "so many rows are found a part at a time, the rest frozen"
     where = _where(drawn, critics)
@@ -369,7 +370,7 @@ def found_together(drawn, critics: list, ts: list, qs, rng: np.random.Generator,
                 z.append((0.5 * (c(m) + c(1.0 - m))).cpu())
             z = torch.cat(z)
             z = torch.nn.functional.normalize(z - z.mean(dim=0, keepdim=True), dim=1)
-            score = score + z @ t.T
+            score = score + z @ t.T  # (a look with a knob held: `mask` takes the free ones)
     first = np.column_stack([np.tile([0.75, 0.5, 0.5, 0.35, 0.5, 0.5], (n, 1)) + rng.normal(0, 0.05, (n, 6)), start[score.argmax(dim=0).numpy()]])
     first = np.clip(first, 0.03, 0.97).astype(np.float32)
     raw = torch.tensor(np.log(first / (1.0 - first))).requires_grad_(True)
@@ -413,8 +414,16 @@ def found_together(drawn, critics: list, ts: list, qs, rng: np.random.Generator,
         if said and (step % 40 == 39 or step == steps - 1):
             said(f"found together, {n} rows{f' against {len(held[0])} frozen' if held else ''}: step {step + 1} of {steps}: loss {float(loss.detach()) / len(critics):.3f}")
     out = torch.sigmoid(raw).detach().numpy()
-    over = out[:, 0] < out[:, 3]  # the darker colour as the foreground: the same picture with its sides changed over
-    out[over] = np.column_stack([out[over, 3:6], out[over, 0:3], out[over, 6 : P - 1], 1.0 - out[over, P - 1 :]])
+    from . import procedural
+
+    cover = procedural.KNOBS["bands"].index("cover")
+    if cover in drawn.free or abs(float(drawn.fixed.get("cover", 0.5)) - 0.5) < 1e-9:
+        over = out[:, 0] < out[:, 3]  # the darker colour as the foreground: the same picture with its sides changed over
+        fg, bg = out[over, 0:3].copy(), out[over, 3:6].copy()
+        out[over, 0:3], out[over, 3:6] = bg, fg
+        if cover in drawn.free:
+            at = 6 + drawn.free.index(cover)
+            out[over, at] = 1.0 - out[over, at]
     return out.astype(np.float32)
 
 

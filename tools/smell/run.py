@@ -118,6 +118,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--add", help="rows found against the kept table as it stands, by commas: no row of it moves (a compound added later)")
     p.add_argument("--without", help="rows left out of the finding, by commas (to add them after)")
+    p.add_argument("--hold", default="", help="knobs held at their value, by commas (direction: the overlay draws one for the whole plane; cover)")
     p = sub.add_parser("relatives", help="(Stage 639) how relatives' smells differ: learned on four folds' rows, a fold's rows given a relative's smell and scored")
     p.add_argument("--fold", type=int, default=0)
     p.add_argument("--space", default="S3", choices=["S1", "S2", "S3"])
@@ -476,11 +477,12 @@ def main(argv: list[str] | None = None) -> int:
         ts = [dream.texts_of(c.enc, words) for c in critics]
         ts = [mappings._unit(t - t.mean(axis=0)) for t in ts]
         qs = mappings._unit(smells["q"] - smells["q"].mean(axis=0))
-        drawn = learned.look(kind="bands")
+        fixed = {k: learned.FIXED[k] for k in args.hold.split(",") if k}
+        drawn = learned.look(kind="bands", fixed=fixed or None)
         rng = np.random.default_rng(args.seed)
         torch.manual_seed(args.seed)
         say = lambda line: print(line, flush=True)  # noqa: E731
-        config = {"kind": "bands", "found": True, "steps": args.steps, "tell": args.tell, "on": args.on, "seed": args.seed}
+        config = {"kind": "bands", "found": True, "steps": args.steps, "tell": args.tell, "on": args.on, "seed": args.seed} | ({"fixed": fixed} if fixed else {})
         if args.add:
             table = learned.found_table(args.name)
             new = [i for i in args.add.split(",") if i in ids]
