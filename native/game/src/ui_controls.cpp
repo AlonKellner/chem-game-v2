@@ -559,6 +559,15 @@ auto Ui::Impl::type_supply(Ui::Key key, uint32_t codepoint) -> bool {
 	return key == Ui::KeyText;
 }
 
+auto Ui::Impl::safety_button_rect(int index, Rect &r) const -> bool {
+	Rect air, light, snuff;
+	if (!view.items[static_cast<size_t>(index)].safety || !collar_rect(index, air)) {
+		return false;
+	}
+	r = Rect{ READOUT.x + 90, air.y + (spirit_rects(index, light, snuff) ? 70.0f : 30.0f), 190, 30 };
+	return true;
+}
+
 auto Ui::Impl::spirit_rects(int index, Rect &light, Rect &snuff) const -> bool {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
 	if (Rect air; collar_rect(index, air)) { // (Stage 531) a Bunsen's, its gas on: lit at its mouth, or blown out

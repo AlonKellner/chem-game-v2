@@ -106,6 +106,22 @@ bool puffs(const Rung &r);
 // (Stage 369) a round source's: 1.5 / sqrt(D), D its diameter (m), to a 64th of a hertz (a steam's plume over a mouth)
 double puff_hz(double diameter_m);
 
+// (Stage 595, GAME_SPEC §12.5 "A grid of small flames") a burner whose mouth is a head of a grid of holes (a Meker's: a
+// "field" object with a "grid"): its holes square, `hole_m` across, at `pitch_m`, on a square lattice one at its middle,
+// each wholly within its head (`head_m` across). Its ladders are one hole's flame, solved; each rung is drawn as that
+// flame repeated over every hole (a line of sight at x through the column of holes at x_k meets as many of its flames
+// as that column holds), what each holds over a line of sight summed, and its mantle, soot and hot gas, where the
+// flames merge, no more than one gas as hot as one flame's middle across the whole head
+struct Grid {
+	double head_m = 0.0, pitch_m = 0.0, hole_m = 0.0;
+	std::vector<std::pair<double, int>> columns; // each column of holes: how far from the middle (m, both sides), how many
+	int holes = 0;
+	double reach_m = 0.0; // its farthest column's middle from its head's
+};
+const Grid *grid_of(const std::string &kind); // (none: one mouth)
+// one hole's rung as its head's
+Rung tiled(const Grid &g, const Rung &hole);
+
 // How a burner's flame is drawn (data/flame.json "field"): at `drawn` of its true size, each channel's light an
 // emitter's (`emitter`, none for the hot gas) times `light` pixels of path a unit of its column a metre (its column's
 // metres the pixels'), calibrated to Stage 82's cone by luminance: its brightest line of sight as bright as the cone's

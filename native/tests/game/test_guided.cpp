@@ -478,7 +478,10 @@ TEST_CASE("guided: a solid a rated reaction makes from nothing is weighed agains
 	const Played now = played(bench_json, setup, 60.0, -1, "dish", "alum_trihydrate"), fine = played(bench_json, setup, 60.0, -1, "dish", "alum_trihydrate", -1.0, 0.1, 0.5);
 	MESSAGE("a minute over the burner: " << now.steps << " steps (" << fine.steps << " at short steps); the crucible " << now.celsius << " C (" << fine.celsius << "), its trihydrate " << now.grams << " g (" << fine.grams << ")");
 	CHECK(fine.grams > 0.1); // (it gives up its water)
-	CHECK(now.steps < 680); // (789 until then: 162.33 C, 0.43189 g)
+	// (789 until then: 162.33 C, 0.43189 g.) (Stage 589) its alum's grains conduct now (a solid's with none measured, its
+	// class's middle): in the minute it gives up all its water and comes to 384 C, where it stood at 138 C in 469 steps;
+	// its latent heat's 584 steps among its 1338, against 9200 at short steps
+	CHECK(now.steps < 1500);
 	CHECK(std::fabs(now.celsius - fine.celsius) < 0.5);
 	CHECK(std::fabs(now.grams - fine.grams) < 0.005); // half of a balance's 0.01 g
 }

@@ -113,6 +113,17 @@ double emittance(std::string_view wall, double kelvin);
 // transfer factor in a large room its own emittance (eqs. 1.35, 2.31)
 double radiation(double emittance, double wall_k, double room_k);
 
+// (Stage 589, GAME_SPEC §6 "What lies in a vessel") the view factor from a disc of radius r1 to a coaxial, parallel disc of
+// radius r2 a gap over it (Lienhard's Table 10.3 and Incropera's Table 13.2: S = 1 + (1 + R2^2) / R1^2, R = r / gap,
+// F = (S - sqrt(S^2 - 4 (r2 / r1)^2)) / 2); at no gap, the share of the first the second covers. What leaves a vessel's
+// surface and passes a disc at one height and not one over it lands on the wall between them: its view of that band.
+double disc_view(double r1, double r2, double gap);
+// (Stage 589) a smooth surface's hemispherical emittance by its index n + ik: what it does not reflect (Fresnel's, the two
+// polarizations' mean, from the room's side at each angle), over the hemisphere by its projected solid angle,
+// 1 - 2 int_0^1 R(mu) mu dmu (Siegel and Howell, Thermal Radiation Heat Transfer, the directional emittance of an
+// absorbing medium's face integrated over a hemisphere)
+double hemispherical_emittance(double n, double k);
+
 // (Stage 111) Gas exchanged by buoyancy through a horizontal opening, its lighter gas below (a hot vessel's mouth under
 // the room's air), m^3/s each way: Epstein's (1988) Q = Fr D^2 (g D (rho_above - rho_below) / rho_mean)^1/2, Fr his
 // fit over the opening's depth over its width (0.055 for a thin rim, 0.095 at its peak near L/D 0.6), as Cooper (NIST)

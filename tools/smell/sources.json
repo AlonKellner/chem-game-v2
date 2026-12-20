@@ -316,6 +316,145 @@
 					"bytes": 862328
 				}
 			}
+		},
+		"clip_l14": {
+			"what": "OpenAI's CLIP ViT-L/14 (224): a larger picture-and-text encoder, the one sound-and-shape matches were shown on (Stage 607; SMELL.md §2.2)",
+			"cite": "Radford et al., CLIP (2021), arXiv 2103.00020; Alper & Averbuch-Elor, Kiki or Bouba? (2023), arXiv 2310.16781; huggingface.co/openai/clip-vit-large-patch14 at revision 32bd64288804d66eefd0ccbe215aa642df71cc41",
+			"terms": "MIT (github.com/openai/CLIP). A training signal and a measure only: the model is not shipped. Its safetensors file is read, never a pickle.",
+			"ships": false,
+			"files": {
+				"config.json": {
+					"url": "https://huggingface.co/openai/clip-vit-large-patch14/resolve/32bd64288804d66eefd0ccbe215aa642df71cc41/config.json",
+					"sha256": "8a09b467700c58138c29d53c605b34ebc69beaadd13274a8a2af8ad2c2f4032a",
+					"bytes": 4519
+				},
+				"merges.txt": {
+					"url": "https://huggingface.co/openai/clip-vit-large-patch14/resolve/32bd64288804d66eefd0ccbe215aa642df71cc41/merges.txt",
+					"sha256": "9fd691f7c8039210e0fced15865466c65820d09b63988b0174bfe25de299051a",
+					"bytes": 524619
+				},
+				"model.safetensors": {
+					"url": "https://huggingface.co/openai/clip-vit-large-patch14/resolve/32bd64288804d66eefd0ccbe215aa642df71cc41/model.safetensors",
+					"sha256": "a2bf730a0c7debf160f7a6b50b3aaf3703e7e88ac73de7a314903141db026dcb",
+					"bytes": 1710540580
+				},
+				"preprocessor_config.json": {
+					"url": "https://huggingface.co/openai/clip-vit-large-patch14/resolve/32bd64288804d66eefd0ccbe215aa642df71cc41/preprocessor_config.json",
+					"sha256": "910e70b3956ac9879ebc90b22fb3bc8a75b6a0677814500101a4c072bd7857bd",
+					"bytes": 316
+				},
+				"special_tokens_map.json": {
+					"url": "https://huggingface.co/openai/clip-vit-large-patch14/resolve/32bd64288804d66eefd0ccbe215aa642df71cc41/special_tokens_map.json",
+					"sha256": "f8c0d6c39aee3f8431078ef6646567b0aba7f2246e9c54b8b99d55c22b707cbf",
+					"bytes": 389
+				},
+				"tokenizer.json": {
+					"url": "https://huggingface.co/openai/clip-vit-large-patch14/resolve/32bd64288804d66eefd0ccbe215aa642df71cc41/tokenizer.json",
+					"sha256": "a83e0809aa4c3af7208b2df632a7a69668c6d48775b3c3fe4e1b1199d1f8b8f4",
+					"bytes": 2224003
+				},
+				"tokenizer_config.json": {
+					"url": "https://huggingface.co/openai/clip-vit-large-patch14/resolve/32bd64288804d66eefd0ccbe215aa642df71cc41/tokenizer_config.json",
+					"sha256": "deef455e52fa5e8151e339add0582e4235f066009601360999d3a9cda83b1129",
+					"bytes": 905
+				},
+				"vocab.json": {
+					"url": "https://huggingface.co/openai/clip-vit-large-patch14/resolve/32bd64288804d66eefd0ccbe215aa642df71cc41/vocab.json",
+					"sha256": "3f0c4f7d2086b61b38487075278ea9ed04edb53a03cbb045b86c27190fa8fb69",
+					"bytes": 961143
+				}
+			}
+		},
+		"clip_h14": {
+			"what": "CLIP ViT-H/14 (224) trained on LAION-2B: a larger picture-and-text encoder of the second's family (Stage 607; SMELL.md §2.2)",
+			"cite": "Schuhmann et al., LAION-5B (2022); Radford et al., CLIP (2021); huggingface.co/laion/CLIP-ViT-H-14-laion2B-s32B-b79K at revision 1c2b8495b28150b8a4922ee1c8edee224c284c0c",
+			"terms": "MIT. A training signal and a measure only: the model is not shipped. Its safetensors file is read, never a pickle.",
+			"ships": false,
+			"files": {
+				"config.json": {
+					"url": "https://huggingface.co/laion/CLIP-ViT-H-14-laion2B-s32B-b79K/resolve/1c2b8495b28150b8a4922ee1c8edee224c284c0c/config.json",
+					"sha256": "50150597fccadc90f3198d1c2caf2c41d88a40908c38fb428ea56c249b501d85",
+					"bytes": 4725
+				},
+				"merges.txt": {
+					"url": "https://huggingface.co/laion/CLIP-ViT-H-14-laion2B-s32B-b79K/resolve/1c2b8495b28150b8a4922ee1c8edee224c284c0c/merges.txt",
+					"sha256": "f1cd414c2d113a28b296afc0fd66ae854c0e0c34d5de373a2f5b7f62e0c02344",
+					"bytes": 524618
+				},
+				"model.safetensors": {
+					"url": "https://huggingface.co/laion/CLIP-ViT-H-14-laion2B-s32B-b79K/resolve/1c2b8495b28150b8a4922ee1c8edee224c284c0c/model.safetensors",
+					"sha256": "036e6e2bd49697511f4f8b8cb5ee465f93025f7a69a145eadeb9a881ace9b18d",
+					"bytes": 3944552236
+				},
+				"preprocessor_config.json": {
+					"url": "https://huggingface.co/laion/CLIP-ViT-H-14-laion2B-s32B-b79K/resolve/1c2b8495b28150b8a4922ee1c8edee224c284c0c/preprocessor_config.json",
+					"sha256": "910e70b3956ac9879ebc90b22fb3bc8a75b6a0677814500101a4c072bd7857bd",
+					"bytes": 316
+				},
+				"special_tokens_map.json": {
+					"url": "https://huggingface.co/laion/CLIP-ViT-H-14-laion2B-s32B-b79K/resolve/1c2b8495b28150b8a4922ee1c8edee224c284c0c/special_tokens_map.json",
+					"sha256": "f8c0d6c39aee3f8431078ef6646567b0aba7f2246e9c54b8b99d55c22b707cbf",
+					"bytes": 389
+				},
+				"tokenizer.json": {
+					"url": "https://huggingface.co/laion/CLIP-ViT-H-14-laion2B-s32B-b79K/resolve/1c2b8495b28150b8a4922ee1c8edee224c284c0c/tokenizer.json",
+					"sha256": "b556ac8c99757ffb677208af34bc8c6721572114111a6e0aaf5fa69ff0b8d842",
+					"bytes": 2224041
+				},
+				"tokenizer_config.json": {
+					"url": "https://huggingface.co/laion/CLIP-ViT-H-14-laion2B-s32B-b79K/resolve/1c2b8495b28150b8a4922ee1c8edee224c284c0c/tokenizer_config.json",
+					"sha256": "e19f34ef773563fb695f96cfcae1e4c7b112ab6ad532f6962061df5242d924f0",
+					"bytes": 904
+				},
+				"vocab.json": {
+					"url": "https://huggingface.co/laion/CLIP-ViT-H-14-laion2B-s32B-b79K/resolve/1c2b8495b28150b8a4922ee1c8edee224c284c0c/vocab.json",
+					"sha256": "5047b556ce86ccaf6aa22b3ffccfc52d391ea4accdab9c2f2407da5b742d4363",
+					"bytes": 862328
+				}
+			}
+		},
+		"siglip2_so400m": {
+			"what": "SigLIP 2 so400m (patch 14, 384): the first encoder's largest shape-optimised kin (Stage 607; SMELL.md §2.2)",
+			"cite": "Tschannen et al., SigLIP 2 (2025), arXiv 2502.14786; huggingface.co/google/siglip2-so400m-patch14-384 at revision e8e487298228002f3d8a82e0cd5c8ea9c567f57f",
+			"terms": "Apache-2.0. A training signal and a measure only: the model is not shipped, and nothing of it enters data/.",
+			"ships": false,
+			"files": {
+				"config.json": {
+					"url": "https://huggingface.co/google/siglip2-so400m-patch14-384/resolve/e8e487298228002f3d8a82e0cd5c8ea9c567f57f/config.json",
+					"sha256": "73477b47ae9a395f008f993ebd8fb5c16ce0b5e8419ffdf2f5b2183b260f9cff",
+					"bytes": 559
+				},
+				"model.safetensors": {
+					"url": "https://huggingface.co/google/siglip2-so400m-patch14-384/resolve/e8e487298228002f3d8a82e0cd5c8ea9c567f57f/model.safetensors",
+					"sha256": "9f4f4a49f908ef0c979bce8ff5a5c0e88882dc6c5dc4304387cbbd152558e2c2",
+					"bytes": 4544143072
+				},
+				"preprocessor_config.json": {
+					"url": "https://huggingface.co/google/siglip2-so400m-patch14-384/resolve/e8e487298228002f3d8a82e0cd5c8ea9c567f57f/preprocessor_config.json",
+					"sha256": "fb2817d3523ca3b666c859f15320c7138416bc38ffc515e2963f78c868c51c90",
+					"bytes": 394
+				},
+				"special_tokens_map.json": {
+					"url": "https://huggingface.co/google/siglip2-so400m-patch14-384/resolve/e8e487298228002f3d8a82e0cd5c8ea9c567f57f/special_tokens_map.json",
+					"sha256": "baec30ea10906f16adb8c18af7a34023002c1746542612b8b41c9f09e1351351",
+					"bytes": 636
+				},
+				"tokenizer.json": {
+					"url": "https://huggingface.co/google/siglip2-so400m-patch14-384/resolve/e8e487298228002f3d8a82e0cd5c8ea9c567f57f/tokenizer.json",
+					"sha256": "cb9140fae3ac5122c972d37adf83e1248471a38147ad76f8215c8872c6fd8322",
+					"bytes": 34363039
+				},
+				"tokenizer.model": {
+					"url": "https://huggingface.co/google/siglip2-so400m-patch14-384/resolve/e8e487298228002f3d8a82e0cd5c8ea9c567f57f/tokenizer.model",
+					"sha256": "61a7b147390c64585d6c3543dd6fc636906c9af3865a5548f27f31aee1d4c8e2",
+					"bytes": 4241003
+				},
+				"tokenizer_config.json": {
+					"url": "https://huggingface.co/google/siglip2-so400m-patch14-384/resolve/e8e487298228002f3d8a82e0cd5c8ea9c567f57f/tokenizer_config.json",
+					"sha256": "14afe629fe4959b9e0d51e1852b8d9f7ad074f90a1a7125a4fcdd17f06e78fc8",
+					"bytes": 47164
+				}
+			}
 		}
 	}
 }
