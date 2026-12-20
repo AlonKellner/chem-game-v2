@@ -2412,9 +2412,12 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	f.lay = lay_;
 	f.bare = bare_ || carry_; // (what is carried is a body's: a pixel of the wall holds nothing of one)
 	f.carry = carry_;
+	f.urgent_interleaved = urgent_interleaved_;
+	f.urgent_fill = urgent_fill_;
 	f.carry_from = seen_revision_;
 	f.kept = static_cast<double>(changed_kept_);
 	f.moved_kept = static_cast<double>(moved_kept_);
+	f.urgent_kept = static_cast<double>(urgent_kept_);
 	f.asked = asked_;
 	f.ray_asked = ray_asked_;
 	f.beams_traced = beams_traced_;
@@ -2447,6 +2450,9 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	moved_ = f.moved;
 	moved_kept_ = std::max(static_cast<int64_t>(moved_), moved_kept_ - moved_kept_ / 8);
 	moved_waiting_ = f.moved_waiting;
+	urgent_ = f.urgent;
+	urgent_kept_ = std::max(static_cast<int64_t>(urgent_), urgent_kept_ - urgent_kept_ / 8);
+	urgent_waiting_ = f.urgent_waiting;
 	rested_ = f.rested;
 	laid_ = f.laid;
 	++frame_;
@@ -2769,7 +2775,7 @@ std::string check_O49(const OpticsScene &before, const OpticsScene &now, int ste
 	return "";
 }
 
-std::string check_O42(const OpticsFrames &frames, int64_t kept_before, int64_t moved_before) {
+std::string check_O42(const OpticsFrames &frames, int64_t kept_before, int64_t moved_before, int64_t urgent_before) {
 	char buffer[240];
 	const int most = optics_colour_stride_most();
 	if (frames.most_waited() >= most) {
@@ -2798,6 +2804,18 @@ std::string check_O42(const OpticsFrames &frames, int64_t kept_before, int64_t m
 		if (moves < most && static_cast<double>(traced) > 1.5 * (a_frame + over) + 4.0 * tile) {
 			std::snprintf(buffer, sizeof buffer, "O42: %lld pixels of %lld whose rays moved traced again in a frame that has room for %.0f (%lld counted before it: a stride of %d)", static_cast<long long>(traced),
 					static_cast<long long>(frames.moved()), a_frame, static_cast<long long>(moved_before), moves);
+			return buffer;
+		}
+	}
+	if (urgent_before >= 0) {
+		// (Stage 583) and so those that look through a carried vessel and another that stood, by their own count
+		const double whole = static_cast<double>(frames.step()) * frames.step(), a_frame = optics_moved_a_frame() / whole;
+		const int moves = static_cast<int>(shader::to_double(shader::urgent_stride(shader::real(static_cast<double>(urgent_before) * whole), shader::real(0.0))));
+		const int64_t traced = frames.urgent() - frames.urgent_waiting();
+		const double over = std::max(static_cast<double>(frames.urgent()) - moves * a_frame, 0.0) / most;
+		if (moves < most && static_cast<double>(traced) > 1.5 * (a_frame + over) + 4.0 * tile) {
+			std::snprintf(buffer, sizeof buffer, "O42: %lld pixels of %lld that look through a carried vessel and another traced again in a frame that has room for %.0f (%lld counted before it: a stride of %d)",
+					static_cast<long long>(traced), static_cast<long long>(frames.urgent()), a_frame, static_cast<long long>(urgent_before), moves);
 			return buffer;
 		}
 	}

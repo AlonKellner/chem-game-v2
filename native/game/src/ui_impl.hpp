@@ -641,6 +641,20 @@ struct Ui::Impl {
 	bool in_flight = false; // (the screen's thread's: a batch is with the stepping thread)
 	int64_t views_made = 0; // the lab's views the screen's thread made itself (Ui::views_made)
 	int64_t waits = 0; // collections that found a batch with the stepping thread (Ui::waits)
+	// (Stage 586, GAME_SPEC §13.1 "A frame that finds the steps still running") A frame that finds the last batch still
+	// with the thread, where nothing on the screen moves by itself, gives that batch its time and waits for none: the
+	// batch's frame is one of both, as a host's slower frame would be (the same steps: D1). Asked by a host (Ui::set_unwaited).
+	bool unwaited = false;
+	double kept_s = 0.0; // the frames' time kept so, since the batch in flight was launched (seconds)
+	// what the frames that kept their time gave the batch in flight: their ticks, and a frame's share of the thread each
+	// (the thread goes straight on: waiting for the next frame to launch another, isopycnic's lab ran 27 % slower)
+	std::atomic<int64_t> more_ticks{ 0 };
+	std::atomic<int> more_frames{ 0 };
+	void keep_frame(double seconds); // a frame's time given to the batch in flight
+	int64_t kept_frames = 0; // how many frames kept theirs (Ui::frames_kept)
+	static constexpr double KEPT_MOST_S = 0.25; // past it a frame waits: the lab's clock behind the screen's by no more
+	bool batch_done(); // (the screen's thread's) whether the batch in flight has ended: asked, not waited for
+	bool at_rest() const; // nothing on the screen moves by itself this frame: no hand at work, no shake, the view still
 	// While the screen is painted or its optical scene made (draw(), optics()) a batch collected is not finished: the
 	// view those read stands until they are done, and what the screen makes of the steps is made at the next thing
 	// asked of it. (Painting asks nothing of the lab but for the debug panel's lines, which wait for the steps.)
@@ -1163,6 +1177,7 @@ struct Ui::Impl {
 	// (Stage 79) the syringe whose plunger's handle is held (a physical control on the bench: dragged along its barrel,
 	// the hand pulls the plunger toward the pointer), and how far the handle's middle stood from the pointer when held
 	int plunging = -1;
+	int pressing_button = -1; // (Stage 608) a safety burner whose button the pointer holds down
 	float plunge_dy = 0.0f;
 	bool slider_drag = false;
 	// the cabinet (Stage 48): its first row on the screen, and whether its scroll bar is held
@@ -2265,6 +2280,7 @@ struct Ui::Impl {
 	bool wipe_rect(int index, Rect &r) const;
 	// (Stage 124) a spirit burner's buttons while it is selected: a match struck at its wick, its cap put on
 	bool spirit_rects(int index, Rect &light, Rect &snuff) const;
+	bool safety_button_rect(int index, Rect &r) const; // (Stage 608) a safety burner's button, under its light and blow out
 
 	// an upright bottle's screw cap, on or off, while it is selected on the bench (Stage 28)
 	bool screw_rect(int index, Rect &r) const;

@@ -14,7 +14,7 @@ Every time here is on the M3 Pro, a mark's mean over 96 frames (TDD 449), the pl
 
 ## 1. What the lean pass steps
 
-`LAB_LEAN_COUNT=1` (a study's knob, for timing alone: its counts in the totals' 13 to 15, said each frame as `PL`):
+`LAB_LEAN_COUNT=1` (a study's knob, for timing alone: its counts in the totals' 16 to 18, said each frame as `PL`):
 the pixels the lean pass stepped, those coloured again, those whose step missed. Governed, each pass waited for, held at
 6x: after a step the lean pass colours 45,000 to 51,000 pixels a frame for eight frames (the stride's), 9 to 15 ms
 each; the pixels listed as changed and waiting their turn (up to 400,000) cost a millisecond at most (a frame of 48,000
