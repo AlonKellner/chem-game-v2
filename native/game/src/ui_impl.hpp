@@ -1177,6 +1177,7 @@ struct Ui::Impl {
 	// (Stage 79) the syringe whose plunger's handle is held (a physical control on the bench: dragged along its barrel,
 	// the hand pulls the plunger toward the pointer), and how far the handle's middle stood from the pointer when held
 	int plunging = -1;
+	int pressing_button = -1; // (Stage 608) a safety burner whose button the pointer holds down
 	float plunge_dy = 0.0f;
 	bool slider_drag = false;
 	// the cabinet (Stage 48): its first row on the screen, and whether its scroll bar is held
@@ -2066,6 +2067,8 @@ struct Ui::Impl {
 	double flame_gap_m(int i) const;
 	// (Stage 319) the half width of what stands over a burner's flame (m, at the flame's scale; 0: nothing)
 	double flame_over_m(int i) const;
+	// (Stage 616) what stands over burner i's flame, its floor: an item's index, or -1: nothing
+	int flame_floor_item(int i) const;
 	// letting go of a probe: on its own screen it reads that (a frame late); on the rest of its viewer it goes home;
 	// on an item or a part it is fixed there, at that place of it (Stage 90: on a lit burner's flame, on the burner, at
 	// that place over it); on the room, there; anywhere else, home
@@ -2279,6 +2282,7 @@ struct Ui::Impl {
 	bool wipe_rect(int index, Rect &r) const;
 	// (Stage 124) a spirit burner's buttons while it is selected: a match struck at its wick, its cap put on
 	bool spirit_rects(int index, Rect &light, Rect &snuff) const;
+	bool safety_button_rect(int index, Rect &r) const; // (Stage 608) a safety burner's button, under its light and blow out
 
 	// an upright bottle's screw cap, on or off, while it is selected on the bench (Stage 28)
 	bool screw_rect(int index, Rect &r) const;

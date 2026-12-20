@@ -858,6 +858,18 @@
         "gas_stands": {
           "type": "integer"
         },
+        "safety": {
+          "type": "boolean"
+        },
+        "safety_held": {
+          "type": "boolean"
+        },
+        "safety_holds": {
+          "type": "boolean"
+        },
+        "safety_tip_k": {
+          "type": "string"
+        },
         "gas_heat": {
           "type": "array",
           "items": {

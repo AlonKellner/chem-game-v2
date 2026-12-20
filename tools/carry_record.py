@@ -25,7 +25,8 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TURNED = ("pour", "upright") # a body turned in hand: its picture would have to turn with it (docs/TDD_578, Open)
 # what a row may be over its record by: (of its value, and at least)
-SLACK = {"share": (0.10, 0.3), "share_worst": (0.15, 1.5), "ghost_most": (0.25, 3), "hole_most": (0.25, 3)}
+# (Stage 583) over_share, over_share_worst: where a moved body is over another; held where the record has them
+SLACK = {"share": (0.10, 0.3), "share_worst": (0.15, 1.5), "ghost_most": (0.25, 3), "hole_most": (0.25, 3), "over_share": (0.10, 0.5), "over_share_worst": (0.15, 2.5), "jump_share": (0.10, 0.5), "over_jump_share": (0.10, 0.5)}
 NOTE = ("How torn each mark of the play's moves is shown (Stage 578, GAME_SPEC §12.3 'What moves is shown where it is'; "
 		"chem_tool study carry, tools/carry_record.py): of the pixels a move changed, the share that show an earlier frame, "
 		"in the mean over the judged frames and in the worst (percent), and the most ghosts and holes of a frame (sampled "
@@ -45,6 +46,8 @@ def worse(run, record):
 			lines.append("carry %s: recorded, not measured" % mark)
 			continue
 		for key, (share, least) in SLACK.items():
+			if key not in record[mark]:
+				continue # (a row recorded before the key was measured)
 			was, now = float(record[mark].get(key, 0)), float(run[mark].get(key, 0))
 			if now > was + max(share * was, least):
 				lines.append("carry %s: %s %s, %s recorded: WORSE" % (mark, key, fmt(now), fmt(was)))
@@ -97,6 +100,11 @@ def self_test():
 	assert not verdict(dict(run, marks={"all": dict(row)}), record)[0] # a recorded mark not measured
 	assert not verdict(dict(run, step=8), record)[0] # another sample
 	assert not verdict(run, None)[0] # no record is no pass
+	# (Stage 583) where a moved body is over another: held where the record has it, let be where it was recorded before
+	over = dict(run, marks=dict(run["marks"], across=dict(row, over_share=30.0, over_share_worst=60.0)))
+	assert verdict(over, record)[0] and verdict(over, json.loads(json.dumps(over)))[0]
+	assert not verdict(dict(run, marks=dict(run["marks"], across=dict(row, over_share=34.0, over_share_worst=60.0))), over)[0]
+	assert not verdict(dict(run, marks=dict(run["marks"], across=dict(row, over_share=30.0, over_share_worst=70.0))), over)[0]
 	with tempfile.TemporaryDirectory() as d:
 		path, out = os.path.join(d, "carry", "p.json"), os.path.join(d, "run.json")
 		json.dump(run, open(out, "w"))
@@ -108,6 +116,8 @@ def self_test():
 		assert main(["write", out, "--record", path]) == 1 # a row worse is written only once approved
 		os.environ["APPROVED"] = "1"
 		assert main(["write", out, "--record", path]) == 0
+		json.dump(dict(run, marks=dict(run["marks"], across=dict(row, o50=1))), open(out, "w"))
+		assert main(["write", out, "--record", path]) == 1 # O50 in a straight move: not written, approved or not
 		del os.environ["APPROVED"]
 		assert load(path)["marks"]["across"]["share"] == 5.0
 	for name in os.listdir(os.path.join(ROOT, "bench", "carry")): # the kept records read
@@ -126,7 +136,12 @@ def main(argv):
 	path = argv[argv.index("--record") + 1] if "--record" in argv else record_path(run["play"])
 	record = load(path)
 	if argv[0] == "write":
-		lines = held(run["marks"]) + (worse(run["marks"], record["marks"]) if record else [])
+		invariant = held(run["marks"])
+		if invariant: # (Stage 583) O50 is an invariant: no approval writes a run it does not hold in
+			print("\n".join(invariant))
+			print("carry record: not written: O50 does not hold in a straight move (no approval takes that)")
+			return 1
+		lines = worse(run["marks"], record["marks"]) if record else []
 		if lines and os.environ.get("APPROVED") != "1":
 			print("\n".join(lines))
 			print("carry record: not written: a row is worse than what stands (APPROVED=1 after the user's approval)")
