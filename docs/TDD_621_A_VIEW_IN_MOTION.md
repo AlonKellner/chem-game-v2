@@ -88,8 +88,12 @@ plate: the plate unseen).
 
 ## 5. Records and gates
 
-- `bench/carry/view_moves_gpu.json` written by `make carry-gpu-record`. The CPU's records (`carried.json`,
-  `carried_over.json`) and their GPU twins: their zooms are unmarked and their marks at rest, so they stand.
+- `bench/carry/view_moves_gpu.json` written by `make carry-gpu-record`; a second run gave the same numbers.
+- The CPU's records (`carried.json`, `carried_over.json`): their zooms are unmarked and their marks at rest. Their GPU
+  twins, run on this branch: every mark as main at Stage 557 (`9bba4c5c5`) to the digit, a frame's number apart (a
+  moving view's frames are now counted: +31). Both fail their records as main does: `close` (O50 in 2 frames, 30.7 %
+  at the worst, against 11.98 recorded) and `past_both` (11.03 against 9.13), Stage 557's taken-up vessel eased nearer:
+  Stage 612's.
 - No digest moves: the CPU's frames have no view's resample, and the scene at rest is as it was.
 
 ## Open
