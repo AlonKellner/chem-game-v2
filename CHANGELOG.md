@@ -20,6 +20,29 @@
   - Its flame is one hole's flame, solved at build, repeated over every hole of its head as it loads; where the small
     flames' hot gas merges, it is one gas over the whole head, not their sum.
 
+## 0.609.0 (2026-12-20, Stage 609; every question for the user asked of the inbox first)
+
+- `docs/TDD_609_QUESTIONS_TO_THE_INBOX.md` (T-DEV; the user's request, 2026-12-20). No behaviour of the lab changes, and
+  no record does.
+  - **Every question for the user goes to the inbox first, not only sign-offs.** A session asks `make ask KIND=question`
+    and waits (`make ask-wait ID=n`). The inbox answers it on the user's behalf (exit 0), or says it is the user's
+    (exit 4). Only then does the session ask the user, with the inbox's opinion in its question. CLAUDE.md says it as a
+    standing rule.
+  - A question is a request of its own: it neither replaces the branch's sign-off request nor is replaced by it.
+
+## 0.604.6 (2026-12-20, Stage 590; fizz seen close, findings)
+
+- `docs/TDD_590_FIZZ_CLOSE.md` (T-REN-ZOOM-17; R-GPU-5). Findings only: nothing in the game changes, to the bit.
+  - **Where fizz's frame goes at 6x**: every sixteenth frame the flask's 400,000 pixels are coloured again from their
+    kept beams (its copper's blue deepening past what a colour is held to). Its bubbles are a seventh of a frame; a cache
+    of them by place alone, and a colour held to a looser step, were tried and dropped.
+  - **A colour's change by a lattice of ratios**, built and dropped: strips of whole tiles coloured from their beams keep
+    their change, new over old in each colour, and a pixel between takes its strips' change. On the CPU's frames a
+    beaker at 2.4x took 70 % of its changes by ratios, within 0.17 on the eye metric of its beams'; with each pass waited
+    for, the lean pass's work for a step at 6x 67 ms to 27. Governed (a player's frames), no mark gained beyond the turns'
+    spread (held 6x 8.92 ms against 8.75): the governor already spreads the colouring, and the lean pass's 7 to 10 ms a
+    frame after a step goes on with fewer pixels coloured. Open: those frames' lean pass.
+
 ## 0.604.5 (2026-12-19, Stage 603; the blind gallery, the verdict's ranking and the judge)
 
 - `docs/TDD_603_SMELL_VERDICT.md` (T-SMELL-4; R-SMELL-3 and R-SMELL-4 partly). Research tools only (`tools/smell/`,
