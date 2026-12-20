@@ -10,6 +10,80 @@
   - Its flame is one hole's flame, solved at build, repeated over every hole of its head as it loads; where the small
     flames' hot gas merges, it is one gas over the whole head, not their sum.
 
+## 0.618.0 (2026-12-20, Stage 618; what moved on the merged build alone is recorded)
+
+- `docs/TDD_618_MOVED_ON_THE_MERGED_BUILD.md` (dev cycle; no behaviour, no record changes).
+  - **A train whose CI fails only on golden records no merge marked is made again with them re-made on its tip**,
+    a reading beyond its resolution recorded and listed for the user (Stage 597). Before, its branch went out after
+    its ride (stage-589, extraction, 2026-12-20). Once per train; `LAND_MOVED_RECORDS=0` turns it off.
+  - `train_shape`'s failure line names the branch's build and files, not main's gate.
+
+## 0.617.1 (2026-12-20, Stage 606; the flame table off the stack)
+
+- `docs/TDD_606_FLAME_TABLE_OFF_THE_STACK.md` (fix forward of main's sanitizers at bb8bc1baa; no behaviour, no record
+  changes).
+  - **Fixed: every flame overflowed the stack under ASan** (all ten shards, 177 reports). `chem_flamegen` built each
+    rung on the stack of one generated function; under the sanitizers no two blocks share their slots, and with
+    Stages 565 and 587's burners its frame reached about 19 MB. The grids are now constant arrays outside the
+    function, and each rung is made in its list and copied into. The table is the same (232 rungs, 2,906,112 floats),
+    and no rung is solved again.
+
+## 0.617.0 (2026-12-20, Stage 617; the user reads the inbox alone, and a session with no work tells it)
+
+- `docs/TDD_617_NO_WORK_TOLD.md` (T-DEV; the user's request, 2026-12-20). No behaviour of the lab changes, and no record
+  does.
+  - **A session with no active work tells the inbox** (`make ask KIND=question`, "no active work") and waits. The inbox
+    gives it the next work, tells it to stop so the user can close it, or brings the choice to the user. No session
+    starts new work of its own after its track ends.
+  - **The user reads the inbox session alone.** Everything a session has for the user goes to the inbox: sign-offs and
+    questions by `make ask`, anything else by message. The inbox decides, or relays it to the user and records their
+    answer. A question it brings to the user is still waited for (`make ask-wait`), no longer handed back for the
+    session to ask the user itself.
+
+## 0.614.1 (2026-12-19, Stage 586; a frame that finds the lab's steps still running waits for none of them)
+
+- `docs/TDD_586_FRAME_NOT_WAITED.md` (GAME_SPEC §13.1; R-GPU-5, T-GPU-5). The lab and the picture are as before: the same
+  steps, drawn when they end.
+  - **Waiting on the lab misses a third of the refreshes it did.** A frame that finds the last frame's steps still running,
+    nothing on the screen moving by itself, gives them its time and waits for none; the game keeps its files (progress,
+    pictures, exports) once the steps have ended, where the first of them waited for the steps before every frame. Over
+    eleven experiments at a person's pace: 1.12 % of a 120 Hz display's refreshes missed while waiting, down to 0.33 %;
+    half seconds that stutter, 73 down to 4. The density bottle (isopycnic), 10.2 % down to 0.2.
+  - **The density bottle's lab is a little behind while it runs fast through a wait**: 10 to 19 % (some 2.5 to 5 s of a
+    person's 88), its step longer than a frame. Every other experiment keeps its pace to the frame.
+
+## 0.614.0 (2026-12-20, Stage 614; no missed hand-offs with the inbox)
+
+- `docs/TDD_614_NO_MISSED_HANDOFFS.md` (T-DEV; the user's request, 2026-12-20). No behaviour of the lab changes, and no
+  record does.
+  - **A sign-off from the inbox means land now.** It carries no precondition: `make land` already waits for the
+    branch's own gate. `make ask-wait` says so.
+  - **A session that tells the user it is waiting names what it waits on**: the inbox's request, a run's URL, or the
+    user's answer. Never "waiting" alone.
+
+## 0.609.0 (2026-12-20, Stage 609; every question for the user asked of the inbox first)
+
+- `docs/TDD_609_QUESTIONS_TO_THE_INBOX.md` (T-DEV; the user's request, 2026-12-20). No behaviour of the lab changes, and
+  no record does.
+  - **Every question for the user goes to the inbox first, not only sign-offs.** A session asks `make ask KIND=question`
+    and waits (`make ask-wait ID=n`). The inbox answers it on the user's behalf (exit 0), or says it is the user's
+    (exit 4). Only then does the session ask the user, with the inbox's opinion in its question. CLAUDE.md says it as a
+    standing rule.
+  - A question is a request of its own: it neither replaces the branch's sign-off request nor is replaced by it.
+
+## 0.604.6 (2026-12-20, Stage 590; fizz seen close, findings)
+
+- `docs/TDD_590_FIZZ_CLOSE.md` (T-REN-ZOOM-17; R-GPU-5). Findings only: nothing in the game changes, to the bit.
+  - **Where fizz's frame goes at 6x**: every sixteenth frame the flask's 400,000 pixels are coloured again from their
+    kept beams (its copper's blue deepening past what a colour is held to). Its bubbles are a seventh of a frame; a cache
+    of them by place alone, and a colour held to a looser step, were tried and dropped.
+  - **A colour's change by a lattice of ratios**, built and dropped: strips of whole tiles coloured from their beams keep
+    their change, new over old in each colour, and a pixel between takes its strips' change. On the CPU's frames a
+    beaker at 2.4x took 70 % of its changes by ratios, within 0.17 on the eye metric of its beams'; with each pass waited
+    for, the lean pass's work for a step at 6x 67 ms to 27. Governed (a player's frames), no mark gained beyond the turns'
+    spread (held 6x 8.92 ms against 8.75): the governor already spreads the colouring, and the lean pass's 7 to 10 ms a
+    frame after a step goes on with fewer pixels coloured. Open: those frames' lean pass.
+
 ## 0.604.5 (2026-12-19, Stage 603; the blind gallery, the verdict's ranking and the judge)
 
 - `docs/TDD_603_SMELL_VERDICT.md` (T-SMELL-4; R-SMELL-3 and R-SMELL-4 partly). Research tools only (`tools/smell/`,

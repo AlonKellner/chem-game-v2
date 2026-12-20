@@ -54,6 +54,7 @@ make smell-page                 # (Stage 598) every candidate look of a smell on
 make smell-rank                 # (Stage 602) a smell's mappings by the looks, cross-validated (smell-tables on the GPU, smell-rendered, smell-report: tools/smell/README.md)
 make smell-gallery              # (Stage 603) the blind gallery of a smell's finalists (CHECK=1: walked by a headless browser); smell-verdict FILE= ranks its saved choices; smell-judge STEP=estimate|sheet|send YES=1|take (send is paid: the user's go first)
 make ask SUMMARY='...'          # (Stage 599) a stage's sign-off asked of the inbox (LOOK=, QUESTION=, EVIDENCE=); make ask-wait in the background: its verdict; make inbox: the inbox session's
+make ask KIND=question SUMMARY='...' QUESTION='...'   # (Stage 609) any other question for the user, asked of the inbox first; make ask-wait ID=n: 0 answered, 4 the user's (ask them now, with the inbox's opinion)
 make approvals                  # (Stage 597) the readings recorded beyond their resolution, the stages gone on, for the user to look at (DONE=1,2 or DONE=all: taken)
 make records                    # (Stage 416) a behaviour stage's records in one chain: verify-record (APPROVED=1 as its), pace-parts, times-record, then shares-pending (a record moved past its shares: named in bench/verify/shares_pending.txt, measured on main after the land, written in by the next train) and shares-smoke (once over on the runners; SMOKE=0 not)
 ```
@@ -199,8 +200,14 @@ session: `make ask SUMMARY='what it does, what moved' [LOOK='cd <worktree> && ma
 The inbox session judges every request on the user's behalf: it signs it off (`Stage N: signed off by the inbox, on
 the user's behalf (DATE; inbox request R)`, then `make land`), rejects it where the user plainly would (its why:
 fix, ask again), or brings it to the user, whose verdict ends the wait. It keeps every verdict and its notes on what
-the user cares about (`~/Library/Caches/chem-game-v2/inbox/`: `verdicts.jsonl`, `taste.md`). A question that is not a
-sign-off is still asked in the session.
+the user cares about (`~/Library/Caches/chem-game-v2/inbox/`: `verdicts.jsonl`, `taste.md`).
+
+(Stage 609, the user, 2026-12-20, `docs/TDD_609_QUESTIONS_TO_THE_INBOX.md`.) Every other question for the user is asked
+of the inbox first as well: `make ask KIND=question SUMMARY='...' QUESTION='the options, your recommendation'
+[LOOK='cd <worktree> && make ...']`, then `make ask-wait ID=n` in the background. Exit 0: the inbox answered it on the
+user's behalf (its answer printed). (Stage 617) One the inbox brings to the user is waited for in the same way: the
+user reads the inbox session alone and answers through it. A question is a request of its own: it neither replaces the branch's sign-off request
+nor is replaced by it.
 
 ## Landing
 
