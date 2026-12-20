@@ -27,21 +27,37 @@ answer to the hand, or the screen's drawing of the lab, and lists the rest by fa
 Every experiment with a row new or worse on main was walked with 40 pictures (run/stage-588/6e9dd1ae8, before the fixes
 in §1): 58 rows new or worse against the record.
 
-| Family | Rows | What the pictures show | Here |
+| Family | Rows left on main (a33b173b6) | What the pictures show | Here |
 |---|---|---|---|
-| The burner clicked for its valve | `heating_curve` 14, `mixtures` 13, `copper_cycle` 5 | the flame before the gauze at once (§1) | mended |
-| Ice melting | `heating_curve` 10, 12, 13; `freezing_point` 13, 14; `freezing_ideal` 1, 2, 5, 6, 8; `mixtures` 11 | the cup's contents drawn white, then clear, at once as the ice goes | left |
-| A salt's last crystal, its temperature | `solubility` 4, 6, 7, 9, 10, 12, 13 | a tube's crystals gone at once | left |
+| The burner clicked for its valve | `heating_curve` 14, `mixtures` 13, `copper_cycle` 5, `solubility` 4, 7, 10, 13 ("its temperature, and its solubility") | the flame before the gauze at once (§1) | mended |
+| A bottle taken up | `copper_cycle` 6 | the acid's bottle drawn at once, by 72.9 | mended |
+| Ice melting | `heating_curve` 10, 12, 13; `freezing_point` 13, 14; `freezing_ideal` 8; `mixtures` 11 | the cup's contents drawn white, then clear, at once as the ice goes | left |
+| A salt's last crystal | `solubility` 6, 9, 12 (two) | a tube's crystals gone at once | left |
 | The clocks | `iodine_clock` 8, 11 to 14 | a beaker's colour turned at the clock's moment | left |
-| A spectrophotometer's cuvette | `rates` 7, 14, 21, 28 ("until it reads 0.050") | the cuvette's top drawn anew at once | left |
+| A spectrophotometer blanked | `rates` 7, 14, 21, 28 ("until it reads 0.050") | the cuvette's stirred suspension drawn anew at the same lab time: the lab's view changes on the command | left |
 | A pour seen arriving | `precipitate` 3, 7, 8; `demo` 31, 36, 39; `yield` 9, 14; `quota` 15 | the liquid at its new level in a frame | left |
 | What is handed in | `quota` 16 | the crystals in a funnel gone at once | left |
-| Mixing | `specific_heat` 6, `galvanic_cell` 3, `crystal_violet` 6 and 8, `copper_cycle` 6 to 8 | a colour or level changed together | left |
+| Mixing | `specific_heat` 6, `galvanic_cell` 3, `crystal_violet` 6 and 8, `copper_cycle` 7 and 8 | a colour or a level changed together | left |
 | Others | `alum` 16, 18, 19; `antacid` 9; `partial_molar_volume` 7; `redox_titration` 22; `settle_or_spin` 2; `solution_heat` 11; `vacuum` 15; `demo` 17 | one each | left |
 
 ## 3. The walk against main's
 
-(to be measured: every experiment walked on this stage and on main at the same base, a33b173b6)
+Every experiment walked on this stage (3fad519f1, main a33b173b6 merged; run/stage-588/2f6dd54a6) and on main
+a33b173b6 itself (run/HEAD/06b4d4623): 55 rows new or worse against the record on main, 53 on the stage. The stage
+mends 8 of main's (the two families "mended" in §2). It had 6 of its own, each mended and walked again
+(run/stage-588/872812a0c, aa0a33dc0, eleven experiments: none of the stage's own left):
+
+- `rate` 9, by 67.6: the valve turned down, the flame's floor was found from the lab's level, short, while the flame was
+  still drawn tall on its way down, so it was drawn through the beaker. Its floor is found from its level as drawn
+  (`flame_gap_m`, `flame_over_m` take the item as drawn).
+- `fizz` 2 and `demo` 5, a balloon by 14.1: a supply pressed in its box was neither painted (its box's picture is not
+  painted under what is dragged) nor traced until the pointer moved it. A supply, and what is in the cabinet, the outbox
+  or the trash, is the hand's as it is pressed, as before.
+- `ammine` 11 (101.8) and `dumas` 12, out of the bath: what rises out of a vessel is traced in it, and must come after
+  it in the order to be the innermost; kept in its own place it was drawn behind the bath's glass until it was the hand's.
+  What is in a vessel is drawn apart as it is pressed, as before.
+
+The 47 rows left are main's own, listed in §2 as "left".
 
 ## 4. Open
 
@@ -57,6 +73,6 @@ in §1): 58 rows new or worse against the record.
 | Phase | What | State |
 |---|---|---|
 | 1 | The pictures of main's rows; the flame's ease; what is clicked stands | done |
-| 2 | Every lab entry and every experiment's walk, against main's at the same base | the lab entries pass on the runners, every one at every sample (run/stage-588/892560743); the walks (§3) |
+| 2 | Every lab entry and every experiment's walk, against main's at the same base | the lab entries pass on the runners, every one at every sample (run/stage-588/1fd700497, aa0a33dc0); the walks (§3) |
 | 3 | The user's look, and the rows left: recorded or not, by the user | |
 | 4 | Signed off | |
