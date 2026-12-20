@@ -508,15 +508,15 @@
 			}
 		},
 		"magnesium_oxide": {
-			"all_steps": 6421,
-			"most_steps": 532,
+			"all_steps": 9196,
+			"most_steps": 2400,
 			"samples": 62,
-			"worst": 81.8,
+			"worst": 14.6,
 			"x100": {
-				"all_steps": 3922,
-				"most_steps": 532,
+				"all_steps": 6808,
+				"most_steps": 2400,
 				"samples": 62,
-				"worst": 87.4
+				"worst": 13.0
 			}
 		},
 		"manometer": {
