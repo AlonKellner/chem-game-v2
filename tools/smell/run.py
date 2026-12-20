@@ -107,6 +107,16 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--warm", type=int, default=0, help="so many smells are first given parameters found for their words alone, and the mapping taught those (bands)")
     p.add_argument("--space", default="S3", choices=["S1", "S2", "S3"], help="which space a smell's point is of: S3 its description's vector, S1 OpenPOM's embedding, S2 the descriptors")
     p.add_argument("--kind", default="print", choices=["print", "bands"], help="the look trained through: a learned mask, or the bands' nine knobs (the mapping alone trained)")
+    p.add_argument("--tell", type=float, default=0.0, help="(Stage 639) the weight of the term that spreads looks as smells: colourless pictures as far apart as their smells")
+    p.add_argument("--seven", action="store_true", help="(Stage 639) the bands' direction and cover held, seven knobs mapped")
+    p = sub.add_parser("tell", help="(Stage 639) whether smells are told apart by a kept mapping's looks: the lab's smells and a fold's held-out ones")
+    p.add_argument("--model", required=True, help="a kept mapping's name (what smell-learned printed), or several by commas")
+    p.add_argument("--device", default="cpu", help="cpu, or mps: the GPU (held: make smell-tell)")
+    p.add_argument("--by", default="siglip2", help="the encoder that scores (none: only what needs no encoder)")
+    p.add_argument("--fold", type=int, default=0)
+    p.add_argument("--space", default="S3", choices=["S1", "S2", "S3"])
+    p.add_argument("--out", default="build/smell", help="where the sheets go")
+    p.add_argument("--record", help="merge the result into this file (bench/smell/tell.json)")
     p = sub.add_parser("told", help="how much of each of the bands' parameters found for a smell's words alone the smell's point tells, fold by fold")
     p.add_argument("--space", default="S1,S3", help="the spaces asked, by commas")
     p.add_argument("--again", type=int, default=0, help="so many of the smells found a second time with other dice, for the ceiling (wants --device mps: the GPU, held)")
@@ -439,6 +449,39 @@ def main(argv: list[str] | None = None) -> int:
               + "the commonest: " + "; ".join(f"{w} ({n})" for w, n in collections.Counter(s.asked).most_common(5)))  # fmt: skip
         space.run_texts(args.encoders.split(","), args.device)
         return 0
+    if args.cmd == "tell":
+        import json
+
+        import numpy as np
+
+        from smell import learned, tell
+
+        s = learned.smells(args.space)
+        at = np.flatnonzero(s.fold == args.fold)
+        enc = None
+        if args.by != "none":
+            from smell.encoders import Encoder
+
+            enc = Encoder(args.by, args.device)
+        for name in args.model.split(","):
+            model = learned.kept(name)
+            if model is None:
+                print(f"{name}: no such kept mapping")
+                return 2
+            out = tell.measure(model, enc, held={"q": s.q[at], "irritant": s.irritant[at]}, said=lambda line, name=name: print(f"{name}: {line}", flush=True))
+            out |= {"scored_by": args.by, "fold": args.fold, "space": args.space, "config": model.config}
+            d2 = out["d2"]
+            print(f"{name}: D2: {len(d2['pairs'])} pairs the same to the eye, {len(d2['failures'])} of smells not alike; by colour {d2['colour_apart_share']} of pairs apart, by form {d2['form_apart_share']}")
+            print(f"{name}: D4: " + ", ".join(f"{eye} {v['same_pairs']} the same ({v['failures']} not alike)" + (f", recognised {v['top1']}" if "top1" in v else "") for eye, v in out["d4"].items()))
+            print(f"{name}: D5: spread " + ", ".join(f"{k} {v}" for k, v in out["d5_lab"]["spread"].items()) + f"; directions {out['d5_lab']['dims']}")
+            if "p2" in out:
+                print(f"{name}: S2 {out['s2']}; P1 {out['p1'].get('told_by_encoder')} contrast {out['p1']['contrast_least']}; P2 {out['p2']}")
+            print(tell.sheet(model, f"{args.out}/{name}_lab.png"))
+            if args.record:
+                doc = json.loads(Path(args.record).read_text()) if Path(args.record).exists() else {"format": "smell-tell/1", "runs": {}}
+                doc["runs"][name] = out
+                Path(args.record).write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+        return 0
     if args.cmd == "learned":
         import json
 
@@ -447,7 +490,8 @@ def main(argv: list[str] | None = None) -> int:
         from smell import learned, space
 
         out = learned.run(args.device, args.fold, args.code, args.two, args.steps, args.dealt, tuple(args.on.split(",")), tuple(args.by.split(",")),
-                          grid=args.grid, against=not args.plain, kind=args.kind, smell=args.space, linear=args.linear, warm=args.warm, spend=args.spend)  # fmt: skip
+                          grid=args.grid, against=not args.plain, kind=args.kind, smell=args.space, linear=args.linear, warm=args.warm, spend=args.spend,
+                          tell=args.tell, fixed=dict(learned.FIXED) if args.seven else None)  # fmt: skip
         if "unfinished" in out:
             return 0
         model = learned.kept(out["name"])
@@ -471,9 +515,11 @@ def main(argv: list[str] | None = None) -> int:
                 idx = np.array([named[k] for k in keys])
                 mapped = model.params(s.q[idx], s.irritant[idx])[:, 6:]
                 alone = np.array([found["q"][k] for k in keys])
-                out["knobs_with_found"] = {name: round(float(np.corrcoef(mapped[:, j], alone[:, j])[0, 1]), 3) for j, name in enumerate(procedural.KNOBS["bands"])}
+                free = [procedural.KNOBS["bands"][k] for k in model.look.free]
+                alone = alone[:, model.look.free]
+                out["knobs_with_found"] = {name: round(float(np.corrcoef(mapped[:, j], alone[:, j])[0, 1]), 3) for j, name in enumerate(free)}
                 out["knobs_with_found"]["smells"] = len(keys)
-                out["knob_spread"] = {name: round(float(v), 3) for name, v in zip(procedural.KNOBS["bands"], model.params(s.q[held], s.irritant[held])[:, 6:].std(axis=0))}
+                out["knob_spread"] = {name: round(float(v), 3) for name, v in zip(free, model.params(s.q[held], s.irritant[held])[:, 6:].std(axis=0))}
                 print("each knob, mapped from the point against found for the words alone (" + str(len(keys)) + " smells): " + ", ".join(f"{k} {v}" for k, v in out["knobs_with_found"].items() if k != "smells"))
                 print("each knob's spread over the held-out smells: " + ", ".join(f"{k} {v}" for k, v in out["knob_spread"].items()))
         pick = held[np.random.default_rng(0).choice(len(held), 60, replace=False)]

@@ -23,6 +23,10 @@ nothing a fragment shader has not: sines, a triangle wave, powers, a fixed sum o
     rough      a slow warp and blotches: a regular pattern, plumes and puffs, stains
     cover      how much of the picture the foreground takes
 
+(Stage 639) **It moves**: the pattern's two coordinates are each shifted (`shift`: across the bands, they travel;
+along them, the teeth slide), which costs a shader nothing and changes no knob. **Pleasantness is an icon in the
+look**: a flower where pleasant, a fly where not, its size the magnitude (`icon_at`, `glyph`).
+
 `fit`: each target mask's knobs, found by an encoder's eye (its picture's vector nearest the target's, colourless):
 the nearest of a table of random knobs, then by gradient. `report`: what of a target survives its fit, by an encoder
 that took no part in either.
@@ -77,10 +81,12 @@ def swing(t, point):
     return (1.0 - a) * block + a * thorn
 
 
-def bands_at(knobs, x, y, crisp: float = 10.0, centre=None):
+def bands_at(knobs, x, y, crisp: float = 10.0, centre=None, shift=(0.0, 0.0)):
     """The bands' mask at the points `x`, `y` (the look's own units: a glyph is -1 to 1) of nine knobs, each a
     number or a tensor that goes with `x` (so a knob can be another value at every point). `centre`: where the
-    curl turns about (the origin)."""
+    curl turns about (the origin). `shift` (Stage 639): how far the pattern has moved across its bands and along
+    them, in the look's units (numbers, or tensors that go with `x`): the bands travel through the swirl and the
+    blotches, which stay where they are."""
     import torch
 
     scale, teeth, direction, curl, wiggle, point, breakup, rough, cover = knobs
@@ -91,7 +97,7 @@ def bands_at(knobs, x, y, crisp: float = 10.0, centre=None):
     xr = xr + 0.3 * rough * _noise(x, y, 1)
     yr = yr + 0.3 * rough * _noise(x, y, 2)
     th = np.pi * torch.as_tensor(direction)
-    u, v = xr * torch.cos(th) + yr * torch.sin(th), yr * torch.cos(th) - xr * torch.sin(th)
+    u, v = xr * torch.cos(th) + yr * torch.sin(th) + shift[0], yr * torch.cos(th) - xr * torch.sin(th) + shift[1]
     f = 0.5 * 2.0 ** (4.0 * scale)  # half a band to 8 a unit: 1 to 16 across a glyph
     g = 0.75 * 2.0 ** (4.0 * teeth)  # 1.5 to 24 teeth across a glyph
     phi = f * (u + 1.2 * wiggle / g * swing(g * v, point))
@@ -100,17 +106,19 @@ def bands_at(knobs, x, y, crisp: float = 10.0, centre=None):
     return torch.sigmoid(crisp * (field - level))
 
 
-def bands(q, size: int = SIZE, crisp: float = 10.0):
-    """The "bands" look's masks (n, size, size) in 0 to 1 of knobs `q` (n, 9) in 0 to 1; differentiable."""
+def bands(q, size: int = SIZE, crisp: float = 10.0, shift=None):
+    """The "bands" look's masks (n, size, size) in 0 to 1 of knobs `q` (n, 9) in 0 to 1; differentiable. `shift`
+    (n, 2): each one's pattern moved so far (none: as it stands)."""
     x, y = (g.to(q.device) for g in _grid(size))  # drawn where its knobs live (a GPU's too)
-    return bands_at([q[:, k, None, None] for k in range(9)], x[None], y[None], crisp)
+    moved = (0.0, 0.0) if shift is None else (shift[:, 0, None, None], shift[:, 1, None, None])
+    return bands_at([q[:, k, None, None] for k in range(9)], x[None], y[None], crisp, shift=moved)
 
 
 # ---- a whole screen of it (the overlay's question: the user, 2026-12-20, "Can the parameters change continuously
 # through space? If not, how would you approach this problem?")
 
 
-def bands_field(q, x, y, crisp: float = 10.0, cell: float = 2.0, direction: float = 0.15):
+def bands_field(q, x, y, crisp: float = 10.0, cell: float = 2.0, direction: float = 0.15, shift=(0.0, 0.0)):
     """The bands over a plane where every knob is another value at every point (`q`: nine tensors that go with
     `x`), made so a change of a knob across the plane moves no band far away:
       scale, teeth  a frequency that changed with the place would shear the bands more the farther from the origin:
@@ -119,7 +127,8 @@ def bands_field(q, x, y, crisp: float = 10.0, cell: float = 2.0, direction: floa
                     place shears as well;
       curl          a swirl has a middle and a plane has none: the plane is cells `cell` wide, each turned about its
                     own middle by the curl there, by nothing at its edge, so cells meet;
-      the others    (wiggle, point, breakup, rough, cover) as they are: they move no band."""
+      the others    (wiggle, point, breakup, rough, cover) as they are: they move no band.
+    `shift`: as `bands_at`'s; the two doublings are of one shifted coordinate, so they stay in step."""
     import torch
 
     scale, teeth, _, curl, wiggle, point, breakup, rough, cover = q
@@ -131,7 +140,7 @@ def bands_field(q, x, y, crisp: float = 10.0, cell: float = 2.0, direction: floa
     xr = xr + 0.3 * rough * _noise(x, y, 1)
     yr = yr + 0.3 * rough * _noise(x, y, 2)
     th = np.pi * direction
-    u, v = xr * np.cos(th) + yr * np.sin(th), yr * np.cos(th) - xr * np.sin(th)
+    u, v = xr * np.cos(th) + yr * np.sin(th) + shift[0], yr * np.cos(th) - xr * np.sin(th) + shift[1]
     es, et = 4.0 * scale, 4.0 * teeth
     ks, kt = torch.floor(es).clamp(0, 3), torch.floor(et).clamp(0, 3)
     ws, wt = (es - ks).clamp(0, 1), (et - kt).clamp(0, 1)
@@ -166,6 +175,109 @@ def bands_stamps(q, x, y, crisp: float = 10.0, cell: float = 2.2, reach: float =
     r = torch.sqrt((x - cx) ** 2 + (y - cy) ** 2)
     shown = torch.clamp((reach - r) / 0.18, 0.0, 1.0)
     return m, shown
+
+
+# ---- it moves, and how pleasant it is (Stage 639)
+
+SPEEDS = (0.11, 0.07)  # the look's units a second, across the bands and along them: a glyph's width in some 18 s and
+# 29 s (design values: slow enough to read a form, two speeds that share no small period)
+
+
+def moved(shift, dt: float, speeds=SPEEDS):
+    """The pattern's shift a time `dt` (seconds) later. A shift is carried and added to (the first plan's rule for
+    every phase: never a speed times the clock), so a speed that changes moves no band at once."""
+    return (shift[0] + speeds[0] * dt, shift[1] + speeds[1] * dt)
+
+
+ICON = 0.5  # the icon's radius at the most pleasantness, in the look's units (a glyph is -1 to 1: a quarter of its width)
+PETALS = 5
+
+
+def icon_at(x, y, pleasantness, radius: float = ICON, edge: float = 0.035, crisp: float = 300.0):
+    """The pleasantness icon about the origin at the points `x`, `y` (the look's units): a **flower** where the
+    smell is pleasant (`pleasantness` above 0, to 1), a **fly** where it is not (below 0, to -1), **its size the
+    magnitude** (the user, 2026-12-20; its area: the radius goes by the square root, so a mild smell's icon can
+    still be made out), nothing at 0 and growing from nothing without a step. `edge`: the line's width, in the
+    look's units whatever the icon's size. Two parts in 0 to 1,
+    each of shapes a shader has (a cosine about the middle; ellipses): `body`, drawn light, and `line`, drawn dark
+    (its outline and what is drawn inside it), so it reads over any two colours with no choice to make by what is
+    behind it (a choice would flip at once somewhere). Told apart by outline alone: a ring of petals; a body
+    between two wings. `pleasantness`: a number, or a tensor that goes with `x`."""
+    import torch
+
+    p = torch.as_tensor(pleasantness, dtype=torch.float32)
+    size = radius * torch.sqrt(p.abs().clamp(0.0, 1.0))
+    r = size.clamp_min(1e-4)
+    xs, ys = x / r, y / r  # the icon in its own units: 1 its radius
+    w = (edge / r).clamp(max=0.3)  # the line as wide on the screen at any size, at most a third of a small icon
+    sharp = crisp * r  # as crisp on the screen at any size
+
+    def inside(d):  # of a signed distance in the icon's units (negative inside)
+        return torch.sigmoid(-sharp * d)
+
+    def ring(d):
+        return inside(d - 0.5 * w) - inside(d + 0.5 * w)
+
+    def ellipse(cx, cy, a, b, turn=0.0):
+        dx, dy = xs - cx, ys - cy
+        ex, ey = dx * np.cos(turn) + dy * np.sin(turn), -dx * np.sin(turn) + dy * np.cos(turn)
+        return (torch.sqrt((ex / a) ** 2 + (ey / b) ** 2 + 1e-9) - 1.0) * min(a, b)
+
+    rho, theta = torch.sqrt(xs * xs + ys * ys + 1e-9), torch.atan2(ys, xs)
+    petals = rho - (0.62 + 0.38 * torch.cos(PETALS * theta))
+    heart = rho - 0.27
+    flower_body, flower_line = inside(petals), torch.maximum(ring(petals), inside(heart))
+    wings = [ellipse(s * 0.46, 0.12, 0.25, 0.56, s * 0.95) for s in (-1.0, 1.0)]
+    trunk, head = ellipse(0.0, -0.10, 0.20, 0.50), ellipse(0.0, 0.56, 0.19, 0.19)
+    fly_body = torch.maximum(inside(wings[0]), inside(wings[1]))
+    fly_dark = torch.maximum(inside(trunk), inside(head))
+    fly_line = torch.maximum(torch.maximum(ring(wings[0]), ring(wings[1])), fly_dark)
+    fly_body = torch.maximum(fly_body, fly_dark)
+    pleasant = (p > 0).to(torch.float32)
+    there = (size / (0.15 * radius)).clamp(0.0, 1.0)  # under a seventh of its most size it fades to nothing
+    body = there * (pleasant * flower_body + (1.0 - pleasant) * fly_body)
+    line = there * (pleasant * flower_line + (1.0 - pleasant) * fly_line)
+    return body, line
+
+
+LIGHT, DARK = (0.97, 0.96, 0.92), (0.10, 0.09, 0.09)  # the icon's body and its line
+
+
+def with_icon(picture, body, line):
+    """A picture (..., 3) in 0 to 1 with the icon over it: its body light, its line dark."""
+    import torch
+
+    out = picture * (1.0 - body[..., None]) + torch.tensor(LIGHT) * body[..., None]
+    return out * (1.0 - line[..., None]) + torch.tensor(DARK) * line[..., None]
+
+
+def glyph(q, colours, pleasantness=None, shift=None, size: int = SIZE) -> np.ndarray:
+    """The cursor's glyph of each smell as pictures (n, size, size, 3) of bytes: the bands of knobs `q` (n, 9)
+    between its two colours (n, 2, 3: the background's, the foreground's; sRGB in 0 to 1), moved by `shift`
+    (n, 2), with its pleasantness icon at the middle (`pleasantness` (n,); none: no icon)."""
+    import torch
+
+    with torch.no_grad():
+        q = torch.as_tensor(np.asarray(q, dtype=np.float32))
+        c = torch.as_tensor(np.asarray(colours, dtype=np.float32))
+        m = bands(q, size, shift=None if shift is None else torch.as_tensor(np.asarray(shift, dtype=np.float32)))[..., None]
+        out = c[:, 0, None, None, :] * (1.0 - m) + c[:, 1, None, None, :] * m
+        if pleasantness is not None:
+            x, y = _grid(size)
+            body, line = icon_at(x[None], -y[None], torch.as_tensor(np.asarray(pleasantness, dtype=np.float32))[:, None, None])
+            out = with_icon(out, body, line)
+        return (out.clamp(0, 1).numpy() * 255.0 + 0.5).astype(np.uint8)
+
+
+def icons_field(x, y, pleasantness, cell: float = 2.0):
+    """The icons over a plane: one at the middle of each of `bands_field`'s cells (where its swirl turns about),
+    by the pleasantness there (a tensor that goes with `x`, read at each point: a cell's icon is drawn by the
+    pleasantness about its own middle, which changes slowly across a cell). They stay where they are while the
+    bands move through."""
+    import torch
+
+    cx, cy = (torch.floor(x / cell) + 0.5) * cell, (torch.floor(y / cell) + 0.5) * cell
+    return icon_at(x - cx, -(y - cy), pleasantness)
 
 
 MOST = 0.5  # the overlay's most opacity (the user, 2026-12-20: "the full screen layer case should have a maximum opacity

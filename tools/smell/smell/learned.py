@@ -30,6 +30,8 @@ import numpy as np
 from . import cache, e0, looks, mappings, render, space
 
 SIDE, CODE, GRID = 64, 2, 8
+FIXED = {"direction": 0.15, "cover": 0.5}  # (Stage 639) the two knobs a smell does not decide (Stage 619: two findings of
+# one smell agree at 0.00 and -0.08): the direction is the overlay's one (`procedural.bands_field`), the cover a half
 STEPS, BATCH = 3000, 96
 TRAINED_ON = ("clip_laion",)
 SCORED_BY = ("siglip2", "clip_h14")
@@ -113,14 +115,28 @@ def _bands():
         coming nearer than a quarter of the parameter's range costs (a pattern of two colours as light as each
         other is lost to an eye that tells no hue)."""
 
-        code, two, P, floor = len(procedural.KNOBS["bands"]), True, 6 + len(procedural.KNOBS["bands"]), 2.0
+        two, floor = True, 2.0
 
-        def __init__(self, side: int = 112):
+        def __init__(self, side: int = 112, fixed: dict | None = None):
+            """`fixed` (Stage 639): knobs a smell does not decide, each held at a value (a name to it); the
+            parameters are then the two colours and the other knobs, in their order."""
             super().__init__()
-            self.side = side
+            self.side, self.fixed = side, dict(fixed or {})
+            names = procedural.KNOBS["bands"]
+            assert set(self.fixed) <= set(names)
+            self.free = [k for k, name in enumerate(names) if name not in self.fixed]
+            self.code, self.P = len(self.free), 6 + len(self.free)
+
+        def knobs(self, code):
+            """The look's nine knobs (n, 9) of the free ones (n, code)."""
+            if not self.fixed:
+                return code
+            names = procedural.KNOBS["bands"]
+            at = {k: j for j, k in enumerate(self.free)}
+            return torch.stack([code[:, at[k]] if k in at else torch.full_like(code[:, 0], float(self.fixed[names[k]])) for k in range(len(names))], dim=1)
 
         def mask(self, code, size: int | None = None):
-            return procedural.bands(code, size or self.side)[:, None]
+            return procedural.bands(self.knobs(code), size or self.side)[:, None]
 
         def at(self, params, size: int):
             fg, bg = colour_torch(params[:, 0:3]), colour_torch(params[:, 3:6])
@@ -135,7 +151,7 @@ def _bands():
 
 def look(code: int = CODE, two: bool = False, kind: str = "print", **more):
     """The look trained through: "print", a mask learned with the mapping; "bands", `procedural.bands`, fixed."""
-    return _bands()() if kind == "bands" else _module()(code, two, **more)
+    return _bands()(fixed=more.get("fixed")) if kind == "bands" else _module()(code, two, **more)
 
 
 def views(img, rng: np.random.Generator, size: int, noise: float = 0.02):
@@ -210,6 +226,24 @@ def _where(drawn, critics: list):
     return enc.device if hasattr(drawn, "at") and enc is not None else "cpu"
 
 
+def _range(drawn, critic, qs, rng: np.random.Generator, n: int = 256) -> tuple[float, float, float]:
+    """The tell term's scales: how far apart two settings of the look dealt at random are by the critic's eye
+    (1 less the cosine of their pictures' vectors, the mean over `n` settings' pairs) colourless, how far apart two
+    of the smells are (the same of their points, over `n` of them), and the first again of whole pictures."""
+    import torch
+
+    with torch.no_grad():
+        where = _where(drawn, [critic])
+        code = torch.tensor(rng.uniform(0.05, 0.95, (n, drawn.code)).astype(np.float32))
+        z = torch.cat([critic(views(drawn.mask(code[at : at + 64].to(where)).expand(-1, 3, -1, -1), rng, critic.size)).cpu() for at in range(0, n, 64)])
+        whole = torch.cat([code.new_tensor(rng.uniform(0.05, 0.95, (n, 6)).astype(np.float32)), code], dim=1)
+        zw = torch.cat([critic(views(drawn(whole[at : at + 64].to(where)), rng, critic.size)).cpu() for at in range(0, n, 64)])
+        off = ~torch.eye(n, dtype=torch.bool)
+        some = qs[torch.tensor(rng.choice(len(qs), min(n, len(qs)), replace=False))]
+        off_q = ~torch.eye(len(some), dtype=torch.bool)
+        return float((1.0 - z @ z.T)[off].mean()), float((1.0 - some @ some.T)[off_q].mean()), float((1.0 - zw @ zw.T)[off].mean())
+
+
 def _net(P: int, linear: bool = False):
     """The mapping, a smell's reduced point and its irritancy to the look's parameters (before their sigmoid): one
     hidden layer of 128, or with `linear` no hidden layer (each parameter a weighted sum of the point's parts)."""
@@ -229,7 +263,7 @@ def found(drawn, critics: list, ts: list, which: np.ndarray, rng: np.random.Gene
     picture to the eye; here the lighter colour is always the foreground's, so one smell has one answer."""
     import torch
 
-    assert hasattr(drawn, "at"), "a look of a procedure's"
+    assert hasattr(drawn, "at") and not getattr(drawn, "fixed", None), "a look of a procedure's, every knob free"
     P, code = drawn.P, drawn.code
     where = _where(drawn, critics)
     start = rng.uniform(0.05, 0.95, (table, code)).astype(np.float32)
@@ -274,7 +308,7 @@ def found(drawn, critics: list, ts: list, which: np.ndarray, rng: np.random.Gene
 def fit(q: np.ndarray, irritant: np.ndarray, texts: list[np.ndarray], critics: list, code: int = CODE, two: bool = False,
         steps: int = STEPS, batch: int = BATCH, seed: int = 0, shuffle: bool = False, said=None, kinds: list | None = None,
         linear: bool = False, warm: int = 0, names: list[str] | None = None, store=None, part=None, until: float | None = None,
-        **more) -> Learned:  # fmt: skip
+        tell: float = 0.0, **more) -> Learned:  # fmt: skip
     """The look and the mapping trained together on smells (`q`: their points; `texts`: an array of their prompts'
     vectors a critic, centred on their mean; `critics`: pictures (n, 3, size, size) to unit vectors, each with a
     `size`). `shuffle`: the prompts dealt to other smells, the zero. A quarter of a batch are half-and-half
@@ -291,7 +325,20 @@ def fit(q: np.ndarray, irritant: np.ndarray, texts: list[np.ndarray], critics: l
     there with what it has, the found parameters in `store` chunk by chunk and the training in `part` (a path: the
     mapping, the look, the optimiser and the dice at a step), and the model it returns says so (`unfinished`); the
     next run with the same `part` goes on from there (not to the bit what one unbroken run gives: the pictures'
-    views are dealt by the dice of the process too)."""
+    views are dealt by the dice of the process too).
+
+    `tell` (Stage 639; the user, 2026-12-20: "The most important thing is for the player to be able to distinguish
+    different smells"): the weight of a term so that **looks spread as smells do**. The contrast alone is met by
+    the two colours (Stage 619: the knobs' spread 0.06 to 0.19 of their range), so a smell's shape says nearly
+    nothing and an eye that tells no hue is told nothing; and the colours themselves keep to a part of their range
+    (0.07 to 0.18: the lab's smells' nearest colours are under two just-noticeable differences apart,
+    `tell.same_to_the_eye`). The term asks, of every two smells of a batch, that their pictures be as far apart
+    as the smells are, **twice: colourless** (the mask alone, by the first critic's eye, through the same views)
+    **and whole** (the views the contrast already looks at): the distance between two smells' points (1 less
+    their cosine) over the mean such distance, times the mean distance between two settings of the look dealt at
+    random (the look's own range, by the same eye; measured once). Its square miss, in that range's units. Alike
+    smells are asked to look alike (the user: "Alike may look alike"): nothing is pushed apart that is not
+    apart."""
     import time
 
     from . import dream
@@ -307,12 +354,14 @@ def fit(q: np.ndarray, irritant: np.ndarray, texts: list[np.ndarray], critics: l
     drawn = look(code, two, **more)
     net = _net(drawn.P, linear)
     model = Learned(reduce, net, drawn, {"code": code, "two": two, "steps": steps, "batch": batch, "seed": seed, "shuffle": shuffle} | more
-                    | ({"linear": True} if linear else {}) | ({"warm": warm} if warm else {}))  # fmt: skip
+                    | ({"linear": True} if linear else {}) | ({"warm": warm} if warm else {}) | ({"tell": tell} if tell else {}))  # fmt: skip
     model.unfinished = None
     xs = model._in(reduce(q), irritant)
     deal = rng.permutation(len(q)) if shuffle else np.arange(len(q))
     ts = [torch.tensor(mappings._unit(t[deal]).astype(np.float32)) for t in texts]
     n = len(xs)
+    qs = torch.tensor(mappings._unit(np.asarray(q, dtype=np.float32) - np.asarray(q, dtype=np.float32).mean(axis=0)))
+    wide = None  # the tell term's two scales: the look's own range by the critic's eye, the smells' mean distance
     if warm:
         have = {}
         if store is not None and names is not None and store.exists():
@@ -372,17 +421,33 @@ def fit(q: np.ndarray, irritant: np.ndarray, texts: list[np.ndarray], critics: l
                         "dice": json.dumps(rng.bit_generator.state), "step": step}, part)  # fmt: skip
             model.unfinished = f"step {step} of {steps}"
             return model
+        if tell and wide is None:
+            wide = _range(drawn, critics[0], qs, rng)
+            if said:
+                said(f"the tell term's scales: two random looks {wide[0]:.3f} apart by the critic's eye colourless and {wide[2]:.3f} whole, two smells {wide[1]:.3f} apart")
         i, j = torch.tensor(rng.integers(0, n, batch)), torch.tensor(rng.integers(0, n, batch))
         mix = torch.tensor((rng.random(batch) < 0.25).astype(np.float32))[:, None] * 0.5
         params = torch.sigmoid(net((1 - mix) * xs[i] + mix * xs[j]))
         img = drawn(params.to(where))
         loss = 0.0
+        if tell:
+            c = critics[0]
+            grey = drawn.mask(params[:, 6:].to(where)).expand(-1, 3, -1, -1)
+            zm = c(views(grey, rng, c.size))
+            seen = 1.0 - zm @ zm.T
+            point = torch.nn.functional.normalize((1 - mix) * qs[i] + mix * qs[j], dim=1)
+            apart = (1.0 - point @ point.T) / wide[1]
+            off = ~torch.eye(batch, dtype=torch.bool)
+            miss = (((seen.cpu() / wide[0] - apart)[off]) ** 2).mean()
+            loss = loss + len(critics) * tell * miss
         if getattr(drawn, "floor", 0.0):
             loss = loss + len(critics) * drawn.floor * torch.relu(0.25 - (params[:, 0] - params[:, 3]).abs()).mean()
         for k, (c, t) in enumerate(zip(critics, ts)):
             want = torch.nn.functional.normalize((1 - mix) * t[i] + mix * t[j], dim=1)
             z = c(views(img, rng, c.size))
             loss = loss + _contrast(z, want.to(z.device)).cpu()
+            if tell and k == 0:  # the whole picture as far from another as its smell is
+                loss = loss + len(critics) * tell * ((((1.0 - z @ z.T).cpu() / wide[2] - apart)[off]) ** 2).mean()
             if kinds is not None:
                 loss = loss - torch.log(dream.abstract_of(z, kinds[k]).clamp_min(1e-6)).mean().cpu()
         opt.zero_grad()
@@ -552,7 +617,7 @@ def kept(name: str) -> Learned | None:
     with safe_open(str(path), framework="pt") as f:
         config = json.loads(f.metadata()["config"])
         state = {k: f.get_tensor(k) for k in f.keys()}
-    more = {k: v for k, v in config.items() if k not in ("code", "two", "steps", "batch", "seed", "shuffle", "linear", "warm")}
+    more = {k: v for k, v in config.items() if k not in ("code", "two", "steps", "batch", "seed", "shuffle", "linear", "warm", "tell")}
     drawn = look(config["code"], config["two"], **more)
     drawn.load_state_dict({k[5:]: v for k, v in state.items() if k.startswith("look.")})
     net = _net(drawn.P, config.get("linear", False))
@@ -735,14 +800,16 @@ def walks(model: Learned, s: space.Space, pairs: list[tuple[int, int]], names: l
 
 def run(device: str = "cpu", fold: int = 0, code: int = CODE, two: bool = False, steps: int = STEPS, shuffle: bool = False,
         on: tuple = TRAINED_ON, by: tuple = SCORED_BY, said=lambda line: print(line, flush=True), grid: int = GRID, against: bool = True,
-        kind: str = "print", smell: str = "S3", linear: bool = False, warm: int = 0, spend: float | None = None) -> dict:  # fmt: skip
+        kind: str = "print", smell: str = "S3", linear: bool = False, warm: int = 0, spend: float | None = None, tell: float = 0.0,
+        fixed: dict | None = None) -> dict:  # fmt: skip
     """One fold: the look and its mapping trained on the other folds' smells against `on` (each smell asked for by
     `Space.asked`, with the term against depiction unless `against` is False), the fold's smells scored by `by`.
     The trained model is kept in the cache by what was asked. `kind` "bands": the mapping alone trained, to
     `procedural.bands`' knobs and two colours (no term against depiction: a procedure draws no thing). `smell`:
     which space a smell's point is of (`smells`: S1 is OpenPOM's embedding, the user's "POM smell manifold").
     `spend`: the seconds this run may train (`fit`'s `until`); one that stops there returns `unfinished` alone and
-    the same command run again goes on."""
+    the same command run again goes on. `tell`: the weight of `fit`'s term that spreads looks as smells; `fixed`:
+    knobs of the bands held at a value and left out of the mapping (`FIXED`: the two a smell does not decide)."""
     import time
 
     import torch
@@ -759,10 +826,17 @@ def run(device: str = "cpu", fold: int = 0, code: int = CODE, two: bool = False,
         code, two = look(kind=kind).code, True
         name = f"bands_f{fold}_s{steps}_{'-'.join(on)}{'_dealt' if shuffle else ''}{space.asked_tag()}"
     name += ("" if smell == "S3" else f"_{smell}") + ("_linear" if linear else "") + (f"_warm{warm}" if warm else "")
+    name += (f"_tell{tell:g}" if tell else "") + (f"_k{9 - len(fixed)}" if fixed else "")
     if linear:
         more["linear"] = True
     if warm:
         more["warm"] = warm
+    if tell:
+        more["tell"] = tell
+    if fixed:
+        assert kind == "bands"
+        more["fixed"] = fixed
+        code = code - len(fixed)
     model = kept(name)
     if model is None:
         critics, texts, kinds = [], [], []
@@ -783,7 +857,7 @@ def run(device: str = "cpu", fold: int = 0, code: int = CODE, two: bool = False,
         del critics
         if device == "mps":
             torch.mps.empty_cache()
-    out = {"name": name, "kind": kind, "space": smell, "smells": len(s), "linear": linear, "warm": warm, "code": code, "two": two, "grid": grid, "P": model.look.P, "fold": fold, "steps": steps, "trained_on": list(on), "dealt": shuffle,
+    out = {"name": name, "kind": kind, "space": smell, "smells": len(s), "linear": linear, "warm": warm, "tell": tell, "fixed": fixed or {}, "code": code, "two": two, "grid": grid, "P": model.look.P, "fold": fold, "steps": steps, "trained_on": list(on), "dealt": shuffle,
            "asked": space.ASKED, "against_depiction": against, "held": len(held), "by": {}}  # fmt: skip
     for enc_name in by:
         enc = Encoder(enc_name, device)

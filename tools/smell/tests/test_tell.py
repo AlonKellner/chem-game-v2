@@ -1,0 +1,289 @@
+"""Whether smells are told apart by their looks (Stage 639): each measure fires on what is planted for it."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+torch = pytest.importorskip("torch")
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from smell import cache, learned, procedural, tell  # noqa: E402
+
+has_minilm = cache.path_of("minilm", "config.json").exists()
+MIDDLE = np.array([procedural.MIDDLE[k] for k in procedural.KNOBS["bands"]], dtype=np.float32)
+PALE, BLUE, RUST = (0.93, 0.90, 0.84), (0.16, 0.30, 0.42), (0.62, 0.30, 0.16)
+
+
+def looks(*each) -> dict:
+    """Looks by hand: each a dict of knobs by name, and its two colours."""
+    knobs = np.tile(MIDDLE, (len(each), 1))
+    for i, (changed, _) in enumerate(each):
+        for k, v in changed.items():
+            knobs[i, procedural.KNOBS["bands"].index(k)] = v
+    return {"knobs": knobs, "colours": np.array([c for _, c in each], dtype=np.float32)}
+
+
+def plain(colour, n: int = 1, size: int = 64) -> np.ndarray:
+    return np.tile((np.array(colour) * 255.0 + 0.5).astype(np.uint8), (n, size, size, 1))
+
+
+class Pooled:
+    """An eye for the tests: a picture as its pixels pooled to 8 by 8, unit length."""
+
+    name, size = "pooled", 64
+
+    def images(self, frames: np.ndarray) -> np.ndarray:
+        f = frames.astype(np.float32) / 255.0
+        k = f.shape[1] // 8
+        z = f[:, : 8 * k, : 8 * k].reshape(len(f), 8, k, 8, k, 3).mean(axis=(2, 4)).reshape(len(f), -1)
+        return z / np.linalg.norm(z, axis=1, keepdims=True)
+
+
+# ---- the eye's stand-in
+
+
+def test_two_plain_colours_are_their_own_difference_apart_and_a_heap_is_none_from_itself():
+    a, b = plain(PALE), plain(BLUE)
+    truth = float(np.linalg.norm(tell.axes._oklab(a)[0, 0, 0] - tell.axes._oklab(b)[0, 0, 0]))
+    far = tell.colour_far(tell.heaps(np.concatenate([a, b])))
+    assert far[0, 0] == 0.0 and far[1, 1] == 0.0
+    assert 0.8 * truth <= far[0, 1] <= truth + 1e-9
+    assert far[0, 1] == pytest.approx(far[1, 0])
+
+
+def test_colour_does_not_count_where_in_the_picture_it_is():
+    one = looks(({}, (PALE, BLUE)), ({"scale": 0.2, "curl": 0.8}, (PALE, BLUE)))
+    heap = lambda lk, seed: tell.heaps(tell.pictures(lk, None, 4, 224, seed).reshape(len(lk["knobs"]), -1, 224, 3))  # noqa: E731
+    again = np.diag(tell.colour_far(heap(one, 0), heap(one, 5)))  # each look at four moments, and at four others
+    assert again.max() < 0.25 * tell.JND  # the same colours, moved: the measure's own noise
+    other = looks(({}, (PALE, RUST)))
+    assert tell.colour_far(heap(one, 0), heap(other, 0)).min() > 3 * tell.JND
+
+
+def test_form_does_not_count_where_a_band_is_and_counts_how_wide_and_which_way():
+    straight = {"curl": 0.0, "rough": 0.0, "wiggle": 0.0, "breakup": 0.0}
+    a = tell.pictures(looks((straight | {"scale": 0.5, "direction": 0.0}, (PALE, BLUE))), None, 4, 128)[0]
+    fa = tell.forms(a)
+    assert tell.form_far(fa).max() < 0.1  # the same bands, moved
+    wide = tell.forms(tell.pictures(looks((straight | {"scale": 0.25, "direction": 0.0}, (PALE, BLUE))), None, 1, 128)[0])
+    turned = tell.forms(tell.pictures(looks((straight | {"scale": 0.5, "direction": 0.5}, (PALE, BLUE))), None, 1, 128)[0])
+    assert tell.form_far(fa, wide).min() > 0.5 and tell.form_far(fa, turned).min() > 0.5
+    recoloured = tell.forms(tell.pictures(looks((straight | {"scale": 0.5, "direction": 0.0}, (BLUE, RUST))), None, 1, 128)[0])
+    assert tell.form_far(fa[:1], recoloured)[0, 0] < 0.1  # which two colours does not count
+
+
+def test_two_smells_given_one_look_fail_and_alike_smells_may_share_one():
+    same = ({"scale": 0.4}, (PALE, BLUE))
+    pics = tell.pictures(looks(same, same, ({"scale": 0.4}, (PALE, RUST)), ({"scale": 0.8, "curl": 0.0}, (PALE, BLUE))), None, 4, 128)
+    apart = np.array([[0.0, 0.8, 0.9, 0.9], [0.8, 0.0, 0.9, 0.9], [0.9, 0.9, 0.0, 0.9], [0.9, 0.9, 0.9, 0.0]])
+    got = tell.same_to_the_eye(pics, apart, ["a", "b", "other colour", "other form"])
+    assert [(p["a"], p["b"]) for p in got["pairs"]] == [("a", "b")]  # the planted pair and no other
+    assert len(got["failures"]) == 1 and got["failures"][0]["smells_apart"] == 0.8
+    apart[0, 1] = apart[1, 0] = 0.1  # the two smells alike: the same look is allowed them
+    got = tell.same_to_the_eye(pics, apart, ["a", "b", "other colour", "other form"])
+    assert len(got["pairs"]) == 1 and got["failures"] == []
+
+
+def test_another_eye_loses_red_against_green_and_grey_loses_every_hue():
+    red, green = plain((0.80, 0.25, 0.20)), plain((0.42, 0.55, 0.12))
+    far = lambda a, b: float(tell.colour_far(tell.heaps(a), tell.heaps(b))[0, 0])  # noqa: E731
+    assert far(tell.as_seen(red, "deutan"), tell.as_seen(green, "deutan")) < 0.5 * far(red, green)
+    assert far(tell.as_seen(red, "protan"), tell.as_seen(green, "protan")) < 0.6 * far(red, green)
+    grey = tell.as_seen(red, "grey")
+    assert (grey[..., 0] == grey[..., 1]).all() and (grey[..., 1] == grey[..., 2]).all()
+    white = plain((1.0, 1.0, 1.0))
+    for eye in ("protan", "deutan", "grey"):
+        assert np.abs(tell.as_seen(white, eye).astype(int) - 255).max() <= 1  # white stays white
+
+
+# ---- recognised, tracked, in use, grouped
+
+
+def test_recognised_is_whole_for_looks_that_differ_and_chance_for_a_mapping_that_ignores_the_smell():
+    rng = np.random.default_rng(0)
+    known = rng.normal(size=(20, 64))
+    own = np.repeat(np.arange(20), 5)
+    seen = known[own] + 0.2 * rng.normal(size=(100, 64))
+    got = tell.recognised(known, seen, own)
+    assert got["top1"] == 1.0 and got["taken_for"] == {}
+    ignores = np.tile(known[:1], (20, 1)) + 1e-3 * rng.normal(size=(20, 64))  # every smell one look
+    got = tell.recognised(ignores, ignores[own] + 0.2 * rng.normal(size=(100, 64)), own)
+    assert got["top1"] < 0.2 and got["chance"] == pytest.approx(0.05)
+    assert set(got["taken_for"]) <= set(range(20)) and len(got["taken_for"]) >= 15
+
+
+def test_a_sighting_is_a_part_turned_at_half_opacity_over_the_wall_or_the_bench():
+    pics = plain(BLUE, 4, 64)
+    seen = tell.sightings(pics, 0, 64).astype(np.float64) / 255.0
+    for k, ground in enumerate((tell.WALL, tell.BENCH, tell.WALL, tell.BENCH)):
+        assert np.abs(seen[k] - (0.5 * np.array(BLUE) + 0.5 * np.array(ground))).max() < 0.01
+
+
+def test_looking_apart_tracks_smelling_apart_where_it_does_and_not_where_looks_are_dealt():
+    rng = np.random.default_rng(0)
+    x = rng.normal(size=(60, 5))
+    smells = np.linalg.norm(x[:, None] - x[None], axis=2)
+    assert tell.tracks(smells, smells**2) == pytest.approx(1.0)
+    dealt = rng.permutation(60)
+    assert abs(tell.tracks(smells, smells[np.ix_(dealt, dealt)])) < 0.15
+
+
+def test_a_parameter_no_smell_moves_shows_in_its_spread_and_in_the_directions_filled():
+    rng = np.random.default_rng(0)
+    full = rng.uniform(0, 1, (400, 4))
+    got = tell.in_use(full, ["a", "b", "c", "d"])
+    assert all(0.27 < v < 0.31 for v in got["spread"].values()) and got["dims"] > 0.95
+    flat = full.copy()
+    flat[:, 2:] = 0.5 + 0.01 * (flat[:, 2:] - 0.5)
+    got = tell.in_use(flat, ["a", "b", "c", "d"])
+    assert got["spread"]["c"] < 0.01 and got["dims"] < 0.55
+
+
+def test_the_groups_nearest_looks():
+    group = ["foul"] * 4 + ["sweet"] * 4 + ["game"] * 3
+    at = np.array([0.0, 0.1, 0.2, 0.3, 5.0, 5.1, 5.2, 5.3, 9.0, 0.05, 5.05])
+    got = tell.nearest_own(np.abs(at[:, None] - at[None]), group)
+    assert got["looks"] == 8 and got["nearest_is_own_group"] == 1.0  # the game's looks between them do not count
+    mixed = np.array([0.0, 5.0, 0.2, 5.2, 0.1, 5.1, 0.3, 5.3, 9.0, 9.1, 9.2])
+    assert tell.nearest_own(np.abs(mixed[:, None] - mixed[None]), group)["nearest_is_own_group"] == 0.0
+    assert 0.3 < got["chance"] < 0.5
+
+
+# ---- mixtures
+
+
+def test_a_walk_in_even_steps_is_in_order_and_a_walk_with_a_jump_is_caught():
+    at = np.linspace(0.0, 1.0, 17)
+    even = tell.between(np.abs(at[:, None] - at[None]))
+    assert even["in_order"] == pytest.approx(1.0) and even["largest_step"] == pytest.approx(1 / 16)
+    jump = np.where(at < 0.5, 0.02 * at, 1.0 - 0.02 * (1.0 - at))  # nearly the whole change in one step
+    got = tell.between(np.abs(jump[:, None] - jump[None]))
+    assert got["largest_step"] > 0.9
+    back = np.sin(np.pi * at)  # leaves the first look and comes back to it
+    assert tell.between(np.abs(back[:, None] - back[None]) + 1e-3 * np.abs(at[:, None] - at[None]))["in_order"] < 0.5
+
+
+# ---- the icons, the motion
+
+
+def test_the_icon_is_a_flower_or_a_fly_its_size_the_magnitude_and_nothing_at_none():
+    x, y = procedural._grid(160)
+    area = lambda p: float(torch.maximum(*procedural.icon_at(x, y, torch.tensor(p))).mean())  # noqa: E731
+    assert area(0.0) == 0.0
+    assert area(1e-5) < 1e-5 and area(0.004) < 5e-4  # it grows from nothing: no icon appears at once
+    assert area(0.1) < area(0.3) < area(0.6) < area(1.0)
+    assert area(-0.1) < area(-0.3) < area(-0.6) < area(-1.0)
+    flower = torch.maximum(*procedural.icon_at(x, y, torch.tensor(1.0)))
+    fly = torch.maximum(*procedural.icon_at(x, y, torch.tensor(-1.0)))
+    assert float((flower - fly).abs().mean()) > 0.25 * float(flower.mean())  # two outlines, not one
+    body, line = procedural.icon_at(x, y, torch.tensor(0.7))
+    assert 0.0 <= float(body.min()) and float(body.max()) <= 1.0 and 0.0 <= float(line.min()) and float(line.max()) <= 1.0
+    assert float(torch.maximum(body, line)[0].max()) == 0.0  # it stays inside its glyph
+    got = tell.icon_reads(np.array([[PALE, BLUE], [(0.5, 0.5, 0.5), (0.45, 0.5, 0.55)]]))
+    assert got["grows_with_magnitude"] and got["contrast_least"] >= 3.0  # read over a mid grey too
+
+
+def test_a_glyph_wears_its_icon_at_its_middle_and_none_without_a_pleasantness():
+    one = looks(({}, (PALE, BLUE)))
+    bare = procedural.glyph(one["knobs"], one["colours"], None, None, 96)
+    worn = procedural.glyph(one["knobs"], one["colours"], np.array([0.8], dtype=np.float32), None, 96)
+    none = procedural.glyph(one["knobs"], one["colours"], np.array([0.0], dtype=np.float32), None, 96)
+    assert (bare == none).all()
+    changed = (bare != worn).any(axis=-1)[0]
+    assert changed[40:56, 40:56].mean() > 0.5 and not changed[:16].any() and not changed[:, :16].any()
+
+
+def test_the_bands_move_by_their_shift_and_a_whole_period_brings_them_back():
+    q = torch.tensor(MIDDLE[None].copy())
+    for name, v in (("curl", 0.0), ("rough", 0.0), ("direction", 0.0)):
+        q[0, procedural.KNOBS["bands"].index(name)] = v
+    still = procedural.bands(q, 64)
+    assert torch.equal(still, procedural.bands(q, 64, shift=torch.zeros(1, 2)))
+    f = 0.5 * 2.0 ** (4.0 * float(q[0, 0]))
+    part = procedural.bands(q, 64, shift=torch.tensor([[0.37 / f, 0.0]]))
+    assert float((part - still).abs().mean()) > 0.1  # moved
+    assert torch.allclose(procedural.bands(q, 64, shift=torch.tensor([[1.0 / f, 0.0]])), still, atol=1e-3)  # a whole band on
+    assert procedural.moved((0.5, 0.25), 2.0, (0.1, 0.05)) == pytest.approx((0.7, 0.35))
+    x, y = procedural._grid(48)
+    knobs = [torch.full_like(x, float(v)) for v in MIDDLE]
+    assert torch.equal(procedural.bands_field(knobs, 3 * x, 3 * y), procedural.bands_field(knobs, 3 * x, 3 * y, shift=(0.0, 0.0)))
+    assert float((procedural.bands_field(knobs, 3 * x, 3 * y, shift=(0.2, 0.1)) - procedural.bands_field(knobs, 3 * x, 3 * y)).abs().mean()) > 0.05
+    body, line = procedural.icons_field(3 * x, 3 * y, torch.full_like(x, -0.8))
+    assert float(body.max()) > 0.9 and float(body.mean()) < 0.2  # an icon a cell, not a wash
+
+
+def test_a_little_shift_moves_the_picture_a_little():
+    """SM1's kind: the motion has no jump in it."""
+    q = torch.tensor(MIDDLE[None].copy())
+    still = procedural.bands(q, 96)
+    by = [float((procedural.bands(q, 96, shift=torch.tensor([[0.004 * k, 0.003 * k]])) - still).abs().mean()) for k in (1, 2, 4)]
+    assert by[0] < 0.05 and by[0] < by[1] < by[2] < 4.5 * by[0]  # half the shift, about half the change
+
+
+# ---- the mapping's two askings
+
+
+class Critic:
+    size, enc = 32, None
+
+    def __call__(self, img):
+        z = torch.nn.functional.avg_pool2d(img, 4).flatten(1)
+        return torch.nn.functional.normalize(z - z.mean(dim=1, keepdim=True), dim=1)
+
+
+def _smells(n: int = 120):
+    """Made-up smells that lie in families, as real ones do (points dealt evenly over 384 directions would all be
+    as far from each other: nothing to follow), and prompts that say nothing of them."""
+    rng = np.random.default_rng(0)
+    q = (rng.normal(size=(n, 3)) @ rng.normal(size=(3, 384)) + 0.3 * rng.normal(size=(n, 384))).astype(np.float32)
+    return q / np.linalg.norm(q, axis=1, keepdims=True), np.ones((n, 3 * 8 * 8), dtype=np.float32)
+
+
+def test_seven_knobs_hold_the_two_a_smell_does_not_decide():
+    q, t = _smells()
+    model = learned.fit(q, np.zeros(len(q)), [t], [Critic()], steps=2, batch=8, kind="bands", fixed=dict(learned.FIXED), linear=True)
+    assert model.look.P == 13 and model.look.code == 7
+    got = tell.looks_of(model, q[:6], np.zeros(6, dtype=np.float32))
+    names = procedural.KNOBS["bands"]
+    assert got["knobs"].shape == (6, 9) and got["colours"].shape == (6, 2, 3)
+    assert np.allclose(got["knobs"][:, names.index("direction")], 0.15) and np.allclose(got["knobs"][:, names.index("cover")], 0.5)
+    assert model.pictures(got["params"], 48).shape == (6, 48, 48, 3)
+
+
+def test_the_term_that_spreads_looks_as_smells_spreads_them():
+    """With the term, in a few steps, looks lie apart more as their smells do than without it (a made-up eye, and
+    every smell the same prompt: the contrast has nothing to go by)."""
+    q, t = _smells()
+    spread = {}
+    for tell_weight in (0.0, 2.0):
+        model = learned.fit(q, np.zeros(len(q)), [t], [Critic()], steps=150, batch=32, kind="bands", tell=tell_weight, linear=True)
+        got = tell.looks_of(model, q, np.zeros(len(q), dtype=np.float32))
+        z = Pooled().images(procedural.glyph(got["knobs"], got["colours"], size=64))
+        qc = q - q.mean(axis=0)
+        qc /= np.linalg.norm(qc, axis=1, keepdims=True)
+        spread[tell_weight] = tell.tracks(1.0 - qc @ qc.T, tell.far_of(z))
+    assert spread[2.0] > spread[0.0] + 0.15
+
+
+@pytest.mark.skipif(not has_minilm, reason="the sentence encoder is not in the cache")
+def test_every_measure_of_a_mapping_is_made_for_the_labs_own_smells():
+    from smell import lab
+
+    doc = lab.load()
+    doc = {"format": doc["format"], "rows": [r for r in doc["rows"] if r.get("decision") == "described"][:12]}
+    q, t = _smells()
+    model = learned.fit(q, np.zeros(len(q)), [t], [Critic()], steps=2, batch=8, kind="bands", linear=True)
+    held = {"q": q[:30], "irritant": np.zeros(30, dtype=np.float32)}
+    bare = tell.measure(model, None, held, doc)
+    assert bare["smells"] == 12 and set(bare) >= {"d2", "d4", "d5_lab", "d5_held", "p1", "looks"} and "d1" not in bare
+    assert set(bare["d4"]) == {"protan", "deutan", "grey"}
+    got = tell.measure(model, Pooled(), held, doc)
+    assert set(got) >= {"d1", "d3", "d3_lab", "m", "p2", "s2"}
+    assert 0.0 <= got["d1"]["top1"] <= 1.0 and got["d1"]["chance"] == pytest.approx(1 / 12, abs=1e-4)
+    assert got["m"]["largest_step_worst"] < 0.6  # a mapping with no hidden layer walks without a jump
+    assert set(got["looks"]) == {r["id"] for r in doc["rows"]}
