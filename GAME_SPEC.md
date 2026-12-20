@@ -1619,7 +1619,11 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
     crosses a boundary as a liquid does, whichever of the two each layer holds it as: its activity in a layer K a_X where the
     layer's water holds X (K the reaction's at the gap's temperature), Y's own among its liquids where that is the more; what the
     layer holds of it per unit of that activity, its water's kilograms over K γ_X and its liquid's moles over γ_Y, summed; the
-    flow D A / dz times the poorer side's concentration per unit activity times the difference, no further than half the way. The
+    flow D A / dz times the poorer side's concentration per unit activity times the difference, no further than half the way. (Stage
+    623; `docs/TDD_623_TRIIODIDE.md`) A dissolved form a fast equilibrium makes of X one to one, X + B -> S (triiodide, I2 + I- ->
+    I3-; starch's iodine), holds X in proportion to X's own activity, and gives it up as X's falls: its amount over Y's activity
+    counts in what the water holds. So iodide water, which holds most of its iodine as triiodide, passes it across a still boundary
+    at the pace its triiodide carries it, and comes to the same share a shake gives it at once. The
     form the giving side holds more of crosses (X from a water, Y from an oil), and each layer's own equilibrium makes the other.
     Shaken, the two liquids are one cell and share it at once (§10). Other dissolved species, ions among them, stay in their
     water (a salt's partition into an oil, and an ion's that needs a partner to keep the charge, are Open).

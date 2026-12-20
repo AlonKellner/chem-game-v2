@@ -357,7 +357,7 @@ scan, haemoglobin (the user's choice, in place of serum albumin: it is seen), `s
 - **Experiment.** Year 1, `emulsion`: shake it, time the clearing, spin it.
 - **Built:** part 1, Stage 560 (shaken and parted by hand); part 2, Stage 569 (the separating funnel); part 3, Stage 572
   (extraction: iodine shared between water and cyclohexane); part 4, Stage 581 (one spun: `emulsion`'s capped tubes, one spun
-  at 3000 rpm, clear before full speed). To come: the triiodide's share (iodide holding iodine in the water), soap.
+  at 3000 rpm, clear before full speed). Part 6, Stage 623: the triiodide's share (iodide holds iodine in the water; `triiodide`, the distribution method). To come: soap (Stage 605).
 - **Risk.** T-ORG-4 changes `liquids_of` under it.
 
 **T-SEP-14, gas layers** (approved separately).

@@ -1100,7 +1100,7 @@ TEST_CASE("measured: iodine shaken between cyclohexane and potassium iodide wate
 	}
 }
 
-TEST_CASE("column: across a still boundary iodide's triiodide carries iodine to the oil: in 0.1 M iodide the water comes to the shaken share within two days, where with none it is a sixth of the way; every quantum kept (Stage 623)") {
+TEST_CASE("column: across a still boundary iodide's triiodide carries iodine to the oil: in 0.1 M iodide the water comes to the shaken share within two days, where with none it is a sixth of the way; every quantum kept, some of it in the air (Stage 623)") {
 	const auto way = [](double ki) {
 		Bench shaken = iodide_water(false, ki, 293.15), still = iodide_water(true, ki, 293.15);
 		run(shaken, 2);
@@ -1108,7 +1108,8 @@ TEST_CASE("column: across a still boundary iodide's triiodide carries iodine to 
 		run(still, 6 * 48);
 		const double end = iodine_as(shaken, builtin::iodine_l), now = iodine_as(still, builtin::iodine_l);
 		MESSAGE(ki << " M iodide: the oil " << now << " mol of its " << end << " shaken, shared " << shared(still) << " of " << shared(shaken));
-		CHECK(iodine_as(still, builtin::iodine_l) + iodine_as(still, builtin::iodine_aq) + iodine_as(still, builtin::triiodide_ion) == doctest::Approx(5.0e-5).epsilon(1e-6));
+		const double held = iodine_as(still, builtin::iodine_l) + iodine_as(still, builtin::iodine_aq) + iodine_as(still, builtin::triiodide_ion) + iodine_as(still, builtin::iodine_vapour);
+		CHECK(held == doctest::Approx(5.0e-5).epsilon(1e-9)); // (some in the air over it)
 		return now / end;
 	};
 	const double none = way(0.0), with = way(0.1);

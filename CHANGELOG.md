@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-20, Stage 623; iodine and iodide)
+
+- `docs/TDD_623_TRIIODIDE.md` (GAME_SPEC §6 Across a boundary; T-SEP-13 part 6, R-SEP-3, R-SEP-6).
+  - **Iodide water passes iodine across a still boundary as it should.** The water's triiodide, which gives up its iodine as
+    the free iodine goes, now counts as what the water holds: an oil over iodide water takes its iodine in hours, as a shake
+    gives it at once, where before it stood nearly still. A general rule: any form a fast equilibrium makes one to one of what
+    crosses (starch's iodine too).
+  - **A new experiment, `triiodide`:** iodine in an oil shaken with water and with potassium iodide water, each water
+    titrated: the share, and triiodide's constant, by the distribution method.
+
 ## 0.618.6 (2026-12-20, Stage 607; a smell's mapping trained on the whole still picture, by a larger encoder)
 
 - `docs/TDD_607_SMELL_STILL_PICTURES.md` (T-SMELL-3 again; R-SMELL-3 partly). Research tools only (`tools/smell/`,
