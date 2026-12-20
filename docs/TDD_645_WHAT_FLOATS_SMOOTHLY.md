@@ -32,12 +32,28 @@ too coarsely. `LAB_SMOOTH_STUDY`: each differs in the scene's lies and shapes by
   -0.19 C: the freezing is fast, as in a real tube. What is at once is the first speck: a slab a hair thick at the
   surface, and a ray that ends at the liquid's surface takes the colour of any slab within 2e-3 cm of it (the shader's
   `stratum_of`), whatever its thickness.
+- **The bath, closer** (the walk's picture, enlarged): before, the ice a heap whose apex stands a centimetre over the
+  brine; after, a level top at the brine's surface. At 67.5 s the floor holds 9.9 mL of salt and 78.3 mL of ice in two
+  strata; a step later the salt alone (its strata cleared, `follow_strata`), the ice a slab under the surface. Floating
+  ice in this brine is some 0.8 under (0.917 against about 1.15): the slab took its top down by a fifth of its bulk,
+  some 0.9 cm, and its apex away.
 - **specific_heat 4**: a lie at once on the warm cylinder just after its pour; the scenes either side differ in more
   (the screen moves on), cause not yet found.
 
+## 3. The way (inbox questions 74 and 75: the floating heap here, a hair of a slab seen through in Stage 646)
+
+- **A floating place floats about its waterline.** What a liquid bears floats with the share of its bulk its density
+  over the liquid's (its solids' mass over the liquid's density, over their volume) under the surface and the rest over
+  it, as Archimedes has it. At the depth that just bears it that is where it stood: the liquid then just fills the pores
+  of the part under (§11 "A pile its liquid cannot bear"), so its underside is on what lies under it.
+- **It keeps its heap.** Its top stands at the angle of repose it stood at on the floor. A grain pile's angle of repose
+  does not depend on gravity, so buoyancy alone does not slump it: there is no spreading to give a rate to (the inbox's
+  "a rate from physics": physics gives none).
+- Drawn: a slab may stand over its liquid's surface, and carries its heap's cone, in the pass and the truth alike.
+
 ## Open
 
-## 3. Phases
+## 4. Phases
 
 | Phase | What | State |
 |---|---|---|
