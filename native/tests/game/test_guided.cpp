@@ -498,7 +498,5 @@ TEST_CASE("guided: a gas burned as a mouth brings it holds the step by how nearl
 	MESSAGE("a minute of the crucible cooling: " << now.steps << " steps (" << fine.steps << " at short steps); " << now.celsius << " C (" << fine.celsius << ")");
 	CHECK(fine.celsius > 300.0);
 	CHECK(now.steps < 500); // (1,251 until then: 386.33 C)
-	// (Stage 620) its ethanol's burning spent in each step, read by what crossed alone: 270 steps (338 until then),
-	// 0.21 K from short steps' (0.14; 0.22 at 1,251 steps)
-	CHECK(std::fabs(now.celsius - fine.celsius) < 0.25);
+	CHECK(std::fabs(now.celsius - fine.celsius) < 0.2);
 }
