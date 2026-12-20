@@ -705,6 +705,8 @@ struct ExactRay {
 	int ways = 1; // in how many ways it could go on from a grating it met
 	int m_index = -1; // (Stage 109) which of the met had the first clear surface
 	MirrorStart mirror;
+	// (Stage 584) each crystal's face it met: which of the met, and where its mirror's own ray starts
+	std::vector<std::pair<int, MirrorStart>> faces;
 };
 
 // (a grating, Stage 29: the ray goes on in the order of `way`, turned across the ruling by that order times the
@@ -1011,6 +1013,22 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 					out.met.push_back(Met{ k, cross_k, cross_ky, false, shader::GRATING_PASS, 0.0, 0u, 0 });
 				} else {
 					out.met.push_back(Met{ k, cross_k, cross_ky, false, 1.0, 0.0, 0u, 0 });
+					// (Stage 584, GAME_SPEC §12.3 "A crystal's face is a mirror") a crystal's face turns its share away, a ray of its
+					// own (as the pass's ray_met: where the ray's line covers it)
+					const shader::vec4 form = vec_of(k, 1);
+					if (from == nullptr && form.x > 3.5 && form.x < 4.5 && form.w > -1.5 && form.w < -0.5) {
+						const int faces = shader::set_of(k) * optics_layout::ROWS_PER_SET * optics_layout::ROW;
+						const double k_face = shader::row_at(faces + optics_layout::LIQUID_K_ROW * optics_layout::ROW, nm);
+						const shader::Layer l = shader::layer_at(k, shader::vec2(cross_k, cross_ky), 1.0e-3, 1.0e-3);
+						const shader::vec4 face = k_face > 0.0 && l.cover > 0.5 && l.solid > 0.0 ? shader::print_face(vec_of(k, 2), shader::vec2(cross_k, cross_ky)) : shader::vec4(0.0, 0.0, 0.0, 0.0);
+						const double cos_face = -(arrive.ux * face.x + arrive.uy * face.y + arrive.uz * face.z);
+						if (face.w > 0.5 && cos_face > 0.0) {
+							Met &m = out.met.back();
+							m.m_share = l.solid * chem::optics::fresnel_reflectance(1.0, 0.0, shader::row_at(faces + optics_layout::LIQUID_INDEX_ROW * optics_layout::ROW, nm), k_face, cos_face);
+							const Line turned{ cross_k, cross_ky, zk, arrive.ux + 2.0 * cos_face * face.x, arrive.uy + 2.0 * cos_face * face.y, arrive.uz + 2.0 * cos_face * face.z };
+							out.faces.emplace_back(static_cast<int>(out.met.size()) - 1, MirrorStart{ turned, first, last, through_hand });
+						}
+					}
 				}
 			}
 		}
@@ -1036,6 +1054,9 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 	}
 	for (size_t i = 0; i < out.met.size(); ++i) {
 		Met &m = out.met[i];
+		if (std::any_of(out.faces.begin(), out.faces.end(), [&](const auto &f) { return f.first == static_cast<int>(i); })) {
+			continue; // (Stage 584: a crystal's face, its own mirror)
+		}
 		if (static_cast<int>(i) != out.m_index) {
 			m.m_share = 0.0; // (a later complex's first clear surface: a branch, Stage 133)
 		} else {
@@ -1257,6 +1278,29 @@ double exact_through(const shader::vec2 &p, double size, double nm, bool every =
 			// back is; what it brings, to that body
 			const ExactRay mirror = exact_ray(p.x, p.y, nm, way, &ray.mirror);
 			ray.met[static_cast<size_t>(ray.m_index)].m_light = shade(mirror);
+		}
+		// (Stage 584) each crystal's face it met: its mirror's own ray, walked
+		for (const auto &[i, start] : ray.faces) {
+			ray.met[static_cast<size_t>(i)].m_light = shade(exact_ray(p.x, p.y, nm, way, &start));
+		}
+		if (!every && !ray.faces.empty()) {
+			// the pass's one mirror (ray_met): in the order met, a face whose share passes the mirror's before it takes the walk,
+			// that one's share showing the wall's light at the pixel; a face whose share does not, none
+			int walked = -1;
+			for (size_t i = 0; i < ray.met.size(); ++i) {
+				Met &m = ray.met[i];
+				const bool face = std::any_of(ray.faces.begin(), ray.faces.end(), [&](const auto &f) { return f.first == static_cast<int>(i); });
+				if (static_cast<int>(i) == ray.m_index && walked < 0) {
+					walked = static_cast<int>(i);
+				} else if (face && m.m_share > (walked >= 0 ? ray.met[static_cast<size_t>(walked)].m_share : 0.0)) {
+					if (walked >= 0) {
+						ray.met[static_cast<size_t>(walked)].m_light = shader::wall_point(p);
+					}
+					walked = static_cast<int>(i);
+				} else if (face) {
+					m.m_share = 0.0;
+				}
+			}
 		}
 		if (!every) {
 			// the beam's choice: in the order met, a later complex's first surface, then its strongest later one (the

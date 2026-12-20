@@ -14,9 +14,11 @@
 namespace lab::print {
 
 // a stroke in the vessel's own frame: x across from its axis as seen (cm: the place on its outside's arc, as the
-// eye sees it), y up from its foot (cm); `half` half its width (cm)
+// eye sees it), y up from its foot (cm); `half` half its width (cm); (Stage 584) a crystal's face toward the eye, its
+// unit normal in the same frame (z away from the eye: under nought facing it), none (0, 0, 0) for a mark's stroke
 struct Stroke {
 	double x0 = 0.0, y0 = 0.0, x1 = 0.0, y1 = 0.0, half = 0.0;
+	double nx = 0.0, ny = 0.0, nz = 0.0;
 };
 
 // every stroke of a piece's print whose marks are off by its print's scale `scale` (a value P printed at its true volume
@@ -54,6 +56,11 @@ constexpr double COAT_CM = 0.005, NEEDLE_CM = 0.25, NEEDLE_HALF_CM = 0.015, GROW
 // under a pixel stops DEW_STOP_BEAD + (DEW_STOP_MIST - DEW_STOP_BEAD) DEW_MIST_CM / (DEW_MIST_CM + R) of what it covers (a
 // fog of drops far under a pixel turns the light back white; a bead of a millimetre, little). Strokes here are crystals'
 // alone: a liquid's coat gives none.
+// (Stage 584, GAME_SPEC §12.3 "A crystal's face is a mirror") a crystal's face: the glass's own normal where it grew (the
+// face of the vessel's section, x / r across it), turned by a tilt uniform over a cone SHEEN_TILT (radians) about it,
+// its way round it uniform (a hash of its site: two more of its numbers, so no crystal moves). Design: a deposit's
+// plates and needles lie near the glass they grew on; the user's eye judges it with the faces' index
+constexpr double SHEEN_TILT = 0.5236;
 constexpr double DEW_FILM_CM = 1e-4, DEW_MIST_CM = 0.005, DEW_STOP_MIST = 0.8, DEW_STOP_BEAD = 0.15;
 // (`seed`: its piece's own, `seed_of` its id: two pieces alike and as coated are not crystal for crystal alike)
 std::vector<Stroke> deposit(const glass::Vessel &g, const std::vector<walls::Ring> &rings, const std::vector<Coat> &coats, uint64_t seed);
