@@ -595,3 +595,21 @@ TEST_CASE("walls: a solid with no conductivity measured is its class's middle, t
 	CHECK(typical(metals) == doctest::Approx(2.46).epsilon(0.01));
 	CHECK(typical(others) == doctest::Approx(2.72).epsilon(0.01));
 }
+
+TEST_CASE("walls: a capped syringe stood in ice water: its barrel cold to the bath's level and warm over the beaker's brim, its air under 1 C in a minute and a half (Stage 591)") {
+	// (Charles's bench: the profile had the bath and the room as one outside over the whole barrel, its air settling at
+	// 1.03 C; then its air in a dry cell reaching the warm top, at 7 C)
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/data/benches/charles.json");
+	std::stringstream bench;
+	bench << in.rdbuf();
+	auto l = open(bench.str());
+	ok(*l, R"({"do": "stand", "item": "s", "in": "cold"})");
+	ok(*l, R"({"do": "wait", "seconds": 90})");
+	const auto view = l->view();
+	const auto s = std::find_if(view.items.begin(), view.items.end(), [](const lab::ItemView &v) { return v.id == "s"; });
+	REQUIRE(s != view.items.end());
+	CHECK(s->celsius < 1.0);
+	REQUIRE(s->wall_profile.size() > 4);
+	CHECK(s->wall_profile[1].second < 1.0); // (its foot's glass, in the bath)
+	CHECK(s->wall_profile.back().second > 15.0); // (its top, in the room's air)
+}

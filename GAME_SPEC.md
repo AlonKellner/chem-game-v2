@@ -1582,9 +1582,12 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
 - **The wall** (Stage 591; `lab/wall_profile.hpp`, `docs/TDD_591_WALL_PROFILES.md`; the user, 2026-12-19: "we
   should prefer single ring profiles or dual ring gradient"). The rings above are three cells: the floor, the **wet
   wall** from it up to the level of what it holds against the wall (its liquid's; a dry bed's bulk top, Stage 589's:
-  the glass beside a bed touches the bed, over it the gas), and the **dry wall** from there to the brim. The glass's
+  the glass beside a bed touches the bed, over it the gas; a syringe holding nothing condensed: its gas's, to its
+  plunger's face), and the **dry wall** from there to the brim. The glass's
   temperature along the wall is a **profile**: the fin equation, `d/ds (k t P dT/ds) = h_i P (T − T_i) + h_o P (T −
-  T_o) − q`, solved on its segments (a stretch where nothing it touches changes), continuous in its temperature and
+  T_o) − q`, solved on its segments (a stretch where nothing it touches changes: inside, each contact over its
+  stretch; outside, each over its own, standing in a bath its water to its level, the bath's gas over that, the room
+  over its brim), continuous in its temperature and
   its heat along the glass, the foot at the floor's temperature and the brim passing nothing; each wall cell's `q` a
   uniform source over its stretch, found so that the profile's mean over the cell, weighted by its glass's heat
   capacity, is the cell's temperature (WP1). And it lies between the lowest and the highest of what its glass touches

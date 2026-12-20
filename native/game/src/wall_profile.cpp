@@ -383,7 +383,8 @@ double Profile::quad(double from, double to, const std::function<double(double)>
 	for (const Piece &p : steady_) {
 		const double a = std::max(from, p.from), b = std::min(to, p.from + p.length);
 		if (b > a) {
-			constexpr int N = 8;
+			// (eight parts, or four to each decay length where the piece is longer: its profile's turns all seen)
+			const int N = std::clamp(2 * static_cast<int>(std::ceil(2.0 * p.m * (b - a))), 8, 128);
 			const double h = (b - a) / N;
 			double part = f(a) + f(b);
 			for (int i = 1; i < N; ++i) {

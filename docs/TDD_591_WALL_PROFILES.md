@@ -421,6 +421,33 @@ temperature carried over a stretch that exchanges nothing. Its split joins nothi
 (`Profile::joined`). `test_wall_profile.cpp` holds the cup. The heating curve's cup parted at its split by 5 mK the same
 way.
 
+
+### 10.12 A vessel standing in a bath, a syringe's gas, and a hot flask's quadrature
+
+The records found three more.
+
+- **Charles's syringe in ice water stayed at 1.03 C** (its step asks under 1 C; main's sixteen rings took it to 0.07 C).
+  The profile spread every outside edge of a ring over the whole ring: the bath's water, the bath's gas and the room
+  over its brim as one uniform outside at their mean. Its barrel came out flat at 1.2 C, warm where the bath is and
+  cold where the room is. Now each outside edge lies over its own stretch: a facing over the height of the bath's cell
+  it faces, its liquid's stretch and its gas's each with its own conductance where the bath's one cell holds both
+  (`Item::facing_pieces`), and the outside to the room over what stands over the bath's brim (`Item::room_span`).
+  Each facing and the room's edge then pass what the profile over their stretch passes, as the contacts inside do
+  (`face(x, scaled)`; `set_walls` sets them plain first, for the profile to read). A vessel standing alone is as it was.
+- **Its air then sat at 7 C.** A syringe holding only gas had its split at its floor (nothing condensed), so its air's
+  stretch was the bottom of a dry cell reaching the warm top. With the air near that cell's mean, the scale that sets
+  what the air's contact passes (the profile's over the mean's) was clamped at ten. Now a syringe that holds nothing
+  condensed splits at its plunger's face: what it holds is its gas. Its air now reads 4.13 C at 30 s (main 4.19),
+  1.17 C at 60 s (main 1.17), 0.18 C at 180 s (main 0.10).
+- **A flask over a burner broke WP3** (`test_walls`, water poured into a hot flask): its floor at 640 K, its wet wall a
+  millimetre, its dry wall 14 cm at 296.35 K. The fit dips to 275 K. Its hot first 2 cm decay over 9 mm, and eight
+  Simpson parts to the 14 cm piece left them as one node at the split, where a narrow ramp's share is nought, so no
+  shares were found. Now each piece takes four parts to each decay length where it is longer than two (8 to 128 parts).
+  Only a bounded profile pays for it. `test_wall_profile.cpp` holds that flask.
+
+The clamp at ten stays where a contact's cell is near its ring's mean but the profile over its stretch is not (a
+liquid's gas over it, in a dry cell that reaches from a bath into the room). See Open.
+
 ## 11. Open
 
 - **A long wait's gas behind its glass** (a kernel stage, mine after 591). One wait of 30 s leaves a syringe's gas some
@@ -436,3 +463,8 @@ way.
   profile weighted by each height's view of the top (`walls::disc_view`) is the right drive. Tried here: it moved an
   aluminium bed 2 K, and magnesium burnt under a shut crucible lid from 9.8 % left (main) to 6.5 %, past its test's 8 %
   (11 % without it). A stage of its own, with its readings judged.
+- **A contact between two of a cell's heights** (§10.12). Heat crosses between cells' means; a contact passes what the
+  profile over its stretch passes by scaling its conductance by the profile's difference over the means', held to
+  [0, 10]. Where the contact's cell is near its ring's mean but the profile over its stretch is not (a syringe's gas over
+  its liquid, its dry cell reaching from a bath into the room), the scale meets its ceiling and the gas lags. A third
+  wall cell, or a source term in place of a conductance, would carry it.

@@ -354,9 +354,11 @@ struct Item : Air {
 	std::vector<double> burnt_at;
 	// (Stage 591) what lies on its wall at each of its knots (walls::KNOTS heights from its floor's top to its brim, each
 	// the cell's its middle is in): each species' quanta. Its faces' stretches as last set (cm over its base: each
-	// contact's, each facing's) and each face's knots by the wall's knot they are (not saved)
+	// contact's, each facing's; each ring's outside to the room where it stands in or rests on another: what stands over
+	// the other's brim) and each face's knots by the wall's knot they are (not saved)
 	std::vector<std::pair<int32_t, std::vector<double>>> lying;
-	std::vector<std::pair<double, double>> contact_span, facing_span;
+	std::vector<std::pair<double, double>> contact_span, facing_span, room_span;
+	std::vector<std::vector<std::array<double, 3>>> facing_pieces; // (each facing's stretches, cm over its base, and W/K)
 	std::map<int32_t, std::vector<size_t>> face_knots;
 	EdgeId mouth; // a vessel's opening to the room's air, while open
 	double full = 0.0; // a burner's conductance with its valve fully open, W/K
@@ -1600,6 +1602,10 @@ struct Lab::Impl {
 	// air, in series with half its glass; its floor's base the other's lowest cell. Its rings lose to the room only by
 	// what of them stands over the other's brim. Ring by cell, never vessel by vessel.
 	void set_facings();
+	// (Stage 591) one vessel's facings and its outside to the room as set_facings sets them; `scaled`: each where its
+	// wall's profile (made this step) is, by what the profile over its stretch passes (set_walls sets them plain
+	// first, for the profile to read)
+	void face(Item &x, bool scaled);
 	// (Stage 441) each ring's faces to the room's air found or made; its hold on its glass (what its liquid condensate's drops
 	// keep before they run, `brim`) and where they run (`spill_to`): into its vessel where its inside's gas is the more over
 	// its saturation there, else down its outside (the vessel it stands in or rests on, the floor)
