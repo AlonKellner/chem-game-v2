@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 618; what moved on the merged build alone is recorded)
+## 0.618.0 (2026-12-20, Stage 618; what moved on the merged build alone is recorded)
 
 - `docs/TDD_618_MOVED_ON_THE_MERGED_BUILD.md` (dev cycle; no behaviour, no record changes).
   - **A train whose CI fails only on golden records no merge marked is made again with them re-made on its tip**,
