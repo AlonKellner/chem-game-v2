@@ -60,9 +60,20 @@ by its driver as before.
   cell that held none as its step began.
 
 - `test_guided.cpp` (Stage 515), the room's ethanol burning in a hot crucible as its mouth brings it: the same pattern
-  as the lamp, now spent each step and read by what crossed the mouth alone (Stage 515's measure). A minute of its
-  cooling takes 270 steps (338 before) and ends 0.21 K from short steps' at 386 C (0.14 before; 0.22 at the 1,251
-  steps it once took). Its bound is now 0.25 K, from 0.2.
+  as the lamp, now spent each step and read by what crossed the mouth alone (Stage 515's measure). Its bound stays
+  0.2 K (the inbox: a fix keeps its convergence test's bound). Before main's Stage 589 was merged it ended 0.21 K
+  off; on main with 589 it holds:
+
+  | its guide | steps in its minute | the crucible | from the reference |
+  |---|---|---|---|
+  | as on main | 366 | 358.508 C | 0.120 K |
+  | Stage 620 | 261 | 358.447 C | 0.181 K |
+  | the reference (a tenth of the limits, steps of 1/120 s at most) | 7200 | 358.628 C | |
+  | a twentieth, 1/240 s | 14400 | 358.631 C | 0.003 K |
+  | a fiftieth, 1/600 s | 36000 | 358.633 C | 0.005 K |
+
+  The reference converges to within 0.005 K and is the same with the rule or without it, so 0.2 K is a fair bound.
+  Skipping the spent ethanol's driver costs 0.06 K here for 105 fewer steps; it stays 0.019 K inside the bound.
 
 ## 4. Found, not fixed here: a cut step's wake
 
