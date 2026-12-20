@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-20, Stage 640; the flame worker's frames off the stack)
+
+- `docs/TDD_640_FLAME_FRAMES.md` (dev cycle; no behaviour, no record changes).
+  - **The flame field's large locals left the stack.** A flame's field is 86 KB, and under ASan each one a function
+    held kept its own slot: `flame_field::at` 259 KB, `table()`'s lambda 173 KB, `at_point` 172 KB, `look`'s lambda and
+    `soot_under` 87 KB, of a macOS worker thread's 512 KB. Each is now written into its caller's field or a thread's
+    scratch, and none of these functions passes 3 KB. The arithmetic is the same, in the same order: every value to the
+    bit.
+  - **`asan_frames`' cap for a hand-written function in those units is 64 KB** (it was 384 KB).
+
 ## Unreleased (2026-12-20, Stage 638; every generated function's frame held under ASan, before a land)
 
 - `docs/TDD_638_ASAN_FRAMES.md` (dev cycle; no behaviour, no record changes).
