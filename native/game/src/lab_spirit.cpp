@@ -13,6 +13,24 @@ auto Lab::Impl::spirit_heat_j_mol() const -> double {
 	return -(2.0 * t.species(builtin::carbon_dioxide).hf + 3.0 * t.species(builtin::steam).hf - t.species(builtin::ethanol).hf - 3.0 * t.species(builtin::oxygen).hf);
 }
 
+auto Lab::Impl::spirit_make(const Item &x) const -> const flame::Spirit & {
+	const flame::Spirit *s = flame::spirit_of(x.spirit.fuel_name);
+	return s != nullptr ? *s : flame::spirit();
+}
+
+auto Lab::Impl::spirit_fuel(const Item &x) const -> SpeciesId {
+	const SpeciesId s = x.spirit.fuel_name.empty() ? builtin::ethanol : table().find(x.spirit.fuel_name);
+	return s.index >= 0 ? s : builtin::ethanol;
+}
+
+auto Lab::Impl::spirit_heat_j_mol(const Item &x) const -> double {
+	return x.spirit.fuel_name.empty() ? spirit_heat_j_mol() : flame::burnt_j_mol(table(), spirit_fuel(x)); // (ethanol's to its bit)
+}
+
+auto Lab::Impl::spirit_wick(const Item &x) const -> double {
+	return x.spirit.wick_mm < 0.0 ? 1.0 : flame::wick_share(spirit_make(x), x.spirit.wick_mm);
+}
+
 auto Lab::Impl::edge_w(EdgeId e, CellId from) const -> double {
 	const StepFlows &flows = sim->flows();
 	const std::span<const Edge> edges = world().edges();
@@ -179,14 +197,11 @@ auto Lab::Impl::follow_spirits() -> void {
 }
 
 auto Lab::Impl::spirit_lit(const Item &x) const -> bool {
-	return x.spirit.on && !x.spirit.capped && (x.spirit.struck > 0 || kelvin(x.cell) > flame::spirit().autoignition);
+	return x.spirit.on && !x.spirit.capped && (x.spirit.struck > 0 || kelvin(x.cell) > spirit_make(x).autoignition);
 }
 
 auto Lab::Impl::set_spirits() -> void {
-	const flame::Spirit &s = flame::spirit();
 	const double room_k = world().meta(room).reservoir_temperature;
-	const SpeciesDef &fuel = table().species(builtin::ethanol);
-	const double kg_mol = static_cast<double>(table().molar_mass_ug(builtin::ethanol)) * 1e-9;
 	const std::span<const Edge> edges = world().edges();
 	const auto set_if = [&](EdgeId e, double conductance) {
 		if (e.index >= 0 && edges[static_cast<size_t>(e.index)].open && edges[static_cast<size_t>(e.index)].conductance != conductance) {
@@ -197,10 +212,13 @@ auto Lab::Impl::set_spirits() -> void {
 		if (!x.spirit.on || x.retired) {
 			continue;
 		}
+		const flame::Spirit &s = spirit_make(x); // (Stage 587: its fuel's)
+		const SpeciesDef &fuel = table().species(spirit_fuel(x));
+		const double kg_mol = static_cast<double>(table().molar_mass_ug(spirit_fuel(x))) * 1e-9;
 		const double zone = kelvin(x.cell);
 		const bool lit = spirit_lit(x);
 		// the wick: Spalding's rate while it is lit, at the bottle's liquid's own volume
-		const double kg_s = lit ? flame::wick_kg_s(s) : 0.0;
+		const double kg_s = lit ? flame::wick_kg_s(s) * spirit_wick(x) : 0.0; // (Stage 587: by its wick's height)
 		const double m3_s = kg_s / kg_mol * molar_volume_at(table(), fuel, kelvin(x.spirit.fuel));
 		if (x.spirit.feed.index >= 0 && edges[static_cast<size_t>(x.spirit.feed.index)].rate != m3_s) {
 			world().set_drain(x.spirit.feed, m3_s, 0.0);

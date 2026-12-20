@@ -93,6 +93,7 @@ struct Made : lab::SmoothTimeline {
 	bool hand_acts() override { return acts && acts(t); }
 	double lab_s() const override { return t; }
 	Shown was;
+	bool rod = false; // (Stage 579) a rod laid across the beaker
 	const lab::OpticsScene &scene() override {
 		const Shown s = shown(t, frames);
 		if (composed > 0 && s.molar == was.molar && s.x == was.x && s.lights == was.lights) {
@@ -104,7 +105,20 @@ struct Made : lab::SmoothTimeline {
 		room.h = SCREEN_H;
 		room.level = s.lights;
 		const lab::ItemView v = blue(s.molar, 120.0);
-		lab::optics_compose(now, room, { lab::OpticsBody{ &v, static_cast<float>(s.x), 32.0f, 96.0f, 128.0f } });
+		std::vector<lab::OpticsBody> bodies{ lab::OpticsBody{ &v, static_cast<float>(s.x), 32.0f, 96.0f, 128.0f } };
+		if (rod) {
+			// (Stage 579) a rod across the beaker, corner to corner: its rectangle the most of the beaker's
+			lab::OpticsBody bar;
+			bar.shape = lab::OpticsBody::Bar;
+			bar.x0 = static_cast<float>(s.x) + 8.0f;
+			bar.y0 = 40.0f;
+			bar.x1 = static_cast<float>(s.x) + 88.0f;
+			bar.y1 = 156.0f;
+			bar.size = 4.0f;
+			bar.surface = "wire";
+			bodies.push_back(bar);
+		}
+		lab::optics_compose(now, room, bodies);
 		++composed;
 		return now;
 	}
@@ -206,6 +220,18 @@ TEST_CASE("smooth: SM1 fires on a colour shown at once and on a ramp counted in 
 		CHECK(lab::check_SM1(r).empty());
 	}
 	MESSAGE("in all " << std::chrono::duration<double>(clock() - began).count() << " s");
+}
+
+TEST_CASE("smooth: a change in a beaker a rod lies across is the beaker's, where the rod's rectangle holds the most of it (Stage 579)") {
+	Made made;
+	made.rod = true;
+	made.shown = [](double t, int) { return Shown{ t < 0.2137 ? 0.0 : 0.5 }; };
+	const lab::SmoothReport r = walked(made, 1.0 / 60.0, 30);
+	REQUIRE(r.found.size() == 1);
+	CHECK(r.found[0].move.samples > 32);
+	CHECK(r.found[0].move.body == 0); // (the beaker; the rod is body 1, its rectangle 84 by 120 pixels of the beaker's 96 by 128)
+	REQUIRE(made.now.table.size() > 0);
+	CHECK(static_cast<int>(made.now.table[0]) == 2);
 }
 
 TEST_CASE("smooth: what is declared to change at once is excluded by name, and a budget spent is neither held nor broken (Stage 526)") {

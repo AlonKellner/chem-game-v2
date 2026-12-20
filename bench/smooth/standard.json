@@ -16,17 +16,9 @@
 			"step": 2,
 			"title": "About 2.5 g of the crystals",
 			"thing": "jar",
-			"frames": 1,
-			"eye": 62.4,
-			"tiles": 14
-		},
-		{
-			"step": 2,
-			"title": "About 2.5 g of the crystals",
-			"thing": "the screen's own",
-			"frames": 1,
+			"frames": 2,
 			"eye": 121.9,
-			"tiles": 10
+			"tiles": 14
 		},
 		{
 			"step": 3,
@@ -39,18 +31,10 @@
 		{
 			"step": 3,
 			"title": "Water to dissolve them",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 11.6,
-			"tiles": 45
-		},
-		{
-			"step": 3,
-			"title": "Water to dissolve them",
 			"thing": "water",
-			"frames": 1,
+			"frames": 2,
 			"eye": 11.8,
-			"tiles": 27
+			"tiles": 45
 		},
 		{
 			"step": 4,
@@ -63,7 +47,7 @@
 		{
 			"step": 5,
 			"title": "To the mark",
-			"thing": "the screen's own",
+			"thing": "water",
 			"frames": 2,
 			"eye": 139.4,
 			"tiles": 45
@@ -95,7 +79,7 @@
 		{
 			"step": 9,
 			"title": "The pipette away, the second flask to its mark",
-			"thing": "the screen's own",
+			"thing": "water",
 			"frames": 2,
 			"eye": 139.4,
 			"tiles": 37

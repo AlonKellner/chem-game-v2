@@ -15,7 +15,7 @@
 		{
 			"step": 3,
 			"title": "The ice into the cup",
-			"thing": "the screen's own",
+			"thing": "cubes",
 			"frames": 2,
 			"eye": 17.9,
 			"tiles": 21
@@ -33,7 +33,7 @@
 			"title": "Until they are gone",
 			"thing": "ice",
 			"frames": 1,
-			"eye": 7.7,
+			"eye": 8.3,
 			"tiles": 2
 		},
 		{
@@ -41,7 +41,7 @@
 			"title": "Log the ice's temperature",
 			"thing": "ice",
 			"frames": 2,
-			"eye": 8.0,
+			"eye": 7.5,
 			"tiles": 2
 		},
 		{
@@ -49,32 +49,48 @@
 			"title": "Ice warming",
 			"thing": "cup",
 			"frames": 1,
-			"eye": 24.7,
-			"tiles": 9
+			"eye": 16.9,
+			"tiles": 4
+		},
+		{
+			"step": 10,
+			"title": "Ice warming",
+			"thing": "ice",
+			"frames": 1,
+			"eye": 7.8,
+			"tiles": 2
 		},
 		{
 			"step": 11,
 			"title": "Stir it",
 			"thing": "ice",
 			"frames": 2,
-			"eye": 18.4,
-			"tiles": 3
+			"eye": 18.3,
+			"tiles": 1
 		},
 		{
 			"step": 12,
 			"title": "The first plateau",
 			"thing": "ice",
-			"frames": 22,
-			"eye": 26.9,
-			"tiles": 9
+			"frames": 3,
+			"eye": 7.9,
+			"tiles": 8
+		},
+		{
+			"step": 13,
+			"title": "The rise, and the second plateau",
+			"thing": "ice",
+			"frames": 1,
+			"eye": 16.2,
+			"tiles": 6
 		},
 		{
 			"step": 14,
 			"title": "The burner off",
 			"thing": "the screen's own",
 			"frames": 2,
-			"eye": 38.6,
-			"tiles": 4
+			"eye": 64.1,
+			"tiles": 5
 		}
 	]
 }
