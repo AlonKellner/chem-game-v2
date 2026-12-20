@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 615; a reaction far from its balance is a source the heat solve sees)
+## 0.631.3 (2026-12-20, Stage 615; a reaction far from its balance is a source the heat solve sees)
 
 - `docs/TDD_615_A_SOURCE_IN_THE_SOLVE.md` (R-CORE-1; GAME_SPEC §5 "Conduction", §3). The user's choice through the
   inbox (question 22).
