@@ -2,17 +2,20 @@
 
 ## Unreleased (2026-12-20, Stage 591; a vessel's wall as two cells and a profile)
 
-- `docs/TDD_591_WALL_PROFILES.md` (GAME_SPEC §6 "The wall", §18 WP1, WP2; the user, 2026-12-19: "we should prefer
+- `docs/TDD_591_WALL_PROFILES.md` (GAME_SPEC §6 "The wall", §18 WP1, WP2, WP3; the user, 2026-12-19: "we should prefer
   single ring profiles or dual ring gradient").
-  - **A vessel's wall is three cells**, not a floor and 4 to 24 rings: the floor, the wet wall up to the liquid's
-    level and the dry wall over it. The glass's temperature along the wall is a profile (the fin equation, each
+  - **A vessel's wall is three cells**, not a floor and 4 to 24 rings: the floor, the wet wall up to the level of
+    what it holds (its liquid's; a dry bed's bulk top, Stage 589's) and the dry wall over it. The glass's temperature along the wall is a profile (the fin equation, each
     wall cell's change a uniform source, held to the cell's mean), drawn at 23 heights: a smoother curve on the
     thermal camera and in the glass's colour. The split follows the level, its strip's glass and what lies on it
     moved between the cells along the one edge that may carry glass (`Edge::glass`, the kernel's).
   - **What lies on a wall lies at 32 fixed knots**, each at the profile's temperature there: iodine on the cold
     finger, dew and frost, soot. Drawn a coat a knot; saved (`lying`).
   - **Invariants**: WP1 (a wall's profile holds its cells' means, is one at the split, passes nothing at the brim),
-    WP2 (a deposit's knots sum to its cell's, none negative, none on the other cell's).
+    WP2 (a deposit's knots sum to its cell's, none negative, none on the other cell's), WP3 (the maximum principle:
+    the profile between the lowest and the highest of what its glass touches and holds, at every knot). Without it a
+    crucible's rim over a burner read −58 °C, frost on a hot crucible; where the cells' own profile would leave its
+    bounds it is clamped and the cells' heat given back where there is room, continuously.
   - **Readings moved** (against main, the same tests): the hot beaker's dew in 2 min 477.9 → 460.0 mg; the cold
     finger's tube 29.68 → 29.63 mg; frost in 5 min 1.49 → 1.12 mg; the 90 s screen run's frost 85.5 → 77.2 mg.
     Every digest moves (a bench's cells changed); the records' readings judge them (§10 of the TDD).
