@@ -12,7 +12,7 @@ named, the timing against `LAB_SECOND_COLOUR=0`, and the user's look at fizz's b
 | 622.1 | The ratio's error, every fizz mark, CPU frames (`LAB_SECOND_RATIO`, a study's) | Done (§1): worst 0.43, none visible |
 | 622.2 | The rule in the game: the second colour by ratio, its changes counted by how far its colour moved | Done (§2) |
 | 622.3 | Its O-check and self-test (O51) | Done (§3) |
-| 622.4 | Governed frames, turn about with main and with `LAB_SECOND_COLOUR=0` | |
+| 622.4 | Governed frames, turn about with every second colour read | Done (§4): held 6x 7.8 ms from 8.9 |
 | 622.5 | The user's look at fizz's bubbles seen close | |
 
 ## 1. The ratio's error
@@ -72,3 +72,23 @@ beaker of copper sulfate deepening 1 % a step for 24 steps of 6 frames, seen thr
 ratio, 2,178 read, the worst 0.16, at most 15. **Self-test:** a ratio a quarter too bright (`ratio(2)`) fires on every
 one (the worst 113), and a count of 16 after an exact read fires. `chem_tool study pass --limits` with `LAB_RATIO_STUDY`
 holds every mark of a play to it and says so.
+
+## 4. A player's frames
+
+Governed, three turns about, the census play of fizz cut to 20 s steps: the tree against `LAB_SECOND_RATIO=1` (every
+second colour read, as on main), a mark's mean frame and the turns' range:
+
+| Mark | Every second colour read | By ratio (the tree) | |
+|---|---|---|---|
+| held fit | 7.83 (5.49..7.85) | 6.70 (6.43..7.48) | overlap |
+| arrive 2.4x | 10.25 (9.83..10.39) | 9.46 (9.32..9.79) | -0.79 ms, apart |
+| settle 2.4x | 6.36 (6.27..6.43) | 5.40 (5.36..5.59) | -0.96 ms, apart |
+| held 2.4x | 6.34 (6.23..6.35) | 5.73 (5.63..5.80) | -0.61 ms, apart |
+| arrive 6x | 14.65 (14.45..14.97) | 13.92 (13.84..15.28) | overlap |
+| settle 6x | 9.84 (9.68..9.87) | 8.54 (8.53..8.84) | -1.30 ms, apart |
+| held 6x | 8.90 (8.87..8.92) | 7.82 (7.81..7.83) | -1.08 ms, apart |
+| restart | 76.06 | 45.86 | -30 ms |
+
+Significant at every close mark settled or held (over a tenth of the mean, a millisecond over 8.33). Held at 6x fizz is
+under 8.33 ms; settling there 8.54, 0.2 over. No second colour at all (TDD 610 §4, `LAB_SECOND_COLOUR=0`, another
+session of the machine) was 7.56 held and 8.08 settling: the ratio takes most of what there was to take.

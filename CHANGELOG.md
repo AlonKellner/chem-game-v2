@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-20, Stage 622; the second colour by ratio)
+
+- `docs/TDD_622_SECOND_COLOUR_BY_RATIO.md` (T-REN-ZOOM-19; R-GPU-5; GAME_SPEC §12.2, §18 O51). The lab is as it was:
+  only the picture of bubbles in a liquid whose colour changes moves, within an eighth of what is visible.
+  - **A changed pixel's second colour (its bubbles left out) is taken from its first's change** where its colour alone
+    changed: the last second colour times the first's new over old, in each colour. It is read exactly again once its
+    changes count 16, each counting one more for each hundredth its colour moved by. Fizz seen close, governed: held at
+    6x 7.8 ms a frame from 8.9, settling there 8.5 from 9.8, at 2.4x 5.4 to 5.7 from 6.3.
+  - **O51**: each second colour by ratio within 1 on the eye metric of the exact one (fizz's worst 0.43, a deepening
+    blue's 0.16); its self-test a ratio a quarter too bright. `chem_tool study pass --limits` with `LAB_RATIO_STUDY`
+    holds a play to it; `LAB_SECOND_RATIO=1` reads every one, as before.
+
 ## 0.618.4 (2026-12-19, Stage 583; a vessel moved in front of another)
 
 - `docs/TDD_583_IN_FRONT_OF_ANOTHER.md` (GAME_SPEC §12.3 "What moves is shown where it is": over another, §18 `O42`,
