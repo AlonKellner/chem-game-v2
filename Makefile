@@ -531,10 +531,11 @@ smell-page:
 	@$(SMELL) page --out build/smell/looks.html
 # (Stage 598) E0, the go or no-go: does a picture's encoder carry any signal for a smell's words (ENCODERS= some alone;
 # RECORD=1 writes bench/smell/e0.json); smell-axes: each look's parameters measured (LOOKS=V2,V3 some alone; ENCODER=clip_laion
-# the second's; RECORD=1 writes bench/smell/axes.json). Offline: the encoders are read from the cache (make smell-fetch), nothing is fetched
+# the second's; RECORD=1 writes bench/smell/axes.json). Offline: the encoders are read from the cache (make smell-fetch), nothing is fetched.
+# (Stage 607) DEVICE=mps: on the GPU (held), what a larger encoder wants; RECORD=1 keeps the record's other encoders
 smell-e0:
 	@mkdir -p bench/smell
-	HF_HUB_OFFLINE=1 $(SLOT) --slots 4 --kind test --name smell-e0 -- $(SMELL) e0 --jobs 4 $(if $(ENCODERS),--encoders $(ENCODERS)) $(if $(filter 1,$(RECORD)),--record bench/smell/e0.json)
+	HF_HUB_OFFLINE=1 $(if $(filter mps,$(DEVICE)),python3 -I tools/slots.py gpu --class long --name "smell-e0 ($(notdir $(CURDIR)))" --most 2400 --quiet 0 --,$(SLOT) --slots 4 --kind test --name smell-e0 --) $(SMELL) e0 --jobs 4 $(if $(DEVICE),--device $(DEVICE)) $(if $(ENCODERS),--encoders $(ENCODERS)) $(if $(filter 1,$(RECORD)),--record bench/smell/e0.json)
 smell-axes:
 	@mkdir -p bench/smell
 	HF_HUB_OFFLINE=1 $(SLOT) --slots 4 --kind test --name smell-axes$(if $(LOOKS),-$(LOOKS)) -- $(SMELL) axes --jobs 4 $(if $(ENCODER),--encoder $(ENCODER)) $(if $(LOOKS),--looks $(LOOKS)) $(if $(filter 1,$(RECORD)),--record bench/smell/axes$(if $(ENCODER),_$(ENCODER)).json)

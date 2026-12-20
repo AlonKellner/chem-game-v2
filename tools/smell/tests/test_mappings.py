@@ -230,3 +230,79 @@ def test_an_order_s_spread_is_said_from_fold_to_fold():
     by = {r["look"]: r for r in report["rows"]}
     assert report["rows"][0]["look"] == "V1" and by["V1"]["mean_rank_sd"] == 0.0
     assert by["V2"]["mean_rank_sd"] > 0.4 and by["V3"]["mean_rank_sd"] > 0.4
+
+
+# Stage 607: the whole picture, its shape too
+
+
+def _planted_loud_colour(n=1500, seed=6, loud=6.0):
+    """A made-up encoder to which a colour is most of a picture (its three parameters `loud` times the others')."""
+    import torch
+
+    from smell import tables
+
+    rng = np.random.default_rng(seed)
+    p = looks.width("V2")
+    colour = tables.colour_of("V2")
+    sur = _Planted(p, seed=seed)
+    sur.a = sur.a * torch.tensor(np.where(colour, loud, 1.0).astype(np.float32))[:, None]
+    x = rng.standard_normal((n, mappings.K)).astype(np.float32)
+    truth = 1.0 / (1.0 + np.exp(-(x[:, :8] @ rng.standard_normal((8, p)))))
+    t = sur(truth) + 0.1 * rng.standard_normal((n, 48)).astype(np.float32)
+    points = rng.uniform(0, 1, (4000, p)).astype(np.float32)
+    tr = mappings.Train("V2", x[:1200], np.zeros(1200), [""] * 1200, t[:1200], sur, (points, sur(points)))
+    return tr, x[1200:], truth[1200:], t[1200:], sur, colour
+
+
+def _alike(got, truth, cols):
+    return float(np.mean([np.corrcoef(got[:, i], truth[:, i])[0, 1] for i in np.flatnonzero(cols)]))
+
+
+def test_the_shape_asked_alone_finds_the_planted_shape_once_the_colour_s_part_is_taken_out():
+    """Where a colour is most of a picture, the shape asked alone (M6) finds the planted shape on smells held out,
+    the colour no worse than M4's. Asked without taking the colour's part out of both sides, the shape is asked to
+    say what the words say of the colour, and the planted shape is not found: why M6 takes it out. (On this made-up
+    encoder M4 finds the shape too: whether M6 finds more of it on a real one is the leaderboard's to say.)"""
+    tr, x, truth, _, _, colour = _planted_loud_colour()
+    m4 = mappings.make("M4").fit(tr).params(x, np.zeros(len(x)))
+    m6 = mappings.make("M6").fit(tr).params(x, np.zeros(len(x)))
+    plain = mappings.EndToEnd(shape=1.0, apart=False).fit(tr).params(x, np.zeros(len(x)))
+    assert _alike(m6, truth, ~colour) > 0.9 and _alike(m4, truth, ~colour) > 0.9
+    assert _alike(plain, truth, ~colour) < _alike(m6, truth, ~colour) - 0.2
+    assert _alike(m6, truth, colour) > _alike(m4, truth, colour) - 0.05
+
+
+def test_a_plain_colour_replaces_every_colour_and_no_shape():
+    from smell import rank
+
+    rng = np.random.default_rng(7)
+    p = rng.uniform(0, 1, (5, looks.width("V5"))).astype(np.float32)
+    got = rank.plain("V5", p, (0.9, 0.4, 0.6))
+    names = [c for c, _ in looks.channels("V5")]
+    for i, name in enumerate(names):
+        if name in ("lightness", "green_red", "blue_yellow"):
+            assert np.allclose(got[:, i], (0.9, 0.4, 0.6)[("lightness", "green_red", "blue_yellow").index(name)])
+        elif name.endswith("_2"):  # the second colour: the first's opposite, so the two still differ
+            assert np.allclose(got[:, i], 1.0 - (0.9, 0.4, 0.6)[("lightness", "green_red", "blue_yellow").index(name[:-2])])
+        else:
+            assert np.array_equal(got[:, i], p[:, i])
+
+
+def test_the_words_are_asked_of_the_shape_and_of_the_colour_apart():
+    """A mapping whose shape is the planted one and whose colour is dealt to other smells is told by its shape and
+    not by its colour; the other way about, by its colour and not its shape; a look of colour alone has no shape."""
+    from smell import rank
+
+    _, _, truth, t, sur, colour = _planted_loud_colour()
+    deal = np.random.default_rng(8).permutation(len(truth))
+    by_shape = truth.copy()
+    by_shape[:, colour] = truth[deal][:, colour]
+    got = rank.shape_words("V2", by_shape, t, sur)
+    # a prompt says the colour too, and loudly: the shape alone meets a part of it
+    assert got["words_shape"] > 0.65 and abs(got["words_colour"] - 0.5) < 0.08 and got["shape_spread"] > 0.1
+    by_colour = truth.copy()
+    by_colour[:, ~colour] = truth[deal][:, ~colour]
+    got = rank.shape_words("V2", by_colour, t, sur)
+    assert got["words_colour"] > 0.8 and abs(got["words_shape"] - 0.5) < 0.08
+    flat = rank.shape_words("V0", truth[:, :3], t, lambda q: sur(np.column_stack([q, np.full((len(q), 2), 0.5)])))
+    assert flat["words_shape"] == 0.5 and flat["shape_spread"] == 0.0

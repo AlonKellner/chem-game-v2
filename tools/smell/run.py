@@ -52,6 +52,7 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("e0", help="E0: does a picture's encoder carry any signal for a smell's words?")
     p.add_argument("--encoders", default="siglip2,clip_laion")
     p.add_argument("--jobs", type=int, default=4)
+    p.add_argument("--device", default="cpu", help="cpu, or mps: the GPU (held: make smell-e0 DEVICE=mps)")
     p.add_argument("--record", help="write the reports to this file (bench/smell/e0.json)")
     p = sub.add_parser("axes", help="each look's parameters measured: seen by the encoder, alike, even to the eye")
     p.add_argument("--encoder", default="siglip2")
@@ -74,6 +75,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--space", default="S3", help="S3 (the descriptions' vectors), S1 (OpenPOM's embedding), S2 (the descriptors)")
     p.add_argument("--common", action="store_true", help="only the molecules all three spaces hold")
     p.add_argument("--rendered", help="these combinations truly rendered (V2:M5,V3:M2), on --device; --record: their file")
+    p.add_argument("--on", help="the encoder the mappings are trained against (the ledger's name)")
+    p.add_argument("--by", help="the encoder they are scored by, another")
     p.add_argument("--device", default="cpu")
     p = sub.add_parser("report", help="the leaderboard as a page")
     p.add_argument("--record", default="bench/smell/leaderboard.json")
@@ -197,11 +200,18 @@ def main(argv: list[str] | None = None) -> int:
         torch.set_num_threads(max(1, args.jobs))
         reports = {}
         for name in args.encoders.split(","):
-            reports[name] = e0.run(name)
+            reports[name] = e0.run(name, args.device)
             print(e0.table_of(reports[name]), flush=True)
         if args.record:
+            import os
+
+            kept = {}
+            if os.path.exists(args.record):  # (Stage 607) the encoders not asked now keep what the record says of them
+                with open(args.record, encoding="utf-8") as f:
+                    kept = json.load(f).get("encoders", {})
+            kept.update(reports)
             with open(args.record, "w", encoding="utf-8") as f:
-                json.dump({"format": "smell-e0/1", "encoders": reports}, f, indent="\t")
+                json.dump({"format": "smell-e0/1", "encoders": kept}, f, indent="\t")
                 f.write("\n")
         return 0
     if args.cmd == "axes":
@@ -252,6 +262,7 @@ def main(argv: list[str] | None = None) -> int:
         from smell import rank
 
         torch.set_num_threads(max(1, args.jobs))
+        rank.use(args.on, args.by)
         if args.rendered:
             from smell.encoders import Encoder
 

@@ -24,6 +24,11 @@ The measures, each with its zero said (M0r and M0s give them measured):
   above smells with round ones. (Nearness and not "inside the region": a smell has some four words and its colour
   is all of theirs, so even the table's own colours for a smell's true words put few lemon smells inside yellow:
   0.55 by that count, with 1 the most.)
+- (Stage 607, the user: the whole picture, its shape too) `words_shape`: `words` again with the colour taken out of
+  the question: every held-out smell's picture given one plain colour (E0's four, the mean), so only its shape
+  tells it from the others (0.5: the shape says nothing of the words; a look with no shape has 0.5).
+  `words_colour`: the same with every shape parameter at its middle, the colour alone. `shape_spread`: the spread
+  of the shape parameters over the smells (0.29 is even use of the range; near 0, one shape for every smell).
 """
 
 from __future__ import annotations
@@ -36,11 +41,20 @@ from sklearn.metrics import roc_auc_score
 
 from . import cache, e0, looks, mappings, priors, space, surrogate, tables
 
-VERSION = 2
+VERSION = 3
 TRAINED_ON, SCORED_BY = "siglip2", "clip_laion"
 N = 2048
 # the measures the ranking reads, and which way is better
-RANKED = {"words_read": 1, "labels_read": 1, "near_read": 1, "apart_read": 1, "between": -1, "steady": -1, "people_colour_read": 1, "people_shape_read": 1}
+RANKED = {"words_read": 1, "labels_read": 1, "near_read": 1, "apart_read": 1, "between": -1, "steady": -1, "people_colour_read": 1, "people_shape_read": 1,
+          "words_shape_read": 1}  # fmt: skip
+
+
+def use(on: str | None = None, by: str | None = None) -> None:
+    """(Stage 607) The encoder the mappings are trained against and the one they are scored by."""
+    global TRAINED_ON, SCORED_BY
+    TRAINED_ON, SCORED_BY = on or TRAINED_ON, by or SCORED_BY
+    if TRAINED_ON == SCORED_BY:
+        raise SystemExit("a mapping is scored by another encoder than the one it was trained against")
 
 
 def _unit(a):
@@ -50,10 +64,10 @@ def _unit(a):
 class _Kept:
     """An encoder by name alone: what the cache holds of it, nothing computed."""
 
-    size = 224
-
     def __init__(self, name):
-        self.name = name
+        from .encoders import SIZE
+
+        self.name, self.size = name, SIZE[name]
 
     def clips(self, *_):
         raise FileNotFoundError(f"{self.name}'s table or prompts are not in the cache: make smell-tables")
@@ -67,16 +81,53 @@ def _auroc(pos: np.ndarray, neg: np.ndarray) -> float:
     return float(roc_auc_score(np.r_[np.ones(len(pos)), np.zeros(len(neg))], np.r_[pos, neg]))
 
 
+PLAIN = ((0.9, 0.5, 0.5), (0.15, 0.5, 0.5), (0.7, 0.75, 0.6), (0.7, 0.3, 0.4))  # E0's four plain colours
+
+
+def _words(picture: np.ndarray, t: np.ndarray) -> float:
+    """The share of the other smells' prompts a smell's own beats at its picture, the mean."""
+    sim = _unit(picture) @ _unit(t).T
+    own = np.diag(sim)
+    return float(((sim < own[:, None]).sum(axis=1) / (len(sim) - 1)).mean())
+
+
+def plain(look_id: str, params: np.ndarray, colour: tuple) -> np.ndarray:
+    """The parameters with every colour replaced by one plain colour (a second colour takes its opposite, so a look
+    of two colours still shows its shape)."""
+    out = np.array(params, dtype=np.float32, copy=True)
+    for i, (name, _) in enumerate(looks.channels(look_id)):
+        if name in tables.COLOUR:
+            v = colour[("lightness", "green_red", "blue_yellow").index(name.removesuffix("_2"))]
+            out[:, i] = 1.0 - v if name.endswith("_2") else v
+    return out
+
+
+def shape_words(look_id: str, params: np.ndarray, t: np.ndarray, see) -> dict:
+    """`words` by the shape alone and by the colour alone (`see`: parameters to the scoring encoder's vectors)."""
+    is_colour = tables.colour_of(look_id)
+    if is_colour.all():
+        return {"words_shape": 0.5, "words_colour": _words(see(params), t), "shape_spread": 0.0}
+    each = []
+    for colour in PLAIN:
+        v = see(plain(look_id, params, colour))
+        each.append(_words(v - v.mean(axis=0), t))
+    middle = np.array(params, dtype=np.float32, copy=True)
+    middle[:, ~is_colour] = 0.5
+    return {"words_shape": float(np.mean(each)), "words_colour": _words(see(middle), t),
+            "shape_spread": float(params[:, ~is_colour].std(axis=0).mean())}  # fmt: skip
+
+
 def measures(s: space.Space, held: np.ndarray, look_id: str, params: np.ndarray, picture: np.ndarray, t: np.ndarray,
-             label_t: np.ndarray, seed: int = 0) -> dict:  # fmt: skip
+             label_t: np.ndarray, seed: int = 0, see=None) -> dict:  # fmt: skip
     """One fold's measures of one set of pictures (`picture`: the held-out smells' vectors by the scoring encoder,
-    centred; `t`: their prompts', centred; `label_t`: the descriptors')."""
+    centred; `t`: their prompts', centred; `label_t`: the descriptors'; `see`: parameters to such vectors, for the
+    measures that ask the shape and the colour apart)."""
     rng = np.random.default_rng(seed)
     out: dict[str, float] = {}
-    img, txt = _unit(picture), _unit(t)
-    sim = img @ txt.T
-    own = np.diag(sim)
-    out["words"] = float(((sim < own[:, None]).sum(axis=1) / (len(held) - 1)).mean())
+    img = _unit(picture)
+    out["words"] = _words(picture, t)
+    if see is not None:
+        out.update(shape_words(look_id, params, t, see))
     # each descriptor
     lab = s.labels[held]
     known = np.isfinite(lab).all(axis=1)
@@ -129,7 +180,7 @@ def measures(s: space.Space, held: np.ndarray, look_id: str, params: np.ndarray,
 
 def fold_of(s: space.Space, look_id: str, mapping: str, fold: int, seed: int = 0, tag: str = "") -> dict:
     """One fold of one mapping on one look: the held-out smells' parameters both ways and their measures."""
-    kept = cache.made("rank", f"v{VERSION}_{look_id}_{mapping}_f{fold}_s{seed}_n{len(s)}{tag}.json")
+    kept = cache.made("rank", f"v{VERSION}_{TRAINED_ON}_{SCORED_BY}_{look_id}_{mapping}_f{fold}_s{seed}_n{len(s)}{tag}.json")
     if kept.exists():
         return json.loads(kept.read_text(encoding="utf-8"))
     train, held = np.flatnonzero(s.fold != fold), np.flatnonzero(s.fold == fold)
@@ -149,8 +200,10 @@ def fold_of(s: space.Space, look_id: str, mapping: str, fold: int, seed: int = 0
     centre = t_by[train].mean(axis=0)
     label_t = space.prompts(by, s.label_names) - centre
     out = {"n": int(len(held)), "surrogate": {TRAINED_ON: sur_on.fidelity, SCORED_BY: sur_by.fidelity}}
+    if "harshness" in [c for c, _ in looks.channels(look_id)]:
+        out["surrogate_shape"] = {e: surrogate.shape_fidelity(look_id, e, N) for e in (TRAINED_ON, SCORED_BY)}
     for tag, p in (("", p_rows), ("_read", p_read)):
-        for name, v in measures(s, held, look_id, p, sur_by(p), t_by[held] - centre, label_t, seed).items():
+        for name, v in measures(s, held, look_id, p, sur_by(p), t_by[held] - centre, label_t, seed, see=sur_by).items():
             out[name + tag] = v
     # E5: a mixture between its parts, and the reading's steadiness
     rng = np.random.default_rng(seed)
@@ -182,12 +235,16 @@ def rendered(look_id: str, mapping: str, enc, seed: int = 0, each: int = 400, sa
         train, held = np.flatnonzero(s.fold != fold), np.flatnonzero(s.fold == fold)
         pick = np.sort(np.random.default_rng(seed + fold).choice(len(held), min(each, len(held)), replace=False))
         p = np.array(kept["params_read"], dtype=np.float32)[pick]
-        z = np.concatenate([e0.embedded(enc, look_id, p[i : i + tables.CHUNK], tables.PHASES) for i in range(0, len(p), tables.CHUNK)])
+        def frames(q):
+            q = np.asarray(q, dtype=np.float32)
+            z = np.concatenate([e0.embedded(enc, look_id, q[i : i + tables.CHUNK], tables.PHASES) for i in range(0, len(q), tables.CHUNK)])
+            return surrogate.centred(z, sur_by.centre)
+
         centre = t_by[train].mean(axis=0)
         label_t = space.prompts(by, s.label_names) - centre
-        a = measures(s, held[pick], look_id, p, sur_by(p), t_by[held[pick]] - centre, label_t, seed)
-        b = measures(s, held[pick], look_id, p, surrogate.centred(z, sur_by.centre), t_by[held[pick]] - centre, label_t, seed)
-        rows.append({name: [a[name], b[name]] for name in ("words", "labels", "near", "apart")})
+        a = measures(s, held[pick], look_id, p, sur_by(p), t_by[held[pick]] - centre, label_t, seed, see=sur_by)
+        b = measures(s, held[pick], look_id, p, frames(p), t_by[held[pick]] - centre, label_t, seed, see=frames)
+        rows.append({name: [a[name], b[name]] for name in ("words", "labels", "near", "apart", "words_shape", "words_colour")})
         said(f"{look_id} {mapping} fold {fold}: " + ", ".join(f"{k} {u:.3f} -> {v:.3f}" for k, (u, v) in rows[-1].items()))
     return {name: [round(float(np.mean([r[name][i] for r in rows])), 4) for i in (0, 1)] for name in rows[0]}
 
@@ -195,7 +252,7 @@ def rendered(look_id: str, mapping: str, enc, seed: int = 0, each: int = 400, sa
 def run(only_looks=None, only_mappings=None, folds=None, said=print, kind: str = "S3", common: bool = False) -> dict:
     s = space.load(kind=kind, common=common)
     tag = "" if (kind, common) == ("S3", False) else f"_{kind}{'c' if common else ''}"
-    report = {"format": "smell-leaderboard/2", "trained_on": TRAINED_ON, "scored_by": SCORED_BY, "space": kind, "smells": len(s), "rows": []}
+    report = {"format": "smell-leaderboard/3", "trained_on": TRAINED_ON, "scored_by": SCORED_BY, "space": kind, "smells": len(s), "rows": []}
     for entry in looks.looks():
         if only_looks and entry["id"] not in only_looks:
             continue
@@ -204,6 +261,8 @@ def run(only_looks=None, only_mappings=None, folds=None, said=print, kind: str =
                 continue
             each = [fold_of(s, entry["id"], mapping, f, tag=tag) for f in (folds or sorted(set(s.fold.tolist())))]
             row = {"look": entry["id"], "mapping": mapping, "P": looks.width(entry["id"]), "folds": len(each), "surrogate": each[0]["surrogate"], "by_fold": {}}
+            if "surrogate_shape" in each[0]:
+                row["surrogate_shape"] = each[0]["surrogate_shape"]
             for name in each[0]:
                 if isinstance(each[0][name], float):
                     v = np.array([e[name] for e in each])
@@ -244,4 +303,5 @@ def line_of(row: dict) -> str:
 
     return (f"{row['look']} {row['mapping']:<4} words {v('words')}/{v('words_read')}  labels {v('labels')}/{v('labels_read')}  "
             f"near {v('near')}/{v('near_read')}  apart {v('apart')}/{v('apart_read')}  dims {v('dims_read')}  between {v('between')}  "
-            f"steady {v('steady')}  colour {v('people_colour')}/{v('people_colour_read')}  shape {v('people_shape')}/{v('people_shape_read')}")  # fmt: skip
+            f"steady {v('steady')}  colour {v('people_colour')}/{v('people_colour_read')}  shape {v('people_shape')}/{v('people_shape_read')}  "
+            f"by shape {v('words_shape')}/{v('words_shape_read')}  by colour {v('words_colour_read')}  spread {v('shape_spread_read')}")  # fmt: skip
