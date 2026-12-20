@@ -65,14 +65,25 @@ def lab_smells(doc: dict | None = None) -> dict:
 def looks_of(model, q: np.ndarray, irritant: np.ndarray) -> dict:
     """Each smell's look by a trained mapping: `params` (the mapping's own), `knobs` (n, 9: the bands' nine, the
     held ones with their values) and `colours` (n, 2, 3: the background's and the foreground's, sRGB in 0 to 1)."""
+    return looks_from(model, model.params(q, irritant))
+
+
+def looks_from(model, params: np.ndarray) -> dict:
+    """A look's own parameters (n, P) as `looks_of` gives them."""
     import torch
 
-    params = model.params(q, irritant)
     with torch.no_grad():
-        p = torch.tensor(params)
+        p = torch.tensor(np.asarray(params, dtype=np.float32))
         knobs = model.look.knobs(p[:, 6:]).numpy()
         colours = torch.stack([learned.colour_torch(p[:, 3:6]), learned.colour_torch(p[:, 0:3])], dim=1).numpy()
-    return {"params": params, "knobs": knobs.astype(np.float32), "colours": colours.astype(np.float32)}
+    return {"params": np.asarray(params, dtype=np.float32), "knobs": knobs.astype(np.float32), "colours": colours.astype(np.float32)}
+
+
+def lab_looks(model, smells: dict) -> dict:
+    """The lab's smells' looks: a mapping's of their points, or a found table's own rows."""
+    if isinstance(model, learned.Found):
+        return looks_from(model, model.of(smells["ids"]))
+    return looks_of(model, smells["q"], smells["irritant"])
 
 
 def shifts(n: int, moments: int, seed: int = 0) -> np.ndarray:
@@ -320,7 +331,10 @@ def mixtures(model, smells: dict, see, pairs: int = 30, steps: int = 17, seed: i
     pick = [cand[k] for k in rng.choice(len(cand), min(pairs, len(cand)), replace=False)]
     each = []
     for i, j in pick:
-        looks = walk(model, smells["q"][i], smells["q"][j], float(smells["irritant"][i]), float(smells["irritant"][j]), steps)
+        if isinstance(model, learned.Found):  # a table's mixture: its parts' parameters blended
+            looks = looks_from(model, model.blended(smells["ids"][i], smells["ids"][j], np.linspace(0.0, 1.0, steps)))
+        else:
+            looks = walk(model, smells["q"][i], smells["q"][j], float(smells["irritant"][i]), float(smells["irritant"][j]), steps)
         z = see(procedural.glyph(looks["knobs"], looks["colours"], size=SIZE))
         z = z / np.maximum(np.linalg.norm(z, axis=1, keepdims=True), 1e-9)
         each.append(between(1.0 - z @ z.T) | {"pair": [smells["ids"][i], smells["ids"][j]]})
@@ -377,6 +391,34 @@ def icon_told(enc, looks: dict, seed: int = 0) -> dict:
     return out
 
 
+def asked(words: list[str]) -> list[str]:
+    """What each lab smell is asked of an encoder by: its words of experience (families and qualities, no things),
+    as every smell of the space is (`space.asked_of`)."""
+    from . import experience
+
+    return [experience.prompt(w) or w for w in words]
+
+
+def says(enc, looks: dict, words: list[str]) -> dict:
+    """S1 on the lab's own smells: the share of the other lab smells' words a picture's own beats, by an encoder;
+    by its form alone (colourless, both ways round) and by its colours alone (on another smell's form)."""
+    from . import dream, rank
+
+    t = dream.texts_of(enc, asked(words))
+    t = t - t.mean(axis=0)
+    n = len(words)
+
+    def score(pics):
+        z = enc.images(pics)
+        return round(float(rank._words(z - z.mean(axis=0), t)), 3)
+
+    mask = procedural.masks("bands", looks["knobs"], SIZE)
+    grey = enc.images(np.concatenate([procedural.grey(mask), procedural.grey(1.0 - mask)])).reshape(2, n, -1).mean(axis=0)
+    dealt = procedural.coloured(np.roll(mask, n // 2, axis=0), looks["colours"])
+    return {"words": score(procedural.glyph(looks["knobs"], looks["colours"], size=SIZE)), "form_alone": round(float(rank._words(grey - grey.mean(axis=0), t)), 3),
+            "colour_alone": score(dealt), "smells": n}  # fmt: skip
+
+
 # ---- one mapping, everything asked of it
 
 
@@ -385,7 +427,9 @@ def measure(model, enc=None, held: dict | None = None, doc: dict | None = None, 
     part of it, D5, P1's contrast). `held`: smells held out of the training (`q`, `irritant`) for D3 and D5."""
     smells = lab_smells(doc)
     ids, n = smells["ids"], len(smells["ids"])
-    looks = looks_of(model, smells["q"], smells["irritant"])
+    looks = lab_looks(model, smells)
+    if isinstance(model, learned.Found):
+        held = None  # a table has no smell it was not found for
     names = learned.PARTS + [procedural.KNOBS["bands"][k] for k in model.look.free]
     pics = pictures(looks, None, MOMENTS, SIZE, seed)
     out = {"smells": n, "d5_lab": in_use(looks["params"], names)}
@@ -425,6 +469,9 @@ def measure(model, enc=None, held: dict | None = None, doc: dict | None = None, 
     out["p2"] = {"top1_with_icons": round(got["top1"], 3), "top1_without": round(out["d1"]["top1"], 3)}
     if hasattr(enc, "texts"):
         out["p1"]["told_by_encoder"] = icon_told(enc, looks, seed)
+    if hasattr(enc, "prompts"):
+        out["s1_lab"] = says(enc, looks, smells["words"])
+        note(f"S1: a lab picture's own words among the lab's {out['s1_lab']['words']:.3f}, by form alone {out['s1_lab']['form_alone']:.3f}, by colour alone {out['s1_lab']['colour_alone']:.3f}")
     far = far_of(known)
     out["s2"] = nearest_own(far, smells["group"])
     out["d3_lab"] = round(tracks(smells["apart"], far), 3)
@@ -454,7 +501,7 @@ def sheet(model, path: str, doc: dict | None = None, size: int = 150, per_row: i
     from PIL import Image, ImageDraw
 
     smells = lab_smells(doc)
-    looks = looks_of(model, smells["q"], smells["irritant"])
+    looks = lab_looks(model, smells)
     pics = procedural.glyph(looks["knobs"], looks["colours"], smells["pleasantness"], None, size)
     order = [g for g in ("foul", "sharp", "sweet", "game", "classic") if g in smells["group"]]
     rows = sum(-(-sum(g == k for g in smells["group"]) // per_row) for k in order)

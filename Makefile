@@ -508,7 +508,7 @@ SMELL_CACHE ?= $(HOME)/Library/Caches/chem-game-v2/smell
 SMELL_PY := $(SMELL_CACHE)/venv/bin/python
 SMELL := $(SMELL_PY) -I tools/smell/run.py
 .PHONY: smell-row smell-table
-.PHONY: smell-env smell-fetch smell-check smell-e1 smell-remote smell-take smell-openpom smell-page smell-e0 smell-axes smell-cost smell-tables smell-rank smell-agree smell-dream smell-texts smell-learned smell-tell smell-relatives smell-told smell-procedural smell-speak smell-rendered smell-report smell-gallery smell-verdict smell-judge
+.PHONY: smell-env smell-fetch smell-check smell-e1 smell-remote smell-take smell-openpom smell-page smell-e0 smell-axes smell-cost smell-tables smell-rank smell-agree smell-dream smell-texts smell-learned smell-found smell-tell smell-relatives smell-told smell-procedural smell-speak smell-rendered smell-report smell-gallery smell-verdict smell-judge
 smell-env:
 	@mkdir -p $(SMELL_CACHE)
 	$(if $(filter 1,$(COMPILE)),uv pip compile -q --python-version 3.12 tools/smell/requirements.in -o tools/smell/requirements.txt)
@@ -587,6 +587,11 @@ smell-texts:
 smell-learned:
 	@mkdir -p bench/smell
 	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-learned ($(notdir $(CURDIR)))" --most $(or $(MOST),3600) --quiet 0 -- $(SMELL) learned --device mps $(if $(KIND),--kind $(KIND)) $(if $(SPACE),--space $(SPACE)) $(if $(filter 1,$(LINEAR)),--linear) $(if $(WARM),--warm $(WARM)) $(if $(TELL),--tell $(TELL)) $(if $(filter 1,$(SEVEN)),--seven) $(if $(SPEND),--spend $(SPEND)) $(if $(FOLD),--fold $(FOLD)) $(if $(CODE),--code $(CODE)) $(if $(filter 1,$(TWO)),--two) $(if $(STEPS),--steps $(STEPS)) $(if $(filter 1,$(DEALT)),--dealt) $(if $(GRID),--grid $(GRID)) $(if $(filter 1,$(PLAIN)),--plain) $(if $(ON),--on $(ON)) $(if $(BY),--by $(BY)) $(if $(filter 1,$(RECORD)),--record bench/smell/learned.json)
+# (Stage 639) the lab's smells' looks found together through the encoders with no mapping, a table (NAME=lab; TELL=2
+# the weight of the term that spreads looks as smells, 0 none; STEPS=240; WITHOUT=a,b: rows left out; ADD=a,b: those
+# found against the kept table as it stands, no row of it moving), on the GPU (held); then make smell-tell MODEL=table:lab
+smell-found:
+	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-found ($(notdir $(CURDIR)))" --most $(or $(MOST),900) --quiet 0 -- $(SMELL) found --device mps $(if $(NAME),--name $(NAME)) $(if $(STEPS),--steps $(STEPS)) $(if $(TELL),--tell $(TELL)) $(if $(ON),--on $(ON)) $(if $(SEED),--seed $(SEED)) $(if $(ADD),--add '$(ADD)') $(if $(WITHOUT),--without '$(WITHOUT)')
 # (Stage 639) how relatives' smells differ, learned on four folds' rows and scored on the fifth's (FOLD=0): what a
 # compound with no smell row is given (RECORD=1: bench/smell/relatives.json)
 smell-relatives:

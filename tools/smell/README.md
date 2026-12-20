@@ -33,6 +33,9 @@ make smell-procedural   # the bands fitted to that study's masks (KNOBS=1: what 
 make smell-speak    # the bands' knobs and colours found for each smell's words, on the GPU
 make smell-learned KIND=bands   # the mapping trained through the look's own pictures, four folds, the fifth scored (SPACE=S1|S3 LINEAR=1 WARM=384 STEPS=)
 make smell-learned KIND=bands SPEND=600 MOST=900   # the same in short holds of the GPU: it stops at its time and the same command goes on
+make smell-learned KIND=bands TELL=2 LINEAR=1   # (Stage 639) with the term that spreads looks as smells do (SEVEN=1: direction and cover held; FOLD=-1: fitted on every smell)
+make smell-tell MODEL=<kept name>   # (Stage 639) whether smells are told apart by a kept mapping's looks, on the GPU (a short hold; BY=none: here); its sheet build/smell/<name>_lab.png
+make smell-relatives  # (Stage 639) how relatives' smells differ, learned on four folds and scored on the fifth: what a compound with no row is given
 make smell-told SPACE=S1,S3 AGAIN=96   # what a smell's point tells of parameters found smell by smell, under a second finding's ceiling
 make smell-row ID=<compound or species id>   # (Stage 637) a compound's smell: what every source says of it, and its row drafted (below)
 make smell-table    # the settled rows as a table: refused while a row is not settled (RECORD=1: bench/smell/rows.json)
@@ -110,4 +113,8 @@ panel, Snitz's rated mixtures, intensity's fitted growth, the rows' counts, the 
   lettering). **`smell/procedural.py`**: **the bands**, the look the user chose: nine knobs and two colours, as a
   glyph and as a field over a screen. **`smell/learned.py`**: a mapping trained end to end through a look's own
   pictures (no surrogate), its scores, its map of the smell space and its walks.
+- **`smell/tell.py`** (Stage 639): whether smells are told apart by a mapping's looks, on the lab's own smells: each
+  recognised among the others, no two different ones the same to the eye (colour and form, by a stand-in of no learned
+  weights), other eyes, mixtures, the icons. **`smell/relatives.py`**: a compound with no row takes its relatives'
+  smell, shifted by its structure and altered by dice seeded with its own structure.
 - Stage by stage: `docs/TDD_593_SMELL_FROM_STRUCTURE.md` onward.

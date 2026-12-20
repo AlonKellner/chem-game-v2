@@ -22,8 +22,8 @@ from each other, and the directions relatives share stay shared. Under a likenes
 the average smell (`floor`), nothing is a relative.
 
 **How much of the spread is given is a design value** (`STRENGTH`, a half). The rows' own spread is what two
-people's words for two relatives differ by, and part of that is the two people: even molecules nine tenths alike lie
-0.7 of a stranger's distance apart by their descriptions. Given in full, a relative's smell is as far from its
+people's words for two relatives differ by, and part of that is the two people: even molecules three quarters alike
+and more lie 0.7 of a stranger's distance apart by their descriptions. Given in full, a relative's smell is as far from its
 relative as true ones are written, and the resemblance the user asks for ("obvious") is lost; given by half, it is
 plainly its relative's and plainly not the same. `score` says both.
 

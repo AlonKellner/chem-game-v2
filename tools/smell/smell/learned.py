@@ -312,6 +312,127 @@ def found(drawn, critics: list, ts: list, which: np.ndarray, rng: np.random.Gene
     return out
 
 
+class Found:
+    """A table of looks found row by row, no mapping (Stage 639): `ids` and their `rows` (n, P). What `tell` asks
+    of a mapping it asks of this: a row's look is its own, and a mixture's is its parts' parameters blended
+    (before their sigmoid), which is what the game does with a table."""
+
+    def __init__(self, ids: list[str], rows: np.ndarray, drawn=None, config: dict | None = None):
+        self.ids, self.rows, self.look, self.config = list(ids), np.asarray(rows, dtype=np.float32), drawn or look(kind="bands"), dict(config or {})
+
+    def of(self, ids: list[str]) -> np.ndarray:
+        at = {i: k for k, i in enumerate(self.ids)}
+        return self.rows[[at[i] for i in ids]]
+
+    def blended(self, a: str, b: str, w: np.ndarray) -> np.ndarray:
+        """The parameters along the way from row `a` to row `b` (`w`: 0 the first, 1 the second)."""
+        pa, pb = (np.clip(self.of([i])[0], 1e-4, 1 - 1e-4) for i in (a, b))
+        la, lb = np.log(pa / (1 - pa)), np.log(pb / (1 - pb))
+        z = (1.0 - w[:, None]) * la + w[:, None] * lb
+        return (1.0 / (1.0 + np.exp(-z))).astype(np.float32)
+
+    def pictures(self, params: np.ndarray, size: int = 224, batch: int = 256) -> np.ndarray:
+        return Learned.pictures(self, params, size, batch)
+
+
+def found_together(drawn, critics: list, ts: list, qs, rng: np.random.Generator, steps: int = 240, tell: float = 2.0, table: int = 512,
+                   frozen: tuple | None = None, most: int = 96, said=None) -> np.ndarray:  # fmt: skip
+    """The look's parameters (n, P) of `n` smells found **together and with no mapping** (the user, 2026-12-20:
+    "shouldn't we just optimize against the judge gradient directly for each compound individually? ... not
+    relying on the weak mapping capabilities"): every smell's fifteen numbers are free, and go by gradient through
+    the critics so that each picture picks its own words among the others' (`ts`: a critic's prompt vectors (n, d)
+    each, centred, unit; the mapping's own contrast) and, with `tell`, so that looks lie as far apart as their
+    smells do, colourless and whole (`qs`: the smells' points (n, d), centred, unit; `fit`'s term). Together,
+    because a smell found alone is a third its dice in its knobs (Stage 619: two findings of one smell agree at
+    0.30): the second term is what keeps alike smells alike and puts different ones apart.
+
+    They start as `found`'s do (each at the one of a table of random settings whose colourless picture says its
+    words best). `frozen` (their parameters (m, P), their prompt vectors a critic, their points): rows that are
+    already in the table. They are drawn at every step and take part in both terms, and are not changed: **a
+    compound added later is found against the table as it stands, and no row of it moves.** Up to `most`
+    pictures a step: every row being found and as many of the frozen ones as fit, dealt anew each step."""
+    import torch
+
+    assert hasattr(drawn, "at") and not getattr(drawn, "fixed", None), "a look of a procedure's, every knob free"
+    P, code, n = drawn.P, drawn.code, len(qs)
+    assert n <= most, "so many rows are found a part at a time, the rest frozen"
+    where = _where(drawn, critics)
+    qs = torch.as_tensor(np.asarray(qs, dtype=np.float32))
+    ts = [torch.as_tensor(np.asarray(t, dtype=np.float32)) for t in ts]
+    start = rng.uniform(0.05, 0.95, (table, code)).astype(np.float32)
+    with torch.no_grad():
+        score = 0.0
+        for c, t in zip(critics, ts):
+            z = []
+            for at in range(0, table, 64):
+                m = drawn.mask(torch.tensor(start[at : at + 64]).to(where), c.size).expand(-1, 3, -1, -1)
+                z.append((0.5 * (c(m) + c(1.0 - m))).cpu())
+            z = torch.cat(z)
+            z = torch.nn.functional.normalize(z - z.mean(dim=0, keepdim=True), dim=1)
+            score = score + z @ t.T
+    first = np.column_stack([np.tile([0.75, 0.5, 0.5, 0.35, 0.5, 0.5], (n, 1)) + rng.normal(0, 0.05, (n, 6)), start[score.argmax(dim=0).numpy()]])
+    first = np.clip(first, 0.03, 0.97).astype(np.float32)
+    raw = torch.tensor(np.log(first / (1.0 - first))).requires_grad_(True)
+    held = None
+    if frozen is not None and len(frozen[0]):
+        held = (torch.tensor(np.asarray(frozen[0], dtype=np.float32)), [torch.as_tensor(np.asarray(t, dtype=np.float32)) for t in frozen[1]],
+                torch.as_tensor(np.asarray(frozen[2], dtype=np.float32)))  # fmt: skip
+    wide = _range(drawn, critics[0], torch.cat([qs, held[2]]) if held else qs, rng) if tell else None
+    if said and tell:
+        said(f"the tell term's scales: two random looks {wide[0]:.3f} apart colourless and {wide[2]:.3f} whole, two smells {wide[1]:.3f} apart")
+    opt = torch.optim.Adam([raw], lr=0.05)
+    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, max(steps, 1), eta_min=0.005)
+    for step in range(steps):
+        params = torch.sigmoid(raw)
+        every, points, wants = params, qs, ts
+        if held:
+            some = torch.tensor(rng.choice(len(held[0]), min(len(held[0]), most - n), replace=False))
+            every = torch.cat([params, held[0][some]])
+            points = torch.cat([qs, held[2][some]])
+            wants = [torch.cat([t, h[some]]) for t, h in zip(ts, held[1])]
+        img = drawn(every.to(where))
+        loss = len(critics) * getattr(drawn, "floor", 0.0) * torch.relu(0.25 - (params[:, 0] - params[:, 3]).abs()).mean()
+        off = ~torch.eye(len(every), dtype=torch.bool)
+        mine = torch.zeros(len(every), len(every), dtype=torch.bool)
+        mine[:n] = True  # the pairs a row being found is of: two frozen rows' distance is nobody's to change
+        mine = (mine | mine.T) & off
+        apart = None if not tell else (1.0 - points @ points.T) / wide[1]
+        for k, (c, t) in enumerate(zip(critics, wants)):
+            z = c(torch.cat([views(img, rng, c.size), views(img, rng, c.size)]))
+            loss = loss + _contrast(z, torch.cat([t, t]).to(z.device)).cpu()
+            if tell and k == 0:
+                za = z[: len(every)]
+                loss = loss + len(critics) * tell * ((((1.0 - za @ za.T).cpu() / wide[2] - apart)[mine]) ** 2).mean()
+                grey = drawn.mask(every[:, 6:].to(where)).expand(-1, 3, -1, -1)
+                zm = c(views(grey, rng, c.size))
+                loss = loss + len(critics) * tell * ((((1.0 - zm @ zm.T).cpu() / wide[0] - apart)[mine]) ** 2).mean()
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+        sched.step()
+        if said and (step % 40 == 39 or step == steps - 1):
+            said(f"found together, {n} rows{f' against {len(held[0])} frozen' if held else ''}: step {step + 1} of {steps}: loss {float(loss.detach()) / len(critics):.3f}")
+    out = torch.sigmoid(raw).detach().numpy()
+    over = out[:, 0] < out[:, 3]  # the darker colour as the foreground: the same picture with its sides changed over
+    out[over] = np.column_stack([out[over, 3:6], out[over, 0:3], out[over, 6 : P - 1], 1.0 - out[over, P - 1 :]])
+    return out.astype(np.float32)
+
+
+def found_keep(model: Found, name: str) -> str:
+    """A found table in the cache (numbers and names alone)."""
+    path = cache.made("learned", f"table_{name}.npz")
+    np.savez(path, ids=np.array(model.ids), rows=model.rows, config=np.array(json.dumps(model.config)))
+    return str(path)
+
+
+def found_table(name: str) -> Found | None:
+    path = cache.made("learned", f"table_{name}.npz")
+    if not path.exists():
+        return None
+    z = np.load(path, allow_pickle=False)
+    return Found(z["ids"].tolist(), z["rows"], config=json.loads(str(z["config"])))
+
+
 def fit(q: np.ndarray, irritant: np.ndarray, texts: list[np.ndarray], critics: list, code: int = CODE, two: bool = False,
         steps: int = STEPS, batch: int = BATCH, seed: int = 0, shuffle: bool = False, said=None, kinds: list | None = None,
         linear: bool = False, warm: int = 0, names: list[str] | None = None, store=None, part=None, until: float | None = None,

@@ -304,3 +304,25 @@ def test_a_lab_smell_as_if_it_had_no_row_is_made_of_other_rows_than_its_own():
     assert not got["is_relative"][got["ids"].index("hydrogen sulfide")]  # nothing like it among fragrance rows: no relative
     again = tell.as_relatives(model, s)
     assert np.array_equal(again["given"]["params"], got["given"]["params"])
+
+
+def test_looks_found_together_lie_as_their_smells_and_a_row_added_later_moves_no_other():
+    """A table with no mapping: found together, looks track their smells; a row found against the table as it
+    stands leaves it as it stands, and its mixture with another is their parameters blended."""
+    rng = np.random.default_rng(0)
+    q = (rng.normal(size=(20, 3)) @ rng.normal(size=(3, 64)) + 0.2 * rng.normal(size=(20, 64))).astype(np.float32)
+    qs = q - q.mean(axis=0)
+    qs /= np.linalg.norm(qs, axis=1, keepdims=True)
+    t = np.ones((20, 192), dtype=np.float32) / np.sqrt(192)  # every smell the same prompt: the contrast has nothing to go by
+    drawn = learned.look(kind="bands")
+    got = learned.found_together(drawn, [Critic()], [t[:18]], qs[:18], np.random.default_rng(1), steps=120, tell=4.0, table=64)
+    assert got.shape == (18, 15) and (got[:, 0] >= got[:, 3]).all()  # the lighter colour the foreground's
+    table = learned.Found([f"s{k}" for k in range(18)], got)
+    pics = Pooled().images(procedural.glyph(tell.looks_from(table, got)["knobs"], tell.looks_from(table, got)["colours"], size=64))
+    assert tell.tracks(1.0 - qs[:18] @ qs[:18].T, tell.far_of(pics)) > 0.3
+    before = table.rows.copy()
+    new = learned.found_together(drawn, [Critic()], [t[18:]], qs[18:], np.random.default_rng(2), steps=20, tell=4.0, table=64, frozen=(table.rows, [t[:18]], qs[:18]))
+    assert new.shape == (2, 15) and np.array_equal(table.rows, before)
+    way = table.blended("s0", "s1", np.array([0.0, 0.5, 1.0]))
+    assert np.allclose(way[0], got[0], atol=1e-3) and np.allclose(way[2], got[1], atol=1e-3)
+    assert (way[1] >= np.minimum(got[0], got[1]) - 1e-6).all() and (way[1] <= np.maximum(got[0], got[1]) + 1e-6).all()
