@@ -139,8 +139,9 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 	}
 	cpp << "};\n\n// the solution model (GAME_SPEC §10): data/solutions.json\nconstexpr IonDef IONS[] = {\n";
 	for (const chem::IonDef &ion : solution.ions) {
-		char diffusion[80];
-		std::snprintf(diffusion, sizeof diffusion, "%.17g, %.17g, %.17g", ion.diffusion, ion.walden, ion.born_radius);
+		char diffusion[400];
+		std::snprintf(diffusion, sizeof diffusion, "%.17g, %.17g, %.17g, Surfactant{ %.17g, %.17g, %.17g, %.17g, %.17g, %.17g }", ion.diffusion, ion.walden, ion.born_radius,
+				ion.soap.cmc, ion.soap.salting, ion.soap.cmc_curve, ion.soap.excess, ion.soap.adsorbs, ion.soap.charged); // (Stage 605: its soap's)
 		cpp << "\t{ " << quoted(std::string(ion.name)) << ", " << ion.charge << ", " << diffusion << " },\n";
 	}
 	if (ions.empty()) {

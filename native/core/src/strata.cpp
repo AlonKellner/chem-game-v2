@@ -199,7 +199,48 @@ struct TwoLiquids {
 	double light_m3 = 0.0, dense_m3 = 0.0, kg = 0.0;
 	emulsion::Pair pair;
 };
-bool as_two(const SpeciesTable &table, const CellState &whole, double kelvin, double field, TwoLiquids &out) {
+// (Stage 605, GAME_SPEC §6 "Drops", Soap) what the water of two liquids holds that a soap's film reads: the soap (an
+// ion the solution model calls a surfactant: the first, where there were more), its counter-ions, the water's strength
+emulsion::Film film_of(const SpeciesTable &table, const CellState &water, double m3, double kelvin) {
+	emulsion::Film film;
+	film.kelvin = kelvin;
+	film.dielectric = solvent_dielectric(table, kelvin);
+	if (!(m3 > 0.0)) {
+		return film;
+	}
+	const std::vector<IonDef> &ions = table.solution().ions;
+	std::vector<double> mol(ions.size(), 0.0);
+	for (size_t s = water.amount.first(); s < water.amount.size(); s = water.amount.after(s)) {
+		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+		if (water.amount[s] <= 0 || def.phase != Phase::Aqueous) {
+			continue;
+		}
+		for (const IonCount &ion : def.ions) {
+			if (ion.count <= 0 || ion.ion < 0) {
+				break;
+			}
+			mol[static_cast<size_t>(ion.ion)] += static_cast<double>(ion.count) * static_cast<double>(water.amount[s]) * 1e-12;
+		}
+	}
+	int soap = -1;
+	for (size_t j = 0; j < ions.size(); ++j) {
+		film.strength_mol_m3 += 0.5 * mol[j] * static_cast<double>(ions[j].charge * ions[j].charge) / m3;
+		soap = soap < 0 && ions[j].soap.cmc > 0.0 && mol[j] > 0.0 ? static_cast<int>(j) : soap;
+	}
+	if (soap >= 0) {
+		const IonDef &it = ions[static_cast<size_t>(soap)];
+		film.soap = it.soap;
+		film.soap_mol_m3 = mol[static_cast<size_t>(soap)] / m3;
+		for (size_t j = 0; j < ions.size(); ++j) {
+			if (ions[j].charge * it.charge < 0) {
+				film.counter_mol_m3 += mol[j] * static_cast<double>(std::abs(ions[j].charge)) / m3;
+			}
+		}
+	}
+	return film;
+}
+
+bool as_two(const SpeciesTable &table, const CellState &whole, double kelvin, double field, TwoLiquids &out, bool soap = true) {
 	if (liquid_kinds(table, whole) < 2) {
 		return false;
 	}
@@ -209,6 +250,7 @@ bool as_two(const SpeciesTable &table, const CellState &whole, double kelvin, do
 	}
 	std::array<CellState, 2> part;
 	std::array<double, 2> solvent{}, rho{}, m3{};
+	size_t water = 2; // (Stage 605) the part that holds what is dissolved; none (2) where neither liquid dissolves anything
 	for (size_t j = 0; j < 2; ++j) {
 		part[j].amount.assign(whole.amount.size(), 0);
 	}
@@ -224,6 +266,7 @@ bool as_two(const SpeciesTable &table, const CellState &whole, double kelvin, do
 	}
 	if (solvent[0] + solvent[1] > 0.0) {
 		const size_t most = solvent[0] >= solvent[1] ? 0 : 1;
+		water = most;
 		const double share = solvent[most] / (solvent[0] + solvent[1]);
 		for (size_t s = whole.amount.first(); s < whole.amount.size(); s = whole.amount.after(s)) {
 			if (whole.amount[s] > 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Aqueous) {
@@ -245,6 +288,12 @@ bool as_two(const SpeciesTable &table, const CellState &whole, double kelvin, do
 	out.pair.light_pa_s = cell_liquid_viscosity(table, part[light], kelvin);
 	out.pair.dense_pa_s = cell_liquid_viscosity(table, part[dense], kelvin);
 	out.pair.tension = tension_between(table, part[light], part[dense], kelvin);
+	if (water < 2 && soap) { // (Stage 605) a soap in the water lowers it, to a tenth of a millinewton a metre at least (none: the knob M11)
+		out.pair.film = film_of(table, part[water], m3[water], kelvin);
+		if (out.pair.film.any()) {
+			out.pair.tension = std::max(out.pair.tension - emulsion::lowered(out.pair.film), emulsion::LEAST_TENSION);
+		}
+	}
 	out.pair.field = field;
 	out.light_m3 = m3[light];
 	out.dense_m3 = m3[dense];
@@ -2346,11 +2395,12 @@ void Simulation::stratify(const Column &col) {
 		}
 	};
 	// the layer that holds the most of two liquids (a clear one over or under it may hold a trace past the other's saturation)
+	const bool soapy = !world_.ideal(Ideal::Soap, col.top); // (Stage 605: the knob M11)
 	const auto cloudy = [&](TwoLiquids &two) {
 		size_t at = n;
 		for (size_t i = first; i < n; ++i) {
 			TwoLiquids here;
-			if (as_two(table, state(i), volume_kelvin(i), world_.meta(col.top).field, here) && (at == n || std::min(here.light_m3, here.dense_m3) > std::min(two.light_m3, two.dense_m3))) {
+			if (as_two(table, state(i), volume_kelvin(i), world_.meta(col.top).field, here, soapy) && (at == n || std::min(here.light_m3, here.dense_m3) > std::min(two.light_m3, two.dense_m3))) {
 				two = std::move(here);
 				at = i;
 			}
@@ -2375,7 +2425,7 @@ void Simulation::stratify(const Column &col) {
 		}
 		const CellMeta &top = world_.meta(col.top);
 		TwoLiquids two;
-		if (as_two(table, all, volume_kelvin(0), top.field, two)) {
+		if (as_two(table, all, volume_kelvin(0), top.field, two, soapy)) {
 			const bool rising = top.drop > 0.0 ? !top.drops_sink : two.light_m3 <= two.dense_m3;
 			const double watts_kg = top.stirring / two.kg;
 			if (emulsion::broken_m(two.pair, watts_kg, rising) < emulsion::capillary_m(two.pair)) {
@@ -2415,7 +2465,7 @@ void Simulation::stratify(const Column &col) {
 					if (at + 1 < n && liquid(at + 1)) {
 						send(at + 1, at, part_of_it(at + 1, state(at + 1), taken / clear));
 					}
-					if (as_two(table, state(at), volume_kelvin(at), top.field, in)) {
+					if (as_two(table, state(at), volume_kelvin(at), top.field, in, soapy)) {
 						two.light_m3 = in.light_m3;
 						two.dense_m3 = in.dense_m3;
 					}
@@ -4553,9 +4603,9 @@ void Simulation::cross_tubes() {
 	process_ = was;
 }
 
-bool drops_in(const SpeciesTable &table, const CellState &cell, double kelvin, double field, DropsIn &out) {
+bool drops_in(const SpeciesTable &table, const CellState &cell, double kelvin, double field, DropsIn &out, bool soap) {
 	TwoLiquids two;
-	if (!as_two(table, cell, kelvin, field, two)) {
+	if (!as_two(table, cell, kelvin, field, two, soap)) {
 		return false;
 	}
 	out = DropsIn{ two.pair, two.light_m3, two.dense_m3, std::move(two.light), std::move(two.dense) };

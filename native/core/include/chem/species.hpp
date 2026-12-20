@@ -68,6 +68,17 @@ struct BasisCount {
 	int32_t count = 0;
 };
 
+// (Stage 605, GAME_SPEC §6 "Drops", Soap) An ion that gathers where water meets an oil, a surfactant
+// (data/solutions.json's `surfactants`); none where `cmc` is nought
+struct Surfactant {
+	double cmc = 0.0; // its critical micelle concentration in water alone at 25 C, mol/m^3: past it the rest gather in micelles
+	double salting = 0.0; // Corrin and Harkins': log CMC falls by this for every decade its counter-ions rise
+	double cmc_curve = 0.0; // its CMC's rise a kelvin squared either side of 25 C, a share of it
+	double excess = 0.0; // what a square metre of the boundary holds of it at its most, mol/m^2
+	double adsorbs = 0.0; // Szyszkowski's constant on the ions' mean concentration, m^3/mol
+	double charged = 0.0; // the share of it at the boundary that keeps its charge (from a drop's zeta potential)
+};
+
 struct IonDef {
 	std::string_view name; // "SO4-2"; a neutral particle: its species' id
 	int32_t charge = 0;
@@ -78,6 +89,7 @@ struct IonDef {
 	// (Stage 130) its Born radius, m: what its charge's field holds in a solvent of another dielectric constant than
 	// water's (its radius in water, data/solutions.json's `born`); 0: the table's default
 	double born_radius = 0.0;
+	Surfactant soap{}; // (Stage 605)
 };
 
 // The solvent's dielectric constant at one temperature (Stage 65, GAME_SPEC §10: what sets the ions' atmosphere in

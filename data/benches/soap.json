@@ -1,0 +1,17 @@
+{
+	"format": "chem-bench/2",
+	"note": "Soap in an emulsion (GAME_SPEC §6 Drops, Soap; Stage 605, T-SEP-13): three 15 mL centrifuge tubes (A, B, C) of 8 mL of water with 30 mg of sodium dodecyl sulfate dissolved in it (13 mM, over its critical micelle concentration) under 4 mL of cyclohexane; a fourth (D) of the same with no soap; a test tube of 3 M salt water for one of them; a bench centrifuge, and a tube of water to balance it.",
+	"readings": "instruments",
+	"seed": 605,
+	"grid": [56, 30],
+	"room": {"celsius": 20, "air_mol": 1000},
+	"items": [
+		{"id": "centrifuge", "kind": "centrifuge", "at": [4, 20]},
+		{"id": "tube_a", "kind": "vessel", "glassware": "centrifuge_tube", "volume_ml": 15, "wall": "glass", "wall_g": 15, "at": [36, 22], "label": "tube A: soapy water and oil", "contents": {"water": {"g": 8}, "sodium_ion": {"mol": 0.000104}, "dodecyl_sulfate_ion": {"mol": 0.000104}, "cyclohexane": {"g": 3}}},
+		{"id": "tube_b", "kind": "vessel", "glassware": "centrifuge_tube", "volume_ml": 15, "wall": "glass", "wall_g": 15, "at": [38, 22], "label": "tube B: soapy water and oil", "contents": {"water": {"g": 8}, "sodium_ion": {"mol": 0.000104}, "dodecyl_sulfate_ion": {"mol": 0.000104}, "cyclohexane": {"g": 3}}},
+		{"id": "tube_c", "kind": "vessel", "glassware": "centrifuge_tube", "volume_ml": 15, "wall": "glass", "wall_g": 15, "at": [40, 22], "label": "tube C: soapy water and oil", "contents": {"water": {"g": 8}, "sodium_ion": {"mol": 0.000104}, "dodecyl_sulfate_ion": {"mol": 0.000104}, "cyclohexane": {"g": 3}}},
+		{"id": "tube_d", "kind": "vessel", "glassware": "centrifuge_tube", "volume_ml": 15, "wall": "glass", "wall_g": 15, "at": [42, 22], "label": "tube D: water and oil, no soap", "contents": {"water": {"g": 8}, "cyclohexane": {"g": 3}}},
+		{"id": "brine", "kind": "vessel", "glassware": "test_tube", "volume_ml": 10, "wall": "glass", "wall_g": 10, "at": [44, 22], "label": "salt water, 3 M", "contents": {"water": {"g": 1.8}, "sodium_chloride_aq": {"mol": 0.006}}},
+		{"id": "balance", "kind": "vessel", "glassware": "centrifuge_tube", "volume_ml": 15, "wall": "glass", "wall_g": 15, "at": [48, 22], "label": "balance: water", "contents": {"water": {"g": 11.3}}}
+	]
+}

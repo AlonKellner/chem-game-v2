@@ -961,6 +961,6 @@ struct DropsIn {
 	double light_m3 = 0.0, dense_m3 = 0.0;
 	CellState light, dense;
 };
-bool drops_in(const SpeciesTable &table, const CellState &cell, double kelvin, double field, DropsIn &out);
+bool drops_in(const SpeciesTable &table, const CellState &cell, double kelvin, double field, DropsIn &out, bool soap = true); // (Stage 605: soap false, the knob M11)
 
 } // namespace chem

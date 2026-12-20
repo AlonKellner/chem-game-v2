@@ -1,0 +1,585 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §6 Drops, Soap; Stage 605, T-SEP-13; docs/CURRICULUM.md) on data/benches/soap.json: four capped tubes of water and cyclohexane, three with a little sodium dodecyl sulfate, shaken alike; one soapy tube salted, one spun at 3000 rpm, one left standing; the fourth, with no soap, beside them. Their boundaries in the notebook.",
+	"title": "Experiment: soap in an emulsion",
+	"bench": "../benches/soap.json",
+	"steps": [
+		{
+			"part": "Predict",
+			"title": "Your guess",
+			"text": "Between water and cyclohexane the tension is 50 mN/m; a little soap in the water brings it down to about 11. Shaking breaks an oil into drops whose size goes as the tension to the power 0.6. Shaken alike, how many times smaller are the soapy tube's drops? Type your guess, then click \"predict\".",
+			"why": "A drop is torn apart where the shaking's eddies pull on it harder than its tension holds it together. The weaker the tension, the smaller the drop that still gives way.",
+			"checks": [
+				{
+					"text": "a prediction made",
+					"when": {
+						"predicted": 1
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "predict:0"
+				},
+				{
+					"type": "2"
+				},
+				{
+					"click": "predict:make"
+				}
+			]
+		},
+		{
+			"part": "Four tubes",
+			"title": "Salt tube B",
+			"text": "Drag the test tube of salt water onto tube B, set the slider to all of it, and pour.",
+			"why": "Tubes A, B and C each hold 8 mL of water with 30 mg of soap (sodium dodecyl sulfate) dissolved in it, under 4 mL of cyclohexane. Tube D holds the same with no soap. Tube B now also holds 2 mL of 3 M salt water: some 0.6 M of salt in all.",
+			"checks": [
+				{
+					"text": "the salt water is in tube B",
+					"when": {
+						"item": "tube_b",
+						"species": "sodium_chloride_aq",
+						"above_g": 0.3
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:brine",
+						"item:tube_b"
+					]
+				},
+				{
+					"click": "panel:slider@1"
+				},
+				{
+					"click": "panel:pour"
+				}
+			]
+		},
+		{
+			"title": "Cap the four tubes",
+			"text": "Right-click each tube, A to D, and click its screw cap.",
+			"why": "Capped, they can be shaken, and spun.",
+			"checks": [
+				{
+					"text": "tube A capped",
+					"when": {
+						"item": "tube_a",
+						"capped": true
+					}
+				},
+				{
+					"text": "tube B capped",
+					"when": {
+						"item": "tube_b",
+						"capped": true
+					}
+				},
+				{
+					"text": "tube C capped",
+					"when": {
+						"item": "tube_c",
+						"capped": true
+					}
+				},
+				{
+					"text": "tube D capped",
+					"when": {
+						"item": "tube_d",
+						"capped": true
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:tube_a"
+				},
+				{
+					"click": "screw:tube_a"
+				},
+				{
+					"click": "item:tube_b"
+				},
+				{
+					"click": "screw:tube_b"
+				},
+				{
+					"click": "item:tube_c"
+				},
+				{
+					"click": "screw:tube_c"
+				},
+				{
+					"click": "item:tube_d"
+				},
+				{
+					"click": "screw:tube_d"
+				}
+			]
+		},
+		{
+			"title": "Follow the four boundaries, and the rotor",
+			"text": "Right-click tube A, click \"+ boundary\", open the notebook and log it every second; the same for tubes B, C and D; then right-click the centrifuge and do the same with \"+ rpm\".",
+			"why": "The notebook follows the mark each tube's water stands clear up to, and how fast the rotor turns.",
+			"checks": [
+				{
+					"text": "tube A's boundary logged",
+					"when": {
+						"item": "tube_a",
+						"logging": "boundary_ml"
+					}
+				},
+				{
+					"text": "tube B's boundary logged",
+					"when": {
+						"item": "tube_b",
+						"logging": "boundary_ml"
+					}
+				},
+				{
+					"text": "tube C's boundary logged",
+					"when": {
+						"item": "tube_c",
+						"logging": "boundary_ml"
+					}
+				},
+				{
+					"text": "tube D's boundary logged",
+					"when": {
+						"item": "tube_d",
+						"logging": "boundary_ml"
+					}
+				},
+				{
+					"text": "the rotor's speed",
+					"when": {
+						"item": "centrifuge",
+						"logging": "rpm"
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:tube_a"
+				},
+				{
+					"click": "record:tube_a:boundary_ml"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "notebook:log:1"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "item:tube_b"
+				},
+				{
+					"click": "record:tube_b:boundary_ml"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "notebook:log:1"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "item:tube_c"
+				},
+				{
+					"click": "record:tube_c:boundary_ml"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "notebook:log:1"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "item:tube_d"
+				},
+				{
+					"click": "record:tube_d:boundary_ml"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "notebook:log:1"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "item:centrifuge"
+				},
+				{
+					"click": "record:centrifuge:rpm"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "notebook:log:1"
+				},
+				{
+					"click": "notebook"
+				}
+			]
+		},
+		{
+			"title": "Shake tube A",
+			"text": "Right-click tube A and press S six times.",
+			"checks": [
+				{
+					"text": "tube A shaken",
+					"when": {
+						"item": "tube_a",
+						"shaken": true
+					}
+				},
+				{
+					"text": "cloudy, with drops under 1.5 mm",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "tube_a",
+							"what": "drops_mm"
+						},
+						"compare": "below",
+						"value": 1.5
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:tube_a"
+				},
+				{
+					"type": "ssssss"
+				}
+			],
+			"why": "Look at the cloud: the soapy drops are finer than tube D's will be, so it is whiter.",
+			"part": "Shaken"
+		},
+		{
+			"title": "Shake tube B",
+			"text": "Right-click tube B and press S six times.",
+			"checks": [
+				{
+					"text": "tube B shaken",
+					"when": {
+						"item": "tube_b",
+						"shaken": true
+					}
+				},
+				{
+					"text": "cloudy, with drops under 1.5 mm",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "tube_b",
+							"what": "drops_mm"
+						},
+						"compare": "below",
+						"value": 1.5
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:tube_b"
+				},
+				{
+					"type": "ssssss"
+				}
+			]
+		},
+		{
+			"title": "Shake tube C",
+			"text": "Right-click tube C and press S six times.",
+			"checks": [
+				{
+					"text": "tube C shaken",
+					"when": {
+						"item": "tube_c",
+						"shaken": true
+					}
+				},
+				{
+					"text": "cloudy, with drops under 1.5 mm",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "tube_c",
+							"what": "drops_mm"
+						},
+						"compare": "below",
+						"value": 1.5
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:tube_c"
+				},
+				{
+					"type": "ssssss"
+				}
+			]
+		},
+		{
+			"title": "Shake tube D",
+			"text": "Right-click tube D and press S six times.",
+			"checks": [
+				{
+					"text": "tube D shaken",
+					"when": {
+						"item": "tube_d",
+						"shaken": true
+					}
+				},
+				{
+					"text": "cloudy, with drops under 1.5 mm",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "tube_d",
+							"what": "drops_mm"
+						},
+						"compare": "below",
+						"value": 1.5
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:tube_d"
+				},
+				{
+					"type": "ssssss"
+				}
+			],
+			"why": "Shaken alike, the only difference between D and A is the soap."
+		},
+		{
+			"part": "Spun",
+			"title": "Tube C and the balance in the centrifuge",
+			"text": "Pick up tube C and click the centrifuge; then the tube of water, and click the centrifuge again. Leave tubes A, B and D standing.",
+			"why": "The water weighs what tube C does, and goes in opposite it: out of balance, the centrifuge shakes and stops itself.",
+			"checks": [
+				{
+					"text": "tube C in the centrifuge",
+					"when": {
+						"item": "tube_c",
+						"place": "held"
+					}
+				},
+				{
+					"text": "and the balance",
+					"when": {
+						"item": "balance",
+						"place": "held"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:tube_c",
+						"item:centrifuge"
+					]
+				},
+				{
+					"drag": [
+						"item:balance",
+						"item:centrifuge"
+					]
+				}
+			]
+		},
+		{
+			"title": "Three minutes at 3000 rpm",
+			"text": "Click the centrifuge, shut its lid, set 3000 rpm and three minutes, and start it.",
+			"why": "At 3000 rpm the tube is at some 1500 times gravity, and its cream of drops is pressed together 1500 times harder.",
+			"checks": [
+				{
+					"text": "it is spinning",
+					"when": {
+						"item": "centrifuge",
+						"spinning": true
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:centrifuge"
+				},
+				{
+					"click": "lid:centrifuge"
+				},
+				{
+					"click": "rpm:centrifuge:-"
+				},
+				{
+					"click": "rpm:centrifuge:-"
+				},
+				{
+					"click": "timer:centrifuge:+"
+				},
+				{
+					"click": "timer:centrifuge:+"
+				},
+				{
+					"click": "timer:centrifuge:+"
+				},
+				{
+					"click": "spin:centrifuge"
+				}
+			]
+		},
+		{
+			"title": "Watch them",
+			"text": "Watch the three tubes standing, and the notebook's line for tube C, until the rotor has stopped.",
+			"why": "Tube D, with no soap, clears within a minute of its shake. Tube A's drops rise as fast, but under the oil they stay a white cream: the soap holds a film of water between every two of them, and keeps them apart.",
+			"checks": [
+				{
+					"text": "tube D clear",
+					"wait": true,
+					"when": {
+						"item": "tube_d",
+						"cloudy": false
+					}
+				},
+				{
+					"text": "tube B clear",
+					"wait": true,
+					"when": {
+						"item": "tube_b",
+						"cloudy": false
+					}
+				},
+				{
+					"text": "tube C's water clear, under a thin cream",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "tube_c",
+							"what": "boundary_ml"
+						},
+						"compare": "above",
+						"value": 7.9
+					}
+				},
+				{
+					"text": "the rotor at rest",
+					"wait": true,
+					"when": {
+						"item": "centrifuge",
+						"spinning": false
+					}
+				}
+			]
+		},
+		{
+			"title": "Out of the centrifuge",
+			"text": "Open its lid, and take both tubes out.",
+			"checks": [
+				{
+					"text": "tube C on the bench",
+					"when": {
+						"item": "tube_c",
+						"place": "bench"
+					}
+				},
+				{
+					"text": "and the balance",
+					"when": {
+						"item": "balance",
+						"place": "bench"
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "lid:centrifuge"
+				},
+				{
+					"click": "unload:centrifuge"
+				},
+				{
+					"click": "unload:centrifuge"
+				}
+			]
+		}
+	],
+	"report": [
+		{
+			"label": "how many times smaller the soapy drops are",
+			"unit": "",
+			"truth": "2.5",
+			"tolerance": 1,
+			"predict": true,
+			"why": "Hinze's law: a drop's size goes as the tension to the power 0.6, and (50 / 11)^0.6 is 2.5. The soap's drops are some 0.37 mm across where tube D's are 0.86 mm."
+		},
+		{
+			"label": "the mark tube A's boundary stands at, as its rotor stops",
+			"unit": "mL",
+			"truth": "at(tube_a.boundary_ml, time, x_below(time, centrifuge.rpm, 1, x_above(time, centrifuge.rpm, 1, 0, 1e9), 1e9))",
+			"answer": "at(tube_a.boundary_ml, time, x_below(time, centrifuge.rpm, 1, x_above(time, centrifuge.rpm, 1, 0, 1e9), 1e9))",
+			"tolerance": 0.5,
+			"why": "Read off the notebook's line for tube A. Its drops rose to the oil in seconds, and then stood there as a cream: some 2.4 mL of the water is still between them, and it stays there."
+		},
+		{
+			"label": "and tube D's, with no soap, at the same moment",
+			"unit": "mL",
+			"truth": "at(tube_d.boundary_ml, time, x_below(time, centrifuge.rpm, 1, x_above(time, centrifuge.rpm, 1, 0, 1e9), 1e9))",
+			"answer": "at(tube_d.boundary_ml, time, x_below(time, centrifuge.rpm, 1, x_above(time, centrifuge.rpm, 1, 0, 1e9), 1e9))",
+			"tolerance": 0.5,
+			"why": "All its 8 mL of water clear: with no soap the film of water between two drops drains in seconds, and they merge."
+		},
+		{
+			"label": "and tube B's, salted",
+			"unit": "mL",
+			"truth": "at(tube_b.boundary_ml, time, x_below(time, centrifuge.rpm, 1, x_above(time, centrifuge.rpm, 1, 0, 1e9), 1e9))",
+			"answer": "at(tube_b.boundary_ml, time, x_below(time, centrifuge.rpm, 1, x_above(time, centrifuge.rpm, 1, 0, 1e9), 1e9))",
+			"tolerance": 0.5,
+			"why": "Its 10 mL of water all clear. The soap's charged heads keep two drops apart only as far as their charge reaches into the water; the salt's ions crowd round it and screen it within a nanometre or two, and the drops merge as if there were no soap."
+		},
+		{
+			"label": "the tube still cloudy at the end",
+			"single": true,
+			"choices": [
+				{
+					"label": "tube A, soapy, standing",
+					"truth": "1"
+				},
+				{
+					"label": "tube B, soapy and salted",
+					"truth": "0"
+				},
+				{
+					"label": "tube C, soapy and spun",
+					"truth": "0"
+				},
+				{
+					"label": "tube D, no soap",
+					"truth": "0"
+				}
+			],
+			"why": "A soap keeps an emulsion: the cream stands at the bench. A salt or a centrifuge breaks it: salt by screening the film's charge, the centrifuge by pressing the drops together harder than the film can hold them apart."
+		}
+	]
+}
