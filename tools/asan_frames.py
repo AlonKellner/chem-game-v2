@@ -9,7 +9,7 @@ sanitizers), with clang's -fstack-usage (each function's frame: file:line:functi
 
 - every generated function (defined in generated/, or in a *_built.inc the build writes) to GENERATED_MOST
   (ASAN_FRAMES_GENERATED, 32 KB);
-- every other function of those units to OTHER_MOST (ASAN_FRAMES_OTHER, 384 KB: a macOS worker thread has 512 KB).
+- every other function of those units to OTHER_MOST (ASAN_FRAMES_OTHER, 64 KB since Stage 640: a macOS worker thread has 512 KB, and a flame worker calls several).
 
     asan_frames.py run BUILD_DIR [--jobs N] [--keep DIR]   # the release tree's compile commands, made ASan's
     asan_frames.py --self-test
@@ -28,7 +28,7 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 
 GENERATED_MOST = int(os.environ.get("ASAN_FRAMES_GENERATED", str(32 * 1024)))
-OTHER_MOST = int(os.environ.get("ASAN_FRAMES_OTHER", str(384 * 1024)))
+OTHER_MOST = int(os.environ.get("ASAN_FRAMES_OTHER", str(64 * 1024)))
 # the units that hold generated functions: generated/*.cpp, and the sources that include a *_built.inc
 UNITS = re.compile(r"(/generated/builtin_\w+\.cpp|/game/src/(flame_field|glassware)\.cpp)$")
 GENERATED = re.compile(r"(^|/)generated/|_built\.inc$")
