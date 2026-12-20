@@ -89,3 +89,40 @@ def colour_lab(c):
         lo, hi = np.where(ok, mid, lo), np.where(ok, hi, mid)
     chroma = np.where(share < 1e-4, 0.0, lo * share)
     return np.column_stack([lightness, unit * chroma[:, None]])
+
+
+def oklab_of_srgb(rgb):
+    """sRGB (n, 3) in 0 to 1 as OKLab."""
+    import numpy as np
+
+    rgb = np.atleast_2d(np.asarray(rgb, dtype=np.float64))
+    lin = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
+    l_ = np.cbrt(0.4122214708 * lin[:, 0] + 0.5363325363 * lin[:, 1] + 0.0514459929 * lin[:, 2])
+    m_ = np.cbrt(0.2119034982 * lin[:, 0] + 0.6806995451 * lin[:, 1] + 0.1073969566 * lin[:, 2])
+    s_ = np.cbrt(0.0883024619 * lin[:, 0] + 0.2817188376 * lin[:, 1] + 0.6299787005 * lin[:, 2])
+    return np.stack([
+        0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_,
+        1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_,
+        0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_,
+    ], axis=1)  # fmt: skip
+
+
+def colour_params(lab):
+    """`colour_lab` the other way: an OKLab colour (n, 3) as the three colour parameters that show it (a colour
+    lighter, darker or more vivid than the parameters reach is the nearest they do)."""
+    import numpy as np
+
+    lab = np.atleast_2d(np.asarray(lab, dtype=np.float64))
+    c0 = np.clip((lab[:, 0] - 0.30) / 0.65, 0.0, 1.0)
+    lightness = 0.30 + 0.65 * c0
+    chroma = np.linalg.norm(lab[:, 1:], axis=1)
+    unit = lab[:, 1:] / np.maximum(chroma, 1e-12)[:, None]
+    lo, hi = np.zeros(len(lab)), np.full(len(lab), 0.4)
+    for _ in range(9):
+        mid = 0.5 * (lo + hi)
+        lin = _linear(np.column_stack([lightness, unit * mid[:, None]]))
+        ok = (lin >= -0.0005).all(axis=1) & (lin <= 1.0005).all(axis=1)
+        lo, hi = np.where(ok, mid, lo), np.where(ok, hi, mid)
+    share = np.where(chroma < 1e-6, 0.0, np.clip(chroma / np.maximum(lo, 1e-6), 0.0, 1.0))
+    d = unit * (share / np.maximum(np.abs(unit).max(axis=1), 1e-12))[:, None]
+    return np.column_stack([c0, 0.5 + 0.5 * d[:, 0], 0.5 + 0.5 * d[:, 1]])

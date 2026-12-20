@@ -60,6 +60,36 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--record", help="write the report to this file (bench/smell/axes.json)")
     p = sub.add_parser("cost", help="each look's milliseconds a frame over a whole screen, on this machine's GPU")
     p.add_argument("--record", help="write the report to this file (bench/smell/cost.json)")
+    p = sub.add_parser("tables", help="each look's render table: parameter points and their pictures' vectors")
+    p.add_argument("--encoders", default="siglip2,clip_laion")
+    p.add_argument("--n", type=int, default=2048)
+    p.add_argument("--device", default="cpu", help="cpu, or mps: the GPU (held: make smell-tables)")
+    p.add_argument("--looks")
+    p.add_argument("--jobs", type=int, default=4)
+    p = sub.add_parser("rank", help="the mappings by the looks, cross-validated: the leaderboard")
+    p.add_argument("--looks")
+    p.add_argument("--mappings")
+    p.add_argument("--jobs", type=int, default=4)
+    p.add_argument("--record", help="write the leaderboard to this file (bench/smell/leaderboard.json)")
+    p.add_argument("--space", default="S3", help="S3 (the descriptions' vectors), S1 (OpenPOM's embedding), S2 (the descriptors)")
+    p.add_argument("--common", action="store_true", help="only the molecules all three spaces hold")
+    p.add_argument("--rendered", help="these combinations truly rendered (V2:M5,V3:M2), on --device; --record: their file")
+    p.add_argument("--device", default="cpu")
+    p = sub.add_parser("report", help="the leaderboard as a page")
+    p.add_argument("--record", default="bench/smell/leaderboard.json")
+    p.add_argument("--out", default="build/smell/leaderboard.html")
+    p = sub.add_parser("gallery", help="the blind gallery as a page")
+    p.add_argument("--out", default="build/smell/gallery.html")
+    p.add_argument("--selftest", action="store_true", help="open the page in a headless Chrome and walk it")
+    p = sub.add_parser("verdict", help="the gallery's saved choices, ranked")
+    p.add_argument("file")
+    p.add_argument("--record", help="write what was read to this file (bench/smell/verdict.json)")
+    p = sub.add_parser("judge", help="the independent judge: what it would cost, sent, taken")
+    p.add_argument("step", choices=["estimate", "sheet", "send", "take"])
+    p.add_argument("--only", type=int, help="send: the first so many trials of each kind (a small trial of the cost)")
+    p.add_argument("--yes", action="store_true", help="send: the cost was said to the user and they said go")
+    p.add_argument("--out", default="build/smell/judge")
+    p.add_argument("--record", help="take: write the judge's answers, read, to this file (bench/smell/judge.json)")
     sub.add_parser("psycho", help="intensity's growth with concentration, fitted from Keller's two dilutions")
 
     args = ap.parse_args(argv)
@@ -201,6 +231,119 @@ def main(argv: list[str] | None = None) -> int:
             with open(args.record, "w", encoding="utf-8") as f:
                 json.dump(report, f, indent="\t")
                 f.write("\n")
+        return 0
+    if args.cmd == "tables":
+        import torch
+
+        from smell import tables
+
+        torch.set_num_threads(max(1, args.jobs))
+        tables.run(args.encoders.split(","), args.n, args.device, args.looks.split(",") if args.looks else None)
+        if not args.looks:
+            from smell import space
+
+            space.run_texts(args.encoders.split(","), args.device)
+        return 0
+    if args.cmd == "rank":
+        import json
+
+        import torch
+
+        from smell import rank
+
+        torch.set_num_threads(max(1, args.jobs))
+        if args.rendered:
+            from smell.encoders import Encoder
+
+            enc = Encoder(rank.SCORED_BY, args.device)
+            out = {"format": "smell-rendered/1", "about": "each measure by the surrogate, then by frames truly rendered", "rows": {}}
+            for combo in args.rendered.split(","):
+                look_id, mapping = combo.split(":")
+                out["rows"][combo] = rank.rendered(look_id, mapping, enc)
+                print(combo, out["rows"][combo], flush=True)
+            if args.record:
+                with open(args.record, "w", encoding="utf-8") as f:
+                    json.dump(out, f, indent="\t")
+                    f.write("\n")
+            return 0
+        report = rank.run(args.looks.split(",") if args.looks else None, args.mappings.split(",") if args.mappings else None,
+                          kind=args.space, common=args.common)  # fmt: skip
+        print("the order, by the mean rank over", ", ".join(rank.RANKED))
+        for row in report["rows"]:
+            print(f"  {row['mean_rank']:>6.2f} +- {row.get('mean_rank_sd', 0):.2f}  {row['look']} {row['mapping']}")
+        if args.record:
+            for row in report["rows"]:
+                row.pop("params_rows", None)
+            with open(args.record, "w", encoding="utf-8") as f:
+                json.dump(report, f, indent="\t")
+                f.write("\n")
+        return 0
+    if args.cmd == "report":
+        from smell import report
+
+        print(report.write(args.record, args.out))
+        return 0
+    if args.cmd == "gallery":
+        from smell import gallery
+
+        print(gallery.write(args.out))
+        if args.selftest:
+            got = gallery.selftest(args.out)
+            print(got)
+            n = len(final_names := gallery.final.FINALISTS)
+            ok = got["parts"] == {1: 4, 2: 4, 3: 4, 4: 1, 5: 1} and got["letters"] == n and got["programs"] >= 5 and all(v > 1 for v in got["drawn"].values())
+            print("the gallery's walk: " + ("ok" if ok else "FAILED"))
+            return 0 if ok else 1
+        return 0
+    if args.cmd == "verdict":
+        import json
+
+        from smell import verdict
+
+        v = verdict.run(args.file)
+        print(verdict.table_of(v))
+        if args.record:
+            with open(args.record, "w", encoding="utf-8") as f:
+                json.dump(v, f, indent="\t")
+                f.write("\n")
+        return 0
+    if args.cmd == "judge":
+        import json
+        from pathlib import Path
+
+        from smell import judge
+
+        ts = judge.trials()
+        if args.step == "estimate":
+            print(json.dumps(judge.estimate(ts), indent=1))
+        elif args.step == "sheet":  # some trials as the judge would see them, for a person to look at first
+            Path(args.out).mkdir(parents=True, exist_ok=True)
+            renderers: dict = {}
+            for kind in ("fits", "better", "stronger", "pleasant"):
+                for k, t in enumerate([t for t in ts if t["kind"] == kind][:: max(1, len([t for t in ts if t["kind"] == kind]) // 4)][:4]):
+                    for letter, spec in zip("AB", t["pictures"]):
+                        Path(args.out, f"{kind}{k}_{letter}.png").write_bytes(judge.picture(renderers, spec))
+                    Path(args.out, f"{kind}{k}.txt").write_text(t["text"] + f"\n(right: {t.get('right', t.get('names'))})\n", encoding="utf-8")
+            print(args.out)
+        elif args.step == "send":
+            if not args.yes:
+                print("the judge is paid for: say its estimate to the user first (judge estimate), then send with --yes")
+                return 2
+            print(json.dumps(judge.send(only=args.only)))
+        else:
+            got = judge.take()
+            if got is None:
+                print("the batch has not ended yet")
+                return 3
+            board = Path("bench/smell/leaderboard.json")
+            v = judge.score(ts, got["answers"], json.loads(board.read_text(encoding="utf-8")) if board.exists() else None)
+            v["usage"], v["dollars"], v["failed"], v["only"] = got["usage"], got["dollars"], got["failed"], got["only"]
+            print(judge.table_of(v))
+            print(f"paid: {got['usage']} tokens, ${got['dollars']}; failed: {got['failed']}")
+            if args.record:
+                with open(args.record, "w", encoding="utf-8") as f:
+                    json.dump(v, f, indent="\t")
+                    f.write("\n")
         return 0
     if args.cmd == "psycho":
         from smell import psycho_fit
