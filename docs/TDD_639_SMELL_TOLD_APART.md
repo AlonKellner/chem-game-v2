@@ -22,7 +22,9 @@ with the same color is displayed in the cursor mode, and in screen mode it's a s
 emojis ... This way things look good, but occasionally we get a visual reminder of the pleasentness"; "in addition
 to the movement of the bands pattern ... which should move the band starts along the x axis, and the wave phase
 along the y axis"; the two colours "any couple ... perhaps we could do brown and blue or something like that, make
-sure the brightness is also a part of it". The icons are taken out (§5).
+sure the brightness is also a part of it"; and, seeing it: "In the peak of the tint flash, I want the icon to flash as
+well, coming from invisible to visible and back again, reaching full opacity for a moment". The flower and the fly
+are taken out (§5).
 
 ## 1. What changed
 
@@ -32,7 +34,7 @@ sure the brightness is also a part of it". The icons are taken out (§5).
 | The term | `learned.fit(tell=)`, `make smell-learned TELL=` | Looks asked to lie as far apart as their smells do, colourless and whole (§3) |
 | A table, no mapping | `learned.found_together`, `Found`, `make smell-found`, `MODEL=table:NAME` | Every row's own 15 numbers found together through the encoder; a row added later is found against the table as it stands, no other row moving (§4) |
 | Seven knobs | `learned.FIXED`, `SEVEN=1` | The bands' direction and cover held: the two a smell does not decide (Stage 619) |
-| Pleasantness | `procedural.pulse`, `tinted`, `face_at`, `scale`, `glyph(level=)`; `tell.tint_reads`, `moving` | A slow tint: every 3 s the look pulses toward a light sky blue where pleasant, a burnt orange where not; a face in the scale's colour for the cursor, the scale for the overlay (§5) |
+| Pleasantness | `procedural.pulse`, `tinted`, `flash`, `with_face`, `faces_field`, `face_at`, `scale`, `glyph(level=)`; `tell.tint_reads`, `moving` | A slow tint: every 3 s the look pulses toward a light sky blue where pleasant, a burnt orange where not; at the pulse's top its face flashes over the look; the same face for the cursor's panel, the scale for the overlay (§5) |
 | The motion | `procedural.bands_at(shift=)`, `moved`, `SPEEDS` | The pattern's two coordinates shifted: bands travel, teeth slide (§5) |
 | Relatives | `smell/relatives.py`, `make smell-relatives`, `tell.as_relatives` | A compound with no row: its relatives' smell, shifted by its structure, altered by its own dice (§6) |
 | A fit on every smell | `make smell-learned FOLD=-1` | A mapping with nothing held out (there, not used: §4 recommends no mapping) |
@@ -54,7 +56,7 @@ differ to the nose differ plainly to the eye. On the lab's smells (`lab_smells.j
 | M2 | Without a jump | The largest step of that walk as a share of its length (even: 1/16); the worst pair named |
 | S2 | The user's three groups | A look's nearest look is of its own group (foul, sharp, sweet; chance 0.32) |
 | P1 | Pleasantness at a glance | How far the tint's pulse moves a look's colours, in just-noticeable differences (more with the magnitude); which way it goes, read by each eye (the usual, a red-blind, a green-blind, one with no hue) |
-| P2 | The tint costs no telling apart | D1 with each sighting at its pulse's top, against without |
+| P2 | What the tint and the face cost the telling apart | D1 with each sighting at its pulse's top (the tint in full, the face over it), against without |
 | S1 | A picture says its words (second) | Among the lab's smells: a picture nearer its own words than another smell's, by SigLIP 2 (a half: nothing told); by its form alone and its colours alone. On a fold's held-out smells: Stage 619's score |
 
 The eye's stand-in has no learned weights (as Stage 598's). **Colour**: two pictures' pixels as heaps of colour in
@@ -195,8 +197,13 @@ smile or down, and where unpleasant it also wavers and the eyes narrow. **Drawn 
 a font's differs by machine, its joyful faces are yellow, and the web build would carry the font. The overlay's
 legend is the scale itself with the three faces at its ends and middle.
 
-**The icons were built first and are taken out** (a flower where pleasant, a fly where not, at the middle of the
-glyph and of each of the overlay's cells): they sat on the bands, which are what tells one smell from another.
+**The face flashes over the look at a pulse's top** (`flash`, `with_face`; the overlay's: one at each cell's middle,
+`faces_field`): as much of it as the pulse's level squared, so nothing between pulses, there about the top, all of
+it for a moment. I read the user's "the icon" as this face; said to them, the flower and the fly being the other
+reading. None for a smell of no pleasantness (all of it from a magnitude of 0.15, no step under).
+
+**The flower and the fly were built first and are taken out** (an icon that stayed at the middle of the glyph and
+of each of the overlay's cells): they sat on the bands, which are what tells one smell from another.
 
 `build/smell/<name>_moving.html` (`tell.moving`): twelve lab smells moving and pulsing, their faces, the scale.
 

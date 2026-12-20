@@ -414,7 +414,9 @@ every smell":
     mode it's a scale of the colors correlated to the emojis ... This way things look good, but occasionally we get
     a visual reminder of the pleasentness"; the two colours "any couple ... make sure the brightness is also a part
     of it": a burnt orange where unpleasant (the user's "bright brown (dark orange)") and a light sky blue where
-    pleasant, darker against lighter, so every eye reads which way a pulse goes. In addition to the motion (16).
+    pleasant, darker against lighter, so every eye reads which way a pulse goes. "In the peak of the tint flash, I
+    want the icon to flash as well, coming from invisible to visible and back again, reaching full opacity for a
+    moment": the face, over the look. In addition to the motion (16).
     The first plan's faces and noses in the look, H1 to H3, stay dropped.
 16. **The look moves, simply:** "shifting the bands in their two directions".
 

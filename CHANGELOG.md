@@ -26,8 +26,9 @@
     where pleasant and darker and more orange where not, by the root of the magnitude (every colour shifted the
     same way, so a look keeps its own contrast: recognised 0.70 at a pulse's top, 0.81 between; mixed toward one
     colour, 0.58); darker against lighter, so which way a pulse goes is read by every eye, one with no hue too (an
-    orange and a blue of one lightness: a half of the looks with no hue). A face drawn in the scale's colour for the cursor (a smile to a
-    wavering frown, no font's emoji), the scale with its faces for the overlay. `build/smell/<name>_moving.html`
+    orange and a blue of one lightness: a half of the looks with no hue). A face drawn in the scale's colour (a smile to a
+    wavering frown, no font's emoji) flashes over the look at each pulse's top and stands in the cursor's panel;
+    the scale with its faces is the overlay's legend. `build/smell/<name>_moving.html`
     plays twelve lab smells.
   - **A compound with no row takes its relatives' smell** (`smell/relatives.py`, `make smell-relatives`), shifted by
     its structure and altered by dice seeded with its own structure (integer arithmetic, pinned): nearer its own
