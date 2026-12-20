@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 610; a player's frames after a step, findings)
+## 0.618.8 (2026-12-20, Stage 610; a player's frames after a step, findings)
 
 - `docs/TDD_610_COLOURING_AFTER_A_STEP.md` (T-REN-ZOOM-18; R-GPU-5). Findings only: nothing in the game changes, to the
   bit; a study's knob for timing alone.
