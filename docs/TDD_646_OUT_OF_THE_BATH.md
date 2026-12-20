@@ -96,6 +96,7 @@ click puts it down. The flask stands in the bath (`place` "in"), 162 px tall, it
 | 646.1 | Trace step 12 frame by frame: the rise lost at the put-down click, the snap on the frame let go, the level at the drop | done |
 | 646.2 | `risen`, `Landing::out_of` and `let_into`, `risen_out_ml`; the test; GAME_SPEC §13.3 | done |
 | 646.3 | The SM1 walk on the runners; dumas's record made again (rows gone only) | done |
+| 646.4 | Signed off by the inbox, on the user's behalf (2026-12-20; inbox request 78); the Open rows' owners: the flame, T-BURN (Torch); step 7, into the bath, this lane's next | done |
 
 ## Open
 
