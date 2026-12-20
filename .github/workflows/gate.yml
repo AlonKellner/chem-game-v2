@@ -415,7 +415,8 @@ jobs:
       - name: Godot
         run: |
           v=$(cat engines/godot/GODOT_VERSION 2> /dev/null || echo 4.7-stable)
-          curl -fsSL -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot/releases/download/$v/Godot_v${v}_linux.x86_64.zip"
+          # (Stage 596) retried: GitHub's network lost for a moment (2026-12-18) failed a train's Godot job here
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 10 -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot/releases/download/$v/Godot_v${v}_linux.x86_64.zip"
           unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
           mkdir -p "$RUNNER_TEMP/bin"
           ln -s "$RUNNER_TEMP/godot/Godot_v${v}_linux.x86_64" "$RUNNER_TEMP/bin/godot"

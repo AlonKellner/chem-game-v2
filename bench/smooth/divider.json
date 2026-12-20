@@ -24,9 +24,9 @@
 			"step": 5,
 			"title": "The goal",
 			"thing": "beaker",
-			"frames": 7,
+			"frames": 8,
 			"eye": 57.2,
-			"tiles": 17
+			"tiles": 15
 		}
 	]
 }

@@ -8,15 +8,7 @@
 			"step": 2,
 			"title": "Acid in four tubes",
 			"thing": "acid",
-			"frames": 3,
-			"eye": 13.6,
-			"tiles": 12
-		},
-		{
-			"step": 2,
-			"title": "Acid in four tubes",
-			"thing": "the screen's own",
-			"frames": 5,
+			"frames": 8,
 			"eye": 137.9,
 			"tiles": 12
 		},
@@ -24,23 +16,31 @@
 			"step": 3,
 			"title": "A metal in each",
 			"thing": "m_a1",
-			"frames": 1,
+			"frames": 2,
 			"eye": 7.9,
-			"tiles": 9
-		},
-		{
-			"step": 3,
-			"title": "A metal in each",
-			"thing": "m_a3",
-			"frames": 1,
-			"eye": 10.9,
 			"tiles": 10
 		},
 		{
 			"step": 3,
 			"title": "A metal in each",
-			"thing": "the screen's own",
-			"frames": 6,
+			"thing": "m_a2",
+			"frames": 2,
+			"eye": 10.9,
+			"tiles": 11
+		},
+		{
+			"step": 3,
+			"title": "A metal in each",
+			"thing": "m_a3",
+			"frames": 2,
+			"eye": 10.9,
+			"tiles": 11
+		},
+		{
+			"step": 3,
+			"title": "A metal in each",
+			"thing": "m_a4",
+			"frames": 2,
 			"eye": 10.9,
 			"tiles": 12
 		},
@@ -56,9 +56,9 @@
 			"step": 5,
 			"title": "Five solutions",
 			"thing": "copper_sulfate",
-			"frames": 1,
-			"eye": 43.5,
-			"tiles": 11
+			"frames": 2,
+			"eye": 113.3,
+			"tiles": 12
 		},
 		{
 			"step": 5,
@@ -71,16 +71,24 @@
 		{
 			"step": 5,
 			"title": "Five solutions",
+			"thing": "iron_sulfate",
+			"frames": 2,
+			"eye": 10.5,
+			"tiles": 10
+		},
+		{
+			"step": 5,
+			"title": "Five solutions",
 			"thing": "silver_nitrate",
-			"frames": 1,
+			"frames": 2,
 			"eye": 13.1,
 			"tiles": 11
 		},
 		{
 			"step": 5,
 			"title": "Five solutions",
-			"thing": "the screen's own",
-			"frames": 8,
+			"thing": "zinc_sulfate",
+			"frames": 4,
 			"eye": 140.5,
 			"tiles": 12
 		},
@@ -96,17 +104,41 @@
 			"step": 6,
 			"title": "A metal in each, shaken",
 			"thing": "m_d1",
-			"frames": 1,
-			"eye": 5.1,
-			"tiles": 8
+			"frames": 2,
+			"eye": 6.5,
+			"tiles": 12
 		},
 		{
 			"step": 6,
 			"title": "A metal in each, shaken",
-			"thing": "the screen's own",
-			"frames": 9,
+			"thing": "m_d2",
+			"frames": 2,
 			"eye": 10.9,
-			"tiles": 12
+			"tiles": 9
+		},
+		{
+			"step": 6,
+			"title": "A metal in each, shaken",
+			"thing": "m_d3",
+			"frames": 2,
+			"eye": 10.9,
+			"tiles": 11
+		},
+		{
+			"step": 6,
+			"title": "A metal in each, shaken",
+			"thing": "m_d4",
+			"frames": 2,
+			"eye": 7.8,
+			"tiles": 10
+		},
+		{
+			"step": 6,
+			"title": "A metal in each, shaken",
+			"thing": "m_d5",
+			"frames": 2,
+			"eye": 10.9,
+			"tiles": 11
 		}
 	]
 }
