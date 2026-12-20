@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-20, Stage 636; a tube frozen through lays no level)
+
+- `docs/TDD_636_FROZEN_THROUGH.md` (T-REN-ZOOM-21; R-GPU-5; GAME_SPEC §12.3 "A level that moves", §18 O52). The lab is as
+  it was; what a ray reads is the same.
+  - **A vessel that holds no liquid lays no liquid's level nor vortex.** The freezing mixture's tubes, frozen through a
+    minute in, still carried a level their ice and brine moved by a hair at every step, read as a liquid come or gone: each
+    tube was drawn anew whole on 75 frames of 96, and every corner and ray through it traced again. Seen close at 6x,
+    governed: arriving 17.1 ms a frame from 20.8, settling 19.7 from 21.5, held 19.6 from 20.9.
+  - **O52**: every vessel's body that holds no liquid lays its liquid's level and vortex as 0; checked at every close
+    frame of the census's plays, its self-test a dry beaker given a level.
+
 ## 0.624.1 (2026-12-20, Stage 622; the second colour by ratio)
 
 - `docs/TDD_622_SECOND_COLOUR_BY_RATIO.md` (T-REN-ZOOM-19; R-GPU-5; GAME_SPEC §12.2, §18 O51). The lab is as it was:
@@ -6754,18 +6765,7 @@
 
 - `docs/WORKFLOW.md` "Merging main" and "Landing" (Stage 118, `docs/TDD_118_LANDING.md`; the user's goal: a land in
   well under 5 minutes): **merging main without hand work**: CHANGELOG.md by git's union (a branch's entry headed
-  `## Unreleased (2026-12-20, Stage 636; a tube frozen through lays no level)
-
-- `docs/TDD_636_FROZEN_THROUGH.md` (T-REN-ZOOM-21; R-GPU-5; GAME_SPEC §12.3 "A level that moves", §18 O52). The lab is as
-  it was; what a ray reads is the same.
-  - **A vessel that holds no liquid lays no liquid's level nor vortex.** The freezing mixture's tubes, frozen through a
-    minute in, still carried a level their ice and brine moved by a hair at every step, read as a liquid come or gone: each
-    tube was drawn anew whole on 75 frames of 96, and every corner and ray through it traced again. Seen close at 6x,
-    governed: arriving 17.1 ms a frame from 20.8, settling 19.7 from 21.5, held 19.6 from 20.9.
-  - **O52**: every vessel's body that holds no liquid lays its liquid's level and vortex as 0; checked at every close
-    frame of the census's plays, its self-test a dry beaker given a level.
-
-## Unreleased`, its version given at landing; ctest `changelog_form`), GAME_SPEC's Version line written only by
+  `## Unreleased`, its version given at landing; ctest `changelog_form`), GAME_SPEC's Version line written only by
   landing, the data's JSON by value (`tools/merge_tables.py`: main's additions first, the formatting kept; on the last
   30 stages' merges as the hand resolution 51 times in 51), a session's record kept and marked for re-recording on the
   merged build (`tools/merge_golden.sh`), CLAUDE.md a map and `docs/ARCHITECTURE.md` a clause a line, no table's count
