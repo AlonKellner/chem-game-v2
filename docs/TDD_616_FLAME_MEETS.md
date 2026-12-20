@@ -57,6 +57,10 @@ heights over the beaker's top (`plume::check_heat`), the same.
   top, 0.79 of the room's temperature (the beaker's alone 0.038); the flame's source no plume of its own. Its heat read
   back at heights over its top: the two's summed.
 
+A test of Stage 319's changed with it: `test_shimmer.cpp`'s "a flame's shimmer is in no tag a kept beam is held to"
+proved its check held something by the flame's plume moving over two seconds; with the beaker warm that plume is the
+beaker's (the next source), so it looks for either source moving.
+
 ## 4. Found
 
 - A propan-2-ol lamp's burning jumps frame to frame (0.62 to 5.5 of its wick's rate), and its flame is drawn from the
