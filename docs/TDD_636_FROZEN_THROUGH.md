@@ -12,6 +12,7 @@ close play of the freezing mixture (`census.play_of`, the person's 60 s; `--seco
 | 636.2 | By what moves | Done (§2): the tubes frozen through, their level told as a liquid come or gone |
 | 636.3 | A vessel that holds no liquid lays no level (O52) | Done (§3) |
 | 636.4 | Timing, turn about with main | Done (§4): held at 6x 20.9 to 19.6 ms, arriving 20.8 to 17.1 |
+| 636.5 | Sign-off | Signed off by the inbox, on the user's behalf (2026-12-20; inbox request 62) |
 
 ## 1. By pass
 
