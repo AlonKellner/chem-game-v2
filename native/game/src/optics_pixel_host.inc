@@ -164,6 +164,13 @@ static int limit_tag = 0;
 static real limit_share = 1.0; // (Stage 521) how much of the screen has taken the last lift up
 #define OPTICS_LIFT_SHARE limit_share
 #define OPTICS_LIMITS_LIVE 1 // (the meetings and the turnings back read where they are used, not once as the build begins)
+// (Stage 622, docs/TDD_622_SECOND_COLOUR_BY_RATIO.md) the second colour by its first's change, a study's: at most N - 1
+// changes after an exact read (LAB_SECOND_RATIO=N, 2 to 32; unasked, none), each one's distance from the exact colour
+// counted (optics_ratio_report)
+static const int limit_second_ratio = limit_asked("LAB_SECOND_RATIO", 0, 2, 32);
+#define OPTICS_SECOND_RATIO_ASKED limit_second_ratio
+void ratio_seen(double apart, int since);
+#define OPTICS_RATIO_HOOK(apart, since) ratio_seen(to_double(apart), static_cast<int>(to_double(since)))
 #endif
 #define OPTICS_THREAD thread_local
 thread_local int lay_mode = 1; // (Stage 553: OpticsFrames::lay)

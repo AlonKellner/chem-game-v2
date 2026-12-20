@@ -11215,7 +11215,27 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 			vec4 m = tap_sum * (1.0 / tap_count);
 			float spread = max(m.z - m.x * m.x - m.y * m.y, 0.0); // (where its rays meet the body, px^2)
 			float cm_a_px = scene_vec(HEADER_VECS + tap_body * BODY_VECS + 1).y;
-			anim = vec4(none.x - now.x, none.y - now.y, none.z - now.z, float(tap_body + 1));
+			float since_exact = 0.0;
+#ifdef OPTICS_SECOND_RATIO_ASKED
+			// (Stage 622, a study's: LAB_SECOND_RATIO=N) the second colour taken from the first's change, new over old in each
+			// colour, where its beam was kept (its colour alone changed), its body is the one it was and both are lit, at most N - 1 changes after one read exactly (their
+			// count in anim.w's fraction, sixty-fourths: what reads it rounds it away); how far it lies from the exact one as
+			// the pixel shows it with no bubbles in front (where the two colours lie furthest apart), said to the study
+			if (OPTICS_SECOND_RATIO_ASKED > 1) {
+				float since = floor(fract(s.anim.w) * 64.0 + 0.5);
+				vec3 was = vec3(s.prox.x, s.prox.y, s.prox.z);
+				vec3 none_was = was + vec3(s.anim.x, s.anim.y, s.anim.z);
+				if (held_now && int(s.anim.w + 0.5) == tap_body + 1 && was.x > 0.0 && was.y > 0.0 && was.z > 0.0 && since + 1.0 < float(OPTICS_SECOND_RATIO_ASKED)) {
+					vec3 ratio = vec3(none_was.x * (now.x / was.x), none_was.y * (now.y / was.y), none_was.z * (now.z / was.z));
+					OPTICS_RATIO_HOOK(apart(ratio + d, none + d), since + 1.0);
+					none = ratio;
+					since_exact = since + 1.0;
+				} else {
+					OPTICS_RATIO_HOOK(-1.0, 0.0);
+				}
+			}
+#endif
+			anim = vec4(none.x - now.x, none.y - now.y, none.z - now.z, float(tap_body + 1) + since_exact / 64.0);
 			tap = vec4(m.x, m.y, cm_a_px * sqrt(1.0 + spread), m.w);
 			continue;
 		}
