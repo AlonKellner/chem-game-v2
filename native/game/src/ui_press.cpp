@@ -551,6 +551,13 @@ auto Ui::Impl::press(float x, float y) -> void {
 			}
 			return;
 		}
+		if (Rect held; safety_button_rect(i, held) && held.has(x, y)) {
+			// (Stage 608) a safety burner's button: held while the pointer is down on it
+			if (allowed_click("button:" + id(i)) && act({ { "do", "button" }, { "burner", id(i) }, { "held", true } })) {
+				pressing_button = i;
+			}
+			return;
+		}
 		if (Rect light, snuff; spirit_rects(i, light, snuff) && (light.has(x, y) || snuff.has(x, y))) {
 			const bool lights = light.has(x, y); // (Stage 124) a spirit burner's match, its cap
 			if (allowed_click((lights ? "light:" : "snuff:") + id(i))) {

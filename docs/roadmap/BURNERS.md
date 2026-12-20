@@ -216,7 +216,7 @@ merged. Done as that: a 32 mm head of 97 holes 2 mm square at 2.6 mm (Meker's ow
 hole's flame solved, tiled over the head as the ladders load; never strikes back (its holes under methane's quenching
 distance). Its flame's temperature is a Bunsen's: the makers' figures disagree on a hotter one.
 
-**T-BURN-10: a safety burner** (kit; R-BURN-4). A pilot, a push button, a thermocouple's flame-failure cutoff (its
+**T-BURN-10: a safety burner** (kit; R-BURN-4). *Done: Stage 608 (`docs/TDD_608_SAFETY_BURNER.md`): a flame-failure device fitted to any gas burner, its thermocouple in its own flame (no pilot apart); its times from its tip's heat, CPSC's engaging and dropping temperatures, held to the gas code's 90 s.* As it was planned: A pilot, a push button, a thermocouple's flame-failure cutoff (its
 time to drop out, sourced); beside a plain burner whose flame goes out (T-BURN-5).
 
 **T-BURN-11: a flame against what it meets** (picture; R-BURN-1, R-LIQ-12). A floor's width as a parameter of the

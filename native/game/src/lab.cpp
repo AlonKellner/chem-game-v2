@@ -485,6 +485,8 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 					why = "item \"" + item.id + "\": a burner's collar is from 0 to 1";
 					return nullptr;
 				}
+				item.safety.fitted = j.value("safety", false); // (Stage 608) a flame-failure device: its tip at the room's temperature
+				item.safety.tip_k = room_kelvin;
 				item.cell = b.add_cell(item.id);
 				air_of(item.cell, make.zone_mol);
 				b.set_temperature(item.cell, room_kelvin);

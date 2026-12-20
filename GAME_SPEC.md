@@ -6825,6 +6825,19 @@ input to them, and a session script is a list of them.
   wide as its head, even across it, for a crucible held some 10 mm over its grid. Its holes are narrower than methane's
   quenching distance (2.54 mm, NACA Report 1300), so it never strikes back; it blows off on the Bunsen's line, its head
   its bore. Its heat is a Bunsen's burnt gas from its whole head (§7). Its view: `make`; saved (`gas_make`).
+- **The safety burner** (Stage 608, `docs/TDD_608_SAFETY_BURNER.md`; R-BURN-4; a bench item of kind `burner` with
+  `safety` true, of any make): a gas burner's flame-failure device. Its gas passes a valve a spring keeps shut; a
+  thermocouple's tip stands in its flame's foot. Its button (the command `button`, `held` true or false; on the screen
+  held while the pointer is down on it) pushes the valve open: its gas flows, unlit until a match is held to it
+  (`light`, refused while the valve is shut). Once its tip is past 412.5 F (CPSC's measured 300 to 525 F, their mean)
+  its magnet holds the valve open, and its button can be let go; let go sooner, its gas is shut. Its flame out (blown
+  out, blown off, starved of oxygen), its tip cools, and under 250 F its magnet lets go and its gas is shut: its flame
+  is out until its button is held again. Its tip a thin cap of Inconel 600 (data/flame.json "safety"), heated by the gas
+  over its mouth (its flame's burnt gas, as hot and as fast as its flame; out, its gas's cold stream; shut, still air)
+  by convection about a cylinder, cooled by its radiation and down its tube (§7, A flame's limits). Over a Bunsen wide
+  open it holds 4 s after it is lit and stands near 770 C; blown out, its gas is shut within the gas code's 90 s. Its
+  view: `safety`, `button_held`, `safety_holds`, `gas_shut`, `tip_c`; saved (`safety`, `safety_held`, `safety_holds`,
+  `safety_tip_k`).
 - **A spirit burner** (Stage 124; a bench item of kind `spirit_burner`: `fuel_g` of ethanol, 30 g unless stated;
   `glass_g`; `radiant_fraction` to set its own): a burner (it goes under a vessel, on a gauze, as any does) of three
   cells, its flame's zone, its wick's top and its bottle (§7, Burning in a flame). It has no valve (its wick, Stage 587, below): a match lights it

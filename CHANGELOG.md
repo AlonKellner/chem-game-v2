@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-20, Stage 608; a safety burner)
+
+- `docs/TDD_608_SAFETY_BURNER.md` (T-BURN-10, R-BURN-4; GAME_SPEC §7, §13). Every bench that was burns as it did.
+  - **A safety burner** (`safety` true on any gas burner; in the cabinet's supplies a Bunsen with one): its gas
+    passes a valve that only its button, or a hot thermocouple in its flame, holds open. Hold its button, light it,
+    hold on some seconds until its thermocouple holds the valve, then let go. If its flame goes out, its gas is shut
+    some half a minute to a minute later, so no more of it goes unburnt into the room.
+  - Its thermocouple's tip is heated and cooled as a small body of metal is: its times to hold and to let go follow
+    from its size and the flame it stands in, held to the gas code's 90 s.
+
 ## Unreleased (2026-12-19, Stage 595; a Meker burner)
 
 - `docs/TDD_595_MEKER.md` (T-BURN-9, R-BURN-4; GAME_SPEC §12.5, §13). Every bench that was burns as it did.
