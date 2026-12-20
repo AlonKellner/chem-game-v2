@@ -1,0 +1,956 @@
+{
+	"format": "smell-procedural/1",
+	"fits": {
+		"bands_experience_free_edge0.01": {
+			"scored_by": "clip_h14",
+			"look": "bands",
+			"knobs": [
+				"scale",
+				"direction",
+				"curl",
+				"wiggle",
+				"point",
+				"breakup",
+				"rough",
+				"cover"
+			],
+			"smells": 14,
+			"near": 0.8994,
+			"words": {
+				"target": 0.9947,
+				"fit": 0.8122
+			},
+			"shape": {
+				"target": 0.9762,
+				"fit": 0.4497
+			},
+			"elements": {
+				"agree": 0.286,
+				"together": -0.091,
+				"smells": {
+					"ammonia": {
+						"target": "zigzag",
+						"fit": "zigzag"
+					},
+					"acetic acid": {
+						"target": "spikes",
+						"fit": "grain"
+					},
+					"butyric acid": {
+						"target": "stains",
+						"fit": "plumes"
+					},
+					"isoamyl acetate": {
+						"target": "dots",
+						"fit": "stains"
+					},
+					"methanethiol": {
+						"target": "plumes",
+						"fit": "zigzag"
+					},
+					"chlorine": {
+						"target": "grain",
+						"fit": "swirls"
+					},
+					"ethanol": {
+						"target": "swirls",
+						"fit": "swirls"
+					},
+					"limonene": {
+						"target": "dots",
+						"fit": "stains"
+					},
+					"vanillin": {
+						"target": "swirls",
+						"fit": "plumes"
+					},
+					"menthol": {
+						"target": "grain",
+						"fit": "grain"
+					},
+					"eugenol": {
+						"target": "spikes",
+						"fit": "zigzag"
+					},
+					"indole": {
+						"target": "plumes",
+						"fit": "swirls"
+					},
+					"diacetyl": {
+						"target": "swirls",
+						"fit": "grain"
+					},
+					"hexanal": {
+						"target": "zigzag",
+						"fit": "zigzag"
+					}
+				}
+			},
+			"q": {
+				"ammonia": [
+					0.926,
+					0.959,
+					0.096,
+					0.548,
+					0.739,
+					0.792,
+					0.722,
+					0.035
+				],
+				"acetic acid": [
+					0.782,
+					0.579,
+					0.961,
+					0.723,
+					0.912,
+					0.704,
+					0.966,
+					0.508
+				],
+				"butyric acid": [
+					0.789,
+					0.244,
+					0.194,
+					0.98,
+					0.857,
+					0.582,
+					0.979,
+					0.635
+				],
+				"isoamyl acetate": [
+					0.958,
+					0.468,
+					0.762,
+					0.823,
+					0.672,
+					0.033,
+					0.971,
+					0.335
+				],
+				"methanethiol": [
+					0.961,
+					0.165,
+					0.041,
+					0.815,
+					0.774,
+					0.545,
+					0.731,
+					0.527
+				],
+				"chlorine": [
+					0.917,
+					0.965,
+					0.097,
+					0.648,
+					0.685,
+					0.772,
+					0.758,
+					0.104
+				],
+				"ethanol": [
+					0.684,
+					0.785,
+					0.635,
+					0.692,
+					0.804,
+					0.561,
+					0.744,
+					0.329
+				],
+				"limonene": [
+					0.965,
+					0.591,
+					0.753,
+					0.894,
+					0.639,
+					0.117,
+					0.956,
+					0.337
+				],
+				"vanillin": [
+					0.899,
+					0.178,
+					0.201,
+					0.953,
+					0.965,
+					0.356,
+					0.986,
+					0.843
+				],
+				"menthol": [
+					0.69,
+					0.052,
+					0.921,
+					0.87,
+					0.928,
+					0.745,
+					0.983,
+					0.64
+				],
+				"eugenol": [
+					0.843,
+					0.252,
+					0.279,
+					0.974,
+					0.881,
+					0.643,
+					0.983,
+					0.731
+				],
+				"indole": [
+					0.714,
+					0.425,
+					0.947,
+					0.748,
+					0.543,
+					0.345,
+					0.975,
+					0.213
+				],
+				"diacetyl": [
+					0.722,
+					0.789,
+					0.728,
+					0.543,
+					0.975,
+					0.53,
+					0.846,
+					0.463
+				],
+				"hexanal": [
+					0.898,
+					0.963,
+					0.081,
+					0.511,
+					0.765,
+					0.734,
+					0.689,
+					0.048
+				]
+			},
+			"knob_spread": {
+				"scale": 0.103,
+				"direction": 0.311,
+				"curl": 0.351,
+				"wiggle": 0.156,
+				"point": 0.126,
+				"breakup": 0.231,
+				"rough": 0.117,
+				"cover": 0.245
+			}
+		},
+		"bands_experience_free_edge0.03": {
+			"scored_by": "clip_h14",
+			"look": "bands",
+			"knobs": [
+				"scale",
+				"direction",
+				"curl",
+				"wiggle",
+				"point",
+				"breakup",
+				"rough",
+				"cover"
+			],
+			"smells": 14,
+			"near": 0.8943,
+			"words": {
+				"target": 0.9921,
+				"fit": 0.8492
+			},
+			"shape": {
+				"target": 0.9868,
+				"fit": 0.5185
+			},
+			"elements": {
+				"agree": 0.143,
+				"together": 0.307,
+				"smells": {
+					"ammonia": {
+						"target": "spikes",
+						"fit": "zigzag"
+					},
+					"acetic acid": {
+						"target": "grain",
+						"fit": "grain"
+					},
+					"butyric acid": {
+						"target": "dots",
+						"fit": "swirls"
+					},
+					"isoamyl acetate": {
+						"target": "dots",
+						"fit": "spikes"
+					},
+					"methanethiol": {
+						"target": "plumes",
+						"fit": "plumes"
+					},
+					"chlorine": {
+						"target": "zigzag",
+						"fit": "swirls"
+					},
+					"ethanol": {
+						"target": "swirls",
+						"fit": "plumes"
+					},
+					"limonene": {
+						"target": "swirls",
+						"fit": "spikes"
+					},
+					"vanillin": {
+						"target": "swirls",
+						"fit": "spikes"
+					},
+					"menthol": {
+						"target": "zigzag",
+						"fit": "swirls"
+					},
+					"eugenol": {
+						"target": "dots",
+						"fit": "spikes"
+					},
+					"indole": {
+						"target": "spikes",
+						"fit": "stains"
+					},
+					"diacetyl": {
+						"target": "swirls",
+						"fit": "spikes"
+					},
+					"hexanal": {
+						"target": "grain",
+						"fit": "stains"
+					}
+				}
+			},
+			"q": {
+				"ammonia": [
+					0.784,
+					0.264,
+					0.153,
+					0.169,
+					0.007,
+					0.794,
+					0.983,
+					0.029
+				],
+				"acetic acid": [
+					0.855,
+					0.553,
+					0.969,
+					0.701,
+					0.965,
+					0.352,
+					0.948,
+					0.583
+				],
+				"butyric acid": [
+					0.82,
+					0.221,
+					0.302,
+					0.979,
+					0.867,
+					0.604,
+					0.973,
+					0.782
+				],
+				"isoamyl acetate": [
+					0.95,
+					0.139,
+					0.843,
+					0.987,
+					0.206,
+					0.33,
+					0.985,
+					0.156
+				],
+				"methanethiol": [
+					0.609,
+					0.934,
+					0.192,
+					0.75,
+					0.882,
+					0.225,
+					0.835,
+					0.65
+				],
+				"chlorine": [
+					0.588,
+					0.96,
+					0.631,
+					0.815,
+					0.935,
+					0.878,
+					0.663,
+					0.2
+				],
+				"ethanol": [
+					0.711,
+					0.333,
+					0.192,
+					0.77,
+					0.027,
+					0.394,
+					0.982,
+					0.423
+				],
+				"limonene": [
+					0.965,
+					0.279,
+					0.266,
+					0.898,
+					0.834,
+					0.552,
+					0.896,
+					0.971
+				],
+				"vanillin": [
+					0.767,
+					0.227,
+					0.362,
+					0.981,
+					0.906,
+					0.408,
+					0.975,
+					0.779
+				],
+				"menthol": [
+					0.915,
+					0.303,
+					0.186,
+					0.904,
+					0.916,
+					0.53,
+					0.874,
+					0.964
+				],
+				"eugenol": [
+					0.947,
+					0.128,
+					0.871,
+					0.953,
+					0.233,
+					0.306,
+					0.972,
+					0.109
+				],
+				"indole": [
+					0.665,
+					0.294,
+					0.15,
+					0.777,
+					0.016,
+					0.733,
+					0.988,
+					0.247
+				],
+				"diacetyl": [
+					0.642,
+					0.866,
+					0.883,
+					0.841,
+					0.883,
+					0.173,
+					0.857,
+					0.978
+				],
+				"hexanal": [
+					0.54,
+					0.235,
+					0.237,
+					0.766,
+					0.009,
+					0.613,
+					0.965,
+					0.076
+				]
+			},
+			"knob_spread": {
+				"scale": 0.14,
+				"direction": 0.284,
+				"curl": 0.306,
+				"wiggle": 0.2,
+				"point": 0.41,
+				"breakup": 0.207,
+				"rough": 0.088,
+				"cover": 0.347
+			}
+		}
+	},
+	"spoken": {
+		"bands_experience_spoken": {
+			"scored_by": "clip_h14",
+			"look": "bands",
+			"knobs": [
+				"scale",
+				"teeth",
+				"direction",
+				"curl",
+				"wiggle",
+				"point",
+				"breakup",
+				"rough",
+				"cover"
+			],
+			"smells": 28,
+			"both": 0.9074,
+			"shape_alone": 0.6971,
+			"colour_alone": 0.8796,
+			"elements": {
+				"share": {
+					"swirls": 0.272,
+					"grain": 0.219,
+					"spikes": 0.076,
+					"zigzag": 0.246,
+					"plumes": 0.064,
+					"dots": 0.062,
+					"stains": 0.061
+				},
+				"agree": 0.143,
+				"together": 0.232,
+				"smells": {
+					"ammonia": {
+						"mask": "zigzag",
+						"words": "spikes"
+					},
+					"acetic acid": {
+						"mask": "zigzag",
+						"words": "spikes"
+					},
+					"butyric acid": {
+						"mask": "swirls",
+						"words": "grain"
+					},
+					"isoamyl acetate": {
+						"mask": "plumes",
+						"words": "dots"
+					},
+					"methanethiol": {
+						"mask": "stains",
+						"words": "dots"
+					},
+					"chlorine": {
+						"mask": "zigzag",
+						"words": "plumes"
+					},
+					"ethanol": {
+						"mask": "swirls",
+						"words": "swirls"
+					},
+					"limonene": {
+						"mask": "stains",
+						"words": "grain"
+					},
+					"vanillin": {
+						"mask": "swirls",
+						"words": "swirls"
+					},
+					"menthol": {
+						"mask": "zigzag",
+						"words": "stains"
+					},
+					"eugenol": {
+						"mask": "zigzag",
+						"words": "grain"
+					},
+					"indole": {
+						"mask": "swirls",
+						"words": "spikes"
+					},
+					"diacetyl": {
+						"mask": "swirls",
+						"words": "swirls"
+					},
+					"hexanal": {
+						"mask": "dots",
+						"words": "grain"
+					},
+					"ethyl acetate": {
+						"mask": "plumes",
+						"words": "swirls"
+					},
+					"methyl salicylate": {
+						"mask": "stains",
+						"words": "grain"
+					},
+					"benzaldehyde": {
+						"mask": "spikes",
+						"words": "stains"
+					},
+					"trimethylamine": {
+						"mask": "dots",
+						"words": "zigzag"
+					},
+					"pyridine": {
+						"mask": "spikes",
+						"words": "spikes"
+					},
+					"sulfur dioxide": {
+						"mask": "zigzag",
+						"words": "plumes"
+					},
+					"naphthalene": {
+						"mask": "zigzag",
+						"words": "dots"
+					},
+					"linalool": {
+						"mask": "dots",
+						"words": "zigzag"
+					},
+					"geraniol": {
+						"mask": "swirls",
+						"words": "zigzag"
+					},
+					"cinnamaldehyde": {
+						"mask": "swirls",
+						"words": "dots"
+					},
+					"guaiacol": {
+						"mask": "zigzag",
+						"words": "grain"
+					},
+					"camphor": {
+						"mask": "swirls",
+						"words": "dots"
+					},
+					"skatole": {
+						"mask": "zigzag",
+						"words": "swirls"
+					},
+					"gamma-decalactone": {
+						"mask": "stains",
+						"words": "swirls"
+					}
+				}
+			},
+			"mask": {
+				"cover": 0.594,
+				"crisp": 0.901,
+				"edge": 27.603,
+				"repeat": 0.116
+			},
+			"q": {
+				"ammonia": [
+					0.773,
+					0.944,
+					0.494,
+					0.066,
+					0.434,
+					0.634,
+					0.229,
+					0.205,
+					0.134
+				],
+				"acetic acid": [
+					0.696,
+					0.928,
+					0.631,
+					0.034,
+					0.525,
+					0.687,
+					0.094,
+					0.275,
+					0.262
+				],
+				"butyric acid": [
+					0.389,
+					0.157,
+					0.537,
+					0.473,
+					0.947,
+					0.105,
+					0.47,
+					0.259,
+					0.321
+				],
+				"isoamyl acetate": [
+					0.696,
+					0.046,
+					0.53,
+					0.224,
+					0.074,
+					0.217,
+					0.457,
+					0.216,
+					0.857
+				],
+				"methanethiol": [
+					0.604,
+					0.072,
+					0.451,
+					0.271,
+					0.142,
+					0.143,
+					0.306,
+					0.471,
+					0.91
+				],
+				"chlorine": [
+					0.801,
+					0.943,
+					0.459,
+					0.075,
+					0.365,
+					0.658,
+					0.103,
+					0.285,
+					0.242
+				],
+				"ethanol": [
+					0.713,
+					0.134,
+					0.517,
+					0.44,
+					0.174,
+					0.162,
+					0.422,
+					0.285,
+					0.892
+				],
+				"limonene": [
+					0.695,
+					0.113,
+					0.568,
+					0.254,
+					0.1,
+					0.196,
+					0.385,
+					0.228,
+					0.766
+				],
+				"vanillin": [
+					0.55,
+					0.203,
+					0.136,
+					0.801,
+					0.62,
+					0.729,
+					0.914,
+					0.208,
+					0.669
+				],
+				"menthol": [
+					0.664,
+					0.859,
+					0.225,
+					0.222,
+					0.167,
+					0.295,
+					0.308,
+					0.12,
+					0.51
+				],
+				"eugenol": [
+					0.759,
+					0.697,
+					0.299,
+					0.144,
+					0.364,
+					0.312,
+					0.27,
+					0.267,
+					0.722
+				],
+				"indole": [
+					0.514,
+					0.584,
+					0.737,
+					0.734,
+					0.25,
+					0.267,
+					0.588,
+					0.951,
+					0.793
+				],
+				"diacetyl": [
+					0.552,
+					0.166,
+					0.19,
+					0.701,
+					0.671,
+					0.739,
+					0.831,
+					0.305,
+					0.745
+				],
+				"hexanal": [
+					0.737,
+					0.857,
+					0.345,
+					0.135,
+					0.239,
+					0.65,
+					0.395,
+					0.197,
+					0.9
+				],
+				"ethyl acetate": [
+					0.757,
+					0.077,
+					0.602,
+					0.282,
+					0.081,
+					0.349,
+					0.424,
+					0.175,
+					0.873
+				],
+				"methyl salicylate": [
+					0.604,
+					0.085,
+					0.432,
+					0.304,
+					0.18,
+					0.241,
+					0.382,
+					0.295,
+					0.786
+				],
+				"benzaldehyde": [
+					0.129,
+					0.814,
+					0.174,
+					0.075,
+					0.622,
+					0.706,
+					0.348,
+					0.123,
+					0.69
+				],
+				"trimethylamine": [
+					0.569,
+					0.898,
+					0.118,
+					0.302,
+					0.273,
+					0.846,
+					0.73,
+					0.808,
+					0.073
+				],
+				"pyridine": [
+					0.84,
+					0.588,
+					0.409,
+					0.4,
+					0.068,
+					0.024,
+					0.388,
+					0.092,
+					0.935
+				],
+				"sulfur dioxide": [
+					0.813,
+					0.96,
+					0.466,
+					0.049,
+					0.452,
+					0.678,
+					0.143,
+					0.359,
+					0.283
+				],
+				"naphthalene": [
+					0.759,
+					0.939,
+					0.507,
+					0.051,
+					0.54,
+					0.802,
+					0.229,
+					0.227,
+					0.452
+				],
+				"linalool": [
+					0.446,
+					0.767,
+					0.802,
+					0.713,
+					0.222,
+					0.834,
+					0.86,
+					0.86,
+					0.121
+				],
+				"geraniol": [
+					0.657,
+					0.087,
+					0.375,
+					0.378,
+					0.13,
+					0.076,
+					0.652,
+					0.237,
+					0.703
+				],
+				"cinnamaldehyde": [
+					0.565,
+					0.188,
+					0.25,
+					0.637,
+					0.628,
+					0.725,
+					0.677,
+					0.168,
+					0.454
+				],
+				"guaiacol": [
+					0.75,
+					0.81,
+					0.231,
+					0.148,
+					0.318,
+					0.254,
+					0.411,
+					0.145,
+					0.663
+				],
+				"camphor": [
+					0.667,
+					0.169,
+					0.395,
+					0.36,
+					0.121,
+					0.241,
+					0.394,
+					0.417,
+					0.583
+				],
+				"skatole": [
+					0.433,
+					0.058,
+					0.237,
+					0.072,
+					0.534,
+					0.698,
+					0.155,
+					0.185,
+					0.622
+				],
+				"gamma-decalactone": [
+					0.6,
+					0.135,
+					0.456,
+					0.325,
+					0.123,
+					0.334,
+					0.488,
+					0.312,
+					0.721
+				]
+			},
+			"knob_spread": {
+				"scale": 0.152,
+				"teeth": 0.366,
+				"direction": 0.174,
+				"curl": 0.227,
+				"wiggle": 0.225,
+				"point": 0.266,
+				"breakup": 0.219,
+				"rough": 0.213,
+				"cover": 0.26
+			}
+		}
+	}
+}

@@ -90,7 +90,8 @@ auto Ui::Impl::shake_frame(double seconds) -> void {
 	const int it = by_hand ? drag : shaking.standing && shaking.key_left > 0.0 ? item_index(shaking.next) : -1;
 	const bool can = !paused && it >= 0 && view.items[static_cast<size_t>(it)].place == "bench" && (by_hand || !carrying);
 	if (shaking.w_kg > 0.0 && (!can || id(it) != shaking.who)) {
-		if (item_index(shaking.who) >= 0) {
+		// (Stage 605) where it has left the bench (put in a centrifuge) the lab ended its shake itself, and is not asked
+		if (item_index(shaking.who) >= 0 && view.items[static_cast<size_t>(item_index(shaking.who))].place == "bench") {
 			act({ { "do", "shake" }, { "vessel", shaking.who }, { "on", false } });
 		}
 		const double left = can ? shaking.key_left : 0.0; // (another's shake begins where this one's ends)
