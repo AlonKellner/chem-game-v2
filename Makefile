@@ -440,8 +440,13 @@ demo-bench: core
 # every command). `sessions-check` replays against them (in ctest: lab_tests.demo_record, pressure_session);
 # `sessions` re-records them: a changed record is a behaviour change, to be shown
 # and approved before it is committed.
+# (Stage 604) a session not digest for digest fails (its exit was tail's: none ever failed); make sessions makes it again
 sessions-check: core
-	@for s in data/sessions/*.json; do $(BUILD_CORE)/chem_tool run $$s --quiet --check bench/sessions/$$(basename $$s .json).jsonl | tail -1 || exit 1; done
+	@for s in data/sessions/*.json; do n=$$(basename $$s .json); \
+		$(BUILD_CORE)/chem_tool run $$s --quiet --check bench/sessions/$$n.jsonl > $(BUILD_CORE)/session_$$n.held.txt 2>&1; c=$$?; \
+		tail -1 $(BUILD_CORE)/session_$$n.held.txt; \
+		if [ $$c != 0 ]; then sed -n '/THE SESSION DIFFERS/,$$p' $(BUILD_CORE)/session_$$n.held.txt; \
+			echo "!! $$n: not its record digest for digest ($$c): make sessions"; exit 1; fi; done
 # (Stage 147, lab/record.hpp) A digest that moved with every reading within its instrument's resolution of the
 # record's (bench/sessions/NAME.readings.jsonl) is re-recorded as it is, the readings that moved printed for the
 # stage's TDD. A reading beyond its resolution is a change in behaviour: (Stage 597, the user) re-recorded and listed
@@ -499,7 +504,7 @@ estimates-record: chem-tool
 SMELL_CACHE ?= $(HOME)/Library/Caches/chem-game-v2/smell
 SMELL_PY := $(SMELL_CACHE)/venv/bin/python
 SMELL := $(SMELL_PY) -I tools/smell/run.py
-.PHONY: smell-env smell-fetch smell-check smell-e1 smell-remote smell-take smell-openpom
+.PHONY: smell-env smell-fetch smell-check smell-e1 smell-remote smell-take smell-openpom smell-page smell-e0 smell-axes smell-cost smell-tables smell-rank smell-rendered smell-report smell-gallery smell-verdict smell-judge
 smell-env:
 	@mkdir -p $(SMELL_CACHE)
 	$(if $(filter 1,$(COMPILE)),uv pip compile -q --python-version 3.12 tools/smell/requirements.in -o tools/smell/requirements.txt)
@@ -521,6 +526,52 @@ smell-remote:
 # Mac): its label probabilities and its 256-wide embedding come back as openpom.npz
 smell-openpom:
 	@python3 -I tools/remote.py cmd --build none -- bash tools/smell/openpom_remote.sh
+# (Stage 598) the candidate looks on one page, their own GLSL in WebGL 2: build/smell/looks.html (open it in a browser)
+smell-page:
+	@$(SMELL) page --out build/smell/looks.html
+# (Stage 598) E0, the go or no-go: does a picture's encoder carry any signal for a smell's words (ENCODERS= some alone;
+# RECORD=1 writes bench/smell/e0.json); smell-axes: each look's parameters measured (LOOKS=V2,V3 some alone; ENCODER=clip_laion
+# the second's; RECORD=1 writes bench/smell/axes.json). Offline: the encoders are read from the cache (make smell-fetch), nothing is fetched
+smell-e0:
+	@mkdir -p bench/smell
+	HF_HUB_OFFLINE=1 $(SLOT) --slots 4 --kind test --name smell-e0 -- $(SMELL) e0 --jobs 4 $(if $(ENCODERS),--encoders $(ENCODERS)) $(if $(filter 1,$(RECORD)),--record bench/smell/e0.json)
+smell-axes:
+	@mkdir -p bench/smell
+	HF_HUB_OFFLINE=1 $(SLOT) --slots 4 --kind test --name smell-axes$(if $(LOOKS),-$(LOOKS)) -- $(SMELL) axes --jobs 4 $(if $(ENCODER),--encoder $(ENCODER)) $(if $(LOOKS),--looks $(LOOKS)) $(if $(filter 1,$(RECORD)),--record bench/smell/axes$(if $(ENCODER),_$(ENCODER)).json)
+# each look's milliseconds a frame over a whole screen as a field, on this machine's GPU (held; RECORD=1 writes bench/smell/cost.json)
+smell-cost:
+	@mkdir -p bench/smell
+	$(GPU) $(SMELL) cost $(if $(filter 1,$(RECORD)),--record bench/smell/cost.json)
+# (Stage 602) each look's render table, on the GPU (held; some ten minutes for both encoders at N=2048; kept in the
+# cache in chunks, so a run that stops goes on where it was). ENCODERS=, LOOKS=, N= some alone
+smell-tables:
+	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-tables ($(notdir $(CURDIR)))" --most 2400 --quiet 0 -- $(SMELL) tables --device mps $(if $(ENCODERS),--encoders $(ENCODERS)) $(if $(LOOKS),--looks $(LOOKS)) $(if $(N),--n $(N))
+# (Stage 602) the mappings by the looks, cross-validated (LOOKS=V2, MAPPINGS=M2,M5 some alone; each fold kept in the
+# cache; RECORD=1 writes bench/smell/leaderboard.json; SPACE=S1|S2|S3: that smell space, on the molecules all three hold:
+# bench/smell/spaces_<SPACE>.json; J=2: on two cores). Reads the tables and prompts of make smell-tables
+smell-rank:
+	@mkdir -p bench/smell
+	HF_HUB_OFFLINE=1 $(SLOT) --slots $(or $(J),4) --kind test --name smell-rank$(if $(LOOKS),-$(LOOKS)) -- $(SMELL) rank --jobs $(or $(J),4) $(if $(LOOKS),--looks $(LOOKS)) $(if $(MAPPINGS),--mappings $(MAPPINGS)) $(if $(SPACE),--space $(SPACE) --common) $(if $(filter 1,$(RECORD)),--record bench/smell/$(if $(SPACE),spaces_$(SPACE),leaderboard).json)
+# the funnel's second step: these combinations' held-out smells truly rendered and scored, on the GPU (held)
+smell-rendered:
+	@mkdir -p bench/smell
+	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-rendered ($(notdir $(CURDIR)))" --most 2400 --quiet 0 -- $(SMELL) rank --rendered $(COMBOS) --device mps --record bench/smell/rendered.json
+# the leaderboard as a page: build/smell/leaderboard.html
+smell-report:
+	@$(SMELL) report
+# (Stage 603) the blind gallery: the finalists on the lab panel, their names hidden: build/smell/gallery.html; the
+# choices saved there as a file are ranked by make smell-verdict FILE=<it>. CHECK=1: a headless Chrome walks the page
+# (a minute at most), its choices read by the verdict
+smell-gallery:
+	@HF_HUB_OFFLINE=1 $(SLOT) --slots 2 --kind test --name smell-gallery -- $(SMELL) gallery $(if $(filter 1,$(CHECK)),--selftest)
+smell-verdict:
+	@$(SMELL) verdict $(FILE)
+# (Stage 603) the independent judge (Claude, for evaluation only): STEP=estimate what it would cost, no network;
+# STEP=sheet some trials' pictures in build/smell/judge; STEP=send YES=1 one paid batch (ONLY=n: the first n of each
+# kind), only after the user heard the estimate; STEP=take its answers read (RECORD=1 writes bench/smell/judge.json).
+# The key is the environment's (ant auth login, or ANTHROPIC_API_KEY), never a file's
+smell-judge:
+	@$(if $(filter send sheet,$(STEP)),$(GPU)) $(SMELL) judge $(or $(STEP),estimate) $(if $(ONLY),--only $(ONLY)) $(if $(filter 1,$(YES)),--yes) $(if $(filter 1,$(RECORD)),--record bench/smell/judge.json)
 smell-take:
 	@$(SMELL) take $(DIR)
 smell-check:

@@ -8,3 +8,5 @@ rdkit
 torch
 sentence-transformers
 pytest
+moderngl
+anthropic

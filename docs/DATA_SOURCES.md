@@ -4657,6 +4657,67 @@ pages. Gated in `native/tests/test_caesium.cpp`, the refraction in `native/tests
 | A solid's grains and its surface in its melt | 100 µm; 1e5 mol/m²/s | **calibrated**: ice's ("Ice") | `phases: a liquid cooled past its freezing point …` | low |
 | A solid's sublimation | its vapour pressure's flux into vacuum, every molecule sticking | Hertz and Knudsen, as iodine's row has it ("Iodine") | `phases: the family's surface step …`; `phases: ice in dry gas …` (259.9 Pa over ice at −10 °C, IAPWS R14-08's equation) | medium |
 
+## Molten metals (Stage 582)
+
+Lead, zinc and aluminium melt, each to a liquid of its own (GAME_SPEC §8, A substance's phases; §10, Each liquid's own).
+Read 2026-12-18. The rows are written by `tools/molten_data.py` from each source's own equations; held by the gate tests
+"measured: each molten metal's solid melts at its fixed point" (`native/tests/test_phases.cpp`) and "measured: molten
+lead is the NEA handbook's" (`native/tests/test_liquids.cpp`), each at its source's temperatures.
+
+**Melting (measured).** Each at its fixed point of ITS-90 (Preston-Thomas 1990: lead 600.612 K, zinc 692.677 K,
+aluminium 933.473 K), each heat of fusion and liquid heat capacity NIST-JANAF's (Chase 1998, the tables Pb-004, Zn-004,
+Al-004, read at janaf.nist.gov): lead 4.774 kJ/mol (13.273 − 8.499 at its melting point) and 30.627 J/mol K at it
+(30.332 at 700 K, 30.016 at 800 K); zinc 7.322 kJ/mol and 31.380 J/mol K, constant; aluminium 10.711 kJ/mol and 31.751
+J/mol K, constant (NIST WebBook's Shomate A 31.75104). The NEA handbook gives lead 23.07 ± 0.14 kJ/kg (4.780 kJ/mol);
+Leitner et al. 2017 measured aluminium's by pulse heating, 360 kJ/kg (9.7 kJ/mol, a tenth under JANAF's). The liquid's
+enthalpy and entropy are levelled on its solid's rows at the melting point (Stage 532's `level`), so it melts exactly
+there with that heat. Confidence: high.
+
+**Lead (measured).** OECD/NEA, Handbook on Lead-bismuth Eutectic Alloy and Lead Properties, Materials Compatibility,
+Thermal-hydraulics and Technologies, 2015 edition (NEA No. 7268), Table 2.19.1 (p. 129), read in full: density ρ =
+11441 − 1.2795 T kg/m³ (601 to 1900 K, 1 %); viscosity η = 4.55·10⁻⁴ exp(1069 / T) Pa s (601 to 1500 K, 5 %); heat
+capacity 176.2 − 4.923·10⁻² T + 1.544·10⁻⁵ T² − 1.524·10⁶ T⁻² J/kg K (601 to 1300 K, 5 %); thermal conductivity 9.2 +
+0.011 T W/m K (601 to 1400 K, 15 %); sound u = 1953 − 0.246 T m/s (601 to 2000 K, 2 %); surface tension 525.9 − 0.113 T
+mN/m (601 to 1300 K, 4 %, from Jauch 1986). Assael et al. 2012 (High Temp.–High Press. 41, 161) give 10656 − 1.239 (T −
+600.61) kg/m³ (0.9 %) and Assael et al. 2017 (High Temp.–High Press. 46, 391, the NIST manuscript PMC5772911) 16.093 +
+0.0078526 (T − 600.61) W/m K (17 %): within the handbook's own errors. Confidence: high (conduction: medium).
+
+**Zinc (measured).** Assael, Armyra, Brillo, Stankus, Wu and Wakeham 2012 (J. Phys. Chem. Ref. Data 41, 033101), read in
+full (DLR's repository): Eq. 1 and Table 2, ρ = 6559 − 0.884 (T − 692.677) kg/m³ (692 to 910 K, 0.7 %); Eq. 2 and Table
+5, log₁₀(η / mPa s) = −0.3291 + 631.12 / T (695 to 1100 K, 9.3 %); its Table 3, 3.737 mPa s at 700 K. Read through
+yamdb (Weier et al. 2024, arXiv:2402.10922, its data file metals.yml), which copies each coefficient from its paper:
+conduction 9.592 + 0.05760 T W/m K, yamdb's line through Iida and Guthrie 2015 (The Thermophysical Properties of
+Metallic Liquids, Table 17.11, 692 to 873 K; no reference correlation exists, Assael et al. 2018, Table 8); surface
+tension 789 − 0.21 (T − 693) mN/m (Mills and Su 2006, Int. Mater. Rev. 51, 329, as LLNL-TR-750486 also tabulates it;
+Keene 1993 gives 817 − 0.227 (T − 693.15)); sound 3082 − 0.337 T m/s (Blairs 2007, Int. Mater. Rev. 52, 321).
+Confidence: high (density, viscosity), medium (the rest).
+
+**Aluminium (measured).** Assael, Kakosimos, Banish, Brillo, Egry, Brooks, Quested, Mills, Nagashima, Sato and Wakeham
+2006 (J. Phys. Chem. Ref. Data 35, 285), read through yamdb, the LLNL report and Leitner's article, which agree: ρ =
+2377.23 − 0.311 (T − 933.47) kg/m³ (933 to 1190 K, 0.7 %, read in its abstract); log₁₀(η / mPa s) = −0.7324 + 803.49 / T
+(933 to 1270 K, 13.7 %). Leitner, Leitner, Schmon, Aziz and Pottlacher 2017 (Metall. Mater. Trans. A 48, 3036, open
+access), Table I, read: conduction 33.9 + 7.892·10⁻² T − 2.099·10⁻⁵ T² W/m K (melting point to 1491 K); surface tension
+by electromagnetic levitation 993 − 0.127 T mN/m (melting point to 1550 K), as aluminium is in air (oxide-free, Mills and
+Su: some 1050 mN/m at the melting point); its density 2670 − 0.299 T, within 0.6 % of Assael's. Sound 5122 − 0.474 T
+m/s (Blairs 2007, through yamdb). Confidence: high (density), medium (the rest).
+
+**Compressibility (derived from measured).** None of the three has an isothermal compressibility measured; the adiabatic
+one is, by its speed of sound, κ_S = 1 / (ρ u²), and the thermodynamic identity gives the isothermal, κ_T = κ_S + T α² / (ρ
+c_p), α the density line's own expansion: lead 3.42·10⁻¹¹ per Pa at its melting point (the NEA's bulk modulus, 34.8 GPa,
+gives the same κ_S), zinc 2.3·10⁻¹¹ and aluminium 2.5·10⁻¹¹. A cubic in t fitted to it over each range, within a part in
+10⁵. Confidence: medium.
+
+**With the other liquids (design).** A molten metal and a molecular liquid (water, ethanol, acetone, cyclohexane,
+dodecane) take up none of each other: each pair NRTL's with tau 40 both ways and mercury's alpha, 0.1, so each stands in
+the other at exp(−40) of its activity, under a quantum at a bench's amounts. None is measured. With no pair they mixed
+ideally, and a 30 g lump of aluminium in water at 80 C went into it as a melt within ten seconds (its melt's activity
+there 0.21 of the solid's, and ideal mixing outweighs that); with mercury's measured pairs (mercury in water at 5.4·10⁻⁹)
+a solid metal under water would still send a trace of melt into it, which no metal does.
+
+**Not measured here.** Their angle of contact with glass (none: each wets glass as water does, which a liquid metal does
+not); the dispersion part of their surface tension (none: all of it, as an oil's); how they mix with each other and with
+mercury (no pair: ideally; lead and zinc in truth separate below some 800 C).
+
 ## Salts by their solubility (Stage 539)
 
 A salt's row gives its solubility product and its heat of solution; its enthalpy and entropy follow from them and from its ions'
@@ -5016,6 +5077,27 @@ says each source's terms and whether what derives from it may ship. The game rea
 | Thresholds, hazard data | PubChem's annotations under "Odor Threshold" | 452 molecules' thresholds in air, parsed to ppm (ppb, mg/m³ and ranges converted; a threshold in water left out) | the 155 shared with Abraham's: r 0.71, 0.93 log units higher in the mean, RMSE 1.51 | Low to medium: many methods, some recognition thresholds. A scale of its own in the model |
 | Mixtures | Snitz et al. 2013, PLoS Comput. Biol. 9:e1003184 (pyrfume-data) | 360 rated pairs of mixtures of 86 molecules, each part at equal intensity | its hash | High for what it is; no pair has parts of unequal intensity |
 | A sentence model | sentence-transformers/all-MiniLM-L6-v2 at revision 1110a243, Apache-2.0 | 10 files | their hashes | — |
+
+**The encoders and the published pairs (Stage 598,** `docs/TDD_598_SMELL_LOOKS.md`**).** Read on 2026-12-19; neither
+is in `data/`, and neither model is shipped (a measure and, later, a training signal).
+
+| What | Source | What was read | Held to | Confidence |
+|---|---|---|---|---|
+| A picture-and-text encoder | google/siglip2-base-patch16-224 at revision 75de2d55 (Tschannen et al. 2025, arXiv 2502.14786), Apache-2.0 | 7 files; the weights as safetensors | their hashes | — |
+| A second encoder | laion/CLIP-ViT-B-32-laion2B-s34B-b79K at revision 1a25a446 (Radford et al. 2021; Schuhmann et al. 2022), MIT | 8 files; the weights as safetensors, never the pickle | their hashes | — |
+| What people match to a smell's words | `tools/smell/known_answers.json`: eight colour pairs (Gilbert, Martin and Kemp 1996; Demattè, Sanabria and Spence 2006; Spence 2020's review; Yu et al. 2026, arXiv 2602.04159) and five shape pairs (Hanson-Vaux, Crisinel and Spence 2013; Ward, Wuerger and Marshall 2022; Yu et al. 2026) | Each pair's words and the region expected (a part of OKLab, or a harshness) | `tests/test_e0.py`; `bench/smell/e0.json` | Medium: the colour pairs are replicated across studies; the regions' bounds are this stage's reading of a colour's name. "Sweet, creamy: round" is to confirm at Hanson-Vaux's page |
+
+**The literature's table (Stage 602,** `docs/TDD_602_SMELL_MAPPINGS.md`**).** `tools/smell/priors.json`: for each of
+the 211 words of the smell vocabulary, the colour of what the word names, how harsh and how fine. **A design table,
+written for the stage** from three published rules, not read from a file: a smell is matched to its source's colour
+(Gilbert, Martin and Kemp 1996; Demattè, Sanabria and Spence 2006; Spence 2020's review); pungent, sour and sharp are
+angular and rough, sweet and creamy round (Hanson-Vaux, Crisinel and Spence 2013); fruits, citrus and flowers are
+matched to high pitch and musk, wood, roast and smoke to low (Belkin et al. 1997; Crisinel and Spence 2012), taken
+here as fine against coarse, which no study has tested in pictures. Held to the published pairs of
+`known_answers.json` by `tests/test_mappings.py` (each named word's colour inside the pair's region, its harshness on
+the pair's side). Confidence: medium for the colours of words that name a thing, low for words that name none
+("chemical", "sharp") and for fineness. Not in `data/`; if the game takes a mapping that reads it, it enters
+`data/` then with its entry in `data/sources.json` as a design.
 
 **Fitted here:** intensity's growth with concentration. Keller's two dilutions are a hundredfold apart and a dilute
 solution's vapour follows its liquid, so a Hill exponent needs no threshold: `(logit I_high − logit I_low) / (2 ln 10)`,

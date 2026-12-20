@@ -103,6 +103,12 @@ The user's idea trains against an image-and-text encoder (CLIP's family), with a
 So the plan asks first whether an encoder carries any signal at all (E0, §7), and mappings made from the literature
 alone compete with the trained ones.
 
+**As measured (Stage 598,** `docs/TDD_598_SMELL_LOOKS.md` §4, `bench/smell/e0.json`**):** colour is carried, shape is
+not. On eight published pairs of a smell's words and a colour, SigLIP 2 and LAION's CLIP both score 0.93 (AUROC;
+0.47 and 0.44 with the words dealt to other colours). On five pairs of words and round or spiky, one look of seven
+passes on one encoder, and "sour" prefers the round on both. The kiki and bouba effect reported for CLIP did not
+carry to smell words on these looks. **A go for colour; harshness comes from §2.1's table.**
+
 ### 2.3 A molecule's smell, and a mixture's
 
 - **OpenPOM** (github.com/BioMachineLearning/openpom; code MIT): an open copy of Lee et al. 2023's principal odour
@@ -240,6 +246,13 @@ alone proves hard to read as an amount.
 Before any training each look is measured: what each parameter moves in the encoder's embedding and to the eye (each
 axis then scaled so that equal steps look equal), which parameters do the same thing, the cost of a pixel.
 
+**As measured (Stage 598,** `docs/TDD_598_SMELL_LOOKS.md` §5, `bench/smell/axes.json`, `cost.json`**):** written as
+`tools/smell/viz/` (`make smell-page` shows all). Most looks reach further in an encoder's space than the swatch (the lines hardly),
+and a shape parameter is seen about as well as a colour axis; V5's second colour is nearly one with its first to an
+encoder; V6 and V7 cost over 7 ms a frame at 1920x1080, the others 0.7 to 2.3. The colour's two chroma parameters
+were re-made as a share of the screen's gamut at each lightness and hue: clipped to it, a quarter of each axis
+changed nothing.
+
 ## 6. The mappings
 
 Character to parameters, each crossed with the looks:
@@ -252,6 +265,13 @@ Character to parameters, each crossed with the looks:
 | M3 | **The user's two steps:** random parameters rendered and embedded; prompts ("An abstract representation of a smell. fruity, sweet, tangy.") embedded as text; text to parameters by an inverse map; smell to text; the two joined |
 | M4 | **End to end:** `g` trained by a contrastive loss over a batch of smells, through a surrogate network from parameters to embedding fitted on the rendered table. Contrast, not score: it takes out the gap between pictures and text and the one picture that suits every smell. Centred embeddings, several prompts, a neutral prompt subtracted, mixtures among the training points |
 | M5 | **Both:** M2 as a prior, a learned remainder under M4's loss kept near it, and a term that keeps near smells near. Expected to do best |
+
+**As measured (Stage 602,** `docs/TDD_602_SMELL_MAPPINGS.md`, `bench/smell/leaderboard.json`**):** every null ranks
+last; M4 is the best at a smell's words (a held-out smell's picture beats 0.82 of the others' descriptions, 0.64
+from the structure) and smooth; M2 the best at the published matches (colour 0.64, shape 0.76) and the steadiest,
+and weakest at the words (0.54); M3 finds the words as M4 does and jumps (a mixture 0.45 off its parts' middle); M5
+lies between M2 and M4 and beats neither. The blob (V3) leads the looks; every look with a shape beats the swatch.
+Read from the structure, S1 is the best of the three spaces (words 0.67, steadiness 0.38 against 0.62 to 0.66).
 
 The frames are rendered at full opacity with no mark, so a mapping learns character alone; an ablation gives it the
 pleasantness too. SigLIP2 with the frames' mean is the encoder trained against; a video encoder is the ablation for
@@ -291,6 +311,13 @@ how far the measures can be trusted the next time.
 animations: which fits? (2) One smell by two candidates: which evokes it better? (3) At a glance: which is stronger,
 which more pleasant, by mark and by gauge. (4) The lab panel side by side over a screenshot of the game. (5) A strip:
 a smell growing stronger, one smell mixing into another. The choices are saved and ranked.
+
+**As built (Stage 603,** `docs/TDD_603_SMELL_VERDICT.md`**):** the gallery shows nine finalists (the leaderboard's
+best by each leading mapping, the next looks, the swatch and a random map) on the lab panel, over the bench's colour
+and not a screenshot (one file a browser opens); the judge asks parts 1 to 3 of seven candidates, every question
+twice with its pictures swapped, as one batch whose cost is said first (1,724 requests, 5 to 23 dollars) and which
+is sent only on the user's go. The five-step scales of E6 are not asked: which of two, at steps of known size,
+says the same and is scored without a scale's anchors. The verdict and the judge's answers are the user's to give.
 
 ## 8. The stages (approved 2026-12-19)
 

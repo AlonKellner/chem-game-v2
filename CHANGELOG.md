@@ -10,6 +10,106 @@
   - Its flame is one hole's flame, solved at build, repeated over every hole of its head as it loads; where the small
     flames' hot gas merges, it is one gas over the whole head, not their sum.
 
+## 0.604.5 (2026-12-19, Stage 603; the blind gallery, the verdict's ranking and the judge)
+
+- `docs/TDD_603_SMELL_VERDICT.md` (T-SMELL-4; R-SMELL-3 and R-SMELL-4 partly). Research tools only (`tools/smell/`,
+  outside every gate): the game is as it was.
+  - **A blind gallery to choose from** (`make smell-gallery`: `build/smell/gallery.html`, one file): nine
+    candidates, the leaderboard's best and its floors, each mapping fitted on every smell and shown on the lab
+    panel's 41 smells by their own GLSL, their names behind letters. Five parts: which of two pictures is this
+    smell's; which candidate shows a smell better; which of two is stronger or more pleasant at a glance, by each
+    mark and by the gauge; the panel side by side (from the measured description, or from the structure alone);
+    strips of a smell growing stronger and mixing into another. `CHECK=1`: a headless browser walks the page.
+  - **The choices are ranked** (`make smell-verdict FILE=`): shares told with intervals, the candidates' strengths
+    by Bradley and Terry's model, and the rank correlation of the eye's order with the leaderboard's.
+  - **An independent judge is ready and not sent** (`make smell-judge`): Claude asked the gallery's questions of
+    seven candidates, every question twice with its pictures swapped, as one batch. Its cost is said without a
+    network: 1,724 requests, 5 to 23 dollars (11 likely). It runs on the user's go and their key, for evaluation
+    only.
+  - **Found on the panel:** methane is shown with a smell (no row says it has none; the student reads one); a
+    smell read from its structure lands two thirds of the panel's spread from its measured description's picture;
+    the literature's table uses a third of a look's range and the trained mapping most of it.
+  - **Not in this stage:** the user's verdict and the judge's answers, which are the user's to give.
+
+## 0.604.4 (2026-12-19, Stage 602; a smell mapped to a look, the mappings ranked)
+
+- `docs/TDD_602_SMELL_MAPPINGS.md` (T-SMELL-3; R-SMELL-3 partly). Research tools only (`tools/smell/`, outside every
+  gate): the game is as it was.
+  - **A smell is mapped to a look's parameters seven ways, and the ways are ranked by cross-validation.** Two nulls,
+    the smell space's own components, a table from the literature (each smell word's source colour, harshness and
+    fineness), the two steps through a picture's encoder, the same end to end, and both together; each on all eight
+    looks, fitted on four fifths of the molecules and asked of the rest, trained against one encoder and scored by
+    another (`bench/smell/leaderboard.json`; `make smell-report` shows the table).
+  - **It works, and two mappings lead for opposite reasons.** A held-out smell's picture beats 82 % of the other
+    smells' descriptions with the end-to-end mapping (a null: 50 %), 64 % when the smell is read from the molecule's
+    structure alone. The literature's table is weaker at the words (54 %) and the best at what people are published
+    to match: colour 0.64, round against spiky 0.76 (the end-to-end: 0.57 and 0.56). The measures do not choose
+    between the two; the user's eye will. The two together, expected to win, land between them.
+  - **A look with a shape beats a flat colour** on every mapping that means something; the blob leads, by less than
+    the mappings differ.
+  - **Reading the smell from the structure is the weak link:** the picture of a compound never seen lies about two
+    thirds of the way to another smell's. With OpenPOM's embedding as the smell space that falls to 0.38 and the
+    words rise to 67 %; its labels' licence is the open question it has been since Stage 592.
+
+## 0.604.3 (2026-12-18, Stage 581; an emulsion spun)
+
+- `docs/TDD_581_EMULSION_SPUN.md` (GAME_SPEC §6 Drops, §13 the centrifuge; T-SEP-13 part 4, R-SEP-3, R-SEP-6).
+  - **The emulsion experiment gains a second part, spun:** two capped centrifuge tubes of the blue solution and oil, shaken
+    alike; one spun at 3000 rpm against a tube of water, the other left standing. The spun one is clear before its rotor is at
+    full speed; the standing one takes the better part of a minute. The report reads both boundaries at one moment and asks
+    which cleared first.
+  - **Fixed: the S key on a second vessel** while the first was still being shaken now shakes it at once. In a tutorial that
+    asked for both in turn, the second never began and the step never went on.
+
+## 0.604.2 (2026-12-19, Stage 582; molten lead, zinc and aluminium)
+
+- `docs/TDD_582_MOLTEN.md` (T-GEN-2 part 2, R-GEN-1; GAME_SPEC §8 "A substance's phases"). Every reading within its
+  resolution (the most, `activity_series`'s, 0.014 of one); the digests moved with the table's size.
+  - **A solid melts to a liquid of its own.** A solid's row may say where it melts and with what heat; its liquid is
+    made with the table, `molten_<solid>`, melting exactly there. Lead (327.46 °C), zinc (419.53 °C) and aluminium
+    (660.32 °C) so, each with its density, viscosity, conduction, compressibility and surface tension from the reference
+    correlations (the NEA's lead handbook; Assael et al.; Leitner et al.), its heat of fusion and heat capacity
+    NIST-JANAF's. Molten, each is seen as a liquid metal, by its solid's measured index, as mercury is.
+  - **On the bench:** lead and zinc shot in a crucible over a Bunsen burner melt, and freeze again off the heat.
+    Aluminium does not melt there yet: a vessel's walls do not radiate to what lies in it, and a bed of shot on a
+    red-hot floor stands near 470 °C (Open).
+  - **A molten metal and water take up none of each other** (nor ethanol, acetone, cyclohexane or dodecane): with no
+    pair they mixed ideally, and a lump of aluminium in hot water went into it as a melt.
+  - Iodine and magnesium wait: iodine's liquid lacks a measured density, viscosity and conduction in any source read;
+    molten magnesium would stop burning, its reactions being the solid's.
+  - The liquids kept in place go from 8 to 12 (Stage 575's `PerLiquid`): the emulsion's steps cost 1.4 % more work, the
+    other plays measured 0.2 to 0.4 %.
+
+## 0.604.1 (2026-12-19, Stage 598; the smell's looks, and what an encoder sees of them)
+
+- `docs/TDD_598_SMELL_LOOKS.md` (T-SMELL-2; R-SMELL-3 and R-SMELL-4 partly). Research tools only (`tools/smell/`,
+  outside every gate): the game is as it was.
+  - **Eight candidate looks for a smell, and three marks for its pleasantness, to be looked at:** `make smell-page`
+    writes one page that draws them all (a flat swatch as the floor, lines, wisps, a blob, motes, a flow of two
+    colours, strokes, ripples), with sliders for intensity (the opacity, and a ring gauge), pleasantness (a face, a
+    nose, or a face whose nose wrinkles) and the look's colour, harshness and fineness. Each look is one GLSL
+    function of three to eight parameters that serves a glyph at the cursor and a field over the screen alike.
+  - **A picture's encoder carries a smell's colour and not its shape.** Asked the published matches (lemon yellow,
+    mint green, berry pink, caramel and musty brown, burnt and putrid dark), two encoders each put the expected
+    colours above the others with an AUROC of 0.93 (0.47 with the words dealt to other colours). Asked whether
+    pungent and sour are spiky and sweet is round, they fail on every look but one, and disagree with each other. So
+    a mapping may be trained against an encoder for colour, and harshness comes from the literature
+    (`bench/smell/e0.json`).
+  - **The colour's parameters span what the screen shows.** Measured, a quarter of each chroma axis changed nothing
+    (the colour asked for was outside the gamut); the parameters now say a share of the chroma the screen shows at
+    that lightness and hue.
+  - **Each look's parameters are measured** as an encoder and a stand-in for the eye see them, and each look's cost:
+    0.7 to 2.3 ms a frame at 1920x1080, the strokes and the ripples over 7 (`bench/smell/axes.json`, `cost.json`).
+
+## 0.604.0 (2026-12-20, Stage 604; session records held where they are checked)
+
+- `docs/TDD_604_SESSION_RECORDS_HELD.md` (dev cycle; no behaviour, no record changes).
+  - **The `session_record` self-test makes its own record** (`chem_tool bench --record`, 0.4 s). Before, it used
+    `bench/sessions/pressure`, so a branch whose session moved failed it as a tooling failure (`train_shape`, stage-565
+    and stage-587).
+  - **`make sessions-check` fails when a session is not digest for digest.** Its exit was `tail`'s, so it never failed;
+    now it says `make sessions`.
+
 ## 0.601.7 (2026-12-19, Stage 587; the spirit burner's wick and its fuels)
 
 - `docs/TDD_587_SPIRIT_FUELS.md` (T-BURN-8b, R-BURN-4; GAME_SPEC §12.5, §13). Every bench that was burns as it did.

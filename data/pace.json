@@ -9,12 +9,12 @@
 			"all_steps": 1521,
 			"most_steps": 463,
 			"samples": 9,
-			"worst": 20.3,
+			"worst": 19.1,
 			"x100": {
 				"all_steps": 1268,
 				"most_steps": 463,
 				"samples": 9,
-				"worst": 22.2
+				"worst": 21.2
 			}
 		},
 		"alum": {
@@ -30,48 +30,48 @@
 			},
 			"parts": [
 				{
-					"all_steps": 6584,
+					"all_steps": 6404,
 					"most_steps": 233,
-					"samples": 103,
+					"samples": 100,
 					"x100": {
-						"all_steps": 1881,
+						"all_steps": 1848,
 						"most_steps": 215,
-						"samples": 103
+						"samples": 100
 					},
-					"points": "588ff1cfe15e21a82c56e1489bdd4262f670"
+					"points": "17a2fe25ffe5f8b8eab658d8f70e8d385d40"
 				},
 				{
-					"all_steps": 4860,
+					"all_steps": 4500,
 					"most_steps": 60,
-					"samples": 81,
+					"samples": 75,
 					"x100": {
-						"all_steps": 775,
+						"all_steps": 725,
 						"most_steps": 12,
-						"samples": 81
+						"samples": 75
 					},
-					"points": "588ff1cfe15e21a82c56e1489bdd4262f670"
+					"points": "17a2fe25ffe5f8b8eab658d8f70e8d385d40"
 				},
 				{
 					"all_steps": 4140,
 					"most_steps": 60,
 					"samples": 69,
 					"x100": {
-						"all_steps": 672,
+						"all_steps": 664,
 						"most_steps": 10,
 						"samples": 69
 					},
-					"points": "588ff1cfe15e21a82c56e1489bdd4262f670"
+					"points": "17a2fe25ffe5f8b8eab658d8f70e8d385d40"
 				},
 				{
-					"all_steps": 5012,
+					"all_steps": 5492,
 					"most_steps": 108,
-					"samples": 82,
+					"samples": 90,
 					"x100": {
-						"all_steps": 1062,
+						"all_steps": 1142,
 						"most_steps": 108,
-						"samples": 82
+						"samples": 90
 					},
-					"points": "588ff1cfe15e21a82c56e1489bdd4262f670"
+					"points": "17a2fe25ffe5f8b8eab658d8f70e8d385d40"
 				}
 			]
 		},
@@ -79,36 +79,36 @@
 			"all_steps": 6305,
 			"most_steps": 384,
 			"samples": 88,
-			"worst": 7.7,
+			"worst": 14.7,
 			"x100": {
 				"all_steps": 3363,
 				"most_steps": 384,
 				"samples": 88,
-				"worst": 9.0
+				"worst": 16.0
 			}
 		},
 		"antacid": {
-			"all_steps": 4117,
-			"most_steps": 115,
+			"all_steps": 4111,
+			"most_steps": 113,
 			"samples": 65,
-			"worst": 55.7,
+			"worst": 107.9,
 			"x100": {
-				"all_steps": 922,
-				"most_steps": 102,
+				"all_steps": 907,
+				"most_steps": 93,
 				"samples": 65,
-				"worst": 101.0
+				"worst": 194.3
 			}
 		},
 		"battery": {
 			"all_steps": 1069,
 			"most_steps": 66,
 			"samples": 17,
-			"worst": 88.5,
+			"worst": 162.5,
 			"x100": {
 				"all_steps": 344,
 				"most_steps": 40,
 				"samples": 17,
-				"worst": 169.8
+				"worst": 406.3
 			}
 		},
 		"beer": {
@@ -127,180 +127,180 @@
 			"all_steps": 633,
 			"most_steps": 369,
 			"samples": 3,
-			"worst": 34.0,
+			"worst": 31.1,
 			"x100": {
 				"all_steps": 583,
 				"most_steps": 369,
 				"samples": 3,
-				"worst": 35.8
+				"worst": 32.9
 			}
 		},
 		"boiling": {
 			"all_steps": 563,
 			"most_steps": 63,
 			"samples": 9,
-			"worst": 465.1,
+			"worst": 385.8,
 			"x100": {
 				"all_steps": 120,
 				"most_steps": 17,
 				"samples": 9,
-				"worst": 2245.8
+				"worst": 1622.4
 			}
 		},
 		"boyle": {
 			"all_steps": 565,
 			"most_steps": 63,
 			"samples": 9,
-			"worst": 534.9,
+			"worst": 1921.0,
 			"x100": {
 				"all_steps": 106,
 				"most_steps": 12,
 				"samples": 9,
-				"worst": 7856.7
+				"worst": 16103.1
 			}
 		},
 		"buffer": {
-			"all_steps": 1047,
-			"most_steps": 234,
+			"all_steps": 1045,
+			"most_steps": 233,
 			"samples": 11,
-			"worst": 32.5,
+			"worst": 54.7,
 			"x100": {
 				"all_steps": 548,
 				"most_steps": 214,
 				"samples": 11,
-				"worst": 41.4
+				"worst": 57.5
 			}
 		},
 		"calorimeter": {
 			"all_steps": 377,
 			"most_steps": 63,
 			"samples": 6,
-			"worst": 113.2,
+			"worst": 222.0,
 			"x100": {
-				"all_steps": 93,
-				"most_steps": 22,
+				"all_steps": 91,
+				"most_steps": 21,
 				"samples": 6,
-				"worst": 527.7
+				"worst": 1329.8
 			}
 		},
 		"capillary": {
 			"all_steps": 369,
 			"most_steps": 127,
 			"samples": 3,
-			"worst": 76.6,
+			"worst": 76.2,
 			"x100": {
 				"all_steps": 258,
 				"most_steps": 88,
 				"samples": 3,
-				"worst": 94.0
+				"worst": 107.1
 			}
 		},
 		"carbonate": {
-			"all_steps": 4037,
-			"most_steps": 808,
+			"all_steps": 3102,
+			"most_steps": 391,
 			"samples": 38,
-			"worst": 113.7,
+			"worst": 208.0,
 			"x100": {
-				"all_steps": 2248,
-				"most_steps": 808,
+				"all_steps": 1278,
+				"most_steps": 390,
 				"samples": 38,
-				"worst": 113.1
+				"worst": 221.1
 			}
 		},
 		"carbonate_curve": {
 			"all_steps": 1047,
 			"most_steps": 108,
 			"samples": 15,
-			"worst": 55.5,
+			"worst": 112.7,
 			"x100": {
 				"all_steps": 378,
 				"most_steps": 80,
 				"samples": 15,
-				"worst": 107.2
+				"worst": 288.5
 			}
 		},
 		"charles": {
-			"all_steps": 561,
-			"most_steps": 93,
+			"all_steps": 523,
+			"most_steps": 74,
 			"samples": 8,
-			"worst": 139.6,
+			"worst": 204.5,
 			"x100": {
 				"all_steps": 180,
-				"most_steps": 55,
+				"most_steps": 40,
 				"samples": 8,
-				"worst": 382.0
+				"worst": 424.6
 			}
 		},
 		"combustion": {
 			"all_steps": 7846,
 			"most_steps": 657,
 			"samples": 20,
-			"worst": 92.6,
+			"worst": 90.0,
 			"x100": {
 				"all_steps": 7442,
 				"most_steps": 657,
 				"samples": 20,
-				"worst": 97.5
+				"worst": 89.8
 			}
 		},
 		"conductivity": {
 			"all_steps": 909,
 			"most_steps": 105,
 			"samples": 13,
-			"worst": 43.0,
+			"worst": 86.8,
 			"x100": {
 				"all_steps": 326,
 				"most_steps": 77,
 				"samples": 13,
-				"worst": 87.7
+				"worst": 153.6
 			}
 		},
 		"copper_cycle": {
 			"all_steps": 2811,
 			"most_steps": 673,
 			"samples": 20,
-			"worst": 15.2,
+			"worst": 20.9,
 			"x100": {
 				"all_steps": 2256,
 				"most_steps": 676,
 				"samples": 20,
-				"worst": 16.0
+				"worst": 22.1
 			}
 		},
 		"crystal_violet": {
 			"all_steps": 1062,
 			"most_steps": 63,
 			"samples": 17,
-			"worst": 117.6,
+			"worst": 308.9,
 			"x100": {
 				"all_steps": 240,
 				"most_steps": 24,
 				"samples": 17,
-				"worst": 508.4
+				"worst": 1178.4
 			}
 		},
 		"demo": {
 			"all_steps": 6132,
 			"most_steps": 388,
 			"samples": 74,
-			"worst": 80.5,
+			"worst": 111.8,
 			"x100": {
 				"all_steps": 2981,
 				"most_steps": 388,
 				"samples": 74,
-				"worst": 86.8
+				"worst": 146.4
 			}
 		},
 		"dilution": {
 			"all_steps": 315,
 			"most_steps": 63,
 			"samples": 5,
-			"worst": 104.7,
+			"worst": 275.5,
 			"x100": {
 				"all_steps": 60,
 				"most_steps": 12,
 				"samples": 5,
-				"worst": 636.1
+				"worst": 1790.6
 			}
 		},
 		"divider": {
@@ -319,156 +319,156 @@
 			"all_steps": 4198,
 			"most_steps": 575,
 			"samples": 52,
-			"worst": 39.3,
+			"worst": 23.3,
 			"x100": {
 				"all_steps": 2487,
 				"most_steps": 575,
 				"samples": 52,
-				"worst": 38.0
+				"worst": 25.0
 			}
 		},
 		"electroplating": {
 			"all_steps": 1064,
 			"most_steps": 67,
 			"samples": 17,
-			"worst": 133.6,
+			"worst": 253.2,
 			"x100": {
 				"all_steps": 197,
 				"most_steps": 16,
 				"samples": 17,
-				"worst": 618.8
+				"worst": 901.4
 			}
 		},
 		"fizz": {
 			"all_steps": 447,
 			"most_steps": 130,
 			"samples": 4,
-			"worst": 252.6,
+			"worst": 376.5,
 			"x100": {
-				"all_steps": 348,
+				"all_steps": 347,
 				"most_steps": 113,
 				"samples": 4,
-				"worst": 347.6
+				"worst": 487.2
 			}
 		},
 		"flames": {
 			"all_steps": 2015,
 			"most_steps": 63,
 			"samples": 32,
-			"worst": 74.0,
+			"worst": 91.6,
 			"x100": {
 				"all_steps": 383,
 				"most_steps": 12,
 				"samples": 32,
-				"worst": 364.3
+				"worst": 531.8
 			}
 		},
 		"freezing_point": {
 			"all_steps": 3017,
 			"most_steps": 434,
 			"samples": 22,
-			"worst": 41.8,
+			"worst": 42.3,
 			"x100": {
 				"all_steps": 2541,
 				"most_steps": 434,
 				"samples": 22,
-				"worst": 46.5
+				"worst": 43.4
 			}
 		},
 		"galvanic_cell": {
-			"all_steps": 494,
-			"most_steps": 123,
+			"all_steps": 452,
+			"most_steps": 109,
 			"samples": 5,
-			"worst": 87.2,
+			"worst": 171.7,
 			"x100": {
-				"all_steps": 368,
-				"most_steps": 115,
+				"all_steps": 323,
+				"most_steps": 100,
 				"samples": 5,
-				"worst": 120.3
+				"worst": 225.8
 			}
 		},
 		"gravimetric": {
-			"all_steps": 7739,
+			"all_steps": 7705,
 			"most_steps": 186,
-			"samples": 84,
-			"worst": 56.2,
+			"samples": 83,
+			"worst": 80.9,
 			"x100": {
-				"all_steps": 5246,
+				"all_steps": 5259,
 				"most_steps": 186,
-				"samples": 84,
-				"worst": 63.9
+				"samples": 83,
+				"worst": 103.4
 			}
 		},
 		"hardness": {
 			"all_steps": 973,
 			"most_steps": 105,
 			"samples": 14,
-			"worst": 48.2,
+			"worst": 78.1,
 			"x100": {
 				"all_steps": 307,
 				"most_steps": 77,
 				"samples": 14,
-				"worst": 98.0
+				"worst": 187.6
 			}
 		},
 		"heating_curve": {
-			"all_steps": 3001,
+			"all_steps": 2967,
 			"most_steps": 586,
 			"samples": 23,
-			"worst": 51.3,
+			"worst": 44.0,
 			"x100": {
-				"all_steps": 2217,
+				"all_steps": 2237,
 				"most_steps": 586,
 				"samples": 23,
-				"worst": 58.4
+				"worst": 46.4
 			}
 		},
 		"hydrate": {
-			"all_steps": 4060,
-			"most_steps": 529,
-			"samples": 42,
-			"worst": 136.8,
+			"all_steps": 3070,
+			"most_steps": 257,
+			"samples": 41,
+			"worst": 308.0,
 			"x100": {
-				"all_steps": 2119,
-				"most_steps": 527,
-				"samples": 42,
-				"worst": 137.9
+				"all_steps": 1109,
+				"most_steps": 253,
+				"samples": 41,
+				"worst": 318.3
 			}
 		},
 		"hydrogen_volume": {
 			"all_steps": 4424,
 			"most_steps": 288,
 			"samples": 62,
-			"worst": 68.7,
+			"worst": 125.4,
 			"x100": {
-				"all_steps": 1452,
+				"all_steps": 1444,
 				"most_steps": 288,
 				"samples": 62,
-				"worst": 73.4
+				"worst": 141.9
 			}
 		},
 		"iodide_electrolysis": {
-			"all_steps": 446,
-			"most_steps": 129,
+			"all_steps": 452,
+			"most_steps": 132,
 			"samples": 5,
-			"worst": 119.0,
+			"worst": 145.5,
 			"x100": {
-				"all_steps": 301,
-				"most_steps": 129,
+				"all_steps": 307,
+				"most_steps": 132,
 				"samples": 5,
-				"worst": 100.5
+				"worst": 173.0
 			}
 		},
 		"iodine_clock": {
 			"all_steps": 1385,
 			"most_steps": 64,
 			"samples": 22,
-			"worst": 53.1,
+			"worst": 122.2,
 			"x100": {
 				"all_steps": 465,
 				"most_steps": 32,
 				"samples": 22,
-				"worst": 159.5
+				"worst": 327.0
 			}
 		},
 		"kc": {
@@ -487,204 +487,204 @@
 			"all_steps": 2243,
 			"most_steps": 104,
 			"samples": 33,
-			"worst": 35.2,
+			"worst": 60.2,
 			"x100": {
 				"all_steps": 821,
 				"most_steps": 76,
 				"samples": 33,
-				"worst": 64.9
+				"worst": 108.9
 			}
 		},
 		"lechatelier": {
 			"all_steps": 504,
 			"most_steps": 63,
 			"samples": 8,
-			"worst": 33.6,
+			"worst": 49.7,
 			"x100": {
 				"all_steps": 168,
 				"most_steps": 48,
 				"samples": 8,
-				"worst": 76.5
+				"worst": 110.8
 			}
 		},
 		"magnesium_oxide": {
 			"all_steps": 6985,
 			"most_steps": 661,
 			"samples": 64,
-			"worst": 87.1,
+			"worst": 91.3,
 			"x100": {
 				"all_steps": 4506,
 				"most_steps": 661,
 				"samples": 64,
-				"worst": 93.6
+				"worst": 94.2
 			}
 		},
 		"manometer": {
 			"all_steps": 189,
 			"most_steps": 63,
 			"samples": 3,
-			"worst": 357.3,
+			"worst": 390.6,
 			"x100": {
 				"all_steps": 83,
 				"most_steps": 34,
 				"samples": 3,
-				"worst": 682.8
+				"worst": 602.0
 			}
 		},
 		"mixtures": {
 			"all_steps": 1123,
 			"most_steps": 64,
 			"samples": 18,
-			"worst": 169.9,
+			"worst": 98.3,
 			"x100": {
 				"all_steps": 287,
 				"most_steps": 34,
 				"samples": 18,
-				"worst": 439.5
+				"worst": 254.3
 			}
 		},
 		"molar_volume": {
 			"all_steps": 1262,
 			"most_steps": 452,
 			"samples": 6,
-			"worst": 28.9,
+			"worst": 47.3,
 			"x100": {
 				"all_steps": 1155,
 				"most_steps": 452,
 				"samples": 6,
-				"worst": 34.1
+				"worst": 48.4
 			}
 		},
 		"mountain": {
 			"all_steps": 369,
 			"most_steps": 63,
 			"samples": 6,
-			"worst": 658.3,
+			"worst": 545.7,
 			"x100": {
 				"all_steps": 83,
 				"most_steps": 19,
 				"samples": 6,
-				"worst": 2819.5
+				"worst": 2483.6
 			}
 		},
 		"neutralisation": {
 			"all_steps": 441,
 			"most_steps": 63,
 			"samples": 7,
-			"worst": 168.5,
+			"worst": 318.5,
 			"x100": {
 				"all_steps": 84,
 				"most_steps": 12,
 				"samples": 7,
-				"worst": 995.6
+				"worst": 1489.4
 			}
 		},
 		"oil_and_water": {
 			"all_steps": 255,
 			"most_steps": 66,
 			"samples": 4,
-			"worst": 69.5,
+			"worst": 93.2,
 			"x100": {
 				"all_steps": 51,
 				"most_steps": 15,
 				"samples": 4,
-				"worst": 553.7
+				"worst": 511.9
 			}
 		},
 		"peroxide": {
 			"all_steps": 508,
 			"most_steps": 65,
 			"samples": 8,
-			"worst": 44.7,
+			"worst": 108.9,
 			"x100": {
-				"all_steps": 219,
+				"all_steps": 216,
 				"most_steps": 35,
 				"samples": 8,
-				"worst": 130.8
+				"worst": 271.9
 			}
 		},
 		"precipitate": {
 			"all_steps": 2599,
 			"most_steps": 181,
 			"samples": 41,
-			"worst": 91.5,
+			"worst": 115.3,
 			"x100": {
 				"all_steps": 529,
 				"most_steps": 146,
 				"samples": 41,
-				"worst": 116.6
+				"worst": 143.9
 			}
 		},
 		"prepare": {
 			"all_steps": 815,
 			"most_steps": 156,
 			"samples": 9,
-			"worst": 165.8,
+			"worst": 159.9,
 			"x100": {
 				"all_steps": 436,
 				"most_steps": 144,
 				"samples": 9,
-				"worst": 218.9
+				"worst": 180.9
 			}
 		},
 		"qualitative": {
 			"all_steps": 441,
 			"most_steps": 63,
 			"samples": 7,
-			"worst": 52.8,
+			"worst": 101.1,
 			"x100": {
 				"all_steps": 84,
 				"most_steps": 12,
 				"samples": 7,
-				"worst": 275.7
+				"worst": 565.1
 			}
 		},
 		"quota": {
 			"all_steps": 2195,
 			"most_steps": 206,
 			"samples": 28,
-			"worst": 60.3,
+			"worst": 65.2,
 			"x100": {
 				"all_steps": 1098,
 				"most_steps": 185,
 				"samples": 28,
-				"worst": 68.9
+				"worst": 76.3
 			}
 		},
 		"rate": {
 			"all_steps": 2039,
 			"most_steps": 65,
 			"samples": 33,
-			"worst": 197.4,
+			"worst": 160.9,
 			"x100": {
 				"all_steps": 514,
 				"most_steps": 39,
 				"samples": 33,
-				"worst": 407.7
+				"worst": 365.4
 			}
 		},
 		"rates": {
 			"all_steps": 2245,
 			"most_steps": 77,
 			"samples": 35,
-			"worst": 152.6,
+			"worst": 132.3,
 			"x100": {
 				"all_steps": 848,
 				"most_steps": 50,
 				"samples": 35,
-				"worst": 295.2
+				"worst": 169.2
 			}
 		},
 		"redox_titration": {
 			"all_steps": 1937,
 			"most_steps": 104,
 			"samples": 28,
-			"worst": 86.5,
+			"worst": 63.1,
 			"x100": {
 				"all_steps": 711,
 				"most_steps": 99,
 				"samples": 28,
-				"worst": 130.9
+				"worst": 92.8
 			}
 		},
 		"salts_ph": {
@@ -703,72 +703,72 @@
 			"all_steps": 1878,
 			"most_steps": 63,
 			"samples": 31,
-			"worst": 233.8,
+			"worst": 218.5,
 			"x100": {
 				"all_steps": 247,
 				"most_steps": 12,
 				"samples": 31,
-				"worst": 1255.7
+				"worst": 1707.2
 			}
 		},
 		"separate": {
-			"all_steps": 802,
+			"all_steps": 801,
 			"most_steps": 88,
 			"samples": 11,
-			"worst": 200.8,
+			"worst": 158.6,
 			"x100": {
-				"all_steps": 468,
+				"all_steps": 466,
 				"most_steps": 74,
 				"samples": 11,
-				"worst": 265.7
+				"worst": 245.2
 			}
 		},
 		"siphon": {
 			"all_steps": 414,
 			"most_steps": 91,
 			"samples": 5,
-			"worst": 62.8,
+			"worst": 103.7,
 			"x100": {
 				"all_steps": 293,
 				"most_steps": 87,
 				"samples": 5,
-				"worst": 87.5
+				"worst": 113.0
 			}
 		},
 		"solubility": {
 			"all_steps": 7049,
 			"most_steps": 107,
 			"samples": 111,
-			"worst": 86.8,
+			"worst": 115.9,
 			"x100": {
 				"all_steps": 1621,
 				"most_steps": 84,
 				"samples": 111,
-				"worst": 119.7
+				"worst": 193.8
 			}
 		},
 		"solution_heat": {
 			"all_steps": 1114,
 			"most_steps": 123,
 			"samples": 13,
-			"worst": 133.5,
+			"worst": 144.5,
 			"x100": {
 				"all_steps": 660,
 				"most_steps": 115,
 				"samples": 13,
-				"worst": 171.1
+				"worst": 166.2
 			}
 		},
 		"specific_heat": {
-			"all_steps": 1363,
-			"most_steps": 92,
+			"all_steps": 1357,
+			"most_steps": 89,
 			"samples": 21,
-			"worst": 60.9,
+			"worst": 160.6,
 			"x100": {
-				"all_steps": 397,
-				"most_steps": 63,
+				"all_steps": 377,
+				"most_steps": 60,
 				"samples": 21,
-				"worst": 148.1
+				"worst": 294.7
 			}
 		},
 		"spectra": {
@@ -787,132 +787,132 @@
 			"all_steps": 882,
 			"most_steps": 154,
 			"samples": 9,
-			"worst": 136.8,
+			"worst": 155.1,
 			"x100": {
 				"all_steps": 551,
 				"most_steps": 146,
 				"samples": 9,
-				"worst": 149.8
+				"worst": 183.5
 			}
 		},
 		"standardise": {
 			"all_steps": 1424,
 			"most_steps": 101,
 			"samples": 22,
-			"worst": 79.8,
+			"worst": 129.3,
 			"x100": {
 				"all_steps": 348,
 				"most_steps": 56,
 				"samples": 22,
-				"worst": 232.4
+				"worst": 352.9
 			}
 		},
 		"syringes": {
 			"all_steps": 317,
 			"most_steps": 65,
 			"samples": 5,
-			"worst": 44.1,
+			"worst": 79.1,
 			"x100": {
 				"all_steps": 62,
 				"most_steps": 14,
 				"samples": 5,
-				"worst": 189.4
+				"worst": 220.7
 			}
 		},
 		"thermometer": {
 			"all_steps": 489,
 			"most_steps": 119,
 			"samples": 6,
-			"worst": 44.7,
+			"worst": 55.7,
 			"x100": {
 				"all_steps": 318,
 				"most_steps": 118,
 				"samples": 6,
-				"worst": 52.5
+				"worst": 56.5
 			}
 		},
 		"titration": {
 			"all_steps": 972,
 			"most_steps": 105,
 			"samples": 14,
-			"worst": 60.2,
+			"worst": 140.2,
 			"x100": {
 				"all_steps": 320,
 				"most_steps": 77,
 				"samples": 14,
-				"worst": 113.0
+				"worst": 224.3
 			}
 		},
 		"titration_curve": {
 			"all_steps": 921,
 			"most_steps": 105,
 			"samples": 13,
-			"worst": 72.0,
+			"worst": 145.9,
 			"x100": {
 				"all_steps": 328,
 				"most_steps": 77,
 				"samples": 13,
-				"worst": 163.3
+				"worst": 279.6
 			}
 		},
 		"torricelli": {
 			"all_steps": 568,
 			"most_steps": 279,
 			"samples": 3,
-			"worst": 30.9,
+			"worst": 39.7,
 			"x100": {
 				"all_steps": 517,
 				"most_steps": 279,
 				"samples": 3,
-				"worst": 32.9
+				"worst": 40.3
 			}
 		},
 		"vacuum": {
 			"all_steps": 4255,
 			"most_steps": 70,
 			"samples": 70,
-			"worst": 333.8,
+			"worst": 290.3,
 			"x100": {
 				"all_steps": 700,
 				"most_steps": 38,
 				"samples": 70,
-				"worst": 1299.3
+				"worst": 705.1
 			}
 		},
 		"vapour": {
-			"all_steps": 2615,
-			"most_steps": 71,
+			"all_steps": 2614,
+			"most_steps": 70,
 			"samples": 43,
-			"worst": 236.0,
+			"worst": 473.4,
 			"x100": {
-				"all_steps": 449,
-				"most_steps": 40,
+				"all_steps": 441,
+				"most_steps": 38,
 				"samples": 43,
-				"worst": 895.6
+				"worst": 1919.6
 			}
 		},
 		"vinegar": {
 			"all_steps": 1171,
 			"most_steps": 101,
 			"samples": 16,
-			"worst": 52.8,
+			"worst": 88.3,
 			"x100": {
 				"all_steps": 482,
 				"most_steps": 73,
 				"samples": 16,
-				"worst": 96.0
+				"worst": 205.1
 			}
 		},
 		"yield": {
 			"all_steps": 1138,
 			"most_steps": 85,
 			"samples": 16,
-			"worst": 100.0,
+			"worst": 125.9,
 			"x100": {
 				"all_steps": 584,
 				"most_steps": 59,
 				"samples": 16,
-				"worst": 164.2
+				"worst": 229.3
 			}
 		}
 	}
