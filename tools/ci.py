@@ -609,7 +609,7 @@ def self_test():
             open(os.path.join(out, "gate_cache.json"), "w").write("{}")
         joined, timed = [], []
         with contextlib.redirect_stdout(io.StringIO()):
-            got = train_states("t", "release", d, lookup, fetch, joined.append, timed=timed.append)
+            got = train_states("t", "release", d, lookup, fetch, joined.append, timed=timed.append, own_ref="")
         assert got == ([7, 8], [(7, 70), ("train", 90), ("train", 95)]), got
         assert joined == [[os.path.join(d, str(n), "gate_cache.json") for n in (70, 90, 95)]], joined
         assert timed == [[os.path.join(d, "times-77", "gate_cache.json")]], timed
@@ -619,7 +619,7 @@ def self_test():
         joined = []
         with contextlib.redirect_stdout(io.StringIO()):
             got = train_states("p", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
-                               joined.append, timed=lambda files: None)
+                               joined.append, timed=lambda files: None, own_ref="")
         assert got == ([], [("train", 92)]) and joined == [[os.path.join(d, "92", "gate_cache.json")]], (got, joined)
     with tempfile.TemporaryDirectory() as d:  # (Stage 394) a cancelled train's kept state, the newest, taken too
         api = {"compare": {"commits": [{"commit": {"message": "Stage 9: main merged"}}]},
@@ -629,7 +629,7 @@ def self_test():
         joined = []
         with contextlib.redirect_stdout(io.StringIO()):
             got = train_states("p", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
-                               joined.append, timed=lambda files: None)
+                               joined.append, timed=lambda files: None, own_ref="")
         assert got == ([], [("train", 93), ("train", 92)]), got
     with tempfile.TemporaryDirectory() as d:  # (Stage 467) main's full gate, nothing gated on what landed: the newest
         # six trains' states (a carried train's among them, its tip not main's), its ref's own
@@ -638,9 +638,26 @@ def self_test():
                "branch=land/train&status=cancelled": {}, "branch=land/train2&": {}, "branch=land/train-tools": {}}
         with contextlib.redirect_stdout(io.StringIO()):
             got = train_states("m", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
-                               lambda files: None, recent=recent_trains("refs/heads/main"), timed=lambda files: None)
+                               lambda files: None, recent=recent_trains("refs/heads/main"), timed=lambda files: None,
+                               own_ref="")
         assert got == ([], [("train", 170 + k) for k in (7, 6, 5, 4, 3, 2)]), got
         assert recent_trains("refs/heads/land/train") == RECENT_TRAINS == 2 and recent_trains("refs/heads/main") == 6
+    with tempfile.TemporaryDirectory() as d:  # (Stage 630) its own ref's run before, failed or cancelled, taken too
+        api = {"compare": {"commits": [{"commit": {"message": "Merge Stage 9: a"}}]},
+               "branch=land/stage-9&": {"workflow_runs": []},
+               "branch=land/train2&status=completed": {"workflow_runs": [{"id": 300}, {"id": 296, "conclusion": "failure"}]},
+               "branch=land/train&": {"workflow_runs": [{"id": 92, "created_at": "2026-12-08T10:00:00Z"}]},
+               "branch=land/train2&": {}, "branch=land/train-tools": {}, "branch=stage-9&": {}}
+        joined = []
+        with contextlib.redirect_stdout(io.StringIO()):
+            got = train_states("p", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
+                               joined.append, timed=lambda files: None, own_ref="refs/heads/land/train2", here="300")
+        assert got == ([9], [("train", 92), ("before", 296)]), got                  # this run (300) not its own before
+    with tempfile.TemporaryDirectory() as d:
+        with contextlib.redirect_stdout(io.StringIO()):
+            got = train_states("p", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
+                               joined.append, timed=lambda files: None, own_ref="refs/heads/stage-9", here="300")
+        assert got == ([9], [("train", 92)]), got                                    # not a train's ref: none
     with tempfile.TemporaryDirectory() as d:  # (Stage 305) a branch's newest state from its runs' artifacts
         api = {"branch=land/stage-9&": {"workflow_runs": [{"id": 50}, {"id": 41}, {"id": 40}]},
                "branch=stage-9&": {"workflow_runs": [{"id": 30}]},
@@ -845,7 +862,8 @@ def recent_trains(ref):
 TRAIN_REFS = ("land/train", "land/train2", "land/train-tools", "land/train-tools2")  # (Stage 309) a train, and one stacked on it; (Stage 375) the tooling lane's
 
 
-def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=RECENT_TRAINS, timed=None):
+def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=RECENT_TRAINS, timed=None, own_ref=None,
+                 here=None):
     """(Stage 285) The train's pre-lands' gate states joined to this run's: (stages, [(stage, run)]). LOOKUP(path) the
     API's JSON, FETCH(run, name, dir) an artifact downloaded, JOIN(files) the union (tests give their own).
     (Stage 298) Every land's gate (a pre-land's too) also starts from the RECENT newest passed trains' states, found
@@ -927,8 +945,38 @@ def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=R
         if os.path.exists(path):
             found.append(("train", run))
             files.append(path)
+    # (Stage 630) the run before this one on its own ref, whatever its verdict: a train whose tip its records made
+    # again moved (tools/train.py records_only) kept its early run to its end, and its passes stand for every entry whose
+    # inputs the records did not move (their keys: the map's reads, the `reads:` labels; an entry of neither, keyed by
+    # its binary and all the data, runs again). 2026-12-20: 605's train ran 3,239 entries again, 25 kept
+    own_ref = os.environ.get("GITHUB_REF", "") if own_ref is None else own_ref
+    if own_ref.startswith("refs/heads/land/train"):
+        name = own_ref[len("refs/heads/"):]
+        try:
+            got = lookup(f"repos/{r}/actions/workflows/preland.yml/runs?branch={name}&status=completed&per_page=3")
+        except Offline as e:
+            got = {}
+            print(f"ci: train-states: {name}'s run before not read ({e})", flush=True)
+        here = str(os.environ.get("GITHUB_RUN_ID", "") if here is None else here)
+        taken = {run for _, run in found}
+        for w in got.get("workflow_runs") or []:
+            if not w.get("id") or str(w["id"]) == here or w["id"] in taken:
+                continue
+            d = os.path.join(outdir, str(w["id"]))
+            try:
+                fetch(w["id"], f"gate-state-{tree}-full", d)
+            except Offline as e:
+                print(f"ci: train-states: {name}'s run before ({w['id']}) has no state ({e})", flush=True)
+                break
+            path = os.path.join(d, "gate_cache.json")
+            if os.path.exists(path):
+                found.append(("before", w["id"]))
+                files.append(path)
+            break
     print(f"ci: train-states: {len(stages)} stages, {len(found)} states: "
-          + ", ".join(f"Stage {n} (run {run})" if n != "train" else f"a train (run {run})" for n, run in found), flush=True)
+          + ", ".join(f"Stage {n} (run {run})" if n not in ("train", "before") else
+                      (f"a train (run {run})" if n == "train" else f"its ref's run before (run {run})") for n, run in found),
+          flush=True)
     if files:
         join(files)
     return stages, found

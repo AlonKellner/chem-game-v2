@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## 0.630.0 (2026-12-20, Stage 630; a train's records no longer hold the train)
+
+- `docs/TDD_630_RECORDS_BESIDE_THE_LANE.md` (dev cycle; no behaviour, no record changes).
+  - **A tip moved by its records alone keeps its early CI run to its end.** CI's gate on the new tip starts from
+    that run's passes (`ci.py train-states` takes its own ref's run before), and runs again only what the result
+    cache's keys say read the records; an entry of unknown reads always runs. In the last day, 11 early runs were
+    cancelled and a second full gate ran after each re-make: 605's ran 3,239 entries and kept 25.
+  - **A train stacked on another is made on a thread of its own.** The train below lands when its gates end, not
+    when the stacked train's records are made: 586's train passed CI at 10:08 and landed at 11:25, behind 589's
+    re-make.
+  - One train settles at a time, the stacked one after the train below, and none before its records are made.
+
 ## 0.629.0 (2026-12-20, Stage 629; each session's status in one line, all of them in one table)
 
 - `docs/TDD_629_SESSION_STATUS.md` (dev cycle; no behaviour, no record changes).
