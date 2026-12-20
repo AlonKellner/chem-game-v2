@@ -2,22 +2,22 @@
 	"format": "chem-smooth-record/1",
 	"id": "boiling_point",
 	"unresolved": 0,
-	"million_samples": 6,
+	"million_samples": 7,
 	"rows": [
 		{
 			"step": 5,
 			"title": "Log the water's temperature",
 			"thing": "water",
 			"frames": 2,
-			"eye": 13.5,
+			"eye": 10.1,
 			"tiles": 29
 		},
 		{
 			"step": 6,
 			"title": "Log the solution's temperature",
-			"thing": "the screen's own",
+			"thing": "solution",
 			"frames": 2,
-			"eye": 19.0,
+			"eye": 18.6,
 			"tiles": 26
 		}
 	]

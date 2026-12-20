@@ -23,10 +23,18 @@
 		{
 			"step": 4,
 			"title": "Beads in, stirred",
-			"thing": "the screen's own",
-			"frames": 3,
-			"eye": 89.2,
+			"thing": "beads",
+			"frames": 2,
+			"eye": 15.1,
 			"tiles": 18
+		},
+		{
+			"step": 4,
+			"title": "Beads in, stirred",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 89.2,
+			"tiles": 15
 		}
 	]
 }

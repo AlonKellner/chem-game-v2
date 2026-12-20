@@ -97,7 +97,7 @@ TEST_CASE("phase family: what it makes stands after all the data lists, each say
 	CHECK(set->species.size() - listed == 8); // (Stage 582: three of them molten metals)
 	const auto salts = static_cast<size_t>(std::count_if(set->species.begin(), set->species.end(), [](const chemdata::SpeciesRow &r) { return r.dissolves.given; }));
 	const auto acids = static_cast<size_t>(std::count_if(set->species.begin(), set->species.end(), [](const chemdata::SpeciesRow &r) { return !r.from_acid.acid.empty(); }));
-	CHECK(set->reactions.size() - changes == 16 + salts + acids); // (a precipitation a salt, Stage 539; iodine's two goings into water and a proton an acid, Stage 563; three metals' freezing, Stage 582)
+	CHECK(set->reactions.size() - changes == 18 + salts + acids); // (a precipitation a salt, Stage 539; iodine's two goings into water and a proton an acid, Stage 563; liquid iodine's freezing and boiling, Stage 572; three metals' freezing, Stage 582)
 	// measured where it was: cyclohexane's density; estimated where not
 	const chemdata::SpeciesRow *cyclohexane = row_of(*set, "solid_cyclohexane"), *dodecane = row_of(*set, "solid_dodecane");
 	REQUIRE(cyclohexane);
