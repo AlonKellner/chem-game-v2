@@ -11,7 +11,7 @@ mantle merged.
 | 595.2 | The lab: a Meker on the gas main, never striking back | done (§2); `test_meker.cpp` |
 | 595.3 | Its flame: one hole's solved, tiled over its head as the ladders load | done (§3); 22 rung columns on the runners |
 | 595.4 | The screen: its foot, barrel and head; the cabinet, the readout, the about text | done (§4) |
-| 595.5 | Records, docs, the look | |
+| 595.5 | Records, docs, the look | records none moved; the look asked |
 
 ## 1. The sources
 
@@ -102,6 +102,10 @@ as one wide jet (their strain its head's, lower than a Bunsen's; the more of the
 What it gives a crucible is an even heat across its foot (§7).
 
 ## 6. Records
+
+None moved: no bench, session or experiment has a Meker; the Bunsen's, the cartridge's and the spirit burners' rungs
+are as they were (its 110 rungs, three ladders with floors, new to the store: run/stage-595/0980f7be1). The branch's
+CI gate passed on ef4e1223a.
 
 ## 7. Open
 
