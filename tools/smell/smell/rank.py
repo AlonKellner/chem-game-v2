@@ -4,7 +4,7 @@ Five folds over molecules, grouped so near copies share a fold (E1's split). In 
 components, the words' decoder, the mapping) is fitted on the other four folds' smells, as the rows say them; the
 fold's own smells are then mapped twice, **as the rows say them** (what the mapping can do) and **as the student
 reads them from the structure alone** (what a compound never seen gets), and their pictures scored. A mapping is
-trained against one encoder (SigLIP 2) and scored by another (LAION's CLIP), through each look's surrogate (the
+trained against one encoder and scored by another (`TRAINED_ON`, `SCORED_BY`), through each look's surrogate (the
 funnel's first step; `rendered` scores frames truly rendered).
 
 The measures, each with its zero said (M0r and M0s give them measured):
@@ -42,7 +42,8 @@ from sklearn.metrics import roc_auc_score
 from . import cache, e0, looks, mappings, priors, space, surrogate, tables
 
 VERSION = 3
-TRAINED_ON, SCORED_BY = "siglip2", "clip_laion"
+# (Stage 607) trained against CLIP ViT-H/14 on still pictures, scored by SigLIP 2 (Stage 602: SigLIP 2, then LAION's CLIP ViT-B/32)
+TRAINED_ON, SCORED_BY = "clip_h14", "siglip2"
 N = 2048
 # the measures the ranking reads, and which way is better
 RANKED = {"words_read": 1, "labels_read": 1, "near_read": 1, "apart_read": 1, "between": -1, "steady": -1, "people_colour_read": 1, "people_shape_read": 1,
