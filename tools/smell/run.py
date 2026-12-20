@@ -514,6 +514,9 @@ def main(argv: list[str] | None = None) -> int:
         if "unfinished" in out:
             return 0
         model = learned.kept(out["name"])
+        if args.fold < 0:  # fitted on every smell: nothing held out to draw or score; make smell-tell asks it of the lab's smells
+            print(f"{out['name']}: fitted on every smell and kept")
+            return 0
         print(learned.sheet(model, f"{args.out}/{out['name']}_codes.png"))
         s = learned.smells(args.space)
         held = np.flatnonzero(s.fold == args.fold)

@@ -35,6 +35,7 @@ from __future__ import annotations
 import numpy as np
 
 from . import axes, lab, learned, procedural
+from .features import features_of
 
 JND = 0.02  # OKLab: about what two colours side by side must differ by to be told apart
 ALIKE = 0.2  # two smells whose words' vectors are nearer than this (1 less their cosine) are alike: they may look alike
@@ -470,6 +471,80 @@ def sheet(model, path: str, doc: dict | None = None, size: int = 150, per_row: i
             draw.text((x, y + size + 2), smells["ids"][i][:24], fill=(31, 29, 26))
             draw.text((x, y + size + 14), smells["words"][i][:26], fill=(110, 106, 100))
         r += -(-len(at) // per_row)
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    out.save(path)
+    return path
+
+
+# ---- a compound with no row, beside the truth
+
+
+def as_relatives(model, s, doc: dict | None = None, strength: float | None = None) -> dict:
+    """The lab's described smells each as if it had no row: its smell made of its relatives among a smell space's
+    rows (`s`: a `space.Space`; its own structure left out, a mirror image's too), by `relatives`, and that
+    smell's look by the mapping. `ids`, `true` and `given` (looks), `top` (the nearest relative's likeness),
+    `is_relative`, `relatives` (their words), and how far the given look's parameters are from the true look's
+    against another smell's (`nearer`: F1 in the look's own parameters)."""
+    from . import graph, inputs, relatives
+
+    smells = lab_smells(doc)
+    doc = doc or lab.load()
+    rows = {r["id"]: r for r in doc["rows"]}
+    every = inputs.student()
+    at = {smi: i for i, smi in enumerate(inputs.molecules())}
+    f = every[[at[smi] for smi in s.smiles]].astype(np.float32)
+    known = relatives.fit(f, model.reduce(s.q))
+    flat = {graph.canonical(smi): i for i, smi in enumerate(s.smiles)}
+    keep, feats, keys = [], [], []
+    for k, i in enumerate(smells["ids"]):
+        g = graph.graph_of(rows[i]["smiles"])
+        if g is not None:
+            keep.append(k)
+            feats.append(features_of(g))
+            keys.append(relatives.key_of(rows[i]["smiles"]))
+    feats = np.array(feats, dtype=np.float32)
+    like = relatives.likeness(feats, f)
+    for row, k in enumerate(keep):  # its own row among the space's does not count: it has none
+        own = flat.get(graph.canonical(rows[smells["ids"][k]]["smiles"]))
+        if own is not None:
+            like[row, own] = -1.0
+    got = relatives.altered(known, feats, keys, like=like, **({} if strength is None else {"strength": strength}))
+    keep = np.array(keep)
+    irritant = smells["irritant"][keep]
+    true = looks_of(model, smells["q"][keep], irritant)
+    params = model.params_at(got["x"], irritant)
+    import torch
+
+    with torch.no_grad():
+        p = torch.tensor(params)
+        given = {"params": params, "knobs": model.look.knobs(p[:, 6:]).numpy().astype(np.float32),
+                 "colours": torch.stack([learned.colour_torch(p[:, 3:6]), learned.colour_torch(p[:, 0:3])], dim=1).numpy().astype(np.float32)}  # fmt: skip
+    return {"ids": [smells["ids"][k] for k in keep], "true": true, "given": given, "top": got["top"], "is_relative": got["is_relative"],
+            "relatives": [[s.asked[j] for j in row[:3]] for row in got["idx"]], "pleasantness": smells["pleasantness"][keep],
+            "nearer": relatives._nearer(params[got["is_relative"]], true["params"][got["is_relative"]]) if got["is_relative"].sum() > 2 else None}  # fmt: skip
+
+
+def relatives_sheet(got: dict, path: str, size: int = 130, per_row: int = 6) -> str:
+    """Each lab smell's true look beside the look it would be given with no row of its own (greyed where its
+    nearest relative is under the floor: no relative), its nearest relatives' words under it."""
+    from pathlib import Path
+
+    from PIL import Image, ImageDraw
+
+    n = len(got["ids"])
+    true = procedural.glyph(got["true"]["knobs"], got["true"]["colours"], None, None, size)
+    given = procedural.glyph(got["given"]["knobs"], got["given"]["colours"], None, None, size)
+    cell_w, cell_h = 2 * size + 14, size + 46
+    out = Image.new("RGB", (per_row * cell_w + 6, -(-n // per_row) * cell_h + 6), (244, 241, 234))
+    draw = ImageDraw.Draw(out)
+    for k in range(n):
+        x, y = 6 + (k % per_row) * cell_w, 6 + (k // per_row) * cell_h
+        out.paste(Image.fromarray(true[k]), (x, y))
+        pic = given[k] if got["is_relative"][k] else (0.35 * given[k] + 0.65 * 235).astype(np.uint8)
+        out.paste(Image.fromarray(pic), (x + size + 4, y))
+        draw.text((x, y + size + 2), f"{got['ids'][k][:20]}  (alike {got['top'][k]:.2f}{'' if got['is_relative'][k] else ': no relative'})", fill=(31, 29, 26))
+        for j, words in enumerate(got["relatives"][k][:2]):
+            draw.text((x, y + size + 14 + 12 * j), words[:44], fill=(110, 106, 100))
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     out.save(path)
     return path

@@ -192,6 +192,13 @@ class Learned:
         with torch.no_grad():
             return torch.sigmoid(self.net.cpu()(self._in(self.reduce(q), irritant))).numpy().astype(np.float32)
 
+    def params_at(self, x: np.ndarray, irritant: np.ndarray) -> np.ndarray:
+        """The parameters of points already in the reducer's own space (`x`: (n, K); what `relatives` gives)."""
+        import torch
+
+        with torch.no_grad():
+            return torch.sigmoid(self.net.cpu()(self._in(np.asarray(x, dtype=np.float32), irritant))).numpy().astype(np.float32)
+
     def pictures(self, params: np.ndarray, size: int = 224, batch: int = 256) -> np.ndarray:
         """Parameters (n, P) as pictures (n, size, size, 3) of bytes: the mask at its own side, then enlarged."""
         import torch
@@ -818,13 +825,13 @@ def run(device: str = "cpu", fold: int = 0, code: int = CODE, two: bool = False,
     from .encoders import Encoder
 
     s = smells(smell)
-    train, held = np.flatnonzero(s.fold != fold), np.flatnonzero(s.fold == fold)
+    train, held = np.flatnonzero(s.fold != fold), np.flatnonzero(s.fold == fold)  # a fold under 0: every smell trained on, none scored
     name = f"print_c{code}{'_two' if two else ''}_g{grid}_f{fold}_s{steps}_{'-'.join(on)}{'_dealt' if shuffle else ''}{'' if against else '_plain'}{space.asked_tag()}"
     more = {"grid": grid}
     if kind == "bands":
         against, more = False, {"kind": kind}
         code, two = look(kind=kind).code, True
-        name = f"bands_f{fold}_s{steps}_{'-'.join(on)}{'_dealt' if shuffle else ''}{space.asked_tag()}"
+        name = f"bands_{'all' if fold < 0 else f'f{fold}'}_s{steps}_{'-'.join(on)}{'_dealt' if shuffle else ''}{space.asked_tag()}"
     name += ("" if smell == "S3" else f"_{smell}") + ("_linear" if linear else "") + (f"_warm{warm}" if warm else "")
     name += (f"_tell{tell:g}" if tell else "") + (f"_k{9 - len(fixed)}" if fixed else "")
     if linear:
@@ -859,6 +866,8 @@ def run(device: str = "cpu", fold: int = 0, code: int = CODE, two: bool = False,
             torch.mps.empty_cache()
     out = {"name": name, "kind": kind, "space": smell, "smells": len(s), "linear": linear, "warm": warm, "tell": tell, "fixed": fixed or {}, "code": code, "two": two, "grid": grid, "P": model.look.P, "fold": fold, "steps": steps, "trained_on": list(on), "dealt": shuffle,
            "asked": space.ASKED, "against_depiction": against, "held": len(held), "by": {}}  # fmt: skip
+    if not len(held):
+        return out
     for enc_name in by:
         enc = Encoder(enc_name, device)
         out["by"][enc_name] = score(model, s, held, train, enc)

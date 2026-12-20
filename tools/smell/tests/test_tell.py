@@ -287,3 +287,20 @@ def test_every_measure_of_a_mapping_is_made_for_the_labs_own_smells():
     assert 0.0 <= got["d1"]["top1"] <= 1.0 and got["d1"]["chance"] == pytest.approx(1 / 12, abs=1e-4)
     assert got["m"]["largest_step_worst"] < 0.6  # a mapping with no hidden layer walks without a jump
     assert set(got["looks"]) == {r["id"] for r in doc["rows"]}
+
+
+has_rows = has_minilm and cache.path_of("keller_2016", "behavior.csv").exists() and cache.path_of("pubchem_odor", "odor_p1.json").exists()
+
+
+@pytest.mark.skipif(not has_rows, reason="the rows or the sentence encoder are not in the cache")
+def test_a_lab_smell_as_if_it_had_no_row_is_made_of_other_rows_than_its_own():
+    s = learned.smells("S3")
+    model = learned.fit(s.q[:400], np.zeros(400), [np.ones((400, 192), dtype=np.float32)], [Critic()], steps=1, batch=8, kind="bands", linear=True)
+    got = tell.as_relatives(model, s)
+    assert len(got["ids"]) >= 40 and got["given"]["knobs"].shape == (len(got["ids"]), 9)
+    assert (got["top"] < 0.999).all()  # never its own row
+    at = got["ids"].index("butyric acid")
+    assert got["is_relative"][at] and got["top"][at] > 0.6  # an acid among the rows' acids
+    assert not got["is_relative"][got["ids"].index("hydrogen sulfide")]  # nothing like it among fragrance rows: no relative
+    again = tell.as_relatives(model, s)
+    assert np.array_equal(again["given"]["params"], got["given"]["params"])
