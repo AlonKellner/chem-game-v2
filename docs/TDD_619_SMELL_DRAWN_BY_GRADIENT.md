@@ -313,4 +313,4 @@ second plan for the track the same day. What it changes:
 | 3 | The bands: nine knobs, fitted and asked for the words | done |
 | 4 | The mapping to the bands: the spaces, the linear one, the warm start | done |
 | 5 | The bands over a screen | done |
-| 6 | Documents, gate, sign-off | asked |
+| 6 | Documents, gate, sign-off | signed off by the inbox, on the user's behalf (2026-12-20; inbox request 58) |
