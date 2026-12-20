@@ -151,7 +151,30 @@ as §4's fidelity said it would.
 
 ## 6. Two encoders' mappings compared
 
-AGREEMENT
+The same mapping fitted on every fold twice, once against CLIP ViT-H/14 and once against SigLIP 2, and the
+parameters the two give the held-out smells compared (`make smell-agree`, `bench/smell/agreement.json`): the
+correlation over smells, the colour's parameters and the shape's apart. M0s (the prompts dealt to other smells) is
+the floor: its two networks start from the same numbers, so they agree somewhat with no meaning in either.
+
+| Look | Colour: M4 | Colour: M3 | Colour: floor | Shape: M4 | Shape: M3 | Shape: floor |
+|---|---|---|---|---|---|---|
+| V0 swatch | 0.78 | 0.74 | 0.35 | — | — | — |
+| V1 lines | 0.81 | 0.69 | 0.62 | 0.36 | 0.08 | 0.14 |
+| V2 wisps | 0.74 | 0.72 | 0.49 | 0.09 | 0.12 | 0.21 |
+| V3 blob | 0.81 | 0.70 | 0.50 | 0.14 | 0.34 | 0.43 |
+| V4 motes | 0.72 | 0.65 | 0.45 | 0.41 | 0.42 | 0.16 |
+| V5 flow | 0.78 | 0.63 | 0.52 | 0.28 | 0.34 | 0.19 |
+| V6 strokes | 0.52 | 0.64 | 0.37 | 0.72 | 0.30 | 0.27 |
+| V7 ripples | 0.70 | 0.74 | 0.46 | 0.66 | 0.66 | 0.60 |
+
+- **The colour a smell gets does not depend much on the encoder** (0.7 to 0.8 on every look but V6, the floor 0.35
+  to 0.6).
+- **The shape a smell gets is the encoder's own on most looks.** Two encoders give a smell the same shape on V6
+  strokes (0.72 against a floor of 0.27) and partly on V4 motes and V1 lines (0.41 and 0.36 against 0.15); on V7
+  ripples the agreement (0.66) is hardly above the floor (0.60), and on the blob and the wisps there is none. So
+  §5's "by the shape alone" scores say the scoring encoder reads the training encoder's shapes somewhat (they are
+  not one encoder's quirk), yet which shape goes with which smell is far less settled than which colour: a second
+  reason, beside E0's, to hold the shape's meaning as weak evidence until people judge it (Stage 611's gallery).
 
 ## 7. What follows
 
