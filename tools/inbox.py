@@ -102,7 +102,8 @@ def context(cwd=None):
     try:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import approvals
-        pending = [e for _, _, e in approvals.pending() if e.get("branch") == branch or branch in str(e.get("who"))]
+        pending = [dict(e, ranked=approvals.brief(path, e)) for _, path, e in approvals.pending()  # (Stage 631)
+                   if e.get("branch") == branch or branch in str(e.get("who"))]
     except (ImportError, OSError):
         pass
     m = re.search(r"(\d+)", branch or "")
@@ -116,7 +117,7 @@ def context(cwd=None):
         "pictures_moved": [f for f in files if f.startswith(("bench/o4", "bench/carry", "bench/smooth"))][:40],
         "tdds": [f for f in files if re.match(r"docs/TDD_\d+", f)],
         "changelog": changelog[:60],
-        "approvals": [{"what": e.get("what"), "lines": e.get("lines", [])[:20]} for e in pending],
+        "approvals": [{"what": e.get("what"), "lines": e.get("ranked") or e.get("lines", [])[:20]} for e in pending],
         "dirty": bool(git("status", "--porcelain", "--untracked-files=no", cwd=cwd)),
     }
 

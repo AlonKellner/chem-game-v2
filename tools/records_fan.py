@@ -112,7 +112,7 @@ def recorded(i, cmd, later, run=None):
         if lines and approvals.LATER:
             again, said = run(cmd + ["--approved"])
             if again in (0, 3):
-                approvals.listed(f"golden records ({i}) made again", lines, cwd=ROOT)
+                approvals.listed(f"golden records ({i}) made again", lines, cwd=ROOT, id=i)
                 return again, "\n".join(lines) + "\n" + said
     return code, out
 
