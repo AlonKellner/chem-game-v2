@@ -44,11 +44,7 @@ layout(set = 0, binding = 5, rgba32f) uniform restrict image2D key_image;
 layout(set = 0, binding = 6, rgba32f) uniform restrict image2D prox_image;
 layout(set = 0, binding = 7, rgba32f) uniform restrict image2D aux_image;
 layout(set = 0, binding = 8, rgba8) uniform restrict image2D shown_image;
-#ifdef OPTICS_LEAN_COUNT_ASKED
-layout(set = 0, binding = 9, std430) restrict buffer AskBuffer { uint total[19]; } ask_buffer; // (Stage 610: and the lean pass's counts, 16 to 18)
-#else
 layout(set = 0, binding = 9, std430) restrict buffer AskBuffer { uint total[16]; } ask_buffer;
-#endif
 layout(set = 0, binding = 10, rgba32f) uniform restrict image2D anim_image; // (Stage 233: PixelState's anim)
 layout(set = 0, binding = 12, rgba32f) uniform restrict image2D tap_image; // (and its tap)
 layout(set = 0, binding = 11, std430) restrict readonly buffer WallBuffer { vec4 v[]; } wall_buffer;
@@ -1088,17 +1084,6 @@ void pixel_main() {
 	pixel_at = at;
 #endif
 	s = step_pixel(q, s, p, params.frame, scale);
-#if defined(OPTICS_LEAN_COUNT_ASKED) && defined(OPTICS_LEAN_PASS)
-	// (Stage 610) LAB_LEAN_COUNT: the pixels the lean pass stepped, those coloured again (their content changed, their
-	// record holding), those whose step missed (left to the full pass): the totals' 16 to 18, said each frame
-	atomicAdd(ask_buffer.total[16], 1u);
-	if (waits_for == 1) {
-		atomicAdd(ask_buffer.total[17], 1u);
-	}
-	if (lean_missed) {
-		atomicAdd(ask_buffer.total[18], 1u);
-	}
-#endif
 #if defined(OPTICS_COUNT_ASKED) && defined(OPTICS_CORRECTIONS_APART)
 	// (Stage 221) LAB_COUNT: the full pass's band parts and steps, summed and the most of a pixel's (in the jobs' fourth args;
 	// Stage 407: a lean step's where it did not miss)
@@ -1457,9 +1442,7 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why, 
 						godot::String("#define OPTICS_IDLE_SKIP ") + godot::String(std::getenv("LAB_IDLE_SKIP") != nullptr ? std::getenv("LAB_IDLE_SKIP") : "1") + godot::String("\n") + // (Stage 495: 0, for timing: every step taken)
 						godot::String("#define OPTICS_FULL_PER ") + godot::String(std::getenv("LAB_FULL_PER") != nullptr ? std::getenv("LAB_FULL_PER") : "64") + godot::String("\n") +
 						(std::getenv("LAB_COUNT") != nullptr ? godot::String("#define OPTICS_COUNT_ASKED 1\n") : godot::String()) +
-						(std::getenv("LAB_SECOND_COLOUR") != nullptr && std::string(std::getenv("LAB_SECOND_COLOUR")) == "0" ? godot::String("#define OPTICS_SECOND_COLOUR_OFF 1\n") : godot::String()) + // (Stage 610: for timing alone)
-						(std::getenv("LAB_SECOND_COLOUR") != nullptr && std::string(std::getenv("LAB_SECOND_COLOUR")) == "2" ? godot::String("#define OPTICS_SECOND_LIGHT_OFF 1\n") : godot::String()) + // (Stage 610: for timing alone: its walk, not its light)
-						(std::getenv("LAB_LEAN_COUNT") != nullptr ? godot::String("#define OPTICS_LEAN_COUNT_ASKED 1\n") : godot::String()) + // (Stage 610: what the lean pass stepped, said each frame)
+						godot::String("#define OPTICS_SECOND_COLOUR ") + godot::String(std::getenv("LAB_SECOND_COLOUR") != nullptr ? std::getenv("LAB_SECOND_COLOUR") : "1") + godot::String("\n") + // (Stage 610, for timing alone: 0 no second colour, 2 its walk without its light)
 						(std::getenv("LAB_BATCH_MOST") != nullptr ? godot::String("#define OPTICS_BATCH_MOST_ASKED ") + godot::String(std::getenv("LAB_BATCH_MOST")) + godot::String("\n") : godot::String()) +
 						(std::getenv("LAB_TWICE") != nullptr ? godot::String("#define OPTICS_TWICE_ASKED ") + godot::String(std::getenv("LAB_TWICE")) + godot::String("\n") : godot::String()) +
 						(std::getenv("LAB_FULL_DEAL") != nullptr ? godot::String("#define OPTICS_FULL_DEAL_ASKED 1\n") : godot::String()) +
@@ -1712,9 +1695,9 @@ void OpticsCompute::upload(const cg_optics &optics) {
 	}
 	if (!asked_.is_valid()) {
 		godot::PackedByteArray zero;
-		zero.resize(76); // (Stage 382: and how many pixels have no kept record, one more; Stage 464: a pair more; Stage 495: another; Stage 610: three a study's, LAB_LEAN_COUNT)
+		zero.resize(64); // (Stage 382: and how many pixels have no kept record, one more; Stage 464: a pair more; Stage 495: another)
 		zero.fill(0);
-		asked_ = rd_->storage_buffer_create(76, zero);
+		asked_ = rd_->storage_buffer_create(64, zero);
 	}
 	if (!exposure_.is_valid()) {
 		// (Stage 90) the exposure at 1, shown at 1, nothing to show again, the target 1; the sums nothing
@@ -2131,9 +2114,6 @@ void OpticsCompute::run(double budget, bool again) {
 		rd_->buffer_clear(asked_, static_cast<uint32_t>(4 * (8 - parity_)), 4);
 		rd_->buffer_clear(asked_, static_cast<uint32_t>(4 * (10 - parity_)), 4);
 		rd_->buffer_clear(asked_, static_cast<uint32_t>(4 * (14 - parity_)), 4); // (Stage 583)
-		if (std::getenv("LAB_LEAN_COUNT") != nullptr) {
-			rd_->buffer_clear(asked_, 4 * 16, 12); // (Stage 610: the lean pass's counts, a frame's)
-		}
 	}
 	if (unkept_ != unkept_sent_) {
 		// (Stage 382) how many pixels have no record in the pool: their full steps' stride (unkept_turn)
@@ -2432,12 +2412,6 @@ void OpticsCompute::run(double budget, bool again) {
 			std::printf("PQ f%d tiles %d rest %d lean %d bare %d bare not at rest %d corners %d\n", frame_, static_cast<int>(held.size() / 16), rests, leans, bares, walls, int(corners_due));
 		}
 		std::printf("PW f%d changed %u moved %u kept %u (moved kept %u; over another %u, kept %u)\n", frame_, total[10 - parity_], total[8 - parity_], total[11], total[12], total[14 - parity_], total[15]);
-		if (std::getenv("LAB_LEAN_COUNT") != nullptr) {
-			const godot::PackedByteArray lean = rd_->buffer_get_data(asked_, 64, 12);
-			uint32_t counted[3] = {};
-			std::memcpy(counted, lean.ptr(), sizeof counted);
-			std::printf("PL f%d stepped %u coloured %u missed %u\n", frame_, counted[0], counted[1], counted[2]);
-		}
 		std::printf("PT f%d screen %.2f corners %.2f lean %.2f full %.2f apart %.2f meter %.2f listed %u+%u jobs %u+%u pending %u budget %.0f rays %.0f rects %d (%ld px) past %d (%ld px)%s\n", frame_, pt[0], pt[1], pt[2], pt[3], pt[5], pt[4],
 				listed[0], listed[1], jobs[0], jobs[1], jobs[2], budget, static_cast<double>(ray_points_), rects, area, past, past_area, again ? " again" : "");
 	}

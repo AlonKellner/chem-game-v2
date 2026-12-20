@@ -14,7 +14,7 @@ Every time here is on the M3 Pro, a mark's mean over 96 frames (TDD 449), the pl
 
 ## 1. What the lean pass steps
 
-`LAB_LEAN_COUNT=1` (a study's knob, for timing alone: its counts in the totals' 16 to 18, said each frame as `PL`):
+`LAB_LEAN_COUNT=1` (a study's knob, for timing alone, said each frame as `PL`; at a47b2e398, not landed: Stage 583 has since taken the totals it counted in):
 the pixels the lean pass stepped, those coloured again, those whose step missed. Governed, each pass waited for, held at
 6x: after a step the lean pass colours 45,000 to 51,000 pixels a frame for eight frames (the stride's), 9 to 15 ms
 each; the pixels listed as changed and waiting their turn (up to 400,000) cost a millisecond at most (a frame of 48,000
@@ -58,7 +58,7 @@ the pixel's own ratio, only if (b) does not bring fizz's marks under 8.33 ms. Be
 each band's light carries the bubbles' haze (`bubbles_seen`, read by `beam_spots` and `beam_band_by` within
 `beam_read`), and the body to leave out is known only once the first read has passed it, so one walk still reads every
 band's light twice. It shares only the walk: each kept beam's loads, its cuts, the loop. `LAB_SECOND_COLOUR=2` (for
-timing alone) keeps the second walk and reads none of its bands' light (`beam_read` returns nothing for it): the frame
+timing alone, as `=0`: `OPTICS_SECOND_COLOUR`, 1 unasked, the one knob of this stage that lands) keeps the second walk and reads none of its bands' light (`beam_read` returns nothing for it): the frame
 (b) cannot go under. Governed, three turns about:
 
 | Mark | The tree | Second walk, no light (`=2`) | No second colour (`=0`) | The walk alone |
