@@ -185,7 +185,7 @@ TEST_CASE("tear: a play's frames gathered mark by mark: each mark's row and all'
 	CAPTURE(lines);
 	CHECK(lines.find("carry p a_mark frames 2 (moved in 1, judged 2): torn 20.0 % of what a move changed in the mean, 40.0 % at the worst (frame 3); a frame: changed 50 of 100 judged, ghost 0.0 (most 0), hole 0.0 (most 0), "
 					 "lagging 10.0 (most 20), off 0.0 (most 0); clean 1.0 frames after a move (most 1, 1 moves)\n") == 0);
-	CHECK(lines.find("carry p a_mark: O50 does not hold in 1 frames, the first frame 3: O50: 40.0 % of the 50 pixels a move changed show an earlier frame") != std::string::npos);
+	CHECK(lines.find("carry p a_mark: O50 does not hold in 1 frames, the first frame 3: O50: 40.0 % of the 50 pixels a move changed (over no other body) show an earlier frame") != std::string::npos);
 	CHECK(lines.find("carry p other frames 2 (moved in 0, judged 1): torn 0.0 %") != std::string::npos);
 	CHECK(lines.find("carry p other: O50") == std::string::npos);
 	CHECK(lines.find("carry p over: over another body, 1 frames: torn 50.0 % of what a move changed there in the mean, 50.0 % at the worst (frame 7); a frame: changed 20 of 30 there, torn 10.0, off 2.0\n") != std::string::npos);
@@ -301,4 +301,21 @@ TEST_CASE("tear: a bottle carried across the bench takes its picture with it: mo
 	CHECK(went_with * 10 > told * 4); // (those whose turn it was are traced, and show their own place's truth)
 	CHECK(stayed_with * 10 < told);
 	CHECK(went_without * 10 < told);
+}
+
+TEST_CASE("O50 holds the torn share to its limit apart from what is over another body, ghosts and holes over all of it (Stage 583)") {
+	lab::TearFrame f;
+	f.judged = true;
+	f.changed = 100;
+	f.lagging = 30; // 30 % torn: past the limit
+	CHECK(lab::check_O50(f, lab::TearLimits{}).find("show an earlier frame") != std::string::npos);
+	f.over_changed = 60;
+	f.over_torn = 25; // of them, 25 over another: 5 of the 40 apart, 12.5 %
+	CHECK(lab::check_O50(f, lab::TearLimits{}) == "");
+	f.over_torn = 15; // 15 of the 40 apart: 37.5 %
+	CHECK(lab::check_O50(f, lab::TearLimits{}).find("over no other body") != std::string::npos);
+	f.over_torn = 25;
+	f.hole = 12; // holes over another are held still (12 of 100: past 8 %)
+	f.lagging = 18;
+	CHECK(lab::check_O50(f, lab::TearLimits{}).find("before a body moved over") != std::string::npos);
 }
