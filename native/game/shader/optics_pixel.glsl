@@ -10845,18 +10845,6 @@ bool carried_over_another(Path q) {
 	return went && stood;
 }
 
-// (Stage 612, GAME_SPEC §12.3 "What moves is shown where it is": coming nearer) Whether the body that bends a pixel's view
-// is one whose depth eases (Stage 557's nearness, the scene's carry header's other three: each body's index and one): its
-// picture changes at every pixel and in place, so no carry shows it; those take the over-another pixels' turns
-bool easing_through(Path q) {
-	if (q.refractor < 0) {
-		return false;
-	}
-	vec4 h = scene_vec(CARRY_BASE);
-	float b = float(q.refractor + 1);
-	return h.y == b || h.z == b || h.w == b;
-}
-
 // Their stride: as moved_stride's by their count, each frame's share of them MOVED_A_FRAME at the most; a frame that finds
 // more than the count foresaw (past the stride's share of them) takes the rest by the longest.
 float urgent_stride(float moved, float before) {
@@ -10908,12 +10896,6 @@ int record_waits(Path q, vec4 key) {
 	}
 	vec4 head = kept_vec(kept_slot);
 	float pixel = floor(q.x) + 1920.0 * floor(q.y);
-	if (easing_through(q) && q.cover < 1.0) {
-		// (Stage 612) the rim of a body whose depth eases, covered by it in part: as it grows nearer that part grows at every
-		// frame, and one waiting its turn shows what was there before it came. Stepped at once: its outline, a few hundred a
-		// frame
-		return 0;
-	}
 	if (!record_stands(q, head, pixel)) {
 		return (head.z == pixel && head.w > 0.5) || looks_alike(q, key) ? 2 : 0;
 	}
@@ -12422,9 +12404,6 @@ PixelState carried_state(PixelState from, float key_z) {
 // stood (the carry dragged it). seen_apart: two shown colours (encoded) more than SEEN_APART apart in a channel.
 // seen_plain: what a state shows of its estimate alone, for a host with no shown picture of the frame before.
 const float CARRIED_APART = -5.0;
-// (Stage 612, "What moves is shown where it is": coming nearer) A pixel of a body whose depth eases that waits its turn is
-// marked so in its key (its last part): the fill shows it its nearest neighbour that did not wait, until its turn
-const float EASED_WAITING = -6.0;
 const float SEEN_APART = 6.0 / 255.0;
 bool seen_apart(vec3 a, vec3 b) {
 	return max(abs(a.x - b.x), max(abs(a.y - b.y), abs(a.z - b.z))) > SEEN_APART;

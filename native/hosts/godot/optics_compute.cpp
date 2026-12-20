@@ -384,7 +384,7 @@ void main() {
 		// it was not takes the picture of the nearest pixel traced this frame that looks through what it does (its key's
 		// content part the same: the same bodies), as its own until its turn: pixelated where it was torn
 		vec4 k = imageLoad(key_image, at);
-		if ((k.x != CARRIED || k.w != CARRIED_APART) && k.w != EASED_WAITING) { // (Stage 612: or an easing body's, waiting)
+		if (k.x != CARRIED || k.w != CARRIED_APART) {
 			return;
 		}
 		for (int r = 1; r <= 2; r++) {
@@ -401,7 +401,7 @@ void main() {
 					}
 					vec4 km = imageLoad(key_image, m);
 					float d = float(dx * dx + dy * dy);
-					if (km.x >= 0.0 && km.z == k.z && km.w != EASED_WAITING && d < near) {
+					if (km.x >= 0.0 && km.z == k.z && d < near) {
 						near = d;
 						best = m;
 					}
@@ -1054,15 +1054,11 @@ void pixel_main() {
 		// (Stage 583) one that looks through a carried vessel and another that stood, its carried picture not the one that
 		// stood at its place: among its own, by their count (the totals' last pair and the count kept of them, the
 		// exposure's pass)
-		bool urgent = OPTICS_URGENT_TURNS != 0 && ((s.key.w == CARRIED_APART && carried_over_another(q)) || easing_through(q)); // (Stage 612: or its body's depth eases)
+		bool urgent = OPTICS_URGENT_TURNS != 0 && s.key.w == CARRIED_APART && carried_over_another(q);
 		uint before = atomicAdd(ask_buffer.total[urgent ? 14 - params.parity : 8 - params.parity], 1u);
 		moved_told = true;
 		float stride = urgent ? urgent_stride(float(ask_buffer.total[15]), float(before)) : moved_stride(float(ask_buffer.total[12]), float(before));
 		if (!(urgent && OPTICS_URGENT_TURNS == 2 ? interleaved_turn(at.x, at.y, params.frame, stride) : colour_turn(p, params.frame, stride))) {
-			if (urgent && easing_through(q)) {
-				s.key.w = EASED_WAITING; // (Stage 612: an easing body's, the fill's until its turn)
-				imageStore(key_image, at, s.key);
-			}
 			if (!(bubble_moved && s.anim.w > 0.5)) {
 				return;
 			}
@@ -1667,8 +1663,6 @@ void OpticsCompute::upload(const cg_optics &optics) {
 	if (!have_scene_ || optics.revision != uploaded_) {
 		// (Stage 578) its carries are of the scene these passes had: carried before the next frame's passes, once
 		carry_due_ = have_scene_ && optics.carry_count > 0 && optics.carry_from == uploaded_;
-		// (Stage 612) a body whose depth eases and none carried: the fill alone, over its box
-		ease_due_ = have_scene_ && optics.carry_count <= 0 && optics.carry_box[2] > optics.carry_box[0] && optics.carry_from == uploaded_;
 		std::copy(optics.carry_box, optics.carry_box + 4, carry_box_);
 		hold(scene_, optics.table, 4 * optics.vec_count);
 		hold(rows_, optics.rows, optics.row_count);
@@ -2086,7 +2080,6 @@ void OpticsCompute::restart() {
 		rd_->texture_clear(state_[1], godot::Color(-1, -1, -1, -1), 0, 1, 0, 1);
 		rest_forget();
 		carry_due_ = false; // (Stage 578: every history starts again: nothing to carry)
-		ease_due_ = false;
 	}
 }
 
@@ -2110,11 +2103,6 @@ void OpticsCompute::run(double budget, bool again) {
 	}
 	if (carry_due_) {
 		carry(); // (Stage 578: what moved straight since the scene these passes had takes its picture with it)
-	}
-	if (ease_due_) {
-		ease_due_ = false;
-		fill_box_ = { std::clamp(static_cast<int32_t>(carry_box_[0]), 0, width_), std::clamp(static_cast<int32_t>(carry_box_[1]), 0, height_), std::clamp(static_cast<int32_t>(carry_box_[2]), 0, width_), std::clamp(static_cast<int32_t>(carry_box_[3]), 0, height_) };
-		carried_now_ = fill_box_[2] > fill_box_[0] && fill_box_[3] > fill_box_[1];
 	}
 	if (again) {
 		--frame_;
@@ -2520,7 +2508,6 @@ void OpticsCompute::dispatch_resample(const float now[4], const float from[4], c
 	}
 	const bool rest = mode == 1;
 	carry_due_ = false; // (Stage 578: the view moved: every pixel is carried by it, and the anchor's images are its)
-	ease_due_ = false;
 	show_again_ = show_again_ || (rest && !covers_.empty()); // (Stage 549: what a panel hid, carried into sight by the view)
 	if (mode != 2) { // (mode 2 folds the room's picture alone)
 		rest_forget();

@@ -4211,34 +4211,10 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				}
 			}
 			put(CARRY_BASE, 0, carries);
-			// (Stage 612) and up to three bodies that bend the view whose depth eases (Stage 557's nearness: a vessel taken up
-			// or set down, its picture changing at every pixel and in place): their pixels whose rays moved take turns of their
-			// own, as those over another do (Stage 583); each its index and one, none 0
-			int easing = 0;
-			for (int b = 0; b < count && same_view && easing < 3; ++b) {
-				const int o = before[static_cast<size_t>(b)];
-				const size_t at = static_cast<size_t>(HEADER_VECS + b * BODY_VECS) * 4;
-				if (o < 0 || !(t[at + REFRACT * 4 + 3] > 0.5f) || lie_of(lies, b)[DEPTH_LIE] == lie_of(scene.lies, o)[DEPTH_LIE]) {
-					continue;
-				}
-				put(CARRY_BASE, 1 + easing, b + 1);
-				++easing;
-				// (its rectangles as they were and are in the box: its pixels that wait their turn take the fill)
-				const size_t was_at = static_cast<size_t>(HEADER_VECS + o * BODY_VECS) * 4;
-				for (const float *r : { &t[at + RECT * 4], &scene.table[was_at + RECT * 4] }) {
-					carried_in[0] = std::min(carried_in[0], static_cast<double>(r[0]) - 2.0);
-					carried_in[1] = std::min(carried_in[1], static_cast<double>(r[1]) - 2.0);
-					carried_in[2] = std::max(carried_in[2], static_cast<double>(r[0]) + r[2] + 2.0);
-					carried_in[3] = std::max(carried_in[3], static_cast<double>(r[1]) + r[3] + 2.0);
-				}
-			}
-			for (int k = 1 + easing; k < 4; ++k) {
-				put(CARRY_BASE, k, 0);
-			}
 			scene.carry_count = carries;
 			scene.carry_from = scene.revision;
 			for (size_t k = 0; k < 4; ++k) {
-				scene.carry_box[k] = carries > 0 || easing > 0 ? static_cast<float>(k < 2 ? std::floor(carried_in[k]) : std::ceil(carried_in[k])) : 0.0f;
+				scene.carry_box[k] = carries > 0 ? static_cast<float>(k < 2 ? std::floor(carried_in[k]) : std::ceil(carried_in[k])) : 0.0f;
 			}
 		} else {
 			std::copy_n(&scene.table[static_cast<size_t>(CARRY_BASE) * 4], static_cast<size_t>(1 + CARRY_MOST) * 4, &t[static_cast<size_t>(CARRY_BASE) * 4]);

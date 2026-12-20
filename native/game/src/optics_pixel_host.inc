@@ -512,19 +512,13 @@ struct Frames final : OpticsFramesCore {
 	// that was the wall's, or is not of the sample: it goes on as it would have), and each one such a body bent before, which
 	// another bends now, starts again (its key no content's: stepped at once). As the GPU's carry pass.
 	void carry(const OpticsScene &scene, Frame &f) {
-		if (scene.carry_from != f.carry_from || !(scene.carry_box[2] > scene.carry_box[0])) {
+		if (scene.carry_count <= 0 || scene.carry_from != f.carry_from) {
 			return;
 		}
 		const double lo_x = scene.carry_box[0], lo_y = scene.carry_box[1], hi_x = scene.carry_box[2], hi_y = scene.carry_box[3];
 		const auto cell = [](double v, int origin, int step, int most) { return std::clamp(static_cast<int>(std::floor((v - origin) / step)), 0, most); };
 		const int c0 = cell(lo_x, x_, step_, w_), c1 = cell(hi_x + step_, x_, step_, w_), r0 = cell(lo_y, y_, step_, h_), r1 = cell(hi_y + step_, y_, step_, h_);
 		if (c1 <= c0 || r1 <= r0) {
-			return;
-		}
-		if (scene.carry_count <= 0) {
-			// (Stage 612) a body whose depth eases and none carried: its box is the fill's alone
-			carried_box_ = { c0, r0, c1, r1 };
-			carried_now_ = true;
 			return;
 		}
 		const int across = c1 - c0, down = r1 - r0;
@@ -597,8 +591,7 @@ struct Frames final : OpticsFramesCore {
 			for (int col = c0; col < c1; ++col) {
 				const size_t i = static_cast<size_t>(row) * static_cast<size_t>(w_) + static_cast<size_t>(col);
 				const vec4 &k = states_[i].s.key;
-				const bool eased = to_double(k.w) == to_double(EASED_WAITING); // (Stage 612: or an easing body's, waiting)
-				if (!eased && (to_double(k.x) != carried || to_double(k.w) != apart)) {
+				if (to_double(k.x) != carried || to_double(k.w) != apart) {
 					continue;
 				}
 				for (int r = 1; r <= 2; ++r) {
@@ -616,7 +609,7 @@ struct Frames final : OpticsFramesCore {
 							const size_t m = static_cast<size_t>(mr) * static_cast<size_t>(w_) + static_cast<size_t>(mc);
 							const vec4 &km = states_[m].s.key;
 							const int d = dx * dx + dy * dy;
-							if (to_double(km.x) >= 0.0 && to_double(km.z) == to_double(k.z) && to_double(km.w) != to_double(EASED_WAITING) && d < near) {
+							if (to_double(km.x) >= 0.0 && to_double(km.z) == to_double(k.z) && d < near) {
 								near = d;
 								best = static_cast<int>(m);
 							}
@@ -803,16 +796,13 @@ struct Frames final : OpticsFramesCore {
 						// sample's as many times over; how many came before it as below)
 						// (Stage 583) one that looks through a carried vessel and another that stood, its carried picture not the
 						// one that stood at its place: among its own, by their count
-						const bool urgent = f.carry && ((to_double(st.key.w) == to_double(CARRIED_APART) && carried_over_another(q)) || easing_through(q)); // (Stage 612: or its body's depth eases)
+						const bool urgent = f.carry && to_double(st.key.w) == to_double(CARRIED_APART) && carried_over_another(q);
 						const double whole = static_cast<double>(step_) * step_, before_it = static_cast<double>((urgent ? urgent_of : moved_of)[static_cast<size_t>(row)]++) * h_;
 						const real found = real(f.turns_unforeseen ? 0.0 : before_it * whole);
 						const real stride = urgent ? urgent_stride(real(f.urgent_kept * whole), found) : moved_stride(real(f.moved_kept * whole), found);
 						const int turn_frame = f.turns_blind ? 0 : f.number;
 						if (!(urgent && f.urgent_interleaved ? interleaved_turn(col, row, turn_frame, stride) : colour_turn(centre, turn_frame, stride))) {
 							st.aux.w = 0.0;
-							if (urgent && easing_through(q)) {
-								st.key.w = EASED_WAITING; // (Stage 612: the fill's, until its turn)
-							}
 							++(urgent ? urgent_waiting_of : moved_waiting_of)[static_cast<size_t>(row)];
 							waited_[i] = waited_was + 1;
 							lattice_on = false;

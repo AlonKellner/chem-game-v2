@@ -245,7 +245,6 @@ private:
 	bool carry_due_ = false; // (Stage 578) the scene uploaded says carries from the one before it: carried at the next frame
 	float carry_box_[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 	bool carried_now_ = false; // (Stage 583: this frame carried, over fill_box_)
-	bool ease_due_ = false; // (Stage 612) the scene uploaded says a body's depth eases and none carried: the fill alone
 	std::array<int32_t, 4> fill_box_{};
 	int64_t carries_ = 0; // (how many times a body's carry ran: LAB_PASS_TIMES)
 	int32_t frame_ = 0;
