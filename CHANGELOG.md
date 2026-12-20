@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-18, Stage 581; an emulsion spun)
+## 0.604.3 (2026-12-18, Stage 581; an emulsion spun)
 
 - `docs/TDD_581_EMULSION_SPUN.md` (GAME_SPEC §6 Drops, §13 the centrifuge; T-SEP-13 part 4, R-SEP-3, R-SEP-6).
   - **The emulsion experiment gains a second part, spun:** two capped centrifuge tubes of the blue solution and oil, shaken
