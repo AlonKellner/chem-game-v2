@@ -379,19 +379,99 @@ def sheet(model: Learned, path: str, params: np.ndarray | None = None, names: li
     return path
 
 
+def smells(kind: str = "S3") -> space.Space:
+    """The smells with their points in one space (`space.load`), each asked for by the same words whichever the
+    space: another space holds fewer molecules, and a smell that borrows its neighbours' words would borrow among
+    those alone."""
+    s = space.load(kind=kind)
+    if kind != "S3":
+        whole = space.load()
+        at = {smi: i for i, smi in enumerate(whole.smiles)}
+        s.asked = [whole.asked[at[smi]] for smi in s.smiles]
+        s.borrowed = np.array([whole.borrowed[at[smi]] for smi in s.smiles])
+    return s
+
+
+def spread(x: np.ndarray, n: int, seed: int = 0) -> np.ndarray:
+    """`n` of the points `x`, each the farthest from those taken before it: the space's whole extent, few of a crowd."""
+    rng = np.random.default_rng(seed)
+    pick = [int(rng.integers(len(x)))]
+    d = np.linalg.norm(x - x[pick[0]], axis=1)
+    for _ in range(min(n, len(x)) - 1):
+        pick.append(int(d.argmax()))
+        d = np.minimum(d, np.linalg.norm(x - x[pick[-1]], axis=1))
+    return np.array(pick)
+
+
+def atlas(model: Learned, s: space.Space, path: str, among: np.ndarray | None = None, cols: int = 12, rows: int = 9, size: int = 112,
+          read: bool = False) -> str:  # fmt: skip
+    """The smell space as a map of the look: smells spread over the space's whole extent (`spread`, among `among`:
+    a held-out fold's), laid by the space's first two directions on a grid (columns by the first, each column's
+    smells by the second), each as its picture with its words. What is near in the space is near on the sheet: a
+    person sees whether neighbours look alike and how the look changes across the space. `read`: the points the
+    student reads from the structure, not the space's own."""
+    from pathlib import Path
+
+    from PIL import Image, ImageDraw
+
+    among = np.arange(len(s)) if among is None else among
+    q = (s.q_read if read else s.q)[among]
+    x = model.reduce(q)
+    pick = spread(x[:, :8], cols * rows)
+    order = pick[np.argsort(x[pick, 0])]
+    cells = [col[np.argsort(x[col, 1])] for col in np.array_split(order, cols)]
+    pics = model.pictures(model.params(q[order], s.irritant[among][order]), size)
+    of = {int(i): k for k, i in enumerate(order)}
+    out = Image.new("RGB", (cols * (size + 6) + 6, rows * (size + 32) + 6), (244, 241, 234))
+    draw = ImageDraw.Draw(out)
+    for c, col in enumerate(cells):
+        for r, i in enumerate(col):
+            px, py = 6 + c * (size + 6), 6 + r * (size + 32)
+            out.paste(Image.fromarray(pics[of[int(i)]]), (px, py))
+            words = [w.strip() for w in s.asked[among[i]].split(",")]
+            draw.text((px, py + size + 1), ", ".join(words[:2])[:21], fill=(31, 29, 26))
+            draw.text((px, py + size + 13), ", ".join(words[2:4])[:21], fill=(90, 86, 80))
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    out.save(path)
+    return path
+
+
+def walks(model: Learned, s: space.Space, pairs: list[tuple[int, int]], names: list[tuple[str, str]], path: str, steps: int = 9, size: int = 128) -> str:
+    """Each pair of smells and the straight line between them in the space, as pictures: whether the look goes
+    from one to the other by small steps, and what the half-way point (a mixture's, about) looks like."""
+    from pathlib import Path
+
+    from PIL import Image, ImageDraw
+
+    out = Image.new("RGB", (steps * (size + 4) + 4, len(pairs) * (size + 22) + 4), (244, 241, 234))
+    draw = ImageDraw.Draw(out)
+    w = np.linspace(0.0, 1.0, steps)[:, None]
+    for r, ((a, b), (na, nb)) in enumerate(zip(pairs, names)):
+        q = (1.0 - w) * s.q[a] + w * s.q[b]
+        g = (1.0 - w[:, 0]) * np.nan_to_num(s.irritant[a]) + w[:, 0] * np.nan_to_num(s.irritant[b])
+        pics = model.pictures(model.params(q.astype(np.float32), g), size)
+        for k, pic in enumerate(pics):
+            out.paste(Image.fromarray(pic), (4 + k * (size + 4), 4 + r * (size + 22)))
+        draw.text((4, 4 + r * (size + 22) + size + 3), f"{na}  to  {nb}", fill=(31, 29, 26))
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    out.save(path)
+    return path
+
+
 def run(device: str = "cpu", fold: int = 0, code: int = CODE, two: bool = False, steps: int = STEPS, shuffle: bool = False,
         on: tuple = TRAINED_ON, by: tuple = SCORED_BY, said=lambda line: print(line, flush=True), grid: int = GRID, against: bool = True,
-        kind: str = "print") -> dict:  # fmt: skip
+        kind: str = "print", smell: str = "S3") -> dict:  # fmt: skip
     """One fold: the look and its mapping trained on the other folds' smells against `on` (each smell asked for by
     `Space.asked`, with the term against depiction unless `against` is False), the fold's smells scored by `by`.
     The trained model is kept in the cache by what was asked. `kind` "bands": the mapping alone trained, to
-    `procedural.bands`' knobs and two colours (no term against depiction: a procedure draws no thing)."""
+    `procedural.bands`' knobs and two colours (no term against depiction: a procedure draws no thing). `smell`:
+    which space a smell's point is of (`smells`: S1 is OpenPOM's embedding, the user's "POM smell manifold")."""
     import torch
 
     from . import dream, rank
     from .encoders import Encoder
 
-    s = space.load()
+    s = smells(smell)
     train, held = np.flatnonzero(s.fold != fold), np.flatnonzero(s.fold == fold)
     name = f"print_c{code}{'_two' if two else ''}_g{grid}_f{fold}_s{steps}_{'-'.join(on)}{'_dealt' if shuffle else ''}{'' if against else '_plain'}{space.asked_tag()}"
     more = {"grid": grid}
@@ -399,6 +479,7 @@ def run(device: str = "cpu", fold: int = 0, code: int = CODE, two: bool = False,
         against, more = False, {"kind": kind}
         code, two = look(kind=kind).code, True
         name = f"bands_f{fold}_s{steps}_{'-'.join(on)}{'_dealt' if shuffle else ''}{space.asked_tag()}"
+    name += "" if smell == "S3" else f"_{smell}"
     model = kept(name)
     if model is None:
         critics, texts, kinds = [], [], []
@@ -413,7 +494,7 @@ def run(device: str = "cpu", fold: int = 0, code: int = CODE, two: bool = False,
         del critics
         if device == "mps":
             torch.mps.empty_cache()
-    out = {"name": name, "kind": kind, "code": code, "two": two, "grid": grid, "P": model.look.P, "fold": fold, "steps": steps, "trained_on": list(on), "dealt": shuffle,
+    out = {"name": name, "kind": kind, "space": smell, "smells": len(s), "code": code, "two": two, "grid": grid, "P": model.look.P, "fold": fold, "steps": steps, "trained_on": list(on), "dealt": shuffle,
            "asked": space.ASKED, "against_depiction": against, "held": len(held), "by": {}}  # fmt: skip
     for enc_name in by:
         enc = Encoder(enc_name, device)

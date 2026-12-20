@@ -578,7 +578,7 @@ smell-texts:
 # DEALT=1 the zero; on the GPU (held); its sheets in build/smell/ (RECORD=1 merges into bench/smell/learned.json)
 smell-learned:
 	@mkdir -p bench/smell
-	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-learned ($(notdir $(CURDIR)))" --most 2400 --quiet 0 -- $(SMELL) learned --device mps $(if $(KIND),--kind $(KIND)) $(if $(FOLD),--fold $(FOLD)) $(if $(CODE),--code $(CODE)) $(if $(filter 1,$(TWO)),--two) $(if $(STEPS),--steps $(STEPS)) $(if $(filter 1,$(DEALT)),--dealt) $(if $(GRID),--grid $(GRID)) $(if $(filter 1,$(PLAIN)),--plain) $(if $(ON),--on $(ON)) $(if $(BY),--by $(BY)) $(if $(filter 1,$(RECORD)),--record bench/smell/learned.json)
+	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-learned ($(notdir $(CURDIR)))" --most 2400 --quiet 0 -- $(SMELL) learned --device mps $(if $(KIND),--kind $(KIND)) $(if $(SPACE),--space $(SPACE)) $(if $(FOLD),--fold $(FOLD)) $(if $(CODE),--code $(CODE)) $(if $(filter 1,$(TWO)),--two) $(if $(STEPS),--steps $(STEPS)) $(if $(filter 1,$(DEALT)),--dealt) $(if $(GRID),--grid $(GRID)) $(if $(filter 1,$(PLAIN)),--plain) $(if $(ON),--on $(ON)) $(if $(BY),--by $(BY)) $(if $(filter 1,$(RECORD)),--record bench/smell/learned.json)
 # (Stage 619) a look of a few knobs (LOOK=bands) fitted to the gradient study's masks (EDGE=0.01 REPEAT= COUNT=14: which
 # run's), target above fit in build/smell/; KNOBS=1: only the sheet of what each knob does (RECORD=1:
 # bench/smell/procedural.json)

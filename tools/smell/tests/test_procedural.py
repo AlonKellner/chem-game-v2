@@ -113,3 +113,13 @@ def test_the_bands_are_a_look_a_mapping_is_trained_to():
     model = learned.Learned(None, None, drawn, {"kind": "bands"})
     pics = model.pictures(params.detach().numpy(), size=96)
     assert pics.shape == (2, 96, 96, 3) and pics.dtype == np.uint8
+
+
+def test_a_spread_takes_the_far_points_before_a_crowd_s():
+    from smell import learned
+
+    rng = np.random.default_rng(0)
+    crowd = rng.normal(0, 0.01, (200, 2))
+    far = np.array([[5.0, 0.0], [-5.0, 0.0], [0.0, 5.0]])
+    pick = learned.spread(np.concatenate([crowd, far]), 4)
+    assert {200, 201, 202} <= set(pick.tolist()) and len(set(pick.tolist())) == 4

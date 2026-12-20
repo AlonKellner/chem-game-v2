@@ -102,6 +102,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--by", default="siglip2,clip_h14", help="the encoders that score")
     p.add_argument("--out", default="build/smell", help="where the sheets go")
     p.add_argument("--record", help="merge the result into this file (bench/smell/learned.json)")
+    p.add_argument("--space", default="S3", choices=["S1", "S2", "S3"], help="which space a smell's point is of: S3 its description's vector, S1 OpenPOM's embedding, S2 the descriptors")
     p.add_argument("--kind", default="print", choices=["print", "bands"], help="the look trained through: a learned mask, or the bands' nine knobs (the mapping alone trained)")
     p = sub.add_parser("dream", help="pictures optimised by gradient for a smell's prompt: drawn, measured, scored by another encoder")
     p.add_argument("--device", default="cpu", help="cpu, or mps: the GPU (held: make smell-dream)")
@@ -377,11 +378,33 @@ def main(argv: list[str] | None = None) -> int:
         from smell import learned, space
 
         out = learned.run(args.device, args.fold, args.code, args.two, args.steps, args.dealt, tuple(args.on.split(",")), tuple(args.by.split(",")),
-                          grid=args.grid, against=not args.plain, kind=args.kind)  # fmt: skip
+                          grid=args.grid, against=not args.plain, kind=args.kind, smell=args.space)  # fmt: skip
         model = learned.kept(out["name"])
         print(learned.sheet(model, f"{args.out}/{out['name']}_codes.png"))
-        s = space.load()
+        s = learned.smells(args.space)
         held = np.flatnonzero(s.fold == args.fold)
+        if args.kind == "bands":  # the space as a map of the look, walks across it, and its knobs beside the ones found smell by smell
+            from smell import dream, graph, procedural
+
+            print(learned.atlas(model, s, f"{args.out}/{out['name']}_map.png", held))
+            print(learned.atlas(model, s, f"{args.out}/{out['name']}_map_read.png", held, read=True))
+            at = {smi: i for i, smi in enumerate(s.smiles)}
+            named = {m["name"]: at.get(graph.canonical(m["smiles"])) for m in json.loads(dream.SMELLS.read_text(encoding="utf-8"))["smells"]}
+            want = [("ammonia", "vanillin"), ("acetic acid", "diacetyl"), ("hexanal", "skatole"), ("menthol", "eugenol"), ("limonene", "indole"), ("ethyl acetate", "guaiacol")]
+            want = [(a, b) for a, b in want if named.get(a) is not None and named.get(b) is not None]
+            print(learned.walks(model, s, [(named[a], named[b]) for a, b in want], want, f"{args.out}/{out['name']}_walks.png"))
+            record = Path("bench/smell/procedural.json")
+            found = json.loads(record.read_text()).get("spoken", {}).get("bands_experience_spoken") if record.exists() else None
+            if found:  # two ways to a smell's knobs: found for its words alone, and mapped from its point
+                keys = [k for k in found["q"] if named.get(k) is not None]
+                idx = np.array([named[k] for k in keys])
+                mapped = model.params(s.q[idx], s.irritant[idx])[:, 6:]
+                alone = np.array([found["q"][k] for k in keys])
+                out["knobs_with_found"] = {name: round(float(np.corrcoef(mapped[:, j], alone[:, j])[0, 1]), 3) for j, name in enumerate(procedural.KNOBS["bands"])}
+                out["knobs_with_found"]["smells"] = len(keys)
+                out["knob_spread"] = {name: round(float(v), 3) for name, v in zip(procedural.KNOBS["bands"], model.params(s.q[held], s.irritant[held])[:, 6:].std(axis=0))}
+                print("each knob, mapped from the point against found for the words alone (" + str(len(keys)) + " smells): " + ", ".join(f"{k} {v}" for k, v in out["knobs_with_found"].items() if k != "smells"))
+                print("each knob's spread over the held-out smells: " + ", ".join(f"{k} {v}" for k, v in out["knob_spread"].items()))
         pick = held[np.random.default_rng(0).choice(len(held), 60, replace=False)]
         print(learned.sheet(model, f"{args.out}/{out['name']}_smells.png", model.params(s.q_read[pick], s.irritant[pick]), [s.asked[i] for i in pick]))
         if args.record:
