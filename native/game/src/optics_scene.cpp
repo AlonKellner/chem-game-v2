@@ -4211,6 +4211,22 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				}
 			}
 			put(CARRY_BASE, 0, carries);
+			// (Stage 612) and up to three bodies that bend the view whose depth eases (Stage 557's nearness: a vessel taken up
+			// or set down, its picture changing at every pixel and in place): their pixels whose rays moved take turns of their
+			// own, as those over another do (Stage 583); each its index and one, none 0
+			int easing = 0;
+			for (int b = 0; b < count && same_view && easing < 3; ++b) {
+				const int o = before[static_cast<size_t>(b)];
+				const size_t at = static_cast<size_t>(HEADER_VECS + b * BODY_VECS) * 4;
+				if (o < 0 || !(t[at + REFRACT * 4 + 3] > 0.5f) || lie_of(lies, b)[DEPTH_LIE] == lie_of(scene.lies, o)[DEPTH_LIE]) {
+					continue;
+				}
+				put(CARRY_BASE, 1 + easing, b + 1);
+				++easing;
+			}
+			for (int k = 1 + easing; k < 4; ++k) {
+				put(CARRY_BASE, k, 0);
+			}
 			scene.carry_count = carries;
 			scene.carry_from = scene.revision;
 			for (size_t k = 0; k < 4; ++k) {

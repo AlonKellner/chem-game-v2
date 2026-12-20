@@ -1054,7 +1054,7 @@ void pixel_main() {
 		// (Stage 583) one that looks through a carried vessel and another that stood, its carried picture not the one that
 		// stood at its place: among its own, by their count (the totals' last pair and the count kept of them, the
 		// exposure's pass)
-		bool urgent = OPTICS_URGENT_TURNS != 0 && s.key.w == CARRIED_APART && carried_over_another(q);
+		bool urgent = OPTICS_URGENT_TURNS != 0 && ((s.key.w == CARRIED_APART && carried_over_another(q)) || easing_through(q)); // (Stage 612: or its body's depth eases)
 		uint before = atomicAdd(ask_buffer.total[urgent ? 14 - params.parity : 8 - params.parity], 1u);
 		moved_told = true;
 		float stride = urgent ? urgent_stride(float(ask_buffer.total[15]), float(before)) : moved_stride(float(ask_buffer.total[12]), float(before));

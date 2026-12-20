@@ -10832,6 +10832,18 @@ bool carried_over_another(Path q) {
 	return went && stood;
 }
 
+// (Stage 612, GAME_SPEC §12.3 "What moves is shown where it is": coming nearer) Whether the body that bends a pixel's view
+// is one whose depth eases (Stage 557's nearness, the scene's carry header's other three: each body's index and one): its
+// picture changes at every pixel and in place, so no carry shows it; those take the over-another pixels' turns
+bool easing_through(Path q) {
+	if (q.refractor < 0) {
+		return false;
+	}
+	vec4 h = scene_vec(CARRY_BASE);
+	float b = float(q.refractor + 1);
+	return h.y == b || h.z == b || h.w == b;
+}
+
 // Their stride: as moved_stride's by their count, each frame's share of them MOVED_A_FRAME at the most; a frame that finds
 // more than the count foresaw (past the stride's share of them) takes the rest by the longest.
 float urgent_stride(float moved, float before) {
