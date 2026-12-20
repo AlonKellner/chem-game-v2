@@ -77,25 +77,147 @@ def swing(t, point):
     return (1.0 - a) * block + a * thorn
 
 
-def bands(q, size: int = SIZE, crisp: float = 10.0):
-    """The "bands" look's masks (n, size, size) in 0 to 1 of knobs `q` (n, 9) in 0 to 1; differentiable."""
+def bands_at(knobs, x, y, crisp: float = 10.0, centre=None):
+    """The bands' mask at the points `x`, `y` (the look's own units: a glyph is -1 to 1) of nine knobs, each a
+    number or a tensor that goes with `x` (so a knob can be another value at every point). `centre`: where the
+    curl turns about (the origin)."""
     import torch
 
-    scale, teeth, direction, curl, wiggle, point, breakup, rough, cover = (q[:, k, None, None] for k in range(9))
-    x, y = _grid(size)
-    x, y = x[None], y[None]
-    turn = 2.5 * np.pi * curl * torch.exp(-(x * x + y * y) / 0.6)
-    xr, yr = x * torch.cos(turn) - y * torch.sin(turn), x * torch.sin(turn) + y * torch.cos(turn)
-    xr = xr + 0.3 * rough * _noise(x, y, 1)[0]
-    yr = yr + 0.3 * rough * _noise(x, y, 2)[0]
-    th = np.pi * direction
+    scale, teeth, direction, curl, wiggle, point, breakup, rough, cover = knobs
+    cx, cy = (0.0, 0.0) if centre is None else centre
+    dx, dy = x - cx, y - cy
+    turn = 2.5 * np.pi * curl * torch.exp(-(dx * dx + dy * dy) / 0.6)
+    xr, yr = cx + dx * torch.cos(turn) - dy * torch.sin(turn), cy + dx * torch.sin(turn) + dy * torch.cos(turn)
+    xr = xr + 0.3 * rough * _noise(x, y, 1)
+    yr = yr + 0.3 * rough * _noise(x, y, 2)
+    th = np.pi * torch.as_tensor(direction)
     u, v = xr * torch.cos(th) + yr * torch.sin(th), yr * torch.cos(th) - xr * torch.sin(th)
-    f = 0.5 * 2.0 ** (4.0 * scale)  # half a band to 8 a unit: 1 to 16 across the picture
-    g = 0.75 * 2.0 ** (4.0 * teeth)  # 1.5 to 24 teeth across the picture
+    f = 0.5 * 2.0 ** (4.0 * scale)  # half a band to 8 a unit: 1 to 16 across a glyph
+    g = 0.75 * 2.0 ** (4.0 * teeth)  # 1.5 to 24 teeth across a glyph
     phi = f * (u + 1.2 * wiggle / g * swing(g * v, point))
-    field = torch.cos(2 * np.pi * phi) + breakup * torch.cos(2 * np.pi * g * v) + 0.8 * rough * _noise(x, y, 3, 1.0, 5.0)[0]
+    field = torch.cos(2 * np.pi * phi) + breakup * torch.cos(2 * np.pi * g * v) + 0.8 * rough * _noise(x, y, 3, 1.0, 5.0)
     level = (1.0 - 2.0 * cover) * (1.0 + 0.6 * breakup)
     return torch.sigmoid(crisp * (field - level))
+
+
+def bands(q, size: int = SIZE, crisp: float = 10.0):
+    """The "bands" look's masks (n, size, size) in 0 to 1 of knobs `q` (n, 9) in 0 to 1; differentiable."""
+    x, y = _grid(size)
+    return bands_at([q[:, k, None, None] for k in range(9)], x[None], y[None], crisp)
+
+
+# ---- a whole screen of it (the overlay's question: the user, 2026-12-20, "Can the parameters change continuously
+# through space? If not, how would you approach this problem?")
+
+
+def bands_field(q, x, y, crisp: float = 10.0, cell: float = 2.0, direction: float = 0.15):
+    """The bands over a plane where every knob is another value at every point (`q`: nine tensors that go with
+    `x`), made so a change of a knob across the plane moves no band far away:
+      scale, teeth  a frequency that changed with the place would shear the bands more the farther from the origin:
+                    each is drawn at the two doublings about it and the two are mixed;
+      direction     one for the whole plane (`direction`; the smell's is not taken): a turn that changed with the
+                    place shears as well;
+      curl          a swirl has a middle and a plane has none: the plane is cells `cell` wide, each turned about its
+                    own middle by the curl there, by nothing at its edge, so cells meet;
+      the others    (wiggle, point, breakup, rough, cover) as they are: they move no band."""
+    import torch
+
+    scale, teeth, _, curl, wiggle, point, breakup, rough, cover = q
+    cx, cy = (torch.floor(x / cell) + 0.5) * cell, (torch.floor(y / cell) + 0.5) * cell
+    dx, dy = x - cx, y - cy
+    r2 = (dx * dx + dy * dy) / (0.5 * cell) ** 2
+    turn = 2.5 * np.pi * curl * torch.clamp(1.0 - r2, min=0.0) ** 2
+    xr, yr = cx + dx * torch.cos(turn) - dy * torch.sin(turn), cy + dx * torch.sin(turn) + dy * torch.cos(turn)
+    xr = xr + 0.3 * rough * _noise(x, y, 1)
+    yr = yr + 0.3 * rough * _noise(x, y, 2)
+    th = np.pi * direction
+    u, v = xr * np.cos(th) + yr * np.sin(th), yr * np.cos(th) - xr * np.sin(th)
+    es, et = 4.0 * scale, 4.0 * teeth
+    ks, kt = torch.floor(es).clamp(0, 3), torch.floor(et).clamp(0, 3)
+    ws, wt = (es - ks).clamp(0, 1), (et - kt).clamp(0, 1)
+    g0, g1 = 0.75 * 2.0**kt, 1.5 * 2.0**kt
+    swung = 1.2 * wiggle * ((1.0 - wt) * swing(g0 * v, point) / g0 + wt * swing(g1 * v, point) / g1)
+    across = (1.0 - wt) * torch.cos(2 * np.pi * g0 * v) + wt * torch.cos(2 * np.pi * g1 * v)
+    f0 = 0.5 * 2.0**ks
+    stripes = (1.0 - ws) * torch.cos(2 * np.pi * f0 * (u + swung)) + ws * torch.cos(2 * np.pi * 2.0 * f0 * (u + swung))
+    field = stripes + breakup * across + 0.8 * rough * _noise(x, y, 3, 1.0, 5.0)
+    level = (1.0 - 2.0 * cover) * (1.0 + 0.6 * breakup)
+    return torch.sigmoid(crisp * (field - level))
+
+
+def bands_stamps(q, x, y, crisp: float = 10.0, cell: float = 2.2, reach: float = 0.95):
+    """The bands as a lattice of stamps: the plane is cells `cell` wide (every other row half a cell along), each
+    a glyph of its own about its middle with the knobs found at its middle, shown within `reach` of it and fading
+    to its edge. Every knob is itself (a stamp has a middle to curl about and a direction of its own); what changes
+    from place to place changes from stamp to stamp. `q`: nine tensors that go with `x`. The mask and how much of
+    it shows."""
+    import torch
+
+    row = torch.floor(y / cell)
+    xs = x - 0.5 * cell * torch.remainder(row, 2.0)
+    cx, cy = (torch.floor(xs / cell) + 0.5) * cell + 0.5 * cell * torch.remainder(row, 2.0), (row + 0.5) * cell
+    # each knob at its cell's middle: the nearest point of the plane's own grid
+    h, w = x.shape[-2:]
+    x0, y0, step = float(x[..., 0, 0]), float(y[..., 0, 0]), float(x[..., 0, 1] - x[..., 0, 0])
+    ix = ((cx - x0) / step).round().long().clamp(0, w - 1)
+    iy = ((cy - y0) / step).round().long().clamp(0, h - 1)
+    at = [k[..., iy, ix] if torch.is_tensor(k) and k.dim() >= 2 else k for k in q]
+    m = bands_at(at, x - cx, y - cy, crisp)
+    r = torch.sqrt((x - cx) ** 2 + (y - cy) ** 2)
+    shown = torch.clamp((reach - r) / 0.18, 0.0, 1.0)
+    return m, shown
+
+
+def screen(path: str, smells: dict, width: int = 1280, height: int = 720, glyph: int = 170) -> str:
+    """One made-up screen three ways, for a person to compare: two plumes (the first two of `smells`: a name to
+    its knobs and two colours) that meet in the middle, a third rising between them, each place's knobs and
+    colours the plumes' own mixed by how much of each is there. (1) the knobs as they are at every point: what
+    shears. (2) `bands_field`. (3) `bands_stamps`. Over a pale wall and a dark bench, the look's two colours
+    see-through by how much smell is there (the foreground more than the background)."""
+    from pathlib import Path
+
+    import torch
+    from PIL import Image, ImageDraw
+
+    unit = glyph / 2.0
+    xs = (torch.arange(width, dtype=torch.float32) + 0.5 - width / 2) / unit
+    ys = (torch.arange(height, dtype=torch.float32) + 0.5 - height / 2) / unit
+    y, x = torch.meshgrid(ys, xs, indexing="ij")
+    names = list(smells)
+    spots = [(-0.30, 0.05, 0.20), (0.30, 0.0, 0.22), (0.0, 0.28, 0.13)][: len(names)]  # where, how wide (of the screen's width)
+    amount = []
+    for cx, cy, wide in spots:
+        d2 = ((x * unit / width - cx) ** 2 + (y * unit / width - cy) ** 2) / wide**2
+        amount.append(torch.exp(-d2))
+    total = sum(amount)
+    share = [a / total.clamp_min(1e-6) for a in amount]
+    q = [sum(s_ * float(smells[n]["q"][k]) for s_, n in zip(share, names)) for k in range(9)]
+    colours = [sum(s_[..., None] * torch.tensor(smells[n]["colours"][c], dtype=torch.float32) for s_, n in zip(share, names)) for c in (0, 1)]
+    there = 1.0 - torch.exp(-2.5 * total)  # how much smell: its opacity
+    wall = torch.tensor([0.86, 0.84, 0.79]).expand(height, width, 3).clone()
+    wall[int(height * 0.72) :] = torch.tensor([0.20, 0.19, 0.18])
+
+    def over(m, shown=1.0):
+        alpha_fg, alpha_bg = there * shown * m, 0.45 * there * shown * (1.0 - m)
+        out = wall * (1.0 - alpha_fg - alpha_bg)[..., None] + colours[1] * alpha_fg[..., None] + colours[0] * alpha_bg[..., None]
+        return (out.clamp(0, 1).numpy() * 255.0 + 0.5).astype(np.uint8)
+
+    with torch.no_grad():
+        naive = over(bands_at(q, x, y))
+        field = over(bands_field(q, x, y))
+        stamps = over(*bands_stamps(q, x, y))
+    sheet = Image.new("RGB", (width, 3 * (height + 26) + 4), (244, 241, 234))
+    draw = ImageDraw.Draw(sheet)
+    said = ["1. every knob as it is at every point (what goes wrong: bands sheared and bunched away from the middle, one swirl for the whole screen)",
+            "2. a field made for it: scale and teeth mixed from doublings, one direction, a swirl a cell",
+            "3. a lattice of stamps: each a glyph of its own, with the knobs at its middle; colour and strength by the point"]  # fmt: skip
+    for k, (pic, line) in enumerate(zip((naive, field, stamps), said)):
+        top = k * (height + 26)
+        draw.text((6, top + 6), line + "   [" + ", ".join(names) + "]", fill=(31, 29, 26))
+        sheet.paste(Image.fromarray(pic), (0, top + 24))
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(path)
+    return path
 
 
 LOOKS = {"bands": bands}

@@ -580,11 +580,12 @@ smell-learned:
 	@mkdir -p bench/smell
 	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-learned ($(notdir $(CURDIR)))" --most $(or $(MOST),3600) --quiet 0 -- $(SMELL) learned --device mps $(if $(KIND),--kind $(KIND)) $(if $(SPACE),--space $(SPACE)) $(if $(FOLD),--fold $(FOLD)) $(if $(CODE),--code $(CODE)) $(if $(filter 1,$(TWO)),--two) $(if $(STEPS),--steps $(STEPS)) $(if $(filter 1,$(DEALT)),--dealt) $(if $(GRID),--grid $(GRID)) $(if $(filter 1,$(PLAIN)),--plain) $(if $(ON),--on $(ON)) $(if $(BY),--by $(BY)) $(if $(filter 1,$(RECORD)),--record bench/smell/learned.json)
 # (Stage 619) a look of a few knobs (LOOK=bands) fitted to the gradient study's masks (EDGE=0.01 REPEAT= COUNT=14: which
-# run's), target above fit in build/smell/; KNOBS=1: only the sheet of what each knob does (RECORD=1:
+# run's), target above fit in build/smell/; KNOBS=1: only the sheet of what each knob does; SCREEN=ammonia,vanillin,hexanal:
+# one made-up screen of those smells' plumes three ways (every knob by the point, a field made for it, stamps) (RECORD=1:
 # bench/smell/procedural.json)
 smell-procedural:
 	@mkdir -p bench/smell
-	HF_HUB_OFFLINE=1 python3 -I tools/slots.py run --slots 4 --kind test --name smell-procedural -- $(SMELL) procedural --jobs 4 $(if $(LOOK),--look $(LOOK)) $(if $(STUDY),--study $(STUDY)) $(if $(EDGE),--edge $(EDGE)) $(if $(REPEAT),--repeat $(REPEAT)) $(if $(COUNT),--count $(COUNT)) $(if $(TABLE),--table $(TABLE)) $(if $(STEPS),--steps $(STEPS)) $(if $(filter 1,$(KNOBS)),--knobs) $(if $(filter 1,$(RECORD)),--record bench/smell/procedural.json)
+	HF_HUB_OFFLINE=1 python3 -I tools/slots.py run --slots 4 --kind test --name smell-procedural -- $(SMELL) procedural --jobs 4 $(if $(LOOK),--look $(LOOK)) $(if $(STUDY),--study $(STUDY)) $(if $(EDGE),--edge $(EDGE)) $(if $(REPEAT),--repeat $(REPEAT)) $(if $(COUNT),--count $(COUNT)) $(if $(TABLE),--table $(TABLE)) $(if $(STEPS),--steps $(STEPS)) $(if $(filter 1,$(KNOBS)),--knobs) $(if $(SCREEN),--screen "$(SCREEN)") $(if $(filter 1,$(RECORD)),--record bench/smell/procedural.json)
 # (Stage 619) the look's knobs found for each smell's words, not for a target, through the gradient study's encoders,
 # on the GPU (held); its sheet build/smell/procedural_<look>_<study>_spoken.png
 smell-speak:

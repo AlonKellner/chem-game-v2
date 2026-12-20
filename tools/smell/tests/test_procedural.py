@@ -123,3 +123,35 @@ def test_a_spread_takes_the_far_points_before_a_crowd_s():
     far = np.array([[5.0, 0.0], [-5.0, 0.0], [0.0, 5.0]])
     pick = learned.spread(np.concatenate([crowd, far]), 4)
     assert {200, 201, 202} <= set(pick.tolist()) and len(set(pick.tolist())) == 4
+
+
+def test_a_field_s_bands_stay_where_they_are_when_a_knob_changes_across_it():
+    """What the overlay needs: a knob that changes with the place moves no band far from where it changes."""
+    at = (torch.arange(400, dtype=torch.float32) + 0.5) / 400 * 16.0 - 8.0  # eight glyphs across
+    y, x = torch.meshgrid(at[:100], at, indexing="ij")
+    flat = lambda v: torch.full_like(x, v)  # noqa: E731
+    ramp = 0.3 + 0.4 * (x + 8.0) / 16.0  # the scale, rising left to right
+    knobs = lambda scale: [scale, flat(0.5), flat(0.0), flat(0.0), flat(0.0), flat(0.33), flat(0.0), flat(0.0), flat(0.5)]  # noqa: E731
+
+    def edges(m):  # how many band edges the left quarter of the middle row crosses
+        return int((np.diff((m[50, :100].numpy() > 0.5).astype(int)) != 0).sum())
+
+    f = 0.5 * 2.0 ** (4.0 * ramp[50, :100])
+    due = 2.0 * float(f.mean()) * 4.0  # two edges a band, by the scale there
+    naive = edges(procedural.bands_at(knobs(ramp), x, y))
+    made = edges(procedural.bands_field(knobs(ramp), x, y, direction=0.0))
+    assert naive < 0.75 * due  # as they are: the far bands stretched by the ramp itself
+    assert 0.75 * due < made < 1.3 * due
+    same = procedural.bands_field(knobs(flat(0.5)), x, y, direction=0.0)
+    assert float((same - procedural.bands_at(knobs(flat(0.5)), x, y)).abs().max()) < 1e-3  # a doubling itself: as the glyph
+
+
+def test_stamps_are_glyphs_of_their_own_and_fade_at_their_edges():
+    at = (torch.arange(220, dtype=torch.float32) + 0.5) / 220 * 4.4 - 2.2
+    y, x = torch.meshgrid(at, at, indexing="ij")
+    q = [torch.full_like(x, v) for v in (0.5, 0.5, 0.2, 0.6, 0.4, 0.5, 0.0, 0.0, 0.5)]
+    m, shown = procedural.bands_stamps(q, x, y)
+    assert m.shape == x.shape and float(shown.max()) == 1.0 and float(shown.min()) == 0.0
+    assert float(shown[0, 0]) == 0.0 or float(shown[110, 110]) == 0.0  # between stamps nothing is shown
+    a, b = m[110:220, 0:110], m[110:220, 110:220]  # the lower row's two cells: one glyph twice
+    assert float((a - b).abs().max()) < 1e-3

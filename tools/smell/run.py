@@ -128,6 +128,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--steps", type=int, help="the gradient's steps (60; 80 for the words)")
     p.add_argument("--knobs", action="store_true", help="only the sheet of what each knob does")
     p.add_argument("--speak", action="store_true", help="the knobs found for each smell's words, not for a target")
+    p.add_argument("--screen", help="one made-up screen of these smells' plumes (names of the record's, by commas) three ways")
     p.add_argument("--device", default="cpu")
     p.add_argument("--jobs", type=int, default=4)
     p.add_argument("--out", default="build/smell")
@@ -464,6 +465,14 @@ def main(argv: list[str] | None = None) -> int:
         torch.set_num_threads(max(1, args.jobs))
         print(procedural.knobs_sheet(args.look, f"{args.out}/procedural_{args.look}_knobs.png"))
         if args.knobs:
+            return 0
+        if args.screen:  # one made-up screen of it three ways: what the overlay could be
+            found = json.loads(Path("bench/smell/procedural.json").read_text())["spoken"][f"{args.look}_{args.study}_spoken"]
+            names = args.screen.split(",")
+            tones = {"ammonia": [[0.36, 0.25, 0.55], [0.35, 0.78, 0.80]], "vanillin": [[0.72, 0.52, 0.62], [0.96, 0.92, 0.84]], "hexanal": [[0.16, 0.45, 0.34], [0.45, 0.82, 0.42]],
+                     "acetic acid": [[0.62, 0.16, 0.42], [0.36, 0.80, 0.52]], "diacetyl": [[0.25, 0.32, 0.62], [0.86, 0.66, 0.30]], "menthol": [[0.24, 0.30, 0.20], [0.50, 0.62, 0.48]]}  # fmt: skip
+            smells = {n: {"q": found["q"][n], "colours": tones.get(n, [[0.3, 0.3, 0.4], [0.9, 0.85, 0.7]])} for n in names}
+            print(procedural.screen(f"{args.out}/procedural_{args.look}_screen.png", smells))
             return 0
         args.table = args.table or (512 if args.speak else 2048)
         args.steps = args.steps or (80 if args.speak else 60)
