@@ -116,6 +116,8 @@ def self_test():
 		assert main(["write", out, "--record", path]) == 1 # a row worse is written only once approved
 		os.environ["APPROVED"] = "1"
 		assert main(["write", out, "--record", path]) == 0
+		json.dump(dict(run, marks=dict(run["marks"], across=dict(row, o50=1))), open(out, "w"))
+		assert main(["write", out, "--record", path]) == 1 # O50 in a straight move: not written, approved or not
 		del os.environ["APPROVED"]
 		assert load(path)["marks"]["across"]["share"] == 5.0
 	for name in os.listdir(os.path.join(ROOT, "bench", "carry")): # the kept records read
@@ -134,7 +136,12 @@ def main(argv):
 	path = argv[argv.index("--record") + 1] if "--record" in argv else record_path(run["play"])
 	record = load(path)
 	if argv[0] == "write":
-		lines = held(run["marks"]) + (worse(run["marks"], record["marks"]) if record else [])
+		invariant = held(run["marks"])
+		if invariant: # (Stage 583) O50 is an invariant: no approval writes a run it does not hold in
+			print("\n".join(invariant))
+			print("carry record: not written: O50 does not hold in a straight move (no approval takes that)")
+			return 1
+		lines = worse(run["marks"], record["marks"]) if record else []
 		if lines and os.environ.get("APPROVED") != "1":
 			print("\n".join(lines))
 			print("carry record: not written: a row is worse than what stands (APPROVED=1 after the user's approval)")

@@ -18,6 +18,8 @@ GAME_SPEC §12.3 "What moves is shown where it is" (over another), §18 `O42`, `
 | 583.9 | The measure made to agree with the look: what jumps (§5a) | Done |
 | 583.10 | Main merged (Stage 557's rise, 580's governor): the four records made again on the merge | Done (§6) |
 | 583.11 | Sign-off | Signed by the inbox on the user's behalf, 2026-12-19 (request 4), on the user's look |
+| 583.12 | The train failed (2026-12-20 01:39, ctest `carry_record`): the fill reached free moves; it is held to pixels over another body, and a record O50 fails is written by no approval (§6a) | Done |
+| 583.13 | O50 over another body on the GPU (§6a) | Asked of the user |
 
 ## 1. The cause
 
@@ -238,3 +240,24 @@ tiles; the user found the two "very small" apart, and option 1 is kept (the prin
 - **What is seen through a moving vessel** could be found again from where its rays land (a lens-aware composition),
   were a pixel's landings kept by the body they pass: §3 shows that without them composition is worse than none.
 - Knobs for studies: `LAB_MOVED_A_FRAME` (the GPU's budget of retraces a frame), `LAB_URGENT_TURNS`, `LAB_TEAR_FRAMES`.
+
+## 6a. The train's failure (2026-12-20)
+
+The train with Stages 579, 572 and 585 failed on ctest `carry_record`: in one frame of the set-down, 25.6 % of the 39
+sampled pixels a move changed showed an earlier frame (O50 allows 20 %). The fill was meant for pixels over another body
+(§12.3), but the mark it reads (`CARRIED_APART`) was set on every carried pixel whose picture changed, free moves too.
+The mark now needs `carry_over` as well (both hosts). On the CPU O50 then holds in every straight move, and every row is
+within main's record. The records had been written with `APPROVED=1`, which let the run through: `tools/carry_record.py`
+now writes no run O50 does not hold in, approved or not (its self-test holds it).
+
+Limited so, the fill no longer lowers what jumps in free moves (CPU, all moves 3.9 % to 4.6 %; the set-down 6.4 % to 8.3 %).
+
+On the GPU, over another body (`carried_over.json`'s first mark), the fill still breaks O50's 20 % in 2 of 113 frames:
+31.7 % lagging, no ghost, no hole. A filled pixel shows a neighbour 1 or 2 pixels away, and on a moving edge the measure
+reads that as an earlier frame. Asked of the user: O50's torn share over another body held as a ratchet rather than at
+20 % (ghosts and holes hard everywhere). Until then `bench/carry/carried_over_gpu.json` stays as written at the merge.
+
+Main's own GPU record (`bench/carry/carried_gpu.json`) is Stage 578's, from before Stage 557. With this stage's class and
+fill off, the close carry fails O50 on the GPU in 2 frames (30.7 %): 557's (a picture that changes size is not carried).
+It is restored to main's here and left to a fix-forward stage for main.
+

@@ -517,9 +517,10 @@ struct Frames final : OpticsFramesCore {
 				if (!carried_from(from.key)) {
 					continue; // (the wall's: nothing of the body's to carry)
 				}
-				// (Stage 583) one whose carried picture is not the one that stood here: marked (the wall's stood here: so too)
+				// (Stage 583) one over another body whose carried picture is not the one that stood here: marked (the wall's
+				// stood here: so too); a free move's pixels are not (carry_over: carry_at's, this pixel's)
 				const PixelState &here = was[static_cast<size_t>(row - r0) * static_cast<size_t>(across) + static_cast<size_t>(col - c0)];
-				const bool apart = !carried_from(here.key) || seen_apart(seen_plain(from), seen_plain(here));
+				const bool apart = carry_over && (!carried_from(here.key) || seen_apart(seen_plain(from), seen_plain(here)));
 				states_[i].s = carried_state(from, carry_key);
 				if (apart) {
 					states_[i].s.key.w = CARRIED_APART;

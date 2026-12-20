@@ -477,10 +477,11 @@ void main() {
 		}
 		PixelState s = carried_state(was, carry_key);
 		s.aux.w = was.aux.w;
-		// (Stage 583) one whose carried picture is not the one that stood here: marked, for its turn
+		// (Stage 583) one over another body whose carried picture is not the one that stood here: marked, for its turn and the
+		// fill (a free move's pixels are not: O50 holds them as Stage 578 did)
 		vec4 came_seen = imageLoad(anchor_seen, came);
 		vec4 here_seen = imageLoad(anchor_seen, at);
-		if ((OPTICS_URGENT_ALL != 0 && carry_over) || seen_apart(vec3(came_seen.x, came_seen.y, came_seen.z), vec3(here_seen.x, here_seen.y, here_seen.z))) {
+		if (carry_over && (OPTICS_URGENT_ALL != 0 || seen_apart(vec3(came_seen.x, came_seen.y, came_seen.z), vec3(here_seen.x, here_seen.y, here_seen.z)))) {
 			s.key.w = CARRIED_APART;
 		}
 		imageStore(hist_image, at, s.hist);
