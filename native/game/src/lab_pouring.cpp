@@ -1,7 +1,3 @@
-#include <map>
-#include <cstdio>
-#include <cstdlib>
-#include <cmath>
 // amounts, pours, stirring, swirls, landings, surfaces, flames, thermometers (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
 #include "chem/grades.hpp"
@@ -2156,9 +2152,6 @@ auto Lab::Impl::floored_of(const Item &x) const -> Floored {
 		deep[k] = deep[k + 1] + draw::solution_m3(table(), state_of(k), one ? kelvin(cells[k]) : kelvin(x));
 		out.aground[k] = needs[k] > deep[k] || block(x); // (Stage 554: one piece from glass to glass is held where it froze)
 	}
-	if (std::getenv("CHEM_FLOAT_TRACE") != nullptr && x.id == "water" && world().ticks() > static_cast<int64_t>(209.0 * 6.0e7) && world().ticks() < static_cast<int64_t>(213.0 * 6.0e7)) { // PROBE
-		for (size_t k = 0; k < n; ++k) { std::fprintf(stderr, "CELL %p %.4f k %zu/%zu rho %.4f needs %.4f deep %.4f aground %d T %.3f\n", static_cast<const void *>(this), static_cast<double>(world().ticks()) / 6.0e7, k, n, rho[k], needs[k] * 1e6, deep[k] * 1e6, out.aground[k] ? 1 : 0, (one ? kelvin(cells[k]) : kelvin(x)) - 273.15); } // PROBE
-	} // PROBE
 	for (size_t k = 0; k < n; ++k) {
 		const CellState &state = state_of(k);
 		const double before = out.off_m3;
@@ -2339,11 +2332,6 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid, double held_m3) 
 	// a denser liquid is no part of them, and the share held up is its sinking solids'
 	const CellState state = layered(x) ? whole(x) : world().snapshot_cell(x.cell);
 	const Floored floored = floored_of(x);
-	if (std::getenv("CHEM_FLOAT_TRACE") != nullptr) { // PROBE
-		static std::map<std::string, double> was; // PROBE
-		double &w = was[std::to_string(reinterpret_cast<uintptr_t>(this)) + x.id]; // PROBE
-		if ((w > 0.0) != (floored.off_m3 > 0.0) || std::fabs(floored.off_m3 - w) > 0.2 * std::max(w, 1e-9)) { std::fprintf(stderr, "FLOAT %p %s %.4f s off %.4f mL (was %.4f), rising %.4f mL grown %.4f block %d\n", static_cast<const void *>(this), x.id.c_str(), static_cast<double>(world().ticks()) / 6.0e7, floored.off_m3 * 1e6, w * 1e6, floored.rising_m3 * 1e6, x.grown, block(x) ? 1 : 0); w = floored.off_m3; } // PROBE
-	} // PROBE
 	Solids every;
 	for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
 		const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
@@ -2358,9 +2346,6 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid, double held_m3) 
 		}
 	}
 	const double sinks = volume_of(every) + floored.off_m3 - floored.rising_m3;
-	if (std::getenv("CHEM_FLOAT_TRACE") != nullptr && x.id == "bath" && world().ticks() > static_cast<int64_t>(67.0 * 6.0e7) && world().ticks() < static_cast<int64_t>(69.0 * 6.0e7)) { // PROBE
-		std::fprintf(stderr, "BED %p %.4f off %.3f mL floor:", static_cast<const void *>(this), static_cast<double>(world().ticks()) / 6.0e7, floored.off_m3 * 1e6); for (const auto &e : every) { std::fprintf(stderr, " %s %.4f mL", e.species.c_str(), e.m3 * 1e6); } std::fprintf(stderr, " | strata %zu point %.4f mL\n", x.strata.size(), x.point_m3 * 1e6); // PROBE
-	} // PROBE
 	if (!(floored.off_m3 > 0.0)) {
 		x.afloat = Item::Stratum{};
 	} else if (!(x.afloat.m3 > 0.0)) {

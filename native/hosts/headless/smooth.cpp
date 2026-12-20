@@ -401,7 +401,7 @@ int smooth(int argc, char **argv) {
 				}
 				// what each found's two scenes differ by, body by body: its rectangle's move and its other numbers
 				namespace L = lab::optics_layout;
-				for (size_t k = 0; k < r.found.size() && k < 8; ++k) { // PROBE
+				for (size_t k = 0; k < r.found.size() && k < 3; ++k) {
 					const lab::SmoothFound &f = r.found[k];
 					if (!f.before || !f.after || f.before->table.empty() || f.after->table.empty()) {
 						continue;
