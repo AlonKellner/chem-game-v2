@@ -498,7 +498,8 @@ auto Ui::Impl::ring() -> void {
 auto Ui::Impl::slide(float x) -> void {
 	const Rect r = pour_slider();
 	const double f = (x - r.x) / r.w;
-	pour_fraction = f < 0.02 ? 0.02 : f > 1 ? 1 : f;
+	// (Stage 572) the track's last pixel is all of it: a press at its end pours all, not all but a pixel's share
+	pour_fraction = f < 0.02 ? 0.02 : x >= r.x + r.w - 1.0f ? 1 : f;
 	amount.clear(); // (the slider's amount, not what was typed: Stage 50)
 }
 

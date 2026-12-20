@@ -8,15 +8,7 @@
 			"step": 2,
 			"title": "A seed into the still beaker",
 			"thing": "seed1",
-			"frames": 1,
-			"eye": 15.5,
-			"tiles": 8
-		},
-		{
-			"step": 2,
-			"title": "A seed into the still beaker",
-			"thing": "the screen's own",
-			"frames": 1,
+			"frames": 2,
 			"eye": 15.5,
 			"tiles": 14
 		},
@@ -24,15 +16,7 @@
 			"step": 3,
 			"title": "A seed into the other beaker",
 			"thing": "seed2",
-			"frames": 1,
-			"eye": 138.2,
-			"tiles": 12
-		},
-		{
-			"step": 3,
-			"title": "A seed into the other beaker",
-			"thing": "the screen's own",
-			"frames": 1,
+			"frames": 2,
 			"eye": 138.2,
 			"tiles": 17
 		},

@@ -213,6 +213,15 @@ CG_API void cg_ui_set_budget(cg_ui *ui, double ms);
  * in that order). */
 CG_API void cg_ui_set_threaded(cg_ui *ui, int32_t on, double most_ms);
 CG_API int64_t cg_ui_waits(cg_ui *ui);
+/* (Stage 586; lab::Ui::set_unwaited) Threaded, a cg_ui_frame that finds the last frame's steps still running, nothing on
+ * the screen moving by itself (no hand at work, no shake, the view still), gives them its time (a quarter second at
+ * most) and returns at once: the picture stands as the lab stood, and their frame is one of both (the same steps, D1).
+ * Off as opened. cg_ui_frames_kept: how many frames gave their time so. */
+CG_API void cg_ui_set_unwaited(cg_ui *ui, int32_t on);
+CG_API int64_t cg_ui_frames_kept(cg_ui *ui);
+/* (Stage 586; lab::Ui::steps_running) Whether the last frame's steps still run on their thread: any call that waits for
+ * them (above) would wait now. A host keeps what it keeps of the lab every frame (its files) once they have ended. */
+CG_API int32_t cg_ui_steps_running(cg_ui *ui);
 /* (Stage 527; lab::Ui::command_running) Whether a command that runs the lab's time itself (the pour panel's pour) is
  * on that thread still, where most_ms is over 0: the host goes on with cg_ui_frame and what it paints with, which
  * show the pour as it goes; a pointer, a key, the wheel and the view's calls are kept in their order until it has
@@ -430,7 +439,7 @@ typedef struct cg_optics {
  * (GAME_SPEC §12.3, Stage 33): a record of this many vec4s for each pixel of a
  * rectangle of `rectangles`, written and read by the per-pixel source alone
  * (kept_vec, kept_put), zero at first. */
-#define CG_OPTICS_KEPT_VECS 67
+#define CG_OPTICS_KEPT_VECS 69
 #define CG_OPTICS_RELAY_VECS 4
 /* And it gives the pixels read by their own rays a budget of their own: this
  * many points a frame over the whole screen (a point of theirs is a ray, or a

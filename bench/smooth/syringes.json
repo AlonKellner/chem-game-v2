@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "syringes",
 	"unresolved": 0,
-	"million_samples": 1,
+	"million_samples": 3,
 	"rows": [
 		{
 			"step": 4,

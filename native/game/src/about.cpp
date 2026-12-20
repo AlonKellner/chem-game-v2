@@ -35,6 +35,15 @@ std::string key_of(const ItemView &item) {
 	if (item.kind == "burner" && !item.lamp.empty()) {
 		return "kind:lamp";
 	}
+	if (item.kind == "burner" && item.safety) { // (Stage 608)
+		return "kind:safety_burner";
+	}
+	if (item.kind == "burner" && item.make == "cartridge") { // (Stage 565)
+		return "kind:cartridge_burner";
+	}
+	if (item.kind == "burner" && item.make == "meker") { // (Stage 595)
+		return "kind:meker_burner";
+	}
 	return "kind:" + item.kind;
 }
 

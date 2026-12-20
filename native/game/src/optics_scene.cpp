@@ -1445,7 +1445,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 						  (body.thermal != nullptr ? std::string("|t") + body.thermal + "|" + std::to_string(body.kelvin) : std::string()) + // (Stage 313)
 						  (body.field != nullptr ? "|f" + std::string(body.field_lwir_row ? body.field_lwir_row : "") + "|" + std::to_string(body.field_lwir_factor) : std::string()) +
 						  (body.scatter != nullptr ? std::string("|s") + body.scatter : std::string()) + // (Stage 369)
-						  (body.field_absorb != nullptr ? "|g" + std::to_string(fnv(body.field_absorb->data(), body.field_absorb->size() * sizeof(float))) : std::string()); // (Stage 382)
+						  (body.field_absorb != nullptr ? "|g" + std::to_string(fnv(body.field_absorb->data(), body.field_absorb->size() * sizeof(float))) : std::string()) + // (Stage 382)
+						  (body.print != nullptr ? "|p" : ""); // (Stage 584: a print's faces' index is its own)
 			auto found = shared.find(made);
 			if (found == shared.end()) {
 				const int set = static_cast<int>(rows.size()) / (ROWS_PER_SET * ROW);
@@ -1478,6 +1479,15 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				if (const Spectrum *r = body.surface ? chem::optics::surface(body.surface) : nullptr) {
 					for (int i = 0; i < ROW; ++i) {
 						base[SOLID_ROW * ROW + i] = static_cast<float>((*r)[static_cast<size_t>(i)]);
+					}
+				}
+				// (Stage 584, GAME_SPEC §12.3 "A crystal's face is a mirror") a print's crystals whose surface names its faces'
+				// index: n and k where a liquid's are (a print holds none); a k over nought makes it a mirror (its pixels
+				// follow every body its faces may show, as a metal's)
+				if (const std::pair<const Spectrum *, const Spectrum *> faces = body.surface && body.print != nullptr ? chem::optics::faces(body.surface) : std::pair<const Spectrum *, const Spectrum *>{}; faces.first != nullptr && faces.second != nullptr) {
+					for (int i = 0; i < ROW; ++i) {
+						base[LIQUID_INDEX_ROW * ROW + i] = static_cast<float>((*faces.first)[static_cast<size_t>(i)]);
+						base[LIQUID_K_ROW * ROW + i] = static_cast<float>((*faces.second)[static_cast<size_t>(i)]);
 					}
 				}
 				// (Stage 369) a cloud's: what its haze turns back, its droplets' single-scattering albedo
@@ -3499,14 +3509,14 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			}
 			const size_t n = print.strokes.size();
 			float half = 0.0f;
-			for (const std::array<float, 5> &st : print.strokes) {
+			for (const std::array<float, 8> &st : print.strokes) {
 				half = std::max(half, st[4]);
 			}
 			std::vector<size_t> order(n);
 			std::vector<float> lo(n);
 			float longest = 0.0f;
 			for (size_t k = 0; k < n; ++k) {
-				const std::array<float, 5> &st = print.strokes[k];
+				const std::array<float, 8> &st = print.strokes[k];
 				const float a = st[0] * print.up_x + st[1] * print.up_y, b = st[2] * print.up_x + st[3] * print.up_y;
 				lo[k] = std::min(a, b) - half;
 				longest = std::max(longest, std::max(a, b) + half - lo[k]);
@@ -3536,7 +3546,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				const size_t to = (2 + PRINT_BUCKETS / 4 + j * stride) * 4;
 				std::copy(print.strokes[order[j]].begin(), print.strokes[order[j]].begin() + 4, &block[to]);
 				if (print.own) {
-					block[to + 4] = print.strokes[order[j]][4];
+					// (and, Stage 584, its face's normal: none 0)
+					std::copy(print.strokes[order[j]].begin() + 4, print.strokes[order[j]].end(), &block[to + 4]);
 				}
 			}
 			float *to = &scene.images[static_cast<size_t>(pr.start) * 4];

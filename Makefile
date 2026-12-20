@@ -31,14 +31,13 @@ gen = $(if $(wildcard $(1)/CMakeCache.txt),,$(if $(NINJA),-G Ninja,))
 # (Stage 118) the merge drivers .gitattributes names, registered in the clone's git config and kept current
 # (tools/setup_git.sh: quiet unless it changes something; docs/WORKFLOW.md, "Merging main")
 _setup_git := $(shell tools/setup_git.sh 1>&2)
-# (Stage 118) main's verification failed: said at every make, until a fix lands (tools/verify_main.py)
-_verify_banner := $(shell python3 -I tools/verify_main.py banner)
-# (Stage 277) this worktree's branch's land outcome, from the train (tools/train.py): said without being asked
-_train_banner := $(shell python3 -I tools/train.py banner)
-# (Stage 597) readings recorded beyond their resolution, the stages gone on: said until the user has looked
-_approvals_banner := $(shell python3 -I tools/approvals.py banner)
-# (Stage 599) this worktree's sign-off request's verdict, from the inbox
-_inbox_banner := $(shell python3 -I tools/inbox.py banner)
+# The banners, without being asked: (Stage 118) main's verification failed, until a fix lands (tools/verify_main.py);
+# (Stage 277) this worktree's branch's land outcome, from the train (tools/train.py); (Stage 597) readings recorded
+# beyond their resolution, until the user has looked (tools/approvals.py); (Stage 599) this worktree's sign-off
+# request's verdict, from the inbox (tools/inbox.py). (Stage 601) Each line said once a worktree, again after an hour
+# (SAID_S) or when it changes, not at every make (tools/said.py; BANNERS=all: every make)
+_banners := $(shell { python3 -I tools/verify_main.py banner; python3 -I tools/train.py banner; \
+	python3 -I tools/approvals.py banner; python3 -I tools/inbox.py banner; } 2>&1 >/dev/null | python3 -I tools/said.py 1>&2)
 
 BUILD_CORE := native/build-core
 BUILD_EXT := native/build
@@ -212,8 +211,9 @@ remote-check:
 	@REMOTE_THOROUGH=$(THOROUGH) python3 -I tools/remote.py check $(remote_os) $(if $(filter 1,$(ASAN)),--asan,) $(if $(filter-out all,$(AREA)),--area $(AREA),) \
 		$(if $(RE),--regex '$(RE)',) $(if $(TC),--tc '$(TC)',) $(if $(LTC),--ltc '$(LTC)',) $(if $(LSF),--lsf '$(LSF)',) \
 		$(if $(SPARSE),--sparse $(SPARSE),)
+# (Stage 601) CMD as written, one word for the runner's shell: $OUT and a redirect are the runner's, not make's or this shell's
 remote:
-	@python3 -I tools/remote.py cmd $(remote_os) $(if $(BUILD),--build $(BUILD),) $(if $(ITEMS),--items '$(ITEMS)',) -- $(CMD)
+	@python3 -I tools/remote.py cmd $(remote_os) $(if $(BUILD),--build $(BUILD),) $(if $(ITEMS),--items '$(ITEMS)',) -- '$(subst ','"'"',$(value CMD))'
 # (Stage 481) the flame fields' rungs this machine's cache lacks (a change to the solver or its data), solved on GitHub's
 # runners, a column a shard, and kept here, so the build solves nothing (WAIT=0: started; tools/flame_fields.py fetch RUN)
 flame-fields: core-config
@@ -440,8 +440,13 @@ demo-bench: core
 # every command). `sessions-check` replays against them (in ctest: lab_tests.demo_record, pressure_session);
 # `sessions` re-records them: a changed record is a behaviour change, to be shown
 # and approved before it is committed.
+# (Stage 604) a session not digest for digest fails (its exit was tail's: none ever failed); make sessions makes it again
 sessions-check: core
-	@for s in data/sessions/*.json; do $(BUILD_CORE)/chem_tool run $$s --quiet --check bench/sessions/$$(basename $$s .json).jsonl | tail -1 || exit 1; done
+	@for s in data/sessions/*.json; do n=$$(basename $$s .json); \
+		$(BUILD_CORE)/chem_tool run $$s --quiet --check bench/sessions/$$n.jsonl > $(BUILD_CORE)/session_$$n.held.txt 2>&1; c=$$?; \
+		tail -1 $(BUILD_CORE)/session_$$n.held.txt; \
+		if [ $$c != 0 ]; then sed -n '/THE SESSION DIFFERS/,$$p' $(BUILD_CORE)/session_$$n.held.txt; \
+			echo "!! $$n: not its record digest for digest ($$c): make sessions"; exit 1; fi; done
 # (Stage 147, lab/record.hpp) A digest that moved with every reading within its instrument's resolution of the
 # record's (bench/sessions/NAME.readings.jsonl) is re-recorded as it is, the readings that moved printed for the
 # stage's TDD. A reading beyond its resolution is a change in behaviour: (Stage 597, the user) re-recorded and listed
@@ -490,6 +495,87 @@ times-record: core
 estimates-record: chem-tool
 	@mkdir -p bench/estimates
 	@$(BUILD_CORE)/chem_tool estimate --record bench/estimates/holdout.json $(if $(filter 1,$(APPROVED)),--approved) --data data
+# (Stage 593, docs/roadmap/SMELL.md) the smell pipeline, tools/smell/: an interpreter of its own (uv, Python 3.12) in the
+# cache every worktree shares, outside every gate. smell-env makes it from tools/smell/requirements.txt (COMPILE=1:
+# resolves requirements.in into it again); smell-fetch downloads the ledger's sources (tools/smell/sources.json), each
+# held to its hash (PIN=1: a new file's hash written); smell-check runs the pipeline's own tests. The environment is
+# wheels alone (nothing compiled: a download, so it takes no slot); what computes takes its slots as any run does.
+# A download is the standard library's, run by the machine's own python3 (it has the certificates)
+SMELL_CACHE ?= $(HOME)/Library/Caches/chem-game-v2/smell
+SMELL_PY := $(SMELL_CACHE)/venv/bin/python
+SMELL := $(SMELL_PY) -I tools/smell/run.py
+.PHONY: smell-env smell-fetch smell-check smell-e1 smell-remote smell-take smell-openpom smell-page smell-e0 smell-axes smell-cost smell-tables smell-rank smell-rendered smell-report smell-gallery smell-verdict smell-judge
+smell-env:
+	@mkdir -p $(SMELL_CACHE)
+	$(if $(filter 1,$(COMPILE)),uv pip compile -q --python-version 3.12 tools/smell/requirements.in -o tools/smell/requirements.txt)
+	@[ -x $(SMELL_PY) ] || uv venv -q --python 3.12 $(SMELL_CACHE)/venv
+	uv pip install -q --only-binary :all: --python $(SMELL_PY) -r tools/smell/requirements.txt
+smell-fetch:
+	@python3 -I tools/smell/run.py fetch $(if $(filter 1,$(PIN)),--pin) $(SOURCES)
+# E1 (SMELL.md §7): each model's hold-out by split, kept fold by fold in the cache (a run takes up where it stopped);
+# MODELS=, SPLITS= some alone; RECORD=1 writes bench/smell/e1.json
+smell-e1:
+	@mkdir -p bench/smell
+	$(SLOT) --slots 4 --kind test --name smell-e1 -- $(SMELL) e1 --jobs 4 $(if $(MODELS),--models $(MODELS)) $(if $(SPLITS),--splits $(SPLITS)) $(if $(filter 1,$(RECORD)),--record bench/smell/e1.json)
+# (Stage 593) a command of the pipeline on GitHub's runners, what a run of over five minutes takes: WHAT='e1 --models
+# forest --splits random'; then make smell-take DIR=<the run's fetched directory> brings its folds' predictions into
+# this machine's cache, held to the same rows and folds
+smell-remote:
+	@python3 -I tools/remote.py cmd --build none -- bash tools/smell/remote.sh $(WHAT)
+# (Stage 593) OpenPOM's published ensemble asked about every molecule of the rows, on a runner (DGL has no wheel for this
+# Mac): its label probabilities and its 256-wide embedding come back as openpom.npz
+smell-openpom:
+	@python3 -I tools/remote.py cmd --build none -- bash tools/smell/openpom_remote.sh
+# (Stage 598) the candidate looks on one page, their own GLSL in WebGL 2: build/smell/looks.html (open it in a browser)
+smell-page:
+	@$(SMELL) page --out build/smell/looks.html
+# (Stage 598) E0, the go or no-go: does a picture's encoder carry any signal for a smell's words (ENCODERS= some alone;
+# RECORD=1 writes bench/smell/e0.json); smell-axes: each look's parameters measured (LOOKS=V2,V3 some alone; ENCODER=clip_laion
+# the second's; RECORD=1 writes bench/smell/axes.json). Offline: the encoders are read from the cache (make smell-fetch), nothing is fetched
+smell-e0:
+	@mkdir -p bench/smell
+	HF_HUB_OFFLINE=1 $(SLOT) --slots 4 --kind test --name smell-e0 -- $(SMELL) e0 --jobs 4 $(if $(ENCODERS),--encoders $(ENCODERS)) $(if $(filter 1,$(RECORD)),--record bench/smell/e0.json)
+smell-axes:
+	@mkdir -p bench/smell
+	HF_HUB_OFFLINE=1 $(SLOT) --slots 4 --kind test --name smell-axes$(if $(LOOKS),-$(LOOKS)) -- $(SMELL) axes --jobs 4 $(if $(ENCODER),--encoder $(ENCODER)) $(if $(LOOKS),--looks $(LOOKS)) $(if $(filter 1,$(RECORD)),--record bench/smell/axes$(if $(ENCODER),_$(ENCODER)).json)
+# each look's milliseconds a frame over a whole screen as a field, on this machine's GPU (held; RECORD=1 writes bench/smell/cost.json)
+smell-cost:
+	@mkdir -p bench/smell
+	$(GPU) $(SMELL) cost $(if $(filter 1,$(RECORD)),--record bench/smell/cost.json)
+# (Stage 602) each look's render table, on the GPU (held; some ten minutes for both encoders at N=2048; kept in the
+# cache in chunks, so a run that stops goes on where it was). ENCODERS=, LOOKS=, N= some alone
+smell-tables:
+	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-tables ($(notdir $(CURDIR)))" --most 2400 --quiet 0 -- $(SMELL) tables --device mps $(if $(ENCODERS),--encoders $(ENCODERS)) $(if $(LOOKS),--looks $(LOOKS)) $(if $(N),--n $(N))
+# (Stage 602) the mappings by the looks, cross-validated (LOOKS=V2, MAPPINGS=M2,M5 some alone; each fold kept in the
+# cache; RECORD=1 writes bench/smell/leaderboard.json; SPACE=S1|S2|S3: that smell space, on the molecules all three hold:
+# bench/smell/spaces_<SPACE>.json; J=2: on two cores). Reads the tables and prompts of make smell-tables
+smell-rank:
+	@mkdir -p bench/smell
+	HF_HUB_OFFLINE=1 $(SLOT) --slots $(or $(J),4) --kind test --name smell-rank$(if $(LOOKS),-$(LOOKS)) -- $(SMELL) rank --jobs $(or $(J),4) $(if $(LOOKS),--looks $(LOOKS)) $(if $(MAPPINGS),--mappings $(MAPPINGS)) $(if $(SPACE),--space $(SPACE) --common) $(if $(filter 1,$(RECORD)),--record bench/smell/$(if $(SPACE),spaces_$(SPACE),leaderboard).json)
+# the funnel's second step: these combinations' held-out smells truly rendered and scored, on the GPU (held)
+smell-rendered:
+	@mkdir -p bench/smell
+	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-rendered ($(notdir $(CURDIR)))" --most 2400 --quiet 0 -- $(SMELL) rank --rendered $(COMBOS) --device mps --record bench/smell/rendered.json
+# the leaderboard as a page: build/smell/leaderboard.html
+smell-report:
+	@$(SMELL) report
+# (Stage 603) the blind gallery: the finalists on the lab panel, their names hidden: build/smell/gallery.html; the
+# choices saved there as a file are ranked by make smell-verdict FILE=<it>. CHECK=1: a headless Chrome walks the page
+# (a minute at most), its choices read by the verdict
+smell-gallery:
+	@HF_HUB_OFFLINE=1 $(SLOT) --slots 2 --kind test --name smell-gallery -- $(SMELL) gallery $(if $(filter 1,$(CHECK)),--selftest)
+smell-verdict:
+	@$(SMELL) verdict $(FILE)
+# (Stage 603) the independent judge (Claude, for evaluation only): STEP=estimate what it would cost, no network;
+# STEP=sheet some trials' pictures in build/smell/judge; STEP=send YES=1 one paid batch (ONLY=n: the first n of each
+# kind), only after the user heard the estimate; STEP=take its answers read (RECORD=1 writes bench/smell/judge.json).
+# The key is the environment's (ant auth login, or ANTHROPIC_API_KEY), never a file's
+smell-judge:
+	@$(if $(filter send sheet,$(STEP)),$(GPU)) $(SMELL) judge $(or $(STEP),estimate) $(if $(ONLY),--only $(ONLY)) $(if $(filter 1,$(YES)),--yes) $(if $(filter 1,$(RECORD)),--record bench/smell/judge.json)
+smell-take:
+	@$(SMELL) take $(DIR)
+smell-check:
+	$(SLOT) --slots 2 --kind test --name smell-check -- $(SMELL_PY) -I -m pytest -q -p no:cacheprovider tools/smell/tests $(if $(K),-k '$(K)')
 # (Stage 332, GAME_SPEC §13.7 Each reason's share) each experiment's report items measured with its reasons off in
 # every combination, kept in data/shares.json (ID=a,b: those alone; an experiment kept with the same reasons keeps its
 # players). Some hours of CPU for every experiment: on the runners, in shards (the files come back, merged here);
@@ -514,7 +600,10 @@ shares-smoke: core
 # escalated WHY='...', make inbox-filtered (what it brought to the user), make inbox-user ID= VERDICT=signed|rejected|
 # note NOTE='...' (the user's own), make inbox-verdicts
 ask:
-	@python3 -I tools/inbox.py ask --summary "$(SUMMARY)" --look "$(LOOK)" --question "$(QUESTION)" --evidence "$(EVIDENCE)"
+	@python3 -I tools/inbox.py ask --summary "$(SUMMARY)" --look "$(LOOK)" --question "$(QUESTION)" --evidence "$(EVIDENCE)" --kind $(or $(KIND),signoff)
+# (Stage 609, docs/TDD_609_QUESTIONS_TO_THE_INBOX.md; the user, 2026-12-20) every question for the user is asked of the
+# inbox first: make ask KIND=question SUMMARY='...' QUESTION='the options, your recommendation' [LOOK=], then make ask-wait
+# ID=n (0: answered, its answer; one the inbox brings to the user is waited for: they answer through it, Stage 617)
 ask-wait:
 	@python3 -I tools/inbox.py wait $(ID) $(if $(MOST_H),--most-h $(MOST_H))
 inbox:

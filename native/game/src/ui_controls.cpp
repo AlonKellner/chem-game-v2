@@ -323,7 +323,7 @@ auto Ui::Impl::item_at(float x, float y, int except, bool on_bench, bool in_fron
 auto Ui::Impl::valve_rect(int index, Rect &r) const -> bool {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
 	const bool cap = v.kind == "vessel" && ((v.inverted && v.pours_into >= 0) || (has_outlet(v) && glass_of(v)->stopcock()));
-	if (index != selected || v.spirit || (v.kind != "burner" && !slider_kind(v.kind) && !cap) || (v.place != "bench" && v.place != "under" && !cap) || draft.edit != Draft::None) {
+	if (index != selected || (v.kind != "burner" && !slider_kind(v.kind) && !cap) || (v.place != "bench" && v.place != "under" && !cap) || draft.edit != Draft::None) {
 		return false;
 	}
 	r = Rect{ READOUT.x + 90, readout_top() + 96, 300, 18 };
@@ -559,6 +559,15 @@ auto Ui::Impl::type_supply(Ui::Key key, uint32_t codepoint) -> bool {
 	return key == Ui::KeyText;
 }
 
+auto Ui::Impl::safety_button_rect(int index, Rect &r) const -> bool {
+	Rect air, light, snuff;
+	if (!view.items[static_cast<size_t>(index)].safety || !collar_rect(index, air)) {
+		return false;
+	}
+	r = Rect{ READOUT.x + 90, air.y + (spirit_rects(index, light, snuff) ? 70.0f : 30.0f), 190, 30 };
+	return true;
+}
+
 auto Ui::Impl::spirit_rects(int index, Rect &light, Rect &snuff) const -> bool {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
 	if (Rect air; collar_rect(index, air)) { // (Stage 531) a Bunsen's, its gas on: lit at its mouth, or blown out
@@ -569,8 +578,11 @@ auto Ui::Impl::spirit_rects(int index, Rect &light, Rect &snuff) const -> bool {
 	if (index != selected || !v.spirit || (v.place != "bench" && v.place != "under") || draft.edit != Draft::None) {
 		return false;
 	}
-	light = Rect{ READOUT.x + 16, readout_top() + 90, 90, 30 };
-	snuff = Rect{ READOUT.x + 116, readout_top() + 90, 90, 30 };
+	// (Stage 587) under its wick's slider
+	Rect wick;
+	const float top = valve_rect(index, wick) ? wick.y + 30 : readout_top() + 90;
+	light = Rect{ READOUT.x + 16, top, 90, 30 };
+	snuff = Rect{ READOUT.x + 116, top, 90, 30 };
 	return true;
 }
 
