@@ -304,7 +304,7 @@
 							"what": "tap"
 						},
 						"compare": "below",
-						"value": 1
+						"value": 0.5
 					}
 				}
 			],
@@ -589,7 +589,7 @@
 							"what": "tap"
 						},
 						"compare": "below",
-						"value": 1
+						"value": 0.5
 					}
 				}
 			],
@@ -830,7 +830,7 @@
 							"what": "tap"
 						},
 						"compare": "below",
-						"value": 1
+						"value": 0.5
 					}
 				}
 			],
@@ -951,7 +951,7 @@
 		},
 		{
 			"title": "Fast to a pale yellow",
-			"text": "Right-click the burette and open its tap halfway. The brown fades as the thiosulfate takes the iodine: watch for a pale straw yellow.",
+			"text": "Right-click the burette and open its tap halfway.",
 			"why": "This water holds some ten times funnel 1's iodine: some 35 mL of thiosulfate. Most of it can run in fast; only the end needs care, and the starch goes in near it (put in early, it holds iodine firmly and gives it up slowly).",
 			"checks": [
 				{
@@ -964,7 +964,21 @@
 						"compare": "above",
 						"value": 40
 					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:burette"
 				},
+				{
+					"click": "cap:burette@0.5"
+				}
+			]
+		},
+		{
+			"title": "A pale straw yellow",
+			"text": "The brown fades as the thiosulfate takes the iodine: watch for a pale straw yellow.",
+			"checks": [
 				{
 					"text": "a pale yellow",
 					"wait": true,
@@ -977,14 +991,6 @@
 						"compare": "below",
 						"value": 1.5e-05
 					}
-				}
-			],
-			"play": [
-				{
-					"click": "item:burette"
-				},
-				{
-					"click": "cap:burette@0.5"
 				}
 			]
 		},
@@ -1000,7 +1006,7 @@
 							"what": "tap"
 						},
 						"compare": "below",
-						"value": 1
+						"value": 0.5
 					}
 				}
 			],
@@ -1098,7 +1104,7 @@
 							"what": "tap"
 						},
 						"compare": "below",
-						"value": 1
+						"value": 0.5
 					}
 				}
 			],
