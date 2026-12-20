@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-20, Stage 621; a view in motion shows the room at the view now)
+
+- `docs/TDD_621_A_VIEW_IN_MOTION.md` (GAME_SPEC §12.3 "A view's change resamples the settled pixels", §18 `O50`;
+  R-SMOOTH-1, R-GPU-5). Every digest and session as it was: the scene at rest is unchanged.
+  - **Panning and zooming out no longer show strips at the edge.** While the view moves, what the last settled picture
+    never held is now the room drawn at the view now: the wall, its ruling and the bench's plate, at the radiance the
+    pass shows the plate. Where a body was seen there, its picture at 1x is still shown. It was a flat patch, and the
+    plate's place a strip until the view rested. On the GPU, of what a move changed, at the worst frame: panning back
+    9.6 % shown torn to 0.3 %, zooming out 11.9 % to 1.3 %; O50 held on every frame of a view's move.
+  - The tear measure judges a view's moving frames against the truth at the view now (`Ui::optics_now`), the whole
+    room held as moved for 40 frames; `data/plays/view_moves.json`, its record `bench/carry/view_moves_gpu.json`.
+
 ## 0.618.4 (2026-12-19, Stage 583; a vessel moved in front of another)
 
 - `docs/TDD_583_IN_FRONT_OF_ANOTHER.md` (GAME_SPEC §12.3 "What moves is shown where it is": over another, §18 `O42`,
