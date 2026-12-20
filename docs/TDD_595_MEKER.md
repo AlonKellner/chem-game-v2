@@ -11,7 +11,7 @@ mantle merged.
 | 595.2 | The lab: a Meker on the gas main, never striking back | done (§2); `test_meker.cpp` |
 | 595.3 | Its flame: one hole's solved, tiled over its head as the ladders load | done (§3); 22 rung columns on the runners |
 | 595.4 | The screen: its foot, barrel and head; the cabinet, the readout, the about text | done (§4) |
-| 595.5 | Records, docs, the look | records none moved; the look asked |
+| 595.5 | Records, docs, the look | records none moved; signed off by the user (inbox request 8) |
 
 ## 1. The sources
 
@@ -111,7 +111,8 @@ CI gate passed on ef4e1223a.
 
 - Its flame's temperature: the Bunsen's (the sources disagree). A crucible over it heats as fast as over a Bunsen
   (§5). Were Meker's catalogue taken (all its air premixed, no cooler mantle: 1640-1775 C against a Bunsen's
-  1450-1570), its flame would stand some 200 C hotter and heat a crucible faster.
+  1450-1570), its flame would stand some 200 C hotter and heat a crucible faster. The user, 2026-12-20 (inbox request 8): keep the
+  Bunsen's; no hotter-flame stage for now.
 - With its collar shut its holes' flames are diffusion flames, tiled as its premixed cones are: a real Meker's would
   merge into one lazy flame taller than one hole's. A Meker is used open.
 - Its blow-off is its head's: a hole's own lip does not hold its cone (its wall gradient wide open, some 4,600 /s, is
