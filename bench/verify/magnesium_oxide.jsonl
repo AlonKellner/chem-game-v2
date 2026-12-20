@@ -2,20 +2,20 @@
 {"digest":"26f04814f5392fa2b8109785ab1cee62d59319fb25893827f0a8a3122551170f","do":"step 2: Weighed empty","i":1,"step":0}
 {"digest":"9163e626040f4782236150f408caee9c171ba7331690ea4d89819ee8cf87c8c9","do":"step 3: The lid off","i":2,"step":0}
 {"digest":"cfaa752f44f7aba42062ef5bfc9651219d060267a47c7b8484aada9b8ed207c2","do":"step 4: The ribbon in","i":3,"step":0}
-{"digest":"293b4ad3b54effc79b53d4f250906e1608e4575535450a906d9ad2fcf5315e08","do":"step 5: Weighed with the ribbon","i":4,"step":1}
-{"digest":"dfc94350fdb0ce70c3726dafd191332fefbea6d3b4bdfc884a33e8dd51d3a041","do":"step 6: Over the burner","i":5,"step":1}
-{"digest":"dfc94350fdb0ce70c3726dafd191332fefbea6d3b4bdfc884a33e8dd51d3a041","do":"step 7: Speed up time","i":6,"step":1}
-{"digest":"9cb87abb07eeb51140fb5d16f7d936a237570603ffda6942952c5a4a56524b24","do":"step 8: Red hot","i":7,"step":797}
-{"digest":"13d8d065ad7ad5d5c87f744047a123a099c52655707e4e1be52c36658896aa17","do":"step 9: Lift the lid","i":8,"step":797}
-{"digest":"9d753d01f2e954d4ad6d27c1b13aedd6cf9cbd74e494c8eeed708826c0b3bae6","do":"step 10: The flare","i":9,"step":11859}
-{"digest":"968170153a53437806dcf4c34cc3b2f44c1138c171a7ff7505e47cb8f3b77c59","do":"step 11: The lid back","i":10,"step":11859}
-{"digest":"0a439aacc913dd7835612ded4e840145f47f6dae17cdca28b67c5798fe71b6db","do":"step 12: Until it is all oxide","i":11,"step":13416}
-{"digest":"2ae1860fc5b1f4bedb80803336a50d111177efe4e738d08dada8de2c35c3d2b7","do":"step 13: Off the heat","i":12,"step":13416}
-{"digest":"c704a838ca78505f5a2b3a0ced1105414940753c43f0990d7f0c1ef332684a6b","do":"step 14: Cooled","i":13,"step":17598}
-{"digest":"1325c7fb7b0f68681ec05813770f3c9e9b1fedf1fc82b800c4bfc2e411287714","do":"step 15: A few drops of water","i":14,"step":17601}
-{"digest":"452b1bd9bf31f5d9abb698422d852d093c802ff839bc7a4d359dc008e283e24e","do":"step 16: Heated again","i":15,"step":17601}
-{"digest":"e7d563bd7d755347475513df8452a47f7651c3cf607e3d73526b45f8e59ea38e","do":"step 17: Dry, and the hydroxide gone","i":16,"step":18800}
-{"digest":"f22699026d98a1848d99206a819179c3778fc3de4bddb080be728e929573e757","do":"step 18: Off the heat again","i":17,"step":18800}
-{"digest":"bc8b68e9ef9c9c724174349b98c0db62fbbeb7bda0b09ceb6d6832743ec47335","do":"step 19: Cooled again","i":18,"step":29167}
-{"digest":"18f9de7f2232122bfee7c941957bc380ee9cc3dff6f629ba359aa26efde613bb","do":"step 20: Weighed with the oxide","i":19,"step":29167}
-{"digest":"18f9de7f2232122bfee7c941957bc380ee9cc3dff6f629ba359aa26efde613bb","do":"the report","i":20,"step":29167}
+{"digest":"98af388bbfe27ed6f42eab2872bf5816c8b699a62186875287d9bde1b88a326b","do":"step 5: Weighed with the ribbon","i":4,"step":1}
+{"digest":"25c9de38a6f3467ba490383970dc60f2498c8e8b74707a62ef13be498909de15","do":"step 6: Over the burner","i":5,"step":1}
+{"digest":"25c9de38a6f3467ba490383970dc60f2498c8e8b74707a62ef13be498909de15","do":"step 7: Speed up time","i":6,"step":1}
+{"digest":"66605cff028ede70fedb8e6f041f2a6ed3213d1a57d600c5b0224b237c22f70a","do":"step 8: Red hot","i":7,"step":791}
+{"digest":"61e8dabdb148db342afb1a9fcc1026c4e9bbcc8c7580b1ecb50cf87353835f00","do":"step 9: Lift the lid","i":8,"step":791}
+{"digest":"84aaca84e356d9980801cc28a2d5ff1dd1878b16e1a32e6bab1bae4ca73e3f0a","do":"step 10: The flare","i":9,"step":4101}
+{"digest":"3fc4cb7fc57dfdeeb92028f5c20b9fc2e11fab9e88064acada9acf0958d82f8a","do":"step 11: The lid back","i":10,"step":4101}
+{"digest":"798f802d8eb3c035c2629ed69ec3d7671490afa10e0059c3a2a053078e564e01","do":"step 12: Until it is all oxide","i":11,"step":5281}
+{"digest":"0fa5013ecd5291046b0bb36eb24010cdad4b45487b0529e67ff3ba1982d8de62","do":"step 13: Off the heat","i":12,"step":5281}
+{"digest":"0b48ccb04856626e7b5c016da59cd64634cf9ae9a9178d844fadad7af6291f43","do":"step 14: Cooled","i":13,"step":9463}
+{"digest":"cc41948d952906d0a10bffb3935f99ebda652bc38cb941cb3a66acdc3fed27da","do":"step 15: A few drops of water","i":14,"step":9466}
+{"digest":"08220561a2275f934f9267e970ad7a8553643095439767b05140acf1a05ddf22","do":"step 16: Heated again","i":15,"step":9466}
+{"digest":"0aee88e26d3ee3bc17c11dfb11a88fb0b64b795f83782ece62bfbc5b136df055","do":"step 17: Dry, and the hydroxide gone","i":16,"step":10665}
+{"digest":"127fbd377b26ba6d5492c955c9ca0115b324108219a2f29b45bb795243cc9e4d","do":"step 18: Off the heat again","i":17,"step":10665}
+{"digest":"4ce1b66350b64f63e6aeeb01bb5dd0fc9f37cfb2f9632f7d2ea070a3cacc63d4","do":"step 19: Cooled again","i":18,"step":21032}
+{"digest":"78edf2cf2c9c16dd9d64ff2e1ed21428ad318953115c59a751141af88aac474d","do":"step 20: Weighed with the oxide","i":19,"step":21032}
+{"digest":"78edf2cf2c9c16dd9d64ff2e1ed21428ad318953115c59a751141af88aac474d","do":"the report","i":20,"step":21032}
