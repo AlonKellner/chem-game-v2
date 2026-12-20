@@ -13,7 +13,7 @@ named, the timing against `LAB_SECOND_COLOUR=0`, and the user's look at fizz's b
 | 622.2 | The rule in the game: the second colour by ratio, its changes counted by how far its colour moved | Done (§2) |
 | 622.3 | Its O-check and self-test (O51) | Done (§3) |
 | 622.4 | Governed frames, turn about with every second colour read | Done (§4): held 6x 7.8 ms from 8.9 |
-| 622.5 | The user's look at fizz's bubbles seen close | |
+| 622.5 | The user's look at fizz's bubbles seen close | signed off by the user through the inbox (2026-12-20; inbox request 45: "Approved, proceed with your recommendation") |
 
 ## 1. The ratio's error
 
