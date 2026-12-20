@@ -260,6 +260,13 @@ auto Lab::Impl::set_knots() -> void {
 	constexpr size_t N = walls::KNOTS;
 	for (Item &x : items) {
 		if (x.rings.size() != 3 || x.retired || world().meta(x.cell).frozen || !(x.profile.length() > 0.0)) {
+			// (no profile: each face read as one, at its cell's temperature, as before Stage 591)
+			for (const auto &[edge, which] : x.face_knots) {
+				if (edge >= 0 && static_cast<size_t>(edge) < world().edges().size()) {
+					world().set_face_knots(EdgeId{ edge }, FaceKnots{});
+				}
+			}
+			x.face_knots.clear();
 			continue;
 		}
 		const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
@@ -1262,6 +1269,7 @@ auto Lab::Impl::set_walls() -> void {
 			profile_wall(x, *g, rings, *wall, ring_k, cell_temperature, conductances, overlap_from, overlap_to, scale);
 		} else {
 			set_links(x, rings, wall); // (no profile: the glass between the rings' middles, Stage 53's, whatever set them before)
+			x.profile = walls::Profile{}; // (and none read: a profile made before, under other knobs, says nothing of its glass now)
 		}
 		for (size_t ci = 0; ci < x.contacts.size(); ++ci) {
 			const Item::Contact &c = x.contacts[ci];

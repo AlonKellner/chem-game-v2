@@ -2938,11 +2938,14 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 		if (!(n_gas > 0.0)) {
 			continue;
 		}
-		std::vector<double> kelvin(list.size(), 0.0), share(list.size(), 1.0);
+		// (Stage 591) each entry's wall at its knot's temperature (where it takes and gives), and its cell's own (what it
+		// gives carries: the cell is of one temperature, its knot's only says where)
+		std::vector<double> kelvin(list.size(), 0.0), share(list.size(), 1.0), cell_kelvin(list.size(), 0.0);
 		const std::vector<int32_t> &knots = knot_of[gas_index];
 		for (size_t i = 0; i < list.size(); ++i) {
 			const Thermal &tw = thermal(edges[static_cast<size_t>(list[i])].a);
 			kelvin[i] = tw.defined ? tw.temperature : 0.0;
+			cell_kelvin[i] = kelvin[i];
 			if (knots[i] >= 0) { // (Stage 591: its knot's)
 				const FaceKnot &kn = world_.face_knots(EdgeId{ list[i] })->knots[static_cast<size_t>(knots[i])];
 				kelvin[i] = tw.defined ? kn.kelvin : 0.0;
@@ -3131,9 +3134,9 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 						const SpeciesAmount as_gas[] = { SpeciesAmount{ vapour, Amount{ q } } };
 						Refusal refused = transform(e.a, reaction, q);
 						CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
-						refused = transfer(EdgeId{ static_cast<int32_t>(at) }, e.a, as_gas, enthalpy_carried(table, as_gas, kelvin[i]));
+						refused = transfer(EdgeId{ static_cast<int32_t>(at) }, e.a, as_gas, enthalpy_carried(table, as_gas, cell_kelvin[i]));
 						CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
-						deposited_.push_back(Deposited{ EdgeId{ static_cast<int32_t>(at) }, vapour, solid, false, n_held / n_gas, n_end / n_gas, pressure, kelvin[i], kelvin[i], q, held_by_liquid, had, knots[i] });
+						deposited_.push_back(Deposited{ EdgeId{ static_cast<int32_t>(at) }, vapour, solid, false, n_held / n_gas, n_end / n_gas, pressure, kelvin[i], cell_kelvin[i], q, held_by_liquid, had, knots[i] });
 					}
 				}
 			}
