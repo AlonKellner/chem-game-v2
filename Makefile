@@ -504,7 +504,7 @@ estimates-record: chem-tool
 SMELL_CACHE ?= $(HOME)/Library/Caches/chem-game-v2/smell
 SMELL_PY := $(SMELL_CACHE)/venv/bin/python
 SMELL := $(SMELL_PY) -I tools/smell/run.py
-.PHONY: smell-env smell-fetch smell-check smell-e1 smell-remote smell-take smell-openpom smell-page smell-e0 smell-axes smell-cost smell-tables smell-rank smell-rendered smell-report smell-gallery smell-verdict smell-judge
+.PHONY: smell-env smell-fetch smell-check smell-e1 smell-remote smell-take smell-openpom smell-page smell-e0 smell-axes smell-cost smell-tables smell-rank smell-agree smell-rendered smell-report smell-gallery smell-verdict smell-judge
 smell-env:
 	@mkdir -p $(SMELL_CACHE)
 	$(if $(filter 1,$(COMPILE)),uv pip compile -q --python-version 3.12 tools/smell/requirements.in -o tools/smell/requirements.txt)
@@ -552,11 +552,17 @@ smell-tables:
 # bench/smell/spaces_<SPACE>.json; J=2: on two cores). Reads the tables and prompts of make smell-tables
 smell-rank:
 	@mkdir -p bench/smell
-	HF_HUB_OFFLINE=1 $(SLOT) --slots $(or $(J),4) --kind test --name smell-rank$(if $(LOOKS),-$(LOOKS)) -- $(SMELL) rank --jobs $(or $(J),4) $(if $(LOOKS),--looks $(LOOKS)) $(if $(MAPPINGS),--mappings $(MAPPINGS)) $(if $(SPACE),--space $(SPACE) --common) $(if $(filter 1,$(RECORD)),--record bench/smell/$(if $(SPACE),spaces_$(SPACE),leaderboard).json)
+	HF_HUB_OFFLINE=1 $(SLOT) --slots $(or $(J),4) --kind test --name smell-rank$(if $(LOOKS),-$(LOOKS)) -- $(SMELL) rank --jobs $(or $(J),4) $(if $(ON),--on $(ON)) $(if $(BY),--by $(BY)) $(if $(LOOKS),--looks $(LOOKS)) $(if $(MAPPINGS),--mappings $(MAPPINGS)) $(if $(SPACE),--space $(SPACE) --common) $(if $(filter 1,$(RECORD)),--record bench/smell/$(if $(SPACE),spaces_$(SPACE),leaderboard).json)
+# (Stage 607) ON=, BY=: the encoder the mappings are trained against and the one they are scored by (the ledger's
+# names). smell-agree A= B=: each mapping trained against either, the two pictures of a held-out smell compared, the
+# colour's and the shape's parameters apart (RECORD=1 writes bench/smell/agreement.json)
+smell-agree:
+	@mkdir -p bench/smell
+	HF_HUB_OFFLINE=1 $(SLOT) --slots $(or $(J),4) --kind test --name smell-agree$(if $(LOOKS),-$(LOOKS)) -- $(SMELL) agree --a $(A) --b $(B) --jobs $(or $(J),4) $(if $(LOOKS),--looks $(LOOKS)) $(if $(MAPPINGS),--mappings $(MAPPINGS)) $(if $(filter 1,$(RECORD)),--record bench/smell/agreement.json)
 # the funnel's second step: these combinations' held-out smells truly rendered and scored, on the GPU (held)
 smell-rendered:
 	@mkdir -p bench/smell
-	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-rendered ($(notdir $(CURDIR)))" --most 2400 --quiet 0 -- $(SMELL) rank --rendered $(COMBOS) --device mps --record bench/smell/rendered.json
+	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-rendered ($(notdir $(CURDIR)))" --most 2400 --quiet 0 -- $(SMELL) rank $(if $(ON),--on $(ON)) $(if $(BY),--by $(BY)) --rendered $(COMBOS) --device mps --record bench/smell/rendered.json
 # the leaderboard as a page: build/smell/leaderboard.html
 smell-report:
 	@$(SMELL) report

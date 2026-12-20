@@ -306,3 +306,17 @@ def test_the_words_are_asked_of_the_shape_and_of_the_colour_apart():
     assert got["words_colour"] > 0.8 and abs(got["words_shape"] - 0.5) < 0.08
     flat = rank.shape_words("V0", truth[:, :3], t, lambda q: sur(np.column_stack([q, np.full((len(q), 2), 0.5)])))
     assert flat["words_shape"] == 0.5 and flat["shape_spread"] == 0.0
+
+
+def test_two_sets_of_parameters_are_alike_where_they_go_together():
+    from smell import rank
+
+    rng = np.random.default_rng(9)
+    p = rng.uniform(0, 1, (200, 5))
+    q = p.copy()
+    q[:, 3:] = rng.uniform(0, 1, (200, 2))  # the colour the same, the shape another's
+    colour = np.array([True, True, True, False, False])
+    assert rank.alike(p, q, colour) > 0.999 and abs(rank.alike(p, q, ~colour)) < 0.2
+    flat = p.copy()
+    flat[:, 3] = 0.5  # one shape for every smell goes with nothing
+    assert rank.alike(p, flat, np.array([False, False, False, True, False])) == 0.0

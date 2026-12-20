@@ -274,6 +274,43 @@ def run(only_looks=None, only_mappings=None, folds=None, said=print, kind: str =
     return report
 
 
+def alike(p: np.ndarray, q: np.ndarray, cols: np.ndarray) -> float:
+    """The mean over the named parameters of the correlation, across smells, of two sets of parameters."""
+    each = [np.corrcoef(p[:, i], q[:, i])[0, 1] if p[:, i].std() > 1e-6 and q[:, i].std() > 1e-6 else 0.0 for i in np.flatnonzero(cols)]
+    return float(np.mean(each)) if each else float("nan")
+
+
+def agreement(a: str, b: str, only_looks=None, only_mappings=None, said=print) -> dict:
+    """(Stage 607) Do two encoders lead a mapping to the same picture? Each mapping is trained twice, against `a`
+    and against `b`, on the same folds; for the smells held out, the correlation across smells of the two runs'
+    parameters, the colour's and the shape's apart (the mean over the folds). A shape an encoder chose by chance
+    is not the one another encoder chooses: M0s (the prompts dealt to other smells) says what chance gives."""
+    s = space.load()
+    kept = (TRAINED_ON, SCORED_BY)
+    out = {"format": "smell-agreement/1", "encoders": [a, b], "smells": len(s), "rows": []}
+    try:
+        for entry in looks.looks():
+            if only_looks and entry["id"] not in only_looks:
+                continue
+            is_colour = tables.colour_of(entry["id"])
+            for mapping in only_mappings or ["M0s", "M3", "M4", "M6"]:
+                each = {"colour": [], "shape": []}
+                for fold in sorted(set(s.fold.tolist())):
+                    use(a, b)
+                    p = np.array(fold_of(s, entry["id"], mapping, fold)["params_read"])
+                    use(b, a)
+                    q = np.array(fold_of(s, entry["id"], mapping, fold)["params_read"])
+                    each["colour"].append(alike(p, q, is_colour))
+                    each["shape"].append(alike(p, q, ~is_colour))
+                row = {"look": entry["id"], "mapping": mapping, "colour": round(float(np.mean(each["colour"])), 3),
+                       "shape": round(float(np.nanmean(each["shape"])), 3) if (~is_colour).any() else None}  # fmt: skip
+                out["rows"].append(row)
+                said(f"{row['look']} {row['mapping']:<4} the two encoders' pictures alike: colour {row['colour']:.3f}, shape {row['shape'] if row['shape'] is not None else '  -  '}")
+    finally:
+        use(*kept)
+    return out
+
+
 def _ranks(rows: list[dict], value) -> np.ndarray:
     """Each row's mean rank over the ranked measures (1 the best), by `value(row, name)`."""
     total = np.zeros(len(rows))

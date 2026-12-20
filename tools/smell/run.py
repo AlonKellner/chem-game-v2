@@ -78,6 +78,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--on", help="the encoder the mappings are trained against (the ledger's name)")
     p.add_argument("--by", help="the encoder they are scored by, another")
     p.add_argument("--device", default="cpu")
+    p = sub.add_parser("agree", help="two encoders' mappings of the same smells: do they lead to the same picture?")
+    p.add_argument("--a", required=True)
+    p.add_argument("--b", required=True)
+    p.add_argument("--looks")
+    p.add_argument("--mappings")
+    p.add_argument("--jobs", type=int, default=4)
+    p.add_argument("--record", help="write the report to this file (bench/smell/agreement.json)")
     p = sub.add_parser("report", help="the leaderboard as a page")
     p.add_argument("--record", default="bench/smell/leaderboard.json")
     p.add_argument("--out", default="build/smell/leaderboard.html")
@@ -287,6 +294,20 @@ def main(argv: list[str] | None = None) -> int:
                 row.pop("params_rows", None)
             with open(args.record, "w", encoding="utf-8") as f:
                 json.dump(report, f, indent="\t")
+                f.write("\n")
+        return 0
+    if args.cmd == "agree":
+        import json
+
+        import torch
+
+        from smell import rank
+
+        torch.set_num_threads(max(1, args.jobs))
+        out = rank.agreement(args.a, args.b, args.looks.split(",") if args.looks else None, args.mappings.split(",") if args.mappings else None)
+        if args.record:
+            with open(args.record, "w", encoding="utf-8") as f:
+                json.dump(out, f, indent="\t")
                 f.write("\n")
         return 0
     if args.cmd == "report":
