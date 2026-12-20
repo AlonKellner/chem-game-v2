@@ -612,6 +612,10 @@
             "fuel_g": {
               "description": "(Stage 565) a cartridge's liquid fuel (data/flame.json's, unless given) [g]",
               "type": "number"
+            },
+            "safety": {
+              "description": "(Stage 608) a flame-failure device fitted: its gas flows while its button is held or its flame's thermocouple holds its valve open",
+              "type": "boolean"
             }
           },
           "required": [
@@ -2806,6 +2810,29 @@
             "do",
             "burner",
             "to"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "button",
+          "properties": {
+            "do": {
+              "const": "button"
+            },
+            "burner": {
+              "description": "(Stage 608) a gas burner with a flame-failure device",
+              "type": "string"
+            },
+            "held": {
+              "description": "true: pressed and held (its valve pushed open); false: let go",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "do",
+            "burner",
+            "held"
           ],
           "additionalProperties": false
         },
