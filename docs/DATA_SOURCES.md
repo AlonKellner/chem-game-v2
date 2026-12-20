@@ -2641,6 +2641,137 @@ screen is drawn by it (`lab/coat.hpp` `SOOT_M2_G`), one number for the whole of 
 `soot_burns`. Under 800 K the law is carried on past what was measured. Its surface is estimated: 108 m^2/g, spheres of
 30 nm at 1850 kg/m^3 (6 / (rho d)), within a third for grains of 20 to 40 nm.
 
+## Fuels (Stage 565)
+
+Propane and butane, liquid in a cartridge under their own vapour and gas over it; methanol and propan-2-ol, liquid in a
+spirit burner and their vapours. Each burns with the air's oxygen to carbon dioxide and steam. Read 2026-12-17 and
+2026-12-18. Tests: `native/tests/test_fuels.cpp`.
+
+**The liquids' rows (measured).** NIST Chemistry WebBook (SRD 69), at 298.15 K:
+
+| | hf, kJ/mol | S, J/(mol K) | Cp, J/(mol K) | density, g/cm3 |
+|---|---|---|---|---|
+| propane (liquid) | -119.50: the gas's -104.7 ± 0.5 (Pittam and Pilcher 1972) less 14.80, the heat of vaporisation at 298.15 K by the fluid tables' saturated enthalpies | 198.42: Kemp and Egan 1938's 171.0 at its boiling point (231.1 K), carried up by the liquid's Cp (theirs 98.28 at 230 K, the fluid tables' 108.92 to 119.89 at 270 to 298.15 K, joined straight) | 119.89, the fluid tables' | 0.49236, saturated (9.52 bar) |
+| butane (liquid) | -146.61: the gas's -125.6 ± 0.67 (Pittam and Pilcher 1972) less 21.01, as propane's | 231.0, Aston and Messerly 1940 (extrapolated to 298 K) | 141.86, the fluid tables' | 0.57283, saturated (2.43 bar) |
+| methanol | -239.5 ± 0.2, Chao and Rossini 1965 | 127.19, Carlson and Westrum 1971 | 81.13, Carlson and Westrum 1971 | 0.78624, the fluid tables' |
+| propan-2-ol | -317.0 ± 0.3, Chao and Rossini 1965 | 180.58, Andon, Counsell et al. 1963 | 154.43, Andon, Counsell et al. 1963 | 0.7808: Alaoui, Montero and Bazile 2012 (J. Chem. Thermodyn. 54, 358), 785.0 and 776.6 kg/m3 at 293.15 and 303.15 K and 0.1 MPa, by NIST's ThermoML transcription, halfway |
+
+"The fluid tables" are the WebBook's Thermophysical Properties of Fluid Systems, saturation, by temperature. Confidence:
+high.
+
+**The vapours' rows (calibrated).** As ethanol's (Stage 108, `tools/nrtl_fit.py`): each vapour's hf, S and Cp fitted by
+least squares in ln p to the WebBook's Antoine rows, the liquid's held. Propane: Rips 1963 (230.6 to 277.6 K) and
+Helgeson and Sage 1967 (277.6 to 360.8 K), fitted from -20 to 60 C, within 1.6 %; butane: Aston and Messerly 1940 (to
+272.7 K) and Das, Reed et al. 1973 (272.66 to 425 K), -20 to 60 C, within 1.1 %; methanol: Ambrose and Sprake 1970
+(288.1 to 356.83 K) to its boiling point, within 0.03 %; propan-2-ol: Biddiscombe, Collerson et al. 1963 (329.92 to
+362.41 K), the one row near a room's temperature, to its boiling point, within 0.01 %. At 25 C the game's propane
+stands at 9.55 bar (the fluid tables' 9.52), butane 2.43 (2.43), methanol 0.169 (0.170). Propan-2-ol's, extrapolated
+from 57 C, is 5.8 kPa at 25 C. Its gases' heats then differ from the measured gases' by the fit: propane's
+hf -100.88 against -104.7, butane's -123.66 against -125.6, methanol's -201.08 against -201.49, propan-2-ol's -270.97
+against -272.3. Each burns for its measured heat of combustion (Pittam and Pilcher 1972; Chao and Rossini 1965, less
+44.0 kJ for each mole of water left as steam) within 0.2 %. **The cost of an ideal vapour**: the heat a mole takes to
+boil is the slope of its vapour pressure, 18.6 kJ for propane where the fluid tables give 14.80 at 25 C (its vapour at
+9.5 bar is far from ideal), 22.95 for butane against 21.01: a propane cartridge cools a quarter faster than a real one,
+a butane one a tenth.
+
+**The vapours in air (measured).** Tang, Shiraiwa, Pöschl, Cox and Kalberer 2015 (Atmos. Chem. Phys. 15, 5585, CC BY
+3.0), their preferred values at 298 K, as NIST TN 2279 (Burgess 2024) lists them in air: propane 0.114 cm2/s, n-butane
+0.099, methanol 0.166, 2-propanol 0.104. Propane's and butane's rise with temperature by TN 2279's fits in nitrogen
+(McGivern and Manion, 300 to 723 K; ln D = A + B/T + C ln T): propane B -131.167, C 1.442; n-butane B -96.357, C 1.526.
+The alcohols' by Fuller's 1.75, as ethanol's; propan-2-ol's measured 92 Torr cm2/s at 332 K (Gilliland 1934, Tang et
+al.'s appendix) within 6 %. Confidence: medium (TN 2279 gives propane's D298 in nitrogen 16 % uncertain).
+
+**Their burning's rate (measured).** Westbrook and Dryer 1981 (Combust. Sci. Technol. 27, 31), one-step global rates
+in cm, mol, s, Ea 30.0 kcal/mol: propane A 8.6e11, orders 0.1 and 1.65; methanol A 3.2e12, orders 0.25 and 1.5. Read as
+a CFD reference (cfdyna.com, "OF_Combustion") reprints their table in kmol and m: 4.836e9 and 1.800e10, times
+1000^0.75. The same reprint's ethanol, 8.440e9, is the game's 1.5e12 (Stage 108), which another reprint gave: the two
+agree. The paper itself was not read: the copy a university course keeps did not answer, 2026-12-18. Methanol's
+equation is written for two moles (whole coefficients), so its prefactor is half theirs. Confidence: medium.
+
+**Butane's and propan-2-ol's rates (estimated).** The reprint has no butane row and the paper no propanol's. Butane
+burns by propane's (Westbrook and Dryer's alkanes from ethane to propane share Ea and orders, their A within a
+quarter), propan-2-ol by ethanol's; each equation written for two moles, its prefactor halved. A flame burns either as
+fast as it comes, so the rate shows only in how a cold mixture stands.
+
+**Their flames (measured, scaled).** NACA Report 1300 (Barnett and Hibbard 1957, a work of the United States
+government), Table XXXII, its pages 257 and 258: greatest flame speeds relative to propane's 100, methane 87, n-butane 97;
+flame temperatures there 4025, 4050 and 4060 R (2236, 2250 and 2256 K); rich limits 164, 283 and 330 % of
+stoichiometric. The game's propane and butane flame speeds (`flame.json` field fuels, at phi 0.7, 1.0 and 1.3) are its
+measured methane's (FFCM-1's targets) times 100/87 and 97/87, their adiabatic temperatures methane's 2226 K times 2250/2236
+and 2256/2236: the shape by phi is methane's (an estimate, `scaled`, some 5 %). Their rich limits are the report's,
+measured. A flame strikes back as its speed squared over its mixture's diffusivity (the report's page 191, after Lewis
+and von Elbe): Stage 531's measured line times (its fastest speed over methane's)^2, (100/87)^2 = 1.32 for propane,
+1.24 for butane; it blows off on methane's line (its page 197: "nearly the same" for propane, butane and natural gas).
+Molar masses, stoichiometry and diffusivities in air are species.json's.
+
+**Their soot: methane's soot stands in** (Stage 535's calibrated rate) until the report's chapter IX (smoke points) is read.
+A premixed burner under its rich limit makes none, so a cartridge burner's soot shows only with its sleeve shut.
+
+**The cartridge burner.** Phywe's Labogaz 206 cartridge burner (the maker's sheet, read 2026-12-18 at phywe.com): butane
+45 g/h on average at 20 C, 60 g/h with its valve fully open, 2,700 kJ/h; a 190 g C206 cartridge; air by a rotating
+sleeve; flame 1,100 C. Remma's (remma.fr) 55 g/h, 0.76 kW. The game's: 60 g/h wide open at 20 C, 423.6 mL/min of butane
+vapour at the solver's metering temperature; its 190 g in a rigid can of 450 mL (design), the vapour over it at the
+liquid's vapour pressure (the species' fit to NIST's Antoine row, 207.6 kPa at 20 C). Its gas flows as a jet's, as the
+square root of its can's pressure over the room's: 106.2 kPa over at 20 C, its rated point. What boils the liquid is
+the can's own heat; the room's air gives it back through 0.3 W/K (estimated: Churchill and Chu's natural convection
+about a 7.5 by 10 cm cylinder and its radiation, a factor of two). At 60 g/h the liquid takes 6.6 W, so the can falls
+toward some 0 C, where butane's vapour stands at one atmosphere and the flame dies down: a butane cartridge burner fades
+in a cold room, as a person who has used one knows.
+
+## The spirit burner's wick (Stage 587)
+
+`data/flame.json`'s `spirit` `wick_mm`, `wick_least_mm`, `wick_most_mm`; `flame::wick_share` in
+`native/game/src/flame.cpp`; gates in `native/tests/game/test_spirit_wick.cpp`. No measured burning rate of a lamp's
+wick by its height was found.
+
+**Its heights (design).** As it is made, 4.5 mm out of its collar: there its burning surface, the wick's top and its
+sides, pi r^2 + 2 pi r h, is a sphere's of the wick's radius (4 pi r^2, r 3 mm), so Spalding's rate over the wick's
+radius (Stage 124) is the rate of a wick at that height, to the bit. Turned from 1 to 9 mm; at 9 mm it burns 1.32 times
+as fast, within the flame's ladder (its last rung 1.35). Its rate at a height h goes as the radius of the sphere of the
+same surface, sqrt(r^2 / 4 + r h / 2): Spalding's law is a sphere's, and the wick's top and sides burn as one surface
+(the flame's own shape over a cylinder left out). Held by `spirit burner: its wick as it is made burns at Spalding's
+rate to the bit; turned up it burns faster, down slower, as its surface's sphere`.
+
+## The spirit burner's fuels (Stage 587)
+
+`data/flame.json`'s `spirit` `fuels` (each fuel's burning) and `field` `fuels` `methanol`, `isopropanol` (their flames,
+solved as `field` `spirit_methanol`, `spirit_isopropanol`); `flame::spirit_of` in `native/game/src/flame.cpp`; gates in
+`native/tests/game/test_spirit_wick.cpp`. Their liquids and vapours are Stage 565's (Fuels, above). Read 2026-12-19.
+
+**Their transfer numbers (estimated, scaled).** No transfer number or burning constant was found for methanol or
+propan-2-ol in a source that could be read (Kanury's book is not open; NPTEL's table of burning constants has ethanol
+alone). Each is Spalding's, B = (Y_O2 Q / nu - c_p (T_b - T_room)) / (L + c_p,l (T_b - T_room)), by the game's own
+table at Kanury's conditions (20 C, Y_O2 0.232, the film's c_p 0.31 cal/g C): Q the vapour's lower heat of burning,
+nu the oxygen a kilogram takes, L the heat to boil it at its boiling point (the vapour's and the liquid's enthalpies
+carried there by their c_p), the liquid warmed from the room. For ethanol it gives 2.95, Kanury's 3.25 some tenth more;
+each is scaled by that ratio, 1.10: methanol 2.775, propan-2-ol 3.782. Their boiling points are the NIST WebBook's
+averages, 337.8 +- 0.3 and 355.5 +- 0.4 K. A wick of methanol burns 0.92 of ethanol's mass, of propan-2-ol 1.08.
+Error: some 10 %, the method's own for ethanol.
+
+**Their film (stand-in).** Ethanol's k/c_p (calibrated to its burning constant, Stage 124): the film round a burning
+alcohol is mostly the air's and the burnt gas's. Not scored.
+
+**Their autoignition (measured).** NOAA's CAMEO Chemicals (the US Coast Guard's CHRIS data, 1999): methanol 867 F (464
+C), propan-2-ol 750 F (399 C); its ethanol, 689 F (365 C), within 2 C of the game's 363. NACA Report 1300's Table XXXII
+gives 7 to 57 C more (470, 456, 392 C), older. CAMEO's are taken, one set for the three.
+
+**Their radiant share.** Methanol's measured: 0.22 +- 0.02, the literature's mean for its pool flame (NIST TN 2162,
+Sung, Falkenstein-Smith and Hamins 2021); 0.22 +- 16 % in TN 2083r1's 1 m pool. Propan-2-ol's stands in as ethanol's
+(0.22): none read; Kim, Lee and Hamins 2019 (Fire Safety J. 107) measured 30 cm pools of ethanol at 0.21 and methanol
+at 0.18.
+
+**Their plume (calibrated).** As ethanol's: the air its plume takes, what holds its flame alone, radiating nothing, at
+its fuel's adiabatic flame temperature.
+
+**Their flames.** Each solved as the spirit burner's is (its stream its wick's vapour at its boiling point): molar
+masses and stoichiometry, CH3OH + 1.5 O2 and C3H7OH + 4.5 O2; diffusivities in air species.json's (Tang et al. 2015,
+Stage 565); adiabatic flame temperatures of the liquid, stoichiometric in air at 298 K, at equilibrium (Cantera with
+NASA Glenn's data, as ethanol's 2196 K): methanol 2151 K (its vapour 2222, as the Engineering ToolBox's), propan-2-ol
+2210 K (its vapour 2240). Error some 5 K, the liquid's heat of vaporisation.
+
+**Their soot.** Methanol's none: one carbon, no carbon-carbon bond, a flame that is not luminous. Propan-2-ol's stands in
+as ethanol's (methane's, Stage 535). Not scored.
+
 ## A flame's light (Stage 498)
 
 Read 2026-12-15 (`docs/TDD_498_FLAME_LIGHT.md`). `tools/flame_light.py` makes the three tables from the constants
@@ -3876,6 +4007,22 @@ Confidence: medium (±12 %, and no bands).
 **The crystals' look (calibrated).** Grey-black with a violet metallic sheen: a diffuse reflectance of 0.05 with bands
 of 0.04 at 420 nm and 0.02 at 720 nm (`media.json`), the user's eye to judge.
 
+## A crystal's face is a mirror (Stage 584)
+
+Iodine's crystals glint (GAME_SPEC §12.3 "A crystal's face is a mirror"; `docs/TDD_584_SHEEN.md`). Read 2026-12-19.
+
+- **The faces' index (calibrated).** `data/optics/media.json`, `iodine_deposit`'s `faces`: n + ik, flat over the
+  visible, n 2.0 and k 1.0 to begin with (Fresnel's reflectance at normal incidence, `((n - 1)^2 + k^2) / ((n + 1)^2 +
+  k^2)`: 0.2). n: "Some optical properties of iodine single crystals" (J. Phys. Chem. Solids, 1963,
+  `sciencedirect.com/science/article/abs/pii/0022369763900489`), as a search quotes its abstract: "the refractive index
+  is about 2 as calculated from the reflectivity in the infrared"; the paper itself was not read (its publisher refuses
+  an automated fetch), and its visible reflectivity ("a structure similar to the photoconductivity response" where it
+  absorbs strongly) not seen. No visible-range n and k of solid iodine was found (refractiveindex.info has none read).
+  k: the user's eye (their choice, 2026-12-19), as the crystals' diffuse 0.05 was (Stage 425). Confidence: low; a
+  measured visible reflectivity of iodine's crystals replaces it.
+- **A face's tilt (design).** `lab/optics_print.hpp` `SHEEN_TILT`, 30° (0.5236 rad): a face's normal uniform over a cone
+  that wide about the glass's own normal where it grew; judged by eye with the index.
+
 ## A vapour deposits on a cold wall (Stage 425)
 
 What crosses a wall's face to a gas, by the heat that face passes (GAME_SPEC §11 "Deposits";
@@ -4836,3 +4983,126 @@ the liquid, 12 s in that cell at 1 W/kg and 4 s in 100 mL shaken at 10 W/kg (cal
 accelerations of 20 to 80 m/s² (its abstract as ScienceDirect shows it; the paper was not read). The key's shake is 4 a second,
 6.3 cm each way: 40 m/s², 1.6 m/s, 10 W/kg (design, inside it).
 
+## Iodine in an oil (Stage 572)
+
+GAME_SPEC §6 "Across a boundary", §10; `docs/TDD_572_EXTRACTION.md`. Read 2026-12-17.
+
+**Iodine melts** at 386.75 K with 15.52 kJ/mol, its liquid's heat capacity 80.67 J/mol K: JANAF (Chase 1998), the NIST WebBook's
+Shomate fits for the solid and the liquid (https://webbook.nist.gov/cgi/cbook.cgi?ID=C7553562&Mask=2), the heat of fusion
+integrated from them at the boundary (Frederick and Hildebrand, J. Am. Chem. Soc. 60, 1436, 1938: 15.65 kJ/mol at 114.1 °C, as
+Negishi 1940 quotes it). With the table's solid (hf 0, s0 116.142, cp 54.436) the liquid at 25 °C is **hf 13.1957 kJ/mol, s0
+149.4457 J/mol K**: its ideal solubility 0.2678.
+
+**Its liquid's density** is the VDI Heat Atlas's saturated liquid (PPDS: Tc 819.15 K, ρc 1637 kg/m³, A 1995.2359, B 589.1905,
+C 627.3536, D 65.6236, as the `chemicals` library transcribes them, https://github.com/CalebBell/chemicals): 3976 kg/m³ at its
+melting point (KnowledgeDoor's 3.976), 3940 at 400 K; held to it by a cubic in °C from 0 to 200 °C within 0.05 kg/m³. Its viscosity, **2.26 mPa s** at 116 °C
+(Merck's 0.57 mm²/s, as search results quote it), is held at every temperature: it barely enters a solution of a hundredth. Below its
+melting point a liquid held under it: the fit's extrapolation, **4.2106 g/cm³ at 25 °C** (60.28 cm³/mol). Medium confidence.
+
+**In cyclohexane** iodine dissolves to **2.719 g in 100 g of solution at 25 °C** (CRC Handbook 69th ed., B-96, as PubChem's
+HSDB record gives it; chemister.ru's 2.79 g in 100 g of solvent agrees): x = 0.00918, gamma 29.17. The pair's NRTL holds it
+exactly, on the shape of Hildebrand's regular solution (its theory gives gamma 32 from the solubility parameters): tau 3.9039 and
+2.2496, alpha 0.3; dilute, gamma 31.8. One temperature only: Hildebrand, Benesi and Mower 1950 (J. Am. Chem. Soc. 72, 1017) has
+others, not read.
+
+**In water**, 0.034 g in 100 g at 25 °C, **1.34e-3 mol/kg** (chemister.ru; 0.33 mg/mL, HMDB; Ramette and Sandford 1965, J. Am.
+Chem. Soc. 87, 5001, about 1.33e-3 M, not read). The table's `iodine_aq` (NBS) makes it 1.382e-3: 3 % over.
+
+**Their share,** mol/L over mol/L, measured: **66** (McDowell, J. Chem. Educ. 77, 1213, 2000, as Yue et al. 2021, Langmuir 37,
+8107, quote it); 77 and 80 against 1 M sulfate solutions at 24.9 °C (G. E. Van de Steeg, dissertation, University of New Mexico
+1968, OSTI 4770773), which salt iodine out of the water; 68 with cyclohexane untreated. The model's: 56 at 1 mmol/kg, 61 at
+saturation (the solubilities' ratio). Held to 66 within a fifth.
+
+**Its colour in the oil** is Benesi and Hildebrand's (J. Am. Chem. Soc. 71, 2703, 1949): Figure 1's curve for CCl₄ read every 5 nm
+from 380 to 595 nm (to about 30 L/mol cm), its Table III peak 517 nm, 930; their heptane's, CS₂'s and CCl₄'s bands of one shape,
+so moved to Table III's n-heptane, **520 nm, 910 L/mol cm** (Qiu et al. 2025, Molecules 30, 989, calibrate cyclohexane's at 523 to
+525 nm to about 940). Past 598 nm falling as from 585 to 595 nm (design).
+
+| What | Value | Source | Confidence |
+|---|---|---|---|
+| melting point, heat of fusion | 386.75 K, 15.52 kJ/mol | JANAF | high |
+| liquid's cp | 80.67 J/mol K | JANAF | high (Δcp ±20 %) |
+| liquid's density | 3976 kg/m³ at 386.75 K | VDI PPDS | medium |
+| solubility in cyclohexane, 25 °C | x 0.00918 | CRC | high |
+| solubility in water, 25 °C | 1.34e-3 mol/kg | chemister.ru, HMDB | high |
+| share, cyclohexane over water | 66 | McDowell 2000 (quoted) | medium |
+| band in a hydrocarbon | 520 nm, 910 L/mol cm | Benesi and Hildebrand 1949 | medium |
+
+## Starch and iodine (Stage 572)
+
+GAME_SPEC §6 "What is dissolved"; `docs/TDD_572_EXTRACTION.md`. Read 2026-12-18. The indicator of iodine's titrations: amylose
+winds as a helix of six to eight glucose units a turn, and iodine threads into it as a deep blue chain.
+
+**What it holds.** Amylose binds **19.5 mg of I₂ per 100 mg** at 20.4 °C (Khan, PhD thesis, Edinburgh 1970, Table 5.10: 22.2 at
+1.4 °C); 0.187 g/g in 0.05 N KI (Bates, PhD thesis, Iowa State 1943, p. 23); Baldwin's titration break, 8.0 glucose units to an
+I₂ at 0.5 N iodide (PhD thesis, Iowa State 1943, p. 73). The game's species is one such segment, `starch_aq`, C₄₈H₈₀O₄₀ (8 glucose
+units, 1297.1 g/mol), and its complex `starch_iodine_aq`. Potato starch is **22 % amylose** (Bates 1943, Table 9); the
+amylopectin's weaker, red-violet complex (some twenty times less avid) is left out.
+
+**How firmly.** With Szejtli's scheme, I_f + Am_f ⇌ I_b·Am_b, its constant K the reciprocal of the free iodine at half
+saturation: Khan's 0.25, 0.50, 0.92 and 1.50 µM at 1.4, 7.7, 14.2 and 20.4 °C (0.0105 M KI, phosphate pH 5.85; Banks, Greenwood
+and Khan 1971, Carbohydr. Res. 17, 25, is its paper, not read), K = 4.0e6 to 6.7e5 per M. Its heat, measured directly: **ΔH =
+-16,800 cal per mol of I₂** (±2.4 %, twelve runs) at 25 °C (Takahashi and Ono 1972, J. Biochem. 72, 1041, potato amylose DP 6000,
+0.15 to 0.60 M KI; they quote -17,200, -15,500 and -15,700 from the earlier indirect methods, and K "in the order of 10⁶",
+ΔS -30 e.u.). The game: Takahashi's ΔH, and ΔS fitted to Khan's four, **-129.07 J/mol K** (-30.8 e.u.): K 3.74e5 at 25 °C (ΔG
+-7.6 kcal), each of Khan's within 13 %; 9.6e4 at 40 °C, 4.5e3 at 80 °C, the blue going as it warms. The constant counts the free
+iodine as I₂ (with iodide it is partly triiodide, which binds more firmly: Rawlings and Schneider); the game's binds I₂(aq)
+whether iodide is there or not (the blue forms without added iodide: Swanson 1948, Fig. 1; Calabrese and Khan 1999). Medium.
+
+**Its colour** per mole of bound I₂: **43,000 L/mol cm at 628 nm** for potato amylose with the amylose in excess (Baldwin 1943,
+Table V: tapioca 41,600, corn 40,400 at 618 nm); the band's shape Baldwin's Fig. 5 (0.0001 N iodine in 0.01 % potato starch, its
+peak 15,700 at about 625 nm per mole of the iodine, not all bound), read off the figure at 410 to 780 nm (±2 %, ±3 nm) and scaled
+to Table V's peak, so its highest reading, 620 nm, is the game's peak: half height at some 524 and 753 nm. Swanson 1948 (J. Biol.
+Chem. 172, 825, Fig. 3, amylose in excess iodine, the iodine blank taken off; peak 650 nm) is of one shape on the blue side: 0.357
+of its peak at 480 nm, Baldwin's 0.363. Below 410 nm falling as from 440 to 410 (design).
+
+**Its volume** is estimated: sucrose's specific volume, 0.619 cm³/g, times the segment's mass, **804** cm³/mol (amylose's partial
+specific volume is some 0.6 to 0.65); the complex's that and iodine's, **855.45**.
+
+| What | Value | Source | Confidence |
+|---|---|---|---|
+| iodine bound | 19.5 mg I₂ per 100 mg amylose, 8 glucose units an I₂ | Khan 1970; Bates 1943; Baldwin 1943 | high |
+| heat of binding | -16,800 cal/mol I₂ at 25 °C | Takahashi and Ono 1972 (calorimetry) | high |
+| constant | 1/(0.25, 0.50, 0.92, 1.50 µM) at 1.4 to 20.4 °C; 3.74e5 at 25 °C | Khan 1970; fitted | medium |
+| colour | 43,000 L/mol cm at 628 nm; Baldwin's band | Baldwin 1943 | medium (figure read) |
+| volume | 804 cm³/mol | sucrose's specific volume | estimated |
+
+## Smell: the research's rows (Stage 593)
+
+What `tools/smell/` reads (`docs/TDD_593_SMELL_FROM_STRUCTURE.md`, `docs/roadmap/SMELL.md` §2.4). **None of it is in
+`data/`**: the files are downloaded into a cache, each held to the SHA-256 of `tools/smell/sources.json`, which also
+says each source's terms and whether what derives from it may ship. The game reads nothing here, so no entry of
+`data/sources.json` and no gate test follows yet; both come with the stage that brings a trained model into `data/`
+(T-SMELL-5). Read on 2026-12-19.
+
+| Rows | Source | What was read | Held to | Confidence |
+|---|---|---|---|---|
+| Descriptors | OpenPOM's `curated_GS_LF_merged_4983.csv` (github.com/BioMachineLearning/openpom): Leffingwell's and GoodScents' labels merged | 4,983 molecules, 138 descriptors, 0 or 1 | its hash | Research only: Leffingwell is CC BY-NC, GoodScents a scrape |
+| Ratings | Keller and Vosshall 2016, BMC Neurosci. 17:55 (pyrfume-data's processed files) | 476 structures: the mean of 55 people's intensity, pleasantness, familiarity, "I smell something" and 19 descriptors at two dilutions a hundredfold apart | its hash; `test_rows.py` | High for the means; a rating of a blank is not nought. Data under the CC0 waiver |
+| Profiles | Dravnieks 1985, ASTM DS 61 (pyrfume-data) | 138 molecules, 146 descriptors | its hash | Research only: no terms stated |
+| Thresholds | Abraham et al. 2012, Chem. Senses 37:207 (pyrfume-data) | 266 molecules' log(1/ODT), ODT in ppm by volume; 193 of the paper's 353 are Nagata 2003's | its hash; acetic acid's and methanethiol's against Nagata's table | High: one method (the triangle odour bag) behind most |
+| Odour statements | PubChem's annotations under "Odor" (the Hazardous Substances Data Bank) | 2,356 compounds' statements, 2,167 with a structure: the words, "odourless" (682 wholly), irritant words, a hedonic sign | their hashes; `test_pubchem.py` (31 cases) | Medium: free text read by rules; many references behind it |
+| Thresholds, hazard data | PubChem's annotations under "Odor Threshold" | 452 molecules' thresholds in air, parsed to ppm (ppb, mg/m³ and ranges converted; a threshold in water left out) | the 155 shared with Abraham's: r 0.71, 0.93 log units higher in the mean, RMSE 1.51 | Low to medium: many methods, some recognition thresholds. A scale of its own in the model |
+| Mixtures | Snitz et al. 2013, PLoS Comput. Biol. 9:e1003184 (pyrfume-data) | 360 rated pairs of mixtures of 86 molecules, each part at equal intensity | its hash | High for what it is; no pair has parts of unequal intensity |
+| A sentence model | sentence-transformers/all-MiniLM-L6-v2 at revision 1110a243, Apache-2.0 | 10 files | their hashes | — |
+
+**The encoders and the published pairs (Stage 598,** `docs/TDD_598_SMELL_LOOKS.md`**).** Read on 2026-12-19; neither
+is in `data/`, and neither model is shipped (a measure and, later, a training signal).
+
+| What | Source | What was read | Held to | Confidence |
+|---|---|---|---|---|
+| A picture-and-text encoder | google/siglip2-base-patch16-224 at revision 75de2d55 (Tschannen et al. 2025, arXiv 2502.14786), Apache-2.0 | 7 files; the weights as safetensors | their hashes | — |
+| A second encoder | laion/CLIP-ViT-B-32-laion2B-s34B-b79K at revision 1a25a446 (Radford et al. 2021; Schuhmann et al. 2022), MIT | 8 files; the weights as safetensors, never the pickle | their hashes | — |
+| What people match to a smell's words | `tools/smell/known_answers.json`: eight colour pairs (Gilbert, Martin and Kemp 1996; Demattè, Sanabria and Spence 2006; Spence 2020's review; Yu et al. 2026, arXiv 2602.04159) and five shape pairs (Hanson-Vaux, Crisinel and Spence 2013; Ward, Wuerger and Marshall 2022; Yu et al. 2026) | Each pair's words and the region expected (a part of OKLab, or a harshness) | `tests/test_e0.py`; `bench/smell/e0.json` | Medium: the colour pairs are replicated across studies; the regions' bounds are this stage's reading of a colour's name. "Sweet, creamy: round" is to confirm at Hanson-Vaux's page |
+
+**Fitted here:** intensity's growth with concentration. Keller's two dilutions are a hundredfold apart and a dilute
+solution's vapour follows its liquid, so a Hill exponent needs no threshold: `(logit I_high − logit I_low) / (2 ln 10)`,
+its median over the 253 molecules rated between 15 and 85 at both: **0.30** (quartiles 0.19 to 0.40;
+`tools/smell/smell/psycho_fit.py`, held by `test_rows.py`). Stevens' exponents for odours lie between 0.2 and 0.7.
+
+**Read at their sources and not used as files:** Nagata 2003's Table 2 (223 thresholds, ppm by volume: hydrogen sulfide
+0.00041, ammonia 1.5, sulfur dioxide 0.87, chlorine 0.049, nitrogen dioxide 0.12, ozone 0.0032, methanethiol 0.000070,
+trimethylamine 0.000032, acetic acid 0.0060, butyric acid 0.00019, acetone 42, ethanol 0.52; env.go.jp/en/air/odor/measure/02_3_2.pdf);
+Lapid, Harel and Sobel 2008 (a binary mixture's pleasantness is its parts' weighted by their perceived intensities;
+84 people, five mixtures); the nasal pungency thresholds (Abraham et al. 1998, 44 compounds; one to four orders of
+magnitude above the odour threshold, Cometto-Muñiz, Cain and Abraham 1998).

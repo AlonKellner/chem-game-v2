@@ -304,6 +304,17 @@
 		{"id": "magnesium_hydroxo_ion", "formula": "MgOH+1", "phase": "aq", "ions": {"MgOH+1": 1}, "from_acid": {"acid": "magnesium_ion", "log_k": -11.397, "kj": 67.81}},
 		{"id": "methane", "formula": "CH4", "phase": "g", "smiles": "C", "thermo": {"hf_kj": -74.87, "cp": 35.69, "s0": 186.25}, "air_diffusion": {"cm2_s": 0.221, "exponent": 1.637, "inverse_t_k": 48.119}},
 		{"id": "haemoglobin", "formula": "C2950H4504Fe4N788O822S8", "phase": "aq", "volume_cm3": 48481.0, "thermo": {"hf_kj": 0.0, "cp": 0.0, "s0": 0.0}},
-		{"id": "sucrose_aq", "formula": "C12H22O11", "phase": "aq", "volume_cm3": 212.0, "thermo": {"hf_kj": 0.0, "cp": 0.0, "s0": 0.0}}
+		{"id": "sucrose_aq", "formula": "C12H22O11", "phase": "aq", "volume_cm3": 212.0, "thermo": {"hf_kj": 0.0, "cp": 0.0, "s0": 0.0}},
+		{"id": "iodine_l", "formula": "I2", "phase": "l", "density": 4.2106, "thermo": {"hf_kj": 13.1957, "cp": 80.67, "s0": 149.4457}, "melts": {"celsius": 113.6, "kj": 15.52}},
+		{"id": "starch_aq", "formula": "C48H80O40", "phase": "aq", "volume_cm3": 804.0, "thermo": {"hf_kj": 0.0, "cp": 0.0, "s0": 0.0}},
+		{"id": "starch_iodine_aq", "formula": "C48H80O40I2", "phase": "aq", "volume_cm3": 855.45, "thermo": {"hf_kj": -47.6912, "cp": 54.438, "s0": 8.1278}},
+		{"id": "propane_vapour", "formula": "C3H8", "phase": "g", "smiles": "CCC", "thermo": {"hf_kj": -100.877, "cp": 128.45, "s0": 279.65}, "air_diffusion": {"cm2_s": 0.114, "exponent": 1.442, "inverse_t_k": 131.167}},
+		{"id": "propane", "formula": "C3H8", "phase": "l", "smiles": "CCC", "density": 0.49236, "thermo": {"hf_kj": -119.5, "cp": 119.89, "s0": 198.42}},
+		{"id": "butane_vapour", "formula": "C4H10", "phase": "g", "smiles": "CCCC", "thermo": {"hf_kj": -123.657, "cp": 123.93, "s0": 315.38}, "air_diffusion": {"cm2_s": 0.099, "exponent": 1.526, "inverse_t_k": 96.357}},
+		{"id": "butane", "formula": "C4H10", "phase": "l", "smiles": "CCCC", "density": 0.57283, "thermo": {"hf_kj": -146.61, "cp": 141.86, "s0": 231.0}},
+		{"id": "methanol", "formula": "CH4O", "phase": "l", "smiles": "CO", "density": 0.78624, "thermo": {"hf_kj": -239.5, "cp": 81.13, "s0": 127.19}},
+		{"id": "methanol_vapour", "formula": "CH4O", "phase": "g", "smiles": "CO", "thermo": {"hf_kj": -201.084, "cp": 51.78, "s0": 241.27}, "air_diffusion": {"cm2_s": 0.166, "exponent": 1.75}},
+		{"id": "isopropanol", "formula": "C3H8O", "phase": "l", "smiles": "CC(C)O", "density": 0.7808, "thermo": {"hf_kj": -317.0, "cp": 154.43, "s0": 180.58}},
+		{"id": "isopropanol_vapour", "formula": "C3H8O", "phase": "g", "smiles": "CC(C)O", "thermo": {"hf_kj": -270.968, "cp": 83.21, "s0": 311.25}, "air_diffusion": {"cm2_s": 0.104, "exponent": 1.75}}
 	]
 }

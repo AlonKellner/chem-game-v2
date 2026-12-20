@@ -447,6 +447,16 @@ chem::optics::MediaDef read_media(const Files &files, const TableSet &set) {
 				values[i] = v;
 			}
 			(emits ? def.emitters : def.surfaces).push_back(MediaDef::Named{ name, add(def, values) });
+			// (Stage 584) its crystals' faces: their complex index (an nk_table), each face a mirror of it
+			if (m.contains("faces")) {
+				std::vector<double> k;
+				const std::vector<double> n = index_of(name, m.at("faces"), k);
+				if (emits || !m.at("faces").contains("nk_table")) {
+					fail(media_file, "\"" + name + "\": a surface's faces are an nk_table");
+				}
+				def.faces_n.push_back(MediaDef::Named{ name, add(def, n) });
+				def.faces_k.push_back(MediaDef::Named{ name, add(def, k) });
+			}
 		}
 	}
 	// ---- the long-wave infrared, 8-14 um (GAME_SPEC §12.1, Stage 46)

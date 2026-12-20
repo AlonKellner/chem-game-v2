@@ -149,6 +149,8 @@
 		"permanganate_ion": {"kind": "absorb", "table": "permanganate.csv", "units": "L/mol/cm"},
 		"triiodide_ion": {"kind": "absorb", "table": "triiodide.csv", "units": "L/mol/cm"},
 		"iodine_aq": {"kind": "absorb", "table": "iodine_aq.csv", "units": "L/mol/cm"},
+		"iodine_l": {"kind": "absorb", "table": "iodine_l.csv", "units": "L/mol/cm"},
+		"starch_iodine_aq": {"kind": "absorb", "table": "starch_iodine.csv", "units": "L/mol/cm"},
 		"copper": {"kind": "reflect", "nk": "metal_copper.csv", "fine": {"below_um": 100, "factor": 0.35}},
 		"silver": {"kind": "reflect", "nk": "metal_silver.csv", "fine": {"below_um": 100, "factor": 0.2}},
 		"zinc": {"kind": "reflect", "nk": "metal_zinc.csv", "fine": {"below_um": 100, "factor": 0.3}},
@@ -554,7 +556,10 @@
 			"bands": [
 				{"centre_nm": 420, "width_nm": 50, "peak": 0.04},
 				{"centre_nm": 720, "width_nm": 60, "peak": 0.02}
-			]
+			],
+			"faces": {
+				"nk_table": [[380, 2.0, 1.0], [780, 2.0, 1.0]]
+			}
 		},
 		"water_deposit": {
 			"base": 0.85

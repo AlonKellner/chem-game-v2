@@ -58,6 +58,51 @@ VAPOURS = {
 }
 
 
+# ---- (Stage 565) the fuels: docs/DATA_SOURCES.md, "Fuels (Stage 565)". Each liquid's row at 298.15 K and its vapour
+# pressure from NIST WebBook's Antoine rows, each over its own range, joined where they meet: a cartridge's propane and
+# butane from -20 C to 60 C, the alcohols from 0 C (or their rows' first) to their boiling points
+
+def piecewise(rows):
+    """an equation from Antoine rows (lo, hi, A, B, C), each read over its own range, the first that holds"""
+    def p(kelvin):
+        for lo, hi, a, b, c in rows:
+            if lo - 1e-9 <= kelvin <= hi + 1e-9:
+                return antoine(a, b, c, kelvin)
+        raise ValueError(kelvin)
+    return p
+
+
+def propane_liquid_s0():
+    """Kemp and Egan 1938's 171.0 J/mol K at its boiling point (231.1 K), carried to 298.15 K by the saturated liquid's
+    Cp: theirs 98.28 at 230 K, then NIST WebBook's fluid tables' at 270 to 298.15 K, joined straight"""
+    pts = [(230.0, 98.28), (270.0, 108.92), (275.0, 110.55), (280.0, 112.30), (285.0, 114.18), (290.0, 116.21), (295.0, 118.40), (298.15, 119.89)]
+    s, n = 171.0, 2000
+    for i in range(n):
+        t = 231.1 + (T0 - 231.1) * (i + 0.5) / n
+        for (t1, c1), (t2, c2) in zip(pts, pts[1:]):
+            if t1 <= t <= t2:
+                s += (c1 + (c2 - c1) * (t - t1) / (t2 - t1)) / t * (T0 - 231.1) / n
+                break
+    return s
+
+
+FUELS = {
+    # hf: the gas's (Pittam and Pilcher 1972) less the heat of vaporisation at 298.15 K (the fluid tables', 14.80); Cp the
+    # fluid tables' at 298.15 K; Rips 1963 below 277.6 K, Helgeson and Sage 1967 above
+    "propane": {"liquid": (-104.7 - 14.80, propane_liquid_s0(), 119.89),
+                "equation": piecewise([(230.6, 277.6, 3.98292, 819.296, -24.417), (277.6, 360.8, 4.53678, 1149.36, 24.906)]), "range": (253.15, 333.15)},
+    # the gas's (Pittam and Pilcher 1972) less 21.01; S Aston and Messerly 1940's (extrapolated to 298 K), Cp the fluid
+    # tables'; Aston and Messerly below 272.7 K, Das, Reed et al. 1973 above
+    "butane": {"liquid": (-125.6 - 21.01, 231.0, 141.86),
+               "equation": piecewise([(195.11, 272.7, 3.85002, 909.65, -36.146), (272.7, 425.0, 4.35576, 1175.581, -2.071)]), "range": (253.15, 333.15)},
+    # Chao and Rossini 1965; S and Cp Carlson and Westrum 1971; Ambrose and Sprake 1970 to its boiling point
+    "methanol": {"liquid": (-239.5, 127.19, 81.13), "equation": piecewise([(288.1, 356.83, 5.20409, 1581.341, -33.50)]), "range": (288.1, 337.8)},
+    # Chao and Rossini 1965; S and Cp Andon, Counsell et al. 1963; Biddiscombe, Collerson et al. 1963 to its boiling point,
+    # the one row NIST gives near a room's temperature
+    "isopropanol": {"liquid": (-317.0, 180.58, 154.43), "equation": piecewise([(329.92, 362.41, 4.8610, 1357.427, -75.814)]), "range": (329.92, 355.5)},
+}
+
+
 def calibrate_to(d, steps=120):
     """the vapour's hf, s0 and cp by least squares in ln p against the liquid's vapour pressure, the liquid's held"""
     hl, sl, cl = d["liquid"]
@@ -250,6 +295,10 @@ def lle2(xa, xb, alpha):
 
 
 def main():
+    for name, d in FUELS.items():
+        t, worst = calibrate_to(d)
+        print("%s: liquid hf %.3f, s0 %.2f, cp %.2f; vapour hf %.3f kJ/mol, s0 %.2f, cp %.2f J/mol K; heat of vaporisation at 298 K %.2f kJ/mol; "
+              "within %.2f %% of its rows" % (name, t[0], t[1], t[2], t[3], t[4], t[5], t[3] - t[0], 100 * worst))
     rows = {"water": WATER}
     for name in LIQUIDS:
         rows[name] = calibrate(name)

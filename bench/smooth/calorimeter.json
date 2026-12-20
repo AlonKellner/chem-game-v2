@@ -2,22 +2,14 @@
 	"format": "chem-smooth-record/1",
 	"id": "calorimeter",
 	"unresolved": 0,
-	"million_samples": 18,
+	"million_samples": 19,
 	"rows": [
 		{
 			"step": 1,
 			"title": "50 mL of the base",
 			"thing": "base",
-			"frames": 1,
+			"frames": 2,
 			"eye": 83.0,
-			"tiles": 26
-		},
-		{
-			"step": 1,
-			"title": "50 mL of the base",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 21.0,
 			"tiles": 51
 		},
 		{
@@ -32,15 +24,7 @@
 			"step": 2,
 			"title": "Into the cup",
 			"thing": "cylinder",
-			"frames": 1,
-			"eye": 16.3,
-			"tiles": 31
-		},
-		{
-			"step": 2,
-			"title": "Into the cup",
-			"thing": "the screen's own",
-			"frames": 4,
+			"frames": 5,
 			"eye": 81.2,
 			"tiles": 53
 		},
@@ -48,15 +32,7 @@
 			"step": 3,
 			"title": "25 mL of the acid",
 			"thing": "acid",
-			"frames": 1,
-			"eye": 84.2,
-			"tiles": 26
-		},
-		{
-			"step": 3,
-			"title": "25 mL of the acid",
-			"thing": "the screen's own",
-			"frames": 1,
+			"frames": 2,
 			"eye": 85.1,
 			"tiles": 51
 		},
@@ -71,7 +47,7 @@
 		{
 			"step": 4,
 			"title": "The acid into the cup",
-			"thing": "the screen's own",
+			"thing": "cylinder",
 			"frames": 2,
 			"eye": 11.1,
 			"tiles": 53

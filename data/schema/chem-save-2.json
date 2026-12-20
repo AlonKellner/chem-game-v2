@@ -846,6 +846,15 @@
         "gas": {
           "$ref": "#/$defs/item_s_gas"
         },
+        "gas_make": {
+          "type": "string"
+        },
+        "spirit_fuel": {
+          "type": "string"
+        },
+        "wick_mm": {
+          "type": "string"
+        },
         "gas_stands": {
           "type": "integer"
         },

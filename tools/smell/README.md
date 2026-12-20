@@ -1,0 +1,42 @@
+# tools/smell: the smell pipeline
+
+The research and training pipeline of the smell track (`docs/roadmap/SMELL.md`, T-SMELL): a compound's smell
+predicted from its structure, a mixture's smell point, candidate looks, mappings from smell space to a look's
+parameters, and their cross-validated ranking. It has an environment of its own and is outside every gate; the game
+reads nothing here.
+
+```bash
+make smell-env      # the pipeline's interpreter (uv, Python 3.12) in ~/Library/Caches/chem-game-v2/smell/venv
+make smell-fetch    # every source of sources.json downloaded into the cache, each held to its SHA-256
+make smell-check    # the pipeline's own tests (K='mixture': one filter)
+make smell-e1       # E1: each model on each split (MODELS=, SPLITS= some alone; RECORD=1 writes bench/smell/e1.json)
+make smell-remote WHAT='e1 --jobs 4'   # a command of run.py on GitHub's runners: what would take this machine over 5 min
+make smell-take DIR=<the run's out directory>   # its folds' predictions into this cache, held to the same rows and folds
+make smell-openpom  # OpenPOM's published ensemble asked about every molecule, on a runner
+make smell-page     # (Stage 598) every candidate look on one page, its own GLSL in WebGL 2: build/smell/looks.html
+make smell-e0       # E0, the go or no-go: does a picture's encoder carry a smell's words? (RECORD=1: bench/smell/e0.json)
+make smell-axes     # each look's parameters as the encoder and the eye's stand-in see them (LOOKS=V2,V3; ENCODER=clip_laion)
+make smell-cost     # each look's milliseconds a frame over a whole screen, on this machine's GPU (held)
+```
+
+`python -I tools/smell/run.py panel | mixtures | psycho | rows | sums` (with the pipeline's interpreter): the lab
+panel, Snitz's rated mixtures, intensity's fitted growth, the rows' counts, the hashes two machines compare.
+
+- **Nothing fetched is committed.** `sources.json` names each file's address, its terms and its hash as first read;
+  the files live under the cache (`smell/cache.py`). A source whose `ships` is false is research only: nothing
+  derived from it enters `data/` (R-LIC-1).
+- **`run.py`** is the one entry, run with `-I`; **`smell/`** the package; **`tests/`** its tests (pytest).
+- **`smell/mixture.py`**: a mixture's smell point from the airborne amounts (SMELL.md §3), with its invariants.
+- **`smell/features.py`**: what the student reads of a molecule, countable by the game's tables layer.
+- **`smell/inputs.py`**: every molecule's inputs and targets; **`smell/models.py`**: the models; **`smell/e1.py`**:
+  how well each predicts a smell from a structure, by split.
+- **`panel.json`**: the lab panel, never trained on.
+- **`viz/`**: the candidate looks, a GLSL file each, with `common.glsl` (colour, noise), `marks.glsl` (the
+  pleasantness marks, the gauge), `frame.glsl` (a look alone, the cursor's glyph, a field) and `looks.json` (each
+  look's parameters and the canonical channel each is). **A look keeps the contract** (SMELL.md §3): one function
+  `smell_look(p, phase, presence, params)`, WebGL 2's GLSL, no texture, bounded loops, the phase integrated, a
+  frequency blended between octaves, the colour OKLab over the screen's own gamut. `tests/test_looks.py` holds each.
+- **`smell/render.py`** draws them offline (moderngl), **`smell/page.py`** on a page, from the same source.
+- **`smell/encoders.py`**, **`e0.py`** with **`known_answers.json`**, **`axes.py`**: what a picture's encoder sees
+  of a look, asked before any mapping is trained against it. The encoders are read from the cache, offline.
+- Stage by stage: `docs/TDD_593_SMELL_FROM_STRUCTURE.md` onward.

@@ -698,6 +698,58 @@ TEST_CASE("liquids: what is dissolved is dissolved in the liquids that dissolve 
 	CHECK(molality(table(), stranded, builtin::sodium_ion) == 0.0);
 }
 
+namespace {
+
+// (Stage 572) a species' Gibbs energy at T, J/mol, as the solve reads it (hf, s0 and a constant cp from 25 C)
+double gibbs_at(SpeciesId s, double kelvin) {
+	const SpeciesDef &d = table().species(s);
+	return d.hf + d.cp * (kelvin - T0) - kelvin * (d.s0 + d.cp * std::log(kelvin / T0));
+}
+
+// the root of a rising f between lo and hi, by halves
+template <class F>
+double root(F f, double lo, double hi) {
+	for (int i = 0; i < 200; ++i) {
+		const double mid = 0.5 * (lo + hi);
+		(f(mid) < 0.0 ? lo : hi) = mid;
+	}
+	return 0.5 * (lo + hi);
+}
+
+// iodine's activity as the liquid among cyclohexane at its mole fraction x, and as the aqueous species in water at m mol/kg
+double iodine_in_oil(double x) {
+	return activity(table(), cell_of({ { builtin::cyclohexane, 10.0 * (1.0 - x) }, { builtin::iodine_l, 10.0 * x } }), builtin::iodine_l);
+}
+double iodine_in_water(double m) {
+	return activity(table(), cell_of({ { builtin::water, 55.508 }, { builtin::iodine_aq, m } }), builtin::iodine_aq);
+}
+
+} // namespace
+
+TEST_CASE("measured: iodine melts into cyclohexane to x 0.00918 at 25 C (the CRC Handbook's 2.72 g in 100 g) and into water to 1.38e-3 mol/kg (1.34e-3 measured); the two share it some sixty to one, a fifth from McDowell's 66 (Stage 572)") {
+	const double rt = GAS_CONSTANT * T0;
+	// the solid's activity as the liquid: its ideal solubility, by JANAF's fusion
+	const double ideal = std::exp(-(gibbs_at(builtin::iodine_l, T0) - gibbs_at(builtin::iodine, T0)) / rt);
+	CHECK(ideal == doctest::Approx(0.2678).scale(0.0).epsilon(1e-3));
+	const double x = root([&](double v) { return iodine_in_oil(v) - ideal; }, 1e-6, 0.1);
+	MESSAGE("in cyclohexane: x " << x << ", gamma " << ideal / x);
+	CHECK(x == doctest::Approx(0.00918).scale(0.0).epsilon(0.01));
+	const double in_water = std::exp(-(gibbs_at(builtin::iodine_aq, T0) - gibbs_at(builtin::iodine, T0)) / rt);
+	const double m = root([&](double v) { return iodine_in_water(v) - in_water; }, 1e-6, 0.1);
+	MESSAGE("in water: " << m << " mol/kg");
+	CHECK(m == doctest::Approx(1.34e-3).scale(0.0).epsilon(0.05));
+	// at 1 mmol/kg in water, the oil's iodine at one potential with it: I2(aq) -> I2(l)
+	const double k = std::exp(-(gibbs_at(builtin::iodine_l, T0) - gibbs_at(builtin::iodine_aq, T0)) / rt);
+	const double held = root([&](double v) { return iodine_in_oil(v) - k * iodine_in_water(1e-3); }, 1e-8, 0.1);
+	const double oil_l = (1.0 - held) * table().species(builtin::cyclohexane).molar_volume + held * table().species(builtin::iodine_l).molar_volume; // m^3 a mol
+	const double share = held / (oil_l * 1e3) / (1e-3 * 0.99705); // mol/L over mol/L
+	MESSAGE("shared " << share << " to 1");
+	CHECK(share == doctest::Approx(66.0).scale(0.0).epsilon(0.2));
+	// the liquid's own form in water a hundred-millionth of the aqueous one (gamma 1.075e12 there)
+	const double own = activity(table(), cell_of({ { builtin::water, 55.508 }, { builtin::iodine_l, 1e-6 } }), builtin::iodine_l) / (1e-6 / 55.508);
+	CHECK(own == doctest::Approx(1.075e12).scale(0.0).epsilon(0.02));
+}
+
 TEST_CASE("liquids: two liquids' flash kept for the mixtures last asked gives each mixture's own activities, to the bit, asked in any order (Stage 571)") {
 	// water and cyclohexane at twelve shares, more than are kept: each share's activities worked out first on a thread of
 	// its own (nothing kept there yet), then on this one, the shares in turn and again backwards

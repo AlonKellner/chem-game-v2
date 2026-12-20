@@ -152,6 +152,11 @@
 			"reading_s": 213.5,
 			"minutes": 6
 		},
+		"extraction": {
+			"screen_s": 565.3,
+			"reading_s": 659.0,
+			"minutes": 20
+		},
 		"fizz": {
 			"screen_s": 115.4,
 			"reading_s": 95.0,

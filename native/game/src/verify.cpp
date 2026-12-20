@@ -620,11 +620,18 @@ bool Pupil::keys(const TutorialGesture &g, std::string &why) {
 			return !v ? value : begins(g.what, "valve:") ? v->valve : begins(g.what, "collar:") ? v->air : begins(g.what, "nm:") ? v->nm : begins(g.what, "scan:") ? v->scan.mm : v->cap;
 		};
 		double was = now();
+		// (Stage 572) a setting said rounded (whole millilitres by a vessel's marks) can say the same after a press that moved it:
+		// the slider's end is three presses in a row that say nothing new
+		int same = 0;
 		for (int n = 0; n < 400 && std::fabs(was - value) > 1e-12 && !done(); ++n) {
 			press(was < value ? Ui::KeyRight : Ui::KeyLeft);
 			const double is = now();
 			if (std::getenv("CHEM_KEYS_TRACE") != nullptr) {
 				std::fprintf(stderr, "keys: slider %s: %g -> %g (focus %s)\n", g.what.c_str(), was, is, ui->focused().c_str());
+			}
+			same = is == was ? same + 1 : 0;
+			if (same > 0 && same < 3) {
+				continue;
 			}
 			if (is == was || (is - value) * (was - value) <= 0.0) {
 				if (std::fabs(is - value) > std::fabs(was - value) && !done()) {

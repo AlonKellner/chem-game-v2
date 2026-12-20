@@ -1,0 +1,229 @@
+#!/usr/bin/env python3
+"""The smell pipeline's one entry (docs/roadmap/SMELL.md, T-SMELL): `python -I tools/smell/run.py <command>`.
+
+Run by the Makefile's smell-* targets with the pipeline's own interpreter (make smell-env). `-I` keeps the
+interpreter to its own packages, so this file names the package's directory itself.
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="smell", description=__doc__.splitlines()[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    p = sub.add_parser("fetch", help="download every source the ledger names, each held to its hash")
+    p.add_argument("--pin", action="store_true", help="give a file the ledger has no hash for the one read now")
+    p.add_argument("sources", nargs="*", help="these sources alone")
+
+    sub.add_parser("where", help="print the cache's directory")
+    sub.add_parser("rows", help="make each set's table and say how many molecules each holds")
+
+    p = sub.add_parser("e1", help="E1: each model's hold-out by split (is a smell predicted from a structure?)")
+    p.add_argument("--models", default="null,student,student_trees,student_taught,student_small,formula,formula_trees,forest")
+    p.add_argument("--splits", default="grouped,random,small")
+    p.add_argument("--jobs", type=int, default=4)
+    p.add_argument("--record", help="write the results to this file (bench/smell/e1.json)")
+
+    p = sub.add_parser("panel", help="the lab panel, each predicted by a model fitted on every other row")
+    p.add_argument("--model", default="student")
+    p.add_argument("--jobs", type=int, default=4)
+    p.add_argument("--record", help="write the report to this file (bench/smell/panel.json)")
+
+    sub.add_parser("molecules", help="print every molecule of the rows and of the panel, a line each")
+    sub.add_parser("sums", help="a hash of the molecules' order and of each split's folds: the same on two machines?")
+    p = sub.add_parser("take", help="a remote run's kept predictions into the cache, if its sums are this machine's")
+    p.add_argument("dir", help="the run's fetched directory (it holds sums.txt and made/e1)")
+    p = sub.add_parser("mixtures", help="Snitz 2013: do mixtures rated alike lie near in each smell space?")
+    p.add_argument("--model", default="student_trees")
+    p.add_argument("--record", help="write the report to this file (bench/smell/mixtures.json)")
+    p = sub.add_parser("s1", help="OpenPOM's embedding as a smell space: what it places, what the student reads of it")
+    p.add_argument("--take", help="first keep this openpom.npz (a run of make smell-openpom) in the cache")
+    p.add_argument("--jobs", type=int, default=4)
+    p.add_argument("--record", help="write the report to this file (bench/smell/s1.json)")
+    p = sub.add_parser("page", help="the candidate looks on one HTML page, their own GLSL in WebGL 2")
+    p.add_argument("--out", default="build/smell/looks.html")
+    p = sub.add_parser("e0", help="E0: does a picture's encoder carry any signal for a smell's words?")
+    p.add_argument("--encoders", default="siglip2,clip_laion")
+    p.add_argument("--jobs", type=int, default=4)
+    p.add_argument("--record", help="write the reports to this file (bench/smell/e0.json)")
+    p = sub.add_parser("axes", help="each look's parameters measured: seen by the encoder, alike, even to the eye")
+    p.add_argument("--encoder", default="siglip2")
+    p.add_argument("--looks", help="these looks alone (V2,V3)")
+    p.add_argument("--jobs", type=int, default=4)
+    p.add_argument("--record", help="write the report to this file (bench/smell/axes.json)")
+    p = sub.add_parser("cost", help="each look's milliseconds a frame over a whole screen, on this machine's GPU")
+    p.add_argument("--record", help="write the report to this file (bench/smell/cost.json)")
+    sub.add_parser("psycho", help="intensity's growth with concentration, fitted from Keller's two dilutions")
+
+    args = ap.parse_args(argv)
+    if args.cmd == "fetch":
+        from smell import cache
+
+        for path in cache.fetch_all(pin=args.pin, only=args.sources or None):
+            print(path)
+        if not args.sources or "pubchem_structures" in args.sources:
+            from smell import pubchem_fetch
+
+            print(pubchem_fetch.structures(pin=args.pin))
+        return 0
+    if args.cmd == "where":
+        from smell import cache
+
+        print(cache.root())
+        return 0
+    if args.cmd == "rows":
+        from smell import datasets
+
+        print(datasets.summary())
+        return 0
+    if args.cmd == "e1":
+        import torch
+
+        from smell import e1
+
+        torch.set_num_threads(max(1, args.jobs))
+        results = e1.run(args.models.split(","), args.splits.split(","), jobs=args.jobs)
+        print(e1.table_of(results))
+        if args.record:
+            e1.record(results, args.record)
+        return 0
+    if args.cmd == "molecules":
+        from smell import inputs, panel
+
+        rows = list(inputs.molecules())
+        print("\n".join(rows + sorted({s for _, _, s in panel.members()} - set(rows))))
+        return 0
+    if args.cmd == "sums":
+        from smell import e1
+
+        print("\n".join(e1.sums()))
+        return 0
+    if args.cmd == "take":
+        import shutil
+
+        from smell import cache, e1
+
+        src = Path(args.dir)
+        theirs = (src / "sums.txt").read_text(encoding="utf-8").split()
+        if theirs != " ".join(e1.sums()).split():
+            print("smell take: the run's rows or folds are not this machine's; nothing taken", file=sys.stderr)
+            return 1
+        taken = 0
+        for f in sorted((src / "made" / "e1").glob("*.npz")):
+            to = cache.made("e1", f.name)
+            if not to.exists():
+                shutil.copyfile(f, to)
+                taken += 1
+        print(f"smell take: {taken} folds' predictions taken")
+        return 0
+    if args.cmd == "mixtures":
+        import json
+
+        from smell import mixtures
+
+        report = mixtures.run(args.model)
+        print(mixtures.table_of(report))
+        if args.record:
+            with open(args.record, "w", encoding="utf-8") as f:
+                json.dump(report, f, indent="\t")
+                f.write("\n")
+        return 0
+    if args.cmd == "s1":
+        import json
+
+        import torch
+
+        from smell import s1
+
+        torch.set_num_threads(max(1, args.jobs))
+        if args.take:
+            s1.take(args.take)
+        report = s1.run(args.jobs)
+        print(s1.table_of(report))
+        if args.record:
+            with open(args.record, "w", encoding="utf-8") as f:
+                json.dump(report, f, indent="\t")
+                f.write("\n")
+        return 0
+    if args.cmd == "page":
+        from smell import page
+
+        print(page.write(args.out))
+        return 0
+    if args.cmd == "e0":
+        import json
+
+        import torch
+
+        from smell import e0
+
+        torch.set_num_threads(max(1, args.jobs))
+        reports = {}
+        for name in args.encoders.split(","):
+            reports[name] = e0.run(name)
+            print(e0.table_of(reports[name]), flush=True)
+        if args.record:
+            with open(args.record, "w", encoding="utf-8") as f:
+                json.dump({"format": "smell-e0/1", "encoders": reports}, f, indent="\t")
+                f.write("\n")
+        return 0
+    if args.cmd == "axes":
+        import json
+
+        import torch
+
+        from smell import axes
+
+        torch.set_num_threads(max(1, args.jobs))
+        report = axes.run(args.encoder, args.looks.split(",") if args.looks else None)
+        if args.record:
+            with open(args.record, "w", encoding="utf-8") as f:
+                json.dump(report, f, indent="\t")
+                f.write("\n")
+        return 0
+    if args.cmd == "cost":
+        import json
+
+        from smell import looks, render
+
+        report = {"format": "smell-cost/1", "looks": {}}
+        for entry in looks.looks():
+            report["looks"][entry["id"]] = render.cost(entry["id"])
+            print(f"{entry['id']} {entry['name']:<14} {report['looks'][entry['id']]['median_ms']:.2f} ms a frame at 1920x1080")
+        if args.record:
+            with open(args.record, "w", encoding="utf-8") as f:
+                json.dump(report, f, indent="\t")
+                f.write("\n")
+        return 0
+    if args.cmd == "psycho":
+        from smell import psycho_fit
+
+        print(psycho_fit.growth())
+        return 0
+    if args.cmd == "panel":
+        import json
+
+        import torch
+
+        from smell import panel
+
+        torch.set_num_threads(max(1, args.jobs))
+        report = panel.run(args.model, jobs=args.jobs)
+        print(panel.table_of(report))
+        if args.record:
+            with open(args.record, "w", encoding="utf-8") as f:
+                json.dump(report, f, indent="\t")
+                f.write("\n")
+        return 0
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

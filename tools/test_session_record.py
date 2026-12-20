@@ -3,7 +3,9 @@
 digests differ from its record by its readings. On the pressure session and copies of its record: the record itself,
 0 (digest for digest); a digest changed and every reading as recorded, 3 (within); a reading moved under its
 resolution, 3, and named; a reading moved beyond it and a danger 2.5 s early, 1, both named; a record with no
-readings beside it, 1.
+readings beside it, 1. (Stage 604) The record is the one the tool makes as the test begins (`bench --record`, 0.4 s),
+not bench/sessions/pressure: a branch whose session moved from its record fails pressure_session, not this test of
+the tool.
 
   test_session_record.py CHEM_TOOL
 """
@@ -16,7 +18,6 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SESSION = os.path.join(ROOT, "data", "sessions", "pressure.json")
-RECORD = os.path.join(ROOT, "bench", "sessions", "pressure")
 
 
 def main(argv):
@@ -24,10 +25,14 @@ def main(argv):
         print(__doc__)
         return 2
     tool = argv[1]
-    digests = open(RECORD + ".jsonl").read().splitlines()
-    readings = [json.loads(line) for line in open(RECORD + ".readings.jsonl")]
-    assert len(digests) == len(readings), "the record's two files are of one session"
     with tempfile.TemporaryDirectory() as d:
+        record = os.path.join(d, "made")
+        r = subprocess.run([tool, "bench", SESSION, "--record", record + ".jsonl"], capture_output=True, text=True)
+        assert r.returncode == 0, (r.returncode, r.stdout[-600:], r.stderr[-600:])
+        digests = open(record + ".jsonl").read().splitlines()
+        readings = [json.loads(line) for line in open(record + ".readings.jsonl")]
+        assert len(digests) == len(readings), "the record's two files are of one session"
+
         def check(name, lines, read):
             with open(os.path.join(d, name + ".jsonl"), "w") as f:
                 f.write("\n".join(lines) + "\n")

@@ -6,6 +6,8 @@
 #include "lab/flame_solve.hpp"
 
 #include <algorithm>
+#include <string>
+#include <vector>
 
 namespace lab::flame_field {
 
@@ -16,15 +18,49 @@ inline double side_gas(double air, double toward, double least) {
 
 // a Bunsen's stream, its gas and its air's openings (0 to 1) apart: its mixture is its air's alone (a jet draws in air
 // in proportion to its gas, so its collar sets their ratio), its flow its gas's
-inline Stream bunsen(const Data &d, double gas, double air) {
-	Stream s = bunsen(d, air);
+inline Stream sided(Stream s, double least, double gas, double air) {
 	if (gas != air) { // (on the line, the line's own to the last bit)
-		const auto flow = [&d](double open) { return d.least + (1.0 - d.least) * std::clamp(open, 0.0, 1.0); };
+		const auto flow = [least](double open) { return least + (1.0 - least) * std::clamp(open, 0.0, 1.0); };
 		const double more = flow(gas) / flow(air);
 		s.cold_speed_m_s *= more;
 		s.speed_m_s *= more;
 	}
 	return s;
+}
+
+inline Stream bunsen(const Data &d, double gas, double air) {
+	return sided(bunsen(d, air), d.least, gas, air);
+}
+
+// (Stage 587) a spirit burner of another fuel (data/flame.json "field" objects with a "spirit_fuel"): its fuel's row and
+// its wick's rate, Spalding's by its own film. Apart from the solver: a fuel added solves none of the others' rungs again
+struct SpiritMake {
+	std::string name, fuel_name;
+	Fuel fuel;
+	double wick_kg_s = 0.0;
+};
+// what data_of leaves: `read` gets what was read, after its own (a make's key: the reads before the makes, and those of
+// its own field, its fuel's row and its film)
+std::vector<SpiritMake> spirit_makes(const std::string &flame_json, Read *read = nullptr);
+// a spirit make's data: the spirit burner's, its fuel and its wick its own
+inline Data spirit_data(const Data &d, const SpiritMake &m) {
+	Data o = d;
+	o.ethanol = m.fuel;
+	o.wick_kg_s = m.wick_kg_s;
+	return o;
+}
+inline const SpiritMake *spirit_make(const std::vector<SpiritMake> &all, const std::string &name) {
+	for (const SpiritMake &m : all) {
+		if (m.name == name) {
+			return &m;
+		}
+	}
+	return nullptr;
+}
+
+// (Stage 565) another make's gas burner, its gas and air apart as a Bunsen's
+inline Stream gas_burner(const Data &d, const Data::Burner &b, double gas, double air) {
+	return sided(gas_burner(d, b, air), b.least, gas, air);
 }
 
 } // namespace lab::flame_field
