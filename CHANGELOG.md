@@ -1,5 +1,35 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-20, Stage 637; the lab's smell rows, and the one procedure that adds a compound's)
+
+- `docs/TDD_637_SMELL_ROWS.md` (T-SMELL-5, its first part; R-SMELL-1 partly). Research tools only (`tools/smell/`,
+  outside every gate): the game is as it was.
+  - **The game will ship a table of smells, not a model** (the user's second plan for the track, 2026-12-20: cheap
+    on a consumer computer and the web build; telling smells apart first; mixtures as one blended look; the bands
+    the look). `docs/roadmap/SMELL.md` §8, §9 and §11, the roadmap's T-SMELL rows and the R-SMELL requirements are
+    rewritten to it.
+  - **The lab's smell rows** (`tools/smell/lab_smells.json`): 53 compounds settled by hand from their sources, each
+    statement with its reference: the user's list (hydrogen sulfide, the thiols, the amines, butyric acid, ammonia;
+    acetic acid, chlorine, bromine, acetone, ether, formaldehyde; the esters, benzaldehyde, hydrogen cyanide, and
+    **both mirror images of carvone and of limonene as rows of their own**), every species of the game that can be
+    in the air, a lab's classics. 43 described (words, an odour threshold in air, pleasantness, whether it
+    irritates), 9 odourless (**the room's own air among them, by decision: a room with nothing in it has no
+    smell**), 1 by its relatives.
+  - **One procedure adds a compound's smell** (the user: "the process of adding it should be streamlined to be very
+    obvious"; `tools/smell/README.md`, "A compound's smell"): `make smell-check` names every gas or vapour of the
+    game without a settled row and the command to run; `make smell-row ID=` prints what every source in the cache
+    says of it, each statement with its reference, where else to look when they are silent, and drafts its row; the
+    author settles it as described, odourless or by its relatives; `make smell-table` refuses, every reason said,
+    while a row is not settled.
+  - Found: Keller's measured pleasantness is of the smell only where the raters plainly smelled it (taken from 40
+    of 100; before, a faint limonene read as unpleasant), and of one mirror image (its carvone is the spearmint
+    one); a threshold calibrated from PubChem's old statements onto Abraham's scale agrees with Nagata 2003 within a
+    factor of 1.7 on five compounds neither fit saw, and is three orders off on a sixth (butane), which a person
+    caught; the threshold parser read "2,500" as 2.5 and the concentration that irritates as an odour threshold
+    (55 compounds move; the kept reading of earlier stages stays, the rows use the corrected one).
+  - Beside the 53, by the procedure alone, of the other 2,184 compounds PubChem describes: 677 odourless, 824
+    described, 618 with no word of experience (`bench/smell/rows.json`).
+
 ## Unreleased (2026-12-20, Stage 619; what an encoder draws for a smell, and the bands: a look of nine knobs)
 
 - `docs/TDD_619_SMELL_DRAWN_BY_GRADIENT.md` (T-SMELL-3 again; R-SMELL-3: the look chosen). Research tools only

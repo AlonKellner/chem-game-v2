@@ -56,7 +56,7 @@ The game ships a table of smells, looked up, not a model (the user, 2026-12-20).
 3. **Settle the row** in `lab_smells.json`, as one of three:
    - `"decision": "described"`: `words` (how it smells: things, families and qualities; at least one must be a
      family or a quality of `experience.json`), `said` (the statements it rests on, each with `source`, `text` and
-     its `reference` or `address`), `threshold` (`ppm` in air, `kind` measured or calibrated, `source`),
+     its `reference` or `address`), `threshold` (`ppm` in air, `kind` measured, calibrated or estimated, `source`),
      `pleasantness` (`value` in −1 to 1 and its `basis`), `irritant`, and a `note` for the panel where there is
      something a player should know (the nose tires of hydrogen sulfide; some people cannot smell hydrogen cyanide).
      Keep the draft's threshold and pleasantness unless a source says otherwise, and then say which.
@@ -72,10 +72,12 @@ How the draft's numbers are made (`smell/lab.py`):
 | Number | From | Kind |
 |---|---|---|
 | Threshold | Abraham et al. 2012 where it has the compound | measured |
-| | else the mean (in the logarithm) of the amounts in air PubChem's statements give, moved down by the median difference between the two sources where both have a compound (0.83 in the logarithm, 155 compounds) | calibrated |
+| | else the mean (in the logarithm) of the amounts in air PubChem's statements give, moved down by the median difference between the two sources where both have a compound (0.80 in the logarithm, 155 compounds) | calibrated |
+| | else Stage 593's student, reading the structure, by the fit that never saw the molecule (off by about a factor of ten: read a source if one exists) | estimated |
 | Pleasantness | Keller & Vosshall 2016 where the raters plainly smelled it (40 of 100 or more), stretched by 1.4 | measured |
 | | else the description's own word (pleasant: 0.7, foul: −0.7) and an estimate from the words' vector (a ridge on Keller's ratings: r 0.63 held out), in equal parts; the estimate alone where no word says | estimated |
 | Irritant | a word of irritation in a statement (pungent, suffocating, acrid, choking, ...) | read |
+| Irritation threshold | the "irritating concentration" of PubChem's threshold statements (Ruth 1986's rows), read apart from the odour threshold | measured |
 
 `python -I tools/smell/run.py panel | mixtures | psycho | rows | sums` (with the pipeline's interpreter): the lab
 panel, Snitz's rated mixtures, intensity's fitted growth, the rows' counts, the hashes two machines compare.
