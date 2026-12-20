@@ -13,7 +13,7 @@ kept.
 | 613.1 | The choice: a latch from the keyboard (inbox question 14, option A) | done |
 | 613.2 | The screen: a press on the button held lets it go; the keyboard's press holds it until the next | done |
 | 613.3 | The screen reader: its value says what holds its valve, and warns while its gas goes unburnt; the readout's row too | done |
-| 613.4 | Docs, the look, the sign-off | |
+| 613.4 | Docs, the look, the sign-off | records none moved; signed off by the inbox, on the user's behalf (inbox request 15) |
 
 ## 1. The choice
 
