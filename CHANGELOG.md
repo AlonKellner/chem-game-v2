@@ -1,5 +1,24 @@
 # GAME_SPEC version history
 
+## 0.601.2 (2026-12-18, Stage 572; iodine taken out of water by an oil)
+
+- `docs/TDD_572_EXTRACTION.md` (GAME_SPEC §6 Across a boundary, §10; T-SEP-13 part 3, T10, R-SEP-3, R-SEP-6).
+  - **Iodine dissolves in an oil.** Crystals of iodine dissolve in cyclohexane to its measured solubility (2.7 g in 100 g at
+    25 C), as they would melt into a liquid of their own, and turn it violet.
+  - **Iodine shares itself between water and an oil**, about sixty to one toward cyclohexane. Shaken, the two share it at
+    once; left standing, it crosses the line between them slowly, a few percent an hour.
+  - **A new experiment, year 1,** `extraction`: iodine water shaken with cyclohexane once with 10 mL and twice with 5 mL; what
+    each left titrated with thiosulfate, starch showing the end point. Two small portions take more than one large.
+  - **Starch**, the indicator of iodine's titrations: dissolved, it takes iodine into its helix, deep blue (fifty times iodine's
+    own colour), so firmly that the last trace shows; its blue fades as it warms. Measured: how firmly at 1 to 20 C, its heat,
+    its colour.
+  - **Fixed: "all of it" on the pour slider,** clicked at its very end, poured a pixel's share short of all; a recorded play's
+    click there missed the slider, and poured 50 mL by hand from a vessel holding more. The arrow keys now reach all of it too.
+  - **Changed: iodine's vapour with no crystals to grow on** no longer stays at any strength. Over its liquid's vapour pressure it
+    condenses, as every vapour does, to a mist of liquid iodine that freezes in time.
+  - **Fixed: water condensing into a dry vessel** (dew into an oil) could hold nothing dissolved until the next step: its balance
+    is now found in the same step.
+
 ## 0.601.1 (2026-12-19, Stage 579; main's verification mended: the smoothness walk's names, the sanitizers' keys)
 
 - `docs/TDD_579_SMOOTH_NAMES.md` (GAME_SPEC §12.8, §18 SM1; R-SMOOTH-1). The lab is as it was: every digest, record and session.
