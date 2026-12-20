@@ -641,59 +641,67 @@ Report generate(const Options &opt) {
 	}
 	std::ostringstream o;
 	o << "// Made by chem_flamegen (native/datagen/flamegen.cpp) from data/flame.json: do not edit.\n";
-	o << "static void built_kinds(std::vector<Kind> &kinds) {\n";
-	const auto write = [&o](const Job &j, const char *list) {
+	// (Stage 606) a rung's fields as constant arrays outside the function, each rung made in its list and copied
+	// into: a block's Rung and its braced lists were the function's stack, which no build shares between blocks under
+	// the sanitizers (40 MB of source, a frame of 19 MB: every flame overflowed main's ASan run at bb8bc1baa)
+	std::ostringstream d;
+	std::ostringstream body;
+	int arrays = 0;
+	const auto array = [&d, &arrays](const auto &values) {
+		const std::string name = "flame_field_" + std::to_string(arrays++);
+		d << "static const float " << name << "[] = {";
+		for (size_t i = 0; i < values.size(); ++i) {
+			d << (i % 8 == 0 ? "\n\t" : " ") << hexf(values[i]) << ",";
+		}
+		d << "\n};\n";
+		return name;
+	};
+	const auto write = [&b = body, &array](const Job &j, const char *list) {
 		const ff::Rung &r = j.rung;
-		o << "\t{\n\t\tRung r;\n";
-		o << "\t\tr.param = " << hex(r.param) << ";\n";
-		o << "\t\tr.half_width_m = " << hex(r.half_width_m) << ";\n";
-		o << "\t\tr.height_m = " << hex(r.height_m) << ";\n";
-		o << "\t\tr.flicker_hz = " << hex(r.flicker_hz) << ";\n";
-		o << "\t\tr.stoichiometric_m = " << hex(r.stoichiometric_m) << ";\n";
-		o << "\t\tr.steps = " << hex(r.steps) << ";\n";
-		o << "\t\tr.soot_ppm = " << hex(r.soot_ppm) << ";\n";
-		o << "\t\tr.soot_ppm_cm2 = " << hex(r.soot_ppm_cm2) << ";\n";
-		o << "\t\tr.soot_from_m = " << hex(r.soot_from_m) << ";\n";
-		o << "\t\tr.soot_k = " << hex(r.soot_k) << ";\n";
+		b << "\t{\n\t\tRung &r = kinds.back()." << list << ".emplace_back();\n";
+		b << "\t\tr.param = " << hex(r.param) << ";\n";
+		b << "\t\tr.half_width_m = " << hex(r.half_width_m) << ";\n";
+		b << "\t\tr.height_m = " << hex(r.height_m) << ";\n";
+		b << "\t\tr.flicker_hz = " << hex(r.flicker_hz) << ";\n";
+		b << "\t\tr.stoichiometric_m = " << hex(r.stoichiometric_m) << ";\n";
+		b << "\t\tr.steps = " << hex(r.steps) << ";\n";
+		b << "\t\tr.soot_ppm = " << hex(r.soot_ppm) << ";\n";
+		b << "\t\tr.soot_ppm_cm2 = " << hex(r.soot_ppm_cm2) << ";\n";
+		b << "\t\tr.soot_from_m = " << hex(r.soot_from_m) << ";\n";
+		b << "\t\tr.soot_k = " << hex(r.soot_k) << ";\n";
 		if (r.floor > 0.0) {
-			o << "\t\tr.floor = " << hex(r.floor) << ";\n";
+			b << "\t\tr.floor = " << hex(r.floor) << ";\n";
 		}
-		o << "\t\tr.mean = {";
-		for (size_t i = 0; i < r.mean.size(); ++i) {
-			o << (i % 8 == 0 ? "\n\t\t\t" : " ") << hexf(r.mean[i]) << ",";
-		}
-		o << "\n\t\t};\n";
+		const std::string mean = array(r.mean);
+		b << "\t\tstd::copy(std::begin(" << mean << "), std::end(" << mean << "), r.mean.begin());\n";
 		bool still = true;
 		for (const auto &g : r.wave) {
 			still = still && std::all_of(g.begin(), g.end(), [](float v) { return v == 0.0f; });
 		}
 		for (int w = 0; w < ff::WAVES && !still; ++w) {
 			// (Stage 314) its cycle's harmonics (none where it stands still)
-			o << "\t\tr.wave[" << w << "] = {";
-			for (size_t i = 0; i < r.wave[static_cast<size_t>(w)].size(); ++i) {
-				o << (i % 8 == 0 ? "\n\t\t\t" : " ") << hexf(r.wave[static_cast<size_t>(w)][i]) << ",";
-			}
-			o << "\n\t\t};\n";
+			const std::string wave = array(r.wave[static_cast<size_t>(w)]);
+			b << "\t\tstd::copy(std::begin(" << wave << "), std::end(" << wave << "), r.wave[" << w << "].begin());\n";
 		}
 		if (std::any_of(r.soot_under.begin(), r.soot_under.end(), [](float v) { return v > 0.0f; })) {
-			o << "\t\tr.soot_under = {"; // (Stage 538)
+			b << "\t\tr.soot_under = {"; // (Stage 538)
 			for (const float v : r.soot_under) {
-				o << " " << hexf(v) << ",";
+				b << " " << hexf(v) << ",";
 			}
-			o << " };\n";
+			b << " };\n";
 		}
 		if (!r.captured.empty()) {
-			o << "\t\tr.captured = {"; // (Stage 314: what its first harmonics hold, for the tests)
+			b << "\t\tr.captured = {"; // (Stage 314: what its first harmonics hold, for the tests)
 			for (const double c : r.captured) {
-				o << " " << hex(c) << ",";
+				b << " " << hex(c) << ",";
 			}
-			o << " };\n";
+			b << " };\n";
 		}
-		o << "\t\tkinds.back()." << list << ".push_back(r);\n\t}\n";
+		b << "\t}\n";
 	};
 	for (const Ladder &l : ladders) {
 		const std::string &name = l.name;
-		o << "\tkinds.push_back(Kind{ \"" << name << "\", {}, {}, {}, " << hex(l.toward) << ", {} });\n";
+		body << "\tkinds.push_back(Kind{ \"" << name << "\", {}, {}, {}, " << hex(l.toward) << ", {} });\n";
 		for (const Job &j : jobs) {
 			if (j.kind == name) {
 				write(j, "rungs");
@@ -707,12 +715,12 @@ Report generate(const Options &opt) {
 			if (j.share != share) {
 				// (Stage 320) its next floor's list
 				share = j.share;
-				o << "\tkinds.back().floor_shares.push_back(" << hex(share) << ");\n\tkinds.back().floors.emplace_back();\n";
+				body << "\tkinds.back().floor_shares.push_back(" << hex(share) << ");\n\tkinds.back().floors.emplace_back();\n";
 			}
 			write(j, "floors.back()");
 		}
 	}
-	o << "}\n";
+	o << d.str() << "static void built_kinds(std::vector<Kind> &kinds) {\n" << body.str() << "}\n";
 	o << "static void built_checks(std::vector<Check> &checks, std::vector<SootMeasure> &soot) {\n";
 	for (const Job &j : checks) {
 		if (j.kind == "soot") {

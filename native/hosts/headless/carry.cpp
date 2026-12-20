@@ -176,6 +176,10 @@ int carry_study(int argc, char **argv) {
 		win.frames->turns(turns); // (changed and moved pixels in turns: O42)
 		win.frames->bare(true); // (a pixel no body covers takes the wall's key, as the screen's pass leaves it)
 		win.frames->carry(carry); // (what moved straight carries its picture: Stage 578's rule)
+		{
+			const char *urgent_turns = std::getenv("LAB_URGENT_TURNS"), *urgent_fill = std::getenv("LAB_URGENT_FILL");
+			win.frames->urgent_turns(urgent_turns == nullptr || std::string(urgent_turns) != "1", urgent_fill == nullptr || std::string(urgent_fill) != "0"); // (Stage 583: a study's comparison)
+		}
 		win.tear = std::make_unique<lab::Tear>(step);
 	}
 	if (stepped == 0) {

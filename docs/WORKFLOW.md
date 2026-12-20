@@ -205,8 +205,8 @@ the user cares about (`~/Library/Caches/chem-game-v2/inbox/`: `verdicts.jsonl`, 
 (Stage 609, the user, 2026-12-20, `docs/TDD_609_QUESTIONS_TO_THE_INBOX.md`.) Every other question for the user is asked
 of the inbox first as well: `make ask KIND=question SUMMARY='...' QUESTION='the options, your recommendation'
 [LOOK='cd <worktree> && make ...']`, then `make ask-wait ID=n` in the background. Exit 0: the inbox answered it on the
-user's behalf (its answer printed). Exit 4: the question is the user's; the session asks the user only then, with the
-inbox's opinion in its question. A question is a request of its own: it neither replaces the branch's sign-off request
+user's behalf (its answer printed). (Stage 617) One the inbox brings to the user is waited for in the same way: the
+user reads the inbox session alone and answers through it. A question is a request of its own: it neither replaces the branch's sign-off request
 nor is replaced by it.
 
 ## Landing
