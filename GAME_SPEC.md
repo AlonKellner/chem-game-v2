@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.601.5 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.601.7 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1997,6 +1997,11 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
     `1 − exp(−Nu π k L / C)` of its heat (Nu 3.66, a tube of one temperature, the room's; L 100 mm); what stands over
     the mouth meets what is left. None of its light gets out. The barrel's share goes to the room's air.
   - **Out**, its reaction is held off in its zone: its gas goes unburned to the room's air (BF1).
+- **Its fuel** (Stage 565): the main's gas, whatever it is: methane on the mains, butane from a cartridge's can (§13, The
+  cartridge burner). The kernel burns any gas the gas law has a reaction for (propane, butane, methanol's and
+  propan-2-ol's vapours too: Westbrook and Dryer's one-step rates); the lab takes its heat of burning from the table's
+  rows, `CxHyOz + (x + y/4 − z/2) O2 → x CO2 + y/2 H2O`, and its flame's speed, temperature and limits from its fuel's
+  row in `data/flame.json`.
 - A reaction runs in a cell only where every species it names has thermodynamic data.
 
 **Demo subset:** malachite decomposition `Cu2CO3(OH)2(s) → 2 CuO(s) + CO2(g) + H2O(g)`, first
@@ -6777,9 +6782,20 @@ input to them, and a session script is a list of them.
     (`gas_stands`) and digested where it is not at its mouth. The knob H12 off, it has no limits.
   - It is turned by hand: no controller or signal is rigged to it. The knob H11 off, the burner is a body of one
     temperature: its collar changes the flame drawn and no heat.
+- **The cartridge burner** (Stage 565, `docs/TDD_565_FUELS.md`; R-BURN-4; a bench item of kind `burner` with `make`
+  `cartridge`, `fuel_g` of butane, 190 g unless stated): a Bunsen's valve and sleeve (its collar) on a can of liquid
+  butane, not on the mains. Its can is a rigid cell of the liquid and its vapour over it, at the liquid's vapour pressure;
+  its gas flows as a jet's, as the square root of the can's pressure over the room's, 60 g an hour wide open at 20 C (a
+  laboratory cartridge burner's, the maker's). What boils the liquid is the can's own heat, and the room's air gives it
+  back through 0.3 W/K: so wide open its can cools by some degrees in its first half hour and its flame weakens. In a
+  room at 0 C butane barely stands over one atmosphere and its flame is small; at 30 C it burns more than its rating. As
+  its liquid runs out, its vapour falls to the room's pressure and its flame goes out. Its flame is a Bunsen's of
+  butane, solved for it at build (§12.5): its stream from an 11 mm bore; it strikes back as butane's flame speed squared
+  over methane's (1.24 times the Bunsen's line) and blows off on the Bunsen's. Its view: `make`, `can_c`, `can_kpa`,
+  `fuel_left_g`; saved (`gas_make`).
 - **A spirit burner** (Stage 124; a bench item of kind `spirit_burner`: `fuel_g` of ethanol, 30 g unless stated;
   `glass_g`; `radiant_fraction` to set its own): a burner (it goes under a vessel, on a gauze, as any does) of three
-  cells, its flame's zone, its wick's top and its bottle (§7, Burning in a flame). It has no valve: a match lights it
+  cells, its flame's zone, its wick's top and its bottle (§7, Burning in a flame). It has no valve (its wick, Stage 587, below): a match lights it
   (`light`), its cap puts it out (`snuff`). Its view: `lit`, `capped`, `striking`, its contents its bottle's and its
   wick's, its `celsius` its zone's. On the screen a glass lamp, its fuel's level seen in it, its wick and its flame (a
   cone of its zone's temperature, blue with a little yellow at its tip); in its readout "light" and "cap". What stands
@@ -6789,6 +6805,13 @@ input to them, and a session script is a list of them.
     it (along every edge to a cell of it: its floor's, a massless wall's, and an exhaust's), what its plume took to the
     air and its light to the room. Its quantities `released_kj`, `vessel_kj`, `plume_kj`, `light_kj` (a report's and
     a record's, "lamp.vessel_kj"); saved (`spirit_heat`), not digested: what the steps did.
+  - (Stage 587, `docs/TDD_587_SPIRIT_FUELS.md`; R-BURN-4) **Its wick and its fuel.** Its wick stands `wick_mm` out of
+    its collar, 4.5 mm as it is made, turned from 1 to 9 mm on the burner's slider (`valve`: its place between the
+    two; on the screen "wick", in mm). Its wick's top and sides burn as one surface, its rate Spalding's as a sphere of
+    that surface's (as it is made the wick's radius's, Stage 124's rate to the bit): turned up it burns faster and its
+    flame stands taller. Its `fuel` ethanol, methanol or isopropanol (propan-2-ol), its bottle's liquid; each its own
+    transfer number and film (its rate), its autoignition, its radiant share, its heat of burning (the table's) and its
+    flame (§12.5, solved for each). Its view: `fuel`, `wick_mm`; saved (`spirit_fuel`, `wick_mm`).
 - **Sealing, and what gives way** (Stage 28; asked for by the user, 2026-11-22). A vessel sealed has
   its own pressure (§6), in its report and its readout.
   - **A rubber stopper** (`attach {item: stopper, to}`, a bench item of kind `stopper`) seals a neck

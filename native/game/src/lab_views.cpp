@@ -948,6 +948,21 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		v.light_kj = item.gas.light_j * 1e-3;
 		v.released_w = m.released_w(item.cell);
 		v.plume_w = m.edge_w(item.gas.plume, item.cell);
+		if (!item.gas.make.empty()) { // (Stage 565) a cartridge's can
+			v.make = item.gas.make;
+			const CellState &can = m.world().snapshot_cell(item.gas.main);
+			const CellMeta &meta = m.world().meta(item.gas.main);
+			const Thermal t = thermal_state(m.table(), can, &meta);
+			v.can_c = m.kelvin(item.gas.main) - 273.15;
+			v.can_kpa = (t.defined ? t.pressure : m.world().room_pressure()) / 1000.0;
+			const SpeciesId liquid = m.table().liquid_of(m.fuel_of(item));
+			const flame::Bunsen &make = m.make_of(item);
+			const double rated = flame::gas_at(make, item.valve, item.air_open(), item.gas.ml_min).mol_s, now = m.gas_of(item, item.valve).mol_s;
+			const double share = rated > 0.0 ? now / rated * (make.least + (1.0 - make.least) * std::min(item.valve, 1.0)) : 0.0; // (of its gas wide open)
+			v.flame_valve = std::clamp((share - make.least) / (1.0 - make.least), 0.0, 1.0);
+			v.starved = item.valve > 0.0 && share < 0.5 * make.least;
+			v.fuel_left_g = liquid.index >= 0 ? m.world().amount(item.gas.main, liquid).mol() * static_cast<double>(m.table().molar_mass_ug(liquid)) * 1e-6 : 0.0;
+		}
 	} else if (item.spirit.on) {
 		// (Stage 124) a spirit burner: its flame's zone's temperature; what its bottle and its wick's top hold, and its
 		// glass (a balance weighs it as it weighs a vessel)
@@ -957,14 +972,22 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		v.lit = m.spirit_lit(item);
 		v.capped = item.spirit.capped;
 		v.striking = item.spirit.struck > 0;
+		{ // (Stage 587) its fuel and its wick
+			const flame::Spirit &s = m.spirit_make(item);
+			v.fuel = std::string(table.species(m.spirit_fuel(item)).id);
+			v.make = item.spirit.fuel_name;
+			v.spirit_kind = v.make.empty() ? std::string("spirit") : "spirit_" + v.make;
+			v.wick_mm = item.spirit.wick_mm < 0.0 ? s.wick_mm : item.spirit.wick_mm;
+			v.valve = (v.wick_mm - s.wick_least_mm) / (s.wick_most_mm - s.wick_least_mm);
+		}
 		v.released_kj = item.spirit.released_j * 1e-3; // (Stage 302)
 		v.vessel_kj = item.spirit.vessel_j * 1e-3;
 		v.plume_kj = item.spirit.plume_j * 1e-3;
 		v.light_kj = item.spirit.light_j * 1e-3;
 		if (v.lit) {
 			// (Stage 313) what it burns, a share of what its wick gives: its flame's size
-			const double kg_mol = static_cast<double>(table.molar_mass_ug(builtin::ethanol)) * 1e-9;
-			v.burning = m.released_w(item.cell) / (flame::wick_kg_s(flame::spirit()) / kg_mol * m.spirit_heat_j_mol());
+			const double kg_mol = static_cast<double>(table.molar_mass_ug(m.spirit_fuel(item))) * 1e-9;
+			v.burning = m.released_w(item.cell) / (flame::wick_kg_s(m.spirit_make(item)) / kg_mol * m.spirit_heat_j_mol(item));
 			v.released_w = m.released_w(item.cell); // (Stage 319)
 			v.plume_w = m.edge_w(item.spirit.plume, item.cell);
 		}
@@ -1223,11 +1246,26 @@ auto Lab::Impl::cloud_into(const Item &x, ItemView &v) const -> void {
 			if (!spirit_lit(burner)) {
 				continue;
 			}
-			// ethanol burnt with the air it takes: C2H5OH + 3 O2 (+ 11.28 N2) -> 2 CO2 + 3 H2O (+ 11.28 N2)
-			const double mol_s = spirit_heat_j_mol() > 0.0 ? released_w(burner.cell) / spirit_heat_j_mol() : 0.0;
+			// ethanol burnt with the air it takes: C2H5OH + 3 O2 (+ 11.28 N2) -> 2 CO2 + 3 H2O (+ 11.28 N2); (Stage 587) another
+			// fuel CxHyOz the same way, x CO2, y/2 H2O and its oxygen's nitrogen
+			const double j_mol = spirit_heat_j_mol(burner);
+			const double mol_s = j_mol > 0.0 ? released_w(burner.cell) / j_mol : 0.0;
 			src.heater_w += std::max(edge_w(burner.spirit.plume, burner.cell), 0.0);
-			src.heater_mol_s += 16.28 * mol_s;
-			src.heater_water_mol_s += 3.0 * mol_s;
+			if (burner.spirit.fuel_name.empty()) {
+				src.heater_mol_s += 16.28 * mol_s;
+				src.heater_water_mol_s += 3.0 * mol_s;
+			} else {
+				double carbon = 0.0, hydrogen = 0.0, oxygen = 0.0;
+				const SpeciesDef &fuel = t.species(spirit_fuel(burner));
+				for (int el = 0; el < t.element_count(); ++el) {
+					const double n = static_cast<double>(fuel.atoms[static_cast<size_t>(el)]);
+					carbon = t.element(el).symbol == "C" ? n : carbon;
+					hydrogen = t.element(el).symbol == "H" ? n : hydrogen;
+					oxygen = t.element(el).symbol == "O" ? n : oxygen;
+				}
+				src.heater_mol_s += (carbon + 0.5 * hydrogen + 3.76 * (carbon + 0.25 * hydrogen - 0.5 * oxygen)) * mol_s;
+				src.heater_water_mol_s += 0.5 * hydrogen * mol_s;
+			}
 		} else {
 			// methane burnt with the air it takes: CH4 + 2 O2 (+ 7.52 N2) -> CO2 + 2 H2O (+ 7.52 N2)
 			// (Stage 514: as the kernel burned it; a body's, its gas's burning off, what its valve's gas would give)
@@ -1236,11 +1274,22 @@ auto Lab::Impl::cloud_into(const Item &x, ItemView &v) const -> void {
 				heat.released_w = released_w(burner.cell);
 				heat.plume_w = heat.released_w > 0.0 ? std::max(edge_w(burner.gas.plume, burner.cell), 0.0) : 0.0; // (shut, what stood in it leaves as it goes out)
 			}
-			const double j_mol = flame::methane_j_mol(t);
+			// (Stage 565) a cartridge's fuel CxHyOz the same way: x CO2, y/2 H2O and the oxygen's nitrogen, 3.76 a mole
+			const SpeciesId fuel = burner.gas.on ? fuel_of(burner) : chem::builtin::methane;
+			const double j_mol = flame::burnt_j_mol(t, fuel);
 			const double mol_s = j_mol > 0.0 ? heat.released_w / j_mol : 0.0;
+			double carbon = 1.0, hydrogen = 4.0, oxygen = 0.0;
+			if (fuel != chem::builtin::methane) {
+				for (int el = 0; el < t.element_count(); ++el) {
+					const double n = static_cast<double>(t.species(fuel).atoms[static_cast<size_t>(el)]);
+					carbon = t.element(el).symbol == "C" ? n : carbon;
+					hydrogen = t.element(el).symbol == "H" ? n : hydrogen;
+					oxygen = t.element(el).symbol == "O" ? n : oxygen;
+				}
+			}
 			src.heater_w += heat.plume_w;
-			src.heater_mol_s += 10.52 * mol_s;
-			src.heater_water_mol_s += 2.0 * mol_s;
+			src.heater_mol_s += (fuel == chem::builtin::methane ? 10.52 : carbon + 0.5 * hydrogen + 3.76 * (carbon + 0.25 * hydrogen - 0.5 * oxygen)) * mol_s; // (methane's as it was, to its bit)
+			src.heater_water_mol_s += 0.5 * hydrogen * mol_s;
 		}
 	}
 	for (size_t s = either_from(in.amount, out.amount, 0); s < in.amount.size(); s = either_from(in.amount, out.amount, s + 1)) {

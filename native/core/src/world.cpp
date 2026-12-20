@@ -583,9 +583,8 @@ std::optional<World> World::Builder::build(std::string *why) const {
 		}
 		CellState &cell = world.cells_[static_cast<size_t>(s.cell.index)];
 		const CellMeta &m = world.meta_[static_cast<size_t>(s.cell.index)];
-		if (!thermal_state(*table_, cell, &m).defined) {
-			return refuse("a temperature is set in a cell that cannot have one (a species without thermodynamic data, or no heat capacity, or sealed with no room for its gas)");
-		}
+		// (Stage 565) its energy at the temperature asked, then its state there: a sealed cell is judged where it will
+		// stand, not at no energy (a sealed can of liquid butane at no energy is some 1,300 K, its liquid leaving no room)
 		double joule = 0.0; // sealed, E = H(T) - n_gas R T + P_atm V_free ... (chem/thermo.hpp)
 		bool ok = energy_at(*table_, cell, &m, s.temperature, joule);
 		if (!ok) {
@@ -595,7 +594,12 @@ std::optional<World> World::Builder::build(std::string *why) const {
 		if (!ok) {
 			return refuse("a cell's enthalpy does not fit the integer range");
 		}
+		const int64_t was = cell.energy;
 		cell.energy = energy.quanta;
+		if (!thermal_state(*table_, cell, &m).defined) {
+			cell.energy = was;
+			return refuse("a temperature is set in a cell that cannot have one (a species without thermodynamic data, or no heat capacity, or sealed with no room for its gas)");
+		}
 		world.thermal_ = true;
 	}
 	if (world.thermal_) {
