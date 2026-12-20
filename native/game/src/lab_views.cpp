@@ -656,7 +656,16 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			v.wall_c.push_back(m.kelvin(item.rings[r]) - 273.15);
 		}
 		if (shaped && item.rings.size() == 3) { // (Stage 591)
-			v.wall_split_cm = wall_split(item, glass::find(item.glassware, item.nominal_ml));
+			const glass::Vessel *g = glass::find(item.glassware, item.nominal_ml);
+			v.wall_split_cm = wall_split(item, g);
+			if (g != nullptr && item.profile.length() > 0.0 && !v.wall_c.empty()) {
+				const double length = item.profile.length();
+				v.wall_profile.emplace_back(0.5 * g->floor, v.wall_c.front());
+				for (size_t j = 0; j < ItemView::PROFILE_SAMPLES; ++j) {
+					const double s = length * (static_cast<double>(j) + 0.5) / static_cast<double>(ItemView::PROFILE_SAMPLES);
+					v.wall_profile.emplace_back(item.profile_from + s * 100.0, item.profile.at(s) - 273.15);
+				}
+			}
 		}
 		// (Stage 161) of its speciation: its species in real numbers, where a few quanta of an ion are no whole number
 		// (Stage 256) a probe reads a solution of a drop or more: a film (a humid room's dew, a trace; on mercury, the
@@ -799,6 +808,13 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 					for (const CellId r : item.rings) {
 						v.soot_mg.push_back(static_cast<double>(m.world().snapshot_cell(r).amount[static_cast<size_t>(carbon.index)]) * MOL_PER_QUANTUM * mg_mol);
 					}
+					for (size_t k = 1; k < item.rings.size() && item.rings.size() == 3; ++k) { // (Stage 591)
+						const std::vector<double> at = m.knots_held(item, k, carbon, v.soot_mg[k]);
+						v.soot_knots_mg.resize(at.size(), 0.0);
+						for (size_t j = 0; j < at.size(); ++j) {
+							v.soot_knots_mg[j] += at[j];
+						}
+					}
 					const SpeciesDef &def = table.species(carbon);
 					SubstanceView row;
 					row.species = std::string(def.id);
@@ -828,6 +844,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 						const bool outside = !m.dew_inside(item, k, vapour); // (Stage 441: the side whose gas holds the more of it)
 						const double mol = static_cast<double>(q) * MOL_PER_QUANTUM;
 						ItemView::Deposit d{ k, std::string(table.species(solid).id), mol, mol * table.species(solid).molar_volume * 1e6, outside };
+						d.knots = m.knots_held(item, k, solid, mol); // (Stage 591)
 						double t = 0.0;
 						if (table.species(solid).phase == Phase::Liquid && m.sim->temperature(item.rings[k], t) && t > 0.0) {
 							d.liquid = true;

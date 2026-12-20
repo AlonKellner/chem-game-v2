@@ -372,6 +372,35 @@ Record<Item> make_item_record() {
 	f.push_back(num<Item>("cloud_m3", ITEM(cloud_m3)).when([](const Item &x) { return x.cloud_m3 > 0.0; }).since(316));
 	f.push_back(num<Item>("bed_share", ITEM(bed_share)).when([](const Item &x) { return x.bed_share > 0.0; }).since(316));
 	f.push_back(num<Item>("floc_m", ITEM(floc_m)).when([](const Item &x) { return x.floc_m > 0.0; }).since(316));
+	// (Stage 591) what lies on its wall, at each of its knots: by species, quanta a knot
+	f.push_back(custom<Item>(
+		"lying", { "lying" }, schema::ANY, [](const Item &x) { return !x.lying.empty(); },
+		[](const Item &x, const Ctx &ctx) {
+			json out = json::array();
+			for (const auto &[species, at] : x.lying) {
+				json knots = json::array();
+				for (const double q : at) {
+					knots.push_back(ctx.exact ? json(bits(q)) : json(q));
+				}
+				out.push_back({ species, std::move(knots) });
+			}
+			return out;
+		},
+		[](const json &j, Item &x, const Ctx &) {
+			bool read = j.is_array();
+			for (size_t i = 0; read && i < j.size(); ++i) {
+				const json &row = j.at(i);
+				read = row.is_array() && row.size() == 2 && row.at(0).is_number_integer() && row.at(1).is_array() && row.at(1).size() == walls::KNOTS;
+				std::vector<double> at(walls::KNOTS, 0.0);
+				for (size_t k = 0; read && k < walls::KNOTS; ++k) {
+					read = from_bits(row.at(1).at(k), at[k]) && at[k] >= 0.0;
+				}
+				if (read) {
+					x.lying.emplace_back(row.at(0).get<int32_t>(), std::move(at));
+				}
+			}
+			return read;
+		}).since(591));
 	f.push_back(num<Item>("grown", ITEM(grown)).when([](const Item &x) { return x.grown > 0.0; }).since(554));
 	f.push_back(num<Item>("grown_m3", ITEM(grown_m3)).when([](const Item &x) { return x.grown > 0.0; }).since(554));
 	// (Stage 513) a cloud of several sizes, let go: where it began, its clock, how far its flocs came, what it held up
@@ -916,6 +945,7 @@ Record<chem::Edge> make_edge_record() {
 	f.push_back(num<E>("convection", EDGE(convection)).when([](const E &e) { return e.convection > 0.0; }).since(111));
 	f.push_back(num<E>("deposit", EDGE(deposit)).when([](const E &e) { return e.deposit > 0.0; }).since(425)); // (a wall's face to a gas)
 	f.push_back(num<E>("soot", EDGE(soot)).when([](const E &e) { return e.soot > 0.0; }).since(538)); // (a wall in a flame, mol/s of carbon)
+	f.push_back(truth<E>("glass", EDGE(glass)).when([](const E &e) { return e.glass; }).since(591)); // (along one wall's glass: its split moved by it)
 	f.push_back(num<E>("burnt", EDGE(burnt)).when([](const E &e) { return e.burnt > 0.0; }).since(538)); // (a hot wall's soot burning off, a share a second)
 	f.push_back(conduit());
 	// (read only: a save from before Stage 89 kept a tube as Poiseuille's one number) its pieces again from the

@@ -251,7 +251,7 @@ TEST_CASE("condensation: a beaker of hot water: its steam condenses on its own c
 	// no ring holds more than its hold (and a step's condensing)
 	const lab::glass::Vessel *g = lab::glass::find("beaker", 250);
 	REQUIRE(g != nullptr);
-	const std::vector<lab::walls::Ring> rings = lab::walls::rings_of(*g);
+	const std::vector<lab::walls::Ring> rings = lab::walls::rings_at(*g, b->wall_split_cm); // (Stage 591: its three cells)
 	const double hold_m = lab::walls::dew_hold_m(0.0608, 965.0, std::cos(27.0 * 3.14159265358979323846 / 180.0));
 	for (const lab::ItemView::Deposit &d : b->deposits) {
 		if (d.species == "water" && !d.outside) {

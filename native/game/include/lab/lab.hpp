@@ -432,6 +432,10 @@ struct ItemView {
 	// (Stage 591, GAME_SPEC §6 "The wall") where its wall's glass is split, cm over its base: its wet wall under it, its dry
 	// over it (wall_c's three: floor, wet, dry); 0: no wall of its own
 	double wall_split_cm = 0.0;
+	// (Stage 591) and its glass's temperature up its height, from its profile: (cm over its base, °C), its floor's first,
+	// then its wall's from its floor's top to its brim (empty: its wall worked out by its cells alone, wall_c's)
+	std::vector<std::pair<double, double>> wall_profile;
+	static constexpr size_t PROFILE_SAMPLES = 23;
 	// (Stage 425, GAME_SPEC §11 "Deposits") what its rings hold besides their glass, a vapour's deposit: each ring's (as
 	// wall_c's, the floor first) of each solid, mol; none where they hold none
 	struct Deposit {
@@ -443,11 +447,16 @@ struct ItemView {
 		// (Stage 441) a liquid's (dew): drops, not crystals, meeting the glass at this angle's cosine
 		bool liquid = false;
 		double cos_theta = 1.0;
+		// (Stage 591, GAME_SPEC §6 "The wall") its mol at each of its wall's knots (walls::knots_of: walls::KNOTS, from
+		// the floor's top up), where on its glass it lies; empty on the floor
+		std::vector<double> knots = {};
 	};
 	std::vector<Deposit> deposits;
 	// (Stage 538, GAME_SPEC §11 "Soot") the soot a flame laid on each ring's outside, mg (as wall_c's, the floor first);
 	// empty where it holds none
 	std::vector<double> soot_mg;
+	// (Stage 591) and at each of its wall's knots, mg (as Deposit::knots: where on its wet and dry walls it lies)
+	std::vector<double> soot_knots_mg;
 	std::map<std::string, bool> knobs; // (Stage 269, GAME_SPEC §13.19) its own knobs, over its bench's
 	Part part; // a signal part (§13.3): its settings and state
 	// a spectral viewer (§13, Stage 42): where its probe is fixed: on an item or a part (probe_on, its id), at

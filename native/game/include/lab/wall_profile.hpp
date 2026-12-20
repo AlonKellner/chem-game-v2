@@ -20,12 +20,12 @@ struct Segment {
 };
 
 // The wall's profile: its foot at the floor's temperature, its brim passing no heat, cut at `split` (m along the wall:
-// the wet wall below, the dry over it). Steady, the fin equation, d/ds (K dT/ds) = H_i (T - T_i) + H_o (T - T_o) on
-// each segment, continuous in T and in its heat along the glass where they meet (solved stably from the brim down as
-// each junction's heat against its temperature, then up from the foot). Each cell's profile is the steady one and
-// its own offset in the shape of its slowest mode (nought where it meets another cell, its mean over the cell's heat
-// capacity one: the wet wall's half sine between the floor and the split, the dry wall's quarter sine up to its free
-// brim), so the profile, weighted by the glass's heat capacity, has each cell's temperature for its mean
+// the wet wall below, the dry over it). The fin equation, d/ds (K dT/ds) = H_i (T - T_i) + H_o (T - T_o) - q on each
+// segment, continuous in T and in its heat along the glass where they meet (solved stably from the brim down as each
+// junction's heat against its temperature, then up from the foot). Steady (q nought), its steady part; each cell its
+// own uniform source q (W/m: its glass warming or cooling at one rate, the cell's own lumped change), the two found so
+// that the profile, weighted by the glass's heat capacity, has each cell's temperature for its mean. The profile is
+// then one solution of the equation: continuous in T and in its heat everywhere, its junctions free
 class Profile {
 public:
 	Profile() = default;
@@ -40,36 +40,24 @@ public:
 	double mean(double from, double to) const;
 	double integral(double from, double to) const;
 	double steady_mean(double from, double to) const;
-	// the steady heat up the glass at a height (W): at the foot, what the floor gives the wall; at the split, what
-	// the wet wall gives the dry
+	// the heat up the glass at a height (W), the profile's and the steady part's: at the foot, what the floor gives
+	// the wall; at the split, what the wet wall gives the dry
+	double heat(double s) const;
 	double steady_heat(double s) const;
-	// each cell's offset from its steady mean (K)
-	double wet_offset() const { return wet_.offset; }
-	double dry_offset() const { return dry_.offset; }
+	// each cell's source (W/m: positive, its glass warmer than steady)
+	double wet_source() const { return wet_q_; }
+	double dry_source() const { return dry_q_; }
 
-private:
 	struct Piece {
 		double from = 0.0, length = 0.0, along = 0.0, exchange = 0.0, far = 0.0, heat = 0.0, m = 0.0;
+		double src = 0.0; // (q / K where nothing is exchanged: a source with nowhere to go but along)
 		double theta0 = 0.0, theta1 = 0.0, flux0 = 0.0;
 	};
-	// a cell's offset's shape: the fin's own response to a uniform change of what it touches, nought where it meets
-	// another cell, flat a fin's length 1/m from there (m over the cell's stretches); as m goes to nought the
-	// conduction's parabola. Scaled to a mean of one over the cell's heat capacity
-	struct Mode {
-		double from = 0.0, to = 0.0, m = 0.0, scale = 1.0, offset = 0.0;
-		bool free_top = false; // (the dry wall's brim passes nothing; the wet wall is held at both ends)
-		double at(double s) const;
-		double integral(double a, double b) const;
-	};
-	const Piece &piece(double s, size_t *index = nullptr) const;
-	double piece_integral(const Piece &p, double x0, double x1) const;
-	double steady_integral(double from, double to, bool weighted) const;
-	double mode_integral(const Mode &w, double from, double to, bool weighted) const;
 
-	std::vector<Piece> pieces_;
+private:
+	std::vector<Piece> steady_, pieces_;
 	std::vector<double> ends_;
-	double split_ = 0.0;
-	Mode wet_, dry_;
+	double split_ = 0.0, wet_q_ = 0.0, dry_q_ = 0.0;
 };
 
 } // namespace lab::walls

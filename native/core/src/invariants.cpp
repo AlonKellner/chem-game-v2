@@ -698,7 +698,7 @@ Violations check_C7(const SpeciesTable &table, const StepTrace &trace) {
 				out.push_back(text("C7: step %lld: transfer %lld moves a species the table does not have", step, index));
 			} else if (d.amount.quanta < 0) {
 				out.push_back(text("C7: step %lld: transfer %lld moves a negative amount", step, index));
-			} else if (d.amount.quanta > 0 && (edge.soot > 0.0 ? table.species(d.species).phase != Phase::Solid : edge.pumps || edge.feeds || edge.deposit > 0.0 || edge.burnt > 0.0 ? table.species(d.species).phase != Phase::Gas : (edge.phases & phase_bit(table.species(d.species).phase)) == 0)) {
+			} else if (d.amount.quanta > 0 && !edge.glass && (edge.soot > 0.0 ? table.species(d.species).phase != Phase::Solid : edge.pumps || edge.feeds || edge.deposit > 0.0 || edge.burnt > 0.0 ? table.species(d.species).phase != Phase::Gas : (edge.phases & phase_bit(table.species(d.species).phase)) == 0)) {
 				out.push_back(text("C7: step %lld: transfer %lld moves ", step, index) + std::string(table.species(d.species).id) +
 						" along an edge that does not let its phase through");
 			}

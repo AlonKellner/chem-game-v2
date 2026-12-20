@@ -35,8 +35,8 @@ TEST_CASE("wall profile: one stretch of glass with its brim passing nothing is t
 	const Profile p(wall, foot, l / 2.0, probe.steady_mean(0.0, l / 2.0), probe.steady_mean(l / 2.0, l));
 	const double m = std::sqrt(2.0 * h * PERIMETER / ALONG), theta = foot - room;
 	MESSAGE("1/m " << 100.0 / m << " cm; the brim at " << p.at(l) - 273.15 << " C");
-	CHECK(std::fabs(p.wet_offset()) < 1e-9);
-	CHECK(std::fabs(p.dry_offset()) < 1e-9);
+	CHECK(std::fabs(p.wet_source()) < 1e-6);
+	CHECK(std::fabs(p.dry_source()) < 1e-6);
 	for (int i = 0; i <= 20; ++i) {
 		const double s = l * i / 20.0;
 		const double want = room + theta * std::cosh(m * (l - s)) / std::cosh(m * l);

@@ -68,6 +68,21 @@ auto Lab::Impl::lay_soot(Item &x, const flame::Flame *f) -> void {
 				heights.push_back(shape[k].to * 1e-2);
 			}
 			rates = flame::soot_laid(*f, *g, heights, heated_k(x), share);
+			// (Stage 591) and at its wall's knots: where on its wet and dry walls the soot it lays lies
+			std::vector<double> tops;
+			for (size_t j = 0; j < walls::KNOTS; ++j) {
+				tops.push_back(walls::knot_from(*g, j + 1) * 1e-2);
+			}
+			std::vector<double> at = flame::soot_laid(*f, *g, tops, heated_k(x), share);
+			at.erase(at.begin()); // (the floor's)
+			auto &laid_at = items[static_cast<size_t>(x.under)].laid_at;
+			const auto graphite = chem::builtin::graphite.index;
+			const auto row = std::find_if(laid_at.begin(), laid_at.end(), [&](const auto &l) { return l.first == graphite; });
+			if (row != laid_at.end()) {
+				row->second = std::move(at);
+			} else {
+				laid_at.emplace_back(graphite, std::move(at));
+			}
 		}
 	}
 	std::vector<EdgeId> laid(v != nullptr ? v->rings.size() : 0), stray;

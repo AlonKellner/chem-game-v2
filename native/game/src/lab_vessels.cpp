@@ -4,6 +4,8 @@
 #include "kinds.hpp"
 #include "lab/reasons.hpp"
 
+#include <bit>
+
 namespace lab {
 
 auto Lab::Impl::set_outlets() -> void {
@@ -266,8 +268,8 @@ auto Lab::Impl::set_knots() -> void {
 		if (g == nullptr) {
 			continue;
 		}
-		const double span_cm = g->height - g->floor, split_cm = x.profile_from + x.profile.split() * 100.0;
-		const auto knot_from = [&](size_t j) { return g->floor + span_cm * static_cast<double>(j) / static_cast<double>(N); };
+		const double split_cm = x.profile_from + x.profile.split() * 100.0;
+		const auto knot_from = [&](size_t j) { return walls::knot_from(*g, j); };
 		const auto owner = [&](size_t j) { return 0.5 * (knot_from(j) + knot_from(j + 1)) < split_cm ? size_t{ 1 } : size_t{ 2 }; };
 		// what lies at the knots, brought to what each cell holds besides its glass: scaled where it lay; spread by area
 		// where none of it lay (what a strip of glass brought, a save's first step)
@@ -284,17 +286,27 @@ auto Lab::Impl::set_knots() -> void {
 					row = lying.end() - 1;
 				}
 				const auto was = std::find_if(x.lying.begin(), x.lying.end(), [&](const auto &l) { return l.first == static_cast<int32_t>(s); });
-				double there = 0.0, area = 0.0;
+				const auto laid = std::find_if(x.laid_at.begin(), x.laid_at.end(), [&](const auto &l) { return l.first == static_cast<int32_t>(s); });
+				// where a gain is laid: by the weights its maker gave, else by the glass's inside area
+				std::vector<double> weight(N, 0.0);
+				double there = 0.0, weights = 0.0;
 				for (size_t j = 0; j < N; ++j) {
 					if (owner(j) == k) {
 						there += was != x.lying.end() ? std::max(was->second[j], 0.0) : 0.0;
-						area += walls::inside_between(*g, knot_from(j), knot_from(j + 1));
+						weight[j] = laid != x.laid_at.end() && j < laid->second.size() ? std::max(laid->second[j], 0.0) : 0.0;
+						weights += weight[j];
 					}
 				}
+				for (size_t j = 0; j < N && !(weights > 0.0); ++j) {
+					weight[j] = owner(j) == k ? walls::inside_between(*g, knot_from(j), knot_from(j + 1)) : 0.0;
+					weights += weight[j];
+				}
+				// what it holds over what lay there: a gain laid by the weights, a loss taken from each knot by its share
 				const double amount = static_cast<double>(st.amount[s]);
 				for (size_t j = 0; j < N; ++j) {
 					if (owner(j) == k) {
-						row->second[j] = there > 0.0 ? std::max(was->second[j], 0.0) * amount / there : (area > 0.0 ? amount * walls::inside_between(*g, knot_from(j), knot_from(j + 1)) / area : 0.0);
+						const double before = was != x.lying.end() ? std::max(was->second[j], 0.0) : 0.0;
+						row->second[j] = amount >= there ? before + (weights > 0.0 ? (amount - there) * weight[j] / weights : 0.0) : before * amount / there;
 					}
 				}
 			}
@@ -355,6 +367,32 @@ auto Lab::Impl::set_knots() -> void {
 	}
 }
 
+auto Lab::Impl::knots_held(const Item &x, size_t k, SpeciesId species, double mol) const -> std::vector<double> {
+	// (Stage 591) a wall cell's `mol` of a species over the knots it owns, as it lies there (none lying: by area)
+	const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+	if (g == nullptr || x.rings.size() != 3 || k == 0 || k > 2) {
+		return {};
+	}
+	const double split = wall_split(x, g);
+	const auto owns = [&](size_t j) { return (0.5 * (walls::knot_from(*g, j) + walls::knot_from(*g, j + 1)) < split ? size_t{ 1 } : size_t{ 2 }) == k; };
+	const auto row = std::find_if(x.lying.begin(), x.lying.end(), [&](const auto &l) { return l.first == species.index; });
+	std::vector<double> out(walls::KNOTS, 0.0), weight(walls::KNOTS, 0.0);
+	double there = 0.0, area = 0.0;
+	for (size_t j = 0; j < walls::KNOTS; ++j) {
+		if (owns(j)) {
+			weight[j] = row != x.lying.end() ? std::max(row->second[j], 0.0) : 0.0;
+			there += weight[j];
+			area += walls::inside_between(*g, walls::knot_from(*g, j), walls::knot_from(*g, j + 1));
+		}
+	}
+	for (size_t j = 0; j < walls::KNOTS; ++j) {
+		if (owns(j)) {
+			out[j] = there > 0.0 ? mol * weight[j] / there : (area > 0.0 ? mol * walls::inside_between(*g, walls::knot_from(*g, j), walls::knot_from(*g, j + 1)) / area : 0.0);
+		}
+	}
+	return out;
+}
+
 auto Lab::Impl::follow_knots() -> void {
 	// what each knot's face took and gave in the step, at that knot
 	for (const Deposited &d : sim->deposited()) {
@@ -377,12 +415,44 @@ auto Lab::Impl::follow_knots() -> void {
 	}
 }
 
-auto Lab::Impl::move_split(Item &x, const glass::Vessel *g, double split) -> void {
-	// (Stage 591) the wet wall's share of the wall's glass at the new split; the strip between moved from the cell that
-	// held it to the other along their edge, with its share of what lay on that cell, carrying its enthalpy there
-	if (x.rings.size() != 3) {
-		return;
+auto Lab::Impl::along_glass(const Item &x) const -> EdgeId {
+	for (const int32_t e : world().edges_of(x.rings[1])) {
+		const Edge &edge = world().edges()[static_cast<size_t>(e)];
+		if ((edge.a == x.rings[2] || edge.b == x.rings[2]) && edge.phases == PHASES_NONE && edge.deposit == 0.0) {
+			return EdgeId{ e };
+		}
 	}
+	return EdgeId{};
+}
+
+auto Lab::Impl::mark_glass(const Item &x) -> void {
+	if (const EdgeId along = along_glass(x); along.index >= 0 && !world().edges()[static_cast<size_t>(along.index)].glass) {
+		world().set_glass(along, true);
+	}
+}
+
+auto Lab::Impl::move_splits() -> void {
+	// (Stage 591) each wall's split where set_walls found its liquid's level: last before the step (a transfer)
+	for (Item &x : items) {
+		if (x.split_to >= 0.0 && x.rings.size() == 3 && !x.retired) {
+			const double to = x.split_to;
+			x.split_to = -1.0;
+			mid_step = move_split(x, glass::find(x.glassware, x.nominal_ml), to) || mid_step;
+		}
+	}
+}
+
+auto Lab::Impl::move_split(Item &x, const glass::Vessel *g, double split) -> bool {
+	// (Stage 591) the wet wall's share of the wall's glass at the new split; the strip between moved from the cell that
+	// held it to the other along their edge, with what lies at the knots that change cell, carrying its enthalpy there
+	if (x.rings.size() != 3 || g == nullptr) {
+		return false;
+	}
+	const double was_at = wall_split(x, g);
+	const auto crosses = [&](size_t j) {
+		const double mid = 0.5 * (walls::knot_from(*g, j) + walls::knot_from(*g, j + 1));
+		return (mid < was_at) != (mid < split);
+	};
 	const std::vector<walls::Ring> to = walls::rings_at(*g, split);
 	const double share = to[1].glass_cm3 / std::max(to[1].glass_cm3 + to[2].glass_cm3, 1e-300);
 	const CellState &wet = world().snapshot_cell(x.rings[1]), &dry = world().snapshot_cell(x.rings[2]);
@@ -398,7 +468,7 @@ auto Lab::Impl::move_split(Item &x, const glass::Vessel *g, double split) -> voi
 	const int64_t want = static_cast<int64_t>(std::llround(share * static_cast<double>(all_glass)));
 	const int64_t move = want - wet_glass;
 	if (move == 0) {
-		return;
+		return false;
 	}
 	const CellId from = move > 0 ? x.rings[2] : x.rings[1];
 	const CellState &source = world().snapshot_cell(from);
@@ -407,31 +477,35 @@ auto Lab::Impl::move_split(Item &x, const glass::Vessel *g, double split) -> voi
 		source_glass += table().species(SpeciesId{ static_cast<int32_t>(s) }).wall ? source.amount[s] : 0;
 	}
 	if (source_glass <= 0) {
-		return;
+		return false;
 	}
 	const double part = std::min(static_cast<double>(move > 0 ? move : -move) / static_cast<double>(source_glass), 1.0);
 	std::vector<SpeciesAmount> moved;
 	for (size_t s = source.amount.first(); s < source.amount.size(); s = source.amount.after(s)) {
-		const auto q = static_cast<int64_t>(std::floor(part * static_cast<double>(source.amount[s])));
+		int64_t q = static_cast<int64_t>(std::floor(part * static_cast<double>(source.amount[s])));
+		if (!table().species(SpeciesId{ static_cast<int32_t>(s) }).wall) {
+			// what lies on the strip: at the knots it carries
+			const auto row = std::find_if(x.lying.begin(), x.lying.end(), [&](const auto &l) { return l.first == static_cast<int32_t>(s); });
+			double strip = 0.0;
+			for (size_t j = 0; row != x.lying.end() && j < walls::KNOTS; ++j) {
+				strip += crosses(j) ? std::max(row->second[j], 0.0) : 0.0;
+			}
+			q = std::min(static_cast<int64_t>(std::llround(strip)), source.amount[s]);
+		}
 		if (q > 0) {
 			moved.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ q } });
 		}
 	}
 	if (moved.empty()) {
-		return;
+		return false;
 	}
-	EdgeId along;
-	for (const int32_t e : world().edges_of(x.rings[1])) {
-		const Edge &edge = world().edges()[static_cast<size_t>(e)];
-		if ((edge.a == x.rings[2] || edge.b == x.rings[2]) && edge.phases == PHASES_NONE && edge.deposit == 0.0) {
-			along = EdgeId{ e };
-			break;
-		}
+	const EdgeId along = along_glass(x);
+	if (along.index < 0 || !world().edges()[static_cast<size_t>(along.index)].glass) {
+		return false;
 	}
-	if (along.index < 0) {
-		return;
-	}
-	world().transfer(along, from, moved, enthalpy_carried(table(), moved, kelvin(from)));
+	[[maybe_unused]] const Refusal moved_by = world().transfer(along, from, moved, enthalpy_carried(table(), moved, kelvin(from)));
+	assert(moved_by == Refusal::None);
+	return moved_by == Refusal::None;
 }
 
 auto Lab::Impl::wall_split(const Item &x, const glass::Vessel *g) const -> double {
@@ -784,6 +858,24 @@ auto Lab::Impl::set_walls() -> void {
 		const int oven = own ? oven_around(x) : -1; // (Stage 441: a lit oven it stands in)
 		const double around_k = oven >= 0 ? world().meta(items[static_cast<size_t>(oven)].cell).reservoir_temperature : room_k;
 		now.push_back(oven >= 0 ? 1 + std::llround(around_k / WALL_GRID_K) : 0);
+		// (Stage 591) what its wall's profile reads outside: its rings' edges to the room and a lit oven's, what they face
+		// in a vessel it stands in, each by its conductance and its other cell's revision
+		const auto edge_read = [&](EdgeId e) {
+			if (e.index < 0) {
+				return;
+			}
+			const Edge &edge = world().edges()[static_cast<size_t>(e.index)];
+			now.push_back(std::bit_cast<int64_t>(edge.conductance));
+			now.push_back(static_cast<int64_t>(world().revision(edge.a)));
+			now.push_back(static_cast<int64_t>(world().revision(edge.b)));
+		};
+		for (size_t k = 1; k < x.rings.size(); ++k) {
+			edge_read(k < x.outside.size() ? x.outside[k] : EdgeId{});
+			edge_read(k < x.oven_faces.size() ? x.oven_faces[k] : EdgeId{});
+		}
+		for (const Item::Contact &f : x.facing) {
+			edge_read(f.edge);
+		}
 		if (now == x.walls_were) {
 			continue;
 		}
@@ -855,11 +947,13 @@ auto Lab::Impl::set_walls() -> void {
 		const double brim = g->syringe ? gridded(std::min(g->plunger_y(world().piston_volume(x.cell) * 1e6), g->height), WALL_GRID_CM) : g->height;
 		const double surface = gridded(shape.level(below), WALL_GRID_CM);
 		// (Stage 591, GAME_SPEC §6 "The wall") its glass split at the liquid's level: moved there once it has moved a tenth of
-		// a millimetre, with what lies on the strip (the links along the glass, between the rings' middles, set anew)
-		if (const double target = std::clamp(surface, g->floor + walls::LEAST_CM, g->height - walls::LEAST_CM); std::fabs(target - wall_split(x, g)) > SPLIT_MOVE_CM) {
-			move_split(x, g, target);
-			rings = rings_now(x, g);
-			set_links(x, rings, wall);
+		// a millimetre, with what lies on the strip, by move_splits, after every pass that sets an edge (a transfer
+		// between steps holds the world's edges as they are until the step); its edge along the glass marked for it now.
+		// (The glass's heat capacity off, Stage 271: its cells' states stand, the split with them)
+		const double target = std::clamp(surface, g->floor + walls::LEAST_CM, g->height - walls::LEAST_CM);
+		x.split_to = !(wk & WALL_MASSLESS) && std::fabs(target - wall_split(x, g)) > SPLIT_MOVE_CM ? target : -1.0;
+		if (x.split_to >= 0.0) {
+			mark_glass(x);
 		}
 		const double depth_m = std::max(surface - g->floor, 0.0) * 1e-2, dry_m = std::max(brim - surface, 0.0) * 1e-2;
 		const bool wet = below > 0.0 && liquid_m3(x) > 0.0;
@@ -1095,7 +1189,8 @@ auto Lab::Impl::set_walls() -> void {
 			faces[ci] = gas_face;
 			if (!r.floor && span.count(c.cell.index) != 0) {
 				const auto [from, to] = span[c.cell.index];
-				overlap_from[ci] = c.cell == x.cell ? std::max(r.from, surface) : std::max(r.from, from);
+				// (the top: its own liquid's stretch and the gas's over the surface, the brim the most)
+				overlap_from[ci] = std::max(r.from, from);
 				overlap_to[ci] = c.cell == x.cell ? std::min(r.to, brim) : std::min(r.to, to);
 			}
 		}
@@ -1112,6 +1207,8 @@ auto Lab::Impl::set_walls() -> void {
 		std::vector<double> scale(x.contacts.size(), 1.0);
 		if (wall != nullptr && !(wk & (WALL_GLASS | WALL_MASSLESS)) && ring_k[0] > 0.0 && ring_k[1] > 0.0 && ring_k[2] > 0.0) {
 			profile_wall(x, *g, rings, *wall, ring_k, cell_temperature, conductances, overlap_from, overlap_to, scale);
+		} else {
+			set_links(x, rings, wall); // (no profile: the glass between the rings' middles, Stage 53's, whatever set them before)
 		}
 		for (size_t ci = 0; ci < x.contacts.size(); ++ci) {
 			const Item::Contact &c = x.contacts[ci];

@@ -211,6 +211,24 @@ double split_of(const glass::Vessel &v, double wet_share) {
 	return v.floor + (v.height - v.floor) * (static_cast<double>(k - 1) + u) / WALL_TABLE;
 }
 
+double knot_from(const glass::Vessel &v, size_t j) {
+	return v.floor + (v.height - v.floor) * static_cast<double>(std::min(j, KNOTS)) / static_cast<double>(KNOTS);
+}
+
+const std::vector<Ring> &knots_of(const glass::Vessel &v) {
+	static thread_local std::map<const glass::Vessel *, std::vector<Ring>> cut;
+	auto found = cut.find(&v);
+	if (found == cut.end()) {
+		std::vector<Ring> out{ rings_of(v).front() };
+		const Cumulative &c = cumulative(v);
+		for (size_t j = 0; j < KNOTS; ++j) {
+			out.push_back(stretch(v, c, knot_from(v, j), knot_from(v, j + 1)));
+		}
+		found = cut.emplace(&v, std::move(out)).first;
+	}
+	return found->second;
+}
+
 const std::vector<Ring> &rings_kept(const glass::Vessel &v) {
 	static thread_local std::map<const glass::Vessel *, std::vector<Ring>> cut;
 	auto found = cut.find(&v);

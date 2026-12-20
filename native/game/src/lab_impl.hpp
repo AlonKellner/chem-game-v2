@@ -341,6 +341,10 @@ struct Item : Air {
 	// saved: worked out again from its cells)
 	walls::Profile profile;
 	double profile_from = 0.0;
+	double split_to = -1.0; // (Stage 591) where set_walls found its liquid's level, for move_splits (-1: none)
+	// (Stage 591) where on its wall what comes to it by no face's knot is laid, by species, a weight a knot (a flame's
+	// soot, by the heights it lays it at: lay_soot's, each step); none: by the glass's inside area
+	std::vector<std::pair<int32_t, std::vector<double>>> laid_at;
 	// (Stage 591) what lies on its wall at each of its knots (walls::KNOTS heights from its floor's top to its brim, each
 	// the cell's its middle is in): each species' quanta. Its faces' stretches as last set (cm over its base: each
 	// contact's, each facing's) and each face's knots by the wall's knot they are (not saved)
@@ -1510,7 +1514,11 @@ struct Lab::Impl {
 	std::vector<walls::Ring> rings_now(const Item &x, const glass::Vessel *g) const;
 	// (Stage 591) its wet wall's glass moved to a split (with what lay on the strip), and the links along its glass set
 	// for its rings as they stand
-	void move_split(Item &x, const glass::Vessel *g, double split);
+	bool move_split(Item &x, const glass::Vessel *g, double split);
+	void move_splits();
+	EdgeId along_glass(const Item &x) const;
+	void mark_glass(const Item &x);
+	std::vector<double> knots_held(const Item &x, size_t k, SpeciesId species, double mol) const;
 	void set_links(const Item &x, const std::vector<walls::Ring> &rings, const SpeciesDef *wall);
 	static constexpr double SPLIT_MOVE_CM = 0.01;
 	// (Stage 591) each vessel's knots: what lies at them brought to its cells' amounts, and each face of its wet and dry

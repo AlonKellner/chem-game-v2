@@ -42,6 +42,10 @@ inline constexpr double LEAST_CM = 0.1;
 inline constexpr size_t KNOTS = 32; // (Stage 591: where what lies on a wall is kept, design)
 std::vector<Ring> rings_at(const glass::Vessel &vessel, double split);
 double split_of(const glass::Vessel &vessel, double wet_share);
+// (Stage 591) its knots: the height (cm over the base) the j-th starts at, j of KNOTS from its floor's top to its brim;
+// and its wall cut at them, its floor first (kept for the thread, as rings_kept): what draws what lies on it reads it
+double knot_from(const glass::Vessel &vessel, size_t j);
+const std::vector<Ring> &knots_of(const glass::Vessel &vessel);
 // (Stage 570) the same, cut once for each of glass::find's shapes (they live as long as the program) and kept for the
 // thread: what draws a vessel every frame reads it (a vessel's coat, its deposit) without cutting its wall again
 const std::vector<Ring> &rings_kept(const glass::Vessel &vessel);

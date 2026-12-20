@@ -132,7 +132,7 @@ TEST_CASE("walls: a beaker of water on a flame: its floor heats first and hottes
 	auto l = open(BEAKER);
 	l->set_checking(true);
 	lab::ItemView v = item(*l, "beaker");
-	REQUIRE(v.wall_c.size() >= 5);
+	REQUIRE(v.wall_c.size() == 3); // (Stage 591: its floor, its wet wall, its dry wall)
 	for (const double c : v.wall_c) {
 		CHECK(c == doctest::Approx(20.0).epsilon(1e-6));
 	}
@@ -141,13 +141,15 @@ TEST_CASE("walls: a beaker of water on a flame: its floor heats first and hottes
 	std::string why;
 	REQUIRE_MESSAGE(l->advance(60 * 120, why), why); // two minutes
 	v = item(*l, "beaker");
-	const double floor = v.wall_c.front(), top = v.wall_c.back();
+	// (Stage 591) the brim by its wall's profile
+	REQUIRE(!v.wall_profile.empty());
+	const double floor = v.wall_c.front(), top = v.wall_profile.back().second;
 	MESSAGE("two minutes on a full flame: the floor " << floor << " C, the water " << v.celsius << " C, the brim " << top << " C");
 	CHECK(floor > v.celsius + 2.0); // the floor between the flame and the water
 	CHECK(v.celsius > 30.0);
 	CHECK(top < v.celsius); // the dry wall at the brim, over the water
-	// a wet ring near the water's middle is near the water's temperature
-	const double wet = v.wall_c[3];
+	// its wet wall is near the water's temperature
+	const double wet = v.wall_c[1];
 	CHECK(std::fabs(wet - v.celsius) < std::fabs(top - v.celsius));
 	ok(*l, R"({"do": "unheat", "burner": "burner"})");
 	// six hours (a time constant of about an hour: its own outside, Stage 53); every step of the first checked, where
@@ -348,26 +350,38 @@ TEST_CASE("walls: water poured into a hot flask cools the ring it wets first, an
 	ok(*l, R"({"do": "unheat", "burner": "burner2"})");
 	const std::vector<double> hot = item(*l, "flask").wall_c;
 	REQUIRE(hot == item(*l, "control").wall_c);
-	REQUIRE(hot.size() > 4);
+	REQUIRE(hot.size() == 3);
 	CHECK(hot[1] > 60.0); // (the glass well over the water's 20 C)
 	ok(*l, R"({"do": "pour", "from": "beaker", "to": "flask", "all": true})");
 	REQUIRE(l->advance(60 * 5, why));
-	// the water stands about 1.7 cm deep: the first ring wet, the second at its surface, the third dry
+	// the water stands about 1.7 cm deep: its wet wall under it, its dry wall over it (Stage 591: the glass over the
+	// surface read up the profile, a centimetre over it and as high as the flask's fourth centimetre from its brim)
 	const lab::ItemView poured = item(*l, "flask"), alone = item(*l, "control");
+	REQUIRE(poured.wall_profile.size() == alone.wall_profile.size());
+	REQUIRE(poured.wall_profile.size() > 2);
 	std::ostringstream o;
-	for (size_t k = 0; k < poured.wall_c.size(); ++k) {
-		o << k << ": " << poured.wall_c[k] << " C (alone " << alone.wall_c[k] << ")\n";
+	for (size_t k = 0; k < poured.wall_profile.size(); ++k) {
+		o << poured.wall_profile[k].first << " cm: " << poured.wall_profile[k].second << " C (alone " << alone.wall_profile[k].second << ")\n";
 	}
-	MESSAGE(o.str());
-	// what the water took from each ring, against the flask left alone: most from the one it wets; from the dry one
-	// over it, its heat drawn down the glass, far more than from a ring high on the wall
-	const auto cooled = [&](size_t k) { return alone.wall_c[k] - poured.wall_c[k]; };
-	const size_t far = poured.wall_c.size() - 4;
-	CHECK(cooled(1) > 100.0);
-	CHECK(cooled(2) > 10.0 * cooled(far));
-	CHECK(cooled(3) > cooled(far));
-	CHECK(cooled(1) > cooled(2));
-	CHECK(cooled(2) > cooled(3));
+	MESSAGE("its wet wall " << poured.wall_c[1] << " C (alone " << alone.wall_c[1] << "), split at " << poured.wall_split_cm << " cm\n" << o.str());
+	const auto at = [&](const lab::ItemView &v, double cm) {
+		size_t k = 1;
+		while (k + 1 < v.wall_profile.size() && v.wall_profile[k].first < cm) {
+			++k;
+		}
+		return v.wall_profile[k].second;
+	};
+	const double brim = poured.wall_profile.back().first, split = poured.wall_split_cm;
+	const auto cooled = [&](double cm) { return at(alone, cm) - at(poured, cm); };
+	// what the water took from the glass, against the flask left alone: most from what it wets; from the glass just over
+	// it, its heat drawn down the glass, far more than from glass high on the wall
+	const double wets = alone.wall_c[1] - poured.wall_c[1], over = cooled(split + 0.2), higher = cooled(split + 1.0), far = cooled(brim - 4.0);
+	MESSAGE("cooled: its wet wall " << wets << " K, just over it " << over << ", a centimetre over " << higher << ", high on the wall " << far);
+	CHECK(wets > 100.0);
+	CHECK(over > 10.0 * far);
+	CHECK(higher > far);
+	CHECK(wets > over);
+	CHECK(over > higher);
 }
 
 TEST_CASE("walls: a liquid's layer is driven by its density's span across it, Boussinesq's where its density is monotonic, never nought across water's densest (Stage 411)") {

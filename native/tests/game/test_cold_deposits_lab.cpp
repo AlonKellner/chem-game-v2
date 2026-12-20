@@ -102,12 +102,16 @@ TEST_CASE("deposits: a cold test tube stood in a warm beaker of iodine takes its
 	MESSAGE("in two minutes: " << tube << " mg on the tube (" << f->wall_c.front() << " C at its floor), " << walls << " mg on the beaker's walls (" << b->wall_c.back()
 			<< " C at its brim, its air " << b->celsius << " C); the iodine in all " << before * 253.809e3 << " mg then, " << total(view) * 253.809e3 << " now");
 	CHECK(tube > 0.1);
-	// the tube's rings over the beaker's brim face the room, which takes no iodine (its water: the room's dew, Stage 441)
+	// the tube's glass over the beaker's brim faces the room, which takes no iodine (its water: the room's dew, Stage 441):
+	// (Stage 591) its top knots hold none
 	size_t over = 0;
 	for (const lab::ItemView::Deposit &d : f->deposits) {
-		over = d.species == "iodine" ? std::max(over, d.ring) : over;
+		for (size_t j = 0; d.species == "iodine" && j < d.knots.size(); ++j) {
+			over = d.knots[j] > 0.0 ? std::max(over, j) : over;
+		}
 	}
-	CHECK(over + 1 < f->wall_c.size());
+	MESSAGE("the tube's highest knot with iodine: " << over << " of " << lab::walls::KNOTS);
+	CHECK(over + 1 < lab::walls::KNOTS);
 	// what left is what its mouth let out: no more than it had
 	CHECK(total(view) <= before);
 	CHECK(total(view) > 0.9 * before);

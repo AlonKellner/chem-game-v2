@@ -551,6 +551,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	set_knots(); // (Stage 591) each wall's faces read along its height
 	set_stems(); // (Stage 100) a thermometer's glass at its temperature, its stem's thread to what is about it
 	set_knobs(); // (Stage 269, §13.19: last, over the edges every pass above left)
+	move_splits(); // (Stage 591) each wall's split to its liquid's level: moved now, after every pass that sets an edge
 	set_puddles(); // (Stage 350) what each puddle sends to the room's air over the step, or takes from it: moved now
 	const bool traceable = !(untraced && mid_step);
 	mid_step = false;

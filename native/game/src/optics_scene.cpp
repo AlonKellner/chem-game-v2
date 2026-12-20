@@ -2611,7 +2611,18 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					double hottest = v.celsius + 273.15, signature = hottest, weights = 1.0;
 					int n = 0;
 					const std::vector<walls::Ring> rings = made != nullptr && v.wall_split_cm > 0.0 ? walls::rings_at(*made, v.wall_split_cm) : rings_cut(made); // (Stage 591)
-					if (!rings.empty() && v.wall_c.size() == rings.size() && rings.size() <= static_cast<size_t>(MAX_RINGS) + 1) {
+					if (!v.wall_profile.empty() && v.wall_profile.size() <= static_cast<size_t>(MAX_RINGS) + 1) {
+						// (Stage 591) its glass by its profile, height by height
+						rows[temps] = static_cast<float>(v.wall_profile.size());
+						for (size_t k = 0; k < v.wall_profile.size(); ++k) {
+							const double kelvin = v.wall_profile[k].second + 273.15;
+							rows[temps + 1 + 2 * k] = static_cast<float>(v.wall_profile[k].first);
+							rows[temps + 2 + 2 * k] = static_cast<float>(kelvin);
+							hottest = std::max(hottest, kelvin);
+							signature += kelvin * (1.0 + 0.0137 * ++n);
+							weights += 1.0 + 0.0137 * n;
+						}
+					} else if (!rings.empty() && v.wall_c.size() == rings.size() && rings.size() <= static_cast<size_t>(MAX_RINGS) + 1) {
 						rows[temps] = static_cast<float>(rings.size());
 						for (size_t k = 0; k < rings.size(); ++k) {
 							const double kelvin = v.wall_c[k] + 273.15;

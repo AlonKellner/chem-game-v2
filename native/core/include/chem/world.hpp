@@ -222,6 +222,10 @@ struct Edge {
 	// and gases to gases: what of the gas it needs drawn from `b`, what it makes given back, its heat the wall's
 	// (Simulation::burn_soot). It may be a wall's face too (`deposit`)
 	double burnt = 0.0;
+	// (Stage 591, GAME_SPEC §6 "The wall") along one wall's glass: `a` and `b` two cells of the one wall (its wet and dry
+	// walls), its split moved by the lab: the wall's own material crosses it, with what lies on the strip it moves (any
+	// species, any phase). An edge of no phase: nothing else crosses it, and nothing crosses it in a step
+	bool glass = false;
 };
 
 // (GAME_SPEC §4.8, Stage 267) What an edge is a link of, from its own fields: a drain's, a stirrer's work, a column's, a
@@ -1107,6 +1111,9 @@ public:
 	Refusal set_soot(EdgeId edge, double mol_s);
 	// (Stage 538) the share of a wall's soot that burns off along its face a second (Edge::burnt); as set_soot
 	Refusal set_burnt(EdgeId edge, double per_s);
+	// (Stage 591) an edge along one wall's glass (Edge::glass); between steps; refused on an edge with a phase, or one
+	// that does other work, or one to a reservoir
+	Refusal set_glass(EdgeId edge, bool glass);
 	// (Stage 302) a mouth's exhaust (Edge::exhaust): the edge `along`, which joins its `a` to another cell, that a gas
 	// leaving its `a` gives its heat along first; none (an invalid id) to clear it. Between steps; refused for an edge
 	// `along` that is not open or does not meet the mouth's `a` (UnknownEdge), or is the mouth itself (BadValue)
