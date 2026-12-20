@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 614; no missed hand-offs with the inbox)
+## 0.614.0 (2026-12-20, Stage 614; no missed hand-offs with the inbox)
 
 - `docs/TDD_614_NO_MISSED_HANDOFFS.md` (T-DEV; the user's request, 2026-12-20). No behaviour of the lab changes, and no
   record does.
