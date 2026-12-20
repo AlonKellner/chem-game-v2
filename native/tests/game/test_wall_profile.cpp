@@ -1,0 +1,100 @@
+// A vessel's wall as a profile (GAME_SPEC §6 "The wall", Stage 591): the fin equation's steady shape by segments, held
+// to the means of the wall's two cells
+#include "lab/wall_profile.hpp"
+
+#include <doctest/doctest.h>
+
+#include <cmath>
+#include <vector>
+
+namespace {
+
+using lab::walls::Profile;
+using lab::walls::Segment;
+
+constexpr double PI = 3.14159265358979323846;
+// a 250 mL beaker's glass: 1.5 mm of borosilicate (1.2 W/(m K), 2230 kg/m^3, 750 J/(kg K)) round 3.5 cm
+constexpr double K_GLASS = 1.2, T_GLASS = 1.5e-3, PERIMETER = 2.0 * PI * 0.035;
+constexpr double ALONG = K_GLASS * T_GLASS * PERIMETER, HEAT = 2230.0 * 750.0 * T_GLASS * PERIMETER;
+
+Segment segment(double length, double h_in, double t_in, double h_out, double t_out) {
+	return Segment{ length, ALONG, h_in * PERIMETER, t_in, h_out * PERIMETER, t_out, HEAT };
+}
+
+double close(double a, double b) {
+	return std::fabs(a - b) / std::max(1.0, std::fabs(b));
+}
+
+} // namespace
+
+TEST_CASE("wall profile: one stretch of glass with its brim passing nothing is the fin's closed form, its heat in K m tanh(m L) theta at the foot (Stage 591)") {
+	const double l = 0.10, h = 10.0, room = 293.15, foot = 353.15;
+	const std::vector<Segment> wall{ segment(l, h, room, h, room) };
+	// first the steady means, so the offsets are nought and the profile is the steady one
+	const Profile probe(wall, foot, l / 2.0, foot, foot);
+	const Profile p(wall, foot, l / 2.0, probe.steady_mean(0.0, l / 2.0), probe.steady_mean(l / 2.0, l));
+	const double m = std::sqrt(2.0 * h * PERIMETER / ALONG), theta = foot - room;
+	MESSAGE("1/m " << 100.0 / m << " cm; the brim at " << p.at(l) - 273.15 << " C");
+	CHECK(std::fabs(p.wet_offset()) < 1e-9);
+	CHECK(std::fabs(p.dry_offset()) < 1e-9);
+	for (int i = 0; i <= 20; ++i) {
+		const double s = l * i / 20.0;
+		const double want = room + theta * std::cosh(m * (l - s)) / std::cosh(m * l);
+		CHECK(close(p.at(s), want) < 1e-12);
+	}
+	CHECK(close(p.steady_heat(0.0), ALONG * m * std::tanh(m * l) * theta) < 1e-10);
+	CHECK(std::fabs(p.steady_heat(l)) < 1e-12);
+	// its integral: theta tanh(m l) / m over the room's
+	CHECK(close(p.integral(0.0, l), room * l + theta * std::tanh(m * l) / m) < 1e-12);
+}
+
+TEST_CASE("wall profile: a wall half in hot liquid and half in the gas is continuous in its temperature and its heat along the glass, and holds the fin equation within each stretch (Stage 591)") {
+	const double room = 293.15;
+	const std::vector<Segment> wall{ segment(0.04, 400.0, 353.15, 10.0, room), segment(0.03, 8.0, 330.0, 10.0, room), segment(0.03, 8.0, 320.0, 25.0, 300.0) };
+	const Profile probe(wall, 360.0, 0.04, 0.0, 0.0);
+	const Profile p(wall, 360.0, 0.04, probe.steady_mean(0.0, 0.04), probe.steady_mean(0.04, 0.10));
+	CHECK(close(p.at(0.0), 360.0) < 1e-12);
+	for (const double s : { 0.04, 0.07 }) {
+		CHECK(std::fabs(p.at(s - 1e-12) - p.at(s + 1e-12)) < 1e-6);
+		CHECK(std::fabs(p.steady_heat(s - 1e-12) - p.steady_heat(s + 1e-12)) < 1e-6 * std::fabs(p.steady_heat(s)) + 1e-9);
+	}
+	// the equation's residual by central differences: K T'' = H (T - T_far)
+	for (const double s : { 0.01, 0.03, 0.05, 0.085 }) {
+		const double d = 1e-4;
+		const double second = (p.at(s + d) - 2.0 * p.at(s) + p.at(s - d)) / (d * d);
+		const Segment &g = s < 0.04 ? wall[0] : (s < 0.07 ? wall[1] : wall[2]);
+		const double far = (g.inside * g.inside_k + g.outside * g.outside_k) / (g.inside + g.outside);
+		const double rhs = (g.inside + g.outside) * (p.at(s) - far);
+		CHECK(std::fabs(ALONG * second - rhs) < 1e-4 * std::fabs(rhs) + 1e-3);
+	}
+	// the heat into the glass at the foot is what the stretches pass on
+	double passed = 0.0;
+	double s = 0.0;
+	for (const Segment &g : wall) {
+		passed += g.inside * (p.integral(s, s + g.length) - g.inside_k * g.length) + g.outside * (p.integral(s, s + g.length) - g.outside_k * g.length);
+		s += g.length;
+	}
+	CHECK(close(p.steady_heat(0.0), passed) < 1e-9);
+}
+
+TEST_CASE("wall profile: each cell's mean is its own temperature, the profile continuous where the cells meet, the floor's at the foot; a stretch thousands of its own lengths long overflows nothing (Stage 591)") {
+	const std::vector<Segment> wall{ segment(0.03, 600.0, 280.0, 12.0, 293.15), segment(0.12, 9.0, 300.0, 12.0, 293.15) };
+	const Profile p(wall, 285.0, 0.03, 284.0, 301.5);
+	CHECK(std::fabs(p.mean(0.0, 0.03) - 284.0) < 1e-9);
+	CHECK(std::fabs(p.mean(0.03, 0.15) - 301.5) < 1e-9);
+	CHECK(std::fabs(p.at(0.0) - 285.0) < 1e-9);
+	CHECK(std::fabs(p.at(0.03 - 1e-12) - p.at(0.03 + 1e-12)) < 1e-6);
+	// a wall under a boiling liquid's film: m L some 600
+	const std::vector<Segment> wet{ segment(0.2, 50000.0, 373.15, 10.0, 293.15) };
+	const Profile hot(wet, 380.0, 0.1, 373.2, 373.1);
+	for (int i = 0; i <= 10; ++i) {
+		CHECK(std::isfinite(hot.at(0.02 * i)));
+	}
+	CHECK(std::fabs(hot.steady(0.1) - (50000.0 * 373.15 + 10.0 * 293.15) / 50010.0) < 1e-9);
+	CHECK(std::fabs(hot.mean(0.0, 0.1) - 373.2) < 1e-9);
+	// glass that passes nothing to either side: the floor's temperature up its height
+	const std::vector<Segment> bare{ segment(0.1, 0.0, 0.0, 0.0, 0.0) };
+	const Profile flat(bare, 330.0, 0.05, 330.0, 330.0);
+	CHECK(std::fabs(flat.at(0.08) - 330.0) < 1e-9);
+	CHECK(std::fabs(flat.steady_heat(0.02)) < 1e-12);
+}
