@@ -1,0 +1,407 @@
+"""What an encoder draws for a smell (Stage 619; docs/roadmap/SMELL.md §5, §7).
+
+The user (2026-12-20): "What happens if we optimize the gradient of an image for the prompt? What kind of images do
+we get? What are their common attributes? How can we try to incorporate these attributes to build a new look which
+will optimize the scores?"
+
+A picture is optimised by gradient so that the encoders match it to one smell's prompt and not to the other
+smells' (`dream`). Pixels optimised bare become noise an encoder scores and nobody sees, so the picture is held
+smooth the usual way: it is the inverse Fourier transform of a spectrum that falls with frequency, and every step
+looks at it through random crops, turns and noise. It is optimised against two encoders at once and **scored by a
+third that took no part** (`headroom`): how much nearer its prompt it lies than the best picture each look can
+make, which says how far the looks are from what an encoder would draw.
+
+Two kinds of picture are drawn (`MODES`). **"rgb"**: every pixel free, the ceiling: what an encoder draws when
+nothing holds it. **"mask"** (the user, the same day: "a mask and two colors, background and foreground, and the
+mask interpolates between them ... This would avoid having too many degrees of freedom and will focus on patterns
+which are reasonably possible for us"): two colours and one smooth mask between them, which is what a look is; so
+what is found is a pattern a look could show, its palette the two colours and its shape the mask.
+
+`attributes` measures a picture in terms a look could be given as parameters: how many colours and which, how
+light and how contrasted, the size of its detail, whether it runs one way, how sharp its edges are, how it
+repeats. `consistency` says which of them are the smell's and which the start's: a smell drawn twice from other
+noise should give the same value where the attribute means something.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+import numpy as np
+
+from . import cache, e0, looks
+
+FILE = Path(__file__).resolve().parent.parent / "dream_prompts.json"
+SIZE = 224
+STEPS, VIEWS, CHUNK = 100, 4, 14
+MODES = ("mask", "rgb")
+TRAINED_ON, SCORED_BY = ("siglip2", "clip_laion"), "clip_h14"
+ATTRIBUTES = ["lightness", "contrast", "chroma", "hue_x", "hue_y", "colours", "second_colour", "detail", "sharpness", "one_way", "mirror", "repeat"]
+# a mask's own: how much of the picture is the foreground, how crisp the mask is, and the two colours
+MASKED = ["cover", "crisp", "fg_lightness", "fg_a", "fg_b", "bg_lightness", "bg_a", "bg_b", "detail", "sharpness", "one_way", "mirror", "repeat"]
+
+
+def prompts() -> list[dict]:
+    """The smells drawn: a key and the words each (`tools/smell/dream_prompts.json`)."""
+    return json.loads(FILE.read_text(encoding="utf-8"))["prompts"]
+
+
+# ---- the picture as a spectrum
+
+
+def _scale(size: int, decay: float = 1.0):
+    import torch
+
+    fy = torch.fft.fftfreq(size)[:, None]
+    fx = torch.fft.rfftfreq(size)[None, :]
+    return 1.0 / torch.maximum(torch.sqrt(fx * fx + fy * fy), torch.tensor(1.0 / size)) ** decay
+
+
+# how an image's three channels go together (the usual decorrelation of colour, so one step moves a colour and not a channel)
+_COLOUR = np.array([[0.26, 0.09, 0.02], [0.27, 0.00, -0.05], [0.27, -0.09, 0.03]], dtype=np.float32)
+_COLOUR = _COLOUR / np.linalg.norm(_COLOUR, axis=0).max()
+
+
+def picture(p: dict, size: int = SIZE):
+    """What is optimised as pictures (n, 3, size, size) in 0 to 1; differentiable. "rgb": `spectrum` (n, 3, size,
+    size // 2 + 1, 2), every pixel free. "mask": `spectrum` of one channel, the mask (its sigmoid), and `colours`
+    (n, 2, 3), the background's and the foreground's (their sigmoids), the mask between them."""
+    import torch
+
+    img = torch.fft.irfft2(torch.view_as_complex(p["spectrum"]) * _scale(size), s=(size, size), norm="ortho")
+    if "colours" not in p:
+        return torch.sigmoid(torch.einsum("nchw,dc->ndhw", img, torch.tensor(_COLOUR)))
+    m = torch.sigmoid(img)  # (n, 1, h, w)
+    c = torch.sigmoid(p["colours"])
+    return c[:, 0, :, None, None] * (1.0 - m) + c[:, 1, :, None, None] * m
+
+
+def mask_of(p: dict, size: int = SIZE):
+    import torch
+
+    return torch.sigmoid(torch.fft.irfft2(torch.view_as_complex(p["spectrum"]) * _scale(size), s=(size, size), norm="ortho"))[:, 0]
+
+
+def start(n: int, seed: int, size: int = SIZE, mode: str = "rgb") -> dict:
+    import torch
+
+    g = torch.Generator().manual_seed(seed)
+    p = {"spectrum": (0.01 * torch.randn(n, 1 if mode == "mask" else 3, size, size // 2 + 1, 2, generator=g)).requires_grad_(True)}
+    if mode == "mask":
+        p["colours"] = (0.5 * torch.randn(n, 2, 3, generator=g)).requires_grad_(True)
+    return p
+
+
+def views(img, n: int, rng: np.random.Generator, noise: float = 0.03):
+    """`n` looks at each picture: a random crop (0.6 to 1 of its side), turned up to 12 degrees, shifted, reflected
+    at the border, with a little noise. (m, 3, h, w) to (m * n, 3, h, w), a picture's views together."""
+    import torch
+
+    m = img.shape[0]
+    scale = rng.uniform(0.6, 1.0, m * n)
+    angle = np.radians(rng.uniform(-12, 12, m * n))
+    shift = rng.uniform(-1, 1, (m * n, 2)) * (1.0 - scale)[:, None]
+    theta = np.zeros((m * n, 2, 3), dtype=np.float32)
+    theta[:, 0, 0], theta[:, 0, 1], theta[:, 0, 2] = scale * np.cos(angle), -scale * np.sin(angle), shift[:, 0]
+    theta[:, 1, 0], theta[:, 1, 1], theta[:, 1, 2] = scale * np.sin(angle), scale * np.cos(angle), shift[:, 1]
+    rep = img.repeat_interleave(n, dim=0)
+    grid = torch.nn.functional.affine_grid(torch.tensor(theta, device=img.device), list(rep.shape), align_corners=False)
+    out = torch.nn.functional.grid_sample(rep, grid, mode="bilinear", padding_mode="reflection", align_corners=False)
+    return (out + noise * torch.randn(out.shape, device=img.device)).clamp(0, 1)
+
+
+# ---- the encoders as critics
+
+
+class Critic:
+    """An encoder asked of pictures as tensors, so a gradient reaches the picture."""
+
+    def __init__(self, enc):
+        import torch
+
+        self.enc, self.name, self.size = enc, enc.name, enc.size
+        p = enc.processor.image_processor
+        self.mean = torch.tensor(p.image_mean, device=enc.device)[None, :, None, None]
+        self.std = torch.tensor(p.image_std, device=enc.device)[None, :, None, None]
+        for w in enc.model.parameters():
+            w.requires_grad_(False)
+
+    def __call__(self, img):
+        import torch
+
+        x = img.to(self.enc.device)
+        if x.shape[-1] != self.size:
+            x = torch.nn.functional.interpolate(x, size=(self.size, self.size), mode="bilinear", antialias=True, align_corners=False)
+        out = self.enc.model.get_image_features(pixel_values=(x - self.mean) / self.std)
+        if not hasattr(out, "norm"):
+            out = out.pooler_output
+        return torch.nn.functional.normalize(out.float(), dim=-1)
+
+
+def texts_of(enc, words: list[str]) -> np.ndarray:
+    """Each smell's prompt by the encoder, less the neutral prompt, unit length (E0's centring)."""
+    k = e0.known()
+    t = enc.prompts(words, k["templates"]) - enc.prompts([k["neutral"]], k["templates"])[0]
+    return t / np.linalg.norm(t, axis=1, keepdims=True)
+
+
+def loss_of(seen, own, t, temperature: float = 0.07):
+    """A contrast both ways: each picture's views pick its own prompt among every smell's (`t`), and each drawn
+    prompt picks its own picture's views among the batch's. `seen`: (m * n, d) views; `own`: (m * n,) each view's
+    prompt; the pictures are centred on the batch's mean, as E0 centres a grid."""
+    import torch
+
+    v = torch.nn.functional.normalize(seen - seen.mean(dim=0, keepdim=True), dim=-1)
+    logits = v @ t.T / temperature
+    to_text = torch.nn.functional.cross_entropy(logits, own)
+    drawn = torch.unique(own)
+    per = torch.stack([logits[own == k][:, drawn].mean(dim=0) for k in drawn])  # (pictures, drawn prompts)
+    to_picture = torch.nn.functional.cross_entropy(per.T, torch.arange(len(drawn), device=per.device))
+    return 0.5 * (to_text + to_picture)
+
+
+def dream(critics: list, texts: list, which: list[int], seed: int = 0, steps: int = STEPS, n_views: int = VIEWS, size: int = SIZE,
+          mode: str = "rgb", said=None) -> dict:  # fmt: skip
+    """Pictures optimised each for the prompt `which` names among `texts` (one array of every smell's prompt
+    vectors a critic), against every critic at once. `pictures`: (len(which), size, size, 3) of bytes; for a mask
+    also `mask` (n, size, size) in 0 to 1 and `colours` (n, 2, 3) in 0 to 1, the background's then the foreground's."""
+    import torch
+
+    rng = np.random.default_rng(seed)
+    p = start(len(which), seed, size, mode)
+    opt = torch.optim.Adam(list(p.values()), lr=0.05)
+    own_cpu = torch.tensor(np.repeat(which, n_views))
+    for step in range(steps):
+        seen = views(picture(p, size), n_views, rng)
+        loss = 0.0
+        for c, t in zip(critics, texts):
+            loss = loss + loss_of(c(seen), own_cpu.to(c.enc.device), t).cpu()
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+        if said and (step % 20 == 19 or step == steps - 1):
+            said(f"step {step + 1} of {steps}: loss {float(loss) / len(critics):.3f}")
+    with torch.no_grad():
+        out = {"pictures": np.clip(picture(p, size).permute(0, 2, 3, 1).numpy() * 255.0 + 0.5, 0, 255).astype(np.uint8)}
+        if mode == "mask":
+            out["mask"] = mask_of(p, size).numpy().astype(np.float32)
+            out["colours"] = torch.sigmoid(p["colours"]).numpy().astype(np.float32)
+    return out
+
+
+def run(device: str = "cpu", second: int = 14, said=print) -> dict:
+    """Every prompt drawn in each mode, and as a mask the first `second` again from other noise (what
+    `consistency` reads). `out[mode][(prompt, seed)]`: a dict of `picture` and, for a mask, `mask` and `colours`.
+    Kept in the cache a chunk at a time, so a run that stops goes on where it was."""
+    import torch
+
+    from .encoders import Encoder
+
+    ps = prompts()
+    words = [p["words"] for p in ps]
+    critics = texts = None
+    out: dict = {}
+    for mode in MODES:
+        jobs = [(i, 0) for i in range(len(ps))] + ([(i, 1) for i in range(min(second, len(ps)))] if mode == "mask" else [])
+        tag = hashlib.sha256((json.dumps(ps) + str((TRAINED_ON, STEPS, VIEWS, SIZE, mode, 2))).encode()).hexdigest()[:12]
+        out[mode] = {}
+        for at in range(0, len(jobs), CHUNK):
+            chunk = jobs[at : at + CHUNK]
+            kept = cache.made("dream", f"{mode}_{tag}_{at:03d}.npz")
+            if not kept.exists():
+                if critics is None:
+                    encs = [Encoder(name, device) for name in TRAINED_ON]
+                    critics = [Critic(e) for e in encs]
+                    texts = [torch.tensor(texts_of(e, words), device=device) for e in encs]
+                made = dream(critics, texts, [i for i, _ in chunk], seed=1000 * chunk[0][1] + at, mode=mode,
+                             said=lambda line, at=at, mode=mode: said(f"{mode} {at} to {at + len(chunk) - 1}: {line}"))  # fmt: skip
+                np.savez(kept, **made)
+            made = np.load(kept)
+            for k, job in enumerate(chunk):
+                out[mode][job] = {"picture": made["pictures"][k]} | ({"mask": made["mask"][k], "colours": made["colours"][k]} if mode == "mask" else {})
+    return out
+
+
+# ---- what a picture is like
+
+
+def _oklab(rgb: np.ndarray) -> np.ndarray:
+    return looks.oklab_of_srgb(rgb.reshape(-1, 3).astype(np.float64) / 255.0).reshape(rgb.shape)
+
+
+def _blur(a: np.ndarray, k: int) -> np.ndarray:
+    """A box mean over k by k, the picture cut to whole boxes."""
+    h, w = (a.shape[0] // k) * k, (a.shape[1] // k) * k
+    return a[:h, :w].reshape(h // k, k, w // k, k, *a.shape[2:]).mean(axis=(1, 3))
+
+
+def attributes(img: np.ndarray) -> dict[str, float]:
+    """A picture (h, w, 3) of bytes in terms a look could be given: each a number, most in 0 to 1.
+
+    lightness, contrast: the mean of OKLab's L and its spread. chroma: the mean distance from grey. hue_x, hue_y:
+    the mean a and b (which colour, and how much of it). colours: how many colours it takes (the effective number
+    of the clusters of its pixels' colours, 1 to 6); second_colour: how far the second cluster is from the first.
+    detail: where its lightness's spectrum has its middle, in octaves above one cycle a picture (0: one blob; 6:
+    grain). sharpness: how much of its edge is in its strongest tenth of pixels (soft gradients near 0.25, hard
+    lines towards 1). one_way: how far its edges run one direction (0: every way; 1: stripes). mirror: how alike
+    it is to itself flipped left to right. repeat: the highest peak of its self-similarity away from no shift
+    (a tiled picture near 1)."""
+    from scipy.cluster.vq import kmeans2
+
+    lab = _oklab(img)
+    light = lab[..., 0]
+    out = {"lightness": float(light.mean()), "contrast": float(light.std()), "chroma": float(np.hypot(lab[..., 1], lab[..., 2]).mean()),
+           "hue_x": float(lab[..., 1].mean()), "hue_y": float(lab[..., 2].mean())}  # fmt: skip
+    # the colours: clusters of the pixels (blurred four by four, so grain is no colour)
+    small = _blur(lab, 4).reshape(-1, 3)
+    centres, label = kmeans2(small, 6, minit="++", seed=0)
+    weight = np.bincount(label, minlength=6) / len(label)
+    order = np.argsort(-weight)
+    centres, weight = centres[order], weight[order]
+    merged_c, merged_w = [], []
+    for c, w in zip(centres, weight):  # clusters nearer than a just-told step are one colour
+        if w <= 0:
+            continue
+        for k, m in enumerate(merged_c):
+            if np.linalg.norm(c - m) < 0.08:
+                merged_c[k] = (m * merged_w[k] + c * w) / (merged_w[k] + w)
+                merged_w[k] += w
+                break
+        else:
+            merged_c.append(c)
+            merged_w.append(w)
+    share = np.array(merged_w) / sum(merged_w)
+    out["colours"] = float(np.exp(-(share * np.log(share)).sum()))
+    by = np.argsort(-share)
+    out["second_colour"] = float(np.linalg.norm(merged_c[by[1]] - merged_c[by[0]])) if len(by) > 1 else 0.0
+    # the size of its detail: the middle of the spectrum's power, in octaves
+    f = np.fft.fftshift(np.abs(np.fft.fft2(light - light.mean())) ** 2)
+    h, w = light.shape
+    yy, xx = np.mgrid[-(h // 2) : h - h // 2, -(w // 2) : w - w // 2]
+    radius = np.hypot(yy, xx)
+    keep = radius >= 1
+    out["detail"] = float((np.log2(radius[keep]) * f[keep]).sum() / max(f[keep].sum(), 1e-12))
+    # its edges: how sharp, and whether they run one way (the structure tensor's coherence)
+    gy, gx = np.gradient(light)
+    mag = np.hypot(gx, gy)
+    top = np.sort(mag.ravel())[-max(1, mag.size // 10) :]
+    out["sharpness"] = float(top.sum() / max(mag.sum(), 1e-12))
+    jxx, jyy, jxy = (gx * gx).mean(), (gy * gy).mean(), (gx * gy).mean()
+    out["one_way"] = float(np.hypot(jxx - jyy, 2 * jxy) / max(jxx + jyy, 1e-12))
+    centred = light - light.mean()
+    out["mirror"] = float((centred * centred[:, ::-1]).sum() / max((centred**2).sum(), 1e-12))
+    # how it repeats: the self-similarity's highest peak a sixth of the picture or more away
+    ac = np.fft.fftshift(np.fft.ifft2(np.fft.fft2(centred) * np.conj(np.fft.fft2(centred))).real)
+    ac /= max(ac.max(), 1e-12)
+    out["repeat"] = float(np.clip(ac[radius >= min(h, w) / 6].max(), 0.0, 1.0))
+    return out
+
+
+def masked(mask: np.ndarray, colours: np.ndarray) -> dict[str, float]:
+    """A mask and its two colours in a look's terms. cover: how much of the picture is the foreground. crisp: how
+    far the mask is from a half everywhere (0: one fog; 1: two flat regions). The colours in OKLab. And the mask's
+    own detail, sharpness, direction, mirror and repeat (`attributes` of the mask as a grey picture)."""
+    grey = np.repeat((np.clip(mask, 0, 1) * 255.0 + 0.5).astype(np.uint8)[..., None], 3, axis=-1)
+    shape = attributes(grey)
+    lab = looks.oklab_of_srgb(np.clip(colours, 0, 1).astype(np.float64))
+    out = {"cover": float(mask.mean()), "crisp": float(np.abs(2.0 * mask - 1.0).mean()),
+           "bg_lightness": float(lab[0, 0]), "bg_a": float(lab[0, 1]), "bg_b": float(lab[0, 2]),
+           "fg_lightness": float(lab[1, 0]), "fg_a": float(lab[1, 1]), "fg_b": float(lab[1, 2])}  # fmt: skip
+    return out | {k: shape[k] for k in ("detail", "sharpness", "one_way", "mirror", "repeat")}
+
+
+def consistency(first: dict[str, np.ndarray], again: dict[str, np.ndarray]) -> dict[str, float]:
+    """Each attribute's correlation between a smell's first picture and its second from other noise (`first`,
+    `again`: an attribute's values over the same smells). Near 1: the smell's; near 0: the start's."""
+    return {name: float(np.corrcoef(first[name], again[name])[0, 1]) if np.std(first[name]) > 1e-9 and np.std(again[name]) > 1e-9 else 0.0 for name in first}
+
+
+# ---- how far the looks are from it
+
+
+def words_of(picture: np.ndarray, t: np.ndarray) -> np.ndarray:
+    """Each picture's own prompt among every smell's: the share of the others it beats (pictures and prompts in
+    one order; the pictures centred on their own mean)."""
+    v = picture - picture.mean(axis=0)
+    v = v / np.maximum(np.linalg.norm(v, axis=1, keepdims=True), 1e-9)
+    sim = v @ t.T
+    own = np.diag(sim)
+    return (sim < own[:, None]).sum(axis=1) / (len(t) - 1)
+
+
+def headroom(drawn: dict, device: str = "cpu", by: str = SCORED_BY, pick_by: str = "siglip2", n: int = 2048) -> dict:
+    """The drawn pictures (each mode) and each look's best picture of the same prompts, scored by an encoder that
+    took no part in either: `words_of`'s mean. A look's best picture of a prompt is its render table's row that
+    `pick_by` puts nearest the prompt (the table's vectors centred on its mean), scored at the same row of `by`'s
+    table."""
+    from . import tables
+    from .encoders import Encoder
+    from .rank import _Kept
+
+    ps = prompts()
+    words = [p["words"] for p in ps]
+    enc = Encoder(by, device)
+    t_by = texts_of(enc, words)
+    out = {"scored_by": by, "prompts": len(ps), "drawn": {}, "looks": {}}
+    for mode, made in drawn.items():
+        out["drawn"][mode] = round(float(words_of(enc.images(np.stack([made[(i, 0)]["picture"] for i in range(len(ps))])), t_by).mean()), 4)
+    del enc
+    picker = Encoder(pick_by, device)
+    t_pick = texts_of(picker, words)
+    del picker
+    for entry in looks.looks():
+        _, z_pick = tables.table(_Kept(pick_by), entry["id"], n)
+        _, z_by = tables.table(_Kept(by), entry["id"], n)
+        c = z_pick - z_pick.mean(axis=0)
+        best = (c / np.linalg.norm(c, axis=1, keepdims=True) @ t_pick.T).argmax(axis=0)
+        out["looks"][entry["id"]] = round(float(words_of(z_by[best], t_by).mean()), 4)
+    return out
+
+
+def sheet(made: dict, path: str, per_row: int = 8, size: int = 160) -> str:
+    """One mode's first pictures on one sheet, in the prompts' order, each with its key below."""
+    from PIL import Image, ImageDraw
+
+    ps = prompts()
+    rows = -(-len(ps) // per_row)
+    out = Image.new("RGB", (per_row * (size + 8) + 8, rows * (size + 26) + 8), (244, 241, 234))
+    draw = ImageDraw.Draw(out)
+    for i, p in enumerate(ps):
+        x, y = 8 + (i % per_row) * (size + 8), 8 + (i // per_row) * (size + 26)
+        out.paste(Image.fromarray(made[(i, 0)]["picture"]).resize((size, size), Image.LANCZOS), (x, y))
+        draw.text((x, y + size + 4), p["key"], fill=(31, 29, 26))
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    out.save(path)
+    return path
+
+
+def _table(rows: list[dict], names: list[str], same: dict) -> dict:
+    return {name: {"mean": round(float(np.mean([r[name] for r in rows])), 4), "spread": round(float(np.std([r[name] for r in rows])), 4),
+                   "least": round(float(np.min([r[name] for r in rows])), 4), "most": round(float(np.max([r[name] for r in rows])), 4),
+                   **({"consistency": round(same[name], 3)} if name in same else {})} for name in names}  # fmt: skip
+
+
+def report(drawn: dict) -> dict:
+    """Each mode's pictures measured: every attribute's mean and spread over the smells; for the masks, each
+    attribute's consistency between a smell's two pictures, and the mask's own terms."""
+    ps = prompts()
+    out: dict = {"format": "smell-dream/1", "trained_on": list(TRAINED_ON), "prompts": len(ps), "steps": STEPS, "modes": {}}
+    for mode, made in drawn.items():
+        rows = [attributes(made[(i, 0)]["picture"]) for i in range(len(ps))]
+        doc = {"pictures": {p["key"]: {k: round(v, 4) for k, v in r.items()} for p, r in zip(ps, rows)}}
+        same = {}
+        if mode == "mask":
+            twice = [i for i in range(len(ps)) if (i, 1) in made]
+            doc["drawn_twice"] = len(twice)
+            again = [attributes(made[(i, 1)]["picture"]) for i in twice]
+            same = consistency({n: np.array([rows[i][n] for i in twice]) for n in ATTRIBUTES}, {n: np.array([r[n] for r in again]) for n in ATTRIBUTES})
+            m_rows = [masked(made[(i, 0)]["mask"], made[(i, 0)]["colours"]) for i in range(len(ps))]
+            m_again = [masked(made[(i, 1)]["mask"], made[(i, 1)]["colours"]) for i in twice]
+            m_same = consistency({n: np.array([m_rows[i][n] for i in twice]) for n in MASKED}, {n: np.array([r[n] for r in m_again]) for n in MASKED})
+            doc["mask"] = _table(m_rows, MASKED, m_same)
+            doc["masks"] = {p["key"]: {k: round(v, 4) for k, v in r.items()} for p, r in zip(ps, m_rows)}
+        doc["attributes"] = _table(rows, ATTRIBUTES, same)
+        out["modes"][mode] = doc
+    return out

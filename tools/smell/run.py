@@ -85,6 +85,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--mappings")
     p.add_argument("--jobs", type=int, default=4)
     p.add_argument("--record", help="write the report to this file (bench/smell/agreement.json)")
+    p = sub.add_parser("dream", help="pictures optimised by gradient for a smell's prompt: drawn, measured, scored by another encoder")
+    p.add_argument("--device", default="cpu", help="cpu, or mps: the GPU (held: make smell-dream)")
+    p.add_argument("--out", default="build/smell/dream.png", help="the sheet of every picture")
+    p.add_argument("--jobs", type=int, default=4)
+    p.add_argument("--record", help="write the report to this file (bench/smell/dream.json)")
     p = sub.add_parser("report", help="the leaderboard as a page")
     p.add_argument("--record", default="bench/smell/leaderboard.json")
     p.add_argument("--out", default="build/smell/leaderboard.html")
@@ -305,6 +310,31 @@ def main(argv: list[str] | None = None) -> int:
 
         torch.set_num_threads(max(1, args.jobs))
         out = rank.agreement(args.a, args.b, args.looks.split(",") if args.looks else None, args.mappings.split(",") if args.mappings else None)
+        if args.record:
+            with open(args.record, "w", encoding="utf-8") as f:
+                json.dump(out, f, indent="\t")
+                f.write("\n")
+        return 0
+    if args.cmd == "dream":
+        import json
+
+        import torch
+
+        from smell import dream
+
+        torch.set_num_threads(max(1, args.jobs))
+        drawn = dream.run(args.device)
+        out = dream.report(drawn)
+        out["headroom"] = dream.headroom(drawn, args.device)
+        for mode in drawn:
+            print(dream.sheet(drawn[mode], args.out.replace(".png", f"_{mode}.png")))
+        h = out["headroom"]
+        print(f"scored by {h['scored_by']}: drawn " + ", ".join(f"{k} {v:.3f}" for k, v in h["drawn"].items()) + "; each look's best: " + ", ".join(f"{k} {v:.3f}" for k, v in h["looks"].items()))
+        for mode, doc in out["modes"].items():
+            for part in ("attributes", "mask"):
+                for name, v in doc.get(part, {}).items():
+                    again = f"  the same smell drawn twice: {v['consistency']:.2f}" if "consistency" in v else ""
+                    print(f"  {mode:<5}{'(mask) ' if part == 'mask' else ''}{name:<14} mean {v['mean']:.3f}  spread {v['spread']:.3f}  ({v['least']:.3f} to {v['most']:.3f}){again}")
         if args.record:
             with open(args.record, "w", encoding="utf-8") as f:
                 json.dump(out, f, indent="\t")
