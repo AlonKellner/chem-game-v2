@@ -231,3 +231,18 @@ TEST_CASE("wall profile: WP3 bounds it at every height continuously: the share o
 	MESSAGE("the rim's most change a 0.05 K step of the dry wall: " << worst_step << " K");
 	CHECK(worst_step < 1.0);
 }
+
+TEST_CASE("wall profile: a foam cup's wall conducts nothing along it: each height is what it exchanges makes it, each cell's mean its own, its split no join (Stage 591)") {
+	// (the specific heat's cup: polystyrene foam, its conductivity none, its loss its own) a cold liquid inside to 1 mm,
+	// the room outside
+	const std::vector<Segment> wall{ Segment{ 0.001, 0.0, 81.15, 289.64, 0.967, 293.15, 23.42 }, Segment{ 0.0855, 0.0, 0.699, 289.64, 1.250, 293.15, 31.88 } };
+	const Profile p(wall, 293.15, 0.001, 293.0, 292.5, {}, 0.005);
+	CHECK(!p.joined());
+	CHECK(lab::walls::check_WP1(p, 293.0, 292.5).empty());
+	CHECK(lab::walls::check_WP3(p).empty());
+	CHECK(std::fabs(p.mean(0.0, 0.001) - 293.0) < 1e-9);
+	CHECK(std::fabs(p.mean(0.001, 0.0865) - 292.5) < 1e-9);
+	CHECK(std::fabs(p.heat(0.04)) < 1e-12);
+	// one height as another over a stretch that exchanges alike
+	CHECK(std::fabs(p.at(0.02) - p.at(0.07)) < 1e-9);
+}

@@ -52,6 +52,9 @@ void solve(std::vector<Piece> &pieces, double foot_k) {
 	std::vector<double> y(n + 1, 0.0), z(n + 1, 0.0); // at each piece's foot (i) and the brim (n)
 	for (size_t i = n; i-- > 0;) {
 		const Piece &p = pieces[i];
+		if (!(p.along > 0.0)) {
+			continue; // (glass that conducts nothing along it: its foot passes nothing, y and z nought)
+		}
 		const double top_y = y[i + 1], top_z = z[i + 1] + top_y * p.far; // (in theta = T - T_far)
 		const double t = tanh_over_m(p.m, p.length), c = sech(p.m * p.length), k = along_of(p);
 		const double under = 1.0 + top_y * t / k;
@@ -63,6 +66,13 @@ void solve(std::vector<Piece> &pieces, double foot_k) {
 	double foot = foot_k;
 	for (size_t i = 0; i < n; ++i) {
 		Piece &p = pieces[i];
+		if (!(p.along > 0.0)) {
+			// (each height its own: what it exchanges sets it, the foot's temperature carried where it exchanges nothing)
+			p.theta0 = p.theta1 = p.exchange > 0.0 ? 0.0 : foot - p.far;
+			p.flux0 = 0.0;
+			foot = p.far + p.theta1;
+			continue;
+		}
 		p.theta0 = foot - p.far;
 		p.flux0 = y[i] * foot + z[i];
 		const double k = along_of(p);
@@ -84,6 +94,9 @@ const Piece &piece_at(const std::vector<Piece> &pieces, const std::vector<double
 }
 
 double value(const Piece &p, double x) {
+	if (!(p.along > 0.0)) {
+		return p.far + p.theta0;
+	}
 	x = std::clamp(x, 0.0, p.length);
 	const double ml = p.m * p.length;
 	if (ml < 1.0) {
@@ -96,6 +109,9 @@ double value(const Piece &p, double x) {
 }
 
 double flux(const Piece &p, double x) {
+	if (!(p.along > 0.0)) {
+		return 0.0;
+	}
 	x = std::clamp(x, 0.0, p.length);
 	const double ml = p.m * p.length;
 	if (ml < 1.0) {
@@ -108,6 +124,9 @@ double flux(const Piece &p, double x) {
 }
 
 double integral_of(const Piece &p, double x0, double x1) {
+	if (!(p.along > 0.0)) {
+		return (p.far + p.theta0) * (x1 - x0);
+	}
 	const double ml = p.m * p.length;
 	double theta = 0.0;
 	if (ml < 1.0) {
@@ -376,6 +395,16 @@ double Profile::quad(double from, double to, const std::function<double(double)>
 	return sum;
 }
 
+// (WP1) its glass conducts along it on both sides of the split: else nothing passes there, and its two sides are each
+// their own
+bool Profile::joined() const {
+	if (steady_.empty() || !(split_ > 0.0) || !(split_ < length())) {
+		return true;
+	}
+	const Piece &under = piece_at(steady_, ends_, split_ - 1e-15), &over = piece_at(steady_, ends_, split_);
+	return under.along > 0.0 && over.along > 0.0;
+}
+
 double Profile::fitted(double s) const {
 	if (pieces_.empty()) {
 		return 0.0;
@@ -436,7 +465,7 @@ double Profile::steady_heat(double s) const {
 }
 
 std::string check_WP1(const std::function<double(double)> &at, const std::function<double(double)> &heat, const std::function<double(double, double)> &mean, double split,
-		double length, double wet_k, double dry_k) {
+		double length, double wet_k, double dry_k, bool joined) {
 	char out[200];
 	if (split > 0.0 && std::fabs(mean(0.0, split) - wet_k) > 1e-9) {
 		std::snprintf(out, sizeof out, "WP1: the wet wall's profile has a mean of %.9f K, its cell %.9f K", mean(0.0, split), wet_k);
@@ -451,7 +480,7 @@ std::string check_WP1(const std::function<double(double)> &at, const std::functi
 	constexpr double EPS = 1e-12;
 	const auto under_of = [&](const std::function<double(double)> &f) { return 2.0 * f(split - EPS) - f(split - 2.0 * EPS); };
 	const auto over_of = [&](const std::function<double(double)> &f) { return 2.0 * f(split + EPS) - f(split + 2.0 * EPS); };
-	if (split > 2.0 * EPS && length - split > 2.0 * EPS) {
+	if (joined && split > 2.0 * EPS && length - split > 2.0 * EPS) {
 		const double below = under_of(at), above = over_of(at);
 		if (std::fabs(below - above) > 1e-6) {
 			std::snprintf(out, sizeof out, "WP1: the profile parts at the split, %.9f K under it and %.9f K over it", below, above);
@@ -471,7 +500,8 @@ std::string check_WP1(const std::function<double(double)> &at, const std::functi
 }
 
 std::string check_WP1(const Profile &p, double wet_k, double dry_k) {
-	return check_WP1([&](double s) { return p.at(s); }, [&](double s) { return p.heat(s); }, [&](double a, double b) { return p.mean(a, b); }, p.split(), p.length(), wet_k, dry_k);
+	return check_WP1([&](double s) { return p.at(s); }, [&](double s) { return p.heat(s); }, [&](double a, double b) { return p.mean(a, b); }, p.split(), p.length(), wet_k, dry_k,
+			p.joined());
 }
 
 std::string check_WP3(const std::function<double(double)> &at, double split, double length, double low, double high, const std::vector<double> &knots) {

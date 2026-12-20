@@ -321,7 +321,7 @@ Pinned again after the 589 merge and WP3 (§10.9, §10.10), each with WP3's boun
 | --- | --- | --- | --- | --- | --- |
 | The demo's balloon, CO2 | 0.826 g | 0.813 g | 0.7855 g | 0.7855 g (both tests) | over 0.75 g, as taken: WP3 does not move it |
 | The syringe, one 30 s wait | 99.9806 mL | 99.9794 mL | | 99.9794 mL | waited 2 s at a time, as taken: not the profile |
-| Mixtures seen close | 0.490 | 0.724 | 0.570 | 0.562 | over the 0.55 taken: asked again |
+| Mixtures seen close | 0.490 | 0.724 | 0.570 | 0.562 | under 0.6 (the user, 2026-12-20, inbox question 71) |
 
 The balloon's flask broke WP3 without its bound (the tutorial's flask at 291.50 K by its neck, the room at 293.145 K),
 but the dew that let lie there is not what moves the balloon: the bound leaves it within 1e-5 g. Merged with 589, main
@@ -411,6 +411,16 @@ moves its rim by 0.081 K a step at most (`test_wall_profile.cpp`).
 
 The speck test now parts by 2.5e-5 K, as on main. The crucible's rim stays at 20 °C, and no frost forms on it.
 
+### 10.11 A wall that conducts nothing along it
+
+The records found the specific heat's foam cup (polystyrene foam, its conductivity none: its loss is its own) breaking
+WP1: its dry wall's mean 291.89 K, its cell 293.15 K. The fin's solve divided by the glass's conductance along the wall
+(1e-300 where it is none), and its dry cell's source came out nought. Now a piece of glass that conducts nothing along
+it is each height its own: what it exchanges sets it (its far, the source with it), its heat along nought, the foot's
+temperature carried over a stretch that exchanges nothing. Its split joins nothing, and WP1 asks no continuity there
+(`Profile::joined`). `test_wall_profile.cpp` holds the cup. The heating curve's cup parted at its split by 5 mK the same
+way.
+
 ## 11. Open
 
 - **A long wait's gas behind its glass** (a kernel stage, mine after 591). One wait of 30 s leaves a syringe's gas some
@@ -419,8 +429,8 @@ The speck test now parts by 2.5e-5 K, as on main. The crucible's rim stays at 20
   fails today (99.9794 mL; main 99.9806).
 - **A coat's change read by its neighbours only where it reaches** (an optics stage, mine after 591). A vessel whose coat
   changes is re-read in the rows the change reaches (coat::changed), but its neighbours whole, by their signature of its
-  content's tag. Read them only over the same rows, and `lay: mixtures` returns under 0.5 (its limit 0.55 since this
-  stage).
+  content's tag. Read them only over the same rows, and `lay: mixtures` returns under 0.5 (its limit 0.6 since this
+  stage: 0.55, then 0.6 after the 589 merge, the user through the inbox, question 71).
 - **A wall's light to its contents' top by the profile** (dropped from this stage, §10.9). Stage 589's light from the
   dry wall to the contents' top reads the dry wall's mean; the hot glass just over the top sees the top most, and the
   profile weighted by each height's view of the top (`walls::disc_view`) is the right drive. Tried here: it moved an

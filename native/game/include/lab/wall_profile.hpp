@@ -56,6 +56,8 @@ public:
 	// (WP3) the lowest and highest of what the glass touches and holds (K: its foot, its cells, what each stretch
 	// exchanges with inside and out, each wider by the resolution); the heights it is held within them at; and one
 	// where it is held there, nought where the cells' own sources keep within them
+	// (WP1) its glass conducts along it on both sides of its split (else each side is its own: a foam cup's)
+	bool joined() const;
 	double low() const { return low_; }
 	double high() const { return high_; }
 	const std::vector<double> &reads() const { return reads_; }
@@ -86,10 +88,10 @@ private:
 
 // (Stage 591, GAME_SPEC §18 WP1) a wall's profile holds its cells: each cell's mean over its stretch, weighted by its
 // glass's heat capacity, is its cell's temperature (to 1e-9 K); its temperature and its heat along the glass are each
-// one at the split (to a micro-kelvin and a millionth of the heat there, each side read at it from two points a picometre apart); its brim passes
+// one at the split where its glass conducts along it there (to a micro-kelvin and a millionth of the heat there, each side read at it from two points a picometre apart); its brim passes
 // none (1e-9 W). "" where it holds; else what fails. Read by its functions, so that a self-test may corrupt them
 std::string check_WP1(const std::function<double(double)> &at, const std::function<double(double)> &heat, const std::function<double(double, double)> &mean, double split,
-		double length, double wet_k, double dry_k);
+		double length, double wet_k, double dry_k, bool joined = true);
 std::string check_WP1(const Profile &p, double wet_k, double dry_k);
 
 // (Stage 591, GAME_SPEC §18 WP3, the maximum principle) a wall's profile lies between the lowest and the highest of

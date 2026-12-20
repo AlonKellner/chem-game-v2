@@ -144,12 +144,12 @@ TEST_CASE("lay: a flask at the boil, seen close: every pixel that goes on as it 
 	holds("mountain", 0.5);
 }
 
-TEST_CASE("lay: mixtures, seen close: every pixel that goes on as it was while a level creeps shows what it would read again (O48), and fewer than 0.55 of those read before are read (Stage 553)") {
-	// (Stage 591, the user 2026-12-20: 0.55, from 0.5. Its vessels' dew is drawn knot by knot, and a knot's mist in its cold band
-	// by the floor thickens to where it can be told apart twice as often as a ring's mean did: a real change, and each
-	// re-reads its neighbours whole, by their signature of what it holds. Back to 0.5 when they read only the rows its
-	// change reaches: docs/TDD_591_WALL_PROFILES.md, Open)
-	holds("mixtures", 0.55);
+TEST_CASE("lay: mixtures, seen close: every pixel that goes on as it was while a level creeps shows what it would read again (O48), and fewer than 0.6 of those read before are read (Stage 553)") {
+	// (Stage 591, the user 2026-12-20: 0.55, from 0.5; then 0.6, after Stage 589's merge (inbox question 71: 0.562, main 0.49).
+	// Its vessels' dew is drawn knot by knot, and a knot's mist in its cold band by the floor thickens to where it can be told
+	// apart twice as often as a ring's mean did: a real change, and each re-reads its neighbours whole, by their signature of
+	// what it holds. Back toward 0.5 when they read only the rows its change reaches: docs/TDD_591_WALL_PROFILES.md, Open)
+	holds("mixtures", 0.6);
 }
 
 TEST_CASE("lay: Charles's flask in its bath of two temperatures, its ice afloat, seen close: every pixel that goes on as it was while the ice settles shows what it would read again (O48), and fewer are read (Stage 564)") {
