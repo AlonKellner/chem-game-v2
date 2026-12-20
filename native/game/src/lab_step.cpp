@@ -593,7 +593,13 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 			}
 		}
 	}
-	follow_knots(); // (Stage 591) where on its wall each face took and gave
+	// (Stage 591) where on its wall each face took and gave, each on its side; WP2 by side on a checked step
+	if (const std::string wp2 = follow_knots(); !wp2.empty() && check && traceable) {
+		broken = true;
+		why = refuse("invariant_failed", "an invariant failed: {value}", { { "value", wp2 } });
+		note(Notice::Danger, "", why + ": the lab stopped");
+		return false;
+	}
 	follow_grown(); // (Stage 554) what came out of a liquid in the step, in the pores of what lies there
 	follow_coats(); // (Stage 264) what ran over a brim in the step, on its wall
 	follow_jets(); // (Stage 316) what a stream that landed left turning

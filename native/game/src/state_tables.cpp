@@ -406,6 +406,56 @@ Record<Item> make_item_record() {
 			}
 			return read;
 		}).since(591));
+	// (Stage 591, question 76) of that, what lies outside, at each knot; and of its floor's, the outside's and the whole
+	f.push_back(custom<Item>(
+		"lying_out", { "lying_out" }, schema::ANY, [](const Item &x) { return std::any_of(x.lying_out.begin(), x.lying_out.end(), [](const auto &l) { return std::any_of(l.second.begin(), l.second.end(), [](double q) { return q != 0.0; }); }); },
+		[](const Item &x, const Ctx &ctx) {
+			json out = json::array();
+			for (const auto &[species, at] : x.lying_out) {
+				json knots = json::array();
+				for (const double q : at) {
+					knots.push_back(ctx.exact ? json(bits(q)) : json(q));
+				}
+				out.push_back({ species, std::move(knots) });
+			}
+			return out;
+		},
+		[](const json &j, Item &x, const Ctx &) {
+			bool read = j.is_array();
+			for (size_t i = 0; read && i < j.size(); ++i) {
+				const json &row = j.at(i);
+				read = row.is_array() && row.size() == 2 && row.at(0).is_number_integer() && row.at(1).is_array() && row.at(1).size() == walls::KNOTS;
+				std::vector<double> at(walls::KNOTS, 0.0);
+				for (size_t k = 0; read && k < walls::KNOTS; ++k) {
+					read = from_bits(row.at(1).at(k), at[k]) && at[k] >= 0.0;
+				}
+				if (read) {
+					x.lying_out.emplace_back(row.at(0).get<int32_t>(), std::move(at));
+				}
+			}
+			return read;
+		}).since(591));
+	f.push_back(custom<Item>(
+		"floor_out", { "floor_out" }, schema::ANY, [](const Item &x) { return !x.floor_out.empty(); },
+		[](const Item &x, const Ctx &ctx) {
+			json out = json::array();
+			for (const auto &[species, two] : x.floor_out) {
+				out.push_back({ species, ctx.exact ? json(bits(two[0])) : json(two[0]), ctx.exact ? json(bits(two[1])) : json(two[1]) });
+			}
+			return out;
+		},
+		[](const json &j, Item &x, const Ctx &) {
+			bool read = j.is_array();
+			for (size_t i = 0; read && i < j.size(); ++i) {
+				const json &row = j.at(i);
+				std::array<double, 2> two{};
+				read = row.is_array() && row.size() == 3 && row.at(0).is_number_integer() && from_bits(row.at(1), two[0]) && from_bits(row.at(2), two[1]) && two[0] >= 0.0 && two[1] >= 0.0;
+				if (read) {
+					x.floor_out.emplace_back(row.at(0).get<int32_t>(), two);
+				}
+			}
+			return read;
+		}).since(591));
 	f.push_back(num<Item>("grown", ITEM(grown)).when([](const Item &x) { return x.grown > 0.0; }).since(554));
 	f.push_back(num<Item>("grown_m3", ITEM(grown_m3)).when([](const Item &x) { return x.grown > 0.0; }).since(554));
 	// (Stage 513) a cloud of several sizes, let go: where it began, its clock, how far its flocs came, what it held up

@@ -309,26 +309,26 @@ auto Lab::Impl::profile_wall(Item &x, const glass::Vessel &g, const std::vector<
 auto Lab::Impl::set_knots() -> void {
 	constexpr size_t N = walls::KNOTS;
 	for (Item &x : items) {
-		if (x.rings.size() != 3 || x.retired || world().meta(x.cell).frozen || !(x.profile.length() > 0.0)) {
-			// (no profile: each face read as one, at its cell's temperature, as before Stage 591)
+		const glass::Vessel *g = x.rings.size() == 3 && !x.retired && !world().meta(x.cell).frozen ? glass::find(x.glassware, x.nominal_ml) : nullptr;
+		if (g == nullptr || !(x.profile.length() > 0.0)) {
+			// (no profile: each face read as one, at its cell's temperature, as before Stage 591; what lies there still
+			// kept at its knots, each side its own)
 			for (const auto &[edge, which] : x.face_knots) {
 				if (edge >= 0 && static_cast<size_t>(edge) < world().edges().size()) {
 					world().set_face_knots(EdgeId{ edge }, FaceKnots{});
 				}
 			}
 			x.face_knots.clear();
-			continue;
-		}
-		const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
-		if (g == nullptr) {
-			continue;
+			if (g == nullptr) {
+				continue;
+			}
 		}
 		const double split_cm = wall_split(x, g); // (its cells' glass says where: the profile's may be a step behind)
 		const auto knot_from = [&](size_t j) { return walls::knot_from(*g, j); };
 		const auto owner = [&](size_t j) { return 0.5 * (knot_from(j) + knot_from(j + 1)) < split_cm ? size_t{ 1 } : size_t{ 2 }; };
 		// what lies at the knots, brought to what each cell holds besides its glass: scaled where it lay; spread by area
 		// where none of it lay (what a strip of glass brought, a save's first step)
-		std::vector<std::pair<int32_t, std::vector<double>>> lying;
+		std::vector<std::pair<int32_t, std::vector<double>>> lying, lying_out;
 		for (size_t k = 1; k < 3; ++k) {
 			const CellState &st = world().snapshot_cell(x.rings[k]);
 			for (size_t s = st.amount.first(); s < st.amount.size(); s = st.amount.after(s)) {
@@ -338,9 +338,12 @@ auto Lab::Impl::set_knots() -> void {
 				auto row = std::find_if(lying.begin(), lying.end(), [&](const auto &l) { return l.first == static_cast<int32_t>(s); });
 				if (row == lying.end()) {
 					lying.emplace_back(static_cast<int32_t>(s), std::vector<double>(N, 0.0));
+					lying_out.emplace_back(static_cast<int32_t>(s), std::vector<double>(N, 0.0));
 					row = lying.end() - 1;
 				}
+				std::vector<double> &out_row = lying_out[static_cast<size_t>(row - lying.begin())].second;
 				const auto was = std::find_if(x.lying.begin(), x.lying.end(), [&](const auto &l) { return l.first == static_cast<int32_t>(s); });
+				const auto was_out = std::find_if(x.lying_out.begin(), x.lying_out.end(), [&](const auto &l) { return l.first == static_cast<int32_t>(s); });
 				const auto laid = std::find_if(x.laid_at.begin(), x.laid_at.end(), [&](const auto &l) { return l.first == static_cast<int32_t>(s); });
 				// where a gain is laid: by the weights its maker gave, else by the glass's inside area
 				std::vector<double> weight(N, 0.0);
@@ -352,21 +355,44 @@ auto Lab::Impl::set_knots() -> void {
 						weights += weight[j];
 					}
 				}
+				const bool laid_outside = weights > 0.0; // (a flame's soot, by its weights: on the outside)
 				for (size_t j = 0; j < N && !(weights > 0.0); ++j) {
 					weight[j] = owner(j) == k ? walls::inside_between(*g, knot_from(j), knot_from(j + 1)) : 0.0;
 					weights += weight[j];
 				}
-				// what it holds over what lay there: a gain laid by the weights, a loss taken from each knot by its share
+				// what it holds over what lay there: a gain laid by the weights, a loss taken from each knot by its share, each
+				// side's by its share there. (What its faces took and gave is laid already, follow_knots, each on its side;
+				// a gain its maker laid by its weights is a flame's soot, outside; any other the inside's)
 				const double amount = static_cast<double>(st.amount[s]);
 				for (size_t j = 0; j < N; ++j) {
 					if (owner(j) == k) {
 						const double before = was != x.lying.end() ? std::max(was->second[j], 0.0) : 0.0;
-						row->second[j] = amount >= there ? before + (weights > 0.0 ? (amount - there) * weight[j] / weights : 0.0) : before * amount / there;
+						const double out_before = was_out != x.lying_out.end() ? std::clamp(was_out->second[j], 0.0, before) : 0.0;
+						const double gain = amount >= there && weights > 0.0 ? (amount - there) * weight[j] / weights : 0.0;
+						row->second[j] = amount >= there ? before + gain : before * amount / there;
+						out_row[j] = std::min(amount >= there ? out_before + (laid_outside ? gain : 0.0) : out_before * amount / there, row->second[j]);
 					}
 				}
 			}
 		}
 		x.lying = std::move(lying);
+		x.lying_out = std::move(lying_out);
+		// its floor's: a loss from each side by its share, a gain the inside's
+		{
+			const CellState &st = world().snapshot_cell(x.rings[0]);
+			std::vector<std::pair<int32_t, std::array<double, 2>>> floor;
+			for (const auto &[species, two] : x.floor_out) {
+				const double amount = static_cast<double>(st.amount[static_cast<size_t>(species)]);
+				if (amount > 0.0 && two[0] > 0.0) {
+					const double out = two[1] > amount ? two[0] * amount / two[1] : two[0];
+					floor.emplace_back(species, std::array<double, 2>{ std::min(out, amount), amount });
+				}
+			}
+			x.floor_out = std::move(floor);
+		}
+		if (!(x.profile.length() > 0.0)) {
+			continue;
+		}
 		// each face of its wet and dry walls: the knots its stretch takes in, each by its share of the stretch's inside
 		// (those read last step and not now read as one: a loaded lab has none of them, so neither may this one)
 		for (const auto &[edge, which] : x.face_knots) {
@@ -376,7 +402,7 @@ auto Lab::Impl::set_knots() -> void {
 		}
 		x.face_knots.clear();
 		const std::vector<walls::Ring> rings = rings_now(x, g);
-		const auto read = [&](EdgeId edge, size_t k, double from, double to) {
+		const auto read = [&](EdgeId edge, size_t k, double from, double to, bool outer) {
 			if (edge.index < 0 || !(world().edges()[static_cast<size_t>(edge.index)].deposit > 0.0)) {
 				return;
 			}
@@ -400,12 +426,16 @@ auto Lab::Impl::set_knots() -> void {
 			for (FaceKnot &kn : out.knots) {
 				kn.share /= whole;
 			}
+			// (its own side's alone: an inside face takes nothing of what lies outside, Stage 591, question 76)
 			const CellState &st = world().snapshot_cell(x.rings[k]);
-			for (const auto &[species, at] : x.lying) {
+			for (size_t row = 0; row < x.lying.size(); ++row) {
+				const auto &[species, at] = x.lying[row];
+				const std::vector<double> *outs = row < x.lying_out.size() && x.lying_out[row].first == species ? &x.lying_out[row].second : nullptr;
 				const double amount = static_cast<double>(st.amount[static_cast<size_t>(species)]);
 				std::vector<double> shares(which.size(), 0.0);
 				for (size_t i = 0; i < which.size(); ++i) {
-					shares[i] = amount > 0.0 ? at[which[i]] / amount : 0.0;
+					const double out_there = outs != nullptr ? std::clamp((*outs)[which[i]], 0.0, std::max(at[which[i]], 0.0)) : 0.0;
+					shares[i] = amount > 0.0 ? (outer ? out_there : std::max(at[which[i]], 0.0) - out_there) / amount : 0.0;
 				}
 				out.lies.emplace_back(species, std::move(shares));
 			}
@@ -414,22 +444,24 @@ auto Lab::Impl::set_knots() -> void {
 		};
 		for (size_t ci = 0; ci < x.contacts.size() && ci < x.contact_span.size(); ++ci) {
 			if (x.contacts[ci].ring > 0) {
-				read(x.contacts[ci].edge, x.contacts[ci].ring, x.contact_span[ci].first, x.contact_span[ci].second);
+				read(x.contacts[ci].edge, x.contacts[ci].ring, x.contact_span[ci].first, x.contact_span[ci].second, false);
 			}
 		}
 		for (size_t k = 1; k < 3 && k < x.room_faces.size(); ++k) {
-			read(x.room_faces[k], k, rings[k].from, rings[k].to);
+			read(x.room_faces[k], k, k < x.room_span.size() && x.room_span[k].second > x.room_span[k].first ? x.room_span[k].first : rings[k].from,
+				k < x.room_span.size() && x.room_span[k].second > x.room_span[k].first ? x.room_span[k].second : rings[k].to, true);
 		}
 		for (size_t fi = 0; fi < x.facing.size() && fi < x.facing_span.size(); ++fi) {
 			if (x.facing[fi].ring > 0) {
-				read(x.facing[fi].edge, x.facing[fi].ring, x.facing_span[fi].first, x.facing_span[fi].second);
+				read(x.facing[fi].edge, x.facing[fi].ring, x.facing_span[fi].first, x.facing_span[fi].second, true);
 			}
 		}
 	}
 }
 
-auto Lab::Impl::knots_held(const Item &x, size_t k, SpeciesId species, double mol) const -> std::vector<double> {
-	// (Stage 591) a wall cell's `mol` of a species over the knots it owns, as it lies there (none lying: by area)
+auto Lab::Impl::knots_held(const Item &x, size_t k, SpeciesId species, double mol, int side) const -> std::vector<double> {
+	// (Stage 591) a wall cell's `mol` of a species over the knots it owns, as it lies there (none lying: by area); of one
+	// side's, as that side's lies there
 	const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
 	if (g == nullptr || x.rings.size() != 3 || k == 0 || k > 2) {
 		return {};
@@ -437,11 +469,14 @@ auto Lab::Impl::knots_held(const Item &x, size_t k, SpeciesId species, double mo
 	const double split = wall_split(x, g);
 	const auto owns = [&](size_t j) { return (0.5 * (walls::knot_from(*g, j) + walls::knot_from(*g, j + 1)) < split ? size_t{ 1 } : size_t{ 2 }) == k; };
 	const auto row = std::find_if(x.lying.begin(), x.lying.end(), [&](const auto &l) { return l.first == species.index; });
+	const auto outs = std::find_if(x.lying_out.begin(), x.lying_out.end(), [&](const auto &l) { return l.first == species.index; });
 	std::vector<double> out(walls::KNOTS, 0.0), weight(walls::KNOTS, 0.0);
 	double there = 0.0, area = 0.0;
 	for (size_t j = 0; j < walls::KNOTS; ++j) {
 		if (owns(j)) {
-			weight[j] = row != x.lying.end() ? std::max(row->second[j], 0.0) : 0.0;
+			const double all = row != x.lying.end() ? std::max(row->second[j], 0.0) : 0.0;
+			const double outside = outs != x.lying_out.end() ? std::clamp(outs->second[j], 0.0, all) : 0.0;
+			weight[j] = side < 0 ? all : (side == 1 ? outside : all - outside);
 			there += weight[j];
 			area += walls::inside_between(*g, walls::knot_from(*g, j), walls::knot_from(*g, j + 1));
 		}
@@ -454,24 +489,155 @@ auto Lab::Impl::knots_held(const Item &x, size_t k, SpeciesId species, double mo
 	return out;
 }
 
-auto Lab::Impl::follow_knots() -> void {
-	// what each knot's face took and gave in the step, at that knot
-	for (const Deposited &d : sim->deposited()) {
-		if (d.knot < 0) {
-			continue;
+auto Lab::Impl::outside_share(const Item &x, size_t k, SpeciesId species) const -> double {
+	// (Stage 591, question 76) of what a ring holds of a species, the share that lies outside: its knots' (its floor's)
+	if (k == 0) {
+		const auto row = std::find_if(x.floor_out.begin(), x.floor_out.end(), [&](const auto &l) { return l.first == species.index; });
+		const double amount = x.rings.empty() ? 0.0 : static_cast<double>(world().snapshot_cell(x.rings[0]).amount[static_cast<size_t>(species.index)]);
+		return row != x.floor_out.end() && amount > 0.0 ? std::clamp(row->second[0] / amount, 0.0, 1.0) : 0.0;
+	}
+	const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+	if (g == nullptr || x.rings.size() != 3 || k > 2) {
+		return 0.0;
+	}
+	const double split = wall_split(x, g);
+	const auto row = std::find_if(x.lying.begin(), x.lying.end(), [&](const auto &l) { return l.first == species.index; });
+	const auto outs = std::find_if(x.lying_out.begin(), x.lying_out.end(), [&](const auto &l) { return l.first == species.index; });
+	double all = 0.0, outside = 0.0;
+	for (size_t j = 0; row != x.lying.end() && j < walls::KNOTS; ++j) {
+		if ((0.5 * (walls::knot_from(*g, j) + walls::knot_from(*g, j + 1)) < split ? size_t{ 1 } : size_t{ 2 }) == k) {
+			const double here = std::max(row->second[j], 0.0);
+			all += here;
+			outside += outs != x.lying_out.end() ? std::clamp(outs->second[j], 0.0, here) : 0.0;
 		}
-		for (Item &x : items) {
-			const auto found = x.face_knots.find(d.edge.index);
-			if (found == x.face_knots.end() || static_cast<size_t>(d.knot) >= found->second.size()) {
+	}
+	return all > 0.0 ? outside / all : 0.0;
+}
+
+auto Lab::Impl::outside_face(const Item &x, EdgeId edge) const -> bool {
+	// (Stage 591) a face of its wall whose gas is not its own column's: its outside's (the room's, an oven's, what it
+	// stands in)
+	const Edge &e = world().edges()[static_cast<size_t>(edge.index)];
+	const CellId ring = std::find(x.rings.begin(), x.rings.end(), e.a) != x.rings.end() ? e.a : e.b;
+	const CellId gas = ring == e.a ? e.b : e.a;
+	if (gas == x.cell) {
+		return false;
+	}
+	for (const CellId c : layers_of(x)) {
+		if (c == gas) {
+			return false;
+		}
+	}
+	return true;
+}
+
+auto Lab::Impl::follow_knots() -> std::string {
+	// what each face took and gave in the step, at its knot, on its side (Stage 591, question 76: a face whose gas is its
+	// vessel's own the inside's, any other the outside's); a face read as one (no knot), over its cell's knots: taken by
+	// their inside area, given back by what lies there on its side; its floor's, its outside's share kept
+	constexpr size_t N = walls::KNOTS;
+	struct Seen {
+		size_t item = 0;
+		int32_t species = -1;
+		std::vector<double> in, out;
+		std::vector<walls::SideRow> rows;
+	};
+	std::vector<Seen> seen;
+	const auto rows_of = [&](Item &x, int32_t species) {
+		auto row = std::find_if(x.lying.begin(), x.lying.end(), [&](const auto &l) { return l.first == species; });
+		if (row == x.lying.end()) {
+			x.lying.emplace_back(species, std::vector<double>(N, 0.0));
+			row = x.lying.end() - 1;
+		}
+		auto outs = std::find_if(x.lying_out.begin(), x.lying_out.end(), [&](const auto &l) { return l.first == species; });
+		if (outs == x.lying_out.end()) {
+			x.lying_out.emplace_back(species, std::vector<double>(N, 0.0));
+			outs = x.lying_out.end() - 1;
+			row = std::find_if(x.lying.begin(), x.lying.end(), [&](const auto &l) { return l.first == species; });
+		}
+		return std::pair<std::vector<double> *, std::vector<double> *>{ &row->second, &outs->second };
+	};
+	for (const Deposited &d : sim->deposited()) {
+		const Edge &e = world().edges()[static_cast<size_t>(d.edge.index)];
+		for (size_t index = 0; index < items.size(); ++index) {
+			Item &x = items[index];
+			const auto ring = std::find(x.rings.begin(), x.rings.end(), e.a);
+			if (x.rings.size() != 3 || ring == x.rings.end()) {
 				continue;
 			}
-			auto row = std::find_if(x.lying.begin(), x.lying.end(), [&](const auto &l) { return l.first == d.solid.index; });
-			if (row == x.lying.end()) {
-				x.lying.emplace_back(d.solid.index, std::vector<double>(walls::KNOTS, 0.0));
-				row = x.lying.end() - 1;
+			const size_t k = static_cast<size_t>(ring - x.rings.begin());
+			const bool outside = outside_face(x, d.edge);
+			const double q = (d.taken ? 1.0 : -1.0) * static_cast<double>(d.quanta);
+			if (k == 0) {
+				auto row = std::find_if(x.floor_out.begin(), x.floor_out.end(), [&](const auto &l) { return l.first == d.solid.index; });
+				if (row == x.floor_out.end() && outside && q > 0.0) {
+					x.floor_out.emplace_back(d.solid.index, std::array<double, 2>{ 0.0, static_cast<double>(world().snapshot_cell(x.rings[0]).amount[static_cast<size_t>(d.solid.index)]) - q });
+					row = x.floor_out.end() - 1;
+				}
+				if (row != x.floor_out.end()) {
+					row->second[0] = std::max(row->second[0] + (outside ? q : 0.0), 0.0);
+					row->second[1] += q;
+				}
+				break;
 			}
-			row->second[found->second[static_cast<size_t>(d.knot)]] += (d.taken ? 1.0 : -1.0) * static_cast<double>(d.quanta);
+			const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+			if (g == nullptr) {
+				break;
+			}
+			auto [all, outs] = rows_of(x, d.solid.index);
+			auto at = std::find_if(seen.begin(), seen.end(), [&](const Seen &v) { return v.item == index && v.species == d.solid.index; });
+			if (at == seen.end()) {
+				Seen v{ index, d.solid.index, std::vector<double>(N, 0.0), *outs, {} };
+				for (size_t j = 0; j < N; ++j) {
+					v.in[j] = (*all)[j] - (*outs)[j];
+				}
+				seen.push_back(std::move(v));
+				at = seen.end() - 1;
+			}
+			const auto lay = [&](size_t j, double quanta) {
+				(*all)[j] += quanta;
+				(*outs)[j] += outside ? quanta : 0.0;
+				at->rows.push_back(walls::SideRow{ j, outside, quanta });
+			};
+			const auto found = x.face_knots.find(d.edge.index);
+			if (d.knot >= 0 && found != x.face_knots.end() && static_cast<size_t>(d.knot) < found->second.size()) {
+				lay(found->second[static_cast<size_t>(d.knot)], q);
+				break;
+			}
+			const double split = wall_split(x, g);
+			std::vector<double> weight(N, 0.0);
+			double weights = 0.0;
+			for (size_t j = 0; j < N; ++j) {
+				if ((0.5 * (walls::knot_from(*g, j) + walls::knot_from(*g, j + 1)) < split ? size_t{ 1 } : size_t{ 2 }) == k) {
+					const double side = outside ? (*outs)[j] : (*all)[j] - (*outs)[j];
+					weight[j] = q < 0.0 ? std::max(side, 0.0) : walls::inside_between(*g, walls::knot_from(*g, j), walls::knot_from(*g, j + 1));
+					weights += weight[j];
+				}
+			}
+			for (size_t j = 0; j < N && !(weights > 0.0); ++j) { // (given back where none lies on its side: by area)
+				weight[j] = (0.5 * (walls::knot_from(*g, j) + walls::knot_from(*g, j + 1)) < split ? size_t{ 1 } : size_t{ 2 }) == k ? walls::inside_between(*g, walls::knot_from(*g, j), walls::knot_from(*g, j + 1)) : 0.0;
+				weights += weight[j];
+			}
+			for (size_t j = 0; j < N && weights > 0.0; ++j) {
+				if (weight[j] > 0.0) {
+					lay(j, q * weight[j] / weights);
+				}
+			}
 			break;
+		}
+	}
+	// (WP2, by side) each wall's two sides moved at each knot by their own faces' rows alone
+	std::string failed;
+	for (const Seen &v : seen) {
+		const Item &x = items[v.item];
+		const auto row = std::find_if(x.lying.begin(), x.lying.end(), [&](const auto &l) { return l.first == v.species; });
+		const auto outs = std::find_if(x.lying_out.begin(), x.lying_out.end(), [&](const auto &l) { return l.first == v.species; });
+		std::vector<double> in(N, 0.0), out = outs != x.lying_out.end() ? outs->second : std::vector<double>(N, 0.0);
+		for (size_t j = 0; j < N && row != x.lying.end(); ++j) {
+			in[j] = row->second[j] - out[j];
+		}
+		if (const std::string wp2 = walls::check_WP2_sides(v.rows, v.in, v.out, in, out); !wp2.empty() && failed.empty()) {
+			failed = x.id + ": " + wp2;
 		}
 	}
 	// what burnt off a wall cell's face, from its knots by how fast each burnt (burnt_at) and what lay there; a knot
@@ -491,9 +657,17 @@ auto Lab::Impl::follow_knots() -> void {
 				for (size_t j = 0; j < walls::KNOTS; ++j) {
 					weights += held[j] > 0.0 ? std::max(at[j], 0.0) * x.burnt_at[j] : 0.0;
 				}
+				// (burnt from its outside, the room's face: the outside's first)
+				const auto outs = std::find_if(x.lying_out.begin(), x.lying_out.end(), [&](const auto &l) { return l.first == b.solid.index; });
+				const auto take = [&](size_t j, double off) {
+					at[j] -= off;
+					if (outs != x.lying_out.end()) {
+						outs->second[j] = std::clamp(outs->second[j] - off, 0.0, std::max(at[j], 0.0));
+					}
+				};
 				for (size_t j = 0; j < walls::KNOTS && weights > 0.0; ++j) {
 					const double off = held[j] > 0.0 ? std::min(static_cast<double>(b.quanta) * std::max(at[j], 0.0) * x.burnt_at[j] / weights, std::max(at[j], 0.0)) : 0.0;
-					at[j] -= off;
+					take(j, off);
 					left -= off;
 				}
 				double rest = 0.0;
@@ -501,12 +675,13 @@ auto Lab::Impl::follow_knots() -> void {
 					rest += held[j] > 0.0 ? std::max(at[j], 0.0) : 0.0;
 				}
 				for (size_t j = 0; j < walls::KNOTS && left > 0.0 && rest > 0.0; ++j) {
-					at[j] -= held[j] > 0.0 ? std::min(left, rest) * std::max(at[j], 0.0) / rest : 0.0;
+					take(j, held[j] > 0.0 ? std::min(left, rest) * std::max(at[j], 0.0) / rest : 0.0);
 				}
 			}
 			break;
 		}
 	}
+	return failed;
 }
 
 auto Lab::Impl::along_glass(const Item &x) const -> EdgeId {
@@ -1748,12 +1923,8 @@ auto Lab::Impl::set_holds() -> void {
 			if (most < 0 || !sim->temperature(ring, t) || !(t > 0.0)) {
 				continue;
 			}
-			SpeciesId vapour;
-			for (size_t n = 0; !deposits_of.empty() && n < deposits_of[static_cast<size_t>(most)].size(); ++n) {
-				const auto &[gas, condensed] = deposits[static_cast<size_t>(deposits_of[static_cast<size_t>(most)][n])];
-				vapour = condensed.index == most ? gas : vapour;
-			}
-			const bool inside = dew_inside(x, k, vapour);
+			// (Stage 591, question 76: the side most of it lies on, as its faces laid it; Stage 441's guess by the gases retired)
+			const bool inside = outside_share(x, k, SpeciesId{ most }) <= 0.5;
 			const walls::Ring &r = rings[k];
 			const double tension = chem::cell_liquid_tension(table(), st, t);
 			double density = 0.0;
@@ -1794,35 +1965,6 @@ auto Lab::Impl::dew_cos(CellId ring, SpeciesId liquid, double kelvin) const -> d
 	const double tension = chem::cell_liquid_tension(table(), st, kelvin);
 	const double own = tension > 0.0 ? chem::cell_liquid_wetting(table(), st, kelvin) / tension : 1.0;
 	return walls::dew_cos(table().species(liquid).id, std::clamp(own, -1.0, 1.0));
-}
-
-// (Stage 441) the side a ring's condensate is on, and runs down: the face whose gas holds the most of its vapour (the ring one
-// temperature, its saturation one on both sides: that face's the more over it); the first such in its edges' order
-auto Lab::Impl::dew_inside(const Item &x, size_t k, SpeciesId vapour) const -> bool {
-	std::vector<CellId> column{ x.cell };
-	for (const CellId c : layers_of(x)) {
-		column.push_back(c);
-	}
-	const CellId ring = x.rings[k];
-	double best = -1.0;
-	bool inside = true;
-	for (const int32_t e : world().edges_of(ring)) {
-		const Edge &edge = world().edges()[static_cast<size_t>(e)];
-		if (!edge.open || !(edge.deposit > 0.0) || edge.a != ring || vapour.index < 0) {
-			continue;
-		}
-		const CellState &gas = world().snapshot_cell(edge.b);
-		double n = 0.0;
-		for (size_t s = gas.amount.first(); s < gas.amount.size(); s = gas.amount.after(s)) {
-			n += table().species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? static_cast<double>(gas.amount[s]) : 0.0;
-		}
-		const double share = n > 0.0 ? static_cast<double>(gas.amount[static_cast<size_t>(vapour.index)]) / n : 0.0;
-		if (share > best) {
-			best = share;
-			inside = std::find(column.begin(), column.end(), edge.b) != column.end();
-		}
-	}
-	return inside;
 }
 
 auto Lab::Impl::room_face_of(const walls::Ring &r, const glass::Vessel &v, double wall_k, double air_k) -> double {

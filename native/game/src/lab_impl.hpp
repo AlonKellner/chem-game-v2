@@ -357,6 +357,11 @@ struct Item : Air {
 	// contact's, each facing's; each ring's outside to the room where it stands in or rests on another: what stands over
 	// the other's brim) and each face's knots by the wall's knot they are (not saved)
 	std::vector<std::pair<int32_t, std::vector<double>>> lying;
+	// (Stage 591, the inbox for the user, question 76) of what lies at each knot, what lies outside (the rest inside: a
+	// face takes and gives only on its own side), and of what lies on its floor, the outside's and the whole it was
+	// last brought to (saved)
+	std::vector<std::pair<int32_t, std::vector<double>>> lying_out;
+	std::vector<std::pair<int32_t, std::array<double, 2>>> floor_out;
 	std::vector<std::pair<double, double>> contact_span, facing_span, room_span;
 	std::vector<std::vector<std::array<double, 3>>> facing_pieces; // (each facing's stretches, cm over its base, and W/K)
 	std::map<int32_t, std::vector<size_t>> face_knots;
@@ -1546,13 +1551,18 @@ struct Lab::Impl {
 	void move_splits();
 	EdgeId along_glass(const Item &x) const;
 	void mark_glass(const Item &x);
-	std::vector<double> knots_held(const Item &x, size_t k, SpeciesId species, double mol) const;
+	// (`side`: -1 both, 0 inside, 1 outside)
+	std::vector<double> knots_held(const Item &x, size_t k, SpeciesId species, double mol, int side = -1) const;
+	// (Stage 591) the share of what a ring holds of a species that lies outside; whether a face is its outside's (its gas
+	// not its vessel's own)
+	double outside_share(const Item &x, size_t k, SpeciesId species) const;
+	bool outside_face(const Item &x, EdgeId edge) const;
 	void set_links(const Item &x, const std::vector<walls::Ring> &rings, const SpeciesDef *wall);
 	static constexpr double SPLIT_MOVE_CM = 0.01;
 	// (Stage 591) each vessel's knots: what lies at them brought to its cells' amounts, and each face of its wet and dry
 	// walls read along its height (World::set_face_knots); after the step, what each knot's face took and gave
 	void set_knots();
-	void follow_knots();
+	std::string follow_knots(); // (what WP2 by side found: "" where it holds)
 	// (Stage 591) its wall's profile worked out (Item::profile) from its contacts' conductances as set_walls found them and
 	// what its rings lose outside, each contact's share of them by its stretch of the profile (`scale`), and its glass's
 	// two junctions set by the steady profile's heat through them
@@ -1614,7 +1624,6 @@ struct Lab::Impl {
 	void find_sky(Item &x, bool make);
 	int oven_around(const Item &x) const;
 	void set_holds();
-	bool dew_inside(const Item &x, size_t k, SpeciesId vapour) const;
 	double dew_cos(CellId ring, SpeciesId liquid, double kelvin) const;
 	// (Stage 441) a ring's outside's convection to the room's air, h A, W/K: its side's as a wall's, its base's as a disc's
 	// facing down

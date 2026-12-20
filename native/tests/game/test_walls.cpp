@@ -613,3 +613,44 @@ TEST_CASE("walls: a capped syringe stood in ice water: its barrel cold to the ba
 	CHECK(s->wall_profile[1].second < 1.0); // (its foot's glass, in the bath)
 	CHECK(s->wall_profile.back().second > 15.0); // (its top, in the room's air)
 }
+
+TEST_CASE("walls: Charles's syringe from ice water to hot water: the hot bath's dew on its outside stays there, its air holds what it held, and its line meets nothing near -272 C (Stage 591)") {
+	// (each knot's dew kept by side, the inbox for the user, question 76: a knot of outside dew the plunger passed was taken
+	// by the air inside, 2.5 % steam at 70 C, and the line met nothing at -253 C)
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/data/benches/charles.json");
+	std::stringstream bench;
+	bench << in.rdbuf();
+	auto l = open(bench.str());
+	const auto syringe = [&]() {
+		const auto view = l->view();
+		const auto s = std::find_if(view.items.begin(), view.items.end(), [](const lab::ItemView &v) { return v.id == "s"; });
+		REQUIRE(s != view.items.end());
+		return *s;
+	};
+	ok(*l, R"({"do": "stand", "item": "s", "in": "cold"})");
+	int waited = 0;
+	for (; syringe().celsius >= 1.0 && waited < 600; ++waited) {
+		ok(*l, R"({"do": "wait", "seconds": 1})");
+	}
+	const lab::ItemView cold = syringe();
+	REQUIRE(cold.celsius < 1.0);
+	ok(*l, R"({"do": "stand", "item": "s", "in": "hot"})");
+	for (; syringe().celsius <= 70.0 && waited < 1200; ++waited) {
+		ok(*l, R"({"do": "wait", "seconds": 1})");
+	}
+	const lab::ItemView hot = syringe();
+	REQUIRE(hot.celsius > 70.0);
+	const double zero = cold.celsius - cold.plunger_ml * (hot.celsius - cold.celsius) / (hot.plunger_ml - cold.plunger_ml);
+	MESSAGE("absolute zero by the two readings " << zero << " C");
+	CHECK(zero == doctest::Approx(-272.0).epsilon(0.01));
+	double outside = 0.0, inside_steam = 0.0;
+	for (const auto &d : hot.deposits) {
+		outside += d.outside ? d.mol : 0.0;
+	}
+	for (const auto &c : hot.contents) {
+		inside_steam += c.species == "steam" ? c.mol : 0.0;
+	}
+	CHECK(outside > 1e-3); // (the hot bath's steam on the barrel over its water)
+	CHECK(inside_steam < 1.5e-5); // (its air's own water: 1.3e-5 mol, as main's rings hold it)
+	CHECK(lab::check_WP2(hot).empty());
+}

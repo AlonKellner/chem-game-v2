@@ -534,4 +534,32 @@ std::string check_WP3(const Profile &p) {
 	return check_WP3([&](double s) { return p.at(s); }, p.split(), p.length(), p.low(), p.high(), p.reads());
 }
 
+std::string check_WP2_sides(const std::vector<SideRow> &rows, const std::vector<double> &in_before, const std::vector<double> &out_before,
+		const std::vector<double> &in_after, const std::vector<double> &out_after) {
+	const size_t n = in_before.size();
+	if (out_before.size() != n || in_after.size() != n || out_after.size() != n) {
+		return "WP2: a wall's two sides read at different knots";
+	}
+	std::vector<double> in(n, 0.0), out(n, 0.0), moved(n, 0.0);
+	for (const SideRow &r : rows) {
+		if (r.knot >= n) {
+			return "WP2: a face took or gave at knot " + std::to_string(r.knot) + ", which the wall has not";
+		}
+		(r.outside ? out : in)[r.knot] += r.quanta;
+		moved[r.knot] += std::fabs(r.quanta);
+	}
+	for (size_t j = 0; j < n; ++j) {
+		const double tolerance = 1e-9 * std::max({ moved[j], std::fabs(in_before[j]) + std::fabs(out_before[j]), 1.0 });
+		for (int side = 0; side < 2; ++side) {
+			const double change = side == 0 ? in_after[j] - in_before[j] : out_after[j] - out_before[j], rowed = side == 0 ? in[j] : out[j];
+			if (std::fabs(change - rowed) > tolerance) {
+				char buffer[200];
+				std::snprintf(buffer, sizeof buffer, "WP2: what lies %s at knot %zu moved %.6g quanta, its side's faces %.6g", side == 0 ? "inside" : "outside", j, change, rowed);
+				return buffer;
+			}
+		}
+	}
+	return "";
+}
+
 } // namespace lab::walls

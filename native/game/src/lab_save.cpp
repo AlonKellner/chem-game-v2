@@ -525,13 +525,29 @@ bool to_tables(state::SavedLab &top, Lab::Impl &m, const TableIds &ids, std::str
 		}
 		front.species = to[k];
 	}
-	for (auto &x : m.items) { // (Stage 591) what lies at a wall's knots, by species
-		for (auto &[species, at] : x.lying) {
+	for (auto &x : m.items) { // (Stage 591) what lies at a wall's knots, by species (and outside, and on its floor outside)
+		const auto mapped = [&](int32_t &species) {
 			if (species < 0 || static_cast<size_t>(species) >= saved || to[static_cast<size_t>(species)] < 0) {
 				why = "the save's walls do not match the species table";
 				return false;
 			}
 			species = to[static_cast<size_t>(species)];
+			return true;
+		};
+		for (auto &row : x.lying) {
+			if (!mapped(row.first)) {
+				return false;
+			}
+		}
+		for (auto &row : x.lying_out) {
+			if (!mapped(row.first)) {
+				return false;
+			}
+		}
+		for (auto &row : x.floor_out) {
+			if (!mapped(row.first)) {
+				return false;
+			}
 		}
 	}
 	if (!m.present.empty()) {

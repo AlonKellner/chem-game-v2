@@ -262,3 +262,18 @@ TEST_CASE("WP3 holds a burner-warmed flask's wall whose fit dips 18 K under the 
 	CHECK(p.mean(0.0, p.split()) == doctest::Approx(628.11).epsilon(1e-9));
 	CHECK(p.mean(p.split(), p.length()) == doctest::Approx(296.35).epsilon(1e-9));
 }
+
+TEST_CASE("WP2 by side: what lies inside and outside a knot moves only by its own side's faces, and the check fires on a trace that moves dew across (Stage 591)") {
+	using lab::walls::SideRow;
+	const std::vector<double> in{ 4.0, 0.0, 1.0 }, out{ 0.0, 6.0, 2.0 };
+	// a step: the inside's face gave back 1 at knot 0, the outside's took 3 at knot 1 and 0.5 at knot 2
+	const std::vector<SideRow> rows{ { 0, false, -1.0 }, { 1, true, 3.0 }, { 2, true, 0.5 } };
+	CHECK(lab::walls::check_WP2_sides(rows, in, out, { 3.0, 0.0, 1.0 }, { 0.0, 9.0, 2.5 }).empty());
+	// corrupted: knot 1's new dew laid inside, as one pool would have it
+	CHECK(lab::walls::check_WP2_sides(rows, in, out, { 3.0, 3.0, 1.0 }, { 0.0, 6.0, 2.5 }).find("inside at knot 1") != std::string::npos);
+	// corrupted: what lay outside at knot 2 given to the inside's gas (the plunger's strip, Charles's syringe)
+	CHECK(lab::walls::check_WP2_sides({ { 2, false, -2.0 } }, in, out, { 4.0, 0.0, 1.0 }, { 0.0, 6.0, 0.0 }).find("inside at knot 2") != std::string::npos);
+	CHECK(lab::walls::check_WP2_sides({ { 2, false, -1.0 } }, in, out, { 4.0, 0.0, 1.0 }, { 0.0, 6.0, 1.0 }).find("at knot 2") != std::string::npos);
+	// a row at a knot the wall has not
+	CHECK(lab::walls::check_WP2_sides({ { 3, false, 1.0 } }, in, out, in, out).find("knot 3") != std::string::npos);
+}

@@ -448,6 +448,39 @@ The records found three more.
 The clamp at ten stays where a contact's cell is near its ring's mean but the profile over its stretch is not (a
 liquid's gas over it, in a dry cell that reaches from a bath into the room). See Open.
 
+
+### 10.13 Each knot's two sides (the inbox for the user, question 76)
+
+With the bath fixed, Charles's line met nothing at −253 °C (truth −276, tolerance 15; main −272). The ice bath's humid
+air laid dew on the barrel's outside just over its water (the room's face read over the whole dry wall, under the
+bath's brim too), and in the hot bath the plunger rose 1.2 cm: knots 10 and 11 passed to the wet cell with 1.9e-5 mol of
+that dew, and the air inside took it, 2.5 % steam at 70 °C (main 1 %), 35.66 mL where its line asks 35.10. A knot's dew
+was one pool, as a ring's was on main (Stage 441's one side, by the gases); main's rings never held outside dew where its
+air would reach.
+
+The inbox, for the user (question 76): A, in this stage. Now:
+
+- **Each knot keeps its outside's share** (`Item::lying_out`, saved; the rest inside), and the floor its outside's
+  (`Item::floor_out`: the outside's and the whole it was brought to, saved). A face whose gas is its vessel's own column
+  is the inside's, any other the outside's (`outside_face`). `follow_knots` lays each of the step's rows on its face's
+  side, at its knot; a face read as one, over its cell's knots (taken by their inside area, given back by what lies on
+  its side). `set_knots` brings both to the cells' amounts: a loss from each side by its share, a gain its maker laid
+  by its weights (a flame's soot) outside, any other inside; it now runs for every three-cell wall, profile or not.
+- **Each face reads only its side's** (`FaceKnots::lies`): an inside face takes nothing of what lies outside. The room's
+  face of a vessel standing in a bath reads only what stands over the bath's brim (`room_span`).
+- **The kernel**: a face read at its knots gives back what lies there on its side; Stage 441's one wet face a ring
+  (the side whose gas holds the more of the vapour) stays for a face read as one (`Simulation::deposit_on_walls`).
+- **The view** gives a deposit for each side, each its own knots (`outside_share`, `knots_held(…, side)`), and `set_holds`
+  runs dew to the side most of it lies on. Stage 441's `dew_inside` (the side whose gas held the more of its vapour)
+  is retired.
+- **WP2 by side** (`walls::check_WP2_sides`, each checked step in `follow_knots`): what lies inside and outside each knot
+  moved by its own side's rows alone. Its self-test fires on a row laid on the other side and on dew taken from the
+  other side (`test_wall_profile.cpp`).
+
+Charles now: the air's steam at 70 °C 1.3196e-5 mol (main 1.31964e-5), absolute zero by its two readings −271.98 °C
+(main −271.94). `test_walls.cpp` holds the syringe from ice water to hot water: its line within 1 % of −272 °C, the hot
+bath's dew outside, its air's water its own, WP2 held.
+
 ## 11. Open
 
 - **A long wait's gas behind its glass** (a kernel stage, mine after 591). One wait of 30 s leaves a syringe's gas some

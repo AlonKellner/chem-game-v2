@@ -101,4 +101,16 @@ std::string check_WP1(const Profile &p, double wet_k, double dry_k);
 std::string check_WP3(const std::function<double(double)> &at, double split, double length, double low, double high, const std::vector<double> &knots = {});
 std::string check_WP3(const Profile &p);
 
+// (Stage 591, GAME_SPEC §18 WP2, by side) what a step's faces took and gave at a wall's knots, each on its side (a face
+// whose gas is its vessel's own: inside; any other: outside); quanta, given back negative
+struct SideRow {
+	size_t knot = 0;
+	bool outside = false;
+	double quanta = 0.0;
+};
+// what lies inside and outside at each knot moved only by its own side's rows: each knot's change on each side is the
+// sum of its side's rows there, to 1e-9 of what moved and lay there. "" where it holds; else what fails
+std::string check_WP2_sides(const std::vector<SideRow> &rows, const std::vector<double> &in_before, const std::vector<double> &out_before,
+		const std::vector<double> &in_after, const std::vector<double> &out_after);
+
 } // namespace lab::walls

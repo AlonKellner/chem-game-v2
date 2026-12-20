@@ -842,21 +842,28 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			std::sort(on_walls.begin(), on_walls.end());
 			on_walls.erase(std::unique(on_walls.begin(), on_walls.end()), on_walls.end());
 			for (const int32_t at : on_walls) {
-				const auto &[vapour, solid] = m.deposits[static_cast<size_t>(at)];
+				const SpeciesId solid = m.deposits[static_cast<size_t>(at)].second;
 				int64_t total = 0;
 				for (size_t k = 0; k < item.rings.size(); ++k) {
 					const int64_t q = m.world().snapshot_cell(item.rings[k]).amount[static_cast<size_t>(solid.index)];
 					if (q > 0) {
-						const bool outside = !m.dew_inside(item, k, vapour); // (Stage 441: the side whose gas holds the more of it)
-						const double mol = static_cast<double>(q) * MOL_PER_QUANTUM;
-						ItemView::Deposit d{ k, std::string(table.species(solid).id), mol, mol * table.species(solid).molar_volume * 1e6, outside };
-						d.knots = m.knots_held(item, k, solid, mol); // (Stage 591)
-						double t = 0.0;
-						if (table.species(solid).phase == Phase::Liquid && m.sim->temperature(item.rings[k], t) && t > 0.0) {
-							d.liquid = true;
-							d.cos_theta = m.dew_cos(item.rings[k], solid, t);
+						// (Stage 591, question 76) each side's as its faces laid it, inside and outside each a deposit of its own
+						// (Stage 441's guess of one side, by the gases', retired)
+						const double all = static_cast<double>(q) * MOL_PER_QUANTUM, out_share = m.outside_share(item, k, solid);
+						for (int side = 0; side < 2; ++side) {
+							const double mol = side == 0 ? all * (1.0 - out_share) : all * out_share;
+							if (!(mol > 0.0)) {
+								continue;
+							}
+							ItemView::Deposit d{ k, std::string(table.species(solid).id), mol, mol * table.species(solid).molar_volume * 1e6, side == 1 };
+							d.knots = m.knots_held(item, k, solid, mol, side); // (Stage 591)
+							double t = 0.0;
+							if (table.species(solid).phase == Phase::Liquid && m.sim->temperature(item.rings[k], t) && t > 0.0) {
+								d.liquid = true;
+								d.cos_theta = m.dew_cos(item.rings[k], solid, t);
+							}
+							v.deposits.push_back(d);
 						}
-						v.deposits.push_back(d);
 						total += q;
 					}
 				}
