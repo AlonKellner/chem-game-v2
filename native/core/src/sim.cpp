@@ -5504,8 +5504,6 @@ void Simulation::guide_after() {
 			// against the difference that drives its heat (a share of it): the heat misjudged over the step is about
 			// what was hidden over twice that difference
 			const double drive = guide_conductance_[c] > 0.0 ? std::fabs(guide_heat_[c]) / (guide_conductance_[c] * step_seconds_) : 0.0;
-			// (Stage 132) or what a few joules make of its temperature, however small it is
-			const double least = std::max({ HIDDEN, guide_limits_.hidden_share * drive, guide_limits_.hidden_joules / g.capacity });
 			// (Stage 178) The heat solve took the cell to hide the share of its heat it hid in the last step (hides_):
 			// what it misjudged is the hidden heat that share did not foretell. And a cell so held is warmed, in the
 			// solve's own account, by its links' conductance times the step over its capacity of the difference driving
@@ -5517,7 +5515,19 @@ void Simulation::guide_after() {
 			// beaker under it takes the walls' share from what comes in, and no liquid of its cell evaporates for them:
 			// taken off whole, it was a heat of its own, and held the jar's steps
 			const double unforetold = taken - foretold * guide_heat_[c];
-			note(std::min(std::fabs(unforetold), std::fabs(unforetold - walls_drew[c])) / g.capacity / least, -2);
+			const double hidden = std::min(std::fabs(unforetold), std::fabs(unforetold - walls_drew[c])) / g.capacity;
+			// (Stage 615) The floors bound what the hidden heat misjudges of the conduction, not the heat: heat a cell's
+			// own changes take or give steadily over a step, unseen by the solve, is carried off by its links within the
+			// step by 1 - (1 - e^-x) / x of it, x its links' conductance times the step over its capacity (its share of
+			// its own relaxation); the rest stays in the cell, whose temperature its state then gives. Half x for a step
+			// short beside it, the whole for a long one. The share of the drive is that already (what was hidden over
+			// twice the drive is what it misjudges of the heat conducted). A crucible's burning magnesium, its contents
+			// within kelvins of their walls, was held to 0.1 J a step: 1/240 s for its last minute before the flare, of
+			// which its links carried off a few millijoules (docs/TDD_615_HIDDEN_BY_WHAT_IT_MISJUDGES.md)
+			const double carried = guide_conductance_[c] > 0.0 ? 1.0 - lagging(guide_conductance_[c] * step_seconds_ / g.capacity) : 1.0;
+			const double by_drive = drive > 0.0 ? hidden / (guide_limits_.hidden_share * drive) : HUGE_VAL;
+			// (Stage 132) or what a few joules make of its temperature, however small it is
+			note(std::min(by_drive, carried * hidden / std::max(HIDDEN, guide_limits_.hidden_joules / g.capacity)), -2);
 			// (in kelvin, as the hidden heat is counted: the foretold part of the step's heat over the cell's capacity,
 			// against `pinned` of the drive, and the hidden heat's own floors under it: a vessel of water at rest, the
 			// room's heat paying for its evaporation milliwatt for milliwatt, is foretold whole and held by nothing)
