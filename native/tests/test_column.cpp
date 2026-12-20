@@ -1108,8 +1108,9 @@ TEST_CASE("column: across a still boundary iodide's triiodide carries iodine to 
 		run(still, 6 * 48);
 		const double end = iodine_as(shaken, builtin::iodine_l), now = iodine_as(still, builtin::iodine_l);
 		MESSAGE(ki << " M iodide: the oil " << now << " mol of its " << end << " shaken, shared " << shared(still) << " of " << shared(shaken));
-		const double held = iodine_as(still, builtin::iodine_l) + iodine_as(still, builtin::iodine_aq) + iodine_as(still, builtin::triiodide_ion) + iodine_as(still, builtin::iodine_vapour);
-		CHECK(held == doctest::Approx(5.0e-5).epsilon(1e-9)); // (some in the air over it)
+		const double held = iodine_as(still, builtin::iodine_l) + iodine_as(still, builtin::iodine_aq) + iodine_as(still, builtin::triiodide_ion) + iodine_as(still, builtin::iodine_vapour)
+			+ mol(still, still.air, builtin::iodine_vapour);
+		CHECK(held == doctest::Approx(5.0e-5).epsilon(1e-9)); // (some in the air over it, and some gone out into the room's)
 		return now / end;
 	};
 	const double none = way(0.0), with = way(0.1);
