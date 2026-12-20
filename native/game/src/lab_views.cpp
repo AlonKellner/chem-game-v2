@@ -196,6 +196,19 @@ auto Lab::Impl::speciation(const Item &item, const CellState &cell) const -> con
 
 namespace {
 std::atomic<uint64_t> dry_solves{ 0 };
+
+// (Stage 572, GAME_SPEC §11) a liquid frozen at every point of a plume's mixing line: the table's solid of its atoms melts
+// above the warmer of the mouth and the room, between which the line runs, so what its vapour gives up there is crystals,
+// which the plume does not make (its fog is of liquid). Iodine's vapour over a warm flask is so: a tint, no liquid mist
+bool frozen_on_the_line(const chem::SpeciesTable &t, const chem::SpeciesDef &liquid, double warmest_k) {
+	for (int k = 0; k < t.species_count(); ++k) {
+		const chem::SpeciesDef &solid = t.species(SpeciesId{ k });
+		if (solid.phase == Phase::Solid && !solid.wall && solid.has_thermo && solid.atoms == liquid.atoms && liquid.s0 > solid.s0) {
+			return (liquid.hf - solid.hf) / (liquid.s0 - solid.s0) > warmest_k;
+		}
+	}
+	return false;
+}
 } // namespace
 
 uint64_t dry_ph_solves() {
@@ -1298,7 +1311,7 @@ auto Lab::Impl::cloud_into(const Item &x, ItemView &v) const -> void {
 		src.light_kg_s += own * (air_molar - mass);
 		src.gases.push_back(cloud::Source::Gas{ id.index, mol_s, xa, xb });
 		// a liquid's vapour: the table's liquid of the same atoms
-		if (const SpeciesId l = t.liquid_of(id); t.has(l)) {
+		if (const SpeciesId l = t.liquid_of(id); t.has(l) && !frozen_on_the_line(t, t.species(l), std::max(tin, tout))) {
 			const chem::SpeciesDef &liquid = t.species(l);
 			cloud::Vapour vapour;
 			vapour.mol_s = mol_s;

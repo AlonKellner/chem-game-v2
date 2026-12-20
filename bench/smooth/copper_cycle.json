@@ -7,25 +7,25 @@
 		{
 			"step": 2,
 			"title": "Base in excess",
+			"thing": "base",
+			"frames": 2,
+			"eye": 12.4,
+			"tiles": 28
+		},
+		{
+			"step": 2,
+			"title": "Base in excess",
 			"thing": "beaker",
 			"frames": 1,
 			"eye": 19.2,
 			"tiles": 2
 		},
 		{
-			"step": 2,
-			"title": "Base in excess",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 12.4,
-			"tiles": 28
-		},
-		{
 			"step": 3,
 			"title": "Heat it",
 			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 58.9,
+			"eye": 59.1,
 			"tiles": 2
 		},
 		{
@@ -33,61 +33,53 @@
 			"title": "Burner off",
 			"thing": "the screen's own",
 			"frames": 2,
-			"eye": 33.3,
+			"eye": 61.4,
 			"tiles": 1
 		},
 		{
 			"step": 6,
 			"title": "Sulfuric acid",
 			"thing": "acid",
-			"frames": 1,
-			"eye": 78.7,
-			"tiles": 21
+			"frames": 2,
+			"eye": 12.4,
+			"tiles": 26
 		},
 		{
 			"step": 6,
 			"title": "Sulfuric acid",
-			"thing": "the screen's own",
+			"thing": "beaker",
 			"frames": 1,
-			"eye": 12.4,
-			"tiles": 24
+			"eye": 72.9,
+			"tiles": 3
 		},
 		{
 			"step": 7,
 			"title": "Magnesium",
 			"thing": "beaker",
 			"frames": 1,
-			"eye": 77.0,
+			"eye": 73.3,
 			"tiles": 2
 		},
 		{
 			"step": 7,
 			"title": "Magnesium",
 			"thing": "mg",
-			"frames": 1,
+			"frames": 2,
 			"eye": 7.4,
 			"tiles": 6
-		},
-		{
-			"step": 7,
-			"title": "Magnesium",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 7.4,
-			"tiles": 5
 		},
 		{
 			"step": 8,
 			"title": "The leftover magnesium",
 			"thing": "beaker",
 			"frames": 1,
-			"eye": 27.9,
-			"tiles": 5
+			"eye": 27.0,
+			"tiles": 3
 		},
 		{
 			"step": 8,
 			"title": "The leftover magnesium",
-			"thing": "the screen's own",
+			"thing": "hcl",
 			"frames": 2,
 			"eye": 12.4,
 			"tiles": 26
@@ -104,9 +96,9 @@
 			"step": 14,
 			"title": "The copper into the dish",
 			"thing": "funnel",
-			"frames": 3,
-			"eye": 10.4,
-			"tiles": 13
+			"frames": 2,
+			"eye": 13.3,
+			"tiles": 12
 		}
 	]
 }

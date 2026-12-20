@@ -983,3 +983,73 @@ TEST_CASE("column: EM1 holds through an emulsion, and fires on drops that fill t
 	shrunk.meta[top].grown = 0.5 * shrunk.meta[top].drop;
 	CHECK(check_EM1(builtin_species(), shrunk).size() == 1);
 }
+
+namespace {
+
+// (Stage 572) 50 g of water holding 1 mmol/kg of iodine under 10 mL of cyclohexane at 20 C, as layers or as one shaken cell
+Bench iodine_water(bool column) {
+	return beaker(
+			[column](World::Builder &w, Bench &at) {
+				const CellId under = column ? at.layers[0] : at.top;
+				water(w, under, 50.0, 293.15);
+				w.set_amount(under, builtin::iodine_aq, amount_of(5.0e-5));
+				w.set_amount(at.top, builtin::cyclohexane, amount_of(7.74 / 84.16)).set_temperature(at.top, 293.15);
+				moist(w, at, 0.97);
+			},
+			column);
+}
+
+// the vessel's iodine as the liquid (in its oil) and as the aqueous species (in its water), mol
+double iodine_as(const Bench &b, SpeciesId s) {
+	double out = mol(b, b.top, s);
+	for (const CellId c : b.layers) {
+		out += mol(b, c, s);
+	}
+	return out;
+}
+
+} // namespace
+
+TEST_CASE("column: iodine water shaken with cyclohexane as one cell shares its iodine at once, some sixty to one by volume; left as layers, the oil takes it across the still boundary, slowly, every quantum kept (Stage 572)") {
+	Bench shaken = iodine_water(false);
+	run(shaken, 2);
+	const double oil = iodine_as(shaken, builtin::iodine_l), water_ = iodine_as(shaken, builtin::iodine_aq);
+	const double share = (oil / 10.0e-3) / (water_ / 50.0e-3);
+	MESSAGE("shaken: " << oil << " mol in the oil, " << water_ << " in the water: " << share << " to 1");
+	CHECK(share > 45.0);
+	CHECK(share < 80.0);
+	Bench still = iodine_water(true);
+	still.sim->set_step_seconds(60.0);
+	run(still, 60);
+	const double crossed = iodine_as(still, builtin::iodine_l);
+	MESSAGE("still, an hour: " << crossed << " mol in the oil");
+	CHECK(crossed > 2.5e-7); // a part in two hundred, of 5e-5
+	CHECK(crossed < 0.5 * 5.0e-5);
+}
+
+TEST_CASE("column: crystals of iodine in cyclohexane dissolve to its measured solubility, x 0.00918 at 25 C, and no further; the oil violet (Stage 572)") {
+	Bench b = beaker(
+			[](World::Builder &w, Bench &at) {
+				w.set_amount(at.top, builtin::cyclohexane, amount_of(20.0 / 84.16)).set_temperature(at.top, 298.15);
+				w.set_amount(at.top, builtin::iodine, amount_of(1.0 / 253.809)); // a gram: twice what it takes
+				moist(w, at, 0.45);
+			},
+			false);
+	b.sim->set_step_seconds(10.0);
+	double x = 0.0;
+	for (int round = 0; round < 12; ++round) {
+		run(b, 30);
+		const double i2 = mol(b, b.top, builtin::iodine_l), oil = mol(b, b.top, builtin::cyclohexane);
+		x = i2 / (i2 + oil);
+		MESSAGE("after " << (round + 1) * 300 << " s: x " << x << ", " << mol(b, b.top, builtin::iodine) * 253.809 << " g of crystals left, " << kelvin(b, b.top) << " K");
+	}
+	// at its own temperature (the beaker's air is at 20 C): the measured 0.00918 at 25 C as the ideal part moves it
+	const double t = kelvin(b, b.top);
+	const SpeciesDef &l = builtin_species().species(builtin::iodine_l), &c = builtin_species().species(builtin::iodine);
+	const auto ideal = [&](double k) {
+		const auto g = [&](const SpeciesDef &d) { return d.hf + d.cp * (k - T0) - k * (d.s0 + d.cp * std::log(k / T0)); };
+		return std::exp(-(g(l) - g(c)) / (GAS_CONSTANT * k));
+	};
+	CHECK(x == doctest::Approx(0.00918 * ideal(t) / ideal(T0)).scale(0.0).epsilon(0.03));
+	CHECK(mol(b, b.top, builtin::iodine) > 0.0);
+}

@@ -23,7 +23,7 @@
 		{
 			"step": 6,
 			"title": "Silver nitrate, in excess",
-			"thing": "the screen's own",
+			"thing": "silver",
 			"frames": 2,
 			"eye": 120.2,
 			"tiles": 29
@@ -31,18 +31,10 @@
 		{
 			"step": 7,
 			"title": "The crucible on the suction flask",
-			"thing": "the screen's own",
+			"thing": "beaker",
 			"frames": 1,
 			"eye": 10.5,
 			"tiles": 5
-		},
-		{
-			"step": 9,
-			"title": "Until it has run through",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 10.5,
-			"tiles": 1
 		},
 		{
 			"step": 10,
@@ -63,10 +55,18 @@
 		{
 			"step": 16,
 			"title": "Washed",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 77.6,
+			"thing": "flask",
+			"frames": 1,
+			"eye": 34.7,
 			"tiles": 9
+		},
+		{
+			"step": 16,
+			"title": "Washed",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 77.6,
+			"tiles": 7
 		},
 		{
 			"step": 18,
@@ -82,7 +82,7 @@
 			"thing": "the screen's own",
 			"frames": 1,
 			"eye": 78.0,
-			"tiles": 8
+			"tiles": 7
 		},
 		{
 			"step": 21,
