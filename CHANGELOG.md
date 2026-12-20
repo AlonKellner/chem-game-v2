@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-19, Stage 585; a nucleation rate's nuclei borne by the trapezoid)
+## 0.601.3 (2026-12-19, Stage 585; a nucleation rate's nuclei borne by the trapezoid)
 
 - `docs/TDD_585_NUCLEI_BY_THE_TRAPEZOID.md` (GAME_SPEC §3; R-CORE-1). A step bore its nuclei at its nucleation rate
   as the step began, and the guide held that rate to 2 % of itself a step. The nuclei now have the trapezoid an
