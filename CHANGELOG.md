@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 607; a smell's mapping trained on the whole still picture, by a larger encoder)
+## 0.618.6 (2026-12-20, Stage 607; a smell's mapping trained on the whole still picture, by a larger encoder)
 
 - `docs/TDD_607_SMELL_STILL_PICTURES.md` (T-SMELL-3 again; R-SMELL-3 partly). Research tools only (`tools/smell/`,
   outside every gate): the game is as it was.
