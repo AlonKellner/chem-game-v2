@@ -63,6 +63,8 @@ public:
 	static constexpr int VIEW_HELD = 40; // (Stage 621) after a view's change: an arrival's turns are 32 frames at the most
 	static constexpr double CHANGED = 4.0; // the eye metric: half of what is visible side by side (SmoothMeasure::moved)
 	explicit Tear(int step = 2) : step_(step < 1 ? 1 : step) {}
+	// (Stage 621) the room's part of the screen (Ui::view_room), judged whole on a view's change; none: the whole screen
+	void room(int x0, int y0, int x1, int y1) { room_ = { x0, y0, x1, y1 }; }
 	// (Stage 621) Only the places within (left, top, right, bottom) judged: the part of the screen a study's frames hold
 	// (a view's change moves all of it)
 	void within(int x0, int y0, int x1, int y1) { within_ = { x0, y0, x1, y1 }; }
@@ -100,6 +102,7 @@ private:
 		int x0 = 0, y0 = 0, x1 = 0, y1 = 0, frame = 0, held = HELD;
 	};
 	int step_;
+	std::array<int, 4> room_ = { 0, 0, 1 << 30, 1 << 30 };
 	std::array<int, 4> within_ = { 0, 0, 1 << 30, 1 << 30 };
 	int frame_ = 0;
 	bool have_ = false;

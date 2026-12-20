@@ -2635,7 +2635,7 @@ auto Ui::Impl::compose() -> void {
 	room_was = room; // (Stage 61: the wall a supply's picture is captured against)
 	room.held = true; // (Stage 496: the screen's; what a probe reads, `whole`, is as it is)
 	// while the view moves, the scene stands as it was made: the host carries its pixels to the view now
-	if (flat || !view_moving() || scene.table.empty()) { // (Stage 244: flat, nothing carries the scene's pixels)
+	if (flat || !view_moving() || compose_now || scene.table.empty()) { // (Stage 244: flat, nothing carries the scene's pixels)
 		if (!scene_scaled()) {
 			optics_compose(scene, room, bodies);
 			if (flat) {

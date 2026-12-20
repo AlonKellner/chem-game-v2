@@ -191,6 +191,8 @@ int carry_study(int argc, char **argv) {
 			win.frames->urgent_turns(urgent_turns == nullptr || std::string(urgent_turns) != "1", urgent_fill == nullptr || std::string(urgent_fill) != "0"); // (Stage 583: a study's comparison)
 		}
 		win.tear = std::make_unique<lab::Tear>(step);
+		const lab::ViewRoom room = lab::Ui::view_room();
+		win.tear->room(static_cast<int>(room.x), static_cast<int>(room.y), static_cast<int>(room.x + room.w), static_cast<int>(room.y + room.h));
 		win.tear->within(box[0] + MARGIN, box[1] + MARGIN, box[2] - MARGIN, box[3] - MARGIN);
 	}
 	if (stepped == 0) {

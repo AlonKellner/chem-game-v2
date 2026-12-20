@@ -901,6 +901,8 @@ cg_status cg_ui_tear(cg_ui *ui, const char *mark, const uint8_t *rgba, int32_t w
 		}
 		if (ui->tear == nullptr) {
 			ui->tear = std::make_unique<lab::Tear>(step);
+			const lab::ViewRoom room = lab::Ui::view_room();
+			ui->tear->room(static_cast<int>(room.x), static_cast<int>(room.y), static_cast<int>(room.x + room.w), static_cast<int>(room.y + room.h));
 		}
 		const auto shown = [&](int x, int y, double out[4]) {
 			const bool in = x >= 0 && y >= 0 && x < width && y < height;
@@ -909,7 +911,7 @@ cg_status cg_ui_tear(cg_ui *ui, const char *mark, const uint8_t *rgba, int32_t w
 				out[c] = in ? px[c] / 255.0 : 0.0;
 			}
 		};
-		const lab::TearFrame t = ui->tear->frame(ui->ui->optics(), shown);
+		const lab::TearFrame t = ui->tear->frame(ui->ui->optics_now(), shown); // (Stage 621: while the view moves, held to the view now)
 		// (Stage 583) LAB_TEAR_FRAMES: each frame's counts, a line a frame (a study's: where in a move, and how long after it, the picture is torn)
 		static const bool frames = std::getenv("LAB_TEAR_FRAMES") != nullptr;
 		if (frames && t.judged) {

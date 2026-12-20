@@ -364,6 +364,42 @@ vec3 wall_seen(vec3 a) {
 	return c;
 }
 
+// (Stage 621, GAME_SPEC §12.3 "A view's change resamples the settled pixels") the bare room at a place of the room's
+// picture at 1x (linear; `l` as anchor_place gives it for the view at 1x, its z the span there of a pixel of the view
+// now): the scene's own table of the screen at 1x (the header's eleventh vec4's z, while the anchor is zoomed; else
+// its own, made at 1x), read over the place's box as the screen's pass reads the wall. Its edges are the room's at 1x,
+// so a view in motion shows it where it stands at any zoom, its ruling and the bench with it.
+vec3 room_at(vec3 l) {
+	float listed = scene_vec(10).z;
+	wall_base = listed > 0.0 ? int(listed) : 0;
+	vec3 c;
+	if (scene_vec(4).w > 0.5) {
+		vec4 v = infrared_shown(1.0);
+		c = vec3(anchor_linear(v.x), anchor_linear(v.y), anchor_linear(v.z));
+	} else {
+		float h = 0.5 * max(l.z, 1.0e-3);
+		c = vec3(min(display_exposure() * wall_box(vec4(l.x - h, l.x + h, l.y - h, l.y + h)), 1.0));
+	}
+	wall_base = 0;
+	return c;
+}
+// (Stage 621) whether the room's picture at 1x about a place shows the bare room alone: each of its pixels read there as
+// the room shows that pixel (to the eye: seen_apart), none a body a view has shown
+bool whole_bare(vec3 l) {
+	for (int k = 0; k < 16; k++) {
+		if (k >= anchor_samples(l)) {
+			break;
+		}
+		vec3 at = anchor_sample(l, k);
+		vec4 v = anchor_vec(4, int(at.x), int(at.y));
+		vec3 r = room_at(vec3(at.x + 0.5, at.y + 0.5, 1.0));
+		if (seen_apart(vec3(encode1(v.x), encode1(v.y), encode1(v.z)), vec3(encode1(r.x), encode1(r.y), encode1(r.z)))) {
+			return false;
+		}
+	}
+	return true;
+}
+
 void main() {
 #ifdef OPTICS_COLD_PROBE
 	if (gl_GlobalInvocationID.z == uint(OPTICS_COLD_PROBE) + 7u) { // (Stage 136: LAB_COMPILE_COLD's, never so: a source the device's cache has not)
@@ -438,8 +474,15 @@ void main() {
 		if (covered) {
 			c = anchor_shown(a, 3);
 		} else {
-			vec4 w = whole_shown(anchor_place(p, now, vec4(1.0, 0.0, 0.0, 0.0)));
-			c = w.w > 0.5 ? vec3(w.x, w.y, w.z) : wall_seen(a);
+			// (Stage 621) past it, the room's picture at 1x where a view has shown a body there; elsewhere the bare room drawn
+			// at the view now (as sharp as the room is at 1x), never a part of the screen the view has not laid out
+			vec3 l = anchor_place(p, now, vec4(1.0, 0.0, 0.0, 0.0));
+			vec4 w = whole_shown(l);
+			bool body = w.w > 0.5 && !whole_bare(l);
+			c = body ? vec3(w.x, w.y, w.z) : room_at(l);
+#ifdef OPTICS_RESAMPLE_TINT
+			c = body ? c * vec3(1.0, 0.6, 0.6) : c * vec3(0.6, 0.6, 1.0);
+#endif
 		}
 		imageStore(shown_image, at, vec4(encode1(c.x), encode1(c.y), encode1(c.z), 1.0));
 	}
@@ -1431,6 +1474,7 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why, 
 						(std::getenv("LAB_BENT_MOST") != nullptr ? godot::String("#define OPTICS_BENT_MOST_ASKED ") + godot::String(std::getenv("LAB_BENT_MOST")) + godot::String("\n") : godot::String()) +
 						(std::getenv("LAB_MEMBERS_BENT") != nullptr ? godot::String("#define OPTICS_MEMBERS_ASKED ") + godot::String(std::getenv("LAB_MEMBERS_BENT")) + godot::String("\n") : godot::String()) +
 						godot::String("#define OPTICS_FULL_SPREAD ") + godot::String(std::getenv("LAB_FULL_SPREAD") != nullptr ? std::getenv("LAB_FULL_SPREAD") : "1") + godot::String("\n") +
+						(std::getenv("LAB_RESAMPLE_TINT") != nullptr ? godot::String("#define OPTICS_RESAMPLE_TINT 1\n") : godot::String()) + // (Stage 621: LAB_RESAMPLE_TINT=1, for a look: past the anchor, the 1x picture reddened, the room drawn blued)
 						godot::String("#define OPTICS_ARRIVED_TURNS ") + godot::String(std::getenv("LAB_ARRIVED_TURNS") != nullptr ? std::getenv("LAB_ARRIVED_TURNS") : "1") + godot::String("\n") + // (Stage 511: LAB_ARRIVED_TURNS=0, for timing)
 						(std::getenv("LAB_MOVED_A_FRAME") != nullptr ? godot::String("#define OPTICS_MOVED_A_FRAME_ASKED ") + godot::String(std::getenv("LAB_MOVED_A_FRAME")) + godot::String("\n") : godot::String()) + // (Stage 583: a study's)
 						godot::String("#define OPTICS_URGENT_ALL ") + godot::String(std::getenv("LAB_URGENT_ALL") != nullptr ? std::getenv("LAB_URGENT_ALL") : "0") + godot::String("\n") + // (Stage 583: 1, every carried pixel over another in the class, its picture changed or not)

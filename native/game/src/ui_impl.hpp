@@ -800,6 +800,10 @@ struct Ui::Impl {
 	// 2 over the room (labels and highlights: placed by the view, drawn at their own size)
 	View vw = view_whole(VIEW_ROOM);
 	View composed_at = view_whole(VIEW_ROOM); // the view the scene was last made at
+	// (Stage 621) a study's truth while the view moves: the scene made at the view now (Ui::optics_now), the scene the
+	// host carries left as it was
+	bool compose_now = false;
+	OpticsScene scene_now;
 	double view_changed_ms = -1.0e30;
 	// (Stage 280) the screen's own time: its frames' seconds summed (`clock`), not the machine's. What the view's rest
 	// and the probes' scene are told by, so a play's frames are the same at every run, on any machine and under any

@@ -138,6 +138,12 @@ TearFrame Tear::frame(const OpticsScene &scene, const Shown &shown) {
 		// (Stage 621) a view's change moves every body on the screen: judged as long as an arrival's turns take
 		const bool view = before_.table.size() > 5 * 4 + 2 && scene.table.size() > 5 * 4 + 2 &&
 				!std::equal(&before_.table[5 * 4], &before_.table[5 * 4] + 3, &scene.table[5 * 4]);
+		if (view) {
+			// (Stage 621) and the whole of the room's part of the screen: what a view's move shows where no body is (the
+			// wall it reveals) is held to the view now as much as its bodies are
+			out.moved = true;
+			boxes_.push_back(Box{ room_[0], room_[1], room_[2], room_[3], frame_, VIEW_HELD });
+		}
 		for (const TearMove &m : tear_moves(before_, scene)) {
 			out.moved = true;
 			for (const float *r : { &m.was[0], &m.is[0] }) {
