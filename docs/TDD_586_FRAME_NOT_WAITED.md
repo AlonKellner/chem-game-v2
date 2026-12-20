@@ -11,7 +11,7 @@ display's refreshes missed whatever the rays' budget: a step of its lab outlasts
 | 586.3 | The lab's pace kept: what a kept frame gives the steps running (§3) | Done |
 | 586.4 | Tests: `test_threaded.cpp` | Done; the branch's CI gate ok on 4647d7db5 |
 | 586.5 | The paced census against main (§4) | Done: waiting 1.12 to 0.33 %, stutters 73 to 4 |
-| 586.6 | The user's look and sign-off | Pending |
+| 586.6 | The user's look and sign-off | Signed off (2026-12-20); isopycnic's pace kept as §6's Open item |
 
 ## 1. Where the frame waits
 
