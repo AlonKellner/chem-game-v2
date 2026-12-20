@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
 #include <cstdio>
 #include <utility>
 
@@ -153,12 +154,21 @@ std::vector<Piece> sourced(std::vector<Piece> pieces, double split, double q_wet
 
 } // namespace
 
-Profile::Profile(std::vector<Segment> segments, double foot_k, double split, double wet_k, double dry_k) {
-	// the segments as pieces, cut at the split so that no piece lies in both cells
+Profile::Profile(std::vector<Segment> segments, double foot_k, double split, double wet_k, double dry_k, std::vector<double> reads, double resolution) {
+	// the segments as pieces, cut at the split so that no piece lies in both cells; (WP3) the lowest and highest of what
+	// the glass touches and holds: its foot, its cells, what each stretch exchanges with inside and out
+	low_ = std::min({ foot_k, wet_k, dry_k });
+	high_ = std::max({ foot_k, wet_k, dry_k });
 	double s = 0.0;
 	for (const Segment &g : segments) {
 		if (!(g.length > 0.0)) {
 			continue;
+		}
+		for (const auto &[h, t] : { std::pair{ g.inside, g.inside_k }, std::pair{ g.outside, g.outside_k } }) {
+			if (h > 0.0) {
+				low_ = std::min(low_, t);
+				high_ = std::max(high_, t);
+			}
 		}
 		const double exchange = g.inside + g.outside;
 		const double far = exchange > 0.0 ? (g.inside * g.inside_k + g.outside * g.outside_k) / exchange : 0.0;
@@ -207,15 +217,174 @@ Profile::Profile(std::vector<Segment> segments, double foot_k, double split, dou
 	}
 	pieces_ = sourced(steady_, split_, wet_q_, dry_q_, true);
 	solve(pieces_, foot_k);
+	// (to the resolution its temperatures are read at: a cell's mean read at a bound is anywhere within a half step of
+	// it, and two cells read at the two bounds would otherwise want a step between them)
+	low_ -= resolution;
+	high_ += resolution;
+	reads_ = std::move(reads);
+	for (double &r : reads_) {
+		r = std::clamp(r, 0.0, s);
+	}
+	bound(wet_k, dry_k);
 }
 
-double Profile::at(double s) const {
+// (Stage 591, WP3: the maximum principle) one source a cell is the shape of a wall warming or cooling evenly; a wall
+// warmed fast from its foot is far from that, and the one source over its dry cell that brings the cell's mean down
+// takes its brim below anything it touches (a crucible's rim at -58 C over a burner, its gas at 270 C, the room at
+// 20: frost on a hot crucible). Where it would, the profile is the cells' own, clamped to the lowest and the highest
+// of what the glass touches and holds, and what the clamp took from each cell's mean given back where there is room:
+// at each height drawn toward the highest by a share a, or the lowest by b, of its room there (each share in [0, 1],
+// so that every height stays between the two), one cell's share passing to the other's over a ramp in one of them (a
+// smoothstep, flat at the split: the heat along the glass one there, the brim passing none). The ramp the whole of
+// the dry wall, else the widest that keeps the shares within [0, 1] (halved to it); else in the wet wall. Read at 65
+// heights over each cell and each knot: a profile within its bounds there is the cells' own, bit for bit, and as it
+// leaves them the clamp and its shares grow from nought
+void Profile::bound(double wet_k, double dry_k) {
+	const double s = length();
+	std::vector<double> at_k;
+	for (int k = 0; k <= 64; ++k) {
+		at_k.push_back(split_ * k / 64.0);
+		at_k.push_back(split_ + (s - split_) * k / 64.0);
+	}
+	at_k.insert(at_k.end(), reads_.begin(), reads_.end());
+	bool out = false;
+	for (const double x : at_k) {
+		const double t = fitted(x);
+		out = out || t < low_ || t > high_;
+	}
+	if (!out || !(high_ > low_)) {
+		return;
+	}
+	mix_ = 1.0;
+	up_[0] = up_[1] = down_[0] = down_[1] = 0.0;
+	const bool has_wet = split_ > 0.0, has_dry = s > split_;
+	const double bounds[2][2] = { { 0.0, split_ }, { split_, s } };
+	double want[2] = { 0.0, 0.0 }, cap[2] = { 0.0, 0.0 };
+	for (int c = 0; c < 2; ++c) {
+		cap[c] = capacity(steady_, bounds[c][0], bounds[c][1]);
+		want[c] = cap[c] > 0.0 ? (c == 0 ? wet_k : dry_k) * cap[c] - quad(bounds[c][0], bounds[c][1], [&](double x) { return clamped(x); }, true) : 0.0;
+	}
+	// with the ramp in the dry wall (or the wet), `width` wide: each cell's pull at a share of one, [cell][wet up, dry
+	// up, wet down, dry down], and the shares that give back what the clamp took, if each is within [0, 1]
+	const auto shares_at = [&](bool dry_side, double width) {
+		ramp_dry_ = dry_side;
+		ramp_ = has_wet && has_dry ? width : 0.0;
+		double pull[2][4];
+		for (int c = 0; c < 2; ++c) {
+			for (int j = 0; j < 4; ++j) {
+				const bool dry = j % 2 == 1;
+				const double bound_k = j < 2 ? high_ : low_;
+				pull[c][j] = cap[c] > 0.0 ? quad(bounds[c][0], bounds[c][1], [&](double x) { return (dry ? h_of(x) : 1.0 - h_of(x)) * (bound_k - clamped(x)); }, true) : 0.0;
+			}
+		}
+		for (int way = 0; way < 4; ++way) {
+			const bool wet_up = (way & 1) == 0, dry_up = (way & 2) == 0;
+			const int jw = wet_up ? 0 : 2, jd = dry_up ? 1 : 3;
+			double xw = 0.0, xd = 0.0;
+			if (has_wet && has_dry) {
+				const double det = pull[0][jw] * pull[1][jd] - pull[0][jd] * pull[1][jw];
+				if (!(std::fabs(det) > 1e-300)) {
+					continue;
+				}
+				xw = (want[0] * pull[1][jd] - pull[0][jd] * want[1]) / det;
+				xd = (pull[0][jw] * want[1] - pull[1][jw] * want[0]) / det;
+			} else if (has_wet && std::fabs(pull[0][jw]) > 1e-300) {
+				xw = want[0] / pull[0][jw]; // (h nought throughout: the wet's shares alone)
+			} else if (has_dry && std::fabs(pull[1][jd]) > 1e-300) {
+				xd = want[1] / pull[1][jd];
+			} else {
+				continue;
+			}
+			constexpr double ROOM = 1e-9;
+			if (xw >= -ROOM && xw <= 1.0 + ROOM && xd >= -ROOM && xd <= 1.0 + ROOM) {
+				up_[0] = wet_up ? xw : 0.0;
+				down_[0] = wet_up ? 0.0 : xw;
+				up_[1] = dry_up ? xd : 0.0;
+				down_[1] = dry_up ? 0.0 : xd;
+				return true;
+			}
+		}
+		return false;
+	};
+	bool found = false;
+	for (int side = 0; side < 2 && !found; ++side) {
+		const bool dry_side = side == 0;
+		const double whole = dry_side ? s - split_ : split_;
+		if (shares_at(dry_side, whole)) {
+			found = true;
+		} else if (has_wet && has_dry && shares_at(dry_side, whole / 4096.0)) {
+			double lo = whole / 4096.0, hi = whole;
+			for (int i = 0; i < 40 && hi - lo > 1e-9 * whole; ++i) {
+				const double m = 0.5 * (lo + hi);
+				(shares_at(dry_side, m) ? lo : hi) = m;
+			}
+			found = shares_at(dry_side, lo);
+		}
+		if (!(has_wet && has_dry)) {
+			break;
+		}
+	}
+	if (!found) {
+		// (none within its bounds: the cells' own, and WP3 says so)
+		mix_ = 0.0;
+		ramp_ = 0.0;
+		up_[0] = up_[1] = down_[0] = down_[1] = 0.0;
+	}
+}
+
+// the ramp from the wet cell's shares (nought) to the dry cell's (one): a smoothstep over [split, split + ramp] in
+// the dry wall, or [split - ramp, split] in the wet; with one cell, its own throughout
+double Profile::h_of(double x) const {
+	if (!(ramp_ > 0.0)) {
+		return split_ > 0.0 && x <= split_ ? 0.0 : 1.0;
+	}
+	const double u = std::clamp((x - (ramp_dry_ ? split_ : split_ - ramp_)) / ramp_, 0.0, 1.0);
+	return u * u * (3.0 - 2.0 * u);
+}
+double Profile::slope_of(double x) const {
+	if (!(ramp_ > 0.0)) {
+		return 0.0;
+	}
+	const double u = (x - (ramp_dry_ ? split_ : split_ - ramp_)) / ramp_;
+	return u > 0.0 && u < 1.0 ? 6.0 * u * (1.0 - u) / ramp_ : 0.0;
+}
+double Profile::share_up(double x) const { return up_[0] * (1.0 - h_of(x)) + up_[1] * h_of(x); }
+double Profile::share_down(double x) const { return down_[0] * (1.0 - h_of(x)) + down_[1] * h_of(x); }
+// the cells' own profile within the bounds
+double Profile::clamped(double x) const { return std::clamp(fitted(x), low_, high_); }
+// the bounded profile at a height: the clamped one drawn toward a bound by its share of the room there
+double Profile::held(double x) const {
+	const double c = clamped(x), a = share_up(x), b = share_down(x);
+	return c + a * (high_ - c) + b * (low_ - c);
+}
+// over a stretch, the integral of f, weighted by the glass's heat capacity or plain: Simpson's rule, 32 parts of each
+// piece's stretch of it (the same parts wherever it is read, so that a cell's mean is what its shares were found by)
+double Profile::quad(double from, double to, const std::function<double(double)> &f, bool weighted_by_heat) const {
+	double sum = 0.0;
+	for (const Piece &p : steady_) {
+		const double a = std::max(from, p.from), b = std::min(to, p.from + p.length);
+		if (b > a) {
+			constexpr int N = 32;
+			const double h = (b - a) / N;
+			double part = f(a) + f(b);
+			for (int i = 1; i < N; ++i) {
+				part += (i % 2 == 1 ? 4.0 : 2.0) * f(a + h * i);
+			}
+			sum += (weighted_by_heat ? p.heat : 1.0) * part * h / 3.0;
+		}
+	}
+	return sum;
+}
+
+double Profile::fitted(double s) const {
 	if (pieces_.empty()) {
 		return 0.0;
 	}
 	const Piece &p = piece_at(pieces_, ends_, s);
 	return value(p, s - p.from);
 }
+
+double Profile::at(double s) const { return mix_ > 0.0 ? held(s) : fitted(s); }
 
 double Profile::steady(double s) const {
 	if (steady_.empty()) {
@@ -225,11 +394,16 @@ double Profile::steady(double s) const {
 	return value(p, s - p.from);
 }
 
-double Profile::integral(double from, double to) const { return walls::integral(pieces_, from, to, false); }
+double Profile::integral(double from, double to) const {
+	return mix_ > 0.0 ? quad(from, to, [&](double x) { return held(x); }, false) : walls::integral(pieces_, from, to, false);
+}
 
 double Profile::mean(double from, double to) const {
 	const double c = capacity(pieces_, from, to);
-	return c > 0.0 ? walls::integral(pieces_, from, to, true) / c : at(from);
+	if (!(c > 0.0)) {
+		return at(from);
+	}
+	return (mix_ > 0.0 ? quad(from, to, [&](double x) { return held(x); }, true) : walls::integral(pieces_, from, to, true)) / c;
 }
 
 double Profile::steady_mean(double from, double to) const {
@@ -242,7 +416,15 @@ double Profile::heat(double s) const {
 		return 0.0;
 	}
 	const Piece &p = piece_at(pieces_, ends_, s);
-	return flux(p, s - p.from);
+	const double u = flux(p, s - p.from);
+	if (!(mix_ > 0.0)) {
+		return u;
+	}
+	// (the held profile's: -K d/ds of c + a (high - c) + b (low - c), c the clamped one, flat where clamped)
+	const double t = fitted(s), c = std::clamp(t, low_, high_), a = share_up(s), b = share_down(s), k = along_of(p);
+	const double clamped_heat = t > low_ && t < high_ ? u : 0.0;
+	const double da = (up_[1] - up_[0]) * slope_of(s), db = (down_[1] - down_[0]) * slope_of(s);
+	return (1.0 - a - b) * clamped_heat - k * (da * (high_ - c) + db * (low_ - c));
 }
 
 double Profile::steady_heat(double s) const {
@@ -290,6 +472,35 @@ std::string check_WP1(const std::function<double(double)> &at, const std::functi
 
 std::string check_WP1(const Profile &p, double wet_k, double dry_k) {
 	return check_WP1([&](double s) { return p.at(s); }, [&](double s) { return p.heat(s); }, [&](double a, double b) { return p.mean(a, b); }, p.split(), p.length(), wet_k, dry_k);
+}
+
+std::string check_WP3(const std::function<double(double)> &at, double split, double length, double low, double high, const std::vector<double> &knots) {
+	char out[200];
+	const auto read = [&](double s) -> std::string {
+		const double t = at(s);
+		if (!(t >= low - 1e-6 && t <= high + 1e-6)) {
+			std::snprintf(out, sizeof out, "WP3: the wall's profile is %.6f K at %.6f m, outside the %.6f to %.6f K of what it touches and holds", t, s, low, high);
+			return out;
+		}
+		return "";
+	};
+	for (int k = 0; k <= 64; ++k) {
+		for (const double s : { split * k / 64.0, split + (length - split) * k / 64.0 }) {
+			if (std::string why = read(s); !why.empty()) {
+				return why;
+			}
+		}
+	}
+	for (const double s : knots) {
+		if (std::string why = read(std::clamp(s, 0.0, length)); !why.empty()) {
+			return why;
+		}
+	}
+	return "";
+}
+
+std::string check_WP3(const Profile &p) {
+	return check_WP3([&](double s) { return p.at(s); }, p.split(), p.length(), p.low(), p.high(), p.reads());
 }
 
 } // namespace lab::walls

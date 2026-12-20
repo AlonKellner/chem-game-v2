@@ -583,6 +583,14 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 				note(Notice::Danger, "", why + ": the lab stopped");
 				return false;
 			}
+			// (Stage 591, GAME_SPEC §18 WP3, the maximum principle) and lay between what its glass touches and holds, at
+			// every knot
+			if (const std::string wp3 = x.profile.length() > 0.0 && !x.retired ? walls::check_WP3(x.profile) : std::string{}; !wp3.empty()) {
+				broken = true;
+				why = refuse("invariant_failed", "an invariant failed: {value}", { { "value", x.id + ": " + wp3 } });
+				note(Notice::Danger, "", why + ": the lab stopped");
+				return false;
+			}
 		}
 	}
 	follow_knots(); // (Stage 591) where on its wall each face took and gave

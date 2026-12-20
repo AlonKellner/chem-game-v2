@@ -223,7 +223,13 @@ auto Lab::Impl::profile_wall(Item &x, const glass::Vessel &g, const std::vector<
 		segments.push_back(sg);
 	}
 	const double split_m = (rings[1].to - g.floor) * 1e-2, length_m = (g.height - g.floor) * 1e-2;
-	x.profile = walls::Profile(std::move(segments), ring_k[0], split_m, ring_k[1], ring_k[2]);
+	// (WP3) held within its bounds at its knots' heights, where what lies on it is read, to half the grid its
+	// temperatures are read on
+	std::vector<double> reads;
+	for (const walls::Ring &r : walls::knots_of(g)) {
+		reads.push_back((0.5 * (r.from + r.to) - g.floor) * 1e-2);
+	}
+	x.profile = walls::Profile(std::move(segments), ring_k[0], split_m, ring_k[1], ring_k[2], std::move(reads), 0.5 * WALL_GRID_K);
 	x.profile_wet_k = ring_k[1];
 	x.profile_dry_k = ring_k[2];
 	x.profile_from = g.floor;
@@ -1083,15 +1089,6 @@ auto Lab::Impl::set_walls() -> void {
 		// on the walls' grid, Stage 80, as a level is)
 		const double brim = g->syringe ? gridded(std::min(g->plunger_y(world().piston_volume(x.cell) * 1e6), g->height), WALL_GRID_CM) : g->height;
 		const double surface = gridded(shape.level(below), WALL_GRID_CM);
-		// (Stage 591, GAME_SPEC §6 "The wall") its glass split at the liquid's level: moved there once it has moved a tenth of
-		// a millimetre, with what lies on the strip, by move_splits, after every pass that sets an edge (a transfer
-		// between steps holds the world's edges as they are until the step); its edge along the glass marked for it now.
-		// (The glass's heat capacity off, Stage 271: its cells' states stand, the split with them)
-		const double target = std::clamp(surface, g->floor + walls::LEAST_CM, g->height - walls::LEAST_CM);
-		x.split_to = !(wk & WALL_MASSLESS) && std::fabs(target - wall_split(x, g)) > SPLIT_MOVE_CM ? target : -1.0;
-		if (x.split_to >= 0.0) {
-			mark_glass(x);
-		}
 		const double depth_m = std::max(surface - g->floor, 0.0) * 1e-2, dry_m = std::max(brim - surface, 0.0) * 1e-2;
 		const bool wet = below > 0.0 && liquid_m3(x) > 0.0;
 		double floors_cm2 = 0.0;
@@ -1204,6 +1201,16 @@ auto Lab::Impl::set_walls() -> void {
 		// their volumes' mean; what its gas holds is clear. None where the wall is at its contents' temperature (H4 off),
 		// nor upside down, nor in a syringe (its plunger over it)
 		const double top = on_floor(x.cell) ? std::max(surface, gridded(g->floor + bed_of(x.cell).first, WALL_GRID_CM)) : surface;
+		// (Stage 591, GAME_SPEC §6 "The wall") its glass split at the level of what it holds (its liquid's; a dry bed's
+		// bulk, Stage 589's top: the glass beside a bed touches the bed, over it the gas): moved there once it has moved a
+		// tenth of a millimetre, with what lies on the strip, by move_splits, after every pass that sets an edge (a transfer
+		// between steps holds the world's edges as they are until the step); its edge along the glass marked for it now.
+		// (The glass's heat capacity off, Stage 271: its cells' states stand, the split with them)
+		const double target = std::clamp(top, g->floor + walls::LEAST_CM, g->height - walls::LEAST_CM);
+		x.split_to = !(wk & WALL_MASSLESS) && std::fabs(target - wall_split(x, g)) > SPLIT_MOVE_CM ? target : -1.0;
+		if (x.split_to >= 0.0) {
+			mark_glass(x);
+		}
 		double glow = 0.0;
 		if (wall != nullptr && !(wk & WALL_FILM) && !x.inverted && !g->syringe) {
 			const CellState &st = world().snapshot_cell(x.cell);

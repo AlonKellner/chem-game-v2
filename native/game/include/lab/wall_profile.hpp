@@ -31,7 +31,11 @@ struct Segment {
 class Profile {
 public:
 	Profile() = default;
-	Profile(std::vector<Segment> segments, double foot_k, double split, double wet_k, double dry_k);
+	// (reads: the heights, m, its knots' among them, at which WP3 holds it within its bounds; resolution: what its
+	// temperatures are good to, K, its bounds that much wider)
+	Profile(std::vector<Segment> segments, double foot_k, double split, double wet_k, double dry_k, std::vector<double> reads = {}, double resolution = 0.0);
+	// (the profile of the cells' own sources alone, before WP3 bounds it: for its self-test)
+	double sourced_at(double s) const { return fitted(s); }
 
 	double length() const { return ends_.empty() ? 0.0 : ends_.back(); }
 	double split() const { return split_; }
@@ -49,6 +53,13 @@ public:
 	// each cell's source (W/m: positive, its glass warmer than steady)
 	double wet_source() const { return wet_q_; }
 	double dry_source() const { return dry_q_; }
+	// (WP3) the lowest and highest of what the glass touches and holds (K: its foot, its cells, what each stretch
+	// exchanges with inside and out, each wider by the resolution); the heights it is held within them at; and one
+	// where it is held there, nought where the cells' own sources keep within them
+	double low() const { return low_; }
+	double high() const { return high_; }
+	const std::vector<double> &reads() const { return reads_; }
+	double bounded() const { return mix_; }
 
 	struct Piece {
 		double from = 0.0, length = 0.0, along = 0.0, exchange = 0.0, far = 0.0, heat = 0.0, m = 0.0;
@@ -58,8 +69,19 @@ public:
 
 private:
 	std::vector<Piece> steady_, pieces_;
-	std::vector<double> ends_;
+	std::vector<double> ends_, reads_;
 	double split_ = 0.0, wet_q_ = 0.0, dry_q_ = 0.0;
+	double low_ = 0.0, high_ = 0.0, mix_ = 0.0, ramp_ = 0.0, up_[2] = { 0.0, 0.0 }, down_[2] = { 0.0, 0.0 };
+	bool ramp_dry_ = true;
+	double clamped(double x) const;
+	double quad(double from, double to, const std::function<double(double)> &f, bool weighted_by_heat) const;
+	void bound(double wet_k, double dry_k);
+	double fitted(double s) const;
+	double h_of(double x) const;
+	double slope_of(double x) const;
+	double share_up(double x) const;
+	double share_down(double x) const;
+	double held(double x) const;
 };
 
 // (Stage 591, GAME_SPEC §18 WP1) a wall's profile holds its cells: each cell's mean over its stretch, weighted by its
@@ -69,5 +91,12 @@ private:
 std::string check_WP1(const std::function<double(double)> &at, const std::function<double(double)> &heat, const std::function<double(double, double)> &mean, double split,
 		double length, double wet_k, double dry_k);
 std::string check_WP1(const Profile &p, double wet_k, double dry_k);
+
+// (Stage 591, GAME_SPEC §18 WP3, the maximum principle) a wall's profile lies between the lowest and the highest of
+// what its glass touches and holds (its foot, its two cells, what each stretch exchanges with), to a micro-kelvin,
+// read at 65 points over each cell's stretch and at each height it is read at (m: its knots'). "" where it holds;
+// else what fails. Read by its function, so that a self-test may corrupt it
+std::string check_WP3(const std::function<double(double)> &at, double split, double length, double low, double high, const std::vector<double> &knots = {});
+std::string check_WP3(const Profile &p);
 
 } // namespace lab::walls

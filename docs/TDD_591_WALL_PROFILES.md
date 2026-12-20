@@ -349,6 +349,48 @@ rings, the last few splits' walls (`walls.cpp`). Kept only for a vessel `glass::
 never changes and its address is never another's), so a vessel made in a test is worked out afresh. The same numbers:
 every session's digests, step by step, as before it. What is left over main, 12 %, is the profile's solve and its knots.
 
+### 10.9 Merged with Stage 589 (what lies in a vessel)
+
+Main's Stage 589 landed during this stage: a bed against the wall's side takes its heat as on the floor, and each ring
+over a vessel's contents radiates to their top. Its terms are each a stretch's, so they took 591's two wall cells as
+they stand. One test parted: aluminium shot in a crucible over a burner (`molten`) stood at 648 °C, short of its 660
+(main's 660.4, melted at 500 s by a tenth of a degree). Probed contact by contact: the wall's split stood at the level the
+shot's solids alone would fill (0.595 cm) while the bed lies in bulk to 0.867 cm, so 2.7 mm of bed lay against the dry
+wall and took its conduction at the dry wall's mean (428 °C) where the glass beside it is near 640 °C. The split is now
+at the level of what the vessel holds: a dry bed's bulk top (Stage 589's `top`), its liquid's surface where it has one.
+The bed then melts, all of it by 350 s, no solid past 660.5 °C. (A second change was tried and dropped: the wall's
+light to the contents' top driven by the profile weighted by each height's view of the top. It moved the bed 2 K, and
+the magnesium burnt under a crucible's lid from 9.8 % left (main) to 6.5 %, past its test's 8 %: more than it is
+worth in this stage. The even reading over the dry wall stands, as on main.)
+
+### 10.10 WP3: the maximum principle (found after the 589 merge)
+
+The speck test of Stage 548 (a crucible of barium sulfate with a speck of water, 30 s over a burner) parted by 0.19 K
+where it was held to 0.1 (main: 2.5e-5 K). Switching off the wall's deposit edge brought both runs to 292.401 °C. The
+wall had dew and frost on it, 1.6e-6 mol of water and 1.4e-7 of ice, on a crucible whose dry wall's mean was 79 °C: its
+profile, read across its height, went from 447 °C at the foot to −58 °C at the rim, with its gas inside at 270 °C and
+the room at 20 °C. One uniform source a cell is the shape of a wall warming evenly. A wall warmed fast from its foot is
+far from that: its dry wall's one source, which brings the mean down to 79 °C, takes the rim below anything it touches.
+
+The fix (GAME_SPEC §6 "The wall", §18 WP3), with the inbox's agreement (2026-12-20):
+
+| What | How |
+|---|---|
+| The bound | the lowest and highest of the foot, the two cells and what each stretch exchanges with inside and out, each widened by 0.005 K (half the 0.01 K grid every temperature the profile is given is read on: two cells read at opposite bounds would otherwise want a step between them) |
+| Where it is read | 65 heights over each cell, and each of the 32 knots |
+| Within bounds | the cells' own profile, bit for bit (no record moves for a wall that never left them) |
+| Out of bounds | the cells' own profile clamped to the bounds, and what the clamp took from each cell's mean given back where there is room: each height drawn toward a bound by a share of its room there (`a` toward the highest, `b` toward the lowest), each in [0, 1] |
+| Continuity at the split | the shares pass from the wet cell's to the dry cell's over a smoothstep ramp, flat at the split (the heat along the glass one there, WP1); the ramp the whole of the dry wall, else the widest (by halving) that keeps the shares within [0, 1], else in the wet wall |
+| Means | Simpson's rule, 32 parts a piece, the same parts wherever a mean is read, so WP1 holds to 1e-9 K |
+
+Tried first and dropped: a front, past which the glass is held at the bound, its place found by bisection. It met the
+dry wall's case, but the wet wall overshot its foot (a 0.12 K bump within 16 µm of it), and a uniform mix of the cells'
+profile with a bounded one jumped by 100 K at the rim where the mix went from nought to one for a 0.05 K step of the
+dry wall. The clamp's shares grow from nought as the excursion does: a dry wall swept from 560 to 300 K in 0.05 K steps
+moves its rim by 0.067 K a step at most (`test_wall_profile.cpp`).
+
+The speck test now parts by 2.5e-5 K, as on main. The crucible's rim stays at 20 °C, and no frost forms on it.
+
 ## 11. Open
 
 - **A long wait's gas behind its glass** (a kernel stage, mine after 591). One wait of 30 s leaves a syringe's gas some
@@ -359,3 +401,8 @@ every session's digests, step by step, as before it. What is left over main, 12 
   changes is re-read in the rows the change reaches (coat::changed), but its neighbours whole, by their signature of its
   content's tag. Read them only over the same rows, and `lay: mixtures` returns under 0.5 (its limit 0.55 since this
   stage).
+- **A wall's light to its contents' top by the profile** (dropped from this stage, §10.9). Stage 589's light from the
+  dry wall to the contents' top reads the dry wall's mean; the hot glass just over the top sees the top most, and the
+  profile weighted by each height's view of the top (`walls::disc_view`) is the right drive. Tried here: it moved an
+  aluminium bed 2 K, and magnesium burnt under a shut crucible lid from 9.8 % left (main) to 6.5 %, past its test's 8 %
+  (11 % without it). A stage of its own, with its readings judged.

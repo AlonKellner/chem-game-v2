@@ -79,9 +79,10 @@ TEST_CASE("wall profile: a wall half in hot liquid and half in the gas is contin
 
 TEST_CASE("wall profile: each cell's mean is its own temperature, the profile continuous where the cells meet, the floor's at the foot; a stretch thousands of its own lengths long overflows nothing (Stage 591)") {
 	const std::vector<Segment> wall{ segment(0.03, 600.0, 280.0, 12.0, 293.15), segment(0.12, 9.0, 300.0, 12.0, 293.15) };
-	const Profile p(wall, 285.0, 0.03, 284.0, 301.5);
+	const Profile p(wall, 285.0, 0.03, 284.0, 297.0);
+	CHECK(p.bounded() == 0.0); // (its cells' own sources keep it between what it touches and holds: WP3)
 	CHECK(std::fabs(p.mean(0.0, 0.03) - 284.0) < 1e-9);
-	CHECK(std::fabs(p.mean(0.03, 0.15) - 301.5) < 1e-9);
+	CHECK(std::fabs(p.mean(0.03, 0.15) - 297.0) < 1e-9);
 	CHECK(std::fabs(p.at(0.0) - 285.0) < 1e-9);
 	CHECK(std::fabs(p.at(0.03 - 1e-12) - p.at(0.03 + 1e-12)) < 1e-6);
 	// a wall under a boiling liquid's film: m L some 600
@@ -171,4 +172,62 @@ TEST_CASE("wall profile: WP1 holds a wall's profile to its cells, continuous at 
 	// heat leaving by its brim
 	const auto leaking = [&](double s) { return p.heat(s) + (s >= l ? 1e-6 : 0.0); };
 	CHECK(lab::walls::check_WP1(at, leaking, mean, split, l, 330.0, 318.0).find("WP1: the brim passes") == 0);
+}
+
+TEST_CASE("wall profile: WP3, a crucible's wall warmed fast from its foot lies between what it touches and holds, where its cells' own sources alone took its rim below the room, and WP3 fires on that (Stage 591)") {
+	// 2.85 cm of porcelain over a burner: its floor at 447 C, its wet wall (1.9 mm, by a bed) at 410 C, its dry wall
+	// at 79 C (its gas inside at 270 C, h 10; the room outside at 20 C, h 10): the dry wall's one source, which brings
+	// its mean down, took its rim below anything it touches (Stage 591's lab, 30 s over a burner: -58 C; these round numbers, -28 C)
+	const double l = 0.0285, split = 0.0019, foot = 720.56, wet = 683.4, dry = 352.03;
+	const std::vector<Segment> wall{ segment(split, 2000.0, 543.0, 10.0, 293.15), segment(l - split, 10.0, 543.0, 10.0, 293.15) };
+	std::vector<double> knots;
+	for (int j = 0; j < 32; ++j) {
+		knots.push_back(l * (j + 0.5) / 32.0);
+	}
+	const Profile p(wall, foot, split, wet, dry, knots);
+	CHECK(p.low() == doctest::Approx(293.15));
+	CHECK(p.high() == doctest::Approx(720.56));
+	double fitted_least = 1e9, least = 1e9, most = 0.0;
+	for (int k = 0; k <= 200; ++k) {
+		fitted_least = std::min(fitted_least, p.sourced_at(l * k / 200.0));
+		least = std::min(least, p.at(l * k / 200.0));
+		most = std::max(most, p.at(l * k / 200.0));
+	}
+	MESSAGE("its cells' own sources: the rim at " << p.sourced_at(l) - 273.15 << " C, the least " << fitted_least - 273.15 << " C; bounded by a share of "
+			<< p.bounded() << ": " << least - 273.15 << " to " << most - 273.15 << " C, the rim at " << p.at(l) - 273.15 << " C");
+	CHECK(fitted_least < 293.15 - 10.0);
+	CHECK(p.bounded() > 0.0);
+	CHECK(p.bounded() <= 1.0);
+	CHECK(lab::walls::check_WP3(p).empty());
+	CHECK(lab::walls::check_WP1(p, wet, dry).empty());
+	CHECK(least >= 293.15 - 1e-6);
+	CHECK(most <= 720.56 + 1e-6);
+	// the self-test: its cells' own sources alone, the profile before WP3 held it, fire
+	const auto alone = [&](double s) { return p.sourced_at(s); };
+	CHECK(lab::walls::check_WP3(alone, split, l, p.low(), p.high(), knots).find("WP3: the wall's profile is") == 0);
+	// and a knot read a kelvin over the highest, the rest held
+	const auto hot = [&](double s) { return p.at(s) + (std::fabs(s - knots[5]) < 1e-12 ? 430.0 : 0.0); };
+	CHECK(lab::walls::check_WP3(hot, split, l, p.low(), p.high(), knots).find("WP3: the wall's profile is") == 0);
+	// a wall far from bounds is left as its cells' sources make it, bit for bit
+	const Profile mild(wall, foot, split, 690.0, 560.0, knots);
+	CHECK(mild.bounded() == 0.0);
+	CHECK(mild.at(0.02) == mild.sourced_at(0.02));
+}
+
+TEST_CASE("wall profile: WP3 bounds it at every height continuously: the share of its bound rises from nought as a dry wall cools past what its cells' sources can hold, with no step (Stage 591)") {
+	const double l = 0.0285, split = 0.0019, foot = 720.56, wet = 683.4;
+	const std::vector<Segment> wall{ segment(split, 2000.0, 543.0, 10.0, 293.15), segment(l - split, 10.0, 543.0, 10.0, 293.15) };
+	double was = -1.0, at_was = 0.0, worst_step = 0.0;
+	for (double dry = 560.0; dry > 300.0; dry -= 0.05) {
+		const Profile p(wall, foot, split, wet, dry);
+		CHECK(lab::walls::check_WP3(p).empty());
+		CHECK(lab::walls::check_WP1(p, wet, dry).empty());
+		if (was >= 0.0) {
+			worst_step = std::max(worst_step, std::fabs(p.at(l) - at_was));
+		}
+		was = p.bounded();
+		at_was = p.at(l);
+	}
+	MESSAGE("the rim's most change a 0.05 K step of the dry wall: " << worst_step << " K");
+	CHECK(worst_step < 1.0);
 }
