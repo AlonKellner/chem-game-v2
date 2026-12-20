@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 643; a CI job's partial checkout holds what its scripts import)
+## 0.643.0 (2026-12-20, Stage 643; a CI job's partial checkout holds what its scripts import)
 
 - `docs/TDD_643_CHECKOUT_HOLDS_IMPORTS.md` (dev cycle; no behaviour, no record changes).
   - **Every branch's commit gate on CI runs again**: since Stage 626, stage.yml's `decide` job checked out
