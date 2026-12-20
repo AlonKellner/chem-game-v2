@@ -363,8 +363,9 @@ int print_first(vec4 more, float from) {
 }
 
 // how far within its nearest stroke a place is (pixels; under nought, outside every one): of the strokes from `first`
-// on, those that begin before it and end past it along the axis (up to PRINT_TRIED)
-float print_from(vec4 more, int first, vec2 p) {
+// on, those that begin before it and end past it along the axis (up to PRINT_TRIED); (Stage 584) and which it is (y: its
+// index, -1 none)
+vec2 print_near(vec4 more, int first, vec2 p) {
 	int start = int(more.x + 0.5);
 	vec4 head = image_vec(start);
 	vec4 more_head = image_vec(start + 1);
@@ -374,6 +375,7 @@ float print_from(vec4 more, int first, vec2 p) {
 	float half_width = more_head.x;
 	float along = p.x * head.y + p.y * head.z;
 	float best = -1.0e30;
+	float best_k = -1.0;
 	for (int i = 0; i < PRINT_TRIED; i++) {
 		int k = first + i;
 		if (k >= count) {
@@ -394,9 +396,34 @@ float print_from(vec4 more, int first, vec2 p) {
 		float ex = p.x - (a.x + t * ux);
 		float ey = p.y - (a.y + t * uy);
 		float own = stride > 1 ? image_vec(strokes + k * stride + 1).x : half_width;
-		best = max(best, own - sqrt(ex * ex + ey * ey));
+		float within = own - sqrt(ex * ex + ey * ey);
+		if (within > best) {
+			best = within;
+			best_k = float(k);
+		}
 	}
-	return best;
+	return vec2(best, best_k);
+}
+
+float print_from(vec4 more, int first, vec2 p) {
+	return print_near(more, first, p).x;
+}
+
+// (Stage 584, GAME_SPEC §12.3 "A crystal's face is a mirror") the face of the crystal nearest a place: its normal as the
+// screen has it (z away from the eye) and 1; nothing (w 0) where its print's strokes have no face
+vec4 print_face(vec4 more, vec2 p) {
+	int start = int(more.x + 0.5);
+	vec4 head = image_vec(start);
+	if (head.x >= 0.0) {
+		return vec4(0.0);
+	}
+	vec2 near = print_near(more, print_first(more, p.x * head.y + p.y * head.z - head.w), p);
+	if (near.y < -0.5) {
+		return vec4(0.0);
+	}
+	vec4 more_head = image_vec(start + 1);
+	vec4 own = image_vec(start + 2 + int(more_head.w + 0.5) / 4 + int(near.y + 0.5) * 2 + 1);
+	return own.y * own.y + own.z * own.z + own.w * own.w > 0.5 ? vec4(own.y, own.z, own.w, 1.0) : vec4(0.0);
 }
 
 // how far within its nearest stroke one place is (a stroke that reaches a place begins within the longest below it)
@@ -6438,6 +6465,9 @@ BodyMet trace_body(int body, int core, float nm, float z_axis, vec3 lp, vec3 lu,
 #endif
 OPTICS_THREAD int ray_way = 0;
 const int GRATING_WAYS = 5;
+// (Stage 584) how a crystal's face was met (met_put's kind): a flat thing (every test of a kind over a half reads it so)
+// whose face the ray met
+const float FACE_MET = 0.25;
 const float GRATING_PASS = 0.4751581; // 1/4 + 2 / pi^2 + 2 / (9 pi^2)
 
 int way_order(int way) {
@@ -7542,9 +7572,39 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 				h = route_mix(h, uint(k * 8 + (l.solid > 0.5 ? 2 : 0) + (l.depth_cm > 0.0 ? 4 : 0)));
 				h = route_mix(h, grating ? uint(ray_way) + (ended ? 64u : 32u) : 0u);
 				h = route_mix(h, uint(0));
+				// (Stage 584, GAME_SPEC §12.3 "A crystal's face is a mirror") a crystal's face turns its share away (Fresnel's, of its
+				// faces' index, from the room's air), a ray of its own walked as the first clear surface's mirror is: the one mirror
+				// walked, where its share passes that surface's met before (whose share then shows the wall's light at the pixel,
+				// as the limit's of Stage 465)
+				vec2 face_mirror = vec2(0.0, 0.0);
+				bool face_met = false;
+				if (leg == 0 && !grating && r.count < 4 && form_l.x > 3.5 && form_l.x < 4.5 && form_l.w > -1.5 && form_l.w < -0.5 && l.solid > 0.0) {
+					int faces = set_of(k) * ROWS_PER_SET * ROW; // (its n where a liquid's index is, row 3; its k where a liquid's k is)
+					float k_face = row_at(faces + LIQUID_K_ROW * ROW, nm);
+					vec4 face = k_face > 0.0 ? print_face(scene_vec(HEADER_VECS + k * BODY_VECS + 2), at_k) : vec4(0.0);
+					float cos_face = -(au.x * face.x + au.y * face.y + au.z * face.z);
+					if (face.w > 0.5 && cos_face > 0.0) {
+						face_met = true;
+						float share = l.solid * metal_reflectance(1.0, row_at(faces + 3 * ROW, nm), k_face, cos_face);
+						if (share > m_w) {
+							if (m_slot >= 0 && lit) {
+								float stood = m_w * wall_point(p);
+								r.mlit = vec4(m_slot == 0 ? r.mlit.x + stood : r.mlit.x, m_slot == 1 ? r.mlit.y + stood : r.mlit.y, m_slot == 2 ? r.mlit.z + stood : r.mlit.z, m_slot == 3 ? r.mlit.w + stood : r.mlit.w);
+							}
+							m_slot = r.count;
+							m_w = share;
+							m_p = vec3(at_k.x, at_k.y, zk);
+							m_u = vec3(au.x + 2.0 * cos_face * face.x, au.y + 2.0 * cos_face * face.y, au.z + 2.0 * cos_face * face.z);
+							m_first = first;
+							m_hi = hi;
+							m_through = through_hand;
+							face_mirror = vec2(share, 0.0);
+						}
+					}
+				}
 				if (r.count < 4) {
 					// (2: a grating, which passes a share as a body that bends does, and holds no liquid)
-					r = met_put(r, r.count, vec4(float(k), grating ? 2.0 : 0.0, grating ? (ended ? 0.0 : GRATING_PASS) : 1.0, 0.0), at_k, 0.0, vec2(0.0, 0.0));
+					r = met_put(r, r.count, vec4(float(k), grating ? 2.0 : (face_met ? FACE_MET : 0.0), grating ? (ended ? 0.0 : GRATING_PASS) : 1.0, 0.0), at_k, 0.0, face_mirror);
 					r.count = r.count + 1;
 				}
 				if (ended) {
@@ -7856,6 +7916,9 @@ struct Beam {
 	vec4 mshare1;
 	vec4 mlit0;
 	vec4 mlit1;
+	// (Stage 584) a crystal's face it met (its slot's kind FACE_MET): its mirror's share and its light times its share
+	vec4 fshare;
+	vec4 flit;
 	// (Stage 169) each record's later branch as geometry, at each node (RayMet's bgeo and bown: its share, whether it met
 	// the body first, the pass and the chord squared there, what it brings from beyond; Stage 176: each but the share
 	// times the share, so a node without a branch adds nothing to it between the nodes); where it crossed the body, what
@@ -8072,11 +8135,17 @@ Beam beam_took(Beam b, RayMet m, int w, bool head) {
 	}
 	int records = 0;
 	int brec = -1; // the record the later branch was kept in (Stage 281)
+	bool faced = false;
 	for (int k = 0; k < 4; k++) {
 		if (k >= m.count) {
 			break;
 		}
 		vec4 slot = met_slot(m, k);
+		if (!faced && abs(slot.y - FACE_MET) < 0.01) {
+			faced = true; // (Stage 584) the first crystal's face it met
+			b.fshare[w] = m.mshare[k];
+			b.flit[w] = m.mlit[k];
+		}
 		if (slot.y > 0.5 && records < 2) {
 			if (records == 0) {
 				b.pass0[w] = slot.z;
@@ -8193,6 +8262,8 @@ Beam beam_trace(int kind, int side, vec2 p0, vec2 p1, vec2 p2, vec2 p3, vec2 pc,
 	b.mshare1 = vec4(0.0);
 	b.mlit0 = vec4(0.0);
 	b.mlit1 = vec4(0.0);
+	b.fshare = vec4(0.0); // (Stage 584)
+	b.flit = vec4(0.0);
 	b.bshare0 = vec4(0.0);
 	b.bown0 = vec4(0.0);
 	b.bpass0 = vec4(0.0);
@@ -8371,6 +8442,8 @@ Beam beam_trace(int kind, int side, vec2 p0, vec2 p1, vec2 p2, vec2 p3, vec2 pc,
 		b.mshare1 = nodes_between(b.mshare1, one_way);
 		b.mlit0 = nodes_between(b.mlit0, one_way);
 		b.mlit1 = nodes_between(b.mlit1, one_way);
+		b.fshare = nodes_between(b.fshare, one_way); // (Stage 584)
+		b.flit = nodes_between(b.flit, one_way);
 		b.bshare0 = nodes_between(b.bshare0, one_way);
 		b.bown0 = nodes_between(b.bown0, one_way);
 		b.bpass0 = nodes_between(b.bpass0, one_way);
@@ -8403,6 +8476,8 @@ Beam beam_trace(int kind, int side, vec2 p0, vec2 p1, vec2 p2, vec2 p3, vec2 pc,
 		b.mshare1 = vec4(b.mshare1[only]);
 		b.mlit0 = vec4(b.mlit0[only]);
 		b.mlit1 = vec4(b.mlit1[only]);
+		b.fshare = vec4(b.fshare[only]); // (Stage 584)
+		b.flit = vec4(b.flit[only]);
 		b.bshare0 = vec4(b.bshare0[only]);
 		b.bown0 = vec4(b.bown0[only]);
 		b.bpass0 = vec4(b.bpass0[only]);
@@ -8578,6 +8653,12 @@ vec2 beam_shade(Beam b, Spots sp, bool found, vec4 wp, float nm) {
 				vec4 own = vec4(l.gas_cm);
 				l.gas_cm = max(dot(vec4(gas.x >= 0.0 ? gas.x : own.x, gas.y >= 0.0 ? gas.y : own.y, gas.z >= 0.0 ? gas.z : own.z, gas.w >= 0.0 ? gas.w : own.w), wp), 0.0);
 			}
+		}
+		if (abs(met.y - FACE_MET) < 0.01) {
+			// (Stage 584) a crystal's face: its mirror's share (up to what the crystal covers) and its light, at the nodes
+			float f_raw = dot(b.fshare, wp);
+			float f_kept = clamp(f_raw, 0.0, l.solid);
+			mirror = vec2(f_kept, f_raw > 1.0e-12 ? max(dot(b.flit, wp), 0.0) * f_kept / f_raw : 0.0);
 		}
 		vec2 seen_at = bubble_place(body, vec2(met.z, met.w)); // (Stage 233)
 		// (Stage 287: its bubbles asked only of a body that has them; its place's part of all this found once, beam_spots)
@@ -8954,7 +9035,7 @@ vec2 slot_does(vec4 slot, vec2 where, float absorbed, vec2 mirror, float nm, flo
 	}
 	int start = sediment_set(body, bent ? slot.y : (l.solid > 0.0 ? 3.0 : 1.0)) * ROWS_PER_SET * ROW; // (Stage 476: where it ended in its sediment, its stratum's; Stage 487: none of it, what it holds up's)
 	float glow = glow_of(body, start, where, 1.0e-3, 1.0e-3, nm, l.solid);
-	return body_does(l, row_at(start + ROW, nm), haze_colour(body, start, seen_at.x, seen_at.y, bent ? slot.w : l.depth_cm, nm), glow, row_at(start + 2 * ROW, nm), liquid_at(body, start, nm, where) * (bent ? slot.w : l.depth_cm + l.glowing) + gas_depth(l, start, nm), bent ? slot.z : 1.0, bent ? absorbed : 0.0, room, bent ? mirror : vec2(0.0, 0.0), heat_of(body, start, where, nm));
+	return body_does(l, row_at(start + ROW, nm), haze_colour(body, start, seen_at.x, seen_at.y, bent ? slot.w : l.depth_cm, nm), glow, row_at(start + 2 * ROW, nm), liquid_at(body, start, nm, where) * (bent ? slot.w : l.depth_cm + l.glowing) + gas_depth(l, start, nm), bent ? slot.z : 1.0, bent ? absorbed : 0.0, room, mirror, heat_of(body, start, where, nm)); // (Stage 584: a flat thing's mirror, a crystal's face's, too)
 }
 
 // (Stage 169) What a later branch brings to the body whose surface turned it, coloured now: by its share, that body's doing
@@ -9611,7 +9692,7 @@ OPTICS_THREAD bool beam_one_way = false; // and every beam of it is of rays that
 // corrections found was found along these rays, and its history follows its colour (the drift rule) as a held one's
 OPTICS_THREAD bool beam_same = false;
 OPTICS_THREAD bool kept_read = true; // (false: a record is written and never read, for holding the two to each other)
-const int KEPT_GEOMETRY = 49; // (Stage 109: 25 and the beam's mirror; Stage 169: its later branches as geometry; Stage 281: the body each met next; Stage 382: its gas; Stage 518: the cells its rays cross)
+const int KEPT_GEOMETRY = 51; // (Stage 109: 25 and the beam's mirror; Stage 169: its later branches as geometry; Stage 281: the body each met next; Stage 382: its gas; Stage 518: the cells its rays cross; Stage 584: a crystal's face's mirror)
 const int KEPT_BEAM = KEPT_GEOMETRY + 1 + KEPT_WALLS; // (Stage 201: and the wall under it, a head and KEPT_WALLS vec4s)
 #ifndef KEPT_MOST
 #define KEPT_MOST 1
@@ -9676,6 +9757,8 @@ void keep_beam(int at, Beam b, float g_lo, float g_hi, float share, float conten
 	kept_put(at + 46, b.gas0); // (Stage 382)
 	kept_put(at + 47, b.gas1);
 	kept_put(at + 48, flew_crossed()); // (Stage 518)
+	kept_put(at + 49, b.fshare); // (Stage 584)
+	kept_put(at + 50, b.flit);
 	kept_put(at + KEPT_GEOMETRY, vec4(-1.0, -1.0, -1.0, 0.0)); // (Stage 201: no walls yet)
 }
 
@@ -9916,6 +9999,8 @@ Beam kept_beam(int at) {
 	b.nat = kept_vec(at + 45);
 	b.gas0 = kept_vec(at + 46); // (Stage 382)
 	b.gas1 = kept_vec(at + 47);
+	b.fshare = kept_vec(at + 49); // (Stage 584)
+	b.flit = kept_vec(at + 50);
 	b.gset = guard_unpack(kept_vec(at + 22).w, rest.y); // (Stage 281)
 	// (its other nodes' routes are kept as which neighbours go one way: over route.x's 16 bits, a bit a piece)
 	float same = floor(route.x / 65536.0);

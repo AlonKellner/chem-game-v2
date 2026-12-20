@@ -28,6 +28,139 @@ const Data &data() {
 	static const Data d = data_of(lab::flame::FLAME_JSON);
 	return d;
 }
+// (Stage 587) the spirit burner's other fuels' makes, and whether a kind is one
+const std::vector<SpiritMake> &spirits() {
+	static const std::vector<SpiritMake> all = spirit_makes(lab::flame::FLAME_JSON);
+	return all;
+}
+bool spirit_fuel_of(const std::string &kind) {
+	return spirit_make(spirits(), kind) != nullptr;
+}
+
+// (Stage 595) a head's grid of holes, read of its "field" object's "grid" and its hole's "bore_mm"
+const Grid *grid_of(const std::string &kind) {
+	static const std::map<std::string, Grid> grids = [] {
+		std::map<std::string, Grid> out;
+		const nlohmann::json field = nlohmann::json::parse(lab::flame::FLAME_JSON).at("field");
+		for (const auto &[name, k] : field.items()) {
+			if (!k.is_object() || !k.contains("grid")) {
+				continue;
+			}
+			Grid g;
+			g.head_m = k.at("grid").at("head_mm").get<double>() * 1e-3;
+			g.pitch_m = k.at("grid").at("pitch_mm").get<double>() * 1e-3;
+			g.hole_m = k.at("bore_mm").get<double>() * 1e-3;
+			// a hole is in the head where its farthest corner is: its middle within the head's radius less half its diagonal
+			const double within = 0.5 * g.head_m - 0.5 * g.hole_m * std::sqrt(2.0);
+			const int most = static_cast<int>(within / g.pitch_m) + 1;
+			for (int i = -most; i <= most; ++i) {
+				int n = 0;
+				for (int j = -most; j <= most; ++j) {
+					n += std::sqrt(static_cast<double>(i * i + j * j)) * g.pitch_m <= within ? 1 : 0;
+				}
+				if (n > 0) {
+					g.columns.emplace_back(i * g.pitch_m, n);
+					g.holes += n;
+					g.reach_m = std::max(g.reach_m, std::abs(i * g.pitch_m));
+				}
+			}
+			out.emplace(name, std::move(g));
+		}
+		return out;
+	}();
+	const auto found = grids.find(kind);
+	return found != grids.end() ? &found->second : nullptr;
+}
+
+Rung tiled(const Grid &g, const Rung &hole) {
+	// its hole's box as its light stands: the solver's box reaches where any channel passes 1 % of its own most, so a
+	// trace of soot in a premixed hole (a millionth of its light and less) stretches it as far as it drifts; here a
+	// channel counts only where it holds 1 % of the brightest's light, its top a tenth over its last such row (a floor's
+	// box its floor's)
+	double crop = 1.0;
+	if (!(hole.floor > 0.0)) {
+		std::array<double, CHANNELS> peak{};
+		for (const int c : { INNER, MANTLE, SOOT }) {
+			for (int k = 0; k < GRID_X * GRID_Z; ++k) {
+				peak[static_cast<size_t>(c)] = std::max(peak[static_cast<size_t>(c)], static_cast<double>(hole.mean[static_cast<size_t>(k * CHANNELS + c)]));
+			}
+		}
+		const double brightest = std::max({ peak[INNER], peak[MANTLE], peak[SOOT] });
+		int top = 0;
+		for (const int c : { INNER, MANTLE, SOOT }) {
+			const double most = peak[static_cast<size_t>(c)];
+			if (!(most > 0.01 * brightest)) {
+				continue;
+			}
+			for (int j = 0; j < GRID_Z; ++j) {
+				for (int i = 0; i < GRID_X; ++i) {
+					top = hole.at(i, j, c) > 0.01 * most ? std::max(top, j + 1) : top;
+				}
+			}
+		}
+		crop = top > 0 ? std::min(1.0, 1.1 * top / GRID_Z) : 1.0;
+	}
+	Rung o;
+	o.param = hole.param;
+	o.height_m = hole.height_m * crop;
+	o.floor = hole.floor;
+	o.stoichiometric_m = hole.stoichiometric_m;
+	o.steps = hole.steps;
+	o.soot_ppm = hole.soot_ppm;
+	o.soot_ppm_cm2 = hole.soot_ppm_cm2 * g.holes;
+	o.soot_from_m = hole.soot_from_m;
+	o.soot_k = hole.soot_k;
+	o.half_width_m = g.reach_m + hole.half_width_m;
+	// (its many small flames, out of step with one another, drawn still: o.wave none, o.flicker_hz none)
+	const double hw = hole.half_width_m;
+	for (int j = 0; j < GRID_Z; ++j) {
+		const double up = (j + 0.5) / GRID_Z * crop; // (of its hole's box)
+		// a merged gas's: of one flame's columns at this height, the disc as wide and as bright at its middle that holds
+		// as much (a top hat of radius a: its column at its middle 2 a e, its columns across it pi a^2 e)
+		std::array<double, CHANNELS> e{}, a{};
+		for (const int c : { MANTLE, SOOT, HOT }) {
+			double all = 0.0;
+			for (int i = 0; i < GRID_X; ++i) {
+				all += 2.0 * read_grid(hole.mean, c, (i + 0.5) / GRID_X, up) * hw / GRID_X;
+			}
+			const double middle = read_grid(hole.mean, c, 0.5 / GRID_X, up);
+			if (middle > 0.0 && all > 0.0) {
+				a[static_cast<size_t>(c)] = 2.0 * all / (PI * middle);
+				e[static_cast<size_t>(c)] = middle / (2.0 * a[static_cast<size_t>(c)]);
+			}
+		}
+		for (int i = 0; i < GRID_X; ++i) {
+			const double x = (i + 0.5) / GRID_X * o.half_width_m;
+			for (int c = 0; c < CHANNELS; ++c) {
+				double sum = 0.0;
+				for (const auto &[xk, n] : g.columns) {
+					sum += n * read_grid(hole.mean, c, (x - xk) / hw, up);
+				}
+				if (c != INNER && e[static_cast<size_t>(c)] > 0.0) {
+					const double r = g.reach_m + a[static_cast<size_t>(c)];
+					sum = std::min(sum, e[static_cast<size_t>(c)] * 2.0 * std::sqrt(std::max(r * r - x * x, 0.0)));
+				}
+				o.mean[static_cast<size_t>((j * GRID_X + i) * CHANNELS + c)] = static_cast<float>(sum);
+			}
+		}
+	}
+	// (Stage 538) the soot under a floor, in rings a hole's radius wide: one gas over the head, each ring of it as much as
+	// one flame holds over its own share of the head (a disc of a pitch's square's area), none past the head's flames
+	const double ring = 0.5 * g.hole_m, own = g.pitch_m / std::sqrt(PI);
+	double held = 0.0, area = 0.0;
+	for (int s = 0; s < 64; ++s) {
+		const double rr = (s + 0.5) / 64.0 * own, at = rr / ring - 0.5;
+		const auto i = static_cast<size_t>(std::clamp(at, 0.0, static_cast<double>(UNDER - 2)));
+		const double t = std::clamp(at - static_cast<double>(i), 0.0, 1.0);
+		held += ((1.0 - t) * hole.soot_under[i] + t * hole.soot_under[i + 1]) * rr;
+		area += rr;
+	}
+	for (size_t s = 0; s < static_cast<size_t>(UNDER); ++s) {
+		o.soot_under[s] = (static_cast<double>(s) + 0.5) * ring <= g.reach_m + ring ? static_cast<float>(held / area) : 0.0f;
+	}
+	return o;
+}
+
 Stream bunsen(Point p) { return bunsen(data(), p.gas, p.air); }
 Stream spirit(double share) { return spirit(data(), share); }
 Rung solve(const Stream &s, double param, double floor_m) { return solve(data(), s, param, floor_m); }
@@ -102,6 +235,21 @@ const std::vector<Kind> &table() {
 		}
 		for (Kind &kind : burners) {
 			std::sort(kind.sides.begin(), kind.sides.end(), [](const Kind &a, const Kind &b) { return a.toward < b.toward; });
+			// (Stage 595) a head's grid: its hole's flame over every hole
+			if (const Grid *g = grid_of(kind.name)) {
+				const auto tile = [g](Kind &of) {
+					for (Rung &r : of.rungs) {
+						r = tiled(*g, r);
+					}
+					for (std::vector<Rung> &list : of.floors) {
+						for (Rung &r : list) {
+							r = tiled(*g, r);
+						}
+					}
+				};
+				tile(kind);
+				std::for_each(kind.sides.begin(), kind.sides.end(), tile);
+			}
 		}
 		return burners;
 	}();
@@ -350,23 +498,29 @@ Field at(const Kind &k, Point p, double gap_m) {
 }
 
 double soot_under(Point p, double gap_m, double along_m) {
+	return soot_under("bunsen", p, gap_m, along_m);
+}
+
+double soot_under(const std::string &name, Point p, double gap_m, double along_m) {
 	struct Last {
+		std::string name;
 		Point p;
 		double gap = -1.0;
 		Under held{};
 	};
 	static thread_local std::array<Last, 4> kept; // (a pure function's: a field's mixing is some ten thousand numbers a call)
 	static thread_local size_t next = 0;
-	const auto found = std::find_if(kept.begin(), kept.end(), [&](const Last &l) { return l.gap == gap_m && l.p == p; });
+	const auto found = std::find_if(kept.begin(), kept.end(), [&](const Last &l) { return l.gap == gap_m && l.p == p && l.name == name; });
 	const Last *of = found != kept.end() ? &*found : nullptr;
 	if (of == nullptr) {
-		const Kind *k = kind("bunsen");
+		const Kind *k = kind(name);
 		Last &l = kept[next];
 		next = (next + 1) % kept.size();
-		l = Last{ p, gap_m, k != nullptr && p.gas > 0.0 ? at(*k, p, gap_m).soot_under : Under{} };
+		l = Last{ name, p, gap_m, k != nullptr && p.gas > 0.0 ? at(*k, p, gap_m).soot_under : Under{} };
 		of = &l;
 	}
-	const double at = along_m / (0.5e-3 * data().bore_mm) - 0.5; // (its rings a bore's radius wide, read at their middles)
+	const Data::Burner *own = data().burner(name);
+	const double at = along_m / (0.5e-3 * (own != nullptr ? own->bore_mm : data().bore_mm)) - 0.5; // (its rings a bore's radius wide, read at their middles)
 	if (!(at < UNDER - 1)) {
 		return 0.0;
 	}
@@ -433,7 +587,11 @@ double flicker_hz(const std::string &kind) {
 		return std::round(sum / n * 64.0) / 64.0;
 	}
 	const Data &d = data();
-	return puff_hz(kind == "spirit" ? 2.0 * d.wick_radius : d.bore_mm * 1e-3);
+	if (const Grid *g = grid_of(kind)) {
+		return puff_hz(g->head_m); // (Stage 595) a head's: its flames as one
+	}
+	const Data::Burner *own = d.burner(kind);
+	return puff_hz(kind == "spirit" || spirit_fuel_of(kind) ? 2.0 * d.wick_radius : (own != nullptr ? own->bore_mm : d.bore_mm) * 1e-3);
 }
 
 double puff_hz(double diameter_m) {
@@ -491,6 +649,15 @@ double cone_soot_share(const std::string &kind, double param) {
 const Look &look(const std::string &name) {
 	static std::mutex lock;
 	static std::map<std::string, Look> made; // (a map: what it gave out stays where it was)
+	if (const bool lamp = spirit_fuel_of(name); data().burner(name) != nullptr || lamp) {
+		// (Stage 565) another make's gas burner burns as a Bunsen's flame does: each channel's light a unit of its column the
+		// Bunsen's (its columns are what differ), drawn at its own size; (Stage 587) a spirit burner's other fuel's, the
+		// spirit burner's
+		Look l = look(lamp ? "spirit" : "bunsen");
+		l.drawn = nlohmann::json::parse(lab::flame::FLAME_JSON).at("field").at(name).at("drawn").get<double>();
+		const std::lock_guard<std::mutex> hold(lock);
+		return made.try_emplace(name, l).first->second;
+	}
 	const std::lock_guard<std::mutex> hold(lock);
 	if (const auto found = made.find(name); found != made.end()) {
 		return found->second;
@@ -582,10 +749,10 @@ Blend blend(const std::string &kind, Point p) {
 	const Look &l = look(kind);
 	Blend out;
 	out.light = l.light;
-	if (kind == "bunsen") {
-		const double air = data().primary_air * std::clamp(p.air, 0.0, 1.0);
+	if (const Data::Burner *own = data().burner(kind); kind == "bunsen" || own != nullptr) {
+		const double air = (own != nullptr ? own->primary_air : data().primary_air) * std::clamp(p.air, 0.0, 1.0);
 		out.toward[INNER] = c2_ch(air > 0.0 ? 1.0 / air : 1e9) / blue().ratio.back();
-		out.toward[MANTLE] = bunsen(p).cone_light;
+		out.toward[MANTLE] = (own != nullptr ? gas_burner(data(), *own, p.gas, p.air) : bunsen(p)).cone_light;
 	}
 	for (const Channel c : { INNER, MANTLE }) {
 		const auto i = static_cast<size_t>(c);

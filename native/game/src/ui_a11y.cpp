@@ -330,6 +330,16 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			double share = 0.0, stop = 0.0;
 			e.value = slider_at(name, track, share, stop) ? slider_said(name, share) : std::string(); // (Stage 273) its setting
 		}
+		if (starts(name, "button:")) { // (Stage 613) a safety burner's button: what holds its valve; its gas unburnt, a warning
+			if (const int i = item_index(name.substr(7)); i >= 0) {
+				const ItemView &v = view.items[static_cast<size_t>(i)];
+				e.value = v.button_held && v.blown_out ? "unlit: its gas goes unburnt into the room; light it, or press to let go"
+					: v.button_held && v.safety_holds ? "its thermocouple holds its valve too: press to let go"
+					: v.button_held                  ? "its gas flows to its flame; press to let go"
+					: v.safety_holds                 ? "its thermocouple holds its valve"
+													 : "its gas's valve shut: press to hold";
+			}
+		}
 		if (starts(name, "speed:")) {
 			char at[32];
 			std::snprintf(at, sizeof at, "%gx", speed_now()); // (the clock's speed: the slider's value)
@@ -575,6 +585,10 @@ auto Ui::Impl::slider_said(const std::string &name, double share) const -> std::
 	}
 	if (slider_kind(v.kind) != nullptr) {
 		return text_of("%.0f nm", nm_at(share));
+	}
+	if (v.kind == "burner" && v.spirit) { // (Stage 587) its wick
+		const flame::Spirit *s = flame::spirit_of(v.fuel);
+		return s != nullptr ? text_of("wick %.1f mm", s->wick_least_mm + share * (s->wick_most_mm - s->wick_least_mm)) : std::string();
 	}
 	return v.kind == "burner" && !v.lamp.empty() ? text_of("power %.0f%%", 100.0 * share) : text_of("%.0f%% open", 100.0 * share);
 }
@@ -958,7 +972,9 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 		double share = 0.0, stop = 0.0;
 		if (slider_at(e.name, track, share, stop)) {
 			const double next = std::clamp(share + (dx > 0 || dy < 0 ? stop : -stop), 0.0, 1.0);
-			const float x = track.x + track.w * static_cast<float>(next), y = track.cy();
+			// (Stage 572) the pour's track ends on its last pixel, all of it (one past it is off the track)
+			const float along = track.x + track.w * static_cast<float>(next);
+			const float x = starts(e.name, "panel:slider@") ? std::min(along, track.x + track.w - 0.5f) : along, y = track.cy();
 			kb_pressing = true;
 			ui.pointer(x, y, false);
 			ui.pointer(x, y, true);

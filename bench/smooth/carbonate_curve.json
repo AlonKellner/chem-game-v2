@@ -10,7 +10,7 @@
 			"thing": "carbonate",
 			"frames": 1,
 			"eye": 17.3,
-			"tiles": 3
+			"tiles": 4
 		},
 		{
 			"step": 2,
@@ -24,15 +24,7 @@
 			"step": 3,
 			"title": "Phenolphthalein",
 			"thing": "phenolphthalein",
-			"frames": 1,
-			"eye": 6.1,
-			"tiles": 6
-		},
-		{
-			"step": 3,
-			"title": "Phenolphthalein",
-			"thing": "the screen's own",
-			"frames": 1,
+			"frames": 2,
 			"eye": 6.1,
 			"tiles": 9
 		},
@@ -40,9 +32,9 @@
 			"step": 4,
 			"title": "Fill the burette",
 			"thing": "acid",
-			"frames": 1,
+			"frames": 2,
 			"eye": 96.3,
-			"tiles": 22
+			"tiles": 36
 		},
 		{
 			"step": 4,
@@ -51,14 +43,6 @@
 			"frames": 1,
 			"eye": 45.8,
 			"tiles": 3
-		},
-		{
-			"step": 4,
-			"title": "Fill the burette",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 13.6,
-			"tiles": 36
 		},
 		{
 			"step": 5,

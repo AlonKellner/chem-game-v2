@@ -562,6 +562,7 @@ def make_train(entries, main_tip, scratch, per_entry=None, run=None, hold=None, 
     (prepare: CI's run started on it meanwhile, push_early)."""
     per_entry = POINTS_ONCE == "0" if per_entry is None else per_entry
     tip, carried, left, doubt, marked = merged_train(entries, main_tip, scratch, per_entry, run, hold)
+    marked = marked_moved(marked, carried)  # (Stage 618) the records its last ride's CI found moved
     tip = shares_applied(scratch, tip) if carried else tip
     if early and carried and not per_entry:
         early(tip, carried)
@@ -794,6 +795,64 @@ def ids_of(pairs, carried):
     """(Stage 367) The ids of PAIRS [(entry, ids)] whose entry the train carried, once each, in order."""
     on = {e["branch"] for e, _ in carried}
     return list(dict.fromkeys(i for e, ids in pairs if e["branch"] in on for i in ids))
+
+
+# (Stage 618, docs/TDD_618_MOVED_ON_THE_MERGED_BUILD.md) A record no merge marked (one side made it, or neither) can
+# still move on the train's build: what each side changed moves it only together. Before, CI's verify_golden failed
+# the train on it and its branch went out after its ride (2026-12-20: stage-589, extraction, 5678 readings, the most
+# by 1.31 of its resolution, an hour aboard with six stages behind). Such a train is made again once on the same
+# branches with those records marked: points_once makes them again on its tip, a reading beyond its resolution
+# recorded and listed for the user (Stage 597: land first, approve after). LAND_MOVED_RECORDS=0: as before.
+MOVED_RECORDS = os.environ.get("LAND_MOVED_RECORDS", "1")
+MOVED_ALONE = {}  # the branches' tips (a train's key) -> the ids whose records its merged build moved
+
+
+def moved_key(entries):
+    """(Stage 618) A train's branches as its tips: the same branches at the same tips, the same key."""
+    return tuple(sorted((e["branch"], e.get("tip", "")) for e in entries))
+
+
+def moved_ids(new):
+    """(Stage 618) The experiments of NEW (CI's failed entries new to main) where every one is a golden record's
+    check (verify_golden.ID, or a parted one's verify_golden.ID.N): their ids, else [] (anything else failed)."""
+    ids = []
+    for n in new:
+        m = re.fullmatch(r"verify_golden\.([A-Za-z0-9_]+)(?:\.\d+)?", n)
+        if not m:
+            return []
+        ids.append(m.group(1))
+    return list(dict.fromkeys(ids))
+
+
+def marked_moved(marked, carried):
+    """(Stage 618) MARKED with the ids the train of CARRIED's branches (at their tips) was failed on, as its first
+    branch's marks: points_once makes those records again on the tip."""
+    ids = MOVED_ALONE.get(moved_key([e for e, _ in carried]), []) if carried else []
+    return marked + [(carried[0][0], ids)] if ids else marked
+
+
+def records_moved(tip, main_tip, carried, local, url, failures=None, known=None, again=None):
+    """(Stage 618) A train whose CI failed only on golden records new to main (no build, no shard, no other entry):
+    made again once on the same branches with those records marked (AGAIN(entries): conduct_once's). What AGAIN
+    returns, or None: something else failed, a local tier's failure, or this train was made again for them already."""
+    if MOVED_RECORDS == "0" or local != "ok" or not carried:
+        return None
+    try:
+        entries, only = (failures or train_failures)(tip, local, url)
+    except (ci.Offline, OSError, ValueError, KeyError) as e:
+        log(f"the train {tip[:9]}: its failures not read ({e})")
+        return None
+    if not only or not entries:
+        return None
+    k = known if known is not None else (main_known(main_tip) or {})
+    ids = moved_ids(sorted(n for n in entries if n not in k or k[n].get("expired")))
+    key = moved_key([e for e, _ in carried])
+    if not ids or set(ids) <= set(MOVED_ALONE.get(key, [])):
+        return None
+    MOVED_ALONE[key] = list(dict.fromkeys(MOVED_ALONE.get(key, []) + ids))
+    log(f"the train {tip[:9]}: CI failed on {', '.join(ids)}'s golden records alone, which no merge marked: made "
+        "again with them made on its tip (a reading beyond its resolution listed for the user, Stage 597)")
+    return (again or (lambda es: conduct_once(es, lane_of_ref(L.MAIN)[0])))([e for e, _ in carried])
 
 
 # (Stage 461) A train's tip's records put right, kept by what they are made from (records_key): a train made again
@@ -2081,6 +2140,11 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
         if again is not None:
             log(f"the train {tip[:9]}: once more: CI {again[0]} {again[1]}")
             return settle(tip, main_tip, carried, names, local, again[0], again[1], ref, search=search)
+    # (Stage 618) failed on golden records alone that no merge marked: made again with them made on its tip
+    again_moved = records_moved(tip, main_tip, carried, local, url,
+                                again=lambda es: conduct_once(es, lane_of_ref(ref)[0]))
+    if again_moved is not None:
+        return again_moved
     if len(carried) == 1:
         e = carried[0][0]
         with Queue() as q:
@@ -2915,6 +2979,7 @@ def self_tests():
     self_test_492()
     self_test_493()
     self_test_499()
+    self_test_618()
     self_test_506()
     self_test_348()
     self_test_355()
@@ -3657,6 +3722,50 @@ def self_test_493():
                 os.environ.pop("LAND_STATE_DIR", None)
             else:
                 os.environ["LAND_STATE_DIR"] = saved_dir
+
+
+def self_test_618():
+    """(Stage 618) A train failed on golden records alone, which no merge marked, is made again once with them marked;
+    not where anything else failed, a known failure of main's alone, a local tier, or the same train a second time."""
+    said, again = [], []
+    saved = (globals()["log"], dict(MOVED_ALONE))
+    try:
+        globals()["log"] = said.append
+        MOVED_ALONE.clear()
+        e1, e2 = {"branch": "stage-1", "tip": "a1"}, {"branch": "stage-2", "tip": "b2"}
+        carried = [(e1, "c1"), (e2, "c2")]
+        fails = lambda *names, only=True: (lambda tip, local, url: (set(names), only))
+        run = lambda es: again.append([e["branch"] for e in es]) or "made again"
+        assert moved_ids(["verify_golden.extraction", "verify_golden.alum.2"]) == ["extraction", "alum"]
+        assert moved_ids(["verify_golden.alum", "lab_tests.ui.3"]) == [] and moved_ids([]) == []
+        # something else failed beside, or a shard: the old ways
+        assert records_moved("t", "m", carried, "ok", "u", fails("verify_golden.x", "lab_tests.ui.3"), {}, run) is None
+        assert records_moved("t", "m", carried, "ok", "u", fails("verify_golden.x", only=False), {}, run) is None
+        # main's known failure alone (not expired), or a local tier's: the old ways
+        assert records_moved("t", "m", carried, "ok", "u", fails("verify_golden.x"), {"verify_golden.x": {}}, run) is None
+        assert records_moved("t", "m", carried, "fail", "u", fails("verify_golden.x"), {}, run) is None
+        assert not again and not MOVED_ALONE
+        # the records alone: made again, marked on the next make of the same branches at the same tips
+        got = records_moved("t", "m", carried, "ok", "u", fails("verify_golden.extraction", "verify_golden.x"),
+                            {"verify_golden.x": {"expired": True}}, run)
+        assert got == "made again" and again == [["stage-1", "stage-2"]], (got, again)
+        assert marked_moved([(e2, ["alum"])], carried) == [(e2, ["alum"]), (e1, ["extraction", "x"])]
+        assert marked_moved([], [(e2, "c2"), (e1, "c1")]) == [(e2, ["extraction", "x"])], "the same tips, any order"
+        assert marked_moved([], [({"branch": "stage-1", "tip": "a9"}, "c")]) == [], "a newer tip: not marked"
+        assert any("extraction" in s_ and "Stage 597" in s_ for s_ in said), said
+        # the same train failed on them again: no third ride, the old ways
+        assert records_moved("t", "m", carried, "ok", "u", fails("verify_golden.extraction"), {}, run) is None
+        assert len(again) == 1
+        # LAND_MOVED_RECORDS=0: as before
+        globals()["MOVED_RECORDS"] = "0"
+        MOVED_ALONE.clear()
+        assert records_moved("t", "m", carried, "ok", "u", fails("verify_golden.extraction"), {}, run) is None
+    finally:
+        globals()["MOVED_RECORDS"] = "1"
+        globals()["log"] = saved[0]
+        MOVED_ALONE.clear()
+        MOVED_ALONE.update(saved[1])
+    print("train: self-test 618 ok")
 
 
 def self_test_499():

@@ -208,7 +208,11 @@ TEST_CASE("experiments' list: typing filters its rows live, a backspace and Esca
 	CHECK(titr.count("titration") == 1);
 	CHECK(titr.count("titration_curve") == 1);
 	CHECK(titr.count("demo") == 0);
-	CHECK(in_sight(p) == titr); // (fewer than ten: all of them, from the top)
+	{ // (Stage 572) all of them where ten rows hold them, else ten of them, every one a match (extraction titrates too)
+		const std::set<std::string> seen_now = in_sight(p);
+		CHECK(seen_now.size() == std::min<size_t>(titr.size(), 10));
+		CHECK(std::includes(titr.begin(), titr.end(), seen_now.begin(), seen_now.end()));
+	}
 	// a word more narrows it; any case, any order
 	p.type(" CURVE");
 	CHECK(in_sight(p) == left_by("titr curve"));
@@ -405,7 +409,11 @@ TEST_CASE("experiments' list: played at a person's pace, opened, scrolled a notc
 	}
 	CHECK(seen["experiments-1-scrolled"] == twelfth);
 	CHECK(seen["experiments-2-back"] == seen["experiments-0-open"]);
-	CHECK(seen["experiments-3-titr"] == left_by("titr"));
+	{ // (Stage 572) ten rows at most, every one a match
+		const std::set<std::string> titr = left_by("titr");
+		CHECK(seen["experiments-3-titr"].size() == std::min<size_t>(titr.size(), 10));
+		CHECK(std::includes(titr.begin(), titr.end(), seen["experiments-3-titr"].begin(), seen["experiments-3-titr"].end()));
+	}
 	CHECK(seen["experiments-4-titr-cu"] == left_by("titr cu"));
 	CHECK(p.ui->experiment() == "titration_curve");
 	CHECK(p.ui->tutorial() != nullptr);

@@ -50,8 +50,8 @@ auto Ui::Impl::at_view(const std::vector<OpticsBody> &bodies, float s) const -> 
 		if (b.print != nullptr) {
 			// (Stage 345) a vessel's print: its strokes where the view puts them
 			OpticsPrint &at = prints_at_view.emplace_back(*b.print);
-			for (std::array<float, 5> &st : at.strokes) {
-				st = { qx(st[0]), qy(st[1]), qx(st[2]), qy(st[3]), st[4] * scale };
+			for (std::array<float, 8> &st : at.strokes) {
+				st = { qx(st[0]), qy(st[1]), qx(st[2]), qy(st[3]), st[4] * scale, st[5], st[6], st[7] };
 			}
 			if (at.look != 0) { // (Stage 518) and as large as the view draws it
 				at.look = (at.look * 0x9e3779b97f4a7c15ull ^ std::hash<float>{}(scale)) | 1u;
@@ -514,12 +514,12 @@ auto Ui::Impl::paint_readout() -> void {
 		if (valve_rect(showing, control)) {
 			const bool tuned = slider_kind(v.kind) != nullptr; // (Stage 185: its entry's slider)
 			const double open = v.kind == "burner" ? v.valve : tuned ? nm_share(v.nm) : v.cap;
-			text(READOUT.x + 16, control.y + 15, v.kind == "burner" ? (v.lamp.empty() ? "valve" : "power") : tuned ? "nm" : has_outlet(v) ? "tap" : "cap", INK, 16); // (Stage 85: a lamp's power)
+			text(READOUT.x + 16, control.y + 15, v.kind == "burner" ? (v.spirit ? "wick" : v.lamp.empty() ? "valve" : "power") : tuned ? "nm" : has_outlet(v) ? "tap" : "cap", INK, 16); // (Stage 85: a lamp's power; Stage 587: a spirit burner's wick)
 			rect_fill(control, BUTTON);
 			const float knob = control.x + control.w * static_cast<float>(open);
 			rect_fill(Rect{ control.x, control.y, knob - control.x, control.h }, BUTTON_ON);
 			rect_fill(Rect{ knob - 4, control.y - 4, 8, control.h + 8 }, INK);
-			text(control.x + control.w + 12, control.y + 15, tuned ? text_of("%.0f nm", v.nm) : text_of("%.0f%%", 100.0 * open), DIM, 15);
+			text(control.x + control.w + 12, control.y + 15, tuned ? text_of("%.0f nm", v.nm) : v.spirit ? text_of("%.1f mm", v.wick_mm) : text_of("%.0f%%", 100.0 * open), DIM, 15);
 			y += 42;
 			if (Rect air; collar_rect(showing, air)) { // (Stage 523) its air collar, with its gas until it is turned
 				text(READOUT.x + 16, air.y + 15, "air", INK, 16);
@@ -590,15 +590,24 @@ auto Ui::Impl::paint_readout() -> void {
 			}
 			double fuel = 0.0;
 			for (const SubstanceView &s : v.contents) {
-				fuel += s.species == "ethanol" ? s.g : 0.0;
+				fuel += s.species == v.fuel ? s.g : 0.0; // (Stage 587: its own fuel)
 			}
 			row(v.lit ? text_of("lit: its flame %.0f C", v.celsius) : v.capped ? std::string("capped") : std::string("out: strike a match to light it"));
-			row(text_of("ethanol %.1f g in its bottle", fuel), DIM, 15);
+			row(v.fuel + text_of(" %.1f g in its bottle", fuel), DIM, 15);
 		} else if (v.kind == "burner") {
 			if (Rect light, snuff; spirit_rects(showing, light, snuff)) { // (Stage 531) a Bunsen's: a match, its flame blown out
 				button(light, "light", false, 15);
 				button(snuff, "blow out", v.blown_out, 15);
 				y += 40;
+			}
+			if (Rect held; safety_button_rect(showing, held)) { // (Stage 608) its flame-failure valve's button
+				button(held, v.button_held ? "button held" : "hold its button", v.button_held, 15);
+				y += 40;
+				if (v.button_held && v.blown_out) {
+					row("held, unlit: its gas goes unburnt into the room", WARN, 15); // (Stage 613)
+				}
+				row(v.safety_holds ? text_of("its thermocouple %.0f C holds its gas's valve open", v.tip_c) : v.button_held ? text_of("its button holds its valve open; its thermocouple %.0f C", v.tip_c) : text_of("its gas's valve shut: hold its button to light it; its thermocouple %.0f C", v.tip_c),
+					v.gas_shut ? WARN : DIM, 15);
 			}
 			if (v.struck_back) {
 				row("struck back: it burns inside its barrel; shut its gas", WARN, 15);
@@ -606,6 +615,13 @@ auto Ui::Impl::paint_readout() -> void {
 				row("out, its gas on: light it, or shut its gas", WARN, 15);
 			}
 			row(v.collared ? text_of("flame %.0f C, valve %.0f%%, ", v.celsius, 100.0 * v.valve) + text_of("air %.0f%%", 100.0 * v.air) : text_of("flame %.0f C, valve %.0f%%", v.celsius, 100.0 * v.valve));
+			if (v.make == "meker") { // (Stage 595)
+				row(text_of("its grid of %.0f holes, a small cone over each", static_cast<double>(flame_field::grid_of("meker") != nullptr ? flame_field::grid_of("meker")->holes : 0)), DIM, 15);
+			}
+			if (v.make == "cartridge") { // (Stage 565) its can
+				row(text_of("its can %.1f C, %.0f kPa", v.can_c, v.can_kpa), DIM, 15);
+				row(v.fuel_left_g > 0.05 ? text_of("butane %.1f g left", v.fuel_left_g) : std::string("empty: its butane is gone"), v.fuel_left_g > 0.05 ? DIM : WARN, 15);
+			}
 		} else if (v.kind == "stopper") {
 			row(v.on >= 0 ? "in the neck of " + view.items[static_cast<size_t>(v.on)].id + ": pull it out by picking it up" : "put it on a narrow neck to seal it", DIM, 15);
 			row(text_of("holds %.0f N", v.hold_n), DIM, 15);

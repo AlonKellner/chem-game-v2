@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "settle_or_spin",
 	"unresolved": 0,
-	"million_samples": 6,
+	"million_samples": 7,
 	"rows": [
 		{
 			"step": 2,
@@ -23,26 +23,18 @@
 		{
 			"step": 3,
 			"title": "Tube B and its balance in the centrifuge",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 70.4,
+			"thing": "spun",
+			"frames": 1,
+			"eye": 25.4,
 			"tiles": 3
 		},
 		{
-			"step": 4,
-			"title": "A minute at 3000 rpm",
+			"step": 3,
+			"title": "Tube B and its balance in the centrifuge",
 			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 66.3,
-			"tiles": 13
-		},
-		{
-			"step": 6,
-			"title": "Out of the centrifuge",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 66.3,
-			"tiles": 13
+			"eye": 70.4,
+			"tiles": 3
 		},
 		{
 			"step": 7,
@@ -71,7 +63,7 @@
 		{
 			"step": 9,
 			"title": "Both on the refractometer",
-			"thing": "the screen's own",
+			"thing": "standing",
 			"frames": 1,
 			"eye": 17.9,
 			"tiles": 2

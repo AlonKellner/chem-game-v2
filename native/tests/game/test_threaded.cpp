@@ -470,3 +470,31 @@ TEST_CASE("threaded: a pour the lab refuses, given beside the frames, leaves the
 	}
 	CHECK(true);
 }
+
+TEST_CASE("threaded: a frame that finds its steps still running gives its time to them and waits for none, and the lab comes to the same steps; a hand at work keeps none; off, as before (Stage 586)") {
+	std::unique_ptr<lab::Ui> plain = busy(false), unwaited = busy(true), waited = busy(true);
+	unwaited->set_unwaited(true);
+	// a host's frames one upon another, faster than the steps: most find the last still with the thread
+	for (int frame = 0; frame < 240; ++frame) {
+		plain->frame(1.0 / 120.0);
+		unwaited->frame(1.0 / 120.0);
+		waited->frame(1.0 / 120.0);
+	}
+	CHECK(unwaited->frames_kept() > 0);
+	CHECK(waited->frames_kept() == 0);
+	CHECK(unwaited->waits() < waited->waits()); // (a frame that keeps its time asks nothing of the lab)
+	// the time kept went to the steps then running: the lab, its steps collected, is where the plain one's is
+	CHECK(unwaited->lab().ticks() == plain->lab().ticks());
+	CHECK(unwaited->lab().step() == plain->lab().step());
+	CHECK(unwaited->lab().digest() == plain->lab().digest());
+	// a hand at work: every frame its own, though the steps run on
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(unwaited->locate("item:flask", x, y));
+	unwaited->pointer(x, y, true);
+	const int64_t kept = unwaited->frames_kept();
+	for (int frame = 0; frame < 60; ++frame) {
+		unwaited->frame(1.0 / 120.0);
+	}
+	CHECK(unwaited->frames_kept() == kept);
+	unwaited->pointer(x, y, false);
+}

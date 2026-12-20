@@ -1,6 +1,6 @@
 {
 	"format": "chem-tutorial/1",
-	"note": "An experiment (GAME_SPEC §6 Drops, §13 Shaken by hand; Stage 560, T-SEP-13; docs/CURRICULUM.md) on data/benches/emulsion.json: cyclohexane and a blue solution shaken in a stoppered cylinder, the boundary read on its scale as the drops rise and merge.",
+	"note": "An experiment (GAME_SPEC §6 Drops, §13 Shaken by hand; Stage 560, T-SEP-13; docs/CURRICULUM.md) on data/benches/emulsion.json: cyclohexane and a blue solution shaken in a stoppered cylinder, the boundary read on its scale as the drops rise and merge; (Stage 581) then two capped centrifuge tubes shaken alike, one spun at 3000 rpm and one left standing, their boundaries in the notebook.",
 	"title": "Experiment: shaken and left",
 	"bench": "../benches/emulsion.json",
 	"steps": [
@@ -176,6 +176,321 @@
 					}
 				}
 			]
+		},
+		{
+			"part": "Spun",
+			"title": "Cap both tubes",
+			"text": "Right-click tube A and click its screw cap; then the same for tube B.",
+			"why": "Tubes A and B hold the same as the cylinder did, a fifth as much: 8 mL of the blue solution under 4 mL of oil. Capped, they can be shaken, and spun.",
+			"checks": [
+				{
+					"text": "tube A capped",
+					"when": {
+						"item": "tube_a",
+						"capped": true
+					}
+				},
+				{
+					"text": "tube B capped",
+					"when": {
+						"item": "tube_b",
+						"capped": true
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:tube_a"
+				},
+				{
+					"click": "screw:tube_a"
+				},
+				{
+					"click": "item:tube_b"
+				},
+				{
+					"click": "screw:tube_b"
+				}
+			]
+		},
+		{
+			"title": "Follow both boundaries, and the rotor",
+			"text": "Right-click tube A, click \"+ boundary\", open the notebook and log it every second; the same for tube B; then right-click the centrifuge and do the same with \"+ rpm\".",
+			"why": "The notebook, still logging every second, now follows where each tube's blue solution stands clear to, and how fast the rotor turns.",
+			"checks": [
+				{
+					"text": "tube A's boundary logged",
+					"when": {
+						"item": "tube_a",
+						"logging": "boundary_ml"
+					}
+				},
+				{
+					"text": "tube B's",
+					"when": {
+						"item": "tube_b",
+						"logging": "boundary_ml"
+					}
+				},
+				{
+					"text": "the rotor's speed",
+					"when": {
+						"item": "centrifuge",
+						"logging": "rpm"
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:tube_a"
+				},
+				{
+					"click": "record:tube_a:boundary_ml"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "notebook:log:1"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "item:tube_b"
+				},
+				{
+					"click": "record:tube_b:boundary_ml"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "notebook:log:1"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "item:centrifuge"
+				},
+				{
+					"click": "record:centrifuge:rpm"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "notebook:log:1"
+				},
+				{
+					"click": "notebook"
+				}
+			]
+		},
+		{
+			"title": "Shake tube A",
+			"text": "Right-click tube A and press S six times.",
+			"checks": [
+				{
+					"text": "tube A shaken",
+					"when": {
+						"item": "tube_a",
+						"shaken": true
+					}
+				},
+				{
+					"text": "cloudy, with drops under 1.5 mm",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "tube_a",
+							"what": "drops_mm"
+						},
+						"compare": "below",
+						"value": 1.5
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:tube_a"
+				},
+				{
+					"type": "ssssss"
+				}
+			],
+			"why": "Shaken alike, their drops are alike: what happens next is the field's doing."
+		},
+		{
+			"title": "Shake tube B",
+			"text": "Right-click tube B and press S six times.",
+			"checks": [
+				{
+					"text": "tube B shaken",
+					"when": {
+						"item": "tube_b",
+						"shaken": true
+					}
+				},
+				{
+					"text": "cloudy, with drops under 1.5 mm",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "tube_b",
+							"what": "drops_mm"
+						},
+						"compare": "below",
+						"value": 1.5
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:tube_b"
+				},
+				{
+					"type": "ssssss"
+				}
+			]
+		},
+		{
+			"title": "Tube A and the balance in the centrifuge",
+			"text": "Quickly: pick up tube A and click the centrifuge; then the tube of water, and click the centrifuge again. Leave tube B standing.",
+			"why": "The water weighs what tube A does, and goes in opposite it: out of balance, the centrifuge shakes and stops itself.",
+			"checks": [
+				{
+					"text": "tube A in the centrifuge",
+					"when": {
+						"item": "tube_a",
+						"place": "held"
+					}
+				},
+				{
+					"text": "and the balance",
+					"when": {
+						"item": "balance",
+						"place": "held"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:tube_a",
+						"item:centrifuge"
+					]
+				},
+				{
+					"drag": [
+						"item:balance",
+						"item:centrifuge"
+					]
+				}
+			]
+		},
+		{
+			"title": "A minute at 3000 rpm",
+			"text": "Click the centrifuge, shut its lid, set 3000 rpm and a minute, and start it.",
+			"why": "At 3000 rpm the tube is at some 1500 times gravity. The drops rise 1500 times faster, and are pressed against the oil 1500 times harder, so the water between them drains away sooner.",
+			"checks": [
+				{
+					"text": "it is spinning",
+					"when": {
+						"item": "centrifuge",
+						"spinning": true
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:centrifuge"
+				},
+				{
+					"click": "lid:centrifuge"
+				},
+				{
+					"click": "rpm:centrifuge:-"
+				},
+				{
+					"click": "rpm:centrifuge:-"
+				},
+				{
+					"click": "timer:centrifuge:+"
+				},
+				{
+					"click": "spin:centrifuge"
+				}
+			]
+		},
+		{
+			"title": "Both clear",
+			"text": "Watch tube B, standing, and the notebook's line for tube A, spun, until both are clear.",
+			"why": "Tube A is clear before its rotor has reached full speed. Tube B takes about as long as the cylinder did.",
+			"checks": [
+				{
+					"text": "tube A clear",
+					"wait": true,
+					"when": {
+						"item": "tube_a",
+						"cloudy": false
+					}
+				},
+				{
+					"text": "tube B clear",
+					"wait": true,
+					"when": {
+						"item": "tube_b",
+						"cloudy": false
+					}
+				}
+			]
+		},
+		{
+			"title": "Until it stops",
+			"text": "Wait until its rotor has stopped.",
+			"checks": [
+				{
+					"text": "the rotor at rest",
+					"wait": true,
+					"when": {
+						"item": "centrifuge",
+						"spinning": false
+					}
+				}
+			]
+		},
+		{
+			"title": "Out of the centrifuge",
+			"text": "Open its lid, and take both tubes out.",
+			"checks": [
+				{
+					"text": "tube A on the bench",
+					"when": {
+						"item": "tube_a",
+						"place": "bench"
+					}
+				},
+				{
+					"text": "and the balance",
+					"when": {
+						"item": "balance",
+						"place": "bench"
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "lid:centrifuge"
+				},
+				{
+					"click": "unload:centrifuge"
+				},
+				{
+					"click": "unload:centrifuge"
+				}
+			]
 		}
 	],
 	"report": [
@@ -202,6 +517,41 @@
 			"tolerance": 40,
 			"predict": true,
 			"why": "A volume V in drops d wide has the surface 6 V / d: 6 x 25 cm3 / 0.1 cm = 1500 cm2. Lying on the water, it meets it over the cylinder's 4.7 cm2 (2.44 cm across inside)."
+		},
+		{
+			"label": "the mark tube A's boundary stands at, 15 s after its rotor started",
+			"unit": "mL",
+			"truth": "at(tube_a.boundary_ml, time, x_above(time, centrifuge.rpm, 1, 0, 1e9) + 15)",
+			"answer": "at(tube_a.boundary_ml, time, x_above(time, centrifuge.rpm, 1, 0, 1e9) + 15)",
+			"tolerance": 1,
+			"why": "Read off the notebook's line for tube A. By then the whole of its blue solution is clear under the oil: its drops rose within a second or two, and pressed against the oil they merged into it before the rotor was at full speed."
+		},
+		{
+			"label": "and tube B's, standing, at the same moment",
+			"unit": "mL",
+			"truth": "at(tube_b.boundary_ml, time, x_above(time, centrifuge.rpm, 1, 0, 1e9) + 15)",
+			"answer": "at(tube_b.boundary_ml, time, x_above(time, centrifuge.rpm, 1, 0, 1e9) + 15)",
+			"tolerance": 1,
+			"why": "Its drops rose as fast at first, but at 1 g they wait under the oil, a cream that thins only as the water between them drains: its boundary creeps up a millimetre at a time."
+		},
+		{
+			"label": "the tube that clears first",
+			"single": true,
+			"choices": [
+				{
+					"label": "tube A, spun",
+					"truth": "1"
+				},
+				{
+					"label": "tube B, standing",
+					"truth": "0"
+				},
+				{
+					"label": "both together",
+					"truth": "0"
+				}
+			],
+			"why": "Spun, the drops are pressed together and against the oil a thousand times harder than at the bench, so the water between them drains in seconds."
 		}
 	]
 }

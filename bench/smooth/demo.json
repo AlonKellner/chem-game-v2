@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "demo",
 	"unresolved": 0,
-	"million_samples": 92,
+	"million_samples": 93,
 	"rows": [
 		{
 			"step": 2,
@@ -23,25 +23,25 @@
 		{
 			"step": 5,
 			"title": "Catch the gas",
-			"thing": "the screen's own",
-			"frames": 3,
+			"thing": "flask",
+			"frames": 1,
 			"eye": 31.6,
+			"tiles": 1
+		},
+		{
+			"step": 5,
+			"title": "Catch the gas",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 14.1,
 			"tiles": 1
 		},
 		{
 			"step": 12,
 			"title": "Pour the acid onto the oxide",
 			"thing": "acid",
-			"frames": 1,
+			"frames": 2,
 			"eye": 29.3,
-			"tiles": 3
-		},
-		{
-			"step": 12,
-			"title": "Pour the acid onto the oxide",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 12.4,
 			"tiles": 18
 		},
 		{
@@ -54,14 +54,22 @@
 		},
 		{
 			"step": 15,
-			"title": "Wait for the oxide to dissolve",
+			"title": "Nearly boiling",
 			"thing": "flask",
-			"frames": 3,
+			"frames": 1,
 			"eye": 49.4,
 			"tiles": 2
 		},
 		{
-			"step": 19,
+			"step": 17,
+			"title": "Wait for the oxide to dissolve",
+			"thing": "flask",
+			"frames": 1,
+			"eye": 21.5,
+			"tiles": 2
+		},
+		{
+			"step": 21,
 			"title": "Under the outlet",
 			"thing": "beaker",
 			"frames": 1,
@@ -69,23 +77,23 @@
 			"tiles": 1
 		},
 		{
-			"step": 29,
+			"step": 31,
 			"title": "Boil it down, not dry",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 46.3,
-			"tiles": 4
+			"thing": "flask",
+			"frames": 1,
+			"eye": 32.8,
+			"tiles": 2
 		},
 		{
-			"step": 34,
+			"step": 36,
 			"title": "Pour off the liquor",
-			"thing": "the screen's own",
+			"thing": "flask",
 			"frames": 1,
-			"eye": 56.6,
+			"eye": 57.9,
 			"tiles": 19
 		},
 		{
-			"step": 34,
+			"step": 36,
 			"title": "Pour off the liquor",
 			"thing": "waste",
 			"frames": 1,
@@ -93,23 +101,23 @@
 			"tiles": 1
 		},
 		{
-			"step": 35,
+			"step": 37,
 			"title": "Hand in the water",
 			"thing": "beaker",
 			"frames": 1,
-			"eye": 33.9,
-			"tiles": 2
+			"eye": 34.0,
+			"tiles": 1
 		},
 		{
-			"step": 35,
+			"step": 37,
 			"title": "Hand in the water",
 			"thing": "the screen's own",
 			"frames": 1,
 			"eye": 17.3,
-			"tiles": 5
+			"tiles": 6
 		},
 		{
-			"step": 37,
+			"step": 39,
 			"title": "The goal",
 			"thing": "the screen's own",
 			"frames": 1,
