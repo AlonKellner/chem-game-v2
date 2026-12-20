@@ -35,6 +35,7 @@
 #include "lab/sha256.hpp"
 #include "lab/thermal.hpp"
 #include "lab/tubing.hpp"
+#include "lab/wall_profile.hpp"
 #include "lab/walls.hpp"
 #include "state.hpp"
 
@@ -335,6 +336,11 @@ struct Item : Air {
 	// of its rings and each cell of that one's column, set each step by what of the ring faces what of the cell
 	int stands_in = -1;
 	std::vector<Contact> facing;
+	// (Stage 591, GAME_SPEC §6 "The wall") its wall's profile as last worked out (s from its floor's top, `profile_from` cm
+	// over its base): what its deposits, its drawing and its readings take its glass's temperature by height from (not
+	// saved: worked out again from its cells)
+	walls::Profile profile;
+	double profile_from = 0.0;
 	EdgeId mouth; // a vessel's opening to the room's air, while open
 	double full = 0.0; // a burner's conductance with its valve fully open, W/K
 	EdgeId heats; // a burner: its edge to the vessel over it
@@ -1501,6 +1507,12 @@ struct Lab::Impl {
 	void move_split(Item &x, const glass::Vessel *g, double split);
 	void set_links(const Item &x, const std::vector<walls::Ring> &rings, const SpeciesDef *wall);
 	static constexpr double SPLIT_MOVE_CM = 0.01;
+	// (Stage 591) its wall's profile worked out (Item::profile) from its contacts' conductances as set_walls found them and
+	// what its rings lose outside, each contact's share of them by its stretch of the profile (`scale`), and its glass's
+	// two junctions set by the steady profile's heat through them
+	void profile_wall(Item &x, const glass::Vessel &g, const std::vector<walls::Ring> &rings, const SpeciesDef &wall, const std::vector<double> &ring_k,
+			const std::map<int32_t, double> &cell_temperature, const std::vector<double> &conductances, const std::vector<double> &from,
+			const std::vector<double> &to, std::vector<double> &scale);
 	// (Stage 71) the world's column of `outer` reshaped to what stands in it: its inside's volume under each height
 	// over its floor, as the bench built it, less what the others displace there; what no longer fits spills
 	bool reshape_bath(int outer, std::string &why);

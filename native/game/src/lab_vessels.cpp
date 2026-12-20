@@ -143,6 +143,119 @@ auto Lab::Impl::set_links(const Item &x, const std::vector<walls::Ring> &rings, 
 	}
 }
 
+auto Lab::Impl::profile_wall(Item &x, const glass::Vessel &g, const std::vector<walls::Ring> &rings, const SpeciesDef &wall, const std::vector<double> &ring_k,
+		const std::map<int32_t, double> &cell_temperature, const std::vector<double> &conductances, const std::vector<double> &from,
+		const std::vector<double> &to, std::vector<double> &scale) -> void {
+	const auto conductance_of = [&](EdgeId e) { return e.index >= 0 ? world().edges()[static_cast<size_t>(e.index)].conductance : 0.0; };
+	const auto cell_k = [&](CellId c) {
+		const auto found = cell_temperature.find(c.index);
+		if (found != cell_temperature.end()) {
+			return found->second;
+		}
+		double t = 0.0;
+		return sim->temperature(c, t) ? t : 0.0;
+	};
+	// what each ring loses outside, a metre of it: the room's edge (or a lit oven's), and what it faces in a vessel it
+	// stands in; the temperature it loses toward
+	std::array<double, 3> out_w{}, out_wk{}, capacity{};
+	for (size_t k = 1; k < 3; ++k) {
+		const double around = world().meta(room).reservoir_temperature;
+		const double to_room = k < x.outside.size() ? conductance_of(x.outside[k]) : 0.0;
+		out_w[k] += to_room;
+		out_wk[k] += to_room * around;
+		if (k < x.oven_faces.size() && x.oven_faces[k].index >= 0) {
+			const double into = conductance_of(x.oven_faces[k]);
+			const Edge &e = world().edges()[static_cast<size_t>(x.oven_faces[k].index)];
+			out_w[k] += into;
+			out_wk[k] += into * cell_k(e.a == x.rings[k] ? e.b : e.a);
+		}
+		for (const Item::Contact &f : x.facing) {
+			if (f.ring == k) {
+				const double into = conductance_of(f.edge), t = cell_k(f.cell);
+				if (into > 0.0 && t > 0.0) {
+					out_w[k] += into;
+					out_wk[k] += into * t;
+				}
+			}
+		}
+		capacity[k] = chem::thermal_state(table(), world().snapshot_cell(x.rings[k]), &world().meta(x.rings[k])).heat_capacity;
+	}
+	// the stretches: cut at the split and wherever a contact's stretch ends
+	std::vector<double> cuts{ g.floor, rings[1].to, g.height };
+	for (size_t ci = 0; ci < x.contacts.size(); ++ci) {
+		if (to[ci] > from[ci]) {
+			cuts.push_back(from[ci]);
+			cuts.push_back(to[ci]);
+		}
+	}
+	for (double &c : cuts) {
+		c = std::clamp(c, g.floor, g.height);
+	}
+	std::sort(cuts.begin(), cuts.end());
+	cuts.erase(std::unique(cuts.begin(), cuts.end(), [](double a, double b) { return b - a < 1e-9; }), cuts.end());
+	std::vector<walls::Segment> segments;
+	for (size_t i = 0; i + 1 < cuts.size(); ++i) {
+		const double y0 = cuts[i], y1 = cuts[i + 1], ym = 0.5 * (y0 + y1);
+		if (!(y1 - y0 > 1e-9)) {
+			continue;
+		}
+		const size_t k = ym < rings[1].to ? 1 : 2;
+		const walls::Ring &r = rings[k];
+		const double ring_m = std::max(r.to - r.from, 1e-9) * 1e-2;
+		const double ri = g.radius_inside(ym), ro = g.radius_outside(ym);
+		walls::Segment sg;
+		sg.length = (y1 - y0) * 1e-2;
+		sg.along = wall.conductivity * std::max(ro - ri, 0.0) * 1e-2 * PI * (ri + ro) * 1e-2;
+		sg.heat = capacity[k] / ring_m;
+		double in_w = 0.0, in_wk = 0.0;
+		for (size_t ci = 0; ci < x.contacts.size(); ++ci) {
+			const Item::Contact &c = x.contacts[ci];
+			if (c.ring == k && to[ci] > from[ci] && ym > from[ci] && ym < to[ci] && conductances[ci] > 0.0) {
+				const double per_m = conductances[ci] / ((to[ci] - from[ci]) * 1e-2), t = cell_k(c.cell);
+				if (t > 0.0) {
+					in_w += per_m;
+					in_wk += per_m * t;
+				}
+			}
+		}
+		sg.inside = in_w;
+		sg.inside_k = in_w > 0.0 ? in_wk / in_w : 0.0;
+		sg.outside = out_w[k] / ring_m;
+		sg.outside_k = out_w[k] > 0.0 ? out_wk[k] / out_w[k] : 0.0;
+		segments.push_back(sg);
+	}
+	const double split_m = (rings[1].to - g.floor) * 1e-2, length_m = (g.height - g.floor) * 1e-2;
+	x.profile = walls::Profile(std::move(segments), ring_k[0], split_m, ring_k[1], ring_k[2]);
+	x.profile_from = g.floor;
+	// each contact by what its stretch of the profile passes: over the ring's mean, the profile's there
+	for (size_t ci = 0; ci < x.contacts.size(); ++ci) {
+		const Item::Contact &c = x.contacts[ci];
+		const double t = cell_k(c.cell);
+		if (c.ring == 0 || !(to[ci] > from[ci]) || !(t > 0.0)) {
+			continue;
+		}
+		const double ring = ring_k[c.ring] - t;
+		const double there = x.profile.mean((from[ci] - g.floor) * 1e-2, (to[ci] - g.floor) * 1e-2) - t;
+		scale[ci] = std::fabs(ring) > 1e-6 ? std::clamp(there / ring, 0.0, 10.0) : 1.0;
+	}
+	// the junctions: the steady profile's heat through each over the steady means' difference (where the two agree in
+	// sign: heat never runs up between two means; else the glass between the rings' middles, Stage 53's)
+	const auto junction = [&](double heat, double difference, size_t k) {
+		const double plain = ring_link_w_k(rings, k, wall.conductivity);
+		return heat * difference > 0.0 && std::fabs(difference) > 1e-6 ? heat / difference : plain;
+	};
+	const double wet_ss = x.profile.steady_mean(0.0, split_m), dry_ss = x.profile.steady_mean(split_m, length_m);
+	const std::array<double, 3> want{ 0.0, junction(x.profile.steady_heat(0.0), ring_k[0] - wet_ss, 1), junction(x.profile.steady_heat(split_m), wet_ss - dry_ss, 2) };
+	for (size_t k = 1; k < 3; ++k) {
+		for (const int32_t e : world().edges_of(x.rings[k])) {
+			const Edge &edge = world().edges()[static_cast<size_t>(e)];
+			if ((edge.a == x.rings[k - 1] || edge.b == x.rings[k - 1]) && edge.phases == PHASES_NONE && edge.deposit == 0.0 && edge.conductance != want[k]) {
+				world().set_conductance(EdgeId{ e }, want[k]);
+			}
+		}
+	}
+}
+
 auto Lab::Impl::move_split(Item &x, const glass::Vessel *g, double split) -> void {
 	// (Stage 591) the wet wall's share of the wall's glass at the new split; the strip between moved from the cell that
 	// held it to the other along their edge, with its share of what lay on that cell, carrying its enthalpy there
@@ -702,6 +815,9 @@ auto Lab::Impl::set_walls() -> void {
 		if (x.contact_read.size() != x.contacts.size()) {
 			x.contact_read.assign(x.contacts.size(), Item::ContactRead{});
 		}
+		// (Stage 591) each contact's conductance and face worked out first, set once the wall's profile has said what of it
+		// each one's stretch of glass passes on
+		std::vector<double> conductances(x.contacts.size(), 0.0), faces(x.contacts.size(), 0.0), overlap_from(x.contacts.size(), 0.0), overlap_to(x.contacts.size(), 0.0);
 		for (size_t ci = 0; ci < x.contacts.size(); ++ci) {
 			const Item::Contact &c = x.contacts[ci];
 			Item::ContactRead &m = x.contact_read[ci];
@@ -854,6 +970,30 @@ auto Lab::Impl::set_walls() -> void {
 				m.gas_face = gas_face;
 				}
 			}
+			conductances[ci] = conductance;
+			faces[ci] = gas_face;
+			if (!r.floor && span.count(c.cell.index) != 0) {
+				const auto [from, to] = span[c.cell.index];
+				overlap_from[ci] = c.cell == x.cell ? std::max(r.from, surface) : std::max(r.from, from);
+				overlap_to[ci] = c.cell == x.cell ? std::min(r.to, brim) : std::min(r.to, to);
+			}
+		}
+		// (Stage 591, GAME_SPEC §6 "The wall") its wall's profile, the fin equation along its glass from the floor's top to
+		// its brim: on each stretch where what it touches is one, inside each contact's conductance there by its height,
+		// outside its ring's edge to the room and what it faces in a vessel it stands in; its foot at its floor's
+		// temperature, each cell's mean its own. Its contacts each pass what the profile over their stretch passes (a
+		// wet wall over two layers gives the warmer more), and its glass's two junctions the steady profile's heat
+		// through them over the steady means' difference (the wet wall's tie to its floor, the dry wall's to the wet)
+		std::vector<double> scale(x.contacts.size(), 1.0);
+		if (wall != nullptr && !(wk & (WALL_GLASS | WALL_MASSLESS)) && ring_k[0] > 0.0 && ring_k[1] > 0.0 && ring_k[2] > 0.0) {
+			profile_wall(x, *g, rings, *wall, ring_k, cell_temperature, conductances, overlap_from, overlap_to, scale);
+		}
+		for (size_t ci = 0; ci < x.contacts.size(); ++ci) {
+			const Item::Contact &c = x.contacts[ci];
+			const double wall_k = ring_k[c.ring];
+			const auto known = cell_temperature.find(c.cell.index);
+			const double cell_k = known == cell_temperature.end() ? 0.0 : known->second;
+			const double conductance = conductances[ci] * scale[ci], gas_face = faces[ci] * scale[ci];
 			// (Stage 425) its face to the gas: h_m A by the analogy (Chilton and Colburn) from its h A there, where the gas
 			// holds a gas that deposits or the ring holds its solid
 			const double deposit = deposit_of(gas_face, 0.5 * (wall_k + cell_k), c.cell, x.rings[c.ring]);
@@ -886,9 +1026,9 @@ auto Lab::Impl::set_facings() -> void {
 		if (g == nullptr || go == nullptr || world().meta(o.cell).frozen) {
 			continue;
 		}
-		const Shape &shape = shape_of(g);
+		const std::vector<walls::Ring> rings = rings_now(x, g); // (Stage 591: as its wall stands)
 		const Shape outer = shape_with(under, go);
-		if (shape.rings.size() != x.rings.size()) {
+		if (rings.size() != x.rings.size()) {
 			continue;
 		}
 		std::vector<CellId> column{ o.cell };
@@ -960,7 +1100,7 @@ auto Lab::Impl::set_facings() -> void {
 		};
 		const uint32_t wk = wall_knobs(x); // (Stage 271: its own wall's knobs, as set_walls reads them)
 		for (const Item::Contact &f : x.facing) {
-			const walls::Ring &r = shape.rings[f.ring];
+			const walls::Ring &r = rings[f.ring];
 			double ring_k = 0.0;
 			world().temperature(x.rings[f.ring], ring_k);
 			ring_k = (wk & WALL_MASSLESS) && ring_k > 0.0 ? massless_k(x, f.ring) : ring_k;
@@ -1012,8 +1152,8 @@ auto Lab::Impl::set_facings() -> void {
 		}
 		// its own outside to the room: only what stands over the other's brim
 		const double room_k = world().meta(room).reservoir_temperature;
-		for (size_t k = 0; wall != nullptr && k < x.outside.size() && k < shape.rings.size(); ++k) {
-			const walls::Ring &r = shape.rings[k];
+		for (size_t k = 0; wall != nullptr && k < x.outside.size() && k < rings.size(); ++k) {
+			const walls::Ring &r = rings[k];
 			const double rf = foot + r.from, rt = foot + r.to;
 			const double share = r.floor && !resting ? 0.0 : std::max(std::clamp((rt - std::max(rf, go->height)) / std::max(rt - rf, 1e-9), 0.0, 1.0) - disc_cm2(r) / std::max(r.outside_cm2, 1e-9), 0.0);
 			double ring_k = 0.0;

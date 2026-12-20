@@ -448,8 +448,8 @@ TEST_CASE("measured: frost's layer: its thickness and density as measured; a fre
 		 "contents": {"ice": {"g": 110, "particles": 2000}, "water": {"g": 15}, "sodium_chloride": {"g": 40, "particles": 1000000}}}]})");
 	const lab::glass::Vessel *g = lab::glass::find("beaker", 250.0);
 	REQUIRE(g != nullptr);
-	const std::vector<lab::walls::Ring> rings = lab::walls::rings_of(*g);
 	const auto layer_mm = [&](const lab::ItemView &b) {
+		const std::vector<lab::walls::Ring> rings = lab::walls::rings_at(*g, b.wall_split_cm); // (Stage 591: its wall as it stands)
 		double most = 0.0; // (its thickest ring's)
 		for (size_t k = 0; k < rings.size(); ++k) {
 			double cm3 = 0.0;
