@@ -39,6 +39,8 @@ struct Data {
 	Spirit spirit;
 	Bunsen bunsen; // (Stage 514)
 	Bunsen cartridge; // (Stage 565)
+	Bunsen meker; // (Stage 595)
+	Safety safety; // (Stage 608)
 	std::map<std::string, Spirit> spirits; // (Stage 587) the spirit burner's other fuels
 };
 
@@ -138,6 +140,39 @@ const Data &data() {
 				k.rated_k = c.at("rated_c").get<double>() + 273.15;
 				k.can_w_k = c.at("can_w_k").get<double>();
 			}
+			// (Stage 595) a Meker burner: the Bunsen's on the main, its gas all through its head's grid, premixed with
+			// the air each hole needs; its bore its head (its holes light one another: it holds as one mouth); it never
+			// strikes back where its holes are narrower than its gas's quenching distance (a square hole quenches more than a
+			// slit as wide)
+			if (j.contains("meker") && j.at("field").contains("meker")) {
+				const nlohmann::json &head = j.at("meker"), &hole = j.at("field").at("meker");
+				Bunsen &k = o.meker;
+				k = o.bunsen;
+				k.kind = "meker";
+				k.fuel = hole.at("fuel").get<std::string>();
+				const nlohmann::json &fuel = j.at("field").at("fuels").at(k.fuel);
+				k.gas_ml_min = head.at("gas_ml_min").get<double>();
+				k.least = hole.at("least").get<double>();
+				k.primary_air = hole.at("primary_air").get<double>();
+				k.bore = hole.at("grid").at("head_mm").get<double>() * 1e-3;
+				k.air_per_mol = fuel.at("air_mol_per_mol").get<double>();
+				k.adiabatic_k = fuel.at("adiabatic_k").get<double>();
+				k.back_scale = hole.at("bore_mm").get<double>() < head.at("quenching_mm").get<double>() ? 0.0 : 1.0;
+			}
+		}
+		if (j.contains("safety")) { // (Stage 608) a flame-failure device's tip: a cap of a thin wall, its end and its side
+			const nlohmann::json &t = j.at("safety");
+			const auto f_to_k = [](double f) { return (f - 32.0) / 1.8 + 273.15; };
+			constexpr double pi = 3.14159265358979323846;
+			const nlohmann::json &engage = t.at("engage_f");
+			o.safety.engage_k = f_to_k(0.5 * (engage.at(0).get<double>() + engage.at(1).get<double>()));
+			o.safety.drop_k = f_to_k(t.at("drop_f").get<double>());
+			const double d = t.at("diameter_mm").get<double>() * 1e-3, l = t.at("length_mm").get<double>() * 1e-3, wall = t.at("wall_mm").get<double>() * 1e-3;
+			o.safety.diameter = d;
+			o.safety.area = pi * d * l + 0.25 * pi * d * d;
+			o.safety.capacity = t.at("density").get<double>() * t.at("cp").get<double>() * o.safety.area * wall;
+			o.safety.down_w_k = t.at("k").get<double>() * pi * d * wall / (t.at("to_base_mm").get<double>() * 1e-3);
+			o.safety.emissivity = t.at("emissivity").get<double>();
 		}
 		if (j.contains("spirit")) { // (Stage 124)
 			const nlohmann::json &s = j.at("spirit");
@@ -448,11 +483,53 @@ constexpr double PI_ = 3.14159265358979323846, GAS_R = 8.314462618, ATM = 101325
 }
 
 const Bunsen *gas_burner(const std::string &kind) {
+	if (kind == "meker") { // (Stage 595)
+		return data().meker.kind == "meker" ? &data().meker : nullptr;
+	}
 	return kind == "bunsen" ? &bunsen() : kind == "cartridge" && !data().cartridge.fuel.empty() && data().cartridge.kind == "cartridge" ? &data().cartridge : nullptr;
 }
 
 double jet_share(const Bunsen &b, double over_pa) {
 	return b.rated_pa > 0.0 ? std::sqrt(std::max(over_pa, 0.0) / b.rated_pa) : 1.0;
+}
+
+const Safety &safety() { return data().safety; }
+
+double tip_w_m2_k(const Safety &s, double tip_k, double gas_k, double speed_m_s) {
+	if (!(s.diameter > 0.0) || !(tip_k > 0.0) || !(gas_k > 0.0)) {
+		return 0.0;
+	}
+	using chem::portable::pow;
+	const double film = 0.5 * (tip_k + gas_k);
+	const walls::Air a = walls::air_at(film);
+	const double third = 1.0 / 3.0;
+	// forced: Churchill and Bernstein's (1977), a cylinder across a stream
+	double forced = 0.0;
+	if (speed_m_s > 0.0) {
+		const double re = speed_m_s * s.diameter / a.nu;
+		forced = 0.3 + 0.62 * std::sqrt(re) * pow(a.pr, third) / pow(1.0 + pow(0.4 / a.pr, 2.0 * third), 0.25) * pow(1.0 + pow(re / 282000.0, 0.625), 0.8);
+	}
+	// free: Churchill and Chu's (1975), a horizontal cylinder, its gas's expansion 1/T at the film's
+	const double ra = chem::STANDARD_GRAVITY * std::abs(tip_k - gas_k) / film * s.diameter * s.diameter * s.diameter / (a.nu * a.alpha);
+	const double free = pow(0.6 + 0.387 * pow(ra, 1.0 / 6.0) / pow(1.0 + pow(0.559 / a.pr, 9.0 / 16.0), 8.0 / 27.0), 2.0);
+	return pow(forced * forced * forced + free * free * free, third) * a.k / s.diameter;
+}
+
+double tip_after(const Safety &s, double tip_k, double gas_k, double speed_m_s, double room_k, double seconds) {
+	if (!(s.capacity > 0.0) || !(seconds > 0.0)) {
+		return tip_k;
+	}
+	constexpr double SIGMA = 5.670374419e-8; // W/m^2 K^4 (CODATA 2018)
+	const int steps = std::clamp(static_cast<int>(std::ceil(seconds / 0.25)), 1, 1 << 20);
+	const double dt = seconds / steps;
+	double t = tip_k;
+	for (int n = 0; n < steps; ++n) {
+		const double gained = tip_w_m2_k(s, t, gas_k, speed_m_s) * s.area * (gas_k - t);
+		const double radiated = s.emissivity * SIGMA * s.area * (t * t * t * t - room_k * room_k * room_k * room_k);
+		const double down = s.down_w_k * (t - room_k);
+		t += dt * (gained - radiated - down) / s.capacity;
+	}
+	return t;
 }
 
 Gas gas_at(double valve, double air, double ml_min) {

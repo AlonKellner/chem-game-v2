@@ -596,7 +596,13 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	v.air = item.air_open(); // (Stage 523)
 	v.collared = item.collar >= 0.0;
 	v.struck_back = item.gas.on && item.gas.stands == Item::IN_BARREL; // (Stage 531)
-	v.blown_out = item.gas.on && item.gas.stands == Item::OUT;
+	v.blown_out = item.gas.on && item.gas.stands == Item::OUT && item.safety.open();
+	// (Stage 608) its flame-failure device
+	v.safety = item.safety.fitted;
+	v.button_held = item.safety.held;
+	v.safety_holds = item.safety.holds;
+	v.gas_shut = !item.safety.open();
+	v.tip_c = item.safety.fitted ? item.safety.tip_k - 273.15 : 0.0;
 	v.flame_load = item.flame_load; // (Stage 82)
 	v.lamp = item.lamp; // (Stage 85)
 	v.oven = item.oven;
@@ -948,15 +954,17 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		v.light_kj = item.gas.light_j * 1e-3;
 		v.released_w = m.released_w(item.cell);
 		v.plume_w = m.edge_w(item.gas.plume, item.cell);
-		if (!item.gas.make.empty()) { // (Stage 565) a cartridge's can
+		if (!item.gas.make.empty()) { // (Stage 565) a cartridge's can; (Stage 595) a Meker's on the main, no can
 			v.make = item.gas.make;
-			const CellState &can = m.world().snapshot_cell(item.gas.main);
-			const CellMeta &meta = m.world().meta(item.gas.main);
-			const Thermal t = thermal_state(m.table(), can, &meta);
-			v.can_c = m.kelvin(item.gas.main) - 273.15;
-			v.can_kpa = (t.defined ? t.pressure : m.world().room_pressure()) / 1000.0;
-			const SpeciesId liquid = m.table().liquid_of(m.fuel_of(item));
 			const flame::Bunsen &make = m.make_of(item);
+			if (make.can_volume > 0.0) {
+				const CellState &can = m.world().snapshot_cell(item.gas.main);
+				const CellMeta &meta = m.world().meta(item.gas.main);
+				const Thermal t = thermal_state(m.table(), can, &meta);
+				v.can_c = m.kelvin(item.gas.main) - 273.15;
+				v.can_kpa = (t.defined ? t.pressure : m.world().room_pressure()) / 1000.0;
+			}
+			const SpeciesId liquid = make.can_volume > 0.0 ? m.table().liquid_of(m.fuel_of(item)) : SpeciesId{};
 			const double rated = flame::gas_at(make, item.valve, item.air_open(), item.gas.ml_min).mol_s, now = m.gas_of(item, item.valve).mol_s;
 			const double share = rated > 0.0 ? now / rated * (make.least + (1.0 - make.least) * std::min(item.valve, 1.0)) : 0.0; // (of its gas wide open)
 			v.flame_valve = std::clamp((share - make.least) / (1.0 - make.least), 0.0, 1.0);
