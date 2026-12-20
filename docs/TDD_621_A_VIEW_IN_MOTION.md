@@ -20,7 +20,8 @@ GAME_SPEC §12.3 "A view's change resamples the settled pixels", §18 `O50`; R-S
 | 621.4 | Past the anchor: the 1x picture where it shows a body, else the room drawn at the view now | Done (§4) |
 | 621.5 | The bench's plate in that room's table, at the radiance the pass shows it (the inbox's C) | Done (§4) |
 | 621.6 | The GPU record `bench/carry/view_moves_gpu.json`; gates | Done (§5) |
-| 621.7 | The user's look: pan, zoom out, pan back | Asked of the inbox |
+| 621.7 | The user's look: pan, zoom out, pan back | Passed 2026-12-20 |
+| 621.8 | Sign-off | Signed by the user, 2026-12-20 (inbox request 67): "Approved, land and proceed with your recommendations"; the zoom in's softness and the plate's one brightness stay open |
 
 ## 1. The cause
 
