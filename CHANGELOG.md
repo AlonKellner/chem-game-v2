@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-19, Stage 587; the spirit burner's wick and its fuels)
+## 0.601.7 (2026-12-19, Stage 587; the spirit burner's wick and its fuels)
 
 - `docs/TDD_587_SPIRIT_FUELS.md` (T-BURN-8b, R-BURN-4; GAME_SPEC §12.5, §13). Every bench that was burns as it did.
   - **A spirit burner's wick turns up and down**: on the slider every burner has, from 1 to 9 mm (4.5 as it is made).
