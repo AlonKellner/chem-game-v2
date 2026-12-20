@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 624; a flame's plume under a vessel ends at its top)
+## 0.624.0 (2026-12-20, Stage 624; a flame's plume under a vessel ends at its top)
 
 - `docs/TDD_624_PLUME_TO_THE_TOP.md` (fix forward of Stage 616: main's lab_tests.rest.8, "the air bends no line of sight
   by the most it may (Stage 550)", on Linux and on the Mac alike). The lab is as it was; only the shimmer under a
