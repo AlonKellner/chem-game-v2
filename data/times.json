@@ -238,7 +238,7 @@
 			"minutes": 4
 		},
 		"magnesium_oxide": {
-			"screen_s": 354.8,
+			"screen_s": 353.5,
 			"reading_s": 190.0,
 			"minutes": 9
 		},
@@ -361,6 +361,11 @@
 			"screen_s": 2691.6,
 			"reading_s": 226.5,
 			"minutes": 49
+		},
+		"soap": {
+			"screen_s": 334.1,
+			"reading_s": 264.5,
+			"minutes": 10
 		},
 		"solubility": {
 			"screen_s": 6280.7,
