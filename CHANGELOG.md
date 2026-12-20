@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-19, Stage 579; main's verification mended: the smoothness walk's names, the sanitizers' keys)
+## 0.601.1 (2026-12-19, Stage 579; main's verification mended: the smoothness walk's names, the sanitizers' keys)
 
 - `docs/TDD_579_SMOOTH_NAMES.md` (GAME_SPEC §12.8, §18 SM1; R-SMOOTH-1). The lab is as it was: every digest, record and session.
   - **The smoothness walk names a change by the thing it lies on.** A stirring rod or a tripod's leg lying across a vessel had taken the vessel's changes, and they were told as the screen's own: 76 rows of main's walk on 2026-12-18. A bar now counts only where it lies.
