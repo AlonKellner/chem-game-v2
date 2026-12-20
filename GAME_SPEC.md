@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.601.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.601.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -121,7 +121,11 @@ solution, then recover pure water and grow copper sulfate crystals.
     hundredth of its cell at least, as a liquid's trace is, but the grains a surface law grows on or wears away: alum's
     trihydrate, made from nothing as the crucible warmed, grew by the driver's own share a step and held it there),
     and its nuclei a second alike, by how many the step's were of the particles
-    there. What is condensed in such a cell is then read by no rate: it may change by a tenth, not a fiftieth
+    there (Stage 585, `docs/TDD_585_NUCLEI_BY_THE_TRAPEZOID.md`: the nuclei a step bears are its rate as it began
+    over the step and, as the step ends, half the rate's change more, the trapezoid an extent already had; so their
+    rate's change a step is held to what the trapezoid misjudges, a twelfth of its square to half of 2 %, a third of
+    itself: ammine's copper oxide took 332 steps of its ten seconds at 100x and takes 177, no farther from short
+    steps). What is condensed in such a cell is then read by no rate: it may change by a tenth, not a fiftieth
     (its heat, its volumes and its mouth still read it), and the gases its measured reactions make or take are
     read by those drivers, so they keep the fraction or the whole as a vessel's other gases do. A cell where a
     rated reaction was held short of what its rate asked (at its affinity's end, by what the cell held) took an
@@ -1609,7 +1613,16 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
     Stokes and Einstein's for a sphere of its molar volume in the two layers' mean viscosity, and no further than
     half the way to equal. Between layers that mix this is Fick's law on mole fractions; across a boundary the
     liquid on the other side fills to its saturation and no further (water in dodecane: six parts in ten thousand).
-    Dissolved species do not cross a boundary (their partition between two liquids, iodine's extraction, is Open).
+    Dissolved species do not cross a boundary, but for one kind:
+  - **Across a boundary** (Stage 572; `docs/TDD_572_EXTRACTION.md`; the user's choice: iodine shared by measured solubilities). Where
+    one dissolved species and one liquid are one substance by an equilibrium, `X(aq) -> Y(l)` (iodine: `I2(aq) -> I2(l)`), Y
+    crosses a boundary as a liquid does, whichever of the two each layer holds it as: its activity in a layer K a_X where the
+    layer's water holds X (K the reaction's at the gap's temperature), Y's own among its liquids where that is the more; what the
+    layer holds of it per unit of that activity, its water's kilograms over K γ_X and its liquid's moles over γ_Y, summed; the
+    flow D A / dz times the poorer side's concentration per unit activity times the difference, no further than half the way. The
+    form the giving side holds more of crosses (X from a water, Y from an oil), and each layer's own equilibrium makes the other.
+    Shaken, the two liquids are one cell and share it at once (§10). Other dissolved species, ions among them, stay in their
+    water (a salt's partition into an oil, and an ion's that needs a partner to keep the charge, are Open).
   - **Drops** (Stage 560; `docs/TDD_560_DROPS_THAT_PART.md`; the user's choice: shake and part). Shaken, or stirred hard
     enough, two liquids that do not mix are one cloudy layer, the lesser volume in drops in the other, and they part in time.
     - *The state* is the column's, on its top: the drops' size `drop` (Sauter's mean, m; nought: none, the liquids part at
@@ -2764,7 +2777,10 @@ outside is within the other's inside at every height.
 n_liquid + ln γ_i`, `ln γ_i` by Renon and Prausnitz's NRTL over the liquids' mole fractions (solutes not counted): for
 each pair the table lists (`liquids.json` `pairs`), `τ_ab`, `τ_ba` and `α`, held at every temperature, so `G^E/RT` is a
 function of composition alone: the excess is entropic, the energy the species table's, the entropy `−R Σ n ln(x γ)`
-(a heat of mixing is Open; Pitzer's heat of dilution is built, Stage 341). A pair not listed mixes ideally. A pair that separates where
+(a heat of mixing is Open; Pitzer's heat of dilution is built, Stage 341). A pair not listed mixes ideally. A solid that is a
+liquid's own dissolves in a mixture of liquids as it would melt into its own (Stage 572): its freezing's affinity reads the
+liquid's activity among them, so it goes in until `x γ` is the solid's activity as that liquid (iodine, its liquid `iodine_l`
+held under its melting point: 0.2678 ideal, x 0.00918 in cyclohexane at 25 °C, by the pair's γ). A pair that separates where
 it meets (`splits`: water and cyclohexane) is "Liquids that do not mix", above (Stage 99; until then it mixed ideally:
 one liquid holding both would stand at activities far above 1). Each pair is fitted to measured isobaric vapour-liquid
 equilibria with the game's own vapour pressures; the vapours' rows are calibrated to measured vapour pressures (the
@@ -5784,6 +5800,9 @@ ramp, or the process behind it is made to unfold in time. `docs/TDD_526_SMOOTH.m
   `make smooth-record` (a row new or worse only with the user's approval).
 - `chem_tool smooth ID...` walks an experiment played as a person plays it, and prints each change at once: when,
   the tutorial's step, the body, the tile, with pictures of before and after (`--shots DIR`). `SM1` holds it (§18).
+  The body is the smallest whose shape holds the tile's point: a rectangle, but a bar only within half its width of
+  its line (Stage 579: a stirring rod or a tripod's leg across a vessel had a rectangle over most of it, and took its
+  changes from it, named as the screen's own).
 
 ## 13. Lab layer and interaction
 
@@ -7596,7 +7615,9 @@ says. The player may silence any level.
     ten-millionth of a mole a reading, or none.
     - Its start's level and text are the reaction's own, from `data/reactions.json` (`notice`):
       an event for the malachite breaking down, a warning for the crystals losing their water.
-    - Its stop is a detail.
+    - Its stop is a detail, said after two readings of none (Stage 514: a reading a command's end cut short moves
+      next to nothing), and not while it pays back what a long step took too much (Stage 585: its carry below
+      nought, the reading taking nothing however it goes on).
     - Reactions of the equilibrium law (evaporation) are not noticed.
   - **A solid, liquid or dissolved species appearing in an item** (at least a milligram), or used
     up there (under a tenth of one): an event. Not when a hand moved it: an item poured or tipped
@@ -9536,7 +9557,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 
 | Simplification | Size of the error |
 |---|---|
-| Liquids that do not mix (Stage 99): τ held at every temperature, so a pair's solubilities are its 25 C ones; a salt does not change what one liquid dissolves of another (the flash reads the liquids alone); what is dissolved does not cross a boundary; a stirrer or a shake makes drops of one in the other where two of them stand (Stage 560), none where three do, and no more than one layer of them a vessel; the drops are one size, a pair's merging two constants fitted to an alkane and water; what is poured out of a cloud parts at once; in a tube such liquids stay in the order they came; dodecane mixes ideally with ethanol and with acetone; a cell's surface tension is its liquids' mean by volume | Water dissolves as much oil hot as cold; iodine cannot be extracted from water into an oil; oil, water and mercury shaken together stand as three clear layers at once; a cloud's last drops go a little sooner than real ones, whose smallest linger; mercury over water in a wide tube would not fall through it (Stage 102) |
+| Liquids that do not mix (Stage 99): τ held at every temperature, so a pair's solubilities are its 25 C ones; a salt does not change what one liquid dissolves of another (the flash reads the liquids alone); what is dissolved does not cross a boundary, but a dissolved species that is one substance with a liquid (iodine, Stage 572), and that by its activity alone, no salt nor ion; a stirrer or a shake makes drops of one in the other where two of them stand (Stage 560), none where three do, and no more than one layer of them a vessel; the drops are one size, a pair's merging two constants fitted to an alkane and water; what is poured out of a cloud parts at once; in a tube such liquids stay in the order they came; dodecane mixes ideally with ethanol and with acetone; a cell's surface tension is its liquids' mean by volume | Water dissolves as much oil hot as cold; a salt never passes into an oil; oil, water and mercury shaken together stand as three clear layers at once; a cloud's last drops go a little sooner than real ones, whose smallest linger; mercury over water in a wide tube would not fall through it (Stage 102) |
 | The picture of liquids that do not mix (Stage 99; Stage 127: each stratum its own index, mercury under water a mirror, §12.3): layers that mix are one medium whose index runs through its bands (Stage 460: n² linear in each half of a band, by the colour's shares; a ray bent along its parabola in chords, 24 a shape at most, then straight); a ray's way in the liquid is coloured by the band where the pixel looks, at that height (Stage 455: a band's colour linear about its middle, its slope its neighbours' differences limited, so a gradient the column has resolved is drawn graded, a step it holds a step, a column's ends flat); a boundary is flat, with no meniscus; four strata a vessel at most, a split vessel's its left side's (its bands too: the right side's gradient bends as the left's); two liquids in one layer before they part bend by the clear ones' mean, a metal among them taking light by its extinction (4πk/λ); a tube's liquids bend by one index | Ethanol laid on water shows no reflection where they meet, only their gradient's bending; a ray slanting or bent through a graded column takes the colour of the height its pixel looks at for all its way; a ray bent past 24 chords in one vessel goes on straight; a thick layer beside a thin step the column holds is drawn flat to it, though its true profile reaches into it; a ray that goes down from clear oil into a blue solution and back shows the oil's colour for all its way; mercury's top under water is level, not domed, and wets the glass; a fifth liquid would bend as the fourth; for a step or two after mercury is poured into water the liquid is dark all through; water against mercury in one tube meet with no interface to a ray (Stage 102) |
 | A solution's index (Stage 460, §12.3): Lorentz and Lorenz, its liquids' (n² − 1)/(n² + 2) by their share of its volume and each solute's molar refraction a mole over its volume, additive at every concentration; the refractions the D line's at infinite dilution, at 25 C (Heydweiller's ions at 18 C; copper's fitted to its sulfate at a few tenths molar), each running across the visible as water's (n² − 1)/(n² + 2) does; in the long wave a solution is water; liquids mixed with each other by the same rule over the volume they fill together (Stage 558); a solute with no refraction found (HSO₄⁻, HCO₃⁻, the phosphates, MnO₄⁻, S₂O₃²⁻, the complexes) is left out, its volume too; the index is not a temperature's | Strong salt water's index is a little off its measured: sodium chloride's rise within about 1 %, copper sulfate's too, potassium nitrate's 3 to 7 % over; ethanol in water reads up to 0.001 high to 30 % by mass, more beyond; a coloured solution's index near its absorption band runs smooth where a real one swings; a bisulfate or permanganate solution bends light as water does; a warm solution bends as a cool one |
 | Dissolved sugar (Stage 558) is ideal: its activity is its concentration at every strength, its volume 212 cm³/mol at every strength, its heat nought; it is in no reaction, has no solid here (its jar is none), thickens no water, and does not turn into glucose and fructose in acid | Real sugar's activity coefficient rises by about 0.14 for each mol/kg, so a real 4 % solution spun to rest is some 2 to 3 % less steep and weighs the molecule that much light; its volume grows by 1 cm³/mol to 0.3 mol/kg (a density within 0.0004 g/cm³); a strong syrup is many times as viscous as water, and its sugar diffuses slower |
@@ -9702,3 +9723,6 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A salt bridge is one slug of gel (Stage 110, the user's choice): what crosses at one end mixes through its whole length at once | A real bridge's ions take weeks to cross 10 cm (L²/D); a beaker's ions reach the other only after the bridge has taken up a share of them comparable to their trace: below a reading's last digit over a lab's hours |
 | An electrode is a rod (Stage 110, the user's choice), a uniform surface over its immersed height in each layer: no edge effects, no roughness, no deposit's own area | A strip's edges and a rough deposit carry more current where the field crowds; the cell's total and its EMF are unchanged |
 | A metal in a solution of a more noble metal's ions both cements by its grains' surface law (§7) and, as an electrode, by its mixed potential: the two are separate models of one reaction (Stage 110) | A zinc rod in copper sulfate corrodes by the first alone while no circuit joins it; joined, the circuit's current adds the second |
+| (Stage 572) A vapour over its liquid's vapour pressure condenses as that liquid at once, needing no droplet to start on (every liquid's change to its gas is an equilibrium, Stage 532), while a crystal needs a surface to grow on: iodine's vapour with no crystals falls to its liquid's pressure as a mist of liquid iodine held under its melting point, which freezes in its time | Real iodine vapour three times over its liquid's pressure, with no surface, stays a vapour for a long while; the game's falls to the liquid's pressure in a step |
+| (Stage 572) Iodine's pair with cyclohexane is fitted at 25 C alone (its tau held at every temperature): a warmer oil dissolves more of it by the ideal part only; iodine's own liquid in water is kept a hundred-millionth of the aqueous species (a design), and its viscosity is one point's (116 C) | Its solubility in cyclohexane at 40 C is the ideal part's rise, 1.3 times 25 C's, where measured data would decide it; its share with water 60 at 25 C against a teaching lab's 66 |
+| (Stage 572) Starch is its amylose alone, a segment of 8 glucose units holding one I2 by Khan's constants: its amylopectin (some 78 % of potato starch, red-violet with iodine and some twenty times less avid) is left out; it holds I2 whether iodide is there or not (really triiodide, more firmly) and lets it go at once; dried out it stays as it was dissolved; it does not diffuse | A strong iodine solution's starch gives up its iodine to thiosulfate at once, where a lab's does so slowly (so starch is put in near the end point); a starch solution's blue a little bluer than a whole starch's (its peak 620 nm, potato starch's 571) |

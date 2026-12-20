@@ -7,7 +7,7 @@
 		{
 			"step": 2,
 			"title": "Salt on the ice",
-			"thing": "the screen's own",
+			"thing": "bath",
 			"frames": 1,
 			"eye": 8.2,
 			"tiles": 11
@@ -64,33 +64,33 @@
 			"step": 9,
 			"title": "Log the solution's temperature",
 			"thing": "solution",
-			"frames": 1,
+			"frames": 2,
 			"eye": 19.9,
-			"tiles": 5
-		},
-		{
-			"step": 9,
-			"title": "Log the solution's temperature",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 16.6,
 			"tiles": 5
 		},
 		{
 			"step": 11,
 			"title": "Below its freezing point, still liquid",
 			"thing": "water",
-			"frames": 8,
-			"eye": 14.0,
+			"frames": 1,
+			"eye": 13.0,
 			"tiles": 4
 		},
 		{
 			"step": 13,
 			"title": "The solution freezes lower",
 			"thing": "solution",
-			"frames": 1,
-			"eye": 11.6,
+			"frames": 2,
+			"eye": 5.6,
 			"tiles": 1
+		},
+		{
+			"step": 14,
+			"title": "Frozen",
+			"thing": "water",
+			"frames": 1,
+			"eye": 11.2,
+			"tiles": 2
 		}
 	]
 }

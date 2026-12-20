@@ -7,7 +7,7 @@
 		{
 			"step": 2,
 			"title": "The blue solution in",
-			"thing": "the screen's own",
+			"thing": "blue",
 			"frames": 2,
 			"eye": 124.5,
 			"tiles": 18
@@ -23,7 +23,7 @@
 		{
 			"step": 3,
 			"title": "The oil on it",
-			"thing": "the screen's own",
+			"thing": "oil",
 			"frames": 2,
 			"eye": 11.6,
 			"tiles": 7
@@ -39,7 +39,7 @@
 		{
 			"step": 8,
 			"title": "The stopper out",
-			"thing": "the screen's own",
+			"thing": "flask_a",
 			"frames": 1,
 			"eye": 30.0,
 			"tiles": 5
@@ -55,10 +55,18 @@
 		{
 			"step": 13,
 			"title": "Over flask B",
-			"thing": "the screen's own",
-			"frames": 4,
-			"eye": 75.8,
+			"thing": "flask_b",
+			"frames": 1,
+			"eye": 6.6,
 			"tiles": 3
+		},
+		{
+			"step": 13,
+			"title": "Over flask B",
+			"thing": "the screen's own",
+			"frames": 3,
+			"eye": 75.8,
+			"tiles": 2
 		},
 		{
 			"step": 15,
@@ -67,6 +75,14 @@
 			"frames": 1,
 			"eye": 32.0,
 			"tiles": 10
+		},
+		{
+			"step": 16,
+			"title": "Flask B",
+			"thing": "flask_a",
+			"frames": 1,
+			"eye": 43.9,
+			"tiles": 1
 		},
 		{
 			"step": 16,
@@ -80,7 +96,7 @@
 			"step": 16,
 			"title": "Flask B",
 			"thing": "the screen's own",
-			"frames": 3,
+			"frames": 2,
 			"eye": 89.2,
 			"tiles": 4
 		}
