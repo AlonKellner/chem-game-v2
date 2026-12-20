@@ -1,8 +1,9 @@
 #pragma once
 // A flame's fields solved (GAME_SPEC §12.5, A flame's fields; Stage 313): the solver chem_flamegen runs at build time,
 // apart from the ladders' reading in play (lab/flame_field.hpp; Stage 481). Pure, and given everything it reads (its
-// `Data`): a rung is a function of its inputs and of this solver's source alone, so its key in the generator's cache is
-// those (chem_flamegen; docs/TDD_481_FLAME_SOLVE_KEYS.md). It includes nothing of the lab's but the core's portable math.
+// `Data`): a rung is a function of its inputs and of this solver alone, so its key in the generator's cache is those
+// (chem_flamegen; docs/TDD_481_FLAME_SOLVE_KEYS.md): the solver by its revision (Stage 635). It includes nothing of the
+// lab's but the core's portable math.
 
 #include <array>
 #include <string>
@@ -10,6 +11,13 @@
 #include <vector>
 
 namespace lab::flame_field {
+
+// (Stage 635, docs/TDD_635_RUNGS_FASTER.md) the solver's revision, a rung's key in place of its source text: a change
+// that keeps every rung's bits (a faster loop) keeps it, and solves nothing again; a change that moves a rung's bits
+// changes it, and every rung is solved again. Held by lab_tests' "flame_revision" (a sample of every kind of rung solved
+// again, to its last bit, whenever the solver's sources change) and by the weekly uncached run (every rung). Revision 1
+// is the source digest the rungs were keyed by before (Stage 481's), so no rung was solved again for it.
+inline constexpr const char *SOLVER_REVISION = "3909861dd8e151fab2752d553de45528e3f2d0e3a71731a4517b2ca54cb3e32b";
 
 // what lies along a line of sight through a flame, a channel each: its premixed inner cone (a Bunsen's, open to its
 // air), its mantle (the sheet where its fuel meets the air: its light the chemiluminescence of what burns there), its
@@ -140,8 +148,9 @@ Stream jet(const Data &d, double bore_m, double kg_s);
 Stream soot_check(const Data &d, double gas_ml_s);
 // a stream solved to its rung (its frames, if asked: every `frame_hz` of a second after it settles, each projected)
 // (Stage 320) `floor_m` over the bore (0: none): a wall across its top there, its domain wider (`floor_across`), its
-// flame's light faded to nothing within its quench layer of the wall; its box's top the floor
-Rung solve(const Data &d, const Stream &s, double param, double floor_m = 0.0);
+// flame's light faded to nothing within its quench layer of the wall; its box's top the floor. (Stage 635) Its rows
+// shared over `threads`: the same bits at any count
+Rung solve(const Data &d, const Stream &s, double param, double floor_m = 0.0, int threads = 1);
 
 // (Stage 320) what of a flame's light lives at a distance from a cold wall (m): nothing at it, all of it from its quench
 // layer on (half of methane in air's quenching distance), smoothly between

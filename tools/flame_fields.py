@@ -72,15 +72,16 @@ def missing(build, what="--missing"):
 
 # ---- (Stage 505) the store
 
+# the solver's sources (Stage 635: no longer its rungs' key, which is its declared revision; still what they are made of)
+SOLVER_SOURCES = ["native/game/src/flame_solve.cpp", "native/game/include/lab/flame_solve.hpp", "native/core/include/chem/math.hpp",
+                  "native/core/src/math.cpp"]
+
+
 def inputs_key(root=ROOT):
-    """What this tree's rungs are made of, by its files' bytes: the solver's sources (native/CMakeLists.txt's list),
-    the generator, and data/flame.json."""
-    text = open(os.path.join(root, "native", "CMakeLists.txt"), encoding="utf-8").read()
-    m = re.search(r'CHEM_FLAME_SOLVE_SOURCES=\\"([^"\\]+)\\"', text)
-    if not m:
-        raise SystemExit("flame_fields: native/CMakeLists.txt has no CHEM_FLAME_SOLVE_SOURCES")
+    """What this tree's rungs are made of, by its files' bytes: the solver's sources, the generator, and
+    data/flame.json (a change to any shares its rungs again: never one too few)."""
     h = hashlib.sha256()
-    for f in [*m.group(1).split("|"), "native/datagen/flamegen.cpp", "native/game/src/flame_solve_data.cpp", "data/flame.json"]:
+    for f in [*SOLVER_SOURCES, "native/datagen/flamegen.cpp", "native/game/src/flame_solve_data.cpp", "data/flame.json"]:
         data = open(os.path.join(root, f), "rb").read()
         h.update(f"{f} {len(data)}\n".encode() + data)
     return h.hexdigest()
