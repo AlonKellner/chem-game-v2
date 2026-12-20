@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-19, Stage 602; a smell mapped to a look, the mappings ranked)
+## 0.604.4 (2026-12-19, Stage 602; a smell mapped to a look, the mappings ranked)
 
 - `docs/TDD_602_SMELL_MAPPINGS.md` (T-SMELL-3; R-SMELL-3 partly). Research tools only (`tools/smell/`, outside every
   gate): the game is as it was.
