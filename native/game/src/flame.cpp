@@ -39,6 +39,7 @@ struct Data {
 	Spirit spirit;
 	Bunsen bunsen; // (Stage 514)
 	Bunsen cartridge; // (Stage 565)
+	std::map<std::string, Spirit> spirits; // (Stage 587) the spirit burner's other fuels
 };
 
 const Data &data() {
@@ -157,6 +158,24 @@ const Data &data() {
 			o.spirit.sibulkin = s.at("sibulkin").get<double>();
 			o.spirit.match_w = s.at("match_w").get<double>();
 			o.spirit.match_s = s.at("match_s").get<double>();
+			o.spirit.wick_mm = s.at("wick_mm").get<double>(); // (Stage 587)
+			o.spirit.wick_least_mm = s.at("wick_least_mm").get<double>();
+			o.spirit.wick_most_mm = s.at("wick_most_mm").get<double>();
+			if (s.contains("fuels")) { // (Stage 587) each other fuel's own; the rest its make's
+				for (const auto &[name, f] : s.at("fuels").items()) {
+					if (!f.is_object()) {
+						continue; // (its note)
+					}
+					Spirit other = o.spirit;
+					other.fuel = name;
+					other.b_number = f.at("b_number").get<double>();
+					other.film_k_over_cp = f.at("film_k_over_cp_kg_m_s").get<double>();
+					other.autoignition = f.at("autoignition_c").get<double>() + 273.15;
+					other.radiant_fraction = f.at("radiant_fraction").get<double>();
+					other.plume_mol_s = f.at("plume_mol_s").get<double>();
+					o.spirits.emplace(name, other);
+				}
+			}
 		}
 		return o;
 	}();
@@ -384,6 +403,22 @@ std::vector<std::pair<double, double>> spikes(const std::vector<std::pair<std::s
 
 const Spirit &spirit() {
 	return data().spirit;
+}
+
+const Spirit *spirit_of(const std::string &fuel) {
+	if (fuel.empty() || fuel == spirit().fuel) {
+		return &spirit();
+	}
+	const auto found = data().spirits.find(fuel);
+	return found != data().spirits.end() ? &found->second : nullptr;
+}
+
+double wick_share(const Spirit &s, double mm) {
+	if (mm == s.wick_mm) {
+		return 1.0; // (as it is made: to its bit)
+	}
+	const double r = s.wick_radius * 1e3, h = std::clamp(mm, 0.0, s.wick_most_mm), made = std::sqrt((r * s.wick_mm / 2.0 + r * r / 4.0) / (r * r));
+	return std::sqrt((r * h / 2.0 + r * r / 4.0) / (r * r)) / made;
 }
 
 double wick_kg_s(const Spirit &s) {

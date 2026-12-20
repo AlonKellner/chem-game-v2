@@ -2718,6 +2718,60 @@ about a 7.5 by 10 cm cylinder and its radiation, a factor of two). At 60 g/h the
 toward some 0 C, where butane's vapour stands at one atmosphere and the flame dies down: a butane cartridge burner fades
 in a cold room, as a person who has used one knows.
 
+## The spirit burner's wick (Stage 587)
+
+`data/flame.json`'s `spirit` `wick_mm`, `wick_least_mm`, `wick_most_mm`; `flame::wick_share` in
+`native/game/src/flame.cpp`; gates in `native/tests/game/test_spirit_wick.cpp`. No measured burning rate of a lamp's
+wick by its height was found.
+
+**Its heights (design).** As it is made, 4.5 mm out of its collar: there its burning surface, the wick's top and its
+sides, pi r^2 + 2 pi r h, is a sphere's of the wick's radius (4 pi r^2, r 3 mm), so Spalding's rate over the wick's
+radius (Stage 124) is the rate of a wick at that height, to the bit. Turned from 1 to 9 mm; at 9 mm it burns 1.32 times
+as fast, within the flame's ladder (its last rung 1.35). Its rate at a height h goes as the radius of the sphere of the
+same surface, sqrt(r^2 / 4 + r h / 2): Spalding's law is a sphere's, and the wick's top and sides burn as one surface
+(the flame's own shape over a cylinder left out). Held by `spirit burner: its wick as it is made burns at Spalding's
+rate to the bit; turned up it burns faster, down slower, as its surface's sphere`.
+
+## The spirit burner's fuels (Stage 587)
+
+`data/flame.json`'s `spirit` `fuels` (each fuel's burning) and `field` `fuels` `methanol`, `isopropanol` (their flames,
+solved as `field` `spirit_methanol`, `spirit_isopropanol`); `flame::spirit_of` in `native/game/src/flame.cpp`; gates in
+`native/tests/game/test_spirit_wick.cpp`. Their liquids and vapours are Stage 565's (Fuels, above). Read 2026-12-19.
+
+**Their transfer numbers (estimated, scaled).** No transfer number or burning constant was found for methanol or
+propan-2-ol in a source that could be read (Kanury's book is not open; NPTEL's table of burning constants has ethanol
+alone). Each is Spalding's, B = (Y_O2 Q / nu - c_p (T_b - T_room)) / (L + c_p,l (T_b - T_room)), by the game's own
+table at Kanury's conditions (20 C, Y_O2 0.232, the film's c_p 0.31 cal/g C): Q the vapour's lower heat of burning,
+nu the oxygen a kilogram takes, L the heat to boil it at its boiling point (the vapour's and the liquid's enthalpies
+carried there by their c_p), the liquid warmed from the room. For ethanol it gives 2.95, Kanury's 3.25 some tenth more;
+each is scaled by that ratio, 1.10: methanol 2.775, propan-2-ol 3.782. Their boiling points are the NIST WebBook's
+averages, 337.8 +- 0.3 and 355.5 +- 0.4 K. A wick of methanol burns 0.92 of ethanol's mass, of propan-2-ol 1.08.
+Error: some 10 %, the method's own for ethanol.
+
+**Their film (stand-in).** Ethanol's k/c_p (calibrated to its burning constant, Stage 124): the film round a burning
+alcohol is mostly the air's and the burnt gas's. Not scored.
+
+**Their autoignition (measured).** NOAA's CAMEO Chemicals (the US Coast Guard's CHRIS data, 1999): methanol 867 F (464
+C), propan-2-ol 750 F (399 C); its ethanol, 689 F (365 C), within 2 C of the game's 363. NACA Report 1300's Table XXXII
+gives 7 to 57 C more (470, 456, 392 C), older. CAMEO's are taken, one set for the three.
+
+**Their radiant share.** Methanol's measured: 0.22 +- 0.02, the literature's mean for its pool flame (NIST TN 2162,
+Sung, Falkenstein-Smith and Hamins 2021); 0.22 +- 16 % in TN 2083r1's 1 m pool. Propan-2-ol's stands in as ethanol's
+(0.22): none read; Kim, Lee and Hamins 2019 (Fire Safety J. 107) measured 30 cm pools of ethanol at 0.21 and methanol
+at 0.18.
+
+**Their plume (calibrated).** As ethanol's: the air its plume takes, what holds its flame alone, radiating nothing, at
+its fuel's adiabatic flame temperature.
+
+**Their flames.** Each solved as the spirit burner's is (its stream its wick's vapour at its boiling point): molar
+masses and stoichiometry, CH3OH + 1.5 O2 and C3H7OH + 4.5 O2; diffusivities in air species.json's (Tang et al. 2015,
+Stage 565); adiabatic flame temperatures of the liquid, stoichiometric in air at 298 K, at equilibrium (Cantera with
+NASA Glenn's data, as ethanol's 2196 K): methanol 2151 K (its vapour 2222, as the Engineering ToolBox's), propan-2-ol
+2210 K (its vapour 2240). Error some 5 K, the liquid's heat of vaporisation.
+
+**Their soot.** Methanol's none: one carbon, no carbon-carbon bond, a flame that is not luminous. Propan-2-ol's stands in
+as ethanol's (methane's, Stage 535). Not scored.
+
 ## A flame's light (Stage 498)
 
 Read 2026-12-15 (`docs/TDD_498_FLAME_LIGHT.md`). `tools/flame_light.py` makes the three tables from the constants

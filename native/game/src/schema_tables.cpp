@@ -192,7 +192,9 @@ const Object &item() {
 		} };
 	static const Object spirit{ .name = "a spirit burner",
 		.keys = {
-			K("fuel_g", NUMBER).u("g").d("(Stage 124) its bottle's ethanol"),
+			K("fuel_g", NUMBER).u("g").d("(Stage 124) its bottle's fuel"),
+			K("fuel", STRING).d("(Stage 587) its fuel: ethanol, methanol or isopropanol; none: ethanol"),
+			K("wick_mm", NUMBER).u("mm").d("(Stage 587) its wick out of its collar, 1 to 9; none: as it is made (data/flame.json)"),
 			K("glass_g", NUMBER).u("g").d("its glass's mass (data/flame.json's, unless given)"),
 			K("radiant_fraction", NUMBER).d("the share of its heat radiated away (data/flame.json's, unless given)"),
 		} };

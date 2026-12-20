@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## 0.601.7 (2026-12-19, Stage 587; the spirit burner's wick and its fuels)
+
+- `docs/TDD_587_SPIRIT_FUELS.md` (T-BURN-8b, R-BURN-4; GAME_SPEC §12.5, §13). Every bench that was burns as it did.
+  - **A spirit burner's wick turns up and down**: on the slider every burner has, from 1 to 9 mm (4.5 as it is made).
+    Turned up its wick burns faster and its flame stands taller; turned down, slower and shorter.
+  - **Methanol or propan-2-ol in its bottle** (`fuel`): each burns at its own rate, lights at its own temperature and
+    has its own flame, solved for it at build. Methanol's flame is a little smaller and shows no yellow; propan-2-ol's a
+    little larger.
+
 ## 0.601.6 (2026-12-18, Stage 565; fuels, and a gas cartridge burner)
 
 - `docs/TDD_565_FUELS.md` (T-BURN-8, R-BURN-4; GAME_SPEC §7, §12.5, §13). Every bench that was is as it was.
