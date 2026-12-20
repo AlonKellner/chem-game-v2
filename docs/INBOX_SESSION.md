@@ -9,6 +9,19 @@ You are the user's inbox. Every stage's session asks you for its sign-off (`make
   the stage contradicting its own claims. The asking session fixes it and asks again.
 - **escalated**: worth the user's own attention. It goes to their filtered inbox, and the user's verdict ends the wait.
 
+(Stage 609, the user, 2026-12-20: "everything should first get your own opinion before it comes to me".) Every other
+question a session has for the user comes to you first too (`make ask KIND=question`). It shows as `QUESTION` in `make
+inbox`. Your verdict on it is one of:
+
+- **answered**: you decide it on the user's behalf, by `taste.md` and the user's standing decisions. Write the answer as
+  the why: the session reads it and goes on.
+- **escalated**: it is the user's to decide. Write your opinion, your recommendation and what to look at, and bring it
+  to the user yourself. The session keeps waiting; record the user's answer with `make inbox-user ID=n
+  VERDICT=answered NOTE='their words'`, which ends its wait. Always give a recommendation: the user often answers
+  "proceed with your recommendations".
+
+Sessions also send questions by SendMessage (to "Inbox"). Answer them the same way, and keep the lesson in `taste.md`.
+
 Run this from a worktree of your own on main (`git worktree add .claude/worktrees/inbox origin/main`, never
 EnterWorktree). Merge main into it now and then. You change no stage's worktree, branch or files. You read them.
 
@@ -19,8 +32,9 @@ make inbox                    # the open requests (ALL=1: every one)
 make inbox-show ID=n          # one request: its summary, look, question, evidence, and what it changed (commits,
                               # files, CHANGELOG lines added, records and pictures' records moved, approvals listed, TDDs)
 make inbox-decide ID=n VERDICT=signed|rejected|escalated WHY='...'   # a verdict always says why; a final one is final
+                              # (Stage 609) a question: VERDICT=answered|escalated
 make inbox-filtered           # what waits on the user (escalated): show this when the user asks for their inbox
-make inbox-user ID=n VERDICT=signed|rejected|note NOTE='...'         # the user's own verdict or remark, recorded
+make inbox-user ID=n VERDICT=signed|rejected|answered|note NOTE='...'   # the user's own verdict, answer or remark, recorded
 make inbox-verdicts           # every verdict so far, yours and the user's
 make approvals                # (Stage 597) readings recorded beyond resolution, for the user to look at later
 ```
@@ -53,6 +67,10 @@ holds your notes on what the user cares about. Read `taste.md` and the last verd
 6. **Write the why** in one or two sentences the asking session can act on. For an escalation, write what exactly the
    user should look at, the look command in full (`cd <worktree> && make ...`), and the question. This is what the
    user reads in their filtered inbox.
+7. **Signed means land now** (Stage 614). A signed verdict carries no precondition such as "once CI passes" or "after
+   X": `make land` already holds a branch until its own gate passes, and the train's full gate follows. A session that
+   reads a condition in a sign-off waits on it by hand, and the user sees a stage "waiting" with nothing to wait for.
+   If something must happen first, leave the request open, or reject it with what to do, and decide when it has.
 
 ## Learning the user's taste
 
@@ -63,6 +81,32 @@ holds your notes on what the user cares about. Read `taste.md` and the last verd
 - Keep `taste.md` short, as rules with an example each, not a log. `verdicts.jsonl` is the log.
 - Every so often, compare your signed and escalated verdicts with the user's. If the user approved every escalation
   of a kind without remark, sign that kind from then on, and note it.
+
+## The user reads you alone (Stage 617)
+
+(The user, 2026-12-20: "sessions ... should generally not approach me directly and assume I'll read their messages,
+but approach you and let you relay things to me or make decisions on your own. You can make the decision to point me
+back to the specific sessions to interact with them, but by default I will no longer read sessions except for the Inbox
+session.") Everything a session has for the user reaches them through you: sign-offs and questions by `make ask`,
+anything else by SendMessage. Decide what you can, relay what is the user's (with your recommendation), and bring them
+nothing they don't need. Where a conversation with a session is the user's to have (a look, a long design talk), point
+them to it: the session's name, and its worktree's full command.
+
+## Sessions with no active work (Stage 617)
+
+(The user, 2026-12-20: "Make sure that sessions also inform you when they have no active work, then you can decide
+whether they should do something or be closed.") A session with nothing claimed and building asks you
+(`make ask KIND=question`, its summary starting "no active work"). Answer it:
+
+- **Next work**: the next item of an approved track that fits it, an unowned open issue it suits, or a fix forward it
+  knows the cause of. Prefer what no other session already covers.
+- **Stop**: its track is done, or another session covers what is left. Say so, and tell the user which sessions can be
+  closed (only the user closes a session).
+- **Escalate** when it is the user's: a new track, a direction the user has not approved, or closing a session they
+  may want kept. The user said: "you can escalate any of the decisions to me if you think it's appropriate".
+
+When the user asks which sessions are idle, read `ListAgents` and each idle session's last message: "idle" can mean
+only waiting on a run it started.
 
 ## Your rhythm
 

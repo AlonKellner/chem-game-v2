@@ -40,6 +40,7 @@ make records                    # a behaviour stage's records: verify-record, pa
 make sessions                   # the sessions' records made again (sessions-check: held to them)
 make approvals                  # readings recorded beyond their resolution, for the user (Stage 597)
 make ask SUMMARY='...'          # the stage's sign-off asked of the inbox; make ask-wait in the background (Stage 599)
+make ask KIND=question SUMMARY='...' QUESTION='...'  # any other question for the user, asked of the inbox first (Stage 609)
 make land                       # at the sign-off: queued on the train (land-status, news); PRIORITY=1 a tooling stage
 make claim TOPIC='...'          # the next free stage number
 make play-ready                 # before a look: the game built and warmed; make run opens it
@@ -77,11 +78,31 @@ make play-ready                 # before a look: the game built and warmed; make
    `EVIDENCE=` pictures), then `make ask-wait` in the background. The inbox session signs it off on the user's behalf,
    rejects it (its why: fix and ask again), or brings it to the user, who tests interactively (or reviews the headless
    report). Where a look is asked, start `make play-ready` in the background first: the user never waits on a build.
-   A question that is not a sign-off is still asked of the user in the session. At the sign-off,
+   Every other question for the user goes to the inbox first too (Stage 609, below). At the sign-off,
    `make land` (in the background) queues the stage: the train's CI full gate is its one full gate (Stage 306; `make
    pre-land` is optional). Trust it and go on: a train's failure is fixed on the branch and queued again, no new
    sign-off; a failure found on main after a land is fixed forward by a new stage, never by a revert
 7. Failing interactive tests become automated tests; fix and re-run until all pass
+
+**The user reads the inbox session alone** (Stage 617, the user, 2026-12-20: "by default I will no longer read sessions
+except for the Inbox session"). Never assume the user reads your session: write nothing there for them to act on.
+Everything for the user goes to the inbox, which decides on their behalf or relays it: sign-offs and questions by `make
+ask`, anything else (a finding, a status, a warning, a problem) by SendMessage to "Inbox". Only when the inbox points
+the user to your session do they talk to you there.
+
+**Every question for the user is asked of the inbox first, and waited for** (Stage 609, the user, 2026-12-20: "everything
+should first get your own opinion before it comes to me"). Not only sign-offs: a design choice, an option, a look, a
+"proceed?", anything AskUserQuestion would ask. `make ask KIND=question SUMMARY='...' QUESTION='the options, your
+recommendation' [LOOK='cd <worktree> && make ...']`, then `make ask-wait ID=n` in the background. Exit 0: answered (by
+the inbox on the user's behalf, or by the user through it); go on. One the inbox brings to the user is still waited for:
+the user answers through the inbox. (Stage 614) Once `make ask-wait` says signed, commit
+the sign-off and `make land` at once: the land waits for the branch's gate itself. **Whenever you say you are
+waiting, name on what**: the inbox's request N (open or brought to the user), a run's URL, or the user's answer to a
+question the inbox gave them. Never "waiting" alone. (Stage 617, the user, 2026-12-20) **When you have no active work**
+(nothing claimed and building: only waiting on the train, or a track ended), tell the inbox: `make ask KIND=question
+SUMMARY='no active work: <what is queued or landed>' QUESTION='next? <your proposal, or that your track is done>'`, and
+wait. The inbox gives you the next work or tells you to stop (the user then closes the session), or brings it to the
+user. Start no new work of your own after a track ends.
 
 **No stage is complete without its sign-off: the user's, or the inbox's on the user's behalf (`make ask-wait` says
 which).**

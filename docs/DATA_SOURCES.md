@@ -5095,6 +5095,18 @@ is in `data/`, and neither model is shipped (a measure and, later, a training si
 | A second encoder | laion/CLIP-ViT-B-32-laion2B-s34B-b79K at revision 1a25a446 (Radford et al. 2021; Schuhmann et al. 2022), MIT | 8 files; the weights as safetensors, never the pickle | their hashes | — |
 | What people match to a smell's words | `tools/smell/known_answers.json`: eight colour pairs (Gilbert, Martin and Kemp 1996; Demattè, Sanabria and Spence 2006; Spence 2020's review; Yu et al. 2026, arXiv 2602.04159) and five shape pairs (Hanson-Vaux, Crisinel and Spence 2013; Ward, Wuerger and Marshall 2022; Yu et al. 2026) | Each pair's words and the region expected (a part of OKLab, or a harshness) | `tests/test_e0.py`; `bench/smell/e0.json` | Medium: the colour pairs are replicated across studies; the regions' bounds are this stage's reading of a colour's name. "Sweet, creamy: round" is to confirm at Hanson-Vaux's page |
 
+**The literature's table (Stage 602,** `docs/TDD_602_SMELL_MAPPINGS.md`**).** `tools/smell/priors.json`: for each of
+the 211 words of the smell vocabulary, the colour of what the word names, how harsh and how fine. **A design table,
+written for the stage** from three published rules, not read from a file: a smell is matched to its source's colour
+(Gilbert, Martin and Kemp 1996; Demattè, Sanabria and Spence 2006; Spence 2020's review); pungent, sour and sharp are
+angular and rough, sweet and creamy round (Hanson-Vaux, Crisinel and Spence 2013); fruits, citrus and flowers are
+matched to high pitch and musk, wood, roast and smoke to low (Belkin et al. 1997; Crisinel and Spence 2012), taken
+here as fine against coarse, which no study has tested in pictures. Held to the published pairs of
+`known_answers.json` by `tests/test_mappings.py` (each named word's colour inside the pair's region, its harshness on
+the pair's side). Confidence: medium for the colours of words that name a thing, low for words that name none
+("chemical", "sharp") and for fineness. Not in `data/`; if the game takes a mapping that reads it, it enters
+`data/` then with its entry in `data/sources.json` as a design.
+
 **Fitted here:** intensity's growth with concentration. Keller's two dilutions are a hundredfold apart and a dilute
 solution's vapour follows its liquid, so a Hill exponent needs no threshold: `(logit I_high − logit I_low) / (2 ln 10)`,
 its median over the 253 molecules rated between 15 and 85 at both: **0.30** (quartiles 0.19 to 0.40;

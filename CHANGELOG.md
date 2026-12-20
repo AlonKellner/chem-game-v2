@@ -16,6 +16,113 @@
   - Each species is a metal or not as its optics say (a reflector by n + ik, a liquid with an extinction index, a
     molten metal and its solid).
 
+## 0.617.0 (2026-12-20, Stage 617; the user reads the inbox alone, and a session with no work tells it)
+
+- `docs/TDD_617_NO_WORK_TOLD.md` (T-DEV; the user's request, 2026-12-20). No behaviour of the lab changes, and no record
+  does.
+  - **A session with no active work tells the inbox** (`make ask KIND=question`, "no active work") and waits. The inbox
+    gives it the next work, tells it to stop so the user can close it, or brings the choice to the user. No session
+    starts new work of its own after its track ends.
+  - **The user reads the inbox session alone.** Everything a session has for the user goes to the inbox: sign-offs and
+    questions by `make ask`, anything else by message. The inbox decides, or relays it to the user and records their
+    answer. A question it brings to the user is still waited for (`make ask-wait`), no longer handed back for the
+    session to ask the user itself.
+
+## 0.614.1 (2026-12-19, Stage 586; a frame that finds the lab's steps still running waits for none of them)
+
+- `docs/TDD_586_FRAME_NOT_WAITED.md` (GAME_SPEC §13.1; R-GPU-5, T-GPU-5). The lab and the picture are as before: the same
+  steps, drawn when they end.
+  - **Waiting on the lab misses a third of the refreshes it did.** A frame that finds the last frame's steps still running,
+    nothing on the screen moving by itself, gives them its time and waits for none; the game keeps its files (progress,
+    pictures, exports) once the steps have ended, where the first of them waited for the steps before every frame. Over
+    eleven experiments at a person's pace: 1.12 % of a 120 Hz display's refreshes missed while waiting, down to 0.33 %;
+    half seconds that stutter, 73 down to 4. The density bottle (isopycnic), 10.2 % down to 0.2.
+  - **The density bottle's lab is a little behind while it runs fast through a wait**: 10 to 19 % (some 2.5 to 5 s of a
+    person's 88), its step longer than a frame. Every other experiment keeps its pace to the frame.
+
+## 0.614.0 (2026-12-20, Stage 614; no missed hand-offs with the inbox)
+
+- `docs/TDD_614_NO_MISSED_HANDOFFS.md` (T-DEV; the user's request, 2026-12-20). No behaviour of the lab changes, and no
+  record does.
+  - **A sign-off from the inbox means land now.** It carries no precondition: `make land` already waits for the
+    branch's own gate. `make ask-wait` says so.
+  - **A session that tells the user it is waiting names what it waits on**: the inbox's request, a run's URL, or the
+    user's answer. Never "waiting" alone.
+
+## 0.609.0 (2026-12-20, Stage 609; every question for the user asked of the inbox first)
+
+- `docs/TDD_609_QUESTIONS_TO_THE_INBOX.md` (T-DEV; the user's request, 2026-12-20). No behaviour of the lab changes, and
+  no record does.
+  - **Every question for the user goes to the inbox first, not only sign-offs.** A session asks `make ask KIND=question`
+    and waits (`make ask-wait ID=n`). The inbox answers it on the user's behalf (exit 0), or says it is the user's
+    (exit 4). Only then does the session ask the user, with the inbox's opinion in its question. CLAUDE.md says it as a
+    standing rule.
+  - A question is a request of its own: it neither replaces the branch's sign-off request nor is replaced by it.
+
+## 0.604.6 (2026-12-20, Stage 590; fizz seen close, findings)
+
+- `docs/TDD_590_FIZZ_CLOSE.md` (T-REN-ZOOM-17; R-GPU-5). Findings only: nothing in the game changes, to the bit.
+  - **Where fizz's frame goes at 6x**: every sixteenth frame the flask's 400,000 pixels are coloured again from their
+    kept beams (its copper's blue deepening past what a colour is held to). Its bubbles are a seventh of a frame; a cache
+    of them by place alone, and a colour held to a looser step, were tried and dropped.
+  - **A colour's change by a lattice of ratios**, built and dropped: strips of whole tiles coloured from their beams keep
+    their change, new over old in each colour, and a pixel between takes its strips' change. On the CPU's frames a
+    beaker at 2.4x took 70 % of its changes by ratios, within 0.17 on the eye metric of its beams'; with each pass waited
+    for, the lean pass's work for a step at 6x 67 ms to 27. Governed (a player's frames), no mark gained beyond the turns'
+    spread (held 6x 8.92 ms against 8.75): the governor already spreads the colouring, and the lean pass's 7 to 10 ms a
+    frame after a step goes on with fewer pixels coloured. Open: those frames' lean pass.
+
+## 0.604.5 (2026-12-19, Stage 603; the blind gallery, the verdict's ranking and the judge)
+
+- `docs/TDD_603_SMELL_VERDICT.md` (T-SMELL-4; R-SMELL-3 and R-SMELL-4 partly). Research tools only (`tools/smell/`,
+  outside every gate): the game is as it was.
+  - **A blind gallery to choose from** (`make smell-gallery`: `build/smell/gallery.html`, one file): nine
+    candidates, the leaderboard's best and its floors, each mapping fitted on every smell and shown on the lab
+    panel's 41 smells by their own GLSL, their names behind letters. Five parts: which of two pictures is this
+    smell's; which candidate shows a smell better; which of two is stronger or more pleasant at a glance, by each
+    mark and by the gauge; the panel side by side (from the measured description, or from the structure alone);
+    strips of a smell growing stronger and mixing into another. `CHECK=1`: a headless browser walks the page.
+  - **The choices are ranked** (`make smell-verdict FILE=`): shares told with intervals, the candidates' strengths
+    by Bradley and Terry's model, and the rank correlation of the eye's order with the leaderboard's.
+  - **An independent judge is ready and not sent** (`make smell-judge`): Claude asked the gallery's questions of
+    seven candidates, every question twice with its pictures swapped, as one batch. Its cost is said without a
+    network: 1,724 requests, 5 to 23 dollars (11 likely). It runs on the user's go and their key, for evaluation
+    only.
+  - **Found on the panel:** methane is shown with a smell (no row says it has none; the student reads one); a
+    smell read from its structure lands two thirds of the panel's spread from its measured description's picture;
+    the literature's table uses a third of a look's range and the trained mapping most of it.
+  - **Not in this stage:** the user's verdict and the judge's answers, which are the user's to give.
+
+## 0.604.4 (2026-12-19, Stage 602; a smell mapped to a look, the mappings ranked)
+
+- `docs/TDD_602_SMELL_MAPPINGS.md` (T-SMELL-3; R-SMELL-3 partly). Research tools only (`tools/smell/`, outside every
+  gate): the game is as it was.
+  - **A smell is mapped to a look's parameters seven ways, and the ways are ranked by cross-validation.** Two nulls,
+    the smell space's own components, a table from the literature (each smell word's source colour, harshness and
+    fineness), the two steps through a picture's encoder, the same end to end, and both together; each on all eight
+    looks, fitted on four fifths of the molecules and asked of the rest, trained against one encoder and scored by
+    another (`bench/smell/leaderboard.json`; `make smell-report` shows the table).
+  - **It works, and two mappings lead for opposite reasons.** A held-out smell's picture beats 82 % of the other
+    smells' descriptions with the end-to-end mapping (a null: 50 %), 64 % when the smell is read from the molecule's
+    structure alone. The literature's table is weaker at the words (54 %) and the best at what people are published
+    to match: colour 0.64, round against spiky 0.76 (the end-to-end: 0.57 and 0.56). The measures do not choose
+    between the two; the user's eye will. The two together, expected to win, land between them.
+  - **A look with a shape beats a flat colour** on every mapping that means something; the blob leads, by less than
+    the mappings differ.
+  - **Reading the smell from the structure is the weak link:** the picture of a compound never seen lies about two
+    thirds of the way to another smell's. With OpenPOM's embedding as the smell space that falls to 0.38 and the
+    words rise to 67 %; its labels' licence is the open question it has been since Stage 592.
+
+## 0.604.3 (2026-12-18, Stage 581; an emulsion spun)
+
+- `docs/TDD_581_EMULSION_SPUN.md` (GAME_SPEC §6 Drops, §13 the centrifuge; T-SEP-13 part 4, R-SEP-3, R-SEP-6).
+  - **The emulsion experiment gains a second part, spun:** two capped centrifuge tubes of the blue solution and oil, shaken
+    alike; one spun at 3000 rpm against a tube of water, the other left standing. The spun one is clear before its rotor is at
+    full speed; the standing one takes the better part of a minute. The report reads both boundaries at one moment and asks
+    which cleared first.
+  - **Fixed: the S key on a second vessel** while the first was still being shaken now shakes it at once. In a tutorial that
+    asked for both in turn, the second never began and the step never went on.
+
 ## 0.604.2 (2026-12-19, Stage 582; molten lead, zinc and aluminium)
 
 - `docs/TDD_582_MOLTEN.md` (T-GEN-2 part 2, R-GEN-1; GAME_SPEC §8 "A substance's phases"). Every reading within its
