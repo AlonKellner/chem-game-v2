@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "partial_molar_volume",
 	"unresolved": 0,
-	"million_samples": 10,
+	"million_samples": 11,
 	"rows": [
 		{
 			"step": 1,
@@ -23,10 +23,18 @@
 		{
 			"step": 6,
 			"title": "Water to the mark",
-			"thing": "the screen's own",
+			"thing": "water",
 			"frames": 2,
 			"eye": 132.8,
 			"tiles": 46
+		},
+		{
+			"step": 7,
+			"title": "The goal",
+			"thing": "flask",
+			"frames": 1,
+			"eye": 9.3,
+			"tiles": 5
 		}
 	]
 }

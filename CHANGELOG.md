@@ -21,7 +21,7 @@
   - **Each look's parameters are measured** as an encoder and a stand-in for the eye see them, and each look's cost:
     0.7 to 2.3 ms a frame at 1920x1080, the strokes and the ripples over 7 (`bench/smell/axes.json`, `cost.json`).
 
-## Unreleased (2026-12-19, Stage 593; a smell from a structure, measured)
+## 0.601.5 (2026-12-19, Stage 593; a smell from a structure, measured)
 
 - `docs/TDD_593_SMELL_FROM_STRUCTURE.md` (T-SMELL-1; R-SMELL-1 and R-SMELL-2 partly). Research tools only
   (`tools/smell/`, outside every gate): the game is as it was.
@@ -40,6 +40,56 @@
     values, said as such.
   - Long runs go to GitHub's runners (`make smell-remote`), which make the same rows and folds as this machine, bit
     for bit.
+
+## 0.601.4 (2026-12-19, Stage 584; a crystal's sheen)
+
+- `docs/TDD_584_SHEEN.md` (T-LIQ-18, R-LIQ-13; GAME_SPEC §12.3 "A crystal's face is a mirror").
+  - **Iodine's crystals glint.** Each needle of a deposit has a face, turned from the glass it grew on by a tilt of its
+    own, that turns away Fresnel's share of iodine's index (n 2, k 1 to begin: 0.2 met straight on, the user's eye to
+    judge). What it turns away is a ray of its own, walked into the room as the glass's front reflection is: a coat
+    of crystals shows a violet-grey sheen over its near-black, each face by its angle. It turns with its vessel and
+    grows from nothing with its crystal: nothing pops. Lamps and flames light nothing yet, so there are no sparks.
+  - `data/optics/media.json`: a surface may name its faces' index (`faces`, an `nk_table`); iodine's deposit does.
+  - **Fixed: a wall's dew dried up whole left what was dissolved in it dry** (invariant X2, the user's cold finger): the
+    last quantum of its water now stays while something is dissolved in it, as everywhere else in the kernel. Invariant WD1 reads what a wall held of its solid as it gave it back, not as the step began, and a face's rows of one gas summed against its ledger (a gas given back from two of its phases in one step).
+
+## 0.601.3 (2026-12-19, Stage 585; a nucleation rate's nuclei borne by the trapezoid)
+
+- `docs/TDD_585_NUCLEI_BY_THE_TRAPEZOID.md` (GAME_SPEC §3; R-CORE-1). A step bore its nuclei at its nucleation rate
+  as the step began, and the guide held that rate to 2 % of itself a step. The nuclei now have the trapezoid an
+  extent has had since Stage 175: half the rate's change over the step is borne with the next. Their rate's change is
+  held to what the trapezoid misjudges instead, a third of itself a step. Ammine's step 5 at 100x takes 177 steps of
+  its ten seconds where it took 332, no farther from short steps (its worst sample, step 22's drying, is as it was).
+  Every experiment against short steps: 80 of 90 alike, all steps 2.1 % fewer (alum 12 %, ammine 12 %, solubility
+  18 %, yield 24 %), the same 34 over a resolution.
+  A reaction still paying back what a long step took too much is no longer said to stop (the demo's crystals were
+  said to grow twice).
+
+## 0.601.2 (2026-12-18, Stage 572; iodine taken out of water by an oil)
+
+- `docs/TDD_572_EXTRACTION.md` (GAME_SPEC §6 Across a boundary, §10; T-SEP-13 part 3, T10, R-SEP-3, R-SEP-6).
+  - **Iodine dissolves in an oil.** Crystals of iodine dissolve in cyclohexane to its measured solubility (2.7 g in 100 g at
+    25 C), as they would melt into a liquid of their own, and turn it violet.
+  - **Iodine shares itself between water and an oil**, about sixty to one toward cyclohexane. Shaken, the two share it at
+    once; left standing, it crosses the line between them slowly, a few percent an hour.
+  - **A new experiment, year 1,** `extraction`: iodine water shaken with cyclohexane once with 10 mL and twice with 5 mL; what
+    each left titrated with thiosulfate, starch showing the end point. Two small portions take more than one large.
+  - **Starch**, the indicator of iodine's titrations: dissolved, it takes iodine into its helix, deep blue (fifty times iodine's
+    own colour), so firmly that the last trace shows; its blue fades as it warms. Measured: how firmly at 1 to 20 C, its heat,
+    its colour.
+  - **Fixed: "all of it" on the pour slider,** clicked at its very end, poured a pixel's share short of all; a recorded play's
+    click there missed the slider, and poured 50 mL by hand from a vessel holding more. The arrow keys now reach all of it too.
+  - **Changed: iodine's vapour with no crystals to grow on** no longer stays at any strength. Over its liquid's vapour pressure it
+    condenses, as every vapour does, to a mist of liquid iodine that freezes in time.
+  - **Fixed: water condensing into a dry vessel** (dew into an oil) could hold nothing dissolved until the next step: its balance
+    is now found in the same step.
+
+## 0.601.1 (2026-12-19, Stage 579; main's verification mended: the smoothness walk's names, the sanitizers' keys)
+
+- `docs/TDD_579_SMOOTH_NAMES.md` (GAME_SPEC §12.8, §18 SM1; R-SMOOTH-1). The lab is as it was: every digest, record and session.
+  - **The smoothness walk names a change by the thing it lies on.** A stirring rod or a tripod's leg lying across a vessel had taken the vessel's changes, and they were told as the screen's own: 76 rows of main's walk on 2026-12-18. A bar now counts only where it lies.
+  - **The record of what changes at once made again on all 90 experiments** (`bench/smooth/`): 105 rows renamed, and 45 rows new or worse since 2026-12-17, recorded with the user's approval and listed as Open in the TDD. Main's daily walk is green again and catches the next one.
+  - **A keys run under the sanitizers has an hour, not 900 s.** `hydrogen_volume` does the same work as before, and took 705 s alone on a runner.
 
 ## 0.601.0 (2026-12-19, Stage 601; a slimmer context)
 

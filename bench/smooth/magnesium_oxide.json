@@ -2,29 +2,21 @@
 	"format": "chem-smooth-record/1",
 	"id": "magnesium_oxide",
 	"unresolved": 0,
-	"million_samples": 23,
+	"million_samples": 25,
 	"rows": [
 		{
 			"step": 2,
 			"title": "Weighed empty",
 			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 29.4,
-			"tiles": 9
+			"frames": 1,
+			"eye": 68.7,
+			"tiles": 4
 		},
 		{
 			"step": 4,
 			"title": "The ribbon in",
 			"thing": "ribbon",
-			"frames": 1,
-			"eye": 6.8,
-			"tiles": 8
-		},
-		{
-			"step": 4,
-			"title": "The ribbon in",
-			"thing": "the screen's own",
-			"frames": 1,
+			"frames": 2,
 			"eye": 7.4,
 			"tiles": 10
 		},
@@ -32,9 +24,9 @@
 			"step": 6,
 			"title": "Over the burner",
 			"thing": "the screen's own",
-			"frames": 2,
+			"frames": 1,
 			"eye": 89.2,
-			"tiles": 13
+			"tiles": 8
 		},
 		{
 			"step": 11,
@@ -47,26 +39,18 @@
 		{
 			"step": 15,
 			"title": "A few drops of water",
-			"thing": "the screen's own",
-			"frames": 1,
+			"thing": "water",
+			"frames": 2,
 			"eye": 7.9,
 			"tiles": 12
-		},
-		{
-			"step": 15,
-			"title": "A few drops of water",
-			"thing": "water",
-			"frames": 1,
-			"eye": 7.9,
-			"tiles": 9
 		},
 		{
 			"step": 20,
 			"title": "Weighed with the oxide",
 			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 25.7,
-			"tiles": 8
+			"frames": 1,
+			"eye": 68.7,
+			"tiles": 4
 		}
 	]
 }

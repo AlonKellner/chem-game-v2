@@ -2,12 +2,12 @@
 	"format": "chem-smooth-record/1",
 	"id": "mountain",
 	"unresolved": 0,
-	"million_samples": 3,
+	"million_samples": 4,
 	"rows": [
 		{
 			"step": 3,
 			"title": "It boils",
-			"thing": "the screen's own",
+			"thing": "beaker",
 			"frames": 2,
 			"eye": 13.0,
 			"tiles": 28

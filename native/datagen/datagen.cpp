@@ -527,6 +527,8 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 	named("materials", media.materials);
 	named("surfaces", media.surfaces);
 	named("emitters", media.emitters);
+	named("faces_n", media.faces_n);
+	named("faces_k", media.faces_k);
 	for (const chem::optics::MediaDef::NamedScatterer &s : media.scatterers) {
 		optics << "\tdef.scatterers.push_back(MediaDef::NamedScatterer{ " << quoted(s.name) << ", " << s.albedo << ", " << number(s.efficiency) << ", " << number(s.asymmetry) << " });\n";
 	}
@@ -557,6 +559,7 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 		   << "const Spectrum *surface(std::string_view name) {\n\treturn builtin_media().surface(name);\n}\n"
 		   << "const Spectrum *emitter(std::string_view name) {\n\treturn builtin_media().emitter(name);\n}\n"
 		   << "const Scatterer *scatterer(std::string_view name) {\n\treturn builtin_media().scatterer(name);\n}\n"
+		   << "std::pair<const Spectrum *, const Spectrum *> faces(std::string_view name) {\n\treturn builtin_media().faces(name);\n}\n"
 		   << "std::optional<double> lwir_emissivity(std::string_view name) {\n\treturn builtin_media().lwir_emissivity(name);\n}\n"
 		   << "std::optional<double> lwir_transmittance(std::string_view name) {\n\treturn builtin_media().lwir_transmittance(name);\n}\n"
 		   << "const LwirFlame *lwir_flame(std::string_view name) {\n\treturn builtin_media().lwir_flame(name);\n}\n\n"
