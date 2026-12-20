@@ -73,4 +73,4 @@ standing.
 | A | The cause: the fill, the warning a drop at a time | done |
 | B | One spill told once (a lab test), dumas's bath 750 mL | done |
 | C | Row 12 (standing: the carry family's); records (verify, pace, times, shares, smooth) | done |
-| D | The inbox's sign-off | |
+| D | The inbox's sign-off | done (request 69) |
