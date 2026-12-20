@@ -213,9 +213,10 @@ and the foot-up pass; a piece with no exchange (a bare stretch with nothing on e
 parabola. The conductances between the cells (§3, "heat crosses between the cells' means") read the steady part, so
 they do not depend on where the cells' means are.
 
-Against Stage 53's rings (test "two cells against the rings' nodes": a beaker of hot water 2 min in, the old
-twenty-node wall run beside): the wet wall's mean within 0.15 K of the nodes', the dry wall's 43.75 °C against 44.14,
-the profile off any node by at most 1.84 K.
+Against the glass's own transient (test "two cells and their profile through two minutes of a wall cooling, against
+the glass in half-millimetre nodes": the fin equation in time, explicit over 0.5 mm nodes, run beside the two cells):
+the wet wall's mean within 0.15 K of the nodes', the dry wall's 43.75 °C against 44.14, the profile off any node by at
+most 1.84 K (its limit 2 K).
 
 ### 10.2 The cells, and the glass moving between them
 
@@ -260,3 +261,26 @@ on its cold knots and give back on its warm ones in a step.
 - Rewritten from ring indices to the profile and the knots, no limit changed: test_walls (the flame's top, the poured
   flask's wall over its level), test_bath (the tube's top), test_condensation_lab (the hold, by the split),
   test_cold_deposits_lab ("only on rings below the brim": the highest iodine knot under the brim's).
+
+### 10.6 What moved, and why
+
+Against main at the same tests (lab_tests' messages):
+
+| Reading | Main | Stage |
+|---|---|---|
+| A beaker of water at 90 °C: dew inside its walls in 2 min | 477.9 mg | 460.0 mg |
+| The cold finger's tube, 2 min | 29.68 mg | 29.63 mg |
+| The cold finger, 90 s on the screen: the tube, the beaker's walls | 58.3, 57.6 mg | 62.5, 71.8 mg |
+| Dew outside a cold beaker, 10 min | 81.3 mg | 79.5 mg |
+| Frost, 5 min | 1.49 mg | 1.12 mg |
+| Ice and salt: the frost's layer | 0.636 mm | 0.631 mm |
+| A blue flame's crucible: the rim's soot kept after 10 min | (ring by ring) | 0.084 of 0.128 mg |
+
+**The hot beaker's dew (−4 %).** Probed by height: on the upper wall the two agree (main's rings 78 mm³ a
+centimetre, the stage's knots 79). The difference is the centimetre and a half over the level: the dry glass there is
+warmed by the wet wall below it, up the glass (82.4 °C at the level falling to 79.2 °C over some 1.5 cm: the fin's
+length `1/m`), and its knots take from 35 % to 90 % of the upper wall's dew; main's ring over the level read one
+temperature for its centimetre (80.3 °C) and took 97 %. The half-millimetre reference (§10.1's test: the fin equation in
+time over 0.5 mm nodes) has the same warm band over its level (54.2 °C at 4.0 cm, 43 °C over 6 cm); in its transient
+the profile reads the band up to 1.8 K warmer than the nodes (the uniform source's shape, §20), so the stage's dew there
+may be a little low, where the rings' was high.

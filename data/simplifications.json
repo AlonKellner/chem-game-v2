@@ -550,7 +550,7 @@
 				"all"
 			],
 			"text": "A vessel's wall as two cells and a profile (Stage 591): the rings above are the floor, the wet wall up to the liquid's level and the dry wall over it; the glass's temperature along the wall is the fin equation's solution with each wall cell's change a uniform source over its stretch (the glass warming at one rate along a cell), so a wall far from steady has each cell's exact heat and the shape of a uniformly warming fin, not its transient's own; the split moves when the level is a millimetre off it; what lies on the wall lies at 32 fixed knots, a new gain spread by the knots' inside area (a flame's soot by its weights)",
-			"error": "Against Stage 53's twenty rings, a beaker of hot water two minutes in: the wet wall's mean within 0.15 K, the dry wall's 0.4 K cooler, the profile off a ring's node by at most 1.8 K; a cold finger's deposit edge to a knot, about 3 % of the wall's height"
+			"error": "Against the glass's own transient (the fin equation in time over half-millimetre nodes), a wall two minutes into cooling: the wet wall's mean within 0.15 K, the dry wall's 0.4 K cooler, the profile off a node by at most 1.8 K; a cold finger's deposit edge to a knot, about 3 % of the wall's height"
 		},
 		{
 			"id": "pour_stream_free",
