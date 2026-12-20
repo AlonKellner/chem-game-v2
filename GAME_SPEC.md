@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.643.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.643.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -7790,6 +7790,11 @@ says. The player may silence any level.
     its vessel run dry while it pours, an event ("acid is empty: nothing more pours into flask").
   - **A spill into the tray:** a warning; what condenses or boils in the tray is no spill (its gas
     is counted too).
+  - **A vessel running over its brim** (Stage 264): a warning as it begins, and the tray's then
+    none. (Stage 633, `docs/TDD_633_ONE_SPILL.md`) It is one spill while what comes over follows what
+    was on its wall within a minute (`SPILL_APART_S`, past the longest between a rim's drops): a
+    bath its warmth brings over a drop at a time, each bead off its wall before the next, was told
+    480 times, and the floor 420.
 - **What happens at once:**
   - a balloon bursting, a danger;
   - a stopper popping, a warning; a vessel's glass bursting, a danger (Stage 28);

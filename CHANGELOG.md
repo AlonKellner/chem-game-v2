@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## 0.643.2 (2026-12-20, Stage 633; a spill told once, and dumas's bath under its brim)
+
+- `docs/TDD_633_ONE_SPILL.md` (GAME_SPEC §13.4, §11 "Over the brim"). The inbox's, on the user's behalf.
+  - **A vessel running over its brim is one spill while what comes over follows what was on its wall within a minute**,
+    told once, and the tray says nothing while it goes on. dumas's bath, warmed to its brim, came over a drop at a time,
+    each bead off its wall before the next: it said so 482 times and the floor 427.
+  - **dumas's bath 750 mL** (800 mL with the flask in it stood 1.5 mm under its brim, and ran over as it warmed from
+    60 °C): under its brim at a boil. The unknown's molar mass as it was (45.5420 g/mol); dumas 3982 steps where 4225.
+  - The save's `wet_last` (a vessel's clock as something was last on its wall; not digested).
+
 ## 0.643.1 (2026-12-20, Stage 621; a view in motion shows the room at the view now)
 
 - `docs/TDD_621_A_VIEW_IN_MOTION.md` (GAME_SPEC §12.3 "A view's change resamples the settled pixels", §18 `O50`;
