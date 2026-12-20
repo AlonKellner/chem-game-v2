@@ -109,6 +109,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--kind", default="print", choices=["print", "bands"], help="the look trained through: a learned mask, or the bands' nine knobs (the mapping alone trained)")
     p.add_argument("--tell", type=float, default=0.0, help="(Stage 639) the weight of the term that spreads looks as smells: colourless pictures as far apart as their smells")
     p.add_argument("--seven", action="store_true", help="(Stage 639) the bands' direction and cover held, seven knobs mapped")
+    p = sub.add_parser("relatives", help="(Stage 639) how relatives' smells differ: learned on four folds' rows, a fold's rows given a relative's smell and scored")
+    p.add_argument("--fold", type=int, default=0)
+    p.add_argument("--space", default="S3", choices=["S1", "S2", "S3"])
+    p.add_argument("--record", help="write the result into this file (bench/smell/relatives.json)")
     p = sub.add_parser("tell", help="(Stage 639) whether smells are told apart by a kept mapping's looks: the lab's smells and a fold's held-out ones")
     p.add_argument("--model", required=True, help="a kept mapping's name (what smell-learned printed), or several by commas")
     p.add_argument("--device", default="cpu", help="cpu, or mps: the GPU (held: make smell-tell)")
@@ -448,6 +452,21 @@ def main(argv: list[str] | None = None) -> int:
         print(f"asked by {space.ASKED}: {len(s)} smells, {len(set(s.asked))} prompts apart, {int(s.borrowed.sum())} with their neighbours' words; "
               + "the commonest: " + "; ".join(f"{w} ({n})" for w, n in collections.Counter(s.asked).most_common(5)))  # fmt: skip
         space.run_texts(args.encoders.split(","), args.device)
+        return 0
+    if args.cmd == "relatives":
+        import json
+
+        from smell import learned, relatives
+
+        model, got, _ = relatives.of_space(learned.smells(args.space), args.fold)
+        got |= {"space": args.space, "fold": args.fold, "spread_by_likeness": {f"{relatives.EDGES[b]:.2f}": round(float(v), 3) for b, v in enumerate(model.spread.mean(axis=1))}}
+        print(f"relatives: {got['known']} rows known, {got['rows']} held out; under a likeness of {got['floor']} relatives tell nothing ({got['relatives_share']} of the held-out rows have one over it)")
+        print("F1, nearer its own row's true smell than another's: " + ", ".join(f"{k} {v}" for k, v in got["nearer"].items()))
+        print(f"F2, as far from its nearest relative as the true smell is: {got['apart']['ratio']} at a strength of {got['strength']}, {got['apart']['ratio_in_full']} in full, "
+              f"{got['apart']['ratio_of_a_copy']} a copy; the directions' spreads go together at {got['directions']}")
+        print(f"F3: the same again {got['again']}; two compounds of the same relatives differ {got['two_differ']}")
+        if args.record:
+            Path(args.record).write_text(json.dumps({"format": "smell-relatives/1"} | got, indent=1, sort_keys=True) + "\n", encoding="utf-8")
         return 0
     if args.cmd == "tell":
         import json
