@@ -7,7 +7,7 @@
 		{
 			"step": 8,
 			"title": "The blue salt into the right beaker",
-			"thing": "the screen's own",
+			"thing": "hydrate",
 			"frames": 1,
 			"eye": 62.4,
 			"tiles": 5
@@ -33,8 +33,8 @@
 			"title": "The white salt gives out heat",
 			"thing": "warm",
 			"frames": 1,
-			"eye": 6.4,
-			"tiles": 1
+			"eye": 6.7,
+			"tiles": 2
 		},
 		{
 			"step": 13,

@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "crystal_violet",
 	"unresolved": 0,
-	"million_samples": 47,
+	"million_samples": 50,
 	"rows": [
 		{
 			"step": 2,
@@ -64,7 +64,7 @@
 			"step": 8,
 			"title": "The violet fades",
 			"thing": "c1",
-			"frames": 471,
+			"frames": 538,
 			"eye": 44.1,
 			"tiles": 4
 		},
@@ -72,7 +72,7 @@
 			"step": 8,
 			"title": "The violet fades",
 			"thing": "c2",
-			"frames": 67,
+			"frames": 75,
 			"eye": 45.1,
 			"tiles": 4
 		}

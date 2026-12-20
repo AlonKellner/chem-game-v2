@@ -17,16 +17,16 @@
 			"title": "Into the hot water",
 			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 11.6,
-			"tiles": 5
+			"eye": 10.9,
+			"tiles": 4
 		},
 		{
 			"step": 5,
 			"title": "And read it",
 			"thing": "the screen's own",
-			"frames": 3,
-			"eye": 9.5,
-			"tiles": 13
+			"frames": 1,
+			"eye": 9.7,
+			"tiles": 12
 		}
 	]
 }

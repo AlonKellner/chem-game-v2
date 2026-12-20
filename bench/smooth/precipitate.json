@@ -8,15 +8,7 @@
 			"step": 1,
 			"title": "A little base into the copper sulfate",
 			"thing": "base",
-			"frames": 1,
-			"eye": 9.8,
-			"tiles": 30
-		},
-		{
-			"step": 1,
-			"title": "A little base into the copper sulfate",
-			"thing": "the screen's own",
-			"frames": 1,
+			"frames": 2,
 			"eye": 12.2,
 			"tiles": 56
 		},
@@ -24,9 +16,9 @@
 			"step": 2,
 			"title": "Base to spare",
 			"thing": "base",
-			"frames": 1,
-			"eye": 7.6,
-			"tiles": 29
+			"frames": 3,
+			"eye": 13.2,
+			"tiles": 56
 		},
 		{
 			"step": 2,
@@ -35,14 +27,6 @@
 			"frames": 1,
 			"eye": 14.0,
 			"tiles": 9
-		},
-		{
-			"step": 2,
-			"title": "Base to spare",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 13.2,
-			"tiles": 56
 		},
 		{
 			"step": 3,
@@ -69,14 +53,6 @@
 			"tiles": 1
 		},
 		{
-			"step": 5,
-			"title": "It turns black",
-			"thing": "beaker",
-			"frames": 1,
-			"eye": 12.0,
-			"tiles": 2
-		},
-		{
 			"step": 6,
 			"title": "Flame off",
 			"thing": "the screen's own",
@@ -97,8 +73,16 @@
 			"title": "Acid on the oxide",
 			"thing": "beaker",
 			"frames": 1,
-			"eye": 119.1,
-			"tiles": 4
+			"eye": 82.0,
+			"tiles": 5
+		},
+		{
+			"step": 8,
+			"title": "The goal",
+			"thing": "beaker",
+			"frames": 1,
+			"eye": 59.0,
+			"tiles": 3
 		}
 	]
 }
