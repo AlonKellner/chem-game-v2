@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## 0.604.0 (2026-12-20, Stage 604; session records held where they are checked)
+
+- `docs/TDD_604_SESSION_RECORDS_HELD.md` (dev cycle; no behaviour, no record changes).
+  - **The `session_record` self-test makes its own record** (`chem_tool bench --record`, 0.4 s). Before, it used
+    `bench/sessions/pressure`, so a branch whose session moved failed it as a tooling failure (`train_shape`, stage-565
+    and stage-587).
+  - **`make sessions-check` fails when a session is not digest for digest.** Its exit was `tail`'s, so it never failed;
+    now it says `make sessions`.
+
 ## 0.601.7 (2026-12-19, Stage 587; the spirit burner's wick and its fuels)
 
 - `docs/TDD_587_SPIRIT_FUELS.md` (T-BURN-8b, R-BURN-4; GAME_SPEC §12.5, §13). Every bench that was burns as it did.

@@ -440,8 +440,13 @@ demo-bench: core
 # every command). `sessions-check` replays against them (in ctest: lab_tests.demo_record, pressure_session);
 # `sessions` re-records them: a changed record is a behaviour change, to be shown
 # and approved before it is committed.
+# (Stage 604) a session not digest for digest fails (its exit was tail's: none ever failed); make sessions makes it again
 sessions-check: core
-	@for s in data/sessions/*.json; do $(BUILD_CORE)/chem_tool run $$s --quiet --check bench/sessions/$$(basename $$s .json).jsonl | tail -1 || exit 1; done
+	@for s in data/sessions/*.json; do n=$$(basename $$s .json); \
+		$(BUILD_CORE)/chem_tool run $$s --quiet --check bench/sessions/$$n.jsonl > $(BUILD_CORE)/session_$$n.held.txt 2>&1; c=$$?; \
+		tail -1 $(BUILD_CORE)/session_$$n.held.txt; \
+		if [ $$c != 0 ]; then sed -n '/THE SESSION DIFFERS/,$$p' $(BUILD_CORE)/session_$$n.held.txt; \
+			echo "!! $$n: not its record digest for digest ($$c): make sessions"; exit 1; fi; done
 # (Stage 147, lab/record.hpp) A digest that moved with every reading within its instrument's resolution of the
 # record's (bench/sessions/NAME.readings.jsonl) is re-recorded as it is, the readings that moved printed for the
 # stage's TDD. A reading beyond its resolution is a change in behaviour: (Stage 597, the user) re-recorded and listed
