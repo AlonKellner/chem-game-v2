@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 613; the safety burner's button from the keyboard)
+## 0.618.3 (2026-12-20, Stage 613; the safety burner's button from the keyboard)
 
 - `docs/TDD_613_SAFETY_BUTTON_KEYS.md` (T-BURN-10b, R-BURN-4; GAME_SPEC §13). Every bench that was burns as it did.
   - **The safety burner's button from the keyboard**: Enter or a space on it holds it until it is pressed again (a
