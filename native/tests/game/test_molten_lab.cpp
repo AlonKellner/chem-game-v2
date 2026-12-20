@@ -9,6 +9,7 @@
 #include <cmath>
 #include <memory>
 #include <string>
+#include <utility>
 
 namespace {
 
@@ -58,14 +59,15 @@ Held held(const lab::Lab &l, const std::string &metal) {
 
 } // namespace
 
-TEST_CASE("molten: lead and zinc shot in a crucible over a burner melt at their points, all of it liquid; off the heat they freeze again, all of it solid (Stage 582)") {
+TEST_CASE("molten: lead, zinc and aluminium shot in a crucible over a burner melt at their points, all of it liquid; off the heat they freeze again, all of it solid (Stages 582, 589)") {
 	struct Metal {
 		const char *id;
 		double melts; // C
 	};
-	// (aluminium's 660 C is past what a bed of shot comes to on the crucible's red-hot floor, some 470 C: what lies in a
-	// vessel takes its walls' heat by contact alone, not by their radiation; docs/TDD_582_MOLTEN.md "Open")
-	for (const Metal m : { Metal{ "lead", 327.462 }, Metal{ "zinc", 419.527 } }) {
+	// (Stage 589) aluminium's 660 C too: its bed takes the heat of the crucible's red-hot floor and of the wall beside it
+	// through its grains' own conduction (a metal's, measured), and the wall over it radiates to it (Stage 582: some 470 C,
+	// a bed of shot in its gas alone, against the floor alone)
+	for (const Metal m : { Metal{ "lead", 327.462 }, Metal{ "zinc", 419.527 }, Metal{ "aluminium", 660.323 } }) {
 		INFO(std::string(m.id));
 		auto l = open(m.id);
 		must(*l, R"({"do": "heat", "burner": "burner", "vessel": "crucible"})");
@@ -142,4 +144,34 @@ TEST_CASE("molten: a lump of a metal under boiling water stays solid, none of it
 		CHECK(h.liquid == 0.0);
 		CHECK(h.solid == doctest::Approx(30.0).epsilon(1e-9));
 	}
+}
+
+TEST_CASE("walls: a crucible's lid keeps in what its contents radiate out of its mouth: a bed of magnesium oxide under it comes hotter (Stage 589)") {
+	// the magnesium experiment's lid, its bore open: what of the contents' top sees the room through the mouth is what of the
+	// mouth the bore leaves open, the rest given back. An oxide's top radiates as a non-metal does (0.9); a metal's hardly
+	const auto heated = [](bool lid) {
+		std::string why;
+		auto l = lab::Lab::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000},
+			"items": [
+				{"id": "crucible", "kind": "vessel", "glassware": "crucible", "volume_ml": 30, "wall": "porcelain", "wall_g": 22, "at": [12, 7],
+					"contents": {"magnesium_oxide": {"g": 5}}},
+				{"id": "lid", "kind": "stopper", "lid_mm": 52, "bore_mm": 10, "bore_length_mm": 3, "wall": "porcelain", "wall_g": 8, "hold_n": 0.08, "at": [18, 13]},
+				{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})", why);
+		REQUIRE_MESSAGE(l != nullptr, why);
+		if (lid) {
+			must(*l, R"({"do": "attach", "item": "lid", "to": "crucible"})");
+		}
+		must(*l, R"({"do": "heat", "burner": "burner", "vessel": "crucible"})");
+		must(*l, R"({"do": "valve", "burner": "burner", "to": 1})");
+		run(*l, 1200.0);
+		for (const lab::ItemView &i : l->view().items) {
+			if (i.id == "crucible") {
+				return i.celsius;
+			}
+		}
+		return 0.0;
+	};
+	const double open_c = heated(false), lid_c = heated(true);
+	MESSAGE("magnesium oxide over the burner 20 minutes: lid off " << open_c << " C, lid on " << lid_c << " C");
+	CHECK(lid_c > open_c + 10.0);
 }

@@ -8,14 +8,14 @@
 			"minutes": 7
 		},
 		"alum": {
-			"screen_s": 1836.0,
+			"screen_s": 1767.2,
 			"reading_s": 395.5,
-			"minutes": 37
+			"minutes": 36
 		},
 		"ammine": {
-			"screen_s": 587.2,
+			"screen_s": 577.2,
 			"reading_s": 588.0,
-			"minutes": 20
+			"minutes": 19
 		},
 		"antacid": {
 			"screen_s": 172.8,
@@ -43,7 +43,7 @@
 			"minutes": 2
 		},
 		"boiling": {
-			"screen_s": 283.5,
+			"screen_s": 284.8,
 			"reading_s": 161.5,
 			"minutes": 7
 		},
@@ -73,7 +73,7 @@
 			"minutes": 2
 		},
 		"carbonate": {
-			"screen_s": 63.5,
+			"screen_s": 62.3,
 			"reading_s": 136.5,
 			"minutes": 3
 		},
@@ -88,7 +88,7 @@
 			"minutes": 4
 		},
 		"combustion": {
-			"screen_s": 103.4,
+			"screen_s": 104.7,
 			"reading_s": 109.5,
 			"minutes": 4
 		},
@@ -103,7 +103,7 @@
 			"minutes": 5
 		},
 		"copper_cycle": {
-			"screen_s": 81.0,
+			"screen_s": 82.2,
 			"reading_s": 245.5,
 			"minutes": 5
 		},
@@ -133,7 +133,7 @@
 			"minutes": 2
 		},
 		"dumas": {
-			"screen_s": 1554.7,
+			"screen_s": 1552.2,
 			"reading_s": 168.5,
 			"minutes": 29
 		},
@@ -183,19 +183,19 @@
 			"minutes": 3
 		},
 		"gravimetric": {
-			"screen_s": 443.3,
+			"screen_s": 437.0,
 			"reading_s": 295.0,
 			"minutes": 12
 		},
 		"hardness": {
-			"screen_s": 409.7,
+			"screen_s": 408.4,
 			"reading_s": 125.5,
 			"minutes": 9
 		},
 		"heating_curve": {
-			"screen_s": 138.9,
+			"screen_s": 131.4,
 			"reading_s": 258.5,
-			"minutes": 7
+			"minutes": 6
 		},
 		"hydrate": {
 			"screen_s": 67.5,
@@ -203,9 +203,9 @@
 			"minutes": 5
 		},
 		"hydrogen_volume": {
-			"screen_s": 3425.9,
+			"screen_s": 3272.1,
 			"reading_s": 126.5,
-			"minutes": 59
+			"minutes": 57
 		},
 		"iodide_electrolysis": {
 			"screen_s": 83.8,
@@ -238,7 +238,7 @@
 			"minutes": 4
 		},
 		"magnesium_oxide": {
-			"screen_s": 364.8,
+			"screen_s": 354.8,
 			"reading_s": 190.0,
 			"minutes": 9
 		},
@@ -283,7 +283,7 @@
 			"minutes": 5
 		},
 		"precipitate": {
-			"screen_s": 70.7,
+			"screen_s": 69.4,
 			"reading_s": 202.5,
 			"minutes": 5
 		},
@@ -303,7 +303,7 @@
 			"minutes": 6
 		},
 		"rate": {
-			"screen_s": 68.0,
+			"screen_s": 69.2,
 			"reading_s": 181.0,
 			"minutes": 4
 		},
@@ -363,9 +363,9 @@
 			"minutes": 49
 		},
 		"solubility": {
-			"screen_s": 6113.2,
+			"screen_s": 6280.7,
 			"reading_s": 381.5,
-			"minutes": 108
+			"minutes": 111
 		},
 		"solution_heat": {
 			"screen_s": 80.1,
@@ -373,7 +373,7 @@
 			"minutes": 6
 		},
 		"specific_heat": {
-			"screen_s": 173.4,
+			"screen_s": 164.7,
 			"reading_s": 170.5,
 			"minutes": 6
 		},
@@ -403,7 +403,7 @@
 			"minutes": 5
 		},
 		"sulfate": {
-			"screen_s": 445.8,
+			"screen_s": 439.5,
 			"reading_s": 298.5,
 			"minutes": 12
 		},
