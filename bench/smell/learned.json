@@ -341,6 +341,76 @@
    "two": true,
    "warm": 384
   },
+  "bands_f0_s1500_clip_laion_x1_linear": {
+   "P": 15,
+   "against_depiction": false,
+   "asked": "experience",
+   "by": {
+    "siglip2": {
+     "apart": 0.9321,
+     "apart_read": 0.7806,
+     "dims": 0.5381,
+     "dims_read": 0.4141,
+     "labels": 0.6144,
+     "labels_read": 0.5732,
+     "near": 0.3833,
+     "near_read": 0.321,
+     "words": 0.7525,
+     "words_blurred": 0.6866,
+     "words_blurred_read": 0.5916,
+     "words_colour": 0.7252,
+     "words_colour_read": 0.6243,
+     "words_mirrored": 0.7498,
+     "words_mirrored_read": 0.6313,
+     "words_read": 0.629,
+     "words_shape": 0.5299,
+     "words_shape_read": 0.5067
+    }
+   },
+   "code": 9,
+   "dealt": false,
+   "fixed": {},
+   "fold": 0,
+   "grid": 8,
+   "held": 1171,
+   "kind": "bands",
+   "knob_spread": {
+    "breakup": 0.213,
+    "cover": 0.179,
+    "curl": 0.124,
+    "direction": 0.111,
+    "point": 0.157,
+    "rough": 0.139,
+    "scale": 0.106,
+    "teeth": 0.133,
+    "wiggle": 0.221
+   },
+   "knobs_with_found": {
+    "breakup": 0.237,
+    "cover": 0.233,
+    "curl": -0.055,
+    "direction": 0.167,
+    "point": -0.158,
+    "rough": 0.484,
+    "scale": -0.121,
+    "smells": 28,
+    "teeth": -0.261,
+    "wiggle": 0.064
+   },
+   "lettered": {},
+   "linear": true,
+   "name": "bands_f0_s1500_clip_laion_x1_linear",
+   "read_for_letters": 120,
+   "smells": 5691,
+   "space": "S3",
+   "steps": 1500,
+   "tell": 0.0,
+   "trained_on": [
+    "clip_laion"
+   ],
+   "two": true,
+   "warm": 0
+  },
   "bands_f0_s1500_clip_laion_x1_linear_tell2": {
    "P": 15,
    "against_depiction": false,

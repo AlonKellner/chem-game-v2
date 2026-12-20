@@ -489,7 +489,8 @@ def main(argv: list[str] | None = None) -> int:
             old = [i for i in table.ids if i not in new]
             at = {i: k for k, i in enumerate(ids)}
             a, b = [at[i] for i in new], [at[i] for i in old]
-            got = learned.found_together(drawn, critics, [t[a] for t in ts], qs[a], rng, args.steps, args.tell, frozen=(table.of(old), [t[b] for t in ts], qs[b]), said=say)
+            tell_by = float(table.config.get("tell", args.tell))  # as the table was found: its held knobs, its term
+            got = learned.found_together(table.look, critics, [t[a] for t in ts], qs[a], rng, args.steps, tell_by, frozen=(table.of(old), [t[b] for t in ts], qs[b]), said=say)
             model = learned.Found(old + new, np.concatenate([table.of(old), got]), config=table.config | {"added": table.config.get("added", []) + new})
         else:
             out_of = set((args.without or "").split(","))
