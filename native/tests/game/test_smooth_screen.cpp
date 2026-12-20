@@ -594,3 +594,108 @@ TEST_CASE("smooth: a centrifuge's lid is let down and raised over half a second,
 	clicked("lid:ultra"); // turned round half way
 	CHECK(turns(40, true) == doctest::Approx(shut));
 }
+
+// (Stage 588, GAME_SPEC §12.5 "A flame comes and goes") its valve shut, a burner's flame is drawn going out over FLAME_S of
+// the lab's clock, as it last burned (its temperature the lit flame's), and is gone after
+TEST_CASE("smooth: a flame shut off goes out over a quarter of a second, as it last burned, and is gone after (Stage 588)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	for (const char *c : { R"({"do": "place", "item": "burner", "at": [20, 7]})", R"({"do": "valve", "burner": "burner", "to": 1})" }) {
+		REQUIRE_MESSAGE(ui->lab().command(c, why), c << ": " << why);
+	}
+	const double frame = 1.0 / 60.0;
+	namespace L = lab::optics_layout;
+	const auto kelvin = [&](const lab::OpticsScene &scene, int b) {
+		return scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::KELVIN_VEC) * 4 + L::KELVIN_PART];
+	};
+	const auto flame_body = [&](const lab::OpticsScene &scene) {
+		const float tag = static_cast<float>(1 + (std::hash<std::string>{}("burner/flame") % ((1u << 20) - 1)));
+		for (int b = 0; !scene.table.empty() && b < static_cast<int>(scene.table[0]); ++b) {
+			if (scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::IDS) * 4] == tag) {
+				return b;
+			}
+		}
+		return -1;
+	};
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(frame);
+	}
+	float lit[4] = {};
+	REQUIRE(body_of(ui->optics(), "burner/flame", lit));
+	const int b0 = flame_body(ui->optics());
+	REQUIRE(b0 >= 0);
+	const float lit_k = kelvin(ui->optics(), b0);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "valve", "burner": "burner", "to": 0})", why), why);
+	int frames_shown = 0;
+	float before = lit[3], most_step = 0.0f;
+	for (int k = 0; k < 40; ++k) {
+		ui->frame(frame);
+		float r[4] = {};
+		if (!body_of(ui->optics(), "burner/flame", r)) {
+			break;
+		}
+		++frames_shown;
+		CHECK(kelvin(ui->optics(), flame_body(ui->optics())) == doctest::Approx(lit_k)); // (as it last burned)
+		most_step = std::max(most_step, std::fabs(r[3] - before));
+		before = r[3];
+	}
+	MESSAGE("shut, the flame was drawn " << frames_shown << " frames more, its height by " << most_step << " px a frame at most of " << lit[3]);
+	CHECK(frames_shown >= 10); // (0.25 s of the lab's clock at 60 frames a second, give or take a step: a frame's step is
+	CHECK(frames_shown <= 20); // the frame's share of it, and halves with it)
+}
+
+// (Stage 588, GAME_SPEC §13.1) a click picks a burner up (Stage 27), but it stands where it stood, among the rest in their
+// order, until the pointer moves it: clicked for its valve, its flame stayed behind a gauze over it
+TEST_CASE("smooth: a burner clicked stands where it stood, its bodies as they were, until the pointer moves it (Stage 588)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "water", "at": [14, 7], "kind": "vessel", "volume_ml": 50, "wall": "glass", "glassware": "beaker", "wall_g": 40, "contents": {"water": {"g": 20}}},
+		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	for (const char *c : { R"({"do": "place", "item": "burner", "at": [20, 7]})", R"({"do": "valve", "burner": "burner", "to": 1})" }) {
+		REQUIRE_MESSAGE(ui->lab().command(c, why), c << ": " << why);
+	}
+	const double frame = 1.0 / 60.0;
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(frame);
+	}
+	namespace L = lab::optics_layout;
+	const auto row = [&](const lab::OpticsScene &scene, int b) {
+		const size_t at = static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS) * 4;
+		return std::vector<float>(scene.table.begin() + static_cast<long>(at + L::RECT * 4), scene.table.begin() + static_cast<long>(at + (L::IDS + 1) * 4));
+	};
+	const auto index_of = [&](const lab::OpticsScene &scene) {
+		const float tag = static_cast<float>(1 + (std::hash<std::string>{}("burner/body") % ((1u << 20) - 1)));
+		for (int b = 0; !scene.table.empty() && b < static_cast<int>(scene.table[0]); ++b) {
+			if (scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::IDS) * 4] == tag) {
+				return b;
+			}
+		}
+		return -1;
+	};
+	const int stood = index_of(ui->optics());
+	REQUIRE(stood >= 0);
+	const std::vector<float> was = row(ui->optics(), stood);
+	float x = 0, y = 0;
+	REQUIRE(ui->locate("item:burner", x, y));
+	ui->pointer(x, y, true, 0);
+	ui->frame(frame);
+	ui->pointer(x, y, false, 0); // (a click: it is carried, Stage 27)
+	for (int k = 0; k < 20; ++k) {
+		ui->frame(frame);
+		REQUIRE(index_of(ui->optics()) == stood); // (in its place in the order)
+		CHECK(row(ui->optics(), stood) == was);
+	}
+	for (int k = 1; k <= 20; ++k) { // moved, it is the hand's, and goes with the pointer
+		ui->pointer(x + 3.0f * static_cast<float>(k), y, false, 0);
+		ui->frame(frame);
+	}
+	const int carried = index_of(ui->optics());
+	REQUIRE(carried >= 0);
+	CHECK(row(ui->optics(), carried)[0] > was[0] + 10.0f);
+	ui->key(lab::Ui::KeyEscape);
+}

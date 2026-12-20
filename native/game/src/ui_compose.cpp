@@ -505,8 +505,13 @@ auto Ui::Impl::compose() -> void {
 		FlameShown &f = flames_shown[who]; // (by who: a supply's box apart from its first copy)
 		const double level = v.spirit ? v.burning : v.valve;
 		const int64_t now = view.ticks; // (the view's clock: a frame waits for none of the lab's steps, Stage 512)
+		if (shows) {
+			f.lit = v;
+		}
 		if (f.at < 0 || now < f.at) {
-			f = FlameShown{ shows ? level : 0.0, shows ? 1.0 : 0.0, now };
+			f.level = shows ? level : 0.0;
+			f.on = shows ? 1.0 : 0.0;
+			f.at = now;
 			return f;
 		}
 		const double d = static_cast<double>(now - f.at) / static_cast<double>(TICKS_PER_SECOND) / FLAME_S, toward = shows ? level : 0.0;
@@ -971,8 +976,10 @@ auto Ui::Impl::compose() -> void {
 			} else {
 				bar(who, "wick", r.cx(), r.y + 1 * ks, r.cx(), r.y - 4 * ks, 3.0f * ks, "probe_head", in_hand);
 			}
-			if (const FlameShown &f = flame_shown(who, v, v.lit); f.on > 0.0) {
-				ItemView drawn_as = v; // (Stage 588: as it is drawn, coming or going)
+			if (v.capped) {
+				flames_shown.erase(who); // (Stage 588: capped, it is smothered under the cap at once, as the cap comes)
+			} else if (const FlameShown &f = flame_shown(who, v, v.lit); f.on > 0.0) {
+				ItemView drawn_as = v.lit ? v : f.lit; // (Stage 588: as it is drawn, coming or going: going out, as it last burned)
 				drawn_as.burning = f.level;
 				flame_bodies(who, drawn_as, r, in_hand, flame_gap_m(i, &drawn_as), flame_over_m(i, &drawn_as), f.on); // (Stage 313) its field's (Stage 320: under its floor)
 			}
@@ -988,7 +995,7 @@ auto Ui::Impl::compose() -> void {
 			if (const FlameShown &f = flame_shown(who, v, v.flame_shows()); f.on > 0.0) { // (Stage 531: none over its mouth where it is down its barrel, or out; Stage 588: going)
 				// its flame: from a sooty yellow, barely open, to a blue, wide open (Stage 313: its field's, its mantle the body
 				// its metals glow in)
-				ItemView drawn_as = v; // (Stage 588: as it is drawn, coming or going)
+				ItemView drawn_as = v.flame_shows() ? v : f.lit; // (Stage 588: as it is drawn, coming or going: going out, as it last burned)
 				drawn_as.valve = f.level;
 				const size_t k = flame_bodies(who, drawn_as, r, in_hand, flame_gap_m(i, &drawn_as), flame_over_m(i, &drawn_as), f.on);
 				if (!v.flame_load.empty()) {
