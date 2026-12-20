@@ -315,6 +315,19 @@ cell's temperature; a switch for the probe alone, not kept).
 | The same, fifteen 2 s waits | 99.9960 mL | 99.9940 mL | 99.9930 mL | |
 | Mixtures seen close, pixels read with the lay rule over without (`lay`) | 0.46 | 0.70 | 0.547 | under 0.55 (was 0.5) |
 
+Pinned again after the 589 merge and WP3 (§10.9, §10.10), each with WP3's bound off too (its check off with it):
+
+| Test | main (9b7fe2e30, with 589) | profile off | WP3 off | stage | Now |
+| --- | --- | --- | --- | --- | --- |
+| The demo's balloon, CO2 | 0.826 g | 0.813 g | 0.7855 g | 0.7855 g (both tests) | over 0.75 g, as taken: WP3 does not move it |
+| The syringe, one 30 s wait | 99.9806 mL | 99.9794 mL | | 99.9794 mL | waited 2 s at a time, as taken: not the profile |
+| Mixtures seen close | 0.490 | 0.724 | 0.570 | 0.562 | over the 0.55 taken: asked again |
+
+The balloon's flask broke WP3 without its bound (the tutorial's flask at 291.50 K by its neck, the room at 293.145 K),
+but the dew that let lie there is not what moves the balloon: the bound leaves it within 1e-5 g. Merged with 589, main
+reads 0.021 g more, the stage 0.009 g more. Mixtures: 589 moved main from 0.46 to 0.49 and the stage from 0.547 to 0.570;
+WP3 brings it to 0.562.
+
 - **The balloon.** At its hand-in the flask holds as much gas, as hot, in all three (6.20, 6.14, 6.14 mmol at 416, 423,
   423 °C); what differs is its steam (1.84, 1.54, 1.08 mmol) against the dew on its wall (13.5, 14.5, 16.1 mmol). The
   profile reads the glass by the neck colder than a centimetre's ring's mean, as the half-millimetre reference does
@@ -340,6 +353,9 @@ cell's temperature; a switch for the probe alone, not kept).
 | main (bb8bc1baa) | 352 | 4.80 M |
 | the stage as first built | 15 686 | 96.9 M |
 | its wall's shape kept | 394 | 5.36 M |
+| main with 589 (9b7fe2e30) | 388 | 5.10 M |
+| the stage merged with 589 (509c56069) | | 5.52 M |
+| with its split at a bed's top and WP3 | | 6.06 M |
 
 The stage as first built asked for its wall's stretches as they stand (`rings_now`: the floor's, the wet's, the dry's)
 and its knots' insides (`walls::inside_between`) several times a step (its cells, its holds, its knots, its faces), each
@@ -347,7 +363,11 @@ of them sixteen of the glass's radii and each radius found along its shape's arc
 95 % of a step. Now each is worked out once and kept by thread, by its exact arguments: a stretch's integrals, a shape's
 rings, the last few splits' walls (`walls.cpp`). Kept only for a vessel `glass::find` keeps (`glass::kept`: its shape
 never changes and its address is never another's), so a vessel made in a test is worked out afresh. The same numbers:
-every session's digests, step by step, as before it. What is left over main, 12 %, is the profile's solve and its knots.
+every session's digests, step by step, as before it. What is left over main, 12 %, is the profile's solve and its knots. WP3 adds 0.54 M
+instructions a step (19 % over main in all): its 162 reads of each profile built, and where a profile is bounded (the
+demo's flask, much of its heating) its means by Simpson's rule, 8 parts a piece (32 cost 0.7 M more, for nothing WP1
+or the rim's continuity can tell). Times on this machine went from 478 to 574 µs a run apart while others ran: the
+instructions are the measure.
 
 ### 10.9 Merged with Stage 589 (what lies in a vessel)
 
@@ -381,13 +401,13 @@ The fix (GAME_SPEC §6 "The wall", §18 WP3), with the inbox's agreement (2026-1
 | Within bounds | the cells' own profile, bit for bit (no record moves for a wall that never left them) |
 | Out of bounds | the cells' own profile clamped to the bounds, and what the clamp took from each cell's mean given back where there is room: each height drawn toward a bound by a share of its room there (`a` toward the highest, `b` toward the lowest), each in [0, 1] |
 | Continuity at the split | the shares pass from the wet cell's to the dry cell's over a smoothstep ramp, flat at the split (the heat along the glass one there, WP1); the ramp the whole of the dry wall, else the widest (by halving) that keeps the shares within [0, 1], else in the wet wall |
-| Means | Simpson's rule, 32 parts a piece, the same parts wherever a mean is read, so WP1 holds to 1e-9 K |
+| Means | Simpson's rule, 8 parts a piece, the same parts wherever a mean is read, so WP1 holds to 1e-9 K |
 
 Tried first and dropped: a front, past which the glass is held at the bound, its place found by bisection. It met the
 dry wall's case, but the wet wall overshot its foot (a 0.12 K bump within 16 µm of it), and a uniform mix of the cells'
 profile with a bounded one jumped by 100 K at the rim where the mix went from nought to one for a 0.05 K step of the
 dry wall. The clamp's shares grow from nought as the excursion does: a dry wall swept from 560 to 300 K in 0.05 K steps
-moves its rim by 0.067 K a step at most (`test_wall_profile.cpp`).
+moves its rim by 0.081 K a step at most (`test_wall_profile.cpp`).
 
 The speck test now parts by 2.5e-5 K, as on main. The crucible's rim stays at 20 °C, and no frost forms on it.
 
@@ -396,7 +416,7 @@ The speck test now parts by 2.5e-5 K, as on main. The crucible's rim stays at 20
 - **A long wait's gas behind its glass** (a kernel stage, mine after 591). One wait of 30 s leaves a syringe's gas some
   0.04 K further from its glass than the same 30 s waited 2 s at a time, in every wall model: the adaptive step lags a
   gas's return to its glass. Its test: the Stage 402 syringe let go and waited once for 30 s, within 2e-4 of 100 mL; it
-  fails today (99.9784 mL).
+  fails today (99.9794 mL; main 99.9806).
 - **A coat's change read by its neighbours only where it reaches** (an optics stage, mine after 591). A vessel whose coat
   changes is re-read in the rows the change reaches (coat::changed), but its neighbours whole, by their signature of its
   content's tag. Read them only over the same rows, and `lay: mixtures` returns under 0.5 (its limit 0.55 since this

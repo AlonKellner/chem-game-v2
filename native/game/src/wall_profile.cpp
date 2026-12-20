@@ -314,7 +314,7 @@ void Profile::bound(double wet_k, double dry_k) {
 			found = true;
 		} else if (has_wet && has_dry && shares_at(dry_side, whole / 4096.0)) {
 			double lo = whole / 4096.0, hi = whole;
-			for (int i = 0; i < 40 && hi - lo > 1e-9 * whole; ++i) {
+			for (int i = 0; i < 16 && hi - lo > 1e-4 * whole; ++i) {
 				const double m = 0.5 * (lo + hi);
 				(shares_at(dry_side, m) ? lo : hi) = m;
 			}
@@ -357,14 +357,14 @@ double Profile::held(double x) const {
 	const double c = clamped(x), a = share_up(x), b = share_down(x);
 	return c + a * (high_ - c) + b * (low_ - c);
 }
-// over a stretch, the integral of f, weighted by the glass's heat capacity or plain: Simpson's rule, 32 parts of each
+// over a stretch, the integral of f, weighted by the glass's heat capacity or plain: Simpson's rule, 8 parts of each
 // piece's stretch of it (the same parts wherever it is read, so that a cell's mean is what its shares were found by)
 double Profile::quad(double from, double to, const std::function<double(double)> &f, bool weighted_by_heat) const {
 	double sum = 0.0;
 	for (const Piece &p : steady_) {
 		const double a = std::max(from, p.from), b = std::min(to, p.from + p.length);
 		if (b > a) {
-			constexpr int N = 32;
+			constexpr int N = 8;
 			const double h = (b - a) / N;
 			double part = f(a) + f(b);
 			for (int i = 1; i < N; ++i) {
