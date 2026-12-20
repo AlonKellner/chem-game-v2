@@ -37,8 +37,13 @@ too coarsely. `LAB_SMOOTH_STUDY`: each differs in the scene's lies and shapes by
   strata; a step later the salt alone (its strata cleared, `follow_strata`), the ice a slab under the surface. Floating
   ice in this brine is some 0.8 under (0.917 against about 1.15): the slab took its top down by a fifth of its bulk,
   some 0.9 cm, and its apex away.
-- **specific_heat 4**: a lie at once on the warm cylinder just after its pour; the scenes either side differ in more
-  (the screen moves on), cause not yet found.
+- **specific_heat 4: a cause of its own, the pour's start.** Its tutorial's step 4 has no gesture: the find is step 3's
+  "pour" click's first frame of the lab (its 7.783 s; a frame of 31.8 ns, two of the lab's ticks, after the clock stood
+  still for the panel). The scenes either side do not hold the same bodies: every body past the third moves by hundreds
+  of pixels, one more in the after (the stream the pour starts), and the cylinder gains a liquid's lie. Steps 2 and 6
+  (the other panel pours, into the cup) each end in the same find, at the vessel poured into: the cup's first water
+  stands whole in it at once (the walk's picture at 12.6 s). Nothing floats in any of them: the row is the panel pour's
+  first frame, split off (Open).
 
 ## 3. The way (inbox questions 74 and 75: the floating heap here, a hair of a slab seen through in Stage 646)
 
@@ -51,13 +56,41 @@ too coarsely. `LAB_SMOOTH_STUDY`: each differs in the scene's lies and shapes by
   "a rate from physics": physics gives none).
 - Drawn: a slab may stand over its liquid's surface, and carries its heap's cone, in the pass and the truth alike.
 
+What the code does:
+
+- **The lab** (`slabs_of`, `lab_pouring.cpp`): a place that hangs at the liquid's surface keeps its solids' volume and
+  mass; it is drawn about its waterline, `under = mass / (rho_liquid * volume)` of it under (clamped to 0..1), its
+  underside `waterline - under * bulk`. `ItemView::over_ml` is what of its solids stands over the surface (cm^3 of
+  their own), taken from the liquid's level where the scene finds it. `follow_strata` keeps `Item::afloat` as what
+  comes off its floor first lay (where its grains arrived, its slope, whether it rained: the deposit that held the most
+  of what floats), saved and not digested; it is cleared when nothing floats. A surface slab carries its `apex` and
+  `slope`.
+- **The scene** (`optics_scene.cpp`): the liquid's level holds `condensed_ml - over_ml`; a slab's levels over the
+  surface take as much more of the vessel's room. A surface slab with a slope stands as its deposit would alone on the
+  floor (`contents::stack_of`, `contents::lying`): its flat part to a level and the cone over it, lifted to its place.
+  The cone goes in the shape block's nineteenth and twentieth vec4s (`RAFT_LIE`; `SHAPE_BLOCK` 18 to 20), drawn where
+  it was by Stage 553's rule with the slabs.
+- **The pass and the truth** (`optics_pixel.glsl`, `optics_trace.cpp`, `optics_reference.cpp`): over the liquid's
+  surface a slab's levels and the cone are the solid (medium 4, `SEDIMENT`); the cone is a ninth inside surface
+  (crossing 9, its normal the pile's); a ray that ends in it takes its top slab's colour (`stratum_of`).
+
+Walked again (freezing_ideal, on this machine): step 8's row is gone and no row is new; step 9's is 16 samples by 6.1
+(19 by 6.3 before), the tube's first hair of ice (Open).
+
 ## Open
+
+- **A hair of a slab seen through** (freezing_ideal 9, freezing_point 12): the first ice in the tube is opaque at any
+  thickness. A slab's opacity from its thickness by Stage 457's Kubelka-Munk layer, its scattering from its grains, in
+  the pass and the truth: its own stage (inbox question 75; its number claimed when it starts).
+- **A panel pour's first frame** (specific_heat 4, with its steps 2 and 6): the stream and the first liquid in the
+  vessel poured into stand whole at once. The pour family's, not what floats: told to the inbox with this stage's
+  sign-off.
 
 ## 4. Phases
 
 | Phase | What | State |
 |---|---|---|
-| A | The four rows walked, each cause | in progress |
-| B | A floating pile drawn as the heap it is, lifted; a hair of a slab coloured by its thickness | |
-| C | specific_heat 4 (or its own stage) | |
+| A | The four rows walked, each cause | done |
+| B | A floating pile drawn as the heap it is, lifted (the hair of a slab: its own stage) | done |
+| C | specific_heat 4: the pour's start, split off | done |
 | D | Records; the look; the inbox's sign-off | |

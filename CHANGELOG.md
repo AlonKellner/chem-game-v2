@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-20, Stage 645; what floats stands over its surface as the heap it was)
+
+- `docs/TDD_645_WHAT_FLOATS_SMOOTHLY.md` (GAME_SPEC §11 What floats, §18 SM1; the inbox's choices on the user's behalf,
+  questions 74 and 75).
+  - **What floats lies about its waterline** (Archimedes): its solids' mass over the liquid's density times their
+    volume is the share of its bulk under the surface, the rest over it. At the depth that first bears it, it lifts off
+    its floor where it stood.
+  - **It keeps the heap it stood as**: a grain pile's angle of repose does not depend on gravity, so buoyancy gives it no
+    slump. Drawn, its flat part and its cone stand over the surface, in the pass and the truth alike.
+  - **freezing_ideal's bath at 68 s**: its crushed ice comes to float without a jump (SM1's row gone). Left for their
+    own stages: the first hair of ice in a tube drawn opaque (freezing_ideal 9, freezing_point 12), and a panel pour's
+    first frame (specific_heat 4).
+
 ## 0.643.0 (2026-12-20, Stage 643; a CI job's partial checkout holds what its scripts import)
 
 - `docs/TDD_643_CHECKOUT_HOLDS_IMPORTS.md` (dev cycle; no behaviour, no record changes).
