@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-20, Stage 634; the freezing mixture measured two ways)
+
+- `docs/TDD_634_FREEZING_MEASURED_TWO_WAYS.md` (T-REN-ZOOM-20; R-GPU-5). Findings only: nothing in the game changes.
+  - **The freezing mixture seen close is not slower than at Stage 573.** Its 15.0 ms held at 6x was timed with the
+    person playing 20 s before the close views; the census plays 60 s, and its 22 to 24 ms is the bath 40 s further on.
+    On main: 15.7 ms the one way, 21.0 the other. Stage 568's own tree gives the census's numbers too (TDD 625 §1).
+
 ## 0.624.1 (2026-12-20, Stage 622; the second colour by ratio)
 
 - `docs/TDD_622_SECOND_COLOUR_BY_RATIO.md` (T-REN-ZOOM-19; R-GPU-5; GAME_SPEC §12.2, §18 O51). The lab is as it was:
