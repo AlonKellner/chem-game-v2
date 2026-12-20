@@ -113,3 +113,18 @@ def test_a_picture_s_own_prompt_is_found_among_the_others():
     t /= np.linalg.norm(t, axis=1, keepdims=True)
     assert dream.words_of(t + 0.05 * rng.standard_normal(t.shape), t).mean() > 0.97
     assert abs(dream.words_of(t[rng.permutation(20)], t).mean() - 0.5) < 0.2
+
+
+def test_patches_by_a_product_are_the_convolution_s_own_numbers():
+    import torch
+
+    torch.manual_seed(0)
+    model = torch.nn.Sequential(torch.nn.Conv2d(3, 8, kernel_size=4, stride=4), torch.nn.Conv2d(8, 8, kernel_size=3, padding=1))
+    x = torch.rand(2, 3, 16, 16)
+    before = model(x)
+    assert dream.patches_by_product(model) == 1  # the one that cuts patches; the other is left
+    x.requires_grad_(True)
+    after = model(x)
+    assert torch.allclose(before, after, atol=1e-5)
+    after.sum().backward()
+    assert x.grad is not None and float(x.grad.abs().sum()) > 0

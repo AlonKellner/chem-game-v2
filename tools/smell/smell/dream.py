@@ -35,7 +35,7 @@ from . import cache, e0, looks
 
 FILE = Path(__file__).resolve().parent.parent / "dream_prompts.json"
 SIZE = 224
-STEPS, VIEWS, CHUNK = 100, 4, 14
+STEPS, VIEWS, CHUNK = 240, 4, 14
 MODES = ("mask", "rgb")
 TRAINED_ON, SCORED_BY = ("siglip2", "clip_laion"), "clip_h14"
 ATTRIBUTES = ["lightness", "contrast", "chroma", "hue_x", "hue_y", "colours", "second_colour", "detail", "sharpness", "one_way", "mirror", "repeat"]
@@ -115,6 +115,34 @@ def views(img, n: int, rng: np.random.Generator, noise: float = 0.03):
 # ---- the encoders as critics
 
 
+def patches_by_product(model) -> int:
+    """Each convolution that cuts a picture into patches (its step its own size, no padding) done as a product of
+    the patches with its weights: the same numbers, and a gradient to the picture that the GPU gives at once (the
+    convolution's own, with a step of 16 or 32, took it over a second a picture). How many were changed."""
+    import torch
+
+    def forward_of(conv):
+        k = conv.kernel_size[0]
+        d, c = conv.out_channels, conv.in_channels
+
+        def forward(x):
+            n, _, h, w = x.shape
+            cut = x.reshape(n, c, h // k, k, w // k, k).permute(0, 2, 4, 1, 3, 5).reshape(n, (h // k) * (w // k), c * k * k)
+            out = cut @ conv.weight.reshape(d, c * k * k).T.to(cut.dtype)
+            if conv.bias is not None:
+                out = out + conv.bias
+            return out.reshape(n, h // k, w // k, d).permute(0, 3, 1, 2)
+
+        return forward
+
+    changed = 0
+    for m in model.modules():
+        if isinstance(m, torch.nn.Conv2d) and m.kernel_size == m.stride and m.kernel_size[0] == m.kernel_size[1] > 1 and m.padding == (0, 0) and m.groups == 1:
+            m.forward = forward_of(m)
+            changed += 1
+    return changed
+
+
 class Critic:
     """An encoder asked of pictures as tensors, so a gradient reaches the picture."""
 
@@ -122,6 +150,7 @@ class Critic:
         import torch
 
         self.enc, self.name, self.size = enc, enc.name, enc.size
+        patches_by_product(enc.model)
         p = enc.processor.image_processor
         self.mean = torch.tensor(p.image_mean, device=enc.device)[None, :, None, None]
         self.std = torch.tensor(p.image_std, device=enc.device)[None, :, None, None]
@@ -191,7 +220,7 @@ def dream(critics: list, texts: list, which: list[int], seed: int = 0, steps: in
     return out
 
 
-def run(device: str = "cpu", second: int = 14, said=print) -> dict:
+def run(device: str = "cpu", second: int = 14, said=lambda line: print(line, flush=True)) -> dict:
     """Every prompt drawn in each mode, and as a mask the first `second` again from other noise (what
     `consistency` reads). `out[mode][(prompt, seed)]`: a dict of `picture` and, for a mask, `mask` and `colours`.
     Kept in the cache a chunk at a time, so a run that stops goes on where it was."""
