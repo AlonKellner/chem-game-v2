@@ -1288,6 +1288,7 @@ header. The clauses stage by stage follow, a section a layer.
   `tools/records_fan.py`'s `recorded` (`--later`): a record made with `--approved` and listed, the stage going on.
 - (Stage 599, `docs/TDD_599_INBOX.md`) `tools/inbox.py`: sign-off requests (`make ask`, `make ask-wait`), the inbox
   session's verdicts (`make inbox`, `inbox-decide`, `inbox-filtered`, `inbox-user`), kept with the user's for it to learn.
+- (Stage 609, `docs/TDD_609_QUESTIONS_TO_THE_INBOX.md`) `tools/inbox.py`: a request's kind, a sign-off or a question (`make ask KIND=question`): a question answered or brought to the user (`make ask-wait`: 0 or 4).
 - (Stage 604, `docs/TDD_604_SESSION_RECORDS_HELD.md`) `tools/test_session_record.py`: its record made as it begins, not `bench/sessions`; `make sessions-check` fails when a session is not digest for digest.
 - (Stage 601, `docs/TDD_601_SLIMMER_CONTEXT.md`) `tools/said.py`: every make's banners said once a worktree (an hour, or till they change; `BANNERS=all`).
 - (Stage 600, `docs/TDD_600_INBOX_SIGN_OFF_LANDS.md`) `tools/land.py`: `signed_off`, the user's sign-off or the inbox's (its request signed for that stage and branch, `inbox.not_signed`).

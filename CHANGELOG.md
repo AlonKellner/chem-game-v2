@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## 0.609.0 (2026-12-20, Stage 609; every question for the user asked of the inbox first)
+
+- `docs/TDD_609_QUESTIONS_TO_THE_INBOX.md` (T-DEV; the user's request, 2026-12-20). No behaviour of the lab changes, and
+  no record does.
+  - **Every question for the user goes to the inbox first, not only sign-offs.** A session asks `make ask KIND=question`
+    and waits (`make ask-wait ID=n`). The inbox answers it on the user's behalf (exit 0), or says it is the user's
+    (exit 4). Only then does the session ask the user, with the inbox's opinion in its question. CLAUDE.md says it as a
+    standing rule.
+  - A question is a request of its own: it neither replaces the branch's sign-off request nor is replaced by it.
+
 ## 0.604.6 (2026-12-20, Stage 590; fizz seen close, findings)
 
 - `docs/TDD_590_FIZZ_CLOSE.md` (T-REN-ZOOM-17; R-GPU-5). Findings only: nothing in the game changes, to the bit.

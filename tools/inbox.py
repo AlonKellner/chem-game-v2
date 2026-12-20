@@ -29,8 +29,16 @@ import sys
 import tempfile
 import time
 
-FINAL = ("signed", "rejected", "withdrawn")
-VERDICTS = ("signed", "rejected", "escalated")
+FINAL = ("signed", "rejected", "withdrawn", "answered")
+VERDICTS = ("signed", "rejected", "escalated", "answered")
+# (Stage 609, the user, 2026-12-20: every question comes to the inbox before the user) a request is a sign-off or a
+# question: a sign-off is signed, rejected or escalated; a question answered (the inbox's answer, on the user's behalf)
+# or escalated (the inbox's opinion, which the session then puts to the user with its question)
+KINDS = {"signoff": ("signed", "rejected", "escalated"), "question": ("answered", "escalated")}
+
+
+def kind_of(e):
+    return e.get("kind") or "signoff"
 
 
 def root():
@@ -114,10 +122,15 @@ def context(cwd=None):
 
 
 def ask(summary, look="", question="", evidence="", kind="signoff", cwd=None, now=None):
-    """A request put in the inbox: its id. One open request a branch: asking again replaces the open one (its id kept)."""
+    """A request put in the inbox: its id. One open request a branch and kind: asking again replaces the open one (its id
+    kept). (Stage 609) A question is asked anew each time: a session may have more than one, and none replaces its
+    sign-off's request."""
+    if kind not in KINDS:
+        raise ValueError(f"kind: one of {tuple(KINDS)}")
     ctx = context(cwd)
-    open_one = next((e for e in requests() if e.get("branch") == ctx["branch"] and e["status"] in ("open", "escalated")),
-                    None)
+    open_one = None if kind == "question" else next(
+        (e for e in requests() if e.get("branch") == ctx["branch"] and kind_of(e) == kind
+         and e["status"] in ("open", "escalated")), None)
     entry = {"id": open_one["id"] if open_one else next_id(), "at": now or time.time(), "kind": kind,
              "summary": summary, "look": look, "question": question,
              "evidence": [p for p in re.split(r"[,\s]+", evidence or "") if p], "status": "open", "history": [], **ctx}
@@ -137,11 +150,12 @@ def record(entry, by, verdict, why):
 
 def decide(n, verdict, why, by="inbox"):
     """The inbox's verdict on request N (or the user's: BY="user"), kept in its history and in verdicts.jsonl."""
-    if verdict not in VERDICTS or (by == "user" and verdict == "escalated"):
-        raise ValueError(f"verdict: one of {VERDICTS}")
+    e = load(n)
+    allowed = KINDS[kind_of(e)]
+    if verdict not in allowed or (by == "user" and verdict == "escalated"):
+        raise ValueError(f"verdict on a {kind_of(e)}: one of {allowed}")
     if not why.strip() and by == "inbox":
         raise ValueError("a verdict says why (the user reads it, and the inbox learns from it)")
-    e = load(n)
     if e["status"] in FINAL and by == "inbox":
         raise ValueError(f"request {n} is {e['status']} already")
     e["status"] = verdict
@@ -168,7 +182,8 @@ def not_signed(rid, stage, branch):
 
 
 def wait(n=None, most_h=24.0, poll_s=20.0, cwd=None, out=sys.stdout):
-    """The verdict on request N (else this worktree's newest): 0 signed, 1 rejected or withdrawn, 3 still open at MOST_H."""
+    """The verdict on request N (else this worktree's newest): 0 signed (a question: answered), 1 rejected or withdrawn,
+    3 still open at MOST_H; (Stage 609) 4 a question the inbox brought to the user: ask the user now, with its opinion."""
     if n is None:
         branch = git("symbolic-ref", "--short", "-q", "HEAD", cwd=cwd)
         mine = [e for e in requests() if e.get("branch") == branch]
@@ -179,6 +194,17 @@ def wait(n=None, most_h=24.0, poll_s=20.0, cwd=None, out=sys.stdout):
     end, said = time.time() + most_h * 3600, ""
     while True:
         e = load(n)
+        if kind_of(e) == "question" and e["status"] in ("answered", "escalated", "withdrawn"):
+            if e["status"] == "answered":
+                who = "the user" if e.get("by") == "user" else "the inbox, on the user's behalf"
+                print(f"inbox: question {n} answered by {who}: {e.get('why', '')}", file=out)
+                return 0
+            if e["status"] == "withdrawn":
+                print(f"inbox: question {n} withdrawn", file=out)
+                return 1
+            print(f"inbox: question {n} is the user's. Ask the user now, with the inbox's opinion in your question: "
+                  f"{e.get('why', '')}", file=out)
+            return 4
         if e["status"] != said and e["status"] == "escalated":
             print(f"inbox: request {n} brought to the user: {e.get('why', '')}", file=out, flush=True)
         said = e["status"]
@@ -197,7 +223,8 @@ def wait(n=None, most_h=24.0, poll_s=20.0, cwd=None, out=sys.stdout):
 
 def brief(e, whole=False):
     when = time.strftime("%m-%d %H:%M", time.localtime(e["at"]))
-    lines = [f"[{e['id']}] {when} Stage {e.get('stage')} ({e.get('branch')} at {e.get('head')}) {e['status']}"
+    lines = [f"[{e['id']}] {when} Stage {e.get('stage')}{' QUESTION' if kind_of(e) == 'question' else ''} "
+             f"({e.get('branch')} at {e.get('head')}) {e['status']}"
              + (f" by {e.get('by')}: {e.get('why')}" if e["status"] != "open" else "")]
     lines.append(f"    asks: {e.get('summary')}")
     if e.get("question"):
@@ -219,7 +246,7 @@ def banner(cwd=None):
     branch = git("symbolic-ref", "--short", "-q", "HEAD", cwd=cwd)
     if not branch or branch == "main":
         return 0
-    mine = [e for e in requests() if e.get("branch") == branch and e["status"] in ("signed", "rejected", "escalated")
+    mine = [e for e in requests() if e.get("branch") == branch and e["status"] in ("signed", "rejected", "escalated", "answered")
             and e.get("history") and time.time() - e["history"][-1]["at"] < 2 * 86400]
     for e in mine[-1:]:
         why = e.get("why") or ""
@@ -275,6 +302,37 @@ def self_test():
         assert [(x["id"], x["by"], x["verdict"]) for x in v] == [(n, "inbox", "escalated"), (n, "user", "signed"),
                                                                  (m, "inbox", "rejected")], v
         assert "[1]" in brief(load(n), whole=True) and "changelog:" in brief(load(n), whole=True)
+        # (Stage 609) a question: its own request beside the sign-off's, answered or the user's
+        s8 = ask("Stage 8: its sign-off", cwd=repo)
+        q1 = ask("which of two looks?", question="A or B? I recommend A", kind="question", cwd=repo)
+        q2 = ask("keep the hotter flame?", kind="question", cwd=repo)
+        assert len({s8, q1, q2}) == 3 and load(q1)["kind"] == "question" and load(s8)["kind"] == "signoff"
+        assert ask("Stage 8: its sign-off, again", cwd=repo) == s8  # (the sign-off's request kept, not a question's)
+        for bad in ("signed", "rejected"):
+            try:
+                decide(q1, bad, "x")
+                raise AssertionError(f"a question {bad}")
+            except ValueError:
+                pass
+        try:
+            decide(s8, "answered", "x")
+            raise AssertionError("a sign-off answered")
+        except ValueError:
+            pass
+        assert wait(q1, most_h=0, poll_s=0, out=io.StringIO()) == 3
+        decide(q1, "answered", "A: the user takes the measured one")
+        s = io.StringIO()
+        assert wait(q1, poll_s=0, out=s) == 0 and "answered by the inbox" in s.getvalue() and "A: the" in s.getvalue()
+        decide(q2, "escalated", "the user's: a physics source to choose; I recommend keeping it")
+        s = io.StringIO()
+        assert wait(q2, poll_s=0, out=s) == 4 and "Ask the user now" in s.getvalue() and "I recommend" in s.getvalue()
+        decide(q2, "answered", "keep it", by="user")
+        assert "QUESTION" in brief(load(q2)) and "QUESTION" not in brief(load(s8))
+        try:
+            ask("x", kind="chat", cwd=repo)
+            raise AssertionError("an unknown kind taken")
+        except ValueError:
+            pass
         del os.environ["CHEM_INBOX"]
     print("inbox: self-test ok")
     return 0
@@ -290,7 +348,7 @@ def main(argv):
     a.add_argument("--look", default="")
     a.add_argument("--question", default="")
     a.add_argument("--evidence", default="")
-    a.add_argument("--kind", default="signoff")
+    a.add_argument("--kind", default="signoff", choices=tuple(KINDS))
     w = sub.add_parser("wait")
     w.add_argument("id", nargs="?", type=int)
     w.add_argument("--most-h", type=float, default=24.0)
@@ -306,7 +364,7 @@ def main(argv):
     dd.add_argument("--why", required=True)
     u = sub.add_parser("user")
     u.add_argument("id", type=int)
-    u.add_argument("verdict", choices=("signed", "rejected", "note"))
+    u.add_argument("verdict", choices=("signed", "rejected", "answered", "note"))
     u.add_argument("--note", default="")
     sub.add_parser("filtered")
     v = sub.add_parser("verdicts")
@@ -315,7 +373,9 @@ def main(argv):
     args = p.parse_args(argv)
     if args.cmd == "ask":
         n = ask(args.summary, args.look, args.question, args.evidence, args.kind)
-        print(f"inbox: request {n} put in the inbox; its verdict: make ask-wait (in the background)")
+        print(f"inbox: {'question' if args.kind == 'question' else 'request'} {n} put in the inbox; its "
+              f"{'answer' if args.kind == 'question' else 'verdict'}: make ask-wait ID={n} (in the background)"
+              + ("; ask the user nothing of it until then" if args.kind == "question" else ""))
         return 0
     if args.cmd == "wait":
         return wait(args.id, args.most_h)
