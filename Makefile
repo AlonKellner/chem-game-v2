@@ -641,7 +641,7 @@ inbox-verdicts:
 # resolution, each stage gone on: listed for the user (DONE=1,2 or DONE=all: looked at and taken; one not taken is a
 # fix-forward stage)
 approvals:
-	@python3 -I tools/approvals.py $(if $(DONE),done $(DONE),list)
+	@python3 -I tools/approvals.py $(if $(DONE),done $(DONE),$(if $(BISECT),bisect $(BISECT),list $(if $(filter 1,$(FULL)),--full,)))
 # (Stage 416) a behaviour stage's records in one chain: the golden records (APPROVED=1 as verify-record's), pace's
 # parts, the times, the shares named pending (measured after the land) and smoked on the runners (SMOKE=0: not)
 records:

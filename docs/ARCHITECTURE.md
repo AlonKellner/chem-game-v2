@@ -1309,6 +1309,10 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 597, `docs/TDD_597_LAND_FIRST.md`) `tools/approvals.py`: the readings recorded beyond their resolution,
   listed for the user (`make approvals`, the banner); `tools/land.py`'s `later` and `sessions_later`,
   `tools/records_fan.py`'s `recorded` (`--later`): a record made with `--approved` and listed, the stage going on.
+- (Stage 631, `docs/TDD_631_APPROVALS_RANKED.md`) `tools/approvals.py`'s `attributed` (who moved a list's record: its
+  land on main's first-parent line, a branch's own build), `ranked` (record_compare's moves collapsed by reading: the
+  answer, a notice newly fired, past ten of its resolution), `bisect` and `on_runners` (a train's merges searched on the
+  runners); `brief`, the inbox's evidence.
 - (Stage 599, `docs/TDD_599_INBOX.md`) `tools/inbox.py`: sign-off requests (`make ask`, `make ask-wait`), the inbox
   session's verdicts (`make inbox`, `inbox-decide`, `inbox-filtered`, `inbox-user`), kept with the user's for it to learn.
 - (Stage 606, `docs/TDD_606_FLAME_TABLE_OFF_THE_STACK.md`) `native/datagen/flamegen.cpp`: the table's grids as `static const float flame_field_N[]`, each rung made in its list (`emplace_back`) and copied into: `built_kinds`'s frame no longer grows with the table.
