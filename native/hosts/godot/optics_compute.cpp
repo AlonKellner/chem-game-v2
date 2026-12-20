@@ -1033,6 +1033,17 @@ void pixel_main() {
 	pixel_at = at;
 #endif
 	s = step_pixel(q, s, p, params.frame, scale);
+#if defined(OPTICS_LEAN_COUNT_ASKED) && defined(OPTICS_LEAN_PASS)
+	// (Stage 610) LAB_LEAN_COUNT: the pixels the lean pass stepped, those coloured again (their content changed, their
+	// record holding), those whose step missed (left to the full pass): the totals' 13 to 15, said each frame
+	atomicAdd(ask_buffer.total[13], 1u);
+	if (waits_for == 1) {
+		atomicAdd(ask_buffer.total[14], 1u);
+	}
+	if (lean_missed) {
+		atomicAdd(ask_buffer.total[15], 1u);
+	}
+#endif
 #if defined(OPTICS_COUNT_ASKED) && defined(OPTICS_CORRECTIONS_APART)
 	// (Stage 221) LAB_COUNT: the full pass's band parts and steps, summed and the most of a pixel's (in the jobs' fourth args;
 	// Stage 407: a lean step's where it did not miss)
@@ -1388,6 +1399,7 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why, 
 						godot::String("#define OPTICS_IDLE_SKIP ") + godot::String(std::getenv("LAB_IDLE_SKIP") != nullptr ? std::getenv("LAB_IDLE_SKIP") : "1") + godot::String("\n") + // (Stage 495: 0, for timing: every step taken)
 						godot::String("#define OPTICS_FULL_PER ") + godot::String(std::getenv("LAB_FULL_PER") != nullptr ? std::getenv("LAB_FULL_PER") : "64") + godot::String("\n") +
 						(std::getenv("LAB_COUNT") != nullptr ? godot::String("#define OPTICS_COUNT_ASKED 1\n") : godot::String()) +
+						(std::getenv("LAB_LEAN_COUNT") != nullptr ? godot::String("#define OPTICS_LEAN_COUNT_ASKED 1\n") : godot::String()) + // (Stage 610: what the lean pass stepped, said each frame)
 						(std::getenv("LAB_BATCH_MOST") != nullptr ? godot::String("#define OPTICS_BATCH_MOST_ASKED ") + godot::String(std::getenv("LAB_BATCH_MOST")) + godot::String("\n") : godot::String()) +
 						(std::getenv("LAB_TWICE") != nullptr ? godot::String("#define OPTICS_TWICE_ASKED ") + godot::String(std::getenv("LAB_TWICE")) + godot::String("\n") : godot::String()) +
 						(std::getenv("LAB_FULL_DEAL") != nullptr ? godot::String("#define OPTICS_FULL_DEAL_ASKED 1\n") : godot::String()) +
@@ -2058,6 +2070,9 @@ void OpticsCompute::run(double budget, bool again) {
 		rd_->buffer_clear(asked_, static_cast<uint32_t>(4 * (5 - parity_)), 4);
 		rd_->buffer_clear(asked_, static_cast<uint32_t>(4 * (8 - parity_)), 4);
 		rd_->buffer_clear(asked_, static_cast<uint32_t>(4 * (10 - parity_)), 4);
+		if (std::getenv("LAB_LEAN_COUNT") != nullptr) {
+			rd_->buffer_clear(asked_, 4 * 13, 12); // (Stage 610: the lean pass's counts, a frame's)
+		}
 	}
 	if (unkept_ != unkept_sent_) {
 		// (Stage 382) how many pixels have no record in the pool: their full steps' stride (unkept_turn)
@@ -2350,6 +2365,9 @@ void OpticsCompute::run(double budget, bool again) {
 			std::printf("PQ f%d tiles %d rest %d lean %d bare %d bare not at rest %d corners %d\n", frame_, static_cast<int>(held.size() / 16), rests, leans, bares, walls, int(corners_due));
 		}
 		std::printf("PW f%d changed %u moved %u kept %u\n", frame_, total[10 - parity_], total[8 - parity_], total[11]);
+		if (std::getenv("LAB_LEAN_COUNT") != nullptr) {
+			std::printf("PL f%d stepped %u coloured %u missed %u\n", frame_, total[13], total[14], total[15]);
+		}
 		std::printf("PT f%d screen %.2f corners %.2f lean %.2f full %.2f apart %.2f meter %.2f listed %u+%u jobs %u+%u pending %u budget %.0f rays %.0f rects %d (%ld px) past %d (%ld px)%s\n", frame_, pt[0], pt[1], pt[2], pt[3], pt[5], pt[4],
 				listed[0], listed[1], jobs[0], jobs[1], jobs[2], budget, static_cast<double>(ray_points_), rects, area, past, past_area, again ? " again" : "");
 	}
