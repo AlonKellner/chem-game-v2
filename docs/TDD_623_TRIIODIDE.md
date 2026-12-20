@@ -58,10 +58,20 @@ Still, 20 C, a step of 600 s:
 
 `triiodide` (`data/benches/triiodide.json`, `data/tutorials/triiodide.json`, on extraction's steps): 10 mL of 0.0200 M
 iodine in cyclohexane shaken with 50 mL of water in funnel 1, and with 50 mL of 0.100 M potassium iodide in funnel 2; each water
-run off; 25 mL of each titrated with 0.00500 M thiosulfate to starch's end point (some 3 and 35 mL, one fill). The report: the
+run off; 25 mL of each titrated with 0.00500 M thiosulfate to starch's end point (some 3 and 35 mL, one fill). Funnel 2's water as the textbook
+titrates it: the tap half open to a pale yellow, then the starch, then drop by drop (put in at the start, the starch holds
+the iodine firmly and gives it up slowly: the first play's drop-by-drop titration took 1540 s; now 640 s, every mode ok). The report: the
 percent the iodide water holds (the prediction), each water's iodine, the share, and K = [I3-] / ([I2][I-]), [I2] the oil's
 over the share, the rest triiodide.
 
 ## 4. Records
 
 (to come)
+
+## Open
+
+- SM1 (the user, 2026-12-20, inbox question 46): triiodide's 28 changes at once recorded (`bench/smooth/triiodide.json`,
+  20 rows), the kinds extraction's are. Stage (b), caps made smooth, takes the stoppers' rows (118 and 125 on the eye
+  metric) and the starch's blue-black fading at each drop (flask 2, 116): an end point fades over the drop's mixing, not
+  at once.
+- Titrating the oil itself (its iodine by difference is the report's) is left a free gesture (inbox question 31).
