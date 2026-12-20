@@ -16,15 +16,7 @@
 			"step": 4,
 			"title": "About 1.54 g of the crystals",
 			"thing": "jar",
-			"frames": 1,
-			"eye": 62.4,
-			"tiles": 9
-		},
-		{
-			"step": 4,
-			"title": "About 1.54 g of the crystals",
-			"thing": "the screen's own",
-			"frames": 1,
+			"frames": 2,
 			"eye": 62.4,
 			"tiles": 9
 		},
@@ -48,31 +40,23 @@
 			"step": 6,
 			"title": "Dissolved",
 			"thing": "the screen's own",
-			"frames": 2,
+			"frames": 1,
 			"eye": 89.2,
-			"tiles": 32
+			"tiles": 4
 		},
 		{
 			"step": 6,
 			"title": "Dissolved",
 			"thing": "water",
-			"frames": 1,
-			"eye": 10.9,
+			"frames": 2,
+			"eye": 11.5,
 			"tiles": 32
 		},
 		{
 			"step": 8,
 			"title": "The base, in excess",
 			"thing": "base",
-			"frames": 2,
-			"eye": 10.9,
-			"tiles": 32
-		},
-		{
-			"step": 8,
-			"title": "The base, in excess",
-			"thing": "the screen's own",
-			"frames": 1,
+			"frames": 3,
 			"eye": 12.4,
 			"tiles": 32
 		},
@@ -113,16 +97,8 @@
 			"title": "The powder into the dish",
 			"thing": "funnel",
 			"frames": 2,
-			"eye": 27.7,
+			"eye": 11.9,
 			"tiles": 14
-		},
-		{
-			"step": 15,
-			"title": "Its mass, and the yield",
-			"thing": "funnel",
-			"frames": 1,
-			"eye": 27.3,
-			"tiles": 2
 		}
 	]
 }

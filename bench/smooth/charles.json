@@ -7,7 +7,7 @@
 		{
 			"step": 2,
 			"title": "Into the ice water",
-			"thing": "the screen's own",
+			"thing": "s",
 			"frames": 2,
 			"eye": 51.2,
 			"tiles": 52
@@ -15,7 +15,7 @@
 		{
 			"step": 3,
 			"title": "It contracts",
-			"thing": "the screen's own",
+			"thing": "s",
 			"frames": 1,
 			"eye": 47.0,
 			"tiles": 41
@@ -25,31 +25,31 @@
 			"title": "Record it",
 			"thing": "s",
 			"frames": 1,
-			"eye": 11.6,
-			"tiles": 10
+			"eye": 10.6,
+			"tiles": 11
 		},
 		{
 			"step": 4,
 			"title": "Record it",
 			"thing": "the screen's own",
 			"frames": 2,
-			"eye": 58.4,
-			"tiles": 13
+			"eye": 58.2,
+			"tiles": 15
 		},
 		{
 			"step": 5,
 			"title": "Into the hot water",
 			"thing": "s",
 			"frames": 1,
-			"eye": 11.6,
-			"tiles": 10
+			"eye": 10.6,
+			"tiles": 11
 		},
 		{
 			"step": 5,
 			"title": "Into the hot water",
 			"thing": "the screen's own",
 			"frames": 3,
-			"eye": 126.6,
+			"eye": 127.5,
 			"tiles": 61
 		},
 		{
@@ -58,23 +58,15 @@
 			"thing": "the screen's own",
 			"frames": 2,
 			"eye": 5.4,
-			"tiles": 361
+			"tiles": 362
 		},
 		{
 			"step": 7,
 			"title": "Record it again",
 			"thing": "s",
-			"frames": 2,
+			"frames": 3,
 			"eye": 30.7,
 			"tiles": 9
-		},
-		{
-			"step": 7,
-			"title": "Record it again",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 6.1,
-			"tiles": 10
 		}
 	]
 }
