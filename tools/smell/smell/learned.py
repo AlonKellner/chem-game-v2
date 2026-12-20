@@ -202,6 +202,14 @@ def _contrast(seen, want, temperature: float = 0.07):
     return 0.5 * (torch.nn.functional.cross_entropy(logits, target) + torch.nn.functional.cross_entropy(logits.T, target))
 
 
+def _where(drawn, critics: list):
+    """Where a look's pictures are drawn in training: a procedure's (nothing of it learned) where the first critic
+    lives, so the picture and its views are the GPU's work too (a step 0.73 s to 0.52 s); a learned look's on the
+    processor, with its weights."""
+    enc = getattr(critics[0], "enc", None) if critics else None
+    return enc.device if hasattr(drawn, "at") and enc is not None else "cpu"
+
+
 def _net(P: int, linear: bool = False):
     """The mapping, a smell's reduced point and its irritancy to the look's parameters (before their sigmoid): one
     hidden layer of 128, or with `linear` no hidden layer (each parameter a weighted sum of the point's parts)."""
@@ -223,6 +231,7 @@ def found(drawn, critics: list, ts: list, which: np.ndarray, rng: np.random.Gene
 
     assert hasattr(drawn, "at"), "a look of a procedure's"
     P, code = drawn.P, drawn.code
+    where = _where(drawn, critics)
     start = rng.uniform(0.05, 0.95, (table, code)).astype(np.float32)
     with torch.no_grad():
         score = 0.0
@@ -244,7 +253,7 @@ def found(drawn, critics: list, ts: list, which: np.ndarray, rng: np.random.Gene
         opt = torch.optim.Adam([raw], lr=0.05)
         for step in range(steps):
             params = torch.sigmoid(raw)
-            img = drawn(params)
+            img = drawn(params.to(where))
             loss = len(critics) * getattr(drawn, "floor", 0.0) * torch.relu(0.25 - (params[:, 0] - params[:, 3]).abs()).mean()
             for c, t in zip(critics, ts):
                 z = c(torch.cat([views(img, rng, c.size), views(img, rng, c.size)]))
@@ -331,6 +340,7 @@ def fit(q: np.ndarray, irritant: np.ndarray, texts: list[np.ndarray], critics: l
             first.step()
         if said:
             said(f"taught {warm} smells' found parameters: off by {float(miss.detach()) ** 0.5:.3f} of a parameter's range")
+    where = _where(drawn, critics)
     opt = torch.optim.AdamW(list(net.parameters()) + [w for w in drawn.parameters() if w.requires_grad], lr=1e-3, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, max(steps, 1), eta_min=1e-4)
     begin = 0
@@ -353,7 +363,7 @@ def fit(q: np.ndarray, irritant: np.ndarray, texts: list[np.ndarray], critics: l
         i, j = torch.tensor(rng.integers(0, n, batch)), torch.tensor(rng.integers(0, n, batch))
         mix = torch.tensor((rng.random(batch) < 0.25).astype(np.float32))[:, None] * 0.5
         params = torch.sigmoid(net((1 - mix) * xs[i] + mix * xs[j]))
-        img = drawn(params)
+        img = drawn(params.to(where))
         loss = 0.0
         if getattr(drawn, "floor", 0.0):
             loss = loss + len(critics) * drawn.floor * torch.relu(0.25 - (params[:, 0] - params[:, 3]).abs()).mean()
