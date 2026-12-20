@@ -11117,6 +11117,9 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 			if (!(changed && tap_body >= 0 && !tap_many && tap_count > 0.0)) {
 				continue;
 			}
+#ifdef OPTICS_SECOND_COLOUR_OFF
+			continue; // (Stage 610: LAB_SECOND_COLOUR=0, for timing alone: no second colour read)
+#endif
 			if (flame >= 0) {
 				lit = q;
 				q = path_without(q, flame);

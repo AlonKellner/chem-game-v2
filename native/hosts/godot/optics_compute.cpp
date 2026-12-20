@@ -1399,6 +1399,7 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why, 
 						godot::String("#define OPTICS_IDLE_SKIP ") + godot::String(std::getenv("LAB_IDLE_SKIP") != nullptr ? std::getenv("LAB_IDLE_SKIP") : "1") + godot::String("\n") + // (Stage 495: 0, for timing: every step taken)
 						godot::String("#define OPTICS_FULL_PER ") + godot::String(std::getenv("LAB_FULL_PER") != nullptr ? std::getenv("LAB_FULL_PER") : "64") + godot::String("\n") +
 						(std::getenv("LAB_COUNT") != nullptr ? godot::String("#define OPTICS_COUNT_ASKED 1\n") : godot::String()) +
+						(std::getenv("LAB_SECOND_COLOUR") != nullptr && std::string(std::getenv("LAB_SECOND_COLOUR")) == "0" ? godot::String("#define OPTICS_SECOND_COLOUR_OFF 1\n") : godot::String()) + // (Stage 610: for timing alone)
 						(std::getenv("LAB_LEAN_COUNT") != nullptr ? godot::String("#define OPTICS_LEAN_COUNT_ASKED 1\n") : godot::String()) + // (Stage 610: what the lean pass stepped, said each frame)
 						(std::getenv("LAB_BATCH_MOST") != nullptr ? godot::String("#define OPTICS_BATCH_MOST_ASKED ") + godot::String(std::getenv("LAB_BATCH_MOST")) + godot::String("\n") : godot::String()) +
 						(std::getenv("LAB_TWICE") != nullptr ? godot::String("#define OPTICS_TWICE_ASKED ") + godot::String(std::getenv("LAB_TWICE")) + godot::String("\n") : godot::String()) +
