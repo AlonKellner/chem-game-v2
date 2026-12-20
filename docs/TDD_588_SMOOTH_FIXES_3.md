@@ -57,6 +57,6 @@ in §1): 58 rows new or worse against the record.
 | Phase | What | State |
 |---|---|---|
 | 1 | The pictures of main's rows; the flame's ease; what is clicked stands | done |
-| 2 | Every lab entry and every experiment's walk, against main's at the same base | the walks on the runners |
+| 2 | Every lab entry and every experiment's walk, against main's at the same base | the lab entries pass on the runners, every one at every sample (run/stage-588/892560743); the walks (§3) |
 | 3 | The user's look, and the rows left: recorded or not, by the user | |
 | 4 | Signed off | |

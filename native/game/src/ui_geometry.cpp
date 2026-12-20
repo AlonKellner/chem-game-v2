@@ -203,12 +203,12 @@ auto Ui::Impl::in_front(int j) const -> bool {
 	return hand_has(j) || lands_in_hand(j, seen(j));
 }
 
-auto Ui::Impl::flame_gap_m(int i) const -> double {
+auto Ui::Impl::flame_gap_m(int i, const ItemView *as) const -> double {
 	if (i < 0 || i >= supply_base) { // (a supply's in the cabinet: nothing stands over it)
 		return 0.0;
 	}
 	const Rect r = drawn(i);
-	const ItemView &v = view.items[static_cast<size_t>(i)];
+	const ItemView &v = as != nullptr ? *as : view.items[static_cast<size_t>(i)];
 	const Rect f = flame_rect(r, v);
 	const float base = f.y + f.h;
 	float lowest = f.y;
@@ -227,12 +227,12 @@ auto Ui::Impl::flame_gap_m(int i) const -> double {
 	return lowest > f.y && per_m > 0.0 ? std::round((base - lowest) / per_m * 2e4) / 2e4 : 0.0;
 }
 
-auto Ui::Impl::flame_over_m(int i) const -> double {
+auto Ui::Impl::flame_over_m(int i, const ItemView *as) const -> double {
 	if (i < 0 || i >= supply_base) {
 		return 0.0;
 	}
 	const Rect r = drawn(i);
-	const ItemView &v = view.items[static_cast<size_t>(i)];
+	const ItemView &v = as != nullptr ? *as : view.items[static_cast<size_t>(i)];
 	const Rect f = flame_rect(r, v);
 	const float base = f.y + f.h;
 	float lowest = f.y, wide = 0.0f;

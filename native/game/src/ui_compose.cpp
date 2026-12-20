@@ -970,7 +970,7 @@ auto Ui::Impl::compose() -> void {
 			if (const FlameShown &f = flame_shown(who, v, v.lit); f.on > 0.0) {
 				ItemView drawn_as = v; // (Stage 588: as it is drawn, coming or going)
 				drawn_as.burning = f.level;
-				flame_bodies(who, drawn_as, r, in_hand, flame_gap_m(i), flame_over_m(i), f.on); // (Stage 313) its field's (Stage 320: under its floor)
+				flame_bodies(who, drawn_as, r, in_hand, flame_gap_m(i, &drawn_as), flame_over_m(i, &drawn_as), f.on); // (Stage 313) its field's (Stage 320: under its floor)
 			}
 		} else if (v.kind == "burner") {
 			thing(who, "body", OpticsBody::Slab, r, 3.0f * ks, "burner_metal", nullptr, in_hand);
@@ -979,7 +979,7 @@ auto Ui::Impl::compose() -> void {
 				// its metals glow in)
 				ItemView drawn_as = v; // (Stage 588: as it is drawn, coming or going)
 				drawn_as.valve = f.level;
-				const size_t k = flame_bodies(who, drawn_as, r, in_hand, flame_gap_m(i), flame_over_m(i), f.on);
+				const size_t k = flame_bodies(who, drawn_as, r, in_hand, flame_gap_m(i, &drawn_as), flame_over_m(i, &drawn_as), f.on);
 				if (!v.flame_load.empty()) {
 					// (Stage 82) the metals in it: their light, from their amounts to 5 % (a flame's pixels keep their history
 					// while what fades in it moves by less)
@@ -1016,10 +1016,14 @@ auto Ui::Impl::compose() -> void {
 		}
 	};
 	// (Stage 560) a stopper in the mouth of what the pointer holds is drawn with it, after it: the glass came over it
-	// (Stage 588, SM1) what is pressed, or rises with the pointer, still stands among the rest, in its place in their order:
-	// drawn apart, after them all, only once the hand has it. Pressed, a burner under a tripod came after the gauze, and
-	// its flame stood before it at once (the later of two as deep)
-	const bool drag_apart = drag >= 0 && hand_has(drag);
+	// (Stage 588, SM1) what is pressed in the room, or rises with the pointer, still stands among the rest, in its place in
+	// their order: drawn apart, after them all, only once the hand has it. Pressed, a burner under a tripod came after the
+	// gauze, and its flame stood before it at once (the later of two as deep). (A supply, or one in the cabinet, the outbox
+	// or the trash, is the hand's as it is pressed: its box's picture is not painted under it. One in a vessel is traced in
+	// it, and after it: the later of the two is the innermost)
+	const std::string *drag_place = drag >= 0 && drag < static_cast<int>(view.items.size()) ? &view.items[static_cast<size_t>(drag)].place : nullptr;
+	const bool drag_stands = drag_place != nullptr && drag < supply_base && (*drag_place == "bench" || *drag_place == "on" || *drag_place == "under");
+	const bool drag_apart = drag >= 0 && (hand_has(drag) || !drag_stands);
 	const auto stops_held = [&](int i) { return drag_apart && view.items[static_cast<size_t>(i)].kind == "stopper" && view.items[static_cast<size_t>(i)].place == "on" && view.items[static_cast<size_t>(i)].on == drag; };
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
 		if ((i != drag || !drag_apart) && !hidden(i) && !stops_held(i)) {
