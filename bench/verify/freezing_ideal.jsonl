@@ -1,10 +1,10 @@
 {"digest":"bed9f4a73b350b669c4de74382addd757728c68ce90370d66bceee2dac45965d","do":"step 1: Salt on the ice","i":0,"step":0}
-{"digest":"9b564498915afc5f5538c2d618cace07dff76c3318204c944a873ed000b12415","do":"step 2: Stir it","i":1,"step":1}
-{"digest":"9b564498915afc5f5538c2d618cace07dff76c3318204c944a873ed000b12415","do":"step 3: Speed up time","i":2,"step":1}
-{"digest":"2d02871fd9ca480adf0992a2b306dccfe2d7c07957821b202146b0007f76b498","do":"step 4: Colder than ice","i":3,"step":352}
-{"digest":"499729db922e1fde84e03d1b69150f5dce4b5317cfe2ed7e4b1842c786b0517c","do":"step 5: Stand it in the bath","i":4,"step":352}
-{"digest":"499729db922e1fde84e03d1b69150f5dce4b5317cfe2ed7e4b1842c786b0517c","do":"step 6: Log its temperature","i":5,"step":352}
-{"digest":"499729db922e1fde84e03d1b69150f5dce4b5317cfe2ed7e4b1842c786b0517c","do":"step 7: Faster","i":6,"step":352}
-{"digest":"076aa39eb03fc5a53553f40b9f5489e65963a5b989dbe1f2af9c826d2e77539d","do":"step 8: Below 0 C, still liquid","i":7,"step":690}
-{"digest":"c77d18687f5727d9b97f1e366fb71cafdde07d9be7b989366b244c8b517deaa6","do":"step 9: The jump back","i":8,"step":797}
-{"digest":"c77d18687f5727d9b97f1e366fb71cafdde07d9be7b989366b244c8b517deaa6","do":"the report","i":9,"step":797}
+{"digest":"24e1c6b48eb00bc0073848d2dc9479ce6bd3e4c12f6588a158eaa1cc886c8c4a","do":"step 2: Stir it","i":1,"step":1}
+{"digest":"24e1c6b48eb00bc0073848d2dc9479ce6bd3e4c12f6588a158eaa1cc886c8c4a","do":"step 3: Speed up time","i":2,"step":1}
+{"digest":"ba8bea107685cacd49d3a09d1ac72384bbb0d2b83437f5355acd1757cd8753f8","do":"step 4: Colder than ice","i":3,"step":352}
+{"digest":"f033b64121aad25df60452004141e74bda5d515895522e21e2031993ba6ab51c","do":"step 5: Stand it in the bath","i":4,"step":352}
+{"digest":"f033b64121aad25df60452004141e74bda5d515895522e21e2031993ba6ab51c","do":"step 6: Log its temperature","i":5,"step":352}
+{"digest":"f033b64121aad25df60452004141e74bda5d515895522e21e2031993ba6ab51c","do":"step 7: Faster","i":6,"step":352}
+{"digest":"d0ce2a3d307c34a6c3fa0ba0f68b88e3c159c856e29669b2591e8778890da246","do":"step 8: Below 0 C, still liquid","i":7,"step":690}
+{"digest":"2423c626470a8baf2c3f28efd1cdc04414e1ac31d44069601c183398d0ba5016","do":"step 9: The jump back","i":8,"step":797}
+{"digest":"2423c626470a8baf2c3f28efd1cdc04414e1ac31d44069601c183398d0ba5016","do":"the report","i":9,"step":797}
