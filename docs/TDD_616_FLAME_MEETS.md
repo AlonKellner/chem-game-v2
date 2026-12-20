@@ -11,8 +11,8 @@ change, asked of the inbox with its measured cost before it starts. This stage i
 | Phase | What | State |
 |---|---|---|
 | 616.1 | The scope (inbox question 18: A) | done |
-| 616.2 | The spirit burner's floors: its ladders, each fuel's, solved again under a floor (data only; 12 columns, 48 rungs, solved on the runners) | |
-| 616.3 | A flame's plume and its vessel's merged: one plume of their summed heat from the vessel's top (TDD 380's open item) | |
+| 616.2 | The spirit burner's floors: its ladders, each fuel's, solved again under a floor (data only; 12 columns, 48 rungs, solved on the runners) | done |
+| 616.3 | A flame's plume and its vessel's merged: one plume of their summed heat from the vessel's top (TDD 380's open item) | done |
 | 616.4 | Tests, docs, the look, the sign-off | |
 
 ## 1. The spirit burner under a floor
@@ -40,8 +40,27 @@ heights over the beaker's top (`plume::check_heat`), the same.
 
 ## 3. Results
 
-(to come)
+- **The solve**: 12 columns (a free rung and its four floors each), 48 rungs, on the runners in 33 min
+  (run 50619773799), each column 72 to 89 s on one runner; none missing after.
+- **The spirit floors** (`test_flame_floor.cpp`, Stage 616): each fuel's ladder solved at each floor, parameter for
+  parameter; a floor past its free flame changes nothing; under it its box's top is the floor and it spreads (ethanol at
+  its middle rung, 5.0 mm from its axis free, 11.0 mm at its widest under a floor; propan-2-ol's 5.5 and 16.0); a sweep
+  of the gap and of its burning is a smooth change of each channel's light (each step under 2 % and 2.5 % of its most).
+- **On the bench** (`test_view.cpp`, Stage 616): an ethanol lamp, its wick up, heating the combustion bench's flask on
+  its tripod, burns as it settles at 1.37 of its wick's rate (alone, 1.41) and its flame, 42.5 px tall, only just
+  reaches the flask: its box's top the flask's bottom, no floor engaged, no wider. One that burns harder spreads along
+  it.
+- **One plume** (`test_shimmer_walls.cpp`, Stage 616): a beaker of water over a Bunsen wide open, after two minutes:
+  its flame's plume 549 W, the beaker's outside 11.6 W. Its plume's centreline excess where it begins, over the beaker's
+  top, 0.79 of the room's temperature (the beaker's alone 0.038); the flame's source no plume of its own. Its heat read
+  back at heights over its top: the two's summed.
 
-## 4. Records
+## 4. Found
 
-(to come)
+- A propan-2-ol lamp's burning jumps frame to frame (0.62 to 5.5 of its wick's rate), and its flame is drawn from the
+  last step's burning (`Ui::Impl::flame_param`): its flame jumps in size. Stage 587's; asked of the inbox (question 21).
+
+## 5. Records
+
+None moved: no bench's lab changes, and the merged plume is the picture's alone (neither state nor anything an
+instrument reads).

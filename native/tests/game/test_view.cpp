@@ -897,7 +897,7 @@ TEST_CASE("flame: a beaker on its gauze over a lit burner is its flame's floor: 
 	CHECK(wide > free_wide); // (it goes out along the floor)
 }
 
-TEST_CASE("flame: a flask over a lit spirit burner is its flame's floor once it burns as it settles: the flame's box ends at the flask's bottom and spreads wider than it stands free (Stage 616)") {
+TEST_CASE("flame: a flask heated over a lit spirit burner, its wick up and its burning settled, meets its flame: the flame's box ends at the flask's bottom, no taller than it stands free (Stage 616)") {
 	const auto reach = [](Hand &h, float x, float y, float dx, float dy) {
 		float at = 0.0f;
 		while (at < 400.0f && h.ui->name_at(x + dx * (at + 1.0f), y + dy * (at + 1.0f)) == "flame:lamp") {
@@ -949,5 +949,8 @@ TEST_CASE("flame: a flask over a lit spirit burner is its flame's floor once it 
 	const float free_high = (fy - free_top) / 0.4f, high = (y - top) / 0.4f, wide = widest(h, x, top, y + 10.0f);
 	MESSAGE("free, burning " << burning(free) << ": " << free_high << " px high, " << free_wide << " px from its axis; under the flask, burning " << burning(h) << ": " << high << " px high, " << wide << " px from its axis; over it " << h.ui->name_at(x, top - 1.5f));
 	CHECK(h.ui->name_at(x, top - 1.5f) == "item:flask"); // (its flame meets the flask)
-	CHECK(wide > free_wide); // (it goes out along the floor)
+	CHECK(high <= free_high + 1.0f);
+	// (settled, an ethanol lamp's flame only just reaches a flask on its tripod: its box's top the flask's bottom, no
+	// floor engaged, so no wider; one burning harder spreads along it, as test_flame_floor's spirit floors show)
+	CHECK(wide >= free_wide - 1.0f);
 }
