@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 629; each session's status in one line, all of them in one table)
+## 0.629.0 (2026-12-20, Stage 629; each session's status in one line, all of them in one table)
 
 - `docs/TDD_629_SESSION_STATUS.md` (dev cycle; no behaviour, no record changes).
   - **`make status DOING='...' WAITING='...' WHO=<name>`**: a session's one line, its worktree's, with the time.
