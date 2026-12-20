@@ -469,7 +469,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				const std::string made = j.value("make", std::string("bunsen"));
 				const flame::Bunsen *of = flame::gas_burner(made);
 				if (of == nullptr) {
-					why = "item \"" + item.id + "\": a burner's make is bunsen or cartridge";
+					why = "item \"" + item.id + "\": a burner's make is bunsen, cartridge or meker";
 					return nullptr;
 				}
 				const flame::Bunsen &make = *of;
@@ -485,11 +485,13 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 					why = "item \"" + item.id + "\": a burner's collar is from 0 to 1";
 					return nullptr;
 				}
+				item.safety.fitted = j.value("safety", false); // (Stage 608) a flame-failure device: its tip at the room's temperature
+				item.safety.tip_k = room_kelvin;
 				item.cell = b.add_cell(item.id);
 				air_of(item.cell, make.zone_mol);
 				b.set_temperature(item.cell, room_kelvin);
 				b.set_passing(item.cell); // (what it holds as a step ends is its flow's, as a spirit burner's zone)
-				if (item.gas.make.empty()) {
+				if (!(make.can_volume > 0.0)) { // (on the bench's gas main: a Bunsen's, Stage 595 a Meker's)
 					item.gas.main = b.add_cell(item.id + ".main");
 					b.set_amount(item.gas.main, builtin::methane, amount(make.main_mol));
 				} else {

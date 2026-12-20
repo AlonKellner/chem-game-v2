@@ -213,6 +213,15 @@ CG_API void cg_ui_set_budget(cg_ui *ui, double ms);
  * in that order). */
 CG_API void cg_ui_set_threaded(cg_ui *ui, int32_t on, double most_ms);
 CG_API int64_t cg_ui_waits(cg_ui *ui);
+/* (Stage 586; lab::Ui::set_unwaited) Threaded, a cg_ui_frame that finds the last frame's steps still running, nothing on
+ * the screen moving by itself (no hand at work, no shake, the view still), gives them its time (a quarter second at
+ * most) and returns at once: the picture stands as the lab stood, and their frame is one of both (the same steps, D1).
+ * Off as opened. cg_ui_frames_kept: how many frames gave their time so. */
+CG_API void cg_ui_set_unwaited(cg_ui *ui, int32_t on);
+CG_API int64_t cg_ui_frames_kept(cg_ui *ui);
+/* (Stage 586; lab::Ui::steps_running) Whether the last frame's steps still run on their thread: any call that waits for
+ * them (above) would wait now. A host keeps what it keeps of the lab every frame (its files) once they have ended. */
+CG_API int32_t cg_ui_steps_running(cg_ui *ui);
 /* (Stage 527; lab::Ui::command_running) Whether a command that runs the lab's time itself (the pour panel's pour) is
  * on that thread still, where most_ms is over 0: the host goes on with cg_ui_frame and what it paints with, which
  * show the pour as it goes; a pointer, a key, the wheel and the view's calls are kept in their order until it has

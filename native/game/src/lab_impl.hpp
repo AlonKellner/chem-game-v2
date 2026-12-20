@@ -406,6 +406,14 @@ struct Item : Air {
 		// inside its barrel (1); out, its gas unburnt into the room (2). Its gas shut, 0: opened, it lights
 		int64_t stands = 0;
 	} gas;
+	// (Stage 608, GAME_SPEC §13, The safety burner) a gas burner's flame-failure device (lab/flame.hpp `Safety`): fitted;
+	// its button held; its magnet holding its valve open; its thermocouple's tip's temperature, K. Its gas flows while its
+	// button is held or its magnet holds
+	struct SafetyValve {
+		bool fitted = false, held = false, holds = false;
+		double tip_k = 0.0;
+		bool open() const { return !fitted || held || holds; }
+	} safety;
 	static constexpr int64_t AT_MOUTH = 0, IN_BARREL = 1, OUT = 2;
 	int on = -1; // a bag or a condenser: the vessel whose mouth it is on (Stage 437: or a piece of glassware resting on it)
 	EdgeId joint; // its edge to that vessel
@@ -1627,6 +1635,7 @@ struct Lab::Impl {
 	SpeciesId fuel_of(const Item &x) const;
 	flame::Gas gas_of(const Item &x, double valve) const;
 	void follow_burners(); // each one's account of its step's heat
+	void follow_safety(Item &x, double seconds); // (Stage 608) its flame-failure device's tip and magnet over a step
 	// the cell a burner heats from: its flame's zone, or the body its ideal limit is
 	CellId flame_cell(const Item &x) const;
 	// what it heats, in kelvin: the vessel's floor over it, or where its wall holds no heat (H2 off) its contents
@@ -2273,6 +2282,7 @@ struct Lab::Impl {
 	bool cmd_valve(const json &c, std::string &why);
 	bool cmd_collar(const json &c, std::string &why);
 	bool cmd_light(const json &c, std::string &why);
+	bool cmd_button(const json &c, std::string &why); // (Stage 608)
 	bool cmd_stir(const json &c, std::string &why);
 	bool cmd_shake(const json &c, std::string &why); // (Stage 560)
 	bool cmd_divider(const json &c, std::string &why);

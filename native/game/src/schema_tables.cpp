@@ -187,8 +187,9 @@ const Object &item() {
 			K("conductance", NUMBER).req().u("W/K").d("its conductance to what it heats, the valve open: with its gas's burning off (the knob burner.gas), its flame a body at `celsius`"),
 			K("gas_ml_min", NUMBER).u("mL/min").d("(Stage 514) its gas, methane (Stage 565: a cartridge's, its fuel's vapour), its valve wide open; none: its make's (data/flame.json)"),
 			K("collar", NUMBER).in(0, 1).d("(Stage 523) its air collar's opening; none: its air follows its valve"),
-			K("make", STRING).d("(Stage 565) bunsen (on the bench's gas main) or cartridge (on its can of butane); none: bunsen"),
+			K("make", STRING).d("(Stage 565) bunsen (on the bench's gas main) or cartridge (on its can of butane); (Stage 595) meker (on the main, its head a grid of small cones); none: bunsen"),
 			K("fuel_g", NUMBER).u("g").d("(Stage 565) a cartridge's liquid fuel (data/flame.json's, unless given)"),
+			K("safety", BOOL).d("(Stage 608) a flame-failure device fitted: its gas flows while its button is held or its flame's thermocouple holds its valve open"),
 		} };
 	static const Object spirit{ .name = "a spirit burner",
 		.keys = {
@@ -578,6 +579,7 @@ const Object &command() {
 			K("burner", STRING).req().d("a gas burner"),
 			K("to", NUMBER).req().in(0, 1).d("its opening"),
 		} };
+	static const Object button{ .name = "button", .keys = { K("burner", STRING).req().d("(Stage 608) a gas burner with a flame-failure device"), K("held", BOOL).req().d("true: pressed and held (its valve pushed open); false: let go") } };
 	static const Object collar{ .name = "collar",
 		.keys = {
 			K("burner", STRING).req().d("(Stage 523) a Bunsen"),
@@ -864,6 +866,7 @@ const Object &command() {
 			{ "flame_test", &flame_test },
 			{ "valve", &valve },
 			{ "collar", &collar },
+			{ "button", &button },
 			{ "light", &light },
 			{ "snuff", &snuff },
 			{ "stir", &stir },
