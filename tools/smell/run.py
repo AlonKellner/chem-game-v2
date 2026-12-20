@@ -100,7 +100,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--device", default="cpu", help="cpu, or mps: the GPU (held: make smell-dream)")
     p.add_argument("--out", default="build/smell/dream.png", help="the sheet of every picture")
     p.add_argument("--jobs", type=int, default=4)
-    p.add_argument("--record", help="write the report to this file (bench/smell/dream.json)")
+    p.add_argument("--record", help="merge the report into this file (bench/smell/dream.json)")
+    p.add_argument("--study", default="experience", choices=["things", "experience", "qualities"], help="what is asked for: real smells' experience words (families and qualities), their qualities alone, or the first study's source-led word lists")
+    p.add_argument("--plain", action="store_true", help="without the term against depiction (and no second drawing): what the term does")
+    p.add_argument("--modes", help="mask or rgb, by commas (things alone has both)")
+    p.add_argument("--cut", type=int, help="a mask of waves of at most so many cycles across the picture (4; 0: every frequency)")
+    p.add_argument("--count", type=int, help="only the first so many smells (a multiple of 14)")
+    p.add_argument("--second", type=int, default=14, help="how many of the first smells are drawn again from other noise (0: none)")
     p = sub.add_parser("report", help="the leaderboard as a page")
     p.add_argument("--record", default="bench/smell/leaderboard.json")
     p.add_argument("--out", default="build/smell/leaderboard.html")
@@ -353,27 +359,33 @@ def main(argv: list[str] | None = None) -> int:
         from smell import dream
 
         torch.set_num_threads(max(1, args.jobs))
-        drawn = dream.run(args.device)
-        out = dream.report(drawn)
-        out["headroom"] = dream.headroom(drawn, args.device)
+        things = args.study == "things"
+        cut = (0 if things else dream.CUT) if args.cut is None else args.cut
+        name = args.study + ("" if things else ("_plain" if args.plain else "") + (f"_cut{cut}" if cut else "_free"))
+        modes = tuple(args.modes.split(",")) if args.modes else None
+        drawn = dream.run(args.device, study=args.study, against=False if args.plain else None, modes=modes, cut=cut, count=args.count, second=args.second)
+        out = dream.report(drawn, args.study)
+        out["against_depiction"] = not things and not args.plain
+        out["cut"], out["numbers_a_mask"] = cut, dream.numbers(cut)
+        out["headroom"] = dream.headroom(drawn, args.device, study=args.study)
         if "mask" in drawn:
-            out["apart"] = dream.apart(drawn["mask"], args.device)
+            out["apart"] = dream.apart(drawn["mask"], args.device, study=args.study)
             print("the masks taken apart: " + ", ".join(f"{k} {v}" for k, v in out["apart"].items()))
         for mode in drawn:
-            print(dream.sheet(drawn[mode], args.out.replace(".png", f"_{mode}.png")))
+            print(dream.sheet(drawn[mode], args.out.replace(".png", f"_{name}_{mode}.png"), study=args.study))
             if any(seed for _, seed in drawn[mode]):
-                print(dream.sheet(drawn[mode], args.out.replace(".png", f"_{mode}_again.png"), seed=1))
+                print(dream.sheet(drawn[mode], args.out.replace(".png", f"_{name}_{mode}_again.png"), seed=1, study=args.study))
         h = out["headroom"]
         print(f"scored by {h['scored_by']}: drawn " + ", ".join(f"{k} {v:.3f}" for k, v in h["drawn"].items()) + "; each look's best: " + ", ".join(f"{k} {v:.3f}" for k, v in h["looks"].items()))
         for mode, doc in out["modes"].items():
             for part in ("attributes", "mask"):
-                for name, v in doc.get(part, {}).items():
+                for attr, v in doc.get(part, {}).items():
                     again = f"  the same smell drawn twice: {v['consistency']:.2f}" if "consistency" in v else ""
-                    print(f"  {mode:<5}{'(mask) ' if part == 'mask' else ''}{name:<14} mean {v['mean']:.3f}  spread {v['spread']:.3f}  ({v['least']:.3f} to {v['most']:.3f}){again}")
+                    print(f"  {mode:<5}{'(mask) ' if part == 'mask' else ''}{attr:<14} mean {v['mean']:.3f}  spread {v['spread']:.3f}  ({v['least']:.3f} to {v['most']:.3f}){again}")
         if args.record:
-            with open(args.record, "w", encoding="utf-8") as f:
-                json.dump(out, f, indent="\t")
-                f.write("\n")
+            doc = json.loads(Path(args.record).read_text()) if Path(args.record).exists() else {"format": "smell-dream/2", "studies": {}}
+            doc["studies"][name] = out
+            Path(args.record).write_text(json.dumps(doc, indent="\t") + "\n")
         return 0
     if args.cmd == "report":
         from smell import report

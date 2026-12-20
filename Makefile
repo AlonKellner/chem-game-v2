@@ -559,12 +559,14 @@ smell-rank:
 smell-agree:
 	@mkdir -p bench/smell
 	HF_HUB_OFFLINE=1 $(SLOT) --slots $(or $(J),4) --kind test --name smell-agree$(if $(LOOKS),-$(LOOKS)) -- $(SMELL) agree --a $(A) --b $(B) --jobs $(or $(J),4) $(if $(LOOKS),--looks $(LOOKS)) $(if $(MAPPINGS),--mappings $(MAPPINGS)) $(if $(filter 1,$(RECORD)),--record bench/smell/agreement.json)
-# (Stage 619) what an encoder draws for a smell: pictures optimised by gradient for 42 prompts against two encoders,
-# on the GPU (held; some 25 minutes, kept in chunks), their sheet in build/smell/dream.png, their attributes measured,
-# and how far each look's best picture is from them by a third encoder (RECORD=1 writes bench/smell/dream.json)
+# (Stage 619) what an encoder draws for a smell: pictures optimised by gradient against two encoders, on the GPU
+# (held; kept in chunks), their sheets in build/smell/dream_<study>*.png, measured, and scored by a third encoder
+# beside each look's best picture. STUDY=experience (real smells' families and qualities; the default), qualities,
+# or things (the first study: source-led word lists); CUT=4: a mask of waves of at most so many cycles (0: every
+# frequency); PLAIN=1: without the term against depiction; COUNT=14, SECOND=0: a part (RECORD=1: bench/smell/dream.json)
 smell-dream:
 	@mkdir -p bench/smell
-	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-dream ($(notdir $(CURDIR)))" --most 2400 --quiet 0 -- $(SMELL) dream --device mps $(if $(filter 1,$(RECORD)),--record bench/smell/dream.json)
+	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-dream ($(notdir $(CURDIR)))" --most 2400 --quiet 0 -- $(SMELL) dream --device mps $(if $(STUDY),--study $(STUDY)) $(if $(filter 1,$(PLAIN)),--plain) $(if $(MODES),--modes $(MODES)) $(if $(CUT),--cut $(CUT)) $(if $(COUNT),--count $(COUNT)) $(if $(SECOND),--second $(SECOND)) $(if $(filter 1,$(RECORD)),--record bench/smell/dream.json)
 # (Stage 619) a look that is learned: a mask between two colours drawn from a code (CODE=2; TWO=1: the background's
 # colour too), trained with its mapping on four folds against ON (clip_laion) and scored on the fifth (FOLD=0) by BY;
 # DEALT=1 the zero; on the GPU (held); its sheets in build/smell/ (RECORD=1 merges into bench/smell/learned.json)

@@ -288,3 +288,43 @@ def test_words_read_in_pictures_are_the_sure_ones_of_three_letters_or_more():
 
 def learned_words(read):
     return dream.worded(read)
+
+
+def test_a_cut_mask_is_made_of_its_low_waves_alone():
+    import torch
+
+    p = dream.start(1, seed=3, size=32, mode="mask")
+    with torch.no_grad():
+        p["spectrum"] += 0.5 * torch.randn(p["spectrum"].shape, generator=torch.Generator().manual_seed(0))
+        free, cut = dream.mask_of(p, 32).numpy()[0], dream.mask_of(p, 32, cut=2).numpy()[0]
+    logit = np.log(cut / (1 - cut))
+    f = np.abs(np.fft.fft2(logit))
+    wave = np.abs(np.fft.fftfreq(32) * 32)
+    beyond = (wave[:, None] > 2.5) | (wave[None, :] > 2.5)
+    assert f[beyond].max() < 1e-3 * f.max()  # nothing finer than two cycles
+    assert np.abs(np.diff(cut, axis=1)).mean() < 0.5 * np.abs(np.diff(free, axis=1)).mean()  # and so smoother than the free one
+    assert dream.numbers(2) == 25 and dream.numbers(0, 32) == 32 * 32
+
+
+def test_mirrored_views_and_the_abstract_share():
+    import torch
+
+    img = torch.zeros(1, 3, 16, 16)
+    img[:, :, :, :8] = 1.0  # light on the left
+    v = dream.views(img, 64, np.random.default_rng(0), noise=0.0, flip=True)
+    left = (v[:, :, :, :6].mean(dim=(1, 2, 3)) > v[:, :, :, 10:].mean(dim=(1, 2, 3))).float().mean()
+    assert 0.25 < float(left) < 0.75  # half the views are mirrored
+    kinds = torch.eye(len(dream.ABSTRACT) + len(dream.DEPICTS))
+    seen = torch.stack([kinds[0], kinds[len(dream.ABSTRACT) + 2]])
+    share = dream.abstract_of(seen, kinds)
+    assert float(share[0]) > 0.9 and float(share[1]) < 0.1
+
+
+def test_a_description_is_read_without_its_things():
+    from smell import experience
+
+    said = "banana, fruity, pear, ripe, solvent, sweet; pear-like ; sweetish, like bitter almonds"
+    assert experience.words(said) == ["fruity", "ripe", "solvent", "sweet", "bitter"]
+    assert experience.words(said, experience.QUALITIES) == ["ripe", "sweet", "bitter"]
+    assert experience.words("rose") == [] and experience.prompt("sharp penetrating; acrid") == "sharp, penetrating, acrid"
+    assert experience.tier_of("rose") == "thing" and experience.tier_of("floral") == "family" and experience.tier_of("warm") == "quality"
