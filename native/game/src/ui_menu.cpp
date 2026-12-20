@@ -139,6 +139,7 @@ auto Ui::Impl::open_experiment(int k, std::string &why) -> bool {
 	pouring = false;
 	valve_drag = -1;
 	plunging = -1;
+	pressing_button = -1; // (Stage 608)
 	slider_drag = false;
 	wiring = sensing = draining = -1; // (Stage 278: a line in hand too)
 	line_in_hand = false;

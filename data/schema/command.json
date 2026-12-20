@@ -1162,6 +1162,29 @@
         },
         {
           "type": "object",
+          "description": "button",
+          "properties": {
+            "do": {
+              "const": "button"
+            },
+            "burner": {
+              "description": "(Stage 608) a gas burner with a flame-failure device",
+              "type": "string"
+            },
+            "held": {
+              "description": "true: pressed and held (its valve pushed open); false: let go",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "do",
+            "burner",
+            "held"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
           "description": "light",
           "properties": {
             "do": {

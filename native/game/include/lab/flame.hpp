@@ -107,11 +107,27 @@ struct Bunsen {
 	double can_volume = 0.0, fuel_g = 0.0, rated_pa = 0.0, rated_k = 0.0, can_w_k = 0.0;
 };
 const Bunsen &bunsen();
-// (Stage 565) a gas burner by its make: "bunsen" (the Bunsen's own) or "cartridge"; none for another
+// (Stage 565) a gas burner by its make: "bunsen" (the Bunsen's own), "cartridge" or (Stage 595) "meker"; none for another
 const Bunsen *gas_burner(const std::string &kind);
 // (Stage 565) what its gas flows at, a share of what it does at its rated pressure: a jet's, as the square root of the
 // pressure over the room's (a cartridge's; a main's at its own pressure: 1)
 double jet_share(const Bunsen &b, double over_pa);
+// (Stage 608, GAME_SPEC §7, A flame's limits; §13, The safety burner) a gas burner's flame-failure device
+// (data/flame.json "safety"): a thermocouple's tip in its flame's foot holds its gas's valve open while it is past
+// `drop_k`; its button opens it, and once the tip is past `engage_k` the tip holds it. The tip a thin cap: its heat
+// capacity, J/K; its area in the gas it stands in, m^2; its diameter, m; its conductance down its tube, W/K; its emissivity
+struct Safety {
+	double engage_k = 0.0, drop_k = 0.0;
+	double capacity = 0.0, area = 0.0, diameter = 0.0, down_w_k = 0.0, emissivity = 0.0;
+};
+const Safety &safety();
+// its tip's heat transfer coefficient in a gas at `gas_k` flowing past it at `speed_m_s` (none: still), the tip at
+// `tip_k`, W/m^2 K: Churchill and Bernstein's forced and Churchill and Chu's free convection about a cylinder, combined
+// as their cubes (Churchill's), the gas's properties air's at the film's temperature
+double tip_w_m2_k(const Safety &s, double tip_k, double gas_k, double speed_m_s);
+// its tip's temperature `seconds` on: from `tip_k`, in a gas at `gas_k` at `speed_m_s`, the room (what it radiates to,
+// and its tube's foot) at `room_k`; in steps of a quarter second at most
+double tip_after(const Safety &s, double tip_k, double gas_k, double speed_m_s, double room_k, double seconds);
 // (Stage 531, GAME_SPEC §7, A flame's limits; data/flame.json's "limits") where a premixed flame holds on its bore. Near
 // the wall its stream's speed rises from nought by a gradient, 1/s; where that is under what its mixture's flame can
 // climb, the flame strikes back down the bore; where it is over what it can hold, it blows off

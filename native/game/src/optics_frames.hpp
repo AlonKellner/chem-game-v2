@@ -86,6 +86,10 @@ struct OpticsFramesCore {
 		// caller's, as `kept`)
 		double moved = 0.0, moved_kept = 0.0;
 		int64_t moved_waiting = 0;
+		// (Stage 583) of them, apart: those that look through a carried vessel and another that stood (carried_over_another),
+		// their turns by their own count (with `carry`)
+		double urgent = 0.0, urgent_kept = 0.0;
+		int64_t urgent_waiting = 0;
 		// (Stage 550) a pixel at rest not looked at while its tile's squares say what they said (O46; `rest_blind`, its
 		// self-test: whatever they say); how many were not
 		bool rest = false, rest_blind = false;
@@ -101,6 +105,9 @@ struct OpticsFramesCore {
 		// picture with it, as the GPU's carry pass; the revision of the scene these frames stepped last (the scene's carries
 		// are from one scene, and taken once); how many pixels were carried, and how many a carried body left start again
 		bool carry = false;
+		// (Stage 583) the over-another class's turns pixel by pixel (interleaved_turn) rather than by tile, and its fill:
+		// one that waits takes the picture of the nearest traced this frame (as the GPU's resample pass's mode 4)
+		bool urgent_interleaved = true, urgent_fill = true;
 		uint64_t carry_from = 0;
 		int64_t carried = 0, left = 0;
 	};

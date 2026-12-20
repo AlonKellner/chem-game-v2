@@ -252,6 +252,30 @@ auto Ui::Impl::flame_over_m(int i) const -> double {
 	return per_m > 0.0 ? wide / per_m : 0.0;
 }
 
+auto Ui::Impl::flame_floor_item(int i) const -> int {
+	if (i < 0 || i >= supply_base) {
+		return -1;
+	}
+	const Rect r = drawn(i);
+	const Rect f = flame_rect(r, view.items[static_cast<size_t>(i)]);
+	const float base = f.y + f.h;
+	float lowest = f.y;
+	int floor = -1;
+	for (int j = 0; j < static_cast<int>(view.items.size()); ++j) {
+		const ItemView &o = view.items[static_cast<size_t>(j)];
+		if (j == i || o.place != "bench" || !visible(j) || in_front(j)) { // (as flame_gap_m: what is held before it is no floor)
+			continue;
+		}
+		const Rect a = drawn(j);
+		const float bottom = a.y + a.h;
+		if (bottom > lowest && bottom < base && a.x < f.x + f.w && a.x + a.w > f.x) {
+			lowest = bottom;
+			floor = j;
+		}
+	}
+	return floor;
+}
+
 auto Ui::Impl::flame_open(int i) const -> Rect {
 	const Rect r = drawn(i);
 	Rect f = flame_rect(r, view.items[static_cast<size_t>(i)], flame_gap_m(i)); // (Stage 320: its field under its floor)

@@ -2772,6 +2772,60 @@ NASA Glenn's data, as ethanol's 2196 K): methanol 2151 K (its vapour 2222, as th
 **Their soot.** Methanol's none: one carbon, no carbon-carbon bond, a flame that is not luminous. Propan-2-ol's stands in
 as ethanol's (methane's, Stage 535). Not scored.
 
+## The Meker burner (Stage 595)
+
+**Meker's catalogue.** G. Meker's own catalogue of his burners (Paris, 1933; read 2026-12-19 in the Conservatoire
+national des arts et metiers' digital library, cnum.cnam.fr, free for non-commercial use with its credit): its grid
+of square holes 2 mm across between nickel strips 0.6 mm thick (a pitch of 2.6 mm); its gas premixed with "all the air
+needed for complete combustion"; a grid as fine as this one stops a flame striking back "practically", a finer one
+makes it impossible; the hottest of its flame a few millimetres over the grid, and what is heated held 8 to 10 mm
+over it; a thermocouple over the grid read 1,640 to 1,775 C, a Bunsen's 1,450 to 1,570 C. Its No. 3, a 30 mm flame,
+burned 475 L/h of the town gas of its day (4,200 kcal/m^3, some 2.3 kW).
+
+**Labomoderne.** Labomoderne's price list (2024, labomoderne.com): its Meker burners BC1350 and BC1360, a head 32 mm
+across, natural gas 120 L/h, 200 mm tall, "1,500 C" (its Bunsens on natural gas "1,520 C": a maker's figure, not a
+measurement the game is held to). Bochem's Meker-Fisher burner (its sheet): a 30 mm head, 0.5 to 3 kW.
+
+**NACA Report 1300.** Basic considerations in the combustion of hydrocarbon fuels with air (1959), Table XXXII:
+methane's stoichiometric mixture in air's quenching distance, the narrowest slit a flame passes, 0.100 in (2.54 mm);
+its p. 84: a tube's critical diameter 1.25 times a slit's for methane. A square hole 2 mm across quenches more than a
+slit 2 mm wide, so no flame of methane passes down a Meker's holes.
+
+The game's: a head 32 mm across of holes 2 mm square at 2.6 mm, a hole at its middle: the 97 whose squares lie wholly
+within the head. 2000 mL/min of methane wide open (Labomoderne's 120 L/h), each hole 20.6186 mL/min of it, its primary
+air all the air it needs. Its flame field is one hole's flame (a 2 mm bore, solved as a cartridge burner's is) repeated
+over every hole (GAME_SPEC §12.5, "A grid of small flames"); its heat is a Bunsen's burnt gas leaving its whole head.
+The catalogue's hotter flame is not taken: the two makers' figures disagree, and the lab's flame temperature is its
+fuel's adiabatic flame less what it radiates, as a Bunsen's.
+
+## The safety burner (Stage 608)
+
+**CPSC's tank-top heaters.** US Consumer Product Safety Commission staff, Technical Feasibility of a CO Shutdown
+System for Tank-Top Heaters (its incidents to June 2003; cpsc.gov, a work of the United States government's staff).
+Its §1.2: a tank-top heater's flame-failure device is a thermocouple whose heat energises an electromagnet in its gas
+valve; the magnet's force is less than the spring's, so the valve is pushed open by hand at start-up, by its manual
+override button, and held open by the magnet once the thermocouple is hot; its flame out, the thermocouple cools and
+the spring shuts the valve. Its §2.2.2.2.1: a rod-and-tube thermocouple (a Constantan rod soldered into a cap of
+nickel-chrome, Inconel 600 or ferro-chrome), its cold junction some 0.8 to 1.2 in from its hot one. Its §5.3, the
+heater's own thermocouple heated in a dry-well calibrator: its voltage peaked some 20 s after heat was applied; the
+valve engaged with the tip at about 300 to 525 F, and disengaged at about 250 F; from the maker's ratings, the magnet
+engages at 80 to 240 mA (2.8 to 8.4 mV) and drops out at 10 to 110 mA (0.35 to 3.8 mV).
+
+**Inconel 600.** Special Metals' sheet INCONEL alloy 600 (SMC-027): its density 8.47 g/cm^3, its specific heat 444
+J/kg C and its thermal conductivity 14.9 W/m C at room temperature.
+
+**The gas code.** CSA B149.1 (as an open plumbing textbook of BCcampus gives it): a flame safeguard de-energises a main
+burner's gas valve within 90 s of a flame's failure for a gas lighter than air, within 20 s for one heavier. The game
+is held to the 90 s of methane, the lighter.
+
+The game's: its tip a cap 6 mm across, 10 mm of it in the flame, its wall 0.5 mm (a design: no maker's sheet read gave
+a tip's size), 25 mm from its tip to where its tube is at the room's temperature (CPSC's 0.8 to 1.2 in). It engages at
+the mean of CPSC's range, 412.5 F, and drops at 250 F. Its heat from the gas it stands in by Churchill and Bernstein's
+forced and Churchill and Chu's free convection about a cylinder, combined as their cubes; to the room by its radiation
+(an oxidised Inconel's emissivity, 0.8, a design) and down its tube by conduction through its wall. Over a Bunsen's
+flame wide open (2028 K, 3.2 m/s) it holds its valve 4 s after it is lit and stands at some 770 C; its flame out, its
+valve shuts 63 s later in still air, 49 s in its gas's cold stream (ctest `lab_tests.safety`).
+
 ## A flame's light (Stage 498)
 
 Read 2026-12-15 (`docs/TDD_498_FLAME_LIGHT.md`). `tools/flame_light.py` makes the three tables from the constants

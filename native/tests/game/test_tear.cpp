@@ -41,7 +41,8 @@ TEST_CASE("tear: a bottle carried across the bench, shown as the truth, is not t
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	lab::Play play;
 	REQUIRE_MESSAGE(lab::Play::read(read("data/plays/carried.json"), play, why), why);
-	lab::Tear truth(8 * sparse()), behind(8 * sparse());
+	lab::Tear truth(8 * sparse()), behind(8 * sparse()), catching(8 * sparse());
+	int64_t jumps = 0; // (Stage 583) a picture that holds two moves behind and then catches up, turn about: it jumps
 	std::deque<lab::OpticsScene> scenes; // the scenes of the last moves, the latest last
 	int moves = 0, judged = 0, fired_ghost = 0, fired_hole = 0, fired_share = 0;
 	int64_t ghost = 0, hole = 0, lagging = 0, changed = 0;
@@ -62,10 +63,13 @@ TEST_CASE("tear: a bottle carried across the bench, shown as the truth, is not t
 		const lab::TearFrame as_is = truth.frame(scene, [&](int x, int y, double rgba[4]) { lab::optics_pixel(scene, x, y, rgba); });
 		const lab::OpticsScene &then = scenes.front();
 		const lab::TearFrame late = behind.frame(scene, [&](int x, int y, double rgba[4]) { lab::optics_pixel(then, x, y, rgba); });
+		const lab::OpticsScene &shown_now = moves % 2 == 0 ? then : scene;
+		jumps += catching.frame(scene, [&](int x, int y, double rgba[4]) { lab::optics_pixel(shown_now, x, y, rgba); }).jumps;
 		if (as_is.judged) {
 			++judged;
 			CHECK(as_is.torn() == 0);
 			CHECK(as_is.off == 0);
+			CHECK(as_is.jumps == 0); // (Stage 583: the truth changes as the truth does)
 			CHECK(lab::check_O50(as_is, lab::TearLimits{}) == "");
 		}
 		if (!as_is.moved || scenes.size() < 3) {
@@ -94,6 +98,7 @@ TEST_CASE("tear: a bottle carried across the bench, shown as the truth, is not t
 	CHECK(fired_ghost > 0);
 	CHECK(fired_hole > 0);
 	CHECK(fired_share == moves);
+	CHECK(jumps > 0);
 }
 
 namespace {
@@ -168,6 +173,13 @@ TEST_CASE("tear: a play's frames gathered mark by mark: each mark's row and all'
 	rows.add("a mark", 4, clean);
 	rows.add("other", 5, clean);
 	rows.add("other", 6, lab::TearFrame{}); // (not judged: counted as a frame alone)
+	lab::TearFrame over = clean; // (Stage 583) a moved body over another: 10 of the 20 places changed there torn
+	over.over = 30;
+	over.over_changed = 20;
+	over.over_torn = 10;
+	over.over_off = 2;
+	over.lagging = 10;
+	rows.add("over", 7, over);
 	CHECK(!rows.empty());
 	const std::string lines = rows.lines("p");
 	CAPTURE(lines);
@@ -176,14 +188,33 @@ TEST_CASE("tear: a play's frames gathered mark by mark: each mark's row and all'
 	CHECK(lines.find("carry p a_mark: O50 does not hold in 1 frames, the first frame 3: O50: 40.0 % of the 50 pixels a move changed show an earlier frame") != std::string::npos);
 	CHECK(lines.find("carry p other frames 2 (moved in 0, judged 1): torn 0.0 %") != std::string::npos);
 	CHECK(lines.find("carry p other: O50") == std::string::npos);
-	CHECK(lines.find("carry p all frames 4 (moved in 1, judged 3): torn 13.3 % of what a move changed in the mean, 40.0 % at the worst (frame 3)") != std::string::npos);
+	CHECK(lines.find("carry p over: over another body, 1 frames: torn 50.0 % of what a move changed there in the mean, 50.0 % at the worst (frame 7); a frame: changed 20 of 30 there, torn 10.0, off 2.0\n") != std::string::npos);
+	CHECK(lines.find("carry p a_mark: over another body") == std::string::npos);
+	CHECK(lines.find("carry p all frames 5 (moved in 1, judged 4): torn 15.0 % of what a move changed in the mean, 40.0 % at the worst (frame 3)") != std::string::npos);
 	CHECK(lines.find("carry p all: O50 does not hold in 1 frames, the first frame 3: ") != std::string::npos);
 	const std::string record = rows.record("p", 6);
 	CAPTURE(record);
 	CHECK(record.find("{\"format\": \"chem-carry/1\", \"play\": \"p\", \"step\": 6, \"marks\": {\"a_mark\": {\"judged\": 2, \"share\": 20.00, \"share_worst\": 40.00, \"ghost_most\": 0, \"hole_most\": 0, "
-					  "\"lagging_most\": 20, \"off_most\": 0, \"clean_most\": 1, \"o50\": 1}, \"other\": {\"judged\": 1, ") == 0);
-	CHECK(record.find("\"all\": {\"judged\": 3, \"share\": 13.33, \"share_worst\": 40.00, ") != std::string::npos);
+					  "\"lagging_most\": 20, \"off_most\": 0, \"clean_most\": 1, \"o50\": 1, \"over_frames\": 0, \"over_share\": 0.00, \"over_share_worst\": 0.00, \"rest_frames\": 0, \"rest_share\": 0.00, \"rest_over_share\": 0.00, \"jump_share\": 0.00, \"jump_share_worst\": 0.00, \"over_jump_share\": 0.00}, \"other\": {\"judged\": 1, ") == 0);
+	CHECK(record.find("\"over\": {\"judged\": 1, \"share\": 20.00, ") != std::string::npos);
+	CHECK(record.find("\"over_frames\": 1, \"over_share\": 50.00, \"over_share_worst\": 50.00, \"rest_frames\": 0, \"rest_share\": 0.00, \"rest_over_share\": 0.00, \"jump_share\": 0.00, \"jump_share_worst\": 0.00, \"over_jump_share\": 0.00}, \"all\": {\"judged\": 4, \"share\": 15.00, \"share_worst\": 40.00, ") != std::string::npos);
 	CHECK(record.substr(record.size() - 3) == "}}\n");
+	CHECK(lines.find("at rest") == std::string::npos);
+	// (Stage 583) what stands at rest: the judged frames TearMarks::REST and more after a move's last (a pass that draws
+	// under limits of its own differs from the truth there too)
+	lab::TearMarks still;
+	still.add("m", 0, torn);
+	lab::TearFrame after = clean;
+	after.lagging = 5;
+	after.over_changed = 10;
+	after.over_torn = 2;
+	for (int k = 1; k <= lab::TearMarks::REST + 1; ++k) {
+		still.add("m", k, after);
+	}
+	const std::string rest = still.lines("p");
+	CAPTURE(rest);
+	CHECK(rest.find("carry p m: at rest (12 frames and more after a move), 2 frames: 10.0 % of what the move changed still nearer an earlier picture than the truth (over another body 20.0 %)") != std::string::npos);
+	CHECK(still.record("p", 6).find("\"rest_frames\": 2, \"rest_share\": 10.00, \"rest_over_share\": 20.00, \"jump_share\": 0.00, ") != std::string::npos);
 }
 
 // ctest: threads 4
@@ -212,13 +243,13 @@ TEST_CASE("tear: a bottle carried across the bench takes its picture with it: mo
 	for (int i = 0; i < 6000 && moves < MOVES && a.play.next(*a.ui, FRAME_S); ++i) {
 		a.ui->frame(FRAME_S);
 		const lab::OpticsScene &scene = a.ui->optics();
-		const int64_t kept_before = with->changed_kept(), moved_before = with->moved_kept();
+		const int64_t kept_before = with->changed_kept(), moved_before = with->moved_kept(), urgent_before = with->urgent_kept();
 		with->frame(scene);
 		without->frame(scene);
 		const std::vector<lab::TearMove> moved = a.play.mark() == "across" ? lab::tear_moves(was, scene) : std::vector<lab::TearMove>{};
 		if (!moved.empty()) {
 			// what is carried waits its turn as what moved did (O42), and no beam is kept for a place it was not traced at (O12)
-			const std::string o42 = lab::check_O42(*with, kept_before, moved_before);
+			const std::string o42 = lab::check_O42(*with, kept_before, moved_before, urgent_before);
 			CHECK_MESSAGE(o42 == "", "frame " << i << ": " << o42);
 			int64_t held = 0;
 			const std::string o12 = lab::check_O12(*with, scene, a.box[0], a.box[1], a.box[2], a.box[3], 4, &held);
