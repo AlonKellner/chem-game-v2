@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-20, Stage 629; each session's status in one line, all of them in one table)
+
+- `docs/TDD_629_SESSION_STATUS.md` (dev cycle; no behaviour, no record changes).
+  - **`make status DOING='...' WAITING='...' WHO=<name>`**: a session's one line, its worktree's, with the time.
+  - **`make sessions-status`**: every session's line of the last day, each with its branch's train state and its open
+    inbox requests, marked STALE past 2 h. The Inbox sees what every session does and waits on without asking any of
+    them.
+  - A CLAUDE.md rule beside Stage 617's: keep your status line whenever what you do or wait on changes.
+
 ## 0.618.7 (2026-12-19, Stage 589; what lies in a vessel takes its walls' heat)
 
 - `docs/TDD_589_WHAT_LIES_IN_A_VESSEL.md` (T-GEN-2 part 2's Open, R-GEN-1; GAME_SPEC §6 "What lies in a vessel").
