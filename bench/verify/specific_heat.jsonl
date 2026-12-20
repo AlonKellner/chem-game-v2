@@ -1,18 +1,18 @@
-{"digest":"cd6f043278d732931b10661bd71322391c0981d8c92b520ca7475bf64ebcaaa4","do":"step 1: 50 mL of cold water","i":0,"step":208}
-{"digest":"15bb9fd587610cd527fb4be956169851d5a365a7338a1d5b0557bab299108bc7","do":"step 2: Into the cup","i":1,"step":467}
-{"digest":"3b064e9485c9453f8e8f801234e8a45ca2e78f4f8bee5be8df842bd32943dad6","do":"step 3: 50 mL of warm water","i":2,"step":578}
-{"digest":"28645d44e656b4b8f581a7bb3b80bf4ff33d6bb0fa695d2afbcaaabaf8d4e1f5","do":"step 4: The warm water settling","i":3,"step":1438}
-{"digest":"28645d44e656b4b8f581a7bb3b80bf4ff33d6bb0fa695d2afbcaaabaf8d4e1f5","do":"step 5: The warm water's temperature","i":4,"step":1438}
-{"digest":"d4676dfef4a268a42853fb9780e13c4a1d012c53136315d18d323fbdc0b4ef81","do":"step 6: Mixed in the cup","i":5,"step":1831}
-{"digest":"2ea82b5bc735e809ae3ad05578821bee6eca22d0acea89cbac64c0b2790fd14b","do":"step 7: The thermometer catching up","i":6,"step":2911}
-{"digest":"2ea82b5bc735e809ae3ad05578821bee6eca22d0acea89cbac64c0b2790fd14b","do":"step 8: The mixture's temperature","i":7,"step":2911}
-{"digest":"611bd38e5a040ca44548cc501ef000cb393d13a507395de031a1100a79595b6f","do":"step 9: The lump weighed","i":8,"step":2911}
-{"digest":"0b28c9da9340f1788702b6b10a1eef55763c2764794bc70e9ca1f8a313feb236","do":"step 10: Into the bath","i":9,"step":2911}
-{"digest":"be408c350f36738bb9bc51ad047f22b39936b7ac8b523a59ad4ec3992a476848","do":"step 11: The bath on the burner","i":10,"step":2912}
-{"digest":"be408c350f36738bb9bc51ad047f22b39936b7ac8b523a59ad4ec3992a476848","do":"step 12: Speed up time","i":11,"step":2912}
-{"digest":"c8304f6710f79a31961ba7f258ce468f297f855cb96df6c43e9987840f09c232","do":"step 13: Boiling","i":12,"step":4055}
-{"digest":"c8304f6710f79a31961ba7f258ce468f297f855cb96df6c43e9987840f09c232","do":"step 14: The bath's temperature","i":13,"step":4055}
-{"digest":"5e7d6b695a34c1986d18a4e1ae457a89c10893bff8f209e1e725e7f182a34c42","do":"step 15: The lump into the cup","i":14,"step":4056}
-{"digest":"ed83238b5b878846ac61039933057ef80573d668ddbdf1e16c5c9d7a85df67ae","do":"step 16: The lump's heat in the water","i":15,"step":5116}
-{"digest":"ed83238b5b878846ac61039933057ef80573d668ddbdf1e16c5c9d7a85df67ae","do":"step 17: The highest temperature","i":16,"step":5116}
-{"digest":"ed83238b5b878846ac61039933057ef80573d668ddbdf1e16c5c9d7a85df67ae","do":"the report","i":17,"step":5116}
+{"digest":"2f3b6823b2283f26d1684a479aaa9f4b2e0b446af48033942e9739e9125fae59","do":"step 1: 50 mL of cold water","i":0,"step":208}
+{"digest":"bb2e39f1dbdaedff373b87932e68a7bf653f9141ab0b2d50e2f21b1a2b9ef107","do":"step 2: Into the cup","i":1,"step":467}
+{"digest":"6b7de208557932c838cfdc38e4479fd34275966b51164610626f5ff6367c37f8","do":"step 3: 50 mL of warm water","i":2,"step":578}
+{"digest":"47f72288f3a1025051ed8e306d79f177b068725b484d4203762ae06891762729","do":"step 4: The warm water settling","i":3,"step":1438}
+{"digest":"47f72288f3a1025051ed8e306d79f177b068725b484d4203762ae06891762729","do":"step 5: The warm water's temperature","i":4,"step":1438}
+{"digest":"6c04c6866b33c7d4925816e1e793530fd4eee273fe9296d1cbc69057da5a24d3","do":"step 6: Mixed in the cup","i":5,"step":1831}
+{"digest":"3d45d88278a44a8fef4eb535f1b6465de0a926df779429d687041a8b6ffe0106","do":"step 7: The thermometer catching up","i":6,"step":2911}
+{"digest":"3d45d88278a44a8fef4eb535f1b6465de0a926df779429d687041a8b6ffe0106","do":"step 8: The mixture's temperature","i":7,"step":2911}
+{"digest":"5d8de9293575c0a93bbf9931b6e0767a993a211968d6287c789203ce973b1baf","do":"step 9: The lump weighed","i":8,"step":2911}
+{"digest":"b0d5a1e3480d6a4cbc9d21671b515e8bc535505d764f49fb1da7d8be1768d327","do":"step 10: Into the bath","i":9,"step":2911}
+{"digest":"20967968674d70414143f585925e849b13b8da8c939fe06e9a258c8ede451b77","do":"step 11: The bath on the burner","i":10,"step":2912}
+{"digest":"20967968674d70414143f585925e849b13b8da8c939fe06e9a258c8ede451b77","do":"step 12: Speed up time","i":11,"step":2912}
+{"digest":"ff6f59925c7998eb4db0240beae4258db4ee55c1ca460752e3fd43f6adf510ba","do":"step 13: Boiling","i":12,"step":4055}
+{"digest":"ff6f59925c7998eb4db0240beae4258db4ee55c1ca460752e3fd43f6adf510ba","do":"step 14: The bath's temperature","i":13,"step":4055}
+{"digest":"5e5ae60e226765b23c56b3ea3cd211270ae10209989a0be5573a8cfffbb29e52","do":"step 15: The lump into the cup","i":14,"step":4056}
+{"digest":"1c9b51b4c58e4519a49b109057ea3dd561b60da1f1b5ee9b70895d671af2319e","do":"step 16: The lump's heat in the water","i":15,"step":5116}
+{"digest":"1c9b51b4c58e4519a49b109057ea3dd561b60da1f1b5ee9b70895d671af2319e","do":"step 17: The highest temperature","i":16,"step":5116}
+{"digest":"1c9b51b4c58e4519a49b109057ea3dd561b60da1f1b5ee9b70895d671af2319e","do":"the report","i":17,"step":5116}

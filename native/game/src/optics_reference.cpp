@@ -2410,6 +2410,7 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	f.rest = rest_;
 	f.rest_blind = rest_blind_;
 	f.lay = lay_;
+	f.ratio = ratio_mode_;
 	f.bare = bare_ || carry_; // (what is carried is a body's: a pixel of the wall holds nothing of one)
 	f.carry = carry_;
 	f.urgent_interleaved = urgent_interleaved_;
@@ -2444,6 +2445,11 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	changed_ = f.changed;
 	// (as the GPU's exposure pass keeps it, in whole numbers)
 	changed_kept_ = std::max(static_cast<int64_t>(changed_), changed_kept_ - changed_kept_ / 8);
+	ratio_held_.taken += f.ratio_taken;
+	ratio_held_.read += f.ratio_read;
+	ratio_held_.over += f.ratio_over;
+	ratio_held_.worst = std::max(ratio_held_.worst, f.ratio_worst);
+	ratio_held_.most_since = std::max(ratio_held_.most_since, f.ratio_most_since);
 	idled_ = f.idled;
 	waiting_ = f.waiting;
 	most_waited_ = f.most_waited;

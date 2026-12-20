@@ -381,6 +381,13 @@
 			"tutorial": "tutorials/emulsion.json"
 		},
 		{
+			"id": "soap",
+			"title": "Soap in an emulsion",
+			"summary": "Four capped tubes of water and an oil, three with a little soap in the water, shaken alike. With soap the drops are finer, and standing they stay a white cream that never clears, where the tube with none clears in a minute. Salted, or spun in a centrifuge, the soapy tubes clear too.",
+			"bench": "benches/soap.json",
+			"tutorial": "tutorials/soap.json"
+		},
+		{
 			"id": "separating_funnel",
 			"title": "Run off and weighed",
 			"summary": "An oil and a blue solution shaken together in a separating funnel, left to clear and run off one after the other through the tap at its foot, the heavier first. Both flasks are weighed: how much of each came back.",
