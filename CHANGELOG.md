@@ -10,6 +10,125 @@
     60 °C): under its brim at a boil. The unknown's molar mass as it was (45.5420 g/mol); dumas 3982 steps where 4225.
   - The save's `wet_last` (a vessel's clock as something was last on its wall; not digested).
 
+## 0.631.3 (2026-12-20, Stage 615; a reaction far from its balance is a source the heat solve sees)
+
+- `docs/TDD_615_A_SOURCE_IN_THE_SOLVE.md` (R-CORE-1; GAME_SPEC §5 "Conduction", §3). The user's choice through the
+  inbox (question 22).
+  - **The heat of a rated reaction far from its balance goes into the heat solve as a source over the step**, in any
+    cell (Stage 483 did it for a flame's zone alone). The guide no longer counts it as heat hidden from the solve.
+    magnesium_oxide takes 6421 steps where it took 9196 (its slowest minute 532 where 2400: the crucible's burning
+    magnesium, its contents within kelvins of its walls since Stage 589, was held to 1/240 s by it), activity_series 801
+    where 1521; the crucible's converge reads 0.55 resolutions from short steps where it read 1.0.
+  - T1 takes a sourced cell's temperature without its source among its network's extremes, as the solve's bound does
+    (the step's trace carries the sources).
+  - demo's flask reads 0.11 K warmer from step 17 (1.13 of its resolution) and magnesium_oxide's flare 3.5 K hotter
+    (1217.2 °C); 30 experiments' readings move within their resolution.
+
+## 0.631.2 (2026-12-20, Stage 620; a spirit burner burns steadily)
+
+- `docs/TDD_620_SPIRIT_BURNS_STEADY.md` (fix forward of Stage 587, T-BURN; R-SMOOTH-1; GAME_SPEC §3, the step guide).
+  Records with a lit spirit burner move (listed in the TDD; they land first, approved after).
+  - **Fixed: methanol's and propan-2-ol's flames jumped frame to frame.** A spirit lamp's zone burns all but e^-9 of
+    the vapour it holds as a frame's step begins, so what it holds as the step ends is what that step's wick brought,
+    whose amount is the step's length. The step guide followed it, and the steps cycled between 1/240 s and 1/60 s,
+    each lamp's flame between 0.6 and 2.9 of what it burnt. The guide no longer reads a rate that spent its own species
+    in its step (1 - e^-2 of it or more); what brings that species is still measured. Each fuel's lamp, alone and
+    under a flask, burns within a few millionths of itself frame to frame after a wait.
+
+## 0.631.1 (2026-12-20, Stage 625; what a soot film costs a frame, findings)
+
+- `docs/TDD_625_SOOT_FRAME_COST.md` (R-GPU-5). Findings only: nothing in the game changes, to the bit.
+  - **Mixtures seen close slowed with Stage 538's soot.** Its bath's beaker stands over a yellow flame, and the soot on
+    it darkens all through the boil at the tutorial's 10x clock. Each commit's tree timed by its own close census: 6x
+    12.5 ms on Stage 568's, 19.6 on 538's, 18 to 23 since. With the `burner.soot` knob off, same build: the fit 2.6 ms
+    against 6, 6x 12 against 19.
+  - **Why**: a film is drawn anew as a ring's lightness moves by 1/200, some ten times a second there, and every kept beam
+    through its rows is traced again, though a film turns no ray.
+  - **Tried and dropped**: its darkness left out of what traces a ray again (traced pixels then keep the old soot, one or
+    two visibly); a film held to 1/100 (half the gain, pixels past 1 on the eye metric). Open: a beam that records the
+    films it crossed and is re-coloured as they darken.
+
+## 0.631.0 (2026-12-20, Stage 631; the approvals say who moved each record, and what moved first)
+
+- `docs/TDD_631_APPROVALS_RANKED.md` (dev cycle; no behaviour, no record changes).
+  - **Each list names the stage that moved its record.** For a landed record, it is the merge on main's first-parent
+    line that changed it. For a record not landed, it is the branch's own build. When a train's records came after
+    several merges, `make approvals BISECT=n` finds the merge on GitHub's runners by a binary search, one run a step.
+    The 32 lists of stage-589's merged build are Stage 589's.
+  - **What moved is ranked.** Each reading's moves over the steps are one line. The experiment's answer comes first
+    (its report's answers, its results' quantities), then a warning newly fired, then a move past ten of its
+    resolutions; the rest are counted. The lists are ordered the same way: freezing_point's water 4.2 °C colder
+    (41.6 of its resolution) is now first.
+  - The inbox's sign-off evidence holds each list's mover and ranked lines.
+
+## 0.630.1 (2026-12-20, Stage 626; one reader asks GitHub for every session)
+
+- `docs/TDD_626_ONE_CI_READER.md` (dev cycle; no behaviour, no record changes).
+  - **Every question to GitHub from this machine goes through one reader** (`tools/ci.py` `gh()`). On 2026-12-20
+    GitHub's secondary rate limit refused this account for minutes, and the conductor with it. `remote.py wait`
+    asked three questions every 15 s, and `ci.repo()` asked one more on every read.
+    - A read's answer is shared by every session for 20 s (`CI_READS_TTL_S`).
+    - A rate-limit refusal starts a backoff that every session keeps (60 s, doubled up to 15 minutes).
+    - Near the limit (`CI_READS_SOFT`, 30 a minute) and during a backoff, everyone but the conductor is answered
+      from the cache or waits.
+    - `make ci-reads` shows who asked how much. `ci.py gh ARGS` runs a session's own reads through the reader.
+  - `remote.py wait` asks once a minute, with one jobs list, and asks again later, not sooner, when GitHub does not
+    answer.
+  - `repo()` reads origin's address. Self-tests ask GitHub nothing: `train.py`'s asked for run 5 on every run.
+
+## 0.630.0 (2026-12-20, Stage 630; a train's records no longer hold the train)
+
+- `docs/TDD_630_RECORDS_BESIDE_THE_LANE.md` (dev cycle; no behaviour, no record changes).
+  - **A tip moved by its records alone keeps its early CI run to its end.** CI's gate on the new tip starts from
+    that run's passes (`ci.py train-states` takes its own ref's run before), and runs again only what the result
+    cache's keys say read the records; an entry of unknown reads always runs. In the last day, 11 early runs were
+    cancelled and a second full gate ran after each re-make: 605's ran 3,239 entries and kept 25.
+  - **A train stacked on another is made on a thread of its own.** The train below lands when its gates end, not
+    when the stacked train's records are made: 586's train passed CI at 10:08 and landed at 11:25, behind 589's
+    re-make.
+  - One train settles at a time, the stacked one after the train below, and none before its records are made.
+
+## 0.629.0 (2026-12-20, Stage 629; each session's status in one line, all of them in one table)
+
+- `docs/TDD_629_SESSION_STATUS.md` (dev cycle; no behaviour, no record changes).
+  - **`make status DOING='...' WAITING='...' WHO=<name>`**: a session's one line, its worktree's, with the time.
+  - **`make sessions-status`**: every session's line of the last day, each with its branch's train state and its open
+    inbox requests, marked STALE past 2 h. The Inbox sees what every session does and waits on without asking any of
+    them.
+  - A CLAUDE.md rule beside Stage 617's: keep your status line whenever what you do or wait on changes.
+
+## 0.627.0 (2026-12-20, Stage 627; a GPU run refuses an extension older than its tree)
+
+- `docs/TDD_627_STALE_EXTENSION_REFUSED.md` (dev cycle; no behaviour, no record changes).
+  - **A GPU run on a tree's own project refuses an extension older than what it is built from** (`native/`'s
+    sources, `data/`), and says `make native`. After `make land` fast-forwarded FPS's branch, a census played today's
+    tools on yesterday's extension and hung the GPU ("timeout waiting for fence" every frame).
+  - It is checked in `tools/gpu_snapshot.py`'s `snapshot`, so it covers pass_times, census, compile_cost and every
+    `gpu_snapshot.py run`. `GPU_STALE_OK=1` plays it anyway.
+  - The make targets already built first, and `make run` and `make play-ready` fingerprint their inputs.
+
+## 0.624.1 (2026-12-20, Stage 622; the second colour by ratio)
+
+- `docs/TDD_622_SECOND_COLOUR_BY_RATIO.md` (T-REN-ZOOM-19; R-GPU-5; GAME_SPEC §12.2, §18 O51). The lab is as it was:
+  only the picture of bubbles in a liquid whose colour changes moves, within an eighth of what is visible.
+  - **A changed pixel's second colour (its bubbles left out) is taken from its first's change** where its colour alone
+    changed: the last second colour times the first's new over old, in each colour. It is read exactly again once its
+    changes count 16, each counting one more for each hundredth its colour moved by. Fizz seen close, governed: held at
+    6x 7.8 ms a frame from 8.9, settling there 8.5 from 9.8, at 2.4x 5.4 to 5.7 from 6.3.
+  - **O51**: each second colour by ratio within 1 on the eye metric of the exact one (fizz's worst 0.43, a deepening
+    blue's 0.16); its self-test a ratio a quarter too bright. `chem_tool study pass --limits` with `LAB_RATIO_STUDY`
+    holds a play to it; `LAB_SECOND_RATIO=1` reads every one, as before.
+
+## 0.624.0 (2026-12-20, Stage 624; a flame's plume under a vessel ends at its top)
+
+- `docs/TDD_624_PLUME_TO_THE_TOP.md` (fix forward of Stage 616: main's lab_tests.rest.8, "the air bends no line of sight
+  by the most it may (Stage 550)", on Linux and on the Mac alike). The lab is as it was; only the shimmer under a
+  warm vessel over a flame changes.
+  - **Fixed: the air bent sight by the most the pass allows at a heated vessel's floor.** Stage 616 merged a flame's
+    plume into its vessel's and left the flame's source with none, so its hot gas ended within a pixel at the vessel's
+    floor. The flame's plume now rises to the vessel's top, where their merged plume begins, and eases out over its
+    last fifth. The most a line of sight bends there is 0.61 px at 4x (of 3.53 allowed) and 1.33 px at 8x (of 7.05).
+
 ## 0.618.8 (2026-12-20, Stage 610; a player's frames after a step, findings)
 
 - `docs/TDD_610_COLOURING_AFTER_A_STEP.md` (T-REN-ZOOM-18; R-GPU-5). Findings only: nothing in the game changes, to the

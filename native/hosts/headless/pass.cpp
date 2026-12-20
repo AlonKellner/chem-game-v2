@@ -56,6 +56,7 @@
 namespace lab {
 OpticsFramesCore *optics_frames_limits(int x, int y, int w, int h, int step); // (pass_limits.cpp)
 void optics_limits_set(int legs, int nodes, int turns, int meetings, int one_way, int tag, double share); // (Stage 484; 521: the share of the screen that has taken the last lift up)
+void optics_ratio_report(const char *mark); // (Stage 622: the second colour by ratio, a study's)
 } // namespace lab
 
 namespace {
@@ -171,6 +172,7 @@ bool played(const Sample &sample, const Asked &asked) {
 		b.frames->keep(!asked.unkept);
 		b.frames->idle(asked.idle);
 		b.frames->turns(asked.turns);
+		b.frames->ratio(std::getenv("LAB_RATIO_STUDY") != nullptr ? 1 : 0); // (Stage 622: each second colour by ratio held to the exact one, O51)
 		if (asked.rays > 0.0) {
 			b.frames->ray_points(asked.rays);
 		}
@@ -205,6 +207,12 @@ bool played(const Sample &sample, const Asked &asked) {
 				std::printf(" idled %9lld changed %9lld waiting %9lld waited %d", static_cast<long long>(b.idled), static_cast<long long>(b.changed), static_cast<long long>(b.waiting), b.most_waited);
 			}
 			std::printf("\n");
+			if (asked.limits && &b == &builds[1]) {
+				lab::optics_ratio_report(name.empty() ? "-" : name.c_str()); // (Stage 622: LAB_RATIO_STUDY's, where asked)
+				if (b.frames->ratio_held().taken > 0) {
+					std::printf("ratio %-14s so far: %s (the worst %.3f)\n", name.empty() ? "-" : name.c_str(), lab::check_O51(b.frames->ratio_held()).empty() ? "O51 holds" : lab::check_O51(b.frames->ratio_held()).c_str(), b.frames->ratio_held().worst);
+				}
+			}
 			b.read = b.rays = b.corrections = b.walls = b.lean = 0;
 			b.idled = b.changed = b.waiting = 0;
 			b.most_waited = 0;
