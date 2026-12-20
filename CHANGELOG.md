@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-20, Stage 606; the flame table off the stack)
+
+- `docs/TDD_606_FLAME_TABLE_OFF_THE_STACK.md` (fix forward of main's sanitizers at bb8bc1baa; no behaviour, no record
+  changes).
+  - **Fixed: every flame overflowed the stack under ASan** (all ten shards, 177 reports). `chem_flamegen` built each
+    rung on the stack of one generated function; under the sanitizers no two blocks share their slots, and with
+    Stages 565 and 587's burners its frame reached about 19 MB. The grids are now constant arrays outside the
+    function, and each rung is made in its list and copied into. The table is the same (232 rungs, 2,906,112 floats),
+    and no rung is solved again.
+
 ## 0.604.5 (2026-12-19, Stage 603; the blind gallery, the verdict's ranking and the judge)
 
 - `docs/TDD_603_SMELL_VERDICT.md` (T-SMELL-4; R-SMELL-3 and R-SMELL-4 partly). Research tools only (`tools/smell/`,
