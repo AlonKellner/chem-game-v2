@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 638; every generated function's frame held under ASan, before a land)
+## 0.638.0 (2026-12-20, Stage 638; every generated function's frame held under ASan, before a land)
 
 - `docs/TDD_638_ASAN_FRAMES.md` (dev cycle; no behaviour, no record changes).
   - **A new gate entry, `asan_frames`**, compiles the units that hold generated functions as the asan tree does, and
