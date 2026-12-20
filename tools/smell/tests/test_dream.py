@@ -152,7 +152,7 @@ class _ShapeReader:
         return out / np.linalg.norm(out, axis=1, keepdims=True)
 
 
-def test_a_mask_s_shape_and_its_colours_are_scored_apart():
+def test_a_mask_s_shape_and_its_colours_are_scored_apart(monkeypatch):
     rng = np.random.default_rng(3)
     n = len(dream.prompts())
     made = {}
@@ -164,7 +164,9 @@ def test_a_mask_s_shape_and_its_colours_are_scored_apart():
             c = rng.random((2, 3)).astype(np.float32)
             pic = np.clip((c[0] * (1 - m[..., None]) + c[1] * m[..., None]) * 255 + 0.5, 0, 255).astype(np.uint8)
             made[(i, seed)] = {"picture": pic, "mask": m, "colours": c}
+    monkeypatch.setattr(dream, "letters", lambda pictures, **_: [[("ab", 0.9), ("LEMON", 0.2)] for _ in pictures])
     got = dream.apart(made, enc=_ShapeReader())
+    assert got["lettered"] == {} and got["pictures"] == len(made)  # too short, or not sure: no word
     assert got["shape_alone"] > 0.7  # the quarter says which of four prompts
     assert got["colour_alone"] < got["shape_alone"] - 0.15  # the colours on another smell's mask say less
     assert got["drawn_twice"] == 8 and 0.0 <= got["same_smell_twice"] <= 1.0
@@ -174,7 +176,8 @@ def test_a_mask_s_shape_and_its_colours_are_scored_apart():
 
 class _Planted:
     """A made-up encoder for a learned look: a picture's vector is its mean colour away from grey and how much
-    more of it is in its left half than its right, so a colour and a shape can each carry a meaning."""
+    more of it is in its upper half than its lower (a shape that is the same mirrored, as the views are), so a
+    colour and a shape can each carry a meaning."""
 
     size = 32
 
@@ -183,7 +186,7 @@ class _Planted:
 
         colour = img.mean(dim=(2, 3)) - 0.5
         light = img.mean(dim=1)
-        side = (light[:, :, : light.shape[2] // 2].mean(dim=(1, 2)) - light[:, :, light.shape[2] // 2 :].mean(dim=(1, 2)))[:, None]
+        side = (light[:, : light.shape[1] // 2].mean(dim=(1, 2)) - light[:, light.shape[1] // 2 :].mean(dim=(1, 2)))[:, None]
         return torch.nn.functional.normalize(torch.cat([colour, 4.0 * side], dim=1), dim=-1)
 
 
@@ -276,3 +279,12 @@ def test_a_learned_look_is_kept_and_read_back_the_same(tmp_path, monkeypatch):
     assert np.allclose(p, p2, atol=1e-6)
     assert np.array_equal(model.pictures(p[:4], 32), again.pictures(p[:4], 32))
     assert again.look.two and again.look.P == 8
+
+
+def test_words_read_in_pictures_are_the_sure_ones_of_three_letters_or_more():
+    read = [[("MUSK", 1.0)], [("vi", 0.9), ("29", 0.8)], [("COFFEE", 0.3)], [], [("so ap", 0.6), ("x", 0.9)]]
+    assert learned_words(read) == ["MUSK", "", "", "", "so ap"]
+
+
+def learned_words(read):
+    return dream.worded(read)

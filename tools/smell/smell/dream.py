@@ -389,6 +389,39 @@ def headroom(drawn: dict, device: str = "cpu", by: str = SCORED_BY, pick_by: str
     return out
 
 
+def letters(pictures: np.ndarray, size: int = 448, limit: int = 240) -> list[list[tuple[str, float]]]:
+    """What a person could read in each picture (n, h, w, 3): macOS's own text recognition (`letters.swift`, the
+    pictures enlarged to `size`), each string with its confidence. An encoder reads lettering, so a picture
+    optimised for a smell's words may write them; this says where it did. Empty lists where the machine has no
+    `swift`."""
+    import shutil
+    import subprocess
+    import tempfile
+
+    from PIL import Image
+
+    if not shutil.which("swift"):
+        return [[] for _ in pictures]
+    script = Path(__file__).resolve().parent.parent / "letters.swift"
+    with tempfile.TemporaryDirectory() as d:
+        files = []
+        for i, pic in enumerate(pictures):
+            files.append(f"{d}/{i:05d}.png")
+            Image.fromarray(pic).resize((size, size), Image.LANCZOS).save(files[-1])
+        got = subprocess.run(["swift", str(script), *files], capture_output=True, text=True, timeout=limit, check=True).stdout
+    out = [[] for _ in pictures]
+    for line in got.splitlines():
+        part = line.split("\t")
+        if part and part[0] in files:
+            out[files.index(part[0])] = [(part[k], float(part[k + 1])) for k in range(1, len(part) - 1, 2)]
+    return out
+
+
+def worded(read: list[list[tuple[str, float]]], sure: float = 0.5) -> list[str]:
+    """Each picture's words read with confidence: strings of three letters or more, at `sure` or above."""
+    return [" ".join(text for text, c in each if c >= sure and sum(ch.isalpha() for ch in text) >= 3) for each in read]
+
+
 def apart(made: dict, device: str = "cpu", by: str = SCORED_BY, enc=None) -> dict:
     """The masks' pictures taken apart, by an encoder that took no part: how well a picture says its own words
     (`words_of`'s mean over the smells) as drawn (`both`), with its mask in black on white and white on black
@@ -428,6 +461,10 @@ def apart(made: dict, device: str = "cpu", by: str = SCORED_BY, enc=None) -> dic
         sim = (b / np.linalg.norm(b, axis=1, keepdims=True)) @ (a / np.linalg.norm(a, axis=1, keepdims=True)).T
         out["drawn_twice"] = len(twice)
         out["same_smell_twice"] = round(float((sim.argmax(axis=1) == np.arange(len(twice))).mean()), 4)
+    jobs = sorted(made)
+    words = worded(letters(np.stack([made[job]["picture"] for job in jobs])))
+    out["pictures"] = len(jobs)
+    out["lettered"] = {f"{ps[i]['key']}{' (again)' if seed else ''}": w for (i, seed), w in zip(jobs, words) if w}
     return out
 
 

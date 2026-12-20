@@ -104,15 +104,18 @@ def look(code: int = CODE, two: bool = False, **more):
 
 def views(img, rng: np.random.Generator, size: int, noise: float = 0.02):
     """One look at each picture, at the encoder's size: a random part of it (0.75 to 1 of its side), turned up to
-    10 degrees, a little noise. Where the look leaves the picture, its edge goes on."""
+    10 degrees, **mirrored half the time**, a little noise. Where the look leaves the picture, its edge goes on.
+    Mirrored: what `dream.py`'s pictures showed is that an encoder reads lettering ("COFFEE" written into coffee's
+    picture); a thing drawn says the same mirrored and a word does not, so a mask is paid for the thing."""
     import torch
 
     n = len(img)
     scale = rng.uniform(0.75, 1.0, n)
     angle = np.radians(rng.uniform(-10, 10, n))
     shift = rng.uniform(-1, 1, (n, 2)) * (1.0 - scale)[:, None]
+    flip = np.where(rng.random(n) < 0.5, -1.0, 1.0)
     theta = np.zeros((n, 2, 3), dtype=np.float32)
-    theta[:, 0, 0], theta[:, 0, 1], theta[:, 0, 2] = scale * np.cos(angle), -scale * np.sin(angle), shift[:, 0]
+    theta[:, 0, 0], theta[:, 0, 1], theta[:, 0, 2] = flip * scale * np.cos(angle), -scale * np.sin(angle), shift[:, 0]
     theta[:, 1, 0], theta[:, 1, 1], theta[:, 1, 2] = scale * np.sin(angle), scale * np.cos(angle), shift[:, 1]
     grid = torch.nn.functional.affine_grid(torch.tensor(theta, device=img.device), [n, 3, size, size], align_corners=False)
     out = torch.nn.functional.grid_sample(img, grid, mode="bilinear", padding_mode="border", align_corners=False)
@@ -276,10 +279,22 @@ def score(model: Learned, s: space.Space, held: np.ndarray, train: np.ndarray, e
         still = p.copy()
         still[:, P - code :] = 0.5
         got["words_colour"] = float(rank._words(see(still), t))
+        # is it lettering? A word is lost mirrored, and lost before a thing is when the picture is blurred
+        pics = model.pictures(p)
+        got["words_mirrored"] = float(rank._words(enc.images(pics[:, :, ::-1].copy()) - middle, t))
+        got["words_blurred"] = float(rank._words(enc.images(blurred(pics, 6.0)) - middle, t))
         eig = np.clip(np.linalg.eigvalsh(np.cov(p.T)), 0.0, None)
         got["dims"] = float(eig.sum() ** 2 / max((eig**2).sum(), 1e-12) / p.shape[1])
         out.update({k + name: round(float(v), 4) for k, v in got.items()})
     return out
+
+
+def blurred(pics: np.ndarray, sigma: float) -> np.ndarray:
+    """Pictures (n, h, w, 3) of bytes, each blurred by a Gaussian of `sigma` pixels (at 224: 6 pixels take a
+    letter a tenth of the picture high and leave a thing a quarter of it wide)."""
+    from scipy.ndimage import gaussian_filter
+
+    return np.clip(gaussian_filter(pics.astype(np.float32), sigma=(0, sigma, sigma, 0), mode="nearest") + 0.5, 0, 255).astype(np.uint8)
 
 
 def sheet(model: Learned, path: str, params: np.ndarray | None = None, names: list[str] | None = None, per_row: int = 10, size: int = 128) -> str:
@@ -348,4 +363,10 @@ def run(device: str = "cpu", fold: int = 0, code: int = CODE, two: bool = False,
         out["by"][enc_name] = score(model, s, held, train, enc)
         said(f"{name} by {enc_name}: " + ", ".join(f"{k} {v:.3f}" for k, v in out["by"][enc_name].items()))
         del enc
+    # a word a person could read in a picture: 120 of the held-out smells' pictures through the machine's own reader
+    pick = held[np.random.default_rng(0).choice(len(held), min(120, len(held)), replace=False)]
+    words = dream.worded(dream.letters(model.pictures(model.params(s.q_read[pick], s.irritant[pick])), limit=400))
+    out["read_for_letters"] = len(pick)
+    out["lettered"] = {s.texts[i][:40]: w for i, w in zip(pick, words) if w}
+    said(f"{name}: a word read in {len(out['lettered'])} of {len(pick)} pictures")
     return out
