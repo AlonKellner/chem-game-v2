@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-20, Stage 638; every generated function's frame held under ASan, before a land)
+
+- `docs/TDD_638_ASAN_FRAMES.md` (dev cycle; no behaviour, no record changes).
+  - **A new gate entry, `asan_frames`**, compiles the units that hold generated functions as the asan tree does, and
+    holds each generated function's frame to 32 KB, every other function there to 384 KB. It runs in the train's gate
+    when the generators, their data or those units change, about 19 s. It catches Stage 606's class (a generated
+    table's frame growing with the table until main's sanitizer run overflowed a stack) before a land, not after.
+    Each run proves itself on a planted function too big.
+  - **Glassware's generated table writes each shape as a function of its own:** `built_shapes` was 161 KB under ASan
+    with 31 shapes, and each shape's function is now under 200 bytes. Its values and order are as before.
+
 ## 0.631.0 (2026-12-20, Stage 631; the approvals say who moved each record, and what moved first)
 
 - `docs/TDD_631_APPROVALS_RANKED.md` (dev cycle; no behaviour, no record changes).
