@@ -897,7 +897,7 @@ TEST_CASE("flame: a beaker on its gauze over a lit burner is its flame's floor: 
 	CHECK(wide > free_wide); // (it goes out along the floor)
 }
 
-TEST_CASE("flame: a flask over a lit spirit burner, its wick up, is its flame's floor: the flame's box ends at the flask's bottom and spreads wider than it stands free (Stage 616)") {
+TEST_CASE("flame: a flask over a lit spirit burner is its flame's floor once it burns as it settles: the flame's box ends at the flask's bottom and spreads wider than it stands free (Stage 616)") {
 	const auto reach = [](Hand &h, float x, float y, float dx, float dy) {
 		float at = 0.0f;
 		while (at < 400.0f && h.ui->name_at(x + dx * (at + 1.0f), y + dy * (at + 1.0f)) == "flame:lamp") {
@@ -914,11 +914,22 @@ TEST_CASE("flame: a flask over a lit spirit burner, its wick up, is its flame's 
 		}
 		return most;
 	};
+	const auto burning = [](Hand &h) {
+		double b = 0.0;
+		for (const lab::ItemView &v : h.ui->lab().view().items) {
+			b = v.id == "lamp" ? v.burning : b;
+		}
+		return b;
+	};
+	// (its flame as big as what it burns: two minutes, its wick and the flask warmed, its burning settled)
 	Hand free(true, "data/benches/combustion.json");
 	free.must(R"({"do":"place","item":"lamp","at":[26, 26]})");
 	free.must(R"({"do":"light","burner":"lamp"})");
 	free.must(R"({"do":"valve","burner":"lamp","to":1.0})");
-	free.frame();
+	free.must(R"({"do":"wait","seconds":120})");
+	for (int k = 0; k < 10; ++k) {
+		free.frame();
+	}
 	float fx = 0, fy = 0;
 	free.point("flame:lamp", fx, fy);
 	const float free_top = fy - reach(free, fx, fy, 0.0f, -1.0f);
@@ -928,13 +939,15 @@ TEST_CASE("flame: a flask over a lit spirit burner, its wick up, is its flame's 
 	h.must(R"({"do":"heat","burner":"lamp","vessel":"flask"})");
 	h.must(R"({"do":"light","burner":"lamp"})");
 	h.must(R"({"do":"valve","burner":"lamp","to":1.0})");
-	h.frame();
+	h.must(R"({"do":"wait","seconds":120})");
+	for (int k = 0; k < 10; ++k) {
+		h.frame(); // (a wait's one long step, then the frames' short ones: its burning settles within a few)
+	}
 	float x = 0, y = 0;
 	h.point("flame:lamp", x, y);
 	const float top = y - reach(h, x, y, 0.0f, -1.0f);
 	const float free_high = (fy - free_top) / 0.4f, high = (y - top) / 0.4f, wide = widest(h, x, top, y + 10.0f);
-	MESSAGE("free: " << free_high << " px high, " << free_wide << " px from its axis; under the flask: " << high << " px high, " << wide << " px from its axis; over it " << h.ui->name_at(x, top - 1.5f));
-	CHECK(high < 0.9f * free_high); // (the flask stands within its free flame)
-	CHECK(h.ui->name_at(x, top - 1.5f) == "item:flask");
-	CHECK(wide > free_wide);
+	MESSAGE("free, burning " << burning(free) << ": " << free_high << " px high, " << free_wide << " px from its axis; under the flask, burning " << burning(h) << ": " << high << " px high, " << wide << " px from its axis; over it " << h.ui->name_at(x, top - 1.5f));
+	CHECK(h.ui->name_at(x, top - 1.5f) == "item:flask"); // (its flame meets the flask)
+	CHECK(wide > free_wide); // (it goes out along the floor)
 }

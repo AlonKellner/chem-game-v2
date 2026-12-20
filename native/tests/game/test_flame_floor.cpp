@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <string>
 #include <vector>
 
 namespace ff = lab::flame_field;
@@ -123,7 +124,7 @@ TEST_CASE("flame: a sweep of the gap from past its flame to a fifth of it, and o
 
 // (Stage 616) a spirit burner's ladders, each of its fuels', solved again under a floor at the Bunsen's shares
 TEST_CASE("flame: under a floor, a spirit burner's ladder is solved again at each of its floors, each fuel's; past its free flame a floor changes nothing, under it its box's top is the floor and the flame spreads along it; a sweep of the gap and of its burning is a smooth change of each channel's light (Stage 616)") {
-	for (const char *name : { "spirit", "spirit_methanol", "spirit_isopropanol" }) {
+	for (const std::string name : { "spirit", "spirit_methanol", "spirit_isopropanol" }) {
 		CAPTURE(name);
 		const ff::Kind *found = ff::kind(name);
 		REQUIRE(found != nullptr);
