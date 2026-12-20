@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-19, Stage 583; a vessel moved in front of another)
+## 0.618.4 (2026-12-19, Stage 583; a vessel moved in front of another)
 
 - `docs/TDD_583_IN_FRONT_OF_ANOTHER.md` (GAME_SPEC §12.3 "What moves is shown where it is": over another, §18 `O42`,
   `O50`; R-SMOOTH-1). The lab is as it was: every digest, record and session.
