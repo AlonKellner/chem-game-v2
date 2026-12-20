@@ -5,11 +5,14 @@
 #include "chem/species.hpp"
 #include "lab/flame.hpp"
 #include "lab/lab.hpp"
+#include "lab/tables.hpp"
 #include "lab/ui.hpp"
 
 #include <doctest/doctest.h>
 
 #include <cmath>
+#include <fstream>
+#include <iterator>
 #include <memory>
 #include <string>
 #include <vector>
@@ -264,5 +267,210 @@ TEST_CASE("spirit burner: of each fuel, its wick up and lit, it burns steadily f
 			CHECK(mean > 0.3);
 			CHECK(step <= 0.02 * mean);
 		}
+	}
+}
+
+TEST_CASE("zz620 probe") {
+	std::ifstream in("data/benches/combustion.json");
+	std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+	const std::string lampkey = "\"kind\": \"spirit_burner\",";
+	text.insert(text.find(lampkey) + lampkey.size(), " \"fuel\": \"isopropanol\",");
+	std::string why;
+	{
+		auto l = open(text);
+		must(*l, R"({"do":"place","item":"lamp","at":[26, 26]})");
+		must(*l, R"({"do":"heat","burner":"lamp","vessel":"flask"})");
+		must(*l, R"({"do": "light", "burner": "lamp"})");
+		must(*l, R"({"do": "valve", "burner": "lamp", "to": 1})");
+		{
+			auto g = open(text);
+			must(*g, R"({"do":"place","item":"lamp","at":[26, 26]})");
+			must(*g, R"({"do":"heat","burner":"lamp","vessel":"flask"})");
+			must(*g, R"({"do": "light", "burner": "lamp"})");
+			must(*g, R"({"do": "valve", "burner": "lamp", "to": 1})");
+			must(*g, R"({"do": "wait", "seconds": 120})");
+			std::string seen;
+			for (int k = 0; k < 40; ++k) {
+				REQUIRE(g->advance(1, why));
+				char b[32];
+				std::snprintf(b, sizeof b, "%.2f ", lamp(*g).burning);
+				seen += b;
+			}
+			MESSAGE("lab, after a wait of 120 s, a tick a step: " << seen);
+		}
+		{
+			auto g = open(text);
+			must(*g, R"({"do":"place","item":"lamp","at":[26, 26]})");
+			must(*g, R"({"do":"heat","burner":"lamp","vessel":"flask"})");
+			must(*g, R"({"do": "light", "burner": "lamp"})");
+			must(*g, R"({"do": "valve", "burner": "lamp", "to": 1})");
+			must(*g, R"({"do": "wait", "seconds": 120})");
+			lab::Lab::RunOptions o;
+			o.longest = g->step_ticks();
+			o.whole = true;
+			std::string seen, steps;
+			for (int k = 0; k < 60; ++k) {
+				const int64_t before = g->step();
+				REQUIRE(g->run(g->step_ticks(), why, o));
+				char b[32];
+				std::snprintf(b, sizeof b, "%.2f ", lamp(*g).burning);
+				seen += b;
+				std::snprintf(b, sizeof b, "%lld ", static_cast<long long>(g->step() - before));
+				steps += b;
+			}
+			MESSAGE("lab, after a wait, frames in guided steps: " << seen);
+			MESSAGE("  its steps a frame: " << steps);
+		}
+		for (const int64_t len : { 250000, 500000, 1000000, 2000000 }) {
+			auto g = open(text);
+			must(*g, R"({"do":"place","item":"lamp","at":[26, 26]})");
+			must(*g, R"({"do":"heat","burner":"lamp","vessel":"flask"})");
+			must(*g, R"({"do": "light", "burner": "lamp"})");
+			must(*g, R"({"do": "valve", "burner": "lamp", "to": 1})");
+			must(*g, R"({"do": "wait", "seconds": 120})");
+			g->set_step_ticks(len);
+			std::string seen;
+			for (int k = 0; k < 40; ++k) {
+				REQUIRE(g->advance(1, why));
+				char b[32];
+				std::snprintf(b, sizeof b, "%.2f ", lamp(*g).burning);
+				seen += b;
+			}
+			MESSAGE("lab, after a wait, steps of " << len << " ticks: " << seen);
+		}
+		for (const bool checking : { false, true }) {
+			auto g = open(text);
+			must(*g, R"({"do":"place","item":"lamp","at":[26, 26]})");
+			must(*g, R"({"do":"heat","burner":"lamp","vessel":"flask"})");
+			must(*g, R"({"do": "light", "burner": "lamp"})");
+			must(*g, R"({"do": "valve", "burner": "lamp", "to": 1})");
+			must(*g, R"({"do": "wait", "seconds": 120})");
+			std::string seen;
+			for (int k = 0; k < 40; ++k) {
+				g->set_checking(checking);
+				REQUIRE(g->advance(1, why));
+				g->set_checking(false);
+				char b[32];
+				std::snprintf(b, sizeof b, "%.2f ", lamp(*g).burning);
+				seen += b;
+			}
+			MESSAGE("lab, checking " << checking << ": " << seen);
+		}
+		for (const int64_t f : { 4, 8 }) {
+			auto g = open(text);
+			must(*g, R"({"do":"place","item":"lamp","at":[26, 26]})");
+			must(*g, R"({"do":"heat","burner":"lamp","vessel":"flask"})");
+			must(*g, R"({"do": "light", "burner": "lamp"})");
+			must(*g, R"({"do": "valve", "burner": "lamp", "to": 1})");
+			lab::Lab::RunOptions o;
+			o.longest = f * g->step_ticks();
+			o.whole = true;
+			for (int k = 0; k < 7200 / f; ++k) {
+				REQUIRE(g->run(f * g->step_ticks(), why, o));
+			}
+			std::string seen;
+			for (int k = 0; k < 40; ++k) {
+				REQUIRE(g->run(f * g->step_ticks(), why, o));
+				char b[32];
+				std::snprintf(b, sizeof b, "%.2f ", lamp(*g).burning);
+				seen += b;
+			}
+			MESSAGE("lab, guided from the start, at most " << f << " frames a step: " << seen);
+		}
+		for (const int n : { 1, 2, 4, 8, 16 }) {
+			std::string seen;
+			for (int k = 0; k < 30; ++k) {
+				REQUIRE(l->advance(n, why));
+				char b[32];
+				std::snprintf(b, sizeof b, "%.2f ", lamp(*l).burning);
+				seen += b;
+			}
+			MESSAGE("lab, " << n << " ticks an advance: " << seen);
+		}
+		const int64_t frame = l->step_ticks();
+		std::string seen, guided;
+		for (int k = 0; k < 30; ++k) {
+			lab::Lab::RunOptions o;
+			o.longest = frame;
+			o.whole = true;
+			REQUIRE(l->run(frame, why, o));
+			char b[96];
+			double share = 0.0;
+			const std::string reason = l->guide_reason(&share);
+			std::snprintf(b, sizeof b, "%.2f ", lamp(*l).burning);
+			seen += b;
+			std::snprintf(b, sizeof b, "[%lld %s %.2f] ", static_cast<long long>(l->guide()), reason.c_str(), share);
+			guided += k < 8 ? b : "";
+		}
+		MESSAGE("lab, a frame in its guide's steps: " << seen);
+		MESSAGE("its guide: " << guided << " (a frame " << frame << " ticks)");
+	}
+	{
+		auto ui = lab::Ui::open(text, why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		MESSAGE("ui threaded " << ui->threaded() << ", speed " << ui->speed());
+		{
+			auto twin = lab::Lab::open(text, why, ui->lab().tables());
+			REQUIRE_MESSAGE(twin != nullptr, why);
+			must(*twin, R"({"do":"place","item":"lamp","at":[26, 26]})");
+			must(*twin, R"({"do":"heat","burner":"lamp","vessel":"flask"})");
+			must(*twin, R"({"do": "light", "burner": "lamp"})");
+			must(*twin, R"({"do": "valve", "burner": "lamp", "to": 1})");
+			must(*twin, R"({"do": "wait", "seconds": 120})");
+			std::string seen;
+			for (int k = 0; k < 40; ++k) {
+				REQUIRE(twin->advance(1, why));
+				char b[32];
+				std::snprintf(b, sizeof b, "%.2f ", lamp(*twin).burning);
+				seen += b;
+			}
+			MESSAGE("a lab on the screen's tables, a tick a step: " << seen);
+		}
+		for (const char *c : { R"({"do":"place","item":"lamp","at":[26, 26]})", R"({"do":"heat","burner":"lamp","vessel":"flask"})", R"({"do":"light","burner":"lamp"})", R"({"do":"valve","burner":"lamp","to":1.0})", R"({"do":"wait","seconds":120})" }) {
+			REQUIRE_MESSAGE(ui->lab().command(c, why), why);
+		}
+		{
+			std::string seen;
+			for (int k = 0; k < 40; ++k) {
+				REQUIRE(ui->lab().advance(1, why));
+				char b[32];
+				std::snprintf(b, sizeof b, "%.2f ", lamp(ui->lab()).burning);
+				seen += b;
+			}
+			MESSAGE("the screen's lab, a tick a step, no frame: " << seen);
+		}
+		std::string seen;
+		for (int k = 0; k < 120; ++k) {
+			ui->frame(1.0 / 60.0);
+			for (const lab::ItemView &v : ui->lab().view().items) {
+				if (v.id == "lamp" && k % 2 == 0) {
+					char b[32];
+					std::snprintf(b, sizeof b, "%.2f ", v.burning);
+					seen += b;
+				}
+			}
+		}
+		MESSAGE("ui, a frame a step: " << seen);
+		ui->set_threaded(false);
+		ui->lab().set_journal(nullptr);
+		seen.clear();
+		std::string guided;
+		for (int k = 0; k < 120; ++k) {
+			ui->frame(1.0 / 60.0);
+			for (const lab::ItemView &v : ui->lab().view().items) {
+				if (v.id == "lamp" && k % 2 == 0) {
+					char b[32];
+					std::snprintf(b, sizeof b, "%.2f ", v.burning);
+					seen += b;
+				}
+			}
+			double share = 0.0;
+			const std::string reason = ui->lab().guide_reason(&share);
+			char b[96];
+			std::snprintf(b, sizeof b, "[%lld %s %.2f] ", static_cast<long long>(ui->lab().guide()), reason.c_str(), share);
+			guided += k < 10 ? b : "";
+		}
+		MESSAGE("ui unthreaded: " << seen);
+		MESSAGE("its guide: " << guided);
 	}
 }
