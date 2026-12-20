@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-20, Stage 620; a spirit burner burns steadily)
+
+- `docs/TDD_620_SPIRIT_BURNS_STEADY.md` (fix forward of Stage 587, T-BURN; R-SMOOTH-1; GAME_SPEC §3, the step guide).
+  Records with a lit spirit burner move (listed in the TDD; they land first, approved after).
+  - **Fixed: methanol's and propan-2-ol's flames jumped frame to frame.** A spirit lamp's zone burns all but e^-9 of
+    the vapour it holds as a frame's step begins, so what it holds as the step ends is what that step's wick brought,
+    whose amount is the step's length. The step guide followed it, and the steps cycled between 1/240 s and 1/60 s,
+    each lamp's flame between 0.6 and 2.9 of what it burnt. The guide no longer reads a rate that spent its own species
+    in its step (1 - e^-2 of it or more); what brings that species is still measured. Each fuel's lamp, alone and
+    under a flask, burns within a few millionths of itself frame to frame after a wait.
+
 ## 0.617.1 (2026-12-20, Stage 606; the flame table off the stack)
 
 - `docs/TDD_606_FLAME_TABLE_OFF_THE_STACK.md` (fix forward of main's sanitizers at bb8bc1baa; no behaviour, no record
