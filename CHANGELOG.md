@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-19, Stage 586; a frame that finds the lab's steps still running waits for none of them)
+## 0.614.1 (2026-12-19, Stage 586; a frame that finds the lab's steps still running waits for none of them)
 
 - `docs/TDD_586_FRAME_NOT_WAITED.md` (GAME_SPEC §13.1; R-GPU-5, T-GPU-5). The lab and the picture are as before: the same
   steps, drawn when they end.
