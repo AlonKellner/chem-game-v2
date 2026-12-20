@@ -62,11 +62,12 @@ inline constexpr const char *PROCESS_NAMES[PROCESS_PARTS] = { "reaction", "heat"
 // down its activity alone (the knob M9)
 // (Stage 509) Sizes: a solid keeps one size, the mean of all its grains (the knob K7)
 // (Stage 560) Parting: two liquids that do not mix part at once, whatever shook them (the knob M10)
-enum class Ideal : uint8_t { Transport = 0, Barrier = 1, Secondary = 2, Bubbling = 3, Mixed = 4, Diffusion = 5, Concentrations = 6, Kohlrausch = 7, Level = 8, Sedimentation = 9, Sizes = 10, Parting = 11 };
-inline constexpr size_t IDEALS = 12;
+// (Stage 605) Soap (a column's top): a soap in its water lowers no tension and holds no film between its drops (the knob M11)
+enum class Ideal : uint8_t { Transport = 0, Barrier = 1, Secondary = 2, Bubbling = 3, Mixed = 4, Diffusion = 5, Concentrations = 6, Kohlrausch = 7, Level = 8, Sedimentation = 9, Sizes = 10, Parting = 11, Soap = 12 };
+inline constexpr size_t IDEALS = 13;
 inline constexpr uint16_t ideal_bit(Ideal i) { return static_cast<uint16_t>(1u << static_cast<unsigned>(i)); }
 inline constexpr uint16_t ALL_IDEALS = (1u << IDEALS) - 1u;
-inline constexpr const char *IDEAL_NAMES[IDEALS] = { "transport", "barrier", "secondary", "bubbling", "mixed", "diffusion", "concentrations", "kohlrausch", "level", "sedimentation", "sizes" };
+inline constexpr const char *IDEAL_NAMES[IDEALS] = { "transport", "barrier", "secondary", "bubbling", "mixed", "diffusion", "concentrations", "kohlrausch", "level", "sedimentation", "sizes", "parting", "soap" };
 
 // (Stage 509, GAME_SPEC §9 Sizes) one size of a solid that has more than one in a cell: so many equal spheres, holding so
 // much of it between them (quanta, a share of the cell's amount: no whole number)

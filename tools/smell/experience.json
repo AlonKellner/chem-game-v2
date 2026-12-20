@@ -1,0 +1,35 @@
+{
+	"format": "smell-experience/1",
+	"about": "Stage 619 (the user, 2026-12-20: 'Using smell descriptors detaches the source from its smelled experience, and that should be the core of our efforts'). Each word a smell is described by, by what it names. thing: a source one could draw (a fruit, a flower, a food, a material, a chemical by name): left out of a prompt. family: a class of sources as an adjective (fruity, floral, woody): no one thing, yet still named after things. quality: a property of the experience itself (sweet, sharp, fresh, warm, heavy). A judgement, word by word, by the stage's author; the 138 descriptors of the labelled rows are all here, with the free text's qualities. same: a free-text form read as a word here.",
+	"quality": [
+		"aromatic", "bitter", "burnt", "clean", "cooked", "cooling", "creamy", "dry", "ethereal", "fatty", "fermented",
+		"fresh", "juicy", "natural", "oily", "powdery", "pungent", "ripe", "roasted", "savory", "sharp", "smoky", "sour",
+		"sweet", "warm", "waxy", "musty",
+		"acrid", "irritating", "penetrating", "suffocating", "choking", "biting", "cloying", "heavy", "light", "foul",
+		"rancid", "nauseating", "sickening", "stale", "putrid", "rotten", "bland", "refreshing", "fragrant", "faint",
+		"mild", "thin", "soft", "harsh", "stinging", "burning", "pleasant", "unpleasant", "disagreeable", "offensive",
+		"repulsive", "sweetish", "acid", "damp", "rich", "deep", "bright", "dusty", "greasy", "tenacious", "persistent"
+	],
+	"family": [
+		"alcoholic", "aldehydic", "alliaceous", "animal", "anisic", "balsamic", "beefy", "berry", "buttery", "camphoreous",
+		"caramellic", "cheesy", "citrus", "coumarinic", "dairy", "earthy", "fishy", "floral", "fruity", "gassy", "grassy",
+		"green", "herbal", "ketonic", "lactonic", "leafy", "leathery", "malty", "meaty", "medicinal", "metallic", "milky",
+		"nutty", "phenolic", "rummy", "soapy", "solvent", "spicy", "sulfurous", "sweaty", "terpenic", "tropical",
+		"vegetable", "weedy", "winey", "woody",
+		"ammoniacal", "resinous", "minty", "piney", "musky", "tarry", "flowery", "camphoraceous", "chemical", "etheric",
+		"acetic", "acetous", "fecal", "vinous", "mouldy", "moldy"
+	],
+	"thing": [
+		"almond", "amber", "apple", "apricot", "banana", "bergamot", "black currant", "brandy", "cabbage", "cedar", "celery",
+		"chamomile", "cherry", "chocolate", "cinnamon", "clove", "cocoa", "coconut", "coffee", "cognac", "cortex",
+		"cucumber", "fruit skin", "garlic", "geranium", "grape", "grapefruit", "hawthorn", "hay", "hazelnut", "honey",
+		"hyacinth", "jasmin", "lavender", "lemon", "lily", "melon", "mint", "muguet", "mushroom", "musk", "onion", "orange",
+		"orangeflower", "orris", "ozone", "peach", "pear", "pine", "pineapple", "plum", "popcorn", "potato", "radish",
+		"raspberry", "rose", "sandalwood", "strawberry", "tea", "tobacco", "tomato", "vanilla", "vetiver", "violet",
+		"odorless"
+	],
+	"same": {
+		"sweetish": "sweet", "flowery": "floral", "camphoraceous": "camphoreous", "etheric": "ethereal", "acetous": "acetic",
+		"acid": "sour", "moldy": "musty", "mouldy": "musty", "vinous": "winey", "burning": "pungent", "stinging": "pungent"
+	}
+}

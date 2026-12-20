@@ -1607,8 +1607,8 @@ auto Lab::Impl::set_stirring() -> void {
 		const bool working = x.stirs.index >= 0 && world().edges()[static_cast<size_t>(x.stirs.index)].power != 0.0;
 		double gives = 0.0; // W: what the turning dissipates (and a stream landing in it)
 		// (Stage 560, GAME_SPEC §13 Shaken by hand) a hand's shake, its work along the stirrer's edge: over once it is opened or
-		// taken to pour
-		if (x.shaken > 0.0 && (x.retired || x.pours_into >= 0 || !shut(x))) {
+		// taken to pour; (Stage 605) or leaves the bench (a centrifuge's bucket, the cabinet: no hand shakes it there)
+		if (x.shaken > 0.0 && (x.retired || x.pours_into >= 0 || !shut(x) || x.place == Place::Cabinet || x.place == Place::Outbox || x.place == Place::Trash || x.place == Place::Held)) {
 			x.shaken = 0.0;
 		}
 		double shakes = 0.0; // W

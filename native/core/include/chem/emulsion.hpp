@@ -5,6 +5,7 @@
 // they merge (Henschke). What a column's drops are is its state (CellMeta::drop, CellMeta::drops); these are the laws, pure.
 
 #include "chem/quantity.hpp"
+#include "chem/species.hpp"
 
 namespace chem::emulsion {
 
@@ -18,12 +19,43 @@ inline constexpr double PACKED = 0.9; // the drops' share of the packing at the 
 // sigma_a + sigma_b - 2 sqrt(d_a d_b), N/m, each liquid's tension against its vapour and the dispersion part of it; nought at least
 double tension_between(double a, double dispersion_a, double b, double dispersion_b);
 
+// (Stage 605, GAME_SPEC §6 "Drops", Soap) A soap in the water: what is dissolved there that the laws of its film read
+struct Film {
+	Surfactant soap{}; // its constants; none (cmc nought): no soap
+	double soap_mol_m3 = 0.0; // of it in the water, free and in micelles
+	double counter_mol_m3 = 0.0; // its counter-ions there (every ion of the other sign, a charge each counted)
+	double strength_mol_m3 = 0.0; // the water's ionic strength
+	double kelvin = 298.15, dielectric = 78.3;
+	bool any() const { return soap.cmc > 0.0 && soap_mol_m3 > 0.0; }
+};
+// a soap's critical micelle concentration in this water, mol/m^3: Corrin and Harkins' fall with its counter-ions beyond
+// its own, and its curve with temperature
+double cmc_mol_m3(const Film &film);
+// the share of the boundary's most it holds (Langmuir's), and how far it lowers the tension, N/m (Szyszkowski's,
+// 2 RT G ln(1 + K a), a the free soap's and its counter-ions' mean concentration: a salt crowds it to the boundary)
+double covered(const Film &film);
+double lowered(const Film &film);
+// Two of its drops `radius_m` across and the flat film between two of them, by DLVO's law with its charge held (the
+// share of the soap that keeps it, Grahame's potential in this water's strength) and an alkane's Hamaker constant across
+// water: the most the drops' energy rises as they near, in kT (at or under nought: nothing keeps them apart), and the
+// most pressure the film stands, Pa
+struct Barrier {
+	double energy_kt = 0.0, pressure_pa = 0.0;
+};
+Barrier barrier(const Film &film, double radius_m);
+inline constexpr double LEAST_TENSION = 1e-4; // N/m: the least a soap lowers a boundary's tension to
+inline constexpr double FILM_HAMAKER = 5.4e-21; // J: an alkane's across water
+inline constexpr double HOLDS_M = 0.4986e-6; // m: what of DLVO's most a film stands, times this over the drop's radius (calibrated: 0.2 Pa m at 1 % of SDS)
+// The pressure the films between drops `drop_m` across stand before they break, Pa: DLVO's most times HOLDS_M over the
+// radius; nought where there is no soap, or nothing keeps them apart
+double holds_pa(const Film &film, double drop_m);
 // The two liquids, at their temperature, and the field they part in
 struct Pair {
 	double light_kg_m3 = 0.0, dense_kg_m3 = 0.0;
 	double light_pa_s = 0.0, dense_pa_s = 0.0;
-	double tension = 0.0; // N/m
+	double tension = 0.0; // N/m (Stage 605: as the soap lowers it)
 	double field = STANDARD_GRAVITY; // m/s^2
+	Film film{}; // (Stage 605)
 	bool known() const { return light_kg_m3 > 0.0 && dense_kg_m3 > light_kg_m3 && light_pa_s > 0.0 && dense_pa_s > 0.0 && tension > 0.0 && field > 0.0; }
 };
 // sqrt(sigma / (drho g)), m: no drop is wider, and past it nothing is dispersed
