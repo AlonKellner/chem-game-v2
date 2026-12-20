@@ -2772,6 +2772,32 @@ NASA Glenn's data, as ethanol's 2196 K): methanol 2151 K (its vapour 2222, as th
 **Their soot.** Methanol's none: one carbon, no carbon-carbon bond, a flame that is not luminous. Propan-2-ol's stands in
 as ethanol's (methane's, Stage 535). Not scored.
 
+## The Meker burner (Stage 595)
+
+**Meker's catalogue.** G. Meker's own catalogue of his burners (Paris, 1933; read 2026-12-19 in the Conservatoire
+national des arts et metiers' digital library, cnum.cnam.fr, free for non-commercial use with its credit): its grid
+of square holes 2 mm across between nickel strips 0.6 mm thick (a pitch of 2.6 mm); its gas premixed with "all the air
+needed for complete combustion"; a grid as fine as this one stops a flame striking back "practically", a finer one
+makes it impossible; the hottest of its flame a few millimetres over the grid, and what is heated held 8 to 10 mm
+over it; a thermocouple over the grid read 1,640 to 1,775 C, a Bunsen's 1,450 to 1,570 C. Its No. 3, a 30 mm flame,
+burned 475 L/h of the town gas of its day (4,200 kcal/m^3, some 2.3 kW).
+
+**Labomoderne.** Labomoderne's price list (2024, labomoderne.com): its Meker burners BC1350 and BC1360, a head 32 mm
+across, natural gas 120 L/h, 200 mm tall, "1,500 C" (its Bunsens on natural gas "1,520 C": a maker's figure, not a
+measurement the game is held to). Bochem's Meker-Fisher burner (its sheet): a 30 mm head, 0.5 to 3 kW.
+
+**NACA Report 1300.** Basic considerations in the combustion of hydrocarbon fuels with air (1959), Table XXXII:
+methane's stoichiometric mixture in air's quenching distance, the narrowest slit a flame passes, 0.100 in (2.54 mm);
+its p. 84: a tube's critical diameter 1.25 times a slit's for methane. A square hole 2 mm across quenches more than a
+slit 2 mm wide, so no flame of methane passes down a Meker's holes.
+
+The game's: a head 32 mm across of holes 2 mm square at 2.6 mm, a hole at its middle: the 97 whose squares lie wholly
+within the head. 2000 mL/min of methane wide open (Labomoderne's 120 L/h), each hole 20.6186 mL/min of it, its primary
+air all the air it needs. Its flame field is one hole's flame (a 2 mm bore, solved as a cartridge burner's is) repeated
+over every hole (GAME_SPEC §12.5, "A grid of small flames"); its heat is a Bunsen's burnt gas leaving its whole head.
+The catalogue's hotter flame is not taken: the two makers' figures disagree, and the lab's flame temperature is its
+fuel's adiabatic flame less what it radiates, as a Bunsen's.
+
 ## A flame's light (Stage 498)
 
 Read 2026-12-15 (`docs/TDD_498_FLAME_LIGHT.md`). `tools/flame_light.py` makes the three tables from the constants

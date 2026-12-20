@@ -506,7 +506,7 @@
               "maximum": 1.0
             },
             "make": {
-              "description": "(Stage 565) bunsen (on the bench's gas main) or cartridge (on its can of butane); none: bunsen",
+              "description": "(Stage 565) bunsen (on the bench's gas main) or cartridge (on its can of butane); (Stage 595) meker (on the main, its head a grid of small cones); none: bunsen",
               "type": "string"
             },
             "fuel_g": {

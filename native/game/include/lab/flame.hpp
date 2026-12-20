@@ -107,7 +107,7 @@ struct Bunsen {
 	double can_volume = 0.0, fuel_g = 0.0, rated_pa = 0.0, rated_k = 0.0, can_w_k = 0.0;
 };
 const Bunsen &bunsen();
-// (Stage 565) a gas burner by its make: "bunsen" (the Bunsen's own) or "cartridge"; none for another
+// (Stage 565) a gas burner by its make: "bunsen" (the Bunsen's own), "cartridge" or (Stage 595) "meker"; none for another
 const Bunsen *gas_burner(const std::string &kind);
 // (Stage 565) what its gas flows at, a share of what it does at its rated pressure: a jet's, as the square root of the
 // pressure over the room's (a cartridge's; a main's at its own pressure: 1)

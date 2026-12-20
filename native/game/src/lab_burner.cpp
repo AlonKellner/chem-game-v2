@@ -104,7 +104,7 @@ auto Lab::Impl::lay_soot(Item &x, const flame::Flame *f) -> void {
 	}
 }
 
-// (Stage 565) a gas burner's make: a cartridge's where it is one, else a Bunsen's (a save's from before has none)
+// (Stage 565) a gas burner's make: a cartridge's (Stage 595: a Meker's) where it is one, else a Bunsen's (a save's from before has none)
 auto Lab::Impl::make_of(const Item &x) const -> const flame::Bunsen & {
 	const flame::Bunsen *b = x.gas.make.empty() ? nullptr : flame::gas_burner(x.gas.make);
 	return b != nullptr ? *b : flame::bunsen();

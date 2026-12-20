@@ -47,6 +47,7 @@
 		{ "id": "methanol_burner", "kind": "spirit_burner", "fuel": "methanol", "fuel_g": 30 },
 		{ "id": "isopropanol_burner", "kind": "spirit_burner", "fuel": "isopropanol", "fuel_g": 30 },
 		{ "id": "cartridge_burner", "kind": "burner", "make": "cartridge", "celsius": 1927, "conductance": 0.25 },
+		{ "id": "meker_burner", "kind": "burner", "make": "meker", "celsius": 1927, "conductance": 0.25 },
 		{ "id": "oven", "kind": "oven", "celsius": 110, "conductance": 0.3 },
 		{ "id": "lamp_h", "kind": "lamp", "gas": "H" },
 		{ "id": "lamp_he", "kind": "lamp", "gas": "He" },
