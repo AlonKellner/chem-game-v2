@@ -59,7 +59,27 @@ click puts it down. The flask stands in the bath (`place` "in"), 162 px tall, it
 | 133 (let go) | **349.4** | 184.8 | 14.89 | 10.36 |
 | 134 | 349.4 → glide | 189.7 → glide | **10.36** | 10.36 |
 
-- The SM1 walk (`chem_tool smooth dumas`, `make smooth-check ID=dumas` on GitHub's runners): WALK.
+- The SM1 walk (`chem_tool smooth dumas --json` on GitHub's runners, run 50679612591, 485 s; `tools/smooth_record.py
+  check`): nothing new, nothing worse; 9 of the record's 13 rows gone, 4 stand. `bench/smooth/dumas.json` made again
+  (`smooth_record.py write`: rows gone only).
+
+| Step | Thing | Record (eye, tiles) | Now |
+|---|---|---|---|
+| 2 The flask on the balance | flask | 38.2, 17 | gone |
+| 3 Back to the bench | flask | 78.1, 7 | gone |
+| 3 Back to the bench | the screen's own | 89.2, 11 | gone |
+| 4 A little of the unknown | unknown | 9.4, 11 | stands |
+| 7 Stand the flask in the bath | flask | 119.9, 30 | stands |
+| 7 Stand the flask in the bath | the screen's own | 23.3, 3 | gone |
+| 8 Speed up time | flask | 11.9, 35 | gone |
+| 11 The vapour's temperature | flask | 94.1, 16 | gone |
+| **12 Out of the bath** | **bath** | 10.2, 9 | **gone** |
+| **12 Out of the bath** | **flask** | 94.0, 15 | **gone** |
+| 12 Out of the bath | the screen's own | 63.2, 3 | stands |
+| 13 Cooled | the screen's own | 17.2, 341 | stands |
+| 14 Weigh it again | flask | 38.2, 17 | gone |
+
+  ATTRIBUTION
 
 ## Phases
 
@@ -67,9 +87,15 @@ click puts it down. The flask stands in the bath (`place` "in"), 162 px tall, it
 |---|---|---|
 | 646.1 | Trace step 12 frame by frame: the rise lost at the put-down click, the snap on the frame let go, the level at the drop | done |
 | 646.2 | `risen`, `Landing::out_of` and `let_into`, `risen_out_ml`; the test; GAME_SPEC §13.3 | done |
-| 646.3 | The SM1 walk on the runners; dumas's record | WALK |
+| 646.3 | The SM1 walk on the runners; dumas's record made again (rows gone only) | done |
 
 ## Open
+
+- Step 12's row that stands, "the screen's own" (eye 63.2, 3 tiles, 2 frames): two unnamed bodies at (480, 512), under the
+  bath's foot, where its burner is; the step also turns the burner's valve to 0. Most likely the flame going out at once:
+  the burners' family (T-BURN), not this row's.
+- The other experiments are held to their records by main's daily walk (`smooth.yml`); a lift out of another vessel, or
+  a put-down before the lift is clear, changes the same way there.
 
 - Step 7, "Stand the flask in the bath" (flask, eye 119.9; the screen's own): the other way round. A flask let go into
   the bath is traced inside it from the first, and the bath's level rises at once. Not this stage's row.
