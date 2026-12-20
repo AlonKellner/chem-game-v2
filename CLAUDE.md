@@ -84,12 +84,25 @@ make play-ready                 # before a look: the game built and warmed; make
    sign-off; a failure found on main after a land is fixed forward by a new stage, never by a revert
 7. Failing interactive tests become automated tests; fix and re-run until all pass
 
+**The user reads the inbox session alone** (Stage 617, the user, 2026-12-20: "by default I will no longer read sessions
+except for the Inbox session"). Never assume the user reads your session: write nothing there for them to act on.
+Everything for the user goes to the inbox, which decides on their behalf or relays it: sign-offs and questions by `make
+ask`, anything else (a finding, a status, a warning, a problem) by SendMessage to "Inbox". Only when the inbox points
+the user to your session do they talk to you there.
+
 **Every question for the user is asked of the inbox first, and waited for** (Stage 609, the user, 2026-12-20: "everything
 should first get your own opinion before it comes to me"). Not only sign-offs: a design choice, an option, a look, a
 "proceed?", anything AskUserQuestion would ask. `make ask KIND=question SUMMARY='...' QUESTION='the options, your
-recommendation' [LOOK='cd <worktree> && make ...']`, then `make ask-wait ID=n` in the background. Exit 0: the inbox
-answered on the user's behalf; go on. Exit 4: it is the user's; only now ask the user, with the inbox's opinion in the
-question. Never ask the user and the inbox the same question at once.
+recommendation' [LOOK='cd <worktree> && make ...']`, then `make ask-wait ID=n` in the background. Exit 0: answered (by
+the inbox on the user's behalf, or by the user through it); go on. One the inbox brings to the user is still waited for:
+the user answers through the inbox. (Stage 614) Once `make ask-wait` says signed, commit
+the sign-off and `make land` at once: the land waits for the branch's gate itself. **Whenever you say you are
+waiting, name on what**: the inbox's request N (open or brought to the user), a run's URL, or the user's answer to a
+question the inbox gave them. Never "waiting" alone. (Stage 617, the user, 2026-12-20) **When you have no active work**
+(nothing claimed and building: only waiting on the train, or a track ended), tell the inbox: `make ask KIND=question
+SUMMARY='no active work: <what is queued or landed>' QUESTION='next? <your proposal, or that your track is done>'`, and
+wait. The inbox gives you the next work or tells you to stop (the user then closes the session), or brings it to the
+user. Start no new work of your own after a track ends.
 
 **No stage is complete without its sign-off: the user's, or the inbox's on the user's behalf (`make ask-wait` says
 which).**

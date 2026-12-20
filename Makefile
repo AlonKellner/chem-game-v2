@@ -603,7 +603,7 @@ ask:
 	@python3 -I tools/inbox.py ask --summary "$(SUMMARY)" --look "$(LOOK)" --question "$(QUESTION)" --evidence "$(EVIDENCE)" --kind $(or $(KIND),signoff)
 # (Stage 609, docs/TDD_609_QUESTIONS_TO_THE_INBOX.md; the user, 2026-12-20) every question for the user is asked of the
 # inbox first: make ask KIND=question SUMMARY='...' QUESTION='the options, your recommendation' [LOOK=], then make ask-wait
-# ID=n (0: answered, its answer; 4: the user's: ask them now, with the inbox's opinion in the question)
+# ID=n (0: answered, its answer; one the inbox brings to the user is waited for: they answer through it, Stage 617)
 ask-wait:
 	@python3 -I tools/inbox.py wait $(ID) $(if $(MOST_H),--most-h $(MOST_H))
 inbox:
