@@ -1104,6 +1104,8 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME approvals_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/approvals.py --self-test)
     # (Stage 276) tools/train.py's pure parts: the queue's order, halving, a train's outcome
     add_test(NAME train_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/train.py --self-test)
+    # (Stage 628) tools/alarms.py: main's known failures and branches out of the queue past their hours, to the Inbox and the owner
+    add_test(NAME alarms_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/alarms.py --self-test)
     # (Stage 292) tools/worktrees.py: each kind of worktree (landed, a landed stage's pre-land tree, fresh, the train's,
     # elsewhere, open, with work of its own), what prune makes of it, on a repository of its own
     add_test(NAME worktrees_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/worktrees.py --self-test)

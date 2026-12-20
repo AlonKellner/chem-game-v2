@@ -1,5 +1,19 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-20, Stage 628; what waited too long is put to the Inbox with its owner)
+
+- `docs/TDD_628_ALARMS_WITH_OWNERS.md` (dev cycle; no behaviour, no record changes).
+  - **Main's known failures open past 3 h, and branches left out of the queue past 3 h** (`tools/alarms.py`).
+    - Each is put to the Inbox once, as a question naming its owner. For a failure, the owner is the stage landed
+      between its last pass and its first failure: one of several, to bisect, or Dev. For a branch, it is that
+      branch's session.
+    - Every make in the owner's worktree says it (`!! alarm`) while it holds.
+    - It is put again after 12 h if the Inbox answered it and it still holds.
+  - The check runs at every make, once in 10 minutes on the machine, and reads what the conductor already read of
+    GitHub. `make alarms` lists what holds.
+  - The baseline it is measured against: the KPI over the 24 h to 11:52 read 36.2 h left out after failed trains, and
+    0.35 h of main red per landed stage.
+
 ## 0.618.7 (2026-12-19, Stage 589; what lies in a vessel takes its walls' heat)
 
 - `docs/TDD_589_WHAT_LIES_IN_A_VESSEL.md` (T-GEN-2 part 2's Open, R-GEN-1; GAME_SPEC §6 "What lies in a vessel").

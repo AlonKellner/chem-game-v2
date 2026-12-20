@@ -1,0 +1,354 @@
+#!/usr/bin/env python3
+"""(Stage 628, docs/TDD_628_ALARMS_WITH_OWNERS.md; the dev-cycle backlog's item 2, the Inbox's order, 2026-12-20) What
+has waited too long, told to its owner and to the Inbox: no session has to notice it by hand.
+
+  - **Main's known failures** (the entries main's newest gate or sanitizers run failed, tools/ci.py known_failures)
+    open past ALARM_KNOWN_H hours. The owner: the stage landed between the run that last passed it and the first that
+    failed it (one: that stage; several: one of them, to bisect; none: Dev, a runner's or the tooling's).
+  - **A branch left out of the queue** (its train failed, conflicted, its records or version refused, the conductor
+    stopped on it) past ALARM_OUT_H hours and not queued again. The owner: that branch's session.
+
+Each is put to the Inbox once (`make ask KIND=question`: the alarm, its owner, the claim's session and worktree), and
+said at every make in the owner's worktree (`!! alarm:`) while it holds. One the Inbox answered is put again after
+ALARM_AGAIN_H hours if it still holds. The check runs at every make (tools/train.py banner), once in CHECK_EVERY_S on
+the machine, and asks GitHub nothing itself: main's known failures as the conductor last read them
+(land/main_known.json), read afresh through the shared reader (Stage 626) only when that is over KNOWN_READ_S old.
+
+  alarms.py check [--force]     # the check now (raises what is due), its alarms printed
+  alarms.py list                # the alarms that hold, with their owners and requests
+  alarms.py --self-test
+"""
+import fcntl
+import glob
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+ALARM_KNOWN_H = float(os.environ.get("ALARM_KNOWN_H", "3"))
+ALARM_OUT_H = float(os.environ.get("ALARM_OUT_H", "3"))
+ALARM_AGAIN_H = float(os.environ.get("ALARM_AGAIN_H", "12"))
+ALARM_OLDEST_H = 72.0  # a branch out longer than three days is let go (the train's banner's own horizon)
+CHECK_EVERY_S = 600.0
+KNOWN_READ_S = 3600.0
+OUT = ("conflict", "records", "failed", "version", "stopped")  # tools/train.py FINAL, but landed
+
+
+def land_dir():
+	import land
+	return land.cache_dir()
+
+
+def state_path():
+	return os.path.join(land_dir(), "alarms.json")
+
+
+def known_path():
+	return os.path.join(land_dir(), "main_known.json")
+
+
+def load(path, default):
+	try:
+		with open(path) as f:
+			return json.load(f)
+	except (OSError, ValueError):
+		return default
+
+
+def save(path, value):
+	with open(path + f".{os.getpid()}", "w") as f:
+		json.dump(value, f, indent=1, sort_keys=True)
+	os.replace(path + f".{os.getpid()}", path)
+
+
+def note_known(known, main_tip, now=None):
+	"""(the conductor, tools/train.py main_known) main's known failures as read, for the check to use."""
+	try:
+		save(known_path(), {"at": now or time.time(), "tip": main_tip, "known": known})
+	except OSError:
+		pass
+
+
+def claim_of(stage, claims):
+	"""The newest claim of STAGE: its session's name (who) and worktree (cwd), or {}."""
+	got = [c for c in claims if c.get("n") == stage]
+	return got[-1] if got else {}
+
+
+def owner_said(stage, claims):
+	c = claim_of(stage, claims)
+	return f"Stage {stage}" + (f" ({c.get('who')}, worktree {os.path.basename(c.get('cwd') or '') or '?'})" if c else "")
+
+
+def known_alarms(known, now, claims, lands_since=lambda sha: None):
+	"""Main's known failures open past ALARM_KNOWN_H: [(key, owner branches, summary, question)], one per run that
+	first failed them (its entries together)."""
+	groups = {}
+	for name, info in sorted((known or {}).items()):
+		try:
+			at = time.mktime(time.strptime(info.get("since_at", ""), "%Y-%m-%dT%H:%M:%SZ")) - time.timezone
+		except ValueError:
+			continue
+		if now - at < ALARM_KNOWN_H * 3600:
+			continue
+		key = f"known:{info.get('workflow')}:{str(info.get('since', ''))[:12]}"
+		g = groups.setdefault(key, {"names": [], "info": info, "at": at})
+		g["names"].append(name)
+	out = []
+	for key, g in groups.items():
+		info, names = g["info"], g["names"]
+		stages = [int(s) for s in info.get("stages") or [] if str(s).isdigit()]
+		hours = (now - g["at"]) / 3600
+		lands = lands_since(info.get("since", ""))
+		if len(stages) == 1:
+			owner, owners = owner_said(stages[0], claims), [f"stage-{stages[0]}"]
+		elif stages:
+			owner = (f"one of {len(stages)} stages landed between, " + ", ".join(owner_said(s, claims) for s in stages[:6])
+			         + (f" and Stages {', '.join(str(s) for s in stages[6:])}" if len(stages) > 6 else "")
+			         + " (bisect: which one broke it)")
+			owners = [f"stage-{s}" for s in stages]
+		elif info.get("passed"):
+			owner, owners = "Dev (no stage landed between its last pass and its failure: a runner's or the tooling's)", []
+		else:
+			owner, owners = (f"Dev (no run read passed it, the last {15} of main's: which stage broke it is to be found)", [])
+		what = (f"ALARM: main fails {', '.join(names[:6])}{f' and {len(names) - 6} more' if len(names) > 6 else ''} "
+		        f"({info.get('workflow')}, {info.get('tree')}) for {hours:.1f} h, since {str(info.get('since', ''))[:9]}"
+		        + (f" ({lands} lands since)" if lands is not None else "") + f"; last passed at "
+		        f"{str(info.get('passed', ''))[:9] or 'none read'}; run {info.get('run')}. Owner: {owner}.")
+		out.append((key, owners, what, "Tell the owner to fix it forward (a new stage), or say who has it; or bring it "
+		            "to the user."))
+	return out
+
+
+def out_alarms(states, queued, now, claims):
+	"""Branches left out of the queue past ALARM_OUT_H, not queued again: [(key, owner branches, summary, question)]."""
+	out = []
+	for b, s in sorted(states.items()):
+		what, at = s.get("train"), s.get("train_at", 0)
+		if what not in OUT or b in queued or not (ALARM_OUT_H * 3600 <= now - at <= ALARM_OLDEST_H * 3600):
+			continue
+		m = re.search(r"(\d+)", b)
+		owner = owner_said(int(m.group(1)), claims) if m else b
+		out.append((f"out:{b}:{int(at)}", [b], f"ALARM: {b} out of the queue for {(now - at) / 3600:.1f} h ({what}: "
+		            f"{(s.get('train_hint') or '')[:200]}){' ' + s['train_url'] if s.get('train_url') else ''}. "
+		            f"Owner: {owner}.", "Tell the owner to fix it and make land again (or withdraw it); or bring it to "
+		            "the user."))
+	return out
+
+
+def due(alarms, held, now, status):
+	"""The alarms to put to the Inbox now: new ones, and those it answered over ALARM_AGAIN_H ago that still hold."""
+	got = []
+	for key, owners, what, question in alarms:
+		h = held.get(key)
+		if h is None or (status(h.get("id")) not in ("open", "escalated") and now - h.get("raised", 0) >= ALARM_AGAIN_H * 3600):
+			got.append((key, owners, what, question))
+	return got
+
+
+def lands_since_of(sha):
+	if not sha:
+		return None
+	r = subprocess.run(["git", "-C", ROOT, "rev-list", "--count", "--first-parent", "--merges", f"{sha}..origin/main"],
+	                   capture_output=True, text=True)
+	return int(r.stdout.strip()) if r.returncode == 0 and r.stdout.strip().isdigit() else None
+
+
+def main_checkout():
+	r = subprocess.run(["git", "-C", ROOT, "rev-parse", "--path-format=absolute", "--git-common-dir"],
+	                   capture_output=True, text=True)
+	return os.path.dirname(r.stdout.strip()) if r.returncode == 0 else ROOT
+
+
+def inbox_ask(what, question, owners, claims):
+	"""The alarm put to the Inbox as a question, from the owner's worktree where it has one (its banner then says the
+	answer), else from the main checkout: its request's id."""
+	import inbox
+	cwd = None
+	for b in owners:
+		m = re.search(r"(\d+)", b)
+		c = claim_of(int(m.group(1)), claims) if m else {}
+		for d in (os.path.join(main_checkout(), ".claude", "worktrees", b), c.get("cwd")):
+			if d and os.path.isdir(d) and inbox.git("symbolic-ref", "--short", "-q", "HEAD", cwd=d) == b:
+				cwd = d
+				break
+		if cwd:
+			break
+	return inbox.ask(what, question=question, kind="question", cwd=cwd or main_checkout())
+
+
+def inbox_status(n):
+	import inbox
+	try:
+		return inbox.load(n)["status"] if n else None
+	except (OSError, ValueError, KeyError):
+		return None
+
+
+def gather(now, known_reader=None):
+	"""(alarms that hold, claims) from the machine's state: the queue, each branch's outcome, main's known failures."""
+	import land
+	d = land_dir()
+	queued = {it.get("branch") for it in load(os.path.join(d, "queue.json"), [])} if isinstance(
+		load(os.path.join(d, "queue.json"), []), list) else set()
+	states = {}
+	for f in glob.glob(os.path.join(d, "*.json")):
+		b = os.path.basename(f)[:-5]
+		if b in ("queue", "alarms", "main_known") or not re.match(r"^stage-", b):
+			continue
+		s = land.load_state(b)
+		if isinstance(s, dict):
+			states[b] = s
+	claims = load(os.path.join(os.path.dirname(d), "peers", "claims.json"), [])
+	cached = load(known_path(), {})
+	if known_reader and now - cached.get("at", 0) > KNOWN_READ_S:
+		got = known_reader()
+		if got is not None:
+			cached = {"at": now, "known": got}
+	alarms = known_alarms(cached.get("known"), now, claims, lands_since_of) + out_alarms(states, queued, now, claims)
+	return alarms, claims
+
+
+def check(now=None, force=False, known_reader=None, ask=None, status=None, say=None):
+	"""At most once in CHECK_EVERY_S on the machine (FORCE: now): the alarms that hold kept (alarms.json), those due put
+	to the Inbox. The alarms that hold."""
+	now = time.time() if now is None else now
+	path = state_path()
+	with open(path + ".lock", "a") as lock:
+		try:
+			fcntl.flock(lock, fcntl.LOCK_EX | (0 if force else fcntl.LOCK_NB))
+		except OSError:
+			return None  # another make checks now
+		held = load(path, {})
+		if not force and now - held.get("_checked", 0) < CHECK_EVERY_S:
+			return None
+		alarms, claims = gather(now, known_reader)
+		alarms_by = {k: (o, w, q) for k, o, w, q in alarms}
+		kept = {k: v for k, v in held.items() if k in alarms_by}
+		for key, owners, what, question in due(alarms, kept, now, status or inbox_status):
+			try:
+				n = (ask or (lambda w, q, o: inbox_ask(w, q, o, claims)))(what, question, owners)
+			except (OSError, ValueError) as e:
+				(say or print)(f"alarms: not put to the Inbox ({e})")
+				continue
+			kept[key] = {"raised": now, "id": n}
+			(say or (lambda t: print(t, file=sys.stderr)))(f"!! alarm: put to the Inbox (request {n}): {what[:200]}")
+		for key in kept:
+			kept[key].update(owners=alarms_by[key][0], what=alarms_by[key][1])
+		kept["_checked"] = now
+		save(path, kept)
+		return {k: v for k, v in kept.items() if not k.startswith("_")}
+
+
+def banner(branch, now=None, say=None):
+	"""At every make in BRANCH's worktree: each alarm it owns."""
+	for key, a in sorted(load(state_path(), {}).items()):
+		if key.startswith("_") or branch not in a.get("owners", []):
+			continue
+		(say or (lambda t: print(t, file=sys.stderr)))(
+			f"!! alarm (yours; the Inbox has it as request {a.get('id')}): {a.get('what', '')[7:300]}")
+	return 0
+
+
+def self_test():
+	import tempfile
+	global land_dir
+	saved = land_dir
+	t0 = 2_000_000_000.0
+	iso = lambda t: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
+	claims = [{"n": 616, "who": "Torch", "cwd": "/w/stage-616"}, {"n": 605, "who": "Dense", "cwd": "/w/stage-605"}]
+	known = {"lab_tests.rest.8": {"workflow": "main.yml", "tree": "core", "run": 9, "since": "a" * 40,
+	                              "since_at": iso(t0 - 4 * 3600), "passed": "b" * 40, "stages": ["616"]},
+	         "lab_tests.rest.9": {"workflow": "main.yml", "tree": "core", "run": 9, "since": "a" * 40,
+	                              "since_at": iso(t0 - 4 * 3600), "passed": "b" * 40, "stages": ["616"]},
+	         "x.young": {"workflow": "verify-main.yml", "tree": "asan", "run": 8, "since": "c" * 40,
+	                     "since_at": iso(t0 - 3600), "passed": "", "stages": ["1", "2"]},
+	         "y.two": {"workflow": "verify-main.yml", "tree": "asan", "run": 8, "since": "d" * 40,
+	                   "since_at": iso(t0 - 5 * 3600), "passed": "e" * 40, "stages": ["601", "602"]},
+	         "z.none": {"workflow": "verify-main.yml", "tree": "asan", "run": 8, "since": "f" * 40,
+	                    "since_at": iso(t0 - 5 * 3600), "passed": "f" * 40, "stages": []}}
+	got = known_alarms(known, t0, claims, lambda sha: 7)
+	keys = [k for k, _, _, _ in got]
+	assert len(got) == 3 and not any("x.young" in w for _, _, w, _ in got), got        # young: not yet
+	rest = next(a for a in got if "rest.8" in a[2])
+	assert rest[1] == ["stage-616"] and "rest.9" in rest[2] and "Torch" in rest[2] and "7 lands" in rest[2], rest
+	two = next(a for a in got if "y.two" in a[2])
+	assert two[1] == ["stage-601", "stage-602"] and "one of" in two[2] and "bisect" in two[2], two
+	assert next(a for a in got if "z.none" in a[2])[1] == [] and "Dev" in next(a for a in got if "z.none" in a[2])[2]
+	states = {"stage-605": {"train": "failed", "train_at": t0 - 4 * 3600, "train_hint": "its own gate failed"},
+	          "stage-610": {"train": "failed", "train_at": t0 - 4 * 3600},                 # queued again
+	          "stage-611": {"train": "failed", "train_at": t0 - 3600},                     # out an hour: not yet
+	          "stage-612": {"train": "landed", "train_at": t0 - 9 * 3600},
+	          "stage-613": {"train": "conflict", "train_at": t0 - 5 * 86400}}              # let go after three days
+	out = out_alarms(states, {"stage-610"}, t0, claims)
+	assert [o[1] for o in out] == [["stage-605"]] and "Dense" in out[0][2] and "4.0 h" in out[0][2], out
+	# raised once; not again while open; again after the Inbox answered it, once ALARM_AGAIN_H passed
+	with tempfile.TemporaryDirectory() as d:
+		land_dir = lambda: d
+		try:
+			save(known_path(), {"at": t0, "known": known})
+			save(os.path.join(d, "stage-605.json"), states["stage-605"])
+			save(os.path.join(d, "queue.json"), [])
+			asked, statuses, said = [], {}, []
+			ask = lambda w, q, o: (asked.append((w, o)), len(asked))[1]
+			st = lambda n: statuses.get(n, "open")
+			import land as L
+			real_cache = L.cache_dir
+			L.cache_dir = lambda: d
+			try:
+				held = check(t0, ask=ask, status=st, say=said.append)
+				assert len(asked) == 4 and len(held) == 4, asked                         # three known, one out
+				assert check(t0 + 60, ask=ask, status=st, say=said.append) is None        # once in CHECK_EVERY_S
+				check(t0 + CHECK_EVERY_S, ask=ask, status=st, say=said.append)
+				assert len(asked) == 4                                                    # open: not again
+				statuses.update({n: "answered" for n in range(1, 5)})
+				check(t0 + 2 * CHECK_EVERY_S, ask=ask, status=st, say=said.append)
+				assert len(asked) == 4                                                    # answered, but lately
+				check(t0 + ALARM_AGAIN_H * 3600, ask=ask, status=st, say=said.append)
+				assert len(asked) == 9, (len(asked), said)  # the four again after 12 h, and x.young now past 3 h
+				# the owner's banner; an alarm that no longer holds is dropped
+				lines = []
+				banner("stage-616", say=lines.append)
+				assert len(lines) == 1 and "rest.8" in lines[0] and "yours" in lines[0], lines
+				save(os.path.join(d, "stage-605.json"), {"train": "queued", "train_at": t0})
+				check(t0 + ALARM_AGAIN_H * 3600 + CHECK_EVERY_S, ask=ask, status=st, say=said.append)
+				lines.clear()
+				banner("stage-605", say=lines.append)
+				assert lines == [], lines
+				# the known failures read afresh only when the conductor's are over KNOWN_READ_S old
+				reads = []
+				later = t0 + ALARM_AGAIN_H * 3600 + 2 * CHECK_EVERY_S
+				check(later, ask=ask, status=st, say=said.append, known_reader=lambda: reads.append(1) or {})
+				assert reads == [1]
+			finally:
+				L.cache_dir = real_cache
+		finally:
+			land_dir = saved
+	print("alarms: self-test ok")
+	return 0
+
+
+def main(argv):
+	if argv[:1] == ["--self-test"]:
+		return self_test()
+	if argv[:1] == ["check"]:
+		got = check(force="--force" in argv)
+		for k, a in sorted((got or {}).items()):
+			print(f"{k}: request {a.get('id')}: {a.get('what')}")
+		return 0
+	if argv[:1] == ["list"]:
+		for k, a in sorted(load(state_path(), {}).items()):
+			if not k.startswith("_"):
+				print(f"{k}: request {a.get('id')} ({inbox_status(a.get('id'))}), owners {a.get('owners')}: {a.get('what')}")
+		return 0
+	print(__doc__)
+	return 2
+
+
+if __name__ == "__main__":
+	sys.exit(main(sys.argv[1:]))

@@ -1048,6 +1048,9 @@ def main_known(main_tip=None, known=None):
         except ValueError:
             at = now
         info["expired"] = now - at > KNOWN_MOST_H * 3600
+    if not known:  # (Stage 628) kept for the alarms (tools/alarms.py): they ask GitHub nothing themselves
+        import alarms
+        alarms.note_known(got, main_tip)
     return got
 
 
@@ -2518,6 +2521,12 @@ def banner(args=None, branch=None, head=None, state=None, now=None):
     once (then marked said); a conflict, a records' move or a failure while the branch stands where it was queued."""
     if branch is None:
         stalled_banner()
+        if not os.environ.get("GITHUB_ACTIONS"):
+            try:  # (Stage 628) what waited too long, put to the Inbox and its owner (once in ten minutes on the machine)
+                import alarms
+                alarms.check(known_reader=lambda: main_known())
+            except Exception as e:  # never a make's failure
+                print(f"alarms: not checked ({str(e)[:120]})", file=sys.stderr)
         try:  # (Stage 448) the lands since this worktree's last make (tools/peers.py)
             import peers
             peers.banner()
@@ -2528,6 +2537,11 @@ def banner(args=None, branch=None, head=None, state=None, now=None):
         if not branch or branch == "main":
             return 0
         tools_banner()
+        try:
+            import alarms
+            alarms.banner(branch)
+        except Exception:
+            pass
     s = L.load_state(branch) if state is None else state
     what, at = s.get("train"), s.get("train_at", 0)
     now = time.time() if now is None else now

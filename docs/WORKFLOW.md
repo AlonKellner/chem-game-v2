@@ -749,6 +749,9 @@ them. Fix those and push: the next gate runs every shard.
     that worktree's last make (`!! news: ...`), with what to do after merging main: `make budgets` after a shader
     change, main's record files whole where they conflict, merge main soon after a tools change. `make news` lists
     the last day's. A peer is messaged only for what the news does not say.
+- **Alarms** (Stage 628, `docs/TDD_628_ALARMS_WITH_OWNERS.md`): a known failure open on main past 3 h, and a branch
+  left out of the queue past 3 h, are put to the Inbox with their owner and said at every make in the owner's worktree
+  (`!! alarm`). `make alarms` lists what holds.
 - Pushing a workflow needs `gh`'s `workflow` scope (`gh auth refresh -h github.com -s workflow`).
 
 ## Packages
