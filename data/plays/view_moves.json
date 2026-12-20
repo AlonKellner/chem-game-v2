@@ -1,0 +1,17 @@
+{"format": "chem-play/1", "note": "Stage 621 (GAME_SPEC §12.3 \"A view's change resamples the settled pixels\", O50): the pan play's bench (a burner, an acid bottle) seen at the fit, panned and zoomed, each mark a view's move and the frames it settles in, so that what a pixel shows as its view comes to rest is held to that view's truth (chem_tool study carry, make carry-gpu): the picture carried is each pixel's start, and its turns do not show in strips (the user, 2026-12-20).", "steps": [
+	{"do": {"do": "place", "item": "burner", "at": [23, 24]}},
+	{"do": {"do": "place", "item": "acid", "at": [26, 21]}},
+	{"to": "view:fit", "button": "click"},
+	{"rest": true, "frames": 120},
+	{"frames": 20, "pan": [-12, 0], "mark": "pan"},
+	{"frames": 60, "mark": "pan"},
+	{"frames": 20, "pan": [12, -4], "mark": "pan back"},
+	{"frames": 60, "mark": "pan back"},
+	{"to": "square:25,22", "frames": 10},
+	{"zoom": 1.25, "frames": 4, "mark": "zoom in"},
+	{"frames": 60, "mark": "zoom in"},
+	{"zoom": 1.25, "frames": 4, "mark": "zoom in again"},
+	{"frames": 60, "mark": "zoom in again"},
+	{"zoom": 0.64, "frames": 4, "mark": "zoom out"},
+	{"frames": 60, "mark": "zoom out"}
+]}
