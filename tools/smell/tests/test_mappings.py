@@ -258,18 +258,12 @@ def _alike(got, truth, cols):
     return float(np.mean([np.corrcoef(got[:, i], truth[:, i])[0, 1] for i in np.flatnonzero(cols)]))
 
 
-def test_the_shape_asked_alone_finds_the_planted_shape_once_the_colour_s_part_is_taken_out():
-    """Where a colour is most of a picture, the shape asked alone (M6) finds the planted shape on smells held out,
-    the colour no worse than M4's. Asked without taking the colour's part out of both sides, the shape is asked to
-    say what the words say of the colour, and the planted shape is not found: why M6 takes it out. (On this made-up
-    encoder M4 finds the shape too: whether M6 finds more of it on a real one is the leaderboard's to say.)"""
+def test_the_one_mapping_finds_the_planted_shape_where_a_colour_is_most_of_a_picture():
+    """The look a black box, one network for every parameter (M4): where a colour is six times as loud in the
+    encoder's vector as the shape, the planted shape is found on smells held out as well as the planted colour."""
     tr, x, truth, _, _, colour = _planted_loud_colour()
     m4 = mappings.make("M4").fit(tr).params(x, np.zeros(len(x)))
-    m6 = mappings.make("M6").fit(tr).params(x, np.zeros(len(x)))
-    plain = mappings.EndToEnd(shape=1.0, apart=False).fit(tr).params(x, np.zeros(len(x)))
-    assert _alike(m6, truth, ~colour) > 0.9 and _alike(m4, truth, ~colour) > 0.9
-    assert _alike(plain, truth, ~colour) < _alike(m6, truth, ~colour) - 0.2
-    assert _alike(m6, truth, colour) > _alike(m4, truth, colour) - 0.05
+    assert _alike(m4, truth, ~colour) > 0.9 and _alike(m4, truth, colour) > 0.9
 
 
 def test_a_plain_colour_replaces_every_colour_and_no_shape():

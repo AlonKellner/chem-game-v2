@@ -13,10 +13,6 @@ training smells' principal components (`Reduce`), and the irritancy.
 - M4: end to end: a network trained so that each smell's picture, through the surrogate, is the one its prompt
   picks among a batch's (a contrast both ways).
 - M5: both: M2's answer, and a learned remainder under M4's loss, kept small and with near smells kept near.
-- M6 (Stage 607, the user: the training follows the whole picture, its shape too): M4, and the same contrast asked
-  again of the shape alone: every picture of a batch given one colour, drawn at random, so that only the shape tells
-  one smell's picture from another's. A colour is most of what an encoder's vector says of a picture, so M4's
-  contrast is met by the colour and leaves the shape nearly free; M6 holds the shape to the words as well.
 """
 
 from __future__ import annotations
@@ -25,10 +21,10 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from . import looks, priors, tables
+from . import looks, priors
 
 K = 32
-IDS = ["M0r", "M0s", "M1", "M2", "M3", "M4", "M5", "M6"]
+IDS = ["M0r", "M0s", "M1", "M2", "M3", "M4", "M5"]
 
 
 class Reduce:
@@ -114,12 +110,12 @@ class TwoSteps:
 
 
 class EndToEnd:
-    """M4; with `prior` M5; with `shuffle` M0s; with `shape` (the shape-alone contrast's weight) M6."""
+    """M4; with `prior` M5; with `shuffle` M0s. The look is a black box to it: parameters go in, a picture's vector
+    comes out (the surrogate), and one network gives every parameter at once; it is told nothing of which parameter
+    is a colour and which a shape (Stage 607, the user's design restated)."""
 
-    def __init__(self, prior: bool = False, shuffle: bool = False, steps: int = 500, hold: float = 0.3, near: float = 0.3,
-                 shape: float = 0.0, apart: bool = True, colour_share: float = 0.99):  # fmt: skip
-        self.prior, self.shuffle, self.steps, self.hold, self.near, self.shape = prior, shuffle, steps, hold, near, shape
-        self.apart, self.colour_share = apart, colour_share
+    def __init__(self, prior: bool = False, shuffle: bool = False, steps: int = 500, hold: float = 0.3, near: float = 0.3):
+        self.prior, self.shuffle, self.steps, self.hold, self.near = prior, shuffle, steps, hold, near
 
     def _in(self, x, irritant):
         import torch
@@ -149,20 +145,6 @@ class EndToEnd:
         base = self._prior(tr.x, tr.irritant) if self.prior else None
         opt = torch.optim.AdamW(self.net.parameters(), lr=2e-3, weight_decay=1e-3)
         n = len(xs)
-        colour = torch.tensor(tables.colour_of(tr.look))
-        shaped = self.shape > 0 and bool((~colour).any())
-        if shaped:
-            # what a colour alone moves of a picture's vector (the shape at its middle): taken out of both sides of
-            # the shape's contrast, so the shape is not asked to say what the words say of the colour
-            with torch.no_grad():
-                at = torch.tensor(np.where(tables.colour_of(tr.look), rng.uniform(0, 1, (1024, p)), 0.5).astype(np.float32))
-                v = tr.surrogate.torch(at)
-                _, s, vt = torch.linalg.svd(v - v.mean(dim=0, keepdim=True), full_matrices=False)
-                k = int(torch.searchsorted(torch.cumsum(s**2, 0) / (s**2).sum(), torch.tensor(self.colour_share))) + 1
-                axes = vt[: min(k, 32)].T if self.apart else vt[:0].T
-
-            def less(a):
-                return a - (a @ axes) @ axes.T
         for _ in range(self.steps):
             i = torch.tensor(rng.integers(0, n, 256))
             j = torch.tensor(rng.integers(0, n, 256))
@@ -179,12 +161,6 @@ class EndToEnd:
             logits = seen @ want.T / 0.07
             target = torch.arange(256)
             loss = 0.5 * (torch.nn.functional.cross_entropy(logits, target) + torch.nn.functional.cross_entropy(logits.T, target))
-            if shaped:  # the shape alone: one colour for the whole batch, the pictures centred on the batch's own mean
-                one = torch.tensor(rng.uniform(0.15, 0.85, params.shape[1]).astype(np.float32))
-                alone = tr.surrogate.torch(torch.where(colour, one, params))
-                alone = torch.nn.functional.normalize(less(alone - alone.mean(dim=0, keepdim=True)), dim=1)
-                logits = alone @ torch.nn.functional.normalize(less(want), dim=1).T / 0.07
-                loss = loss + self.shape * 0.5 * (torch.nn.functional.cross_entropy(logits, target) + torch.nn.functional.cross_entropy(logits.T, target))
             if self.prior:
                 loss = loss + self.hold * (raw**2).mean()
                 dx = torch.cdist(x[:, :K], x[:, :K]).flatten()
@@ -210,5 +186,5 @@ class EndToEnd:
 def make(mapping: str):
     return {
         "M0r": Random, "M0s": lambda: EndToEnd(shuffle=True), "M1": Components, "M2": Literature, "M3": TwoSteps,
-        "M4": EndToEnd, "M5": lambda: EndToEnd(prior=True), "M6": lambda: EndToEnd(shape=1.0),
+        "M4": EndToEnd, "M5": lambda: EndToEnd(prior=True),
     }[mapping]()  # fmt: skip
