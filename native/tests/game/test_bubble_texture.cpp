@@ -154,7 +154,7 @@ lab::CieLab lab_of(const double rgb[3]) {
 // a 250 mL beaker of 100 mL of water drawn 90 pixels wide (0.0704 cm a pixel), its floor at y 212.5, boiling: its
 // bubbles 2.4 mm across rising at 22 cm/s, 2 a cubic cm at the floor, gone 2 cm up (Stage 45's test's scene). `held`:
 // a vessel held in front of it (a nearer layer, bending the light); `range` 1: the long-wave, a thermal camera's.
-lab::OpticsScene boiling_scene(lab::ItemView &v, const lab::ItemView *held = nullptr, bool refraction = false, int range = 0) {
+lab::OpticsScene boiling_scene(lab::ItemView &v, const lab::ItemView *held = nullptr, bool refraction = false, int range = 0, double salt_mol = 0.0) {
 	lab::OpticsRoom room;
 	room.w = room.h = 1000;
 	room.bench = 0.7305;
@@ -172,6 +172,15 @@ lab::OpticsScene boiling_scene(lab::ItemView &v, const lab::ItemView *held = nul
 	water.mol = 5.5;
 	water.g = 100.0;
 	v.contents = { water };
+	if (salt_mol > 0.0) {
+		// (Stage 622) copper sulfate in it: blue, deepening as more is asked
+		lab::SubstanceView salt;
+		salt.species = "copper_sulfate_aq";
+		salt.phase = 'a';
+		salt.mol = salt_mol;
+		salt.g = salt_mol * 159.6;
+		v.contents.push_back(salt);
+	}
 	v.boiling = true;
 	v.bubble_number = 2.0;
 	v.bubble_radius_cm = 0.12;
@@ -386,4 +395,40 @@ TEST_CASE("bubbles as a texture: a smooth change of rate, size, rise or depth is
 	smooth_sweep("rise", 400, [&](int k) { Source s = base; s.u = base.u * (1.0 + k / 800.0); return s; }, 6.0);
 	smooth_sweep("chord", 400, [&](int k) { Source s = base; s.chord = base.chord * (1.0 - k / 800.0); return s; }, 6.0);
 	smooth_sweep("steam's end", 400, [&](int k) { Source s = base; s.end = 3.0 + k / 100.0; s.shrink = 1.5; return s; }, 6.0);
+}
+
+// (Stage 622, GAME_SPEC §12.2, §18 O51) a boiling beaker whose blue deepens step by step, seen through its own bending
+// liquid: where a pixel's beam was kept (its colour alone changed), its second colour is its last one times its first's
+// change, read exactly at most every 16th change. Each one by ratio is held to the exact one, read as well.
+TEST_CASE("bubbles as a texture: a deepening blue's second colours taken by ratio lie within an eighth of what is visible of the exact ones, at most 15 changes after one read; O51 fires on a ratio a quarter too bright (Stage 622)") {
+	const auto run = [](int how) {
+		lab::OpticsFrames frames(128, 188, 34, 22);
+		frames.ratio(how);
+		int k = 0;
+		for (int step = 0; step < 24; ++step) {
+			lab::ItemView v;
+			const lab::OpticsScene base = boiling_scene(v, nullptr, true, 0, 0.004 + 0.00004 * step);
+			for (int f = 0; f < 6; ++f, ++k) {
+				lab::OpticsScene scene = base;
+				scene.phase = static_cast<float>(5.0 + k / 60.0);
+				scene.phase_moved = k > 0;
+				frames.frame(scene);
+			}
+		}
+		return frames.ratio_held();
+	};
+	const lab::OpticsRatioHeld held = run(1);
+	MESSAGE("by ratio " << held.taken << ", read " << held.read << ", over 1: " << held.over << ", the worst " << held.worst << ", at most " << held.most_since << " changes after a read");
+	CHECK(held.taken > 1000);
+	CHECK(held.most_since > 1);
+	CHECK(held.most_since <= 15);
+	CHECK(lab::check_O51(held) == "");
+	// its self-test: the ratio a quarter too bright
+	const lab::OpticsRatioHeld skewed = run(2);
+	MESSAGE("skewed: over 1 " << skewed.over << " of " << skewed.taken << ", the worst " << skewed.worst);
+	CHECK(lab::check_O51(skewed) != "");
+	// and one that goes on by ratio past its 15th change
+	lab::OpticsRatioHeld long_run = held;
+	long_run.most_since = 16;
+	CHECK(lab::check_O51(long_run) != "");
 }

@@ -1535,7 +1535,7 @@ auto Lab::Impl::drops_into(const Item &x, ItemView &v) const -> void {
 		const CellState &state = world().snapshot_cell(cells[k]);
 		ml[k] = chem::cell_liquid_volume(table(), state, volume_kelvin(cells[k]), true) * 1e6;
 		chem::DropsIn in;
-		if (!(ml[k] > 0.0) || !chem::drops_in(table(), state, volume_kelvin(cells[k]), top.field, in)) {
+		if (!(ml[k] > 0.0) || !chem::drops_in(table(), state, volume_kelvin(cells[k]), top.field, in, (top.ideal & chem::ideal_bit(chem::Ideal::Soap)) == 0)) {
 			continue;
 		}
 		if (!found || std::min(in.light_m3, in.dense_m3) > std::min(of.light_m3, of.dense_m3)) {

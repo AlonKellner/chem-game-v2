@@ -1,6 +1,7 @@
 #include "chem/emulsion.hpp"
 
 #include "chem/math.hpp"
+#include "chem/thermo.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -11,6 +12,91 @@ namespace chem::emulsion {
 
 double tension_between(double a, double dispersion_a, double b, double dispersion_b) {
 	return std::max(a + b - 2.0 * std::sqrt(std::max(dispersion_a * dispersion_b, 0.0)), 0.0);
+}
+
+// (Stage 605, GAME_SPEC §6 "Drops", Soap)
+namespace {
+constexpr double BOLTZMANN = 1.380649e-23, CHARGE = 1.602176634e-19, AVOGADRO = 6.02214076e23, VACUUM = 8.8541878128e-12; // CODATA 2018
+constexpr double PI = 3.14159265358979323846;
+constexpr double WATER_ITSELF = 1e-4; // mol/m^3: pure water's own ions at 25 C, the least strength a film's charge is screened by
+double asinh_of(double x) {
+	return x < 0.0 ? -asinh_of(-x) : log(x + std::sqrt(x * x + 1.0));
+}
+double tanh_of(double x) {
+	const double e = exp(-2.0 * std::abs(x)), t = (1.0 - e) / (1.0 + e);
+	return x < 0.0 ? -t : t;
+}
+// the counter-ions beyond the soap's own, mol/m^3
+double others_of(const Film &film) {
+	return std::max(film.counter_mol_m3 - film.soap_mol_m3, 0.0);
+}
+// the free soap's and its counter-ions' mean concentration, mol/m^3
+double mean_of(const Film &film) {
+	const double free = std::min(film.soap_mol_m3, cmc_mol_m3(film));
+	return free > 0.0 ? std::sqrt(free * (free + others_of(film))) : 0.0;
+}
+} // namespace
+
+double cmc_mol_m3(const Film &film) {
+	if (!(film.soap.cmc > 0.0)) {
+		return 0.0;
+	}
+	const double t = film.kelvin - 298.15, alone = film.soap.cmc * (1.0 + film.soap.cmc_curve * t * t), others = others_of(film);
+	// log x = log alone - k log((x + others) / alone): rises with x, nought at x = alone where there are no others
+	double lo = log(alone) - 30.0, hi = log(alone);
+	for (int i = 0; i < 64; ++i) {
+		const double mid = 0.5 * (lo + hi), x = exp(mid);
+		(mid + film.soap.salting * log((x + others) / alone) - log(alone) < 0.0 ? lo : hi) = mid;
+	}
+	return exp(0.5 * (lo + hi));
+}
+
+double covered(const Film &film) {
+	if (!film.any()) {
+		return 0.0;
+	}
+	const double ka = film.soap.adsorbs * mean_of(film);
+	return ka / (1.0 + ka);
+}
+
+double lowered(const Film &film) {
+	if (!film.any()) {
+		return 0.0;
+	}
+	return 2.0 * GAS_CONSTANT * film.kelvin * film.soap.excess * log(1.0 + film.soap.adsorbs * mean_of(film));
+}
+
+Barrier barrier(const Film &film, double radius_m) {
+	Barrier out;
+	const double sigma = film.soap.charged * FARADAY * film.soap.excess * covered(film); // C/m^2
+	if (!(sigma > 0.0) || !(radius_m > 0.0)) {
+		return out;
+	}
+	const double kt = BOLTZMANN * film.kelvin, eps = film.dielectric * VACUUM, n = std::max(film.strength_mol_m3, WATER_ITSELF) * AVOGADRO;
+	const double kappa = std::sqrt(2.0 * n * CHARGE * CHARGE / (eps * kt));
+	const double psi = 2.0 * kt / CHARGE * asinh_of(sigma / std::sqrt(8.0 * eps * kt * n)); // Grahame's
+	const double g = tanh_of(CHARGE * psi / (4.0 * kt));
+	const double push = 64.0 * n * kt * g * g; // Pa, at the film's touching
+	// over a film's thickness from a tenth of a nanometre to thirty Debye lengths, by even steps of its logarithm
+	const double from = 1e-10, to = std::max(30.0 / kappa, 2e-10), ratio = pow(to / from, 1.0 / 400.0);
+	out.energy_kt = -1e300;
+	out.pressure_pa = -1e300;
+	double h = from;
+	for (int i = 0; i <= 400; ++i, h *= ratio) {
+		const double screened = exp(-kappa * h);
+		out.energy_kt = std::max(out.energy_kt, (PI * radius_m * push / (kappa * kappa) * screened - FILM_HAMAKER * radius_m / (12.0 * h)) / kt);
+		out.pressure_pa = std::max(out.pressure_pa, push * screened - FILM_HAMAKER / (6.0 * PI * h * h * h));
+	}
+	return out;
+}
+
+double holds_pa(const Film &film, double drop_m) {
+	if (!film.any() || !(drop_m > 0.0)) {
+		return 0.0;
+	}
+	const double radius = 0.5 * drop_m;
+	const Barrier b = barrier(film, radius);
+	return b.energy_kt > 0.0 && b.pressure_pa > 0.0 ? b.pressure_pa * HOLDS_M / radius : 0.0;
 }
 
 double capillary_m(const Pair &pair) {
@@ -117,6 +203,8 @@ Parted part(const Pair &pair, const Batch &batch, double seconds) {
 		return finish();
 	}
 	const double held = held_share(batch), widest = capillary_m(pair);
+	// (Stage 605) a soap's films: DLVO's most for a drop a metre across (its energy goes as the radius, its pressure not)
+	const Barrier unit = pair.film.any() ? barrier(pair.film, 1.0) : Barrier{};
 	double drops = drops_start, around = around_start, left = seconds;
 	// The packing under the boundary holds what the front has gathered of them; the rest is as the stirring left it
 	for (int round = 0; round < 2000 && left > 0.0; ++round) {
@@ -131,12 +219,16 @@ Parted part(const Pair &pair, const Batch &batch, double seconds) {
 			return finish();
 		}
 		const Merging merging = merging_s(pair, out.grown_m, deep, batch.rising);
-		const double joins = 2.0 * PACKED * out.grown_m / (3.0 * merging.boundary) * batch.area_m2 * (gathered ? covers : 1.0); // m^3/s
+		// (Stage 605) where a soap's films keep the drops apart they merge only as hard as the packing presses them: its
+		// weight in the field over the boundary's films past what those stand
+		const double radius = 0.5 * out.grown_m, pressing = (pair.dense_kg_m3 - pair.light_kg_m3) * pair.field * PACKED * deep;
+		const bool kept = unit.energy_kt * radius > 0.0 && unit.pressure_pa > 0.0 && pressing < unit.pressure_pa * HOLDS_M / radius;
+		const double joins = kept ? 0.0 : 2.0 * PACKED * out.grown_m / (3.0 * merging.boundary) * batch.area_m2 * (gathered ? covers : 1.0); // m^3/s
 		const double front = gathered ? 0.0 : front_m_s(pair, batch.drop_m, held, batch.rising) * batch.area_m2;
-		const double grows = out.grown_m / (6.0 * merging.each_other);
+		const double grows = kept ? 0.0 : out.grown_m / (6.0 * merging.each_other);
 		// a step of a hundredth of what moves, and no further than the front meets the packing
-		double dt = std::min(left, 0.01 * drops / joins);
-		dt = std::min(dt, 0.02 * out.grown_m / grows);
+		double dt = joins > 0.0 ? std::min(left, 0.01 * drops / joins) : left;
+		dt = grows > 0.0 ? std::min(dt, 0.02 * out.grown_m / grows) : dt;
 		if (front > 0.0) {
 			dt = std::min(dt, std::max(0.02 * whole, whole - packed) * 0.5 / front);
 		}
