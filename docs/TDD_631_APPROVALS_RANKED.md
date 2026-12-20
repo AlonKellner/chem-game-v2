@@ -94,3 +94,21 @@ be shown to the user rather than signed on their behalf.
 
 ## 5. The live step
 
+`on_runners("79e540fa4", ["torricelli"], "53c0cadc3^1")`: one step of a real bisect. Stage 585's merge is the last
+before the train's records commit 53c0cadc3, which made torricelli's record again. The step ran on the runners
+(run 50652290393: the build and verify took 31 min, most of it waiting for a runner).
+
+- **The verdict:** beyond, as it should be. The step reads `chem_tool`'s report from the run's files:
+
+  ```
+  MOVED      torricelli: A READING MOVED BEYOND ITS RESOLUTION (29 readings moved, the most by 26.8 of its resolution)
+    1    step 2: Take dish mercury l g                               634.655276       634.387469        26.78
+    1    step 2: Take jar celsius                                    2.38428673       2.25296305        1.313
+  ```
+
+- **Two first tries gave no verdict.** The command built `core` (the Mac's make target, not the runners': now
+  `chem_tool`). Then it verified without `--check bench/verify`, which holds a run to no record. A step with no
+  verdict now says why: its run's last lines, and that `tools/remote.py wait RUN` fetches it later (the third
+  try's wait met GitHub's secondary rate limit, and its files were fetched afterwards).
+- **The search's length:** torricelli's record on main went unchanged through 25 lands (Stages 569 to 585) before
+  that train made it again. A full search would be five such steps, about five builds on the runners.
