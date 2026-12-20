@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## 0.614.0 (2026-12-20, Stage 614; no missed hand-offs with the inbox)
+
+- `docs/TDD_614_NO_MISSED_HANDOFFS.md` (T-DEV; the user's request, 2026-12-20). No behaviour of the lab changes, and no
+  record does.
+  - **A sign-off from the inbox means land now.** It carries no precondition: `make land` already waits for the
+    branch's own gate. `make ask-wait` says so.
+  - **A session that tells the user it is waiting names what it waits on**: the inbox's request, a run's URL, or the
+    user's answer. Never "waiting" alone.
+
 ## 0.609.0 (2026-12-20, Stage 609; every question for the user asked of the inbox first)
 
 - `docs/TDD_609_QUESTIONS_TO_THE_INBOX.md` (T-DEV; the user's request, 2026-12-20). No behaviour of the lab changes, and
