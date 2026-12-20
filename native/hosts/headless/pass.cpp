@@ -172,6 +172,7 @@ bool played(const Sample &sample, const Asked &asked) {
 		b.frames->keep(!asked.unkept);
 		b.frames->idle(asked.idle);
 		b.frames->turns(asked.turns);
+		b.frames->ratio(std::getenv("LAB_RATIO_STUDY") != nullptr ? 1 : 0); // (Stage 622: each second colour by ratio held to the exact one, O51)
 		if (asked.rays > 0.0) {
 			b.frames->ray_points(asked.rays);
 		}
@@ -207,7 +208,10 @@ bool played(const Sample &sample, const Asked &asked) {
 			}
 			std::printf("\n");
 			if (asked.limits && &b == &builds[1]) {
-				lab::optics_ratio_report(name.empty() ? "-" : name.c_str()); // (Stage 622: LAB_SECOND_RATIO's, where asked)
+				lab::optics_ratio_report(name.empty() ? "-" : name.c_str()); // (Stage 622: LAB_RATIO_STUDY's, where asked)
+				if (b.frames->ratio_held().taken > 0) {
+					std::printf("ratio %-14s so far: %s (the worst %.3f)\n", name.empty() ? "-" : name.c_str(), lab::check_O51(b.frames->ratio_held()).empty() ? "O51 holds" : lab::check_O51(b.frames->ratio_held()).c_str(), b.frames->ratio_held().worst);
+				}
 			}
 			b.read = b.rays = b.corrections = b.walls = b.lean = 0;
 			b.idled = b.changed = b.waiting = 0;
