@@ -1990,7 +1990,21 @@ Violations check_WD1(const SpeciesTable &table, const StepTrace &trace) {
 		if (trace.after.cells[wall].amount[static_cast<size_t>(x.species.index)] != 0) {
 			say("left its gas in the wall's cell", x.edge.index);
 		}
-		// the ledger along it: that gas, that much, its enthalpy at the giver's temperature
+		// the ledger along it: that gas, that much, its enthalpy at the giver's temperature. (Stage 584) A gas given back
+		// from two of its phases in a step (iodine's crystals, then its melt) is two rows: the ledger's sum is theirs, read
+		// once, at the first
+		const auto same = [&](const Deposited &y) { return y.edge == x.edge && y.species == x.species && y.taken == x.taken; };
+		if (std::find_if(trace.deposited.data(), &x, same) != &x) {
+			continue;
+		}
+		int64_t rows = 0, carried = 0;
+		for (const Deposited &y : trace.deposited) {
+			if (same(y)) {
+				const SpeciesAmount as_gas[] = { SpeciesAmount{ y.species, Amount{ y.quanta } } };
+				rows += y.quanta;
+				carried += enthalpy_carried(table, as_gas, y.kelvin).quanta;
+			}
+		}
 		int64_t moved = 0, energy = 0;
 		bool other = false;
 		for (const LedgerEntry &entry : trace.ledger) {
@@ -2003,10 +2017,9 @@ Violations check_WD1(const SpeciesTable &table, const StepTrace &trace) {
 				}
 			}
 		}
-		const SpeciesAmount as_gas[] = { SpeciesAmount{ x.species, Amount{ x.quanta } } };
-		if (other || moved != x.quanta) {
+		if (other || moved != rows) {
 			say("is not what its ledger moved", x.edge.index);
-		} else if (energy != enthalpy_carried(table, as_gas, x.kelvin).quanta) {
+		} else if (energy != carried) {
 			say("carried other than its gas's enthalpy at the giver's temperature", x.edge.index);
 		}
 	}

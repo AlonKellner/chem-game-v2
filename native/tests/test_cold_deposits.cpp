@@ -272,6 +272,18 @@ TEST_CASE("WD1: a wall's face moves its gas down the gas's fraction from its sat
 		CHECK_FALSE(check_WD1(table, bad).empty());
 	}
 	{
+		// (Stage 584) one gas moved as two rows, each its own transfer (a gas given back from two of its phases): the
+		// ledger's sum is the rows'; either row changed fires
+		StepTrace two = trace;
+		const auto along = std::find_if(two.ledger.begin(), two.ledger.end(), [&](const LedgerEntry &entry) { return entry.kind == LedgerEntry::Kind::Transfer && entry.edge == two.deposited[0].edge && !entry.delta.empty(); });
+		REQUIRE(along != two.ledger.end());
+		two.ledger.push_back(*along);
+		two.deposited.push_back(two.deposited[0]);
+		CHECK(check_WD1(table, two).empty());
+		two.deposited[1].quanta += 5;
+		CHECK_FALSE(check_WD1(table, two).empty());
+	}
+	{
 		StepTrace bad = trace; // given back more than the wall held (Stage 584)
 		bad.deposited[0].taken = false;
 		bad.deposited[0].wall_kelvin = 345.0; // (under its saturation there, so only what it held is wrong)

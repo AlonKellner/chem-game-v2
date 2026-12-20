@@ -84,6 +84,11 @@ on more given than that: the property as GAME_SPEC §18 states it, stricter on t
 corruption. The test holds every invariant at every step (a release build reports one and goes on: the first run's
 WD1 went unseen here).
 
+The land's train found one more (merged with Stage 572, whose iodine melts): a gas given back from two of its phases in
+a step (the crystals given whole, then the melt's quantum) is two rows along one face, and WD1 held each row to the
+ledger's sum for that gas. It now holds the rows' sum to the ledger's, read once (the amount and the enthalpy each row
+carried): a quantum or a joule out of place still fires; its self-test gains a gas moved as two rows.
+
 ## 5. Open
 
 - **Sparkle needs lights.** The room's light is the only one a face can send: most faces see the room's front face, so
