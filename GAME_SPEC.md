@@ -6837,7 +6837,10 @@ input to them, and a session script is a list of them.
   by convection about a cylinder, cooled by its radiation and down its tube (§7, A flame's limits). Over a Bunsen wide
   open it holds 4 s after it is lit and stands near 770 C; blown out, its gas is shut within the gas code's 90 s. Its
   view: `safety`, `button_held`, `safety_holds`, `gas_shut`, `tip_c`; saved (`safety`, `safety_held`, `safety_holds`,
-  `safety_tip_k`).
+  `safety_tip_k`). From the keyboard (Stage 613, `docs/TDD_613_SAFETY_BUTTON_KEYS.md`; §13.18) a press on its button
+  holds it until the next (a latch: a key's press is a click), and a press on it held lets it go, from the pointer too;
+  its element's value says what holds its valve, and while it is held with no flame, that its gas goes unburnt into
+  the room (a warning, in its readout too; neither refused nor let go of itself).
 - **A spirit burner** (Stage 124; a bench item of kind `spirit_burner`: `fuel_g` of ethanol, 30 g unless stated;
   `glass_g`; `radiant_fraction` to set its own): a burner (it goes under a vessel, on a gauze, as any does) of three
   cells, its flame's zone, its wick's top and its bottle (§7, Burning in a flame). It has no valve (its wick, Stage 587, below): a match lights it
