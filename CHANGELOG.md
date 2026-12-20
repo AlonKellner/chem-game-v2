@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-20, Stage 631; the approvals say who moved each record, and what moved first)
+
+- `docs/TDD_631_APPROVALS_RANKED.md` (dev cycle; no behaviour, no record changes).
+  - **Each list names the stage that moved its record.** For a landed record, it is the merge on main's first-parent
+    line that changed it. For a record not landed, it is the branch's own build. When a train's records came after
+    several merges, `make approvals BISECT=n` finds the merge on GitHub's runners by a binary search, one run a step.
+    The 32 lists of stage-589's merged build are Stage 589's.
+  - **What moved is ranked.** Each reading's moves over the steps are one line. The experiment's answer comes first
+    (its report's answers, its results' quantities), then a warning newly fired, then a move past ten of its
+    resolutions; the rest are counted. The lists are ordered the same way: freezing_point's water 4.2 °C colder
+    (41.6 of its resolution) is now first.
+  - The inbox's sign-off evidence holds each list's mover and ranked lines.
+
 ## 0.618.7 (2026-12-19, Stage 589; what lies in a vessel takes its walls' heat)
 
 - `docs/TDD_589_WHAT_LIES_IN_A_VESSEL.md` (T-GEN-2 part 2's Open, R-GEN-1; GAME_SPEC §6 "What lies in a vessel").

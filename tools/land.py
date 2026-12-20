@@ -1049,7 +1049,7 @@ def later(scratch, what_of, said, record_approved, who=None):
     code, again = record_approved()
     if code not in (0, 3):
         return False
-    approvals.listed(f"golden records ({what_of}) made again on the merged build", lines, who=who, cwd=scratch)
+    approvals.listed(f"golden records ({what_of}) made again on the merged build", lines, who=who, cwd=scratch, id=what_of)
     return True
 
 
