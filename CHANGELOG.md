@@ -16,6 +16,104 @@
   - **Fixed: a tube carried by hand into a centrifuge** kept being shaken in its bucket, unseen while it spun; as the rotor
     stopped it clouded over again. A shake now ends where its vessel leaves the bench.
 
+## 0.640.1 (2026-12-20, Stage 619; what an encoder draws for a smell, and the bands: a look of nine knobs)
+
+- `docs/TDD_619_SMELL_DRAWN_BY_GRADIENT.md` (T-SMELL-3 again; R-SMELL-3: the look chosen). Research tools only
+  (`tools/smell/`, outside every gate): the game is as it was.
+  - **Pictures drawn by gradient** (the user, 2026-12-20: "What happens if we optimize the gradient of an image for
+    the prompt? ... What are their common attributes?"; `make smell-dream`, `bench/smell/dream.json`): a picture,
+    free or a mask between two colours, optimised for a smell's words by two encoders and scored by a third. Asked
+    for one word they drew the thing and its name in letters; so every view is mirrored half the time, and **a
+    smell is asked for by its words of experience alone** (the user: "Using smell descriptors detaches the source
+    from it's smelled experience, and that should be the core of our efforts"; `tools/smell/experience.json`,
+    `Space.asked`: across the pipeline).
+  - **A budget on detail that gives no form**: a price on a mask's boundary length (`EDGE=`; the user's choice over
+    a low-rank or folded form). A free mask at a price of 0.01 says its smell's words at 0.995, by its shape alone
+    0.976 (Stage 607's best look 0.79), with a boundary of 32 picture widths in place of 82.
+  - **The bands** (`smell/procedural.py`, `make smell-procedural`, `smell-speak`; `bench/smell/procedural.json`):
+    the elements the user saw in the masks (swirls, grain, spikes and fuzz, zigzag, plumes and waves, dots and
+    drops, stains, straight edges) as one set of parallel bands bent by nine knobs (scale, teeth, direction, curl,
+    wiggle, point, breakup, rough, cover) between two colours, of nothing a fragment shader has not. Its knobs and
+    colours found for 28 smells' words: 0.907, by the shape alone 0.697 (Stage 607's looks 0.60 to 0.62). **The
+    user chose it.**
+  - **Over a whole screen** (`procedural.bands_field`): scale and teeth mixed between their doublings, one
+    direction, a swirl a cell, so a knob that changes across the screen moves no band elsewhere; the layer's
+    opacity from nothing to a half by the smell's strength (the user's).
+  - **The mapping to the bands, trained end to end through the look's own pictures** (`smell/learned.py`, `make
+    smell-learned`; `bench/smell/learned.json`), held-out smells by SigLIP 2: from the description's vector a
+    picture says its own words at 0.78 (0.64 from the structure alone); from OpenPOM's embedding 0.69 (0.67); with
+    no hidden layer 0.66; a warm start (parameters found smell by smell, taught first) does not help (0.64).
+    **Nearly all of it is the colours'** (shape alone 0.51 to 0.54): the knobs hardly move between smells.
+  - **What a smell's point tells of parameters found smell by smell** (`make smell-told`): under a ceiling of 0.61
+    (colours) and 0.30 (knobs) between two findings, the description's vector tells 0.19 and 0.08, OpenPOM's
+    embedding 0.06 and 0.02, as any reading of the structure does. Two knobs (direction, cover) a smell does not
+    decide at all.
+  - A training takes a time (`SPEND=`, `MOST=`): it stops there with what it has and the same command goes on, so
+    a hold of the GPU is short while another session waits; a procedure's pictures are drawn where the encoder
+    lives (a step 0.73 s to 0.52 s).
+  - What follows is the track's second plan (the user, 2026-12-20): no gallery (Stage 611 dropped); a table of
+    smell rows made at build time, the lab's compounds first, mixed into one look at run time; telling smells
+    apart first.
+
+## 0.640.0 (2026-12-20, Stage 640; the flame worker's frames off the stack)
+
+- `docs/TDD_640_FLAME_FRAMES.md` (dev cycle; no behaviour, no record changes).
+  - **The flame field's large locals left the stack.** A flame's field is 86 KB, and under ASan each one a function
+    held kept its own slot: `flame_field::at` 259 KB, `table()`'s lambda 173 KB, `at_point` 172 KB, `look`'s lambda and
+    `soot_under` 87 KB, of a macOS worker thread's 512 KB. Each is now written into its caller's field or a thread's
+    scratch, and none of these functions passes 3 KB. The arithmetic is the same, in the same order: every value to the
+    bit.
+  - **`asan_frames`' cap for a hand-written function in those units is 64 KB** (it was 384 KB).
+
+## 0.638.0 (2026-12-20, Stage 638; every generated function's frame held under ASan, before a land)
+
+- `docs/TDD_638_ASAN_FRAMES.md` (dev cycle; no behaviour, no record changes).
+  - **A new gate entry, `asan_frames`**, compiles the units that hold generated functions as the asan tree does, and
+    holds each generated function's frame to 32 KB, every other function there to 384 KB. It runs in the train's gate
+    when the generators, their data or those units change, about 19 s. It catches Stage 606's class (a generated
+    table's frame growing with the table until main's sanitizer run overflowed a stack) before a land, not after.
+    Each run proves itself on a planted function too big.
+  - **Glassware's generated table writes each shape as a function of its own:** `built_shapes` was 161 KB under ASan
+    with 31 shapes, and each shape's function is now under 200 bytes. Its values and order are as before.
+
+## 0.631.3 (2026-12-20, Stage 615; a reaction far from its balance is a source the heat solve sees)
+
+- `docs/TDD_615_A_SOURCE_IN_THE_SOLVE.md` (R-CORE-1; GAME_SPEC §5 "Conduction", §3). The user's choice through the
+  inbox (question 22).
+  - **The heat of a rated reaction far from its balance goes into the heat solve as a source over the step**, in any
+    cell (Stage 483 did it for a flame's zone alone). The guide no longer counts it as heat hidden from the solve.
+    magnesium_oxide takes 6421 steps where it took 9196 (its slowest minute 532 where 2400: the crucible's burning
+    magnesium, its contents within kelvins of its walls since Stage 589, was held to 1/240 s by it), activity_series 801
+    where 1521; the crucible's converge reads 0.55 resolutions from short steps where it read 1.0.
+  - T1 takes a sourced cell's temperature without its source among its network's extremes, as the solve's bound does
+    (the step's trace carries the sources).
+  - demo's flask reads 0.11 K warmer from step 17 (1.13 of its resolution) and magnesium_oxide's flare 3.5 K hotter
+    (1217.2 °C); 30 experiments' readings move within their resolution.
+
+## 0.631.2 (2026-12-20, Stage 620; a spirit burner burns steadily)
+
+- `docs/TDD_620_SPIRIT_BURNS_STEADY.md` (fix forward of Stage 587, T-BURN; R-SMOOTH-1; GAME_SPEC §3, the step guide).
+  Records with a lit spirit burner move (listed in the TDD; they land first, approved after).
+  - **Fixed: methanol's and propan-2-ol's flames jumped frame to frame.** A spirit lamp's zone burns all but e^-9 of
+    the vapour it holds as a frame's step begins, so what it holds as the step ends is what that step's wick brought,
+    whose amount is the step's length. The step guide followed it, and the steps cycled between 1/240 s and 1/60 s,
+    each lamp's flame between 0.6 and 2.9 of what it burnt. The guide no longer reads a rate that spent its own species
+    in its step (1 - e^-2 of it or more); what brings that species is still measured. Each fuel's lamp, alone and
+    under a flask, burns within a few millionths of itself frame to frame after a wait.
+
+## 0.631.1 (2026-12-20, Stage 625; what a soot film costs a frame, findings)
+
+- `docs/TDD_625_SOOT_FRAME_COST.md` (R-GPU-5). Findings only: nothing in the game changes, to the bit.
+  - **Mixtures seen close slowed with Stage 538's soot.** Its bath's beaker stands over a yellow flame, and the soot on
+    it darkens all through the boil at the tutorial's 10x clock. Each commit's tree timed by its own close census: 6x
+    12.5 ms on Stage 568's, 19.6 on 538's, 18 to 23 since. With the `burner.soot` knob off, same build: the fit 2.6 ms
+    against 6, 6x 12 against 19.
+  - **Why**: a film is drawn anew as a ring's lightness moves by 1/200, some ten times a second there, and every kept beam
+    through its rows is traced again, though a film turns no ray.
+  - **Tried and dropped**: its darkness left out of what traces a ray again (traced pixels then keep the old soot, one or
+    two visibly); a film held to 1/100 (half the gain, pixels past 1 on the eye metric). Open: a beam that records the
+    films it crossed and is re-coloured as they darken.
+
 ## 0.631.0 (2026-12-20, Stage 631; the approvals say who moved each record, and what moved first)
 
 - `docs/TDD_631_APPROVALS_RANKED.md` (dev cycle; no behaviour, no record changes).
