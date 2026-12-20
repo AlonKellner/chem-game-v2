@@ -1,5 +1,21 @@
 # GAME_SPEC version history
 
+## 0.640.2 (2026-12-20, Stage 605; soap)
+
+- `docs/TDD_605_SOAP.md` (GAME_SPEC §6 Drops, Soap; T-SEP-13 part 5, R-SEP-3, R-SEP-6).
+  - **A soap: sodium dodecyl sulfate**, its ion and its salt, from measured data (its solubility, its critical micelle
+    concentration with salt and with temperature, its surface excess) and two calibrated values (its adsorption, the share of
+    its charge kept), each held to its source.
+  - **A soap keeps an emulsion.** In the water under an oil it lowers the tension between them (Szyszkowski), so a shake
+    makes finer drops, and it charges their surfaces, so the water between two drops holds them apart (DLVO, the charge held
+    fixed). A tube's cream then stands at the bench and never clears. Salt screens the charge and the drops merge as if
+    there were no soap; a centrifuge presses them past what their films stand. One law decides both.
+  - **A new experiment, `soap`:** four capped tubes of water and cyclohexane, three of them soapy, shaken alike. One soapy
+    tube salted, one spun, one left standing, and a tube with no soap beside them; the report reads their boundaries.
+  - **Knob M11, `mixing.soap`** (in the textbook preset): off, a soap lowers no tension and holds no drops apart.
+  - **Fixed: a tube carried by hand into a centrifuge** kept being shaken in its bucket, unseen while it spun; as the rotor
+    stopped it clouded over again. A shake now ends where its vessel leaves the bench.
+
 ## 0.640.1 (2026-12-20, Stage 619; what an encoder draws for a smell, and the bands: a look of nine knobs)
 
 - `docs/TDD_619_SMELL_DRAWN_BY_GRADIENT.md` (T-SMELL-3 again; R-SMELL-3: the look chosen). Research tools only

@@ -315,6 +315,8 @@
 		{"id": "methanol", "formula": "CH4O", "phase": "l", "smiles": "CO", "density": 0.78624, "thermo": {"hf_kj": -239.5, "cp": 81.13, "s0": 127.19}},
 		{"id": "methanol_vapour", "formula": "CH4O", "phase": "g", "smiles": "CO", "thermo": {"hf_kj": -201.084, "cp": 51.78, "s0": 241.27}, "air_diffusion": {"cm2_s": 0.166, "exponent": 1.75}},
 		{"id": "isopropanol", "formula": "C3H8O", "phase": "l", "smiles": "CC(C)O", "density": 0.7808, "thermo": {"hf_kj": -317.0, "cp": 154.43, "s0": 180.58}},
-		{"id": "isopropanol_vapour", "formula": "C3H8O", "phase": "g", "smiles": "CC(C)O", "thermo": {"hf_kj": -270.968, "cp": 83.21, "s0": 311.25}, "air_diffusion": {"cm2_s": 0.104, "exponent": 1.75}}
+		{"id": "isopropanol_vapour", "formula": "C3H8O", "phase": "g", "smiles": "CC(C)O", "thermo": {"hf_kj": -270.968, "cp": 83.21, "s0": 311.25}, "air_diffusion": {"cm2_s": 0.104, "exponent": 1.75}},
+		{"id": "dodecyl_sulfate_ion", "formula": "C12H25SO4-1", "phase": "aq", "smiles": "CCCCCCCCCCCCOS(=O)(=O)[O-]", "ions": {"C12H25SO4-1": 1}, "volume_cm3": 249.75, "thermo": {"hf_kj": -1135.832, "cp": 619.95, "s0": 370.88}},
+		{"id": "sodium_dodecyl_sulfate", "formula": "NaC12H25SO4", "phase": "s", "smiles": "CCCCCCCCCCCCOS(=O)(=O)[O-].[Na+]", "density": 1.497, "thermo": {"hf_kj": -1375.952, "cp": 450.0, "s0": 450.0}}
 	]
 }

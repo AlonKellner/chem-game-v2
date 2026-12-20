@@ -742,6 +742,36 @@ void read(const Files &files, TableSet &set) {
 				}
 			}
 		}
+		// (Stage 605, GAME_SPEC §6 "Drops", Soap) an ion that gathers where water meets an oil: its CMC (mmol/L), Corrin and
+		// Harkins' slope, the CMC's curve with temperature, its most at a boundary (umol/m^2), Szyszkowski's constant
+		// (L/mol, on the ions' mean concentration) and the share of it that keeps its charge there
+		if (solutions_json.contains("surfactants")) {
+			for (const auto &[name, value] : solutions_json.at("surfactants").items()) {
+				if (name == "note" || name.rfind("source", 0) == 0) {
+					continue;
+				}
+				chem::Surfactant s;
+				s.cmc = value.at("cmc_mmol_l").get<double>();
+				s.salting = value.at("salting").get<double>();
+				s.cmc_curve = value.at("cmc_curve_per_k2").get<double>();
+				s.excess = value.at("excess_umol_m2").get<double>() * 1e-6;
+				s.adsorbs = value.at("adsorbs_l_mol").get<double>() * 1e-3;
+				s.charged = value.at("charged").get<double>();
+				if (!(s.cmc > 0.0) || !(s.salting >= 0.0 && s.salting < 1.0) || !(s.cmc_curve >= 0.0) || !(s.excess > 0.0) || !(s.adsorbs > 0.0) || !(s.charged >= 0.0 && s.charged <= 1.0)) {
+					fail(solutions_file, "surfactant " + name + ": a positive cmc_mmol_l, excess_umol_m2 and adsorbs_l_mol, a salting from 0 to 1, a cmc_curve_per_k2 of nought or more, charged from 0 to 1");
+				}
+				bool found = false;
+				for (chem::IonDef &ion : solution.ions) {
+					if (ion.name == name && ion.charge != 0) {
+						ion.soap = s;
+						found = true;
+					}
+				}
+				if (!found) {
+					fail(solutions_file, "a surfactant names ion " + name + ", which no species is made of, or has no charge");
+				}
+			}
+		}
 		// (Stage 79) a gas's viscosity (air's), by rising temperature
 		if (solutions_json.contains("gas_viscosity")) {
 			for (const json &v : solutions_json.at("gas_viscosity").at("rows")) {
