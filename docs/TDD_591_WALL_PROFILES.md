@@ -10,7 +10,7 @@ applies the rule to a vessel's wall, Stage 53's rings (GAME_SPEC §6 "The wall i
 
 | Phase | What | Status |
 |---|---|---|
-| 591.1 | The design: the wall's cells, its profile, what reads it (this document) | For approval |
+| 591.1 | The design: the wall's cells, its profile, what reads it (this document) | The user's choices, 2026-12-20 (§8) |
 | 591.2 | The profile: the fin equation by segments, the cells' means held (lab, `walls.hpp`) | — |
 | 591.3 | The wall's cells: a floor, a wet wall and a dry wall, glass moved at the level (lab, kernel's `transfer`) | — |
 | 591.4 | Deposits, dew, frost and soot by the profile: where each lies, at the temperature where it lies (kernel, lab) | — |
@@ -162,7 +162,10 @@ The rule is the user's for every layered set. The others, each its own stage aft
   divider) stays a cell. The largest and the last.
 - **Sediment strata** (up to 8) are records of the lab, not cells, each a real step in what settled: as they are.
 
-## 8. For the user's choice
+## 8. The user's choices (2026-12-20)
+
+Asked, the user chose each recommended option: the wall split at the liquid's level, 32 fixed knots, the wall alone.
+
 
 1. **Two wall cells split at the liquid's level** (recommended), or two of fixed heights (the lower and upper halves:
    simpler, the kink of the contact line inside a cell), or one wall cell with the whole wall's profile (one mean:
