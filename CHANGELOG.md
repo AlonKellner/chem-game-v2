@@ -30,6 +30,14 @@
   - Beside the 53, by the procedure alone, of the other 2,184 compounds PubChem describes: 677 odourless, 824
     described, 618 with no word of experience (`bench/smell/rows.json`).
 
+## 0.643.0 (2026-12-20, Stage 643; a CI job's partial checkout holds what its scripts import)
+
+- `docs/TDD_643_CHECKOUT_HOLDS_IMPORTS.md` (dev cycle; no behaviour, no record changes).
+  - **Every branch's commit gate on CI runs again**: since Stage 626, stage.yml's `decide` job checked out
+    `tools/commit_gate.py` alone, which now imports `tools/ci.py`, and failed. It checks out `tools`.
+  - **A new gate entry, `workflow_imports`**, fails when a job's partial checkout lacks a script it runs or a module of
+    tools/ that script imports.
+
 ## 0.640.2 (2026-12-20, Stage 605; soap)
 
 - `docs/TDD_605_SOAP.md` (GAME_SPEC §6 Drops, Soap; T-SEP-13 part 5, R-SEP-3, R-SEP-6).
