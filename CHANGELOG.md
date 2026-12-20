@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 608; a safety burner)
+## 0.618.2 (2026-12-20, Stage 608; a safety burner)
 
 - `docs/TDD_608_SAFETY_BURNER.md` (T-BURN-10, R-BURN-4; GAME_SPEC §7, §13). Every bench that was burns as it did.
   - **A safety burner** (`safety` true on any gas burner; in the cabinet's supplies a Bunsen with one): its gas
