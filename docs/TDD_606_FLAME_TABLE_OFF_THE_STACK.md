@@ -40,11 +40,15 @@ pictures built ahead are captured again once, on each machine's next `make play-
   their kinds, floors, rungs (each scalar, list and grid, in order) and checks: the same, 232 rungs and 2,906,112
   floats. `chem_flamegen`: 0 rungs solved, 237 from the cache.
 - **The crashes.** 176 of the 177 reports in run 50591571974 are in `built_kinds`; the last has the same 19 MB gap on
-  a worker thread. The entries that crashed, run under ASan on the runners: see below.
+  a worker thread.
+- **Under ASan on the runners** (`make remote-check RE=... ASAN=1`, run 50609812991): 37 entries, every one passed.
+  Among them are 25 that crashed at bb8bc1baa, covering each path to the table: `lab_tests.walls.5`, `lay.2/3/5`,
+  `ui.3/4/6/9/18/20`, `flame_field.9/13/14`, `flame_flicker.2/4/6`, `threaded.1-7/9` (worker threads) and
+  `verify_keys.sulfate`.
 
 ## 4. Phases
 
 | Phase | What | State |
 |---|---|---|
 | 606.1 | The table's arrays as constants, its rungs made in place | done |
-| 606.2 | The crashed entries pass under ASan | see §3 |
+| 606.2 | The crashed entries pass under ASan | done |
