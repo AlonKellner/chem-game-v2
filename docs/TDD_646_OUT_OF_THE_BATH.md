@@ -79,7 +79,15 @@ click puts it down. The flask stands in the bath (`place` "in"), 162 px tall, it
 | 13 Cooled | the screen's own | 17.2, 341 | stands |
 | 14 Weigh it again | flask | 38.2, 17 | gone |
 
-  ATTRIBUTION
+  What of that is this stage's: main's code walked the same way (run 50682024903, branch `walk-main-646` at main's
+  a8f00c995) has 6 rows. The record was made at Stage 579, and the 62 merges since took 7 of its rows away already (steps
+  2, 3, 7's screen's own, 11, 12's bath, 14); on main step 12's flask stands, worse than its record's (eye 61.6, 31
+  tiles: back in the bath on the frame it is let go, then gliding from there). This stage takes away two of main's six:
+
+| Step | Thing | Main (eye, tiles) | This stage |
+|---|---|---|---|
+| **12 Out of the bath** | **flask** | **61.6, 31** (2 frames) | **gone** |
+| 8 Speed up time | flask | 11.9, 35 (1 frame) | gone: not traced (a frame at 32 s of the screen, the flask standing in the bath; most likely a step earlier ending as this stage has it) |
 
 ## Phases
 
