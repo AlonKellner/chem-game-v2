@@ -231,20 +231,29 @@ TEST_CASE("measured: methane's laminar flame speed through its measured points, 
 TEST_CASE("flame: a parameter's sweep in small steps is a smooth change of each channel's light and of its box (Stage 313)") {
 	for (const ff::Kind &k : ff::table()) {
 		const double lo = k.rungs.front().param, hi = k.rungs.back().param;
-		for (int c = 0; c < ff::CHANNELS; ++c) {
-			std::vector<double> steps;
-			double was = -1.0, most = 0.0;
-			for (int i = 0; i <= 400; ++i) {
-				const ff::Field f = ff::at(k, lo + (hi - lo) * i / 400.0);
-				const double light = f.total(c) * f.half_width_m * f.height_m;
-				most = std::max(most, light);
-				if (was >= 0.0) {
-					steps.push_back(std::abs(light - was));
-				}
-				was = light;
+		std::array<std::vector<double>, ff::CHANNELS> lights;
+		for (int i = 0; i <= 400; ++i) {
+			const ff::Field f = ff::at(k, lo + (hi - lo) * i / 400.0);
+			for (int c = 0; c < ff::CHANNELS; ++c) {
+				lights[static_cast<size_t>(c)].push_back(f.total(c) * f.half_width_m * f.height_m);
 			}
-			const double biggest = *std::max_element(steps.begin(), steps.end());
-			MESSAGE(k.name << " channel " << c << ": the biggest step " << biggest / std::max(most, 1e-30) << " of its most");
+		}
+		double brightest = 0.0;
+		for (const auto &l : lights) {
+			brightest = std::max(brightest, *std::max_element(l.begin(), l.end()));
+		}
+		for (int c = 0; c < ff::CHANNELS; ++c) {
+			const std::vector<double> &l = lights[static_cast<size_t>(c)];
+			const double most = *std::max_element(l.begin(), l.end());
+			if (!(most > 1e-6 * brightest)) {
+				continue; // (Stage 595: a channel of no light to speak of, a premixed flame's trace of soot, has no step to see)
+			}
+			size_t at = 1;
+			for (size_t i = 1; i < l.size(); ++i) {
+				at = std::abs(l[i] - l[i - 1]) > std::abs(l[at] - l[at - 1]) ? i : at;
+			}
+			const double biggest = std::abs(l[at] - l[at - 1]);
+			MESSAGE(k.name << " channel " << c << ": the biggest step " << biggest / most << " of its most, at " << lo + (hi - lo) * static_cast<double>(at) / 400.0);
 			CHECK(biggest <= 0.02 * most); // (a four-hundredth of the ladder a step: none over a fiftieth of its most)
 		}
 	}

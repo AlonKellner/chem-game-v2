@@ -109,13 +109,18 @@ TEST_CASE("knobs: with the glass's heat capacity off, a hot beaker's glass keeps
 	// (Stage 441) with its glass's heat its water no longer keeps the warmer: its glass, cooler than its water, takes its
 	// steam as dew, the latent heat with it (a massless wall kept at 80 C takes none); 67 C before dew, 62.5 C with it
 	CHECK(y.celsius < 75.0);
-	CHECK(heat_from(*off, "hot", "room") < 0.0);
+	const double massless = heat_from(*off, "hot", "room");
+	CHECK(massless < 0.0);
 	CHECK_FALSE(off->failed());
 	// on again: its glass warms or cools by what it touches, and nothing passes it by
 	knob(*off, "wall.capacity", true, "hot");
 	wait(*off, 30.0);
 	CHECK(std::fabs(item(*off, "hot").wall_c.front() - glass.front()) > 0.01);
-	CHECK(heat_from(*off, "hot", "room") == 0.0);
+	// (Stage 589) but what its water radiates out of its mouth to the room's surfaces: a few hundredths of what its glass
+	// let through massless (0.24 W against 7.9)
+	const double through = heat_from(*off, "hot", "room");
+	CHECK(through <= 0.0);
+	CHECK(through > 0.05 * massless);
 	// with the room's loss off too, nothing leaves its water
 	auto kept = open(bench(80.0, R"({"wall.capacity": false, "loss.room": false, "exchange.diffusion": false, "exchange.buoyancy": false})"));
 	wait(*kept, 60.0);

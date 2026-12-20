@@ -14,6 +14,7 @@ import hashlib
 import numpy as np
 
 from . import cache, looks, tables
+from .encoders import SIZE
 
 HIDDEN, EPOCHS, HELD = 384, 1500, 0.15
 
@@ -53,18 +54,16 @@ def fit(look_id: str, encoder: str, n: int = 2048, seed: int = 0) -> Surrogate:
     from . import e0
 
     class Named:
-        name = encoder
+        name, size = encoder, SIZE[encoder]
 
         def clips(self, *_):
             raise FileNotFoundError(f"{encoder}'s render table of {look_id} is not whole: make smell-tables")
 
-    tag = hashlib.sha256((encoder + looks.source(look_id) + str((n, seed, HIDDEN, EPOCHS))).encode()).hexdigest()[:16]
+    tag = hashlib.sha256((encoder + looks.source(look_id) + str((n, seed, HIDDEN, EPOCHS, tables.PHASES))).encode()).hexdigest()[:16]
     kept = cache.made("surrogate", f"{look_id}_{encoder}_{tag}.npz")
     if kept.exists():
         return Surrogate(dict(np.load(kept)))
-    enc = Named()
-    enc.size = 224
-    at, z = tables.table(enc, look_id, n)
+    at, z = tables.table(Named(), look_id, n)
     rng = np.random.default_rng(seed)
     order = rng.permutation(n)
     held, train = order[: int(HELD * n)], order[int(HELD * n) :]
@@ -98,3 +97,30 @@ def fit(look_id: str, encoder: str, n: int = 2048, seed: int = 0) -> Surrogate:
     }  # fmt: skip
     np.savez(kept, **weights)
     return Surrogate(weights)
+
+
+def shape_fidelity(look_id: str, encoder: str, n: int = 2048) -> dict:
+    """(Stage 607) What the surrogate says of a look's shape, the colour apart: over E0's shape grid, within each of
+    its four colours, the vectors less that colour's mean; the cosine of what the surrogate says to what was
+    rendered, and how often the rendered picture's own row is the nearest of its colour's 36. A surrogate's whole
+    fidelity is mostly the colour's (the larger part of a picture's vector), so the shape is held apart."""
+
+    class Named:
+        name, size = encoder, SIZE[encoder]
+
+        def clips(self, *_):
+            raise FileNotFoundError(f"{encoder}'s shape grid of {look_id} is not in the cache: make smell-tables")
+
+    sur = fit(look_id, encoder, n)
+    at, group, z = tables.shape_table(Named(), look_id)
+    said, true = sur(at), centred(z, sur.centre)
+    cos, near = [], []
+    for g in np.unique(group):
+        a, b = said[group == g], true[group == g]
+        a, b = a - a.mean(axis=0), b - b.mean(axis=0)
+        a /= np.maximum(np.linalg.norm(a, axis=1, keepdims=True), 1e-9)
+        b /= np.maximum(np.linalg.norm(b, axis=1, keepdims=True), 1e-9)
+        c = a @ b.T
+        cos.append(np.diag(c).mean())
+        near.append((c.argmax(axis=1) == np.arange(len(c))).mean())
+    return {"cosine": round(float(np.mean(cos)), 4), "nearest": round(float(np.mean(near)), 4)}

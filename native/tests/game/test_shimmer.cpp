@@ -608,9 +608,14 @@ TEST_CASE("shimmer: a flame's shimmer is in no tag a kept beam is held to: as th
 	const int body = static_cast<int>(a.table[static_cast<size_t>(source + L::S_WHERE) * 4] + 0.5f) - 1;
 	REQUIRE(body >= 0);
 	const auto vec = [&](const lab::OpticsScene &s, int v, int c) { return s.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + v) * 4 + static_cast<size_t>(c)]; };
+	// (Stage 616: its plume merged into the beaker's, the next source's, once the beaker is warm: either moves)
 	bool moved = false;
-	for (int c = 0; c < 4; ++c) {
-		moved = moved || a.table[static_cast<size_t>(source + L::S_PLUME) * 4 + c] != b.table[static_cast<size_t>(source + L::S_PLUME) * 4 + c] || a.table[static_cast<size_t>(source + L::S_MORE) * 4 + c] != b.table[static_cast<size_t>(source + L::S_MORE) * 4 + c];
+	const int sources = static_cast<int>(a.table[static_cast<size_t>(L::SHIMMER_VEC) * 4] + 0.5f);
+	for (int k = 0; k < sources; ++k) {
+		const int at = source + k * L::SOURCE_VECS;
+		for (int c = 0; c < 4; ++c) {
+			moved = moved || a.table[static_cast<size_t>(at + L::S_PLUME) * 4 + c] != b.table[static_cast<size_t>(at + L::S_PLUME) * 4 + c] || a.table[static_cast<size_t>(at + L::S_MORE) * 4 + c] != b.table[static_cast<size_t>(at + L::S_MORE) * 4 + c];
+		}
 	}
 	CHECK_MESSAGE(moved, "its plume as it was two seconds before: the check holds nothing");
 	CHECK(vec(a, L::BUBBLES_DRAWN, 3) == vec(b, L::BUBBLES_DRAWN, 3)); // (its light's tag, Stage 281)

@@ -9186,6 +9186,11 @@ float beam_correction(Beam b, Path q, vec2 s, float nm0, float nm1, float nm, fl
 // the beam's own stretch of the spectrum (places v_lo to v_hi). Each band's exact colour times what gets
 // through (X, Y, Z); or, `single`, each part by its share of the whole (x); or one wavelength alone.
 vec3 beam_read(Beam b, float g_lo, float g_hi, float v_lo, float v_hi, int n, float offset, Cuts cuts, float u_first, float u_last, bool single, float one_nm, Path q, int rays) {
+#if defined(OPTICS_SECOND_COLOUR) && OPTICS_SECOND_COLOUR == 2
+	if (force_body >= 0) {
+		return vec3(0.0); // (Stage 610: LAB_SECOND_COLOUR=2, for timing alone: the second colour's walk without its bands' light)
+	}
+#endif
 	if (one_nm > 0.0) {
 		float g = map_place(one_nm);
 		bool mine = g >= v_lo && (g < v_hi || v_hi >= 1.0);
@@ -10787,9 +10792,71 @@ float colour_points(float changed, float points) {
 // (Stage 464; Stage 537 here, by tiles and to eight frames, as the colouring's) How many frames apart a pixel whose own
 // record's rays moved is traced again: `moved` of them the frame before, `before` of this frame's come before it. At most
 // MOVED_A_FRAME a frame (some 2 ms of the full pass on the M3 Pro, 0.45 us each) while each has its turn in eight.
+#ifdef OPTICS_MOVED_A_FRAME_ASKED
+const float MOVED_A_FRAME = float(OPTICS_MOVED_A_FRAME_ASKED); // (Stage 583) a study's, for a timing or a look alone (the host's LAB_MOVED_A_FRAME)
+#else
 const float MOVED_A_FRAME = 4096.0;
+#endif
 float moved_stride(float moved, float before) {
 	return before >= MOVED_A_FRAME || moved > 4.0 * MOVED_A_FRAME ? COLOUR_STRIDE_MOST : moved > 2.0 * MOVED_A_FRAME ? 4.0 : moved > MOVED_A_FRAME ? 2.0 : 1.0;
+}
+
+// (Stage 583, GAME_SPEC §12.3 "What moves is shown where it is": over another) Whether a pixel looks through a vessel that
+// was carried (the scene's carries) and through another that bends the view and stood. What it shows of the two cannot
+// be carried: the one went and the other did not, and what is seen of a vessel through another is its rays' to find. Such
+// pixels, where the picture carried there is visibly not the one that stood there (CARRIED_APART: something's edge, of
+// the one or of the other, crossed the pixel), take their turns apart from the others whose rays moved, by their own
+// count (urgent_stride): a carried vessel's own picture goes with it and waits well, what shows through it of another
+// does not; and where the two pictures are one, neither's edge is near and the pixel is as right as it was.
+bool carried_over_another(Path q) {
+	int n = min(int(scene_vec(CARRY_BASE).x), CARRY_MOST);
+	if (n <= 0 || q.layers < 2 || q.refractor < 0) {
+		return false;
+	}
+	bool went = false;
+	bool stood = false;
+	for (int k = 0; k < MAX_LAYERS; k++) {
+		if (k >= q.layers) {
+			break;
+		}
+		int packed = k == 0 ? q.l0.body : k == 1 ? q.l1.body : k == 2 ? q.l2.body : q.l3.body;
+		int b = body_of(packed);
+		if (!(scene_vec(HEADER_VECS + b * BODY_VECS + 5).w > 0.5)) {
+			continue; // (it bends no view: what stands in a vessel, a stand, a print)
+		}
+		bool carried = false;
+		for (int j = 0; j < CARRY_MOST; j++) {
+			if (j >= n) {
+				break;
+			}
+			carried = carried || int(scene_vec(CARRY_BASE + 1 + j).x) == b;
+		}
+		went = went || carried;
+		stood = stood || !carried;
+	}
+	return went && stood;
+}
+
+// Their stride: as moved_stride's by their count, each frame's share of them MOVED_A_FRAME at the most; a frame that finds
+// more than the count foresaw (past the stride's share of them) takes the rest by the longest.
+float urgent_stride(float moved, float before) {
+	float by = moved > 4.0 * MOVED_A_FRAME ? COLOUR_STRIDE_MOST : moved > 2.0 * MOVED_A_FRAME ? 4.0 : moved > MOVED_A_FRAME ? 2.0 : 1.0;
+	return before >= by * MOVED_A_FRAME ? COLOUR_STRIDE_MOST : by;
+}
+
+// (Stage 583, "What moves is shown where it is": over another) Whether it is the turn of a pixel of the over-another class:
+// pixel by pixel, not by tile, one in `stride` at each frame on a lattice that spreads them evenly (the cells' x plus
+// 1, 2 or 3 times their y: a checkerboard; rows two apart; rows three apart, the turns' nearest ones at most two cells
+// away), so a pixel that waits has a pixel traced this frame beside it, whose picture it takes (the fill, the GPU's
+// resample pass's mode 4), where in tiles it waited among a column of its kind. The GPU traces the pixels a turn leaves
+// in a packed list (lean_leave): scattered turns cost no more than tiles' there.
+bool interleaved_turn(int cx, int cy, int frame, float stride) {
+	int by = stride > 6.0 ? 8 : stride > 3.0 ? 4 : stride > 1.5 ? 2 : 1;
+	if (by <= 1) {
+		return true;
+	}
+	int shear = by == 2 ? 1 : by == 4 ? 2 : 3;
+	return ((cx + shear * cy + frame) % by + by) % by == 0;
 }
 
 // Whether it is the turn of the pixel's tile (BATCH_TILE, as the corrections' batches: on the GPU a group of pixels
@@ -11117,6 +11184,9 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 			if (!(changed && tap_body >= 0 && !tap_many && tap_count > 0.0)) {
 				continue;
 			}
+#if defined(OPTICS_SECOND_COLOUR) && OPTICS_SECOND_COLOUR == 0
+			continue; // (Stage 610: LAB_SECOND_COLOUR=0, for timing alone: no second colour read)
+#endif
 			if (flame >= 0) {
 				lit = q;
 				q = path_without(q, flame);
@@ -12224,7 +12294,9 @@ PixelState anchor_state(vec2 p, vec4 now, vec4 from, float key_z) {
 // a pass's cost follows the size of its code.
 OPTICS_THREAD float carry_key = 0.0;
 OPTICS_THREAD float carry_cover = 0.0; // (and how much of the pixel a body covers)
+OPTICS_THREAD bool carry_over = false; // (Stage 583: and whether it looks through the carried body and another that stood)
 vec3 carry_at(vec2 p, float size, bool carries) {
+	carry_over = false;
 	int n = carries ? min(int(scene_vec(CARRY_BASE).x), CARRY_MOST) : 0; // (none asked: the pixel's path alone, its key and cover)
 	for (int k = -1; k < CARRY_MOST; k++) {
 		if (k >= n) {
@@ -12259,6 +12331,7 @@ vec3 carry_at(vec2 p, float size, bool carries) {
 			}
 			vec4 c = scene_vec(CARRY_BASE + 1 + j);
 			if (int(c.x) == q.refractor) {
+				carry_over = carried_over_another(q);
 				return vec3(p.x - c.y, p.y - c.z, 1.0);
 			}
 		}
@@ -12287,6 +12360,21 @@ PixelState carried_state(PixelState from, float key_z) {
 	s.anim = vec4(0.0);
 	s.tap = vec4(0.0);
 	return s;
+}
+
+// (Stage 583, "What moves is shown where it is": over another) A carried pixel whose picture is visibly not the one that
+// stood at its place the frame before is marked in its key (CARRIED_APART, its last part): where a carry changed what a
+// place shows, an edge crossed it, the carried vessel's own (the carry is right) or one of what shows through it, which
+// stood (the carry dragged it). seen_apart: two shown colours (encoded) more than SEEN_APART apart in a channel.
+// seen_plain: what a state shows of its estimate alone, for a host with no shown picture of the frame before.
+const float CARRIED_APART = -5.0;
+const float SEEN_APART = 6.0 / 255.0;
+bool seen_apart(vec3 a, vec3 b) {
+	return max(abs(a.x - b.x), max(abs(a.y - b.y), abs(a.z - b.z))) > SEEN_APART;
+}
+vec3 seen_plain(PixelState s) {
+	vec3 c = gamut(display_exposure() * vec3(s.prox.x + s.hist.x, s.prox.y + s.hist.y, s.prox.z + s.hist.z));
+	return vec3(encode1(c.x), encode1(c.y), encode1(c.z));
 }
 
 // what the pixel shows: the fixed estimate and what its history adds, sRGB-encoded; where no body is, the wall
