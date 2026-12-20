@@ -230,6 +230,97 @@
 			"dissolves": false,
 			"viscosity": [{"celsius": 116, "mpa_s": 2.26}],
 			"solvent": []
+		},
+		{
+			"id": "molten_lead",
+			"density": {"source": "its source's line in T, exactly (tools/molten_data.py)", "numerator": [11091.50458, -1.2795, 0.0, 0.0, 0.0, 0.0], "b": 0.0, "celsius": [327.462, 726.85]},
+			"compressibility": {"source": "1 / (rho u^2) + T alpha^2 / (rho c_p) from its sources, a cubic in t fitted to it (tools/molten_data.py)", "numerator_per_kpa": [2.759064424e-08, 1.762801233e-11, 7.601795345e-15, 1.116215374e-18, 0.0, 0.0], "b": 0.0, "celsius": [327.462, 726.85]},
+			"tension": {"tc_k": 4653.982, "terms": [[0.5259, 1.0]]},
+			"dissolves": false,
+			"viscosity": [
+				{"celsius": 327.462, "mpa_s": 2.6977},
+				{"celsius": 350, "mpa_s": 2.5295},
+				{"celsius": 400, "mpa_s": 2.2269},
+				{"celsius": 450, "mpa_s": 1.9953},
+				{"celsius": 500, "mpa_s": 1.8134},
+				{"celsius": 550, "mpa_s": 1.6673},
+				{"celsius": 600, "mpa_s": 1.5478},
+				{"celsius": 650, "mpa_s": 1.4485},
+				{"celsius": 700, "mpa_s": 1.3648},
+				{"celsius": 726.85, "mpa_s": 1.3252}
+			],
+			"solvent": [
+				{"celsius": 327.462, "rho": 10672.517, "cp": 147.98, "k": 15.8067, "alpha": 1.001e-05, "nu": 2.528e-07, "pr": 0.02525, "beta": 0.0001199},
+				{"celsius": 350, "rho": 10643.68, "cp": 147.59, "k": 16.0546, "alpha": 1.022e-05, "nu": 2.377e-07, "pr": 0.02325, "beta": 0.0001202},
+				{"celsius": 400, "rho": 10579.705, "cp": 146.69, "k": 16.6046, "alpha": 1.07e-05, "nu": 2.105e-07, "pr": 0.01967, "beta": 0.0001209},
+				{"celsius": 450, "rho": 10515.73, "cp": 145.76, "k": 17.1546, "alpha": 1.119e-05, "nu": 1.897e-07, "pr": 0.01695, "beta": 0.0001217},
+				{"celsius": 500, "rho": 10451.755, "cp": 144.82, "k": 17.7047, "alpha": 1.17e-05, "nu": 1.735e-07, "pr": 0.01483, "beta": 0.0001224},
+				{"celsius": 550, "rho": 10387.78, "cp": 143.89, "k": 18.2546, "alpha": 1.221e-05, "nu": 1.605e-07, "pr": 0.01314, "beta": 0.0001232},
+				{"celsius": 600, "rho": 10323.805, "cp": 142.99, "k": 18.8046, "alpha": 1.274e-05, "nu": 1.499e-07, "pr": 0.01177, "beta": 0.0001239},
+				{"celsius": 650, "rho": 10259.83, "cp": 142.12, "k": 19.3546, "alpha": 1.327e-05, "nu": 1.412e-07, "pr": 0.01064, "beta": 0.0001247},
+				{"celsius": 700, "rho": 10195.855, "cp": 141.3, "k": 19.9046, "alpha": 1.382e-05, "nu": 1.339e-07, "pr": 0.009689, "beta": 0.0001255},
+				{"celsius": 726.85, "rho": 10161.5, "cp": 140.89, "k": 20.2, "alpha": 1.411e-05, "nu": 1.304e-07, "pr": 0.009242, "beta": 0.0001259}
+			]
+		},
+		{
+			"id": "molten_zinc",
+			"density": {"source": "its source's line in T, exactly (tools/molten_data.py)", "numerator": [6929.861868, -0.884, 0.0, 0.0, 0.0, 0.0], "b": 0.0, "celsius": [419.527, 826.85]},
+			"compressibility": {"source": "1 / (rho u^2) + T alpha^2 / (rho c_p) from its sources, a cubic in t fitted to it (tools/molten_data.py)", "numerator_per_kpa": [1.744456219e-08, 1.13228317e-11, 2.817029872e-15, 1.292117484e-18, 0.0, 0.0], "b": 0.0, "celsius": [419.527, 826.85]},
+			"tension": {"tc_k": 4450.143, "terms": [[0.93453, 1.0]]},
+			"dissolves": false,
+			"viscosity": [
+				{"celsius": 419.527, "mpa_s": 3.8197},
+				{"celsius": 450, "mpa_s": 3.4965},
+				{"celsius": 500, "mpa_s": 3.0704},
+				{"celsius": 550, "mpa_s": 2.7391},
+				{"celsius": 600, "mpa_s": 2.4758},
+				{"celsius": 650, "mpa_s": 2.2623},
+				{"celsius": 700, "mpa_s": 2.0866},
+				{"celsius": 750, "mpa_s": 1.9397},
+				{"celsius": 800, "mpa_s": 1.8155},
+				{"celsius": 826.85, "mpa_s": 1.7565}
+			],
+			"solvent": [
+				{"celsius": 419.527, "rho": 6559.0, "cp": 479.96, "k": 49.4902, "alpha": 1.572e-05, "nu": 5.824e-07, "pr": 0.03704, "beta": 0.0001348},
+				{"celsius": 450, "rho": 6532.062, "cp": 479.96, "k": 51.2454, "alpha": 1.635e-05, "nu": 5.353e-07, "pr": 0.03275, "beta": 0.0001353},
+				{"celsius": 500, "rho": 6487.862, "cp": 479.96, "k": 54.1254, "alpha": 1.738e-05, "nu": 4.733e-07, "pr": 0.02723, "beta": 0.0001363},
+				{"celsius": 550, "rho": 6443.662, "cp": 479.96, "k": 57.0054, "alpha": 1.843e-05, "nu": 4.251e-07, "pr": 0.02306, "beta": 0.0001372},
+				{"celsius": 600, "rho": 6399.462, "cp": 479.96, "k": 59.8854, "alpha": 1.95e-05, "nu": 3.869e-07, "pr": 0.01984, "beta": 0.0001381},
+				{"celsius": 650, "rho": 6355.262, "cp": 479.96, "k": 62.7654, "alpha": 2.058e-05, "nu": 3.56e-07, "pr": 0.0173, "beta": 0.0001391},
+				{"celsius": 700, "rho": 6311.062, "cp": 479.96, "k": 65.6454, "alpha": 2.167e-05, "nu": 3.306e-07, "pr": 0.01526, "beta": 0.0001401},
+				{"celsius": 750, "rho": 6266.862, "cp": 479.96, "k": 68.5254, "alpha": 2.278e-05, "nu": 3.095e-07, "pr": 0.01359, "beta": 0.0001411},
+				{"celsius": 800, "rho": 6222.662, "cp": 479.96, "k": 71.4054, "alpha": 2.391e-05, "nu": 2.918e-07, "pr": 0.0122, "beta": 0.0001421},
+				{"celsius": 826.85, "rho": 6198.926, "cp": 479.96, "k": 72.952, "alpha": 2.452e-05, "nu": 2.834e-07, "pr": 0.01156, "beta": 0.0001426}
+			]
+		},
+		{
+			"id": "molten_aluminium",
+			"density": {"source": "its source's line in T, exactly (tools/molten_data.py)", "numerator": [2582.58952, -0.311, 0.0, 0.0, 0.0, 0.0], "b": 0.0, "celsius": [660.323, 1026.85]},
+			"compressibility": {"source": "1 / (rho u^2) + T alpha^2 / (rho c_p) from its sources, a cubic in t fitted to it (tools/molten_data.py)", "numerator_per_kpa": [1.673593159e-08, 1.054257895e-11, 2.020088837e-15, 1.190098545e-18, 0.0, 0.0], "b": 0.0, "celsius": [660.323, 1026.85]},
+			"tension": {"tc_k": 7818.898, "terms": [[0.993, 1.0]]},
+			"dissolves": false,
+			"viscosity": [
+				{"celsius": 660.323, "mpa_s": 1.3439},
+				{"celsius": 700, "mpa_s": 1.2395},
+				{"celsius": 750, "mpa_s": 1.1296},
+				{"celsius": 800, "mpa_s": 1.0383},
+				{"celsius": 850, "mpa_s": 0.96159},
+				{"celsius": 900, "mpa_s": 0.8964},
+				{"celsius": 950, "mpa_s": 0.84043},
+				{"celsius": 1000, "mpa_s": 0.79196},
+				{"celsius": 1026.85, "mpa_s": 0.76854}
+			],
+			"solvent": [
+				{"celsius": 660.323, "rho": 2377.229, "cp": 1176.77, "k": 89.2796, "alpha": 3.191e-05, "nu": 5.653e-07, "pr": 0.01771, "beta": 0.0001308},
+				{"celsius": 700, "rho": 2364.89, "cp": 1176.77, "k": 90.823, "alpha": 3.264e-05, "nu": 5.241e-07, "pr": 0.01606, "beta": 0.0001315},
+				{"celsius": 750, "rho": 2349.34, "cp": 1176.77, "k": 92.6739, "alpha": 3.352e-05, "nu": 4.808e-07, "pr": 0.01434, "beta": 0.0001324},
+				{"celsius": 800, "rho": 2333.79, "cp": 1176.77, "k": 94.4198, "alpha": 3.438e-05, "nu": 4.449e-07, "pr": 0.01294, "beta": 0.0001333},
+				{"celsius": 850, "rho": 2318.24, "cp": 1176.77, "k": 96.0608, "alpha": 3.521e-05, "nu": 4.148e-07, "pr": 0.01178, "beta": 0.0001342},
+				{"celsius": 900, "rho": 2302.69, "cp": 1176.77, "k": 97.5969, "alpha": 3.602e-05, "nu": 3.893e-07, "pr": 0.01081, "beta": 0.0001351},
+				{"celsius": 950, "rho": 2287.14, "cp": 1176.77, "k": 99.0279, "alpha": 3.679e-05, "nu": 3.675e-07, "pr": 0.009987, "beta": 0.000136},
+				{"celsius": 1000, "rho": 2271.59, "cp": 1176.77, "k": 100.3541, "alpha": 3.754e-05, "nu": 3.486e-07, "pr": 0.009287, "beta": 0.0001369},
+				{"celsius": 1026.85, "rho": 2263.239, "cp": 1176.77, "k": 101.0229, "alpha": 3.793e-05, "nu": 3.396e-07, "pr": 0.008952, "beta": 0.0001374}
+			]
 		}
 	],
 	"pairs": [
@@ -246,7 +337,22 @@
 		{"id": "mercury_ethanol", "a": "mercury", "b": "ethanol", "tau_ab": 17.1512, "tau_ba": 12.6264, "alpha": 0.1, "splits": true, "source": "between IUPAC SDS-29's mercury in methanol (x 11.4e-8) and in 2-propanol (20.4e-8) at 298.15 K: x 1.5e-7 (in ethanol never measured); ethanol in mercury a part in 1e9 here"},
 		{"id": "mercury_acetone", "a": "mercury", "b": "acetone", "tau_ab": 17.1512, "tau_ba": 12.6264, "alpha": 0.1, "splits": true, "source": "Gallup 2018: mercury in acetone, a mass ratio of 5.2e-7 at 293.15 K, x 1.5e-7; acetone in mercury a part in 1e9 here"},
 		{"id": "iodine_cyclohexane", "a": "iodine_l", "b": "cyclohexane", "tau_ab": 3.9039, "tau_ba": 2.2496, "alpha": 0.3, "source": "(Stage 572) iodine's solubility in cyclohexane at 25 C (CRC 69th B-96: 2.719 g in 100 g of solution, x 0.00918) held, gamma 29.17 against the liquid's ideal 0.2678, on the shape of Hildebrand's regular solution (V 60.28 and 108.75 cm3/mol); gamma 31.8 dilute"},
-		{"id": "water_iodine", "a": "water", "b": "iodine_l", "tau_ab": 25.8639, "tau_ba": 5.0, "alpha": 0.2, "source": "(Stage 572) design: iodine in water is the aqueous species (I2(aq) -> I2(l)); the liquid's own form there held to a hundred-millionth of it, gamma 1.075e12 dilute (the aqueous one's solubility, 1.382e-3 mol/kg, as the liquid would be 1.075e4)"}
+		{"id": "water_iodine", "a": "water", "b": "iodine_l", "tau_ab": 25.8639, "tau_ba": 5.0, "alpha": 0.2, "source": "(Stage 572) design: iodine in water is the aqueous species (I2(aq) -> I2(l)); the liquid's own form there held to a hundred-millionth of it, gamma 1.075e12 dilute (the aqueous one's solubility, 1.382e-3 mol/kg, as the liquid would be 1.075e4)"},
+		{"id": "molten_lead_water", "a": "molten_lead", "b": "water", "tau_ab": 40.0, "tau_ba": 40.0, "alpha": 0.1, "splits": true, "source": "a liquid metal and water take up none of each other: under a quantum at a bench's amounts (design; none measured; tools/molten_data.py)"},
+		{"id": "molten_lead_cyclohexane", "a": "molten_lead", "b": "cyclohexane", "tau_ab": 40.0, "tau_ba": 40.0, "alpha": 0.1, "splits": true, "source": "a liquid metal and cyclohexane take up none of each other: under a quantum at a bench's amounts (design; none measured; tools/molten_data.py)"},
+		{"id": "molten_lead_dodecane", "a": "molten_lead", "b": "dodecane", "tau_ab": 40.0, "tau_ba": 40.0, "alpha": 0.1, "splits": true, "source": "a liquid metal and dodecane take up none of each other: under a quantum at a bench's amounts (design; none measured; tools/molten_data.py)"},
+		{"id": "molten_lead_ethanol", "a": "molten_lead", "b": "ethanol", "tau_ab": 40.0, "tau_ba": 40.0, "alpha": 0.1, "splits": true, "source": "a liquid metal and ethanol take up none of each other: under a quantum at a bench's amounts (design; none measured; tools/molten_data.py)"},
+		{"id": "molten_lead_acetone", "a": "molten_lead", "b": "acetone", "tau_ab": 40.0, "tau_ba": 40.0, "alpha": 0.1, "splits": true, "source": "a liquid metal and acetone take up none of each other: under a quantum at a bench's amounts (design; none measured; tools/molten_data.py)"},
+		{"id": "molten_zinc_water", "a": "molten_zinc", "b": "water", "tau_ab": 40.0, "tau_ba": 40.0, "alpha": 0.1, "splits": true, "source": "a liquid metal and water take up none of each other: under a quantum at a bench's amounts (design; none measured; tools/molten_data.py)"},
+		{"id": "molten_zinc_cyclohexane", "a": "molten_zinc", "b": "cyclohexane", "tau_ab": 40.0, "tau_ba": 40.0, "alpha": 0.1, "splits": true, "source": "a liquid metal and cyclohexane take up none of each other: under a quantum at a bench's amounts (design; none measured; tools/molten_data.py)"},
+		{"id": "molten_zinc_dodecane", "a": "molten_zinc", "b": "dodecane", "tau_ab": 40.0, "tau_ba": 40.0, "alpha": 0.1, "splits": true, "source": "a liquid metal and dodecane take up none of each other: under a quantum at a bench's amounts (design; none measured; tools/molten_data.py)"},
+		{"id": "molten_zinc_ethanol", "a": "molten_zinc", "b": "ethanol", "tau_ab": 40.0, "tau_ba": 40.0, "alpha": 0.1, "splits": true, "source": "a liquid metal and ethanol take up none of each other: under a quantum at a bench's amounts (design; none measured; tools/molten_data.py)"},
+		{"id": "molten_zinc_acetone", "a": "molten_zinc", "b": "acetone", "tau_ab": 40.0, "tau_ba": 40.0, "alpha": 0.1, "splits": true, "source": "a liquid metal and acetone take up none of each other: under a quantum at a bench's amounts (design; none measured; tools/molten_data.py)"},
+		{"id": "molten_aluminium_water", "a": "molten_aluminium", "b": "water", "tau_ab": 40.0, "tau_ba": 40.0, "alpha": 0.1, "splits": true, "source": "a liquid metal and water take up none of each other: under a quantum at a bench's amounts (design; none measured; tools/molten_data.py)"},
+		{"id": "molten_aluminium_cyclohexane", "a": "molten_aluminium", "b": "cyclohexane", "tau_ab": 40.0, "tau_ba": 40.0, "alpha": 0.1, "splits": true, "source": "a liquid metal and cyclohexane take up none of each other: under a quantum at a bench's amounts (design; none measured; tools/molten_data.py)"},
+		{"id": "molten_aluminium_dodecane", "a": "molten_aluminium", "b": "dodecane", "tau_ab": 40.0, "tau_ba": 40.0, "alpha": 0.1, "splits": true, "source": "a liquid metal and dodecane take up none of each other: under a quantum at a bench's amounts (design; none measured; tools/molten_data.py)"},
+		{"id": "molten_aluminium_ethanol", "a": "molten_aluminium", "b": "ethanol", "tau_ab": 40.0, "tau_ba": 40.0, "alpha": 0.1, "splits": true, "source": "a liquid metal and ethanol take up none of each other: under a quantum at a bench's amounts (design; none measured; tools/molten_data.py)"},
+		{"id": "molten_aluminium_acetone", "a": "molten_aluminium", "b": "acetone", "tau_ab": 40.0, "tau_ba": 40.0, "alpha": 0.1, "splits": true, "source": "a liquid metal and acetone take up none of each other: under a quantum at a bench's amounts (design; none measured; tools/molten_data.py)"}
 	],
 	"volumes": [
 		{"id": "ethanol_water", "a": "ethanol", "b": "water", "coefficients_cm3": [-4.26943, 0.934905, -0.784343, 1.42611, -4.20952, -1.9217, 6.28146], "source": "(Stage 427) fitted to Osborne, McKelvy and Bearce 1913 (Bull. Bur. Standards 9, 327, Table XLIX: D4 at 25 C, 5 to 95 mass %, 19 rows) with the game's own pure volumes: every row within 1.5e-4 g/mL; ethanol's partial molar volume 55.3 cm3/mol at infinite dilution, least (53.1) near x 0.06"},

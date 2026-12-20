@@ -1,5 +1,24 @@
 # GAME_SPEC version history
 
+## 0.604.2 (2026-12-19, Stage 582; molten lead, zinc and aluminium)
+
+- `docs/TDD_582_MOLTEN.md` (T-GEN-2 part 2, R-GEN-1; GAME_SPEC §8 "A substance's phases"). Every reading within its
+  resolution (the most, `activity_series`'s, 0.014 of one); the digests moved with the table's size.
+  - **A solid melts to a liquid of its own.** A solid's row may say where it melts and with what heat; its liquid is
+    made with the table, `molten_<solid>`, melting exactly there. Lead (327.46 °C), zinc (419.53 °C) and aluminium
+    (660.32 °C) so, each with its density, viscosity, conduction, compressibility and surface tension from the reference
+    correlations (the NEA's lead handbook; Assael et al.; Leitner et al.), its heat of fusion and heat capacity
+    NIST-JANAF's. Molten, each is seen as a liquid metal, by its solid's measured index, as mercury is.
+  - **On the bench:** lead and zinc shot in a crucible over a Bunsen burner melt, and freeze again off the heat.
+    Aluminium does not melt there yet: a vessel's walls do not radiate to what lies in it, and a bed of shot on a
+    red-hot floor stands near 470 °C (Open).
+  - **A molten metal and water take up none of each other** (nor ethanol, acetone, cyclohexane or dodecane): with no
+    pair they mixed ideally, and a lump of aluminium in hot water went into it as a melt.
+  - Iodine and magnesium wait: iodine's liquid lacks a measured density, viscosity and conduction in any source read;
+    molten magnesium would stop burning, its reactions being the solid's.
+  - The liquids kept in place go from 8 to 12 (Stage 575's `PerLiquid`): the emulsion's steps cost 1.4 % more work, the
+    other plays measured 0.2 to 0.4 %.
+
 ## 0.604.1 (2026-12-19, Stage 598; the smell's looks, and what an encoder sees of them)
 
 - `docs/TDD_598_SMELL_LOOKS.md` (T-SMELL-2; R-SMELL-3 and R-SMELL-4 partly). Research tools only (`tools/smell/`,

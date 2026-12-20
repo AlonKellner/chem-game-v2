@@ -94,10 +94,10 @@ TEST_CASE("phase family: what it makes stands after all the data lists, each say
 		CHECK_FALSE(set->reactions[r].explain.empty());
 		CHECK_FALSE(set->reactions[r].notice_says.empty());
 	}
-	CHECK(set->species.size() - listed == 9); // (Stage 565: propane's, butane's, methanol's and propan-2-ol's solids too)
+	CHECK(set->species.size() - listed == 12); // (Stage 565: propane's, butane's, methanol's and propan-2-ol's solids too; Stage 582: three molten metals)
 	const auto salts = static_cast<size_t>(std::count_if(set->species.begin(), set->species.end(), [](const chemdata::SpeciesRow &r) { return r.dissolves.given; }));
 	const auto acids = static_cast<size_t>(std::count_if(set->species.begin(), set->species.end(), [](const chemdata::SpeciesRow &r) { return !r.from_acid.acid.empty(); }));
-	CHECK(set->reactions.size() - changes == 23 + salts + acids); // (a precipitation a salt, Stage 539; iodine's two goings into water and a proton an acid, Stage 563; liquid iodine's freezing and boiling, Stage 572; each of its four liquids' freezing and its solid's subliming, Stage 565)
+	CHECK(set->reactions.size() - changes == 26 + salts + acids); // (a precipitation a salt, Stage 539; iodine's two goings into water and a proton an acid, Stage 563; liquid iodine's freezing and boiling, Stage 572; each of its four liquids' freezing and its solid's subliming, Stage 565; three metals' freezing, Stage 582)
 	// measured where it was: cyclohexane's density; estimated where not
 	const chemdata::SpeciesRow *cyclohexane = row_of(*set, "solid_cyclohexane"), *dodecane = row_of(*set, "solid_dodecane");
 	REQUIRE(cyclohexane);
@@ -171,11 +171,17 @@ TEST_CASE("phase family: what the data lists stands: a solid or a change of phas
 	CHECK(change_of(*own, "ice_sublimation") == nullptr);
 	// and a set with no estimators has what it lists and no more (a salt known by its solubility needs the file's laws,
 	// Stage 539: here each is given a thermochemistry)
+	// (Stage 582: nor the molten metals, whose rows its liquids then name no more)
 	chemdata::Files files = with({ { "species.json", [](json &j) {
 		for (json &row : j.at("species")) {
 			if (row.erase("dissolves") > 0) {
 				row["thermo"] = { { "hf_kj", -1000.0 }, { "cp", 100.0 }, { "s0", 100.0 } };
 			}
+		}
+	} }, { "liquids.json", [](json &j) {
+		for (const char *key : { "liquids", "pairs" }) {
+			json &rows = j.at(key);
+			rows.erase(std::remove_if(rows.begin(), rows.end(), [](const json &l) { return l.at("id").get<std::string>().rfind("molten_", 0) == 0; }), rows.end());
 		}
 	} } });
 	const auto read = files.read;
@@ -184,6 +190,7 @@ TEST_CASE("phase family: what the data lists stands: a solid or a change of phas
 	const auto plain = chemdata::load_tables(files, why);
 	REQUIRE_MESSAGE(plain != nullptr, why);
 	CHECK(row_of(*plain, "solid_cyclohexane") == nullptr);
+	CHECK(row_of(*plain, "molten_lead") == nullptr);
 	CHECK(change_of(*plain, "ice_sublimation") == nullptr);
 }
 
@@ -198,7 +205,7 @@ TEST_CASE("phase family: a row's \"melts\" or \"boils\" that cannot be is refuse
 		};
 	};
 	const std::vector<std::pair<std::string, Change>> bad{
-		{ "melts is a liquid's", row("copper", "melts", { { "celsius", 1084.62 }, { "kj", 13.26 } }) },
+		{ "boils is a liquid's", row("copper", "boils", { { "celsius", 2562.0 }, { "kj", 300.4 } }) },
 		{ "melts is a liquid's", row("acetone", "melts", { { "celsius", -94.6 } }) },
 		{ "no number of its", row("acetone", "melts", { { "celsius", -94.6 }, { "kj", -5.7 } }) },
 		{ "no number of its", row("acetone", "melts", { { "celsius", -94.6 }, { "kj", 5.7 }, { "colour", 1 } }) },
@@ -211,4 +218,79 @@ TEST_CASE("phase family: a row's \"melts\" or \"boils\" that cannot be is refuse
 		INFO(why);
 		CHECK(why.find(says) != std::string::npos);
 	}
+}
+
+TEST_CASE("phase family: a solid whose row says where it melts has its liquid, which melts there exactly with its heat (Stage 582)") {
+	const auto melts = [](json value) {
+		return [value](json &j) {
+			for (json &s : j.at("species")) {
+				if (s.at("id") == "copper") {
+					s["melts"] = value;
+				}
+			}
+		};
+	};
+	// copper (CRC Handbook's): its point, its heat of fusion, its liquid's density and heat capacity there
+	const auto set = made({ { "species.json", melts({ { "celsius", 1084.62 }, { "kj", 13.26 }, { "density", 7.998 }, { "cp", 32.8 } }) } });
+	const chemdata::SpeciesRow *solid = row_of(*set, "copper");
+	const chemdata::SpeciesRow *liquid = row_of(*set, "molten_copper");
+	REQUIRE(solid != nullptr);
+	REQUIRE(liquid != nullptr);
+	CHECK(liquid->phase->phase == chem::Phase::Liquid);
+	CHECK(liquid->made_from == static_cast<int>(solid - set->species.data()));
+	CHECK(liquid->estimated.empty());
+	CHECK(liquid->cp == 32.8);
+	CHECK(liquid->density == 7.998);
+	// the two phases' Gibbs energies meet at the point, where a mole takes the heat given
+	const double t = 1084.62 + 273.15, t25 = 298.15, dcp = liquid->cp - solid->cp;
+	const double dh = liquid->hf - solid->hf + dcp * (t - t25), ds = liquid->s0 - solid->s0 + dcp * std::log(t / t25);
+	CHECK(std::fabs(dh - 13.26e3) < 1e-6);
+	CHECK(std::fabs(dh - t * ds) < 1e-6);
+	// its freezing is the family's, at that point
+	const chemdata::ReactionRow *freezing = change_of(*set, "molten_copper_freezing");
+	REQUIRE(freezing != nullptr);
+	CHECK(freezing->family);
+	// a row that gives no density or heat capacity: each estimated, and said so
+	const auto bare = made({ { "species.json", melts({ { "celsius", 1084.62 }, { "kj", 13.26 } }) } });
+	const chemdata::SpeciesRow *guessed = row_of(*bare, "molten_copper");
+	REQUIRE(guessed != nullptr);
+	CHECK(estimated(*guessed, "density", "melt_density"));
+	CHECK(estimated(*guessed, "cp", "kopp"));
+	CHECK(guessed->density < solid->density); // (a melt stands lighter than its crystal, by the file's share)
+	// and where the data lists the liquid, none is made: ice's water stands
+	const auto listed = made({ { "species.json", [](json &j) {
+		for (json &s : j.at("species")) {
+			if (s.at("id") == "ice") {
+				s["melts"] = { { "celsius", 0.0 }, { "kj", 6.01 } };
+			}
+		}
+	} } });
+	CHECK(row_of(*listed, "molten_ice") == nullptr);
+}
+
+TEST_CASE("phase family: a molten metal is seen as a liquid metal, by its solid's measured n + ik; a non-metal's melt has no index from its solid (Stage 582)") {
+	const auto set = made({});
+	const chem::SpeciesTable &table = set->table();
+	const chem::optics::Media &media = table.media();
+	for (const char *metal : { "lead", "zinc", "aluminium" }) {
+		INFO(metal);
+		const chemdata::SpeciesRow *molten = row_of(*set, std::string("molten_") + metal);
+		REQUIRE(molten != nullptr);
+		const auto liquid = chem::SpeciesId{ static_cast<int32_t>(molten - set->species.data()) };
+		const auto solid = chem::SpeciesId{ molten->made_from };
+		const chem::optics::Spectrum &n = media.refractive_index(liquid), &k = media.extinction_index(liquid);
+		const chem::optics::Spectrum &r = media.spectrum(solid);
+		// at every nanometre, Fresnel's reflectance at normal incidence from the liquid's n + ik is its solid's measured
+		// reflectance (the solid's read between its points in reflectance, the liquid's in the dielectric function)
+		for (size_t i = 0; i < n.size(); i += 20) {
+			INFO(static_cast<int>(380 + i));
+			CHECK(k[i] > 1.0);
+			const double fresnel = ((n[i] - 1.0) * (n[i] - 1.0) + k[i] * k[i]) / ((n[i] + 1.0) * (n[i] + 1.0) + k[i] * k[i]);
+			CHECK(fresnel == doctest::Approx(r[i]).scale(0.0).epsilon(0.01));
+		}
+	}
+	// solid mercury's index is its liquid's, the other way (Stage 532); an oil's solid has no extinction of its own
+	const chemdata::SpeciesRow *cyclo = row_of(*set, "solid_cyclohexane");
+	REQUIRE(cyclo != nullptr);
+	CHECK(media.extinction_index(chem::SpeciesId{ static_cast<int32_t>(cyclo - set->species.data()) })[200] == 0.0);
 }
