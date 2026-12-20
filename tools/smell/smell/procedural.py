@@ -168,12 +168,16 @@ def bands_stamps(q, x, y, crisp: float = 10.0, cell: float = 2.2, reach: float =
     return m, shown
 
 
-def screen(path: str, smells: dict, width: int = 1280, height: int = 720, glyph: int = 170) -> str:
+MOST = 0.5  # the overlay's most opacity (the user, 2026-12-20: "the full screen layer case should have a maximum opacity
+# of 0.5, and change between 0.0 and 0.5 with the smell intensity")
+
+
+def screen(path: str, smells: dict, width: int = 1280, height: int = 720, glyph: int = 170, most: float = MOST) -> str:
     """One made-up screen three ways, for a person to compare: two plumes (the first two of `smells`: a name to
     its knobs and two colours) that meet in the middle, a third rising between them, each place's knobs and
     colours the plumes' own mixed by how much of each is there. (1) the knobs as they are at every point: what
-    shears. (2) `bands_field`. (3) `bands_stamps`. Over a pale wall and a dark bench, the look's two colours
-    see-through by how much smell is there (the foreground more than the background)."""
+    shears. (2) `bands_field`. (3) `bands_stamps`. Over a pale wall and a dark bench, the layer (the look's two colours,
+    the mask between them) see-through by how much smell is there: from nothing to `most`."""
     from pathlib import Path
 
     import torch
@@ -193,12 +197,12 @@ def screen(path: str, smells: dict, width: int = 1280, height: int = 720, glyph:
     share = [a / total.clamp_min(1e-6) for a in amount]
     q = [sum(s_ * float(smells[n]["q"][k]) for s_, n in zip(share, names)) for k in range(9)]
     colours = [sum(s_[..., None] * torch.tensor(smells[n]["colours"][c], dtype=torch.float32) for s_, n in zip(share, names)) for c in (0, 1)]
-    there = 1.0 - torch.exp(-2.5 * total)  # how much smell: its opacity
+    there = most * (1.0 - torch.exp(-2.5 * total))  # how much smell: the layer's opacity, 0 to `most`
     wall = torch.tensor([0.86, 0.84, 0.79]).expand(height, width, 3).clone()
     wall[int(height * 0.72) :] = torch.tensor([0.20, 0.19, 0.18])
 
     def over(m, shown=1.0):
-        alpha_fg, alpha_bg = there * shown * m, 0.45 * there * shown * (1.0 - m)
+        alpha_fg, alpha_bg = there * shown * m, there * shown * (1.0 - m)
         out = wall * (1.0 - alpha_fg - alpha_bg)[..., None] + colours[1] * alpha_fg[..., None] + colours[0] * alpha_bg[..., None]
         return (out.clamp(0, 1).numpy() * 255.0 + 0.5).astype(np.uint8)
 
