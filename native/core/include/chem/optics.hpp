@@ -8,6 +8,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 // Light (GAME_SPEC §12). Spectra are tables at 1 nm from 380 to 780 nm. A
@@ -69,6 +70,9 @@ const Spectrum *material_index(std::string_view name);
 // one there is not (data/optics/media.json: surfaces, emitters; GAME_SPEC §12.3, Stage 22).
 const Spectrum *surface(std::string_view name);
 const Spectrum *emitter(std::string_view name);
+// (Stage 584, GAME_SPEC §12.3 "A crystal's face is a mirror") a surface's crystals' faces: their complex index, n and k at
+// each wavelength (media.json: a surface's "faces", an nk_table); both null for a surface whose faces are not mirrors
+std::pair<const Spectrum *, const Spectrum *> faces(std::string_view name);
 // What scatters in a liquid and is no species (data/optics/media.json: scatterers; GAME_SPEC §12, Stage 45): its
 // single-scattering albedo at each wavelength, its extinction efficiency (extinction over geometric cross-section)
 // and its asymmetry parameter g; by name, null for one there is not. "bubbles": gas bubbles in water.
@@ -245,6 +249,8 @@ struct MediaDef {
 	std::vector<Spectrum> spectra;
 	std::vector<LwirSpectrum> lwir;
 	std::vector<Named> materials, surfaces, emitters; // each list in its file's order
+	// (Stage 584) a surface's faces' complex index, n and k, by the surface's name (its "faces" in media.json)
+	std::vector<Named> faces_n, faces_k;
 	std::vector<NamedScatterer> scatterers;
 	std::vector<NamedValue> emissivity, transmittance;
 	std::vector<NamedFlame> flames;
@@ -278,6 +284,8 @@ public:
 	const Spectrum *surface(std::string_view name) const;
 	const Spectrum *emitter(std::string_view name) const;
 	const Scatterer *scatterer(std::string_view name) const;
+	// (Stage 584) a surface's faces' index, n and k (both null where it names none)
+	std::pair<const Spectrum *, const Spectrum *> faces(std::string_view name) const;
 	std::optional<double> lwir_emissivity(std::string_view name) const;
 	std::optional<double> lwir_transmittance(std::string_view name) const;
 	const LwirFlame *lwir_flame(std::string_view name) const;

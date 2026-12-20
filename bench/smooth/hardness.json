@@ -13,33 +13,17 @@
 			"tiles": 2
 		},
 		{
-			"step": 2,
-			"title": "Until it is empty",
-			"thing": "flask",
-			"frames": 2,
-			"eye": 10.4,
-			"tiles": 6
-		},
-		{
 			"step": 4,
 			"title": "The buffer",
 			"thing": "buffer",
-			"frames": 2,
+			"frames": 3,
 			"eye": 74.3,
-			"tiles": 27
-		},
-		{
-			"step": 4,
-			"title": "The buffer",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 12.4,
 			"tiles": 30
 		},
 		{
 			"step": 5,
 			"title": "The indicator",
-			"thing": "the screen's own",
+			"thing": "eriochrome",
 			"frames": 2,
 			"eye": 164.5,
 			"tiles": 8
@@ -48,9 +32,9 @@
 			"step": 6,
 			"title": "Fill the burette",
 			"thing": "edta",
-			"frames": 1,
-			"eye": 84.4,
-			"tiles": 5
+			"frames": 3,
+			"eye": 141.5,
+			"tiles": 28
 		},
 		{
 			"step": 6,
@@ -59,14 +43,6 @@
 			"frames": 1,
 			"eye": 69.8,
 			"tiles": 2
-		},
-		{
-			"step": 6,
-			"title": "Fill the burette",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 141.5,
-			"tiles": 28
 		},
 		{
 			"step": 8,

@@ -223,6 +223,13 @@
 				{"celsius": 250, "rho": 12992.923, "cp": 135.4, "k": 11.22138, "alpha": 6.377e-06, "nu": 7.639e-08, "pr": 0.01198, "beta": 0.0001833},
 				{"celsius": 300, "rho": 12873.671, "cp": 135.3, "k": 11.69952, "alpha": 6.715e-06, "nu": 7.328e-08, "pr": 0.01091, "beta": 0.0001856}
 			]
+		},
+		{
+			"id": "iodine_l",
+			"density": {"source": "(Stage 572) a cubic in t fitted to the VDI Heat Atlas's saturated liquid (PPDS: Tc 819.15 K, rho_c 1637 kg/m3, A 1995.2359, B 589.1905, C 627.3536, D 65.6236) from 0 to 200 C, within 0.05 kg/m3; 3976 at its melting point (KnowledgeDoor's 3.976); below it, a liquid held under its melting point, the fit's extrapolation", "numerator": [4274.135802, -2.521788173, -0.0007138241619, -1.377874661e-06, 0.0, 0.0], "b": 0.0, "celsius": [0, 200]},
+			"dissolves": false,
+			"viscosity": [{"celsius": 116, "mpa_s": 2.26}],
+			"solvent": []
 		}
 	],
 	"pairs": [
@@ -237,7 +244,9 @@
 		{"id": "mercury_cyclohexane", "a": "mercury", "b": "cyclohexane", "tau_ab": 17.0484, "tau_ba": 10.4693, "alpha": 0.1, "splits": true, "source": "IUPAC SDS-29, Table 1: mercury in cyclohexane x 12.8e-7 at 298.15 K; cyclohexane in mercury a part in 1e9 here"},
 		{"id": "mercury_dodecane", "a": "mercury", "b": "dodecane", "tau_ab": 17.0456, "tau_ba": 10.2458, "alpha": 0.1, "splits": true, "source": "IUPAC SDS-29's equation for mercury in the normal alkanes, 9.48e-6 mol/kg at 298.15 K, at dodecane's molar mass: x 1.6e-6; dodecane in mercury a part in 1e9 here"},
 		{"id": "mercury_ethanol", "a": "mercury", "b": "ethanol", "tau_ab": 17.1512, "tau_ba": 12.6264, "alpha": 0.1, "splits": true, "source": "between IUPAC SDS-29's mercury in methanol (x 11.4e-8) and in 2-propanol (20.4e-8) at 298.15 K: x 1.5e-7 (in ethanol never measured); ethanol in mercury a part in 1e9 here"},
-		{"id": "mercury_acetone", "a": "mercury", "b": "acetone", "tau_ab": 17.1512, "tau_ba": 12.6264, "alpha": 0.1, "splits": true, "source": "Gallup 2018: mercury in acetone, a mass ratio of 5.2e-7 at 293.15 K, x 1.5e-7; acetone in mercury a part in 1e9 here"}
+		{"id": "mercury_acetone", "a": "mercury", "b": "acetone", "tau_ab": 17.1512, "tau_ba": 12.6264, "alpha": 0.1, "splits": true, "source": "Gallup 2018: mercury in acetone, a mass ratio of 5.2e-7 at 293.15 K, x 1.5e-7; acetone in mercury a part in 1e9 here"},
+		{"id": "iodine_cyclohexane", "a": "iodine_l", "b": "cyclohexane", "tau_ab": 3.9039, "tau_ba": 2.2496, "alpha": 0.3, "source": "(Stage 572) iodine's solubility in cyclohexane at 25 C (CRC 69th B-96: 2.719 g in 100 g of solution, x 0.00918) held, gamma 29.17 against the liquid's ideal 0.2678, on the shape of Hildebrand's regular solution (V 60.28 and 108.75 cm3/mol); gamma 31.8 dilute"},
+		{"id": "water_iodine", "a": "water", "b": "iodine_l", "tau_ab": 25.8639, "tau_ba": 5.0, "alpha": 0.2, "source": "(Stage 572) design: iodine in water is the aqueous species (I2(aq) -> I2(l)); the liquid's own form there held to a hundred-millionth of it, gamma 1.075e12 dilute (the aqueous one's solubility, 1.382e-3 mol/kg, as the liquid would be 1.075e4)"}
 	],
 	"volumes": [
 		{"id": "ethanol_water", "a": "ethanol", "b": "water", "coefficients_cm3": [-4.26943, 0.934905, -0.784343, 1.42611, -4.20952, -1.9217, 6.28146], "source": "(Stage 427) fitted to Osborne, McKelvy and Bearce 1913 (Bull. Bur. Standards 9, 327, Table XLIX: D4 at 25 C, 5 to 95 mass %, 19 rows) with the game's own pure volumes: every row within 1.5e-4 g/mL; ethanol's partial molar volume 55.3 cm3/mol at infinite dilution, least (53.1) near x 0.06"},
