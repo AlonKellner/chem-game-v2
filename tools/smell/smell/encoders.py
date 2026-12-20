@@ -10,7 +10,8 @@ import numpy as np
 
 from . import cache
 
-SIZE = {"siglip2": 224, "clip_laion": 224}
+# (Stage 607) the larger kin: a picture is rendered at the encoder's own size, so nothing is resampled
+SIZE = {"siglip2": 224, "clip_laion": 224, "clip_l14": 224, "clip_h14": 224, "siglip2_so400m": 384}
 
 
 class Encoder:

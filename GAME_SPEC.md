@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.618.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.618.7 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1567,8 +1567,21 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   the walls pass stays a function of the state alone: a lab saved and loaded sets what it would have (D2).
 - **A powder bed** (Stage 53): solids lying on a floor take its heat through their bed over half its thickness, at
   Zehner and Schlünder's stagnant conductivity (broken grains, C = 1.40; the porosity a heap's, or its own where some of it
-  grew in its pores, Stage 554), with the liquid over them as its fluid, or the gas. A grain's conductivity is its species'; a bed's grains are those of its
-  solids that have one, and a bed with none conducts as its fluid.
+  grew in its pores, Stage 554), with the liquid over them as its fluid, or the gas. A grain's conductivity is its species'
+  (Stage 589: the metals', magnesium oxide's and graphite's measured, Lienhard's Tables A.1 and A.2); one with none
+  measured, its class's middle, the measured metals' or the rest's (estimated, `Lab::Impl::inside`).
+- **What lies in a vessel** (Stage 589, `docs/TDD_589_WHAT_LIES_IN_A_VESSEL.md`): a bed against a ring of the wall's side
+  takes its heat as on the floor, over half the wall's radius, where no liquid fills it. Its top (a dry bed's bulk, else
+  the liquid's surface) is a disc, and each ring over it radiates to it and it to the ring, grey to grey:
+  A F σ ε_c ε_w (T_w² + T_c²)(T_w + T_c), F the share of the disc's view through the disc at the ring's foot and not
+  the one at its head (coaxial discs), ε_c the contents' emittance by volume over the share of the floor they cover (a
+  film's micron covers), ε_w the wall's. The top radiates out of an open mouth (a bored lid's bore its share of it) to
+  what is over it (the room's air, a chamber's gas) as to a black room at that gas's temperature, along the mouth's
+  edge; none in a lit oven or a vacuum, nor with H1 off (heat lost to the room); with H4 off (the film) the wall is at
+  its contents' temperature, its radiation with it. A species' emittance is the thermal camera's (§12.4): its
+  long-wave emissivity tabled, else its hemispherical emittance from its long-wave n + ik (water's: 0.96, Lienhard's
+  Table 10.1), else a metal's the tabled metals' median, any other's 0.9. So aluminium shot in a porcelain crucible
+  melts over a burner.
 - **L1** (§18) holds a column together.
 - **Its overflow** (Stage 71): a column that holds more than its vessel (another stood in it, its liquids grown)
   spills its excess from its topmost liquid down, past what L1 allows and no sooner.
@@ -5626,8 +5639,9 @@ draws the same flame at the same moment:
   shares of its free box's height. At the wall: no flow through it, no slip along it, no flux of pressure or of its
   scalars; the expansion's sponge at the side, where the gas leaves; a domain `floor_across` bore radii wide. No
   flame lives within half the quenching distance of the wall (`quench_mm`): the mantle's, the soot's and the inner
-  cone's light fade to nothing across it, the hot gas does not. The spirit burner's flame is short of any floor the
-  bench puts over it, so its ladder has none.
+  cone's light fade to nothing across it, the hot gas does not. (Stage 616, `docs/TDD_616_FLAME_MEETS.md`) The spirit
+  burner's ladders, each fuel's, are solved again at the same shares: its wick up, its flame reaches what stands
+  over it.
 - **Read at the gap** (`flame_field::at(kind, param, gap)`): at a share of its free box's height of 1 or more, the
   free field as it is; under it, between the free field and each floor's, bilinear in the parameter and the share;
   under the last floor, the last's. Its box's top is the floor. A smooth change of the gap is a smooth change of the
@@ -5705,6 +5719,11 @@ the frame's time.
   A vessel whose layer and plume bend light by less than 1e-5 rad is none (a beaker a few degrees off the room's).
   Each source is a block of the scene's header (up to eight: flames first), in no body's vectors (a body's tags follow
   them, and a source's heat moves at every step).
+- **One plume over a heated vessel** (Stage 616, `docs/TDD_616_FLAME_MEETS.md`). A flame's gas under a vessel passes up
+  its sides and leaves over its top, where it and the vessel's own warm air rise as one plume: where the vessel is a
+  source and warmer than the room, its plume carries their summed heat from its top as wide as it, and the flame's
+  source keeps its field's hot gas to the vessel's floor with no plume of its own. Where the vessel is no source, or
+  no warmer than the room, the flame's plume rises on its own from the vessel's floor.
 - **Neither state nor anything an instrument reads**, which is the mean scene's. The flat tier draws none.
 
 ### 12.6 Discharge lamps (Stage 85)
@@ -9702,7 +9721,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A thermal camera (Stage 48): one sensor pixel a layout pixel, every frame; no noise of its own, no lens's blur, no frame rate; its search a few times a second; its overlay a 3 × 5 font | A real camera's 160 × 120 or 320 × 240 pixels, its NETD of about 0.05 K and its 9 Hz are a better experience left out (the user's word: "same resolution and frame rate as the rest of the rendered lab") |
 | A vessel's column (Stage 47): layers homogeneous in their chemistry (Stage 444: a profile within one is read by height, never stepped), its volumes the table's at 25 °C; a layer's middle by volume (Stage 51) | A layer's buoyancy reads the solvent's measured expansion, but its volume does not change with it (roadmap area 8c); an overturn mixes the two layers whole (no plume); water does not diffuse back against a solute; a band ignores the narrow lines of its liquid; in a narrowing column a layer's centre of mass is a little under its middle by volume |
 | A vessel side by side (Stage 112): two columns, each at its share of the cross-section at every height | Its partition is no surface (nothing is drawn at it, nothing reflects there; a porous divider is not drawn either: the colours either side of it show where it stands); a gradient across is a profile between the two columns, not cells (an error function of its age: exact for plain diffusion between two uniform liquids; a reaction where two reagents meet across, or a zone turning unstable, is not resolved within it, the user's choice); the exchange by height's speed at a height is its own pressure difference's (no shear between the currents); the sides' levels in a tipped vessel are an upright one's at their shares; a place's side drawn by the vessel's half-width at a share other than a half; a pour's stream lands on the film (no jet into a split vessel); a drain leaves from one side |
-| A vessel's wall in rings (Stage 53): rings of fixed heights; each one's contact by overlap, the wall's slope within a ring aside; a vertical wall's correlation for a flask's sloping sides, inside and out; each ring's outside convects as a part of the whole wall's (its average over the vessel's height, at its own temperature); a floor's base faces free air (the bench or the burner under it not modelled); each radiates to a black room (no ring sees another, nor another vessel); the inside's rings do not radiate to each other; a bed's grains by mineral analogues; a bed with no grain of known conductivity conducts as its fluid | A conical flask's sloping wall convects as a vertical one; the controller's trial fits a flask as an integrator, and its gentle speed overshoots a step by about a tenth; the pass reads a ring's temperature along its axis at the place a ray crosses its silhouette (front and back walls alike) |
+| A vessel's wall in rings (Stage 53): rings of fixed heights; each one's contact by overlap, the wall's slope within a ring aside; a vertical wall's correlation for a flask's sloping sides, inside and out; each ring's outside convects as a part of the whole wall's (its average over the vessel's height, at its own temperature); a floor's base faces free air (the bench or the burner under it not modelled); each radiates to a black room (no ring sees another, nor another vessel); the inside's rings do not radiate to each other; a bed's grains by mineral analogues; (Stage 589) a bed's grain with none measured by its class's middle (the metals' or the rest's); a bed's side conducts as its floor does, over half the wall's radius; what lies in a vessel radiates from its top alone, a flat disc at its top's height, to each ring over it by the view between coaxial discs and out of its mouth to a black room at the air's temperature, grey surfaces each taking its emittance of what the other gives (what each reflects goes nowhere), a powder's top as flat as a pool's (no cavities), a lid's underside reflecting all it gets back | A conical flask's sloping wall convects as a vertical one; the controller's trial fits a flask as an integrator, and its gentle speed overshoots a step by about a tenth; the pass reads a ring's temperature along its axis at the place a ray crosses its silhouette (front and back walls alike) |
 | A pour's stream (Stage 51): a free round jet's entrainment (Ricou and Spalding's, from gas jets far from their nozzle) and a forced fountain's reach, from where it lands; all of its kinetic energy work on the column at Linden's 0.2 | A stream a few centimetres long in a beaker is near its nozzle and confined, ± 30%; the energy that stays in the layer it lands in is counted as if it reached the interfaces below, so a pour mixes at most as much as it could |
 | Stirring a column (Stage 49): the mixing efficiency a constant, Linden's maximum (0.2); the stirring's work spent from the bottom up, at the interfaces alone | A weakly stratified column mixes faster than it would (its efficiency would be lower); the layer the stirrer stirs deepens up the column, the top's mixed last |
 | One temperature per vessel (a vessel of no standard shape; any vessel while it is mixed) | The whole flask reaches the solid's temperature in stage 1; heat losses are overstated |

@@ -9,7 +9,9 @@
 #include "lab/lab.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/ui.hpp"
+#include "lab/tables.hpp"
 #include "lab/walls.hpp"
+#include "chem/optics.hpp"
 
 #include <doctest/doctest.h>
 
@@ -468,4 +470,114 @@ TEST_CASE("walls: a shape's rings are cut once and kept, the same as cut again, 
 			CHECK(kept[k].radius == cut[k].radius);
 		}
 	}
+}
+
+TEST_CASE("measured: a metal's grains, magnesium oxide's and graphite's conduct at Lienhard's Tables A.1 and A.2 (Stage 589)") {
+	// Lienhard and Lienhard, A Heat Transfer Textbook, 6th ed. v6.00 (2024), Appendix A: Table A.1, metallic solids, k at
+	// 20 C (aluminium and copper pure, silver 99.99+ %); Table A.2, nonmetallic solids at 27 C: magnesium oxide
+	// polycrystalline (98 % dense), AGOT graphite 138 across its extrusion axis and 220 along it, a grain of random
+	// orientation their mean over its three axes
+	const chem::SpeciesTable &t = *lab::builtin_tables().species;
+	struct Row {
+		const char *id;
+		double k;
+	};
+	for (const Row r : { Row{ "aluminium", 237.0 }, Row{ "copper", 398.0 }, Row{ "iron", 80.0 }, Row{ "lead", 35.0 }, Row{ "magnesium", 156.0 }, Row{ "silver", 427.0 },
+		     Row{ "zinc", 121.0 }, Row{ "magnesium_oxide", 48.0 }, Row{ "graphite", 165.3 } }) {
+		INFO(std::string(r.id));
+		const chem::SpeciesId id = t.find(r.id);
+		REQUIRE(id.index >= 0);
+		CHECK(t.species(id).conductivity == doctest::Approx(r.k).epsilon(0.002));
+	}
+	// a bed of aluminium shot in air at 700 K: its grains' conduction many times air's, under the grains' own
+	const double air = lab::walls::air_at(700.0).k, bed = lab::walls::bed_conductivity(air, 237.0, 0.4);
+	MESSAGE("a bed of aluminium shot in air at 700 K: " << bed << " W/m K (air's " << air << ")");
+	CHECK(bed > 5.0 * air);
+}
+
+TEST_CASE("walls: what a vessel's surface sees of a band of its wall is the view between coaxial discs, Lienhard's and Incropera's (Stage 589)") {
+	// two equal discs a radius apart: R = 1, S = 3, F = (3 - sqrt 5) / 2; a disc to one twice its radius a radius over it:
+	// S = 6, F = (6 - sqrt 20) / 2
+	CHECK(lab::walls::disc_view(1.0, 1.0, 1.0) == doctest::Approx((3.0 - std::sqrt(5.0)) / 2.0).epsilon(1e-12));
+	CHECK(lab::walls::disc_view(1.0, 2.0, 1.0) == doctest::Approx((6.0 - std::sqrt(20.0)) / 2.0).epsilon(1e-12));
+	// touching: all of it, or what the smaller covers; far: as a small disc's solid angle, (r2 / gap)^2
+	CHECK(lab::walls::disc_view(1.0, 1.0, 0.0) == 1.0);
+	CHECK(lab::walls::disc_view(2.0, 1.0, 0.0) == 0.25);
+	CHECK(lab::walls::disc_view(1.0, 0.01, 100.0) == doctest::Approx(1e-8).epsilon(1e-3));
+	// a cylinder's floor sees its side and its mouth, all of it: the bands' views and the mouth's come to one
+	double sum = 0.0;
+	for (int k = 0; k < 10; ++k) {
+		sum += lab::walls::disc_view(1.0, 1.0, 0.3 * k) - lab::walls::disc_view(1.0, 1.0, 0.3 * (k + 1));
+	}
+	CHECK(sum + lab::walls::disc_view(1.0, 1.0, 3.0) == doctest::Approx(1.0).epsilon(1e-12));
+}
+
+TEST_CASE("measured: water radiates by its long-wave index as Lienhard's Table 10.1 gives it, 0.96; a metal's as its n + ik, low (Stage 589)") {
+	// what a vessel's walls and its contents exchange is each one's emittance (lab_vessels.cpp, Inside): a liquid's from
+	// its long-wave n + ik where measured (water's, Hale and Querry's), what Fresnel says it does not reflect over the
+	// band; Lienhard and Lienhard (2024) Table 10.1: water, at least 0.1 mm thick, 40 C, 0.96; ice 0 C 0.97 to 0.98;
+	// metals low "unless they are oxidized" (aluminium polished 0.04 to 0.06, lead polished 0.05 to 0.08)
+	const chem::SpeciesTable &t = *lab::builtin_tables().species;
+	const chem::SpeciesId water = t.find("water");
+	const chem::optics::LwirSpectrum *n = t.media().lwir_n(water), *k = t.media().lwir_k(water);
+	REQUIRE(n != nullptr);
+	REQUIRE(k != nullptr);
+	double e = 0.0;
+	for (size_t i = 0; i < n->size(); ++i) {
+		e += lab::walls::hemispherical_emittance((*n)[i], (*k)[i]);
+	}
+	e /= static_cast<double>(n->size());
+	MESSAGE("water's emittance over 8 to 14 um: " << e);
+	CHECK(e == doctest::Approx(0.96).epsilon(0.03)); // (0.94: the band's, over the hemisphere; at normal incidence 0.985)
+	CHECK(t.media().lwir_emissivity("ice").value_or(0.0) == doctest::Approx(0.975).epsilon(0.01));
+	CHECK(t.media().lwir_emissivity("aluminium").value_or(1.0) < 0.06);
+	CHECK(t.media().lwir_emissivity("lead").value_or(1.0) < 0.08);
+	// at its own form: a clear face of n 1.5 at normal incidence reflects 4 %, over a hemisphere some 9 % (0.908); none
+	// for an index of one; a metal's face of n + ik = 1 + 10i hardly emits
+	CHECK(lab::walls::hemispherical_emittance(1.0, 0.0) == doctest::Approx(1.0).epsilon(1e-9));
+	CHECK(lab::walls::hemispherical_emittance(1.5, 0.0) == doctest::Approx(0.908).epsilon(0.003));
+	CHECK(lab::walls::hemispherical_emittance(1.0, 10.0) < 0.05);
+}
+
+TEST_CASE("walls: a solid with no conductivity measured is its class's middle, the metals' or the rest's; each class's hold-out (Stage 589)") {
+	// (docs/DATA_SOURCES.md "What lies in a vessel"): each measured row kept from the rest, the middle of those left held
+	// against it, the typical error a factor of it (the bed's law is slow in it: a grain a hundred times its gas's
+	// conducts some three times as well as one ten times it)
+	const chem::SpeciesTable &t = *lab::builtin_tables().species;
+	std::vector<double> metals, others;
+	for (size_t i = 0; i < t.all_species().size(); ++i) {
+		const chem::SpeciesDef &def = t.all_species()[i];
+		if (def.wall || def.phase != chem::Phase::Solid || !(def.conductivity > 0.0)) {
+			continue;
+		}
+		(t.media().metal(chem::SpeciesId{ static_cast<int32_t>(i) }) ? metals : others).push_back(def.conductivity);
+	}
+	// what the optics count a metal: the seven, mercury and the molten three, solid mercury; nothing else
+	int counted = 0;
+	for (size_t i = 0; i < t.all_species().size(); ++i) {
+		counted += t.media().metal(chem::SpeciesId{ static_cast<int32_t>(i) }) ? 1 : 0;
+	}
+	CHECK(counted == 12);
+	CHECK(metals.size() == 7);
+	CHECK(others.size() == 8);
+	const auto middle = [](std::vector<double> v) {
+		std::sort(v.begin(), v.end());
+		const size_t h = v.size() / 2;
+		return v.size() % 2 == 1 ? v[h] : 0.5 * (v[h - 1] + v[h]);
+	};
+	const auto typical = [&](const std::vector<double> &rows) {
+		std::vector<double> factors;
+		for (size_t i = 0; i < rows.size(); ++i) {
+			std::vector<double> rest = rows;
+			rest.erase(rest.begin() + static_cast<std::ptrdiff_t>(i));
+			const double m = middle(rest);
+			factors.push_back(std::max(m / rows[i], rows[i] / m));
+		}
+		return middle(factors);
+	};
+	MESSAGE("metals' middle " << middle(metals) << " W/m K, typical factor off held out " << typical(metals) << "; the rest's " << middle(others) << ", " << typical(others));
+	CHECK(middle(metals) == 156.0);
+	CHECK(middle(others) == doctest::Approx(2.915).epsilon(1e-3));
+	CHECK(typical(metals) == doctest::Approx(2.46).epsilon(0.01));
+	CHECK(typical(others) == doctest::Approx(2.72).epsilon(0.01));
 }
