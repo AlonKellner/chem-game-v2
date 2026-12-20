@@ -601,6 +601,10 @@ re-recorded). Everything else that is long goes to GitHub's runners.
   eleven at most: the shards a run's own share holds back show as queued and were counted as runners taken.
   (Stage 524, `docs/TDD_524_SANITIZERS_THREE.md`) Main's sanitizers three whatever the others run: a run keeps what its
   plan was told to its end, and one at a time they took over seven hours.
+  (Stage 642, `docs/TDD_642_SANITIZERS_DUE.md`) **Main's sanitizers finish at least every four hours**
+  (`CI_SANITIZER_EVERY_S`): a run on main takes as many shards at once as end it within four hours of the last run
+  that finished, by that run's own shards' mean length (`sanitizer_due`, `sanitizer_share`), three at least; every
+  one where it is late already. Three at a time took 4.5 hours a run, and the run waiting behind it started only then.
 
 | Command | What runs remotely |
 |---|---|

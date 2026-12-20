@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-20, Stage 642; main's sanitizers finish at least every four hours)
+
+- `docs/TDD_642_SANITIZERS_DUE.md` (dev cycle; no behaviour, no record changes).
+  - **Main's sanitizer run takes as many shards at once as end it within four hours of the last that finished**, three
+    at least, by that run's own shard hours; every one where it is late. Beside a train it took three (Stage 391),
+    which made a run of ten hour-long shards 4.5 hours, and the run waiting behind it started only then: on 2026-12-20
+    none finished for five hours.
+
 ## 0.631.2 (2026-12-20, Stage 620; a spirit burner burns steadily)
 
 - `docs/TDD_620_SPIRIT_BURNS_STEADY.md` (fix forward of Stage 587, T-BURN; R-SMOOTH-1; GAME_SPEC §3, the step guide).
