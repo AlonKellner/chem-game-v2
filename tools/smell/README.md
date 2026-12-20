@@ -27,6 +27,13 @@ make smell-e0 DEVICE=mps                 # E0 of every encoder of sources.json, 
 make smell-gallery  # (Stage 603) the blind gallery, the finalists on the lab panel: build/smell/gallery.html (CHECK=1: walked)
 make smell-verdict FILE=<the gallery's saved file>   # the choices ranked
 make smell-judge    # the judge's cost, no network (STEP=sheet: sample pictures; STEP=send YES=1 [ONLY=n]: paid; STEP=take)
+make smell-texts    # (Stage 619) every smell's prompt (its words of experience) by each encoder's text side, kept in the cache
+make smell-dream    # pictures optimised by gradient for a smell's words, on the GPU (CUT= EDGE= REPEAT= PLAIN=1 COUNT=; RECORD=1: bench/smell/dream.json)
+make smell-procedural   # the bands fitted to that study's masks (KNOBS=1: what each knob does; SCREEN=a,b,c: over a screen three ways)
+make smell-speak    # the bands' knobs and colours found for each smell's words, on the GPU
+make smell-learned KIND=bands   # the mapping trained through the look's own pictures, four folds, the fifth scored (SPACE=S1|S3 LINEAR=1 WARM=384 STEPS=)
+make smell-learned KIND=bands SPEND=600 MOST=900   # the same in short holds of the GPU: it stops at its time and the same command goes on
+make smell-told SPACE=S1,S3 AGAIN=96   # what a smell's point tells of parameters found smell by smell, under a second finding's ceiling
 ```
 
 `python -I tools/smell/run.py panel | mixtures | psycho | rows | sums` (with the pipeline's interpreter): the lab
@@ -53,4 +60,10 @@ panel, Snitz's rated mixtures, intensity's fitted growth, the rows' counts, the 
   fitted to its render table (**`tables.py`**). Trained against one encoder, scored by the other.
 - **`smell/encoders.py`**, **`e0.py`** with **`known_answers.json`**, **`axes.py`**: what a picture's encoder sees
   of a look, asked before any mapping is trained against it. The encoders are read from the cache, offline.
+- **`experience.json`**: each descriptor and word as a family, a quality or a thing; a smell is asked of an encoder
+  by its families and qualities alone (`Space.asked`).
+- **`smell/dream.py`**: pictures by gradient, and what they are like (a mask's boundary length, its elements, any
+  lettering). **`smell/procedural.py`**: **the bands**, the look the user chose: nine knobs and two colours, as a
+  glyph and as a field over a screen. **`smell/learned.py`**: a mapping trained end to end through a look's own
+  pictures (no surrogate), its scores, its map of the smell space and its walks.
 - Stage by stage: `docs/TDD_593_SMELL_FROM_STRUCTURE.md` onward.
