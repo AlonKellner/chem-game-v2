@@ -615,6 +615,7 @@ struct Deposited {
 	double began = 0.0, ended = 0.0, pa = 0.0, wall_kelvin = 0.0, kelvin = 0.0;
 	int64_t quanta = 0;
 	bool held = false; // (Stage 441) the gas held at its fraction by its own liquid in its cell (Simulation::deposit_on_walls)
+	int64_t had = 0; // (Stage 584) given back: what the wall held of its solid as it gave (its own settling may have made it this step)
 };
 
 // (Stage 514) What a burner's feed burned in a step, as the simulation reckoned it: along `edge` from the gas main to the

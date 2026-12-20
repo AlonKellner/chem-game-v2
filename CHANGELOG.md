@@ -12,6 +12,298 @@
   - **The density bottle's lab is a little behind while it runs fast through a wait**: 10 to 19 % (some 2.5 to 5 s of a
     person's 88), its step longer than a frame. Every other experiment keeps its pace to the frame.
 
+## 0.614.0 (2026-12-20, Stage 614; no missed hand-offs with the inbox)
+
+- `docs/TDD_614_NO_MISSED_HANDOFFS.md` (T-DEV; the user's request, 2026-12-20). No behaviour of the lab changes, and no
+  record does.
+  - **A sign-off from the inbox means land now.** It carries no precondition: `make land` already waits for the
+    branch's own gate. `make ask-wait` says so.
+  - **A session that tells the user it is waiting names what it waits on**: the inbox's request, a run's URL, or the
+    user's answer. Never "waiting" alone.
+
+## 0.609.0 (2026-12-20, Stage 609; every question for the user asked of the inbox first)
+
+- `docs/TDD_609_QUESTIONS_TO_THE_INBOX.md` (T-DEV; the user's request, 2026-12-20). No behaviour of the lab changes, and
+  no record does.
+  - **Every question for the user goes to the inbox first, not only sign-offs.** A session asks `make ask KIND=question`
+    and waits (`make ask-wait ID=n`). The inbox answers it on the user's behalf (exit 0), or says it is the user's
+    (exit 4). Only then does the session ask the user, with the inbox's opinion in its question. CLAUDE.md says it as a
+    standing rule.
+  - A question is a request of its own: it neither replaces the branch's sign-off request nor is replaced by it.
+
+## 0.604.6 (2026-12-20, Stage 590; fizz seen close, findings)
+
+- `docs/TDD_590_FIZZ_CLOSE.md` (T-REN-ZOOM-17; R-GPU-5). Findings only: nothing in the game changes, to the bit.
+  - **Where fizz's frame goes at 6x**: every sixteenth frame the flask's 400,000 pixels are coloured again from their
+    kept beams (its copper's blue deepening past what a colour is held to). Its bubbles are a seventh of a frame; a cache
+    of them by place alone, and a colour held to a looser step, were tried and dropped.
+  - **A colour's change by a lattice of ratios**, built and dropped: strips of whole tiles coloured from their beams keep
+    their change, new over old in each colour, and a pixel between takes its strips' change. On the CPU's frames a
+    beaker at 2.4x took 70 % of its changes by ratios, within 0.17 on the eye metric of its beams'; with each pass waited
+    for, the lean pass's work for a step at 6x 67 ms to 27. Governed (a player's frames), no mark gained beyond the turns'
+    spread (held 6x 8.92 ms against 8.75): the governor already spreads the colouring, and the lean pass's 7 to 10 ms a
+    frame after a step goes on with fewer pixels coloured. Open: those frames' lean pass.
+
+## 0.604.5 (2026-12-19, Stage 603; the blind gallery, the verdict's ranking and the judge)
+
+- `docs/TDD_603_SMELL_VERDICT.md` (T-SMELL-4; R-SMELL-3 and R-SMELL-4 partly). Research tools only (`tools/smell/`,
+  outside every gate): the game is as it was.
+  - **A blind gallery to choose from** (`make smell-gallery`: `build/smell/gallery.html`, one file): nine
+    candidates, the leaderboard's best and its floors, each mapping fitted on every smell and shown on the lab
+    panel's 41 smells by their own GLSL, their names behind letters. Five parts: which of two pictures is this
+    smell's; which candidate shows a smell better; which of two is stronger or more pleasant at a glance, by each
+    mark and by the gauge; the panel side by side (from the measured description, or from the structure alone);
+    strips of a smell growing stronger and mixing into another. `CHECK=1`: a headless browser walks the page.
+  - **The choices are ranked** (`make smell-verdict FILE=`): shares told with intervals, the candidates' strengths
+    by Bradley and Terry's model, and the rank correlation of the eye's order with the leaderboard's.
+  - **An independent judge is ready and not sent** (`make smell-judge`): Claude asked the gallery's questions of
+    seven candidates, every question twice with its pictures swapped, as one batch. Its cost is said without a
+    network: 1,724 requests, 5 to 23 dollars (11 likely). It runs on the user's go and their key, for evaluation
+    only.
+  - **Found on the panel:** methane is shown with a smell (no row says it has none; the student reads one); a
+    smell read from its structure lands two thirds of the panel's spread from its measured description's picture;
+    the literature's table uses a third of a look's range and the trained mapping most of it.
+  - **Not in this stage:** the user's verdict and the judge's answers, which are the user's to give.
+
+## 0.604.4 (2026-12-19, Stage 602; a smell mapped to a look, the mappings ranked)
+
+- `docs/TDD_602_SMELL_MAPPINGS.md` (T-SMELL-3; R-SMELL-3 partly). Research tools only (`tools/smell/`, outside every
+  gate): the game is as it was.
+  - **A smell is mapped to a look's parameters seven ways, and the ways are ranked by cross-validation.** Two nulls,
+    the smell space's own components, a table from the literature (each smell word's source colour, harshness and
+    fineness), the two steps through a picture's encoder, the same end to end, and both together; each on all eight
+    looks, fitted on four fifths of the molecules and asked of the rest, trained against one encoder and scored by
+    another (`bench/smell/leaderboard.json`; `make smell-report` shows the table).
+  - **It works, and two mappings lead for opposite reasons.** A held-out smell's picture beats 82 % of the other
+    smells' descriptions with the end-to-end mapping (a null: 50 %), 64 % when the smell is read from the molecule's
+    structure alone. The literature's table is weaker at the words (54 %) and the best at what people are published
+    to match: colour 0.64, round against spiky 0.76 (the end-to-end: 0.57 and 0.56). The measures do not choose
+    between the two; the user's eye will. The two together, expected to win, land between them.
+  - **A look with a shape beats a flat colour** on every mapping that means something; the blob leads, by less than
+    the mappings differ.
+  - **Reading the smell from the structure is the weak link:** the picture of a compound never seen lies about two
+    thirds of the way to another smell's. With OpenPOM's embedding as the smell space that falls to 0.38 and the
+    words rise to 67 %; its labels' licence is the open question it has been since Stage 592.
+
+## 0.604.3 (2026-12-18, Stage 581; an emulsion spun)
+
+- `docs/TDD_581_EMULSION_SPUN.md` (GAME_SPEC §6 Drops, §13 the centrifuge; T-SEP-13 part 4, R-SEP-3, R-SEP-6).
+  - **The emulsion experiment gains a second part, spun:** two capped centrifuge tubes of the blue solution and oil, shaken
+    alike; one spun at 3000 rpm against a tube of water, the other left standing. The spun one is clear before its rotor is at
+    full speed; the standing one takes the better part of a minute. The report reads both boundaries at one moment and asks
+    which cleared first.
+  - **Fixed: the S key on a second vessel** while the first was still being shaken now shakes it at once. In a tutorial that
+    asked for both in turn, the second never began and the step never went on.
+
+## 0.604.2 (2026-12-19, Stage 582; molten lead, zinc and aluminium)
+
+- `docs/TDD_582_MOLTEN.md` (T-GEN-2 part 2, R-GEN-1; GAME_SPEC §8 "A substance's phases"). Every reading within its
+  resolution (the most, `activity_series`'s, 0.014 of one); the digests moved with the table's size.
+  - **A solid melts to a liquid of its own.** A solid's row may say where it melts and with what heat; its liquid is
+    made with the table, `molten_<solid>`, melting exactly there. Lead (327.46 °C), zinc (419.53 °C) and aluminium
+    (660.32 °C) so, each with its density, viscosity, conduction, compressibility and surface tension from the reference
+    correlations (the NEA's lead handbook; Assael et al.; Leitner et al.), its heat of fusion and heat capacity
+    NIST-JANAF's. Molten, each is seen as a liquid metal, by its solid's measured index, as mercury is.
+  - **On the bench:** lead and zinc shot in a crucible over a Bunsen burner melt, and freeze again off the heat.
+    Aluminium does not melt there yet: a vessel's walls do not radiate to what lies in it, and a bed of shot on a
+    red-hot floor stands near 470 °C (Open).
+  - **A molten metal and water take up none of each other** (nor ethanol, acetone, cyclohexane or dodecane): with no
+    pair they mixed ideally, and a lump of aluminium in hot water went into it as a melt.
+  - Iodine and magnesium wait: iodine's liquid lacks a measured density, viscosity and conduction in any source read;
+    molten magnesium would stop burning, its reactions being the solid's.
+  - The liquids kept in place go from 8 to 12 (Stage 575's `PerLiquid`): the emulsion's steps cost 1.4 % more work, the
+    other plays measured 0.2 to 0.4 %.
+
+## 0.604.1 (2026-12-19, Stage 598; the smell's looks, and what an encoder sees of them)
+
+- `docs/TDD_598_SMELL_LOOKS.md` (T-SMELL-2; R-SMELL-3 and R-SMELL-4 partly). Research tools only (`tools/smell/`,
+  outside every gate): the game is as it was.
+  - **Eight candidate looks for a smell, and three marks for its pleasantness, to be looked at:** `make smell-page`
+    writes one page that draws them all (a flat swatch as the floor, lines, wisps, a blob, motes, a flow of two
+    colours, strokes, ripples), with sliders for intensity (the opacity, and a ring gauge), pleasantness (a face, a
+    nose, or a face whose nose wrinkles) and the look's colour, harshness and fineness. Each look is one GLSL
+    function of three to eight parameters that serves a glyph at the cursor and a field over the screen alike.
+  - **A picture's encoder carries a smell's colour and not its shape.** Asked the published matches (lemon yellow,
+    mint green, berry pink, caramel and musty brown, burnt and putrid dark), two encoders each put the expected
+    colours above the others with an AUROC of 0.93 (0.47 with the words dealt to other colours). Asked whether
+    pungent and sour are spiky and sweet is round, they fail on every look but one, and disagree with each other. So
+    a mapping may be trained against an encoder for colour, and harshness comes from the literature
+    (`bench/smell/e0.json`).
+  - **The colour's parameters span what the screen shows.** Measured, a quarter of each chroma axis changed nothing
+    (the colour asked for was outside the gamut); the parameters now say a share of the chroma the screen shows at
+    that lightness and hue.
+  - **Each look's parameters are measured** as an encoder and a stand-in for the eye see them, and each look's cost:
+    0.7 to 2.3 ms a frame at 1920x1080, the strokes and the ripples over 7 (`bench/smell/axes.json`, `cost.json`).
+
+## 0.604.0 (2026-12-20, Stage 604; session records held where they are checked)
+
+- `docs/TDD_604_SESSION_RECORDS_HELD.md` (dev cycle; no behaviour, no record changes).
+  - **The `session_record` self-test makes its own record** (`chem_tool bench --record`, 0.4 s). Before, it used
+    `bench/sessions/pressure`, so a branch whose session moved failed it as a tooling failure (`train_shape`, stage-565
+    and stage-587).
+  - **`make sessions-check` fails when a session is not digest for digest.** Its exit was `tail`'s, so it never failed;
+    now it says `make sessions`.
+
+## 0.601.7 (2026-12-19, Stage 587; the spirit burner's wick and its fuels)
+
+- `docs/TDD_587_SPIRIT_FUELS.md` (T-BURN-8b, R-BURN-4; GAME_SPEC §12.5, §13). Every bench that was burns as it did.
+  - **A spirit burner's wick turns up and down**: on the slider every burner has, from 1 to 9 mm (4.5 as it is made).
+    Turned up its wick burns faster and its flame stands taller; turned down, slower and shorter.
+  - **Methanol or propan-2-ol in its bottle** (`fuel`): each burns at its own rate, lights at its own temperature and
+    has its own flame, solved for it at build. Methanol's flame is a little smaller and shows no yellow; propan-2-ol's a
+    little larger.
+
+## 0.601.6 (2026-12-18, Stage 565; fuels, and a gas cartridge burner)
+
+- `docs/TDD_565_FUELS.md` (T-BURN-8, R-BURN-4; GAME_SPEC §7, §12.5, §13). Every bench that was is as it was.
+  - **A cartridge burner**: a burner on a can of liquid butane (`make` `cartridge`), 60 g of it an hour wide open at
+    20 C, as a laboratory cartridge burner's maker gives. Its gas is the liquid's vapour, its pressure the liquid's: as it
+    burns the can cools and its flame weakens; in a cold room it barely burns; it goes out as it empties.
+  - **Four fuels in the tables**: propane and butane (liquid and gas), methanol and propan-2-ol, with their boiling and
+    burning; each held to its sources (NIST's vapour pressures and heats, Westbrook and Dryer's rates).
+  - **A flame of any fuel**: the flame's shape is solved at build for each make of burner and its fuel, and its limits
+    follow its fuel's flame speed (NACA Report 1300).
+  - **A sealed can of liquid butane could not be made**: a sealed cell's temperature was judged before it was given its
+    energy. Now it is judged at the energy it is given.
+
+## 0.601.5 (2026-12-19, Stage 593; a smell from a structure, measured)
+
+- `docs/TDD_593_SMELL_FROM_STRUCTURE.md` (T-SMELL-1; R-SMELL-1 and R-SMELL-2 partly). Research tools only
+  (`tools/smell/`, outside every gate): the game is as it was.
+  - **A compound's smell is predicted from its structure and the prediction is measured.** From what the game can
+    count of a molecule, a model gives the words that describe its smell, whether it smells at all, whether it
+    irritates, how pleasant it is and at what amount it is first smelled. On molecules held out it finds the words
+    with an AUROC of 0.80 and "no odour" with 0.95, pleasantness with r 0.61, and the threshold within a factor of
+    ten (`bench/smell/e1.json`).
+  - **Small and inorganic molecules read worse,** and are scored apart, as is a panel of the game's gases and a
+    laboratory's classic smells that the model never sees (`bench/smell/panel.json`). For the lab's known gases a
+    measured row has to stand above the estimate.
+  - **The rows:** five public sets joined on structure, 6,747 molecules. Each source's terms and each file's hash are
+    in a ledger (`tools/smell/sources.json`); nothing fetched is committed, and what may not ship is marked.
+  - **A mixture's smell** follows the rule of `docs/roadmap/SMELL.md` §3, its invariants tested. How intensity grows
+    with concentration is fitted from people's ratings at two dilutions; the rule's other constants are design
+    values, said as such.
+  - Long runs go to GitHub's runners (`make smell-remote`), which make the same rows and folds as this machine, bit
+    for bit.
+
+## 0.601.4 (2026-12-19, Stage 584; a crystal's sheen)
+
+- `docs/TDD_584_SHEEN.md` (T-LIQ-18, R-LIQ-13; GAME_SPEC §12.3 "A crystal's face is a mirror").
+  - **Iodine's crystals glint.** Each needle of a deposit has a face, turned from the glass it grew on by a tilt of its
+    own, that turns away Fresnel's share of iodine's index (n 2, k 1 to begin: 0.2 met straight on, the user's eye to
+    judge). What it turns away is a ray of its own, walked into the room as the glass's front reflection is: a coat
+    of crystals shows a violet-grey sheen over its near-black, each face by its angle. It turns with its vessel and
+    grows from nothing with its crystal: nothing pops. Lamps and flames light nothing yet, so there are no sparks.
+  - `data/optics/media.json`: a surface may name its faces' index (`faces`, an `nk_table`); iodine's deposit does.
+  - **Fixed: a wall's dew dried up whole left what was dissolved in it dry** (invariant X2, the user's cold finger): the
+    last quantum of its water now stays while something is dissolved in it, as everywhere else in the kernel. Invariant WD1 reads what a wall held of its solid as it gave it back, not as the step began, and a face's rows of one gas summed against its ledger (a gas given back from two of its phases in one step).
+
+## 0.601.3 (2026-12-19, Stage 585; a nucleation rate's nuclei borne by the trapezoid)
+
+- `docs/TDD_585_NUCLEI_BY_THE_TRAPEZOID.md` (GAME_SPEC §3; R-CORE-1). A step bore its nuclei at its nucleation rate
+  as the step began, and the guide held that rate to 2 % of itself a step. The nuclei now have the trapezoid an
+  extent has had since Stage 175: half the rate's change over the step is borne with the next. Their rate's change is
+  held to what the trapezoid misjudges instead, a third of itself a step. Ammine's step 5 at 100x takes 177 steps of
+  its ten seconds where it took 332, no farther from short steps (its worst sample, step 22's drying, is as it was).
+  Every experiment against short steps: 80 of 90 alike, all steps 2.1 % fewer (alum 12 %, ammine 12 %, solubility
+  18 %, yield 24 %), the same 34 over a resolution.
+  A reaction still paying back what a long step took too much is no longer said to stop (the demo's crystals were
+  said to grow twice).
+
+## 0.601.2 (2026-12-18, Stage 572; iodine taken out of water by an oil)
+
+- `docs/TDD_572_EXTRACTION.md` (GAME_SPEC §6 Across a boundary, §10; T-SEP-13 part 3, T10, R-SEP-3, R-SEP-6).
+  - **Iodine dissolves in an oil.** Crystals of iodine dissolve in cyclohexane to its measured solubility (2.7 g in 100 g at
+    25 C), as they would melt into a liquid of their own, and turn it violet.
+  - **Iodine shares itself between water and an oil**, about sixty to one toward cyclohexane. Shaken, the two share it at
+    once; left standing, it crosses the line between them slowly, a few percent an hour.
+  - **A new experiment, year 1,** `extraction`: iodine water shaken with cyclohexane once with 10 mL and twice with 5 mL; what
+    each left titrated with thiosulfate, starch showing the end point. Two small portions take more than one large.
+  - **Starch**, the indicator of iodine's titrations: dissolved, it takes iodine into its helix, deep blue (fifty times iodine's
+    own colour), so firmly that the last trace shows; its blue fades as it warms. Measured: how firmly at 1 to 20 C, its heat,
+    its colour.
+  - **Fixed: "all of it" on the pour slider,** clicked at its very end, poured a pixel's share short of all; a recorded play's
+    click there missed the slider, and poured 50 mL by hand from a vessel holding more. The arrow keys now reach all of it too.
+  - **Changed: iodine's vapour with no crystals to grow on** no longer stays at any strength. Over its liquid's vapour pressure it
+    condenses, as every vapour does, to a mist of liquid iodine that freezes in time.
+  - **Fixed: water condensing into a dry vessel** (dew into an oil) could hold nothing dissolved until the next step: its balance
+    is now found in the same step.
+
+## 0.601.1 (2026-12-19, Stage 579; main's verification mended: the smoothness walk's names, the sanitizers' keys)
+
+- `docs/TDD_579_SMOOTH_NAMES.md` (GAME_SPEC §12.8, §18 SM1; R-SMOOTH-1). The lab is as it was: every digest, record and session.
+  - **The smoothness walk names a change by the thing it lies on.** A stirring rod or a tripod's leg lying across a vessel had taken the vessel's changes, and they were told as the screen's own: 76 rows of main's walk on 2026-12-18. A bar now counts only where it lies.
+  - **The record of what changes at once made again on all 90 experiments** (`bench/smooth/`): 105 rows renamed, and 45 rows new or worse since 2026-12-17, recorded with the user's approval and listed as Open in the TDD. Main's daily walk is green again and catches the next one.
+  - **A keys run under the sanitizers has an hour, not 900 s.** `hydrogen_volume` does the same work as before, and took 705 s alone on a runner.
+
+## 0.601.0 (2026-12-19, Stage 601; a slimmer context)
+
+- `docs/TDD_601_SLIMMER_CONTEXT.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **CLAUDE.md cut from 27.5 KB to 9.8 KB.** Its full command catalogue moves, word for word, to `docs/WORKFLOW.md`
+    "Commands", and its per-header map to `docs/ARCHITECTURE.md` "The map". It keeps the rules, the everyday
+    commands and a directory a line. A line that went in CLAUDE.md's map or catalogue goes there now.
+  - **Every make's banners are said once per worktree**, again after an hour or when they change (`tools/said.py`;
+    `BANNERS=all`: every make). This covers main's failure, the approvals waiting and the inbox's verdict.
+  - **`make remote CMD=` passes its command as written**: `$OUT` and a redirect are the runner's.
+
+## 0.600.0 (2026-12-19, Stage 600; the inbox's sign-off lands)
+
+- `docs/TDD_600_INBOX_SIGN_OFF_LANDS.md` (fix forward of Stage 599). No behaviour of the lab changes, and no record does.
+  - **`make land` takes the inbox's sign-off.** It took only "signed off by the user", so it refused every stage the
+    inbox signed (stage-593 first).
+  - The inbox's sign-off is checked against the inbox's own record: the request it names must be signed for that
+    stage and branch.
+
+## 0.599.0 (2026-12-19, Stage 599; the inbox)
+
+- `docs/TDD_599_INBOX.md` (T-DEV; the user's request, 2026-12-19). No behaviour of the lab changes, and no record does.
+  - **A stage's sign-off is asked of the inbox, not of the user in each session.** `make ask SUMMARY='...'` puts the
+    request in one inbox with what the stage changed; `make ask-wait` waits for the verdict. An inbox session signs
+    it off on the user's behalf, rejects it where the user plainly would, or brings it to the user.
+  - The user's verdicts and overrulings are kept, for the inbox to learn what the user cares about.
+  - The user answered about two thirds of some 160 messages in five days with "status?", "signed off" or "proceed".
+
+## 0.597.1 (2026-12-19, Stage 594; main's carry record after Stage 557)
+
+- `docs/TDD_594_CARRY_RECORD_AFTER_557.md` (GAME_SPEC §12.3, §18 O50). Nothing in the game changes.
+  - **Main's carry record made again** (the user's approval): since Stage 557 a vessel taken up comes nearer over 0.15 s,
+    and the pass does not carry a picture that changes size, so the close carry's worst frame is 11.8 % torn where 9.4 was
+    recorded, and a set-down's mean 5.3 % where 4.8. It failed ctest `carry_record` on main, and every train with it.
+
+## 0.597.0 (2026-12-19, Stage 597; land first, approve after)
+
+- `docs/TDD_597_LAND_FIRST.md` (T-DEV; the user's decision, 2026-12-19). No behaviour of the lab changes, and no record
+  does.
+  - **A reading that moved beyond its instrument's resolution no longer stops a stage.** Its record is made, and what
+    moved is listed for the user, who looks at it when back: `make approvals` (every make says how many lists wait). A
+    reading the user does not take becomes a fix-forward stage.
+  - The train, the pre-land, `make remake`, `make verify-record`, `make records` and `make sessions` do so.
+    `APPROVED=0` (or `APPROVE_LATER=0`): refused, as before. Smooth's, carry's and the estimators' records wait for
+    `APPROVED=1` as they did.
+  - Fixed stages waited 5 to 14 hours overnight for an approval of records that main's merges had moved (514, 441,
+    567).
+
+## 0.596.1 (2026-12-19, Stage 592; the smell track written down)
+
+- `docs/TDD_592_SMELL_TRACK.md` (T-SMELL-0; R-SMELL-1 to R-SMELL-6). Documents only: the game is as it was.
+  - **A track for smell** (`docs/roadmap/SMELL.md`, the user's ask of 2026-12-19): what the air smells like, shown
+    around the cursor and over the picture by one core mechanic: the airborne mixture's place in smell space, a trained
+    mapping to a few parameters, an animated look.
+  - **The research comes first:** any compound's smell predicted from its structure, eight candidate looks and four
+    pleasantness marks, six mappings, a cross-validated ranking and a blind gallery for the user's choice. The game's
+    two modes follow that verdict.
+  - **What was surveyed:** how the game holds its gases, what people match to a smell, what a picture's encoder can
+    tell, the models and their data's terms.
+
+## 0.596.0 (2026-12-19, Stage 596; a train GitHub's network failed is run again)
+
+- `docs/TDD_596_NETWORK_NOT_THE_STAGE.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **A train that GitHub's network failed runs its failed jobs once more**, and its branch stays in the queue. On
+    2026-12-18 one whose checkouts and Godot download failed was read as its stage's failure, and Stage 572 was out of
+    the queue for a day: the download was not counted as a runner's setting up, nor a job other than a shard's, and the
+    jobs cancelled beside them were counted against it.
+  - **Godot's download is tried again** before its job fails.
+
 ## 0.580.0 (2026-12-18, Stage 580; the rays' budget and the level of detail held together)
 
 - `docs/TDD_580_BUDGET_AND_DETAIL.md` (GAME_SPEC §12.2, §12.3, §18 O34 (h), O40 (f); R-GPU-5, T-GPU-5). The picture is drawn as

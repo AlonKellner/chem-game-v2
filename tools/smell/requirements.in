@@ -1,0 +1,12 @@
+# The smell pipeline's environment (docs/roadmap/SMELL.md, T-SMELL): its own, outside every gate.
+# requirements.txt is this file resolved (make smell-env COMPILE=1 writes it again).
+numpy
+pandas
+scipy
+scikit-learn
+rdkit
+torch
+sentence-transformers
+pytest
+moderngl
+anthropic

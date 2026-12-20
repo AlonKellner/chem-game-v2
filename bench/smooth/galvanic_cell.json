@@ -7,7 +7,7 @@
 		{
 			"step": 1,
 			"title": "Each rod into its own solution",
-			"thing": "the screen's own",
+			"thing": "zinc_beaker",
 			"frames": 1,
 			"eye": 11.7,
 			"tiles": 8
@@ -23,18 +23,18 @@
 		{
 			"step": 3,
 			"title": "Join the two solutions",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 37.6,
-			"tiles": 20
+			"thing": "zinc_beaker",
+			"frames": 3,
+			"eye": 30.9,
+			"tiles": 41
 		},
 		{
-			"step": 3,
-			"title": "Join the two solutions",
-			"thing": "zinc_beaker",
+			"step": 4,
+			"title": "Read it",
+			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 10.9,
-			"tiles": 1
+			"eye": 18.7,
+			"tiles": 20
 		}
 	]
 }

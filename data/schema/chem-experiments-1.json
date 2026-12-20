@@ -596,7 +596,7 @@
               "type": "number"
             },
             "gas_ml_min": {
-              "description": "(Stage 514) its gas, methane, its valve wide open; none: a laboratory Bunsen's (data/flame.json) [mL/min]",
+              "description": "(Stage 514) its gas, methane (Stage 565: a cartridge's, its fuel's vapour), its valve wide open; none: its make's (data/flame.json) [mL/min]",
               "type": "number"
             },
             "collar": {
@@ -604,6 +604,14 @@
               "type": "number",
               "minimum": 0.0,
               "maximum": 1.0
+            },
+            "make": {
+              "description": "(Stage 565) bunsen (on the bench's gas main) or cartridge (on its can of butane); none: bunsen",
+              "type": "string"
+            },
+            "fuel_g": {
+              "description": "(Stage 565) a cartridge's liquid fuel (data/flame.json's, unless given) [g]",
+              "type": "number"
             }
           },
           "required": [
@@ -648,7 +656,15 @@
               "$ref": "#/$defs/knobs"
             },
             "fuel_g": {
-              "description": "(Stage 124) its bottle's ethanol [g]",
+              "description": "(Stage 124) its bottle's fuel [g]",
+              "type": "number"
+            },
+            "fuel": {
+              "description": "(Stage 587) its fuel: ethanol, methanol or isopropanol; none: ethanol",
+              "type": "string"
+            },
+            "wick_mm": {
+              "description": "(Stage 587) its wick out of its collar, 1 to 9; none: as it is made (data/flame.json) [mm]",
               "type": "number"
             },
             "glass_g": {

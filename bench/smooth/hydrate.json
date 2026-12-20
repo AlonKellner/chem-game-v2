@@ -15,6 +15,14 @@
 		{
 			"step": 2,
 			"title": "Tare",
+			"thing": "dish",
+			"frames": 1,
+			"eye": 29.2,
+			"tiles": 1
+		},
+		{
+			"step": 2,
+			"title": "Tare",
 			"thing": "jar",
 			"frames": 2,
 			"eye": 10.2,

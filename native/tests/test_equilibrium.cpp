@@ -733,6 +733,39 @@ TEST_CASE("speciation: a film of water in air has its ions by shares of a quantu
 	CHECK(film.kappa_real == doctest::Approx(litre.kappa_real).epsilon(0.02));
 }
 
+TEST_CASE("measured: starch holds iodine by Khan's constants and Takahashi's heat: a kilogram of water half saturated at his free iodine, 1.4 to 20.4 C, settles there; -16,800 cal a mole; 19.5 mg to 100 mg of amylose (Stage 572)") {
+	using namespace builtin;
+	const SpeciesTable &table = builtin_species();
+	// Takahashi and Ono 1972: dH -16,800 cal per mol of I2, by calorimetry at 25 C
+	const double dh = table.species(starch_iodine_aq).hf - table.species(starch_aq).hf - table.species(iodine_aq).hf;
+	CHECK(dh == doctest::Approx(-16800.0 * 4.184).scale(0.0).epsilon(1e-3));
+	// a segment holds one I2: 19.5 mg to 100 mg of amylose (Khan 1970 at 20.4 C)
+	CHECK(100.0 * static_cast<double>(table.molar_mass_ug(iodine_aq)) / static_cast<double>(table.molar_mass_ug(starch_aq)) == doctest::Approx(19.5).scale(0.0).epsilon(0.01));
+	// Khan 1970, Table 5.12: the free iodine at half saturation, its reciprocal the constant
+	struct Point {
+		double celsius, free_m;
+	};
+	const double segments = 1e-5; // mol in a kilogram of water
+	double last = 0.0;
+	for (const Point &p : { Point{ 1.4, 0.25e-6 }, Point{ 7.7, 0.50e-6 }, Point{ 14.2, 0.92e-6 }, Point{ 20.4, 1.50e-6 } }) {
+		const Both x = both([&](World::Builder &b, CellId c) {
+			b.set_amount(c, water, mol(55.508));
+			b.set_amount(c, nitrogen, mol(0.02));
+			b.set_amount(c, starch_aq, mol(segments));
+			b.set_amount(c, iodine_aq, mol(0.5 * segments + p.free_m));
+		},
+				p.celsius + 273.15);
+		const auto held = [&](SpeciesId s) { return static_cast<double>(x.settled.amount[static_cast<size_t>(s.index)]) * MOL_PER_QUANTUM; };
+		const double bound = held(starch_iodine_aq), free_segments = held(starch_aq), free_iodine = held(iodine_aq);
+		const double k = bound / (free_segments * free_iodine);
+		MESSAGE(p.celsius << " C: " << bound / segments << " of the segments hold iodine, the free " << free_iodine * 1e6 << " uM; K " << k << " against Khan's " << 1.0 / p.free_m);
+		CHECK(k == doctest::Approx(1.0 / p.free_m).scale(0.0).epsilon(0.15));
+		CHECK(bound / segments == doctest::Approx(0.5).scale(0.0).epsilon(0.1));
+		CHECK((last == 0.0 || k < last)); // looser as it warms
+		last = k;
+	}
+}
+
 // (Stage 562) Cells the experiments hold (quanta, 1e-12 mol) whose last liquid is going: the spirit burner's hot gas with a
 // trace of ethanol and water (it took 24 rounds to no answer), the Dumas flask's vapour with its last quanta of acetone, and
 // the burned magnesium's steam with a film that holds one magnesium ion

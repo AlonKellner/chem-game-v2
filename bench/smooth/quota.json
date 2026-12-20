@@ -2,16 +2,8 @@
 	"format": "chem-smooth-record/1",
 	"id": "quota",
 	"unresolved": 0,
-	"million_samples": 21,
+	"million_samples": 22,
 	"rows": [
-		{
-			"step": 3,
-			"title": "The beaker on the balance",
-			"thing": "beaker",
-			"frames": 2,
-			"eye": 38.2,
-			"tiles": 12
-		},
 		{
 			"step": 4,
 			"title": "About 1.90 g of malachite",
@@ -24,14 +16,6 @@
 			"step": 4,
 			"title": "About 1.90 g of malachite",
 			"thing": "jar",
-			"frames": 1,
-			"eye": 7.5,
-			"tiles": 9
-		},
-		{
-			"step": 4,
-			"title": "About 1.90 g of malachite",
-			"thing": "the screen's own",
 			"frames": 2,
 			"eye": 20.6,
 			"tiles": 12
@@ -39,18 +23,18 @@
 		{
 			"step": 5,
 			"title": "The acid",
-			"thing": "beaker",
+			"thing": "acid",
 			"frames": 2,
-			"eye": 88.6,
-			"tiles": 2
+			"eye": 124.7,
+			"tiles": 32
 		},
 		{
 			"step": 5,
 			"title": "The acid",
-			"thing": "the screen's own",
-			"frames": 3,
-			"eye": 124.7,
-			"tiles": 32
+			"thing": "beaker",
+			"frames": 1,
+			"eye": 26.8,
+			"tiles": 2
 		},
 		{
 			"step": 6,
@@ -65,40 +49,24 @@
 			"title": "Off, to cool",
 			"thing": "the screen's own",
 			"frames": 2,
-			"eye": 76.0,
+			"eye": 60.3,
 			"tiles": 2
-		},
-		{
-			"step": 10,
-			"title": "Until the crop has grown",
-			"thing": "beaker",
-			"frames": 1,
-			"eye": 19.9,
-			"tiles": 2
-		},
-		{
-			"step": 11,
-			"title": "The funnel on the flask",
-			"thing": "funnel",
-			"frames": 1,
-			"eye": 10.7,
-			"tiles": 1
 		},
 		{
 			"step": 15,
 			"title": "Into the dish",
 			"thing": "funnel",
 			"frames": 2,
-			"eye": 10.8,
-			"tiles": 19
+			"eye": 141.8,
+			"tiles": 18
 		},
 		{
 			"step": 16,
 			"title": "Hand them in",
 			"thing": "funnel",
 			"frames": 1,
-			"eye": 65.9,
-			"tiles": 3
+			"eye": 65.0,
+			"tiles": 2
 		}
 	]
 }

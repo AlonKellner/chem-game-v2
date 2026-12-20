@@ -12,6 +12,7 @@
 
 namespace chem {
 class SpeciesTable;
+struct SpeciesId;
 }
 namespace lab::glass {
 struct Vessel;
@@ -63,8 +64,18 @@ struct Spirit {
 	double radiant_fraction = 0.0; // of what it burns, radiated away
 	double sibulkin = 0.0; // the laminar stagnation point's constant
 	double match_w = 0.0, match_s = 0.0; // a match: its power into the zone, and for how long
+	// (Stage 587) its fuel (a liquid's id: ethanol's unless "spirit" "fuels" gives another its own B, film, autoignition
+	// and radiant share); its wick out of its collar, mm: as it is made, and the least and the most it is turned to
+	std::string fuel = "ethanol";
+	double wick_mm = 0.0, wick_least_mm = 0.0, wick_most_mm = 0.0;
 };
 const Spirit &spirit();
+// (Stage 587) a spirit burner of a fuel: ethanol's, or another's of data/flame.json's "spirit" "fuels"; none for one it lacks
+const Spirit *spirit_of(const std::string &fuel);
+// (Stage 587) its burning at a wick `mm` out of its collar, a share of its rate as it is made: the wick's burning surface
+// a cylinder of its radius and that height with its top, its rate as Spalding's sphere of the same surface's radius
+// (the rate goes as the radius): sqrt((r h / 2 + r^2 / 4) / r_made^2); 1 at the height it is made at
+double wick_share(const Spirit &s, double mm);
 // its wick's burning rate, kg/s: Spalding's, 4 pi r (k/cp) ln(1 + B)
 double wick_kg_s(const Spirit &s);
 // the conductance from its zone at `flame_k` to the floor of what stands over it at `floor_k`, W/K: Sibulkin's
@@ -86,19 +97,35 @@ struct Bunsen {
 	double soot_drift = 0.0; // (Stage 538) soot_drift_m_s's
 	std::array<double, 3> soot_burns{}; // and soot_burnt_per_s's: its rate, its activation (J/mol), its surface (m^2/kg)
 	double nusselt = 0.0, barrel = 0.0; // a laminar stream's in a tube of one temperature; its barrel's length, m
+	// (Stage 565) its make ("field"'s object: "bunsen", "cartridge") and its fuel ("field" "fuels"' key): the line its
+	// flame strikes back at is methane's times (its fuel's fastest flame over methane's)^2, its quenching depth the
+	// diffusivity over the flame's speed (NACA Report 1300, p. 191); blow-off's the same (its p. 197)
+	std::string kind = "bunsen", fuel = "methane";
+	double back_scale = 1.0;
+	// (Stage 565) a cartridge's ("cartridge"): its can, m^3; its fuel, g; the pressure over the room's at which its gas
+	// is `gas_ml_min` wide open, Pa (its fuel's vapour at `rated_k`); its can's heat to the room's air, W/K
+	double can_volume = 0.0, fuel_g = 0.0, rated_pa = 0.0, rated_k = 0.0, can_w_k = 0.0;
 };
 const Bunsen &bunsen();
+// (Stage 565) a gas burner by its make: "bunsen" (the Bunsen's own) or "cartridge"; none for another
+const Bunsen *gas_burner(const std::string &kind);
+// (Stage 565) what its gas flows at, a share of what it does at its rated pressure: a jet's, as the square root of the
+// pressure over the room's (a cartridge's; a main's at its own pressure: 1)
+double jet_share(const Bunsen &b, double over_pa);
 // (Stage 531, GAME_SPEC §7, A flame's limits; data/flame.json's "limits") where a premixed flame holds on its bore. Near
 // the wall its stream's speed rises from nought by a gradient, 1/s; where that is under what its mixture's flame can
 // climb, the flame strikes back down the bore; where it is over what it can hold, it blows off
 enum class Holds { Port, StrikesBack, BlowsOff };
 double strikes_back_per_s(double phi); // at an equivalence ratio (0 or less given: no premixed flame, it never does)
 double blows_off_per_s(double phi);
+double strikes_back_per_s(const Bunsen &b, double phi); // (Stage 565) a make's, its fuel's
+double blows_off_per_s(const Bunsen &b, double phi);
 // what it burns at its valve (0: shut) and its collar (Stage 523: its air's opening): its gas, mol/s, of a burner of `ml_min` wide open, and its primary air's share
 struct Gas {
 	double mol_s = 0.0, air = 0.0;
 };
 Gas gas_at(double valve, double air, double ml_min);
+Gas gas_at(const Bunsen &b, double valve, double air, double ml_min); // (Stage 565) a make's
 // (Stage 531) its stream where it leaves: its mixture's equivalence ratio (0: no air drawn in, all fuel), its gradient at
 // the bore's wall, 1/s (Poiseuille's, 4 Q / pi R^3); the bore of a burner of `ml_min` as its gas's cube root, so every size's
 // stream at its rated gas is a laboratory Bunsen's
@@ -107,8 +134,15 @@ struct Stream {
 };
 Stream stream_at(const Gas &gas, double ml_min);
 Holds holds(const Stream &s);
+Stream stream_at(const Bunsen &b, const Gas &gas, double ml_min); // (Stage 565) a make's
+Holds holds(const Bunsen &b, const Stream &s);
 // methane's heat burnt to carbon dioxide and steam, J/mol (the table's)
 double methane_j_mol(const chem::SpeciesTable &table);
+// (Stage 565) a fuel's gas by its name in data/flame.json: the table's species of that id where it is a gas (methane),
+// else its `_vapour` (butane's, the liquid's name its own); none where neither is
+chem::SpeciesId fuel_gas(const chem::SpeciesTable &table, const std::string &fuel);
+// (Stage 565) any fuel's of carbon, hydrogen and oxygen, the same way
+double burnt_j_mol(const chem::SpeciesTable &table, const chem::SpeciesId &fuel);
 // its burnt gas: what it releases and the share of it radiated; the heat it carries a kelvin (its gas's heat over its
 // adiabatic rise), W/K; its temperature, what it radiates gone; its speed and its breadth where it meets what stands over
 // it, m/s and m (its mixture's speed at the bore, kept as it burns, and buoyancy's over the gap; its breadth by what it is)
@@ -116,6 +150,8 @@ struct Flame {
 	double released_w = 0.0, radiant = 0.0, carries_w_k = 0.0, kelvin = 0.0, speed = 0.0, across = 0.0;
 };
 Flame burnt(const Gas &gas, double j_mol, double radiant, double air_k, double bore_m, double gap_m);
+Flame burnt(const Bunsen &b, const Gas &gas, double j_mol, double radiant, double air_k, double gap_m); // (Stage 565) a make's, its bore
+Flame burnt(const Bunsen &b, const Gas &gas, double j_mol, double radiant, double air_k, double gap_m, double bore_m);
 // the stagnation-point coefficient of such a flame at a wall, W/m^2 K: Sibulkin's, times `over_laminar`
 double stagnation_w_m2_k(const Flame &f, double wall_k);
 // the area that coefficient acts over, m^2: the wall's outside from where the flame meets it, each ring of it by

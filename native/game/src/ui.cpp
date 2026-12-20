@@ -2811,7 +2811,8 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	}
 	if (after("panel:slider@", rest)) {
 		const Rect r = Impl::pour_slider();
-		x = r.x + r.w * static_cast<float>(std::atof(std::string(rest).c_str()));
+		// (Stage 572) a share of the track; its end the track's last pixel, the slider's "all of it" (one past it is off the track)
+		x = std::min(r.x + r.w * static_cast<float>(std::atof(std::string(rest).c_str())), r.x + r.w - 0.5f);
 		y = r.cy();
 		covers(r);
 		return true;
