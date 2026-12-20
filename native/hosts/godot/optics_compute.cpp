@@ -333,35 +333,40 @@ vec4 whole_shown(vec3 a) {
 	return vec4(c, seen);
 }
 
-// (Stage 330) the bare wall the scene shows at a place of the anchor's screen (linear): what a view shows where no
-// view has been yet (its bodies come at rest). The room's table (base 0), not wall_from's: past the view that is the
-// screen's own, its panels' paint, while the room's is continued past it (Stage 294). (Stage 333) Past the screen, while
-// zoomed, the room there as the view lays it out: the table of the place (each the screen's extent across and down;
-// params.listed their directory in the wall's buffer), where the room's has only its edge's rows and columns.
-vec3 wall_seen(vec3 a) {
-	vec2 p = a.xy;
-	wall_base = 0;
-	if (params.listed >= 0) {
-		vec2 extent = vec2(float(WALL_COLUMNS), float(WALL_ROWS));
-		ivec2 t = ivec2(clamp(floor(a.xy / extent), vec2(-1.0), vec2(1.0)));
-		int k = (t.y + 1) * 3 + t.x + 1;
-		int first = k == 4 ? -1 : int(wall_vec(params.listed + k).x);
-		if (first >= 0) {
-			wall_base = params.listed + first;
-			p = p - vec2(t) * extent;
-		}
-	}
-	p.y = clamp(p.y, -1.0, float(WALL_ROWS));
+// (Stage 621, GAME_SPEC §12.3 "A view's change resamples the settled pixels") the bare room at a place of the room's
+// picture at 1x (linear; `l` as anchor_place gives it for the view at 1x, its z the span there of a pixel of the view
+// now): the scene's table of the room at 1x with the bench's plate (the first of the wall's tiles, Ui's fixed_room:
+// params.listed its directory), read over the place's box as the screen's pass reads the wall. Its edges are the room's
+// at 1x, so a view in motion shows it where it stands at any zoom: its ruling and the bench's plate. (Not zoomed, the
+// scene's own table is the room at 1x.)
+vec3 room_at(vec3 l) {
+	wall_base = params.listed >= 0 ? params.listed + int(wall_vec(params.listed).x) : 0;
 	vec3 c;
 	if (scene_vec(4).w > 0.5) {
-		vec4 v = infrared_shown(1.0); // the room's own temperature (Stage 46)
+		vec4 v = infrared_shown(1.0);
 		c = vec3(anchor_linear(v.x), anchor_linear(v.y), anchor_linear(v.z));
 	} else {
-		float half_span = 0.5 * max(a.z, 1.0e-3);
-		c = vec3(min(display_exposure() * wall_span(wall_profile(p.y), p.x - half_span, p.x + half_span), 1.0));
+		float h = 0.5 * max(l.z, 1.0e-3);
+		c = vec3(min(display_exposure() * wall_box(vec4(l.x - h, l.x + h, l.y - h, l.y + h)), 1.0));
 	}
 	wall_base = 0;
 	return c;
+}
+// (Stage 621) whether the room's picture at 1x about a place shows the bare room alone: each of its pixels read there as
+// the room shows that pixel (to the eye: seen_apart), none a body a view has shown
+bool whole_bare(vec3 l) {
+	for (int k = 0; k < 16; k++) {
+		if (k >= anchor_samples(l)) {
+			break;
+		}
+		vec3 at = anchor_sample(l, k);
+		vec4 v = anchor_vec(4, int(at.x), int(at.y));
+		vec3 r = room_at(vec3(at.x + 0.5, at.y + 0.5, 1.0));
+		if (seen_apart(vec3(encode1(v.x), encode1(v.y), encode1(v.z)), vec3(encode1(r.x), encode1(r.y), encode1(r.z)))) {
+			return false;
+		}
+	}
+	return true;
 }
 
 void main() {
@@ -438,8 +443,15 @@ void main() {
 		if (covered) {
 			c = anchor_shown(a, 3);
 		} else {
-			vec4 w = whole_shown(anchor_place(p, now, vec4(1.0, 0.0, 0.0, 0.0)));
-			c = w.w > 0.5 ? vec3(w.x, w.y, w.z) : wall_seen(a);
+			// (Stage 621) past it, the room's picture at 1x where a view has shown a body there; elsewhere the bare room drawn
+			// at the view now (as sharp as the room is at 1x), never a part of the screen the view has not laid out
+			vec3 l = anchor_place(p, now, vec4(1.0, 0.0, 0.0, 0.0));
+			vec4 w = whole_shown(l);
+			bool body = w.w > 0.5 && !whole_bare(l);
+			c = body ? vec3(w.x, w.y, w.z) : room_at(l);
+#ifdef OPTICS_RESAMPLE_TINT
+			c = body ? c * vec3(1.0, 0.6, 0.6) : c * vec3(0.6, 0.6, 1.0);
+#endif
 		}
 		imageStore(shown_image, at, vec4(encode1(c.x), encode1(c.y), encode1(c.z), 1.0));
 	}
@@ -1431,6 +1443,7 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why, 
 						(std::getenv("LAB_BENT_MOST") != nullptr ? godot::String("#define OPTICS_BENT_MOST_ASKED ") + godot::String(std::getenv("LAB_BENT_MOST")) + godot::String("\n") : godot::String()) +
 						(std::getenv("LAB_MEMBERS_BENT") != nullptr ? godot::String("#define OPTICS_MEMBERS_ASKED ") + godot::String(std::getenv("LAB_MEMBERS_BENT")) + godot::String("\n") : godot::String()) +
 						godot::String("#define OPTICS_FULL_SPREAD ") + godot::String(std::getenv("LAB_FULL_SPREAD") != nullptr ? std::getenv("LAB_FULL_SPREAD") : "1") + godot::String("\n") +
+						(std::getenv("LAB_RESAMPLE_TINT") != nullptr ? godot::String("#define OPTICS_RESAMPLE_TINT 1\n") : godot::String()) + // (Stage 621: LAB_RESAMPLE_TINT=1, for a look: past the anchor, the 1x picture reddened, the room drawn blued)
 						godot::String("#define OPTICS_ARRIVED_TURNS ") + godot::String(std::getenv("LAB_ARRIVED_TURNS") != nullptr ? std::getenv("LAB_ARRIVED_TURNS") : "1") + godot::String("\n") + // (Stage 511: LAB_ARRIVED_TURNS=0, for timing)
 						(std::getenv("LAB_MOVED_A_FRAME") != nullptr ? godot::String("#define OPTICS_MOVED_A_FRAME_ASKED ") + godot::String(std::getenv("LAB_MOVED_A_FRAME")) + godot::String("\n") : godot::String()) + // (Stage 583: a study's)
 						godot::String("#define OPTICS_URGENT_ALL ") + godot::String(std::getenv("LAB_URGENT_ALL") != nullptr ? std::getenv("LAB_URGENT_ALL") : "0") + godot::String("\n") + // (Stage 583: 1, every carried pixel over another in the class, its picture changed or not)
@@ -1672,8 +1685,8 @@ void OpticsCompute::upload(const cg_optics &optics) {
 	}
 	if (!have_scene_ || optics.wall_revision != uploaded_wall_ || optics.wall_tiles_revision != uploaded_wall_tiles_) {
 		if (optics.wall_tiles != nullptr && optics.wall_tiles_count > 0) {
-			// (Stage 333) the wall past the screen after the wall's own table: its reads (wall_of) as they were, the
-			// resample pass's from the tiles' place on
+			// (Stage 333; Stage 621) the room a view in motion draws after the wall's own table: its reads (wall_of) as
+			// they were, the resample pass's from the tiles' place on
 			wall_joined_.assign(optics.wall, optics.wall + 4 * static_cast<size_t>(optics.wall_count));
 			wall_joined_.insert(wall_joined_.end(), optics.wall_tiles, optics.wall_tiles + 4 * static_cast<size_t>(optics.wall_tiles_count));
 			hold(wall_, wall_joined_.data(), static_cast<int32_t>(wall_joined_.size()));
