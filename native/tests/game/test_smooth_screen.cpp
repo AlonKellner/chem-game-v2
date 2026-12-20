@@ -728,3 +728,48 @@ TEST_CASE("smooth: a flask stood in a bath is held over it while the panel asks,
 	CHECK(most_rise < 0.25f * (seen.back().level - seen.front().level)); // (as it went in)
 	CHECK(most_fall < 1.0e-3f);
 }
+
+// (Stage 647, the inbox's condition on its sign-off) what is in hand is drawn at the pointer in the room's frame wherever the
+// room's view is, also where something over the view takes the pointer (its buttons): there the pointer was the screen's
+// pixels, laid out as if they were the room's, and in a view seen closer what was in hand jumped across the screen
+TEST_CASE("smooth: a flask in hand carried over the view's buttons stays at the pointer (Stage 647)") {
+	pupil::Pupil p("data/benches/dumas.json", "data/tutorials/dumas.json");
+	p.last_step = 5;
+	pupil::follow_through(p, 20000);
+	for (int k = 0; k < 30; ++k) {
+		p.ui->frame(1.0 / 60.0);
+	}
+	float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+	p.at("item:flask", x0, y0);
+	p.at("view:whole", x1, y1);
+	const auto flask = [&](float out[4]) {
+		const lab::OpticsScene &scene = p.ui->optics();
+		namespace L = lab::optics_layout;
+		const int fb = lab::optics_body(scene, "flask");
+		REQUIRE(fb >= 0);
+		std::copy_n(&scene.table[static_cast<size_t>(L::HEADER_VECS + fb * L::BODY_VECS + L::RECT) * 4], 4, out);
+	};
+	p.ui->pointer(x0, y0, true);
+	p.ui->frame(1.0 / 60.0);
+	p.ui->pointer(x0, y0, false); // (a click: in hand)
+	for (int k = 0; k < 30; ++k) {
+		p.ui->frame(1.0 / 60.0);
+	}
+	float was[4] = {}, now[4] = {};
+	flask(was);
+	const float off_x = was[0] - x0, off_y = was[1] - y0; // (held where it was taken: the pointer's place on it)
+	float most_move = 0.0f, most_off = 0.0f;
+	for (int i = 1; i <= 60; ++i) {
+		const float f = static_cast<float>(i) / 60.0f, x = x0 + (x1 - x0) * f, y = y0 + (y1 - y0) * f;
+		p.ui->pointer(x, y, false);
+		p.ui->frame(1.0 / 60.0);
+		flask(now);
+		most_move = std::max(most_move, std::hypot(now[0] - was[0], now[1] - was[1]));
+		if (i > 50) { // (settled at the pointer: the last frames, over the button)
+			most_off = std::max(most_off, std::hypot(now[0] - off_x - x, now[1] - off_y - y));
+		}
+		std::copy_n(now, 4, was);
+	}
+	CHECK(most_move < 0.25f * now[3]);
+	CHECK(most_off < 0.25f * now[3]);
+}

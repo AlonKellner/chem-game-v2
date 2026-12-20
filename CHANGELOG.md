@@ -9,6 +9,9 @@
     It then followed the pointer to the panel's button, and glided back from there.
   - **Stood in the other, it goes down into it from over its mouth, and the liquid rises as it goes in**, where the
     level rose by 4.5 cm in one frame (dumas's bath).
+  - **What is in hand is at the pointer in the room's frame wherever the view is**, also over the view's buttons, a
+    panel or the notebook: a vessel, a part, a probe's tip, a camera's frame, a wire or a lead in hand. Carried over the
+    view's buttons in a view seen closer, dumas's flask jumped 690 px in a frame.
 
 ## Unreleased (2026-12-20, Stage 646; a flask lifted out of a bath rises out of it, the bath's level falling)
 

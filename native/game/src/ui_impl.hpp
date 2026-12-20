@@ -967,11 +967,14 @@ struct Ui::Impl {
 	// (Stage 647) where the hand holds what is in it: at the pointer; while the pour panel asks what to do with it, where (the pointer is then the panel's, in the screen's pixels, not the room's)
 	// it was let go over the other (the pointer is then the panel's, in the screen's pixels, not the room's), until it is
 	// put down from there or the pointer is the room's again
+	// The pointer is the room's where the room takes it; where something else over the view does (a view's button, a
+	// panel, the notebook), px and py are the screen's pixels there, and what is in hand, drawn in the room, was laid out
+	// from them as if they were the room's: the hand's point is the room's wherever the view is (hand_px, hand_py)
 	bool hand_held = false;
-	float held_x = 0, held_y = 0;
+	float held_x = 0, held_y = 0, hand_px = 0, hand_py = 0;
 	double held_since = -1.0e9; // (and over HAND_S from then, its foot to over the other's mouth)
-	float hand_x() const { return hand_held && drag >= 0 ? held_x : px; }
-	float hand_y() const { return hand_held && drag >= 0 ? held_y : py; }
+	float hand_x() const { return hand_held && drag >= 0 ? held_x : hand_px; }
+	float hand_y() const { return hand_held && drag >= 0 ? held_y : hand_py; }
 	std::vector<ItemView> streams; // the pours' streams, this frame's (Stage 27): bodies of the pass, each a column of its liquid
 	std::vector<OpticsTube> stream_tubes; // (Stage 172) and each one's shoulder at its lip: a bent column, a path's
 	// (Stage 97) the glass tubing's, this frame's: each one's glass with what lies in it, and its path for the optics

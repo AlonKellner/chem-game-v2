@@ -36,8 +36,15 @@ pour or whether to stand it there), then `click panel:stand`. dumas is seen 1.91
 - **Into it from there**: `lands()` gives the landing the vessel it was held over (`Landing::out_of`, Stage 646's), so
   stood in that one it is not traced inside it from the first (`let_into`) but goes down into it as anything is set
   down (Stage 557: to above its place, then down); Stage 646's `risen_out_ml` has the liquid rise as it goes in.
-- `hand_held` ends when it is put down from the panel (`put_back`, after its landing is taken), or when the pointer is
-  the room's again (a press the room takes, the panel closed).
+- `hand_held` ends when it is put down from the panel (`put_back`, after its landing is taken), or with the panel closed.
+- **The hand's point is the room's wherever the view is** (the inbox's condition on the sign-off, request 80: the cause
+  was general). `hand_px`, `hand_py`, set at the top of every pointer event: within the view, seen closer, the point the
+  view puts there in the room's layout, also where something over the view takes the pointer and `px`, `py` stay the
+  screen's (its buttons, a panel, the notebook); elsewhere the pointer as it is. Everything drawn in hand reads it
+  (`hand_x`, `hand_y`): a vessel or anything carried (`drawn`), a part from the cabinet at its full size, a selection
+  carried, a probe's tip (`probe_point`), a camera's frame (`camera_frame`), a wire, a sensor's lead or a drain's line
+  to the pointer and a part being made (`ui_paint.cpp`), the hand's layer (`ui_readout.cpp`) and its crossing of the
+  view's edge. Carried over the view's buttons in dumas's view, the flask jumped 690 px in a frame before.
 
 ## 3. Verification
 
@@ -47,6 +54,10 @@ pour or whether to stand it there), then `click panel:stand`. dumas is seen 1.91
   height; its stopper keeps its place on it to half a pixel; the bath's level rises by over 1 cm, never by a quarter of
   that in one frame, and never falls. On Stage 646's screen code it fails: 446 px from the bath's middle, 535.5 px in a
   frame, 1.46 cm of 4.55 in a frame.
+- `lab_tests` "smooth: a flask in hand carried over the view's buttons stays at the pointer (Stage 647)": dumas's view
+  (1.91 times closer), the flask taken and carried in 60 steps to the view's "whole" button. No frame moves it by a
+  quarter of its height, and over the button it is where the pointer has it. With the panel's fix alone it fails: 690 px
+  in a frame, 699 px from the pointer.
 
 | | Before (Stage 646's branch) | After |
 |---|---|---|
@@ -71,8 +82,10 @@ pour or whether to stand it there), then `click panel:stand`. dumas is seen 1.91
 | 647.1 | Trace step 7: the pointer in the panel's frame laid out as the room's; the level at once | done |
 | 647.2 | `hand_held` and the hand's point; over the mouth; into it from there; the test; GAME_SPEC §13.3 | done |
 | 647.3 | The SM1 walk on the runners; dumas's record made again (rows gone only) | done |
+| 647.4 | Signed off by the inbox, on the user's behalf (2026-12-20; inbox request 80), with a condition: the same path elsewhere, fixed here if a few lines do it | done |
+| 647.5 | The hand's point the room's wherever the view is, for everything drawn in hand; the test over the view's buttons | done |
 
 ## Open
 
-- The same coordinate frame elsewhere: whatever else is drawn at the pointer while the room does not take it in a view
-  seen closer (a line in hand over a view's button) is laid out as the room's too. Not seen in a walk; not looked for.
+- The SM1 walk ran before 647.5; 647.5 changes only what is in hand while something over the view takes the pointer,
+  which dumas's walk does not do. Main's daily walk holds every experiment to its record.

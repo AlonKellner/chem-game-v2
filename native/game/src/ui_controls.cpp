@@ -1460,12 +1460,12 @@ auto Ui::Impl::drawn(int index) const -> Rect {
 			float w = 0, h = 0;
 			size_of(v, w, h);
 			const float sx = r.w > 0.0f ? w / r.w : 1.0f, sy = r.h > 0.0f ? h / r.h : 1.0f;
-			r = Rect{ px - grab_x * sx, py - grab_y * sy, w, h };
+			r = Rect{ hand_x() - grab_x * sx, hand_y() - grab_y * sy, w, h }; // (Stage 647: the hand's point)
 			// (Stage 547) from its box to that size over HAND_S, held at the same share of it all the way
 			const double u = std::clamp((clock - taken_at) / HAND_S, 0.0, 1.0);
 			const float e = static_cast<float>(u * u * (3.0 - 2.0 * u)), k = taken_from.w > 0.0f && w > 0.0f ? std::min(1.0f, taken_from.w / w) : 1.0f;
 			const float size = k + (1.0f - k) * e;
-			return Rect{ px - (px - r.x) * size, py - (py - r.y) * size, w * size, h * size };
+			return Rect{ hand_x() - (hand_x() - r.x) * size, hand_y() - (hand_y() - r.y) * size, w * size, h * size };
 		}
 		r.x = hand_x() - grab_x; // (Stage 647: where the hand holds it)
 		r.y = hand_y() - grab_y + shake_offset(index); // (Stage 560)
@@ -1485,8 +1485,8 @@ auto Ui::Impl::drawn(int index) const -> Rect {
 			r.y += (over.y - LIP_GAP - ty - r.y) * e;
 		}
 	} else if (carrying_group() && chosen(index) && view.items[static_cast<size_t>(index)].place == "bench") {
-		r.x += px - press_x;
-		r.y += py - press_y;
+		r.x += hand_x() - press_x; // (Stage 647: the hand's point)
+		r.y += hand_y() - press_y;
 	}
 	return r;
 }
