@@ -71,18 +71,10 @@
 		{
 			"step": 8,
 			"title": "Below 0 C, still liquid",
-			"thing": "bath, the ideal lab",
+			"thing": "water, the real lab",
 			"frames": 1,
-			"eye": 14.5,
-			"tiles": 4
-		},
-		{
-			"step": 8,
-			"title": "Below 0 C, still liquid",
-			"thing": "bath, the real lab",
-			"frames": 1,
-			"eye": 14.5,
-			"tiles": 4
+			"eye": 8.7,
+			"tiles": 2
 		}
 	]
 }

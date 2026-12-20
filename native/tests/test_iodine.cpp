@@ -180,7 +180,7 @@ TEST_CASE("iodine: crystals sealed with air sublime as fast as their vapour spre
 	}
 }
 
-TEST_CASE("iodine: its vapour past saturation deposits on crystals there and warms the cell, and with none it stays (a surface to grow on: no nuclei form in the gas); a little in a warm cell all sublimes (Stage 382)") {
+TEST_CASE("iodine: its vapour past saturation deposits on crystals there and warms the cell, and with none it condenses only to its liquid's vapour pressure, a mist (a surface to grow on: no crystal forms in the gas); a little in a warm cell all sublimes (Stage 382, 572)") {
 	// 0.5 % of the gas at 25 C (1.2 L), twelve times its vapour pressure, over 20 crystals: at first each takes 2 pi d D
 	// (c - c_sat) a second; in an hour most of the excess is on them, the cell warmed by its heat
 	{
@@ -201,14 +201,35 @@ TEST_CASE("iodine: its vapour past saturation deposits on crystals there and war
 		CHECK(sim.world().amount(cell, builtin::iodine).mol() > 0.001 + 0.8 * (2.5e-4 - 0.05 * table_sublimation(298.15) / P_ATMOSPHERE));
 		CHECK(iodine_fraction(sim.world(), cell) * P_ATMOSPHERE < 2.0 * table_sublimation(t));
 	}
+	// (Stage 572) with none, its liquid's: the vapour over the liquid's vapour pressure condenses as a liquid would, to a mist of
+	// iodine held under its melting point (as every vapour over its liquid's pressure does: the liquid's change is an equilibrium),
+	// not to the crystals' lower pressure, which need a surface
 	{
+		// (the mist, 88 K under its melting point, then freezes in its time, Stage 567's pace: crystals, and the crystals' pressure)
 		Simulation sim = sealed(0.0, 0, 0.005, 0.995, 298.15);
 		const CellId cell{ 0 };
+		const SpeciesDef &l = builtin_species().species(builtin::iodine_l), &c = builtin_species().species(builtin::iodine);
+		const auto liquid_pa = [&](double t) {
+			const auto gibbs = [&](const SpeciesDef &d) { return d.hf + d.cp * (t - T0) - t * (d.s0 + d.cp * std::log(t / T0)); };
+			return table_sublimation(t) * std::exp((gibbs(l) - gibbs(c)) / (GAS_CONSTANT * t));
+		};
+		bool held = false; // at the liquid's pressure, a mist with no crystal yet
+		double most_over = 0.0; // the most the vapour stood over the liquid's pressure once it was held there
 		for (int i = 0; i < 240; ++i) {
 			sim.step();
+			const double t = temperature(sim.world(), cell), pa = iodine_fraction(sim.world(), cell) * P_ATMOSPHERE, liquid = liquid_pa(t);
+			const double mist = sim.world().amount(cell, builtin::iodine_l).mol(), crystals = sim.world().amount(cell, builtin::iodine).mol();
+			if (!held && mist > 0.0 && crystals < 0.01 * mist && std::fabs(pa / liquid - 1.0) < 0.02) {
+				held = true;
+				MESSAGE("with no crystals, after " << i + 1 << " steps: " << pa << " Pa at " << t << " K, the liquid's " << liquid << " Pa, " << mist * 1e3 << " mmol of mist");
+			}
+			most_over = held ? std::max(most_over, pa / liquid - 1.0) : most_over;
 		}
-		CHECK(sim.world().amount(cell, builtin::iodine).quanta == 0);
-		CHECK(iodine_fraction(sim.world(), cell) == doctest::Approx(0.005).scale(0.0).epsilon(1e-9));
+		const double t = temperature(sim.world(), cell);
+		MESSAGE("after 240 steps: " << iodine_fraction(sim.world(), cell) * P_ATMOSPHERE << " Pa at " << t << " K, " << sim.world().amount(cell, builtin::iodine_l).mol() * 1e3 << " mmol of mist, " << sim.world().amount(cell, builtin::iodine).mol() * 1e3 << " mmol of crystals");
+		CHECK(held);
+		CHECK(most_over < 0.02); // (never past the liquid's again, once there)
+		CHECK(iodine_fraction(sim.world(), cell) * P_ATMOSPHERE < 1.02 * liquid_pa(t));
 	}
 	// a milligram in a litre of air at 60 C: under its vapour pressure, so it all goes, in its time
 	{
@@ -220,4 +241,44 @@ TEST_CASE("iodine: its vapour past saturation deposits on crystals there and war
 		CHECK(sim.world().amount(cell, builtin::iodine).quanta == 0);
 		CHECK(iodine_fraction(sim.world(), cell) * P_ATMOSPHERE < table_sublimation(temperature(sim.world(), cell)));
 	}
+}
+
+TEST_CASE("measured: iodine in an oil is violet: Benesi and Hildebrand's band at heptane's 520 nm, 910 L/mol cm, sixty nanometres redder than in water, the green and yellow taken, red and blue left (Stage 572)") {
+	using namespace builtin;
+	const auto at = [](SpeciesId s, int nm) { return optics::spectrum(s)[static_cast<size_t>(nm - 380)]; };
+	CHECK(at(iodine_l, 520) == doctest::Approx(910.0).epsilon(0.01));
+	int peak = 380, water_peak = 380;
+	for (int nm = 380; nm <= 780; ++nm) {
+		peak = at(iodine_l, nm) > at(iodine_l, peak) ? nm : peak;
+		water_peak = at(iodine_aq, nm) > at(iodine_aq, water_peak) ? nm : water_peak;
+	}
+	CHECK(peak >= 518);
+	CHECK(peak <= 522);
+	CHECK(peak - water_peak >= 50);
+	// their curve's half heights (CCl4's 473.5 and 561.4 nm, moved by 3): the blue under 450 nm and the red past 620 nm let through
+	CHECK(at(iodine_l, 476) == doctest::Approx(0.5 * 910.0).epsilon(0.05));
+	CHECK(at(iodine_l, 564) == doctest::Approx(0.5 * 910.0).epsilon(0.05));
+	CHECK(at(iodine_l, 440) < 0.1 * 910.0);
+	CHECK(at(iodine_l, 640) < 0.05 * 910.0);
+}
+
+TEST_CASE("measured: starch with iodine is blue: Baldwin's band, 43,000 L/mol cm at its peak by 628 nm, half height at 524 and 753 nm, Swanson's 0.36 of it at 480 nm; the red and orange taken, the blue left (Stage 572)") {
+	using namespace builtin;
+	const auto at = [](SpeciesId s, int nm) { return optics::spectrum(s)[static_cast<size_t>(nm - 380)]; };
+	int peak = 380;
+	for (int nm = 380; nm <= 780; ++nm) {
+		peak = at(starch_iodine_aq, nm) > at(starch_iodine_aq, peak) ? nm : peak;
+	}
+	MESSAGE("peak " << at(starch_iodine_aq, peak) << " at " << peak << " nm");
+	CHECK(at(starch_iodine_aq, peak) == doctest::Approx(43000.0).scale(0.0).epsilon(0.01));
+	CHECK(peak >= 615);
+	CHECK(peak <= 635);
+	CHECK(at(starch_iodine_aq, 524) == doctest::Approx(21500.0).scale(0.0).epsilon(0.05));
+	CHECK(at(starch_iodine_aq, 753) == doctest::Approx(21500.0).scale(0.0).epsilon(0.05));
+	// Swanson 1948, the iodine blank taken off: 0.357 of the peak at 480 nm (Baldwin's 0.363)
+	CHECK(at(starch_iodine_aq, 480) / at(starch_iodine_aq, peak) == doctest::Approx(0.36).scale(0.0).epsilon(0.03));
+	// fifty times iodine's own colour in water at its peak; the blue end let through
+	CHECK(at(starch_iodine_aq, peak) > 30.0 * at(iodine_aq, 460));
+	CHECK(at(starch_iodine_aq, 440) < 0.3 * at(starch_iodine_aq, peak));
+	CHECK(optics::spectrum(starch_aq)[200] == 0.0); // (starch alone is colourless)
 }

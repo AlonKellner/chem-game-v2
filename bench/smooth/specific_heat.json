@@ -7,7 +7,7 @@
 		{
 			"step": 1,
 			"title": "50 mL of cold water",
-			"thing": "the screen's own",
+			"thing": "cold",
 			"frames": 2,
 			"eye": 18.4,
 			"tiles": 28
@@ -24,33 +24,17 @@
 			"step": 2,
 			"title": "Into the cup",
 			"thing": "cylinder",
-			"frames": 1,
-			"eye": 9.7,
-			"tiles": 24
-		},
-		{
-			"step": 2,
-			"title": "Into the cup",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 89.5,
-			"tiles": 21
-		},
-		{
-			"step": 3,
-			"title": "50 mL of warm water",
-			"thing": "the screen's own",
 			"frames": 2,
-			"eye": 12.4,
-			"tiles": 18
+			"eye": 89.5,
+			"tiles": 24
 		},
 		{
 			"step": 3,
 			"title": "50 mL of warm water",
 			"thing": "warm",
-			"frames": 1,
+			"frames": 3,
 			"eye": 17.7,
-			"tiles": 1
+			"tiles": 18
 		},
 		{
 			"step": 6,
@@ -58,38 +42,30 @@
 			"thing": "cup",
 			"frames": 3,
 			"eye": 11.9,
-			"tiles": 1
+			"tiles": 2
 		},
 		{
 			"step": 6,
 			"title": "Mixed in the cup",
 			"thing": "cylinder",
-			"frames": 1,
-			"eye": 9.7,
+			"frames": 2,
+			"eye": 123.2,
 			"tiles": 24
-		},
-		{
-			"step": 6,
-			"title": "Mixed in the cup",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 89.5,
-			"tiles": 21
 		},
 		{
 			"step": 8,
 			"title": "The mixture's temperature",
 			"thing": "cup",
 			"frames": 2,
-			"eye": 11.9,
-			"tiles": 1
+			"eye": 36.5,
+			"tiles": 2
 		},
 		{
 			"step": 9,
 			"title": "The lump weighed",
-			"thing": "the screen's own",
+			"thing": "dish",
 			"frames": 1,
-			"eye": 165.5,
+			"eye": 97.3,
 			"tiles": 4
 		},
 		{
@@ -104,17 +80,9 @@
 			"step": 10,
 			"title": "Into the bath",
 			"thing": "dish",
-			"frames": 1,
-			"eye": 9.7,
+			"frames": 3,
+			"eye": 80.0,
 			"tiles": 11
-		},
-		{
-			"step": 10,
-			"title": "Into the bath",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 106.3,
-			"tiles": 8
 		},
 		{
 			"step": 14,
@@ -127,25 +95,33 @@
 		{
 			"step": 15,
 			"title": "The lump into the cup",
-			"thing": "cup",
-			"frames": 1,
-			"eye": 21.1,
+			"thing": "bath",
+			"frames": 2,
+			"eye": 22.2,
 			"tiles": 17
 		},
 		{
 			"step": 15,
 			"title": "The lump into the cup",
+			"thing": "cup",
+			"frames": 1,
+			"eye": 21.1,
+			"tiles": 19
+		},
+		{
+			"step": 15,
+			"title": "The lump into the cup",
 			"thing": "the screen's own",
-			"frames": 3,
-			"eye": 22.2,
-			"tiles": 317
+			"frames": 1,
+			"eye": 7.8,
+			"tiles": 302
 		},
 		{
 			"step": 17,
 			"title": "The highest temperature",
 			"thing": "cup",
 			"frames": 2,
-			"eye": 16.7,
+			"eye": 19.1,
 			"tiles": 1
 		}
 	]

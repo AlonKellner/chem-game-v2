@@ -2,38 +2,94 @@
 	"format": "chem-smooth-record/1",
 	"id": "solubility",
 	"unresolved": 0,
-	"million_samples": 40,
+	"million_samples": 65,
 	"rows": [
 		{
 			"step": 3,
 			"title": "Until the last crystal goes",
 			"thing": "b5",
-			"frames": 1,
-			"eye": 6.7,
-			"tiles": 2
+			"frames": 2,
+			"eye": 36.3,
+			"tiles": 3
 		},
 		{
-			"step": 3,
-			"title": "Until the last crystal goes",
+			"step": 4,
+			"title": "Its temperature, and its solubility",
 			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 35.3,
-			"tiles": 3
+			"frames": 2,
+			"eye": 63.1,
+			"tiles": 4
 		},
 		{
 			"step": 6,
 			"title": "Until the last crystal goes",
 			"thing": "b6",
 			"frames": 1,
-			"eye": 35.0,
+			"eye": 34.9,
+			"tiles": 4
+		},
+		{
+			"step": 7,
+			"title": "Its temperature, and its solubility",
+			"thing": "b6",
+			"frames": 2,
+			"eye": 27.7,
+			"tiles": 2
+		},
+		{
+			"step": 7,
+			"title": "Its temperature, and its solubility",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 67.3,
 			"tiles": 4
 		},
 		{
 			"step": 9,
 			"title": "Until the last crystal goes",
-			"thing": "the screen's own",
+			"thing": "b7",
 			"frames": 1,
-			"eye": 33.9,
+			"eye": 34.0,
+			"tiles": 4
+		},
+		{
+			"step": 10,
+			"title": "Its temperature, and its solubility",
+			"thing": "b7",
+			"frames": 2,
+			"eye": 8.6,
+			"tiles": 2
+		},
+		{
+			"step": 10,
+			"title": "Its temperature, and its solubility",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 38.6,
+			"tiles": 2
+		},
+		{
+			"step": 12,
+			"title": "Until the last crystal goes",
+			"thing": "b5",
+			"frames": 1,
+			"eye": 45.2,
+			"tiles": 3
+		},
+		{
+			"step": 12,
+			"title": "Until the last crystal goes",
+			"thing": "b6",
+			"frames": 2,
+			"eye": 43.3,
+			"tiles": 4
+		},
+		{
+			"step": 12,
+			"title": "Until the last crystal goes",
+			"thing": "b7",
+			"frames": 2,
+			"eye": 37.6,
 			"tiles": 4
 		},
 		{
@@ -41,8 +97,16 @@
 			"title": "Until the last crystal goes",
 			"thing": "b8",
 			"frames": 1,
-			"eye": 31.8,
+			"eye": 34.0,
 			"tiles": 3
+		},
+		{
+			"step": 13,
+			"title": "Its temperature, and its solubility",
+			"thing": "the screen's own",
+			"frames": 2,
+			"eye": 27.2,
+			"tiles": 2
 		}
 	]
 }

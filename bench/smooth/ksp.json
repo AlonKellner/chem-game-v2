@@ -2,40 +2,8 @@
 	"format": "chem-smooth-record/1",
 	"id": "ksp",
 	"unresolved": 0,
-	"million_samples": 41,
+	"million_samples": 42,
 	"rows": [
-		{
-			"step": 2,
-			"title": "The solution in water through it",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 7.6,
-			"tiles": 1
-		},
-		{
-			"step": 4,
-			"title": "The solution in calcium chloride through it",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 75.3,
-			"tiles": 5
-		},
-		{
-			"step": 6,
-			"title": "The funnels away",
-			"thing": "funnel_a",
-			"frames": 1,
-			"eye": 10.7,
-			"tiles": 1
-		},
-		{
-			"step": 6,
-			"title": "The funnels away",
-			"thing": "funnel_b",
-			"frames": 1,
-			"eye": 10.4,
-			"tiles": 2
-		},
 		{
 			"step": 8,
 			"title": "Until it is empty",
@@ -48,15 +16,7 @@
 			"step": 10,
 			"title": "Until it is empty",
 			"thing": "flask_b",
-			"frames": 2,
-			"eye": 10.6,
-			"tiles": 3
-		},
-		{
-			"step": 10,
-			"title": "Until it is empty",
-			"thing": "the screen's own",
-			"frames": 1,
+			"frames": 3,
 			"eye": 12.0,
 			"tiles": 3
 		},
@@ -66,23 +26,23 @@
 			"thing": "flask_a",
 			"frames": 1,
 			"eye": 43.7,
-			"tiles": 5
+			"tiles": 4
 		},
 		{
 			"step": 12,
 			"title": "Phenolphthalein in both",
 			"thing": "phenolphthalein",
-			"frames": 3,
+			"frames": 4,
 			"eye": 10.5,
 			"tiles": 8
 		},
 		{
-			"step": 12,
-			"title": "Phenolphthalein in both",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 10.5,
-			"tiles": 8
+			"step": 13,
+			"title": "Fill the burette",
+			"thing": "acid",
+			"frames": 2,
+			"eye": 12.4,
+			"tiles": 31
 		},
 		{
 			"step": 13,
@@ -91,14 +51,6 @@
 			"frames": 1,
 			"eye": 44.8,
 			"tiles": 4
-		},
-		{
-			"step": 13,
-			"title": "Fill the burette",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 12.4,
-			"tiles": 31
 		},
 		{
 			"step": 18,
@@ -111,7 +63,7 @@
 		{
 			"step": 20,
 			"title": "Fill it again",
-			"thing": "the screen's own",
+			"thing": "acid",
 			"frames": 2,
 			"eye": 14.4,
 			"tiles": 30
@@ -119,7 +71,7 @@
 		{
 			"step": 24,
 			"title": "Until the pink is gone",
-			"thing": "the screen's own",
+			"thing": "flask_b",
 			"frames": 1,
 			"eye": 39.4,
 			"tiles": 5
