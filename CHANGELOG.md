@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 605; soap)
+## 0.640.2 (2026-12-20, Stage 605; soap)
 
 - `docs/TDD_605_SOAP.md` (GAME_SPEC §6 Drops, Soap; T-SEP-13 part 5, R-SEP-3, R-SEP-6).
   - **A soap: sodium dodecyl sulfate**, its ion and its salt, from measured data (its solubility, its critical micelle
