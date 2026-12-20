@@ -296,6 +296,50 @@ double radiation(double e, double wall_k, double room_k) {
 	return e * SIGMA * (wall_k * wall_k + room_k * room_k) * (wall_k + room_k);
 }
 
+double disc_view(double r1, double r2, double gap) {
+	if (!(r1 > 0.0) || !(r2 > 0.0)) {
+		return 0.0;
+	}
+	const double x = r2 / r1;
+	if (!(gap > 1e-9 * r1)) {
+		return std::min(1.0, x * x);
+	}
+	const double R1 = r1 / gap, R2 = r2 / gap, S = 1.0 + (1.0 + R2 * R2) / (R1 * R1);
+	return std::clamp(0.5 * (S - std::sqrt(std::max(S * S - 4.0 * x * x, 0.0))), 0.0, 1.0);
+}
+
+namespace {
+struct Complex {
+	double re = 0.0, im = 0.0;
+};
+Complex operator+(Complex a, Complex b) { return { a.re + b.re, a.im + b.im }; }
+Complex operator-(Complex a, Complex b) { return { a.re - b.re, a.im - b.im }; }
+Complex operator*(Complex a, Complex b) { return { a.re * b.re - a.im * b.im, a.re * b.im + a.im * b.re }; }
+Complex operator/(Complex a, Complex b) {
+	const double d = b.re * b.re + b.im * b.im;
+	return { (a.re * b.re + a.im * b.im) / d, (a.im * b.re - a.re * b.im) / d };
+}
+Complex root(Complex z) { // the principal one
+	const double r = std::sqrt(z.re * z.re + z.im * z.im), im = std::sqrt(std::max(0.5 * (r - z.re), 0.0));
+	return { std::sqrt(std::max(0.5 * (r + z.re), 0.0)), z.im < 0.0 ? -im : im };
+}
+double magnitude2(Complex z) { return z.re * z.re + z.im * z.im; }
+} // namespace
+
+double hemispherical_emittance(double n, double k) {
+	constexpr int STEPS = 256;
+	const Complex index{ n, k }, index2 = index * index;
+	double sum = 0.0;
+	for (int i = 0; i < STEPS; ++i) {
+		const double mu = (i + 0.5) / STEPS;
+		const Complex incident{ mu, 0.0 }, refracted = root(Complex{ 1.0, 0.0 } - Complex{ 1.0 - mu * mu, 0.0 } / index2);
+		const Complex s = (incident - index * refracted) / (incident + index * refracted);
+		const Complex p = (index * incident - refracted) / (index * incident + refracted);
+		sum += (1.0 - 0.5 * (magnitude2(s) + magnitude2(p))) * mu;
+	}
+	return std::clamp(2.0 * sum / STEPS, 0.0, 1.0);
+}
+
 double exchange_fr(double depth_over_width) {
 	const double r = std::max(depth_over_width, 0.0), r3 = r * r * r;
 	const double a = 1.0 + 400.0 * r3;
