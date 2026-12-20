@@ -359,14 +359,9 @@ std::string check_O50(const TearFrame &frame, const TearLimits &limits) {
 				100.0 * limits.holes);
 		return text;
 	}
-	// (Stage 583, the user's, 2026-12-20) the torn share held to its limit apart from where a moved body is over another:
-	// there a waiting pixel shows a neighbour a pixel or two off, read as an earlier frame; its share is the record's
-	// (over_share, ratcheted), the ghosts and holes above held over all of it
-	const int64_t torn = frame.torn() - frame.over_torn, apart = frame.changed - frame.over_changed;
-	const double share = apart > 0 ? static_cast<double>(torn) / static_cast<double>(apart) : 0.0;
-	if (torn > limits.few && share > limits.share) {
-		std::snprintf(text, sizeof text, "O50: %.1f %% of the %lld pixels a move changed (over no other body) show an earlier frame (%lld ghost, %lld hole, %lld lagging in all; %.1f %% allowed)", 100.0 * share,
-				static_cast<long long>(apart), static_cast<long long>(frame.ghost), static_cast<long long>(frame.hole), static_cast<long long>(frame.lagging), 100.0 * limits.share);
+	if (frame.torn() > limits.few && frame.share() > limits.share) {
+		std::snprintf(text, sizeof text, "O50: %.1f %% of the %lld pixels a move changed show an earlier frame (%lld ghost, %lld hole, %lld lagging; %.1f %% allowed)", 100.0 * frame.share(), static_cast<long long>(frame.changed),
+				static_cast<long long>(frame.ghost), static_cast<long long>(frame.hole), static_cast<long long>(frame.lagging), 100.0 * limits.share);
 		return text;
 	}
 	return "";

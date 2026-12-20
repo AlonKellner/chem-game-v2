@@ -19,8 +19,7 @@ GAME_SPEC §12.3 "What moves is shown where it is" (over another), §18 `O42`, `
 | 583.10 | Main merged (Stage 557's rise, 580's governor): the four records made again on the merge | Done (§6) |
 | 583.11 | Sign-off | Signed by the inbox on the user's behalf, 2026-12-19 (request 4), on the user's look |
 | 583.12 | The train failed (2026-12-20 01:39, ctest `carry_record`): the fill reached free moves; it is held to pixels over another body, and a record O50 fails is written by no approval (§6a) | Done |
-| 583.13 | O50 over another body: the torn share held to the record there, not to 20 % (§6a) | The user's, 2026-12-20: "Proceed with your recommendation"; Done |
-| 583.14 | Main's GPU record after Stage 557 | Stage 612 (claimed) |
+| 583.13 | O50 over another body on the GPU (§6a) | Asked of the user |
 
 ## 1. The cause
 
@@ -255,15 +254,10 @@ Limited so, the fill no longer lowers what jumps in free moves (CPU, all moves 3
 
 On the GPU, over another body (`carried_over.json`'s first mark), the fill still breaks O50's 20 % in 2 of 113 frames:
 31.7 % lagging, no ghost, no hole. A filled pixel shows a neighbour 1 or 2 pixels away, and on a moving edge the measure
-reads that as an earlier frame. Asked of the user (through the inbox, 2026-12-20): A, keep the fill and hold the torn
-share over another body to the play's record rather than to 20 %, ghosts and holes hard over all of it; B, drop the fill;
-C, a measure that tolerates a shift of a pixel or two (the truth traced at every neighbour: several times the study). The
-user, 2026-12-20 10:13 UTC: "Proceed with your recommendation" (A; their typed answer in the inbox session, transcript
-entry 6220af61-36a4-4f44-8f57-1891612b6e9a, read by this stage). `lab::check_O50` holds the share to 20 % of what a move
-changed over no other body; over another, `over_share` and `over_share_worst` are the record's, ratcheted (their
-`SLACK`). Its test: `O50 holds the torn share to its limit apart from what is over another body ...`.
+reads that as an earlier frame. Asked of the user: O50's torn share over another body held as a ratchet rather than at
+20 % (ghosts and holes hard everywhere). Until then `bench/carry/carried_over_gpu.json` stays as written at the merge.
 
 Main's own GPU record (`bench/carry/carried_gpu.json`) is Stage 578's, from before Stage 557. With this stage's class and
 fill off, the close carry fails O50 on the GPU in 2 frames (30.7 %): 557's (a picture that changes size is not carried).
-It is restored to main's here and left to Stage 612, a fix-forward for main.
+It is restored to main's here and left to a fix-forward stage for main.
 
