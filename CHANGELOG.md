@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 630; a train's records no longer hold the train)
+## 0.630.0 (2026-12-20, Stage 630; a train's records no longer hold the train)
 
 - `docs/TDD_630_RECORDS_BESIDE_THE_LANE.md` (dev cycle; no behaviour, no record changes).
   - **A tip moved by its records alone keeps its early CI run to its end.** CI's gate on the new tip starts from
