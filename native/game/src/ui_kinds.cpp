@@ -535,7 +535,7 @@ void readout_rack(Ui::Impl &ui, const KindReadout &o) {
 constexpr float CENTRIFUGE_W = 430, CENTRIFUGE_H = 302;
 // (Stage 508) an ultracentrifuge, 739 mm wide and 345 mm tall, the same body at its own size
 constexpr float ULTRA_W = 868, ULTRA_H = 405;
-Rect centrifuge_housing(const Rect &r) { return Rect{ r.x, r.y + 0.22f * r.h, r.w, 0.78f * r.h }; }
+Rect centrifuge_housing(const Rect &r) { return Ui::Impl::housing_of(r); }
 Rect centrifuge_panel(const Rect &r) { return Rect{ r.x + 0.1f * r.w, r.y + 0.58f * r.h, 0.8f * r.w, 0.3f * r.h }; }
 Rect centrifuge_display(const Rect &r) { return Rect{ r.x + 0.16f * r.w, r.y + 0.63f * r.h, 0.42f * r.w, 0.18f * r.h }; }
 
@@ -548,6 +548,7 @@ void body_centrifuge(Ui::Impl &ui, const KindBody &b) {
 		r.x += 2.35f * s * static_cast<float>(chem::portable::sin(2.0 * 3.14159265358979323846 * 5.0 * t));
 	}
 	thing(who, "housing", OpticsBody::Slab, centrifuge_housing(r), 10.0f * s, "powder_grey", nullptr, in_hand);
+	bodies.back().depth = -24.0f * s; // (Stage 644) its front before its tubes' axes: a tube goes down behind it
 	// its lid: shut, a low slab over the housing; open, raised on its hinge at the back, standing up behind it; between the
 	// two (Stage 558) as it is raised or let down
 	const auto lid = ui.lids.find(v.id);

@@ -1285,6 +1285,33 @@ struct Ui::Impl {
 	};
 	std::map<std::string, Lid> lids;
 	void lids_follow();
+	// (Stage 644, GAME_SPEC §12.8 SM1) a screw cap as drawn: put on or taken off over CAP_S of the screen's clock, coming
+	// down onto the mouth from above as it grows from nothing about it (the lab's is on or off at once); by the item
+	static constexpr double CAP_S = 0.3;
+	struct Cap {
+		bool on = false;
+		double since = -1.0e9, from = 0.0; // the clock as it was last put on or taken off, and how much of it was there (0 to 1)
+		double share(double now) const;
+	};
+	std::map<std::string, Cap> caps;
+	// (Stage 644, GAME_SPEC §12.8 SM1, §13 centrifuge) a tube going into a centrifuge's rotor or out of it (the lab's is
+	// in or out at once): in, from where it was seen to over the rotor's mouth over HAND_S, in front as a hand has it,
+	// then down into its bucket over INTO_S, behind the housing's front; out, the other way. It changes layer only clear
+	// over the housing, so nothing of it is cut off or shown at once
+	static constexpr double INTO_S = 0.3;
+	struct Rotoring {
+		bool in = true;
+		double since = -1.0e9;
+		Rect from, bucket; // where it was seen as it went (in), and its bucket
+	};
+	std::map<std::string, Rotoring> rotoring; // by the item
+	std::map<std::string, Rect> buckets; // where each held tube is in its rotor (a tube taken out goes from there)
+	void rotoring_follow();
+	static Rect housing_of(const Rect &r) { return Rect{ r.x, r.y + 0.22f * r.h, r.w, 0.78f * r.h }; } // (Stage 468) a centrifuge's housing
+	Rect in_bucket(int index) const; // a held tube in its rotor, behind its housing's front; nowhere for any other
+	bool rotored(int index, Rect &at, bool &in_hand) const; // a tube on its way in or out: where it is seen and on which layer
+	void caps_follow();
+	float cap_share(const ItemView &v) const; // how much of its cap is drawn now (0 to 1)
 	void supports_follow(); // which are needed now: as hand_follow
 	bool unfolding() const; // whether any of them is on its way
 	// (Stage 61) the supplies' pictures, by what is drawn of each (picture_key); the one being captured apart (its
