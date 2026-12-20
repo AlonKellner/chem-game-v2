@@ -98,3 +98,56 @@ TEST_CASE("wall profile: each cell's mean is its own temperature, the profile co
 	CHECK(std::fabs(flat.at(0.08) - 330.0) < 1e-9);
 	CHECK(std::fabs(flat.steady_heat(0.02)) < 1e-12);
 }
+
+TEST_CASE("wall profile: two cells and their profile through two minutes of a wall cooling, against the glass in half-millimetre nodes: each cell's mean, and the glass's temperature up its height (Stage 591)") {
+	// a 10 cm wall of a beaker held at 62 C at its foot by its floor, wet to 4 cm by a liquid at 60 C (h 300), its dry
+	// wall over it in air at 40 C (h 5), its outside in a room at 20 C (h 10); all of it at 60 C at first
+	const double l = 0.10, split = 0.04, foot = 335.15, start = 333.15;
+	const auto wall = [&] { return std::vector<Segment>{ segment(split, 300.0, 333.15, 10.0, 293.15), segment(l - split, 5.0, 313.15, 10.0, 293.15) }; };
+	// the reference: the fin equation in time, explicit over nodes 0.5 mm apart
+	const int n = 200;
+	const double dx = l / n, dt = 0.02;
+	std::vector<double> t(n, start);
+	// the two cells: their means moved by the profile's conductances, set anew each step as set_walls sets them
+	double wet = start, dry = start;
+	const double c_wet = HEAT * split, c_dry = HEAT * (l - split);
+	for (int step = 0; step < static_cast<int>(120.0 / dt); ++step) {
+		std::vector<double> next = t;
+		for (int i = 0; i < n; ++i) {
+			const double s = (i + 0.5) * dx;
+			const Segment g = s < split ? wall()[0] : wall()[1];
+			const double below = i == 0 ? foot : t[static_cast<size_t>(i) - 1], above = i == n - 1 ? t[static_cast<size_t>(i)] : t[static_cast<size_t>(i) + 1];
+			const double along = ALONG * ((i == 0 ? 2.0 : 1.0) * (below - t[static_cast<size_t>(i)]) + (above - t[static_cast<size_t>(i)])) / (dx * dx);
+			const double exchange = g.inside * (g.inside_k - t[static_cast<size_t>(i)]) + g.outside * (g.outside_k - t[static_cast<size_t>(i)]);
+			next[static_cast<size_t>(i)] = t[static_cast<size_t>(i)] + dt * (along + exchange) / HEAT;
+		}
+		t = std::move(next);
+		const Profile p(wall(), foot, split, wet, dry);
+		const double wet_ss = p.steady_mean(0.0, split), dry_ss = p.steady_mean(split, l);
+		const double g0 = p.steady_heat(0.0) / (foot - wet_ss), g1 = p.steady_heat(split) / (wet_ss - dry_ss);
+		const std::vector<Segment> w = wall();
+		const double loss_wet = (w[0].inside * (p.integral(0.0, split) - w[0].inside_k * split) + w[0].outside * (p.integral(0.0, split) - w[0].outside_k * split));
+		const double loss_dry = (w[1].inside * (p.integral(split, l) - w[1].inside_k * (l - split)) + w[1].outside * (p.integral(split, l) - w[1].outside_k * (l - split)));
+		const double to_wet = g0 * (foot - wet) - g1 * (wet - dry) - loss_wet, to_dry = g1 * (wet - dry) - loss_dry;
+		wet += dt * to_wet / c_wet;
+		dry += dt * to_dry / c_dry;
+	}
+	double ref_wet = 0.0, ref_dry = 0.0;
+	for (int i = 0; i < n; ++i) {
+		((i + 0.5) * dx < split ? ref_wet : ref_dry) += t[static_cast<size_t>(i)];
+	}
+	ref_wet /= split / dx;
+	ref_dry /= (l - split) / dx;
+	const Profile p(wall(), foot, split, wet, dry);
+	MESSAGE("after two minutes: the wet wall " << wet - 273.15 << " C (the nodes' " << ref_wet - 273.15 << "), the dry " << dry - 273.15 << " C (" << ref_dry - 273.15 << ")");
+	CHECK(std::fabs(wet - ref_wet) < 0.5);
+	CHECK(std::fabs(dry - ref_dry) < 1.0);
+	double worst = 0.0;
+	for (int i = 0; i < n; i += 10) {
+		const double s = (i + 0.5) * dx;
+		worst = std::max(worst, std::fabs(p.at(s) - t[static_cast<size_t>(i)]));
+		MESSAGE("  at " << s * 100.0 << " cm: the profile " << p.at(s) - 273.15 << " C, the nodes " << t[static_cast<size_t>(i)] - 273.15);
+	}
+	MESSAGE("the profile off the nodes by at most " << worst << " K");
+	CHECK(worst < 2.0);
+}
