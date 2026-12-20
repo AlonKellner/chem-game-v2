@@ -720,7 +720,14 @@ reactions to the step, gas activities, affinity and the affinity factor.
   1.36 resolutions cooler at 1/30 s than at 1/240 s; it reads 0.785. A cell the guide measures holds its step to what
   its reactions change of it, so their heat a step is small: there the heat stays at the step's start (taken over the
   step in every cell, six experiments' records moved past their resolution and none nearer its run at a tenth of the
-  guide's limits), as it does in a cell at a phase change, whose capacity C / (1 − share) already takes it. A network runs as far as leaves each of its cells, by its own
+  guide's limits), as it does in a cell at a phase change, whose capacity C / (1 − share) already takes it. (Stage 615,
+  `docs/TDD_615_A_SOURCE_IN_THE_SOLVE.md`) **But a measured cell's rated reactions far from their balance** (an affinity
+  past 4.6 RT: their rate's factor within a hundredth of 1, whatever the step's heat does to their balance) are a source
+  as a flame's are, and the solve takes them so; the guide's hidden heat (§3) counts what the solve took as seen. A
+  crucible's burning magnesium, its contents within kelvins of its walls (Stage 589), held the guide to 1/240 s for the
+  minute before its flare by heat the solve never saw: 9196 steps, 6421 now, and it reads nearer short steps than it
+  did (0.55 resolutions of its converge, 1.0 before). T1 takes a sourced cell's temperature without its source among
+  its network's extremes, as the solve's bound does. A network runs as far as leaves each of its cells, by its own
   state, within the extremes it began with (Stage 100: a sealed cell, whose energy is no straight line in its
   temperature; Stage 155: every cell, within half of T1's slack, as a thin layer the circuit has heated with the gas its
   electrode made; Stage 419: a sealed cell within half of T1's quanta, its heat rounded to whole ones, so a speck sealed
