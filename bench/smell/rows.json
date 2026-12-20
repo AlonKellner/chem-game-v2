@@ -1,0 +1,311 @@
+{
+ "format": "smell-rows-record/1",
+ "pleasantness": {
+  "held_out_r": 0.6253252735763895,
+  "molecules": 336
+ },
+ "table": {
+  "asked": {
+   "(R)-carvone": "minty, sweet, fresh, herbal",
+   "(R)-limonene": "citrus, fresh, sweet",
+   "(S)-carvone": "spicy, fresh, herbal",
+   "(S)-limonene": "piney, terpenic, harsh",
+   "acetic acid": "sour, acetic, pungent, sharp",
+   "acetone": "solvent, ketonic, sharp, sweet, fruity",
+   "ammonia": "ammoniacal, pungent, sharp, suffocating, irritating",
+   "benzaldehyde": "bitter, sweet, aromatic",
+   "benzene": "aromatic, sweet, solvent",
+   "bromine": "suffocating, penetrating, harsh",
+   "butane": "faint, gassy, disagreeable",
+   "butyric acid": "rancid, sour, cheesy, sweaty, penetrating",
+   "cadaverine": "ammoniacal, fishy, putrid, animal, foul",
+   "carbon disulfide": "foul, rotten, sulfurous, sweet, ethereal",
+   "chlorine": "pungent, suffocating, irritating, choking",
+   "chloroform": "ethereal, sweet, heavy",
+   "cyclohexane": "solvent, mild, sweet, chemical",
+   "diethyl ether": "ethereal, sweet, pungent",
+   "ethanethiol": "sulfurous, alliaceous, penetrating, foul",
+   "ethanol": "alcoholic, ethereal, winey, fragrant, faint",
+   "ethyl acetate": "ethereal, fruity, fragrant, solvent",
+   "ethyl butyrate": "fruity, sweet, juicy, tropical",
+   "formaldehyde": "pungent, suffocating, irritating, sharp",
+   "hydrogen chloride": "pungent, irritating, sharp, sour, acrid",
+   "hydrogen cyanide": "bitter, faint, sweet",
+   "hydrogen sulfide": "rotten, sulfurous, foul, offensive",
+   "iodine": "sharp, pungent, irritating",
+   "isoamyl acetate": "fruity, sweet, fragrant",
+   "isopropanol": "alcoholic, sharp, solvent, medicinal",
+   "methanethiol": "rotten, sulfurous, alliaceous, pungent, foul",
+   "methanol": "alcoholic, faint, pungent",
+   "methyl salicylate": "minty, sweet, medicinal",
+   "naphthalene": "aromatic, tarry, dry",
+   "nitric acid": "acrid, suffocating, choking, sweet",
+   "nitrogen dioxide": "acrid, pungent, sweet, irritating, harsh",
+   "ozone": "pungent, sharp, clean, fresh",
+   "phosphine": "fishy, alliaceous, foul, disagreeable",
+   "propane": "faint, gassy",
+   "pyridine": "burnt, fishy, sharp, nauseating, sickening",
+   "sulfur dioxide": "burnt, suffocating, pungent, irritating, acrid",
+   "toluene": "sweet, pungent, aromatic, solvent",
+   "triethylamine": "ammoniacal, fishy, pungent",
+   "trimethylamine": "fishy, ammoniacal, pungent, rotten"
+  },
+  "described": 43,
+  "groups": {
+   "nearest_is_own_group": 0.76,
+   "rows": 25
+  },
+  "mirror": [
+   {
+    "apart": 0.35694193840026855,
+    "rows": [
+     "(R)-limonene",
+     "(S)-limonene"
+    ]
+   },
+   {
+    "apart": 0.26882606744766235,
+    "rows": [
+     "(R)-carvone",
+     "(S)-carvone"
+    ]
+   }
+  ],
+  "nearest": {
+   "(R)-carvone": [
+    "methyl salicylate",
+    "(S)-carvone",
+    "(S)-limonene"
+   ],
+   "(R)-limonene": [
+    "isoamyl acetate",
+    "ethyl butyrate",
+    "(S)-limonene"
+   ],
+   "(S)-carvone": [
+    "(R)-carvone",
+    "(S)-limonene",
+    "methyl salicylate"
+   ],
+   "(S)-limonene": [
+    "ethyl acetate",
+    "acetone",
+    "(R)-limonene"
+   ],
+   "acetic acid": [
+    "hydrogen chloride",
+    "ozone",
+    "trimethylamine"
+   ],
+   "acetone": [
+    "cyclohexane",
+    "toluene",
+    "ethyl acetate"
+   ],
+   "ammonia": [
+    "formaldehyde",
+    "triethylamine",
+    "trimethylamine"
+   ],
+   "benzaldehyde": [
+    "hydrogen cyanide",
+    "toluene",
+    "acetone"
+   ],
+   "benzene": [
+    "toluene",
+    "cyclohexane",
+    "acetone"
+   ],
+   "bromine": [
+    "chlorine",
+    "formaldehyde",
+    "ammonia"
+   ],
+   "butane": [
+    "propane",
+    "benzene",
+    "triethylamine"
+   ],
+   "butyric acid": [
+    "hydrogen chloride",
+    "carbon disulfide",
+    "ethanethiol"
+   ],
+   "cadaverine": [
+    "trimethylamine",
+    "triethylamine",
+    "ammonia"
+   ],
+   "carbon disulfide": [
+    "hydrogen sulfide",
+    "diethyl ether",
+    "methanethiol"
+   ],
+   "chlorine": [
+    "formaldehyde",
+    "ammonia",
+    "bromine"
+   ],
+   "chloroform": [
+    "diethyl ether",
+    "ethanol",
+    "carbon disulfide"
+   ],
+   "cyclohexane": [
+    "toluene",
+    "acetone",
+    "benzene"
+   ],
+   "diethyl ether": [
+    "chloroform",
+    "ethanol",
+    "carbon disulfide"
+   ],
+   "ethanethiol": [
+    "methanethiol",
+    "phosphine",
+    "carbon disulfide"
+   ],
+   "ethanol": [
+    "ethyl acetate",
+    "diethyl ether",
+    "chloroform"
+   ],
+   "ethyl acetate": [
+    "ethanol",
+    "acetone",
+    "isopropanol"
+   ],
+   "ethyl butyrate": [
+    "isoamyl acetate",
+    "(R)-limonene",
+    "ethyl acetate"
+   ],
+   "formaldehyde": [
+    "iodine",
+    "ammonia",
+    "hydrogen chloride"
+   ],
+   "hydrogen chloride": [
+    "nitrogen dioxide",
+    "iodine",
+    "formaldehyde"
+   ],
+   "hydrogen cyanide": [
+    "benzaldehyde",
+    "isoamyl acetate",
+    "(S)-limonene"
+   ],
+   "hydrogen sulfide": [
+    "carbon disulfide",
+    "methanethiol",
+    "trimethylamine"
+   ],
+   "iodine": [
+    "formaldehyde",
+    "hydrogen chloride",
+    "nitrogen dioxide"
+   ],
+   "isoamyl acetate": [
+    "ethyl butyrate",
+    "ethyl acetate",
+    "(R)-limonene"
+   ],
+   "isopropanol": [
+    "acetone",
+    "cyclohexane",
+    "ethyl acetate"
+   ],
+   "methanethiol": [
+    "ethanethiol",
+    "phosphine",
+    "hydrogen sulfide"
+   ],
+   "methanol": [
+    "diethyl ether",
+    "triethylamine",
+    "hydrogen chloride"
+   ],
+   "methyl salicylate": [
+    "(R)-carvone",
+    "(S)-carvone",
+    "(S)-limonene"
+   ],
+   "naphthalene": [
+    "toluene",
+    "benzene",
+    "ethyl acetate"
+   ],
+   "nitric acid": [
+    "nitrogen dioxide",
+    "chlorine",
+    "sulfur dioxide"
+   ],
+   "nitrogen dioxide": [
+    "hydrogen chloride",
+    "formaldehyde",
+    "iodine"
+   ],
+   "ozone": [
+    "trimethylamine",
+    "acetic acid",
+    "hydrogen chloride"
+   ],
+   "phosphine": [
+    "methanethiol",
+    "ethanethiol",
+    "trimethylamine"
+   ],
+   "propane": [
+    "butane",
+    "benzene",
+    "cyclohexane"
+   ],
+   "pyridine": [
+    "trimethylamine",
+    "hydrogen chloride",
+    "carbon disulfide"
+   ],
+   "sulfur dioxide": [
+    "formaldehyde",
+    "nitrogen dioxide",
+    "hydrogen chloride"
+   ],
+   "toluene": [
+    "cyclohexane",
+    "benzene",
+    "acetone"
+   ],
+   "triethylamine": [
+    "trimethylamine",
+    "ammonia",
+    "cadaverine"
+   ],
+   "trimethylamine": [
+    "triethylamine",
+    "ammonia",
+    "cadaverine"
+   ]
+  },
+  "odourless": 9,
+  "relatives": 1,
+  "rows": 53
+ },
+ "threshold_offset": 0.8045103769711095,
+ "wide": {
+  "count": {
+   "compounds": 2184,
+   "described": 824,
+   "no statement of odour": 65,
+   "no threshold": 0,
+   "no word of experience": 618,
+   "odourless": 677
+  },
+  "thresholds": {
+   "calibrated": 170,
+   "estimated": 539,
+   "measured": 115
+  }
+ }
+}
