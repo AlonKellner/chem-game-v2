@@ -1369,6 +1369,7 @@ void Simulation::conduct_heat() {
 bool Simulation::conduct_heat_once() {
 	const std::span<const Edge> edges = world_.edges();
 	sourced_.clear(); // (Stage 615)
+	sources_.clear();
 	heat_remainder_.resize(edges.size(), 0.0);
 	const double h = step_seconds_;
 	std::vector<double> heat(edges.size(), 0.0); // J along each edge, a to b
@@ -1467,6 +1468,7 @@ bool Simulation::conduct_heat_once() {
 					if (capacity > 0.0 && t0[u] - fed_[at] / capacity > 0.0) {
 						source[u] = fed_[at];
 						ts[u] = t0[u] - fed_[at] / capacity;
+						sources_.emplace_back(cell_of[u], fed_[at]);
 					}
 					continue;
 				}
@@ -1506,6 +1508,7 @@ bool Simulation::conduct_heat_once() {
 				if (released != 0.0 && capacity > 0.0 && t0[u] - released / capacity > 0.0) {
 					source[u] = released;
 					ts[u] = t0[u] - released / capacity;
+					sources_.emplace_back(cell_of[u], released);
 					if (!passing) {
 						if (sourced_.empty()) {
 							sourced_.assign(cells, 0.0);
@@ -5902,6 +5905,7 @@ void Simulation::step(StepTrace &trace) {
 		trace.deposited = deposited_; // (Stage 425)
 		trace.burned = burned_; // (Stage 514)
 		trace.burnt_off = burnt_off_; // (Stage 538)
+		trace.sourced = sources_; // (Stage 615)
 		trace.conducted = conducted_; // (Stage 110)
 		trace.seconds = step_seconds_;
 		trace.ticks = world_.ticks(); // (Stage 444: the clock as it ends)
