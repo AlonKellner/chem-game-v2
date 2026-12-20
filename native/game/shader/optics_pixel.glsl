@@ -10908,6 +10908,12 @@ int record_waits(Path q, vec4 key) {
 	}
 	vec4 head = kept_vec(kept_slot);
 	float pixel = floor(q.x) + 1920.0 * floor(q.y);
+	if (easing_through(q) && q.cover < 1.0) {
+		// (Stage 612) the rim of a body whose depth eases, covered by it in part: as it grows nearer that part grows at every
+		// frame, and one waiting its turn shows what was there before it came. Stepped at once: its outline, a few hundred a
+		// frame
+		return 0;
+	}
 	if (!record_stands(q, head, pixel)) {
 		return (head.z == pixel && head.w > 0.5) || looks_alike(q, key) ? 2 : 0;
 	}
