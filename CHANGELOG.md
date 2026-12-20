@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-20, Stage 588; SM1 fixes, part 3)
+
+- `docs/TDD_588_SMOOTH_FIXES_3.md` (R-SMOOTH-1; GAME_SPEC §12.5, §13.1, §18 SM1). The drawing alone changed.
+  - **A flame comes and goes over a quarter of a second** of the lab's clock, as it is lit, put out or turned: its level
+    and its light. It came and went in one frame. The lab's heat is the lab's at once.
+  - **What is clicked stands where it is until the pointer moves it.** A burner clicked to reach its valve, under a
+    tripod, put its flame before the gauze at once (`heating_curve`, `mixtures`, `copper_cycle`: "the burner off").
+  - `chem_tool smooth --pictures N`: as many of a walk's changes pictured as asked.
+
 ## 0.601.0 (2026-12-19, Stage 601; a slimmer context)
 
 - `docs/TDD_601_SLIMMER_CONTEXT.md` (T-DEV). No behaviour of the lab changes, and no record does.
