@@ -198,7 +198,8 @@ def speak(critics: list, texts: list, which: list[int], look: str = "bands", tab
 
     for step in range(steps):
         seen = dream.views(picture()[0], n_views, rng, flip=True)
-        loss = 0.0
+        luma = (torch.sigmoid(colours) * torch.tensor([0.2126, 0.7152, 0.0722])).sum(dim=2)  # (m, 2)
+        loss = len(critics) * 2.0 * torch.relu(0.2 - (luma[:, 0] - luma[:, 1]).abs()).mean()  # two colours as light as each other: a pattern lost
         for c, t in zip(critics, texts):
             loss = loss + dream.loss_of(c(seen), own.to(c.enc.device), t).cpu()
         opt.zero_grad()

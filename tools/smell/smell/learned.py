@@ -99,8 +99,40 @@ def _module():
     return Print
 
 
-def look(code: int = CODE, two: bool = False, **more):
-    return _module()(code, two, **more)
+def _bands():
+    import torch
+
+    from . import procedural
+
+    class Bands(torch.nn.Module):
+        """`procedural.bands` as a look: P = 3 (the foreground's colour) + 3 (the background's) + its nine knobs.
+        Nothing of it is learned: only the mapping to its parameters is. `floor`: what the two colours' lightness
+        coming nearer than a quarter of the parameter's range costs (a pattern of two colours as light as each
+        other is lost to an eye that tells no hue)."""
+
+        code, two, P, floor = len(procedural.KNOBS["bands"]), True, 6 + len(procedural.KNOBS["bands"]), 2.0
+
+        def __init__(self, side: int = 112):
+            super().__init__()
+            self.side = side
+
+        def mask(self, code, size: int | None = None):
+            return procedural.bands(code, size or self.side)[:, None]
+
+        def at(self, params, size: int):
+            fg, bg = colour_torch(params[:, 0:3]), colour_torch(params[:, 3:6])
+            m = self.mask(params[:, 6:], size)
+            return bg[:, :, None, None] * (1.0 - m) + fg[:, :, None, None] * m
+
+        def forward(self, params):
+            return self.at(params, self.side)
+
+    return Bands
+
+
+def look(code: int = CODE, two: bool = False, kind: str = "print", **more):
+    """The look trained through: "print", a mask learned with the mapping; "bands", `procedural.bands`, fixed."""
+    return _bands()() if kind == "bands" else _module()(code, two, **more)
 
 
 def views(img, rng: np.random.Generator, size: int, noise: float = 0.02):
@@ -149,8 +181,11 @@ class Learned:
         self.look.cpu()
         with torch.no_grad():
             for i in range(0, len(params), batch):
-                img = self.look(torch.tensor(np.asarray(params[i : i + batch], dtype=np.float32)))
-                img = torch.nn.functional.interpolate(img, size=(size, size), mode="bilinear", align_corners=False)
+                p = torch.tensor(np.asarray(params[i : i + batch], dtype=np.float32))
+                if hasattr(self.look, "at"):  # a procedure draws at any size
+                    img = self.look.at(p, size)
+                else:
+                    img = torch.nn.functional.interpolate(self.look(p), size=(size, size), mode="bilinear", align_corners=False)
                 out.append((img.permute(0, 2, 3, 1).numpy() * 255.0 + 0.5).clip(0, 255).astype(np.uint8))
         return np.concatenate(out)
 
@@ -191,8 +226,11 @@ def fit(q: np.ndarray, irritant: np.ndarray, texts: list[np.ndarray], critics: l
     for step in range(steps):
         i, j = torch.tensor(rng.integers(0, n, batch)), torch.tensor(rng.integers(0, n, batch))
         mix = torch.tensor((rng.random(batch) < 0.25).astype(np.float32))[:, None] * 0.5
-        img = drawn(torch.sigmoid(net((1 - mix) * xs[i] + mix * xs[j])))
+        params = torch.sigmoid(net((1 - mix) * xs[i] + mix * xs[j]))
+        img = drawn(params)
         loss = 0.0
+        if getattr(drawn, "floor", 0.0):
+            loss = loss + len(critics) * drawn.floor * torch.relu(0.25 - (params[:, 0] - params[:, 3]).abs()).mean()
         for k, (c, t) in enumerate(zip(critics, ts)):
             want = torch.nn.functional.normalize((1 - mix) * t[i] + mix * t[j], dim=1)
             z = c(views(img, rng, c.size))
@@ -342,10 +380,12 @@ def sheet(model: Learned, path: str, params: np.ndarray | None = None, names: li
 
 
 def run(device: str = "cpu", fold: int = 0, code: int = CODE, two: bool = False, steps: int = STEPS, shuffle: bool = False,
-        on: tuple = TRAINED_ON, by: tuple = SCORED_BY, said=lambda line: print(line, flush=True), grid: int = GRID, against: bool = True) -> dict:  # fmt: skip
+        on: tuple = TRAINED_ON, by: tuple = SCORED_BY, said=lambda line: print(line, flush=True), grid: int = GRID, against: bool = True,
+        kind: str = "print") -> dict:  # fmt: skip
     """One fold: the look and its mapping trained on the other folds' smells against `on` (each smell asked for by
     `Space.asked`, with the term against depiction unless `against` is False), the fold's smells scored by `by`.
-    The trained model is kept in the cache by what was asked."""
+    The trained model is kept in the cache by what was asked. `kind` "bands": the mapping alone trained, to
+    `procedural.bands`' knobs and two colours (no term against depiction: a procedure draws no thing)."""
     import torch
 
     from . import dream, rank
@@ -354,6 +394,11 @@ def run(device: str = "cpu", fold: int = 0, code: int = CODE, two: bool = False,
     s = space.load()
     train, held = np.flatnonzero(s.fold != fold), np.flatnonzero(s.fold == fold)
     name = f"print_c{code}{'_two' if two else ''}_g{grid}_f{fold}_s{steps}_{'-'.join(on)}{'_dealt' if shuffle else ''}{'' if against else '_plain'}{space.asked_tag()}"
+    more = {"grid": grid}
+    if kind == "bands":
+        against, more = False, {"kind": kind}
+        code, two = look(kind=kind).code, True
+        name = f"bands_f{fold}_s{steps}_{'-'.join(on)}{'_dealt' if shuffle else ''}{space.asked_tag()}"
     model = kept(name)
     if model is None:
         critics, texts, kinds = [], [], []
@@ -363,12 +408,12 @@ def run(device: str = "cpu", fold: int = 0, code: int = CODE, two: bool = False,
             texts.append(t[train] - t[train].mean(axis=0))
             kinds.append(torch.tensor(dream.kinds_of(critics[-1].enc), device=device))
         model = fit(s.q[train], s.irritant[train], texts, critics, code=code, two=two, steps=steps, shuffle=shuffle, said=said,
-                    kinds=kinds if against else None, grid=grid)  # fmt: skip
+                    kinds=kinds if against else None, **more)  # fmt: skip
         keep(model, name)
         del critics
         if device == "mps":
             torch.mps.empty_cache()
-    out = {"name": name, "code": code, "two": two, "grid": grid, "P": model.look.P, "fold": fold, "steps": steps, "trained_on": list(on), "dealt": shuffle,
+    out = {"name": name, "kind": kind, "code": code, "two": two, "grid": grid, "P": model.look.P, "fold": fold, "steps": steps, "trained_on": list(on), "dealt": shuffle,
            "asked": space.ASKED, "against_depiction": against, "held": len(held), "by": {}}  # fmt: skip
     for enc_name in by:
         enc = Encoder(enc_name, device)

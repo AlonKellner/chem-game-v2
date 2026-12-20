@@ -98,3 +98,18 @@ def test_knobs_found_for_words_say_them_to_a_made_up_critic():
     mean = got["pictures"].reshape(3, -1, 3).mean(axis=1)
     assert (mean.argmax(axis=1) == np.arange(3)).all()  # each smell's picture mostly its own colour
     assert dream.edge_of(torch.tensor(got["mask"])).shape == (3,)
+
+
+def test_the_bands_are_a_look_a_mapping_is_trained_to():
+    from smell import learned
+
+    drawn = learned.look(kind="bands")
+    assert drawn.P == 15 and drawn.code == 9 and drawn.two and not list(drawn.parameters())
+    params = torch.tensor(np.random.default_rng(1).uniform(0.2, 0.8, (2, 15)).astype(np.float32), requires_grad=True)
+    img = drawn(params)
+    assert img.shape == (2, 3, 112, 112) and drawn.at(params, 64).shape == (2, 3, 64, 64)
+    img.sum().backward()
+    assert float(params.grad[:, :6].abs().sum()) > 0  # its colours are reached too
+    model = learned.Learned(None, None, drawn, {"kind": "bands"})
+    pics = model.pictures(params.detach().numpy(), size=96)
+    assert pics.shape == (2, 96, 96, 3) and pics.dtype == np.uint8
