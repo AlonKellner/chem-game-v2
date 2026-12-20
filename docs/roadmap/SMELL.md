@@ -327,6 +327,18 @@ the end-to-end mapping lead; their shape alone says a held-out smell's words at 
 four of the seven shapes hardly at all. The gallery of Stage 603 was shown to the user, who asked for one that
 forces no choice and shows more smells and more about each (Stage 611) before a verdict.
 
+**Drawn by gradient, and the bands (Stage 619,** `docs/TDD_619_SMELL_DRAWN_BY_GRADIENT.md`**; the user, 2026-12-20):**
+pictures optimised for a smell's words of experience (its things left out, here and across the pipeline) say them
+far better than any candidate look, by their shape alone too; what they have in common (swirls, grain, spikes,
+zigzag, plumes, dots, stains, straight edges) is made a look of nine knobs and two colours, **the bands**, which
+the user chose. Over a whole screen it is a field made for it, its opacity from nothing to a half by the smell's
+strength. A mapping trained end to end to the bands says a held-out smell's words at 0.78 from its description's
+vector and 0.69 from OpenPOM's embedding, nearly all by colour: the knobs hardly move between smells. **The second
+plan follows (approved 2026-12-20): no gallery (Stage 611 dropped); the game ships a table of smell rows made at
+build time, the lab's compounds first, and mixes them into one look; a compound with no row takes its relatives'
+smell, altered; telling smells apart comes before reading their words.** §8's T-SMELL-5 to 8 and §9 are rewritten
+by that plan's first stage.
+
 ## 8. The stages (approved 2026-12-19)
 
 | Label | Scope |

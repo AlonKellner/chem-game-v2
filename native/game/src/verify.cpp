@@ -862,7 +862,7 @@ bool play_as_person(Pupil &p, double wait_s, std::string &why, int *played, cons
 				return false;
 			}
 			if (p.ui->lab().ticks() >= limit) {
-				why = "waited too long on " + at;
+				why = "waited too long on " + at + p.open_checks(); // (Stage 605: which of its checks)
 				return false;
 			}
 			p.frame(0.75);
@@ -940,7 +940,7 @@ bool play_by_keys(Pupil &p, double wait_s, std::string &why, int *played, const 
 				return false;
 			}
 			if (p.ui->lab().ticks() >= limit) {
-				why = "waited too long on " + at;
+				why = "waited too long on " + at + p.open_checks(); // (Stage 605: which of its checks)
 				return false;
 			}
 			double faster = p.ui->speed();
