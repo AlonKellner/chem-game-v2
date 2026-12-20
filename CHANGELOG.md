@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## 0.618.3 (2026-12-20, Stage 613; the safety burner's button from the keyboard)
+
+- `docs/TDD_613_SAFETY_BUTTON_KEYS.md` (T-BURN-10b, R-BURN-4; GAME_SPEC §13). Every bench that was burns as it did.
+  - **The safety burner's button from the keyboard**: Enter or a space on it holds it until it is pressed again (a
+    key's press lets go at once, so the button could not be held from the keyboard). The pointer holds it while it
+    is down, as before.
+  - **The screen reader says what holds its valve**, and warns while it is held with no flame: its gas goes unburnt
+    into the room. The readout shows the same warning.
+
 ## 0.618.2 (2026-12-20, Stage 608; a safety burner)
 
 - `docs/TDD_608_SAFETY_BURNER.md` (T-BURN-10, R-BURN-4; GAME_SPEC §7, §13). Every bench that was burns as it did.

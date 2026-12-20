@@ -758,10 +758,12 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			if (m.cabinet_scrolling) {
 				m.cabinet_scrolling = false;
 			} else if (m.pressing_button >= 0) {
-				// (Stage 608) a safety burner's button let go
+				// (Stage 608) a safety burner's button let go; (Stage 613) the keyboard's press latches it: held until pressed again
 				const int at = m.pressing_button;
 				m.pressing_button = -1;
-				m.act({ { "do", "button" }, { "burner", m.id(at) }, { "held", false } });
+				if (!m.kb_pressing) {
+					m.act({ { "do", "button" }, { "burner", m.id(at) }, { "held", false } });
+				}
 			} else if (m.plunging >= 0) {
 				// (Stage 79) the handle let go: the plunger free
 				const int at = m.plunging;
