@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "vapour",
 	"unresolved": 0,
-	"million_samples": 7,
+	"million_samples": 9,
 	"rows": [
 		{
 			"step": 4,
@@ -17,16 +17,16 @@
 			"title": "Log its temperature",
 			"thing": "the screen's own",
 			"frames": 4,
-			"eye": 138.9,
-			"tiles": 30
+			"eye": 139.4,
+			"tiles": 18
 		},
 		{
 			"step": 7,
 			"title": "Log its pressure",
 			"thing": "the screen's own",
 			"frames": 3,
-			"eye": 138.9,
-			"tiles": 30
+			"eye": 139.4,
+			"tiles": 18
 		}
 	]
 }

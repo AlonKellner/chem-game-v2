@@ -132,6 +132,25 @@ TEST_CASE("measured: each liquid's solid melts where it was measured to, with th
 	}
 }
 
+TEST_CASE("measured: each molten metal's solid melts at its fixed point (ITS-90), with the heat NIST-JANAF gives it; the liquid is lighter than its solid (Stage 582)") {
+	const SpeciesTable &table = builtin_species();
+	const Melts rows[] = {
+		{ "molten_lead_freezing", builtin::molten_lead, builtin::lead, 600.612, 4774.0 },
+		{ "molten_zinc_freezing", builtin::molten_zinc, builtin::zinc, 692.677, 7322.0 },
+		{ "molten_aluminium_freezing", builtin::molten_aluminium, builtin::aluminium, 933.473, 10711.0 },
+	};
+	for (const Melts &row : rows) {
+		INFO(std::string(row.freezing));
+		const double at = melting_point(named(row.freezing), row.liquid, row.kelvin - 40.0, row.kelvin + 40.0);
+		const SpeciesDef &l = table.species(row.liquid), &s = table.species(row.solid);
+		MESSAGE(std::string(row.freezing) << ": " << at << " K, " << (l.hf - s.hf) + (l.cp - s.cp) * (at - T0) << " J/mol");
+		CHECK(std::abs(at - row.kelvin) < 0.02);
+		CHECK((l.hf - s.hf) + (l.cp - s.cp) * (at - T0) == doctest::Approx(row.joule).epsilon(1e-3));
+		CHECK(l.phase == Phase::Liquid);
+		CHECK(s.molar_volume < molar_volume_at(table, l, row.kelvin));
+	}
+}
+
 TEST_CASE("phases: a liquid cooled past its freezing point supercools as it was measured to, freezes at its freezing point, and melts there (Stage 532)") {
 	const struct {
 		const char *freezing;

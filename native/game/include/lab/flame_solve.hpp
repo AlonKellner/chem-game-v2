@@ -80,6 +80,24 @@ struct Data {
 	std::vector<SootCheck> soot_checks;
 	Fuel methane, ethanol;
 	double bore_mm = 10, gas_ml_min = 600, least = 0.2, primary_air = 0.85, cone_mm = 0.3;
+	// (Stage 565) a gas burner of another make and fuel (data/flame.json "field" "cartridge"): its fuel's row, its bore,
+	// its gas wide open, its least and its primary air, as a Bunsen's. Read after all else, so what the Bunsen's and the
+	// spirit burner's rungs are keyed by (the first `shared_reads` of what was read) is as it was
+	struct Burner {
+		std::string name, fuel_name;
+		Fuel fuel;
+		double bore_mm = 10, gas_ml_min = 600, least = 0.2, primary_air = 0.85;
+	};
+	std::vector<Burner> burners;
+	size_t shared_reads = 0;
+	const Burner *burner(const std::string &name) const {
+		for (const Burner &b : burners) {
+			if (b.name == name) {
+				return &b;
+			}
+		}
+		return nullptr;
+	}
 	double puff_hz_sqrt_m = 1.5; // (Stage 314) Cetegen and Ahmed's (a steam cloud's puffs)
 	double wick_kg_s = 0.0, wick_radius = 0.0;
 	double floor_across = 16, quench_m = 0.00095; // (Stage 320) a floored domain's width (bore radii); a cold wall's quench
@@ -112,6 +130,8 @@ struct Stream {
 };
 // a Bunsen's stream at its valve, a spirit burner's at its burning's share of its wick's (data/flame.json "field")
 Stream bunsen(const Data &d, double valve);
+// (Stage 565) a gas burner of another make's, as a Bunsen's: its fuel's stream at its valve
+Stream gas_burner(const Data &d, const Data::Burner &b, double valve);
 Stream spirit(const Data &d, double share);
 // (Stage 488) a round jet of methane at the room's temperature, `kg_s` through a bore `bore_m` wide: Sunderland et
 // al.'s flames (Combust. Flame 116, 1999), the solver held to their stoichiometric lengths (`checks`)
@@ -129,6 +149,7 @@ double quench_share(const Data &d, double from_wall_m);
 // methane's laminar flame speed at an equivalence ratio (m/s): a parabola in its logarithm through the measured points
 // (data/flame.json "field"), nought past the rich limit
 double flame_speed(const Data &d, double phi);
+double flame_speed(const Fuel &f, double phi); // (Stage 565) a fuel's
 // a factor sinc(pi x), exact near nought
 double sinc_pi(double x);
 // a channel's column at (across, up), shares of the box's half width and height, of a grid: bilinear between cell

@@ -185,12 +185,16 @@ const Object &item() {
 		.keys = {
 			K("celsius", NUMBER).req().u("C").d("its flame's temperature"),
 			K("conductance", NUMBER).req().u("W/K").d("its conductance to what it heats, the valve open: with its gas's burning off (the knob burner.gas), its flame a body at `celsius`"),
-			K("gas_ml_min", NUMBER).u("mL/min").d("(Stage 514) its gas, methane, its valve wide open; none: a laboratory Bunsen's (data/flame.json)"),
+			K("gas_ml_min", NUMBER).u("mL/min").d("(Stage 514) its gas, methane (Stage 565: a cartridge's, its fuel's vapour), its valve wide open; none: its make's (data/flame.json)"),
 			K("collar", NUMBER).in(0, 1).d("(Stage 523) its air collar's opening; none: its air follows its valve"),
+			K("make", STRING).d("(Stage 565) bunsen (on the bench's gas main) or cartridge (on its can of butane); none: bunsen"),
+			K("fuel_g", NUMBER).u("g").d("(Stage 565) a cartridge's liquid fuel (data/flame.json's, unless given)"),
 		} };
 	static const Object spirit{ .name = "a spirit burner",
 		.keys = {
-			K("fuel_g", NUMBER).u("g").d("(Stage 124) its bottle's ethanol"),
+			K("fuel_g", NUMBER).u("g").d("(Stage 124) its bottle's fuel"),
+			K("fuel", STRING).d("(Stage 587) its fuel: ethanol, methanol or isopropanol; none: ethanol"),
+			K("wick_mm", NUMBER).u("mm").d("(Stage 587) its wick out of its collar, 1 to 9; none: as it is made (data/flame.json)"),
 			K("glass_g", NUMBER).u("g").d("its glass's mass (data/flame.json's, unless given)"),
 			K("radiant_fraction", NUMBER).d("the share of its heat radiated away (data/flame.json's, unless given)"),
 		} };

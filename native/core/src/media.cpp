@@ -71,6 +71,10 @@ const Spectrum *Media::surface(std::string_view name) const {
 	return named(def_.surfaces, name);
 }
 
+std::pair<const Spectrum *, const Spectrum *> Media::faces(std::string_view name) const {
+	return { named(def_.faces_n, name), named(def_.faces_k, name) };
+}
+
 const Spectrum *Media::emitter(std::string_view name) const {
 	return named(def_.emitters, name);
 }

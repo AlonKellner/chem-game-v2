@@ -355,8 +355,9 @@ scan, haemoglobin (the user's choice, in place of serum albumin: it is seen), `s
 - **Knob.** `mixing.parting`, off: two liquids part at once, as today.
 - **What it lifts:** `liquids_that_do`'s "never a cloudy emulsion".
 - **Experiment.** Year 1, `emulsion`: shake it, time the clearing, spin it.
-- **Built:** part 1, Stage 560 (shaken and parted by hand); part 2, Stage 569 (the separating funnel). To come: extraction (a
-  solute shared between two liquids), soap, one spun.
+- **Built:** part 1, Stage 560 (shaken and parted by hand); part 2, Stage 569 (the separating funnel); part 3, Stage 572
+  (extraction: iodine shared between water and cyclohexane); part 4, Stage 581 (one spun: `emulsion`'s capped tubes, one spun
+  at 3000 rpm, clear before full speed). To come: the triiodide's share (iodide holding iodine in the water), soap.
 - **Risk.** T-ORG-4 changes `liquids_of` under it.
 
 **T-SEP-14, gas layers** (approved separately).
