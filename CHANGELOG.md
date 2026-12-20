@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-19, Stage 598; the smell's looks, and what an encoder sees of them)
+## 0.604.1 (2026-12-19, Stage 598; the smell's looks, and what an encoder sees of them)
 
 - `docs/TDD_598_SMELL_LOOKS.md` (T-SMELL-2; R-SMELL-3 and R-SMELL-4 partly). Research tools only (`tools/smell/`,
   outside every gate): the game is as it was.
