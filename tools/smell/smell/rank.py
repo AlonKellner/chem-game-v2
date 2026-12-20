@@ -293,7 +293,7 @@ def agreement(a: str, b: str, only_looks=None, only_mappings=None, said=print) -
             if only_looks and entry["id"] not in only_looks:
                 continue
             is_colour = tables.colour_of(entry["id"])
-            for mapping in only_mappings or ["M0s", "M3", "M4"]:
+            for mapping in only_mappings or ["M0s", "M3", "M3n", "M4"]:
                 each = {"colour": [], "shape": []}
                 for fold in sorted(set(s.fold.tolist())):
                     use(a, b)

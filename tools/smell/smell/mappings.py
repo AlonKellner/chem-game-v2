@@ -10,6 +10,9 @@ training smells' principal components (`Reduce`), and the irritancy.
 - M2: the literature's table (`priors.py`): the smell's words, each one's source colour, harshness and fineness.
 - M3: the user's two steps: a smell to its prompt's embedding (a ridge), an embedding to the parameters whose
   picture lies there (read from the render table).
+- M3n (Stage 607): the same two steps, the second learned: a small network from a picture's embedding to its
+  parameters, fitted on the render table (the user's first design: "learn the parameters from the embedded
+  picture, and the embedding from the smell, then join them"). M3 reads the second step off the table instead.
 - M4: end to end: a network trained so that each smell's picture, through the surrogate, is the one its prompt
   picks among a batch's (a contrast both ways).
 - M5: both: M2's answer, and a learned remainder under M4's loss, kept small and with near smells kept near.
@@ -24,7 +27,7 @@ import numpy as np
 from . import looks, priors
 
 K = 32
-IDS = ["M0r", "M0s", "M1", "M2", "M3", "M4", "M5"]
+IDS = ["M0r", "M0s", "M1", "M2", "M3", "M3n", "M4", "M5"]
 
 
 class Reduce:
@@ -109,6 +112,35 @@ class TwoSteps:
         return (self.points[idx] * (w / w.sum(axis=1, keepdims=True))[:, :, None]).sum(axis=1)
 
 
+class TwoStepsLearned(TwoSteps):
+    """M3n: the second step a network from a picture's vector to its parameters, fitted on the render table; noise
+    is added to the vectors as it is fitted, since a prompt's vector is not a picture's and lies off the table."""
+
+    def fit(self, tr: Train, ridge: float = 10.0, noise: float = 0.5, epochs: int = 600):
+        import torch
+
+        super().fit(tr, ridge)
+        torch.manual_seed(tr.seed)
+        z, at = torch.tensor(self.z.astype(np.float32)), torch.tensor(self.points.astype(np.float32))
+        self.net = torch.nn.Sequential(torch.nn.Linear(z.shape[1], 256), torch.nn.SiLU(), torch.nn.Linear(256, at.shape[1]))
+        opt = torch.optim.AdamW(self.net.parameters(), lr=2e-3, weight_decay=1e-2)
+        for _ in range(epochs):
+            i = torch.randint(0, len(z), (256,))
+            seen = torch.nn.functional.normalize(z[i] + noise * torch.randn(256, z.shape[1]) / z.shape[1] ** 0.5, dim=1)
+            loss = ((torch.sigmoid(self.net(seen)) - at[i]) ** 2).mean()
+            opt.zero_grad()
+            loss.backward()
+            opt.step()
+        return self
+
+    def params(self, x, irritant=None):
+        import torch
+
+        said = _unit((x - self.mean_x) @ self.w).astype(np.float32)
+        with torch.no_grad():
+            return torch.sigmoid(self.net(torch.tensor(said))).numpy().astype(np.float64)
+
+
 class EndToEnd:
     """M4; with `prior` M5; with `shuffle` M0s. The look is a black box to it: parameters go in, a picture's vector
     comes out (the surrogate), and one network gives every parameter at once; it is told nothing of which parameter
@@ -185,6 +217,6 @@ class EndToEnd:
 
 def make(mapping: str):
     return {
-        "M0r": Random, "M0s": lambda: EndToEnd(shuffle=True), "M1": Components, "M2": Literature, "M3": TwoSteps,
+        "M0r": Random, "M0s": lambda: EndToEnd(shuffle=True), "M1": Components, "M2": Literature, "M3": TwoSteps, "M3n": TwoStepsLearned,
         "M4": EndToEnd, "M5": lambda: EndToEnd(prior=True),
     }[mapping]()  # fmt: skip

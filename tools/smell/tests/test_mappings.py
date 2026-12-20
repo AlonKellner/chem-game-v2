@@ -127,7 +127,7 @@ def _agreement(sur, got, truth):
     return float(np.mean(np.sum(a * b, axis=1) / (np.linalg.norm(a, axis=1) * np.linalg.norm(b, axis=1))))
 
 
-@pytest.mark.parametrize("mapping,least", [("M3", 0.8), ("M4", 0.8)])
+@pytest.mark.parametrize("mapping,least", [("M3", 0.8), ("M3n", 0.8), ("M4", 0.8)])
 def test_a_planted_mapping_is_recovered_on_smells_held_out(mapping, least):
     tr, x, truth, sur = _planted()
     got = mappings.make(mapping).fit(tr).params(x, np.zeros(len(x)))
