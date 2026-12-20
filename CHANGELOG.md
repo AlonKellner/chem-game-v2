@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## 0.604.3 (2026-12-18, Stage 581; an emulsion spun)
+
+- `docs/TDD_581_EMULSION_SPUN.md` (GAME_SPEC §6 Drops, §13 the centrifuge; T-SEP-13 part 4, R-SEP-3, R-SEP-6).
+  - **The emulsion experiment gains a second part, spun:** two capped centrifuge tubes of the blue solution and oil, shaken
+    alike; one spun at 3000 rpm against a tube of water, the other left standing. The spun one is clear before its rotor is at
+    full speed; the standing one takes the better part of a minute. The report reads both boundaries at one moment and asks
+    which cleared first.
+  - **Fixed: the S key on a second vessel** while the first was still being shaken now shakes it at once. In a tutorial that
+    asked for both in turn, the second never began and the step never went on.
+
 ## 0.604.2 (2026-12-19, Stage 582; molten lead, zinc and aluminium)
 
 - `docs/TDD_582_MOLTEN.md` (T-GEN-2 part 2, R-GEN-1; GAME_SPEC §8 "A substance's phases"). Every reading within its

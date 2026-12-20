@@ -61,7 +61,12 @@ auto Ui::Impl::shake_key() -> bool {
 		shaking.standing = !shakes_by_hand();
 	}
 	shaking.key_left = std::min(shaking.key_left + KEY_S, KEY_MOST_S);
-	if (!paused && !(shaking.w_kg > 0.0)) { // (at once: a tutorial's clock stands until it is shaken)
+	if (!paused && (!(shaking.w_kg > 0.0) || shaking.who != id(it))) { // (at once: a tutorial's clock stands until it is shaken)
+		// (Stage 581) another's shake by the key still running ends now, not at the next frame the clock may not give
+		if (shaking.w_kg > 0.0 && item_index(shaking.who) >= 0) {
+			act({ { "do", "shake" }, { "vessel", shaking.who }, { "on", false } });
+		}
+		shaking.w_kg = 0.0;
 		shaking.who = id(it);
 		shake_give(KEY_M_S, KEY_PER_S);
 	}
