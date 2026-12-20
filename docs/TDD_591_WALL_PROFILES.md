@@ -302,3 +302,42 @@ temperature for its centimetre (80.3 °C) and took 97 %. The half-millimetre ref
 time over 0.5 mm nodes) has the same warm band over its level (54.2 °C at 4.0 cm, 43 °C over 6 cm); in its transient
 the profile reads the band up to 1.8 K warmer than the nodes (the uniform source's shape, §20), so the stage's dew there
 may be a little low, where the rings' was high.
+
+### 10.7 Three tests the wall moved (the user's, 2026-12-20, by the inbox)
+
+Each pinned by an ablation: main, the stage, and the stage with its profile off (its three cells, each face read at its
+cell's temperature; a switch for the probe alone, not kept).
+
+| Test | main | profile off | stage | Now |
+| --- | --- | --- | --- | --- |
+| The demo's balloon, CO2 (`tutorial`, `demo_record`) | 0.805 g | 0.795 g | 0.776 g | over 0.75 g (was 0.8) |
+| A frictionless syringe let go, one 30 s wait (`knobs_w1_s5`) | 99.9806 mL | 99.9794 mL | 99.9784 mL | waited 2 s at a time: within 2e-4 |
+| The same, fifteen 2 s waits | 99.9960 mL | 99.9940 mL | 99.9930 mL | |
+| Mixtures seen close, pixels read with the lay rule over without (`lay`) | 0.46 | 0.70 | 0.547 | under 0.55 (was 0.5) |
+
+- **The balloon.** At its hand-in the flask holds as much gas, as hot, in all three (6.20, 6.14, 6.14 mmol at 416, 423,
+  423 °C); what differs is its steam (1.84, 1.54, 1.08 mmol) against the dew on its wall (13.5, 14.5, 16.1 mmol). The
+  profile reads the glass by the neck colder than a centimetre's ring's mean, as the half-millimetre reference does
+  (§10.6), and more of the malachite's steam lies there: the flask keeps CO2 in its place (0.189, 0.199, 0.218 g; 0.994 g in
+  all). The profile is two thirds of the move, three cells for fifteen rings the rest.
+- **The syringe.** Its glass is within 0.025 K of the room after 30 s in every model; its gas lags its glass by some
+  0.045 K, its own return (τ about 5 s) from the 12 K chill of its let-go. One wait of 30 s steps that return with a lag
+  of its own, some 0.015 mL in every model (main passed by 0.0006 mL); waited a few seconds at a time all three pass. The
+  profile moves it 0.001 mL. The test waits as a person does (Open: the lag).
+- **Mixtures.** Not the profile: its knots. Each of its vessels' dew is drawn knot by knot, and the mist of 1 µm drops on a
+  knot in its cold band by the floor (0.26 to 0.55 cm) thickens steadily, told apart (a 200th of its light, coat::HELD_LIGHT)
+  every 6 to 10 frames: 20 times in the held stretch where main's ring there was 11. A real change; but each re-reads its
+  neighbours whole, by their signature of what it holds (lie 34, Stage 518), where its own body reads only the rows it
+  reaches (coat::changed). Releasing a coat's knots together when one is told (tried) read more: 0.577, the band each
+  release reaches the whole coat. (Open: the neighbours' band.)
+
+## 11. Open
+
+- **A long wait's gas behind its glass** (a kernel stage, mine after 591). One wait of 30 s leaves a syringe's gas some
+  0.04 K further from its glass than the same 30 s waited 2 s at a time, in every wall model: the adaptive step lags a
+  gas's return to its glass. Its test: the Stage 402 syringe let go and waited once for 30 s, within 2e-4 of 100 mL; it
+  fails today (99.9784 mL).
+- **A coat's change read by its neighbours only where it reaches** (an optics stage, mine after 591). A vessel whose coat
+  changes is re-read in the rows the change reaches (coat::changed), but its neighbours whole, by their signature of its
+  content's tag. Read them only over the same rows, and `lay: mixtures` returns under 0.5 (its limit 0.55 since this
+  stage).
