@@ -89,13 +89,25 @@ The user chose all three (2026-12-19).
   zinc's displacing iron, stirred, by the iron's amount. A reaction whose product is absent and whose balance lies
   inside its first quantum no longer holds a cell short (`sim.cpp`, Stage 582's branch, merged here): 1521 again.
 
+- magnesium_oxide's pace rose past its 10 % margin: 9196 steps where it took 6985, and its slowest minute, the flare's
+  first, 2400 steps where it took 661 (12 lab seconds a CPU second where it was 87). The crucible's contents now take
+  magnesium's measured conductivity (156 W/(m K)) and sit near magnesium's boiling point (1214 °C, where they read
+  2808 °C); a cell held at a phase change is stepped short by the latent heat it holds. Not the radiation: with each of
+  the three paths off it takes 9261 (the mouth), 9075 (the walls' radiation), 9200 (the bed) steps. The user (2026-12-20,
+  inbox request 9): re-record it now, and fix a cell held at a phase change in a later pace stage.
+- Four tests' bounds followed the heat that now goes in: guided's alum dehydration (the minute now covers all of it:
+  384 °C at 1338 steps where 138 °C at 494), knobs_heat's massless walls (the contents' loss to the room through them),
+  cold_deposits' frost (0.85 of what it held), the crucible's magnesium (lifted and shut).
+
 ## Open
+
+- A cell held at a phase change (magnesium near its boiling point) is stepped short by its latent heat: a pace stage.
 
 ## 6. Phases
 
 | Phase | What | State |
 |---|---|---|
 | A | The probe, the scope (the user's choice: all three) | done |
-| B | Data, the laws, the tests | in progress |
-| C | Records: the readings that move, shown for the user's approval | |
+| B | Data, the laws, the tests | done |
+| C | Records: the readings that move, shown for the user's approval | done: 32 experiments beyond resolution landed first (`make approvals`); magnesium_oxide's pace re-recorded; signed off by the user through the inbox (request 9) |
 | D | Docs, play-ready, the user's look | |
