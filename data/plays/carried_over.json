@@ -1,0 +1,22 @@
+{"format": "chem-play/1", "note": "Stage 583 (GAME_SPEC §12.3 What moves is shown where it is, O50): a bottle of orange dichromate carried by hand before a standing bottle of red cobalt chloride and one of yellow chromate, seen 2.4 times closer: over the red one and about on it, then past both and back. What is seen where two bottles overlap is both, and only one of them went. A person's pace. Measured by chem_tool study carry and make carry-gpu (bench/carry/).", "steps": [
+	{"to": "view:whole", "frames": 20, "button": "click"},
+	{"to": "item:cobalt_chloride", "frames": 20, "button": "click"},
+	{"to": "square:40,27", "frames": 2, "button": "click"},
+	{"to": "item:chromate", "frames": 20, "button": "click"},
+	{"to": "square:36,27", "frames": 2, "button": "click"},
+	{"to": "item:dichromate", "frames": 20, "button": "click"},
+	{"to": "square:44,27", "frames": 2, "button": "click"},
+	{"rest": true, "frames": 150},
+	{"to": "item:dichromate", "frames": 10},
+	{"zoom": 1.25, "frames": 4},
+	{"rest": true, "frames": 90},
+	{"to": "item:dichromate", "frames": 10, "button": "click"},
+	{"frames": 20},
+	{"to": "square:41,26", "frames": 50, "mark": "over another", "shot": "over-a"},
+	{"to": "square:39,25", "frames": 40, "mark": "over another", "shot": "over-b"},
+	{"to": "square:41,25", "frames": 40, "mark": "over another"},
+	{"frames": 30, "mark": "over another"},
+	{"to": "square:35,26", "frames": 90, "mark": "past both", "shot": "past-a"},
+	{"to": "square:42,26", "frames": 90, "mark": "past both"},
+	{"frames": 30, "mark": "past both"}
+]}

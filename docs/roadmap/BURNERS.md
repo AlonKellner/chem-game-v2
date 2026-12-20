@@ -210,11 +210,13 @@ control.*
 B, the film's k/cp, autoignition and radiant share of each, sourced; the solver's spirit flame of any fuel); its wick
 raised or lowered (a command, its journal, its condition, its readout and keys, as Stage 523's collar).
 
-**T-BURN-9: a Meker burner** (kit; R-BURN-4). Many small inner cones over a grid: short, hot and even across its
+**T-BURN-9: a Meker burner** (kit; R-BURN-4; Stage 595, `docs/TDD_595_MEKER.md`). Many small inner cones over a grid: short, hot and even across its
 mouth, for a crucible's ignition; its fields from one small cone solved and repeated over the grid, its mantle
-merged.
+merged. Done as that: a 32 mm head of 97 holes 2 mm square at 2.6 mm (Meker's own), 2000 mL/min of methane; one
+hole's flame solved, tiled over the head as the ladders load; never strikes back (its holes under methane's quenching
+distance). Its flame's temperature is a Bunsen's: the makers' figures disagree on a hotter one.
 
-**T-BURN-10: a safety burner** (kit; R-BURN-4). A pilot, a push button, a thermocouple's flame-failure cutoff (its
+**T-BURN-10: a safety burner** (kit; R-BURN-4). *Done: Stage 608 (`docs/TDD_608_SAFETY_BURNER.md`): a flame-failure device fitted to any gas burner, its thermocouple in its own flame (no pilot apart); its times from its tip's heat, CPSC's engaging and dropping temperatures, held to the gas code's 90 s.* As it was planned: A pilot, a push button, a thermocouple's flame-failure cutoff (its
 time to drop out, sourced); beside a plain burner whose flame goes out (T-BURN-5).
 
 **T-BURN-11: a flame against what it meets** (picture; R-BURN-1, R-LIQ-12). A floor's width as a parameter of the

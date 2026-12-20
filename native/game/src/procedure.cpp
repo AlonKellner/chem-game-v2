@@ -184,6 +184,10 @@ doc::Runs worded(const json &c) {
 	if (verb == "valve") {
 		return { text("set the gas of "), n("burner"), text(" to " + (num(c, "to") ? printed("%.0f%%", *num(c, "to") * 100.0) : str(c, "to"))) };
 	}
+	if (verb == "button") { // (Stage 608)
+		const json *held = c.contains("held") ? &c.at("held") : nullptr;
+		return { text(held != nullptr && held->is_boolean() && held->get<bool>() ? "pressed and held the button of " : "let go of the button of "), n("burner") };
+	}
 	if (verb == "collar") { // (Stage 523)
 		return { text("set the air of "), n("burner"), text(num(c, "to") ? " to " + printed("%.0f%%", *num(c, "to") * 100.0) : std::string(" to follow its gas")) };
 	}
