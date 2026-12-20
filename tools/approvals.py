@@ -408,7 +408,7 @@ def summary(r, full=False):
 # ---------------------------------------------------------------- (Stage 631) a train's lists bisected on the runners
 
 # each item (an experiment) verified against the record before, on the runners' build of one merge (no record written)
-VERIFY = "native/build-core/chem_tool verify {item} > $OUT/verify.txt 2>&1; echo $? > $OUT/code; true"
+VERIFY = "native/build-core/chem_tool verify {item} --check bench/verify > $OUT/verify.txt 2>&1; echo $? > $OUT/code; true"
 BEYOND = "A READING MOVED BEYOND ITS RESOLUTION"
 
 
