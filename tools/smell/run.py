@@ -85,6 +85,17 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--mappings")
     p.add_argument("--jobs", type=int, default=4)
     p.add_argument("--record", help="write the report to this file (bench/smell/agreement.json)")
+    p = sub.add_parser("learned", help="a look that is learned (a mask between two colours from a code), trained with its mapping on four folds and scored on the fifth")
+    p.add_argument("--device", default="cpu", help="cpu, or mps: the GPU (held: make smell-learned)")
+    p.add_argument("--fold", type=int, default=0)
+    p.add_argument("--code", type=int, default=2, help="how many numbers the mask is drawn from")
+    p.add_argument("--two", action="store_true", help="the background's colour a parameter too")
+    p.add_argument("--steps", type=int, default=3000)
+    p.add_argument("--dealt", action="store_true", help="the zero: the prompts dealt to other smells")
+    p.add_argument("--on", default="clip_laion", help="the encoders trained against, by commas")
+    p.add_argument("--by", default="siglip2,clip_h14", help="the encoders that score")
+    p.add_argument("--out", default="build/smell", help="where the sheets go")
+    p.add_argument("--record", help="merge the result into this file (bench/smell/learned.json)")
     p = sub.add_parser("dream", help="pictures optimised by gradient for a smell's prompt: drawn, measured, scored by another encoder")
     p.add_argument("--device", default="cpu", help="cpu, or mps: the GPU (held: make smell-dream)")
     p.add_argument("--out", default="build/smell/dream.png", help="the sheet of every picture")
@@ -314,6 +325,25 @@ def main(argv: list[str] | None = None) -> int:
             with open(args.record, "w", encoding="utf-8") as f:
                 json.dump(out, f, indent="\t")
                 f.write("\n")
+        return 0
+    if args.cmd == "learned":
+        import json
+
+        import numpy as np
+
+        from smell import learned, space
+
+        out = learned.run(args.device, args.fold, args.code, args.two, args.steps, args.dealt, tuple(args.on.split(",")), tuple(args.by.split(",")))
+        model = learned.kept(out["name"])
+        print(learned.sheet(model, f"{args.out}/{out['name']}_codes.png"))
+        s = space.load()
+        held = np.flatnonzero(s.fold == args.fold)
+        pick = held[np.random.default_rng(0).choice(len(held), 60, replace=False)]
+        print(learned.sheet(model, f"{args.out}/{out['name']}_smells.png", model.params(s.q_read[pick], s.irritant[pick]), [s.texts[i] for i in pick]))
+        if args.record:
+            doc = json.loads(Path(args.record).read_text()) if Path(args.record).exists() else {"format": "smell-learned/1", "runs": {}}
+            doc["runs"][out["name"]] = out
+            Path(args.record).write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n")
         return 0
     if args.cmd == "dream":
         import json
