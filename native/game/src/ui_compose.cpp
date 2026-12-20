@@ -1176,9 +1176,14 @@ auto Ui::Impl::compose() -> void {
 				continue;
 			}
 			into[static_cast<size_t>(k)] += f.heat.plume_w;
-			shimmer::Heat own = f.heat;
-			own.plume_w = 0.0; // (its field's hot gas to the vessel's floor, its plume the vessel's)
-			bodies[f.body].shimmer = shimmer::of(*f.field, *f.look, room_k, own).slots();
+			// (Stage 624) its own plume to the vessel's top, where theirs begins, eased out over its last fifth as any plume's
+			// end is: its gas passing up the vessel's sides. Cut at the vessel's floor, its hot gas (two thirds under the
+			// room's density) ended within a pixel there, and bent the wall seen across that edge by the most the pass allows
+			shimmer::Shape own = shimmer::of(*f.field, *f.look, room_k, f.heat);
+			if (own.half_width_m > 0.0) {
+				own.reach = std::min(own.reach, wall->second.height_m / own.half_width_m);
+			}
+			bodies[f.body].shimmer = own.slots();
 		}
 		for (const auto &[k, w] : into) {
 			shimmer::Wall wall = vessel_walls[k];

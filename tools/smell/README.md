@@ -21,6 +21,9 @@ make smell-tables   # (Stage 602) each look's render table and every smell's pro
 make smell-rank     # the mappings by the looks, cross-validated (LOOKS=, MAPPINGS=, J=2; RECORD=1: bench/smell/leaderboard.json)
 make smell-rendered COMBOS=V3:M5,V2:M2   # those combinations' held-out smells truly rendered and scored, on the GPU
 make smell-report   # the leaderboard as a page: build/smell/leaderboard.html
+make smell-rank ON=clip_h14 BY=siglip2   # (Stage 607) the encoder a mapping is trained against and the one that scores it (the defaults)
+make smell-agree A=clip_h14 B=siglip2    # the same mapping trained against two encoders: how alike its parameters (RECORD=1: bench/smell/agreement.json)
+make smell-e0 DEVICE=mps                 # E0 of every encoder of sources.json, on the GPU (held)
 make smell-gallery  # (Stage 603) the blind gallery, the finalists on the lab panel: build/smell/gallery.html (CHECK=1: walked)
 make smell-verdict FILE=<the gallery's saved file>   # the choices ranked
 make smell-judge    # the judge's cost, no network (STEP=sheet: sample pictures; STEP=send YES=1 [ONLY=n]: paid; STEP=take)
