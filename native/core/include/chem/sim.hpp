@@ -529,6 +529,8 @@ public:
 	// the reactions of the equilibrium law (what invariant P1 is checked for)
 	// (Stage 591) what the last step's walls' faces took and gave, a row a knot (the lab follows where it lies by them)
 	const std::vector<Deposited> &deposited() const { return deposited_; }
+	// (Stage 591) what burnt off each wall's face in the last step (Stage 538's rows, traced or not)
+	const std::vector<BurntOff> &burnt_off() const { return burnt_off_; }
 	const std::vector<Reaction> &equilibria() const { return equilibria_; }
 	// the reactions with a rate law, in the order the tally counts them
 	const std::vector<Reaction> &rated() const { return reactions_; }

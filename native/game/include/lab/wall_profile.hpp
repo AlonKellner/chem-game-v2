@@ -64,7 +64,7 @@ private:
 
 // (Stage 591, GAME_SPEC §18 WP1) a wall's profile holds its cells: each cell's mean over its stretch, weighted by its
 // glass's heat capacity, is its cell's temperature (to 1e-9 K); its temperature and its heat along the glass are each
-// one at the split (to a micro-kelvin and a millionth of the heat there, read a picometre either side); its brim passes
+// one at the split (to a micro-kelvin and a millionth of the heat there, each side read at it from two points a picometre apart); its brim passes
 // none (1e-9 W). "" where it holds; else what fails. Read by its functions, so that a self-test may corrupt them
 std::string check_WP1(const std::function<double(double)> &at, const std::function<double(double)> &heat, const std::function<double(double, double)> &mean, double split,
 		double length, double wet_k, double dry_k);

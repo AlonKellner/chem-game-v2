@@ -264,14 +264,18 @@ std::string check_WP1(const std::function<double(double)> &at, const std::functi
 		std::snprintf(out, sizeof out, "WP1: the dry wall's profile has a mean of %.9f K, its cell %.9f K", mean(split, length), dry_k);
 		return out;
 	}
+	// each side read at the split itself, straight from two points a picometre apart: a cell's own source may slope
+	// its heat steeply (an empty crucible's millimetre of wet wall over a flame: some 1e4 W/m), a slope that is no step
 	constexpr double EPS = 1e-12;
-	if (split > EPS && length - split > EPS) {
-		const double below = at(split - EPS), above = at(split + EPS);
+	const auto under_of = [&](const std::function<double(double)> &f) { return 2.0 * f(split - EPS) - f(split - 2.0 * EPS); };
+	const auto over_of = [&](const std::function<double(double)> &f) { return 2.0 * f(split + EPS) - f(split + 2.0 * EPS); };
+	if (split > 2.0 * EPS && length - split > 2.0 * EPS) {
+		const double below = under_of(at), above = over_of(at);
 		if (std::fabs(below - above) > 1e-6) {
 			std::snprintf(out, sizeof out, "WP1: the profile parts at the split, %.9f K under it and %.9f K over it", below, above);
 			return out;
 		}
-		const double under = heat(split - EPS), over = heat(split + EPS);
+		const double under = under_of(heat), over = over_of(heat);
 		if (std::fabs(under - over) > 1e-6 * std::max(std::fabs(under), std::fabs(over)) + 1e-12) {
 			std::snprintf(out, sizeof out, "WP1: the heat along the glass parts at the split, %.9g W under it and %.9g W over it", under, over);
 			return out;

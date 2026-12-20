@@ -549,6 +549,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	set_facings(); // (Stage 71) what stands in another, ring by layer
 	set_holds(); // (Stage 441) what each ring's condensate holds on its glass, and where its drops run
 	set_knots(); // (Stage 591) each wall's faces read along its height
+	burn_soots(); // (Stage 538; Stage 591: here, its wall's profile made) what soot burns off a hot wall, knot by knot
 	set_stems(); // (Stage 100) a thermometer's glass at its temperature, its stem's thread to what is about it
 	set_knobs(); // (Stage 269, §13.19: last, over the edges every pass above left)
 	move_splits(); // (Stage 591) each wall's split to its liquid's level: moved now, after every pass that sets an edge

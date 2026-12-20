@@ -411,6 +411,39 @@ auto Lab::Impl::follow_knots() -> void {
 			break;
 		}
 	}
+	// what burnt off a wall cell's face, from its knots by how fast each burnt (burnt_at) and what lay there; a knot
+	// gives no more than lay on it, the rest from the others by what lies on them
+	for (const BurntOff &b : sim->burnt_off()) {
+		for (Item &x : items) {
+			const auto face = std::find(x.room_faces.begin(), x.room_faces.end(), b.edge);
+			const size_t k = static_cast<size_t>(face - x.room_faces.begin());
+			if (face == x.room_faces.end() || k == 0 || k > 2 || x.burnt_at.size() != walls::KNOTS || x.rings.size() != 3) {
+				continue;
+			}
+			const auto row = std::find_if(x.lying.begin(), x.lying.end(), [&](const auto &l) { return l.first == b.solid.index; });
+			if (row != x.lying.end()) {
+				const std::vector<double> held = knots_held(x, k, b.solid, 1.0); // (the cell's own knots, by what lies there)
+				std::vector<double> &at = row->second;
+				double left = static_cast<double>(b.quanta), weights = 0.0;
+				for (size_t j = 0; j < walls::KNOTS; ++j) {
+					weights += held[j] > 0.0 ? std::max(at[j], 0.0) * x.burnt_at[j] : 0.0;
+				}
+				for (size_t j = 0; j < walls::KNOTS && weights > 0.0; ++j) {
+					const double off = held[j] > 0.0 ? std::min(static_cast<double>(b.quanta) * std::max(at[j], 0.0) * x.burnt_at[j] / weights, std::max(at[j], 0.0)) : 0.0;
+					at[j] -= off;
+					left -= off;
+				}
+				double rest = 0.0;
+				for (size_t j = 0; j < walls::KNOTS; ++j) {
+					rest += held[j] > 0.0 ? std::max(at[j], 0.0) : 0.0;
+				}
+				for (size_t j = 0; j < walls::KNOTS && left > 0.0 && rest > 0.0; ++j) {
+					at[j] -= held[j] > 0.0 ? std::min(left, rest) * std::max(at[j], 0.0) / rest : 0.0;
+				}
+			}
+			break;
+		}
+	}
 }
 
 auto Lab::Impl::along_glass(const Item &x) const -> EdgeId {

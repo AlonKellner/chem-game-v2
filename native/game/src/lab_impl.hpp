@@ -346,6 +346,9 @@ struct Item : Air {
 	// (Stage 591) where on its wall what comes to it by no face's knot is laid, by species, a weight a knot (a flame's
 	// soot, by the heights it lays it at: lay_soot's, each step); none: by the glass's inside area
 	std::vector<std::pair<int32_t, std::vector<double>>> laid_at;
+	// (Stage 591) how fast its soot burns at each of its knots (a share a second, at the profile's temperature there),
+	// set with each wall cell's mean of them, so that what burns off comes off where it burns (none: not burning)
+	std::vector<double> burnt_at;
 	// (Stage 591) what lies on its wall at each of its knots (walls::KNOTS heights from its floor's top to its brim, each
 	// the cell's its middle is in): each species' quanta. Its faces' stretches as last set (cm over its base: each
 	// contact's, each facing's) and each face's knots by the wall's knot they are (not saved)
@@ -1615,6 +1618,7 @@ struct Lab::Impl {
 	void set_burners();
 	void set_burner(Item &x);
 	void burn_soot_off(Item &x); // (Stage 538) what soot burns off its hot glass, along its face to the room's air
+	void burn_soots(); // (Stage 591) every item's, after the walls' pass
 	void lay_soot(Item &x, const flame::Flame *f); // (Stage 538) its flame's soot on the rings of what stands over it (none: none)
 	void hold_flame(Item &x); // (Stage 531) where its flame is: at its mouth, down its barrel, out
 	// (Stage 565) a gas burner's make and its fuel (the vapour its main gives); what it burns at a valve: its make's, a
