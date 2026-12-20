@@ -34,7 +34,8 @@ make smell-speak    # the bands' knobs and colours found for each smell's words,
 make smell-learned KIND=bands   # the mapping trained through the look's own pictures, four folds, the fifth scored (SPACE=S1|S3 LINEAR=1 WARM=384 STEPS=)
 make smell-learned KIND=bands SPEND=600 MOST=900   # the same in short holds of the GPU: it stops at its time and the same command goes on
 make smell-learned KIND=bands TELL=2 LINEAR=1   # (Stage 639) with the term that spreads looks as smells do (SEVEN=1: direction and cover held; FOLD=-1: fitted on every smell)
-make smell-tell MODEL=<kept name>   # (Stage 639) whether smells are told apart by a kept mapping's looks, on the GPU (a short hold; BY=none: here); its sheet build/smell/<name>_lab.png
+make smell-found NAME=lab   # (Stage 639) the lab's looks found together with no mapping, on the GPU: a table (TELL= STEPS= SEED=; HOLD=direction: that knob held; WITHOUT=a,b: found without those rows; ADD=a,b: those found against the kept table, no row of it moving)
+make smell-tell MODEL=<kept name>   # (Stage 639) whether smells are told apart by a kept mapping's looks (MODEL=table:lab: a found table's), on the GPU (a short hold; BY=none: here); its sheet build/smell/<name>_lab.png
 make smell-relatives  # (Stage 639) how relatives' smells differ, learned on four folds and scored on the fifth: what a compound with no row is given
 make smell-told SPACE=S1,S3 AGAIN=96   # what a smell's point tells of parameters found smell by smell, under a second finding's ceiling
 make smell-row ID=<compound or species id>   # (Stage 637) a compound's smell: what every source says of it, and its row drafted (below)
@@ -117,4 +118,9 @@ panel, Snitz's rated mixtures, intensity's fitted growth, the rows' counts, the 
   recognised among the others, no two different ones the same to the eye (colour and form, by a stand-in of no learned
   weights), other eyes, mixtures, the icons. **`smell/relatives.py`**: a compound with no row takes its relatives'
   smell, shifted by its structure and altered by dice seeded with its own structure.
+- **A table with no mapping** (Stage 639, `learned.found_together`, `Found`): each row's own fifteen numbers, found
+  together by gradient through the encoder (a picture picks its own words among the others'; looks lie as far apart
+  as smells). A mixture's look is its parts' numbers blended before the sigmoid. **Adding a compound**: `make
+  smell-found ADD=<id>` finds its row against the kept table (`made/learned/table_<name>.npz`), whose rows are drawn
+  at every step and never changed; nothing is trained again.
 - Stage by stage: `docs/TDD_593_SMELL_FROM_STRUCTURE.md` onward.

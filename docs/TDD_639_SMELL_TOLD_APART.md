@@ -1,4 +1,4 @@
-# TDD 639: a mapping made to tell smells apart; the icons, the motion, relatives (Stage 639)
+# TDD 639: smells told apart: the measures, a table of looks found with no mapping, the icons, the motion, relatives (Stage 639)
 
 T-SMELL-5b (`docs/roadmap/SMELL.md` §8, the second plan's step 2; R-SMELL-9, R-SMELL-4, R-SMELL-1 partly). Everything
 is in `tools/smell/`, outside every gate; the game reads nothing of it and no digest, record or session moves.
@@ -9,12 +9,20 @@ that." Alike smells may look alike. Pleasantness is an icon in the look, a flowe
 pleasentness magnitude". The look moves, "shifting the bands in their two directions". A compound with no row is "a
 noisy alteration of the similar molecule ... Learn the ways in which similar molecules vary in smells from the data".
 
+And during the stage, once the mappings' first measures were in: "Do we really need the mapping if we just have a
+table? If we have a table, shouldn't we just optimize against the judge gradient directly for each compound
+individually? The score was higher when we did that. If we go that way, I do want an independent model for the
+evaluation to make sure it wasn't just gradient hacking"; "This would also make the setup easily extensible, not
+requiring new training when new compounds are added." So the stage measures three ways to a table of looks, the
+third with no mapping at all (§4), and recommends it. **The choice is the user's.**
+
 ## 1. What changed
 
 | Part | Where | What |
 |---|---|---|
 | The measures | `smell/tell.py`, `make smell-tell MODEL=` | Whether smells are told apart by a mapping's looks: on the lab's 43 described smells and on a fold's held-out ones (§2) |
 | The term | `learned.fit(tell=)`, `make smell-learned TELL=` | Looks asked to lie as far apart as their smells do, colourless and whole (§3) |
+| A table, no mapping | `learned.found_together`, `Found`, `make smell-found`, `MODEL=table:NAME` | Every row's own 15 numbers found together through the encoder; a row added later is found against the table as it stands, no other row moving (§4) |
 | Seven knobs | `learned.FIXED`, `SEVEN=1` | The bands' direction and cover held: the two a smell does not decide (Stage 619) |
 | The icons | `procedural.icon_at`, `glyph`, `icons_field` | A flower where pleasant, a fly where not, its area the magnitude (§5) |
 | The motion | `procedural.bands_at(shift=)`, `moved`, `SPEEDS` | The pattern's two coordinates shifted: bands travel, teeth slide (§5) |
@@ -39,6 +47,7 @@ differ to the nose differ plainly to the eye. On the lab's smells (`lab_smells.j
 | S2 | The user's three groups | A look's nearest look is of its own group (foul, sharp, sweet; chance 0.32) |
 | P1 | Pleasantness at a glance | The icon's least contrast with any look's colours; its area grows with the magnitude; flower or fly told by the encoder |
 | P2 | The icons cost no telling apart | D1 with the icons drawn, against without |
+| S1 | A picture says its words (second) | Among the lab's smells: a picture nearer its own words than another smell's, by SigLIP 2 (a half: nothing told); by its form alone and its colours alone. On a fold's held-out smells: Stage 619's score |
 
 The eye's stand-in has no learned weights (as Stage 598's). **Colour**: two pictures' pixels as heaps of colour in
 OKLab, after the eye's blur, compared along 13 directions (wherever in the picture a colour is: the look moves). The
@@ -46,7 +55,7 @@ same look at other moments is 0.002 from itself; a just-noticeable difference is
 lightness' spectrum by size (six rings) and direction (six wedges): where a band is does not count, nor between
 which two colours; how wide, which way and how broken does.
 
-Each measure has a planted test (`tests/test_tell.py`, 19 tests): two smells given one look fail D2, and do not
+Each measure has a planted test (`tests/test_tell.py`, 21 tests): two smells given one look fail D2, and do not
 where the smells are alike; a mapping that ignores the smell scores chance on D1; dealt looks track nothing on D3;
 a walk with a jump is caught by M2, one that comes back by M1; a parameter no smell moves shows in D5; a red and a
 green of one lightness come together for the two dichromats.
