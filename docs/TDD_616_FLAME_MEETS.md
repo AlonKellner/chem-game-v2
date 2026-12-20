@@ -49,7 +49,9 @@ heights over the beaker's top (`plume::check_heat`), the same.
 - **On the bench** (`test_view.cpp`, Stage 616): an ethanol lamp, its wick up, heating the combustion bench's flask on
   its tripod, burns as it settles at 1.37 of its wick's rate (alone, 1.41) and its flame, 42.5 px tall, only just
   reaches the flask: its box's top the flask's bottom, no floor engaged, no wider. One that burns harder spreads along
-  it.
+  it. That is the lamp's physics, not a fault (the inbox, on the user's behalf, question 21): the floors are kept,
+  general and free at the frame, and 616b builds on them. Solved, each fuel's flame spreads under a floor
+  (`chem_flamegen`'s preview, FLAMEGEN_PREVIEW: the sign-off's picture).
 - **One plume** (`test_shimmer_walls.cpp`, Stage 616): a beaker of water over a Bunsen wide open, after two minutes:
   its flame's plume 549 W, the beaker's outside 11.6 W. Its plume's centreline excess where it begins, over the beaker's
   top, 0.79 of the room's temperature (the beaker's alone 0.038); the flame's source no plume of its own. Its heat read
@@ -58,7 +60,9 @@ heights over the beaker's top (`plume::check_heat`), the same.
 ## 4. Found
 
 - A propan-2-ol lamp's burning jumps frame to frame (0.62 to 5.5 of its wick's rate), and its flame is drawn from the
-  last step's burning (`Ui::Impl::flame_param`): its flame jumps in size. Stage 587's; asked of the inbox (question 21).
+  last step's burning (`Ui::Impl::flame_param`): its flame jumps in size. Stage 587's. The inbox, on the user's behalf
+  (question 21): a fix-forward stage right after this one and before 616b, its burning made steady in the lab
+  (methanol's measured too), with an SM1 test that fails on today's main; not the drawing smoothed alone.
 
 ## 5. Records
 
