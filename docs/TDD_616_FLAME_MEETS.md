@@ -13,7 +13,7 @@ change, asked of the inbox with its measured cost before it starts. This stage i
 | 616.1 | The scope (inbox question 18: A) | done |
 | 616.2 | The spirit burner's floors: its ladders, each fuel's, solved again under a floor (data only; 12 columns, 48 rungs, solved on the runners) | done |
 | 616.3 | A flame's plume and its vessel's merged: one plume of their summed heat from the vessel's top (TDD 380's open item) | done |
-| 616.4 | Tests, docs, the look, the sign-off | |
+| 616.4 | Tests, docs, the look, the sign-off | records none moved; signed off by the user after the look (inbox request 23) |
 
 ## 1. The spirit burner under a floor
 
