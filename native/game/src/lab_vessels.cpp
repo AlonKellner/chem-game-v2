@@ -527,6 +527,28 @@ auto Lab::Impl::move_split(Item &x, const glass::Vessel *g, double split) -> boo
 			moved.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ q } });
 		}
 	}
+	// what is dissolved in what lies there goes with its liquid, by the liquid's share (all of it where all the liquid
+	// goes): each by its own knots, a quantum of an ion rounded apart from its water left a wall of ions and no water
+	int64_t liquid = 0, liquid_moved = 0;
+	for (size_t s = source.amount.first(); s < source.amount.size(); s = source.amount.after(s)) {
+		const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+		liquid += !def.wall && def.phase == Phase::Liquid ? source.amount[s] : 0;
+	}
+	for (const SpeciesAmount &m : moved) {
+		liquid_moved += table().species(m.species).phase == Phase::Liquid ? m.amount.quanta : 0;
+	}
+	if (liquid > 0) {
+		std::erase_if(moved, [&](const SpeciesAmount &m) { return table().species(m.species).phase == Phase::Aqueous; });
+		for (size_t s = source.amount.first(); s < source.amount.size(); s = source.amount.after(s)) {
+			if (table().species(SpeciesId{ static_cast<int32_t>(s) }).phase != Phase::Aqueous) {
+				continue;
+			}
+			const int64_t q = liquid_moved >= liquid ? source.amount[s] : std::min(static_cast<int64_t>(std::llround(static_cast<double>(source.amount[s]) * static_cast<double>(liquid_moved) / static_cast<double>(liquid))), source.amount[s]);
+			if (q > 0) {
+				moved.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ q } });
+			}
+		}
+	}
 	if (moved.empty()) {
 		return false;
 	}
