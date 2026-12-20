@@ -907,6 +907,14 @@ Violations check_T1(const SpeciesTable &table, const StepTrace &trace) {
 						lo[net] = std::min(lo[net], kelvin);
 						hi[net] = std::max(hi[net], kelvin);
 					}
+					// (Stage 615) a cell whose heat the solve took as a source over the step began it, in the solve, without
+					// that heat (Stage 483): its temperature so is of its network's extremes too, as the solve's bound takes it
+					for (const auto &[cell, joules] : trace.sourced) {
+						if (static_cast<size_t>(cell) == seen[k].cell && kelvin_with(seen[k].cell, wrap_add(seen[k].began, -static_cast<int64_t>(std::llround(joules / JOULE_PER_QUANTUM))), kelvin, nullptr)) {
+							lo[net] = std::min(lo[net], kelvin);
+							hi[net] = std::max(hi[net], kelvin);
+						}
+					}
 				}
 			}
 			std::vector<size_t> cells_in(seen.size(), 0);

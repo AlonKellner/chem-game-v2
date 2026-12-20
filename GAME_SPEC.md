@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.631.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.631.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -130,7 +130,14 @@ solution, then recover pure water and grow copper sulfate crystals.
     read by those drivers, so they keep the fraction or the whole as a vessel's other gases do. A cell where a
     rated reaction was held short of what its rate asked (at its affinity's end, by what the cell held) took an
     equilibrium's extent, no rate's: it keeps the fiftieth of every amount, as before. Copper oxide in stirred
-    acid, its copper ion growing from none, took 70 steps of ten seconds and takes 15, to the same microgram);
+    acid, its copper ion growing from none, took 70 steps of ten seconds and takes 15, to the same microgram)
+    (Stage 620, `docs/TDD_620_SPIRIT_BURNS_STEADY.md`: **a rate that spent its own species is not measured**. One that
+    took in its step 1 - e^-2 or more of what its cell held of its species as the step began (`GUIDE_SPENT`,
+    `chem::guide_spent`) left as its driver what was brought in the step, not what the rate left: a holdup fed and
+    burnt within a step, as a spirit lamp's vapour is (all but e^-9 of it each frame), held as each step ends by that
+    step's length. Followed, it held methanol's and propan-2-ol's lamps in a cycle of steps of 1/240 s and 1/60 s, their
+    flames between 0.6 and 2.9 of what they burnt, frame to frame; what brings it (the wick's boiling, its heat) is
+    measured where it is);
     and the heat a phase change or a reaction hid (Stage 161: each reaction's extent in the
     cell in the step, the rated ones', the settling's and a solve's, times its enthalpy; it was what the heat
     conducted in and the work done would have made of the cell's temperature against what it became, which in a
@@ -720,7 +727,14 @@ reactions to the step, gas activities, affinity and the affinity factor.
   1.36 resolutions cooler at 1/30 s than at 1/240 s; it reads 0.785. A cell the guide measures holds its step to what
   its reactions change of it, so their heat a step is small: there the heat stays at the step's start (taken over the
   step in every cell, six experiments' records moved past their resolution and none nearer its run at a tenth of the
-  guide's limits), as it does in a cell at a phase change, whose capacity C / (1 − share) already takes it. A network runs as far as leaves each of its cells, by its own
+  guide's limits), as it does in a cell at a phase change, whose capacity C / (1 − share) already takes it. (Stage 615,
+  `docs/TDD_615_A_SOURCE_IN_THE_SOLVE.md`) **But a measured cell's rated reactions far from their balance** (an affinity
+  past 4.6 RT: their rate's factor within a hundredth of 1, whatever the step's heat does to their balance) are a source
+  as a flame's are, and the solve takes them so; the guide's hidden heat (§3) counts what the solve took as seen. A
+  crucible's burning magnesium, its contents within kelvins of its walls (Stage 589), held the guide to 1/240 s for the
+  minute before its flare by heat the solve never saw: 9196 steps, 6421 now, and it reads nearer short steps than it
+  did (0.55 resolutions of its converge, 1.0 before). T1 takes a sourced cell's temperature without its source among
+  its network's extremes, as the solve's bound does. A network runs as far as leaves each of its cells, by its own
   state, within the extremes it began with (Stage 100: a sealed cell, whose energy is no straight line in its
   temperature; Stage 155: every cell, within half of T1's slack, as a thin layer the circuit has heated with the gas its
   electrode made; Stage 419: a sealed cell within half of T1's quanta, its heat rounded to whole ones, so a speck sealed
