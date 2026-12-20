@@ -10,6 +10,18 @@
     floor. The flame's plume now rises to the vessel's top, where their merged plume begins, and eases out over its
     last fifth. The most a line of sight bends there is 0.61 px at 4x (of 3.53 allowed) and 1.33 px at 8x (of 7.05).
 
+## 0.618.8 (2026-12-20, Stage 610; a player's frames after a step, findings)
+
+- `docs/TDD_610_COLOURING_AFTER_A_STEP.md` (T-REN-ZOOM-18; R-GPU-5). Findings only: nothing in the game changes, to the
+  bit; a study's knob for timing alone.
+  - **What fizz's lean pass spends after a step, seen close**: 45,000 to 51,000 pixels coloured again a frame for eight
+    frames, 170 ns each. Listing the changed pixels again at every frame of the turns costs a millisecond at most: not
+    the cost. Nor are the bubbles shown again as their phase moves.
+  - **A changed pixel's second colour is a fifth of the frame** (the colour with its bubbly body left out, Stage 233):
+    governed, held at 6x 9.5 ms with it, 7.6 without. Its cost is its bands' light, not its walk of the kept beams
+    (0.15 ms of the 2): one walk for both colours cannot bring fizz under 8.33 ms, and is not built.
+  - `LAB_SECOND_COLOUR=0` (no second colour) and `=2` (its walk without its light), for timing alone.
+
 ## 0.618.7 (2026-12-19, Stage 589; what lies in a vessel takes its walls' heat)
 
 - `docs/TDD_589_WHAT_LIES_IN_A_VESSEL.md` (T-GEN-2 part 2's Open, R-GEN-1; GAME_SPEC §6 "What lies in a vessel").
