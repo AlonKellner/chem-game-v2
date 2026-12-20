@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 606; the flame table off the stack)
+## 0.617.1 (2026-12-20, Stage 606; the flame table off the stack)
 
 - `docs/TDD_606_FLAME_TABLE_OFF_THE_STACK.md` (fix forward of main's sanitizers at bb8bc1baa; no behaviour, no record
   changes).
