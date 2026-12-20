@@ -103,6 +103,9 @@ question the inbox gave them. Never "waiting" alone. (Stage 617, the user, 2026-
 SUMMARY='no active work: <what is queued or landed>' QUESTION='next? <your proposal, or that your track is done>'`, and
 wait. The inbox gives you the next work or tells you to stop (the user then closes the session), or brings it to the
 user. Start no new work of your own after a track ends.
+**Keep your status line** (Stage 629): `make status DOING='...' WAITING='...' WHO=<your session's name>` in your
+worktree whenever what you do or wait on changes (WAITING named as above); `make sessions-status` shows every
+session's, with its branch's train and open inbox requests, so the inbox sees all of them without asking.
 
 **No stage is complete without its sign-off: the user's, or the inbox's on the user's behalf (`make ask-wait` says
 which).**
