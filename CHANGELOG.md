@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## 0.617.1 (2026-12-20, Stage 606; the flame table off the stack)
+
+- `docs/TDD_606_FLAME_TABLE_OFF_THE_STACK.md` (fix forward of main's sanitizers at bb8bc1baa; no behaviour, no record
+  changes).
+  - **Fixed: every flame overflowed the stack under ASan** (all ten shards, 177 reports). `chem_flamegen` built each
+    rung on the stack of one generated function; under the sanitizers no two blocks share their slots, and with
+    Stages 565 and 587's burners its frame reached about 19 MB. The grids are now constant arrays outside the
+    function, and each rung is made in its list and copied into. The table is the same (232 rungs, 2,906,112 floats),
+    and no rung is solved again.
+
 ## 0.617.0 (2026-12-20, Stage 617; the user reads the inbox alone, and a session with no work tells it)
 
 - `docs/TDD_617_NO_WORK_TOLD.md` (T-DEV; the user's request, 2026-12-20). No behaviour of the lab changes, and no record
