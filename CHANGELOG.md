@@ -1,12 +1,16 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 617; a session with no work tells the inbox)
+## Unreleased (2026-12-20, Stage 617; the user reads the inbox alone, and a session with no work tells it)
 
 - `docs/TDD_617_NO_WORK_TOLD.md` (T-DEV; the user's request, 2026-12-20). No behaviour of the lab changes, and no record
   does.
   - **A session with no active work tells the inbox** (`make ask KIND=question`, "no active work") and waits. The inbox
     gives it the next work, tells it to stop so the user can close it, or brings the choice to the user. No session
     starts new work of its own after its track ends.
+  - **The user reads the inbox session alone.** Everything a session has for the user goes to the inbox: sign-offs and
+    questions by `make ask`, anything else by message. The inbox decides, or relays it to the user and records their
+    answer. A question it brings to the user is still waited for (`make ask-wait`), no longer handed back for the
+    session to ask the user itself.
 
 ## 0.614.1 (2026-12-19, Stage 586; a frame that finds the lab's steps still running waits for none of them)
 

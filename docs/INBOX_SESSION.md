@@ -15,9 +15,10 @@ inbox`. Your verdict on it is one of:
 
 - **answered**: you decide it on the user's behalf, by `taste.md` and the user's standing decisions. Write the answer as
   the why: the session reads it and goes on.
-- **escalated**: it is the user's to decide. Write your opinion, your recommendation and what to look at: the session's
-  wait ends, and it asks the user then, with your opinion in its question. It also shows in the filtered inbox. Always
-  give a recommendation: the user often answers "proceed with your recommendations".
+- **escalated**: it is the user's to decide. Write your opinion, your recommendation and what to look at, and bring it
+  to the user yourself. The session keeps waiting; record the user's answer with `make inbox-user ID=n
+  VERDICT=answered NOTE='their words'`, which ends its wait. Always give a recommendation: the user often answers
+  "proceed with your recommendations".
 
 Sessions also send questions by SendMessage (to "Inbox"). Answer them the same way, and keep the lesson in `taste.md`.
 
@@ -80,6 +81,16 @@ holds your notes on what the user cares about. Read `taste.md` and the last verd
 - Keep `taste.md` short, as rules with an example each, not a log. `verdicts.jsonl` is the log.
 - Every so often, compare your signed and escalated verdicts with the user's. If the user approved every escalation
   of a kind without remark, sign that kind from then on, and note it.
+
+## The user reads you alone (Stage 617)
+
+(The user, 2026-12-20: "sessions ... should generally not approach me directly and assume I'll read their messages,
+but approach you and let you relay things to me or make decisions on your own. You can make the decision to point me
+back to the specific sessions to interact with them, but by default I will no longer read sessions except for the Inbox
+session.") Everything a session has for the user reaches them through you: sign-offs and questions by `make ask`,
+anything else by SendMessage. Decide what you can, relay what is the user's (with your recommendation), and bring them
+nothing they don't need. Where a conversation with a session is the user's to have (a look, a long design talk), point
+them to it: the session's name, and its worktree's full command.
 
 ## Sessions with no active work (Stage 617)
 
