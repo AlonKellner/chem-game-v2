@@ -15,6 +15,22 @@
 		{
 			"step": 4,
 			"title": "About 1.90 g of malachite",
+			"thing": "beaker",
+			"frames": 1,
+			"eye": 31.2,
+			"tiles": 1
+		},
+		{
+			"step": 4,
+			"title": "About 1.90 g of malachite",
+			"thing": "jar",
+			"frames": 1,
+			"eye": 7.5,
+			"tiles": 9
+		},
+		{
+			"step": 4,
+			"title": "About 1.90 g of malachite",
 			"thing": "the screen's own",
 			"frames": 2,
 			"eye": 20.6,

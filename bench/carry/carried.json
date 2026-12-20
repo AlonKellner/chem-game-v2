@@ -27,30 +27,30 @@
 			"o50": 0
 		},
 		"set_down": {
-			"judged": 73,
-			"share": 4.75,
+			"judged": 80,
+			"share": 5.33,
 			"share_worst": 20.51,
-			"ghost_most": 1,
+			"ghost_most": 2,
 			"hole_most": 9,
 			"lagging_most": 22,
-			"off_most": 21,
+			"off_most": 22,
 			"clean_most": 2,
 			"o50": 0
 		},
 		"close": {
 			"judged": 105,
-			"share": 4.52,
-			"share_worst": 9.43,
-			"ghost_most": 19,
+			"share": 4.37,
+			"share_worst": 11.83,
+			"ghost_most": 13,
 			"hole_most": 9,
-			"lagging_most": 80,
-			"off_most": 84,
+			"lagging_most": 83,
+			"off_most": 70,
 			"clean_most": 6,
 			"o50": 0
 		},
 		"to_pour": {
 			"judged": 75,
-			"share": 1.59,
+			"share": 1.61,
 			"share_worst": 6.02,
 			"ghost_most": 3,
 			"hole_most": 13,
@@ -82,13 +82,13 @@
 			"o50": 9
 		},
 		"all": {
-			"judged": 688,
-			"share": 4.63,
+			"judged": 695,
+			"share": 4.68,
 			"share_worst": 45.45,
-			"ghost_most": 19,
+			"ghost_most": 13,
 			"hole_most": 13,
-			"lagging_most": 80,
-			"off_most": 84,
+			"lagging_most": 83,
+			"off_most": 70,
 			"clean_most": 6,
 			"o50": 15
 		}
