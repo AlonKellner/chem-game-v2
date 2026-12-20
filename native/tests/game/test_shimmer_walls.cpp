@@ -249,7 +249,7 @@ TEST_CASE("shimmer: in the game, a beaker of water over a Bunsen is a source of 
 	CHECK(second[L::S_WHERE * 4] == 0.0f); // (a body with no field: a vessel's)
 }
 
-TEST_CASE("shimmer: in the game, a beaker over a Bunsen and its flame rise as one plume of their summed heat from the beaker's top: the flame's gas passes up its sides into it, its own plume none (Stage 616)") {
+TEST_CASE("shimmer: in the game, a beaker over a Bunsen and its flame rise as one plume of their summed heat from the beaker's top: the flame's gas passes up its sides into it, its own plume to the beaker's top alone (Stages 616, 624)") {
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
@@ -290,9 +290,11 @@ TEST_CASE("shimmer: in the game, a beaker over a Bunsen and its flame rise as on
 	const float *vessel = &scene.table[static_cast<size_t>(L::SOURCE_BASE + L::SOURCE_VECS) * 4];
 	REQUIRE(flame[L::S_WHERE * 4] != 0.0f); // (its field's: the flame's, first)
 	REQUIRE(vessel[L::S_WHERE * 4] == 0.0f); // (a vessel's)
-	// the flame's own: its field's hot gas to the beaker's floor, no plume
-	CHECK(flame[L::S_MORE * 4 + 1] == 0.0f); // (its plume's excess where it begins)
-	CHECK(flame[L::S_MORE * 4 + 3] == 0.0f); // (how far past that it is drawn)
+	// the flame's own: its plume from the beaker's floor to its top alone, eased out there (Stage 624: cut at the floor,
+	// its hot gas ended within a pixel)
+	CHECK(flame[L::S_MORE * 4 + 1] > 0.0f); // (its plume's excess where it begins)
+	CHECK(flame[L::S_MORE * 4 + 3] > 0.0f); // (how far past that it is drawn, half widths)
+	CHECK(flame[L::S_MORE * 4 + 3] * flame[L::S_PLUME * 4 + 1] <= doctest::Approx(g->height * 1e-2).epsilon(1e-5)); // (to the beaker's top)
 	// the beaker's: the plume of their summed heat, hotter and further than its own alone
 	MESSAGE("its plume's excess where it begins: " << vessel[L::S_MORE * 4 + 1] << " (its own alone " << mine[5] << ", summed " << ours[5] << ")");
 	CHECK(vessel[L::S_MORE * 4 + 1] == doctest::Approx(ours[5]).epsilon(1e-5));
