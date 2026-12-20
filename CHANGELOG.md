@@ -20,6 +20,18 @@
   - Long runs go to GitHub's runners (`make smell-remote`), which make the same rows and folds as this machine, bit
     for bit.
 
+## 0.601.4 (2026-12-19, Stage 584; a crystal's sheen)
+
+- `docs/TDD_584_SHEEN.md` (T-LIQ-18, R-LIQ-13; GAME_SPEC §12.3 "A crystal's face is a mirror").
+  - **Iodine's crystals glint.** Each needle of a deposit has a face, turned from the glass it grew on by a tilt of its
+    own, that turns away Fresnel's share of iodine's index (n 2, k 1 to begin: 0.2 met straight on, the user's eye to
+    judge). What it turns away is a ray of its own, walked into the room as the glass's front reflection is: a coat
+    of crystals shows a violet-grey sheen over its near-black, each face by its angle. It turns with its vessel and
+    grows from nothing with its crystal: nothing pops. Lamps and flames light nothing yet, so there are no sparks.
+  - `data/optics/media.json`: a surface may name its faces' index (`faces`, an `nk_table`); iodine's deposit does.
+  - **Fixed: a wall's dew dried up whole left what was dissolved in it dry** (invariant X2, the user's cold finger): the
+    last quantum of its water now stays while something is dissolved in it, as everywhere else in the kernel. Invariant WD1 reads what a wall held of its solid as it gave it back, not as the step began, and a face's rows of one gas summed against its ledger (a gas given back from two of its phases in one step).
+
 ## 0.601.3 (2026-12-19, Stage 585; a nucleation rate's nuclei borne by the trapezoid)
 
 - `docs/TDD_585_NUCLEI_BY_THE_TRAPEZOID.md` (GAME_SPEC §3; R-CORE-1). A step bore its nuclei at its nucleation rate
