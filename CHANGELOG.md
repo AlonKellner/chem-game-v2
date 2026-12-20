@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 616; a flame against what it meets, without the solver's change)
+## 0.618.5 (2026-12-20, Stage 616; a flame against what it meets, without the solver's change)
 
 - `docs/TDD_616_FLAME_MEETS.md` (T-BURN-11, R-BURN-1, R-LIQ-12; GAME_SPEC §12.5). The bench's lab is as it was: only
   the picture changes.
