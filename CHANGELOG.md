@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 627; a GPU run refuses an extension older than its tree)
+## 0.627.0 (2026-12-20, Stage 627; a GPU run refuses an extension older than its tree)
 
 - `docs/TDD_627_STALE_EXTENSION_REFUSED.md` (dev cycle; no behaviour, no record changes).
   - **A GPU run on a tree's own project refuses an extension older than what it is built from** (`native/`'s
