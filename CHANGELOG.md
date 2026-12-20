@@ -21,6 +21,37 @@
   - **Each look's parameters are measured** as an encoder and a stand-in for the eye see them, and each look's cost:
     0.7 to 2.3 ms a frame at 1920x1080, the strokes and the ripples over 7 (`bench/smell/axes.json`, `cost.json`).
 
+## 0.604.0 (2026-12-20, Stage 604; session records held where they are checked)
+
+- `docs/TDD_604_SESSION_RECORDS_HELD.md` (dev cycle; no behaviour, no record changes).
+  - **The `session_record` self-test makes its own record** (`chem_tool bench --record`, 0.4 s). Before, it used
+    `bench/sessions/pressure`, so a branch whose session moved failed it as a tooling failure (`train_shape`, stage-565
+    and stage-587).
+  - **`make sessions-check` fails when a session is not digest for digest.** Its exit was `tail`'s, so it never failed;
+    now it says `make sessions`.
+
+## 0.601.7 (2026-12-19, Stage 587; the spirit burner's wick and its fuels)
+
+- `docs/TDD_587_SPIRIT_FUELS.md` (T-BURN-8b, R-BURN-4; GAME_SPEC §12.5, §13). Every bench that was burns as it did.
+  - **A spirit burner's wick turns up and down**: on the slider every burner has, from 1 to 9 mm (4.5 as it is made).
+    Turned up its wick burns faster and its flame stands taller; turned down, slower and shorter.
+  - **Methanol or propan-2-ol in its bottle** (`fuel`): each burns at its own rate, lights at its own temperature and
+    has its own flame, solved for it at build. Methanol's flame is a little smaller and shows no yellow; propan-2-ol's a
+    little larger.
+
+## 0.601.6 (2026-12-18, Stage 565; fuels, and a gas cartridge burner)
+
+- `docs/TDD_565_FUELS.md` (T-BURN-8, R-BURN-4; GAME_SPEC §7, §12.5, §13). Every bench that was is as it was.
+  - **A cartridge burner**: a burner on a can of liquid butane (`make` `cartridge`), 60 g of it an hour wide open at
+    20 C, as a laboratory cartridge burner's maker gives. Its gas is the liquid's vapour, its pressure the liquid's: as it
+    burns the can cools and its flame weakens; in a cold room it barely burns; it goes out as it empties.
+  - **Four fuels in the tables**: propane and butane (liquid and gas), methanol and propan-2-ol, with their boiling and
+    burning; each held to its sources (NIST's vapour pressures and heats, Westbrook and Dryer's rates).
+  - **A flame of any fuel**: the flame's shape is solved at build for each make of burner and its fuel, and its limits
+    follow its fuel's flame speed (NACA Report 1300).
+  - **A sealed can of liquid butane could not be made**: a sealed cell's temperature was judged before it was given its
+    energy. Now it is judged at the energy it is given.
+
 ## 0.601.5 (2026-12-19, Stage 593; a smell from a structure, measured)
 
 - `docs/TDD_593_SMELL_FROM_STRUCTURE.md` (T-SMELL-1; R-SMELL-1 and R-SMELL-2 partly). Research tools only

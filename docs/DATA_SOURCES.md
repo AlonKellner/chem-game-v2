@@ -2641,6 +2641,137 @@ screen is drawn by it (`lab/coat.hpp` `SOOT_M2_G`), one number for the whole of 
 `soot_burns`. Under 800 K the law is carried on past what was measured. Its surface is estimated: 108 m^2/g, spheres of
 30 nm at 1850 kg/m^3 (6 / (rho d)), within a third for grains of 20 to 40 nm.
 
+## Fuels (Stage 565)
+
+Propane and butane, liquid in a cartridge under their own vapour and gas over it; methanol and propan-2-ol, liquid in a
+spirit burner and their vapours. Each burns with the air's oxygen to carbon dioxide and steam. Read 2026-12-17 and
+2026-12-18. Tests: `native/tests/test_fuels.cpp`.
+
+**The liquids' rows (measured).** NIST Chemistry WebBook (SRD 69), at 298.15 K:
+
+| | hf, kJ/mol | S, J/(mol K) | Cp, J/(mol K) | density, g/cm3 |
+|---|---|---|---|---|
+| propane (liquid) | -119.50: the gas's -104.7 ± 0.5 (Pittam and Pilcher 1972) less 14.80, the heat of vaporisation at 298.15 K by the fluid tables' saturated enthalpies | 198.42: Kemp and Egan 1938's 171.0 at its boiling point (231.1 K), carried up by the liquid's Cp (theirs 98.28 at 230 K, the fluid tables' 108.92 to 119.89 at 270 to 298.15 K, joined straight) | 119.89, the fluid tables' | 0.49236, saturated (9.52 bar) |
+| butane (liquid) | -146.61: the gas's -125.6 ± 0.67 (Pittam and Pilcher 1972) less 21.01, as propane's | 231.0, Aston and Messerly 1940 (extrapolated to 298 K) | 141.86, the fluid tables' | 0.57283, saturated (2.43 bar) |
+| methanol | -239.5 ± 0.2, Chao and Rossini 1965 | 127.19, Carlson and Westrum 1971 | 81.13, Carlson and Westrum 1971 | 0.78624, the fluid tables' |
+| propan-2-ol | -317.0 ± 0.3, Chao and Rossini 1965 | 180.58, Andon, Counsell et al. 1963 | 154.43, Andon, Counsell et al. 1963 | 0.7808: Alaoui, Montero and Bazile 2012 (J. Chem. Thermodyn. 54, 358), 785.0 and 776.6 kg/m3 at 293.15 and 303.15 K and 0.1 MPa, by NIST's ThermoML transcription, halfway |
+
+"The fluid tables" are the WebBook's Thermophysical Properties of Fluid Systems, saturation, by temperature. Confidence:
+high.
+
+**The vapours' rows (calibrated).** As ethanol's (Stage 108, `tools/nrtl_fit.py`): each vapour's hf, S and Cp fitted by
+least squares in ln p to the WebBook's Antoine rows, the liquid's held. Propane: Rips 1963 (230.6 to 277.6 K) and
+Helgeson and Sage 1967 (277.6 to 360.8 K), fitted from -20 to 60 C, within 1.6 %; butane: Aston and Messerly 1940 (to
+272.7 K) and Das, Reed et al. 1973 (272.66 to 425 K), -20 to 60 C, within 1.1 %; methanol: Ambrose and Sprake 1970
+(288.1 to 356.83 K) to its boiling point, within 0.03 %; propan-2-ol: Biddiscombe, Collerson et al. 1963 (329.92 to
+362.41 K), the one row near a room's temperature, to its boiling point, within 0.01 %. At 25 C the game's propane
+stands at 9.55 bar (the fluid tables' 9.52), butane 2.43 (2.43), methanol 0.169 (0.170). Propan-2-ol's, extrapolated
+from 57 C, is 5.8 kPa at 25 C. Its gases' heats then differ from the measured gases' by the fit: propane's
+hf -100.88 against -104.7, butane's -123.66 against -125.6, methanol's -201.08 against -201.49, propan-2-ol's -270.97
+against -272.3. Each burns for its measured heat of combustion (Pittam and Pilcher 1972; Chao and Rossini 1965, less
+44.0 kJ for each mole of water left as steam) within 0.2 %. **The cost of an ideal vapour**: the heat a mole takes to
+boil is the slope of its vapour pressure, 18.6 kJ for propane where the fluid tables give 14.80 at 25 C (its vapour at
+9.5 bar is far from ideal), 22.95 for butane against 21.01: a propane cartridge cools a quarter faster than a real one,
+a butane one a tenth.
+
+**The vapours in air (measured).** Tang, Shiraiwa, Pöschl, Cox and Kalberer 2015 (Atmos. Chem. Phys. 15, 5585, CC BY
+3.0), their preferred values at 298 K, as NIST TN 2279 (Burgess 2024) lists them in air: propane 0.114 cm2/s, n-butane
+0.099, methanol 0.166, 2-propanol 0.104. Propane's and butane's rise with temperature by TN 2279's fits in nitrogen
+(McGivern and Manion, 300 to 723 K; ln D = A + B/T + C ln T): propane B -131.167, C 1.442; n-butane B -96.357, C 1.526.
+The alcohols' by Fuller's 1.75, as ethanol's; propan-2-ol's measured 92 Torr cm2/s at 332 K (Gilliland 1934, Tang et
+al.'s appendix) within 6 %. Confidence: medium (TN 2279 gives propane's D298 in nitrogen 16 % uncertain).
+
+**Their burning's rate (measured).** Westbrook and Dryer 1981 (Combust. Sci. Technol. 27, 31), one-step global rates
+in cm, mol, s, Ea 30.0 kcal/mol: propane A 8.6e11, orders 0.1 and 1.65; methanol A 3.2e12, orders 0.25 and 1.5. Read as
+a CFD reference (cfdyna.com, "OF_Combustion") reprints their table in kmol and m: 4.836e9 and 1.800e10, times
+1000^0.75. The same reprint's ethanol, 8.440e9, is the game's 1.5e12 (Stage 108), which another reprint gave: the two
+agree. The paper itself was not read: the copy a university course keeps did not answer, 2026-12-18. Methanol's
+equation is written for two moles (whole coefficients), so its prefactor is half theirs. Confidence: medium.
+
+**Butane's and propan-2-ol's rates (estimated).** The reprint has no butane row and the paper no propanol's. Butane
+burns by propane's (Westbrook and Dryer's alkanes from ethane to propane share Ea and orders, their A within a
+quarter), propan-2-ol by ethanol's; each equation written for two moles, its prefactor halved. A flame burns either as
+fast as it comes, so the rate shows only in how a cold mixture stands.
+
+**Their flames (measured, scaled).** NACA Report 1300 (Barnett and Hibbard 1957, a work of the United States
+government), Table XXXII, its pages 257 and 258: greatest flame speeds relative to propane's 100, methane 87, n-butane 97;
+flame temperatures there 4025, 4050 and 4060 R (2236, 2250 and 2256 K); rich limits 164, 283 and 330 % of
+stoichiometric. The game's propane and butane flame speeds (`flame.json` field fuels, at phi 0.7, 1.0 and 1.3) are its
+measured methane's (FFCM-1's targets) times 100/87 and 97/87, their adiabatic temperatures methane's 2226 K times 2250/2236
+and 2256/2236: the shape by phi is methane's (an estimate, `scaled`, some 5 %). Their rich limits are the report's,
+measured. A flame strikes back as its speed squared over its mixture's diffusivity (the report's page 191, after Lewis
+and von Elbe): Stage 531's measured line times (its fastest speed over methane's)^2, (100/87)^2 = 1.32 for propane,
+1.24 for butane; it blows off on methane's line (its page 197: "nearly the same" for propane, butane and natural gas).
+Molar masses, stoichiometry and diffusivities in air are species.json's.
+
+**Their soot: methane's soot stands in** (Stage 535's calibrated rate) until the report's chapter IX (smoke points) is read.
+A premixed burner under its rich limit makes none, so a cartridge burner's soot shows only with its sleeve shut.
+
+**The cartridge burner.** Phywe's Labogaz 206 cartridge burner (the maker's sheet, read 2026-12-18 at phywe.com): butane
+45 g/h on average at 20 C, 60 g/h with its valve fully open, 2,700 kJ/h; a 190 g C206 cartridge; air by a rotating
+sleeve; flame 1,100 C. Remma's (remma.fr) 55 g/h, 0.76 kW. The game's: 60 g/h wide open at 20 C, 423.6 mL/min of butane
+vapour at the solver's metering temperature; its 190 g in a rigid can of 450 mL (design), the vapour over it at the
+liquid's vapour pressure (the species' fit to NIST's Antoine row, 207.6 kPa at 20 C). Its gas flows as a jet's, as the
+square root of its can's pressure over the room's: 106.2 kPa over at 20 C, its rated point. What boils the liquid is
+the can's own heat; the room's air gives it back through 0.3 W/K (estimated: Churchill and Chu's natural convection
+about a 7.5 by 10 cm cylinder and its radiation, a factor of two). At 60 g/h the liquid takes 6.6 W, so the can falls
+toward some 0 C, where butane's vapour stands at one atmosphere and the flame dies down: a butane cartridge burner fades
+in a cold room, as a person who has used one knows.
+
+## The spirit burner's wick (Stage 587)
+
+`data/flame.json`'s `spirit` `wick_mm`, `wick_least_mm`, `wick_most_mm`; `flame::wick_share` in
+`native/game/src/flame.cpp`; gates in `native/tests/game/test_spirit_wick.cpp`. No measured burning rate of a lamp's
+wick by its height was found.
+
+**Its heights (design).** As it is made, 4.5 mm out of its collar: there its burning surface, the wick's top and its
+sides, pi r^2 + 2 pi r h, is a sphere's of the wick's radius (4 pi r^2, r 3 mm), so Spalding's rate over the wick's
+radius (Stage 124) is the rate of a wick at that height, to the bit. Turned from 1 to 9 mm; at 9 mm it burns 1.32 times
+as fast, within the flame's ladder (its last rung 1.35). Its rate at a height h goes as the radius of the sphere of the
+same surface, sqrt(r^2 / 4 + r h / 2): Spalding's law is a sphere's, and the wick's top and sides burn as one surface
+(the flame's own shape over a cylinder left out). Held by `spirit burner: its wick as it is made burns at Spalding's
+rate to the bit; turned up it burns faster, down slower, as its surface's sphere`.
+
+## The spirit burner's fuels (Stage 587)
+
+`data/flame.json`'s `spirit` `fuels` (each fuel's burning) and `field` `fuels` `methanol`, `isopropanol` (their flames,
+solved as `field` `spirit_methanol`, `spirit_isopropanol`); `flame::spirit_of` in `native/game/src/flame.cpp`; gates in
+`native/tests/game/test_spirit_wick.cpp`. Their liquids and vapours are Stage 565's (Fuels, above). Read 2026-12-19.
+
+**Their transfer numbers (estimated, scaled).** No transfer number or burning constant was found for methanol or
+propan-2-ol in a source that could be read (Kanury's book is not open; NPTEL's table of burning constants has ethanol
+alone). Each is Spalding's, B = (Y_O2 Q / nu - c_p (T_b - T_room)) / (L + c_p,l (T_b - T_room)), by the game's own
+table at Kanury's conditions (20 C, Y_O2 0.232, the film's c_p 0.31 cal/g C): Q the vapour's lower heat of burning,
+nu the oxygen a kilogram takes, L the heat to boil it at its boiling point (the vapour's and the liquid's enthalpies
+carried there by their c_p), the liquid warmed from the room. For ethanol it gives 2.95, Kanury's 3.25 some tenth more;
+each is scaled by that ratio, 1.10: methanol 2.775, propan-2-ol 3.782. Their boiling points are the NIST WebBook's
+averages, 337.8 +- 0.3 and 355.5 +- 0.4 K. A wick of methanol burns 0.92 of ethanol's mass, of propan-2-ol 1.08.
+Error: some 10 %, the method's own for ethanol.
+
+**Their film (stand-in).** Ethanol's k/c_p (calibrated to its burning constant, Stage 124): the film round a burning
+alcohol is mostly the air's and the burnt gas's. Not scored.
+
+**Their autoignition (measured).** NOAA's CAMEO Chemicals (the US Coast Guard's CHRIS data, 1999): methanol 867 F (464
+C), propan-2-ol 750 F (399 C); its ethanol, 689 F (365 C), within 2 C of the game's 363. NACA Report 1300's Table XXXII
+gives 7 to 57 C more (470, 456, 392 C), older. CAMEO's are taken, one set for the three.
+
+**Their radiant share.** Methanol's measured: 0.22 +- 0.02, the literature's mean for its pool flame (NIST TN 2162,
+Sung, Falkenstein-Smith and Hamins 2021); 0.22 +- 16 % in TN 2083r1's 1 m pool. Propan-2-ol's stands in as ethanol's
+(0.22): none read; Kim, Lee and Hamins 2019 (Fire Safety J. 107) measured 30 cm pools of ethanol at 0.21 and methanol
+at 0.18.
+
+**Their plume (calibrated).** As ethanol's: the air its plume takes, what holds its flame alone, radiating nothing, at
+its fuel's adiabatic flame temperature.
+
+**Their flames.** Each solved as the spirit burner's is (its stream its wick's vapour at its boiling point): molar
+masses and stoichiometry, CH3OH + 1.5 O2 and C3H7OH + 4.5 O2; diffusivities in air species.json's (Tang et al. 2015,
+Stage 565); adiabatic flame temperatures of the liquid, stoichiometric in air at 298 K, at equilibrium (Cantera with
+NASA Glenn's data, as ethanol's 2196 K): methanol 2151 K (its vapour 2222, as the Engineering ToolBox's), propan-2-ol
+2210 K (its vapour 2240). Error some 5 K, the liquid's heat of vaporisation.
+
+**Their soot.** Methanol's none: one carbon, no carbon-carbon bond, a flame that is not luminous. Propan-2-ol's stands in
+as ethanol's (methane's, Stage 535). Not scored.
+
 ## A flame's light (Stage 498)
 
 Read 2026-12-15 (`docs/TDD_498_FLAME_LIGHT.md`). `tools/flame_light.py` makes the three tables from the constants

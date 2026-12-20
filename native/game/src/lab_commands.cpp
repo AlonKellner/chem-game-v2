@@ -1644,16 +1644,22 @@ bool Lab::Impl::cmd_valve(const json &c, std::string &why) {
 	if (!item(c, "burner", Kind::Burner, burner, why)) {
 		return false;
 	}
-	if (items[static_cast<size_t>(burner)].spirit.on) {
-		why = refuse("spirit_burner_has_no_valve_light", "\"{id}\" is a spirit burner: it has no valve (light it, or put its cap on)", { { "id", items[static_cast<size_t>(burner)].id } });
-		return false;
-	}
 	const double to = number(c, "to", -1.0);
 	if (!(to >= 0.0 && to <= 1.0)) {
 		why = refuse("valve_set_between_0_1", "a valve is set \"to\" between 0 and 1");
 		return false;
 	}
 	Item &flame = items[static_cast<size_t>(burner)];
+	if (flame.spirit.on) { // (Stage 587) a spirit burner's valve is its wick: `to` its place from its least to its most
+		if (!boundary(why)) {
+			return false;
+		}
+		const flame::Spirit &s = spirit_make(flame);
+		flame.spirit.wick_mm = s.wick_least_mm + to * (s.wick_most_mm - s.wick_least_mm);
+		set_spirits();
+		record(flame.id, "valve", to, "player");
+		return true;
+	}
 	if (flame.under >= 0) {
 		if (!boundary(why)) {
 			return false;
