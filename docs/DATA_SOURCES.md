@@ -4757,7 +4757,6 @@ the liquid, 12 s in that cell at 1 W/kg and 4 s in 100 mL shaken at 10 W/kg (cal
 accelerations of 20 to 80 m/s² (its abstract as ScienceDirect shows it; the paper was not read). The key's shake is 4 a second,
 6.3 cm each way: 40 m/s², 1.6 m/s, 10 W/kg (design, inside it).
 
-
 ## Iodine in an oil (Stage 572)
 
 GAME_SPEC §6 "Across a boundary", §10; `docs/TDD_572_EXTRACTION.md`. Read 2026-12-17.
@@ -4841,3 +4840,34 @@ specific volume is some 0.6 to 0.65); the complex's that and iodine's, **855.45*
 | constant | 1/(0.25, 0.50, 0.92, 1.50 µM) at 1.4 to 20.4 °C; 3.74e5 at 25 °C | Khan 1970; fitted | medium |
 | colour | 43,000 L/mol cm at 628 nm; Baldwin's band | Baldwin 1943 | medium (figure read) |
 | volume | 804 cm³/mol | sucrose's specific volume | estimated |
+
+## Smell: the research's rows (Stage 593)
+
+What `tools/smell/` reads (`docs/TDD_593_SMELL_FROM_STRUCTURE.md`, `docs/roadmap/SMELL.md` §2.4). **None of it is in
+`data/`**: the files are downloaded into a cache, each held to the SHA-256 of `tools/smell/sources.json`, which also
+says each source's terms and whether what derives from it may ship. The game reads nothing here, so no entry of
+`data/sources.json` and no gate test follows yet; both come with the stage that brings a trained model into `data/`
+(T-SMELL-5). Read on 2026-12-19.
+
+| Rows | Source | What was read | Held to | Confidence |
+|---|---|---|---|---|
+| Descriptors | OpenPOM's `curated_GS_LF_merged_4983.csv` (github.com/BioMachineLearning/openpom): Leffingwell's and GoodScents' labels merged | 4,983 molecules, 138 descriptors, 0 or 1 | its hash | Research only: Leffingwell is CC BY-NC, GoodScents a scrape |
+| Ratings | Keller and Vosshall 2016, BMC Neurosci. 17:55 (pyrfume-data's processed files) | 476 structures: the mean of 55 people's intensity, pleasantness, familiarity, "I smell something" and 19 descriptors at two dilutions a hundredfold apart | its hash; `test_rows.py` | High for the means; a rating of a blank is not nought. Data under the CC0 waiver |
+| Profiles | Dravnieks 1985, ASTM DS 61 (pyrfume-data) | 138 molecules, 146 descriptors | its hash | Research only: no terms stated |
+| Thresholds | Abraham et al. 2012, Chem. Senses 37:207 (pyrfume-data) | 266 molecules' log(1/ODT), ODT in ppm by volume; 193 of the paper's 353 are Nagata 2003's | its hash; acetic acid's and methanethiol's against Nagata's table | High: one method (the triangle odour bag) behind most |
+| Odour statements | PubChem's annotations under "Odor" (the Hazardous Substances Data Bank) | 2,356 compounds' statements, 2,167 with a structure: the words, "odourless" (682 wholly), irritant words, a hedonic sign | their hashes; `test_pubchem.py` (31 cases) | Medium: free text read by rules; many references behind it |
+| Thresholds, hazard data | PubChem's annotations under "Odor Threshold" | 452 molecules' thresholds in air, parsed to ppm (ppb, mg/m³ and ranges converted; a threshold in water left out) | the 155 shared with Abraham's: r 0.71, 0.93 log units higher in the mean, RMSE 1.51 | Low to medium: many methods, some recognition thresholds. A scale of its own in the model |
+| Mixtures | Snitz et al. 2013, PLoS Comput. Biol. 9:e1003184 (pyrfume-data) | 360 rated pairs of mixtures of 86 molecules, each part at equal intensity | its hash | High for what it is; no pair has parts of unequal intensity |
+| A sentence model | sentence-transformers/all-MiniLM-L6-v2 at revision 1110a243, Apache-2.0 | 10 files | their hashes | — |
+
+**Fitted here:** intensity's growth with concentration. Keller's two dilutions are a hundredfold apart and a dilute
+solution's vapour follows its liquid, so a Hill exponent needs no threshold: `(logit I_high − logit I_low) / (2 ln 10)`,
+its median over the 253 molecules rated between 15 and 85 at both: **0.30** (quartiles 0.19 to 0.40;
+`tools/smell/smell/psycho_fit.py`, held by `test_rows.py`). Stevens' exponents for odours lie between 0.2 and 0.7.
+
+**Read at their sources and not used as files:** Nagata 2003's Table 2 (223 thresholds, ppm by volume: hydrogen sulfide
+0.00041, ammonia 1.5, sulfur dioxide 0.87, chlorine 0.049, nitrogen dioxide 0.12, ozone 0.0032, methanethiol 0.000070,
+trimethylamine 0.000032, acetic acid 0.0060, butyric acid 0.00019, acetone 42, ethanol 0.52; env.go.jp/en/air/odor/measure/02_3_2.pdf);
+Lapid, Harel and Sobel 2008 (a binary mixture's pleasantness is its parts' weighted by their perceived intensities;
+84 people, five mixtures); the nasal pungency thresholds (Abraham et al. 1998, 44 compounds; one to four orders of
+magnitude above the odour threshold, Cometto-Muñiz, Cain and Abraham 1998).

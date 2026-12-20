@@ -1,0 +1,1862 @@
+{
+	"format": "smell-e1/2",
+	"about": "E1 (docs/roadmap/SMELL.md \u00a77): each model's hold-out, by split. tools/smell/smell/e1.py",
+	"results": {
+		"grouped/null": {
+			"mean": {
+				"labels_auroc": 0.5,
+				"odourless_auroc": 0.5,
+				"irritant_auroc": 0.5,
+				"pleasantness_r": NaN,
+				"pleasantness_rmse": 0.2279,
+				"log_odt_r": NaN,
+				"log_odt_rmse": 1.5805,
+				"log_odt_hsdb_r": NaN,
+				"log_odt_hsdb_rmse": 1.6411,
+				"hedonic_auroc": 0.5,
+				"character_cos": -0.0029,
+				"character_top10": 0.1005
+			},
+			"sd": {
+				"labels_auroc": 0.0,
+				"odourless_auroc": 0.0,
+				"irritant_auroc": 0.0,
+				"pleasantness_r": NaN,
+				"pleasantness_rmse": 0.021,
+				"log_odt_r": NaN,
+				"log_odt_rmse": 0.1078,
+				"log_odt_hsdb_r": NaN,
+				"log_odt_hsdb_rmse": 0.1217,
+				"hedonic_auroc": 0.0,
+				"character_cos": 0.0077,
+				"character_top10": 0.0003
+			},
+			"n": {
+				"labels_scored": [
+					131,
+					134,
+					133,
+					138,
+					132
+				],
+				"odourless_n": [
+					1341,
+					1337,
+					1335,
+					1332,
+					1327
+				],
+				"irritant_n": [
+					253,
+					283,
+					311,
+					348,
+					290
+				],
+				"pleasantness_n": [
+					104,
+					78,
+					99,
+					110,
+					85
+				],
+				"log_odt_n": [
+					41,
+					28,
+					57,
+					76,
+					64
+				],
+				"log_odt_hsdb_n": [
+					82,
+					67,
+					96,
+					123,
+					84
+				],
+				"hedonic_n": [
+					39,
+					59,
+					47,
+					77,
+					47
+				],
+				"character_n": [
+					1171,
+					1102,
+					1133,
+					1164,
+					1121
+				]
+			}
+		},
+		"grouped/student": {
+			"mean": {
+				"labels_auroc": 0.7977,
+				"odourless_auroc": 0.8895,
+				"irritant_auroc": 0.7527,
+				"pleasantness_r": 0.5742,
+				"pleasantness_rmse": 0.1909,
+				"log_odt_r": 0.6787,
+				"log_odt_rmse": 1.1614,
+				"log_odt_hsdb_r": 0.334,
+				"log_odt_hsdb_rmse": 1.6924,
+				"hedonic_auroc": 0.7432,
+				"character_cos": 0.3733,
+				"character_top10": 0.5786
+			},
+			"sd": {
+				"labels_auroc": 0.0104,
+				"odourless_auroc": 0.0142,
+				"irritant_auroc": 0.0535,
+				"pleasantness_r": 0.0428,
+				"pleasantness_rmse": 0.0115,
+				"log_odt_r": 0.0719,
+				"log_odt_rmse": 0.1548,
+				"log_odt_hsdb_r": 0.0599,
+				"log_odt_hsdb_rmse": 0.0652,
+				"hedonic_auroc": 0.0503,
+				"character_cos": 0.0169,
+				"character_top10": 0.0155
+			},
+			"n": {
+				"labels_scored": [
+					131,
+					134,
+					133,
+					138,
+					132
+				],
+				"odourless_n": [
+					1341,
+					1337,
+					1335,
+					1332,
+					1327
+				],
+				"irritant_n": [
+					253,
+					283,
+					311,
+					348,
+					290
+				],
+				"pleasantness_n": [
+					104,
+					78,
+					99,
+					110,
+					85
+				],
+				"log_odt_n": [
+					41,
+					28,
+					57,
+					76,
+					64
+				],
+				"log_odt_hsdb_n": [
+					82,
+					67,
+					96,
+					123,
+					84
+				],
+				"hedonic_n": [
+					39,
+					59,
+					47,
+					77,
+					47
+				],
+				"character_n": [
+					1171,
+					1102,
+					1133,
+					1164,
+					1121
+				]
+			}
+		},
+		"grouped/student_trees": {
+			"mean": {
+				"labels_auroc": 0.7977,
+				"odourless_auroc": 0.953,
+				"irritant_auroc": 0.7848,
+				"pleasantness_r": 0.6052,
+				"pleasantness_rmse": 0.1845,
+				"log_odt_r": 0.777,
+				"log_odt_rmse": 1.0231,
+				"log_odt_hsdb_r": 0.4705,
+				"log_odt_hsdb_rmse": 1.4552,
+				"hedonic_auroc": 0.7897,
+				"character_cos": 0.3733,
+				"character_top10": 0.5786
+			},
+			"sd": {
+				"labels_auroc": 0.0104,
+				"odourless_auroc": 0.0045,
+				"irritant_auroc": 0.0319,
+				"pleasantness_r": 0.0559,
+				"pleasantness_rmse": 0.0148,
+				"log_odt_r": 0.0316,
+				"log_odt_rmse": 0.108,
+				"log_odt_hsdb_r": 0.0552,
+				"log_odt_hsdb_rmse": 0.112,
+				"hedonic_auroc": 0.0715,
+				"character_cos": 0.0169,
+				"character_top10": 0.0155
+			},
+			"n": {
+				"labels_scored": [
+					131,
+					134,
+					133,
+					138,
+					132
+				],
+				"odourless_n": [
+					1341,
+					1337,
+					1335,
+					1332,
+					1327
+				],
+				"irritant_n": [
+					253,
+					283,
+					311,
+					348,
+					290
+				],
+				"pleasantness_n": [
+					104,
+					78,
+					99,
+					110,
+					85
+				],
+				"log_odt_n": [
+					41,
+					28,
+					57,
+					76,
+					64
+				],
+				"log_odt_hsdb_n": [
+					82,
+					67,
+					96,
+					123,
+					84
+				],
+				"hedonic_n": [
+					39,
+					59,
+					47,
+					77,
+					47
+				],
+				"character_n": [
+					1171,
+					1102,
+					1133,
+					1164,
+					1121
+				]
+			}
+		},
+		"grouped/student_taught": {
+			"mean": {
+				"labels_auroc": 0.8121,
+				"odourless_auroc": 0.8888,
+				"irritant_auroc": 0.7642,
+				"pleasantness_r": 0.6204,
+				"pleasantness_rmse": 0.1812,
+				"log_odt_r": 0.7859,
+				"log_odt_rmse": 1.0256,
+				"log_odt_hsdb_r": 0.4642,
+				"log_odt_hsdb_rmse": 1.4629,
+				"hedonic_auroc": 0.7846,
+				"character_cos": 0.3802,
+				"character_top10": 0.5899
+			},
+			"sd": {
+				"labels_auroc": 0.0084,
+				"odourless_auroc": 0.0179,
+				"irritant_auroc": 0.0571,
+				"pleasantness_r": 0.0587,
+				"pleasantness_rmse": 0.0152,
+				"log_odt_r": 0.0276,
+				"log_odt_rmse": 0.1071,
+				"log_odt_hsdb_r": 0.0311,
+				"log_odt_hsdb_rmse": 0.087,
+				"hedonic_auroc": 0.0688,
+				"character_cos": 0.0179,
+				"character_top10": 0.0157
+			},
+			"n": {
+				"labels_scored": [
+					131,
+					134,
+					133,
+					138,
+					132
+				],
+				"odourless_n": [
+					1341,
+					1337,
+					1335,
+					1332,
+					1327
+				],
+				"irritant_n": [
+					253,
+					283,
+					311,
+					348,
+					290
+				],
+				"pleasantness_n": [
+					104,
+					78,
+					99,
+					110,
+					85
+				],
+				"log_odt_n": [
+					41,
+					28,
+					57,
+					76,
+					64
+				],
+				"log_odt_hsdb_n": [
+					82,
+					67,
+					96,
+					123,
+					84
+				],
+				"hedonic_n": [
+					39,
+					59,
+					47,
+					77,
+					47
+				],
+				"character_n": [
+					1171,
+					1102,
+					1133,
+					1164,
+					1121
+				]
+			}
+		},
+		"grouped/student_small": {
+			"mean": {
+				"labels_auroc": 0.7958,
+				"odourless_auroc": 0.8873,
+				"irritant_auroc": 0.7527,
+				"pleasantness_r": 0.5029,
+				"pleasantness_rmse": 0.2211,
+				"log_odt_r": 0.6375,
+				"log_odt_rmse": 1.2674,
+				"log_odt_hsdb_r": 0.3082,
+				"log_odt_hsdb_rmse": 1.8582,
+				"hedonic_auroc": 0.7163,
+				"character_cos": 0.3489,
+				"character_top10": 0.5668
+			},
+			"sd": {
+				"labels_auroc": 0.0092,
+				"odourless_auroc": 0.0106,
+				"irritant_auroc": 0.0513,
+				"pleasantness_r": 0.0303,
+				"pleasantness_rmse": 0.019,
+				"log_odt_r": 0.0448,
+				"log_odt_rmse": 0.1112,
+				"log_odt_hsdb_r": 0.0489,
+				"log_odt_hsdb_rmse": 0.1037,
+				"hedonic_auroc": 0.0608,
+				"character_cos": 0.0159,
+				"character_top10": 0.019
+			},
+			"n": {
+				"labels_scored": [
+					131,
+					134,
+					133,
+					138,
+					132
+				],
+				"odourless_n": [
+					1341,
+					1337,
+					1335,
+					1332,
+					1327
+				],
+				"irritant_n": [
+					253,
+					283,
+					311,
+					348,
+					290
+				],
+				"pleasantness_n": [
+					104,
+					78,
+					99,
+					110,
+					85
+				],
+				"log_odt_n": [
+					41,
+					28,
+					57,
+					76,
+					64
+				],
+				"log_odt_hsdb_n": [
+					82,
+					67,
+					96,
+					123,
+					84
+				],
+				"hedonic_n": [
+					39,
+					59,
+					47,
+					77,
+					47
+				],
+				"character_n": [
+					1171,
+					1102,
+					1133,
+					1164,
+					1121
+				]
+			}
+		},
+		"grouped/formula": {
+			"mean": {
+				"labels_auroc": 0.7777,
+				"odourless_auroc": 0.9316,
+				"irritant_auroc": 0.7591,
+				"pleasantness_r": 0.4765,
+				"pleasantness_rmse": 0.2021,
+				"log_odt_r": 0.6628,
+				"log_odt_rmse": 1.1909,
+				"log_odt_hsdb_r": 0.4859,
+				"log_odt_hsdb_rmse": 1.4402,
+				"hedonic_auroc": 0.7825,
+				"character_cos": 0.331,
+				"character_top10": 0.4245
+			},
+			"sd": {
+				"labels_auroc": 0.0098,
+				"odourless_auroc": 0.008,
+				"irritant_auroc": 0.0285,
+				"pleasantness_r": 0.0597,
+				"pleasantness_rmse": 0.017,
+				"log_odt_r": 0.0688,
+				"log_odt_rmse": 0.1062,
+				"log_odt_hsdb_r": 0.0794,
+				"log_odt_hsdb_rmse": 0.1156,
+				"hedonic_auroc": 0.076,
+				"character_cos": 0.0063,
+				"character_top10": 0.0274
+			},
+			"n": {
+				"labels_scored": [
+					131,
+					134,
+					133,
+					138,
+					132
+				],
+				"odourless_n": [
+					1341,
+					1337,
+					1335,
+					1332,
+					1327
+				],
+				"irritant_n": [
+					253,
+					283,
+					311,
+					348,
+					290
+				],
+				"pleasantness_n": [
+					104,
+					78,
+					99,
+					110,
+					85
+				],
+				"log_odt_n": [
+					41,
+					28,
+					57,
+					76,
+					64
+				],
+				"log_odt_hsdb_n": [
+					82,
+					67,
+					96,
+					123,
+					84
+				],
+				"hedonic_n": [
+					39,
+					59,
+					47,
+					77,
+					47
+				],
+				"character_n": [
+					1171,
+					1102,
+					1133,
+					1164,
+					1121
+				]
+			}
+		},
+		"grouped/formula_trees": {
+			"mean": {
+				"labels_auroc": 0.7777,
+				"odourless_auroc": 0.9414,
+				"irritant_auroc": 0.7491,
+				"pleasantness_r": 0.421,
+				"pleasantness_rmse": 0.2117,
+				"log_odt_r": 0.6177,
+				"log_odt_rmse": 1.2448,
+				"log_odt_hsdb_r": 0.4653,
+				"log_odt_hsdb_rmse": 1.4653,
+				"hedonic_auroc": 0.7738,
+				"character_cos": 0.331,
+				"character_top10": 0.4245
+			},
+			"sd": {
+				"labels_auroc": 0.0098,
+				"odourless_auroc": 0.0065,
+				"irritant_auroc": 0.0349,
+				"pleasantness_r": 0.0754,
+				"pleasantness_rmse": 0.0165,
+				"log_odt_r": 0.0885,
+				"log_odt_rmse": 0.131,
+				"log_odt_hsdb_r": 0.0544,
+				"log_odt_hsdb_rmse": 0.1009,
+				"hedonic_auroc": 0.0466,
+				"character_cos": 0.0063,
+				"character_top10": 0.0274
+			},
+			"n": {
+				"labels_scored": [
+					131,
+					134,
+					133,
+					138,
+					132
+				],
+				"odourless_n": [
+					1341,
+					1337,
+					1335,
+					1332,
+					1327
+				],
+				"irritant_n": [
+					253,
+					283,
+					311,
+					348,
+					290
+				],
+				"pleasantness_n": [
+					104,
+					78,
+					99,
+					110,
+					85
+				],
+				"log_odt_n": [
+					41,
+					28,
+					57,
+					76,
+					64
+				],
+				"log_odt_hsdb_n": [
+					82,
+					67,
+					96,
+					123,
+					84
+				],
+				"hedonic_n": [
+					39,
+					59,
+					47,
+					77,
+					47
+				],
+				"character_n": [
+					1171,
+					1102,
+					1133,
+					1164,
+					1121
+				]
+			}
+		},
+		"grouped/forest": {
+			"mean": {
+				"labels_auroc": 0.8464,
+				"odourless_auroc": 0.958,
+				"irritant_auroc": 0.7844,
+				"pleasantness_r": 0.6058,
+				"pleasantness_rmse": 0.1834,
+				"log_odt_r": 0.8111,
+				"log_odt_rmse": 0.9473,
+				"log_odt_hsdb_r": 0.4956,
+				"log_odt_hsdb_rmse": 1.4276,
+				"hedonic_auroc": 0.7962,
+				"character_cos": 0.4407,
+				"character_top10": 0.6218
+			},
+			"sd": {
+				"labels_auroc": 0.0076,
+				"odourless_auroc": 0.0044,
+				"irritant_auroc": 0.0256,
+				"pleasantness_r": 0.0698,
+				"pleasantness_rmse": 0.0091,
+				"log_odt_r": 0.0224,
+				"log_odt_rmse": 0.087,
+				"log_odt_hsdb_r": 0.0528,
+				"log_odt_hsdb_rmse": 0.0934,
+				"hedonic_auroc": 0.0569,
+				"character_cos": 0.0102,
+				"character_top10": 0.0163
+			},
+			"n": {
+				"labels_scored": [
+					131,
+					134,
+					133,
+					138,
+					132
+				],
+				"odourless_n": [
+					1341,
+					1337,
+					1335,
+					1332,
+					1327
+				],
+				"irritant_n": [
+					253,
+					283,
+					311,
+					348,
+					290
+				],
+				"pleasantness_n": [
+					104,
+					78,
+					99,
+					110,
+					85
+				],
+				"log_odt_n": [
+					41,
+					28,
+					57,
+					76,
+					64
+				],
+				"log_odt_hsdb_n": [
+					82,
+					67,
+					96,
+					123,
+					84
+				],
+				"hedonic_n": [
+					39,
+					59,
+					47,
+					77,
+					47
+				],
+				"character_n": [
+					1171,
+					1102,
+					1133,
+					1164,
+					1121
+				]
+			}
+		},
+		"random/null": {
+			"mean": {
+				"labels_auroc": 0.5,
+				"odourless_auroc": 0.5,
+				"irritant_auroc": 0.5,
+				"pleasantness_r": NaN,
+				"pleasantness_rmse": 0.2269,
+				"log_odt_r": NaN,
+				"log_odt_rmse": 1.5925,
+				"log_odt_hsdb_r": NaN,
+				"log_odt_hsdb_rmse": 1.6457,
+				"hedonic_auroc": 0.5,
+				"character_cos": -0.002,
+				"character_top10": 0.1003
+			},
+			"sd": {
+				"labels_auroc": 0.0,
+				"odourless_auroc": 0.0,
+				"irritant_auroc": 0.0,
+				"pleasantness_r": NaN,
+				"pleasantness_rmse": 0.0186,
+				"log_odt_r": NaN,
+				"log_odt_rmse": 0.1376,
+				"log_odt_hsdb_r": NaN,
+				"log_odt_hsdb_rmse": 0.0704,
+				"hedonic_auroc": 0.0,
+				"character_cos": 0.0019,
+				"character_top10": 0.0002
+			},
+			"n": {
+				"labels_scored": [
+					135,
+					135,
+					135,
+					137,
+					138
+				],
+				"odourless_n": [
+					1332,
+					1330,
+					1334,
+					1333,
+					1343
+				],
+				"irritant_n": [
+					298,
+					310,
+					279,
+					302,
+					296
+				],
+				"pleasantness_n": [
+					86,
+					107,
+					95,
+					99,
+					89
+				],
+				"log_odt_n": [
+					58,
+					52,
+					51,
+					51,
+					54
+				],
+				"log_odt_hsdb_n": [
+					93,
+					98,
+					79,
+					90,
+					92
+				],
+				"hedonic_n": [
+					48,
+					53,
+					48,
+					58,
+					62
+				],
+				"character_n": [
+					1155,
+					1126,
+					1106,
+					1160,
+					1144
+				]
+			}
+		},
+		"random/student": {
+			"mean": {
+				"labels_auroc": 0.8291,
+				"odourless_auroc": 0.9148,
+				"irritant_auroc": 0.7571,
+				"pleasantness_r": 0.6573,
+				"pleasantness_rmse": 0.1718,
+				"log_odt_r": 0.6761,
+				"log_odt_rmse": 1.1862,
+				"log_odt_hsdb_r": 0.3642,
+				"log_odt_hsdb_rmse": 1.6609,
+				"hedonic_auroc": 0.7819,
+				"character_cos": 0.4131,
+				"character_top10": 0.6476
+			},
+			"sd": {
+				"labels_auroc": 0.0052,
+				"odourless_auroc": 0.0165,
+				"irritant_auroc": 0.0277,
+				"pleasantness_r": 0.0506,
+				"pleasantness_rmse": 0.0114,
+				"log_odt_r": 0.0729,
+				"log_odt_rmse": 0.0396,
+				"log_odt_hsdb_r": 0.0388,
+				"log_odt_hsdb_rmse": 0.0815,
+				"hedonic_auroc": 0.0566,
+				"character_cos": 0.0062,
+				"character_top10": 0.0039
+			},
+			"n": {
+				"labels_scored": [
+					135,
+					135,
+					135,
+					137,
+					138
+				],
+				"odourless_n": [
+					1332,
+					1330,
+					1334,
+					1333,
+					1343
+				],
+				"irritant_n": [
+					298,
+					310,
+					279,
+					302,
+					296
+				],
+				"pleasantness_n": [
+					86,
+					107,
+					95,
+					99,
+					89
+				],
+				"log_odt_n": [
+					58,
+					52,
+					51,
+					51,
+					54
+				],
+				"log_odt_hsdb_n": [
+					93,
+					98,
+					79,
+					90,
+					92
+				],
+				"hedonic_n": [
+					48,
+					53,
+					48,
+					58,
+					62
+				],
+				"character_n": [
+					1155,
+					1126,
+					1106,
+					1160,
+					1144
+				]
+			}
+		},
+		"random/student_trees": {
+			"mean": {
+				"labels_auroc": 0.8291,
+				"odourless_auroc": 0.9608,
+				"irritant_auroc": 0.7984,
+				"pleasantness_r": 0.6316,
+				"pleasantness_rmse": 0.1765,
+				"log_odt_r": 0.7739,
+				"log_odt_rmse": 1.0172,
+				"log_odt_hsdb_r": 0.516,
+				"log_odt_hsdb_rmse": 1.4193,
+				"hedonic_auroc": 0.7996,
+				"character_cos": 0.4131,
+				"character_top10": 0.6476
+			},
+			"sd": {
+				"labels_auroc": 0.0052,
+				"odourless_auroc": 0.005,
+				"irritant_auroc": 0.05,
+				"pleasantness_r": 0.0615,
+				"pleasantness_rmse": 0.0098,
+				"log_odt_r": 0.0675,
+				"log_odt_rmse": 0.0973,
+				"log_odt_hsdb_r": 0.063,
+				"log_odt_hsdb_rmse": 0.1024,
+				"hedonic_auroc": 0.063,
+				"character_cos": 0.0062,
+				"character_top10": 0.0039
+			},
+			"n": {
+				"labels_scored": [
+					135,
+					135,
+					135,
+					137,
+					138
+				],
+				"odourless_n": [
+					1332,
+					1330,
+					1334,
+					1333,
+					1343
+				],
+				"irritant_n": [
+					298,
+					310,
+					279,
+					302,
+					296
+				],
+				"pleasantness_n": [
+					86,
+					107,
+					95,
+					99,
+					89
+				],
+				"log_odt_n": [
+					58,
+					52,
+					51,
+					51,
+					54
+				],
+				"log_odt_hsdb_n": [
+					93,
+					98,
+					79,
+					90,
+					92
+				],
+				"hedonic_n": [
+					48,
+					53,
+					48,
+					58,
+					62
+				],
+				"character_n": [
+					1155,
+					1126,
+					1106,
+					1160,
+					1144
+				]
+			}
+		},
+		"random/student_taught": {
+			"mean": {
+				"labels_auroc": 0.8382,
+				"odourless_auroc": 0.916,
+				"irritant_auroc": 0.7693,
+				"pleasantness_r": 0.6583,
+				"pleasantness_rmse": 0.1714,
+				"log_odt_r": 0.7662,
+				"log_odt_rmse": 1.0245,
+				"log_odt_hsdb_r": 0.5139,
+				"log_odt_hsdb_rmse": 1.4216,
+				"hedonic_auroc": 0.8071,
+				"character_cos": 0.4197,
+				"character_top10": 0.6557
+			},
+			"sd": {
+				"labels_auroc": 0.0041,
+				"odourless_auroc": 0.0148,
+				"irritant_auroc": 0.04,
+				"pleasantness_r": 0.0619,
+				"pleasantness_rmse": 0.0101,
+				"log_odt_r": 0.0746,
+				"log_odt_rmse": 0.0976,
+				"log_odt_hsdb_r": 0.0504,
+				"log_odt_hsdb_rmse": 0.0854,
+				"hedonic_auroc": 0.0444,
+				"character_cos": 0.0033,
+				"character_top10": 0.0051
+			},
+			"n": {
+				"labels_scored": [
+					135,
+					135,
+					135,
+					137,
+					138
+				],
+				"odourless_n": [
+					1332,
+					1330,
+					1334,
+					1333,
+					1343
+				],
+				"irritant_n": [
+					298,
+					310,
+					279,
+					302,
+					296
+				],
+				"pleasantness_n": [
+					86,
+					107,
+					95,
+					99,
+					89
+				],
+				"log_odt_n": [
+					58,
+					52,
+					51,
+					51,
+					54
+				],
+				"log_odt_hsdb_n": [
+					93,
+					98,
+					79,
+					90,
+					92
+				],
+				"hedonic_n": [
+					48,
+					53,
+					48,
+					58,
+					62
+				],
+				"character_n": [
+					1155,
+					1126,
+					1106,
+					1160,
+					1144
+				]
+			}
+		},
+		"random/student_small": {
+			"mean": {
+				"labels_auroc": 0.8254,
+				"odourless_auroc": 0.9176,
+				"irritant_auroc": 0.7516,
+				"pleasantness_r": 0.5747,
+				"pleasantness_rmse": 0.2011,
+				"log_odt_r": 0.6556,
+				"log_odt_rmse": 1.2515,
+				"log_odt_hsdb_r": 0.3105,
+				"log_odt_hsdb_rmse": 1.8879,
+				"hedonic_auroc": 0.7645,
+				"character_cos": 0.3885,
+				"character_top10": 0.639
+			},
+			"sd": {
+				"labels_auroc": 0.0042,
+				"odourless_auroc": 0.0174,
+				"irritant_auroc": 0.0305,
+				"pleasantness_r": 0.0748,
+				"pleasantness_rmse": 0.0156,
+				"log_odt_r": 0.0759,
+				"log_odt_rmse": 0.0305,
+				"log_odt_hsdb_r": 0.0405,
+				"log_odt_hsdb_rmse": 0.1107,
+				"hedonic_auroc": 0.0555,
+				"character_cos": 0.0038,
+				"character_top10": 0.0037
+			},
+			"n": {
+				"labels_scored": [
+					135,
+					135,
+					135,
+					137,
+					138
+				],
+				"odourless_n": [
+					1332,
+					1330,
+					1334,
+					1333,
+					1343
+				],
+				"irritant_n": [
+					298,
+					310,
+					279,
+					302,
+					296
+				],
+				"pleasantness_n": [
+					86,
+					107,
+					95,
+					99,
+					89
+				],
+				"log_odt_n": [
+					58,
+					52,
+					51,
+					51,
+					54
+				],
+				"log_odt_hsdb_n": [
+					93,
+					98,
+					79,
+					90,
+					92
+				],
+				"hedonic_n": [
+					48,
+					53,
+					48,
+					58,
+					62
+				],
+				"character_n": [
+					1155,
+					1126,
+					1106,
+					1160,
+					1144
+				]
+			}
+		},
+		"random/formula": {
+			"mean": {
+				"labels_auroc": 0.7881,
+				"odourless_auroc": 0.9384,
+				"irritant_auroc": 0.7817,
+				"pleasantness_r": 0.482,
+				"pleasantness_rmse": 0.2006,
+				"log_odt_r": 0.6788,
+				"log_odt_rmse": 1.1609,
+				"log_odt_hsdb_r": 0.509,
+				"log_odt_hsdb_rmse": 1.4278,
+				"hedonic_auroc": 0.7736,
+				"character_cos": 0.3442,
+				"character_top10": 0.4486
+			},
+			"sd": {
+				"labels_auroc": 0.0052,
+				"odourless_auroc": 0.0048,
+				"irritant_auroc": 0.0423,
+				"pleasantness_r": 0.0357,
+				"pleasantness_rmse": 0.0128,
+				"log_odt_r": 0.087,
+				"log_odt_rmse": 0.1157,
+				"log_odt_hsdb_r": 0.0534,
+				"log_odt_hsdb_rmse": 0.0832,
+				"hedonic_auroc": 0.0534,
+				"character_cos": 0.0043,
+				"character_top10": 0.0072
+			},
+			"n": {
+				"labels_scored": [
+					135,
+					135,
+					135,
+					137,
+					138
+				],
+				"odourless_n": [
+					1332,
+					1330,
+					1334,
+					1333,
+					1343
+				],
+				"irritant_n": [
+					298,
+					310,
+					279,
+					302,
+					296
+				],
+				"pleasantness_n": [
+					86,
+					107,
+					95,
+					99,
+					89
+				],
+				"log_odt_n": [
+					58,
+					52,
+					51,
+					51,
+					54
+				],
+				"log_odt_hsdb_n": [
+					93,
+					98,
+					79,
+					90,
+					92
+				],
+				"hedonic_n": [
+					48,
+					53,
+					48,
+					58,
+					62
+				],
+				"character_n": [
+					1155,
+					1126,
+					1106,
+					1160,
+					1144
+				]
+			}
+		},
+		"random/formula_trees": {
+			"mean": {
+				"labels_auroc": 0.7881,
+				"odourless_auroc": 0.9456,
+				"irritant_auroc": 0.7667,
+				"pleasantness_r": 0.4032,
+				"pleasantness_rmse": 0.2121,
+				"log_odt_r": 0.6116,
+				"log_odt_rmse": 1.2408,
+				"log_odt_hsdb_r": 0.4668,
+				"log_odt_hsdb_rmse": 1.4744,
+				"hedonic_auroc": 0.7227,
+				"character_cos": 0.3442,
+				"character_top10": 0.4486
+			},
+			"sd": {
+				"labels_auroc": 0.0052,
+				"odourless_auroc": 0.0079,
+				"irritant_auroc": 0.0385,
+				"pleasantness_r": 0.0633,
+				"pleasantness_rmse": 0.0105,
+				"log_odt_r": 0.1217,
+				"log_odt_rmse": 0.0988,
+				"log_odt_hsdb_r": 0.0273,
+				"log_odt_hsdb_rmse": 0.0725,
+				"hedonic_auroc": 0.0509,
+				"character_cos": 0.0043,
+				"character_top10": 0.0072
+			},
+			"n": {
+				"labels_scored": [
+					135,
+					135,
+					135,
+					137,
+					138
+				],
+				"odourless_n": [
+					1332,
+					1330,
+					1334,
+					1333,
+					1343
+				],
+				"irritant_n": [
+					298,
+					310,
+					279,
+					302,
+					296
+				],
+				"pleasantness_n": [
+					86,
+					107,
+					95,
+					99,
+					89
+				],
+				"log_odt_n": [
+					58,
+					52,
+					51,
+					51,
+					54
+				],
+				"log_odt_hsdb_n": [
+					93,
+					98,
+					79,
+					90,
+					92
+				],
+				"hedonic_n": [
+					48,
+					53,
+					48,
+					58,
+					62
+				],
+				"character_n": [
+					1155,
+					1126,
+					1106,
+					1160,
+					1144
+				]
+			}
+		},
+		"random/forest": {
+			"mean": {
+				"labels_auroc": 0.8613,
+				"odourless_auroc": 0.963,
+				"irritant_auroc": 0.8015,
+				"pleasantness_r": 0.6527,
+				"pleasantness_rmse": 0.1723,
+				"log_odt_r": 0.8187,
+				"log_odt_rmse": 0.9304,
+				"log_odt_hsdb_r": 0.5434,
+				"log_odt_hsdb_rmse": 1.3933,
+				"hedonic_auroc": 0.804,
+				"character_cos": 0.4647,
+				"character_top10": 0.6771
+			},
+			"sd": {
+				"labels_auroc": 0.0017,
+				"odourless_auroc": 0.004,
+				"irritant_auroc": 0.0345,
+				"pleasantness_r": 0.0718,
+				"pleasantness_rmse": 0.0098,
+				"log_odt_r": 0.0304,
+				"log_odt_rmse": 0.0826,
+				"log_odt_hsdb_r": 0.0401,
+				"log_odt_hsdb_rmse": 0.0804,
+				"hedonic_auroc": 0.05,
+				"character_cos": 0.0061,
+				"character_top10": 0.0132
+			},
+			"n": {
+				"labels_scored": [
+					135,
+					135,
+					135,
+					137,
+					138
+				],
+				"odourless_n": [
+					1332,
+					1330,
+					1334,
+					1333,
+					1343
+				],
+				"irritant_n": [
+					298,
+					310,
+					279,
+					302,
+					296
+				],
+				"pleasantness_n": [
+					86,
+					107,
+					95,
+					99,
+					89
+				],
+				"log_odt_n": [
+					58,
+					52,
+					51,
+					51,
+					54
+				],
+				"log_odt_hsdb_n": [
+					93,
+					98,
+					79,
+					90,
+					92
+				],
+				"hedonic_n": [
+					48,
+					53,
+					48,
+					58,
+					62
+				],
+				"character_n": [
+					1155,
+					1126,
+					1106,
+					1160,
+					1144
+				]
+			}
+		},
+		"small/null": {
+			"mean": {
+				"labels_auroc": 0.5,
+				"odourless_auroc": 0.5,
+				"irritant_auroc": 0.5,
+				"pleasantness_r": NaN,
+				"pleasantness_rmse": 0.1728,
+				"log_odt_r": NaN,
+				"log_odt_rmse": 2.077,
+				"log_odt_hsdb_r": NaN,
+				"log_odt_hsdb_rmse": 1.8709,
+				"hedonic_auroc": 0.5,
+				"character_cos": 0.0106,
+				"character_top10": 0.1004
+			},
+			"sd": {
+				"labels_auroc": 0.0,
+				"odourless_auroc": 0.0,
+				"irritant_auroc": 0.0,
+				"pleasantness_r": NaN,
+				"pleasantness_rmse": 0.0,
+				"log_odt_r": NaN,
+				"log_odt_rmse": 0.0,
+				"log_odt_hsdb_r": NaN,
+				"log_odt_hsdb_rmse": 0.0,
+				"hedonic_auroc": 0.0,
+				"character_cos": 0.0,
+				"character_top10": 0.0
+			},
+			"n": {
+				"labels_scored": [
+					17
+				],
+				"odourless_n": [
+					438
+				],
+				"irritant_n": [
+					229
+				],
+				"pleasantness_n": [
+					13
+				],
+				"log_odt_n": [
+					39
+				],
+				"log_odt_hsdb_n": [
+					111
+				],
+				"hedonic_n": [
+					65
+				],
+				"character_n": [
+					229
+				]
+			}
+		},
+		"small/student": {
+			"mean": {
+				"labels_auroc": 0.8867,
+				"odourless_auroc": 0.7318,
+				"irritant_auroc": 0.6183,
+				"pleasantness_r": 0.1513,
+				"pleasantness_rmse": 0.2026,
+				"log_odt_r": 0.7284,
+				"log_odt_rmse": 1.4423,
+				"log_odt_hsdb_r": 0.1421,
+				"log_odt_hsdb_rmse": 1.9579,
+				"hedonic_auroc": 0.6952,
+				"character_cos": 0.4427,
+				"character_top10": 0.2882
+			},
+			"sd": {
+				"labels_auroc": 0.0,
+				"odourless_auroc": 0.0,
+				"irritant_auroc": 0.0,
+				"pleasantness_r": 0.0,
+				"pleasantness_rmse": 0.0,
+				"log_odt_r": 0.0,
+				"log_odt_rmse": 0.0,
+				"log_odt_hsdb_r": 0.0,
+				"log_odt_hsdb_rmse": 0.0,
+				"hedonic_auroc": 0.0,
+				"character_cos": 0.0,
+				"character_top10": 0.0
+			},
+			"n": {
+				"labels_scored": [
+					17
+				],
+				"odourless_n": [
+					438
+				],
+				"irritant_n": [
+					229
+				],
+				"pleasantness_n": [
+					13
+				],
+				"log_odt_n": [
+					39
+				],
+				"log_odt_hsdb_n": [
+					111
+				],
+				"hedonic_n": [
+					65
+				],
+				"character_n": [
+					229
+				]
+			}
+		},
+		"small/student_trees": {
+			"mean": {
+				"labels_auroc": 0.8867,
+				"odourless_auroc": 0.8615,
+				"irritant_auroc": 0.6489,
+				"pleasantness_r": 0.3142,
+				"pleasantness_rmse": 0.1747,
+				"log_odt_r": 0.8186,
+				"log_odt_rmse": 1.3129,
+				"log_odt_hsdb_r": 0.495,
+				"log_odt_hsdb_rmse": 1.4998,
+				"hedonic_auroc": 0.5918,
+				"character_cos": 0.4427,
+				"character_top10": 0.2882
+			},
+			"sd": {
+				"labels_auroc": 0.0,
+				"odourless_auroc": 0.0,
+				"irritant_auroc": 0.0,
+				"pleasantness_r": 0.0,
+				"pleasantness_rmse": 0.0,
+				"log_odt_r": 0.0,
+				"log_odt_rmse": 0.0,
+				"log_odt_hsdb_r": 0.0,
+				"log_odt_hsdb_rmse": 0.0,
+				"hedonic_auroc": 0.0,
+				"character_cos": 0.0,
+				"character_top10": 0.0
+			},
+			"n": {
+				"labels_scored": [
+					17
+				],
+				"odourless_n": [
+					438
+				],
+				"irritant_n": [
+					229
+				],
+				"pleasantness_n": [
+					13
+				],
+				"log_odt_n": [
+					39
+				],
+				"log_odt_hsdb_n": [
+					111
+				],
+				"hedonic_n": [
+					65
+				],
+				"character_n": [
+					229
+				]
+			}
+		},
+		"small/student_taught": {
+			"mean": {
+				"labels_auroc": 0.8642,
+				"odourless_auroc": 0.7145,
+				"irritant_auroc": 0.6171,
+				"pleasantness_r": 0.5276,
+				"pleasantness_rmse": 0.1645,
+				"log_odt_r": 0.7657,
+				"log_odt_rmse": 1.3232,
+				"log_odt_hsdb_r": 0.4362,
+				"log_odt_hsdb_rmse": 1.551,
+				"hedonic_auroc": 0.6416,
+				"character_cos": 0.4548,
+				"character_top10": 0.2707
+			},
+			"sd": {
+				"labels_auroc": 0.0,
+				"odourless_auroc": 0.0,
+				"irritant_auroc": 0.0,
+				"pleasantness_r": 0.0,
+				"pleasantness_rmse": 0.0,
+				"log_odt_r": 0.0,
+				"log_odt_rmse": 0.0,
+				"log_odt_hsdb_r": 0.0,
+				"log_odt_hsdb_rmse": 0.0,
+				"hedonic_auroc": 0.0,
+				"character_cos": 0.0,
+				"character_top10": 0.0
+			},
+			"n": {
+				"labels_scored": [
+					17
+				],
+				"odourless_n": [
+					438
+				],
+				"irritant_n": [
+					229
+				],
+				"pleasantness_n": [
+					13
+				],
+				"log_odt_n": [
+					39
+				],
+				"log_odt_hsdb_n": [
+					111
+				],
+				"hedonic_n": [
+					65
+				],
+				"character_n": [
+					229
+				]
+			}
+		},
+		"small/student_small": {
+			"mean": {
+				"labels_auroc": 0.8823,
+				"odourless_auroc": 0.7656,
+				"irritant_auroc": 0.6318,
+				"pleasantness_r": 0.3788,
+				"pleasantness_rmse": 0.2336,
+				"log_odt_r": 0.6498,
+				"log_odt_rmse": 1.5318,
+				"log_odt_hsdb_r": 0.1699,
+				"log_odt_hsdb_rmse": 2.1542,
+				"hedonic_auroc": 0.6429,
+				"character_cos": 0.4585,
+				"character_top10": 0.2707
+			},
+			"sd": {
+				"labels_auroc": 0.0,
+				"odourless_auroc": 0.0,
+				"irritant_auroc": 0.0,
+				"pleasantness_r": 0.0,
+				"pleasantness_rmse": 0.0,
+				"log_odt_r": 0.0,
+				"log_odt_rmse": 0.0,
+				"log_odt_hsdb_r": 0.0,
+				"log_odt_hsdb_rmse": 0.0,
+				"hedonic_auroc": 0.0,
+				"character_cos": 0.0,
+				"character_top10": 0.0
+			},
+			"n": {
+				"labels_scored": [
+					17
+				],
+				"odourless_n": [
+					438
+				],
+				"irritant_n": [
+					229
+				],
+				"pleasantness_n": [
+					13
+				],
+				"log_odt_n": [
+					39
+				],
+				"log_odt_hsdb_n": [
+					111
+				],
+				"hedonic_n": [
+					65
+				],
+				"character_n": [
+					229
+				]
+			}
+		},
+		"small/formula": {
+			"mean": {
+				"labels_auroc": 0.9106,
+				"odourless_auroc": 0.841,
+				"irritant_auroc": 0.6441,
+				"pleasantness_r": 0.1229,
+				"pleasantness_rmse": 0.2017,
+				"log_odt_r": 0.7006,
+				"log_odt_rmse": 1.4383,
+				"log_odt_hsdb_r": 0.4566,
+				"log_odt_hsdb_rmse": 1.7449,
+				"hedonic_auroc": 0.7143,
+				"character_cos": 0.5043,
+				"character_top10": 0.3537
+			},
+			"sd": {
+				"labels_auroc": 0.0,
+				"odourless_auroc": 0.0,
+				"irritant_auroc": 0.0,
+				"pleasantness_r": 0.0,
+				"pleasantness_rmse": 0.0,
+				"log_odt_r": 0.0,
+				"log_odt_rmse": 0.0,
+				"log_odt_hsdb_r": 0.0,
+				"log_odt_hsdb_rmse": 0.0,
+				"hedonic_auroc": 0.0,
+				"character_cos": 0.0,
+				"character_top10": 0.0
+			},
+			"n": {
+				"labels_scored": [
+					17
+				],
+				"odourless_n": [
+					438
+				],
+				"irritant_n": [
+					229
+				],
+				"pleasantness_n": [
+					13
+				],
+				"log_odt_n": [
+					39
+				],
+				"log_odt_hsdb_n": [
+					111
+				],
+				"hedonic_n": [
+					65
+				],
+				"character_n": [
+					229
+				]
+			}
+		},
+		"small/formula_trees": {
+			"mean": {
+				"labels_auroc": 0.9106,
+				"odourless_auroc": 0.8685,
+				"irritant_auroc": 0.6027,
+				"pleasantness_r": -0.2045,
+				"pleasantness_rmse": 0.2041,
+				"log_odt_r": 0.6611,
+				"log_odt_rmse": 1.5944,
+				"log_odt_hsdb_r": 0.4326,
+				"log_odt_hsdb_rmse": 1.5738,
+				"hedonic_auroc": 0.692,
+				"character_cos": 0.5043,
+				"character_top10": 0.3537
+			},
+			"sd": {
+				"labels_auroc": 0.0,
+				"odourless_auroc": 0.0,
+				"irritant_auroc": 0.0,
+				"pleasantness_r": 0.0,
+				"pleasantness_rmse": 0.0,
+				"log_odt_r": 0.0,
+				"log_odt_rmse": 0.0,
+				"log_odt_hsdb_r": 0.0,
+				"log_odt_hsdb_rmse": 0.0,
+				"hedonic_auroc": 0.0,
+				"character_cos": 0.0,
+				"character_top10": 0.0
+			},
+			"n": {
+				"labels_scored": [
+					17
+				],
+				"odourless_n": [
+					438
+				],
+				"irritant_n": [
+					229
+				],
+				"pleasantness_n": [
+					13
+				],
+				"log_odt_n": [
+					39
+				],
+				"log_odt_hsdb_n": [
+					111
+				],
+				"hedonic_n": [
+					65
+				],
+				"character_n": [
+					229
+				]
+			}
+		},
+		"small/forest": {
+			"mean": {
+				"labels_auroc": 0.8824,
+				"odourless_auroc": 0.8637,
+				"irritant_auroc": 0.7327,
+				"pleasantness_r": 0.5485,
+				"pleasantness_rmse": 0.1788,
+				"log_odt_r": 0.8388,
+				"log_odt_rmse": 1.1428,
+				"log_odt_hsdb_r": 0.4854,
+				"log_odt_hsdb_rmse": 1.5051,
+				"hedonic_auroc": 0.4286,
+				"character_cos": 0.4903,
+				"character_top10": 0.2183
+			},
+			"sd": {
+				"labels_auroc": 0.0,
+				"odourless_auroc": 0.0,
+				"irritant_auroc": 0.0,
+				"pleasantness_r": 0.0,
+				"pleasantness_rmse": 0.0,
+				"log_odt_r": 0.0,
+				"log_odt_rmse": 0.0,
+				"log_odt_hsdb_r": 0.0,
+				"log_odt_hsdb_rmse": 0.0,
+				"hedonic_auroc": 0.0,
+				"character_cos": 0.0,
+				"character_top10": 0.0
+			},
+			"n": {
+				"labels_scored": [
+					17
+				],
+				"odourless_n": [
+					438
+				],
+				"irritant_n": [
+					229
+				],
+				"pleasantness_n": [
+					13
+				],
+				"log_odt_n": [
+					39
+				],
+				"log_odt_hsdb_n": [
+					111
+				],
+				"hedonic_n": [
+					65
+				],
+				"character_n": [
+					229
+				]
+			}
+		}
+	}
+}

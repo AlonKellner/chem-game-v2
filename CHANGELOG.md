@@ -1,5 +1,25 @@
 # GAME_SPEC version history
 
+## 0.601.5 (2026-12-19, Stage 593; a smell from a structure, measured)
+
+- `docs/TDD_593_SMELL_FROM_STRUCTURE.md` (T-SMELL-1; R-SMELL-1 and R-SMELL-2 partly). Research tools only
+  (`tools/smell/`, outside every gate): the game is as it was.
+  - **A compound's smell is predicted from its structure and the prediction is measured.** From what the game can
+    count of a molecule, a model gives the words that describe its smell, whether it smells at all, whether it
+    irritates, how pleasant it is and at what amount it is first smelled. On molecules held out it finds the words
+    with an AUROC of 0.80 and "no odour" with 0.95, pleasantness with r 0.61, and the threshold within a factor of
+    ten (`bench/smell/e1.json`).
+  - **Small and inorganic molecules read worse,** and are scored apart, as is a panel of the game's gases and a
+    laboratory's classic smells that the model never sees (`bench/smell/panel.json`). For the lab's known gases a
+    measured row has to stand above the estimate.
+  - **The rows:** five public sets joined on structure, 6,747 molecules. Each source's terms and each file's hash are
+    in a ledger (`tools/smell/sources.json`); nothing fetched is committed, and what may not ship is marked.
+  - **A mixture's smell** follows the rule of `docs/roadmap/SMELL.md` §3, its invariants tested. How intensity grows
+    with concentration is fitted from people's ratings at two dilutions; the rule's other constants are design
+    values, said as such.
+  - Long runs go to GitHub's runners (`make smell-remote`), which make the same rows and folds as this machine, bit
+    for bit.
+
 ## 0.601.4 (2026-12-19, Stage 584; a crystal's sheen)
 
 - `docs/TDD_584_SHEEN.md` (T-LIQ-18, R-LIQ-13; GAME_SPEC §12.3 "A crystal's face is a mirror").

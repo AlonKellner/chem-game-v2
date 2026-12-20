@@ -38,6 +38,9 @@ header. The clauses stage by stage follow, a section a layer.
 - `data/` — source-of-truth data: the tables embedded at build, benches, sessions, tutorials, experiments;
   `bench/sessions/` the sessions' records (digests, and what instruments read); `bench/verify/` each experiment's
   golden record (Stage 204). `simplifications.json` is GAME_SPEC §20 (§20 written from it: `tools/simplifications.py --write`). Every number has an entry in `data/sources.json`.
+- `tools/smell/` — (Stage 593) the smell track's research pipeline (`docs/roadmap/SMELL.md`, T-SMELL): an interpreter of
+  its own (`make smell-env`, `smell-fetch`, `smell-check`, `smell-e1`, `smell-remote`), outside every gate; nothing fetched is
+  committed (`sources.json`: each source's terms and hash); its records in `bench/smell/`. The game reads nothing of it.
 - `.github/` — the gates on GitHub's runners (Stage 191, `docs/WORKFLOW.md` "CI"): `gate.yml` (one build, its ctest
   entries in shards, the Godot suite, one verdict), the Linux determinism probe; since Stage 193 a land waits for CI's full gate (Stage 306: the train's, the one full gate a stage has).
 - `docs/DATA_SOURCES.md` — every physical value with its source and confidence. A value is used only once its row is
@@ -1358,3 +1361,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 486, `docs/TDD_486_JOBS_A_RUNNER_RAN.md`) `tools/ci.py ran` (a job a runner ran); `jobs_of` counts only those,
   kept as `ci_usage/<id>.v2.json`.
 - (Stage 526) `smooth.json` (chem-smooth/1): what is declared to change at once, each by the cause the game knows it by, with what and why (GAME_SPEC §12.8): `room_lights`, `displays`.
+
+## `tools/smell/`
+
+- (Stage 593, `docs/TDD_593_SMELL_FROM_STRUCTURE.md`, `docs/roadmap/SMELL.md`) The smell track's research pipeline, with an interpreter of its own (`make smell-env`: uv, Python 3.12, `requirements.txt` pinned) and outside every gate: the game reads nothing here. `sources.json` (smell-sources/1): each source's address, terms, `ships` and each file's SHA-256; nothing fetched is committed (`smell/cache.py`, `make smell-fetch`; the cache `~/Library/Caches/chem-game-v2/smell/`). `run.py`, the one entry (`fetch`, `rows`, `e1`, `panel`, `mixtures`, `psycho`, `molecules`, `sums`, `take`). The package `smell/`: `mixture.py` (a mixture's smell point: `Psycho`, `intensity_of`, `smell_point`), `psycho_fit.py` (intensity's growth from Keller's two dilutions), `graph.py` and `features.py` (a molecule as the tables layer could count it: `Graph`, `features_of`, `fnv`), `datasets.py` and `pubchem.py` (the rows as tables; the hazard statements read by rules), `inputs.py` (every molecule's inputs and targets: `labels`, `flags`, `scalars`, `character`), `words.py` (the rows' own vocabulary as points of the character's space), `folds.py` (grouped, random, small or inorganic), `models.py` (`Mean`, `Forest`, `Trees`, `Net`, `Mixed`, `Taught`), `e1.py` (each model on each split; `sums`), `predict.py` (any molecule read by a model that never saw it), `panel.py` with `panel.json` (smell-panel/1: the lab panel), `mixtures.py` (Snitz 2013's rated pairs against each space). `remote.sh` (`make smell-remote WHAT=`, `make smell-take DIR=`: a run on GitHub's runners, its folds taken back where its sums are this machine's), `openpom_remote.sh` and `openpom_embed.py` (`make smell-openpom`: OpenPOM's ensemble asked on a runner). `tests/` (`make smell-check`, pytest). The records, which no gate reads: `bench/smell/e1.json` (smell-e1/2), `panel.json`, `mixtures.json`.
