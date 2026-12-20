@@ -1,5 +1,28 @@
 # GAME_SPEC version history
 
+## 0.618.6 (2026-12-20, Stage 607; a smell's mapping trained on the whole still picture, by a larger encoder)
+
+- `docs/TDD_607_SMELL_STILL_PICTURES.md` (T-SMELL-3 again; R-SMELL-3 partly). Research tools only (`tools/smell/`,
+  outside every gate): the game is as it was.
+  - **One still picture, its shape with its colour** (the user, 2026-12-20: "a simple visual word embedder which
+    does not take animation into account"; "the training to follow the full rendered image with the shape, not just
+    the colors"). A render table's row is one frame; the mappings are trained against LAION's CLIP ViT-H/14 and
+    scored by SigLIP 2 (`make smell-rank ON= BY=`); three more encoders pinned and asked (`bench/smell/e0.json`:
+    every one passes on colour, none agrees with the published pairs of a word and a shape on more than one look).
+  - **The shape asked alone.** Each "do its pictures say its words" measure also with every picture one plain
+    colour, and with the shape held still. From the structure alone, held out: V4 motes 0.62, V7 ripples 0.61, V6
+    strokes 0.60 by the shape alone (the zeros 0.49 to 0.55); the blob, the lines, the flow and the wisps hardly
+    above the zeros. The literature's shape is below chance on V4 and V6 (0.44).
+  - **The look is a black box to every trained mapping** (the user: "parameters come in, an image comes out"): one
+    network, one loss, every parameter. A term for the shape alone (M6) was tried, did no better than M4 on a
+    planted encoder, and is removed. M3n: the user's two steps with the second step a network; it ranks below the
+    table of nearest pictures it replaces.
+  - **The ranking moved** (`bench/smell/leaderboard.json`, 64 candidates, nine measures): V7 ripples by M4 leads
+    (11.6), then V7 M5 and V4 motes M4; Stage 602's leader, V3 blob M4, is sixth. Spearman 0.91 between the two
+    rankings. On frames truly rendered the order holds (`bench/smell/rendered.json`).
+  - `make smell-agree A= B=`: the same mapping trained against two encoders, how alike its parameters are, the
+    colour's and the shape's apart (`bench/smell/agreement.json`).
+
 ## 0.618.5 (2026-12-20, Stage 616; a flame against what it meets, without the solver's change)
 
 - `docs/TDD_616_FLAME_MEETS.md` (T-BURN-11, R-BURN-1, R-LIQ-12; GAME_SPEC §12.5). The bench's lab is as it was: only
