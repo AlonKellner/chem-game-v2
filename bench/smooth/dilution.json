@@ -7,7 +7,7 @@
 		{
 			"step": 1,
 			"title": "5 mL of acid into 45 mL of water",
-			"thing": "the screen's own",
+			"thing": "acid",
 			"frames": 2,
 			"eye": 13.6,
 			"tiles": 44
@@ -16,32 +16,16 @@
 			"step": 2,
 			"title": "A tenth of that",
 			"thing": "tenth",
-			"frames": 1,
+			"frames": 3,
 			"eye": 23.2,
-			"tiles": 2
-		},
-		{
-			"step": 2,
-			"title": "A tenth of that",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 12.3,
 			"tiles": 18
 		},
 		{
 			"step": 5,
 			"title": "And a tenth again",
 			"thing": "hundredth",
-			"frames": 2,
+			"frames": 3,
 			"eye": 139.3,
-			"tiles": 15
-		},
-		{
-			"step": 5,
-			"title": "And a tenth again",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 125.2,
 			"tiles": 22
 		},
 		{

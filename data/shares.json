@@ -4868,12 +4868,12 @@
      "real": 3.4658391712127923e-09,
      "relative": false,
      "shares": [
-      -1.3951121739334363e-10,
-      0.008668335203374863,
-      -4.5954309986958216e-10,
-      -1.2800314882118377e-10,
-      -1.2800314882118377e-10,
-      0.00012906407577896554
+      -1.6352750265014036e-10,
+      -3.362941924933693e-10,
+      0.008668335439129982,
+      1.115256035670124e-09,
+      -1.1538882442134005e-10,
+      0.0001290624849177154
      ],
      "tolerance": 0.03,
      "truth": 29.99999999653416,
@@ -4881,17 +4881,17 @@
     },
     {
      "error": true,
-     "ideal": 0.003970272173164036,
+     "ideal": 0.003970700249165793,
      "label": "the metal's specific heat",
-     "real": 0.06313195617283829,
+     "real": 0.09488310080078965,
      "relative": true,
      "shares": [
-      0.056828150924675955,
-      -0.0011808666138831674,
-      0.01966787192801793,
-      0.003028396877012727,
-      0.003028396877012727,
-      -0.022210265993161935
+      0.07949541849835476,
+      -0.01723620846322767,
+      0.0028848546281713275,
+      -0.011127424869148899,
+      0.009924671020236815,
+      0.026971089737237525
      ],
      "tolerance": 0.17937884515602995,
      "truth": 0.8968942257801497,
@@ -4906,15 +4906,21 @@
      ]
     },
     {
+     "id": "reading.lag",
+     "knobs": [
+      "reading.lag"
+     ]
+    },
+    {
      "id": "reading.resolution",
      "knobs": [
       "reading.resolution"
      ]
     },
     {
-     "id": "wall.capacity",
+     "id": "burner.losses",
      "knobs": [
-      "wall.capacity"
+      "burner.losses"
      ]
     },
     {
@@ -4924,20 +4930,15 @@
      ]
     },
     {
-     "id": "volume.compressibility",
-     "knobs": [
-      "volume.compressibility"
-     ]
-    },
-    {
      "id": "the rest",
      "knobs": [
       "loss.room",
+      "stir.heat",
       "exchange.diffusion",
-      "burner.losses",
+      "wall.capacity",
       "burner.exhaust",
       "reading.error",
-      "reading.lag",
+      "volume.compressibility",
       "burner.gas"
      ]
     }
@@ -4977,12 +4978,12 @@
     "pressure.head",
     "mixing.sedimentation",
     "kinetics.sizes",
-    "burner.gas"
+    "burner.gas",
+    "mixing.parting"
    ],
-   "runs": 65,
+   "runs": 96,
    "subjects": [],
    "untouched": [
-    "stir.heat",
     "exchange.buoyancy",
     "kinetics.transport",
     "kinetics.nucleation",
@@ -5004,7 +5005,8 @@
     "volume.mixing",
     "pressure.head",
     "mixing.sedimentation",
-    "kinetics.sizes"
+    "kinetics.sizes",
+    "mixing.parting"
    ]
   },
   "spectra": {

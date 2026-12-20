@@ -188,6 +188,8 @@ double molar_volume_at(const SpeciesTable &table, const SpeciesDef &def, double 
 // solution model's `liquids` (data/liquids.json). A liquid species with no entry, and every solute, is water's.
 // Its density at T at one atmosphere, kg/m^3, and its derivatives by T (as solvent_density's)
 double liquid_density_at(const SpeciesTable &table, int32_t liquid, double temperature, double *slope = nullptr, double *curve = nullptr);
+// (Stage 582) a liquid's own density at T, kg/m^3, from its row alone (its table not yet made)
+double liquid_density(const LiquidDef &liquid, double temperature);
 // rho(25 C) / rho(T), and its derivatives (as expansion's); 1 where its density is not known
 double expansion(const SpeciesTable &table, int32_t liquid, double temperature, double *slope = nullptr, double *curve = nullptr);
 // its viscosity at T, Pa s (as solvent_viscosity's)

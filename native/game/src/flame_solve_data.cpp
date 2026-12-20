@@ -1,5 +1,6 @@
 // What a flame's solver reads of data/flame.json (GAME_SPEC §12.5; Stage 481: given to it, lab/flame_solve.hpp).
 #include "lab/flame_solve.hpp"
+#include "lab/flame_sides.hpp"
 #include "chem/math.hpp"
 #include "chem/quantity.hpp"
 
@@ -13,6 +14,46 @@ namespace {
 
 namespace pm = chem::portable;
 constexpr double PI = 3.14159265358979323846;
+
+// a fuel's row ("field" "fuels"), read by `at`, `has` and `num` (each saying what it read)
+template <class At, class Has, class Num> Fuel fuel_row(const At &at, const Has &has, const Num &num, const std::string &x) {
+	Fuel u;
+	u.molar_mass = num(x + "/molar_mass");
+	u.diffusivity = num(x + "/diffusivity_m2_s");
+	u.oxygen_per_fuel = num(x + "/oxygen_per_fuel");
+	u.air_mol_per_mol = has(x + "/air_mol_per_mol") ? num(x + "/air_mol_per_mol") : 0.0;
+	u.adiabatic_k = num(x + "/adiabatic_k");
+	u.soot_rate = num(x + "/soot_kg_m3_s");
+	u.boils_k = has(x + "/boils_k") ? num(x + "/boils_k") : 0.0;
+	if (has(x + "/flame_speed")) {
+		u.speed_phi = at(x + "/flame_speed/phi").template get<std::vector<double>>();
+		u.speed_cm_s = at(x + "/flame_speed/cm_s").template get<std::vector<double>>();
+		u.rich_limit = num(x + "/rich_limit_phi");
+		u.cone_fade = num(x + "/cone_fade");
+	}
+	return u;
+}
+
+// what reads data/flame.json, saying each value it read (Stage 481: what a rung is keyed by, nothing else)
+struct Reader {
+	const nlohmann::json &j;
+	Read *read;
+	const nlohmann::json &at(const std::string &pointer) const {
+		const nlohmann::json &v = j.at(nlohmann::json::json_pointer(pointer));
+		if (read != nullptr) {
+			read->emplace_back(pointer, v.dump());
+		}
+		return v;
+	}
+	bool has(const std::string &pointer) const {
+		const bool there = j.contains(nlohmann::json::json_pointer(pointer));
+		if (read != nullptr && !there) {
+			read->emplace_back(pointer, std::string()); // (its absence read too)
+		}
+		return there;
+	}
+	double num(const std::string &pointer) const { return at(pointer).get<double>(); }
+};
 
 } // namespace
 
@@ -65,23 +106,7 @@ Data data_of(const std::string &flame_json, Read *read) {
 	o.soot_density = num("/field/soot/density_kg_m3");
 	o.state_phi = at("/field/soot/state/phi").get<std::vector<double>>();
 	o.state_k = at("/field/soot/state/kelvin").get<std::vector<double>>();
-	const auto fuel = [&](const std::string &x) {
-		Fuel u;
-		u.molar_mass = num(x + "/molar_mass");
-		u.diffusivity = num(x + "/diffusivity_m2_s");
-		u.oxygen_per_fuel = num(x + "/oxygen_per_fuel");
-		u.air_mol_per_mol = has(x + "/air_mol_per_mol") ? num(x + "/air_mol_per_mol") : 0.0;
-		u.adiabatic_k = num(x + "/adiabatic_k");
-		u.soot_rate = num(x + "/soot_kg_m3_s");
-		u.boils_k = has(x + "/boils_k") ? num(x + "/boils_k") : 0.0;
-		if (has(x + "/flame_speed")) {
-			u.speed_phi = at(x + "/flame_speed/phi").get<std::vector<double>>();
-			u.speed_cm_s = at(x + "/flame_speed/cm_s").get<std::vector<double>>();
-			u.rich_limit = num(x + "/rich_limit_phi");
-			u.cone_fade = num(x + "/cone_fade");
-		}
-		return u;
-	};
+	const auto fuel = [&](const std::string &x) { return fuel_row(at, has, num, x); };
 	o.methane = fuel("/field/fuels/methane");
 	o.ethanol = fuel("/field/fuels/ethanol");
 	// (Stage 535) the soot's checks, read into no rung's key: a change to them solves no burner's flame again (the checks'
@@ -110,7 +135,51 @@ Data data_of(const std::string &flame_json, Read *read) {
 		std::snprintf(bits, sizeof bits, "%a", o.gravity);
 		read->emplace_back("chem::STANDARD_GRAVITY", bits); // (not of the file, but given as its data is)
 	}
+	// (Stage 565) the other makes of gas burner ("field" objects with a "fuel"), each its fuel's row, read after all the
+	// rest: a Bunsen's and a spirit burner's rungs are keyed by what came before (`shared_reads`), so they stand as they were,
+	// and each other make's by that and its own reads alone, so one added solves none of another's again
+	o.shared_reads = read != nullptr ? read->size() : 0;
+	for (const auto &[name, k] : j.at("field").items()) {
+		if (!k.is_object() || !k.contains("fuel")) {
+			continue;
+		}
+		Data::Burner b;
+		b.name = name;
+		const std::string x = "/field/" + name;
+		b.fuel_name = at(x + "/fuel").get<std::string>();
+		b.fuel = fuel("/field/fuels/" + b.fuel_name);
+		b.bore_mm = num(x + "/bore_mm");
+		b.gas_ml_min = num(x + "/gas_ml_min");
+		b.least = num(x + "/least");
+		b.primary_air = num(x + "/primary_air");
+		o.burners.push_back(b);
+	}
 	return o;
+}
+
+// (Stage 587) the spirit burner's other fuels: "field" objects with a "spirit_fuel", each that fuel's row and its wick's
+// rate by its own film ("spirit" "fuels"), read after the rest (data_of's), so no other rung's key moves
+std::vector<SpiritMake> spirit_makes(const std::string &flame_json, Read *read) {
+	const nlohmann::json j = nlohmann::json::parse(flame_json);
+	const Reader r{ j, read };
+	const auto at = [&r](const std::string &p) -> const nlohmann::json & { return r.at(p); };
+	const auto has = [&r](const std::string &p) { return r.has(p); };
+	const auto num = [&r](const std::string &p) { return r.num(p); };
+	std::vector<SpiritMake> out;
+	for (const auto &[name, k] : j.at("field").items()) {
+		if (!k.is_object() || !k.contains("spirit_fuel")) {
+			continue;
+		}
+		SpiritMake m;
+		m.name = name;
+		m.fuel_name = at("/field/" + name + "/spirit_fuel").get<std::string>();
+		m.fuel = fuel_row(at, has, num, "/field/fuels/" + m.fuel_name);
+		const std::string own = "/spirit/fuels/" + m.fuel_name;
+		const double radius = num("/spirit/wick_radius_mm") * 1e-3; // (as data_of's, to the bit)
+		m.wick_kg_s = 4.0 * PI * radius * num(own + "/film_k_over_cp_kg_m_s") * pm::log(1.0 + num(own + "/b_number"));
+		out.push_back(std::move(m));
+	}
+	return out;
 }
 
 } // namespace lab::flame_field

@@ -376,7 +376,7 @@
 		{
 			"id": "emulsion",
 			"title": "Shaken and left",
-			"summary": "An oil and a blue solution shaken in a stoppered cylinder: a cloud of drops a millimetre wide. Let be, the drops rise in seconds and then wait under the oil to merge, and the cylinder stands clear within a minute.",
+			"summary": "An oil and a blue solution shaken in a stoppered cylinder: a cloud of drops a millimetre wide. Let be, the drops rise in seconds and then wait under the oil to merge, and the cylinder stands clear within a minute. Then two tubes of it, one spun in a centrifuge: clear before its rotor is at full speed.",
 			"bench": "benches/emulsion.json",
 			"tutorial": "tutorials/emulsion.json"
 		},
@@ -386,6 +386,13 @@
 			"summary": "An oil and a blue solution shaken together in a separating funnel, left to clear and run off one after the other through the tap at its foot, the heavier first. Both flasks are weighed: how much of each came back.",
 			"bench": "benches/separating_funnel.json",
 			"tutorial": "tutorials/separating_funnel.json"
+		},
+		{
+			"id": "extraction",
+			"title": "Iodine taken out by an oil",
+			"summary": "Iodine water shaken with cyclohexane in a separating funnel: the iodine goes into the oil, violet, some sixty times as much there as in the water. Once with 10 mL, and twice with 5 mL; what each left in the water titrated with thiosulfate, starch showing the end point.",
+			"bench": "benches/extraction.json",
+			"tutorial": "tutorials/extraction.json"
 		},
 		{
 			"id": "capillary",

@@ -758,7 +758,13 @@ if(CHEM_BUILD_TESTS)
         # (Stage 288, GAME_SPEC §13.18, D31) and its tutorial played to its end by keys alone, at a person's pace
         add_test(NAME verify_keys.${chem_experiment_id} COMMAND "$<TARGET_FILE:chem_tool>" verify ${chem_experiment_id} --catalogue ../../data/experiments.json --modes keys)
         set_property(TEST verify_keys.${chem_experiment_id} APPEND PROPERTY LABELS "reads:data")
-        set_tests_properties(verify_keys.${chem_experiment_id} PROPERTIES TIMEOUT 900) # (a keys way that never ends: failed, not a runner held)
+        # (a keys way that never ends: failed, not a runner held) (Stage 579) the sanitizers' an hour: they run ten to thirty
+        # times the release tree (Stage 363), and hydrogen_volume's 78 s took 705 s alone on a runner, past 900 on a shard
+        if(CHEM_SANITIZE)
+            set_tests_properties(verify_keys.${chem_experiment_id} PROPERTIES TIMEOUT 3600)
+        else()
+            set_tests_properties(verify_keys.${chem_experiment_id} PROPERTIES TIMEOUT 900)
+        endif()
     endforeach()
     # the demo, played through the C API with every invariant on every step,
     # reproduces its golden record digest for digest (GAME_SPEC §18: D4)
@@ -1006,7 +1012,8 @@ if(CHEM_BUILD_TESTS)
     set_property(TEST pictures_store APPEND PROPERTY LABELS "reads:tools/test_pictures.py" "reads:tools/pictures.py" "reads:data")
     # (Stage 147) a session whose digests differ from its record told by its readings: within their resolution, or beyond
     add_test(NAME session_record COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/test_session_record.py $<TARGET_FILE:chem_tool>)
-    set_property(TEST session_record APPEND PROPERTY LABELS "reads:tools/test_session_record.py" "reads:data" "reads:bench/sessions")
+    # (Stage 604) its record made as it begins: bench/sessions not read
+    set_property(TEST session_record APPEND PROPERTY LABELS "reads:tools/test_session_record.py" "reads:data")
     # (Stage 132) each experiment's pace held to its record: its guided steps (the run's own), loosely its CPU's
     # (tools/check_pace.py; data/pace.json, recorded from tools/pace_survey.py by `check_pace.py --record`)
     add_test(NAME pace_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_pace.py --self-test)

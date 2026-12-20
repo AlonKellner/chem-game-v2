@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "vacuum",
 	"unresolved": 0,
-	"million_samples": 16,
+	"million_samples": 15,
 	"rows": [
 		{
 			"step": 5,
@@ -18,14 +18,14 @@
 			"thing": "the screen's own",
 			"frames": 1,
 			"eye": 118.8,
-			"tiles": 3
+			"tiles": 5
 		},
 		{
 			"step": 14,
 			"title": "The full flame",
 			"thing": "the screen's own",
 			"frames": 2,
-			"eye": 74.7,
+			"eye": 60.6,
 			"tiles": 1
 		},
 		{
@@ -33,8 +33,8 @@
 			"title": "Until the stopper pops",
 			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 61.6,
-			"tiles": 2
+			"eye": 6.4,
+			"tiles": 255
 		}
 	]
 }

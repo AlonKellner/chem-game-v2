@@ -82,13 +82,28 @@ bool shape_differs(const OpticsScene &a, const OpticsScene &b, int body) {
 	return a1 - a0 != b1 - b0 || !std::equal(a.shapes_exact.begin() + static_cast<std::ptrdiff_t>(a0), a.shapes_exact.begin() + static_cast<std::ptrdiff_t>(a1), b.shapes_exact.begin() + static_cast<std::ptrdiff_t>(b0));
 }
 
-// the body a pixel lies on: the smallest of those whose rectangles hold it (-1: none)
+// whether a bar holds a pixel: within half its width of its line, and a pixel more (the pass's thing_at). (Stage 579) A bar
+// across a vessel, a stirring rod or a tripod's leg, has a rectangle over much of the vessel and lies on little of it.
+bool bar_holds(const OpticsScene &scene, int body, int x, int y) {
+	const float *at = &scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS) * 4];
+	const float *form = at + L::FORM * 4, *more = at + L::MORE * 4;
+	if (!(form[0] > 3.5f && form[0] < 4.5f)) {
+		return true;
+	}
+	const double px = x + 0.5, py = y + 0.5, ux = more[2] - more[0], uy = more[3] - more[1];
+	const double t = std::clamp(((px - more[0]) * ux + (py - more[1]) * uy) / std::max(ux * ux + uy * uy, 1e-9), 0.0, 1.0);
+	const double ex = px - (more[0] + t * ux), ey = py - (more[1] + t * uy);
+	const double reach = 0.5 * form[2] + 1.0;
+	return ex * ex + ey * ey <= reach * reach;
+}
+
+// the body a pixel lies on: the smallest of those whose rectangles hold it (-1: none); a bar only where it lies
 int body_at(const OpticsScene &scene, int x, int y) {
 	int best = -1;
 	int64_t least = 0;
 	for (int b = 0; b < bodies_of(scene); ++b) {
 		const Rect r = rect_of(scene, b);
-		if (x < r.x0 || x >= r.x1 || y < r.y0 || y >= r.y1) {
+		if (x < r.x0 || x >= r.x1 || y < r.y0 || y >= r.y1 || !bar_holds(scene, b, x, y)) {
 			continue;
 		}
 		const int64_t area = static_cast<int64_t>(r.x1 - r.x0) * (r.y1 - r.y0);

@@ -7,7 +7,7 @@
 		{
 			"step": 1,
 			"title": "Fill the burette",
-			"thing": "the screen's own",
+			"thing": "base",
 			"frames": 2,
 			"eye": 81.6,
 			"tiles": 47
@@ -17,8 +17,8 @@
 			"title": "Into the flask",
 			"thing": "acid",
 			"frames": 1,
-			"eye": 9.9,
-			"tiles": 3
+			"eye": 11.5,
+			"tiles": 2
 		},
 		{
 			"step": 4,
@@ -37,24 +37,8 @@
 			"tiles": 1
 		},
 		{
-			"step": 6,
-			"title": "Open the tap",
-			"thing": "burette",
-			"frames": 2,
-			"eye": 14.9,
-			"tiles": 2
-		},
-		{
 			"step": 7,
 			"title": "Nearly there",
-			"thing": "flask",
-			"frames": 1,
-			"eye": 11.9,
-			"tiles": 6
-		},
-		{
-			"step": 10,
-			"title": "The end point",
 			"thing": "flask",
 			"frames": 1,
 			"eye": 11.9,
