@@ -91,4 +91,19 @@ and the player has no wait, so a player meets it only where a bench's file waits
 
 ## 5. Records
 
-(Filled in from the runners' verify-check: what moved, and by how much.)
+Made again on the Mac (`make sessions`, `make records`, after main was merged: Stages 589, 607, 616). The sessions
+held. Seven verify records moved, one of them beyond its resolution:
+
+| record | lines | moved |
+|---|---|---|
+| separate | 5 | **beyond its resolution** (201 readings, the most by 3.67 of it): the funnel's last 0.0367 g of water (and its 0.69 mg of sulfate) now drains into the flask by step 7 (flask water 40.6570 → 40.6937 g); the funnel 19.535 → 19.543 °C, the dish 19.606 → 19.613 °C. Listed for the user (`make approvals`) |
+| alum | 3 | within resolution |
+| ammine | 30 | within resolution |
+| combustion | 6 | within resolution |
+| combustion_ideal | 3 | within resolution |
+| heating_curve | 6 | within resolution |
+| magnesium_oxide | 10 | within resolution |
+
+`separate` failed 620's branch gate before main was merged (run 50632335857), so the move is this stage's: a rate the
+guide followed to its last quanta is now taken as spent, and the funnel drains in the steps it chooses. Pace: alum's
+fourth part takes 1432 steps at x100, 1545 before (`data/pace.json`). No golden record moved past its shares.
