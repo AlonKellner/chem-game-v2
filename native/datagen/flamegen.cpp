@@ -765,6 +765,7 @@ int self_test(const Options &base) {
 	small["field"]["bunsen"]["floors"] = { 0.5 };
 	small["field"]["bunsen"].erase("sides");
 	small["field"]["spirit"]["ladder"] = { 1.0 };
+	small["field"]["spirit"].erase("floors"); // (Stage 616: its floors too; the self-test's counts the Bunsen's floor alone)
 	small["field"].erase("checks");
 	small["field"].erase("soot_checks");
 	// (Stage 565) the other makes left out: the cache's laws are the Bunsen's and the spirit burner's (a make's key, the
