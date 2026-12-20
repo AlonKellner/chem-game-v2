@@ -12422,6 +12422,9 @@ PixelState carried_state(PixelState from, float key_z) {
 // stood (the carry dragged it). seen_apart: two shown colours (encoded) more than SEEN_APART apart in a channel.
 // seen_plain: what a state shows of its estimate alone, for a host with no shown picture of the frame before.
 const float CARRIED_APART = -5.0;
+// (Stage 612, "What moves is shown where it is": coming nearer) A pixel of a body whose depth eases that waits its turn is
+// marked so in its key (its last part): the fill shows it its nearest neighbour that did not wait, until its turn
+const float EASED_WAITING = -6.0;
 const float SEEN_APART = 6.0 / 255.0;
 bool seen_apart(vec3 a, vec3 b) {
 	return max(abs(a.x - b.x), max(abs(a.y - b.y), abs(a.z - b.z))) > SEEN_APART;
