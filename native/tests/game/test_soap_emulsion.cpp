@@ -113,3 +113,22 @@ TEST_CASE("soap in an emulsion, its knob off (M11): the soap lowers no tension a
 	CHECK_FALSE(item(*l, "plain").drops);
 	CHECK_FALSE(item(*l, "soapy").drops);
 }
+
+TEST_CASE("soap in an emulsion: a tube put in the centrifuge while it is still being shaken is shaken no more, and once its rotor stops its water stays clear (Stage 605)") {
+	std::string why;
+	auto l = lab::Lab::open(bench(), why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	ok(*l, { { "do", "cap" }, { "item", "spun" }, { "to", 0 } });
+	ok(*l, { { "do", "shake" }, { "vessel", "spun" } });
+	run(*l, 6.0);
+	// (a hand carries it to the rotor still shaking: its shake is not stopped first)
+	ok(*l, { { "do", "load" }, { "centrifuge", "spinner" }, { "item", "spun" } });
+	ok(*l, { { "do", "load" }, { "centrifuge", "spinner" }, { "item", "balance" } });
+	run(*l, 0.5);
+	CHECK(item(*l, "spun").shaken_w_kg == 0.0); // no hand shakes it in the bucket: its shake over
+	ok(*l, { { "do", "lid" }, { "centrifuge", "spinner" }, { "open", false } });
+	ok(*l, { { "do", "spin" }, { "centrifuge", "spinner" }, { "rpm", 3000 }, { "seconds", 120 } });
+	run(*l, 200.0);
+	CHECK_FALSE(item(*l, "spinner").spin.turning);
+	CHECK(item(*l, "spun").boundary_ml > 7.9);
+}

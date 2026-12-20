@@ -13,7 +13,8 @@ calibrated, that turns the film's strongest pressure into what a cream stands).
 | 605.2 | The laws: the tension lowered, the film's barrier, what a cream stands | Done (§2) |
 | 605.3 | The column: a soap in a column's water, its knob (M11) | Done (§3) |
 | 605.4 | The experiment `soap`, strict, by hand, free | §4 |
-| 605.5 | Records, docs, the sign-off | §5 |
+| 605.5 | Found on the way: a shake carried into a centrifuge | Done (§5) |
+| 605.6 | Records, docs, the sign-off | §6 |
 
 ## 1. The data
 
@@ -100,8 +101,24 @@ centrifuge and a tube of water to balance it.
 3. Shake each, six seconds.
 4. Tube C and the balance into the centrifuge, three minutes at 3000 rpm; watch until the rotor stops.
 
-The report reads each tube's boundary as the rotor stops, and asks which is still cloudy (A).
+The report reads each tube's boundary three minutes after the rotor started (as its timer ends; the play is over before
+the logged speed falls to nought), and asks which is still cloudy (A). `chem_tool verify soap`: strict, person and free
+each pass, 60 gestures, 203 s.
 
-## 5. Records
+## 5. Found on the way: a shake carried into a centrifuge
+
+At a person's pace the player carries tube C to the centrifuge by hand, and a hand's quick motion is a shake (Stage 560). The
+hand let go in the bucket, and the screen asked the lab to end the shake: `shake` refused it, the tube being in a centrifuge
+(Stage 468: out of a hand's reach), and the shake ran on. Spinning hid it (no power breaks a drop at 1500 g); as the rotor
+stopped, the shake's power made drops again and the tube stood cloudy, its boundary at nought. Stage 581's `emulsion` did
+the same, unseen (nothing there is read after its rotor stops).
+
+- The lab ends a shake where its vessel leaves the bench (a centrifuge's bucket, the cabinet, the outbox, the trash), as it
+  did where it is opened or poured (`set_stirring`, `lab_pouring.cpp`); the screen asks it to end only a shake on the bench
+  (`ui_shake.cpp`). A case in `test_soap_emulsion.cpp` fails without it.
+- The verifier's person and keys plays now name a step's open checks when they wait too long, as the strict play did
+  (`verify.cpp`): "[open: tube C's water clear, under a thin cream, now 0.00 mL]" found this.
+
+## 6. Records
 
 (to come)

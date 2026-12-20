@@ -535,26 +535,26 @@
 			"why": "Hinze's law: a drop's size goes as the tension to the power 0.6, and (50 / 11)^0.6 is 2.5. The soap's drops are some 0.37 mm across where tube D's are 0.86 mm."
 		},
 		{
-			"label": "the mark tube A's boundary stands at, as its rotor stops",
+			"label": "the mark tube A's boundary stands at, three minutes after the rotor started",
 			"unit": "mL",
-			"truth": "at(tube_a.boundary_ml, time, x_below(time, centrifuge.rpm, 1, x_above(time, centrifuge.rpm, 1, 0, 1e9), 1e9))",
-			"answer": "at(tube_a.boundary_ml, time, x_below(time, centrifuge.rpm, 1, x_above(time, centrifuge.rpm, 1, 0, 1e9), 1e9))",
+			"truth": "at(tube_a.boundary_ml, time, x_above(time, centrifuge.rpm, 1, 0, 1e9) + 180)",
+			"answer": "at(tube_a.boundary_ml, time, x_above(time, centrifuge.rpm, 1, 0, 1e9) + 180)",
 			"tolerance": 0.5,
 			"why": "Read off the notebook's line for tube A. Its drops rose to the oil in seconds, and then stood there as a cream: some 2.4 mL of the water is still between them, and it stays there."
 		},
 		{
 			"label": "and tube D's, with no soap, at the same moment",
 			"unit": "mL",
-			"truth": "at(tube_d.boundary_ml, time, x_below(time, centrifuge.rpm, 1, x_above(time, centrifuge.rpm, 1, 0, 1e9), 1e9))",
-			"answer": "at(tube_d.boundary_ml, time, x_below(time, centrifuge.rpm, 1, x_above(time, centrifuge.rpm, 1, 0, 1e9), 1e9))",
+			"truth": "at(tube_d.boundary_ml, time, x_above(time, centrifuge.rpm, 1, 0, 1e9) + 180)",
+			"answer": "at(tube_d.boundary_ml, time, x_above(time, centrifuge.rpm, 1, 0, 1e9) + 180)",
 			"tolerance": 0.5,
 			"why": "All its 8 mL of water clear: with no soap the film of water between two drops drains in seconds, and they merge."
 		},
 		{
 			"label": "and tube B's, salted",
 			"unit": "mL",
-			"truth": "at(tube_b.boundary_ml, time, x_below(time, centrifuge.rpm, 1, x_above(time, centrifuge.rpm, 1, 0, 1e9), 1e9))",
-			"answer": "at(tube_b.boundary_ml, time, x_below(time, centrifuge.rpm, 1, x_above(time, centrifuge.rpm, 1, 0, 1e9), 1e9))",
+			"truth": "at(tube_b.boundary_ml, time, x_above(time, centrifuge.rpm, 1, 0, 1e9) + 180)",
+			"answer": "at(tube_b.boundary_ml, time, x_above(time, centrifuge.rpm, 1, 0, 1e9) + 180)",
 			"tolerance": 0.5,
 			"why": "Its 10 mL of water all clear. The soap's charged heads keep two drops apart only as far as their charge reaches into the water; the salt's ions crowd round it and screen it within a nanometre or two, and the drops merge as if there were no soap."
 		},

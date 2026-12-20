@@ -13,6 +13,8 @@
   - **A new experiment, `soap`:** four capped tubes of water and cyclohexane, three of them soapy, shaken alike. One soapy
     tube salted, one spun, one left standing, and a tube with no soap beside them; the report reads their boundaries.
   - **Knob M11, `mixing.soap`** (in the textbook preset): off, a soap lowers no tension and holds no drops apart.
+  - **Fixed: a tube carried by hand into a centrifuge** kept being shaken in its bucket, unseen while it spun; as the rotor
+    stopped it clouded over again. A shake now ends where its vessel leaves the bench.
 
 ## 0.614.1 (2026-12-19, Stage 586; a frame that finds the lab's steps still running waits for none of them)
 
