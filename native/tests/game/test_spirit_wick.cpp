@@ -234,7 +234,10 @@ TEST_CASE("ui: a spirit burner chosen, its wick is its slider, in mm, its match 
 
 TEST_CASE("spirit burner: of each fuel, its wick up and lit, alone and under a flask, after a wait it burns steadily frame to frame in the steps the guide chooses: what it burns (its flame's size) never jumps (SM1) (Stage 620)") {
 	// (the screen's frames: each 1/60 s of the clock in the guide's steps, taken whole, Lab::run; a wait's one long run
-	// before them, as a player's)
+	// before them, a command's, whose last step is cut to end it: the lamp over a second after it, its vapour burnt as the
+	// step before brought it (docs/TDD_620_SPIRIT_BURNS_STEADY.md), then the 120 frames judged. Its guide following
+	// the lamp's vapour held methanol's and propan-2-ol's frames in a cycle of 1/240 s and 1/60 s steps, its flame
+	// between 0.6 and 2.9 of what it burnt)
 	for (const std::string fuel : { "", "methanol", "isopropanol" }) {
 		for (const bool flask : { false, true }) {
 			CAPTURE(fuel);
@@ -252,10 +255,16 @@ TEST_CASE("spirit burner: of each fuel, its wick up and lit, alone and under a f
 			o.longest = l->step_ticks();
 			o.whole = true;
 			std::vector<double> b;
-			for (int k = 0; k < 120; ++k) {
+			int led = 0; // frames whose last step the lamp's vapour led (GUIDE_SPENT: never; its wick's boiling may)
+			for (int k = 0; k < 210; ++k) {
 				std::string why;
 				REQUIRE_MESSAGE(l->run(l->step_ticks(), why, o), why);
+				if (k < 90) { // (the wait's last step's wake)
+					continue;
+				}
 				b.push_back(lamp(*l).burning);
+				const std::string reason = l->guide_reason();
+				led += reason.rfind("lamp ", 0) == 0 && reason.find("vapour") != std::string::npos ? 1 : 0;
 			}
 			double mean = 0.0, step = 0.0, lo = b.front(), hi = b.front();
 			for (size_t k = 0; k < b.size(); ++k) {
@@ -267,6 +276,7 @@ TEST_CASE("spirit burner: of each fuel, its wick up and lit, alone and under a f
 			MESSAGE((fuel.empty() ? std::string("ethanol") : fuel) << std::string(flask ? " under a flask" : " alone") << ": burning " << mean << " (" << lo << " to " << hi << "), its biggest step a frame " << step / mean << " of it");
 			CHECK(mean > 0.3);
 			CHECK(step <= 0.02 * mean);
+			CHECK(led == 0);
 		}
 	}
 }
