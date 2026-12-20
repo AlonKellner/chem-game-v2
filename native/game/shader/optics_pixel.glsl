@@ -92,6 +92,14 @@ const int LEAST_BATCH = OPTICS_LEAST_BATCH_ASKED; // (Stage 221) a study's batch
 #else
 const int LEAST_BATCH = 16; // a frame's batch is never smaller: fewer bands settle on a wrong colour
 #endif
+// (Stage 622, GAME_SPEC §12.2) a changed pixel's second colour taken from its first's change while its changes since an
+// exact read count less than this, then read exactly (1: always read; LAB_SECOND_RATIO, a study's)
+#ifdef OPTICS_SECOND_RATIO_ASKED
+#define SECOND_RATIO_MOST OPTICS_SECOND_RATIO_ASKED
+#else
+const int SECOND_RATIO_MOST = 16;
+#endif
+const float SECOND_RATIO_STEP = 0.01; // (and a change counts one more for each hundredth its colour moves by)
 const float FRESH_POINTS = 64.0; // a pixel whose history has just started
 const float MOST_POINTS = 64.0; // in one frame
 const float SETTLED_POINTS = 128.0; // a pixel may stop only after these, and after SETTLED_FRAMES
@@ -11161,6 +11169,8 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 	// bubbly body, the fixed estimate once more with none of that body's bubbles: the second of its two colours (GAME_SPEC
 	// §12.2), its kept beams recoloured, nothing traced again, and what the first read set about its beams left as it set it.
 	Path lit = q; // (Stage 314: a flame's path while its second colour is read without it)
+	float ratio_since = 0.0; // (Stage 622: the second colour by ratio, its changes since an exact read; 0: read)
+	vec3 ratio_none = vec3(0.0);
 	for (int part = 0; part < 3; part++) {
 		bool read = false;
 		int read_n = LEAST_BATCH;
@@ -11199,6 +11209,26 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 			force_w = 0.0;
 			read = by_beam;
 			read_n = 0;
+			// (Stage 622) where its beam was kept (its colour alone changed) and its bubbly body is the one its last second
+			// colour was of, that colour times the first's change, new over old in each colour: no band's light read again,
+			// while its changes since one read exactly count less than SECOND_RATIO_MOST (their count in anim.w's fraction, sixty-fourths:
+			// what reads it rounds it away). Held to the exact colour by O51 (docs/TDD_622_SECOND_COLOUR_BY_RATIO.md).
+			ratio_since = 0.0;
+			float since = floor(fract(s.anim.w) * 64.0 + 0.5);
+			vec3 was = vec3(s.prox.x, s.prox.y, s.prox.z);
+			bool lit_both = was.x > 0.0 && was.y > 0.0 && was.z > 0.0 && now.x > 0.0 && now.y > 0.0 && now.z > 0.0;
+			// (each change counts one, and one more for each hundredth its most changed colour moved by, in its log: what a
+			// ratio misses grows with how far the colour has gone since its exact read)
+			float units = lit_both ? 1.0 + floor(max(max(abs(log(now.x / was.x)), abs(log(now.y / was.y))), abs(log(now.z / was.z))) / SECOND_RATIO_STEP) : 64.0;
+			if (flame < 0 && held_now && int(s.anim.w + 0.5) == tap_body + 1 && lit_both && since + units < float(SECOND_RATIO_MOST)) {
+				ratio_since = since + units;
+				ratio_none = vec3((was.x + s.anim.x) * (now.x / was.x), (was.y + s.anim.y) * (now.y / was.y), (was.z + s.anim.z) * (now.z / was.z));
+				read = false;
+#ifdef OPTICS_RATIO_STUDY
+				read = OPTICS_RATIO_STUDY != 0 && by_beam; // (O51: the exact colour read as well, to be held to it)
+				ratio_none = OPTICS_RATIO_SKEW * ratio_none; // (O51's self-test: a quarter too bright)
+#endif
+			}
 		} else if (n > 0 && !both) {
 			corrections_taken = 0;
 			read = by_beam;
@@ -11212,7 +11242,13 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 			pair = beam_means(q, read_n, moving_point, cuts, 0.0, 1.0, false, read_rays, part < 2);
 		}
 		if (part == 1) {
-			vec3 none = read ? to_linear_srgb(pair.fixed_estimate) : batch(q, PROXY_POINTS, 0.5, cuts);
+			vec3 none = ratio_since > 0.0 && !read ? ratio_none : (read ? to_linear_srgb(pair.fixed_estimate) : batch(q, PROXY_POINTS, 0.5, cuts));
+#ifdef OPTICS_RATIO_STUDY
+			if (OPTICS_RATIO_STUDY != 0) {
+				OPTICS_RATIO_HOOK(ratio_since > 0.0 ? apart(ratio_none + d, none + d) : -1.0, ratio_since);
+				none = ratio_since > 0.0 ? ratio_none : none;
+			}
+#endif
 			beam_held = held_now;
 			beam_one_way = one_way_now;
 			beam_deferred = deferred_now;
@@ -11223,7 +11259,7 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 			vec4 m = tap_sum * (1.0 / tap_count);
 			float spread = max(m.z - m.x * m.x - m.y * m.y, 0.0); // (where its rays meet the body, px^2)
 			float cm_a_px = scene_vec(HEADER_VECS + tap_body * BODY_VECS + 1).y;
-			anim = vec4(none.x - now.x, none.y - now.y, none.z - now.z, float(tap_body + 1));
+			anim = vec4(none.x - now.x, none.y - now.y, none.z - now.z, float(tap_body + 1) + ratio_since / 64.0);
 			tap = vec4(m.x, m.y, cm_a_px * sqrt(1.0 + spread), m.w);
 			continue;
 		}
