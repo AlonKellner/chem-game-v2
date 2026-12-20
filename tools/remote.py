@@ -76,7 +76,8 @@ SHARDS_MOST = {"linux": 8, "macos": 3}
 # so the train meets free runners. GitHub's free Linux runners are some twenty at once; on 2026-12-09 16:20 to 17:10
 # a train waited for them while remote shards held 6 to 14 (TDD 378).
 YIELD_PARALLEL = 3
-POLL_S = 15
+POLL_S = 60  # (Stage 626) a run's state asked once a minute, one jobs list each time (was 15 s, three questions)
+POLL_MOST_S = 600  # GitHub not answering: asked again after twice as long, ten minutes at most
 
 
 def cache_dir():
@@ -343,7 +344,7 @@ def local_listing():
 # entry at every sample with no cache, while the branch's commit gate on every push ran what its change reaches
 THOROUGH = os.environ.get("REMOTE_THOROUGH", "0")
 GATE_BACK = 10      # how far back the branch's first parent is looked through for a gated commit (a documents' push runs none)
-GATE_POLL_S = 30
+GATE_POLL_S = 60  # (Stage 626)
 
 
 def unfiltered(o):
@@ -487,8 +488,12 @@ def find(what):
     return None
 
 
-def progress(run_id):
-    jobs = json.loads(gh("api", f"repos/{repo()}/actions/runs/{run_id}/jobs?per_page=100"))["jobs"]
+def jobs_of(run_id):
+    return json.loads(gh("api", f"repos/{repo()}/actions/runs/{run_id}/jobs?per_page=100"))["jobs"]
+
+
+def progress(run_id, jobs=None):
+    jobs = jobs_of(run_id) if jobs is None else jobs
     done = sum(1 for j in jobs if j["status"] == "completed")
     going = [j["name"] for j in jobs if j["status"] == "in_progress"]
     failed = [j["name"] for j in jobs if j.get("conclusion") == "failure"]
@@ -509,25 +514,26 @@ def failed_in(log_text):
     return out
 
 
-def early_logs(run_id, out, fetched):
+def early_logs(run_id, out, fetched, jobs=None):
     """(Stage 284) Each job that failed, its log fetched as soon as it ends, not when the run does (2026-12-07: shards
-    failed at 18 min of a run of 40, their logs closed till its end): into OUT/early/, the failed entries said."""
+    failed at 18 min of a run of 40, their logs closed till its end): into OUT/early/, the failed entries said.
+    (Stage 626) JOBS: the run's jobs as the poll asked them (one question a poll)."""
     try:
-        jobs = json.loads(gh("api", f"repos/{repo()}/actions/runs/{run_id}/jobs?per_page=100"))["jobs"]
-    except (subprocess.CalledProcessError, ValueError, KeyError):
+        jobs = jobs_of(run_id) if jobs is None else jobs
+    except (ci.Offline, ValueError, KeyError):
         return
     for j in jobs:
         if j.get("conclusion") != "failure" or j["id"] in fetched:
             continue
         fetched.add(j["id"])
-        r = subprocess.run(["gh", "api", "--allow-escape-sequences", f"repos/{repo()}/actions/jobs/{j['id']}/logs"], cwd=ROOT,
-                           capture_output=True, text=True)
-        if r.returncode != 0:
+        try:
+            log = gh("api", "--allow-escape-sequences", f"repos/{repo()}/actions/jobs/{j['id']}/logs")
+        except ci.Offline:
             continue
         os.makedirs(os.path.join(out, "early"), exist_ok=True)
         path = os.path.join(out, "early", re.sub(r"[^\w.-]+", "_", j["name"]) + ".log")
-        open(path, "w").write(r.stdout)
-        names = failed_in(r.stdout)
+        open(path, "w").write(log)
+        names = failed_in(log)
         print(f"remote: {time.strftime('%H:%M:%S')} {j['name']} failed: "
               + (", ".join(names[:10]) + (f" and {len(names) - 10} more" if len(names) > 10 else "") if names else
                  "(no entry named: its step failed)") + f"; its log {path}", flush=True)
@@ -538,20 +544,30 @@ def wait(what=None, most=float(os.environ.get("REMOTE_WAIT_S", "10800"))):
     if not n:
         print(f"remote: no run {what or 'of this worktree'} noted here (tools/remote.py list)")
         return 2
-    end, said, run, fetched = time.time() + most, "", None, set()
+    end, said, run, fetched, pause = time.time() + most, "", None, set(), POLL_S
     out = os.path.join(cache_dir(), "wip", "remote", n["ref"].replace("/", "_"))
     while time.time() < end:
-        run = run_of(n["sha"])
+        try:
+            run = run_of(n["sha"])
+            jobs = jobs_of(run["id"]) if run is not None and run["status"] != "completed" else []
+        except ci.Offline as e:
+            # (Stage 626) GitHub not answering (its rate limit, every session's): asked again later, not sooner
+            print(f"remote: {time.strftime('%H:%M:%S')} GitHub did not answer ({str(e)[:120]}): asked again in "
+                  f"{pause:.0f} s", flush=True)
+            time.sleep(min(pause, max(0.0, end - time.time())))
+            pause = min(2 * pause, POLL_MOST_S)
+            continue
+        pause = POLL_S
         if run is not None and run["status"] != "completed":
-            early_logs(run["id"], out, fetched)
+            early_logs(run["id"], out, fetched, jobs)
         line = "waiting for the run to start" if run is None else (
-            f"{run['status']}: {progress(run['id'])}" if run["status"] != "completed" else "")
+            f"{run['status']}: {progress(run['id'], jobs)}" if run["status"] != "completed" else "")
         if run is not None and run["status"] == "completed":
             break
         if line != said:
             print(f"remote: {time.strftime('%H:%M:%S')} {line}", flush=True)
             said = line
-        time.sleep(POLL_S)
+        time.sleep(min(POLL_S, max(0.0, end - time.time())))
     if run is None or run["status"] != "completed":
         print(f"remote: not done after {most:.0f} s: {run['html_url'] if run else n['ref']}")
         return 4
@@ -1032,6 +1048,7 @@ def main(argv):
         return 2
     cmd, args = argv[0], argv[1:]
     if cmd == "--self-test":
+        ci.no_github()  # (Stage 626)
         return self_test()
     if cmd == "plan":
         return runner_plan()

@@ -367,12 +367,13 @@ def ci_verdicts(runs_of):
 
 def refresh():
     def runs_of(wf):
-        done = subprocess.run(["gh", "run", "list", "--workflow", wf, "--branch", "main", "--limit", "20", "--json",
-                               "status,conclusion,headSha,url,createdAt"], cwd=ROOT, capture_output=True, text=True,
-                              timeout=30)
-        if done.returncode != 0:
-            raise OSError(done.stderr.strip())
-        return json.loads(done.stdout)
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import ci  # (Stage 626) through the shared reader
+        try:
+            return json.loads(ci.gh("run", "list", "--workflow", wf, "--branch", "main", "--limit", "20", "--json",
+                                    "status,conclusion,headSha,url,createdAt"))
+        except ci.Offline as e:
+            raise OSError(str(e))
     try:
         write("ci_status.json", {"checked": int(time.time()), "verdicts": ci_verdicts(runs_of)})
     except (OSError, ValueError, subprocess.TimeoutExpired):
