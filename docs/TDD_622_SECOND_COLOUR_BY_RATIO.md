@@ -10,8 +10,8 @@ named, the timing against `LAB_SECOND_COLOUR=0`, and the user's look at fizz's b
 | Phase | What | Status |
 |---|---|---|
 | 622.1 | The ratio's error, every fizz mark, CPU frames (`LAB_SECOND_RATIO`, a study's) | Done (§1): worst 0.43, none visible |
-| 622.2 | The rule in the game: the second colour by ratio, read exactly one change in 16 | |
-| 622.3 | Its O-check and self-test | |
+| 622.2 | The rule in the game: the second colour by ratio, its changes counted by how far its colour moved | Done (§2) |
+| 622.3 | Its O-check and self-test (O51) | Done (§3) |
 | 622.4 | Governed frames, turn about with main and with `LAB_SECOND_COLOUR=0` | |
 | 622.5 | The user's look at fizz's bubbles seen close | |
 
@@ -45,3 +45,30 @@ furthest apart: what it shows at any phase lies on the line between them).
 97 % of the second colours could go by ratio. A ratio taken where the beam was traced again (the view's own change,
 not its colour's) is not that: without `beam_held` some 400 of the sampled pixels at 6x lay 8 to 154 apart (their last
 second colour was of other rays). The rule keeps to kept beams.
+
+## 2. The rule in the game
+
+`step_pixel`'s second part (`native/game/shader/optics_pixel.glsl`): where the rule of §1 takes a pixel, its second
+colour is not read (no band's light, no walk of its kept beams); `ratio_none` stands for it. A flame's second colour
+(Stage 314, read without the flame) is read as before. `SECOND_RATIO_MOST` 16, `LAB_SECOND_RATIO=N` a study's (1: every
+second colour read, the colour of main; the GPU's host writes it as `OPTICS_SECOND_RATIO_ASKED`, the CPU's limits
+build reads it from the environment).
+
+A change counts one, and one more for each hundredth its most changed colour moved by (in its log; `SECOND_RATIO_STEP`):
+an exact read when the count would reach 16. Counting changes alone let a fast change go too far: a beaker whose blue
+deepened 3 to 15 % a step (copper sulfate 4 to 18 mmol in 24 steps) went 14 changes by ratio with 673 of 8,720 second
+colours over 1 from the exact, the worst 1.39. What a ratio misses is the bubbles' own light, which does not change as the
+liquid's colour does; it grows with how far the colour has gone since its exact read. Counted by that, the same beaker
+reads nearly every change exactly (168 by ratio, the worst 0.20), and fizz, whose colour moves less than a hundredth a
+change, goes by ratio as in §1, count for count (every mark's the same, the worst 0.43).
+
+## 3. O51
+
+GAME_SPEC §18 O51 (`lab::check_O51`, `OpticsFrames::ratio`): with the exact colour read as well where a second colour is
+taken by ratio (`ratio(1)`), none lies over 1 on the eye metric from it, as the pixel shows them with no bubbles in
+front, and none is taken once its changes since an exact read count 16. The bound is an eighth of what is visible
+(8), the same as a picture held to another (`make pass-ab PICTURE=1`). `test_bubble_texture.cpp` (Stage 622): a boiling
+beaker of copper sulfate deepening 1 % a step for 24 steps of 6 frames, seen through its own bending liquid: 15,774 by
+ratio, 2,178 read, the worst 0.16, at most 15. **Self-test:** a ratio a quarter too bright (`ratio(2)`) fires on every
+one (the worst 113), and a count of 16 after an exact read fires. `chem_tool study pass --limits` with `LAB_RATIO_STUDY`
+holds every mark of a play to it and says so.
