@@ -504,7 +504,7 @@ estimates-record: chem-tool
 SMELL_CACHE ?= $(HOME)/Library/Caches/chem-game-v2/smell
 SMELL_PY := $(SMELL_CACHE)/venv/bin/python
 SMELL := $(SMELL_PY) -I tools/smell/run.py
-.PHONY: smell-env smell-fetch smell-check smell-e1 smell-remote smell-take smell-openpom
+.PHONY: smell-env smell-fetch smell-check smell-e1 smell-remote smell-take smell-openpom smell-page smell-e0 smell-axes smell-cost
 smell-env:
 	@mkdir -p $(SMELL_CACHE)
 	$(if $(filter 1,$(COMPILE)),uv pip compile -q --python-version 3.12 tools/smell/requirements.in -o tools/smell/requirements.txt)
@@ -526,6 +526,22 @@ smell-remote:
 # Mac): its label probabilities and its 256-wide embedding come back as openpom.npz
 smell-openpom:
 	@python3 -I tools/remote.py cmd --build none -- bash tools/smell/openpom_remote.sh
+# (Stage 598) the candidate looks on one page, their own GLSL in WebGL 2: build/smell/looks.html (open it in a browser)
+smell-page:
+	@$(SMELL) page --out build/smell/looks.html
+# (Stage 598) E0, the go or no-go: does a picture's encoder carry any signal for a smell's words (ENCODERS= some alone;
+# RECORD=1 writes bench/smell/e0.json); smell-axes: each look's parameters measured (LOOKS=V2,V3 some alone; ENCODER=clip_laion
+# the second's; RECORD=1 writes bench/smell/axes.json). Offline: the encoders are read from the cache (make smell-fetch), nothing is fetched
+smell-e0:
+	@mkdir -p bench/smell
+	HF_HUB_OFFLINE=1 $(SLOT) --slots 4 --kind test --name smell-e0 -- $(SMELL) e0 --jobs 4 $(if $(ENCODERS),--encoders $(ENCODERS)) $(if $(filter 1,$(RECORD)),--record bench/smell/e0.json)
+smell-axes:
+	@mkdir -p bench/smell
+	HF_HUB_OFFLINE=1 $(SLOT) --slots 4 --kind test --name smell-axes$(if $(LOOKS),-$(LOOKS)) -- $(SMELL) axes --jobs 4 $(if $(ENCODER),--encoder $(ENCODER)) $(if $(LOOKS),--looks $(LOOKS)) $(if $(filter 1,$(RECORD)),--record bench/smell/axes$(if $(ENCODER),_$(ENCODER)).json)
+# each look's milliseconds a frame over a whole screen as a field, on this machine's GPU (held; RECORD=1 writes bench/smell/cost.json)
+smell-cost:
+	@mkdir -p bench/smell
+	$(GPU) $(SMELL) cost $(if $(filter 1,$(RECORD)),--record bench/smell/cost.json)
 smell-take:
 	@$(SMELL) take $(DIR)
 smell-check:

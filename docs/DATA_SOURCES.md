@@ -4991,6 +4991,15 @@ says each source's terms and whether what derives from it may ship. The game rea
 | Mixtures | Snitz et al. 2013, PLoS Comput. Biol. 9:e1003184 (pyrfume-data) | 360 rated pairs of mixtures of 86 molecules, each part at equal intensity | its hash | High for what it is; no pair has parts of unequal intensity |
 | A sentence model | sentence-transformers/all-MiniLM-L6-v2 at revision 1110a243, Apache-2.0 | 10 files | their hashes | — |
 
+**The encoders and the published pairs (Stage 598,** `docs/TDD_598_SMELL_LOOKS.md`**).** Read on 2026-12-19; neither
+is in `data/`, and neither model is shipped (a measure and, later, a training signal).
+
+| What | Source | What was read | Held to | Confidence |
+|---|---|---|---|---|
+| A picture-and-text encoder | google/siglip2-base-patch16-224 at revision 75de2d55 (Tschannen et al. 2025, arXiv 2502.14786), Apache-2.0 | 7 files; the weights as safetensors | their hashes | — |
+| A second encoder | laion/CLIP-ViT-B-32-laion2B-s34B-b79K at revision 1a25a446 (Radford et al. 2021; Schuhmann et al. 2022), MIT | 8 files; the weights as safetensors, never the pickle | their hashes | — |
+| What people match to a smell's words | `tools/smell/known_answers.json`: eight colour pairs (Gilbert, Martin and Kemp 1996; Demattè, Sanabria and Spence 2006; Spence 2020's review; Yu et al. 2026, arXiv 2602.04159) and five shape pairs (Hanson-Vaux, Crisinel and Spence 2013; Ward, Wuerger and Marshall 2022; Yu et al. 2026) | Each pair's words and the region expected (a part of OKLab, or a harshness) | `tests/test_e0.py`; `bench/smell/e0.json` | Medium: the colour pairs are replicated across studies; the regions' bounds are this stage's reading of a colour's name. "Sweet, creamy: round" is to confirm at Hanson-Vaux's page |
+
 **Fitted here:** intensity's growth with concentration. Keller's two dilutions are a hundredfold apart and a dilute
 solution's vapour follows its liquid, so a Hill exponent needs no threshold: `(logit I_high − logit I_low) / (2 ln 10)`,
 its median over the 253 molecules rated between 15 and 85 at both: **0.30** (quartiles 0.19 to 0.40;

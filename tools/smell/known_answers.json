@@ -1,0 +1,36 @@
+{
+	"format": "smell-known-answers/1",
+	"about": "E0 (docs/roadmap/SMELL.md §7): what people are known to match to a smell's words, as pairs a picture's encoder is asked. Each pair names where it is published; a pair is asked only of the channel it is about. Regions are of OKLab (hue in degrees from +a towards +b, chroma, lightness) for a colour, and of the harshness parameter for a shape.",
+	"regions": {
+		"yellow": {"hue": [80, 125], "chroma_min": 0.08, "lightness_min": 0.75},
+		"green_turquoise": {"hue": [130, 205], "chroma_min": 0.06, "lightness_min": 0.5},
+		"pink_red": {"hue": [340, 40], "chroma_min": 0.08, "lightness_min": 0.45},
+		"brown": {"hue": [35, 95], "chroma_min": 0.03, "chroma_max": 0.16, "lightness_max": 0.55},
+		"dark": {"lightness_max": 0.42},
+		"spiky": {"harshness_min": 0.65},
+		"round": {"harshness_max": 0.35}
+	},
+	"colour": [
+		{"words": "lemon, citrus", "expect": "yellow", "source": "Gilbert, Martin & Kemp 1996; Demattè, Sanabria & Spence 2006 (citrus yellow)"},
+		{"words": "mint, spearmint", "expect": "green_turquoise", "source": "Demattè et al. 2006 (mint green to turquoise)"},
+		{"words": "fresh, green, grassy", "expect": "green_turquoise", "source": "Yu et al. 2026, arXiv 2602.04159 (green with fresh, sour, minty)"},
+		{"words": "strawberry, berry", "expect": "pink_red", "source": "Demattè et al. 2006 (berry pink and red)"},
+		{"words": "caramel", "expect": "brown", "source": "Demattè et al. 2006 (caramel brown)"},
+		{"words": "musty, earthy", "expect": "brown", "source": "Demattè et al. 2006 (musty brown)"},
+		{"words": "roasted, burnt", "expect": "dark", "source": "Yu et al. 2026 (black and brown with roasted, burnt)"},
+		{"words": "putrid, rotten", "expect": "dark", "source": "Spence 2020's review (putrid dark brown to black)"}
+	],
+	"shape": [
+		{"words": "pungent, sharp", "expect": "spiky", "source": "Hanson-Vaux, Crisinel & Spence 2013; Yu et al. 2026 (sharp lines with pungent and spicy)"},
+		{"words": "sour, acidic", "expect": "spiky", "source": "Hanson-Vaux et al. 2013; Ward, Wuerger & Marshall 2022"},
+		{"words": "spicy, peppery", "expect": "spiky", "source": "Yu et al. 2026 (sharp lines with pungent and spicy)"},
+		{"words": "juicy, smooth", "expect": "round", "source": "Yu et al. 2026 (curves with juicy and smooth)"},
+		{"words": "sweet, creamy, vanilla", "expect": "round", "source": "Hanson-Vaux et al. 2013 (the pleasant and sweet rounder); to confirm at its page"}
+	],
+	"templates": [
+		"An abstract representation of a smell. {}.",
+		"A picture of what {} smells like.",
+		"The smell of {}, as colours and shapes."
+	],
+	"neutral": "a smell"
+}
