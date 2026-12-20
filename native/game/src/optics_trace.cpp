@@ -436,6 +436,16 @@ int medium_at(const Inside &in, const Vec3 &p) {
 	if (in.solid && ((in.block ? p.y : level) <= in.solid_level || (in.pile > 0.0 && level - in.solid_level <= in.pile && in_cone(in.pile_x, in.pile_y, in.pile_across, in.pile_deep, 1.0 - (level - in.solid_level) / in.pile)))) {
 		return SEDIMENT;
 	}
+	// (Stage 645, GAME_SPEC §11 What floats) what floats stands over its liquid's surface by what of it is lighter than what
+	// it displaces: a slab holds its level over the surface too, and the heap it stood as on its floor stands on it
+	if (in.liquid && in.raft > 0.0 && level > in.raft_level && level - in.raft_level <= in.raft && in_cone(in.raft_x, in.raft_y, in.raft_across, in.raft_deep, 1.0 - (level - in.raft_level) / in.raft)) {
+		return SEDIMENT;
+	}
+	for (size_t k = 0; in.liquid && level > in.liquid_level && k < in.slab_to.size(); ++k) {
+		if (level > in.slab_from[k] && level < in.slab_to[k]) {
+			return SEDIMENT;
+		}
+	}
 	// (Stage 165) under its surface, where that is not level; a pool, within its footprint
 	bool under = level <= in.liquid_level;
 	if (edged(in)) {
@@ -464,7 +474,8 @@ int medium_at(const Inside &in, const Vec3 &p) {
 
 // the surfaces within a core that a ray from o along u may cross (up to six places along it), and at one of
 // them the surface's normal: 0 the liquid's level, 1 the sediment's, 2 the vortex's cone, 3 the pile's; (Stage 127)
-// 4 and on the boundaries between its strata, from the lowest; (Stage 165) 7 its surface's edge, 8 a pool's end
+// 4 and on the boundaries between its strata, from the lowest; (Stage 165) 7 its surface's edge, 8 a pool's end;
+// (Stage 645) 9 the heap of what floats
 int inside_crossings(const Inside &in, const Vec3 &o, const Vec3 &u, double t[INSIDE_MOST], int which[INSIDE_MOST]) {
 	if (in.tube != nullptr) {
 		return tube_crossings(in, o, u, t, which);
@@ -520,6 +531,9 @@ int inside_crossings(const Inside &in, const Vec3 &o, const Vec3 &u, double t[IN
 	}
 	if (in.solid && in.pile > 0.0) {
 		cone(3, in.pile_x, in.pile_y, in.pile_across, in.pile_deep, 1.0 - (level - in.solid_level) / in.pile, -rising / in.pile);
+	}
+	if (in.liquid && in.raft > 0.0) { // (Stage 645) the heap of what floats
+		cone(9, in.raft_x, in.raft_y, in.raft_across, in.raft_deep, 1.0 - (level - in.raft_level) / in.raft, -rising / in.raft);
 	}
 	if (edged(in)) {
 		// (Stage 165) Its surface's edge. Over the footprint the surface is a height over the level that changes only
@@ -615,14 +629,16 @@ Vec3 inside_normal(const Inside &in, int which, const Vec3 &p) {
 		const double by_into = (edge_over(in, along, into + STEP) - edge_over(in, along, into - STEP)) / (2.0 * STEP);
 		return Vec3{ in.up_x - by_along * in.up_y / in.foot_across, in.up_y + by_along * in.up_x / in.foot_across, -by_into / in.foot_deep };
 	}
-	if (which < 2 || which >= 4) { // (a level surface: the top, the sediment's, a boundary between strata)
+	if (which < 2 || (which >= 4 && which != 9)) { // (a level surface: the top, the sediment's, a boundary between strata)
 		return Vec3{ in.up_x, in.up_y, 0.0 };
 	}
-	const bool vortex = which == 2;
-	const double x = vortex ? in.vortex_x : in.pile_x, y = vortex ? in.vortex_y : in.pile_y, across = vortex ? in.vortex_across : in.pile_across, deep = vortex ? in.vortex_deep : in.pile_deep;
+	const bool vortex = which == 2, raft = which == 9; // (Stage 645: 9 the heap of what floats)
+	const double x = vortex ? in.vortex_x : raft ? in.raft_x : in.pile_x, y = vortex ? in.vortex_y : raft ? in.raft_y : in.pile_y;
+	const double across = vortex ? in.vortex_across : raft ? in.raft_across : in.pile_across, deep = vortex ? in.vortex_deep : raft ? in.raft_deep : in.pile_deep;
 	const double level = in.up_x * p.x + in.up_y * p.y;
 	const double q = ((p.x - x) * in.up_y - (p.y - y) * in.up_x) / across, w = p.z / deep;
-	const double h = vortex ? 1.0 - (in.liquid_level - level) / in.vortex : 1.0 - (level - in.solid_level) / in.pile, slope = vortex ? 1.0 / in.vortex : -1.0 / in.pile;
+	const double base = raft ? in.raft_level : in.solid_level, height = raft ? in.raft : in.pile;
+	const double h = vortex ? 1.0 - (in.liquid_level - level) / in.vortex : 1.0 - (level - base) / height, slope = vortex ? 1.0 / in.vortex : -1.0 / height;
 	// the gradient of q^2 + w^2 - h^2
 	return Vec3{ 2.0 * q * in.up_y / across - 2.0 * h * slope * in.up_x, -2.0 * q * in.up_x / across - 2.0 * h * slope * in.up_y, 2.0 * w / deep };
 }

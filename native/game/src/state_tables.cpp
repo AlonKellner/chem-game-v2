@@ -400,6 +400,11 @@ Record<Item> make_item_record() {
 	f.push_back(list<Item>("strata", ITEM(strata), stratum_record).when([](const Item &x) { return !x.strata.empty(); }).since(473).not_digested());
 	f.push_back(num<Item>("off_m3", ITEM(off_m3)).when([](const Item &x) { return x.off_m3 > 0.0; }).since(485).not_digested()); // (its solids off its floor)
 	f.push_back(tuple<Item>("point", { num<Item>("m3", ITEM(point_m3)), num<Item>("u", ITEM(point_u)) }).when([](const Item &x) { return x.point_m3 > 0.0; }).since(473).not_digested());
+	// (Stage 645) what floats, as it lay when it came off its floor
+	f.push_back(tuple<Item>("afloat", { num<Item>("m3", IN(afloat.m3)), num<Item>("u", IN(afloat.u)), num<Item>("slope", IN(afloat.slope)), truth<Item>("rain", IN(afloat.rain)) })
+					.when([](const Item &x) { return x.afloat.m3 > 0.0; })
+					.since(645)
+					.not_digested());
 	f.push_back(list<Item>("tipped", ITEM(tipped), stratum_solid_record).when([](const Item &x) { return !x.tipped.empty(); }).since(500).not_digested()); // (and its grains)
 
 	// each instrument's own settings: a balance (Stage 50), an electrode (Stage 110), a resistor (Stage 140), a

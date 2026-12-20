@@ -44,8 +44,11 @@ namespace optics_layout {
 // (Stage 568, GAME_SPEC §12.3 "What is held up, drawn where it was") Its eighteenth (TINTS_LIE): where its colour alone changed with its
 // content, which moves no ray (what it holds up by height): a bit a cell of TINT_CELL rows of the screen from TINT_FROM over
 // its top, 24 a number, the first and the last cell all beyond.
-inline constexpr int SHAPE_BLOCK = 18;
-inline constexpr int STRATA_LIE = 40, STRATA_SETS = 44, SURFACE_LIE = 48, SLABS_LIE = 60, SLABS_MOST = 4, TINTS_LIE = 68;
+// (Stage 645, GAME_SPEC §11 What floats) Its nineteenth and twentieth (RAFT_LIE): what floats at its surface, the heap it
+// stood as on its floor: its cone over its top slab's top (its height, half width and half depth; its middle (x, y), as
+// the sediment's pile's; a height of 0: none, the slab level as before).
+inline constexpr int SHAPE_BLOCK = 20;
+inline constexpr int STRATA_LIE = 40, STRATA_SETS = 44, SURFACE_LIE = 48, SLABS_LIE = 60, SLABS_MOST = 4, TINTS_LIE = 68, RAFT_LIE = 72;
 inline constexpr double TINT_CELL = 12.0, TINT_FROM = 24.0;
 // (Stage 83) the head's 39th and 40th numbers (its tenth vec4's z and w): the body's depth (pixels away from the eye
 // from its layer's plane), and the body it stands in, its index and one more; on a body that stands in none, how many

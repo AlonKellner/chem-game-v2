@@ -506,6 +506,10 @@ struct Item : Air {
 		double share = 0.0;
 	};
 	std::vector<Stratum> strata;
+	// (Stage 645, GAME_SPEC §11 What floats) what floats at its surface came off its floor as it lay: where its grains
+	// arrived and the steepest it stood (`u`, `slope`, `rain`; `m3` what floated then, 0: nothing floats). A heap's angle of
+	// repose is its grains' friction, not their weight: floating, it keeps it. Saved, not digested
+	Stratum afloat;
 	double point_m3 = 0.0, point_u = 0.0;
 	std::vector<Stratum::Solid> tipped; // (Stage 500) what of each solid, and its grains: theirs, not their solid's mean
 	// (Stage 485, GAME_SPEC §6 Floating and banding) its solids that rest off its floor, m^3: what floats, and what lies on

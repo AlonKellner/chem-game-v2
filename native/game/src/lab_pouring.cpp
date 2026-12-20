@@ -2156,6 +2156,9 @@ auto Lab::Impl::floored_of(const Item &x) const -> Floored {
 		deep[k] = deep[k + 1] + draw::solution_m3(table(), state_of(k), one ? kelvin(cells[k]) : kelvin(x));
 		out.aground[k] = needs[k] > deep[k] || block(x); // (Stage 554: one piece from glass to glass is held where it froze)
 	}
+	if (std::getenv("CHEM_FLOAT_TRACE") != nullptr && x.id == "water" && world().ticks() > static_cast<int64_t>(209.0 * 6.0e7) && world().ticks() < static_cast<int64_t>(213.0 * 6.0e7)) { // PROBE
+		for (size_t k = 0; k < n; ++k) { std::fprintf(stderr, "CELL %p %.4f k %zu/%zu rho %.4f needs %.4f deep %.4f aground %d T %.3f\n", static_cast<const void *>(this), static_cast<double>(world().ticks()) / 6.0e7, k, n, rho[k], needs[k] * 1e6, deep[k] * 1e6, out.aground[k] ? 1 : 0, (one ? kelvin(cells[k]) : kelvin(x)) - 273.15); } // PROBE
+	} // PROBE
 	for (size_t k = 0; k < n; ++k) {
 		const CellState &state = state_of(k);
 		const double before = out.off_m3;
@@ -2227,7 +2230,8 @@ auto Lab::Impl::slabs_of(const Item &x, ItemView &v) const -> void {
 	}
 	struct Place {
 		double mark = 0.0, bulk = 0.0; // (m^3)
-		bool hangs = false;
+		double m3 = 0.0, kg = 0.0, rho = 0.0; // (Stage 645) its solids' own volume and mass, its liquid's density
+		bool hangs = false, surface = false;
 		std::vector<std::pair<std::string, double>> solids;
 	};
 	std::vector<Place> places;
@@ -2269,10 +2273,12 @@ auto Lab::Impl::slabs_of(const Item &x, ItemView &v) const -> void {
 			const double mark = hangs ? foot[at + 1] : foot[at], bulk = m3 / (whole ? packing : hangs ? rising.bed_share : sinking.bed_share);
 			auto there = std::find_if(places.begin(), places.end(), [&](const Place &q) { return q.hangs == hangs && std::abs(q.mark - mark) <= 1e-9 * foot[n]; });
 			if (there == places.end()) {
-				places.push_back(Place{ mark, 0.0, hangs, {} });
+				places.push_back(Place{ mark, 0.0, 0.0, 0.0, rho[at], hangs, hangs && at + 1 == n, {} });
 				there = places.end() - 1;
 			}
 			there->bulk += bulk;
+			there->m3 += m3;
+			there->kg += m3 * own;
 			const auto same = std::find_if(there->solids.begin(), there->solids.end(), [&](const auto &e) { return e.first == def.id; });
 			if (same != there->solids.end()) {
 				same->second += m3 * 1e6;
@@ -2282,6 +2288,16 @@ auto Lab::Impl::slabs_of(const Item &x, ItemView &v) const -> void {
 		}
 	}
 	for (const Place &q : places) {
+		if (q.surface && q.rho > 0.0 && q.m3 > 0.0) {
+			// (Stage 645) at its surface, about its waterline: its solids' share under it their weight over their volume of
+			// its liquid's (Archimedes), the rest over it. At the depth that first bears it, its liquid fills the pores of its
+			// part under just to there: its underside is on what lies under it, where it stood
+			const double under = std::clamp(q.kg / (q.rho * q.m3), 0.0, 1.0), over = (1.0 - under) * q.m3, waterline = q.mark - over;
+			const double from = std::max(waterline - under * q.bulk, 0.0);
+			v.over_ml += over * 1e6;
+			v.slabs.push_back(ItemView::Slab{ from * 1e6, (from + q.bulk) * 1e6, q.solids, x.afloat.rain ? 0.0 : x.afloat.u, x.afloat.rain ? 0.0 : x.afloat.slope });
+			continue;
+		}
 		v.slabs.push_back(ItemView::Slab{ (q.hangs ? std::max(q.mark - q.bulk, 0.0) : q.mark) * 1e6, (q.hangs ? q.mark : std::min(q.mark + q.bulk, foot[n])) * 1e6, q.solids });
 	}
 	// (Stage 508) a rotor's gradient: each lump about its band's middle, those at the surface one cream under it
@@ -2326,7 +2342,7 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid, double held_m3) 
 	if (std::getenv("CHEM_FLOAT_TRACE") != nullptr) { // PROBE
 		static std::map<std::string, double> was; // PROBE
 		double &w = was[std::to_string(reinterpret_cast<uintptr_t>(this)) + x.id]; // PROBE
-		if ((w > 0.0) != (floored.off_m3 > 0.0) || std::fabs(floored.off_m3 - w) > 0.2 * std::max(w, 1e-9)) { std::fprintf(stderr, "FLOAT %p %s %.4f s off %.4f mL (was %.4f), rising %.4f mL\n", static_cast<const void *>(this), x.id.c_str(), static_cast<double>(world().ticks()) / 6.0e7, floored.off_m3 * 1e6, w * 1e6, floored.rising_m3 * 1e6); w = floored.off_m3; } // PROBE
+		if ((w > 0.0) != (floored.off_m3 > 0.0) || std::fabs(floored.off_m3 - w) > 0.2 * std::max(w, 1e-9)) { std::fprintf(stderr, "FLOAT %p %s %.4f s off %.4f mL (was %.4f), rising %.4f mL grown %.4f block %d\n", static_cast<const void *>(this), x.id.c_str(), static_cast<double>(world().ticks()) / 6.0e7, floored.off_m3 * 1e6, w * 1e6, floored.rising_m3 * 1e6, x.grown, block(x) ? 1 : 0); w = floored.off_m3; } // PROBE
 	} // PROBE
 	Solids every;
 	for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
@@ -2342,6 +2358,37 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid, double held_m3) 
 		}
 	}
 	const double sinks = volume_of(every) + floored.off_m3 - floored.rising_m3;
+	if (std::getenv("CHEM_FLOAT_TRACE") != nullptr && x.id == "bath" && world().ticks() > static_cast<int64_t>(67.0 * 6.0e7) && world().ticks() < static_cast<int64_t>(69.0 * 6.0e7)) { // PROBE
+		std::fprintf(stderr, "BED %p %.4f off %.3f mL floor:", static_cast<const void *>(this), static_cast<double>(world().ticks()) / 6.0e7, floored.off_m3 * 1e6); for (const auto &e : every) { std::fprintf(stderr, " %s %.4f mL", e.species.c_str(), e.m3 * 1e6); } std::fprintf(stderr, " | strata %zu point %.4f mL\n", x.strata.size(), x.point_m3 * 1e6); // PROBE
+	} // PROBE
+	if (!(floored.off_m3 > 0.0)) {
+		x.afloat = Item::Stratum{};
+	} else if (!(x.afloat.m3 > 0.0)) {
+		// (Stage 645) it comes off its floor: the deposit that held the most of what floats now, as it lay
+		const auto s_floats = [&](const std::string &id) {
+			for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
+				const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+				if (def.id == id) {
+					return def.phase == Phase::Solid && state.amount[s] > 0 && !(s < floored.m3.size() && floored.m3[s] >= static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * def.molar_volume * (1.0 - 1e-9));
+				}
+			}
+			return false;
+		};
+		double most = 0.0;
+		for (const Item::Stratum &d : x.strata) {
+			double leaves = 0.0;
+			for (const auto &in : d.solids) {
+				leaves += s_floats(in.species) ? in.m3 : 0.0;
+			}
+			if (leaves > most) {
+				most = leaves;
+				x.afloat.u = d.u;
+				x.afloat.slope = d.slope;
+				x.afloat.rain = d.rain;
+			}
+		}
+		x.afloat.m3 = floored.off_m3;
+	}
 	x.off_m3 = floored.off_m3;
 	const double held_up = !(floored.off_m3 > 0.0) ? std::clamp(x.suspended, 0.0, 1.0) : sinks > 0.0 ? std::clamp(held_m3 / sinks, 0.0, 1.0) : 0.0;
 	if (every.empty()) {
