@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## 0.618.0 (2026-12-20, Stage 618; what moved on the merged build alone is recorded)
+
+- `docs/TDD_618_MOVED_ON_THE_MERGED_BUILD.md` (dev cycle; no behaviour, no record changes).
+  - **A train whose CI fails only on golden records no merge marked is made again with them re-made on its tip**,
+    a reading beyond its resolution recorded and listed for the user (Stage 597). Before, its branch went out after
+    its ride (stage-589, extraction, 2026-12-20). Once per train; `LAND_MOVED_RECORDS=0` turns it off.
+  - `train_shape`'s failure line names the branch's build and files, not main's gate.
+
 ## 0.617.1 (2026-12-20, Stage 606; the flame table off the stack)
 
 - `docs/TDD_606_FLAME_TABLE_OFF_THE_STACK.md` (fix forward of main's sanitizers at bb8bc1baa; no behaviour, no record
