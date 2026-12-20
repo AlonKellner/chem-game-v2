@@ -40,7 +40,7 @@ MODES = ("mask", "rgb")
 TRAINED_ON, SCORED_BY = ("siglip2", "clip_laion"), "clip_h14"
 ATTRIBUTES = ["lightness", "contrast", "chroma", "hue_x", "hue_y", "colours", "second_colour", "detail", "sharpness", "one_way", "mirror", "repeat"]
 # a mask's own: how much of the picture is the foreground, how crisp the mask is, and the two colours
-MASKED = ["cover", "crisp", "fg_lightness", "fg_a", "fg_b", "bg_lightness", "bg_a", "bg_b", "detail", "sharpness", "one_way", "mirror", "repeat"]
+MASKED = ["cover", "crisp", "edge", "fg_lightness", "fg_a", "fg_b", "bg_lightness", "bg_a", "bg_b", "detail", "sharpness", "one_way", "mirror", "repeat"]
 
 
 SMELLS = Path(__file__).resolve().parent.parent / "dream_smells.json"
@@ -100,6 +100,25 @@ def numbers(cut: int, size: int = SIZE) -> int:
     return size * size if not cut else (2 * cut + 1) ** 2
 
 
+def field(p: dict, size: int = SIZE, cut: int = 0):
+    """What is cut at its middle to make a mask (n, 1, size, size), or a free picture's three channels."""
+    import torch
+
+    return torch.fft.irfft2(torch.view_as_complex(p["spectrum"]) * _scale(size, cut=cut), s=(size, size), norm="ortho")
+
+
+def edge_of(mask):
+    """How much edge each mask (n, h, w) has, in picture widths: the sum of its steps between neighbours. One
+    straight cut across the picture is 1; a field of speckle some tens. What a simple form has little of, whatever
+    the form is: a cost on it says nothing of where the edges go, so corners and straight lines are cheap and
+    wiggles dear (the user, 2026-12-20: "some regularization which prefers simpler forms"; and of a form that
+    would be given a symmetry: it "defeats the purpose if it's not naturally occurring": a budget, not a shape)."""
+    import torch
+
+    dx, dy = mask[:, 1:, 1:] - mask[:, 1:, :-1], mask[:, 1:, 1:] - mask[:, :-1, 1:]
+    return torch.sqrt(dx * dx + dy * dy + 1e-8).sum(dim=(1, 2)) / mask.shape[-1]
+
+
 # how an image's three channels go together (the usual decorrelation of colour, so one step moves a colour and not a channel)
 _COLOUR = np.array([[0.26, 0.09, 0.02], [0.27, 0.00, -0.05], [0.27, -0.09, 0.03]], dtype=np.float32)
 _COLOUR = _COLOUR / np.linalg.norm(_COLOUR, axis=0).max()
@@ -111,7 +130,7 @@ def picture(p: dict, size: int = SIZE, cut: int = 0):
     (n, 2, 3), the background's and the foreground's (their sigmoids), the mask between them. `cut`: `_scale`'s."""
     import torch
 
-    img = torch.fft.irfft2(torch.view_as_complex(p["spectrum"]) * _scale(size, cut=cut), s=(size, size), norm="ortho")
+    img = field(p, size, cut)
     if "colours" not in p:
         return torch.sigmoid(torch.einsum("nchw,dc->ndhw", img, torch.tensor(_COLOUR)))
     m = torch.sigmoid(img)  # (n, 1, h, w)
@@ -122,7 +141,7 @@ def picture(p: dict, size: int = SIZE, cut: int = 0):
 def mask_of(p: dict, size: int = SIZE, cut: int = 0):
     import torch
 
-    return torch.sigmoid(torch.fft.irfft2(torch.view_as_complex(p["spectrum"]) * _scale(size, cut=cut), s=(size, size), norm="ortho"))[:, 0]
+    return torch.sigmoid(field(p, size, cut))[:, 0]
 
 
 def start(n: int, seed: int, size: int = SIZE, mode: str = "rgb") -> dict:
@@ -250,11 +269,12 @@ def abstract_of(seen, kinds, temperature: float = 0.05):
 
 
 def dream(critics: list, texts: list, which: list[int], seed: int = 0, steps: int = STEPS, n_views: int = VIEWS, size: int = SIZE,
-          mode: str = "rgb", said=None, flip: bool = False, kinds: list | None = None, cut: int = 0) -> dict:  # fmt: skip
+          mode: str = "rgb", said=None, flip: bool = False, kinds: list | None = None, cut: int = 0, edge: float = 0.0) -> dict:  # fmt: skip
     """Pictures optimised each for the prompt `which` names among `texts` (one array of every smell's prompt
     vectors a critic), against every critic at once. `pictures`: (len(which), size, size, 3) of bytes; for a mask
     also `mask` (n, size, size) in 0 to 1 and `colours` (n, 2, 3) in 0 to 1, the background's then the foreground's.
-    `kinds` (a critic's `kinds_of` each): the term against depiction, every view to be abstract by every critic."""
+    `kinds` (a critic's `kinds_of` each): the term against depiction, every view to be abstract by every critic.
+    `edge`: what a picture width of a mask's edge costs (`edge_of`)."""
     import torch
 
     rng = np.random.default_rng(seed)
@@ -263,7 +283,7 @@ def dream(critics: list, texts: list, which: list[int], seed: int = 0, steps: in
     own_cpu = torch.tensor(np.repeat(which, n_views))
     for step in range(steps):
         seen = views(picture(p, size, cut), n_views, rng, flip=flip)
-        loss = 0.0
+        loss = edge * len(critics) * edge_of(mask_of(p, size, cut)).mean() if edge else 0.0
         for k, (c, t) in enumerate(zip(critics, texts)):
             z = c(seen)
             loss = loss + loss_of(z, own_cpu.to(c.enc.device), t).cpu()
@@ -286,12 +306,13 @@ CUT = 4  # the second studies' masks: waves of at most four cycles across the pi
 
 
 def run(device: str = "cpu", second: int = 14, said=lambda line: print(line, flush=True), study: str = "things", against: bool | None = None,
-        modes: tuple | None = None, cut: int | None = None, count: int | None = None) -> dict:  # fmt: skip
+        modes: tuple | None = None, cut: int | None = None, count: int | None = None, edge: float = 0.0) -> dict:  # fmt: skip
     """Every prompt of the study drawn in each mode, and as a mask the first `second` again from other noise (what
     `consistency` reads). `out[mode][(prompt, seed)]`: a dict of `picture` and, for a mask, `mask` and `colours`.
     Kept in the cache a chunk at a time, so a run that stops goes on where it was. "things" is as it was first run
     (both modes, `STEPS`); the others draw masks alone, `STEPS_2` steps, through mirrored views, of waves of at most
-    `cut` cycles (`CUT`; 0: every frequency), with the term against depiction unless `against` is False. `count`:
+    `cut` cycles (`CUT`; 0: every frequency), each picture width of edge costing `edge`, with the term against
+    depiction unless `against` is False. `count`:
     only the first so many smells are drawn (each still told from every smell of the study)."""
     import torch
 
@@ -311,6 +332,8 @@ def run(device: str = "cpu", second: int = 14, said=lambda line: print(line, flu
         if count is not None:  # a part's chunks are the whole's: its second drawings start where the whole's would
             jobs = [(i, 0) for i in range(drawn)] + [None] * (len(ps) - drawn) + [(i, 1) for i in range(min(again, drawn))]
         made_as = (TRAINED_ON, STEPS, VIEWS, SIZE, mode, 2) if first else (TRAINED_ON, STEPS_2, VIEWS, SIZE, mode, 3, against, ABSTRACT, DEPICTS, cut)
+        if edge:
+            made_as += (("edge", edge),)
         tag = hashlib.sha256((json.dumps([{"key": p["key"], "words": p["words"]} for p in ps]) + str(made_as)).encode()).hexdigest()[:12]
         out[mode] = {}
         for at in range(0, len(jobs), CHUNK):
@@ -326,7 +349,7 @@ def run(device: str = "cpu", second: int = 14, said=lambda line: print(line, flu
                     texts = [torch.tensor(texts_of(e, words), device=device) for e in encs]
                     kinds = [torch.tensor(kinds_of(e), device=device) for e in encs] if against else None
                 made = dream(critics, texts, [i for i, _ in chunk], seed=1000 * chunk[0][1] + at, mode=mode, steps=STEPS if first else STEPS_2,
-                             flip=not first, kinds=kinds, cut=cut,
+                             flip=not first, kinds=kinds, cut=cut, edge=edge,
                              said=lambda line, at=at, mode=mode: said(f"{study} {mode} {at} to {at + len(chunk) - 1}: {line}"))  # fmt: skip
                 np.savez(kept, **made)
             made = np.load(kept)
@@ -417,7 +440,8 @@ def masked(mask: np.ndarray, colours: np.ndarray) -> dict[str, float]:
     grey = np.repeat((np.clip(mask, 0, 1) * 255.0 + 0.5).astype(np.uint8)[..., None], 3, axis=-1)
     shape = attributes(grey)
     lab = looks.oklab_of_srgb(np.clip(colours, 0, 1).astype(np.float64))
-    out = {"cover": float(mask.mean()), "crisp": float(np.abs(2.0 * mask - 1.0).mean()),
+    step = np.hypot(mask[1:, 1:] - mask[1:, :-1], mask[1:, 1:] - mask[:-1, 1:])
+    out = {"cover": float(mask.mean()), "crisp": float(np.abs(2.0 * mask - 1.0).mean()), "edge": float(step.sum() / mask.shape[-1]),
            "bg_lightness": float(lab[0, 0]), "bg_a": float(lab[0, 1]), "bg_b": float(lab[0, 2]),
            "fg_lightness": float(lab[1, 0]), "fg_a": float(lab[1, 1]), "fg_b": float(lab[1, 2])}  # fmt: skip
     return out | {k: shape[k] for k in ("detail", "sharpness", "one_way", "mirror", "repeat")}

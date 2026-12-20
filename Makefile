@@ -563,10 +563,11 @@ smell-agree:
 # (held; kept in chunks), their sheets in build/smell/dream_<study>*.png, measured, and scored by a third encoder
 # beside each look's best picture. STUDY=experience (real smells' families and qualities; the default), qualities,
 # or things (the first study: source-led word lists); CUT=4: a mask of waves of at most so many cycles (0: every
-# frequency); PLAIN=1: without the term against depiction; COUNT=14, SECOND=0: a part (RECORD=1: bench/smell/dream.json)
+# frequency); EDGE=0.05: what a picture width of a mask's edge costs (a budget on detail, no form given); PLAIN=1:
+# without the term against depiction; COUNT=14, SECOND=0: a part (RECORD=1: bench/smell/dream.json)
 smell-dream:
 	@mkdir -p bench/smell
-	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-dream ($(notdir $(CURDIR)))" --most 2400 --quiet 0 -- $(SMELL) dream --device mps $(if $(STUDY),--study $(STUDY)) $(if $(filter 1,$(PLAIN)),--plain) $(if $(MODES),--modes $(MODES)) $(if $(CUT),--cut $(CUT)) $(if $(COUNT),--count $(COUNT)) $(if $(SECOND),--second $(SECOND)) $(if $(filter 1,$(RECORD)),--record bench/smell/dream.json)
+	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-dream ($(notdir $(CURDIR)))" --most 2400 --quiet 0 -- $(SMELL) dream --device mps $(if $(STUDY),--study $(STUDY)) $(if $(filter 1,$(PLAIN)),--plain) $(if $(MODES),--modes $(MODES)) $(if $(CUT),--cut $(CUT)) $(if $(COUNT),--count $(COUNT)) $(if $(SECOND),--second $(SECOND)) $(if $(EDGE),--edge $(EDGE)) $(if $(filter 1,$(RECORD)),--record bench/smell/dream.json)
 # (Stage 619) every smell's prompt by each encoder's text side (ENCODERS=clip_laion,siglip2,clip_h14), kept in the
 # cache: wanted once after what a prompt says changes (a smell's words of experience, without its things)
 smell-texts:

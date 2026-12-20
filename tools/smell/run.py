@@ -112,6 +112,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--modes", help="mask or rgb, by commas (things alone has both)")
     p.add_argument("--cut", type=int, help="a mask of waves of at most so many cycles across the picture (4; 0: every frequency)")
     p.add_argument("--count", type=int, help="only the first so many smells (a multiple of 14)")
+    p.add_argument("--edge", type=float, default=0.0, help="what a picture width of a mask's edge costs: a budget on detail that says nothing of its form (0: none)")
     p.add_argument("--second", type=int, default=14, help="how many of the first smells are drawn again from other noise (0: none)")
     p = sub.add_parser("report", help="the leaderboard as a page")
     p.add_argument("--record", default="bench/smell/leaderboard.json")
@@ -381,12 +382,12 @@ def main(argv: list[str] | None = None) -> int:
         torch.set_num_threads(max(1, args.jobs))
         things = args.study == "things"
         cut = (0 if things else dream.CUT) if args.cut is None else args.cut
-        name = args.study + ("" if things else ("_plain" if args.plain else "") + (f"_cut{cut}" if cut else "_free"))
+        name = args.study + ("" if things else ("_plain" if args.plain else "") + (f"_cut{cut}" if cut else "_free") + (f"_edge{args.edge:g}" if args.edge else ""))
         modes = tuple(args.modes.split(",")) if args.modes else None
-        drawn = dream.run(args.device, study=args.study, against=False if args.plain else None, modes=modes, cut=cut, count=args.count, second=args.second)
+        drawn = dream.run(args.device, study=args.study, against=False if args.plain else None, modes=modes, cut=cut, count=args.count, second=args.second, edge=args.edge)
         out = dream.report(drawn, args.study)
         out["against_depiction"] = not things and not args.plain
-        out["cut"], out["numbers_a_mask"] = cut, dream.numbers(cut)
+        out["cut"], out["edge_cost"], out["numbers_a_mask"] = cut, args.edge, dream.numbers(cut)
         out["headroom"] = dream.headroom(drawn, args.device, study=args.study)
         if "mask" in drawn:
             out["apart"] = dream.apart(drawn["mask"], args.device, study=args.study)
@@ -438,7 +439,6 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.cmd == "judge":
         import json
-        from pathlib import Path
 
         from smell import judge
 

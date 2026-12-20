@@ -328,3 +328,23 @@ def test_a_description_is_read_without_its_things():
     assert experience.words(said, experience.QUALITIES) == ["ripe", "sweet", "bitter"]
     assert experience.words("rose") == [] and experience.prompt("sharp penetrating; acrid") == "sharp, penetrating, acrid"
     assert experience.tier_of("rose") == "thing" and experience.tier_of("floral") == "family" and experience.tier_of("warm") == "quality"
+
+
+def test_a_mask_s_edge_is_its_boundary_s_length_whatever_its_form():
+    import torch
+
+    n = 64
+    half = torch.zeros(1, n, n)
+    half[:, :, n // 2 :] = 1.0  # one straight cut across: one picture width of edge
+    box = torch.zeros(1, n, n)
+    box[:, 16:48, 16:48] = 1.0  # a square of half the side: four half-widths, corners and all
+    speckle = (torch.rand(1, n, n, generator=torch.Generator().manual_seed(0)) > 0.5).float()
+    e = [float(dream.edge_of(m)[0]) for m in (half, box, speckle)]
+    assert abs(e[0] - 1.0) < 0.05 and abs(e[1] - 2.0) < 0.1 and e[2] > 20
+    assert abs(dream.masked(half[0].numpy(), np.zeros((2, 3), dtype=np.float32) + 0.5)["edge"] - 1.0) < 0.05
+    # a cost on the edge leaves a made-up critic's picture with less of it
+    t_ = torch.tensor([[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0]])
+    free = dream.dream([_MeanColour()], [t_], [0, 1, 2], seed=0, steps=30, n_views=2, size=32, mode="mask")
+    dear = dream.dream([_MeanColour()], [t_], [0, 1, 2], seed=0, steps=30, n_views=2, size=32, mode="mask", edge=2.0)
+    length = lambda got: float(dream.edge_of(torch.tensor(got["mask"])).mean())  # noqa: E731
+    assert length(dear) < length(free)
