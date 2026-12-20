@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 639; smells told apart: the measures, a table of looks found with no mapping, the icons, the motion, relatives)
+## Unreleased (2026-12-20, Stage 639; smells told apart: the measures, a table of looks found with no mapping, the motion, pleasantness as a slow tint, relatives)
 
 - `docs/TDD_639_SMELL_TOLD_APART.md` (T-SMELL-5b; R-SMELL-9, R-SMELL-4, R-SMELL-3, R-SMELL-1 partly). Research tools
   only (`tools/smell/`, outside every gate): the game is as it was, no digest or record of it moves.
@@ -9,7 +9,7 @@
     opacity over the wall or the bench) by an encoder that took no part; no two different smells the same to the eye
     (colour and form, by a stand-in of no learned weights); the same for a red-blind eye, a green-blind eye and no
     hue; looking apart tracking smelling apart; a mixture between its parts with no jump; the user's three groups;
-    the icons. Each with a planted test.
+    the pleasantness' tint. Each with a planted test.
   - **A mapping is the limit, whatever it is asked.** With a term that asks looks to lie as far apart as smells do
     (`make smell-learned TELL=`), a lab smell is still recognised half the time (0.47 to 0.53), a fifth with no hue.
   - **A table of looks found with no mapping** (the user's question during the stage; `make smell-found`): each
@@ -19,9 +19,15 @@
     mapping's (0.40) and the user's groups are kept (0.76). The bands' direction is held (the overlay draws one).
     **A compound added later is found against the table as it stands: nothing is trained, no row moves.**
     Recommended; the user's to choose.
-  - **The look moves and wears an icon** (`smell/procedural.py`): the bands' two coordinates shifted (they travel,
-    the teeth slide); a flower where pleasant, a fly where not, its area the magnitude, a light body and a dark line
-    over anything (least contrast 4.05).
+  - **The look moves** (`smell/procedural.py`): the bands' two coordinates shifted (where a band starts, and its
+    wave's phase).
+  - **Pleasantness is a slow tint, a face and a scale** (the user, in place of an icon in the look, a flower or a
+    fly, which was built and taken out: it sat on the bands): every 3 s the look pulses for 1 s toward a light sky
+    blue where pleasant and a burnt orange where not, by the root of the magnitude; darker against lighter, so
+    which way a pulse goes is read by every eye (0.95 to 0.99 of the lab's looks, with no hue too; a green and a
+    pink of one lightness: 0.6 with no hue). A face drawn in the scale's colour for the cursor (a smile to a
+    wavering frown, no font's emoji), the scale with its faces for the overlay. `build/smell/<name>_moving.html`
+    plays twelve lab smells.
   - **A compound with no row takes its relatives' smell** (`smell/relatives.py`, `make smell-relatives`), shifted by
     its structure and altered by dice seeded with its own structure (integer arithmetic, pinned): nearer its own
     true smell than another's 0.70 of the time (the trained student: 0.71; a half is nothing), the same every time.

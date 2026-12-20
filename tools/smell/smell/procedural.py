@@ -204,7 +204,7 @@ FOUL, FAIR = (0.62, 0.32, 0.06), (0.60, 0.84, 1.00)  # the scale's two ends (sRG
 NEUTRAL = (0.62, 0.62, 0.60)  # the scale's middle, between the two in lightness: no tint at all
 PERIOD = 3.0  # seconds from one pulse to the next
 UP = 1.0  # seconds of it the tint is there: it rises and falls smoothly, and the look is its own the rest
-PEAK = 0.4  # the tint's opacity at a pulse's top, at the most pleasantness
+PEAK = 0.4  # how much of the shift (an end's colour less the middle) at a pulse's top, at the most pleasantness
 
 
 def pulse(t, period: float = PERIOD, up: float = UP):
@@ -217,7 +217,7 @@ def pulse(t, period: float = PERIOD, up: float = UP):
 
 
 def tint_strength(pleasantness, level=1.0, peak: float = PEAK):
-    """The tint's opacity: by the square root of the pleasantness' magnitude (a mild smell's pulse is still seen:
+    """The tint's strength: by the square root of the pleasantness' magnitude (a mild smell's pulse is still seen:
     in proportion, a quarter of the lab's would be under a just-noticeable difference), times the pulse's `level`.
     Exactly nothing at 0, and no step from it."""
     import torch
@@ -226,16 +226,19 @@ def tint_strength(pleasantness, level=1.0, peak: float = PEAK):
     return peak * torch.sqrt(p.abs().clamp(0.0, 1.0)) * level
 
 
-def tinted(picture, pleasantness, level=1.0, ends=(FOUL, FAIR)):
+def tinted(picture, pleasantness, level=1.0, ends=(FOUL, FAIR), middle=NEUTRAL):
     """A picture (..., 3) in 0 to 1 under its pleasantness' tint at a pulse's `level` (0: as it is, 1: the top):
-    mixed toward the pleasant end's colour where `pleasantness` (a number or a tensor that goes with the picture's
-    points) is above 0 and the unpleasant end's where below. What a shader does in one line."""
+    **every colour shifted the same way**, by the pleasant end's colour less the scale's middle where
+    `pleasantness` (a number or a tensor that goes with the picture's points) is above 0 (lighter, bluer) and the
+    unpleasant end's less the middle where below (darker, more orange), kept in 0 to 1. A shift and not a mix
+    toward the end's colour: a mix draws a look's two colours together, and at a pulse's top a lab smell was then
+    recognised 0.58 of the time (0.81 between pulses); shifted as far to the eye, 0.70. One line of a shader."""
     import torch
 
     p = torch.as_tensor(pleasantness, dtype=torch.float32)
     k = tint_strength(p, level)[..., None]
-    to = torch.where((p > 0)[..., None], torch.tensor(ends[1]), torch.tensor(ends[0]))
-    return picture * (1.0 - k) + to * k
+    way = torch.where((p > 0)[..., None], torch.tensor(ends[1]), torch.tensor(ends[0])) - torch.tensor(middle)
+    return (picture + way * k).clamp(0.0, 1.0)
 
 
 def scale_colour(pleasantness, ends=(FOUL, FAIR), middle=NEUTRAL):

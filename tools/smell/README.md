@@ -116,7 +116,7 @@ panel, Snitz's rated mixtures, intensity's fitted growth, the rows' counts, the 
   pictures (no surrogate), its scores, its map of the smell space and its walks.
 - **`smell/tell.py`** (Stage 639): whether smells are told apart by a mapping's looks, on the lab's own smells: each
   recognised among the others, no two different ones the same to the eye (colour and form, by a stand-in of no learned
-  weights), other eyes, mixtures, the icons. **`smell/relatives.py`**: a compound with no row takes its relatives'
+  weights), other eyes, mixtures, the pleasantness' tint. **`smell/relatives.py`**: a compound with no row takes its relatives'
   smell, shifted by its structure and altered by dice seeded with its own structure.
 - **A table with no mapping** (Stage 639, `learned.found_together`, `Found`): each row's own fifteen numbers, found
   together by gradient through the encoder (a picture picks its own words among the others'; looks lie as far apart

@@ -1,12 +1,12 @@
-# TDD 639: smells told apart: the measures, a table of looks found with no mapping, the icons, the motion, relatives (Stage 639)
+# TDD 639: smells told apart: the measures, a table of looks found with no mapping, the motion, pleasantness as a slow tint, relatives (Stage 639)
 
 T-SMELL-5b (`docs/roadmap/SMELL.md` §8, the second plan's step 2; R-SMELL-9, R-SMELL-4, R-SMELL-3, R-SMELL-1 partly). Everything
 is in `tools/smell/`, outside every gate; the game reads nothing of it and no digest, record or session moves.
 
 The user, 2026-12-20: "The most important thing is for the player to be able to distinguish different smells, it's
 less important to be able to predict the descriptors from the visuals, but I still want to take our best shot at
-that." Alike smells may look alike. Pleasantness is an icon in the look, a flower or a fly, "the size is the
-pleasentness magnitude". The look moves, "shifting the bands in their two directions". A compound with no row is "a
+that." Alike smells may look alike. The look moves, "shifting the bands in their two directions". Pleasantness was
+to be an icon in the look, a flower or a fly; built, and then (below) a slow tint instead. A compound with no row is "a
 noisy alteration of the similar molecule ... Learn the ways in which similar molecules vary in smells from the data".
 
 And during the stage, once the mappings' first measures were in: "Do we really need the mapping if we just have a
@@ -16,6 +16,14 @@ evaluation to make sure it wasn't just gradient hacking"; "This would also make 
 requiring new training when new compounds are added." So the stage measures three ways to a table of looks, the
 third with no mapping at all (§4), and recommends it. **The choice is the user's.**
 
+And of the icons, seeing the sheets: "The one thing that bothers me is the pleasentness flower-fly icons mechanism.
+Instead, I prefer the pleasentness to be a slow blinking every couple of seconds opacity ... tint ... and an emoji
+with the same color is displayed in the cursor mode, and in screen mode it's a scale of the colors correlated to the
+emojis ... This way things look good, but occasionally we get a visual reminder of the pleasentness"; "in addition
+to the movement of the bands pattern ... which should move the band starts along the x axis, and the wave phase
+along the y axis"; the two colours "any couple ... perhaps we could do brown and blue or something like that, make
+sure the brightness is also a part of it". The icons are taken out (§5).
+
 ## 1. What changed
 
 | Part | Where | What |
@@ -24,7 +32,7 @@ third with no mapping at all (§4), and recommends it. **The choice is the user'
 | The term | `learned.fit(tell=)`, `make smell-learned TELL=` | Looks asked to lie as far apart as their smells do, colourless and whole (§3) |
 | A table, no mapping | `learned.found_together`, `Found`, `make smell-found`, `MODEL=table:NAME` | Every row's own 15 numbers found together through the encoder; a row added later is found against the table as it stands, no other row moving (§4) |
 | Seven knobs | `learned.FIXED`, `SEVEN=1` | The bands' direction and cover held: the two a smell does not decide (Stage 619) |
-| The icons | `procedural.icon_at`, `glyph`, `icons_field` | A flower where pleasant, a fly where not, its area the magnitude (§5) |
+| Pleasantness | `procedural.pulse`, `tinted`, `face_at`, `scale`, `glyph(level=)`; `tell.tint_reads`, `moving` | A slow tint: every 3 s the look pulses toward a light sky blue where pleasant, a burnt orange where not; a face in the scale's colour for the cursor, the scale for the overlay (§5) |
 | The motion | `procedural.bands_at(shift=)`, `moved`, `SPEEDS` | The pattern's two coordinates shifted: bands travel, teeth slide (§5) |
 | Relatives | `smell/relatives.py`, `make smell-relatives`, `tell.as_relatives` | A compound with no row: its relatives' smell, shifted by its structure, altered by its own dice (§6) |
 | A fit on every smell | `make smell-learned FOLD=-1` | A mapping with nothing held out (there, not used: §4 recommends no mapping) |
@@ -45,8 +53,8 @@ differ to the nose differ plainly to the eye. On the lab's smells (`lab_smells.j
 | M1 | A mixture between its parts | Along the line between two smells' points (17 looks), the look leaves the one and nears the other in order (rank correlation; 30 pairs) |
 | M2 | Without a jump | The largest step of that walk as a share of its length (even: 1/16); the worst pair named |
 | S2 | The user's three groups | A look's nearest look is of its own group (foul, sharp, sweet; chance 0.32) |
-| P1 | Pleasantness at a glance | The icon's least contrast with any look's colours; its area grows with the magnitude; flower or fly told by the encoder |
-| P2 | The icons cost no telling apart | D1 with the icons drawn, against without |
+| P1 | Pleasantness at a glance | How far the tint's pulse moves a look's colours, in just-noticeable differences (more with the magnitude); which way it goes, read by each eye (the usual, a red-blind, a green-blind, one with no hue) |
+| P2 | The tint costs no telling apart | D1 with each sighting at its pulse's top, against without |
 | S1 | A picture says its words (second) | Among the lab's smells: a picture nearer its own words than another smell's, by SigLIP 2 (a half: nothing told); by its form alone and its colours alone. On a fold's held-out smells: Stage 619's score |
 
 The eye's stand-in has no learned weights (as Stage 598's). **Colour**: two pictures' pixels as heaps of colour in
@@ -101,7 +109,7 @@ described smells:
 | S2 by the eye: by colour, by form | 0.60, 0.52 | 0.60, 0.52 | 0.56, 0.84 | 0.48, 0.40 | 0.60, 0.28 | 0.36, 0.32 | 0.36, 0.36 | 0.36, 0.44 |
 | D5 a knob's spread (dealt evenly: 0.29); directions filled | 0.09 to 0.27; 0.31 | 0.08 to 0.24; 0.34 | 0.10 to 0.26; 0.35 | 0.25 to 0.33; 0.59 | 0.24 to 0.33; 0.61 | 0.25 to 0.30; 0.66 | 0.22 to 0.33; 0.60 | 0.24 to 0.30; 0.67 |
 | M1 a mixture's walk in order; M2 its largest step at worst (even: 0.062) | 0.903; 0.351 | 0.945; 0.346 | 0.955; 0.254 | 0.951; 0.251 | 0.969; 0.254 | 0.964; 0.207 | 0.967; 0.248 | 0.963; 0.224 |
-| P2 D1 with the icons drawn | 0.593 | 0.599 | 0.616 | 0.855 | 0.878 | 0.808 | 0.826 | 0.773 |
+P2ROW
 
 On the fold's 1,171 held-out smells (a mapping alone can be asked): own words 0.781, 0.752, 0.726; D3 0.403,
 0.456, 0.487, and by form alone 0.251, 0.316, 0.338.
@@ -128,8 +136,7 @@ On the fold's 1,171 held-out smells (a mapping alone can be asked): own words 0.
 - **A look is in part its dice.** Two findings of the same 43 with other dice agree at 0.60 in the colours and
   0.27 in the knobs (Stage 619, smell by smell: 0.61 and 0.30); with the same dice and another term, at 0.85 and
   0.93. A table is found once and kept, so its rows do not move; but a row's form is one good answer of several.
-- The icons cost no telling apart (P2: within the dice's spread either way). Flower or fly is told by the encoder
-  at every size tried (1.0, 0.5, 0.25).
+P2FOUND
 
 ADDED
 
@@ -139,23 +146,49 @@ trained on the fragrance labels' descriptions falls away for the lab's rows (eac
 words). What a mapping gave and a table does not: a look for a smell with no row. That is the relatives' (§6),
 which under a table must work on the rows' own numbers: open (§7).
 
-## 5. The icons and the motion
-
-**The icons** (`procedural.icon_at`): a flower (five petals, a cosine about the middle, a dark heart) or a fly (a
-body and a head between two wings), from shapes a shader has; no texture. **Its area is the magnitude** (the radius
-by the square root: a mild smell's icon can still be made out); nothing at 0, and it grows from nothing with no step.
-One at the middle of the cursor's glyph (`glyph`), one at the middle of each of the overlay's cells (`icons_field`),
-where a swirl turns; they stay while the bands move through.
-
-**Its body is light and its line dark, always.** The plan had "light or dark by what is behind it": such a choice
-flips at once somewhere, which SM1 forbids. A light body with a dark line reads over anything: over the lab's looks
-its least contrast with the colour behind is 4.05 to 4.22 over every option's looks (the body's or the line's,
-whichever is more; the accessibility guidelines ask 3 of a graphic, WCAG 2.1 §1.4.11).
+## 5. The motion and the tint
 
 **The motion** (`bands_at(shift=)`): the two coordinates of the pattern are shifted, across the bands and along them,
 at two speeds (`SPEEDS`: a glyph's width in 18 s and in 29 s, design values). A shift is carried and added to
 (`moved`), never a speed times the clock. The overlay's two doublings are of one shifted coordinate, so they stay in
 step. A whole band's shift gives the same picture; half the shift moves the picture about half as much (tests).
+
+The user's words for it, "move the band starts along the x axis, and the wave phase along the y axis", are these two
+shifts in the bands' own frame: the first moves where a band starts, the second the phase of its wave.
+
+**Pleasantness is a slow tint** (the user, in place of the icons; `procedural.tinted`, `pulse`). Every 3 s the whole
+look is mixed, for 1 s, toward one of two colours and back (a raised cosine: no step; exactly nothing the other 2 s
+and at no pleasantness, so a look is its own most of the time): **a light sky blue where pleasant, a burnt orange
+where not**. Its opacity at the top is 0.4 times the square root of the magnitude. The period, the pulse's length
+and the 0.4 are design values.
+
+- **The two colours are darker against lighter, on the axis a dichromat keeps.** Which way a pulse goes (toward
+  which end of the scale the look's colours move), over the lab's looks:
+
+  | Unpleasant / pleasant (the term-8 table's 43 looks, at the most magnitude) | The usual eye | Red-blind | Green-blind | No hue |
+  |---|---|---|---|---|
+  | A green / a pink of one lightness (the first thought: the emoji's colours) | 1.00 | 1.00 | 0.86 | 0.62 |
+  | A dark orange / a bright blue of one lightness | 1.00 | 1.00 | 0.99 | 0.56 |
+  | A dark brown / a light sky blue | 1.00 | 1.00 | 1.00 | 1.00 |
+  | **A burnt orange / a light sky blue** (taken) | 0.99 | 0.99 | 0.98 | 0.95 |
+
+  The dark brown reads a little better; the orange is the user's, livelier, and a face's line shows on it.
+- **By the square root of the magnitude.** In proportion to it, a mild smell's pulse is not seen: 8 to 12 of the
+  lab's 43 under one just-noticeable difference. By the root, one (P1, §4's table).
+- **A look already the tint's colour shows it least** (a pale blue look under the pleasant tint): the least in
+  §4's table. The pulse is read as a change, so the measure is of the change.
+
+**The face and the scale** (`procedural.face_at`, `scale_colour`, `scale`). Cursor mode shows a face filled with the
+scale's colour at the smell's pleasantness: burnt orange, a neutral grey between the two in lightness, light sky
+blue. One face for every pleasantness, each part moving with it and none appearing at once: the mouth bends into a
+smile or down, and where unpleasant it also wavers and the eyes narrow. **Drawn by the game, not a font's emoji**:
+a font's differs by machine, its joyful faces are yellow, and the web build would carry the font. The overlay's
+legend is the scale itself with the three faces at its ends and middle.
+
+**The icons were built first and are taken out** (a flower where pleasant, a fly where not, at the middle of the
+glyph and of each of the overlay's cells): they sat on the bands, which are what tells one smell from another.
+
+`build/smell/<name>_moving.html` (`tell.moving`): twelve lab smells moving and pulsing, their faces, the scale.
 
 ## 6. Relatives (`smell/relatives.py`)
 
@@ -207,8 +240,8 @@ be given.
   wide table found (the rows of the sources that may ship, a part at a time against the rows already found), then F1
   to F3 scored on its rows. Two dice agree at 0.27 in the knobs (§4), so a row's knobs may tell little of its
   relative's: the term is what makes relatives' looks related, and that score will say how much. The next stage.
-- The review page (the plan's step 3): the lab's looks, mixtures, relatives at two strengths, the icons, the motion,
-  three standard levels. Its sign-off is the user's review.
+- The review page (the plan's step 3): the lab's looks, mixtures, relatives at two strengths, the tint and its faces, the motion,
+  three standard levels; the pulse's period, length and strength. Its sign-off is the user's review.
 - Threshold and pleasantness of a compound with no row (its relatives' the same way), tier 3, and whether a
   compound smells at all (its relatives' answer): with the data stage, where the wide table's odourless rows are.
 - Not done, of the plan's variants: the network with the term, and seven knobs under a mapping (`SEVEN=1` is there):
@@ -225,8 +258,9 @@ VERIFY
 | Phase | What | State |
 |---|---|---|
 | 1 | The measures, each with a planted test | done |
-| 2 | The term, seven knobs; the icons, the motion | done |
+| 2 | The term, seven knobs; the motion; the icons (taken out in 6) | done |
 | 3 | Relatives: learned, scored | done |
 | 4 | The mappings trained and compared | done |
 | 5 | A table found with no mapping (the user's question), compared; a row added to a kept table | done |
-| 6 | Documents, gate, sign-off | |
+| 6 | Pleasantness as a slow tint, a face and a scale (the user), in place of the icons | done |
+| 7 | Documents, gate, sign-off | |

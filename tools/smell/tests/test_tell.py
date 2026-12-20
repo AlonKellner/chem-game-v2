@@ -195,8 +195,11 @@ def test_a_pulse_is_seen_over_a_look_and_which_way_it_goes_is_read_by_every_eye(
     assert got["seen"]["pleasant 1.0"]["median"] > 3.0 and got["seen"]["unpleasant 1.0"]["median"] > 3.0
     assert all(got["told"][eye]["1.0"] == 1.0 for eye in ("usual", "protan", "deutan", "grey"))
     assert got["own"]["smells"] == 3 and got["own"]["least"] > 1.0
-    near = tell.tint_reads(np.array([[procedural.FAIR, procedural.FAIR]]))  # a look already the tint's colour: nothing to see
-    assert near["seen"]["pleasant 1.0"]["least"] < 0.01 < near["seen"]["unpleasant 1.0"]["least"]
+    white = tell.tint_reads(np.array([[(1.0, 1.0, 1.0), (1.0, 1.0, 1.0)]]))  # a white look cannot be lighter or bluer: little to see
+    assert white["seen"]["pleasant 1.0"]["least"] < 0.5 < white["seen"]["unpleasant 1.0"]["least"]
+    two = torch.tensor([[0.3, 0.4, 0.5], [0.6, 0.5, 0.4]])
+    kept = procedural.tinted(two, -0.9)
+    assert torch.allclose(kept[1] - kept[0], two[1] - two[0], atol=1e-6)  # a shift: a look's two colours stay as far apart
 
 
 def test_a_glyph_is_tinted_whole_at_a_pulse_top_and_not_without_a_pleasantness():

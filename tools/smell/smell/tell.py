@@ -360,17 +360,19 @@ def contrast(a, b) -> float:
     return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
 
 
-def tint_reads(colours: np.ndarray, pleasantness: np.ndarray | None = None) -> dict:
+def tint_reads(colours: np.ndarray, pleasantness: np.ndarray | None = None, ends: tuple | None = None) -> dict:
     """P1, which needs no encoder. Over every look's two colours (n, 2, 3), each tinted at a pulse's top as a
     pleasant and as an unpleasant smell of three magnitudes:
       `seen`  how far the pulse moves the look's colours (the mean over its two, in OKLab, in just-noticeable
               differences): the least over the looks (a look already near the tint's colour) and the median;
       `told`  the share of looks whose colours move toward the end the pulse is of (along the line between the
               scale's two ends) as each eye sees it: the usual one, a red-blind, a green-blind, one with no hue.
-    `own`: the same at each smell's own `pleasantness`."""
+    `own`: the same at each smell's own `pleasantness`. `ends`: another two colours than the scale's (unpleasant,
+    pleasant), to compare."""
     import torch
 
     c = np.asarray(colours, dtype=np.float64)
+    ends = ends or (procedural.FOUL, procedural.FAIR)
 
     def lab_(x, eye):
         if eye != "usual":
@@ -381,11 +383,11 @@ def tint_reads(colours: np.ndarray, pleasantness: np.ndarray | None = None) -> d
         return axes.oklab_of(x)
 
     def top(p):  # the looks' colours at a pulse's top, of pleasantness `p` (n,)
-        return procedural.tinted(torch.tensor(c, dtype=torch.float32), torch.tensor(p, dtype=torch.float32)[:, None], 1.0).numpy().astype(np.float64)
+        return procedural.tinted(torch.tensor(c, dtype=torch.float32), torch.tensor(p, dtype=torch.float32)[:, None], 1.0, ends).numpy().astype(np.float64)
 
     out = {"seen": {}, "told": {}}
     for eye in ("usual", *_CVD):
-        axis = lab_(np.array(procedural.FAIR), eye) - lab_(np.array(procedural.FOUL), eye)
+        axis = lab_(np.array(ends[1]), eye) - lab_(np.array(ends[0]), eye)
         out["told"][eye] = {}
         for m in (1.0, 0.5, 0.25):
             told = []
