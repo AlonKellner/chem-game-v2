@@ -374,6 +374,68 @@ auto Lab::Impl::deposit_of(double gas_face, double film_k, CellId gas, CellId ri
 }
 
 // (Stage 548) how much of a floor of `cm2` a liquid covers (Stage 160's measure): all of it but for a film under a micron
+auto Lab::Impl::inside() const -> const Inside & {
+	if (inside_made) {
+		return *inside_made;
+	}
+	Inside o;
+	const SpeciesTable &t = table();
+	const chem::optics::Media &lit = t.media();
+	const std::span<const SpeciesDef> all = t.all_species();
+	o.grain_k.assign(all.size(), 0.0);
+	o.emittance.assign(all.size(), 0.0);
+	// a metal, as its optics tell one (chem::optics::MediaDef::Species::metal)
+	const auto metal = [&](SpeciesId id) { return lit.metal(id); };
+	const auto middle = [](std::vector<double> v) {
+		if (v.empty()) {
+			return 0.0;
+		}
+		std::sort(v.begin(), v.end());
+		const size_t h = v.size() / 2;
+		return v.size() % 2 == 1 ? v[h] : 0.5 * (v[h - 1] + v[h]);
+	};
+	std::vector<double> metals_k, others_k, metals_e;
+	for (size_t s = 0; s < all.size(); ++s) {
+		const SpeciesDef &def = all[s];
+		const SpeciesId id{ static_cast<int32_t>(s) };
+		if (def.wall || (def.phase != Phase::Solid && def.phase != Phase::Liquid)) {
+			continue;
+		}
+		if (def.phase == Phase::Solid && def.conductivity > 0.0) {
+			(metal(id) ? metals_k : others_k).push_back(def.conductivity);
+		}
+		if (const std::optional<double> e = lit.lwir_emissivity(def.id); e && metal(id)) {
+			metals_e.push_back(*e);
+		}
+	}
+	const double metal_k = middle(metals_k), other_k = middle(others_k), metal_e = metals_e.empty() ? NONMETAL_EMITTANCE : middle(metals_e);
+	for (size_t s = 0; s < all.size(); ++s) {
+		const SpeciesDef &def = all[s];
+		const SpeciesId id{ static_cast<int32_t>(s) };
+		if (def.wall || (def.phase != Phase::Solid && def.phase != Phase::Liquid)) {
+			continue;
+		}
+		const bool is_metal = metal(id);
+		if (def.phase == Phase::Solid) {
+			o.grain_k[s] = def.conductivity > 0.0 ? def.conductivity : is_metal ? metal_k : other_k;
+		}
+		const chem::optics::LwirSpectrum *n = lit.lwir_n(id), *k = lit.lwir_k(id);
+		if (const std::optional<double> e = lit.lwir_emissivity(def.id)) {
+			o.emittance[s] = *e;
+		} else if (n != nullptr && k != nullptr) { // (over the band, each point's own)
+			double sum = 0.0;
+			for (size_t i = 0; i < n->size(); ++i) {
+				sum += walls::hemispherical_emittance((*n)[i], (*k)[i]);
+			}
+			o.emittance[s] = sum / static_cast<double>(n->size());
+		} else {
+			o.emittance[s] = is_metal ? metal_e : NONMETAL_EMITTANCE;
+		}
+	}
+	inside_made = std::move(o);
+	return *inside_made;
+}
+
 static double film_covers(double liquid_m3, double cm2) {
 	const double film_cm = cm2 > 0.0 ? liquid_m3 * 1e6 / cm2 : 0.0;
 	return film_cm >= WALL_GRID_CM ? 1.0 : gridded(film_cm / WALL_GRID_CM, WALL_GRID_ACTIVITY);
@@ -447,6 +509,15 @@ auto Lab::Impl::set_walls() -> void {
 			for (size_t k = 0; k < x.rings.size(); ++k) {
 				now.push_back(std::llround(massless_k(x, k) / WALL_GRID_K));
 			}
+		}
+		// (Stage 589) its mouth, open or not, what is in it, and whether what is over it is the room's air (its contents' top
+		// radiates there, to the room)
+		now.push_back(x.mouth.index);
+		now.push_back(x.holds);
+		now.push_back(knob_on(x, knobs::Knob::LossRoom) ? 1 : 0);
+		if (x.mouth.index >= 0) {
+			const Edge &mouth = world().edges()[static_cast<size_t>(x.mouth.index)];
+			now.push_back(mouth.open && (mouth.a == air || mouth.b == air) ? 1 : 0);
 		}
 		now.push_back(x.floor_nucleating ? 1 : 0);
 		// (Stage 441) the room's air on the grid, what its outside's face to it is worked out at (its own outside alone)
@@ -603,6 +674,62 @@ auto Lab::Impl::set_walls() -> void {
 		if (x.contact_read.size() != x.contacts.size()) {
 			x.contact_read.assign(x.contacts.size(), Item::ContactRead{});
 		}
+		// (Stage 554) how much of its bulk its bed fills, where some grew in its pores: to a thousandth, finer than the
+		// bed's law is good to, so a heap that took a speck into its pores conducts as a heap
+		const double packed = x.grown > 0.0 ? std::clamp(gridded(x.grown, WALL_GRID_SHARE), contents::PACKING, 1.0) : contents::PACKING;
+		// (Stage 53) what lies on a floor cell's floor: a bed of its solids, its height over the floor (cm) and its grains'
+		// conductivity weighted by their volumes, each on the walls' grid; (Stage 589) a grain with none measured its
+		// class's (Inside)
+		std::map<int32_t, std::pair<double, double>> beds;
+		const auto bed_of = [&](CellId c) -> std::pair<double, double> {
+			if (const auto at = beds.find(c.index); at != beds.end()) {
+				return at->second;
+			}
+			const CellState &st = world().snapshot_cell(c);
+			const Inside &in = inside();
+			double solid_m3 = 0.0, known_m3 = 0.0, k_sum = 0.0;
+			for (size_t s = st.amount.first(); s < st.amount.size(); s = st.amount.after(s)) {
+				const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+				if (st.amount[s] > 0 && !def.wall && def.phase == Phase::Solid && def.molar_volume > 0.0) {
+					const double v = static_cast<double>(st.amount[s]) * MOL_PER_QUANTUM * def.molar_volume;
+					solid_m3 += v;
+					if (in.grain_k[s] > 0.0) {
+						known_m3 += v;
+						k_sum += v * in.grain_k[s];
+					}
+				}
+			}
+			const double lying_m3 = solid_m3 * (1.0 - std::clamp(x.suspended, 0.0, 1.0));
+			const std::pair<double, double> bed{ gridded(lying_m3 > 0.0 ? std::max(shape.level(lying_m3 * 1e6 / packed) - g->floor, 0.0) : 0.0, WALL_GRID_CM),
+				gridded(known_m3 > 0.0 ? k_sum / known_m3 : 0.0, WALL_GRID_ACTIVITY) };
+			beds[c.index] = bed;
+			return bed;
+		};
+		// (Stage 589, GAME_SPEC §6 "What lies in a vessel") what its walls over its contents see of them: the top of what
+		// lies there (a dry bed's bulk, over the level its solids alone would fill; else its surface) as a disc, and what
+		// of that disc its contents cover (a film's micron covers, as a liquid's does: film_covers), by their emittances,
+		// their volumes' mean; what its gas holds is clear. None where the wall is at its contents' temperature (H4 off),
+		// nor upside down, nor in a syringe (its plunger over it)
+		const double top = on_floor(x.cell) ? std::max(surface, gridded(g->floor + bed_of(x.cell).first, WALL_GRID_CM)) : surface;
+		double glow = 0.0;
+		if (wall != nullptr && !(wk & WALL_FILM) && !x.inverted && !g->syringe) {
+			const CellState &st = world().snapshot_cell(x.cell);
+			const Inside &in = inside();
+			double liquid = 0.0, liquid_e = 0.0, solid = 0.0, solid_e = 0.0;
+			for (size_t s = st.amount.first(); s < st.amount.size(); s = st.amount.after(s)) {
+				const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+				if (st.amount[s] > 0 && !def.wall && def.molar_volume > 0.0 && (def.phase == Phase::Liquid || def.phase == Phase::Solid)) {
+					const double v = static_cast<double>(st.amount[s]) * MOL_PER_QUANTUM * def.molar_volume;
+					(def.phase == Phase::Liquid ? liquid : solid) += v;
+					(def.phase == Phase::Liquid ? liquid_e : solid_e) += v * in.emittance[s];
+				}
+			}
+			const double lying = solid * (1.0 - std::clamp(x.suspended, 0.0, 1.0));
+			const double wet_cover = liquid > 0.0 ? film_covers(liquid, floors_cm2) : 0.0, dry_cover = lying > 0.0 ? film_covers(lying, floors_cm2) : 0.0;
+			glow = gridded(wet_cover * (liquid > 0.0 ? liquid_e / liquid : 0.0) + (1.0 - wet_cover) * dry_cover * (solid > 0.0 ? solid_e / solid : 0.0), WALL_GRID_ACTIVITY);
+		}
+		const auto radius_at = [&](double y) { return g->radius_inside(std::clamp(y, g->floor, g->height - 1e-9)); };
+		const double top_r = glow > 0.0 ? radius_at(top) : 0.0, top_m2 = 3.14159265358979323846 * top_r * top_r * 1e-4;
 		for (size_t ci = 0; ci < x.contacts.size(); ++ci) {
 			const Item::Contact &c = x.contacts[ci];
 			Item::ContactRead &m = x.contact_read[ci];
@@ -623,10 +750,10 @@ auto Lab::Impl::set_walls() -> void {
 			if (wall_k > 0.0 && cell_k > 0.0 && span.count(c.cell.index) != 0) {
 				const auto [from, to] = span[c.cell.index];
 				// (Stage 80) what it reads, on the grid; the same as when last worked out, the same conductance
-				// (Stage 554) how much of its bulk its bed fills, where some grew in its pores: to a thousandth, finer than the
-				// bed's law is good to, so a heap that took a speck into its pores conducts as a heap
-				const double packed = x.grown > 0.0 ? std::clamp(gridded(x.grown, WALL_GRID_SHARE), contents::PACKING, 1.0) : contents::PACKING;
 				double bed_read = 0.0, grain_read = 0.0, activity_read = 0.0, pressure_read = 0.0, liquid_read = 0.0;
+				if (on_floor(c.cell)) { // (Stage 589: its sides' too, where the bed is against them)
+					std::tie(bed_read, grain_read) = bed_of(c.cell);
+				}
 				if (r.floor && on_floor(c.cell)) {
 					const CellState &st = world().snapshot_cell(c.cell);
 					// (Stage 160) how much of the floor the liquid covers: all of it where the liquid would stand over it
@@ -638,21 +765,6 @@ auto Lab::Impl::set_walls() -> void {
 					if (wet) {
 						liquid_read = film_covers(liquid_m3(x), r.inside_cm2 * floor_of(c.cell));
 					}
-					double solid_m3 = 0.0, known_m3 = 0.0, k_sum = 0.0;
-					for (size_t s = st.amount.first(); s < st.amount.size(); s = st.amount.after(s)) {
-						const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
-						if (st.amount[s] > 0 && !def.wall && def.phase == Phase::Solid && def.molar_volume > 0.0) {
-							const double v = static_cast<double>(st.amount[s]) * MOL_PER_QUANTUM * def.molar_volume;
-							solid_m3 += v;
-							if (def.conductivity > 0.0) {
-								known_m3 += v;
-								k_sum += v * def.conductivity;
-							}
-						}
-					}
-					const double lying_m3 = solid_m3 * (1.0 - std::clamp(x.suspended, 0.0, 1.0));
-					bed_read = gridded(lying_m3 > 0.0 ? std::max(shape.level(lying_m3 * 1e6 / packed) - g->floor, 0.0) : 0.0, WALL_GRID_CM);
-					grain_read = gridded(known_m3 > 0.0 ? k_sum / known_m3 : 0.0, WALL_GRID_ACTIVITY);
 					if (!(bed_read > 0.0) && wet) {
 						activity_read = gridded(activity(table(), st, builtin::water, &world().meta(c.cell)), WALL_GRID_ACTIVITY);
 						pressure_read = gridded(pressure_pa(x), WALL_GRID_PA);
@@ -668,6 +780,10 @@ auto Lab::Impl::set_walls() -> void {
 					wet ? static_cast<double>(world().matter_revision(c.cell)) : 0.0 };
 				if (bed_read > 0.0 && packed != contents::PACKING) {
 					read.push_back(packed);
+				}
+				if (c.cell == x.cell) { // (Stage 589) where the dry wall over it starts, and what it radiates by
+					read.push_back(top);
+					read.push_back(glow);
 				}
 				if (read == m.read) {
 					conductance = m.conductance;
@@ -744,10 +860,25 @@ auto Lab::Impl::set_walls() -> void {
 						// wall through the bed's height as a pool does, half as much heat again in all
 						conductance += liquid_read * across((b - a) * per_cm, walls::into_water(depth_m, wall_k, cell_k, &world().snapshot_cell(c.cell), &table()));
 					}
-					if (c.cell == x.cell && std::min(r.to, brim) > surface) {
-						const double dry = (std::min(r.to, brim) - std::max(r.from, surface)) * per_cm, h = walls::into_air(std::max(dry_m, 1e-3), wall_k, cell_k);
+					// (Stage 589) the bed against it, as on the floor: its grains in the gas, over half the wall's radius
+					// (the floor's over half the bed's height), where no liquid fills it
+					const double bed_a = std::max(r.from, g->floor), bed_b = std::min(r.to, g->floor + bed_read);
+					if (bed_b > bed_a) {
+						const double bed = walls::bed_conductivity(walls::air_at(0.5 * (wall_k + cell_k)).k, grain_read, 1.0 - packed);
+						conductance += (1.0 - (wet ? liquid_read : 0.0)) * across((bed_b - bed_a) * per_cm, bed / std::max(0.5 * r.radius * 1e-2, 1e-4));
+					}
+					if (c.cell == x.cell && std::min(r.to, brim) > top) {
+						const double from_y = std::max(r.from, top), to_y = std::min(r.to, brim);
+						const double dry = (to_y - from_y) * per_cm, h = walls::into_air(std::max(dry_m, 1e-3), wall_k, cell_k);
 						conductance += across(dry, h);
 						gas_face += dry * h;
+						// (Stage 589) and what of its contents' top it sees, grey to grey: the share of the top's disc that
+						// passes the disc at its foot and not the one at its head (walls::disc_view), each of the two
+						// taking its emittance of what the other gives
+						if (glow > 0.0 && wall != nullptr) {
+							const double view = walls::disc_view(top_r, radius_at(from_y), from_y - top) - walls::disc_view(top_r, radius_at(to_y), to_y - top);
+							conductance += view > 0.0 ? wall_of(c.cell) * top_m2 * view * walls::radiation(glow * walls::emittance(wall->id, wall_k), wall_k, cell_k) : 0.0;
+						}
 					}
 				}
 				m.read = read;
@@ -763,6 +894,32 @@ auto Lab::Impl::set_walls() -> void {
 			}
 			if (world().edges()[static_cast<size_t>(c.edge.index)].conductance != conductance && world().set_conductance(c.edge, conductance) != Refusal::None) {
 				all_known = false; // (refused mid-step: set again at the next)
+			}
+		}
+		// (Stage 589) its contents' top to the room, out of its mouth where that opens to the room's air, through what of it
+		// is open (a bored lid's bore): the room's surfaces at its temperature, as a black room, along an edge of its own
+		// (`sky`: the room's air is a node of the heat's networks, and every vessel's mouth to it made one of them all);
+		// none where its heat is kept from the room (H1 off), nor in a lit oven or a vacuum
+		{
+			double through = 0.0;
+			const auto known = cell_temperature.find(x.cell.index);
+			const double cell_k = known == cell_temperature.end() ? 0.0 : known->second;
+			const bool to_room = x.mouth.index >= 0 && world().edges()[static_cast<size_t>(x.mouth.index)].open &&
+					(world().edges()[static_cast<size_t>(x.mouth.index)].a == air || world().edges()[static_cast<size_t>(x.mouth.index)].b == air);
+			if (glow > 0.0 && to_room && knob_on(x, knobs::Knob::LossRoom) && oven < 0 && !in_vacuum && cell_k > 0.0) {
+				double open = 1.0;
+				if (x.holds >= 0 && x.holds < static_cast<int>(items.size())) {
+					const Item &lid = items[static_cast<size_t>(x.holds)];
+					const double bore = 0.05 * lid.bore_mm, mouth_r = g->mouth();
+					open = lid.kind == Kind::Stopper && mouth_r > 0.0 ? std::min(1.0, (bore / mouth_r) * (bore / mouth_r)) : 0.0;
+				}
+				through = open * top_m2 * walls::disc_view(top_r, radius_at(brim), brim - top) * walls::radiation(glow, cell_k, gridded(room_k, WALL_GRID_K));
+			}
+			if (through > 0.0 || !x.sky_sought) { // (found once, a lab loaded; made as it first radiates)
+				find_sky(x, through > 0.0);
+			}
+			if (x.sky.index >= 0 && world().edges()[static_cast<size_t>(x.sky.index)].conductance != through && world().set_conductance(x.sky, through) != Refusal::None) {
+				all_known = false;
 			}
 		}
 		x.floor_nucleating = nucleating;
@@ -1067,6 +1224,27 @@ auto Lab::Impl::find_room_faces(Item &x) -> void {
 		if (x.room_faces[r].index < 0) {
 			world().connect(x.rings[r], air, PHASES_NONE, &x.room_faces[r], 0.0);
 		}
+	}
+}
+
+// (Stage 589) its contents' edge to the room (`sky`): found in the world once (a lab loaded), or made where it radiates
+auto Lab::Impl::find_sky(Item &x, bool make) -> void {
+	if (x.sky.index >= 0) {
+		return;
+	}
+	if (!x.sky_sought) {
+		x.sky_sought = true;
+		const std::span<const Edge> edges = world().edges();
+		for (size_t e = 0; e < edges.size(); ++e) {
+			const Edge &edge = edges[e];
+			if ((edge.open || edge.frozen) && edge.a == x.cell && edge.b == room && edge.phases == PHASES_NONE && !edge.column && !edge.drain) {
+				x.sky = EdgeId{ static_cast<int32_t>(e) };
+				return;
+			}
+		}
+	}
+	if (make) {
+		world().connect(x.cell, room, PHASES_NONE, &x.sky, 0.0);
 	}
 }
 

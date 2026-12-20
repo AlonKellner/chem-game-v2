@@ -1,11 +1,11 @@
 {"digest":"54db3b758ea64b655dd2971cdf6163b5c59e05d54bac9776b9f41cec92175cdc","do":"step 1: Two tubes into the rotor","i":0,"step":0}
 {"digest":"b4a0e644a72c0d896a374507614acedcbd98bd2e17ed92dcf7c95b77c8bab39f","do":"step 2: 96 hours at 50 000 rpm","i":1,"step":0}
-{"digest":"7dc9fc43732427c167eef8df37848498cd25b58ab773588a6d0c5b59e5ed69ba","do":"step 3: The sugar comes to rest","i":2,"step":2098}
-{"digest":"ec2ac732bdbbd87ce49ef19900b01f77057e24e808fcf219a5fdfa583b1ebf60","do":"step 4: Out of the rotor","i":3,"step":2098}
-{"digest":"5a576cde43414c59dc34ac6cf1c3df1511e3ed14ff992e990a3f2f468698fda4","do":"step 5: A drop from near the top","i":4,"step":2098}
-{"digest":"44b250620ecb3d13f64471ef43005ac44a80463105062e4e374e718f188f87a7","do":"step 6: Its index","i":5,"step":2098}
-{"digest":"cf845eb03d79eccc01bb825c09f3aaff204be17797c955c75938c0b4d0229c66","do":"step 7: A drop from the middle","i":6,"step":2098}
-{"digest":"e5b5be9d3162e6b6cc4f232f164bf8339b16183f8e00628ca31729e5c0b372ee","do":"step 8: Its index","i":7,"step":2098}
-{"digest":"1fbc209d697cb4a2858a384abfc57b12838f03260f695eef095f053397d69fbb","do":"step 9: A drop from the foot","i":8,"step":2098}
-{"digest":"0b6277d308a5d3e638c952acd85083d40dbcf8566958bc814606c6d619adef0e","do":"step 10: Its index","i":9,"step":2098}
-{"digest":"0b6277d308a5d3e638c952acd85083d40dbcf8566958bc814606c6d619adef0e","do":"the report","i":10,"step":2098}
+{"digest":"ff95382d989d5901cdb0f78b67b97b2536ae9c7063f1c733c41d0fd17b9967ba","do":"step 3: The sugar comes to rest","i":2,"step":2098}
+{"digest":"84c120cd76957bd326a52ff63fc24337a8175ad2176bd0f78e462cd170c8a2fe","do":"step 4: Out of the rotor","i":3,"step":2098}
+{"digest":"fd7594424714f2e834063298bd27f2201886bddc8db2a2ce4ee2128be275e6c3","do":"step 5: A drop from near the top","i":4,"step":2098}
+{"digest":"54b2f48cc4c8f95f8558b378cbe3f2067ac8d88f55c146c99f4c50626074f6ef","do":"step 6: Its index","i":5,"step":2098}
+{"digest":"0bda9367c3aae7d8c1fe68d0cd2326f9a02df9fe40f74daa6c0ea39f22e76bd8","do":"step 7: A drop from the middle","i":6,"step":2098}
+{"digest":"453e39c050b9aeadc4fedd2c544c6b78a4cd443ca8a68bd9f8e1b6492df5d67a","do":"step 8: Its index","i":7,"step":2098}
+{"digest":"72080e60385de12c220881984824690978743b31068446b68ee0ced08c775fc6","do":"step 9: A drop from the foot","i":8,"step":2098}
+{"digest":"c7dbfcfdf722d81441f640f0ef8a94bd0a51ed50404eaa20e5331c02b965a1be","do":"step 10: Its index","i":9,"step":2098}
+{"digest":"c7dbfcfdf722d81441f640f0ef8a94bd0a51ed50404eaa20e5331c02b965a1be","do":"the report","i":10,"step":2098}

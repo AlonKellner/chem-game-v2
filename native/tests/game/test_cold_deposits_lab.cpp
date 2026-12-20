@@ -110,7 +110,8 @@ TEST_CASE("deposits: a cold test tube stood in a warm beaker of iodine takes its
 	CHECK(over + 1 < f->wall_c.size());
 	// what left is what its mouth let out: no more than it had
 	CHECK(total(view) <= before);
-	CHECK(total(view) > 0.9 * before);
+	// (Stage 589: its walls radiate to its iodine and its bed takes their heat at its side: a tenth of it out, 10.3 %)
+	CHECK(total(view) > 0.85 * before);
 	// the deposit a row of its wall, not its contents
 	bool row = false;
 	for (const lab::SubstanceView &s : f->contents) {

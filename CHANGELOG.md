@@ -16,6 +16,90 @@
   - **Fixed: a tube carried by hand into a centrifuge** kept being shaken in its bucket, unseen while it spun; as the rotor
     stopped it clouded over again. A shake now ends where its vessel leaves the bench.
 
+## 0.624.1 (2026-12-20, Stage 622; the second colour by ratio)
+
+- `docs/TDD_622_SECOND_COLOUR_BY_RATIO.md` (T-REN-ZOOM-19; R-GPU-5; GAME_SPEC §12.2, §18 O51). The lab is as it was:
+  only the picture of bubbles in a liquid whose colour changes moves, within an eighth of what is visible.
+  - **A changed pixel's second colour (its bubbles left out) is taken from its first's change** where its colour alone
+    changed: the last second colour times the first's new over old, in each colour. It is read exactly again once its
+    changes count 16, each counting one more for each hundredth its colour moved by. Fizz seen close, governed: held at
+    6x 7.8 ms a frame from 8.9, settling there 8.5 from 9.8, at 2.4x 5.4 to 5.7 from 6.3.
+  - **O51**: each second colour by ratio within 1 on the eye metric of the exact one (fizz's worst 0.43, a deepening
+    blue's 0.16); its self-test a ratio a quarter too bright. `chem_tool study pass --limits` with `LAB_RATIO_STUDY`
+    holds a play to it; `LAB_SECOND_RATIO=1` reads every one, as before.
+
+## 0.624.0 (2026-12-20, Stage 624; a flame's plume under a vessel ends at its top)
+
+- `docs/TDD_624_PLUME_TO_THE_TOP.md` (fix forward of Stage 616: main's lab_tests.rest.8, "the air bends no line of sight
+  by the most it may (Stage 550)", on Linux and on the Mac alike). The lab is as it was; only the shimmer under a
+  warm vessel over a flame changes.
+  - **Fixed: the air bent sight by the most the pass allows at a heated vessel's floor.** Stage 616 merged a flame's
+    plume into its vessel's and left the flame's source with none, so its hot gas ended within a pixel at the vessel's
+    floor. The flame's plume now rises to the vessel's top, where their merged plume begins, and eases out over its
+    last fifth. The most a line of sight bends there is 0.61 px at 4x (of 3.53 allowed) and 1.33 px at 8x (of 7.05).
+
+## 0.618.8 (2026-12-20, Stage 610; a player's frames after a step, findings)
+
+- `docs/TDD_610_COLOURING_AFTER_A_STEP.md` (T-REN-ZOOM-18; R-GPU-5). Findings only: nothing in the game changes, to the
+  bit; a study's knob for timing alone.
+  - **What fizz's lean pass spends after a step, seen close**: 45,000 to 51,000 pixels coloured again a frame for eight
+    frames, 170 ns each. Listing the changed pixels again at every frame of the turns costs a millisecond at most: not
+    the cost. Nor are the bubbles shown again as their phase moves.
+  - **A changed pixel's second colour is a fifth of the frame** (the colour with its bubbly body left out, Stage 233):
+    governed, held at 6x 9.5 ms with it, 7.6 without. Its cost is its bands' light, not its walk of the kept beams
+    (0.15 ms of the 2): one walk for both colours cannot bring fizz under 8.33 ms, and is not built.
+  - `LAB_SECOND_COLOUR=0` (no second colour) and `=2` (its walk without its light), for timing alone.
+
+## 0.618.7 (2026-12-19, Stage 589; what lies in a vessel takes its walls' heat)
+
+- `docs/TDD_589_WHAT_LIES_IN_A_VESSEL.md` (T-GEN-2 part 2's Open, R-GEN-1; GAME_SPEC §6 "What lies in a vessel").
+  - **Aluminium shot melts over a Bunsen burner.** What lies in a vessel took its heat from the floor alone and through
+    its gas: a bed of shot on a red-hot floor stood near 470 °C. Now:
+    - a metal's grains conduct as the metal does (Lienhard's Tables A.1 and A.2: aluminium 237 W/m K, copper 398, iron
+      80, lead 35, magnesium 156, silver 427, zinc 121; magnesium oxide 48, graphite 165), and a solid with none
+      measured as the middle of its class (metals 156, the rest 2.9; held out, each typically off by 2.5 and 2.7 times);
+    - a bed against a vessel's side takes its heat as on its floor;
+    - the walls over what lies in a vessel radiate to its top, and the top radiates out of the mouth to the room (a
+      lid keeps that in: a bed of magnesium oxide over a burner comes 48 °C hotter with the lid on), each by its
+      emittance: the thermal camera's where tabled, else its long-wave index's over the band (water 0.94), else a
+      metal's 0.03 and anything else's 0.9.
+  - Each species is a metal or not as its optics say (a reflector by n + ik, a liquid with an extinction index, a
+    molten metal and its solid).
+
+## 0.618.6 (2026-12-20, Stage 607; a smell's mapping trained on the whole still picture, by a larger encoder)
+
+- `docs/TDD_607_SMELL_STILL_PICTURES.md` (T-SMELL-3 again; R-SMELL-3 partly). Research tools only (`tools/smell/`,
+  outside every gate): the game is as it was.
+  - **One still picture, its shape with its colour** (the user, 2026-12-20: "a simple visual word embedder which
+    does not take animation into account"; "the training to follow the full rendered image with the shape, not just
+    the colors"). A render table's row is one frame; the mappings are trained against LAION's CLIP ViT-H/14 and
+    scored by SigLIP 2 (`make smell-rank ON= BY=`); three more encoders pinned and asked (`bench/smell/e0.json`:
+    every one passes on colour, none agrees with the published pairs of a word and a shape on more than one look).
+  - **The shape asked alone.** Each "do its pictures say its words" measure also with every picture one plain
+    colour, and with the shape held still. From the structure alone, held out: V4 motes 0.62, V7 ripples 0.61, V6
+    strokes 0.60 by the shape alone (the zeros 0.49 to 0.55); the blob, the lines, the flow and the wisps hardly
+    above the zeros. The literature's shape is below chance on V4 and V6 (0.44).
+  - **The look is a black box to every trained mapping** (the user: "parameters come in, an image comes out"): one
+    network, one loss, every parameter. A term for the shape alone (M6) was tried, did no better than M4 on a
+    planted encoder, and is removed. M3n: the user's two steps with the second step a network; it ranks below the
+    table of nearest pictures it replaces.
+  - **The ranking moved** (`bench/smell/leaderboard.json`, 64 candidates, nine measures): V7 ripples by M4 leads
+    (11.6), then V7 M5 and V4 motes M4; Stage 602's leader, V3 blob M4, is sixth. Spearman 0.91 between the two
+    rankings. On frames truly rendered the order holds (`bench/smell/rendered.json`).
+  - `make smell-agree A= B=`: the same mapping trained against two encoders, how alike its parameters are, the
+    colour's and the shape's apart (`bench/smell/agreement.json`).
+
+## 0.618.5 (2026-12-20, Stage 616; a flame against what it meets, without the solver's change)
+
+- `docs/TDD_616_FLAME_MEETS.md` (T-BURN-11, R-BURN-1, R-LIQ-12; GAME_SPEC §12.5). The bench's lab is as it was: only
+  the picture changes.
+  - **A spirit burner's flame under what stands over it**: with its wick up, its flame meets a flask over it and
+    spreads along its bottom, as a Bunsen's does under a gauze (its three fuels' ladders solved again under a floor).
+  - **One plume over a heated vessel**: a flame's hot gas and the warm air off the vessel it heats rise from the
+    vessel's top as one shimmering plume of their summed heat, not two laid over each other.
+  - The narrow floor (a crucible's), the warm floor and the gauze's mesh are a later stage (616b): they change the
+    flame's solver, so every flame is solved again.
+
 ## 0.618.4 (2026-12-19, Stage 583; a vessel moved in front of another)
 
 - `docs/TDD_583_IN_FRONT_OF_ANOTHER.md` (GAME_SPEC §12.3 "What moves is shown where it is": over another, §18 `O42`,

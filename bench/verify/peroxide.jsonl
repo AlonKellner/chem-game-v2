@@ -1,7 +1,7 @@
 {"digest":"aa876a060b8bd5f2ca2434843e71a525942f029f702487ccddec424fcc7dc83d","do":"step 1: Your guess","i":0,"step":0}
-{"digest":"949667558c5ef6e430955231ac95433c5ee002acdca4f8954549b5c9ee8a4439","do":"step 2: The 0.5 M iodide into flask 1, its syringe on","i":1,"step":61}
-{"digest":"0c178084ccf0762c83f9a419f16b54dc15710135f1eed9fb14f4a7eb94ed0feb","do":"step 3: The 0.25 M iodide into flask 2, its syringe on","i":2,"step":122}
-{"digest":"8950928ef75edae1f5f8d2008fc2d2f13daca613f2a5c0b1f8ef188bba7db78d","do":"step 4: The water into flask 3, its syringe on","i":3,"step":183}
-{"digest":"8950928ef75edae1f5f8d2008fc2d2f13daca613f2a5c0b1f8ef188bba7db78d","do":"step 5: Log the three syringes","i":4,"step":183}
-{"digest":"dbf441862480926ee3040d74674ebd7fcd1c4215cc6696bf51ec546f22770276","do":"step 6: The oxygen comes off","i":5,"step":9004}
-{"digest":"dbf441862480926ee3040d74674ebd7fcd1c4215cc6696bf51ec546f22770276","do":"the report","i":6,"step":9004}
+{"digest":"d10c1bfd01f7e42feb2df4edac6ffd9870990def7e874c20efedca3ebe1217ac","do":"step 2: The 0.5 M iodide into flask 1, its syringe on","i":1,"step":61}
+{"digest":"b80fd2f1f61886f424c7dc63e6763d1d14a36257f9ee8d92192b364e6c2db8ba","do":"step 3: The 0.25 M iodide into flask 2, its syringe on","i":2,"step":122}
+{"digest":"dce95d2fe55d23abcfd2822f1b1a20b2521f299f4934b0bf7945d0b45609996e","do":"step 4: The water into flask 3, its syringe on","i":3,"step":183}
+{"digest":"dce95d2fe55d23abcfd2822f1b1a20b2521f299f4934b0bf7945d0b45609996e","do":"step 5: Log the three syringes","i":4,"step":183}
+{"digest":"f536ee4d9b820943240f372393af886cfbbf417e39b6f1a9908168df0f65660e","do":"step 6: The oxygen comes off","i":5,"step":9024}
+{"digest":"f536ee4d9b820943240f372393af886cfbbf417e39b6f1a9908168df0f65660e","do":"the report","i":6,"step":9024}
