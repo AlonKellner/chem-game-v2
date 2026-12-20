@@ -130,6 +130,45 @@ def test_patches_by_a_product_are_the_convolution_s_own_numbers():
     assert x.grad is not None and float(x.grad.abs().sum()) > 0
 
 
+class _ShapeReader:
+    """A made-up encoder that reads only where a picture's light is (its four quarters' lightness about its mean):
+    blind to colour, and to which of two tones is the light one once both ways are taken."""
+
+    name = "made-up"
+
+    def images(self, frames):
+        g = frames.astype(np.float64).mean(axis=-1) / 255.0
+        h, w = g.shape[1] // 2, g.shape[2] // 2
+        v = np.stack([g[:, :h, :w].mean(axis=(1, 2)), g[:, :h, w:].mean(axis=(1, 2)), g[:, h:, :w].mean(axis=(1, 2)), g[:, h:, w:].mean(axis=(1, 2))], axis=1)
+        v = np.abs(v - v.mean(axis=1, keepdims=True)) + 1e-3
+        return v / np.linalg.norm(v, axis=1, keepdims=True)
+
+    def prompts(self, words, templates):
+        ps = [p["words"] for p in dream.prompts()]
+        out = np.full((len(words), 4), 0.05)
+        for k, w in enumerate(words):
+            if w in ps:
+                out[k, ps.index(w) % 4] = 1.0
+        return out / np.linalg.norm(out, axis=1, keepdims=True)
+
+
+def test_a_mask_s_shape_and_its_colours_are_scored_apart():
+    rng = np.random.default_rng(3)
+    n = len(dream.prompts())
+    made = {}
+    for seed in (0, 1):
+        for i in range(n if seed == 0 else 8):
+            m = np.full((32, 32), 0.5, dtype=np.float32)
+            y, x = divmod(i % 4, 2)
+            m[y * 16 : y * 16 + 16, x * 16 : x * 16 + 16] = 1.0 if (i + seed) % 2 else 0.0  # its quarter stands out, either way
+            c = rng.random((2, 3)).astype(np.float32)
+            pic = np.clip((c[0] * (1 - m[..., None]) + c[1] * m[..., None]) * 255 + 0.5, 0, 255).astype(np.uint8)
+            made[(i, seed)] = {"picture": pic, "mask": m, "colours": c}
+    got = dream.apart(made, enc=_ShapeReader())
+    assert got["shape_alone"] > 0.7  # the quarter says which of four prompts
+    assert got["colour_alone"] < got["shape_alone"] - 0.15  # the colours on another smell's mask say less
+    assert got["drawn_twice"] == 8 and 0.0 <= got["same_smell_twice"] <= 1.0
+
 # ---- the learned look (smell/learned.py)
 
 

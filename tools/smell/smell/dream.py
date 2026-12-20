@@ -389,18 +389,61 @@ def headroom(drawn: dict, device: str = "cpu", by: str = SCORED_BY, pick_by: str
     return out
 
 
-def sheet(made: dict, path: str, per_row: int = 8, size: int = 160) -> str:
-    """One mode's first pictures on one sheet, in the prompts' order, each with its key below."""
-    from PIL import Image, ImageDraw
+def apart(made: dict, device: str = "cpu", by: str = SCORED_BY, enc=None) -> dict:
+    """The masks' pictures taken apart, by an encoder that took no part: how well a picture says its own words
+    (`words_of`'s mean over the smells) as drawn (`both`), with its mask in black on white and white on black
+    (`shape_alone`: no colour to answer), and with its two colours on another smell's mask (`colour_alone`: the
+    masks dealt round). And `same_smell_twice`: of the smells drawn twice, how often a second mask, colourless, is
+    nearest its own smell's first among the firsts."""
+    from .encoders import Encoder
 
     ps = prompts()
+    enc = enc or Encoder(by, device)
+    t = texts_of(enc, [p["words"] for p in ps])
+    n = len(ps)
+
+    def grey(job):
+        m = np.clip(made[job]["mask"], 0, 1)[..., None]
+        return [np.repeat((m * 255.0 + 0.5).astype(np.uint8), 3, axis=-1), np.repeat(((1.0 - m) * 255.0 + 0.5).astype(np.uint8), 3, axis=-1)]
+
+    def both_ways(jobs):  # a colourless mask's vector: the mean of its two polarities'
+        z = enc.images(np.stack([g for job in jobs for g in grey(job)]))
+        z = z.reshape(len(jobs), 2, -1).mean(axis=1)
+        return z / np.linalg.norm(z, axis=1, keepdims=True)
+
+    out = {"scored_by": by}
+    out["both"] = round(float(words_of(enc.images(np.stack([made[(i, 0)]["picture"] for i in range(n)])), t).mean()), 4)
+    first = both_ways([(i, 0) for i in range(n)])
+    out["shape_alone"] = round(float(words_of(first, t).mean()), 4)
+    dealt = []
+    for i in range(n):
+        m = np.clip(made[((i + n // 2) % n, 0)]["mask"], 0, 1)[..., None]
+        c = made[(i, 0)]["colours"]
+        dealt.append(np.clip((c[0] * (1.0 - m) + c[1] * m) * 255.0 + 0.5, 0, 255).astype(np.uint8))
+    out["colour_alone"] = round(float(words_of(enc.images(np.stack(dealt)), t).mean()), 4)
+    twice = [i for i in range(n) if (i, 1) in made]
+    if twice:
+        again = both_ways([(i, 1) for i in twice])
+        a, b = first[twice] - first[twice].mean(axis=0), again - again.mean(axis=0)
+        sim = (b / np.linalg.norm(b, axis=1, keepdims=True)) @ (a / np.linalg.norm(a, axis=1, keepdims=True)).T
+        out["drawn_twice"] = len(twice)
+        out["same_smell_twice"] = round(float((sim.argmax(axis=1) == np.arange(len(twice))).mean()), 4)
+    return out
+
+
+def sheet(made: dict, path: str, per_row: int = 7, size: int = 200, seed: int = 0) -> str:
+    """One mode's pictures on one sheet, in the prompts' order, each with its key below: the first of each smell
+    (`seed` 0), or the ones drawn again from other noise (`seed` 1: the smells drawn twice)."""
+    from PIL import Image, ImageDraw
+
+    ps = [(i, p) for i, p in enumerate(prompts()) if (i, seed) in made]
     rows = -(-len(ps) // per_row)
     out = Image.new("RGB", (per_row * (size + 8) + 8, rows * (size + 26) + 8), (244, 241, 234))
     draw = ImageDraw.Draw(out)
-    for i, p in enumerate(ps):
-        x, y = 8 + (i % per_row) * (size + 8), 8 + (i // per_row) * (size + 26)
-        out.paste(Image.fromarray(made[(i, 0)]["picture"]).resize((size, size), Image.LANCZOS), (x, y))
-        draw.text((x, y + size + 4), p["key"], fill=(31, 29, 26))
+    for k, (i, p) in enumerate(ps):
+        x, y = 8 + (k % per_row) * (size + 8), 8 + (k // per_row) * (size + 26)
+        out.paste(Image.fromarray(made[(i, seed)]["picture"]).resize((size, size), Image.LANCZOS), (x, y))
+        draw.text((x, y + size + 4), p["key"] + (" (again)" if seed else ""), fill=(31, 29, 26))
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     out.save(path)
     return path

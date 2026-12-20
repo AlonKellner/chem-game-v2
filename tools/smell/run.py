@@ -356,8 +356,13 @@ def main(argv: list[str] | None = None) -> int:
         drawn = dream.run(args.device)
         out = dream.report(drawn)
         out["headroom"] = dream.headroom(drawn, args.device)
+        if "mask" in drawn:
+            out["apart"] = dream.apart(drawn["mask"], args.device)
+            print("the masks taken apart: " + ", ".join(f"{k} {v}" for k, v in out["apart"].items()))
         for mode in drawn:
             print(dream.sheet(drawn[mode], args.out.replace(".png", f"_{mode}.png")))
+            if any(seed for _, seed in drawn[mode]):
+                print(dream.sheet(drawn[mode], args.out.replace(".png", f"_{mode}_again.png"), seed=1))
         h = out["headroom"]
         print(f"scored by {h['scored_by']}: drawn " + ", ".join(f"{k} {v:.3f}" for k, v in h["drawn"].items()) + "; each look's best: " + ", ".join(f"{k} {v:.3f}" for k, v in h["looks"].items()))
         for mode, doc in out["modes"].items():
