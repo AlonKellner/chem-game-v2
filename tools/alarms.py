@@ -34,6 +34,7 @@ ALARM_KNOWN_H = float(os.environ.get("ALARM_KNOWN_H", "3"))
 ALARM_OUT_H = float(os.environ.get("ALARM_OUT_H", "3"))
 ALARM_AGAIN_H = float(os.environ.get("ALARM_AGAIN_H", "12"))
 ALARM_OLDEST_H = 72.0  # a branch out longer than three days is let go (the train's banner's own horizon)
+PENDING_MOST_H = float(os.environ.get("ALARM_PENDING_MOST_H", "6"))  # a newer run waited for this long at most
 CHECK_EVERY_S = 600.0
 KNOWN_READ_S = 3600.0
 OUT = ("conflict", "records", "failed", "version", "stopped")  # tools/train.py FINAL, but landed
@@ -85,9 +86,11 @@ def owner_said(stage, claims):
 	return f"Stage {stage}" + (f" ({c.get('who')}, worktree {os.path.basename(c.get('cwd') or '') or '?'})" if c else "")
 
 
-def known_alarms(known, now, claims, lands_since=lambda sha: None):
+def known_alarms(known, now, claims, lands_since=lambda sha: None, pending=lambda wf, sha: False):
 	"""Main's known failures open past ALARM_KNOWN_H: [(key, owner branches, summary, question)], one per run that
-	first failed them (its entries together)."""
+	first failed them (its entries together). (The Inbox, 2026-12-20) One whose workflow runs again on a newer main
+	(PENDING(workflow, the failing run's commit)) waits for that run's verdict, PENDING_MOST_H at most: a land since
+	may be its fix (Stage 606's was, while alarms 39 and 40 fired on the run before it)."""
 	groups = {}
 	for name, info in sorted((known or {}).items()):
 		try:
@@ -102,6 +105,8 @@ def known_alarms(known, now, claims, lands_since=lambda sha: None):
 	out = []
 	for key, g in groups.items():
 		info, names = g["info"], g["names"]
+		if now - g["at"] < (ALARM_KNOWN_H + PENDING_MOST_H) * 3600 and pending(info.get("workflow"), info.get("run_sha")):
+			continue
 		stages = [int(s) for s in info.get("stages") or [] if str(s).isdigit()]
 		hours = (now - g["at"]) / 3600
 		lands = lands_since(info.get("since", ""))
@@ -190,7 +195,7 @@ def inbox_status(n):
 		return None
 
 
-def gather(now, known_reader=None):
+def gather(now, known_reader=None, pending=None):
 	"""(alarms that hold, claims) from the machine's state: the queue, each branch's outcome, main's known failures."""
 	import land
 	d = land_dir()
@@ -210,11 +215,29 @@ def gather(now, known_reader=None):
 		got = known_reader()
 		if got is not None:
 			cached = {"at": now, "known": got}
-	alarms = known_alarms(cached.get("known"), now, claims, lands_since_of) + out_alarms(states, queued, now, claims)
+	alarms = known_alarms(cached.get("known"), now, claims, lands_since_of, pending or pending_run) + out_alarms(
+		states, queued, now, claims)
 	return alarms, claims
 
 
-def check(now=None, force=False, known_reader=None, ask=None, status=None, say=None):
+def pending_run(workflow, sha):
+	"""Whether WORKFLOW runs (or waits to run) on a main newer than SHA: one question of GitHub's (the shared reader)."""
+	if not workflow or not sha:
+		return False
+	import ci
+	try:
+		runs = json.loads(ci.gh("api", f"repos/{ci.repo()}/actions/workflows/{workflow}/runs?branch=main&per_page=10"))
+	except (ci.Offline, OSError, ValueError):
+		return False
+	for r in runs.get("workflow_runs", []):
+		h = r.get("head_sha", "")
+		if r.get("status") != "completed" and h and h != sha and subprocess.run(
+				["git", "-C", ROOT, "merge-base", "--is-ancestor", sha, h], capture_output=True).returncode == 0:
+			return True
+	return False
+
+
+def check(now=None, force=False, known_reader=None, ask=None, status=None, say=None, pending=None):
 	"""At most once in CHECK_EVERY_S on the machine (FORCE: now): the alarms that hold kept (alarms.json), those due put
 	to the Inbox. The alarms that hold."""
 	now = time.time() if now is None else now
@@ -227,7 +250,7 @@ def check(now=None, force=False, known_reader=None, ask=None, status=None, say=N
 		held = load(path, {})
 		if not force and now - held.get("_checked", 0) < CHECK_EVERY_S:
 			return None
-		alarms, claims = gather(now, known_reader)
+		alarms, claims = gather(now, known_reader, pending)
 		alarms_by = {k: (o, w, q) for k, o, w, q in alarms}
 		kept = {k: v for k, v in held.items() if k in alarms_by}
 		for key, owners, what, question in due(alarms, kept, now, status or inbox_status):
@@ -280,6 +303,11 @@ def self_test():
 	two = next(a for a in got if "y.two" in a[2])
 	assert two[1] == ["stage-601", "stage-602"] and "one of" in two[2] and "bisect" in two[2], two
 	assert next(a for a in got if "z.none" in a[2])[1] == [] and "Dev" in next(a for a in got if "z.none" in a[2])[2]
+	# a newer run of the workflow under way: waited for, PENDING_MOST_H at most
+	waits = known_alarms(known, t0, claims, pending=lambda wf, sha: wf == "main.yml")
+	assert not any("rest.8" in w for _, _, w, _ in waits) and len(waits) == 2, waits
+	late = known_alarms(known, t0 + PENDING_MOST_H * 3600, claims, pending=lambda wf, sha: True)
+	assert len(late) == 3, late  # waited long enough (x.young, 7 h old, still waits till 9)
 	states = {"stage-605": {"train": "failed", "train_at": t0 - 4 * 3600, "train_hint": "its own gate failed"},
 	          "stage-610": {"train": "failed", "train_at": t0 - 4 * 3600},                 # queued again
 	          "stage-611": {"train": "failed", "train_at": t0 - 3600},                     # out an hour: not yet
@@ -301,29 +329,30 @@ def self_test():
 			real_cache = L.cache_dir
 			L.cache_dir = lambda: d
 			try:
-				held = check(t0, ask=ask, status=st, say=said.append)
+				nope = lambda wf, sha: False
+				held = check(t0, ask=ask, status=st, say=said.append, pending=nope)
 				assert len(asked) == 4 and len(held) == 4, asked                         # three known, one out
-				assert check(t0 + 60, ask=ask, status=st, say=said.append) is None        # once in CHECK_EVERY_S
-				check(t0 + CHECK_EVERY_S, ask=ask, status=st, say=said.append)
+				assert check(t0 + 60, ask=ask, status=st, say=said.append, pending=nope) is None        # once in CHECK_EVERY_S
+				check(t0 + CHECK_EVERY_S, ask=ask, status=st, say=said.append, pending=nope)
 				assert len(asked) == 4                                                    # open: not again
 				statuses.update({n: "answered" for n in range(1, 5)})
-				check(t0 + 2 * CHECK_EVERY_S, ask=ask, status=st, say=said.append)
+				check(t0 + 2 * CHECK_EVERY_S, ask=ask, status=st, say=said.append, pending=nope)
 				assert len(asked) == 4                                                    # answered, but lately
-				check(t0 + ALARM_AGAIN_H * 3600, ask=ask, status=st, say=said.append)
+				check(t0 + ALARM_AGAIN_H * 3600, ask=ask, status=st, say=said.append, pending=nope)
 				assert len(asked) == 9, (len(asked), said)  # the four again after 12 h, and x.young now past 3 h
 				# the owner's banner; an alarm that no longer holds is dropped
 				lines = []
 				banner("stage-616", say=lines.append)
 				assert len(lines) == 1 and "rest.8" in lines[0] and "yours" in lines[0], lines
 				save(os.path.join(d, "stage-605.json"), {"train": "queued", "train_at": t0})
-				check(t0 + ALARM_AGAIN_H * 3600 + CHECK_EVERY_S, ask=ask, status=st, say=said.append)
+				check(t0 + ALARM_AGAIN_H * 3600 + CHECK_EVERY_S, ask=ask, status=st, say=said.append, pending=nope)
 				lines.clear()
 				banner("stage-605", say=lines.append)
 				assert lines == [], lines
 				# the known failures read afresh only when the conductor's are over KNOWN_READ_S old
 				reads = []
 				later = t0 + ALARM_AGAIN_H * 3600 + 2 * CHECK_EVERY_S
-				check(later, ask=ask, status=st, say=said.append, known_reader=lambda: reads.append(1) or {})
+				check(later, ask=ask, status=st, say=said.append, known_reader=lambda: reads.append(1) or {}, pending=nope)
 				assert reads == [1]
 			finally:
 				L.cache_dir = real_cache

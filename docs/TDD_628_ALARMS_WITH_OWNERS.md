@@ -50,6 +50,11 @@ themselves. The next KPI reading after it lands shows the effect on "left out" a
   The owner is the stage landed between the last pass and the first failure. Several stages make "one of N stages
   landed between ... (bisect)". When none landed between, the owner is Dev (a runner's or the tooling's failure).
   When no run read passed it, the owner is also Dev, with the stage still to be found.
+- **A newer run waited for** (the Inbox's tuning, after requests 39 and 40). While the failure's workflow runs, or
+  waits to run, on a main newer than the failing run's commit (`pending_run`: one question through the shared reader;
+  `ci.known_failures` now keeps that commit as `run_sha`), its alarm waits for that run's verdict. A land since may be
+  the fix. It waits `PENDING_MOST_H` (6 h) at most past `ALARM_KNOWN_H`. With this, 39 and 40 would have waited for
+  run 50625227865, which carries 606.
 - **`out_alarms`**: a branch whose train ended it with `failed`, `conflict`, `records`, `version` or `stopped`, out
   between `ALARM_OUT_H` and three days, and not queued again.
 - **`check`**: at most once in `CHECK_EVERY_S` (10 minutes) on the machine, under a lock that a make never waits on.
@@ -84,6 +89,8 @@ themselves. The next KPI reading after it lands shows the effect on "left out" a
   - request 40: `lab_tests.threaded.13` under ASan for 3.6 h. Owner: Dev, since no run read passed it.
 
   Both are Dev's, and the Inbox was told. No branch was out of the queue past 3 h.
+- After the tuning, the same check at 15:35 held both: main's sanitizers were running on a main with 606
+  (`pending_run` true). The self-test covers it: one whose workflow runs again waits, and after 6 h it is raised.
 
 ## 4. Phases
 
