@@ -95,6 +95,8 @@ plate: the plate unseen).
   at the worst, against 11.98 recorded) and `past_both` (11.03 against 9.13), Stage 557's taken-up vessel eased nearer:
   Stage 612's.
 - No digest moves: the CPU's frames have no view's resample, and the scene at rest is as it was.
+- `tools/pass_budget.json`: RESAMPLE's budget written again (`room_at`, `whole_bare`: 101 functions to 103, 13,053
+  instructions to 13,287, 50,640 written out to 55,872); no other pass moved.
 
 ## Open
 
