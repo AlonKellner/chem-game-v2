@@ -93,4 +93,4 @@ most (2100 steps, 1.0 before); flared, 858 against 192001 at 1/1920 s, 3.4 (3958
 | A | The probe, the cause, three forms tried | done |
 | B | The source in the solve, the tests | done |
 | C | ASan; every experiment on the runners; the pace on the burning ones; records | done |
-| D | The inbox's sign-off | |
+| D | The inbox's sign-off | done (request 52) |
