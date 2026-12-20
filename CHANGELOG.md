@@ -14,6 +14,50 @@
     tube salted, one spun, one left standing, and a tube with no soap beside them; the report reads their boundaries.
   - **Knob M11, `mixing.soap`** (in the textbook preset): off, a soap lowers no tension and holds no drops apart.
 
+## 0.614.1 (2026-12-19, Stage 586; a frame that finds the lab's steps still running waits for none of them)
+
+- `docs/TDD_586_FRAME_NOT_WAITED.md` (GAME_SPEC §13.1; R-GPU-5, T-GPU-5). The lab and the picture are as before: the same
+  steps, drawn when they end.
+  - **Waiting on the lab misses a third of the refreshes it did.** A frame that finds the last frame's steps still running,
+    nothing on the screen moving by itself, gives them its time and waits for none; the game keeps its files (progress,
+    pictures, exports) once the steps have ended, where the first of them waited for the steps before every frame. Over
+    eleven experiments at a person's pace: 1.12 % of a 120 Hz display's refreshes missed while waiting, down to 0.33 %;
+    half seconds that stutter, 73 down to 4. The density bottle (isopycnic), 10.2 % down to 0.2.
+  - **The density bottle's lab is a little behind while it runs fast through a wait**: 10 to 19 % (some 2.5 to 5 s of a
+    person's 88), its step longer than a frame. Every other experiment keeps its pace to the frame.
+
+## 0.614.0 (2026-12-20, Stage 614; no missed hand-offs with the inbox)
+
+- `docs/TDD_614_NO_MISSED_HANDOFFS.md` (T-DEV; the user's request, 2026-12-20). No behaviour of the lab changes, and no
+  record does.
+  - **A sign-off from the inbox means land now.** It carries no precondition: `make land` already waits for the
+    branch's own gate. `make ask-wait` says so.
+  - **A session that tells the user it is waiting names what it waits on**: the inbox's request, a run's URL, or the
+    user's answer. Never "waiting" alone.
+
+## 0.609.0 (2026-12-20, Stage 609; every question for the user asked of the inbox first)
+
+- `docs/TDD_609_QUESTIONS_TO_THE_INBOX.md` (T-DEV; the user's request, 2026-12-20). No behaviour of the lab changes, and
+  no record does.
+  - **Every question for the user goes to the inbox first, not only sign-offs.** A session asks `make ask KIND=question`
+    and waits (`make ask-wait ID=n`). The inbox answers it on the user's behalf (exit 0), or says it is the user's
+    (exit 4). Only then does the session ask the user, with the inbox's opinion in its question. CLAUDE.md says it as a
+    standing rule.
+  - A question is a request of its own: it neither replaces the branch's sign-off request nor is replaced by it.
+
+## 0.604.6 (2026-12-20, Stage 590; fizz seen close, findings)
+
+- `docs/TDD_590_FIZZ_CLOSE.md` (T-REN-ZOOM-17; R-GPU-5). Findings only: nothing in the game changes, to the bit.
+  - **Where fizz's frame goes at 6x**: every sixteenth frame the flask's 400,000 pixels are coloured again from their
+    kept beams (its copper's blue deepening past what a colour is held to). Its bubbles are a seventh of a frame; a cache
+    of them by place alone, and a colour held to a looser step, were tried and dropped.
+  - **A colour's change by a lattice of ratios**, built and dropped: strips of whole tiles coloured from their beams keep
+    their change, new over old in each colour, and a pixel between takes its strips' change. On the CPU's frames a
+    beaker at 2.4x took 70 % of its changes by ratios, within 0.17 on the eye metric of its beams'; with each pass waited
+    for, the lean pass's work for a step at 6x 67 ms to 27. Governed (a player's frames), no mark gained beyond the turns'
+    spread (held 6x 8.92 ms against 8.75): the governor already spreads the colouring, and the lean pass's 7 to 10 ms a
+    frame after a step goes on with fewer pixels coloured. Open: those frames' lean pass.
+
 ## 0.604.5 (2026-12-19, Stage 603; the blind gallery, the verdict's ranking and the judge)
 
 - `docs/TDD_603_SMELL_VERDICT.md` (T-SMELL-4; R-SMELL-3 and R-SMELL-4 partly). Research tools only (`tools/smell/`,
