@@ -231,3 +231,52 @@ TEST_CASE("ui: a spirit burner chosen, its wick is its slider, in mm, its match 
 	CHECK(lamp(ui->lab()).lit);
 	CHECK(lamp(ui->lab()).burning > 1.2);
 }
+
+TEST_CASE("spirit burner: of each fuel, its wick up and lit, alone and under a flask, after a wait it burns steadily frame to frame in the steps the guide chooses: what it burns (its flame's size) never jumps (SM1) (Stage 620)") {
+	// (the screen's frames: each 1/60 s of the clock in the guide's steps, taken whole, Lab::run; a wait's one long run
+	// before them, a command's, whose last step is cut to end it: the lamp over a second after it, its vapour burnt as the
+	// step before brought it (docs/TDD_620_SPIRIT_BURNS_STEADY.md), then the 120 frames judged. Its guide following
+	// the lamp's vapour held methanol's and propan-2-ol's frames in a cycle of 1/240 s and 1/60 s steps, its flame
+	// between 0.6 and 2.9 of what it burnt)
+	for (const std::string fuel : { "", "methanol", "isopropanol" }) {
+		for (const bool flask : { false, true }) {
+			CAPTURE(fuel);
+			CAPTURE(flask);
+			const std::string lamp_json = R"({"id": "lamp", "kind": "spirit_burner", "fuel_g": 30, "at": [10, 22])" + (fuel.empty() ? std::string() : R"(, "fuel": ")" + fuel + R"(")") + "}";
+			const std::string flask_json = R"(, {"id": "flask", "kind": "vessel", "glassware": "conical_flask", "volume_ml": 250, "wall": "glass", "wall_g": 110, "at": [29, 22], "contents": {"water": {"g": 100}}})";
+			auto l = open(R"({"format": "chem-bench/2", "grid": [48, 32], "room": {"celsius": 20, "air_mol": 1000}, "items": [)" + lamp_json + (flask ? flask_json : std::string()) + "]}");
+			if (flask) {
+				must(*l, R"({"do": "heat", "burner": "lamp", "vessel": "flask"})");
+			}
+			must(*l, R"({"do": "light", "burner": "lamp"})");
+			must(*l, R"({"do": "valve", "burner": "lamp", "to": 1})");
+			must(*l, R"({"do": "wait", "seconds": 120})");
+			lab::Lab::RunOptions o;
+			o.longest = l->step_ticks();
+			o.whole = true;
+			std::vector<double> b;
+			int led = 0; // frames whose last step the lamp's vapour led (GUIDE_SPENT: never; its wick's boiling may)
+			for (int k = 0; k < 210; ++k) {
+				std::string why;
+				REQUIRE_MESSAGE(l->run(l->step_ticks(), why, o), why);
+				if (k < 90) { // (the wait's last step's wake)
+					continue;
+				}
+				b.push_back(lamp(*l).burning);
+				const std::string reason = l->guide_reason();
+				led += reason.rfind("lamp ", 0) == 0 && reason.find("vapour") != std::string::npos ? 1 : 0;
+			}
+			double mean = 0.0, step = 0.0, lo = b.front(), hi = b.front();
+			for (size_t k = 0; k < b.size(); ++k) {
+				mean += b[k] / static_cast<double>(b.size());
+				lo = std::min(lo, b[k]);
+				hi = std::max(hi, b[k]);
+				step = k > 0 ? std::max(step, std::abs(b[k] - b[k - 1])) : step;
+			}
+			MESSAGE((fuel.empty() ? std::string("ethanol") : fuel) << std::string(flask ? " under a flask" : " alone") << ": burning " << mean << " (" << lo << " to " << hi << "), its biggest step a frame " << step / mean << " of it");
+			CHECK(mean > 0.3);
+			CHECK(step <= 0.02 * mean);
+			CHECK(led == 0);
+		}
+	}
+}

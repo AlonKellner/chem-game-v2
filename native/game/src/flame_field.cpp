@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <memory>
 #include <mutex>
 
 namespace lab::flame_field {
@@ -237,14 +238,16 @@ const std::vector<Kind> &table() {
 			std::sort(kind.sides.begin(), kind.sides.end(), [](const Kind &a, const Kind &b) { return a.toward < b.toward; });
 			// (Stage 595) a head's grid: its hole's flame over every hole
 			if (const Grid *g = grid_of(kind.name)) {
+				// (Stage 640) each tiled rung made on the heap (tiled's result made there, no temporary), then copied in:
+				// under ASan each temporary Rung (86 KB) kept a slot of its own, 173 KB of a worker thread's 512 KB
 				const auto tile = [g](Kind &of) {
-					for (Rung &r : of.rungs) {
-						r = tiled(*g, r);
-					}
+					const auto one = [g](Rung &r) {
+						const std::unique_ptr<Rung> t(new Rung(tiled(*g, r)));
+						r = *t;
+					};
+					std::for_each(of.rungs.begin(), of.rungs.end(), one);
 					for (std::vector<Rung> &list : of.floors) {
-						for (Rung &r : list) {
-							r = tiled(*g, r);
-						}
+						std::for_each(list.begin(), list.end(), one);
 					}
 				};
 				tile(kind);
@@ -325,11 +328,21 @@ float between(float a, float b, double t) {
 	return static_cast<float>((1.0 - t) * static_cast<double>(a) + t * static_cast<double>(b));
 }
 
-// a list of rungs (by their parameter, rising) read at a parameter
-Field at_rungs(const std::vector<Rung> &r, double param) {
-	Field f;
+// (Stage 640) a field made nought where it is (a Field{} would be a temporary of its size on the stack)
+void cleared(Field &f) {
+	f.half_width_m = f.height_m = 0.0;
+	f.grid.fill(0.0f);
+	for (auto &w : f.wave) {
+		w.fill(0.0f);
+	}
+	f.soot_under.fill(0.0f);
+}
+
+// a list of rungs (by their parameter, rising) read at a parameter, into F (Stage 640: written where it is, every member)
+void at_rungs(const std::vector<Rung> &r, double param, Field &f) {
+	cleared(f);
 	if (r.empty()) {
-		return f;
+		return;
 	}
 	size_t hi = 0;
 	while (hi < r.size() && r[hi].param < param) {
@@ -350,7 +363,7 @@ Field at_rungs(const std::vector<Rung> &r, double param) {
 				f.wave[static_cast<size_t>(w)][i] = static_cast<float>(e.wave[static_cast<size_t>(w)][i] * scale);
 			}
 		}
-		return f;
+		return;
 	}
 	const Rung &a = r[hi - 1], &b = r[hi];
 	const double t = (param - a.param) / (b.param - a.param);
@@ -365,12 +378,10 @@ Field at_rungs(const std::vector<Rung> &r, double param) {
 			f.wave[w][i] = between(a.wave[w][i], b.wave[w][i], t);
 		}
 	}
-	return f;
 }
 
-// two fields of one burner mixed: t of the way from a to b, their boxes and their grids
-Field mixed(const Field &a, const Field &b, double t) {
-	Field f;
+// two fields of one burner mixed: t of the way from a to b, their boxes and their grids, into F (not A or B; every member)
+void mixed(const Field &a, const Field &b, double t, Field &f) {
 	f.half_width_m = a.half_width_m + t * (b.half_width_m - a.half_width_m);
 	f.height_m = a.height_m + t * (b.height_m - a.height_m);
 	for (size_t i = 0; i < f.soot_under.size(); ++i) {
@@ -382,7 +393,6 @@ Field mixed(const Field &a, const Field &b, double t) {
 			f.wave[w][i] = between(a.wave[w][i], b.wave[w][i], t);
 		}
 	}
-	return f;
 }
 
 } // namespace
@@ -424,12 +434,21 @@ Place place_of(const Kind &k, Point p, int floor) {
 	return { a, b, air, std::clamp((toward - from) / (to - from), 0.0, 1.0), std::clamp(p.gas / least, 0.0, 1.0) };
 }
 
-Field at_point(const Kind &k, Point p, int floor) {
+// (Stage 640) into F: the two ladders' fields in this thread's scratch, not the stack (each 86 KB; 172 KB under ASan)
+void at_point(const Kind &k, Point p, int floor, Field &f) {
 	const Place l = place_of(k, p, floor);
 	if (l.b == nullptr) {
-		return at_rungs(*l.a, l.air);
+		at_rungs(*l.a, l.air, f);
+		return;
 	}
-	Field f = mixed(at_rungs(*l.a, l.air), at_rungs(*l.b, l.air), l.t);
+	static thread_local std::unique_ptr<Field> a_held, b_held;
+	if (!a_held) {
+		a_held = std::make_unique<Field>();
+		b_held = std::make_unique<Field>();
+	}
+	at_rungs(*l.a, l.air, *a_held);
+	at_rungs(*l.b, l.air, *b_held);
+	mixed(*a_held, *b_held, l.t, f);
 	if (l.scale < 1.0) {
 		f.half_width_m *= l.scale;
 		f.height_m *= l.scale;
@@ -445,7 +464,6 @@ Field at_point(const Kind &k, Point p, int floor) {
 			}
 		}
 	}
-	return f;
 }
 
 // (Stage 559) at_point's box alone
@@ -467,34 +485,54 @@ Box box_point(const Kind &k, Point p, int floor) {
 } // namespace
 
 Field at(const Kind &k, Point p) {
-	return at_point(k, p, -1);
+	Field f; // (the caller's: returned where it was made)
+	at_point(k, p, -1, f);
+	return f;
 }
 
-Field at(const Kind &k, Point p, double gap_m) {
-	const Field free = at_point(k, p, -1);
-	if (!(gap_m > 0.0) || k.floors.empty() || k.floors.size() != k.floor_shares.size() || !(free.height_m > 0.0)) {
-		return free;
+namespace {
+
+// (Stage 640) at's field under a floor, into F: the levels it lies between in this thread's scratch, not the stack (each
+// 86 KB: at was 259 KB under ASan, of a macOS worker thread's 512 KB)
+void at_gap(const Kind &k, Point p, double gap_m, Field &f) {
+	at_point(k, p, -1, f); // (free)
+	if (!(gap_m > 0.0) || k.floors.empty() || k.floors.size() != k.floor_shares.size() || !(f.height_m > 0.0)) {
+		return;
 	}
-	const double share = gap_m / free.height_m;
+	const double share = gap_m / f.height_m;
 	if (share >= 1.0) {
-		return free;
+		return;
 	}
 	// its levels: the free field at a share of 1, then each floor's, falling
+	static thread_local std::unique_ptr<Field> held_a, held_b;
+	if (!held_a) {
+		held_a = std::make_unique<Field>();
+		held_b = std::make_unique<Field>();
+	}
+	Field *above = held_a.get(), *below = held_b.get();
 	double upper = 1.0;
-	Field above = free;
+	*above = f;
 	for (size_t n = 0; n < k.floors.size(); ++n) {
 		const double lower = k.floor_shares[n];
-		Field below = at_point(k, p, static_cast<int>(n));
+		at_point(k, p, static_cast<int>(n), *below);
 		if (share >= lower) {
-			Field f = mixed(above, below, (upper - share) / (upper - lower));
+			mixed(*above, *below, (upper - share) / (upper - lower), f);
 			f.height_m = gap_m; // (its top the floor: each level's is its share of the free box's, so this is theirs mixed)
-			return f;
+			return;
 		}
 		upper = lower;
-		above = std::move(below);
+		std::swap(above, below);
 	}
-	above.height_m = gap_m; // (under its last floor: the last's, its box's top the floor)
-	return above;
+	f = *above;
+	f.height_m = gap_m; // (under its last floor: the last's, its box's top the floor)
+}
+
+} // namespace
+
+Field at(const Kind &k, Point p, double gap_m) {
+	Field f; // (the caller's: returned where it was made)
+	at_gap(k, p, gap_m, f);
+	return f;
 }
 
 double soot_under(Point p, double gap_m, double along_m) {
@@ -516,7 +554,14 @@ double soot_under(const std::string &name, Point p, double gap_m, double along_m
 		const Kind *k = kind(name);
 		Last &l = kept[next];
 		next = (next + 1) % kept.size();
-		l = Last{ name, p, gap_m, k != nullptr && p.gas > 0.0 ? at(*k, p, gap_m).soot_under : Under{} };
+		static thread_local std::unique_ptr<Field> field; // (Stage 640: not a temporary on the stack, 86 KB)
+		if (!field) {
+			field = std::make_unique<Field>();
+		}
+		if (k != nullptr && p.gas > 0.0) {
+			at_gap(*k, p, gap_m, *field);
+		}
+		l = Last{ name, p, gap_m, k != nullptr && p.gas > 0.0 ? field->soot_under : Under{} };
 		of = &l;
 	}
 	const Data::Burner *own = data().burner(name);
@@ -681,7 +726,8 @@ const Look &look(const std::string &name) {
 			return v.empty() ? 0.0 : v[static_cast<size_t>(0.95 * static_cast<double>(v.size() - 1))];
 		};
 		const auto most = [&](double param, int c) {
-			const Field f = at(*k, param);
+			const std::unique_ptr<Field> held(new Field(at(*k, param))); // (Stage 640: made on the heap, 86 KB)
+			const Field &f = *held;
 			std::vector<double> v;
 			for (int z = 0; z < GRID_Z; ++z) {
 				for (int x = 0; x < GRID_X; ++x) {

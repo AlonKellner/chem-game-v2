@@ -5196,3 +5196,70 @@ butane three orders off (Ruth 1986's 1.2 to 6.2 ppm), where Nagata's was taken. 
 thresholds' order of magnitude (laboratories differ by a factor of ten on one compound); medium for the calibrated
 ones; low for the four estimated. The fragrance labels (GoodScents, Leffingwell) are shown to the author for
 reference and are in no row.
+
+## Sodium dodecyl sulfate (Stage 605)
+
+GAME_SPEC §6 "Drops", Soap; `docs/TDD_605_SOAP.md`. Read 2026-12-20, from the pages named. Gated in
+`native/tests/test_soap.cpp`, the tubes in `native/tests/game/test_soap_emulsion.cpp`.
+
+**The salt and its ion.**
+- **Molar mass** 288.38 g/mol (NIST Chemistry WebBook, C151213; the formula's own).
+- **ΔfH° of the ion** (estimated, sum of parts): 1-dodecanol's liquid −528.5 ± 0.8 kJ/mol (Mosselman and Dekker 1975, *J. Chem.
+  Soc. Faraday Trans. 1*, 417, as the NIST WebBook gives it), plus the table's hydrogen sulfate ion (−893.162), less its water
+  (−285.83): −1135.832, the ester's own heat of forming taken as nought. Error some tens of kJ/mol.
+- **ΔfH° of the solid** is the ion's and sodium's, its heat of solution taken as nought (Mazer and Olofsson 1982 measured it;
+  not read): −1375.952. The estimators give −1365 ± 39 from the ions (`chem_tool estimate`).
+- **Density, S° and Cp of the solid** (estimated, `chem_tool estimate`, Stage 519's methods): 1.497 g/cm³ by its ions' volumes
+  (±0.35; the US Coast Guard's CHRIS gives "greater than 1.1"; the crystal structures, Coiro et al. 1986, 1987, not read), S° 450
+  J/(mol K) by its volume (±26), Cp 450 by Kopp's rule (±20).
+- **The ion's Cp** is the solid's less sodium's (the dissolving's ΔCp taken as nought): 619.95 on the model's footing.
+- **The ion's S°** (calibrated): set so the solid saturates water at **15 g in 100 mL at 20 °C** (ICSC 0502, ILO and WHO 2008;
+  the Merck Index's "1 g dissolves in 10 mL water", as PubChem gives it): 370.88 J/(mol K). The game's 0.519 mol/kg against
+  0.520. Its Krafft point (some 13 °C, Vautier-Giongo and Bales 2003, *J. Phys. Chem. B* 107, 5398, Table 1) is not modelled
+  (§20).
+- **The ion's volume** (measured): its apparent molar volume in micelles, 249.75 cm³/mol at 25 °C, from Vass, Török, Jákli and
+  Berecz 1988 (*Prog. Colloid Polym. Sci.* 76, 221; the abstract's 4.1472e-22 cm³ a molecule past 0.04 mol/dm³). The
+  monomer's (Musbally, Perron and Desnoyers 1974) was not read. Medium confidence.
+- **The ion's diffusion** (measured, second hand): 0.57e-9 m²/s, Warren, Shin and Stone 2019 (*Soft Matter* 15, 278), Table 1,
+  the baseline of their refs 32 to 36; Nernst and Einstein from its limiting conductivity, 21.6 S cm²/mol (Mukerjee, Mysels and
+  Dulin 1958, as Benrraou, Bales and Zana 2003 give it), 0.575e-9.
+- **Its crystallization's rate** (stand-in): every soluble salt's (potassium chloride's, itself copper sulfate's pentahydrate's).
+
+**Its micelles** (measured: Mukerjee and Mysels 1971, *Critical Micelle Concentrations of Aqueous Surfactant Systems*,
+NSRDS-NBS 36, a US government work, nvlpubs.nist.gov, SDS's table, p. 61 of the PDF).
+- **CMC** 8.2 mM at 25 °C (Elworthy and Mysels 1966, rated AA).
+- **With salt** (Williams, Phillips and Mysels 1955, BA; Mysels 1965): 3.132 mM in 0.03 M NaCl, 1.491 in 0.100, 0.90 in 0.2.
+  Corrin and Harkins' slope fitted to the four, **0.679**; Quina, Nassar, Bonilha and Bales 1995 (*J. Phys. Chem.* 99, 17028) quote
+  0.678 and 0.679. The game's within 1.3, 0.4 and 3.8 %.
+- **With temperature** (Flockhart 1961, BA): 8.43, 8.25, 8.16, 8.23, 8.39, 8.60 mM at 15 to 40 °C by fives. A parabola about 25 °C
+  fitted, **2.61e-4 a kelvin squared**: within 0.7 %.
+
+**At an oil's boundary.**
+- **Its most there** (measured): 3.07 ± 0.02 µmol/m² (54.1 Å² a molecule) at cyclohexane and water in 0.30 M NaCl:
+  Verhoeckx, de Bruyn and Overbeek 1987 (*J. Colloid Interface Sci.* 119, 409), Table I; their scan at
+  overbeek.sites.uu.nl, read by eye. Rehfeld 1967's 48.3 Å² with no salt (as Verhoeckx gives it) agrees within a tenth;
+  salt changes it little (Van Voorst Vader 1960, as they give it). Kegel et al. 1993 (*Langmuir* 9, 252), Table III: 3.45 in 0.2
+  M NaCl.
+- **The tension** falls as Szyszkowski's law has it, 2 RT Γ∞ ln(1 + K a), a the free soap's and its counter-ions' mean
+  concentration (so a salt crowds it to the boundary: the 2 RT of a soap alone becomes RT in a salt's excess), constant past the
+  CMC. **K = 1519 L/mol** (calibrated): from Rehfeld's clean 50 mN/m (the game's Fowkes gives 50.3) to Verhoeckx's 2.42 mN/m
+  above the CMC in 0.30 M NaCl (their Fig. 9's caption). With no salt the game's tension at the CMC is 10.7 mN/m; Verhoeckx's
+  Fig. 2 reads some 5 by eye (second hand). **Low confidence** away from 0.3 M salt.
+- **Its charge there** (calibrated): the share of it that keeps its charge, **0.0938**, so an oil drop with 7.5 mM of it at an
+  ionic strength of 10 mM stands at **−78.6 mV** (Urbina-Villalba, Di Scipio and García-Valera 2013, arXiv:1401.1088, open:
+  hexadecane and tetrachloroethylene drops), Grahame's potential at the surface taken for the zeta potential. Low confidence:
+  one point, and the zeta lies some way out from the surface.
+- **The film between two drops** is DLVO's: the charge held (Grahame's potential in the water's strength), its double layer's
+  64 n kT tanh²(eψ/4kT) e^(−κh), and van der Waals' with an alkane's Hamaker constant across water, **5.4e-21 J** (as
+  Urbina-Villalba et al. give it for hexadecane; its source not named there). Nothing fitted: drops of 5 and 50 µm stay apart in
+  0.1 M NaCl (2100 and 21000 kT) and merge in 0.3 M, as Krebs, Schroën and Boom 2012 found colliding hexadecane drops in a chip
+  (*Soft Matter* 8, 10650, the abstract: stable to unstable "when increasing the NaCl bulk concentration from 0.1 M to 0.3 M",
+  "consistent with DLVO").
+- **What a cream's films stand** (calibrated): DLVO's most pressure, some hundreds of kPa, is ten times what is measured, which
+  breaks by holes that open in a film before it (Bibette, Morse, Witten and Weitz 1992, *PRL* 69, 2439, the abstract). The game
+  takes DLVO's most times **0.4986 µm over the drops' radius**, fitted so a cream with 1 % of the soap and no salt stands
+  **0.2 Pa m over its radius**: the middle of 0.1 to 0.3 Pa m, Whitby and Wanless 2016 (*Materials* 9, 626, open), 4.4, for
+  surfactant- and protein-held emulsions (Tcholakova, Denkov and Lips 2008, *PCCP* 10, 1608, as they give it; not read). Its
+  share of salt and of soap is DLVO's. **Low confidence**: the measured tables (Bibette 1992, Tcholakova 2008, Feng 2013's
+  Fig. 2.8) were not read; Dekker et al. 2020 (*Langmuir*, CC BY-NC-ND) found a squeezed SDS cream's rupture not set by
+  this balance at all, at ionic strengths to 60 mM.
