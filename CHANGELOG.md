@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 604; session records held where they are checked)
+## 0.604.0 (2026-12-20, Stage 604; session records held where they are checked)
 
 - `docs/TDD_604_SESSION_RECORDS_HELD.md` (dev cycle; no behaviour, no record changes).
   - **The `session_record` self-test makes its own record** (`chem_tool bench --record`, 0.4 s). Before, it used
