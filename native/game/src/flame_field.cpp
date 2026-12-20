@@ -28,6 +28,14 @@ const Data &data() {
 	static const Data d = data_of(lab::flame::FLAME_JSON);
 	return d;
 }
+// (Stage 587) the spirit burner's other fuels' makes, and whether a kind is one
+const std::vector<SpiritMake> &spirits() {
+	static const std::vector<SpiritMake> all = spirit_makes(lab::flame::FLAME_JSON);
+	return all;
+}
+bool spirit_fuel_of(const std::string &kind) {
+	return spirit_make(spirits(), kind) != nullptr;
+}
 Stream bunsen(Point p) { return bunsen(data(), p.gas, p.air); }
 Stream spirit(double share) { return spirit(data(), share); }
 Rung solve(const Stream &s, double param, double floor_m) { return solve(data(), s, param, floor_m); }
@@ -440,7 +448,7 @@ double flicker_hz(const std::string &kind) {
 	}
 	const Data &d = data();
 	const Data::Burner *own = d.burner(kind);
-	return puff_hz(kind == "spirit" ? 2.0 * d.wick_radius : (own != nullptr ? own->bore_mm : d.bore_mm) * 1e-3);
+	return puff_hz(kind == "spirit" || spirit_fuel_of(kind) ? 2.0 * d.wick_radius : (own != nullptr ? own->bore_mm : d.bore_mm) * 1e-3);
 }
 
 double puff_hz(double diameter_m) {
@@ -498,10 +506,11 @@ double cone_soot_share(const std::string &kind, double param) {
 const Look &look(const std::string &name) {
 	static std::mutex lock;
 	static std::map<std::string, Look> made; // (a map: what it gave out stays where it was)
-	if (data().burner(name) != nullptr) {
+	if (const bool lamp = spirit_fuel_of(name); data().burner(name) != nullptr || lamp) {
 		// (Stage 565) another make's gas burner burns as a Bunsen's flame does: each channel's light a unit of its column the
-		// Bunsen's (its columns are what differ), drawn at its own size
-		Look l = look("bunsen");
+		// Bunsen's (its columns are what differ), drawn at its own size; (Stage 587) a spirit burner's other fuel's, the
+		// spirit burner's
+		Look l = look(lamp ? "spirit" : "bunsen");
 		l.drawn = nlohmann::json::parse(lab::flame::FLAME_JSON).at("field").at(name).at("drawn").get<double>();
 		const std::lock_guard<std::mutex> hold(lock);
 		return made.try_emplace(name, l).first->second;

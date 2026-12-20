@@ -2718,6 +2718,60 @@ about a 7.5 by 10 cm cylinder and its radiation, a factor of two). At 60 g/h the
 toward some 0 C, where butane's vapour stands at one atmosphere and the flame dies down: a butane cartridge burner fades
 in a cold room, as a person who has used one knows.
 
+## The spirit burner's wick (Stage 587)
+
+`data/flame.json`'s `spirit` `wick_mm`, `wick_least_mm`, `wick_most_mm`; `flame::wick_share` in
+`native/game/src/flame.cpp`; gates in `native/tests/game/test_spirit_wick.cpp`. No measured burning rate of a lamp's
+wick by its height was found.
+
+**Its heights (design).** As it is made, 4.5 mm out of its collar: there its burning surface, the wick's top and its
+sides, pi r^2 + 2 pi r h, is a sphere's of the wick's radius (4 pi r^2, r 3 mm), so Spalding's rate over the wick's
+radius (Stage 124) is the rate of a wick at that height, to the bit. Turned from 1 to 9 mm; at 9 mm it burns 1.32 times
+as fast, within the flame's ladder (its last rung 1.35). Its rate at a height h goes as the radius of the sphere of the
+same surface, sqrt(r^2 / 4 + r h / 2): Spalding's law is a sphere's, and the wick's top and sides burn as one surface
+(the flame's own shape over a cylinder left out). Held by `spirit burner: its wick as it is made burns at Spalding's
+rate to the bit; turned up it burns faster, down slower, as its surface's sphere`.
+
+## The spirit burner's fuels (Stage 587)
+
+`data/flame.json`'s `spirit` `fuels` (each fuel's burning) and `field` `fuels` `methanol`, `isopropanol` (their flames,
+solved as `field` `spirit_methanol`, `spirit_isopropanol`); `flame::spirit_of` in `native/game/src/flame.cpp`; gates in
+`native/tests/game/test_spirit_wick.cpp`. Their liquids and vapours are Stage 565's (Fuels, above). Read 2026-12-19.
+
+**Their transfer numbers (estimated, scaled).** No transfer number or burning constant was found for methanol or
+propan-2-ol in a source that could be read (Kanury's book is not open; NPTEL's table of burning constants has ethanol
+alone). Each is Spalding's, B = (Y_O2 Q / nu - c_p (T_b - T_room)) / (L + c_p,l (T_b - T_room)), by the game's own
+table at Kanury's conditions (20 C, Y_O2 0.232, the film's c_p 0.31 cal/g C): Q the vapour's lower heat of burning,
+nu the oxygen a kilogram takes, L the heat to boil it at its boiling point (the vapour's and the liquid's enthalpies
+carried there by their c_p), the liquid warmed from the room. For ethanol it gives 2.95, Kanury's 3.25 some tenth more;
+each is scaled by that ratio, 1.10: methanol 2.775, propan-2-ol 3.782. Their boiling points are the NIST WebBook's
+averages, 337.8 +- 0.3 and 355.5 +- 0.4 K. A wick of methanol burns 0.92 of ethanol's mass, of propan-2-ol 1.08.
+Error: some 10 %, the method's own for ethanol.
+
+**Their film (stand-in).** Ethanol's k/c_p (calibrated to its burning constant, Stage 124): the film round a burning
+alcohol is mostly the air's and the burnt gas's. Not scored.
+
+**Their autoignition (measured).** NOAA's CAMEO Chemicals (the US Coast Guard's CHRIS data, 1999): methanol 867 F (464
+C), propan-2-ol 750 F (399 C); its ethanol, 689 F (365 C), within 2 C of the game's 363. NACA Report 1300's Table XXXII
+gives 7 to 57 C more (470, 456, 392 C), older. CAMEO's are taken, one set for the three.
+
+**Their radiant share.** Methanol's measured: 0.22 +- 0.02, the literature's mean for its pool flame (NIST TN 2162,
+Sung, Falkenstein-Smith and Hamins 2021); 0.22 +- 16 % in TN 2083r1's 1 m pool. Propan-2-ol's stands in as ethanol's
+(0.22): none read; Kim, Lee and Hamins 2019 (Fire Safety J. 107) measured 30 cm pools of ethanol at 0.21 and methanol
+at 0.18.
+
+**Their plume (calibrated).** As ethanol's: the air its plume takes, what holds its flame alone, radiating nothing, at
+its fuel's adiabatic flame temperature.
+
+**Their flames.** Each solved as the spirit burner's is (its stream its wick's vapour at its boiling point): molar
+masses and stoichiometry, CH3OH + 1.5 O2 and C3H7OH + 4.5 O2; diffusivities in air species.json's (Tang et al. 2015,
+Stage 565); adiabatic flame temperatures of the liquid, stoichiometric in air at 298 K, at equilibrium (Cantera with
+NASA Glenn's data, as ethanol's 2196 K): methanol 2151 K (its vapour 2222, as the Engineering ToolBox's), propan-2-ol
+2210 K (its vapour 2240). Error some 5 K, the liquid's heat of vaporisation.
+
+**Their soot.** Methanol's none: one carbon, no carbon-carbon bond, a flame that is not luminous. Propan-2-ol's stands in
+as ethanol's (methane's, Stage 535). Not scored.
+
 ## A flame's light (Stage 498)
 
 Read 2026-12-15 (`docs/TDD_498_FLAME_LIGHT.md`). `tools/flame_light.py` makes the three tables from the constants
@@ -4577,6 +4631,67 @@ pages. Gated in `native/tests/test_caesium.cpp`, the refraction in `native/tests
 | A solid's grains and its surface in its melt | 100 µm; 1e5 mol/m²/s | **calibrated**: ice's ("Ice") | `phases: a liquid cooled past its freezing point …` | low |
 | A solid's sublimation | its vapour pressure's flux into vacuum, every molecule sticking | Hertz and Knudsen, as iodine's row has it ("Iodine") | `phases: the family's surface step …`; `phases: ice in dry gas …` (259.9 Pa over ice at −10 °C, IAPWS R14-08's equation) | medium |
 
+## Molten metals (Stage 582)
+
+Lead, zinc and aluminium melt, each to a liquid of its own (GAME_SPEC §8, A substance's phases; §10, Each liquid's own).
+Read 2026-12-18. The rows are written by `tools/molten_data.py` from each source's own equations; held by the gate tests
+"measured: each molten metal's solid melts at its fixed point" (`native/tests/test_phases.cpp`) and "measured: molten
+lead is the NEA handbook's" (`native/tests/test_liquids.cpp`), each at its source's temperatures.
+
+**Melting (measured).** Each at its fixed point of ITS-90 (Preston-Thomas 1990: lead 600.612 K, zinc 692.677 K,
+aluminium 933.473 K), each heat of fusion and liquid heat capacity NIST-JANAF's (Chase 1998, the tables Pb-004, Zn-004,
+Al-004, read at janaf.nist.gov): lead 4.774 kJ/mol (13.273 − 8.499 at its melting point) and 30.627 J/mol K at it
+(30.332 at 700 K, 30.016 at 800 K); zinc 7.322 kJ/mol and 31.380 J/mol K, constant; aluminium 10.711 kJ/mol and 31.751
+J/mol K, constant (NIST WebBook's Shomate A 31.75104). The NEA handbook gives lead 23.07 ± 0.14 kJ/kg (4.780 kJ/mol);
+Leitner et al. 2017 measured aluminium's by pulse heating, 360 kJ/kg (9.7 kJ/mol, a tenth under JANAF's). The liquid's
+enthalpy and entropy are levelled on its solid's rows at the melting point (Stage 532's `level`), so it melts exactly
+there with that heat. Confidence: high.
+
+**Lead (measured).** OECD/NEA, Handbook on Lead-bismuth Eutectic Alloy and Lead Properties, Materials Compatibility,
+Thermal-hydraulics and Technologies, 2015 edition (NEA No. 7268), Table 2.19.1 (p. 129), read in full: density ρ =
+11441 − 1.2795 T kg/m³ (601 to 1900 K, 1 %); viscosity η = 4.55·10⁻⁴ exp(1069 / T) Pa s (601 to 1500 K, 5 %); heat
+capacity 176.2 − 4.923·10⁻² T + 1.544·10⁻⁵ T² − 1.524·10⁶ T⁻² J/kg K (601 to 1300 K, 5 %); thermal conductivity 9.2 +
+0.011 T W/m K (601 to 1400 K, 15 %); sound u = 1953 − 0.246 T m/s (601 to 2000 K, 2 %); surface tension 525.9 − 0.113 T
+mN/m (601 to 1300 K, 4 %, from Jauch 1986). Assael et al. 2012 (High Temp.–High Press. 41, 161) give 10656 − 1.239 (T −
+600.61) kg/m³ (0.9 %) and Assael et al. 2017 (High Temp.–High Press. 46, 391, the NIST manuscript PMC5772911) 16.093 +
+0.0078526 (T − 600.61) W/m K (17 %): within the handbook's own errors. Confidence: high (conduction: medium).
+
+**Zinc (measured).** Assael, Armyra, Brillo, Stankus, Wu and Wakeham 2012 (J. Phys. Chem. Ref. Data 41, 033101), read in
+full (DLR's repository): Eq. 1 and Table 2, ρ = 6559 − 0.884 (T − 692.677) kg/m³ (692 to 910 K, 0.7 %); Eq. 2 and Table
+5, log₁₀(η / mPa s) = −0.3291 + 631.12 / T (695 to 1100 K, 9.3 %); its Table 3, 3.737 mPa s at 700 K. Read through
+yamdb (Weier et al. 2024, arXiv:2402.10922, its data file metals.yml), which copies each coefficient from its paper:
+conduction 9.592 + 0.05760 T W/m K, yamdb's line through Iida and Guthrie 2015 (The Thermophysical Properties of
+Metallic Liquids, Table 17.11, 692 to 873 K; no reference correlation exists, Assael et al. 2018, Table 8); surface
+tension 789 − 0.21 (T − 693) mN/m (Mills and Su 2006, Int. Mater. Rev. 51, 329, as LLNL-TR-750486 also tabulates it;
+Keene 1993 gives 817 − 0.227 (T − 693.15)); sound 3082 − 0.337 T m/s (Blairs 2007, Int. Mater. Rev. 52, 321).
+Confidence: high (density, viscosity), medium (the rest).
+
+**Aluminium (measured).** Assael, Kakosimos, Banish, Brillo, Egry, Brooks, Quested, Mills, Nagashima, Sato and Wakeham
+2006 (J. Phys. Chem. Ref. Data 35, 285), read through yamdb, the LLNL report and Leitner's article, which agree: ρ =
+2377.23 − 0.311 (T − 933.47) kg/m³ (933 to 1190 K, 0.7 %, read in its abstract); log₁₀(η / mPa s) = −0.7324 + 803.49 / T
+(933 to 1270 K, 13.7 %). Leitner, Leitner, Schmon, Aziz and Pottlacher 2017 (Metall. Mater. Trans. A 48, 3036, open
+access), Table I, read: conduction 33.9 + 7.892·10⁻² T − 2.099·10⁻⁵ T² W/m K (melting point to 1491 K); surface tension
+by electromagnetic levitation 993 − 0.127 T mN/m (melting point to 1550 K), as aluminium is in air (oxide-free, Mills and
+Su: some 1050 mN/m at the melting point); its density 2670 − 0.299 T, within 0.6 % of Assael's. Sound 5122 − 0.474 T
+m/s (Blairs 2007, through yamdb). Confidence: high (density), medium (the rest).
+
+**Compressibility (derived from measured).** None of the three has an isothermal compressibility measured; the adiabatic
+one is, by its speed of sound, κ_S = 1 / (ρ u²), and the thermodynamic identity gives the isothermal, κ_T = κ_S + T α² / (ρ
+c_p), α the density line's own expansion: lead 3.42·10⁻¹¹ per Pa at its melting point (the NEA's bulk modulus, 34.8 GPa,
+gives the same κ_S), zinc 2.3·10⁻¹¹ and aluminium 2.5·10⁻¹¹. A cubic in t fitted to it over each range, within a part in
+10⁵. Confidence: medium.
+
+**With the other liquids (design).** A molten metal and a molecular liquid (water, ethanol, acetone, cyclohexane,
+dodecane) take up none of each other: each pair NRTL's with tau 40 both ways and mercury's alpha, 0.1, so each stands in
+the other at exp(−40) of its activity, under a quantum at a bench's amounts. None is measured. With no pair they mixed
+ideally, and a 30 g lump of aluminium in water at 80 C went into it as a melt within ten seconds (its melt's activity
+there 0.21 of the solid's, and ideal mixing outweighs that); with mercury's measured pairs (mercury in water at 5.4·10⁻⁹)
+a solid metal under water would still send a trace of melt into it, which no metal does.
+
+**Not measured here.** Their angle of contact with glass (none: each wets glass as water does, which a liquid metal does
+not); the dispersion part of their surface tension (none: all of it, as an oil's); how they mix with each other and with
+mercury (no pair: ideally; lead and zinc in truth separate below some 800 C).
+
 ## Salts by their solubility (Stage 539)
 
 A salt's row gives its solubility product and its heat of solution; its enthalpy and entropy follow from them and from its ions'
@@ -4936,6 +5051,15 @@ says each source's terms and whether what derives from it may ship. The game rea
 | Thresholds, hazard data | PubChem's annotations under "Odor Threshold" | 452 molecules' thresholds in air, parsed to ppm (ppb, mg/m³ and ranges converted; a threshold in water left out) | the 155 shared with Abraham's: r 0.71, 0.93 log units higher in the mean, RMSE 1.51 | Low to medium: many methods, some recognition thresholds. A scale of its own in the model |
 | Mixtures | Snitz et al. 2013, PLoS Comput. Biol. 9:e1003184 (pyrfume-data) | 360 rated pairs of mixtures of 86 molecules, each part at equal intensity | its hash | High for what it is; no pair has parts of unequal intensity |
 | A sentence model | sentence-transformers/all-MiniLM-L6-v2 at revision 1110a243, Apache-2.0 | 10 files | their hashes | — |
+
+**The encoders and the published pairs (Stage 598,** `docs/TDD_598_SMELL_LOOKS.md`**).** Read on 2026-12-19; neither
+is in `data/`, and neither model is shipped (a measure and, later, a training signal).
+
+| What | Source | What was read | Held to | Confidence |
+|---|---|---|---|---|
+| A picture-and-text encoder | google/siglip2-base-patch16-224 at revision 75de2d55 (Tschannen et al. 2025, arXiv 2502.14786), Apache-2.0 | 7 files; the weights as safetensors | their hashes | — |
+| A second encoder | laion/CLIP-ViT-B-32-laion2B-s34B-b79K at revision 1a25a446 (Radford et al. 2021; Schuhmann et al. 2022), MIT | 8 files; the weights as safetensors, never the pickle | their hashes | — |
+| What people match to a smell's words | `tools/smell/known_answers.json`: eight colour pairs (Gilbert, Martin and Kemp 1996; Demattè, Sanabria and Spence 2006; Spence 2020's review; Yu et al. 2026, arXiv 2602.04159) and five shape pairs (Hanson-Vaux, Crisinel and Spence 2013; Ward, Wuerger and Marshall 2022; Yu et al. 2026) | Each pair's words and the region expected (a part of OKLab, or a harshness) | `tests/test_e0.py`; `bench/smell/e0.json` | Medium: the colour pairs are replicated across studies; the regions' bounds are this stage's reading of a colour's name. "Sweet, creamy: round" is to confirm at Hanson-Vaux's page |
 
 **Fitted here:** intensity's growth with concentration. Keller's two dilutions are a hundredfold apart and a dilute
 solution's vapour follows its liquid, so a Hill exponent needs no threshold: `(logit I_high − logit I_low) / (2 ln 10)`,

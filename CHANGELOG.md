@@ -10,6 +10,64 @@
   - **Fixed: the S key on a second vessel** while the first was still being shaken now shakes it at once. In a tutorial that
     asked for both in turn, the second never began and the step never went on.
 
+## 0.604.2 (2026-12-19, Stage 582; molten lead, zinc and aluminium)
+
+- `docs/TDD_582_MOLTEN.md` (T-GEN-2 part 2, R-GEN-1; GAME_SPEC §8 "A substance's phases"). Every reading within its
+  resolution (the most, `activity_series`'s, 0.014 of one); the digests moved with the table's size.
+  - **A solid melts to a liquid of its own.** A solid's row may say where it melts and with what heat; its liquid is
+    made with the table, `molten_<solid>`, melting exactly there. Lead (327.46 °C), zinc (419.53 °C) and aluminium
+    (660.32 °C) so, each with its density, viscosity, conduction, compressibility and surface tension from the reference
+    correlations (the NEA's lead handbook; Assael et al.; Leitner et al.), its heat of fusion and heat capacity
+    NIST-JANAF's. Molten, each is seen as a liquid metal, by its solid's measured index, as mercury is.
+  - **On the bench:** lead and zinc shot in a crucible over a Bunsen burner melt, and freeze again off the heat.
+    Aluminium does not melt there yet: a vessel's walls do not radiate to what lies in it, and a bed of shot on a
+    red-hot floor stands near 470 °C (Open).
+  - **A molten metal and water take up none of each other** (nor ethanol, acetone, cyclohexane or dodecane): with no
+    pair they mixed ideally, and a lump of aluminium in hot water went into it as a melt.
+  - Iodine and magnesium wait: iodine's liquid lacks a measured density, viscosity and conduction in any source read;
+    molten magnesium would stop burning, its reactions being the solid's.
+  - The liquids kept in place go from 8 to 12 (Stage 575's `PerLiquid`): the emulsion's steps cost 1.4 % more work, the
+    other plays measured 0.2 to 0.4 %.
+
+## 0.604.1 (2026-12-19, Stage 598; the smell's looks, and what an encoder sees of them)
+
+- `docs/TDD_598_SMELL_LOOKS.md` (T-SMELL-2; R-SMELL-3 and R-SMELL-4 partly). Research tools only (`tools/smell/`,
+  outside every gate): the game is as it was.
+  - **Eight candidate looks for a smell, and three marks for its pleasantness, to be looked at:** `make smell-page`
+    writes one page that draws them all (a flat swatch as the floor, lines, wisps, a blob, motes, a flow of two
+    colours, strokes, ripples), with sliders for intensity (the opacity, and a ring gauge), pleasantness (a face, a
+    nose, or a face whose nose wrinkles) and the look's colour, harshness and fineness. Each look is one GLSL
+    function of three to eight parameters that serves a glyph at the cursor and a field over the screen alike.
+  - **A picture's encoder carries a smell's colour and not its shape.** Asked the published matches (lemon yellow,
+    mint green, berry pink, caramel and musty brown, burnt and putrid dark), two encoders each put the expected
+    colours above the others with an AUROC of 0.93 (0.47 with the words dealt to other colours). Asked whether
+    pungent and sour are spiky and sweet is round, they fail on every look but one, and disagree with each other. So
+    a mapping may be trained against an encoder for colour, and harshness comes from the literature
+    (`bench/smell/e0.json`).
+  - **The colour's parameters span what the screen shows.** Measured, a quarter of each chroma axis changed nothing
+    (the colour asked for was outside the gamut); the parameters now say a share of the chroma the screen shows at
+    that lightness and hue.
+  - **Each look's parameters are measured** as an encoder and a stand-in for the eye see them, and each look's cost:
+    0.7 to 2.3 ms a frame at 1920x1080, the strokes and the ripples over 7 (`bench/smell/axes.json`, `cost.json`).
+
+## 0.604.0 (2026-12-20, Stage 604; session records held where they are checked)
+
+- `docs/TDD_604_SESSION_RECORDS_HELD.md` (dev cycle; no behaviour, no record changes).
+  - **The `session_record` self-test makes its own record** (`chem_tool bench --record`, 0.4 s). Before, it used
+    `bench/sessions/pressure`, so a branch whose session moved failed it as a tooling failure (`train_shape`, stage-565
+    and stage-587).
+  - **`make sessions-check` fails when a session is not digest for digest.** Its exit was `tail`'s, so it never failed;
+    now it says `make sessions`.
+
+## 0.601.7 (2026-12-19, Stage 587; the spirit burner's wick and its fuels)
+
+- `docs/TDD_587_SPIRIT_FUELS.md` (T-BURN-8b, R-BURN-4; GAME_SPEC §12.5, §13). Every bench that was burns as it did.
+  - **A spirit burner's wick turns up and down**: on the slider every burner has, from 1 to 9 mm (4.5 as it is made).
+    Turned up its wick burns faster and its flame stands taller; turned down, slower and shorter.
+  - **Methanol or propan-2-ol in its bottle** (`fuel`): each burns at its own rate, lights at its own temperature and
+    has its own flame, solved for it at build. Methanol's flame is a little smaller and shows no yellow; propan-2-ol's a
+    little larger.
+
 ## 0.601.6 (2026-12-18, Stage 565; fuels, and a gas cartridge burner)
 
 - `docs/TDD_565_FUELS.md` (T-BURN-8, R-BURN-4; GAME_SPEC §7, §12.5, §13). Every bench that was is as it was.

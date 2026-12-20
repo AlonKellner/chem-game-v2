@@ -15,6 +15,7 @@
 #include <cmath>
 #include <cstring>
 #include <thread>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -434,6 +435,52 @@ TEST_CASE("measured: each liquid's compressibility is its source's at 1 atm, mer
 	CHECK(liquid_tension(table(), 0, 293.15) == doctest::Approx(0.07274).scale(0.0).epsilon(1e-3)); // (water's, IAPWS: Stage 98's)
 }
 
+TEST_CASE("measured: molten lead is the NEA handbook's, molten zinc Assael's, molten aluminium Assael's and Leitner's: density, viscosity, conduction, compressibility and surface tension at their sources' temperatures (Stage 582)") {
+	struct Metal {
+		SpeciesId liquid;
+		double low, high; // K, the sources' common range here
+		double (*rho)(double); // kg/m^3
+		double (*mu)(double); // Pa s
+		double (*k)(double); // W/m/K
+		double (*u)(double); // m/s, sound
+		double (*cp)(double); // J/kg/K
+		double sigma_a, sigma_b; // N/m: a - b T
+		double alpha_b; // kg/m^3/K: the density's line's slope
+	};
+	const Metal metals[] = {
+		// OECD/NEA 2015, Table 2.19.1
+		{ builtin::molten_lead, 601.0, 1000.0, [](double t) { return 11441.0 - 1.2795 * t; }, [](double t) { return 4.55e-4 * std::exp(1069.0 / t); },
+			[](double t) { return 9.2 + 0.011 * t; }, [](double t) { return 1953.0 - 0.246 * t; },
+			[](double t) { return 176.2 - 4.923e-2 * t + 1.544e-5 * t * t - 1.524e6 / (t * t); }, 525.9e-3, 0.113e-3, 1.2795 },
+		// Assael et al. 2012 (JPCRD 41, 033101), Eqs. 1, 2; Iida and Guthrie 2015's conduction; Blairs 2007's sound; JANAF's cp
+		{ builtin::molten_zinc, 693.0, 1100.0, [](double t) { return 6559.0 - 0.884 * (t - 692.677); }, [](double t) { return 1e-3 * std::pow(10.0, -0.3291 + 631.12 / t); },
+			[](double t) { return 9.592 + 0.05760 * t; }, [](double t) { return 3082.0 - 0.337 * t; }, [](double) { return 31.380 / 65.38e-3; },
+			0.789 + 0.21e-3 * 693.0, 0.21e-3, 0.884 },
+		// Assael et al. 2006 (JPCRD 35, 285), Eqs. 1, 19; Leitner et al. 2017, Table I (conduction, tension); Blairs's sound
+		{ builtin::molten_aluminium, 934.0, 1270.0, [](double t) { return 2377.23 - 0.311 * (t - 933.47); }, [](double t) { return 1e-3 * std::pow(10.0, -0.7324 + 803.49 / t); },
+			[](double t) { return 33.9 + 7.892e-2 * t - 2.099e-5 * t * t; }, [](double t) { return 5122.0 - 0.474 * t; }, [](double) { return 31.751 / 26.9815385e-3; },
+			0.993, 0.127e-3, 0.311 },
+	};
+	for (const Metal &m : metals) {
+		INFO(std::string(table().species(m.liquid).id));
+		const int32_t g = table().species(m.liquid).liquid;
+		REQUIRE(g > 0);
+		for (double kelvin = m.low; kelvin <= m.high; kelvin += 37.0) {
+			INFO(kelvin);
+			CHECK(density_of(m.liquid, kelvin) == doctest::Approx(m.rho(kelvin)).scale(0.0).epsilon(1e-6));
+			CHECK(liquid_viscosity(table(), g, kelvin) == doctest::Approx(m.mu(kelvin)).scale(0.0).epsilon(0.01));
+			CHECK(liquid_at(table(), g, kelvin).k == doctest::Approx(m.k(kelvin)).scale(0.0).epsilon(0.002));
+			CHECK(liquid_tension(table(), g, kelvin) == doctest::Approx(m.sigma_a - m.sigma_b * kelvin).scale(0.0).epsilon(1e-6));
+			// isothermal: the adiabatic by the speed of sound, and T alpha^2 / (rho c_p)
+			const double rho = m.rho(kelvin), alpha = m.alpha_b / rho;
+			const double kappa = 1.0 / (rho * m.u(kelvin) * m.u(kelvin)) + kelvin * alpha * alpha / (rho * m.cp(kelvin));
+			CHECK(compressibility(table(), g, kelvin) == doctest::Approx(kappa).scale(0.0).epsilon(1e-3));
+		}
+	}
+	// zinc's check value, Assael et al. 2012, Table 3: 3.737 mPa s at 700 K
+	CHECK(1000.0 * liquid_viscosity(table(), table().species(builtin::molten_zinc).liquid, 700.0) == doctest::Approx(3.737).scale(0.0).epsilon(0.01));
+}
+
 TEST_CASE("measured: the pairs that split have the taus of their measured solubilities: at each pair's two measured compositions each liquid has one activity in both (Stage 99)") {
 	struct Pair {
 		SpeciesId a, b;
@@ -470,12 +517,24 @@ TEST_CASE("measured: the pairs that split have the taus of their measured solubi
 		}
 	}
 	CHECK(found == std::size(pairs));
-	// every pair the table says splits is one of these: none entered unmeasured
-	size_t splitting = 0;
+	// every pair the table says splits is one of these: none entered unmeasured, but (Stage 582) a molten metal's with a
+	// molecular liquid, by design apart: each at infinite dilution in the other under exp(-40) of its activity, so a
+	// mole of either holds under a quantum of the other
+	size_t splitting = 0, molten = 0;
 	for (const LiquidPairDef &d : table().solution().liquid_pairs) {
+		const bool metal = std::string_view(table().species(SpeciesId{ d.a }).id).rfind("molten_", 0) == 0;
+		if (metal) {
+			++molten;
+			CHECK(d.splits);
+			const auto in_b = ln_gammas(1e-12, d.tau_ab, d.tau_ba, d.alpha), in_a = ln_gammas(1.0 - 1e-12, d.tau_ab, d.tau_ba, d.alpha);
+			CHECK(in_b.first > 40.0);
+			CHECK(in_a.second > 40.0);
+			continue;
+		}
 		splitting += d.splits ? 1 : 0;
 	}
 	CHECK(splitting == std::size(pairs));
+	CHECK(molten == 15);
 }
 
 // ---- Stage 99, the hull (GAME_SPEC §10, Liquids that do not mix)

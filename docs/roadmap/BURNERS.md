@@ -206,7 +206,7 @@ a flame of any fuel solved for each make of gas burner; the cartridge burner (bu
 spirit burner's fuels and its wick went to T-BURN-8b: they want their own flame fields and burning data, and a new
 control.*
 
-**T-BURN-8b: the spirit burner's fuels and its wick** (kit; R-BURN-4). Methanol and propan-2-ol in its bottle (Spalding's
+**T-BURN-8b: the spirit burner's fuels and its wick** (kit; R-BURN-4; Stage 587, `docs/TDD_587_SPIRIT_FUELS.md`). Methanol and propan-2-ol in its bottle (Spalding's
 B, the film's k/cp, autoignition and radiant share of each, sourced; the solver's spirit flame of any fuel); its wick
 raised or lowered (a command, its journal, its condition, its readout and keys, as Stage 523's collar).
 

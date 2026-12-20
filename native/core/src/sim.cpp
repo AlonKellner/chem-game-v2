@@ -1056,6 +1056,10 @@ void Simulation::react(bool again) {
 			if (reached == 0 && size > 0 && (a == HUGE_VAL || a == -HUGE_VAL)) {
 				reached = settled_reach(cell, reaction, forward, size, state); // (Stage 256: its balance inside its first quantum)
 			}
+			// (Stage 582) what it makes is absent, and its balance lies inside its first quantum (a metal at a room's
+			// temperature would melt e^-40 of itself): it stands there and took nothing; no rate's step was held short, and
+			// its cell's step is its other reactions' (zinc's displacing iron, stirred, was judged by the iron's amount)
+			const bool balanced = reached == 0 && size > 0 && (a == HUGE_VAL || a == -HUGE_VAL);
 			if (reached < size) {
 				size = reached;
 				remainder = 0.0;
@@ -1064,9 +1068,11 @@ void Simulation::react(bool again) {
 					took_before_[c * reactions_.size() + r] = forward ? size : -size;
 				}
 			}
-			const bool drained = size < asked; // (Stage 463: held by what the cell held of a species, or by its affinity's end)
+			const bool drained = size < asked && !balanced; // (Stage 463: held by what the cell held of a species, or by its affinity's end)
 			size_t held_at = SIZE_MAX;
-			if (size < asked) {
+			if (balanced && size == 0) {
+				// (Stage 582: at its balance; its cell's step is its other reactions')
+			} else if (size < asked) {
 				if (guiding_) { // (Stage 117) held short of what its rate asked, by what the cell holds or its affinity's end
 					Short x{ static_cast<int32_t>(c), static_cast<int32_t>(r), asked, size, asked > most };
 					held_at = held_.size();

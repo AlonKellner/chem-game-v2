@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.601.6 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.604.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2109,7 +2109,21 @@ reaction may be given to the simulation at another law, the whole bench's, betwe
     colder an atmosphere).
   - A first crystal's rate counts the liquid's own mass where the liquid freezes pure, a solution's water where a salt
     comes out of it.
-  - Not yet: a solid's own liquid (iodine's, a metal's; T-FND-6), a vapour's deposit on a cold wall but iodine's.
+  - **A solid's own liquid** (Stage 582, `docs/TDD_582_MOLTEN.md`): a solid's row may say `"melts"` (celsius and kj at one
+    atmosphere; its liquid's density and cp there), and its liquid is made, `molten_<solid>`, last of all the set makes:
+    levelled on the solid at that point with that heat, so it melts exactly there, by the family's surface law. Where the
+    row has no density or cp they are estimated (the solid's density over 1.12; Kopp's). A liquid of its own where
+    `data/liquids.json` has a row for it, its volume at 25 °C that row's density there (so its density is the row's at
+    every temperature); else water's, as any liquid with no row. A metal's melt is seen by its solid's measured n + ik,
+    as mercury is.
+  - Lead, zinc and aluminium so, each a liquid of its own (density, viscosity, conduction, compressibility and tension
+    measured: `docs/DATA_SOURCES.md` "Molten metals"). Lead and zinc melt in a crucible over a burner. A molten metal
+    and a molecular liquid take up none of each other (a pair of each, NRTL's tau 40 both ways): unpaired, a liquid
+    mixes ideally, and a solid metal under water went into it as a melt.
+  - Not yet: iodine's melt (its liquid's density, viscosity and conduction are not in a source read here), magnesium's
+    (its burning is the solid's: a liquid that takes its solid's surface reactions first), aluminium melted over a
+    burner (what lies in a vessel takes its walls' heat by contact, not by their radiation: a bed of shot on a red-hot
+    floor stands near 470 °C), a vapour's deposit on a cold wall but iodine's.
 
 - **A salt by its solubility** (Stage 539, `docs/TDD_539_SALTS_ON_DEMAND.md`; `native/tables/src/salts.hpp`): a solid's row may give
   `"dissolves"` in place of its thermochemistry: `log_k`, its solubility product's at 25 °C in its own formula's ions, with its
@@ -6795,7 +6809,7 @@ input to them, and a session script is a list of them.
   `fuel_left_g`; saved (`gas_make`).
 - **A spirit burner** (Stage 124; a bench item of kind `spirit_burner`: `fuel_g` of ethanol, 30 g unless stated;
   `glass_g`; `radiant_fraction` to set its own): a burner (it goes under a vessel, on a gauze, as any does) of three
-  cells, its flame's zone, its wick's top and its bottle (§7, Burning in a flame). It has no valve: a match lights it
+  cells, its flame's zone, its wick's top and its bottle (§7, Burning in a flame). It has no valve (its wick, Stage 587, below): a match lights it
   (`light`), its cap puts it out (`snuff`). Its view: `lit`, `capped`, `striking`, its contents its bottle's and its
   wick's, its `celsius` its zone's. On the screen a glass lamp, its fuel's level seen in it, its wick and its flame (a
   cone of its zone's temperature, blue with a little yellow at its tip); in its readout "light" and "cap". What stands
@@ -6805,6 +6819,13 @@ input to them, and a session script is a list of them.
     it (along every edge to a cell of it: its floor's, a massless wall's, and an exhaust's), what its plume took to the
     air and its light to the room. Its quantities `released_kj`, `vessel_kj`, `plume_kj`, `light_kj` (a report's and
     a record's, "lamp.vessel_kj"); saved (`spirit_heat`), not digested: what the steps did.
+  - (Stage 587, `docs/TDD_587_SPIRIT_FUELS.md`; R-BURN-4) **Its wick and its fuel.** Its wick stands `wick_mm` out of
+    its collar, 4.5 mm as it is made, turned from 1 to 9 mm on the burner's slider (`valve`: its place between the
+    two; on the screen "wick", in mm). Its wick's top and sides burn as one surface, its rate Spalding's as a sphere of
+    that surface's (as it is made the wick's radius's, Stage 124's rate to the bit): turned up it burns faster and its
+    flame stands taller. Its `fuel` ethanol, methanol or isopropanol (propan-2-ol), its bottle's liquid; each its own
+    transfer number and film (its rate), its autoignition, its radiant share, its heat of burning (the table's) and its
+    flame (§12.5, solved for each). Its view: `fuel`, `wick_mm`; saved (`spirit_fuel`, `wick_mm`).
 - **Sealing, and what gives way** (Stage 28; asked for by the user, 2026-11-22). A vessel sealed has
   its own pressure (§6), in its report and its readout.
   - **A rubber stopper** (`attach {item: stopper, to}`, a bench item of kind `stopper`) seals a neck

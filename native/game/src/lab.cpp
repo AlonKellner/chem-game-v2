@@ -395,11 +395,27 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				// (Stage 124) a spirit burner: its flame's zone, its wick's top and its bottle, rigid cells at the room's
 				// temperature (the zone and the wick's top of the room's air, the bottle its fuel and the air over it), and
 				// their edges (lab/flame.hpp); unlit, its wick fed nothing
-				const flame::Spirit &s = flame::spirit();
-				const double fuel_mol = number(j, "fuel_g", 30.0) / (static_cast<double>(table.molar_mass_ug(builtin::ethanol)) * 1e-6);
-				const double fuel_m3 = fuel_mol * table.species(builtin::ethanol).molar_volume;
+				// (Stage 587) its fuel: ethanol unless named (a liquid the data gives a spirit burner's burning); its wick's height
+				const std::string fuel_name = j.value("fuel", std::string("ethanol"));
+				const flame::Spirit *of = flame::spirit_of(fuel_name);
+				const SpeciesId liquid = table.find(fuel_name);
+				if (of == nullptr || liquid.index < 0 || table.species(liquid).phase != Phase::Liquid) {
+					why = "item \"" + item.id + "\": a spirit burner's fuel is ethanol, methanol or isopropanol";
+					return nullptr;
+				}
+				const flame::Spirit &s = *of;
+				item.spirit.fuel_name = fuel_name == "ethanol" ? std::string() : fuel_name;
+				if (j.contains("wick_mm")) {
+					item.spirit.wick_mm = number(j, "wick_mm", s.wick_mm);
+					if (!(item.spirit.wick_mm >= s.wick_least_mm && item.spirit.wick_mm <= s.wick_most_mm)) {
+						why = "item \"" + item.id + "\": a spirit burner's wick_mm is from " + std::to_string(static_cast<int>(s.wick_least_mm)) + " to " + std::to_string(static_cast<int>(s.wick_most_mm));
+						return nullptr;
+					}
+				}
+				const double fuel_mol = number(j, "fuel_g", 30.0) / (static_cast<double>(table.molar_mass_ug(liquid)) * 1e-6);
+				const double fuel_m3 = fuel_mol * table.species(liquid).molar_volume;
 				if (!(fuel_mol >= 0.0) || !(fuel_m3 < 0.9 * s.bottle_volume)) {
-					why = "item \"" + item.id + "\": a spirit burner's fuel_g fits its bottle (" + std::to_string(static_cast<int>(0.9 * s.bottle_volume / table.species(builtin::ethanol).molar_volume * static_cast<double>(table.molar_mass_ug(builtin::ethanol)) * 1e-6)) + " g at most)";
+					why = "item \"" + item.id + "\": a spirit burner's fuel_g fits its bottle (" + std::to_string(static_cast<int>(0.9 * s.bottle_volume / table.species(liquid).molar_volume * static_cast<double>(table.molar_mass_ug(liquid)) * 1e-6)) + " g at most)";
 					return nullptr;
 				}
 				const auto air_in = [&](double m3) { return room_pa * m3 / (GAS_CONSTANT * room_kelvin); };
@@ -414,7 +430,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				air_of(item.spirit.wick, air_in(s.wick_volume));
 				b.set_temperature(item.spirit.wick, room_kelvin);
 				item.spirit.fuel = b.add_rigid_cell(item.id + ".fuel", s.bottle_volume);
-				b.set_amount(item.spirit.fuel, builtin::ethanol, amount(fuel_mol));
+				b.set_amount(item.spirit.fuel, liquid, amount(fuel_mol));
 				air_of(item.spirit.fuel, air_in(s.bottle_volume - fuel_m3));
 				b.set_temperature(item.spirit.fuel, room_kelvin);
 				Edge air;
