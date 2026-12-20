@@ -504,7 +504,7 @@ estimates-record: chem-tool
 SMELL_CACHE ?= $(HOME)/Library/Caches/chem-game-v2/smell
 SMELL_PY := $(SMELL_CACHE)/venv/bin/python
 SMELL := $(SMELL_PY) -I tools/smell/run.py
-.PHONY: smell-env smell-fetch smell-check smell-e1 smell-remote smell-take smell-openpom smell-page smell-e0 smell-axes smell-cost smell-tables smell-rank smell-agree smell-dream smell-texts smell-learned smell-procedural smell-speak smell-rendered smell-report smell-gallery smell-verdict smell-judge
+.PHONY: smell-env smell-fetch smell-check smell-e1 smell-remote smell-take smell-openpom smell-page smell-e0 smell-axes smell-cost smell-tables smell-rank smell-agree smell-dream smell-texts smell-learned smell-told smell-procedural smell-speak smell-rendered smell-report smell-gallery smell-verdict smell-judge
 smell-env:
 	@mkdir -p $(SMELL_CACHE)
 	$(if $(filter 1,$(COMPILE)),uv pip compile -q --python-version 3.12 tools/smell/requirements.in -o tools/smell/requirements.txt)
@@ -568,7 +568,7 @@ smell-agree:
 # without the term against depiction; COUNT=14, SECOND=0: a part (RECORD=1: bench/smell/dream.json)
 smell-dream:
 	@mkdir -p bench/smell
-	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-dream ($(notdir $(CURDIR)))" --most 2400 --quiet 0 -- $(SMELL) dream --device mps $(if $(STUDY),--study $(STUDY)) $(if $(filter 1,$(PLAIN)),--plain) $(if $(MODES),--modes $(MODES)) $(if $(CUT),--cut $(CUT)) $(if $(COUNT),--count $(COUNT)) $(if $(SECOND),--second $(SECOND)) $(if $(EDGE),--edge $(EDGE)) $(if $(REPEAT),--repeat $(REPEAT)) $(if $(filter 1,$(RECORD)),--record bench/smell/dream.json)
+	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-dream ($(notdir $(CURDIR)))" --most $(or $(MOST),2400) --quiet 0 -- $(SMELL) dream --device mps $(if $(STUDY),--study $(STUDY)) $(if $(filter 1,$(PLAIN)),--plain) $(if $(MODES),--modes $(MODES)) $(if $(CUT),--cut $(CUT)) $(if $(COUNT),--count $(COUNT)) $(if $(SECOND),--second $(SECOND)) $(if $(EDGE),--edge $(EDGE)) $(if $(REPEAT),--repeat $(REPEAT)) $(if $(filter 1,$(RECORD)),--record bench/smell/dream.json)
 # (Stage 619) every smell's prompt by each encoder's text side (ENCODERS=clip_laion,siglip2,clip_h14), kept in the
 # cache: wanted once after what a prompt says changes (a smell's words of experience, without its things)
 smell-texts:
@@ -581,6 +581,12 @@ smell-texts:
 smell-learned:
 	@mkdir -p bench/smell
 	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-learned ($(notdir $(CURDIR)))" --most $(or $(MOST),3600) --quiet 0 -- $(SMELL) learned --device mps $(if $(KIND),--kind $(KIND)) $(if $(SPACE),--space $(SPACE)) $(if $(filter 1,$(LINEAR)),--linear) $(if $(WARM),--warm $(WARM)) $(if $(SPEND),--spend $(SPEND)) $(if $(FOLD),--fold $(FOLD)) $(if $(CODE),--code $(CODE)) $(if $(filter 1,$(TWO)),--two) $(if $(STEPS),--steps $(STEPS)) $(if $(filter 1,$(DEALT)),--dealt) $(if $(GRID),--grid $(GRID)) $(if $(filter 1,$(PLAIN)),--plain) $(if $(ON),--on $(ON)) $(if $(BY),--by $(BY)) $(if $(filter 1,$(RECORD)),--record bench/smell/learned.json)
+# (Stage 619) how much of each of the bands' parameters found for a smell's words alone (smell-learned WARM=) the
+# smell's point tells, fold by fold, by SPACE (S1,S3); AGAIN=96: so many found a second time for the ceiling, on the GPU
+# (a short hold); RECORD=1 merges into bench/smell/learned.json
+smell-told:
+	@mkdir -p bench/smell
+	HF_HUB_OFFLINE=1 $(if $(AGAIN),python3 -I tools/slots.py gpu --class short --name "smell-told ($(notdir $(CURDIR)))" --most 420 --quiet 0 --,$(SLOT) --slots 4 --kind test --name smell-told --) $(SMELL) told $(if $(SPACE),--space $(SPACE)) $(if $(AGAIN),--again $(AGAIN) --device mps) $(if $(filter 1,$(RECORD)),--record bench/smell/learned.json)
 # (Stage 619) a look of a few knobs (LOOK=bands) fitted to the gradient study's masks (EDGE=0.01 REPEAT= COUNT=14: which
 # run's), target above fit in build/smell/; KNOBS=1: only the sheet of what each knob does; SCREEN=ammonia,vanillin,hexanal:
 # one made-up screen of those smells' plumes three ways (every knob by the point, a field made for it, stamps) (RECORD=1:

@@ -368,10 +368,123 @@ def fit(q: np.ndarray, irritant: np.ndarray, texts: list[np.ndarray], critics: l
         opt.step()
         sched.step()
         if said and (step % 100 == 99 or step == steps - 1):
-            said(f"step {step + 1} of {steps}: loss {float(loss) / len(critics):.3f}")
+            said(f"step {step + 1} of {steps}: loss {float(loss.detach()) / len(critics):.3f}")
     if part is not None and Path(part).exists():
         Path(part).unlink()
     return model
+
+
+PARTS = ["front lightness", "front colour a", "front colour b", "back lightness", "back colour a", "back colour b"]
+
+
+def _circled(y: np.ndarray, at: int) -> np.ndarray:
+    """A column that goes round (the bands' direction: 0 is 1) as two that do not, its sine and cosine in 0 to 1."""
+    turn = 2 * np.pi * y[:, at]
+    return np.column_stack([y[:, :at], 0.5 + 0.5 * np.sin(turn), 0.5 + 0.5 * np.cos(turn), y[:, at + 1 :]]).astype(np.float32)
+
+
+def told(s: space.Space, have: dict, names: list[str] | None = None, again: dict | None = None, seed: int = 0) -> dict:
+    """How much of each parameter found for a smell's words alone (`have`: a smell's structure to its 15 found
+    parameters, `found`'s store) the smell's point tells. The found smells' folds in turn: the reducer fitted on
+    every smell of the other folds, a mapping taught the other folds' found parameters, the fold's asked. A
+    parameter's share is 1 less the squared miss over the squared miss of the others' mean (R squared: 0 is
+    nothing told, 1 all), over every fold's smells. Three mappings: a ridge (its strength by leave-one-out), and
+    the two `fit` teaches (no hidden layer, one of 128), taught as it teaches them; each from the smell's own point
+    and from its structure alone ("read": the student's point). The direction goes round, so it is asked as its
+    sine and cosine and its share is their mean. `again`: the same smells' parameters found a second time with
+    other dice; a parameter's **ceiling** is how the two findings go together (their correlation: what of a
+    finding is the smell's and not the start's), which no mapping can pass."""
+    import torch
+    from sklearn.linear_model import RidgeCV
+
+    from . import procedural
+
+    knobs = procedural.KNOBS["bands"]
+    names = names or PARTS + knobs
+    turns = names.index("direction") if "direction" in names else None
+    idx = np.array([i for i, smi in enumerate(s.smiles) if smi in have])
+    y = np.stack([have[s.smiles[i]] for i in idx]).astype(np.float32)
+    yc = _circled(y, turns) if turns is not None else y
+    g = np.nan_to_num(np.asarray(s.irritant, dtype=np.float32), nan=0.0)[:, None]
+    ways = ("ridge", "linear", "network")
+    miss = {(w, r): np.zeros(yc.shape[1]) for w in ways for r in ("", "_read")}
+    whole = np.zeros(yc.shape[1])
+    for f in np.unique(s.fold[idx]):
+        tr, te = s.fold[idx] != f, s.fold[idx] == f
+        reduce = mappings.Reduce().fit(s.q[s.fold != f])
+        x = np.column_stack([reduce(s.q[idx]), g[idx]])
+        xr = np.column_stack([reduce(np.nan_to_num(s.q_read[idx][te])), g[idx][te]])
+        whole += ((yc[te] - yc[tr].mean(axis=0)) ** 2).sum(axis=0)
+        ridge = RidgeCV(alphas=np.logspace(-1, 4, 16)).fit(x[tr], yc[tr])
+        miss["ridge", ""] += ((ridge.predict(x[te]) - yc[te]) ** 2).sum(axis=0)
+        miss["ridge", "_read"] += ((ridge.predict(xr) - yc[te]) ** 2).sum(axis=0)
+        for way in ("linear", "network"):
+            torch.manual_seed(seed)
+            net = _net(yc.shape[1], way == "linear")
+            opt = torch.optim.Adam(net.parameters(), lr=3e-3)
+            xt, yt = torch.tensor(x[tr]), torch.tensor(yc[tr])
+            for _ in range(800):  # as `fit` teaches a warm start
+                loss = ((torch.sigmoid(net(xt)) - yt) ** 2).mean()
+                opt.zero_grad()
+                loss.backward()
+                opt.step()
+            with torch.no_grad():
+                miss[way, ""] += ((torch.sigmoid(net(torch.tensor(x[te]))).numpy() - yc[te]) ** 2).sum(axis=0)
+                miss[way, "_read"] += ((torch.sigmoid(net(torch.tensor(xr.astype(np.float32)))).numpy() - yc[te]) ** 2).sum(axis=0)
+
+    def shares(v: np.ndarray) -> dict:
+        v = v.tolist()
+        if turns is not None:
+            v = v[:turns] + [0.5 * (v[turns] + v[turns + 1])] + v[turns + 2 :]
+        out = {n: round(float(a), 3) for n, a in zip(names, v)}
+        out["the colours"] = round(float(np.mean(v[:6])), 3)
+        out["the knobs"] = round(float(np.mean(v[6:])), 3)
+        return out
+
+    out = {"smells": int(len(idx)), "folds": int(len(np.unique(s.fold[idx])))}
+    out |= {w + r: shares(1.0 - miss[w, r] / whole) for w in ways for r in ("", "_read")}
+    out["spread"] = {n: round(float(a), 3) for n, a in zip(names, y.std(axis=0))}
+    if again:
+        both = [smi for smi in again if smi in have]
+        a, b = np.stack([have[k] for k in both]), np.stack([again[k] for k in both])
+        if turns is not None:
+            a, b = _circled(a, turns), _circled(b, turns)
+        out["ceiling"] = shares(np.array([np.corrcoef(a[:, j], b[:, j])[0, 1] for j in range(a.shape[1])]))
+        out["ceiling"]["smells"] = len(both)
+    return out
+
+
+def found_store(kind: str = "bands", on: tuple = TRAINED_ON, again: bool = False):
+    """Where the parameters found for smells' words are kept, by the smell's structure (`again`: the second finding)."""
+    return cache.made("learned", f"found_{kind}_{'-'.join(on)}{space.asked_tag()}{'_again' if again else ''}.npz")
+
+
+def found_kept(path) -> dict:
+    if not Path(path).exists():
+        return {}
+    z = np.load(path, allow_pickle=False)
+    return dict(zip(z["names"].tolist(), z["params"]))
+
+
+def found_again(device: str, s: space.Space, have: dict, n: int = 96, on: tuple = TRAINED_ON, seed: int = 1, fold: int = 0, said=None) -> dict:
+    """`n` of the smells with found parameters, found a second time with other dice (for `told`'s ceiling); the
+    prompts centred as the first finding's were (on the smells outside `fold`)."""
+    import torch
+
+    from . import dream, rank
+    from .encoders import Encoder
+
+    at = {smi: i for i, smi in enumerate(s.smiles)}
+    rng = np.random.default_rng(seed)
+    which = np.array(sorted(rng.choice([at[k] for k in have if k in at], min(n, len(have)), replace=False)))
+    critics, ts = [], []
+    for enc_name in on:
+        critics.append(dream.Critic(Encoder(enc_name, device)))
+        t = space.prompts_of(rank._Kept(enc_name), s.asked)
+        ts.append(torch.tensor(mappings._unit(t - t[s.fold != fold].mean(axis=0)).astype(np.float32)))
+    torch.manual_seed(seed)
+    got = found(look(kind="bands"), critics, ts, which, rng, said=said)
+    return {s.smiles[i]: p for i, p in zip(which, got)}
 
 
 def keep(model: Learned, name: str) -> str:
@@ -625,7 +738,7 @@ def run(device: str = "cpu", fold: int = 0, code: int = CODE, two: bool = False,
             texts.append(t[train] - t[train].mean(axis=0))
             kinds.append(torch.tensor(dream.kinds_of(critics[-1].enc), device=device))
         if warm and not shuffle:  # the found parameters, kept by the smell's own name for every mapping taught them
-            more |= {"names": [s.smiles[i] for i in train], "store": cache.made("learned", f"found_{kind}_{'-'.join(on)}{space.asked_tag()}.npz")}
+            more |= {"names": [s.smiles[i] for i in train], "store": found_store(kind, on)}
         model = fit(s.q[train], s.irritant[train], texts, critics, code=code, two=two, steps=steps, shuffle=shuffle, said=said,
                     kinds=kinds if against else None, part=cache.made("learned", f"{name}.part"),
                     until=None if spend is None else time.monotonic() + spend, **more)  # fmt: skip

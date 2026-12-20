@@ -102,7 +102,7 @@ def bands_at(knobs, x, y, crisp: float = 10.0, centre=None):
 
 def bands(q, size: int = SIZE, crisp: float = 10.0):
     """The "bands" look's masks (n, size, size) in 0 to 1 of knobs `q` (n, 9) in 0 to 1; differentiable."""
-    x, y = _grid(size)
+    x, y = (g.to(q.device) for g in _grid(size))  # drawn where its knobs live (a GPU's too)
     return bands_at([q[:, k, None, None] for k in range(9)], x[None], y[None], crisp)
 
 

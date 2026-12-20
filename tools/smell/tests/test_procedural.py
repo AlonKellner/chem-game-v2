@@ -265,3 +265,27 @@ def test_a_training_stopped_at_its_time_goes_on_from_its_step(tmp_path):
     assert whole.unfinished is None and not part.exists()
     assert "on from step 3 of 6" in said and not any(line.startswith("found for") for line in said)
     assert any(line.startswith("step 6 of 6") for line in said)
+
+
+def test_what_a_point_tells_of_found_parameters_is_the_planted_part_and_under_its_ceiling():
+    from types import SimpleNamespace
+
+    from smell import learned, mappings
+
+    rng = np.random.default_rng(7)
+    n = 240
+    q = rng.normal(size=(n, mappings.K + 4)).astype(np.float32)
+    x = mappings.Reduce().fit(q)(q)
+    y = rng.uniform(0.1, 0.9, (n, 15)).astype(np.float32)  # the knobs: nothing of the point's
+    y[:, :6] = 1.0 / (1.0 + np.exp(-(x[:, :6] + 0.5 * x[:, 6:12])))  # the colours: planted in the point
+    s = SimpleNamespace(smiles=[f"smell {i}" for i in range(n)], q=q, q_read=q + rng.normal(0, 0.05, q.shape).astype(np.float32),
+                        irritant=np.zeros(n, dtype=np.float32), fold=np.arange(n) % 4 + 1)  # fmt: skip
+    have = {s.smiles[i]: y[i] for i in range(n)}
+    again = {s.smiles[i]: np.clip(y[i] + rng.normal(0, 0.05, 15), 0, 1).astype(np.float32) for i in range(0, n, 2)}
+    got = learned.told(s, have, again=again)
+    assert got["smells"] == n and got["folds"] == 4
+    for way in ("ridge", "linear", "network"):
+        assert got[way]["the colours"] > 0.7 and got[way]["the knobs"] < 0.1, way
+        assert got[way + "_read"]["the colours"] > 0.6
+    assert got["ceiling"]["the colours"] > 0.9 and got["ceiling"]["smells"] == n // 2
+    assert set(got["ridge"]) == set(learned.PARTS) | {"scale", "teeth", "direction", "curl", "wiggle", "point", "breakup", "rough", "cover", "the colours", "the knobs"}

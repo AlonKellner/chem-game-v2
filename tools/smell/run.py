@@ -107,6 +107,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--warm", type=int, default=0, help="so many smells are first given parameters found for their words alone, and the mapping taught those (bands)")
     p.add_argument("--space", default="S3", choices=["S1", "S2", "S3"], help="which space a smell's point is of: S3 its description's vector, S1 OpenPOM's embedding, S2 the descriptors")
     p.add_argument("--kind", default="print", choices=["print", "bands"], help="the look trained through: a learned mask, or the bands' nine knobs (the mapping alone trained)")
+    p = sub.add_parser("told", help="how much of each of the bands' parameters found for a smell's words alone the smell's point tells, fold by fold")
+    p.add_argument("--space", default="S1,S3", help="the spaces asked, by commas")
+    p.add_argument("--again", type=int, default=0, help="so many of the smells found a second time with other dice, for the ceiling (wants --device mps: the GPU, held)")
+    p.add_argument("--device", default="cpu")
+    p.add_argument("--jobs", type=int, default=4)
+    p.add_argument("--record", help="merge the result into this file (bench/smell/learned.json)")
     p = sub.add_parser("dream", help="pictures optimised by gradient for a smell's prompt: drawn, measured, scored by another encoder")
     p.add_argument("--device", default="cpu", help="cpu, or mps: the GPU (held: make smell-dream)")
     p.add_argument("--out", default="build/smell/dream.png", help="the sheet of every picture")
@@ -416,6 +422,36 @@ def main(argv: list[str] | None = None) -> int:
         if args.record:
             doc = json.loads(Path(args.record).read_text()) if Path(args.record).exists() else {"format": "smell-learned/1", "runs": {}}
             doc["runs"][out["name"]] = out
+            Path(args.record).write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n")
+        return 0
+    if args.cmd == "told":
+        import json
+
+        import numpy as np
+        import torch
+
+        from smell import learned
+
+        torch.set_num_threads(max(1, args.jobs))
+        have = learned.found_kept(learned.found_store())
+        if not have:
+            print("no found parameters kept: make smell-learned KIND=bands WARM=384 STEPS=0 first", file=sys.stderr)
+            return 1
+        again = learned.found_kept(learned.found_store(again=True))
+        if args.again and len(again) < args.again:
+            again = learned.found_again(args.device, learned.smells("S3"), have, args.again, said=lambda line: print(line, flush=True))
+            np.savez(learned.found_store(again=True), names=np.array(list(again)), params=np.stack(list(again.values())).astype(np.float32))
+        out = {}
+        for kind in args.space.split(","):
+            got = out[kind] = learned.told(learned.smells(kind), have, again=again or None)
+            cols = [c for c in ("ridge", "linear", "network", "ridge_read", "network_read", "ceiling") if c in got]
+            print(f"\n{kind}: {got['smells']} smells' found parameters, {got['folds']} folds; the share of each a smell's point tells (0 nothing, 1 all)")
+            print(f"{'':18}" + "".join(f"{c:>14}" for c in cols + ["spread"]))
+            for name in list(got["ridge"]):
+                print(f"{name:18}" + "".join(f"{got[c][name]:14.3f}" for c in cols) + (f"{got['spread'][name]:14.3f}" if name in got["spread"] else ""))
+        if args.record:
+            doc = json.loads(Path(args.record).read_text()) if Path(args.record).exists() else {"format": "smell-learned/1", "runs": {}}
+            doc["told"] = out
             Path(args.record).write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n")
         return 0
     if args.cmd == "dream":
