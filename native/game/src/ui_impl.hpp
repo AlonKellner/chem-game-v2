@@ -964,6 +964,14 @@ struct Ui::Impl {
 	float px = 0, py = 0;
 	bool down = false;
 	int drag = -1; // the item in hand
+	// (Stage 647) where the hand holds what is in it: at the pointer; while the pour panel asks what to do with it, where (the pointer is then the panel's, in the screen's pixels, not the room's)
+	// it was let go over the other (the pointer is then the panel's, in the screen's pixels, not the room's), until it is
+	// put down from there or the pointer is the room's again
+	bool hand_held = false;
+	float held_x = 0, held_y = 0;
+	double held_since = -1.0e9; // (and over HAND_S from then, its foot to over the other's mouth)
+	float hand_x() const { return hand_held && drag >= 0 ? held_x : px; }
+	float hand_y() const { return hand_held && drag >= 0 ? held_y : py; }
 	std::vector<ItemView> streams; // the pours' streams, this frame's (Stage 27): bodies of the pass, each a column of its liquid
 	std::vector<OpticsTube> stream_tubes; // (Stage 172) and each one's shoulder at its lip: a bent column, a path's
 	// (Stage 97) the glass tubing's, this frame's: each one's glass with what lies in it, and its path for the optics
@@ -1242,7 +1250,9 @@ struct Ui::Impl {
 		double since = -1.0e9;
 		double turn = 0.0; // (Stage 557) how it was turned, about its lip on the side it was turned to
 		bool by_hand = true; // (Stage 557) let go by a hand; not: an instrument on its way under what is on it
-		std::string out_of; // (Stage 646) what it stood in as it was let go: from there it goes on its way, as from the bench
+		// (Stage 646) what it stood in as it was let go: from there it goes on its way, as from the bench; (Stage 647) or
+		// what it was held over, the panel asking, as it was put in it: into it from there
+		std::string out_of;
 	};
 	std::map<std::string, Landing> landings; // by the item
 	// (Stage 557) how far toward the eye an item is, of the way from the bench's layer to the hand's: it comes there over

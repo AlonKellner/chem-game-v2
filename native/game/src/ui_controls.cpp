@@ -1467,8 +1467,14 @@ auto Ui::Impl::drawn(int index) const -> Rect {
 			const float size = k + (1.0f - k) * e;
 			return Rect{ px - (px - r.x) * size, py - (py - r.y) * size, w * size, h * size };
 		}
-		r.x = px - grab_x;
-		r.y = py - grab_y + shake_offset(index); // (Stage 560)
+		r.x = hand_x() - grab_x; // (Stage 647: where the hand holds it)
+		r.y = hand_y() - grab_y + shake_offset(index); // (Stage 560)
+		if (hand_held && to >= 0 && to < supply_base && to != index) {
+			// (Stage 647) the panel asking, its foot over the other's mouth: what it is put in goes down into it from there
+			const float over = seen(to).y - 4.0f - r.h;
+			const double u = std::clamp((clock - held_since) / HAND_S, 0.0, 1.0);
+			r.y += r.y > over ? (over - r.y) * static_cast<float>(u * u * (3.0 - 2.0 * u)) : 0.0f;
+		}
 		float lx = 0, ly = 0, tx = 0, ty = 0;
 		if (pouring && pour_over >= 0 && eased > 0.0 && lip_in(index, pour_side, lx, ly, tx, ty)) {
 			// to where its tip is over the middle of the other's mouth, a little above it (Stage 172: its stream, which
@@ -1536,6 +1542,7 @@ auto Ui::Impl::pours_into(int carried, int target) const -> bool {
 
 auto Ui::Impl::put_back() -> void {
 	lands(); // (Stage 547: from where it is held, over another vessel's mouth while it pours)
+	hand_held = false; // (Stage 647)
 	stop_pouring();
 	carrying = false;
 	putting_down = false;

@@ -657,3 +657,74 @@ TEST_CASE("smooth: a flask lifted out of a bath rises out of it and goes on from
 	CHECK(most_fall < 0.25f * (seen.front().level - seen.back().level)); // (as it rose: at the drop, all of it in one frame)
 	CHECK(most_rise < 1.0e-3f);
 }
+
+// (Stage 647, dumas's SM1 step 7 "Stand the flask in the bath") a flask let go over the bath, the panel asking what to do
+// with it, is held there by the hand, its foot over the bath's mouth, and stood in it goes down into it, the bath's level
+// rising as it goes in: in a view seen closer it was drawn far off on the screen while the panel asked (the pointer is
+// then the panel's, in the screen's pixels, and was laid out as the room's), and followed the pointer to the panel's
+// button, then glided back
+TEST_CASE("smooth: a flask stood in a bath is held over it while the panel asks, and goes down into it (Stage 647)") {
+	pupil::Pupil p("data/benches/dumas.json", "data/tutorials/dumas.json");
+	p.last_step = 5;
+	pupil::follow_through(p, 20000);
+	for (int k = 0; k < 30; ++k) {
+		p.ui->frame(1.0 / 60.0);
+	}
+	struct Seen {
+		float flask[4] = {}, stopper[4] = {}, bath[4] = {};
+		float level = 0.0f;
+		std::string place;
+	};
+	std::vector<Seen> seen;
+	const auto look = [&]() {
+		const lab::OpticsScene &scene = p.ui->optics();
+		namespace L = lab::optics_layout;
+		Seen s;
+		const int fb = lab::optics_body(scene, "flask"), bb = lab::optics_body(scene, "bath");
+		REQUIRE(fb >= 0);
+		REQUIRE(bb >= 0);
+		std::copy_n(&scene.table[static_cast<size_t>(L::HEADER_VECS + fb * L::BODY_VECS + L::RECT) * 4], 4, s.flask);
+		std::copy_n(&scene.table[static_cast<size_t>(L::HEADER_VECS + bb * L::BODY_VECS + L::RECT) * 4], 4, s.bath);
+		REQUIRE(body_of(scene, "stopper/body", s.stopper));
+		s.level = scene.shapes[static_cast<size_t>(bb * L::SHAPE_BLOCK * 4 + 15)]; // (its liquid's level, cm along up)
+		s.place = p.item("flask").place;
+		seen.push_back(s);
+	};
+	look();
+	p.on_frame = [&](double seconds) {
+		p.ui->frame(seconds);
+		look();
+	};
+	lab::TutorialGesture drag;
+	drag.drag = true;
+	drag.what = "item:flask";
+	drag.to = "item:bath";
+	p.person(drag);
+	const size_t asked = seen.size(); // (the panel open, the flask over the bath)
+	lab::TutorialGesture stand;
+	stand.what = "panel:stand";
+	p.person(stand);
+	p.on_frame = nullptr;
+	for (int k = 0; k < 30; ++k) {
+		p.ui->frame(1.0 / 60.0);
+		look();
+	}
+	REQUIRE(seen.back().place == "in");
+	float most_move = 0.0f, most_apart = 0.0f, most_rise = 0.0f, most_fall = 0.0f;
+	for (size_t k = 1; k < seen.size(); ++k) {
+		const Seen &a = seen[k - 1], &b = seen[k];
+		most_move = std::max(most_move, std::hypot(b.flask[0] - a.flask[0], b.flask[1] - a.flask[1]));
+		most_apart = std::max({ most_apart, std::fabs((b.stopper[0] - b.flask[0]) - (a.stopper[0] - a.flask[0])), std::fabs((b.stopper[1] - b.flask[1]) - (a.stopper[1] - a.flask[1])) });
+		most_rise = std::max(most_rise, b.level - a.level);
+		most_fall = std::max(most_fall, a.level - b.level);
+	}
+	const Seen &held = seen[asked + 60]; // (the panel asking: a second on)
+	CHECK(held.place == "bench");
+	CHECK(held.flask[1] + held.flask[3] <= held.bath[1]); // (its foot over the bath's mouth)
+	CHECK(std::fabs(held.flask[0] + 0.5f * held.flask[2] - (held.bath[0] + 0.5f * held.bath[2])) < held.bath[2]); // (over it, not off on the screen)
+	CHECK(most_move < 0.25f * seen.front().flask[3]); // (450 px to a corner of the screen as the panel opened, 162 px tall)
+	CHECK(most_apart < 0.5f); // (its stopper with it)
+	CHECK(seen.back().level > seen.front().level + 1.0f); // (the bath's level rose by what the flask displaces, cm)
+	CHECK(most_rise < 0.25f * (seen.back().level - seen.front().level)); // (as it went in)
+	CHECK(most_fall < 1.0e-3f);
+}

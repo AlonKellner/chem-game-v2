@@ -704,9 +704,13 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 		}
 		// over the room, a point of the view: where it is in the room's layout (Stage 42; at 1x, itself)
 		const float screen_y = y; // (Stage 345: the pour bar is the screen's, unzoomed)
-		if (m.zoomed() && m.room_at(x, y)) {
+		const bool of_room = m.room_at(x, y);
+		if (m.zoomed() && of_room) {
 			x = layout_x(m.vw, Impl::VIEW_ROOM, x);
 			y = layout_y(m.vw, Impl::VIEW_ROOM, y);
+		}
+		if (!m.panel && (of_room || !m.zoomed() || !Impl::in_view(x, y))) {
+			m.hand_held = false; // (Stage 647: the pointer is the room's again, or the screen's where it is the room's too)
 		}
 		const bool pressed = down && !m.down, released = !down && m.down;
 		m.mods = mods;
