@@ -135,17 +135,26 @@ TearFrame Tear::frame(const OpticsScene &scene, const Shown &shown) {
 	const bool same = have_ && one_scene(before_, scene);
 	// the bodies whose rectangles moved since the scene before, as they were and as they are
 	if (have_ && !same) {
+		// (Stage 621) a view's change moves every body on the screen: judged as long as an arrival's turns take
+		const bool view = before_.table.size() > 5 * 4 + 2 && scene.table.size() > 5 * 4 + 2 &&
+				!std::equal(&before_.table[5 * 4], &before_.table[5 * 4] + 3, &scene.table[5 * 4]);
+		if (view) {
+			// (Stage 621) and the whole of the room's part of the screen: what a view's move shows where no body is (the
+			// wall it reveals) is held to the view now as much as its bodies are
+			out.moved = true;
+			boxes_.push_back(Box{ room_[0], room_[1], room_[2], room_[3], frame_, VIEW_HELD });
+		}
 		for (const TearMove &m : tear_moves(before_, scene)) {
 			out.moved = true;
 			for (const float *r : { &m.was[0], &m.is[0] }) {
-				boxes_.push_back(Box{ static_cast<int>(std::floor(r[0])) - BESIDE, static_cast<int>(std::floor(r[1])) - BESIDE, static_cast<int>(std::ceil(r[0] + r[2])) + BESIDE, static_cast<int>(std::ceil(r[1] + r[3])) + BESIDE, frame_ });
+				boxes_.push_back(Box{ static_cast<int>(std::floor(r[0])) - BESIDE, static_cast<int>(std::floor(r[1])) - BESIDE, static_cast<int>(std::ceil(r[0] + r[2])) + BESIDE, static_cast<int>(std::ceil(r[1] + r[3])) + BESIDE, frame_, view ? VIEW_HELD : HELD });
 			}
 			if (std::find(moved_.begin(), moved_.end(), std::make_pair(m.id, m.nth)) == moved_.end()) {
 				moved_.emplace_back(m.id, m.nth);
 			}
 		}
 	}
-	boxes_.erase(std::remove_if(boxes_.begin(), boxes_.end(), [&](const Box &b) { return frame_ - b.frame > HELD; }), boxes_.end());
+	boxes_.erase(std::remove_if(boxes_.begin(), boxes_.end(), [&](const Box &b) { return frame_ - b.frame > b.held; }), boxes_.end());
 	if (boxes_.empty()) {
 		moved_.clear();
 		places_.clear();
@@ -158,7 +167,7 @@ TearFrame Tear::frame(const OpticsScene &scene, const Shown &shown) {
 	box_ = { SCREEN_W, SCREEN_H, 0, 0 };
 	std::vector<uint32_t> keys;
 	for (const Box &b : boxes_) {
-		const int x0 = std::max(b.x0, 0), y0 = std::max(b.y0, 0), x1 = std::min(b.x1, SCREEN_W), y1 = std::min(b.y1, SCREEN_H);
+		const int x0 = std::max({ b.x0, 0, within_[0] }), y0 = std::max({ b.y0, 0, within_[1] }), x1 = std::min({ b.x1, SCREEN_W, within_[2] }), y1 = std::min({ b.y1, SCREEN_H, within_[3] });
 		if (x1 <= x0 || y1 <= y0) {
 			continue;
 		}

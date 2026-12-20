@@ -800,6 +800,10 @@ struct Ui::Impl {
 	// 2 over the room (labels and highlights: placed by the view, drawn at their own size)
 	View vw = view_whole(VIEW_ROOM);
 	View composed_at = view_whole(VIEW_ROOM); // the view the scene was last made at
+	// (Stage 621) a study's truth while the view moves: the scene made at the view now (Ui::optics_now), the scene the
+	// host carries left as it was
+	bool compose_now = false;
+	OpticsScene scene_now;
 	double view_changed_ms = -1.0e30;
 	// (Stage 280) the screen's own time: its frames' seconds summed (`clock`), not the machine's. What the view's rest
 	// and the probes' scene are told by, so a play's frames are the same at every run, on any machine and under any
@@ -2856,10 +2860,12 @@ struct Ui::Impl {
 	// past the view's part of the screen as the view lays out the whole room (`whole`, at 1x) wherever it lands; one from
 	// past the view the screen's own wall (`screen`: the room at 1x, at the pass's scale)
 	void room_continued(OpticsRoom &room, const OpticsRoom &whole, OpticsRoom screen) const;
-	// (Stage 333) while zoomed, the room past the screen as the view lays it out, at each of the nine places about it
-	// (OpticsScene::wall_tiles): `room` (the room at the view) shifted by the place's extent, the whole room's shapes
-	// (`whole`, at 1x) laid out by the view within it
-	std::vector<OpticsRoom> room_tiles(const OpticsRoom &room, const OpticsRoom &whole) const;
+	// (Stage 621) while zoomed, the room a view in motion draws past what any view has shown (OpticsScene::wall_tiles): the
+	// screen's own wall at 1x (`screen_1x`) and the bench's plate over it, flat at the radiance the scene shows it at
+	OpticsRoom fixed_room(const OpticsRoom &screen_1x, const std::vector<OpticsBody> &bodies);
+	void plate_read(const std::vector<OpticsBody> &bodies); // (Stage 621) fixed_radiance, read from the scene's truth
+	double fixed_radiance = -1.0; // (Stage 621) the plate's, as last read; its key: the room's light it was read in, the plate's size
+	std::array<double, 6> fixed_key{};
 
 	// The bodies at the view (Stage 42): placed and sized by it, their depths with them; every one of them, those past
 	// the room's part of the screen too (Stage 46: the scene is the whole room at any view)
