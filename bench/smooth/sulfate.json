@@ -15,7 +15,7 @@
 		{
 			"step": 4,
 			"title": "Until it is empty",
-			"thing": "the screen's own",
+			"thing": "beaker",
 			"frames": 2,
 			"eye": 12.3,
 			"tiles": 4
@@ -23,7 +23,7 @@
 		{
 			"step": 6,
 			"title": "Barium chloride, in excess",
-			"thing": "the screen's own",
+			"thing": "barium",
 			"frames": 2,
 			"eye": 111.2,
 			"tiles": 30
@@ -31,7 +31,7 @@
 		{
 			"step": 7,
 			"title": "The crucible on the suction flask",
-			"thing": "the screen's own",
+			"thing": "beaker",
 			"frames": 1,
 			"eye": 12.8,
 			"tiles": 5

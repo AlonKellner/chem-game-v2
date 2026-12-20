@@ -958,7 +958,9 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 		double share = 0.0, stop = 0.0;
 		if (slider_at(e.name, track, share, stop)) {
 			const double next = std::clamp(share + (dx > 0 || dy < 0 ? stop : -stop), 0.0, 1.0);
-			const float x = track.x + track.w * static_cast<float>(next), y = track.cy();
+			// (Stage 572) the pour's track ends on its last pixel, all of it (one past it is off the track)
+			const float along = track.x + track.w * static_cast<float>(next);
+			const float x = starts(e.name, "panel:slider@") ? std::min(along, track.x + track.w - 0.5f) : along, y = track.cy();
 			kb_pressing = true;
 			ui.pointer(x, y, false);
 			ui.pointer(x, y, true);

@@ -63,7 +63,7 @@
 			"minutes": 5
 		},
 		"calorimeter": {
-			"screen_s": 76.0,
+			"screen_s": 74.7,
 			"reading_s": 149.0,
 			"minutes": 4
 		},
@@ -151,6 +151,11 @@
 			"screen_s": 141.0,
 			"reading_s": 213.5,
 			"minutes": 6
+		},
+		"extraction": {
+			"screen_s": 565.3,
+			"reading_s": 659.0,
+			"minutes": 20
 		},
 		"fizz": {
 			"screen_s": 115.4,
