@@ -127,3 +127,12 @@ the same, unseen (nothing there is read after its rotor stops).
 - **`soap`'s own**: its golden record and readings, new; its time at a person's pace about 10 minutes (334 s on the screen,
   264 s reading; `data/times.json`).
 - The schema and the pace records are as they were; the demo's notices hold.
+- **`soap`'s smooth walk (SM1)**: 4 rows, approved by the user (2026-12-20, inbox question 27): a screw cap put on at once
+  (step 3, and the last cap's landing in step 4), the centrifuge as it is loaded (step 9), tube C taken out of it (step 12),
+  the kinds of `emulsion`'s 4 approved for Stage 581. `emulsion`'s stand as they were.
+
+## Open
+
+- Caps screwed on, and a centrifuge loaded and unloaded, smooth (SM1): a later stage of its own, for `soap` and `emulsion`
+  both (the user, 2026-12-20).
+- Milk's proteins keeping an emulsion (cream from milk), a soap's Krafft point, micelles that hold an oil (solubilisation).
