@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 633; a spill told once, and dumas's bath under its brim)
+## 0.643.2 (2026-12-20, Stage 633; a spill told once, and dumas's bath under its brim)
 
 - `docs/TDD_633_ONE_SPILL.md` (GAME_SPEC §13.4, §11 "Over the brim"). The inbox's, on the user's behalf.
   - **A vessel running over its brim is one spill while what comes over follows what was on its wall within a minute**,
