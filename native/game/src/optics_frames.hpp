@@ -98,6 +98,13 @@ struct OpticsFramesCore {
 		// self-test, the rows not asked; how many did
 		int lay = 1;
 		int64_t laid = 0;
+		// (Stage 622, O51) the second colour by ratio: 0 as the game; 1 the exact colour read as well and each one by ratio
+		// held to it; 2 that with the ratio skewed (its self-test). Out: how many went by ratio, how many were read, how many
+		// lay over 1 on the eye metric from the exact, the worst, the most changes since an exact read
+		int ratio = 0;
+		int64_t ratio_taken = 0, ratio_read = 0, ratio_over = 0;
+		double ratio_worst = 0.0;
+		int ratio_most_since = 0;
 		// (Stage 578) a pixel no body covers takes the wall's key and asks nothing, as the GPU's screen pass leaves it: a body
 		// that comes over it starts its history (else it keeps the state it had when something last covered it)
 		bool bare = false;
