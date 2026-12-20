@@ -9186,6 +9186,11 @@ float beam_correction(Beam b, Path q, vec2 s, float nm0, float nm1, float nm, fl
 // the beam's own stretch of the spectrum (places v_lo to v_hi). Each band's exact colour times what gets
 // through (X, Y, Z); or, `single`, each part by its share of the whole (x); or one wavelength alone.
 vec3 beam_read(Beam b, float g_lo, float g_hi, float v_lo, float v_hi, int n, float offset, Cuts cuts, float u_first, float u_last, bool single, float one_nm, Path q, int rays) {
+#ifdef OPTICS_SECOND_LIGHT_OFF
+	if (force_body >= 0) {
+		return vec3(0.0); // (Stage 610: LAB_SECOND_COLOUR=2, for timing alone: the second colour's walk without its bands' light)
+	}
+#endif
 	if (one_nm > 0.0) {
 		float g = map_place(one_nm);
 		bool mine = g >= v_lo && (g < v_hi || v_hi >= 1.0);
