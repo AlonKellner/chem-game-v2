@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.631.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.631.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -130,7 +130,14 @@ solution, then recover pure water and grow copper sulfate crystals.
     read by those drivers, so they keep the fraction or the whole as a vessel's other gases do. A cell where a
     rated reaction was held short of what its rate asked (at its affinity's end, by what the cell held) took an
     equilibrium's extent, no rate's: it keeps the fiftieth of every amount, as before. Copper oxide in stirred
-    acid, its copper ion growing from none, took 70 steps of ten seconds and takes 15, to the same microgram);
+    acid, its copper ion growing from none, took 70 steps of ten seconds and takes 15, to the same microgram)
+    (Stage 620, `docs/TDD_620_SPIRIT_BURNS_STEADY.md`: **a rate that spent its own species is not measured**. One that
+    took in its step 1 - e^-2 or more of what its cell held of its species as the step began (`GUIDE_SPENT`,
+    `chem::guide_spent`) left as its driver what was brought in the step, not what the rate left: a holdup fed and
+    burnt within a step, as a spirit lamp's vapour is (all but e^-9 of it each frame), held as each step ends by that
+    step's length. Followed, it held methanol's and propan-2-ol's lamps in a cycle of steps of 1/240 s and 1/60 s, their
+    flames between 0.6 and 2.9 of what they burnt, frame to frame; what brings it (the wick's boiling, its heat) is
+    measured where it is);
     and the heat a phase change or a reaction hid (Stage 161: each reaction's extent in the
     cell in the step, the rated ones', the settling's and a solve's, times its enthalpy; it was what the heat
     conducted in and the work done would have made of the cell's temperature against what it became, which in a
