@@ -149,4 +149,4 @@ What the rows are like as smells (`make smell-table`; each described row's words
 | 1 | The row's form, its faults, the lookup and the draft | done |
 | 2 | The 53 rows settled; the gaps researched by hand | done |
 | 3 | The table, the reach of the sources, the record | done |
-| 4 | Documents (the roadmap rewritten to the second plan), gate, sign-off | asked |
+| 4 | Documents (the roadmap rewritten to the second plan), gate, sign-off | signed off by the inbox, on the user's behalf (2026-12-20; inbox request 60) |
