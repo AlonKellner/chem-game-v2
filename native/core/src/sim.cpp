@@ -1368,6 +1368,7 @@ void Simulation::conduct_heat() {
 
 bool Simulation::conduct_heat_once() {
 	const std::span<const Edge> edges = world_.edges();
+	sourced_.clear(); // (Stage 615)
 	heat_remainder_.resize(edges.size(), 0.0);
 	const double h = step_seconds_;
 	std::vector<double> heat(edges.size(), 0.0); // J along each edge, a to b
@@ -1473,7 +1474,15 @@ bool Simulation::conduct_heat_once() {
 				// heat a step small; a passing cell's step is not held to it. Every golden record was measured both ways:
 				// docs/TDD_483_COMBUSTION_FLAME.md. And a cell at a phase change, its hidden heat foretold, is left as it was:
 				// the solve's capacity C / (1 - share) already takes what its reactions take of the step's heat)
-				if (size[static_cast<size_t>(find(static_cast<int32_t>(u)))] > 64 || !world_.meta(CellId{ cell_of[u] }).passing || at >= flowed_.size() || flowed_[at] == 0 || at >= flows_.extent.size() || (at < hides_.size() && hides_[at] > 0.0)) {
+				// (Stage 615) And in a cell the guide measures, the heat of its rated reactions far from their balance
+				// (FAR_FROM_BALANCE): a source whatever the step's heat does to their balance, which the solve takes as it
+				// takes a flame's. A phase change, a balance a rated reaction follows, is left as it was: its extent follows
+				// the heat, and the guide weighs what it hid. A crucible's burning magnesium, its contents within kelvins of
+				// their walls, held the guide to 1/240 s for its last minute before the flare by heat the solve never saw
+				// (docs/TDD_615_A_SOURCE_IN_THE_SOLVE.md)
+				const bool passing = world_.meta(CellId{ cell_of[u] }).passing;
+				if (!passing && std::getenv("P615OFF")) continue;
+				if (size[static_cast<size_t>(find(static_cast<int32_t>(u)))] > 64 || at >= flowed_.size() || flowed_[at] == 0 || at >= flows_.extent.size() || (at < hides_.size() && hides_[at] > 0.0)) {
 					continue;
 				}
 				double released = 0.0; // J
@@ -1485,12 +1494,26 @@ bool Simulation::conduct_heat_once() {
 						const SpeciesDef &def = table.species(term.species);
 						enthalpy += static_cast<double>(term.nu) * (def.hf + def.cp * (t0[u] - T0));
 					}
+					if (!passing) {
+						bool defined = true;
+						const double a = affinity(table, world_.snapshot_cell(CellId{ cell_of[u] }), reactions_[r].terms(), t0[u], defined, &world_.meta(CellId{ cell_of[u] }));
+						if (!defined || !std::isfinite(a) || std::fabs(a) < FAR_FROM_BALANCE * GAS_CONSTANT * t0[u]) {
+							continue;
+						}
+					}
 					released -= enthalpy * static_cast<double>(extent) * MOL_PER_QUANTUM;
+					if (!passing && std::getenv("P615S")) { static long k = 0; if (k++ % 50 == 0) std::fprintf(stderr, "S %s %s J=%.4g\n", world_.cell_name(CellId{ cell_of[u] }).c_str(), std::string(reactions_[r].id()).c_str(), -enthalpy * static_cast<double>(extent) * MOL_PER_QUANTUM); }
 				}
 				const double capacity = thermal(CellId{ cell_of[u] }).heat_capacity;
 				if (released != 0.0 && capacity > 0.0 && t0[u] - released / capacity > 0.0) {
 					source[u] = released;
 					ts[u] = t0[u] - released / capacity;
+					if (!passing) {
+						if (sourced_.empty()) {
+							sourced_.assign(cells, 0.0);
+						}
+						sourced_[at] = released;
+					}
 				}
 			}
 		}
@@ -5517,41 +5540,21 @@ void Simulation::guide_after() {
 			// leaves the less: the liquid evaporated it, or it came in with the gas. A jar's air whose steam comes from the
 			// beaker under it takes the walls' share from what comes in, and no liquid of its cell evaporates for them:
 			// taken off whole, it was a heat of its own, and held the jar's steps
-			const double unforetold = taken - foretold * guide_heat_[c];
-			// (Stage 615) Of it, a rated reaction's far from its balance (its affinity past FAR_FROM_BALANCE of RT: its rate
-			// the same whatever a step's heat does to its balance) is a source: heat it gives or takes steadily over the
-			// step, which its cell's links carry off within the step by 1 - (1 - e^-x) / x of it, x the links' conductance
-			// times the step over the cell's capacity; the rest stays in the cell, whose temperature its state then gives
-			// (and whose change the limit on temperature above weighs). The floors weigh that share of it. A phase change, a
-			// boil, a balance a rated reaction follows, is weighed whole as before: its extent follows the heat, and a step
-			// misjudged is its lag. A crucible's burning magnesium, its contents within kelvins of their walls, was held to
-			// 0.1 J a step, 1/240 s for its last minute before the flare, of which its links carried off a few millijoules
-			// (docs/TDD_615_A_SOURCE_BY_WHAT_IT_MISJUDGES.md)
-			double far = 0.0; // J, by its rated reactions far from their balance
-			if (taken != 0.0 && t.defined && flowed_[c] != 0 && c < flows_.extent.size() && guide_conductance_[c] > 0.0) {
-				const SparseCounts &went = flows_.extent[c];
-				for (size_t r = went.first(); r < went.size() && r < reactions_.size(); r = went.after(r)) {
-					const Reaction &reaction = reactions_[r];
-					bool defined = true;
-					const double a = affinity(table, world_.snapshot_cell(id), reaction.terms(), t.temperature, defined, &world_.meta(id));
-					if (!defined || !std::isfinite(a) || std::fabs(a) < FAR_FROM_BALANCE * GAS_CONSTANT * t.temperature) {
-						continue;
-					}
-					double enthalpy = 0.0;
-					for (const Term &term : reaction.terms()) {
-						const SpeciesDef &def = table.species(term.species);
-						enthalpy += static_cast<double>(term.nu) * (def.hf + def.cp * (g.kelvin - T0));
-					}
-					far += enthalpy * static_cast<double>(went[r]) * MOL_PER_QUANTUM;
-				}
-			}
-			static const double probe_w = std::getenv("P615W") ? std::atof(std::getenv("P615W")) : 0.0;
-			const double carried = far != 0.0 ? std::max(probe_w, 1.0 - lagging(guide_conductance_[c] * step_seconds_ / g.capacity)) : 1.0;
-			const double near = taken - far - foretold * guide_heat_[c];
-			const double weighed = std::min(std::fabs(near), std::fabs(near - walls_drew[c])) + carried * std::fabs(far);
-			const double by_drive = drive > 0.0 ? std::min(std::fabs(unforetold), std::fabs(unforetold - walls_drew[c])) / g.capacity / (guide_limits_.hidden_share * drive) : HUGE_VAL;
+			// (Stage 615) less what the solve took as a source over the step (conduct_heat): no heat hidden from it
+			const double unforetold = taken + (c < sourced_.size() ? sourced_[c] : 0.0) - foretold * guide_heat_[c];
+			const double hidden = std::min(std::fabs(unforetold), std::fabs(unforetold - walls_drew[c])) / g.capacity;
+			// (Stage 615) The floors bound what the hidden heat misjudges of the conduction, not the heat: heat a cell's
+			// own changes take or give steadily over a step, unseen by the solve, is carried off by its links within the
+			// step by 1 - (1 - e^-x) / x of it, x its links' conductance times the step over its capacity (its share of
+			// its own relaxation); the rest stays in the cell, whose temperature its state then gives. Half x for a step
+			// short beside it, the whole for a long one. The share of the drive is that already (what was hidden over
+			// twice the drive is what it misjudges of the heat conducted). A crucible's burning magnesium, its contents
+			// within kelvins of their walls, was held to 0.1 J a step: 1/240 s for its last minute before the flare, of
+			// which its links carried off a few millijoules (docs/TDD_615_HIDDEN_BY_WHAT_IT_MISJUDGES.md)
+			const double carried = guide_conductance_[c] > 0.0 ? 1.0 - lagging(guide_conductance_[c] * step_seconds_ / g.capacity) : 1.0;
+			const double by_drive = drive > 0.0 ? hidden / (guide_limits_.hidden_share * drive) : HUGE_VAL;
 			// (Stage 132) or what a few joules make of its temperature, however small it is
-			note(std::min(by_drive, weighed / g.capacity / std::max(HIDDEN, guide_limits_.hidden_joules / g.capacity)), -2);
+			note(std::min(by_drive, carried * hidden / std::max(HIDDEN, guide_limits_.hidden_joules / g.capacity)), -2);
 			// (in kelvin, as the hidden heat is counted: the foretold part of the step's heat over the cell's capacity,
 			// against `pinned` of the drive, and the hidden heat's own floors under it: a vessel of water at rest, the
 			// room's heat paying for its evaporation milliwatt for milliwatt, is foretold whole and held by nothing)
