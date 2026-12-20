@@ -64,6 +64,7 @@ const Command COMMANDS[] = {
 	{ "flame_test", &Lab::Impl::cmd_flame_test, 0 },
 	{ "valve", &Lab::Impl::cmd_valve, 0 },
 	{ "collar", &Lab::Impl::cmd_collar, 0 },
+	{ "button", &Lab::Impl::cmd_button, 0 }, // (Stage 608)
 	{ "light", &Lab::Impl::cmd_light, 0 },
 	{ "snuff", &Lab::Impl::cmd_light, 0 },
 	{ "stir", &Lab::Impl::cmd_stir, 0 },
@@ -1706,6 +1707,40 @@ bool Lab::Impl::cmd_collar(const json &c, std::string &why) {
 	return true;
 }
 
+// (Stage 608, GAME_SPEC §13, The safety burner) a safety burner's button pressed and held (`held` true), or let go
+bool Lab::Impl::cmd_button(const json &c, std::string &why) {
+	int burner = -1;
+	if (!item(c, "burner", Kind::Burner, burner, why)) {
+		return false;
+	}
+	Item &x = items[static_cast<size_t>(burner)];
+	if (!x.gas.on || !x.safety.fitted) {
+		why = refuse("burner_has_no_button", "\"{id}\" has no flame-failure valve, nor its button", { { "id", x.id } });
+		return false;
+	}
+	if (!c.contains("held") || !c.at("held").is_boolean()) {
+		why = refuse("button_held_true_false", "a burner's button is \"held\": true (pressed) or false (let go)");
+		return false;
+	}
+	const bool held = c.at("held").get<bool>();
+	if (held == x.safety.held) {
+		why = held ? refuse("button_held_already", "{id}'s button is held already", { { "id", x.id } }) : refuse("button_not_held", "{id}'s button is not held", { { "id", x.id } });
+		return false;
+	}
+	if (!on_bench(x, why) || !boundary(why)) {
+		return false;
+	}
+	x.safety.held = held;
+	record(x.id, "button", held ? 1.0 : 0.0, "player");
+	if (held) {
+		note(Notice::Event, x.id, x.safety.holds ? x.id + "'s button is pressed: its valve is held open already" : x.id + "'s button is pressed and held: its gas flows to its mouth, to be lit");
+	} else if (!x.safety.holds) {
+		note(Notice::Warning, x.id, x.id + "'s button is let go before its thermocouple was hot enough to hold its valve: its gas is shut");
+	}
+	set_burner(x);
+	return true;
+}
+
 // `light`, `snuff` (GAME_SPEC §13)
 bool Lab::Impl::cmd_light(const json &c, std::string &why) {
 	const std::string what = c.at("do").get<std::string>();
@@ -1717,6 +1752,10 @@ bool Lab::Impl::cmd_light(const json &c, std::string &why) {
 	}
 	Item &x = items[static_cast<size_t>(burner)];
 	if (x.gas.on && x.valve > 0.0 && knob_on(x, knobs::Knob::BurnerGas)) {
+		if (what == "light" && !x.safety.open()) {
+			why = refuse("burner_valve_shut", "no gas comes to {id}'s mouth: its flame-failure valve is shut; hold its button", { { "id", x.id } });
+			return false;
+		}
 		// (Stage 531, GAME_SPEC §13, The Bunsen burner) a Bunsen's, its gas on: a match held to its mouth, or its flame blown out
 		if (x.gas.stands == Item::IN_BARREL) {
 			why = refuse("burns_in_its_barrel", "{id} burns inside its barrel: shut its gas first", { { "id", x.id } });

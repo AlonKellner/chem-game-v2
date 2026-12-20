@@ -757,6 +757,11 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			}
 			if (m.cabinet_scrolling) {
 				m.cabinet_scrolling = false;
+			} else if (m.pressing_button >= 0) {
+				// (Stage 608) a safety burner's button let go
+				const int at = m.pressing_button;
+				m.pressing_button = -1;
+				m.act({ { "do", "button" }, { "burner", m.id(at) }, { "held", false } });
 			} else if (m.plunging >= 0) {
 				// (Stage 79) the handle let go: the plunger free
 				const int at = m.plunging;
@@ -2663,6 +2668,11 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		const int i = index_of(rest);
 		Rect v, a;
 		return i >= 0 && m.supply_rects(i, v, a) && centre(volts ? v : a);
+	}
+	if (after("button:", rest)) { // (Stage 608) a safety burner's button
+		const int i = index_of(rest);
+		Rect r;
+		return i >= 0 && m.safety_button_rect(i, r) && centre(r);
 	}
 	if (after("light:", rest) || after("snuff:", rest)) { // (Stage 124) a spirit burner's buttons
 		const bool lights = what.substr(0, 6) == "light:";

@@ -978,6 +978,12 @@ auto Ui::Impl::compose() -> void {
 			} else {
 				thing(who, "body", OpticsBody::Slab, r, 3.0f * ks, "burner_metal", nullptr, in_hand);
 			}
+			if (v.safety) {
+				// (Stage 608) its flame-failure device: its thermocouple from beside its foot up to its tip in its flame's
+				// foot at its mouth's edge, and its button on its foot
+				bar(who, "thermocouple", r.x + r.w + 2 * ks, r.y + r.h - 8 * ks, r.cx() + 0.35f * r.w, r.y - 3 * ks, 2.0f * ks, "burner_metal", in_hand);
+				thing(who, "button", OpticsBody::Slab, Rect{ r.x - 6 * ks, r.y + r.h - 7 * ks, 6 * ks, 6 * ks }, 2.0f * ks, "probe_head", nullptr, in_hand);
+			}
 			if (v.flame_shows()) { // (Stage 531: none over its mouth where it is down its barrel, or out)
 				// its flame: from a sooty yellow, barely open, to a blue, wide open (Stage 313: its field's, its mantle the body
 				// its metals glow in)

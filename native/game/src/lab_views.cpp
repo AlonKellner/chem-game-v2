@@ -596,7 +596,13 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	v.air = item.air_open(); // (Stage 523)
 	v.collared = item.collar >= 0.0;
 	v.struck_back = item.gas.on && item.gas.stands == Item::IN_BARREL; // (Stage 531)
-	v.blown_out = item.gas.on && item.gas.stands == Item::OUT;
+	v.blown_out = item.gas.on && item.gas.stands == Item::OUT && item.safety.open();
+	// (Stage 608) its flame-failure device
+	v.safety = item.safety.fitted;
+	v.button_held = item.safety.held;
+	v.safety_holds = item.safety.holds;
+	v.gas_shut = !item.safety.open();
+	v.tip_c = item.safety.fitted ? item.safety.tip_k - 273.15 : 0.0;
 	v.flame_load = item.flame_load; // (Stage 82)
 	v.lamp = item.lamp; // (Stage 85)
 	v.oven = item.oven;
