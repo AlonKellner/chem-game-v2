@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-19, Stage 593; a smell from a structure, measured)
+## 0.601.5 (2026-12-19, Stage 593; a smell from a structure, measured)
 
 - `docs/TDD_593_SMELL_FROM_STRUCTURE.md` (T-SMELL-1; R-SMELL-1 and R-SMELL-2 partly). Research tools only
   (`tools/smell/`, outside every gate): the game is as it was.
