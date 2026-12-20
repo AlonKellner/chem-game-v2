@@ -23,7 +23,9 @@ Two faults made this read as a tooling failure on main:
 - `tools/test_session_record.py` (Stage 147) used `bench/sessions/pressure` as its fixture. Its first case asserts
   "digest for digest", so a session that moved failed the test of the tool, under a self-test's name.
 - `make sessions-check` piped `chem_tool run … --check` into `tail -1 || exit 1`. The exit was `tail`'s, so no session
-  that moved ever failed it.
+  that moved ever failed it. `docs/WORKFLOW.md` ("a stage that changes no behaviour holds the digests: `make
+  sessions-check`") relied on it. The gates' `pressure_session` and `lab_tests.demo_record` held the digests all
+  along, so nothing got past the gate; only the command a session runs by hand said yes to anything.
 
 ## 2. The fix
 
