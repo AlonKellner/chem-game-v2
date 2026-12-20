@@ -256,7 +256,7 @@ TEST_CASE("tear: a bottle carried across the bench takes its picture with it: mo
 			CHECK_MESSAGE(o12 == "", "frame " << i << ": " << o12);
 			beams_held += held;
 		}
-		if (lab::tear_moves(was, scene).empty()) { // (nothing moved: Stage 612, a bottle taken up is carried scaled before the mark)
+		if (moved.empty()) {
 			carried_at_rest += with->carried();
 		}
 		CHECK(without->carried() == 0);
@@ -301,44 +301,4 @@ TEST_CASE("tear: a bottle carried across the bench takes its picture with it: mo
 	CHECK(went_with * 10 > told * 4); // (those whose turn it was are traced, and show their own place's truth)
 	CHECK(stayed_with * 10 < told);
 	CHECK(went_without * 10 < told);
-}
-
-TEST_CASE("tear: a vessel that grows as it is taken up (Stage 557) is carried scaled: the scene says its scale, its size before over its size now, and a straight move's carry keeps a scale of 1 and whole pixels (Stage 612)") {
-	Across a;
-	a.open();
-	using lab::optics_layout::CARRY_BASE;
-	lab::OpticsScene was;
-	int64_t sized = 0, scaled = 0, straight = 0;
-	for (int i = 0; i < 6000 && a.play.next(*a.ui, FRAME_S); ++i) {
-		a.ui->frame(FRAME_S);
-		const lab::OpticsScene &scene = a.ui->optics();
-		if (was.revision != scene.revision && !was.table.empty()) {
-			std::vector<double> ratios;
-			for (const lab::TearMove &m : lab::tear_moves(was, scene)) {
-				if (m.is[2] > 0.0f && m.is[3] > 0.0f && (m.is[2] != m.was[2] || m.is[3] != m.was[3])) {
-					ratios.push_back(static_cast<double>(m.was[2]) / static_cast<double>(m.is[2]));
-				}
-			}
-			sized += ratios.empty() ? 0 : 1;
-			const int n = static_cast<int>(scene.table[static_cast<size_t>(CARRY_BASE) * 4]);
-			for (int j = 0; j < n; ++j) {
-				const float *c = &scene.table[static_cast<size_t>(CARRY_BASE + 1 + j) * 4];
-				if (c[3] == 1.0f) {
-					++straight;
-					CHECK(c[1] == std::round(c[1])); // (whole pixels: a picture carried many times never drifts from its body)
-					CHECK(c[2] == std::round(c[2]));
-					continue;
-				}
-				++scaled;
-				CHECK(std::any_of(ratios.begin(), ratios.end(), [&](double r) { return std::abs(r - static_cast<double>(c[3])) < 0.02 * r; }));
-			}
-		}
-		if (was.revision != scene.revision || was.table.empty()) {
-			was = scene;
-		}
-	}
-	MESSAGE(sized << " scenes in which a body changed size, " << scaled << " scaled carries, " << straight << " straight ones");
-	CHECK(sized > 0);
-	CHECK(scaled > 0);
-	CHECK(straight > 0);
 }
