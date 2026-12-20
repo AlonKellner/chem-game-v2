@@ -319,6 +319,14 @@ twice with its pictures swapped, as one batch whose cost is said first (1,724 re
 is sent only on the user's go. The five-step scales of E6 are not asked: which of two, at steps of known size,
 says the same and is scored without a scale's anchors. The verdict and the judge's answers are the user's to give.
 
+**Trained on the whole still picture (Stage 607,** `docs/TDD_607_SMELL_STILL_PICTURES.md`**; the user, 2026-12-20):**
+no animation in what a mapping is trained on or scored by (one frame), a larger encoder to train against (LAION's
+CLIP ViT-H/14; SigLIP 2 scores), and every "do its pictures say its words" measure taken also by the shape alone
+(every picture one plain colour). The look stays a black box to every trained mapping. V7 ripples and V4 motes by
+the end-to-end mapping lead; their shape alone says a held-out smell's words at 0.61 to 0.62 (the zeros near 0.5),
+four of the seven shapes hardly at all. The gallery of Stage 603 was shown to the user, who asked for one that
+forces no choice and shows more smells and more about each (Stage 611) before a verdict.
+
 ## 8. The stages (approved 2026-12-19)
 
 | Label | Scope |

@@ -466,6 +466,17 @@ auto Ui::Impl::compose() -> void {
 	supports_follow();
 	std::vector<OpticsBody> bodies;
 	std::vector<int> vessel_body(view.items.size(), -1); // (Stage 83) each item's vessel body, where it has one
+	// (Stage 616, TDD 380's open item) a flame's plume and its vessel's merged: each flame's heat and what stands over it,
+	// each vessel's outside, by its body
+	struct FlameHeat {
+		size_t body;
+		int over;
+		shimmer::Heat heat;
+		const flame_field::Field *field;
+		const flame_field::Look *look;
+	};
+	std::vector<FlameHeat> flame_heats;
+	std::map<size_t, shimmer::Wall> vessel_walls;
 	const auto thing = [&](const std::string &who, const char *role, OpticsBody::Shape shape, Rect r, float size, const char *surface, const char *light, bool in_hand) {
 		OpticsBody b;
 		b.shape = shape;
@@ -493,7 +504,7 @@ auto Ui::Impl::compose() -> void {
 	// emitters, its soot by heat (Kirchhoff's: it darkens what is behind it as it glows); its hot gas the mantle's
 	// long-wave, its soot the soot's. Each channel at its look's light. Its mantle's body is the one returned.
 	// (Stage 320, GAME_SPEC §12.5 "Under a floor") under what stands over it, its field at that gap, its box's top there
-	const auto flame_bodies = [&](const std::string &who, const ItemView &v, const Rect &r, bool in_hand, double gap, double over_m) -> size_t {
+	const auto flame_bodies = [&](const std::string &who, const ItemView &v, const Rect &r, bool in_hand, double gap, double over_m, int over) -> size_t {
 		const flame_field::Look &look = flame_field::look(flame_kind(v));
 		FlameField &held = flame_fields[v.id];
 		const flame_field::Point param = flame_param(v);
@@ -566,6 +577,9 @@ auto Ui::Impl::compose() -> void {
 			}
 			heat.vessel_radius_m = gap > 0.0 ? over_m : 0.0;
 			bodies[mantle].shimmer = shimmer::of(held.field, look, view.room_celsius + 273.15, heat).slots();
+			if (gap > 0.0 && over >= 0) {
+				flame_heats.push_back(FlameHeat{ mantle, over, heat, &held.field, &look }); // (Stage 616: merged below, where its vessel's rises)
+			}
 		}
 		if (held.field.total(flame_field::SOOT) > 0.0) {
 			body("flame_soot", flame_field::SOOT, flame_field::SOOT, "flame_soot");
@@ -670,6 +684,7 @@ auto Ui::Impl::compose() -> void {
 				const double rise = std::min(0.05, 0.25 * g->height);
 				const shimmer::Wall wall{ g->height * 1e-2, g->widest() * 1e-2, g->radius_outside(rise) * 1e-2, g->radius_outside(g->height - rise) * 1e-2, v.outside_k, v.outside_air_w + v.floor_air_w };
 				body.shimmer = shimmer::of_wall(wall, view.room_celsius + 273.15).slots();
+				vessel_walls[bodies.size()] = wall; // (Stage 616: its body, pushed below)
 			}
 			if (v.plume_extinction > 0.0 && !v.plume_rod.empty()) { // (Stage 159) its plume about the rod that makes it
 				const int rod = item_index(v.plume_rod);
@@ -953,7 +968,7 @@ auto Ui::Impl::compose() -> void {
 				bar(who, "wick", r.cx(), r.y + 1 * ks, r.cx(), r.y - 4 * ks, 3.0f * ks, "probe_head", in_hand);
 			}
 			if (v.lit) {
-				flame_bodies(who, v, r, in_hand, flame_gap_m(i), flame_over_m(i)); // (Stage 313) its field's (Stage 320: under its floor)
+				flame_bodies(who, v, r, in_hand, flame_gap_m(i), flame_over_m(i), flame_floor_item(i)); // (Stage 313) its field's (Stage 320: under its floor)
 			}
 		} else if (v.kind == "burner") {
 			if (v.make == "cartridge") {
@@ -981,7 +996,7 @@ auto Ui::Impl::compose() -> void {
 			if (v.flame_shows()) { // (Stage 531: none over its mouth where it is down its barrel, or out)
 				// its flame: from a sooty yellow, barely open, to a blue, wide open (Stage 313: its field's, its mantle the body
 				// its metals glow in)
-				const size_t k = flame_bodies(who, v, r, in_hand, flame_gap_m(i), flame_over_m(i));
+				const size_t k = flame_bodies(who, v, r, in_hand, flame_gap_m(i), flame_over_m(i), flame_floor_item(i));
 				if (!v.flame_load.empty()) {
 					// (Stage 82) the metals in it: their light, from their amounts to 5 % (a flame's pixels keep their history
 					// while what fades in it moves by less)
@@ -1108,6 +1123,35 @@ auto Ui::Impl::compose() -> void {
 			bodies[k].depth += bodies[k].layer == 1 ? behind_hand(drag) : 0.0f;
 			bodies[k].on_its_way = true;
 			bodies[k].axis_off = axis_off(drag);
+		}
+	}
+	// (Stage 616, GAME_SPEC §12.5 Heat shimmer; TDD 380's open item) a flame under a vessel whose outside rises as a plume:
+	// its gas passes up the vessel's sides and over its top into the vessel's own, one plume of their summed heat from
+	// its top as wide as it, not two added. Where the vessel's outside is no warmer than the room (its plume sinks) or
+	// drew none, the flame's rises on its own as before.
+	{
+		const double room_k = view.room_celsius + 273.15;
+		std::map<size_t, double> into;
+		for (const FlameHeat &f : flame_heats) {
+			const int k = vessel_body[static_cast<size_t>(f.over)];
+			const auto wall = k >= 0 ? vessel_walls.find(static_cast<size_t>(k)) : vessel_walls.end();
+			if (wall == vessel_walls.end() || !(f.heat.plume_w > 0.0) || !(wall->second.wall_k > room_k)) {
+				continue;
+			}
+			into[static_cast<size_t>(k)] += f.heat.plume_w;
+			// (Stage 624) its own plume to the vessel's top, where theirs begins, eased out over its last fifth as any plume's
+			// end is: its gas passing up the vessel's sides. Cut at the vessel's floor, its hot gas (two thirds under the
+			// room's density) ended within a pixel there, and bent the wall seen across that edge by the most the pass allows
+			shimmer::Shape own = shimmer::of(*f.field, *f.look, room_k, f.heat);
+			if (own.half_width_m > 0.0) {
+				own.reach = std::min(own.reach, wall->second.height_m / own.half_width_m);
+			}
+			bodies[f.body].shimmer = own.slots();
+		}
+		for (const auto &[k, w] : into) {
+			shimmer::Wall wall = vessel_walls[k];
+			wall.convective_w += w;
+			bodies[k].shimmer = shimmer::of_wall(wall, room_k).slots();
 		}
 	}
 	// (Stage 83) a vessel standing in another is in it: traced inside it, on its layer, at its depth (one lifted out

@@ -22,10 +22,12 @@ COLUMNS = [
     ("steady", "Steady", "How far the structure's reading moves the picture, as a share of another smell's distance"),
     ("people_colour_read", "Colour", "The published colour matches, from the structure"),
     ("people_shape_read", "Shape", "The published shape matches, from the structure"),
+    ("words_shape_read", "By shape", "Words again with every picture given one plain colour: only the shape tells a smell (0.5: the shape says nothing)"),
+    ("words_colour_read", "By colour", "Words again with every shape parameter at its middle: the colour alone"),
     ("dims_read", "Dims", "The share of the look's parameters in use"),
 ]
 MAPPINGS = {"M0r": "null: a random map", "M0s": "null: prompts dealt", "M1": "components", "M2": "the literature", "M3": "two steps",
-            "M4": "end to end", "M5": "literature + learned"}  # fmt: skip
+            "M3n": "two steps, learned", "M4": "end to end", "M5": "literature + learned"}  # fmt: skip
 
 
 def html_of(report: dict) -> str:
@@ -44,7 +46,7 @@ def html_of(report: dict) -> str:
            "<h1>Smell looks: the leaderboard</h1>",
            f"<p>{report['smells']} smells in five folds of molecules; a mapping fitted on four and asked of the fifth. Trained against "
            f"{html.escape(report['trained_on'])}, scored by {html.escape(report['scored_by'])} through each look's surrogate. The order is the mean rank over "
-           "the eight measures the ranking reads (all but the rows' own and the dimensions). The nulls' rows are each measure's zero.</p>",
+           f"the {len(rank.RANKED)} measures the ranking reads (all but the rows' own, the colour alone and the dimensions). The nulls' rows are each measure's zero.</p>",
            "<table><tr><th class='l'>#</th><th class='l'>Look</th><th class='l'>Mapping</th><th>P</th><th>Mean rank</th>"]  # fmt: skip
     for key, title, what in COLUMNS:
         out.append(f"<th title='{html.escape(what)}'>{title}</th>")
