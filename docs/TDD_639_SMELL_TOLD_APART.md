@@ -65,7 +65,7 @@ same look at other moments is 0.002 from itself; a just-noticeable difference is
 lightness' spectrum by size (six rings) and direction (six wedges): where a band is does not count, nor between
 which two colours; how wide, which way and how broken does.
 
-Each measure has a planted test (`tests/test_tell.py`, 21 tests): two smells given one look fail D2, and do not
+Each measure has a planted test (`tests/test_tell.py`, 25 tests): two smells given one look fail D2, and do not
 where the smells are alike; a mapping that ignores the smell scores chance on D1; dealt looks track nothing on D3;
 a walk with a jump is caught by M2, one that comes back by M1; a parameter no smell moves shows in D5; a red and a
 green of one lightness come together for the two dichromats.
@@ -111,7 +111,8 @@ described smells:
 | S2 by the eye: by colour, by form | 0.60, 0.52 | 0.60, 0.52 | 0.56, 0.84 | 0.48, 0.40 | 0.60, 0.28 | 0.36, 0.32 | 0.36, 0.36 | 0.36, 0.44 |
 | D5 a knob's spread (dealt evenly: 0.29); directions filled | 0.09 to 0.27; 0.31 | 0.08 to 0.24; 0.34 | 0.10 to 0.26; 0.35 | 0.25 to 0.33; 0.59 | 0.24 to 0.33; 0.61 | 0.25 to 0.30; 0.66 | 0.22 to 0.33; 0.60 | 0.24 to 0.30; 0.67 |
 | M1 a mixture's walk in order; M2 its largest step at worst (even: 0.062) | 0.903; 0.351 | 0.945; 0.346 | 0.955; 0.254 | 0.951; 0.251 | 0.969; 0.254 | 0.964; 0.207 | 0.967; 0.248 | 0.963; 0.224 |
-P2ROW
+| P1 a pulse moves the colours, in just-noticeable differences: median; least | 3.3; 0.84 | 3.3; 0.87 | 3.3; 0.87 | 2.9; 0.83 | 2.9; 0.82 | 3.1; 0.82 | 2.9; 0.75 | 3.1; 0.79 |
+| P2 D1 at a pulse's top, the face over the look | 0.122 | 0.076 | 0.052 | 0.174 | 0.203 | 0.244 | 0.151 | 0.169 |
 
 On the fold's 1,171 held-out smells (a mapping alone can be asked): own words 0.781, 0.752, 0.726; D3 0.403,
 0.456, 0.487, and by form alone 0.251, 0.316, 0.338.
@@ -138,9 +139,28 @@ On the fold's 1,171 held-out smells (a mapping alone can be asked): own words 0.
 - **A look is in part its dice.** Two findings of the same 43 with other dice agree at 0.60 in the colours and
   0.27 in the knobs (Stage 619, smell by smell: 0.61 and 0.30); with the same dice and another term, at 0.85 and
   0.93. A table is found once and kept, so its rows do not move; but a row's form is one good answer of several.
-P2FOUND
+- **The tint costs little; its face, at the pulse's top, much** (P2, §5): for some 0.4 s in every 3 the scoring
+  encoder sees a face and not the smell. The user accepts it (§5). Which way a pulse goes is read for every look by
+  every eye (P1).
 
-ADDED
+**The term stronger still, and rows added later** (direction held; `bench/smell/tell.json`):
+
+| | Term 8 | Term 24 | Term 8, found without four rows, the four then added |
+|---|---|---|---|
+| D1 recognised | 0.814 | 0.843 | 0.837 |
+| S1 own words | 0.860 | 0.815 | 0.847 |
+| D3; S2 | 0.403; 0.76 | 0.452; 0.68 | 0.463; 0.68 |
+| D2 pairs the same to the eye; with no hue | 0; 1 (1) | 0; 1 (1) | 0; 4 (3) |
+| M1; M2 at worst | 0.963; 0.224 | 0.962; 0.256 | 0.946; 0.333 |
+
+- **At 24 the term buys little more** (looks follow smells at 0.45 for 0.40) and the words pay a little (0.82 for
+  0.86): 8 is kept.
+- **A row added later lands among its relatives, and no other moves** (`make smell-found NAME= ADD=`: the 39 rows
+  drawn at every step and never changed; the same held knobs and term as the table's). Of the four: methanethiol's
+  nearest look is ethanethiol's (the sulfur smells' brown rings), toluene a blue swirl beside benzene's, ethyl
+  butyrate third from ethyl acetate; ozone is the weak one (taken for benzaldehyde three sightings in four). The
+  table as a whole is recognised as before (0.84); with no hue four pairs are then the same to the eye, and one
+  mixture's walk has a larger step (0.33): rows found later have less room than rows found together.
 
 **Recommended: the table found with no mapping, the term at 8, the direction held.** Nothing is trained when a
 compound is added, the game holds fifteen numbers a row and no weights, and the licence question of a mapping
@@ -173,7 +193,8 @@ between them in lightness. The period, the pulse's length and its strength (0.4)
   | Mixed toward the end's colour, by 0.2, 0.3, 0.4 | 1.7, 2.6, 3.4 | 0.72, 0.67, 0.58 |
   | Shifted, by 0.2, 0.3, 0.4, 0.55 | 1.5, 2.3, 3.1, 4.3 | 0.76, 0.73, 0.70, 0.65 |
 
-  The tint is above half its strength for half a second in three: over a whole cycle the shift costs some 0.02.
+  The tint is above half its strength for half a second in three: over a whole cycle the shift costs some 0.02
+  (0.795 for 0.814).
 - **The two colours are darker against lighter, on the axis a dichromat keeps.** Which way a pulse goes (toward
   which end of the scale the look's colours move), over the term-8 table's 43 looks at the most magnitude:
 
@@ -201,6 +222,16 @@ legend is the scale itself with the three faces at its ends and middle.
 `faces_field`): as much of it as the pulse's level squared, so nothing between pulses, there about the top, all of
 it for a moment. I read the user's "the icon" as this face; said to them, the flower and the fly being the other
 reading. None for a smell of no pleasantness (all of it from a magnitude of 0.15, no step under).
+
+| Recognised (term-8 table), by a single frame | Between pulses | At the pulse's top | Over the pulse's second | Over a whole cycle |
+|---|---|---|---|---|
+| The tint alone | 0.814 | 0.70 | 0.756 | 0.795 |
+| The tint and the face | 0.814 | 0.17 | 0.526 | 0.718 |
+
+For some 0.4 s about the top the scoring encoder sees a face and not the smell (0.17 to 0.28); a smaller face (a
+radius of 0.3 for 0.45) is the same to it. A single frame is the measure: a person has seen the look a moment before
+and sees it a moment after, and what that leaves of the cost is not measured here. **The user, told these numbers:
+"Ignore the effect of the face on the recognition. It's fine".** So P2 with the face is a record, not a fault.
 
 **The flower and the fly were built first and are taken out** (an icon that stayed at the middle of the glyph and
 of each of the overlay's cells): they sat on the bands, which are what tells one smell from another.
@@ -268,7 +299,16 @@ be given.
 
 ## 8. Verification
 
-VERIFY
+- `make smell-check`: the pipeline's tests (336 passed), with the stage's: `tests/test_tell.py` (25: each measure
+  with its planted case; the term spreads looks as smells; the tint, its pulse, the face; looks found together and
+  a row added later moving no other; a lab smell as if it had no row) and `tests/test_relatives.py` (6: the dice
+  pinned for the C++).
+- `SKIP_GODOT=1 make gate`: ok (the game reads nothing of `tools/smell/`; no digest, record or session moves).
+- `make smell-tell MODEL=... RECORD=1` for every option of §4 (`bench/smell/tell.json`), `make smell-relatives
+  RECORD=1` (`bench/smell/relatives.json`), `make smell-learned ... RECORD=1` (`bench/smell/learned.json`).
+- Looked at: `build/smell/table_lab_d8_lab.png` beside `build/smell/bands_f0_s1500_clip_laion_x1_linear_tell2_lab.png`;
+  `build/smell/table_lab_w_lab.png` (four rows added); `build/smell/table_lab_d8_moving.html` (the motion, the
+  tint, the face).
 
 ## Phases
 

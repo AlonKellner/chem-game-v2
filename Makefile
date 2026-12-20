@@ -599,7 +599,7 @@ smell-relatives:
 	@mkdir -p bench/smell
 	HF_HUB_OFFLINE=1 $(SLOT) --slots 2 --kind test --name smell-relatives -- $(SMELL) relatives $(if $(FOLD),--fold $(FOLD)) $(if $(SPACE),--space $(SPACE)) $(if $(filter 1,$(RECORD)),--record bench/smell/relatives.json)
 # (Stage 639) whether smells are told apart by a kept mapping's looks (MODEL=its name, or several by commas): the lab's
-# smells recognised among each other, pairs the same to the eye, as other eyes see them, mixtures, the icons; a fold's
+# smells recognised among each other, pairs the same to the eye, as other eyes see them, mixtures, the pleasantness' tint; a fold's
 # held-out smells for whether looking apart tracks smelling apart; on the GPU (a short hold); BY=none: only what needs
 # no encoder, here; its sheet build/smell/<name>_lab.png (RECORD=1: bench/smell/tell.json)
 smell-tell:
