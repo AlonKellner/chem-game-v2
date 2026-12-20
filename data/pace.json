@@ -6,15 +6,15 @@
 	},
 	"experiments": {
 		"activity_series": {
-			"all_steps": 1521,
-			"most_steps": 463,
+			"all_steps": 801,
+			"most_steps": 141,
 			"samples": 9,
-			"worst": 8.7,
+			"worst": 28.2,
 			"x100": {
-				"all_steps": 1268,
-				"most_steps": 463,
+				"all_steps": 482,
+				"most_steps": 135,
 				"samples": 9,
-				"worst": 9.6
+				"worst": 49.0
 			}
 		},
 		"alum": {
@@ -508,15 +508,15 @@
 			}
 		},
 		"magnesium_oxide": {
-			"all_steps": 9196,
-			"most_steps": 2400,
+			"all_steps": 6421,
+			"most_steps": 532,
 			"samples": 62,
-			"worst": 14.6,
+			"worst": 81.8,
 			"x100": {
-				"all_steps": 6808,
-				"most_steps": 2400,
+				"all_steps": 3922,
+				"most_steps": 532,
 				"samples": 62,
-				"worst": 13.0
+				"worst": 87.4
 			}
 		},
 		"manometer": {
