@@ -323,7 +323,7 @@ struct Item : Air {
 	// a lab loaded sets them again at its first step, to the same values)
 	std::vector<int64_t> walls_were;
 	// (Stage 80) each ring's outside as last worked out: {its temperature on the grid, the room's, its conductance}
-	std::vector<std::array<double, 3>> outside_read;
+	std::vector<std::array<double, 5>> outside_read; // (Stage 591: and its ring's stretch, which moves with its split)
 	// its floor's cavities hold nuclei (Stage 53): it boiled and has not cooled under its boiling point since
 	bool floor_nucleating = false;
 	// (Stage 271) its wall's knobs off (WallIdeal) as its walls were last worked out at (not saved: a lab loaded works

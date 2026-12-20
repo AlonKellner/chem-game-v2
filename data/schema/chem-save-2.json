@@ -339,6 +339,9 @@
         "soot": {
           "type": "string"
         },
+        "glass": {
+          "type": "boolean"
+        },
         "burnt": {
           "type": "string"
         },
@@ -982,6 +985,7 @@
         "floc_m": {
           "type": "string"
         },
+        "lying": {},
         "grown": {
           "type": "string"
         },
