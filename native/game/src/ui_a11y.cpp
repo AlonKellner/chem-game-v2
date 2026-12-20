@@ -330,6 +330,16 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			double share = 0.0, stop = 0.0;
 			e.value = slider_at(name, track, share, stop) ? slider_said(name, share) : std::string(); // (Stage 273) its setting
 		}
+		if (starts(name, "button:")) { // (Stage 613) a safety burner's button: what holds its valve; its gas unburnt, a warning
+			if (const int i = item_index(name.substr(7)); i >= 0) {
+				const ItemView &v = view.items[static_cast<size_t>(i)];
+				e.value = v.button_held && v.blown_out ? "unlit: its gas goes unburnt into the room; light it, or press to let go"
+					: v.button_held && v.safety_holds ? "its thermocouple holds its valve too: press to let go"
+					: v.button_held                  ? "its gas flows to its flame; press to let go"
+					: v.safety_holds                 ? "its thermocouple holds its valve"
+													 : "its gas's valve shut: press to hold";
+			}
+		}
 		if (starts(name, "speed:")) {
 			char at[32];
 			std::snprintf(at, sizeof at, "%gx", speed_now()); // (the clock's speed: the slider's value)

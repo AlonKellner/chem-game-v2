@@ -134,7 +134,10 @@ def run(build, only=None, shapes=SHAPES, root=ROOT, listing=None, jobs=None):
         failures += bad
     for label, name, code, output in failures:
         tail = "\n".join(output.rstrip().splitlines()[-40:])
-        print(f"\ntrain_shape: {name} failed ({code}) as {label}'s gate checks it out:\n{tail}", flush=True)
+        # (Stage 618) the branch's own build and checkout, in that gate's shape: not main's tree (2026-12-20, Torch read
+        # "as asan full on main's gate checks it out" as main's record gone stale; it was the branch's)
+        print(f"\ntrain_shape: {name} failed ({code}) with this branch's build and files, checked out as {label}'s "
+              f"gate would:\n{tail}", flush=True)
     return failures
 
 

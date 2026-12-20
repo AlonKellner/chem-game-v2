@@ -115,6 +115,8 @@ private:
 	// the resample pass over the screen: 0 the view moving, 1 at rest, 2 the anchor folded into the room at 1x (Stage 330)
 	void dispatch_resample(const float now[4], const float from[4], const float room[4], int mode);
 	void carry(); // (Stage 578) the scene's carries, before a frame's passes
+	bool fill_on() const; // (Stage 583) the over-another class's fill, after a frame's tracing (resample mode 4)
+	void fill(int64_t list);
 	std::vector<std::array<int32_t, 4>> seen_parts() const; // (Stage 549) the parts of the screen no open panel hides
 
 	godot::RenderingDevice *rd_ = nullptr;
@@ -242,6 +244,8 @@ private:
 	bool have_scene_ = false;
 	bool carry_due_ = false; // (Stage 578) the scene uploaded says carries from the one before it: carried at the next frame
 	float carry_box_[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+	bool carried_now_ = false; // (Stage 583: this frame carried, over fill_box_)
+	std::array<int32_t, 4> fill_box_{};
 	int64_t carries_ = 0; // (how many times a body's carry ran: LAB_PASS_TIMES)
 	int32_t frame_ = 0;
 	int32_t stamp_ = 0; // counts the runs of the passes (a pixel is stepped once in each)

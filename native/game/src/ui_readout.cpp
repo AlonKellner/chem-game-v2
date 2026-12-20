@@ -600,12 +600,24 @@ auto Ui::Impl::paint_readout() -> void {
 				button(snuff, "blow out", v.blown_out, 15);
 				y += 40;
 			}
+			if (Rect held; safety_button_rect(showing, held)) { // (Stage 608) its flame-failure valve's button
+				button(held, v.button_held ? "button held" : "hold its button", v.button_held, 15);
+				y += 40;
+				if (v.button_held && v.blown_out) {
+					row("held, unlit: its gas goes unburnt into the room", WARN, 15); // (Stage 613)
+				}
+				row(v.safety_holds ? text_of("its thermocouple %.0f C holds its gas's valve open", v.tip_c) : v.button_held ? text_of("its button holds its valve open; its thermocouple %.0f C", v.tip_c) : text_of("its gas's valve shut: hold its button to light it; its thermocouple %.0f C", v.tip_c),
+					v.gas_shut ? WARN : DIM, 15);
+			}
 			if (v.struck_back) {
 				row("struck back: it burns inside its barrel; shut its gas", WARN, 15);
 			} else if (v.blown_out) {
 				row("out, its gas on: light it, or shut its gas", WARN, 15);
 			}
 			row(v.collared ? text_of("flame %.0f C, valve %.0f%%, ", v.celsius, 100.0 * v.valve) + text_of("air %.0f%%", 100.0 * v.air) : text_of("flame %.0f C, valve %.0f%%", v.celsius, 100.0 * v.valve));
+			if (v.make == "meker") { // (Stage 595)
+				row(text_of("its grid of %.0f holes, a small cone over each", static_cast<double>(flame_field::grid_of("meker") != nullptr ? flame_field::grid_of("meker")->holes : 0)), DIM, 15);
+			}
 			if (v.make == "cartridge") { // (Stage 565) its can
 				row(text_of("its can %.1f C, %.0f kPa", v.can_c, v.can_kpa), DIM, 15);
 				row(v.fuel_left_g > 0.05 ? text_of("butane %.1f g left", v.fuel_left_g) : std::string("empty: its butane is gone"), v.fuel_left_g > 0.05 ? DIM : WARN, 15);

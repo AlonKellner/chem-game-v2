@@ -6,25 +6,43 @@
 	"marks": {
 		"across": {
 			"judged": 105,
-			"share": 2.65,
+			"share": 2.69,
 			"share_worst": 15.03,
 			"ghost_most": 5,
 			"hole_most": 8,
 			"lagging_most": 17,
 			"off_most": 39,
 			"clean_most": 3,
-			"o50": 0
+			"o50": 0,
+			"over_frames": 5,
+			"over_share": 2.54,
+			"over_share_worst": 8.7,
+			"rest_frames": 5,
+			"rest_share": 0.0,
+			"rest_over_share": 0.0,
+			"jump_share": 4.51,
+			"jump_share_worst": 11.33,
+			"over_jump_share": 9.02
 		},
 		"before_another": {
 			"judged": 135,
-			"share": 2.97,
+			"share": 2.79,
 			"share_worst": 7.74,
 			"ghost_most": 2,
 			"hole_most": 6,
 			"lagging_most": 15,
-			"off_most": 25,
+			"off_most": 24,
 			"clean_most": 3,
-			"o50": 0
+			"o50": 0,
+			"over_frames": 34,
+			"over_share": 4.15,
+			"over_share_worst": 16.42,
+			"rest_frames": 5,
+			"rest_share": 0.0,
+			"rest_over_share": 0.0,
+			"jump_share": 4.89,
+			"jump_share_worst": 15.97,
+			"over_jump_share": 7.43
 		},
 		"set_down": {
 			"judged": 80,
@@ -35,7 +53,16 @@
 			"lagging_most": 22,
 			"off_most": 22,
 			"clean_most": 2,
-			"o50": 0
+			"o50": 0,
+			"over_frames": 0,
+			"over_share": 0.0,
+			"over_share_worst": 0.0,
+			"rest_frames": 0,
+			"rest_share": 0.0,
+			"rest_over_share": 0.0,
+			"jump_share": 8.32,
+			"jump_share_worst": 20.25,
+			"over_jump_share": 0.0
 		},
 		"close": {
 			"judged": 105,
@@ -46,18 +73,36 @@
 			"lagging_most": 83,
 			"off_most": 70,
 			"clean_most": 6,
-			"o50": 0
+			"o50": 0,
+			"over_frames": 0,
+			"over_share": 0.0,
+			"over_share_worst": 0.0,
+			"rest_frames": 5,
+			"rest_share": 0.0,
+			"rest_over_share": 0.0,
+			"jump_share": 5.46,
+			"jump_share_worst": 14.75,
+			"over_jump_share": 0.0
 		},
 		"to_pour": {
 			"judged": 75,
-			"share": 1.61,
+			"share": 1.6,
 			"share_worst": 6.02,
 			"ghost_most": 3,
 			"hole_most": 13,
-			"lagging_most": 13,
-			"off_most": 27,
-			"clean_most": 3,
-			"o50": 0
+			"lagging_most": 15,
+			"off_most": 24,
+			"clean_most": 1,
+			"o50": 0,
+			"over_frames": 23,
+			"over_share": 3.0,
+			"over_share_worst": 29.63,
+			"rest_frames": 5,
+			"rest_share": 0.13,
+			"rest_over_share": 0.0,
+			"jump_share": 2.79,
+			"jump_share_worst": 11.82,
+			"over_jump_share": 4.68
 		},
 		"pour": {
 			"judged": 120,
@@ -68,7 +113,16 @@
 			"lagging_most": 34,
 			"off_most": 14,
 			"clean_most": 0,
-			"o50": 6
+			"o50": 6,
+			"over_frames": 120,
+			"over_share": 4.67,
+			"over_share_worst": 37.5,
+			"rest_frames": 0,
+			"rest_share": 0.0,
+			"rest_over_share": 0.0,
+			"jump_share": 2.3,
+			"jump_share_worst": 18.37,
+			"over_jump_share": 0.75
 		},
 		"upright": {
 			"judged": 75,
@@ -79,18 +133,36 @@
 			"lagging_most": 41,
 			"off_most": 14,
 			"clean_most": 2,
-			"o50": 9
+			"o50": 9,
+			"over_frames": 44,
+			"over_share": 24.33,
+			"over_share_worst": 52.38,
+			"rest_frames": 5,
+			"rest_share": 0.0,
+			"rest_over_share": 0.0,
+			"jump_share": 4.45,
+			"jump_share_worst": 13.64,
+			"over_jump_share": 2.48
 		},
 		"all": {
 			"judged": 695,
-			"share": 4.68,
+			"share": 4.65,
 			"share_worst": 45.45,
 			"ghost_most": 13,
 			"hole_most": 13,
 			"lagging_most": 83,
 			"off_most": 70,
 			"clean_most": 6,
-			"o50": 15
+			"o50": 15,
+			"over_frames": 226,
+			"over_share": 8.21,
+			"over_share_worst": 52.38,
+			"rest_frames": 25,
+			"rest_share": 0.03,
+			"rest_over_share": 0.0,
+			"jump_share": 4.59,
+			"jump_share_worst": 20.25,
+			"over_jump_share": 2.68
 		}
 	}
 }
