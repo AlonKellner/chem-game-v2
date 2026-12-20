@@ -148,7 +148,6 @@ auto Lab::Impl::set_links(const Item &x, const std::vector<walls::Ring> &rings, 
 auto Lab::Impl::profile_wall(Item &x, const glass::Vessel &g, const std::vector<walls::Ring> &rings, const SpeciesDef &wall, const std::vector<double> &ring_k,
 		const std::map<int32_t, double> &cell_temperature, const std::vector<double> &conductances, const std::vector<double> &from,
 		const std::vector<double> &to, std::vector<double> &scale) -> void {
-	const auto conductance_of = [&](EdgeId e) { return e.index >= 0 ? world().edges()[static_cast<size_t>(e.index)].conductance : 0.0; };
 	const auto cell_k = [&](CellId c) {
 		const auto found = cell_temperature.find(c.index);
 		if (found != cell_temperature.end()) {
@@ -157,27 +156,24 @@ auto Lab::Impl::profile_wall(Item &x, const glass::Vessel &g, const std::vector<
 		double t = 0.0;
 		return sim->temperature(c, t) ? t : 0.0;
 	};
-	// what each ring loses outside, a metre of it: the room's edge (or a lit oven's), and what it faces in a vessel it
-	// stands in; the temperature it loses toward
+	// what each ring loses outside: every edge of its own that carries heat to what is not its vessel's (the room's,
+	// a lit oven's, what it faces in a vessel it stands in), read from the world's edges as they stand (a loaded lab's
+	// lists of them are found again later in its first step); the temperature it loses toward
 	std::array<double, 3> out_w{}, out_wk{}, capacity{};
+	const uint16_t heat_bit = chem::process_bit(chem::Process::Heat);
 	for (size_t k = 1; k < 3; ++k) {
-		const double around = world().meta(room).reservoir_temperature;
-		const double to_room = k < x.outside.size() ? conductance_of(x.outside[k]) : 0.0;
-		out_w[k] += to_room;
-		out_wk[k] += to_room * around;
-		if (k < x.oven_faces.size() && x.oven_faces[k].index >= 0) {
-			const double into = conductance_of(x.oven_faces[k]);
-			const Edge &e = world().edges()[static_cast<size_t>(x.oven_faces[k].index)];
-			out_w[k] += into;
-			out_wk[k] += into * cell_k(e.a == x.rings[k] ? e.b : e.a);
-		}
-		for (const Item::Contact &f : x.facing) {
-			if (f.ring == k) {
-				const double into = conductance_of(f.edge), t = cell_k(f.cell);
-				if (into > 0.0 && t > 0.0) {
-					out_w[k] += into;
-					out_wk[k] += into * t;
-				}
+		for (const int32_t at : world().edges_of(x.rings[k])) {
+			const Edge &e = world().edges()[static_cast<size_t>(at)];
+			const CellId other = e.a == x.rings[k] ? e.b : e.a;
+			const bool own = std::find(x.rings.begin(), x.rings.end(), other) != x.rings.end() ||
+				std::any_of(x.contacts.begin(), x.contacts.end(), [&](const Item::Contact &c) { return c.cell == other; });
+			if (!e.open || e.phases != PHASES_NONE || !(e.conductance > 0.0) || (e.off & heat_bit) != 0 || own) {
+				continue;
+			}
+			const double t = other == room ? world().meta(room).reservoir_temperature : cell_k(other);
+			if (t > 0.0) {
+				out_w[k] += e.conductance;
+				out_wk[k] += e.conductance * t;
 			}
 		}
 		capacity[k] = chem::thermal_state(table(), world().snapshot_cell(x.rings[k]), &world().meta(x.rings[k])).heat_capacity;
@@ -268,7 +264,7 @@ auto Lab::Impl::set_knots() -> void {
 		if (g == nullptr) {
 			continue;
 		}
-		const double split_cm = x.profile_from + x.profile.split() * 100.0;
+		const double split_cm = wall_split(x, g); // (its cells' glass says where: the profile's may be a step behind)
 		const auto knot_from = [&](size_t j) { return walls::knot_from(*g, j); };
 		const auto owner = [&](size_t j) { return 0.5 * (knot_from(j) + knot_from(j + 1)) < split_cm ? size_t{ 1 } : size_t{ 2 }; };
 		// what lies at the knots, brought to what each cell holds besides its glass: scaled where it lay; spread by area

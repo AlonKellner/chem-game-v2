@@ -59,6 +59,10 @@ auto Lab::Impl::lay_soot(Item &x, const flame::Flame *f) -> void {
 	const Item *v = x.under >= 0 ? &items[static_cast<size_t>(x.under)] : nullptr;
 	const glass::Vessel *g = v != nullptr ? glass::find(v->glassware, v->nominal_ml) : nullptr;
 	std::vector<double> rates;
+	if (v != nullptr) { // (Stage 591: where its soot lies, as it lays it now; none laid, none)
+		auto &laid_at = items[static_cast<size_t>(x.under)].laid_at;
+		laid_at.erase(std::remove_if(laid_at.begin(), laid_at.end(), [](const auto &l) { return l.first == chem::builtin::graphite.index; }), laid_at.end());
+	}
 	if (f != nullptr && g != nullptr && !v->rings.empty() && knob_on(x, knobs::Knob::BurnerSoot) && x.gas.stands == Item::AT_MOUTH) {
 		const flame_field::Point set{ x.valve, x.air_open() };
 		if (const auto share = [&](double along) { return flame_field::soot_under(make_of(x).kind, set, make_of(x).gap, along); }; share(0.0) > 0.0 || share(0.02) > 0.0 || share(0.05) > 0.0) {
