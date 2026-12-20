@@ -266,6 +266,13 @@ Character to parameters, each crossed with the looks:
 | M4 | **End to end:** `g` trained by a contrastive loss over a batch of smells, through a surrogate network from parameters to embedding fitted on the rendered table. Contrast, not score: it takes out the gap between pictures and text and the one picture that suits every smell. Centred embeddings, several prompts, a neutral prompt subtracted, mixtures among the training points |
 | M5 | **Both:** M2 as a prior, a learned remainder under M4's loss kept near it, and a term that keeps near smells near. Expected to do best |
 
+**As measured (Stage 602,** `docs/TDD_602_SMELL_MAPPINGS.md`, `bench/smell/leaderboard.json`**):** every null ranks
+last; M4 is the best at a smell's words (a held-out smell's picture beats 0.82 of the others' descriptions, 0.64
+from the structure) and smooth; M2 the best at the published matches (colour 0.64, shape 0.76) and the steadiest,
+and weakest at the words (0.54); M3 finds the words as M4 does and jumps (a mixture 0.45 off its parts' middle); M5
+lies between M2 and M4 and beats neither. The blob (V3) leads the looks; every look with a shape beats the swatch.
+Read from the structure, S1 is the best of the three spaces (words 0.67, steadiness 0.38 against 0.62 to 0.66).
+
 The frames are rendered at full opacity with no mark, so a mapping learns character alone; an ablation gives it the
 pleasantness too. SigLIP2 with the frames' mean is the encoder trained against; a video encoder is the ablation for
 motion, with its frames shuffled to see whether it reads motion at all.

@@ -17,6 +17,10 @@ make smell-page     # (Stage 598) every candidate look on one page, its own GLSL
 make smell-e0       # E0, the go or no-go: does a picture's encoder carry a smell's words? (RECORD=1: bench/smell/e0.json)
 make smell-axes     # each look's parameters as the encoder and the eye's stand-in see them (LOOKS=V2,V3; ENCODER=clip_laion)
 make smell-cost     # each look's milliseconds a frame over a whole screen, on this machine's GPU (held)
+make smell-tables   # (Stage 602) each look's render table and every smell's prompt by both encoders, on the GPU (held)
+make smell-rank     # the mappings by the looks, cross-validated (LOOKS=, MAPPINGS=, J=2; RECORD=1: bench/smell/leaderboard.json)
+make smell-rendered COMBOS=V3:M5,V2:M2   # those combinations' held-out smells truly rendered and scored, on the GPU
+make smell-report   # the leaderboard as a page: build/smell/leaderboard.html
 ```
 
 `python -I tools/smell/run.py panel | mixtures | psycho | rows | sums` (with the pipeline's interpreter): the lab
@@ -37,6 +41,10 @@ panel, Snitz's rated mixtures, intensity's fitted growth, the rows' counts, the 
   `smell_look(p, phase, presence, params)`, WebGL 2's GLSL, no texture, bounded loops, the phase integrated, a
   frequency blended between octaves, the colour OKLab over the screen's own gamut. `tests/test_looks.py` holds each.
 - **`smell/render.py`** draws them offline (moderngl), **`smell/page.py`** on a page, from the same source.
+- **`smell/mappings.py`**: the mappings from a smell point to a look's parameters (two nulls, the space's own
+  components, the literature's table `priors.json`, the two steps through an encoder, end to end, both), each fitted
+  on four folds of molecules and asked of the fifth by **`smell/rank.py`**, through each look's **`surrogate.py`**
+  fitted to its render table (**`tables.py`**). Trained against one encoder, scored by the other.
 - **`smell/encoders.py`**, **`e0.py`** with **`known_answers.json`**, **`axes.py`**: what a picture's encoder sees
   of a look, asked before any mapping is trained against it. The encoders are read from the cache, offline.
 - Stage by stage: `docs/TDD_593_SMELL_FROM_STRUCTURE.md` onward.
