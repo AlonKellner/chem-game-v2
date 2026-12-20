@@ -348,3 +348,52 @@ def test_a_mask_s_edge_is_its_boundary_s_length_whatever_its_form():
     dear = dream.dream([_MeanColour()], [t_], [0, 1, 2], seed=0, steps=30, n_views=2, size=32, mode="mask", edge=2.0)
     length = lambda got: float(dream.edge_of(torch.tensor(got["mask"])).mean())  # noqa: E731
     assert length(dear) < length(free)
+
+
+def test_a_mask_that_comes_again_is_told_from_one_that_does_not_and_can_be_paid_for():
+    import torch
+
+    n = 64
+    g = torch.Generator().manual_seed(0)
+    tile = torch.rand(16, 16, generator=g)
+    tiled = tile.repeat(4, 4)[None]
+    once = torch.nn.functional.interpolate(torch.rand(1, 1, 8, 8, generator=g), size=(n, n), mode="bicubic")[0]
+    r = [float(dream.repeat_of(m)[0]) for m in (tiled, once)]
+    assert r[0] > 0.9 and r[1] < 0.5
+    grey = np.repeat((np.clip(tiled[0].numpy(), 0, 1) * 255).astype(np.uint8)[..., None], 3, axis=-1)
+    assert abs(dream.attributes(grey)["repeat"] - r[0]) < 0.1  # the attribute's own peak, softly
+    t_ = torch.tensor([[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0]])
+    free = dream.dream([_MeanColour()], [t_], [0, 1, 2], seed=0, steps=30, n_views=2, size=32, mode="mask")
+    paid = dream.dream([_MeanColour()], [t_], [0, 1, 2], seed=0, steps=30, n_views=2, size=32, mode="mask", repeat=2.0)
+    again = lambda got: float(dream.repeat_of(torch.tensor(got["mask"])).mean())  # noqa: E731
+    assert again(paid) > again(free)
+
+
+class _ElementReader:
+    """A made-up encoder: a picture's vector is how striped it is each way; a text's is its words'."""
+
+    device = "cpu"
+
+    def images(self, pictures):
+        x = pictures.astype(np.float64).mean(axis=-1) / 255.0
+        across, down = np.abs(np.diff(x, axis=2)).mean(axis=(1, 2)), np.abs(np.diff(x, axis=1)).mean(axis=(1, 2))
+        v = np.stack([across, down, np.full(len(x), 0.05)], axis=1)
+        return v / np.linalg.norm(v, axis=1, keepdims=True)
+
+    def texts(self, words):
+        v = np.array([[1.0, 0.0, 0.05] if ("grain" in w or "streak" in w or "brushed" in w) else [0.0, 1.0, 0.05] if "zigzag" in w or "chevron" in w else [0.3, 0.3, 0.05] for w in words])
+        return v / np.linalg.norm(v, axis=1, keepdims=True)
+
+    def prompts(self, words, templates):
+        return self.texts(words)
+
+
+def test_the_elements_of_a_mask_are_read_from_it_colourless():
+    bars = np.zeros((48, 48), dtype=np.float32)
+    bars[:, ::6] = 1.0  # stripes across: the made-up reader's grain
+    rows = bars.T.copy()  # the made-up reader's zigzag
+    made = {(0, 0): {"mask": bars, "picture": None}, (1, 0): {"mask": rows, "picture": None}}
+    got = dream.elements(made, enc=_ElementReader(), study="experience")
+    keys = list(got["smells"])
+    assert got["smells"][keys[0]]["mask"] == "grain" and got["smells"][keys[1]]["mask"] == "zigzag"
+    assert set(got["share"]) == set(dream.ELEMENTS) and abs(sum(got["share"].values()) - 1.0) < 0.01

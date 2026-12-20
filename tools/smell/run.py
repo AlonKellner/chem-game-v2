@@ -113,6 +113,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--cut", type=int, help="a mask of waves of at most so many cycles across the picture (4; 0: every frequency)")
     p.add_argument("--count", type=int, help="only the first so many smells (a multiple of 14)")
     p.add_argument("--edge", type=float, default=0.0, help="what a picture width of a mask's edge costs: a budget on detail that says nothing of its form (0: none)")
+    p.add_argument("--repeat", type=float, default=0.0, help="what a mask that comes again wholly somewhere else is paid: a pattern and not a scene, no motif given (0: nothing)")
     p.add_argument("--second", type=int, default=14, help="how many of the first smells are drawn again from other noise (0: none)")
     p = sub.add_parser("report", help="the leaderboard as a page")
     p.add_argument("--record", default="bench/smell/leaderboard.json")
@@ -382,16 +383,20 @@ def main(argv: list[str] | None = None) -> int:
         torch.set_num_threads(max(1, args.jobs))
         things = args.study == "things"
         cut = (0 if things else dream.CUT) if args.cut is None else args.cut
-        name = args.study + ("" if things else ("_plain" if args.plain else "") + (f"_cut{cut}" if cut else "_free") + (f"_edge{args.edge:g}" if args.edge else ""))
+        name = args.study + ("" if things else ("_plain" if args.plain else "") + (f"_cut{cut}" if cut else "_free") + (f"_edge{args.edge:g}" if args.edge else "") + (f"_repeat{args.repeat:g}" if args.repeat else ""))
         modes = tuple(args.modes.split(",")) if args.modes else None
-        drawn = dream.run(args.device, study=args.study, against=False if args.plain else None, modes=modes, cut=cut, count=args.count, second=args.second, edge=args.edge)
+        drawn = dream.run(args.device, study=args.study, against=False if args.plain else None, modes=modes, cut=cut, count=args.count, second=args.second, edge=args.edge, repeat=args.repeat)
         out = dream.report(drawn, args.study)
         out["against_depiction"] = not things and not args.plain
-        out["cut"], out["edge_cost"], out["numbers_a_mask"] = cut, args.edge, dream.numbers(cut)
+        out["cut"], out["edge_cost"], out["repeat_paid"], out["numbers_a_mask"] = cut, args.edge, args.repeat, dream.numbers(cut)
         out["headroom"] = dream.headroom(drawn, args.device, study=args.study)
         if "mask" in drawn:
             out["apart"] = dream.apart(drawn["mask"], args.device, study=args.study)
             print("the masks taken apart: " + ", ".join(f"{k} {v}" for k, v in out["apart"].items()))
+            if not things:
+                out["elements"] = el = dream.elements(drawn["mask"], args.device, study=args.study)
+                print(f"the elements, by {el['scored_by']}: " + ", ".join(f"{k} {v}" for k, v in el["share"].items()) + f"; a mask's and its words' agree {el['agree']} (a seventh by chance), the tables together {el['together']}")
+                print("  " + "; ".join(f"{k}: {v['mask']} (words: {v['words']})" for k, v in el["smells"].items()))
         for mode in drawn:
             print(dream.sheet(drawn[mode], args.out.replace(".png", f"_{name}_{mode}.png"), study=args.study))
             if any(seed for _, seed in drawn[mode]):
