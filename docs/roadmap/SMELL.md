@@ -103,6 +103,12 @@ The user's idea trains against an image-and-text encoder (CLIP's family), with a
 So the plan asks first whether an encoder carries any signal at all (E0, §7), and mappings made from the literature
 alone compete with the trained ones.
 
+**As measured (Stage 598,** `docs/TDD_598_SMELL_LOOKS.md` §4, `bench/smell/e0.json`**):** colour is carried, shape is
+not. On eight published pairs of a smell's words and a colour, SigLIP 2 and LAION's CLIP both score 0.93 (AUROC;
+0.47 and 0.44 with the words dealt to other colours). On five pairs of words and round or spiky, one look of seven
+passes on one encoder, and "sour" prefers the round on both. The kiki and bouba effect reported for CLIP did not
+carry to smell words on these looks. **A go for colour; harshness comes from §2.1's table.**
+
 ### 2.3 A molecule's smell, and a mixture's
 
 - **OpenPOM** (github.com/BioMachineLearning/openpom; code MIT): an open copy of Lee et al. 2023's principal odour
@@ -239,6 +245,13 @@ alone proves hard to read as an amount.
 
 Before any training each look is measured: what each parameter moves in the encoder's embedding and to the eye (each
 axis then scaled so that equal steps look equal), which parameters do the same thing, the cost of a pixel.
+
+**As measured (Stage 598,** `docs/TDD_598_SMELL_LOOKS.md` §5, `bench/smell/axes.json`, `cost.json`**):** written as
+`tools/smell/viz/` (`make smell-page` shows all). Most looks reach further in an encoder's space than the swatch (the lines hardly),
+and a shape parameter is seen about as well as a colour axis; V5's second colour is nearly one with its first to an
+encoder; V6 and V7 cost over 7 ms a frame at 1920x1080, the others 0.7 to 2.3. The colour's two chroma parameters
+were re-made as a share of the screen's gamut at each lightness and hue: clipped to it, a quarter of each axis
+changed nothing.
 
 ## 6. The mappings
 

@@ -339,6 +339,10 @@ struct ItemView {
 	// gives now (its flame smaller as its can cools); `starved`, under half its least: no flame
 	double flame_valve = 0.0;
 	bool starved = false;
+	// (Stage 587) a spirit burner's fuel (its liquid's id) and its wick out of its collar, mm; its `make` its fuel's
+	// (ethanol's: none); its `valve` its wick's place between its least and its most
+	std::string fuel, spirit_kind; // (its flame's field: "spirit", or "spirit_" its fuel)
+	double wick_mm = 0.0;
 	// (Stage 514) what its flame shines at, C: a Bunsen's own (its `celsius` as its bench gives it, 1927: its hottest part's,
 	// whatever its valve and whether the clock has run since it was lit); another burner's its `celsius`
 	double flame_c = 0.0;

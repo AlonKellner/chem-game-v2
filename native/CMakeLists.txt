@@ -1012,7 +1012,8 @@ if(CHEM_BUILD_TESTS)
     set_property(TEST pictures_store APPEND PROPERTY LABELS "reads:tools/test_pictures.py" "reads:tools/pictures.py" "reads:data")
     # (Stage 147) a session whose digests differ from its record told by its readings: within their resolution, or beyond
     add_test(NAME session_record COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/test_session_record.py $<TARGET_FILE:chem_tool>)
-    set_property(TEST session_record APPEND PROPERTY LABELS "reads:tools/test_session_record.py" "reads:data" "reads:bench/sessions")
+    # (Stage 604) its record made as it begins: bench/sessions not read
+    set_property(TEST session_record APPEND PROPERTY LABELS "reads:tools/test_session_record.py" "reads:data")
     # (Stage 132) each experiment's pace held to its record: its guided steps (the run's own), loosely its CPU's
     # (tools/check_pace.py; data/pace.json, recorded from tools/pace_survey.py by `check_pace.py --record`)
     add_test(NAME pace_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_pace.py --self-test)

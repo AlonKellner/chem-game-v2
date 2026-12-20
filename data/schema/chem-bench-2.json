@@ -556,7 +556,15 @@
               "$ref": "#/$defs/knobs"
             },
             "fuel_g": {
-              "description": "(Stage 124) its bottle's ethanol [g]",
+              "description": "(Stage 124) its bottle's fuel [g]",
+              "type": "number"
+            },
+            "fuel": {
+              "description": "(Stage 587) its fuel: ethanol, methanol or isopropanol; none: ethanol",
+              "type": "string"
+            },
+            "wick_mm": {
+              "description": "(Stage 587) its wick out of its collar, 1 to 9; none: as it is made (data/flame.json) [mm]",
               "type": "number"
             },
             "glass_g": {
