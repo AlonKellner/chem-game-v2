@@ -435,7 +435,7 @@ def on_runners(commit, ids, old):
                      if re.fullmatch(rf"bench/verify/{re.escape(i)}(\.readings|\.points)?\.jsonl", f)]
             if files:
                 _git("checkout", old, "--", *files, cwd=work)
-        done = subprocess.run([sys.executable, "-I", "tools/remote.py", "cmd", "--build", "core", "--items",
+        done = subprocess.run([sys.executable, "-I", "tools/remote.py", "cmd", "--build", "chem_tool", "--items",
                                " ".join(ids), "--", VERIFY], cwd=work, capture_output=True, text=True)
         said = done.stdout + done.stderr
         m = re.search(r"files in (\S+);", said)

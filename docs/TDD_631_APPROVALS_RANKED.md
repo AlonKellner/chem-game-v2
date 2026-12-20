@@ -51,7 +51,7 @@ be shown to the user rather than signed on their behalf.
   - `brief` gives the inbox's evidence.
   - `bisect(which, run)`: a binary search over the merges, all lists that share a step's commit in one run.
     `on_runners(commit, ids, old)` makes a detached worktree of the commit, checks out the records from before as
-    edits, runs that commit's own `tools/remote.py cmd --build core` (`chem_tool verify` for each item, no record
+    edits, runs that commit's own `tools/remote.py cmd --build chem_tool` (`chem_tool verify` for each item, no record
     written), and reads each item's verdict.
   - `listed(..., id=)`: the experiment is kept with the list (`tools/land.py`'s `later`, `tools/records_fan.py`).
 - The Makefile's `approvals`: `FULL=1`, `BISECT=n|all`.
