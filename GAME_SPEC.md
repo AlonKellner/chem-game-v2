@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.618.8 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.624.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -5722,8 +5722,10 @@ the frame's time.
 - **One plume over a heated vessel** (Stage 616, `docs/TDD_616_FLAME_MEETS.md`). A flame's gas under a vessel passes up
   its sides and leaves over its top, where it and the vessel's own warm air rise as one plume: where the vessel is a
   source and warmer than the room, its plume carries their summed heat from its top as wide as it, and the flame's
-  source keeps its field's hot gas to the vessel's floor with no plume of its own. Where the vessel is no source, or
-  no warmer than the room, the flame's plume rises on its own from the vessel's floor.
+  source keeps its own plume only to the vessel's top, eased out over its last fifth there as any plume's end is (Stage
+  624, `docs/TDD_624_PLUME_TO_THE_TOP.md`: cut at the vessel's floor, the flame's hot gas ended within a pixel and bent
+  the wall seen across that edge by the most the pass allows). Where the vessel is no source, or no warmer than the
+  room, the flame's plume rises on its own from the vessel's floor.
 - **Neither state nor anything an instrument reads**, which is the mean scene's. The flat tier draws none.
 
 ### 12.6 Discharge lamps (Stage 85)

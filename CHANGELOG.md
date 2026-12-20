@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## 0.624.0 (2026-12-20, Stage 624; a flame's plume under a vessel ends at its top)
+
+- `docs/TDD_624_PLUME_TO_THE_TOP.md` (fix forward of Stage 616: main's lab_tests.rest.8, "the air bends no line of sight
+  by the most it may (Stage 550)", on Linux and on the Mac alike). The lab is as it was; only the shimmer under a
+  warm vessel over a flame changes.
+  - **Fixed: the air bent sight by the most the pass allows at a heated vessel's floor.** Stage 616 merged a flame's
+    plume into its vessel's and left the flame's source with none, so its hot gas ended within a pixel at the vessel's
+    floor. The flame's plume now rises to the vessel's top, where their merged plume begins, and eases out over its
+    last fifth. The most a line of sight bends there is 0.61 px at 4x (of 3.53 allowed) and 1.33 px at 8x (of 7.05).
+
 ## 0.618.8 (2026-12-20, Stage 610; a player's frames after a step, findings)
 
 - `docs/TDD_610_COLOURING_AFTER_A_STEP.md` (T-REN-ZOOM-18; R-GPU-5). Findings only: nothing in the game changes, to the
