@@ -72,6 +72,7 @@ double slope_of(const lab::ItemView &v) {
 }
 constexpr float HEAP_HELD_PX = 1.0f / 64.0f; // (Stage 431) a heap's move under which it is drawn as it was
 constexpr double SURFACE_HELD_PX = 1.0 / 32.0; // (Stage 518) how far a carried vessel's surface may be drawn from where it was in it
+constexpr double CARRY_SCALE_APART = 0.02, CARRY_SCALE_MOST = 1.25; // (Stage 612) a carry scaled: its width's and height's scales a fiftieth apart at most, and a quarter at most
 constexpr double MOVED_BESIDE = 3.0; // (Stage 518) a body's rectangle's margin, pixels: a ray meets it up to two beside it
 constexpr float SLUDGE_FOOT_PX = 65536.0f; // (Stage 316) a level sludge's foot: its height over it falls by a 65,536th of itself a pixel
 constexpr double EXTINCTION_EFFICIENCY = 2.0; // of a particle much larger than the wavelength
@@ -4180,23 +4181,34 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				}
 				const size_t was_at = static_cast<size_t>(HEADER_VECS + o * BODY_VECS) * 4;
 				const float *is = &t[at + RECT * 4], *was = &scene.table[was_at + RECT * 4];
-				if (is[2] != was[2] || is[3] != was[3] || t[at + FORM * 4] != scene.table[was_at + FORM * 4] || lie_of(lies, b)[3] != lie_of(scene.lies, o)[3]) {
+				if (t[at + FORM * 4] != scene.table[was_at + FORM * 4] || lie_of(lies, b)[3] != lie_of(scene.lies, o)[3] || !(is[2] > 0.0f && is[3] > 0.0f)) {
 					continue;
 				}
-				const double dx = std::round(static_cast<double>(is[0])) - std::round(static_cast<double>(was[0]));
-				const double dy = std::round(static_cast<double>(is[1])) - std::round(static_cast<double>(was[1]));
-				if (dx == 0.0 && dy == 0.0) {
+				// (Stage 612) one that changed size, as wide as high over its size before (Stage 557's nearness eased: a vessel
+				// taken up grows over 0.15 s), its picture carried scaled: the pixel p shows what showed at p s - c before
+				const double sx = static_cast<double>(was[2]) / static_cast<double>(is[2]), sy = static_cast<double>(was[3]) / static_cast<double>(is[3]);
+				const bool sized = is[2] != was[2] || is[3] != was[3];
+				if (sized && (std::abs(sx - sy) > CARRY_SCALE_APART * std::max(sx, sy) || sx < 1.0 / CARRY_SCALE_MOST || sx > CARRY_SCALE_MOST)) {
+					continue; // (stretched, or grown more than a frame's easing: drawn afresh)
+				}
+				const double s = sized ? 0.5 * (sx + sy) : 1.0;
+				const double dx = sized ? static_cast<double>(is[0]) * s - static_cast<double>(was[0]) : std::round(static_cast<double>(is[0])) - std::round(static_cast<double>(was[0]));
+				const double dy = sized ? static_cast<double>(is[1]) * s - static_cast<double>(was[1]) : std::round(static_cast<double>(is[1])) - std::round(static_cast<double>(was[1]));
+				if (!sized && dx == 0.0 && dy == 0.0) {
 					continue;
 				}
 				put(CARRY_BASE + 1 + carries, 0, b);
 				put(CARRY_BASE + 1 + carries, 1, dx);
 				put(CARRY_BASE + 1 + carries, 2, dy);
+				put(CARRY_BASE + 1 + carries, 3, s);
 				++carries;
-				for (const double back : { 0.0, 1.0 }) {
-					carried_in[0] = std::min(carried_in[0], static_cast<double>(is[0]) - back * dx - 2.0);
-					carried_in[1] = std::min(carried_in[1], static_cast<double>(is[1]) - back * dy - 2.0);
-					carried_in[2] = std::max(carried_in[2], static_cast<double>(is[0]) + is[2] - back * dx + 2.0);
-					carried_in[3] = std::max(carried_in[3], static_cast<double>(is[1]) + is[3] - back * dy + 2.0);
+				for (const double back : { 0.0, 1.0 }) { // (as it is, and as it was: by its shift, or (sized) its rectangle)
+					const double left = sized ? (back > 0.5 ? was[0] : is[0]) : is[0] - back * dx, top = sized ? (back > 0.5 ? was[1] : is[1]) : is[1] - back * dy;
+					const double wide = sized && back > 0.5 ? was[2] : is[2], high = sized && back > 0.5 ? was[3] : is[3];
+					carried_in[0] = std::min(carried_in[0], left - 2.0);
+					carried_in[1] = std::min(carried_in[1], top - 2.0);
+					carried_in[2] = std::max(carried_in[2], left + wide + 2.0);
+					carried_in[3] = std::max(carried_in[3], top + high + 2.0);
 				}
 			}
 			put(CARRY_BASE, 0, carries);

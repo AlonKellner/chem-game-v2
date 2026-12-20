@@ -12215,7 +12215,7 @@ vec3 carry_at(vec2 p, float size, bool carries) {
 			vec4 c = scene_vec(CARRY_BASE + 1 + k);
 			body = int(c.x);
 			vec4 rect = scene_vec(HEADER_VECS + body * BODY_VECS);
-			at = vec2(p.x + c.y, p.y + c.z); // (where the body's part that was here is now)
+			at = vec2((p.x + c.y) / c.w, (p.y + c.z) / c.w); // (where the body's part that was here is now; Stage 612: c.w its scale)
 			if (at.x < rect.x - 1.0 || at.y < rect.y - 1.0 || at.x > rect.x + rect.z + 1.0 || at.y > rect.y + rect.w + 1.0) {
 				continue;
 			}
@@ -12239,7 +12239,7 @@ vec3 carry_at(vec2 p, float size, bool carries) {
 			vec4 c = scene_vec(CARRY_BASE + 1 + j);
 			if (int(c.x) == q.refractor) {
 				carry_over = carried_over_another(q);
-				return vec3(p.x - c.y, p.y - c.z, 1.0);
+				return vec3(p.x * c.w - c.y, p.y * c.w - c.z, 1.0); // (Stage 612: scaled, a body that changed size)
 			}
 		}
 	}
