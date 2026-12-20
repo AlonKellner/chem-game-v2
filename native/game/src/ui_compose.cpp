@@ -739,10 +739,14 @@ auto Ui::Impl::compose() -> void {
 				print.strokes.clear();
 				float lo_x = 1e30f, lo_y = 1e30f, hi_x = -1e30f, hi_y = -1e30f;
 				for (const print::Stroke &st : cm) {
-					std::array<float, 5> at{};
+					std::array<float, 8> at{};
 					seen(st.x0, st.y0, at[0], at[1]);
 					seen(st.x1, st.y1, at[2], at[3]);
 					at[4] = static_cast<float>(st.half * px_cm);
+					// (Stage 584) its face's normal as the screen has it (y down), turned with the vessel
+					at[5] = static_cast<float>(turn ? st.nx * c + st.ny * sn : st.nx);
+					at[6] = static_cast<float>(turn ? st.nx * sn - st.ny * c : -st.ny);
+					at[7] = static_cast<float>(st.nz);
 					lo_x = std::min({ lo_x, at[0] - at[4], at[2] - at[4] });
 					lo_y = std::min({ lo_y, at[1] - at[4], at[3] - at[4] });
 					hi_x = std::max({ hi_x, at[0] + at[4], at[2] + at[4] });
@@ -751,7 +755,7 @@ auto Ui::Impl::compose() -> void {
 				}
 				print.up_x = static_cast<float>(turn ? sn : 0.0);
 				print.up_y = static_cast<float>(turn ? -c : -1.0);
-				print.hash = std::hash<std::string_view>{}(std::string_view(reinterpret_cast<const char *>(print.strokes.data()), print.strokes.size() * sizeof(std::array<float, 5>)));
+				print.hash = std::hash<std::string_view>{}(std::string_view(reinterpret_cast<const char *>(print.strokes.data()), print.strokes.size() * sizeof(std::array<float, 8>)));
 				{
 					// (Stage 518) and how it looks, wherever its vessel is carried
 					const double as[4] = { px_cm, a, turn ? 1.0 : 0.0, body.flipped ? 1.0 : 0.0 };
@@ -955,7 +959,14 @@ auto Ui::Impl::compose() -> void {
 				flame_bodies(who, v, r, in_hand, flame_gap_m(i), flame_over_m(i)); // (Stage 313) its field's (Stage 320: under its floor)
 			}
 		} else if (v.kind == "burner") {
-			thing(who, "body", OpticsBody::Slab, r, 3.0f * ks, "burner_metal", nullptr, in_hand);
+			if (v.make == "cartridge") {
+				// (Stage 565) a cartridge burner: its can, low and wide, and its burner's tube on it, its flame over the tube
+				const float tube = 12.0f * ks, can = 16.0f * ks;
+				thing(who, "body", OpticsBody::Slab, Rect{ r.x + 4 * ks, r.y + r.h - can, r.w - 8 * ks, can }, 6.0f * ks, "burner_metal", nullptr, in_hand);
+				thing(who, "tube", OpticsBody::Slab, Rect{ r.cx() - tube * 0.5f, r.y, tube, r.h - can + 1 * ks }, 1.0f * ks, "burner_metal", nullptr, in_hand);
+			} else {
+				thing(who, "body", OpticsBody::Slab, r, 3.0f * ks, "burner_metal", nullptr, in_hand);
+			}
 			if (v.flame_shows()) { // (Stage 531: none over its mouth where it is down its barrel, or out)
 				// its flame: from a sooty yellow, barely open, to a blue, wide open (Stage 313: its field's, its mantle the body
 				// its metals glow in)

@@ -58,7 +58,7 @@
 			"thing": "tube_iron",
 			"frames": 1,
 			"eye": 22.8,
-			"tiles": 3
+			"tiles": 4
 		},
 		{
 			"step": 4,
@@ -113,7 +113,7 @@
 			"title": "Two tubes of the cobalt",
 			"thing": "tube_acid",
 			"frames": 1,
-			"eye": 20.6,
+			"eye": 20.3,
 			"tiles": 2
 		},
 		{

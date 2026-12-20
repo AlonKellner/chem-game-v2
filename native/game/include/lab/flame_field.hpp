@@ -91,6 +91,7 @@ Field at(const Kind &k, Point p, double gap_m);
 // (Stage 538) the soot just under what stands `gap_m` over it, at a distance (m) from the middle along its outside: its
 // share of the gas by mass (a Bunsen's; none past what is solved). The last flames asked for are kept
 double soot_under(Point p, double gap_m, double along_m);
+double soot_under(const std::string &kind, Point p, double gap_m, double along_m); // (Stage 565) a burner's of its kind
 // (Stage 559) its box alone, the same to the bit: where a flame stands is asked several times a frame
 struct Box {
 	double half_width_m = 0.0, height_m = 0.0;

@@ -7,7 +7,7 @@
 		{
 			"step": 1,
 			"title": "The densest first",
-			"thing": "the screen's own",
+			"thing": "salt_26",
 			"frames": 1,
 			"eye": 23.7,
 			"tiles": 5
@@ -17,15 +17,23 @@
 			"title": "20 % on it",
 			"thing": "cylinder",
 			"frames": 1,
-			"eye": 24.5,
+			"eye": 24.4,
 			"tiles": 3
 		},
 		{
 			"step": 3,
 			"title": "20 % on it",
-			"thing": "the screen's own",
+			"thing": "salt_20",
 			"frames": 1,
 			"eye": 56.2,
+			"tiles": 5
+		},
+		{
+			"step": 5,
+			"title": "10 % on that",
+			"thing": "salt_10",
+			"frames": 1,
+			"eye": 13.7,
 			"tiles": 5
 		},
 		{
@@ -37,18 +45,18 @@
 			"tiles": 3
 		},
 		{
-			"step": 5,
-			"title": "10 % on that",
-			"thing": "the screen's own",
+			"step": 7,
+			"title": "Water on top",
+			"thing": "cylinder",
 			"frames": 1,
-			"eye": 13.7,
-			"tiles": 5
+			"eye": 11.1,
+			"tiles": 3
 		},
 		{
 			"step": 7,
 			"title": "Water on top",
-			"thing": "the screen's own",
-			"frames": 2,
+			"thing": "water",
+			"frames": 1,
 			"eye": 46.4,
 			"tiles": 5
 		},
@@ -63,7 +71,7 @@
 		{
 			"step": 9,
 			"title": "Polypropylene",
-			"thing": "the screen's own",
+			"thing": "pp",
 			"frames": 1,
 			"eye": 20.7,
 			"tiles": 6
@@ -87,7 +95,7 @@
 		{
 			"step": 12,
 			"title": "Nylon",
-			"thing": "the screen's own",
+			"thing": "nylon",
 			"frames": 1,
 			"eye": 20.7,
 			"tiles": 6
@@ -103,8 +111,16 @@
 		{
 			"step": 14,
 			"title": "PET",
-			"thing": "the screen's own",
-			"frames": 2,
+			"thing": "cylinder",
+			"frames": 1,
+			"eye": 13.7,
+			"tiles": 1
+		},
+		{
+			"step": 14,
+			"title": "PET",
+			"thing": "pet",
+			"frames": 1,
 			"eye": 20.7,
 			"tiles": 6
 		}

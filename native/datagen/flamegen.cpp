@@ -217,6 +217,7 @@ struct Job {
 	std::string soot; // (Stage 535) a soot check's burner, air and damping, as its key holds them (its param its gas, ml/s)
 	bool side = false; // (Stage 523) a Bunsen's side's: its gas's opening apart from its air's (its param)
 	double gas = 0.0, most_high = 0.0; // (its box's most height, bore radii; 0: the field's)
+	std::string base; // (Stage 565) its burner's line: "bunsen", "spirit", or another make's gas burner ("cartridge")
 };
 
 struct Options {
@@ -342,7 +343,7 @@ void write_preview(const char *preview, const std::vector<Job> &jobs, const std:
 // what was solved, a line a rung: its box, its puffing, its height on its axis against Roper's laminar height (Roper
 // 1977: 1330 Q (T_room / T_stream) / ln(1 + 1/S), S the moles of air a mole of the stream needs), its steps and its
 // time; (Stage 488) its stream too, for a study
-void say(const Job &j, const ff::Data &d) {
+void say(const Job &j, const ff::Data &d, const std::vector<ff::SpiritMake> &spirits) {
 	const ff::Rung &r = j.rung;
 	const ff::Stream &s = j.stream;
 	std::string held;
@@ -351,7 +352,9 @@ void say(const Job &j, const ff::Data &d) {
 		std::snprintf(b, sizeof b, "%s%.3f", n == 0 ? "" : " ", r.captured[n]);
 		held += b;
 	}
-	const ff::Fuel &f = j.kind == "spirit" ? d.ethanol : d.methane;
+	const ff::Data::Burner *own = d.burner(j.base);
+	const ff::SpiritMake *lamp = ff::spirit_make(spirits, j.base); // (Stage 587)
+	const ff::Fuel &f = j.kind == "spirit" ? d.ethanol : lamp != nullptr ? lamp->fuel : own != nullptr ? own->fuel : d.methane;
 	const double air_per_fuel = s.oxygen_per_fuel * f.molar_mass / 31.998 / 0.2095; // (mol of air a mol of fuel needs)
 	const double fuel_mol = s.fuel / f.molar_mass, all_mol = 1.0 / s.molar_mass;
 	const double need = fuel_mol / all_mol * air_per_fuel - (all_mol - fuel_mol) / all_mol;
@@ -367,6 +370,7 @@ Report generate(const Options &opt) {
 	Report rep;
 	ff::Read read;
 	const ff::Data data = ff::data_of(opt.data_text, &read);
+	const std::vector<ff::SpiritMake> spirits = ff::spirit_makes(opt.data_text, &read); // (Stage 587: after the rest)
 	const nlohmann::json field = nlohmann::json::parse(opt.data_text).at("field");
 	const bool use = !opt.cache.empty() && opt.mode != "off";
 	std::string sources;
@@ -391,7 +395,27 @@ Report generate(const Options &opt) {
 				}
 			}
 			if (!sources.empty()) {
-				j.key = rung_key(sources, read, j.kind == "jet" ? "jet " + hex(j.bore_m) : j.kind == "soot" ? "soot " + j.soot : j.side ? std::string("bunsen side") : j.kind, j.param, j.floor_m, j.side ? &j.gas : nullptr, j.most_high);
+				// (Stage 565) another make's rungs keyed by what all share and its own make and fuel; the rest by what was read
+				// before the makes, as they were
+				ff::Read shared(read.begin(), read.begin() + static_cast<std::ptrdiff_t>(data.shared_reads));
+				if (const ff::Data::Burner *make = data.burner(j.base); make != nullptr) {
+					const std::string mine = "/field/" + make->name + "/", fuel = "/field/fuels/" + make->fuel_name + "/";
+					for (size_t n = data.shared_reads; n < read.size(); ++n) {
+						if (read[n].first.rfind(mine, 0) == 0 || read[n].first.rfind(fuel, 0) == 0) {
+							shared.push_back(read[n]);
+						}
+					}
+				}
+				// (Stage 587) a spirit burner's other fuel's by its own field, its fuel's row and its film
+				if (const ff::SpiritMake *lamp = ff::spirit_make(spirits, j.base); lamp != nullptr) {
+					const std::string mine = "/field/" + lamp->name + "/", fuel = "/field/fuels/" + lamp->fuel_name + "/", film = "/spirit/fuels/" + lamp->fuel_name + "/";
+					for (size_t n = data.shared_reads; n < read.size(); ++n) {
+						if (read[n].first.rfind(mine, 0) == 0 || read[n].first.rfind(fuel, 0) == 0 || read[n].first.rfind(film, 0) == 0) {
+							shared.push_back(read[n]);
+						}
+					}
+				}
+				j.key = rung_key(sources, shared, j.kind == "jet" ? "jet " + hex(j.bore_m) : j.kind == "soot" ? "soot " + j.soot : j.side ? j.base + " side" : j.kind, j.param, j.floor_m, j.side ? &j.gas : nullptr, j.most_high);
 			}
 			const fs::path entry = opt.cache / (j.key + ".rung");
 			if (use && opt.mode == "on" && fs::exists(entry)) {
@@ -416,10 +440,15 @@ Report generate(const Options &opt) {
 		}
 		std::vector<std::thread> threads;
 		for (Job *j : solve) {
-			threads.emplace_back([j, &data] {
+			threads.emplace_back([j, &data, &spirits] {
 				const auto start = std::chrono::steady_clock::now();
-				j->stream = j->kind == "jet" ? ff::jet(data, j->bore_m, j->param * 1e-6) : j->kind == "soot" ? ff::soot_check(data, j->param) : j->side ? ff::bunsen(data, j->gas, j->param) : j->kind == "bunsen" ? ff::bunsen(data, j->param) : ff::spirit(data, j->param);
-				ff::Data own = data;
+				const ff::Data::Burner *make = data.burner(j->base);
+				const ff::SpiritMake *lamp = ff::spirit_make(spirits, j->base); // (Stage 587)
+				const ff::Data mine = lamp != nullptr ? ff::spirit_data(data, *lamp) : data;
+				j->stream = j->kind == "jet" ? ff::jet(data, j->bore_m, j->param * 1e-6) : j->kind == "soot" ? ff::soot_check(data, j->param) :
+						make != nullptr ? (j->side ? ff::gas_burner(data, *make, j->gas, j->param) : ff::gas_burner(data, *make, j->param)) :
+						j->side ? ff::bunsen(data, j->gas, j->param) : j->kind == "bunsen" ? ff::bunsen(data, j->param) : ff::spirit(mine, j->param);
+				ff::Data own = mine;
 				if (j->most_high > 0.0) {
 					own.most_high = j->most_high;
 				}
@@ -433,7 +462,7 @@ Report generate(const Options &opt) {
 		}
 		for (const Job *j : solve) {
 			if (!opt.quiet) {
-				say(*j, data);
+				say(*j, data, spirits);
 			}
 		}
 		rep.solved += static_cast<int>(solve.size());
@@ -464,15 +493,26 @@ Report generate(const Options &opt) {
 		std::vector<double> params, floors;
 		bool side = false;
 		double toward = 0.0, most_high = 0.0;
+		std::string base;
+		double least = 0.0; // (its line's first rung: a side's least gas)
 	};
 	std::vector<Ladder> ladders;
-	for (const char *name : { "bunsen", "spirit" }) {
+	// (Stage 565) the Bunsen and the spirit burner first, as they were; then each other make of gas burner
+	std::vector<std::string> names{ "bunsen", "spirit" };
+	for (const ff::Data::Burner &b : data.burners) {
+		names.push_back(b.name);
+	}
+	for (const ff::SpiritMake &m : spirits) { // (Stage 587)
+		names.push_back(m.name);
+	}
+	for (const std::string &name : names) {
 		const nlohmann::json &k = field.at(name);
-		const Ladder line{ name, k.at("ladder").get<std::vector<double>>(), k.value("floors", std::vector<double>()), false, 0.0, 0.0 };
+		Ladder line{ name, k.at("ladder").get<std::vector<double>>(), k.value("floors", std::vector<double>()), false, 0.0, 0.0, name, 0.0 };
+		line.least = line.params.front();
 		ladders.push_back(line);
 		// (Stage 523) a Bunsen's sides: its gas and its air apart, under the same floors
 		for (const auto &s : k.value("sides", nlohmann::json::array())) {
-			ladders.push_back(Ladder{ std::string(name) + "_" + s.at("name").get<std::string>(), s.at("ladder").get<std::vector<double>>(), line.floors, true, s.at("toward").get<double>(), s.value("most_high", 0.0) });
+			ladders.push_back(Ladder{ name + "_" + s.at("name").get<std::string>(), s.at("ladder").get<std::vector<double>>(), line.floors, true, s.at("toward").get<double>(), s.value("most_high", 0.0), name, line.least });
 		}
 	}
 	const double least = ladders.front().params.front();
@@ -483,7 +523,9 @@ Report generate(const Options &opt) {
 		j.share = share;
 		j.side = l.side;
 		j.most_high = l.most_high;
-		j.gas = l.side ? ff::side_gas(param, l.toward, least) : 0.0;
+		j.base = l.base;
+		// (the Bunsen's sides by its own line's least, as they were: its line is the first)
+		j.gas = l.side ? ff::side_gas(param, l.toward, l.base == "bunsen" ? least : l.least) : 0.0;
 		return j;
 	};
 	for (const Ladder &l : ladders) {
@@ -725,6 +767,19 @@ int self_test(const Options &base) {
 	small["field"]["spirit"]["ladder"] = { 1.0 };
 	small["field"].erase("checks");
 	small["field"].erase("soot_checks");
+	// (Stage 565) the other makes left out: the cache's laws are the Bunsen's and the spirit burner's (a make's key, the
+	// shared reads and its own, is held by the ladders themselves)
+	for (const std::string &make : [&small] {
+		std::vector<std::string> names;
+		for (const auto &[name, k] : small["field"].items()) {
+			if (k.is_object() && (k.contains("fuel") || k.contains("spirit_fuel"))) {
+				names.push_back(name);
+			}
+		}
+		return names;
+	}()) {
+		small["field"].erase(make);
+	}
 	const fs::path dir = fs::temp_directory_path() / ("chem_flamegen_self_test_" + std::to_string(std::random_device{}()));
 	Options opt = base;
 	opt.cache = dir / "rungs";

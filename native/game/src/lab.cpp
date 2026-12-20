@@ -395,11 +395,27 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				// (Stage 124) a spirit burner: its flame's zone, its wick's top and its bottle, rigid cells at the room's
 				// temperature (the zone and the wick's top of the room's air, the bottle its fuel and the air over it), and
 				// their edges (lab/flame.hpp); unlit, its wick fed nothing
-				const flame::Spirit &s = flame::spirit();
-				const double fuel_mol = number(j, "fuel_g", 30.0) / (static_cast<double>(table.molar_mass_ug(builtin::ethanol)) * 1e-6);
-				const double fuel_m3 = fuel_mol * table.species(builtin::ethanol).molar_volume;
+				// (Stage 587) its fuel: ethanol unless named (a liquid the data gives a spirit burner's burning); its wick's height
+				const std::string fuel_name = j.value("fuel", std::string("ethanol"));
+				const flame::Spirit *of = flame::spirit_of(fuel_name);
+				const SpeciesId liquid = table.find(fuel_name);
+				if (of == nullptr || liquid.index < 0 || table.species(liquid).phase != Phase::Liquid) {
+					why = "item \"" + item.id + "\": a spirit burner's fuel is ethanol, methanol or isopropanol";
+					return nullptr;
+				}
+				const flame::Spirit &s = *of;
+				item.spirit.fuel_name = fuel_name == "ethanol" ? std::string() : fuel_name;
+				if (j.contains("wick_mm")) {
+					item.spirit.wick_mm = number(j, "wick_mm", s.wick_mm);
+					if (!(item.spirit.wick_mm >= s.wick_least_mm && item.spirit.wick_mm <= s.wick_most_mm)) {
+						why = "item \"" + item.id + "\": a spirit burner's wick_mm is from " + std::to_string(static_cast<int>(s.wick_least_mm)) + " to " + std::to_string(static_cast<int>(s.wick_most_mm));
+						return nullptr;
+					}
+				}
+				const double fuel_mol = number(j, "fuel_g", 30.0) / (static_cast<double>(table.molar_mass_ug(liquid)) * 1e-6);
+				const double fuel_m3 = fuel_mol * table.species(liquid).molar_volume;
 				if (!(fuel_mol >= 0.0) || !(fuel_m3 < 0.9 * s.bottle_volume)) {
-					why = "item \"" + item.id + "\": a spirit burner's fuel_g fits its bottle (" + std::to_string(static_cast<int>(0.9 * s.bottle_volume / table.species(builtin::ethanol).molar_volume * static_cast<double>(table.molar_mass_ug(builtin::ethanol)) * 1e-6)) + " g at most)";
+					why = "item \"" + item.id + "\": a spirit burner's fuel_g fits its bottle (" + std::to_string(static_cast<int>(0.9 * s.bottle_volume / table.species(liquid).molar_volume * static_cast<double>(table.molar_mass_ug(liquid)) * 1e-6)) + " g at most)";
 					return nullptr;
 				}
 				const auto air_in = [&](double m3) { return room_pa * m3 / (GAS_CONSTANT * room_kelvin); };
@@ -414,7 +430,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				air_of(item.spirit.wick, air_in(s.wick_volume));
 				b.set_temperature(item.spirit.wick, room_kelvin);
 				item.spirit.fuel = b.add_rigid_cell(item.id + ".fuel", s.bottle_volume);
-				b.set_amount(item.spirit.fuel, builtin::ethanol, amount(fuel_mol));
+				b.set_amount(item.spirit.fuel, liquid, amount(fuel_mol));
 				air_of(item.spirit.fuel, air_in(s.bottle_volume - fuel_m3));
 				b.set_temperature(item.spirit.fuel, room_kelvin);
 				Edge air;
@@ -449,7 +465,15 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				item.full = j.at("conductance").get<double>();
 				// (Stage 514) its flame's zone, its main's gas and what its flame is with its gas's burning off (H11), each
 				// joined as GasFed says; its feed shut until its valve opens
-				const flame::Bunsen &make = flame::bunsen();
+				// (Stage 565) its make: a Bunsen on the bench's gas main, or a cartridge burner on its can of liquid fuel
+				const std::string made = j.value("make", std::string("bunsen"));
+				const flame::Bunsen *of = flame::gas_burner(made);
+				if (of == nullptr) {
+					why = "item \"" + item.id + "\": a burner's make is bunsen or cartridge";
+					return nullptr;
+				}
+				const flame::Bunsen &make = *of;
+				item.gas.make = made == "bunsen" ? std::string() : made;
 				item.gas.on = true;
 				item.gas.ml_min = number(j, "gas_ml_min", make.gas_ml_min);
 				if (!(item.gas.ml_min > 0.0) || item.gas.ml_min > 1e5) {
@@ -465,8 +489,28 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				air_of(item.cell, make.zone_mol);
 				b.set_temperature(item.cell, room_kelvin);
 				b.set_passing(item.cell); // (what it holds as a step ends is its flow's, as a spirit burner's zone)
-				item.gas.main = b.add_cell(item.id + ".main");
-				b.set_amount(item.gas.main, builtin::methane, amount(make.main_mol));
+				if (item.gas.make.empty()) {
+					item.gas.main = b.add_cell(item.id + ".main");
+					b.set_amount(item.gas.main, builtin::methane, amount(make.main_mol));
+				} else {
+					// (Stage 565) a cartridge: a rigid can of its fuel's liquid and its vapour over it, at the pressure the
+					// liquid's vapour has at the room's temperature (its first steps make it so), its heat to the room's air
+					const SpeciesId gas = flame::fuel_gas(table, make.fuel), liquid = gas.index >= 0 ? table.liquid_of(gas) : SpeciesId{};
+					if (liquid.index < 0) {
+						why = "item \"" + item.id + "\": a cartridge's fuel " + make.fuel + " has no liquid in the species table";
+						return nullptr;
+					}
+					const double fuel_mol = number(j, "fuel_g", make.fuel_g) / (static_cast<double>(table.molar_mass_ug(liquid)) * 1e-6);
+					const double fuel_m3 = fuel_mol * table.species(liquid).molar_volume;
+					if (!(fuel_mol >= 0.0) || !(fuel_m3 < 0.9 * make.can_volume)) {
+						why = "item \"" + item.id + "\": a cartridge's fuel_g fits its can (" + std::to_string(static_cast<int>(0.9 * make.can_volume / table.species(liquid).molar_volume * static_cast<double>(table.molar_mass_ug(liquid)) * 1e-6)) + " g at most)";
+						return nullptr;
+					}
+					item.gas.main = b.add_rigid_cell(item.id + ".main", make.can_volume);
+					b.set_amount(item.gas.main, liquid, amount(fuel_mol));
+					b.set_amount(item.gas.main, gas, amount((make.rated_pa + room_pa) * (make.can_volume - fuel_m3) / (GAS_CONSTANT * room_kelvin)));
+					b.add_edge(item.gas.main, impl->air, PHASES_NONE, make.can_w_k);
+				}
 				b.set_temperature(item.gas.main, room_kelvin);
 				item.gas.ideal = b.add_reservoir(item.id + ".ideal", j.at("celsius").get<double>() + 273.15);
 				item.gas.air = b.add_edge(item.cell, impl->air, PHASES_GAS);

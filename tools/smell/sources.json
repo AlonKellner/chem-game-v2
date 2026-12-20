@@ -1,0 +1,321 @@
+{
+	"format": "smell-sources/1",
+	"about": "Every file the smell pipeline downloads (docs/roadmap/SMELL.md §2.4): where from, under which terms, its SHA-256 as first read. None is committed; tools/smell/smell/cache.py holds each fetch to its hash.",
+	"sources": {
+		"gs_lf": {
+			"what": "OpenPOM's curated merge of The Good Scents Company's and Leffingwell's odour labels: 4,983 molecules, 138 descriptors",
+			"cite": "Lee et al. 2023, Science 381:999; OpenPOM (github.com/BioMachineLearning/openpom)",
+			"terms": "The repository's code is MIT. The labels are Leffingwell's (CC BY-NC 4.0, zenodo.org/record/4085098) and a scrape of thegoodscentscompany.com (no licence stated). Research only: nothing derived from it ships (R-LIC-1).",
+			"ships": false,
+			"files": {
+				"curated_GS_LF_merged_4983.csv": {
+					"url": "https://raw.githubusercontent.com/BioMachineLearning/openpom/main/openpom/data/curated_datasets/curated_GS_LF_merged_4983.csv",
+					"sha256": "0c18b6e9f0f99b772203ba4da30a96b3d60db700349376cbafe23512a9baa704",
+					"bytes": 1647971
+				}
+			}
+		},
+		"keller_2016": {
+			"what": "Keller & Vosshall 2016: 480 molecules at two dilutions rated by 55 people for intensity, pleasantness, familiarity and 19 descriptors",
+			"cite": "Keller A, Vosshall LB. Olfactory perception of chemically diverse molecules. BMC Neurosci 17:55 (2016), doi:10.1186/s12868-016-0287-2",
+			"terms": "The article is CC BY 4.0 and its data are under the Creative Commons Public Domain Dedication waiver (\"applies to the data made available in this article, unless otherwise stated\"; read at link.springer.com/article/10.1186/s12868-016-0287-2, 2026-12-19). Read here as pyrfume-data's processed files.",
+			"ships": null,
+			"files": {
+				"behavior.csv": {
+					"url": "https://raw.githubusercontent.com/pyrfume/pyrfume-data/main/keller_2016/behavior.csv",
+					"sha256": "ab31c17c475c8b471706822f89aaf9e148bebe5f50f33ff03ebc42b32ac94df8",
+					"bytes": 68163172
+				},
+				"molecules.csv": {
+					"url": "https://raw.githubusercontent.com/pyrfume/pyrfume-data/main/keller_2016/molecules.csv",
+					"sha256": "5f862b6ea62dd3ee0a15138605ea2567d06a527263284348a5982844f9bec81f",
+					"bytes": 35670
+				},
+				"stimuli.csv": {
+					"url": "https://raw.githubusercontent.com/pyrfume/pyrfume-data/main/keller_2016/stimuli.csv",
+					"sha256": "49c1a6bfb8c1665a31e13f515add95a95291f29416be1bb0b54d3317efb6665b",
+					"bytes": 59481
+				}
+			}
+		},
+		"snitz_2013": {
+			"what": "Snitz et al. 2013: how alike people rated pairs of odorant mixtures (1 to 43 components, each diluted to equal intensity) and single molecules",
+			"cite": "Snitz K, Yablonka A, Weiss T, Frumin I, Khan RM, Sobel N. Predicting odor perceptual similarity from odor structure. PLoS Comput Biol 9(9):e1003184 (2013), doi:10.1371/journal.pcbi.1003184",
+			"terms": "PLOS Computational Biology: open access under CC BY (the article and its supporting tables); read here as pyrfume-data's processed files.",
+			"ships": null,
+			"files": {
+				"behavior.csv": {
+					"url": "https://raw.githubusercontent.com/pyrfume/pyrfume-data/main/snitz_2013/behavior.csv",
+					"sha256": "24b2006a0541c6b7ddd77e503136785dbdcfdfd7ac13b3d427871292e3dc5904",
+					"bytes": 51335
+				},
+				"stimuli.csv": {
+					"url": "https://raw.githubusercontent.com/pyrfume/pyrfume-data/main/snitz_2013/stimuli.csv",
+					"sha256": "88bf3c0612ab57ece9b6fc9a0a41c7c5dd1b349c70cba6b90ac048fefa03135f",
+					"bytes": 15431
+				},
+				"molecules.csv": {
+					"url": "https://raw.githubusercontent.com/pyrfume/pyrfume-data/main/snitz_2013/molecules.csv",
+					"sha256": "9c329c4ea67093b0f24c45bfce9653eedcd83565f6624ae8e61e759b7358d08e",
+					"bytes": 123332
+				}
+			}
+		},
+		"dravnieks_1985": {
+			"what": "Dravnieks' Atlas of Odor Character Profiles: odorants rated by a panel on 146 descriptors",
+			"cite": "Dravnieks A. Atlas of Odor Character Profiles. ASTM Data Series DS 61 (1985)",
+			"terms": "An ASTM publication digitised by academics; no licence stated in pyrfume-data's manifest. Research only until its terms are read.",
+			"ships": false,
+			"files": {
+				"behavior_1.csv": {
+					"url": "https://raw.githubusercontent.com/pyrfume/pyrfume-data/main/dravnieks_1985/behavior_1.csv",
+					"sha256": "4598d408bab20a3e43d4ff377a63a377373e79832b02a51c0437b2c73a6a092a",
+					"bytes": 115455
+				},
+				"behavior_2.csv": {
+					"url": "https://raw.githubusercontent.com/pyrfume/pyrfume-data/main/dravnieks_1985/behavior_2.csv",
+					"sha256": "7c0bbc5b2f9587786ba0299b0f0c61ec57891f1e4d7699a773f6182b270af9f7",
+					"bytes": 116540
+				},
+				"molecules.csv": {
+					"url": "https://raw.githubusercontent.com/pyrfume/pyrfume-data/main/dravnieks_1985/molecules.csv",
+					"sha256": "25e70dd347d9b0840cd37dde2b65147aea1546c85c94d5415f0fc1b7552e8aa2",
+					"bytes": 10861
+				},
+				"stimuli.csv": {
+					"url": "https://raw.githubusercontent.com/pyrfume/pyrfume-data/main/dravnieks_1985/stimuli.csv",
+					"sha256": "4d4953e66f7497f4d04c20e231ef283d9af1f7fd1c15f6aff59621f21db87a0d",
+					"bytes": 8367
+				}
+			}
+		},
+		"abraham_2012": {
+			"what": "Abraham et al. 2012: 353 odour detection thresholds in humans, with the equation fitted to them",
+			"cite": "Abraham MH, Sánchez-Moreno R, Cometto-Muñiz JE, Cain WS. An algorithm for 353 odor detection thresholds in humans. Chem Senses 37:207 (2012), doi:10.1093/chemse/bjr094",
+			"terms": "Measured values from a journal's tables (facts); pyrfume-data's manifest states no licence.",
+			"ships": null,
+			"files": {
+				"behavior.csv": {
+					"url": "https://raw.githubusercontent.com/pyrfume/pyrfume-data/main/abraham_2012/behavior.csv",
+					"sha256": "d0d4f8682e0bbad9163f3d908bfd106f91930f8ea464c731413852f60d170e08",
+					"bytes": 28003
+				},
+				"molecules.csv": {
+					"url": "https://raw.githubusercontent.com/pyrfume/pyrfume-data/main/abraham_2012/molecules.csv",
+					"sha256": "75415d71c881f0fe450bab1a79c9f8ffef6f1194649bfb5646dcd478cbf08e6e",
+					"bytes": 15237
+				},
+				"stimuli.csv": {
+					"url": "https://raw.githubusercontent.com/pyrfume/pyrfume-data/main/abraham_2012/stimuli.csv",
+					"sha256": "842ab197ba8f79ae2f7c744866be316b3189bd645d5ff5351e00af1cc1ce1bce",
+					"bytes": 2805
+				}
+			}
+		},
+		"pubchem_odor": {
+			"what": "PubChem's annotations under the heading Odor: some 3,000 compounds' odour as described in the Hazardous Substances Data Bank, inorganic gases and odourless compounds among them, each statement with its reference (the NIOSH Pocket Guide among them)",
+			"cite": "PubChem (pubchem.ncbi.nlm.nih.gov), PUG-View annotations; Hazardous Substances Data Bank (HSDB), U.S. National Library of Medicine",
+			"terms": "A U.S. government database (each annotation's LicenseURL is nlm.nih.gov/web_policies.html: government-authored content is in the public domain; a statement quoted from a copyrighted reference stays its author's). Used as facts: which words describe a compound's odour.",
+			"ships": null,
+			"files": {
+				"odor_p1.json": {
+					"url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug_view/annotations/heading/JSON?heading=Odor&page=1",
+					"sha256": "0eac62800dcedb6b0b14bec7233e5c409d77f4476abab3d4a26e8af141e3096e",
+					"bytes": 2646694
+				},
+				"odor_p2.json": {
+					"url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug_view/annotations/heading/JSON?heading=Odor&page=2",
+					"sha256": "32b8ccbc6aed8250c760697016d63a2907d962715cb69ca0507e8119cb94a994",
+					"bytes": 2185694
+				},
+				"odor_p3.json": {
+					"url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug_view/annotations/heading/JSON?heading=Odor&page=3",
+					"sha256": "1b6cde37cd2ae752b95fdf4782a75abc415750473bd96e4afbbfe070f3faf080",
+					"bytes": 796068
+				}
+			}
+		},
+		"pubchem_odor_threshold": {
+			"what": "PubChem's annotations under the heading Odor Threshold: odour thresholds in air and water as free text, from HSDB and Haz-Map",
+			"cite": "PubChem PUG-View annotations; HSDB (U.S. National Library of Medicine); Haz-Map",
+			"terms": "HSDB as above; Haz-Map's terms to be read before anything derived from its rows ships. Measured values (facts).",
+			"ships": null,
+			"files": {
+				"odor_threshold_p1.json": {
+					"url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug_view/annotations/heading/JSON?heading=Odor+Threshold&page=1",
+					"sha256": "1730e8840c33f255b17038d2e7910168a3edeed90ec139320182671e8c2ec98f",
+					"bytes": 2015522
+				}
+			}
+		},
+		"pubchem_structures": {
+			"what": "The structure (SMILES without stereo) and molar mass of every compound the two PubChem odour sources name, by CID",
+			"cite": "PubChem PUG REST, compound/cid/.../property/ConnectivitySMILES,MolecularWeight",
+			"terms": "PubChem's compound records: public domain (a U.S. government database).",
+			"ships": null,
+			"files": {
+				"structures.csv": {
+					"made": "smell/pubchem.py structures(): PUG REST property requests for the CIDs of pubchem_odor's and pubchem_odor_threshold's files, 200 a request",
+					"sha256": "543e2cccee3fa837fd4a9b779ed89e8f1e48c642f2e5f4e213656c5efdb6ac88",
+					"bytes": 91471
+				}
+			}
+		},
+		"minilm": {
+			"what": "all-MiniLM-L6-v2, a small sentence-embedding model (384 wide): the text embedding the descriptor-semantic smell space is made with (SMELL.md §4, S3)",
+			"cite": "Reimers & Gurevych, Sentence-BERT (2019); huggingface.co/sentence-transformers/all-MiniLM-L6-v2 at revision 1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+			"terms": "Apache-2.0. The model is not shipped; embeddings made with it may be.",
+			"ships": true,
+			"files": {
+				"1_Pooling/config.json": {
+					"url": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/resolve/1110a243fdf4706b3f48f1d95db1a4f5529b4d41/1_Pooling/config.json",
+					"sha256": "4be450dde3b0273bb9787637cfbd28fe04a7ba6ab9d36ac48e92b11e350ffc23",
+					"bytes": 190
+				},
+				"config.json": {
+					"url": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/resolve/1110a243fdf4706b3f48f1d95db1a4f5529b4d41/config.json",
+					"sha256": "953f9c0d463486b10a6871cc2fd59f223b2c70184f49815e7efbcab5d8908b41",
+					"bytes": 612
+				},
+				"config_sentence_transformers.json": {
+					"url": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/resolve/1110a243fdf4706b3f48f1d95db1a4f5529b4d41/config_sentence_transformers.json",
+					"sha256": "061ca9d39661d6c6d6de5ba27f79a1cd5770ea247f8d46412a68a498dc5ac9f3",
+					"bytes": 116
+				},
+				"model.safetensors": {
+					"url": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/resolve/1110a243fdf4706b3f48f1d95db1a4f5529b4d41/model.safetensors",
+					"sha256": "53aa51172d142c89d9012cce15ae4d6cc0ca6895895114379cacb4fab128d9db",
+					"bytes": 90868376
+				},
+				"modules.json": {
+					"url": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/resolve/1110a243fdf4706b3f48f1d95db1a4f5529b4d41/modules.json",
+					"sha256": "84e40c8e006c9b1d6c122e02cba9b02458120b5fb0c87b746c41e0207cf642cf",
+					"bytes": 349
+				},
+				"sentence_bert_config.json": {
+					"url": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/resolve/1110a243fdf4706b3f48f1d95db1a4f5529b4d41/sentence_bert_config.json",
+					"sha256": "fc1993fde0a95c24ec6c022539d41cf6e2f7c9721e5415d6fb6897472a9cd4b7",
+					"bytes": 53
+				},
+				"special_tokens_map.json": {
+					"url": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/resolve/1110a243fdf4706b3f48f1d95db1a4f5529b4d41/special_tokens_map.json",
+					"sha256": "303df45a03609e4ead04bc3dc1536d0ab19b5358db685b6f3da123d05ec200e3",
+					"bytes": 112
+				},
+				"tokenizer.json": {
+					"url": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/resolve/1110a243fdf4706b3f48f1d95db1a4f5529b4d41/tokenizer.json",
+					"sha256": "be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037",
+					"bytes": 466247
+				},
+				"tokenizer_config.json": {
+					"url": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/resolve/1110a243fdf4706b3f48f1d95db1a4f5529b4d41/tokenizer_config.json",
+					"sha256": "acb92769e8195aabd29b7b2137a9e6d6e25c476a4f15aa4355c233426c61576b",
+					"bytes": 350
+				},
+				"vocab.txt": {
+					"url": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/resolve/1110a243fdf4706b3f48f1d95db1a4f5529b4d41/vocab.txt",
+					"sha256": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3",
+					"bytes": 231508
+				}
+			}
+		},
+		"openpom": {
+			"what": "OpenPOM's published ensemble (ten message-passing networks fitted on GS-LF) asked about every molecule of the rows on a GitHub runner: the mean of its 138 label probabilities and of its 256-wide embedding (make smell-openpom; smell/s1.py)",
+			"cite": "github.com/BioMachineLearning/openpom at commit 5434c4b7badebca8e7d180aa34d2f787402121ee (an open copy of Lee et al. 2023, Science 381:999); run with torch 2.2.1, DGL 2.1.0, deepchem 2.8.1.dev20260821122258",
+			"terms": "The code is MIT. The weights were fitted on GS-LF (Leffingwell CC BY-NC, a scrape of GoodScents): what they give is research only.",
+			"ships": false,
+			"files": {}
+		},
+		"siglip2": {
+			"what": "SigLIP 2 base (patch 16, 224): the picture-and-text encoder the mappings are trained against (SMELL.md §2.2, §6)",
+			"cite": "Tschannen et al., SigLIP 2 (2025), arXiv 2502.14786; huggingface.co/google/siglip2-base-patch16-224 at revision 75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2",
+			"terms": "Apache-2.0. A training signal and a measure only: the model is not shipped, and nothing of it enters data/.",
+			"ships": false,
+			"files": {
+				"config.json": {
+					"url": "https://huggingface.co/google/siglip2-base-patch16-224/resolve/75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2/config.json",
+					"sha256": "fe8b5fe6d5734360678fd71c11c21e1ea3364bd8598d34295d9206335973ffd7",
+					"bytes": 253
+				},
+				"model.safetensors": {
+					"url": "https://huggingface.co/google/siglip2-base-patch16-224/resolve/75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2/model.safetensors",
+					"sha256": "612923381c76ec5a9bed335d1c48827e3f2e506ac31b044b63b2031fadee6a0b",
+					"bytes": 1500800904
+				},
+				"preprocessor_config.json": {
+					"url": "https://huggingface.co/google/siglip2-base-patch16-224/resolve/75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2/preprocessor_config.json",
+					"sha256": "9b36b57ebaf20f09bf4c22100ccc21877ea6bfe5aead0c00c59f8af8ccefacfc",
+					"bytes": 394
+				},
+				"special_tokens_map.json": {
+					"url": "https://huggingface.co/google/siglip2-base-patch16-224/resolve/75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2/special_tokens_map.json",
+					"sha256": "baec30ea10906f16adb8c18af7a34023002c1746542612b8b41c9f09e1351351",
+					"bytes": 636
+				},
+				"tokenizer.json": {
+					"url": "https://huggingface.co/google/siglip2-base-patch16-224/resolve/75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2/tokenizer.json",
+					"sha256": "cb9140fae3ac5122c972d37adf83e1248471a38147ad76f8215c8872c6fd8322",
+					"bytes": 34363039
+				},
+				"tokenizer.model": {
+					"url": "https://huggingface.co/google/siglip2-base-patch16-224/resolve/75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2/tokenizer.model",
+					"sha256": "61a7b147390c64585d6c3543dd6fc636906c9af3865a5548f27f31aee1d4c8e2",
+					"bytes": 4241003
+				},
+				"tokenizer_config.json": {
+					"url": "https://huggingface.co/google/siglip2-base-patch16-224/resolve/75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2/tokenizer_config.json",
+					"sha256": "14afe629fe4959b9e0d51e1852b8d9f7ad074f90a1a7125a4fcdd17f06e78fc8",
+					"bytes": 47164
+				}
+			}
+		},
+		"clip_laion": {
+			"what": "CLIP ViT-B/32 trained on LAION-2B: a second picture-and-text encoder, the one a mapping is scored with where it was trained against the other (SMELL.md §7, E2)",
+			"cite": "Schuhmann et al., LAION-5B (2022); Radford et al., CLIP (2021); huggingface.co/laion/CLIP-ViT-B-32-laion2B-s34B-b79K at revision 1a25a446712ba5ee05982a381eed697ef9b435cf",
+			"terms": "MIT. A measure only: the model is not shipped. Its safetensors file is read, never a pickle.",
+			"ships": false,
+			"files": {
+				"config.json": {
+					"url": "https://huggingface.co/laion/CLIP-ViT-B-32-laion2B-s34B-b79K/resolve/1a25a446712ba5ee05982a381eed697ef9b435cf/config.json",
+					"sha256": "1284cbff35169abb23a1c5525a8b0f543c7bd191d4b9aed63880c1571bc4191c",
+					"bytes": 4355
+				},
+				"merges.txt": {
+					"url": "https://huggingface.co/laion/CLIP-ViT-B-32-laion2B-s34B-b79K/resolve/1a25a446712ba5ee05982a381eed697ef9b435cf/merges.txt",
+					"sha256": "f1cd414c2d113a28b296afc0fd66ae854c0e0c34d5de373a2f5b7f62e0c02344",
+					"bytes": 524618
+				},
+				"model.safetensors": {
+					"url": "https://huggingface.co/laion/CLIP-ViT-B-32-laion2B-s34B-b79K/resolve/1a25a446712ba5ee05982a381eed697ef9b435cf/model.safetensors",
+					"sha256": "74813fbcdc750f235c9784c367ca1394d2a5c25eb0aac92761752ac239db7cff",
+					"bytes": 605157884
+				},
+				"preprocessor_config.json": {
+					"url": "https://huggingface.co/laion/CLIP-ViT-B-32-laion2B-s34B-b79K/resolve/1a25a446712ba5ee05982a381eed697ef9b435cf/preprocessor_config.json",
+					"sha256": "910e70b3956ac9879ebc90b22fb3bc8a75b6a0677814500101a4c072bd7857bd",
+					"bytes": 316
+				},
+				"special_tokens_map.json": {
+					"url": "https://huggingface.co/laion/CLIP-ViT-B-32-laion2B-s34B-b79K/resolve/1a25a446712ba5ee05982a381eed697ef9b435cf/special_tokens_map.json",
+					"sha256": "f8c0d6c39aee3f8431078ef6646567b0aba7f2246e9c54b8b99d55c22b707cbf",
+					"bytes": 389
+				},
+				"tokenizer.json": {
+					"url": "https://huggingface.co/laion/CLIP-ViT-B-32-laion2B-s34B-b79K/resolve/1a25a446712ba5ee05982a381eed697ef9b435cf/tokenizer.json",
+					"sha256": "b556ac8c99757ffb677208af34bc8c6721572114111a6e0aaf5fa69ff0b8d842",
+					"bytes": 2224041
+				},
+				"tokenizer_config.json": {
+					"url": "https://huggingface.co/laion/CLIP-ViT-B-32-laion2B-s34B-b79K/resolve/1a25a446712ba5ee05982a381eed697ef9b435cf/tokenizer_config.json",
+					"sha256": "e19f34ef773563fb695f96cfcae1e4c7b112ab6ad532f6962061df5242d924f0",
+					"bytes": 904
+				},
+				"vocab.json": {
+					"url": "https://huggingface.co/laion/CLIP-ViT-B-32-laion2B-s34B-b79K/resolve/1a25a446712ba5ee05982a381eed697ef9b435cf/vocab.json",
+					"sha256": "5047b556ce86ccaf6aa22b3ffccfc52d391ea4accdab9c2f2407da5b742d4363",
+					"bytes": 862328
+				}
+			}
+		}
+	}
+}

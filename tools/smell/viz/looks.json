@@ -1,0 +1,33 @@
+{
+	"format": "smell-looks/1",
+	"about": "The candidate looks and marks (docs/roadmap/SMELL.md §5). A look's parameters are in [0, 1]; each says which canonical channel it is, so a mapping made from the literature applies to every look alike. The first three are always the colour (OKLab lightness, a, b).",
+	"channels": ["lightness", "green_red", "blue_yellow", "harshness", "fineness", "lightness_2", "green_red_2", "blue_yellow_2", "regularity"],
+	"looks": [
+		{"id": "V0", "name": "swatch", "file": "v0_swatch.glsl", "what": "a flat swatch: what colour alone buys, the floor",
+		 "params": [["lightness", "lightness"], ["green to red", "green_red"], ["blue to yellow", "blue_yellow"]]},
+		{"id": "V1", "name": "lines", "file": "v1_lines.glsl", "what": "three rising wavy lines, the comic strip's smell",
+		 "params": [["lightness", "lightness"], ["green to red", "green_red"], ["blue to yellow", "blue_yellow"], ["amplitude", "fineness", -1], ["sine to zigzag", "harshness"]]},
+		{"id": "V2", "name": "wisps", "file": "v2_wisps.glsl", "what": "wisps: a plume of warped noise",
+		 "params": [["lightness", "lightness"], ["green to red", "green_red"], ["blue to yellow", "blue_yellow"], ["turbulence", "harshness"], ["grain", "fineness"]]},
+		{"id": "V3", "name": "blob", "file": "v3_blob.glsl", "what": "a blob, round to spiky",
+		 "params": [["lightness", "lightness"], ["green to red", "green_red"], ["blue to yellow", "blue_yellow"], ["spikiness", "harshness"], ["lobes", "fineness"]]},
+		{"id": "V4", "name": "motes", "file": "v4_motes.glsl", "what": "drifting motes",
+		 "params": [["lightness", "lightness"], ["green to red", "green_red"], ["blue to yellow", "blue_yellow"], ["round to shard", "harshness"], ["small size", "fineness"]]},
+		{"id": "V5", "name": "flow", "file": "v5_flow.glsl", "what": "a flow of two colours",
+		 "params": [["lightness", "lightness"], ["green to red", "green_red"], ["blue to yellow", "blue_yellow"], ["lightness B", "lightness_2"], ["green to red B", "green_red_2"], ["blue to yellow B", "blue_yellow_2"], ["narrow bands", "fineness"], ["hard edges", "harshness"]]},
+		{"id": "V6", "name": "strokes", "file": "v6_strokes.glsl", "what": "brush strokes along a field of directions",
+		 "params": [["lightness", "lightness"], ["green to red", "green_red"], ["blue to yellow", "blue_yellow"], ["curved to zigzag", "harshness"], ["stroke length", "fineness", -1]]},
+		{"id": "V7", "name": "ripples", "file": "v7_ripples.glsl", "what": "ripples: rings spreading from a source",
+		 "params": [["lightness", "lightness"], ["green to red", "green_red"], ["blue to yellow", "blue_yellow"], ["close rings", "fineness"], ["irregularity", "harshness"]]}
+	],
+	"marks": [
+		{"id": "H0", "mark": 0, "what": "none: pleasantness folded into the look's lightness, the floor"},
+		{"id": "H1", "mark": 1, "what": "a face: its mouth and eyes from delighted through neutral to disgusted"},
+		{"id": "H2", "mark": 2, "what": "a nose: at rest, flaring, then wrinkled and turned away"},
+		{"id": "H3", "mark": 3, "what": "a face whose nose wrinkles"}
+	],
+	"intensity": [
+		{"id": "D0", "gauge": false, "what": "the look's opacity alone"},
+		{"id": "D1", "gauge": true, "what": "the opacity and a ring gauge about the disc"}
+	]
+}

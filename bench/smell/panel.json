@@ -1,0 +1,1506 @@
+{
+	"model": "student_trees",
+	"absent": [
+		"hydrogen"
+	],
+	"scores": {
+		"labels_auroc": 0.8118506493506494,
+		"labels_scored": 2,
+		"odourless_auroc": 0.8470588235294118,
+		"odourless_n": 41,
+		"irritant_auroc": 0.7062937062937062,
+		"irritant_n": 35,
+		"pleasantness_n": 14,
+		"pleasantness_r": 0.7893573407275478,
+		"pleasantness_rmse": 0.1922244131565094,
+		"log_odt_n": 19,
+		"log_odt_r": 0.687039487755053,
+		"log_odt_rmse": 1.1592435836791992,
+		"log_odt_hsdb_n": 31,
+		"log_odt_hsdb_r": 0.40550769011654014,
+		"log_odt_hsdb_rmse": 1.3325706720352173,
+		"hedonic_n": 12,
+		"hedonic_auroc": 0.942857142857143,
+		"character_n": 35,
+		"character_cos": 0.4332108497619629,
+		"character_top10": 0.42857142857142855
+	},
+	"members": [
+		{
+			"group": "game",
+			"name": "carbon dioxide",
+			"smiles": "O=C=O",
+			"said": "pungent",
+			"odourless": [
+				0.5,
+				0.185
+			],
+			"irritant": [
+				1.0,
+				0.619
+			],
+			"pleasantness": [
+				null,
+				-0.141
+			],
+			"hedonic": [
+				null,
+				-0.245
+			],
+			"log_odt": [
+				null,
+				-0.106
+			],
+			"log_odt_hsdb": [
+				null,
+				0.032
+			],
+			"words": [
+				"sharp penetrating",
+				"sharp",
+				"penetrating",
+				"acrid"
+			]
+		},
+		{
+			"group": "game",
+			"name": "water",
+			"smiles": "O",
+			"said": "",
+			"odourless": [
+				1.0,
+				0.319
+			],
+			"irritant": [
+				null,
+				0.468
+			],
+			"pleasantness": [
+				0.035,
+				-0.124
+			],
+			"hedonic": [
+				null,
+				-0.83
+			],
+			"log_odt": [
+				null,
+				0.647
+			],
+			"log_odt_hsdb": [
+				null,
+				0.668
+			],
+			"words": [
+				"ammonia-like",
+				"ammonia",
+				"solvent",
+				"ammoniacal"
+			]
+		},
+		{
+			"group": "game",
+			"name": "nitrogen",
+			"smiles": "N#N",
+			"said": "",
+			"odourless": [
+				1.0,
+				0.145
+			],
+			"irritant": [
+				null,
+				0.604
+			],
+			"pleasantness": [
+				null,
+				-0.172
+			],
+			"hedonic": [
+				null,
+				-0.782
+			],
+			"log_odt": [
+				null,
+				1.065
+			],
+			"log_odt_hsdb": [
+				null,
+				0.781
+			],
+			"words": [
+				"ethereal",
+				"ether",
+				"amine",
+				"ether-like"
+			]
+		},
+		{
+			"group": "game",
+			"name": "oxygen",
+			"smiles": "O=O",
+			"said": "",
+			"odourless": [
+				1.0,
+				0.23
+			],
+			"irritant": [
+				null,
+				0.68
+			],
+			"pleasantness": [
+				null,
+				-0.143
+			],
+			"hedonic": [
+				null,
+				-0.736
+			],
+			"log_odt": [
+				null,
+				-0.025
+			],
+			"log_odt_hsdb": [
+				null,
+				-0.334
+			],
+			"words": [
+				"sweet",
+				"sweetish",
+				"sharp penetrating",
+				"sharp"
+			]
+		},
+		{
+			"group": "game",
+			"name": "ammonia",
+			"smiles": "N",
+			"said": "sharp, cloying; pungent, suffocating ; sharp, irritating ; pungent",
+			"odourless": [
+				0.0,
+				0.398
+			],
+			"irritant": [
+				1.0,
+				0.454
+			],
+			"pleasantness": [
+				null,
+				-0.138
+			],
+			"hedonic": [
+				null,
+				-0.926
+			],
+			"log_odt": [
+				0.176,
+				0.149
+			],
+			"log_odt_hsdb": [
+				0.793,
+				0.7
+			],
+			"words": [
+				"sharp penetrating",
+				"sharp",
+				"penetrating",
+				"solvent"
+			]
+		},
+		{
+			"group": "game",
+			"name": "ethanol",
+			"smiles": "CCO",
+			"said": "alcoholic, ethereal, medicinal, sweet; fragrant ; alcohol, ethereal, vinous",
+			"odourless": [
+				0.0,
+				0.02
+			],
+			"irritant": [
+				0.0,
+				0.135
+			],
+			"pleasantness": [
+				0.105,
+				-0.101
+			],
+			"hedonic": [
+				1.0,
+				-0.403
+			],
+			"log_odt": [
+				0.362,
+				-0.314
+			],
+			"log_odt_hsdb": [
+				1.95,
+				0.783
+			],
+			"words": [
+				"ether-like",
+				"ammonia-like",
+				"gasoline-like",
+				"ethereal"
+			]
+		},
+		{
+			"group": "game",
+			"name": "acetone",
+			"smiles": "CC(C)=O",
+			"said": "apple, ethereal, pear, solvent; fruity",
+			"odourless": [
+				0.0,
+				0.016
+			],
+			"irritant": [
+				0.0,
+				0.163
+			],
+			"pleasantness": [
+				0.078,
+				-0.178
+			],
+			"hedonic": [
+				null,
+				-0.254
+			],
+			"log_odt": [
+				0.61,
+				-0.509
+			],
+			"log_odt_hsdb": [
+				1.735,
+				0.933
+			],
+			"words": [
+				"pungent",
+				"sweet pungent",
+				"aromatic",
+				"benzene-like"
+			]
+		},
+		{
+			"group": "game",
+			"name": "cyclohexane",
+			"smiles": "C1CCCCC1",
+			"said": "sweet; solvent ; pungent when impure; pungent petroleum-like ; sweet ; chloroform-like",
+			"odourless": [
+				0.0,
+				0.005
+			],
+			"irritant": [
+				1.0,
+				0.048
+			],
+			"pleasantness": [
+				-0.113,
+				-0.205
+			],
+			"hedonic": [
+				null,
+				-0.262
+			],
+			"log_odt": [
+				0.398,
+				-0.064
+			],
+			"log_odt_hsdb": [
+				1.725,
+				0.384
+			],
+			"words": [
+				"sweet",
+				"aromatic",
+				"benzene-like",
+				"benzene"
+			]
+		},
+		{
+			"group": "game",
+			"name": "mercury",
+			"smiles": "[Hg]",
+			"said": "",
+			"odourless": [
+				1.0,
+				0.952
+			],
+			"irritant": [
+				null,
+				0.236
+			],
+			"pleasantness": [
+				null,
+				-0.157
+			],
+			"hedonic": [
+				null,
+				-0.911
+			],
+			"log_odt": [
+				null,
+				0.943
+			],
+			"log_odt_hsdb": [
+				null,
+				-0.085
+			],
+			"words": [
+				"sweet",
+				"clean",
+				"burnt",
+				"suffocating"
+			]
+		},
+		{
+			"group": "game",
+			"name": "dodecane",
+			"smiles": "CCCCCCCCCCCC",
+			"said": "sweet",
+			"odourless": [
+				0.0,
+				0.0
+			],
+			"irritant": [
+				null,
+				0.0
+			],
+			"pleasantness": [
+				null,
+				-0.129
+			],
+			"hedonic": [
+				null,
+				0.745
+			],
+			"log_odt": [
+				-0.959,
+				-0.184
+			],
+			"log_odt_hsdb": [
+				0.725,
+				0.074
+			],
+			"words": [
+				"waxy",
+				"gasoline-like",
+				"gasoline",
+				"fuel-like"
+			]
+		},
+		{
+			"group": "game",
+			"name": "iodine",
+			"smiles": "II",
+			"said": "sharp ; irritating",
+			"odourless": [
+				0.0,
+				0.253
+			],
+			"irritant": [
+				1.0,
+				0.593
+			],
+			"pleasantness": [
+				-0.347,
+				-0.176
+			],
+			"hedonic": [
+				null,
+				-0.944
+			],
+			"log_odt": [
+				null,
+				0.811
+			],
+			"log_odt_hsdb": [
+				-0.28,
+				-0.379
+			],
+			"words": [
+				"pungent",
+				"ammonia-like",
+				"ammonia",
+				"ether-like"
+			]
+		},
+		{
+			"group": "game",
+			"name": "methane",
+			"smiles": "C",
+			"said": "",
+			"odourless": [
+				0.5,
+				0.308
+			],
+			"irritant": [
+				0.0,
+				0.243
+			],
+			"pleasantness": [
+				null,
+				-0.162
+			],
+			"hedonic": [
+				null,
+				-0.839
+			],
+			"log_odt": [
+				null,
+				1.325
+			],
+			"log_odt_hsdb": [
+				null,
+				1.65
+			],
+			"words": [
+				"chlorine-like",
+				"chloroform-like",
+				"ammonia-like",
+				"chloroform"
+			]
+		},
+		{
+			"group": "classic",
+			"name": "hydrogen sulfide",
+			"smiles": "S",
+			"said": "of rotten eggs",
+			"odourless": [
+				0.0,
+				0.242
+			],
+			"irritant": [
+				0.0,
+				0.344
+			],
+			"pleasantness": [
+				null,
+				-0.283
+			],
+			"hedonic": [
+				-1.0,
+				-0.937
+			],
+			"log_odt": [
+				-3.387,
+				-2.605
+			],
+			"log_odt_hsdb": [
+				-2.024,
+				-0.785
+			],
+			"words": [
+				"sulfur",
+				"sulfur dioxide",
+				"hydrogen sulfide",
+				"sulfur-like"
+			]
+		},
+		{
+			"group": "classic",
+			"name": "chlorine",
+			"smiles": "ClCl",
+			"said": "suffocating ; pungent, irritating; like concentrated bleach; irritating, bleach-like choking",
+			"odourless": [
+				0.0,
+				0.172
+			],
+			"irritant": [
+				1.0,
+				0.781
+			],
+			"pleasantness": [
+				null,
+				-0.169
+			],
+			"hedonic": [
+				null,
+				-0.866
+			],
+			"log_odt": [
+				null,
+				0.737
+			],
+			"log_odt_hsdb": [
+				-0.509,
+				0.174
+			],
+			"words": [
+				"pungent",
+				"sweet pungent",
+				"chlorine-like",
+				"chloroform-like"
+			]
+		},
+		{
+			"group": "classic",
+			"name": "sulfur dioxide",
+			"smiles": "O=S=O",
+			"said": "suffocating, irritating, pungent",
+			"odourless": [
+				0.0,
+				0.25
+			],
+			"irritant": [
+				1.0,
+				0.531
+			],
+			"pleasantness": [
+				null,
+				-0.24
+			],
+			"hedonic": [
+				null,
+				-0.784
+			],
+			"log_odt": [
+				-0.06,
+				-2.324
+			],
+			"log_odt_hsdb": [
+				0.045,
+				-1.241
+			],
+			"words": [
+				"pungent",
+				"sharp penetrating",
+				"penetrating",
+				"irritating"
+			]
+		},
+		{
+			"group": "classic",
+			"name": "hydrogen chloride",
+			"smiles": "Cl",
+			"said": "pungent, irritating",
+			"odourless": [
+				0.0,
+				0.101
+			],
+			"irritant": [
+				1.0,
+				0.57
+			],
+			"pleasantness": [
+				null,
+				-0.161
+			],
+			"hedonic": [
+				null,
+				-0.93
+			],
+			"log_odt": [
+				-1.31,
+				1.299
+			],
+			"log_odt_hsdb": [
+				0.428,
+				0.246
+			],
+			"words": [
+				"gasoline",
+				"odorless",
+				"ether",
+				"odorless or"
+			]
+		},
+		{
+			"group": "classic",
+			"name": "nitrogen dioxide",
+			"smiles": "[O]N=O",
+			"said": "irritating ; sweetish, acrid; pungent, acrid ; healthy subjects can detect the of no2, in some cases at concentrations below 188 ug/cu m",
+			"odourless": [
+				0.0,
+				0.144
+			],
+			"irritant": [
+				1.0,
+				0.651
+			],
+			"pleasantness": [
+				null,
+				-0.165
+			],
+			"hedonic": [
+				null,
+				-0.603
+			],
+			"log_odt": [
+				null,
+				-0.585
+			],
+			"log_odt_hsdb": [
+				-0.075,
+				0.11
+			],
+			"words": [
+				"ammonia-like",
+				"ammonia",
+				"sweet",
+				"ammoniacal"
+			]
+		},
+		{
+			"group": "classic",
+			"name": "ozone",
+			"smiles": "O=[O+][O-]",
+			"said": "in concn less than 2 ppm; pungent ; pungent",
+			"odourless": [
+				0.0,
+				0.266
+			],
+			"irritant": [
+				1.0,
+				0.242
+			],
+			"pleasantness": [
+				null,
+				-0.142
+			],
+			"hedonic": [
+				null,
+				-0.58
+			],
+			"log_odt": [
+				null,
+				-0.16
+			],
+			"log_odt_hsdb": [
+				-1.821,
+				0.222
+			],
+			"words": [
+				"caramellic",
+				"chlorine-like",
+				"chloroform-like",
+				"hydrochloric acid"
+			]
+		},
+		{
+			"group": "classic",
+			"name": "bromine",
+			"smiles": "BrBr",
+			"said": "suffocating ; bleachy, penetrating",
+			"odourless": [
+				0.0,
+				0.237
+			],
+			"irritant": [
+				1.0,
+				0.613
+			],
+			"pleasantness": [
+				null,
+				-0.201
+			],
+			"hedonic": [
+				null,
+				-0.892
+			],
+			"log_odt": [
+				null,
+				0.811
+			],
+			"log_odt_hsdb": [
+				-0.829,
+				0.243
+			],
+			"words": [
+				"sharp penetrating",
+				"sharp",
+				"penetrating",
+				"chlorine"
+			]
+		},
+		{
+			"group": "classic",
+			"name": "carbon monoxide",
+			"smiles": "[C-]#[O+]",
+			"said": "",
+			"odourless": [
+				1.0,
+				0.28
+			],
+			"irritant": [
+				null,
+				0.311
+			],
+			"pleasantness": [
+				null,
+				-0.133
+			],
+			"hedonic": [
+				null,
+				-0.501
+			],
+			"log_odt": [
+				null,
+				1.125
+			],
+			"log_odt_hsdb": [
+				null,
+				1.222
+			],
+			"words": [
+				"ether-like",
+				"sharp penetrating",
+				"penetrating",
+				"ethereal"
+			]
+		},
+		{
+			"group": "classic",
+			"name": "hydrogen cyanide",
+			"smiles": "C#N",
+			"said": "bitter almond. bitter, almond-like",
+			"odourless": [
+				0.0,
+				0.225
+			],
+			"irritant": [
+				0.0,
+				0.437
+			],
+			"pleasantness": [
+				null,
+				-0.171
+			],
+			"hedonic": [
+				null,
+				-0.839
+			],
+			"log_odt": [
+				null,
+				0.98
+			],
+			"log_odt_hsdb": [
+				0.428,
+				1.525
+			],
+			"words": [
+				"sweet",
+				"sweetish",
+				"quality: sweet",
+				"acrid"
+			]
+		},
+		{
+			"group": "classic",
+			"name": "phosphine",
+			"smiles": "P",
+			"said": "garlic-like ; odorless in purest form, but of decaying fish when occurring industrially; foul of decaying fish; fish- or garlic-like",
+			"odourless": [
+				0.0,
+				0.063
+			],
+			"irritant": [
+				0.0,
+				0.312
+			],
+			"pleasantness": [
+				null,
+				-0.16
+			],
+			"hedonic": [
+				-1.0,
+				-0.899
+			],
+			"log_odt": [
+				null,
+				1.319
+			],
+			"log_odt_hsdb": [
+				-0.389,
+				0.559
+			],
+			"words": [
+				"ether-like",
+				"solvent",
+				"benzene-like",
+				"pungent"
+			]
+		},
+		{
+			"group": "classic",
+			"name": "carbon disulfide",
+			"smiles": "S=C=S",
+			"said": "purest distillates have sweet, pleasing, and ethereal. usual commercial and reagent grades are foul ; when pure, carbon disulfide sweetish aromatic similar to that of chloroform",
+			"odourless": [
+				0.0,
+				0.189
+			],
+			"irritant": [
+				0.0,
+				0.313
+			],
+			"pleasantness": [
+				null,
+				-0.272
+			],
+			"hedonic": [
+				-1.0,
+				-0.94
+			],
+			"log_odt": [
+				-0.678,
+				-2.279
+			],
+			"log_odt_hsdb": [
+				-0.951,
+				-0.895
+			],
+			"words": [
+				"sulfur",
+				"sulfurous",
+				"sulfur dioxide",
+				"sulfur-like"
+			]
+		},
+		{
+			"group": "classic",
+			"name": "hydrogen peroxide",
+			"smiles": "OO",
+			"said": "sharp ; odorless, or an resembling that of ozone",
+			"odourless": [
+				0.0,
+				0.565
+			],
+			"irritant": [
+				1.0,
+				0.437
+			],
+			"pleasantness": [
+				null,
+				-0.103
+			],
+			"hedonic": [
+				null,
+				-0.805
+			],
+			"log_odt": [
+				null,
+				0.743
+			],
+			"log_odt_hsdb": [
+				null,
+				0.78
+			],
+			"words": [
+				"pungent",
+				"ether-like",
+				"solvent",
+				"sweet pungent"
+			]
+		},
+		{
+			"group": "classic",
+			"name": "nitric acid",
+			"smiles": "O=[N+]([O-])O",
+			"said": "choking ; acrid; sweet to acrid; acrid, suffocating",
+			"odourless": [
+				0.0,
+				0.271
+			],
+			"irritant": [
+				1.0,
+				0.191
+			],
+			"pleasantness": [
+				null,
+				-0.116
+			],
+			"hedonic": [
+				null,
+				-0.713
+			],
+			"log_odt": [
+				null,
+				-0.486
+			],
+			"log_odt_hsdb": [
+				0.165,
+				0.276
+			],
+			"words": [
+				"pungent",
+				"acrid",
+				"clean",
+				"irritating"
+			]
+		},
+		{
+			"group": "classic",
+			"name": "acetic acid",
+			"smiles": "CC(=O)O",
+			"said": "pungent, sharp, sour; pungent; sour, vinegar-like",
+			"odourless": [
+				0.0,
+				0.021
+			],
+			"irritant": [
+				1.0,
+				0.53
+			],
+			"pleasantness": [
+				-0.062,
+				-0.143
+			],
+			"hedonic": [
+				null,
+				-0.758
+			],
+			"log_odt": [
+				-2.253,
+				-0.779
+			],
+			"log_odt_hsdb": [
+				-0.344,
+				0.86
+			],
+			"words": [
+				"acetic acid",
+				"solvent",
+				"ammonia-like",
+				"acetone-like"
+			]
+		},
+		{
+			"group": "classic",
+			"name": "butyric acid",
+			"smiles": "CCCC(=O)O",
+			"said": "buttery, cheesy, dairy, fruity, sharp, sour; rancid ; penetrating and",
+			"odourless": [
+				0.0,
+				0.012
+			],
+			"irritant": [
+				1.0,
+				0.51
+			],
+			"pleasantness": [
+				-0.629,
+				-0.327
+			],
+			"hedonic": [
+				-1.0,
+				-0.823
+			],
+			"log_odt": [
+				-3.25,
+				-3.116
+			],
+			"log_odt_hsdb": [
+				-1.58,
+				-0.088
+			],
+			"words": [
+				"sulfur-like",
+				"sulfurous",
+				"pungent",
+				"sweet pungent"
+			]
+		},
+		{
+			"group": "classic",
+			"name": "ethyl acetate",
+			"smiles": "CCOC(C)=O",
+			"said": "brandy, ethereal, fruity, grape, green, rummy, sharp, sweet, weedy, winey; ether-like reminiscent of pineapple; fragrant ; ether-like, fruity ; fruity a brandy note",
+			"odourless": [
+				0.0,
+				0.007
+			],
+			"irritant": [
+				0.0,
+				0.183
+			],
+			"pleasantness": [
+				-0.091,
+				-0.096
+			],
+			"hedonic": [
+				1.0,
+				0.707
+			],
+			"log_odt": [
+				0.592,
+				-0.581
+			],
+			"log_odt_hsdb": [
+				0.906,
+				0.473
+			],
+			"words": [
+				"ethereal",
+				"ether-like",
+				"ripe",
+				"pear"
+			]
+		},
+		{
+			"group": "classic",
+			"name": "isoamyl acetate",
+			"smiles": "CC(=O)OCCC(C)C",
+			"said": "banana, fruity, pear, ripe, solvent, sweet; pear-like ; fruity, banana, sweet, fragrant; at room temperature, the low molecular- weight ester isoamyl acetate. is a liquid an , but banana-like ; sweet fruity",
+			"odourless": [
+				0.0,
+				0.0
+			],
+			"irritant": [
+				0.0,
+				0.155
+			],
+			"pleasantness": [
+				0.245,
+				0.046
+			],
+			"hedonic": [
+				1.0,
+				0.803
+			],
+			"log_odt": [
+				null,
+				-1.137
+			],
+			"log_odt_hsdb": [
+				0.299,
+				-1.064
+			],
+			"words": [
+				"fruity",
+				"fruit-like",
+				"pear",
+				"strawberry"
+			]
+		},
+		{
+			"group": "classic",
+			"name": "methyl salicylate",
+			"smiles": "COC(=O)c1ccccc1O",
+			"said": "aromatic, camphoreous, mint, phenolic, sweet, warm; liquid the of wintergreen",
+			"odourless": [
+				0.0,
+				0.0
+			],
+			"irritant": [
+				0.0,
+				0.041
+			],
+			"pleasantness": [
+				0.176,
+				-0.008
+			],
+			"hedonic": [
+				null,
+				0.58
+			],
+			"log_odt": [
+				null,
+				-2.122
+			],
+			"log_odt_hsdb": [
+				null,
+				-2.043
+			],
+			"words": [
+				"floral",
+				"herbal",
+				"medicinal",
+				"lavender"
+			]
+		},
+		{
+			"group": "classic",
+			"name": "diethyl ether",
+			"smiles": "CCOCC",
+			"said": "ethereal; sweetish, pungent ; ethereal",
+			"odourless": [
+				0.0,
+				0.02
+			],
+			"irritant": [
+				1.0,
+				0.05
+			],
+			"pleasantness": [
+				null,
+				-0.123
+			],
+			"hedonic": [
+				null,
+				0.305
+			],
+			"log_odt": [
+				null,
+				-0.313
+			],
+			"log_odt_hsdb": [
+				-0.274,
+				0.689
+			],
+			"words": [
+				"ethereal",
+				"ether-like",
+				"ether",
+				"solvent"
+			]
+		},
+		{
+			"group": "classic",
+			"name": "methanol",
+			"smiles": "CO",
+			"said": "alcoholic; alcoholic when pure, pungent when crude; pungent",
+			"odourless": [
+				0.0,
+				0.197
+			],
+			"irritant": [
+				1.0,
+				0.272
+			],
+			"pleasantness": [
+				-0.179,
+				-0.105
+			],
+			"hedonic": [
+				-1.0,
+				-0.667
+			],
+			"log_odt": [
+				1.905,
+				0.587
+			],
+			"log_odt_hsdb": [
+				2.307,
+				1.185
+			],
+			"words": [
+				"chlorine-like",
+				"hydrochloric acid",
+				"chlorine",
+				"chloroform-like"
+			]
+		},
+		{
+			"group": "classic",
+			"name": "formaldehyde",
+			"smiles": "C=O",
+			"said": "pungent, suffocating ; pungent, irritating",
+			"odourless": [
+				0.0,
+				0.216
+			],
+			"irritant": [
+				1.0,
+				0.596
+			],
+			"pleasantness": [
+				null,
+				-0.147
+			],
+			"hedonic": [
+				null,
+				-0.63
+			],
+			"log_odt": [
+				-0.301,
+				-0.059
+			],
+			"log_odt_hsdb": [
+				-0.374,
+				1.359
+			],
+			"words": [
+				"sharp penetrating",
+				"penetrating",
+				"suffocating",
+				"solvent"
+			]
+		},
+		{
+			"group": "classic",
+			"name": "benzaldehyde",
+			"smiles": "O=Cc1ccccc1",
+			"said": "almond, bitter, cherry, fruity, nutty, oily, powdery, sharp, sweet; or volatile oil of almond; resembling oil of bitter almond",
+			"odourless": [
+				0.0,
+				0.0
+			],
+			"irritant": [
+				0.0,
+				0.561
+			],
+			"pleasantness": [
+				0.262,
+				-0.094
+			],
+			"hedonic": [
+				null,
+				-0.199
+			],
+			"log_odt": [
+				null,
+				-1.606
+			],
+			"log_odt_hsdb": [
+				null,
+				-0.567
+			],
+			"words": [
+				"balsamic",
+				"sweet pungent",
+				"bitter almonds",
+				"cinnamon"
+			]
+		},
+		{
+			"group": "classic",
+			"name": "benzene",
+			"smiles": "c1ccccc1",
+			"said": "aromatic ; gasoline-like ; aromatic . threshold = 4.68 ppm",
+			"odourless": [
+				0.0,
+				0.011
+			],
+			"irritant": [
+				0.0,
+				0.38
+			],
+			"pleasantness": [
+				-0.089,
+				-0.18
+			],
+			"hedonic": [
+				1.0,
+				-0.65
+			],
+			"log_odt": [
+				0.431,
+				-0.39
+			],
+			"log_odt_hsdb": [
+				1.047,
+				-0.334
+			],
+			"words": [
+				"aromatic",
+				"benzene-like",
+				"solvent",
+				"benzene"
+			]
+		},
+		{
+			"group": "classic",
+			"name": "toluene",
+			"smiles": "Cc1ccccc1",
+			"said": "sweet; sweet, pungent, benzene-like",
+			"odourless": [
+				0.0,
+				0.0
+			],
+			"irritant": [
+				1.0,
+				0.323
+			],
+			"pleasantness": [
+				null,
+				-0.161
+			],
+			"hedonic": [
+				null,
+				-0.571
+			],
+			"log_odt": [
+				-0.04,
+				-1.086
+			],
+			"log_odt_hsdb": [
+				-0.48,
+				-0.72
+			],
+			"words": [
+				"aromatic",
+				"benzene-like",
+				"benzene",
+				"solvent"
+			]
+		},
+		{
+			"group": "classic",
+			"name": "naphthalene",
+			"smiles": "c1ccc2ccccc2c1",
+			"said": "camphoreous, dry, pungent; aromatic ; of mothballs; characteritic",
+			"odourless": [
+				0.0,
+				0.073
+			],
+			"irritant": [
+				0.0,
+				0.405
+			],
+			"pleasantness": [
+				null,
+				-0.131
+			],
+			"hedonic": [
+				null,
+				0.395
+			],
+			"log_odt": [
+				null,
+				-2.158
+			],
+			"log_odt_hsdb": [
+				-1.047,
+				-1.18
+			],
+			"words": [
+				"aromatic",
+				"floral",
+				"benzene-like",
+				"benzene"
+			]
+		},
+		{
+			"group": "classic",
+			"name": "chloroform",
+			"smiles": "ClC(Cl)Cl",
+			"said": "etheric, nonirritating; threshold: 205-307 ppm",
+			"odourless": [
+				0.0,
+				0.011
+			],
+			"irritant": [
+				1.0,
+				0.492
+			],
+			"pleasantness": [
+				null,
+				-0.185
+			],
+			"hedonic": [
+				1.0,
+				-0.61
+			],
+			"log_odt": [
+				0.58,
+				0.511
+			],
+			"log_odt_hsdb": [
+				2.174,
+				1.232
+			],
+			"words": [
+				"pungent",
+				"sweet pungent",
+				"chlorine-like",
+				"chloroform-like"
+			]
+		},
+		{
+			"group": "classic",
+			"name": "methanethiol",
+			"smiles": "CS",
+			"said": "alliaceous, cabbage, creamy, garlic, oily, savory, sulfurous, vegetable; of rotten cabbage; sulfidy; like garlic; pungent, decayed cabbage",
+			"odourless": [
+				0.0,
+				0.161
+			],
+			"irritant": [
+				1.0,
+				0.248
+			],
+			"pleasantness": [
+				null,
+				-0.291
+			],
+			"hedonic": [
+				-1.0,
+				-0.885
+			],
+			"log_odt": [
+				-4.155,
+				-3.303
+			],
+			"log_odt_hsdb": [
+				-3.511,
+				-1.039
+			],
+			"words": [
+				"sulfur-like",
+				"acrid",
+				"onion",
+				"sulfur"
+			]
+		},
+		{
+			"group": "classic",
+			"name": "pyridine",
+			"smiles": "c1ccncc1",
+			"said": "burnt, fishy, sour; sharp, nauseating; burnt, sickening; nauseating fish-like",
+			"odourless": [
+				0.0,
+				0.002
+			],
+			"irritant": [
+				1.0,
+				0.332
+			],
+			"pleasantness": [
+				0.01,
+				-0.175
+			],
+			"hedonic": [
+				-1.0,
+				-0.56
+			],
+			"log_odt": [
+				-0.545,
+				-0.338
+			],
+			"log_odt_hsdb": [
+				-0.52,
+				-0.196
+			],
+			"words": [
+				"pungent",
+				"sweet pungent",
+				"bitter almonds",
+				"clean"
+			]
+		},
+		{
+			"group": "classic",
+			"name": "trimethylamine",
+			"smiles": "CN(C)C",
+			"said": "fishy, fruity, oily, pungent, sweaty; pungent, fishy, ammoniacal; fishy, amine ; a fish-like at low concentrations changing to an ammonia-like at higher concentrations",
+			"odourless": [
+				0.0,
+				0.005
+			],
+			"irritant": [
+				1.0,
+				0.005
+			],
+			"pleasantness": [
+				null,
+				-0.156
+			],
+			"hedonic": [
+				null,
+				-0.571
+			],
+			"log_odt": [
+				null,
+				-0.271
+			],
+			"log_odt_hsdb": [
+				-3.479,
+				0.953
+			],
+			"words": [
+				"fishy",
+				"meaty",
+				"fish-like",
+				"ammonia-like"
+			]
+		}
+	]
+}

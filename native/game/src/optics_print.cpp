@@ -155,7 +155,13 @@ std::vector<Stroke> deposit(const glass::Vessel &g, const std::vector<walls::Rin
 			const double way = unit(seed, c.ring, j, 3) * M_PI;
 			const double grown = std::min(1.0, (share - s) / GROWN);
 			const double dx = 0.5 * NEEDLE_CM * grown * chem::portable::cos(way), dy = 0.5 * NEEDLE_CM * grown * chem::portable::sin(way);
-			out.push_back(Stroke{ std::clamp(x - dx, -rad, rad), y - dy, std::clamp(x + dx, -rad, rad), y + dy, NEEDLE_HALF_CM * grown });
+			// (Stage 584) its face: the glass's normal there (toward the eye, z under nought), turned by its own tilt
+			const double across = std::clamp(x / rad, -1.0, 1.0), facing = std::sqrt(std::max(1.0 - across * across, 0.0));
+			const double tilt = SHEEN_TILT * std::sqrt(unit(seed, c.ring, j, 4)), round = 2.0 * M_PI * unit(seed, c.ring, j, 5);
+			const double ct = chem::portable::cos(tilt), st = chem::portable::sin(tilt), cr = chem::portable::cos(round), sr = chem::portable::sin(round);
+			// (the glass's normal (across, 0, -facing); about it (facing, 0, across) and (0, 1, 0))
+			const double nx = ct * across + st * cr * facing, ny = st * sr, nz = -ct * facing + st * cr * across;
+			out.push_back(Stroke{ std::clamp(x - dx, -rad, rad), y - dy, std::clamp(x + dx, -rad, rad), y + dy, NEEDLE_HALF_CM * grown, nx, ny, nz });
 		}
 	}
 	return out;

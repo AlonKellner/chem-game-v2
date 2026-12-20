@@ -187,7 +187,7 @@
 		{"id": "potassium_permanganate_aq", "retired": true, "formula": "KMnO4", "phase": "aq", "ions": {"K+1": 1, "MnO4-1": 1}, "volume_cm3": 51.024, "thermo": {"hf_kj": -793.78, "cp": 0.7488, "s0": 293.7}},
 		{"id": "manganese_sulfate_aq", "retired": true, "formula": "MnSO4", "phase": "aq", "ions": {"Mn+2": 1, "SO4-2": 1}, "volume_cm3": -2.916, "thermo": {"hf_kj": -1130.02, "cp": -310.9544, "s0": -53.5}},
 		{"id": "copper", "formula": "Cu", "phase": "s", "density": 8.96, "grain_um": 20, "thermo": {"hf_kj": 0, "cp": 24.435, "s0": 33.15}},
-		{"id": "zinc", "formula": "Zn", "phase": "s", "density": 7.133, "grain_um": 20, "thermo": {"hf_kj": 0, "cp": 25.4, "s0": 41.63}},
+		{"id": "zinc", "formula": "Zn", "phase": "s", "density": 7.133, "grain_um": 20, "thermo": {"hf_kj": 0, "cp": 25.4, "s0": 41.63}, "melts": {"celsius": 419.527, "kj": 7.322, "density": 6.559, "cp": 31.38}},
 		{"id": "magnesium", "formula": "Mg", "phase": "s", "density": 1.74, "grain_um": 20, "thermo": {"hf_kj": 0, "cp": 24.89, "s0": 32.68}},
 		{"id": "iron", "formula": "Fe", "phase": "s", "density": 7.874, "grain_um": 20, "thermo": {"hf_kj": 0, "cp": 25.1, "s0": 27.28}},
 		{"id": "silver", "formula": "Ag", "phase": "s", "density": 10.5, "grain_um": 20, "thermo": {"hf_kj": 0, "cp": 25.351, "s0": 42.55}},
@@ -206,8 +206,8 @@
 		{"id": "dodecane_vapour", "formula": "C12H26", "phase": "g", "smiles": "CCCCCCCCCCCC", "thermo": {"hf_kj": -290.815, "cp": 294.146, "s0": 624.422}, "air_diffusion": {"cm2_s": 0.049, "exponent": 1.75}},
 		{"id": "magnesium_oxide", "formula": "MgO", "phase": "s", "density": 3.585, "grain_um": 10, "thermo": {"hf_kj": -601.6, "cp": 37.02, "s0": 26.95}},
 		{"id": "magnesium_nitride", "formula": "Mg3N2", "phase": "s", "density": 2.71, "grain_um": 10, "thermo": {"hf_kj": -461.08, "cp": 104.53, "s0": 87.86}},
-		{"id": "aluminium", "formula": "Al", "phase": "s", "density": 2.70, "grain_um": 20, "thermo": {"hf_kj": 0, "cp": 24.2, "s0": 28.3}},
-		{"id": "lead", "formula": "Pb", "phase": "s", "density": 11.34, "grain_um": 20, "thermo": {"hf_kj": 0, "cp": 26.65, "s0": 64.8}},
+		{"id": "aluminium", "formula": "Al", "phase": "s", "density": 2.70, "grain_um": 20, "thermo": {"hf_kj": 0, "cp": 24.2, "s0": 28.3}, "melts": {"celsius": 660.323, "kj": 10.711, "density": 2.37723, "cp": 31.751}},
+		{"id": "lead", "formula": "Pb", "phase": "s", "density": 11.34, "grain_um": 20, "thermo": {"hf_kj": 0, "cp": 26.65, "s0": 64.8}, "melts": {"celsius": 327.462, "kj": 4.774, "density": 10.6725, "cp": 30.627}},
 		{"id": "porcelain", "formula": "Al6Si2O13", "phase": "s", "wall": true, "conductivity": 5.0, "thermo": {"hf_kj": 0, "cp": 404.7, "s0": 0}},
 		{"id": "potassium_alum", "formula": "KAl(SO4)2.12H2O", "phase": "s", "density": 1.751, "thermo": {"hf_kj": -6061.8, "cp": 651.03, "s0": 687.4}},
 		{"id": "tetraamminecopper_sulfate", "formula": "Cu(NH3)4SO4.H2O", "phase": "s", "density": 1.787, "thermo": {"hf_kj": -1553.4, "cp": 274.24, "s0": 385.50}},
@@ -304,6 +304,17 @@
 		{"id": "magnesium_hydroxo_ion", "formula": "MgOH+1", "phase": "aq", "ions": {"MgOH+1": 1}, "from_acid": {"acid": "magnesium_ion", "log_k": -11.397, "kj": 67.81}},
 		{"id": "methane", "formula": "CH4", "phase": "g", "smiles": "C", "thermo": {"hf_kj": -74.87, "cp": 35.69, "s0": 186.25}, "air_diffusion": {"cm2_s": 0.221, "exponent": 1.637, "inverse_t_k": 48.119}},
 		{"id": "haemoglobin", "formula": "C2950H4504Fe4N788O822S8", "phase": "aq", "volume_cm3": 48481.0, "thermo": {"hf_kj": 0.0, "cp": 0.0, "s0": 0.0}},
-		{"id": "sucrose_aq", "formula": "C12H22O11", "phase": "aq", "volume_cm3": 212.0, "thermo": {"hf_kj": 0.0, "cp": 0.0, "s0": 0.0}}
+		{"id": "sucrose_aq", "formula": "C12H22O11", "phase": "aq", "volume_cm3": 212.0, "thermo": {"hf_kj": 0.0, "cp": 0.0, "s0": 0.0}},
+		{"id": "iodine_l", "formula": "I2", "phase": "l", "density": 4.2106, "thermo": {"hf_kj": 13.1957, "cp": 80.67, "s0": 149.4457}, "melts": {"celsius": 113.6, "kj": 15.52}},
+		{"id": "starch_aq", "formula": "C48H80O40", "phase": "aq", "volume_cm3": 804.0, "thermo": {"hf_kj": 0.0, "cp": 0.0, "s0": 0.0}},
+		{"id": "starch_iodine_aq", "formula": "C48H80O40I2", "phase": "aq", "volume_cm3": 855.45, "thermo": {"hf_kj": -47.6912, "cp": 54.438, "s0": 8.1278}},
+		{"id": "propane_vapour", "formula": "C3H8", "phase": "g", "smiles": "CCC", "thermo": {"hf_kj": -100.877, "cp": 128.45, "s0": 279.65}, "air_diffusion": {"cm2_s": 0.114, "exponent": 1.442, "inverse_t_k": 131.167}},
+		{"id": "propane", "formula": "C3H8", "phase": "l", "smiles": "CCC", "density": 0.49236, "thermo": {"hf_kj": -119.5, "cp": 119.89, "s0": 198.42}},
+		{"id": "butane_vapour", "formula": "C4H10", "phase": "g", "smiles": "CCCC", "thermo": {"hf_kj": -123.657, "cp": 123.93, "s0": 315.38}, "air_diffusion": {"cm2_s": 0.099, "exponent": 1.526, "inverse_t_k": 96.357}},
+		{"id": "butane", "formula": "C4H10", "phase": "l", "smiles": "CCCC", "density": 0.57283, "thermo": {"hf_kj": -146.61, "cp": 141.86, "s0": 231.0}},
+		{"id": "methanol", "formula": "CH4O", "phase": "l", "smiles": "CO", "density": 0.78624, "thermo": {"hf_kj": -239.5, "cp": 81.13, "s0": 127.19}},
+		{"id": "methanol_vapour", "formula": "CH4O", "phase": "g", "smiles": "CO", "thermo": {"hf_kj": -201.084, "cp": 51.78, "s0": 241.27}, "air_diffusion": {"cm2_s": 0.166, "exponent": 1.75}},
+		{"id": "isopropanol", "formula": "C3H8O", "phase": "l", "smiles": "CC(C)O", "density": 0.7808, "thermo": {"hf_kj": -317.0, "cp": 154.43, "s0": 180.58}},
+		{"id": "isopropanol_vapour", "formula": "C3H8O", "phase": "g", "smiles": "CC(C)O", "thermo": {"hf_kj": -270.968, "cp": 83.21, "s0": 311.25}, "air_diffusion": {"cm2_s": 0.104, "exponent": 1.75}}
 	]
 }

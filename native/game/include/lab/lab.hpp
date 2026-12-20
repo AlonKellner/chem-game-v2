@@ -324,13 +324,25 @@ struct ItemView {
 	// (Stage 124) a spirit burner: its flame lit (its zone above its fuel's autoignition, its cap off), its cap on, a match
 	// burning at its wick; its contents its bottle's and its wick's; `celsius` its flame's zone's
 	bool spirit = false, lit = false, capped = false, striking = false;
-	bool flame_shows() const { return lit || (valve > 0.0 && !struck_back && !blown_out); } // (Stage 531) a burner's, over its mouth (a lamp's its glow)
+	bool flame_shows() const { return lit || (valve > 0.0 && !struck_back && !blown_out && !starved); } // (Stage 531) a burner's, over its mouth (a lamp's its glow)
 	double celsius = 0.0;
 	double burning = 0.0; // (Stage 313) a spirit burner: what it burnt over the last step, a share of its wick's rate (its flame's size)
 	// (Stage 302, GAME_SPEC §13.20 Where the heat went) a spirit burner's account since it was made, kJ: what its burning
 	// released (the table's, to steam), what went into the vessel over it, what its plume took to the air, its light to the room
 	double released_kj = 0.0, vessel_kj = 0.0, plume_kj = 0.0, light_kj = 0.0;
 	bool gas = false; // (Stage 514) a Bunsen that burns its gas: that account its own too
+	// (Stage 565) its make ("": a Bunsen on a main; "cartridge"), and a cartridge's can: its temperature, its pressure, kPa,
+	// and the liquid fuel left in it, g
+	std::string make;
+	double can_c = 0.0, can_kpa = 0.0, fuel_left_g = 0.0;
+	// (Stage 565) the valve a cartridge's flame is drawn at: the one whose gas, at its rated pressure, is what its can
+	// gives now (its flame smaller as its can cools); `starved`, under half its least: no flame
+	double flame_valve = 0.0;
+	bool starved = false;
+	// (Stage 587) a spirit burner's fuel (its liquid's id) and its wick out of its collar, mm; its `make` its fuel's
+	// (ethanol's: none); its `valve` its wick's place between its least and its most
+	std::string fuel, spirit_kind; // (its flame's field: "spirit", or "spirit_" its fuel)
+	double wick_mm = 0.0;
 	// (Stage 514) what its flame shines at, C: a Bunsen's own (its `celsius` as its bench gives it, 1927: its hottest part's,
 	// whatever its valve and whether the clock has run since it was lit); another burner's its `celsius`
 	double flame_c = 0.0;

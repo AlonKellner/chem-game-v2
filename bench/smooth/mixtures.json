@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "mixtures",
 	"unresolved": 0,
-	"million_samples": 11,
+	"million_samples": 12,
 	"rows": [
 		{
 			"step": 4,
@@ -11,14 +11,6 @@
 			"frames": 1,
 			"eye": 36.6,
 			"tiles": 16
-		},
-		{
-			"step": 4,
-			"title": "Stand the ethanol in the bath",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 10.2,
-			"tiles": 30
 		},
 		{
 			"step": 5,
@@ -37,14 +29,6 @@
 			"tiles": 16
 		},
 		{
-			"step": 5,
-			"title": "Stand the 50 % mixture in it",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 10.2,
-			"tiles": 29
-		},
-		{
 			"step": 6,
 			"title": "And the 20 % mixture",
 			"thing": "fifth",
@@ -57,39 +41,31 @@
 			"title": "And the 20 % mixture",
 			"thing": "half",
 			"frames": 1,
-			"eye": 139.0,
+			"eye": 138.9,
 			"tiles": 15
-		},
-		{
-			"step": 6,
-			"title": "And the 20 % mixture",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 10.2,
-			"tiles": 31
 		},
 		{
 			"step": 7,
 			"title": "Log the ethanol's temperature",
 			"thing": "fifth",
 			"frames": 1,
-			"eye": 139.0,
+			"eye": 138.9,
 			"tiles": 15
 		},
 		{
-			"step": 8,
-			"title": "Log the 50 % mixture's",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 5.3,
-			"tiles": 3
+			"step": 11,
+			"title": "The ethanol boils",
+			"thing": "ethanol",
+			"frames": 3,
+			"eye": 21.0,
+			"tiles": 8
 		},
 		{
 			"step": 13,
 			"title": "The burner off",
 			"thing": "the screen's own",
 			"frames": 2,
-			"eye": 42.4,
+			"eye": 63.5,
 			"tiles": 6
 		}
 	]
