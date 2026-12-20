@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 621; a view in motion shows the room at the view now)
+## 0.643.1 (2026-12-20, Stage 621; a view in motion shows the room at the view now)
 
 - `docs/TDD_621_A_VIEW_IN_MOTION.md` (GAME_SPEC §12.3 "A view's change resamples the settled pixels", §18 `O50`;
   R-SMOOTH-1, R-GPU-5). Every digest and session as it was: the scene at rest is unchanged.
