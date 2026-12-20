@@ -1,5 +1,33 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-20, Stage 639; smells told apart: the measures, a table of looks found with no mapping, the icons, the motion, relatives)
+
+- `docs/TDD_639_SMELL_TOLD_APART.md` (T-SMELL-5b; R-SMELL-9, R-SMELL-4, R-SMELL-3, R-SMELL-1 partly). Research tools
+  only (`tools/smell/`, outside every gate): the game is as it was, no digest or record of it moves.
+  - **Whether smells are told apart is measured** (`smell/tell.py`, `make smell-tell MODEL=`), on the lab's 43
+    described smells: each recognised among the others from a sighting (a moment of its motion, cut, turned, at half
+    opacity over the wall or the bench) by an encoder that took no part; no two different smells the same to the eye
+    (colour and form, by a stand-in of no learned weights); the same for a red-blind eye, a green-blind eye and no
+    hue; looking apart tracking smelling apart; a mixture between its parts with no jump; the user's three groups;
+    the icons. Each with a planted test.
+  - **A mapping is the limit, whatever it is asked.** With a term that asks looks to lie as far apart as smells do
+    (`make smell-learned TELL=`), a lab smell is still recognised half the time (0.47 to 0.53), a fifth with no hue.
+  - **A table of looks found with no mapping** (the user's question during the stage; `make smell-found`): each
+    row's own fifteen numbers found by gradient through the encoder, all rows together. A smell is recognised 0.77
+    to 0.87 of the time (a half with no hue), none the same to the eye, a picture's own words 0.86 against 0.73,
+    scored by the encoder that took no part; with the term at 8 looks follow smell distance better than any
+    mapping's (0.40) and the user's groups are kept (0.76). The bands' direction is held (the overlay draws one).
+    **A compound added later is found against the table as it stands: nothing is trained, no row moves.**
+    Recommended; the user's to choose.
+  - **The look moves and wears an icon** (`smell/procedural.py`): the bands' two coordinates shifted (they travel,
+    the teeth slide); a flower where pleasant, a fly where not, its area the magnitude, a light body and a dark line
+    over anything (least contrast 4.05).
+  - **A compound with no row takes its relatives' smell** (`smell/relatives.py`, `make smell-relatives`), shifted by
+    its structure and altered by dice seeded with its own structure (integer arithmetic, pinned): nearer its own
+    true smell than another's 0.70 of the time (the trained student: 0.71; a half is nothing), the same every time.
+    Under a likeness of 0.45 relatives tell nothing. Under a table the rule must work on the rows' own numbers: the
+    stage after.
+
 ## Unreleased (2026-12-20, Stage 637; the lab's smell rows, and the one procedure that adds a compound's)
 
 - `docs/TDD_637_SMELL_ROWS.md` (T-SMELL-5, its first part; R-SMELL-1 partly). Research tools only (`tools/smell/`,

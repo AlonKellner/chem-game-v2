@@ -358,7 +358,7 @@ The game (the second plan, approved 2026-12-20: §9):
 | Label | Scope |
 |---|---|
 | T-SMELL-5a | **The lab's smell rows and the procedure that adds one** (Stage 637, `docs/TDD_637_SMELL_ROWS.md`): `tools/smell/lab_smells.json`, 53 compounds settled by hand; `make smell-row`, `make smell-table`; every airborne species of the game has a row |
-| T-SMELL-5b | **A mapping made to tell smells apart:** the description's point to the bands, with a term so that looks spread as smells do; linear against a network; the knobs a smell does not decide given to something else; the pleasantness icons and the motion in the look; **how relatives' smells differ**, learned from the data, for a compound with no row. Measured by D1 to D5, M1 to M3, F1 to F3, P1, P2, S1, S2 (§9) |
+| T-SMELL-5b | **Smells told apart** (Stage 639, `docs/TDD_639_SMELL_TOLD_APART.md`): the measures D1 to D5, M1, M2, F1 to F3, P1, P2, S1, S2 (§9) in `smell/tell.py`; a mapping to the bands with a term so that looks spread as smells do; **a table of looks found with no mapping** (the user's question during the stage: each row's own numbers by gradient through the encoder, all rows together; a row added later found against the table as it stands), which tells the lab's smells apart far better than a mapping (recognised 0.81 against 0.53) and keeps the families with the term at 8: **recommended, the user's to choose** (§11); the bands' direction held; the pleasantness icons and the motion in the look; **how relatives' smells differ**, learned from the data, for a compound with no row |
 | T-SMELL-5c | **The review page:** every lab smell's look, mixtures across their ratios, a relative's look beside the true one, the icons, the motion, the same scene at three standard levels. **Its sign-off is the user's review:** the standard level, the rows to correct, the go for the game |
 | T-SMELL-5d | **The data and the reader:** `data/smells.json` (the rows with their baked numbers) embedded and read once; every number in `data/sources.json`; a ctest that every airborne species has a row and that a baked row is its words'; the relatives' rule in the tables layer, computed when a table set is made, held to the research by a parity test |
 | T-SMELL-6 | **The smell at a point:** each gas's mole fraction at a bench position and over a disc (the room's cell, the plumes), the mixture's rule, the mapping, the strength shown; `lab/smell.hpp`; the invariants (a neutral room untouched, a mixture without a jump, the rule kept) |
@@ -437,6 +437,10 @@ frame).
 
 ## 11. Open
 
+- **A table found with no mapping, or a mapping** (Stage 639): the user's to choose, asked with that stage's
+  sign-off. With a table the game holds fifteen numbers a row and no weights, nothing is trained when a compound is
+  added, and a mixture's numbers are its parts' blended. A compound with no row then takes its relatives' own
+  numbers, altered: learned and scored on the wide table once it is found (the stage after).
 - **The standard room smell level** and the gain's time constants are design values: the review page shows the same
   scene at three levels for the user to pick.
 - **What ships.** The rows' sources that may ship (PubChem's hazard statements, measured thresholds as facts) are
