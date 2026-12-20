@@ -1053,3 +1053,65 @@ TEST_CASE("column: crystals of iodine in cyclohexane dissolve to its measured so
 	CHECK(x == doctest::Approx(0.00918 * ideal(t) / ideal(T0)).scale(0.0).epsilon(0.03));
 	CHECK(mol(b, b.top, builtin::iodine) > 0.0);
 }
+
+namespace {
+
+// (Stage 623) 50 g of water at its temperature with 5e-5 mol of iodine and `ki` mol/kg of potassium iodide, under 10 mL of
+// cyclohexane: shaken, one cell (the top); still, the water a layer under the oil
+Bench iodide_water(bool column, double ki, double kelvin) {
+	return beaker(
+			[column, ki, kelvin](World::Builder &w, Bench &at) {
+				const CellId under = column ? at.layers[0] : at.top;
+				water(w, under, 50.0, kelvin);
+				w.set_amount(under, builtin::iodine_aq, amount_of(5.0e-5));
+				if (ki > 0.0) {
+					w.set_amount(under, builtin::potassium_ion, amount_of(ki * 0.05));
+					w.set_amount(under, builtin::iodide_ion, amount_of(ki * 0.05));
+				}
+				w.set_amount(at.top, builtin::cyclohexane, amount_of(7.74 / 84.16)).set_temperature(at.top, kelvin);
+				moist(w, at, 0.97);
+			},
+			column);
+}
+
+// the oil's iodine per litre over all the water's (as I2 and as I3-) per litre: the share a titration of each reads
+double shared(const Bench &b) {
+	return (iodine_as(b, builtin::iodine_l) / 10.0e-3) / ((iodine_as(b, builtin::iodine_aq) + iodine_as(b, builtin::triiodide_ion)) / 50.0e-3);
+}
+
+} // namespace
+
+TEST_CASE("measured: iodine shaken between cyclohexane and potassium iodide water shares as triiodide's balance has it: the constant its distribution gives is Palmer, Ramette and Mesmer's 698 at 25 C, the oil's share of the water's iodine 1 / (1 + K [I-]) of its own (Stage 623)") {
+	// Palmer, Ramette and Mesmer 1984 (J. Solution Chem. 13, 673): K = 698 at 25 C, I2(aq) + I- = I3-, at infinite dilution;
+	// the distribution method (iodine shared between an oil and water, and an oil and iodide water) reads it as the textbook has
+	Bench none = iodide_water(false, 0.0, T0);
+	run(none, 2);
+	const double own = shared(none);
+	for (const double ki : { 0.025, 0.05, 0.1 }) {
+		Bench b = iodide_water(false, ki, T0);
+		run(b, 2);
+		const double oil_m = iodine_as(b, builtin::iodine_l) / 10.0e-3, aq_m = (iodine_as(b, builtin::iodine_aq) + iodine_as(b, builtin::triiodide_ion)) / 50.0e-3; // mol/m^3
+		// the textbook's working: the water's free iodine the oil's over the share with no iodide; the rest triiodide
+		const double free_i2 = oil_m / own, tri = aq_m - free_i2, iodide = ki * 0.99705e3 - tri; // mol/m^3 (the water's litre 0.99705 kg)
+		const double k = tri / (free_i2 * iodide) * 1e3; // L/mol
+		MESSAGE(ki << " M iodide: shared " << shared(b) << " (" << own << " with none), K " << k);
+		CHECK(k == doctest::Approx(698.0).scale(0.0).epsilon(0.08));
+		CHECK(shared(b) == doctest::Approx(own / (1.0 + 698.0 * iodide * 1e-3)).scale(0.0).epsilon(0.08));
+	}
+}
+
+TEST_CASE("column: across a still boundary iodide's triiodide carries iodine to the oil: in 0.1 M iodide the water comes to the shaken share within two days, where with none it is a sixth of the way; every quantum kept (Stage 623)") {
+	const auto way = [](double ki) {
+		Bench shaken = iodide_water(false, ki, 293.15), still = iodide_water(true, ki, 293.15);
+		run(shaken, 2);
+		still.sim->set_step_seconds(600.0);
+		run(still, 6 * 48);
+		const double end = iodine_as(shaken, builtin::iodine_l), now = iodine_as(still, builtin::iodine_l);
+		MESSAGE(ki << " M iodide: the oil " << now << " mol of its " << end << " shaken, shared " << shared(still) << " of " << shared(shaken));
+		CHECK(iodine_as(still, builtin::iodine_l) + iodine_as(still, builtin::iodine_aq) + iodine_as(still, builtin::triiodide_ion) == doctest::Approx(5.0e-5).epsilon(1e-6));
+		return now / end;
+	};
+	const double none = way(0.0), with = way(0.1);
+	CHECK(with > 0.98);
+	CHECK(none < 0.8);
+}

@@ -823,8 +823,11 @@ private:
 	std::vector<int32_t> own_liquid_;
 	// (Stage 572, GAME_SPEC §6 "Across a boundary") each equilibrium of one dissolved species to one liquid, X(aq) -> Y(l)
 	// (iodine's): what crosses a boundary between two liquids as the one in a layer's water and the other among its liquids
+	// (Stage 623) and the dissolved species a fast equilibrium makes of X one to one, X + B -> S (triiodide, I2 + I- -> I3-;
+	// starch's iodine): each holds X in a layer's water in proportion to X's own activity
 	struct Partner {
 		int32_t dissolved = -1, liquid = -1;
+		std::vector<int32_t> holders;
 	};
 	std::vector<Partner> partners_;
 	std::vector<uint64_t> could_, could_rate_; // project()'s and react()'s scratch

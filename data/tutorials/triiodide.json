@@ -1,0 +1,1094 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §6 Across a boundary; Stage 623, T-SEP-13; docs/CURRICULUM.md) on data/benches/triiodide.json: the distribution method for triiodide's constant. Iodine in cyclohexane shaken with water and with 0.100 M potassium iodide in two separating funnels; each water run off, 25 mL of it titrated with thiosulfate to starch's end point; the share from the first, the constant from the second, the oil's iodine by difference.",
+	"title": "Experiment: iodine and iodide",
+	"bench": "../benches/triiodide.json",
+	"steps": [
+		{
+			"part": "Predict",
+			"title": "Your guess",
+			"text": "Shaken with water, iodine goes some sixty times more into cyclohexane than into the water. You will shake the same iodine with 0.1 M potassium iodide instead. What percent of the iodine will that water hold? Type your guess, then click \"predict\".",
+			"why": "Iodide holds iodine in the water as triiodide, I2 + I- -> I3-, the brown of iodine in iodide solution. Only the iodine left free is shared with the oil.",
+			"checks": [
+				{
+					"text": "a prediction made",
+					"when": {
+						"predicted": 1
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "predict:0"
+				},
+				{
+					"type": "50"
+				},
+				{
+					"click": "predict:make"
+				}
+			]
+		},
+		{
+			"part": "1: Iodine and water",
+			"title": "The water in",
+			"text": "Drag the bottle of water onto funnel 1, type 50 and click \"pour\". The funnel's tap is shut.",
+			"checks": [
+				{
+					"text": "the water in funnel 1",
+					"when": {
+						"item": "funnel_1",
+						"species": "water",
+						"above_g": 45
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:water",
+						"item:funnel_1"
+					]
+				},
+				{
+					"type": "50"
+				},
+				{
+					"click": "panel:pour"
+				}
+			]
+		},
+		{
+			"title": "10 mL of the iodine solution on it",
+			"text": "Drag the iodine in cyclohexane onto funnel 1, type 10 and click \"pour\".",
+			"why": "0.0200 M: 10 mL holds 0.200 mmol of iodine. It is violet: iodine dissolved in an oil is.",
+			"checks": [
+				{
+					"text": "the iodine solution in funnel 1",
+					"when": {
+						"item": "funnel_1",
+						"species": "cyclohexane",
+						"above_g": 7
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:iodine",
+						"item:funnel_1"
+					]
+				},
+				{
+					"type": "10"
+				},
+				{
+					"click": "panel:pour"
+				}
+			]
+		},
+		{
+			"part": "Funnel 1: shake and wait",
+			"title": "Stopper it",
+			"text": "Drag stopper 1 onto funnel 1.",
+			"checks": [
+				{
+					"text": "the stopper is in",
+					"when": {
+						"item": "stopper_1",
+						"on": "funnel_1"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:stopper_1",
+						"item:funnel_1"
+					]
+				}
+			]
+		},
+		{
+			"title": "Shake it",
+			"text": "Click funnel 1 to pick it up, and move it quickly up and down for some five seconds. (Or right-click it and press S: a second of shaking each time.)",
+			"why": "Shaken, the oil breaks into drops with a large surface between them and the water: the iodine passes across it in moments.",
+			"checks": [
+				{
+					"text": "shaken",
+					"when": {
+						"item": "funnel_1",
+						"shaken": true
+					}
+				},
+				{
+					"text": "cloudy, with drops under 1.5 mm",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "funnel_1",
+							"what": "drops_mm"
+						},
+						"compare": "below",
+						"value": 1.5
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:funnel_1"
+				},
+				{
+					"type": "ssssss"
+				}
+			]
+		},
+		{
+			"title": "Let it clear",
+			"text": "Click to put it down, and wait until there are two clear liquids: the violet oil over the water.",
+			"checks": [
+				{
+					"text": "it stands still",
+					"wait": true,
+					"when": {
+						"item": "funnel_1",
+						"shaken": false,
+						"place": "bench"
+					}
+				},
+				{
+					"text": "two clear liquids",
+					"wait": true,
+					"when": {
+						"item": "funnel_1",
+						"cloudy": false
+					}
+				}
+			]
+		},
+		{
+			"part": "Run the water off",
+			"title": "Over beaker A",
+			"text": "Pick up funnel 1 and click beaker A: its stem stands in the beaker.",
+			"checks": [
+				{
+					"text": "the funnel over the beaker",
+					"when": {
+						"item": "funnel_1",
+						"on": "beaker_a"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:funnel_1",
+						"item:beaker_a"
+					]
+				}
+			]
+		},
+		{
+			"title": "The stopper out",
+			"text": "Pick up the stopper and click a free square.",
+			"checks": [
+				{
+					"text": "the funnel open",
+					"when": {
+						"not": {
+							"item": "stopper_1",
+							"on": "funnel_1"
+						}
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:stopper_1",
+						"square:25,27"
+					]
+				}
+			]
+		},
+		{
+			"title": "Open the tap",
+			"text": "Right-click funnel 1 and drag its tap at least half open. The water runs out first: it is the heavier.",
+			"checks": [
+				{
+					"text": "the tap open",
+					"when": {
+						"quantity": {
+							"item": "funnel_1",
+							"what": "tap"
+						},
+						"compare": "above",
+						"value": 49.5
+					}
+				},
+				{
+					"text": "under 10 mL of the water left",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "funnel_1",
+							"what": "boundary_ml"
+						},
+						"compare": "below",
+						"value": 10
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:funnel_1"
+				},
+				{
+					"click": "cap:funnel_1@0.5"
+				}
+			]
+		},
+		{
+			"title": "Slowly now",
+			"text": "Drag the tap nearly shut, to 5 % or less.",
+			"checks": [
+				{
+					"text": "the tap a little open",
+					"when": {
+						"quantity": {
+							"item": "funnel_1",
+							"what": "tap"
+						},
+						"compare": "between",
+						"values": [
+							1,
+							5.5
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "cap:funnel_1@0.05"
+				}
+			]
+		},
+		{
+			"title": "Watch the line",
+			"text": "The line between the water and the violet oil comes down to the tap. Be ready.",
+			"checks": [
+				{
+					"text": "the line at the tap",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "funnel_1",
+							"what": "boundary_ml"
+						},
+						"compare": "below",
+						"value": 0.15
+					}
+				}
+			]
+		},
+		{
+			"title": "Shut it",
+			"text": "Drag the tap shut as the last of the water leaves.",
+			"why": "Oil that runs into the beaker takes its iodine with it, and the titration counts it as left in the water.",
+			"checks": [
+				{
+					"text": "the tap shut",
+					"when": {
+						"quantity": {
+							"item": "funnel_1",
+							"what": "tap"
+						},
+						"compare": "below",
+						"value": 1
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "cap:funnel_1@0"
+				}
+			]
+		},
+		{
+			"part": "2: Iodine and iodide water",
+			"title": "The iodide water in",
+			"text": "Drag the potassium iodide onto funnel 2, type 50 and click \"pour\".",
+			"checks": [
+				{
+					"text": "the iodide water in funnel 2",
+					"when": {
+						"item": "funnel_2",
+						"species": "water",
+						"above_g": 45
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:iodide",
+						"item:funnel_2"
+					]
+				},
+				{
+					"type": "50"
+				},
+				{
+					"click": "panel:pour"
+				}
+			]
+		},
+		{
+			"title": "10 mL of the iodine solution on it",
+			"text": "Drag the iodine in cyclohexane onto funnel 2, type 10 and click \"pour\".",
+			"checks": [
+				{
+					"text": "the iodine solution in funnel 2",
+					"when": {
+						"item": "funnel_2",
+						"species": "cyclohexane",
+						"above_g": 7
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:iodine",
+						"item:funnel_2"
+					]
+				},
+				{
+					"type": "10"
+				},
+				{
+					"click": "panel:pour"
+				}
+			]
+		},
+		{
+			"part": "Funnel 2: shake and wait",
+			"title": "Stopper it",
+			"text": "Drag stopper 2 onto funnel 2.",
+			"checks": [
+				{
+					"text": "the stopper is in",
+					"when": {
+						"item": "stopper_2",
+						"on": "funnel_2"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:stopper_2",
+						"item:funnel_2"
+					]
+				}
+			]
+		},
+		{
+			"title": "Shake it",
+			"text": "Click funnel 2 to pick it up, and move it quickly up and down for some five seconds. (Or right-click it and press S: a second of shaking each time.)",
+			"why": "Shaken, the oil breaks into drops with a large surface between them and the water: the iodine passes across it in moments.",
+			"checks": [
+				{
+					"text": "shaken",
+					"when": {
+						"item": "funnel_2",
+						"shaken": true
+					}
+				},
+				{
+					"text": "cloudy, with drops under 1.5 mm",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "funnel_2",
+							"what": "drops_mm"
+						},
+						"compare": "below",
+						"value": 1.5
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:funnel_2"
+				},
+				{
+					"type": "ssssss"
+				}
+			]
+		},
+		{
+			"title": "Let it clear",
+			"text": "Click to put it down, and wait until there are two clear liquids: the oil over the brown water.",
+			"checks": [
+				{
+					"text": "it stands still",
+					"wait": true,
+					"when": {
+						"item": "funnel_2",
+						"shaken": false,
+						"place": "bench"
+					}
+				},
+				{
+					"text": "two clear liquids",
+					"wait": true,
+					"when": {
+						"item": "funnel_2",
+						"cloudy": false
+					}
+				}
+			],
+			"why": "The oil is a paler violet than funnel 1's, and the water brown: the iodide kept most of the iodine in the water."
+		},
+		{
+			"part": "Run the water off",
+			"title": "Over beaker B",
+			"text": "Pick up funnel 2 and click beaker B: its stem stands in the beaker.",
+			"checks": [
+				{
+					"text": "the funnel over the beaker",
+					"when": {
+						"item": "funnel_2",
+						"on": "beaker_b"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:funnel_2",
+						"item:beaker_b"
+					]
+				}
+			]
+		},
+		{
+			"title": "The stopper out",
+			"text": "Pick up the stopper and click a free square.",
+			"checks": [
+				{
+					"text": "the funnel open",
+					"when": {
+						"not": {
+							"item": "stopper_2",
+							"on": "funnel_2"
+						}
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:stopper_2",
+						"square:32,27"
+					]
+				}
+			]
+		},
+		{
+			"title": "Open the tap",
+			"text": "Right-click funnel 2 and drag its tap at least half open. The water runs out first: it is the heavier.",
+			"checks": [
+				{
+					"text": "the tap open",
+					"when": {
+						"quantity": {
+							"item": "funnel_2",
+							"what": "tap"
+						},
+						"compare": "above",
+						"value": 49.5
+					}
+				},
+				{
+					"text": "under 10 mL of the water left",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "funnel_2",
+							"what": "boundary_ml"
+						},
+						"compare": "below",
+						"value": 10
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:funnel_2"
+				},
+				{
+					"click": "cap:funnel_2@0.5"
+				}
+			]
+		},
+		{
+			"title": "Slowly now",
+			"text": "Drag the tap nearly shut, to 5 % or less.",
+			"checks": [
+				{
+					"text": "the tap a little open",
+					"when": {
+						"quantity": {
+							"item": "funnel_2",
+							"what": "tap"
+						},
+						"compare": "between",
+						"values": [
+							1,
+							5.5
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "cap:funnel_2@0.05"
+				}
+			]
+		},
+		{
+			"title": "Watch the line",
+			"text": "The line between the water and the violet oil comes down to the tap. Be ready.",
+			"checks": [
+				{
+					"text": "the line at the tap",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "funnel_2",
+							"what": "boundary_ml"
+						},
+						"compare": "below",
+						"value": 0.15
+					}
+				}
+			]
+		},
+		{
+			"title": "Shut it",
+			"text": "Drag the tap shut as the last of the water leaves.",
+			"why": "Oil that runs into the beaker takes its iodine with it, and the titration counts it as left in the water.",
+			"checks": [
+				{
+					"text": "the tap shut",
+					"when": {
+						"quantity": {
+							"item": "funnel_2",
+							"what": "tap"
+						},
+						"compare": "below",
+						"value": 1
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "cap:funnel_2@0"
+				}
+			]
+		},
+		{
+			"part": "3: Titrate",
+			"title": "Fill the burette",
+			"text": "Pick up the thiosulfate, right-click the burette, type 55 and click \"pour\". Right-click the burette and write down its reading.",
+			"checks": [
+				{
+					"text": "the burette filled",
+					"when": {
+						"quantity": {
+							"item": "burette",
+							"what": "condensed_ml"
+						},
+						"compare": "above",
+						"value": 45
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:thiosulfate",
+						"item:burette"
+					]
+				},
+				{
+					"type": "55"
+				},
+				{
+					"click": "panel:pour"
+				},
+				{
+					"click": "item:burette"
+				}
+			]
+		},
+		{
+			"part": "3: Funnel 1's water",
+			"title": "25 mL of beaker A",
+			"text": "Pick up the pipette and click beaker A: it draws up to its mark.",
+			"checks": [
+				{
+					"text": "the pipette at its mark",
+					"when": {
+						"quantity": {
+							"item": "pipette",
+							"what": "mark_off_ml"
+						},
+						"compare": "between",
+						"values": [
+							-0.002,
+							0.002
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:pipette",
+						"item:beaker_a"
+					]
+				}
+			]
+		},
+		{
+			"title": "Into flask 1",
+			"text": "Pick up the pipette again and click flask 1: it runs into it.",
+			"checks": [
+				{
+					"text": "the pipette on the flask",
+					"when": {
+						"item": "pipette",
+						"on": "flask_1"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:pipette",
+						"item:flask_1"
+					]
+				}
+			]
+		},
+		{
+			"title": "Until it is empty",
+			"text": "Wait until the pipette has run out.",
+			"checks": [
+				{
+					"text": "the pipette empty",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "pipette",
+							"what": "condensed_ml"
+						},
+						"compare": "below",
+						"value": 0.0005
+					}
+				}
+			]
+		},
+		{
+			"title": "A little starch",
+			"text": "Set the pipette back where it stood. Drag the starch solution onto flask 1, type 1 and click \"pour\". It turns blue.",
+			"why": "Starch is the indicator. Its amylose winds as a helix, and iodine threads into it as a deep blue chain: fifty times iodine's own yellow in water, and held so firmly that a hundred-millionth of a mole still shows. So little iodine is left in this water that it is hardly yellow at all: the blue shows where it is.",
+			"checks": [
+				{
+					"text": "blue",
+					"when": {
+						"item": "flask_1",
+						"species": "starch_iodine_aq",
+						"above_g": 0.0005
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:pipette",
+						"square:10,18"
+					]
+				},
+				{
+					"drag": [
+						"item:starch",
+						"item:flask_1"
+					]
+				},
+				{
+					"type": "1"
+				},
+				{
+					"click": "panel:pour"
+				}
+			]
+		},
+		{
+			"title": "The burette over the flask, stirred",
+			"text": "Pick up the burette and click flask 1; right-click flask 1 and stir it.",
+			"checks": [
+				{
+					"text": "the burette on the flask",
+					"when": {
+						"item": "burette",
+						"on": "flask_1"
+					}
+				},
+				{
+					"text": "the flask stirred",
+					"when": {
+						"item": "flask_1",
+						"stirred": true
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:burette",
+						"item:flask_1"
+					]
+				},
+				{
+					"click": "item:flask_1"
+				},
+				{
+					"click": "stir:flask_1"
+				}
+			]
+		},
+		{
+			"title": "Drop by drop",
+			"text": "Right-click the burette and open its tap a little, to about 5 %. Watch the blue.",
+			"checks": [
+				{
+					"text": "the tap a little open",
+					"when": {
+						"quantity": {
+							"item": "burette",
+							"what": "tap"
+						},
+						"compare": "between",
+						"values": [
+							3,
+							10
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:burette"
+				},
+				{
+					"click": "cap:burette@0.05"
+				}
+			]
+		},
+		{
+			"title": "The end point",
+			"text": "Each drop of thiosulfate takes some iodine: I2 + 2 S2O3 2- -> 2 I- + S4O6 2-, and the starch gives up what it held as the water's runs out. At the end point the last blue goes, at once: the flask is colourless.",
+			"checks": [
+				{
+					"text": "the blue gone",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "flask_1",
+							"what": "starch_iodine_aq",
+							"measure": "mol"
+						},
+						"compare": "below",
+						"value": 2e-09
+					}
+				}
+			]
+		},
+		{
+			"title": "Shut it, read it",
+			"text": "Drag the tap shut and write down the burette's reading.",
+			"checks": [
+				{
+					"text": "the tap shut",
+					"when": {
+						"quantity": {
+							"item": "burette",
+							"what": "tap"
+						},
+						"compare": "below",
+						"value": 1
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "cap:burette@0"
+				}
+			]
+		},
+		{
+			"part": "3: Funnel 2's water",
+			"title": "25 mL of beaker B",
+			"text": "Pick up the pipette and click beaker B: it draws up to its mark.",
+			"checks": [
+				{
+					"text": "the pipette at its mark",
+					"when": {
+						"quantity": {
+							"item": "pipette",
+							"what": "mark_off_ml"
+						},
+						"compare": "between",
+						"values": [
+							-0.002,
+							0.002
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:pipette",
+						"item:beaker_b"
+					]
+				}
+			],
+			"why": "This water holds some ten times funnel 1's iodine: the titration takes some ten times as much thiosulfate. The burette holds enough for both."
+		},
+		{
+			"title": "Into flask 2",
+			"text": "Pick up the pipette again and click flask 2: it runs into it.",
+			"checks": [
+				{
+					"text": "the pipette on the flask",
+					"when": {
+						"item": "pipette",
+						"on": "flask_2"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:pipette",
+						"item:flask_2"
+					]
+				}
+			]
+		},
+		{
+			"title": "Until it is empty",
+			"text": "Wait until the pipette has run out.",
+			"checks": [
+				{
+					"text": "the pipette empty",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "pipette",
+							"what": "condensed_ml"
+						},
+						"compare": "below",
+						"value": 0.0005
+					}
+				}
+			]
+		},
+		{
+			"title": "A little starch",
+			"text": "Set the pipette back where it stood. Drag the starch solution onto flask 2, type 1 and click \"pour\". It turns blue.",
+			"why": "Starch is the indicator. This water is brown with triiodide, and the starch turns it a deep blue-black; as the thiosulfate takes the iodine the triiodide gives up its own, and the last blue goes at the end point.",
+			"checks": [
+				{
+					"text": "blue",
+					"when": {
+						"item": "flask_2",
+						"species": "starch_iodine_aq",
+						"above_g": 0.0005
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:pipette",
+						"square:10,18"
+					]
+				},
+				{
+					"drag": [
+						"item:starch",
+						"item:flask_2"
+					]
+				},
+				{
+					"type": "1"
+				},
+				{
+					"click": "panel:pour"
+				}
+			]
+		},
+		{
+			"title": "The burette over the flask, stirred",
+			"text": "Pick up the burette and click flask 2; right-click flask 2 and stir it. Write down the burette's reading first: it starts where the last titration stopped.",
+			"checks": [
+				{
+					"text": "the burette on the flask",
+					"when": {
+						"item": "burette",
+						"on": "flask_2"
+					}
+				},
+				{
+					"text": "the flask stirred",
+					"when": {
+						"item": "flask_2",
+						"stirred": true
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:burette",
+						"item:flask_2"
+					]
+				},
+				{
+					"click": "item:flask_2"
+				},
+				{
+					"click": "stir:flask_2"
+				}
+			]
+		},
+		{
+			"title": "Drop by drop",
+			"text": "Right-click the burette and open its tap a little, to about 5 %. Watch the blue.",
+			"checks": [
+				{
+					"text": "the tap a little open",
+					"when": {
+						"quantity": {
+							"item": "burette",
+							"what": "tap"
+						},
+						"compare": "between",
+						"values": [
+							3,
+							10
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:burette"
+				},
+				{
+					"click": "cap:burette@0.05"
+				}
+			]
+		},
+		{
+			"title": "The end point",
+			"text": "Each drop of thiosulfate takes some iodine: I2 + 2 S2O3 2- -> 2 I- + S4O6 2-, and the starch gives up what it held as the water's runs out. At the end point the last blue goes, at once: the flask is colourless.",
+			"checks": [
+				{
+					"text": "the blue gone",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "flask_2",
+							"what": "starch_iodine_aq",
+							"measure": "mol"
+						},
+						"compare": "below",
+						"value": 2e-09
+					}
+				}
+			]
+		},
+		{
+			"title": "Shut it, read it",
+			"text": "Drag the tap shut and write down the burette's reading.",
+			"checks": [
+				{
+					"text": "the tap shut",
+					"when": {
+						"quantity": {
+							"item": "burette",
+							"what": "tap"
+						},
+						"compare": "below",
+						"value": 1
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "cap:burette@0"
+				}
+			]
+		}
+	],
+	"report": [
+		{
+			"label": "the iodine the iodide water holds",
+			"unit": "%",
+			"truth": "100 * (beaker_b.iodine_aq.mol + beaker_b.triiodide_ion.mol + beaker_b.iodine_l.mol) / (beaker_b.iodine_aq.mol + beaker_b.triiodide_ion.mol + beaker_b.iodine_l.mol + funnel_2.iodine_l.mol)",
+			"tolerance": 0.05,
+			"relative": true,
+			"predict": true,
+			"why": "0.200 mmol of iodine was put in; what the second titration found in 25 mL, times two, is in the water. With water alone it would be some 8 %."
+		},
+		{
+			"label": "the iodine in funnel 1's water",
+			"unit": "mmol/L",
+			"truth": "1000 * (beaker_a.iodine_aq.mol + beaker_a.triiodide_ion.mol + beaker_a.iodine_l.mol) / (beaker_a.water.g / 998.2)",
+			"tolerance": 0.06,
+			"relative": true,
+			"why": "Each mole of iodine takes two of thiosulfate: the millilitres run in, times 0.00500, over 2, over 25 mL."
+		},
+		{
+			"label": "the share: iodine per litre in the oil over per litre in the water",
+			"unit": "",
+			"truth": "(funnel_1.iodine_l.mol / (funnel_1.cyclohexane.g / 778.6)) / ((beaker_a.iodine_aq.mol + beaker_a.triiodide_ion.mol + beaker_a.iodine_l.mol) / (beaker_a.water.g / 998.2))",
+			"tolerance": 0.12,
+			"relative": true,
+			"why": "The oil's is what was put in, 0.200 mmol, less what the 50 mL of water holds, over the oil's 10 mL. Cyclohexane takes some sixty times what water does."
+		},
+		{
+			"label": "the iodine in funnel 2's water, free and as triiodide",
+			"unit": "mmol/L",
+			"truth": "1000 * (beaker_b.iodine_aq.mol + beaker_b.triiodide_ion.mol + beaker_b.iodine_l.mol) / (beaker_b.water.g / 998.2)",
+			"tolerance": 0.06,
+			"relative": true,
+			"why": "The same working as funnel 1's: thiosulfate takes the triiodide's iodine as it takes the free iodine's."
+		},
+		{
+			"label": "triiodide's constant, K = [I3-] / ([I2] [I-])",
+			"unit": "L/mol",
+			"truth": "((beaker_b.iodine_aq.mol + beaker_b.triiodide_ion.mol + beaker_b.iodine_l.mol) / (beaker_b.water.g / 998.2) - ((funnel_2.iodine_l.mol / (funnel_2.cyclohexane.g / 778.6)) * (beaker_a.iodine_aq.mol + beaker_a.triiodide_ion.mol + beaker_a.iodine_l.mol) / (beaker_a.water.g / 998.2) / (funnel_1.iodine_l.mol / (funnel_1.cyclohexane.g / 778.6)))) / (((funnel_2.iodine_l.mol / (funnel_2.cyclohexane.g / 778.6)) * (beaker_a.iodine_aq.mol + beaker_a.triiodide_ion.mol + beaker_a.iodine_l.mol) / (beaker_a.water.g / 998.2) / (funnel_1.iodine_l.mol / (funnel_1.cyclohexane.g / 778.6))) * (0.1 - ((beaker_b.iodine_aq.mol + beaker_b.triiodide_ion.mol + beaker_b.iodine_l.mol) / (beaker_b.water.g / 998.2) - ((funnel_2.iodine_l.mol / (funnel_2.cyclohexane.g / 778.6)) * (beaker_a.iodine_aq.mol + beaker_a.triiodide_ion.mol + beaker_a.iodine_l.mol) / (beaker_a.water.g / 998.2) / (funnel_1.iodine_l.mol / (funnel_1.cyclohexane.g / 778.6))))))",
+			"tolerance": 0.15,
+			"relative": true,
+			"why": "The oil in funnel 2 is at one potential with the water's free iodine alone: [I2] there is the oil's iodine per litre over the share. The rest of the water's iodine is triiodide, and each took an iodide from the 0.100 M. Measured: 698 at 25 C (Palmer, Ramette and Mesmer); some 780 at the room's 20 C, as it binds more cold."
+		}
+	]
+}

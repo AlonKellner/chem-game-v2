@@ -395,6 +395,13 @@
 			"tutorial": "tutorials/extraction.json"
 		},
 		{
+			"id": "triiodide",
+			"title": "Iodine and iodide",
+			"summary": "Iodine in an oil shaken with water, and with potassium iodide water, in two separating funnels; each water titrated with thiosulfate. Water takes a sixtieth of the oil's share; iodide water takes most of the iodine, held as brown triiodide. From the two, the share and triiodide's constant: the distribution method.",
+			"bench": "benches/triiodide.json",
+			"tutorial": "tutorials/triiodide.json"
+		},
+		{
 			"id": "capillary",
 			"title": "Water in fine tubes",
 			"summary": "Three glass tubes of 2, 1 and 0.5 mm standing in water: it stands higher the finer the bore, by the pull of its surface along the glass (Jurin's height: 15, 30 and 59 mm). Taken out of the water, each tube keeps that height and lets the rest run out.",
