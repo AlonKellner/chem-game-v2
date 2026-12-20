@@ -367,7 +367,7 @@ auto Ui::Impl::act_beside(const json &command, std::function<void(bool)> then) -
 		if (lip_in(to_pour, mouth.cx() < rect(to_pour).cx() ? -1 : 1, lx, ly, tx, ty)) {
 			alongside.over = Rect{ mouth.cx() - tx, mouth.y - LIP_GAP - ty, from_r.w, from_r.h };
 			alongside.approach = clock + HAND_S;
-			landings[id(to_pour)] = Landing{ from_r, clock, 0.0 };
+			landings[id(to_pour)] = Landing{ from_r, clock, 0.0, true, {} };
 		}
 	}
 	alongside.drag = std::exchange(drag, -1);
@@ -510,7 +510,7 @@ void Ui::Impl::frame_beside(Ui &ui, double seconds) {
 			note_flows();
 		}
 		if (const int i = alongside.drag; !alongside.seen && i >= 0 && alongside.over.w > 0.0f) {
-			landings[id(i)] = Landing{ alongside.over, clock, 0.0 }; // (Stage 557: and turns there, as it begins)
+			landings[id(i)] = Landing{ alongside.over, clock, 0.0, true, {} }; // (Stage 557: and turns there, as it begins)
 		}
 		alongside.seen = true;
 	}
