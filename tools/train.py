@@ -54,6 +54,13 @@ import ci  # noqa: E402  ((Stage 337) a run's failures, main's known ones)
 
 ROOT = L.ROOT
 WAIT_S = float(os.environ.get("LAND_CI_WAIT_S", "5400"))
+# (Stage 632) a train's run still queued or running at WAIT_S: waited for while its jobs keep finishing (one finished in
+# the last CI_STALL_S), up to CI_HARD_S from its push; past either, its branches queued again as they were, never failed
+CI_STALL_S = float(os.environ.get("LAND_CI_STALL_S", "1800"))
+CI_HARD_S = float(os.environ.get("LAND_CI_HARD_S", "14400"))
+JOBS_LOOK_S = float(os.environ.get("LAND_JOBS_LOOK_S", "300"))
+FORGIVE_TRIES = 3  # (Stage 632) a failed run whose failures could not be read: read again at the next polls first
+UNREAD = set()  # (Stage 632) the tips whose failed run's failures the last ci_forgiven could not read
 VERSION_FILES = ("CHANGELOG.md", "GAME_SPEC.md")
 # (Stage 395) The documents each stage adds its lines to, merged by .gitattributes' `added` driver (tools/merge_added.py:
 # both sides' added lines kept, an edit of one line by both a conflict) and read by no gate's entry: a file of these
@@ -1268,7 +1275,9 @@ def ci_gate(tip, entries, stop=None, ref=None):
         if r.returncode != 0:
             return "offline", r.stderr.strip()[-200:]
         log(f"{tip[:9]} pushed to {ref}: CI's full gate runs on it")
-    end, said, misses, looked = time.time() + WAIT_S, "", 0, 0.0
+    start = time.time()
+    end, said, misses, looked = start + WAIT_S, "", 0, 0.0
+    unread, done_seen, done_at, jobs_looked, past = 0, None, start, 0.0, False
     while True:
         state, url = L.ci_state(tip)
         misses = misses + 1 if state == "offline" else 0
@@ -1276,6 +1285,34 @@ def ci_gate(tip, entries, stop=None, ref=None):
             note = ci_forgiven(tip, url)
             if note:
                 return "ok", url
+            # (Stage 632) its failures not read (GitHub did not answer): read again before the train is failed, as a
+            # run that failed only on main's known failures is the train's pass
+            if tip in UNREAD and unread < FORGIVE_TRIES:
+                unread += 1
+                time.sleep(L.CI_POLL_S)
+                continue
+        # (Stage 632) still queued or running at the wait's end: waited for while its jobs keep finishing, up to
+        # CI_HARD_S; past that its branches go back to the queue (settle: "timeout"), never failed
+        if state in ("running", "queued") and time.time() >= end:
+            now = time.time()
+            if run_of(url) and now - jobs_looked >= JOBS_LOOK_S:
+                jobs_looked = now
+                done = jobs_done(run_of(url))
+                if done is not None and done != done_seen:
+                    done_seen, done_at = done, now
+            if now - start < CI_HARD_S and now - done_at < CI_STALL_S:
+                if not past:
+                    log(f"CI's full gate on {tip[:9]}: {state} past {WAIT_S / 60:.0f} min, its jobs finishing "
+                        f"({done_seen} done): waited for (at most {CI_HARD_S / 3600:.1f} h) {url}")
+                    past = True
+                if stop and stop():
+                    return "stopped", url
+                time.sleep(L.CI_POLL_S)
+                continue
+            log(f"CI's full gate on {tip[:9]}: {state} after {(now - start) / 60:.0f} min"
+                + (f", no job finished in {CI_STALL_S / 60:.0f} min" if now - start < CI_HARD_S else "")
+                + f": its branches queued again as they were {url}")
+            return "timeout", url
         if state in ("ok", "failed", "cancelled") or misses >= L.CI_MISSES or time.time() >= end:
             if state in ("ok", "failed"):
                 note_cost(tip, url)
@@ -1299,6 +1336,16 @@ def ci_gate(tip, entries, stop=None, ref=None):
 
 LAND_BUILD_ENDS = os.environ.get("LAND_BUILD_ENDS", "1")  # (Stage 499; 0: a train's run runs to its end)
 BUILD_LOOK_S = 60.0  # (Stage 499) a running train's jobs asked no sooner (one question of GitHub's a look)
+
+
+def jobs_done(run, lookup=None):
+    """(Stage 632) How many of RUN's jobs have finished (its latest attempt's); None where GitHub does not answer."""
+    try:
+        r = os.environ.get("GITHUB_REPOSITORY") or (ci.repo() if not lookup else "o/r")
+        got = (lookup or (lambda p: json.loads(ci.gh("api", p))))(f"repos/{r}/actions/runs/{run}/jobs?filter=latest&per_page=100")
+    except (ci.Offline, OSError, ValueError, KeyError):
+        return None
+    return sum(1 for j in got.get("jobs", []) if j.get("status") == "completed")
 
 
 def build_failed(run, lookup=None):
@@ -1361,6 +1408,42 @@ def note_cost(tip, url, cost_of=None):
     return cost
 
 
+TIMEOUTS_AGAIN_H = 24  # (Stage 632) a second train timed out within it: the inbox told
+
+
+def timed_out(tip, names, url, now=None, ask=None):
+    """(Stage 632) A train whose CI gave no verdict in time, noted (land/timeouts.json); a second within
+    TIMEOUTS_AGAIN_H asks the inbox (a question: the runners or the limits). Whether it asked."""
+    now = now or time.time()
+    path = os.path.join(L.cache_dir(), "timeouts.json")
+    try:
+        with open(path) as f:
+            seen = [t for t in json.load(f) if now - t.get("at", 0) < TIMEOUTS_AGAIN_H * 3600]
+    except (OSError, ValueError):
+        seen = []
+    seen.append({"at": now, "tip": tip, "names": names, "url": url})
+    try:
+        with open(path + ".tmp", "w") as f:
+            json.dump(seen, f)
+        os.replace(path + ".tmp", path)
+    except OSError:
+        pass
+    if len(seen) < 2 or L.MAIN != "main" or os.environ.get("GITHUB_ACTIONS"):
+        return False
+    try:
+        if ask is None:
+            import inbox
+            ask = inbox.ask
+        _, primary = L.worktrees()
+        ask(f"the conductor: {len(seen)} trains in {TIMEOUTS_AGAIN_H} h had no verdict from CI in time and were queued "
+            f"again (the last {tip[:9]}: {', '.join(names)}; {url})", kind="question", cwd=primary,
+            question="Runners short, or LAND_CI_WAIT_S / LAND_CI_HARD_S too tight? (land/timeouts.json, train.log)")
+        return True
+    except (ImportError, OSError, ValueError, RuntimeError) as e:
+        log(f"the inbox not asked of the timeouts ({e})")
+        return False
+
+
 def ci_forgiven(tip, url, failures=None, known=None):
     """(Stage 337) CI's failed run on TIP that failed only on main's known failures: what to say of them, logged;
     else None."""
@@ -1368,7 +1451,9 @@ def ci_forgiven(tip, url, failures=None, known=None):
         got = (failures or ci.run_failures)(run_of(url))
     except (ci.Offline, OSError, ValueError, KeyError) as e:
         log(f"{tip[:9]}: CI's failures not read ({e})")
+        UNREAD.add(tip)
         return None
+    UNREAD.discard(tip)
     entries = {n for v in got.get("entries", {}).values() for n in v}
     note = forgiven(entries, got.get("only_tests"), known if known is not None else main_known())
     if note:
@@ -2068,6 +2153,14 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
     """A train's verdict acted on: landed (main and its branches pushed at once), or failed (alone: out of the queue;
     else halved, the first half gated next). What landed, [branch]; None where main moved meanwhile."""
     log(f"the train {tip[:9]}: {'local tier failed' if local != 'ok' else 'CI ' + state} {url}")
+    if local == "ok" and state == "timeout":  # (Stage 632) no verdict: its branches queued again as they were
+        cancel_run(url)
+        for e, _ in carried:
+            outcome(e["branch"], "queued", train_with=None, train_hint=f"its train's CI gave no verdict in time ({url}): "
+                    "queued again as it was")
+        log(f"the train {tip[:9]}: no verdict from CI: {', '.join(names)} queued again as they were")
+        timed_out(tip, names, url)
+        return []
     try:
         note_flakes(tip, url, names, flakes_of(tip, local, url))
     except OSError as e:
@@ -2980,6 +3073,7 @@ def self_tests():
     self_test_493()
     self_test_499()
     self_test_618()
+    self_test_632()
     self_test_506()
     self_test_348()
     self_test_355()
@@ -3722,6 +3816,116 @@ def self_test_493():
                 os.environ.pop("LAND_STATE_DIR", None)
             else:
                 os.environ["LAND_STATE_DIR"] = saved_dir
+
+
+def self_test_632():
+    """(Stage 632) A train's run still running at the wait's end is waited for while its jobs finish, then (stalled,
+    or past the hard limit) "timeout": its branches queued again as they were, never failed; a second timeout asks the
+    inbox; a failed run whose failures were not read is read again before the train is failed."""
+    url = "https://x/actions/runs/9/job/1"
+    names = ("log", "note_cost", "passed_before", "build_failed", "jobs_done", "ci_forgiven", "outcome", "cancel_run",
+             "timed_out", "note_flakes", "flakes_of", "WAIT_S", "CI_STALL_S", "CI_HARD_S", "JOBS_LOOK_S")
+    saved = {n: globals()[n] for n in names}
+    saved_l = (L.git, L.LAND_CI, L.ci_state, L.CI_POLL_S)
+    clock = [1000.0]
+    saved_time = time.time
+    said, outs, cancelled = [], [], []
+    try:
+        time.time = lambda: clock[0]
+        L.git = lambda *a, **k: subprocess.CompletedProcess(a, 0, "origin\n", "")
+        L.LAND_CI, L.CI_POLL_S = "1", 0
+        globals().update(log=said.append, note_cost=lambda tip, url: None, passed_before=lambda tip, entries: None,
+                         build_failed=lambda run: None, WAIT_S=100.0, CI_STALL_S=50.0, CI_HARD_S=400.0,
+                         JOBS_LOOK_S=0.0)
+
+        def polls(states, step=20.0):
+            it = iter(states)
+
+            def state(t):
+                clock[0] += step
+                return next(it)
+            return state
+        # running past the wait, its jobs finishing each look: waited for, then ok (the old way: failed at 100 s)
+        done = iter(range(1, 100))
+        globals()["jobs_done"] = lambda run: next(done)
+        L.ci_state = polls([("running", url)] * 12 + [("ok", url)])
+        assert ci_gate("a" * 40, [], ref="land/train") == ("ok", url), said
+        assert any("waited for" in l for l in said), said
+        # running, no job finished in CI_STALL_S: timeout, not failed
+        globals()["jobs_done"] = lambda run: 3
+        L.ci_state = polls([("running", url)] * 40)
+        said.clear()
+        assert ci_gate("b" * 40, [], ref="land/train") == ("timeout", url), said
+        assert any("no job finished" in l for l in said), said
+        # jobs keep finishing, but past the hard limit: timeout
+        done = iter(range(1, 1000))
+        globals()["jobs_done"] = lambda run: next(done)
+        clock[0] = 1000.0
+        L.ci_state = polls([("queued", url)] * 100)
+        assert ci_gate("c" * 40, [], ref="land/train") == ("timeout", url)
+        assert clock[0] - 1000.0 >= 400.0
+        # GitHub cannot say the jobs: the first look counts as no progress past the stall
+        globals()["jobs_done"] = lambda run: None
+        L.ci_state = polls([("running", url)] * 40)
+        assert ci_gate("d" * 40, [], ref="land/train") == ("timeout", url)
+        # a failed run whose failures were not read: read again; the second read forgives (main's known failure)
+        reads = iter([None, "lab_tests.rest.8 (main fails it)"])
+
+        def forgiving(tip, url):
+            note = next(reads)
+            (UNREAD.add if note is None else UNREAD.discard)(tip)
+            return note
+        globals()["ci_forgiven"] = forgiving
+        L.ci_state = polls([("failed", url), ("failed", url)])
+        assert ci_gate("e" * 40, [], ref="land/train") == ("ok", url)
+        # read and not forgiven at once: failed at once (the train's own failure)
+        globals()["ci_forgiven"] = lambda tip, url: UNREAD.discard(tip)
+        L.ci_state = polls([("failed", url)])
+        assert ci_gate("f" * 40, [], ref="land/train") == ("failed", url)
+        # never read: failed after FORGIVE_TRIES more reads
+        n = [0]
+
+        def unread(tip, url):
+            n[0] += 1
+            UNREAD.add(tip)
+        globals()["ci_forgiven"] = unread
+        L.ci_state = polls([("failed", url)] * 10)
+        assert ci_gate("g" * 40, [], ref="land/train") == ("failed", url) and n[0] == FORGIVE_TRIES + 1, n
+        UNREAD.clear()
+        # settle on a timeout: the run cancelled, every branch queued again as it was, none out of the queue
+        timeouts = []
+        globals().update(outcome=lambda b, o, **k: outs.append((b, o)), cancel_run=cancelled.append,
+                         timed_out=lambda tip, names, url: timeouts.append(names),
+                         note_flakes=lambda *a: 1 / 0, flakes_of=lambda *a: 1 / 0)
+        carried = [({"branch": "stage-1", "tip": "a"}, "c1"), ({"branch": "stage-2", "tip": "b"}, "c2")]
+        assert settle("T", "M", carried, ["stage-1", "stage-2"], "ok", "timeout", url, train_ref(0)) == []
+        assert outs == [("stage-1", "queued"), ("stage-2", "queued")] and cancelled == [url], (outs, cancelled)
+        assert timeouts == [["stage-1", "stage-2"]]
+    finally:
+        time.time = saved_time
+        globals().update(saved)
+        L.git, L.LAND_CI, L.ci_state, L.CI_POLL_S = saved_l
+    # timed_out: the first noted, a second within the day asks the inbox, one a day later does not
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        saved_c, saved_m, saved_w = L.cache_dir, L.MAIN, L.worktrees
+        saved_log = globals()["log"]
+        try:
+            L.cache_dir, L.MAIN, L.worktrees = (lambda: d), "main", (lambda: ([], d))
+            globals()["log"] = lambda *a: None
+            asked = []
+            ask = lambda summary, **k: asked.append((summary, k))
+            gh = os.environ.pop("GITHUB_ACTIONS", None)
+            assert not timed_out("t1", ["stage-1"], url, now=1000.0, ask=ask) and asked == []
+            assert timed_out("t2", ["stage-2"], url, now=2000.0, ask=ask) and asked[0][1]["kind"] == "question"
+            assert "2 trains" in asked[0][0] and "stage-2" in asked[0][0], asked
+            assert not timed_out("t3", ["stage-3"], url, now=2000.0 + 25 * 3600, ask=ask) and len(asked) == 1
+            if gh is not None:
+                os.environ["GITHUB_ACTIONS"] = gh
+        finally:
+            L.cache_dir, L.MAIN, L.worktrees = saved_c, saved_m, saved_w
+            globals()["log"] = saved_log
+    print("train: self-test 632 ok")
 
 
 def self_test_618():

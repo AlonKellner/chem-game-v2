@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-20, Stage 632; a train with no verdict from CI is queued again, not failed)
+
+- `docs/TDD_632_NO_VERDICT_IS_NO_FAILURE.md` (dev cycle, a fix forward; no behaviour, no record changes).
+  - **A train's run still going at the wait's end is waited for** while its jobs keep finishing (one in the last
+    30 minutes), up to 4 hours from its push. Stage 626's train was failed at 90 minutes on 2026-12-20 with its last
+    shards still running for runners, its one failure main's known `lab_tests.rest.8`; 626 was put out of the queue.
+  - **Past those, its branches are queued again as they were**, never failed: its run cancelled, the next train gated
+    afresh. A second such train within a day asks the inbox (the runners or the limits).
+  - A failed run whose failures GitHub did not give at the first read is read again before the train is failed: a
+    run that failed only on main's known failures is the train's pass.
+
 ## 0.618.8 (2026-12-20, Stage 610; a player's frames after a step, findings)
 
 - `docs/TDD_610_COLOURING_AFTER_A_STEP.md` (T-REN-ZOOM-18; R-GPU-5). Findings only: nothing in the game changes, to the
