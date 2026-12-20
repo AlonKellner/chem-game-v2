@@ -410,6 +410,7 @@ def summary(r, full=False):
 # each item (an experiment) verified against the record before, on the runners' build of one merge (no record written)
 VERIFY = "native/build-core/chem_tool verify {item} --check bench/verify > $OUT/verify.txt 2>&1; echo $? > $OUT/code; true"
 BEYOND = "A READING MOVED BEYOND ITS RESOLUTION"
+SAID = {}  # commit -> the last lines its run on the runners said
 
 
 def verdict(said, code):
@@ -438,6 +439,7 @@ def on_runners(commit, ids, old):
         done = subprocess.run([sys.executable, "-I", "tools/remote.py", "cmd", "--build", "chem_tool", "--items",
                                " ".join(ids), "--", VERIFY], cwd=work, capture_output=True, text=True)
         said = done.stdout + done.stderr
+        SAID[commit] = said.strip().splitlines()[-3:]  # (a step with no verdict says why: its run, GitHub's answer)
         m = re.search(r"files in (\S+);", said)
         got = {}
         for i in ids:
@@ -497,7 +499,8 @@ def bisect(which, run=on_runners, out=sys.stdout):
     for s in searches:
         e, stage = s["entry"], s["stages"][s["hi"]][1]
         if s.get("failed"):
-            print(f"[{s['n']}] {s['id']}: not found (its run at {s['failed'][:9]} said neither)", file=out)
+            print(f"[{s['n']}] {s['id']}: not found (its run at {s['failed'][:9]} said neither: "
+                  f"{' / '.join(SAID.get(s['failed'], []))[-300:]}; `tools/remote.py wait RUN` fetches it later)", file=out)
             continue
         held = s["stages"][s["lo"]][1] if s["lo"] >= 0 else None
         e["attributed"] = {**e["attributed"], "bisected": True, "stages": [s["stages"][s["hi"]]],
