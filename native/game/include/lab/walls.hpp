@@ -34,6 +34,13 @@ struct Ring {
 // how many rings a vessel's wall is cut into, and how tall each (data/walls.json: about 1 cm, at least 4, at most
 // 24), over the floor; with the floor first
 std::vector<Ring> rings_of(const glass::Vessel &vessel);
+// (Stage 591, GAME_SPEC §6 "The wall") a vessel's wall as three: its floor, its wet wall from the floor up to `split`
+// (cm over the base: the liquid's level against it) and its dry wall from there up to its brim, each at least
+// LEAST_CM; and back, the split under which the wall (floor to brim, the floor's own glass aside) holds a share of its
+// glass
+inline constexpr double LEAST_CM = 0.1;
+std::vector<Ring> rings_at(const glass::Vessel &vessel, double split);
+double split_of(const glass::Vessel &vessel, double wet_share);
 // (Stage 570) the same, cut once for each of glass::find's shapes (they live as long as the program) and kept for the
 // thread: what draws a vessel every frame reads it (a vessel's coat, its deposit) without cutting its wall again
 const std::vector<Ring> &rings_kept(const glass::Vessel &vessel);

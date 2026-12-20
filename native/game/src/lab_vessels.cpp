@@ -125,6 +125,107 @@ auto Lab::Impl::has_standing(int outer) const -> bool {
 	return false;
 }
 
+auto Lab::Impl::set_links(const Item &x, const std::vector<walls::Ring> &rings, const SpeciesDef *wall) -> void {
+	// (Stage 53) along the glass, between the rings' middles; (Stage 271) H3 off, of no resistance
+	if (wall == nullptr || rings.size() != x.rings.size()) {
+		return;
+	}
+	for (size_t k = 1; k < x.rings.size(); ++k) {
+		for (const int32_t e : world().edges_of(x.rings[k])) {
+			const Edge &edge = world().edges()[static_cast<size_t>(e)];
+			if (edge.a == x.rings[k - 1] || edge.b == x.rings[k - 1]) {
+				const double want = (x.walls_knobs & WALL_GLASS) ? IDEAL_W_K : ring_link_w_k(rings, k, wall->conductivity);
+				if (edge.conductance != want) {
+					world().set_conductance(EdgeId{ e }, want);
+				}
+			}
+		}
+	}
+}
+
+auto Lab::Impl::move_split(Item &x, const glass::Vessel *g, double split) -> void {
+	// (Stage 591) the wet wall's share of the wall's glass at the new split; the strip between moved from the cell that
+	// held it to the other along their edge, with its share of what lay on that cell, carrying its enthalpy there
+	if (x.rings.size() != 3) {
+		return;
+	}
+	const std::vector<walls::Ring> to = walls::rings_at(*g, split);
+	const double share = to[1].glass_cm3 / std::max(to[1].glass_cm3 + to[2].glass_cm3, 1e-300);
+	const CellState &wet = world().snapshot_cell(x.rings[1]), &dry = world().snapshot_cell(x.rings[2]);
+	int64_t wet_glass = 0, all_glass = 0;
+	for (const CellState *c : { &wet, &dry }) {
+		for (size_t s = c->amount.first(); s < c->amount.size(); s = c->amount.after(s)) {
+			if (table().species(SpeciesId{ static_cast<int32_t>(s) }).wall) {
+				all_glass += c->amount[s];
+				wet_glass += c == &wet ? c->amount[s] : 0;
+			}
+		}
+	}
+	const int64_t want = static_cast<int64_t>(std::llround(share * static_cast<double>(all_glass)));
+	const int64_t move = want - wet_glass;
+	if (move == 0) {
+		return;
+	}
+	const CellId from = move > 0 ? x.rings[2] : x.rings[1];
+	const CellState &source = world().snapshot_cell(from);
+	int64_t source_glass = 0;
+	for (size_t s = source.amount.first(); s < source.amount.size(); s = source.amount.after(s)) {
+		source_glass += table().species(SpeciesId{ static_cast<int32_t>(s) }).wall ? source.amount[s] : 0;
+	}
+	if (source_glass <= 0) {
+		return;
+	}
+	const double part = std::min(static_cast<double>(move > 0 ? move : -move) / static_cast<double>(source_glass), 1.0);
+	std::vector<SpeciesAmount> moved;
+	for (size_t s = source.amount.first(); s < source.amount.size(); s = source.amount.after(s)) {
+		const auto q = static_cast<int64_t>(std::floor(part * static_cast<double>(source.amount[s])));
+		if (q > 0) {
+			moved.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ q } });
+		}
+	}
+	if (moved.empty()) {
+		return;
+	}
+	EdgeId along;
+	for (const int32_t e : world().edges_of(x.rings[1])) {
+		const Edge &edge = world().edges()[static_cast<size_t>(e)];
+		if ((edge.a == x.rings[2] || edge.b == x.rings[2]) && edge.phases == PHASES_NONE && edge.deposit == 0.0) {
+			along = EdgeId{ e };
+			break;
+		}
+	}
+	if (along.index < 0) {
+		return;
+	}
+	world().transfer(along, from, moved, enthalpy_carried(table(), moved, kelvin(from)));
+}
+
+auto Lab::Impl::wall_split(const Item &x, const glass::Vessel *g) const -> double {
+	if (g == nullptr || x.rings.size() != 3) {
+		return 0.0;
+	}
+	const auto glass_of = [&](CellId c) {
+		const CellState &st = world().snapshot_cell(c);
+		double sum = 0.0;
+		for (size_t s = st.amount.first(); s < st.amount.size(); s = st.amount.after(s)) {
+			sum += table().species(SpeciesId{ static_cast<int32_t>(s) }).wall ? static_cast<double>(st.amount[s]) : 0.0;
+		}
+		return sum;
+	};
+	const double wet = glass_of(x.rings[1]), dry = glass_of(x.rings[2]);
+	return walls::split_of(*g, wet + dry > 0.0 ? wet / (wet + dry) : 0.0);
+}
+
+auto Lab::Impl::rings_now(const Item &x, const glass::Vessel *g) const -> std::vector<walls::Ring> {
+	if (g == nullptr) {
+		return {};
+	}
+	if (x.rings.size() != 3) {
+		return shape_of(g).rings;
+	}
+	return walls::rings_at(*g, wall_split(x, g));
+}
+
 auto Lab::Impl::shape_with(int index, const glass::Vessel *g) const -> Shape {
 	if (!has_standing(index)) {
 		return shape_of(g);
@@ -390,10 +491,10 @@ auto Lab::Impl::set_walls() -> void {
 		}
 		const Shape displaced = shape_with(static_cast<int>(&x - items.data()), g); // (Stage 71: less what stands in it)
 		const Shape &shape = displaced;
-		const std::vector<walls::Ring> &rings = shape.rings;
-		if (rings.size() != x.rings.size()) {
-			continue;
+		if (x.rings.size() != 3) {
+			continue; // (Stage 591: a floor, a wet wall and a dry one)
 		}
+		std::vector<walls::Ring> rings = rings_now(x, g);
 		// its column, from the top down; a cell it has no contact with yet (a layer it grew) gets them
 		std::vector<CellId> column{ x.cell };
 		for (const CellId c : layers_of(x)) {
@@ -416,18 +517,8 @@ auto Lab::Impl::set_walls() -> void {
 		if (wk != x.walls_knobs) {
 			x.walls_were.clear();
 			forget_walls(x);
-			if ((wk ^ x.walls_knobs) & WALL_GLASS) {
-				const std::vector<walls::Ring> &built = shape_of(g).rings;
-				for (size_t k = 1; k < x.rings.size() && k < built.size(); ++k) {
-					for (const int32_t e : world().edges_of(x.rings[k])) {
-						const Edge &edge = world().edges()[static_cast<size_t>(e)];
-						if ((edge.a == x.rings[k - 1] || edge.b == x.rings[k - 1]) && wall != nullptr) {
-							world().set_conductance(EdgeId{ e }, (wk & WALL_GLASS) ? IDEAL_W_K : ring_link_w_k(built, k, wall->conductivity));
-						}
-					}
-				}
-			}
 			x.walls_knobs = wk;
+			set_links(x, rings, wall);
 		}
 		// nothing in its rings or its column changed since its contacts were set (a vessel at rest): they stand.
 		// (Stage 75) By each cell's revision: the same revision is the same state and meta (World::revision)
@@ -528,7 +619,15 @@ auto Lab::Impl::set_walls() -> void {
 		// (Stage 79) a syringe's gas reaches its plunger's face, no higher: the glass over it touches the plunger (read
 		// on the walls' grid, Stage 80, as a level is)
 		const double brim = g->syringe ? gridded(std::min(g->plunger_y(world().piston_volume(x.cell) * 1e6), g->height), WALL_GRID_CM) : g->height;
-		const double surface = gridded(shape.level(below), WALL_GRID_CM), depth_m = std::max(surface - g->floor, 0.0) * 1e-2, dry_m = std::max(brim - surface, 0.0) * 1e-2;
+		const double surface = gridded(shape.level(below), WALL_GRID_CM);
+		// (Stage 591, GAME_SPEC §6 "The wall") its glass split at the liquid's level: moved there once it has moved a tenth of
+		// a millimetre, with what lies on the strip (the links along the glass, between the rings' middles, set anew)
+		if (const double target = std::clamp(surface, g->floor + walls::LEAST_CM, g->height - walls::LEAST_CM); std::fabs(target - wall_split(x, g)) > SPLIT_MOVE_CM) {
+			move_split(x, g, target);
+			rings = rings_now(x, g);
+			set_links(x, rings, wall);
+		}
+		const double depth_m = std::max(surface - g->floor, 0.0) * 1e-2, dry_m = std::max(brim - surface, 0.0) * 1e-2;
 		const bool wet = below > 0.0 && liquid_m3(x) > 0.0;
 		double floors_cm2 = 0.0;
 		for (const walls::Ring &r : rings) {
@@ -948,7 +1047,7 @@ auto Lab::Impl::set_holds() -> void {
 		if (g == nullptr) {
 			continue;
 		}
-		const std::vector<walls::Ring> &rings = shape_of(g).rings;
+		const std::vector<walls::Ring> rings = rings_now(x, g); // (Stage 591)
 		if (rings.size() != x.rings.size()) {
 			continue;
 		}

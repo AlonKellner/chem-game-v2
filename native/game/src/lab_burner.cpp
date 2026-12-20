@@ -62,7 +62,7 @@ auto Lab::Impl::lay_soot(Item &x, const flame::Flame *f) -> void {
 	if (f != nullptr && g != nullptr && !v->rings.empty() && knob_on(x, knobs::Knob::BurnerSoot) && x.gas.stands == Item::AT_MOUTH) {
 		const flame_field::Point set{ x.valve, x.air_open() };
 		if (const auto share = [&](double along) { return flame_field::soot_under(make_of(x).kind, set, make_of(x).gap, along); }; share(0.0) > 0.0 || share(0.02) > 0.0 || share(0.05) > 0.0) {
-			const std::vector<walls::Ring> &shape = shape_of(g).rings;
+			const std::vector<walls::Ring> shape = rings_now(*v, g); // (Stage 591: as its wall stands)
 			std::vector<double> heights;
 			for (size_t k = 1; k < shape.size(); ++k) {
 				heights.push_back(shape[k].to * 1e-2);

@@ -655,6 +655,9 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		for (size_t r = 0; shaped && r < item.rings.size(); ++r) { // (Stage 53; a full view's: a monitor's reading needs none)
 			v.wall_c.push_back(m.kelvin(item.rings[r]) - 273.15);
 		}
+		if (shaped && item.rings.size() == 3) { // (Stage 591)
+			v.wall_split_cm = wall_split(item, glass::find(item.glassware, item.nominal_ml));
+		}
 		// (Stage 161) of its speciation: its species in real numbers, where a few quanta of an ion are no whole number
 		// (Stage 256) a probe reads a solution of a drop or more: a film (a humid room's dew, a trace; on mercury, the
 		// solvent's share of the liquid) reads nothing

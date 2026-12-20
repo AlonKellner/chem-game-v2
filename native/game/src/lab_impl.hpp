@@ -1492,6 +1492,15 @@ struct Lab::Impl {
 	bool has_standing(int outer) const;
 	// a vessel's shape, less what stands in it (Stage 71)
 	Shape shape_with(int index, const glass::Vessel *g) const;
+	// (Stage 591, GAME_SPEC §6 "The wall") a vessel's wall as it stands: its floor, its wet wall up to where its glass
+	// is split, its dry wall over it; the split read from the glass its wet wall holds (none of three: its shape's rings)
+	double wall_split(const Item &x, const glass::Vessel *g) const;
+	std::vector<walls::Ring> rings_now(const Item &x, const glass::Vessel *g) const;
+	// (Stage 591) its wet wall's glass moved to a split (with what lay on the strip), and the links along its glass set
+	// for its rings as they stand
+	void move_split(Item &x, const glass::Vessel *g, double split);
+	void set_links(const Item &x, const std::vector<walls::Ring> &rings, const SpeciesDef *wall);
+	static constexpr double SPLIT_MOVE_CM = 0.01;
 	// (Stage 71) the world's column of `outer` reshaped to what stands in it: its inside's volume under each height
 	// over its floor, as the bench built it, less what the others displace there; what no longer fits spills
 	bool reshape_bath(int outer, std::string &why);

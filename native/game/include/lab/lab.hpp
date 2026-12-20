@@ -429,6 +429,9 @@ struct ItemView {
 	// its wall's temperatures (Stage 53), °C: its floor first, then its rings up to its brim; empty for a vessel whose
 	// wall is in its own cell (one made as no glassware)
 	std::vector<double> wall_c;
+	// (Stage 591, GAME_SPEC §6 "The wall") where its wall's glass is split, cm over its base: its wet wall under it, its dry
+	// over it (wall_c's three: floor, wet, dry); 0: no wall of its own
+	double wall_split_cm = 0.0;
 	// (Stage 425, GAME_SPEC §11 "Deposits") what its rings hold besides their glass, a vapour's deposit: each ring's (as
 	// wall_c's, the floor first) of each solid, mol; none where they hold none
 	struct Deposit {

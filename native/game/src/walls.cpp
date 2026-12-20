@@ -134,6 +134,83 @@ std::vector<Ring> rings_of(const glass::Vessel &v) {
 	return out;
 }
 
+// (Stage 591) a vessel's wall from its floor to its brim, its glass and its surfaces under each of WALL_TABLE heights,
+// worked out once a shape (they live as long as the program) and kept for the thread
+namespace {
+constexpr int WALL_TABLE = 512;
+struct Cumulative {
+	double floor = 0.0, height = 0.0;
+	std::vector<double> glass, inside, outside; // under floor + (height - floor) k / WALL_TABLE
+};
+const Cumulative &cumulative(const glass::Vessel &v) {
+	static thread_local std::map<const glass::Vessel *, Cumulative> kept;
+	auto found = kept.find(&v);
+	if (found == kept.end()) {
+		Cumulative c;
+		c.floor = v.floor;
+		c.height = v.height;
+		c.glass.assign(WALL_TABLE + 1, 0.0);
+		c.inside.assign(WALL_TABLE + 1, 0.0);
+		c.outside.assign(WALL_TABLE + 1, 0.0);
+		const double dy = (v.height - v.floor) / WALL_TABLE;
+		for (size_t k = 0; k < static_cast<size_t>(WALL_TABLE); ++k) {
+			const Integrals i = integrate(v, v.floor + dy * static_cast<double>(k), v.floor + dy * static_cast<double>(k + 1));
+			c.glass[k + 1] = c.glass[k] + i.glass;
+			c.inside[k + 1] = c.inside[k] + i.inside;
+			c.outside[k + 1] = c.outside[k] + i.outside;
+		}
+		found = kept.emplace(&v, std::move(c)).first;
+	}
+	return found->second;
+}
+// a table's value under a height, linear between its rows
+double under(const Cumulative &c, const std::vector<double> &column, double y) {
+	const double u = std::clamp((y - c.floor) / std::max(c.height - c.floor, 1e-12), 0.0, 1.0) * WALL_TABLE;
+	const int k = std::min(static_cast<int>(u), WALL_TABLE - 1);
+	return column[static_cast<size_t>(k)] + (u - k) * (column[static_cast<size_t>(k) + 1] - column[static_cast<size_t>(k)]);
+}
+Ring stretch(const glass::Vessel &v, const Cumulative &c, double from, double to) {
+	const double nudge = 1e-6 * v.height;
+	Ring r;
+	r.from = from;
+	r.to = to;
+	r.glass_cm3 = under(c, c.glass, to) - under(c, c.glass, from);
+	r.inside_cm2 = under(c, c.inside, to) - under(c, c.inside, from);
+	r.outside_cm2 = under(c, c.outside, to) - under(c, c.outside, from);
+	const double ro = v.radius_outside(to - nudge), ri = v.radius_inside(to - nudge);
+	r.across_cm2 = PI * std::max(ro * ro - ri * ri, 0.0);
+	const double middle = 0.5 * (from + to);
+	r.radius = v.radius_inside(middle);
+	r.thickness_cm = std::max(v.radius_outside(middle) - v.radius_inside(middle), 0.0);
+	return r;
+}
+} // namespace
+
+std::vector<Ring> rings_at(const glass::Vessel &v, double split) {
+	std::vector<Ring> out{ rings_of(v).front() };
+	const Cumulative &c = cumulative(v);
+	const double at = std::clamp(split, v.floor + LEAST_CM, std::max(v.height - LEAST_CM, v.floor + LEAST_CM));
+	out.push_back(stretch(v, c, v.floor, at));
+	out.push_back(stretch(v, c, at, v.height));
+	return out;
+}
+
+double split_of(const glass::Vessel &v, double wet_share) {
+	// the height under which the wall (floor to brim) holds that share of its glass
+	const Cumulative &c = cumulative(v);
+	const double want = std::clamp(wet_share, 0.0, 1.0) * c.glass.back();
+	const auto it = std::lower_bound(c.glass.begin(), c.glass.end(), want);
+	if (it == c.glass.begin()) {
+		return v.floor;
+	}
+	if (it == c.glass.end()) {
+		return v.height;
+	}
+	const size_t k = static_cast<size_t>(it - c.glass.begin());
+	const double a = c.glass[k - 1], b = c.glass[k], u = b > a ? (want - a) / (b - a) : 0.0;
+	return v.floor + (v.height - v.floor) * (static_cast<double>(k - 1) + u) / WALL_TABLE;
+}
+
 const std::vector<Ring> &rings_kept(const glass::Vessel &v) {
 	static thread_local std::map<const glass::Vessel *, std::vector<Ring>> cut;
 	auto found = cut.find(&v);

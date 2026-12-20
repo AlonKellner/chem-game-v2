@@ -2610,7 +2610,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					// larger term would drown its others)
 					double hottest = v.celsius + 273.15, signature = hottest, weights = 1.0;
 					int n = 0;
-					const std::vector<walls::Ring> &rings = rings_cut(made);
+					const std::vector<walls::Ring> rings = made != nullptr && v.wall_split_cm > 0.0 ? walls::rings_at(*made, v.wall_split_cm) : rings_cut(made); // (Stage 591)
 					if (!rings.empty() && v.wall_c.size() == rings.size() && rings.size() <= static_cast<size_t>(MAX_RINGS) + 1) {
 						rows[temps] = static_cast<float>(rings.size());
 						for (size_t k = 0; k < rings.size(); ++k) {

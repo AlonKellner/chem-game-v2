@@ -16,6 +16,12 @@
 namespace lab {
 
 namespace {
+
+// (Stage 591, GAME_SPEC §6 "The wall") a vessel's wall as its view says it stands: its floor, its wet wall and its dry
+// wall at its split (none: its shape's rings)
+std::vector<walls::Ring> wall_rings(const ItemView &v, const glass::Vessel &g) {
+	return v.wall_split_cm > 0.0 ? walls::rings_at(g, v.wall_split_cm) : walls::rings_of(g);
+}
 // (Stage 425) a name kept for the process: a body's surface outlives the view that named it
 const char *interned(const std::string &name) {
 	static std::mutex lock;
@@ -884,13 +890,13 @@ auto Ui::Impl::compose() -> void {
 							}
 							const chem::SpeciesId id = lab_table().find(species);
 							const double index = id.index >= 0 ? lab_table().media().refractive_index(id)[589 - 380] : 1.333;
-							const coat::Texture t = coat::of(*g, walls::rings_kept(*g), coats, liquid ? coat::Kind::Drops : coat::Kind::Crystals,
+							const coat::Texture t = coat::of(*g, wall_rings(v, *g), coats, liquid ? coat::Kind::Drops : coat::Kind::Crystals,
 									static_cast<uint32_t>(print::seed_of(v.id) ^ (print::seed_of(v.id) >> 32)), above, index, 0.0);
 							box = placed_coat(coat, t, g->height, above);
 						} else {
 							coat.over.clear();
 							coat.coat.clear();
-							box = place_print(coat, print::deposit(*g, walls::rings_kept(*g), coats, print::seed_of(v.id)), static_cast<double>(r.h) / g->height);
+							box = place_print(coat, print::deposit(*g, wall_rings(v, *g), coats, print::seed_of(v.id)), static_cast<double>(r.h) / g->height);
 						}
 						if (!coat.strokes.empty() || !coat.coat.empty()) {
 							const size_t k = thing(who, interned(named), OpticsBody::Print, box, 0.0f, ink, nullptr, in_hand);
@@ -902,7 +908,7 @@ auto Ui::Impl::compose() -> void {
 			if (const glass::Vessel *g = glass_of(v); g != nullptr && !v.soot_mg.empty() && g->height > 0.0) {
 				// (Stage 538, GAME_SPEC §11 "Soot") what a flame left on its outside: a dark film, over its dew
 				std::vector<print::Coat> coats;
-				const std::vector<walls::Ring> rings = walls::rings_of(*g);
+				const std::vector<walls::Ring> rings = wall_rings(v, *g);
 				double deepest = 0.0;
 				for (size_t k = 0; k < v.soot_mg.size() && k < rings.size(); ++k) {
 					if (v.soot_mg[k] > 0.0) {
