@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 622; the second colour by ratio)
+## 0.624.1 (2026-12-20, Stage 622; the second colour by ratio)
 
 - `docs/TDD_622_SECOND_COLOUR_BY_RATIO.md` (T-REN-ZOOM-19; R-GPU-5; GAME_SPEC §12.2, §18 O51). The lab is as it was:
   only the picture of bubbles in a liquid whose colour changes moves, within an eighth of what is visible.
