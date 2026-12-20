@@ -157,26 +157,36 @@ The user's words for it, "move the band starts along the x axis, and the wave ph
 shifts in the bands' own frame: the first moves where a band starts, the second the phase of its wave.
 
 **Pleasantness is a slow tint** (the user, in place of the icons; `procedural.tinted`, `pulse`). Every 3 s the whole
-look is mixed, for 1 s, toward one of two colours and back (a raised cosine: no step; exactly nothing the other 2 s
-and at no pleasantness, so a look is its own most of the time): **a light sky blue where pleasant, a burnt orange
-where not**. Its opacity at the top is 0.4 times the square root of the magnitude. The period, the pulse's length
-and the 0.4 are design values.
+look is tinted for 1 s and back (a raised cosine: no step; exactly nothing the other 2 s and at no pleasantness, so a
+look is its own most of the time): **lighter and bluer where pleasant, darker and more orange where not**. The
+scale's two ends are a light sky blue and a burnt orange (the user's "bright brown (dark orange)"), its middle a grey
+between them in lightness. The period, the pulse's length and its strength (0.4) are design values.
 
+- **A shift, not a mix.** Every colour is moved the same way, by 0.4 of (the end's colour less the middle) times the
+  root of the magnitude. Mixed toward the end's colour instead, a look's two colours are drawn together, and at a
+  pulse's top the telling apart pays (term-8 table, recognised 0.81 between pulses):
+
+  | At a pulse's top | The colours moved, in just-noticeable differences (median) | Recognised |
+  |---|---|---|
+  | Mixed toward the end's colour, by 0.2, 0.3, 0.4 | 1.7, 2.6, 3.4 | 0.72, 0.67, 0.58 |
+  | Shifted, by 0.2, 0.3, 0.4, 0.55 | 1.5, 2.3, 3.1, 4.3 | 0.76, 0.73, 0.70, 0.65 |
+
+  The tint is above half its strength for half a second in three: over a whole cycle the shift costs some 0.02.
 - **The two colours are darker against lighter, on the axis a dichromat keeps.** Which way a pulse goes (toward
-  which end of the scale the look's colours move), over the lab's looks:
+  which end of the scale the look's colours move), over the term-8 table's 43 looks at the most magnitude:
 
-  | Unpleasant / pleasant (the term-8 table's 43 looks, at the most magnitude) | The usual eye | Red-blind | Green-blind | No hue |
+  | Unpleasant / pleasant | The usual eye | Red-blind | Green-blind | No hue |
   |---|---|---|---|---|
-  | A green / a pink of one lightness (the first thought: the emoji's colours) | 1.00 | 1.00 | 0.86 | 0.62 |
-  | A dark orange / a bright blue of one lightness | 1.00 | 1.00 | 0.99 | 0.56 |
+  | A green / a pink of one lightness (the first thought: the emoji's colours) | 1.00 | 1.00 | 1.00 | 0.90 |
+  | A dark orange / a bright blue of one lightness | 1.00 | 1.00 | 1.00 | 0.50 |
   | A dark brown / a light sky blue | 1.00 | 1.00 | 1.00 | 1.00 |
-  | **A burnt orange / a light sky blue** (taken) | 0.99 | 0.99 | 0.98 | 0.95 |
+  | **A burnt orange / a light sky blue** (taken) | 1.00 | 1.00 | 1.00 | 1.00 |
 
-  The dark brown reads a little better; the orange is the user's, livelier, and a face's line shows on it.
-- **By the square root of the magnitude.** In proportion to it, a mild smell's pulse is not seen: 8 to 12 of the
-  lab's 43 under one just-noticeable difference. By the root, one (P1, §4's table).
-- **A look already the tint's colour shows it least** (a pale blue look under the pleasant tint): the least in
-  §4's table. The pulse is read as a change, so the measure is of the change.
+  (Mixed, not shifted, the green and pink were read by 0.86 of looks for a green-blind eye and 0.62 with no hue.)
+- **By the square root of the magnitude.** In proportion to it, a mild smell's pulse is not seen (mixed: 8 to 12 of
+  the lab's 43 under one just-noticeable difference). By the root, one or two (P1, §4's table).
+- **A very light look shows a pleasant pulse least, a very dark one an unpleasant** (there is no lighter than
+  white): the least in §4's table. The pulse is read as a change, so the measure is of the change.
 
 **The face and the scale** (`procedural.face_at`, `scale_colour`, `scale`). Cursor mode shows a face filled with the
 scale's colour at the smell's pleasantness: burnt orange, a neutral grey between the two in lightness, light sky

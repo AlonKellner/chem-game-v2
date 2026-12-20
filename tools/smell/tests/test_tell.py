@@ -210,6 +210,18 @@ def test_a_glyph_is_tinted_whole_at_a_pulse_top_and_not_without_a_pleasantness()
     worn = procedural.glyph(one["knobs"], one["colours"], np.array([-0.8], dtype=np.float32), None, 96)
     assert (bare != worn).any(axis=-1).mean() > 0.95  # the whole look, not a mark on it
     assert worn.astype(int).sum() < bare.astype(int).sum()  # an unpleasant smell's pulse darkens
+    head = (procedural.scale_colour(-0.8).numpy() * 255.0 + 0.5).astype(np.uint8)
+    assert np.abs(worn[0, 32:35, 46:50].astype(int) - head).max() <= 1  # at the top its face is there in full, in the scale's colour (its forehead)
+    assert np.abs(worn[0, :10].astype(int) - head).max() > 20  # and only at the middle
+    half = procedural.glyph(one["knobs"], one["colours"], np.array([-0.8], dtype=np.float32), None, 96, 0.5)
+    plain = (procedural.tinted(torch.tensor(bare[0] / 255.0, dtype=torch.float32), -0.8, 0.5).numpy() * 255.0 + 0.5).astype(np.uint8)
+    seen = np.abs(half[0, 32:35, 46:50].astype(int) - plain[32:35, 46:50]).max() / max(np.abs(worn[0, 32:35, 46:50].astype(int) - plain[32:35, 46:50]).max(), 1)
+    assert 0.05 < seen < 0.6  # halfway up the pulse it is faint: it comes from nothing and goes back
+    assert float(procedural.flash(0.0, -0.8)) == 0.0 and float(procedural.flash(1.0, -0.8)) == 1.0 and float(procedural.flash(1.0, 0.0)) == 0.0
+    assert float(procedural.flash(1.0, 0.01)) < 0.02  # no face at once for a smell hardly pleasant
+    x, y = procedural._grid(48)
+    fx, fy = procedural.faces_field(3 * x, 3 * y)
+    assert float(fx.abs().max()) <= 1.0 and float(fy.abs().max()) <= 1.0  # a face a cell
 
 
 def test_the_face_goes_from_disgust_to_joy_with_no_part_appearing_at_once():

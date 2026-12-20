@@ -27,7 +27,8 @@ nothing a fragment shader has not: sines, a triangle wave, powers, a fixed sum o
 along them, the teeth slide), which costs a shader nothing and changes no knob. **Pleasantness is a slow tint**:
 every few seconds the look pulses toward a light sky blue where pleasant and a dark brown where not, by the
 magnitude (`pulse`, `tinted`); a face in the same colours for the cursor (`face_at`) and their scale for the overlay
-(`scale`). (An icon in the look, a flower or a fly, was built first and dropped by the user: it sat on the bands.)
+(`scale`); at a pulse's top the face flashes over the look (`flash`, `with_face`). (An icon that stayed in the look, a
+flower or a fly, was built first and dropped by the user.)
 
 `fit`: each target mask's knobs, found by an encoder's eye (its picture's vector nearest the target's, colourless):
 the nearest of a table of random knobs, then by gradient. `report`: what of a target survives its fit, by an encoder
@@ -200,7 +201,7 @@ def moved(shift, dt: float, speeds=SPEEDS):
 FOUL, FAIR = (0.62, 0.32, 0.06), (0.60, 0.84, 1.00)  # the scale's two ends (sRGB): a burnt orange ("bright brown
 # (dark orange)", the user), a light sky blue. Darker against lighter, and on the axis a red-blind and a green-blind
 # eye keep: which way a pulse goes is read by every eye, one with no hue too (an orange and a blue of one
-# lightness: by a half of those, chance; a green and a pink of one lightness: by 0.6; `tell.tint_reads`)
+# lightness: for a half of the looks, chance; `tell.tint_reads`)
 NEUTRAL = (0.62, 0.62, 0.60)  # the scale's middle, between the two in lightness: no tint at all
 PERIOD = 3.0  # seconds from one pulse to the next
 UP = 1.0  # seconds of it the tint is there: it rises and falls smoothly, and the look is its own the rest
@@ -303,10 +304,49 @@ def scale(width: int = 360, height: int = 64, behind=(0.957, 0.945, 0.918)) -> n
     return out
 
 
+FACE = 0.45  # the flashing face's radius over a look, in the look's units (a glyph is -1 to 1: under a quarter of its width)
+
+
+def flash(level, pleasantness):
+    """How much of the face is there over the look (0 to 1) at a pulse's `level`: the user, 2026-12-20, "In the
+    peak of the tint flash, I want the icon to flash as well, coming from invisible to visible and back again,
+    reaching full opacity for a moment". The level squared: nothing between pulses, there about the pulse's top,
+    all of it at the top. None for a smell of no pleasantness, as it has no tint (all of it from a magnitude of
+    0.15, and no step under that)."""
+    import torch
+
+    m = (torch.as_tensor(pleasantness, dtype=torch.float32).abs() / 0.15).clamp(0.0, 1.0)
+    level = torch.as_tensor(level, dtype=torch.float32)
+    return level * level * m * m * (3.0 - 2.0 * m)
+
+
+def with_face(picture, x, y, pleasantness, level, radius: float = FACE):
+    """A picture (..., 3) in 0 to 1 at the points `x`, `y` (the look's units, `y` down as a picture's rows) with
+    its pleasantness' face over it about the origin, as much of it as `flash` says: its head in the scale's
+    colour, its line dark."""
+    import torch
+
+    p = torch.as_tensor(pleasantness, dtype=torch.float32)
+    head, line = face_at(x / radius, -y / radius, p)
+    a = flash(level, p)
+    out = picture * (1.0 - (a * head)[..., None]) + scale_colour(p) * (a * head)[..., None]
+    return out * (1.0 - (a * line)[..., None]) + torch.tensor(INK) * (a * line)[..., None]
+
+
+def faces_field(x, y, cell: float = 2.0):
+    """The overlay's faces: one at the middle of each of `bands_field`'s cells (where its swirl turns about).
+    The points `x`, `y` as each cell's own, about its middle, for `with_face`: the faces stay where they are while
+    the bands move through, and each is of the pleasantness about its own middle."""
+    import torch
+
+    return x - (torch.floor(x / cell) + 0.5) * cell, y - (torch.floor(y / cell) + 0.5) * cell
+
+
 def glyph(q, colours, pleasantness=None, shift=None, size: int = SIZE, level: float = 1.0) -> np.ndarray:
     """The cursor's glyph of each smell as pictures (n, size, size, 3) of bytes: the bands of knobs `q` (n, 9)
     between its two colours (n, 2, 3: the background's, the foreground's; sRGB in 0 to 1), moved by `shift`
-    (n, 2); under its pleasantness' tint at a pulse's `level` where a `pleasantness` (n,) is given (none: as it is)."""
+    (n, 2); under its pleasantness' tint at a pulse's `level`, its face flashing at its middle, where a
+    `pleasantness` (n,) is given (none: as it is)."""
     import torch
 
     with torch.no_grad():
@@ -315,7 +355,9 @@ def glyph(q, colours, pleasantness=None, shift=None, size: int = SIZE, level: fl
         m = bands(q, size, shift=None if shift is None else torch.as_tensor(np.asarray(shift, dtype=np.float32)))[..., None]
         out = c[:, 0, None, None, :] * (1.0 - m) + c[:, 1, None, None, :] * m
         if pleasantness is not None:
-            out = tinted(out, torch.as_tensor(np.asarray(pleasantness, dtype=np.float32))[:, None, None], level)
+            p = torch.as_tensor(np.asarray(pleasantness, dtype=np.float32))[:, None, None]
+            x, y = _grid(size)
+            out = with_face(tinted(out, p, level), x[None], y[None], p, level)
         return (out.clamp(0, 1).numpy() * 255.0 + 0.5).astype(np.uint8)
 
 

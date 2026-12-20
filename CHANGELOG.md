@@ -22,10 +22,11 @@
   - **The look moves** (`smell/procedural.py`): the bands' two coordinates shifted (where a band starts, and its
     wave's phase).
   - **Pleasantness is a slow tint, a face and a scale** (the user, in place of an icon in the look, a flower or a
-    fly, which was built and taken out: it sat on the bands): every 3 s the look pulses for 1 s toward a light sky
-    blue where pleasant and a burnt orange where not, by the root of the magnitude; darker against lighter, so
-    which way a pulse goes is read by every eye (0.95 to 0.99 of the lab's looks, with no hue too; a green and a
-    pink of one lightness: 0.6 with no hue). A face drawn in the scale's colour for the cursor (a smile to a
+    fly, which was built and taken out: it sat on the bands): every 3 s the look pulses for 1 s, lighter and bluer
+    where pleasant and darker and more orange where not, by the root of the magnitude (every colour shifted the
+    same way, so a look keeps its own contrast: recognised 0.70 at a pulse's top, 0.81 between; mixed toward one
+    colour, 0.58); darker against lighter, so which way a pulse goes is read by every eye, one with no hue too (an
+    orange and a blue of one lightness: a half of the looks with no hue). A face drawn in the scale's colour for the cursor (a smile to a
     wavering frown, no font's emoji), the scale with its faces for the overlay. `build/smell/<name>_moving.html`
     plays twelve lab smells.
   - **A compound with no row takes its relatives' smell** (`smell/relatives.py`, `make smell-relatives`), shifted by
