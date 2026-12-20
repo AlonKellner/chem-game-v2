@@ -13,7 +13,7 @@ the valve shuts its gas.
 | 608.2 | The tip's heat (`flame.hpp` `Safety`, `tip_w_m2_k`, `tip_after`) | done |
 | 608.3 | The lab: fitted to any gas burner, the command `button`, its gas shut while it is shut, saved | done |
 | 608.4 | The screen: its button held while the pointer is down, its readout, its thermocouple and button drawn; the cabinet's safety burner | done |
-| 608.5 | Records, docs, the look | |
+| 608.5 | Records, docs, the look | records none moved; signed off by the user (inbox request 13) |
 
 ## 1. The sources
 
@@ -91,4 +91,5 @@ The commit gate's goldens unchanged.
 
 - No pilot apart from its flame: a laboratory safety burner's thermocouple stands in its own flame, and its valve shut
   to its least it stays lit. A pilot burner beside a main one (a heater's, an oven's) is not made.
+- Its button pressed from the keyboard and the screen reader: Stage 613 (the user, 2026-12-20, inbox request 13).
 - The tip's size is a design: a maker's sheet with it, or a measured time to drop out, would hold it.
