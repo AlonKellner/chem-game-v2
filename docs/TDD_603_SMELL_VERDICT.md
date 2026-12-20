@@ -163,5 +163,5 @@ The browser is ended after a minute at most.
 | 3 | The verdict's ranking, tested on planted choices | done |
 | 4 | The judge: trials, estimate, batch, scoring; tested without a network; sample pictures looked at | done |
 | 5 | The documents; the commit gate | done |
-| 6 | The sign-off asked of the inbox; the land (after Stages 593, 598 and 602, which it is built on) | asked |
+| 6 | The sign-off asked of the inbox (request 7: signed, on the user's behalf, 2026-12-19; the verdict and the judge's go stay the user's); the land (after Stages 593, 598 and 602, which it is built on) | signed; lands after them |
 | 7 | The user's verdict and the judge's answers, recorded (a stage of their own when they are given) | the user's |
