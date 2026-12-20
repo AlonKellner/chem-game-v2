@@ -350,23 +350,29 @@ Field at(const Kind &k, Point p, double gap_m) {
 }
 
 double soot_under(Point p, double gap_m, double along_m) {
+	return soot_under("bunsen", p, gap_m, along_m);
+}
+
+double soot_under(const std::string &name, Point p, double gap_m, double along_m) {
 	struct Last {
+		std::string name;
 		Point p;
 		double gap = -1.0;
 		Under held{};
 	};
 	static thread_local std::array<Last, 4> kept; // (a pure function's: a field's mixing is some ten thousand numbers a call)
 	static thread_local size_t next = 0;
-	const auto found = std::find_if(kept.begin(), kept.end(), [&](const Last &l) { return l.gap == gap_m && l.p == p; });
+	const auto found = std::find_if(kept.begin(), kept.end(), [&](const Last &l) { return l.gap == gap_m && l.p == p && l.name == name; });
 	const Last *of = found != kept.end() ? &*found : nullptr;
 	if (of == nullptr) {
-		const Kind *k = kind("bunsen");
+		const Kind *k = kind(name);
 		Last &l = kept[next];
 		next = (next + 1) % kept.size();
-		l = Last{ p, gap_m, k != nullptr && p.gas > 0.0 ? at(*k, p, gap_m).soot_under : Under{} };
+		l = Last{ name, p, gap_m, k != nullptr && p.gas > 0.0 ? at(*k, p, gap_m).soot_under : Under{} };
 		of = &l;
 	}
-	const double at = along_m / (0.5e-3 * data().bore_mm) - 0.5; // (its rings a bore's radius wide, read at their middles)
+	const Data::Burner *own = data().burner(name);
+	const double at = along_m / (0.5e-3 * (own != nullptr ? own->bore_mm : data().bore_mm)) - 0.5; // (its rings a bore's radius wide, read at their middles)
 	if (!(at < UNDER - 1)) {
 		return 0.0;
 	}
@@ -433,7 +439,8 @@ double flicker_hz(const std::string &kind) {
 		return std::round(sum / n * 64.0) / 64.0;
 	}
 	const Data &d = data();
-	return puff_hz(kind == "spirit" ? 2.0 * d.wick_radius : d.bore_mm * 1e-3);
+	const Data::Burner *own = d.burner(kind);
+	return puff_hz(kind == "spirit" ? 2.0 * d.wick_radius : (own != nullptr ? own->bore_mm : d.bore_mm) * 1e-3);
 }
 
 double puff_hz(double diameter_m) {
@@ -491,6 +498,14 @@ double cone_soot_share(const std::string &kind, double param) {
 const Look &look(const std::string &name) {
 	static std::mutex lock;
 	static std::map<std::string, Look> made; // (a map: what it gave out stays where it was)
+	if (data().burner(name) != nullptr) {
+		// (Stage 565) another make's gas burner burns as a Bunsen's flame does: each channel's light a unit of its column the
+		// Bunsen's (its columns are what differ), drawn at its own size
+		Look l = look("bunsen");
+		l.drawn = nlohmann::json::parse(lab::flame::FLAME_JSON).at("field").at(name).at("drawn").get<double>();
+		const std::lock_guard<std::mutex> hold(lock);
+		return made.try_emplace(name, l).first->second;
+	}
 	const std::lock_guard<std::mutex> hold(lock);
 	if (const auto found = made.find(name); found != made.end()) {
 		return found->second;
@@ -582,10 +597,10 @@ Blend blend(const std::string &kind, Point p) {
 	const Look &l = look(kind);
 	Blend out;
 	out.light = l.light;
-	if (kind == "bunsen") {
-		const double air = data().primary_air * std::clamp(p.air, 0.0, 1.0);
+	if (const Data::Burner *own = data().burner(kind); kind == "bunsen" || own != nullptr) {
+		const double air = (own != nullptr ? own->primary_air : data().primary_air) * std::clamp(p.air, 0.0, 1.0);
 		out.toward[INNER] = c2_ch(air > 0.0 ? 1.0 / air : 1e9) / blue().ratio.back();
-		out.toward[MANTLE] = bunsen(p).cone_light;
+		out.toward[MANTLE] = (own != nullptr ? gas_burner(data(), *own, p.gas, p.air) : bunsen(p)).cone_light;
 	}
 	for (const Channel c : { INNER, MANTLE }) {
 		const auto i = static_cast<size_t>(c);

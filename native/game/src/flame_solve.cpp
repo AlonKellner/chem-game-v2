@@ -552,7 +552,10 @@ double Stream::phi(double z) const {
 }
 
 double flame_speed(const Data &d, double phi) {
-	const Fuel &f = d.methane;
+	return flame_speed(d.methane, phi);
+}
+
+double flame_speed(const Fuel &f, double phi) {
 	if (f.speed_phi.size() != 3 || !(phi < f.rich_limit)) {
 		return 0.0;
 	}
@@ -564,14 +567,21 @@ double flame_speed(const Data &d, double phi) {
 }
 
 Stream bunsen(const Data &d, double valve) {
-	const Fuel &f = d.methane;
+	Data::Burner b;
+	b.fuel = d.methane;
+	b.bore_mm = d.bore_mm, b.gas_ml_min = d.gas_ml_min, b.least = d.least, b.primary_air = d.primary_air;
+	return gas_burner(d, b, valve);
+}
+
+Stream gas_burner(const Data &d, const Data::Burner &b, double valve) {
+	const Fuel &f = b.fuel;
 	Stream s;
 	s.air_oxygen = d.air_o;
-	s.bore_radius_m = 0.5 * d.bore_mm * 1e-3;
+	s.bore_radius_m = 0.5 * b.bore_mm * 1e-3;
 	const double area = PI * s.bore_radius_m * s.bore_radius_m;
-	const double gas = d.gas_ml_min * 1e-6 / 60.0 * (d.least + (1.0 - d.least) * std::clamp(valve, 0.0, 1.0)); // m^3/s
-	const double alpha = d.primary_air * std::clamp(valve, 0.0, 1.0); // its primary air, a share of the stoichiometric
-	const double air_mol = alpha * f.air_mol_per_mol; // a mol of methane's
+	const double gas = b.gas_ml_min * 1e-6 / 60.0 * (b.least + (1.0 - b.least) * std::clamp(valve, 0.0, 1.0)); // m^3/s
+	const double alpha = b.primary_air * std::clamp(valve, 0.0, 1.0); // its primary air, a share of the stoichiometric
+	const double air_mol = alpha * f.air_mol_per_mol; // a mol of its fuel's
 	const double mass = f.molar_mass + air_mol * d.air_m;
 	s.fuel = f.molar_mass / mass;
 	s.oxygen = air_mol * d.air_m * d.air_o / mass;
@@ -584,12 +594,12 @@ Stream bunsen(const Data &d, double valve) {
 	s.speed_m_s = s.cold_speed_m_s;
 	const double phi = alpha > 0.0 ? 1.0 / alpha : 1e9;
 	if (phi < f.rich_limit) {
-		// its inner cone burns it at once to the products Burke and Schumann's rich branch gives it (as pure methane's
+		// its inner cone burns it at once to the products Burke and Schumann's rich branch gives it (as pure fuel's
 		// mixture fraction its own fuel's share), which leave as hot as that, as fast as they expand
 		const double z0 = d.air_o / (f.oxygen_per_fuel + d.air_o);
 		s.kelvin = f.adiabatic_k - (f.adiabatic_k - d.air_k) * (s.fuel - z0) / (1.0 - z0);
 		s.speed_m_s = s.cold_speed_m_s * s.kelvin / d.air_k;
-		s.flame_speed_m_s = flame_speed(d, phi);
+		s.flame_speed_m_s = flame_speed(f, phi);
 		s.cone_light = smooth((f.rich_limit - phi) / f.cone_fade);
 	}
 	// (Stage 535) its soot by how much of its stream is fuel (the paper's rule), none once its inner cone burns it all: a
