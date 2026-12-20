@@ -230,3 +230,38 @@ def test_found_parameters_are_kept_by_name_and_taught_again_without_finding(tmp_
     a, b = dict(zip(first.found[0].tolist(), first.found[1])), dict(zip(again.found[0].tolist(), again.found[1]))
     assert all(np.allclose(a[i], b[i]) for i in a)
     assert "names" not in again.config and "store" not in again.config
+
+
+def test_a_training_stopped_at_its_time_goes_on_from_its_step(tmp_path):
+    import time
+
+    from smell import learned
+
+    q, t = _made_up_smells()
+    names = [f"smell {i}" for i in range(len(q))]
+    store, part = tmp_path / "found.npz", tmp_path / "run.part"
+    ask = dict(steps=6, batch=16, kind="bands", warm=24, names=names, store=store, part=part)
+    said = []
+    late = learned.fit(q, np.zeros(len(q)), [t], [_Colours()], until=time.monotonic() - 1.0, said=said.append, **ask)
+    assert late.unfinished and "found" in late.unfinished and not store.exists() and not part.exists()  # nothing found yet
+
+    class _Clock:  # a clock that is late from the third time it is asked
+        def __init__(self, after):
+            self.asked, self.after = 0, after
+
+        def monotonic(self):
+            self.asked += 1
+            return 0.0 if self.asked <= self.after else 2.0
+
+    real = time.monotonic
+    try:
+        time.monotonic = _Clock(4).monotonic  # one chunk of smells to find (asked once), then three steps
+        some = learned.fit(q, np.zeros(len(q)), [t], [_Colours()], until=1.0, said=said.append, **ask)
+    finally:
+        time.monotonic = real
+    assert some.unfinished == "step 3 of 6" and part.exists() and store.exists()
+    said.clear()
+    whole = learned.fit(q, np.zeros(len(q)), [t], [_Colours()], said=said.append, **ask)
+    assert whole.unfinished is None and not part.exists()
+    assert "on from step 3 of 6" in said and not any(line.startswith("found for") for line in said)
+    assert any(line.startswith("step 6 of 6") for line in said)

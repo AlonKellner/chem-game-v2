@@ -576,9 +576,11 @@ smell-texts:
 # (Stage 619) a look that is learned: a mask between two colours drawn from a code (CODE=2; TWO=1: the background's
 # colour too), trained with its mapping on four folds against ON (clip_laion) and scored on the fifth (FOLD=0) by BY;
 # DEALT=1 the zero; on the GPU (held); its sheets in build/smell/ (RECORD=1 merges into bench/smell/learned.json)
+# SPEND=600: the seconds a run may train (it stops there with what it has; the same command goes on from it), for a
+# hold of the GPU no longer than MOST (seconds, 3600) while another session waits for it
 smell-learned:
 	@mkdir -p bench/smell
-	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-learned ($(notdir $(CURDIR)))" --most $(or $(MOST),3600) --quiet 0 -- $(SMELL) learned --device mps $(if $(KIND),--kind $(KIND)) $(if $(SPACE),--space $(SPACE)) $(if $(filter 1,$(LINEAR)),--linear) $(if $(WARM),--warm $(WARM)) $(if $(FOLD),--fold $(FOLD)) $(if $(CODE),--code $(CODE)) $(if $(filter 1,$(TWO)),--two) $(if $(STEPS),--steps $(STEPS)) $(if $(filter 1,$(DEALT)),--dealt) $(if $(GRID),--grid $(GRID)) $(if $(filter 1,$(PLAIN)),--plain) $(if $(ON),--on $(ON)) $(if $(BY),--by $(BY)) $(if $(filter 1,$(RECORD)),--record bench/smell/learned.json)
+	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-learned ($(notdir $(CURDIR)))" --most $(or $(MOST),3600) --quiet 0 -- $(SMELL) learned --device mps $(if $(KIND),--kind $(KIND)) $(if $(SPACE),--space $(SPACE)) $(if $(filter 1,$(LINEAR)),--linear) $(if $(WARM),--warm $(WARM)) $(if $(SPEND),--spend $(SPEND)) $(if $(FOLD),--fold $(FOLD)) $(if $(CODE),--code $(CODE)) $(if $(filter 1,$(TWO)),--two) $(if $(STEPS),--steps $(STEPS)) $(if $(filter 1,$(DEALT)),--dealt) $(if $(GRID),--grid $(GRID)) $(if $(filter 1,$(PLAIN)),--plain) $(if $(ON),--on $(ON)) $(if $(BY),--by $(BY)) $(if $(filter 1,$(RECORD)),--record bench/smell/learned.json)
 # (Stage 619) a look of a few knobs (LOOK=bands) fitted to the gradient study's masks (EDGE=0.01 REPEAT= COUNT=14: which
 # run's), target above fit in build/smell/; KNOBS=1: only the sheet of what each knob does; SCREEN=ammonia,vanillin,hexanal:
 # one made-up screen of those smells' plumes three ways (every knob by the point, a field made for it, stamps) (RECORD=1:

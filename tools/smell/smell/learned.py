@@ -22,6 +22,9 @@ square drawn once into an atlas of grids.
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import numpy as np
 
 from . import cache, e0, looks, mappings, render, space
@@ -261,7 +264,8 @@ def found(drawn, critics: list, ts: list, which: np.ndarray, rng: np.random.Gene
 
 def fit(q: np.ndarray, irritant: np.ndarray, texts: list[np.ndarray], critics: list, code: int = CODE, two: bool = False,
         steps: int = STEPS, batch: int = BATCH, seed: int = 0, shuffle: bool = False, said=None, kinds: list | None = None,
-        linear: bool = False, warm: int = 0, names: list[str] | None = None, store=None, **more) -> Learned:  # fmt: skip
+        linear: bool = False, warm: int = 0, names: list[str] | None = None, store=None, part=None, until: float | None = None,
+        **more) -> Learned:  # fmt: skip
     """The look and the mapping trained together on smells (`q`: their points; `texts`: an array of their prompts'
     vectors a critic, centred on their mean; `critics`: pictures (n, 3, size, size) to unit vectors, each with a
     `size`). `shuffle`: the prompts dealt to other smells, the zero. A quarter of a batch are half-and-half
@@ -273,10 +277,19 @@ def fit(q: np.ndarray, irritant: np.ndarray, texts: list[np.ndarray], critics: l
     the knobs' ground is bumpy, so a mapping may never leave the middle. `store` (a path) with `names` (each
     smell's own, its structure's spelling): the found parameters are kept there by name and taken from there, so
     another mapping, or another space's, is taught the same ones without the encoders (with `steps` 0, taught and
-    nothing more)."""
+    nothing more). `until` (a moment of `time.monotonic`): a run that may hold the GPU so long and no longer stops
+    there with what it has, the found parameters in `store` chunk by chunk and the training in `part` (a path: the
+    mapping, the look, the optimiser and the dice at a step), and the model it returns says so (`unfinished`); the
+    next run with the same `part` goes on from there (not to the bit what one unbroken run gives: the pictures'
+    views are dealt by the dice of the process too)."""
+    import time
+
     from . import dream
 
     import torch
+
+    def late() -> bool:
+        return until is not None and time.monotonic() > until
 
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
@@ -285,6 +298,7 @@ def fit(q: np.ndarray, irritant: np.ndarray, texts: list[np.ndarray], critics: l
     net = _net(drawn.P, linear)
     model = Learned(reduce, net, drawn, {"code": code, "two": two, "steps": steps, "batch": batch, "seed": seed, "shuffle": shuffle} | more
                     | ({"linear": True} if linear else {}) | ({"warm": warm} if warm else {}))  # fmt: skip
+    model.unfinished = None
     xs = model._in(reduce(q), irritant)
     deal = rng.permutation(len(q)) if shuffle else np.arange(len(q))
     ts = [torch.tensor(mappings._unit(t[deal]).astype(np.float32)) for t in texts]
@@ -298,8 +312,12 @@ def fit(q: np.ndarray, irritant: np.ndarray, texts: list[np.ndarray], critics: l
         which = np.array(known[:warm]) if len(known) >= warm else spread(xs.numpy()[:, :8], warm, seed)
         key = (lambda i: names[i]) if names is not None else str
         missing = np.array([i for i in which if key(i) not in have], dtype=int)
-        if len(missing):
-            for i, got in zip(missing, found(drawn, critics, ts, missing, rng, said=said)):
+        for at in range(0, len(missing), 96):  # a chunk of smells at a time, each chunk kept as it is found
+            if late():
+                model.unfinished = f"the found parameters of {at} of {len(missing)} smells"
+                return model
+            some = missing[at : at + 96]
+            for i, got in zip(some, found(drawn, critics, ts, some, rng, said=said)):
                 have[key(i)] = got
             if store is not None and names is not None:
                 np.savez(store, names=np.array(list(have)), params=np.stack(list(have.values())).astype(np.float32))
@@ -312,10 +330,26 @@ def fit(q: np.ndarray, irritant: np.ndarray, texts: list[np.ndarray], critics: l
             miss.backward()
             first.step()
         if said:
-            said(f"taught {warm} smells' found parameters: off by {float(miss) ** 0.5:.3f} of a parameter's range")
+            said(f"taught {warm} smells' found parameters: off by {float(miss.detach()) ** 0.5:.3f} of a parameter's range")
     opt = torch.optim.AdamW(list(net.parameters()) + [w for w in drawn.parameters() if w.requires_grad], lr=1e-3, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, max(steps, 1), eta_min=1e-4)
-    for step in range(steps):
+    begin = 0
+    if part is not None and Path(part).exists():  # a run stopped at its time: on from its step
+        was = torch.load(part, weights_only=True)
+        net.load_state_dict(was["net"])
+        drawn.load_state_dict(was["look"])
+        opt.load_state_dict(was["opt"])
+        sched.load_state_dict(was["sched"])
+        rng.bit_generator.state = json.loads(was["dice"])
+        begin = int(was["step"])
+        if said:
+            said(f"on from step {begin} of {steps}")
+    for step in range(begin, steps):
+        if late() and part is not None:
+            torch.save({"net": net.state_dict(), "look": drawn.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(),
+                        "dice": json.dumps(rng.bit_generator.state), "step": step}, part)  # fmt: skip
+            model.unfinished = f"step {step} of {steps}"
+            return model
         i, j = torch.tensor(rng.integers(0, n, batch)), torch.tensor(rng.integers(0, n, batch))
         mix = torch.tensor((rng.random(batch) < 0.25).astype(np.float32))[:, None] * 0.5
         params = torch.sigmoid(net((1 - mix) * xs[i] + mix * xs[j]))
@@ -335,6 +369,8 @@ def fit(q: np.ndarray, irritant: np.ndarray, texts: list[np.ndarray], critics: l
         sched.step()
         if said and (step % 100 == 99 or step == steps - 1):
             said(f"step {step + 1} of {steps}: loss {float(loss) / len(critics):.3f}")
+    if part is not None and Path(part).exists():
+        Path(part).unlink()
     return model
 
 
@@ -552,12 +588,16 @@ def walks(model: Learned, s: space.Space, pairs: list[tuple[int, int]], names: l
 
 def run(device: str = "cpu", fold: int = 0, code: int = CODE, two: bool = False, steps: int = STEPS, shuffle: bool = False,
         on: tuple = TRAINED_ON, by: tuple = SCORED_BY, said=lambda line: print(line, flush=True), grid: int = GRID, against: bool = True,
-        kind: str = "print", smell: str = "S3", linear: bool = False, warm: int = 0) -> dict:  # fmt: skip
+        kind: str = "print", smell: str = "S3", linear: bool = False, warm: int = 0, spend: float | None = None) -> dict:  # fmt: skip
     """One fold: the look and its mapping trained on the other folds' smells against `on` (each smell asked for by
     `Space.asked`, with the term against depiction unless `against` is False), the fold's smells scored by `by`.
     The trained model is kept in the cache by what was asked. `kind` "bands": the mapping alone trained, to
     `procedural.bands`' knobs and two colours (no term against depiction: a procedure draws no thing). `smell`:
-    which space a smell's point is of (`smells`: S1 is OpenPOM's embedding, the user's "POM smell manifold")."""
+    which space a smell's point is of (`smells`: S1 is OpenPOM's embedding, the user's "POM smell manifold").
+    `spend`: the seconds this run may train (`fit`'s `until`); one that stops there returns `unfinished` alone and
+    the same command run again goes on."""
+    import time
+
     import torch
 
     from . import dream, rank
@@ -587,7 +627,11 @@ def run(device: str = "cpu", fold: int = 0, code: int = CODE, two: bool = False,
         if warm and not shuffle:  # the found parameters, kept by the smell's own name for every mapping taught them
             more |= {"names": [s.smiles[i] for i in train], "store": cache.made("learned", f"found_{kind}_{'-'.join(on)}{space.asked_tag()}.npz")}
         model = fit(s.q[train], s.irritant[train], texts, critics, code=code, two=two, steps=steps, shuffle=shuffle, said=said,
-                    kinds=kinds if against else None, **more)  # fmt: skip
+                    kinds=kinds if against else None, part=cache.made("learned", f"{name}.part"),
+                    until=None if spend is None else time.monotonic() + spend, **more)  # fmt: skip
+        if model.unfinished:
+            said(f"{name}: unfinished at {model.unfinished}: run it again")
+            return {"name": name, "unfinished": model.unfinished}
         keep(model, name)
         del critics
         if device == "mps":
