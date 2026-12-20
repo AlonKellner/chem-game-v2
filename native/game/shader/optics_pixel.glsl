@@ -9194,6 +9194,11 @@ float beam_correction(Beam b, Path q, vec2 s, float nm0, float nm1, float nm, fl
 // the beam's own stretch of the spectrum (places v_lo to v_hi). Each band's exact colour times what gets
 // through (X, Y, Z); or, `single`, each part by its share of the whole (x); or one wavelength alone.
 vec3 beam_read(Beam b, float g_lo, float g_hi, float v_lo, float v_hi, int n, float offset, Cuts cuts, float u_first, float u_last, bool single, float one_nm, Path q, int rays) {
+#if defined(OPTICS_SECOND_COLOUR) && OPTICS_SECOND_COLOUR == 2
+	if (force_body >= 0) {
+		return vec3(0.0); // (Stage 610: LAB_SECOND_COLOUR=2, for timing alone: the second colour's walk without its bands' light)
+	}
+#endif
 	if (one_nm > 0.0) {
 		float g = map_place(one_nm);
 		bool mine = g >= v_lo && (g < v_hi || v_hi >= 1.0);
@@ -11189,6 +11194,9 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 			if (!(changed && tap_body >= 0 && !tap_many && tap_count > 0.0)) {
 				continue;
 			}
+#if defined(OPTICS_SECOND_COLOUR) && OPTICS_SECOND_COLOUR == 0
+			continue; // (Stage 610: LAB_SECOND_COLOUR=0, for timing alone: no second colour read)
+#endif
 			if (flame >= 0) {
 				lit = q;
 				q = path_without(q, flame);
