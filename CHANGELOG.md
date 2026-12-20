@@ -23,6 +23,17 @@
   - `make smell-agree A= B=`: the same mapping trained against two encoders, how alike its parameters are, the
     colour's and the shape's apart (`bench/smell/agreement.json`).
 
+## 0.618.5 (2026-12-20, Stage 616; a flame against what it meets, without the solver's change)
+
+- `docs/TDD_616_FLAME_MEETS.md` (T-BURN-11, R-BURN-1, R-LIQ-12; GAME_SPEC §12.5). The bench's lab is as it was: only
+  the picture changes.
+  - **A spirit burner's flame under what stands over it**: with its wick up, its flame meets a flask over it and
+    spreads along its bottom, as a Bunsen's does under a gauze (its three fuels' ladders solved again under a floor).
+  - **One plume over a heated vessel**: a flame's hot gas and the warm air off the vessel it heats rise from the
+    vessel's top as one shimmering plume of their summed heat, not two laid over each other.
+  - The narrow floor (a crucible's), the warm floor and the gauze's mesh are a later stage (616b): they change the
+    flame's solver, so every flame is solved again.
+
 ## 0.618.4 (2026-12-19, Stage 583; a vessel moved in front of another)
 
 - `docs/TDD_583_IN_FRONT_OF_ANOTHER.md` (GAME_SPEC §12.3 "What moves is shown where it is": over another, §18 `O42`,
