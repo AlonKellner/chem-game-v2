@@ -143,9 +143,9 @@
 			"minutes": 13
 		},
 		"emulsion": {
-			"screen_s": 86.1,
-			"reading_s": 144.0,
-			"minutes": 4
+			"screen_s": 243.5,
+			"reading_s": 311.5,
+			"minutes": 9
 		},
 		"ethanol_rises": {
 			"screen_s": 141.0,

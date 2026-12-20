@@ -493,12 +493,12 @@ std::vector<Quantity> quantities_of(const ItemView &item) {
 		}
 		if (item.solid_ml > 0.0) {
 			out.push_back(Quantity{ item.id, "suspended", "g" }); // (Stage 474) the share of its solids held up
-			if (item.boundary_ml >= 0.0) {
-				out.push_back(Quantity{ item.id, "boundary_ml", "g" }); // (Stage 560)
-			}
 			if (item.cloud_ml >= 0.0) {
 				out.push_back(Quantity{ item.id, "cloud_ml", "g" }); // (Stage 522)
 			}
+		}
+		if (item.boundary_ml >= 0.0) { // (Stage 560; Stage 581: two liquids hold a boundary with no solid in them)
+			out.push_back(Quantity{ item.id, "boundary_ml", "g" });
 		}
 	}
 	if (item.kind == "balloon") {
