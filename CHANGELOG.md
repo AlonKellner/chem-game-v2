@@ -10,7 +10,7 @@
     bit.
   - **`asan_frames`' cap for a hand-written function in those units is 64 KB** (it was 384 KB).
 
-## Unreleased (2026-12-20, Stage 638; every generated function's frame held under ASan, before a land)
+## 0.638.0 (2026-12-20, Stage 638; every generated function's frame held under ASan, before a land)
 
 - `docs/TDD_638_ASAN_FRAMES.md` (dev cycle; no behaviour, no record changes).
   - **A new gate entry, `asan_frames`**, compiles the units that hold generated functions as the asan tree does, and
@@ -20,6 +20,44 @@
     Each run proves itself on a planted function too big.
   - **Glassware's generated table writes each shape as a function of its own:** `built_shapes` was 161 KB under ASan
     with 31 shapes, and each shape's function is now under 200 bytes. Its values and order are as before.
+
+## 0.631.3 (2026-12-20, Stage 615; a reaction far from its balance is a source the heat solve sees)
+
+- `docs/TDD_615_A_SOURCE_IN_THE_SOLVE.md` (R-CORE-1; GAME_SPEC §5 "Conduction", §3). The user's choice through the
+  inbox (question 22).
+  - **The heat of a rated reaction far from its balance goes into the heat solve as a source over the step**, in any
+    cell (Stage 483 did it for a flame's zone alone). The guide no longer counts it as heat hidden from the solve.
+    magnesium_oxide takes 6421 steps where it took 9196 (its slowest minute 532 where 2400: the crucible's burning
+    magnesium, its contents within kelvins of its walls since Stage 589, was held to 1/240 s by it), activity_series 801
+    where 1521; the crucible's converge reads 0.55 resolutions from short steps where it read 1.0.
+  - T1 takes a sourced cell's temperature without its source among its network's extremes, as the solve's bound does
+    (the step's trace carries the sources).
+  - demo's flask reads 0.11 K warmer from step 17 (1.13 of its resolution) and magnesium_oxide's flare 3.5 K hotter
+    (1217.2 °C); 30 experiments' readings move within their resolution.
+
+## 0.631.2 (2026-12-20, Stage 620; a spirit burner burns steadily)
+
+- `docs/TDD_620_SPIRIT_BURNS_STEADY.md` (fix forward of Stage 587, T-BURN; R-SMOOTH-1; GAME_SPEC §3, the step guide).
+  Records with a lit spirit burner move (listed in the TDD; they land first, approved after).
+  - **Fixed: methanol's and propan-2-ol's flames jumped frame to frame.** A spirit lamp's zone burns all but e^-9 of
+    the vapour it holds as a frame's step begins, so what it holds as the step ends is what that step's wick brought,
+    whose amount is the step's length. The step guide followed it, and the steps cycled between 1/240 s and 1/60 s,
+    each lamp's flame between 0.6 and 2.9 of what it burnt. The guide no longer reads a rate that spent its own species
+    in its step (1 - e^-2 of it or more); what brings that species is still measured. Each fuel's lamp, alone and
+    under a flask, burns within a few millionths of itself frame to frame after a wait.
+
+## 0.631.1 (2026-12-20, Stage 625; what a soot film costs a frame, findings)
+
+- `docs/TDD_625_SOOT_FRAME_COST.md` (R-GPU-5). Findings only: nothing in the game changes, to the bit.
+  - **Mixtures seen close slowed with Stage 538's soot.** Its bath's beaker stands over a yellow flame, and the soot on
+    it darkens all through the boil at the tutorial's 10x clock. Each commit's tree timed by its own close census: 6x
+    12.5 ms on Stage 568's, 19.6 on 538's, 18 to 23 since. With the `burner.soot` knob off, same build: the fit 2.6 ms
+    against 6, 6x 12 against 19.
+  - **Why**: a film is drawn anew as a ring's lightness moves by 1/200, some ten times a second there, and every kept beam
+    through its rows is traced again, though a film turns no ray.
+  - **Tried and dropped**: its darkness left out of what traces a ray again (traced pixels then keep the old soot, one or
+    two visibly); a film held to 1/100 (half the gain, pixels past 1 on the eye metric). Open: a beam that records the
+    films it crossed and is re-coloured as they darken.
 
 ## 0.631.0 (2026-12-20, Stage 631; the approvals say who moved each record, and what moved first)
 
