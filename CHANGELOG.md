@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 609; every question for the user asked of the inbox first)
+## 0.609.0 (2026-12-20, Stage 609; every question for the user asked of the inbox first)
 
 - `docs/TDD_609_QUESTIONS_TO_THE_INBOX.md` (T-DEV; the user's request, 2026-12-20). No behaviour of the lab changes, and
   no record does.
