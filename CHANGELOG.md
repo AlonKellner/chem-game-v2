@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## 0.627.0 (2026-12-20, Stage 627; a GPU run refuses an extension older than its tree)
+
+- `docs/TDD_627_STALE_EXTENSION_REFUSED.md` (dev cycle; no behaviour, no record changes).
+  - **A GPU run on a tree's own project refuses an extension older than what it is built from** (`native/`'s
+    sources, `data/`), and says `make native`. After `make land` fast-forwarded FPS's branch, a census played today's
+    tools on yesterday's extension and hung the GPU ("timeout waiting for fence" every frame).
+  - It is checked in `tools/gpu_snapshot.py`'s `snapshot`, so it covers pass_times, census, compile_cost and every
+    `gpu_snapshot.py run`. `GPU_STALE_OK=1` plays it anyway.
+  - The make targets already built first, and `make run` and `make play-ready` fingerprint their inputs.
+
 ## 0.624.1 (2026-12-20, Stage 622; the second colour by ratio)
 
 - `docs/TDD_622_SECOND_COLOUR_BY_RATIO.md` (T-REN-ZOOM-19; R-GPU-5; GAME_SPEC §12.2, §18 O51). The lab is as it was:
