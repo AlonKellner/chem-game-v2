@@ -84,7 +84,8 @@ heater's thermocouple took to peak in a dry well (20 s; a heavier tip in a coole
 
 ## 6. Records
 
-(to come)
+None moved: no bench, session or experiment fits one, and what is saved of one is saved only where it is fitted.
+The commit gate's goldens unchanged.
 
 ## 7. Open
 
