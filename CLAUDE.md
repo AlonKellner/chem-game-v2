@@ -92,7 +92,11 @@ answered on the user's behalf; go on. Exit 4: it is the user's; only now ask the
 question. Never ask the user and the inbox the same question at once. (Stage 614) Once `make ask-wait` says signed, commit
 the sign-off and `make land` at once: the land waits for the branch's gate itself. **Whenever you tell the user you are
 waiting, name on what**: the inbox's request N (open or brought to the user), a run's URL, or the user's answer to a
-question the inbox gave them. Never "waiting" alone.
+question the inbox gave them. Never "waiting" alone. (Stage 617, the user, 2026-12-20) **When you have no active work**
+(nothing claimed and building: only waiting on the train, or a track ended), tell the inbox: `make ask KIND=question
+SUMMARY='no active work: <what is queued or landed>' QUESTION='next? <your proposal, or that your track is done>'`, and
+wait. The inbox gives you the next work or tells you to stop (the user then closes the session), or brings it to the
+user. Start no new work of your own after a track ends.
 
 **No stage is complete without its sign-off: the user's, or the inbox's on the user's behalf (`make ask-wait` says
 which).**

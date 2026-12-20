@@ -81,6 +81,22 @@ holds your notes on what the user cares about. Read `taste.md` and the last verd
 - Every so often, compare your signed and escalated verdicts with the user's. If the user approved every escalation
   of a kind without remark, sign that kind from then on, and note it.
 
+## Sessions with no active work (Stage 617)
+
+(The user, 2026-12-20: "Make sure that sessions also inform you when they have no active work, then you can decide
+whether they should do something or be closed.") A session with nothing claimed and building asks you
+(`make ask KIND=question`, its summary starting "no active work"). Answer it:
+
+- **Next work**: the next item of an approved track that fits it, an unowned open issue it suits, or a fix forward it
+  knows the cause of. Prefer what no other session already covers.
+- **Stop**: its track is done, or another session covers what is left. Say so, and tell the user which sessions can be
+  closed (only the user closes a session).
+- **Escalate** when it is the user's: a new track, a direction the user has not approved, or closing a session they
+  may want kept. The user said: "you can escalate any of the decisions to me if you think it's appropriate".
+
+When the user asks which sessions are idle, read `ListAgents` and each idle session's last message: "idle" can mean
+only waiting on a run it started.
+
 ## Your rhythm
 
 - Watch for new requests: a Monitor on `make -s inbox` every couple of minutes, or `ls -t requests/`. Decide each

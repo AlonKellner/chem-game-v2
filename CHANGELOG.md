@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-20, Stage 617; a session with no work tells the inbox)
+
+- `docs/TDD_617_NO_WORK_TOLD.md` (T-DEV; the user's request, 2026-12-20). No behaviour of the lab changes, and no record
+  does.
+  - **A session with no active work tells the inbox** (`make ask KIND=question`, "no active work") and waits. The inbox
+    gives it the next work, tells it to stop so the user can close it, or brings the choice to the user. No session
+    starts new work of its own after its track ends.
+
 ## 0.614.1 (2026-12-19, Stage 586; a frame that finds the lab's steps still running waits for none of them)
 
 - `docs/TDD_586_FRAME_NOT_WAITED.md` (GAME_SPEC §13.1; R-GPU-5, T-GPU-5). The lab and the picture are as before: the same
