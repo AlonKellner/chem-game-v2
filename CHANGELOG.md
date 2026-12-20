@@ -10,7 +10,64 @@
   - **Fixed: the S key on a second vessel** while the first was still being shaken now shakes it at once. In a tutorial that
     asked for both in turn, the second never began and the step never went on.
 
-## Unreleased (2026-12-18, Stage 572; iodine taken out of water by an oil)
+## 0.601.6 (2026-12-18, Stage 565; fuels, and a gas cartridge burner)
+
+- `docs/TDD_565_FUELS.md` (T-BURN-8, R-BURN-4; GAME_SPEC §7, §12.5, §13). Every bench that was is as it was.
+  - **A cartridge burner**: a burner on a can of liquid butane (`make` `cartridge`), 60 g of it an hour wide open at
+    20 C, as a laboratory cartridge burner's maker gives. Its gas is the liquid's vapour, its pressure the liquid's: as it
+    burns the can cools and its flame weakens; in a cold room it barely burns; it goes out as it empties.
+  - **Four fuels in the tables**: propane and butane (liquid and gas), methanol and propan-2-ol, with their boiling and
+    burning; each held to its sources (NIST's vapour pressures and heats, Westbrook and Dryer's rates).
+  - **A flame of any fuel**: the flame's shape is solved at build for each make of burner and its fuel, and its limits
+    follow its fuel's flame speed (NACA Report 1300).
+  - **A sealed can of liquid butane could not be made**: a sealed cell's temperature was judged before it was given its
+    energy. Now it is judged at the energy it is given.
+
+## 0.601.5 (2026-12-19, Stage 593; a smell from a structure, measured)
+
+- `docs/TDD_593_SMELL_FROM_STRUCTURE.md` (T-SMELL-1; R-SMELL-1 and R-SMELL-2 partly). Research tools only
+  (`tools/smell/`, outside every gate): the game is as it was.
+  - **A compound's smell is predicted from its structure and the prediction is measured.** From what the game can
+    count of a molecule, a model gives the words that describe its smell, whether it smells at all, whether it
+    irritates, how pleasant it is and at what amount it is first smelled. On molecules held out it finds the words
+    with an AUROC of 0.80 and "no odour" with 0.95, pleasantness with r 0.61, and the threshold within a factor of
+    ten (`bench/smell/e1.json`).
+  - **Small and inorganic molecules read worse,** and are scored apart, as is a panel of the game's gases and a
+    laboratory's classic smells that the model never sees (`bench/smell/panel.json`). For the lab's known gases a
+    measured row has to stand above the estimate.
+  - **The rows:** five public sets joined on structure, 6,747 molecules. Each source's terms and each file's hash are
+    in a ledger (`tools/smell/sources.json`); nothing fetched is committed, and what may not ship is marked.
+  - **A mixture's smell** follows the rule of `docs/roadmap/SMELL.md` §3, its invariants tested. How intensity grows
+    with concentration is fitted from people's ratings at two dilutions; the rule's other constants are design
+    values, said as such.
+  - Long runs go to GitHub's runners (`make smell-remote`), which make the same rows and folds as this machine, bit
+    for bit.
+
+## 0.601.4 (2026-12-19, Stage 584; a crystal's sheen)
+
+- `docs/TDD_584_SHEEN.md` (T-LIQ-18, R-LIQ-13; GAME_SPEC §12.3 "A crystal's face is a mirror").
+  - **Iodine's crystals glint.** Each needle of a deposit has a face, turned from the glass it grew on by a tilt of its
+    own, that turns away Fresnel's share of iodine's index (n 2, k 1 to begin: 0.2 met straight on, the user's eye to
+    judge). What it turns away is a ray of its own, walked into the room as the glass's front reflection is: a coat
+    of crystals shows a violet-grey sheen over its near-black, each face by its angle. It turns with its vessel and
+    grows from nothing with its crystal: nothing pops. Lamps and flames light nothing yet, so there are no sparks.
+  - `data/optics/media.json`: a surface may name its faces' index (`faces`, an `nk_table`); iodine's deposit does.
+  - **Fixed: a wall's dew dried up whole left what was dissolved in it dry** (invariant X2, the user's cold finger): the
+    last quantum of its water now stays while something is dissolved in it, as everywhere else in the kernel. Invariant WD1 reads what a wall held of its solid as it gave it back, not as the step began, and a face's rows of one gas summed against its ledger (a gas given back from two of its phases in one step).
+
+## 0.601.3 (2026-12-19, Stage 585; a nucleation rate's nuclei borne by the trapezoid)
+
+- `docs/TDD_585_NUCLEI_BY_THE_TRAPEZOID.md` (GAME_SPEC §3; R-CORE-1). A step bore its nuclei at its nucleation rate
+  as the step began, and the guide held that rate to 2 % of itself a step. The nuclei now have the trapezoid an
+  extent has had since Stage 175: half the rate's change over the step is borne with the next. Their rate's change is
+  held to what the trapezoid misjudges instead, a third of itself a step. Ammine's step 5 at 100x takes 177 steps of
+  its ten seconds where it took 332, no farther from short steps (its worst sample, step 22's drying, is as it was).
+  Every experiment against short steps: 80 of 90 alike, all steps 2.1 % fewer (alum 12 %, ammine 12 %, solubility
+  18 %, yield 24 %), the same 34 over a resolution.
+  A reaction still paying back what a long step took too much is no longer said to stop (the demo's crystals were
+  said to grow twice).
+
+## 0.601.2 (2026-12-18, Stage 572; iodine taken out of water by an oil)
 
 - `docs/TDD_572_EXTRACTION.md` (GAME_SPEC §6 Across a boundary, §10; T-SEP-13 part 3, T10, R-SEP-3, R-SEP-6).
   - **Iodine dissolves in an oil.** Crystals of iodine dissolve in cyclohexane to its measured solubility (2.7 g in 100 g at
@@ -28,6 +85,81 @@
     condenses, as every vapour does, to a mist of liquid iodine that freezes in time.
   - **Fixed: water condensing into a dry vessel** (dew into an oil) could hold nothing dissolved until the next step: its balance
     is now found in the same step.
+
+## 0.601.1 (2026-12-19, Stage 579; main's verification mended: the smoothness walk's names, the sanitizers' keys)
+
+- `docs/TDD_579_SMOOTH_NAMES.md` (GAME_SPEC §12.8, §18 SM1; R-SMOOTH-1). The lab is as it was: every digest, record and session.
+  - **The smoothness walk names a change by the thing it lies on.** A stirring rod or a tripod's leg lying across a vessel had taken the vessel's changes, and they were told as the screen's own: 76 rows of main's walk on 2026-12-18. A bar now counts only where it lies.
+  - **The record of what changes at once made again on all 90 experiments** (`bench/smooth/`): 105 rows renamed, and 45 rows new or worse since 2026-12-17, recorded with the user's approval and listed as Open in the TDD. Main's daily walk is green again and catches the next one.
+  - **A keys run under the sanitizers has an hour, not 900 s.** `hydrogen_volume` does the same work as before, and took 705 s alone on a runner.
+
+## 0.601.0 (2026-12-19, Stage 601; a slimmer context)
+
+- `docs/TDD_601_SLIMMER_CONTEXT.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **CLAUDE.md cut from 27.5 KB to 9.8 KB.** Its full command catalogue moves, word for word, to `docs/WORKFLOW.md`
+    "Commands", and its per-header map to `docs/ARCHITECTURE.md` "The map". It keeps the rules, the everyday
+    commands and a directory a line. A line that went in CLAUDE.md's map or catalogue goes there now.
+  - **Every make's banners are said once per worktree**, again after an hour or when they change (`tools/said.py`;
+    `BANNERS=all`: every make). This covers main's failure, the approvals waiting and the inbox's verdict.
+  - **`make remote CMD=` passes its command as written**: `$OUT` and a redirect are the runner's.
+
+## 0.600.0 (2026-12-19, Stage 600; the inbox's sign-off lands)
+
+- `docs/TDD_600_INBOX_SIGN_OFF_LANDS.md` (fix forward of Stage 599). No behaviour of the lab changes, and no record does.
+  - **`make land` takes the inbox's sign-off.** It took only "signed off by the user", so it refused every stage the
+    inbox signed (stage-593 first).
+  - The inbox's sign-off is checked against the inbox's own record: the request it names must be signed for that
+    stage and branch.
+
+## 0.599.0 (2026-12-19, Stage 599; the inbox)
+
+- `docs/TDD_599_INBOX.md` (T-DEV; the user's request, 2026-12-19). No behaviour of the lab changes, and no record does.
+  - **A stage's sign-off is asked of the inbox, not of the user in each session.** `make ask SUMMARY='...'` puts the
+    request in one inbox with what the stage changed; `make ask-wait` waits for the verdict. An inbox session signs
+    it off on the user's behalf, rejects it where the user plainly would, or brings it to the user.
+  - The user's verdicts and overrulings are kept, for the inbox to learn what the user cares about.
+  - The user answered about two thirds of some 160 messages in five days with "status?", "signed off" or "proceed".
+
+## 0.597.1 (2026-12-19, Stage 594; main's carry record after Stage 557)
+
+- `docs/TDD_594_CARRY_RECORD_AFTER_557.md` (GAME_SPEC §12.3, §18 O50). Nothing in the game changes.
+  - **Main's carry record made again** (the user's approval): since Stage 557 a vessel taken up comes nearer over 0.15 s,
+    and the pass does not carry a picture that changes size, so the close carry's worst frame is 11.8 % torn where 9.4 was
+    recorded, and a set-down's mean 5.3 % where 4.8. It failed ctest `carry_record` on main, and every train with it.
+
+## 0.597.0 (2026-12-19, Stage 597; land first, approve after)
+
+- `docs/TDD_597_LAND_FIRST.md` (T-DEV; the user's decision, 2026-12-19). No behaviour of the lab changes, and no record
+  does.
+  - **A reading that moved beyond its instrument's resolution no longer stops a stage.** Its record is made, and what
+    moved is listed for the user, who looks at it when back: `make approvals` (every make says how many lists wait). A
+    reading the user does not take becomes a fix-forward stage.
+  - The train, the pre-land, `make remake`, `make verify-record`, `make records` and `make sessions` do so.
+    `APPROVED=0` (or `APPROVE_LATER=0`): refused, as before. Smooth's, carry's and the estimators' records wait for
+    `APPROVED=1` as they did.
+  - Fixed stages waited 5 to 14 hours overnight for an approval of records that main's merges had moved (514, 441,
+    567).
+
+## 0.596.1 (2026-12-19, Stage 592; the smell track written down)
+
+- `docs/TDD_592_SMELL_TRACK.md` (T-SMELL-0; R-SMELL-1 to R-SMELL-6). Documents only: the game is as it was.
+  - **A track for smell** (`docs/roadmap/SMELL.md`, the user's ask of 2026-12-19): what the air smells like, shown
+    around the cursor and over the picture by one core mechanic: the airborne mixture's place in smell space, a trained
+    mapping to a few parameters, an animated look.
+  - **The research comes first:** any compound's smell predicted from its structure, eight candidate looks and four
+    pleasantness marks, six mappings, a cross-validated ranking and a blind gallery for the user's choice. The game's
+    two modes follow that verdict.
+  - **What was surveyed:** how the game holds its gases, what people match to a smell, what a picture's encoder can
+    tell, the models and their data's terms.
+
+## 0.596.0 (2026-12-19, Stage 596; a train GitHub's network failed is run again)
+
+- `docs/TDD_596_NETWORK_NOT_THE_STAGE.md` (T-DEV). No behaviour of the lab changes, and no record does.
+  - **A train that GitHub's network failed runs its failed jobs once more**, and its branch stays in the queue. On
+    2026-12-18 one whose checkouts and Godot download failed was read as its stage's failure, and Stage 572 was out of
+    the queue for a day: the download was not counted as a runner's setting up, nor a job other than a shard's, and the
+    jobs cancelled beside them were counted against it.
+  - **Godot's download is tried again** before its job fails.
 
 ## 0.580.0 (2026-12-18, Stage 580; the rays' budget and the level of detail held together)
 

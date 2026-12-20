@@ -1,5 +1,64 @@
 # Workflow
 
+## Commands (Stage 601: moved here from CLAUDE.md, verbatim)
+
+Every make target with what it does, the stage that made it and its knobs. CLAUDE.md keeps the everyday ones.
+
+```bash
+make check                      # the engine-free build, then every ctest entry
+make check AREA=core            # core | lab | all
+make check TC="sweeps*"         # one doctest filter in chem_tests (CHEM_SWEEP_WORLDS=n scales the conservation sweep)
+make check LTC="journal*"       # one in lab_tests (LSF="test_ui.cpp": one file); a filter builds its binary alone (Stage 190)
+make lab-tests                  # one binary built (chem-tests, chem-tool too), not the whole tree
+make quick                      # between commits: only what a change can affect (result cache)
+make gate                       # before every commit: core, ctest's fast tier (no entry over 10 s; GATE_FAST_S=0: all) within 30 s of the machine (GATE_TEST_BUDGET_S; 0: all), the extension, the Godot suite, goldens unchanged
+SKIP_GODOT=1 make gate          # every engine-free gate
+make gates                      # optional (the stage's close is the commit gate; main's verification runs everything after a land): every entry (the long tier too), plus ASan+UBSan on the short entries; the step's cost in instructions against main's (Stage 75); the truth's comparisons every third sample; its cache takes only what passed at a merge gate (GATE_CACHE=0: everything)
+make gates-full                 # before a release: every sample, every entry under the sanitizers
+make pre-land                   # optional (Stage 306): main merged into a scratch copy, its fast tier, then CI's full gate on it, before the sign-off (15-30 min); for a stage whose merge with main is in doubt
+make land                       # at the user's sign-off: the branch queued (Stage 276); a conductor lands every queued branch together, merged on main, on one CI full gate, the stage's only one (Stage 306; none again where a pre-land's merge passed), halved on a failure; the sessions' records re-made on the train within resolution (Stage 277); LAND_TRAIN=0: one land alone, LAND_CI=0, GitHub down: the local fast tier alone
+make land-status                # (Stage 277) the land queue, the train on its way, the last day's outcomes (every make says its branch's)
+make claim TOPIC='...'          # (Stage 448) the next free stage number, claimed (N=: one asked; Stage 453: in a stage-N worktree, N); make claims lists them: no message needed
+make news                       # (Stage 448) the lands of the last day and what to do after merging main (every make says those since its last)
+make gpu-study RUN='./s.sh'     # (Stage 448) a study of many GPU runs holding the GPU once (MOST=7200 its limit, slots.py renew; QUIET=90); slots.py holder: who holds it
+make land-check                 # what merging main would leave (every gate prints it as a line)
+make flame-fields               # (Stage 481) the flame fields' rungs the cache lacks (a change to the solver or its data) solved on the runners and kept here: the build then solves none
+make remote-check AREA=lab      # (Stage 210) the same on GitHub's runners (LTC=, TC=, RE=, ASAN=1; Linux): what would take this machine past 5 min; (Stage 417) with no filter, the branch's own CI gate waited for (THOROUGH=1: every entry at every sample)
+make remote CMD='...{item}' ITEMS=@experiments   # a command per item in shards on the runners; files back in wip/remote/
+make local-waits                # every local run's wait and length (tools/slots.py report)
+make native                     # the Godot extension, data copy, import
+./run_tests_parallel.sh         # the Godot host's GUT suite
+make run                        # the game (the Godot host; FLAT=1: drawn flat, as with no compute, Stage 244; FULL=1: the picture with no limit on a ray, the truth's, Stage 465)
+make web-serve                  # (Stage 251) the branch's newest web page (release.yml's web job) served cross-origin isolated, opened
+make screenshots                # pictures of the host through the demo -> build/screenshots (one with a vessel held over another), the GPU's settled optical pass against the truth on the eye metric (O4; `LAB_O4_PRINT=1`: each pixel off, with what its frames come to on the CPU in double and in single precision) and its cost (headless first, then a window for a few seconds, time-limited)
+make pass-cost                  # the optical pass's cost on the GPU (Stage 33): a play (data/plays/cost.json: settled, a vessel carried, poured by hand, stirred) timed mark by mark, then every history starting again; headless first, then a window, time-limited
+LAB_SHOTS=$PWD/build/screenshots make pass-cost PLAY=data/plays/viewer.json   # the spectral viewer and the room's view on the GPU, timed, with pictures (Stage 42)
+make pass-cpu-profile           # (Stage 247) where the pass's time goes on the CPU, by the per-pixel source's functions (a sampler on the study, a tree of its own; ONLY=viewer one play)
+make pass-coverage              # (Stage 252) what of the per-pixel source the study's plays run (the coverage tree's chem_tool, one thread); TRY=data/plays/a.json: what a further play would add
+make shader-profile             # (Stage 259) every pass of the optical shader compiled off the GPU (glslang, spirv-opt) as the Godot host assembles it: what each holds, its main written out as its device meets it; PASS=, WITH=1, STUB=f,g (ctest shader_compiles holds the counts: tools/pass_budget.json, `tools/pass_compile.py --write` where a stage adds to a pass)
+make compile-cost               # (Stage 259) each pass's cold compile on the device (a window, time-limited, some five minutes a run; on a snapshot of the project, Stage 286: the tree builds on meanwhile); BASE=<commit>, STUB=f,g: without those functions
+make pass-times                 # (Stage 272) each pass's milliseconds on the GPU by a play's mark (a window, time-limited; the governor off, each pass ended and waited for); PLAY=, BASE=<commit> turn about (TURNS=3), STUB=f,g, WHOLE=1 one wait a frame, PLAIN=1 the frame's own, GOVERNED=1 a player's, FPS=n the frames held to a rate; a waited mark's milliseconds compare versions and passes, a player's frame is the unwaited rows; on a snapshot of the project (Stage 286): the tree builds on meanwhile
+make pass-ab BASE=main          # (Stage 242) the per-pixel source against BASE's, on the CPU: the same bits (PICTURE=1: or the same picture, no pixel over 1 on the eye metric); make pass-study prints each play's marks; the source's size is held by ctest shader_budget (tools/shader_budget.json)
+make demo                       # the 3-stage demo, headless: the commands and what was measured
+make demo-bench                 # its step cost
+make verify-check               # each experiment's strict run against its golden record, by its readings (make verify-record re-records; Stage 597: a reading moved beyond its resolution is recorded and listed for the user, make approvals; ctest verify_golden.*, the long tier)
+make times-check                # each experiment's person run's time against data/times.json (make times-record writes it again; verify_golden.* holds it too)
+make sessions-check             # the sessions against their records, digest for digest (make sessions re-records: as it is where every reading is within its instrument's resolution of the record's; a reading beyond is a behaviour change: Stage 597, recorded and listed for the user, make approvals)
+make estimates-record           # (Stage 519) each estimator's hold-out kept (bench/estimates/holdout.json; chem_tool estimate prints it); ctest estimates_holdout holds every method to a tenth over it, APPROVED=1 where one got worse
+make smooth-check ID=a,b        # (Stage 545) SM1: what changes at once on the bench (experiments walked on the runners, some 5 runner-hours for all) against the record of what stands (bench/smooth/); smooth.yml does it daily on main; make smooth-record writes it (APPROVED=1 for a row new or worse, only after the user approved)
+make carry-check                # (Stage 578) O50: a bottle carried by hand (data/plays/carried.json), each frame of its moves held to the truth on the pass's own frames (some 4 min; ctest carry_record, the long tier), against the record of how torn each mark stands (bench/carry/; make carry-record writes it, APPROVED=1 for a row worse); make carry-study SHOTS=dir: each mark's worst frame as a picture (CARRY=0: as before the stage)
+make carry-gpu                  # (Stage 578) the same measure of the GPU's own frames: the play in the game, each frame as the pass shows it read back and held to the truth (LAB_TEAR; a window, time-limited, some 3 min), against bench/carry/<play>_gpu.json (make carry-gpu-record writes it; CARRY=0: without the carry)
+make shares-record ID=a,b       # (Stage 332) each reason's share measured on the runners and merged into data/shares.json (none named: every experiment); ctest shares_drift holds it to the golden records: a record moved past a tenth of its gap wants it again
+make smell-check                # (Stage 593) the smell pipeline's own tests (tools/smell/README.md: smell-env, smell-fetch, smell-e1, smell-remote; outside every gate)
+make ask SUMMARY='...'          # (Stage 599) a stage's sign-off asked of the inbox (LOOK=, QUESTION=, EVIDENCE=); make ask-wait in the background: its verdict; make inbox: the inbox session's
+make approvals                  # (Stage 597) the readings recorded beyond their resolution, the stages gone on, for the user to look at (DONE=1,2 or DONE=all: taken)
+make records                    # (Stage 416) a behaviour stage's records in one chain: verify-record (APPROVED=1 as its), pace-parts, times-record, then shares-pending (a record moved past its shares: named in bench/verify/shares_pending.txt, measured on main after the land, written in by the next train) and shares-smoke (once over on the runners; SMOKE=0 not)
+```
+
+- Native tests: doctest `TEST_CASE`s in `native/tests/*.cpp` (`chem_tests`) and `native/tests/game/*.cpp` (`lab_tests`); names end with their stage, `(Stage N)`. Each `chem_tests` source file is a ctest entry and each `lab_tests` test case one (`lab_tests.<file>.<n>`; a `// ctest: parts N` or `// ctest: threads N` line before a case splits its loop or gives it threads), run side by side; a test that holds many pixels to the brute-force truth leans on the reference's own threads (`LAB_THREADS`) and, under the sanitizers, samples sparsely (`sparse()`, `tests/support/sparse.hpp`): `docs/WORKFLOW.md`. A simulation several cases start from is played once, by a ctest fixture (`// ctest: fixture setup NAME` before the case that plays it, `// ctest: fixture NAME` before those that read it; `tests/support/fixtures.hpp`; the demo's: `test_demo_record.cpp`). The sanitizer build's labs check no invariant (`LAB_CHECK=0`: the release build checks every one on the same steps; `chem_tests` keeps them under the sanitizers). The result cache and the build cache are shared by every worktree (`~/Library/Caches/chem-game-v2/`; Stage 68).
+- **One full gate at a time on the machine** (`tools/gate_queue.sh`, `docs/WORKFLOW.md`): `make gates` and `gates-full` take a ticket in a queue every worktree shares (`~/Library/Caches/chem-game-v2/gate_queue`) and run in the order they asked; `make gate`, `quick` and `check` run at once, niced (Stage 118). `GATE_QUEUE=0`: beside the others. ctest `gate_queue`.
+- **Fetched data is documented and held to its source**: any data fetched from outside and used to change or fix the code (a measured or fitted value, a constant, a calibration) is documented in full (`docs/DATA_SOURCES.md`: the source, what was read, the fit, the confidence) and has a gate test that runs the model at the source's own conditions and checks what the source measured (the measured kinetics: `native/tests/test_measured.cpp`), so a change to the data or to the code that reads it fails the gate. Every number in `data/` has an entry in `data/sources.json` (measured with its tests and doc rows, calibrated with why, estimated with its method and error, or design; one entry a value; but for a design, the `licence` its source is used under, Stage 510); ctest `data_sources` fails on one without, so new data cannot enter undocumented or untested.
+
 ## The three build trees
 
 | Tree | Built by | Contains | Used for |
@@ -129,6 +188,17 @@ main for the first time has no `tools/merge_tables.py` of its own yet. Such a br
 probe merge by main's attributes always (the train's tip's), so a branch from before a new driver merges by it too. ctest `merge_drivers` holds them in a scratch
 repository.
 
+## Sign-off: the inbox (Stage 599)
+
+(The user, 2026-12-19, `docs/TDD_599_INBOX.md`.) A stage's sign-off is asked of the inbox, not of the user in its
+session: `make ask SUMMARY='what it does, what moved' [LOOK='cd <worktree> && make run'] [QUESTION='...']
+[EVIDENCE='a.png,b.png']` (after `make play-ready` where a look is asked), then `make ask-wait` in the background.
+The inbox session judges every request on the user's behalf: it signs it off (`Stage N: signed off by the inbox, on
+the user's behalf (DATE; inbox request R)`, then `make land`), rejects it where the user plainly would (its why:
+fix, ask again), or brings it to the user, whose verdict ends the wait. It keeps every verdict and its notes on what
+the user cares about (`~/Library/Caches/chem-game-v2/inbox/`: `verdicts.jsonl`, `taste.md`). A question that is not a
+sign-off is still asked in the session.
+
 ## Landing
 
 (Stage 118; the user's goal: a land in well under 5 minutes, 5 minutes the bound.)
@@ -213,7 +283,8 @@ repository.
   marks sessions' records for re-recording, they are played on the train's build and re-recorded there (`Stage N: the
   sessions re-recorded on the merged build`) if every reading is the train's or the branch's, or within its
   instrument's resolution of one; else the branch is left out (`records`, what moved: the user's approval, then
-  `make pre-land APPROVED=1` on the branch). (Stage 310) **An experiment played in parts** (`bench/verify/parts.json`)
+  `make pre-land APPROVED=1` on the branch). (Stage 597, the user) Since, a reading beyond is recorded and listed for
+  the user (`make approvals`) and the branch goes on; one with nothing to hold it to is still left out. (Stage 310) **An experiment played in parts** (`bench/verify/parts.json`)
   has its points checked on the train's build where a merge put them in doubt (no side has both the merged points
   and the merged lab: `land.parts_in_doubt`): its parts side by side (about 100 s); where one does not hold, its
   golden record and points are made again and its pace parts, the record held within its readings' resolutions.
@@ -238,7 +309,8 @@ repository.
   log's command (its shards ran each failed entry once more already, Stage 346). (Stage 415) A run that failed on its
   runners alone (no entry failed; every failed job failed making its runner ready: `tools/ci.py`'s `SETUP_STEPS`) is
   neither halved nor made again: its failed jobs run once more on the same run, waited for, and the train settles
-  on that verdict (once a train). (Stage 499) A train whose build or Godot job failed is failed at once, its run
+  on that verdict (once a train; Stage 596: any job's setting up, the Godot job's download among them, and the jobs a
+  failure cancelled counted against nothing). (Stage 499) A train whose build or Godot job failed is failed at once, its run
   cancelled (`LAND_BUILD_ENDS=0`: run to its end), and a failed train first leaves out the branches whose own gate is
   red by now, the rest made a train again, before anything is searched or halved. (Stage 355) A branch pushed or queued
   again while its train ran is left out of the push, and main lands with the rest. What the train took of it is in
@@ -1011,7 +1083,13 @@ while a file under `bench/` differs from the index.
 Any change to the physics, the data or a session's script changes its record's digests. What that change is, the
 record's readings say (Stage 147, below): within each instrument's resolution, `make sessions` makes the record again
 as it is; beyond it, re-recording is a behaviour change: show what changed (the readings' table, `make demo`) and
-why, get the user's approval, then `make sessions APPROVED=1` and commit the record with the change.
+why, get the user's approval, then `make sessions APPROVED=1` and commit the record with the change. (Stage 597, the
+user, 2026-12-19) Land first, approve after: `make sessions`, `make verify-record` (and `make records`), `make
+pre-land`, `make remake` and the train record a reading beyond its resolution and list it for the user
+(`tools/approvals.py`, `make approvals`; every make says how many lists wait), the stage going on; `APPROVED=1`: the
+user approved it already, not listed; `APPROVED=0` or `APPROVE_LATER=0`: refused, as before. A stage shows its own
+table at its sign-off; a reading the user does not take becomes a fix-forward stage. Smooth's, carry's and the
+estimators' records still wait for `APPROVED=1`.
 
 - (Stage 147) **Each record's readings beside it**, `bench/sessions/<name>.readings.jsonl` (`lab/record.hpp`,
   GAME_SPEC §13: what instruments read of each vessel after each command and when the lab warned, each with its
@@ -1023,7 +1101,8 @@ why, get the user's approval, then `make sessions APPROVED=1` and commit the rec
   - **a stage whose digests move within the readings** runs `make sessions` (no approval asked: nothing a player could
     read moved), and puts the table it prints in its TDD;
   - **a stage that moves a reading beyond its resolution** shows the table to the user, and re-records with
-    `make sessions APPROVED=1` once they approved.
+    `make sessions APPROVED=1` once they approved (Stage 597: `make sessions` records it and lists it for the user,
+    shown at the stage's sign-off).
   A merge's re-record (`make pre-land`) holds the merged build's readings to main's and the branch's in the same way:
   each within its resolution of one side's (`tools/land.py`, `readings_moved`), where both sides keep their readings;
   a side from before Stage 147 is held line by line, as below.

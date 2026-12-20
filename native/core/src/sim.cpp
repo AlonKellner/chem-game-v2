@@ -929,7 +929,7 @@ void Simulation::react(bool again) {
 			wanted = law.extent(ask, step_seconds_, &sizes);
 			double per_second = 0.0;
 			if (law.nuclei != nullptr && law.nuclei(ask, per_second)) {
-				const double nuclei = per_second * step_seconds_ + nucleation_remainder;
+				const double nuclei = std::max(per_second * step_seconds_ + nucleation_remainder, 0.0); // (Stage 585: the trapezoid's may be less)
 				born = nuclei < 1e15 ? static_cast<int64_t>(nuclei) : 1000000000000000;
 				nucleation_remainder = nuclei < 1e15 ? nuclei - static_cast<double>(born) : 0.0;
 				// (Stage 270, K3 off) no barrier: nucleation at its limit, each quantum of the excess over what its crystals
@@ -1314,6 +1314,12 @@ void Simulation::close_rates() {
 			const double ratio = std::clamp(began.ended / began.driver, 0.0, 3.0);
 			reaction_remainder_[slot] += began.wanted * (ratio - 1.0) / 2.0;
 			set_bit(&remained_[c * rated_by_.words], r);
+		}
+		// (Stage 585) its nuclei alike: the step bore its rate as it began over the step, the trapezoid half the
+		// change of it more (a rate past threefold its first as threefold; one from nothing, half of what it came to)
+		if (slot < nucleation_remainder_.size() && (began.nuclei > 0.0 || nuclei > 0.0)) {
+			const double to = began.nuclei > 0.0 ? std::min(nuclei, 3.0 * began.nuclei) : nuclei;
+			nucleation_remainder_[slot] += (to - began.nuclei) * step_seconds_ / 2.0;
 		}
 	}
 }
@@ -3074,17 +3080,33 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 						const size_t p = turn == 0 ? stable[i] : (turn <= stable[i] ? turn - 1 : turn);
 						const Reaction &reaction = *group[p];
 						const SpeciesId solid = condensed_of(reaction);
-						const int64_t q = std::min(left, world_.snapshot_cell(e.a).amount[static_cast<size_t>(solid.index)]);
+						// (Stage 584, invariant X2) the last of a liquid that dissolves stays while something is dissolved in it and
+						// no other such liquid holds it, as a cell's own settling leaves it one: a ring's dew boiled off whole left the
+						// iodine dissolved in it dry (the cold finger, the user's look at Stage 584)
+						const CellState &on = world_.snapshot_cell(e.a);
+						int64_t keep = 0;
+						if (const SpeciesDef &def = table.species(solid); def.phase == Phase::Liquid && def.dissolves) {
+							bool solute = false;
+							int64_t others = 0;
+							for (size_t s = on.amount.first(); s < on.amount.size(); s = on.amount.after(s)) {
+								const SpeciesDef &there = table.species(SpeciesId{ static_cast<int32_t>(s) });
+								solute = solute || (there.phase == Phase::Aqueous && on.amount[s] > 0);
+								others += there.phase == Phase::Liquid && there.dissolves && s != static_cast<size_t>(solid.index) ? on.amount[s] : 0;
+							}
+							keep = solute && others == 0 ? 1 : 0;
+						}
+						const int64_t q = std::min(left, on.amount[static_cast<size_t>(solid.index)] - keep);
 						if (q <= 0) {
 							continue;
 						}
 						left -= q;
+						const int64_t had = on.amount[static_cast<size_t>(solid.index)];
 						const SpeciesAmount as_gas[] = { SpeciesAmount{ vapour, Amount{ q } } };
 						Refusal refused = transform(e.a, reaction, q);
 						CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
 						refused = transfer(EdgeId{ static_cast<int32_t>(at) }, e.a, as_gas, enthalpy_carried(table, as_gas, kelvin[i]));
 						CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
-						deposited_.push_back(Deposited{ EdgeId{ static_cast<int32_t>(at) }, vapour, solid, false, n_held / n_gas, n_end / n_gas, pressure, kelvin[i], kelvin[i], q, held_by_liquid });
+						deposited_.push_back(Deposited{ EdgeId{ static_cast<int32_t>(at) }, vapour, solid, false, n_held / n_gas, n_end / n_gas, pressure, kelvin[i], kelvin[i], q, held_by_liquid, had });
 					}
 				}
 			}
@@ -5272,11 +5294,15 @@ void Simulation::guide_after() {
 			const double was = began.driver, is = began.ended;
 			const double most = std::max(std::fabs(was), std::fabs(is));
 			double share = most > 0.0 ? weight * std::fabs(is - was) / most / guide_limits_.rate : 0.0;
-			// its nuclei alike, by how many the step's were of the particles there
+			// its nuclei alike, by how many the step's were of the particles there. (Stage 585) They are borne by the
+			// trapezoid (close_rates), off by a twelfth of the square of their rate's change (of a rate that grows as
+			// e^(kh): (kh)^2/12 of the step's): held to half the rate's limit, what the step bearing its first rate was
+			// off by at that limit. A rate held to 2 % of itself a step held ammine's copper oxide to 332 steps in its
+			// ten seconds at 100x, no nearer short steps than at 20 % (docs/TDD_585_NUCLEI_BY_THE_TRAPEZOID.md)
 			const double more = std::max(began.nuclei, nuclei);
 			if (more > 0.0) {
 				const double grains = static_cast<double>(std::max<int64_t>(world_.particles(CellId{ began.cell }, SpeciesId{ in }), 1));
-				share = std::max(share, std::min(1.0, more * step_seconds_ / grains / SHARE) * std::fabs(nuclei - began.nuclei) / more / guide_limits_.rate);
+				share = std::max(share, std::min(1.0, more * step_seconds_ / grains / SHARE) * std::fabs(nuclei - began.nuclei) / more / std::sqrt(6.0 * guide_limits_.rate));
 			}
 			if (share > changed_.share) {
 				changed_ = Change{ share, began.cell, in };

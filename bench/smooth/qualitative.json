@@ -2,23 +2,15 @@
 	"format": "chem-smooth-record/1",
 	"id": "qualitative",
 	"unresolved": 0,
-	"million_samples": 14,
+	"million_samples": 15,
 	"rows": [
 		{
 			"step": 1,
 			"title": "Four samples of the unknown",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 10.6,
-			"tiles": 8
-		},
-		{
-			"step": 1,
-			"title": "Four samples of the unknown",
 			"thing": "unknown",
-			"frames": 3,
+			"frames": 4,
 			"eye": 11.2,
-			"tiles": 6
+			"tiles": 8
 		},
 		{
 			"step": 2,
@@ -31,7 +23,7 @@
 		{
 			"step": 3,
 			"title": "Sulfate: barium chloride",
-			"thing": "the screen's own",
+			"thing": "barium",
 			"frames": 1,
 			"eye": 8.5,
 			"tiles": 8

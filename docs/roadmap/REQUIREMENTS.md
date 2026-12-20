@@ -73,6 +73,12 @@ A requirement is closed only by the user's sign-off on the stage that meets it, 
   large steps; a step with a large visual difference played again from before it twice as slowly, and so on, until
   there is none or the slowest scale is reached. And: "There could be exceptions, like a light switch turning on,
   but they should be rare and explicitly excluded."
+- **U11:** the user, 2026-12-19: "I want to plan a new feature of smell visualization in the game", a pipeline that
+  "trains a semantic and meaningful mapping from smell space to the parametric visualization space", used by a cursor
+  mode and an overlay mode that share one core mechanic. Their decisions the same day are in `SMELL.md` §9: research
+  first, with the user choosing among several looks and baselines; the smell of any compound predicted from its
+  structure; true to the nose; intensity as opacity and pleasantness as an element of its own, both read easily; few
+  parameters, a colour among them.
 - **C:** `docs/CURRICULUM.md` (the user, 2026-11-24): the first-year canon and its principles.
 
 ## GPU quality (`GPU_QUALITY.md`)
@@ -216,7 +222,7 @@ The user's 2026-12-06 asks (U6). Constraint on all of them: nothing tied to a cl
 | R-BURN-1 | **A flame looks as a real one does:** its shape converged to measured heights and puffing, its light from measured spectra, its soot modelled, against what it meets as a real one is, and lighting what is around it | U9 | T-BURN-1, T-BURN-2, T-BURN-6, T-BURN-11, T-BURN-12a, T-BURN-12b | Unmet. A flame's shape solved ahead and converged to a measured height, its puffs the solver's own (Stages 313, 314, 320, 336, 488); its blue from measured spectra, by its mixture (Stage 498); its soot by measured rates, held to NIST's methane flames (Stage 535, `docs/TDD_535_SOOT.md`); it lights nothing |
 | R-BURN-2 | **A gas burner burns its gas:** its fuel from its supply, its air, its products into the room and its heat, kept by the ledger | U9 | T-BURN-3 | Met (Stage 514, `docs/TDD_514_BUNSEN_BURNS.md`): the Bunsen burns methane with the room's oxygen, its carbon dioxide and steam into the room, its heat between the vessel, its plume and its light; the spirit burner since Stage 124 |
 | R-BURN-3 | **A burner's controls and limits are a real one's:** gas and air apart, flashback, lift-off and blow-off, a flame that goes out, soot on what a sooty flame touches | U9 | T-BURN-4, T-BURN-5, T-BURN-7 | Partly met (Stage 523, `docs/TDD_523_GAS_AND_AIR.md`: gas and air apart; Stage 531, `docs/TDD_531_A_FLAMES_LIMITS.md`: striking back, blow-off, a flame that goes out). Soot on what a yellow flame touches: Stage 538, `docs/TDD_538_SOOT_ON_GLASS.md`. Left: a lifted flame drawn |
-| R-BURN-4 | **More burners and torches:** other fuels and a cartridge, a Meker, a safety burner, a hand torch and an oxy-fuel torch | U9 | T-BURN-8, T-BURN-9, T-BURN-10, T-BURN-13 | Unmet. A Bunsen and a spirit burner |
+| R-BURN-4 | **More burners and torches:** other fuels and a cartridge, a Meker, a safety burner, a hand torch and an oxy-fuel torch | U9 | T-BURN-8, T-BURN-8b, T-BURN-9, T-BURN-10, T-BURN-13 | In part: a Bunsen, a spirit burner and a cartridge burner (Stage 565), four fuels in the tables |
 
 ## The general laws (`GENERAL_LAWS.md`, T-GEN)
 
@@ -238,6 +244,17 @@ The user's 2026-12-06 asks (U6). Constraint on all of them: nothing tied to a cl
 | R-PACK-5 | **Every pack has a knob and a preset of its own,** beside the knobs it declares; the engine has its own | U8 | Knobs by layer, the kind `source`, today's 42 ids kept (T-PACK-7) | Unmet. 42 knobs as an enum mirrored in `data/knobs.json` |
 | R-PACK-6 | **A rendering effect is an instance of a general primitive** a pack fills with data and baked fields; per-pixel source from a pack later | U8 | The scene from one description; a field medium, a particle lattice, a bend field, a print layer; the same bits and the same frame (T-PACK-11) | Unmet |
 | R-PACK-7 | **A community pull request that keeps the standard is accepted by an automation;** anything else has the normal review | U8 | `docs/PACK_STANDARD.md`, `tools/pack_check.py`, `pack-pr.yml`; a first pull request through it (T-PACK-12, T-PACK-14) | Unmet |
+
+## Smell (`SMELL.md`, T-SMELL)
+
+| Id | Requirement | Source | Met when | Status |
+|---|---|---|---|---|
+| R-SMELL-1 | **Any compound's smell is predicted from its structure:** its character, its pleasantness, its odour threshold and its irritancy, by a model the game runs itself; a compound not known yet too; a measured value above the estimate; how well, measured on compounds held out, inorganic ones apart | U11 | T-SMELL-1 (measured), T-SMELL-5 (in the game) | Partly (Stage 593): predicted in the research's pipeline and measured on molecules held out (`bench/smell/e1.json`: the words' AUROC 0.80, odourless 0.95, pleasantness r 0.61, the threshold within 1.0 log units; small and inorganic molecules and the lab panel apart). Irritancy a flag, no threshold yet. In the game no species has a smell; eleven have a structure |
+| R-SMELL-2 | **A mixture's smell is true to the nose:** from the airborne amounts, each compound's strength by its odour threshold; a gas with no odour adds nothing; an irritant shows as pungency | U11 | T-SMELL-1 (the rule), T-SMELL-6 (the gases at a point) | Partly (Stage 593): the rule and its invariants in the research's pipeline (`tools/smell/smell/mixture.py`), intensity's growth fitted, its other constants design values. Not in the game |
+| R-SMELL-3 | **A trained mapping from smell space to a parametric look,** semantic and meaningful, of few parameters (some five, a colour among them), animated; several looks and baselines ranked by cross-validation, the user choosing the one the game takes | U11 | T-SMELL-2 to T-SMELL-4 | Unmet |
+| R-SMELL-4 | **Intensity and pleasantness are read at a glance:** the intensity the look's opacity, the pleasantness an element of its own (a face from delighted to disgusted, or a nose that wrinkles); the rest of the look left to the smell's character | U11 | T-SMELL-2, T-SMELL-4 (read by a judge and by the user) | Unmet |
+| R-SMELL-5 | **Cursor mode:** the airborne compounds averaged around the cursor (a radius of 1/20 to 1/25 of the screen's diagonal, scaled by the zoom), their smell shown on a side panel | U11 | T-SMELL-7 | Unmet |
+| R-SMELL-6 | **Overlay mode:** over the fully rendered picture, every smell on the screen, by the same core mechanic as the cursor's | U11 | T-SMELL-8 | Unmet |
 
 ## The redesign (`REDESIGN.md`)
 

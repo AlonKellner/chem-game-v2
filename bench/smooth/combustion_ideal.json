@@ -40,7 +40,7 @@
 			"step": 4,
 			"title": "Five degrees warmer",
 			"thing": "the screen's own, the ideal lab",
-			"frames": 3,
+			"frames": 4,
 			"eye": 165.6,
 			"tiles": 3
 		},
@@ -48,8 +48,8 @@
 			"step": 4,
 			"title": "Five degrees warmer",
 			"thing": "the screen's own, the real lab",
-			"frames": 2,
-			"eye": 165.2,
+			"frames": 3,
+			"eye": 155.2,
 			"tiles": 3
 		},
 		{
@@ -57,7 +57,7 @@
 			"title": "Cap it",
 			"thing": "the screen's own, the ideal lab",
 			"frames": 1,
-			"eye": 81.0,
+			"eye": 9.6,
 			"tiles": 3
 		},
 		{
@@ -65,7 +65,7 @@
 			"title": "Cap it",
 			"thing": "the screen's own, the real lab",
 			"frames": 1,
-			"eye": 80.9,
+			"eye": 9.9,
 			"tiles": 3
 		}
 	]

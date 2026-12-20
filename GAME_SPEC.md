@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.580.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.601.6 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -121,7 +121,11 @@ solution, then recover pure water and grow copper sulfate crystals.
     hundredth of its cell at least, as a liquid's trace is, but the grains a surface law grows on or wears away: alum's
     trihydrate, made from nothing as the crucible warmed, grew by the driver's own share a step and held it there),
     and its nuclei a second alike, by how many the step's were of the particles
-    there. What is condensed in such a cell is then read by no rate: it may change by a tenth, not a fiftieth
+    there (Stage 585, `docs/TDD_585_NUCLEI_BY_THE_TRAPEZOID.md`: the nuclei a step bears are its rate as it began
+    over the step and, as the step ends, half the rate's change more, the trapezoid an extent already had; so their
+    rate's change a step is held to what the trapezoid misjudges, a twelfth of its square to half of 2 %, a third of
+    itself: ammine's copper oxide took 332 steps of its ten seconds at 100x and takes 177, no farther from short
+    steps). What is condensed in such a cell is then read by no rate: it may change by a tenth, not a fiftieth
     (its heat, its volumes and its mouth still read it), and the gases its measured reactions make or take are
     read by those drivers, so they keep the fraction or the whole as a vessel's other gases do. A cell where a
     rated reaction was held short of what its rate asked (at its affinity's end, by what the cell held) took an
@@ -1993,6 +1997,11 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
     `1 − exp(−Nu π k L / C)` of its heat (Nu 3.66, a tube of one temperature, the room's; L 100 mm); what stands over
     the mouth meets what is left. None of its light gets out. The barrel's share goes to the room's air.
   - **Out**, its reaction is held off in its zone: its gas goes unburned to the room's air (BF1).
+- **Its fuel** (Stage 565): the main's gas, whatever it is: methane on the mains, butane from a cartridge's can (§13, The
+  cartridge burner). The kernel burns any gas the gas law has a reaction for (propane, butane, methanol's and
+  propan-2-ol's vapours too: Westbrook and Dryer's one-step rates); the lab takes its heat of burning from the table's
+  rows, `CxHyOz + (x + y/4 − z/2) O2 → x CO2 + y/2 H2O`, and its flame's speed, temperature and limits from its fuel's
+  row in `data/flame.json`.
 - A reaction runs in a cell only where every species it names has thermodynamic data.
 
 **Demo subset:** malachite decomposition `Cu2CO3(OH)2(s) → 2 CuO(s) + CO2(g) + H2O(g)`, first
@@ -3765,7 +3774,8 @@ gas's vapour by the same flow:
   drawn over the smaller, softly over 4 % of a radius. Under a pixel, their mean: a mist that stops
   `0.15 + 0.65 · 50 µm / (50 µm + R)` of what it covers. An inside coat lies only over its liquid's top. Frost is a
   texture of six-armed crystals (ice is hexagonal, `data/walls.json`), each grown from nothing, letting 0.6 through
-  and turning light at its edges; iodine keeps its needles (Stage 425).
+  and turning light at its edges; iodine keeps its needles (Stage 425). (Stage 584) Each needle's face is a mirror, iodine's
+  lustre: §12.3 "A crystal's face is a mirror".
 - Invariant WD1 (§18), a liquid's condensate as a solid's; P1 and T1 leave a wall's ring to it.
 
 **Demo subset:** what lies in a vessel, as above. Crystals nucleate in the bulk cell.
@@ -5098,6 +5108,20 @@ showed one radiance, the room's faces' mean, and every liquid bent as water.
   The colours of the bodies behind a body are not in its beam key: a change of colour traces again only the beams that
   met it, of any layer (a body's own layer's too, whose light no key held before: O12 failed in Le Chatelier's tubes).
   The colours stay in what a pixel's history follows, while the corrections bring light (Stage 170).
+- **A crystal's face is a mirror** (Stage 584, `docs/TDD_584_SHEEN.md`; T-LIQ-18; the user's choices, 2026-12-19: its
+  index by their eye, its light the room's as a metal's is). A deposit's crystal (§11, a needle of a print whose strokes
+  are each their own) has one face toward the eye: the glass's own normal where it grew (the face of the vessel's
+  section there, `x / r` across it), turned by a tilt of its own (a hash of its site, uniform over a cone of
+  `SHEEN_TILT`), in the vessel's frame, so it turns with the vessel. A surface that names its faces' index `n + ik`
+  (`media.json`'s `faces`; iodine's) turns away Fresnel's unpolarised share of what meets a face (the metal's form,
+  from the room's air), at the angle the ray meets it: a ray of its own, walked as the first clear surface's mirror is
+  (the bullet above: the layers in front, the room's faces, the wall). One mirror is walked a ray: a face's takes the
+  walk where its share passes the first clear surface's met before it (a vessel the crystals are seen through), whose
+  share then shows the wall's light at the pixel (as the limit's, Stage 465). What is not turned away is the crystals'
+  diffuse colour, as before. The truth walks both. A face comes and goes only as its crystal grows from nothing, and
+  its mirror's way turns with the vessel's turn: a glint never pops (decision 6). The room's light is the only light
+  a face can send (lamps and flames light nothing yet: T-BURN-12b), so a coat shows a sheen whose faces differ by
+  their angle and by the room's faces, not sparks.
 - **The limits the picture is drawn with** (Stage 465, `docs/TDD_465_ZOOM_MEASURED.md` §10; the user's choice,
   2026-12-14, on each one's measured gain and its pictures beside the picture with none). The GPU's passes are compiled
   with five limits on a ray. The truth and the CPU's frames keep none: they are the picture the limits are held to.
@@ -5781,6 +5805,9 @@ ramp, or the process behind it is made to unfold in time. `docs/TDD_526_SMOOTH.m
   `make smooth-record` (a row new or worse only with the user's approval).
 - `chem_tool smooth ID...` walks an experiment played as a person plays it, and prints each change at once: when,
   the tutorial's step, the body, the tile, with pictures of before and after (`--shots DIR`). `SM1` holds it (§18).
+  The body is the smallest whose shape holds the tile's point: a rectangle, but a bar only within half its width of
+  its line (Stage 579: a stirring rod or a tripod's leg across a vessel had a rectangle over most of it, and took its
+  changes from it, named as the screen's own).
 
 ## 13. Lab layer and interaction
 
@@ -6755,6 +6782,17 @@ input to them, and a session script is a list of them.
     (`gas_stands`) and digested where it is not at its mouth. The knob H12 off, it has no limits.
   - It is turned by hand: no controller or signal is rigged to it. The knob H11 off, the burner is a body of one
     temperature: its collar changes the flame drawn and no heat.
+- **The cartridge burner** (Stage 565, `docs/TDD_565_FUELS.md`; R-BURN-4; a bench item of kind `burner` with `make`
+  `cartridge`, `fuel_g` of butane, 190 g unless stated): a Bunsen's valve and sleeve (its collar) on a can of liquid
+  butane, not on the mains. Its can is a rigid cell of the liquid and its vapour over it, at the liquid's vapour pressure;
+  its gas flows as a jet's, as the square root of the can's pressure over the room's, 60 g an hour wide open at 20 C (a
+  laboratory cartridge burner's, the maker's). What boils the liquid is the can's own heat, and the room's air gives it
+  back through 0.3 W/K: so wide open its can cools by some degrees in its first half hour and its flame weakens. In a
+  room at 0 C butane barely stands over one atmosphere and its flame is small; at 30 C it burns more than its rating. As
+  its liquid runs out, its vapour falls to the room's pressure and its flame goes out. Its flame is a Bunsen's of
+  butane, solved for it at build (§12.5): its stream from an 11 mm bore; it strikes back as butane's flame speed squared
+  over methane's (1.24 times the Bunsen's line) and blows off on the Bunsen's. Its view: `make`, `can_c`, `can_kpa`,
+  `fuel_left_g`; saved (`gas_make`).
 - **A spirit burner** (Stage 124; a bench item of kind `spirit_burner`: `fuel_g` of ethanol, 30 g unless stated;
   `glass_g`; `radiant_fraction` to set its own): a burner (it goes under a vessel, on a gauze, as any does) of three
   cells, its flame's zone, its wick's top and its bottle (§7, Burning in a flame). It has no valve: a match lights it
@@ -7593,7 +7631,9 @@ says. The player may silence any level.
     ten-millionth of a mole a reading, or none.
     - Its start's level and text are the reaction's own, from `data/reactions.json` (`notice`):
       an event for the malachite breaking down, a warning for the crystals losing their water.
-    - Its stop is a detail.
+    - Its stop is a detail, said after two readings of none (Stage 514: a reading a command's end cut short moves
+      next to nothing), and not while it pays back what a long step took too much (Stage 585: its carry below
+      nought, the reading taking nothing however it goes on).
     - Reactions of the equilibrium law (evaporation) are not noticed.
   - **A solid, liquid or dissolved species appearing in an item** (at least a milligram), or used
     up there (under a tenth of one): an event. Not when a hand moved it: an item poured or tipped
@@ -9275,7 +9315,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | Z1 | Gravity's work is the weight's fall (Stage 94; `chem/invariants.hpp`): what a cell takes along its edge from gravity's reservoir in a step is the sum of what its crossings were given, each its mass times `g` times the fall from its giver's surface to its taker's, to a quantum; and nothing but energy crosses gravity's edges. (Stage 98) And what fell through a lighter slug in a tube's wide bore: its mass times `g` times its fall, never upward; it fires on a row's weight changed and on a fall upward. (Stage 426) And a column's weight: what its process moved, its potential energy as the process began less as it ended, to a quantum, shared among its cells, each share the way the whole goes; it fires on a row's weight or energies changed, on shares that do not add to it, on a share against it, and on a cell given other than its share | exact (half a quantum a crossing) | 94 |
 | Y1 | The surface's work is a liquid's end's pull over the volume moved (Stage 100; `chem/invariants.hpp`; Young and Laplace): each interface's move in the step's trace was given its pull times the volume moved by the surface's reservoir, to the slug it moved toward, to a quantum; the pull is no more than a liquid's end can have in its tube's bore (`4 σ / D` with the greatest surface tension a liquid has, mercury's, under 0.5 N/m); what each cell took along the surface's edge is what its interfaces' moves come to, and nothing but energy crosses it. With it F1's drive of an interface takes the pull. They fire on a row's surface work changed, on a pull of 4 kPa in a bore of 1 mm, on the surface's entry left out of the ledger, and (F1) on the pull left out of a move it alone drove | exact (half a quantum a move) | 100 |
 | U1 | A pump moves its sweep and pays its compression (Stage 101; `chem/invariants.hpp`): each pump's row in the step's trace moved its giver's gas alone, no more than its sweep at the pressure it found over its least (`(P - P_least) S dt / R T`, a quantum of each gas beside), left its giver at no more than that pressure, carried those amounts' enthalpy at the giver's temperature, and took from the mains the isothermal compression from the pressure it left its giver at to its taker's over its efficiency (`n R T ln(P_b / P_left) / e`, nought where `P_b` is not over it); the ledger along its edge and its work edge is what it reported, and nothing moved along a pump's edge that it did not report. It fires on a row's work changed, on a sweep past its pressure's, on its giver left above what it found, on its enthalpy changed and on a row left out | exact (half a quantum of work) | 101 |
-| WD1 | A wall's face moves its gas down its fraction from the wall's saturation (Stage 425; `chem/invariants.hpp`): each face's row in the step's trace (`Deposited`) moved one gas between its wall's cell and its gas's, made or taken as the wall's solid in the wall's cell (none of the gas left there); to the wall only where the gas's fraction, as the part began or as the face's relaxation left it, was over its saturation over the solid at the wall's temperature (the table's, at the gas's pressure), back only where it was under it and from a deposit the wall held; carrying its enthalpy at the giver's temperature; the ledger along its edge is what it reported, and no matter crossed a face it did not report (its heat is T1's). It fires on the wall read warmer, the direction turned, the amount or the enthalpy's temperature changed, a row left out and the gas left in the wall | sign-exact (1e-9 of the saturation) | 425 |
+| WD1 | A wall's face moves its gas down its fraction from the wall's saturation (Stage 425; `chem/invariants.hpp`): each face's row in the step's trace (`Deposited`) moved one gas between its wall's cell and its gas's, made or taken as the wall's solid in the wall's cell (none of the gas left there); to the wall only where the gas's fraction, as the part began or as the face's relaxation left it, was over its saturation over the solid at the wall's temperature (the table's, at the gas's pressure), back only where it was under it and no more than the wall held of its solid as it gave (Stage 584: its own settling may have made it in the step); carrying its enthalpy at the giver's temperature; the ledger along its edge is what it reported (Stage 584: a gas's rows on one face summed, a gas given back from two of its phases in a step), and no matter crossed a face it did not report (its heat is T1's). It fires on the wall read warmer, the direction turned, the amount or the enthalpy's temperature changed, more given than the wall held, a row left out and the gas left in the wall | sign-exact (1e-9 of the saturation) | 425, 584 |
 | BF1 | A burner's feed burns its main's gas and leaves its heat (Stage 514; `chem/invariants.hpp`): each feed's row in the step's trace (`Burned`) is what its ledger moved: gases alone, from its main into its flame's zone, no more than its tap lets by in the step (a quantum a species besides); as much of every element out to the air as came in from the main and the air; each entry's energy its gases' enthalpy at the main's or the air's temperature; what stays in the zone the heat it reported; and nothing moved along a feed that reported nothing; (Stage 538) the soot laid on a wall in its flame (`Edge::soot`) one solid, from the zone to the wall, no more than the wall takes, its atoms among what came, and none where no feed burned. Its self-test corrupts each |
 | BF2 | What burns off a wall is the solid it held (Stage 538; `chem/invariants.hpp`): each row of the step's trace (`BurntOff`), along a wall's face (`Edge::burnt`), burned one solid, no more than the face's share of what the wall held in the step (a quantum besides); gases alone crossed the face, in at the gas's temperature and out at the wall's, and carried off every atom of what burned and no other; and nothing crossed a face that burns and reported nothing, but what deposits (WD1). Its self-test corrupts each |
 | L1 | A liquid among liquids is at its NRTL activity, or its hull's (Stage 108; Stage 99; `chem/invariants.hpp`): in a cell of liquids with nothing dissolved, each liquid's activity is its mole fraction times its NRTL γ, the table's pairs worked out apart from the model's sums (none: ideal), where the cell is one liquid; where it stands as two or more (its own composition's Gibbs energy over the plane its activities make), no liquid lies under that plane (Michelsen's stability test, by successive substitution from each of its liquids nearly pure: Σ W ≤ 1), the plane touches two of them, and no activity is over 1. It fires on a γ left out of a liquid's activity, and on NRTL's own activities for a mixture in the gap (water and cyclohexane held as one liquid). It found the first fit of the pairs with mercury wrong: NRTL's third liquid | 1e-9 relative; 1e-7 in Σ W | 108, 99 |
