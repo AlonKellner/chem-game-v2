@@ -59,6 +59,11 @@ by its driver as before.
   threshold. The self-test: a rate that took 1 - e^-1.9 of its species, half of it, or none is followed, and so is a
   cell that held none as its step began.
 
+- `test_guided.cpp` (Stage 515), the room's ethanol burning in a hot crucible as its mouth brings it: the same pattern
+  as the lamp, now spent each step and read by what crossed the mouth alone (Stage 515's measure). A minute of its
+  cooling takes 270 steps (338 before) and ends 0.21 K from short steps' at 386 C (0.14 before; 0.22 at the 1,251
+  steps it once took). Its bound is now 0.25 K, from 0.2.
+
 ## 4. Found, not fixed here: a cut step's wake
 
 A wait (a JSON command, SM1's exemption) is a run cut to end on its second. Its last step is short (1/600 s here, the
