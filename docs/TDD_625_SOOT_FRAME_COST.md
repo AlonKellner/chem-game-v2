@@ -11,7 +11,7 @@ records the fix it would take. Every time is on the M3 Pro, governed (a player's
 | 625.2 | What of the soot costs it | Done (§2): its film's darkening traces every ray through it again |
 | 625.3 | A film's darkness left out of what traces a ray again, tried | Dropped (§3): stale soot in traced pixels |
 | 625.4 | A film held to 1/100 of lightness, tried | Dropped (§4): half the gain, pixels past 1 on the eye metric |
-| 625.5 | Findings only | The inbox's answer, 2026-12-20 (§6) |
+| 625.5 | Findings only | The inbox's answer, 2026-12-20 (§6); signed off by the inbox, on the user's behalf (2026-12-20; inbox request 37) |
 
 ## 1. Which land
 
