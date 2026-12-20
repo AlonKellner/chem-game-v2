@@ -1,3 +1,7 @@
+#include <map>
+#include <cstdio>
+#include <cstdlib>
+#include <cmath>
 // amounts, pours, stirring, swirls, landings, surfaces, flames, thermometers (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
 #include "chem/grades.hpp"
@@ -2319,6 +2323,11 @@ auto Lab::Impl::follow_strata(Item &x, bool solid, bool liquid, double held_m3) 
 	// a denser liquid is no part of them, and the share held up is its sinking solids'
 	const CellState state = layered(x) ? whole(x) : world().snapshot_cell(x.cell);
 	const Floored floored = floored_of(x);
+	if (std::getenv("CHEM_FLOAT_TRACE") != nullptr) { // PROBE
+		static std::map<std::string, double> was; // PROBE
+		double &w = was[std::to_string(reinterpret_cast<uintptr_t>(this)) + x.id]; // PROBE
+		if ((w > 0.0) != (floored.off_m3 > 0.0) || std::fabs(floored.off_m3 - w) > 0.2 * std::max(w, 1e-9)) { std::fprintf(stderr, "FLOAT %p %s %.4f s off %.4f mL (was %.4f), rising %.4f mL\n", static_cast<const void *>(this), x.id.c_str(), static_cast<double>(world().ticks()) / 6.0e7, floored.off_m3 * 1e6, w * 1e6, floored.rising_m3 * 1e6); w = floored.off_m3; } // PROBE
+	} // PROBE
 	Solids every;
 	for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
 		const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
