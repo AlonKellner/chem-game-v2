@@ -195,6 +195,35 @@ were not trained and rated twenty scales; read by what is said of a compound mor
 how far each is over chance: 1.15, 1, 1, 0.37). A word's weight in a row is then the sources' weighted say, and
 the row's agreement number its sources' mean cosine with each other.
 
+**One prompt of every source's words, or a weighting?** (The user, 2026-12-21: "Perhaps the right thing to do is
+to have a single prompt with all descriptions from each of the sources at the same time.") On the compounds three
+or more sources describe, one source held out and the others' description made each way, by the text side of the
+encoder the looks are scored by: is it nearer the held-out source's prompt of the same compound than of another
+(AUROC, over the four held-out sources), and how alike are two different compounds' descriptions (cosine)?
+
+| The others' description | Foretells the held-out source | Two different compounds alike |
+|---|---|---|
+| One prompt, every word (as the sources come; or ordered by say) | 0.61 | 0.74 |
+| One prompt, without Keller's words | 0.64 | 0.58 |
+| One prompt, the six words most said (by weighted say) | 0.64 | 0.68 |
+| Each source its own prompt, their weighted mean | 0.64 | 0.64 |
+| Each source its own prompt, their plain mean | 0.63 | 0.70 |
+| The most trusted source alone | 0.62 | 0.48 |
+
+Every word in one prompt foretells least and makes different compounds' descriptions far more alike (a prompt
+of up to 30 words, Keller's ten among them, says a little of everything): against the telling apart. One prompt
+of the words the trusted sources say most does as well as a weighted mean of prompts, and is one readable list a
+row. The differences of 0.03 are on 57 to 147 compounds; the likeness column's are the large ones.
+
+**Further datasets** (the same public archive's, counted by PubChem compound number; ours: 1,564 numbers of
+smelling compounds). They describe the compounds the four sources already describe: Arctander 327, FlavorDB 396,
+SMILES-to-Smell 381, SuperScent 332, FragranceDB 281, Flavornet 180, Sigma's catalogue 194, AromaDb 146, IFRA's
+glossary 114. **The hole is elsewhere**: 478 smelling compounds have no word of experience from any source, and of
+those the further datasets reach few (OlfactionBase 47, FlavorDB 28, SuperScent 22; FooDB 86 and T3DB 177 by
+molecule, their words not looked at). What their statements say is a comparison to a chemical ("amine-like" 35,
+"ammonia" 24, "mercaptan-like" 21, sulfur, camphor, chlorine, ester, ether, chloroform, phenol) or nothing a word
+can be taken from ("characteristic"). Mayhew 2022 (smells or not) reaches 876 of ours, 196 of the hole.
+
 ## 9. The build (after the plan's answer)
 
 Asked of the inbox as question 107, with these proposed:
