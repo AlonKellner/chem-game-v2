@@ -36,6 +36,7 @@ this Mac is quiet ... so a slowdown there isn't found by chance."
 
 - **Which:** what `make pace-hold` leaves: the eleven of over 30 s and the parts of the two in parts, eighteen plays
   (`check_pace.py --hold TOOL long`).
+- **Tried** on this Mac under others' load (2026-12-21): 18 of 18 held, 1,163 s of CPU, five of them known since Stage 591.
 - **When:** at a `make`, in a process of its own, where main has moved since the last hold, twenty hours have passed and no slot
   is held or waited for; after two days whether the Mac is quiet or not. Instructions do not depend on the load; the quiet
   is for the others' sake (`nice`, four slots).
@@ -56,7 +57,10 @@ A change that reaches every entry, within the commit gate's budget (30 s on 6 co
 | Left to main's verification | 1,084 | 773 |
 | The chosen's measured cost | 180 s | 179 s |
 
-@@GATE@@
+The gate of this stage's own tree at 18:22 (622 entries reached, the tooling's 41 among them): 445 run, 107 s in all (its
+tests 104 s, 323 s of them summed); 177 left, each named. Stage 682's an hour before, without this: 666 entries run, 114 s (its
+tests 100 s, 281 s summed). The reach of the two differs, so the times say that the gate costs what it did, not that it is
+faster: the budget is the same, and what changes is which entries it is spent on.
 
 ## 5. What a cached entry reads beside its key
 
@@ -65,7 +69,7 @@ those its key names (its `reads:` labels; for `chem_tests` and `lab_tests` the d
 
 @@AUDIT@@
 
-## 6. Four things met on the way
+## 6. Met on the way
 
 - **The conductor's tools** (`tools/train.py` `own_tools`). It started again on main's new `train.py` or `land.py` alone, and
   runs `ci.py` in its own process. Stage 667 (landed 16:26) taught `ci.py` main's failures that a remote run showed; the
@@ -73,7 +77,11 @@ those its key names (its `reads:` labels; for `chem_tests` and `lab_tests` the d
   watches every module it has loaded from `tools/`.
 - **How long such a failure is known** (`ci.py` `remote_known`). It read the newest thirty remote runs, four hours of a busy
   day, so the run that proved it would have left the list while main still failed. It reads a hundred. Their commits come
-  from this machine's git, so GitHub is asked no more than before.
+  from this machine's git, so GitHub is asked no more than before. A list that cannot be read is no longer "none": what was
+  known before stands, and it is said.
+- **An alarm answered** (`tools/alarms.py`) is not asked again for a day (it was twelve hours), or until a stage its answer
+  names has landed and main's run on it still fails. One that stopped holding for a moment (a newer run under way) forgot
+  its answer: request 134 asked what 131 had answered 22 minutes before.
 - **A text through make.** `$(SUMMARY)` between double quotes lost the "$1" of "$10" to make and ran what stood between
   backquotes in the shell. `$(call text,NAME)` passes it as given (question 133's answer said "a 0 limit").
 - **One full smooth walk a stage** (the user, 2026-12-21). `smooth_record.py walk` warns of a second. What a walk can leave out:
@@ -87,4 +95,4 @@ those its key names (its `reads:` labels; for `chem_tests` and `lab_tests` the d
 | The runners' costs, own files first, what is left named | done |
 | The long experiments once a day | done |
 | What a cached entry reads, audited | @@ |
-| The gate's time before and after | @@ |
+| The gate's time before and after | done |

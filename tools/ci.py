@@ -1329,6 +1329,16 @@ def self_test_337():
     got = remote_known("m5", "o/r", look, lambda run: rfails[run], first_parent=lambda sha: {"m5", "m4", "m3"})
     assert list(got) == ["carry_record"] and got["carry_record"]["run"] == 30 and got["carry_record"]["since"] == "m5", got
     assert got["carry_record"]["workflow"] == "remote.yml" and got["carry_record"]["stages"] == [], got
+    # (Stage 678) not read is not "none": what was known before stands, and it is said
+    def down(p):
+        if "remote.yml" in p:
+            raise OSError("limit")
+        return {"workflow_runs": []}
+    said_down = []
+    kept_known = {"carry_record": {"workflow": "remote.yml", "since_at": "x"}, "old.1": {"workflow": "main.yml", "since_at": "x"}}
+    assert remote_known("m5", "o/r", down, None, first_parent=lambda sha: set()) is None
+    assert list(known_failures("m5", lookup=down, failures=lambda run: {}, say=said_down.append, before=lambda: kept_known)) == ["carry_record"]
+    assert "carry_record" in said_down[0], said_down
     # (Stage 678) a run's commit read from this machine's git, as GitHub gives it; none that is not here
     head = git_out("rev-parse", "HEAD").strip()
     assert [p["sha"] for p in commit_here(head)["parents"]] == git_out("rev-parse", "HEAD^@").split() and commit_here("0" * 40) is None
@@ -2127,7 +2137,7 @@ def landed_stages(since, until, log=None):
     return list(reversed(re.findall(r"^Merge Stage (\d+)", log(since, until), re.M)))
 
 
-def known_failures(main_sha, lookup=None, failures=None, ancestor=None, log=None, depth=KNOWN_RUNS, first_parent=None):
+def known_failures(main_sha, lookup=None, failures=None, ancestor=None, log=None, depth=KNOWN_RUNS, first_parent=None, before=None, say=None):
     """(Stage 337) Main's known failures: the entries the newest finished run of each of main's verifications
     (KNOWN_WORKFLOWS) on main up to MAIN_SHA failed, {entry: {"workflow", "tree", "run", "since" (the first of its
     runs in a row to fail it, read back until one passed it), "since_at", "passed" (that run's commit, or ""),
@@ -2164,9 +2174,20 @@ def known_failures(main_sha, lookup=None, failures=None, ancestor=None, log=None
                         "stages": landed_stages(passed, since["head_sha"], log)}
                 if n not in known or info["since_at"] < known[n]["since_at"]:
                     known[n] = info
-    for n, info in remote_known(main_sha, r, lookup, failures, first_parent).items():
+    shown = remote_known(main_sha, r, lookup, failures, first_parent)
+    if shown is None:  # (Stage 678) not read: what they last showed stands, a day at most (forgiven's own bound)
+        shown = {n: i for n, i in ((before or known_before)() or {}).items() if i.get("workflow") == "remote.yml"}
+        (say or (lambda t: print(t, file=sys.stderr, flush=True)))(f"the remote runs on main's tip not read: kept as known before: {', '.join(sorted(shown)) or 'none'}")
+    for n, info in shown.items():
         known.setdefault(n, info)
     return known
+
+
+def known_before():
+    """(Stage 678) Main's known failures as the conductor last kept them (tools/alarms.py note_known)."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import alarms
+    return alarms.load(alarms.known_path(), {}).get("known") or {}
 
 
 # (Stage 667) the remote runs read for those on main's own tip. (Stage 678) A page of them, a day's or so: of the newest
@@ -2195,8 +2216,8 @@ def remote_known(main_sha, r, lookup, failures, first_parent=None, depth=REMOTE_
         git_out("rev-list", "--first-parent", "-n", "400", main_sha).split())
     try:
         got = lookup(f"repos/{r}/actions/workflows/remote.yml/runs?status=completed&per_page={depth}")
-    except Exception:  # (offline, or no such workflow: none read)
-        return {}
+    except Exception:  # (offline, GitHub's limit: not read, which is not "none")
+        return None
     runs = sorted((w for w in got.get("workflow_runs", []) if w.get("conclusion") in ("success", "failure")
                    and str(w.get("head_branch", "")).startswith("run/") and w.get("head_sha")),
                   key=lambda w: w.get("created_at", ""), reverse=True)

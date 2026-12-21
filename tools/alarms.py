@@ -36,7 +36,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 ALARM_KNOWN_H = float(os.environ.get("ALARM_KNOWN_H", "3"))
 ALARM_OUT_H = float(os.environ.get("ALARM_OUT_H", "3"))
-ALARM_AGAIN_H = float(os.environ.get("ALARM_AGAIN_H", "12"))
+ALARM_AGAIN_H = float(os.environ.get("ALARM_AGAIN_H", "24"))
 ALARM_OLDEST_H = 72.0  # a branch out longer than three days is let go (the train's banner's own horizon)
 PENDING_MOST_H = float(os.environ.get("ALARM_PENDING_MOST_H", "6"))  # a newer run waited for this long at most
 CHECK_EVERY_S = 600.0
@@ -224,14 +224,38 @@ def read_smooth(cached):
 	return state
 
 
-def due(alarms, held, now, status):
-	"""The alarms to put to the Inbox now: new ones, and those it answered over ALARM_AGAIN_H ago that still hold."""
+def due(alarms, held, now, status, fixed=lambda key, h: False):
+	"""The alarms to put to the Inbox now: new ones, and those it answered that still hold ALARM_AGAIN_H after they were
+	raised, or (Stage 678, the Inbox) once the stage its answer named has landed and the entry fails with it
+	(FIXED(key, held): answered_stage_failed)."""
 	got = []
 	for key, owners, what, question in alarms:
 		h = held.get(key)
-		if h is None or (status(h.get("id")) not in ("open", "escalated") and now - h.get("raised", 0) >= ALARM_AGAIN_H * 3600):
+		if h is None or (status(h.get("id")) not in ("open", "escalated") and
+		                 (now - h.get("raised", 0) >= ALARM_AGAIN_H * 3600 or fixed(key, h))):
 			got.append((key, owners, what, question))
 	return got
+
+
+def answered_stage_failed(h, run_sha, answer=None, merges=None):
+	"""(Stage 678) Whether a stage that the Inbox's answer to the alarm H named landed after the alarm was raised, and is in
+	RUN_SHA, the commit main's newest failing run was made on. ANSWER(id) its words; MERGES(sha) [(time, subject)]."""
+	if not run_sha:
+		return False
+
+	def said(n):
+		import inbox
+		try:
+			return (inbox.load(n).get("history") or [{}])[-1].get("why", "")
+		except (OSError, ValueError, KeyError):
+			return ""
+
+	def landed(sha):
+		r = subprocess.run(["git", "-C", ROOT, "log", "--first-parent", "-n", "100", "--format=%ct %s", sha], capture_output=True, text=True)
+		return [(int(l.split(" ", 1)[0]), l.split(" ", 1)[1]) for l in r.stdout.splitlines() if " " in l]
+	named = set(re.findall(r"\bStage (\d+)", (answer or said)(h.get("id"))))
+	got = {m.group(1) for at, m in ((at, re.match(r"Merge Stage (\d+)\b", s)) for at, s in (merges or landed)(run_sha) if at > h.get("raised", 0)) if m}
+	return bool(named & got)
 
 
 def lands_since_of(sha):
@@ -332,7 +356,7 @@ def pending_run(workflow, sha):
 	return max(made) if made else None
 
 
-def check(now=None, force=False, known_reader=None, ask=None, status=None, say=None, pending=None, smooth_reader=None):
+def check(now=None, force=False, known_reader=None, ask=None, status=None, say=None, pending=None, smooth_reader=None, fixed=None):
 	"""At most once in CHECK_EVERY_S on the machine (FORCE: now): the alarms that hold kept (alarms.json), those due put
 	to the Inbox. The alarms that hold."""
 	now = time.time() if now is None else now
@@ -347,8 +371,15 @@ def check(now=None, force=False, known_reader=None, ask=None, status=None, say=N
 			return None
 		alarms, claims = gather(now, known_reader, pending, smooth_reader)
 		alarms_by = {k: (o, w, q) for k, o, w, q in alarms}
-		kept = {k: v for k, v in held.items() if k in alarms_by}
-		for key, owners, what, question in due(alarms, kept, now, status or inbox_status):
+		# (Stage 678) one that stops holding for a while (a newer run under way) keeps its answer a day: request 134 asked
+		# again what 131 had answered 22 minutes before
+		quiet = {k: v for k, v in {**held.get("_quiet", {}), **{k: v for k, v in held.items() if not k.startswith("_")}}.items()
+		         if now - v.get("raised", 0) < ALARM_AGAIN_H * 3600}
+		kept = {k: held.get(k) or quiet[k] for k in alarms_by if k in held or k in quiet}
+		runs = {f"known:{i.get('workflow')}:{str(i.get('since', ''))[:12]}": i.get("run_sha")
+		        for i in (load(known_path(), {}).get("known") or {}).values()}
+		for key, owners, what, question in due(alarms, kept, now, status or inbox_status,
+		                                       fixed or (lambda k, h: answered_stage_failed(h, runs.get(k)))):
 			try:
 				n = (ask or (lambda w, q, o: inbox_ask(w, q, o, claims)))(what, question, owners)
 			except (OSError, ValueError) as e:
@@ -358,6 +389,7 @@ def check(now=None, force=False, known_reader=None, ask=None, status=None, say=N
 			(say or (lambda t: print(t, file=sys.stderr)))(f"!! alarm: put to the Inbox (request {n}): {what[:200]}")
 		for key in kept:
 			kept[key].update(owners=alarms_by[key][0], what=alarms_by[key][1])
+		kept["_quiet"] = {k: {"raised": v["raised"], "id": v.get("id")} for k, v in quiet.items() if k not in kept}
 		kept["_checked"] = now
 		save(path, kept)
 		return {k: v for k, v in kept.items() if not k.startswith("_")}
@@ -439,7 +471,7 @@ def self_test():
 				check(t0 + 2 * CHECK_EVERY_S, ask=ask, status=st, say=said.append, pending=nope)
 				assert len(asked) == 4                                                    # answered, but lately
 				check(t0 + ALARM_AGAIN_H * 3600, ask=ask, status=st, say=said.append, pending=nope)
-				assert len(asked) == 9, (len(asked), said)  # the four again after 12 h, and x.young now past 3 h
+				assert len(asked) == 9, (len(asked), said)  # the four again after a day, and x.young now past 3 h
 				# the owner's banner; an alarm that no longer holds is dropped
 				lines = []
 				banner("stage-616", say=lines.append)
@@ -449,9 +481,21 @@ def self_test():
 				lines.clear()
 				banner("stage-605", say=lines.append)
 				assert lines == [], lines
+				# (Stage 678) gone and back within a day: answered already, not asked again; asked once its fix has landed
+				n = len(asked)
+				save(os.path.join(d, "stage-605.json"), dict(states["stage-605"]))
+				at = t0 + ALARM_AGAIN_H * 3600 + 2 * CHECK_EVERY_S
+				statuses.update({k: "answered" for k in range(1, n + 1)})
+				check(at, ask=ask, status=st, say=said.append, pending=nope, fixed=lambda k, h: False)
+				assert len(asked) == n, asked[n:]
+				check(at + CHECK_EVERY_S, ask=ask, status=st, say=said.append, pending=nope, fixed=lambda k, h: k.startswith("out:"))
+				assert len(asked) == n + 1 and "605" in asked[-1][0], asked[n:]
+				why, h = (lambda i: "Wall fixes it forward as Stage 683; Stage 591 broke it"), {"id": 1, "raised": 100}
+				assert answered_stage_failed(h, "x", why, lambda s: [(150, "Merge Stage 683: y"), (90, "Merge Stage 591: z")])
+				assert not answered_stage_failed(h, "x", why, lambda s: [(150, "Merge Stage 684: y"), (90, "Merge Stage 591: z")])
 				# the known failures read afresh only when the conductor's are over KNOWN_READ_S old
 				reads = []
-				later = t0 + ALARM_AGAIN_H * 3600 + 2 * CHECK_EVERY_S
+				later = t0 + ALARM_AGAIN_H * 3600 + 4 * CHECK_EVERY_S
 				check(later, ask=ask, status=st, say=said.append, known_reader=lambda: reads.append(1) or {}, pending=nope)
 				assert reads == [1]
 			finally:
