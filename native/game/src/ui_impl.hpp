@@ -943,6 +943,8 @@ struct Ui::Impl {
 		uint64_t key = 0;
 		cloud::Cloud cloud;
 		bool moving = false;
+		cloud::Settle settle; // (Stage 664) the source as it is drawn, and the view's ticks it was last asked at
+		int64_t at = -1;
 	};
 	std::map<std::string, CloudField> cloud_fields;
 	std::map<std::string, OpticsPrint> prints; // (Stage 345) each vessel's print as the pass is given it (its body's own)

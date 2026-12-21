@@ -690,7 +690,12 @@ auto Ui::Impl::compose() -> void {
 	// the haze it turns the room's light back by, its puffs at its mouth's frequency
 	const auto cloud_bodies = [&](const std::string &who, const ItemView &v, const Rect &r, float ks, bool in_hand) {
 		CloudField &held = cloud_fields[v.id];
-		const cloud::Source src = cloud::rounded(v.cloud);
+		if (held.at < 0 || view.ticks < held.at) {
+			held.settle.reset();
+			held.at = view.ticks;
+		}
+		const cloud::Source src = cloud::rounded(held.settle.shown(v.cloud, static_cast<double>(view.ticks - held.at) / static_cast<double>(TICKS_PER_SECOND))); // (Stage 664, SM1)
+		held.at = view.ticks;
 		const uint64_t h = cloud::key(src);
 		if (held.key != h) {
 			held.cloud = cloud::make(src, std::hash<std::string>{}(v.id));
@@ -788,7 +793,7 @@ auto Ui::Impl::compose() -> void {
 				}
 			}
 			bodies.push_back(body);
-			if (v.kind == "vessel" && i < supply_base && body.angle == 0.0f && !body.flipped && v.cloud.any()) {
+			if (v.kind == "vessel" && i < supply_base && body.angle == 0.0f && !body.flipped && (v.cloud.any() || cloud_fields.contains(v.id))) {
 				cloud_bodies(who, v, r, ks, in_hand); // (Stage 369) its steam
 			}
 			const glass::Vessel *made = glass_of(v);

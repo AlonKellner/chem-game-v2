@@ -136,4 +136,23 @@ Cloud make(const Source &source, uint64_t seed);
 Source rounded(const Source &source);
 uint64_t key(const Source &rounded);
 
+// (Stage 664, GAME_SPEC §18 SM1) What a mouth sends out as its cloud is drawn from it. A cloud is what its source sends
+// at rest; a source that changes at once (a burner shut under a boil: its hot gas, which held the fog off, gone in a
+// step) takes the time its gas takes to rise through its cloud to show, SETTLE_S of the lab's clock: over it the drawn
+// source goes from what it was to the lab's, in a line. A change slower than that is drawn as it is, at once.
+inline constexpr double SETTLE_S = 1.4; // (a boil's steam through its cloud: test_steam_cloud.cpp holds it to Rise::rise_s)
+class Settle {
+public:
+	// the source to draw, `seconds` of the lab's clock after the last asked for; the first: `now` itself
+	Source shown(const Source &now, double seconds);
+	void reset() { *this = Settle{}; }
+
+private:
+	bool seen = false;
+	Source from, last; // where it goes from, and the lab's as last given
+	double share = 1.0; // how far it has gone
+};
+// a source a share of the way from one to another: each flow, fraction and temperature (a gas one of them lacks: none of it there)
+Source between(const Source &from, const Source &to, double share);
+
 } // namespace lab::cloud
