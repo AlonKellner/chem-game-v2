@@ -363,7 +363,7 @@ The game (the second plan, approved 2026-12-20: §9):
 | T-SMELL-5d | **The data and the reader:** `data/smells.json` (the rows with their baked numbers) embedded and read once; every number in `data/sources.json`; a ctest that every airborne species has a row and that a baked row is its words'; the relatives' rule in the tables layer, computed when a table set is made, held to the research by a parity test |
 | T-SMELL-6 | **The smell at a point:** each gas's mole fraction at a bench position and over a disc (the room's cell, the plumes), the mixture's rule, the mapping, the strength shown; `lab/smell.hpp`; the invariants (a neutral room untouched, a mixture without a jump, the rule kept) |
 | T-SMELL-7 | **Cursor mode:** the disc under the cursor, a side panel with the bands' glyph under its pleasantness' tint, the face in the scale's colour, its words, its level in words; a guess said as one; the screen reader |
-| T-SMELL-8 | **Overlay mode:** the bands as a field over the picture, a shader of the host's with a flat fallback; opacity nothing to a half by the strength shown; the pleasantness' tint pulsing over it and the scale with its faces as the legend; with nothing to show, nothing drawn |
+| T-SMELL-8 | **Overlay mode:** the bands as a field over the picture, a shader of the host's with a flat fallback, sharp at any zoom (an edge a pixel wide by the field's slope; decision 18) and moving by the host's time (19); opacity nothing to a half by the strength shown; the pleasantness' tint pulsing over it and the scale with its faces as the legend; with nothing to show, nothing drawn |
 
 ## 9. The user's decisions
 
@@ -419,6 +419,24 @@ every smell":
     moment": the face, over the look. In addition to the motion (16).
     The first plan's faces and noses in the look, H1 to H3, stay dropped.
 16. **The look moves, simply:** "shifting the bands in their two directions".
+17. **The table of looks is found directly, with no mapping** (the user, 2026-12-21, at Stage 639's sign-off): each
+    row's fifteen numbers found through the encoder, the spreading term at 8, the bands' direction held.
+18. **The look is sharp at any zoom** (the user, 2026-12-21): "currently the animation is rendered with pixels at a
+    very specific scale. In game on the full screen mode it should support any zoom scale, and have anti-aliasing
+    or something to make sure it's not pixelated. Perhaps signed distance fields is the correct solution here?"
+    Proposed to the user (their answer open): the bands are a formula of the place, a field cut at a level, which
+    is what a distance field is without a texture of one: the shader makes an edge one pixel wide by the field's
+    own slope on the screen, at any zoom; where a band would be under two pixels wide the pattern fades to its
+    mean colour (no shimmer far out); and the pattern is held to the bench (it does not swim under a pan) while
+    its size on the screen is kept by the doublings `bands_field` already mixes between, so a smell looks the same
+    at any zoom (a band's width is one of the things smells are told apart by). The other way, for the user to
+    choose between: the bands grow with the zoom as the bench does.
+19. **The smell's motion goes by the host's time** (the user, 2026-12-21): "smell animations should always fit the
+    host time, and not be affected by the speedup or slowdown of the lab, they are independent from the rest of
+    the animations." The bands' drift, the tint's pulse and the face's flash, and the easing of the strength shown,
+    go by the host's seconds: a lab run a hundred times as fast does not strobe, and a paused one still shows its
+    smells moving. The lab reads no clock: the host hands its seconds in (a test its own), and the smell's layer is
+    in no record's digest.
 
 **What "works" means (the second plan's measures),** scored on held-out smells by an encoder that took no part in
 training, and on the lab's rows as a set: D1 each lab smell recognised among the others; D2 no two different smells
