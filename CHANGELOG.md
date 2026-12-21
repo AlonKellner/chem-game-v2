@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-21, Stage 650; what comes off its floor rises over its rise time)
+## 0.656.4 (2026-12-21, Stage 650; what comes off its floor rises over its rise time)
 
 - `docs/TDD_650_FLOOR_AT_A_RATE.md` (GAME_SPEC §11 What floats, §18 SM1; the inbox's choices on the user's behalf,
   questions 88 and 91).
