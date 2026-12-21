@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-21, Stage 661; a block melts from its faces: it lets go of its glass and floats up whole)
+
+- `docs/TDD_661_BLOCK_LETS_GO.md` (T-LIQ-21's rest; the inbox, questions 104 and 105). GAME_SPEC §11 "A block melts
+  from its faces", §18 **H4**.
+- **A block is held by its glass only while frozen to it.** Once a film one molecule thick has melted over the glass it
+  touches (the step's own extents, summed; the molecule its liquid's), it lets go: one free piece, its share kept, afloat
+  where its liquid bears it, rising as one piece. With no liquid left beside it, it is held again.
+- The kernel is as it was. Saved: `let_go`, `melted_m3`. T-LIQ-21 and T-LIQ-4 (Stage 264's) marked done.
+
 ## 0.658.0 (2026-12-21, Stage 658; the review page, every look drawn live by the bands as a shader)
 
 - `docs/TDD_658_SMELL_REVIEW_PAGE.md` (T-SMELL-5c; R-SMELL-9, R-SMELL-6 partly). Research tools only
