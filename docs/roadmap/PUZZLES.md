@@ -171,6 +171,10 @@ whether there is a story, what rewards a player beyond solving, who judges that 
 - Solved is a quiet mark, and the lab stays the player's.
 - Rewind comes after the screen and the HUD. Until then a puzzle has a fresh start, and must do without rewind.
 - Smooth looks at whether a level's rules can leave numbers off the HUD.
+- **The secret cup** (3, 18, 21, 24, 25, D), a stage of Smooth's after the layout lands and the user has judged these puzzles: a label the
+  puzzle writes; volume, temperature, total mass, colour and fizz shown; no names (its solids, menus and notices too), pH, dissolved mass,
+  density or conductivity told; a meter put in it reads. What receives something secret becomes secret whole. All of it ends when the
+  puzzle is solved.
 - The map of puzzles: this track proposes its content, Smooth draws it. Not yet designed for §3's puzzles.
 
 **What the lab has already:** benches, tutorials with conditions on the lab's state, a level's rules (which supplies,
