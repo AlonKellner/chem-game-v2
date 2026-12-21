@@ -305,6 +305,8 @@ def gather(now, known_reader=None, pending=None, smooth_reader=None):
 				pass
 	alarms = known_alarms(cached.get("known"), now, claims, lands_since_of, pending or pending_run) + out_alarms(
 		states, queued, now, claims) + smooth_alarms(smooth, claims)
+	import pace_daily  # (Stage 678) a long experiment dearer than its record, found by the daily hold
+	alarms += pace_daily.alarm(pace_daily.state(), lambda n: owner_said(n, claims))
 	return alarms, claims
 
 

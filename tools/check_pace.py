@@ -407,11 +407,12 @@ def record(survey_paths, update=False):
 
 
 def played(tool, ids, jobs):
-	"""(Stage 676) IDS played by `TOOL pace` side by side: {id: its JSON, or None}."""
+	"""(Stage 676) IDS played by `TOOL pace` side by side: {id: its JSON, or None}. (Stage 678) `alum:2`: its part 2."""
 	import concurrent.futures
 
 	def one(i):
-		done = subprocess.run([tool, 'pace', i], capture_output=True, text=True)
+		name, _, k = i.partition(':')
+		done = subprocess.run([tool, 'pace', name] + (['--part', k] if k else []), capture_output=True, text=True)
 		lines = [l for l in done.stdout.splitlines() if l.startswith('{')]
 		return json.loads(lines[-1]) if lines else None
 	with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
@@ -424,21 +425,35 @@ def shorts(experiments):
 	return sorted(at, key=lambda i: -at[i])
 
 
+def longs(experiments):
+	"""(Stage 678) What --hold leaves out unless named: the long experiments, and each part of those in parts, the dearest first."""
+	at = {i: experiments[i]['work_all'] for i in WORK_LONG if experiments.get(i, {}).get('work_all') and not experiments[i].get('parts')}
+	at.update({f'{i}:{k}': p['work_all'] for i, r in experiments.items() for k, p in enumerate(r.get('parts') or []) if p.get('work_all')})
+	return sorted(at, key=lambda i: -at[i])
+
+
+def row_of(experiments, i):
+	"""(Stage 678) What I (`alum`, or `alum:2`, a part) is held to."""
+	name, _, k = i.partition(':')
+	row = experiments.get(name, {})
+	return (part_record(row, int(k)) or {}) if k else row
+
+
 def hold(tool, ids=None, jobs=6, runs=None):
 	"""(Stage 676) The instructions of IDS' samples (every short experiment's by default) held to the record: 1 where one is
 	over, 0 with none (or none counted: said)."""
 	pace = json.load(open(PACE))
-	ids = ids or shorts(pace['experiments'])
+	ids = longs(pace['experiments']) if ids == ['long'] else ids or shorts(pace['experiments'])
 	got = (runs or played)(tool, ids, jobs)
 	bad, seen = 0, 0
 	for i in ids:
-		run, rec = got.get(i), pace['experiments'].get(i, {})
+		run, rec = got.get(i), row_of(pace['experiments'], i)
 		if run is None or run.get('ended') != 'complete' or not counted(run, rec):
 			continue  # (an experiment that does not complete is its golden record's failure; no count here: nothing held)
 		seen += 1
 		found = [(k, m) for k, m in misses(run, rec, pace['rules']) if k in ('work', 'owed')]
 		if rec.get('owed') and not found:
-			print(f"  {i}: no longer dearer than its record: make pace-work ONLY={i} takes its `owed` out")
+			print(f"  {i}: no longer dearer than its record: make pace-work ONLY={i.partition(':')[0]} takes its `owed` out")
 		found = owed_said(found, i, rec)
 		for _, m in found:
 			print(f'  !! pace: {i}: {m}')
@@ -659,6 +674,10 @@ def self_test():
 		PACE = os.path.join(d, 'pace.json')
 		rows = {'e': dict(w), 'f': dict(w), 'ammine': dict(w), 'split': {**w, 'parts': [1, 2]}, 'none': dict(held)}
 		json.dump({'rules': r9, 'experiments': rows}, open(PACE, 'w'))
+		in_parts = {**rows, 'split': {**w, 'worst': 1.0, 'parts': [{**w, 'work_all': 7}, {**w, 'work_all': 9}]}}
+		if longs(in_parts) != ['ammine', 'split:1', 'split:0'] or row_of(in_parts, 'split:1')['work_all'] != 9 or row_of(in_parts, 'e') != w:
+			print(f'check_pace --self-test: the long ones: {longs(in_parts)}')
+			bad += 1
 		if shorts(rows) != ['e', 'f']:
 			print(f'check_pace --self-test: the short ones: {shorts(rows)}')
 			bad += 1

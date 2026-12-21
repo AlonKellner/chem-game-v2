@@ -2876,6 +2876,8 @@ def banner(args=None, branch=None, head=None, state=None, now=None):
             import remote_hold
             remote_hold.alive()
             remote_hold.banner()
+            import pace_daily  # (Stage 678) the long experiments' instructions, once a day when this Mac is quiet
+            pace_daily.banner()
         except OSError:
             pass
         stalled_banner()
