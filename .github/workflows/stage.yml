@@ -34,10 +34,10 @@ jobs:
     steps:
       # (Stage 364) tools/commit_gate.py decides: nothing where main holds the commit or its tree but its documents
       # was gated already (passed, or running); a train's gate running or waiting, 4 shards at most
+      # (Stage 643) tools/ whole: commit_gate imports ci (Stage 626) and what that imports (ctest workflow_imports)
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: tools/commit_gate.py
-          sparse-checkout-cone-mode: false
+          sparse-checkout: tools
       - id: decide
         env:
           GH_TOKEN: ${{ github.token }}

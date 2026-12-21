@@ -73,10 +73,10 @@
 			"written_out": 514159
 		},
 		"RESAMPLE": {
-			"functions": 101,
-			"instructions": 13053,
-			"reached": 101,
-			"written_out": 50640
+			"functions": 103,
+			"instructions": 13287,
+			"reached": 103,
+			"written_out": 55872
 		},
 		"SCREEN": {
 			"functions": 379,
