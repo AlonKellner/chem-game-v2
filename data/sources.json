@@ -1,11 +1,16 @@
 {
 	"format": "chem-sources/1",
 	"note": "Where each number in data/ comes from (CLAUDE.md, 'Fetched data is documented and held to its source'; tools/check_sources.py, the ctest entry data_sources). Every numeric value under data/ (a JSON number or decimal string; a CSV table as a whole) must match an entry's pattern. A pattern is a path: the file, then keys; an array of objects is keyed by each one's id, symbol or name, any other array by '#'. '{a,b}' is any of its names; '*' and '**' only as the last segment (one key; anything below), so a new file, species, reaction, item or medium matches nothing until it is entered here. An entry is measured (tests: the TEST_CASEs that hold it to its source; doc: phrases docs/DATA_SOURCES.md must contain), calibrated (why; doc; tests optional), estimated (Stage 510: no value of its own is read: what it is taken from; its method, of 'methods'; its error, what is expected of it; doc) or design (why: a choice of the game, not a claim about the world). A value has one entry, not two. Each but a design says the terms its source is used under ('licence', of 'licences'); one whose terms are restricted says why it is kept ('kept').",
+	"given": {
+		"code": "MIT", "data": "CC BY 4.0",
+		"words": "The game's code is under the MIT licence. Its own data, the choices, the fits and the arrangement of the rest, is under CC BY 4.0. A value taken from a source stays under that source's terms."
+	},
 	"licences": {
-		"own": {"status": "open", "terms": "the game's own: a choice, a colour placed by eye, a value made from others here"},
-		"facts": {"status": "open", "terms": "single measured values and the constants of a fit, cited from a publication, a standard or a maker's sheet, in the game's own arrangement; nothing of its text or figures"},
-		"us_gov": {"status": "open", "terms": "a work of the United States government's own staff (NBS, NIST, USGS): not subject to copyright in the United States"},
-		"cc0": {"status": "open", "terms": "CC0 1.0, as refractiveindex.info gives its database"},
+		"own": {"status": "open", "title": "The game's own", "terms": "the game's own: a choice, a colour placed by eye, a value made from others here"},
+		"facts": {"status": "open", "title": "Cited values", "terms": "single measured values and the constants of a fit, cited from a publication, a standard or a maker's sheet, in the game's own arrangement; nothing of its text or figures"},
+		"us_gov": {"status": "open", "title": "Works of the United States government", "terms": "a work of the United States government's own staff (NBS, NIST, USGS): not subject to copyright in the United States"},
+		"cc_by_nc": {"status": "restricted", "title": "CC BY-NC 4.0", "terms": "Creative Commons Attribution-NonCommercial 4.0: kept in a part of its own that a commercial copy leaves out"},
+		"cc0": {"status": "open", "title": "CC0 1.0", "terms": "CC0 1.0, as refractiveindex.info gives its database"},
 		"table": {"status": "unread", "terms": "a whole table, or a curve read off a figure, of a publication whose terms for it are not read"},
 		"unstated": {"status": "unread", "terms": "a data file whose publisher's page states no terms, or could not be read"}
 	},

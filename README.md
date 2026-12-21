@@ -28,3 +28,13 @@ make native    # the Godot extension (the first build compiles godot-cpp)
 make run       # the game
 make gate      # every commit gate
 ```
+
+## Licences
+
+- The code: MIT ([LICENSE](LICENSE)). The code it takes from others: [THIRD_PARTY.md](THIRD_PARTY.md).
+- The game's own data: CC BY 4.0 ([data/LICENSE.md](data/LICENSE.md)). A value taken from a source stays under that
+  source's terms: every source and its terms are in [data/CREDITS.md](data/CREDITS.md).
+- The smell table (`data/smell/`, when it lands) is apart, under CC BY-NC 4.0.
+- `tools/smell/` and `bench/smell/` are research records. Some quote, or are fitted to, words from sources with terms of
+  their own (`tools/smell/sources.json`, each row's `said`), Leffingwell's CC BY-NC labels among them. Where they do,
+  those terms go with them.
