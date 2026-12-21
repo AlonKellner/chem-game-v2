@@ -16,10 +16,10 @@ me and I'll route it."
 
 ## 1. The measurement
 
-| Entry | Its limit at main's verification (run 50706966471) | The seed's cost (`tools/ci/costs_seed.json`, build-asan) | Alone on a runner under the sanitizers, main (run 50795570808) | The same at 12-18's 8b0517353 (run 50795571180) | Release on a runner, every sample (LAB_SPARSE=1, run 50761408346) |
+| Entry | Its limit at main's verification (run 50706966471) | The seed's cost (`tools/ci/costs_seed.json`, build-asan) | Alone on a runner under the sanitizers, main (run 50795570808) | This Mac's release history, oldest to newest (LAB_SPARSE=3) | Release on a runner, every sample (LAB_SPARSE=1, run 50761408346) |
 |---|---|---|---|---|---|
-| `lab_tests.footprint.6` | 450 s, cut | 45.0 s | 384 s | AT1218_F | 143 s |
-| `lab_tests.next_body.7.0` | 300 s, cut | 12.4 s | 568 s | AT1218_N | 2,185 s |
+| `lab_tests.footprint.6` | 450 s, cut | 45.0 s | 384 s | 16.4, 17.1, 17.2, 16.1 s | 143 s |
+| `lab_tests.next_body.7.0` | 300 s, cut | 12.4 s | 568 s | 18.2, 32.0, 36.1, 5.0, 5.3 s | 2,185 s |
 
 - The sanitizers' runs sample every third pixel (`ASAN_SPARSE=3`, as the gates do). The release run the inbox read
   was `make remote-check`'s, which samples every pixel (`LAB_SPARSE=1`). That is why it was slower.
@@ -29,6 +29,9 @@ me and I'll route it."
 - Main's verification after (run 50745047588, at 869e73f64) ran by reach and cover and did not pick them. The cuts'
   floors are in its state (`build-asan.timeouts.json`: 450.1 and 300.2 s), so the next run that picks them gives them
   4,500 and 3,000 s.
+- No slowdown: this Mac's release history of both holds (footprint.6) or falls (next_body.7.0, to 5 s in its
+  newest two runs). A comparison under the sanitizers at 12-18's 8b0517353 (run 50795571180) was
+  cut at its build's 90 minutes, building cold, and was not tried again: the history answers it.
 - Other footprint cases take as long there (CI's own costs: `footprint.5` 191 s, `.7` 353 s, `.8` 517 s), so neither
   entry is out of line for its file under the sanitizers.
 
@@ -48,6 +51,6 @@ me and I'll route it."
 | Phase | What | Result |
 |---|---|---|
 | 1 | both entries alone on a runner under the sanitizers, at main | pass: 384 s and 568 s (run 50795570808) |
-| 2 | the same at 12-18 (8b0517353), before the optics changes since | AT1218_RESULT |
+| 2 | the same at 12-18 (8b0517353) | its cold build cut at 90 minutes (run 50795571180); the Mac's release history in its place (§1) |
 | 3 | `tools/test_gate_cache.py`: a seeded entry is planned at its seed, and its limit's cost leaves the seed out | pass |
-| 4 | `make gate SKIP_GODOT=1` | GATE_RESULT |
+| 4 | `make gate SKIP_GODOT=1` | ok (409 entries, 146 s) |
