@@ -490,13 +490,71 @@ def take_out_red(out):
         outcome(e["branch"], "failed", train_hint=said + ": fix it, push, and make land again (its gate is asked)")
 
 
-def boarded(entries):
+# (Stage 687, docs/TDD_687_STACKED_STAGES_WAIT.md) A stage made on another that has not landed carries that one's commits and its
+# `Unreleased` entry in CHANGELOG.md. It waits for that one: Stage 676 (on 668, which rode a train of its own) was made a
+# train alone on 2026-12-21, refused by the CHANGELOG's lint, and its session told to put its entry first, where it was. And a
+# stage nobody queued, not signed perhaps, would have landed inside it.
+LAND_BELOW = os.environ.get("LAND_BELOW", "1")  # 0: never held so
+UNRELEASED = re.compile(r"^## Unreleased \([^\n]*?\bStage (\d+)", re.M)
+RELEASED = re.compile(r"^## \d+\.\d+\.\d+ \([^\n]*?\bStage (\d+)", re.M)
+CHANGELOGS = {}  # (a commit's, by its id: it never changes)
+BELOW_SAID = {}
+
+
+def stages_in(rev, pattern, show=None):
+    """The stages whose entries in CHANGELOG.md at REV have a heading PATTERN finds (UNRELEASED, RELEASED); none unread."""
+    key = (rev, pattern.pattern)
+    if show or key not in CHANGELOGS:
+        got = show(rev) if show else L.git("show", f"{rev}:CHANGELOG.md", check=False).stdout
+        found = set(pattern.findall(got or ""))
+        if show:
+            return found
+        CHANGELOGS[key] = found
+    return CHANGELOGS[key]
+
+
+def by_below(board, landed, aboard=(), unreleased=None):
+    """(Stage 687) BOARD (one lane's entries, in the queue's order) by the stages under each, those whose Unreleased entries its
+    branch holds beside its own: ([entries], [(entry, the stages under it neither LANDED nor ABOARD)]). One whose stage below
+    boards the same train rides behind it. ABOARD: the stages of the train this one is stacked on."""
+    unreleased = unreleased or (lambda tip: stages_in(tip, UNRELEASED))
+    there, ride, rest = {str(n) for n in landed} | {str(n) for n in aboard}, [], list(board)
+    under = lambda e: unreleased(e["tip"]) - {str(e["stage"])} if e.get("stage") else set()
+    while True:
+        ready = next((e for e in rest if under(e) <= there), None)
+        if ready is None:
+            break
+        rest.remove(ready)
+        ride.append(ready)
+        there.add(str(ready.get("stage")))
+    return ride, [(e, sorted(under(e) - there, key=int)) for e in rest]
+
+
+def hold_stacked(board, aboard=()):
+    """`by_below` on main as it is, the held said once a tip."""
+    if not board or LAND_BELOW == "0":
+        return board
+    ride, held = by_below(board, stages_in(L.out("rev-parse", L.MAIN), RELEASED), aboard)
+    for e, under in held:
+        if BELOW_SAID.get(e["branch"]) != (e["tip"], under):
+            BELOW_SAID[e["branch"]] = (e["tip"], under)
+            names = "Stage " + ", ".join(under)
+            log(f"{e['branch']}: made on {names}, not landed: held until " + ("it does" if len(under) == 1 else "they do"))
+            outcome(e["branch"], "queued", train_hint=f"it holds {names}, not landed: it waits for " + ("that one" if len(under) == 1 else "those")
+                    + " (queued by its own make land), and needs nothing done here")
+    return ride
+
+
+def boarded(entries, aboard=()):
     """(Stage 499, docs/TDD_499_ONE_WAY_ABOARD.md) Those of ENTRIES (one lane's) that board a train now, by `boarding`:
-    the red out of the queue, the held said once. Every train made of the queue asks it, a stacked one too."""
+    the red out of the queue, the held said once. Every train made of the queue asks it, a stacked one too (Stage 687:
+    ABOARD, the stages of the train it is stacked on). (Stage 687) One made on a stage not landed waits for that one."""
+    entries = hold_stacked(entries, aboard)  # (first: one held so does not ride, so one beside it may ride alone; `boarding`)
     if not entries:
         return []
     board, held, out = boarding(entries)
     take_out_red(out)
+    board = hold_stacked(board, aboard)  # (again: the stage below may be held for its own gate)
     for e in held:
         if HELD_SAID.get(e["branch"]) != e["tip"]:
             HELD_SAID[e["branch"]] = e["tip"]
@@ -2120,7 +2178,7 @@ def conduct_once(entries, which="game"):
             if made2:
                 stacked = gated(made2)
         if stacked is None and making is None and LAND_STACK != "0" and gating.alive():
-            newer = boarded(newer_entries(names, which))  # (Stage 499: the queue's own rule, not past it)
+            newer = boarded(newer_entries(names, which), [e.get("stage") for e, _ in carried])  # (Stage 499: the queue's own rule, not past it)
             if newer:
                 making = Making(newer, tip, which)
     local, state, url = gating.result
@@ -3196,7 +3254,7 @@ def self_tests():
                 return names if state == "ok" and (tip[0] == "B" or a_lands) else []
             globals().update(prepare=fake_prepare, gates=fake_gates, settle=fake_settle, cancel_run=cancelled.append,
                              outcome=lambda b, train, **more: said.append((b, train)), STACK_POLL_S=0.01, LAND_STACK="1",
-                             newer_entries=lambda names, which="game": [{"branch": "stage-3"}], boarded=lambda es: es,
+                             newer_entries=lambda names, which="game": [{"branch": "stage-3"}], boarded=lambda es, aboard=(): es,
                              scratch_dir=lambda n=0, which="game": f"s{n}")
             L.out = lambda *a: "m" * 40
             with contextlib.redirect_stdout(io.StringIO()):
@@ -3227,6 +3285,18 @@ def self_tests():
         open(os.path.join(d, "ci.py"), "w").write("ci.py")
         os.unlink(os.path.join(d, "train.py"))
         assert tools_moved(first, tools_print(d), {"train.py", "land.py"}) == ["train.py", "land.py"]
+    # (Stage 687) a stage made on one not landed: behind it in its train, else held for it, by its CHANGELOG's Unreleased
+    log_of = {"a": "## Unreleased (2026-12-21, Stage 668; x of Stage 9)\n\n- a\n\n## 0.667.0 (2026-12-21, Stage 667; y)\n",
+              "b": "## Unreleased (2026-12-21, Stage 676; z)\n\n## Unreleased (2026-12-21, Stage 668; x)\n\n## 0.667.0 (2026-12-21, Stage 667; y)\n",
+              "c": "# h\n\n## Unreleased (2026-12-21, Stage 685; w)\n\n## 0.660.2 (2026-12-21, Stage 657; v)\n"}
+    assert stages_in("a", UNRELEASED, log_of.get) == {"668"} and stages_in("b", RELEASED, log_of.get) == {"667"}
+    assert stages_in("b", UNRELEASED, log_of.get) == {"676", "668"} and stages_in("gone", UNRELEASED, log_of.get) == set()
+    at = {n: {"branch": f"stage-{n}", "stage": n, "tip": t} for n, t in ((668, "a"), (676, "b"), (685, "c"))}
+    below = lambda tip: stages_in(tip, UNRELEASED, log_of.get)
+    assert by_below([at[676], at[685]], {"667"}, unreleased=below) == ([at[685]], [(at[676], ["668"])]), "held, the one beside it rides"
+    assert by_below([at[676], at[668]], {"667"}, unreleased=below) == ([at[668], at[676]], []), "behind the one it is made on"
+    assert by_below([at[676]], {"667", "668"}, unreleased=below) == ([at[676]], []), "landed: it rides"
+    assert by_below([at[676]], {"667"}, [668], unreleased=below) == ([at[676]], []), "on the train it is stacked on"
     ran = []
     again("/x/train.py", execv=lambda exe, argv: ran.append(argv))
     assert ran == [[sys.executable, "-I", "/x/train.py", "conduct"]], ran
@@ -3249,13 +3319,13 @@ def self_tests():
         assert version is None and refused and any("Stage 299" in r for r in refused), (version, refused)
         assert "## Unreleased (2026-12-08, Stage 297" in open(os.path.join(d, "scratch", "CHANGELOG.md")).read()
         saved_dir, saved_once, saved_retry = os.environ.get("LAND_STATE_DIR"), globals()["conduct_once"], globals()["STOP_RETRY_S"]
-        saved_own = globals()["LAND_OWN_GATE"]
+        saved_own, saved_below = globals()["LAND_OWN_GATE"], globals()["LAND_BELOW"]
         os.environ["LAND_STATE_DIR"] = d
         try:
             globals()["STOP_RETRY_S"] = 0
             # (Stage 456) the conductor's cases queue this tree's own HEAD: its own gate never asked of GitHub (Stage
             # 447's boarding took the entry out where that commit's gate had failed, and the case failed with it)
-            globals()["LAND_OWN_GATE"] = "0"
+            globals()["LAND_OWN_GATE"] = globals()["LAND_BELOW"] = "0"  # (Stage 687: nor held for a stage this branch is made on)
             with Queue() as q:
                 q.items = enqueued([], {"branch": "stage-9", "tip": L.out("rev-parse", "HEAD"), "at": 1})
             calls = []
@@ -3305,7 +3375,7 @@ def self_tests():
             lock.close()
         finally:
             globals()["conduct_once"], globals()["STOP_RETRY_S"] = saved_once, saved_retry
-            globals()["LAND_OWN_GATE"] = saved_own
+            globals()["LAND_OWN_GATE"], globals()["LAND_BELOW"] = saved_own, saved_below
             if saved_dir is None:
                 os.environ.pop("LAND_STATE_DIR")
             else:
@@ -4441,7 +4511,7 @@ def self_test_630():
                     busy.release()
             globals().update(prepare=fake_prepare, gates=fake_gates, settle=fake_settle, cancel_run=cancelled.append,
                              cancel_early=cancelled.append, outcome=lambda b, train, **more: said.append((b, train)),
-                             STACK_POLL_S=0.01, LAND_STACK="1", boarded=lambda es: es, scratch_dir=lambda n=0, which="game": f"s{n}",
+                             STACK_POLL_S=0.01, LAND_STACK="1", boarded=lambda es, aboard=(): es, scratch_dir=lambda n=0, which="game": f"s{n}",
                              newer_entries=lambda names, which="game": [{"branch": "stage-3"}])
             L.out = lambda *a, **k: "m" * 40
             with contextlib.redirect_stdout(io.StringIO()):

@@ -2,9 +2,12 @@
 """(Stage 678, docs/TDD_678_WHAT_THE_BUDGET_LEAVES.md) What a cached ctest entry reads of the repository beside what its
 key names (tools/gate_cache.py): each entry run under strace, its opens held to its `reads:` labels (a binary's entry:
 to gate_cache.DATA and what its test source names). A file it reads and its key does not name can change and leave a stale pass standing. --most S:
-an entry stopped after S seconds, what it had opened by then counted (it reads its data at its start).
+an entry stopped after S seconds, what it had opened by then counted (it reads its data at its start). (Stage 687)
+--out
+names the ones stopped, for a run of them alone with a longer --most; --part K/N: a runner's share of them.
 
-    reads_audit.py BUILD [--regex RE] [--leave RE] [--jobs N] [--most S] [--out FILE]    # Linux, with strace
+    reads_audit.py BUILD [--regex RE] [--leave RE] [--jobs N] [--most S] [--part K/N] [--out FILE]
+                                                        # Linux, with strace
     reads_audit.py --self-test
 """
 import argparse
@@ -74,6 +77,7 @@ def main():
     p.add_argument("--leave", default="")
     p.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
     p.add_argument("--most", type=float, default=0)
+    p.add_argument("--part", default="0/1")
     p.add_argument("--out")
     a = p.parse_args()
     sys.path.insert(0, os.path.join(ROOT, "tools"))
@@ -87,20 +91,23 @@ def main():
         cached = any(l.startswith("reads:") for l in labels) or os.path.basename((t.get("command") or ["?"])[0]) in ("chem_tests", "lab_tests")
         if cached and re.search(a.regex, t["name"]) and not (a.leave and re.search(a.leave, t["name"])):
             kept.append(t)
+    k, n = map(int, a.part.split("/"))
+    kept = kept[k::n]
     tracked = set(subprocess.run(["git", "ls-files"], cwd=ROOT, check=True, capture_output=True, text=True).stdout.splitlines())
-    found, failed, stopped = {}, [], 0
+    found, failed, stopped = {}, [], []
     with ThreadPoolExecutor(a.jobs) as pool:
         for name, code, more in pool.map(lambda t: audit(t, build, tracked, lambda n: gate_cache.DATA + gate_cache.named_outside(n), a.most), kept):
             if more:
                 found[name] = more
                 print(f"{name}: {', '.join(more[:12])}" + (f" and {len(more) - 12} more" if len(more) > 12 else ""), flush=True)
-            stopped += code is None
+            if code is None:
+                stopped.append(name)
             if code:
                 failed.append(name)
     print(f"reads_audit: {len(kept)} entries run, {len(found)} read files of the repository their keys do not name; "
-          f"{stopped} stopped after {a.most:g} s; {len(failed)} did not pass under strace: {', '.join(failed[:20])}")
+          f"{len(stopped)} stopped after {a.most:g} s; {len(failed)} did not pass under strace: {', '.join(failed[:20])}")
     if a.out:
-        json.dump({"found": found, "failed": failed}, open(a.out, "w"), indent=1)
+        json.dump({"found": found, "failed": failed, "stopped": stopped}, open(a.out, "w"), indent=1)
     return 1 if found else 0
 
 
