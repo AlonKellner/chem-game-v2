@@ -40,6 +40,31 @@
   Wall owes the fix) are said at the gate's end (`!! pace: ...`) and do not fail it (`check_pace.py`, `CPU_KNOWN`; the
   inbox, request 123). Their steps and digests, and every other floor, fail as before.
 
+## 0.667.2 (2026-12-21, Stage 655; main's Windows smoke runs again)
+
+- `docs/TDD_655_WINDOWS_UNZIP.md` (dev cycle; no behaviour, no record changes).
+  - **Main's Windows smoke runs again.** windows-latest's Git bash lost `unzip`, so `smoke / windows-godot` failed in
+    main's verification on 977d2c04d. smoke.yml's and release.yml's Windows steps unpack Godot's zip with Python's
+    `zipfile`.
+  - **A cold compiler cache is no longer lost.** A Windows build cut at its job's limit never saved its cache, so every
+    next run started cold and was cut again (`smoke / windows`, 12-20 and 12-21). Each build step now has a limit of its
+    own (100 min, under the job's 150): what compiled is kept for the next run.
+  - **The cache holds the objects now.** No ccache was installed on the Windows runners, so every run compiled
+    everything; and its key was the commit's, which a second run of a commit cannot save under. It is the run's.
+  - **The flame fields are taken from the store,** as on the other runners (Stage 505): the Windows builds solved every
+    burner's themselves, past their whole limit, and nothing they had not ended was kept. The Windows package takes
+    them too. Both jobs pass (run 50846392660), their builds in 10 and 11 minutes.
+
+## 0.667.1 (2026-12-21, Stage 644; caps and a centrifuge's loading made smooth)
+
+- `docs/TDD_644_CAPS_AND_ROTOR.md` (GAME_SPEC §13 "They unfold and fold away", §12.8 SM1; R-SMOOTH-1). Every digest and
+  session as it was: only the screen's drawing moves.
+  - **A screw cap is put on and taken off over 0.3 s**, growing from nothing a little over the mouth, where it appeared
+    in one frame (soap's "Cap the four tubes", 76.7 on the eye metric).
+  - **A tube put into a centrifuge goes over its rotor and down into its bucket**, hidden by the housing's front, and
+    comes up out of it the same way to where it is put. It vanished in front of the housing (soap 17.3, emulsion 14.2)
+    and appeared at its square (76.7 in both) in one frame.
+
 ## 0.667.0 (2026-12-21, Stage 667; a failure shown on main's own tip by a remote run is main's)
 
 - `docs/TDD_667_MAIN_FAILS_SHOWN_REMOTELY.md`. Tooling only: no behaviour of the lab and no record moves.
