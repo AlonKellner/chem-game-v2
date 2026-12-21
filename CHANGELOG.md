@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-21, Stage 681; how the engine is evaluated, and on what)
+## 0.685.2 (2026-12-21, Stage 681; how the engine is evaluated, and on what)
 
 - `docs/TDD_681_EVALUATION_PROTOCOL.md`, `docs/EVALUATION.md`. Documents only: no behaviour of the lab and no record moves.
 - **The engine is to be judged on 60 published, independently repeated experiments it was not fitted to**: 12 for
