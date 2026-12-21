@@ -37,7 +37,10 @@ A case is one published experiment: a set-up, what was done, and what was read. 
 | a viscosity; the temperature of a change (added 2026-12-21, after cases that read them were found) | 5 %; 2 K |
 
 5. **The lab can show what was read**: a temperature, mass, volume, pH, voltage, absorbance, pressure or time.
-6. **Its source and its terms are recorded**, as any source's.
+   The limit above is held to what the paper's instrument read, not to a number worked out from it.
+6. **Its result is not one batch's own property.** What a named clay, carbon or soil takes up is measured, not reckoned from
+   what it is made of: the engine could only be given the answer. (Added 2026-12-21, during the search; two cases went by it.)
+7. **Its source and its terms are recorded**, as any source's.
 
 ## 2. Which experiments, and who chooses
 
