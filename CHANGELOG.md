@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-21, Stage 668; the golden records run again when the game's code changes)
+
+- `docs/TDD_668_SCRIPTS_KEYED_BY_THEIR_BINARY.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A script entry is keyed by the binaries of the tree it runs, wherever its command names them**
+  (`gate_cache.tree_binaries`). Every golden record (`verify_golden.*`), the carry records and the `chem_tool_*`
+  checks run `chem_tool` inside `sh -c "..."`, and were keyed by their `reads:` labels alone: a land that changed the
+  game's code and no data left their cached passes standing, so the records did not judge it (Stage 597's rule).
+  `carry_record` failed on main unseen so (the inbox, 2026-12-21). Now they run whenever `chem_tool` changes, or by
+  their reach where the impact map has them.
+- **Three CPU floors known to be missed since Stage 591** (`carbonate`, `hydrate`, `solution_heat`: about half their speed;
+  Wall owes the fix) are said at the gate's end (`!! pace: ...`) and do not fail it (`check_pace.py`, `CPU_KNOWN`; the
+  inbox, request 123). Their steps and digests, and every other floor, fail as before.
+
 ## 0.667.0 (2026-12-21, Stage 667; a failure shown on main's own tip by a remote run is main's)
 
 - `docs/TDD_667_MAIN_FAILS_SHOWN_REMOTELY.md`. Tooling only: no behaviour of the lab and no record moves.
