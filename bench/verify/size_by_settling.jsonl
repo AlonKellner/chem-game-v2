@@ -2,11 +2,11 @@
 {"digest":"0849c866244c6f74c046c2e5adbaee24cad47d1f3fa2b9223006bc45ad2126b2","do":"step 2: Blank on water","i":1,"step":0}
 {"digest":"64fa97f4fdbd5c3e2786aa5c88b5c52979cdaee3d7a9d0c5da4eba6850ad5fb3","do":"step 3: The other cuvette in","i":2,"step":0}
 {"digest":"491de98eb3e8e53afe749e9bfebc48b21f89e160f2a36ab2403d6b97e2b0ec76","do":"step 4: Beads in, stirred","i":3,"step":1}
-{"digest":"f013db8573cda8199225631663c34c65a90a93686bb621b83e94ea29d3f1892b","do":"step 5: Stirred up","i":4,"step":272}
-{"digest":"429d4fdfa7b239209d667423bdbf9d37394428604c921e1570b8f1c5a4297b1a","do":"step 6: Stop the stirrer","i":5,"step":272}
-{"digest":"12a0c2eb977f0f26915a16dff7cb1873eef21cce3daf081f4b9c17740e358356","do":"step 7: Until the water is still","i":6,"step":1472}
-{"digest":"12a0c2eb977f0f26915a16dff7cb1873eef21cce3daf081f4b9c17740e358356","do":"step 8: Log the absorbance","i":7,"step":1472}
-{"digest":"eaae5f79f4686d4b730bac093ed0b33926259be5fb61004f09f5d6f7d30be771","do":"step 9: The first step","i":8,"step":7914}
-{"digest":"eae52b4201181c20de044fd76659043e1cc9c4df59f1fdeff7e67cfe0a2f87be","do":"step 10: The second","i":9,"step":33255}
-{"digest":"38d9407560e0391ed6b236251a1b6c5985a52c17a730bba512270a8c36d0dd7b","do":"step 11: The last","i":10,"step":159056}
-{"digest":"38d9407560e0391ed6b236251a1b6c5985a52c17a730bba512270a8c36d0dd7b","do":"the report","i":11,"step":159056}
+{"digest":"16f122fab41e6690bcb7a3cf68d0fba42c84c42b6ea1d71b02cb5fbc661093b8","do":"step 5: Stirred up","i":4,"step":272}
+{"digest":"d9c4776e48bfe9660318cea0f87632e5c75209985841250107c99946677d5898","do":"step 6: Stop the stirrer","i":5,"step":272}
+{"digest":"cac73de4e29893eda7f46e9b508bbe46a1a4b071d6630fdf9a85d4c01dcfb335","do":"step 7: Until the water is still","i":6,"step":1472}
+{"digest":"cac73de4e29893eda7f46e9b508bbe46a1a4b071d6630fdf9a85d4c01dcfb335","do":"step 8: Log the absorbance","i":7,"step":1472}
+{"digest":"98fde6cbe3563e4fd3ded2e177a3cbc8f8a28b5c5cb4da510390de3d45f6ae2f","do":"step 9: The first step","i":8,"step":7914}
+{"digest":"f34bc505e2fc39cfaf8283b7d958a13a90848f76cc77e80222addc51d6e64136","do":"step 10: The second","i":9,"step":33254}
+{"digest":"83f29061b27950f4c51354d87365d25d90e12c838a34f51de8ee06ccba7cc0ea","do":"step 11: The last","i":10,"step":159055}
+{"digest":"83f29061b27950f4c51354d87365d25d90e12c838a34f51de8ee06ccba7cc0ea","do":"the report","i":11,"step":159055}
