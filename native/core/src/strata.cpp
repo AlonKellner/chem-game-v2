@@ -2843,6 +2843,11 @@ void Simulation::stratify(const Column &col) {
 						const double ax = activity(table, c, SpeciesId{ p.dissolved });
 						gamma = ax > 0.0 ? ax * kg / static_cast<double>(c.amount[x]) : 1.0;
 						out.a = k * ax;
+						// (Stage 623) what the water holds of X bound (triiodide), given up as X's activity falls: S
+						// in proportion to it, so S's quanta over Y's activity (k a_X)
+						for (const int32_t h : p.holders) {
+							out.per += ax > 0.0 ? static_cast<double>(c.amount[static_cast<size_t>(h)]) / (k * ax) : 0.0;
+						}
 					}
 					out.per += kg / (k * gamma);
 				}

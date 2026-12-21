@@ -133,7 +133,7 @@
 			"minutes": 2
 		},
 		"dumas": {
-			"screen_s": 1551.0,
+			"screen_s": 1544.7,
 			"reading_s": 168.5,
 			"minutes": 29
 		},
@@ -441,6 +441,11 @@
 			"screen_s": 18.0,
 			"reading_s": 73.0,
 			"minutes": 2
+		},
+		"triiodide": {
+			"screen_s": 767.5,
+			"reading_s": 595.5,
+			"minutes": 23
 		},
 		"vacuum": {
 			"screen_s": 105.9,

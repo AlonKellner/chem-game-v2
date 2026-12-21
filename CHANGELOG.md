@@ -10,7 +10,7 @@
   - Records: ammine's ice bath melts 0.034 g more (3.4 of its resolution) and the pressure session's burst bottle reads
     104.28 C (was 104.59), listed for the user (`make approvals`); every other reading within its resolution.
 
-## Unreleased (2026-12-20, Stage 591; a vessel's wall as two cells and a profile)
+## 0.656.1 (2026-12-20, Stage 591; a vessel's wall as two cells and a profile)
 
 - `docs/TDD_591_WALL_PROFILES.md` (GAME_SPEC §6 "The wall", §18 WP1, WP2, WP3; the user, 2026-12-19: "we should prefer
   single ring profiles or dual ring gradient").
@@ -43,6 +43,206 @@
     Magnesium burnt under a shut crucible lid leaves 10.9 % (main 9.8 %; its test's 8 % as it was).
     Every digest moves (a bench's cells changed); the records' readings judge them (§10 of the TDD): every
     experiment's report within its resolution; 36 records with readings beyond it, listed for the user (`make approvals`).
+
+## 0.656.0 (2026-12-21, Stage 656; a tooling train keeps its verdict over a game land)
+
+- `docs/TDD_656_TOOLING_VERDICT_HOLDS.md` (dev cycle; no behaviour, no record changes; the inbox's q97).
+  - **A tooling train lands over a game train's land** where no entry its change reaches also reaches what main
+    changed. Before, it was gated again whenever main moved: in the 24 h to 12-21 09:00 ten tooling trains passed CI
+    and were made again (1,133 runner-minutes). Those trains' stages, with the ones stacked on them, waited 41.6 h, a
+    third of all delay.
+  - **How the entries are told apart**: the tip's ctest listing (configured, nothing built) and the impact map; the
+    scripts both changes reach run again here in seconds; a binary entry both reach, a long script, or `Makefile`
+    changed by both gates it again. Replayed on the night's eight: six would have landed at once.
+  - **The shares measured after a land** go into the game's trains alone.
+
+## 0.651.0 (2026-12-21, Stage 651; the zoom track closed: what is left)
+
+- `docs/TDD_651_ZOOM_TRACK_CLOSED.md` (T-REN-ZOOM-22; R-GPU-5). Findings only: nothing in the game changes.
+  - **Track T-REN-ZOOM ends.** Of the plan, everything but ZOOM-6 (colour by a table) and ZOOM-7 (render scale with an
+    upscaler) is built, across Stages 465 to 636.
+  - **Two views are left over 8.33 ms held at 6x.** The freezing mixture a minute in is about 19.5 ms, about 13 ms of it
+    the full pass under its bath's creeping vortex and ice. The mixtures are 19.6 to 20.7 ms, from Stage 538's soot.
+  - **What would take them further** is said in the roadmap's T-REN-ZOOM section for whoever takes it up: a record of
+    the bodies a beam met, the slurry's physics, ZOOM-6, and ZOOM-7.
+
+## 0.647.8 (2026-12-20, Stage 636; a tube frozen through lays no level)
+
+- `docs/TDD_636_FROZEN_THROUGH.md` (T-REN-ZOOM-21; R-GPU-5; GAME_SPEC §12.3 "A level that moves", §18 O52). The lab is as
+  it was; what a ray reads is the same.
+  - **A vessel that holds no liquid lays no liquid's level nor vortex.** The freezing mixture's tubes, frozen through a
+    minute in, still carried a level their ice and brine moved by a hair at every step, read as a liquid come or gone: each
+    tube was drawn anew whole on 75 frames of 96, and every corner and ray through it traced again. Seen close at 6x,
+    governed: arriving 17.1 ms a frame from 20.8, settling 19.7 from 21.5, held 19.6 from 20.9.
+  - **O52**: every vessel's body that holds no liquid lays its liquid's level and vortex as 0; checked at every close
+    frame of the census's plays, its self-test a dry beaker given a level.
+
+## 0.647.7 (2026-12-20, Stage 635; a flame's rungs solved faster, to the same bits)
+
+- `docs/TDD_635_RUNGS_FASTER.md` (T-BURN; GAME_SPEC §12.5; no behaviour, no record changes: every rung the same bits).
+  - **Where a rung's time goes, measured**:
+    - 94 % of the solver's steps are in steady rungs;
+    - the dense cosine transform is a third of a large free rung's time;
+    - no blanket cut of a rung's settling or averaging keeps a puffing flame within its own noise.
+  - **The solver is faster, bit for bit**:
+    - the departure points and the temperatures are worked out once a step;
+    - the cosine transform takes two rows and four modes at a time;
+    - a rung's rows are split over threads, so a column's free rung, solved before its floors, takes all of a runner's
+      cores.
+    - On the runners, five heavy columns take 1510 s where they took 2829 s (1.9x), each of 57 rungs the same bytes.
+  - **A rung is keyed by the solver's declared revision** (`flame_field::SOLVER_REVISION`), not its source text, so a
+    change that keeps every bit solves no rung again. Revision 1 is the old source digest: no rung was solved again.
+  - **lab_tests' `flame_revision`**: a sample of every kind of rung (free and floored, steady and puffing, each burner
+    and fuel, a side) is solved again to its last bit against the rung the build took, wherever the solver changes. It
+    fails where a change moved a rung and its revision did not.
+
+## 0.647.6 (2026-12-20, Stage 612; a vessel taken up, on the GPU: findings only)
+
+- `docs/TDD_612_TAKEN_UP.md` (GAME_SPEC §12.3 "What moves is shown where it is", §18 `O50`; R-SMOOTH-1). Findings only:
+  nothing in the game changes, and no record moves.
+  - Since Stage 557, a vessel taken up eases nearer. Its picture changes in place at every pixel, so the carry cannot
+    take it. Its pixels wait their turns, and its rim, covered a little more each frame, shows the wall while it waits.
+    Measured on the CPU: stepping the rim at once holds O50 for the take-up. Letting the waiting pixels take their
+    traced neighbours' pictures (Stage 583's fill) cuts the tear further.
+  - Main's failing GPU carry record (`close`, seen 2.4 times closer) is not this: its failing frames are the zoomed
+    carry's first, lagging on the GPU alone, untouched by every rule tried. Left open with the next step to take; the
+    study's code taken out within its time box.
+
+## 0.647.5 (2026-12-20, Stage 634; the freezing mixture measured two ways)
+
+- `docs/TDD_634_FREEZING_MEASURED_TWO_WAYS.md` (T-REN-ZOOM-20; R-GPU-5). Findings only: nothing in the game changes.
+  - **The freezing mixture seen close is not slower than at Stage 573.** Its 15.0 ms held at 6x was timed with the
+    person playing 20 s before the close views; the census plays 60 s, and its 22 to 24 ms is the bath 40 s further on.
+    On main: 15.7 ms the one way, 21.0 the other. Stage 568's own tree gives the census's numbers too (TDD 625 §1).
+
+## 0.647.4 (2026-12-20, Stage 642; main's sanitizers finish at least every four hours)
+
+- `docs/TDD_642_SANITIZERS_DUE.md` (dev cycle; no behaviour, no record changes).
+  - **Main's sanitizer run takes as many shards at once as end it within four hours of the last that finished**, three
+    at least, by that run's own shard hours; every one where it is late. Beside a train it took three (Stage 391),
+    which made a run of ten hour-long shards 4.5 hours, and the run waiting behind it started only then: on 2026-12-20
+    none finished for five hours.
+
+## 0.647.3 (2026-12-20, Stage 641; the GPU's queue by expected minutes, a hold past them giving way)
+
+- `docs/TDD_641_GPU_BY_MINUTES.md` (dev cycle; no behaviour, no record changes).
+  - **The GPU's waiters rank by their expected minutes, the shortest first**, no longer by a short/long class. A
+    3-minute `carry-gpu` was "long" like a 2-hour study and waited behind it (up to 50 minutes today). Each run
+    declares its minutes (`--minutes`, `GPU_MINUTES=`), or they are its own past runs' median. One passed over long
+    enough still goes first.
+  - **A hold past its minutes gives way at its next turn**: a study's next GPU run waits while the GPU goes to whoever
+    is waiting, then the study takes it back, its limit moved by the time it was without it.
+
+## 0.647.2 (2026-12-20, Stage 628; what waited too long is put to the Inbox with its owner)
+
+- `docs/TDD_628_ALARMS_WITH_OWNERS.md` (dev cycle; no behaviour, no record changes).
+  - **Main's known failures open past 3 h, and branches left out of the queue past 3 h** (`tools/alarms.py`).
+    - Each is put to the Inbox once, as a question naming its owner. For a failure, the owner is the stage landed
+      between its last pass and its first failure: one of several, to bisect, or Dev. For a branch, it is that
+      branch's session.
+    - Every make in the owner's worktree says it (`!! alarm`) while it holds.
+    - It is put again after 12 h if the Inbox answered it and it still holds.
+  - The check runs at every make, once in 10 minutes on the machine, and reads what the conductor already read of
+    GitHub. `make alarms` lists what holds.
+  - The baseline it is measured against: the KPI over the 24 h to 11:52 read 36.2 h left out after failed trains, and
+    0.35 h of main red per landed stage.
+
+## 0.647.1 (2026-12-20, Stage 632; a train with no verdict from CI is queued again, not failed)
+
+- `docs/TDD_632_NO_VERDICT_IS_NO_FAILURE.md` (dev cycle, a fix forward; no behaviour, no record changes).
+  - **A train's run still going at the wait's end is waited for** while its jobs keep finishing (one in the last
+    30 minutes), up to 4 hours from its push. Stage 626's train was failed at 90 minutes on 2026-12-20 with its last
+    shards still running for runners, its one failure main's known `lab_tests.rest.8`; 626 was put out of the queue.
+  - **Past those, its branches are queued again as they were**, never failed: its run cancelled, the next train gated
+    afresh. A second such train within a day asks the inbox (the runners or the limits).
+  - A failed run whose failures GitHub did not give at the first read is read again before the train is failed: a
+    run that failed only on main's known failures is the train's pass.
+
+## 0.647.0 (2026-12-20, Stage 647; a flask stood in a bath is held over it while the panel asks, and goes down into it)
+
+- `docs/TDD_647_INTO_THE_BATH.md` (GAME_SPEC §13.3; dumas's SM1 step 7, the inbox's order with Stage 646's sign-off).
+  - **What is let go over another vessel stays where the hand let it go while the panel asks**, rising until its foot
+    is over the other's mouth. In a view seen closer it was drawn far off, at a corner of the screen, for as long as the
+    panel asked: the pointer is then the panel's, in the screen's pixels, and was laid out as if it were the room's.
+    It then followed the pointer to the panel's button, and glided back from there.
+  - **Stood in the other, it goes down into it from over its mouth, and the liquid rises as it goes in**, where the
+    level rose by 4.5 cm in one frame (dumas's bath).
+  - **What is in hand is at the pointer in the room's frame wherever the view is**, also over the view's buttons, a
+    panel or the notebook: a vessel, a part, a probe's tip, a camera's frame, a wire or a lead in hand. Carried over the
+    view's buttons in a view seen closer, dumas's flask jumped 690 px in a frame.
+
+## 0.646.1 (2026-12-20, Stage 623; iodine and iodide)
+
+- `docs/TDD_623_TRIIODIDE.md` (GAME_SPEC §6 Across a boundary; T-SEP-13 part 6, R-SEP-3, R-SEP-6).
+  - **Iodide water passes iodine across a still boundary as it should.** The water's triiodide, which gives up its iodine as
+    the free iodine goes, now counts as what the water holds: an oil over iodide water takes its iodine in hours, as a shake
+    gives it at once, where before it stood nearly still. A general rule: any form a fast equilibrium makes one to one of what
+    crosses (starch's iodine too).
+  - **A new experiment, `triiodide`:** iodine in an oil shaken with water and with potassium iodide water, each water
+    titrated: the share, and triiodide's constant, by the distribution method.
+
+## 0.646.0 (2026-12-20, Stage 646; a flask lifted out of a bath rises out of it, the bath's level falling)
+
+- `docs/TDD_646_OUT_OF_THE_BATH.md` (GAME_SPEC §13.3; dumas's SM1 row 12, the inbox's order, user-approved).
+  - **What is lifted out of a vessel and let go goes on from where it is seen.** dumas's flask, lifted out of the water
+    bath and put down on the bench, was back in the bath for one frame (165 px down, its stopper with it): the click
+    that put it down set its rise back, and one still "in" the bath on that frame was drawn where it stood. It now
+    rises no lower than it has risen, and goes to its place from there.
+  - **The bath's level falls as the flask rises out of it**, by what of the flask's outside is no longer under the
+    surface (in hand, all of it), where it fell by 4.5 cm in one frame at the drop. The lab is as it was: what stands in
+    a vessel displaces its liquid until it is set down elsewhere; the screen draws the level as it is seen.
+
+## 0.643.3 (2026-12-20, Stage 637; the lab's smell rows, and the one procedure that adds a compound's)
+
+- `docs/TDD_637_SMELL_ROWS.md` (T-SMELL-5, its first part; R-SMELL-1 partly). Research tools only (`tools/smell/`,
+  outside every gate): the game is as it was.
+  - **The game will ship a table of smells, not a model** (the user's second plan for the track, 2026-12-20: cheap
+    on a consumer computer and the web build; telling smells apart first; mixtures as one blended look; the bands
+    the look). `docs/roadmap/SMELL.md` §8, §9 and §11, the roadmap's T-SMELL rows and the R-SMELL requirements are
+    rewritten to it.
+  - **The lab's smell rows** (`tools/smell/lab_smells.json`): 53 compounds settled by hand from their sources, each
+    statement with its reference: the user's list (hydrogen sulfide, the thiols, the amines, butyric acid, ammonia;
+    acetic acid, chlorine, bromine, acetone, ether, formaldehyde; the esters, benzaldehyde, hydrogen cyanide, and
+    **both mirror images of carvone and of limonene as rows of their own**), every species of the game that can be
+    in the air, a lab's classics. 43 described (words, an odour threshold in air, pleasantness, whether it
+    irritates), 9 odourless (**the room's own air among them, by decision: a room with nothing in it has no
+    smell**), 1 by its relatives.
+  - **One procedure adds a compound's smell** (the user: "the process of adding it should be streamlined to be very
+    obvious"; `tools/smell/README.md`, "A compound's smell"): `make smell-check` names every gas or vapour of the
+    game without a settled row and the command to run; `make smell-row ID=` prints what every source in the cache
+    says of it, each statement with its reference, where else to look when they are silent, and drafts its row; the
+    author settles it as described, odourless or by its relatives; `make smell-table` refuses, every reason said,
+    while a row is not settled.
+  - Found: Keller's measured pleasantness is of the smell only where the raters plainly smelled it (taken from 40
+    of 100; before, a faint limonene read as unpleasant), and of one mirror image (its carvone is the spearmint
+    one); a threshold calibrated from PubChem's old statements onto Abraham's scale agrees with Nagata 2003 within a
+    factor of 1.7 on five compounds neither fit saw, and is three orders off on a sixth (butane), which a person
+    caught; the threshold parser read "2,500" as 2.5 and the concentration that irritates as an odour threshold
+    (55 compounds move; the kept reading of earlier stages stays, the rows use the corrected one).
+  - Beside the 53, by the procedure alone, of the other 2,184 compounds PubChem describes: 677 odourless, 824
+    described, 618 with no word of experience (`bench/smell/rows.json`).
+
+## 0.643.2 (2026-12-20, Stage 633; a spill told once, and dumas's bath under its brim)
+
+- `docs/TDD_633_ONE_SPILL.md` (GAME_SPEC §13.4, §11 "Over the brim"). The inbox's, on the user's behalf.
+  - **A vessel running over its brim is one spill while what comes over follows what was on its wall within a minute**,
+    told once, and the tray says nothing while it goes on. dumas's bath, warmed to its brim, came over a drop at a time,
+    each bead off its wall before the next: it said so 482 times and the floor 427.
+  - **dumas's bath 750 mL** (800 mL with the flask in it stood 1.5 mm under its brim, and ran over as it warmed from
+    60 °C): under its brim at a boil. The unknown's molar mass as it was (45.5420 g/mol); dumas 3982 steps where 4225.
+  - The save's `wet_last` (a vessel's clock as something was last on its wall; not digested).
+
+## 0.643.1 (2026-12-20, Stage 621; a view in motion shows the room at the view now)
+
+- `docs/TDD_621_A_VIEW_IN_MOTION.md` (GAME_SPEC §12.3 "A view's change resamples the settled pixels", §18 `O50`;
+  R-SMOOTH-1, R-GPU-5). Every digest and session as it was: the scene at rest is unchanged.
+  - **Panning and zooming out no longer show strips at the edge.** While the view moves, what the last settled picture
+    never held is now the room drawn at the view now: the wall, its ruling and the bench's plate, at the radiance the
+    pass shows the plate. Where a body was seen there, its picture at 1x is still shown. It was a flat patch, and the
+    plate's place a strip until the view rested. On the GPU, of what a move changed, at the worst frame: panning back
+    9.6 % shown torn to 0.3 %, zooming out 11.9 % to 1.3 %; O50 held on every frame of a view's move.
+  - The tear measure judges a view's moving frames against the truth at the view now (`Ui::optics_now`), the whole
+    room held as moved for 40 frames; `data/plays/view_moves.json`, its record `bench/carry/view_moves_gpu.json`.
 
 ## 0.643.0 (2026-12-20, Stage 643; a CI job's partial checkout holds what its scripts import)
 

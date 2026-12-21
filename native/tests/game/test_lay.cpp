@@ -36,7 +36,7 @@ std::string read(const std::string &relative) {
 // an experiment opened, played and seen close as the census has it (data/plays/census_close.json), its frames read with the
 // rule and without
 struct Close {
-	int64_t with = 0, without = 0, held = 0;
+	int64_t with = 0, without = 0, held = 0, dry = 0; // (Stage 636: frames with a vessel that holds no liquid, O52 checked)
 	std::string why;
 };
 
@@ -73,6 +73,14 @@ Close close_up(const std::string &experiment, int how) {
 		int64_t held = 0;
 		const std::string why_not = lab::check_O48(with, scene, STEP / 2, STEP / 2, 1920, 1080, STEP, &held);
 		out.why = why_not.empty() ? "" : "frame " + std::to_string(i) + " (" + play.mark() + "): " + why_not;
+		const std::string why_o52 = lab::check_O52(scene); // (Stage 636)
+		out.why = out.why.empty() && !why_o52.empty() ? "frame " + std::to_string(i) + " (" + play.mark() + "): " + why_o52 : out.why;
+		const size_t block = static_cast<size_t>(L::SHAPE_BLOCK) * 4;
+		bool dry = false;
+		for (size_t b = 0; (b + 1) * block <= scene.lies.size(); ++b) {
+			dry = dry || (scene.lies[b * block + 2] > 0.5 && scene.lies[b * block + 1] < 1.5 && scene.lies[b * block + 14] < 0.5 && scene.lies[b * block + 19] > 0.5);
+		}
+		out.dry += dry ? 1 : 0;
 		out.held += held;
 		if (play.mark().find("held") != std::string::npos) {
 			out.with += with.read();
@@ -326,8 +334,9 @@ TEST_CASE("lay: a haze that thickens at one height while its level creeps is dra
 TEST_CASE("lay: two tubes freezing in a bath of ice and salt, seen close: every pixel that goes on as it was while their fine ice forms shows what it would read again (O48), and a fifth of them or more do (Stage 568)") {
 	const Close c = close_up("freezing_point", 1);
 	REQUIRE_MESSAGE(c.why == "", c.why);
-	MESSAGE("freezing_point: ", c.held, " went on as they were; while held close, ", c.with, " pixels read where every one's colours were ", c.without);
-	CHECK(c.held * 5 > c.without); // (none did: its ice changed every one's colour at every step; its frost still does, every 17 frames or so. Those still settling are read either way)
+	MESSAGE("freezing_point: ", c.held, " went on as they were; while held close, ", c.with, " pixels read where every one's colours were ", c.without, "; ", c.dry, " frames with a tube frozen through (O52)");
+	CHECK(c.held * 5 > c.without);
+	CHECK(c.dry > 0); // (Stage 636: a minute in, its tubes are blocks that hold no liquid: O52 held over them at every frame) // (none did: its ice changed every one's colour at every step; its frost still does, every 17 frames or so. Those still settling are read either way)
 }
 
 TEST_CASE("lay: a stirred liquid whose level creeps is drawn as it was until a part of its surface has moved a quarter of a pixel, all of it then (O43), and O43 fires past that (Stage 568)") {
@@ -411,4 +420,23 @@ TEST_CASE("lay: a frost that grows is drawn as it was until the light through it
 	CHECK(anew > 5);
 	CHECK(anew * 20 < STEPS);
 	CHECK(apart * 4 <= anew);
+}
+
+TEST_CASE("lay: a vessel that holds no liquid lays no liquid's level nor vortex (O52), and O52 fires on one that does (Stage 636)") {
+	const lab::ItemView v = shown(R"({"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [20, 10], "contents": {}})");
+	lab::OpticsScene scene;
+	lab::OpticsBody body{ &v, 700.0f, 100.0f, 520.0f, 800.0f };
+	lab::optics_compose(scene, screen_room(false), { body });
+	CHECK(lab::check_O52(scene) == "");
+	const size_t block = static_cast<size_t>(L::SHAPE_BLOCK) * 4;
+	size_t dry = scene.lies.size();
+	for (size_t b = 0; (b + 1) * block <= scene.lies.size() && dry == scene.lies.size(); ++b) {
+		dry = scene.lies[b * block + 2] > 0.5 && scene.lies[b * block + 14] < 0.5 ? b * block : dry;
+	}
+	REQUIRE(dry < scene.lies.size());
+	for (const int k : { 15, 16, 20 }) {
+		lab::OpticsScene bad = scene;
+		bad.lies[dry + static_cast<size_t>(k)] = 9.25748; // (a level a block's ice and brine left it, Stage 636)
+		CHECK(lab::check_O52(bad).find("O52") == 0);
+	}
 }
