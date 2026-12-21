@@ -117,3 +117,29 @@ def test_strangers_are_no_relatives_a_floor_is_found():
     assert model.floor >= 0.3
     got = relatives.altered(model, f[:50] + 0.0, list(range(50)), like=np.where(np.eye(400, dtype=bool)[:50], -1.0, relatives.likeness(f[:50], f)))
     assert not got["is_relative"].any()
+
+
+def test_on_a_table_s_own_rows_a_held_out_row_is_given_its_family_s_look_and_what_else_a_row_says_with_no_dice():
+    """Stage 654: the rule on a table's rows (parameters in 0 to 1): rows held out by fold are nearer their own
+    than another's, altered but not a copy; what is no part of the look (the last numbers) follows the relatives
+    and is the same for two compounds of the same relatives; the numbers come back through `units`."""
+    f, x, fam = families()
+    rows = (1.0 / (1.0 + np.exp(-0.5 * x))).astype(np.float32)
+    back, by = relatives.units(rows)
+    assert np.allclose(relatives.rows_of(back, by), rows, atol=1e-5) and np.allclose(back.std(axis=0), 1.0, atol=1e-3)
+    more = np.column_stack([np.repeat(np.random.default_rng(3).normal(size=60), 8), 0.0 * fam + 1.0])  # a family's own number, and one that says nothing
+    more[:, 1] += np.random.default_rng(4).normal(size=len(fam))
+    keys = list(range(100, 100 + len(f)))
+    got, each = relatives.of_rows(f, rows, keys, more=more)
+    assert got["rows"] == len(f) and got["folds"] == 5 and got["again"] and got["two_differ"]
+    assert got["nearer"]["altered"] > 0.9 > 0.6 > got["nearer"]["a random row"]
+    assert 0.2 < got["apart"]["ratio"] < got["apart"]["ratio_in_full"] and got["apart"]["ratio_of_a_copy"] < got["apart"]["ratio"]
+    assert got["more"][0]["r"] > 0.9 and got["more"][0]["off"] < 0.5 * got["more"][0]["off_of_the_mean"]  # the family's number is its relatives'
+    assert abs(got["more"][1]["r"]) < 0.25  # and nothing is made of one that says nothing
+    assert each["given"].shape == rows.shape and (each["given"] > 0).all() and (each["given"] < 1).all()
+    assert (fam[each["first"]] == fam).mean() > 0.95 and not (each["first"] == np.arange(len(f))).any()  # a relative of its family, never itself
+    assert np.abs(each["given"] - each["plain"]).max() > 1e-3 and np.abs(each["full"] - each["plain"]).mean() > np.abs(each["given"] - each["plain"]).mean()
+    other, twin = relatives.of_rows(f, rows, [k + 1 for k in keys], more=more)
+    assert np.array_equal(twin["more"], each["more"]) and not np.array_equal(twin["given"], each["given"]) and np.array_equal(twin["plain"], each["plain"])
+    quiet, loud = np.array(got["wanders"]["0.75"])[:3].mean(), np.array(got["wanders"]["0.75"])[3:].mean()
+    assert loud > 1.5 * quiet  # which of a look's numbers relatives share and which wander

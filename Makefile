@@ -599,9 +599,18 @@ smell-found:
 	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-found ($(notdir $(CURDIR)))" --most $(or $(MOST),900) --quiet 0 -- $(SMELL) found --device mps $(if $(NAME),--name $(NAME)) $(if $(STEPS),--steps $(STEPS)) $(if $(TELL),--tell $(TELL)) $(if $(ON),--on $(ON)) $(if $(SEED),--seed $(SEED)) $(if $(ADD),--add '$(ADD)') $(if $(WITHOUT),--without '$(WITHOUT)') $(if $(HOLD),--hold $(HOLD)) $(if $(filter 1,$(WIDE)),--wide) $(if $(FROM),--source $(FROM)) $(if $(PART),--part $(PART)) $(if $(SPEND),--spend $(SPEND))
 # (Stage 639) how relatives' smells differ, learned on four folds' rows and scored on the fifth's (FOLD=0): what a
 # compound with no smell row is given (RECORD=1: bench/smell/relatives.json)
+# (Stage 654) TABLE=wide: the rule on a kept table's rows' own numbers, every row in turn held out by fold and given
+# its relatives' look, altered (BY=siglip2: the pictures scored by that encoder too, on the GPU; none: the eye's
+# stand-in alone; RECORD=1: bench/smell/relatives_rows.json); the lab's rows as if they had none on a sheet
 smell-relatives:
 	@mkdir -p bench/smell
+ifeq ($(TABLE),)
 	HF_HUB_OFFLINE=1 $(SLOT) --slots 2 --kind test --name smell-relatives -- $(SMELL) relatives $(if $(FOLD),--fold $(FOLD)) $(if $(SPACE),--space $(SPACE)) $(if $(filter 1,$(RECORD)),--record bench/smell/relatives.json)
+else ifeq ($(BY),)
+	HF_HUB_OFFLINE=1 $(SLOT) --slots 2 --kind test --name smell-relatives -- $(SMELL) relatives --table $(TABLE) $(if $(filter 1,$(RECORD)),--record bench/smell/relatives_rows.json)
+else
+	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class short --name "smell-relatives ($(notdir $(CURDIR)))" --most $(or $(MOST),420) --quiet 0 -- $(SMELL) relatives --table $(TABLE) --by $(BY) --device mps $(if $(filter 1,$(RECORD)),--record bench/smell/relatives_rows.json)
+endif
 # (Stage 639) whether smells are told apart by a kept mapping's looks (MODEL=its name, or several by commas): the lab's
 # smells recognised among each other, pairs the same to the eye, as other eyes see them, mixtures, the pleasantness' tint; a fold's
 # held-out smells for whether looking apart tracks smelling apart; on the GPU (a short hold); BY=none: only what needs

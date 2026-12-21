@@ -187,6 +187,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--fold", type=int, default=0)
     p.add_argument("--space", default="S3", choices=["S1", "S2", "S3"])
     p.add_argument("--record", help="write the result into this file (bench/smell/relatives.json)")
+    p.add_argument("--table", help="(Stage 654) a kept table of looks (wide): the rule learned on its rows' own numbers, every row in turn held out by fold and given its relatives' look")
+    p.add_argument("--by", default="none", help="with --table: the encoder that scores the pictures too (siglip2), or none: the eye's stand-in alone")
+    p.add_argument("--device", default="cpu")
+    p.add_argument("--out", default="build/smell", help="with --table: where the sheet of the lab's rows as if they had none goes")
     p = sub.add_parser("tell", help="(Stage 639) whether smells are told apart by a kept mapping's looks: the lab's smells and a fold's held-out ones")
     p.add_argument("--model", required=True, help="a kept mapping's name (what smell-learned printed), or several by commas")
     p.add_argument("--device", default="cpu", help="cpu, or mps: the GPU (held: make smell-tell)")
@@ -570,6 +574,35 @@ def main(argv: list[str] | None = None) -> int:
 
         from smell import learned, relatives
 
+        if args.table:
+            from smell import tell
+
+            model = learned.found_table(args.table)
+            if model is None:
+                print(f"no kept table {args.table}")
+                return 2
+            enc = None
+            if args.by != "none":
+                from smell.encoders import Encoder
+
+                enc = Encoder(args.by, args.device)
+            got, each = tell.of_table(model, enc=enc, said=lambda line: print(line, flush=True))
+            n = got["numbers"]
+            print(f"{got['rows']} compounds of {got['distinct_words']} distinct words; {got['with_a_relative']} of them have a relative over the floor ({n['floor']}); "
+                  f"{got['same_words_as_its_nearest_relative']} have their nearest relative's own words")  # fmt: skip
+            print("F1 in the look's numbers: " + ", ".join(f"{k} {v}" for k, v in n["nearer"].items()))
+            print(f"F2: as far from its nearest relative as the true look is: {n['apart']['ratio']} at a strength of {n['strength']}, {n['apart']['ratio_in_full']} in full, {n['apart']['ratio_of_a_copy']} a copy")
+            far = got["from_its_nearest_relative"]
+            print(f"from its nearest relative's look, colour: given {far['colour_jnd']['given']} just-noticeable differences, true {far['colour_jnd']['true']}, a stranger {far['colour_jnd']['a_stranger']} "
+                  f"(under one: given {far['colour_jnd']['given_under_one']}, true {far['colour_jnd']['true_under_one']}); form: given {far['form']['given']}, true {far['form']['true']}, a stranger {far['form']['a_stranger']}")  # fmt: skip
+            print("what else a row says: " + "; ".join(f"{k}: r {v['r']}, off by {v['off']} (the mean for all: {v['off_of_the_mean']})" for k, v in got["more"].items()))
+            print("which numbers wander among near relatives (0.75 alike and over): " + ", ".join(f"{k} {v}" for k, v in n["wanders"]["0.75"].items()))
+            print(f"F3: the same again {n['again']}; two compounds of the same relatives differ {n['two_differ']}")
+            lab_ids = tell.lab_smells()["ids"]
+            print(tell.relatives_sheet(tell.as_no_row(each, lab_ids), f"{args.out}/table_{args.table}_no_row.png"))
+            if args.record:
+                Path(args.record).write_text(json.dumps({"format": "smell-relatives-rows/1", "table": args.table, "scored_by": args.by} | got, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+            return 0
         model, got, _ = relatives.of_space(learned.smells(args.space), args.fold)
         got |= {"space": args.space, "fold": args.fold, "spread_by_likeness": {f"{relatives.EDGES[b]:.2f}": round(float(v), 3) for b, v in enumerate(model.spread.mean(axis=1))}}
         print(f"relatives: {got['known']} rows known, {got['rows']} held out; under a likeness of {got['floor']} relatives tell nothing ({got['relatives_share']} of the held-out rows have one over it)")
@@ -599,7 +632,9 @@ def main(argv: list[str] | None = None) -> int:
             if model is None:
                 print(f"{name}: no such kept mapping")
                 return 2
-            out = tell.measure(model, enc, held={"q": s.q[at], "irritant": s.irritant[at]}, said=lambda line, name=name: print(f"{name}: {line}", flush=True))
+            wide = getattr(model, "config", {}).get("by") == "words"  # (Stage 654) a table kept by words: every distinct words' look, not the lab's alone
+            out = tell.measure(model, enc, held={"q": s.q[at], "irritant": s.irritant[at]}, said=lambda line, name=name: print(f"{name}: {line}", flush=True),
+                               smells=tell.of_words(model) if wide else None)  # fmt: skip
             out |= {"scored_by": args.by, "fold": args.fold, "space": args.space, "config": model.config}
             d2 = out["d2"]
             print(f"{name}: D2: {len(d2['pairs'])} pairs the same to the eye, {len(d2['failures'])} of smells not alike; by colour {d2['colour_apart_share']} of pairs apart, by form {d2['form_apart_share']}")
@@ -612,8 +647,14 @@ def main(argv: list[str] | None = None) -> int:
             p1 = out["p1"]
             print(f"{name}: P1: a pulse moves a look's colours by {p1['own']['median']} just-noticeable differences (the median at each smell's own pleasantness; the least {p1['own']['least']}, {p1['own']['under_one']} of {p1['own']['smells']} under one); "
                   "which way it goes read by " + ", ".join(f"{eye} {v['1.0']}/{v['0.25']}" for eye, v in p1["told"].items()) + " (at the most/a quarter)")
-            print(tell.sheet(model, f"{args.out}/{name.replace(':', '_')}_lab.png"))
-            print(tell.moving(model, f"{args.out}/{name.replace(':', '_')}_moving.png"))
+            if wide:
+                print(tell.words_sheet(model, f"{args.out}/{name.replace(':', '_')}_words.png"))
+                out.pop("looks")  # the rows are the table's own: not said again, hundreds of them, in a record
+                out["d1"] = {k: out["d1"][k] for k in ("top1", "chance")} | {"taken_for_another": len(out["d1"]["taken_for"])} if "d1" in out else None
+                out["d2"] = out["d2"] | {"pairs": len(d2["pairs"]), "failures": len(d2["failures"]), "failures_farthest": sorted(d2["failures"], key=lambda p: -p["smells_apart"])[:12]}
+            else:
+                print(tell.sheet(model, f"{args.out}/{name.replace(':', '_')}_lab.png"))
+                print(tell.moving(model, f"{args.out}/{name.replace(':', '_')}_moving.png"))
             if args.record:
                 doc = json.loads(Path(args.record).read_text()) if Path(args.record).exists() else {"format": "smell-tell/1", "runs": {}}
                 doc["runs"][name] = out

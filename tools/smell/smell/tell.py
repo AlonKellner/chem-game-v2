@@ -125,12 +125,19 @@ _WAYS = np.array([[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 0], [1, -1, 0], [1, 0,
 _WAYS /= np.linalg.norm(_WAYS, axis=1, keepdims=True)
 
 
-def heaps(pics: np.ndarray) -> np.ndarray:
+def heaps(pics: np.ndarray, most: int | None = None) -> np.ndarray:
     """Each look's pixels as a heap of colour (n, ways, pixels): every moment's pixels in OKLab after the eye's
-    blur (`axes._oklab`), laid along 13 directions of the colour space and sorted along each."""
-    n = len(pics)
-    lab_ = axes._oklab(pics).reshape(n, -1, 3)
-    return np.sort(lab_ @ _WAYS.T, axis=1).transpose(0, 2, 1)
+    blur (`axes._oklab`), laid along 13 directions of the colour space and sorted along each. `most` (Stage 654:
+    hundreds of looks): no more than so many of a heap's sorted pixels kept, evenly through it (a heap is told by
+    its quantiles; the looks a few at a time, so a wide table's fit in memory)."""
+    out = []
+    for at in range(0, len(pics), 32):
+        lab_ = axes._oklab(pics[at : at + 32])
+        lab_ = np.sort(lab_.reshape(len(lab_), -1, 3) @ _WAYS.T, axis=1).transpose(0, 2, 1)
+        if most is not None and lab_.shape[2] > most:
+            lab_ = lab_[:, :, np.linspace(0, lab_.shape[2] - 1, most).round().astype(int)]
+        out.append(lab_)
+    return np.concatenate(out)
 
 
 def colour_far(a: np.ndarray, b: np.ndarray | None = None) -> np.ndarray:
@@ -176,14 +183,14 @@ def form_far(a: np.ndarray, b: np.ndarray | None = None) -> np.ndarray:
     return 0.5 * np.abs(a[:, None, :] - b[None, :, :]).sum(axis=2)
 
 
-def same_to_the_eye(pics: np.ndarray, apart: np.ndarray, names: list[str], jnd: float = JND, alike: float = ALIKE) -> dict:
+def same_to_the_eye(pics: np.ndarray, apart: np.ndarray, names: list[str], jnd: float = JND, alike: float = ALIKE, most: int | None = None) -> dict:
     """D2. `pics`: each look at some moments (n, moments, h, w, 3). A look's colour is its moments' pixels in one
     heap, its form the mean of its moments' forms; **a form's own spread** is how far one moment's form is from
     the look's mean (its 95th percentile over every look and moment: what moving alone does). Two looks are the
     same to the eye when their colours are within `jnd` and their forms within that spread. `pairs`: every such
     pair with how far apart the smells are; `failures`: those whose smells are not alike (`apart` over `alike`)."""
     n, moments = pics.shape[:2]
-    heap = heaps(pics.reshape(n, -1, *pics.shape[3:]))
+    heap = heaps(pics.reshape(n, -1, *pics.shape[3:]), most)
     each = forms(pics)  # (n, moments, bins)
     mean = each.mean(axis=1)
     own = 0.5 * np.abs(each - mean[:, None]).sum(axis=2)
@@ -218,6 +225,8 @@ _CVD = {  # Machado, Oliveira and Fernandes 2009, severity 1: linear RGB as a di
 
 def as_seen(pics: np.ndarray, eye: str) -> np.ndarray:
     """Pictures of bytes as another eye sees them: "protan" (no red cones), "deutan" (no green ones), "grey"."""
+    if len(pics) > 64:  # a wide table's, a few at a time
+        return np.concatenate([as_seen(pics[at : at + 64], eye) for at in range(0, len(pics), 64)])
     f = pics.astype(np.float64) / 255.0
     lin = np.where(f <= 0.04045, f / 12.92, ((f + 0.055) / 1.055) ** 2.4)
     lin = np.clip(lin @ np.array(_CVD[eye]).T, 0.0, 1.0)
@@ -454,23 +463,25 @@ def says(enc, looks: dict, words: list[str]) -> dict:
 # ---- one mapping, everything asked of it
 
 
-def measure(model, enc=None, held: dict | None = None, doc: dict | None = None, seed: int = 0, said=None) -> dict:
+def measure(model, enc=None, held: dict | None = None, doc: dict | None = None, seed: int = 0, said=None, smells: dict | None = None) -> dict:
     """Every measure of a trained mapping. `enc`: the scoring encoder (none: what needs no encoder alone: D2, D4's
-    part of it, D5, P1's contrast). `held`: smells held out of the training (`q`, `irritant`) for D3 and D5."""
-    smells = lab_smells(doc)
+    part of it, D5, P1's contrast). `held`: smells held out of the training (`q`, `irritant`) for D3 and D5.
+    `smells`: the smells asked of it (the lab's own; `of_words`': a wide table's every distinct words)."""
+    smells = smells or lab_smells(doc)
     ids, n = smells["ids"], len(smells["ids"])
+    most = 1024 if n > 100 else None  # of a heap's pixels, where the looks are hundreds
     looks = lab_looks(model, smells)
     if isinstance(model, learned.Found):
         held = None  # a table has no smell it was not found for
     names = learned.PARTS + [procedural.KNOBS["bands"][k] for k in model.look.free]
     pics = pictures(looks, None, MOMENTS, SIZE, seed)
     out = {"smells": n, "d5_lab": in_use(looks["params"], names)}
-    d2 = same_to_the_eye(pics, smells["apart"], ids)
+    d2 = same_to_the_eye(pics, smells["apart"], ids, most=most)
     colour, form = d2.pop("_colour"), d2.pop("_form")
     out["d2"] = d2
     out["d4"] = {}
     for eye in _CVD:
-        other = same_to_the_eye(as_seen(pics, eye), smells["apart"], ids)
+        other = same_to_the_eye(as_seen(pics.reshape(-1, *pics.shape[2:]), eye).reshape(pics.shape), smells["apart"], ids, most=most)
         out["d4"][eye] = {"same_pairs": len(other["pairs"]), "failures": len(other["failures"]), "colour_apart_share": other["colour_apart_share"],
                           "colour_nearest": other["colour_nearest"]}  # fmt: skip
     out["p1"] = tint_reads(looks["colours"], smells["pleasantness"])
@@ -549,6 +560,55 @@ def sheet(model, path: str, doc: dict | None = None, size: int = 150, per_row: i
             draw.text((x, y + size + 14), smells["words"][i][:21], fill=(110, 106, 100))
             out.paste(Image.fromarray(procedural.face(float(smells["pleasantness"][i]), 26, (244 / 255, 241 / 255, 234 / 255))), (x + size - 26, y + size + 2))
         r += -(-len(at) // per_row)
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    out.save(path)
+    return path
+
+
+def of_words(model, doc: dict | None = None) -> dict:
+    """A table kept by words as smells, one for each distinct words it holds a look for (Stage 654): `lab_smells`'
+    shape (`ids` the words themselves), with `count` (how many compounds say them) and `names` (the first three)."""
+    smells = lab_smells(doc or wide_doc())
+    have = set(model.ids)
+    first, names = {}, {}
+    for k, w in enumerate(smells["words"]):
+        if w in have:
+            first.setdefault(w, k)
+            names.setdefault(w, []).append(smells["ids"][k])
+    at = np.array(list(first.values()), dtype=int)
+    words = list(first)
+    return {"ids": words, "words": words, "group": [smells["group"][k] for k in at], "q": smells["q"][at], "irritant": smells["irritant"][at],
+            "pleasantness": np.array([np.mean([smells["pleasantness"][smells["ids"].index(i)] for i in names[w]]) for w in words], dtype=np.float32),
+            "apart": smells["apart"][np.ix_(at, at)], "count": [len(names[w]) for w in words], "names": [names[w][:3] for w in words]}  # fmt: skip
+
+
+def words_sheet(model, path: str, doc: dict | None = None, size: int = 96, per_row: int = 18) -> str:
+    """Every distinct words' look on one sheet, **alike words beside each other** (the order a tree of the smells'
+    distances puts them in: average linkage, its leaves from left to right), each with its words, how many
+    compounds say them and the first one's name: what a person looks over to see that alike smells look alike
+    and different ones do not."""
+    from pathlib import Path
+
+    from PIL import Image, ImageDraw
+    from scipy.cluster.hierarchy import leaves_list, linkage
+    from scipy.spatial.distance import squareform
+
+    smells = of_words(model, doc)
+    n = len(smells["ids"])
+    far = np.clip(smells["apart"], 0.0, None)
+    order = leaves_list(linkage(squareform(0.5 * (far + far.T) * (1.0 - np.eye(n)), checks=False), "average")) if n > 2 else np.arange(n)
+    looks = looks_from(model, model.of(smells["ids"]))
+    pics = procedural.glyph(looks["knobs"], looks["colours"], None, None, size)
+    cell_w, cell_h = size + 6, size + 40
+    out = Image.new("RGB", (6 + per_row * cell_w, 6 + -(-n // per_row) * cell_h), (244, 241, 234))
+    draw = ImageDraw.Draw(out)
+    for c, i in enumerate(order):
+        x, y = 6 + (c % per_row) * cell_w, 6 + (c // per_row) * cell_h
+        out.paste(Image.fromarray(pics[i]), (x, y))
+        w = smells["words"][i]
+        draw.text((x, y + size + 1), w[:16], fill=(31, 29, 26))
+        draw.text((x, y + size + 12), w[16:32], fill=(31, 29, 26))
+        draw.text((x, y + size + 24), (f"x{smells['count'][i]} " if smells["count"][i] > 1 else "") + smells["names"][i][0][:13], fill=(110, 106, 100))
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     out.save(path)
     return path
@@ -646,6 +706,101 @@ def as_relatives(model, s, doc: dict | None = None, strength: float | None = Non
     return {"ids": [smells["ids"][k] for k in keep], "true": true, "given": given, "top": got["top"], "is_relative": got["is_relative"],
             "relatives": [[s.asked[j] for j in row[:3]] for row in got["idx"]], "pleasantness": smells["pleasantness"][keep],
             "nearer": relatives._nearer(params[got["is_relative"]], true["params"][got["is_relative"]]) if got["is_relative"].sum() > 2 else None}  # fmt: skip
+
+
+def nearer(far: np.ndarray) -> float:
+    """F1 by pictures. `far` (n, n): from each row's given look to every row's true look. The share of the other
+    rows' true looks a given look is farther from than from its own row's (a half: no better than any look; rows
+    of the same words have one look, and such a tie counts a half)."""
+    own = np.diag(far)[:, None]
+    off = ~np.eye(len(far), dtype=bool)
+    return float((((far > own) + 0.5 * (far == own)) * off).sum() / off.sum())
+
+
+def of_table(model, doc: dict | None = None, enc=None, strength: float | None = None, seed: int = 0, size: int = 64, said=None) -> tuple[dict, dict]:
+    """Every compound of a found table in turn as if it had no row (Stage 654): the rule of `relatives` learned
+    on the other folds' rows' own numbers, the compound given its relatives' look, altered, and its relatives'
+    pleasantness and threshold. `doc`: the rows (`wide_doc`'s). The score: `numbers` (`relatives.of_rows`'s, in
+    the look's own numbers; `wanders` named), `more` (pleasantness, on its scale of -1 to 1; the threshold, in
+    decades), and `pictures`: F1 by the eye's stand-in (colour, form; pictures `size` across) and by `enc` where
+    given: `nearer` for what is given, for its relatives' look unaltered, for its nearest relative's own look, and
+    for another row's; and how far a given look is from its nearest relative's against how far the true one is
+    (colour, in just-noticeable differences: the resemblance is to be plain and the two not the same). And every
+    row's `ids`, `words`, `true`, `given`, `plain` (looks), `first`, `top`, `is_relative`, `more`."""
+    from . import graph, relatives
+
+    doc = doc or wide_doc()
+    by_words = model.config.get("by") == "words"
+    have = set(model.ids)
+    rows = [r for r in doc["rows"] if r.get("decision") == "described" and (r["words"] if by_words else r["id"]) in have]
+    graphs = [graph.graph_of(r["smiles"]) for r in rows]
+    rows = [r for r, g in zip(rows, graphs) if g is not None]
+    f = np.array([features_of(g) for g in graphs if g is not None], dtype=np.float32)
+    numbers = model.of([r["words"] if by_words else r["id"] for r in rows])
+    more = np.array([[float(r["pleasantness"]["value"]), np.log10(float(r["threshold"]["ppm"]))] for r in rows])
+    got, each = relatives.of_rows(f, numbers, [relatives.key_of(r["smiles"]) for r in rows], more=more, seed=seed,
+                                  **({} if strength is None else {"strength": strength}))  # fmt: skip
+    names = learned.PARTS + [procedural.KNOBS["bands"][k] for k in model.look.free]
+    got["wanders"] = {b: dict(zip(names, v)) for b, v in got["wanders"].items()}
+    n, rel = len(rows), each["is_relative"]
+    out = {"rows": n, "distinct_words": len({r["words"] for r in rows}), "with_a_relative": round(float(rel.mean()), 3),
+           "same_words_as_its_nearest_relative": round(float(np.mean([rows[i]["words"] == rows[j]["words"] for i, j in enumerate(each["first"])])), 3),
+           "numbers": {k: v for k, v in got.items() if k != "more"}, "more": {}}  # fmt: skip
+    for j, name in enumerate(("pleasantness", "threshold_decades")):
+        true, given = more[:, j], each["more"][:, j]
+        out["more"][name] = {"r": round(float(np.corrcoef(given[rel], true[rel])[0, 1]), 3), "off": round(float(np.abs(given - true)[rel].mean()), 3),
+                             "off_of_the_mean": round(float(np.abs(true.mean() - true)[rel].mean()), 3), "rows": int(rel.sum())}  # fmt: skip
+    looks = {k: looks_from(model, v) for k, v in (("true", numbers), ("given", each["given"]), ("plain", each["plain"]), ("full", each["full"]))}
+    small = {k: procedural.glyph(v["knobs"], v["colours"], size=size) for k, v in looks.items()}
+    other = np.random.default_rng(seed).permutation(n)
+    other[other == np.arange(n)] = (other[other == np.arange(n)] + 1) % n
+    ways = {"altered": lambda z: z["given"], "altered in full": lambda z: z["full"], "the relatives": lambda z: z["plain"],
+            "the nearest relative": lambda z: z["true"][each["first"]], "a random row": lambda z: z["true"][other]}  # fmt: skip
+    out["pictures"] = {}
+
+    def scored(name: str, far_of_two, made: dict):
+        out["pictures"][name] = {}
+        for way, pick in ways.items():
+            far = far_of_two(pick(made), made["true"])
+            out["pictures"][name][way] = round(nearer(far), 3)
+            if rel.sum() > 2:
+                out["pictures"][name][way + ", of those with a relative"] = round(nearer(far[np.ix_(rel, rel)]), 3)
+        if said:
+            said(f"F1 by {name}: " + ", ".join(f"{k} {v}" for k, v in out["pictures"][name].items() if "," not in k))
+
+    heap = {k: heaps(v) for k, v in small.items()}
+    scored("colour", colour_far, heap)
+    form = {k: forms(v) for k, v in small.items()}
+    scored("form", form_far, form)
+    first = each["first"]
+    c_given = np.array([colour_far(heap["given"][i : i + 1], heap["true"][j : j + 1])[0, 0] for i, j in enumerate(first)]) / JND
+    c_true = np.array([colour_far(heap["true"][i : i + 1], heap["true"][j : j + 1])[0, 0] for i, j in enumerate(first)]) / JND
+    f_given = np.array([form_far(form["given"][i : i + 1], form["true"][j : j + 1])[0, 0] for i, j in enumerate(first)])
+    f_true = np.array([form_far(form["true"][i : i + 1], form["true"][j : j + 1])[0, 0] for i, j in enumerate(first)])
+    stranger_c = float(np.median(np.array([colour_far(heap["true"][i : i + 1], heap["true"][j : j + 1])[0, 0] for i, j in enumerate(other)]) / JND))
+    stranger_f = float(np.median([form_far(form["true"][i : i + 1], form["true"][j : j + 1])[0, 0] for i, j in enumerate(other)]))
+    out["from_its_nearest_relative"] = {
+        "colour_jnd": {"given": round(float(np.median(c_given[rel])), 2), "true": round(float(np.median(c_true[rel])), 2), "a_stranger": round(stranger_c, 2),
+                       "given_under_one": round(float((c_given[rel] < 1.0).mean()), 3), "true_under_one": round(float((c_true[rel] < 1.0).mean()), 3)},
+        "form": {"given": round(float(np.median(f_given[rel])), 3), "true": round(float(np.median(f_true[rel])), 3), "a_stranger": round(stranger_f, 3)},
+    }  # fmt: skip
+    if enc is not None:
+        z = {k: enc.images(procedural.glyph(v["knobs"], v["colours"], size=SIZE)) for k, v in looks.items()}
+        centre = z["true"].mean(axis=0)
+        z = {k: (v - centre) / np.maximum(np.linalg.norm(v - centre, axis=1, keepdims=True), 1e-9) for k, v in z.items()}
+        scored(getattr(enc, "name", "encoder"), lambda a, b: 1.0 - a @ b.T, z)
+    return out, {"ids": [r["id"] for r in rows], "words": [r["words"] for r in rows], "group": [r["group"] for r in rows], **looks, "first": first, "top": each["top"],
+                 "is_relative": rel, "more": each["more"], "more_true": more}  # fmt: skip
+
+
+def as_no_row(each: dict, ids: list[str]) -> dict:
+    """`of_table`'s rows named `ids` as `relatives_sheet` draws them: each one's true look beside the look given,
+    its nearest relative named with its words."""
+    at = {i: k for k, i in enumerate(each["ids"])}
+    keep = np.array([at[i] for i in ids if i in at])
+    return {"ids": [each["ids"][k] for k in keep], "true": {a: b[keep] for a, b in each["true"].items()}, "given": {a: b[keep] for a, b in each["given"].items()},
+            "top": each["top"][keep], "is_relative": each["is_relative"][keep],
+            "relatives": [[f"like {each['ids'][each['first'][k]]}", each["words"][each["first"][k]]] for k in keep]}  # fmt: skip
 
 
 def relatives_sheet(got: dict, path: str, size: int = 130, per_row: int = 6) -> str:
