@@ -41,74 +41,54 @@
 				"all_steps": 4403,
 				"most_steps": 215,
 				"samples": 322,
-				"worst": 14.4,
-				"work_all": 101768553654,
-				"work_most": 5266623457
+				"worst": 14.4
 			},
 			"parts": [
 				{
-					"all_steps": 5204,
+					"all_steps": 5684,
 					"most_steps": 233,
-					"samples": 80,
-					"work_all": 103759268474,
-					"work_most": 6127697997,
+					"samples": 88,
 					"x100": {
-						"all_steps": 1469,
+						"all_steps": 1581,
 						"most_steps": 215,
-						"samples": 80,
-						"work_all": 30418859656,
-						"work_most": 5274978017
+						"samples": 88
 					},
-					"points": "24ca134e536f467165b33fc06d634f08216b"
+					"points": "4689b81dc5f647da2dfde16997e2c48b5ebe"
 				},
 				{
 					"all_steps": 4440,
 					"most_steps": 60,
 					"samples": 74,
-					"work_all": 100668676074,
-					"work_most": 1417645204,
 					"x100": {
-						"all_steps": 860,
+						"all_steps": 831,
 						"most_steps": 16,
-						"samples": 74,
-						"work_all": 18325133820,
-						"work_most": 333107832
+						"samples": 74
 					},
-					"points": "24ca134e536f467165b33fc06d634f08216b"
+					"points": "4689b81dc5f647da2dfde16997e2c48b5ebe"
 				},
 				{
-					"all_steps": 4440,
+					"all_steps": 4020,
 					"most_steps": 60,
-					"samples": 74,
-					"work_all": 90772827681,
-					"work_most": 1362097604,
+					"samples": 67,
 					"x100": {
-						"all_steps": 727,
+						"all_steps": 663,
 						"most_steps": 10,
-						"samples": 74,
-						"work_all": 15184150931,
-						"work_most": 221046265
+						"samples": 67
 					},
-					"points": "24ca134e536f467165b33fc06d634f08216b"
+					"points": "4689b81dc5f647da2dfde16997e2c48b5ebe"
 				},
 				{
-					"all_steps": 5776,
+					"all_steps": 5716,
 					"most_steps": 156,
-					"samples": 91,
-					"work_all": 145552761759,
-					"work_most": 4909505953,
+					"samples": 90,
 					"x100": {
-						"all_steps": 1343,
+						"all_steps": 1333,
 						"most_steps": 152,
-						"samples": 91,
-						"work_all": 37206508728,
-						"work_most": 4787969796
+						"samples": 90
 					},
-					"points": "24ca134e536f467165b33fc06d634f08216b"
+					"points": "4689b81dc5f647da2dfde16997e2c48b5ebe"
 				}
-			],
-			"work_all": 443626410077,
-			"work_most": 6133377563
+			]
 		},
 		"ammine": {
 			"all_steps": 6475,
