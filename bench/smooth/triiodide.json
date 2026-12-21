@@ -141,15 +141,15 @@
 			"tiles": 2
 		},
 		{
-			"step": 37,
-			"title": "Fast to a pale yellow",
+			"step": 38,
+			"title": "A pale straw yellow",
 			"thing": "flask_2",
 			"frames": 1,
 			"eye": 10.3,
 			"tiles": 1
 		},
 		{
-			"step": 40,
+			"step": 41,
 			"title": "Drop by drop",
 			"thing": "flask_2",
 			"frames": 1,
@@ -157,7 +157,7 @@
 			"tiles": 2
 		},
 		{
-			"step": 41,
+			"step": 42,
 			"title": "The end point",
 			"thing": "flask_2",
 			"frames": 4,
