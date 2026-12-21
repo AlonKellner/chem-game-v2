@@ -65,6 +65,12 @@ def test_irritant_words():
         ("Odor threshold = 0.003 mg/m3 (detection in air)", 24.45, [0.003]),
         ("Odor low= 9.00 mg/cu m; Odor high= 9.00 mg/cu m", 253.8, [9.0 * 24.45 / 253.8] * 2),
         ("5.00x10-2 ppm", 10.0, [0.05]),
+        # (Stage 637) thousands written with commas, and microlitres a litre of air
+        ("5,000-20,000 PPM", 44.1, [5000.0, 20000.0]),
+        ("Odor low: 2.5 mg/cu m; Odor high: 2,500 mg/cu m.", 24.45, [2.5, 2500.0]),
+        ("WATER: 1.0 MG/L; AIR: 16,000 UL/L", 44.1, [16000.0]),
+        ("2700 uL/L", 58.1, [2700.0]),
+        ("0,5 ppm", 100.0, [0.5]),
     ],
 )
 def test_amounts_in_air(statement, mass, want):
@@ -85,6 +91,16 @@ def test_amounts_in_air(statement, mass, want):
 )
 def test_not_a_threshold_in_air(statement):
     assert amounts_ppm(statement, 100.0) == []
+
+
+def test_the_concentration_that_irritates_is_not_an_odour_threshold():
+    """(Stage 637) Ruth 1986's rows give both: "low threshold; high threshold; irritating concn"."""
+    s = "Low threshold = 0.0266 mg/cu m; High threshold = 39.6 mg/cu m; Irritating concentration = 72 mg/cu m."
+    assert len(amounts_ppm(s, 17.03)) == 2
+    got = amounts_ppm(s, 17.03, irritation=True)
+    assert len(got) == 1 and math.isclose(got[0], 72 * 24.45 / 17.03)
+    assert amounts_ppm("Pungent, irritating odor detectable at 0.5 ppm", 30.0) == [0.5]
+    assert amounts_ppm("Irritating odor concn: 5.0 mg/cu m", 24.45, irritation=True) == [5.0]
 
 
 def test_air_and_water_in_one_statement():

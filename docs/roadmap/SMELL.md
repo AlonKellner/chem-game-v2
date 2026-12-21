@@ -9,9 +9,11 @@ to the parametric visualization space." In the game it has two modes that share 
 - **Overlay mode:** over the fully rendered picture, every smell on the screen.
 
 **Approved as a track on 2026-12-19** (Stage 592, `docs/TDD_592_SMELL_TRACK.md`). The roadmap's track is T-SMELL
-(`ROADMAP.md`), its requirements R-SMELL-1 to R-SMELL-6 (`REQUIREMENTS.md`, source U11). The user's decisions are §9.
-The research comes first: the game's two modes are built only after the user's verdict on the candidates, under a plan
-of their own. Each stage's scope is still the user's when it is taken.
+(`ROADMAP.md`), its requirements R-SMELL-1 to R-SMELL-9 (`REQUIREMENTS.md`, source U11). The user's decisions are §9.
+The research came first (§2 to §7, Stages 592 to 619). **The second plan (the user, 2026-12-20) is the game's:** the
+bands are the look, the game ships a table of smell rows made at build time and looks them up, smells are told apart
+first, a mixture is one blended look (§8, §9). Where §3 to §7 say a model predicts every smell in the game or that a
+gallery's verdict chooses the look, §9 now says otherwise. Each stage's scope is still the user's when it is taken.
 
 Figures marked *(to confirm)* were read from a summary or a search result, not from the source's own page. Every one
 is confirmed at its source before it is used, and what enters `data/` is sourced and held by a gate test
@@ -339,41 +341,86 @@ build time, the lab's compounds first, and mixes them into one look; a compound 
 smell, altered; telling smells apart comes before reading their words.** §8's T-SMELL-5 to 8 and §9 are rewritten
 by that plan's first stage.
 
-## 8. The stages (approved 2026-12-19)
+## 8. The stages
+
+The research (approved 2026-12-19), done:
 
 | Label | Scope |
 |---|---|
 | T-SMELL-0 | This document, the roadmap's rows (Stage 592) |
-| T-SMELL-1 | **Smell from structure:** `tools/smell/` and its environment, the rows and their terms, the vocabulary, the lab panel, the thresholds, the teacher and the student, the mixture's rule, S1 to S3 and E1 scored |
-| T-SMELL-2 | **The looks:** the GLSL contract, V0 to V7 and H0 to H3, rendered offline and on a page from one source, each parameter measured; **E0**. Where no encoder passes, M3 and M4 are reported as failed and the ranking is among M1, M2 and M5's structure term |
-| T-SMELL-3 | **Mappings and ranking:** the rendered tables, M0 to M5, the cross-validation, the record (`bench/smell/`) and its report |
-| T-SMELL-4 | **The judge and the verdict:** E6 and E10, the gallery, the user's ranking, the findings |
-| T-SMELL-5 | *(after the verdict, a plan of its own)* **The game predicts a smell:** the student as an estimator in the tables layer, its hold-out a record and a ctest; a `smiles` on every volatile species' row |
-| T-SMELL-6 | *(after the verdict)* **The smell at a point:** the gases at a bench position and in a disc (the room, the plumes), the mixture's smell point, the mapping; `lab/smell.hpp`; invariants |
-| T-SMELL-7 | *(after the verdict)* **Cursor mode:** the panel, its look, mark and words; a level's limit; the screen reader |
-| T-SMELL-8 | *(after the verdict)* **Overlay mode:** the look over the picture, a shader of the host's with a flat fallback |
+| T-SMELL-1 | **Smell from structure:** `tools/smell/` and its environment, the rows and their terms, the vocabulary, the lab panel, the thresholds, the teacher and the student, the mixture's rule, S1 to S3 and E1 scored (Stage 593) |
+| T-SMELL-2 | **The looks:** the GLSL contract, V0 to V7 and H0 to H3, rendered offline and on a page from one source, each parameter measured; **E0** (Stage 598) |
+| T-SMELL-3 | **Mappings and ranking:** the rendered tables, M0 to M5, the cross-validation, the record and its report (Stages 602, 607); pictures drawn by gradient and **the bands**, the look the user chose (Stage 619) |
+| T-SMELL-4 | **The judge and the verdict:** the gallery, the verdict's ranking and the judge built (Stage 603). The judge was never sent; **the gallery's verdict is replaced by the user's choice of the bands and their review of the lab's table** (T-SMELL-5c) |
 
-## 9. The user's decisions (2026-12-19)
+The game (the second plan, approved 2026-12-20: §9):
 
-1. **Research first:** several candidate looks and baselines, a cross-validated ranking, a blind gallery. "I want you
-   to implement multiple options and baselines, and then select the best one myself." The game's modes follow the
-   verdict.
-2. **The pipeline lives in `tools/smell/`,** with an environment of its own, outside every gate. Only what is trained
-   enters `data/`, with its entries in `data/sources.json`.
-3. **A paid multimodal language model may judge, for evaluation only,** never as a training signal; its cost is said
-   before it runs.
-4. **True to the nose:** strength by measured odour thresholds; a gas with no odour shows nothing; an irritant shows
+| Label | Scope |
+|---|---|
+| T-SMELL-5a | **The lab's smell rows and the procedure that adds one** (Stage 637, `docs/TDD_637_SMELL_ROWS.md`): `tools/smell/lab_smells.json`, 53 compounds settled by hand; `make smell-row`, `make smell-table`; every airborne species of the game has a row |
+| T-SMELL-5b | **A mapping made to tell smells apart:** the description's point to the bands, with a term so that looks spread as smells do; linear against a network; the knobs a smell does not decide given to something else; the pleasantness icons and the motion in the look; **how relatives' smells differ**, learned from the data, for a compound with no row. Measured by D1 to D5, M1 to M3, F1 to F3, P1, P2, S1, S2 (§9) |
+| T-SMELL-5c | **The review page:** every lab smell's look, mixtures across their ratios, a relative's look beside the true one, the icons, the motion, the same scene at three standard levels. **Its sign-off is the user's review:** the standard level, the rows to correct, the go for the game |
+| T-SMELL-5d | **The data and the reader:** `data/smells.json` (the rows with their baked numbers) embedded and read once; every number in `data/sources.json`; a ctest that every airborne species has a row and that a baked row is its words'; the relatives' rule in the tables layer, computed when a table set is made, held to the research by a parity test |
+| T-SMELL-6 | **The smell at a point:** each gas's mole fraction at a bench position and over a disc (the room's cell, the plumes), the mixture's rule, the mapping, the strength shown; `lab/smell.hpp`; the invariants (a neutral room untouched, a mixture without a jump, the rule kept) |
+| T-SMELL-7 | **Cursor mode:** the disc under the cursor, a side panel with the bands' glyph, its icon, its words, its level in words; a guess said as one; the screen reader |
+| T-SMELL-8 | **Overlay mode:** the bands as a field over the picture, a shader of the host's with a flat fallback; opacity nothing to a half by the strength shown; with nothing to show, nothing drawn |
+
+## 9. The user's decisions
+
+Of 2026-12-19, standing:
+
+1. **The pipeline lives in `tools/smell/`,** with an environment of its own, outside every gate. Only what is made
+   by it enters `data/`, with its entries in `data/sources.json`.
+2. **A paid multimodal language model may judge, for evaluation only,** never as a training signal; its cost is said
+   before it runs. (Not sent, and not planned now.)
+3. **True to the nose:** strength by measured odour thresholds; a gas with no odour shows nothing; an irritant shows
    as pungency.
-5. **Any compound, also one not known yet:** "we need a model which predicts the smell from some formalized
-   structured representation of the molecules." A curated table is a test set and a measured value above the
-   estimate, not the mechanism.
-6. **Intensity and pleasantness are measured directly and read easily:** the intensity is the look's opacity; the
-   pleasantness has an element of its own, "a smiley icon which could be on a continuous scale of happy/joyed to
-   neutral to sad/disgusted, or a nose which is wrinkled". "The user should easily tell the intensity and the
-   pleasantness, and then have the rest of the visualization to help them to identify the smell characteristics and
-   descriptors visually."
-7. **Few parameters:** "ideally as low as 5 dimensions (3 for color, 2 for other elements)", every look with a colour
-   among its inputs; a trade between expressiveness and robustness.
+4. **Intensity and pleasantness are read easily:** the intensity is the look's opacity; the pleasantness has an
+   element of its own. "The user should easily tell the intensity and the pleasantness, and then have the rest of
+   the visualization to help them to identify the smell characteristics and descriptors visually."
+5. **Few parameters,** a colour among them.
+
+Of 2026-12-20 (the second plan), which replace "research first, then a verdict from a gallery" and "a model predicts
+every smell":
+
+6. **The bands are the look** (Stage 619: "I really like these! I think this might be the winner!"). No comparison
+   gallery; the user reviews the lab's table of looks.
+7. **Cheap at run time:** "a solution which will run efficiently and quickly on a consumer computer (potentially web
+   with wasm) without taking too much compute. The goal here is to make sure smells for the vast majority of
+   resonable lab cases is visualized." So **the game ships a table, not a model**: every documented compound's row
+   is made at build time and looked up. A curated table is the first source, where it was "a test set and a
+   measured value above the estimate" before.
+8. **Telling smells apart comes first:** "The most important thing is for the player to be able to distinguish
+   different smells, it's less important to be able to predict the descriptors from the visuals, but I still want
+   to take our best shot at that." Alike smells may look alike: looks follow the smell, nothing is pushed apart.
+9. **Mixtures are one blended look,** by the mixture's rule (§3).
+10. **The smells that must be there:** hydrogen sulfide, thiols, amines (triethylamine, pyridine, cadaverine),
+    butyric acid, ammonia; acetic acid, chlorine, bromine, acetone, diethyl ether, formaldehyde; the esters (isoamyl
+    acetate, ethyl acetate, methyl salicylate), benzaldehyde, hydrogen cyanide, limonene and carvone, whose mirror
+    images smell differently.
+11. **A neutral room shows nothing:** "the intensity is 0 and the opacity should be 0 as well, making the smell
+    layer fully transparent, changing nothing about the lab visuals."
+12. **Smells are always as they are:** the nose giving out is not simulated. The strength shown is "like the frame
+    brightness, normalized to the max value if it's above a standard room smell threshold".
+13. **A compound with no row takes its relatives' smell, altered:** "a noisy alteration of the similar molecule,
+    sharing some of the parameters, but different on others, so the resemblence is obvious, but they are not the
+    same. Learn the ways in which similar molecules vary in smells from the data."
+14. **Adding a compound's smell is one standard procedure:** "the process of adding it should be streamlined to be
+    very obvious, even if it might require research and finding smell info resources which might not exist"
+    (Stage 637: `docs/WORKFLOW.md`, "A compound's smell").
+15. **Pleasantness is an icon in the look,** its size the magnitude: a flower where pleasant, a fly where not (the
+    first plan's faces and noses, H1 to H3, are dropped; a skull was set aside: in a lab it says poison).
+16. **The look moves, simply:** "shifting the bands in their two directions".
+
+**What "works" means (the second plan's measures),** scored on held-out smells by an encoder that took no part in
+training, and on the lab's rows as a set: D1 each lab smell recognised among the others; D2 no two different smells
+under a just-noticeable distance; D3 looking different tracks smelling different; D4 the same under simulated
+colour-blindness; D5 the look's range in use; M1 a mixture between its parts; M2 without a jump; M3 the rule kept
+(an odourless gas changes nothing); N1 a neutral room untouched to the bit; N2 the strength shown as the brightness
+is; F1 a relative's look resembles the truth; F2 it is altered as relatives really differ; F3 the same every time;
+P1 pleasantness read at a glance; P2 the icons and the motion cost no telling apart; S1 pictures say their words
+(second); S2 the user's three groups separate; C1 the cost (the table under 300 KB, the native work under 0.3 ms a
+frame).
 
 ## 10. What every stage keeps
 
@@ -390,13 +437,15 @@ by that plan's first stage.
 
 ## 11. Open
 
-- **What ships.** By R-LIC-1 the shipped student is trained on rows whose terms allow it. The research may read every
-  set, and reports the clean model's gap to the one trained on all of them; at the verdict the user decides whether a
-  model from restricted labels is offered at all (as an optional download at most).
-- **How good a prediction can be.** Pleasantness from structure reaches r of some 0.5 to 0.7 in the literature and a
-  threshold a factor of about 7. E1 says what is reached here, on inorganics too, before the game shows any of it.
-- **Smells the simulation never puts in the air.** Vinegar's acetic acid has no vapour, and hydrogen sulfide and
-  chlorine are not species: the smell layer shows what is airborne. Those gases are the kernel's work, outside this
-  track.
-- **A closed vessel under the cursor:** whether its headspace is smelled is T-SMELL-6's question.
-- **The judge** needs a key for its service in the environment, never in the tree.
+- **The standard room smell level** and the gain's time constants are design values: the review page shows the same
+  scene at three levels for the user to pick.
+- **What ships.** The rows' sources that may ship (PubChem's hazard statements, measured thresholds as facts) are
+  the table's; the fragrance labels stay research-only. The mapping to the bands and the relatives' rule are trained
+  with those labels' descriptions among their smells: whether their numbers may ship is the user's to decide at the
+  review page, with the score of each trained on the shippable rows alone beside it.
+- **Smells the simulation never puts in the air.** Most of the user's list are not species of the game yet
+  (hydrogen sulfide, chlorine, the esters): their rows wait for their species. Those are the kernel's work, outside
+  this track.
+- **A closed vessel under the cursor:** whether its headspace is smelled is T-SMELL-7's question.
+- **A share of people cannot smell hydrogen cyanide:** a note in its row; no per-player setting is planned.
+- **Irritation without odour** (carbon dioxide, very strong): no row carries it yet.
