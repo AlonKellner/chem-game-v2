@@ -15,7 +15,7 @@ row until a session walked main and bisected by hand.
     puts each owner's rows to the Inbox as an alarm (Stage 628).
 
   smooth_blame.py plan [--run RUN] [--ids A,B] [--out plan.json]   # (no run: main's newest failed walk)
-  smooth_blame.py bisect --plan plan.json --id ID [--out OUT.json] [--build DIR]
+  smooth_blame.py bisect --plan plan.json (--share K | --id A,B) [--out OUT.json] [--build DIR]
   smooth_blame.py collect --plan plan.json OUT.json... [--out blame.json] [--summary FILE]
   smooth_blame.py --self-test
 """
@@ -30,6 +30,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import smooth_record  # noqa: E402  (loaded before any checkout: a probe's commit has its own tools/)
 
+SHARES = int(os.environ.get("BLAME_SHARES", "3"))  # (Stage 657) jobs: each probe's build shared by its share's experiments
 RUNS_BACK = 10  # the walks read back at most (their artifacts are kept seven days; one walk a day)
 WALK_S = 3000  # smooth.yml's limit on one experiment's walk
 
@@ -152,26 +153,30 @@ def plan(run, out, dest=None, ids=None):
     earlier = [(sha, walks_by_id(run_walks(r, dest))) for r, sha in before]
     rows = plan_rows(bad, bad_walks, earlier, lambda name: record_at(bad, name))
     ids = sorted({r["id"] for r in rows if r["good"]})
-    doc = {"run": run, "bad": bad, "rows": rows, "ids": ids,
+    shares = [s for s in smooth_record.shared(smooth_record.costs_of(ids, smooth_record.KEPT), min(SHARES, len(ids))) if s] \
+        if ids else []
+    doc = {"run": run, "bad": bad, "rows": rows, "ids": ids, "shares": shares,
            "walks": [{"run": r, "commit": sha} for r, sha in before]}
     with open(out, "w") as f:
         json.dump(doc, f, indent=1)
-    print(f"smooth_blame: {len(rows)} rows new or worse at {bad[:9]} (run {run}): {len(ids)} experiments to bisect, "
-          f"{sum(1 for r in rows if not r['good'])} rows older than the walks read")
+    print(f"smooth_blame: {len(rows)} rows new or worse at {bad[:9]} (run {run}): {len(ids)} experiments to bisect "
+          f"in {len(shares)} jobs, {sum(1 for r in rows if not r['good'])} rows older than the walks read", flush=True)
     return doc
 
 
-def search(commits, rows, probe, say=print):
-    """The first commit of COMMITS (oldest first; COMMITS[0] the oldest good) that has each row: ROWS [{key, good}]
-    (good: a commit of COMMITS that has it not; the last commit has every row). PROBE(commit): {key: kind} there, or
-    None (no judgement: skipped). Each probe at the middle of the widest open range, shared by every row it splits.
+def search(commits, rows, probe, say=lambda s: print(s, flush=True)):
+    """The first commit of COMMITS (oldest first; COMMITS[0] the oldest good) that has each row: ROWS [{key, id, good}]
+    (good: a commit of COMMITS that has it not; the last commit has every row). PROBE(commit, ids): {id: its rows
+    over the record there ({key: kind}), or None (no judgement: skipped for that experiment's rows)}. Each probe at the
+    middle of the widest open range: one build, every experiment with a row still open across it walked there.
     {key: (first commit or None, [the candidates where skips left it open])}."""
     lo = {r["key"]: commits.index(r["good"]) for r in rows}
     hi = {r["key"]: len(commits) - 1 for r in rows}
-    seen, skipped = {}, set()
+    of = {r["key"]: r["id"] for r in rows}
+    skipped = {k: set() for k in lo}
 
     def open_range(k):
-        return [i for i in range(lo[k] + 1, hi[k]) if i not in skipped]
+        return [i for i in range(lo[k] + 1, hi[k]) if i not in skipped[k]]
 
     while True:
         live = [k for k in lo if open_range(k)]
@@ -181,19 +186,19 @@ def search(commits, rows, probe, say=print):
         span = open_range(k)
         mid = (lo[k] + hi[k]) // 2
         i = min(span, key=lambda i: (abs(i - mid), i))
-        got = seen[i] if i in seen else probe(commits[i])
-        seen[i] = got
-        if got is None:
-            skipped.add(i)
-            say(f"smooth_blame: {commits[i][:9]} skipped (no judgement)")
-            continue
-        for key in lo:
-            if lo[key] < i < hi[key]:
-                if key in got:
-                    hi[key] = i
-                else:
-                    lo[key] = i
-        say(f"smooth_blame: {commits[i][:9]}: {len(got)} rows over the record")
+        across = [key for key in lo if lo[key] < i < hi[key] and i not in skipped[key]]
+        ids = sorted({of[key] for key in across})
+        got = probe(commits[i], ids)
+        for key in across:
+            rows_there = got.get(of[key])
+            if rows_there is None:
+                skipped[key].add(i)
+            elif key.split("|", 1)[1] in rows_there:
+                hi[key] = i
+            else:
+                lo[key] = i
+        say(f"smooth_blame: {commits[i][:9]}: " + ", ".join(
+            f"{n} {'skipped' if got.get(n) is None else len(got[n])}" for n in ids))
     return {k: (commits[hi[k]] if hi[k] - lo[k] == 1 else None, commits[lo[k] + 1:hi[k] + 1]) for k in lo}
 
 
@@ -204,9 +209,15 @@ def owner_of(sha):
     return (int(m.group(1)) if m else None), subject
 
 
-def probe_at(name, kept, build, say=print):
-    """The experiment NAME walked at a commit (checked out here, chem_tool built in BUILD): its rows over KEPT."""
-    def at(sha):
+WALKS_AT_ONCE = int(os.environ.get("BLAME_WALKS_AT_ONCE", "2"))  # (a runner's four cores: two walks beside each other)
+
+
+def probe_at(kept, build, say=lambda s: print(s, flush=True)):
+    """Experiments walked at a commit (checked out here, chem_tool built once in BUILD), each judged against KEPT[id]:
+    PROBE(sha, ids) -> {id: its rows over the record, or None}."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    def at(sha, ids):
         git("checkout", "-q", "--detach", "-f", sha)
         try:
             subprocess.run(["cmake", "-S", "native", "-B", build, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=RelWithDebInfo",
@@ -216,34 +227,39 @@ def probe_at(name, kept, build, say=print):
                            cwd=ROOT, check=True, capture_output=True)
         except subprocess.CalledProcessError as e:
             say(f"smooth_blame: {sha[:9]} did not build ({(e.stderr or b'')[-300:]!r})")
-            return None
-        out = os.path.join(build, f"walk-{name}-{sha[:12]}.json")
-        with open(out, "w") as f:
-            rc = subprocess.run(["timeout", str(WALK_S), os.path.join(build, "chem_tool"), "smooth", name, "--json"],
-                                cwd=ROOT, stdout=f).returncode
-        if rc not in (0, 1):  # (1: it found something, as most do)
-            say(f"smooth_blame: {name} at {sha[:9]}: its walk ended {rc}")
-            return None
-        return flagged(walks_by_id([out]).get(name), kept)
+            return {n: None for n in ids}
+
+        def walk(name):
+            out = os.path.join(build, f"walk-{name}-{sha[:12]}.json")
+            with open(out, "w") as f:
+                rc = subprocess.run(["timeout", str(WALK_S), os.path.join(build, "chem_tool"), "smooth", name, "--json"],
+                                    cwd=ROOT, stdout=f).returncode
+            if rc not in (0, 1):  # (1: it found something, as most do)
+                say(f"smooth_blame: {name} at {sha[:9]}: its walk ended {rc}")
+                return None
+            return flagged(walks_by_id([out]).get(name), kept[name])
+        with ThreadPoolExecutor(max_workers=max(1, WALKS_AT_ONCE)) as pool:
+            return dict(zip(ids, pool.map(walk, ids)))
     return at
 
 
-def bisect(plan_doc, name, out, build=None, probe=None):
+def bisect(plan_doc, names, out, build=None, probe=None):
+    """NAMES' rows searched together (one job: a build a probe, shared by every experiment open across it)."""
     bad = plan_doc["bad"]
-    rows = [r for r in plan_doc["rows"] if r["id"] == name and r["good"]]
+    rows = [r for r in plan_doc["rows"] if r["id"] in names and r["good"]]
     goods = {r["good"] for r in rows}
     chain = git("rev-list", "--first-parent", "--reverse", f"{bad}").split()  # (main's line, oldest first)
-    first = min(chain.index(g) for g in goods if g in chain) if all(g in chain for g in goods) else None
-    result = {"id": name, "bad": bad, "rows": []}
+    first = min(chain.index(g) for g in goods) if all(g in chain for g in goods) and goods else None
+    result = {"ids": sorted(names), "bad": bad, "rows": []}
     if first is None:
-        result["error"] = "a good commit is not on main's first-parent line"
+        result["error"] = "no good commit on main's first-parent line" if goods else "no rows to search"
     else:
         commits = chain[first:]
-        kept = record_at(bad, name)
-        found = search(commits, [{"key": r["key"], "good": r["good"]} for r in rows],
-                       probe or probe_at(name, kept, build or os.path.join(ROOT, "native", "build-blame")))
+        kept = {n: record_at(bad, n) for n in names}
+        found = search(commits, [{"key": f"{r['id']}|{r['key']}", "id": r["id"], "good": r["good"]} for r in rows],
+                       probe or probe_at(kept, build or os.path.join(ROOT, "native", "build-blame")))
         for r in rows:
-            sha, candidates = found[r["key"]]
+            sha, candidates = found[f"{r['id']}|{r['key']}"]
             stage, subject = owner_of(sha) if sha else (None, "")
             result["rows"].append({**r, "first": sha, "stage": stage, "subject": subject,
                                    "candidates": [] if sha else candidates})
@@ -295,24 +311,35 @@ def self_test():
     assert got == {"3|lid": "c3", "4|cap": "c1"}, got
     assert plan_rows("c4", bad_walks, [("c3", {"x": [w("x", f(3, "lid"), f(4, "cap"))]})],
                      lambda name: {"rows": [], "unresolved": 0})[0]["good"] is None  # (older than every walk read)
-    # the search: rows apart, a probe shared, a skip
-    commits = [f"c{i}" for i in range(9)]  # c0 good for both; c3 makes A, c6 makes B
+    # the search: rows apart, a probe shared by two experiments' rows, a skip of one experiment
+    commits = [f"c{i}" for i in range(9)]  # c0 good for all; x's A made at c3, x's B at c6, y's C at c3 (y skips c5)
     probes = []
 
-    def probe(c):
-        probes.append(c)
+    def probe(c, ids):
+        probes.append((c, tuple(ids)))
         i = int(c[1:])
-        return None if i == 5 else ({"A": "new"} if i >= 3 else {}) | ({"B": "new"} if i >= 6 else {})
-    found = search(commits, [{"key": "A", "good": "c0"}, {"key": "B", "good": "c0"}], probe, say=lambda t: None)
-    assert found["A"] == ("c3", ["c3"]) and found["B"] == (None, ["c5", "c6"]), found  # (c5 skipped: either)
-    assert len(probes) <= 6 and len(set(probes)) == len(probes), probes  # (each commit walked once)
+        out = {}
+        if "x" in ids:
+            out["x"] = ({"A": "new"} if i >= 3 else {}) | ({"B": "new"} if i >= 6 else {})
+        if "y" in ids:
+            out["y"] = None if i == 5 else ({"C": "new"} if i >= 3 else {})
+        return out
+    found = search(commits, [{"key": "x|A", "id": "x", "good": "c0"}, {"key": "x|B", "id": "x", "good": "c0"},
+                             {"key": "y|C", "id": "y", "good": "c0"}], probe, say=lambda t: None)
+    assert found["x|A"] == ("c3", ["c3"]) and found["x|B"] == ("c6", ["c6"]) and found["y|C"] == ("c3", ["c3"]), found
+    assert probes[0] == ("c4", ("x", "y")), probes  # (one build: both experiments walked there)
+    assert len({c for c, _ in probes}) == len(probes) <= 6, probes  # (each commit built once)
     # a skip that leaves it open: the candidates told
-    found = search(["g", "s", "b"], [{"key": "A", "good": "g"}], lambda c: None, say=lambda t: None)
-    assert found["A"] == (None, ["s", "b"]), found
-    # a row whose good is later than another's: its own range
-    whole = lambda c: {"B": "new"} if int(c[1:]) >= 6 else {}
-    found = search(commits, [{"key": "B", "good": "c4"}], whole, say=lambda t: None)
-    assert found["B"] == ("c6", ["c6"]), found
+    found = search(["g", "s", "b"], [{"key": "x|A", "id": "x", "good": "g"}], lambda c, ids: {"x": None}, say=lambda t: None)
+    assert found["x|A"] == (None, ["s", "b"]), found
+    # a skip for one experiment only (y at c5): x's row still splits there, y's is placed past it
+    def late(c, ids):
+        i = int(c[1:])
+        return {n: (None if (n == "y" and i == 5) else ({"D": "new"} if i >= 7 else {}) if n == "y"
+                    else ({"B": "new"} if i >= 6 else {})) for n in ids}
+    found = search(commits, [{"key": "y|D", "id": "y", "good": "c4"}, {"key": "x|B", "id": "x", "good": "c4"}],
+                   late, say=lambda t: None)
+    assert found["x|B"] == ("c6", ["c6"]) and found["y|D"] == ("c7", ["c7"]), found
     # collect: the bisected, the older, the unanswered
     plan_doc = {"run": 7, "bad": "b" * 40, "rows": [{"id": "x", "key": "A", "kind": "new", "said": "s", "good": "g"},
                                                    {"id": "x", "key": "B", "kind": "new", "said": "s", "good": None},
@@ -343,11 +370,13 @@ def main(argv):
         ids = [i for i in (args.get("ids") or "").split(",") if i and i != "all"]
         plan(args.get("run") or None, args.get("out", "plan.json"), ids=ids or None)
         return 0
-    if argv and argv[0] == "bisect" and "plan" in args and "id" in args:
+    if argv and argv[0] == "bisect" and "plan" in args and ("id" in args or "share" in args):
         with open(args["plan"]) as f:
             doc = json.load(f)
-        os.makedirs(os.path.dirname(os.path.abspath(args.get("out", f"{args['id']}.json"))), exist_ok=True)
-        r = bisect(doc, args["id"], args.get("out", f"{args['id']}.json"), args.get("build"))
+        names = doc["shares"][int(args["share"])] if "share" in args else args["id"].split(",")
+        out = args.get("out", "blame-part.json")
+        os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+        r = bisect(doc, names, out, args.get("build"))
         for row in r["rows"]:
             print(f"{row['id']}: {row['said']}: " + (f"Stage {row['stage']}" if row["stage"] else row["subject"][:60]
                                                      or f"one of {len(row['candidates'])}"))

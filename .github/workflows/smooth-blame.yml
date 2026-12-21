@@ -2,8 +2,8 @@
 # (smooth.yml), each row it found new or worse (SM1) attributed to the land that made it: the walks before it read back
 # to where the row was not (their artifacts), then each experiment's lands bisected (built and walked at each probe,
 # judged against the failing commit's record). blame.json is read by tools/alarms.py, which puts each owner's rows to
-# the Inbox as an alarm (Stage 628). Runner time only on a red day: about 9 runner-hours for last night's 15
-# experiments, 4 at a time (the trains' runners first). A push to smooth-blame/<ids> (or smooth-blame/all) attributes
+# the Inbox as an alarm (Stage 628). Runner time only on a red day: a few jobs (BLAME_SHARES), each probe's
+# build shared by its share's experiments (measured: docs/TDD_657). A push to smooth-blame/<ids> (or smooth-blame/all) attributes
 # main's newest failed walk's rows of those experiments (a workflow_dispatch needs the file on main first).
 name: smooth-blame
 on:
@@ -35,7 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     outputs:
-      ids: ${{ steps.p.outputs.ids }}
+      shares: ${{ steps.p.outputs.shares }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -48,7 +48,7 @@ jobs:
         run: |
           git fetch -q origin main
           python3 -I tools/smooth_blame.py plan --run "$RUN" --ids "${IDS#smooth-blame/}" --out plan.json
-          echo "ids=$(python3 -I -c 'import json; print(json.dumps(json.load(open("plan.json"))["ids"]))')" >> "$GITHUB_OUTPUT"
+          echo "shares=$(python3 -I -c 'import json; print(json.dumps(list(range(len(json.load(open("plan.json"))["shares"])))))')" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
           name: smooth-blame-plan
@@ -57,14 +57,14 @@ jobs:
 
   bisect:
     needs: plan
-    if: needs.plan.outputs.ids != '[]' && needs.plan.outputs.ids != ''
+    if: needs.plan.outputs.shares != '[]' && needs.plan.outputs.shares != ''
     runs-on: ubuntu-latest
     timeout-minutes: 340
     strategy:
       fail-fast: false
-      max-parallel: 4  # (the runners are the trains' first, as smooth.yml's walk)
       matrix:
-        id: ${{ fromJSON(needs.plan.outputs.ids) }}
+        # (each share's experiments searched together: a probe's build shared by all open across it; BLAME_SHARES jobs)
+        share: ${{ fromJSON(needs.plan.outputs.shares) }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -78,12 +78,12 @@ jobs:
           git fetch -q origin main
           mkdir -p "$RUNNER_TEMP/out"
           # (its modules loaded before the first probe's checkout: each probe's commit has its own tools/)
-          python3 -I tools/smooth_blame.py bisect --plan "$RUNNER_TEMP/plan/plan.json" --id "${{ matrix.id }}" \
-            --out "$RUNNER_TEMP/out/${{ matrix.id }}.json" --build "$RUNNER_TEMP/build"
+          python3 -I tools/smooth_blame.py bisect --plan "$RUNNER_TEMP/plan/plan.json" --share "${{ matrix.share }}" \
+            --out "$RUNNER_TEMP/out/share-${{ matrix.share }}.json" --build "$RUNNER_TEMP/build"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: blame-${{ matrix.id }}
+          name: blame-${{ matrix.share }}
           path: ${{ runner.temp }}/out
           retention-days: 7
 
