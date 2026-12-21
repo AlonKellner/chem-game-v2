@@ -58,12 +58,24 @@ give −69.7: their glass and the room take the rest, as they do of the other tw
 
 The new test of 2 was run with its fix taken out: it fails on the invariant.
 
-## 5. Phases
+## 5. Smooth walk (SM1)
+
+`nernst` and `entropy` alone were walked (run 50857949197), agreed with the inbox: no drawing code changed, and every other
+golden record is the same digest for digest. The screen code that did change is what chooses a laid tubing, and of all the
+experiments only `nernst` chooses one.
+
+- `entropy`: nothing changes at once.
+- `nernst`: 8 rows, all in one frame each, where a hand does something: a rod is let go with the lead clipped to it (it
+  and its lead go from the hand to their place: seen in a picture), a lead is taken off, a bridge is laid. The rest are told
+  by their place and time, not by a picture. The strongest (131.6) are leads, as in `battery`'s "Through a resistor" and
+  "Weigh the zinc again", which stand at the same strength.
+
+## 6. Phases
 
 | Phase | What | State |
 |---|---|---|
 | 1 | Benches, tutorials, their numbers' sources | done |
 | 2 | The lab's faults, each with its test | done |
 | 3 | Gates: `test_solubility.cpp` (the four beakers), `test_circuit_lab.cpp`, `test_first_year.cpp` | done |
-| 4 | Records, smooth walk, look | |
+| 4 | Records, smooth walk, pictures; the gate on the runners (run 50857662950) | done |
 | 5 | Sign-off | |
