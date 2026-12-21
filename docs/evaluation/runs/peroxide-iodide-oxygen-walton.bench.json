@@ -1,0 +1,10 @@
+{
+	"format": "chem-bench/2",
+	"note": "The evaluation's development case peroxide-iodide-oxygen-walton (docs/evaluation/cases.json): 25 cm3 of neutral peroxide holding 58.19 mg of available oxygen, at 25.00 C, and 1 cm3 of potassium iodide solution making 0.02317 mol/L in the 26 cm3, shaken.",
+	"grid": [56, 30],
+	"room": { "celsius": 25.0, "air_mol": 1000 },
+	"items": [
+		{ "id": "flask", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "conical_flask", "wall_g": 100, "celsius": 25.0, "at": [20, 21], "contents": { "water": { "g": 24.88 }, "hydrogen_peroxide_aq": { "mol": 0.0036371 } } },
+		{ "id": "iodide", "kind": "vessel", "volume_ml": 50, "wall": "glass", "glassware": "beaker", "wall_g": 30, "celsius": 25.0, "at": [34, 21], "contents": { "water": { "g": 0.95 }, "potassium_iodide_aq": { "mol": 0.00060242 } } }
+	]
+}

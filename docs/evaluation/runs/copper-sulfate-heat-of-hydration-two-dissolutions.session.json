@@ -1,0 +1,53 @@
+{
+	"format": "chem-session/1",
+	"note": "copper-sulfate-heat-of-hydration-two-dissolutions: each powdered salt into its stirred water; the thermometer read before and after",
+	"bench": "copper-sulfate-heat-of-hydration-two-dissolutions.bench.json",
+	"script": [
+		{
+			"do": "stir",
+			"vessel": "a",
+			"on": true
+		},
+		{
+			"do": "stir",
+			"vessel": "b",
+			"on": true
+		},
+		{
+			"note": "before",
+			"do": "wait",
+			"seconds": 1
+		},
+		{
+			"do": "tip",
+			"species": "copper_sulfate",
+			"from": "white",
+			"to": "a",
+			"all": true
+		},
+		{
+			"do": "tip",
+			"species": "copper_sulfate_pentahydrate",
+			"from": "blue",
+			"to": "b",
+			"all": true
+		},
+		{
+			"do": "wait",
+			"seconds": 60,
+			"note": "dissolved"
+		},
+		{
+			"do": "wait",
+			"seconds": 60
+		},
+		{
+			"do": "wait",
+			"seconds": 60
+		},
+		{
+			"do": "wait",
+			"seconds": 60
+		}
+	]
+}

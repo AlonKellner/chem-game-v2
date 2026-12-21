@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-21, Stage 690; the engine's evaluation scored, its method tried on twelve cases)
+
+- `docs/TDD_690_EVALUATION_SCORER.md` (`docs/EVALUATION.md` §8, step 2). No behaviour of the lab, no picture and no record
+  moves.
+- **`tools/evaluate.py`**: each case's run is written from its paper and frozen by its hash before its first run. It is
+  played at the paper's conditions, at their ends and at half the step, and scored against what was measured and
+  against the plain textbook result. No share is printed for the development set; the test set prints its total alone.
+- **The twelve development cases tried the method**: five are gaps (a silver-silver chloride electrode, acetone's
+  iodination, astrakanite, chloroform), four reproduced, three not. Five faults of the method were found, and the scorer
+  now finds a bench that does not open before the case is frozen.
+- **The sealed test set is in the repository, encrypted.**
+
 ## 0.685.2 (2026-12-21, Stage 681; how the engine is evaluated, and on what)
 
 - `docs/TDD_681_EVALUATION_PROTOCOL.md`, `docs/EVALUATION.md`. Documents only: no behaviour of the lab and no record moves.
