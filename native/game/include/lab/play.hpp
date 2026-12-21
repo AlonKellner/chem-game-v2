@@ -71,8 +71,13 @@ std::string busiest(Ui &ui, std::string_view at = {});
 // a second more, the clock running; anything else pressed, moved and let go), or text typed. false, with `missed` the
 // name, when a thing it names is not on the screen.
 bool tap(Ui &ui, const std::string &what, std::string &missed);
-bool drag(Ui &ui, const std::string &what, const std::string &to, std::string &missed);
+// (Stage 691) BUTTON: the one its card names for putting an item there; none: the right one where it pours into what is there
+bool drag(Ui &ui, const std::string &what, const std::string &to, std::string &missed, TutorialGesture::Button button = TutorialGesture::Unnamed);
 bool perform(Ui &ui, const TutorialGesture &gesture, std::string &missed);
+// (Stage 691, GAME_SPEC §13.3) whether a thing in hand could pour or tip into another, wherever that stands: the screen's
+// own rule for both buttons over a vessel (a burette or a pipette delivers by its tip; a drained funnel's residue is
+// scraped out)
+bool pours_into(const ItemView &carried, const ItemView &target);
 // whether an item carried onto `to` is poured or tipped into it (the right button: the menu), not put down beside it
 bool carried_onto_vessel(Ui &ui, const std::string &id, const std::string &to);
 // (Stage 234) the same read from a view: what the recorder holds a person's drop to

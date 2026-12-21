@@ -1555,9 +1555,7 @@ auto Ui::Impl::pours_into(int carried, int target) const -> bool {
 	if (carried < 0 || target < 0 || carried == target) {
 		return false;
 	}
-	const ItemView &a = view.items[static_cast<size_t>(carried)], &b = view.items[static_cast<size_t>(target)];
-	// (a burette or a pipette delivers by its tip: Stage 52; a drained funnel's residue is scraped out: Stage 59)
-	return a.kind == "vessel" && !a.glassware.empty() && (!has_outlet(a) || residue_only(a)) && b.kind == "vessel" && !b.condenser && b.place == "bench";
+	return lab::pours_into(view.items[static_cast<size_t>(carried)], view.items[static_cast<size_t>(target)]); // (Stage 691: the plays' rule too)
 }
 
 auto Ui::Impl::put_back() -> void {

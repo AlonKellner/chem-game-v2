@@ -76,9 +76,9 @@ bool Pupil::click(const std::string &what, std::string &why) {
 
 // what a drag names: an item is carried, a click to pick it up and a click to put it down (Stage 27), a vessel onto a
 // vessel with the right button (the menu: what to pour or tip); from a port, a part's box (Stage 241) or a slider, a drag
-bool Pupil::drag(const std::string &what, const std::string &to, std::string &why) {
+bool Pupil::drag(const std::string &what, const std::string &to, std::string &why, TutorialGesture::Button button) {
 	std::string missed;
-	if (!lab::drag(*ui, what, to, missed)) {
+	if (!lab::drag(*ui, what, to, missed, button)) {
 		why = "not on the screen: " + missed + where();
 		return false;
 	}
@@ -100,7 +100,7 @@ bool Pupil::play(const TutorialGesture &g, std::string &why) {
 		type(g.type);
 		return true;
 	}
-	return g.drag ? drag(g.what, g.to, why) : click(g.what, why);
+	return g.drag ? drag(g.what, g.to, why, g.button) : click(g.what, why);
 }
 
 std::optional<ItemView> Pupil::item(const std::string &id) const {
@@ -267,7 +267,8 @@ bool Pupil::person(const TutorialGesture &g, std::string &why) {
 			return false;
 		}
 		move(x0, y0, x1, y1, false);
-		const int mods = g.drag && carried_onto_vessel(g.what.substr(5), g.to) ? Ui::ModRight : 0;
+		// (Stage 691) with the button the card names: where a card and the game part, the person is stuck as a player is
+		const int mods = g.drag && (g.button == TutorialGesture::Unnamed ? carried_onto_vessel(g.what.substr(5), g.to) : g.button == TutorialGesture::Right) ? Ui::ModRight : 0;
 		ui->pointer(x1, y1, true, mods);
 		frame(1.0 / 60.0);
 		ui->pointer(x1, y1, false, mods);
@@ -746,7 +747,7 @@ bool Pupil::keys(const TutorialGesture &g, std::string &why) {
 	if (std::getenv("CHEM_KEYS_TRACE") != nullptr) {
 		std::fprintf(stderr, "keys: drop %s on %s (focus %s) message '%s'\n", g.what.c_str(), to.c_str(), ui->focused().c_str(), ui->message().c_str());
 	}
-	const bool onto = begins(g.what, "item:") && carried_onto_vessel(g.what.substr(5), g.to);
+	const bool onto = begins(g.what, "item:") && (g.button == TutorialGesture::Unnamed ? carried_onto_vessel(g.what.substr(5), g.to) : g.button == TutorialGesture::Right);
 	press(onto ? Ui::KeyMenu : Ui::KeyEnter); // onto a vessel it pours into: the menu
 	return true;
 }

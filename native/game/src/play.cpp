@@ -28,6 +28,12 @@ const ItemView *item_of(const LabView &v, const std::string &id) {
 
 } // namespace
 
+bool pours_into(const ItemView &a, const ItemView &b) {
+	const glass::Vessel *g = a.kind == "vessel" && !a.glassware.empty() ? glass::find(a.glassware, a.nominal_ml) : nullptr;
+	const bool residue = g != nullptr && g->paper_herzberg_s > 0.0 && a.solid_ml > 0.0 && !(a.liquid_ml > 0.1); // (Stage 59: a funnel's residue, scraped)
+	return g != nullptr && (!g->outlet || residue) && b.kind == "vessel" && !b.condenser; // (an outlet's: a drop, Stage 52)
+}
+
 bool carried_onto_vessel(Ui &ui, const std::string &id, const std::string &to) {
 	return to.rfind("item:", 0) == 0 && carried_onto_vessel(ui.lab().view(), id, to);
 }
@@ -37,9 +43,7 @@ bool carried_onto_vessel(const LabView &v, const std::string &id, const std::str
 		return false;
 	}
 	const ItemView *a = item_of(v, id), *b = item_of(v, to.substr(5));
-	const glass::Vessel *g = a != nullptr && !a->glassware.empty() ? glass::find(a->glassware, a->nominal_ml) : nullptr;
-	const bool residue = g != nullptr && g->paper_herzberg_s > 0.0 && a->solid_ml > 0.0 && !(a->liquid_ml > 0.1); // (Stage 59: a funnel's residue, scraped)
-	return a != nullptr && b != nullptr && a->kind == "vessel" && g != nullptr && (!g->outlet || residue) && b->kind == "vessel" && !b->condenser && b->place == "bench"; // (an outlet's: a drop, Stage 52)
+	return a != nullptr && b != nullptr && pours_into(*a, *b);
 }
 
 // (Stage 241) the boxes the cabinet holds past its supplies: the signal parts and the glass tubing
@@ -73,7 +77,7 @@ bool tap(Ui &ui, const std::string &what, std::string &missed) {
 	return true;
 }
 
-bool drag(Ui &ui, const std::string &what, const std::string &to, std::string &missed) {
+bool drag(Ui &ui, const std::string &what, const std::string &to, std::string &missed, TutorialGesture::Button button) {
 	float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
 	if (!ui.locate(to, x1, y1)) {
 		scroll_to(ui, to); // (Stage 290) where it goes, past the view: the view whole first, before anything is in hand
@@ -93,7 +97,7 @@ bool drag(Ui &ui, const std::string &what, const std::string &to, std::string &m
 			missed = to;
 			return false;
 		}
-		const int mods = carried_onto_vessel(ui, what.substr(5), to) ? Ui::ModRight : 0;
+		const int mods = (button == TutorialGesture::Unnamed ? carried_onto_vessel(ui, what.substr(5), to) : button == TutorialGesture::Right) ? Ui::ModRight : 0;
 		ui.pointer(x1, y1, false, mods);
 		ui.pointer(x1, y1, true, mods);
 		ui.pointer(x1, y1, false, mods);
@@ -140,7 +144,7 @@ bool perform(Ui &ui, const TutorialGesture &g, std::string &missed) {
 		}
 		return true;
 	}
-	return g.drag ? drag(ui, g.what, g.to, missed) : tap(ui, g.what, missed);
+	return g.drag ? drag(ui, g.what, g.to, missed, g.button) : tap(ui, g.what, missed);
 }
 
 std::string busiest(Ui &ui, std::string_view at) {
