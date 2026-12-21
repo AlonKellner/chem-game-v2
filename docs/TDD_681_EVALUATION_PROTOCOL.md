@@ -55,8 +55,8 @@ Each is dated or said so in EVALUATION. None was made with a result of the engin
   newer, or at strengths no table gives.
 - **Many uncertainties are the spread between two to five groups**, worked out here, and wide where there are few. The median
   is to be printed beside the score (EVALUATION §4).
-- **Many cases are old** (1853 to 1930), as their papers are open. Some repeats were read as a later paper prints them; each
-  case says how it was seen.
+- **Many cases are old** (1853 to 1930), as their papers are open. Some repeats were read as a later paper prints them; how
+  each was seen is in the searchers' notes, kept with the test set.
 - **The list is on one Mac** (`~/Library/Caches/chem-game-v2/evaluation/sealed`, read-only) until it is encrypted into the
   repository, before step 4 of EVALUATION §8.
 
