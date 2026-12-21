@@ -397,7 +397,8 @@ nor is replaced by it.
   this one ends with its train, its lane held until then (`lane-<lane>.lock`).
 - (Stage 337) **A stage's failure stays its own.** An entry main's own verification fails (`tools/ci.py known`: the
   newest run of `main.yml` and of `verify-main.yml`, traced back to the run that last passed it, the stages landed
-  between) does not fail a train: CI's gate (`tools/ci.py failures RUN`: entries alone, every shard's results there)
+  between; (Stage 667) and what a `make remote-check` on main's own tip failed, its commit main's with `.remote/`
+  alone added, until a newer such run passes it) does not fail a train: CI's gate (`tools/ci.py failures RUN`: entries alone, every shard's results there)
   and the local ones (`gates.sh`'s `GATE_RESULTS_OUT`) are let past it, said in the log and the branches' outcomes,
   for `LAND_KNOWN_MOST_H` (24) hours from main's first failing it; then the fix is owed and it counts again. A train
   of two or more that fails on entries new to main is not halved: they run here on its merges, bisected (`probe`,

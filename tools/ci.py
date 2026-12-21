@@ -1241,6 +1241,24 @@ def self_test_337():
                          failures=lambda run: fails[run], ancestor=lambda a, b: True, log=lambda a, b: merges.get((a, b), ""))
     assert list(got) == ["r.8"] and got["r.8"]["since"] == "m3" and got["r.8"]["passed"] == "m1", got
     assert got["r.8"]["stages"] == ["305", "313", "331"] and got["r.8"]["since_at"] == "2026-12-08T18:00:00Z", got
+    # (Stage 667) a remote run on main's own tip (its commit main's, .remote/ alone added) that failed an entry: known;
+    # a branch's run is not, nor one at main's commit with more than the request; a newer run that passed it clears it
+    rruns = [{"id": 31, "head_sha": "q3", "conclusion": "success", "created_at": "2026-12-08T21:00:00Z", "head_branch": "run/HEAD/q3"},
+             {"id": 30, "head_sha": "q2", "conclusion": "failure", "created_at": "2026-12-08T20:00:00Z", "head_branch": "run/HEAD/q2"},
+             {"id": 29, "head_sha": "b1", "conclusion": "failure", "created_at": "2026-12-08T19:30:00Z", "head_branch": "run/stage-9/b1"},
+             {"id": 28, "head_sha": "q1", "conclusion": "failure", "created_at": "2026-12-08T19:00:00Z", "head_branch": "run/HEAD/q1"}]
+    commits = {"q3": {"parents": [{"sha": "m5"}], "files": [{"filename": ".remote/request.json"}]},
+               "q2": {"parents": [{"sha": "m5"}], "files": [{"filename": ".remote/request.json"}]},
+               "b1": {"parents": [{"sha": "s9"}], "files": [{"filename": ".remote/request.json"}]},
+               "q1": {"parents": [{"sha": "m4"}], "files": [{"filename": ".remote/request.json"}, {"filename": "tools/x.py"}]}}
+    rfails = {31: {"entries": {}, "ran": {"core": ["c.2"]}},
+              30: {"entries": {"core": ["carry_record", "c.2"]}, "ran": {"core": ["carry_record", "c.2"]}},
+              29: {"entries": {"core": ["b.1"]}, "ran": {"core": ["b.1"]}},
+              28: {"entries": {"core": ["d.1"]}, "ran": {"core": ["d.1"]}}}
+    look = lambda p: commits[p.rsplit("/", 1)[1]] if "/commits/" in p else {"workflow_runs": rruns}
+    got = remote_known("m5", "o/r", look, lambda run: rfails[run], first_parent=lambda sha: {"m5", "m4", "m3"})
+    assert list(got) == ["carry_record"] and got["carry_record"]["run"] == 30 and got["carry_record"]["since"] == "m5", got
+    assert got["carry_record"]["workflow"] == "remote.yml" and got["carry_record"]["stages"] == [], got
 
 
 def train_stages(messages):
@@ -1993,13 +2011,14 @@ def run_failures(run, lookup=None, fetch=None, cache=True):
     results = []
     with tempfile.TemporaryDirectory() as d:
         try:
-            fetch(run, "results-*", d)
+            # (Stage 667) a remote run's results are in its out-* artifacts (results-*.json beside its logs)
+            fetch(run, "out-*" if str(info.get("path", "")).endswith("remote.yml") else "results-*", d)
         except Offline as e:
             if "no valid artifacts" not in str(e) and "no artifact" not in str(e).lower():
                 raise
         for root, _, files in os.walk(d):
             for f in files:
-                if f.endswith(".json"):
+                if f.endswith(".json") and (f.startswith("results-") or not str(info.get("path", "")).endswith("remote.yml")):
                     try:
                         results.append(json.load(open(os.path.join(root, f))))
                     except (OSError, ValueError):
@@ -2029,11 +2048,12 @@ def landed_stages(since, until, log=None):
     return list(reversed(re.findall(r"^Merge Stage (\d+)", log(since, until), re.M)))
 
 
-def known_failures(main_sha, lookup=None, failures=None, ancestor=None, log=None, depth=KNOWN_RUNS):
+def known_failures(main_sha, lookup=None, failures=None, ancestor=None, log=None, depth=KNOWN_RUNS, first_parent=None):
     """(Stage 337) Main's known failures: the entries the newest finished run of each of main's verifications
     (KNOWN_WORKFLOWS) on main up to MAIN_SHA failed, {entry: {"workflow", "tree", "run", "since" (the first of its
     runs in a row to fail it, read back until one passed it), "since_at", "passed" (that run's commit, or ""),
-    "stages" (landed between the two: among them, the stage that broke it)}}. FAILURES(run) run_failures'."""
+    "stages" (landed between the two: among them, the stage that broke it)}}. FAILURES(run) run_failures'. (Stage 667)
+    With them, what a remote run on main's own tip failed (remote_known)."""
     r = os.environ.get("GITHUB_REPOSITORY") or repo()
     lookup = lookup or (lambda p: json.loads(gh("api", p)))
     failures = failures or (lambda run: run_failures(run, lookup=None))
@@ -2065,6 +2085,48 @@ def known_failures(main_sha, lookup=None, failures=None, ancestor=None, log=None
                         "stages": landed_stages(passed, since["head_sha"], log)}
                 if n not in known or info["since_at"] < known[n]["since_at"]:
                     known[n] = info
+    for n, info in remote_known(main_sha, r, lookup, failures, first_parent).items():
+        known.setdefault(n, info)
+    return known
+
+
+REMOTE_RUNS = 30  # (Stage 667) the remote runs read for those on main's own tip
+
+
+def remote_known(main_sha, r, lookup, failures, first_parent=None, depth=REMOTE_RUNS):
+    """(Stage 667, the inbox: carry_record, 2026-12-21) The entries a remote run (remote.yml, `make remote-check`) on
+    main's own tip failed: its commit main's first-parent commit with `.remote/` alone added, and no newer such run
+    that ran the entry passed it. Main's verification runs an entry only where its key moved, and an entry whose key
+    misses what it reads (carry_record's, before Stage 668) ran nowhere on main: a train that met it could not land,
+    while a session had shown main's tip fails it. {entry: info as known_failures', "workflow" remote.yml}."""
+    line = first_parent(main_sha) if first_parent else set(
+        git_out("rev-list", "--first-parent", "-n", "400", main_sha).split())
+    try:
+        got = lookup(f"repos/{r}/actions/workflows/remote.yml/runs?status=completed&per_page={depth}")
+    except Exception:  # (offline, or no such workflow: none read)
+        return {}
+    runs = sorted((w for w in got.get("workflow_runs", []) if w.get("conclusion") in ("success", "failure")
+                   and str(w.get("head_branch", "")).startswith("run/") and w.get("head_sha")),
+                  key=lambda w: w.get("created_at", ""), reverse=True)
+    known, seen = {}, set()
+    for w in runs:
+        try:
+            c = lookup(f"repos/{r}/commits/{w['head_sha']}")
+        except Exception:
+            continue
+        parents = [p.get("sha", "") for p in c.get("parents", [])]
+        files = [f.get("filename", "") for f in c.get("files", [])]
+        if len(parents) != 1 or parents[0] not in line or not files or not all(f.startswith(".remote/") for f in files):
+            continue  # (a branch's run, or main's with more than the request: not main's own tip)
+        f = failures(w["id"])
+        for tree, names in f.get("ran", {}).items():
+            for n in names:
+                if n in seen:
+                    continue  # (a newer run on main's line had it: its verdict stands)
+                seen.add(n)
+                if n in f.get("entries", {}).get(tree, []):
+                    known[n] = {"workflow": "remote.yml", "tree": tree, "run": w["id"], "run_sha": parents[0],
+                                "since": parents[0], "since_at": w.get("created_at", ""), "passed": "", "stages": []}
     return known
 
 
