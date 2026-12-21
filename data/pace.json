@@ -2,7 +2,8 @@
 	"about": "Stage 132: each experiment's pace, held by tools/check_pace.py (a ctest entry each): the guide's steps in its samples (the run's own) no more than steps_over over the record, and the worst sample's lab seconds a CPU second no less than cpu_share of the record's (or of 27.8, 10x, where the record is past it); recorded by check_pace.py --record from tools/pace_survey.py",
 	"rules": {
 		"steps_over": 0.1,
-		"cpu_share": 0.5
+		"cpu_share": 0.5,
+		"work_over": 0.25
 	},
 	"experiments": {
 		"activity_series": {
