@@ -1,0 +1,15 @@
+{
+ "branch": "stage-678",
+ "build": [
+  "all"
+ ],
+ "command": "which strace || sudo apt-get install -y strace >/dev/null; mkdir -p $OUT; python3 tools/reads_audit.py native/build-core --leave \"^(verify_|pace_converge|shares_drift$)|^(chem_tests|lab_tests)\" --out $OUT/audit.json; python3 tools/reads_audit.py native/build-core --regex \"^verify_golden.(beer|vacuum|dilution)\" --out $OUT/golden.json; true",
+ "kind": "cmd",
+ "made": 1797873333,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "which strace || sudo apt-get install -y strace >/dev/null; mkdir -p $OUT; python3 tools/reads_audit.py native/build-core",
+ "worktree": "stage-678"
+}
