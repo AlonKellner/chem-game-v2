@@ -64,6 +64,10 @@ turns (583) skip what bends no light: an opaque thing was never carried.
 - `carried_over` (a bottle before two others) holds its GPU record on 665. `carried` does not, on 665 and on its base alike
   (e51bafa77, the shader as main's: "across" 2.21 % against 1.7 recorded): main's, since Stage 588 (the inbox gave it to
   Smooth, 2026-12-21).
+- **The record on the branch is the one made before the edge's key** (665.4). The final build is
+  better in its torn shares (the camera 0.29 % -> 0.11 %, the burner 1.85 % -> 0.63 %), but one row is worse: the burner's jumps over
+  another body, 2.58 % -> 3.09 % of what a move changed there (the all row 1.64 % -> 1.94 %). That is at the check's limit: one run of the final
+  build passed it, the next did not. `make carry-gpu-record` writes a worse row only once approved: asked with the sign-off.
 
 ## Phases
 
