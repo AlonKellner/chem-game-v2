@@ -260,7 +260,10 @@ def check(tool, experiment, part=None, given=None):
 
 STEPS = ('all_steps', 'most_steps', 'samples')
 WORK = ('work_all', 'work_most')  # (Stage 676) instructions: every sample's, the dearest one's
-WORK_SHORT = 2.5e11  # (Stage 676) the instructions of all an experiment's samples under which --hold plays it
+# (Stage 676) the experiments --hold leaves out unless named, each over 30 s of a core (its samples' instructions do not
+# say how long it plays between them: battery's are few, its run 52 s): the other 59 take 365 s, a minute on six cores
+WORK_LONG = ('activity_series', 'ammine', 'battery', 'crystal_violet', 'dumas', 'electroplating', 'gravimetric',
+	'hydrogen_volume', 'iodine_clock', 'ksp', 'rates')
 
 
 def recorded(surveys):
@@ -414,9 +417,9 @@ def played(tool, ids, jobs):
 
 
 def shorts(experiments):
-	"""(Stage 676) The experiments --hold plays, the dearest first: a ceiling recorded, not in parts, WORK_SHORT at most."""
-	at = {i: r['work_all'] + r.get('x100', {}).get('work_all', 0) for i, r in experiments.items() if r.get('work_all') and not r.get('parts')}
-	return sorted((i for i in at if at[i] <= WORK_SHORT), key=lambda i: -at[i])
+	"""(Stage 676) The experiments --hold plays, the dearest first: a ceiling recorded, not in parts, not of WORK_LONG."""
+	at = {i: r['work_all'] for i, r in experiments.items() if r.get('work_all') and not r.get('parts') and i not in WORK_LONG}
+	return sorted(at, key=lambda i: -at[i])
 
 
 def hold(tool, ids=None, jobs=6, runs=None):
@@ -652,7 +655,7 @@ def self_test():
 			bad += 1
 	with tempfile.TemporaryDirectory() as d:
 		PACE = os.path.join(d, 'pace.json')
-		rows = {'e': dict(w), 'f': dict(w), 'long': {**w, 'work_all': 1e12}, 'split': {**w, 'parts': [1, 2]}, 'none': dict(held)}
+		rows = {'e': dict(w), 'f': dict(w), 'ammine': dict(w), 'split': {**w, 'parts': [1, 2]}, 'none': dict(held)}
 		json.dump({'rules': r9, 'experiments': rows}, open(PACE, 'w'))
 		if shorts(rows) != ['e', 'f']:
 			print(f'check_pace --self-test: the short ones: {shorts(rows)}')
