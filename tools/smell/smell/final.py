@@ -47,7 +47,7 @@ def fitted(look_id: str, mapping: str, seed: int = 0):
     s = space.load()
     red = mappings.Reduce().fit(s.q)
     on = rank._Kept(rank.TRAINED_ON)
-    t = space.prompts_of(on, s.texts)
+    t = space.prompts_of(on, s.asked)
     sur = surrogate.fit(look_id, rank.TRAINED_ON, rank.N)
     at, z = tables.table(on, look_id, rank.N)
     tr = mappings.Train(look_id, red(s.q), s.irritant, s.texts, t - t.mean(axis=0), sur, (at, surrogate.centred(z, sur.centre)), seed)

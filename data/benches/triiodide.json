@@ -1,0 +1,25 @@
+{
+	"format": "chem-bench/2",
+	"note": "Iodine shared with iodide water (GAME_SPEC §6 Across a boundary; Stage 623, T-SEP-13): the distribution method for triiodide's constant, I2 + I- = I3-. 10 mL of 0.0200 M iodine in cyclohexane shaken with 50 mL of water in funnel 1, and with 50 mL of 0.100 M potassium iodide in funnel 2; 25 mL of each water titrated with 0.00500 M sodium thiosulfate, starch its indicator; the oil's iodine by difference.",
+	"readings": "instruments",
+	"seed": 623,
+	"grid": [56, 30],
+	"room": {"celsius": 20, "air_mol": 1000},
+	"items": [
+		{"id": "thiosulfate", "kind": "vessel", "glassware": "bottle", "volume_ml": 500, "wall": "glass", "wall_g": 300, "at": [2, 22], "label": "sodium thiosulfate, 0.00500 M", "contents": {"water": {"g": 400}, "sodium_thiosulfate_aq": {"mol": 0.002}}},
+		{"id": "starch", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [5, 22], "label": "starch solution, 1 %", "contents": {"water": {"g": 30}, "starch_aq": {"mol": 5.09e-05}}},
+		{"id": "burette", "kind": "vessel", "glassware": "burette", "volume_ml": 50, "wall": "glass", "wall_g": 60, "at": [7, 17], "label": "50 mL burette"},
+		{"id": "pipette", "kind": "vessel", "glassware": "pipette", "volume_ml": 25, "wall": "glass", "wall_g": 20, "at": [10, 18], "label": "25 mL pipette"},
+		{"id": "flask_1", "kind": "vessel", "glassware": "conical_flask", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [13, 23], "label": "flask 1"},
+		{"id": "flask_2", "kind": "vessel", "glassware": "conical_flask", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [17, 23], "label": "flask 2"},
+		{"id": "funnel_1", "kind": "vessel", "glassware": "separating_funnel", "volume_ml": 250, "wall": "glass", "wall_g": 180, "at": [21, 19], "label": "funnel 1: water"},
+		{"id": "stopper_1", "kind": "stopper", "at": [25, 27], "label": "funnel 1's stopper", "wall": "latex", "wall_g": 8, "hold_n": 30, "loss": 0.1},
+		{"id": "funnel_2", "kind": "vessel", "glassware": "separating_funnel", "volume_ml": 250, "wall": "glass", "wall_g": 180, "at": [28, 19], "label": "funnel 2: iodide water"},
+		{"id": "stopper_2", "kind": "stopper", "at": [32, 27], "label": "funnel 2's stopper", "wall": "latex", "wall_g": 8, "hold_n": 30, "loss": 0.1},
+		{"id": "beaker_a", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [36, 21], "label": "beaker A: funnel 1's water"},
+		{"id": "beaker_b", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [40, 21], "label": "beaker B: funnel 2's water"},
+		{"id": "water", "kind": "vessel", "glassware": "bottle", "volume_ml": 500, "wall": "glass", "wall_g": 300, "at": [44, 22], "label": "water", "contents": {"water": {"g": 400}}},
+		{"id": "iodide", "kind": "vessel", "glassware": "bottle", "volume_ml": 500, "wall": "glass", "wall_g": 300, "at": [48, 22], "label": "potassium iodide, 0.100 M", "contents": {"water": {"g": 200}, "potassium_ion": {"mol": 0.02}, "iodide_ion": {"mol": 0.02}}},
+		{"id": "iodine", "kind": "vessel", "glassware": "bottle", "volume_ml": 500, "wall": "glass", "wall_g": 300, "at": [52, 22], "label": "iodine in cyclohexane, 0.0200 M", "contents": {"cyclohexane": {"g": 46.72}, "iodine_l": {"mol": 0.0012}}}
+	]
+}

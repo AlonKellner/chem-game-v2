@@ -1949,7 +1949,8 @@ def known_failures(main_sha, lookup=None, failures=None, ancestor=None, log=None
                         passed = w["head_sha"]
                         break
                     # (a run that did not run it, its pass cached, says nothing: read on)
-                info = {"workflow": wf, "tree": tree, "run": runs[0]["id"], "since": since["head_sha"],
+                info = {"workflow": wf, "tree": tree, "run": runs[0]["id"], "run_sha": runs[0]["head_sha"],
+                        "since": since["head_sha"],
                         "since_at": since.get("created_at", ""), "passed": passed,
                         "stages": landed_stages(passed, since["head_sha"], log)}
                 if n not in known or info["since_at"] < known[n]["since_at"]:
