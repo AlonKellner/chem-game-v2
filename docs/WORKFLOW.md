@@ -249,7 +249,9 @@ nor is replaced by it.
   commit or one that changes only the stage's CHANGELOG entry and TDD doc (a sign-off), runs nothing.
 - (Stage 193) **A land waits for CI** (`LAND_CI=1`, the default): after its fast tier, `make pre-land` pushes its merge to
   `land/<branch>` and waits for CI's full gate there (`gate (full)`: every release entry on Linux (Stage 257: the Mac's
-  records' too, the lab's bits the same there), the Godot suite; 15 to 30 minutes since Stage 224), at most `LAND_CI_WAIT_S` (90 minutes); the
+  records' too, the lab's bits the same there), the Godot suite; 15 to 30 minutes since Stage 224), at most `LAND_CI_WAIT_S` (90 minutes; (Stage 632) a train's run still going then is waited for while its jobs
+  keep finishing, `LAND_CI_STALL_S` 30 minutes, up to `LAND_CI_HARD_S` 4 h, and past them its branches are queued again
+  as they were, never failed: a second within a day asks the inbox); the
   machine's slots are held for the local tier alone, never for the wait; a local tier that cannot have them within
   `LOCAL_MOST_S` is left to CI's full gate. `make land` lands only a merge CI passed, or
   one whose tree differs from such a merge by the stage's CHANGELOG entry and TDD doc alone (the sign-off commit: no

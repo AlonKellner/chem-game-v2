@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## 0.647.1 (2026-12-20, Stage 632; a train with no verdict from CI is queued again, not failed)
+
+- `docs/TDD_632_NO_VERDICT_IS_NO_FAILURE.md` (dev cycle, a fix forward; no behaviour, no record changes).
+  - **A train's run still going at the wait's end is waited for** while its jobs keep finishing (one in the last
+    30 minutes), up to 4 hours from its push. Stage 626's train was failed at 90 minutes on 2026-12-20 with its last
+    shards still running for runners, its one failure main's known `lab_tests.rest.8`; 626 was put out of the queue.
+  - **Past those, its branches are queued again as they were**, never failed: its run cancelled, the next train gated
+    afresh. A second such train within a day asks the inbox (the runners or the limits).
+  - A failed run whose failures GitHub did not give at the first read is read again before the train is failed: a
+    run that failed only on main's known failures is the train's pass.
+
 ## 0.647.0 (2026-12-20, Stage 647; a flask stood in a bath is held over it while the panel asks, and goes down into it)
 
 - `docs/TDD_647_INTO_THE_BATH.md` (GAME_SPEC §13.3; dumas's SM1 step 7, the inbox's order with Stage 646's sign-off).
