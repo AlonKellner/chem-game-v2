@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """(Stage 678, docs/TDD_678_WHAT_THE_BUDGET_LEAVES.md) What a cached ctest entry reads of the repository beside what its
 key names (tools/gate_cache.py): each entry run under strace, its opens held to its `reads:` labels (a binary's entry:
-to gate_cache.DATA). A file it reads and its key does not name can change and leave a stale pass standing.
+to gate_cache.DATA). A file it reads and its key does not name can change and leave a stale pass standing. --most S:
+an entry stopped after S seconds, what it had opened by then counted (it reads its data at its start).
 
-    reads_audit.py BUILD [--regex RE] [--leave RE] [--jobs N] [--out FILE]    # Linux, with strace
+    reads_audit.py BUILD [--regex RE] [--leave RE] [--jobs N] [--most S] [--out FILE]    # Linux, with strace
     reads_audit.py --self-test
 """
 import argparse
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import tempfile
@@ -29,8 +31,8 @@ def beside(files, reads, tracked):
     return sorted(f for f in files if f in tracked and not any(f == r or f.startswith(r.rstrip("/") + "/") for r in reads))
 
 
-def audit(entry, build, tracked, data):
-    """(ENTRY's name, its exit code, the tracked files it opened that its key does not name)."""
+def audit(entry, build, tracked, data, most=0):
+    """(ENTRY's name, its exit code (None: stopped after MOST seconds), the tracked files it opened that its key does not name)."""
     props = {p["name"]: p["value"] for p in entry.get("properties", [])}
     reads = [l[6:] for l in props.get("LABELS") or [] if l.startswith("reads:")]
     env = dict(os.environ)
@@ -39,12 +41,15 @@ def audit(entry, build, tracked, data):
         env[k] = v
     with tempfile.TemporaryDirectory() as d:
         log = os.path.join(d, "log")
+        p = subprocess.Popen(["strace", "-f", "-y", "--seccomp-bpf", "-e", "trace=open,openat", "-o", log, *entry["command"]],
+                             cwd=props.get("WORKING_DIRECTORY") or build, env=env, stdin=subprocess.DEVNULL,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         try:
-            code = subprocess.run(["strace", "-f", "-y", "--seccomp-bpf", "-e", "trace=open,openat", "-o", log, *entry["command"]],
-                                  cwd=props.get("WORKING_DIRECTORY") or build, env=env, stdin=subprocess.DEVNULL,
-                                  capture_output=True, timeout=float(props.get("TIMEOUT") or 600) * 3).returncode
+            code = p.wait(most or float(props.get("TIMEOUT") or 600) * 3)
         except subprocess.TimeoutExpired:
-            code = -1
+            os.killpg(p.pid, signal.SIGKILL)  # (strace alone killed leaves what it traced running)
+            p.wait()
+            code = None if most else -1
         text = open(log, errors="replace").read() if os.path.exists(log) else ""
     files = {os.path.relpath(p, ROOT) for p in opened(text) if p.startswith(ROOT + os.sep)}
     return entry["name"], code, beside(files, reads or data, tracked)
@@ -68,6 +73,7 @@ def main():
     p.add_argument("--regex", default="")
     p.add_argument("--leave", default="")
     p.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
+    p.add_argument("--most", type=float, default=0)
     p.add_argument("--out")
     a = p.parse_args()
     sys.path.insert(0, os.path.join(ROOT, "tools"))
@@ -82,16 +88,17 @@ def main():
         if cached and re.search(a.regex, t["name"]) and not (a.leave and re.search(a.leave, t["name"])):
             kept.append(t)
     tracked = set(subprocess.run(["git", "ls-files"], cwd=ROOT, check=True, capture_output=True, text=True).stdout.splitlines())
-    found, failed = {}, []
+    found, failed, stopped = {}, [], 0
     with ThreadPoolExecutor(a.jobs) as pool:
-        for name, code, more in pool.map(lambda t: audit(t, build, tracked, gate_cache.DATA), kept):
+        for name, code, more in pool.map(lambda t: audit(t, build, tracked, gate_cache.DATA, a.most), kept):
             if more:
                 found[name] = more
                 print(f"{name}: {', '.join(more[:12])}" + (f" and {len(more) - 12} more" if len(more) > 12 else ""), flush=True)
-            if code != 0:
+            stopped += code is None
+            if code:
                 failed.append(name)
     print(f"reads_audit: {len(kept)} entries run, {len(found)} read files of the repository their keys do not name; "
-          f"{len(failed)} did not pass under strace: {', '.join(failed[:20])}")
+          f"{stopped} stopped after {a.most:g} s; {len(failed)} did not pass under strace: {', '.join(failed[:20])}")
     if a.out:
         json.dump({"found": found, "failed": failed}, open(a.out, "w"), indent=1)
     return 1 if found else 0
