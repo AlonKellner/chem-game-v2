@@ -157,6 +157,10 @@ Then in the design session, in order:
    in advance, and they help us know what was in what initially, but all vessels can just start as secret vessels. Perhaps
    that's the sign for a secret vessel, it has a label, and so it doesn't have a full material info dump or access." §9.
 
+8. **On four questions about labels:** "I prefer to have all vessels be secret by default. Labels are given with information about
+   contents, could be partial." Every vessel opens once the puzzle is solved: "Yes". The player can write a second label: "Yes". Weight and
+   temperature: "Shown freely". §9.
+
 **Liked:** the theme, mixing and separating. **Not judged yet:** puzzles 18 to 46 and tests D to G.
 
 **Turned down, not to be brought back:** a set of unrelated effects; realms and gold rooms; one goal shared by every
@@ -174,7 +178,7 @@ whether there is a story, what rewards a player beyond solving, who judges that 
 - Solved is a quiet mark, and the lab stays the player's.
 - Rewind comes after the screen and the HUD. Until then a puzzle has a fresh start, and must do without rewind.
 - Smooth looks at whether a level's rules can leave numbers off the HUD.
-- **What a vessel tells** (§9): in a puzzle, its label and what can be seen; the full list of what is in it only once the puzzle is solved.
+- **What a vessel tells** (§9): in a puzzle, its label, what can be seen, its weight and its temperature; the full list of what is in it only once the puzzle is solved.
   Agreed with Smooth first for six puzzles' "secret cups"; the user then gave every vessel a label instead. A stage of Smooth's after the layout
   lands and the user has judged the puzzles.
 - The map of puzzles: this track proposes its content, Smooth draws it. Not yet designed for §3's puzzles.
@@ -245,7 +249,7 @@ goals." Smooth designs and builds the bars, with mock-ups to the user first. Thi
 
 | Puzzle | What it would tell | Instead |
 |---|---|---|
-| 3, 21, 24, 25 | which cup it is, by standing on it | Nothing on any cup. The goal line has one empty box, filled when a cup is handed in. A wrong cup starts the puzzle again with the cups changed round, or guessing pays |
+| 3, 21, 24, 25 | which cup it is, by standing on it | Nothing on any cup. The goal line has one empty box, filled when a cup is handed in. A wrong cup starts the puzzle again with the cups changed round and their heights changed, or guessing pays |
 | D | each cup as it is labelled | One box for all four, judged together once all are labelled. It says right or not right, not which |
 | 26, 34 | how near the middle the cup is | No percentage: a check when it is green and clear (26) or blue (34), as the eye sees it |
 | 27 | when the acid is used up | No bar while they count; it starts with the dry salt |
@@ -269,22 +273,24 @@ The user's idea (§6, 7): every vessel in a puzzle starts secret, and its label,
 **What follows from it:**
 1. **One rule for all vessels.** The player sees a vessel's label and what an eye sees: its colour, what lies in it, how full it is,
    whether it fizzes. An instrument put in it reads. Nothing else is told, in any card, menu or notice.
-   **Open, for the user: weight and temperature,** which an eye does not see. Told freely, weight gives puzzle 3 away (the salty cup is
-   10 g heavier, and the bead is not needed). Proposed: weight only on a balance; warmth as a hand feels it (cold, warm, hot), which 22
-   needs, and degrees only on a thermometer. In 3 both cups must also be filled to the same height.
+   **Weight and temperature are shown freely too** (the user), as numbers on every vessel, secret or not.
 2. **No cup gives itself away.** With a few secret cups among open ones, the secret ones say "here is the trick". Now "cup 1" is one more label.
 3. **A label never lies, and never changes.** It says what was put in, as on a real bench. After a pour it is out of date, and to
    know what is in the cup now is the player's thinking. That is most of what these puzzles teach.
 4. **Nothing leaks by pouring.** A vessel poured into was secret already.
 5. **Solved, the labels open.** Every vessel then shows all that is in it, and the player can check what they worked out. That is the lesson's
-   first page.
+   first page (the user agrees).
+6. **A label can be partial** (the user). It may leave out as much as the puzzle needs: "blue water", "a white powder", "salt, and something else",
+   "cup 1". It leaves things out, but what it says is true. What is missing from a label is often the question itself.
+7. **The player can write a second label** (the user), under the first: "acid?", "salt is in here now". D is solved by writing four of them.
 
-**Proposed besides, for the user:**
-- **A label the player writes,** a second one under the first ("acid?", "salt is in here now"). D asks for just this: it is solved by writing
-  four labels.
-- **An empty vessel** has a blank label.
+**What weight told freely asks of a puzzle.** Where the player must find out what is in a cup (3, 18, 21, 24, 25, D), the cups are never filled alike.
+At equal heights the heavier one has something dissolved in it, and the numbers alone solve the puzzle. At unequal heights the weight becomes the
+tempting wrong idea instead: in 3 the salty cup is the lighter one. When a wrong guess changes the cups round, the heights change too.
 
-**In the free lab nothing changes:** there a vessel tells all. So the sign cannot be "it has a label" alone: 505 of the 551 vessels on today's
+**An empty vessel** has a blank label.
+
+**In the free lab nothing changes,** as this document reads "by default" (the user has not said so in words): there a vessel tells all. So the sign cannot be "it has a label" alone: 505 of the 551 vessels on today's
 benches have one, 349 of them with something in them, and tell all. Whether labels stand in for the full information is one setting for a whole bench.
 
 **The labels.** Words the player knows by then. "×2" is two alike.

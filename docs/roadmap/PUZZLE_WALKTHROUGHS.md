@@ -44,14 +44,18 @@ A cup's contents are named only where the puzzle names them. "Clear cup" means t
 **Run:** both.
 
 ### 3. Which cup has salt in it?
-**Asked:** two clear cups. Hand in the one with salt in it. *Bench: the two cups (one with 10 g of salt dissolved in 100 mL), a plastic
-bead.*
-**First:** look, stir, wait. Nothing tells them apart. If the salt disappeared, is there anything left to find?
-**Then:** the cups look the same, so the difference must be something the water *does*. The bead is the only thing to ask with.
+**Asked:** two clear cups. Hand in the one with salt in it. *Bench: the two cups (100 mL of water; 6 g of salt dissolved in 60 mL), a
+plastic bead.*
+**First:** each cup shows its weight, and salt weighs something, so hand in the heavier cup. Wrong: that is plain water, and there is only more of
+it.
+**Then:** the weight of a whole cup mixes up two things, what is in it and how much of it there is. Is there anything that asks the water
+itself, whether the cup is full or half full? The bead is the only thing to ask with.
 **Solved:** drop the bead in one cup, then the other. It sinks in one and floats in the other. Hand in the cup where it floats.
-*What dissolves is still there. It makes the water heavier.*
+*What dissolves is still there. It makes the same amount of water heavier.*
 
-**Run:** both. (That nothing tells the cups apart by eye is only written.)
+A player who weighs one cup against how full it is gets there without the bead. That is the same truth, and a fair road.
+
+**Run:** the bead in both. The weights, about 66 g and 100 g without the cups, are added up from what is put in.
 
 ## Settle
 
@@ -225,7 +229,8 @@ lye.*
 
 ### 18. Full, or spent?
 **Asked:** clear both cups. *Bench: two cups, each a clear liquid over a white rest. One is salt in water, one is chalk in acid, and
-nobody says which. A small cup of water, a small cup of acid (10 mL each), a plastic bead.*
+nobody says which. A small cup of water, a small cup of acid (10 mL each), a plastic bead. The
+spent cup holds more, 27 mL to 20 mL, so that both weigh about 29 g.*
 **First:** a rest that stays means "full" (8), so water goes into either. In one cup the rest goes. In the other it does not
 shrink at all, and neither fire nor stirring would help.
 **Then:** the second cup is not full. Its acid has done all it could: there is none left. A full cup wants water, a spent one wants
@@ -259,7 +264,8 @@ it go?
 ## What acid and lye become
 
 ### 21. Which clear cup is the lye?
-**Asked:** two clear cups, water and lye. Hand in the lye. *Bench: the two cups, a small cup of acid, two pieces of chalk.*
+**Asked:** two clear cups, water and lye. Hand in the lye. *Bench: the two cups (60 mL of water, 40 mL of lye), a small cup of acid,
+two pieces of chalk.*
 **First:** chalk into each. It lies in both: neither eats chalk. The one test they know says nothing.
 **Then:** lye does nothing to chalk. What is the only thing they have ever seen lye do? It kills acid. So ask the *acid*.
 **Solved:** half the acid into each clear cup, and then look at the chalk in each. In one it vanishes: only water stood there. In
@@ -292,7 +298,7 @@ white salt.
 ## The dye
 
 ### 24. Three clear cups (a plain introduction)
-**Asked:** hand in the lye. *Bench: three clear cups (acid, water, lye), a dropper of dye.*
+**Asked:** hand in the lye. *Bench: three clear cups (acid, water, lye), filled to different heights, a dropper of dye.*
 **First:** chalk and spare acid (21) are not on the bench. The dye is.
 **Solved:** a drop in each. Two turn yellow and one turns blue. Pour a little of a yellow cup into the blue one, and back again, and
 watch the colour follow. Hand in the blue one.
@@ -597,8 +603,8 @@ The saltpetre leaves in the cold and the salt in the heat, with the same paper.
 **Run:** both.
 
 ### D. Four clear cups (after 21)
-**Asked:** acid, lye, salt water and water, all clear. Put each on its label. *Bench: the four cups, one plastic bead, three pieces of chalk of 0.1 g. No
-dye.*
+**Asked:** acid, lye, salt water and water, all clear. Put each on its label. *Bench: the four cups, filled to different heights (50, 40,
+45 and 60 mL), one plastic bead, three pieces of chalk of 0.1 g. No dye.*
 **First:** a piece of chalk in each. There are only three.
 **Solved:**
 1. The bead in each. It floats in one: the salt water.

@@ -1,7 +1,7 @@
 # R12: acids and bases as puzzles, tried on the engine
 
 **Stage:** 677 (2026-12-21). For `../PUZZLE_WALKTHROUGHS.md`, puzzles 16 to 46 and tests C to G. Played by script through
-`chem_tool bench` (Stage 672's build); nothing was played on the screen. `R11_scripts/a1.py` to `a20.py` run them again: each says the
+`chem_tool bench` (Stage 672's build); nothing was played on the screen. `R11_scripts/a1.py` to `a21.py` run them again: each says the
 amounts. "Wrong" is the first idea, "way" the way through.
 
 ## The readings
@@ -9,6 +9,7 @@ amounts. "Wrong" is the first idea, "way" the way through.
 | Puzzle | Wrong | Way | Script |
 |---|---|---|---|
 | 18 Full or spent | acid to salt, water to chalk: 0.499 g of chalk stays; heated: the same | water to salt, acid to chalk: both 0 g. The bead floats in the salt cup, sinks in the other | a1 |
+| 3, 18, 21, D with cups filled unevenly | 18, the wrong way round: 0.473 g of chalk stays | 3: the bead rests at the top of 60 mL with 6 g of salt, at the bottom of 100 mL of water. 18: both 0 g. 21: 0.299 g of chalk whole in the lye, none in the water. D: as before | a21 |
 | 19 Big cup, small cup (2 g of chalk) | 200 mL with 20 mmol: 0.99 g stays | 20 mL with 50 mmol: 0 g | a1 |
 | 20 Balloon | steam: 44 % full, cold again 0.2 % | baking soda: 37 % full, and stays | a12, a6 |
 | 21 Which is the lye | chalk lies in both | acid first: 0.398 of 0.4 g stays in the lye, 0 g in the water | a9, a17 |
