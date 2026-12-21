@@ -295,6 +295,11 @@ state::SavedLab saved_of(const Lab::Impl &m) {
 	out.extent = out.flows.extents();
 	out.bubbling = m.sim->bubbling(); // (Stage 202)
 	out.sized = m.sim->sized_tops(); // (Stage 441)
+	for (size_t e = 0; e < m.world().edges().size(); ++e) { // (Stage 591; a closed edge's, a trashed vessel's, are read by no step)
+		if (const chem::FaceKnots *k = m.world().face_knots(EdgeId{ static_cast<int32_t>(e) }); k != nullptr && m.world().edges()[e].open) {
+			out.face_knots.emplace_back(static_cast<int32_t>(e), *k);
+		}
+	}
 	return out;
 }
 
@@ -511,11 +516,12 @@ bool to_tables(state::SavedLab &top, Lab::Impl &m, const TableIds &ids, std::str
 		if (!Simulation::carries_species(key)) {
 			continue;
 		}
-		const size_t k = static_cast<size_t>(key & 0xffffffu);
+		// (Stage 591) a wall face's knot over the species (bits 16 to 23), kept
+		const size_t k = static_cast<size_t>(key & 0xffffu);
 		if (k >= saved || to[k] < 0) {
 			return k < saved ? unknown(k) : (why = "the save's carried flows do not match the species table", false);
 		}
-		key = (key & ~uint64_t{ 0xffffffu }) | static_cast<uint64_t>(to[k]);
+		key = (key & ~uint64_t{ 0xffffu }) | static_cast<uint64_t>(to[k]);
 	}
 	for (auto &front : top.fronts) { // (Stage 546)
 		const size_t k = static_cast<size_t>(front.species);
@@ -523,6 +529,41 @@ bool to_tables(state::SavedLab &top, Lab::Impl &m, const TableIds &ids, std::str
 			return front.species >= 0 && k < saved ? unknown(k) : (why = "the save's fronts do not match the species table", false);
 		}
 		front.species = to[k];
+	}
+	for (auto &[edge, knots] : top.face_knots) { // (Stage 591) what lies at each face's knots, by species
+		for (auto &row : knots.lies) {
+			const size_t k = static_cast<size_t>(row.first);
+			if (row.first < 0 || k >= saved || to[k] < 0) {
+				why = "the save's wall faces do not match the species table";
+				return false;
+			}
+			row.first = to[k];
+		}
+	}
+	for (auto &x : m.items) { // (Stage 591) what lies at a wall's knots, by species (and outside, and on its floor outside)
+		const auto mapped = [&](int32_t &species) {
+			if (species < 0 || static_cast<size_t>(species) >= saved || to[static_cast<size_t>(species)] < 0) {
+				why = "the save's walls do not match the species table";
+				return false;
+			}
+			species = to[static_cast<size_t>(species)];
+			return true;
+		};
+		for (auto &row : x.lying) {
+			if (!mapped(row.first)) {
+				return false;
+			}
+		}
+		for (auto &row : x.lying_out) {
+			if (!mapped(row.first)) {
+				return false;
+			}
+		}
+		for (auto &row : x.floor_out) {
+			if (!mapped(row.first)) {
+				return false;
+			}
+		}
 	}
 	if (!m.present.empty()) {
 		const size_t items = m.present.size() / saved;
@@ -780,6 +821,12 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 				column.push_back(c);
 			}
 			impl->find_contacts(x, column);
+		}
+	}
+	for (auto &[edge, knots] : top.face_knots) { // (Stage 591: before a step goes on from where it was)
+		if (impl->world().set_face_knots(EdgeId{ edge }, std::move(knots)) != Refusal::None) {
+			why = "the save's wall faces do not match its edges";
+			return nullptr;
 		}
 	}
 	if (impl->mid_step) {

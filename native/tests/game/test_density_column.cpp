@@ -108,7 +108,10 @@ TEST_CASE("density column: four salt solutions poured gently, densest first, sta
 		CHECK(c.slabs[k].to_ml < c.slabs[k + 1].from_ml);
 	}
 	CHECK(c.slabs[3].solids.size() == 2);
-	CHECK(c.slabs[3].to_ml == doctest::Approx(c.condensed_ml).epsilon(1e-6));
+	// (Stage 645) the two that float stand about their waterline, part of them over their liquid's surface
+	CHECK(c.over_ml > 0.0);
+	CHECK(c.slabs[3].from_ml < c.condensed_ml - c.over_ml);
+	CHECK(c.slabs[3].to_ml > c.condensed_ml - c.over_ml);
 	REQUIRE(c.strata.size() == 1);
 	CHECK(c.strata[0].solids[0].first == "pet");
 }

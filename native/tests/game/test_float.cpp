@@ -304,3 +304,81 @@ TEST_CASE("float: a powder over a denser liquid too thin to bear it stands on th
 	CHECK(thin.off_ml == 0.0);
 	CHECK(deep.off_ml == doctest::Approx(4.0 / density_of("nylon_66")).epsilon(0.02));
 }
+
+TEST_CASE("float: what floats stands over its liquid by the share of it that is lighter than what it displaces, and lifts off where it stood (Stage 645)") {
+	// 110 g of crushed ice and water at 0 C (as Stage 485's): floating, its solids are under the surface by their density
+	// over the water's (0.917 / 1.000: Archimedes), the rest over it; at the depth that first bears it, it is on the floor
+	const auto ice = [](double water) {
+		auto l = open(json{ { "format", "chem-bench/2" }, { "grid", { 28, 15 } }, { "room", { { "celsius", 0 }, { "air_mol", 1000 } } }, { "items", { { { "id", "beaker" }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 1000 }, { "wall", "glass" }, { "wall_g", 80 }, { "celsius", 0 }, { "at", { 12, 4 } }, { "contents", json{ { "ice", { { "g", 110 }, { "particles", 2000 } } }, { "water", { { "g", water } } } } } } } } }.dump());
+		ok(*l, json{ { "do", "wait" }, { "seconds", 1 } });
+		return item(*l, "beaker");
+	};
+	const double under = density_of("ice") / 0.99984; // (water's at 0 C, g/mL)
+	for (const double water : { 120.0, 200.0, 400.0 }) {
+		const lab::ItemView v = ice(water);
+		CAPTURE(water);
+		REQUIRE(v.slabs.size() == 1);
+		MESSAGE(water << " g: from " << v.slabs[0].from_ml << " to " << v.slabs[0].to_ml << " mL, over its surface " << v.over_ml << " mL of " << v.off_ml);
+		CHECK(v.over_ml == doctest::Approx((1.0 - under) * v.off_ml).epsilon(0.02));
+	}
+	// across the depth that first bears it, a gram of water at a time: its underside leaves the floor from the floor
+	double first = -1.0;
+	for (double water = 100.0; water <= 125.0 && first < 0.0; water += 1.0) {
+		const lab::ItemView v = ice(water);
+		if (!v.slabs.empty()) {
+			first = v.slabs[0].from_ml;
+			MESSAGE("it floats first in " << water << " g, its underside " << first << " mL up");
+		}
+	}
+	REQUIRE(first >= 0.0);
+	CHECK(first < 2.0); // (within a gram's step of the floor)
+}
+
+TEST_CASE("float: what comes off its floor rises to where it floats over its rise time, a picture showing no more of it than a pixel's move (Stage 650)") {
+	// 110 g of crushed ice in 100 g of water at 0 C stands on its floor (Stage 645: too shallow to bear it); 300 g more
+	// poured in bears it, and it comes off its floor at once for every reading. The picture shows it rising: from its
+	// floor's strata as they lay to where it floats, by the clock, but no more of it between two pictures than SM1's reach
+	// (a pixel) over the depth it rises through at the bench's fit (Item::Lift)
+	const auto bench = [] {
+		return open(json{ { "format", "chem-bench/2" }, { "grid", { 28, 15 } }, { "room", { { "celsius", 0 }, { "air_mol", 1000 } } },
+			{ "items", { { { "id", "beaker" }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 1000 }, { "wall", "glass" }, { "wall_g", 80 }, { "celsius", 0 }, { "at", { 12, 4 } },
+								 { "contents", json{ { "ice", { { "g", 110 }, { "particles", 2000 } } }, { "water", { { "g", 100 } } } } } },
+					{ { "id", "jug" }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 1000 }, { "wall", "glass" }, { "wall_g", 80 }, { "celsius", 0 }, { "at", { 4, 4 } },
+						{ "contents", json{ { "water", { { "g", 300 } } } } } } } } }
+						.dump());
+	};
+	const auto solids = [](const lab::ItemView &v) { return v.sediment_ml() + v.off_ml; };
+	auto l = bench();
+	ok(*l, json{ { "do", "wait" }, { "seconds", 1 } });
+	const lab::ItemView on = item(*l, "beaker");
+	REQUIRE(on.off_ml == 0.0);
+	const double all = solids(on);
+	MESSAGE("on its floor: " << on.sediment_ml() << " mL");
+	ok(*l, json{ { "do", "pour" }, { "from", "jug" }, { "to", "beaker" }, { "all", true } });
+	// every picture after: a little more of it where it floats, its floor's the rest, none of it lost or doubled
+	std::vector<double> shown{ item(*l, "beaker").off_ml };
+	for (int k = 0; k < 400 && shown.back() < 0.999 * solids(item(*l, "beaker")); ++k) {
+		ok(*l, json{ { "do", "wait" }, { "seconds", 0.05 } });
+		const lab::ItemView v = item(*l, "beaker");
+		CHECK(solids(v) == doctest::Approx(all).epsilon(0.03));
+		shown.push_back(v.off_ml);
+	}
+	const lab::ItemView up = item(*l, "beaker");
+	MESSAGE("risen over " << shown.size() << " pictures to " << up.off_ml << " mL where it floats, " << up.sediment_ml() << " mL on its floor");
+	CHECK(shown.front() < 0.05 * up.off_ml);
+	CHECK(up.off_ml > 0.9 * all);
+	CHECK(shown.size() > 20); // (none of it at once)
+	CHECK(shown.size() < 400); // (and it gets there)
+	double most = 0.0;
+	for (size_t k = 1; k < shown.size(); ++k) {
+		CHECK(shown[k] >= shown[k - 1] - 1e-9);
+		most = std::max(most, shown[k] - shown[k - 1]);
+	}
+	CHECK(most < 0.1 * up.off_ml);
+	// one long run is one picture: it shows no more of the rise than a short one
+	auto m = bench();
+	ok(*m, json{ { "do", "wait" }, { "seconds", 1 } });
+	ok(*m, json{ { "do", "pour" }, { "from", "jug" }, { "to", "beaker" }, { "all", true } });
+	ok(*m, json{ { "do", "wait" }, { "seconds", 30 } });
+	CHECK(item(*m, "beaker").off_ml < 0.1 * up.off_ml);
+}

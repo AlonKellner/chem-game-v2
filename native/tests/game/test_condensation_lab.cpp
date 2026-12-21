@@ -251,7 +251,7 @@ TEST_CASE("condensation: a beaker of hot water: its steam condenses on its own c
 	// no ring holds more than its hold (and a step's condensing)
 	const lab::glass::Vessel *g = lab::glass::find("beaker", 250);
 	REQUIRE(g != nullptr);
-	const std::vector<lab::walls::Ring> rings = lab::walls::rings_of(*g);
+	const std::vector<lab::walls::Ring> rings = lab::walls::rings_at(*g, b->wall_split_cm); // (Stage 591: its three cells)
 	const double hold_m = lab::walls::dew_hold_m(0.0608, 965.0, std::cos(27.0 * 3.14159265358979323846 / 180.0));
 	for (const lab::ItemView::Deposit &d : b->deposits) {
 		if (d.species == "water" && !d.outside) {
@@ -448,8 +448,8 @@ TEST_CASE("measured: frost's layer: its thickness and density as measured; a fre
 		 "contents": {"ice": {"g": 110, "particles": 2000}, "water": {"g": 15}, "sodium_chloride": {"g": 40, "particles": 1000000}}}]})");
 	const lab::glass::Vessel *g = lab::glass::find("beaker", 250.0);
 	REQUIRE(g != nullptr);
-	const std::vector<lab::walls::Ring> rings = lab::walls::rings_of(*g);
 	const auto layer_mm = [&](const lab::ItemView &b) {
+		const std::vector<lab::walls::Ring> rings = lab::walls::rings_at(*g, b.wall_split_cm); // (Stage 591: its wall as it stands)
 		double most = 0.0; // (its thickest ring's)
 		for (size_t k = 0; k < rings.size(); ++k) {
 			double cm3 = 0.0;
