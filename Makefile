@@ -772,6 +772,17 @@ smooth-record:
 pace-parts: core
 	@$(SLOT) --slots 4 --kind test --name pace-parts --hint "it writes a record, the Mac's: LOCAL=only REASON='records' (Stage 263: no macOS runs on CI)" -- \
 		python3 -I tools/check_pace.py --make-parts $(BUILD_CORE)/chem_tool
+# (Stage 676, docs/TDD_676_PACE_IN_INSTRUCTIONS.md) an experiment's cost in instructions (data/pace.json, work_all and
+# work_most; macOS counts them, the same within 0.3 % under any load). pace-hold: every short experiment's held to its
+# ceiling, about a minute (ONLY='a b': those). pace-work: the ceilings written, a lower one as it is, a dearer one only
+# with WHY='Stage N: what it pays for' (kept beside it)
+.PHONY: pace-hold pace-work
+pace-hold: chem-tool
+	@$(SLOT) --slots $(JOBS) --kind test --name pace-hold --hint "make pace-hold ONLY='hydrate fizz': some alone" -- \
+		python3 -I tools/check_pace.py --hold $(BUILD_CORE)/chem_tool $(ONLY)
+pace-work: chem-tool
+	@$(SLOT) --slots $(JOBS) --kind test --name pace-work --hint "it writes a record, the Mac's: LOCAL=only REASON='records'" -- \
+		python3 -I tools/check_pace.py --work $(BUILD_CORE)/chem_tool $(ONLY) $(if $(WHY),--why "$(WHY)")
 times-check: core
 	@$(SLOT) --slots 1 --kind test --name times-check --hint "make remote CMD='make times-check' OS=linux" -- \
 		$(BUILD_CORE)/chem_tool verify --times-check data/times.json > $(BUILD_CORE)/times_check.txt 2>&1; c=$$?; \
