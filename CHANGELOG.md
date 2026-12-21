@@ -9,6 +9,9 @@
   game's code and no data left their cached passes standing, so the records did not judge it (Stage 597's rule).
   `carry_record` failed on main unseen so (the inbox, 2026-12-21). Now they run whenever `chem_tool` changes, or by
   their reach where the impact map has them.
+- **Three CPU floors known to be missed since Stage 591** (`carbonate`, `hydrate`, `solution_heat`: about half their speed;
+  Wall owes the fix) are said at the gate's end (`!! pace: ...`) and do not fail it (`check_pace.py`, `CPU_KNOWN`; the
+  inbox, request 123). Their steps and digests, and every other floor, fail as before.
 
 ## 0.662.0 (2026-12-21, Stage 662; a time limit from what was measured, not from the seed)
 

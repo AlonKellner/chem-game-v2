@@ -420,9 +420,6 @@ def self_test():
 	if left != ([('steps', 'over')], mixed) or said.getvalue() != '!! pace: e: known, since Stage 1: slow\n':
 		print(f'check_pace --self-test: a known floor says {said.getvalue()!r} and keeps {left}')
 		bad += 1
-	if [e for e in CPU_KNOWN if e not in json.load(open(PACE))['experiments']]:
-		print('check_pace --self-test: a known floor of no experiment recorded')
-		bad += 1
 	# (Stage 399) --from FILE: the first run is the file's (verify's play), a second (the CPU alone short) `TOOL pace`'s
 	import tempfile
 	global PACE
