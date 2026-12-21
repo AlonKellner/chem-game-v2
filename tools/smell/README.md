@@ -70,8 +70,10 @@ The game ships a table of smells, looked up, not a model (the user, 2026-12-20).
    order. It writes the row as a **draft**.
 3. **Settle the row** in `lab_smells.json`, as one of three:
    - `"decision": "described"`: `words` (how it smells: things, families and qualities; at least one must be a
-     family or a quality of `experience.json`), `said` (the statements it rests on, each with `source`, `text` and
-     its `reference` or `address`), `threshold` (`ppm` in air, `kind` measured, calibrated or estimated, `source`),
+     family or a quality of `experience.json`), `judged` (those of the words that no statement below says: the
+     author's own judgement, named as such), `said` (the statements it rests on, each with `source`, its `reference`
+     or `address`, and what it says: `text` where it is quoted, `says`, in our words, where the source's terms do not
+     allow a quotation or are not known), `threshold` (`ppm` in air, `kind` measured, calibrated or estimated, `source`),
      `pleasantness` (`value` in −1 to 1 and its `basis`), `irritant`, and a `note` for the panel where there is
      something a player should know (the nose tires of hydrogen sulfide; some people cannot smell hydrogen cyanide).
      Keep the draft's threshold and pleasantness unless a source says otherwise, and then say which.
