@@ -95,8 +95,26 @@ Walked again (freezing_ideal, on this machine): step 8's row is gone and no row 
 ## Open
 
 - **A hair of a slab seen through** (freezing_ideal 9, freezing_point 12): the first ice in the tube is opaque at any
-  thickness. A slab's opacity from its thickness by Stage 457's Kubelka-Munk layer, its scattering from its grains, in
-  the pass and the truth: its own stage (inbox question 75; its number claimed when it starts).
+  thickness. Scoped as Stage 650 and deferred (inbox question 87, on the user's behalf, 2026-12-21: a deep renderer
+  problem, and the rows it would touch are a real sudden event, the dendrites forming within a frame, so it would make
+  them fainter and may not clear them). What is known, for a later attempt:
+  - *Today.* A ray that meets a slab of what lies off a floor (Stage 485's creams and beads, this stage's floating heap,
+    the first ice) stops there as a solid: in the per-pixel trace twice (the group's trace, `inside_medium` returning 4:
+    `r.solid`; and the body's own crossing, `slab_met`), and in the CPU truth (`medium_at`: SEDIMENT). Its colour is its
+    grains' deep reflectance (its `SEDIMENT_SLABS` key), whatever its thickness.
+  - *The physics.* Ice in water barely scatters: its index 1.31 against 1.33. A slab 1 cm deep of 100 um grains packed
+    to a third scatters some 90 a cm, nearly all of it forward (g near 1 for a relative index of 0.98): a transport
+    depth tau' of about 0.1 to 1 — seen through, where it is drawn opaque white. A cream of dense grains in air-free
+    liquid is deep (tau' over 5) and right as drawn.
+  - *The design (option A of question 87).* A ray goes into a slab whose transport depth over its thickness is under
+    the deep limit, in place of stopping: along its chord e^-tau' passes, and Stage 457's two fluxes, `diffused(1 -
+    e^-tau', r_wet)`, add the room's light (its row the wet one, Stage 457's `mie::wet_reflectance`). tau' from its
+    grains: their Mie transport extinction as Stage 457's cloud's, their size the solid's own, their index against
+    its liquid's. A deep slab stays exactly as it is (bit for bit there). The body's haze path (`haze_along`, by height
+    through `held_at`) cannot hold it as it is: it carries one cloud's colour a body, not a slab's own solid. Both trace
+    paths and the truth; the pass's budgets likely 1 to 3 % more; pictures move only where slabs are thin. Size L.
+  - *Option B, ruled out:* a thin slab's colour paled by the two fluxes' thin limit with rays still stopping: cheap,
+    still nothing seen through it, still wrong for ice.
 - **A panel pour's first frame** (specific_heat 4, with its steps 2 and 6): the stream and the first liquid in the
   vessel poured into stand whole at once. The pour family's, not what floats: told to the inbox with this stage's
   sign-off.
