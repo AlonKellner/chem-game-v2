@@ -1218,6 +1218,13 @@ python3 -I tools/play.py close                  # what was told, the report and 
 - By a script: `chem_tool play fizz --script FILE --journal OUT --report OUT`, a line an action, `#` a comment.
 - It is no picture: a look, a colour or a motion is still judged on the screen (`make run`, the smooth walk).
 
+**A model as the beginner** (Stage 688, `docs/TDD_688_A_MODEL_AS_THE_BEGINNER.md`): `python3 -I tools/beginner.py fizz`. A run of
+Claude Code apart from every session plays the tutorial by the same lines, given nothing but the screen, and tells what it
+could not do and what it did not understand, apart. **It spends the user's plan: ask the inbox before each play by a
+model** (`make ask KIND=question`); playing by text yourself needs no asking. Started by hand only, one at a time, never by a
+make, a gate or a schedule. Its next use is on puzzles, once some can be played; tutorials are not played so any more (the
+user, 2026-12-21).
+
 ## A compound's smell (Stage 637)
 
 The game ships a table of smells, looked up (the user, 2026-12-20: `docs/roadmap/SMELL.md` §9). A compound's smell
