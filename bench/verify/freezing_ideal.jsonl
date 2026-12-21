@@ -1,10 +1,10 @@
 {"digest":"a214d92fa28c88ad88a350077cada057c73978eee4ee7a6413d8f6d7e5f7628f","do":"step 1: Salt on the ice","i":0,"step":0}
 {"digest":"d6a0a9749d42c701122ed8af4a669deed129528cd2bff64bf27bafc2455cffd3","do":"step 2: Stir it","i":1,"step":1}
 {"digest":"d6a0a9749d42c701122ed8af4a669deed129528cd2bff64bf27bafc2455cffd3","do":"step 3: Speed up time","i":2,"step":1}
-{"digest":"a16633376bb448dfa439e16189c670991977fcc6332d6c4671415408007bf2d8","do":"step 4: Colder than ice","i":3,"step":348}
-{"digest":"bece0b67553bc38eb606d740aa1be6247480d319ab37a384f5d0a9260ccdbb35","do":"step 5: Stand it in the bath","i":4,"step":348}
-{"digest":"bece0b67553bc38eb606d740aa1be6247480d319ab37a384f5d0a9260ccdbb35","do":"step 6: Log its temperature","i":5,"step":348}
-{"digest":"bece0b67553bc38eb606d740aa1be6247480d319ab37a384f5d0a9260ccdbb35","do":"step 7: Faster","i":6,"step":348}
-{"digest":"f7c1a3a7906fdcd2e637ef2d2820850b9236007a956891add66a89464c237af7","do":"step 8: Below 0 C, still liquid","i":7,"step":644}
-{"digest":"b522b2d1346b4a448fa36392e50f9c9c27314132f7b103c70120ec98a0a80c9e","do":"step 9: The jump back","i":8,"step":758}
-{"digest":"b522b2d1346b4a448fa36392e50f9c9c27314132f7b103c70120ec98a0a80c9e","do":"the report","i":9,"step":758}
+{"digest":"dfeb5e949522626ba50360c5c9fcdc3672915aa211ffce9918b97c3183f90fe0","do":"step 4: Colder than ice","i":3,"step":348}
+{"digest":"d840bf674f0f0d83ff42509d81cf0c5e268cbf1a6b000220199cbaa1ff1512cc","do":"step 5: Stand it in the bath","i":4,"step":348}
+{"digest":"d840bf674f0f0d83ff42509d81cf0c5e268cbf1a6b000220199cbaa1ff1512cc","do":"step 6: Log its temperature","i":5,"step":348}
+{"digest":"d840bf674f0f0d83ff42509d81cf0c5e268cbf1a6b000220199cbaa1ff1512cc","do":"step 7: Faster","i":6,"step":348}
+{"digest":"cfef61f5bf45f3a1807a313c977f4e5267d7da268d854221fc7d2ac5a3a6e55b","do":"step 8: Below 0 C, still liquid","i":7,"step":644}
+{"digest":"4a9a18199d2a08c69e365eb7e889d74cd816c6467a139c6b3e48ba2487b8b4e8","do":"step 9: The jump back","i":8,"step":754}
+{"digest":"4a9a18199d2a08c69e365eb7e889d74cd816c6467a139c6b3e48ba2487b8b4e8","do":"the report","i":9,"step":754}
