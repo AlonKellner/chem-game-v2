@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## 0.647.0 (2026-12-20, Stage 647; a flask stood in a bath is held over it while the panel asks, and goes down into it)
+
+- `docs/TDD_647_INTO_THE_BATH.md` (GAME_SPEC §13.3; dumas's SM1 step 7, the inbox's order with Stage 646's sign-off).
+  - **What is let go over another vessel stays where the hand let it go while the panel asks**, rising until its foot
+    is over the other's mouth. In a view seen closer it was drawn far off, at a corner of the screen, for as long as the
+    panel asked: the pointer is then the panel's, in the screen's pixels, and was laid out as if it were the room's.
+    It then followed the pointer to the panel's button, and glided back from there.
+  - **Stood in the other, it goes down into it from over its mouth, and the liquid rises as it goes in**, where the
+    level rose by 4.5 cm in one frame (dumas's bath).
+  - **What is in hand is at the pointer in the room's frame wherever the view is**, also over the view's buttons, a
+    panel or the notebook: a vessel, a part, a probe's tip, a camera's frame, a wire or a lead in hand. Carried over the
+    view's buttons in a view seen closer, dumas's flask jumped 690 px in a frame.
+
 ## 0.646.1 (2026-12-20, Stage 623; iodine and iodide)
 
 - `docs/TDD_623_TRIIODIDE.md` (GAME_SPEC §6 Across a boundary; T-SEP-13 part 6, R-SEP-3, R-SEP-6).
