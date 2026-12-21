@@ -114,11 +114,15 @@ simplification named.
 1. The list of 60 is finished and its SHA-256 committed: the list is frozen. Frozen 2026-12-21:
    `12f00faeb013a99c33f88c21b8a41a698010c83d2c68a1eb70d72b99112afaf6`.
 2. The seed is the hash of the first land on main after that commit (main then stood at `16722d01584374d202d673ffca7f306d51deba8f`).
+   It is Stage 685's land, 2026-12-21 20:17 UTC: `b77c8bcd2bfb465f4363ef45eb8613eb6dd73234`.
 3. In each area the cases are sorted by SHA-256(seed + the case's name). An excluded case is the area's development case; else
    the first is. The next two are validation, the last two the test.
 
-The development and validation cases are then published here. The list of topics and of cases is not, for what is left of it
-would be the test set.
+**The development and validation cases are in `docs/evaluation/cases.json`** (36): each with its area, what is set up and
+done, what is read, the result with its uncertainty and where that comes from, who repeated it, the source and its terms,
+and what the paper does not say. `held_already` marks the nine development cases whose reading the game's data or tests
+hold already: they try the method and count for nothing. The list of topics, the list of cases and the searchers' notes are
+not published, for what is left of them would be the test set.
 
 ## 7. The test set, sealed
 
