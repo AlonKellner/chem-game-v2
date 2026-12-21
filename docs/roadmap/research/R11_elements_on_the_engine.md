@@ -224,6 +224,107 @@ A seed (0.2 g at 35 °C), and more and more lye poured on 3 mmol each of iron, c
       901s  b: Fe(OH)3(s) (g)=0.3206; b: Cu(OH)2(s) (g)=0; b: Zn(OH)2(s) (g)=0; b: pH=13.53
 ```
 
+## Dissolve, filter, saturation, heat and cold
+
+`pair`: 2 g (iodine 0.2 g) in 50 mL of water, 1 M acid, 12 mol/kg acid, or 40 g of cyclohexane or ethanol; 10 min,
+stirred. `speed`: 3 g of table salt as 3 lumps or as powder.
+
+```
+[pair sodium_chloride in water] 
+      600s  b: NaCl(s) (g)=0
+[pair calcium_carbonate in water] 
+      600s  b: CaCO3(s) (g)=1.999
+[pair iodine in water] 
+      600s  b: I2(s) (g)=0.1837
+[pair potassium_nitrate in water] 
+      600s  b: KNO3(s) (g)=0
+[pair sodium_chloride in acid] 
+      600s  b: NaCl(s) (g)=0
+[pair calcium_carbonate in acid] 
+      600s  b: CaCO3(s) (g)=0
+[pair iodine in acid] 
+      600s  b: I2(s) (g)=0.1838
+[pair potassium_nitrate in acid] 
+      600s  b: KNO3(s) (g)=0
+[pair sodium_chloride in strong_acid] 
+      600s  b: NaCl(s) (g)=1.91
+[pair calcium_carbonate in strong_acid] 
+      600s  b: CaCO3(s) (g)=0
+[pair iodine in strong_acid] 
+      600s  b: I2(s) (g)=0.1837
+[pair potassium_nitrate in strong_acid] 
+      600s  b: KNO3(s) (g)=0
+[pair sodium_chloride in oil] 
+      600s  b: NaCl(s) (g)=1.999
+[pair calcium_carbonate in oil] 
+      600s  b: CaCO3(s) (g)=2
+[pair iodine in oil] 
+      600s  b: I2(s) (g)=0
+[pair potassium_nitrate in oil] 
+      600s  b: KNO3(s) (g)=2
+[pair sodium_chloride in spirit] 
+      600s  b: NaCl(s) (g)=1.987
+[pair calcium_carbonate in spirit] 
+      600s  b: CaCO3(s) (g)=2
+[pair iodine in spirit] 
+      600s  b: I2(s) (g)=0
+[pair potassium_nitrate in spirit] 
+      600s  b: KNO3(s) (g)=1.998
+[speed lumps still] 
+       20s  b: NaCl(s) (g)=2.998
+      120s  b: NaCl(s) (g)=2.989
+[speed lumps stirred] 
+       20s  b: NaCl(s) (g)=2.581
+      120s  b: NaCl(s) (g)=1.118
+[speed powder still] 
+       20s  b: NaCl(s) (g)=0
+      120s  b: NaCl(s) (g)=0
+[speed powder stirred] 
+       20s  b: NaCl(s) (g)=0
+      120s  b: NaCl(s) (g)=0
+[full of salt, then saltpetre] 
+     1200s  b: NaCl(s) (g)=7.162
+     1800s  b: KNO3(s) (g)=0; b: NaCl(s) (g)=7.129
+[lime] 
+     1200s  b: Ca(OH)2(s) (g)=0.01583; b: temperature (C)=20.03
+     2269s  b: Ca(OH)2(s) (g)=0.1384; b: temperature (C)=100
+[hot_enough] 
+      622s  b: KNO3(s) (g)=11.08; b: temperature (C)=20
+      638s  b: KNO3(s) (g)=6.914; b: temperature (C)=30
+      649s  b: KNO3(s) (g)=4.053; b: temperature (C)=35
+      661s  b: KNO3(s) (g)=1.095; b: temperature (C)=40
+      670s  b: KNO3(s) (g)=0; b: temperature (C)=45
+      677s  b: KNO3(s) (g)=0; b: temperature (C)=50
+```
+
+Through real filters (`swap`: the user's puzzle, played end to end), and the tests (`save_salt`, `hot_cold_part`):
+
+```
+[swap] 
+      613s  f1: NaCl(s) (g)=2.947; f1: liquid (mL)=0; g1: NaCl(s) (g)=0; g1: liquid (mL)=40.08; f2: CaCO3(s) (g)=0.9991; f2: liquid (mL)=0; g2: CaCO3(s) (g)=0; g2: liquid (mL)=40.06
+     1213s  g1: CaCO3(s) (g)=0; g1: NaCl(s) (g)=0; g2: NaCl(s) (g)=0; g2: CaCO3(s) (g)=0
+[rinse_0] 
+      607s  f1: CuO(s) (g)=1; f1: CuSO4(aq) (g)=0; f1: liquid (mL)=0; g1: CuO(s) (g)=0; g1: CuSO4(aq) (g)=3.192
+[rinse_1] 
+      607s  f1: CuO(s) (g)=1; f1: CuSO4(aq) (g)=0; f1: liquid (mL)=0
+     1208s  f1: CuO(s) (g)=1; f1: CuSO4(aq) (g)=0; f1: liquid (mL)=0; g1: CuO(s) (g)=0; g1: CuSO4(aq) (g)=3.192
+[save_salt_full0] 
+      900s  b: NaCl(s) (g)=0; b: CaCO3(s) (g)=0; b: KNO3(s) (g)=0
+[save_salt_full1] 
+     2706s  b: NaCl(s) (g)=5.639; b: CaCO3(s) (g)=0; b: KNO3(s) (g)=0
+[hot_cold_part] 
+      369s  b: KNO3(s) (g)=0; b: NaCl(s) (g)=0
+     8566s  b: KNO3(s) (g)=8.75; b: NaCl(s) (g)=0; b: temperature (C)=21.46
+[limit_sodium_chloride] 
+      900s  b: NaCl(s) (g)=0
+[limit_sodium_bicarbonate] 
+      900s  b: NaHCO3(s) (g)=4.986
+[limit_potassium_nitrate] 
+      900s  b: KNO3(s) (g)=1.071
+```
+
+**A filter here keeps no liquid at all:** the solid on it is dry and clean, rinsed or not.
+
 ## Where the engine and real chemistry part
 
 - **Zinc hydroxide in ammonia stays solid here.** In reality it dissolves, as zinc's ammonia complex. The tables lack
