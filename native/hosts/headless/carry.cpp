@@ -239,6 +239,9 @@ int carry_study(int argc, char **argv) {
 				const auto shown = [&](int x, int y, double rgba[4]) { win.frames->shown(scene, x, y, rgba); };
 				const lab::TearFrame t = win.tear->frame(scene, shown);
 				rows.add(mark, i, t);
+				if (std::getenv("LAB_TEAR_FRAMES") != nullptr && t.judged) { // DBG649
+					std::printf("tear f%d %s%s: changed %lld of %lld, ghost %lld, hole %lld, lagging %lld, off %lld\n", i, mark.c_str(), t.moved ? " moved" : "", static_cast<long long>(t.changed), static_cast<long long>(t.pixels), static_cast<long long>(t.ghost), static_cast<long long>(t.hole), static_cast<long long>(t.lagging), static_cast<long long>(t.off));
+				}
 				if (!shots.empty() && t.judged && static_cast<double>(t.torn()) > win.worst_torn) {
 					win.worst_torn = static_cast<double>(t.torn());
 					win.shot = win.tear->shot(shown);
