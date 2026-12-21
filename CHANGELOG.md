@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-21, Stage 655; main's Windows smoke runs again)
+## 0.667.2 (2026-12-21, Stage 655; main's Windows smoke runs again)
 
 - `docs/TDD_655_WINDOWS_UNZIP.md` (dev cycle; no behaviour, no record changes).
   - **Main's Windows smoke runs again.** windows-latest's Git bash lost `unzip`, so `smoke / windows-godot` failed in
