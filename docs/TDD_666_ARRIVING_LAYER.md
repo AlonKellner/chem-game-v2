@@ -49,6 +49,14 @@ vessel holds, its solids too, changed by the same way (`Flowing::all`).
 wrong lab's flows (since Stage 265; too small to see until a gain was eased: "shadow sides: a half draws what one screen
 draws of its lab", the same gate). It is a face's now, each lab's noted from its own view.
 
+**A command with no step.** A change was noted only where the lab had stepped since the last. While a tutorial's clock
+stands for a gesture, a command (the pipette drawn up to its mark) changes a vessel with no step: its 25 mL were noted
+at the next step, 2 s on, with the pipette in the flask's neck and running, and drawn coming in while it ran out
+(vinegar 3, 7.3; hardness 2, 11.9: the walks of df4482b74; with the pipette's easing off, none). A vessel's liquid or
+all it holds changed since its last note, at the same step, is noted now too, as a change at once. `lab_tests` "smooth:
+what a command draws up while the clock stands comes in over a third of a second as well, not at the next step": the
+pipette filled from the vinegar while paused, 36.5 cm drawn, at most 6.9 cm a frame; without it, all 36.5 cm in one.
+
 `drawn_item` draws an arriving layer less what of its gain has yet to come, gain x (1 - smoothstep(age / `ARRIVE_S`)):
 its liquid, its dissolved and mixing volumes and its contents (amounts, masses, volumes) by the share left, and the
 vessel's liquid and condensed volume less what that takes, so its level comes up with it. `ARRIVE_S` is 0.3 s of the
@@ -88,7 +96,11 @@ The lab's layer is the lab's at once: the step's liquid, every reading, the note
 
 - **The split told from the gain** (07f9d9007, the eight experiments nearest, `run/stage-666/e3316a47a`): emulsion 14,
   extraction 4, 6, 15 and 17 and density_column 16 gone. Left: the vessels poured from (above), and vinegar 3 and
-  hardness 2, a pipette's first drop, which the gain rule leaves as it is (too little to see come).
+  hardness 2, which were not a first drop (below).
+- **Any sudden gain** (f84a79d15, the same eight and specific_heat, triiodide: `run/stage-666/df4482b74`): specific_heat 2
+  and 6 gone, density_column 3, 5, 7 and 9 gone, triiodide's 117.7 and 125.0 gone. extraction 41 and 49 (stirring that
+  makes the starch's layer one with the water at once) 82.6 and 85.6 against the record's 80.4 and 82.8: within its
+  margin (25 % and 2), and part (2)'s to make smooth.
 
 The scope of the whole walk: every vessel that gains a layer or its first liquid, so every experiment that pours: all
 93 (`make smooth-check`).
@@ -103,5 +115,4 @@ The scope of the whole walk: every vessel that gains a layer or its first liquid
 
 ## Open
 
-- specific_heat 6 (11.3): the warm water poured on the cold, no new layer; the gain rule above is for it. To be walked.
 - Part (2), the kernel's blend-time law: its plan asked of the inbox when this stage lands.

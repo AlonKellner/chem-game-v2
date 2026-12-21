@@ -5048,7 +5048,8 @@ of every ray through its area, and its colour is their average (a box filter).
       drawn coming in from nothing over 0.3 s of the screen's clock (`ARRIVE_S`, a smoothstep), given to its layers from
       the top down, the vessel's level with it. What it held already, now in a layer of its own (a liquid parting), stays
       seen. What a vessel loses at once (the bottle poured from) goes the same way, of its top layer; one emptied, or a
-      layer taken whole, is as it is at once. Liquid that freezes or melts where it is neither came nor went. The lab's
+      layer taken whole, is as it is at once. Liquid that freezes or melts where it is neither came nor went. A command
+      that runs no step (the clock standing for a gesture, a pipette drawn up) is noted as it is seen. The lab's
       liquid is the lab's at once; only the drawing eases, each lab's of a pair (§13.20) by its own flows.
     So a pour begins at the lip and its front goes down to the surface; it thins from the top as the hand turns
     back; it leaves the lip and its last falls on; then some drops, and the lip's liquid drawn back behind it. At

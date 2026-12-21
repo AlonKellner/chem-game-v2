@@ -101,14 +101,19 @@ auto Ui::Impl::note_flows() -> void {
 			continue;
 		}
 		Flowing &f = flowing[v.id];
-		if (f.ticks == view.ticks) {
+		// (Stage 666) a command run with no step (the tutorial's clock standing as a pipette draws up) changes it too, at once
+		const bool stood = f.ticks == view.ticks;
+		if (stood && v.liquid_ml == f.ml && v.condensed_ml == f.all) {
 			continue;
 		}
-		const double dt = seconds_of_ticks(view.ticks - f.ticks);
-		const bool on = f.ticks >= 0 && dt > 0.0;
-		f.was = on ? f.rate : 0.0;
-		f.rate = on ? (v.liquid_ml - f.ml) / dt : 0.0; // (a clock set back, a load: none, until two steps have run)
-		const double held = on ? v.condensed_ml - f.all : 0.0; // (its solids too)
+		const double dt = stood ? 0.0 : seconds_of_ticks(view.ticks - f.ticks);
+		const bool on = f.ticks >= 0 && dt > 0.0, seen_before = on || (stood && f.ticks >= 0);
+		if (!stood) {
+			f.was = on ? f.rate : 0.0;
+			f.rate = on ? (v.liquid_ml - f.ml) / dt : 0.0; // (a clock set back, a load: none, until two steps have run)
+		}
+		const double held = seen_before ? v.condensed_ml - f.all : 0.0, // (its solids too)
+			liquid = seen_before ? v.liquid_ml - f.ml : 0.0;
 		f.ml = v.liquid_ml;
 		f.all = v.condensed_ml;
 		f.ticks = view.ticks;
@@ -123,7 +128,7 @@ auto Ui::Impl::note_flows() -> void {
 		}
 		const double ran = clock - f.seen < RUNS_ON_S ? f.was * dt : 0.0; // what the flow of the step before accounts for
 		// (what froze or melted where it was neither came nor went: no more than all it holds changed by)
-		const double liquid = on ? f.rate * dt : 0.0, change = liquid > 0.0 ? std::min(liquid, std::max(held, 0.0)) : std::max(liquid, std::min(held, 0.0));
+		const double change = liquid > 0.0 ? std::min(liquid, std::max(held, 0.0)) : std::max(liquid, std::min(held, 0.0));
 		double gained = std::max(change - std::max(ran, 0.0), 0.0), lost = std::max(std::min(ran, 0.0) - change, 0.0);
 		const glass::Vessel *g = gained + lost > 0.0 ? glass_of(v) : nullptr;
 		if (g != nullptr && std::fabs(g->level(v.liquid_ml) - g->level(std::max(v.liquid_ml - gained + lost, 0.0))) < SEEN_FLOW_PX * (bench_cm_x(1.0f) - bench_cm_x(0.0f))) {

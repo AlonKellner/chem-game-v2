@@ -1223,3 +1223,40 @@ TEST_CASE("smooth: more of the same liquid poured in at once raises the surface 
 	CHECK(was[1] < stood[1] - 0.1);
 	CHECK(most[1] < 0.2 * (stood[1] - was[1]));
 }
+
+// (Stage 666) a command run with no step (the clock standing: paused, or a tutorial's step asking for a gesture) changes a
+// vessel at once too: noted only at a step, the pipette drawn up in vinegar's first step was drawn coming in two seconds on,
+// in the flask's neck, as it ran out (vinegar 3, hardness 2)
+TEST_CASE("smooth: what a command draws up while the clock stands comes in over a third of a second as well, not at the next step (Stage 666)") {
+	namespace L = lab::optics_layout;
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/vinegar.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const double frame = 1.0 / 60.0;
+	const auto top = [&] {
+		const lab::OpticsScene &scene = ui->optics();
+		const int b = lab::optics_body(scene, "pipette");
+		REQUIRE(b >= 0);
+		return static_cast<double>(scene.lies[static_cast<size_t>(b) * L::SHAPE_BLOCK * 4 + 15]);
+	};
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(frame);
+	}
+	REQUIRE(ui->press("pause"));
+	REQUIRE(ui->paused());
+	ui->frame(frame);
+	const int64_t ticks = ui->lab().ticks();
+	const double stood = top();
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "fill", "item": "pipette", "from": "vinegar"})", why), why);
+	double was = stood, most = 0.0;
+	for (int k = 0; k < 40; ++k) {
+		ui->frame(frame);
+		const double now = top();
+		most = std::max(most, std::fabs(now - was));
+		was = now;
+	}
+	MESSAGE("paused: from " << stood << " to " << was << " cm, in a frame by at most " << most);
+	CHECK(ui->lab().ticks() == ticks); // (no step ran)
+	CHECK(was > stood + 1.0);
+	CHECK(most < 0.2 * (was - stood));
+}

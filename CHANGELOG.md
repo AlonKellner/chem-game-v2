@@ -9,6 +9,8 @@
     "Stopper it", specific_heat 2 and 6). A steady pour is drawn as before.
   - **What a vessel is poured from falls as smoothly**, over the same 0.3 s, unless it is emptied or loses a layer whole.
   - **Side by side, each lab's liquids are drawn by its own flows.** The lab not chosen was drawn on by the other's.
+  - **A pipette drawn up while the clock stands** fills over the same 0.3 s where it is, not 2 s later in the flask it runs
+    into (vinegar 3, hardness 2).
 
 ## 0.685.0 (2026-12-21, Stage 685; a tutorial followed without seeing its card)
 
