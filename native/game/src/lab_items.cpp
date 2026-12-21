@@ -224,6 +224,9 @@ auto Lab::Impl::take(size_t s, std::string &why) -> int {
 		if (e.soot > 0.0) { // (Stage 538)
 			w.set_soot(joined, e.soot);
 		}
+		if (e.glass) { // (Stage 591)
+			w.set_glass(joined, true);
+		}
 		if (e.power != 0.0) {
 			w.set_power(joined, e.power);
 		}

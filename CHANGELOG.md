@@ -86,6 +86,52 @@
     Under a likeness of 0.45 relatives tell nothing. Under a table the rule must work on the rows' own numbers: the
     stage after.
 
+## 0.656.1 (2026-12-20, Stage 591; a vessel's wall as two cells and a profile)
+
+- `docs/TDD_591_WALL_PROFILES.md` (GAME_SPEC §6 "The wall", §18 WP1, WP2, WP3; the user, 2026-12-19: "we should prefer
+  single ring profiles or dual ring gradient").
+  - **A vessel's wall is three cells**, not a floor and 4 to 24 rings: the floor, the wet wall up to the level of
+    what it holds (its liquid's; a dry bed's bulk top, Stage 589's; a syringe's gas to its plunger) and the dry wall over it. The glass's temperature along the wall is a profile (the fin equation, each
+    wall cell's change a uniform source, held to the cell's mean), drawn at 23 heights: a smoother curve on the
+    thermal camera and in the glass's colour. The split follows the level, its strip's glass and what lies on it
+    moved between the cells along the one edge that may carry glass (`Edge::glass`, the kernel's).
+  - **What lies on a wall lies at 32 fixed knots**, each at the profile's temperature there: iodine on the cold
+    finger, dew and frost, soot. Drawn a coat a knot; saved (`lying`). **Each knot keeps its inside and its outside
+    apart** (`lying_out`, the inbox for the user, question 76): a face takes and gives only its own side's, so a hot
+    bath's dew on a syringe's barrel stays outside as its plunger rises past it. Stage 441's guess of a ring's one side
+    is retired; the kernel's one wet face a ring stays.
+  - **A vessel standing in a bath** takes each outside at its own heights: the bath's water to its level, its gas over
+    that, the room over its brim; each by what the profile over its stretch passes. Charles's syringe in ice water
+    reaches 1 °C (it had settled at 1.03 °C), and its line meets nothing at −271.98 °C (main −271.94).
+  - **Invariants**: WP1 (a wall's profile holds its cells' means, is one at the split, passes nothing at the brim),
+    WP2 (a deposit's knots sum to its cell's, none negative, none on the other cell's; each side moved by its own
+    faces alone), WP3 (the maximum principle:
+    the profile between the lowest and the highest of what its glass touches and holds, at every knot). Without it a
+    crucible's rim over a burner read −58 °C, frost on a hot crucible; where the cells' own profile would leave its
+    bounds it is clamped and the cells' heat given back where there is room, continuously.
+  - **Readings moved** (against main, the same tests): the hot beaker's dew in 2 min 477.9 → 460.0 mg; the cold
+    finger's tube 29.68 → 29.63 mg; frost in 5 min 1.49 → 1.12 mg; the 90 s screen run's frost 85.5 → 77.2 mg.
+    A lone 1 L ice bath takes a quarter more of the room's heat through its three wall cells than through its fifteen
+    rings (30 min in a dry room: 41.9 g of ice melted, main 33.3; in the room's humid air 46.7 g, main 37.1): the ice
+    baths' melt is what moves most in the records (ammine's bath 145.8 → 160.7 g of water, alum's ice 40.0 → 29.7 g).
+    **A cell holder steps no longer than its loop** (`KindDef::longest`): its cuvette's heat capacity over its heater's
+    gain, some 3 s: it holds at 49.80 °C for 50 °C and no longer swings (main swung 0.3 K, the stage's longer steps a kelvin).
+    Magnesium burnt under a shut crucible lid leaves 10.9 % (main 9.8 %; its test's 8 % as it was).
+    Every digest moves (a bench's cells changed); the records' readings judge them (§10 of the TDD): every
+    experiment's report within its resolution; 36 records with readings beyond it, listed for the user (`make approvals`).
+
+## 0.656.0 (2026-12-21, Stage 656; a tooling train keeps its verdict over a game land)
+
+- `docs/TDD_656_TOOLING_VERDICT_HOLDS.md` (dev cycle; no behaviour, no record changes; the inbox's q97).
+  - **A tooling train lands over a game train's land** where no entry its change reaches also reaches what main
+    changed. Before, it was gated again whenever main moved: in the 24 h to 12-21 09:00 ten tooling trains passed CI
+    and were made again (1,133 runner-minutes). Those trains' stages, with the ones stacked on them, waited 41.6 h, a
+    third of all delay.
+  - **How the entries are told apart**: the tip's ctest listing (configured, nothing built) and the impact map; the
+    scripts both changes reach run again here in seconds; a binary entry both reach, a long script, or `Makefile`
+    changed by both gates it again. Replayed on the night's eight: six would have landed at once.
+  - **The shares measured after a land** go into the game's trains alone.
+
 ## 0.651.0 (2026-12-21, Stage 651; the zoom track closed: what is left)
 
 - `docs/TDD_651_ZOOM_TRACK_CLOSED.md` (T-REN-ZOOM-22; R-GPU-5). Findings only: nothing in the game changes.
