@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.643.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.646.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -6846,7 +6846,10 @@ input to them, and a session script is a list of them.
   it is clear of where it stood: a glass vessel by half its width, a thing standing in a vessel until its foot is over
   that one's mouth (others at once). Then it is the hand's, and goes to the pointer over 0.15 s. A press that hardly
   moves lifts it a little and sets it down again on the bench's layer: nothing of the stand under it, or of the liquid it
-  stood in, is in its glass or behind it at once.
+  stood in, is in its glass or behind it at once. (Stage 646) It rises no lower for the pointer coming back, nor for the
+  press that puts it down: let go before it is clear, it goes to its place from where it is seen, with what stands on it,
+  out of what it stood in. As it rises out of a vessel's liquid, that liquid falls by what of its outside is no longer
+  under the surface, and in hand it displaces none: the lab has it standing there until it is set down elsewhere.
 - **Adjacency decides what joins what** (Stage 27), by each vessel's mouth (`data/glassware.json`):
   a balloon or a condenser fits a neck no wider than it seals (a flask's, a bottle's), not a
   beaker's rim; a vessel under an outlet, or under an inverted vessel, catches it if its mouth is

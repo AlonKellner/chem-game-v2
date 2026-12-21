@@ -10,6 +10,17 @@
   - **A new experiment, `triiodide`:** iodine in an oil shaken with water and with potassium iodide water, each water
     titrated: the share, and triiodide's constant, by the distribution method.
 
+## 0.646.0 (2026-12-20, Stage 646; a flask lifted out of a bath rises out of it, the bath's level falling)
+
+- `docs/TDD_646_OUT_OF_THE_BATH.md` (GAME_SPEC §13.3; dumas's SM1 row 12, the inbox's order, user-approved).
+  - **What is lifted out of a vessel and let go goes on from where it is seen.** dumas's flask, lifted out of the water
+    bath and put down on the bench, was back in the bath for one frame (165 px down, its stopper with it): the click
+    that put it down set its rise back, and one still "in" the bath on that frame was drawn where it stood. It now
+    rises no lower than it has risen, and goes to its place from there.
+  - **The bath's level falls as the flask rises out of it**, by what of the flask's outside is no longer under the
+    surface (in hand, all of it), where it fell by 4.5 cm in one frame at the drop. The lab is as it was: what stands in
+    a vessel displaces its liquid until it is set down elsewhere; the screen draws the level as it is seen.
+
 ## 0.643.3 (2026-12-20, Stage 637; the lab's smell rows, and the one procedure that adds a compound's)
 
 - `docs/TDD_637_SMELL_ROWS.md` (T-SMELL-5, its first part; R-SMELL-1 partly). Research tools only (`tools/smell/`,

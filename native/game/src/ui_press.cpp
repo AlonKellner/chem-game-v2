@@ -730,6 +730,7 @@ auto Ui::Impl::grab(int hit, float x, float y, std::optional<Rect> held_by) -> v
 	const Rect r = held_by ? *held_by : rect(hit); // (held where it was pressed: a supply's box, its copy's size)
 	lift_place = held_by ? r : seen(hit); // (Stage 557: as it was seen, before it is in hand)
 	lifted = false;
+	risen = 0.0f; // (Stage 646)
 	drag = hit;
 	taken_at = clock; // (Stage 547: from off the bench, it comes to its full size from here)
 	taken_from = r;
