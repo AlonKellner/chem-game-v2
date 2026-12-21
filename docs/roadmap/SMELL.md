@@ -364,7 +364,7 @@ The game (the second plan, approved 2026-12-20: §9):
 | T-SMELL-5c2 | **Several starts, every source, an edge that learns its softness** (Stage 659, `docs/TDD_659_SMELL_STARTS_AND_SOURCES.md`; decisions 21 to 26): the pilots on the lab's 43 (two starts agree 0.47 in colours, 0.26 in knobs; the plain median of five loses recognition, each row from its most central start keeps it; the size and the edge move no score; an L1 price brings nothing to rest); the edge's two softnesses, a row sixteen numbers; the knobs' panel (`make smell-knobs`). Then, by the plan asked of the inbox (question 107): every row described by every permitted source and found from several starts |
 | T-SMELL-5d | **The data and the reader:** `data/smells.json` (the rows with their baked numbers) embedded and read once; every number in `data/sources.json`; a ctest that every airborne species has a row and that a baked row is its words'; the relatives' rule in the tables layer, computed when a table set is made, held to the research by a parity test |
 | T-SMELL-6 | **The smell at a point:** each gas's mole fraction at a bench position and over a disc (the room's cell, the plumes), the mixture's rule, the mapping, the strength shown; `lab/smell.hpp`; the invariants (a neutral room untouched, a mixture without a jump, the rule kept) |
-| T-SMELL-7 | **Cursor mode:** the disc under the cursor, a side panel with the bands' glyph under its pleasantness' tint, the face in the scale's colour, its words, its level in words; a guess said as one; the screen reader |
+| T-SMELL-7 | **Cursor mode:** the disc under the cursor, a side panel with the bands' glyph under its pleasantness' tint, the face in the scale's colour, **its top words written beside the glyph itself** (decision 31), its level in words; a guess or a borrowed smell said as one; the screen reader and the keyboard; a still version |
 | T-SMELL-8 | **Overlay mode:** the bands as a field over the picture, a shader of the host's with a flat fallback, sharp at any zoom (an edge a pixel wide by the field's slope; decision 18) and moving by the host's time (19); opacity nothing to a half by the strength shown; the pleasantness' tint pulsing over it and the scale with its faces as the legend; with nothing to show, nothing drawn |
 
 ## 9. The user's decisions
@@ -541,6 +541,15 @@ every smell":
     pages read, and the four quotations in `lab_smells.json` cited without quoting if they do not allow it; and
     the 17 single words in 12 rows that no quoted source says each given a source, or marked as the author's
     judgement informed by the labels.
+31. **Cursor mode says the smell in words, beside the look** (the user, 2026-12-21, through the inbox; "more" read
+    as "mode"): "A smell visualization should have the top descriptor words written beside the visualization in
+    cursor more, to give more info to the player about the smell itself. Also, this should be considered in terms
+    of accessibility." So in T-SMELL-7 the top words are part of the visualization, beside the glyph, not only in
+    a panel. For accessibility: a readable size and contrast over any background; the same words to the screen
+    reader and reachable by keyboard; nothing said by colour or by movement alone (a still version for a player
+    who turns motion off). A borrowed smell ("like X": `described.likened`) says so in its words. The words shown
+    come from `data/smell/`, under its own licence (decision 29). Where the words stand on the screen is agreed
+    with the session redoing the screen and the HUD; the plumes step 6 reads are the burners session's design.
 
 **What "works" means (the second plan's measures),** scored on held-out smells by an encoder that took no part in
 training, and on the lab's rows as a set: D1 each lab smell recognised among the others; D2 no two different smells
