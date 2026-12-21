@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## 0.651.0 (2026-12-21, Stage 651; the zoom track closed: what is left)
+
+- `docs/TDD_651_ZOOM_TRACK_CLOSED.md` (T-REN-ZOOM-22; R-GPU-5). Findings only: nothing in the game changes.
+  - **Track T-REN-ZOOM ends.** Of the plan, everything but ZOOM-6 (colour by a table) and ZOOM-7 (render scale with an
+    upscaler) is built, across Stages 465 to 636.
+  - **Two views are left over 8.33 ms held at 6x.** The freezing mixture a minute in is about 19.5 ms, about 13 ms of it
+    the full pass under its bath's creeping vortex and ice. The mixtures are 19.6 to 20.7 ms, from Stage 538's soot.
+  - **What would take them further** is said in the roadmap's T-REN-ZOOM section for whoever takes it up: a record of
+    the bodies a beam met, the slurry's physics, ZOOM-6, and ZOOM-7.
+
 ## 0.647.8 (2026-12-20, Stage 636; a tube frozen through lays no level)
 
 - `docs/TDD_636_FROZEN_THROUGH.md` (T-REN-ZOOM-21; R-GPU-5; GAME_SPEC §12.3 "A level that moves", §18 O52). The lab is as
