@@ -52,4 +52,4 @@ and `--part K/N` takes a runner's share.
 |---|---|
 | A stacked stage held, or behind the one it is made on | done: `train.py --self-test`, and the day's branches |
 | The stopped entries audited to their end | @@ |
-| The gate | @@ |
+| The gate | ok, 2026-12-21: 245 entries run, 112 s |
