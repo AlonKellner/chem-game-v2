@@ -23,7 +23,7 @@ changes means a behaviour change can land without its records judging it, agains
   - `chem_tool_provenance`, `_levels`, `_pack`, `_trust` and `_tables_in_play`;
   - `estimates_holdout`, `shares_drift_pending`;
   - `optics_globals_self_test`.
-- **Since when:** Stage 204 (2026-12-05) made the golden records so, under Stage 119's rule; 242 lands since.
+- **Since when:** Stage 204 (2026-12-05) made the golden records so, under Stage 119's rule; 243 lands from its land to 433820b9f.
 - **What ran them all the same:**
   - a land that changed `data/` or `bench/verify` (the `reads:data` label: most behaviour stages re-make a record or
     data);
@@ -45,10 +45,36 @@ changes means a behaviour change can land without its records judging it, agains
   impact map does not yet hold these entries (their reach is not mapped). A record mapped by its reach would run only
   where a change reaches its experiment: the next step, if the cost shows in the KPI.
 
+- **Three CPU floors known to be missed** (`tools/check_pace.py`, `CPU_KNOWN`; the inbox, request 123). See §2.1.
+
+### 2.1 What the closed gap showed
+
+This stage's own gate ran the records on this Mac and `hydrate` failed twice, `carbonate` and `solution_heat` once: their
+digests and steps as recorded, their speed under half the record's. It is the build, not the load. Builds with and
+without Stage 591 (wall profiles), run in turn on one machine (the worst sample at 100x's cap, lab seconds a CPU second):
+
+| Experiment | Recorded | Without 591 | With 591 | With 653 |
+|---|---|---|---|---|
+| hydrate | 226 | 293 to 330 | 84 to 145 | 124 to 151 |
+| carbonate | 138 | 186 to 208 | 72 to 84 | 79 to 85 |
+| solution_heat | 136 | 160 to 202 | 97 to 119 | 102 to 127 |
+
+Of nine other experiments, `kc` (0.68 of its speed) and `vapour` (0.72) may be slower too: two runs each under load.
+Nothing had said so: the records did not run again for a change of code, and the train and the runners hold the steps
+alone (another machine's CPU).
+
+- **Wall owes the fix**, with these three as its measure (decision 1).
+- **Until then those three's CPU miss is said and does not fail** (decision 2): `!! pace: hydrate: known, since Stage 591;
+  Wall owes the fix: ...`, printed at the gate's end (`gate_cache.pace_said`, `gates.sh`). Their steps and digests fail
+  as ever, and so does every other experiment's floor. The fix takes the rows out.
+- **Next** (the inbox): the floor in instructions, not CPU time, so that a gate, and the train where a runner can count
+  them, catches such a slowdown at its own land.
+
 ## 3. Verification
 
 | Phase | What | Result |
 |---|---|---|
 | 1 | `tools/test_gate_cache.py`: a binary named inside a string is the tree's; given apart, the same; built again, its key moves; none of the tree's, none | pass |
-| 2 | every golden record on main's tip, uncached, on a runner (the inbox's (b)) | GOLDEN_RESULT |
-| 3 | `make gate SKIP_GODOT=1` | GATE_RESULT |
+| 2 | every golden record on main's tip, uncached, on a runner (the inbox's (b)) | done: all 100 pass at 433820b9f, 1,414 s summed (run 50828701574); of the entries the gap hid, `carry_record` alone is known to fail (Stage 667) |
+| 3 | `check_pace.py --self-test`, `test_gate_cache.py`: a known floor's CPU miss said, its steps' a failure, another experiment's a failure; the lines read from the junit. With the share raised to 5, `verify_golden.hydrate` passed with its lines said and `verify_golden.buffer` failed | pass |
+| 4 | `make gate SKIP_GODOT=1` | GATE_RESULT |

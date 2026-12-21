@@ -68,6 +68,7 @@ written under a lock, so gates in several worktrees share what passed.
 """
 import glob
 import hashlib
+import html
 import json
 import os
 import re
@@ -823,9 +824,17 @@ def run_ctest(build, names, jobs, tag=""):
             n, t = re.search(r'name="([^"]+)"', tag_), re.search(r'time="([\d.]+)"', tag_)
             if n and t:
                 (times if n.group(1) in ok else failed_times)[n.group(1)] = float(t.group(1))
+        for line in pace_said(text):
+            print(line, flush=True)
     except OSError:
         pass
     return code, seen, ok, times, failed_times
+
+
+def pace_said(junit):
+    """(Stage 668) The CPU floors missed in a ctest run, from its JUNIT's text: check_pace's `!! pace: ...` lines, of a
+    floor known to be missed (its CPU_KNOWN): the entry passes, and ctest prints nothing of one that passed."""
+    return sorted({html.unescape(l) for l in re.findall(r"(?:^|>)(!! pace: [^<\n]*)", junit, re.M)})
 
 
 def execute(build, run, keys, ident, jobs, results_out=None, cost=None):

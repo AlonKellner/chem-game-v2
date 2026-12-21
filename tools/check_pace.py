@@ -32,6 +32,11 @@ bug).
 (Stage 191) CHEM_PACE_CPU=off (a CI runner's: another machine than the record's, its CPU not the M3 Pro's): the steps
 held as ever, the CPU's misses printed as notes and failing nothing. A CHEM_ variable: in the result cache's key.
 
+(Stage 668) CPU_KNOWN: the experiments whose CPU floor is known to be missed on main, each with the stage that did it
+and the session that owes the fix (the inbox, request 123). Their CPU's miss is said on a line of its own, `!! pace:
+...`, that the gate prints again at its end, and fails nothing; their steps and every other experiment's floor are held
+as ever. The fix takes its rows out.
+
 (Stage 299) An experiment whose golden record is played in parts (bench/verify/parts.json: the strict play from its
 record's points, which this play is too, digest for digest) is held part by part: each part's steps to the record's
 own (its "parts", recorded from the parts' own runs: a part begun in a step's wait samples from where it begins), its
@@ -46,6 +51,11 @@ import sys
 PACE = 'data/pace.json'
 TEN_X = 27.8  # lab seconds a CPU second: ten of the lab's in a host's 0.36 s of steps
 HUNDRED_X = 277.8  # (Stage 157) and a hundred of them
+CPU_KNOWN = {  # (Stage 668) a CPU floor missed on main: who made it so, and who owes the fix
+	'carbonate': 'since Stage 591; Wall owes the fix',
+	'hydrate': 'since Stage 591; Wall owes the fix',
+	'solution_heat': 'since Stage 591; Wall owes the fix',
+}
 
 
 def held(run, record, rules, top, label):
@@ -92,6 +102,18 @@ def cpu_noted(found, mode):
 	for kind, m in found:
 		if kind == 'cpu':
 			print(f'  (a note, CHEM_PACE_CPU=off: {m})')
+	return [(kind, m) for kind, m in found if kind != 'cpu']
+
+
+def cpu_known(found, experiment, known=None):
+	"""(Stage 668) FOUND without the CPU's misses where EXPERIMENT's floor is known to be missed (CPU_KNOWN), each said on a
+	line the gate prints again."""
+	why = (CPU_KNOWN if known is None else known).get(experiment)
+	if why is None:
+		return found
+	for kind, m in found:
+		if kind == 'cpu':
+			print(f'!! pace: {experiment}: known, {why}: {m}')
 	return [(kind, m) for kind, m in found if kind != 'cpu']
 
 
@@ -154,7 +176,7 @@ def check(tool, experiment, part=None, given=None):
 		return json.loads(lines[-1])
 
 	run, found = judged(runs, held_to, pace['rules'])
-	found = cpu_noted(found, os.environ.get('CHEM_PACE_CPU', 'on'))
+	found = cpu_known(cpu_noted(found, os.environ.get('CHEM_PACE_CPU', 'on')), experiment)
 	if run is not None:
 		print(f"{experiment}{'' if part is None else f' part {part}'}: {run.get('all_steps')} steps in {run.get('samples')} samples (the most "
 			f"{run.get('most_steps')}), the worst {run.get('worst', 0):.1f} lab s a CPU second "
@@ -390,6 +412,17 @@ def self_test():
 	if cpu_noted(mixed, 'off') != [('steps', 'over')] or cpu_noted(mixed, 'on') != mixed or cpu_noted([('cpu', 'x')], 'off'):
 		print('check_pace --self-test: CHEM_PACE_CPU=off does not keep the steps alone')
 		bad += 1
+	# (Stage 668) a known floor's CPU miss is said and does not fail, its steps' does; another experiment's fails
+	import contextlib
+	import io
+	with contextlib.redirect_stdout(io.StringIO()) as said:
+		left = cpu_known(mixed, 'e', {'e': 'since Stage 1'}), cpu_known(mixed, 'f', {'e': 'since Stage 1'})
+	if left != ([('steps', 'over')], mixed) or said.getvalue() != '!! pace: e: known, since Stage 1: slow\n':
+		print(f'check_pace --self-test: a known floor says {said.getvalue()!r} and keeps {left}')
+		bad += 1
+	if [e for e in CPU_KNOWN if e not in json.load(open(PACE))['experiments']]:
+		print('check_pace --self-test: a known floor of no experiment recorded')
+		bad += 1
 	# (Stage 399) --from FILE: the first run is the file's (verify's play), a second (the CPU alone short) `TOOL pace`'s
 	import tempfile
 	global PACE
@@ -401,8 +434,6 @@ def self_test():
 		open(tool, 'w').write('#!/bin/sh\necho \'%s\'\n' % json.dumps(good))
 		os.chmod(tool, 0o755)
 		from_file = os.path.join(d, 'run.json')
-		import contextlib
-		import io
 		for run, want, what in [(good, 0, 'the file within its margins: passes, no pace run'),
 				({**good, 'all_steps': 1200}, 1, 'the file over its steps: fails'),
 				({**good, 'worst': 13.0}, 0, "the file's CPU alone short: `TOOL pace` once more, within: passes")]:

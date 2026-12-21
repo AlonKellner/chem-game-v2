@@ -518,4 +518,9 @@ with tempfile.TemporaryDirectory() as d:
     check("the binary built again: the key's part moves", gate_cache.tree_binaries(inner, b) != first)
     check("none of the tree's: none", gate_cache.tree_binaries(["-I", "/r/tools/x.py"], b) == [])
 
+check("a CPU floor missed is said from the junit, once, its text as it was", gate_cache.pace_said(
+    "<system-out>golden e: the same\n!! pace: e: at 100x&apos;s cap: 99.1 (Until it&apos;s white), under 113\ne: 9 steps\n"
+    "</system-out><system-out>!! pace: f: 1 &lt; 2</system-out>\n!! pace: f: 1 &lt; 2\n")
+      == ["!! pace: e: at 100x's cap: 99.1 (Until it's white), under 113", "!! pace: f: 1 < 2"])
+
 sys.exit(1 if failed else 0)
