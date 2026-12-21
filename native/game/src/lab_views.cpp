@@ -477,15 +477,50 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		v.suspended = item.suspended;
 	}
 	v.bed_share = item.bed_share > 0.0 ? item.bed_share : flocs::constants().packing;
-	const Whole strata_in = item.strata.empty() ? Whole{} : whole_of(item);
-	for (const Item::Stratum &s : item.strata) {
+	// (Stage 650, GAME_SPEC §11 What floats) rising from its floor: its floor's strata as they lay when it came off them, each
+	// solid in them less the share of it that left the floor as far as it has risen
+	const bool lifting = item.afloat.m3 > 0.0 && item.lift.running();
+	const std::vector<Item::Stratum> &lies = lifting ? item.lift.strata : item.strata;
+	std::vector<std::pair<std::string, double>> stays; // (each solid's share of it its floor keeps, drawn)
+	if (lifting) {
+		const auto total = [](const std::vector<Item::Stratum> &of, const std::string &species) {
+			double m3 = 0.0;
+			for (const Item::Stratum &s : of) {
+				for (const Item::Stratum::Solid &in : s.solids) {
+					m3 += in.species == species ? in.m3 : 0.0;
+				}
+			}
+			return m3;
+		};
+		for (const Item::Stratum &s : lies) {
+			for (const Item::Stratum::Solid &in : s.solids) {
+				if (std::none_of(stays.begin(), stays.end(), [&](const auto &e) { return e.first == in.species; })) {
+					const double was = total(lies, in.species), left = was > 0.0 ? std::clamp(1.0 - total(item.strata, in.species) / was, 0.0, 1.0) : 0.0;
+					stays.emplace_back(in.species, 1.0 - item.lift.rose() * left);
+				}
+			}
+		}
+	}
+	const auto kept = [&](const std::string &species) {
+		const auto e = std::find_if(stays.begin(), stays.end(), [&](const auto &p) { return p.first == species; });
+		return e == stays.end() ? 1.0 : e->second;
+	};
+	const Whole strata_in = lies.empty() ? Whole{} : whole_of(item);
+	for (const Item::Stratum &s : lies) {
 		const Mix mix = mix_of(s.solids, strata_in);
 		const double share = s.share > 0.0 ? s.share : v.bed_share;
+		double m3 = s.m3;
+		if (lifting) {
+			m3 = 0.0;
+			for (const Item::Stratum::Solid &in : s.solids) {
+				m3 += in.m3 * kept(in.species);
+			}
+		}
 		// (Stage 500: a stratum of flocs looser than a heap flows level, whatever it arrived as)
-		ItemView::Stratum out{ s.m3 * 1e6, s.u, s.slope, s.rain, {}, share, mix.size_m * 1e6, share < flocs::constants().packing && mix.fine > 0.5, {} };
+		ItemView::Stratum out{ m3 * 1e6, s.u, s.slope, s.rain, {}, share, mix.size_m * 1e6, share < flocs::constants().packing && mix.fine > 0.5, {} };
 		for (const Item::Stratum::Solid &in : s.solids) {
-			out.solids.emplace_back(in.species, in.m3 * 1e6);
-			out.grains.push_back(in.grains);
+			out.solids.emplace_back(in.species, in.m3 * kept(in.species) * 1e6);
+			out.grains.push_back(in.grains * kept(in.species));
 		}
 		v.strata.push_back(std::move(out));
 	}

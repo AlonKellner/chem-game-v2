@@ -527,34 +527,34 @@
    "items": [
     {
      "error": false,
-     "ideal": 29.74064911733325,
+     "ideal": 29.696295929406574,
      "label": "the water's temperature",
-     "real": 29.21535591177809,
+     "real": 29.139438294541776,
      "relative": false,
      "shares": [
-      -0.33761686651764933,
-      -0.06363411244791924,
-      -0.059074072154492306,
-      -0.06496815443509735
+      -0.39670217035875055,
+      -0.047716553540723794,
+      -0.03844389127429792,
+      -0.07399501969102573
      ],
      "tolerance": 1.0,
-     "truth": 29.21535591177809,
+     "truth": 29.139438294541776,
      "unit": "C"
     },
     {
      "error": false,
-     "ideal": 4.175543764158301,
+     "ideal": 4.164918643820553,
      "label": "the jar's pressure",
-     "real": 4.195563587817371,
+     "real": 4.13237195531559,
      "relative": false,
      "shares": [
-      0.057615912167038826,
-      -0.012237618557111583,
-      -0.01012989637131915,
-      -0.015228573579538697
+      0.04240920437570265,
+      -0.03472236690404373,
+      -0.03196849065393282,
+      -0.008265035322689332
      ],
      "tolerance": 0.5,
-     "truth": 4.195563587817371,
+     "truth": 4.13237195531559,
      "unit": "kPa"
     }
    ],
@@ -620,9 +620,10 @@
     "mixing.sedimentation",
     "kinetics.sizes",
     "burner.gas",
-    "mixing.parting"
+    "mixing.parting",
+    "mixing.soap"
    ],
-   "runs": 49,
+   "runs": 50,
    "subjects": [],
    "untouched": [
     "loss.room",
@@ -656,7 +657,8 @@
     "mixing.sedimentation",
     "kinetics.sizes",
     "burner.gas",
-    "mixing.parting"
+    "mixing.parting",
+    "mixing.soap"
    ]
   },
   "boiling": {
@@ -2265,15 +2267,15 @@
    "items": [
     {
      "error": true,
-     "ideal": -0.2279335195455383,
+     "ideal": -0.21949349334588764,
      "label": "the solution's freezing point",
-     "real": -0.24009337340542292,
+     "real": -0.22585462636116294,
      "relative": false,
      "shares": [
-      -0.009173070819410137,
-      0.00037287866880812194,
-      -0.0046164888228853816,
-      0.001256827113602791
+      0.002703012195382825,
+      -0.0002484362268167697,
+      -0.010288870490882118,
+      0.0014731615070407618
      ],
      "tolerance": 0.4,
      "truth": -1.71,
@@ -2281,15 +2283,15 @@
     },
     {
      "error": true,
-     "ideal": 0.2279335195455383,
+     "ideal": 0.21949349334588764,
      "label": "the cryoscopic constant from it",
-     "real": 0.24009337340542292,
+     "real": 0.22585462636116294,
      "relative": false,
      "shares": [
-      0.009173070819410137,
-      -0.00037287866880812194,
-      0.0046164888228853816,
-      -0.001256827113602791
+      -0.002703012195382825,
+      0.0002484362268167697,
+      0.010288870490882118,
+      -0.0014731615070407618
      ],
      "tolerance": 0.3,
      "truth": 1.71,
@@ -2297,12 +2299,6 @@
     }
    ],
    "players": [
-    {
-     "id": "wall.capacity",
-     "knobs": [
-      "wall.capacity"
-     ]
-    },
     {
      "id": "loss.room",
      "knobs": [
@@ -2319,6 +2315,12 @@
      "id": "kinetics.transport",
      "knobs": [
       "kinetics.transport"
+     ]
+    },
+    {
+     "id": "exchange.diffusion",
+     "knobs": [
+      "exchange.diffusion"
      ]
     }
    ],
@@ -2357,9 +2359,11 @@
     "pressure.head",
     "mixing.sedimentation",
     "kinetics.sizes",
-    "burner.gas"
+    "burner.gas",
+    "mixing.parting",
+    "mixing.soap"
    ],
-   "runs": 49,
+   "runs": 51,
    "subjects": [
     "kinetics.nucleation",
     "activity.electrolyte",
@@ -2367,12 +2371,12 @@
    ],
    "untouched": [
     "stir.heat",
-    "exchange.diffusion",
     "exchange.buoyancy",
     "kinetics.secondary",
     "kinetics.bubbling",
     "mixing.column",
     "mixing.settling",
+    "wall.capacity",
     "boil.floor",
     "probe.capacity",
     "burner.losses",
@@ -2393,7 +2397,9 @@
     "pressure.head",
     "mixing.sedimentation",
     "kinetics.sizes",
-    "burner.gas"
+    "burner.gas",
+    "mixing.parting",
+    "mixing.soap"
    ]
   },
   "galvanic_cell": {
@@ -2998,13 +3004,13 @@
    "items": [
     {
      "error": true,
-     "ideal": 3.512500000000017,
+     "ideal": 3.5077222333333395,
      "label": "clock time A",
-     "real": 4.7958333333333485,
+     "real": 3.8715527500000064,
      "relative": true,
      "shares": [
-      -0.003880299999991621,
-      1.287213633333323
+      -0.0,
+      0.3638305166666669
      ],
      "tolerance": 13.17,
      "truth": 131.7,
@@ -3012,13 +3018,13 @@
     },
     {
      "error": true,
-     "ideal": 7.445833333333326,
+     "ideal": 8.441055566666648,
      "label": "clock time B",
-     "real": 8.729166666666686,
+     "real": 8.804886083333315,
      "relative": true,
      "shares": [
-      0.4961197000000368,
-      0.7872136333333231
+      -0.0,
+      0.3638305166666669
      ],
      "tolerance": 26.150000000000002,
      "truth": 261.5,
@@ -3026,13 +3032,13 @@
     },
     {
      "error": true,
-     "ideal": -0.0001021170379957477,
+     "ideal": -0.00010198636778208439,
      "label": "k at 25 C",
-     "real": -0.000136884520284502,
+     "real": -0.0001119106489690918,
      "relative": true,
      "shares": [
-      1.0532891298585013e-07,
-      -3.487281120174014e-05
+      -0.0,
+      -9.924281187007403e-06
      ],
      "tolerance": 0.00045599999999999997,
      "truth": 0.0038,
@@ -3040,13 +3046,13 @@
     },
     {
      "error": true,
-     "ideal": -1.1678818568295597,
+     "ideal": -1.6338729880026293,
      "label": "the activation energy",
-     "real": -1.4395380034399636,
+     "real": -1.1460765596811413,
      "relative": true,
      "shares": [
-      -0.7868930214446799,
-      0.5152368748342759
+      0.5757742370191004,
+      -0.0879778086976124
      ],
      "tolerance": 7.59,
      "truth": 50.6,
@@ -3055,9 +3061,9 @@
    ],
    "players": [
     {
-     "id": "exchange.diffusion",
+     "id": "reading.wavelength",
      "knobs": [
-      "exchange.diffusion"
+      "reading.wavelength"
      ]
     },
     {
@@ -3065,8 +3071,7 @@
      "knobs": [
       "loss.room",
       "wall.capacity",
-      "reading.resolution",
-      "reading.wavelength"
+      "reading.resolution"
      ]
     }
    ],
@@ -3105,15 +3110,19 @@
     "pressure.head",
     "mixing.sedimentation",
     "kinetics.sizes",
-    "burner.gas"
+    "burner.gas",
+    "mixing.parting",
+    "mixing.soap"
    ],
-   "runs": 40,
+   "runs": 42,
    "subjects": [
     "activity.electrolyte",
+    "activity.liquids",
     "kinetics.salt_effect"
    ],
    "untouched": [
     "stir.heat",
+    "exchange.diffusion",
     "exchange.buoyancy",
     "kinetics.transport",
     "kinetics.nucleation",
@@ -3125,7 +3134,6 @@
     "probe.capacity",
     "burner.losses",
     "burner.exhaust",
-    "activity.liquids",
     "activity.born",
     "volume.expansion",
     "surface.capillarity",
@@ -3140,7 +3148,9 @@
     "pressure.head",
     "mixing.sedimentation",
     "kinetics.sizes",
-    "burner.gas"
+    "burner.gas",
+    "mixing.parting",
+    "mixing.soap"
    ]
   },
   "kc": {
@@ -3559,17 +3569,17 @@
    "items": [
     {
      "error": true,
-     "ideal": -0.06092502581246606,
+     "ideal": 0.03615505534618535,
      "label": "ethanol's boiling point",
-     "real": -0.23651826192740089,
+     "real": -0.20491701521494576,
      "relative": false,
      "shares": [
-      -0.2537352333758728,
-      0.04370399489177904,
-      -0.01162640831267841,
-      9.703402691911838e-05,
-      0.033746778066195776,
-      0.012220598588722473
+      -0.23286008779439082,
+      -0.020188991236940037,
+      -0.016826091622593253,
+      0.027499636013935944,
+      0.01911726550818571,
+      -0.017813801429328653
      ],
      "tolerance": 1.0,
      "truth": 78.3,
@@ -3577,17 +3587,17 @@
     },
     {
      "error": true,
-     "ideal": -0.16027638832797209,
+     "ideal": -0.22139036205645368,
      "label": "the 50 % mixture's boiling point",
-     "real": -0.37421754277106345,
+     "real": -0.4018270805880064,
      "relative": false,
      "shares": [
-      -0.2091491276777958,
-      0.0313342622268711,
-      -0.0006978802155373385,
-      -0.004704861935928761,
-      0.01873922536382982,
-      -0.04946277220453037
+      -0.17041010174886534,
+      -0.04168740338152096,
+      0.008080055594124736,
+      0.0362731355596234,
+      -0.004524040862260863,
+      -0.008168363692653694
      ],
      "tolerance": 1.0,
      "truth": 81.8,
@@ -3595,17 +3605,17 @@
     },
     {
      "error": true,
-     "ideal": 0.24186124053275648,
+     "ideal": 0.15411099355375768,
      "label": "the 20 % mixture's boiling point",
-     "real": -0.20785150800409724,
+     "real": -0.2473815001863784,
      "relative": false,
      "shares": [
-      -0.23858470199091922,
-      -0.05218513865284251,
-      0.0009556141978701292,
-      0.003286726409998171,
-      -0.00911499685373845,
-      -0.1540702516472218
+      -0.2207381851130786,
+      -0.10910496223756735,
+      -0.026068102988661707,
+      -0.017252529217149502,
+      -0.00862296431085099,
+      -0.01970574987282797
      ],
      "tolerance": 1.0,
      "truth": 86.6,
@@ -3620,21 +3630,15 @@
      ]
     },
     {
+     "id": "loss.room",
+     "knobs": [
+      "loss.room"
+     ]
+    },
+    {
      "id": "wall.capacity",
      "knobs": [
       "wall.capacity"
-     ]
-    },
-    {
-     "id": "burner.losses",
-     "knobs": [
-      "burner.losses"
-     ]
-    },
-    {
-     "id": "volume.mixing",
-     "knobs": [
-      "volume.mixing"
      ]
     },
     {
@@ -3644,13 +3648,20 @@
      ]
     },
     {
+     "id": "burner.losses",
+     "knobs": [
+      "burner.losses"
+     ]
+    },
+    {
      "id": "the rest",
      "knobs": [
-      "loss.room",
       "boil.floor",
       "burner.exhaust",
       "volume.expansion",
-      "volume.compressibility"
+      "surface.capillarity",
+      "volume.compressibility",
+      "volume.mixing"
      ]
     }
    ],
@@ -3689,9 +3700,11 @@
     "pressure.head",
     "mixing.sedimentation",
     "kinetics.sizes",
-    "burner.gas"
+    "burner.gas",
+    "mixing.parting",
+    "mixing.soap"
    ],
-   "runs": 96,
+   "runs": 98,
    "subjects": [
     "activity.liquids"
    ],
@@ -3707,7 +3720,6 @@
     "probe.capacity",
     "activity.electrolyte",
     "activity.born",
-    "surface.capillarity",
     "kinetics.instant",
     "kinetics.salt_effect",
     "piston.losses",
@@ -3719,7 +3731,9 @@
     "reading.hand",
     "pressure.head",
     "mixing.sedimentation",
-    "kinetics.sizes"
+    "kinetics.sizes",
+    "mixing.parting",
+    "mixing.soap"
    ]
   },
   "molar_volume": {
@@ -3852,20 +3866,20 @@
    "items": [
     {
      "error": false,
-     "ideal": 90.25285215197539,
+     "ideal": 90.25285371234622,
      "label": "the water boils at",
-     "real": 89.71579736059175,
+     "real": 89.65309765320563,
      "relative": false,
      "shares": [
-      -0.10627487967014039,
-      -0.07644979744473043,
-      -0.27606604115482863,
-      -0.05526261148743193,
-      0.044192896991031225,
-      -0.0671943586175388
+      -0.12208101317868336,
+      -0.07548350181904766,
+      -0.26252830842407016,
+      -0.09419913429949246,
+      -0.1254788592846798,
+      0.08001475786538491
      ],
      "tolerance": 1.0,
-     "truth": 89.71579736059175,
+     "truth": 89.65309765320563,
      "unit": "C"
     }
    ],
@@ -3895,18 +3909,18 @@
      ]
     },
     {
-     "id": "burner.gas",
+     "id": "loss.room",
      "knobs": [
-      "burner.gas"
+      "loss.room"
      ]
     },
     {
      "id": "the rest",
      "knobs": [
-      "loss.room",
       "boil.floor",
       "volume.expansion",
-      "volume.compressibility"
+      "volume.compressibility",
+      "burner.gas"
      ]
     }
    ],
@@ -3945,9 +3959,11 @@
     "pressure.head",
     "mixing.sedimentation",
     "kinetics.sizes",
-    "burner.gas"
+    "burner.gas",
+    "mixing.parting",
+    "mixing.soap"
    ],
-   "runs": 65,
+   "runs": 97,
    "subjects": [],
    "untouched": [
     "stir.heat",
@@ -3975,7 +3991,9 @@
     "volume.mixing",
     "pressure.head",
     "mixing.sedimentation",
-    "kinetics.sizes"
+    "kinetics.sizes",
+    "mixing.parting",
+    "mixing.soap"
    ]
   },
   "neutralisation": {
@@ -4106,17 +4124,16 @@
    "items": [
     {
      "error": true,
-     "ideal": 8.360761336861922e-05,
+     "ideal": -0.0010439990857789017,
      "label": "the initial rate with the 0.5 M iodide",
-     "real": -0.003296703296703285,
+     "real": -0.0027472527472527375,
      "relative": true,
      "shares": [
-      -0.01695623000187571,
-      0.008927132839692705,
-      0.009504815980331661,
-      -0.004968122814476427,
-      0.0003446156938889148,
-      -0.00023252260763303997
+      -0.01347854016707623,
+      0.008630114426116362,
+      0.008595371242384907,
+      -0.0048461324010090085,
+      -0.0006040667618898675
      ],
      "tolerance": 0.045,
      "truth": 0.3,
@@ -4124,17 +4141,16 @@
     },
     {
      "error": true,
-     "ideal": 0.007767204520462451,
+     "ideal": 0.007289095266086232,
      "label": "the initial rate with the 0.25 M iodide",
      "real": 0.0004065934065934085,
      "relative": true,
      "shares": [
-      -0.007577480387225733,
-      0.0018440687188805212,
-      0.0018171753290186189,
-      -0.002644434885197472,
-      -0.0008027317682844836,
-      2.791878939506959e-06
+      -0.005647916999448891,
+      0.0005629182515225706,
+      0.0013960398004649315,
+      -0.0022792732546704324,
+      -0.0009142696573610023
      ],
      "tolerance": 0.021449999999999997,
      "truth": 0.143,
@@ -4170,13 +4186,6 @@
      "id": "reading.resolution",
      "knobs": [
       "reading.resolution"
-     ]
-    },
-    {
-     "id": "the rest",
-     "knobs": [
-      "volume.expansion",
-      "volume.compressibility"
      ]
     }
    ],
@@ -4216,9 +4225,10 @@
     "mixing.sedimentation",
     "kinetics.sizes",
     "burner.gas",
-    "mixing.parting"
+    "mixing.parting",
+    "mixing.soap"
    ],
-   "runs": 96,
+   "runs": 65,
    "subjects": [],
    "untouched": [
     "loss.room",
@@ -4237,6 +4247,7 @@
     "burner.exhaust",
     "activity.liquids",
     "activity.born",
+    "volume.expansion",
     "surface.capillarity",
     "kinetics.instant",
     "reading.error",
@@ -4244,12 +4255,14 @@
     "reading.tolerance",
     "reading.wavelength",
     "reading.hand",
+    "volume.compressibility",
     "volume.mixing",
     "pressure.head",
     "mixing.sedimentation",
     "kinetics.sizes",
     "burner.gas",
-    "mixing.parting"
+    "mixing.parting",
+    "mixing.soap"
    ]
   },
   "precipitate": {
@@ -4618,30 +4631,23 @@
    "items": [
     {
      "error": true,
-     "ideal": 0.00013704726904506526,
+     "ideal": 3.296716736012062e-05,
      "label": "the copper oxide in the mixture",
-     "real": 3.29773491201113e-05,
+     "real": 0.00013298164455011197,
      "relative": true,
      "shares": [
-      -5.4009585042424924e-05,
-      -5.0060334882529034e-05
+      0.00010001447718999135
      ],
-     "tolerance": 0.009514670226508799,
-     "truth": 0.9514670226508799,
+     "tolerance": 0.009514670183554499,
+     "truth": 0.9514670183554499,
      "unit": "g"
     }
    ],
    "players": [
     {
-     "id": "kinetics.transport",
+     "id": "exchange.diffusion",
      "knobs": [
-      "kinetics.transport"
-     ]
-    },
-    {
-     "id": "wall.capacity",
-     "knobs": [
-      "wall.capacity"
+      "exchange.diffusion"
      ]
     }
    ],
@@ -4681,7 +4687,8 @@
     "mixing.sedimentation",
     "kinetics.sizes",
     "burner.gas",
-    "mixing.parting"
+    "mixing.parting",
+    "mixing.soap"
    ],
    "runs": 40,
    "subjects": [
@@ -4690,13 +4697,14 @@
    "untouched": [
     "loss.room",
     "stir.heat",
-    "exchange.diffusion",
     "exchange.buoyancy",
+    "kinetics.transport",
     "kinetics.nucleation",
     "kinetics.secondary",
     "kinetics.bubbling",
     "mixing.column",
     "mixing.settling",
+    "wall.capacity",
     "boil.floor",
     "probe.capacity",
     "burner.losses",
@@ -4720,7 +4728,8 @@
     "mixing.sedimentation",
     "kinetics.sizes",
     "burner.gas",
-    "mixing.parting"
+    "mixing.parting",
+    "mixing.soap"
    ]
   },
   "sides": {
@@ -4899,89 +4908,8 @@
   },
   "specific_heat": {
    "against": "textbook",
-   "items": [
-    {
-     "error": true,
-     "ideal": -0.008797394958254046,
-     "label": "the metal's mass",
-     "real": 3.4658391712127923e-09,
-     "relative": false,
-     "shares": [
-      -1.6352750265014036e-10,
-      -3.362941924933693e-10,
-      0.008668335439129982,
-      1.115256035670124e-09,
-      -1.1538882442134005e-10,
-      0.0001290624849177154
-     ],
-     "tolerance": 0.03,
-     "truth": 29.99999999653416,
-     "unit": "g"
-    },
-    {
-     "error": true,
-     "ideal": 0.003970700249165793,
-     "label": "the metal's specific heat",
-     "real": 0.09488310080078965,
-     "relative": true,
-     "shares": [
-      0.07949541849835476,
-      -0.01723620846322767,
-      0.0028848546281713275,
-      -0.011127424869148899,
-      0.009924671020236815,
-      0.026971089737237525
-     ],
-     "tolerance": 0.17937884515602995,
-     "truth": 0.8968942257801497,
-     "unit": "J/g K"
-    }
-   ],
-   "players": [
-    {
-     "id": "reading.hand",
-     "knobs": [
-      "reading.hand"
-     ]
-    },
-    {
-     "id": "reading.lag",
-     "knobs": [
-      "reading.lag"
-     ]
-    },
-    {
-     "id": "reading.resolution",
-     "knobs": [
-      "reading.resolution"
-     ]
-    },
-    {
-     "id": "burner.losses",
-     "knobs": [
-      "burner.losses"
-     ]
-    },
-    {
-     "id": "volume.expansion",
-     "knobs": [
-      "volume.expansion"
-     ]
-    },
-    {
-     "id": "the rest",
-     "knobs": [
-      "loss.room",
-      "stir.heat",
-      "exchange.diffusion",
-      "wall.capacity",
-      "burner.exhaust",
-      "reading.error",
-      "volume.compressibility",
-      "burner.gas"
-     ]
-    }
-   ],
+   "items": [],
+   "players": [],
    "reasons": [
     "loss.room",
     "stir.heat",
@@ -5018,11 +4946,18 @@
     "mixing.sedimentation",
     "kinetics.sizes",
     "burner.gas",
-    "mixing.parting"
+    "mixing.parting",
+    "mixing.soap"
    ],
-   "runs": 96,
-   "subjects": [],
+   "runs": 98,
+   "subjects": [
+    "activity.liquids"
+   ],
+   "unmeasured": "with burner.losses, reading.lag off, it does not play: the report's \"the metal's specific heat\": the notebook's answer 1.083 is off its truth 0.8969 by 0.1859 (its tolerance 0.1794)",
    "untouched": [
+    "loss.room",
+    "stir.heat",
+    "exchange.diffusion",
     "exchange.buoyancy",
     "kinetics.transport",
     "kinetics.nucleation",
@@ -5033,7 +4968,6 @@
     "boil.floor",
     "probe.capacity",
     "activity.electrolyte",
-    "activity.liquids",
     "activity.born",
     "surface.capillarity",
     "kinetics.instant",
@@ -5045,7 +4979,8 @@
     "pressure.head",
     "mixing.sedimentation",
     "kinetics.sizes",
-    "mixing.parting"
+    "mixing.parting",
+    "mixing.soap"
    ]
   },
   "spectra": {

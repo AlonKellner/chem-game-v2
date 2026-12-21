@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.656.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.660.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3713,6 +3713,25 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
     into it: its solids' volume times (their density less what is over them) / (the liquid's less that), times (1 −
     packing) / packing. With less of it than that down to the floor the pile is the floor's, its underside coming down
     to it without a jump: 110 g of crushed ice stands on a beaker's floor in 100 g of water, and floats in 120.
+  - **What floats stands over its surface, as the heap it was** (Stage 645, `docs/TDD_645_WHAT_FLOATS_SMOOTHLY.md`;
+    the inbox's choice on the user's behalf, 2026-12-20). What floats at a liquid's surface lies about its waterline:
+    its solids' mass over the liquid's density times their volume (Archimedes) is the share of its bulk under the
+    surface, the rest over it, and the liquid's surface is where what is under it holds it. At the depth that first
+    bears it that is where it stood, so it lifts off its floor in place. It keeps the heap it stood as on the floor
+    (where its grains arrived, its slope: `Item::afloat`, saved, not digested): a grain pile's angle of repose is its
+    grains' friction and does not depend on their weight, so buoyancy alone gives it no slump. Drawn, its flat part and
+    its cone stand as that deposit would alone on the floor, lifted to its place; over the surface they are the solid,
+    in the pass and the truth alike. The bath's crushed ice in freezing_ideal floats at 68 s without a jump.
+  - **What comes off its floor rises over its rise time** (Stage 650, `docs/TDD_650_FLOOR_AT_A_RATE.md`; the inbox's
+    choices on the user's behalf, questions 88 and 91, 2026-12-21). Its grains rise at their terminal speed (Ferguson
+    and Church: Stokes's drag and Newton's together, at their own diameter, in their liquid's viscosity) through the
+    depth of its liquid; its rise time that depth over that speed, the mean of its solids' by volume (the freezing
+    bath's ice: 4.5 cm in 0.43 s). What is off its floor is so at once for every step and reading; the picture draws it
+    rising, by the lab's clock: what its floor's strata held of it as they lay, less the share risen, and the floating
+    heap as far as it has risen (`Item::Lift`, saved, not digested). Between two pictures of the lab (a run, a command:
+    a frame's steps, the ideal lab brought to its real lab's clock) no more of it than SM1's reach, a pixel, over the
+    depth it rises through as the bench's fit draws it (`glass::fit_px_per_cm`): a rise is never drawn at once (the
+    bath's over 27 pictures).
 - **A sediment's strata coloured** (Stage 476, `docs/TDD_476_STRATA_COLOURS.md`; T-LIQ-20 part 2; the user's choices,
   2026-12-14: picture only, bands by height). Each deposit holds its own solids (`Item::Stratum::solids`, each
   species' volume; saved, not digested): what newly lies is made of what was held up; a solid that leaves (dissolved,

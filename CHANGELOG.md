@@ -1,6 +1,16 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-21, Stage 658; the review page, every look drawn live by the bands as a shader)
+## 0.660.0 (2026-12-21, Stage 660; solubility's golden record played in parts)
+
+- `docs/TDD_660_SOLUBILITY_IN_PARTS.md` (the inbox, question 102). Nothing in the game changes: no digest, reading or
+  record moves but the new points.
+- **`verify_golden.solubility` never varied.** Its three flakes on the train (2026-12-20 02:16 and 20:20, 2026-12-21
+  10:32) were each its one entry cut at the 900 s limit beside a shard's others, then passing alone in 612 to 802 s.
+- **It is played in 3 parts** (`bench/verify/parts.json`, Stage 299's way, as alum's 4): `verify_golden.solubility.0`
+  to `.2` and `.person`, its points (`bench/verify/solubility.points.jsonl`, at the CPU's thirds) and its pace in
+  as many parts (`data/pace.json`).
+
+## 0.658.0 (2026-12-21, Stage 658; the review page, every look drawn live by the bands as a shader)
 
 - `docs/TDD_658_SMELL_REVIEW_PAGE.md` (T-SMELL-5c; R-SMELL-9, R-SMELL-6 partly). Research tools only
   (`tools/smell/`, outside every gate): the game is as it was, no digest or record of it moves.
@@ -24,7 +34,7 @@
 - **The smell store is bounded**: what it downloads and makes is held to 12 GB after every smell command (what is
   made and can be made again goes, the longest unused first; never a download or a kept table). `make smell-store`.
 
-## Unreleased (2026-12-21, Stage 654; the wide table of looks found, and a compound with no row on the rows' own numbers)
+## 0.656.6 (2026-12-21, Stage 654; the wide table of looks found, and a compound with no row on the rows' own numbers)
 
 - `docs/TDD_654_SMELL_WIDE_TABLE.md` (T-SMELL-5b2; R-SMELL-9, R-SMELL-1 partly). Research tools only
   (`tools/smell/`, outside every gate): the game is as it was, no digest or record of it moves.
@@ -50,7 +60,43 @@
   is nearer its own true look than another's 0.59 of the time, a half being nothing).
 - Records: `bench/smell/tell.json` (the run `table:wide`), `bench/smell/relatives_rows.json`.
 
-## Unreleased (2026-12-20, Stage 639; smells told apart: the measures, a table of looks found with no mapping, the motion, pleasantness as a slow tint, relatives)
+## 0.656.5 (2026-12-21, Stage 649; the GPU's carry held to the truth under the full ray limits)
+
+- `docs/TDD_649_THE_STRIPE.md` (GAME_SPEC §12.3, §18 O50, O4; R-SMOOTH-1, R-GPU-5). Nothing in the game changes.
+  - **The GPU's `close` carry was not lagging.** A ray limit of the game's picture (Stage 465, `LAB_TRACE_TURNS=0`)
+    draws a coloured liquid's surface as a 3 to 4 row yellow stripe the truth does not have: a ray turned back under
+    the surface is cut where it turns. In a rise of a pixel a frame, the measure read the stripe as the frame before.
+  - **`make carry-gpu` runs under the full limits, as `make screenshots`** (the user's choice): the carry is held to
+    the truth the CPU's frames are. `carried_gpu` and `carried_over_gpu` made again (`close` 15.98, `pour` 39.39,
+    approved by the user).
+  - The stripe is its own stage (the user): how a ray cut at its turning-back limit is finished.
+
+## 0.656.4 (2026-12-21, Stage 650; what comes off its floor rises over its rise time)
+
+- `docs/TDD_650_FLOOR_AT_A_RATE.md` (GAME_SPEC §11 What floats, §18 SM1; the inbox's choices on the user's behalf,
+  questions 88 and 91).
+  - **A heap that comes off its floor is drawn rising** over its physical rise time: its grains' terminal speed
+    (Ferguson and Church, at their own size) through its liquid's depth; 0.43 s in the freezing bath. The physics has it
+    off its floor at once, as before; no digest moves.
+  - **A picture shows no more of a rise than a pixel's move**, SM1's reach over the depth it rises through at the
+    bench's fit: the bath's ice over 27 pictures, 0.45 s of the screen at 1x and at 48x alike.
+  - **freezing_point's bath at 49 s, freezing_ideal's ideal bath at 68 s**: their ice comes off its floor without a
+    jump (both SM1 rows gone). The guide's shorter steps, tried, did not change the picture and were dropped.
+
+## 0.656.3 (2026-12-20, Stage 645; what floats stands over its surface as the heap it was)
+
+- `docs/TDD_645_WHAT_FLOATS_SMOOTHLY.md` (GAME_SPEC §11 What floats, §18 SM1; the inbox's choices on the user's behalf,
+  questions 74 and 75).
+  - **What floats lies about its waterline** (Archimedes): its solids' mass over the liquid's density times their
+    volume is the share of its bulk under the surface, the rest over it. At the depth that first bears it, it lifts off
+    its floor where it stood.
+  - **It keeps the heap it stood as**: a grain pile's angle of repose does not depend on gravity, so buoyancy gives it no
+    slump. Drawn, its flat part and its cone stand over the surface, in the pass and the truth alike.
+  - **freezing_ideal's bath at 68 s**: its crushed ice comes to float without a jump (SM1's row gone). Left for their
+    own stages: the first hair of ice in a tube drawn opaque (freezing_ideal 9, freezing_point 12), and a panel pour's
+    first frame (specific_heat 4).
+
+## 0.656.2 (2026-12-20, Stage 639; smells told apart: the measures, a table of looks found with no mapping, the motion, pleasantness as a slow tint, relatives)
 
 - `docs/TDD_639_SMELL_TOLD_APART.md` (T-SMELL-5b; R-SMELL-9, R-SMELL-4, R-SMELL-3, R-SMELL-1 partly). Research tools
   only (`tools/smell/`, outside every gate): the game is as it was, no digest or record of it moves.
