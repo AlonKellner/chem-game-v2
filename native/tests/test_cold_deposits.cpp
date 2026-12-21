@@ -419,6 +419,75 @@ TEST_CASE("deposits: a liquid's steam condenses on a wall, or boils off it, no f
 	}
 }
 
+TEST_CASE("deposits: a wet wall in open air dries at its wet bulb whatever the step: an hour at a time as a second at a time, its temperature never swinging, the entropy never falling (Stage 692)") {
+	// a wetted plate in a room's air at half its saturation, warmed by it through its film: it stands where the heat it
+	// takes is what its water takes to leave, a few kelvins under the room
+	struct Run {
+		double dried = 0.0, least = 1e300, most = -1e300, last = 0.0; // mol; K over the run's second half; K
+		std::vector<std::string> broke;
+	};
+	const auto run = [](double seconds, double hours, double water, double starts) {
+		World::Builder b(builtin_species());
+		const CellId air = b.add_cell("air"), wall = b.add_cell("wall");
+		b.set_amount(air, builtin::nitrogen, mol(1000.0)).set_amount(air, builtin::steam, mol(11.6));
+		b.set_temperature(air, 293.15);
+		b.set_amount(wall, builtin::glass, mol(0.5)).set_amount(wall, builtin::water, mol(water));
+		b.set_temperature(wall, starts);
+		const EdgeId face = b.add_edge(wall, air, PHASES_NONE, 0.1); // (W/K: 100 cm2 at 10 W/(m2 K))
+		std::string why;
+		std::optional<World> world = b.build(&why);
+		REQUIRE_MESSAGE(world.has_value(), why);
+		REQUIRE(world->set_deposit(face, 9e-5) == Refusal::None); // (m3/s: its h_m A by Chilton and Colburn's analogy)
+		Simulation sim(std::move(*world), shipped());
+		sim.set_checking(true);
+		sim.set_step_seconds(seconds);
+		Run out;
+		const int steps = static_cast<int>(std::lround(hours * 3600.0 / seconds));
+		for (int i = 0; i < steps; ++i) {
+			const StepTrace trace = sim.step();
+			for (const std::string &v : check_T2(builtin_species(), trace)) {
+				out.broke.push_back(v);
+			}
+			for (const std::string &v : check_T1(builtin_species(), trace)) {
+				out.broke.push_back(v);
+			}
+			const double now = temperature(sim.world(), wall);
+			if (2 * i >= steps) {
+				out.least = std::min(out.least, now);
+				out.most = std::max(out.most, now);
+			}
+			out.last = now;
+		}
+		out.dried = water - sim.world().amount(wall, builtin::water).mol();
+		return out;
+	};
+	for (const double starts : { 293.15, 283.15, 303.15 }) {
+		CAPTURE(starts);
+		const Run fine = run(2.0, 8.0, 5.0, starts);
+		MESSAGE("from " << starts << " K, 2 s at a time: " << fine.dried * 1e3 << " mmol dried in 8 h, at " << fine.last << " K");
+		CHECK(fine.broke.empty());
+		CHECK(fine.last < 292.0); // (a wet bulb)
+		for (const double seconds : { 60.0, 600.0, 3600.0 }) {
+			CAPTURE(seconds);
+			const Run coarse = run(seconds, 8.0, 5.0, starts);
+			MESSAGE("  " << seconds << " s at a time: " << coarse.dried * 1e3 << " mmol, " << coarse.least << " to " << coarse.most << " K, " << coarse.broke.size() << " broken");
+			for (size_t i = 0; i < coarse.broke.size() && i < 2; ++i) {
+				FAIL_CHECK(coarse.broke[i]);
+			}
+			CHECK(coarse.dried == doctest::Approx(fine.dried).epsilon(0.02));
+			CHECK(coarse.last == doctest::Approx(fine.last).epsilon(0.05 / 293.0));
+			CHECK(coarse.most - coarse.least < 0.5);
+		}
+	}
+	// and dries out: the last of its water gone within a step, the wall comes to the room and no warmer
+	const Run out = run(3600.0, 8.0, 0.02, 293.15);
+	for (size_t i = 0; i < out.broke.size() && i < 2; ++i) {
+		FAIL_CHECK(out.broke[i]);
+	}
+	CHECK(out.dried == doctest::Approx(0.02).epsilon(1e-6));
+	CHECK(out.most < 293.15 + 1e-3);
+}
+
 TEST_CASE("X2: a wall's dew boiled off whole keeps the last quantum of its water while something is dissolved in it: the iodine in it is never left dry (Stage 584)") {
 	// a ring's dew holding iodine dissolved, over its crystals, boiling off into a hot dry gas within a step; every invariant
 	// (WD1: its last quantum lets go of what was dissolved in it a quantum a step, given back as it is made)
