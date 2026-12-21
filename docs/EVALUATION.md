@@ -37,7 +37,8 @@ A case is one published experiment: a set-up, what was done, and what was read. 
 | a viscosity; the temperature of a change (added 2026-12-21, after cases that read them were found) | 5 %; 2 K |
 
 5. **The lab can show what was read**: a temperature, mass, volume, pH, voltage, absorbance, pressure or time.
-   The limit above is held to what the paper's instrument read, not to a number worked out from it.
+   The limit above is held to what the paper's instrument read, not to a number worked out from it;
+   what is read against the clock is a rate.
 6. **Its result is not one batch's own property.** What a named clay, carbon or soil takes up is measured, not reckoned from
    what it is made of: the engine could only be given the answer. (Added 2026-12-21, during the search; two cases went by it.)
 7. **Its source and its terms are recorded**, as any source's.
@@ -110,7 +111,8 @@ simplification named.
 ## 6. The three sets
 
 12 for development, 24 for validation, 24 for the test: 1, 2 and 2 of each area.
-1. The list of 60 is finished and its SHA-256 committed: the list is frozen.
+1. The list of 60 is finished and its SHA-256 committed: the list is frozen. Frozen 2026-12-21:
+   `12f00faeb013a99c33f88c21b8a41a698010c83d2c68a1eb70d72b99112afaf6`.
 2. The seed is the hash of the first land on main after that commit.
 3. In each area the cases are sorted by SHA-256(seed + the case's name). An excluded case is the area's development case; else
    the first is. The next two are validation, the last two the test.
