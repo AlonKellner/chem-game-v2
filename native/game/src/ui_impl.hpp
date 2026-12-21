@@ -912,7 +912,8 @@ struct Ui::Impl {
 		int64_t ticks = -1;
 		double ml = 0.0, rate = 0.0, was = 0.0;
 		int count = -1; // its layers at its last step, from the floor (one: a liquid all one; none: no liquid)
-		std::vector<std::pair<int, double>> arriving; // each layer coming, from the floor, and since when
+		struct Arriving { int from_floor = 0; double since = 0.0, ml = 0.0; }; // (ml: what the vessel gained of it)
+		std::vector<Arriving> arriving; // each layer coming, from the floor, and since when
 	};
 	static constexpr double ARRIVE_S = 0.3;
 	bool arriving() const; // a layer is still coming in some vessel (the screen is composed at every frame until it is in)

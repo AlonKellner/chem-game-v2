@@ -4,7 +4,7 @@
 
 - `docs/TDD_666_ARRIVING_LAYER.md` (GAME_SPEC §11, §18 SM1; the blend time's first part, the inbox's q115 A). The drawing
   alone changed.
-  - **A layer new at a step, or a vessel's first liquid, grows into the picture over 0.3 s** of the lab's clock, its
+  - **A layer new at a step, or a vessel's first liquid, grows into the picture over 0.3 s** of the screen's clock, its
     level with it. It came in one frame (density_column's "10 % on that", triiodide's "Stopper it", specific_heat 2
     and 6).
 

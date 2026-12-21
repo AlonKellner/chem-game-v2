@@ -110,14 +110,17 @@ auto Ui::Impl::note_flows() -> void {
 		f.rate = on ? (v.liquid_ml - f.ml) / dt : 0.0; // (a clock set back, a load: none, until two steps have run)
 		f.ml = v.liquid_ml;
 		f.ticks = view.ticks;
-		// (Stage 666) the layers it has now that it had not: each comes in from nothing, from when the screen first has it
-		// (a command's steps, a pour's or an advance's, are run between two frames: the person sees none of them; at a
-		// load, or a clock set back, they are as they are)
+		// (Stage 666) the layers it has now that it had not: of each, what the vessel gained in it (the gain from the top
+		// down) comes in from nothing, from when the screen first has it (a command's steps, a pour's or an advance's, are
+		// run between two frames: the person sees none of them). What it held already, now in a layer of its own (a liquid
+		// parting, a layer split), stays seen; at a load, or a clock set back, they are as they are
 		const int count = v.layers.empty() ? (v.liquid_ml > 0.0 ? 1 : 0) : static_cast<int>(v.layers.size());
-		const double since = clock;
-		std::erase_if(f.arriving, [&](const auto &a) { return a.first >= count || clock - a.second >= ARRIVE_S; });
-		for (int k = on && f.count >= 0 ? f.count : count; k < count; ++k) {
-			f.arriving.emplace_back(k, since);
+		std::erase_if(f.arriving, [&](const auto &a) { return a.from_floor >= count || clock - a.since >= ARRIVE_S; });
+		double gained = std::max(f.rate * dt, 0.0);
+		for (int k = count - 1; on && f.count >= 0 && k >= f.count && gained > 0.0; --k) {
+			const double ml = std::min(gained, v.layers.empty() ? v.liquid_ml : v.layers[v.layers.size() - 1 - static_cast<size_t>(k)].liquid_ml);
+			f.arriving.push_back({ k, clock, ml });
+			gained -= ml;
 		}
 		f.count = count;
 	}
@@ -175,7 +178,7 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 		more = moves_px < SEEN_FLOW_PX ? 0.0 : more;
 	}
 	const auto f = v.kind == "vessel" ? flowing.find(v.id) : flowing.end();
-	const bool comes = f != flowing.end() && std::any_of(f->second.arriving.begin(), f->second.arriving.end(), [&](const auto &a) { return clock - a.second < ARRIVE_S; });
+	const bool comes = f != flowing.end() && std::any_of(f->second.arriving.begin(), f->second.arriving.end(), [&](const auto &a) { return clock - a.since < ARRIVE_S; });
 	if (more == 0.0 && out == 0.0 && !comes) {
 		return v;
 	}
@@ -197,11 +200,15 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 			}
 		}
 	};
-	for (const auto &[from_floor, since] : comes ? f->second.arriving : std::vector<std::pair<int, double>>{}) {
-		const double u = std::clamp((clock - since) / ARRIVE_S, 0.0, 1.0), e = u * u * (3.0 - 2.0 * u);
-		if (e >= 1.0) {
+	for (const auto &[from_floor, since, ml] : comes ? f->second.arriving : std::vector<Flowing::Arriving>{}) {
+		const size_t from_top = at.layers.size() - 1 - static_cast<size_t>(from_floor); // (its layers from the top)
+		const double there = at.layers.empty() ? at.liquid_ml : from_floor < static_cast<int>(at.layers.size()) ? at.layers[from_top].liquid_ml : 0.0;
+		const double u = std::clamp((clock - since) / ARRIVE_S, 0.0, 1.0);
+		const double yet = ml * (1.0 - u * u * (3.0 - 2.0 * u)); // what it has yet to bring
+		if (yet <= 0.0 || there <= 0.0) {
 			continue;
 		}
+		const double e = std::max(1.0 - yet / there, 0.0); // its liquid's share drawn
 		if (at.layers.empty()) { // (its first liquid, all one)
 			const double was = at.liquid_ml;
 			at.liquid_ml *= e;
@@ -209,10 +216,7 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 			grow(at.contents, e);
 			continue;
 		}
-		if (from_floor >= static_cast<int>(at.layers.size())) {
-			continue;
-		}
-		LayerView &l = at.layers[at.layers.size() - 1 - static_cast<size_t>(from_floor)];
+		LayerView &l = at.layers[from_top];
 		const double liquid = l.liquid_ml, solution = l.solution_ml();
 		l.liquid_ml *= e;
 		l.solutes_mixing_ml *= e;
@@ -226,7 +230,7 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 
 bool Ui::Impl::arriving() const {
 	return std::any_of(flowing.begin(), flowing.end(), [this](const auto &f) {
-		return std::any_of(f.second.arriving.begin(), f.second.arriving.end(), [this](const auto &a) { return clock - a.second < ARRIVE_S; });
+		return std::any_of(f.second.arriving.begin(), f.second.arriving.end(), [this](const auto &a) { return clock - a.since < ARRIVE_S; });
 	});
 }
 

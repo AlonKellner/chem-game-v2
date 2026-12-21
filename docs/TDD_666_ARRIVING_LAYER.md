@@ -24,17 +24,16 @@ one frame. The SM1 rows it made, owned by this stage:
 ## 2. The law
 
 `note_flows` (each step, at `refresh`) keeps each vessel's layer count (`Flowing::count`: its layers, or one for a
-one-layer vessel's liquid). Where a step has more than the last, each new one is noted with the lab's clock
-(`Flowing::arriving`), counted from the floor (a layer laid is laid on top; those under it keep their place). A layer
-gone, or one older than `ARRIVE_S`, is forgotten. A vessel seen for the first time is not arriving: what a bench opens
-with is there.
+one-layer vessel's liquid). Where a step has more than the last, what the vessel's liquid gained is given to its new
+layers from the top down, and each that gains is noted (`Flowing::arriving`): its place from the floor (a layer laid is
+laid on top; those under it keep their place), the screen's clock, the volume gained in it. A new layer that gained
+nothing is what was there already, parted into a layer of its own, and is drawn whole. An arrival whose place is gone, or
+older than `ARRIVE_S`, is forgotten. A vessel seen for the first time is not arriving: what a bench opens with is there.
 
-`drawn_item` draws an arriving layer's share e = smoothstep(age / `ARRIVE_S`): its liquid, its dissolved and mixing
-volumes and its contents (amounts, masses, volumes) times e, and the vessel's liquid and condensed volume less what
-that takes, so its level comes up with it. A one-layer vessel's first liquid is scaled whole. `ARRIVE_S` is 0.3 s of the
-lab's clock: at 1x some 18 frames, so a frame's share of the change is at most some 10 %, under what SM1 lets one frame
-change in the walks' largest layers (a 10 mL layer over a 100 mL cylinder: 48.1 by eye at once). `arriving()` keeps the
-screen composing while one is drawn (`unfolding()`).
+`drawn_item` draws an arriving layer less what of its gain has yet to come, gain x (1 - smoothstep(age / `ARRIVE_S`)):
+its liquid, its dissolved and mixing volumes and its contents (amounts, masses, volumes) by the share left, and the
+vessel's liquid and condensed volume less what that takes, so its level comes up with it. `ARRIVE_S` is 0.3 s of the
+screen's clock, some 18 frames. `arriving()` keeps the screen composing while one is drawn (`unfolding()`).
 
 The lab's layer is the lab's at once: the step's liquid, every reading, the notebook, the digest. Only the drawing eases.
 
@@ -54,6 +53,16 @@ The lab's layer is the lab's at once: the step's liquid, every reading, the note
   and now let the screen run the 0.3 s first: `sides_optics` (Stage 112, after a 5 s advance) and `density_column`'s
   picture (Stage 485, four layers poured and waited on). Nothing they check changed.
 
+- "smooth: a layer that parts from what is there already stays seen: the surface under a gentle pour never falls (Stage
+  666)": the drawn surface over the 20 % pour falls by nothing; with every new layer eased whole, by 0.23 cm in a frame.
+- **The first walk of all 93** (3171c23bd, `run/stage-666/aeea4b69a`, before the gain was told from the split): 38 rows
+  gone, 24 new or worse. The base commit's own walk (e51bafa77, `run/HEAD/a248c0c95`, the 15 experiments with one) has 13
+  of the 24, none this stage's: demo 31, quota 6, heating_curve 10, mixtures 11, separating_funnel 14, iodine_clock 12,
+  alum 4, 5 and 18, ammine 5 and 6, specific_heat 6, extraction 27. Eleven were this stage's: vinegar 3, hardness 2,
+  lechatelier 6 and 7, emulsion 14, extraction 4, 6, 15, 17 and 26, density_column 16. A trace of each rise in the count
+  showed why for some: at extraction's 18.80 s the funnel gains 10.67 mL, its top layer's, and 2.10 mL of its water
+  parts under it, which was drawn gone and coming back.
+
 The scope of the whole walk: every vessel that gains a layer or its first liquid, so every experiment that pours: all
 93 (`make smooth-check`).
 
@@ -67,4 +76,5 @@ The scope of the whole walk: every vessel that gains a layer or its first liquid
 
 ## Open
 
+- specific_heat 6 (11.3): on the base commit as on this branch, so not a layer's arrival; this stage does not mend it yet.
 - Part (2), the kernel's blend-time law: its plan asked of the inbox when this stage lands.

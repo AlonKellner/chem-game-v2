@@ -932,3 +932,39 @@ TEST_CASE("smooth: a vessel's first liquid, and a layer laid on it, grow into th
 	poured(R"({"do": "pour", "from": "salt_26", "to": "cylinder", "all": true})");
 	poured(R"({"do": "pour", "from": "salt_20", "to": "cylinder", "all": true, "gentle": true})");
 }
+
+// (Stage 666) a gentle pour's edge parts what lies under it into layers of their own: liquid that was there already, not
+// arriving. Drawn as arriving it went, and the surface fell by it, and came back (extraction's and emulsion's walks)
+TEST_CASE("smooth: a layer that parts from what is there already stays seen: the surface under a gentle pour never falls (Stage 666)") {
+	namespace L = lab::optics_layout;
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/density_column.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const double frame = 1.0 / 60.0;
+	const auto top = [&] { // the cylinder's surface as drawn, cm
+		const lab::OpticsScene &scene = ui->optics();
+		const int b = lab::optics_body(scene, "cylinder");
+		REQUIRE(b >= 0);
+		return static_cast<double>(scene.lies[static_cast<size_t>(b) * L::SHAPE_BLOCK * 4 + 15]);
+	};
+	const auto runs = [&](int frames) {
+		for (int k = 0; k < frames; ++k) {
+			ui->frame(frame);
+		}
+	};
+	runs(30);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "salt_26", "to": "cylinder", "all": true})", why), why);
+	runs(40);
+	const double stood = top();
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "salt_20", "to": "cylinder", "all": true, "gentle": true})", why), why);
+	double was = stood, most_fall = 0.0;
+	for (int k = 0; k < 40; ++k) {
+		ui->frame(frame);
+		const double now = top();
+		most_fall = std::max(most_fall, was - now);
+		was = now;
+	}
+	MESSAGE("the surface stood at " << stood << " cm, ends at " << was << ", fell in a frame by at most " << most_fall);
+	CHECK(was > stood + 1.0);
+	CHECK(most_fall < 0.005);
+}
