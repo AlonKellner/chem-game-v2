@@ -89,12 +89,37 @@ heat capacity 0.3 % lower at 250 K and 0.1 % at 300 K, its conductivity 0.1 to 0
 - `magnesium_oxide`'s crucible (400.8 to 400.2 C) is not a cause's size: its step ends once it is past 400 C, and the
   reading is how far past it was when next looked at. With one old property back it reads from 400.0 to 417.1 C.
 
-## 4. Phases
+## 4. Walked for SM1
+
+The ten experiments of §3 on 376ae72b8 (run/stage-675/80cc7d73d, GitHub run 50882776465); the other 83 left to main's
+daily walk (the inbox, 2026-12-21). Every row but one stands on main as it was: each reads the same in main's own walks
+(Stage 661's of 93, on 821404c62, and those since), and alum's step 18 crucible (19.1 against its record's 10.2) has read
+19.1 in every walk of main since Stage 588.
+
+**The one row 675 brings:** freezing_ideal, step 8 ("Below 0 C, still liquid"), the bath in the ideal lab, at the lab's
+104.93 s: 8.6 by eye, 2 tiles, in one of the lab's steps. Not the tables' own: Stage 650's lift.
+
+- When the bath's crushed ice comes off its floor, Stage 650 draws it rising over some 25 pictures, a fixed share of its
+  volume each (`Lift::share`, one pixel over the depth it rises through). What is left on the floor is drawn as a heap,
+  and a heap's height goes with the cube root of its volume: the last picture's share takes away a heap of 2.0 mL,
+  1.25 cm high, at once. The stirrer's vortex stood on it; it reaches the floor in the same step (its depth 2.71 to
+  3.95 cm) and the liquid's level round it rises 0.26 cm. Traced (`slabs_of`, the scene's lies 15 to 27, the walk's
+  `LAB_SMOOTH_STUDY`).
+- With the old tables back (in a probe, the same tree) the same lift leaves up to 2.5 mL for its last picture in some of
+  the walk's replays and the walk finds no row: how much is left for the last picture goes with the steps' timing, which
+  675's tables move by a little. The row is Stage 650's share, met by 675's timing.
+- Stage 683 (Wall's, the fifth body on a line of sight) does not remove it: walked with 683 merged, the row stands as it is.
+
+The fix belongs to Stage 650's law, not to these tables: the share a picture may move bounded by the heap's height left
+on the floor, not by its volume alone (its last centimetre drawn over some seven pictures more). Proposed as a stage of
+its own (the inbox's call).
+
+## 5. Phases
 
 | Phase | What | State |
 |---|---|---|
 | 675.1 | The tool, its check values, the rows, the entries | Done |
 | 675.2 | The records, and which property moved each | Done |
 | 675.3 | The commit gate (engine-free: 1,658 entries on 376ae72b8); `chem_tests` under ASan not needed (no kernel code changes) | Done |
-| 675.4 | The ten experiments of §3 walked for SM1 (the other 83 left to main's daily walk; the inbox, 2026-12-21) | |
+| 675.4 | The ten experiments of §3 walked for SM1 (the other 83 left to main's daily walk; the inbox, 2026-12-21): one row new (§4), Stage 650's | Done |
 | 675.5 | The sign-off | |
