@@ -81,7 +81,8 @@ water, at once. The stopper is not in it. The row is the poured layer's, of the 
 ## Open
 
 - A poured liquid's layer drawn at once as it arrives (§4): triiodide's 117.7 and 125.0, and density_column's step 5 "10 % on
-  that" (the cylinder, 48.1; the inbox, 2026-12-21). An addition lands in its vessel's top cell and is one with it at once, and a
+  that" (the cylinder, 48.1; the inbox, 2026-12-21), and specific_heat's
+  steps 2 and 6 (the cup's first layer whole in a frame, 13.2 and 11.3; the liquids session, walked on main at db20bade8). An addition lands in its vessel's top cell and is one with it at once, and a
   liquid that does not mix parts into a layer of its own in the same step; the screen eases the top layer's volume only, never
   a band that is new (`drawn_item`). Owned by the stirred blend
   time stage (the inbox, 2026-12-21), which looks at how a poured liquid arrives: there if the same path draws it at once,
