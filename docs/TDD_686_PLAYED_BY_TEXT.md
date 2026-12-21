@@ -71,5 +71,6 @@ Four faults of the screen, met in the first two steps of `titration`. All are fi
 | `TextPlayer`, its tests | done |
 | `chem_tool play`, `tools/play.py` | done |
 | GAME_SPEC §13.21, D35; WORKFLOW, "Playing by text"; ARCHITECTURE, CHANGELOG | done |
-| Titration played by hand | @@ |
-| The gate | @@ |
+| Titration played by hand, a line at a time (`tools/play.py`) | to step 3 of 11, not to its end: it found the screen's faults above; `fizz` is played to its end by a test |
+| Ten tutorials by keys and by pointer (`chem_tool verify`: `fizz`, `titration`, `standard`, `buffer`, `vinegar`, `prepare`, `ammine`, `partial_molar_volume`, `extraction`, `demo`) | all pass, 2026-12-21 |
+| The gate | ok, 2026-12-21: 1,397 entries run, 122 s |
