@@ -879,7 +879,12 @@ void squares_signed(OpticsScene &scene, std::vector<float> &t, const std::vector
 		const int n = std::clamp(static_cast<int>(cell[0]), 0, GRID_SLOTS);
 		for (int k = 1; k <= n; ++k) {
 			const int b = static_cast<int>(cell[k]);
-			squares[static_cast<size_t>(square)] = b >= 0 && b < count ? fnv(&told[static_cast<size_t>(b)], sizeof(uint64_t), squares[static_cast<size_t>(square)]) : squares[static_cast<size_t>(square)];
+			if (b >= 0 && b < count) {
+				// (Stage 591: and which body it is: a pixel's key names its refractor by its index, and a print drawn
+				// before it, a deposit's inside one appearing, moved a body that said what it said to the next index)
+				uint64_t &of = squares[static_cast<size_t>(square)];
+				of = fnv(&b, sizeof b, fnv(&told[static_cast<size_t>(b)], sizeof(uint64_t), of));
+			}
 		}
 	}
 	for (size_t i = 0; i + 3 < scene.rectangles.size() && side > 0.0; i += 4) {
@@ -2497,13 +2502,16 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				lie[12] = l.up_x;
 				lie[13] = l.up_y;
 				lie[14] = l.liquid ? 1.0 : 0.0;
-				lie[15] = drawn(l.liquid_level);
-				lie[16] = drawn(l.vortex.height);
-				lie[17] = drawn(l.vortex.across);
-				lie[18] = drawn(l.vortex.deep);
+				// (Stage 636, O52) a liquid's level and vortex are laid only where there is a liquid: nothing reads them else, and
+				// a block's ice and brine moved them by a hair at every step, its whole body then told it had changed
+				const double wet = l.liquid ? 1.0 : 0.0;
+				lie[15] = wet * drawn(l.liquid_level);
+				lie[16] = wet * drawn(l.vortex.height);
+				lie[17] = wet * drawn(l.vortex.across);
+				lie[18] = wet * drawn(l.vortex.deep);
 				lie[19] = l.solid && !(bed > 0.0) ? 1.0 : 0.0; // (Stage 490: a bed seen through is no sediment to a ray, but a haze)
-				lie[20] = drawn(l.vortex.x);
-				lie[21] = drawn(l.vortex.y);
+				lie[20] = wet * drawn(l.vortex.x);
+				lie[21] = wet * drawn(l.vortex.y);
 				lie[22] = drawn(l.solid_level + climbs);
 				lie[23] = drawn(l.pile.height);
 				lie[24] = drawn(l.pile.across);
@@ -2634,8 +2642,19 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					// larger term would drown its others)
 					double hottest = v.celsius + 273.15, signature = hottest, weights = 1.0;
 					int n = 0;
-					const std::vector<walls::Ring> &rings = rings_cut(made);
-					if (!rings.empty() && v.wall_c.size() == rings.size() && rings.size() <= static_cast<size_t>(MAX_RINGS) + 1) {
+					const std::vector<walls::Ring> rings = made != nullptr && v.wall_split_cm > 0.0 ? walls::rings_at(*made, v.wall_split_cm) : rings_cut(made); // (Stage 591)
+					if (!v.wall_profile.empty() && v.wall_profile.size() <= static_cast<size_t>(MAX_RINGS) + 1) {
+						// (Stage 591) its glass by its profile, height by height
+						rows[temps] = static_cast<float>(v.wall_profile.size());
+						for (size_t k = 0; k < v.wall_profile.size(); ++k) {
+							const double kelvin = v.wall_profile[k].second + 273.15;
+							rows[temps + 1 + 2 * k] = static_cast<float>(v.wall_profile[k].first);
+							rows[temps + 2 + 2 * k] = static_cast<float>(kelvin);
+							hottest = std::max(hottest, kelvin);
+							signature += kelvin * (1.0 + 0.0137 * ++n);
+							weights += 1.0 + 0.0137 * n;
+						}
+					} else if (!rings.empty() && v.wall_c.size() == rings.size() && rings.size() <= static_cast<size_t>(MAX_RINGS) + 1) {
 						rows[temps] = static_cast<float>(rings.size());
 						for (size_t k = 0; k < rings.size(); ++k) {
 							const double kelvin = v.wall_c[k] + 273.15;
@@ -4930,7 +4949,8 @@ void optics_wall(OpticsScene &scene, const OpticsRoom &room) {
 }
 
 void optics_wall_tiles(OpticsScene &scene, const std::vector<OpticsRoom> &tiles) {
-	// (Stage 333) what the tables are made from, as the wall's own key (optics_compose): each place's room and shapes
+	// (Stage 333; Stage 621: the rooms a view in motion draws) what the tables are made from, as the wall's own key
+	// (optics_compose): each room and its shapes
 	uint64_t key = fnv(tiles.empty() ? "none" : "tiles", 5);
 	for (const OpticsRoom &r : tiles) {
 		key = fnv(&r.x, 4 * sizeof(float), key ^ 0x9e3779b97f4a7c15ull);
@@ -4946,20 +4966,13 @@ void optics_wall_tiles(OpticsScene &scene, const std::vector<OpticsRoom> &tiles)
 	if (key == scene.wall_tiles_key && !scene.wall_tiles.empty()) {
 		return;
 	}
-	std::vector<float> out(9 * 4, 0.0f);
-	for (int k = 0; k < 9; ++k) {
-		out[static_cast<size_t>(4 * k)] = -1.0f;
-	}
-	if (tiles.size() == 9) {
-		OpticsScene made; // (a table of its own: the scene's `drawn`, its far cells and its revision are the screen's)
-		for (int k = 0; k < 9; ++k) {
-			if (k == 4) {
-				continue;
-			}
-			optics_wall(made, tiles[static_cast<size_t>(k)]);
-			out[static_cast<size_t>(4 * k)] = static_cast<float>(out.size() / 4);
-			out.insert(out.end(), made.wall.begin(), made.wall.end());
-		}
+	// (Stage 621) one vec4 a room first (its table's first vec4 among these), then the tables
+	std::vector<float> out(tiles.size() * 4, 0.0f);
+	OpticsScene made; // (a table of its own: the scene's `drawn`, its far cells and its revision are the screen's)
+	for (size_t k = 0; k < tiles.size(); ++k) {
+		optics_wall(made, tiles[k]);
+		out[4 * k] = static_cast<float>(out.size() / 4);
+		out.insert(out.end(), made.wall.begin(), made.wall.end());
 	}
 	scene.wall_tiles = std::move(out);
 	scene.wall_tiles_key = key;
@@ -5013,6 +5026,22 @@ std::string check_O45(const float *history, const float *estimate, size_t pixels
 		points[p] = double(history[4 * p + 3]);
 	}
 	return check_O45(colours.data(), points.data(), pixels, settled);
+}
+
+// (Stage 636) O52: what a body does not hold, it lays nothing of
+std::string check_O52(const OpticsScene &scene) {
+	const size_t block = static_cast<size_t>(SHAPE_BLOCK) * 4;
+	for (size_t b = 0; (b + 1) * block <= scene.lies.size(); ++b) {
+		const double *lie = &scene.lies[b * block];
+		if (lie[2] > 0.5 && lie[1] < 1.5 && lie[14] < 0.5) {
+			for (const int k : { 15, 16, 17, 18, 20, 21 }) {
+				if (lie[k] != 0.0) {
+					return "O52: body " + std::to_string(b) + " holds no liquid, yet lays its liquid's field " + std::to_string(k) + " as " + std::to_string(lie[k]);
+				}
+			}
+		}
+	}
+	return "";
 }
 
 std::string check_O43(const OpticsScene &drawn, const OpticsScene &there) {

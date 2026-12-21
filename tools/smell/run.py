@@ -107,6 +107,30 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--warm", type=int, default=0, help="so many smells are first given parameters found for their words alone, and the mapping taught those (bands)")
     p.add_argument("--space", default="S3", choices=["S1", "S2", "S3"], help="which space a smell's point is of: S3 its description's vector, S1 OpenPOM's embedding, S2 the descriptors")
     p.add_argument("--kind", default="print", choices=["print", "bands"], help="the look trained through: a learned mask, or the bands' nine knobs (the mapping alone trained)")
+    p.add_argument("--tell", type=float, default=0.0, help="(Stage 639) the weight of the term that spreads looks as smells: colourless pictures as far apart as their smells")
+    p.add_argument("--seven", action="store_true", help="(Stage 639) the bands' direction and cover held, seven knobs mapped")
+    p = sub.add_parser("found", help="(Stage 639) the lab's smells' looks found together through the encoders, with no mapping: a table")
+    p.add_argument("--device", default="cpu", help="cpu, or mps: the GPU (held: make smell-found)")
+    p.add_argument("--name", default="lab", help="what the table is kept as")
+    p.add_argument("--steps", type=int, default=240)
+    p.add_argument("--tell", type=float, default=2.0, help="the weight of the term that spreads looks as smells (0: each picture's own words alone)")
+    p.add_argument("--on", default="clip_laion", help="the encoders found against, by commas")
+    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--add", help="rows found against the kept table as it stands, by commas: no row of it moves (a compound added later)")
+    p.add_argument("--without", help="rows left out of the finding, by commas (to add them after)")
+    p.add_argument("--hold", default="", help="knobs held at their value, by commas (direction: the overlay draws one for the whole plane; cover)")
+    p = sub.add_parser("relatives", help="(Stage 639) how relatives' smells differ: learned on four folds' rows, a fold's rows given a relative's smell and scored")
+    p.add_argument("--fold", type=int, default=0)
+    p.add_argument("--space", default="S3", choices=["S1", "S2", "S3"])
+    p.add_argument("--record", help="write the result into this file (bench/smell/relatives.json)")
+    p = sub.add_parser("tell", help="(Stage 639) whether smells are told apart by a kept mapping's looks: the lab's smells and a fold's held-out ones")
+    p.add_argument("--model", required=True, help="a kept mapping's name (what smell-learned printed), or several by commas")
+    p.add_argument("--device", default="cpu", help="cpu, or mps: the GPU (held: make smell-tell)")
+    p.add_argument("--by", default="siglip2", help="the encoder that scores (none: only what needs no encoder)")
+    p.add_argument("--fold", type=int, default=0)
+    p.add_argument("--space", default="S3", choices=["S1", "S2", "S3"])
+    p.add_argument("--out", default="build/smell", help="where the sheets go")
+    p.add_argument("--record", help="merge the result into this file (bench/smell/tell.json)")
     p = sub.add_parser("told", help="how much of each of the bands' parameters found for a smell's words alone the smell's point tells, fold by fold")
     p.add_argument("--space", default="S1,S3", help="the spaces asked, by commas")
     p.add_argument("--again", type=int, default=0, help="so many of the smells found a second time with other dice, for the ceiling (wants --device mps: the GPU, held)")
@@ -158,6 +182,14 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", default="build/smell/judge")
     p.add_argument("--record", help="take: write the judge's answers, read, to this file (bench/smell/judge.json)")
     sub.add_parser("psycho", help="intensity's growth with concentration, fitted from Keller's two dilutions")
+    p = sub.add_parser("row", help="a compound's smell row: what every source in the cache says of it, and its draft (Stage 637)")
+    p.add_argument("--id", required=True, help="the compound's name, or one of the game's species' ids")
+    p.add_argument("--smiles", default=None, help="its structure, with its stereo marks where mirror images smell differently")
+    p.add_argument("--cid", type=int, default=None, help="its PubChem compound, where the constitution has several")
+    p.add_argument("--group", default=None, help="game, foul, sharp, sweet or classic")
+    p.add_argument("--dry", action="store_true", help="say what is found and write nothing")
+    p = sub.add_parser("table", help="the settled smell rows as a table: refused while a row is not settled (Stage 637)")
+    p.add_argument("--record", default=None, help="the record's path (bench/smell/rows.json)")
 
     args = ap.parse_args(argv)
     if args.cmd == "fetch":
@@ -169,6 +201,57 @@ def main(argv: list[str] | None = None) -> int:
             from smell import pubchem_fetch
 
             print(pubchem_fetch.structures(pin=args.pin))
+        return 0
+    if args.cmd == "row":
+        import json
+
+        from smell import lab
+
+        doc = lab.load()
+        row, seen, wrote = lab.row_for(doc, args.id, args.smiles, args.cid, args.group, estimate=lab.estimator())
+        print(lab.told(row["id"], seen))
+        print()
+        print(json.dumps(row, indent="\t", ensure_ascii=False))
+        if row["decision"] in lab.DECISIONS:
+            print(f"\n{row['id']}: settled ({row['decision']})" + ("; the species added to it" if wrote else "; nothing written"))
+        elif args.dry:
+            print(f"\n{row['id']}: a draft, not written (--dry)")
+        else:
+            print(f"\n{row['id']}: a draft written to tools/smell/lab_smells.json: settle it (tools/smell/README.md, \"A compound's smell\"), then make smell-table")
+        if wrote and not args.dry:
+            lab.save(doc)
+        return 0
+    if args.cmd == "table":
+        import json
+
+        from smell import lab
+
+        doc = lab.load()
+        wrong = lab.faults(doc, lab.airborne())
+        if wrong:
+            print("\n".join(wrong))
+            print(f"\n{len(wrong)} to settle: nothing made")
+            return 1
+        t = lab.table(doc)
+        _, fit = lab.pleasantness_fit()
+        print(f"{t['rows']} rows: {t['described']} described, {t['odourless']} odourless, {t['relatives']} by their relatives")
+        for name, near in t["nearest"].items():
+            print(f"  {name:22s} asked: {t['asked'][name]:44s} nearest: {', '.join(near)}")
+        print(f"the user's three groups: {t['groups']['nearest_is_own_group']:.2f} of {t['groups']['rows']} rows have a nearest row of their own group")
+        for m in t["mirror"]:
+            print(f"one constitution, two rows: {' and '.join(m['rows'])}: {m['apart']:.3f} apart")
+        print(f"pleasantness from a description's vector: r {fit['held_out_r']:.2f} on {fit['molecules']} molecules held out by fold")
+        w = lab.wide(doc)
+        print(f"beside them, by the procedure alone: {w['count']} (their thresholds: {w['thresholds']})")
+        out = Path("build/smell/smells_wide.json")
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(w["rows"], indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        print(f"their drafts: {out} (not committed: no person has read them)")
+        if args.record:
+            keep = {k: t[k] for k in ("rows", "described", "odourless", "relatives", "asked", "nearest", "groups", "mirror")}
+            Path(args.record).write_text(json.dumps({"format": "smell-rows-record/1", "table": keep, "pleasantness": fit,
+                                                     "threshold_offset": lab.hsdb_offset(), "wide": {"count": w["count"], "thresholds": w["thresholds"]}},
+                                                    indent=1, sort_keys=True) + "\n", encoding="utf-8")
         return 0
     if args.cmd == "where":
         from smell import cache
@@ -380,6 +463,96 @@ def main(argv: list[str] | None = None) -> int:
               + "the commonest: " + "; ".join(f"{w} ({n})" for w, n in collections.Counter(s.asked).most_common(5)))  # fmt: skip
         space.run_texts(args.encoders.split(","), args.device)
         return 0
+    if args.cmd == "found":
+        import numpy as np
+        import torch
+
+        from smell import dream, learned, mappings, tell
+        from smell.encoders import Encoder
+
+        smells = tell.lab_smells()
+        ids = smells["ids"]
+        words = tell.asked(smells["words"])
+        critics = [dream.Critic(Encoder(name, args.device)) for name in args.on.split(",")]
+        ts = [dream.texts_of(c.enc, words) for c in critics]
+        ts = [mappings._unit(t - t.mean(axis=0)) for t in ts]
+        qs = mappings._unit(smells["q"] - smells["q"].mean(axis=0))
+        fixed = {k: learned.FIXED[k] for k in args.hold.split(",") if k}
+        drawn = learned.look(kind="bands", fixed=fixed or None)
+        rng = np.random.default_rng(args.seed)
+        torch.manual_seed(args.seed)
+        say = lambda line: print(line, flush=True)  # noqa: E731
+        config = {"kind": "bands", "found": True, "steps": args.steps, "tell": args.tell, "on": args.on, "seed": args.seed} | ({"fixed": fixed} if fixed else {})
+        if args.add:
+            table = learned.found_table(args.name)
+            new = [i for i in args.add.split(",") if i in ids]
+            old = [i for i in table.ids if i not in new]
+            at = {i: k for k, i in enumerate(ids)}
+            a, b = [at[i] for i in new], [at[i] for i in old]
+            tell_by = float(table.config.get("tell", args.tell))  # as the table was found: its held knobs, its term
+            got = learned.found_together(table.look, critics, [t[a] for t in ts], qs[a], rng, args.steps, tell_by, frozen=(table.of(old), [t[b] for t in ts], qs[b]), said=say)
+            model = learned.Found(old + new, np.concatenate([table.of(old), got]), config=table.config | {"added": table.config.get("added", []) + new})
+        else:
+            out_of = set((args.without or "").split(","))
+            keep = [k for k, i in enumerate(ids) if i not in out_of]
+            got = learned.found_together(drawn, critics, [t[keep] for t in ts], qs[keep], rng, args.steps, args.tell, said=say)
+            model = learned.Found([ids[k] for k in keep], got, config=config)
+        print(learned.found_keep(model, args.name))
+        return 0
+    if args.cmd == "relatives":
+        import json
+
+        from smell import learned, relatives
+
+        model, got, _ = relatives.of_space(learned.smells(args.space), args.fold)
+        got |= {"space": args.space, "fold": args.fold, "spread_by_likeness": {f"{relatives.EDGES[b]:.2f}": round(float(v), 3) for b, v in enumerate(model.spread.mean(axis=1))}}
+        print(f"relatives: {got['known']} rows known, {got['rows']} held out; under a likeness of {got['floor']} relatives tell nothing ({got['relatives_share']} of the held-out rows have one over it)")
+        print("F1, nearer its own row's true smell than another's: " + ", ".join(f"{k} {v}" for k, v in got["nearer"].items()))
+        print(f"F2, as far from its nearest relative as the true smell is: {got['apart']['ratio']} at a strength of {got['strength']}, {got['apart']['ratio_in_full']} in full, "
+              f"{got['apart']['ratio_of_a_copy']} a copy; the directions' spreads go together at {got['directions']}")
+        print(f"F3: the same again {got['again']}; two compounds of the same relatives differ {got['two_differ']}")
+        if args.record:
+            Path(args.record).write_text(json.dumps({"format": "smell-relatives/1"} | got, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+        return 0
+    if args.cmd == "tell":
+        import json
+
+        import numpy as np
+
+        from smell import learned, tell
+
+        s = learned.smells(args.space)
+        at = np.flatnonzero(s.fold == args.fold)
+        enc = None
+        if args.by != "none":
+            from smell.encoders import Encoder
+
+            enc = Encoder(args.by, args.device)
+        for name in args.model.split(","):
+            model = learned.found_table(name[6:]) if name.startswith("table:") else learned.kept(name)
+            if model is None:
+                print(f"{name}: no such kept mapping")
+                return 2
+            out = tell.measure(model, enc, held={"q": s.q[at], "irritant": s.irritant[at]}, said=lambda line, name=name: print(f"{name}: {line}", flush=True))
+            out |= {"scored_by": args.by, "fold": args.fold, "space": args.space, "config": model.config}
+            d2 = out["d2"]
+            print(f"{name}: D2: {len(d2['pairs'])} pairs the same to the eye, {len(d2['failures'])} of smells not alike; by colour {d2['colour_apart_share']} of pairs apart, by form {d2['form_apart_share']}")
+            print(f"{name}: D4: " + ", ".join(f"{eye} {v['same_pairs']} the same ({v['failures']} not alike)" + (f", recognised {v['top1']}" if "top1" in v else "") for eye, v in out["d4"].items()))
+            print(f"{name}: D5: spread " + ", ".join(f"{k} {v}" for k, v in out["d5_lab"]["spread"].items()) + f"; directions {out['d5_lab']['dims']}")
+            if "d1" in out:
+                print(f"{name}: D1 {out['d1']['top1']}; D3 on the lab's {out['d3_lab']}; S1 {out.get('s1_lab')}; M {out['m']}")
+            if "p2" in out:
+                print(f"{name}: S2 {out['s2']}; P2 {out['p2']}")
+            p1 = out["p1"]
+            print(f"{name}: P1: a pulse moves a look's colours by {p1['own']['median']} just-noticeable differences (the median at each smell's own pleasantness; the least {p1['own']['least']}, {p1['own']['under_one']} of {p1['own']['smells']} under one); "
+                  "which way it goes read by " + ", ".join(f"{eye} {v['1.0']}/{v['0.25']}" for eye, v in p1["told"].items()) + " (at the most/a quarter)")
+            print(tell.sheet(model, f"{args.out}/{name.replace(':', '_')}_lab.png"))
+            print(tell.moving(model, f"{args.out}/{name.replace(':', '_')}_moving.png"))
+            if args.record:
+                doc = json.loads(Path(args.record).read_text()) if Path(args.record).exists() else {"format": "smell-tell/1", "runs": {}}
+                doc["runs"][name] = out
+                Path(args.record).write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+        return 0
     if args.cmd == "learned":
         import json
 
@@ -388,10 +561,14 @@ def main(argv: list[str] | None = None) -> int:
         from smell import learned, space
 
         out = learned.run(args.device, args.fold, args.code, args.two, args.steps, args.dealt, tuple(args.on.split(",")), tuple(args.by.split(",")),
-                          grid=args.grid, against=not args.plain, kind=args.kind, smell=args.space, linear=args.linear, warm=args.warm, spend=args.spend)  # fmt: skip
+                          grid=args.grid, against=not args.plain, kind=args.kind, smell=args.space, linear=args.linear, warm=args.warm, spend=args.spend,
+                          tell=args.tell, fixed=dict(learned.FIXED) if args.seven else None)  # fmt: skip
         if "unfinished" in out:
             return 0
         model = learned.kept(out["name"])
+        if args.fold < 0:  # fitted on every smell: nothing held out to draw or score; make smell-tell asks it of the lab's smells
+            print(f"{out['name']}: fitted on every smell and kept")
+            return 0
         print(learned.sheet(model, f"{args.out}/{out['name']}_codes.png"))
         s = learned.smells(args.space)
         held = np.flatnonzero(s.fold == args.fold)
@@ -412,9 +589,11 @@ def main(argv: list[str] | None = None) -> int:
                 idx = np.array([named[k] for k in keys])
                 mapped = model.params(s.q[idx], s.irritant[idx])[:, 6:]
                 alone = np.array([found["q"][k] for k in keys])
-                out["knobs_with_found"] = {name: round(float(np.corrcoef(mapped[:, j], alone[:, j])[0, 1]), 3) for j, name in enumerate(procedural.KNOBS["bands"])}
+                free = [procedural.KNOBS["bands"][k] for k in model.look.free]
+                alone = alone[:, model.look.free]
+                out["knobs_with_found"] = {name: round(float(np.corrcoef(mapped[:, j], alone[:, j])[0, 1]), 3) for j, name in enumerate(free)}
                 out["knobs_with_found"]["smells"] = len(keys)
-                out["knob_spread"] = {name: round(float(v), 3) for name, v in zip(procedural.KNOBS["bands"], model.params(s.q[held], s.irritant[held])[:, 6:].std(axis=0))}
+                out["knob_spread"] = {name: round(float(v), 3) for name, v in zip(free, model.params(s.q[held], s.irritant[held])[:, 6:].std(axis=0))}
                 print("each knob, mapped from the point against found for the words alone (" + str(len(keys)) + " smells): " + ", ".join(f"{k} {v}" for k, v in out["knobs_with_found"].items() if k != "smells"))
                 print("each knob's spread over the held-out smells: " + ", ".join(f"{k} {v}" for k, v in out["knob_spread"].items()))
         pick = held[np.random.default_rng(0).choice(len(held), 60, replace=False)]

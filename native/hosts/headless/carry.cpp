@@ -163,6 +163,16 @@ int carry_study(int argc, char **argv) {
 			std::printf("carry %s %s: nothing moves\n", id.c_str(), win.name.c_str());
 			continue;
 		}
+		// (Stage 621) a view's change moves the whole screen: its middle part judged, as much as the frames hold a mark
+		constexpr int64_t MARK_MOST = 640000;
+		if (static_cast<int64_t>(box[2] - box[0]) * (box[3] - box[1]) > MARK_MOST) {
+			const double shrink = std::sqrt(static_cast<double>(MARK_MOST) / (static_cast<double>(box[2] - box[0]) * (box[3] - box[1])));
+			const int cx = (box[0] + box[2]) / 2, cy = (box[1] + box[3]) / 2, hw = static_cast<int>((box[2] - box[0]) * shrink / 2), hh = static_cast<int>((box[3] - box[1]) * shrink / 2);
+			box[0] = cx - hw;
+			box[2] = cx + hw;
+			box[1] = cy - hh;
+			box[3] = cy + hh;
+		}
 		const int w = box[2] - box[0], h = box[3] - box[1];
 		stepped += static_cast<int64_t>(w) * h;
 		std::printf("carry %s %s: its moves cross (%d, %d) to (%d, %d): %d by %d pixels stepped, the truth on every %d%s pixel\n", id.c_str(), win.name.c_str(), box[0], box[1], box[2], box[3], w, h, step,
@@ -181,6 +191,9 @@ int carry_study(int argc, char **argv) {
 			win.frames->urgent_turns(urgent_turns == nullptr || std::string(urgent_turns) != "1", urgent_fill == nullptr || std::string(urgent_fill) != "0"); // (Stage 583: a study's comparison)
 		}
 		win.tear = std::make_unique<lab::Tear>(step);
+		const lab::ViewRoom room = lab::Ui::view_room();
+		win.tear->room(static_cast<int>(room.x), static_cast<int>(room.y), static_cast<int>(room.x + room.w), static_cast<int>(room.y + room.h));
+		win.tear->within(box[0] + MARGIN, box[1] + MARGIN, box[2] - MARGIN, box[3] - MARGIN);
 	}
 	if (stepped == 0) {
 		std::fprintf(stderr, "carry: nothing moves in the marks asked for\n");

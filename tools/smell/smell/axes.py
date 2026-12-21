@@ -30,11 +30,9 @@ def _embedded(enc, look_id: str, points: np.ndarray, phases=(0.0, 1.3)) -> np.nd
     return e0.embedded(enc, look_id, points, phases)
 
 
-def _oklab(frames: np.ndarray) -> np.ndarray:
-    """sRGB bytes as OKLab, after a 4x4 box blur (what the eye pools)."""
-    f = frames.astype(np.float64) / 255.0
-    h, w = f.shape[-3] // 4 * 4, f.shape[-2] // 4 * 4
-    f = f[..., :h, :w, :].reshape(f.shape[:-3] + (h // 4, 4, w // 4, 4, 3)).mean(axis=(-4, -2))
+def oklab_of(f: np.ndarray) -> np.ndarray:
+    """sRGB in 0 to 1 (..., 3) as OKLab."""
+    f = np.asarray(f, dtype=np.float64)
     lin = np.where(f <= 0.04045, f / 12.92, ((f + 0.055) / 1.055) ** 2.4)
     l_ = np.cbrt(0.4122214708 * lin[..., 0] + 0.5363325363 * lin[..., 1] + 0.0514459929 * lin[..., 2])
     m_ = np.cbrt(0.2119034982 * lin[..., 0] + 0.6806995451 * lin[..., 1] + 0.1073969566 * lin[..., 2])
@@ -44,6 +42,13 @@ def _oklab(frames: np.ndarray) -> np.ndarray:
         1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_,
         0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_,
     ], axis=-1)  # fmt: skip
+
+
+def _oklab(frames: np.ndarray) -> np.ndarray:
+    """sRGB bytes as OKLab, after a 4x4 box blur (what the eye pools)."""
+    f = frames.astype(np.float64) / 255.0
+    h, w = f.shape[-3] // 4 * 4, f.shape[-2] // 4 * 4
+    return oklab_of(f[..., :h, :w, :].reshape(f.shape[:-3] + (h // 4, 4, w // 4, 4, 3)).mean(axis=(-4, -2)))
 
 
 def measure(look_id: str, enc, n: int = 256, seed: int = 0) -> dict:

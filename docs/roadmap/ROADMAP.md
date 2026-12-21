@@ -108,6 +108,20 @@ the picture looks on its own, not against the truth; those that gain are shown, 
 | T-REN-ZOOM-17 | Fizz seen close. **Stage 590** (`docs/TDD_590_FIZZ_CLOSE.md`), findings: fizz's slow frames at 6x are its flask coloured again at each step (its blue deepening), not its bubbles (a seventh of a frame). A lattice of ratios (strips coloured from their beams, the pixels between taking their change) halved the step's colouring and held to the beams, but gained a player's frames nothing beyond the spread (held 6x 8.92 ms against 8.75): built and dropped. Open: the lean pass's 7 to 10 ms a governed frame after a step | M | ZOOM-16 | R-GPU-5 |
 | T-REN-ZOOM-18 | A player's frames after a step. **Stage 610** (`docs/TDD_610_COLOURING_AFTER_A_STEP.md`), findings: fizz's lean pass after a step colours 45,000 to 51,000 pixels a frame for eight frames, 170 ns each; listing them again costs a millisecond at most. A fifth of fizz's frame seen close is a changed pixel's second colour (its bubbly body left out, Stage 233): without it, held at 6x 7.6 ms governed from 9.5. Its cost is its bands' light, not its walk of the kept beams (0.15 ms of the 2), so one walk for both colours cannot reach 8.33 ms: not built. Open: the second colour taken from the first, approximate (the user's look) | M | ZOOM-17 | R-GPU-5 |
 | T-REN-ZOOM-19 | Fizz's second colour by ratio. **Stage 622** (`docs/TDD_622_SECOND_COLOUR_BY_RATIO.md`): a changed pixel's second colour (its bubbles left out) taken from its first's change where its colour alone changed, read exactly once its changes, counted by how far its colour moved, reach 16 (O51: within 1 on the eye metric). Governed, fizz held at 6x 7.8 ms from 8.9, settling 8.5 from 9.8 | M | ZOOM-18 | R-GPU-5 |
+| T-REN-ZOOM-20 | The freezing mixture seen close, measured two ways. **Stage 634** (`docs/TDD_634_FREEZING_MEASURED_TWO_WAYS.md`), findings: not slower since Stage 573. Its 15.0 ms held at 6x was the person's 20 s before the close views, the census's 22 to 24 is 60 s (on main 15.7 and 21.0). Open: why the bath a minute in costs 5 to 7 ms more | S | ZOOM-19 | R-GPU-5 |
+| T-REN-ZOOM-21 | A tube frozen through seen close. **Stage 636** (`docs/TDD_636_FROZEN_THROUGH.md`): a vessel that holds no liquid lays no liquid's level nor vortex (O52); the freezing mixture's tubes, frozen through a minute in, no longer tell their whole body changed at every step. Governed at 6x held 20.9 ms to 19.6, arriving 20.8 to 17.1. Open: the bath's own work, a record of the bodies a beam met (TDD 573 §3) | S | ZOOM-20 | R-GPU-5 |
+| T-REN-ZOOM-22 | The track closed. **Stage 651** (`docs/TDD_651_ZOOM_TRACK_CLOSED.md`), findings: what is built and what is left, below. | S | ZOOM-21 | R-GPU-5 |
+
+**Closed 2026-12-21** (Stage 651; the Inbox, on the user's behalf, request 86: deep renderer problems are deferred).
+ZOOM-6 and ZOOM-7 are not built. What is left, for whoever takes it up (`docs/TDD_651_ZOOM_TRACK_CLOSED.md` §2):
+
+- **Still over 8.33 ms held at 6x:** the freezing mixture a minute in, about 19.5 ms (15.7 at 20 s). About 13 ms of it
+  is the full pass: the bath's vortex, ice fronts and brine creep under some 200,000 pixels at every step. The mixtures,
+  19.6 to 20.7 ms, are Stage 538's soot (FPS's TDD 625), not this track's.
+- **What would take them further:** a record of the bodies a beam met (TDD 573 §3; 15 to 25 % of what is retraced, not
+  enough alone); the slurry's physics damping the vortex (TDD 573 §6); ZOOM-6; and ZOOM-7, render scale with an
+  upscaler, the one change bounded by construction.
+- `LAB_MEMBERS_BENT=0` stays refused (the user, Stage 465).
 
 ### T-KNOB: feature knobs (`FEATURE_KNOBS.md`)
 
@@ -358,8 +372,9 @@ shown for approval. What the sessions at work asked of the order is `PACKS.md` �
 
 Approved as a track on 2026-12-19 (Stage 592, `docs/TDD_592_SMELL_TRACK.md`): what the air smells like, shown around
 the cursor and over the picture by one core mechanic (the airborne mixture to a point in smell space, to a few
-parameters, to an animated look). The research comes first; the game's stages (T-SMELL-5 to 8) follow the user's
-verdict under a plan of their own. The user's decisions: `SMELL.md` §9. What every stage keeps: `SMELL.md` §10.
+parameters, to an animated look). The research came first (T-SMELL-0 to 4). The game's stages follow the user's
+second plan (2026-12-20): the bands the look, a table of smell rows made at build time and looked up, telling smells
+apart first, mixtures one blended look. The user's decisions: `SMELL.md` §9. What every stage keeps: `SMELL.md` §10.
 
 | Label | Scope | Size | Needs | Meets |
 |---|---|---|---|---|
@@ -368,10 +383,13 @@ verdict under a plan of their own. The user's decisions: `SMELL.md` §9. What ev
 | T-SMELL-2 | **The looks:** a GLSL contract one function serves both modes by; eight looks (a flat swatch the floor), four pleasantness marks; rendered offline and on a page from one source; each parameter's reach measured; whether a picture's encoder carries any signal (go or no-go). **Stage 598:** a go for colour (AUROC 0.93 on eight published pairs, both encoders), not for round against spiky | L (tools) | — | R-SMELL-3, R-SMELL-4 |
 | T-SMELL-3 | **Mappings and ranking:** six mappings (a null, shape alone, the literature, the user's two steps, end to end, both) by every look; cross-validated; a record and a report. **Stage 602:** every null last; the end-to-end mapping best at a smell's words (0.82 of held-out descriptions beaten, 0.64 from the structure), the literature's table best at the published matches; the blob leads the looks. **Stage 607 (`docs/TDD_607_SMELL_STILL_PICTURES.md`):** trained on one still picture against CLIP ViT-H/14 and scored by SigLIP 2, the shape asked alone; the ripples and the motes by the end-to-end mapping lead. **Stage 619 (`docs/TDD_619_SMELL_DRAWN_BY_GRADIENT.md`):** pictures drawn by gradient for a smell's words of experience, and from what they have in common the bands (nine knobs, two colours), the look the user chose; the mapping trained end to end to it (0.78 of a held-out smell's words from its description, nearly all by colour) | L (tools) | T-SMELL-1, T-SMELL-2 | R-SMELL-3 |
 | T-SMELL-4 | **The judge and the verdict:** a multimodal language model choosing between two (evaluation only); the blind gallery; the user's ranking; the findings. **Stage 603 (`docs/TDD_603_SMELL_VERDICT.md`):** the gallery (nine finalists on the lab panel, five parts), the verdict's ranking and the judge built and tested; the judge's cost said (5 to 23 dollars) and not sent; the user's verdict and go awaited | M (tools) | T-SMELL-3 | R-SMELL-3, R-SMELL-4 |
-| T-SMELL-5 | *(after the verdict)* **The game predicts a smell:** the student an estimator when a table is made, its hold-out a record and a ctest; a `smiles` on every volatile species | M (tables, data) | T-SMELL-4 | R-SMELL-1 |
-| T-SMELL-6 | *(after the verdict)* **The smell at a point:** the gases at a bench position and in a disc (the room, each plume), the mixture's smell point, the mapping; invariants | M (lab) | T-SMELL-5 | R-SMELL-2 |
-| T-SMELL-7 | *(after the verdict)* **Cursor mode:** the panel with its look, mark and words; a level's limit; the screen reader | M (screen) | T-SMELL-6 | R-SMELL-5 |
-| T-SMELL-8 | *(after the verdict)* **Overlay mode:** the look over the picture, a shader of the host's with a flat fallback | M-L (host, screen) | T-SMELL-6 | R-SMELL-6 |
+| T-SMELL-5a | **Stage 637 (`docs/TDD_637_SMELL_ROWS.md`).** **The lab's smell rows and the procedure that adds one** (the second plan, the user, 2026-12-20: the game ships a table, not a model): 53 compounds settled by hand from their sources (the user's list, mirror images apart; every airborne species of the game; a lab's classics); `make smell-row`, `make smell-table` | M (tools) | T-SMELL-3 | R-SMELL-1 |
+| T-SMELL-5b | **Stage 639 (`docs/TDD_639_SMELL_TOLD_APART.md`).** **Smells told apart:** the measures (recognised among the lab's, none the same to the eye, other eyes, mixtures); a mapping with a term that spreads looks as smells, and **a table of looks found with no mapping** (the user's question; recommended: recognised 0.81 against a mapping's 0.53, the families kept; the user's to choose); the motion; pleasantness as a slow tint with a face and a scale (the user, in place of the icons); how relatives' smells differ, for a compound with no row | L (tools) | T-SMELL-5a | R-SMELL-1, R-SMELL-3, R-SMELL-4, R-SMELL-9 |
+| T-SMELL-5c | **The review page:** the lab's table of looks, mixtures, relatives, the tint and its faces, three standard levels; the user's review its sign-off | M (tools) | T-SMELL-5b | R-SMELL-3, R-SMELL-4 |
+| T-SMELL-5d | **The data and the reader:** `data/smells.json` embedded and read once; its sources; a ctest that every airborne species has a row; the relatives' rule in the tables layer | M (tables, data) | T-SMELL-5c | R-SMELL-1 |
+| T-SMELL-6 | **The smell at a point:** the gases at a bench position and in a disc (the room, each plume), the mixture's rule, the mapping, the strength shown as the frame's brightness is; invariants (a neutral room untouched) | M (lab) | T-SMELL-5d | R-SMELL-2 |
+| T-SMELL-7 | **Cursor mode:** the disc under the cursor, the panel with the bands' glyph, its pleasantness' tint and face, its words, its level in words; the screen reader | M (screen) | T-SMELL-6 | R-SMELL-5 |
+| T-SMELL-8 | **Overlay mode:** the bands as a field over the picture, a shader of the host's with a flat fallback | M-L (host, screen) | T-SMELL-6 | R-SMELL-6 |
 
 ### T-LIC: licence
 

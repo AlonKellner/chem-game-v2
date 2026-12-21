@@ -30,48 +30,48 @@
 			},
 			"parts": [
 				{
-					"all_steps": 5806,
-					"most_steps": 234,
-					"samples": 90,
+					"all_steps": 5204,
+					"most_steps": 233,
+					"samples": 80,
 					"x100": {
-						"all_steps": 1611,
+						"all_steps": 1469,
 						"most_steps": 215,
-						"samples": 90
+						"samples": 80
 					},
-					"points": "08a2c1964fafaf755d2993caae2ebe8d97c5"
+					"points": "24ca134e536f467165b33fc06d634f08216b"
 				},
 				{
-					"all_steps": 4140,
+					"all_steps": 4440,
 					"most_steps": 60,
-					"samples": 69,
+					"samples": 74,
 					"x100": {
-						"all_steps": 748,
-						"most_steps": 15,
-						"samples": 69
+						"all_steps": 860,
+						"most_steps": 16,
+						"samples": 74
 					},
-					"points": "08a2c1964fafaf755d2993caae2ebe8d97c5"
+					"points": "24ca134e536f467165b33fc06d634f08216b"
 				},
 				{
-					"all_steps": 4322,
-					"most_steps": 62,
-					"samples": 72,
+					"all_steps": 4440,
+					"most_steps": 60,
+					"samples": 74,
 					"x100": {
-						"all_steps": 696,
+						"all_steps": 727,
 						"most_steps": 10,
-						"samples": 72
+						"samples": 74
 					},
-					"points": "08a2c1964fafaf755d2993caae2ebe8d97c5"
+					"points": "24ca134e536f467165b33fc06d634f08216b"
 				},
 				{
-					"all_steps": 5655,
-					"most_steps": 155,
-					"samples": 89,
+					"all_steps": 5776,
+					"most_steps": 156,
+					"samples": 91,
 					"x100": {
-						"all_steps": 1327,
-						"most_steps": 151,
-						"samples": 89
+						"all_steps": 1343,
+						"most_steps": 152,
+						"samples": 91
 					},
-					"points": "08a2c1964fafaf755d2993caae2ebe8d97c5"
+					"points": "24ca134e536f467165b33fc06d634f08216b"
 				}
 			]
 		},
@@ -316,15 +316,15 @@
 			}
 		},
 		"dumas": {
-			"all_steps": 4225,
-			"most_steps": 586,
+			"all_steps": 3869,
+			"most_steps": 289,
 			"samples": 52,
-			"worst": 19.9,
+			"worst": 71.9,
 			"x100": {
-				"all_steps": 2513,
-				"most_steps": 586,
+				"all_steps": 2120,
+				"most_steps": 289,
 				"samples": 52,
-				"worst": 20.4
+				"worst": 76.0
 			}
 		},
 		"electroplating": {
@@ -760,15 +760,15 @@
 			}
 		},
 		"specific_heat": {
-			"all_steps": 1247,
-			"most_steps": 64,
-			"samples": 20,
-			"worst": 83.1,
+			"all_steps": 1304,
+			"most_steps": 80,
+			"samples": 19,
+			"worst": 112.2,
 			"x100": {
-				"all_steps": 353,
-				"most_steps": 31,
-				"samples": 20,
-				"worst": 250.9
+				"all_steps": 501,
+				"most_steps": 37,
+				"samples": 19,
+				"worst": 266.2
 			}
 		},
 		"spectra": {
