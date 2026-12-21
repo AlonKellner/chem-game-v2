@@ -9,7 +9,11 @@ mended lands, the rest is listed in §3 as open.
   0.25 s, but not the shimmer over it: the plume's bending came whole in the frame the flame was lit, and went whole in the
   frame its fading light ended. The heat it is drawn to release and its own hot gas's refractivity now go by the same
   fade (`flame_bodies`). Fading the heat alone left the hot gas in the flame's box, still a step as it was shut.
-  `rate` 10: its monitor lights the burner again.
+- **A flame's fade starts where it is first seen lit** (GAME_SPEC §12.5). `rate` 10: a monitor lights its burner again within
+  a step of the lab. The fade counted the lab's time since the flame was last drawn, and none of a burner's time while it was
+  out is its fade's: in the frame it was first seen lit it came a quarter lit (by 5.6, six tiles, in a frame of half a
+  nanosecond). Lit or put out since it was last drawn, the flame now goes from there (`FlameShown::shows`). The walk of
+  §2's first commit still found the row: the shimmer was not its cause.
 - **A cloud settles** (GAME_SPEC §11 "Steam over a mouth"). A burner's hot gas keeps the fog over a boil from forming.
   Shut, that gas was gone in one lab step and the whole cloud stood there in the next frame (`specific_heat` 15 and 16,
   "the screen's own", 320 tiles). The cloud's picture is what its source sends at rest, so a source that changes at once
@@ -30,9 +34,11 @@ The lab is as it was: only the drawing eases, so no digest and no record of a se
 
 | Check | Result |
 |---|---|
-| Tests | the shimmer lit and shut, its bend over a lattice of points (`test_smooth_screen.cpp`); a burner shut under a boil, a frame half as long half the change, and a slow change drawn as it is (`test_steam_cloud.cpp`); the halves' scenes (`test_shadow.cpp`, Stage 301's) |
-| SM1, the 25 experiments with a burner | @WALK@ |
-| The gate | @GATE@ |
+| Tests | the shimmer lit and shut, its bend over a lattice of points, and lit after the lab has run on undrawn (`test_smooth_screen.cpp`: none in its first frame, 23.1 without the change); a burner shut under a boil, a frame half as long half the change, and a slow change drawn as it is (`test_steam_cloud.cpp`); the halves' scenes (`test_shadow.cpp`, Stage 301's) |
+| SM1, the 25 experiments with a burner, before the fade's start (run/stage-664/7f56f4f94) | no row of its own; `specific_heat` 15 and 16 gone; `rate` 10 stands (5.6, as on main); 12 rows main's own, each the same as on main without 664 (Stage 671's walk) |
+| `rate` walked here after it | step 10 gone |
+| SM1, the 25 again after it (run/stage-664/66799c3ca) | @WALK@ |
+| The gate | passed at each commit (f3b04acdd the last) |
 
 ## 3. Open
 

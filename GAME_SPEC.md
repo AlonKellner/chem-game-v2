@@ -5716,7 +5716,8 @@ measured constants (`tools/flame_light.py`, `data/optics/flame_{ch,c2,co2}.csv`)
 drawn going to its new state over 0.25 s of the lab's clock (`FLAME_S`): its level, the valve's or the wick's, and its
 light together, its light from none as it is lit and to none as it goes out, drawn as it last burned. A spirit burner
 capped is smothered at once, as its cap comes. The lab's heat is the lab's at once: only the drawing eases. (Stage 664)
-Its shimmer goes with its light: the heat it is drawn to release and its own hot gas's bending, by the same fade.
+Its shimmer goes with its light: the heat it is drawn to release and its own hot gas's bending, by the same fade. Lit or put out
+since it was last drawn, it goes from there: none of the lab's time before is its fade's.
 
 **A flame moves** (Stage 314; the roadmap's T-LIQ-6 part 2; `docs/TDD_314_FLAME_FLICKER.md`). A flame puffs. Its
 puffing is a closed form of the simulated time and the burner's state, never state, so any speed-up or slow-down

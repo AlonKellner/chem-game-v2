@@ -4,6 +4,8 @@
 
 - `docs/TDD_664_SMOOTH_FIXES_4.md` (`SM1`, part 4). The drawing alone changed: no digest and no session's record moves.
 - **A flame's shimmer comes and goes with its light.** It came whole as the flame was lit and went whole as its light ended.
+- **A burner lit by a monitor comes from none.** Its flame came a quarter lit in its first frame: its fade had counted the time it
+  was out.
 - **The steam over a boil comes over 1.4 s as its burner is shut**, the time its gas takes to rise through it. The whole
   cloud was there in one frame.
 - **Each half of a side by side keeps its own flames and clouds as last drawn.** The two halves shared them (the
