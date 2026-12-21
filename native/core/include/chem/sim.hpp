@@ -830,8 +830,11 @@ private:
 	std::vector<int32_t> own_liquid_;
 	// (Stage 572, GAME_SPEC §6 "Across a boundary") each equilibrium of one dissolved species to one liquid, X(aq) -> Y(l)
 	// (iodine's): what crosses a boundary between two liquids as the one in a layer's water and the other among its liquids
+	// (Stage 623) and the dissolved species a fast equilibrium makes of X one to one, X + B -> S (triiodide, I2 + I- -> I3-;
+	// starch's iodine): each holds X in a layer's water in proportion to X's own activity
 	struct Partner {
 		int32_t dissolved = -1, liquid = -1;
+		std::vector<int32_t> holders;
 	};
 	std::vector<Partner> partners_;
 	std::vector<uint64_t> could_, could_rate_; // project()'s and react()'s scratch
@@ -861,6 +864,8 @@ private:
 	std::vector<std::pair<CellId, SpeciesId>> sooted_; // (Stage 538) the walls' cells a flame laid its soot in this step, and which solid: no rate reads it, so the guide does not (guide_after)
 	std::vector<Burned> burned_; // (Stage 514)
 	std::vector<BurntOff> burnt_off_; // (Stage 538)
+	std::vector<std::pair<int32_t, double>> sources_; // (Stage 615) every source the heat solve took this step (cell, J), for T1 (StepTrace::sourced)
+	std::vector<double> sourced_; // (Stage 615) J each measured cell's far rated reactions released, taken over the step by the heat solve; empty: none (no state: the step's own)
 	std::vector<double> fed_; // (Stage 514) J each cell's feed left in it this step, released over it (conduct_heat); empty: none
 	std::vector<Crossed> crossed_; // the step's crossings (Stage 89)
 	std::vector<Slid> slid_; // and its interfaces' moves (Stage 95)
@@ -968,6 +973,6 @@ struct DropsIn {
 	double light_m3 = 0.0, dense_m3 = 0.0;
 	CellState light, dense;
 };
-bool drops_in(const SpeciesTable &table, const CellState &cell, double kelvin, double field, DropsIn &out);
+bool drops_in(const SpeciesTable &table, const CellState &cell, double kelvin, double field, DropsIn &out, bool soap = true); // (Stage 605: soap false, the knob M11)
 
 } // namespace chem

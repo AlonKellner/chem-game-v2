@@ -1688,6 +1688,10 @@ void ChemLab::optics_frame() {
 		}
 		compute_.resample(optics.view_now, anchor_view_, optics.room, false);
 		pass_ms_ = static_cast<double>(godot::Time::get_singleton()->get_ticks_usec() - composed) / 1000.0;
+		static const int moving_tear_step = std::getenv("LAB_TEAR") != nullptr ? std::atoi(std::getenv("LAB_TEAR")) : 0;
+		if (moving_tear_step > 0) {
+			tear_frame(moving_tear_step); // (Stage 621) the frames of a view's move held to the view now, as any other
+		}
 		return;
 	}
 	if (anchored_) {
