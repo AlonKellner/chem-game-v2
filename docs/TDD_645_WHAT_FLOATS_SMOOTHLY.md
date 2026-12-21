@@ -115,6 +115,19 @@ Walked again (freezing_ideal, on this machine): step 8's row is gone and no row 
     paths and the truth; the pass's budgets likely 1 to 3 % more; pictures move only where slabs are thin. Size L.
   - *Option B, ruled out:* a thin slab's colour paled by the two fluxes' thin limit with rays still stopping: cheap,
     still nothing seen through it, still wrong for ice.
+- **Two bath rows this stage shows** (freezing_point, both of the ice-salt bath; taken with the inbox's request 85). The
+  heap at its waterline shows what the slab pinned to the surface hid:
+  - *Step 11, 49 s* (13.2, 6 tiles; main's step 11 water row, 13.0, 4 tiles, the same moment, named by another tile): the
+    floor model's. The bath's ice stands at its threshold (the liquid it needs to float 60.106 mL, the liquid there
+    60.136 mL) and `aground` is yes or no, so its 78 mL lift in one step. Owner: Stage 650, the pile leaving its floor
+    at a rate.
+  - *Step 12, 168 s* (9.9, 5 tiles): not the floor model. The ice is afloat before and after, its slab the same across
+    the step the walk flags (31.47 to 161.99 mL); in the next lab step (168.23 to 169.04 s, one step of 0.8 s at the
+    play's speed) the stirring lifts 42 % of it into the liquid (Stage 513's lifts, `settle`: the rising set's held
+    share 0 to 27 mL). The lift is a rate, Kynch's zones over the step, but the walk read no lab state inside that
+    step. Owner: Smooth's next SM1 stage (the inbox, 2026-12-21), which owns main's other standing rows; to the step
+    guide (a process telling the guide what drives it, T-GEN's F7) if it finds that the cause. Its record row carries
+    the owner (`tools/smooth_record.py` keeps a row's `owner` while the row stands).
 - **A panel pour's first frame** (specific_heat 4, with its steps 2 and 6): the stream and the first liquid in the
   vessel poured into stand whole at once. The pour family's, not what floats: told to the inbox with this stage's
   sign-off.
