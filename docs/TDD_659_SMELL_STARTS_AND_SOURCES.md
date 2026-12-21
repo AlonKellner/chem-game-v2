@@ -261,6 +261,16 @@ itself. One row's words come in that row's order, so with a table kept by words 
 | Distinct words (looks to find, the lab's with them) | 562 | 566 |
 | Sources a described row | 1 | 0 (borrowed) 145, 1: 687, 2: 163, 3: 107, 4: 25 |
 
+**The odourless rows checked** against Mayhew et al. 2022 ("Drawing the Borders of Olfactory Space": 1,924
+molecules classed as having an odour or none), read from the public archive for this check alone (no file of it
+is the pipeline's). 1,012 compounds are in both; 974 agree. Most of Mayhew's classes are PubChem's own statements
+(the same source); where its class is from another (van Gemert's thresholds, Abraham, its own laboratory's test:
+393 compounds) 8 disagree: we say odourless and it an odour for ethylene glycol, triethylene glycol and
+4-nitrophenol; we say it smells and it not for glycerin, urea, stearic acid, squalene and
+dichlorodifluoromethane. None is changed by rule; they are a list for a person. **Urea shows the borrowed rows'
+risk**: its statement is "develops a slight ammonia odour", and the row takes ammonia's words; what a statement
+says of when and how much is not read (its strength is the threshold's to say).
+
 ### 9.2 One table of several starts (`learned.middle_of`, `agree`; `make smell-middle`)
 
 `middle_of(rows (starts, n, P))`: of a row's findings, the one with the least summed L1 distance to the others,
