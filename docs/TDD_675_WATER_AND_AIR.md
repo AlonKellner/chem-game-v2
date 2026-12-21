@@ -64,11 +64,36 @@ experiments' golden records, checked on the runners against the records before t
   They are what heat brings through water and air: how much ice melts, how much water boils off, how fast a thing cools.
   A gram is read to 0.01 g, so a small share of a bath is many resolutions.
 
+**Which property moved each** (measured: one old property at a time put back into the new tables, each of the ten played
+again; what is left over is the properties acting together):
+
+| Experiment, reading | The move | Water's conductivity | Water's viscosity | Water's expansion | Air |
+|---|---|---|---|---|---|
+| boiling, water left | +0.260 g | **+0.284** | 0.000 | 0.000 | -0.023 |
+| alum, bath's ice | +0.242 g | +0.095 | under 0.01 | +0.046 | **+0.103** |
+| freezing_point, bath's ice | +0.172 g | **+0.133** | -0.010 | +0.007 | +0.017 |
+| freezing_point, frozen tube | +1.22 C | **+1.05** | -0.04 | +0.16 | under 0.1 |
+| ammine, bath's water | +0.061 g | +0.027 | under 0.01 | **+0.046** | under 0.01 |
+| freezing_ideal, bath's ice | +0.028 g | +0.022 | +0.001 | -0.005 | **+0.039** |
+| mixtures, bath's water | +0.019 g | -0.003 | 0.000 | -0.001 | **+0.018** |
+| boiling_point, solution's water | +0.015 g | +0.001 | 0.000 | 0.000 | **+0.014** |
+| mountain, water left | +0.015 g | 0.000 | 0.000 | 0.000 | **+0.015** |
+| vacuum, a warning's time | +1.4 s | +0.1 | 0.0 | -0.1 | **+1.4** |
+
+The new values against the old: water's conductivity 1.0 % lower at 0 C, 0.7 % at 2 C, 0.5 % at 67 C, 0.3 % at 100 C;
+its viscosity up to 0.5 % lower; its expansion 2 % higher at 12 C and 5.5 % at 7 C, near where it is nought (4 C); air's
+heat capacity 0.3 % lower at 250 K and 0.1 % at 300 K, its conductivity 0.1 to 0.2 % lower from 250 to 400 K.
+
+- `boiling` and `magnesium_oxide` are read when their step ends, and an event ends it. `boiling`'s ends as the bubbles
+  reach 5 cm: that comes with 0.26 g less boiled away.
+- `magnesium_oxide`'s crucible (400.8 to 400.2 C) is not a cause's size: its step ends once it is past 400 C, and the
+  reading is how far past it was when next looked at. With one old property back it reads from 400.0 to 417.1 C.
+
 ## 4. Phases
 
 | Phase | What | State |
 |---|---|---|
 | 675.1 | The tool, its check values, the rows, the entries | Done |
-| 675.2 | The records | |
+| 675.2 | The records, and which property moved each | Done |
 | 675.3 | The commit gate, `chem_tests` under ASan not needed (no kernel code changes) | |
 | 675.4 | The sign-off | |
