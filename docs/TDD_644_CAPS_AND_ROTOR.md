@@ -80,7 +80,10 @@ water, at once. The stopper is not in it. The row is the poured layer's, of the 
 
 ## Open
 
-- A poured liquid's layer drawn at once as it arrives (§4): triiodide's 117.7 and 125.0. Owned by the stirred blend
+- A poured liquid's layer drawn at once as it arrives (§4): triiodide's 117.7 and 125.0, and density_column's step 5 "10 % on
+  that" (the cylinder, 48.1; the inbox, 2026-12-21). An addition lands in its vessel's top cell and is one with it at once, and a
+  liquid that does not mix parts into a layer of its own in the same step; the screen eases the top layer's volume only, never
+  a band that is new (`drawn_item`). Owned by the stirred blend
   time stage (the inbox, 2026-12-21), which looks at how a poured liquid arrives: there if the same path draws it at once,
   otherwise told to the inbox for another owner.
 - A slider stepped by the keys is a click at a float pixel, read back as `(x - track.x) / track.w`, and four presses of a
