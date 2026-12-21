@@ -59,6 +59,10 @@ train was there when the run was planned, and ten runs of three ask for thirty.
   `walk --help` walked every experiment on 2026-12-21), `shares.py` (`record --help` would have measured every one),
   `flame_study.py run`, `remote.py`. The others that start remote runs refuse already (`converge_survey.py`,
   `flame_fields.py`) or run only what is named (`approvals.py bisect`).
+- **A land's hold of the instructions waits for this Mac's slots** (`tools/land.py` `pace_held`). This stage's own land was
+  refused as "an experiment costs over a quarter more than its record" on 2026-12-21: the Mac was busy, `slots.py` refused a
+  wait of 12 min, and Stage 676's hold read any failure as a slowdown. It now waits (`LOCAL=only`: a land is in the
+  background as it is), and its message says that the hold did not pass and points to its lines.
 - **`ci.py waits SINCE [UNTIL]`**: §1's table for any hours.
 
 ## 4. Tried
