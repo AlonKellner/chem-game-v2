@@ -4,7 +4,10 @@
 #include "chem/math.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
+#include <thread>
+#include <type_traits>
 
 namespace lab::flame_field {
 
@@ -12,6 +15,89 @@ namespace {
 
 namespace pm = chem::portable;
 constexpr double PI = 3.14159265358979323846;
+
+// (Stage 635) a rung's rows shared out over threads: each row's cells computed as one thread alone computes them, in the
+// same order, so a rung's bits are the same at any count (a column's free rung, solved before the floors that need its
+// height, has the machine to itself). A run waits for every share; a thread spins a little, then sleeps on its round.
+class Pool {
+public:
+	explicit Pool(int threads) {
+		for (int t = 1; t < threads; ++t) {
+			workers_.emplace_back([this, t] { work(t); });
+		}
+	}
+	~Pool() {
+		stop_.store(true, std::memory_order_release);
+		round_.fetch_add(1, std::memory_order_acq_rel);
+		round_.notify_all();
+		for (std::thread &w : workers_) {
+			w.join();
+		}
+	}
+	Pool(const Pool &) = delete;
+	Pool &operator=(const Pool &) = delete;
+	// f(from, to) over [a, b): each thread a run of rows of its own
+	template <class F> void run(int a, int b, F &&f) {
+		if (workers_.empty() || b - a < 2) {
+			f(a, b);
+			return;
+		}
+		using G = std::remove_reference_t<F>;
+		call_ = [](void *of, int from, int to) { (*static_cast<G *>(of))(from, to); };
+		of_ = const_cast<void *>(static_cast<const void *>(&f));
+		a_ = a;
+		b_ = b;
+		left_.store(static_cast<int>(workers_.size()), std::memory_order_relaxed);
+		round_.fetch_add(1, std::memory_order_acq_rel);
+		round_.notify_all();
+		share(0);
+		for (int spins = 0;; ++spins) {
+			const int left = left_.load(std::memory_order_acquire);
+			if (left == 0) {
+				break;
+			}
+			if (spins > SPINS) {
+				left_.wait(left, std::memory_order_acquire);
+			}
+		}
+	}
+
+private:
+	static constexpr int SPINS = 4000;
+	void share(int t) const {
+		const long n = static_cast<long>(workers_.size()) + 1, len = b_ - a_;
+		const int from = a_ + static_cast<int>(len * t / n), to = a_ + static_cast<int>(len * (t + 1) / n);
+		if (from < to) {
+			call_(of_, from, to);
+		}
+	}
+	void work(int t) {
+		unsigned seen = 0;
+		for (;;) {
+			unsigned now = round_.load(std::memory_order_acquire);
+			for (int spins = 0; now == seen; ++spins) {
+				if (spins > SPINS) {
+					round_.wait(seen, std::memory_order_acquire);
+				}
+				now = round_.load(std::memory_order_acquire);
+			}
+			seen = now;
+			if (stop_.load(std::memory_order_acquire)) {
+				return;
+			}
+			share(t);
+			left_.fetch_sub(1, std::memory_order_acq_rel);
+			left_.notify_one();
+		}
+	}
+	std::vector<std::thread> workers_;
+	std::atomic<unsigned> round_{ 0 };
+	std::atomic<int> left_{ 0 };
+	std::atomic<bool> stop_{ false };
+	void (*call_)(void *, int, int) = nullptr;
+	void *of_ = nullptr;
+	int a_ = 0, b_ = 0;
+};
 
 double smooth(double x) {
 	x = std::clamp(x, 0.0, 1.0);
@@ -51,7 +137,7 @@ namespace {
 // the domain, open at its top; a tridiagonal solve across it, open at its side).
 class Solver {
 public:
-	Solver(const Data &data, const Stream &s, double floor_m) : st(s), d(data), floored(floor_m > 0.0) {
+	Solver(const Data &data, const Stream &s, double floor_m, int threads) : st(s), d(data), floored(floor_m > 0.0), pool(threads) {
 		zst = st.stoichiometric_z();
 		R0 = st.bore_radius_m;
 		h = R0 / d.cells;
@@ -100,6 +186,15 @@ public:
 	const Stream st;
 	const Data &d;
 	const bool floored; // (Stage 320) a wall across its top
+	mutable Pool pool; // (Stage 635)
+	// each of [a, b)'s rows, f(i), over the pool
+	template <class F> void rows(int a, int b, F &&f) const {
+		pool.run(a, b, [&f](int from, int to) {
+			for (int i = from; i < to; ++i) {
+				f(i);
+			}
+		});
+	}
 	double zst = 0.0, R0 = 0.0, h = 0.0;
 	int Nr = 0, Nz = 0;
 	std::vector<double> Z, Y, p, p_old, rho, u, w, rc, rf, cosines, lambda;
@@ -175,26 +270,40 @@ public:
 		const double lo = std::min(first, old) - std::abs(first - old), hi = std::max(first, old) + std::abs(first - old);
 		return (v < lo || v > hi) ? first : v;
 	}
-	void carry(std::vector<double> &f, double dt, bool stream) const {
-		std::vector<double> ahead(f.size()), out(f.size());
-		for (int i = 0; i < Nr; ++i) {
+	// (Stage 635) where each cell's centre came from (dt) and goes to (-dt): the same for every scalar carried in a step
+	std::vector<double> from_r, from_z, to_r, to_z;
+	void departures(double dt) {
+		from_r.resize(Z.size());
+		from_z.resize(Z.size());
+		to_r.resize(Z.size());
+		to_z.resize(Z.size());
+		rows(0, Nr, [&](int i) {
 			for (int j = 0; j < Nz; ++j) {
-				double r0 = 0.0, z0 = 0.0;
-				back(rc[static_cast<size_t>(i)], (j + 0.5) * h, dt, r0, z0);
-				ahead[static_cast<size_t>(i * Nz + j)] = scalar(f, r0, z0, stream ? inlet_z(std::abs(r0)) : 0.0);
-			}
-		}
-		for (int i = 0; i < Nr; ++i) {
-			for (int j = 0; j < Nz; ++j) {
-				double r0 = 0.0, z0 = 0.0;
-				back(rc[static_cast<size_t>(i)], (j + 0.5) * h, -dt, r0, z0);
 				const size_t k = static_cast<size_t>(i * Nz + j);
+				back(rc[static_cast<size_t>(i)], (j + 0.5) * h, dt, from_r[k], from_z[k]);
+				back(rc[static_cast<size_t>(i)], (j + 0.5) * h, -dt, to_r[k], to_z[k]);
+			}
+		});
+	}
+	void carry(std::vector<double> &f, bool stream) const {
+		std::vector<double> ahead(f.size()), out(f.size());
+		rows(0, Nr, [&](int i) {
+			for (int j = 0; j < Nz; ++j) {
+				const size_t k = static_cast<size_t>(i * Nz + j);
+				const double r0 = from_r[k], z0 = from_z[k];
+				ahead[k] = scalar(f, r0, z0, stream ? inlet_z(std::abs(r0)) : 0.0);
+			}
+		});
+		rows(0, Nr, [&](int i) {
+			for (int j = 0; j < Nz; ++j) {
+				const size_t k = static_cast<size_t>(i * Nz + j);
+				const double r0 = to_r[k], z0 = to_z[k];
 				const double again = scalar(ahead, r0, z0, stream ? inlet_z(std::abs(r0)) : 0.0);
 				const double v = ahead[k] + 0.5 * (f[k] - again);
 				// (Stage 535) the soot's never past what was there: in slow gas by the burner its overshoots grew without end
 				out[k] = stream ? limited(ahead[k], f[k], v) : std::clamp(v, std::min(ahead[k], f[k]), std::max(ahead[k], f[k]));
 			}
-		}
+		});
 		f = std::move(out);
 	}
 	double diffusivity(double z) const { return st.diffusivity * grows(temperature(z)); }
@@ -261,17 +370,18 @@ public:
 	std::vector<double> slow_u, slow_w;
 
 	void step(double dt) {
-		carry(Z, dt, true);
+		departures(dt);
+		carry(Z, true);
 		for (double &v : Z) {
 			v = std::clamp(v, 0.0, 1.0);
 		}
-		carry(Y, dt, false);
+		carry(Y, false);
 		std::vector<double> carried(Z.size());
 		for (size_t k = 0; k < Z.size(); ++k) {
 			carried[k] = density(Z[k]);
 		}
 		std::vector<double> next = Z;
-		for (int i = 0; i < Nr; ++i) {
+		rows(0, Nr, [&](int i) {
 			for (int j = 0; j < Nz; ++j) {
 				const double m = c(Z, i, j);
 				const double e = i + 1 < Nr ? c(Z, i + 1, j) : 0.0, wv = i > 0 ? c(Z, i - 1, j) : m;
@@ -279,12 +389,12 @@ public:
 				const double lap = (rf[static_cast<size_t>(i + 1)] * (e - m) - rf[static_cast<size_t>(i)] * (m - wv)) / (rc[static_cast<size_t>(i)] * h * h) + (n - 2.0 * m + s) / (h * h);
 				next[static_cast<size_t>(i * Nz + j)] = std::clamp(m + dt * diffusivity(m) * lap, 0.0, 1.0);
 			}
-		}
+		});
 		Z = std::move(next);
 		// (Stage 535) soot by Lautenberger et al.'s rates: formed and burnt, each a kg/(m^3 s) by its mixture (a multiple of
 		// the stoichiometric) and its temperature; none where the mixture is strained faster than soot grows, nor beside
 		// the burner's cold rim or a cold floor
-		for (int i = 0; i < Nr; ++i) {
+		rows(0, Nr, [&](int i) {
 			for (int j = 0; j < Nz; ++j) {
 				const size_t k = static_cast<size_t>(i * Nz + j);
 				const double psi = richness(Z[k]);
@@ -297,53 +407,53 @@ public:
 				const double burns = d.soot_burn * hump(psi, d.soot_burn_phi) * d.soot_burn_per_k * std::max(t - d.soot_burn_from, 0.0);
 				Y[k] = std::clamp(Y[k] + dt * (forms - burns) / (air_density() * carried[k]), 0.0, 1.0);
 			}
-		}
+		});
 		std::vector<double> expands(Z.size());
 		for (size_t k = 0; k < Z.size(); ++k) {
 			rho[k] = density(Z[k]);
 			expands[k] = -(rho[k] - carried[k]) / (rho[k] * dt);
 		}
-		for (int i = 0; i < Nr; ++i) {
+		rows(0, Nr, [&](int i) {
 			for (int j = 0; j < Nz; ++j) {
 				// (left off where the gas leaves: its open top; Stage 320: under a floor, its open side)
 				expands[static_cast<size_t>(i * Nz + j)] *= floored ? std::clamp((Nr - 1 - i) / (d.sponge * Nr), 0.0, 1.0) : std::clamp((Nz - 1 - j) / (d.sponge * Nz), 0.0, 1.0);
 			}
-		}
+		});
 		// the speeds carried
 		std::vector<double> un(u.size(), 0.0), wn(w.size(), 0.0);
 		{
 			std::vector<double> ua(u.size(), 0.0), wa(w.size(), 0.0);
-			for (int i = 1; i <= Nr; ++i) {
+			rows(1, Nr + 1, [&](int i) {
 				for (int j = 0; j < Nz; ++j) {
 					double r0 = 0.0, z0 = 0.0;
 					back(rf[static_cast<size_t>(i)], (j + 0.5) * h, dt, r0, z0);
 					ua[static_cast<size_t>(i * Nz + j)] = radial(u, r0, z0);
 				}
-			}
-			for (int i = 0; i < Nr; ++i) {
+			});
+			rows(0, Nr, [&](int i) {
 				for (int j = 1; j <= Nz; ++j) {
 					double r0 = 0.0, z0 = 0.0;
 					back(rc[static_cast<size_t>(i)], j * h, dt, r0, z0);
 					wa[static_cast<size_t>(i * (Nz + 1) + j)] = axial(w, r0, z0);
 				}
 				wa[static_cast<size_t>(i * (Nz + 1))] = inlet_w(rc[static_cast<size_t>(i)]);
-			}
-			for (int i = 1; i <= Nr; ++i) {
+			});
+			rows(1, Nr + 1, [&](int i) {
 				for (int j = 0; j < Nz; ++j) {
 					double r0 = 0.0, z0 = 0.0;
 					back(rf[static_cast<size_t>(i)], (j + 0.5) * h, -dt, r0, z0);
 					const size_t k = static_cast<size_t>(i * Nz + j);
 					un[k] = limited(ua[k], u[k], ua[k] + 0.5 * (u[k] - radial(ua, r0, z0)));
 				}
-			}
-			for (int i = 0; i < Nr; ++i) {
+			});
+			rows(0, Nr, [&](int i) {
 				for (int j = 1; j <= Nz; ++j) {
 					double r0 = 0.0, z0 = 0.0;
 					back(rc[static_cast<size_t>(i)], j * h, -dt, r0, z0);
 					const size_t k = static_cast<size_t>(i * (Nz + 1) + j);
 					wn[k] = limited(wa[k], w[k], wa[k] + 0.5 * (w[k] - axial(wa, r0, z0)));
 				}
-			}
+			});
 		}
 		for (int i = 0; i < Nr; ++i) {
 			wn[static_cast<size_t>(i * (Nz + 1))] = inlet_w(rc[static_cast<size_t>(i)]);
@@ -353,8 +463,12 @@ public:
 		}
 		// viscous and buoyant
 		const std::vector<double> us = un, ws = wn;
-		const auto tk = [&](int i, int j) { return temperature(c(Z, i, j)); };
-		for (int i = 1; i < Nr; ++i) {
+		std::vector<double> kelvins(Z.size()); // (Stage 635) each cell's once a step
+		for (size_t k = 0; k < Z.size(); ++k) {
+			kelvins[k] = temperature(Z[k]);
+		}
+		const auto tk = [&](int i, int j) { return kelvins[static_cast<size_t>(i * Nz + j)]; };
+		rows(1, Nr, [&](int i) {
 			for (int j = 0; j < Nz; ++j) {
 				const auto at = [&](int a, int b) { return us[static_cast<size_t>(a * Nz + b)]; };
 				const double m = at(i, j), e = at(i + 1, j), wv = at(i - 1, j);
@@ -363,11 +477,11 @@ public:
 				const double lap = (rc[static_cast<size_t>(i)] * (e - m) - rc[static_cast<size_t>(i - 1)] * (m - wv)) / (r * h * h) + (n - 2.0 * m + s) / (h * h) - m / (r * r);
 				un[static_cast<size_t>(i * Nz + j)] = m + dt * d.nu * grows(0.5 * (tk(i, j) + tk(i - 1, j))) * lap;
 			}
-		}
+		});
 		for (int j = 0; j < Nz; ++j) {
 			un[static_cast<size_t>(Nr * Nz + j)] = un[static_cast<size_t>((Nr - 1) * Nz + j)]; // open at its side
 		}
-		for (int i = 0; i < Nr; ++i) {
+		rows(0, Nr, [&](int i) {
 			for (int j = 1; j < Nz; ++j) {
 				const auto at = [&](int a, int b) { return ws[static_cast<size_t>(a * (Nz + 1) + b)]; };
 				const double m = at(i, j);
@@ -378,7 +492,7 @@ public:
 			}
 			// open at its top: nothing comes in; (Stage 320) a floor: nothing goes through
 			wn[static_cast<size_t>(i * (Nz + 1) + Nz)] = floored ? 0.0 : std::max(wn[static_cast<size_t>(i * (Nz + 1) + Nz - 1)], 0.0);
-		}
+		});
 		project(un, wn, expands, dt);
 		u = std::move(un);
 		w = std::move(wn);
@@ -402,7 +516,7 @@ public:
 		};
 		const auto rho_at = [&](int a, int b) { return rho[static_cast<size_t>(std::min(a, Nr - 1) * Nz + std::clamp(b, 0, Nz - 1))]; };
 		std::vector<double> rhs(p.size());
-		for (int i = 0; i < Nr; ++i) {
+		rows(0, Nr, [&](int i) {
 			const double r_in = rf[static_cast<size_t>(i)], r_out = rf[static_cast<size_t>(i + 1)], r_c = rc[static_cast<size_t>(i)];
 			for (int j = 0; j < Nz; ++j) {
 				const double div = (r_out * un[static_cast<size_t>((i + 1) * Nz + j)] - r_in * un[static_cast<size_t>(i * Nz + j)]) / (r_c * h) +
@@ -413,69 +527,113 @@ public:
 				const double fs = j > 0 ? (1.0 - rho0 / (0.5 * (rho_at(i, j) + rho_at(i, j - 1)))) * (at(guess, i, j) - at(guess, i, j - 1)) / h : 0.0;
 				rhs[static_cast<size_t>(i * Nz + j)] = rho0 / dt * (div - expands[static_cast<size_t>(i * Nz + j)]) + (fe - fw) / (r_c * h) + (fn - fs) / h;
 			}
-		}
+		});
 		p_old = p;
 		p = poisson(rhs);
-		for (int i = 1; i <= Nr; ++i) {
+		rows(1, Nr + 1, [&](int i) {
 			for (int j = 0; j < Nz; ++j) {
 				const double r = i < Nr ? 0.5 * (c(rho, i, j) + c(rho, i - 1, j)) : c(rho, i - 1, j);
 				const double gp = (at(p, i, j) - at(p, i - 1, j)) / h, gg = (at(guess, i, j) - at(guess, i - 1, j)) / h;
 				un[static_cast<size_t>(i * Nz + j)] -= dt * (gp / rho0 + (1.0 / r - 1.0 / rho0) * gg);
 			}
-		}
-		for (int i = 0; i < Nr; ++i) {
+		});
+		rows(0, Nr, [&](int i) {
 			for (int j = 1; j <= (floored ? Nz - 1 : Nz); ++j) { // (a floor's face stays none)
 				const double r = j < Nz ? 0.5 * (c(rho, i, j) + c(rho, i, j - 1)) : c(rho, i, j - 1);
 				const double gp = (at(p, i, j) - at(p, i, j - 1)) / h, gg = (at(guess, i, j) - at(guess, i, j - 1)) / h;
 				wn[static_cast<size_t>(i * (Nz + 1) + j)] -= dt * (gp / rho0 + (1.0 / r - 1.0 / rho0) * gg);
 			}
-		}
+		});
 	}
 
+	// (Stage 635) ROWS rows' cosine transforms, four modes at a time: each mode's sum in j's order, as one at a time (the
+	// same bits), each cosine read once for every row
+	template <int ROWS> void forward(const double *f, double *modes) const {
+		int k = 0;
+		for (; k + 4 <= Nz; k += 4) {
+			const double *c0 = &cosines[static_cast<size_t>(k * Nz)], *c1 = c0 + Nz, *c2 = c1 + Nz, *c3 = c2 + Nz;
+			double s[ROWS][4] = {};
+			for (int j = 0; j < Nz; ++j) {
+				for (int r = 0; r < ROWS; ++r) {
+					const double v = f[r * Nz + j];
+					s[r][0] += c0[j] * v;
+					s[r][1] += c1[j] * v;
+					s[r][2] += c2[j] * v;
+					s[r][3] += c3[j] * v;
+				}
+			}
+			for (int r = 0; r < ROWS; ++r) {
+				for (int m = 0; m < 4; ++m) {
+					modes[r * Nz + k + m] = s[r][m];
+				}
+			}
+		}
+		for (; k < Nz; ++k) {
+			const double *cs = &cosines[static_cast<size_t>(k * Nz)];
+			double s[ROWS] = {};
+			for (int j = 0; j < Nz; ++j) {
+				for (int r = 0; r < ROWS; ++r) {
+					s[r] += cs[j] * f[r * Nz + j];
+				}
+			}
+			for (int r = 0; r < ROWS; ++r) {
+				modes[r * Nz + k] = s[r];
+			}
+		}
+	}
 	std::vector<double> poisson(const std::vector<double> &f) const {
 		std::vector<double> modes(f.size()), x(f.size()), out(f.size(), 0.0);
-		for (int i = 0; i < Nr; ++i) {
-			for (int k = 0; k < Nz; ++k) {
-				const double *cs = &cosines[static_cast<size_t>(k * Nz)];
-				const double *ff = &f[static_cast<size_t>(i * Nz)];
-				double s = 0.0;
+		rows(0, Nr / 2, [&](int pair) { forward<2>(&f[static_cast<size_t>(2 * pair * Nz)], &modes[static_cast<size_t>(2 * pair * Nz)]); });
+		if (Nr % 2 != 0) {
+			forward<1>(&f[static_cast<size_t>((Nr - 1) * Nz)], &modes[static_cast<size_t>((Nr - 1) * Nz)]);
+		}
+		pool.run(0, Nz, [&](int from, int to) {
+			std::vector<double> a(static_cast<size_t>(Nr)), b(a.size()), cc(a.size()), dd(a.size());
+			for (int k = from; k < to; ++k) {
+				solve_across(k, modes, x, a, b, cc, dd);
+			}
+		});
+		// back up the domain: each point's modes in k's order, as one at a time
+		rows(0, Nr, [&](int i) {
+			double *o = &out[static_cast<size_t>(i * Nz)];
+			const double *xi = &x[static_cast<size_t>(i * Nz)];
+			int k = 0;
+			for (; k + 4 <= Nz; k += 4) {
+				const double v0 = xi[k], v1 = xi[k + 1], v2 = xi[k + 2], v3 = xi[k + 3];
+				const double *c0 = &cosines[static_cast<size_t>(k * Nz)], *c1 = c0 + Nz, *c2 = c1 + Nz, *c3 = c2 + Nz;
 				for (int j = 0; j < Nz; ++j) {
-					s += cs[j] * ff[j];
+					o[j] = (((o[j] + c0[j] * v0) + c1[j] * v1) + c2[j] * v2) + c3[j] * v3;
 				}
-				modes[static_cast<size_t>(i * Nz + k)] = s;
 			}
-		}
-		std::vector<double> a(static_cast<size_t>(Nr)), b(a.size()), cc(a.size()), dd(a.size());
-		for (int k = 0; k < Nz; ++k) {
-			for (int i = 0; i < Nr; ++i) {
-				const size_t n = static_cast<size_t>(i);
-				const double e = rf[n + 1] / (rc[n] * h * h), wv = rf[n] / (rc[n] * h * h);
-				a[n] = wv;
-				cc[n] = i + 1 < Nr ? e : 0.0;
-				b[n] = -e - wv + lambda[static_cast<size_t>(k)] - (i + 1 < Nr ? 0.0 : e); // open: the ghost its negative
-				dd[n] = modes[static_cast<size_t>(i * Nz + k)];
-			}
-			for (size_t n = 1; n < a.size(); ++n) {
-				const double m = a[n] / b[n - 1];
-				b[n] -= m * cc[n - 1];
-				dd[n] -= m * dd[n - 1];
-			}
-			x[static_cast<size_t>((Nr - 1) * Nz + k)] = dd.back() / b.back();
-			for (int i = Nr - 2; i >= 0; --i) {
-				x[static_cast<size_t>(i * Nz + k)] = (dd[static_cast<size_t>(i)] - cc[static_cast<size_t>(i)] * x[static_cast<size_t>((i + 1) * Nz + k)]) / b[static_cast<size_t>(i)];
-			}
-		}
-		for (int i = 0; i < Nr; ++i) {
-			for (int k = 0; k < Nz; ++k) {
-				const double v = x[static_cast<size_t>(i * Nz + k)];
+			for (; k < Nz; ++k) {
+				const double v = xi[k];
 				const double *cs = &cosines[static_cast<size_t>(k * Nz)];
-				double *o = &out[static_cast<size_t>(i * Nz)];
 				for (int j = 0; j < Nz; ++j) {
 					o[j] += cs[j] * v;
 				}
 			}
-		}
+		});
 		return out;
+	}
+	// a mode's tridiagonal solve across the domain
+	void solve_across(int k, const std::vector<double> &modes, std::vector<double> &x, std::vector<double> &a, std::vector<double> &b, std::vector<double> &cc, std::vector<double> &dd) const {
+		for (int i = 0; i < Nr; ++i) {
+			const size_t n = static_cast<size_t>(i);
+			const double e = rf[n + 1] / (rc[n] * h * h), wv = rf[n] / (rc[n] * h * h);
+			a[n] = wv;
+			cc[n] = i + 1 < Nr ? e : 0.0;
+			b[n] = -e - wv + lambda[static_cast<size_t>(k)] - (i + 1 < Nr ? 0.0 : e); // open: the ghost its negative
+			dd[n] = modes[static_cast<size_t>(i * Nz + k)];
+		}
+		for (size_t n = 1; n < a.size(); ++n) {
+			const double m = a[n] / b[n - 1];
+			b[n] -= m * cc[n - 1];
+			dd[n] -= m * dd[n - 1];
+		}
+		x[static_cast<size_t>((Nr - 1) * Nz + k)] = dd.back() / b.back();
+		for (int i = Nr - 2; i >= 0; --i) {
+			x[static_cast<size_t>(i * Nz + k)] = (dd[static_cast<size_t>(i)] - cc[static_cast<size_t>(i)] * x[static_cast<size_t>((i + 1) * Nz + k)]) / b[static_cast<size_t>(i)];
+		}
 	}
 
 	// (Stage 488) the longest step its explicit diffusion and viscosity are stable at, where they are greatest (its
@@ -500,7 +658,7 @@ public:
 	// what each channel emits at a cell, a volume's worth: the mantle by its sheet and its scalar dissipation, the
 	// soot by its density, its share and Planck's ratio, the hot gas by how much lighter it is than the air
 	void emits(std::vector<double> &mantle, std::vector<double> &soot, std::vector<double> &hot) const {
-		for (int i = 0; i < Nr; ++i) {
+		rows(0, Nr, [&](int i) {
 			for (int j = 0; j < Nz; ++j) {
 				const size_t k = static_cast<size_t>(i * Nz + j);
 				const double z = Z[k];
@@ -512,7 +670,7 @@ public:
 				soot[k] = lives * rho[k] * Y[k] * pm::exp(14387.77 / 0.6 / 2000.0 - 14387.77 / 0.6 / t);
 				hot[k] = 1.0 - rho[k];
 			}
-		}
+		});
 	}
 };
 
@@ -657,8 +815,8 @@ Stream spirit(const Data &d, double share) {
 	return s;
 }
 
-Rung solve(const Data &d, const Stream &s, double param, double floor_m) {
-	Solver sv(d, s, floor_m);
+Rung solve(const Data &d, const Stream &s, double param, double floor_m, int threads) {
+	Solver sv(d, s, floor_m, threads);
 	Rung out;
 	out.param = param;
 	std::vector<double> mantle(sv.Z.size(), 0.0), soot = mantle, hot = mantle, sum_m = mantle, sum_s = mantle, sum_h = mantle, sum_y = mantle, sum_rho = mantle, axis_z(static_cast<size_t>(sv.Nz), 0.0);
