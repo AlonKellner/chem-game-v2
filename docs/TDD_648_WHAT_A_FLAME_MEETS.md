@@ -19,7 +19,9 @@ height, and what is given up said here (§6).
 | 648.3 | The solver's body and gauze (Azizi's law), the bench in `chem_flamegen` and the reader | done |
 | 648.4 | The screen: what stands over a flame, the guard | done |
 | 648.5 | The new rungs on the runners (twice: the first at a wrong gap); the tests | done |
-| 648.6 | Docs, the gate, the look, the sign-off | in progress |
+| 648.6 | Docs, the gate, the look (request 110: rejected) | done |
+| 648.7 | The look's three faults, their causes (question 116), the fix, the rungs again on the runners, sweeps | in progress |
+| 648.8 | The look again, the sign-off | |
 
 ## 1. The prototype
 
@@ -155,7 +157,7 @@ of a step under a fifth while every rung's free flame (88 mm and more) is far pa
 3. **The floors at four gaps are retired.** A flame read at a gap under the bench's reads the bench's.
 
 The rest of what is simplified is in GAME_SPEC's table:
-- the crucible is a cylinder as wide as its base;
+- the light behind a glass on the gauze is hidden by it as behind the crucible's porcelain (§9);
 - what a flame meets is cold;
 - the gauze is one layer of cells, its flame passing where its gas does (a cold gauze holds back a premixed flame,
   Davy's lamp);
@@ -190,6 +192,13 @@ rate over a spirit lamp, said before anything moves if the plume underheats; its
 
 ## 8. Tests
 
+- (question 116, §9) `test_flame_floor.cpp` too:
+  - the columns over a body seen to it (`seen_columns` on a field of 1: the near half over it, as free beside and under);
+  - no rung under the bench cut flat at its domain's top (each one whose box reached it solved again open);
+  - a crucible and a beaker over a Bunsen and a cartridge burner, the air swept shut at full gas and the gas swept down
+    at half air: no flat top (the top row under a twentieth of its most), and smooth (half the step, half the change);
+  - the bench's bodies held to the glassware's drawn shapes (the beaker's height, the crucible's rim and height).
+
 - `test_flame_floor.cpp` (lab_tests), Stage 648's:
   - the ladders under the bench (every kind and side, their gap, a Meker's all free);
   - the bench's bottoms against the glassware's;
@@ -204,3 +213,33 @@ rate over a spirit lamp, said before anything moves if the plume underheats; its
 - Others held to the bench: `test_flame_field`'s box-to-the-bit test under a gauze and a crucible; `test_flame_flicker`'s
   drawn specks against the bare wall (no pixel under 0.8 of it: soot before the wall takes some of its light);
   `test_soot`'s crucible (above); `test_shimmer`'s cases under a beaker at the bench's gap and coming down.
+
+## 9. The look at request 110, and its fix (question 116)
+
+The user looked at a crucible over a Bunsen (gas at 100 %, the air collar swept down) and rejected the stage (inbox
+request 110, 2026-12-21):
+1. near 90 % air the crucible's bottom turns more transparent, the band rising with less air to its top near 86 %, gone
+   from 64 % to 60 %;
+2. the flame looks as if it passes through the crucible, clearest near 38 % air;
+3. near 0 % air the flame ends in a flat top.
+
+Swept headless (the user's sweep, and the gas swept at fixed air; crucible and beaker), two causes, both general:
+- **A domain cap.** A rung's domain was open at its top `above_mm` (60 mm) over the body's bottom. 28 of the 92 rungs
+  under the bench had light at that top: cut flat there (fault 3). Blended with a shorter neighbour as the collar turns,
+  the cut row is a line or band moving through the glass (fault 1; over the beaker a floating line sinking from 70 % to
+  60 %).
+- **The whole line of sight drawn over the body.** A column summed the light behind the body as well as before it and
+  was drawn over the body's outline in full (fault 2; over the beaker an orange sheet on its lower part). The solved
+  crucible was also narrower than the drawn one: a 30 mm cylinder, the drawn one 30 mm at its base out to 50 mm at its
+  rim, 31 mm high. The shape test missed both: it counted only the light outside the outline.
+
+The fix (question 116, the inbox on the user's behalf, 2026-12-21):
+1. a rung whose box reaches its domain's top is solved again with the top a quarter over its free box's top
+   (`Bench::capped`; the generator's second pass, those rungs alone);
+2. the solved bodies are the drawn ones (the beaker 95 mm high, the crucible's sloping side to its rim and open air
+   over it: `Body::half_at`, from data/glassware.json's numbers, held to them by a test);
+3. a line of sight that meets a body holds the light in front of it alone (`seen_columns`); free rungs keep their bits
+   (a column with no body is its near half doubled, a power of two);
+4. the sweeps above as tests (§8).
+
+Every rung under the bench re-keys (the Body hash gains the shape and the seeing), 42 columns on the runners.

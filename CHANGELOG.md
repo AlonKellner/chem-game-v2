@@ -5,9 +5,13 @@
 - `docs/TDD_648_WHAT_A_FLAME_MEETS.md` (T-BURN-11b, Stage 616b; GAME_SPEC §12.5 "What a flame meets"; R-BURN-1).
   - **One gap on the bench**: a vessel over a burner stands on its tripod's gauze, a crucible in its triangle, either's
     bottom 54.45 mm over a gas burner's mouth and 51.05 mm over a spirit burner's wick (`bench_gap_mm`).
-  - **Solved under it**: each rung whose free flame reaches that gap is solved again under a 250 mL beaker's bottom on
-    a wire gauze and under a crucible's base. The flame spreads under the bottom, curls up the crucible's sides and
-    is held under the gauze beside the beaker, its gas passing it. 84 new rungs, on the runners.
+  - **Solved under it**: each rung whose free flame reaches that gap is solved again under a 250 mL beaker on a wire
+    gauze and under a crucible, each as drawn (the crucible sloping out to its rim, open air over it). The flame
+    spreads under the bottom, curls up the crucible's sides and is held under the gauze beside the beaker, its gas
+    passing it. 84 new rungs, on the runners; one whose light reaches its domain's top is solved again open over it.
+  - **Seen to what stands there** (question 116, after the look at request 110): over a vessel the light in front of
+    it alone is drawn; the light behind it is hidden (it was drawn through the crucible). No flat top, no band moving
+    up the crucible as the collar turns.
   - **The gauze**: a pressure loss by Azizi's fit for woven screens (2019), a laboratory gauze of 10 mesh, 24 SWG iron
     wire (`bench/wire_gauze`).
   - **Retired**: Stage 320's floors at four shares of the free flame (312 rungs). No free rung moved and no rung was

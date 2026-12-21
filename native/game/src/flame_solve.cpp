@@ -108,6 +108,36 @@ double smooth(double x) {
 
 double quench_share(const Data &d, double from_wall_m) { return smooth(from_wall_m / d.quench_m); }
 
+std::vector<double> seen_columns(const std::vector<double> &f, int Nr, int Nz, double h, const std::vector<unsigned char> *solid) {
+	std::vector<double> col(f.size(), 0.0);
+	const int fine = 4;
+	const auto at = [&f, Nz](int i, int j) { return f[static_cast<size_t>(i * Nz + j)]; };
+	for (int j = 0; j < Nz; ++j) {
+		for (int ix = 0; ix < Nr; ++ix) {
+			const double x = (ix + 0.5) * h;
+			double sum = 0.0;
+			bool met = false;
+			for (int y = 0; y < 2 * fine * Nr; ++y) {
+				const double yy = (y + 0.5) * h / fine, r = std::sqrt(x * x + yy * yy);
+				const double fi = r / h - 0.5;
+				if (fi > Nr - 1) {
+					break;
+				}
+				if (solid != nullptr && (*solid)[static_cast<size_t>(static_cast<int>(r / h) * Nz + j)] != 0) {
+					met = true; // (in the body: none of it, and the far half hidden)
+					continue;
+				}
+				const int i = std::max(0, static_cast<int>(std::floor(fi)));
+				const double fx = std::clamp(fi - i, 0.0, 1.0);
+				const double v = i + 1 < Nr ? (1.0 - fx) * at(i, j) + fx * at(i + 1, j) : at(i, j);
+				sum += v * h / fine;
+			}
+			col[static_cast<size_t>(ix * Nz + j)] = met ? sum : 2.0 * sum; // (a power of two: the free column's bits as they were)
+		}
+	}
+	return col;
+}
+
 double sinc_pi(double x) {
 	const double a = PI * x;
 	return std::abs(a) < 1e-4 ? 1.0 - a * a / 6.0 : pm::sin(a) / a;
@@ -803,32 +833,7 @@ public:
 // question 116) A line of sight that meets a body over the flame is seen to the body alone: its near half, from the body's
 // face to the eye (what is behind the body is hidden by it; what is in it is none of the flame's)
 std::vector<double> projected(const Solver &s, const std::vector<double> &f) {
-	std::vector<double> col(f.size(), 0.0);
-	const int fine = 4;
-	for (int j = 0; j < s.Nz; ++j) {
-		for (int ix = 0; ix < s.Nr; ++ix) {
-			const double x = (ix + 0.5) * s.h;
-			double sum = 0.0;
-			bool met = false;
-			for (int y = 0; y < 2 * fine * s.Nr; ++y) {
-				const double yy = (y + 0.5) * s.h / fine, r = std::sqrt(x * x + yy * yy);
-				const double fi = r / s.h - 0.5;
-				if (fi > s.Nr - 1) {
-					break;
-				}
-				if (s.in_body(static_cast<int>(r / s.h), j)) {
-					met = true; // (in the body: none of it, and the far half hidden)
-					continue;
-				}
-				const int i = std::max(0, static_cast<int>(std::floor(fi)));
-				const double fx = std::clamp(fi - i, 0.0, 1.0);
-				const double v = i + 1 < s.Nr ? (1.0 - fx) * s.c(f, i, j) + fx * s.c(f, i + 1, j) : s.c(f, i, j);
-				sum += v * s.h / fine;
-			}
-			col[static_cast<size_t>(ix * s.Nz + j)] = met ? sum : 2.0 * sum;
-		}
-	}
-	return col;
+	return seen_columns(f, s.Nr, s.Nz, s.h, s.narrow ? &s.solid : nullptr);
 }
 
 } // namespace

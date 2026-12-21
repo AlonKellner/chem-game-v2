@@ -201,6 +201,10 @@ Bench bench_of(const std::string &flame_json);
 // (Stage 320) what of a flame's light lives at a distance from a cold wall (m): nothing at it, all of it from its quench
 // layer on (half of methane in air's quenching distance), smoothly between
 double quench_share(const Data &d, double from_wall_m);
+// Abel's projection of an axisymmetric cell field (Nr x Nz cells of h, cell (i, j) at f[i * Nz + j]): the column through
+// each cell's x, both halves of each line of sight. (Stage 648, inbox question 116) Where `solid` marks a body's cells and
+// a line of sight meets one, its near half alone, the body's cells none of it: what is behind a body is hidden by it
+std::vector<double> seen_columns(const std::vector<double> &f, int Nr, int Nz, double h, const std::vector<unsigned char> *solid = nullptr);
 // methane's laminar flame speed at an equivalence ratio (m/s): a parabola in its logarithm through the measured points
 // (data/flame.json "field"), nought past the rich limit
 double flame_speed(const Data &d, double phi);

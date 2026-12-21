@@ -6,6 +6,7 @@
 // valve turned under it are smooth changes of each channel's light (R-LIQ-8). Nothing stands at another gap: the screen
 // is held to it (Ui::flame_floor).
 #include "lab/flame_field.hpp"
+#include "lab/flame_solve.hpp"
 #include "lab/lab.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
@@ -342,4 +343,126 @@ TEST_CASE("flame: a vessel set over each burner on the bench stands at its kind'
 	}
 	MESSAGE(held << " glasses over a flame, each at its burner's bench gap");
 	CHECK(held >= 10);
+}
+
+TEST_CASE("flame: over what stands over it a flame's light is the light in front of it alone, the light behind it hidden (Stage 648)") {
+	// (inbox question 116) a field of light 1 everywhere, 40 cells of 1 m across and 10 up; a body 10 cells wide from the
+	// 5th cell up: a line of sight over it holds what is between the body's face and the eye, beside it the whole chord
+	const int Nr = 40, Nz = 10;
+	const std::vector<double> f(static_cast<size_t>(Nr * Nz), 1.0);
+	std::vector<unsigned char> solid(f.size(), 0);
+	for (int i = 0; i < 10; ++i) {
+		for (int j = 5; j < Nz; ++j) {
+			solid[static_cast<size_t>(i * Nz + j)] = 1;
+		}
+	}
+	const std::vector<double> free = ff::seen_columns(f, Nr, Nz, 1.0), seen = ff::seen_columns(f, Nr, Nz, 1.0, &solid);
+	const double R = Nr - 0.5; // (the field's edge, its last cell's centre)
+	for (int ix = 0; ix < Nr; ++ix) {
+		const double x = ix + 0.5;
+		CAPTURE(ix);
+		for (int j = 0; j < Nz; ++j) {
+			const size_t k = static_cast<size_t>(ix * Nz + j);
+			if (j < 5 || ix >= 10) {
+				CHECK(seen[k] == free[k]); // (under it and beside it: as free)
+				continue;
+			}
+			// over it: the near half from its face (r = 10) out, at most half the free chord
+			CHECK(seen[k] == doctest::Approx(std::sqrt(R * R - x * x) - std::sqrt(100.0 - x * x)).epsilon(0.03));
+			CHECK(seen[k] <= 0.5 * free[k]);
+		}
+	}
+	// the free chord, both halves
+	CHECK(free[0] == doctest::Approx(2.0 * std::sqrt(R * R - 0.25)).epsilon(0.01));
+}
+
+TEST_CASE("flame: no flame under what stands over it on the bench is cut flat at its domain's top: a rung whose light reached it is solved again open over it (Stage 648)") {
+	// (inbox question 116) the domain's top `above_mm` over the body's bottom cut a tall lazy flame flat there (its box at
+	// the top), drawn as a flat top and, blended with a shorter rung, a band moving up the vessel
+	const ff::Bench bench = ff::bench_of(pupil::read("data/flame.json"));
+	int opened = 0, solved = 0;
+	for (const ff::Kind &line : ff::table()) {
+		std::vector<const ff::Kind *> all{ &line };
+		for (const ff::Kind &side : line.sides) {
+			all.push_back(&side);
+		}
+		for (const ff::Kind *k : all) {
+			CAPTURE(k->name);
+			for (int o = 0; o < static_cast<int>(k->floors.size()); ++o) {
+				for (size_t r = 0; r < k->rungs.size(); ++r) {
+					const ff::Rung &under = k->floors[static_cast<size_t>(o)][r];
+					if (!(under.floor > 0.0)) {
+						continue;
+					}
+					CAPTURE(o);
+					CAPTURE(under.param);
+					++solved;
+					ff::Body body = bench.body(o, under.floor, k->rungs[r].height_m);
+					REQUIRE(body.gap_m > 0.0);
+					if (ff::Bench::capped(body, under.height_m)) {
+						body = bench.body(o, under.floor, k->rungs[r].height_m, true);
+						++opened;
+					}
+					CHECK_FALSE(ff::Bench::capped(body, under.height_m));
+					CHECK(under.height_m < 0.985 * body.top_m);
+				}
+			}
+		}
+	}
+	MESSAGE(opened << " of " << solved << " solved open over their free box");
+	CHECK(solved > 0);
+}
+
+TEST_CASE("flame: a crucible and a beaker over a burner, its air swept shut at full gas and its gas swept down at half air, end in no flat top and change smoothly: half the sweep's step, half the change (Stage 648)") {
+	// (inbox question 116: the user's look at request 110 swept the collar under a crucible and saw a band rising through
+	// it from 90 % air to 60 % and a flat top near shut, both a rung cut at its domain's top)
+	for (const std::string name : { "bunsen", "cartridge" }) {
+		const ff::Kind &k = kind_of(name);
+		for (const int over : { ff::GAUZE, ff::CRUCIBLE }) {
+			for (const bool air_swept : { true, false }) {
+				CAPTURE(name);
+				CAPTURE(over);
+				CAPTURE(air_swept);
+				// the air from open to shut at the gas wide open; the gas from wide open to a twentieth at half air
+				const auto point = [air_swept](double s) { return air_swept ? ff::Point{ 1.0, 1.0 - s } : ff::Point{ 1.0 - 0.95 * s, 0.5 }; };
+				const auto largest = [&](int steps) {
+					std::array<double, 1 + ff::CHANNELS> most{};
+					ff::Field before;
+					for (int i = 0; i <= steps; ++i) {
+						const ff::Field f = ff::at(k, point(static_cast<double>(i) / steps), k.bench_gap_m, over);
+						if (i > 0) {
+							most[0] = std::max(most[0], std::fabs(f.height_m - before.height_m));
+							for (size_t n = 0; n < f.grid.size(); ++n) {
+								double &of = most[1 + n % ff::CHANNELS];
+								of = std::max(of, std::fabs(static_cast<double>(f.grid[n]) - before.grid[n]));
+							}
+						}
+						before = f;
+					}
+					return most;
+				};
+				const auto whole = largest(200), half = largest(400);
+				for (size_t c = 0; c < whole.size(); ++c) {
+					INFO((c == 0 ? std::string("its height") : "channel " + std::to_string(c - 1)) << ": " << half[c] << " a half step, " << whole[c] << " a whole");
+					CHECK(half[c] <= 0.6 * whole[c] + 1e-9);
+				}
+				// its top: each of its mantle and its soot in its box's top row under a twentieth of its most
+				for (int i = 0; i <= 40; ++i) {
+					const ff::Point p = point(i / 40.0);
+					const ff::Field f = ff::at(k, p, k.bench_gap_m, over);
+					for (const ff::Channel c : { ff::MANTLE, ff::SOOT }) {
+						double most = 0.0, top = 0.0;
+						for (int z = 0; z < ff::GRID_Z; ++z) {
+							for (int x = 0; x < ff::GRID_X; ++x) {
+								most = std::max(most, static_cast<double>(f.at(x, z, c)));
+								top = z == ff::GRID_Z - 1 ? std::max(top, static_cast<double>(f.at(x, z, c))) : top;
+							}
+						}
+						INFO("gas " << p.gas << ", air " << p.air << ", channel " << c << ": its top " << top << " of " << most);
+						CHECK(top <= 0.05 * most);
+					}
+				}
+			}
+		}
+	}
 }
