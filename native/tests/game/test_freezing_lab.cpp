@@ -239,7 +239,7 @@ TEST_CASE("freezing: salt water's ice comes to be a block with no jump: where it
 	into_the_bath(ui->lab());
 	namespace L = lab::optics_layout;
 	// the top of what is white in the tube, cm up its frame: its floating pile's to its surface's rim, its block's
-	const auto top_cm = [&]() {
+	const auto top_cm = [&](bool over) {
 		ui->frame(0.0);
 		const lab::OpticsScene &scene = ui->optics();
 		double top = 0.0;
@@ -251,6 +251,10 @@ TEST_CASE("freezing: salt water's ice comes to be a block with no jump: where it
 			}
 			const bool slab = lie[14] > 0.5 && lie[61] > lie[60];
 			top = std::max(top, lie[19] > 0.5 ? lie[22] : slab ? lie[15] + std::max({ lie[L::SURFACE_LIE + 6], lie[L::SURFACE_LIE + 8], 0.0 }) : 0.0);
+			for (int s = 0; slab && over && s < L::SLABS_MOST; ++s) { // (Stage 645: what floats stands over its surface, and its heap on it)
+				top = std::max(top, lie[L::SLABS_LIE + 2 * s + 1] > lie[L::SLABS_LIE + 2 * s] ? lie[L::SLABS_LIE + 2 * s + 1] : 0.0);
+			}
+			top = std::max(top, slab && lie[L::RAFT_LIE] > 0.0 ? lie[L::RAFT_LIE + 3] + lie[L::RAFT_LIE] : 0.0);
 		}
 		return top;
 	};
@@ -263,7 +267,7 @@ TEST_CASE("freezing: salt water's ice comes to be a block with no jump: where it
 		if (!(t.bed_share > 0.55)) {
 			continue;
 		}
-		const double top = top_cm();
+		const double top = top_cm(t.over_ml > 0.0);
 		const double moved = was > 0.0 ? std::abs(top - was) : 0.0;
 		most = std::max(most, moved);
 		at_block = t.block && !block ? moved : at_block;
