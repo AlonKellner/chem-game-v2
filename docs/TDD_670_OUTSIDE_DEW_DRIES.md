@@ -4,13 +4,13 @@ The user (2026-12-21): "I expect liquid hanging on glass to evaporate realistica
 Asked which, they had seen dew on a vessel's outside. The inbox, on their behalf: each face gives back what lies on its
 own side, a test that a wet wall dries in the room's air at a sourced rate, the sanitizers before the land, a look.
 
-**Status: in work.**
+**Status: built**, for its sign-off.
 
 | Phase | What | Status |
 |---|---|---|
 | 670.1 | A face read at its knots gives back its own side's (kernel, `deposit_on_walls`) | Done (§2) |
 | 670.2 | The rate, held to a weighed wetted wall's; a beaker's dew dries at it and is gone | Done (§3) |
-| 670.3 | `chem_tests` under the sanitizers; records | In work |
+| 670.3 | `chem_tests` under the sanitizers (run 50860905175: clean); records | Done (§4) |
 
 ## 1. Why it stayed
 
