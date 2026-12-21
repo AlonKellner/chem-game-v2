@@ -405,6 +405,13 @@ Record<Item> make_item_record() {
 					.when([](const Item &x) { return x.afloat.m3 > 0.0; })
 					.since(645)
 					.not_digested());
+	// (Stage 650) what rises from its floor: its rise time, how far into it, the most of it a picture shows, when last
+	// followed, its floor's strata as they lay
+	f.push_back(tuple<Item>("lift", { num<Item>("rise_s", IN(lift.rise_s)), num<Item>("elapsed_s", IN(lift.elapsed_s)), num<Item>("share", IN(lift.share)), whole<Item>("at", IN(lift.at)) })
+					.when([](const Item &x) { return x.lift.rise_s > 0.0; })
+					.since(650)
+					.not_digested());
+	f.push_back(list<Item>("lift_strata", IN(lift.strata), stratum_record).when([](const Item &x) { return !x.lift.strata.empty(); }).since(650).not_digested());
 	f.push_back(list<Item>("tipped", ITEM(tipped), stratum_solid_record).when([](const Item &x) { return !x.tipped.empty(); }).since(500).not_digested()); // (and its grains)
 
 	// each instrument's own settings: a balance (Stage 50), an electrode (Stage 110), a resistor (Stage 140), a

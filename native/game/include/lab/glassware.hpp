@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -9,6 +10,15 @@
 // (data/glassware.json), its outside profile turned about its axis. One model, read by the lab's capacity,
 // the liquid's level, the screen's silhouette and the tracer's surfaces. Lengths in cm.
 namespace lab::glass {
+
+// (Stage 71, GAME_SPEC §13) glassware's one drawing scale, pixels a centimetre on a bench of SQUARE_PX squares (the lab's
+// bench of 28 x 15 filling the screen's BENCH_W_PX x BENCH_H_PX: the 250 mL beaker 90 px wide); a bench of other squares
+// drawn at their share of it, the whole of it in view (its fit). (Stage 650) here for the lab's bounds on its own
+// pictures, the screen's scale (Ui::Impl::glass_px_per_cm)
+inline constexpr double PX_PER_CM = 11.75, SQUARE_PX = 40.0, BENCH_W_PX = 1120.0, BENCH_H_PX = 600.0;
+inline double fit_px_per_cm(int cols, int rows) {
+	return cols > 0 && rows > 0 ? PX_PER_CM * std::min(BENCH_W_PX / cols, BENCH_H_PX / rows) / SQUARE_PX : PX_PER_CM;
+}
 
 // A place in the half-plane of a section: r from the axis, y up from the base.
 struct Point {
