@@ -108,7 +108,9 @@ auto Ui::Impl::note_flows() -> void {
 		const bool on = f.ticks >= 0 && dt > 0.0;
 		f.was = on ? f.rate : 0.0;
 		f.rate = on ? (v.liquid_ml - f.ml) / dt : 0.0; // (a clock set back, a load: none, until two steps have run)
+		const double held = on ? v.condensed_ml - f.all : 0.0; // (its solids too)
 		f.ml = v.liquid_ml;
+		f.all = v.condensed_ml;
 		f.ticks = view.ticks;
 		// (Stage 666) what it gained beyond what was running into it comes in from nothing, from when the screen first has it
 		// (a command's steps, a pour's or an advance's, are run between two frames: the person sees none of them), given to
@@ -120,7 +122,8 @@ auto Ui::Impl::note_flows() -> void {
 			a.from_floor = std::min(a.from_floor, count - 1); // (its layer made one with the one under it)
 		}
 		const double ran = clock - f.seen < RUNS_ON_S ? f.was * dt : 0.0; // what the flow of the step before accounts for
-		const double change = on ? f.rate * dt : 0.0;
+		// (what froze or melted where it was neither came nor went: no more than all it holds changed by)
+		const double liquid = on ? f.rate * dt : 0.0, change = liquid > 0.0 ? std::min(liquid, std::max(held, 0.0)) : std::max(liquid, std::min(held, 0.0));
 		double gained = std::max(change - std::max(ran, 0.0), 0.0), lost = std::max(std::min(ran, 0.0) - change, 0.0);
 		const glass::Vessel *g = gained + lost > 0.0 ? glass_of(v) : nullptr;
 		if (g != nullptr && std::fabs(g->level(v.liquid_ml) - g->level(std::max(v.liquid_ml - gained + lost, 0.0))) < SEEN_FLOW_PX * (bench_cm_x(1.0f) - bench_cm_x(0.0f))) {
@@ -242,9 +245,12 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 }
 
 bool Ui::Impl::arriving() const {
-	return std::any_of(flowing.begin(), flowing.end(), [this](const auto &f) {
-		return std::any_of(f.second.arriving.begin(), f.second.arriving.end(), [this](const auto &a) { return clock - a.since < ARRIVE_S; });
-	});
+	const auto any = [this](const std::map<std::string, Flowing> &of) {
+		return std::any_of(of.begin(), of.end(), [this](const auto &f) {
+			return std::any_of(f.second.arriving.begin(), f.second.arriving.end(), [this](const auto &a) { return clock - a.since < ARRIVE_S; });
+		});
+	};
+	return any(flowing) || any(other_face.flowing);
 }
 
 auto Ui::Impl::plate_read(const std::vector<OpticsBody> &bodies) -> void {

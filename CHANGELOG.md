@@ -7,6 +7,8 @@
   - **What a vessel gains at once comes in over 0.3 s** of the screen's clock, its level with it: a gentle pour's layer, a
     vessel's first liquid, more of what it has. It came in one frame (density_column's "10 % on that", triiodide's
     "Stopper it", specific_heat 2 and 6). A steady pour is drawn as before.
+  - **What a vessel is poured from falls as smoothly**, over the same 0.3 s, unless it is emptied or loses a layer whole.
+  - **Side by side, each lab's liquids are drawn by its own flows.** The lab not chosen was drawn on by the other's.
 
 ## 0.667.2 (2026-12-21, Stage 655; main's Windows smoke runs again)
 

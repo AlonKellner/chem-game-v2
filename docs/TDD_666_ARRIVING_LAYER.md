@@ -40,6 +40,15 @@ a walk names a moment by the tile that moved most, and the vessel filled moved m
 layer, and drawn going over the same 0.3 s. A vessel emptied, or one that lost a layer whole, is as it is at once: it has
 nothing left to draw the loss with (extraction's pipettes, triiodide 34's beaker: rows of the record, as before).
 
+**What freezes neither came nor went.** Water that froze in its tube left the liquid, was noted as a loss, and was drawn
+going while its ice already stood there: the ice's top moved 3.84 cm in a step (`lab_tests` "freezing: salt water's ice
+comes to be a block with no jump", the runners' gate on e31fa2897). So a gain or a loss is no more than what all the
+vessel holds, its solids too, changed by the same way (`Flowing::all`).
+
+**A pair's two labs.** `flowing` was the screen's, noted for the lab shown alone, so the other half was drawn on by the
+wrong lab's flows (since Stage 265; too small to see until a gain was eased: "shadow sides: a half draws what one screen
+draws of its lab", the same gate). It is a face's now, each lab's noted from its own view.
+
 `drawn_item` draws an arriving layer less what of its gain has yet to come, gain x (1 - smoothstep(age / `ARRIVE_S`)):
 its liquid, its dissolved and mixing volumes and its contents (amounts, masses, volumes) by the share left, and the
 vessel's liquid and condensed volume less what that takes, so its level comes up with it. `ARRIVE_S` is 0.3 s of the
