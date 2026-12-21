@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-21, Stage 671; a supply from the cabinet is the hand's at its click again)
+
+- `docs/TDD_671_CABINET_AT_ITS_CLICK.md`. Stage 588's fix-forward: main's carry records (`carry_record`,
+  `carried_gpu.json`) failed on the mark "across".
+- **A supply taken from the cabinet is the hand's at its click**, as before Stage 588. Stage 588 had made it wait for the
+  pointer to move, as a burner on the bench clicked for its valve waits under its gauze. Its change of layer and the
+  hand's ease then came in its carry's first frames, torn. What stands on the bench still waits (Stage 588).
+
 ## 0.662.0 (2026-12-21, Stage 662; a time limit from what was measured, not from the seed)
 
 - `docs/TDD_662_LIMITS_FROM_MEASURES.md`. Tooling only: no behaviour of the lab and no record moves.
