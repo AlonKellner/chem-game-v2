@@ -65,4 +65,4 @@ freezing_ideal's rows left are main's (step 2 salt, step 4 bath, both labs); fre
 | 693.1 | The row's cause (TDD 675 §4); `heap_passes`; the lift's picture by it; `float.11` | Done |
 | 693.2 | Walked: freezing_ideal, freezing_point | Done |
 | 693.3 | The commit gate (engine-free) on cf4f1f4df: 1,680 entries, none failed; it left float.10, float.11, freezing_lab.* and strata_lab.2, 6, 8, 11 to main's verification, each run by hand (the 54 cases of §3) | Done |
-| 693.4 | The sign-off | |
+| 693.4 | The sign-off: the inbox, on the user's behalf (request 156), on a condition: every experiment the change reaches walked on the runners before the land (the 15 where a solid lighter than its liquid lies on a floor: freezing_point, heating_curve, charles, thermometer, cold_finger, cold_flask, dew, alum, ammine, freezing_ideal, size_by_settling, batch_settling, spin_law, density_column, isopycnic), landing after 675 | Done |
