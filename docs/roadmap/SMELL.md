@@ -444,6 +444,26 @@ every smell":
     recommendations"): its nearest relative's own look, altered by **0.3** of the spread between relatives'
     looks; no relative under a likeness of **0.45** (it then goes by its groups); its pleasantness and its
     threshold its five nearest relatives', **with no dice** (in place of the plan's "with the learned spread").
+21. **The fragrance data is allowed** (the user, 2026-12-21, through the inbox): "I approve of using the
+    non-commercial fragrance data. It falls under fair use, and we're not selling this game anyway." GoodScents'
+    and Leffingwell's labels (OpenPOM's merged set: 4,983 molecules, 138 labels) and Dravnieks' profiles may go
+    into rows and into training, not only be shown for reference. The terms as they stand (`docs/DATA_SOURCES.md`):
+    Leffingwell CC BY-NC, GoodScents and Dravnieks with none stated. The reason is the game's not being sold:
+    selling it reopens the decision. A row says which source each of its words came from.
+22. **A compound is described by every permitted source together** (the user, 2026-12-21, through the inbox: "go
+    with your recommendation"). The words came mostly from PubChem's hazard and food statements, which say little
+    of the experience (618 of the 824 wide rows have no word of experience, and the pairs the eye cannot tell
+    apart are alike smells worded apart). The next stage: PubChem's statements, the fragrance labels, Keller's 19
+    descriptors and Dravnieks' profiles together, each weighted by how far it can be trusted; a look found against
+    all of a compound's descriptions at once, not one wording; where sources agree a row says so. Measured against
+    today's table: recognition, the words read, the pairs the same to the eye, kin.
+23. **A look is found from several random starts, and is their L1 centroid** (the user's design, 2026-12-21,
+    through the inbox): each table found from several starts at once, a row's numbers the point that minimises
+    the summed L1 distance to the starts' (the coordinate-wise median), so that a start gone astray is ignored.
+    To handle: circular parameters and parts that can be exchanged are aligned between starts first; the median
+    of several optima need not be one, so it is scored again and polished from there where it scores worse; the
+    cost said in hours. The number of starts by what the spread between starts says. The plan is asked of the
+    inbox before it is built.
 
 **What "works" means (the second plan's measures),** scored on held-out smells by an encoder that took no part in
 training, and on the lab's rows as a set: D1 each lab smell recognised among the others; D2 no two different smells
@@ -481,9 +501,8 @@ frame).
 - **The standard room smell level** and the gain's time constants are design values: the review page shows the same
   scene at three levels for the user to pick.
 - **What ships.** The rows' sources that may ship (PubChem's hazard statements, measured thresholds as facts) are
-  the table's; the fragrance labels stay research-only. The mapping to the bands and the relatives' rule are trained
-  with those labels' descriptions among their smells: whether their numbers may ship is the user's to decide at the
-  review page, with the score of each trained on the shippable rows alone beside it.
+  the table's, and since the user's decision of 2026-12-21 (§9, 21) the fragrance labels and Dravnieks' profiles
+  with them, while the game is not sold. The question of numbers trained with those labels is closed by it.
 - **Smells the simulation never puts in the air.** Most of the user's list are not species of the game yet
   (hydrogen sulfide, chlorine, the esters): their rows wait for their species. Those are the kernel's work, outside
   this track.

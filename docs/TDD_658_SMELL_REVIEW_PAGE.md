@@ -144,9 +144,14 @@ of the smells logics, proceed with recommendations." So a compound with no row i
 likeness of 0.45, its pleasantness and threshold its five nearest relatives' with no dice. The page shows it and
 asks nothing of it.
 
-Left for the user's review on the page: the rows' words (the lab's 43 settled by hand at Stage 637; the wide
-table's 562 are drafts no person has read) and the pairs the eye cannot tell apart; the standard room smell level;
-the pulse's and the drift's design values; the edge; the go for the game stages.
+And after the page was first asked (the user, 2026-12-21, through the inbox; `docs/roadmap/SMELL.md` §9, 21 to 23):
+the fragrance data is allowed in rows and in training; the next stage describes every compound from all the
+permitted sources together and finds the looks again, from several random starts, a row's numbers their L1
+centroid. So the page says of the wide table's 562 drafts and of the pairs the eye cannot tell apart that **there
+is no need to correct them**: they are rewritten.
+
+Left for the user's review on the page: the lab's 43 rows' words (settled by hand at Stage 637); the standard room
+smell level; the pulse's and the drift's design values; the edge; the go for the game stages.
 
 ## 7. Verification
 
