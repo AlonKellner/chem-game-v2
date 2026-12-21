@@ -550,6 +550,11 @@ every smell":
     who turns motion off). A borrowed smell ("like X": `described.likened`) says so in its words. The words shown
     come from `data/smell/`, under its own licence (decision 29). Where the words stand on the screen is agreed
     with the session redoing the screen and the HUD; the plumes step 6 reads are the burners session's design.
+    **Where it stands, proposed by that session (2026-12-21) and not settled until the user picks a layout from
+    its mock-ups**: a card that follows the cursor (the glyph, the words, the strength), flipped to the cursor's
+    other side near an edge; a docked corner as the still, keyboard-reached form; the one text style and backing
+    all words over the scene will use; eased in and out; the words in the semantic tree. T-SMELL-7's sketch
+    waits for that choice.
 32. **The concentration at a point is read, not derived** (agreed with the burners session, 2026-12-21): the
     plume design brings one reader, the share of a mouth's gas at a bench point (and its mean over a disc), each
     gas there the room's fraction plus that share of the mouth's excess, for every gas whether it is seen or
