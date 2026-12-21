@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-21, Stage 662; a time limit from what was measured, not from the seed)
+## 0.662.0 (2026-12-21, Stage 662; a time limit from what was measured, not from the seed)
 
 - `docs/TDD_662_LIMITS_FROM_MEASURES.md`. Tooling only: no behaviour of the lab and no record moves.
 - **Main's two known failures, `lab_tests.footprint.6` and `lab_tests.next_body.7.0`, were limits, not a slowdown.**
