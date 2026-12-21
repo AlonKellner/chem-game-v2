@@ -1775,6 +1775,10 @@ struct Ui::Impl {
 		std::map<std::string, Picture> balances, meters, spectro_shows;
 		std::map<std::string, std::array<double, 401>> flame_glows;
 		std::map<std::string, std::vector<std::pair<double, double>>> flame_spikes;
+		// (Stage 664) each lab's flames and clouds as last drawn: what they come from, and go to, is their own lab's
+		std::map<std::string, FlameField> flame_fields;
+		std::map<std::string, FlameShown> flames_shown;
+		std::map<std::string, CloudField> cloud_fields;
 		std::map<std::string, CameraState> cameras;
 		std::deque<OpticsRelay> relays_at_view;
 		std::map<std::string, OpticsPrint> prints; // (Stage 345)
