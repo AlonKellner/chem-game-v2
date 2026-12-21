@@ -512,7 +512,14 @@ every smell":
     **takes that chemical's own row's words** where no source says a word of experience, and says so; no further
     fragrance datasets now (they describe what is described already), Mayhew 2022 (smells or not) as a check on
     the odourless rows; the zeroing rule by its strict reading (a number at rest where under 2% of the look's
-    pixels change noticeably); the L1 price at 0.1.
+    pixels change noticeably); the L1 price at 0.1. **The zeroing rule's reading, changed the same day on what
+    was measured** (the user, in the smell session, of the recommendation: "Approved, proceed with your
+    recommendations"): decided row by row by the finder's own encoder and scored by SigLIP 2 on ten seeds of
+    sightings, the strict reading costs recognition (-0.012 ± 0.005: a softness no eye sees still tells an
+    encoder something) and putting the form's numbers at rest where the look stays the same in kind gains it
+    (+0.020 ± 0.005). So: **a softness goes to nothing only where under 2% of the pixels change; curl, wiggle,
+    breakup and roughness where the look stays the same in kind; a row's switch kept only where it loses no
+    sighting** (`make smell-rest LOOSE='curl,wiggle,breakup,rough'`; the stage's TDD, 9.3 and 9.4).
 
 **What "works" means (the second plan's measures),** scored on held-out smells by an encoder that took no part in
 training, and on the lab's rows as a set: D1 each lab smell recognised among the others; D2 no two different smells

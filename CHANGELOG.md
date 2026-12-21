@@ -18,6 +18,19 @@
   for every row), `SIDE=` (the picture's size), `L1=` (the price, default none).
 - **The knobs' panel** (`make smell-knobs`, `build/smell/knobs.html`): every number of a row a slider, any taken
   out, kept tables' rows to begin from, drawn live by the shader. Local only.
+- **A compound described by every source together** (`smell/described.py`; the user, 2026-12-21): one prompt of
+  the six words most said, each source by its trust (how well it is found again by the others: Dravnieks 1.15,
+  PubChem and the fragrance labels 1.0, Keller 0.37), the sources and their agreement kept with the row; a
+  compound only compared to a chemical ("amine-like") takes that chemical's own row's words, and says so. 1,127
+  of the wide rows are described (867 before), 145 of them by what they are like.
+- **One table of several starts** (`make smell-middle`; `learned.middle_of`, `agree`): each row from its most
+  central start, then polished (`make smell-found START= RATE=`; the wide table a part at a time). On the lab's
+  43, five starts: recognised 0.903 (one start: 0.82 to 0.93); two such tables agree more than two starts do.
+- **A number at rest** (`make smell-rest`; `tell.rested`, `at_rest`, `changed`; the user's zeroing rule): a
+  softness at nothing only where under 2% of the pixels change, curl, wiggle, breakup and roughness where the
+  look stays the same in kind, a row's switch kept only where it loses no sighting by the finder's own encoder.
+  On the lab's table 1.86 of a row's 6 such numbers go to nothing and the recognition by the scoring encoder
+  rises 0.020 ± 0.005 (the strict reading, pixel by pixel for all: -0.012 ± 0.005).
 
 ## 0.660.0 (2026-12-21, Stage 660; solubility's golden record played in parts)
 

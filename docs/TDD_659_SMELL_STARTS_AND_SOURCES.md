@@ -291,14 +291,77 @@ put at exactly it in a row when **the eye sees no change and the recognition hol
   (`JND`, 0.02 in OKLab), at the same moments, both as the eye pools a glyph and close up (every pixel its own:
   the overlay zoomed in, where a softness is as wide as the bands make it). Numbers are tried from the one that
   changes least, each against the look as found, so several at rest together still change under 2% of it.
-- **The recognition** (`rested`): the lab's looks' sightings recognised (D1, three seeds) may fall by 0.01
-  (`REST`) at most; where they fall by more the 2% is halved and it is tried again.
-- **The looser reading** (`KIND=1`, `same_kind`): the look stays the same in kind (D2's eye: its colours within a
-  step, its form within what moving alone does). Measured beside the strict one; not used: it cannot see an
-  edge's softness, and would put every softness at rest, the plainly soft ones too.
+- **The recognition** (`rested`), row by row: a row's numbers go to rest only where its own switch loses no
+  sighting of the lab's looks (three seeds of sightings; the other rows as found), decided by **the finder's own
+  encoder** (`BY=clip_laion`), so the scoring encoder (SigLIP 2) still took no part. The table at rest is then
+  scored on sightings it was not chosen by, and kept only where those fall by 0.01 (`REST`) at most.
+- **Three readings of "the eye sees no change"**, measured beside each other in 9.4:
+  - *strict*: every number pixel by pixel, as above;
+  - *loose* (`KIND=1`, `same_kind`): the look stays the same in kind (D2's eye: its colours within a step, its
+    form within what moving alone does). It cannot see an edge's softness, so alone it would put plainly soft
+    edges at nothing;
+  - *between* (`LOOSE='curl,wiggle,breakup,rough'`): a softness pixel by pixel, the form's four in kind. The
+    pixel-judged numbers are tried first.
 
-*(The counts on the final tables, the two-table check, the scores and the wide table's measures are written here
-when the runs end.)*
+### 9.4 The lab's 43 from ten starts
+
+Ten findings (`EDGE=two`, `L1=0.1`, `TELL=8`, the direction held; seeds 0 to 9), the quick scores (section 4's):
+
+| Table | D1 | S1 |
+|---|---|---|
+| One start (ten of them) | 0.82 to 0.93, mean 0.876 | 0.81 to 0.86 |
+| Five starts, each row from its most central start (seeds 0 to 4; 5 to 9) | 0.891; 0.924 | 0.847; 0.831 |
+| ... polished (60 steps at 0.02) | **0.903**; 0.938 | 0.869; 0.844 |
+| Five starts' plain median (seeds 0 to 4) | 0.837 | 0.814 |
+| One start polished (seed 0: 0.835 as found) | 0.847 | 0.849 |
+
+No pair of different smells the same to the eye in any of them. The table of seeds 0 to 4, polished (`lab_m5a_p`),
+is the lab's; of its rows 4, 10, 12, 9 and 8 are of the five starts.
+
+**The check asked with the plan** (two such tables from ten starts agree more than two single starts do): yes,
+by a little. Each number's correlation over the rows, by part; 20 ways of dealing the ten starts in two fives:
+
+| | Colours | Knobs | Softnesses | A row nearer its own row of the other table |
+|---|---|---|---|---|
+| Two single starts (45 pairs) | 0.52 | 0.23 | 0.44 | 0.82 |
+| Two tables of five, each row from its most central start | 0.63 ± 0.05 | 0.33 ± 0.03 | 0.46 ± 0.08 | 0.88 |
+| Two tables of five, the plain median | 0.77 ± 0.02 | 0.43 ± 0.04 | 0.76 ± 0.04 | 0.96 |
+
+The plain median is found again far more closely and is recognised less (0.837 against 0.891): a middle of five
+looks is a tamer look. What the game ships is one table, found once, and a compound added later is found against
+it as it stands, so being recognised counts for more than being found again; the user's choice stands.
+
+**A softness no eye sees still tells the encoder something.** The first form of the rule (every row the eye
+passes, then the table's recognition) was refused at every strictness: with 28 to 31 rows' softnesses at nothing
+(under 2% of their pixels changed, most of them none) the sightings recognised fell from 0.903 to 0.882. Measured
+on ten seeds of sightings, paired: -0.013 ± 0.005 for the rows the eye passes, -0.023 ± 0.006 for every softness at
+nothing; the softnesses moved by up to 0.02 either way (as unseen, no direction): -0.001, +0.004, -0.006, -0.001.
+So the fall is small and real, and the rule decides **row by row**: a row's numbers go to rest only where its own
+switch loses no sighting (`rested`), and the table at rest is then scored on sightings it was not chosen by.
+
+**The three readings on the lab's table** (`lab_m5a_p`; decided by the finder's encoder on seeds 0 to 2, checked
+by it on seeds 10 to 12, then scored by SigLIP 2, which decided nothing, on ten seeds of sightings, each against
+the table as found, paired):
+
+| Reading | Rows the eye passes / refused by the recognition | At rest, of 6 a row | Soft before, soft after | Breakup, wiggle, rough, curl | The finder's encoder | SigLIP 2 (0.894 as found) |
+|---|---|---|---|---|---|---|
+| Strict | 37 / 1 | 1.37 | 27, 30 | 0, 2, 0, 0 | 0.926 to 0.922 | 0.883: **-0.012 ± 0.005** |
+| Between | 43 / 10 | 1.86 | 21, 23 | 22, 8, 4, 2 | 0.926 to 0.950 | 0.915: **+0.020 ± 0.005** |
+| Loose | 43 / 14 | 2.16 | 29, 29 | 18, 9, 6, 2 | 0.926 to 0.948 | 0.919: **+0.024 ± 0.007** |
+
+- The strict reading puts almost only softnesses at rest (curl, breakup and roughness change 30 to 65% of a
+  look's pixels wherever they are not already nothing) and costs a little by the encoder that did not decide:
+  the softness finding above, again. (A first run decided by SigLIP 2 itself read 0.870 to 0.878 for strict and
+  0.870 to 0.924 for loose: the scorer had chosen, so those are not the stage's numbers.)
+- Breakup, wiggle and roughness at rest where the look keeps its kind and its row loses no sighting **gain**
+  recognition: a plainer form survives being cut, turned and faded.
+- The loose reading also takes softnesses the eye plainly sees (ammonia's, ethyl acetate's, toluene's on the
+  sheet); the reading between keeps them and gains as much within the spread. **The reading between is the
+  rule** (the user, 2026-12-21, on these numbers; the strict one had been approved before them).
+- The sheet: `build/smell/ablation659/4_several_starts_and_numbers_at_rest.png` (ten lab smells, as found and by
+  each reading, the numbers at rest named under each).
+
+*(The wide table's counts and measures are written here when its runs end.)*
 
 ## 10. Verification
 
