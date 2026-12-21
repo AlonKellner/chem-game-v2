@@ -424,13 +424,14 @@ every smell":
 18. **The look is sharp at any zoom** (the user, 2026-12-21): "currently the animation is rendered with pixels at a
     very specific scale. In game on the full screen mode it should support any zoom scale, and have anti-aliasing
     or something to make sure it's not pixelated. Perhaps signed distance fields is the correct solution here?"
-    Proposed to the user (their answer open): the bands are a formula of the place, a field cut at a level, which
-    is what a distance field is without a texture of one: the shader makes an edge one pixel wide by the field's
-    own slope on the screen, at any zoom; where a band would be under two pixels wide the pattern fades to its
-    mean colour (no shimmer far out); and the pattern is held to the bench (it does not swim under a pan) while
-    its size on the screen is kept by the doublings `bands_field` already mixes between, so a smell looks the same
-    at any zoom (a band's width is one of the things smells are told apart by). The other way, for the user to
-    choose between: the bands grow with the zoom as the bench does.
+    The bands are a formula of the place, a field cut at a level, which is what a distance field is without a
+    texture of one: the shader makes an edge one pixel wide by the field's own slope on the screen, at any zoom;
+    where a band would be under two pixels wide the pattern fades to its mean colour (no shimmer far out). The
+    pattern is held to the bench (it does not swim under a pan) and, **the user's choice of two shown on a strip
+    (Stage 654, 2026-12-21): "I like the second option, of bands growing with the zoom, sharp at every level"**:
+    the bands grow and shrink with the zoom as everything on the bench does. Not taken: their size on the screen
+    kept by the doubling nearest the zoom (the same character at every zoom), and the two doublings mixed (a third
+    pattern between doublings). The cursor's glyph is drawn at its panel's own size whatever the zoom.
 19. **The smell's motion goes by the host's time** (the user, 2026-12-21): "smell animations should always fit the
     host time, and not be affected by the speedup or slowdown of the lab, they are independent from the rest of
     the animations." The bands' drift, the tint's pulse and the face's flash, and the easing of the strength shown,
