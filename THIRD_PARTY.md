@@ -23,6 +23,13 @@ The Windows package also carries Microsoft's C++ runtime, as its redistribution 
 - **thermo** (Copyright (C) 2016-2020 Caleb Bell, MIT, below): Joback and Reid's group table in `data/estimators.json`, 24 of
   its 41 groups.
 
+## The smell track's research files
+
+`tools/smell/`, `bench/smell/` and `docs/TDD_593_SMELL_FROM_STRUCTURE.md` are covered by neither the MIT licence nor CC BY 4.0. They
+hold words from others' sources, some 220 labels of a set that joins Leffingwell's (CC BY-NC 4.0) to a scrape of The Good Scents
+Company, which states no terms. Their terms are in `tools/smell/TERMS.md` and `bench/smell/TERMS.md` where those files are
+present, and in `tools/smell/sources.json`. No package carries them.
+
 ## fdlibm
 
     Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
