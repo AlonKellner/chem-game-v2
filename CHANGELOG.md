@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 647; a flask stood in a bath is held over it while the panel asks, and goes down into it)
+## 0.647.0 (2026-12-20, Stage 647; a flask stood in a bath is held over it while the panel asks, and goes down into it)
 
 - `docs/TDD_647_INTO_THE_BATH.md` (GAME_SPEC §13.3; dumas's SM1 step 7, the inbox's order with Stage 646's sign-off).
   - **What is let go over another vessel stays where the hand let it go while the panel asks**, rising until its foot
