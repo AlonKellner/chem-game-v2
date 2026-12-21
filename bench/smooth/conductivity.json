@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "conductivity",
 	"unresolved": 0,
-	"million_samples": 11,
+	"million_samples": 9,
 	"rows": [
 		{
 			"step": 4,
@@ -13,36 +13,12 @@
 			"tiles": 4
 		},
 		{
-			"step": 5,
-			"title": "Water to it",
-			"thing": "water",
-			"frames": 2,
-			"eye": 141.8,
-			"tiles": 32
-		},
-		{
-			"step": 6,
-			"title": "Fill the burette",
-			"thing": "base",
-			"frames": 2,
-			"eye": 138.9,
-			"tiles": 34
-		},
-		{
 			"step": 6,
 			"title": "Fill the burette",
 			"thing": "flask",
 			"frames": 1,
 			"eye": 9.9,
-			"tiles": 8
-		},
-		{
-			"step": 7,
-			"title": "Log the conductivity",
-			"thing": "flask",
-			"frames": 2,
-			"eye": 11.4,
-			"tiles": 5
+			"tiles": 3
 		}
 	]
 }

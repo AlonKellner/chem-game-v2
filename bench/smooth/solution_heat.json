@@ -2,23 +2,15 @@
 	"format": "chem-smooth-record/1",
 	"id": "solution_heat",
 	"unresolved": 0,
-	"million_samples": 18,
+	"million_samples": 14,
 	"rows": [
-		{
-			"step": 8,
-			"title": "The blue salt into the right beaker",
-			"thing": "hydrate",
-			"frames": 1,
-			"eye": 62.4,
-			"tiles": 5
-		},
 		{
 			"step": 9,
 			"title": "Stir it too",
 			"thing": "hydrate",
 			"frames": 1,
-			"eye": 66.1,
-			"tiles": 3
+			"eye": 63.4,
+			"tiles": 2
 		},
 		{
 			"step": 10,

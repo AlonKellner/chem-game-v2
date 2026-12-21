@@ -2,31 +2,15 @@
 	"format": "chem-smooth-record/1",
 	"id": "heating_curve",
 	"unresolved": 0,
-	"million_samples": 14,
+	"million_samples": 12,
 	"rows": [
-		{
-			"step": 2,
-			"title": "Log the cup's temperature",
-			"thing": "cup",
-			"frames": 2,
-			"eye": 13.5,
-			"tiles": 4
-		},
-		{
-			"step": 3,
-			"title": "The ice into the cup",
-			"thing": "cubes",
-			"frames": 2,
-			"eye": 17.9,
-			"tiles": 21
-		},
 		{
 			"step": 4,
 			"title": "Stir the cup",
 			"thing": "cup",
-			"frames": 3,
+			"frames": 1,
 			"eye": 16.0,
-			"tiles": 7
+			"tiles": 12
 		},
 		{
 			"step": 5,
@@ -34,14 +18,6 @@
 			"thing": "ice",
 			"frames": 1,
 			"eye": 8.3,
-			"tiles": 2
-		},
-		{
-			"step": 6,
-			"title": "Log the ice's temperature",
-			"thing": "ice",
-			"frames": 2,
-			"eye": 7.5,
 			"tiles": 2
 		},
 		{
@@ -53,44 +29,20 @@
 			"tiles": 4
 		},
 		{
-			"step": 10,
-			"title": "Ice warming",
-			"thing": "ice",
-			"frames": 1,
-			"eye": 7.8,
-			"tiles": 2
-		},
-		{
-			"step": 11,
-			"title": "Stir it",
-			"thing": "ice",
-			"frames": 2,
-			"eye": 18.3,
-			"tiles": 1
-		},
-		{
 			"step": 12,
 			"title": "The first plateau",
 			"thing": "ice",
-			"frames": 3,
-			"eye": 7.9,
-			"tiles": 8
+			"frames": 2,
+			"eye": 8.3,
+			"tiles": 9
 		},
 		{
 			"step": 13,
 			"title": "The rise, and the second plateau",
 			"thing": "ice",
 			"frames": 1,
-			"eye": 16.2,
-			"tiles": 6
-		},
-		{
-			"step": 14,
-			"title": "The burner off",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 64.1,
-			"tiles": 5
+			"eye": 22.5,
+			"tiles": 7
 		}
 	]
 }
