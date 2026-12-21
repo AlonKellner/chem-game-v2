@@ -28,7 +28,10 @@ jobs:
   windows:
     if: inputs.os == '' || inputs.os == 'windows-linux' || inputs.os == 'all' || inputs.os == 'windows'
     runs-on: windows-latest
-    timeout-minutes: 120
+    # (Stage 655) the build's own limit under the job's: a cold compiler cache cut at the job's limit was never saved,
+    # so every next run started cold and was cut again (12-20, 12-21: 120 min). Cut at its step's limit, what compiled
+    # is saved and the next run goes on from it
+    timeout-minutes: 150
     defaults:
       run:
         shell: bash
@@ -54,6 +57,7 @@ jobs:
           restore-keys: ccache-windows-
       - name: build
         id: build
+        timeout-minutes: 100
         run: |
           cmake -S native -B native/build-core -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
@@ -94,7 +98,7 @@ jobs:
   windows-godot:
     if: inputs.os == '' || inputs.os == 'windows-linux' || inputs.os == 'all' || inputs.os == 'windows'
     runs-on: windows-latest
-    timeout-minutes: 120
+    timeout-minutes: 150  # (Stage 655: the extension's build its own limit, its cache saved; as the windows job's)
     defaults:
       run:
         shell: bash
@@ -126,6 +130,7 @@ jobs:
           restore-keys: ccache-ext-windows-
       - name: extension
         id: build
+        timeout-minutes: 100
         run: |
           cmake -S native -B native/build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCHEM_BUILD_EXTENSION=ON -DCHEM_BUILD_TESTS=OFF \

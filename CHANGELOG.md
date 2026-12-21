@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-21, Stage 655; main's Windows smoke runs again)
+
+- `docs/TDD_655_WINDOWS_UNZIP.md` (dev cycle; no behaviour, no record changes).
+  - **Main's Windows smoke runs again.** windows-latest's Git bash lost `unzip`, so `smoke / windows-godot` failed in
+    main's verification on 977d2c04d. smoke.yml's and release.yml's Windows steps unpack Godot's zip with Python's
+    `zipfile`.
+  - **A cold compiler cache is no longer lost.** A Windows build cut at its job's limit never saved its cache, so every
+    next run started cold and was cut again (`smoke / windows`, 12-20 and 12-21). Each build step now has a limit of its
+    own (100 min, under the job's 150): what compiled is kept for the next run.
+
 ## 0.651.0 (2026-12-21, Stage 651; the zoom track closed: what is left)
 
 - `docs/TDD_651_ZOOM_TRACK_CLOSED.md` (T-REN-ZOOM-22; R-GPU-5). Findings only: nothing in the game changes.
