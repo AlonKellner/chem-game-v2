@@ -9,7 +9,8 @@ Started by hand, never by a make, a gate or a schedule (the user, 2026-12-21): i
 a time. The player is a run of Claude Code apart from every session: in an empty folder, none of its built-in tools, no
 settings, skills or memory, words of its own for a system prompt, and one tool, the game's (`chem_tool play`, Stage 686).
 Before it plays it is asked what it knows and which tools it has: more than the game's one, or a word of this project, and
-nothing is played. It is stopped at its actions, its tokens, its dollars, half an hour, or a warning of the plan's limits.
+nothing is played. It is stopped at its actions (by the tutorial's length), its tokens, its
+dollars, half an hour, the same line twenty times running, or a warning of the plan's limits.
 
 Kept in ~/Library/Caches/chem-game-v2/beginner/EXPERIMENT-DATE/: beginner.json (what it knew, what it could not do and what
 it did not understand, apart and in its own words, how it ended, its tokens), the play's report and journal, the talk.
@@ -29,7 +30,8 @@ import threading
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HOME = os.path.expanduser("~/Library/Caches/chem-game-v2/beginner")
 MODEL = "claude-haiku-5-5"
-ACTIONS, TOKENS, DOLLARS, SECONDS = 150, 3_000_000, 0.50, 30 * 60
+TOKENS, DOLLARS, SECONDS = 1_000_000, 0.50, 30 * 60
+SAME_MOST = 20  # the same line so many times running ends the play: a hundred tell no more (the inbox, question 142)
 LINES_MOST = 5  # the lines one call takes
 TOOL = "mcp__game__play"
 
@@ -68,6 +70,38 @@ def knows_too_much(tools, servers, answer):
     why += [f"it has the server {s}" for s in servers if s != "game"]
     why += [f"it said {w!r}" for w in sorted(set(m.group(0) for m in OURS.finditer(answer)))]
     return why
+
+
+def actions_for(experiment, root=HERE):
+    """The actions a play may take: thirty, and fifteen for each step of EXPERIMENT's tutorial."""
+    entry = next((e for e in json.load(open(os.path.join(root, "data", "experiments.json")))["experiments"] if e["id"] == experiment), None)
+    if not entry or not entry.get("tutorial"):
+        raise BeginnerError(f"no experiment {experiment} with a tutorial (data/experiments.json)")
+    return 30 + 15 * len(json.load(open(os.path.join(root, "data", entry["tutorial"])))["steps"])
+
+
+class Played:
+    """The game's lines passed on by SAY(line); the play ended where one line came SAME_MOST times running, changing nothing it
+    does (a `wait` counts where its answer too is the last one's: a wait again and again may be what a step wants)."""
+
+    def __init__(self, say, ended=lambda why: None):
+        self.say, self.ended, self.last, self.times, self.over = say, ended, None, 0, False
+
+    def line(self, line):
+        if self.over:
+            return "The play is over.\n"
+        text = self.say(line)
+        this = (line.strip(), text if line.split()[:1] == ["wait"] else "")
+        self.times, self.last = self.times + 1 if this == self.last else 1, this
+        if self.times < SAME_MOST:
+            return text
+        self.over = True
+        self.say("quit")
+        self.ended(f"the same line {SAME_MOST} times running: {line.strip()}")
+        return text + f"That was the same thing {SAME_MOST} times. The play is over.\n"
+
+    def lines(self, lines):
+        return "\n".join((f"> {x}\n" if len(lines) > 1 else "") + self.line(x) for x in lines)
 
 
 def tokens_of(usage):
@@ -115,12 +149,14 @@ def serve(experiment, folder, actions):
     import play as text_play
     game = text_play.Game([text_play.binary(), "play", experiment, "--framed", "--actions", str(actions),
                            "--journal", os.path.join(folder, "journal.jsonl"), "--report", os.path.join(folder, "report.json")])
-    def lines_played(lines):
-        return "\n".join((f"> {x}\n" if len(lines) > 1 else "") + game.say(x) for x in lines)
+    def ended(why):
+        with open(os.path.join(folder, "ended.txt"), "w") as f:
+            f.write(why)
+    played = Played(game.say, ended)
     try:
         for line in sys.stdin:
             try:
-                reply = answer(json.loads(line), lines_played)
+                reply = answer(json.loads(line), played.lines)
             except ValueError:
                 continue
             if reply is not None:
@@ -227,6 +263,7 @@ def told(j):
 
 
 def run(a):
+    a.actions = a.actions or actions_for(a.experiment)
     os.makedirs(HOME, exist_ok=True)
     lock = open(os.path.join(HOME, "lock"), "w")
     try:
@@ -257,6 +294,10 @@ def run(a):
         played = json.load(open(os.path.join(folder, "report.json")))
     except (OSError, ValueError):
         played = {}
+    try:
+        got["ended"] = "stopped: " + open(os.path.join(folder, "ended.txt")).read()
+    except OSError:
+        pass
     if got["ended"].startswith("not played"):
         played = {}
     j = {"schema": "chem-beginner/1", "experiment": a.experiment, "model": got.get("model") or a.model, "ended": got["ended"],
@@ -278,6 +319,14 @@ def self_test():
     assert call(["look"])["content"][0]["text"] == "ok" and calls == [["look"]]
     assert "first 5" in call(list("abcdefg"))["content"][0]["text"] and calls[-1] == list("abcde")
     assert call([])["isError"] and call([1])["isError"] and "error" in answer({"id": 4, "method": "x"}, play)
+    assert actions_for("fizz") == 75
+    whys = []
+    p = Played(lambda x: "ok\n", whys.append)
+    assert p.lines(["click a"] * 19).count("ok") == 19 and p.line("click b") == "ok\n" and not whys
+    assert "20 times. The play is over" in p.lines(["click a"] * 20) and p.line("look") == "The play is over.\n" and whys == ["the same line 20 times running: click a"]
+    waits = iter(range(40))
+    p = Played(lambda x: f"{next(waits)}\n")
+    assert "over" not in p.lines(["wait 60"] * 30), "a wait that shows something new each time goes on"
     assert knows_too_much([TOOL], ["game"], "I know nothing of it.") == []
     assert knows_too_much([TOOL, "Bash"], ["game", "docs"], "") == ["it has the tool Bash", "it has the server docs"]
     assert knows_too_much([], ["game"], "It is chem-game-v2, by CLAUDE.md") == ["it has not the game's tool", "it said 'CLAUDE.md'", "it said 'chem-game'"]
@@ -317,7 +366,7 @@ def main(argv):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("experiment", nargs="?")
     p.add_argument("--model", default=MODEL)
-    p.add_argument("--actions", type=int, default=ACTIONS)
+    p.add_argument("--actions", type=int, default=0, help="0: by the tutorial's length")
     p.add_argument("--tokens", type=int, default=TOKENS)
     p.add_argument("--dollars", type=float, default=DOLLARS)
     p.add_argument("--ask-only", action="store_true")

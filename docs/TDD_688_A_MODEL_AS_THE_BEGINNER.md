@@ -22,8 +22,10 @@ request held about 1,540 tokens in all.
 
 ## 2. Its limits
 
-By hand only: no make, gate or schedule starts it. One at a time (a lock). It ends at 150 actions, 3 million tokens, $0.50 at the
-API's prices or half an hour (`--actions`, `--tokens`, `--dollars`), and at once where the plan's limit gives a warning.
+By hand only: no make, gate or schedule starts it. One at a time (a lock). It ends at thirty actions and fifteen for each of the
+tutorial's steps, a million tokens, $0.50 at the API's prices or half an hour (`--actions`, `--tokens`, `--dollars`); where one
+line came twenty times running (a `wait` whose answer changes does not count); and at once where the plan's limit gives a
+warning.
 Every experiment is run only once the user has seen what it would take.
 
 ## 3. The first run (`fizz`, 2026-12-21)
