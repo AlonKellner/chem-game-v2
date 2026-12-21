@@ -58,11 +58,12 @@ the burners' track first. A value is not replaced by a worse one for its licence
 | 674.1 | `LICENSE`, `data/LICENSE.md`, `THIRD_PARTY.md`, the credits and their check | Done |
 | 674.2 | The trust page, the packages | Done |
 | 674.3 | The 32 entries' terms read and recorded | Done |
-| 674.4 | The commit gate | |
-| 674.5 | The sign-off | |
+| 674.4 | The commit gate | Done: 1,537 entries, the Godot host's 27 |
+| 674.5 | The sign-off | Done: the inbox, on the user's behalf (2026-12-21, request 124). To check at the next release run: the packages carry the licences |
 
 ## Open
 
 - **674.a The five restricted sets of values** (§3).
-- **674.b The smell track's records** (`tools/smell/`, `bench/smell/`) may quote words of sources with terms of their own: README says so.
+- **674.b The smell track's research files** (`tools/smell/`, `bench/smell/`, `TDD_593`) hold some 220 labels of others' and are
+  covered by neither licence: README and `THIRD_PARTY.md` say so. The smell track strips the labels in its next stage.
 - **674.c The pages that could not be read** (`docs/DATA_SOURCES.md`): a review by someone qualified comes before a release.
