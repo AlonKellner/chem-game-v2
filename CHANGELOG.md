@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-21, Stage 652; what goes into a vessel goes in all at once, from under its mouth)
+
+- `docs/TDD_652_ONE_LAYER_IN.md` (GAME_SPEC §13.3; a fix forward of Stages 646 and 647, from main's daily SM1 walk).
+  - **A vessel stood in another from the panel goes down into it on one layer, its parts with it.** A syringe's glass
+    was inside the beaker from the first while its plunger was drawn before the beaker's glass and water for 0.15 s,
+    then inside it at once (charles 3 and 6).
+  - **It is in the other once its foot is under that one's mouth**, as it rises out the same way back. Wholly over it,
+    it was traced inside it on the frame it was let go, and drawn otherwise (lechatelier 8).
+  - The rows that remain at those gestures are a panel's command moving contents at once (a tip, a fill to the mark),
+    seen on the vessel held over the other now that Stage 647 holds it there; they stand with their owner.
+
 ## 0.651.0 (2026-12-21, Stage 651; the zoom track closed: what is left)
 
 - `docs/TDD_651_ZOOM_TRACK_CLOSED.md` (T-REN-ZOOM-22; R-GPU-5). Findings only: nothing in the game changes.

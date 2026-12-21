@@ -6857,7 +6857,8 @@ input to them, and a session script is a list of them.
   and rises over 0.15 s until its foot is over the other's mouth, whatever the pointer does on the panel; stood in that
   one, it goes down into it from there, as anything is set down, and that one's liquid rises as it goes in. What is in
   hand is where the pointer is in the room wherever the room's view is, also where the view's buttons or a panel take
-  the pointer.
+  the pointer. (Stage 652) Going down into a vessel it stands in, it is the hand's until its foot is under that one's
+  mouth and in that one from there, all of it on one layer, as it rises out of it the same way back.
 - **Adjacency decides what joins what** (Stage 27), by each vessel's mouth (`data/glassware.json`):
   a balloon or a condenser fits a neck no wider than it seals (a flask's, a bottle's), not a
   beaker's rim; a vessel under an outlet, or under an inverted vessel, catches it if its mouth is
