@@ -1,7 +1,7 @@
 # R12: acids and bases as puzzles, tried on the engine
 
 **Stage:** 677 (2026-12-21). For `../PUZZLE_WALKTHROUGHS.md`, puzzles 16 to 46 and tests C to G. Played by script through
-`chem_tool bench` (Stage 672's build); nothing was played on the screen. `R11_scripts/a1.py` to `a18.py` run them again: each says the
+`chem_tool bench` (Stage 672's build); nothing was played on the screen. `R11_scripts/a1.py` to `a20.py` run them again: each says the
 amounts. "Wrong" is the first idea, "way" the way through.
 
 ## The readings
@@ -49,7 +49,7 @@ all of the salt through) and **7** (3.00 g of salt on it, no iodine). **13** gav
 
 ## Not shown
 
-- **24** as one session; **37**'s failing ideas on the paper and in the cold.
+- What each walkthrough lists as "Only written" (`../PUZZLE_WALKTHROUGHS.md`); `a19.py` and `a20.py` ran most of what this section named before.
 - **27** needs a goal on the salt's colour as well as its purity: the dye weighs next to nothing.
 - **G's second road** (ammonia first).
 - Colours are named from what the dyes and solids are; how each looks on the screen was not checked.
@@ -59,10 +59,30 @@ all of the salt through) and **7** (3.00 g of salt on it, no iodine). **13** gav
 
 | Here | Really | It touches |
 |---|---|---|
-| Chalk and magnesium hydroxide go in acid at once, a lump as fast as powder (2 g in 5 grains: gone within a second) | A lump takes minutes | "Lumps are slower" cannot be a puzzle; chalk's gas is gone before a balloon is on, so 20 uses baking soda |
-| Acid boiled down stays as a syrup, past 400 °C | Hydrogen chloride leaves with the steam, and too much acid does no harm | 23 and 27: a little too much acid spoils the salt here |
-| A balloon's gas does not reach the liquid under it | Lye would drink it, and the balloon would be pulled in | "The balloon that empties", limewater turned milky by the gas |
-| A glass tube from a stoppered flask into another cup carried next to nothing (a10) | | Not settled: my tube may have lain wrong |
+| Chalk and magnesium hydroxide go in acid at once, a lump as fast as powder (2 g in 5 grains: gone within a second; a6). Their reactions are marked `equilibrium` in `data/reactions.json` (GAME_SPEC §20, Stage 76); malachite and baking soda have a rate | Acid eats a lump at its surface, so chips are slower than powder [1, 2, 3] | T-PUZ-1. Chalk's gas is gone before a balloon is on, so 20 uses baking soda |
+| Hydrochloric acid boiled down stays as a syrup, past 400 °C (a1): the tables have no hydrogen chloride gas | Water and the extra acid both leave, and school labs use this to get dry salt [4] | T-PUZ-2. 23 and 27 |
+| A balloon's gas does not reach the liquid under it: 1.26 g of carbon dioxide over lye, unchanged after half an hour (a6). Between joined vessels gas moves only by bulk flow (GAME_SPEC's list of simplifications) | Lye drinks the gas, and the vessel is pulled in [5] | T-PUZ-3. "The balloon that empties" |
 | Iron in acid loses nothing one can see | It dissolves, slowly | F's failing idea; Pack is checking iron and zinc in acid |
 | Aluminium in acid stays | It goes, once its skin is through | 46: acid would then take both; the way through stands |
 | Copper hydroxide goes into very strong lye (50 mmol in 100 mL: all; 35: none) | To be checked (Pack) | 43 and G: the bench's lye has a limit |
+
+**The glass tube is not on this list.** My first tube carried nothing because it was laid wrong: I took a bench square for 3.19 cm, it is 3.404 cm,
+and the tube ended under a beaker's floor. Laid as the tubing tests lay theirs, into a second flask, it works (a10): the gas of 1.5 g of baking
+soda turns 0.05 mol of lye partly to soda (6.9 mmol), and limewater goes milky (0.13 g of chalk). More gas takes some of it
+back (0.14 g, then 0.07), but the milk does not clear. So "milk out of a clear water, by a gas" is a puzzle the lab can hold today; it is not written yet.
+
+## Sources for what a real lab does
+
+1. Lund, Fogler, McCune, Ault 1975, *Acidization II. The dissolution of calcite in hydrochloric acid*, Chem. Eng. Sci., doi:10.1016/0009-2509(75)80047-9.
+   **The title and record were read, not the paper:** its rates are to be read by the stage that takes T-PUZ-1.
+2. Peng, Crawshaw, Maitland, Trusler 2015, Chem. Geol. 403, 74 to 85, doi:10.1016/j.chemgeo.2015.03.012 (abstract read): calcite's rate in hydrochloric acid, 25 to
+   80 °C, pH 2.0 to 3.3, at the surface of a turning disc.
+3. For magnesium hydroxide: Pokrovsky, Schott 2004, Geochim. Cosmochim. Acta 68, 31 to 45, doi:10.1016/S0016-7037(03)00238-2 (record read, not the paper).
+4. NCSSM, *Reaction of sodium hydrogen carbonate with hydrochloric acid* (a student's lab sheet, read): "any excess HCl was evaporated along with the water".
+   https://www.dlt.ncssm.edu/core/Chapter6-Stoichiometry/Chapter6-Labs/NaHCO3-HCl_lab_web_ver.doc
+5. *Science in School* 10 (read): a bottle of carbon dioxide shaken with sodium hydroxide "should start to collapse as the carbon dioxide gas reacts".
+   https://www.scienceinschool.org/wp-content/uploads/2014/11/issue10_climate.pdf
+6. For puzzle 27: the Royal Society of Chemistry's *Titrating sodium hydroxide with hydrochloric acid* (read) does the same: titrate with an indicator, then again "without
+   any indicator", then evaporate. https://edu.rsc.org/resources/titrating-sodium-hydroxide-with-hydrochloric-acid/697.article
+7. For puzzles 26 and 44: Chemguide, *Making salts* (read): "add an excess of a solid metal or metal oxide to an acid. Then filter off the excess".
+   https://chemguide.co.uk/14to16/acids/saltpreps1.html

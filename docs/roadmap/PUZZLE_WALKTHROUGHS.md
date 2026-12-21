@@ -10,6 +10,11 @@ Each puzzle has the same four parts:
 - **Then**: what is left to think, and the aha.
 - **Solved**: the steps. The last line is the truth they have earned.
 
+**What "run" means.** The last line of each puzzle says what was played on the engine by a script, and what is only written:
+- **Run: both** means the wrong idea was seen to fail and the solution was seen to work, with these amounts.
+- Anything after "Only written:" has not been tried.
+- No line covers what a script cannot show: how it looks on the screen, how it smells, whether a hand can do it, or whether there is a way round.
+
 A cup's contents are named only where the puzzle names them. "Clear cup" means the game does not say what is in it.
 
 **Contents:** [Mixing and separating, 1 to 15, and 17](#part-one-mixing-and-separating) ·
@@ -27,12 +32,16 @@ A cup's contents are named only where the puzzle names them. "Clear cup" means t
 **Solved:** tip the salt in and stir. The grains shrink and are gone, and the water is as clear as before.
 *Water dissolves some solids.*
 
+**Run:** the solution (there is no wrong idea).
+
 ### 2. Dissolve the chalk
 **Asked:** make the chalk disappear. *Bench: 1 g of chalk, a cup of water, a cup of acid.*
 **First:** chalk into water, as with the salt. It turns milky, then settles. Stirring and waiting change nothing.
 **Then:** water has failed, and there is a solution. One liquid has not been tried.
 **Solved:** pour the acid onto the chalk, water and all. It fizzes, and in a moment the cup is clear.
 *Not every solid dissolves in every liquid.*
+
+**Run:** both.
 
 ### 3. Which cup has salt in it?
 **Asked:** two clear cups. Hand in the one with salt in it. *Bench: the two cups (one with 10 g of salt dissolved in 100 mL), a plastic
@@ -41,6 +50,8 @@ bead.*
 **Then:** the cups look the same, so the difference must be something the water *does*. The bead is the only thing to ask with.
 **Solved:** drop the bead in one cup, then the other. It sinks in one and floats in the other. Hand in the cup where it floats.
 *What dissolves is still there. It makes the water heavier.*
+
+**Run:** both. (That nothing tells the cups apart by eye is only written.)
 
 ## Settle
 
@@ -52,6 +63,8 @@ bead.*
 goes and the chalk stays.
 *A heavy solid sinks. Waiting is a tool.*
 
+**Run:** both.
+
 ## Filter
 
 ### 5. Clear water from under the beads
@@ -61,6 +74,8 @@ goes and the chalk stays.
 **Solved:** stand the funnel in the flask and pour everything through. The beads lie on the paper, the water is below.
 *Paper stops solids, whether they sink or float.*
 
+**Run:** both.
+
 ### 6. Salt water with no chalk in it
 **Asked:** salt water, with no chalk. *Bench: 3 g of salt and 1 g of chalk mixed as one dry powder, water, a funnel, a flask.*
 **First:** tip the powder on the paper. The paper holds all of it, for both are solid.
@@ -68,6 +83,8 @@ goes and the chalk stays.
 **Solved:** tip the powder into the water, stir until no more goes, then pour it all through. The chalk stays on the paper, all
 of it. The salt goes through with the water.
 *Paper never stops what is dissolved. So choose what is dissolved first.*
+
+**Run:** both.
 
 ### 7. The salt, still solid, with no iodine in it
 **Asked:** dry salt with no iodine. *Bench: two jars of the same mixed powder (3 g of salt, 0.2 g of iodine), water, oil, a funnel, a
@@ -78,6 +95,8 @@ flask.*
 stay on the paper.
 *Pick the liquid that takes away what you do not want.*
 
+**Run:** both.
+
 ## Saturation
 
 ### 8. Too much salt (a plain introduction)
@@ -87,6 +106,8 @@ stay on the paper.
 **Solved:** pour in the second cup. The rest goes.
 *A liquid gets full.*
 
+**Run:** both.
+
 ### 9. Two solids, two small cups
 **Asked:** dissolve both solids. *Bench: 12 g of salt, 8 g of saltpetre, two cups of 20 mL.*
 **First:** a cup for each. Both cups keep a rest: 4.9 g of salt in one, 2.6 g of saltpetre in the other.
@@ -94,6 +115,8 @@ stay on the paper.
 is full for everything.
 **Solved:** half of each solid into each cup. Both clear completely.
 *A liquid that is full of one thing still has room for another.*
+
+**Run:** both.
 
 ### 10. Clean the salt, and lose almost none
 **Asked:** at least 5 g of salt, solid, with no saltpetre in it. *Bench: 6 g of salt with 1 g of saltpetre mixed in, 50 mL of water, a
@@ -105,6 +128,8 @@ the other.
 water, wait, filter. The saltpetre has gone through, the salt is on the paper.
 *Fill a liquid with what you want to keep, and it will leave it alone.*
 
+**Run:** both.
+
 ## Heated dissolve
 
 ### 11. Too little water
@@ -114,6 +139,8 @@ water, wait, filter. The saltpetre has gone through, the salt is on the paper.
 **Solved:** burner under it. By about 45 °C the last grains are gone.
 *Warm water has more room.*
 
+**Run:** both.
+
 ### 12. One burner, one spoon of water
 **Asked:** clear both cups. *Bench: 9 g of salt in 20 mL of water, 14 g of saltpetre in 20 mL of water, both with a rest; 10 mL of
 water; a burner.*
@@ -122,6 +149,8 @@ saltpetre 7 g.
 **Then:** water and fire are each good for one cup. The salt did not care about the fire, so the fire is not for the salt.
 **Solved:** the 10 mL of water into the salt, the burner under the saltpetre (60 °C). Both clear.
 *Heat makes room for some solids, and hardly any for others.*
+
+**Run:** both.
 
 ## Cooled precipitation
 
@@ -134,6 +163,8 @@ funnel, a flask, a cold bath.*
 filter.
 *What heat puts in, cold gives back.*
 
+**Run:** both, cooled by the room. Only written: the cold bath.
+
 ### 14. The one that will not come out
 **Asked:** the saltpetre, solid. *Bench: 20 g of saltpetre in 30 mL, clear and already cool; a jar of salt, a jar of
 saltpetre.*
@@ -141,6 +172,8 @@ saltpetre.*
 **Then:** the difference from 13 is the few grains that lay at the bottom. Asked for saltpetre, who would think of adding some?
 **Solved:** drop in one grain of saltpetre. Crystals run out from it, and 6 g lie there half an hour later.
 *A crystal needs one of its own kind to start on.*
+
+**Run:** both.
 
 ## Boil away
 
@@ -152,6 +185,8 @@ room.
 **Solved:** burner on, and do *not* stop when it boils. The water goes off as steam and 2.8 g of white salt stay in the cup.
 *What boils away leaves behind what does not.*
 
+**Run:** the filter and the solution. Only written: that nothing comes out in the cold.
+
 ---
 
 ## Metals change places
@@ -162,6 +197,8 @@ room.
 **Then:** both give back what was dissolved, as it was dissolved. This has to be *changed*. The nail is the only thing left.
 **Solved:** drop in the nail. It reddens, and the blue fades: iron goes into the water and copper comes out onto the nail.
 *One metal can take another's place in the water.*
+
+**Run:** both, with one 5 g lump of iron as the nail: two thirds of the copper out in an hour.
 
 ---
 
@@ -182,6 +219,8 @@ lye.*
 **Solved:** pour the lye into the acid *first*, then drop in the chalk. It lies there untouched.
 *Lye undoes acid. Water only thins it.*
 
+**Run:** both.
+
 ## Acid gets used up
 
 ### 18. Full, or spent?
@@ -195,6 +234,8 @@ acid. And there is only enough to be right once.
 the chalk. Both clear.
 *An acid is used up by what it eats. Water makes room; only acid makes more acid.*
 
+**Run:** both.
+
 ### 19. The big cup and the small cup
 **Asked:** dissolve all of the chalk in one of the two cups. *Bench: 2 g of chalk in two equal portions, a big cup (200 mL) of thin acid, a
 small cup (20 mL) of strong acid.*
@@ -203,6 +244,8 @@ small cup (20 mL) of strong acid.*
 **Solved:** put both portions into the small cup. 20 mL eat all of it, and are still sour after.
 *Count the acid, not the water it is in.*
 
+**Run:** both.
+
 ### 20. Fill the balloon, and keep it full
 **Asked:** a balloon that is still full when everything is cold. *Bench: a flask, a balloon, water, acid, baking soda, a burner.*
 **First:** water in the flask, balloon on, boil. It swells nicely. Fire off, and it hangs empty: the steam went back to water.
@@ -210,6 +253,8 @@ small cup (20 mL) of strong acid.*
 it go?
 **Solved:** acid in the flask, baking soda in, balloon on at once. It swells, cold, and stays up.
 *The fizz is a new thing, a gas. Some of what you dissolve leaves through the air.*
+
+**Run:** both.
 
 ## What acid and lye become
 
@@ -221,6 +266,8 @@ it go?
 the other it lies whole. That is the lye.
 *You can find a thing by what it stops.*
 
+**Run:** both.
+
 ### 22. Hot without a fire
 **Asked:** dissolve all of the saltpetre. *Bench: 25 mL of strong acid with 18 g of saltpetre in it, of which 12 g will not go; 25 mL of
 water; 25 mL of strong lye. No burner.*
@@ -230,6 +277,8 @@ If they try it, it can only be better by what lye *does*.
 **Solved:** pour in the lye. The cup turns hot in the hand and the last grain goes.
 *When acid and lye undo each other, they give off heat.*
 
+**Run:** both.
+
 ### 23. Salt from two things that bite
 **Asked:** dry table salt. There is none on the bench. *Bench: 40 mL of acid, 40 mL of lye of the same strength, a burner, chalk.*
 **First:** getting a salt back means boiling (15). Boil the acid down: a biting syrup, never dry. Boil the lye down: the same.
@@ -237,6 +286,8 @@ If they try it, it can only be better by what lye *does*.
 **Solved:** pour one into the other, all of both. A piece of chalk lies in it unharmed: the bite is gone. Boil it dry: 2.3 g of
 white salt.
 *Acid and lye together make a salt, and water.*
+
+**Run:** both.
 
 ## The dye
 
@@ -247,6 +298,8 @@ white salt.
 watch the colour follow. Hand in the blue one.
 *The dye takes the colour of what it is in, as often as that changes.*
 
+**Run:** the solution (a plain introduction).
+
 ### 25. Acid, or only water?
 **Asked:** hand in the plain water. *Bench: the same three cups, the yellow-and-blue dye, a second dye.*
 **First:** the first dye again. One blue: lye. Two yellow, exactly alike. One of them would eat chalk.
@@ -254,6 +307,8 @@ watch the colour follow. Hand in the blue one.
 **Solved:** the second dye in the two yellow cups. One goes full red, the other orange. The second dye changes at another point, and
 acid and water lie on opposite sides of it. Hand in the orange one.
 *A dye answers one question. Two dyes box in the answer: sourness is a scale, not a yes or no.*
+
+**Run:** both, by which form each dye takes. Only written: the colours as seen.
 
 ### 26. Green
 **Asked:** make this yellow cup green, and clear. *Bench: 50 mL of acid with the dye in it, a cup of lye, 3 g of chalk, a funnel, a flask.*
@@ -264,6 +319,8 @@ the middle, half a millilitre is far too much.
 runs through green.
 *A solid takes only what it can use. Add too much on purpose, and filter off the rest.*
 
+**Run:** both.
+
 ### 27. White salt, with no colour in it
 **Asked:** dry table salt, white and pure. *Bench: a big cup of acid, a bottle of lye of a different strength, the dye, a measuring
 glass, cups, a burner, chalk.*
@@ -273,6 +330,11 @@ they do not know when to stop. With chalk (26) something of the chalk stays in t
 **Solved:** measure out a glass of acid, dye it, and count the lye that turns it. Throw it away. Take a fresh glass of the same acid, no
 dye, and add the lye they counted. Boil dry: white, and 98 % pure. (One millilitre off, and it is 88 % and stays damp.)
 *Measure once with a witness, then do it again without.*
+
+**Run:** both. Only written: what chalk would leave in the salt.
+
+*For the builder:* a real lab can boil off too much of this acid, so the count is not needed there. Once the engine does that too (T-PUZ-2),
+this puzzle needs an acid that does not leave, such as sulfuric.
 
 ## Sharp acids and soft ones
 
@@ -285,6 +347,8 @@ does not help: then it takes only a part of the chalk.
 **Solved:** the second portion into vinegar. The chalk fizzes away, and all of the rust lies there red. Filter.
 *Acids differ in how hard they bite. The weaker one can be the better tool.*
 
+**Run:** both.
+
 ### 29. Sharp, or deep?
 **Asked:** dissolve all of the chalk in one of the two cups. *Bench: 2 g of chalk; two cups of 50 mL, a thin strong acid and a thick
 vinegar; two pinches of rust.*
@@ -295,6 +359,8 @@ the sourer one had less.
 **Solved:** a fresh piece into the vinegar. It fizzes more gently, and keeps on, until all 2 g are gone.
 *A strong acid shows all it has at once. A soft one holds most of it back, and lets it out as it is used.*
 
+**Run:** both.
+
 ### 30. Rust in strong acid
 **Asked:** put the rust into this strong acid, and hand it in whole. *Bench: 30 mL of strong acid, 0.5 g of rust, three white salts: table salt,
 saltpetre, and vinegar's salt (what vinegar and lye make). No lye.*
@@ -302,6 +368,8 @@ saltpetre, and vinegar's salt (what vinegar and lye make). No lye.*
 **Then:** which acid leaves rust alone? Vinegar (28). There is no vinegar on the bench. There is half of it, though, in a salt.
 **Solved:** 4 g of vinegar's salt into the strong acid, and smell: vinegar. Now the rust: it lies there whole.
 *A strong acid pushes a soft one out of its salt, and is itself gone. That is how a sour cup is held steady.*
+
+**Run:** both.
 
 ## Two clear waters make a solid
 
@@ -314,6 +382,8 @@ poured one clear water into another and expected a solid.
 **Solved:** pour in the soda water. The cup goes white at once. Filter: 1.00 g of chalk.
 *What an acid has changed does not come back by itself. Two clear waters can make a solid.*
 
+**Run:** both.
+
 ### 32. Pure water out of acid
 **Asked:** water with nothing in it, not even salt. *Bench: 50 mL of an acid, twice, 50 mL of lye, 50 mL of "heavy lye" of the same strength (baryta), a
 funnel, a flask, a dish and a burner to test with.*
@@ -321,6 +391,8 @@ funnel, a flask, a dish and a burner to test with.*
 **Then:** acid and lye always leave a salt, and dissolved salt cannot be filtered. Unless their salt is one that does not *dissolve*.
 **Solved:** the heavy lye into fresh acid. The cup goes thick and white. Filter, and boil a few drops dry: nothing left at all.
 *Some salts dissolve in nothing. An acid and a lye can wipe each other out completely.*
+
+**Run:** both. The salt water after lye was read by its conductivity. Only written: its white crust.
 
 ### 33. The right two halves
 **Asked:** solid saltpetre. *Bench: two acids and two lyes, numbered; a card: "the first acid and the first lye make table salt"; a grain of
@@ -331,6 +403,8 @@ been enough. Both have to go.
 **Solved:** the second acid with the second lye. Boil down to about 15 mL, cool, drop in the grain: 5 g of saltpetre.
 *A salt is half its acid, half its lye.*
 
+**Run:** both: all four pairs.
+
 ### 34. Blue, with no lye
 **Asked:** make this yellow cup blue. *Bench: a cup of weak acid with the dye in it; chalk, table salt, saltpetre, washing soda. No lye.*
 **First:** chalk, for it takes away acid. Yellow turns greenish, and there it stops, as in 26. Table salt and saltpetre: still
@@ -340,6 +414,8 @@ acid half is only that soft gas. Then its lye half should win.
 **Solved:** washing soda in. It fizzes, and when the fizz ends the cup is blue.
 *A salt keeps the side of its stronger parent. Not every salt is neither.*
 
+**Run:** both.
+
 ### 35. Without a bubble
 **Asked:** pour these two together and let no gas escape. *Bench: a cup with washing soda dissolved in it, a cup with a little less acid; twice.*
 **First:** pour one into the other, as one does. If it is soda into acid, it fizzes, and a tenth of the gas or more is lost.
@@ -348,14 +424,19 @@ in acid meets far more acid than it can stand. A drop of acid in soda meets far 
 **Solved:** the acid into the soda, slowly. Not one bubble. Each drop only changes soda halfway, to baking soda.
 *Order matters: what is poured into what. Soda takes acid in two steps, and only the second one fizzes.*
 
+**Run:** both.
+
 ### 36. Saltpetre from what is not saltpetre
 **Asked:** 8 g of solid saltpetre. *Bench: 17 g of one white salt, 15 g of another (a card gives each one's acid and lye), 30 mL of water, a
 burner, a cold bath, a grain of saltpetre, a funnel, a flask.*
 **First:** look for the saltpetre. Neither salt is it. Dissolve one, cool it: only itself comes back.
 **Then:** by the card, one salt has saltpetre's acid half and the other its lye half. Dissolved, do the halves still belong to each
 other?
-**Solved:** both salts into the same water, heat until clear, cool, put in the grain. 12 g of saltpetre come out. Filter.
+**Solved:** both salts into the same water, heat until clear, cool, put in the grain. 12 g of saltpetre come out, with a little
+table salt among them. Filter.
 *Dissolved salts come apart. What comes out is whichever pair the cold water has least room for.*
+
+**Run:** both.
 
 ## Metals: lye brings them out, acid takes them in
 
@@ -367,6 +448,8 @@ other?
 water is back.)
 *Lye takes metals out of water, acid puts them back.*
 
+**Run:** both.
+
 ### 38. Rust out of the blue
 **Asked:** blue water with no rust in it, and no less blue than before. *Bench: a discoloured water with copper and iron in it, chalk, a jar of
 the blue flakes from 37, a funnel, a flask. No lye.*
@@ -376,6 +459,8 @@ once (10), and once more (14).
 **Solved:** blue flakes in, too many of them. Rust falls, flakes go: the water turns pure blue. Filter off the rust and the spare
 flakes.
 *Rust falls out before blue does. The blue solid gives its place to the rust, and adds nothing foreign.*
+
+**Run:** both. Only written: the last filtering.
 
 ### 39. The white that vanishes
 **Asked:** the white solid from this clear water. *Bench: 50 mL of clear water with zinc in it, 50 mL of lye, a small cup of acid, a funnel, a
@@ -387,6 +472,8 @@ gives it back?
 **Solved:** a little acid, slowly, and stop when the white is thickest. Or, next time, about a quarter of the lye and stop. Filter.
 *For some metals too much lye is as bad as acid: their solid lives only in between.*
 
+**Run:** both.
+
 ### 40. Rust and white
 **Asked:** the rust alone, then the white alone, each on its paper. *Bench: one water with iron and zinc in it; plenty of lye; acid; two funnels, two
 flasks; the dye.*
@@ -396,6 +483,8 @@ in 39 is the tool here.
 **Solved:** all of the lye. The rust stays and the white goes. Filter: 0.32 g of rust, all of it. Then acid into the clear water, a little
 at a time, until the white is thickest (0.37 of 0.40 g). Filter again.
 *Overdo it on purpose: too much lye keeps the one and takes the other.*
+
+**Run:** both.
 
 ### 41. The lye that cannot go too far
 **Asked:** the brown and the white solid out of this water, at least 0.25 g of the white. *Bench: one water with iron and aluminium in it, a cup of lye, a cup of
@@ -407,6 +496,8 @@ the lye: 0.21 g of rust, and no white at all.
 0.31 g of the white lie there.
 *Ammonia is a soft lye: strong enough to bring metals out, too soft to take the white one back.*
 
+**Run:** both.
+
 ### 42. The lye that leaves
 **Asked:** table salt with no sal ammoniac in it. *Bench: 3 g of salt and 1 g of sal ammoniac as one white powder, water, a small cup of lye, a
 burner, a funnel, a cold bath.*
@@ -417,6 +508,8 @@ out of its salt, as strong acid did with vinegar (30).
 than there was, for the lye's half and the sal ammoniac's half made salt too.
 *A strong lye pushes a soft one out, and a soft lye that is a gas can be boiled away.*
 
+**Run:** both. Only written: that neither comes out in the cold.
+
 ### 43. Rust and blue
 **Asked:** the rust alone on the paper, and the blue in the water. *Bench: one water with iron and copper in it, lye, ammonia, a funnel, a flask.*
 **First:** all of the lye, as in 40. Mud again: this lye takes the white back, but not the blue. (Far stronger lye would: the bench must not
@@ -425,6 +518,8 @@ hold it.)
 **Solved:** ammonia, plenty of it. Blue flakes come, and then go: the water turns a far deeper blue than it ever was. Filter: only rust
 stays.
 *Ammonia holds on to copper, and copper held so stays in the water.*
+
+**Run:** both.
 
 ### 44. Blue water with no acid in it
 **Asked:** blue water, as deep as this acid can make it, with no acid left. *Bench: 60 mL of acid, 2 g of black copper powder, a burner, lye, a funnel, a
@@ -437,6 +532,8 @@ thing they are dissolving.
 the paper, and the water is deep blue with next to no acid in it.
 *To be rid of the last acid, give it more than it can eat of what you want in the water.*
 
+**Run:** both.
+
 ## Acid, lye and metals
 
 ### 45. Copper out of a grey powder
@@ -445,6 +542,8 @@ the paper, and the water is deep blue with next to no acid in it.
 **Then:** acid ate chalk and rust. Does it eat metal?
 **Solved:** acid in. The grey grains fizz and are gone, the red ones lie there untouched. Filter.
 *Acid eats some metals and gives off a gas. Copper it leaves alone.*
+
+**Run:** the solution. Only written: that both metals sink and stay on the paper.
 
 ### 46. Not that one
 **Asked:** the magnesium, clean, out of a powder of magnesium and aluminium. *Bench: 0.3 g of each, mixed, two portions; acid, lye, a burner, a
@@ -455,6 +554,8 @@ But this metal's white solid did go into lye (41).
 **Solved:** the second portion into the lye. Nothing much happens in the cold, so heat it. The aluminium fizzes away, and the magnesium
 stays, all of it. Filter.
 *Lye eats metal too, and not the same ones.*
+
+**Run:** both.
 
 ---
 
@@ -469,12 +570,16 @@ Nothing new in any of them. They need what was learned, in the right order and t
 chalk into the acid. Both clear.
 *Needs 2 and 5 or 6.*
 
+**Run:** both.
+
 ### B. Save the salt (after 10)
 **Asked:** 6 g of salt, 1 g of chalk and 1 g of saltpetre in one powder. Hand in the salt, solid. *Bench: weak acid, spare salt, a funnel, a flask.*
 **First:** the acid takes all three.
 **Solved:** stir spare salt into the acid until a rest stays, and filter. Powder in: the full acid takes the chalk and the saltpetre and
 refuses the salt. Filter: 5.6 of 6 g.
 *Needs 2, 6 and 10.*
+
+**Run:** both. Only written: the last filtering.
 
 ### C. Both of them, solid and alone (after 15)
 **Asked:** 22 g of saltpetre and 10 g of salt in one powder. Hand in 8 g or more of saltpetre and 5 g or more of salt, each pure. *Bench: 40 mL
@@ -489,6 +594,8 @@ of water, a burner, a cold bath, a grain of saltpetre, two funnels, two flasks.*
 The saltpetre leaves in the cold and the salt in the heat, with the same paper.
 *Needs 11 to 15.*
 
+**Run:** both.
+
 ### D. Four clear cups (after 21)
 **Asked:** acid, lye, salt water and water, all clear. Put each on its label. *Bench: the four cups, one plastic bead, three pieces of chalk of 0.1 g. No
 dye.*
@@ -500,6 +607,8 @@ dye.*
    lies is the lye.
 
 *Needs 3, 2 and 21. The aha is that a cup they have named becomes a tool.*
+
+**Run:** the solution, in one go.
 
 ### E. Everything back (after 31)
 **Asked:** 3 g of salt, 1 g of chalk and 0.5 g of rust in one powder. Hand in all three, each solid and alone. *Bench: water, vinegar, strong acid, washing
@@ -513,6 +622,8 @@ soda in water, a burner, three funnels, three flasks.*
 
 *Needs 6, 15, 28 and 31. Each solid leaves by a different door.*
 
+**Run:** both.
+
 ### F. Red out of black (after 45)
 **Asked:** 0.4 g of clean red copper from a black powder. *Bench: 0.6 g of black copper powder, acid, a burner, iron filings, magnesium filings, a funnel, two
 flasks.*
@@ -524,6 +635,8 @@ not even in acid (this is the engine's iron: see R12). A little less iron, and p
 3. Acid. It eats the spare magnesium (45) and leaves the copper. Filter: 0.45 g, pure.
 
 *Needs 17, 44 and 45. Choose the helper that can be got rid of afterwards.*
+
+**Run:** both. Only written: the last filtering.
 
 ### G. Three metals in one water (the last test of acids and bases)
 **Asked:** one clear, coloured water holds iron, copper and aluminium. Hand in the brown, the blue and the white solid, each alone. *Bench: lye, acid,
@@ -540,6 +653,8 @@ ammonia, the dye, two funnels, three flasks.*
 There is a second road: ammonia first, so that the blue goes through at once, then lye for the white on the paper. (Not tried on the engine.)
 
 *Needs 37 to 43. Nothing is lost: all three come back whole.*
+
+**Run:** both, in one go. Only written: the dye as the signal in step 2 (the amount of acid was known), the last filtering, and the second road.
 
 ---
 

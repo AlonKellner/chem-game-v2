@@ -91,11 +91,11 @@ one teaches. (intro) marks the plain ones.
 
 ## 5. Tried, and not
 
-- Each puzzle's failing idea and way through were run on the engine, save what R12 lists under "Not shown". The numbers: R11 for 1 to
+- Each puzzle's failing idea and way through were run on the engine by script. What is only written is said at the end of each puzzle in the walkthroughs. The numbers: R11 for 1 to
   17, A and B; R12 for the rest.
 - **The ways round** were looked for only by thinking. The automatic beginner will find more.
-- **Left out of acids and bases**, and why: thinning an acid step by step (by hand, one drop does it at once); lumps against powder,
-  and gases led into a liquid (the engine does not do these yet, R12); how a titration's curve looks (a lesson after 27, not a puzzle).
+- **Left out of acids and bases**, and why: thinning an acid step by step (by hand, one drop does it at once); lumps against powder
+  (T-PUZ-1); a gas led by a tube into limewater, which the lab can do today (R12) and which waits for the chapter on gases; how a titration's curve looks (a lesson after 27, not a puzzle).
 - **They need the screen to keep a secret.** 3, 18, 21, 24, 25 and D only work if a cup does not say what is in it: no name, no pH, no
   mass of what is dissolved.
 - The benches are not written, and nobody has played one.
@@ -182,7 +182,7 @@ which readings), goals on what is handed in, monitors that judge several goals t
 |---|---|
 | A filter that keeps some liquid in the solid | "Rinse it" |
 | Zinc's ammonia complex (Pack plans it), and nickel's, cobalt's, cadmium's | Ammonia set against zinc |
-| Hydrogen chloride leaving boiled acid; a lump of chalk slower than powder; a balloon's gas reaching the liquid under it (R12) | A little too much acid does no harm; lumps against powder; the balloon that empties |
+| A lump of chalk slower than powder (T-PUZ-1); hydrochloric acid that boils off (T-PUZ-2); a balloon's gas reaching the liquid under it (T-PUZ-3) | `ROADMAP.md`, T-PUZ, says which puzzles each would change |
 | Copper hydroxide's loss in strong lye, zinc's and iron's slow loss in acid: Pack checks them against sources | Later puzzles on lye and metals |
 | A condition on a colour's name (only how light a liquid is) | "Make it blue" as a goal |
 

@@ -392,6 +392,17 @@ apart first, mixtures one blended look. The user's decisions: `SMELL.md` §9. Wh
 | T-SMELL-7 | **Cursor mode:** the disc under the cursor, the panel with the bands' glyph, its pleasantness' tint and face, its words, its level in words; the screen reader | M (screen) | T-SMELL-6 | R-SMELL-5 |
 | T-SMELL-8 | **Overlay mode:** the bands as a field over the picture, a shader of the host's with a flat fallback | M-L (host, screen) | T-SMELL-6 | R-SMELL-6 |
 
+### T-PUZ: what the puzzles found the engine does not do (`PUZZLES.md`; Stage 677, 2026-12-21)
+
+Found while the acid and base puzzles were tried by script (`research/R12_acids_and_bases_on_the_engine.md`, with the sources). No puzzle written so
+far waits for one; the last column says what each would change.
+
+| Id | Stage | Size | Needs | What it does for the puzzles |
+|---|---|---|---|---|
+| T-PUZ-1 | **A lump dissolves slower than powder.** Chalk and magnesium hydroxide go in acid at once, 2 g in five grains within a second (`research/R11_scripts/a6.py`), for their dissolving is an equilibrium (`data/reactions.json`); really acid eats a solid at its surface. A rate law by surface, as malachite's, from measured rates: calcite's (Lund et al. 1975; Peng et al. 2015), brucite's (Pokrovsky and Schott 2004). **Open.** | S-M | — (the `surface` law exists) | **Possible:** "lumps or powder", the same chalk at two speeds; catching chalk's own gas. **Better:** 2, 18, 20 (chalk in place of baking soda), 26 (the fizz seen to stop by itself) |
+| T-PUZ-2 | **Hydrochloric acid boils off.** Boiled down it stays as a syrup past 400 °C (`a1.py`): the tables have no hydrogen chloride gas. Really it leaves with the water, and labs use that for dry salt. The gas, and its balance over its solution. **Open.** | M | the gas is T-Y1-4's too (Graham's law) | **Possible:** "too much on purpose, then boil it off", beside 26 and 44. **Better:** 23 (a little too much acid does no harm). **To change:** 27 loses its need to count, and wants an acid that stays (sulfuric) |
+| T-PUZ-3 | **Gases of joined vessels mix.** A balloon of carbon dioxide over lye keeps all of it for half an hour (`a6.py`): between joined vessels gas moves only by bulk flow (GAME_SPEC's simplifications). Really it spreads, the lye takes it, and the vessel is pulled in. **Open.** | M | near T-Y1-4 (diffusion along a tube) and T-SEP-14 (gas layers) | **Possible:** "the balloon that empties", a gas caught by what it reacts with; the chapter on gases. **Better:** none of the 46 |
+
 ### T-LIC: licence
 
 | Label | Scope | Size | Needs | Meets |
