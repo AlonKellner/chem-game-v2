@@ -340,10 +340,17 @@ WP3 brings it to 0.562.
   profile moves it 0.001 mL. The test waits as a person does (Open: the lag).
 - **Mixtures.** Not the profile: its knots. Each of its vessels' dew is drawn knot by knot, and the mist of 1 µm drops on a
   knot in its cold band by the floor (0.26 to 0.55 cm) thickens steadily, told apart (a 200th of its light, coat::HELD_LIGHT)
-  every 6 to 10 frames: 20 times in the held stretch where main's ring there was 11. A real change; but each re-reads its
-  neighbours whole, by their signature of what it holds (lie 34, Stage 518), where its own body reads only the rows it
-  reaches (coat::changed). Releasing a coat's knots together when one is told (tried) read more: 0.577, the band each
-  release reaches the whole coat. (Open: the neighbours' band.)
+  every 6 to 10 frames: 20 times in the held stretch where main's ring there was 11. A real change. Releasing a coat's
+  knots together when one is told (tried) read more: 0.577, the band each release reaches the whole coat. Why each change
+  costs as many reads as it does was first given here as its neighbours re-read whole; at the sign-off that was measured
+  and is not so (inbox request 83):
+  - 353 of the close-up's 358 coat changes are told by their rows (coat::changed), 5 not;
+  - its neighbours' signature of the coats left out (lies 34 and 35): 0.712, more, not fewer;
+  - left out of their look (Stage 518): 0.598, as with them.
+  A vessel's coat is its own body's content, so what reads more is most likely the vessel's own pixels whose rays cross a
+  changed knot's band, and the band is wide seen close: a knot's change reaches its neighbours' middles and two drops'
+  radii past them, up to 92 of a 94-pixel coat at 6x. An inference, not measured pixel by pixel. (Open: a census of
+  what reads.)
 
 ### 10.8 What it costs
 
@@ -554,10 +561,12 @@ and radiation, some 10 W/m² K over its 0.035 m² below the level, 20 K) a bath 
   syringe's gas some 0.04 K further from its glass than the same 30 s waited 2 s at a time, in every wall model: the
   adaptive step lags a gas's return to its glass. Since the syringe's gas is its own wall cell to its plunger (§10.12)
   the Stage 402 test passes again as main has it, one wait of 30 s (99.9804 mL; main 99.9806), and waits so again.
-- **A coat's change read by its neighbours only where it reaches** (an optics stage, mine after 591). A vessel whose coat
-  changes is re-read in the rows the change reaches (coat::changed), but its neighbours whole, by their signature of its
-  content's tag. Read them only over the same rows, and `lay: mixtures` returns under 0.5 (its limit 0.6 since this
-  stage: 0.55, then 0.6 after the 589 merge, the user through the inbox, question 71).
+- **What a coat's change re-reads** (an optics stage, after the cost stage that follows 591; the inbox, request 83). A
+  census first: each pixel read in the mixtures close-up's held stretch by the rule that read it (its own band, a
+  neighbour's, the margin of a quarter of its rays' rows, a change not told). Then the rule that reads most: a knot's band
+  to the rows its change can show, or the rays' margin, held by O48 and O46; `lay: mixtures` back under 0.5 (its limit 0.6
+  since this stage: 0.55, then 0.6 after the 589 merge, the user through the inbox, question 71; the cause they were given
+  then is corrected in §10.7).
 - **A wall's light to its contents' top by the profile** (dropped from this stage, §10.9). Stage 589's light from the
   dry wall to the contents' top reads the dry wall's mean; the hot glass just over the top sees the top most, and the
   profile weighted by each height's view of the top (`walls::disc_view`) is the right drive. Tried here: it moved an
