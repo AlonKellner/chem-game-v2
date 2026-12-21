@@ -61,6 +61,8 @@ make smell-gallery              # (Stage 603) the blind gallery of a smell's fin
 make ask SUMMARY='...'          # (Stage 599) a stage's sign-off asked of the inbox (LOOK=, QUESTION=, EVIDENCE=); make ask-wait in the background: its verdict; make inbox: the inbox session's
 make ask KIND=question SUMMARY='...' QUESTION='...'   # (Stage 609) any other question for the user, asked of the inbox first; make ask-wait ID=n: 0 answered, 4 the user's (ask them now, with the inbox's opinion)
 make approvals                  # (Stage 597) the readings recorded beyond their resolution, the stages gone on, for the user to look at (DONE=1,2 or DONE=all: taken; Stage 631: each list's mover and its ranked moves, the answer's first; FULL=1 every big move; BISECT=n|all a train's lists' mover found on the runners)
+make pace-hold [ONLY='a b']     # (Stage 676) the short experiments' cost in instructions held to data/pace.json's ceilings, a quarter over at most (the Mac; about a minute; make land runs it where the branch changed the game or its data; LAND_PACE=0: not)
+make pace-work ONLY='a b' [WHY='Stage N: what it pays for (the user, DATE)'] [OWED='since Stage N; NAME owes the fix']  # (Stage 676) their ceilings made again: a lower cost written, one over a quarter dearer refused without WHY= (the ceiling raised, WHY kept: a slower pace is the user's alone to accept, asked of the inbox) or OWED= (the ceiling kept, the cost beside it a second one, said at every gate until it is fixed)
 make records                    # (Stage 416) a behaviour stage's records in one chain: verify-record (APPROVED=1 as its), pace-parts, times-record, then shares-pending (a record moved past its shares: named in bench/verify/shares_pending.txt, measured on main after the land, written in by the next train) and shares-smoke (once over on the runners; SMOKE=0 not)
 ```
 
@@ -635,6 +637,13 @@ re-recorded). Everything else that is long goes to GitHub's runners.
   (`CI_SANITIZER_EVERY_S`): a run on main takes as many shards at once as end it within four hours of the last run
   that finished, by that run's own shards' mean length (`sanitizer_due`, `sanitizer_share`), three at least; every
   one where it is late already. Three at a time took 4.5 hours a run, and the run waiting behind it started only then.
+- **Remote runs give way to the trains** (Stage 682, `docs/TDD_682_REMOTE_RUNS_GIVE_WAY.md`): a run of more than one
+  job is held on this Mac while a train is at the runners and remote runs have six jobs already (`REMOTE_MOST`), and
+  pushed in its turn, after three hours at most. The keeper that pushes it outlives the session. `remote.py wait` says
+  what it waits for and when it starts; `python3 -I tools/remote_hold.py list` lists what is held. `REMOTE_PRIORITY=1`
+  goes past, for a fix of main's red alone. A newer run of the same command on the branch cancels the older
+  (`REMOTE_KEEP=1` keeps both, to compare two trees). `python3 -I tools/ci.py waits 2026-12-21T09:00Z [UNTIL]`: how
+  long whose jobs waited.
 
 | Command | What runs remotely |
 |---|---|
@@ -730,7 +739,8 @@ them. Fix those and push: the next gate runs every shard.
   `tools/ci/costs_seed.json`'s (this machine's quiet costs, by case). (Stage 662) The seed plans the shards and sets
   no time limit: an entry no run has measured gets the tree's most (`GATE_LIMIT_MAX_S`), until a run measures it (or
   cuts it, Stage 385's floor). The sanitizers' seed was 9 to 46 times short of a runner's for two entries.
-- **What reads the machine**: `CHEM_PACE_CPU=off` (a pace entry's CPU floor, the Mac's, a note on a runner);
+- **What reads the machine**: `CHEM_PACE_CPU=off` (a pace entry's CPU floor, the Mac's, a note on a runner; since
+  Stage 676 the Mac holds its instructions in its place, and a runner counts none);
   `CHEM_CI_IMAGE` (the runner's image) in every key.
 - **The determinism probe** (`.github/workflows/determinism.yml`): Linux x64 with clang and libc++, every session
   against its record with one thread and four; never a gate. (Stage 257) Strict: a digest off the Mac's record is an
@@ -804,10 +814,12 @@ them. Fix those and push: the next gate runs every shard.
   - **The cache.** A read (`gh api` GET, `run list`, `run view`) is answered from a cache all sessions share, for 20 s
     (`CI_READS_TTL_S`).
   - **The backoff.** A rate-limit refusal starts a backoff that every session keeps: 60 s, doubled up to 15 minutes.
-  - **The order.** Near the limit (`CI_READS_SOFT`, 30 a minute) and during a backoff, everyone but the conductor
-    (`CI_PRIORITY=1`) is answered from the cache or waits.
+  - **The order.** Near the limit (`CI_READS_SOFT`, 60 a minute; 30 before Stage 676) and during a backoff, everyone
+    but the conductor (`CI_PRIORITY=1`) is answered from the cache or waits.
+  - **How old an answer** (Stage 676): ten minutes at most near the limit (`CI_READS_OLD_S`), any age in a backoff; a
+    read asked `fresh=True` is never answered from the cache. What a branch's head is, is asked of git (`ls-remote`).
   - **A session's own watch or loop** asks through `python3 -I tools/ci.py gh ARGS...`, never `gh` in a loop.
-    `remote.py wait` asks once a minute.
+    `remote.py wait` asks once a minute, a run waited for longer once in up to three.
   - **Who asked how much:** `make ci-reads [MINUTES=]`. `CI_READS=0` turns the reader off, and it is off on the
     runners.
 

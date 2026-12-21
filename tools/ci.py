@@ -39,6 +39,8 @@
       land/<branch>), and main's verification beside CI's: the log ~/Library/Caches/chem-game-v2/land/ci_shadow.jsonl
       brought up to date, its table printed; a disagreement is what Stage 193's switch waits on
 
+  ci.py waits SINCE [UNTIL]
+      (Stage 682) how long the jobs asked in between waited for a runner (UTC, 2026-12-21T09:00Z), the trains' apart
   ci.py usage [--since DATE] [--json FILE]
       (Stage 275) what CI spent since DATE (default: two days ago): each workflow's runs and runner-minutes (its jobs'
       own minutes, a macOS job's apart), and the minutes spent on what nothing used: a run cancelled, a pre-land
@@ -77,11 +79,13 @@
 Everything through `gh` (GitHub's command line, logged in): offline, each says so and exits 3.
 """
 import calendar
+import datetime
 import fcntl
 import hashlib
 import json
 import os
 import re
+import statistics
 import subprocess
 import sys
 import time
@@ -201,10 +205,14 @@ class Offline(Exception):
 # read (gh api GET, run list, run view) is answered from one cache all sessions share while it is younger than
 # CI_READS_TTL_S; GitHub's rate limit (a 403 or 429 that names it) sets a backoff all sessions keep (60 s, doubled
 # to 15 minutes); near the limit (CI_READS_SOFT reads asked in the last minute) and in a backoff, a caller that is
-# not the conductor is answered from the cache however old, or waits, and the conductor is always asked first.
+# not the conductor is answered from the cache (however old in a backoff; no older than CI_READS_OLD_S near the limit,
+# and never where it asked afresh: Stage 676), or waits, and the conductor is always asked first.
 # Every question is logged (ci.py reads: who asked how much)
 READS_TTL_S = float(os.environ.get("CI_READS_TTL_S", "20"))
-READS_SOFT = int(os.environ.get("CI_READS_SOFT", "30"))  # questions a minute from this machine before the rest wait
+READS_OLD_S = float(os.environ.get("CI_READS_OLD_S", "600"))  # (Stage 676) over the soft limit alone, no answer older serves
+READS_SOFT = int(os.environ.get("CI_READS_SOFT", "60"))  # questions a minute from this machine before the rest wait
+# (Stage 676: 30 before, met by the waits of fifteen remote runs alone, with 4,870 of the hour's 5,000 left; 60 a minute
+# is 3,600 an hour, the rest the conductor's)
 BACKOFF_FIRST_S, BACKOFF_MOST_S = 60.0, 900.0
 READS_KEEP_S = 7200.0  # the log and the answers kept two hours
 PRIORITY = os.environ.get("CI_PRIORITY") == "1"  # the conductor's (tools/train.py conduct sets it)
@@ -318,7 +326,8 @@ def _ask(args):
 
 def gh(*args, fresh=False, now=time.time, sleep=time.sleep):
     """GitHub's answer to `gh ARGS` (Offline when there is none), through the shared reader (Stage 626). FRESH: a read
-    asked of GitHub whatever the cache holds (a mutation always is)."""
+    asked of GitHub whatever the cache holds (a mutation always is); (Stage 676) never answered from it, in a backoff
+    neither: Offline then."""
     args = list(args)
     d = reads_dir()
     read = is_read(args)
@@ -347,7 +356,10 @@ def gh(*args, fresh=False, now=time.time, sleep=time.sleep):
                 busy = _asked_lately(d, t) >= READS_SOFT
                 if not (off or busy):
                     break
-                if cached:  # an older answer serves while GitHub is spared
+                # an older answer serves while GitHub is spared; (Stage 676) over the soft limit alone, neither a fresh read
+                # nor one ten minutes old: it waits its turn and is asked (a branch pushed minutes before was read at
+                # its old tip, however long ago that was, and refused its gate)
+                if cached and not fresh and (off or t - cached["at"] <= READS_OLD_S):
                     _reads_log(d, "stale", args, t)
                     return cached["out"]
                 if off:
@@ -367,7 +379,7 @@ def gh(*args, fresh=False, now=time.time, sleep=time.sleep):
                            if was.get("until", 0) > t - BACKOFF_MOST_S else BACKOFF_FIRST_S)
                 _set_backoff(d, {"until": t + step, "step": step, "at": t, "who": who_asks()})
                 _reads_log(d, "limited", args, t)
-                if cached:
+                if cached and not fresh:
                     return cached["out"]
             elif d:
                 _reads_log(d, "asked", args, t)
@@ -743,6 +755,41 @@ def usage(since, json_out=None):
     return 0
 
 
+def waited(jobs, since, until):
+    """(Stage 682) JOBS ((who, created, started or None), epochs) by who: {who: [the minutes each waited for a runner]}, those asked
+    from SINCE to UNTIL; one still waiting has waited until UNTIL at least."""
+    out = {}
+    for who, created, started in jobs:
+        if since <= created < until:
+            out.setdefault(who, []).append(max(0.0, ((started or until) - created) / 60))
+    return out
+
+
+def waits(since, until=None):
+    """(Stage 682) How long the jobs asked between SINCE and UNTIL (YYYY-MM-DDTHH:MMZ, UTC) waited for a runner, the trains'
+    apart: what the hold of remote runs (tools/remote_hold.py) is judged by."""
+    at = lambda t: datetime.datetime.fromisoformat(t.replace("Z", "+00:00")).timestamp()
+    a, b = at(since), at(until) if until else time.time()
+    jobs, minutes = [], {}
+    for run in runs_since(since[:10]):
+        if at(run["created_at"]) >= b or run.get("updated_at") and at(run["updated_at"]) < a:
+            continue
+        who = "trains" if (run.get("head_branch") or "").startswith("land/train") else run["name"]
+        for j in json.loads(gh("api", f"repos/{repo()}/actions/runs/{run['id']}/jobs?per_page=100"))["jobs"]:
+            if j.get("conclusion") == "skipped" or (j.get("status") == "completed" and not ran(j)):
+                continue
+            going = j.get("status") != "queued" and j.get("started_at")
+            jobs.append((who, at(j["created_at"]), at(j["started_at"]) if going else None))
+            if going:
+                end = at(j["completed_at"]) if j.get("completed_at") else b
+                minutes[who] = minutes.get(who, 0.0) + max(0.0, min(end, b) - max(at(j["started_at"]), a)) / 60
+    print(f"{'who':14} {'jobs':>5} {'median':>7} {'p90':>6} {'most':>6}   runner-minutes ({(b - a) / 60 * 20:.0f} of twenty runners)")
+    for who, w in sorted(waited(jobs, a, b).items(), key=lambda kv: -minutes.get(kv[0], 0)):
+        w.sort()
+        print(f"{who:14} {len(w):5d} {statistics.median(w):6.1f}m {w[int(len(w) * .9)]:5.0f}m {w[-1]:5.0f}m   {minutes.get(who, 0):.0f}")
+    return 0
+
+
 def agree(entry):
     """yes / NO once both verdicts are in, else '' (one still to come)."""
     local, ci = entry.get("local"), entry.get("ci")
@@ -821,6 +868,7 @@ def compare():
 
 
 def self_test():
+    self_test_682()
     """The pure parts: a check's name, a run's id, a land's gated run, the shadow's folding and agreement."""
     runs = [{"name": "gate (full) / verdict", "started_at": "2026-12-05T10:00:00Z", "status": "completed",
              "conclusion": "failure", "html_url": "https://x/actions/runs/11/job/1"},
@@ -1030,6 +1078,28 @@ def self_test_626():
                 assert False, "a read with no answer in a backoff is refused"
             except Offline as e:
                 assert "rate limit" in str(e) and len(asked) == 10
+            # (Stage 676) over the soft limit with no backoff: a young answer serves, a fresh read and an old one are asked
+            with tempfile.TemporaryDirectory() as d2:
+                os.environ["CI_READS_DIR"] = d2
+                n = len(asked)
+                assert gh(*q, now=now) == "a" and len(asked) == n + 1
+                for _ in range(int(READS_SOFT)):
+                    _reads_log(d2, "asked", ["api", "x"], clock[0] + READS_TTL_S)
+                clock[0] += READS_TTL_S + 1
+                assert gh(*q, now=now, sleep=lambda s: None) == "a" and len(asked) == n + 1
+                assert gh(*q, fresh=True, now=now, sleep=lambda s: None) == "a" and len(asked) == n + 2
+                clock[0] += READS_OLD_S + 1
+                for _ in range(int(READS_SOFT)):
+                    _reads_log(d2, "asked", ["api", "x"], clock[0])
+                assert gh(*q, now=now, sleep=lambda s: None) == "a" and len(asked) == n + 3
+                del asked[n:]
+                clock[0] = b["at"]
+                os.environ["CI_READS_DIR"] = d
+            try:                                                          # (Stage 676) a fresh read in it: never an old answer
+                gh(*q, fresh=True, now=now)
+                assert False, "a fresh read in a backoff is refused"
+            except Offline:
+                assert len(asked) == 10
             PRIORITY = True                                               # the conductor is asked first
             assert gh("api", "repos/o/r/conductor", now=now) == "a" and len(asked) == 11
             PRIORITY = False
@@ -1723,6 +1793,12 @@ def self_test_543():
             os.environ["GITHUB_REPOSITORY"] = saved
 
 
+def self_test_682():
+    """(Stage 682) A job's wait: from when it was asked until it started, or until now; one asked outside the time left out."""
+    jobs = [("trains", 100, 160), ("trains", 110, None), ("remote", 50, 60), ("remote", 100, 100)]
+    assert waited(jobs, 100, 400) == {"trains": [1.0, 290 / 60], "remote": [0.0]}, waited(jobs, 100, 400)
+
+
 def self_test_486():
     """(Stage 486) A job no runner ran (waited in a concurrency group, replaced) counts no minutes; a file kept in the
     older form is read again."""
@@ -2384,6 +2460,8 @@ def main(argv):
             run = preland_run(argv[1])
             print(f"{state_of(run)} {run.get('html_url', '')}" if run else "none ")
             return 0
+        if argv[0] == "waits" and len(argv) in (2, 3):
+            return waits(*argv[1:])
         if argv[0] == "usage":
             args = argv[1:]
             since = time.strftime("%Y-%m-%d", time.gmtime(time.time() - 2 * 86400))

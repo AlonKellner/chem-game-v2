@@ -944,7 +944,7 @@ def run_ctest(build, names, jobs, tag=""):
 
 def pace_said(junit):
     """(Stage 668) The CPU floors missed in a ctest run, from its JUNIT's text: check_pace's `!! pace: ...` lines, of a
-    floor known to be missed (its CPU_KNOWN): the entry passes, and ctest prints nothing of one that passed."""
+    floor known to be missed (its record's `owed`): the entry passes, and ctest prints nothing of one that passed."""
     return sorted({html.unescape(l) for l in re.findall(r"(?:^|>)(!! pace: [^<\n]*)", junit, re.M)})
 
 
