@@ -1,4 +1,4 @@
-# TDD 655: main's Windows smoke runs again: Godot's zip unpacked without unzip, the builds' caches kept (Stage 655)
+# TDD 655: main's Windows smoke runs again: Godot's zip unpacked without unzip, the builds' caches kept, the flame fields taken (Stage 655)
 
 **In short:** main's full verification on 977d2c04d (run 50706966471, 2026-12-21 05:16) failed in `smoke /
 windows-godot`: `unzip: command not found` (exit 127), in the step that unpacks Godot's Windows zip. The workflow had
@@ -31,5 +31,7 @@ No behaviour of the lab changes, and no record does.
 | 1 | main's run 50706966471, `smoke / windows-godot` | fails: `unzip: command not found` |
 | 2 | smoke.yml dispatched on this branch, `os: windows` (run 50765318328) | Godot unpacked by zipfile (its step passed); both jobs then cut at 120 min, building cold |
 | 3 | main's history of the two jobs | windows: passed 12-19 (89 min), cut 12-20 and 12-21; windows-godot: failed at unzip since 12-19 at least |
-| 4 | the build steps limited at 100 min, the jobs at 150; dispatched again (run RUN2) | RESULT2 |
+| 4 | the build steps limited at 100 min, the jobs at 150; dispatched again (runs 50787798747, 50805125831) | both builds cut at 100 min; the cache kept was 22 MB: no ccache on the runner |
+| 4b | ccache installed, its cache keyed by the run (run 50825250779) | both cut at 100 min; `chem_tests` linked, the lab waiting on `chem_flamegen`; the caches kept 49 and 250 MB |
+| 4c | the flame fields' rungs pulled from the store (run 50846392660, on those caches) | **both jobs pass:** the engine-free build 10 min and its smoke, the extension 11 min and the GUT suite |
 | 5 | `make gate SKIP_GODOT=1` | ok (136 entries run) |

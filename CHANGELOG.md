@@ -9,6 +9,11 @@
   - **A cold compiler cache is no longer lost.** A Windows build cut at its job's limit never saved its cache, so every
     next run started cold and was cut again (`smoke / windows`, 12-20 and 12-21). Each build step now has a limit of its
     own (100 min, under the job's 150): what compiled is kept for the next run.
+  - **The cache holds the objects now.** No ccache was installed on the Windows runners, so every run compiled
+    everything; and its key was the commit's, which a second run of a commit cannot save under. It is the run's.
+  - **The flame fields are taken from the store,** as on the other runners (Stage 505): the Windows builds solved every
+    burner's themselves, past their whole limit, and nothing they had not ended was kept. The Windows package takes
+    them too. Both jobs pass (run 50846392660), their builds in 10 and 11 minutes.
 
 ## 0.667.0 (2026-12-21, Stage 667; a failure shown on main's own tip by a remote run is main's)
 
