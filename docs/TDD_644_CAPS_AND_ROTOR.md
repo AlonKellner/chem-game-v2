@@ -93,8 +93,14 @@ caps and stoppers reach any of them; the nine with a centrifuge again on the fou
   its let-go, 26.0 and 25.4); ethanol_rises, isopycnic, the two sedimentations and spin_a_solution none. spin_law keeps
   jumps at its loadings and takings out, each under the record's (83.1, 93.4, 75.9 before; 40.8 at most now), but on
   other things than the record's (the balance, the screen's own): new rows by the ratchet's keys, asked of the user at the sign-off.
-- **Written**: 66 records without the 239 rows that went where nothing new stands (`make smooth-record`'s rule: a row gone
-  is taken out; one new waits for the user). Those holding main's new rows are left as they are, theirs to record.
+- **Recorded**: main moved on under the walks (Stages 588, 645, 650 and others made SM1's records again on their code), so
+  a walk of this branch before its merge is held to none of them. The records are main's as they stand for every
+  experiment the rotor's path does not reach (their rows that went are their owners' and the daily walk's to take out); the
+  nine with a centrifuge are walked again on the merged code and recorded (`make smooth-record`, `run/stage-644/2ea7bf33b`):
+  soap's four rows gone, emulsion's two (its "Close the cylinder" stands), settle_or_spin's one (two stand); the other five
+  none. spin_law: its six rows gone (83.1 to 83.5 at the loadings, 7.6 to 8.0 out) and thirteen new on other things,
+  44.6 at most (the balance going down at each loading, 19 frames alike; the balance and the screen's own coming out, 20.8
+  to 28.7; the tube loaded first, 9.8), written once the user has taken them.
 
 ## 4. Triiodide's "Stopper it"
 
