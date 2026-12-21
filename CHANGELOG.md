@@ -54,7 +54,7 @@
   asks less often of an older run (Wall's and Artifact's reports: branches just pushed were refused their gate).
 - **A gate's pass is kept for the tree it ran**, not for a commit made while it ran (`gates.sh`).
 
-## Unreleased (2026-12-21, Stage 668; the golden records run again when the game's code changes)
+## 0.685.1 (2026-12-21, Stage 668; the golden records run again when the game's code changes)
 
 - `docs/TDD_668_SCRIPTS_KEYED_BY_THEIR_BINARY.md`. Tooling only: no behaviour of the lab and no record moves.
 - **A script entry is keyed by the binaries of the tree it runs, wherever its command names them**
@@ -66,6 +66,33 @@
 - **Three CPU floors known to be missed since Stage 591** (`carbonate`, `hydrate`, `solution_heat`: about half their speed;
   Wall owes the fix) are said at the gate's end (`!! pace: ...`) and do not fail it (`check_pace.py`, `CPU_KNOWN`; the
   inbox, request 123). Their steps and digests, and every other floor, fail as before.
+
+## 0.685.0 (2026-12-21, Stage 685; a tutorial followed without seeing its card)
+
+- `docs/TDD_685_TUTORIAL_WORDS.md` (GAME_SPEC §13.18, D28; R-TEACH-5). No behaviour of the lab, no picture and no record moves.
+- **The tutorial's words are in the screen's element tree**: the step's title and text (`tutorial:card`), why, what the clock
+  does, and each check with whether it is done. A screen reader found only the card's "strict" button there.
+- **"Read aloud" says each step once as it comes**, and the whole card again when Tab stops on it.
+
+## 0.667.4 (2026-12-21, Stage 661; a block melts from its faces: it lets go of its glass and floats up whole)
+
+- `docs/TDD_661_BLOCK_LETS_GO.md` (T-LIQ-21's rest; the inbox, questions 104 and 105). GAME_SPEC §11 "A block melts
+  from its faces", §18 **H4**.
+- **A block is held by its glass only while frozen to it.** Once a film one molecule thick has melted over the glass it
+  touches (the step's own extents, summed; the molecule its liquid's), it lets go: one free piece, its share kept, afloat
+  where its liquid bears it, rising as one piece. With no liquid left beside it, it is held again.
+- The kernel is as it was. Saved: `let_go`, `melted_m3`. T-LIQ-21 and T-LIQ-4 (Stage 264's) marked done.
+
+## 0.667.3 (2026-12-21, Stage 653; a wall's profile for less)
+
+- `docs/TDD_653_WALL_PROFILE_COST.md` (GAME_SPEC §6 "The wall", §18 WP3; the inbox on the user's behalf, requests 83, 106).
+  - **WP3's bounds in closed form.** Whether a wall's profile leaves what its glass touches and holds is found from each
+    piece's ends and the one height it may turn at, exactly, not from 162 heights read (`Profile::fitted_range`).
+  - The demo's step: 6.94 M -> 6.54 M instructions (-5.8 %); main's 5.40 M, so 591's +28.6 % over it is +21.2 %.
+  - No reading moved beyond its resolution (emulsion's, extraction's and soap's digests, within 5e-8 of one).
+  - **Two Simpson parts to a decay length** (0.29 M more) measured and held back: with them a flicker of 591's,
+    a cooling tube's floor jumping step to step where its junction's steady means meet, crossed Stage 411's limit.
+    The junction's fix-forward is next, and the two parts after it.
 
 ## 0.667.2 (2026-12-21, Stage 655; main's Windows smoke runs again)
 
