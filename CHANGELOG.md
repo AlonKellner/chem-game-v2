@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-21, Stage 683; what stands behind a vessel's dew and frost is drawn)
+
+- `docs/TDD_683_FOUR_ALONG_A_LINE.md` (GAME_SPEC §12.3 "Four along a line"). Only the picture changes: every digest,
+  record and session is as it was.
+- **A flat band of the wall no longer shows through an ice bath's pile.** A line of sight keeps four things. Since Stage
+  591 four coats of dew and frost can overlap at one height of the glass, too thin to see, and what stood behind them was
+  not drawn. Now what shows least gives way, fading out before it does (`lab_tests.ghost.1`, main's failure since 591).
+
 ## 0.667.0 (2026-12-21, Stage 667; a failure shown on main's own tip by a remote run is main's)
 
 - `docs/TDD_667_MAIN_FAILS_SHOWN_REMOTELY.md`. Tooling only: no behaviour of the lab and no record moves.

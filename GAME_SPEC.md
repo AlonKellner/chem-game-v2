@@ -4866,6 +4866,10 @@ of every ray through its area, and its colour is their average (a box filter).
     ones standing in a body or overlapping it traced with it; turned back, the layers in front);
     behind the last it goes on to the room. A pixel looks through four
     bodies at most.
+  - **Four along a line** (Stage 683, `docs/TDD_683_FOUR_ALONG_A_LINE.md`): where a line of sight meets a fifth, what
+    shows least of it gives way. A print (a coat of dew or frost, soot, a mark) shows its own share, by what is open past
+    those before it; anything else is never given up for a print. No print is swapped for another while it is seen: one
+    kept is drawn whole from twice the share of what gave way, and fades to nothing as it nears it.
   - **Each body is read where the rays cross it:** a vessel's liquid along the rays' own chords
     there, its haze, its heap of solid, what its surfaces turn away; a body that bends nothing (a
     balloon, a slab) where the ray crosses its layer's plane. What the bodies do is gathered from
