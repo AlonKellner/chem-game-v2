@@ -43,4 +43,4 @@ said the step's text. `data/plays/keyboard.json` plays a tutorial to its end by 
 | Phase | Status |
 |---|---|
 | The tree, the speech, the tests | done |
-| The gate | @@ |
+| The gate | ok, 2026-12-21: 1,487 entries run, 861 unchanged, 721 left to the full gates; some of those left out play tutorials by keys, which a new Tab stop could move, so five (demo, fizz, titration, iodine_clock, magnesium_oxide) were played to their end by keys alone: all ok |
