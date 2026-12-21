@@ -358,8 +358,8 @@ scan, haemoglobin (the user's choice, in place of serum albumin: it is seen), `s
 - **Built:** part 1, Stage 560 (shaken and parted by hand); part 2, Stage 569 (the separating funnel); part 3, Stage 572
   (extraction: iodine shared between water and cyclohexane); part 4, Stage 581 (one spun: `emulsion`'s capped tubes, one spun
   at 3000 rpm, clear before full speed); part 5, Stage 605 (soap: sodium dodecyl sulfate lowers the tension and holds
-  its drops apart by DLVO's film, so a cream stands at 1 g; salt or a rotor breaks it: `soap`). To come: the triiodide's share
-  (iodide holding iodine in the water).
+  its drops apart by DLVO's film, so a cream stands at 1 g; salt or a rotor breaks it: `soap`); part 6, Stage 623 (the
+  triiodide's share: iodide holds iodine in the water, so less goes to the oil; `triiodide`, the distribution method).
 - **Risk.** T-ORG-4 changes `liquids_of` under it.
 
 **T-SEP-14, gas layers** (approved separately).

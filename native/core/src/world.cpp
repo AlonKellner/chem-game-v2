@@ -1474,12 +1474,12 @@ Refusal World::transfer(EdgeId edge, CellId from, std::span<const SpeciesAmount>
 		if (reservoir) {
 			return Refusal::Reservoir;
 		}
-		if (table_->species(item.species).wall) {
+		if (table_->species(item.species).wall && !e.glass) {
 			return Refusal::Wall;
 		}
-		if ((e.phases & phase_bit(table_->species(item.species).phase)) == 0 && !(e.pumps && table_->species(item.species).phase == Phase::Gas) &&
+		if (!e.glass && (e.phases & phase_bit(table_->species(item.species).phase)) == 0 && !(e.pumps && table_->species(item.species).phase == Phase::Gas) &&
 				!((e.deposit > 0.0 || e.feeds || e.burnt > 0.0) && table_->species(item.species).phase == Phase::Gas) && !(e.soot > 0.0 && table_->species(item.species).phase == Phase::Solid)) {
-			return Refusal::PhaseNotAllowed; // (Stage 538: a wall in a flame, its soot) (Stage 101: a pump's edge passes the gas it pumps; Stage 425: a wall's face, the gas it takes or gives)
+			return Refusal::PhaseNotAllowed; // (Stage 591: along a wall's glass, its glass and what lies on it) (Stage 538: a wall in a flame, its soot) (Stage 101: a pump's edge passes the gas it pumps; Stage 425: a wall's face, the gas it takes or gives)
 		}
 		bool merged = false;
 		for (SpeciesAmount &m : moved) {
@@ -2756,6 +2756,29 @@ Refusal World::set_convection(EdgeId edge, double convection) {
 	return Refusal::None;
 }
 
+Refusal World::set_face_knots(EdgeId edge, FaceKnots knots) {
+	if (stepping()) {
+		return Refusal::MidStep;
+	}
+	if (edge.index < 0 || static_cast<size_t>(edge.index) >= edges_.size() || !edges_[static_cast<size_t>(edge.index)].open) {
+		return Refusal::UnknownEdge;
+	}
+	const auto at = static_cast<size_t>(edge.index);
+	if (face_knots_.size() <= at) {
+		if (knots.knots.empty()) {
+			return Refusal::None;
+		}
+		face_knots_.resize(edges_.size());
+	}
+	for (const FaceKnot &k : knots.knots) {
+		if (!(k.share >= 0.0) || !(k.kelvin > 0.0)) {
+			return Refusal::BadValue;
+		}
+	}
+	face_knots_[at] = std::move(knots);
+	return Refusal::None;
+}
+
 Refusal World::set_deposit(EdgeId edge, double deposit) {
 	if (stepping()) {
 		return Refusal::MidStep;
@@ -2786,6 +2809,22 @@ Refusal World::set_soot(EdgeId edge, double mol_s) {
 	}
 	e.soot = mol_s;
 	relink(static_cast<size_t>(edge.index));
+	return Refusal::None;
+}
+
+Refusal World::set_glass(EdgeId edge, bool glass) {
+	if (stepping()) {
+		return Refusal::MidStep;
+	}
+	if (edge.index < 0 || static_cast<size_t>(edge.index) >= edges_.size() || !edges_[static_cast<size_t>(edge.index)].open) {
+		return Refusal::UnknownEdge;
+	}
+	Edge &e = edges_[static_cast<size_t>(edge.index)];
+	if (glass && (e.phases != PHASES_NONE || e.column || e.side || e.tube >= 0 || e.conduit.count != 0 || e.pumps || e.feeds || e.drain || e.deposit > 0.0 ||
+			e.soot > 0.0 || e.burnt > 0.0 || meta_[static_cast<size_t>(e.a.index)].reservoir || meta_[static_cast<size_t>(e.b.index)].reservoir)) {
+		return Refusal::BadValue;
+	}
+	e.glass = glass;
 	return Refusal::None;
 }
 

@@ -346,12 +346,10 @@ struct OpticsScene {
 	std::vector<float> screen_drawn, screen_drawn_glass;
 	float screen_bench[4] = {};
 	int screen_wall_base = 0, screen_glass_base = 0;
-	// (Stage 333) while zoomed, the room's wall past the screen: the tables of the eight screens' worth of the room
-	// about it (each optics_layout's wall table, of the room shifted by a table's extent: WALL_COLUMNS across,
-	// WALL_ROWS down), which a host's view in motion reads where it shows what no view has shown. Nine vec4s first,
-	// one for each place (k = (row + 1) * 3 + column + 1, row and column -1, 0 or 1; the screen's own, k = 4, none):
-	// its table's first vec4 among these, -1 for none; then the tables. Read by no pass of the per-pixel source: the
-	// screen's own wall is the table above, as it was. Its own key and revision.
+	// (Stage 333; Stage 621) while zoomed, the room a host's view in motion draws where no view has shown a body: the room at
+	// 1x (the screen's own wall, at the pass's scale) with the bench's plate flat over it (Ui's fixed_room). One vec4 a
+	// room first, its table's first vec4 among these; then the tables (optics_layout's). Read by no pass of the per-pixel
+	// source. Its own key and revision. Not zoomed: none.
 	std::vector<float> wall_tiles;
 	uint64_t wall_tiles_key = 0, wall_tiles_revision = 0;
 	// what the wall's table has far off to the left and to the right (where rays that reach a face's black cells,
@@ -738,9 +736,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 // The wall's table and what is drawn on it, from the room (optics_compose calls it; O7 makes a wall of
 // its own with it).
 void optics_wall(OpticsScene &scene, const OpticsRoom &room);
-// (Stage 333) The room's wall past the screen (OpticsScene::wall_tiles): `tiles`, the room at each of the nine
-// places (k as there; its own coordinates, the screen's shifted by the place's extent; the middle one's not read),
-// or none (not zoomed: no tables, the nine places none). Made again, with its revision, only when they change.
+// (Stage 333; Stage 621) The rooms a view in motion draws (OpticsScene::wall_tiles): a table each, in order; none (not
+// zoomed). Made again, with its revision, only when they change.
 void optics_wall_tiles(OpticsScene &scene, const std::vector<OpticsRoom> &tiles);
 // The shapes, from the scene's own table (optics_compose calls it).
 void optics_shapes(OpticsScene &scene);
@@ -1295,6 +1292,10 @@ inline constexpr double OPTICS_BENT_TURN_PX = 1.0, OPTICS_BENT_A_FRAME = 8192.0,
 // within OPTICS_COLOUR_HELD, its liquid's index within OPTICS_BENT_HELD_PX (while a slight move of one is being taken up, OPTICS_BENT_TURN_PX, Stage
 // 564), its surface within OPTICS_SURFACE_HELD_PX (a stirred one's OPTICS_VORTEX_HELD_PX). "" when it holds.
 std::string check_O43(const OpticsScene &drawn, const OpticsScene &there);
+// O52, what a body does not hold it lays nothing of (GAME_SPEC §18, Stage 636): every vessel's body (not a path's) that
+// holds no liquid lays its liquid's level and vortex (its lie's 15 to 18, 20 and 21) as 0, as no ray reads them, so that
+// they tell no change (its content's tag, the rows it changed on). "" when it holds.
+std::string check_O52(const OpticsScene &scene);
 // O49, a slight move of the rays is taken up once by each tile, in its turn (GAME_SPEC §18, Stage 564): between two scenes
 // in which only liquids' indices moved, each by less than OPTICS_BENT_TURN_PX, every `step`-th pixel of the screen is told
 // of it (path_of's shape) in the frame its tile's turn comes and in no other, none waits again before all have, and no frame

@@ -1997,10 +1997,17 @@
     "reading.tolerance",
     "reading.wavelength",
     "reading.hand",
-    "volume.compressibility"
+    "volume.compressibility",
+    "volume.mixing",
+    "pressure.head",
+    "mixing.sedimentation",
+    "kinetics.sizes",
+    "burner.gas",
+    "mixing.parting"
    ],
    "subjects": [
-    "loss.room"
+    "loss.room",
+    "wall.capacity"
    ],
    "untouched": [
     "stir.heat",
@@ -2012,13 +2019,11 @@
     "kinetics.bubbling",
     "mixing.column",
     "mixing.settling",
-    "wall.capacity",
     "boil.floor",
     "probe.capacity",
     "burner.losses",
     "burner.exhaust",
     "activity.electrolyte",
-    "activity.liquids",
     "activity.born",
     "volume.expansion",
     "surface.capillarity",
@@ -2031,10 +2036,23 @@
     "reading.tolerance",
     "reading.wavelength",
     "reading.hand",
-    "volume.compressibility"
+    "volume.compressibility",
+    "volume.mixing",
+    "pressure.head",
+    "mixing.sedimentation",
+    "kinetics.sizes",
+    "burner.gas",
+    "mixing.parting"
    ],
-   "players": [],
-   "runs": 33,
+   "players": [
+    {
+     "id": "activity.liquids",
+     "knobs": [
+      "activity.liquids"
+     ]
+    }
+   ],
+   "runs": 39,
    "items": [
     {
      "label": "the unknown's molar mass",
@@ -2043,9 +2061,11 @@
      "relative": true,
      "truth": 58.08,
      "tolerance": 14.52,
-     "real": -12.584938409383675,
-     "ideal": -12.584938409383675,
-     "shares": []
+     "real": -12.537975406924183,
+     "ideal": -12.815578461086503,
+     "shares": [
+      0.27760305416232
+     ]
     }
    ]
   },

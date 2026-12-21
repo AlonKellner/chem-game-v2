@@ -471,3 +471,29 @@ TEST_CASE("notices: a reaction that goes on is not said to stop where a command'
 	CHECK(count(*l, Notice::Detail, "pentahydrate crystallization stopped") == 0);
 	CHECK(count(*l, Notice::Event, "blue copper sulfate crystals are growing (or dissolving)") == 1);
 }
+
+TEST_CASE("notices: a bath heated to its brim runs over as one spill, told once, not a drop at a time (Stage 633)") {
+	// a beaker filled near its brim, heated: what it expands by comes over a drop at a time, each run off its wall before
+	// the next; it is one spill as long as it keeps coming (Stage 633: dumas's bath said so 480 times, and the floor 420)
+	std::string why;
+	auto l = lab::Lab::open(R"({"format": "chem-bench/2", "room": {"celsius": 20}, "items": [
+		{"id": "bath", "at": [0, 0], "kind": "vessel", "glassware": "beaker", "volume_ml": 1000, "wall": "glass", "wall_g": 350, "contents": {"water": {"g": 1145}}},
+		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})",
+			why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	l->set_checking(false);
+	for (const char *c : { R"({"do": "heat", "burner": "burner", "vessel": "bath"})", R"({"do": "valve", "burner": "burner", "to": 1})" }) {
+		must(*l, c);
+	}
+	REQUIRE_MESSAGE(l->run(static_cast<int64_t>(1200 * lab::TICKS_PER_SECOND), why), why); // (twenty minutes, by the guide's steps)
+	INFO(all(*l));
+	double water = 0.0;
+	for (const lab::ItemView &v : l->view().items) {
+		for (const lab::SubstanceView &s : v.id == "bath" ? v.contents : std::vector<lab::SubstanceView>{}) {
+			water += s.species == "water" && !s.wall ? s.g : 0.0;
+		}
+	}
+	REQUIRE(water < 1140.0); // it ran over, more than a drop
+	CHECK(count(*l, Notice::Warning, "bath ran over its brim") == 1);
+	CHECK(count(*l, Notice::Warning, "spilled onto the floor") == 0); // (told as it ran over)
+}

@@ -41,6 +41,9 @@
             "$ref": "#/$defs/edge"
           }
         },
+        "face_knots": {
+          "type": "array"
+        },
         "remainders": {
           "$ref": "#/$defs/save_s_remainders"
         },
@@ -338,6 +341,9 @@
         },
         "soot": {
           "type": "string"
+        },
+        "glass": {
+          "type": "boolean"
         },
         "burnt": {
           "type": "string"
@@ -982,6 +988,9 @@
         "floc_m": {
           "type": "string"
         },
+        "lying": {},
+        "lying_out": {},
+        "floor_out": {},
         "grown": {
           "type": "string"
         },
@@ -1706,6 +1715,9 @@
         },
         "coming": {
           "type": "string"
+        },
+        "wet_last": {
+          "type": "integer"
         },
         "foot_let_go": {
           "type": "integer"

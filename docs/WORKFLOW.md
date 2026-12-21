@@ -53,6 +53,8 @@ make smell-check                # (Stage 593) the smell pipeline's own tests (to
 make smell-page                 # (Stage 598) every candidate look of a smell on one page (smell-e0, smell-axes, smell-cost: tools/smell/README.md)
 make smell-rank                 # (Stage 602) a smell's mappings by the looks, cross-validated (smell-tables on the GPU, smell-rendered, smell-report: tools/smell/README.md); (Stage 607) ON= BY=: the encoder trained against and the one that scores; smell-agree A= B=: two encoders' mappings compared
 make smell-learned KIND=bands   # (Stage 619) a mapping trained through a look's own pictures, on the GPU (SPACE= LINEAR=1 WARM= ; SPEND= MOST=: in short holds, the same command goes on); smell-dream (pictures by gradient), smell-procedural and smell-speak (the bands), smell-told, smell-texts: tools/smell/README.md
+make smell-tell MODEL=<name>    # (Stage 639) whether smells are told apart by a kept mapping's looks, or a found table's (smell-found: a table with no mapping, ADD=id a row added to it; smell-learned TELL=2: a mapping trained to; smell-relatives: a compound with no row): tools/smell/README.md
+make smell-row ID=<species>     # (Stage 637) a compound's smell, the one procedure ("A compound's smell", below): what every source says of it and its row drafted; then make smell-table
 make smell-gallery              # (Stage 603) the blind gallery of a smell's finalists (CHECK=1: walked by a headless browser); smell-verdict FILE= ranks its saved choices; smell-judge STEP=estimate|sheet|send YES=1|take (send is paid: the user's go first)
 make ask SUMMARY='...'          # (Stage 599) a stage's sign-off asked of the inbox (LOOK=, QUESTION=, EVIDENCE=); make ask-wait in the background: its verdict; make inbox: the inbox session's
 make ask KIND=question SUMMARY='...' QUESTION='...'   # (Stage 609) any other question for the user, asked of the inbox first; make ask-wait ID=n: 0 answered, 4 the user's (ask them now, with the inbox's opinion)
@@ -248,7 +250,9 @@ nor is replaced by it.
   commit or one that changes only the stage's CHANGELOG entry and TDD doc (a sign-off), runs nothing.
 - (Stage 193) **A land waits for CI** (`LAND_CI=1`, the default): after its fast tier, `make pre-land` pushes its merge to
   `land/<branch>` and waits for CI's full gate there (`gate (full)`: every release entry on Linux (Stage 257: the Mac's
-  records' too, the lab's bits the same there), the Godot suite; 15 to 30 minutes since Stage 224), at most `LAND_CI_WAIT_S` (90 minutes); the
+  records' too, the lab's bits the same there), the Godot suite; 15 to 30 minutes since Stage 224), at most `LAND_CI_WAIT_S` (90 minutes; (Stage 632) a train's run still going then is waited for while its jobs
+  keep finishing, `LAND_CI_STALL_S` 30 minutes, up to `LAND_CI_HARD_S` 4 h, and past them its branches are queued again
+  as they were, never failed: a second within a day asks the inbox); the
   machine's slots are held for the local tier alone, never for the wait; a local tier that cannot have them within
   `LOCAL_MOST_S` is left to CI's full gate. `make land` lands only a merge CI passed, or
   one whose tree differs from such a merge by the stage's CHANGELOG entry and TDD doc alone (the sign-off commit: no
@@ -281,6 +285,25 @@ nor is replaced by it.
     tooling lane's files alone and none of them the train's own, and its merges on the new main differ only by main's
     change and the versions (`carried_over`, `remade_on`); otherwise it is gated again, as before. A tooling train is
     gated again over any game change (its entries may read what the game's changed).
+  - (Stage 656) **A tooling train's verdict over a game land.** Before, a tooling train was gated again whenever main
+    moved: on 12-20 ten passed CI and were made again (1,133 runner-minutes), and 628/632/641/642 passed five times
+    in seven hours. Now it holds, and the train lands made again on the new main, where:
+    - no file main changed is the train's own. A file both made the same does not count, nor a document or
+      `native/CMakeLists.txt` that both changed, since the tooling lane's lines there are self-tests alone; those are
+      looked at as main's changes. `Makefile` changed by both gates it again: it drives every gate.
+    - no entry the train's change reaches, as the gate keys entries, also reaches what main changed. That is read
+      from the tip's ctest listing (its scratch configured in `native/build-listing` in about a second, nothing
+      built) and the impact map. Each entry's reach:
+      - its `reads:` labels, and its map's files read;
+      - the paths its command names, with a tools/ script's imports at any depth;
+      - an unlabelled shell script under tools/: all of tools/;
+      - an entry that runs a binary of the tree: any file of the game's;
+      - an unlabelled script that is no self-test: anything.
+    - Scripts both changes reach, each measured at most `LAND_RECHECK_MOST_S` (300 s), are run again here, under the
+      slots, on the new tip (`recheck_here`; a failure gates it again). An entry that runs a binary gates it again.
+    - Where the entries cannot be listed (no scratch at the tip, the configure failed), it is gated again.
+    - `LAND_TOOLS_CARRY=0` restores the rule before Stage 656. The shares measured after a land are written into the
+      game's trains alone, so a tooling train's change stays the tooling's.
   - What it leaves to main's verification: a game train and a tooling train landed together were not gated as one
     (a tool's new rule over a game stage's new data, say): main's gate after a land runs it.
 - (Stage 276) **Lands go by a queue and a train** (`LAND_TRAIN=1`, the default; the user, 2026-12-07: no session's
@@ -602,6 +625,10 @@ re-recorded). Everything else that is long goes to GitHub's runners.
   eleven at most: the shards a run's own share holds back show as queued and were counted as runners taken.
   (Stage 524, `docs/TDD_524_SANITIZERS_THREE.md`) Main's sanitizers three whatever the others run: a run keeps what its
   plan was told to its end, and one at a time they took over seven hours.
+  (Stage 642, `docs/TDD_642_SANITIZERS_DUE.md`) **Main's sanitizers finish at least every four hours**
+  (`CI_SANITIZER_EVERY_S`): a run on main takes as many shards at once as end it within four hours of the last run
+  that finished, by that run's own shards' mean length (`sanitizer_due`, `sanitizer_share`), three at least; every
+  one where it is late already. Three at a time took 4.5 hours a run, and the run waiting behind it started only then.
 
 | Command | What runs remotely |
 |---|---|
@@ -741,6 +768,14 @@ them. Fix those and push: the next gate runs every shard.
   `tools/quiet_godot.py`'s, the real one with its window never put on the screen, the pictures and timings as they were.
   `GPU_WINDOW=1` shows it, to watch a play. Never start a Godot with a window outside `slots.py gpu` (but `make run`):
   it takes the focus from whoever is at the machine.
+  (Stage 641, `docs/TDD_641_GPU_BY_MINUTES.md`) **The queue ranks by expected minutes, not class**: each run's
+  minutes are declared (`--minutes`, `SLOTS_GPU_MINUTES`, `make ... GPU_MINUTES=m`), else the median of its name's
+  past runs (its worktree aside), else its class's (short 2, long 30). Waiters go shortest first, then by the time they
+  asked; one passed over 15 minutes or by 3 runs still goes first. **A hold past its minutes gives way at its next
+  turn**: inside a hold, each GPU run it makes (`GPU_HELD`) is a turn; past its minutes since it last took the GPU,
+  with anyone waiting, the turn waits while the hold lets the GPU go, asks again after those waiting, and takes it
+  back (its limit moved by the time without it; its minutes counted again from then). A single long run with no turns
+  cannot give way: declare its minutes so that it waits its place.
 - **Stage numbers and lands** (Stage 448, `tools/peers.py`):
   - **A stage's number** is claimed with `make claim TOPIC='...'` (`N=`: one asked), never by a message. A number is
     free where no claim, branch (local or origin's) or worktree `stage-N`, "Stage N" in main's history, or
@@ -750,6 +785,9 @@ them. Fix those and push: the next gate runs every shard.
     that worktree's last make (`!! news: ...`), with what to do after merging main: `make budgets` after a shader
     change, main's record files whole where they conflict, merge main soon after a tools change. `make news` lists
     the last day's. A peer is messaged only for what the news does not say.
+- **Alarms** (Stage 628, `docs/TDD_628_ALARMS_WITH_OWNERS.md`): a known failure open on main past 3 h, and a branch
+  left out of the queue past 3 h, are put to the Inbox with their owner and said at every make in the owner's worktree
+  (`!! alarm`). `make alarms` lists what holds.
 - Pushing a workflow needs `gh`'s `workflow` scope (`gh auth refresh -h github.com -s workflow`).
 - **One reader asks GitHub for every session** (Stage 626, `docs/TDD_626_ONE_CI_READER.md`). GitHub limits the
   questions a minute across the account, and the conductor shares that limit with every session. So every tool here
@@ -798,8 +836,13 @@ them. The compiler's version is in the key (`/usr/bin/c++` is a shim).
 **What a generator makes is kept there too.** The flame fields (`chem_flamegen`: 4 minutes and 21 CPU-minutes here
 for every rung, 12 minutes of a runner's 4 cores) are kept rung by rung in `chem-gen/flame-rungs/` in that directory
 (Stage 481, `docs/TDD_481_FLAME_SOLVE_KEYS.md`; Stage 354 kept the whole output by the generator's objects). A rung's
-key is what it is made of: the solver's source text (`flame_solve.cpp` and what it includes), every value of
-`data/flame.json` the solver read, its burner, its parameter and its floor; no system, compiler or object. So:
+key is what it is made of: the solver (Stage 635: its declared revision, `flame_field::SOLVER_REVISION`, in place of
+its source text), every value of `data/flame.json` the solver read, its burner, its parameter and its floor; no
+system, compiler or object. So:
+- a change to the solver that keeps every rung's bits (a faster loop) solves nothing; one that moves them changes
+  `SOLVER_REVISION`, and every rung is solved again. lab_tests' `flame_revision` cases (keyed by what they reach, so
+  run again wherever the solver changes) solve a sample of every kind of rung again and fail where one is not the bits
+  the build took: a solver changed and its revision not;
 - a change the solver never reads (a flame's look, its metals' lines, the lab's reading of the fields) solves nothing;
 - a rung added to a ladder is the only one solved;
 - a rung solved on a runner serves this Mac (the same inputs solve to the same bits on both, Stage 257).
@@ -1139,3 +1182,22 @@ estimators' records still wait for `APPROVED=1`.
   D1; the gates' `demo_record` checks every step) and takes its records on its own only where every measured result
   is main's or the branch's (the user's rule, 2026-11-29); else it stops with what moved, and
   `make pre-land APPROVED=1` takes them once the user approved.
+
+## A compound's smell (Stage 637)
+
+The game ships a table of smells, looked up (the user, 2026-12-20: `docs/roadmap/SMELL.md` §9). A compound's smell
+is a row of `tools/smell/lab_smells.json`, settled by a person from what sources say. **Every species that can be
+in the air (a gas or a vapour of `data/species.json`) has a settled row**: until the table is in `data/` and a
+ctest holds this in the gate (T-SMELL-5's second part), `make smell-check` holds it, and names the command.
+
+1. `make smell-row ID=<the species' id, or a compound's name>` (`SMILES='...'` for a compound the game does not
+   hold, with its stereo marks where mirror images smell differently): what every source in the cache says of it,
+   each statement with its reference; where else to look when they are silent; its row drafted.
+2. Settle the row in `tools/smell/lab_smells.json` as **described** (its words, the statements they rest on, a
+   threshold in air with its source, pleasantness with its basis, whether it irritates), **odourless** (the
+   statement that says so, or what was searched), or **by its relatives** (no public description: what was
+   searched, the rows it is like).
+3. `make smell-table`: refused, with every reason, while a row is not settled.
+
+In full, with what each part means and how a draft's numbers are made: `tools/smell/README.md`, "A compound's
+smell". It needs the smell pipeline's interpreter and cache (`make smell-env`, `make smell-fetch`).
