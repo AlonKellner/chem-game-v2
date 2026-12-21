@@ -10,6 +10,8 @@
   the project, and it does not play.
 - **Its first run stopped at "Click 10x on the clock"**: the screen shows no "10x". Played by text, the clock's slider now says
   how it is set, and a click on the card's words is answered. The card's note is named "about the clock" to a screen reader.
+- **A screen reader and a play by text name a vessel's glassware** ("buffer, volumetric flask"), where every one was a "vessel":
+  the second tutorial it played says "Click the volumetric flask", and it could not tell which of nine that was.
 
 ## Unreleased (2026-12-21, Stage 686; the game played by text)
 

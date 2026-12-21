@@ -2,6 +2,7 @@
 // made from the screen's own names (what Ui::locate finds), the rectangles they are found at and what is painted in
 // them; each element's group the screen's region it lies in; an element under an open panel, or on a layer a press
 // does not reach (the list over the lab, the closing question over everything), left out.
+#include "lab/about.hpp"
 #include "lab/scan.hpp"
 #include "ui_impl.hpp"
 #include "ui_kinds.hpp"
@@ -383,7 +384,9 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		if (starts(name, "item:")) {
 			const int i = item_index(name.substr(5));
 			const ItemView &v = view.items[static_cast<size_t>(i)];
-			e.label = a11y::words_of(v.id) + (v.kind == v.id ? std::string() : ", " + a11y::words_of(v.kind));
+			// (Stage 688) a vessel's glassware, as its shape says it to who sees it: "buffer, volumetric flask"
+			const std::string of = about::key_of(v), kind = of.substr(of.find(':') + 1);
+			e.label = a11y::words_of(v.id) + (kind == v.id ? std::string() : ", " + a11y::words_of(kind));
 			e.state |= (carrying && drag == i) ? a11y::Held : 0u;
 			if ((e.state & a11y::Held) != 0) {
 				e.group = "hand"; // (what the hand carries goes where the focus goes: in no group, no stop of Tab's or the arrows')

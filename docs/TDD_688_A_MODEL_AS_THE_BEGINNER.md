@@ -50,12 +50,30 @@ It read "Click 10x on the clock to hurry it" as "click ten times" and clicked th
 
 It filed no `report` line, so its closing words are kept with the reports.
 
+## 4. The second and third runs (2026-12-21, after those fixes; inbox questions 142 and 144)
+
+| | `fizz` | `buffer` |
+|---|---|---|
+| Steps passed | 3 of 3 | 1 of 12 |
+| Actions | 7 | 20 |
+| Tokens | 59,852 | 84,554 |
+| Time | 13 s | 17 s |
+
+`buffer`'s second step says "Click the volumetric flask to pick it up", and it reported: "no item named flask appears on the bench".
+The flask is the item `buffer`, and the element tree called every piece of glassware "vessel". Who sees the screen sees its shape;
+a player by text, or a blind player with a screen reader, was told nothing.
+
+- **The element tree names a vessel's glassware** ("buffer, volumetric flask"; `about::key_of`).
+- **`right-click NAME`** does what `right NAME` does: the cards say "right-click", and the `fizz` run tried it.
+- **Told to the inbox:** `fizz`'s last card reads "the balloon's gas, at most: most 204.11 mL".
+
 ## Phases
 
 | Phase | Status |
 |---|---|
 | The run apart, asked first what it knows | done: `beginner_self_test`, and asked once with nothing played |
 | The first run, `fizz` | done (section 3) |
-| The text screen's three faults | @@ |
-| What runs next | inbox question 142 |
+| The text screen's faults of the three runs | @@ |
+| `fizz` again and `buffer` | done (section 4) |
+| `buffer` with the glassware named | @@ |
 | The gate | @@ |

@@ -329,7 +329,7 @@ std::string TextPlayer::read() {
 std::string TextPlayer::act(std::string_view line) {
 	line = trimmed(line);
 	const size_t space = line.find(' ');
-	const std::string_view verb = line.substr(0, space), rest = space == std::string_view::npos ? std::string_view() : trimmed(line.substr(space));
+	const std::string_view first_word = line.substr(0, space), verb = first_word == "right-click" ? std::string_view("right") : first_word, rest = space == std::string_view::npos ? std::string_view() : trimmed(line.substr(space));
 	if (over_) {
 		return "The play is over.\n";
 	}

@@ -64,7 +64,7 @@ TEST_CASE("text player: D35: fizz played to its end by the names the screen show
 	auto t = played("fizz");
 	const std::string first = t->look();
 	CHECK(has(first, "tutorial:card \"Step 1 of 3: Malachite into the acid\""));
-	CHECK(has(first, "item:jar \"jar, vessel\", item, at square:"));
+	CHECK(has(first, "item:jar \"jar, beaker\", item, at square:"));
 	CHECK(names_wrong(t->ui(), first) == "");
 	CHECK(names_wrong(t->ui(), "item:nowhere, item\n") != ""); // (the check fires)
 	took(*t, "click item:jar");
@@ -136,7 +136,7 @@ TEST_CASE("text player: a bottle pointed at reads its label and its instruments,
 	auto t = played("titration");
 	CHECK(!has(took(*t, "hover item:base"), "Step 1")); // (said by the look)
 	const std::string look = t->look();
-	CHECK(has(look, "item:base \"base, vessel\", item: \"sodium hydroxide, 0.100 M\"; thermometer 20."));
+	CHECK(has(look, "item:base \"base, bottle\", item: \"sodium hydroxide, 0.100 M\"; thermometer 20."));
 	took(*t, "click item:base");
 	CHECK(!has(t->look(), "item: stir"));
 	CHECK(has(took(*t, "click item:burette"), "The screen says: Not now."));
@@ -190,4 +190,14 @@ TEST_CASE("text player: the clock says how it is set, and a click on the card's 
 	CHECK(!has(took(*t, "click tutorial:strict"), "Those are words to read")); // (a button)
 	CHECK(!has(took(*t, "click item:jar"), "Those are words to read"));
 	CHECK(has(took(*t, "click speed:10"), "slider: 10x"));
+}
+
+TEST_CASE("text player: a vessel is said as the glassware it is, and right-click is right (Stage 688)") {
+	auto t = played("buffer"); // ("Click the volumetric flask": a model looked for one among nine "vessel"s, and gave up)
+	const std::string look = t->look();
+	CHECK(has(look, "item:buffer \"buffer, volumetric flask\""));
+	CHECK(has(look, "item:a \"a, beaker\""));
+	CHECK(has(look, "item:scale \"scale, balance\""));
+	CHECK(!has(look, ", vessel\""));
+	CHECK(has(took(*t, "right-click item:scale"), "scale"));
 }
