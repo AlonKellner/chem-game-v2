@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## 0.647.3 (2026-12-20, Stage 641; the GPU's queue by expected minutes, a hold past them giving way)
+
+- `docs/TDD_641_GPU_BY_MINUTES.md` (dev cycle; no behaviour, no record changes).
+  - **The GPU's waiters rank by their expected minutes, the shortest first**, no longer by a short/long class. A
+    3-minute `carry-gpu` was "long" like a 2-hour study and waited behind it (up to 50 minutes today). Each run
+    declares its minutes (`--minutes`, `GPU_MINUTES=`), or they are its own past runs' median. One passed over long
+    enough still goes first.
+  - **A hold past its minutes gives way at its next turn**: a study's next GPU run waits while the GPU goes to whoever
+    is waiting, then the study takes it back, its limit moved by the time it was without it.
+
 ## 0.647.2 (2026-12-20, Stage 628; what waited too long is put to the Inbox with its owner)
 
 - `docs/TDD_628_ALARMS_WITH_OWNERS.md` (dev cycle; no behaviour, no record changes).

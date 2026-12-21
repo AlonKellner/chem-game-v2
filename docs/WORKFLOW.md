@@ -744,6 +744,14 @@ them. Fix those and push: the next gate runs every shard.
   `tools/quiet_godot.py`'s, the real one with its window never put on the screen, the pictures and timings as they were.
   `GPU_WINDOW=1` shows it, to watch a play. Never start a Godot with a window outside `slots.py gpu` (but `make run`):
   it takes the focus from whoever is at the machine.
+  (Stage 641, `docs/TDD_641_GPU_BY_MINUTES.md`) **The queue ranks by expected minutes, not class**: each run's
+  minutes are declared (`--minutes`, `SLOTS_GPU_MINUTES`, `make ... GPU_MINUTES=m`), else the median of its name's
+  past runs (its worktree aside), else its class's (short 2, long 30). Waiters go shortest first, then by the time they
+  asked; one passed over 15 minutes or by 3 runs still goes first. **A hold past its minutes gives way at its next
+  turn**: inside a hold, each GPU run it makes (`GPU_HELD`) is a turn; past its minutes since it last took the GPU,
+  with anyone waiting, the turn waits while the hold lets the GPU go, asks again after those waiting, and takes it
+  back (its limit moved by the time without it; its minutes counted again from then). A single long run with no turns
+  cannot give way: declare its minutes so that it waits its place.
 - **Stage numbers and lands** (Stage 448, `tools/peers.py`):
   - **A stage's number** is claimed with `make claim TOPIC='...'` (`N=`: one asked), never by a message. A number is
     free where no claim, branch (local or origin's) or worktree `stage-N`, "Stage N" in main's history, or
