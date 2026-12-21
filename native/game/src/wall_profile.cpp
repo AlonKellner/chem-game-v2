@@ -438,8 +438,9 @@ double Profile::quad(double from, double to, const std::function<double(double)>
 		at[n] = b;
 		for (int k = 0; k < n; ++k) {
 			const double u = at[k], v = at[k + 1];
-			// (eight parts, or four to each decay length where the stretch is longer: its profile's turns all seen)
-			const int N = std::clamp(2 * static_cast<int>(std::ceil(2.0 * p.m * (v - u))), 8, 128);
+			// (eight parts, or two to each decay length where the stretch is longer: its profile's turns all seen; Stage 653,
+			// four in 591: two hold the burner-warmed flask's 14 cm piece as well)
+			const int N = std::clamp(2 * static_cast<int>(std::ceil(p.m * (v - u))), 8, 128);
 			const double h = (v - u) / N;
 			double part = f(u) + f(v);
 			for (int i = 1; i < N; ++i) {
