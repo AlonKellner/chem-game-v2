@@ -132,7 +132,7 @@ jobs:
           submodules: recursive
       - name: tools
         run: |
-          choco install -y --no-progress ninja > /dev/null
+          choco install -y --no-progress ninja ccache > /dev/null
           choco upgrade -y --no-progress llvm > /dev/null || true
           echo "C:/Program Files/LLVM/bin" >> "$GITHUB_PATH"
           v=$("C:/Program Files/LLVM/bin/clang++.exe" --version | grep -oE 'version [0-9]+' | cut -d' ' -f2)
@@ -157,6 +157,8 @@ jobs:
           path: ~/.cache/chem-game-v2/ccache
           key: ccache-release-windows-${{ github.sha }}
           restore-keys: ccache-release-windows-
+      # (Stage 655) the flame fields' rungs from the store, as every runner takes them (Stage 505)
+      - run: python -I tools/flame_fields.py pull ~/.cache/chem-game-v2/ccache/chem-gen/flame-rungs || true
       - name: extension
         run: |
           cmake -S native -B native/build-release -G Ninja -DCMAKE_BUILD_TYPE=Release -DGODOTCPP_TARGET=template_release \

@@ -58,6 +58,9 @@ jobs:
           path: ~/.cache/chem-game-v2/ccache
           key: ccache-windows-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: ccache-windows-
+      # (Stage 655) the flame fields' rungs from the store, as the other runners take them (Stage 505): without them
+      # chem_flamegen solved every burner's here, past the build's whole limit, and nothing it had not ended was kept
+      - run: python -I tools/flame_fields.py pull ~/.cache/chem-game-v2/ccache/chem-gen/flame-rungs || true
       - name: build
         id: build
         timeout-minutes: 100
@@ -134,6 +137,9 @@ jobs:
           path: ~/.cache/chem-game-v2/ccache
           key: ccache-ext-windows-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: ccache-ext-windows-
+      # (Stage 655) the flame fields' rungs from the store, as the other runners take them (Stage 505): without them
+      # chem_flamegen solved every burner's here, past the build's whole limit, and nothing it had not ended was kept
+      - run: python -I tools/flame_fields.py pull ~/.cache/chem-game-v2/ccache/chem-gen/flame-rungs || true
       - name: extension
         id: build
         timeout-minutes: 100

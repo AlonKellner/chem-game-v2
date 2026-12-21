@@ -13,6 +13,15 @@ cold and were cut at 120 minutes too. Each build step now has a limit of its own
 cut there, what compiled is saved and the next run goes on from it, until a build ends within its limit and the
 smoke runs.
 
+That was not enough, and its runs (50787798747, 50805125831, 50825250779) showed two more:
+- **No ccache was installed on the Windows runners,** so what the cache kept was the generators' outputs alone (22 MB),
+  and every run compiled everything. Both jobs now install it. The cache's key was the commit, which a second run of one
+  commit cannot save under: it is the run's now.
+- **The flame fields were solved there, every time.** The lab waits on `chem_flamegen`; the other runners take its rungs
+  from the store (`tools/flame_fields.py pull`, Stage 505, in `setup-linux` and `setup-mac`), and the Windows jobs, which
+  use neither, did not. In run 50825250779 the engine-free build reached 175 of 601 steps, `chem_tests` linked and
+  nothing of the lab begun. Both jobs now pull them, and so does the Windows package in release.yml (with ccache).
+
 No behaviour of the lab changes, and no record does.
 
 ## 1. Verification
