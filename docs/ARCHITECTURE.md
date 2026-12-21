@@ -1304,6 +1304,7 @@ header. The clauses stage by stage follow, a section a layer.
   beside a train by the others' running jobs (`held_by_others`' third).
 - (Stage 524, `docs/TDD_524_SANITIZERS_THREE.md`) `tools/commit_gate.py share_now`'s `least`: `tools/ci.py parallel_of`
   asks `SANITIZER_YIELD` for the sanitizers' tree, at most and at least.
+- (Stage 642, `docs/TDD_642_SANITIZERS_DUE.md`) `tools/ci.py`'s `SANITIZER_EVERY_S`, `sanitizer_due` (verify-main's last finished `asan (full) / verdict`, its shards' mean), `sanitizer_share` (the fewest shards at once that end the run in time), `parallel_of`'s `due`.
 - (Stage 541, `docs/TDD_541_FREE_CORES.md`) `tools/slots.py`'s `with_jobs` (a build's jobs cut to the slots it got),
   `try_take`'s `least`, the places beside the slots (`quick.N`; `quick_run`, `quick_open`, `tree_free`).
 - (Stage 543, `docs/TDD_543_OBJECTS_SHARED.md`) `tools/ci.py`'s `objects_who`, `objects_wanted`, `objects_take`,
