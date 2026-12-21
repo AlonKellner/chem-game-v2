@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-21, Stage 660; solubility's golden record played in parts)
+## 0.660.0 (2026-12-21, Stage 660; solubility's golden record played in parts)
 
 - `docs/TDD_660_SOLUBILITY_IN_PARTS.md` (the inbox, question 102). Nothing in the game changes: no digest, reading or
   record moves but the new points.
