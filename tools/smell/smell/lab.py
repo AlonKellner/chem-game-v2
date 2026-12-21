@@ -41,7 +41,7 @@ DRAFT = "draft"
 GROUPS = ("game", "foul", "sharp", "sweet", "classic")  # foul, sharp, sweet: the user's three; the page groups by them
 KINDS = ("measured", "calibrated", "estimated")  # a threshold's: read from a source as it is; a source's value moved to
 # another's scale; or, where no source has one, read from the structure by Stage 593's student (off by a factor of ten)
-STRETCH = 1.4  # Keller's pleasantness lies in -0.79 to 0.70: stretched to the icon's -1 to 1 (as final.py's)
+STRETCH = 1.4  # Keller's pleasantness lies in -0.79 to 0.70: stretched to the scale's -1 to 1 (as final.py's)
 SIGN = 0.7  # what a description's "pleasant" or "foul" alone says of how much (as final.py's)
 SMELLED = 40.0  # Keller's raters' intensity (0 to 100) from which their pleasantness is of the smell: below it they
 # rated something they hardly smelled, and their mean sits at the scale's middle whatever the compound
