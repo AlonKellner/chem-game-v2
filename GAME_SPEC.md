@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.685.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.685.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1599,13 +1599,17 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   and holds, to the half-hundredth of a kelvin its temperatures are read to (WP3, the maximum principle): one source a
   cell is the shape of a wall warming or cooling evenly, and a wall warmed fast from its foot is far from that (one
   source over a crucible's dry wall took its rim to −58 °C over a burner, its gas at 270 °C, the room at 20 °C: frost
-  on a hot crucible). Where that profile would leave its bounds at any height read (65 over each cell, each knot), it
+  on a hot crucible). Where that profile would leave its bounds anywhere (its lowest and highest found exactly, each piece's ends and
+  the one height it may turn at, Stage 653), it
   is clamped to them, and what the clamp took from each cell's mean is given back where there is room: each height
   drawn toward a bound by a share of its room there, each cell's share within [0, 1], passing from the one cell's to
   the other's over a smoothstep ramp in the dry wall (the whole of it, else the widest that keeps the shares within
   [0, 1]; else in the wet), flat at the split. Within its bounds it is the cells' own, bit for bit, and as it leaves
   them the clamp and its shares grow from nought. The heat stays in the cells: the profile is the shape their means take,
-  read for the conductances (the junctions' and each contact's, by the profile's steady part), what lies on the wall
+  read for the conductances (each contact's by the profile's steady part; each junction's, Stage 663, the steady heat
+  through it over the steady means' difference drawn toward the glass's own admittance there, `g` the `K A m` of the
+  glass on each side, as the two means meet: `G = max(0, (q d + λ g) / (d² + λ))`, `λ = (q / g)² / 4`, continuous, never
+  past 1.62 g, nought where heat and difference disagree), what lies on the wall
   (its knots' temperatures) and the drawing. The split follows the level: once it is a millimetre off, the strip's
   glass and what lies on it move between the two cells by `transfer`, along the one edge that may carry glass
   (`Edge::glass`), before the step (a transfer opens the step's ledger, which locks every edge's setting until the
