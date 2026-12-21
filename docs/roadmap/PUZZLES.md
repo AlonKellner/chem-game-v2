@@ -96,8 +96,7 @@ one teaches. (intro) marks the plain ones.
 - **The ways round** were looked for only by thinking. The automatic beginner will find more.
 - **Left out of acids and bases**, and why: thinning an acid step by step (by hand, one drop does it at once); lumps against powder
   (T-PUZ-1); a gas led by a tube into limewater, which the lab can do today (R12) and which waits for the chapter on gases; how a titration's curve looks (a lesson after 27, not a puzzle).
-- **They need the screen to keep a secret.** 3, 18, 21, 24, 25 and D only work if a cup does not say what is in it: no name, no pH, no
-  mass of what is dissolved.
+- **They need labels in place of full information** (§9). 3, 18, 21, 24, 25 and D do not work at all without them.
 - The benches are not written, and nobody has played one.
 
 ## 6. What the user has said and decided
@@ -154,6 +153,10 @@ Then in the design session, in order:
    the granularity we're aiming for, slow, deliberate, precise and clever, focused on the "aha" and the earned realizations
    of truths about the system."
 
+7. **On secrets and labels:** "Another thing we can do in addition to secret elements is to have labels on elements, which we set
+   in advance, and they help us know what was in what initially, but all vessels can just start as secret vessels. Perhaps
+   that's the sign for a secret vessel, it has a label, and so it doesn't have a full material info dump or access." §9.
+
 **Liked:** the theme, mixing and separating. **Not judged yet:** puzzles 18 to 46 and tests D to G.
 
 **Turned down, not to be brought back:** a set of unrelated effects; realms and gold rooms; one goal shared by every
@@ -171,10 +174,9 @@ whether there is a story, what rewards a player beyond solving, who judges that 
 - Solved is a quiet mark, and the lab stays the player's.
 - Rewind comes after the screen and the HUD. Until then a puzzle has a fresh start, and must do without rewind.
 - Smooth looks at whether a level's rules can leave numbers off the HUD.
-- **The secret cup** (3, 18, 21, 24, 25, D), a stage of Smooth's after the layout lands and the user has judged these puzzles: a label the
-  puzzle writes; volume, temperature, total mass, colour and fizz shown; no names (its solids, menus and notices too), pH, dissolved mass,
-  density or conductivity told; a meter put in it reads. What receives something secret becomes secret whole. All of it ends when the
-  puzzle is solved.
+- **What a vessel tells** (§9): in a puzzle, its label and what can be seen; the full list of what is in it only once the puzzle is solved.
+  Agreed with Smooth first for six puzzles' "secret cups"; the user then gave every vessel a label instead. A stage of Smooth's after the layout
+  lands and the user has judged the puzzles.
 - The map of puzzles: this track proposes its content, Smooth draws it. Not yet designed for §3's puzzles.
 
 **What the lab has already:** benches, tutorials with conditions on the lab's state, a level's rules (which supplies,
@@ -259,3 +261,86 @@ the filter's liquid read 0 mL (R11) and a cup boiled dry 0.03 (27, R12). Whether
 
 **Smooth's plan for it:** a goal says how it is shown, "bar", "box" (empty, then right or not right: 3, 21, 24, 25, D, 32) or "check" (a check
 alone: 26, 34).
+
+## 9. Labels
+
+The user's idea (§6, 7): every vessel in a puzzle starts secret, and its label, written in advance, says what was in it at the start.
+
+**What follows from it:**
+1. **One rule for all vessels.** The player sees a vessel's label and what an eye sees: its colour, what lies in it, how full it is, its
+   temperature and weight, whether it fizzes. An instrument put in it reads. Nothing else is told, in any card, menu or notice.
+2. **No cup gives itself away.** With a few secret cups among open ones, the secret ones say "here is the trick". Now "cup 1" is one more label.
+3. **A label never lies, and never changes.** It says what was put in, as on a real bench. After a pour it is out of date, and to
+   know what is in the cup now is the player's thinking. That is most of what these puzzles teach.
+4. **Nothing leaks by pouring.** A vessel poured into was secret already.
+5. **Solved, the labels open.** Every vessel then shows all that is in it, and the player can check what they worked out. That is the lesson's
+   first page.
+
+**Proposed besides, for the user:**
+- **A label the player writes,** a second one under the first ("acid?", "salt is in here now"). D asks for just this: it is solved by writing
+  four labels.
+- **An empty vessel** has a blank label.
+
+**In the free lab nothing changes:** there a vessel tells all. So the sign cannot be "it has a label" alone: 505 of the 551 vessels on today's
+benches have one, 349 of them with something in them, and tell all. Whether labels stand in for the full information is one setting for a whole bench.
+
+**The labels.** Words the player knows by then. "×2" is two alike.
+
+| Puzzle | Labels |
+|---|---|
+| 1, 2 | salt · chalk · water · acid |
+| 3 | cup 1 · cup 2 |
+| 4 | chalk in water · blank |
+| 5 | beads in water |
+| 6 | salt and chalk · water |
+| 7 | salt and iodine ×2 · water · oil |
+| 8 | salt · water ×2 |
+| 9 | salt, 12 g · saltpetre, 8 g · water, 20 mL ×2 |
+| 10 | salt with saltpetre in it · water · clean salt |
+| 11, 13, 14 | saltpetre in water; 14 also: salt · saltpetre |
+| 12 | salt in water · saltpetre in water · water |
+| 15 | salt in water |
+| 16 | acid · chalk · water · lye |
+| 17 | blue water, copper in it |
+| 18 | cup 1 · cup 2 · water · acid |
+| 19 | thin acid · strong acid · chalk ×2 |
+| 20 | water · acid · baking soda |
+| 21 | cup 1 · cup 2 · acid · chalk ×2 |
+| 22 | saltpetre in strong acid · water · strong lye |
+| 23 | acid · lye · chalk |
+| 24, 25 | cup 1 · cup 2 · cup 3 · first dye; 25 also: second dye |
+| 26 | acid and dye · lye · chalk |
+| 27 | acid · lye · dye · chalk |
+| 28 | rust and chalk ×2 · strong acid · vinegar · water |
+| 29 | thin strong acid · vinegar · chalk ×2 · rust ×2 |
+| 30 | strong acid · rust · table salt · saltpetre · vinegar's salt |
+| 31 | chalk in acid · washing soda in water · water |
+| 32 | acid ×2 · lye · heavy lye |
+| 33 | first acid · second acid · first lye · second lye · saltpetre |
+| 34 | acid and dye · chalk · table salt · saltpetre · washing soda |
+| 35 | washing soda in water ×2 · acid ×2 |
+| 36 | first salt · second salt · water · saltpetre |
+| 37 | blue water · lye · acid |
+| 38 | blue water with rust in it · chalk · blue flakes |
+| 39 | zinc water · lye · acid |
+| 40 | iron and zinc water · lye · acid · dye |
+| 41 | iron and aluminium water ×2 · lye · ammonia |
+| 42 | salt and sal ammoniac · water · lye |
+| 43 | iron and copper water · lye · ammonia |
+| 44 | acid · black copper powder · lye |
+| 45 | magnesium and copper · water · acid |
+| 46 | magnesium and aluminium ×2 · acid · lye |
+| A | salt in strong acid · chalk in water |
+| B | salt, chalk and saltpetre · weak acid · clean salt |
+| C | salt and saltpetre · water · saltpetre |
+| D | cup 1 to cup 4 · chalk ×3 |
+| E | salt, chalk and rust · water · vinegar · strong acid · washing soda in water |
+| F | black copper powder · acid · iron · magnesium |
+| G | iron, copper and aluminium water · lye · acid · ammonia · dye |
+
+**What the list showed:**
+- **13's label is already out of date** when the puzzle opens: "saltpetre in water" with a few grains lying at the bottom. That is right, and a gentle
+  first meeting with rule 3.
+- **18 must not say "a clear liquid over a white rest"** more than the eye does: the task tells that one is salt in water and one chalk in acid, the
+  cups only "1" and "2".
+- **Amounts** are on a label only where the player needs them (9). Elsewhere a balance and the marks on the glass tell them.
