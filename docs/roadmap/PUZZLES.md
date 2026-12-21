@@ -1,9 +1,10 @@
 # Puzzles that teach chemistry
 
-**Stage:** 677. **Status: mixing and separating, and acids and bases, for the user's judgement (2026-12-21):** 46 puzzles and seven tests,
-solved step by step in `PUZZLE_WALKTHROUGHS.md`. More chains, levels, how thousands are written and checked, and what other tracks must bring wait.
+**Stage:** 677. **Status: reworked after the user's comments on 1 to 23 (2026-12-21), for their judgement:** 53 puzzles and seven tests,
+solved step by step in `PUZZLE_WALKTHROUGHS.md`, by the principles in §2. More chains, levels, how thousands are written and checked, and what
+other tracks must bring wait.
 Evidence: `research/R9_puzzles.md` (how puzzle games teach), `research/R11_elements_on_the_engine.md` and
-`research/R12_acids_and_bases_on_the_engine.md` (each step tried).
+`research/R12_acids_and_bases_on_the_engine.md` and `research/R13_reworked_puzzles_on_the_engine.md` (each step tried).
 
 ## 1. The rules
 
@@ -29,7 +30,7 @@ learned in a precise manner to solve a complicated problem."
 The user, 2026-12-21: "A puzzle needs to be not obvious and trivial, but achievable through logic. If a puzzle is just
 doing the only thing that can be done on screen or following an instruction, it's not really a puzzle." A plain
 introduction is allowed "rarely and only once per mechanic"; better, a mechanic is met "when they solve problems which
-you can't solve otherwise". The user's example is puzzle 2 below.
+you can't solve otherwise". The user's example is puzzle 4 below.
 
 **The aha moment** (the user, 2026-12-21): "a player needs to have some wrong options, some of which they might try, but
 they know that there's a solution, and that knowledge allows them to deduce what it might be, which could be the only
@@ -38,9 +39,9 @@ comes in three kinds, and a run of puzzles mixes them, or the player learns to r
 
 | The aha | Puzzles |
 |---|---|
-| **The only option left** | 2, 3, 5, 7, 11, 12, 16, 17, 20, 28, 31, 37, 43, 45, 46 |
-| **Something I never tried before**, with things already known | 4 (do nothing, and wait), 9 (both solids in one cup), 10 (put more salt in, to lose none), 14 (add the very thing you want out), 15 (keep heating), 22, 23 (mix the two that bite), 26 and 44 (far too much), 29, 30, 33, 34, 36 (two wrong salts), 38 (add the blue to save the blue), 41 |
-| **A sequence that is not obvious** | 6 (dissolve, then filter), 13 (cool, then filter), 18 (ask, then spend), 21 (acid, then chalk), 27 (measure, then repeat), 35 (which into which), 39, 40 (too much, then back), 42, the tests |
+| **The only option left** | 4, 7, 9, 16, 20, 23, 26, 34, 37, 43, 44, 45, 51, 53 |
+| **Something I never tried before**, with things already known | 6 (do nothing, and wait), 11 (both solids in one cup), 12 (put more salt in, to lose none), 15 (the empty flask is full), 19 (add the very thing you want out), 21 and 22 (cold from what is not cold), 24 and 52 (far too much), 25, 28, 29 (mix the two that bite), 32, 35, 36, 39 and 42 (read the formulas), 40, 46 (add the blue to save the blue), 49 |
+| **A sequence that is not obvious** | 2 (stop at the line), 8 (rinse, and again), 18 (cool, then filter), 27 (a little of each, acid, a crumb), 33 (measure, then repeat), 41 (which into which), 47, 48 (too much, then back), 50, the tests |
 
 A new object should not give itself away: once the player knows a few, puzzles of the first kind carry known objects
 beside it that also look likely.
@@ -53,6 +54,38 @@ Every puzzle is written down as four things, and is not built until each holds o
 
 And it is checked for the way round: anything on the bench that solves it without the idea.
 
+### What the user looks for in a puzzle
+
+Drawn from the user's comments on puzzles 1 to 23 (§6, 9), the earlier rules (§1) and the aha (above). Every puzzle in the walkthroughs was
+written again by these. The number after each is the comment it comes from.
+
+1. **P1. The player starts every process.** A bench holds things as they come off a shelf: powders, liquids, tools, a material such as salt
+   water or a dirty powder. It never holds the middle of a process the player has not seen: a cup stirred by the game, an acid spent by
+   someone else (4, 18: "The player should be the one to start processes naturally, and then face the consequences"). A bench may start from a
+   state the player made themselves in an earlier puzzle (18 starts where 16 ended).
+2. **P2. Guessing never pays.** No goal is won by picking one of two or three cups. A puzzle that is about finding out asks for a sorting of
+   many, all judged together, and a wrong answer starts it again with the cups changed round (3, 21).
+3. **P3. Nothing is leaned on before it is met.** Every element, tool and everyday fact a puzzle needs has been met plainly before: oil before
+   oil takes iodine, a balloon before a gas is caught, a cold bath before cold is a tool, two solids in one cup before two solids fill it
+   (7, 9, 13, 20). A topic not yet planned, such as density, is not leaned on at all (3, 18).
+4. **P4. The bench is the hint.** What stands on it points the way honestly: two equal piles, one grain in each of two dishes (14, 19). A
+   wrong idea tempts because it worked before, never because the bench misleads ("too misleading", 14).
+5. **P5. The goal is natural.** It asks what a person in a lab would want: isolate, recover, clean, make, make safe. Never an arbitrary rule
+   such as "drop it in and keep it whole" (16: "I would prefer the situation to come up more organically").
+6. **P6. Familiar threads.** The same materials come back, salt and saltpetre above all, and a puzzle may recall an earlier one (9, 15).
+7. **P7. Yield and purity make precision the puzzle.** "At least so much, this pure" turns a rough method into a wrong idea (5).
+8. **P8. Every effect is plain to see.** A reaction or an interaction shows itself: a fizz, a colour, warmth, cold. Heat given and heat taken
+   are shown as such, and any vessel not at room temperature says so unmistakably, above all in the first few hundred puzzles (22). A
+   revelation out of nowhere is welcome, and is made clear and explained: that an acid and a base are used up and a salt is made (23).
+9. **P9. Full names.** Every substance is named by its everyday name, its scientific name and its formula: table salt, sodium chloride, NaCl
+   (23). Words that no chemist uses, such as "lye", are not used (part two): a base is a base.
+10. **P10. A consequence waits for its own puzzle.** A side effect seen in one puzzle (a cup going cold as saltpetre dissolves) is not explained
+    there; a later puzzle is about it (11).
+11. **P11. Simple for its stage.** A puzzle that needs a topic not yet met waits for that topic's own set of puzzles (3: "a whole set of levels
+    about volumes, density and weight").
+12. **P12. A puzzle opens doors.** The best ones show a way of separating that nobody expects, and later puzzles build on it (4).
+13. **P13. No two alike.** Two puzzles whose solutions are the same steps are one puzzle (6).
+
 ## 3. The puzzles
 
 **Every puzzle solved step by step, with its bench, its failing idea and its aha: `PUZZLE_WALKTHROUGHS.md`.** Here only what each
@@ -60,43 +93,49 @@ one teaches. (intro) marks the plain ones.
 
 | Mechanic | Puzzles, and the truth in each |
 |---|---|
-| **Dissolve** | 1 water dissolves some solids (intro) · 2 not every solid in every liquid (the user's) · 3 what dissolved is still there |
-| **Settle** | 4 a heavy solid sinks: waiting is a tool |
-| **Filter** | 5 paper stops solids that float too · 6 it never stops what is dissolved · 7 pick the liquid that takes what you do not want |
-| **Saturation** | 8 a liquid gets full (intro) · 9 full of one, room for another · 10 fill it with what you want to keep |
-| **Heated dissolve** | 11 warm water has more room · 12 not for every solid |
-| **Cooled precipitation** | 13 cold gives back what heat put in · 14 a crystal needs one of its kind |
-| **Boil away** | 15 what boils away leaves the rest behind |
-| **Lye undoes acid** | 16 lye takes acid away, water only thins it |
-| **Metals change places** | 17 one metal takes another's place |
-| **Acid gets used up** | 18 spent is not full · 19 count the acid, not the water · 20 part of it leaves as a gas |
-| **What acid and lye become** | 21 find a thing by what it stops · 22 they give off heat · 23 they make a salt |
-| **The dye** | 24 its colour follows the cup (intro) · 25 one dye, one question; two box it in · 26 a solid stops by itself · 27 measure with a witness, repeat without |
-| **Sharp and soft** | 28 the weaker acid can be the better tool · 29 sharp now is not much in store · 30 the strong pushes the soft out of its salt |
-| **Two clear waters make a solid** | 31 what acid changed must be brought back · 32 some salts dissolve in nothing · 33 a salt is two halves · 34 a salt keeps its stronger parent's side · 35 order matters · 36 dissolved salts come apart |
-| **Lye brings metals out** | 37 and acid takes them in · 38 one falls before the other · 39 too much takes it back · 40 too much on purpose · 41 a soft lye cannot go too far · 42 a lye that is a gas can be chased away · 43 ammonia holds copper · 44 use the acid up with what you want |
-| **Acid, lye and metals** | 45 acid eats some metals · 46 lye eats others |
+| **Liquids mix, or not** | 1 some mix, some lie in layers (intro) · 2 the top layer pours off first |
+| **Dissolve** | 3 water dissolves some solids, more than one at once (intro) · 4 not every solid in every liquid (the user's) · 5 some dissolve in nothing (intro) |
+| **Settle** | 6 water parts two solids: one leaves, one sinks if you wait (the user's) |
+| **Filter** | 7 paper stops what floats too · 8 a wet solid holds its liquid: rinse it · 9 pick the liquid that takes what you do not want |
+| **Saturation** | 10 a liquid gets full (intro) · 11 full of one, room for another · 12 fill it with what you want to keep |
+| **Ice, water and steam** | 13 boil it away, freeze it (intro) · 14 a balloon catches steam (intro) · 15 air is a material too |
+| **Heated dissolve** | 16 warm water has more room · 17 not for every solid |
+| **Cooled crystals** | 18 cold gives back what heat put in · 19 a crystal needs one of its kind |
+| **Boil away** | 20 what boils away leaves the rest behind |
+| **Cold** | 21 salt makes ice colder · 22 some solids take heat as they dissolve |
+| **A base undoes acid** | 23 a base takes acid away, and they grow warm |
+| **Acid gets used up** | 24 used up by what it eats · 25 count the acid, not the water · 26 part of it leaves as a gas |
+| **What acid and base become** | 27 a little of a cup tells about it all · 28 their heat is a tool · 29 they make a salt and water |
+| **The dye** | 30 its colour follows the cup (intro) · 31 two dyes box in the answer · 32 what stops by itself stops exactly · 33 measure with a witness, repeat without |
+| **Strong and weak acids** | 34 the weaker acid can be the better tool · 35 sharp now is not much in store · 36 the strong pushes the weak out of its salt |
+| **Two clear waters make a solid** | 37 what acid changed must be brought back · 38 some salts dissolve in nothing · 39 a salt is two halves, and its formula says which · 40 a salt keeps its stronger parent's side · 41 order matters · 42 dissolved salts come apart |
+| **Metals** | 43 acid eats some metals, not copper · 44 one metal takes another's place |
+| **A base brings metals out** | 45 and acid takes them in · 46 one falls before the other · 47 too much takes it back · 48 too much on purpose · 49 a weak base cannot go too far · 50 a base that is a gas can be chased away · 51 ammonia holds copper · 52 use the acid up with what you want · 53 a base eats some metals too |
 
 ## 4. Tests
 
 | | What is asked | Needs |
 |---|---|---|
-| A (the user's) | Salt lies in strong acid, chalk in water: dissolve both | 2, 5 or 6 |
-| B | Salt, chalk and saltpetre in one powder: save the salt | 2, 6, 10 |
-| C | Salt and saltpetre in one powder: both solid, each alone | 11 to 15 |
-| D | Four clear cups (acid, lye, salt water, water), no dye: name them | 2, 3, 21 |
-| E | Salt, chalk and rust in one powder: all three solid, each alone | 6, 15, 28, 31 |
-| F | Clean red copper out of a black powder | 17, 44, 45 |
-| G | Iron, copper and aluminium in one water: all three solid, each alone | 37 to 43 |
+| A (the user's) | Salt lies in strong acid, chalk in water: dissolve both | 4, 7 |
+| B | Salt, chalk and saltpetre in one powder: save the salt | 4, 7, 12 |
+| C | Salt and saltpetre in one powder: both solid, each alone | 16 to 20 |
+| D | Four clear cups (acid, caustic soda, salt water, water), no dye: name them | 4, 20, 23, 27 |
+| E | Salt, chalk and rust in one powder: all three solid, each alone | 6, 7, 20, 34, 37 |
+| F | Clean red copper out of a black powder | 43, 44, 52 |
+| G | Iron, copper and aluminium in one water: all three solid, each alone | 45 to 51 |
 
 ## 5. Tried, and not
 
-- Each puzzle's failing idea and way through were run on the engine by script. What is only written is said at the end of each puzzle in the walkthroughs. The numbers: R11 for 1 to
-  17, A and B; R12 for the rest.
+- Each puzzle's failing idea and way through were run on the engine by script. What is only written is said at the end of each puzzle in the
+  walkthroughs. The numbers: R11 and R12 (in the old numbering: the walkthroughs' last table maps it), and R13 for what the rework added.
+- **Waiting for the engine:** sand (5, 8, 37 and 44 ran with barium sulfate in its place), iron dissolving in acid (43, F), a wet solid holding
+  its liquid (8). `ROADMAP.md`, T-PUZ-4 to 6.
 - **The ways round** were looked for only by thinking. The automatic beginner will find more.
 - **Left out of acids and bases**, and why: thinning an acid step by step (by hand, one drop does it at once); lumps against powder
-  (T-PUZ-1); a gas led by a tube into limewater, which the lab can do today (R12) and which waits for the chapter on gases; how a titration's curve looks (a lesson after 27, not a puzzle).
-- **They need labels in place of full information** (§9). 3, 18, 21, 24, 25 and D do not work at all without them.
+  (T-PUZ-1); a gas led by a tube into limewater, which the lab can do today (R12) and which waits for the chapter on gases; how a titration's curve looks (a lesson after 33, not a puzzle).
+- **Left out after the user's comments:** what a dissolved solid does to a liquid's weight, and anything with a bead (old 3 and 18), until a set
+  on volume, density and weight (§7).
+- **They need labels in place of full information** (§9). 27, 31 and D do not work at all without them.
 - The benches are not written, and nobody has played one.
 
 ## 6. What the user has said and decided
@@ -143,7 +182,7 @@ Then in the design session, in order:
    the user's.
 4. **On those five:** "a puzzle needs to have structure. A puzzle needs to be not obvious and trivial, but achievable
    through logic. [...] A better way for mechanics and elements to be introduced is when they solve problems which you
-   can't solve otherwise." Puzzle 2 is the user's example. "Try to refine your puzzles to fit my thought process, and add
+   can't solve otherwise." Puzzle 2 (now 4) is the user's example. "Try to refine your puzzles to fit my thought process, and add
    mechanics of your own."
 5. **The aha moment:** §2.
 6. **On the 17 puzzles and three tests:** "I want you to describe in detail the full process of solving all puzzles so far, and
@@ -161,10 +200,44 @@ Then in the design session, in order:
    contents, could be partial." Every vessel opens once the puzzle is solved: "Yes". The player can write a second label: "Yes". Weight and
    temperature: "Shown freely". §9.
 
-**Liked:** the theme, mixing and separating. **Not judged yet:** puzzles 18 to 46 and tests D to G.
+9. **On puzzles 1 to 23 of the first walkthroughs** (old numbers; the walkthroughs' last table gives the new ones). Word for word:
+
+   > I am reading your walkthroughs, here are my comments:
+   > 1. LGTM
+   > 2. LGTM
+   > 3. Not well structured, random guessing can get at the answer, and it's too complicated for this stage. Perhaps there should be a whole set of levels about volumes, density and weight before we tackle weight of liquids with dissolved solids.
+   > 4. A bad puzzle, it requires the player to think about something they did not do, a stir done by the game. A preferable puzzle which also introduces a cool concept: A mixed pile of salt and chalk, the task is to isolate the chalk. The player will pour the water, then stir the water to make the salt dissolve, and then will need to wait before pouring the water, to make sure enough chalk is isolated. It introduces the idea of separating things in unexpected ways, it's interesting and sets up cool premises for future puzzles.
+   > 5. Perhaps we could have two cups, one with chalk and one with beads, this will highlight how one can be solved in one way, but the other needs a different solution. It could also be a lesson in purity and yield, where the required yield is too high for any hand pouring which doesn't isolate the beads. Maybe we don't need beads at all? The chalk will have some liquid in it, maybe we need the filter to extract the liquid trapped in the chalk? Maybe we need to think of a lesson similar but opposite to dissolving - soaking, where a liquid is trapped in solid powder, or something like that. What do you think?
+   > 6. Good, but maybe too similar to the idea I suggested to replace 4, they are almost exactly the same
+   > 7. That's pretty good, but it introduces both iodine and oil at the same time, maybe we should have a puzzle introducing oil earlier? We can rely on the knowledge that oil floats on water, people know that, and that could be the subject of an experiment or two, or maybe something else entirely? What do you think? Perhaps we should just start with liquid mixing, water mixes with acid, but does not mix with oil, that's a good simple one to learn, and kind of in them of mixing and separating things.
+   > 8. LGTM
+   > 9. It's a really good puzzle, but maybe we should introduce multiple solids in a single cup/liquid at an earlier stage? The same example of salt and saltpetre would be nice as a recurring theme. Just to avoid bringing it into action for the first time when we are first learning about saturation with multiple solids.
+   > 10. This is actually a really good puzzle, very well done!
+   > 11. LGTM, perhaps we can make dissolving as cooling in another puzzle, it's an interesting non trivial consequence which could be learned, but should probably wait for a later puzzle.
+   > 12. A little clunky, but interesting, perhaps could have a better setup with some earlier puzzle to introduce adding water to a cup with undissolved salt, perhaps one before 8, where a cup is half filled with water and undissolved salt, and the player needs to add a half cup of water to make it dissolve fully, then this wouldn't feel strange.
+   > 13. LGTM, perhaps we could make ice baths more expected, perhaps an earlier puzzle about the states of matter, where a player is required to boil one beaker empty with a burner, and freeze a beaker solid with an ice bath
+   > 14. It's a good puzzle, but it might be too misleading. Perhaps it should just have two cups, one with a single grain of salt, and one with a single grains of saltpetre. This guides to the solution that a single grain may be enough.
+   > 15. That could be a nice recall to the states of matter boiling puzzle. Nice puzzle.
+   > 17. Perhaps it should be iron powder, and perhaps there should be an earlier experiment showing that iron powder dissolves in acid, and another which shows that copper dissolves in the same acid. Perhaps even the process should be "isolate the copper dust", and the given is a mixed pile of copper and salt or something else which does not dissolve in the acid, like sand or something. Perhaps we should introduce sand at an earlier stage? It's a good example of something that never dissolves. Anyway, with this the player will need to dissolve the copper themeselves to get it out of the sand mix, but then the player will find out that they can't get it out with cooling or filtering. That will lead to trying the iron dust, which will replace the copper. The amount of iron dust will be just right, and enough copper will percipitate, to allow easy filtering.
+   > Part Two: I never said Lye, that's came from one of the sessions, not sure which. If I said it, I don't recall and I don't think it necessary. Name it however you see fit. 
+   > 16. That's a strange way to ask that. Perhaps the chalk is just slowly pouring like the stream of an hourglass, and the task is to recover enough of it without moving the stream or the acid. Another option is to ask the player to dissolve a third of the chalk, but recover a third as well? Any way, it's kind of a strange setup, I would prefer the situation to come up more organically, perhaps some manner in which the player will need to put the chalk in the acid, but will still need some of the chalk afterwards for something else? Maybe the chalk is mixed with something which needs to dissolve away from the chalk? But why then wouldn't the player just stop at the right moment and filter the chalk from the acid? This feels very unnatural to me, I don't like it. Try to come up with a natural alternative which deomnstrates the same core principle.
+   > 18. buoyancy and density are not planned as puzzles yet, so relying on them is not good just yet. Perhaps there could be a middle stage for buoyancy and density related puzzles. Either way, this puzzle doesn't really tell the player anything, they won't understand that a spent acid was an acid at all. Perhaps we need to focus more about what a spent acid is and show that to the player clearly and directly, not as the aftermath of a never seen process. That's a puzzle design smell. The player should be the one to start processes naturally, and then face the consequences.
+   > 19. Interesting idea but a boring setup. Perhaps it should be more like "dissolve the chalk", and two same sized shalk piles are in the bottom of two differently sized beakers/cups. Then the solution is to give half to one cup and another half to the other cup, each dissolving the same amount of chalk, regardless of the other cup contents.
+   > 20. That is interesting, maybe we should first introduce a balloon in the states of matter experiment, and show how boiling water can inflate a balloon or something like that? Maybe some other material, or maybe a puzzle which just explains how the air itself is something material, which can expand and contract with temperature. Anyway, it should be established as a manner of capturing gases before this puzzle. Then this reaction feels like something new, being captured in a familiar manner.
+   > 21. That's a good setup, but the binary decision is kind of stupid again, the goal should be something else which requires the player to identify cups, but in a way in which random guessing won't work. Perhaps the player needs to gather bases from 3 cups and water from 3 cups, but the player doesn't know which is which, so they set up the test tubes, apply the test, and then know which of each. It's a cool test level, because it requires quite a bit of work.
+   > 22. That's a really cool idea, but hard to pull off in a way which the player fully understands. We should have some clear indications when certain reactions or interactions are happening in puzzles, so that the player learns to use them. The effects of the reactions or interactions should also be clear, an exothermic reaction needs to visually represent giving heat, and endothermic reactions should do the same. Temperature should be a very clear measure, anything which is not room temperature should be crytsal clear about it, espacially during these first couple hundred of puzzles, where the player has very little clue as to what's going on.
+   > 23. That's pretty good, I like it. These kinds of "out of nowhere" revelations are interesting, but we should try to put a lot of work into making them clear, interesting, and explanatory. It should be very clear that the reaction consumes the acids and generates the salt. All puzzles so far should name salt by it's simple name, scientific name, and chemical formula. This way, people will learn to know the full names of materials and compounds as well as recognise them in chemical reaction formulas.
+   >
+   > That's it for now, try to apply fixes all across the board according to that feedback, even for puzzles which I didn't criticise. Try to distill what I seek in puzzles, then summarize and document it, and try to act by those principles and apply them to the puzzles and their structure.
+
+   The same day, through the Inbox: "I'll read it soon"; secret vessels are "only for puzzles"; the AI beginner should try puzzles "once they are
+   actually ready" (§7).
+
+**Liked:** the theme, mixing and separating; old 1, 2, 8, 10 ("a really good puzzle, very well done"), 11, 13, 15, 23; old 9 and 14 as ideas.
+**Not judged yet:** old 24 to 46 (new 30 to 53) and tests B to G.
 
 **Turned down, not to be brought back:** a set of unrelated effects; realms and gold rooms; one goal shared by every
-puzzle; "the mole" as a wall.
+puzzle; "the mole" as a wall; picking one cup of two or three; a bench that starts in the middle of a process; "lye".
 
 **Never answered** (the question that asked them was withdrawn with the first outline): how hard a level is locked,
 whether there is a story, what rewards a player beyond solving, who judges that it is fun.
@@ -199,16 +272,19 @@ which readings), goals on what is handed in, monitors that judge several goals t
 
 | Lack | It stops |
 |---|---|
-| A filter that keeps some liquid in the solid | "Rinse it" |
+| Sand, silicon dioxide (T-PUZ-4) | 5, 8, 37, 44 (barium sulfate stands in) |
+| Iron that dissolves in acid (T-PUZ-5) | 43, F (magnesium stands in) |
+| A settled or filtered solid that holds some of its liquid (T-PUZ-6) | 8, and every "pure" goal after a pour or a filter |
+| **Shown on the screen** (Smooth, the HUD track): warmth and cold on a vessel unmistakable, a reaction seen to happen, every label with three names, the equation in the lesson (P8, P9) | 13, 16, 21 to 23, 28, 29 above all |
 | Zinc's ammonia complex (Pack plans it), and nickel's, cobalt's, cadmium's | Ammonia set against zinc |
 | A lump of chalk slower than powder (T-PUZ-1); hydrochloric acid that boils off (T-PUZ-2); a balloon's gas reaching the liquid under it (T-PUZ-3) | `ROADMAP.md`, T-PUZ, says which puzzles each would change |
-| Copper hydroxide's loss in strong lye, zinc's and iron's slow loss in acid: Pack checks them against sources | Later puzzles on lye and metals |
+| Copper hydroxide's loss in strong caustic soda, zinc's and iron's slow loss in acid: Pack checks them against sources | Later puzzles on bases and metals |
 | A condition on a colour's name (only how light a liquid is) | "Make it blue" as a goal |
 
 **First to build:** 1 to 7 and test A. For each: the bench, the failing idea and the way through both played by hand
 at a person's pace, then a hunt for ways round it. Then the user plays them.
 
-**Still to design:** gases, metals and salts that lock, cut as finely as §3 (what the engine does with
+**Still to design:** a set on volume, density and weight, with floating and sinking (the user's 3 and 18), before anything leans on them; gases, metals and salts that lock, cut as finely as §3 (what the engine does with
 them is in R11); the levels and the tests between them (the user's first words ask for these); optional depth; how
 thousands are written and checked, with the automatic beginner; which chemicals and equipment are wanted most.
 
@@ -221,59 +297,65 @@ goals." Smooth designs and builds the bars, with mock-ups to the user first. Thi
 
 **Four rules, so that a bar never solves the puzzle:**
 1. **It counts only the finished thing.** A solid that is asked for counts once it is out of the liquid: on paper, or dry. A bar on
-   the cup itself would say when to stop pouring, and that is the puzzle in 39, 40, 41 and G.
+   the cup itself would say when to stop pouring, and that is the puzzle in 47, 48, 49 and G.
 2. **It does not point.** Until some vessel holds something that counts, the bar stands at 0 % on the goal line. Then it moves to that
    vessel. A bar on an empty funnel would say "filter".
 3. **It starts at 0 %** at the puzzle's start, whatever is dissolved already, and it names nothing the player has to find out.
-4. **It turns green only if it holds.** Steam fills a balloon for a moment (20), and chalk is whole for a moment in acid (16, 30). Those bars
+4. **It turns green only if it holds.** Steam fills a balloon for a moment (26), and a crumb is whole for a moment in acid (24). Those bars
    wait half a minute of the lab's time.
 
 | Puzzle | 100 % is | On |
 |---|---|---|
-| 1, 2, 8, 11, 19, 22, 29 | all of the solid dissolved | the cup (19, 29: whichever cup got the chalk) |
-| 9, 12, A | all of the solid dissolved, a bar each | both cups |
-| 18 | nothing left lying, a bar each, no solid named | both cups |
-| 4 | the clear water asked for; cloudy water counts as none | the cup it was poured into |
-| 5 | the same | the flask |
-| 6 | the salt through, and no chalk | the flask |
-| 7, 10, B | the grams of salt asked for, pure | the paper |
-| 13, 14, 31, 36 | the grams of solid asked for | the paper |
-| 15, 23, 42 | the grams of dry salt; 42: pure | the cup, once dry |
-| 27 | the grams of dry salt, pure and white | the cup, once dry |
-| 33 | the grams of saltpetre, solid | whichever cup it comes in |
-| 17 | the grams of red copper | the cup with the nail |
-| 28, 45, 46, F | the grams asked for, pure | the paper |
-| 38 | two bars: the rust out, the blue kept | the flask |
-| 39 | the grams of the white asked for | the paper |
-| 40, 41, C, G | a bar for each solid, pure (41: brown and white may lie together) | each paper; in C the salt's may be a dry cup |
-| 43 | the rust; the blue | the paper; the flask |
-| 37 | the blue; the water with none left in it | the paper; the flask |
-| 44 | the blue asked for, with no acid; only what has been filtered | the flask |
+| 3, 4, 10, 16, 28 | all of the solid dissolved | the cup |
+| 11, 17, 25, A | all dissolved, a bar each | both cups |
+| 35 | all of the chalk dissolved | whichever cup got it |
+| 2 | the grams of oil asked for, with no water | the cup poured into |
+| 6, 23 | all of the chalk, with no salt, out of the liquid | the cup it stays in |
+| 7 | the clear water asked for, a bar each; cloudy water counts as none | the cups poured into |
+| 8 | the share of the salt, in water with no sand | the cup poured into |
+| 9, 12, B | the grams of salt asked for, pure | the paper |
+| 18, 19, 37, 42 | the grams of solid asked for | the paper |
+| 20, 29, 50 | the grams of dry salt; 50: pure | the cup, once dry |
+| 33 | the grams of dry salt, pure and white | the cup, once dry |
+| 39 | the grams of saltpetre, solid | whichever cup it comes in |
+| 14, 15 | the balloon's fill | the balloon |
+| 26 | the balloon's gas once cold, held: steam and hot air count as none | the balloon |
+| 21 | the water frozen | the tube |
+| 22 | below 12 °C, held | the cup |
+| 24 | a crumb whole in the acid, held | the acid's cup |
+| 34, 36, 43, 53, F | the grams asked for, pure | the paper |
+| 44 | the grams of red copper | the cup with the iron |
+| 45 | the blue; the water with none left in it | the paper; the flask |
+| 46 | two bars: the rust out, the blue kept | the flask |
+| 47 | the grams of the white asked for | the paper |
+| 48, 49, C, G | a bar for each solid, pure (49: brown and white may lie together) | each paper; in C the salt's may be a dry cup |
+| 51 | the rust; the blue | the paper; the flask |
+| 52 | the blue asked for, with no acid; only what has been filtered | the flask |
 | E | a bar for each of the three | two papers and the dry cup |
-| 16, 30 | the solid still whole, held | the acid's cup |
-| 20 | the balloon's gas once cold, held: steam counts as none | the balloon |
-| 35 | all of both cups poured together; it breaks if gas is lost | the cup poured into |
+| 41 | all of both cups poured together; it breaks if gas is lost | the cup poured into |
 
 **Where a live bar would give the answer away, and what to show instead:**
 
 | Puzzle | What it would tell | Instead |
 |---|---|---|
-| 3, 21, 24, 25 | which cup it is, by standing on it | Nothing on any cup. The goal line has one empty box, filled when a cup is handed in. A wrong cup starts the puzzle again with the cups changed round and their heights changed, or guessing pays |
-| D | each cup as it is labelled | One box for all four, judged together once all are labelled. It says right or not right, not which |
-| 26, 34 | how near the middle the cup is | No percentage: a check when it is green and clear (26) or blue (34), as the eye sees it |
-| 27 | when the acid is used up | No bar while they count; it starts with the dry salt |
-| 32 | that the water still has salt in it, which they should test for | Judged when handed in |
-| 39, 40, 41, G | when to stop; in 41, what the brown hides | Rule 1: nothing until it is on the paper |
+| 27, 31 | which cup is which, by a bar standing on it | Nothing on any cup. One box on the goal line, judged once every cup is in a jug. A wrong cup starts the puzzle again with the cups changed round and their heights changed |
+| D | each cup as it is labelled | One box for all four second labels, judged together. It says right or not right, not which |
+| 1, 13, 30 | nothing to measure | A check for each step done (1: both poured and stood; 13: the cup empty, the tube frozen; 30: blue, yellow, blue) |
+| 32, 40 | how near the middle the cup is | No percentage: a check when it is green and clear (32) or blue (40), as the eye sees it |
+| 33 | when the acid is used up | No bar while they count; it starts with the dry salt |
+| 38 | that the water still has salt in it, which they should test for | Judged when handed in |
+| 5 | which solid is the one nothing takes | A box, judged when the solid is handed in |
+| 47, 48, 49, G | when to stop; in 49, what the brown hides | Rule 1: nothing until it is on the paper |
 
 **Bars the player attaches** can give away as much. In a puzzle they should offer only what the eye or an instrument on that bench could tell: never the
-grams of a named substance in a cup (41 above all), nor pH without a meter.
+grams of a named substance in a cup (49 above all), nor pH without a meter.
 
 **The conditions these need** (Smooth read the goals' schema, 2026-12-21): "held for so long" and a colour by its name are missing, and want a small
 stage of their own. "Out of the liquid" needs nothing new on one vessel: its solid's grams with its `liquid_ml` under 0.5. On the engine
-the filter's liquid read 0 mL (R11) and a cup boiled dry 0.03 (27, R12). Whether a goal can follow whichever vessel holds the solid is not checked.
+the filter's liquid read 0 mL (R11) and a cup boiled dry 0.03 (33, R12). Whether a goal can follow whichever vessel holds the solid is not checked.
 
-**Smooth's plan for it:** a goal says how it is shown, "bar", "box" (empty, then right or not right: 3, 21, 24, 25, D, 32) or "check" (a check
-alone: 26, 34).
+**Smooth's plan for it:** a goal says how it is shown, "bar", "box" (empty, then right or not right: 5, 27, 31, 38, D) or "check" (a check
+alone: 1, 13, 30, 32, 40).
 
 ## 9. Labels
 
@@ -293,72 +375,86 @@ The user's idea (§6, 7): every vessel in a puzzle starts secret, and its label,
    "cup 1". It leaves things out, but what it says is true. What is missing from a label is often the question itself.
 7. **The player can write a second label** (the user), under the first: "acid?", "salt is in here now". D is solved by writing four of them.
 
-**What weight told freely asks of a puzzle.** Where the player must find out what is in a cup (3, 18, 21, 24, 25, D), the cups are never filled alike.
-At equal heights the heavier one has something dissolved in it, and the numbers alone solve the puzzle. At unequal heights the weight becomes the
-tempting wrong idea instead: in 3 the salty cup is the lighter one. When a wrong guess changes the cups round, the heights change too.
+**What weight told freely asks of a puzzle.** Where the player must find out what is in a cup (27, 31, D), the cups are never filled alike.
+At equal heights the heavier one has something dissolved in it, and the numbers alone solve the puzzle. When a wrong answer changes the cups
+round, the heights change too.
+
+**Names on a label** (P9): each label shows the everyday name, the scientific name and the formula, as the walkthroughs' table of names has them.
+A partial label leaves out whole names ("cup 1", "blue water"), never just a part, so that a formula never gives away what the label hides.
 
 **An empty vessel** has a blank label.
 
 **In the free lab nothing changes** (the user: "only for puzzles"): there a vessel tells all. So the sign cannot be "it has a label" alone: 505 of the 551 vessels on today's
 benches have one, 349 of them with something in them, and tell all. Whether labels stand in for the full information is one setting for a whole bench.
 
-**The labels.** Words the player knows by then. "×2" is two alike.
+**The labels.** The everyday names below; on the bench each has its other two. "×2" is two alike.
 
 | Puzzle | Labels |
 |---|---|
-| 1, 2 | salt · chalk · water · acid |
-| 3 | cup 1 · cup 2 |
-| 4 | chalk in water · blank |
-| 5 | beads in water |
-| 6 | salt and chalk · water |
-| 7 | salt and iodine ×2 · water · oil |
-| 8 | salt · water ×2 |
-| 9 | salt, 12 g · saltpetre, 8 g · water, 20 mL ×2 |
-| 10 | salt with saltpetre in it · water · clean salt |
-| 11, 13, 14 | saltpetre in water; 14 also: salt · saltpetre |
-| 12 | salt in water · saltpetre in water · water |
-| 15 | salt in water |
-| 16 | acid · chalk · water · lye |
-| 17 | blue water, copper in it |
-| 18 | cup 1 · cup 2 · water · acid |
-| 19 | thin acid · strong acid · chalk ×2 |
-| 20 | water · acid · baking soda |
-| 21 | cup 1 · cup 2 · acid · chalk ×2 |
-| 22 | saltpetre in strong acid · water · strong lye |
-| 23 | acid · lye · chalk |
-| 24, 25 | cup 1 · cup 2 · cup 3 · first dye; 25 also: second dye |
-| 26 | acid and dye · lye · chalk |
-| 27 | acid · lye · dye · chalk |
-| 28 | rust and chalk ×2 · strong acid · vinegar · water |
-| 29 | thin strong acid · vinegar · chalk ×2 · rust ×2 |
-| 30 | strong acid · rust · table salt · saltpetre · vinegar's salt |
-| 31 | chalk in acid · washing soda in water · water |
-| 32 | acid ×2 · lye · heavy lye |
-| 33 | first acid · second acid · first lye · second lye · saltpetre |
-| 34 | acid and dye · chalk · table salt · saltpetre · washing soda |
-| 35 | washing soda in water ×2 · acid ×2 |
-| 36 | first salt · second salt · water · saltpetre |
-| 37 | blue water · lye · acid |
-| 38 | blue water with rust in it · chalk · blue flakes |
-| 39 | zinc water · lye · acid |
-| 40 | iron and zinc water · lye · acid · dye |
-| 41 | iron and aluminium water ×2 · lye · ammonia |
-| 42 | salt and sal ammoniac · water · lye |
-| 43 | iron and copper water · lye · ammonia |
-| 44 | acid · black copper powder · lye |
-| 45 | magnesium and copper · water · acid |
-| 46 | magnesium and aluminium ×2 · acid · lye |
-| A | salt in strong acid · chalk in water |
-| B | salt, chalk and saltpetre · weak acid · clean salt |
-| C | salt and saltpetre · water · saltpetre |
-| D | cup 1 to cup 4 · chalk ×3 |
-| E | salt, chalk and rust · water · vinegar · strong acid · washing soda in water |
-| F | black copper powder · acid · iron · magnesium |
-| G | iron, copper and aluminium water · lye · acid · ammonia · dye |
+| 1 | water ×2 · thin hydrochloric acid · oil |
+| 2 | water and oil · blank |
+| 3 | table salt · saltpetre · water |
+| 4 | chalk · water · hydrochloric acid |
+| 5 | table salt · chalk · sand · water · hydrochloric acid |
+| 6 | table salt and chalk · water · blank |
+| 7 | water with chalk · water with plastic crumbs · blank ×2 |
+| 8 | table salt and sand · water · blank |
+| 9 | table salt and iodine ×2 · water · oil |
+| 10 | table salt · water ×2 |
+| 11 | table salt, 12 g · saltpetre, 8 g · water, 20 mL ×2 |
+| 12 | table salt with saltpetre in it · water · clean table salt |
+| 13 | water ×2 · cold bath: ice and salt, −22 °C |
+| 14 | water · balloon |
+| 15 | blank (the "empty" flask) · balloon |
+| 16 | saltpetre · water |
+| 17 | table salt · saltpetre · water ×3 |
+| 18 | saltpetre in hot water · cold bath |
+| 19 | saltpetre · water · table salt, one grain · saltpetre, one grain · cold bath |
+| 20 | table salt in water · cold bath |
+| 21 | water · crushed ice · table salt |
+| 22 | water · table salt · saltpetre |
+| 23 | table salt and chalk · hydrochloric acid · caustic soda |
+| 24 | hydrochloric acid · water · chalk |
+| 25 | chalk in water ×2 · hydrochloric acid |
+| 26 | water · hydrochloric acid · baking soda |
+| 27 | cup 1 to cup 6 · hydrochloric acid · chalk; the jugs: "base", "water" |
+| 28 | strong hydrochloric acid · saltpetre · water · strong caustic soda |
+| 29 | hydrochloric acid · caustic soda · chalk |
+| 30 | water with the first dye · hydrochloric acid · caustic soda |
+| 31 | cup 1 to cup 4 · first dye · second dye |
+| 32 | hydrochloric acid with the first dye · caustic soda · chalk |
+| 33 | hydrochloric acid · caustic soda · first dye · chalk |
+| 34 | rust and chalk ×2 · strong hydrochloric acid · vinegar · water |
+| 35 | thin hydrochloric acid · vinegar · chalk · rust ×2 |
+| 36 | rust and chalk · strong hydrochloric acid · table salt · saltpetre · vinegar's salt |
+| 37 | chalk with sand · thin hydrochloric acid · washing soda in water |
+| 38 | thin sulfuric acid ×2 · caustic soda · baryta water |
+| 39 | hydrochloric acid · nitric acid · caustic soda · caustic potash · saltpetre, one grain |
+| 40 | weak acid with the first dye · chalk · table salt · saltpetre · washing soda |
+| 41 | washing soda in water ×2 · hydrochloric acid ×2 |
+| 42 | Chile saltpetre · potash salt · water · saltpetre, one grain |
+| 43 | iron and copper dust · water · hydrochloric acid |
+| 44 | blue crystals and sand · water · iron dust |
+| 45 | blue water · caustic soda · hydrochloric acid |
+| 46 | water with copper and iron · chalk · blue flakes |
+| 47 | water with zinc · caustic soda · hydrochloric acid |
+| 48 | water with iron and zinc · caustic soda · hydrochloric acid · first dye |
+| 49 | water with iron and aluminium ×2 · caustic soda · ammonia |
+| 50 | table salt and sal ammoniac · water · caustic soda |
+| 51 | water with iron and copper · caustic soda · ammonia |
+| 52 | hydrochloric acid · black copper powder · caustic soda |
+| 53 | magnesium and aluminium ×2 · hydrochloric acid · caustic soda |
+| A | table salt in strong hydrochloric acid · chalk in water |
+| B | table salt, chalk and saltpetre · thin hydrochloric acid · clean table salt |
+| C | table salt and saltpetre · water · saltpetre, one grain |
+| D | cup 1 to cup 4 · chalk |
+| E | table salt, chalk and rust · water · vinegar · strong hydrochloric acid · washing soda in water |
+| F | black copper powder · hydrochloric acid · iron dust |
+| G | water with iron, copper and aluminium · caustic soda · hydrochloric acid · ammonia · first dye |
 
 **What the list showed:**
-- **13's label is already out of date** when the puzzle opens: "saltpetre in water" with a few grains lying at the bottom. That is right, and a gentle
-  first meeting with rule 3.
-- **18 must not say "a clear liquid over a white rest"** more than the eye does: the task tells that one is salt in water and one chalk in acid, the
-  cups only "1" and "2".
-- **Amounts** are on a label only where the player needs them (9). Elsewhere a balance and the marks on the glass tell them.
+- **18's label is already out of date** when the puzzle opens: "saltpetre in hot water" with a few grains lying at the bottom. That is right, and
+  a gentle first meeting with rule 3.
+- **15's blank label is the puzzle:** a blank label says "nothing put in", and the flask still holds air.
+- **Amounts** are on a label only where the player needs them (11). Elsewhere a balance and the marks on the glass tell them.
+- **39 and 42 are solved by reading formulas**, so their labels must show all three names.

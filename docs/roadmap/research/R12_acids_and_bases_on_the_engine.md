@@ -1,5 +1,8 @@
 # R12: acids and bases as puzzles, tried on the engine
 
+**Numbers here are the first walkthroughs' (old).** `../PUZZLE_WALKTHROUGHS.md`, "Old numbers and new", maps them; what the rework of
+2026-12-21 added is in `R13_reworked_puzzles_on_the_engine.md`. "Lye" here is caustic soda.
+
 **Stage:** 677 (2026-12-21). For `../PUZZLE_WALKTHROUGHS.md`, puzzles 16 to 46 and tests C to G. Played by script through
 `chem_tool bench` (Stage 672's build); nothing was played on the screen. `R11_scripts/a1.py` to `a21.py` run them again: each says the
 amounts. "Wrong" is the first idea, "way" the way through.
