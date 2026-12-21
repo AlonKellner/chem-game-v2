@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "separating_funnel",
 	"unresolved": 0,
-	"million_samples": 17,
+	"million_samples": 16,
 	"rows": [
 		{
 			"step": 3,

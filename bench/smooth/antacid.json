@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "antacid",
 	"unresolved": 0,
-	"million_samples": 22,
+	"million_samples": 20,
 	"rows": [
 		{
 			"step": 2,

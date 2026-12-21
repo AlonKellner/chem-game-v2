@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "sulfate",
 	"unresolved": 0,
-	"million_samples": 27,
+	"million_samples": 26,
 	"rows": [
 		{
 			"step": 4,

@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "qualitative",
 	"unresolved": 0,
-	"million_samples": 13,
+	"million_samples": 11,
 	"rows": [
 		{
 			"step": 8,
@@ -10,7 +10,7 @@
 			"thing": "the screen's own",
 			"frames": 1,
 			"eye": 40.3,
-			"tiles": 8
+			"tiles": 2
 		}
 	]
 }

@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "combustion",
 	"unresolved": 0,
-	"million_samples": 8,
+	"million_samples": 7,
 	"rows": [
 		{
 			"step": 4,
@@ -16,9 +16,9 @@
 			"step": 7,
 			"title": "Twenty degrees warmer",
 			"thing": "the screen's own",
-			"frames": 4,
-			"eye": 165.6,
-			"tiles": 4
+			"frames": 1,
+			"eye": 55.4,
+			"tiles": 3
 		},
 		{
 			"step": 8,

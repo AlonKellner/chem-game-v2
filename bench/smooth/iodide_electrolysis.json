@@ -16,17 +16,9 @@
 			"step": 2,
 			"title": "A porous divider",
 			"thing": "the screen's own",
-			"frames": 3,
+			"frames": 1,
 			"eye": 36.0,
-			"tiles": 6
-		},
-		{
-			"step": 3,
-			"title": "The current",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 25.8,
-			"tiles": 4
+			"tiles": 5
 		}
 	]
 }

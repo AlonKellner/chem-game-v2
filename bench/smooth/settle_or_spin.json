@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "settle_or_spin",
 	"unresolved": 0,
-	"million_samples": 7,
+	"million_samples": 5,
 	"rows": [
 		{
 			"step": 2,
@@ -18,6 +18,14 @@
 			"thing": "spun",
 			"frames": 1,
 			"eye": 25.4,
+			"tiles": 3
+		},
+		{
+			"step": 3,
+			"title": "Tube B and its balance in the centrifuge",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 70.4,
 			"tiles": 3
 		}
 	]

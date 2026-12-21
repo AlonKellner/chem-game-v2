@@ -2,16 +2,8 @@
 	"format": "chem-smooth-record/1",
 	"id": "flames",
 	"unresolved": 0,
-	"million_samples": 179,
+	"million_samples": 177,
 	"rows": [
-		{
-			"step": 5,
-			"title": "Na's line in the notebook",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 36.7,
-			"tiles": 6
-		},
 		{
 			"step": 8,
 			"title": "Li's line in the notebook",

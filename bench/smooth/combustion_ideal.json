@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "combustion_ideal",
 	"unresolved": 0,
-	"million_samples": 4,
+	"million_samples": 3,
 	"rows": [
 		{
 			"step": 2,
@@ -35,22 +35,6 @@
 			"frames": 1,
 			"eye": 88.4,
 			"tiles": 7
-		},
-		{
-			"step": 4,
-			"title": "Five degrees warmer",
-			"thing": "the screen's own, the ideal lab",
-			"frames": 4,
-			"eye": 165.6,
-			"tiles": 3
-		},
-		{
-			"step": 4,
-			"title": "Five degrees warmer",
-			"thing": "the screen's own, the real lab",
-			"frames": 3,
-			"eye": 54.6,
-			"tiles": 2
 		},
 		{
 			"step": 5,

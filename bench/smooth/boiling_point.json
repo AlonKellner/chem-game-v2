@@ -2,6 +2,6 @@
 	"format": "chem-smooth-record/1",
 	"id": "boiling_point",
 	"unresolved": 0,
-	"million_samples": 7,
+	"million_samples": 5,
 	"rows": []
 }

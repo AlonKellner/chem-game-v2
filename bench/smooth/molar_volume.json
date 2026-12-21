@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "molar_volume",
 	"unresolved": 0,
-	"million_samples": 6,
+	"million_samples": 5,
 	"rows": [
 		{
 			"step": 3,

@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "activity_series",
 	"unresolved": 0,
-	"million_samples": 26,
+	"million_samples": 25,
 	"rows": [
 		{
 			"step": 4,

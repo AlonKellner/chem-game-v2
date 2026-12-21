@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "standardise",
 	"unresolved": 0,
-	"million_samples": 14,
+	"million_samples": 13,
 	"rows": [
 		{
 			"step": 3,

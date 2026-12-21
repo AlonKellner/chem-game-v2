@@ -8,9 +8,9 @@
 			"step": 2,
 			"title": "Pump it down",
 			"thing": "beaker",
-			"frames": 3,
+			"frames": 1,
 			"eye": 138.2,
-			"tiles": 10
+			"tiles": 8
 		},
 		{
 			"step": 2,
@@ -19,14 +19,6 @@
 			"frames": 2,
 			"eye": 113.9,
 			"tiles": 2
-		},
-		{
-			"step": 3,
-			"title": "It boils, and cools",
-			"thing": "beaker",
-			"frames": 2,
-			"eye": 10.8,
-			"tiles": 9
 		}
 	]
 }

@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "titration",
 	"unresolved": 0,
-	"million_samples": 15,
+	"million_samples": 14,
 	"rows": [
 		{
 			"step": 3,

@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "hydrate",
 	"unresolved": 0,
-	"million_samples": 28,
+	"million_samples": 26,
 	"rows": [
 		{
 			"step": 4,

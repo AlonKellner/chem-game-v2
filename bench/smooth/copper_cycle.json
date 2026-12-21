@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "copper_cycle",
 	"unresolved": 0,
-	"million_samples": 16,
+	"million_samples": 15,
 	"rows": [
 		{
 			"step": 2,
@@ -11,22 +11,6 @@
 			"frames": 1,
 			"eye": 19.2,
 			"tiles": 2
-		},
-		{
-			"step": 5,
-			"title": "Burner off",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 61.4,
-			"tiles": 1
-		},
-		{
-			"step": 6,
-			"title": "Sulfuric acid",
-			"thing": "beaker",
-			"frames": 1,
-			"eye": 72.9,
-			"tiles": 3
 		},
 		{
 			"step": 7,

@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "ksp",
 	"unresolved": 0,
-	"million_samples": 40,
+	"million_samples": 39,
 	"rows": [
 		{
 			"step": 8,

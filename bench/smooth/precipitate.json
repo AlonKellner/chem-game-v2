@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "precipitate",
 	"unresolved": 0,
-	"million_samples": 23,
+	"million_samples": 22,
 	"rows": [
 		{
 			"step": 2,
@@ -19,14 +19,6 @@
 			"frames": 1,
 			"eye": 26.2,
 			"tiles": 9
-		},
-		{
-			"step": 6,
-			"title": "Flame off",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 28.2,
-			"tiles": 3
 		},
 		{
 			"step": 7,

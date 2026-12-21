@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "mixtures",
 	"unresolved": 0,
-	"million_samples": 14,
+	"million_samples": 12,
 	"rows": [
 		{
 			"step": 5,
@@ -35,14 +35,6 @@
 			"frames": 3,
 			"eye": 21.0,
 			"tiles": 9
-		},
-		{
-			"step": 13,
-			"title": "The burner off",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 63.5,
-			"tiles": 6
 		}
 	]
 }

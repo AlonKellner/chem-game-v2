@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "demo",
 	"unresolved": 0,
-	"million_samples": 93,
+	"million_samples": 82,
 	"rows": [
 		{
 			"step": 5,
@@ -27,14 +27,6 @@
 			"frames": 1,
 			"eye": 87.3,
 			"tiles": 3
-		},
-		{
-			"step": 15,
-			"title": "Nearly boiling",
-			"thing": "flask",
-			"frames": 1,
-			"eye": 49.4,
-			"tiles": 2
 		},
 		{
 			"step": 17,

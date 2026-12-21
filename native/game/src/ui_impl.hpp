@@ -98,7 +98,7 @@ std::vector<Jack> jacks_of(std::string_view kind, const Rect &r);
 // the screen's fixed parts
 constexpr Rect CABINET{ 0, 64, 240, 1016 };
 constexpr Rect TRASH{ 10, 934, 220, 136 }; // at the cabinet's foot (Stage 34): what was put away last, to be taken up again
-constexpr Rect BENCH{ 260, 120, 1120, 600 };
+constexpr Rect BENCH{ 260, 120, static_cast<float>(glass::BENCH_W_PX), static_cast<float>(glass::BENCH_H_PX) }; // (glassware.hpp: the scale's)
 constexpr Rect OUTBOX{ 260, 760, 1120, 300 }; // (Stage 241: the bench's width, the drawer's parts now the cabinet's)
 constexpr Rect EDITOR{ 440, 76, 720, 340 }; // a part's settings, or a rig's, being written
 constexpr Rect READOUT{ 1400, 64, 520, 1016 };
@@ -929,6 +929,16 @@ struct Ui::Impl {
 		bool moving = false; // (Stage 314) whether it has a cycle (any harmonic not none)
 	};
 	std::map<std::string, FlameField> flame_fields;
+	// (Stage 588, GAME_SPEC §12.5 "A flame comes and goes", SM1) a flame as it is drawn: its level (a Bunsen's valve, a
+	// spirit burner's burning) and its light come to the lab's over FLAME_S of the lab's clock, as the gas left in the
+	// barrel burns out or a lit flame spreads over the mouth; the lab's heat is the lab's
+	static constexpr double FLAME_S = 0.25;
+	struct FlameShown {
+		double level = 0.0, on = 0.0;
+		int64_t at = -1; // the lab's tick it was last brought to (none: as the lab has it)
+		ItemView lit; // as it last burned: going out, it is drawn as that, not as what is capped or shut
+	};
+	std::map<std::string, FlameShown> flames_shown;
 	struct CloudField { // (Stage 369) each vessel's steam: its cloud at what its mouth sends out (rounded), and its key
 		uint64_t key = 0;
 		cloud::Cloud cloud;
@@ -2039,7 +2049,7 @@ struct Ui::Impl {
 	float square() const { return std::fmin(BENCH.w / static_cast<float>(view.cols), BENCH.h / static_cast<float>(view.rows)); }
 	// (Stage 102, GAME_SPEC §13: the scale follows the bench) a bench's drawing scale, its square's share of 40 px: 1 on
 	// the lab's bench of 15 rows; everything on the bench drawn at it (its glass at GLASS_PX_PER_CM times it)
-	float px_scale() const { return square() / 40.0f; }
+	float px_scale() const { return square() / static_cast<float>(glass::SQUARE_PX); }
 	float glass_px_per_cm() const { return GLASS_PX_PER_CM * px_scale(); }
 	Rect square_rect(int col, int row) const { return Rect{ BENCH.x + static_cast<float>(col) * square(), BENCH.y + static_cast<float>(row) * square(), square(), square() }; }
 	// an item's footprint on the bench
@@ -2060,7 +2070,7 @@ struct Ui::Impl {
 	float stand_px(float lift = STAND) const { return lift * px_scale() + LINE_PX; }
 	static constexpr float TALL_MOST = 400; // the tallest glassware is drawn (Stage 52: a burette over a flask, under the top bar)
 	// (Stage 71) glassware's one scale, pixels a centimetre: the 250 mL beaker as wide as it was drawn before (90 px)
-	static constexpr float GLASS_PX_PER_CM = 11.75f;
+	static constexpr float GLASS_PX_PER_CM = static_cast<float>(glass::PX_PER_CM); // (glassware.hpp, Stage 650)
 	// (Stage 319, GAME_SPEC §12.3) the bench's depth: a laboratory bench's (EN 13150's 750 mm; docs/DATA_SOURCES.md,
 	// "The bench's depth"), its placed layer in the middle of it and the wall flush at its back; so the wall stands half
 	// of it behind the bench's plane, at the bench's scale (pixels at 1x)
@@ -2124,11 +2134,12 @@ struct Ui::Impl {
 	Rect flame_open(int i) const;
 	// (Stage 320, GAME_SPEC §12.5 "Under a floor") the gap from burner i's bore to that lowest bottom over its free flame
 	// (m, to a 20th of a millimetre: a pixel keeps its history while its flame is the same), or 0: nothing over it
-	double flame_gap_m(int i) const;
+	// (Stage 588: of its flame as drawn, where that is given: going down, its floor was lost while it was still tall)
+	double flame_gap_m(int i, const ItemView *as = nullptr) const;
 	// (Stage 319) the half width of what stands over a burner's flame (m, at the flame's scale; 0: nothing)
-	double flame_over_m(int i) const;
-	// (Stage 616) what stands over burner i's flame, its floor: an item's index, or -1: nothing
-	int flame_floor_item(int i) const;
+	double flame_over_m(int i, const ItemView *as = nullptr) const;
+	// (Stage 616) what stands over burner i's flame, its floor: an item's index, or -1: nothing (Stage 588: of its flame as drawn)
+	int flame_floor_item(int i, const ItemView *as = nullptr) const;
 	// letting go of a probe: on its own screen it reads that (a frame late); on the rest of its viewer it goes home;
 	// on an item or a part it is fixed there, at that place of it (Stage 90: on a lit burner's flame, on the burner, at
 	// that place over it); on the room, there; anywhere else, home

@@ -37,14 +37,6 @@
 			"tiles": 7
 		},
 		{
-			"step": 6,
-			"title": "Ten minutes",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 25.5,
-			"tiles": 1
-		},
-		{
 			"step": 7,
 			"title": "Weigh the zinc again",
 			"thing": "the screen's own",

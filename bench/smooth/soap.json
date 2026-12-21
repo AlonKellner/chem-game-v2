@@ -2,6 +2,39 @@
 	"format": "chem-smooth-record/1",
 	"id": "soap",
 	"unresolved": 0,
-	"million_samples": 21,
-	"rows": []
+	"million_samples": 19,
+	"rows": [
+		{
+			"step": 3,
+			"title": "Cap the four tubes",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 76.7,
+			"tiles": 1
+		},
+		{
+			"step": 4,
+			"title": "Follow the four boundaries, and the rotor",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 76.7,
+			"tiles": 1
+		},
+		{
+			"step": 9,
+			"title": "Tube C and the balance in the centrifuge",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 17.3,
+			"tiles": 3
+		},
+		{
+			"step": 12,
+			"title": "Out of the centrifuge",
+			"thing": "tube_c",
+			"frames": 1,
+			"eye": 76.7,
+			"tiles": 3
+		}
+	]
 }
