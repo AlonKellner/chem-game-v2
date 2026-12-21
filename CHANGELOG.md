@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-21, Stage 668; the golden records run again when the game's code changes)
+## 0.685.1 (2026-12-21, Stage 668; the golden records run again when the game's code changes)
 
 - `docs/TDD_668_SCRIPTS_KEYED_BY_THEIR_BINARY.md`. Tooling only: no behaviour of the lab and no record moves.
 - **A script entry is keyed by the binaries of the tree it runs, wherever its command names them**
