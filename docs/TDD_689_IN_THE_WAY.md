@@ -29,7 +29,7 @@ the trial a guided editor's "set" already made (`guided_commit`).
 **What it costs at the click.** The trial runs only for a gesture the step does not ask for, after a refusal. It took 0.5
 to 2.6 ms on the tutorials of §3, and 2 ms on the largest bench (`lab.json`, 50 items, three glasses out). `buffer`'s took
 123 ms, some seven frames, as the copy poured its whole 25 mL: a command that runs the lab's time is now taken as
-accepted at its first step, and it takes 3.4 ms (measured on this Mac, Release, 2026-12-21).
+accepted at its first step, and it takes 3.4 ms (measured on this Mac, RelWithDebInfo, 2026-12-21).
 
 **A refusal that named nothing.** A vessel dropped on a balance that already held one was answered by the screen, ""scale"
 takes nothing", and never reached the lab. It does now, and the lab says ""beaker" stands on "scale": take it off first",

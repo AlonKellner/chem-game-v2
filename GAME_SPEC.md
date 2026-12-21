@@ -9111,6 +9111,19 @@ liquid absorbs is shown, said and logged, and every tutorial is played to its en
   - *an element's own point*: Enter presses where the element names its point within its area (the cabinet's, clear
     of the supplies its middle is under), not its area's middle.
 
+**Its fifth part** (Stage 685, `docs/TDD_685_TUTORIAL_WORDS.md`; D28): a tutorial can be followed without seeing its card.
+
+- **The tutorial's words in the tree**, while one runs, whether its card is painted or not (none of them a press; each one's
+  rectangle the card's):
+  - `tutorial:card`: its label the step's place and title ("Step 1 of 3: Malachite into the acid"), its value the step's
+    text alone; once it is over, "Tutorial complete" with what was measured, or why the run cannot be completed;
+  - `tutorial:why`, the step's reason; `tutorial:clock`, whether the clock waits or runs, as the card says it;
+  - `tutorial:check:N`, each check's text, on where it is done, its value "done" or "to do" and what it reads now.
+- **A step is said once as it comes**, its title and its text, as the tutorial opens and as each step passes, whoever's
+  gesture passed it; under the list or a replay it waits for the lab to be back.
+- **The card is one stop of Tab's**, which says all of it again: the step, why, the clock and each check. Its parts are no
+  stops of their own.
+
 ### 13.19 Physics knobs
 
 (Stages 269-271, `docs/TDD_269_KNOBS.md`, `docs/TDD_270_KNOBS_B.md`, `docs/TDD_271_KNOBS_C.md`; the roadmap's T-KNOB-1, R-KNOB-1..3, `docs/roadmap/FEATURE_KNOBS.md`; the
@@ -9359,6 +9372,28 @@ assumes and what happens are seen apart on one experiment, gesture for gesture.
     start, side by side, its tutorial played by keys alone as any (D30); the experiments they pair are as they were.
 - **Each reason's share** (Stage 332): how much of the gap between the real lab and the ideal one each knob makes,
   measured ahead for every experiment (§13.7 Each reason's share; D34).
+
+### 13.21 Played by text
+
+(Stage 686, `docs/TDD_686_PLAYED_BY_TEXT.md`; D35) The game can be played by lines of text: by a person at a terminal, a
+script, a session trying its own feature, or a model playing as a beginner. `lab::TextPlayer` (`chem_tool play EXPERIMENT`)
+takes one line for what a hand does and answers with what the screen then shows.
+
+- **The names are the element tree's** (§13.18): `look` lists every element now on the screen by region, a line each: its
+  name, its label, its role, its value, whether it is on or in the hand, and the bench square an item stands on. `read`
+  gives what is written on the screen (readouts, panels, notices), which no element holds.
+- **The actions are the pointer's and the keys'**: click, right, drag A to B, hover, wheel, type, key, wait. Each goes to
+  the screen as a hand's would, the pointer moved across in a third of a second and the clock running, so the journal it
+  leaves is a play's and replays as any (D9). Nothing is scrolled, opened or found for the player: what is out of sight has
+  no name until the wheel, a button or a hover brings it, and `look` says where there is more.
+- **It says and takes nothing a player could not see**: a name not on the screen is refused, and the lab's report, its save,
+  the tutorial's stored gestures and its checks' conditions are never given.
+- **What changed is the answer to an action**: what the screen said aloud, its notice, and the elements come, changed and
+  gone. A wait ends early when a step passes or a notice comes.
+- **`report KIND: TEXT`** tells the makers, with the step and the journal's frame it was told at: *stuck* (could not do it)
+  apart from *confused* (did not understand it), a *bug*, or a *note*.
+- **A play ends** at `quit` or at its limit of actions; its report ("chem-play-report/1") says the steps passed, the step it
+  stood at, and what was told.
 
 ## 14. C API and hosts
 
@@ -9614,12 +9649,13 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D24 | (Stage 245) A pack is its levels (§13.15): a pack made of levels reads back as those levels, each with the identity it was made from (its bench and tutorial the same files) and its `from`; made twice from the same files, the same bytes; every level a pack lists opens; a pack with a path outside it, an entry it lacks, a compressed entry or a level that does not open is refused whole, saying why; a pack's ids, named by it, meet none of the game's or another pack's (`lab_tests.packs`: every level of the game made into one pack and read back; `data/plays/packs.json`). Its self-test: a pack whose bench is changed after it was made reads back with another identity, and one missing a tutorial is refused | exact | 245 |
 | D25 | (Stage 249) A run read for a comparison is its journal's (§13.16): each moment it kept is the lab a replay played straight from the journal's start to that moment's frame holds (its digest and its clock), the moments are in the order played, and each step's moment is at the frame its chapter begins (`lab_tests.compare`: the dilution played twice, one with a step of its own, each read from the checkpoint before its level and its copies thinned). Its self-test: a moment given another's lab, its clock moved by a tick, a step's moment a frame late, two moments out of order: each found | exact | 249 |
 | D26 | (Stage 250) Two runs side by side are where their transport says (§13.17): in step by their steps, each at the frame its stretch maps the transport's time to (where they begin a step together, each at that step's frame); by their labs' clocks, each at the first frame from its level's start where its clock reaches the transport's, or where its level was left; and each screen's lab is the one a replay of its journal sought there holds (their digests), however it got there: sought ahead or back, played a frame at a time, the other way of keeping in step taken (`lab_tests.side_by_side`: the comparison's two runs of the dilution, one with a step of its own). Its self-test: a run a frame off where the transport says, in step and by clock, each found | exact | 250 |
-| D28 | (Stage 262) The element tree is the screen's (§13.18): every element it lists is found by `Ui::locate` under its name at its rectangle, with a label; every name the screen shows is in it; Tab and the arrows reach every element; an element pressed by the keyboard does what a click at its centre does, digest for digest and to the screen's next state (`lab_tests.a11y`: on the free lab, a bench of every kind, the list, its panels and the library; a tutorial played to its end by keys alone, `data/plays/keyboard.json`). Its self-test: a tree with an element's rectangle moved, a name left out, or a press sent elsewhere, each found | exact | 262 |
+| D28 | (Stage 262) The element tree is the screen's (§13.18): every element it lists is found by `Ui::locate` under its name at its rectangle, with a label; every name the screen shows is in it; Tab and the arrows reach every element; an element pressed by the keyboard does what a click at its centre does, digest for digest and to the screen's next state (`lab_tests.a11y`: on the free lab, a bench of every kind, the list, its panels and the library; a tutorial played to its end by keys alone, `data/plays/keyboard.json`; (Stage 685) at every step of two tutorials the tree holds the step's text and each check, and the step is said once). Its self-test: a tree with an element's rectangle moved, a name left out, or a press sent elsewhere, each found | exact | 262 |
 | D29 | (Stage 273) A colour named is the colour drawn (§13.18): once the reader has settled on a thing, its L*a*b* is within the eye metric's visible difference (§12.2, `EYE_VISIBLE`) of the disc's truth (the probe's truth, O19, through the observer under the room's light), and its name is the truth's, or where the truth lies nearer than that difference to another name's border, that name; every centroid of the list is named by its own name (the source's own conditions); a slider stepped by the arrows comes to the value one stop on, as a click there does (`lab_tests.a11y_colour`). Its self-test: a reader aimed beside the thing, a list with two names swapped, a step sent to the wrong value, each found | eye metric | 273 |
 | D30 | (Stage 278) Every drag has a twin and every control a key (§13.18): on every bench, every item's and handle's press area holds a 24-pixel square about its centre where no nearer centre takes the press; Tab from each square reaches every control of its item; a line drawn by two clicks, and a plunger moved by the arrows, leave the lab as the drag that does the same does, digest for digest (`lab_tests.a11y_twins`). Its self-test: a press area left at 12 pixels, a control left out of a square's Tab, a click's line ended a square off, each found | exact | 278 |
 | D31 | (Stage 288) A colour beyond its name is the liquid's (§13.18): on every bench, a vessel's absorbance curve in the readout, its peak's words, its lightness and its absorbance at a wavelength (as a monitor senses them) are Beer and Lambert's for what its liquid holds across its path at the middle of what it holds, and the lightness the L* of daylight through it; every experiment's tutorial played by keys alone reaches its end (`lab_tests.a11y_spectra`, `verify_keys.*`). Its self-test: a curve read across a path a centimetre off, a peak a nanometre off, a twin that presses a pointer, each found | exact | 288 |
 | D32 | (Stage 300) A pair's clocks are one and its input one (§13.20): after every command and every run of a lab with an ideal lab, the ideal lab's clock is the real lab's, tick for tick, and the ideal lab was given every command the real lab was but a wait, `shadow` and one addressed to one lab (`lab::check_D32`; its self-test a pair whose ideal lab ran alone, and one given a command alone) | exact | 300 |
 | D34 | (Stage 332) Each reason's share adds up (§13.7 Each reason's share): for each measured item of each experiment of `data/shares.json`, its shares and the method's own add to its real value (`f(∅)`, to a millionth of its largest term); each knob of its reasons is named once, a player's, a group's, a subject or untouched, and is a knob of the catalogue; each experiment has a player for each share (`lab::shares::check_D34`; ctest `shares_drift`; its self-test a share changed, and a knob named twice) | exact | 332 |
+| D35 | (Stage 686) A play by text is a play (§13.21): every name `look` gives is the element tree's and every name off the screen is refused, changing nothing; a play's journal replays through a screen with every lab record reproduced (D9); and what the player is told holds none of the tutorial's stored gestures | exact | 686 |
 | A1 | (Stage 205) Each writer is its format's (§13.9): a lab report written as HTML has its tags closed in order, its attributes quoted and `&` only as an entity; as LaTeX, its braces and environments balance, no special is bare and a table's rows have its columns; as Markdown, every table row has its header's columns (`lab_tests.report_doc`, `lab_tests.lab_report`: a document of every block holding every special; Beer and Lambert's experiment followed through; the cost play). A zip reads back to its entries, each CRC-32 checked (`lab_tests.zip`). (Stage 206) As Word, the package is whole: every part well-formed XML, every part of a content type and every override's part there, every relationship's target a part, an embedded workbook the same; its body holds each heading's, cell's and item's text, and each chart's cached numbers and its workbook's are the plot's points (`lab_tests.report_docx`). Its self-test: each special left unescaped in turn is found; a zip with a byte changed or an entry compressed is refused; a Word part with a bare `&`, a relationship to a missing part, a part of no content type, a chart's cached point changed, a workbook broken: each found. (The LaTeX and the Word are checked by their structure: neither TeX nor Word runs in a gate) | exact | 205, 206 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |

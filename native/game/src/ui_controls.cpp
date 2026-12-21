@@ -365,6 +365,9 @@ auto Ui::Impl::spectro_buttons(int index) const -> std::vector<std::pair<std::st
 
 auto Ui::Impl::stir_rect(int index, Rect &r) const -> bool {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
+	if (Rect track; valve_rect(index, track)) {
+		return false; // (Stage 686) a burette's, a pipette's: the readout draws its tap there, and no stirring
+	}
 	if (index != selected || v.kind != "vessel" || v.place != "bench" || !(v.liquid_ml > 0.0) || draft.edit != Draft::None || v.glassware == "thermometer") { // (Stage 100: sealed glass)
 		return false;
 	}

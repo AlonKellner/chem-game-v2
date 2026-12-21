@@ -23,6 +23,7 @@ int record(int argc, char **argv); // replay.cpp (Stage 186)
 int replay(int argc, char **argv); // replay.cpp (Stage 186)
 int verify(int argc, char **argv); // verify.cpp (Stage 199)
 int skips(int argc, char **argv); // skips.cpp (Stage 689)
+int play(int argc, char **argv); // play.cpp (Stage 686)
 int trust(int argc, char **argv); // trust.cpp (Stage 223)
 int provenance(int argc, char **argv); // provenance.cpp (Stage 510)
 int estimate(int argc, char **argv); // estimate.cpp (Stage 519)
@@ -78,6 +79,7 @@ int usage() {
 						 "  replay JOURNAL [--to N] [--check] [--save OUT]   a journal replayed, every record held (D5); 1 at a difference\n"
 						 "  replay JOURNAL --screen [--catalogue EXPERIMENTS]  a screen's journal replayed through a screen (D9), and sought\n"
 						 "  skips [ID...] [--catalogue FILE] [--steps A-B] [--all]   the steps that pass with a gesture left out, and where the play is then stuck\n"
+						 "  play EXPERIMENT [--actions N] [--script FILE] [--journal OUT] [--report OUT]  the game played by text: a line in, what the screen shows out (Stage 686)\n"
 						 "  verify [ID...] [--catalogue FILE] [--modes strict,person,free | --static] [--unknowns] [--record DIR | --check DIR] [--times FILE | --times-check FILE] [--wait S] [--json]\n"
 						 "             each experiment's files checked and opened, its tutorial played to its end in each mode (Stage 199);\n"
 						 "             --unknowns: each unknown at its points, played strict (Stage 203);\n"
@@ -130,6 +132,9 @@ int main(int argc, char **argv) {
 	}
 	if (std::strcmp(argv[1], "verify") == 0) {
 		return verify(argc - 2, argv + 2);
+	}
+	if (std::strcmp(argv[1], "play") == 0) {
+		return play(argc - 2, argv + 2);
 	}
 	if (std::strcmp(argv[1], "trust") == 0) {
 		return trust(argc - 2, argv + 2);

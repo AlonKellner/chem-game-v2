@@ -1554,9 +1554,15 @@ struct Ui::Impl {
 	// focused element's value watched, since when it has shown it, and what was said of it last, and when
 	double a11y_clock = 0.0, value_since = 0.0, said_at = -1.0e9;
 	std::string value_watched, said_value;
+	float readings_y = 0.0f; // (Stage 686) where the readout's readings of the item it shows begin, under its controls: as last painted
 	static constexpr double SETTLED_S = 1.0, SAID_EVERY_S = 2.0;
 	const a11y::Element *focused_element(const std::vector<a11y::Element> &tree) const; // (a square's: what stands on it)
 	void say_settled(double seconds);
+	// (Stage 685, §13.18) the tutorial's words, for its card, the tree and the speech; the step last said (say_step: once)
+	std::vector<std::string> tutor_names() const;
+	std::string tutor_heading() const, tutor_text() const, tutor_clock() const;
+	std::string step_said;
+	void say_step();
 	bool a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint);
 	void kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const std::string &name);
 	void kb_press(Ui &ui, bool menu);
