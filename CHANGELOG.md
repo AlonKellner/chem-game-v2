@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 646; a flask lifted out of a bath rises out of it, the bath's level falling)
+## 0.646.0 (2026-12-20, Stage 646; a flask lifted out of a bath rises out of it, the bath's level falling)
 
 - `docs/TDD_646_OUT_OF_THE_BATH.md` (GAME_SPEC §13.3; dumas's SM1 row 12, the inbox's order, user-approved).
   - **What is lifted out of a vessel and let go goes on from where it is seen.** dumas's flask, lifted out of the water
