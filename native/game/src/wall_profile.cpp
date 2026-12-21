@@ -523,6 +523,24 @@ double Profile::heat(double s) const {
 	return (1.0 - a - b) * clamped_heat - k * (da * (high_ - c) + db * (low_ - c));
 }
 
+double Profile::admittance_w_k(int junction) const {
+	if (steady_.empty()) {
+		return 0.0;
+	}
+	const auto of = [](const Piece &p) { return p.along > 0.0 && p.length > 0.0 ? p.along * std::max(p.m, 1.0 / p.length) : 0.0; };
+	if (junction == 0) {
+		return of(steady_.front());
+	}
+	double g = 0.0;
+	for (size_t i = 0; i < steady_.size(); ++i) { // (the pieces that meet at the split: one ends there, the next begins)
+		const Piece &p = steady_[i];
+		if (std::fabs(p.from + p.length - split_) < 1e-12 || std::fabs(p.from - split_) < 1e-12) {
+			g += of(p);
+		}
+	}
+	return g;
+}
+
 double Profile::steady_heat(double s) const {
 	if (steady_.empty()) {
 		return 0.0;
