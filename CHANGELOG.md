@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 641; the GPU's queue by expected minutes, a hold past them giving way)
+## 0.647.3 (2026-12-20, Stage 641; the GPU's queue by expected minutes, a hold past them giving way)
 
 - `docs/TDD_641_GPU_BY_MINUTES.md` (dev cycle; no behaviour, no record changes).
   - **The GPU's waiters rank by their expected minutes, the shortest first**, no longer by a short/long class. A
