@@ -1,8 +1,9 @@
 # Puzzles that teach chemistry
 
-**Stage:** 677. **Status: a second draft of the first mechanics, for the user's judgement (2026-12-21).** The rest of the document
-(more chains, levels, how thousands are written and checked, what other tracks must bring) waits for it.
-Evidence: `research/R9_puzzles.md` (how puzzle games teach), `research/R11_elements_on_the_engine.md` (each step tried).
+**Stage:** 677. **Status: mixing and separating, and acids and bases, for the user's judgement (2026-12-21):** 46 puzzles and seven tests,
+solved step by step in `PUZZLE_WALKTHROUGHS.md`. More chains, levels, how thousands are written and checked, and what other tracks must bring wait.
+Evidence: `research/R9_puzzles.md` (how puzzle games teach), `research/R11_elements_on_the_engine.md` and
+`research/R12_acids_and_bases_on_the_engine.md` (each step tried).
 
 ## 1. The rules
 
@@ -37,9 +38,9 @@ comes in three kinds, and a run of puzzles mixes them, or the player learns to r
 
 | The aha | Puzzles |
 |---|---|
-| **The only option left** | 2, 3, 5, 7, 11, 12, 16, 17 |
-| **Something I never tried before**, with things already known | 4 (do nothing, and wait), 9 (both solids in one cup), 10 (put more salt in, to lose none), 14 (add the very thing you want out), 15 (keep heating) |
-| **A sequence that is not obvious** | 6 (dissolve, then filter), 13 (cool, then filter), the tests |
+| **The only option left** | 2, 3, 5, 7, 11, 12, 16, 17, 20, 28, 31, 37, 43, 45, 46 |
+| **Something I never tried before**, with things already known | 4 (do nothing, and wait), 9 (both solids in one cup), 10 (put more salt in, to lose none), 14 (add the very thing you want out), 15 (keep heating), 22, 23 (mix the two that bite), 26 and 44 (far too much), 29, 30, 33, 34, 36 (two wrong salts), 38 (add the blue to save the blue), 41 |
+| **A sequence that is not obvious** | 6 (dissolve, then filter), 13 (cool, then filter), 18 (ask, then spend), 21 (acid, then chalk), 27 (measure, then repeat), 35 (which into which), 39, 40 (too much, then back), 42, the tests |
 
 A new object should not give itself away: once the player knows a few, puzzles of the first kind carry known objects
 beside it that also look likely.
@@ -54,57 +55,49 @@ And it is checked for the way round: anything on the bench that solves it withou
 
 ## 3. The puzzles
 
-(intro) marks the plain ones. "Tried": the failing idea and the way through were both run (R11).
+**Every puzzle solved step by step, with its bench, its failing idea and its aha: `PUZZLE_WALKTHROUGHS.md`.** Here only what each
+one teaches. (intro) marks the plain ones.
 
-| # | What is asked | On the bench | The first idea, and why it fails | The way through: what it teaches |
-|---|---|---|---|---|
-| | **Dissolve** | | | |
-| 1 | Dissolve the salt (intro) | Salt, water | | Water dissolves some solids |
-| 2 | Dissolve the chalk (the user's) | Chalk, water, acid | Water, as before: the chalk lies there | The acid. It still works with the water already in |
-| 3 | One of two clear cups has salt in it: hand it in | The cups, a plastic bead | Look, stir, wait: they are alike | The bead sinks in one and floats in the other: what dissolved is still there, and makes the water heavier |
-| | **Settle** (ours) | | | |
-| 4 | Clear water in the empty cup | Chalk stirred up in water, an empty cup | Pour at once: the chalk comes too | Pour it back and wait: a heavy solid sinks, and then stays behind |
-| | **Filter** | | | |
-| 5 | Clear water in the empty cup | Beads floating on water, a funnel with paper | Wait, then pour: the beads leave first | The paper holds what will not sink |
-| 6 | Salt water with no chalk in it | Salt and chalk mixed dry, water, a funnel | Sift the dry powder: the paper holds both | Dissolve first. The paper stops solids, never what is dissolved |
-| 7 | The salt, still solid, with no iodine | The two mixed dry (two portions), water, oil, a funnel | Water and the filter, as in 6: the salt goes through, the iodine stays, the wrong way round | Oil takes the iodine: choose the liquid that leaves what you want |
-| | **Saturation** | | | |
-| 8 | Dissolve the salt (intro) | More salt than one cup of water holds, a second cup | Stir and wait: a rest stays | A liquid gets full |
-| 9 | Dissolve both solids | 12 g of salt, 8 g of saltpetre, two cups of 20 mL | A cup for each: both cups keep a rest | Half of each in each cup: full of one, a cup still has room for the other |
-| 10 | Clean the salt, and lose almost none | Salt with saltpetre in it, water, spare salt, a funnel | Wash it with water: the salt goes too | Fill the water with spare salt first: a full liquid takes no more of its own |
-| | **Heated dissolve** | | | |
-| 11 | Dissolve the saltpetre | Saltpetre in too little water, a burner | Stir and wait, as with a full cup | Heat makes room |
-| 12 | Clear both cups | Salt in one, saltpetre in the other, both full with a rest; 10 mL of water; a burner | Heat the salt, water to the saltpetre: both keep a rest | Heat does little for salt, so the water is the salt's |
-| | **Cooled precipitation** | | | |
-| 13 | The saltpetre, solid | A hot liquid with a few grains left in it, a funnel, a cold bath | Filter it: it runs through, as dissolved things do | Heat put it in, so cold takes it out; then filter |
-| 14 | The saltpetre, solid | The same, but clear and already cold; a jar of salt, a jar of saltpetre | Colder, longer: nothing. A grain of salt: nothing | One grain of its own kind to start on |
-| | **Boil away** (ours) | | | |
-| 15 | The salt, solid | Salt water, a funnel, a cold bath, a burner | Filter: it goes through. Cool: nothing comes. Heat only makes room | Go on heating until the water has left: the salt cannot leave with it |
-| | **Acid and lye** (ours) | | | |
-| 16 | Drop chalk into this acid, and hand it in whole | A cup of acid, chalk, water, lye | Water the acid down: weaker, it still eats all the chalk | Lye undoes acid; then the chalk is safe |
-| | **Metals change places** (ours) | | | |
-| 17 | Red copper out of blue water | Blue water, a funnel, a burner, an iron nail | Filter: nothing. Boil away: blue crystals, not copper | The nail: iron goes into the water, copper comes out on it |
+| Mechanic | Puzzles, and the truth in each |
+|---|---|
+| **Dissolve** | 1 water dissolves some solids (intro) · 2 not every solid in every liquid (the user's) · 3 what dissolved is still there |
+| **Settle** | 4 a heavy solid sinks: waiting is a tool |
+| **Filter** | 5 paper stops solids that float too · 6 it never stops what is dissolved · 7 pick the liquid that takes what you do not want |
+| **Saturation** | 8 a liquid gets full (intro) · 9 full of one, room for another · 10 fill it with what you want to keep |
+| **Heated dissolve** | 11 warm water has more room · 12 not for every solid |
+| **Cooled precipitation** | 13 cold gives back what heat put in · 14 a crystal needs one of its kind |
+| **Boil away** | 15 what boils away leaves the rest behind |
+| **Lye undoes acid** | 16 lye takes acid away, water only thins it |
+| **Metals change places** | 17 one metal takes another's place |
+| **Acid gets used up** | 18 spent is not full · 19 count the acid, not the water · 20 part of it leaves as a gas |
+| **What acid and lye become** | 21 find a thing by what it stops · 22 they give off heat · 23 they make a salt |
+| **The dye** | 24 its colour follows the cup (intro) · 25 one dye, one question; two box it in · 26 a solid stops by itself · 27 measure with a witness, repeat without |
+| **Sharp and soft** | 28 the weaker acid can be the better tool · 29 sharp now is not much in store · 30 the strong pushes the soft out of its salt |
+| **Two clear waters make a solid** | 31 what acid changed must be brought back · 32 some salts dissolve in nothing · 33 a salt is two halves · 34 a salt keeps its stronger parent's side · 35 order matters · 36 dissolved salts come apart |
+| **Lye brings metals out** | 37 and acid takes them in · 38 one falls before the other · 39 too much takes it back · 40 too much on purpose · 41 a soft lye cannot go too far · 42 a lye that is a gas can be chased away · 43 ammonia holds copper · 44 use the acid up with what you want |
+| **Acid, lye and metals** | 45 acid eats some metals · 46 lye eats others |
 
 ## 4. Tests
 
-Nothing new in any of them.
-
-| | What is asked | The first idea, and why it fails | The way through | Needs |
-|---|---|---|---|---|
-| A (the user's) | Salt lies in strong acid, chalk in water: dissolve both | More stirring, more of the same liquid | Part each from its liquid, then swap them | 2, 4 or 5 |
-| B | **Save the salt.** Salt, chalk and saltpetre in one powder; only weak acid, a funnel, spare salt: hand in the salt, solid | The acid takes all three | Fill the acid with spare salt, then it takes only the other two | 2, 6, 10 |
-| C | Salt and saltpetre in one powder: hand in both, each solid and alone | One liquid takes both, and boiling gives them back mixed | Hot, then cold, a grain, filter: the saltpetre. Boil what is left: mostly salt | 6, 11 to 15 |
+| | What is asked | Needs |
+|---|---|---|
+| A (the user's) | Salt lies in strong acid, chalk in water: dissolve both | 2, 5 or 6 |
+| B | Salt, chalk and saltpetre in one powder: save the salt | 2, 6, 10 |
+| C | Salt and saltpetre in one powder: both solid, each alone | 11 to 15 |
+| D | Four clear cups (acid, lye, salt water, water), no dye: name them | 2, 3, 21 |
+| E | Salt, chalk and rust in one powder: all three solid, each alone | 6, 15, 28, 31 |
+| F | Clean red copper out of a black powder | 17, 44, 45 |
+| G | Iron, copper and aluminium in one water: all three solid, each alone | 37 to 43 |
 
 ## 5. Tried, and not
 
-- **Tried, both the failing idea and the way through:** 2, 3 (a bead in 100 mL sinks at 7 g of salt, floats at 8), 4, 9,
-  10, 12, 14, 16, A, B.
-- **Tried in parts:** 5 (the beads leave with the water; the filter not run with them), 6, 7, 8, 11, 13, 15, 17 (iron
-  filings, not a nail), C (the saltpetre comes out clean; how much of it stays with the salt at the end was not
-  measured, and "alone" may ask too much).
-- **7 can be spoilt:** once the salt is in the water it is not solid any more, so the powder comes in two portions.
-- **The ways round** were looked for only by thinking, except in 9, 12 and 16. The automatic beginner will find more.
-- **Not possible yet:** a filter here leaves a solid clean and dry, so "rinse it" cannot be a puzzle.
+- Each puzzle's failing idea and way through were run on the engine, save what R12 lists under "Not shown" (27 above all). The numbers: R11 for 1 to
+  17, A and B; R12 for the rest.
+- **The ways round** were looked for only by thinking. The automatic beginner will find more.
+- **Left out of acids and bases**, and why: thinning an acid step by step (by hand, one drop does it at once); lumps against powder,
+  and gases led into a liquid (the engine does not do these yet, R12); how a titration's curve looks (a lesson after 27, not a puzzle).
+- **They need the screen to keep a secret.** 3, 18, 21, 24, 25 and D only work if a cup does not say what is in it: no name, no pH, no
+  mass of what is dissolved.
 - The benches are not written, and nobody has played one.
 
 ## 6. What the user has said and decided
@@ -154,8 +147,14 @@ Then in the design session, in order:
    can't solve otherwise." Puzzle 2 is the user's example. "Try to refine your puzzles to fit my thought process, and add
    mechanics of your own."
 5. **The aha moment:** §2.
+6. **On the 17 puzzles and three tests:** "I want you to describe in detail the full process of solving all puzzles so far, and
+   additional puzzles to completely cover acids and bases. I really like the theme of these so far, which is mechanics for
+   mixing and separating. When you expand into the full acids & bases remember that and lean into that, but also add the
+   twists of actual acids and bases, like acidity, creating salts, chemical reactions, and other effects. Again - remember
+   the granularity we're aiming for, slow, deliberate, precise and clever, focused on the "aha" and the earned realizations
+   of truths about the system."
 
-**Not judged yet:** §3 and §4 as they stand.
+**Liked:** the theme, mixing and separating. **Not judged yet:** puzzles 18 to 46 and tests D to G.
 
 **Turned down, not to be brought back:** a set of unrelated effects; realms and gold rooms; one goal shared by every
 puzzle; "the mole" as a wall.
@@ -183,13 +182,14 @@ which readings), goals on what is handed in, monitors that judge several goals t
 |---|---|
 | A filter that keeps some liquid in the solid | "Rinse it" |
 | Zinc's ammonia complex (Pack plans it), and nickel's, cobalt's, cadmium's | Ammonia set against zinc |
+| Hydrogen chloride leaving boiled acid; a lump of chalk slower than powder; a balloon's gas reaching the liquid under it (R12) | A little too much acid does no harm; lumps against powder; the balloon that empties |
 | Copper hydroxide's loss in strong lye, zinc's and iron's slow loss in acid: Pack checks them against sources | Later puzzles on lye and metals |
 | A condition on a colour's name (only how light a liquid is) | "Make it blue" as a goal |
 
 **First to build:** 1 to 7 and test A. For each: the bench, the failing idea and the way through both played by hand
 at a person's pace, then a hunt for ways round it. Then the user plays them.
 
-**Still to design:** acids and bases, gases, metals and salts that lock, cut as finely as §3 (what the engine does with
+**Still to design:** gases, metals and salts that lock, cut as finely as §3 (what the engine does with
 them is in R11); the levels and the tests between them (the user's first words ask for these); optional depth; how
 thousands are written and checked, with the automatic beginner; which chemicals and equipment are wanted most.
 
