@@ -1,0 +1,55 @@
+# TDD 687: a stage made on another waits for it (Stage 687)
+
+**In short:** a stage made on another that has not landed carries that one's commits, and the train took it alone. The
+conductor now holds it until the stage below lands, or lets it ride behind that one in the same train, and says which
+stage it waits for. And the entries Stage 678's audit had stopped after 20 s are audited to their end.
+
+No behaviour of the lab changes, and no record does.
+
+## 1. What happened (2026-12-21)
+
+Stages 676, 682 and 678 were made on Stage 668, signed and queued while 668 was still on its way. 668's train failed on
+a known failure and was made again, and between the two the conductor took the next in the queue: 676, alone, then 682. Each
+holds 668's entry in `CHANGELOG.md` as well as its own. The train gives a version to the stages it lands, so 676's entry had
+one and 668's below it still said `Unreleased`, and the changelog's lint refused the train.
+
+- **The refusal was right and its words were wrong.** Both sessions' branches were left out with "it goes first, above every
+  version", about an entry that was first. Nothing the session could change would have helped.
+- **The lint was all that stopped it.** Had it passed, 668 would have landed inside 676, without its own place in the
+  queue. The next stage below may be one nobody has signed.
+
+## 2. What the conductor does
+
+`tools/train.py`'s `by_below` reads each queued branch's `CHANGELOG.md`: the stages under it are those whose `Unreleased`
+entries it holds beside its own. (A stage's entry says `Unreleased` until a train lands it, and every stage has one.) A
+stage is there where main's changelog has it released, where it is aboard the train this one is stacked on, or where it boards
+this same train first.
+
+- Every stage below is there: it boards, behind them, whatever the queue's order was.
+- One is not: held, kept in the queue, logged once a tip (`made on Stage 668, not landed: held until it does`), and its
+  session's `make land` says that it waits and that nothing is to be done.
+- `hold_stacked` asks before `boarding` (Stage 499), so a held one does not count as company for a branch that would ride
+  alone, and again after it, since the stage below may itself be held for its own gate.
+- `LAND_BELOW=0`: never held so.
+
+On the day's real branches: with 668 queued the order is 685, 686, 668, 676, 682, 678, 672. Without it, 685, 686 and 672
+ride, and 676, 682 and 678 are held, each naming the stages below it.
+
+**What it does not see:** a stage made on another before that one wrote its changelog entry. That is as before: the merge
+carries the commits.
+
+## 3. The audit's entries that were stopped
+
+Stage 678's audit ran each of 3,225 cached entries under `strace` for 20 s at most, and 237 were stopped there. (With four that did
+not pass under `strace`, 241 were not seen to their end.) `tools/reads_audit.py` now writes the stopped ones' names in its `--out`,
+and `--part K/N` takes a runner's share.
+
+@@AUDIT@@
+
+## Phases
+
+| Phase | Status |
+|---|---|
+| A stacked stage held, or behind the one it is made on | done: `train.py --self-test`, and the day's branches |
+| The stopped entries audited to their end | @@ |
+| The gate | @@ |

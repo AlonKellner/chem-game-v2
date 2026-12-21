@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-21, Stage 687; a stage made on another waits for it)
+
+- `docs/TDD_687_STACKED_STAGES_WAIT.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A stage made on one that has not landed is held until it has, or rides behind it in the same train**, and the log and
+  its `make land` name the stage it waits for. Stages 676 and 682 were each made a train alone, without the 668 they are
+  made on, and refused with a hint about their entry's place that was not the cause. `LAND_BELOW=0`: as before.
+- `tools/reads_audit.py` writes the names of the entries it stopped and takes a runner's share (`--part K/N`).
+
 ## Unreleased (2026-12-21, Stage 678; what the commit gate's budget leaves)
 
 - `docs/TDD_678_WHAT_THE_BUDGET_LEAVES.md`. Tooling only: no behaviour of the lab and no record moves.
