@@ -3,8 +3,7 @@
 key names (tools/gate_cache.py): each entry run under strace, its opens held to its `reads:` labels (a binary's entry:
 to gate_cache.DATA and what its test source names). A file it reads and its key does not name can change and leave a stale pass standing. --most S:
 an entry stopped after S seconds, what it had opened by then counted (it reads its data at its start). (Stage 687)
---out
-names the ones stopped, for a run of them alone with a longer --most; --part K/N: a runner's share of them.
+--out names the ones stopped, for a run of them alone with a longer --most; --part K/N: a runner's share of them.
 
     reads_audit.py BUILD [--regex RE] [--leave RE] [--jobs N] [--most S] [--part K/N] [--out FILE]
                                                         # Linux, with strace
