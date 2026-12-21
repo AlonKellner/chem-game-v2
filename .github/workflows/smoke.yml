@@ -42,7 +42,10 @@ jobs:
       - name: tools
         run: |
           # (Visual Studio's standard library asks for a clang as new as itself: the image's LLVM can be older)
-          choco install -y --no-progress ninja > /dev/null
+          # (Stage 655) ccache too: without it the cache below held the generators' outputs alone (22 MB), and every
+          # run compiled everything, 95 minutes and more
+          choco install -y --no-progress ninja ccache > /dev/null
+          ccache --version | head -1
           choco upgrade -y --no-progress llvm > /dev/null || true
           echo "C:/Program Files/LLVM/bin" >> "$GITHUB_PATH"
           v=$("C:/Program Files/LLVM/bin/clang++.exe" --version | grep -oE 'version [0-9]+' | cut -d' ' -f2)
@@ -53,7 +56,7 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: ~/.cache/chem-game-v2/ccache
-          key: ccache-windows-${{ github.sha }}
+          key: ccache-windows-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: ccache-windows-
       - name: build
         id: build
@@ -70,7 +73,7 @@ jobs:
         if: always()
         with:
           path: ~/.cache/chem-game-v2/ccache
-          key: ccache-windows-${{ github.sha }}
+          key: ccache-windows-${{ github.run_id }}-${{ github.run_attempt }}
       - name: smoke
         if: steps.build.outcome == 'success'
         env:
@@ -108,7 +111,10 @@ jobs:
           submodules: recursive
       - name: tools
         run: |
-          choco install -y --no-progress ninja > /dev/null
+          # (Stage 655) ccache too: without it the cache below held the generators' outputs alone (22 MB), and every
+          # run compiled everything, 95 minutes and more
+          choco install -y --no-progress ninja ccache > /dev/null
+          ccache --version | head -1
           choco upgrade -y --no-progress llvm > /dev/null || true
           echo "C:/Program Files/LLVM/bin" >> "$GITHUB_PATH"
           v=$("C:/Program Files/LLVM/bin/clang++.exe" --version | grep -oE 'version [0-9]+' | cut -d' ' -f2)
@@ -126,7 +132,7 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: ~/.cache/chem-game-v2/ccache
-          key: ccache-ext-windows-${{ github.sha }}
+          key: ccache-ext-windows-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: ccache-ext-windows-
       - name: extension
         id: build
@@ -143,7 +149,7 @@ jobs:
         if: always()
         with:
           path: ~/.cache/chem-game-v2/ccache
-          key: ccache-ext-windows-${{ github.sha }}
+          key: ccache-ext-windows-${{ github.run_id }}-${{ github.run_attempt }}
       - name: suite
         if: steps.build.outcome == 'success'
         run: |
