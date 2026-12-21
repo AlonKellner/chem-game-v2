@@ -760,15 +760,15 @@
 			}
 		},
 		"specific_heat": {
-			"all_steps": 1247,
-			"most_steps": 64,
-			"samples": 20,
-			"worst": 83.1,
+			"all_steps": 1304,
+			"most_steps": 80,
+			"samples": 19,
+			"worst": 112.2,
 			"x100": {
-				"all_steps": 353,
-				"most_steps": 31,
-				"samples": 20,
-				"worst": 250.9
+				"all_steps": 501,
+				"most_steps": 37,
+				"samples": 19,
+				"worst": 266.2
 			}
 		},
 		"spectra": {

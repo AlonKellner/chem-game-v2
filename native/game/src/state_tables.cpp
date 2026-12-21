@@ -1093,6 +1093,64 @@ Record<SavedLab> make_saved_record() {
 	f.push_back(text<L>("tables", &L::tables, "tables").always().since(177).not_digested());
 	f.push_back(records<SavedCell>("cells", &L::cells, "cells", cell_record));
 	f.push_back(records<chem::Edge>("edges", &L::edges, "edges", edge_record));
+	// (Stage 591) each wall face's knots as the world reads them: [edge, [[share, kelvin]...], [[species, [share...]]...]]
+	// (set from the lab's saved walls before each step; kept here for a step that goes on from a save mid-way, where they
+	// are refused as its conductances are: not digested, the walls they are read from are)
+	f.push_back(custom<L>(
+		"face_knots", {}, schema::ARRAY, [](const L &l) { return !l.face_knots.empty(); },
+		[](const L &l, const Ctx &) {
+			json out = json::array();
+			for (const auto &[edge, k] : l.face_knots) {
+				json knots = json::array(), lies = json::array();
+				for (const chem::FaceKnot &kn : k.knots) {
+					knots.push_back(json::array({ bits(kn.share), bits(kn.kelvin) }));
+				}
+				for (const auto &[species, shares] : k.lies) {
+					json row = json::array();
+					for (const double q : shares) {
+						row.push_back(bits(q));
+					}
+					lies.push_back(json::array({ species, row }));
+				}
+				out.push_back(json::array({ edge, knots, lies }));
+			}
+			return out;
+		},
+		[](const json &j, L &l, const Ctx &) {
+			if (!j.is_array()) {
+				return false;
+			}
+			for (const json &e : j) {
+				if (!e.is_array() || e.size() != 3 || !e.at(0).is_number_integer() || !e.at(1).is_array() || !e.at(2).is_array()) {
+					return false;
+				}
+				chem::FaceKnots k;
+				for (const json &kn : e.at(1)) {
+					chem::FaceKnot one;
+					if (!kn.is_array() || kn.size() != 2 || !from_bits(kn.at(0), one.share) || !from_bits(kn.at(1), one.kelvin)) {
+						return false;
+					}
+					k.knots.push_back(one);
+				}
+				for (const json &row : e.at(2)) {
+					if (!row.is_array() || row.size() != 2 || !row.at(0).is_number_integer() || !row.at(1).is_array()) {
+						return false;
+					}
+					std::vector<double> shares;
+					for (const json &q : row.at(1)) {
+						double v = 0.0;
+						if (!from_bits(q, v)) {
+							return false;
+						}
+						shares.push_back(v);
+					}
+					k.lies.emplace_back(row.at(0).get<int32_t>(), std::move(shares));
+				}
+				l.face_knots.emplace_back(e.at(0).get<int32_t>(), std::move(k));
+			}
+			return true;
+		}));
+	f.back().since(591).not_digested();
 	f.push_back(some<L>("remainders",
 		{ nums<L>("heat", &L::heat, "heat").always().req(), nums<L>("reaction", &L::reaction, "reaction").always().req(), nums<L>("nucleation", &L::nucleation, "nucleation").always().req(),
 			nums<L>("work", &L::work, "work"),

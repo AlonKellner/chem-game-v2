@@ -41,6 +41,9 @@
             "$ref": "#/$defs/edge"
           }
         },
+        "face_knots": {
+          "type": "array"
+        },
         "remainders": {
           "$ref": "#/$defs/save_s_remainders"
         },

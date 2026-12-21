@@ -507,6 +507,19 @@ bath's dew outside, its air's water its own, WP2 held.
   the holder's is its loop's time. It holds at 49.80 °C, its loss over its gain, and swings no more. The kinetics read in
   a holder (rates, iodine_clock, crystal_violet) step so while it heats.
 
+### 10.16 Three found by the branch's CI gate
+
+- **A save went on otherwise.** `test_verify` (a strict run in parts): the world takes a face's knots only between
+  steps, so a step uses those set before it; a save made mid-step and loaded had none, and its part drifted from point 3.
+  The save now holds each open edge's knots (`face_knots`, from Stage 591, not digested: a step's own, as the edges' are);
+  a trashed vessel's closed edges keep none (`test_trash`).
+- **A body's index moved under a told square (O46).** `test_rest`, the zoom play at "settle fit": a deposit's inside
+  print appeared before a body, which went from index 19 to 20 with its rows as they were; a pixel's key names its
+  refractor by index, the square's signature by its bodies' rows alone. A square is now signed by each body's index as
+  well (`squares_signed`).
+- **Two readings at the approved limits.** The demo's balloon in `test_ui` is held over 0.75 g as the demo record is
+  (the user's 0.75, reading 0.7876); specific_heat's pace re-surveyed (all steps 1247 -> 1304, the most a step's 64 -> 80).
+
 ### 10.14 The records at the sign-off (Stage 597: land first, approve after)
 
 Every experiment's report answer within its resolution (charles's absolute zero −271.98 → −272.01 °C, freezing_point's

@@ -879,7 +879,12 @@ void squares_signed(OpticsScene &scene, std::vector<float> &t, const std::vector
 		const int n = std::clamp(static_cast<int>(cell[0]), 0, GRID_SLOTS);
 		for (int k = 1; k <= n; ++k) {
 			const int b = static_cast<int>(cell[k]);
-			squares[static_cast<size_t>(square)] = b >= 0 && b < count ? fnv(&told[static_cast<size_t>(b)], sizeof(uint64_t), squares[static_cast<size_t>(square)]) : squares[static_cast<size_t>(square)];
+			if (b >= 0 && b < count) {
+				// (Stage 591: and which body it is: a pixel's key names its refractor by its index, and a print drawn
+				// before it, a deposit's inside one appearing, moved a body that said what it said to the next index)
+				uint64_t &of = squares[static_cast<size_t>(square)];
+				of = fnv(&b, sizeof b, fnv(&told[static_cast<size_t>(b)], sizeof(uint64_t), of));
+			}
 		}
 	}
 	for (size_t i = 0; i + 3 < scene.rectangles.size() && side > 0.0; i += 4) {
