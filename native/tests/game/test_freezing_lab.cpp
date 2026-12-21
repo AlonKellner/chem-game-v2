@@ -278,3 +278,76 @@ TEST_CASE("freezing: salt water's ice comes to be a block with no jump: where it
 	CHECK(block);
 	CHECK(most < 0.02);
 }
+
+TEST_CASE("freezing: a block lets go of its glass once its faces melt, and floats up whole, its share kept, with no jump (Stage 661)") {
+	// a tube of water frozen through in the bath, then stood in the room: held by its glass until a film of it has melted
+	// there, then one free piece, ice in its meltwater: afloat, risen over its rise time
+	const auto l = in_a_freezing_bath("water");
+	std::string why;
+	for (int k = 0; k < 1200; ++k) {
+		ok(*l, { { "do", "wait" }, { "seconds", 1 } });
+	}
+	REQUIRE(item(l->view(), "tube").block);
+	ok(*l, { { "do", "place" }, { "item", "tube" }, { "at", { 45, 23 } } });
+	lab::ItemView was = item(l->view(), "tube");
+	const double share = was.bed_share;
+	double first_melt = -1.0, let_go = -1.0, all_off = -1.0, most_step = 0.0;
+	std::unique_ptr<lab::Lab> again;
+	for (int k = 0; k < 900; ++k) {
+		ok(*l, { { "do", "wait" }, { "seconds", 1 } });
+		if (again != nullptr) {
+			ok(*again, { { "do", "wait" }, { "seconds", 1 } });
+		}
+		const lab::ItemView t = item(l->view(), "tube");
+		CHECK_MESSAGE(lab::check_H4(was, t).empty(), lab::check_H4(was, t));
+		if (first_melt < 0.0 && t.solid_ml < was.solid_ml && t.condensed_ml > t.solid_ml) { // (melted: not its frost gone to the air)
+			first_melt = k;
+		}
+		if (first_melt < 0.0) {
+			CHECK_FALSE(t.let_go); // (frozen to its glass while nothing of it melts)
+			CHECK(t.off_ml == 0.0);
+		}
+		if (let_go < 0.0 && t.let_go) {
+			let_go = k;
+			again = lab::Lab::load(l->save(), why); // (saved as it lets go)
+			REQUIRE_MESSAGE(again != nullptr, why);
+		}
+		if (t.solid_ml > 0.0) {
+			most_step = std::max(most_step, std::abs(t.off_ml / t.solid_ml - (was.solid_ml > 0.0 ? was.off_ml / was.solid_ml : 0.0)));
+		}
+		if (all_off < 0.0 && t.let_go && t.off_ml >= 0.999 * t.solid_ml) {
+			all_off = k;
+		}
+		if (t.block) {
+			CHECK(t.bed_share == doctest::Approx(share).epsilon(1e-4)); // (one piece: it melts from its faces in, its share as it was)
+		}
+		was = t;
+	}
+	MESSAGE("melting from " << first_melt << " s, let go at " << let_go << " s, all afloat at " << all_off << " s; the most a second moved of it off its floor " << most_step
+							<< "; at the end " << was.solid_ml << " mL of ice, " << was.off_ml << " off its floor, share " << was.bed_share);
+	CHECK(first_melt >= 0.0);
+	CHECK(let_go >= first_melt);
+	CHECK(let_go - first_melt < 5.0); // (a molecule's film melts at once)
+	CHECK(all_off >= let_go);
+	CHECK(most_step < 0.25); // (it rises over its rise time, a second at most being a quarter of it)
+	CHECK(was.let_go);
+	REQUIRE(again != nullptr);
+	CHECK(again->digest() == l->digest()); // (saved as it let go, and gone on with: as it would have)
+	CHECK_FALSE(l->failed());
+}
+
+TEST_CASE("freezing: H4 fires on a block off its floor while held, and on one let go with nothing melted (Stage 661)") {
+	lab::ItemView before, after;
+	before.id = after.id = "tube";
+	before.block = after.block = true;
+	before.solid_ml = after.solid_ml = 8.0;
+	CHECK(lab::check_H4(before, after).empty());
+	after.off_ml = 8.0;
+	CHECK(lab::check_H4(before, after).find("held by its glass") != std::string::npos);
+	after.let_go = true;
+	CHECK(lab::check_H4(before, after).find("nothing of it melted") != std::string::npos);
+	after.solid_ml = 7.99;
+	CHECK(lab::check_H4(before, after).empty());
+	after.block = false;
+	CHECK(lab::check_H4(before, after).find("with no block") != std::string::npos);
+}

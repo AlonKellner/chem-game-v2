@@ -490,6 +490,7 @@ header. The clauses stage by stage follow, a section a layer.
   `Item::afloat` (kept in `follow_strata`, saved as `afloat`); `optics_scene.hpp` `RAFT_LIE` (`SHAPE_BLOCK` 20), the
   shader's raft cone in `inside_medium`, `inside_crossing` (crossing 9), `inside_normal`, `stratum_of`;
   `trace::Inside::raft`.
+- (Stage 661, `docs/TDD_661_BLOCK_LETS_GO.md`) A block lets go of its glass once its faces melt: `Lab::Impl::lets_go` (from `follow_grown`), `Item::let_go`, `melted_m3`, `ItemView::let_go`; `floored_of` holds a block only while it has not; `rise_seconds` a let-go block's as one piece; `lab::check_H4` (GAME_SPEC §18 H4).
 - (Stage 650, `docs/TDD_650_FLOOR_AT_A_RATE.md`) What comes off its floor rises over its rise time (GAME_SPEC §11 What
   floats): `Item::Lift` (`src/lab_impl.hpp`; kept in `follow_strata`, saved as `lift`, `lift_strata`),
   `Lab::Impl::rise_seconds`, `yet_to_rise` (`src/lab_pouring.cpp`), `slabs_of` and `item_view`'s strata drawn by it;
