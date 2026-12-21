@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-21, Stage 649; the GPU's carry held to the truth under the full ray limits)
+## 0.656.5 (2026-12-21, Stage 649; the GPU's carry held to the truth under the full ray limits)
 
 - `docs/TDD_649_THE_STRIPE.md` (GAME_SPEC §12.3, §18 O50, O4; R-SMOOTH-1, R-GPU-5). Nothing in the game changes.
   - **The GPU's `close` carry was not lagging.** A ray limit of the game's picture (Stage 465, `LAB_TRACE_TURNS=0`)
