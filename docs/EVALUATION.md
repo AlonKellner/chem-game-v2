@@ -1,0 +1,117 @@
+# The engine's evaluation: its protocol
+
+How the chemical engine is judged against published experiments it was not fitted to. The user, 2026-12-21:
+
+> Engine evaluation: this game has a chemical engine. I want to seriously evaluate this engine, by taking well recorded
+> experiments which have been reproduced more than once, and try to reproduce them in our engine without and fitting, and
+> see if the results reproduce. This should have a validation set for any fixes we want to make, and a test set, which is
+> just to calculate the final score of the engine. The goal is for the engine to be able to reproduce reasonable
+> reproducible experiments without fitting.
+
+Approved before any run (the inbox's question 129, on the user's behalf, 2026-12-21). A change to it after the list is
+frozen (§6) is written here with its date and its why, and the scores before and after it are not compared.
+
+## 1. What qualifies
+
+A case is one published experiment: a set-up, what was done, and what was read. All of these hold:
+1. **Its conditions are published**: amounts or strengths, temperature, pressure and vessel where they matter, how and when
+   it was read. What the lab needs and the paper does not give is listed; a case where a guess at it could move the result
+   by more than its uncertainty does not qualify.
+2. **It was repeated independently**, by two groups or more, or in an interlaboratory study. A paper quoting another's
+   number is no repeat.
+3. **It has an uncertainty U**, at 95 %: the stated one, or the spread between the repeats where that is wider.
+4. **It can tell a good model from a poor one**: the total uncertainty U_T = √(U² + U_c²) (§4) is within its kind's limit:
+
+| What is read | U_T at most |
+|---|---|
+| pH | 0.15 |
+| a voltage | 10 mV, and a fifth of the difference it is about |
+| a boiling or freezing point's shift; a rise or fall of temperature | a tenth of it |
+| an amount, a strength, a solubility, a yield, a mass, an absorbance | 10 % |
+| a gas's volume or pressure | 5 % |
+| a heat | 5 % |
+| a conductivity; a diffusion | 5 %; 10 % |
+| a share between two liquids; a distillate's make-up | 15 % |
+| a time, a rate, a rate constant | 20 % |
+
+5. **The lab can show what was read**: a temperature, mass, volume, pH, voltage, absorbance, pressure or time.
+6. **Its source and its terms are recorded**, as any source's.
+
+## 2. Which experiments, and who chooses
+
+60 cases, 5 from each of 12 areas: acids and bases; solubility and precipitates; complexes and colour; cells and
+electrolysis; rates in solution; rates at a surface; heats of reaction and solution; boiling, freezing and vapour; gases;
+diffusion and conductivity; extraction and distillation; heating, cooling and burning.
+
+**So that easy ones are not picked:**
+1. The 60 topics are written first, from the contents of printed laboratory courses, before any paper is looked for, and
+   without asking whether the engine can do them.
+2. For each topic the candidates are taken in this order: an interlaboratory study or a certified value with its method; then
+   the one with the most independent repeats; then the earliest published.
+3. The first that qualifies (§1) and is not excluded (§3) is the case. Each one passed over is logged with its reason.
+4. A topic with no such experiment is replaced by the next topic of the same course's contents, and logged.
+5. No candidate is run, nor its result estimated with the engine, before the list is frozen.
+
+## 3. What our data already holds
+
+A case is excluded from the validation and test sets where any of these holds:
+- its paper or its measurement is cited in `data/sources.json`, `docs/DATA_SOURCES.md` or a test;
+- a value its run uses was calibrated on it;
+- a value its run uses comes from an evaluation that took in the same measurements, and the case's result is that value or
+  follows from it alone.
+
+It is checked by listing the run's species and reactions, reading each value's source (`chem_tool tables --provenance`), and
+looking through each evaluation's references. One whose references cannot be read counts as holding the case. An excluded
+case may be its area's development case, marked so; an area has at most one.
+
+## 4. The score
+
+- **The bench is written from the paper and frozen by its hash before its first run.** No value of the engine is set for a case.
+- **U_c** is what the uncertainty of the published conditions does to the result: the engine run at their ends.
+- **E = (engine − measured) / √(U² + U_c²).** A case is reproduced where |E| ≤ 1; one with several readings, where the root
+  mean square of its E is.
+- **The headline is the share of all the set's cases reproduced**, a gap (§5) counted as not reproduced, with its 95 %
+  interval (Wilson). For 24 cases it is wide: at half reproduced, 31 to 69 %.
+- **Beside it**: the share among the cases the engine could run; the share within U_T or 5 %, whichever is wider; the median
+  |E|; and **the median U_T**, for a wide uncertainty makes a pass easy.
+- **The baseline**: the plain textbook calculation of each case (ideal laws, the same tabulated constants, no engine),
+  written before the case is run and scored in the same way. It says what the engine adds.
+- A result that moves by more than a third of U at half the time step is a fault of the run, and reported as one.
+
+## 5. Gaps
+
+Decided from the paper and the engine's lists before the run. **A gap** is a species, a reaction, a process or an instrument
+that is missing, or a condition outside a law's stated range. It is reported by its kind, never replaced by something
+like it, never dropped. **A simplification GAME_SPEC §20 declares is not a gap**: the case is run, scored, and the
+simplification named.
+
+## 6. The three sets
+
+12 for development, 24 for validation, 24 for the test: 1, 2 and 2 of each area.
+1. The list of 60 is finished and its SHA-256 committed: the list is frozen.
+2. The seed is the hash of the first land on main after that commit.
+3. In each area the cases are sorted by SHA-256(seed + the case's name). An excluded case is the area's development case; else
+   the first is. The next two are validation, the last two the test.
+
+The development and validation cases are then published here. The list of topics and of cases is not, for what is left of it
+would be the test set.
+
+## 7. The test set, sealed
+
+- Its cases, benches and results are kept encrypted. The repository holds the encrypted file and its hash.
+- The key is a secret of a GitHub environment, `sealed-test`, open to main alone and to a run **the user approved**.
+- The run prints the total (§4's numbers for the whole set) and nothing else: no area, no case, no gap. Results by case leave
+  it encrypted.
+- It is run at the first score and then at most once a milestone, each run logged here.
+
+**What this does not close.** Sessions on this project use the user's own GitHub login, so a session could technically approve
+such a run itself: that is forbidden, and would show in the environment's log. The session that made the list (Year1) has
+read the test cases, and its transcript is on this Mac under the same user as every other session: no session reads its
+transcript or its files, and Year1 mends nothing in the engine. These are rules, not locks.
+
+## 8. The order of work
+
+1. This protocol, the list, the split.
+2. The scorer, and the development cases: faults of the method found, not the engine's.
+3. The validation cases, reported in full to the sessions that mend the engine.
+4. The first score of the test set.
