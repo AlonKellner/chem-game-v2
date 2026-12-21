@@ -2,6 +2,7 @@
 // outside (dew), as frost under 0 C; a hot vessel's steam on its own cooler upper walls, its drops held on the glass up to
 // their hold and the rest run back; nothing made or lost.
 #include "chem/optics.hpp"
+#include "chem/thermo.hpp"
 #include "lab/coat.hpp"
 #include "lab/colour.hpp"
 #include "lab/conditions.hpp"
@@ -621,7 +622,7 @@ double water_given(double height_m, double wall_k, double air_k) {
 	const chem::SpeciesTable &table = chem::builtin_species();
 	const double film = 0.5 * (wall_k + air_k);
 	const double h_m = lab::walls::mass_coefficient_in_air(lab::walls::into_air(height_m, wall_k, air_k), film, chem::DEPOSIT_DIFFUSION) *
-			chem::deposit_share(table, *table.find("steam"), film);
+			chem::deposit_share(table, table.find("steam"), film);
 	return h_m * WATER_G * 133.322 / (chem::GAS_CONSTANT * film) * 3600.0;
 }
 
@@ -642,6 +643,14 @@ TEST_CASE("condensation: the dew ice water drew onto a beaker's outside dries at
 	const std::vector<lab::walls::Ring> &knots = lab::walls::knots_of(*g); // (its floor first)
 	const auto mmhg = [](double celsius) { return 4.584 * std::exp(17.625 * celsius / (243.04 + celsius)); }; // (Magnus)
 	const auto outside_mg = [&] { return on(*find(l->view(), "beaker"), "water", 1) * WATER_G * 1e3; };
+	const auto wall_mg = [&] { // (its wall's alone, at its knots: what lies under its floor is no standing wall's)
+		const lab::LabView view = l->view();
+		double mol = 0.0;
+		for (const lab::ItemView::Deposit &d : find(view, "beaker")->deposits) {
+			mol += d.outside && d.species == "water" && !d.knots.empty() ? d.mol : 0.0;
+		}
+		return mol * WATER_G * 1e3;
+	};
 	ok(*l, R"({"do": "wait", "seconds": 3600})");
 	const double most = outside_mg();
 	ok(*l, R"({"do": "wait", "seconds": 1500})");
@@ -668,18 +677,18 @@ TEST_CASE("condensation: the dew ice water drew onto a beaker's outside dries at
 		for (const lab::ItemView::Deposit &d : b->deposits) {
 			here += d.outside && d.species == "water" && j < d.knots.size() ? d.knots[j] : 0.0;
 		}
-		if (here > 0.0) {
+		if (here * WATER_G * 1e3 > 1e-3) { // (dew, not the last quanta of one gone)
 			const lab::walls::Ring &r = knots[j + 1];
 			cm2 += r.outside_cm2;
 			expected += STRIP_COLD * r.outside_cm2 * 1e-4 * (mmhg(celsius_at(0.5 * (r.from + r.to))) - room) * 1e3 / 60.0;
 		}
 	}
-	const double before = outside_mg();
+	const double before = wall_mg();
 	ok(*l, R"({"do": "wait", "seconds": 60})");
-	const double dried = before - outside_mg();
-	MESSAGE("at 85 min: " << before << " mg outside of " << most << " at an hour; in a minute " << dried << " mg dried off " << cm2 << " cm^2, " << expected << " by the measured strip; its glass " << b->wall_c[1] << " and " << b->wall_c[2] << " C, the room's steam " << room << " mmHg");
+	const double dried = before - wall_mg();
+	MESSAGE("at 85 min: " << before << " mg on its wall's outside (" << most << " outside in all at an hour); in a minute " << dried << " mg dried off " << cm2 << " cm^2, " << expected << " by the measured strip; its glass " << b->wall_c[1] << " and " << b->wall_c[2] << " C, the room's steam " << room << " mmHg");
 	CHECK(most > 50.0);
-	CHECK(dried == doctest::Approx(expected).scale(0.0).epsilon(0.3));
+	CHECK(dried == doctest::Approx(expected).scale(0.0).epsilon(0.2));
 	ok(*l, R"({"do": "wait", "seconds": 4500})");
 	const double last = outside_mg();
 	MESSAGE("at 161 min: " << last << " mg outside");
