@@ -908,12 +908,15 @@ struct Ui::Impl {
 	// screen's clock, as a cap or a landing is: a command lays its liquid whole between two frames (a gentle pour's layer,
 	// a cup's first, more on what a cup has), and it was there in a frame. Of its top layers, their places counted from the
 	// floor up (a layer is laid over those it finds); what a layer holds comes with it, so its colour is its own all the way.
+	// What a vessel loses at once (the bottle a command pours from) goes the same way, of its top layer, while it keeps its
+	// layers: one emptied, or a layer taken whole, has nothing left to draw it with, and is as it is at once.
 	struct Flowing {
 		int64_t ticks = -1;
 		double ml = 0.0, rate = 0.0, was = 0.0;
 		double seen = 0.0; // the screen's clock as its last step was noted
-		struct Arriving { int from_floor = 0; double since = 0.0, ml = 0.0; }; // (ml: what the vessel gained of it)
-		std::vector<Arriving> arriving; // each layer coming, from the floor, and since when
+		int count = 0; // its layers at its last step (one: a liquid all one; none: no liquid)
+		struct Arriving { int from_floor = 0; double since = 0.0, ml = 0.0; }; // (ml: what its layer gained; under nought: lost)
+		std::vector<Arriving> arriving; // what has yet to be drawn come, or gone, each in its layer from the floor
 	};
 	static constexpr double ARRIVE_S = 0.3;
 	static constexpr double RUNS_ON_S = 0.1; // steps noted further apart than this, on the screen's clock, are no flow (a design number)

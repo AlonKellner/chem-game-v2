@@ -34,6 +34,12 @@ is made one with the one under it, it goes on there. A vessel seen for the first
 with is there. A limit: a denser liquid poured in at once goes to the floor, and is drawn as if its volume came on top: the
 level is smooth, the boundary under it is not.
 
+**The other side of a pour.** The vessel poured from loses at once what the other gains. That was there before and hidden:
+a walk names a moment by the tile that moved most, and the vessel filled moved more (lechatelier 6 and 7's `cobalt`,
+48.6 and 51.1; extraction 26's `beaker_b`, 28.4). So a loss beyond the flow of the step before is noted too, of the top
+layer, and drawn going over the same 0.3 s. A vessel emptied, or one that lost a layer whole, is as it is at once: it has
+nothing left to draw the loss with (extraction's pipettes, triiodide 34's beaker: rows of the record, as before).
+
 `drawn_item` draws an arriving layer less what of its gain has yet to come, gain x (1 - smoothstep(age / `ARRIVE_S`)):
 its liquid, its dissolved and mixing volumes and its contents (amounts, masses, volumes) by the share left, and the
 vessel's liquid and condensed volume less what that takes, so its level comes up with it. `ARRIVE_S` is 0.3 s of the
@@ -67,8 +73,13 @@ The lab's layer is the lab's at once: the step's liquid, every reading, the note
   showed why for some: at extraction's 18.80 s the funnel gains 10.67 mL, its top layer's, and 2.10 mL of its water
   parts under it, which was drawn gone and coming back.
 
-- "smooth: more of the same liquid poured in at once raises the surface over a third of a second, not in a frame (Stage
-  666)": 8 mL on 8 mL of the same salt water, 1.92 cm in all, at most 0.23 cm in a frame.
+- "smooth: more of the same liquid poured in at once raises the surface over a third of a second, and what it is
+  poured from falls as long (Stage 666)": 8 mL on 8 mL of the same salt water, 1.92 cm in all, at most 0.23 cm in a frame;
+  the bottle's fall held to the same share a frame.
+
+- **The split told from the gain** (07f9d9007, the eight experiments nearest, `run/stage-666/e3316a47a`): emulsion 14,
+  extraction 4, 6, 15 and 17 and density_column 16 gone. Left: the vessels poured from (above), and vinegar 3 and
+  hardness 2, a pipette's first drop, which the gain rule leaves as it is (too little to see come).
 
 The scope of the whole walk: every vessel that gains a layer or its first liquid, so every experiment that pours: all
 93 (`make smooth-check`).

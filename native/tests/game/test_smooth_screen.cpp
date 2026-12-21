@@ -971,15 +971,15 @@ TEST_CASE("smooth: a layer that parts from what is there already stays seen: the
 
 // (Stage 666) more of what a vessel has already is no layer of its own: its level went up in a frame (specific_heat's "Mixed
 // in the cup"). What it gains at once, whatever it lands in, comes in as a layer does
-TEST_CASE("smooth: more of the same liquid poured in at once raises the surface over a third of a second, not in a frame (Stage 666)") {
+TEST_CASE("smooth: more of the same liquid poured in at once raises the surface over a third of a second, and what it is poured from falls as long (Stage 666)") {
 	namespace L = lab::optics_layout;
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/density_column.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	const double frame = 1.0 / 60.0;
-	const auto top = [&] { // the cylinder's surface as drawn, cm
+	const auto top = [&](const char *id) { // a vessel's surface as drawn, cm
 		const lab::OpticsScene &scene = ui->optics();
-		const int b = lab::optics_body(scene, "cylinder");
+		const int b = lab::optics_body(scene, id);
 		REQUIRE(b >= 0);
 		return static_cast<double>(scene.lies[static_cast<size_t>(b) * L::SHAPE_BLOCK * 4 + 15]);
 	};
@@ -991,16 +991,20 @@ TEST_CASE("smooth: more of the same liquid poured in at once raises the surface 
 	runs(30);
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "salt_26", "to": "cylinder", "ml": 8})", why), why);
 	runs(40);
-	const double stood = top();
+	const double stood[2] = { top("cylinder"), top("salt_26") };
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "pour", "from": "salt_26", "to": "cylinder", "ml": 8})", why), why);
-	double was = stood, most = 0.0;
+	double was[2] = { stood[0], stood[1] }, most[2] = { 0.0, 0.0 };
 	for (int k = 0; k < 40; ++k) {
 		ui->frame(frame);
-		const double now = top();
-		most = std::max(most, std::fabs(now - was));
-		was = now;
+		const double now[2] = { top("cylinder"), top("salt_26") };
+		for (int i = 0; i < 2; ++i) {
+			most[i] = std::max(most[i], std::fabs(now[i] - was[i]));
+			was[i] = now[i];
+		}
 	}
-	MESSAGE("the surface went from " << stood << " to " << was << " cm, in a frame by at most " << most);
-	CHECK(was > stood + 1.0);
-	CHECK(most < 0.2 * (was - stood));
+	MESSAGE("poured into: from " << stood[0] << " to " << was[0] << " cm, in a frame by at most " << most[0] << "; poured from: from " << stood[1] << " to " << was[1] << ", at most " << most[1]);
+	CHECK(was[0] > stood[0] + 1.0);
+	CHECK(most[0] < 0.2 * (was[0] - stood[0]));
+	CHECK(was[1] < stood[1] - 0.1);
+	CHECK(most[1] < 0.2 * (stood[1] - was[1]));
 }

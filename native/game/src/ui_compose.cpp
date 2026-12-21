@@ -119,16 +119,22 @@ auto Ui::Impl::note_flows() -> void {
 		for (Flowing::Arriving &a : f.arriving) {
 			a.from_floor = std::min(a.from_floor, count - 1); // (its layer made one with the one under it)
 		}
-		double gained = on ? std::max((f.rate - (clock - f.seen < RUNS_ON_S ? std::max(f.was, 0.0) : 0.0)) * dt, 0.0) : 0.0;
-		const glass::Vessel *g = gained > 0.0 ? glass_of(v) : nullptr;
-		if (g != nullptr && std::fabs(g->level(v.liquid_ml) - g->level(std::max(v.liquid_ml - gained, 0.0))) < SEEN_FLOW_PX * (bench_cm_x(1.0f) - bench_cm_x(0.0f))) {
-			gained = 0.0; // (too little to see come)
+		const double ran = clock - f.seen < RUNS_ON_S ? f.was * dt : 0.0; // what the flow of the step before accounts for
+		const double change = on ? f.rate * dt : 0.0;
+		double gained = std::max(change - std::max(ran, 0.0), 0.0), lost = std::max(std::min(ran, 0.0) - change, 0.0);
+		const glass::Vessel *g = gained + lost > 0.0 ? glass_of(v) : nullptr;
+		if (g != nullptr && std::fabs(g->level(v.liquid_ml) - g->level(std::max(v.liquid_ml - gained + lost, 0.0))) < SEEN_FLOW_PX * (bench_cm_x(1.0f) - bench_cm_x(0.0f))) {
+			gained = lost = 0.0; // (too little to see come or go)
 		}
 		for (int k = count - 1; k >= 0 && gained > 0.0; --k) {
 			const double ml = std::min(gained, v.layers.empty() ? v.liquid_ml : v.layers[v.layers.size() - 1 - static_cast<size_t>(k)].liquid_ml);
 			f.arriving.push_back({ k, clock, ml });
 			gained -= ml;
 		}
+		if (lost > 0.0 && count > 0 && count == f.count) {
+			f.arriving.push_back({ count - 1, clock, -lost }); // (poured off its top)
+		}
+		f.count = count;
 		f.seen = clock;
 	}
 }
@@ -212,10 +218,10 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 		const double there = at.layers.empty() ? at.liquid_ml : from_floor < static_cast<int>(at.layers.size()) ? at.layers[from_top].liquid_ml : 0.0;
 		const double u = std::clamp((clock - since) / ARRIVE_S, 0.0, 1.0);
 		const double yet = ml * (1.0 - u * u * (3.0 - 2.0 * u)); // what it has yet to bring
-		if (yet <= 0.0 || there <= 0.0) {
+		if (yet == 0.0 || there <= 0.0) {
 			continue;
 		}
-		const double e = std::max(1.0 - yet / there, 0.0); // its liquid's share drawn
+		const double e = std::max(1.0 - yet / there, 0.0); // its liquid's share drawn (over one: what has yet to go)
 		if (at.layers.empty()) { // (its first liquid, all one)
 			const double was = at.liquid_ml;
 			at.liquid_ml *= e;
