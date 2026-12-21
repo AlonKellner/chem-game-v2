@@ -2,48 +2,8 @@
 	"format": "chem-smooth-record/1",
 	"id": "activity_series",
 	"unresolved": 0,
-	"million_samples": 36,
+	"million_samples": 25,
 	"rows": [
-		{
-			"step": 2,
-			"title": "Acid in four tubes",
-			"thing": "acid",
-			"frames": 8,
-			"eye": 137.9,
-			"tiles": 12
-		},
-		{
-			"step": 3,
-			"title": "A metal in each",
-			"thing": "m_a1",
-			"frames": 2,
-			"eye": 7.9,
-			"tiles": 10
-		},
-		{
-			"step": 3,
-			"title": "A metal in each",
-			"thing": "m_a2",
-			"frames": 2,
-			"eye": 10.9,
-			"tiles": 11
-		},
-		{
-			"step": 3,
-			"title": "A metal in each",
-			"thing": "m_a3",
-			"frames": 2,
-			"eye": 10.9,
-			"tiles": 11
-		},
-		{
-			"step": 3,
-			"title": "A metal in each",
-			"thing": "m_a4",
-			"frames": 2,
-			"eye": 10.9,
-			"tiles": 12
-		},
 		{
 			"step": 4,
 			"title": "Which fizz?",
@@ -55,42 +15,10 @@
 		{
 			"step": 5,
 			"title": "Five solutions",
-			"thing": "copper_sulfate",
-			"frames": 2,
-			"eye": 113.3,
-			"tiles": 12
-		},
-		{
-			"step": 5,
-			"title": "Five solutions",
 			"thing": "d3",
 			"frames": 1,
 			"eye": 25.0,
 			"tiles": 3
-		},
-		{
-			"step": 5,
-			"title": "Five solutions",
-			"thing": "iron_sulfate",
-			"frames": 2,
-			"eye": 10.5,
-			"tiles": 10
-		},
-		{
-			"step": 5,
-			"title": "Five solutions",
-			"thing": "silver_nitrate",
-			"frames": 2,
-			"eye": 13.1,
-			"tiles": 11
-		},
-		{
-			"step": 5,
-			"title": "Five solutions",
-			"thing": "zinc_sulfate",
-			"frames": 4,
-			"eye": 140.5,
-			"tiles": 12
 		},
 		{
 			"step": 6,
@@ -99,46 +27,6 @@
 			"frames": 1,
 			"eye": 17.6,
 			"tiles": 3
-		},
-		{
-			"step": 6,
-			"title": "A metal in each, shaken",
-			"thing": "m_d1",
-			"frames": 2,
-			"eye": 6.5,
-			"tiles": 12
-		},
-		{
-			"step": 6,
-			"title": "A metal in each, shaken",
-			"thing": "m_d2",
-			"frames": 2,
-			"eye": 10.9,
-			"tiles": 9
-		},
-		{
-			"step": 6,
-			"title": "A metal in each, shaken",
-			"thing": "m_d3",
-			"frames": 2,
-			"eye": 10.9,
-			"tiles": 11
-		},
-		{
-			"step": 6,
-			"title": "A metal in each, shaken",
-			"thing": "m_d4",
-			"frames": 2,
-			"eye": 7.8,
-			"tiles": 10
-		},
-		{
-			"step": 6,
-			"title": "A metal in each, shaken",
-			"thing": "m_d5",
-			"frames": 2,
-			"eye": 10.9,
-			"tiles": 11
 		}
 	]
 }

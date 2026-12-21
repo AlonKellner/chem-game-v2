@@ -929,6 +929,16 @@ struct Ui::Impl {
 		bool moving = false; // (Stage 314) whether it has a cycle (any harmonic not none)
 	};
 	std::map<std::string, FlameField> flame_fields;
+	// (Stage 588, GAME_SPEC §12.5 "A flame comes and goes", SM1) a flame as it is drawn: its level (a Bunsen's valve, a
+	// spirit burner's burning) and its light come to the lab's over FLAME_S of the lab's clock, as the gas left in the
+	// barrel burns out or a lit flame spreads over the mouth; the lab's heat is the lab's
+	static constexpr double FLAME_S = 0.25;
+	struct FlameShown {
+		double level = 0.0, on = 0.0;
+		int64_t at = -1; // the lab's tick it was last brought to (none: as the lab has it)
+		ItemView lit; // as it last burned: going out, it is drawn as that, not as what is capped or shut
+	};
+	std::map<std::string, FlameShown> flames_shown;
 	struct CloudField { // (Stage 369) each vessel's steam: its cloud at what its mouth sends out (rounded), and its key
 		uint64_t key = 0;
 		cloud::Cloud cloud;
@@ -1308,6 +1318,43 @@ struct Ui::Impl {
 	};
 	std::map<std::string, Lid> lids;
 	void lids_follow();
+	// (Stage 644, GAME_SPEC §12.8 SM1) a screw cap as drawn: put on or taken off over CAP_S of the screen's clock, coming
+	// down onto the mouth from above as it grows from nothing about it (the lab's is on or off at once); by the item
+	static constexpr double CAP_S = 0.3;
+	struct Cap {
+		bool on = false;
+		double since = -1.0e9, from = 0.0; // the clock as it was last put on or taken off, and how much of it was there (0 to 1)
+		double share(double now) const;
+	};
+	std::map<std::string, Cap> caps;
+	// (Stage 644, GAME_SPEC §12.8 SM1, §13 centrifuge) a tube going into a centrifuge's rotor or out of it (the lab's is
+	// in or out at once): in, from where it was seen to over the rotor's mouth over HAND_S, in front as a hand has it,
+	// then down into its bucket over INTO_S, behind the housing's front; out, the other way. It changes layer only clear
+	// over the housing, so nothing of it is cut off or shown at once
+	static constexpr double INTO_S = 0.3;
+	struct Rotoring {
+		bool in = true;
+		double since = -1.0e9;
+		Rect from, bucket; // where it was seen as it went (in), and its bucket
+		std::string holder; // the centrifuge
+	};
+	std::map<std::string, Rotoring> rotoring; // by the item
+	struct Bucket {
+		Rect at;
+		std::string holder;
+	};
+	std::map<std::string, Bucket> buckets; // where each held tube is in its rotor (a tube taken out goes from there)
+	// a centrifuge whose lid was given before the tubes going through its mouth (a thing of the lab bends nothing and joins
+	// no complex: on a layer, what is given later is in front; so its lid, then those tubes, then its housing); lid_only:
+	// the lid alone is given now
+	std::set<std::string> lids_given;
+	bool lid_only = false;
+	void rotoring_follow();
+	static Rect housing_of(const Rect &r) { return Rect{ r.x, r.y + 0.22f * r.h, r.w, 0.78f * r.h }; } // (Stage 468) a centrifuge's housing
+	Rect in_bucket(int index) const; // a held tube in its rotor, behind its housing's front; nowhere for any other
+	bool rotored(int index, Rect &at, bool &in_hand) const; // a tube on its way in or out: where it is seen and on which layer
+	void caps_follow();
+	float cap_share(const ItemView &v) const; // how much of its cap is drawn now (0 to 1)
 	void supports_follow(); // which are needed now: as hand_follow
 	bool unfolding() const; // whether any of them is on its way
 	// (Stage 61) the supplies' pictures, by what is drawn of each (picture_key); the one being captured apart (its
@@ -1547,6 +1594,11 @@ struct Ui::Impl {
 	static constexpr double SETTLED_S = 1.0, SAID_EVERY_S = 2.0;
 	const a11y::Element *focused_element(const std::vector<a11y::Element> &tree) const; // (a square's: what stands on it)
 	void say_settled(double seconds);
+	// (Stage 685, §13.18) the tutorial's words, for its card, the tree and the speech; the step last said (say_step: once)
+	std::vector<std::string> tutor_names() const;
+	std::string tutor_heading() const, tutor_text() const, tutor_clock() const;
+	std::string step_said;
+	void say_step();
 	bool a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint);
 	void kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const std::string &name);
 	void kb_press(Ui &ui, bool menu);
@@ -2087,11 +2139,12 @@ struct Ui::Impl {
 	Rect flame_open(int i) const;
 	// (Stage 320, GAME_SPEC §12.5 "Under a floor") the gap from burner i's bore to that lowest bottom over its free flame
 	// (m, to a 20th of a millimetre: a pixel keeps its history while its flame is the same), or 0: nothing over it
-	double flame_gap_m(int i) const;
+	// (Stage 588: of its flame as drawn, where that is given: going down, its floor was lost while it was still tall)
+	double flame_gap_m(int i, const ItemView *as = nullptr) const;
 	// (Stage 319) the half width of what stands over a burner's flame (m, at the flame's scale; 0: nothing)
-	double flame_over_m(int i) const;
-	// (Stage 616) what stands over burner i's flame, its floor: an item's index, or -1: nothing
-	int flame_floor_item(int i) const;
+	double flame_over_m(int i, const ItemView *as = nullptr) const;
+	// (Stage 616) what stands over burner i's flame, its floor: an item's index, or -1: nothing (Stage 588: of its flame as drawn)
+	int flame_floor_item(int i, const ItemView *as = nullptr) const;
 	// letting go of a probe: on its own screen it reads that (a frame late); on the rest of its viewer it goes home;
 	// on an item or a part it is fixed there, at that place of it (Stage 90: on a lit burner's flame, on the burner, at
 	// that place over it); on the room, there; anywhere else, home

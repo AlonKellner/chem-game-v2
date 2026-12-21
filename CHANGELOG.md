@@ -37,6 +37,115 @@
   eyes 0.40, 0.43, 0.29 (0.37, 0.38, 0.20); a mixture's walk a little less in order (0.887, 0.924). The lab's 43:
   0.942 (0.826). Recorded in `bench/smell/tell.json`.
 
+## 0.685.1 (2026-12-21, Stage 668; the golden records run again when the game's code changes)
+
+- `docs/TDD_668_SCRIPTS_KEYED_BY_THEIR_BINARY.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A script entry is keyed by the binaries of the tree it runs, wherever its command names them**
+  (`gate_cache.tree_binaries`). Every golden record (`verify_golden.*`), the carry records and the `chem_tool_*`
+  checks run `chem_tool` inside `sh -c "..."`, and were keyed by their `reads:` labels alone: a land that changed the
+  game's code and no data left their cached passes standing, so the records did not judge it (Stage 597's rule).
+  `carry_record` failed on main unseen so (the inbox, 2026-12-21). Now they run whenever `chem_tool` changes, or by
+  their reach where the impact map has them.
+- **Three CPU floors known to be missed since Stage 591** (`carbonate`, `hydrate`, `solution_heat`: about half their speed;
+  Wall owes the fix) are said at the gate's end (`!! pace: ...`) and do not fail it (`check_pace.py`, `CPU_KNOWN`; the
+  inbox, request 123). Their steps and digests, and every other floor, fail as before.
+
+## 0.685.0 (2026-12-21, Stage 685; a tutorial followed without seeing its card)
+
+- `docs/TDD_685_TUTORIAL_WORDS.md` (GAME_SPEC §13.18, D28; R-TEACH-5). No behaviour of the lab, no picture and no record moves.
+- **The tutorial's words are in the screen's element tree**: the step's title and text (`tutorial:card`), why, what the clock
+  does, and each check with whether it is done. A screen reader found only the card's "strict" button there.
+- **"Read aloud" says each step once as it comes**, and the whole card again when Tab stops on it.
+
+## 0.667.4 (2026-12-21, Stage 661; a block melts from its faces: it lets go of its glass and floats up whole)
+
+- `docs/TDD_661_BLOCK_LETS_GO.md` (T-LIQ-21's rest; the inbox, questions 104 and 105). GAME_SPEC §11 "A block melts
+  from its faces", §18 **H4**.
+- **A block is held by its glass only while frozen to it.** Once a film one molecule thick has melted over the glass it
+  touches (the step's own extents, summed; the molecule its liquid's), it lets go: one free piece, its share kept, afloat
+  where its liquid bears it, rising as one piece. With no liquid left beside it, it is held again.
+- The kernel is as it was. Saved: `let_go`, `melted_m3`. T-LIQ-21 and T-LIQ-4 (Stage 264's) marked done.
+
+## 0.667.3 (2026-12-21, Stage 653; a wall's profile for less)
+
+- `docs/TDD_653_WALL_PROFILE_COST.md` (GAME_SPEC §6 "The wall", §18 WP3; the inbox on the user's behalf, requests 83, 106).
+  - **WP3's bounds in closed form.** Whether a wall's profile leaves what its glass touches and holds is found from each
+    piece's ends and the one height it may turn at, exactly, not from 162 heights read (`Profile::fitted_range`).
+  - The demo's step: 6.94 M -> 6.54 M instructions (-5.8 %); main's 5.40 M, so 591's +28.6 % over it is +21.2 %.
+  - No reading moved beyond its resolution (emulsion's, extraction's and soap's digests, within 5e-8 of one).
+  - **Two Simpson parts to a decay length** (0.29 M more) measured and held back: with them a flicker of 591's,
+    a cooling tube's floor jumping step to step where its junction's steady means meet, crossed Stage 411's limit.
+    The junction's fix-forward is next, and the two parts after it.
+
+## 0.667.2 (2026-12-21, Stage 655; main's Windows smoke runs again)
+
+- `docs/TDD_655_WINDOWS_UNZIP.md` (dev cycle; no behaviour, no record changes).
+  - **Main's Windows smoke runs again.** windows-latest's Git bash lost `unzip`, so `smoke / windows-godot` failed in
+    main's verification on 977d2c04d. smoke.yml's and release.yml's Windows steps unpack Godot's zip with Python's
+    `zipfile`.
+  - **A cold compiler cache is no longer lost.** A Windows build cut at its job's limit never saved its cache, so every
+    next run started cold and was cut again (`smoke / windows`, 12-20 and 12-21). Each build step now has a limit of its
+    own (100 min, under the job's 150): what compiled is kept for the next run.
+  - **The cache holds the objects now.** No ccache was installed on the Windows runners, so every run compiled
+    everything; and its key was the commit's, which a second run of a commit cannot save under. It is the run's.
+  - **The flame fields are taken from the store,** as on the other runners (Stage 505): the Windows builds solved every
+    burner's themselves, past their whole limit, and nothing they had not ended was kept. The Windows package takes
+    them too. Both jobs pass (run 50846392660), their builds in 10 and 11 minutes.
+
+## 0.667.1 (2026-12-21, Stage 644; caps and a centrifuge's loading made smooth)
+
+- `docs/TDD_644_CAPS_AND_ROTOR.md` (GAME_SPEC §13 "They unfold and fold away", §12.8 SM1; R-SMOOTH-1). Every digest and
+  session as it was: only the screen's drawing moves.
+  - **A screw cap is put on and taken off over 0.3 s**, growing from nothing a little over the mouth, where it appeared
+    in one frame (soap's "Cap the four tubes", 76.7 on the eye metric).
+  - **A tube put into a centrifuge goes over its rotor and down into its bucket**, hidden by the housing's front, and
+    comes up out of it the same way to where it is put. It vanished in front of the housing (soap 17.3, emulsion 14.2)
+    and appeared at its square (76.7 in both) in one frame.
+
+## 0.667.0 (2026-12-21, Stage 667; a failure shown on main's own tip by a remote run is main's)
+
+- `docs/TDD_667_MAIN_FAILS_SHOWN_REMOTELY.md`. Tooling only: no behaviour of the lab and no record moves.
+- **What a remote run on main's own tip fails counts as main's known failure** (`tools/ci.py`'s `remote_known`):
+  a `make remote-check` whose commit is main's first-parent commit with `.remote/` alone added. A train that meets
+  the entry is let past it as it is past main's verification's failures (Stage 337), with the run as its evidence,
+  until a newer such run passes it. The inbox (2026-12-21): `carry_record` failed on main's tip (run 50823635509),
+  but main's verification had not run it since Stage 588 (its key misses the game's code: the next stage), so
+  Stage 653's train could not land.
+
+## 0.662.0 (2026-12-21, Stage 662; a time limit from what was measured, not from the seed)
+
+- `docs/TDD_662_LIMITS_FROM_MEASURES.md`. Tooling only: no behaviour of the lab and no record moves.
+- **Main's two known failures, `lab_tests.footprint.6` and `lab_tests.next_body.7.0`, were limits, not a slowdown.**
+  Main's verification (run 50706966471) cut them at 450 and 300 s under the sanitizers; on a runner alone they take
+  384 and 568 s (run 50795570808). Their limits were ten times the seed's costs (45 and 12.4 s: this Mac's of 12-12),
+  as they had never run there before. The cuts' floors (Stage 385) already give them 4,500 and 3,000 s at the next
+  run that picks them.
+- **A seed's cost no longer sets a limit** (`gate_cache.plan_costs(known_only)`): it still plans the shards, but an
+  entry no run has measured is given the tree's most (900 s, the sanitizers' 7,200) until one does.
+
+## 0.660.2 (2026-12-21, Stage 657; a red walk's SM1 rows attributed to the land that made each)
+
+- `docs/TDD_657_SM1_ROWS_ATTRIBUTED.md` (dev cycle; no behaviour, no record changes; the inbox's q97 (c)).
+  - **Each row a red daily walk found new or worse has an owner.** smooth-blame.yml runs after smooth.yml fails. It
+    reads the earlier walks back to where the row was not, then bisects each experiment's lands on the runners, judged
+    against the failing commit's record. smooth.yml had been red six runs of six since 12-16, with no row owned until a
+    session bisected by hand.
+  - **The owner is told:** tools/alarms.py puts each stage's rows to the Inbox as an alarm (Stage 628) while main's
+    newest walk is red. A train's own commit, or a row no bisect placed, goes to Dev.
+  - **Its cost:** runner time only on a red day, 4 jobs at once, measured in the TDD.
+
+## 0.660.1 (2026-12-21, Stage 588; SM1 fixes, part 3)
+
+- `docs/TDD_588_SMOOTH_FIXES_3.md` (R-SMOOTH-1; GAME_SPEC §12.5, §13.1, §18 SM1). The drawing alone changed.
+  - **A flame comes and goes over a quarter of a second** of the lab's clock, as it is lit, put out or turned: its level
+    and its light. It came and went in one frame. The lab's heat is the lab's at once.
+  - **What is clicked stands where it is until the pointer moves it.** A burner clicked to reach its valve, under a
+    tripod, put its flame before the gauze at once (`heating_curve`, `mixtures`, `copper_cycle`: "the burner off").
+  - `chem_tool smooth --pictures N`: as many of a walk's changes pictured as asked.
+  - **The smooth records made again** (`bench/smooth/`, with the user's approval, 2026-12-20 and inbox request 82): the
+    rows the stage mends are gone (some 33: the burner on and off, a switch clicked, a supply pressed), and every row of
+    main's stands with its owner (TDD §4), among them `charles` 3 and 6 (Stage 646's) and ten rows Stage 647 brought.
+
 ## 0.660.0 (2026-12-21, Stage 660; solubility's golden record played in parts)
 
 - `docs/TDD_660_SOLUBILITY_IN_PARTS.md` (the inbox, question 102). Nothing in the game changes: no digest, reading or

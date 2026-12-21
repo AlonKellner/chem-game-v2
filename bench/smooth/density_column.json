@@ -2,16 +2,8 @@
 	"format": "chem-smooth-record/1",
 	"id": "density_column",
 	"unresolved": 0,
-	"million_samples": 14,
+	"million_samples": 9,
 	"rows": [
-		{
-			"step": 1,
-			"title": "The densest first",
-			"thing": "salt_26",
-			"frames": 1,
-			"eye": 23.7,
-			"tiles": 5
-		},
 		{
 			"step": 3,
 			"title": "20 % on it",
@@ -21,27 +13,11 @@
 			"tiles": 3
 		},
 		{
-			"step": 3,
-			"title": "20 % on it",
-			"thing": "salt_20",
-			"frames": 1,
-			"eye": 56.2,
-			"tiles": 5
-		},
-		{
 			"step": 5,
 			"title": "10 % on that",
-			"thing": "salt_10",
+			"thing": "cylinder",
 			"frames": 1,
-			"eye": 13.7,
-			"tiles": 5
-		},
-		{
-			"step": 5,
-			"title": "10 % on that",
-			"thing": "salt_20",
-			"frames": 1,
-			"eye": 58.4,
+			"eye": 48.1,
 			"tiles": 3
 		},
 		{
@@ -53,14 +29,6 @@
 			"tiles": 3
 		},
 		{
-			"step": 7,
-			"title": "Water on top",
-			"thing": "water",
-			"frames": 1,
-			"eye": 46.4,
-			"tiles": 5
-		},
-		{
 			"step": 9,
 			"title": "Polypropylene",
 			"thing": "cylinder",
@@ -69,60 +37,12 @@
 			"tiles": 2
 		},
 		{
-			"step": 9,
-			"title": "Polypropylene",
-			"thing": "pp",
-			"frames": 1,
-			"eye": 20.7,
-			"tiles": 6
-		},
-		{
-			"step": 10,
-			"title": "Polyethylene",
-			"thing": "hdpe",
-			"frames": 1,
-			"eye": 20.7,
-			"tiles": 6
-		},
-		{
-			"step": 11,
-			"title": "Polystyrene",
-			"thing": "ps",
-			"frames": 1,
-			"eye": 20.7,
-			"tiles": 6
-		},
-		{
-			"step": 12,
-			"title": "Nylon",
-			"thing": "nylon",
-			"frames": 1,
-			"eye": 20.7,
-			"tiles": 6
-		},
-		{
-			"step": 13,
-			"title": "PMMA",
-			"thing": "pmma",
-			"frames": 1,
-			"eye": 20.7,
-			"tiles": 6
-		},
-		{
 			"step": 14,
 			"title": "PET",
 			"thing": "cylinder",
 			"frames": 1,
 			"eye": 13.7,
 			"tiles": 1
-		},
-		{
-			"step": 14,
-			"title": "PET",
-			"thing": "pet",
-			"frames": 1,
-			"eye": 20.7,
-			"tiles": 6
 		}
 	]
 }

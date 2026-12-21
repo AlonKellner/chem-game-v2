@@ -56,6 +56,18 @@ bool body_of(const lab::OpticsScene &scene, const std::string &name, float rect[
 	return false;
 }
 
+// (Stage 644) a thing of the lab's place in the scene's table, by its name (-1: none)
+int thing_index(const lab::OpticsScene &scene, const std::string &name) {
+	namespace L = lab::optics_layout;
+	const float tag = static_cast<float>(1 + (std::hash<std::string>{}(name) % ((1u << 20) - 1)));
+	for (int b = 0; !scene.table.empty() && b < static_cast<int>(scene.table[0]); ++b) {
+		if (scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::IDS) * 4] == tag) {
+			return b;
+		}
+	}
+	return -1;
+}
+
 } // namespace
 
 TEST_CASE("smooth: a frame under a hand played again, whole or in halves, ends where the first screen's did (Stage 526)") {
@@ -593,6 +605,314 @@ TEST_CASE("smooth: a centrifuge's lid is let down and raised over half a second,
 	CHECK(half < open - 0.2f * (open - shut));
 	clicked("lid:ultra"); // turned round half way
 	CHECK(turns(40, true) == doctest::Approx(shut));
+}
+
+TEST_CASE("smooth: a screw cap is put on and taken off over a third of a second, from nothing about the mouth, and turns back from where it is (Stage 644)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/emulsion.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const double frame = 1.0 / 60.0;
+	const auto clicked = [&](const char *what) {
+		float x = 0, y = 0;
+		REQUIRE_MESSAGE(ui->locate(what, x, y), what);
+		ui->pointer(x, y, false, 0);
+		ui->pointer(x, y, true, 0);
+		ui->pointer(x, y, false, 0);
+	};
+	float cap[4] = {};
+	const auto wide = [&] { return body_of(ui->optics(), "tube_a/cap", cap) ? cap[2] : 0.0f; };
+	ui->frame(frame);
+	REQUIRE(wide() == 0.0f); // (uncapped as the bench opens)
+	{ // (chosen by the right button: its controls shown, the tube left standing)
+		float x = 0, y = 0;
+		REQUIRE(ui->locate("item:tube_a", x, y));
+		ui->pointer(x, y, false, lab::Ui::ModRight);
+		ui->pointer(x, y, true, lab::Ui::ModRight);
+		ui->pointer(x, y, false, lab::Ui::ModRight);
+	}
+	for (int k = 0; k < 10; ++k) { // (a while uncapped first: seen so, a cap put on later is put on, not first seen on)
+		ui->frame(frame);
+	}
+	clicked("screw:tube_a");
+	std::vector<float> grew{ wide() };
+	for (int k = 0; k < 30; ++k) { // on: it grows, by no more than a tenth of itself a frame
+		ui->frame(frame);
+		grew.push_back(wide());
+	}
+	const float full = grew.back();
+	REQUIRE(full > 0.0f);
+	for (size_t k = 1; k < grew.size(); ++k) {
+		CHECK(grew[k] >= grew[k - 1] - 1e-3f);
+		CHECK(grew[k] - grew[k - 1] < 0.1f * full);
+	}
+	float last = wide();
+	last = wide();
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(frame);
+		CHECK(std::abs(wide() - last) < 1e-3f); // (on, it stands)
+	}
+	clicked("screw:tube_a"); // off
+	const auto steps = [&](int frames, bool off) {
+		float was = wide();
+		for (int k = 0; k < frames; ++k) {
+			ui->frame(frame);
+			const float now = wide();
+			CHECK((off ? was - now : now - was) >= -1e-3f);
+			CHECK(std::abs(now - was) < 0.1f * full);
+			was = now;
+		}
+		return was;
+	};
+	const float some = steps(8, true);
+	CHECK(some > 0.1f * full);
+	CHECK(some < 0.9f * full);
+	clicked("screw:tube_a"); // on again, half way: from where it is
+	CHECK(steps(30, false) == doctest::Approx(full));
+	clicked("screw:tube_a");
+	CHECK(steps(30, true) == 0.0f);
+}
+
+// (Stage 644) the walk found a tube gone at once as it was let go over a centrifuge, and one taken out there at once beside it
+TEST_CASE("smooth: a tube goes down into a centrifuge's rotor behind its housing, and comes up out of it to where it is put, never cut off or shown at once (Stage 644)") {
+	// (soap's tube C, of clear water: its picture is the one that showed the hand's layer handed to the bench's)
+	for (const auto &[bench, name] : { std::pair{ "emulsion", "tube_a" }, std::pair{ "soap", "tube_c" } }) {
+		CAPTURE(bench);
+		const std::string item = std::string("item:") + name;
+		std::string why;
+		std::unique_ptr<lab::Ui> ui = lab::Ui::open(read(std::string("data/benches/") + bench + ".json"), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		const double frame = 1.0 / 60.0;
+		const auto clicked = [&](const char *what) {
+			float x = 0, y = 0;
+			REQUIRE_MESSAGE(ui->locate(what, x, y), what);
+			ui->pointer(x, y, false, 0);
+			ui->pointer(x, y, true, 0);
+			ui->pointer(x, y, false, 0);
+		};
+		for (int k = 0; k < 40; ++k) { // (its lid open as the bench opens)
+			ui->frame(frame);
+		}
+		float housing[4] = {};
+		REQUIRE(body_of(ui->optics(), "centrifuge/housing", housing));
+		const auto tube = [&](float r[4]) {
+			const lab::OpticsScene &scene = ui->optics();
+			const int b = lab::optics_body(scene, name);
+			if (b < 0) {
+				return false;
+			}
+			std::copy_n(&scene.table[static_cast<size_t>(lab::optics_layout::HEADER_VECS + b * lab::optics_layout::BODY_VECS + lab::optics_layout::RECT) * 4], 4, r);
+			return true;
+		};
+		// in: seen all the way until it is wholly behind the housing's front, never by a jump
+		{ // carried there as a hand does, over half a second
+			float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+			REQUIRE(ui->locate(item.c_str(), x0, y0));
+			REQUIRE(ui->locate("item:centrifuge", x1, y1));
+			clicked(item.c_str()); // (taken up by a click, put down by another)
+			ui->frame(frame);
+			for (int k = 1; k <= 30; ++k) {
+				const float u = static_cast<float>(k) / 30.0f;
+				ui->pointer(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u, false, 0);
+				ui->frame(frame);
+			}
+			ui->pointer(x1, y1, true, 0);
+			ui->pointer(x1, y1, false, 0);
+		}
+		const auto place_of = [&](const char *id) {
+			for (const lab::ItemView &v : ui->lab().view().items) {
+				if (v.id == id) {
+					return v.place;
+				}
+			}
+			return std::string();
+		};
+		REQUIRE(place_of(name) == "held");
+		float last[4] = {}, now[4] = {};
+		REQUIRE(tube(last));
+		// between the lid standing at the back and the housing's front: on a layer, what is given later is in front
+		const auto between = [&] {
+			const lab::OpticsScene &scene = ui->optics();
+			const int t = lab::optics_body(scene, name), lid = thing_index(scene, "centrifuge/lid"), front = thing_index(scene, "centrifuge/housing");
+			return lid >= 0 && lid < t && t < front;
+		};
+		int seen = 0;
+		float lid[4] = {}, highest = 1.0e9f; // (its foot's highest: clear over the lid standing open, where the hand's layer gives it to the bench's)
+		REQUIRE(body_of(ui->optics(), "centrifuge/lid", lid));
+		for (int k = 0; k < 60; ++k) {
+			ui->frame(frame);
+			if (!tube(now)) {
+				break;
+			}
+			highest = std::min(highest, now[1] + now[3]);
+			if (k >= 10) { // (past the hand's 0.15 s: going down)
+				CHECK(between());
+			}
+			if (k == 12) { // (the centrifuge taken up by a click as the tube goes down, as the walk does: its lid stays behind it)
+				clicked("item:centrifuge");
+			}
+			++seen;
+			CHECK(std::hypot(now[0] - last[0], now[1] - last[1]) < 0.5f * now[3]); // (as a landing goes: no jump)
+			std::copy_n(now, 4, last);
+		}
+		MESSAGE("in: seen for " << seen << " frames; at last its top " << last[1] << ", the housing's " << housing[1]);
+		CHECK(seen >= 20);
+		CHECK(highest < lid[1]); // (the walk found a tube's tip in front of the lid showing the wall, then the lid, at once)
+		CHECK(last[1] > housing[1]); // (gone only once it was all behind the housing)
+		CHECK_FALSE(tube(now));
+		clicked("item:centrifuge"); // (put down again where it stood)
+		for (int k = 0; k < 30; ++k) {
+			ui->frame(frame);
+		}
+		// out: from behind the housing, up and to the bench (the centrifuge chosen by the right button, its controls shown)
+		{
+			float x = 0, y = 0;
+			REQUIRE(ui->locate("item:centrifuge", x, y));
+			ui->pointer(x, y, false, lab::Ui::ModRight);
+			ui->pointer(x, y, true, lab::Ui::ModRight);
+			ui->pointer(x, y, false, lab::Ui::ModRight);
+		}
+		ui->frame(frame);
+		clicked("unload:centrifuge");
+		ui->frame(frame);
+		REQUIRE(tube(last));
+		CHECK(last[1] > housing[1]); // (where it went in: behind the housing)
+		CHECK(between());
+		// and once it stands in its place, its picture as it was the frame before: the walk found a tube of clear liquid that
+		// came down on the hand's layer, a gap nearer the eye, showing the wall behind it bent otherwise, changed at once as it
+		// was handed to the bench's
+		double seen_was[6] = {};
+		bool have = false; // (a frame before, read)
+		for (int k = 0; k < 60; ++k) {
+			ui->frame(frame);
+			REQUIRE(tube(now));
+			if (k < 15) { // (coming up, before the hand takes it: 0.3 s)
+				CHECK(between());
+			}
+			CHECK(std::hypot(now[0] - last[0], now[1] - last[1]) < 0.5f * now[3]); // (as a landing goes: no jump)
+			double seen_now[6] = {};
+			const int x = static_cast<int>(now[0] + 0.5f * now[2]);
+			lab::optics_area_truth(ui->optics(), x, static_cast<int>(now[1] + 0.5f * now[3]), 1, seen_now);
+			lab::optics_area_truth(ui->optics(), x, static_cast<int>(now[1] + 0.8f * now[3]), 1, seen_now + 3);
+			if (have && now[0] == last[0] && now[1] == last[1]) {
+				for (int c = 0; c < 6; ++c) {
+					CHECK(seen_now[c] == doctest::Approx(seen_was[c]).epsilon(1e-6));
+				}
+			}
+			have = true;
+			std::copy_n(seen_now, 6, seen_was);
+			std::copy_n(now, 4, last);
+		}
+		for (int k = 0; k < 5; ++k) {
+			ui->frame(frame);
+			REQUIRE(tube(now));
+			CHECK(now[0] == doctest::Approx(last[0])); // (and it stands)
+		}
+	}
+}
+
+// (Stage 588, GAME_SPEC §12.5 "A flame comes and goes") its valve shut, a burner's flame is drawn going out over FLAME_S of
+// the lab's clock, as it last burned (its temperature the lit flame's), and is gone after
+TEST_CASE("smooth: a flame shut off goes out over a quarter of a second, as it last burned, and is gone after (Stage 588)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	for (const char *c : { R"({"do": "place", "item": "burner", "at": [20, 7]})", R"({"do": "valve", "burner": "burner", "to": 1})" }) {
+		REQUIRE_MESSAGE(ui->lab().command(c, why), c << ": " << why);
+	}
+	const double frame = 1.0 / 60.0;
+	namespace L = lab::optics_layout;
+	const auto kelvin = [&](const lab::OpticsScene &scene, int b) {
+		return scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::KELVIN_VEC) * 4 + L::KELVIN_PART];
+	};
+	const auto flame_body = [&](const lab::OpticsScene &scene) {
+		const float tag = static_cast<float>(1 + (std::hash<std::string>{}("burner/flame") % ((1u << 20) - 1)));
+		for (int b = 0; !scene.table.empty() && b < static_cast<int>(scene.table[0]); ++b) {
+			if (scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::IDS) * 4] == tag) {
+				return b;
+			}
+		}
+		return -1;
+	};
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(frame);
+	}
+	float lit[4] = {};
+	REQUIRE(body_of(ui->optics(), "burner/flame", lit));
+	const int b0 = flame_body(ui->optics());
+	REQUIRE(b0 >= 0);
+	const float lit_k = kelvin(ui->optics(), b0);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "valve", "burner": "burner", "to": 0})", why), why);
+	int frames_shown = 0;
+	float before = lit[3], most_step = 0.0f;
+	for (int k = 0; k < 40; ++k) {
+		ui->frame(frame);
+		float r[4] = {};
+		if (!body_of(ui->optics(), "burner/flame", r)) {
+			break;
+		}
+		++frames_shown;
+		CHECK(kelvin(ui->optics(), flame_body(ui->optics())) == doctest::Approx(lit_k)); // (as it last burned)
+		most_step = std::max(most_step, std::fabs(r[3] - before));
+		before = r[3];
+	}
+	MESSAGE("shut, the flame was drawn " << frames_shown << " frames more, its height by " << most_step << " px a frame at most of " << lit[3]);
+	CHECK(frames_shown >= 10); // (0.25 s of the lab's clock at 60 frames a second, give or take a step: a frame's step is
+	CHECK(frames_shown <= 20); // the frame's share of it, and halves with it)
+}
+
+// (Stage 588, GAME_SPEC §13.1) a click picks a burner up (Stage 27), but it stands where it stood, among the rest in their
+// order, until the pointer moves it: clicked for its valve, its flame stayed behind a gauze over it
+TEST_CASE("smooth: a burner clicked stands where it stood, its bodies as they were, until the pointer moves it (Stage 588)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "water", "at": [14, 7], "kind": "vessel", "volume_ml": 50, "wall": "glass", "glassware": "beaker", "wall_g": 40, "contents": {"water": {"g": 20}}},
+		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	for (const char *c : { R"({"do": "place", "item": "burner", "at": [20, 7]})", R"({"do": "valve", "burner": "burner", "to": 1})" }) {
+		REQUIRE_MESSAGE(ui->lab().command(c, why), c << ": " << why);
+	}
+	const double frame = 1.0 / 60.0;
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(frame);
+	}
+	namespace L = lab::optics_layout;
+	const auto row = [&](const lab::OpticsScene &scene, int b) {
+		const size_t at = static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS) * 4;
+		return std::vector<float>(scene.table.begin() + static_cast<long>(at + L::RECT * 4), scene.table.begin() + static_cast<long>(at + (L::IDS + 1) * 4));
+	};
+	const auto index_of = [&](const lab::OpticsScene &scene) {
+		const float tag = static_cast<float>(1 + (std::hash<std::string>{}("burner/body") % ((1u << 20) - 1)));
+		for (int b = 0; !scene.table.empty() && b < static_cast<int>(scene.table[0]); ++b) {
+			if (scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::IDS) * 4] == tag) {
+				return b;
+			}
+		}
+		return -1;
+	};
+	const int stood = index_of(ui->optics());
+	REQUIRE(stood >= 0);
+	const std::vector<float> was = row(ui->optics(), stood);
+	float x = 0, y = 0;
+	REQUIRE(ui->locate("item:burner", x, y));
+	ui->pointer(x, y, true, 0);
+	ui->frame(frame);
+	ui->pointer(x, y, false, 0); // (a click: it is carried, Stage 27)
+	for (int k = 0; k < 20; ++k) {
+		ui->frame(frame);
+		REQUIRE(index_of(ui->optics()) == stood); // (in its place in the order)
+		CHECK(row(ui->optics(), stood) == was);
+	}
+	for (int k = 1; k <= 20; ++k) { // moved, it is the hand's, and goes with the pointer
+		ui->pointer(x + 3.0f * static_cast<float>(k), y, false, 0);
+		ui->frame(frame);
+	}
+	const int carried = index_of(ui->optics());
+	REQUIRE(carried >= 0);
+	CHECK(row(ui->optics(), carried)[0] > was[0] + 10.0f);
+	ui->key(lab::Ui::KeyEscape);
 }
 
 #include "../support/pupil.hpp"

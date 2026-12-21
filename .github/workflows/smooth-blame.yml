@@ -1,0 +1,113 @@
+# (Stage 657, docs/TDD_657_SM1_ROWS_ATTRIBUTED.md; the inbox's q97 (c), 2026-12-21) After a red daily walk
+# (smooth.yml), each row it found new or worse (SM1) attributed to the land that made it: the walks before it read back
+# to where the row was not (their artifacts), then each experiment's lands bisected (built and walked at each probe,
+# judged against the failing commit's record). blame.json is read by tools/alarms.py, which puts each owner's rows to
+# the Inbox as an alarm (Stage 628). Runner time only on a red day: a few jobs (BLAME_SHARES), each probe's
+# build shared by its share's experiments (measured: docs/TDD_657). A push to smooth-blame/<ids> (or smooth-blame/all) attributes
+# main's newest failed walk's rows of those experiments (a workflow_dispatch needs the file on main first).
+name: smooth-blame
+on:
+  workflow_run:
+    workflows: [smooth]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run:
+        description: the smooth run whose rows are attributed (empty, main's newest failed walk)
+        default: ""
+      ids:
+        description: those experiments' rows alone (A,B; empty or all, every one)
+        default: ""
+  push:
+    branches: ["smooth-blame/**"]
+
+concurrency:
+  group: smooth-blame-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  plan:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      shares: ${{ steps.p.outputs.shares }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: p
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id || inputs.run }}
+          IDS: ${{ inputs.ids || (github.event_name == 'push' && github.ref_name) || '' }}
+        run: |
+          git fetch -q origin main
+          python3 -I tools/smooth_blame.py plan --run "$RUN" --ids "${IDS#smooth-blame/}" --out plan.json
+          echo "shares=$(python3 -I -c 'import json; print(json.dumps(list(range(len(json.load(open("plan.json"))["shares"])))))')" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smooth-blame-plan
+          path: plan.json
+          retention-days: 7
+
+  bisect:
+    needs: plan
+    if: needs.plan.outputs.shares != '[]' && needs.plan.outputs.shares != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        # (each share's experiments searched together: a probe's build shared by all open across it; BLAME_SHARES jobs)
+        share: ${{ fromJSON(needs.plan.outputs.shares) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-linux
+      - uses: actions/download-artifact@v4
+        with:
+          name: smooth-blame-plan
+          path: ${{ runner.temp }}/plan
+      - run: |
+          git fetch -q origin main
+          mkdir -p "$RUNNER_TEMP/out"
+          # (its modules loaded before the first probe's checkout: each probe's commit has its own tools/)
+          python3 -I tools/smooth_blame.py bisect --plan "$RUNNER_TEMP/plan/plan.json" --share "${{ matrix.share }}" \
+            --out "$RUNNER_TEMP/out/share-${{ matrix.share }}.json" --build "$RUNNER_TEMP/build"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: blame-${{ matrix.share }}
+          path: ${{ runner.temp }}/out
+          retention-days: 7
+
+  collect:
+    needs: [plan, bisect]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: smooth-blame-plan
+          path: plan
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: blame-*
+          path: out
+          merge-multiple: true
+      - run: python3 -I tools/smooth_blame.py collect --plan plan/plan.json out/*.json --out blame.json --summary "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smooth-blame
+          path: blame.json
+          retention-days: 30
