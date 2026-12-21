@@ -2,30 +2,14 @@
 	"format": "chem-smooth-record/1",
 	"id": "yield",
 	"unresolved": 0,
-	"million_samples": 18,
+	"million_samples": 12,
 	"rows": [
-		{
-			"step": 3,
-			"title": "The beaker on the balance",
-			"thing": "beaker",
-			"frames": 2,
-			"eye": 38.5,
-			"tiles": 5
-		},
-		{
-			"step": 4,
-			"title": "About 1.54 g of the crystals",
-			"thing": "jar",
-			"frames": 2,
-			"eye": 62.4,
-			"tiles": 9
-		},
 		{
 			"step": 5,
 			"title": "What the balance says",
 			"thing": "beaker",
 			"frames": 1,
-			"eye": 63.2,
+			"eye": 62.9,
 			"tiles": 1
 		},
 		{
@@ -33,32 +17,8 @@
 			"title": "Dissolved",
 			"thing": "beaker",
 			"frames": 2,
-			"eye": 82.3,
-			"tiles": 2
-		},
-		{
-			"step": 6,
-			"title": "Dissolved",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 89.2,
-			"tiles": 4
-		},
-		{
-			"step": 6,
-			"title": "Dissolved",
-			"thing": "water",
-			"frames": 2,
-			"eye": 11.5,
-			"tiles": 32
-		},
-		{
-			"step": 8,
-			"title": "The base, in excess",
-			"thing": "base",
-			"frames": 3,
-			"eye": 12.4,
-			"tiles": 32
+			"eye": 58.2,
+			"tiles": 1
 		},
 		{
 			"step": 9,
@@ -67,38 +27,6 @@
 			"frames": 1,
 			"eye": 23.1,
 			"tiles": 3
-		},
-		{
-			"step": 10,
-			"title": "Pour it through",
-			"thing": "funnel",
-			"frames": 1,
-			"eye": 10.6,
-			"tiles": 2
-		},
-		{
-			"step": 11,
-			"title": "The rest of the powder",
-			"thing": "beaker",
-			"frames": 1,
-			"eye": 30.9,
-			"tiles": 2
-		},
-		{
-			"step": 13,
-			"title": "The dish on the balance",
-			"thing": "dish",
-			"frames": 1,
-			"eye": 37.6,
-			"tiles": 2
-		},
-		{
-			"step": 14,
-			"title": "The powder into the dish",
-			"thing": "funnel",
-			"frames": 2,
-			"eye": 11.9,
-			"tiles": 14
 		}
 	]
 }

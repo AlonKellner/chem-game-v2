@@ -2,32 +2,8 @@
 	"format": "chem-smooth-record/1",
 	"id": "dilution",
 	"unresolved": 0,
-	"million_samples": 7,
+	"million_samples": 5,
 	"rows": [
-		{
-			"step": 1,
-			"title": "5 mL of acid into 45 mL of water",
-			"thing": "acid",
-			"frames": 2,
-			"eye": 13.6,
-			"tiles": 44
-		},
-		{
-			"step": 2,
-			"title": "A tenth of that",
-			"thing": "tenth",
-			"frames": 3,
-			"eye": 23.2,
-			"tiles": 18
-		},
-		{
-			"step": 5,
-			"title": "And a tenth again",
-			"thing": "hundredth",
-			"frames": 3,
-			"eye": 139.3,
-			"tiles": 22
-		},
 		{
 			"step": 6,
 			"title": "The goal",

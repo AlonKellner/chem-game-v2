@@ -2,80 +2,39 @@
 	"format": "chem-smooth-record/1",
 	"id": "freezing_ideal",
 	"unresolved": 0,
-	"million_samples": 3,
+	"million_samples": 4,
 	"rows": [
 		{
-			"step": 1,
-			"title": "Salt on the ice",
-			"thing": "bath, the ideal lab",
+			"step": 2,
+			"title": "Stir it",
+			"thing": "salt, the ideal lab",
 			"frames": 1,
-			"eye": 14.0,
-			"tiles": 6
-		},
-		{
-			"step": 1,
-			"title": "Salt on the ice",
-			"thing": "bath, the real lab",
-			"frames": 1,
-			"eye": 14.0,
-			"tiles": 6
+			"eye": 15.1,
+			"tiles": 11
 		},
 		{
 			"step": 2,
 			"title": "Stir it",
+			"thing": "salt, the real lab",
+			"frames": 1,
+			"eye": 15.1,
+			"tiles": 11
+		},
+		{
+			"step": 4,
+			"title": "Colder than ice",
 			"thing": "bath, the ideal lab",
-			"frames": 1,
-			"eye": 17.0,
-			"tiles": 7
+			"frames": 2,
+			"eye": 20.3,
+			"tiles": 8
 		},
 		{
-			"step": 2,
-			"title": "Stir it",
+			"step": 4,
+			"title": "Colder than ice",
 			"thing": "bath, the real lab",
-			"frames": 1,
-			"eye": 17.0,
-			"tiles": 7
-		},
-		{
-			"step": 5,
-			"title": "Stand it in the bath",
-			"thing": "water, the ideal lab",
-			"frames": 1,
-			"eye": 9.9,
-			"tiles": 7
-		},
-		{
-			"step": 5,
-			"title": "Stand it in the bath",
-			"thing": "water, the real lab",
-			"frames": 1,
-			"eye": 9.9,
-			"tiles": 7
-		},
-		{
-			"step": 6,
-			"title": "Log its temperature",
-			"thing": "water, the ideal lab",
-			"frames": 1,
-			"eye": 138.6,
-			"tiles": 3
-		},
-		{
-			"step": 6,
-			"title": "Log its temperature",
-			"thing": "water, the real lab",
-			"frames": 1,
-			"eye": 138.6,
-			"tiles": 3
-		},
-		{
-			"step": 9,
-			"title": "The jump back",
-			"thing": "water, the real lab",
-			"frames": 1,
-			"eye": 6.1,
-			"tiles": 1,
-			"owner": "Liquids (the jump back: the first ice in a freezing tube; inbox q75, request 82's attribution)"
+			"frames": 2,
+			"eye": 20.3,
+			"tiles": 8
 		}
 	]
 }

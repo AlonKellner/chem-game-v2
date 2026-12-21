@@ -2,23 +2,15 @@
 	"format": "chem-smooth-record/1",
 	"id": "fizz",
 	"unresolved": 0,
-	"million_samples": 6,
+	"million_samples": 7,
 	"rows": [
-		{
-			"step": 1,
-			"title": "Malachite into the acid",
-			"thing": "flask",
-			"frames": 1,
-			"eye": 36.3,
-			"tiles": 14
-		},
 		{
 			"step": 2,
 			"title": "Close it with the balloon",
-			"thing": "flask",
+			"thing": "jar",
 			"frames": 1,
-			"eye": 23.5,
-			"tiles": 10
+			"eye": 34.8,
+			"tiles": 13
 		}
 	]
 }

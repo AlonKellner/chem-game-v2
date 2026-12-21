@@ -929,6 +929,16 @@ struct Ui::Impl {
 		bool moving = false; // (Stage 314) whether it has a cycle (any harmonic not none)
 	};
 	std::map<std::string, FlameField> flame_fields;
+	// (Stage 588, GAME_SPEC §12.5 "A flame comes and goes", SM1) a flame as it is drawn: its level (a Bunsen's valve, a
+	// spirit burner's burning) and its light come to the lab's over FLAME_S of the lab's clock, as the gas left in the
+	// barrel burns out or a lit flame spreads over the mouth; the lab's heat is the lab's
+	static constexpr double FLAME_S = 0.25;
+	struct FlameShown {
+		double level = 0.0, on = 0.0;
+		int64_t at = -1; // the lab's tick it was last brought to (none: as the lab has it)
+		ItemView lit; // as it last burned: going out, it is drawn as that, not as what is capped or shut
+	};
+	std::map<std::string, FlameShown> flames_shown;
 	struct CloudField { // (Stage 369) each vessel's steam: its cloud at what its mouth sends out (rounded), and its key
 		uint64_t key = 0;
 		cloud::Cloud cloud;
@@ -2087,11 +2097,12 @@ struct Ui::Impl {
 	Rect flame_open(int i) const;
 	// (Stage 320, GAME_SPEC §12.5 "Under a floor") the gap from burner i's bore to that lowest bottom over its free flame
 	// (m, to a 20th of a millimetre: a pixel keeps its history while its flame is the same), or 0: nothing over it
-	double flame_gap_m(int i) const;
+	// (Stage 588: of its flame as drawn, where that is given: going down, its floor was lost while it was still tall)
+	double flame_gap_m(int i, const ItemView *as = nullptr) const;
 	// (Stage 319) the half width of what stands over a burner's flame (m, at the flame's scale; 0: nothing)
-	double flame_over_m(int i) const;
-	// (Stage 616) what stands over burner i's flame, its floor: an item's index, or -1: nothing
-	int flame_floor_item(int i) const;
+	double flame_over_m(int i, const ItemView *as = nullptr) const;
+	// (Stage 616) what stands over burner i's flame, its floor: an item's index, or -1: nothing (Stage 588: of its flame as drawn)
+	int flame_floor_item(int i, const ItemView *as = nullptr) const;
 	// letting go of a probe: on its own screen it reads that (a frame late); on the rest of its viewer it goes home;
 	// on an item or a part it is fixed there, at that place of it (Stage 90: on a lit burner's flame, on the burner, at
 	// that place over it); on the room, there; anywhere else, home
