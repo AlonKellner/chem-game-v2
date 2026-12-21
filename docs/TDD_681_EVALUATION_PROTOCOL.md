@@ -49,7 +49,7 @@ Each is dated or said so in EVALUATION. None was made with a result of the engin
 
 ## 4. What the list is, and is not
 
-- **Ten areas' development case is one our data already holds**, so development says little of the score: it is for finding
+- **Nine areas' development case is one our data already holds**, so development says little of the score: it is for finding
   faults of the method.
 - **Heats of reaction were the hardest to keep**: the old measurements are in the tables the engine reads. What is left is
   newer, or at strengths no table gives.
