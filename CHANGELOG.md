@@ -1,5 +1,22 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-21, Stage 663; a wall's junctions continuous where its means meet)
+
+- `docs/TDD_663_WALL_JUNCTIONS.md` (GAME_SPEC §6 "The wall"; a fix-forward of Stage 591; the inbox on the user's
+  behalf, request 106).
+  - **A wall's junctions are continuous.** The floor's and the split's conductance was the steady heat over the steady
+    means' difference, with a pole where the means meet while heat still runs: a warm tube cooling in ice water had its
+    floor go 12.35, 13.22, 11.84, 12.38, 10.61 C from second to second. Now the least-squares conductance of that ratio
+    and the glass's own admittance there (`Profile::admittance_w_k`): the ratio where it is the glass's own, the glass's
+    own where the means meet, nought where heat and difference disagree.
+  - A test holds it: the tube's cells never bend from second to second (past its first 20 s, under 0.05 K; on main 3.46).
+    Stage 411's limit as it was (its two labs 4.0e-8 K apart).
+  - **Two Simpson parts to a decay length** (Stage 653's, held back for this): the demo's step 6.54 M -> 6.22 M
+    instructions (+15.1 % over main before 591).
+  - Records: 19 and the demo's session moved readings beyond their resolution, listed for the user (`make approvals`):
+    ice baths melt less (alum's 1.3 g over its run, 134 of its resolution; ammine's 0.5 g, 51), magnesium oxide's
+    crucible 3.3 C cooler (33), the demo's flask 0.15 g more water (15).
+
 ## Unreleased (2026-12-21, Stage 653; a wall's profile for less)
 
 - `docs/TDD_653_WALL_PROFILE_COST.md` (GAME_SPEC §6 "The wall", §18 WP3; the inbox on the user's behalf, requests 83, 106).

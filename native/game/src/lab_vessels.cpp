@@ -296,6 +296,10 @@ auto Lab::Impl::profile_wall(Item &x, const glass::Vessel &g, const std::vector<
 		if (!(own > 0.0)) {
 			return plain;
 		}
+		// (Stage 663, docs/TDD_663_WALL_JUNCTIONS.md) the steady heat over the steady means' difference has a pole where
+		// the two means meet while heat still runs: the least-squares G of G d = q and G = own, weighted by (q / own)^2.
+		// The ratio where it is the glass's own, the glass's own where the means meet (never past 1.21 of it), nought
+		// where heat and difference disagree; continuous in both
 		const double lambda = (heat / own) * (heat / own), under = difference * difference + lambda;
 		const double g = under > 0.0 ? std::max((heat * difference + lambda * own) / under, 0.0) : own;
 		return g;
