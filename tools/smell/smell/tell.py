@@ -718,18 +718,21 @@ def nearer(far: np.ndarray) -> float:
 
 
 ALTERED = 0.3  # how much of the spread between relatives' looks a compound with no row is given (a design value: §5 of TDD 654)
+FLOOR = 0.45  # the likeness under which a compound has no relative (TDD 654 §5: where one relative begins to tell a threshold
+# on the wide table's rows, and the floor Stage 639 learned in the smell space; a look's own numbers give none)
 
 
-def of_table(model, doc: dict | None = None, enc=None, strength: float = ALTERED, seed: int = 0, size: int = 64, said=None) -> tuple[dict, dict]:
+def of_table(model, doc: dict | None = None, enc=None, strength: float = ALTERED, seed: int = 0, size: int = 64, said=None, floor: float = FLOOR) -> tuple[dict, dict]:
     """Every compound of a found table in turn as if it had no row (Stage 654), the rule of `relatives` learned on
     the other folds' rows' own numbers. **The look given is its nearest relative's own, altered** (the user: "a
     noisy alteration of the similar molecule"; a mean of several relatives' numbers is no one's look), with no
     shift (a difference of structure tells nothing of a difference of numbers: `of_five` says so); **its
-    pleasantness and threshold are its five nearest relatives'** (weighted by likeness, no dice), and whether it
-    has a relative at all is the five's floor (of the rule learned on every row). `doc`: the rows (`wide_doc`'s).
+    pleasantness and threshold are its five nearest relatives'** (weighted by likeness, no dice), and it has a
+    relative at all where its nearest is `floor` alike or more. `doc`: the rows (`wide_doc`'s).
 
     The score: `numbers` (`relatives.of_rows`'s from one relative, in the look's own numbers; `wanders` named),
-    `of_five` (the same from five, with the shift: what was not taken), `more` (pleasantness, on its scale of -1
+    `of_five` (the same from five, and with the shift: what was not taken; `told`: the share of each thing's
+    variance five relatives tell at each likeness, of the rule on every row), `more` (pleasantness, on its scale of -1
     to 1; the threshold, in decades), and `pictures`: F1 by the eye's stand-in (colour, form; pictures `size`
     across) and by `enc` where given: `nearer` for what is given, for the nearest relative's own look, for the
     five's numbers' mean, and for another row's; and `from_its_nearest_relative`: how far a given look is from
@@ -753,12 +756,17 @@ def of_table(model, doc: dict | None = None, enc=None, strength: float = ALTERED
     shifted, _ = relatives.of_rows(f, numbers, own, more=more, seed=seed, strength=strength)
     names = learned.PARTS + [procedural.KNOBS["bands"][k] for k in model.look.free]
     got["wanders"] = {b: dict(zip(names, v)) for b, v in got["wanders"].items()}
-    got["floor"] = got["floor_of_every_row"] = None  # of one relative's numbers against the mean of all: not the floor (the five's is)
-    floor = five["floor_of_every_row"]  # one floor for every row (a fold's own is of a fifth fewer rows and moves a bin either way)
+    for g in (got, five, shifted):  # a floor by the look's numbers is none (relatives tell nothing of them at any likeness): `floor` is the one used
+        g.pop("floor"), g.pop("floor_of_every_row")
+    x5 = np.hstack([relatives.units(numbers)[0], (more - more.mean(axis=0)) / more.std(axis=0)])
+    whole = relatives.fit(f, x5, shift=False)
+    left = whole.spread**2  # (bins, columns): what is left of each column's unit variance
+    told = {f"{relatives.EDGES[b]:.2f}": {"look": round(float(1.0 - left[b, :-2].mean()), 3), "pleasantness": round(float(1.0 - left[b, -2]), 3),
+                                          "threshold": round(float(1.0 - left[b, -1]), 3)} for b in range(len(relatives.EDGES) - 1) if np.isfinite(whole.told[b])}  # fmt: skip
     n, rel, first = len(rows), each5["top"] >= floor, each["first"]
     out = {"rows": n, "distinct_words": len({r["words"] for r in rows}), "strength": strength, "floor": floor, "with_a_relative": round(float(rel.mean()), 3),
            "same_words_as_its_nearest_relative": round(float(np.mean([rows[i]["words"] == rows[j]["words"] for i, j in enumerate(first)])), 3),
-           "numbers": got, "of_five": {"nearer": five["nearer"], "nearer_with_the_shift": shifted["nearer"], "told_by_likeness": five["told_by_likeness"],
+           "numbers": got, "of_five": {"nearer": five["nearer"], "nearer_with_the_shift": shifted["nearer"], "told": told,
                                        "more_in_its_spread": five["more"], "more_with_the_shift": shifted["more"]}, "more": {}}  # fmt: skip
     for j, name in enumerate(("pleasantness", "threshold_decades")):
         true, given = more[:, j], each5["more"][:, j]

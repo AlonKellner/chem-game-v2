@@ -129,6 +129,9 @@ panel, Snitz's rated mixtures, intensity's fitted growth, the rows' counts, the 
 - **The wide table** (Stage 654): kept by words (a look is its words': rows of the same words have one look, and a
   row finds its look by what it says), found a part at a time, each part against every row found before it
   (`learned.found_by_parts`); the lab's own looks are where it begins and none of them moves. **A compound with no
-  row** takes its relatives' look, altered, by the same rule learned on the table's own numbers
-  (`relatives.of_rows`, `tell.of_table`), and its relatives' pleasantness and threshold with no dice.
+  row** takes its nearest relative's own look, altered by dice of its own structure (each number by the spread
+  learned between relatives' looks on the table's own numbers, times `tell.ALTERED`; `relatives.of_rows`,
+  `tell.of_table`), and its five nearest relatives' pleasantness and threshold with no dice; under a likeness of
+  `tell.FLOOR` it has no relative. A sign of its kin, not a forecast: relatives' own looks are as far apart as
+  strangers' (TDD 654 §5).
 - Stage by stage: `docs/TDD_593_SMELL_FROM_STRUCTURE.md` onward.

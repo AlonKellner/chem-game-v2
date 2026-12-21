@@ -1,5 +1,31 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-21, Stage 654; the wide table of looks found, and a compound with no row on the rows' own numbers)
+
+- `docs/TDD_654_SMELL_WIDE_TABLE.md` (T-SMELL-5b2; R-SMELL-9, R-SMELL-1 partly). Research tools only
+  (`tools/smell/`, outside every gate): the game is as it was, no digest or record of it moves.
+- **The user's choice at Stage 639's sign-off: the table of looks found directly ships, no mapping.** And during
+  this stage (`docs/roadmap/SMELL.md` §9, 18 and 19): the look is sharp at any zoom, its bands growing with the
+  zoom as the bench does ("I like the second option, of bands growing with the zoom, sharp at every level": an
+  edge a pixel wide by the field's own slope, no texture); the smell's motion goes by the host's time, "not be
+  affected by the speedup or slowdown of the lab".
+- **A look is its words'**: the table is kept by words. Of the 824 compounds the sources describe beside the
+  lab's 43, 519 distinct words: rows of the same words have one look, to the bit, and a row finds its look by what
+  it says.
+- **The wide table is found**: 562 looks for 867 compounds, a part of 64 at a time against every row found before
+  it (none of them moving; the lab's own 43 first), an hour of the GPU in five holds (`make smell-found WIDE=1`:
+  kept after each part, taken up where it stopped).
+- **Measured** by an encoder that took no part: a sighting is given to its own look among the 562 at 0.56
+  (chance 0.002), a picture says its own words at 0.83; 23 pairs of 157,641 are the same to the eye, alike smells
+  whose drafts are worded apart. With no hue the table is crowded (182 pairs, one sighting in five recognised).
+- **A compound with no row is given its nearest relative's own look, altered** by dice of its own structure (0.3
+  of the spread between relatives' looks: 2.4 just-noticeable differences of colour from its relative's, where a
+  stranger's is 7.3), and its five relatives' pleasantness and threshold with no dice (the threshold off by 0.67
+  of a decade against 0.89 for the mean of all). Measured on the table's rows, each held out: **the look is a sign
+  of its kin, not a forecast of its smell** (relatives' own looks are as far apart as strangers'; the given look
+  is nearer its own true look than another's 0.59 of the time, a half being nothing).
+- Records: `bench/smell/tell.json` (the run `table:wide`), `bench/smell/relatives_rows.json`.
+
 ## Unreleased (2026-12-20, Stage 639; smells told apart: the measures, a table of looks found with no mapping, the motion, pleasantness as a slow tint, relatives)
 
 - `docs/TDD_639_SMELL_TOLD_APART.md` (T-SMELL-5b; R-SMELL-9, R-SMELL-4, R-SMELL-3, R-SMELL-1 partly). Research tools

@@ -125,9 +125,10 @@ def _base(f: np.ndarray, x: np.ndarray, idx: np.ndarray, like: np.ndarray) -> tu
     return np.einsum("nk,nkd->nd", w, x[idx]), np.einsum("nk,nkd->nd", w, f[idx])
 
 
-def fit(f: np.ndarray, x: np.ndarray, k: int = K, alpha: float | None = None) -> Relatives:
+def fit(f: np.ndarray, x: np.ndarray, k: int = K, alpha: float | None = None, shift: bool = True) -> Relatives:
     """Learned on rows with a structure (`f`) and a smell (`x`): each row in turn as if it had no smell, its
-    relatives among the others."""
+    relatives among the others. `shift` False (Stage 654): no shift is learned, and the spread and what relatives
+    tell are of the relatives' own alone (with one, they are of rows the shift was fitted on)."""
     from sklearn.linear_model import RidgeCV
 
     like = likeness(f)
@@ -136,15 +137,15 @@ def fit(f: np.ndarray, x: np.ndarray, k: int = K, alpha: float | None = None) ->
     base, fbase = _base(f, x, idx, top)
     scale = f.std(axis=0) + 1e-6
     df = (f - fbase) / scale
-    ridge = RidgeCV(alphas=np.logspace(0, 5, 16) if alpha is None else [alpha], fit_intercept=False).fit(df, x - base)
-    left = x - base - df @ ridge.coef_.T
+    coef = RidgeCV(alphas=np.logspace(0, 5, 16) if alpha is None else [alpha], fit_intercept=False).fit(df, x - base).coef_.T if shift else np.zeros((f.shape[1], x.shape[1]))
+    left = x - base - df @ coef
     bins = np.clip(np.searchsorted(EDGES, top[:, 0], side="right") - 1, 0, len(EDGES) - 2)
     whole = np.sqrt((left**2).mean(axis=0))
     spread = np.stack([np.sqrt((left[bins == b] ** 2).mean(axis=0)) if (bins == b).sum() >= 20 else whole for b in range(len(EDGES) - 1)])
     var = x.var(axis=0).sum()
     told = np.array([1.0 - (left[bins == b] ** 2).sum(axis=1).mean() / var if (bins == b).sum() >= 20 else np.nan for b in range(len(EDGES) - 1)])
     under = [EDGES[b + 1] for b in range(len(EDGES) - 1) if np.isfinite(told[b]) and told[b] <= 0.0]
-    return Relatives(f=f, x=x, coef=ridge.coef_.T.astype(np.float64), scale=scale, spread=spread, told=told, floor=float(max(under)) if under else 0.0, k=k)
+    return Relatives(f=f, x=x, coef=coef.astype(np.float64), scale=scale, spread=spread, told=told, floor=float(max(under)) if under else 0.0, k=k)
 
 
 def altered(model: Relatives, f: np.ndarray, keys: list[int], strength: float = STRENGTH, shift: bool = True, like: np.ndarray | None = None,
@@ -299,7 +300,7 @@ def of_rows(f: np.ndarray, rows: np.ndarray, keys: list[int], more: np.ndarray |
     each = []
     for one in range(folds):
         train, held = np.flatnonzero(fold != one), np.flatnonzero(fold == one)
-        model = fit(f[train], x[train], k=k)
+        model = fit(f[train], x[train], k=k, shift=shift)
         own = [keys[i] for i in held]
         each.append(score(model, f[held], x[held], own, seed=seed, strength=strength, still=still, shift=shift))
         like = likeness(f[held], model.f)
@@ -310,7 +311,7 @@ def of_rows(f: np.ndarray, rows: np.ndarray, keys: list[int], more: np.ndarray |
         if still:
             out["more"][held] = got["x"][:, P:] * spread + mean
         out["first"][held], out["top"][held], out["is_relative"][held] = train[got["idx"][:, 0]], got["top"], got["is_relative"]
-    whole = fit(f, x, k=k)
+    whole = fit(f, x, k=k, shift=shift)
     got = _mean(each) | {"folds": folds, "rows": n, "k": k, "shift": shift, "floor_of_every_row": round(whole.floor, 3),
                          "wanders": {f"{EDGES[b]:.2f}": [round(float(v), 3) for v in whole.spread[b, :P]] for b in range(len(EDGES) - 1)}}  # fmt: skip
     return got, out
