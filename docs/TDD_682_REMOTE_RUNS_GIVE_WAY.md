@@ -75,6 +75,11 @@ dropped it and took its place; the keeper killed, the worktree's next `make` sta
 To be measured a day after the land, on a working day's same hours, and brought to the inbox with the cap if six looks
 wrong: a session's branch holds its runs only once it has merged main.
 
+**The costs have a file of their own** (`remote/costs.jsonl`; Smooth's report, 2026-12-21). A finished run's cost was first
+written among the runs (`remote/runs.jsonl`), as a line without a `ref`. That log is every worktree's, and main's copy of
+`remote.py` takes each line for a run: one such line, and `remote.py wait REF` failed with `KeyError: 'ref'` for any older run.
+The line was blanked in its place.
+
 ## Phases
 
 | Phase | Status |

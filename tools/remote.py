@@ -320,17 +320,24 @@ def repo():
     return _repo[0]
 
 
-def note(entry):
-    os.makedirs(os.path.dirname(runs_log()), exist_ok=True)
-    with open(runs_log(), "a") as f:
+def note(entry, path=None):
+    path = path or runs_log()
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "a") as f:
         f.write(json.dumps(entry, sort_keys=True) + "\n")
 
 
-def notes():
+def notes(path=None):
     try:
-        return [json.loads(l) for l in open(runs_log()) if l.strip()]
+        return [json.loads(l) for l in open(path or runs_log()) if l.strip()]
     except OSError:
         return []
+
+
+def costs_log():
+    """(Stage 682) What each finished run took, apart from the runs: every worktree's copy of this file reads the runs' log, and
+    takes each line there to be a run with a ref (a cost among them stopped every older copy's `wait`, 2026-12-21)."""
+    return os.path.join(cache_dir(), "remote", "costs.jsonl")
 
 
 def local_listing():
@@ -555,7 +562,7 @@ def runner_minutes(jobs):
 def expected_minutes(command, items, notes_=None):
     """(Stage 682) The runner-minutes a run of COMMAND over ITEMS is expected to take, by the last of its command: None
     where none was seen to its end."""
-    for n in reversed(notes() if notes_ is None else notes_):
+    for n in reversed(notes(costs_log()) if notes_ is None else notes_):
         if n.get("runner_min") and command and n.get("command") == command:
             return n["runner_min"] * items / max(1, n.get("items", 1))
     return None
@@ -575,7 +582,7 @@ def run_of(sha):
 
 def find(what):
     """A run's note by its ref, its commit (a prefix) or a run number; the newest of this worktree's by default."""
-    ns = notes()
+    ns = [n for n in notes() if "ref" in n]
     if not what:
         ns = [n for n in ns if "ref" in n]
         mine = [n for n in ns if n.get("worktree") == os.path.basename(ROOT)] or ns
@@ -689,7 +696,7 @@ def wait(what=None, most=float(os.environ.get("REMOTE_WAIT_S", "10800"))):
     minutes = (time.time() - n["made"]) / 60 if n.get("made") else 0
     try:  # (Stage 682) what it took of the runners: the next of its command says so before it starts
         took = runner_minutes(jobs_of(run["id"]))
-        note({"cost_of": n["ref"], "command": n.get("command"), "items": n.get("items", 1), "runner_min": round(took, 1), "made": 0})
+        note({"cost_of": n["ref"], "command": n.get("command"), "items": n.get("items", 1), "runner_min": round(took, 1)}, costs_log())
         print(f"remote: it took {took:.0f} runner-minutes")
     except (ci.Offline, RuntimeError, KeyError, ValueError):
         pass
@@ -1032,6 +1039,7 @@ def self_test_682():
     jobs = [{"started_at": "2026-12-21T10:00:00Z", "completed_at": "2026-12-21T10:30:00Z", "conclusion": "success"},
             {"started_at": "2026-12-21T10:00:00Z", "completed_at": "2026-12-21T10:00:00Z", "conclusion": "skipped"}, {"started_at": None}]
     assert runner_minutes(jobs) == 30
+    assert costs_log() != runs_log(), "a cost is no run: no line without a ref goes in the runs' log"
     past = [{"command": "x", "items": 10, "runner_min": 50.0}, {"ref": "r", "command": "x"}]
     assert expected_minutes("x", 4, past) == 20 and expected_minutes("y", 4, past) is None
     assert same_of(a) == same_of({**a, "made": 2, "shards": 3}) != same_of({**a, "items": ["q"]})
