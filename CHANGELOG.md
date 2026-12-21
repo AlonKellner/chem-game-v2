@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 612; a vessel taken up, on the GPU: findings only)
+## 0.647.6 (2026-12-20, Stage 612; a vessel taken up, on the GPU: findings only)
 
 - `docs/TDD_612_TAKEN_UP.md` (GAME_SPEC §12.3 "What moves is shown where it is", §18 `O50`; R-SMOOTH-1). Findings only:
   nothing in the game changes, and no record moves.
