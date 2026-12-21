@@ -279,8 +279,8 @@ auto Ui::Impl::lands() -> void {
 
 // (Stage 652) on its way down into what it stands in (Stage 646's, set back in it; 647's, held over it), its foot still over
 // that one's mouth: not in it yet. As one rising out of it is in it until its foot is over the mouth (Stage 557), one going
-// in is in it once its foot is under: traced inside the other while all of it was over it, it was drawn with nothing in it
-// (ammine 9), and its parts, on the hand's layer, before it (charles 3 and 6)
+// in is in it once its foot is under: traced inside the other while all of it was over it, it was drawn otherwise at once
+// (lechatelier 8), and its parts, on the hand's layer, before it (charles 3 and 6)
 auto Ui::Impl::over_its_mouth(int index) const -> bool {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
 	const int in = v.place == "in" ? holder_of(index) : -1;

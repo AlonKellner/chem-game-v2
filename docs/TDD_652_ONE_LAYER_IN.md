@@ -80,16 +80,18 @@ the other's mouth.
 Lifted out (Stage 557, 646), a vessel is in what it stood in until its foot is over the mouth, and the hand's from there:
 going in is the same way back. With that (the second fix), lechatelier 8 is gone; ammine 9 stands (147.2, 3 tiles):
 
-- **ammine 9 is motion past an occluder.** Probed frame by frame (the CPU picture of the beaker's middle, 6 to 26 px above
-  its foot): held over the bath, its 40 mL is a deep-blue band about 8 px tall at its foot (54/45/85). The bath is
-  crushed ice nearly to its mouth, and the ice hides what stands in it: at rest the band reads 235/244/247, as the truth
-  has it (the `next_body` test says the same of the freezing point's ice bath). Going down at Stage 557's hand speed, 6 to
-  10 px a frame, the band passes into the ice within one frame (226/227/226 the next). Before 646 the beaker was in the
-  bath at once, and its jump was counted with step 8.
-- The inbox's answer (question 96, on the user's behalf, 2026-12-21): it stands with its picture, owner the glide into a
-  vessel (this track). Slowing every put-in for one thin band is the wrong trade.
-- **SM1 counts a moving thing passing behind an occluder as a jump**: a band thinner than a frame's travel goes out of
-  sight within one frame, though nothing jumped. A measure that knows motion is a later SM1 question for Smooth's track.
+- **ammine 9, and alum 8 with it: the vessel going in was drawn with nothing in it.** Its picture (`ammine9_into_the_ice`): the
+  beaker over the bath with its deep-blue solution, and in the next frame, its foot 4 px under the mouth and most of it
+  still over the bath, neither its solution nor its glass's edges. alum 8 (9.3 on main, 19.7 with the second fix, a frame later) is the same.
+  Drawn apart (a beaker over a bath of ice and of water, linked to it and not, at three heights) the pair is right in every
+  one. In the game's own scene the beaker was body 5 and its bath body 10: the pass and the truth both find a complex as its
+  first body and those after it (Stage 114), so a ray through the beaker met nothing ("bent 0").
+- **Why.** `optics_compose` sorted by `min(first, i)`: a body given before the one it stands in kept its own place, and the
+  bath's, with their prints between. A bench that lists the inner vessel first had it so in the bath for good, not only on its way
+  in: at rest the solution did not show through the bath's meltwater either. Main's, from before this stage.
+- **What was said of it first was wrong**: that the thin band passed behind the crushed ice within a frame (motion past an
+  occluder), and that at rest the picture was the truth's. The truth reads the same scene, so it agreed. The inbox's answer to
+  question 96 (it stands) was given on that; corrected to it 2026-12-21. SM1 counted rightly.
 
 ## 2. What changes (`native/game/src/ui_compose.cpp`, `ui_impl.hpp`)
 
@@ -101,6 +103,8 @@ going in is the same way back. With that (the second fix), lechatelier 8 is gone
   inside). `landed()` keeps `let_into`: it still goes down into it from over the mouth (647) and on its way from where
   it was lifted out (646).
 - **The link to what it stands in** (`within`, Stage 83): not while `over_its_mouth`.
+- **A complex's bodies together in the scene** (`optics_scene.cpp`, `order_of`): sorted by the earliest given of the complex, its
+  outermost first, in whatever order the bench lists them.
 - `chem_tool smooth --shots-from K` (`native/hosts/headless/smooth.cpp`): pictures from the walk's K-th change on (the
   first six were all it pictured; lechatelier's was its eleventh).
 
@@ -112,6 +116,12 @@ going in is the same way back. With that (the second fix), lechatelier 8 is gone
   on its glass's layer; while its foot is over the beaker's mouth it is not on the beaker's layer, and under it it is; it
   goes down into it by over half its height, by no more than a quarter of it in a frame. On main it fails: 9 frames apart
   for each beaker; with the first fix alone, a frame in the beaker while all of it was over it, for each.
+- `lab_tests` "next body: a complex's bodies are together in the scene, its outermost first, in whatever order they are given
+  (Stage 652)": a tube in a beaker with a bar and a tube apart, in all 24 orders: the tube right after its beaker, and a ray through
+  both meets both, in the truth and in the pass.
+- **O53** (GAME_SPEC §18, `lab::check_O53`; the inbox's order): what stands before the eye is met by its rays. SM1, O9 and O16 hold the
+  pass to the truth, and both read the same scene: a body neither can find passes them all. Every bench of the catalogue as it
+  opens, and each vessel stood in each other that takes it (583 pairs): with the old order 245 of its checks fail, a pair each, with this none.
 - **Main's two known failures since 977d2c04d**, `lab_tests.footprint.6` and `lab_tests.next_body.7.0`: both pass on
   652 (release, on this Mac: 35 s and 135 s, on main's code 32 s and 145 s; on Linux's runners, run 50761408346). On main they failed only in the sanitizers'
   tree, by its time limits (450 s and 300 s, verify-main run 50706966471), not by a check. Their time is the optics':
@@ -123,7 +133,9 @@ going in is the same way back. With that (the second fix), lechatelier 8 is gone
   against the record. The same walk of 13 of those experiments on main's own commit 14576b6b5 gives 25 of the 30: 24 to the
   digit, and ammine 9 (146.5 on 652, 159.4 on main). 652 brings none of them. The other five (fizz 2, hydrogen_volume 3,
   quota 16, vinegar 5: the tip family; density_column 5: Dense's) were not walked there: each is attributed by its picture.
-  Stage 588 has landed since and made the smooth records again, so the walk is made once more on the merge with it.
+  Stage 588 has landed since and made the smooth records again. Held to those, the five are rows that stand. The walk is made
+  again on the merge for the nine experiments alone whose rows of the 30 the new records do not hold (alum, ammine, demo,
+  extraction, hardness, heating_curve, mixtures, rate, separating_funnel): a full walk is made once a stage (the user, 2026-12-21).
 
 ## Phases
 
@@ -138,7 +150,5 @@ going in is the same way back. With that (the second fix), lechatelier 8 is gone
 
 - **The tip family** (fizz 2, hydrogen_volume 3, quota 16, vinegar 5, freezing_ideal 2, freezing_point 3, extraction 38
   and 46): a tip moves its solid at once, a fill its liquid. Owner: the "tip falls over time" stage, this track, after 649's stripe.
-- **ammine 9**: a thin band going down into crushed ice within a frame. Owner: the glide into a vessel, this track; and
-  SM1's count of motion past an occluder, Smooth's track.
 - **density_column 5**: a poured liquid arriving as a layer at once. Owner: Dense (the stirred-blend stage).
 - **footprint.6, next_body.7.0 under the sanitizers**: their time limits, not a check. Owner: the dev cycle's sanitizers.

@@ -8,6 +8,10 @@
     then inside it at once (charles 3 and 6).
   - **It is in the other once its foot is under that one's mouth**, as it rises out the same way back. Wholly over it,
     it was traced inside it on the frame it was let go, and drawn otherwise (lechatelier 8).
+  - **A vessel standing in one its bench lists after it is drawn.** Its glass and what it holds went out of sight as its foot passed
+    the other's mouth, and stayed so (ammine 9, alum 8): the scene listed the two apart, and no ray met the inner one. In
+    the ice baths of ammine and alum the solution now goes down into the ice and shows through the meltwater. Main's fault, from before
+    this stage. **O53** (GAME_SPEC §18): what stands before the eye is met by its rays, held on every bench.
   - The rows that remain at those gestures are a panel's command moving contents at once (a tip, a fill to the mark),
     seen on the vessel held over the other now that Stage 647 holds it there; they stand with their owner.
 

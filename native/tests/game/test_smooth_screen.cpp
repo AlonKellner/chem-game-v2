@@ -908,7 +908,7 @@ TEST_CASE("smooth: a syringe stood in a beaker from the panel goes down into it 
 		INFO(beaker);
 		CHECK(apart == 0); // (its plunger on its glass's layer: 9 frames on the hand's while its glass was in the beaker, before)
 		CHECK(over > 0); // (let go over the mouth, 647's)
-		CHECK(over_in == 0); // (not in it while all of it is over it: drawn with nothing in it, ammine 9)
+		CHECK(over_in == 0); // (not in it while all of it is over it: drawn otherwise at once, lechatelier 8)
 		CHECK(under_out == 0); // (in it once its foot is under the mouth)
 		CHECK(seen.back().glass_layer == 0.0f);
 		CHECK(went > 0.5f * seen.back().glass[3]); // (it goes down into it, Stage 647's way, not there at once)
