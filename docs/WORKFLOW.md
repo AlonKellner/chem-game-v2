@@ -723,7 +723,9 @@ them. Fix those and push: the next gate runs every shard.
   `gate.yml`, not every workflow.
 - **The gate state** (the result cache, the measured costs and their history) lives in Actions' cache
   (`gate-state-*`), apart from this machine's; an entry's cost where a runner has measured none is
-  `tools/ci/costs_seed.json`'s (this machine's quiet costs, by case).
+  `tools/ci/costs_seed.json`'s (this machine's quiet costs, by case). (Stage 662) The seed plans the shards and sets
+  no time limit: an entry no run has measured gets the tree's most (`GATE_LIMIT_MAX_S`), until a run measures it (or
+  cuts it, Stage 385's floor). The sanitizers' seed was 9 to 46 times short of a runner's for two entries.
 - **What reads the machine**: `CHEM_PACE_CPU=off` (a pace entry's CPU floor, the Mac's, a note on a runner);
   `CHEM_CI_IMAGE` (the runner's image) in every key.
 - **The determinism probe** (`.github/workflows/determinism.yml`): Linux x64 with clang and libc++, every session
