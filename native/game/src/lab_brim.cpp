@@ -218,6 +218,11 @@ auto Lab::Impl::set_brims() -> void {
 	}
 }
 
+auto Lab::Impl::spilling(const Item &x) const -> bool {
+	const bool wet = !(x.coat_runs.empty() && x.coat_way.dry() && x.foot.aloft.empty());
+	return x.coat.index >= 0 && (wet || (x.coat_wet_last >= 0 && world().ticks() - x.coat_wet_last <= static_cast<int64_t>(SPILL_APART_S * TICKS_PER_SECOND)));
+}
+
 auto Lab::Impl::follow_coats() -> void {
 	const int64_t now = world().ticks();
 	const double dt = sim->flows_seconds();
@@ -233,6 +238,12 @@ auto Lab::Impl::follow_coats() -> void {
 			on_wall += a.m3;
 		}
 		double over = liquid_m3(x.coat) - on_wall - x.coat_owed_m3 - x.foot.owed_m3;
+		// (Stage 633) what was on its wall as the step began: a spill goes on while its drops follow each other
+		const bool wet = !(x.coat_runs.empty() && x.coat_way.dry() && x.foot.aloft.empty());
+		const bool went_on = wet || (x.coat_wet_last >= 0 && now - x.coat_wet_last <= static_cast<int64_t>(SPILL_APART_S * TICKS_PER_SECOND));
+		if (wet) {
+			x.coat_wet_last = now;
+		}
 		if (!(dt > 0.0)) {
 			continue;
 		}
@@ -260,10 +271,13 @@ auto Lab::Impl::follow_coats() -> void {
 			continue;
 		}
 		const auto dry_wall = [&]() {
-			if (x.coat_runs.empty() && x.coat_way.dry() && x.foot.aloft.empty()) {
-				// (its wall was dry: it begins to run over; one notice for as long as some is on its wall)
+			if (!went_on) {
+				// (its wall was dry: it begins to run over; one notice for as long as some is on its wall, and (Stage 633)
+				// while its drops follow each other: a bath that its warmth brings over its brim a drop at a time said so
+				// at each drop)
 				note(Notice::Warning, x.id, x.id + " ran over its brim: what is past it runs down its outside");
 			}
+			x.coat_wet_last = now; // (some is on its wall now, however soon it runs off)
 		};
 		// (the user, 2026-12-07) Over its brim as over a lip: slower than its drops become a stream at, what comes over
 		// gathers there and leaves a drop at a time, each a bead down its wall at the speed the rivulet of that rate runs at
