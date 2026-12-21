@@ -95,6 +95,11 @@ std::string rung_key(const std::string &sources, const ff::Read &read, const std
 		h.update_double(body->top_m);
 		h.update_double(body->side);
 		h.update_double(body->over);
+		// (inbox question 116) its shape as drawn, and its columns seen to it (the near half of a line of sight that meets it)
+		const std::string seen = "seen to it";
+		h.update(seen.data(), seen.size());
+		h.update_double(body->rim_m);
+		h.update_double(body->tall_m);
 	}
 	return h.hex();
 }
@@ -556,6 +561,30 @@ Report generate(const Options &opt) {
 		}
 		return out;
 	};
+	// (inbox question 116) a rung whose light reached its domain's cap (`above_m` over its body's bottom) solved again with
+	// its domain open over its free box: its flame cut flat there otherwise. Of a rung not known (--missing) none
+	const auto reopen = [&](std::vector<Job> &fl) {
+		const auto known = [](const Job &j) { return j.cached || j.rung.height_m > 0.0; };
+		std::vector<Job> again;
+		std::vector<size_t> at;
+		for (size_t n = 0; n < fl.size(); ++n) {
+			const Job &j = fl[n];
+			const auto free = std::find_if(jobs.begin(), jobs.end(), [&](const Job &k) { return k.kind == j.kind && k.param == j.param; });
+			if (j.same || !known(j) || free == jobs.end() || !known(*free) || !ff::Bench::capped(j.body, j.rung.height_m)) {
+				continue;
+			}
+			Job o = j;
+			o.body = bench.body(o.over, o.body.gap_m, free->rung.height_m, true);
+			o.cached = false;
+			o.rung = ff::Rung{};
+			again.push_back(o);
+			at.push_back(n);
+		}
+		run(again);
+		for (size_t n = 0; n < again.size(); ++n) {
+			fl[at[n]] = again[n]; // (in its place: its list's order kept)
+		}
+	};
 	if (opt.missing) {
 		// a column is missing where its free rung is, or, its free rung kept, any of its floors
 		std::set<std::string> cols;
@@ -577,6 +606,7 @@ Report generate(const Options &opt) {
 		}
 		std::vector<Job> fl = under(known);
 		run(fl);
+		reopen(fl);
 		for (const Job &f : fl) {
 			if (!f.cached) {
 				cols.insert(column_of(f.kind, f.param));
@@ -590,6 +620,7 @@ Report generate(const Options &opt) {
 	}
 	floors = under(jobs);
 	run(floors);
+	reopen(floors);
 	if (!bad.empty()) {
 		rep.why = "the cache's rungs are not what the solver makes now (its key misses an input, or a platform solves otherwise):";
 		for (const std::string &b : bad) {

@@ -154,8 +154,9 @@ public:
 		if (narrow) {
 			// (Stage 648) a body narrower than the flame's spread: the domain open at its top, over the body's bottom by
 			// some bore radii, the gas passing up beside it
-			gap = floor_m, half = body.half_m, gauze = body.gauze;
-			const int beside = static_cast<int>((half / R0 + body.side) * d.cells + 0.5); // (its gas past its side, then up)
+			gap = floor_m, half = body.half_m, gauze = body.gauze, shape = body;
+			const double widest = std::max(half, body.rim_m); // (inbox question 116: as drawn, its rim the widest)
+			const int beside = static_cast<int>((widest / R0 + body.side) * d.cells + 0.5); // (its gas past its side, then up)
 			Nr = gauze.wire_m > 0.0 ? std::max(Nr, beside) : std::min(Nr, beside);
 			Nz = std::max(static_cast<int>(std::max(body.top_m, floor_m) / h + 0.5), static_cast<int>(floor_m / h + 0.5) + static_cast<int>(body.over * d.cells + 0.5));
 		}
@@ -188,7 +189,7 @@ public:
 		solid.assign(static_cast<size_t>(Nr * Nz), 0);
 		for (int i = 0; i < Nr && narrow; ++i) {
 			for (int j = 0; j < Nz; ++j) {
-				solid[static_cast<size_t>(i * Nz + j)] = rc[static_cast<size_t>(i)] < half && (j + 0.5) * h > gap ? 1 : 0;
+				solid[static_cast<size_t>(i * Nz + j)] = rc[static_cast<size_t>(i)] < shape.half_at((j + 0.5) * h - gap) ? 1 : 0;
 			}
 		}
 		for (int i = 0; i < Nr; ++i) {
@@ -219,13 +220,21 @@ public:
 			}
 		}
 	}
-	// (Stage 648) its distance to the body (m): under it its bottom, beside it its side, at its corner both
+	// (Stage 648) its distance to the body (m): under it its bottom, beside it its side, at its corner both; (inbox
+	// question 116) its side sloping out to its rim as drawn, over its rim its rim's top
 	double from_body(double r, double z) const {
-		const double below = gap - z, beside = r - half;
-		if (below > 0.0 && beside > 0.0) {
-			return std::sqrt(below * below + beside * beside);
+		const double up = z - gap, tall = shape.tall_m > 0.0 ? shape.tall_m : 1e9, rim = shape.rim_m > 0.0 ? shape.rim_m : half;
+		if (up <= 0.0) { // (under it: its bottom, or its bottom's corner)
+			const double beside = r - half;
+			return beside > 0.0 ? std::sqrt(up * up + beside * beside) : -up;
 		}
-		return std::max(below, beside);
+		if (up >= tall) { // (over its rim: its rim's top, or its rim's corner)
+			const double past = r - rim, over = up - tall;
+			return past > 0.0 ? std::sqrt(past * past + over * over) : over;
+		}
+		// beside it: from its sloping side, normal to it
+		const double slope = (rim - half) / tall;
+		return (r - shape.half_at(up)) / std::sqrt(1.0 + slope * slope);
 	}
 	// what of its light lives at a cell: none in the body, faded within its quench layer of it (and of a gauze, both sides)
 	double body_lives(int i, int j) const {
@@ -291,6 +300,7 @@ public:
 	const bool narrow; // (Stage 648) a body over it narrower than its spread
 	double gap = 0.0, half = 0.0;
 	Gauze gauze;
+	Body shape; // (inbox question 116: the body as drawn)
 	std::vector<unsigned char> solid;
 	mutable Pool pool; // (Stage 635)
 	// each of [a, b)'s rows, f(i), over the pool
@@ -789,7 +799,9 @@ public:
 	}
 };
 
-// Abel's projection of a cell field: the column through each cell's x (m of path times the field)
+// Abel's projection of a cell field: the column through each cell's x (m of path times the field). (Stage 648, inbox
+// question 116) A line of sight that meets a body over the flame is seen to the body alone: its near half, from the body's
+// face to the eye (what is behind the body is hidden by it; what is in it is none of the flame's)
 std::vector<double> projected(const Solver &s, const std::vector<double> &f) {
 	std::vector<double> col(f.size(), 0.0);
 	const int fine = 4;
@@ -797,18 +809,23 @@ std::vector<double> projected(const Solver &s, const std::vector<double> &f) {
 		for (int ix = 0; ix < s.Nr; ++ix) {
 			const double x = (ix + 0.5) * s.h;
 			double sum = 0.0;
+			bool met = false;
 			for (int y = 0; y < 2 * fine * s.Nr; ++y) {
 				const double yy = (y + 0.5) * s.h / fine, r = std::sqrt(x * x + yy * yy);
 				const double fi = r / s.h - 0.5;
 				if (fi > s.Nr - 1) {
 					break;
 				}
+				if (s.in_body(static_cast<int>(r / s.h), j)) {
+					met = true; // (in the body: none of it, and the far half hidden)
+					continue;
+				}
 				const int i = std::max(0, static_cast<int>(std::floor(fi)));
 				const double fx = std::clamp(fi - i, 0.0, 1.0);
 				const double v = i + 1 < s.Nr ? (1.0 - fx) * s.c(f, i, j) + fx * s.c(f, i + 1, j) : s.c(f, i, j);
-				sum += v * s.h / fine * 2.0;
+				sum += v * s.h / fine;
 			}
-			col[static_cast<size_t>(ix * s.Nz + j)] = sum;
+			col[static_cast<size_t>(ix * s.Nz + j)] = met ? sum : 2.0 * sum;
 		}
 	}
 	return col;

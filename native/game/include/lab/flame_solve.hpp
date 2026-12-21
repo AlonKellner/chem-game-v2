@@ -172,12 +172,16 @@ struct Body {
 	double gap_m = 0.0, half_m = 0.0;
 	Gauze gauze;
 	double top_m = 0.0, side = 8.0, over = 6.0;
+	// (Stage 648, inbox question 116) its shape as drawn: its half width at its rim (none: its bottom's), its rim that
+	// high over its bottom (none: past the domain's top); a frustum between, solid, open air over its rim
+	double rim_m = 0.0, tall_m = 0.0;
+	double half_at(double over_bottom_m) const; // (its half width that high over its bottom: 0 under it and over its rim)
 };
 Rung solve(const Data &d, const Stream &s, double param, const Body &body, int threads = 1);
 // (Stage 648) what stands over a burner on the bench (data/flame.json "field" "bench"): each of Over's bottom's half width
 // and gauze, and its domain's
 struct Bench {
-	std::array<double, OVERS> half_m{};
+	std::array<double, OVERS> half_m{}, rim_m{}, tall_m{};
 	std::array<Gauze, OVERS> gauze{};
 	double above_m = 0.0, side = 8.0, over = 6.0;
 	// (Stage 648) a flame whose free tip passes the bench's gap by less than this meets what stands there by its tip
@@ -185,8 +189,12 @@ struct Bench {
 	double tip_m = 0.0;
 	int overs = 0; // (how many are solved: none, a gauze's, a crucible's too)
 	// a rung's body under `o`, its bottom at its burner's gap: none (its gap 0) where its free box (`free_height_m` high,
-	// as solved) is short of it; its domain's top `above_m` over its bottom at most, its free box's top at least
-	Body body(int o, double gap_m, double free_height_m) const;
+	// as solved) is short of it; its domain's top `above_m` over its bottom at most, its free box's top at least.
+	// (inbox question 116) `open`: its domain open to its free box's top (a rung whose light reached `above_m`'s cap)
+	Body body(int o, double gap_m, double free_height_m, bool open = false) const;
+	// (inbox question 116) whether a rung solved under BODY reached its domain's top: its box that high (its light cut
+	// there), so it is solved again `open`
+	static bool capped(const Body &body, double box_height_m);
 };
 Bench bench_of(const std::string &flame_json);
 

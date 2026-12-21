@@ -110,7 +110,7 @@ TEST_CASE("flame: under what stands over it on the bench, each burner's ladder i
 	}
 }
 
-TEST_CASE("flame: what stands over a burner on the bench is a 250 mL beaker's bottom on its gauze and the crucible's base, as the glassware's own (Stage 648)") {
+TEST_CASE("flame: what stands over a burner on the bench is a 250 mL beaker on its gauze and the crucible, each solved as the glassware draws it (Stage 648)") {
 	const nlohmann::json bench = bench_data(), glass = nlohmann::json::parse(pupil::read("data/glassware.json"));
 	const auto size_of = [&glass](const std::string &name, double ml) {
 		for (const nlohmann::json &k : glass.at("kinds")) {
@@ -129,6 +129,20 @@ TEST_CASE("flame: what stands over a burner on the bench is a 250 mL beaker's bo
 	CHECK(bench.at("gauze").value("gauze", false));
 	CHECK(bench.at("crucible").at("bottom_mm").get<double>() == size_of("crucible", 30).at("base_mm").get<double>());
 	CHECK_FALSE(bench.at("crucible").value("gauze", false));
+	// (inbox question 116) solved as drawn: the beaker straight up its height, the crucible out to its rim at its height
+	CHECK(bench.at("gauze").at("height_mm").get<double>() == size_of("beaker", 250).at("height_mm").get<double>());
+	CHECK(bench.at("gauze").value("rim_mm", 0.0) == 0.0);
+	CHECK(bench.at("crucible").at("rim_mm").get<double>() == size_of("crucible", 30).at("diameter_mm").get<double>());
+	CHECK(bench.at("crucible").at("height_mm").get<double>() == size_of("crucible", 30).at("height_mm").get<double>());
+	const ff::Bench b = ff::bench_of(pupil::read("data/flame.json"));
+	const ff::Body c = b.body(ff::CRUCIBLE, 0.05445, 0.2);
+	CHECK(c.half_at(-0.001) == 0.0);
+	CHECK(c.half_at(0.0005) == doctest::Approx(0.015).epsilon(0.02));
+	CHECK(c.half_at(0.0155) == doctest::Approx(0.020));
+	CHECK(c.half_at(0.031) == doctest::Approx(0.025));
+	CHECK(c.half_at(0.032) == 0.0); // (open air over its rim)
+	const ff::Body g = b.body(ff::GAUZE, 0.05445, 0.2);
+	CHECK(g.half_at(0.05) == doctest::Approx(0.035));
 }
 
 TEST_CASE("measured: a wire gauze takes the pressure Azizi's fit gives, at its data's ends and a laboratory gauze's flow (Stage 648)") {

@@ -172,6 +172,8 @@ Bench bench_of(const std::string &flame_json) {
 		}
 		const auto n = static_cast<size_t>(o.overs++);
 		o.half_m[n] = 0.5e-3 * b.at(name).at("bottom_mm").get<double>();
+		o.rim_m[n] = 0.5e-3 * b.at(name).value("rim_mm", 0.0); // (inbox question 116: as drawn)
+		o.tall_m[n] = 1e-3 * b.at(name).value("height_mm", 0.0);
 		if (b.at(name).value("gauze", false)) { // (the bench's one gauze)
 			const nlohmann::json &g = b.at("wire_gauze");
 			const std::vector<double> law = g.at("law").get<std::vector<double>>();
@@ -185,15 +187,31 @@ Bench bench_of(const std::string &flame_json) {
 	return o;
 }
 
-Body Bench::body(int o, double gap_m, double free_height_m) const {
+double Body::half_at(double over_bottom_m) const {
+	if (!(over_bottom_m > 0.0) || (tall_m > 0.0 && over_bottom_m > tall_m)) {
+		return 0.0;
+	}
+	const double rim = rim_m > 0.0 ? rim_m : half_m;
+	return tall_m > 0.0 ? half_m + (rim - half_m) * over_bottom_m / tall_m : half_m;
+}
+
+bool Bench::capped(const Body &body, double box_height_m) {
+	// (its box is its domain's height where its light reaches it: the solver's domain within half a cell of top_m)
+	return body.gap_m > 0.0 && body.top_m > 0.0 && box_height_m >= 0.985 * body.top_m;
+}
+
+Body Bench::body(int o, double gap_m, double free_height_m, bool open) const {
 	Body b;
 	if (o < 0 || o >= overs || !(gap_m > 0.0) || !(free_height_m > gap_m)) {
 		return b;
 	}
 	b.gap_m = gap_m;
 	b.half_m = half_m[static_cast<size_t>(o)];
+	b.rim_m = rim_m[static_cast<size_t>(o)];
+	b.tall_m = tall_m[static_cast<size_t>(o)];
 	b.gauze = gauze[static_cast<size_t>(o)];
-	b.top_m = std::min(free_height_m, gap_m + above_m);
+	// (inbox question 116) opened: a quarter over its free box, a flame turned up the body's side standing taller than free
+	b.top_m = open ? 1.25 * free_height_m : std::min(free_height_m, gap_m + above_m);
 	b.side = side;
 	b.over = over;
 	return b;
