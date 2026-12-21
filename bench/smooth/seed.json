@@ -5,30 +5,6 @@
 	"million_samples": 3,
 	"rows": [
 		{
-			"step": 2,
-			"title": "A seed into the still beaker",
-			"thing": "seed1",
-			"frames": 2,
-			"eye": 15.5,
-			"tiles": 14
-		},
-		{
-			"step": 3,
-			"title": "A seed into the other beaker",
-			"thing": "seed2",
-			"frames": 2,
-			"eye": 138.2,
-			"tiles": 17
-		},
-		{
-			"step": 4,
-			"title": "Stir the right beaker",
-			"thing": "stirred",
-			"frames": 2,
-			"eye": 8.1,
-			"tiles": 9
-		},
-		{
 			"step": 6,
 			"title": "A shower of crystals",
 			"thing": "stirred",

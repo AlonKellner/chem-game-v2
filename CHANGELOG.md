@@ -11,6 +11,18 @@
     newest walk is red. A train's own commit, or a row no bisect placed, goes to Dev.
   - **Its cost:** runner time only on a red day, 4 jobs at once, measured in the TDD.
 
+## 0.660.1 (2026-12-21, Stage 588; SM1 fixes, part 3)
+
+- `docs/TDD_588_SMOOTH_FIXES_3.md` (R-SMOOTH-1; GAME_SPEC §12.5, §13.1, §18 SM1). The drawing alone changed.
+  - **A flame comes and goes over a quarter of a second** of the lab's clock, as it is lit, put out or turned: its level
+    and its light. It came and went in one frame. The lab's heat is the lab's at once.
+  - **What is clicked stands where it is until the pointer moves it.** A burner clicked to reach its valve, under a
+    tripod, put its flame before the gauze at once (`heating_curve`, `mixtures`, `copper_cycle`: "the burner off").
+  - `chem_tool smooth --pictures N`: as many of a walk's changes pictured as asked.
+  - **The smooth records made again** (`bench/smooth/`, with the user's approval, 2026-12-20 and inbox request 82): the
+    rows the stage mends are gone (some 33: the burner on and off, a switch clicked, a supply pressed), and every row of
+    main's stands with its owner (TDD §4), among them `charles` 3 and 6 (Stage 646's) and ten rows Stage 647 brought.
+
 ## 0.660.0 (2026-12-21, Stage 660; solubility's golden record played in parts)
 
 - `docs/TDD_660_SOLUBILITY_IN_PARTS.md` (the inbox, question 102). Nothing in the game changes: no digest, reading or

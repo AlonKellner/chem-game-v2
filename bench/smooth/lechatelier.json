@@ -7,18 +7,10 @@
 		{
 			"step": 1,
 			"title": "Three tubes of the red",
-			"thing": "red",
-			"frames": 3,
-			"eye": 152.1,
-			"tiles": 6
-		},
-		{
-			"step": 1,
-			"title": "Three tubes of the red",
 			"thing": "tube_control",
 			"frames": 1,
 			"eye": 90.1,
-			"tiles": 4
+			"tiles": 3
 		},
 		{
 			"step": 1,
@@ -31,25 +23,9 @@
 		{
 			"step": 2,
 			"title": "More iron(III)",
-			"thing": "iron",
-			"frames": 1,
-			"eye": 15.7,
-			"tiles": 6
-		},
-		{
-			"step": 2,
-			"title": "More iron(III)",
 			"thing": "tube_scn",
 			"frames": 1,
 			"eye": 88.8,
-			"tiles": 5
-		},
-		{
-			"step": 3,
-			"title": "More thiocyanate",
-			"thing": "scn",
-			"frames": 2,
-			"eye": 20.4,
 			"tiles": 6
 		},
 		{
@@ -59,14 +35,6 @@
 			"frames": 1,
 			"eye": 22.8,
 			"tiles": 4
-		},
-		{
-			"step": 4,
-			"title": "Two tubes of chromate",
-			"thing": "chromate",
-			"frames": 2,
-			"eye": 22.8,
-			"tiles": 8
 		},
 		{
 			"step": 4,
@@ -87,26 +55,10 @@
 		{
 			"step": 5,
 			"title": "Acid",
-			"thing": "acid",
-			"frames": 2,
-			"eye": 20.0,
-			"tiles": 8
-		},
-		{
-			"step": 5,
-			"title": "Acid",
 			"thing": "tube_acid",
 			"frames": 1,
 			"eye": 22.3,
-			"tiles": 4
-		},
-		{
-			"step": 6,
-			"title": "Two tubes of the cobalt",
-			"thing": "cobalt",
-			"frames": 2,
-			"eye": 56.7,
-			"tiles": 6
+			"tiles": 3
 		},
 		{
 			"step": 6,
@@ -128,9 +80,17 @@
 			"step": 7,
 			"title": "One into the warm bath",
 			"thing": "tube_warm",
-			"frames": 3,
-			"eye": 137.3,
-			"tiles": 16
+			"frames": 1,
+			"eye": 35.0,
+			"tiles": 6
+		},
+		{
+			"step": 8,
+			"title": "Until it is warm",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 10.3,
+			"tiles": 195
 		}
 	]
 }

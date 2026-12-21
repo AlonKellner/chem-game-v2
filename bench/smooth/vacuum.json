@@ -2,16 +2,8 @@
 	"format": "chem-smooth-record/1",
 	"id": "vacuum",
 	"unresolved": 0,
-	"million_samples": 15,
+	"million_samples": 12,
 	"rows": [
-		{
-			"step": 5,
-			"title": "Off the heat",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 29.3,
-			"tiles": 3
-		},
 		{
 			"step": 7,
 			"title": "A monitor",
@@ -19,14 +11,6 @@
 			"frames": 1,
 			"eye": 118.8,
 			"tiles": 5
-		},
-		{
-			"step": 14,
-			"title": "The full flame",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 60.6,
-			"tiles": 1
 		},
 		{
 			"step": 15,
