@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 591; a vessel's wall as two cells and a profile)
+## 0.656.1 (2026-12-20, Stage 591; a vessel's wall as two cells and a profile)
 
 - `docs/TDD_591_WALL_PROFILES.md` (GAME_SPEC §6 "The wall", §18 WP1, WP2, WP3; the user, 2026-12-19: "we should prefer
   single ring profiles or dual ring gradient").
