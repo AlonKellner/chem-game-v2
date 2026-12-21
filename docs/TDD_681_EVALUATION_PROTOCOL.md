@@ -68,4 +68,4 @@ Each is dated or said so in EVALUATION. None was made with a result of the engin
 | 2 | The topics drawn | done |
 | 3 | A published experiment for each topic, the exclusions checked | done |
 | 4 | The list frozen by its hash (`0578769f3`), split by the next land (`b77c8bcd2`), the 36 cases published | done; the test set is encrypted before its first score (EVALUATION §8, step 4): until then it is on one Mac alone |
-| 5 | Sign-off | |
+| 5 | Sign-off | signed by the inbox, on the user's behalf (2026-12-21; request 148) |

@@ -95,6 +95,9 @@ case may be its area's development case, marked so; an area has at most one.
   mean square of its E is.
 - **The headline is the share of all the set's cases reproduced**, a gap (§5) counted as not reproduced, with its 95 %
   interval (Wilson). For 24 cases it is wide: at half reproduced, 31 to 69 %.
+- **Beside the headline, wherever it is printed, one line says what the 60 do not cover**: optical rotation, refraction,
+  surface tension, density, radioactivity, and nearly all adsorption. Leaving them out flatters the engine.
+- No share is ever printed for the development set: it says little of the score (§6).
 - **Beside it**: the share among the cases the engine could run; the share within U_T or 5 %, whichever is wider; the median
   |E|; and **the median U_T**, for a wide uncertainty makes a pass easy.
 - **The baseline**: the plain textbook calculation of each case (ideal laws, the same tabulated constants, no engine),
@@ -139,7 +142,10 @@ transcript or its files, and Year1 mends nothing in the engine. These are rules,
 
 ## 8. The order of work
 
+§1 to §4 stand still from the list's split on (the inbox, request 148): a change to them is a question first.
+
 1. This protocol, the list, the split.
 2. The scorer, and the development cases: faults of the method found, not the engine's.
 3. The validation cases, reported in full to the sessions that mend the engine.
-4. The first score of the test set.
+4. The first score of the test set. It is encrypted (§7) as soon as the environment exists, not only just before the score:
+   until then its 24 cases are on one Mac alone.
