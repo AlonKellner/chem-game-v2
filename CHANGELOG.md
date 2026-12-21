@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-21, Stage 671; a supply from the cabinet is the hand's at its click again)
+## 0.686.1 (2026-12-21, Stage 671; a supply from the cabinet is the hand's at its click again)
 
 - `docs/TDD_671_CABINET_AT_ITS_CLICK.md`. Stage 588's fix-forward: main's carry records (`carry_record`,
   `carried_gpu.json`) failed on the mark "across".
