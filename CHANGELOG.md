@@ -6,7 +6,7 @@
   - **WP3's bounds in closed form.** Whether a wall's profile leaves what its glass touches and holds is found from each
     piece's ends and the one height it may turn at, exactly, not from 162 heights read (`Profile::fitted_range`).
   - **Two Simpson parts to a decay length**, not four, where a bounded profile's means are read.
-  - The demo's step: 6.94 M -> 6.26 M instructions (-10 %).
+  - The demo's step: 6.94 M -> 6.26 M instructions (-10 %); main's 5.40 M, so 591's +28.6 % over it is +16.0 %.
   - Records: ammine's ice bath melts 0.034 g more (3.4 of its resolution) and the pressure session's burst bottle reads
     104.28 C (was 104.59), listed for the user (`make approvals`); every other reading within its resolution.
 

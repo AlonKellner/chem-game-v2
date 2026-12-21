@@ -62,11 +62,14 @@ The rest within their resolution: the demo's session 959 readings, the most by 0
 
 | | instructions a step |
 | --- | --- |
-| Stage 591 (668122ed0) | 6.94 M |
-| WP3's bounds in closed form | 6.55 M |
-| and two parts to a decay length | 6.26 M |
+| main (869e73f64, without 591; 7243 steps) | 5.40 M |
+| Stage 591 (668122ed0) | 6.94 M (+28.6 % over main) |
+| WP3's bounds in closed form | 6.55 M (+21.4 %) |
+| and two parts to a decay length | 6.26 M (+16.0 %) |
 
-(main's, for the share over it: §4.1, to be measured)
+Each change measured alone, on the one before it: the closed form saves 0.39 M (591 estimated most of its 0.54 M),
+two parts 0.29 M (591 measured 0.24 M). Main's tip was built in a scratch tree of its own; its 51 steps more are the
+demo as main steps it without 591's walls.
 
 ## 5. Open
 
