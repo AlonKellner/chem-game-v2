@@ -90,7 +90,7 @@ It wrote its reports in its closing words and filed none by the `report` line; b
 | `fizz`, step 2 | nothing on the screen said to it that the balloon is on the flask |
 | `fizz`, the last card | "the balloon's gas, at most: most 204.11 mL" |
 | `buffer`, step 1 | "Type it" names no field |
-| A vessel carried over a crucible or a funnel that stands in a flask | a right click does nothing, while the cards of some 36 steps in 8 tutorials say "right-click the crucible" (or the funnel); a left click opens the menu. `pours_into` asks that the target stand on the bench itself. Found by hand, playing by text |
+| A vessel carried over a crucible or a funnel that stands in a flask | a right click does nothing, while the cards of 31 steps in 9 tutorials say "right-click the crucible" (or the funnel); a left click opens the menu. `pours_into` asks that the target stand on the bench itself. Found by hand, playing by text |
 
 ## 7. What comes next
 
