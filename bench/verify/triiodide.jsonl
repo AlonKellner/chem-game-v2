@@ -34,10 +34,11 @@
 {"digest":"81577366e56d5a4cd5a2b14e5bd7d790fe71bdd0ee7972627b5c719035e50643","do":"step 34: Into flask 2","i":33,"step":14842}
 {"digest":"5976b98b752bacd1ca31f7559e7dcd40e7636b6d57b312dea8fa997ab660a2fa","do":"step 35: Until it is empty","i":34,"step":16996}
 {"digest":"e35170533690138a69bbb9108698083e287c273f0fc4433cc12d9f3874497368","do":"step 36: The burette over the flask, stirred","i":35,"step":16996}
-{"digest":"7033b29d973aa48bf603577721a7334d0228a659018a6c1bc2330082657ba89b","do":"step 37: Fast to a pale yellow","i":36,"step":22997}
-{"digest":"b144d044cd893eda1d05b554c741f113157be6a2360039c56abc6d74bba97846","do":"step 38: Shut it","i":37,"step":22997}
-{"digest":"3351dccbb15e93be927a0936db98ee50c7d5f87d612ddc98dd669d7d60b78fc7","do":"step 39: A little starch","i":38,"step":23000}
-{"digest":"4df59c25cc1c340ae8dbd9fc54edeb118c33e8aeb85a25ea110d6e9ad198035b","do":"step 40: Drop by drop","i":39,"step":23000}
-{"digest":"11db15d8e025a54a9a203752c1aeecfabfc0b56f71d845f117b82c52ba161c59","do":"step 41: The end point","i":40,"step":39048}
-{"digest":"52d5ba421acf61eeb0b808bb9f5bb081271dc930d19882e3d29b9970199ba299","do":"step 42: Shut it, read it","i":41,"step":39048}
-{"digest":"52d5ba421acf61eeb0b808bb9f5bb081271dc930d19882e3d29b9970199ba299","do":"the report","i":42,"step":39048}
+{"digest":"4324b5cc7adb50c148957bead20337f88b77e745a4ee56771416e59203089aa9","do":"step 37: Fast to a pale yellow","i":36,"step":16996}
+{"digest":"918a5600b17f031c1d21f0a44eb6de6c93da40297f55de5c3af178688ef88395","do":"step 38: A pale straw yellow","i":37,"step":22997}
+{"digest":"5352342907ff7a4e9a167ca372f2a801ed0833c572e5cf719f5e7e02e42c49b7","do":"step 39: Shut it","i":38,"step":22997}
+{"digest":"f04c8645265f989ee04f0f8dc39a815f25687bfc42dbbb3b4ffaee023365d393","do":"step 40: A little starch","i":39,"step":23000}
+{"digest":"459f20bec07a3ef6dfa88bc54a438d68319042941e426db694e91289a8ca3b03","do":"step 41: Drop by drop","i":40,"step":23000}
+{"digest":"11db15d8e025a54a9a203752c1aeecfabfc0b56f71d845f117b82c52ba161c59","do":"step 42: The end point","i":41,"step":39048}
+{"digest":"52d5ba421acf61eeb0b808bb9f5bb081271dc930d19882e3d29b9970199ba299","do":"step 43: Shut it, read it","i":42,"step":39048}
+{"digest":"52d5ba421acf61eeb0b808bb9f5bb081271dc930d19882e3d29b9970199ba299","do":"the report","i":43,"step":39048}

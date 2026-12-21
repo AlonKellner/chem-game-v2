@@ -76,6 +76,13 @@ Made on the Mac on the build merged with main (Stage 589), then Stage 610 merged
 
 No reading moved; `make approvals` holds nothing of this stage's; shares pending: none.
 
+**The keys' walk (the train's gate, 2026-12-21).** `verify_keys.triiodide` failed twice over: the keys open a tap a
+percent a press, so at 41 % "above 40" held while the step also waited for the pale yellow, and the press on was refused;
+and four presses down from 5 % leave 0.9999 %, "below 1", so funnel 1's tap ran on and its oil was in beaker A by the end.
+The pale yellow is waited for in a step of its own ("A pale straw yellow", 43 steps), and a tap is shut under half a
+percent. The record made again: the report's readings as they were; the steps from 37 on read at their new places; the
+strict play 6346 lab steps (5806). SM1's rows from step 37 on are a step later (the same changes).
+
 ## Open
 
 - SM1 (the user, 2026-12-20, inbox question 46): triiodide's 28 changes at once recorded (`bench/smooth/triiodide.json`,
@@ -83,3 +90,9 @@ No reading moved; `make approvals` holds nothing of this stage's; shares pending
   metric) and the starch's blue-black fading at each drop (flask 2, 116): an end point fades over the drop's mixing, not
   at once.
 - Titrating the oil itself (its iodine by difference is the report's) is left a free gesture (inbox question 31).
+- A slider's values off its grid (the inbox, 2026-12-21): a step by the keys is a click at a float pixel, read back as
+  (x - track.x) / track.w, so four presses of a hundredth down from 5 % leave a tap at 0.9999 %, "below 1" yet running.
+  The keys' walk of this tutorial passes by its checks (the pale yellow waited for in a step of its own; a tap shut
+  under half a percent). Keeping every slider on its grid, keys and clicks alike (D29 holds them alike), moves every
+  tap's, valve's and wavelength's value at about 1e-6, so every record and session that clicks one is made again:
+  taken to Stage 644's list.
