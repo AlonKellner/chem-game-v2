@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.667.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.667.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -6891,6 +6891,10 @@ input to them, and a session script is a list of them.
   burner stands on the bench throughout. A support stands for as long as what it holds is joined to what is under it: either of the two taken in hand leaves it
   standing, until that is put down elsewhere. On a bench as it is opened they stand whole. (Stage 558) A centrifuge's lid
   is raised and let down the same way, over half a second, its foot on the housing; the lab's is open or shut at once.
+  (Stage 644) A screw cap is put on and taken off over 0.3 s, growing from nothing a little over the mouth (a syringe's
+  from beside its nozzle), and turns back from where it is if the lab turns again. A tube put into a centrifuge goes over
+  its rotor's mouth in the hand's 0.15 s and then down into its bucket over 0.3 s, drawn behind the housing's front; it
+  comes up out of the bucket the same way, and then to where it is put.
 - **An instrument stays on its own squares** as what it holds changes (Stage 557, `SM1`; the user): what is put on its
   pan or in its well is drawn at its middle (the lab sets it by whole squares, so half a square from it where the two
   widths differ by an odd number), and the hand holds it by the square of its footprint where it is drawn. Taken off, the
