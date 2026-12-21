@@ -33,6 +33,9 @@ The inbox's answer to q97 (2026-12-21, on the user's behalf): "Then (c), SM1 att
     The probe goes to the middle of the widest open range. A walk that did not play or show is a skip, for its
     experiment alone. Each row ends on its first bad commit (`owner_of`: the stage its merge names), or on the
     candidates left.
+  - **Rows placed before** (`carry`): the earlier blames' rows (`BLAMES_BACK`, 5 runs of smooth-blame that passed)
+    keep their answers: a row left unfixed is red every day, and is bisected once. Not where the row's good commit is
+    newer than that answer (it was fixed and came back: searched anew).
   - `collect`: every row with its land, or why it has none; the probes counted; written as `blame.json` and as the
     run's summary.
 - **`.github/workflows/smooth-blame.yml`**: on `workflow_run` of smooth (completed, failure), `workflow_dispatch` (a
@@ -51,9 +54,10 @@ The inbox's answer to q97 (2026-12-21, on the user's behalf): "Then (c), SM1 att
 |---|---|---|
 | 1 | `plan` on run 50715737092, two runs back | 22 rows in 15 experiments; goods 41b1a6d4f or 0b6a1a2cb; extraction's two rows older than the walks read |
 | 2 | one experiment a job, on CI (run 50770294900, `rate`) | rate's row: Stage 589 (26a3d5df7), 6 probes, 43 minutes. 15 experiments: about 17 runner-hours |
-| 3 | shares with a shared build a probe, on CI (run 50780407086: rate, fizz, freezing_ideal, charles, heating_curve, density_column in 3 shares) | SHARE_RESULTS |
-| 4 | self-tests: `smooth_blame`, `smooth_record`, `alarms`, `train` | pass |
-| 5 | `make gate SKIP_GODOT=1` | GATE_RESULT |
+| 3 | shares with a shared build a probe, on CI (run 50780407086: rate, fizz, freezing_ideal, charles, heating_curve, density_column in 3 shares) | every one of the 9 rows placed: rate and heating_curve Stage 589 (6 probes, 63 min); charles's two Stage 646 and fizz Stage 647 (47 min); density_column and two of freezing_ideal's Stage 647, its third Stage 585 (12 probes, 143 min). 253 runner-minutes for 6 experiments; the night's 15 about 10 runner-hours |
+| 4 | a row an earlier blame placed carried, not bisected again (`carry`): a row left unfixed is red every day | self-test: kept where the earlier answer is at or after the row's good commit; a row fixed and back is searched anew |
+| 5 | self-tests: `smooth_blame`, `smooth_record`, `alarms`, `train` | pass |
+| 6 | `make gate SKIP_GODOT=1` | ok (115 s, after main merged) |
 
 ## 4. Left
 

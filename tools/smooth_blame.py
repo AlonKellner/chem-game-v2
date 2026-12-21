@@ -136,6 +136,42 @@ def plan_rows(bad, bad_walks, earlier, record):
     return rows
 
 
+BLAMES_BACK = 5  # (the earlier blames read for rows already placed)
+
+
+def earlier_blames(dest):
+    """The rows earlier blames placed, newest first: [row] (smooth-blame.yml's runs that passed, their blame.json)."""
+    me = os.environ.get("GITHUB_RUN_ID", "")
+    try:
+        runs = gh_json("api", f"repos/{repo()}/actions/workflows/smooth-blame.yml/runs?status=success&per_page=20")
+    except (subprocess.CalledProcessError, ValueError):
+        return []
+    rows = []
+    for r in [r for r in (runs or {}).get("workflow_runs", []) if str(r["id"]) != me][:BLAMES_BACK]:
+        d = os.path.join(dest, f"blame-{r['id']}")
+        if subprocess.run(["gh", "run", "download", str(r["id"]), "-R", repo(), "-n", "smooth-blame", "-D", d],
+                          capture_output=True).returncode != 0:
+            continue
+        try:
+            with open(os.path.join(d, "blame.json")) as f:
+                rows += [{**x, "carried": r["id"]} for x in json.load(f).get("rows", []) if x.get("first")]
+        except (OSError, ValueError):
+            continue
+    return rows
+
+
+def carry(rows, placed, at_or_after):
+    """(Stage 657) A row an earlier blame placed (PLACED, newest first) keeps its answer, not bisected again: a row
+    left unfixed is red every day. Only where the earlier answer is at or after the row's good commit
+    (AT_OR_AFTER(first, good)); a row whose good is newer was fixed and came back, by another land: searched anew."""
+    out = []
+    for r in rows:
+        was = next((p for p in placed if (p["id"], p["key"]) == (r["id"], r["key"])
+                    and (r["good"] is None or at_or_after(p["first"], r["good"]))), None)
+        out.append({**r, **{k: was[k] for k in ("first", "stage", "subject", "carried")}} if was else r)
+    return out
+
+
 def newest_failed():
     """The newest completed walk of main that failed: its run id, or None."""
     runs = gh_json("api", f"repos/{repo()}/actions/workflows/smooth.yml/runs?branch=main&status=completed&per_page=10")
@@ -152,7 +188,9 @@ def plan(run, out, dest=None, ids=None):
         bad_walks = {k: v for k, v in bad_walks.items() if k in ids}
     earlier = [(sha, walks_by_id(run_walks(r, dest))) for r, sha in before]
     rows = plan_rows(bad, bad_walks, earlier, lambda name: record_at(bad, name))
-    ids = sorted({r["id"] for r in rows if r["good"]})
+    rows = carry(rows, earlier_blames(dest), lambda first, good: subprocess.run(
+        ["git", "merge-base", "--is-ancestor", good, first], cwd=ROOT, capture_output=True).returncode == 0)
+    ids = sorted({r["id"] for r in rows if r["good"] and not r.get("carried")})
     shares = [s for s in smooth_record.shared(smooth_record.costs_of(ids, smooth_record.KEPT), min(SHARES, len(ids))) if s] \
         if ids else []
     doc = {"run": run, "bad": bad, "rows": rows, "ids": ids, "shares": shares,
@@ -160,7 +198,8 @@ def plan(run, out, dest=None, ids=None):
     with open(out, "w") as f:
         json.dump(doc, f, indent=1)
     print(f"smooth_blame: {len(rows)} rows new or worse at {bad[:9]} (run {run}): {len(ids)} experiments to bisect "
-          f"in {len(shares)} jobs, {sum(1 for r in rows if not r['good'])} rows older than the walks read", flush=True)
+          f"in {len(shares)} jobs, {sum(1 for r in rows if r.get('carried'))} placed by an earlier blame, "
+          f"{sum(1 for r in rows if not r['good'] and not r.get('carried'))} rows older than the walks read", flush=True)
     return doc
 
 
@@ -246,7 +285,7 @@ def probe_at(kept, build, say=lambda s: print(s, flush=True)):
 def bisect(plan_doc, names, out, build=None, probe=None):
     """NAMES' rows searched together (one job: a build a probe, shared by every experiment open across it)."""
     bad = plan_doc["bad"]
-    rows = [r for r in plan_doc["rows"] if r["id"] in names and r["good"]]
+    rows = [r for r in plan_doc["rows"] if r["id"] in names and r["good"] and not r.get("carried")]
     goods = {r["good"] for r in rows}
     chain = git("rev-list", "--first-parent", "--reverse", f"{bad}").split()  # (main's line, oldest first)
     first = min(chain.index(g) for g in goods) if all(g in chain for g in goods) and goods else None
@@ -282,9 +321,9 @@ def collect(plan_doc, outs):
     for o in outs:
         for r in o.get("rows", []):
             done[(r["id"], r["key"])] = r
-    rows = [done.get((r["id"], r["key"]), {**r, "first": None, "stage": None, "subject": "",
-                                          "candidates": [], "why": "older than the walks read" if not r["good"]
-                                          else "its bisect gave no answer"})
+    rows = [done.get((r["id"], r["key"])) or (r if r.get("carried") else None)
+            or {**r, "first": None, "stage": None, "subject": "", "candidates": [],
+                "why": "older than the walks read" if not r["good"] else "its bisect gave no answer"}
             for r in plan_doc["rows"]]
     return {"run": plan_doc["run"], "bad": plan_doc["bad"], "rows": rows,
             "probes": sum(len(o.get("probes", [])) for o in outs), "shares": len(outs)}
@@ -360,6 +399,17 @@ def self_test():
     assert blame["rows"][1]["why"] == "older than the walks read" and blame["rows"][2]["why"] == "its bisect gave no answer"
     assert "Stage 640" in summary(blame) and "older than the walks read" in summary(blame)
     assert "2 probes (a build and its walks each) in 1 shares" in summary(blame), summary(blame)
+    # carry: a row an earlier blame placed keeps its answer, unless its good is newer than that answer (it came back)
+    order = ["g0", "f1", "g2", "f3"]  # main's line, oldest first
+    after = lambda first, good: order.index(good) <= order.index(first)
+    placed = [{"id": "x", "key": "A", "first": "f1", "stage": 640, "subject": "Merge Stage 640: x", "carried": 9}]
+    got = carry([{"id": "x", "key": "A", "good": "g0"}, {"id": "x", "key": "B", "good": "g0"},
+                 {"id": "y", "key": "A", "good": "g0"}], placed, after)
+    assert got[0]["stage"] == 640 and got[0]["carried"] == 9 and "carried" not in got[1] and "carried" not in got[2], got
+    assert "carried" not in carry([{"id": "x", "key": "A", "good": "g2"}], placed, after)[0]  # (fixed, then back)
+    assert carry([{"id": "x", "key": "A", "good": None}], placed, after)[0]["stage"] == 640  # (older than the walks)
+    doc = {"run": 8, "bad": "b" * 40, "rows": got}
+    assert [r.get("stage") for r in collect(doc, [])["rows"]] == [640, None, None]
     print("smooth_blame: self-test passed")
     return 0
 
