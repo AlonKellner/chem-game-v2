@@ -13,6 +13,16 @@
     panel or the notebook: a vessel, a part, a probe's tip, a camera's frame, a wire or a lead in hand. Carried over the
     view's buttons in a view seen closer, dumas's flask jumped 690 px in a frame.
 
+## 0.646.1 (2026-12-20, Stage 623; iodine and iodide)
+
+- `docs/TDD_623_TRIIODIDE.md` (GAME_SPEC §6 Across a boundary; T-SEP-13 part 6, R-SEP-3, R-SEP-6).
+  - **Iodide water passes iodine across a still boundary as it should.** The water's triiodide, which gives up its iodine as
+    the free iodine goes, now counts as what the water holds: an oil over iodide water takes its iodine in hours, as a shake
+    gives it at once, where before it stood nearly still. A general rule: any form a fast equilibrium makes one to one of what
+    crosses (starch's iodine too).
+  - **A new experiment, `triiodide`:** iodine in an oil shaken with water and with potassium iodide water, each water
+    titrated: the share, and triiodide's constant, by the distribution method.
+
 ## 0.646.0 (2026-12-20, Stage 646; a flask lifted out of a bath rises out of it, the bath's level falling)
 
 - `docs/TDD_646_OUT_OF_THE_BATH.md` (GAME_SPEC §13.3; dumas's SM1 row 12, the inbox's order, user-approved).
