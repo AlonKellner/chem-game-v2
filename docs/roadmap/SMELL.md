@@ -526,6 +526,13 @@ every smell":
     directory of its own with its licence and its credits; not rows inside a CC BY file), and step 4's reader
     takes it as a part that can be left out. The licence stage is the packs session's; it asks where the table
     lives. Nothing of the finding or of the research cache changes.
+    **Decided by the inbox the same day** (on the user's behalf): the table is `data/smell/`, with its own
+    licence file and credits, and it is **not compiled into the binary**: loaded as a file beside the game
+    (as Stage 478's tables are loaded in play), a part that can be left out; a build without it shows no smell,
+    as a neutral room does. That keeps the CC BY-NC part apart from the MIT program and fits its becoming a
+    pack at T-PACK-1. The credits say plainly that GoodScents and Dravnieks state no terms, so CC BY-NC covers
+    only what can be licensed. (The second plan's step 4 said "embedded as `data/colour_names.json` is": this
+    replaces it.)
 
 **What "works" means (the second plan's measures),** scored on held-out smells by an encoder that took no part in
 training, and on the lab's rows as a set: D1 each lab smell recognised among the others; D2 no two different smells
