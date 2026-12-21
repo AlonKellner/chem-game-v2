@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 639; smells told apart: the measures, a table of looks found with no mapping, the motion, pleasantness as a slow tint, relatives)
+## 0.656.2 (2026-12-20, Stage 639; smells told apart: the measures, a table of looks found with no mapping, the motion, pleasantness as a slow tint, relatives)
 
 - `docs/TDD_639_SMELL_TOLD_APART.md` (T-SMELL-5b; R-SMELL-9, R-SMELL-4, R-SMELL-3, R-SMELL-1 partly). Research tools
   only (`tools/smell/`, outside every gate): the game is as it was, no digest or record of it moves.
