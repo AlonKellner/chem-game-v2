@@ -267,8 +267,11 @@ alone: 26, 34).
 The user's idea (§6, 7): every vessel in a puzzle starts secret, and its label, written in advance, says what was in it at the start.
 
 **What follows from it:**
-1. **One rule for all vessels.** The player sees a vessel's label and what an eye sees: its colour, what lies in it, how full it is, its
-   temperature and weight, whether it fizzes. An instrument put in it reads. Nothing else is told, in any card, menu or notice.
+1. **One rule for all vessels.** The player sees a vessel's label and what an eye sees: its colour, what lies in it, how full it is,
+   whether it fizzes. An instrument put in it reads. Nothing else is told, in any card, menu or notice.
+   **Open, for the user: weight and temperature,** which an eye does not see. Told freely, weight gives puzzle 3 away (the salty cup is
+   10 g heavier, and the bead is not needed). Proposed: weight only on a balance; warmth as a hand feels it (cold, warm, hot), which 22
+   needs, and degrees only on a thermometer. In 3 both cups must also be filled to the same height.
 2. **No cup gives itself away.** With a few secret cups among open ones, the secret ones say "here is the trick". Now "cup 1" is one more label.
 3. **A label never lies, and never changes.** It says what was put in, as on a real bench. After a pour it is out of date, and to
    know what is in the cup now is the player's thinking. That is most of what these puzzles teach.
