@@ -3692,21 +3692,18 @@ int inside_medium(int block, vec3 p) {
 	vec4 b6 = shape_vec(block + 6);
 	vec2 up = vec2(b3.x, b3.y);
 	float level = up.x * p.x + up.y * p.y;
-	// (Stage 554: one grown into a block (b4's w over 1.5) lies to a level of its vessel's own, up its frame)
-	if (b4.w > 0.5 && ((b4.w > 1.5 ? p.y : level) <= b5.z || (b5.w > 0.0 && level - b5.z <= b5.w && inside_cone(p, up, vec2(b6.z, b6.w), b6.x, b6.y, 1.0 - (level - b5.z) / b5.w)))) {
-		return 4;
-	}
 	// (Stage 645, GAME_SPEC §11 What floats) what floats stands over its liquid's surface by what of it is lighter than
-	// what it displaces: a slab holds its level over the surface too, and the heap it stood as on its floor stands on it
-	if (b3.z > 0.5 && level > b3.w) {
-		if (slab_at(block, level) >= 0) {
-			return 4;
-		}
-		vec4 r0 = shape_vec(block + 18);
-		vec4 r1 = shape_vec(block + 19);
-		if (r0.x > 0.0 && level > r0.w && level - r0.w <= r0.x && inside_cone(p, up, vec2(r1.x, r1.y), r0.y, r0.z, 1.0 - (level - r0.w) / r0.x)) {
-			return 4;
-		}
+	// what it displaces (r1's w: its slabs' levels their own over the surface), and the heap it stood as on its floor
+	// stands on its top slab: over that, its cone in place of its floor's pile's (nothing of the floor's stands there)
+	vec4 r0 = shape_vec(block + 18);
+	vec4 r1 = shape_vec(block + 19);
+	bool raft = r0.x > 0.0 && level > r0.w;
+	float base = raft ? r0.w : b5.z;
+	float height = raft ? r0.x : b5.w;
+	vec4 cone = raft ? vec4(r1.x, r1.y, r0.y, r0.z) : vec4(b6.z, b6.w, b6.x, b6.y);
+	// (Stage 554: one grown into a block (b4's w over 1.5) lies to a level of its vessel's own, up its frame)
+	if ((b4.w > 0.5 && (b4.w > 1.5 ? p.y : level) <= b5.z) || ((raft || b4.w > 0.5) && height > 0.0 && level - base <= height && inside_cone(p, up, vec2(cone.x, cone.y), cone.z, cone.w, 1.0 - (level - base) / height))) {
+		return 4;
 	}
 	// (Stage 165) under its surface, where that is not level; a pool, within its footprint
 	bool under = level <= b3.w;
@@ -3722,8 +3719,8 @@ int inside_medium(int block, vec3 p) {
 			under = level <= b3.w + e0.y; // under all of it, or over all of it
 		}
 	}
-	if (b3.z > 0.5 && under && !(b4.x > 0.0 && level <= b3.w && b3.w - level <= b4.x && inside_cone(p, up, vec2(b5.x, b5.y), b4.y, b4.z, 1.0 - (b3.w - level) / b4.x))) {
-		return slab_at(block, level) >= 0 ? 4 : 2; // (Stage 485: in its liquid, a slab of what floats)
+	if (b3.z > 0.5 && (under || r1.w > 0.5) && !(b4.x > 0.0 && level <= b3.w && b3.w - level <= b4.x && inside_cone(p, up, vec2(b5.x, b5.y), b4.y, b4.z, 1.0 - (b3.w - level) / b4.x))) {
+		return slab_at(block, level) >= 0 ? 4 : under ? 2 : 3; // (Stage 485: in its liquid, a slab of what floats; Stage 645: over it too)
 	}
 	return 3;
 }
@@ -3933,6 +3930,13 @@ vec2 inside_nearer(int block, vec3 o, vec3 u, float t, float which, vec2 best) {
 	return best;
 }
 
+// (Stage 645) a place a ray meets the heap of what floats, its cone's own nappe between its base and its apex (`over`:
+// how far the ray's start stands over its base, by the room's up; `height` the cone's): it goes into the solid or out
+vec2 raft_met(float t, float over, float rising, float height, vec2 best) {
+	float at = over + rising * t;
+	return t > TRACE_NEAR && t < best.x && at > 0.0 && at < height ? vec2(t, 9.0) : best;
+}
+
 // the two places a ray meets a cone (q^2 + w^2 = h^2, each straight along the ray): x and y, or -1
 vec2 cone_meets(vec3 o, vec3 u, vec2 up, vec2 middle, float across, float deep, float h0, float h1) {
 	if (!(across > 0.0) || !(deep > 0.0)) {
@@ -4117,8 +4121,8 @@ vec2 inside_crossing(int block, vec3 o, vec3 u, float within) {
 		if (r0.x > 0.0) {
 			vec4 r1 = shape_vec(block + 19);
 			vec2 meets = cone_meets(o, u, up, vec2(r1.x, r1.y), r0.y, r0.z, 1.0 - (level - r0.w) / r0.x, -rising / r0.x);
-			best = inside_nearer(block, o, u, meets.x, 9.0, best);
-			best = inside_nearer(block, o, u, meets.y, 9.0, best);
+			best = raft_met(meets.x, level - r0.w, rising, r0.x, best);
+			best = raft_met(meets.y, level - r0.w, rising, r0.x, best);
 		}
 	}
 	vec4 strata = shape_vec(block + 10);

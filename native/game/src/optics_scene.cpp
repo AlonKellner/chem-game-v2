@@ -2527,6 +2527,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					slabs.erase(std::min_element(slabs.begin(), slabs.end(), [](const auto *a, const auto *b) { return a->to_ml - a->from_ml < b->to_ml - b->from_ml; }));
 				}
 				std::fill(lie + RAFT_LIE, lie + RAFT_LIE + 8, 0.0);
+				lie[RAFT_LIE + 7] = l.liquid && v.over_ml > 0.0 ? 1.0 : 0.0; // (its slabs' levels their own over its surface)
 				for (size_t k = 0; l.liquid && k < slabs.size(); ++k) {
 					// (as its bands' tops are found: the level that holds what lies under it over the sediment, with what stands in
 					// it, so that a slab on an interface lies where its picture's is)
@@ -3173,12 +3174,12 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					for (int k = SLABS_LIE; k < SLABS_LIE + 2 * SLABS_MOST; ++k) {
 						near_slabs = near_slabs && std::abs(lie[k] - drawn[k]) < most;
 					}
-					for (int k = RAFT_LIE; k < RAFT_LIE + 6; ++k) { // (Stage 645: and the heap of what floats)
+					for (int k = RAFT_LIE; k < RAFT_LIE + 8; ++k) { // (Stage 645: and the heap of what floats)
 						near_slabs = near_slabs && std::abs(lie[k] - drawn[k]) < most;
 					}
 					if (near_slabs) {
 						std::copy(drawn + SLABS_LIE, drawn + SLABS_LIE + 2 * SLABS_MOST, lie + SLABS_LIE);
-						std::copy(drawn + RAFT_LIE, drawn + RAFT_LIE + 6, lie + RAFT_LIE);
+						std::copy(drawn + RAFT_LIE, drawn + RAFT_LIE + 8, lie + RAFT_LIE);
 					}
 				}
 				// (Stage 536) And a bed seen through (Stage 490: crushed ice), by the same rule: its level and its pile, its top,

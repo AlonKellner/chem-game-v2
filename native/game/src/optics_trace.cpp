@@ -441,7 +441,7 @@ int medium_at(const Inside &in, const Vec3 &p) {
 	if (in.liquid && in.raft > 0.0 && level > in.raft_level && level - in.raft_level <= in.raft && in_cone(in.raft_x, in.raft_y, in.raft_across, in.raft_deep, 1.0 - (level - in.raft_level) / in.raft)) {
 		return SEDIMENT;
 	}
-	for (size_t k = 0; in.liquid && level > in.liquid_level && k < in.slab_to.size(); ++k) {
+	for (size_t k = 0; in.liquid && in.slabs_over && level > in.liquid_level && k < in.slab_to.size(); ++k) {
 		if (level > in.slab_from[k] && level < in.slab_to[k]) {
 			return SEDIMENT;
 		}

@@ -428,6 +428,7 @@ void build(Built &out, int body, int core, double nm, double z_axis) {
 		inside.raft_level = block[optics_layout::RAFT_LIE + 3];
 		inside.raft_x = block[optics_layout::RAFT_LIE + 4];
 		inside.raft_y = block[optics_layout::RAFT_LIE + 5];
+		inside.slabs_over = block[optics_layout::RAFT_LIE + 7] > 0.5;
 		// (Stage 127) its liquid's strata, from the bottom: each to the boundary over it (the last to the liquid's top),
 		// with its own index and k at this wavelength (its set's rows)
 		inside.tube = nullptr;

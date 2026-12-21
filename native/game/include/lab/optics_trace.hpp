@@ -164,6 +164,7 @@ struct Inside {
 	// (Stage 645) What floats at its surface, the heap it stood as on its floor: a cone standing on its top slab's top
 	// (raft_level), its height (0: none), its base's half width and half depth, its middle
 	double raft = 0.0, raft_across = 0.0, raft_deep = 0.0, raft_level = 0.0, raft_x = 0.0, raft_y = 0.0;
+	bool slabs_over = false; // its slabs' levels their own over its surface (else the top one's drawn past it, cut by it)
 };
 inline constexpr int CORE_AIR = 3;
 inline constexpr int STRATA_MOST = 4;
