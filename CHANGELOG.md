@@ -1,5 +1,29 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-21, Stage 658; the review page, every look drawn live by the bands as a shader)
+
+- `docs/TDD_658_SMELL_REVIEW_PAGE.md` (T-SMELL-5c; R-SMELL-9, R-SMELL-6 partly). Research tools only
+  (`tools/smell/`, outside every gate): the game is as it was, no digest or record of it moves.
+- **The bands are a shader** (`tools/smell/viz/bands.glsl`): the look's formula as one fragment shader, the same
+  text drawn offline and in a browser, held to the Python pictures the measures scored (to a byte's rounding on the
+  lab's 43 looks, the tint and the face with them). A field of one look, and of two plumes mixed at every point by
+  the mixture's rule with the opacity by the strength: the first text of the game's overlay.
+- **An edge a pixel wide at any zoom** (the user's choice: "bands growing with the zoom, sharp at every level"),
+  and what is too thin to draw left out by its cycles a pixel: a look zoomed far out goes to its mean colour and
+  does not shimmer. Drawn so, a sighting is given to its own look 0.88 of the time among the lab's 43 (0.81 with the
+  research's soft edge) and 0.65 among the wide table's 562 (0.56), by an encoder that took no part.
+- **The review page** (`make smell-review`: `build/smell/review.html`): every look live (its drift, its tint's
+  pulse and face): the lab's rows with what their sources say, the wide table's 562 looks, the pairs the eye cannot
+  tell apart, mixtures at any share, the lab's rows as if they had none, a look over the game's bench at any zoom,
+  two plumes at three standard room smell levels. A verdict and a note a row and **nothing forced**; the answers are
+  a file. The page checks itself in a headless browser (`CHECK=1`).
+- **Decided by the user** (2026-12-21, through the inbox: "I approved of the smells logics, proceed with
+  recommendations"): a compound with no row takes its nearest relative's look altered by 0.3 of the spread, has no
+  relative under a likeness of 0.45, and its pleasantness and threshold are five relatives' with no dice
+  (`docs/roadmap/SMELL.md` §9, 20).
+- **The smell store is bounded**: what it downloads and makes is held to 12 GB after every smell command (what is
+  made and can be made again goes, the longest unused first; never a download or a kept table). `make smell-store`.
+
 ## Unreleased (2026-12-21, Stage 654; the wide table of looks found, and a compound with no row on the rows' own numbers)
 
 - `docs/TDD_654_SMELL_WIDE_TABLE.md` (T-SMELL-5b2; R-SMELL-9, R-SMELL-1 partly). Research tools only

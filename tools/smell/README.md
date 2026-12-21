@@ -39,6 +39,8 @@ make smell-tell MODEL=<kept name>   # (Stage 639) whether smells are told apart 
 make smell-relatives  # (Stage 639) how relatives' smells differ, learned on four folds and scored on the fifth: what a compound with no row is given
 make smell-found WIDE=1 NAME=wide SPEND=860   # (Stage 654) the wide table: a look for each distinct words (the lab's rows and every compound the sources describe), a part of 64 at a time against the rows found before it, from the lab's own table (FROM=lab_d8); kept after each part: run it again to go on
 make smell-tell MODEL=table:wide   # (Stage 654) a table kept by words: every distinct words' look measured; its sheet build/smell/table_wide_words.png (alike words side by side)
+make smell-review CHECK=1   # (Stage 658) the review page: build/smell/review.html, every look drawn live by the bands' shader; CHECK=1 has a headless Chrome check it; BACKDROP=<picture> BOX=l,t,r,b the bench behind; FILE=<saved answers> says what they hold
+make smell-store            # (Stage 658) the store's size by its parts; it is held to its most (MOST_GB=, SMELL_STORE_MOST_GB, else 12) after every command
 make smell-relatives TABLE=wide BY=siglip2   # (Stage 654) a compound with no row, on the table's own numbers: every row held out by fold and given its relatives' look; the lab's rows as if they had none: build/smell/table_wide_no_row.png
 make smell-told SPACE=S1,S3 AGAIN=96   # what a smell's point tells of parameters found smell by smell, under a second finding's ceiling
 make smell-row ID=<compound or species id>   # (Stage 637) a compound's smell: what every source says of it, and its row drafted (below)
@@ -134,4 +136,13 @@ panel, Snitz's rated mixtures, intensity's fitted growth, the rows' counts, the 
   `tell.of_table`), and its five nearest relatives' pleasantness and threshold with no dice; under a likeness of
   `tell.FLOOR` it has no relative. A sign of its kin, not a forecast: relatives' own looks are as far apart as
   strangers' (TDD 654 §5).
+- **The bands as a shader** (Stage 658): `viz/bands.glsl`, drawn offline by `smell/shader.py` and in the browser by
+  the review page, held to `procedural.py`'s pictures by a test. A look is a formula, so it is drawn at the screen's
+  own pixels at any zoom: its edge a pixel wide (`procedural.edge`), what is too thin to draw left out by its cycles
+  a pixel (`procedural.thin`). `make smell-tell SHARP=1` scores the looks drawn so.
+- **The review page** (Stage 658, `make smell-review`): one self-contained file; nothing on it must be answered. Its
+  answers are kept in the browser and saved to `smell_review.json`; `make smell-review FILE=<it>` says what they hold.
+- **The store is bounded** (Stage 658): what it downloads and makes is held to 12 GB (`SMELL_STORE_MOST_GB`) after
+  every command; past it, what is made goes, the longest unused first (a command makes it again), never a download
+  or a kept table (`made/learned`). `make smell-store` shows the sizes.
 - Stage by stage: `docs/TDD_593_SMELL_FROM_STRUCTURE.md` onward.
