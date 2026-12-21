@@ -181,6 +181,13 @@ The rest of what is simplified is in GAME_SPEC's table:
   wide floor at 55 mm. The bench records' readings that move are listed by `make approvals` (Stage 597).
 - No free rung moved.
 
+**Found, left to its own stage (question 109, the inbox on the user's behalf, 2026-12-21: A).** A spirit burner heats
+what stands over it as a flame striking a floor 25 mm over its wick (`spirit.gap_mm`, a Sibulkin stagnation flux at the
+flame's temperature). On the bench that floor is 51.05 mm up and its solved flames are 12 mm (0.3 of its burning) to 48
+mm (1.35) tall: no spirit flame touches it, its plume does. 648 only draws it so. A lab stage after it heats over a
+spirit burner by its plume at the bench's gap (the plume law Stages 319 and 624 have), held first to a measured heating
+rate over a spirit lamp, said before anything moves if the plume underheats; its moved records land first (Stage 597).
+
 ## 8. Tests
 
 - `test_flame_floor.cpp` (lab_tests), Stage 648's:

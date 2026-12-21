@@ -229,7 +229,9 @@ once, some 23 h on the runners), asked of the inbox with its measured cost befor
 (`docs/TDD_648_WHAT_A_FLAME_MEETS.md`; question 95, 2026-12-21: the user turned down 40 runner hours): everything over a
 burner stands at the bench's one gap, so each reaching rung is solved again under a beaker's bottom on a wire gauze and
 under a crucible's base (84 rungs, some 4 to 5 runner hours over two solves, no re-key); Stage 320's four floors retired; the warm floor
-not made (no readable source for the quench distance by the wall's temperature).*
+not made (no readable source for the quench distance by the wall's temperature).* Found there (question 109, A): a spirit burner's heat is a flame striking at 25 mm while the bench stands its vessel
+51.05 mm up, over flames 12 to 48 mm tall; a lab stage after 648 heats it by its plume at the bench's gap, held to a
+measured spirit-lamp heating rate.
 
 **T-BURN-12: a flame lights what is around it** (renderer; R-BURN-1; the user's scope, 2026-12-15, §7 decision 5). Two
 parts, each a stage of its own. O4, the GPU's cost and the compile cost are measured first, against the governor.
