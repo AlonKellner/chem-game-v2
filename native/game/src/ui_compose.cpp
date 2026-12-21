@@ -311,7 +311,9 @@ auto Ui::Impl::rotored(int index, Rect &at, bool &in_hand) const -> bool {
 	const Rotoring &o = r->second;
 	const ItemView &v = view.items[static_cast<size_t>(index)];
 	const Rect bucket = v.place == "held" ? in_bucket(index) : o.bucket;
-	const Rect housing = v.place == "held" && v.held_by >= 0 ? housing_of(rect(v.held_by)) : Rect{ bucket.x, bucket.y - 0.04f * bucket.h, bucket.w, bucket.h };
+	// (out of it: the housing it was in, so it comes up as clear over it as it went down)
+	const int holder = v.place == "held" && v.held_by >= 0 ? v.held_by : item_index(o.holder);
+	const Rect housing = holder >= 0 && holder < supply_base ? housing_of(rect(holder)) : Rect{ bucket.x, bucket.y - 0.04f * bucket.h, bucket.w, bucket.h };
 	const Rect over{ bucket.x, std::min(bucket.y, housing.y - bucket.h - 2.0f), bucket.w, bucket.h }; // clear over the housing
 	const auto between = [](const Rect &a, const Rect &b, double u) {
 		const float e = static_cast<float>(std::clamp(u, 0.0, 1.0)), f = e * e * (3.0f - 2.0f * e);
@@ -1183,6 +1185,7 @@ auto Ui::Impl::compose() -> void {
 	// rest of the centrifuge in its turn below, so the lid standing at the back is behind it and the housing's front before
 	// it (a thing of the lab bends nothing and joins no complex: on a layer, what is given later is in front)
 	std::vector<char> rotor_drawn(view.items.size(), 0);
+	std::vector<std::pair<int, Rect>> rising_tubes; // (Stage 644) tubes out of a rotor, on their way to the bench
 	lids_given.clear();
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
 		Rect rotor_at;
@@ -1209,7 +1212,11 @@ auto Ui::Impl::compose() -> void {
 			continue;
 		}
 		if (i != drag && !stops_held(i) && rotored(i, rotor_at, rotor_hand)) {
-			add(i, rotor_at, rotor_hand); // (Stage 644) a tube on its way to a rotor's mouth or from it, in hand
+			if (rotor_hand && !rotoring.at(id(i)).in) { // (out of it: after everything on the bench, below)
+				rising_tubes.emplace_back(i, rotor_at);
+				continue;
+			}
+			add(i, rotor_at, rotor_hand); // (Stage 644) a tube on its way to a rotor's mouth, in hand
 			continue;
 		}
 		if (i != drag && !hidden(i) && !stops_held(i)) {
@@ -1249,6 +1256,12 @@ auto Ui::Impl::compose() -> void {
 				bodies[k].hidden |= PANEL_BIT; // (Stage 61: the panels' own: what is in hand over them does not see them)
 			}
 		}
+	}
+	// (Stage 644) a tube risen out of a rotor goes to its place on the bench's own layer, given after all that stands there,
+	// so in front of it as a hand's would be: the hand's layer is a gap nearer the eye, and a tube of clear liquid that
+	// stood there showed the wall behind it bent otherwise, changed at once as it came down to the bench's
+	for (const auto &[i, at] : rising_tubes) {
+		add(i, at, false);
 	}
 	// (Stage 246, GAME_SPEC §13.1 Supplies) the cabinet's parts as the bench shows them: each a fresh part (its lamp out, a
 	// timer's whole time left) at the bench's size (as small as fits its box), standing on its box's floor, a panel's

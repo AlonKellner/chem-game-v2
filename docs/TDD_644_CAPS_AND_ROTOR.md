@@ -11,7 +11,7 @@ over a drop's mixing is the next stage's, in the kernel.
 |---|---|---|
 | 644.1 | The jumps walked with pictures (soap, emulsion, triiodide; extraction on main) | Done |
 | 644.2 | A screw cap on and off over 0.3 s | Done |
-| 644.3 | A tube into a centrifuge's rotor and out of it, behind its housing | Done |
+| 644.3 | A tube into a centrifuge's rotor and out of it, behind its housing; out on the bench's layer | Done |
 | 644.4 | The walks again on this code; the records' rows that went | Pending |
 | 644.5 | Docs, the look, the sign-off | Pending |
 
@@ -52,10 +52,21 @@ a tube goes through its mouth the centrifuge is given in two parts: its lid (`li
 (`lids_given`), so the lid standing at the back is behind the tube and the housing's front covers it. At rest the order is
 as it was, and so is every picture.
 
+**Out of it, on the bench's layer.** The second build's walks (soap `run/stage-644/14236f900`, emulsion
+`run/stage-644/efcb40d87`) left one jump of the three: soap's tube C coming out, by 101.0 on the frame it stood at its square.
+It came there on the hand's layer, a gap nearer the eye (GAME_SPEC §12.3), and was handed to the bench's as it stood: a tube
+of clear water shows the wall behind it bent by how far the wall is, and the bands of the wall's tiles moved at once in it
+(the reference tracer's picture at its middle, 0.72 to 0.56). A tube put in a rotor by a command is no hand's: coming up out
+of it, it goes to its square on the bench's own layer, given after everything that stands there, so in front as a hand's
+would be, and nothing changes as it stands. On its way out, it rises clear of the housing it was in (the second build
+reckoned the housing from its bucket, and emulsion's balance tube came up with its tip over the housing's top: 48.2).
+
 Tests (`test_smooth_screen.cpp`): a cap put on a tube that stood uncapped, each frame's growth under a tenth of it, taken
 off and turning back from where it is; a tube into the rotor and out of it, at a person's pace (click it up, move, click it
 down; the centrifuge chosen by the right button), every frame's step under half its height, seen for 27 frames going in and
-gone only with its top under the housing's, and given between the lid and the housing while it goes down and comes up.
+gone only with its top under the housing's, and given between the lid and the housing while it goes down and comes up; out of it, its picture
+the same on each frame it stands at its square as on the frame before (emulsion's tube A and soap's tube C, whose clear
+water showed the hand's layer).
 
 ## 3. The walks on this code
 
