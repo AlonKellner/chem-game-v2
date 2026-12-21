@@ -145,7 +145,8 @@ jobs:
         run: |
           v=$(cat engines/godot/GODOT_VERSION 2> /dev/null || echo 4.7-stable)
           curl -fsSL --retry 5 --retry-all-errors --retry-delay 10 -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot/releases/download/$v/Godot_v${v}_win64.exe.zip"
-          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          # (Stage 655) Python's zipfile: windows-latest's Git bash lost unzip (main's smoke, 2026-12-21)
+          python -I -m zipfile -e "$RUNNER_TEMP/godot.zip" "$RUNNER_TEMP/godot"
           echo "GODOT=$(cygpath -m "$RUNNER_TEMP/godot/Godot_v${v}_win64_console.exe")" >> "$GITHUB_ENV"
       - uses: actions/cache@v4
         with:
