@@ -203,8 +203,10 @@ Bench bench_of(const std::string &flame_json);
 double quench_share(const Data &d, double from_wall_m);
 // Abel's projection of an axisymmetric cell field (Nr x Nz cells of h, cell (i, j) at f[i * Nz + j]): the column through
 // each cell's x, both halves of each line of sight. (Stage 648, inbox question 116) Where `solid` marks a body's cells and
-// a line of sight meets one, its near half alone, the body's cells none of it: what is behind a body is hidden by it
-std::vector<double> seen_columns(const std::vector<double> &f, int Nr, int Nz, double h, const std::vector<unsigned char> *solid = nullptr);
+// a line of sight meets one, its near half alone, the body's cells none of it: what is behind a body is hidden by it.
+// `through`: both halves still, the body's cells none of it (its hot gas: it bends the wall's light, seen past or through
+// what stands over it, on all of its way)
+std::vector<double> seen_columns(const std::vector<double> &f, int Nr, int Nz, double h, const std::vector<unsigned char> *solid = nullptr, bool through = false);
 // methane's laminar flame speed at an equivalence ratio (m/s): a parabola in its logarithm through the measured points
 // (data/flame.json "field"), nought past the rich limit
 double flame_speed(const Data &d, double phi);

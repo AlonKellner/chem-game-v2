@@ -108,7 +108,7 @@ double smooth(double x) {
 
 double quench_share(const Data &d, double from_wall_m) { return smooth(from_wall_m / d.quench_m); }
 
-std::vector<double> seen_columns(const std::vector<double> &f, int Nr, int Nz, double h, const std::vector<unsigned char> *solid) {
+std::vector<double> seen_columns(const std::vector<double> &f, int Nr, int Nz, double h, const std::vector<unsigned char> *solid, bool through) {
 	std::vector<double> col(f.size(), 0.0);
 	const int fine = 4;
 	const auto at = [&f, Nz](int i, int j) { return f[static_cast<size_t>(i * Nz + j)]; };
@@ -132,7 +132,7 @@ std::vector<double> seen_columns(const std::vector<double> &f, int Nr, int Nz, d
 				const double v = i + 1 < Nr ? (1.0 - fx) * at(i, j) + fx * at(i + 1, j) : at(i, j);
 				sum += v * h / fine;
 			}
-			col[static_cast<size_t>(ix * Nz + j)] = met ? sum : 2.0 * sum; // (a power of two: the free column's bits as they were)
+			col[static_cast<size_t>(ix * Nz + j)] = met && !through ? sum : 2.0 * sum; // (a power of two: the free column's bits as they were)
 		}
 	}
 	return col;
@@ -832,8 +832,9 @@ public:
 // Abel's projection of a cell field: the column through each cell's x (m of path times the field). (Stage 648, inbox
 // question 116) A line of sight that meets a body over the flame is seen to the body alone: its near half, from the body's
 // face to the eye (what is behind the body is hidden by it; what is in it is none of the flame's)
-std::vector<double> projected(const Solver &s, const std::vector<double> &f) {
-	return seen_columns(f, s.Nr, s.Nz, s.h, s.narrow ? &s.solid : nullptr);
+// `through`: its hot gas, which bends the light of the wall behind on all of its way past the body, both halves
+std::vector<double> projected(const Solver &s, const std::vector<double> &f, bool through = false) {
+	return seen_columns(f, s.Nr, s.Nz, s.h, s.narrow ? &s.solid : nullptr, through);
 }
 
 } // namespace
@@ -1196,10 +1197,10 @@ Rung solve(const Data &d, const Stream &s, double param, const Body &body, int t
 			out.stoichiometric_m = (j + 1) * sv.h;
 		}
 	}
-	const std::vector<double> pm_ = projected(sv, sum_m), ps = projected(sv, sum_s), ph = projected(sv, sum_h);
+	const std::vector<double> pm_ = projected(sv, sum_m), ps = projected(sv, sum_s), ph = projected(sv, sum_h, true);
 	std::vector<std::array<std::vector<double>, 3>> pw(static_cast<size_t>(WAVES)); // (Stage 314) each harmonic's columns
 	for (int w = 0; w < WAVES && cycle; ++w) {
-		pw[static_cast<size_t>(w)] = { projected(sv, wave_m[static_cast<size_t>(w)]), projected(sv, wave_s[static_cast<size_t>(w)]), projected(sv, wave_h[static_cast<size_t>(w)]) };
+		pw[static_cast<size_t>(w)] = { projected(sv, wave_m[static_cast<size_t>(w)]), projected(sv, wave_s[static_cast<size_t>(w)]), projected(sv, wave_h[static_cast<size_t>(w)], true) };
 	}
 	// the inner cone: where Poiseuille's profile's speed normal to the front is the flame's speed, from the rim in
 	const int cone_n = 400;
@@ -1232,7 +1233,12 @@ Rung solve(const Data &d, const Stream &s, double param, const Body &body, int t
 		most_s = std::max(most_s, ps[k]);
 		most_h = std::max(most_h, ph[k]);
 	}
+	// (Stage 648) its cone under a body no higher than the body's bottom, where its light ends: a slow flame's front would
+	// stand far over it, its box empty but for its foot and its light drawn in a few of its rows
 	double wide = R0, high = cone ? front.back() + 2.0 * thick : 0.0;
+	if (sv.narrow) {
+		high = std::min(high, floor_m);
+	}
 	for (int i = 0; i < sv.Nr; ++i) {
 		for (int j = 0; j < sv.Nz; ++j) {
 			const size_t k = static_cast<size_t>(i * sv.Nz + j);

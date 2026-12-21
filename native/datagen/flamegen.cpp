@@ -95,8 +95,9 @@ std::string rung_key(const std::string &sources, const ff::Read &read, const std
 		h.update_double(body->top_m);
 		h.update_double(body->side);
 		h.update_double(body->over);
-		// (inbox question 116) its shape as drawn, and its columns seen to it (the near half of a line of sight that meets it)
-		const std::string seen = "seen to it";
+		// (inbox question 116) its shape as drawn, and its columns seen to it (the near half of a line of sight that meets it;
+		// its hot gas seen through it, its box no higher than its light)
+		const std::string seen = "seen to it, its hot gas through it, its cone's box to its bottom";
 		h.update(seen.data(), seen.size());
 		h.update_double(body->rim_m);
 		h.update_double(body->tall_m);

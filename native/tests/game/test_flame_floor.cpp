@@ -372,6 +372,11 @@ TEST_CASE("flame: over what stands over it a flame's light is the light in front
 			CHECK(seen[k] <= 0.5 * free[k]);
 		}
 	}
+	// its hot gas, which bends the light of the wall behind it: both halves, but for the body itself
+	const std::vector<double> through = ff::seen_columns(f, Nr, Nz, 1.0, &solid, true);
+	for (size_t k = 0; k < seen.size(); ++k) {
+		CHECK(through[k] == (seen[k] == free[k] ? free[k] : 2.0 * seen[k]));
+	}
 	// the free chord, both halves
 	CHECK(free[0] == doctest::Approx(2.0 * std::sqrt(R * R - 0.25)).epsilon(0.01));
 }
@@ -410,6 +415,51 @@ TEST_CASE("flame: no flame under what stands over it on the bench is cut flat at
 		}
 	}
 	MESSAGE(opened << " of " << solved << " solved open over their free box");
+	CHECK(solved > 0);
+}
+
+TEST_CASE("flame: under what stands over it on the bench a flame's box ends where its light does, so its light is drawn in most of its rows (Stage 648)") {
+	// (its inner cone's front, a slow flame's far over the body that stops it, once set the box: 660 mm of it over a flame
+	// 55 mm high, drawn in four of its rows and blended with a rung drawn in all of them)
+	int solved = 0;
+	double least = 1.0;
+	for (const ff::Kind &line : ff::table()) {
+		std::vector<const ff::Kind *> all{ &line };
+		for (const ff::Kind &side : line.sides) {
+			all.push_back(&side);
+		}
+		for (const ff::Kind *k : all) {
+			for (const auto &rungs : k->floors) {
+				for (const ff::Rung &under : rungs) {
+					if (!(under.floor > 0.0)) {
+						continue;
+					}
+					++solved;
+					int top = 0;
+					for (const ff::Channel c : { ff::INNER, ff::MANTLE, ff::SOOT }) {
+						double most = 0.0;
+						for (int z = 0; z < ff::GRID_Z; ++z) {
+							for (int x = 0; x < ff::GRID_X; ++x) {
+								most = std::max(most, static_cast<double>(under.at(x, z, c)));
+							}
+						}
+						for (int z = 0; z < ff::GRID_Z; ++z) {
+							for (int x = 0; x < ff::GRID_X && most > 0.0; ++x) {
+								top = under.at(x, z, c) > 0.005 * most ? std::max(top, z + 1) : top;
+							}
+						}
+					}
+					CAPTURE(k->name);
+					CAPTURE(under.param);
+					CAPTURE(under.height_m);
+					const double share = static_cast<double>(top) / ff::GRID_Z;
+					least = std::min(least, share);
+					CHECK(share > 0.7);
+				}
+			}
+		}
+	}
+	MESSAGE(solved << " rungs: their light up to " << least << " of their box's height at least");
 	CHECK(solved > 0);
 }
 
