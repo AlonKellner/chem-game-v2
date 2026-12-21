@@ -41,6 +41,9 @@
             "$ref": "#/$defs/edge"
           }
         },
+        "face_knots": {
+          "type": "array"
+        },
         "remainders": {
           "$ref": "#/$defs/save_s_remainders"
         },
@@ -338,6 +341,9 @@
         },
         "soot": {
           "type": "string"
+        },
+        "glass": {
+          "type": "boolean"
         },
         "burnt": {
           "type": "string"
@@ -982,6 +988,9 @@
         "floc_m": {
           "type": "string"
         },
+        "lying": {},
+        "lying_out": {},
+        "floor_out": {},
         "grown": {
           "type": "string"
         },
@@ -1050,6 +1059,34 @@
           },
           "minItems": 2,
           "maxItems": 2
+        },
+        "afloat": {
+          "type": "array",
+          "items": {
+            "type": [
+              "string",
+              "boolean"
+            ]
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "lift": {
+          "type": "array",
+          "items": {
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "lift_strata": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/deposit_of_what_lies"
+          }
         },
         "tipped": {
           "type": "array",

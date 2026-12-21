@@ -168,7 +168,10 @@ TEST_CASE("demo: the session reproduces its golden record, its results are what 
 	CHECK(beaker.at("submitted").get<bool>());
 	CHECK(balloon.at("submitted").get<bool>());
 	// a sealed balloon of CO2
-	CHECK(grams(balloon, "carbon_dioxide") > 0.8);
+	// (Stage 591, the user 2026-12-20: 0.75 g. The wall's profile reads its neck colder than a 1 cm ring's mean did, as the
+	// half-millimetre reference has it: more of the malachite's steam lies there as dew, and more CO2 stays in the flask in its
+	// place, 0.218 g of 0.994 g, the total as it was: 0.776 g in the balloon)
+	CHECK(grams(balloon, "carbon_dioxide") > 0.75);
 	CHECK(balloon.at("on").is_null());
 	// a beaker of water and nothing else that is not air
 	// (Stage 53: 33.6 g; its hot distillate cools slower through its glass and evaporates more; Stage 63: 26.6 g, the

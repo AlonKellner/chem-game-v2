@@ -14,6 +14,9 @@ a sample moved on the eye metric and the most tiles one frame of it changed. A r
 How many frames a row was found in is told and fails nothing (a flicker is counted by the frames looked at). A row the
 run no longer finds is told: the record is made again without it.
 
+(Stage 645) A row may name its owner (`"owner"`: the stage or session that is to mend it), written into the record by hand
+once its row is taken; the record made again keeps it on the row while the row stands.
+
   smooth_record.py check WALK.json...   # held to bench/smooth/; 1: something new, worse, or no record
   smooth_record.py write WALK.json...   # written there; a row new or worse is refused unless --approved
   smooth_record.py shard K N            # the K-th of N shares of the experiments, of like cost by the record's samples
@@ -121,6 +124,10 @@ def run(paths, write, approved, kept_dir, out=print):
                 bad += 1
                 continue
             if write:
+                owners = {(r["step"], r["thing"]): r["owner"] for r in (kept or {}).get("rows", []) if r.get("owner")}
+                for r in now["rows"]:
+                    if (r["step"], r["thing"]) in owners:
+                        r["owner"] = owners[(r["step"], r["thing"])]
                 os.makedirs(kept_dir, exist_ok=True)
                 with open(file, "w") as f:
                     f.write(json.dumps(now, indent="\t", ensure_ascii=False) + "\n")
@@ -215,6 +222,17 @@ def self_test():
         assert go(worse, write=True) == 1 and go(worse) == 1
         assert go(worse, write=True, approved=True) == 0 and go(worse) == 0
         assert go(base, write=True) == 0 and go(worse) == 1
+        # (Stage 645) a row's owner, written by hand, is kept while its row stands, and goes with it
+        record = os.path.join(kept, "x.json")
+        doc = json.load(open(record))
+        doc["rows"][0]["owner"] = "Stage 999"
+        with open(record, "w") as f:
+            json.dump(doc, f)
+        assert go(walk(found(1, "flask", 22.0, 9), found(3, "flask", 5.0, 1)), write=True, approved=True) == 0
+        assert [r.get("owner") for r in json.load(open(record))["rows"]] == ["Stage 999", None]
+        assert go(walk(found(3, "flask", 5.0, 1)), write=True) == 0
+        assert all("owner" not in r for r in json.load(open(record))["rows"])
+        assert go(base, write=True, approved=True) == 0
         # shares: every experiment once, of like cost
         shares = shared({"a": 90, "b": 40, "c": 30, "d": 20, "e": 1}, 2)
         assert sorted(sum(shares, [])) == list("abcde") and shares[0] == ["a", "e"]

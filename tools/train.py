@@ -535,6 +535,11 @@ def scratch_dir(n=0, lane="game"):
                         + ("-tools" if lane == "tools" else "") + ("2" if n else ""))
 
 
+def tooling_scratch(scratch):
+    """(Stage 656) Whether SCRATCH is one of the tooling lane's (scratch_dir's "-tools", "-tools2")."""
+    return re.search(r"-tools2?$", os.path.basename(os.path.normpath(scratch))) is not None
+
+
 def train_ref(n=0, lane="game"):
     """(Stage 309) The branch CI's full gate runs on: land/train, land/train2 for the train stacked on it; (Stage 375)
     land/train-tools, land/train-tools2 for the tooling lane's (land/train* to CI and its readers alike)."""
@@ -570,7 +575,10 @@ def make_train(entries, main_tip, scratch, per_entry=None, run=None, hold=None, 
     per_entry = POINTS_ONCE == "0" if per_entry is None else per_entry
     tip, carried, left, doubt, marked = merged_train(entries, main_tip, scratch, per_entry, run, hold)
     marked = marked_moved(marked, carried)  # (Stage 618) the records its last ride's CI found moved
-    tip = shares_applied(scratch, tip) if carried else tip
+    # (Stage 656) the shares measured after a land written in by the game's trains alone: a tooling train's change is
+    # the tooling's (its verdict carried over a game land where the entries are apart: data/shares.json is read by most)
+    follow = bool(carried) and not tooling_scratch(scratch)
+    tip = shares_applied(scratch, tip) if follow else tip
     if early and carried and not per_entry:
         early(tip, carried)
     if per_entry or not (doubt or marked):
@@ -581,7 +589,7 @@ def make_train(entries, main_tip, scratch, per_entry=None, run=None, hold=None, 
     log(f"the train {tip[:9]}: {why[0][:200]}: made again with its points and records checked at each stage's merge, "
         "to find whose")
     tip, carried, more, _, _ = merged_train([e for e, _ in carried], main_tip, scratch, True, run, hold)
-    tip = shares_applied(scratch, tip) if carried else tip
+    tip = shares_applied(scratch, tip) if carried and not tooling_scratch(scratch) else tip
     return tip, carried, left + more
 
 
@@ -2192,24 +2200,190 @@ def note_flakes(tip, url, names, flakes, owner=None):
     return flakes
 
 
-def carried_over(which, tip, main_tip, new_main, changed_of=None, lane_of=None):
+def carried_over(which, tip, main_tip, new_main, changed_of=None, lane_of=None, gated_of=None, same_of=None):
     """(Stage 375) Whether a train's verdict, gated on TIP made on MAIN_TIP, holds on NEW_MAIN, main moved meanwhile by
     another lane's land: (holds, why). It holds where main moved by its versions alone; or, a game train (WHICH), where
-    main moved by the tooling lane's files alone and none of them is the train's own. A tooling train is gated again
-    over any other change (its entries may read what the game's changed)."""
+    main moved by the tooling lane's files alone and none of them is the train's own. (Stage 656) A tooling train's
+    holds where none of main's files is the train's own and no entry the train's change reaches also reaches what main
+    changed (GATED_OF(tip, own, moved): those entries' names, None where they cannot be told: gated again). A file both
+    changed lets it hold where both made it the same (SAME_OF(a, b, f)), or it is a document or native/CMakeLists.txt
+    (the tooling lane's lines there its self-tests' alone) and the entries are apart over it too."""
     changed_of = changed_of or changed
     lane_of = lane_of or (lambda a, b: lane_between(a, b))
     moved = set(changed_of(main_tip, new_main)) - set(VERSION_FILES)
     if not moved:
         return True, "main moved by its versions alone"
     if which == "tools":
-        return False, f"a tooling train over {len(moved)} files main changed"
+        own = set(changed_of(main_tip, tip)) - set(VERSION_FILES) - set(ADDED_FILES)
+        if TOOLS_CARRY != "1":
+            return False, f"a tooling train over {len(moved)} files main changed"
+        same_of = same_of or same_file
+        both = sorted(f for f in moved & own if not same_of(tip, new_main, f))
+        hard = [f for f in both if not (f.startswith("docs/") or f == SELF_TEST_CMAKE)]
+        if hard:
+            return False, f"main and the train both changed {', '.join(hard[:5])}"
+        apart = sorted(f for f in moved - set(ADDED_FILES) if f not in own or f in both)
+        if not apart:
+            return True, "main moved by the documents both add lines to alone"
+        # (native/CMakeLists.txt of the train's: its self-tests' lines alone, which reach by the scripts they name)
+        reached = (gated_of or gated_reached)(tip, sorted(own - {SELF_TEST_CMAKE}), apart)
+        if reached is None:
+            return False, f"a tooling train over {len(moved)} files main changed (its entries not listed)"
+        scripts, binaries = reached
+        said = lambda names: ", ".join(names[:4]) + (", ..." if len(names) > 4 else "")
+        if binaries:
+            return False, f"main changed {len(apart)} files that {len(binaries)} entries the train's change reaches read: {said(binaries)}"
+        if scripts:
+            most = max(script_cost(n) for n in scripts)
+            if most > RECHECK_MOST_S:
+                return False, (f"main changed {len(apart)} files that {len(scripts)} scripts the train's change reaches read, "
+                               f"one of {most:.0f} s: {said(scripts)}")
+            RECHECK[tip] = scripts
+            return True, (f"main moved by {len(apart)} files that {len(scripts)} scripts the train's change reaches read "
+                          f"({said(scripts)}): run again here on the new main")
+        return True, f"main moved by {len(apart)} files no entry the train's change reaches reads"
     both = sorted(moved & (set(changed_of(main_tip, tip)) - set(VERSION_FILES) - set(ADDED_FILES)))
     if both:
         return False, f"main and the train both changed {', '.join(both[:5])}"
     if lane_of(main_tip, new_main) != "tools":
         return False, f"main moved by the game's files ({len(moved)})"
     return True, f"main moved by the tooling lane's {len(moved)} files alone, none the train's"
+
+
+# (Stage 656, the inbox's q97, 2026-12-21) A tooling train's verdict over a game train's land. Before, any change of
+# main's gated it again: in the 24 hours to 12-21 09:00 ten tooling trains passed CI and were made again (1,133
+# runner-minutes), 628/632/641/642 five times in seven hours, landed at 02:16 when the game lane was quiet. It holds now
+# where no entry its change reaches (as the gate keys entries: reads: labels, a binary's map, what a command names and
+# the tools/ modules those import) also reaches what main changed; an entry whose reads are not known reaches all of
+# it. Main's verification stays the backstop. LAND_TOOLS_CARRY=0: gated again over any change, as before.
+TOOLS_CARRY = os.environ.get("LAND_TOOLS_CARRY", "1")
+LISTING_DIR = "build-listing"  # (Stage 656) the scratch's configured tree whose ctest listing is read (no build)
+TEST_SCRIPT = re.compile(r"(^|/)test_[\w-]+\.(py|sh)$")
+
+
+RECHECK_MOST_S = float(os.environ.get("LAND_RECHECK_MOST_S", "300"))  # (Stage 656) the longest script run again here
+RECHECK = {}  # (Stage 656) a tooling train's tip -> the scripts both changes reach, run again on its new main's tip
+
+
+def script_cost(name, costs=None):
+    """(Stage 656) An entry's measured seconds on this machine (gate_cache's costs of the release tree), 60 where none
+    is."""
+    if costs is None:
+        import gate_cache
+        costs = gate_cache.costs_of(os.path.join(os.path.dirname(L.cache_dir()), "costs", "build-core.txt"))
+    return costs.get(name, 60.0)
+
+
+def recheck_here(scratch, tip, names, run=None):
+    """(Stage 656) The scripts NAMES run on SCRATCH's tree at TIP (its listing's tree configured, nothing built), under
+    the machine's slots: whether they passed (a wait for slots past a minute is no pass: gated again on CI)."""
+    build = os.path.join(scratch, "native", LISTING_DIR)
+    logf = os.path.join(L.cache_dir(), f"train.recheck.{tip[:9]}.log")
+    slots = [sys.executable, "-I", os.path.join(ROOT, "tools", "slots.py"), "run", "--slots", str(min(jobs(), len(names))),
+             "--kind", "test", "--name", "train-recheck", "--"]
+    pattern = "^(" + "|".join(re.escape(n) for n in names) + ")$"
+    env = dict(os.environ, SLOTS_WAIT_MOST_S="60")
+    try:
+        with open(logf, "w") as f:
+            if run is None:
+                subprocess.run(["cmake", "-S", os.path.join(scratch, "native"), "-B", build, "-G", "Ninja",
+                                "-DCHEM_BUILD_EXTENSION=OFF", "-DCHEM_BUILD_TESTS=ON"], cwd=scratch, check=True,
+                               stdout=f, stderr=subprocess.STDOUT, timeout=300)
+            rc = (run or subprocess.run)(slots + ["ctest", "-R", pattern, "-j", str(len(names)), "--output-on-failure",
+                                                  "--timeout", str(int(RECHECK_MOST_S * 3))],
+                                         cwd=build, env=env, stdout=f, stderr=subprocess.STDOUT,
+                                         timeout=RECHECK_MOST_S * 4).returncode
+    except (OSError, subprocess.SubprocessError) as e:
+        log(f"the train {tip[:9]}: its scripts not run again here ({e})")
+        return False
+    log(f"the train {tip[:9]}: {', '.join(names)} run again here: " + ("passed" if rc == 0 else f"failed ({logf})"))
+    return rc == 0
+
+
+def same_file(a, b, f):
+    """(Stage 656) Whether F is the same at commits A and B (both there, one blob)."""
+    got = [L.git("rev-parse", "--verify", "-q", f"{c}:{f}", check=False).stdout.strip() for c in (a, b)]
+    return bool(got[0]) and got[0] == got[1]
+
+
+def under(f, paths):
+    """(Stage 656) Whether file F is one of PATHS or under one."""
+    return any(f == p.rstrip("/") or f.startswith(p.rstrip("/") + "/") for p in paths)
+
+
+def entry_reach(t, root, build, impact_map, read):
+    """(Stage 656) What an entry of a ctest listing (ROOT's, its tree BUILD) reaches, as the gate keys it: (paths,
+    game, everything). PATHS: its reads: labels, the repository's paths its command names (a tools/ script with the
+    tools/ modules it imports at any depth (READ(path): its text or None), a shell script the whole of tools/), its
+    map's files read. GAME: it runs a binary of the tree (every file of the game's reaches it). EVERYTHING: a script
+    that names no reads and is no self-test (what it reads is not known)."""
+    import workflow_imports
+    cmd = t.get("command") or []
+    props = {p["name"]: p["value"] for p in t.get("properties", [])}
+    reads = [l[6:] for l in (props.get("LABELS") or []) if l.startswith("reads:")]
+    text = " ".join(cmd)
+    game = any(b + "/" in text or text.endswith(b) for b in {build, os.path.realpath(build)})
+    named = set()
+    for r in {root, os.path.realpath(root)}:
+        for m in re.finditer(re.escape(r) + r"/([^\s\"';&|)]+)", text):
+            p = m.group(1).rstrip("/")
+            if not p.startswith(os.path.relpath(build, root)):
+                named.add(p)
+    paths = set(reads) | named
+    for p in named:
+        if p.startswith("tools/") and p.endswith(".py"):
+            paths |= workflow_imports.imports(p, read)
+        elif p.startswith("tools/") and p.endswith(".sh") and not reads:
+            paths.add("tools")  # (a shell script's reads unnamed: what it runs of tools/ is not known)
+    paths |= set((impact_map.get(t["name"]) or {}).get("data", []))
+    self_test = "--self-test" in cmd or "self-test" in cmd or any(TEST_SCRIPT.search(p) for p in named)
+    everything = not game and not reads and not self_test and any(p.startswith("tools/") for p in named)
+    return sorted(paths), game, everything
+
+
+def reached_both(listing, root, build, own, moved, impact_map, read):
+    """(Stage 656) The entries of LISTING that OWN (the train's files) reaches and MOVED (main's) reaches too, as
+    (scripts, binaries): those that run a binary of the tree apart. OWN reaches an entry by its PATHS; MOVED by its
+    paths, any file of the game's where it runs a binary, anything where its reads are not known."""
+    scripts, binaries = [], []
+    for t in listing:
+        paths, game, everything = entry_reach(t, root, build, impact_map, read)
+        if not any(under(f, paths) for f in own):
+            continue
+        if everything or any(under(f, paths) for f in moved) or (game and any(not tooling_path(f) for f in moved)):
+            (binaries if game else scripts).append(t["name"])
+    return sorted(scripts), sorted(binaries)
+
+
+def gated_reached(tip, own, moved, scratches=None):
+    """(Stage 656) The entries a tooling train's change (OWN, gated on TIP) reaches that main's change (MOVED) reaches
+    too, by the ctest listing of TIP's tree (its scratch, configured in LISTING_DIR: about a second, nothing built) and
+    the impact map. None where they cannot be told (no scratch at TIP, the configure or the listing failed)."""
+    import impact
+    for scratch in (scratches if scratches is not None else [scratch_dir(0, "tools"), scratch_dir(1, "tools")]):
+        if not os.path.isdir(scratch) or sh("rev-parse", "HEAD", cwd=scratch).stdout.strip() != tip:
+            continue
+        build = os.path.join(scratch, "native", LISTING_DIR)
+        try:
+            subprocess.run(["cmake", "-S", os.path.join(scratch, "native"), "-B", build, "-G", "Ninja",
+                            "-DCHEM_BUILD_EXTENSION=OFF", "-DCHEM_BUILD_TESTS=ON"], cwd=scratch, check=True,
+                           capture_output=True, timeout=300)
+            got = subprocess.run(["ctest", "--show-only=json-v1"], cwd=build, check=True, capture_output=True,
+                                 text=True, timeout=120)
+            listing = json.loads(got.stdout)["tests"]
+        except (OSError, subprocess.SubprocessError, ValueError, KeyError) as e:
+            log(f"the train {tip[:9]}: its entries not listed ({e})")
+            return None
+
+        def read(p):
+            try:
+                with open(os.path.join(scratch, p), errors="replace") as f:
+                    return f.read()
+            except OSError:
+                return None
+        return reached_both(listing, scratch, build, own, moved, impact.load() or {}, read)
+    log(f"the train {tip[:9]}: no scratch at its tip to list its entries from")
+    return None
 
 
 def remade_on(ref, tip, main_tip, new_main, carried, why, make=None, changed_of=None):
@@ -2255,6 +2429,10 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
             if now_main != main_tip:
                 holds, why = carried_over(lane_of_ref(ref)[0], tip, main_tip, now_main)
                 again_on = remade_on(ref, tip, main_tip, now_main, carried, why) if holds else None
+                scripts = RECHECK.pop(tip, None)  # (Stage 656) those both changes reach, run on the new tip here
+                if again_on is not None and scripts and not recheck_here(scratch_dir(*reversed(lane_of_ref(ref))),
+                                                                         again_on[0], scripts):
+                    again_on, why = None, f"{why}; they failed here"
                 if again_on is None:
                     log(f"main moved while the train was gated ({why}): made again on it")
                     return None
@@ -2869,6 +3047,7 @@ def self_tests():
     assert [halves(n) for n in (1, 2, 3, 4, 5, 8)] == [1, 1, 1, 2, 2, 4]
     self_test_371()  # (Stage 371) priorities
     self_test_375()  # (Stage 375) lanes
+    self_test_656()  # (Stage 656) a tooling train's verdict over a game land
     self_test_397()
     # (Stage 285) each change of the queue noted in queue.log, who made it; a write that changes nothing is not
     import tempfile
@@ -3257,6 +3436,121 @@ def self_test_397():
         EARLY.clear()
 
 
+def self_test_656():
+    """(Stage 656) A tooling train's verdict over a game land: what an entry reaches; the entries both changes reach; a
+    verdict held where they are apart, the scripts both reach run again here, gated again where a binary is reached, a
+    script is long, the entries cannot be listed, a file both changed is code; the shares left to the game's trains."""
+    import contextlib
+    import io
+    import tempfile
+    root, build = "/r", "/r/native/build-listing"
+    py = lambda *a: {"command": ["/usr/bin/python3", "-I", *a]}
+    def entry(name, cmd, reads=()):
+        return {"name": name, "command": cmd,
+                "properties": [{"name": "LABELS", "value": [f"reads:{r}" for r in reads]}] if reads else []}
+    src = {"tools/a.py": "import b\n", "tools/b.py": "import os\n", "tools/c.py": "", "tools/lint.py": "",
+           "tools/test_x.sh": ""}
+    read = src.get
+    listing = [
+        entry("a_self_test", py("/r/tools/a.py", "--self-test")["command"]),            # a.py, b.py by its import
+        entry("c_labelled", py("/r/tools/c.py")["command"], ["tools/c.py", "data/x"]),  # its reads
+        entry("x_test", ["/bin/bash", "/r/tools/test_x.sh"]),                           # a shell script: tools/
+        entry("lint", py("/r/tools/lint.py")["command"]),                               # reads not known
+        entry("game_check", ["/r/native/build-listing/chem_tool", "check"], ["docs/RULES.md"]),
+        entry("layer", ["cmake", "-DDIR=/r/native/core", "-P", "/r/native/tools/check.cmake"]),
+        entry("bench", ["/r/native/build-listing/lab_tests", "-tc=x"]),
+    ]
+    reach = {t["name"]: entry_reach(t, root, build, {"bench": {"data": ["data/benches/a.json"]}}, read) for t in listing}
+    assert reach["a_self_test"] == (["tools/a.py", "tools/b.py"], False, False), reach["a_self_test"]
+    assert reach["c_labelled"] == (["data/x", "tools/c.py"], False, False), reach["c_labelled"]
+    assert reach["x_test"] == (["tools", "tools/test_x.sh"], False, False), reach["x_test"]
+    assert reach["lint"] == (["tools/lint.py"], False, True), reach["lint"]  # (what it reads is not known)
+    assert reach["game_check"] == (["docs/RULES.md"], True, False), reach["game_check"]
+    assert reach["layer"] == (["native/core", "native/tools/check.cmake"], False, False), reach["layer"]
+    assert reach["bench"] == (["data/benches/a.json"], True, False), reach["bench"]
+    both = lambda own, moved: reached_both(listing, root, build, own, moved, {}, read)
+    # a game land apart from what the train's change reaches: none
+    assert both(["tools/c.py", "tools/a.py"], ["native/game/src/lab.cpp", "data/y.json"]) == ([], [])
+    # (the inbox's ask) a game land that does reach an entry the train gated: it is named
+    assert both(["tools/c.py"], ["data/x/1.json"]) == (["c_labelled"], [])
+    assert both(["docs/RULES.md"], ["native/game/src/lab.cpp"]) == ([], ["game_check"])  # (a binary the game's change moved)
+    assert both(["tools/lint.py"], ["engines/godot/x.gd"]) == (["lint"], [])  # (reads not known: anything)
+    assert both(["tools/b.py"], ["data/y.json"]) == ([], [])  # (a.py imports b: a_self_test is its; data/y.json none)
+    assert both(["tools/b.py"], ["tools/test_x.sh"]) == (["x_test"], [])  # (a shell script unlabelled: all of tools/)
+    assert both(["tools/b.py", "tools/test_x.sh"], ["tools/a.py"]) == (["a_self_test", "x_test"], [])
+    # the verdict
+    files = {("M", "U"): ["tools/c.py", "CHANGELOG.md", "docs/TDD_9.md"], ("M", "G"): ["native/game/src/lab.cpp", "GAME_SPEC.md"]}
+    ch = lambda a, b: files[(a, b)]
+    apart = lambda tip, own, moved: ([], [])
+    cases = []
+    def over(gated, same=lambda *a: False):
+        RECHECK.clear()
+        return carried_over("tools", "U", "M", "G", ch, gated_of=lambda tip, own, moved: (cases.append((own, moved)), gated(tip, own, moved))[1],
+                            same_of=same)
+    assert over(apart) == (True, "main moved by 1 files no entry the train's change reaches reads")
+    assert cases[-1] == (["docs/TDD_9.md", "tools/c.py"], ["native/game/src/lab.cpp"]), cases[-1]
+    held, why = over(lambda *a: ([], ["game_check"]))
+    assert not held and "1 entries the train's change reaches read: game_check" in why, why
+    held, why = over(lambda *a: (["c_labelled"], []))
+    assert held and RECHECK == {"U": ["c_labelled"]} and "run again here" in why, why  # (c_labelled: 60 s unmeasured)
+    saved = globals()["RECHECK_MOST_S"]
+    globals()["RECHECK_MOST_S"] = 30.0
+    try:
+        held, why = over(lambda *a: (["c_labelled"], []))
+        assert not held and "one of 60 s" in why and not RECHECK, why
+    finally:
+        globals()["RECHECK_MOST_S"] = saved
+    assert not over(lambda *a: None)[0]
+    files[("M", "G")] = ["native/game/src/lab.cpp", "tools/c.py"]
+    held, why = over(apart)
+    assert not held and why == "main and the train both changed tools/c.py", why
+    assert over(apart, same=lambda a, b, f: f == "tools/c.py")[0]  # (both made it the same: the shares the train writes)
+    files[("M", "G")] = ["native/game/src/lab.cpp", "docs/TDD_9.md", "native/CMakeLists.txt"]
+    files[("M", "U")] = ["tools/c.py", "docs/TDD_9.md", "native/CMakeLists.txt"]
+    assert over(apart)[0] and cases[-1] == (["docs/TDD_9.md", "tools/c.py"],
+                                           ["docs/TDD_9.md", "native/CMakeLists.txt", "native/game/src/lab.cpp"]), cases[-1]
+    files[("M", "G")] = ["Makefile"]
+    files[("M", "U")] = ["Makefile", "tools/c.py"]
+    assert over(apart)[1] == "main and the train both changed Makefile"  # (it drives every gate: gated again)
+    saved = globals()["TOOLS_CARRY"]
+    globals()["TOOLS_CARRY"] = "0"
+    try:
+        files[("M", "G")] = ["native/game/src/lab.cpp"]
+        assert over(apart) == (False, "a tooling train over 1 files main changed")  # (as before Stage 656)
+    finally:
+        globals()["TOOLS_CARRY"] = saved
+    # the scripts run again here: passed, failed; a scratch and a tip
+    assert tooling_scratch("/x/.claude/worktrees/train-tools") and tooling_scratch("/x/train-tools2/")
+    assert not tooling_scratch("/x/train") and not tooling_scratch("/x/train2")
+    with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()) as said:
+        os.makedirs(os.path.join(d, "native", LISTING_DIR))
+        ran = []
+        ok = lambda args, **kw: (ran.append(args), subprocess.CompletedProcess(args, 0))[1]
+        bad = lambda args, **kw: subprocess.CompletedProcess(args, 8)
+        saved_cache = L.cache_dir
+        L.cache_dir = lambda: d
+        try:
+            assert recheck_here(d, "T" * 40, ["a_self_test", "x_test"], run=ok)
+            assert not recheck_here(d, "T" * 40, ["a_self_test"], run=bad)
+        finally:
+            L.cache_dir = saved_cache
+        assert "^(a_self_test|x_test)$" in ran[0] and "slots.py" in " ".join(ran[0]), ran[0]
+        assert "run again here: passed" in said.getvalue() and "failed" in said.getvalue()
+    # (the shares measured after a land) written in by the game's trains alone
+    wrote = []
+    saved_apply = globals()["shares_applied"]
+    saved_merged = globals()["merged_train"]
+    globals()["shares_applied"] = lambda scratch, tip: (wrote.append(scratch), "S")[1]
+    globals()["merged_train"] = lambda entries, main_tip, scratch, per_entry, run, hold: ("T", [(e, "c") for e in entries], [], [], [])
+    try:
+        assert make_train([{"branch": "stage-1"}], "M", "/x/train-tools", per_entry=False)[0] == "T"
+        assert make_train([{"branch": "stage-1"}], "M", "/x/train", per_entry=False)[0] == "S"
+    finally:
+        globals()["shares_applied"] = saved_apply
+        globals()["merged_train"] = saved_merged
+    assert wrote == ["/x/train"], wrote
+
+
 def self_test_375():
     """(Stage 375) The tooling lane: what is the tooling's; a verdict carried over another lane's land, or not; a train
     made again on the new main; a tooling train landed while a game train is gated; its gate CI's alone."""
@@ -3300,8 +3594,8 @@ def self_test_375():
     assert carried_over("game", "T", "M", "V", ch, ln)[0]  # (versions alone)
     assert carried_over("tools", "U", "M", "V", ch, ln)[0]
     assert not carried_over("game", "T", "M", "G", ch, ln)[0]  # (a game train landed: gated again)
-    assert not carried_over("tools", "U", "M", "G", ch, ln)[0]
-    assert not carried_over("tools", "U", "M", "N", ch, ln)[0]  # (a tooling train over any other change: again)
+    assert not carried_over("tools", "U", "M", "G", ch, ln, gated_of=lambda *a: None)[0]  # (Stage 656: not listed)
+    assert not carried_over("tools", "U", "M", "N", ch, ln, same_of=lambda *a: False)[0]  # (both changed train.py)
     files[("M", "T")] = ["tools/train.py", "native/core/src/sim.cpp"]
     held, why = carried_over("game", "T", "M", "N", ch, ln)
     assert not held and "both changed tools/train.py" in why, why
