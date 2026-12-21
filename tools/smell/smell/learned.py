@@ -117,26 +117,34 @@ def _bands():
 
         two, floor = True, 2.0
 
-        def __init__(self, side: int = 112, fixed: dict | None = None):
+        def __init__(self, side: int | None = None, fixed: dict | None = None, edge: str | None = None):
             """`fixed` (Stage 639): knobs a smell does not decide, each held at a value (a name to it); the
-            parameters are then the two colours and the other knobs, in their order."""
+            parameters are then the two colours and the other knobs, in their order. `edge` (Stage 659, tried):
+            none, the research's soft pictures; "sharp", the finding sees the edge a pixel wide, as the game draws
+            it; "learned", the edge's softness (set before the morph) a number of each row's own, its last
+            (`procedural.soft_of`); "two", that and the softness laid on after the morph (`procedural.edge`). Any
+            is drawn at the encoder's own size, where a pixel is the pixel it is scored at (`side`: the finding's
+            pictures' side, to tell the edge's part from the size's; none: 112, and 224 with an edge)."""
             super().__init__()
-            self.side, self.fixed = side, dict(fixed or {})
+            self.side, self.fixed, self.edge = side or (224 if edge else 112), dict(fixed or {}), edge
             names = procedural.KNOBS["bands"]
-            assert set(self.fixed) <= set(names)
+            assert set(self.fixed) <= set(names) and edge in (None, "sharp", "learned", "two")
             self.free = [k for k, name in enumerate(names) if name not in self.fixed]
-            self.code, self.P = len(self.free), 6 + len(self.free)
+            self.own = {"learned": 1, "two": 2}.get(edge, 0)  # the edge's own numbers, a row's last: its softness set before the morph, and laid on after it
+            self.code = len(self.free) + self.own
+            self.P = 6 + self.code
 
         def knobs(self, code):
-            """The look's nine knobs (n, 9) of the free ones (n, code)."""
-            if not self.fixed:
+            """The look's nine knobs (n, 9) of the free ones (n, code); with a learned edge its softness after them."""
+            if not self.fixed and not self.own:
                 return code
             names = procedural.KNOBS["bands"]
             at = {k: j for j, k in enumerate(self.free)}
-            return torch.stack([code[:, at[k]] if k in at else torch.full_like(code[:, 0], float(self.fixed[names[k]])) for k in range(len(names))], dim=1)
+            nine = [code[:, at[k]] if k in at else torch.full_like(code[:, 0], float(self.fixed[names[k]])) for k in range(len(names))]
+            return torch.stack(nine + [code[:, len(self.free) + j] for j in range(self.own)], dim=1)
 
         def mask(self, code, size: int | None = None):
-            return procedural.bands(self.knobs(code), size or self.side)[:, None]
+            return procedural.bands(self.knobs(code), size or self.side, sharp=True if self.edge == "sharp" else None)[:, None]
 
         def at(self, params, size: int):
             fg, bg = colour_torch(params[:, 0:3]), colour_torch(params[:, 3:6])
@@ -151,7 +159,7 @@ def _bands():
 
 def look(code: int = CODE, two: bool = False, kind: str = "print", **more):
     """The look trained through: "print", a mask learned with the mapping; "bands", `procedural.bands`, fixed."""
-    return _bands()(fixed=more.get("fixed")) if kind == "bands" else _module()(code, two, **more)
+    return _bands()(side=more.get("side"), fixed=more.get("fixed"), edge=more.get("edge")) if kind == "bands" else _module()(code, two, **more)
 
 
 def views(img, rng: np.random.Generator, size: int, noise: float = 0.02):
@@ -319,7 +327,7 @@ class Found:
 
     def __init__(self, ids: list[str], rows: np.ndarray, drawn=None, config: dict | None = None):
         self.ids, self.rows, self.config = list(ids), np.asarray(rows, dtype=np.float32), dict(config or {})
-        self.look = drawn or look(kind="bands", fixed=self.config.get("fixed"))
+        self.look = drawn or look(kind="bands", fixed=self.config.get("fixed"), edge=self.config.get("edge"))
 
     def of(self, ids: list[str]) -> np.ndarray:
         at = {i: k for k, i in enumerate(self.ids)}
@@ -336,8 +344,22 @@ class Found:
         return Learned.pictures(self, params, size, batch)
 
 
+NOTHING = {"curl": 0.0, "wiggle": 0.0, "breakup": 0.0, "rough": 0.0, "soft before": 0.0, "soft after": 0.0}  # (Stage 659) the numbers of
+# a look's form that have a nothing, and where it is. The others of the form (the scale, the teeth and their shape, the
+# cover) have a least and a most and no nothing; and the colours pay nothing (the user, 2026-12-21: "Don't apply the
+# normalization on colors, only on shape knobs")
+
+
+def numbers_of(drawn) -> list[str]:
+    """The names of a row's numbers, in their order: the two colours, the look's free knobs, the edge's own."""
+    from . import procedural
+
+    return PARTS + [procedural.KNOBS["bands"][k] for k in drawn.free] + ["soft before", "soft after"][: getattr(drawn, "own", 0)]
+
+
 def found_together(drawn, critics: list, ts: list, qs, rng: np.random.Generator, steps: int = 240, tell: float = 2.0, table: int = 512,
-                   frozen: tuple | None = None, most: int = 96, said=None, scales: tuple | None = None) -> np.ndarray:  # fmt: skip
+                   frozen: tuple | None = None, most: int = 96, said=None, scales: tuple | None = None, first: np.ndarray | None = None,
+                   rate: float = 0.05, pin: dict | None = None, l1: float = 0.0) -> np.ndarray:  # fmt: skip
     """The look's parameters (n, P) of `n` smells found **together and with no mapping** (the user, 2026-12-20:
     "shouldn't we just optimize against the judge gradient directly for each compound individually? ... not
     relying on the weak mapping capabilities"): every smell's fifteen numbers are free, and go by gradient through
@@ -355,7 +377,14 @@ def found_together(drawn, critics: list, ts: list, qs, rng: np.random.Generator,
     they do not all fit (Stage 654), half of them are dealt from the frozen rows whose smells are nearest the rows
     being found (each one's eight nearest): those are the looks a new one must lie beside, and dealt evenly from
     hundreds they would come up once in many steps. `scales`: the term's three (`_range`'s), for a table found a
-    part at a time, so every part is held to the same ones."""
+    part at a time, so every part is held to the same ones. `first` (Stage 659): the rows they start from in
+    place of the random settings (several starts' middle, to be polished), at the step `rate`. `pin` (Stage 659's
+    ablation): numbers every row has the same, a column of the row to its value: the finding does without them,
+    and the rows keep their shape. `l1` (the user, 2026-12-21: "L1 normalization on the parameter space, such
+    that parameters are encouraged to be zeroed out if they have no important role to play"): what a row pays for
+    each number of its form that has a nothing, by how far it is from it (`NOTHING`: a swirl, a swing, a breakup, a
+    roughness or a softness of none; the colours pay nothing); a number a smell's words do not ask for then comes to rest at
+    nothing, not wherever its start left it."""
     import torch
 
     assert hasattr(drawn, "at"), "a look of a procedure's"
@@ -365,6 +394,8 @@ def found_together(drawn, critics: list, ts: list, qs, rng: np.random.Generator,
     qs = torch.as_tensor(np.asarray(qs, dtype=np.float32))
     ts = [torch.as_tensor(np.asarray(t, dtype=np.float32)) for t in ts]
     start = rng.uniform(0.05, 0.95, (table, code)).astype(np.float32)
+    if getattr(drawn, "own", 0):
+        start[:, len(drawn.free) :] = 0.03  # every row starts with its edge a pixel wide, as the game draws it today
     with torch.no_grad():
         score = 0.0
         for c, t in zip(critics, ts):
@@ -375,7 +406,9 @@ def found_together(drawn, critics: list, ts: list, qs, rng: np.random.Generator,
             z = torch.cat(z)
             z = torch.nn.functional.normalize(z - z.mean(dim=0, keepdim=True), dim=1)
             score = score + z @ t.T  # (a look with a knob held: `mask` takes the free ones)
+    given = first
     first = np.column_stack([np.tile([0.75, 0.5, 0.5, 0.35, 0.5, 0.5], (n, 1)) + rng.normal(0, 0.05, (n, 6)), start[score.argmax(dim=0).numpy()]])
+    first = first if given is None else np.asarray(given, dtype=np.float32)
     first = np.clip(first, 0.03, 0.97).astype(np.float32)
     raw = torch.tensor(np.log(first / (1.0 - first))).requires_grad_(True)
     held = None
@@ -388,10 +421,21 @@ def found_together(drawn, critics: list, ts: list, qs, rng: np.random.Generator,
         beside = np.unique(torch.topk(qs @ held[2].T, min(8, len(held[0])), dim=1).indices.numpy())
     if said and tell:
         said(f"the tell term's scales: two random looks {wide[0]:.3f} apart colourless and {wide[2]:.3f} whole, two smells {wide[1]:.3f} apart")
-    opt = torch.optim.Adam([raw], lr=0.05)
-    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, max(steps, 1), eta_min=0.005)
+    opt = torch.optim.Adam([raw], lr=rate)
+    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, max(steps, 1), eta_min=0.1 * rate)
+    nothing, paid = torch.zeros(P), torch.zeros(P)
+    if l1:
+        for col, name in enumerate(numbers_of(drawn)):
+            if name in NOTHING:
+                nothing[col], paid[col] = NOTHING[name], 1.0
+    pinned = torch.zeros(P, dtype=torch.bool)
+    pins = torch.zeros(P)
+    for col, value in (pin or {}).items():
+        pinned[col], pins[col] = True, float(value)
     for step in range(steps):
         params = torch.sigmoid(raw)
+        if pin:
+            params = torch.where(pinned[None], pins[None], params)
         every, points, wants = params, qs, ts
         if held:
             if beside is None:
@@ -405,6 +449,8 @@ def found_together(drawn, critics: list, ts: list, qs, rng: np.random.Generator,
             wants = [torch.cat([t, h[some]]) for t, h in zip(ts, held[1])]
         img = drawn(every.to(where))
         loss = len(critics) * getattr(drawn, "floor", 0.0) * torch.relu(0.25 - (params[:, 0] - params[:, 3]).abs()).mean()
+        if l1:
+            loss = loss + len(critics) * l1 * ((params - nothing[None]).abs() * paid[None]).sum(dim=1).mean()
         off = ~torch.eye(len(every), dtype=torch.bool)
         mine = torch.zeros(len(every), len(every), dtype=torch.bool)
         mine[:n] = True  # the pairs a row being found is of: two frozen rows' distance is nobody's to change
@@ -428,8 +474,12 @@ def found_together(drawn, critics: list, ts: list, qs, rng: np.random.Generator,
     out = torch.sigmoid(raw).detach().numpy()
     from . import procedural
 
+    for col, value in (pin or {}).items():
+        out[:, col] = float(value)
     cover = procedural.KNOBS["bands"].index("cover")
-    if cover in drawn.free or abs(float(drawn.fixed.get("cover", 0.5)) - 0.5) < 1e-9:
+    if pin:
+        pass  # pinned numbers stay where they are pinned: the two colours are not changed over
+    elif cover in drawn.free or abs(float(drawn.fixed.get("cover", 0.5)) - 0.5) < 1e-9:
         over = out[:, 0] < out[:, 3]  # the darker colour as the foreground: the same picture with its sides changed over
         fg, bg = out[over, 0:3].copy(), out[over, 3:6].copy()
         out[over, 0:3], out[over, 3:6] = bg, fg

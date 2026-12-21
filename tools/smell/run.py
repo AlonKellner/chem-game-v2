@@ -188,6 +188,12 @@ def _main(argv: list[str] | None = None) -> int:
     p.add_argument("--on", default="clip_laion", help="the encoders found against, by commas")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--add", help="rows found against the kept table as it stands, by commas: no row of it moves (a compound added later)")
+    p.add_argument("--start", help="(Stage 659) a kept table whose rows the finding starts from (to polish them), not random settings")
+    p.add_argument("--rate", type=float, default=0.05, help="the first step's size (smaller to polish)")
+    p.add_argument("--l1", type=float, default=0.0, help="(Stage 659) what a number that has a nothing pays for being away from it (learned.NOTHING)")
+    p.add_argument("--side", type=int, default=0, help="(Stage 659) the side of the pictures the finding draws (112; 224 with --edge)")
+    p.add_argument("--pin", help="(Stage 659's ablation) numbers every row has the same, name=value by commas (front+lightness, front+colour+a, ..., scale, ..., softness)")
+    p.add_argument("--edge", default="", choices=["", "sharp", "learned", "two", "balanced"], help="(Stage 659) the finding sees the edge a pixel wide; or each row's softness (before the morph) is its own number; or two: that and the softness laid on after the morph")
     p.add_argument("--without", help="rows left out of the finding, by commas (to add them after)")
     p.add_argument("--hold", default="", help="knobs held at their value, by commas (direction: the overlay draws one for the whole plane; cover)")
     p.add_argument("--wide", action="store_true", help="(Stage 654) the wide table: a look for each distinct words of the lab's rows and of every compound the sources describe, "
@@ -266,6 +272,7 @@ def _main(argv: list[str] | None = None) -> int:
     p.add_argument("--selftest", action="store_true", help="open the page in a headless Chrome and have it check itself")
     p.add_argument("--read", default=None, help="a saved file of answers: say what it holds")
     p.add_argument("--record", default=None, help="with --read: write what it holds to this file (bench/smell/review.json)")
+    p.add_argument("--knobs", default=None, help="(Stage 659) the knobs' panel in place of the page (build/smell/knobs.html): kept tables to choose from, name=label by semicolons")
     p = sub.add_parser("store", help="(Stage 658) the smell store's size by its parts; held to its most")
     p.add_argument("--most", type=float, default=None, help="GB (none: SMELL_STORE_MOST_GB, else 12)")
     p.add_argument("--dry", action="store_true", help="say what would go and remove nothing")
@@ -298,6 +305,15 @@ def _main(argv: list[str] | None = None) -> int:
 
         from smell import review
 
+        if args.knobs is not None:  # (Stage 659) the knobs' panel: name=label by semicolons (none: today's table)
+            tables = dict(kv.split("=", 1) for kv in args.knobs.split(";") if kv) or None
+            path = review.knobs_write("build/smell/knobs.html", tables)
+            print(path)
+            if args.selftest:
+                got = review.selftest(path, 60)
+                print("the panel's own check: " + ("ok" if got["program"] and got["drawn"] and not got["errors"] else "FAILED") + f" ({got})")
+                return 0 if got["program"] and got["drawn"] and not got["errors"] else 1
+            return 0
         if args.read:
             with open(args.read, encoding="utf-8") as f:
                 v = review.read(json.load(f))
@@ -606,11 +622,15 @@ def _main(argv: list[str] | None = None) -> int:
         ts = [mappings._unit(t - t.mean(axis=0)) for t in ts]
         qs = mappings._unit(smells["q"] - smells["q"].mean(axis=0))
         fixed = {k: learned.FIXED[k] for k in args.hold.split(",") if k}
-        drawn = learned.look(kind="bands", fixed=fixed or None)
+        args.edge = "two" if args.edge == "balanced" else args.edge  # (the first name of it, when it was a softness and its balance)
+        drawn = learned.look(kind="bands", fixed=fixed or None, edge=args.edge or None, side=args.side or None)
         rng = np.random.default_rng(args.seed)
         torch.manual_seed(args.seed)
         say = lambda line: print(line, flush=True)  # noqa: E731
         config = {"kind": "bands", "found": True, "steps": args.steps, "tell": args.tell, "on": args.on, "seed": args.seed} | ({"fixed": fixed} if fixed else {})
+        config |= {"edge": args.edge} if args.edge else {}
+        config |= {"side": args.side} if args.side else {}
+        config |= {"l1": args.l1} if args.l1 else {}
         if args.add:
             table = learned.found_table(args.name)
             new = [i for i in args.add.split(",") if i in ids]
@@ -623,7 +643,18 @@ def _main(argv: list[str] | None = None) -> int:
         else:
             out_of = set((args.without or "").split(","))
             keep = [k for k, i in enumerate(ids) if i not in out_of]
-            got = learned.found_together(drawn, critics, [t[keep] for t in ts], qs[keep], rng, args.steps, args.tell, said=say)
+            first = None
+            if args.start:  # (Stage 659) polished from a kept table's rows (several starts' middle), in short and small steps
+                first = learned.found_table(args.start).of([ids[k] for k in keep])
+                config |= {"start": args.start, "rate": args.rate}
+            pin = None
+            if args.pin:  # (Stage 659's ablation) numbers every row has the same: "name=value" by commas, a name with "+" for spaces
+                from smell import procedural
+
+                names = learned.PARTS + [procedural.KNOBS["bands"][k] for k in drawn.free] + ["soft before", "soft after"][: getattr(drawn, "own", 0)]
+                pin = {names.index(k.replace("+", " ")): float(v) for k, v in (kv.split("=") for kv in args.pin.split(","))}
+                config |= {"pin": args.pin}
+            got = learned.found_together(drawn, critics, [t[keep] for t in ts], qs[keep], rng, args.steps, args.tell, said=say, first=first, rate=args.rate, pin=pin, l1=args.l1)
             model = learned.Found([ids[k] for k in keep], got, config=config)
         print(learned.found_keep(model, args.name))
         return 0

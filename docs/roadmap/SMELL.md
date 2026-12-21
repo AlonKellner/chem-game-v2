@@ -469,6 +469,25 @@ every smell":
     the edge a pixel wide; the go for the game stages (T-SMELL-5d to 8). No row called wrong. Asked with it: a
     small test of the edge's width as a number the finding learns (a pixel today), taken only if the gain is
     clear.
+25. **Every number of the look is kept, the edge's two with them** (the user, 2026-12-21, in the smell session,
+    after the sheets and the knobs' panel of Stage 659: "I really like the expressivity of all parameters,
+    including edge parameters, so I say we keep all of them by default, but if you have any new information that
+    might change my decision let me know"; after the sheet of a table that learned them: "I approve of the
+    learned soft edge parameters"). So a row is sixteen numbers: the two colours (six), the eight free knobs (the
+    direction held) and **the edge's two softnesses**, each a width added to the pixel's, in the field's own
+    units (so they grow with the bands and the edge is never under the pixel): one **set before the morph**
+    (wider where the bands are stretched: the user's idea, "before the morph could mean that after the morph the
+    edge width is variable in a single image") and one **laid on after it** (as wide everywhere). Two knobs that
+    each do something whatever the other is, not a softness and its balance (the user: "one is not gated behind
+    the other ... so we always have a training signal"). The ablation (Stage 659) is reported, and decides
+    nothing by itself.
+26. **A number with no part to play comes to rest at nothing** (the user, 2026-12-21: "perhaps we should add L1
+    normalization on the parameter space, such that parameters are encouraged to be zeroed out if they have no
+    important role to play"): the finding pays for each number of the form that has a nothing by how far
+    it is from it (a swirl, a swing, a breakup, a roughness, a softness of none); the colours pay nothing (the
+    user: "Don't apply the normalization on colors, only on shape knobs"). Its weight by measure
+    (Stage 659): what it costs the telling apart, how many numbers it brings to nothing, and whether starts then
+    agree.
 
 **What "works" means (the second plan's measures),** scored on held-out smells by an encoder that took no part in
 training, and on the lab's rows as a set: D1 each lab smell recognised among the others; D2 no two different smells

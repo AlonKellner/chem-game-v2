@@ -1,0 +1,128 @@
+"""The edge's two softnesses, the finder's pins and its L1 term, the knobs' panel (Stage 659)."""
+
+import numpy as np
+import pytest
+import torch
+
+from smell import learned, procedural, review, shader
+
+
+class Critic:
+    size, enc = 32, None
+
+    def __call__(self, img):
+        z = torch.nn.functional.avg_pool2d(img, 4).flatten(1)
+        return torch.nn.functional.normalize(z - z.mean(dim=1, keepdim=True), dim=1)
+
+
+def _knobs(**change):
+    base = {"scale": 0.5, "teeth": 0.5, "direction": 0.15, "curl": 0.0, "wiggle": 0.0, "point": 0.33, "breakup": 0.0, "rough": 0.0, "cover": 0.5} | change
+    return [base[n] for n in procedural.KNOBS["bands"]]
+
+
+def _widths(q, size: int = 320):
+    """An edge's widths in pixels where the mask is at its middle (a smoothstep's slope there is 1.5 over its width)."""
+    m = procedural.bands(torch.tensor([q], dtype=torch.float32), size)[0]
+    gy, gx = torch.gradient(m)
+    at = (m > 0.47) & (m < 0.53)
+    return (1.5 / torch.sqrt(gx * gx + gy * gy)[at].clamp_min(1e-4)).numpy()
+
+
+def test_no_softness_is_the_pixel_and_each_softness_widens_the_edge_by_its_own():
+    """Both at nothing: the edge a pixel wide, to the bit. Each alone widens it, the two together more: neither is
+    behind the other (the user, 2026-12-21: "each always has an effect, and one is not gated behind the other")."""
+    q = torch.tensor(np.random.default_rng(0).uniform(0.1, 0.9, (5, 9)), dtype=torch.float32)
+    pixel = procedural.bands(q, 128, sharp=True)
+
+    def drawn(before, after):
+        return procedural.bands(torch.cat([q, torch.full((5, 1), before), torch.full((5, 1), after)], dim=1), 128)
+
+    assert torch.equal(drawn(0.0, 0.0), pixel)
+    assert torch.equal(procedural.bands(torch.cat([q, torch.zeros(5, 1)], dim=1), 128), pixel)  # ten numbers: the first softness alone
+    one, other, both = (float((drawn(b, a) - pixel).abs().mean()) for b, a in ((0.4, 0.0), (0.0, 0.4), (0.4, 0.4)))
+    assert one > 0.005 and other > 0.005 and both > max(one, other)
+    for row in ((0.2, 0.0), (0.0, 0.2), (0.03, 0.03)):  # and each is told which way to go wherever the other is, at a finding's start too
+        x = torch.tensor([row], dtype=torch.float32).expand(5, 2).clone().requires_grad_(True)
+        img = procedural.bands(torch.cat([q, x], dim=1), 128)
+        (img * torch.linspace(0, 1, 128)[None, None, :]).sum().backward()
+        assert (x.grad.abs().sum(dim=0) > 0).all(), row
+
+
+def test_a_softness_set_before_the_morph_varies_in_a_picture_and_one_laid_on_after_does_not():
+    """A swirl stretches and presses the bands: the softness set before it is then wider and narrower with them,
+    the one laid on after it as wide everywhere ("after the morph the edge width is variable in a single image")."""
+    for change in ({"curl": 0.6}, {"rough": 0.6}):
+        before = _widths(_knobs(**change) + [0.45, 0.0])
+        after = _widths(_knobs(**change) + [0.0, 0.45])
+        assert np.quantile(before, 0.9) / np.quantile(before, 0.1) > 2.0, change
+        assert np.quantile(after, 0.9) / np.quantile(after, 0.1) < 1.15, change
+    plain = [_widths(_knobs() + s) for s in ([0.45, 0.0], [0.0, 0.45])]  # on a band nothing has bent the two are the same width
+    assert abs(np.median(plain[0]) / np.median(plain[1]) - 1.0) < 0.05
+
+
+def test_the_shader_draws_the_softnesses():
+    """`viz/bands.glsl` with `u_soft` and `u_after` against `procedural.glyph` of eleven numbers. Not to a byte: the
+    two take a field's slope by other differences, and a soft edge is many pixels of it."""
+    pytest.importorskip("moderngl")
+    try:
+        d = shader.Drawn((128, 128))
+    except Exception as e:
+        pytest.skip(f"no GL context: {e}")
+    rng = np.random.default_rng(1)
+    cols = np.array([[0.1, 0.1, 0.1], [0.9, 0.9, 0.9]], np.float32)
+    for before, after in ((0.4, 0.0), (0.0, 0.4), (0.3, 0.3)) * 4:
+        k = rng.uniform(0.1, 0.55, 9).astype(np.float32)  # calm looks: a busy one's thinnest bands are faded by the slope, which the two take otherwise
+        got = d.frame(k, cols, u_sharp=1, u_soft=float(procedural.soft_of(before)), u_after=float(procedural.soft_of(after)))[..., :3].astype(np.float32)
+        want = procedural.glyph(np.concatenate([k, [before, after]]).astype(np.float32)[None], cols[None], size=128)[0].astype(np.float32)
+        assert np.abs(got - want).mean() < 10.0, (before, after)  # of 255 (measured: 2.8, 6.2 and 4.9 at worst)
+        assert (np.abs(got - want).max(axis=-1) > 48).mean() < 0.04, (before, after)
+
+
+def test_a_finding_keeps_its_pins_and_pays_only_for_a_forms_numbers_that_have_a_nothing():
+    """A look that learns its edge has sixteen numbers; a pinned one is the same for every row; the L1 term is paid
+    by the form's numbers that have a nothing and by no colour (the user: "only on shape knobs"), and brings them
+    nearer it."""
+    drawn = learned.look(kind="bands", fixed={"direction": 0.15}, edge="two")
+    names = learned.numbers_of(drawn)
+    assert drawn.P == 16 and names[-2:] == ["soft before", "soft after"] and drawn.side == 224
+    assert set(learned.NOTHING) <= set(names) and not any("colour" in n or "lightness" in n for n in learned.NOTHING)
+    assert learned.look(kind="bands", fixed={"direction": 0.15}, edge="two", side=64).side == 64
+    drawn = learned.look(kind="bands", fixed={"direction": 0.15}, edge="two", side=64)
+    rng = np.random.default_rng(0)
+    q = (rng.normal(size=(8, 3)) @ rng.normal(size=(3, 64)) + 0.2 * rng.normal(size=(8, 64))).astype(np.float32)
+    qs = q - q.mean(axis=0)
+    qs /= np.linalg.norm(qs, axis=1, keepdims=True)
+    t = np.ones((8, 192), dtype=np.float32) / np.sqrt(192)
+    pin = {names.index("curl"): 0.0, names.index("front lightness"): 0.8}
+    args = dict(steps=30, tell=2.0, table=32)
+    free = learned.found_together(drawn, [Critic()], [t], qs, np.random.default_rng(1), **args)
+    assert free.shape == (8, 16) and (free[:, 14:] < 0.5).all()  # the softnesses begin at the pixel
+    held = learned.found_together(drawn, [Critic()], [t], qs, np.random.default_rng(1), pin=pin, **args)
+    assert np.allclose(held[:, names.index("curl")], 0.0) and np.allclose(held[:, names.index("front lightness")], 0.8)
+    paid = learned.found_together(drawn, [Critic()], [t], qs, np.random.default_rng(1), l1=30.0, **args)
+    cols = [names.index(n) for n in learned.NOTHING]
+    assert paid[:, cols].mean() < 0.85 * free[:, cols].mean()
+    first = rng.uniform(0.2, 0.8, (8, 16)).astype(np.float32)
+    first[:, 0], first[:, 3] = 0.8, 0.3
+    near = learned.found_together(drawn, [Critic()], [t], qs, np.random.default_rng(1), steps=2, tell=2.0, first=first, rate=0.001)
+    assert np.abs(near - first).max() < 0.01  # polished from the rows it is given, in small steps
+
+
+def test_the_knobs_panel_holds_every_number_of_a_row(tmp_path, monkeypatch):
+    """A kept table's rows as seventeen numbers each for the panel: the colours, the nine knobs with the held one
+    in its place, the two softnesses (nothing where a table has none)."""
+    drawn = learned.look(kind="bands", fixed={"direction": 0.15}, edge="two", side=64)
+    ids = ["ammonia", "acetone", "ethanol"]
+    rows = np.random.default_rng(0).uniform(0.1, 0.9, (3, 16)).astype(np.float32)
+    tables = {"with": learned.Found(ids, rows, config={"fixed": {"direction": 0.15}, "edge": "two"}),
+              "without": learned.Found(ids, rows[:, :14], config={"fixed": {"direction": 0.15}})}  # fmt: skip
+    monkeypatch.setattr(learned, "found_table", lambda name: tables.get(name))
+    monkeypatch.setattr(review.tell, "lab_smells", lambda doc=None: {"ids": ids, "words": ["a", "b", "c"], "pleasantness": np.zeros(3)})
+    d = review.knobs_data({"with": "with its softnesses", "without": "without", "missing": "not kept"})
+    assert list(d["tables"]) == ["with", "without"] and len(d["names"]) == 17 and len(d["said"]) == 17
+    got = np.array(d["tables"]["with"]["rows"])
+    assert got.shape == (3, 17) and np.allclose(got[:, 8], 0.15) and np.allclose(got[:, 15:], rows[:, 14:], atol=1e-4) and np.allclose(got[:, :6], rows[:, :6], atol=1e-4)
+    assert np.allclose(np.array(d["tables"]["without"]["rows"])[:, 15:], 0.0)
+    path = review.knobs_write(str(tmp_path / "knobs.html"), {"with": "with its softnesses"})
+    text = open(path, encoding="utf-8").read()
+    assert "__DATA__" not in text and "u_after" in text and "soft before" in text

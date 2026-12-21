@@ -47,7 +47,7 @@ def vertex(es: bool = False) -> str:
 DEFAULTS = {
     "u_centre": (0.0, 0.0), "u_mode": 0, "u_sharp": 0, "u_shift": (0.0, 0.0), "u_pleasant": 0.0, "u_pleasant_b": 0.0, "u_level": 0.0,
     "u_peak": procedural.PEAK, "u_face": 0.0, "u_dir": 0.15, "u_cell": 2.0, "u_plume_a": (0.0, 0.0, 1.0, 0.0), "u_plume_b": (0.0, 0.0, 1.0, 0.0),
-    "u_gain": 0.0, "u_alpha": 1.0,
+    "u_gain": 0.0, "u_alpha": 1.0, "u_soft": 0.0, "u_after": 0.0,
 }  # fmt: skip
 
 
