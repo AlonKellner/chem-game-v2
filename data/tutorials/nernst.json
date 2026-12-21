@@ -5,7 +5,7 @@
 	"bench": "../benches/nernst.json",
 	"report": [
 		{
-			"label": "each tenfold dilution of the copper lowers the voltage by",
+			"label": "the fall at each tenfold dilution",
 			"unit": "mV",
 			"truth": "30.4",
 			"answer": "1000 * (1.5 * entry(meter.volts, 1) + 0.5 * entry(meter.volts, 2) - 0.5 * entry(meter.volts, 3) - 1.5 * entry(meter.volts, 4)) / 5",

@@ -5,7 +5,7 @@
 	"bench": "../benches/entropy.json",
 	"report": [
 		{
-			"label": "100 g of water holds 40 g of potassium nitrate at",
+			"label": "100 g of water holds 40 g of it at",
 			"unit": "C",
 			"truth": "26.4",
 			"answer": "first(k4.celsius)",
