@@ -12,6 +12,7 @@
     - the cosine transform takes two rows and four modes at a time;
     - a rung's rows are split over threads, so a column's free rung, solved before its floors, takes all of a runner's
       cores.
+    - On the runners, five heavy columns take 1510 s where they took 2829 s (1.9x), each of 57 rungs the same bytes.
   - **A rung is keyed by the solver's declared revision** (`flame_field::SOLVER_REVISION`), not its source text, so a
     change that keeps every bit solves no rung again. Revision 1 is the old source digest: no rung was solved again.
   - **lab_tests' `flame_revision`**: a sample of every kind of rung (free and floored, steady and puffing, each burner

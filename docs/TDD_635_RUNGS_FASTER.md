@@ -11,7 +11,7 @@ solves every rung again anyway, so the levers that change a rung wait for it.
 | 635.1 | Where a rung's time goes; what each lever does to a rung | done |
 | 635.2 | The bit-identical speed-ups and a rung's rows over threads | done |
 | 635.3 | The solver's revision in the key; its check (`flame_revision`) and its self-test | done |
-| 635.4 | Runners: the same bits and the time saved, on columns of every kind | in progress |
+| 635.4 | Runners: the same bits and the time saved, on columns of every kind | done |
 | 635.5 | Docs, the gate, the sign-off | in progress |
 
 ## 1. Where a rung's time goes
@@ -108,11 +108,27 @@ every rung again and holds the kept ones to them, as before.
 
 ## 5. Tested and measured
 
-- `test_flame_revision.cpp`: the seven samples hold to the bit; the self-test fires. (Local times: below.)
+- `test_flame_revision.cpp`: the seven samples hold to the bit; the self-test fires. On this Mac at two threads each:
+  18.1, 4.3, 19.7, 4.9, 11.1, 7.8, 0.9 s and the self-test 4.4 s (71 s in all). Keyed by what they reach, they run
+  only where the solver changed; the three over 10 s in the land's full gate, the rest in the commit gate too.
 - `flamegen_self_test`: another revision solves every rung again, and once kept, none (in place of another source text).
 - `flame_fields_self_test`: its store keyed by the solver's sources as before (`SOLVER_SOURCES`).
-- On the runners (run below): 13 columns of every kind solved by the changed generator into an empty cache, each rung
-  compared byte for byte with this Mac's kept one of the same key, and each column's time against Stage 635.2's base.
+- On the runners (run 50692663978): 13 columns of every kind (Bunsen, its more and less, Meker, its more, cartridge,
+  its less, three spirits, the jet and soot sweeps) solved by the changed generator into an empty cache: all 57 rungs
+  they made are byte for byte this Mac's kept ones of the same keys. The five columns of Stage 635.1's base, wall time
+  on a 4-core runner:
+
+| Column | base (run 50663355669) | Stage 635 | faster |
+|---|---|---|---|
+| Bunsen 1.0 | 624 s | 393 s | 1.6x |
+| Bunsen 0.3 | 180 s | 95 s | 1.9x |
+| Meker 1.0 | 651 s | 309 s | 2.1x |
+| cartridge 0.75 | 781 s | 361 s | 2.2x |
+| Bunsen more 0.05 | 593 s | 352 s | 1.7x |
+| the five | 2829 s | 1510 s | 1.9x |
+
+  The slowest column is now Meker more 0.6 (36 min, five rungs of the Meker's 9.4 us step): 616b's convergence test is
+  where it shortens.
 
 ## 6. For Stage 616b (asked with question 79; answered)
 
