@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "soap",
 	"unresolved": 0,
-	"million_samples": 30,
+	"million_samples": 19,
 	"rows": [
 		{
 			"step": 3,

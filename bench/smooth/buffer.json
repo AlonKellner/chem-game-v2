@@ -2,16 +2,8 @@
 	"format": "chem-smooth-record/1",
 	"id": "buffer",
 	"unresolved": 0,
-	"million_samples": 25,
+	"million_samples": 18,
 	"rows": [
-		{
-			"step": 2,
-			"title": "The flask on the balance",
-			"thing": "buffer",
-			"frames": 2,
-			"eye": 37.8,
-			"tiles": 4
-		},
 		{
 			"step": 3,
 			"title": "About 0.82 g of sodium acetate",
@@ -21,60 +13,12 @@
 			"tiles": 1
 		},
 		{
-			"step": 3,
-			"title": "About 0.82 g of sodium acetate",
-			"thing": "salt",
-			"frames": 2,
-			"eye": 18.5,
-			"tiles": 10
-		},
-		{
 			"step": 6,
 			"title": "To the mark, and mixed",
 			"thing": "buffer",
-			"frames": 2,
-			"eye": 96.4,
-			"tiles": 2
-		},
-		{
-			"step": 6,
-			"title": "To the mark, and mixed",
-			"thing": "water",
-			"frames": 3,
-			"eye": 14.4,
-			"tiles": 31
-		},
-		{
-			"step": 8,
-			"title": "Its pH",
-			"thing": "buffer",
-			"frames": 2,
-			"eye": 96.8,
-			"tiles": 2
-		},
-		{
-			"step": 9,
-			"title": "25 mL of it, and 25 mL of water",
-			"thing": "buffer",
-			"frames": 3,
-			"eye": 96.8,
-			"tiles": 19
-		},
-		{
-			"step": 9,
-			"title": "25 mL of it, and 25 mL of water",
-			"thing": "water",
-			"frames": 2,
-			"eye": 13.0,
-			"tiles": 31
-		},
-		{
-			"step": 11,
-			"title": "The same acid into each",
-			"thing": "hcl",
-			"frames": 6,
-			"eye": 138.7,
-			"tiles": 31
+			"frames": 1,
+			"eye": 10.7,
+			"tiles": 1
 		}
 	]
 }

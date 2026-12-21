@@ -70,6 +70,17 @@ drawn as it last burned its foot shone where the cap now is. A flame going out i
 (`FlameShown::lit`), and one capped is smothered at once, as the cap comes: on main the cap comes in one frame, a row of
 the record. Walked again: `combustion_ideal` has none new or worse.
 
+**Again on main f740a9f00 and 8e1ac1688** (main merged: Stages 589, 595, 605, 607, 608, 610, 613, 616, 619, 621, 623,
+624, 633, 637, 646, 647 and others). On f740a9f00 the stage's walk (a02cd2c66; run/stage-588/f1d371df2) and main's
+(run/HEAD/aab046901) give the same rows new or worse, to the value, but `rate` 10 (main 14.2, the stage 5.6). On
+8e1ac1688 the same again (99fe9fa03, run/stage-588/bb56e0edb; main's ten experiments with rows, run/HEAD/a9445224d).
+The stage brings no row of its own. Main's rows not in its records, each found at its land merge (the ten experiments
+walked at each of 621, 633, 637, 646 and 623's merges): `charles` 3 and 6 came with Stage 646; `fizz` 2,
+`hydrogen_volume` 3, `quota` 16, `ammine` 9, `density_column` 5, `vinegar` 5, `lechatelier` 8, `freezing_ideal` 2 (both
+labs) and `freezing_point` 3 with Stage 647; 621, 623, 633 and 637 brought none. The records are written from the walk on
+99fe9fa03 (main's `dumas` and `triiodide` kept as their stages made them; main 869e73f64 merged after, changing no
+record): every row of main's stands, with the user's approval (§4), and the rows the stage mends are gone.
+
 ## 4. Open
 
 - 557's Open 8 (`titration` and `titration_curve` 5, `siphon` 4; recorded, 2026-12-19) is not the rise. The pipette is
@@ -83,12 +94,18 @@ the record. Walked again: `combustion_ideal` has none new or worse.
   approved, proceed with your recommendations"), each with its owner: `extraction` 2, 13, 25, 36, 38 and 46 (Stage 572's
   experiment) and `iodine_clock` 12: this track's, after 588; `dumas` 12 (with its bath's overflow stage),
   `freezing_ideal` 8 and 9, `freezing_point` 12 ("the jump back") and `specific_heat` 4: Stage 589's (a wall's heat).
+- Main's rows since, recorded as standing with the user's approval (2026-12-21, inbox request 82: "record all of main's
+  current SM1 rows as standing, each with its attributed owner"): Stage 652 (Artifact's) owns the rows from 646 and 647
+  (§3); this track's next stage owns `iodine_clock` 14, `rate` 10, `specific_heat` 16, `partial_molar_volume` 4,
+  `heating_curve` 13 and `freezing_point` 12 at 168 s (the ice-salt bath's stir lifting the ice in one step: Stage 645's
+  probe); Mod owns `freezing_ideal` 9 and `freezing_point` 12, the jump back. `extraction` 2, 13, 25 and 36 are gone on
+  main (Stage 623); 38 and 46 and `iodine_clock` 12 stay this track's. `freezing_ideal` 8 is gone.
 
 ## 5. Phases
 
 | Phase | What | State |
 |---|---|---|
 | 1 | The pictures of main's rows; the flame's ease; what is clicked stands | done |
-| 2 | Every lab entry and every experiment's walk, against main's at the same base | the lab entries pass on the runners, every one at every sample (run/stage-588/1fd700497, aa0a33dc0); the walks (§3) |
-| 3 | The user's look, and the rows left: recorded or not, by the user | |
+| 2 | Every lab entry and every experiment's walk, against main's at the same base | done: the lab entries pass on the runners, every one at every sample (run/stage-588/3eab0a3d2, 99fe9fa03); the walks (§3) |
+| 3 | The rows left: recorded or not, by the user | done: all of main's recorded as standing, each with its owner (§4; 2026-12-20 and inbox request 82, 2026-12-21) |
 | 4 | Signed off | |

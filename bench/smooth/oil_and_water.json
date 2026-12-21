@@ -2,47 +2,15 @@
 	"format": "chem-smooth-record/1",
 	"id": "oil_and_water",
 	"unresolved": 0,
-	"million_samples": 4,
+	"million_samples": 5,
 	"rows": [
-		{
-			"step": 1,
-			"title": "Pour the oil onto the solution",
-			"thing": "blue",
-			"frames": 1,
-			"eye": 36.3,
-			"tiles": 13
-		},
-		{
-			"step": 1,
-			"title": "Pour the oil onto the solution",
-			"thing": "oil",
-			"frames": 1,
-			"eye": 29.2,
-			"tiles": 2
-		},
 		{
 			"step": 3,
 			"title": "Stir",
 			"thing": "blue",
-			"frames": 3,
-			"eye": 25.6,
-			"tiles": 22
-		},
-		{
-			"step": 4,
-			"title": "Stop stirring",
-			"thing": "blue",
-			"frames": 2,
-			"eye": 12.4,
-			"tiles": 22
-		},
-		{
-			"step": 5,
-			"title": "Pour the mercury in",
-			"thing": "blue",
 			"frames": 1,
-			"eye": 116.0,
-			"tiles": 13
+			"eye": 25.6,
+			"tiles": 16
 		},
 		{
 			"step": 7,
@@ -50,7 +18,7 @@
 			"thing": "blue",
 			"frames": 2,
 			"eye": 107.6,
-			"tiles": 19
+			"tiles": 25
 		}
 	]
 }
