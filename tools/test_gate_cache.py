@@ -503,4 +503,19 @@ check("tooling changed: its tool entries first, none over the most", own == ["me
 check("tooling not changed: the budget's as before", gate_cache.tools_first(run, cmds, cost, [], most=60) == ([], run))
 check("GATE_TOOL_MOST_S=0: never", gate_cache.tools_first(run, cmds, cost, ["tools/x.py"], most=0) == ([], run))
 
+# (Stage 668) a script's key takes the tree's binaries it names inside its strings (sh -c "\"BUILD/chem_tool\" ..."):
+# a golden record's, carry's; another binary there moves it, and a path outside the tree or one not built does not
+with tempfile.TemporaryDirectory() as d:
+    b = os.path.join(d, "build-core")
+    os.makedirs(b)
+    open(os.path.join(b, "chem_tool"), "wb").write(b"one")
+    inner = ["-c", f'"{b}/chem_tool" verify demo --check ../../bench/verify && "{b}/gone" x && /usr/bin/true']
+    first = gate_cache.tree_binaries(inner, b)
+    check("a binary named inside a string is the tree's", [r for r, _ in first] == ["chem_tool"])
+    check("given apart, the same", gate_cache.tree_binaries([f"{b}/chem_tool", "--x"], b) == first)
+    open(os.path.join(b, "chem_tool"), "wb").write(b"two")
+    gate_cache.sha_binary.__defaults__[0].clear()  # (its memo: the same path, built again)
+    check("the binary built again: the key's part moves", gate_cache.tree_binaries(inner, b) != first)
+    check("none of the tree's: none", gate_cache.tree_binaries(["-I", "/r/tools/x.py"], b) == [])
+
 sys.exit(1 if failed else 0)
