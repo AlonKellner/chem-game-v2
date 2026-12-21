@@ -649,6 +649,10 @@ auto Ui::Impl::press(float x, float y) -> void {
 					return;
 				}
 				panel = true;
+				hand_held = true; // (Stage 647: held there while the panel asks)
+				held_x = px;
+				held_y = py;
+				held_since = clock;
 				from = drag;
 				to = target;
 				pour_fraction = view.items[static_cast<size_t>(drag)].liquid_ml > 50.0 ? 50.0 / view.items[static_cast<size_t>(drag)].liquid_ml : 1.0;
@@ -730,6 +734,7 @@ auto Ui::Impl::grab(int hit, float x, float y, std::optional<Rect> held_by) -> v
 	const Rect r = held_by ? *held_by : rect(hit); // (held where it was pressed: a supply's box, its copy's size)
 	lift_place = held_by ? r : seen(hit); // (Stage 557: as it was seen, before it is in hand)
 	lifted = false;
+	risen = 0.0f; // (Stage 646)
 	drag = hit;
 	taken_at = clock; // (Stage 547: from off the bench, it comes to its full size from here)
 	taken_from = r;

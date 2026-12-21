@@ -207,6 +207,26 @@ void Simulation::index_reactions() {
 			partners_.push_back(p);
 		}
 	}
+	// (Stage 623) X + B -> S, X one of its reactants, one to one, S its one product, dissolved: S holds X
+	for (Partner &p : partners_) {
+		for (const Reaction &e : equilibria_) {
+			int32_t made = -1, makes = 0;
+			bool takes = false;
+			for (const Term &t : e.terms()) {
+				takes = takes || (t.species.index == p.dissolved && t.nu == -1);
+				made = t.nu > 0 ? t.species.index : made;
+				makes += t.nu > 0 ? 1 : 0;
+			}
+			if (takes && makes == 1 && table.species(SpeciesId{ made }).phase == Phase::Aqueous) {
+				for (const Term &t : e.terms()) {
+					made = t.species.index == made && t.nu == 1 ? made : (t.species.index == made ? -1 : made);
+				}
+				if (made >= 0) {
+					p.holders.push_back(made);
+				}
+			}
+		}
+	}
 }
 
 // (Stage 386) each rated reaction's state per cell moved to its place in the lists as they are now, by its id: where
@@ -280,6 +300,9 @@ constexpr int DRY_PASSES = 8;
 double lagging(double x) {
 	return x < 1e-4 ? 1.0 - x * (0.5 - x / 6.0) : (1.0 - exp(-x)) / x;
 }
+// (Stage 615) a rated reaction whose affinity is past this many RT is far from its balance: its rate's factor
+// (1 - e^-A/RT) within a hundredth of 1, whatever a step's heat does to its balance
+constexpr double FAR_FROM_BALANCE = 4.6;
 // (Stage 567) its affinity at the end of its rate's own step under this share of what it is: its rate falls as it goes
 constexpr double NEARS_ITS_BALANCE = 0.9;
 // (Stage 567) and only one its rate's own step would take past its balance (x, what it asks of what it is behind by, one or more).
@@ -1365,6 +1388,8 @@ void Simulation::conduct_heat() {
 
 bool Simulation::conduct_heat_once() {
 	const std::span<const Edge> edges = world_.edges();
+	sourced_.clear(); // (Stage 615)
+	sources_.clear();
 	heat_remainder_.resize(edges.size(), 0.0);
 	const double h = step_seconds_;
 	std::vector<double> heat(edges.size(), 0.0); // J along each edge, a to b
@@ -1463,6 +1488,7 @@ bool Simulation::conduct_heat_once() {
 					if (capacity > 0.0 && t0[u] - fed_[at] / capacity > 0.0) {
 						source[u] = fed_[at];
 						ts[u] = t0[u] - fed_[at] / capacity;
+						sources_.emplace_back(cell_of[u], fed_[at]);
 					}
 					continue;
 				}
@@ -1470,7 +1496,14 @@ bool Simulation::conduct_heat_once() {
 				// heat a step small; a passing cell's step is not held to it. Every golden record was measured both ways:
 				// docs/TDD_483_COMBUSTION_FLAME.md. And a cell at a phase change, its hidden heat foretold, is left as it was:
 				// the solve's capacity C / (1 - share) already takes what its reactions take of the step's heat)
-				if (size[static_cast<size_t>(find(static_cast<int32_t>(u)))] > 64 || !world_.meta(CellId{ cell_of[u] }).passing || at >= flowed_.size() || flowed_[at] == 0 || at >= flows_.extent.size() || (at < hides_.size() && hides_[at] > 0.0)) {
+				// (Stage 615) And in a cell the guide measures, the heat of its rated reactions far from their balance
+				// (FAR_FROM_BALANCE): a source whatever the step's heat does to their balance, which the solve takes as it
+				// takes a flame's. A phase change, a balance a rated reaction follows, is left as it was: its extent follows
+				// the heat, and the guide weighs what it hid. A crucible's burning magnesium, its contents within kelvins of
+				// their walls, held the guide to 1/240 s for its last minute before the flare by heat the solve never saw
+				// (docs/TDD_615_A_SOURCE_IN_THE_SOLVE.md)
+				const bool passing = world_.meta(CellId{ cell_of[u] }).passing;
+				if (size[static_cast<size_t>(find(static_cast<int32_t>(u)))] > 64 || at >= flowed_.size() || flowed_[at] == 0 || at >= flows_.extent.size() || (at < hides_.size() && hides_[at] > 0.0)) {
 					continue;
 				}
 				double released = 0.0; // J
@@ -1482,12 +1515,26 @@ bool Simulation::conduct_heat_once() {
 						const SpeciesDef &def = table.species(term.species);
 						enthalpy += static_cast<double>(term.nu) * (def.hf + def.cp * (t0[u] - T0));
 					}
+					if (!passing) {
+						bool defined = true;
+						const double a = affinity(table, world_.snapshot_cell(CellId{ cell_of[u] }), reactions_[r].terms(), t0[u], defined, &world_.meta(CellId{ cell_of[u] }));
+						if (!defined || !std::isfinite(a) || std::fabs(a) < FAR_FROM_BALANCE * GAS_CONSTANT * t0[u]) {
+							continue;
+						}
+					}
 					released -= enthalpy * static_cast<double>(extent) * MOL_PER_QUANTUM;
 				}
 				const double capacity = thermal(CellId{ cell_of[u] }).heat_capacity;
 				if (released != 0.0 && capacity > 0.0 && t0[u] - released / capacity > 0.0) {
 					source[u] = released;
 					ts[u] = t0[u] - released / capacity;
+					sources_.emplace_back(cell_of[u], released);
+					if (!passing) {
+						if (sourced_.empty()) {
+							sourced_.assign(cells, 0.0);
+						}
+						sourced_[at] = released;
+					}
 				}
 			}
 		}
@@ -5539,7 +5586,8 @@ void Simulation::guide_after() {
 			// leaves the less: the liquid evaporated it, or it came in with the gas. A jar's air whose steam comes from the
 			// beaker under it takes the walls' share from what comes in, and no liquid of its cell evaporates for them:
 			// taken off whole, it was a heat of its own, and held the jar's steps
-			const double unforetold = taken - foretold * guide_heat_[c];
+			// (Stage 615) less what the solve took as a source over the step (conduct_heat): no heat hidden from it
+			const double unforetold = taken + (c < sourced_.size() ? sourced_[c] : 0.0) - foretold * guide_heat_[c];
 			note(std::min(std::fabs(unforetold), std::fabs(unforetold - walls_drew[c])) / g.capacity / least, -2);
 			// (in kelvin, as the hidden heat is counted: the foretold part of the step's heat over the cell's capacity,
 			// against `pinned` of the drive, and the hidden heat's own floors under it: a vessel of water at rest, the
@@ -5900,6 +5948,7 @@ void Simulation::step(StepTrace &trace) {
 		trace.deposited = deposited_; // (Stage 425)
 		trace.burned = burned_; // (Stage 514)
 		trace.burnt_off = burnt_off_; // (Stage 538)
+		trace.sourced = sources_; // (Stage 615)
 		trace.conducted = conducted_; // (Stage 110)
 		trace.seconds = step_seconds_;
 		trace.ticks = world_.ticks(); // (Stage 444: the clock as it ends)

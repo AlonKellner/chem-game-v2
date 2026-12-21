@@ -1,8 +1,8 @@
 {"digest":"59e8f97a2e17241c7deb853920755f09174482160c4c4dc9bf2ccb47939bd10a","do":"step 1: A monitor on the acid","i":0,"step":0}
 {"digest":"874eea381e8c6039f04a4c31e9f7de4dfcad85d5284d07c0276c8e3cfb1fb61b","do":"step 2: Above pH 7","i":1,"step":0}
 {"digest":"874eea381e8c6039f04a4c31e9f7de4dfcad85d5284d07c0276c8e3cfb1fb61b","do":"step 3: Its temperature","i":2,"step":0}
-{"digest":"a32cc59ca354eebdffac9ea7776b1a94e168bb013e8bc6f73c0797307734772b","do":"step 4: 40 mL of the base","i":3,"step":161}
-{"digest":"82d2f5da55dcd70e1782c16a7412b6df218171c3c891f557d83c762164d461ae","do":"step 6: 8 mL more","i":4,"step":193}
-{"digest":"adebdb56bbe2f4a10005e8160d3e159aa76c48edf0a78a37d7accdc7f6444331","do":"step 7: 5 mL more","i":5,"step":213}
-{"digest":"adebdb56bbe2f4a10005e8160d3e159aa76c48edf0a78a37d7accdc7f6444331","do":"step 8: How warm, and how much","i":6,"step":213}
-{"digest":"adebdb56bbe2f4a10005e8160d3e159aa76c48edf0a78a37d7accdc7f6444331","do":"the report","i":7,"step":213}
+{"digest":"ca0516cc1f72965e16015fce720cacf6e65be54fdaad8cefd3039a6555addd07","do":"step 4: 40 mL of the base","i":3,"step":161}
+{"digest":"b5552be5b1e6d2beb1fc2d8414868e7262b75eb1d2161ce03fb9f043c27b0ae4","do":"step 6: 8 mL more","i":4,"step":193}
+{"digest":"86027f34d5b2ca0468d9f0f6a418b78affd61a89e25c9f0952d47c9ae0bc59b6","do":"step 7: 5 mL more","i":5,"step":213}
+{"digest":"86027f34d5b2ca0468d9f0f6a418b78affd61a89e25c9f0952d47c9ae0bc59b6","do":"step 8: How warm, and how much","i":6,"step":213}
+{"digest":"86027f34d5b2ca0468d9f0f6a418b78affd61a89e25c9f0952d47c9ae0bc59b6","do":"the report","i":7,"step":213}
