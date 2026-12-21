@@ -39,7 +39,30 @@ The flames' solver (Stage 616's rungs) reads neither table.
 
 ## 3. Records
 
-To be written from the runs.
+The two sessions stay within their instruments' resolution (the most: demo 0.51 of one, pressure 0.58). Of the
+experiments' golden records, checked on the runners against the records before this stage:
+
+- **No experiment's own answer moves beyond its resolution.** The most is `freezing_ideal`'s lowest temperature of the
+  real water before it freezes, -9.54 to -9.84 C, half of its resolution (0.6 K). The next is 0.02 of one
+  (`mountain`'s boiling point, 89.65 to 89.63 C). Every experiment is still played to its end, strictly and as a person.
+- **Ten experiments have other readings beyond their resolution** (listed for the user, Stage 597). The largest of each:
+
+| Experiment | Reading | Before | Now | Resolutions |
+|---|---|---|---|---|
+| boiling | the beaker's water, g | 193.62 | 193.88 | 26.0 |
+| alum | the bath's ice, g | 29.71 | 29.95 | 24.2 |
+| freezing_point | the bath's ice, g | 22.55 | 22.72 | 17.2 |
+| | the water's tube, frozen through, C | -4.65 | -3.43 | 12.2 |
+| ammine | the bath's water, g | 89.61 | 89.67 | 6.1 |
+| magnesium_oxide | the crucible while it dries, C | 400.8 | 400.2 | 5.5 |
+| freezing_ideal | the bath's ice, g | 62.14 | 62.16 | 2.8 |
+| mixtures | the bath's water, g | 140.62 | 140.64 | 1.9 |
+| boiling_point | the solution's water, g | 86.52 | 86.53 | 1.5 |
+| mountain | the beaker's water, g | 198.62 | 198.64 | 1.5 |
+| vacuum | a warning's time, s | 3388.9 | 3390.2 | 1.4 |
+
+  They are what heat brings through water and air: how much ice melts, how much water boils off, how fast a thing cools.
+  A gram is read to 0.01 g, so a small share of a bath is many resolutions.
 
 ## 4. Phases
 
