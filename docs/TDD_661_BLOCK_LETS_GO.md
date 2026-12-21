@@ -68,4 +68,4 @@ floats as soon as anything more of it melts.)
 | A | The finding (the probe), the plan (inbox questions 104, 105) | done |
 | B | The law, its state, H4 and its self-test, the rise as one piece | done |
 | C | Documents: GAME_SPEC §11 and §18, the simplification's row, the roadmap (T-LIQ-21 and T-LIQ-4 done) | done |
-| D | Walks of every experiment (done: nothing of this stage's), records (none moves), the look, the inbox's sign-off | |
+| D | Walks of every experiment (nothing of this stage's), records (none moves), the look; signed off by the user (inbox request 117) | done |
