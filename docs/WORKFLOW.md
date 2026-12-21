@@ -284,6 +284,25 @@ nor is replaced by it.
     tooling lane's files alone and none of them the train's own, and its merges on the new main differ only by main's
     change and the versions (`carried_over`, `remade_on`); otherwise it is gated again, as before. A tooling train is
     gated again over any game change (its entries may read what the game's changed).
+  - (Stage 656) **A tooling train's verdict over a game land.** Before, a tooling train was gated again whenever main
+    moved: on 12-20 ten passed CI and were made again (1,133 runner-minutes), and 628/632/641/642 passed five times
+    in seven hours. Now it holds, and the train lands made again on the new main, where:
+    - no file main changed is the train's own. A file both made the same does not count, nor a document or
+      `native/CMakeLists.txt` that both changed, since the tooling lane's lines there are self-tests alone; those are
+      looked at as main's changes. `Makefile` changed by both gates it again: it drives every gate.
+    - no entry the train's change reaches, as the gate keys entries, also reaches what main changed. That is read
+      from the tip's ctest listing (its scratch configured in `native/build-listing` in about a second, nothing
+      built) and the impact map. Each entry's reach:
+      - its `reads:` labels, and its map's files read;
+      - the paths its command names, with a tools/ script's imports at any depth;
+      - an unlabelled shell script under tools/: all of tools/;
+      - an entry that runs a binary of the tree: any file of the game's;
+      - an unlabelled script that is no self-test: anything.
+    - Scripts both changes reach, each measured at most `LAND_RECHECK_MOST_S` (300 s), are run again here, under the
+      slots, on the new tip (`recheck_here`; a failure gates it again). An entry that runs a binary gates it again.
+    - Where the entries cannot be listed (no scratch at the tip, the configure failed), it is gated again.
+    - `LAND_TOOLS_CARRY=0` restores the rule before Stage 656. The shares measured after a land are written into the
+      game's trains alone, so a tooling train's change stays the tooling's.
   - What it leaves to main's verification: a game train and a tooling train landed together were not gated as one
     (a tool's new rule over a game stage's new data, say): main's gate after a land runs it.
 - (Stage 276) **Lands go by a queue and a train** (`LAND_TRAIN=1`, the default; the user, 2026-12-07: no session's

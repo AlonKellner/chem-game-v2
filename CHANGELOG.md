@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## 0.656.0 (2026-12-21, Stage 656; a tooling train keeps its verdict over a game land)
+
+- `docs/TDD_656_TOOLING_VERDICT_HOLDS.md` (dev cycle; no behaviour, no record changes; the inbox's q97).
+  - **A tooling train lands over a game train's land** where no entry its change reaches also reaches what main
+    changed. Before, it was gated again whenever main moved: in the 24 h to 12-21 09:00 ten tooling trains passed CI
+    and were made again (1,133 runner-minutes). Those trains' stages, with the ones stacked on them, waited 41.6 h, a
+    third of all delay.
+  - **How the entries are told apart**: the tip's ctest listing (configured, nothing built) and the impact map; the
+    scripts both changes reach run again here in seconds; a binary entry both reach, a long script, or `Makefile`
+    changed by both gates it again. Replayed on the night's eight: six would have landed at once.
+  - **The shares measured after a land** go into the game's trains alone.
+
 ## 0.651.0 (2026-12-21, Stage 651; the zoom track closed: what is left)
 
 - `docs/TDD_651_ZOOM_TRACK_CLOSED.md` (T-REN-ZOOM-22; R-GPU-5). Findings only: nothing in the game changes.
