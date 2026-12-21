@@ -1,0 +1,413 @@
+// The game played by text (Stage 686, GAME_SPEC §13.21; lab/text_player.hpp)
+#include "lab/text_player.hpp"
+
+#include "lab/a11y.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <map>
+
+namespace lab {
+
+namespace {
+
+constexpr double FRAME_S = 1.0 / 60.0;
+
+std::string_view trimmed(std::string_view s) {
+	while (!s.empty() && (s.front() == ' ' || s.front() == '\t')) {
+		s.remove_prefix(1);
+	}
+	while (!s.empty() && (s.back() == ' ' || s.back() == '\t' || s.back() == '\r' || s.back() == '\n')) {
+		s.remove_suffix(1);
+	}
+	return s;
+}
+
+// the family and id of a name with a setting ("valve:burner@0.5": "valve:burner@"; "speed:60": "speed:"), "" for one without
+std::string_view setting_of(std::string_view name) {
+	const size_t at = name.find('@');
+	return at != std::string_view::npos ? name.substr(0, at + 1) : name.substr(0, 6) == "speed:" ? name.substr(0, 6) : std::string_view();
+}
+
+const a11y::Element *find(const std::vector<a11y::Element> &tree, std::string_view name) {
+	const auto it = std::find_if(tree.begin(), tree.end(), [&](const a11y::Element &e) { return e.name == name; });
+	return it == tree.end() ? nullptr : &*it;
+}
+
+const a11y::Element *bench_of(const std::vector<a11y::Element> &tree) {
+	return find(tree, "square:");
+}
+
+// one element's line: what a player sees of it
+std::string line_of(const a11y::Element &e) {
+	std::string s = e.name;
+	if (e.role == a11y::Role::Grid) {
+		return s + "C,R: " + e.label + ", " + std::to_string(e.cols) + " squares across and " + std::to_string(e.rows) + " down; square:0,0 is its top left";
+	}
+	if (!e.label.empty() && e.label != a11y::words_of(e.name)) {
+		s += " \"" + e.label + "\"";
+	}
+	s += ", " + std::string(a11y::role_name(e.role));
+	if (!e.value.empty()) {
+		s += ": " + e.value;
+	}
+	if ((e.state & a11y::On) != 0) {
+		s += " [on]";
+	}
+	if ((e.state & a11y::Held) != 0) {
+		s += " [in your hand]";
+	}
+	return s;
+}
+
+} // namespace
+
+TextPlayer::TextPlayer(std::unique_ptr<Ui> ui, TextLimits limits, std::string_view host) : ui_(std::move(ui)), limits_(limits) {
+	ui_->record(host);
+	frames(2);
+	seen_ = ui_->elements();
+	message_ = ui_->message();
+}
+
+std::string TextPlayer::help() {
+	return "look                    what is on the screen, by name\n"
+		   "read                    what is written on the screen (readouts, panels, notices)\n"
+		   "click NAME              press and let go of the left button on it (an item: picks it up; again elsewhere: puts it down)\n"
+		   "right NAME              the right button (an item: chooses it, or its menu while you hold another)\n"
+		   "drag NAME to NAME       press on the first, let go on the second\n"
+		   "hover NAME              move the pointer over it; its readout follows\n"
+		   "wheel NAME up|down [N]  turn the wheel over it, N notches (a list scrolls, the bench zooms)\n"
+		   "type TEXT               into the field you clicked\n"
+		   "key NAME                enter, escape, backspace, tab, back-tab, up, down, left, right, undo\n"
+		   "wait SECONDS            let the screen run; it ends early when a step passes or a notice comes\n"
+		   "report KIND: TEXT       tell the makers: stuck (could not do it), confused (did not understand it), bug or note\n"
+		   "quit                    stop playing\n"
+		   "A slider or a tap takes a setting from 0 to 1: click valve:burner@0.5. The bench's squares: square:20,18.\n";
+}
+
+void TextPlayer::frame(double seconds) {
+	ui_->frame(seconds);
+	++frames_;
+	const std::string said = ui_->take_spoken();
+	if (!said.empty()) {
+		said_ += (said_.empty() ? "" : "\n") + said;
+	}
+}
+
+void TextPlayer::frames(int n) {
+	for (int i = 0; i < n; ++i) {
+		frame(FRAME_S);
+	}
+}
+
+// the pointer across the screen in a third of a second, as a hand moves it
+void TextPlayer::move(float x, float y, bool down) {
+	const float x0 = x_, y0 = y_;
+	for (int i = 1; i <= 20; ++i) {
+		const float f = static_cast<float>(i) / 20.0f;
+		ui_->pointer(x0 + (x - x0) * f, y0 + (y - y0) * f, down);
+		frame(FRAME_S);
+	}
+	x_ = x;
+	y_ = y;
+}
+
+// where NAME is: only what the tree holds now, a setting of a slider it holds, or a square of the bench it shows
+bool TextPlayer::point(std::string_view name, float &x, float &y, std::string &why) {
+	const std::vector<a11y::Element> tree = ui_->elements();
+	const std::string_view setting = setting_of(name);
+	const bool square = name.substr(0, 7) == "square:" && name.size() > 7;
+	const bool there = square ? bench_of(tree) != nullptr
+							  : find(tree, name) != nullptr || (!setting.empty() && std::any_of(tree.begin(), tree.end(), [&](const a11y::Element &e) {
+									return e.role == a11y::Role::Slider && setting_of(e.name) == setting;
+								}));
+	if (!there || !ui_->locate(name, x, y) || !std::isfinite(x) || !std::isfinite(y) || x < 0.0f || y < 0.0f || x > 1920.0f || y > 1080.0f) {
+		why = "There is no \"" + std::string(name) + "\" on the screen now. `look` lists what is there.";
+		return false;
+	}
+	return true;
+}
+
+bool TextPlayer::click(std::string_view name, bool right, std::string &why) {
+	float x = 0.0f, y = 0.0f;
+	if (!point(name, x, y, why)) {
+		return false;
+	}
+	move(x, y, false);
+	if (!point(name, x, y, why)) { // (it moved as the pointer came: a row that opened)
+		return false;
+	}
+	const int mods = right ? Ui::ModRight : 0;
+	ui_->pointer(x, y, true, mods);
+	frames(4);
+	ui_->pointer(x, y, false, mods);
+	x_ = x;
+	y_ = y;
+	frames(20);
+	return true;
+}
+
+bool TextPlayer::drag(std::string_view from, std::string_view to, std::string &why) {
+	float x = 0.0f, y = 0.0f;
+	if (!point(from, x, y, why)) {
+		return false;
+	}
+	move(x, y, false);
+	ui_->pointer(x, y, true);
+	frames(4);
+	if (!point(to, x, y, why)) {
+		ui_->pointer(x_, y_, false);
+		frames(4);
+		return false;
+	}
+	move(x, y, true);
+	frames(4);
+	ui_->pointer(x, y, false);
+	frames(20);
+	return true;
+}
+
+std::string TextPlayer::heading() const {
+	const a11y::Element *card = find(seen_, "tutorial:card");
+	return card != nullptr ? card->label : std::string();
+}
+
+std::string TextPlayer::wait(double seconds) {
+	const double most = std::clamp(seconds, 0.0, limits_.wait_s);
+	const std::string message = ui_->message();
+	const size_t said = said_.size();
+	double t = 0.0;
+	while (t < most - 1e-9) {
+		// a frame a sixtieth for the first two seconds, then a quarter: a long wait is the lab's time, not the screen's motion
+		const double dt = std::min(t < 2.0 ? FRAME_S : 0.25, most - t);
+		frame(dt);
+		t += dt;
+		if (said_.size() != said || ui_->message() != message) {
+			break;
+		}
+	}
+	char line[64];
+	std::snprintf(line, sizeof line, "Waited %.1f s.\n", t);
+	return line;
+}
+
+// what differs from what the player last had: what the screen said, its notice, the elements come, gone and changed
+std::string TextPlayer::changed() {
+	std::string out;
+	if (!said_.empty()) {
+		out += said_ + "\n";
+		said_.clear();
+	}
+	if (ui_->message() != message_) {
+		message_ = ui_->message();
+		out += message_.empty() ? std::string() : "The screen says: " + message_ + "\n";
+	}
+	std::vector<a11y::Element> now = ui_->elements();
+	std::string come, gone, other;
+	int lines = 0;
+	constexpr int MOST = 24;
+	for (const a11y::Element &e : now) {
+		if (e.name == "tutorial:card" || e.role == a11y::Role::Grid) {
+			continue; // (said as it comes)
+		}
+		const a11y::Element *was = find(seen_, e.name);
+		if (was != nullptr && line_of(*was) == line_of(e) && was->group == e.group) {
+			continue;
+		}
+		if (++lines <= MOST) {
+			(was == nullptr ? come : other) += (was == nullptr ? "+ " : "~ ") + line_of(e) + "\n";
+		}
+	}
+	for (const a11y::Element &e : seen_) {
+		if (find(now, e.name) == nullptr) {
+			gone += (gone.empty() ? "- " : ", ") + e.name;
+		}
+	}
+	seen_ = std::move(now);
+	out += come + other + (gone.empty() ? std::string() : gone + "\n");
+	if (lines > MOST) {
+		out += "(and " + std::to_string(lines - MOST) + " more: look)\n";
+	}
+	return out.empty() ? "Nothing on the screen changed.\n" : out;
+}
+
+std::string TextPlayer::look() {
+	seen_ = ui_->elements();
+	std::string out, group;
+	for (const a11y::Element &e : seen_) {
+		if (e.group != group) {
+			group = e.group;
+			out += "[" + group + "]\n";
+		}
+		out += line_of(e);
+		if (e.name.rfind("item:", 0) == 0 && e.group == "bench") {
+			// the squares it stands on, which the bench's lines show: from its place and the grid's
+			const a11y::Element *g = bench_of(seen_);
+			if (g != nullptr && g->cols > 0 && g->rows > 0) {
+				float x0 = 0.0f, y0 = 0.0f, x1 = 0.0f, y1 = 0.0f;
+				if (ui_->locate("square:0,0", x0, y0) && ui_->locate("square:1,1", x1, y1) && x1 > x0 && y1 > y0) {
+					out += ", at square:" + std::to_string(static_cast<int>(std::lround((e.x + e.w / 2 - x0) / (x1 - x0)))) + "," +
+							std::to_string(static_cast<int>(std::lround((e.y + e.h / 2 - y0) / (y1 - y0))));
+				}
+			}
+		}
+		out += "\n";
+	}
+	return out;
+}
+
+std::string TextPlayer::read() {
+	seen_ = ui_->elements();
+	const DrawList &d = ui_->draw();
+	struct Word {
+		float x, y, h;
+		std::string text;
+	};
+	std::vector<Word> words;
+	for (size_t k = 0; k < d.commands.size(); ++k) {
+		const DrawCommand &c = d.commands[k];
+		if (c.type != DrawCommand::Text) {
+			continue;
+		}
+		const std::string t(d.text.data() + c.first, static_cast<size_t>(c.count));
+		if (t.empty() || (c.color & 0xffu) < 0x20u) {
+			continue;
+		}
+		const float px = c.x + 1.0f, py = c.y - 0.3f * c.h;
+		bool hidden = false; // (under a panel painted after it)
+		for (size_t j = k + 1; j < d.commands.size() && !hidden; ++j) {
+			const DrawCommand &r = d.commands[j];
+			hidden = r.type == DrawCommand::Rect && (r.color & 0xffu) >= 0xe0u && px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h;
+		}
+		if (!hidden) {
+			words.push_back({ c.x, c.y, c.h, t });
+		}
+	}
+	// the screen's columns: the cabinet and the bench on the left, the card and the readout on the right, each from the top
+	const auto column = [](const Word &w) { return w.x >= 1400.0f ? 1 : 0; };
+	std::stable_sort(words.begin(), words.end(), [&](const Word &a, const Word &b) {
+		return column(a) != column(b) ? column(a) < column(b) : std::lround(a.y / 6.0f) != std::lround(b.y / 6.0f) ? a.y < b.y : a.x < b.x;
+	});
+	std::string out;
+	const Word *last = nullptr;
+	for (const Word &w : words) {
+		const bool same = last != nullptr && column(*last) == column(w) && std::lround(last->y / 6.0f) == std::lround(w.y / 6.0f);
+		out += last == nullptr ? "" : same ? "   " : "\n";
+		out += w.text;
+		last = &w;
+	}
+	return out + "\n";
+}
+
+std::string TextPlayer::act(std::string_view line) {
+	line = trimmed(line);
+	const size_t space = line.find(' ');
+	const std::string_view verb = line.substr(0, space), rest = space == std::string_view::npos ? std::string_view() : trimmed(line.substr(space));
+	if (over_) {
+		return "The play is over.\n";
+	}
+	if (verb.empty() || verb == "help") {
+		return help();
+	}
+	if (verb == "look") {
+		return look();
+	}
+	if (verb == "read") {
+		return read();
+	}
+	if (verb == "quit") {
+		over_ = true;
+		return "The play is over.\n";
+	}
+	if (verb == "report") {
+		const size_t colon = rest.find(':');
+		const std::string_view kind = trimmed(rest.substr(0, colon));
+		const std::string_view text = colon == std::string_view::npos ? std::string_view() : trimmed(rest.substr(colon + 1));
+		if ((kind != "stuck" && kind != "confused" && kind != "bug" && kind != "note") || text.empty()) {
+			return "Say it as: report stuck: TEXT, or confused, bug or note in place of stuck.\n";
+		}
+		seen_ = ui_->elements();
+		reports_.push_back({ std::string(kind), std::string(text), heading(), frames_, actions_ });
+		return "Noted. Play on.\n";
+	}
+	static const std::map<std::string_view, Ui::Key> KEYS = { { "enter", Ui::KeyEnter }, { "escape", Ui::KeyEscape }, { "backspace", Ui::KeyBackspace }, { "tab", Ui::KeyTab },
+		{ "back-tab", Ui::KeyBackTab }, { "up", Ui::KeyUp }, { "down", Ui::KeyDown }, { "left", Ui::KeyLeft }, { "right", Ui::KeyRight }, { "undo", Ui::KeyUndo } };
+	std::string why, first;
+	bool done = false;
+	if (verb == "click" || verb == "right") {
+		done = click(rest, verb == "right", why);
+	} else if (verb == "drag") {
+		const size_t to = rest.find(" to ");
+		if (to == std::string_view::npos) {
+			return "Say it as: drag NAME to NAME.\n";
+		}
+		done = drag(trimmed(rest.substr(0, to)), trimmed(rest.substr(to + 4)), why);
+	} else if (verb == "hover") {
+		float x = 0.0f, y = 0.0f;
+		done = point(rest, x, y, why);
+		if (done) {
+			move(x, y, false);
+			frames(20);
+		}
+	} else if (verb == "wheel") {
+		const size_t a = rest.find(' ');
+		const std::string_view name = rest.substr(0, a);
+		std::string_view way = a == std::string_view::npos ? std::string_view() : trimmed(rest.substr(a));
+		const size_t b = way.find(' ');
+		const int n = b == std::string_view::npos ? 1 : std::clamp(std::atoi(std::string(way.substr(b)).c_str()), 1, 20);
+		way = way.substr(0, b);
+		if (way != "up" && way != "down") {
+			return "Say it as: wheel NAME up, or down, and how many notches.\n";
+		}
+		float x = 0.0f, y = 0.0f;
+		done = point(name, x, y, why);
+		if (done) {
+			move(x, y, false);
+			for (int i = 0; i < n; ++i) {
+				ui_->zoom(x, y, way == "up" ? 1.25f : 0.8f);
+				frames(4);
+			}
+		}
+	} else if (verb == "type") {
+		for (const char c : rest) {
+			ui_->key(Ui::KeyText, static_cast<uint32_t>(static_cast<unsigned char>(c)));
+			frames(6);
+		}
+		done = !rest.empty();
+		why = "Say it as: type TEXT.";
+	} else if (verb == "key") {
+		const auto it = KEYS.find(rest);
+		done = it != KEYS.end();
+		why = "The keys are enter, escape, backspace, tab, back-tab, up, down, left, right and undo.";
+		if (done) {
+			ui_->key(it->second);
+			frames(12);
+		}
+	} else if (verb == "wait") {
+		const double s = std::atof(std::string(rest).c_str());
+		done = s > 0.0;
+		why = "Say it as: wait SECONDS.";
+		first = done ? wait(s) : std::string();
+	} else {
+		return "No such command: " + std::string(verb) + ".\n" + help();
+	}
+	if (!done) {
+		return why + "\n";
+	}
+	++actions_;
+	std::string out = first + changed();
+	if (limits_.actions > 0 && actions_ >= limits_.actions) {
+		over_ = true;
+		out += "That was the last action you had. The play is over.\n";
+	}
+	return out;
+}
+
+std::string TextPlayer::journal() {
+	ui_->mark_journal();
+	return ui_->take_journal();
+}
+
+} // namespace lab
