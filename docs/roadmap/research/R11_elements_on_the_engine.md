@@ -325,6 +325,75 @@ Through real filters (`swap`: the user's puzzle, played end to end), and the tes
 
 **A filter here keeps no liquid at all:** the solid on it is dry and clean, rinsed or not.
 
+## The first idea, and the way through
+
+For `PUZZLES.md` §3: a is puzzle 2, c 9, d 12, f 16, g 3, h 14. `e` shows that saltpetre with no grain to start on stays
+in the water as it cools, chalk beside it or not.
+
+```
+[a chalk: water, then acid] 
+      300s  b: CaCO3(s) (g)=0.999
+      602s  b: CaCO3(s) (g)=0
+[c one solid a cup] 
+     1800s  b0: NaCl(s) (g)=4.864; b0: KNO3(s) (g)=0; b1: NaCl(s) (g)=0; b1: KNO3(s) (g)=2.592
+[c half and half] 
+     1800s  b0: NaCl(s) (g)=0; b0: KNO3(s) (g)=0; b1: NaCl(s) (g)=0; b1: KNO3(s) (g)=0
+[d water to salt, heat to saltpetre] 
+      951s  s: NaCl(s) (g)=0; s: temperature (C)=18.91; n: KNO3(s) (g)=0; n: temperature (C)=60
+[d heat to salt, water to saltpetre] 
+      949s  s: NaCl(s) (g)=1.603; s: temperature (C)=80; n: KNO3(s) (g)=6.979; n: temperature (C)=13.17
+[e filtered hot] 
+      190s  f: CaCO3(s) (g)=0.9983; f: KNO3(s) (g)=0; g: KNO3(s) (g)=0; g: temperature (C)=47.26
+[e filtered cold] 
+     1809s  f: CaCO3(s) (g)=0.997; f: KNO3(s) (g)=0; g: KNO3(s) (g)=0; g: temperature (C)=26.57
+[f watered down] 
+      964s  b: CaCO3(s) (g)=0; b: pH=1.324
+[f lye] 
+      962s  b: CaCO3(s) (g)=0.9983; b: pH=11.89
+[g chalk] 
+      600s  b: C8H8(s) rests at (mL)=0; b: liquid (mL)=100.2
+[g salt] 
+      600s  b: C8H8(s) rests at (mL)=104.3; b: liquid (mL)=100.1
+[h salt grain] 
+     3912s  b: KNO3(s) (g)=0.001643; b: temperature (C)=23.36
+[h saltpetre grain] 
+     3912s  b: KNO3(s) (g)=6.091; b: temperature (C)=27.09
+```
+
+Pouring by hand (`hold`, then `pour` at a rate). A script's `pour` of so many mL decants by definition (GAME_SPEC §13)
+and must not be used to judge what a player's pour carries:
+
+```
+[coarse chalk, left 0 s, poured by hand] 
+       60s  b: solids held up (%)=100
+       64s  o: CaCO3(s) (g)=0.9746; o: liquid (mL)=50.08; b: CaCO3(s) (g)=0.02417; b: liquid (mL)=0
+[coarse chalk, left 60 s, poured by hand] 
+      120s  b: solids held up (%)=0
+      124s  o: CaCO3(s) (g)=0; o: liquid (mL)=49.86; b: CaCO3(s) (g)=0.9991; b: liquid (mL)=0.2236
+[coarse chalk, left 600 s, poured by hand] 
+      660s  b: solids held up (%)=0
+      664s  o: CaCO3(s) (g)=0; o: liquid (mL)=49.85; b: CaCO3(s) (g)=0.9986; b: liquid (mL)=0.2235
+[fine chalk, left 0 s, poured by hand] 
+       60s  b: solids held up (%)=100
+       64s  o: CaCO3(s) (g)=0.9909; o: liquid (mL)=50.08; b: CaCO3(s) (g)=0.007838; b: liquid (mL)=0.006893
+[fine chalk, left 60 s, poured by hand] 
+      120s  b: solids held up (%)=0
+      124s  o: CaCO3(s) (g)=0; o: liquid (mL)=49.86; b: CaCO3(s) (g)=0.9991; b: liquid (mL)=0.2236
+[fine chalk, left 600 s, poured by hand] 
+      660s  b: solids held up (%)=0
+      664s  o: CaCO3(s) (g)=0; o: liquid (mL)=49.85; b: CaCO3(s) (g)=0.9986; b: liquid (mL)=0.2235
+[rust made in the water, left 60 s] 
+      121s  b: solids held up (%)=0
+      125s  o: Fe(OH)3(s) (g)=0; o: liquid (mL)=79.5; b: Fe(OH)3(s) (g)=0.3206; b: liquid (mL)=0.6459
+[rust made in the water, left 900 s] 
+      961s  b: solids held up (%)=0
+      965s  o: Fe(OH)3(s) (g)=0; o: liquid (mL)=79.48; b: Fe(OH)3(s) (g)=0.3206; b: liquid (mL)=0.6457
+[floating beads] 
+       24s  o: C3H6(s) (g)=0.76; o: liquid (mL)=49.58; b: C3H6(s) (g)=0; b: liquid (mL)=0.5
+```
+
+Oil poured over water with iodine under it was not measured: it passed 45 s of the machine's time twice.
+
 ## Where the engine and real chemistry part
 
 - **Zinc hydroxide in ammonia stays solid here.** In reality it dissolves, as zinc's ammonia complex. The tables lack
