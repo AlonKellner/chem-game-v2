@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-21, Stage 685; a tutorial followed without seeing its card)
+
+- `docs/TDD_685_TUTORIAL_WORDS.md` (GAME_SPEC §13.18, D28; R-TEACH-5). No behaviour of the lab, no picture and no record moves.
+- **The tutorial's words are in the screen's element tree**: the step's title and text (`tutorial:card`), why, what the clock
+  does, and each check with whether it is done. A screen reader found only the card's "strict" button there.
+- **"Read aloud" says each step once as it comes**, and the whole card again when Tab stops on it.
+
 ## 0.667.0 (2026-12-21, Stage 667; a failure shown on main's own tip by a remote run is main's)
 
 - `docs/TDD_667_MAIN_FAILS_SHOWN_REMOTELY.md`. Tooling only: no behaviour of the lab and no record moves.
