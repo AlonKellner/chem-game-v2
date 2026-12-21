@@ -42,6 +42,8 @@ make smell-tell MODEL=table:wide   # (Stage 654) a table kept by words: every di
 make smell-review CHECK=1   # (Stage 658) the review page: build/smell/review.html, every look drawn live by the bands' shader; CHECK=1 has a headless Chrome check it; BACKDROP=<picture> BOX=l,t,r,b the bench behind; FILE=<saved answers> says what they hold
 make smell-store            # (Stage 658) the store's size by its parts; it is held to its most (MOST_GB=, SMELL_STORE_MOST_GB, else 12) after every command
 make smell-found NAME=<name> EDGE=two SIDE=224   # (Stage 659) a table whose looks learn the edge's two softnesses (sixteen numbers a row; EDGE=sharp: found with a pixel's edge); START=<kept table> RATE=0.02 STEPS=60: a polish from its rows; PIN='wiggle=0.5,soft+after=0': numbers held for every row; L1=0.1: a price on the form's numbers by their distance from nothing
+make smell-middle NAME=lab_m5 OF=lab_s0,lab_s1,lab_s2,lab_s3,lab_s4   # (Stage 659) one table of several starts': each row from its most central start (AGAINST=<table>: how far the two agree; OWN=<lab table>: a wide table takes the lab's final rows from it)
+make smell-rest NAME=lab_m5_p KEEP=lab16 SEEN=0.02,0.05,0.1   # (Stage 659) numbers put at their nothing where the eye sees no change (under SEEN of the pixels) and the recognition holds (MARGIN=0.01); KIND=1: the looser reading, measured beside
 make smell-knobs TABLES='lab_d8=today;lab_r_bal112_0=softness learned' CHECK=1   # (Stage 659) the knobs' panel: build/smell/knobs.html, every number of a row a slider (any taken out), drawn live by the shader
 make smell-relatives TABLE=wide BY=siglip2   # (Stage 654) a compound with no row, on the table's own numbers: every row held out by fold and given its relatives' look; the lab's rows as if they had none: build/smell/table_wide_no_row.png
 make smell-told SPACE=S1,S3 AGAIN=96   # what a smell's point tells of parameters found smell by smell, under a second finding's ceiling
@@ -61,8 +63,10 @@ The game ships a table of smells, looked up, not a model (the user, 2026-12-20).
    stereo marks where mirror images smell differently; `CID=` where PubChem has several compounds of the
    constitution; `GROUP=`; `DRY=1` writes nothing). It prints what every source in the cache says: each statement
    of how it smells with its reference and address, each odour threshold in air with the amounts read from it,
-   Abraham's measured threshold, Keller's measured pleasantness and how strongly its raters smelled it, and (for
-   reference only, never copied) the fragrance labels. Where the cache is silent it lists where else to look, in
+   Abraham's measured threshold, Keller's measured pleasantness and how strongly its raters smelled it, the
+   fragrance labels, and (Stage 659) **every source together**: the six words most said, each source by its trust
+   (`smell/described.py`), with how far the sources agree, or the lab's row it is compared to where no source says
+   a word of experience ("amine-like"). Where the cache is silent it lists where else to look, in
    order. It writes the row as a **draft**.
 3. **Settle the row** in `lab_smells.json`, as one of three:
    - `"decision": "described"`: `words` (how it smells: things, families and qualities; at least one must be a

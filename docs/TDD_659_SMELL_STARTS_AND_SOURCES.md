@@ -224,19 +224,71 @@ molecule, their words not looked at). What their statements say is a comparison 
 "ammonia" 24, "mercaptan-like" 21, sulfur, camphor, chlorine, ester, ether, chloroform, phenol) or nothing a word
 can be taken from ("characteristic"). Mayhew 2022 (smells or not) reaches 876 of ours, 196 of the hole.
 
-## 9. The build (after the plan's answer)
+## 9. The build
 
-Asked of the inbox as question 107, with these proposed:
+**Decided** (the user, 2026-12-21; SMELL.md section 9, 27; then in the smell session, "Approved, proceed with your
+recommendations"):
 
-- **Five starts; each row from its most central start; a short polish of all rows together.** Verified by two
-  such tables from ten starts agreeing more than two single starts do. The lab's 43: 18 minutes of the GPU. The
-  wide table: about 6.5 hours for five starts (4 for three), overnight in holds of 15 minutes.
-- **Sources weighted by how well each foretells the others** on the 330 compounds more than one describes (each
-  left out in turn); a row records its sources and an agreement number.
-- **A row is sixteen numbers**; every row found again, the lab's 43 with them.
-- **No L1 price.**
+| | Decided |
+|---|---|
+| Starts | Five; each row from its most central start (the row-wise L1 medoid); a short polish; checked by two such tables from ten starts |
+| The L1 price | Stays in, small (0.1) |
+| A number at rest | "When values can be zeroed out without losing performance or changing a lot visually, I want to do it": a rule beside the price, by the strict reading (below) |
+| The description | One prompt of the six words most said, each source by its trust |
+| "X-like" | A compound compared to a chemical takes that chemical's own row's words, where no source says a word of experience |
+| Further datasets | Not now; Mayhew 2022 (smells or not) as a check on the odourless rows |
 
-*(This section is completed with the answer and what was built.)*
+### 9.1 A compound described by every source together (`smell/described.py`)
+
+Each source's bag of words of experience (section 8's), a word's say its weights times its sources' trust
+(`TRUST`: 1.15, 1, 1, 0.37), the prompt the six most said (`MOST`), words said as much in the order first said.
+A row records its `sources` (each one's own words), their `agreement` (the mean cosine of two sources' bags) and
+what it is `like`. `lab.wide` describes every compound so; `make smell-row` prints it beside what each source says
+(a lab row's words are still settled by its author).
+
+**Compared to a chemical** (`LIKE`, `likened`): 33 names a statement may compare a smell to, each to the lab's
+rows whose words it takes: a compound to its own row ("ammonia", "chlorine", "chloroform"), a class to its members
+among the lab's rows ("amine": triethylamine and trimethylamine; "mercaptan": the two thiols; "ester": the three
+esters). Only where no source says a word of experience; never a thing (garlic, almonds); never a compound to
+itself. One row's words come in that row's order, so with a table kept by words the compound has that row's look.
+
+| The wide rows (the lab's 53 aside) | Stage 654 | Now |
+|---|---|---|
+| Described | 867 | 1,127 |
+| ... of them by what they are compared to | | 145 (amines 38, ammonia 24, thiols 22, chlorine 13, esters 10, ether 9, chloroform 7, sulfur dioxide 5) |
+| No word of experience | 478 | 333 ("characteristic", "slight", a thing alone) |
+| Odourless | 677 | 677 (25 of them have words by another source: listed, not changed) |
+| Distinct words (looks to find, the lab's with them) | 562 | 566 |
+| Sources a described row | 1 | 0 (borrowed) 145, 1: 687, 2: 163, 3: 107, 4: 25 |
+
+### 9.2 One table of several starts (`learned.middle_of`, `agree`; `make smell-middle`)
+
+`middle_of(rows (starts, n, P))`: of a row's findings, the one with the least summed L1 distance to the others,
+row by row; `median`: the plain middle, kept to be measured against. `agree(a, b)`: each number's correlation over
+the rows by part, and how often a row is nearer its own row of the other table than another's.
+
+The wide table: each of five starts finds the wide rows against **its own lab start** (frozen, as Stage 654); the
+rows' medoid; the lab's own rows are the lab's polished table's (`OWN=`: final before the wide rows are found
+against them, so no lab row moves when a wide one is added); the wide rows polished a part at a time, each from its
+own numbers against every other row as it stands (`found_by_parts(polish=)`, `make smell-found WIDE=1 START=`).
+
+### 9.3 A number at rest (`tell.at_rest`, `rested`, `changed`; `make smell-rest`)
+
+A number of the form that has a nothing (`learned.NOTHING`: curl, wiggle, breakup, rough, the two softnesses) is
+put at exactly it in a row when **the eye sees no change and the recognition holds**:
+
+- **The eye** (`changed`): under 2% (`SEEN`) of the look's pixels differ by more than a just-noticeable step
+  (`JND`, 0.02 in OKLab), at the same moments, both as the eye pools a glyph and close up (every pixel its own:
+  the overlay zoomed in, where a softness is as wide as the bands make it). Numbers are tried from the one that
+  changes least, each against the look as found, so several at rest together still change under 2% of it.
+- **The recognition** (`rested`): the lab's looks' sightings recognised (D1, three seeds) may fall by 0.01
+  (`REST`) at most; where they fall by more the 2% is halved and it is tried again.
+- **The looser reading** (`KIND=1`, `same_kind`): the look stays the same in kind (D2's eye: its colours within a
+  step, its form within what moving alone does). Measured beside the strict one; not used: it cannot see an
+  edge's softness, and would put every softness at rest, the plainly soft ones too.
+
+*(The counts on the final tables, the two-table check, the scores and the wide table's measures are written here
+when the runs end.)*
 
 ## 10. Verification
 
@@ -254,8 +306,8 @@ Asked of the inbox as question 107, with these proposed:
 |---|---|---|
 | 1 | The pilots: starts, their middle, the size and the edge, each number taken out, the L1 price, the sources' cover | done |
 | 2 | The edge's two softnesses in the look, the shader and the finder; the knobs' panel; tests | done |
-| 3 | The plan asked of the inbox (question 107) | asked |
-| 4 | Descriptions from every source together | waits for 3 |
-| 5 | Looks from several starts: the lab's 43, then the wide table | waits for 3 |
+| 3 | The plan asked of the inbox (question 107) and answered by the user | done |
+| 4 | Descriptions from every source together; compared to a chemical | done |
+| 5 | Looks from several starts: the lab's 43, then the wide table; numbers at rest | running |
 | 6 | The measures against today's table; documents, gate | |
 | 7 | Sign-off | |

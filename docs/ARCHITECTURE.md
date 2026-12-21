@@ -50,7 +50,7 @@ header. The clauses stage by stage follow, a section a layer.
   (Stage 639) smells told apart: `make smell-tell` (the measures), `smell-found` (a table of looks with no mapping), `smell-learned TELL=` (a mapping trained to), `smell-relatives` (a compound with no row); the bands' motion, the pleasantness' tint.
   (Stage 654) the wide table: `make smell-found WIDE=1` (a look for each distinct words, a part at a time), `smell-relatives TABLE=` (a compound with no row, on the rows' own numbers).
   (Stage 658) `viz/bands.glsl` (`smell/shader.py`): the bands as a shader; `make smell-review`: the review page (`smell/review.py`, `viz/review.html`); `make smell-store`: the store held to its most.
-  (Stage 659) the edge's two softnesses (`procedural.edge`, `soft_of`; `bands.glsl` `u_soft`, `u_after`); `make smell-found EDGE= SIDE= START= RATE= PIN= L1=`; `make smell-knobs`: the knobs' panel (`viz/knobs.html`).
+  (Stage 659) the edge's two softnesses (`procedural.edge`, `soft_of`; `bands.glsl` `u_soft`, `u_after`); `make smell-found EDGE= SIDE= START= RATE= PIN= L1=`; `make smell-knobs`: the knobs' panel (`viz/knobs.html`); `smell/described.py`: a compound described by every permitted source together; `make smell-middle`, `smell-rest`: several starts' table, numbers at rest.
 - `.github/` — the gates on GitHub's runners (Stage 191, `docs/WORKFLOW.md` "CI"): `gate.yml` (one build, its ctest
   entries in shards, the Godot suite, one verdict), the Linux determinism probe; since Stage 193 a land waits for CI's full gate (Stage 306: the train's, the one full gate a stage has).
 - `docs/DATA_SOURCES.md` — every physical value with its source and confidence. A value is used only once its row is

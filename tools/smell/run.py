@@ -30,6 +30,13 @@ def found_wide(args) -> int:
     first = {w: k for k, w in reversed(list(enumerate(smells["words"])))}
     q = smells["q"][[first[w] for w in words]]
     table = learned.found_table(args.name)
+    polish = 0.0
+    if args.start:  # (Stage 659) several starts' middle, polished: every row from the kept table `--start`, a part at a time against all the others
+        polish = args.rate
+        if table is None:
+            start = learned.found_table(args.start)
+            assert start is not None, f"no kept table {args.start}"
+            table = learned.Found(start.ids, start.rows, config=start.config | {"start": args.start, "rate": args.rate, "polished": list(start.config.get("polished", []))})
     if table is None:
         source, own = learned.found_table(args.source), tell.lab_smells()
         assert source is not None, f"no kept table {args.source}"
@@ -42,6 +49,9 @@ def found_wide(args) -> int:
     rows, done = np.zeros((len(words), table.rows.shape[1]), dtype=np.float32), np.zeros(len(words), dtype=bool)
     here = [w for w in table.ids if w in at]
     rows[[at[w] for w in here]], done[[at[w] for w in here]] = table.of(here), True
+    if polish:
+        assert done.all(), f"{int((~done).sum())} rows of the table to polish are not found"
+        done = np.array([w in set(table.config["polished"]) for w in words])
     print(f"{len(smells['ids'])} rows of {len(words)} distinct words; {int(done.sum())} found, {int((~done).sum())} to find", flush=True)
     if done.all():
         return 0
@@ -63,12 +73,14 @@ def found_wide(args) -> int:
         return bool(args.spend) and time.time() - began + longest > args.spend
 
     def kept(rows, done):
-        keep = np.flatnonzero(done)
+        keep = np.arange(len(words)) if polish else np.flatnonzero(done)
+        if polish:
+            table.config["polished"] = [words[k] for k in np.flatnonzero(done)]
         learned.found_keep(learned.Found(gone + [words[k] for k in keep], np.concatenate([table.of(gone), rows[keep]]) if gone else rows[keep], config=table.config), args.name)
         print(f"kept: {int(done.sum())} of {len(words)} after {time.time() - began:.0f} s", flush=True)
 
     rows, done = learned.found_by_parts(table.look, critics, ts, qs, rows, done, order, rng, args.part, args.steps, tell_by, scales=tuple(table.config["scales"]),
-                                        until=until, kept=kept, said=lambda line: print(line, flush=True))  # fmt: skip
+                                        until=until, kept=kept, said=lambda line: print(line, flush=True), l1=float(table.config.get("l1", 0.0)), polish=polish)  # fmt: skip
     print(f"{int(done.sum())} of {len(words)} found" + ("" if done.all() else ": run it again to go on"))
     return 0
 
@@ -206,12 +218,15 @@ def _main(argv: list[str] | None = None) -> int:
     p.add_argument("--name", required=True, help="what the table is kept as")
     p.add_argument("--how", default="medoid", choices=["medoid", "median"])
     p.add_argument("--against", help="another kept table: how far the two agree")
+    p.add_argument("--own", help="a kept table of the lab's own rows (by name), final: a table kept by words takes the lab's rows from it, and a polish passes them over")
     p = sub.add_parser("rest", help="(Stage 659) a kept table's numbers put at their nothing where the eye cannot tell and the recognition holds")
     p.add_argument("--device", default="cpu")
     p.add_argument("--name", required=True, help="the kept table")
     p.add_argument("--keep", help="what the table at rest is kept as (none: reported alone)")
+    p.add_argument("--keep-lab", help="of a table kept by words: the lab's rows of it kept by name too, as this")
     p.add_argument("--by", default="siglip2", help="the encoder the recognition is by (not one of the finding's)")
     p.add_argument("--margin", type=float, default=None, help="how much of the recognition may be lost (tell.REST)")
+    p.add_argument("--kind", action="store_true", help="the looser reading: a number at rest where the look stays the same in kind (D2's eye), wherever its bands are")
     p.add_argument("--seen", default="", help="the share of a look's pixels that may change (tell.SEEN); several by commas: each tried and reported, the first kept")
     p = sub.add_parser("relatives", help="(Stage 639) how relatives' smells differ: learned on four folds' rows, a fold's rows given a relative's smell and scored")
     p.add_argument("--fold", type=int, default=0)
@@ -680,6 +695,15 @@ def _main(argv: list[str] | None = None) -> int:
         ids = starts[0].ids
         rows, which = learned.middle_of(np.stack([t.of(ids) for t in starts]), args.how)
         config = {k: v for k, v in starts[0].config.items() if k != "seed"} | {"of": args.of.split(","), "middle": args.how, "from": [int(w) for w in which]}
+        if args.own:  # the lab's own rows are final before the wide rows are found against them: none of them moves
+            from smell import tell
+
+            own, lab_ = learned.found_table(args.own), tell.lab_smells()
+            assert starts[0].config.get("by") == "words" and own is not None
+            at = {w: k for k, w in enumerate(ids)}
+            rows = rows.copy()
+            rows[[at[w] for w in lab_["words"]]] = own.of(lab_["ids"])
+            config |= {"own": args.own, "polished": list(lab_["words"])}
         print(learned.found_keep(learned.Found(ids, rows, config=config), args.name))
         if args.how == "medoid":
             print("rows of each start:", {n: int((which == k).sum()) for k, n in enumerate(args.of.split(","))})
@@ -700,15 +724,19 @@ def _main(argv: list[str] | None = None) -> int:
         model = learned.found_table(args.name)
         enc, smells, margin = Encoder(args.by, args.device), tell.lab_smells(), tell.REST if args.margin is None else args.margin
         shares = [float(v) for v in args.seen.split(",") if v] or [tell.SEEN]
-        rows, report = tell.rested(model, enc, smells, margin, shares[0], said=lambda line: print(line, flush=True))
+        rows, report = tell.rested(model, enc, smells, margin, shares[0], said=lambda line: print(line, flush=True), kind=args.kind)
         print(_json.dumps(report, indent=1))
-        for share in shares[1:]:  # what a looser or a stricter eye would do, reported alone
+        for share in [] if args.kind else shares[1:]:  # what a looser or a stricter eye would do, reported alone
             more, got = tell.at_rest(model, model.rows, share)
             after = tell.sighted(learned.Found(model.ids, more, drawn=model.look, config=model.config), enc, smells)
             print(f"under {share:.3f} of the pixels changed: a row has {got['a_row']} of {got['of']} numbers at rest (" + ", ".join(f"{n} {v['at_rest']}" for n, v in got["numbers"].items())
                   + f"); recognised {report['recognised_before']:.3f} -> {after:.3f}", flush=True)
         if args.keep and report.get("kept", True):
-            print(learned.found_keep(learned.Found(model.ids, rows, config=model.config | {"rest": {k: v for k, v in report.items() if k != "numbers"}}), args.keep))
+            rested = learned.Found(model.ids, rows, config=model.config | {"rest": {k: v for k, v in report.items() if k != "numbers"}})
+            print(learned.found_keep(rested, args.keep))
+            if args.keep_lab:
+                config = {k: v for k, v in rested.config.items() if k not in ("by", "polished", "scales")} | {"of_table": args.keep}
+                print(learned.found_keep(learned.Found(smells["ids"], rested.of(smells["words"]), config=config), args.keep_lab))
         return 0
     if args.cmd == "relatives":
         import json

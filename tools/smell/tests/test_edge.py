@@ -1,10 +1,15 @@
 """The edge's two softnesses, the finder's pins and its L1 term, the knobs' panel (Stage 659)."""
 
+import sys
+from pathlib import Path
+
 import numpy as np
 import pytest
 import torch
 
-from smell import learned, procedural, review, shader
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from smell import learned, procedural, review, shader  # noqa: E402
 
 
 class Critic:
@@ -161,5 +166,22 @@ def test_a_number_is_put_at_rest_only_where_the_eye_sees_no_change():
     assert (out[:, :6] == rows[:, :6]).all() and (out[:, at["scale"]] == rows[:, at["scale"]]).all()  # the colours and the numbers with no nothing are never touched
     none, _ = tell.at_rest(model, rows, seen=0.0, size=96)
     assert (none == rows).all()  # no pixel may change: nothing put at rest
+    loose, _ = tell.at_rest(model, rows, size=96, kind=True)
+    assert loose[2, at["soft after"]] == 0.0 and (loose[:, :6] == rows[:, :6]).all()  # the looser reading puts at rest at least what the stricter does
     same = tell.pictures(tell.looks_from(model, rows), None, 2, 96, 0)
     assert (tell.changed(same, same) == 0).all() and (tell.changed(same, 255 - same) > 0.9).all()
+
+
+def test_a_wide_table_is_polished_a_part_at_a_time_against_every_other_row():
+    rng = np.random.default_rng(0)
+    drawn = learned.look(kind="bands", fixed={"direction": 0.15}, edge="two", side=32)
+    n = 6
+    t = rng.normal(size=(n, 192)).astype(np.float32)  # (the made-up critic's: 8 by 8 by 3)
+    t /= np.linalg.norm(t, axis=1, keepdims=True)
+    rows = rng.uniform(0.2, 0.8, (n, drawn.P)).astype(np.float32)
+    rows[:, 0], rows[:, 3] = 0.8, 0.3  # the lighter colour in front already, as every finding leaves it
+    seen = []
+    out, done = learned.found_by_parts(drawn, [Critic()], [t], t, rows, np.zeros(n, bool), np.arange(n), rng, part=4, steps=3, tell=0.0, most=8, table=8,
+                                       kept=lambda r, d: seen.append(int(d.sum())), polish=0.01)  # fmt: skip
+    assert done.all() and seen == [4, 6]
+    assert np.abs(out - rows).max() < 0.1 and (out != rows).any()  # each row moved a little from its own numbers, not found anew

@@ -493,6 +493,26 @@ every smell":
     two starts agree no more than without it, and recognition moves within what two starts differ by; at 1 and 3
     it removes the softness first (decision 25's). Proposed to the inbox with the stage's plan: left out, the
     handle (`L1=`) kept.
+27. **Stage 659's plan answered** (the user, 2026-12-21, inbox question 107): **five starts, each row from its
+    most central start** (the row-wise L1 medoid: the point of least summed L1 distance held to what a finding
+    made; the plain median measured worse), **a short polish of all rows together, checked by two such tables
+    from ten starts**. **The L1 price stays in**, small, and with it a rule: "When values can be zeroed out
+    without losing performance or changing a lot visually, I want to do it. We can also try a simple rule of
+    zeroing if the visual change and performance change are small enough." So a number of the form is put at
+    exactly its nothing in a row where the look changes by less than a stated just-noticeable amount and the
+    recognition by less than a stated margin, measured per number and reported (`make smell-rest`). One prompt of
+    every source's words against a weighting: between the user and the smell session (measured: TDD 659 section
+    8). **Not decided**: reading an "X-like" comparison by X's own row, and further fragrance datasets (asked of
+    the user before either is used).
+28. **The description's form, and what fills the hole** (the user, 2026-12-21, in the smell session: "Perhaps the
+    right thing to do is to have a single prompt with all descriptions from each of the sources at the same
+    time"; then, of the recommendations measured from it, "Approved, proceed with your recommendations"): **one
+    prompt of the six words most said, each source by its trust** (every word in one prompt measured worse and
+    made different smells alike); **a compound compared to a chemical** ("amine-like", "odour of chlorine")
+    **takes that chemical's own row's words** where no source says a word of experience, and says so; no further
+    fragrance datasets now (they describe what is described already), Mayhew 2022 (smells or not) as a check on
+    the odourless rows; the zeroing rule by its strict reading (a number at rest where under 2% of the look's
+    pixels change noticeably); the L1 price at 0.1.
 
 **What "works" means (the second plan's measures),** scored on held-out smells by an encoder that took no part in
 training, and on the lab's rows as a set: D1 each lab smell recognised among the others; D2 no two different smells

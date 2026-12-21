@@ -225,36 +225,58 @@ def changed(a: np.ndarray, b: np.ndarray, jnd: float = JND) -> np.ndarray:
     more than `jnd` in OKLab: the greater of **as the eye pools a glyph** (`axes._oklab`'s blur) and **close up**
     (every pixel its own: the overlay zoomed in, where an edge's softness is as wide as the bands make it). Pixel
     by pixel, so it is stricter than D2's "the same look": a look whose bands have moved has changed."""
+    out = np.zeros(len(a))
+    for at in range(0, len(a), 32):  # (a wide table's looks a few at a time)
+        x, y = a[at : at + 32], b[at : at + 32]
+        pooled = (np.linalg.norm(axes._oklab(x) - axes._oklab(y), axis=-1) > jnd).reshape(len(x), -1).mean(axis=1)
+        near = (np.linalg.norm(axes.oklab_of(x.astype(np.float64) / 255.0) - axes.oklab_of(y.astype(np.float64) / 255.0), axis=-1) > jnd).reshape(len(x), -1).mean(axis=1)
+        out[at : at + 32] = np.maximum(pooled, near)
+    return out
+
+
+def same_kind(a: np.ndarray, b: np.ndarray, floor: float, jnd: float = JND) -> np.ndarray:
+    """The looser reading of "unchanged", D2's (`same_to_the_eye`): each look of `b` is **the same look in kind**
+    as `a`'s when its heap of colour is within `jnd` and its form within `floor` (a form's own spread: what moving
+    alone does). Where the bands are does not count. As a share to hold under a limit: 0 the same, 1 not."""
     n = len(a)
-    pooled = (np.linalg.norm(axes._oklab(a) - axes._oklab(b), axis=-1) > jnd).reshape(n, -1).mean(axis=1)
-    near = (np.linalg.norm(axes.oklab_of(a.astype(np.float64) / 255.0) - axes.oklab_of(b.astype(np.float64) / 255.0), axis=-1) > jnd).reshape(n, -1).mean(axis=1)
-    return np.maximum(pooled, near)
+    ha, hb = heaps(a.reshape(n, -1, *a.shape[3:])), heaps(b.reshape(n, -1, *b.shape[3:]))
+    colour = np.array([np.abs(ha[i] - hb[i]).mean(axis=1).max() for i in range(n)])
+    form = 0.5 * np.abs(forms(a).mean(axis=1) - forms(b).mean(axis=1)).sum(axis=1)
+    return 1.0 - ((colour < jnd) & (form <= floor)).astype(np.float64)
 
 
-def at_rest(model, rows: np.ndarray, seen: float = SEEN, jnd: float = JND, moments: int = 2, size: int = SIZE, seed: int = 0) -> tuple[np.ndarray, dict]:
+def at_rest(model, rows: np.ndarray, seen: float = SEEN, jnd: float = JND, moments: int = 2, size: int = SIZE, seed: int = 0, kind: bool = False) -> tuple[np.ndarray, dict]:
     """The rows with every number of the form put **at its nothing** where the eye sees no change (the user,
     2026-12-21: "When values can be zeroed out without losing performance or changing a lot visually, I want to do
     it ... a simple rule of zeroing if the visual change and performance change are small enough"). A number is
     put at rest in a row when under `seen` of the look's pixels change by more than a just-noticeable step
     (`changed`), at the same moments of its motion. The numbers are tried from the one that changes least, each on
     the rows as they then stand, and **always against the look as found**: several put at rest together still
-    change under `seen` of it. The report: by number, how many rows it is put at rest in, how many it could be
+    change under `seen` of it. `kind`: the looser reading, the same look in kind (`same_kind`), measured beside
+    it for the user to choose between. The report: by number, how many rows it is put at rest in, how many it could be
     alone, and the share of pixels it changes (the rows' median)."""
     names = learned.numbers_of(model.look)
     paid = [(k, n) for k, n in enumerate(names) if n in learned.NOTHING]
     rows = np.asarray(rows, dtype=np.float32)
     see = lambda r: pictures(looks_from(model, r), None, moments, size, seed)  # noqa: E731
     found = see(rows)
+    if kind:
+        each = forms(found)
+        floor = float(np.percentile(0.5 * np.abs(each - each.mean(axis=1)[:, None]).sum(axis=2), 95))
+        changed_ = lambda a, b, j: same_kind(a, b, floor, j)  # noqa: E731
+        seen = 0.5
+    else:
+        changed_ = changed
 
     def put(r, k, name):
         r = r.copy()
         r[:, k] = learned.NOTHING[name]
         return r
 
-    alone = {name: changed(found, see(put(rows, k, name)), jnd) for k, name in paid}
+    alone = {name: changed_(found, see(put(rows, k, name)), jnd) for k, name in paid}
     out, report = rows.copy(), {}
     for k, name in sorted(paid, key=lambda kn: float(np.median(alone[kn[1]]))):
-        ok = (changed(found, see(put(out, k, name)), jnd) < seen) & (out[:, k] != learned.NOTHING[name])
+        ok = (changed_(found, see(put(out, k, name)), jnd) < seen) & (out[:, k] != learned.NOTHING[name])
         out[ok, k] = learned.NOTHING[name]
         report[name] = {"at_rest": int(ok.sum()), "could_alone": int((alone[name] < seen).sum()), "changes_median": round(float(np.median(alone[name])), 4),
                         "found_at_most": round(float(rows[ok, k].max()), 3) if ok.any() else None}  # fmt: skip
@@ -274,20 +296,20 @@ def sighted(model, enc, smells: dict, seeds: tuple = (0, 1, 2)) -> float:
     return float(np.mean(out))
 
 
-def rested(model, enc, smells: dict, margin: float = REST, seen: float = SEEN, said=None) -> tuple[np.ndarray, dict]:
+def rested(model, enc, smells: dict, margin: float = REST, seen: float = SEEN, said=None, kind: bool = False) -> tuple[np.ndarray, dict]:
     """A table's rows with their numbers at rest (`at_rest`), **held to the recognition**: the lab's looks'
     sightings recognised (`sighted`) may fall by `margin` at most; where they fall by more the share of pixels
     that may change is halved and it is tried again (three times; then nothing is put at rest)."""
     before = sighted(model, enc, smells)
     for _ in range(4):
-        rows, report = at_rest(model, model.rows, seen)
+        rows, report = at_rest(model, model.rows, seen, kind=kind)
         after = sighted(learned.Found(model.ids, rows, drawn=model.look, config=model.config), enc, smells)
         report |= {"recognised_before": round(before, 4), "recognised_after": round(after, 4), "margin": margin}
         if said:
             said(f"under {seen:.3f} of the pixels changed: a row has {report['a_row']} of {report['of']} numbers at rest ("
                  + ", ".join(f"{n} {v['at_rest']}" for n, v in report["numbers"].items()) + f"); recognised {before:.3f} -> {after:.3f}")
-        if before - after <= margin:
-            return rows, report
+        if before - after <= margin or kind:
+            return rows, report | {"kept": before - after <= margin}
         seen *= 0.5
     return model.rows.copy(), report | {"kept": False}
 

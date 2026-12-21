@@ -491,24 +491,29 @@ def found_together(drawn, critics: list, ts: list, qs, rng: np.random.Generator,
 
 def found_by_parts(drawn, critics: list, ts: list, qs, rows: np.ndarray, done: np.ndarray, order: np.ndarray, rng: np.random.Generator,
                    part: int = 64, steps: int = 240, tell: float = 8.0, most: int = 96, scales: tuple | None = None, table: int = 512,
-                   until=None, kept=None, said=None) -> tuple[np.ndarray, np.ndarray]:  # fmt: skip
+                   until=None, kept=None, said=None, l1: float = 0.0, polish: float = 0.0) -> tuple[np.ndarray, np.ndarray]:  # fmt: skip
     """A table too wide for one finding (Stage 654: `found_together` draws at most `most` pictures a step), found
     **a part at a time, each part against every row found before it** (frozen: no row found moves, as a compound
     added later moves none). `rows` (n, P) and `done` (n,): the rows found already (the lab's own first); `order`:
     the rows' turn (those done are passed over), so a finding stopped and taken up again goes on as it would
     have. `part`: how many rows a part finds. `until()`: true when the time is up, asked between parts;
     `kept(rows, done)`: called after each part, so a stopped finding loses a part at most. The rows and which of
-    them are done."""
+    them are done. `l1`: `found_together`'s. `polish` (Stage 659: several starts' middle, polished): every row is
+    in `rows` already; a part's rows start from their own numbers at the step `polish`, against **every other
+    row** as it then stands, and `done` says which have had their turn."""
     rows, done = np.array(rows, dtype=np.float32), np.array(done, dtype=bool)
     todo = [int(k) for k in order if not done[k]]
     for at in range(0, len(todo), part):
         if until is not None and until():
             break
         new, old = np.array(todo[at : at + part]), np.flatnonzero(done)
+        if polish:
+            old = np.setdiff1d(np.arange(len(rows)), new)
         frozen = (rows[old], [t[old] for t in ts], qs[old]) if len(old) else None
         if said:
             said(f"part {at // part + 1} of {-(-len(todo) // part)}: {len(new)} rows against {len(old)} found")
-        rows[new] = found_together(drawn, critics, [t[new] for t in ts], qs[new], rng, steps, tell, table, frozen, most, said, scales)
+        rows[new] = found_together(drawn, critics, [t[new] for t in ts], qs[new], rng, steps, tell, table, frozen, most, said, scales,
+                                   first=rows[new] if polish else None, rate=polish or 0.05, l1=l1)
         done[new] = True
         if kept is not None:
             kept(rows, done)
