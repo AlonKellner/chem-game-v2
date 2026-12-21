@@ -54,7 +54,9 @@ diffusion and conductivity; extraction and distillation; heating, cooling and bu
    instrument's setting up), a survey of an element's reactions that names no measurement, and what belongs to none of the 12
    areas (density of solids and liquids, surface tension, refraction, the rotation of light, radioactivity).
    In each area the titles are sorted by SHA-256(salt + title): the first five are its topics, the rest its replacements in
-   that order. The pool was fixed first (its SHA-256 `4da1f9ad8fa45fc99ab43c24b898ceadb47648ef4766bd03d828d30b0dcca69f`), then the salt was made, once. The salt and the pool stay secret
+   that order. The pool was fixed first (its SHA-256 `4da1f9ad8fa45fc99ab43c24b898ceadb47648ef4766bd03d828d30b0dcca69f`), then the salt was made, once (its
+   SHA-256 `4f5a80f1500d84ddcf509effaa3c6c70fe830eadc006dfa03df86d952227c998`), and the list drawn
+   (`32d67c565e70433a458d007a7b6cd72044629d9c4587a86f43d4fa24dfbe29c0`). The salt and the pool stay secret
    until the test set is retired, for with them anyone could draw the topics again.
    One published experiment serves one topic only: a second topic it would fit takes its next.
 2. For each topic the candidates are taken in this order: an interlaboratory study or a certified value with its method; then
