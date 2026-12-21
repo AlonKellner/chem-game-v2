@@ -683,6 +683,8 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME chem_tool_save_at COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" run ../../data/sessions/pressure.json --quiet --record pressure_run.jsonl --save-at 0 pressure_at_0.json && \"$<TARGET_FILE:chem_tool>\" state pressure_at_0.json > pressure_at_0.txt && grep -qF \"digest $(head -1 pressure_run.jsonl | grep -oE '[0-9a-f]{64}'); saved again as chem-save/2, the same lab\" pressure_at_0.txt")
     # (Stage 199) every experiment of the catalogue checked and opened (chem_tool verify --static); one played in its three modes
     add_test(NAME chem_tool_verify COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" verify --static --catalogue ../../data/experiments.json && \"$<TARGET_FILE:chem_tool>\" verify dilution --catalogue ../../data/experiments.json")
+    # (Stage 689) the tutorials a step of which passed with a thing left where a later step needs it gone: none does now
+    add_test(NAME chem_tool_skips COMMAND "$<TARGET_FILE:chem_tool>" skips buffer antacid carbonate_curve conductivity quota vinegar yield --catalogue ../../data/experiments.json)
     # (Stage 204) each experiment's strict run held to its golden record (bench/verify/ID.jsonl): 0 the same digest for
     # digest, 3 a digest moved with every reading within its resolution (the outcome as it was); the long tier's
     file(READ "${CHEM_REPO_ROOT}/data/experiments.json" CHEM_EXPERIMENTS_JSON)

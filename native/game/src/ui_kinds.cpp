@@ -27,7 +27,7 @@ void drop_electrode(Ui::Impl &ui, const ItemView &v, const ItemView &t) {
 	// (Stage 110) a rod into a vessel: stood in it
 	if (t.kind == "vessel") {
 		ui.act({ { "do", "stand" }, { "item", v.id }, { "in", t.id } });
-	} else if (const UiKind *on = stand_kind(t.kind); on != nullptr && on->stand->any && t.place == "bench") {
+	} else if (const UiKind *on = stand_kind(t.kind); on != nullptr && on->stand->any && takes_on(t)) {
 		ui.act({ { "do", on->stand->on }, { on->name, t.id }, { on->stand->held, v.id }, { "onto", true } }); // (Stage 151) on its pan (Stage 185: a stand's)
 	} else {
 		ui.message = "\"" + t.id + "\" takes no electrode";
