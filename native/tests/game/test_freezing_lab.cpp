@@ -6,11 +6,14 @@
 #include "lab/optics_scene.hpp"
 #include "lab/ui.hpp"
 #include "sparse.hpp"
+#include "lab/walls.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
 
+#include <fstream>
 #include <memory>
+#include <sstream>
 #include <string>
 
 namespace {
@@ -277,4 +280,70 @@ TEST_CASE("freezing: salt water's ice comes to be a block with no jump: where it
 	MESSAGE("its top " << was << " cm; the most it moved in a second " << most << " cm, as it came to be a block " << at_block);
 	CHECK(block);
 	CHECK(most < 0.02);
+}
+
+namespace {
+std::string bench_file(const std::string &name) {
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/data/benches/" + name + ".json");
+	REQUIRE_MESSAGE(static_cast<bool>(in), name);
+	std::ostringstream out;
+	out << in.rdbuf();
+	return out.str();
+}
+// (Stage 669) what lies on a vessel's outside wall of a species, at each of its knots (mol, its wet and dry walls')
+std::vector<double> outside_knots(const lab::ItemView &v, const std::string &species) {
+	std::vector<double> at;
+	for (const lab::ItemView::Deposit &d : v.deposits) {
+		if (d.outside && d.species == species && !d.knots.empty()) {
+			at.resize(d.knots.size(), 0.0);
+			for (size_t j = 0; j < d.knots.size(); ++j) {
+				at[j] += d.knots[j];
+			}
+		}
+	}
+	return at;
+}
+} // namespace
+
+TEST_CASE("freezing: a beaker of crushed ice and its meltwater sweats on its outside, evenly up its wall, and never frosts: its face is warmer than its glass's middle (Stage 669)") {
+	// freezing_point's bath: its glass a few thousandths of a degree from 0 C, where frost or dew is a knife edge at its
+	// middle; its outside face stands a share of the way to the room's 20 C (the glass's half and the air's film in
+	// series), so the room's damp air meets it as dew from the first step, at every knot alike (no clear band, Stage 669)
+	std::string why;
+	auto l = lab::Lab::open(bench_file("freezing_point"), why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	double frost = 0.0, spread = 0.0;
+	for (int k = 0; k < 20; ++k) {
+		ok(*l, { { "do", "wait" }, { "seconds", 0.5 } });
+		const lab::LabView v = l->view();
+		const lab::ItemView &bath = item(v, "bath");
+		for (const double q : outside_knots(bath, "ice")) {
+			frost += q;
+		}
+		const std::vector<double> dew = outside_knots(bath, "water");
+		REQUIRE(dew.size() == lab::walls::KNOTS);
+		double least = 1e300, most = 0.0;
+		for (size_t j = 1; j < dew.size(); ++j) { // (its first knot, at its floor's corner, the floor's film beside it)
+			least = std::min(least, dew[j]);
+			most = std::max(most, dew[j]);
+		}
+		REQUIRE(least > 0.0);
+		spread = std::max(spread, most / least);
+	}
+	MESSAGE("frost on its outside " << frost << " mol; the most dew at a knot over the least " << spread);
+	CHECK(frost == 0.0);
+	CHECK(spread < 1.1);
+}
+
+TEST_CASE("freezing: with salt the bath's outside frosts, colder than the triple point at its face as well (Stage 669)") {
+	auto l = in_a_freezing_bath("water");
+	const lab::LabView v = l->view();
+	const lab::ItemView &bath = item(v, "bath");
+	REQUIRE(bath.celsius < -5.0);
+	double frost = 0.0;
+	for (const double q : outside_knots(bath, "ice")) {
+		frost += q;
+	}
+	MESSAGE("the bath at " << bath.celsius << " C: frost on its outside " << frost << " mol");
+	CHECK(frost > 0.0);
 }

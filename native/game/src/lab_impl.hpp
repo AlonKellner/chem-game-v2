@@ -303,6 +303,7 @@ struct Item : Air {
 		std::vector<double> read;
 		double conductance = 0.0;
 		double gas_face = 0.0; // (Stage 425) what it passes into a gas it faces, its glass aside: h A, W/K
+		double gas_m2 = 0.0; // (Stage 669) and over how much of its face, m^2
 		bool nucleating = false, decides = false;
 	};
 	std::vector<ContactRead> contact_read;
@@ -1660,6 +1661,8 @@ struct Lab::Impl {
 	// a face's h_m A to a gas cell (m^3/s) from its h A there (W/K), at its film's temperature: where the gas holds a gas
 	// that deposits or the ring its solid; nought elsewhere (nothing else moves)
 	double deposit_of(double gas_face, double film_k, CellId gas, CellId ring) const;
+	// (Stage 669) a face's `surface` (chem::Edge): its share of the way from its glass's middle to its gas
+	static double surface_of(double gas_face, double gas_m2, double half);
 	// a vessel's contacts found from the world's edges (a lab loaded: Stage 53), and its rings' edges to the room
 	void find_contacts(Item &x, const std::vector<CellId> &column);
 	// An open vessel's gas exchanges with the room's air by diffusion through its mouth (GAME_SPEC §6, Stage 50): its

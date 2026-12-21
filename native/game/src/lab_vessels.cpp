@@ -410,7 +410,11 @@ auto Lab::Impl::set_knots() -> void {
 			std::vector<size_t> which;
 			double whole = 0.0;
 			for (size_t j = 0; j < N; ++j) {
-				const double a = std::max(from, knot_from(j)), b = std::min(to, knot_from(j + 1));
+				// (Stage 669) a knot is all its ring's (by its middle): where the face's stretch ends at its ring's split, the
+				// knot across the split is its whole (cut there, half of it was left out, half as much laid on it: a stripe)
+				const double lo = from <= rings[k].from + 1e-9 ? std::min(from, knot_from(j)) : from;
+				const double hi = to >= rings[k].to - 1e-9 ? std::max(to, knot_from(j + 1)) : to;
+				const double a = std::max(lo, knot_from(j)), b = std::min(hi, knot_from(j + 1));
 				if (owner(j) == k && b > a) {
 					const double area = walls::inside_between(*g, a, b);
 					const double mid = 0.5 * (a + b);
@@ -1051,6 +1055,16 @@ auto Lab::Impl::leave_bath(int inner) -> void {
 	}
 }
 
+auto Lab::Impl::surface_of(double gas_face, double gas_m2, double half) -> double {
+	// (Stage 669, GAME_SPEC §11 "Deposits") where a face stands between its glass's middle and its gas, as a temperature:
+	// the half of its glass (t/2 / k, m^2 K/W) over it and the gas's film (1/h) in series, h its h A over its area
+	if (!(gas_face > 0.0) || !(gas_m2 > 0.0) || !(half > 0.0)) {
+		return 0.0;
+	}
+	const double biot = gas_face / gas_m2 * half;
+	return biot / (1.0 + biot);
+}
+
 auto Lab::Impl::deposit_of(double gas_face, double film_k, CellId gas, CellId ring) const -> double {
 	if (!(gas_face > 0.0) || !(film_k > 0.0)) {
 		return 0.0;
@@ -1375,8 +1389,10 @@ auto Lab::Impl::set_walls() -> void {
 			for (size_t k = 0; k < x.room_faces.size() && k < rings.size(); ++k) {
 				const double face = ring_k[k] > 0.0 && oven < 0 && !in_vacuum ? room_face_of(rings[k], *g, ring_k[k], room_air_k) : 0.0; // (none in an oven, nor in a vacuum: Stage 508's chamber)
 				const double deposit = deposit_of(face, 0.5 * (ring_k[k] + room_air_k), air, x.rings[k]);
-				if (world().edges()[static_cast<size_t>(x.room_faces[k].index)].deposit != deposit) {
-					world().set_deposit(x.room_faces[k], deposit);
+				const double at_face = surface_of(face, rings[k].outside_cm2 * 1e-4, wall != nullptr && !(wk & WALL_GLASS) ? half_glass(rings[k], *wall) : 0.0);
+				const Edge &e = world().edges()[static_cast<size_t>(x.room_faces[k].index)];
+				if (e.deposit != deposit || e.surface != (deposit > 0.0 ? at_face : 0.0)) {
+					world().set_deposit(x.room_faces[k], deposit, at_face);
 				}
 			}
 		}
@@ -1454,7 +1470,7 @@ auto Lab::Impl::set_walls() -> void {
 		const double top_r = glow > 0.0 ? radius_at(top) : 0.0, top_m2 = 3.14159265358979323846 * top_r * top_r * 1e-4;
 		// (Stage 591) each contact's conductance and face worked out first, set once the wall's profile has said what of it
 		// each one's stretch of glass passes on
-		std::vector<double> conductances(x.contacts.size(), 0.0), faces(x.contacts.size(), 0.0), overlap_from(x.contacts.size(), 0.0), overlap_to(x.contacts.size(), 0.0);
+		std::vector<double> conductances(x.contacts.size(), 0.0), faces(x.contacts.size(), 0.0), surfaces(x.contacts.size(), 0.0), overlap_from(x.contacts.size(), 0.0), overlap_to(x.contacts.size(), 0.0);
 		for (size_t ci = 0; ci < x.contacts.size(); ++ci) {
 			const Item::Contact &c = x.contacts[ci];
 			Item::ContactRead &m = x.contact_read[ci];
@@ -1471,7 +1487,7 @@ auto Lab::Impl::set_walls() -> void {
 			};
 			const auto known = cell_temperature.find(c.cell.index);
 			const double cell_k = known == cell_temperature.end() ? 0.0 : known->second;
-			double conductance = 0.0, gas_face = 0.0;
+			double conductance = 0.0, gas_face = 0.0, gas_m2 = 0.0;
 			if (wall_k > 0.0 && cell_k > 0.0 && span.count(c.cell.index) != 0) {
 				const auto [from, to] = span[c.cell.index];
 				// (Stage 80) what it reads, on the grid; the same as when last worked out, the same conductance
@@ -1515,6 +1531,7 @@ auto Lab::Impl::set_walls() -> void {
 				if (read == m.read) {
 					conductance = m.conductance;
 					gas_face = m.gas_face;
+					gas_m2 = m.gas_m2;
 					if (m.decides) {
 						nucleating = m.nucleating;
 					}
@@ -1577,6 +1594,7 @@ auto Lab::Impl::set_walls() -> void {
 						const double h = walls::into_air(std::max(dry_m, 1e-3), wall_k, cell_k);
 						conductance = across(area, h); // (dry and bare: the floor under the gas)
 						gas_face = area * h;
+						gas_m2 = area;
 					}
 				} else {
 					const double a = std::max(r.from, from), b = std::min(r.to, to);
@@ -1599,6 +1617,7 @@ auto Lab::Impl::set_walls() -> void {
 						const double dry = (to_y - from_y) * per_cm, h = walls::into_air(std::max(dry_m, 1e-3), wall_k, cell_k);
 						conductance += across(dry, h);
 						gas_face += dry * h;
+						gas_m2 += dry;
 						// (Stage 589) and what of its contents' top it sees, grey to grey: the share of the top's disc that
 						// passes the disc at its foot and not the one at its head (walls::disc_view), each of the two
 						// taking its emittance of what the other gives
@@ -1611,10 +1630,12 @@ auto Lab::Impl::set_walls() -> void {
 				m.read = read;
 				m.conductance = conductance;
 				m.gas_face = gas_face;
+				m.gas_m2 = gas_m2;
 				}
 			}
 			conductances[ci] = conductance;
 			faces[ci] = gas_face;
+			surfaces[ci] = surface_of(gas_face, gas_m2, half);
 			if (!r.floor && span.count(c.cell.index) != 0) {
 				const auto [from, to] = span[c.cell.index];
 				// (the top: its own liquid's stretch and the gas's over the surface, the brim the most)
@@ -1649,7 +1670,8 @@ auto Lab::Impl::set_walls() -> void {
 			// (Stage 425) its face to the gas: h_m A by the analogy (Chilton and Colburn) from its h A there, where the gas
 			// holds a gas that deposits or the ring holds its solid
 			const double deposit = deposit_of(gas_face, 0.5 * (wall_k + cell_k), c.cell, x.rings[c.ring]);
-			if (world().edges()[static_cast<size_t>(c.edge.index)].deposit != deposit && world().set_deposit(c.edge, deposit) != Refusal::None) {
+			const Edge &e = world().edges()[static_cast<size_t>(c.edge.index)];
+			if ((e.deposit != deposit || e.surface != (deposit > 0.0 ? surfaces[ci] : 0.0)) && world().set_deposit(c.edge, deposit, surfaces[ci]) != Refusal::None) {
 				all_known = false;
 			}
 			if (world().edges()[static_cast<size_t>(c.edge.index)].conductance != conductance && world().set_conductance(c.edge, conductance) != Refusal::None) {
@@ -1810,7 +1832,7 @@ auto Lab::Impl::face(Item &x, bool scaled) -> void {
 				return area_m2 > 0.0 && h > 0.0 ? area_m2 / (half + 1.0 / h) : 0.0;
 			};
 			const double k = cell_k.count(f.cell.index) != 0 ? cell_k[f.cell.index] : 0.0;
-			double conductance = 0.0, gas_face = 0.0;
+			double conductance = 0.0, gas_face = 0.0, gas_m2 = 0.0;
 			std::vector<std::array<double, 3>> &pieces = x.facing_pieces[static_cast<size_t>(&f - x.facing.data())];
 			if (ring_k > 0.0 && k > 0.0 && span.count(f.cell.index) != 0) {
 				const auto [from, to] = span[f.cell.index];
@@ -1839,6 +1861,7 @@ auto Lab::Impl::face(Item &x, bool scaled) -> void {
 						if (area > 0.0) {
 							conductance += across(area, h);
 							gas_face += area * h;
+							gas_m2 += area;
 							pieces.push_back({ dry_from - foot, dry_to - foot, across(area, h) });
 						}
 					}
@@ -1856,8 +1879,10 @@ auto Lab::Impl::face(Item &x, bool scaled) -> void {
 			}
 			// (Stage 425) its outside's face to the other's gas: what deposits there, as a wall's inside to its own
 			const double deposit = deposit_of(gas_face, 0.5 * (ring_k + k), f.cell, x.rings[f.ring]);
-			if (world().edges()[static_cast<size_t>(f.edge.index)].deposit != deposit) {
-				world().set_deposit(f.edge, deposit);
+			const double at_face = surface_of(gas_face, gas_m2, half);
+			const Edge &fe = world().edges()[static_cast<size_t>(f.edge.index)];
+			if (fe.deposit != deposit || fe.surface != (deposit > 0.0 ? at_face : 0.0)) {
+				world().set_deposit(f.edge, deposit, at_face);
 			}
 		}
 		// its own outside to the room: only what stands over the other's brim
@@ -1879,8 +1904,10 @@ auto Lab::Impl::face(Item &x, bool scaled) -> void {
 			if (k < x.room_faces.size()) {
 				const double face = share > 0.0 && ring_k > 0.0 ? share * room_face_of(r, *g, ring_k, room_k) : 0.0;
 				const double deposit = deposit_of(face, 0.5 * (ring_k + room_k), air, x.rings[k]);
-				if (world().edges()[static_cast<size_t>(x.room_faces[k].index)].deposit != deposit) {
-					world().set_deposit(x.room_faces[k], deposit);
+				const double at_face = surface_of(face, share * r.outside_cm2 * 1e-4, !(wk & WALL_GLASS) ? half_glass(r, *wall) : 0.0);
+				const Edge &e = world().edges()[static_cast<size_t>(x.room_faces[k].index)];
+				if (e.deposit != deposit || e.surface != (deposit > 0.0 ? at_face : 0.0)) {
+					world().set_deposit(x.room_faces[k], deposit, at_face);
 				}
 			}
 		}

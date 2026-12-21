@@ -2779,7 +2779,7 @@ Refusal World::set_face_knots(EdgeId edge, FaceKnots knots) {
 	return Refusal::None;
 }
 
-Refusal World::set_deposit(EdgeId edge, double deposit) {
+Refusal World::set_deposit(EdgeId edge, double deposit, double surface) {
 	if (stepping()) {
 		return Refusal::MidStep;
 	}
@@ -2787,10 +2787,11 @@ Refusal World::set_deposit(EdgeId edge, double deposit) {
 		return Refusal::UnknownEdge;
 	}
 	Edge &e = edges_[static_cast<size_t>(edge.index)];
-	if (!(deposit >= 0.0) || deposit > 1.0e3 || (deposit > 0.0 && (e.phases != PHASES_NONE || e.column || e.side || e.tube >= 0 || e.conduit.count != 0 || e.pumps || e.feeds || e.soot > 0.0))) {
+	if (!(deposit >= 0.0) || deposit > 1.0e3 || !(surface >= 0.0 && surface < 1.0) || (deposit > 0.0 && (e.phases != PHASES_NONE || e.column || e.side || e.tube >= 0 || e.conduit.count != 0 || e.pumps || e.feeds || e.soot > 0.0))) {
 		return Refusal::BadValue;
 	}
 	e.deposit = deposit;
+	e.surface = deposit > 0.0 ? surface : 0.0;
 	relink(static_cast<size_t>(edge.index));
 	return Refusal::None;
 }

@@ -206,6 +206,11 @@ struct Edge {
 	// (Simulation::deposit_on_walls). An edge of no phase: the gas it takes or gives alone crosses it, its change of
 	// phase the wall's cell's
 	double deposit = 0.0;
+	// (Stage 669, GAME_SPEC §11 "Deposits") and where on its glass's thickness the face stands, as its temperature: the
+	// share of the way from the wall's temperature (its middle's: its cell's, or its knot's) to its gas's, h (t/2) /
+	// (k + h (t/2)), the glass's half and the gas's film in series (0: the wall's own, as before). A vapour meets the
+	// face at that temperature: a beaker of iced water sweats on its outside, warmer than its middle, and never frosts
+	double surface = 0.0;
 	// (Stage 514, GAME_SPEC §7 "A gas burner's flame") a gas burner's feed (`feeds`): `a` the gas main's cell, `b` the
 	// flame's zone. `feed` mol a second of a's gas comes through it (0: its valve shut) and burns in b as it comes, with the
 	// oxygen of the air across `feed_air` (an edge between b and the air's cell), which takes what it burned to
@@ -1101,7 +1106,7 @@ public:
 	Refusal set_convection(EdgeId edge, double convection);
 	// (Stage 425) a wall's face to a gas (Edge::deposit), m^3/s (0: none); between steps; refused on an edge with a
 	// phase, or one that is a column's, a side's, a tube's, a conduit's or a pump's
-	Refusal set_deposit(EdgeId edge, double deposit);
+	Refusal set_deposit(EdgeId edge, double deposit, double surface = 0.0); // (Stage 669: and its face's `surface`)
 	// (Stage 591) a wall's face read along its height (none: cleared); between steps; refused on an edge that is no face
 	Refusal set_face_knots(EdgeId edge, FaceKnots knots);
 	const FaceKnots *face_knots(EdgeId edge) const {

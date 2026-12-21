@@ -219,7 +219,7 @@ auto Lab::Impl::take(size_t s, std::string &why) -> int {
 			w.set_convection(joined, e.convection);
 		}
 		if (e.deposit > 0.0) { // (Stage 425)
-			w.set_deposit(joined, e.deposit);
+			w.set_deposit(joined, e.deposit, e.surface); // (Stage 669: and where on its glass)
 		}
 		if (e.soot > 0.0) { // (Stage 538)
 			w.set_soot(joined, e.soot);

@@ -2998,6 +2998,9 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 				kelvin[i] = tw.defined ? kn.kelvin : 0.0;
 				share[i] = kn.share;
 			}
+			// (Stage 669) at its face: its glass's temperature there moved toward its gas's by the face's share of the way
+			const double surface = edges[static_cast<size_t>(list[i])].surface;
+			kelvin[i] = kelvin[i] > 0.0 && surface > 0.0 ? kelvin[i] + surface * (tg.temperature - kelvin[i]) : kelvin[i];
 		}
 		// (Stage 591) what lies at an entry's knot of a species: the share of its wall's amount (the whole, a face as one)
 		const auto lies = [&](size_t i, SpeciesId species) {
