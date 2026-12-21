@@ -1696,6 +1696,9 @@
         "coming": {
           "type": "string"
         },
+        "wet_last": {
+          "type": "integer"
+        },
         "foot_let_go": {
           "type": "integer"
         }
