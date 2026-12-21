@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 628; what waited too long is put to the Inbox with its owner)
+## 0.647.2 (2026-12-20, Stage 628; what waited too long is put to the Inbox with its owner)
 
 - `docs/TDD_628_ALARMS_WITH_OWNERS.md` (dev cycle; no behaviour, no record changes).
   - **Main's known failures open past 3 h, and branches left out of the queue past 3 h** (`tools/alarms.py`).
