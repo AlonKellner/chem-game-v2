@@ -740,7 +740,7 @@ TEST_CASE("smooth: a syringe stood in a beaker from the panel goes down into it 
 		p.ui->frame(1.0 / 60.0);
 	}
 	struct Seen {
-		float glass[4] = {}, glass_layer = 0.0f, plunger_layer = 0.0f;
+		float glass[4] = {}, beaker[4] = {}, glass_layer = 0.0f, plunger_layer = 0.0f;
 		std::string in;
 	};
 	const auto stand_in = [&](const std::string &beaker) {
@@ -752,6 +752,9 @@ TEST_CASE("smooth: a syringe stood in a beaker from the panel goes down into it 
 			Seen s;
 			for (int b = 0; !scene.table.empty() && b < static_cast<int>(scene.table[0]); ++b) {
 				const size_t at = static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS) * 4;
+				if (b == lab::optics_body(scene, beaker)) {
+					std::copy_n(&scene.table[at + static_cast<size_t>(L::RECT) * 4], 4, s.beaker);
+				}
 				if (b == lab::optics_body(scene, "s")) {
 					std::copy_n(&scene.table[at + static_cast<size_t>(L::RECT) * 4], 4, s.glass);
 					s.glass_layer = scene.table[at + static_cast<size_t>(L::REFRACT) * 4 + 1];
@@ -784,17 +787,24 @@ TEST_CASE("smooth: a syringe stood in a beaker from the panel goes down into it 
 		for (size_t k = 0; k < seen.size() && first_in == seen.size(); ++k) {
 			first_in = seen[k].in == beaker ? k : first_in;
 		}
-		int apart = 0;
+		int apart = 0, over_in = 0, under_out = 0, over = 0;
 		float went = 0.0f, most_move = 0.0f;
 		for (size_t k = first_in; k < seen.size(); ++k) {
 			apart += seen[k].plunger_layer != seen[k].glass_layer ? 1 : 0;
+			const bool over_mouth = seen[k].glass[1] + seen[k].glass[3] <= seen[k].beaker[1];
+			over += over_mouth ? 1 : 0;
+			over_in += over_mouth && seen[k].glass_layer == 0.0f ? 1 : 0; // (on the beaker's layer, the bench's: traced inside it)
+			under_out += !over_mouth && seen[k].glass_layer != 0.0f ? 1 : 0;
 			if (k > first_in) {
 				most_move = std::max(most_move, std::hypot(seen[k].glass[0] - seen[k - 1].glass[0], seen[k].glass[1] - seen[k - 1].glass[1]));
 				went += std::hypot(seen[k].glass[0] - seen[k - 1].glass[0], seen[k].glass[1] - seen[k - 1].glass[1]);
 			}
 		}
 		INFO(beaker);
-		CHECK(apart == 0); // (its plunger on its glass's layer, the beaker's: 9 frames on the hand's, before)
+		CHECK(apart == 0); // (its plunger on its glass's layer: 9 frames on the hand's while its glass was in the beaker, before)
+		CHECK(over > 0); // (let go over the mouth, 647's)
+		CHECK(over_in == 0); // (not in it while all of it is over it: drawn with nothing in it, ammine 9)
+		CHECK(under_out == 0); // (in it once its foot is under the mouth)
 		CHECK(seen.back().glass_layer == 0.0f);
 		CHECK(went > 0.5f * seen.back().glass[3]); // (it goes down into it, Stage 647's way, not there at once)
 		CHECK(most_move < 0.25f * seen.back().glass[3]);
