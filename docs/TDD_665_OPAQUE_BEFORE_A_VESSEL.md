@@ -68,6 +68,13 @@ turns (583) skip what bends no light: an opaque thing was never carried.
   better in its torn shares (the camera 0.29 % -> 0.11 %, the burner 1.85 % -> 0.63 %), but one row is worse: the burner's jumps over
   another body, 2.58 % -> 3.09 % of what a move changed there (the all row 1.64 % -> 1.94 %). That is at the check's limit: one run of the final
   build passed it, the next did not. `make carry-gpu-record` writes a worse row only once approved: asked with the sign-off.
+- **Its cost on the GPU: none measured** (`make pass-times PLAY=data/plays/carried_opaque.json WHOLE=1`, three turns each, turn
+  about, M3 Pro). The pass's list: camera over 5.19 ms (5.18 to 5.72) -> 5.43 (5.38 to 5.46), burner over 4.36 (3.68 to
+  4.87) -> 4.09 (3.95 to 4.66): the turns' ranges overlap. The frame's mean 11.84 -> 11.62 ms and 11.15 -> 11.10. The base is
+  main's shader (a5f4f24c2) with `ENDED_KEY` defined out of reach, for the host's part of the pass names it.
+- **The experiments a burner stands in, walked first** (rate, heating_curve, precipitate, copper_cycle; run
+  [50866780647](https://github.com/AlonKellner/chem-game-v2/actions/runs/50866780647)): nothing of 665's. heating_curve's step 10 (the ice, 20.9 over 9 frames) is not
+  in 588's record and is main's: main's own walks without 665 (45d18b38b, 41b4a2177) have the same nine frames, to the digit.
 
 ## Phases
 
