@@ -609,3 +609,79 @@ TEST_CASE("condensation: the dew experiment at a person's pace: dew drawn on the
 	CHECK(compared > 0);
 	CHECK(over * 20 <= compared);
 }
+
+// (Stage 670) Tsuchikawa, Ohsawa, Mizutani and Miyano (AIVC airbase 4338), a wetted wall 1.8 m high of sixteen strips in
+// still air at 20 C and 35 % RH, each strip's evaporation weighed. The strip the air meets first has nothing up its flow:
+// a wall of its own height, a beaker's (Fig. 6, read: 13.2 and 15.2 g/m^2 h mmHg at the top and the bottom); the whole
+// wall's mean (Fig. 8, read: 5.3). Fig. 8 puts the differences reached at -4.75 and 9 K
+constexpr double STRIP_M = 1.8 / 16.0, STRIP_COLD = 13.2;
+
+// what a wall gives by the lab's law, g/m^2 h mmHg of water, at a height and two temperatures
+double water_given(double height_m, double wall_k, double air_k) {
+	const chem::SpeciesTable &table = chem::builtin_species();
+	const double film = 0.5 * (wall_k + air_k);
+	const double h_m = lab::walls::mass_coefficient_in_air(lab::walls::into_air(height_m, wall_k, air_k), film, chem::DEPOSIT_DIFFUSION) *
+			chem::deposit_share(table, *table.find("steam"), film);
+	return h_m * WATER_G * 133.322 / (chem::GAS_CONSTANT * film) * 3600.0;
+}
+
+TEST_CASE("measured: a wet wall dries into still air at the rate a wetted wall's strips were weighed at (Tsuchikawa et al., AIVC 4338) (Stage 670)") {
+	const double cold = water_given(STRIP_M, 293.15 - 4.75, 293.15), warm = water_given(STRIP_M, 293.15 + 9.0, 293.15);
+	MESSAGE("the strip met first, g/m^2 h mmHg: " << cold << " at -4.75 K (13.2 measured), " << warm << " at +9 K (15.2 measured)");
+	CHECK(cold == doctest::Approx(STRIP_COLD).scale(0.0).epsilon(0.25)); // (the strips beside one another scatter by a quarter)
+	CHECK(warm == doctest::Approx(15.2).scale(0.0).epsilon(0.25));
+}
+
+// (Stage 670, the user: "I expect liquid hanging on glass to evaporate realistically over time, but it just stays
+// forever") the room's dew on a vessel's outside goes back to the room once its glass is warm, whatever its inside holds:
+// each face its own side's, though the gas inside, over its water, holds the more steam
+TEST_CASE("condensation: the dew ice water drew onto a beaker's outside dries at a wetted wall's measured rate once its ice is gone, and is gone within hours, back to the room's air (Stage 670)") {
+	auto l = open(bench(R"({"ice": {"g": 20}, "water": {"g": 60}})", 0.0));
+	const lab::glass::Vessel *g = lab::glass::find("beaker", 250);
+	REQUIRE(g != nullptr);
+	const std::vector<lab::walls::Ring> &knots = lab::walls::knots_of(*g); // (its floor first)
+	const auto mmhg = [](double celsius) { return 4.584 * std::exp(17.625 * celsius / (243.04 + celsius)); }; // (Magnus)
+	const auto outside_mg = [&] { return on(*find(l->view(), "beaker"), "water", 1) * WATER_G * 1e3; };
+	ok(*l, R"({"do": "wait", "seconds": 3600})");
+	const double most = outside_mg();
+	ok(*l, R"({"do": "wait", "seconds": 1500})");
+	// a minute of its drying, against the strip's measured coefficient over the glass that holds dew, at its temperatures
+	const lab::LabView view = l->view();
+	const lab::ItemView *b = find(view, "beaker");
+	REQUIRE(b != nullptr);
+	double air = 0.0;
+	for (const auto &[name, mol] : view.air_mol) {
+		air += mol;
+	}
+	const double room = view.air_mol.at("steam") / air * 760.0;
+	const auto celsius_at = [&](double y) {
+		size_t n = 1;
+		while (n + 1 < b->wall_profile.size() && b->wall_profile[n].first < y) {
+			++n;
+		}
+		return b->wall_profile[n].second;
+	};
+	REQUIRE(b->wall_profile.size() > 2);
+	double expected = 0.0, cm2 = 0.0; // mg a minute
+	for (size_t j = 0; j + 1 < knots.size(); ++j) {
+		double here = 0.0;
+		for (const lab::ItemView::Deposit &d : b->deposits) {
+			here += d.outside && d.species == "water" && j < d.knots.size() ? d.knots[j] : 0.0;
+		}
+		if (here > 0.0) {
+			const lab::walls::Ring &r = knots[j + 1];
+			cm2 += r.outside_cm2;
+			expected += STRIP_COLD * r.outside_cm2 * 1e-4 * (mmhg(celsius_at(0.5 * (r.from + r.to))) - room) * 1e3 / 60.0;
+		}
+	}
+	const double before = outside_mg();
+	ok(*l, R"({"do": "wait", "seconds": 60})");
+	const double dried = before - outside_mg();
+	MESSAGE("at 85 min: " << before << " mg outside of " << most << " at an hour; in a minute " << dried << " mg dried off " << cm2 << " cm^2, " << expected << " by the measured strip; its glass " << b->wall_c[1] << " and " << b->wall_c[2] << " C, the room's steam " << room << " mmHg");
+	CHECK(most > 50.0);
+	CHECK(dried == doctest::Approx(expected).scale(0.0).epsilon(0.3));
+	ok(*l, R"({"do": "wait", "seconds": 4500})");
+	const double last = outside_mg();
+	MESSAGE("at 161 min: " << last << " mg outside");
+	CHECK(last < 1e-3);
+}
