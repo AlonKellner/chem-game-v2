@@ -28,7 +28,10 @@ jobs:
   windows:
     if: inputs.os == '' || inputs.os == 'windows-linux' || inputs.os == 'all' || inputs.os == 'windows'
     runs-on: windows-latest
-    timeout-minutes: 120
+    # (Stage 655) the build's own limit under the job's: a cold compiler cache cut at the job's limit was never saved,
+    # so every next run started cold and was cut again (12-20, 12-21: 120 min). Cut at its step's limit, what compiled
+    # is saved and the next run goes on from it
+    timeout-minutes: 150
     defaults:
       run:
         shell: bash
@@ -39,7 +42,10 @@ jobs:
       - name: tools
         run: |
           # (Visual Studio's standard library asks for a clang as new as itself: the image's LLVM can be older)
-          choco install -y --no-progress ninja > /dev/null
+          # (Stage 655) ccache too: without it the cache below held the generators' outputs alone (22 MB), and every
+          # run compiled everything, 95 minutes and more
+          choco install -y --no-progress ninja ccache > /dev/null
+          ccache --version | head -1
           choco upgrade -y --no-progress llvm > /dev/null || true
           echo "C:/Program Files/LLVM/bin" >> "$GITHUB_PATH"
           v=$("C:/Program Files/LLVM/bin/clang++.exe" --version | grep -oE 'version [0-9]+' | cut -d' ' -f2)
@@ -50,10 +56,14 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: ~/.cache/chem-game-v2/ccache
-          key: ccache-windows-${{ github.sha }}
+          key: ccache-windows-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: ccache-windows-
+      # (Stage 655) the flame fields' rungs from the store, as the other runners take them (Stage 505): without them
+      # chem_flamegen solved every burner's here, past the build's whole limit, and nothing it had not ended was kept
+      - run: python -I tools/flame_fields.py pull ~/.cache/chem-game-v2/ccache/chem-gen/flame-rungs || true
       - name: build
         id: build
+        timeout-minutes: 100
         run: |
           cmake -S native -B native/build-core -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
@@ -66,7 +76,7 @@ jobs:
         if: always()
         with:
           path: ~/.cache/chem-game-v2/ccache
-          key: ccache-windows-${{ github.sha }}
+          key: ccache-windows-${{ github.run_id }}-${{ github.run_attempt }}
       - name: smoke
         if: steps.build.outcome == 'success'
         env:
@@ -94,7 +104,7 @@ jobs:
   windows-godot:
     if: inputs.os == '' || inputs.os == 'windows-linux' || inputs.os == 'all' || inputs.os == 'windows'
     runs-on: windows-latest
-    timeout-minutes: 120
+    timeout-minutes: 150  # (Stage 655: the extension's build its own limit, its cache saved; as the windows job's)
     defaults:
       run:
         shell: bash
@@ -104,7 +114,10 @@ jobs:
           submodules: recursive
       - name: tools
         run: |
-          choco install -y --no-progress ninja > /dev/null
+          # (Stage 655) ccache too: without it the cache below held the generators' outputs alone (22 MB), and every
+          # run compiled everything, 95 minutes and more
+          choco install -y --no-progress ninja ccache > /dev/null
+          ccache --version | head -1
           choco upgrade -y --no-progress llvm > /dev/null || true
           echo "C:/Program Files/LLVM/bin" >> "$GITHUB_PATH"
           v=$("C:/Program Files/LLVM/bin/clang++.exe" --version | grep -oE 'version [0-9]+' | cut -d' ' -f2)
@@ -114,17 +127,22 @@ jobs:
         run: |
           v=$(cat engines/godot/GODOT_VERSION 2> /dev/null || echo 4.7-stable)
           curl -fsSL --retry 5 --retry-all-errors --retry-delay 10 -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot/releases/download/$v/Godot_v${v}_win64.exe.zip"
-          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          # (Stage 655) Python's zipfile: windows-latest's Git bash lost unzip (main's smoke, 2026-12-21)
+          python -I -m zipfile -e "$RUNNER_TEMP/godot.zip" "$RUNNER_TEMP/godot"
           # the console build: its output is the suite's log
           ls "$RUNNER_TEMP/godot"
           echo "GODOT_BIN=$(cygpath -m "$RUNNER_TEMP/godot/Godot_v${v}_win64_console.exe")" >> "$GITHUB_ENV"
       - uses: actions/cache/restore@v4
         with:
           path: ~/.cache/chem-game-v2/ccache
-          key: ccache-ext-windows-${{ github.sha }}
+          key: ccache-ext-windows-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: ccache-ext-windows-
+      # (Stage 655) the flame fields' rungs from the store, as the other runners take them (Stage 505): without them
+      # chem_flamegen solved every burner's here, past the build's whole limit, and nothing it had not ended was kept
+      - run: python -I tools/flame_fields.py pull ~/.cache/chem-game-v2/ccache/chem-gen/flame-rungs || true
       - name: extension
         id: build
+        timeout-minutes: 100
         run: |
           cmake -S native -B native/build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCHEM_BUILD_EXTENSION=ON -DCHEM_BUILD_TESTS=OFF \
@@ -137,7 +155,7 @@ jobs:
         if: always()
         with:
           path: ~/.cache/chem-game-v2/ccache
-          key: ccache-ext-windows-${{ github.sha }}
+          key: ccache-ext-windows-${{ github.run_id }}-${{ github.run_attempt }}
       - name: suite
         if: steps.build.outcome == 'success'
         run: |
