@@ -13092,6 +13092,272 @@
    "scored_by": "siglip2",
    "smells": 43,
    "space": "S3"
+  },
+  "table:wide": {
+   "config": {
+    "by": "words",
+    "fixed": {
+     "direction": 0.15
+    },
+    "found": true,
+    "kind": "bands",
+    "on": "clip_laion",
+    "part": 64,
+    "scales": [
+     0.15939,
+     1.00237,
+     0.21055
+    ],
+    "seed": 0,
+    "source": "lab_d8",
+    "steps": 240,
+    "tell": 8.0
+   },
+   "d1": {
+    "chance": 0.0018,
+    "taken_for_another": 419,
+    "top1": 0.562
+   },
+   "d2": {
+    "colour_apart_share": 1.0,
+    "colour_least": 0.009,
+    "colour_nearest": 0.032,
+    "failures": 20,
+    "failures_farthest": [
+     {
+      "a": "floral when purified, otherwise exhibits of feces; in high concentration but in dilute solution; light jasmine",
+      "b": "acetone-like; sweet, pungent; sharp, fragrant, mint- or acetone-like",
+      "colour": 0.0118,
+      "form": 0.2105,
+      "smells_apart": 0.747
+     },
+     {
+      "a": "sweet; olefinic, hedonic tone: to neutral",
+      "b": "sweet; amine",
+      "colour": 0.0197,
+      "form": 0.2218,
+      "smells_apart": 0.746
+     },
+     {
+      "a": "ether-like; ethereal",
+      "b": "in concentration of less than 20% , trichlorofluoromethane is odorless, in higher concentration, its is and ethereal; ethereal and sweetish; quality: sweet, to",
+      "colour": 0.0175,
+      "form": 0.1752,
+      "smells_apart": 0.737
+     },
+     {
+      "a": "geranium-like; sweet, rose-like",
+      "b": "sweetish; atmospheres saturated at room temp are by",
+      "colour": 0.0184,
+      "form": 0.2237,
+      "smells_apart": 0.736
+     },
+     {
+      "a": "2100 mg cu m sweet; chloroform-like",
+      "b": "reminiscent of ether, gasoline, or varnish or as being sweet",
+      "colour": 0.0156,
+      "form": 0.1665,
+      "smells_apart": 0.661
+     },
+     {
+      "a": "in concentration of less than 20% , trichlorofluoromethane is odorless, in higher concentration, its is and ethereal; ethereal and sweetish; quality: sweet, to",
+      "b": "garlic-like; ethereal",
+      "colour": 0.0107,
+      "form": 0.2301,
+      "smells_apart": 0.626
+     },
+     {
+      "a": "pear-like; flowery; but thin, sweet floral fresh, fresh and light, fruity reminiscent of jasmin, gardenia, muguet, lily and other flowers",
+      "b": "fragrant; anise",
+      "colour": 0.0189,
+      "form": 0.1622,
+      "smells_apart": 0.58
+     },
+     {
+      "a": "odorless or ethereal",
+      "b": "ether-like; chloroform-like; chlorinated solvent",
+      "colour": 0.0092,
+      "form": 0.1987,
+      "smells_apart": 0.503
+     },
+     {
+      "a": "phenolic; sweet, tarry",
+      "b": "phenolic; pungent , only when hot; benzene-like",
+      "colour": 0.0179,
+      "form": 0.1084,
+      "smells_apart": 0.481
+     },
+     {
+      "a": "odorless or ethereal",
+      "b": "sweetish, ethereal",
+      "colour": 0.0177,
+      "form": 0.1537,
+      "smells_apart": 0.455
+     },
+     {
+      "a": "ethereal; ether-like",
+      "b": "ether-like; chloroform-like; chlorinated solvent",
+      "colour": 0.0136,
+      "form": 0.14,
+      "smells_apart": 0.424
+     },
+     {
+      "a": "odorless or aromatic; it possesses fruit-like; aromatic",
+      "b": "aromatic, wine-like",
+      "colour": 0.0181,
+      "form": 0.2077,
+      "smells_apart": 0.406
+     }
+    ],
+    "form_apart_share": 0.895,
+    "form_nearest": 0.1537,
+    "form_own_spread": 0.233,
+    "pairs": 23
+   },
+   "d3_lab": 0.155,
+   "d4": {
+    "deutan": {
+     "colour_apart_share": 0.999,
+     "colour_nearest": 0.024,
+     "failures": 42,
+     "same_pairs": 45,
+     "top1": 0.38
+    },
+    "grey": {
+     "colour_apart_share": 0.994,
+     "colour_nearest": 0.0142,
+     "failures": 177,
+     "same_pairs": 182,
+     "top1": 0.203
+    },
+    "protan": {
+     "colour_apart_share": 0.999,
+     "colour_nearest": 0.0246,
+     "failures": 41,
+     "same_pairs": 46,
+     "top1": 0.366
+    }
+   },
+   "d5_lab": {
+    "dims": 0.806,
+    "spread": {
+     "back colour a": 0.2,
+     "back colour b": 0.197,
+     "back lightness": 0.209,
+     "breakup": 0.305,
+     "cover": 0.289,
+     "curl": 0.26,
+     "front colour a": 0.184,
+     "front colour b": 0.204,
+     "front lightness": 0.179,
+     "point": 0.29,
+     "rough": 0.299,
+     "scale": 0.26,
+     "teeth": 0.286,
+     "wiggle": 0.267
+    }
+   },
+   "fold": 0,
+   "m": {
+    "even": 0.062,
+    "in_order": 0.924,
+    "in_order_least": 0.378,
+    "largest_step": 0.137,
+    "largest_step_worst": 0.305,
+    "pairs": 30,
+    "steps": 16,
+    "worst_pair": [
+     "rotten cabbage, garlic, sulfurous, alliaceous, rotten, pungent, foul",
+     "sharp choking; malodorous"
+    ]
+   },
+   "p1": {
+    "grows_with_magnitude": true,
+    "own": {
+     "least": 0.56,
+     "median": 2.71,
+     "smells": 553,
+     "under_one": 23
+    },
+    "seen": {
+     "pleasant 0.25": {
+      "least": 1.27,
+      "median": 1.74
+     },
+     "pleasant 0.5": {
+      "least": 1.76,
+      "median": 2.46
+     },
+     "pleasant 1.0": {
+      "least": 2.4,
+      "median": 3.46
+     },
+     "unpleasant 0.25": {
+      "least": 1.35,
+      "median": 2.35
+     },
+     "unpleasant 0.5": {
+      "least": 1.84,
+      "median": 3.29
+     },
+     "unpleasant 1.0": {
+      "least": 2.4,
+      "median": 4.59
+     }
+    },
+    "told": {
+     "deutan": {
+      "0.25": 1.0,
+      "0.5": 1.0,
+      "1.0": 1.0
+     },
+     "grey": {
+      "0.25": 1.0,
+      "0.5": 1.0,
+      "1.0": 1.0
+     },
+     "protan": {
+      "0.25": 1.0,
+      "0.5": 1.0,
+      "1.0": 1.0
+     },
+     "usual": {
+      "0.25": 1.0,
+      "0.5": 1.0,
+      "1.0": 1.0
+     }
+    }
+   },
+   "p2": {
+    "top1_at_a_pulse_top": 0.07,
+    "top1_without": 0.562
+   },
+   "s1_lab": {
+    "colour_alone": 0.732,
+    "form_alone": 0.695,
+    "smells": 562,
+    "words": 0.826
+   },
+   "s2": {
+    "chance": 0.32,
+    "looks": 25,
+    "nearest_is_own_group": 0.76
+   },
+   "s2_eye": {
+    "colour": {
+     "chance": 0.32,
+     "looks": 25,
+     "nearest_is_own_group": 0.36
+    },
+    "form": {
+     "chance": 0.32,
+     "looks": 25,
+     "nearest_is_own_group": 0.44
+    }
+   },
+   "scored_by": "siglip2",
+   "smells": 562,
+   "space": "S3"
   }
  }
 }

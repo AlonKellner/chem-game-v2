@@ -598,13 +598,26 @@ smell-learned:
 # the weight of the term that spreads looks as smells, 0 none; STEPS=240; WITHOUT=a,b: rows left out; ADD=a,b: those
 # found against the kept table as it stands, no row of it moving; HOLD=direction: that knob held, the overlay draws one
 # direction for the whole plane), on the GPU (held); then make smell-tell MODEL=table:lab
+# (Stage 654) WIDE=1 NAME=wide: the wide table, a look for each distinct words of the lab's rows and of every compound
+# the sources describe, a part at a time (PART=64) against the rows found before it, beginning from the lab's own
+# kept table (FROM=lab_d8: none of its rows moves); kept after each part, so SPEND=780 (seconds: no part begun that
+# would end after them) stops it within a hold and the same command goes on where it stopped
 smell-found:
-	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-found ($(notdir $(CURDIR)))" --most $(or $(MOST),900) --quiet 0 -- $(SMELL) found --device mps $(if $(NAME),--name $(NAME)) $(if $(STEPS),--steps $(STEPS)) $(if $(TELL),--tell $(TELL)) $(if $(ON),--on $(ON)) $(if $(SEED),--seed $(SEED)) $(if $(ADD),--add '$(ADD)') $(if $(WITHOUT),--without '$(WITHOUT)') $(if $(HOLD),--hold $(HOLD))
+	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-found ($(notdir $(CURDIR)))" --most $(or $(MOST),900) --quiet 0 -- $(SMELL) found --device mps $(if $(NAME),--name $(NAME)) $(if $(STEPS),--steps $(STEPS)) $(if $(TELL),--tell $(TELL)) $(if $(ON),--on $(ON)) $(if $(SEED),--seed $(SEED)) $(if $(ADD),--add '$(ADD)') $(if $(WITHOUT),--without '$(WITHOUT)') $(if $(HOLD),--hold $(HOLD)) $(if $(filter 1,$(WIDE)),--wide) $(if $(FROM),--source $(FROM)) $(if $(PART),--part $(PART)) $(if $(SPEND),--spend $(SPEND))
 # (Stage 639) how relatives' smells differ, learned on four folds' rows and scored on the fifth's (FOLD=0): what a
 # compound with no smell row is given (RECORD=1: bench/smell/relatives.json)
+# (Stage 654) TABLE=wide: the rule on a kept table's rows' own numbers, every row in turn held out by fold and given
+# its relatives' look, altered (BY=siglip2: the pictures scored by that encoder too, on the GPU; none: the eye's
+# stand-in alone; RECORD=1: bench/smell/relatives_rows.json); the lab's rows as if they had none on a sheet
 smell-relatives:
 	@mkdir -p bench/smell
+ifeq ($(TABLE),)
 	HF_HUB_OFFLINE=1 $(SLOT) --slots 2 --kind test --name smell-relatives -- $(SMELL) relatives $(if $(FOLD),--fold $(FOLD)) $(if $(SPACE),--space $(SPACE)) $(if $(filter 1,$(RECORD)),--record bench/smell/relatives.json)
+else ifeq ($(BY),)
+	HF_HUB_OFFLINE=1 $(SLOT) --slots 2 --kind test --name smell-relatives -- $(SMELL) relatives --table $(TABLE) $(if $(STRENGTH),--strength $(STRENGTH)) $(if $(filter 1,$(RECORD)),--record bench/smell/relatives_rows.json)
+else
+	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class short --name "smell-relatives ($(notdir $(CURDIR)))" --most $(or $(MOST),420) --quiet 0 -- $(SMELL) relatives --table $(TABLE) $(if $(STRENGTH),--strength $(STRENGTH)) --by $(BY) --device mps $(if $(filter 1,$(RECORD)),--record bench/smell/relatives_rows.json)
+endif
 # (Stage 639) whether smells are told apart by a kept mapping's looks (MODEL=its name, or several by commas): the lab's
 # smells recognised among each other, pairs the same to the eye, as other eyes see them, mixtures, the pleasantness' tint; a fold's
 # held-out smells for whether looking apart tracks smelling apart; on the GPU (a short hold); BY=none: only what needs
@@ -612,7 +625,7 @@ smell-relatives:
 smell-tell:
 	@test -n "$(MODEL)" || (echo "make smell-tell MODEL=<a kept mapping's name> [BY=siglip2|none] [RECORD=1]"; exit 2)
 	@mkdir -p bench/smell
-	HF_HUB_OFFLINE=1 $(if $(filter none,$(BY)),$(SLOT) --slots 2 --kind test --name smell-tell --,python3 -I tools/slots.py gpu --class short --name "smell-tell ($(notdir $(CURDIR)))" --most 420 --quiet 0 --) $(SMELL) tell --model $(MODEL) $(if $(filter none,$(BY)),--by none,--device mps $(if $(BY),--by $(BY))) $(if $(FOLD),--fold $(FOLD)) $(if $(SPACE),--space $(SPACE)) $(if $(filter 1,$(RECORD)),--record bench/smell/tell.json)
+	HF_HUB_OFFLINE=1 $(if $(filter none,$(BY)),$(SLOT) --slots 2 --kind test --name smell-tell --,python3 -I tools/slots.py gpu --class short --name "smell-tell ($(notdir $(CURDIR)))" --most $(or $(MOST),420) --quiet 0 --) $(SMELL) tell --model $(MODEL) $(if $(filter none,$(BY)),--by none,--device mps $(if $(BY),--by $(BY))) $(if $(FOLD),--fold $(FOLD)) $(if $(SPACE),--space $(SPACE)) $(if $(filter 1,$(RECORD)),--record bench/smell/tell.json)
 # (Stage 619) how much of each of the bands' parameters found for a smell's words alone (smell-learned WARM=) the
 # smell's point tells, fold by fold, by SPACE (S1,S3); AGAIN=96: so many found a second time for the ceiling, on the GPU
 # (a short hold); RECORD=1 merges into bench/smell/learned.json
