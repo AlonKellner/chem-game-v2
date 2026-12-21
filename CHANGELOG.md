@@ -11,6 +11,174 @@
   - The rows that remain at those gestures are a panel's command moving contents at once (a tip, a fill to the mark),
     seen on the vessel held over the other now that Stage 647 holds it there; they stand with their owner.
 
+## 0.658.0 (2026-12-21, Stage 658; the review page, every look drawn live by the bands as a shader)
+
+- `docs/TDD_658_SMELL_REVIEW_PAGE.md` (T-SMELL-5c; R-SMELL-9, R-SMELL-6 partly). Research tools only
+  (`tools/smell/`, outside every gate): the game is as it was, no digest or record of it moves.
+- **The bands are a shader** (`tools/smell/viz/bands.glsl`): the look's formula as one fragment shader, the same
+  text drawn offline and in a browser, held to the Python pictures the measures scored (to a byte's rounding on the
+  lab's 43 looks, the tint and the face with them). A field of one look, and of two plumes mixed at every point by
+  the mixture's rule with the opacity by the strength: the first text of the game's overlay.
+- **An edge a pixel wide at any zoom** (the user's choice: "bands growing with the zoom, sharp at every level"),
+  and what is too thin to draw left out by its cycles a pixel: a look zoomed far out goes to its mean colour and
+  does not shimmer. Drawn so, a sighting is given to its own look 0.88 of the time among the lab's 43 (0.81 with the
+  research's soft edge) and 0.65 among the wide table's 562 (0.56), by an encoder that took no part.
+- **The review page** (`make smell-review`: `build/smell/review.html`): every look live (its drift, its tint's
+  pulse and face): the lab's rows with what their sources say, the wide table's 562 looks, the pairs the eye cannot
+  tell apart, mixtures at any share, the lab's rows as if they had none, a look over the game's bench at any zoom,
+  two plumes at three standard room smell levels. A verdict and a note a row and **nothing forced**; the answers are
+  a file. The page checks itself in a headless browser (`CHECK=1`).
+- **Decided by the user** (2026-12-21, through the inbox: "I approved of the smells logics, proceed with
+  recommendations"): a compound with no row takes its nearest relative's look altered by 0.3 of the spread, has no
+  relative under a likeness of 0.45, and its pleasantness and threshold are five relatives' with no dice
+  (`docs/roadmap/SMELL.md` §9, 20).
+- **The smell store is bounded**: what it downloads and makes is held to 12 GB after every smell command (what is
+  made and can be made again goes, the longest unused first; never a download or a kept table). `make smell-store`.
+
+## 0.656.6 (2026-12-21, Stage 654; the wide table of looks found, and a compound with no row on the rows' own numbers)
+
+- `docs/TDD_654_SMELL_WIDE_TABLE.md` (T-SMELL-5b2; R-SMELL-9, R-SMELL-1 partly). Research tools only
+  (`tools/smell/`, outside every gate): the game is as it was, no digest or record of it moves.
+- **The user's choice at Stage 639's sign-off: the table of looks found directly ships, no mapping.** And during
+  this stage (`docs/roadmap/SMELL.md` §9, 18 and 19): the look is sharp at any zoom, its bands growing with the
+  zoom as the bench does ("I like the second option, of bands growing with the zoom, sharp at every level": an
+  edge a pixel wide by the field's own slope, no texture); the smell's motion goes by the host's time, "not be
+  affected by the speedup or slowdown of the lab".
+- **A look is its words'**: the table is kept by words. Of the 824 compounds the sources describe beside the
+  lab's 43, 519 distinct words: rows of the same words have one look, to the bit, and a row finds its look by what
+  it says.
+- **The wide table is found**: 562 looks for 867 compounds, a part of 64 at a time against every row found before
+  it (none of them moving; the lab's own 43 first), an hour of the GPU in five holds (`make smell-found WIDE=1`:
+  kept after each part, taken up where it stopped).
+- **Measured** by an encoder that took no part: a sighting is given to its own look among the 562 at 0.56
+  (chance 0.002), a picture says its own words at 0.83; 23 pairs of 157,641 are the same to the eye, alike smells
+  whose drafts are worded apart. With no hue the table is crowded (182 pairs, one sighting in five recognised).
+- **A compound with no row is given its nearest relative's own look, altered** by dice of its own structure (0.3
+  of the spread between relatives' looks: 2.4 just-noticeable differences of colour from its relative's, where a
+  stranger's is 7.3), and its five relatives' pleasantness and threshold with no dice (the threshold off by 0.67
+  of a decade against 0.89 for the mean of all). Measured on the table's rows, each held out: **the look is a sign
+  of its kin, not a forecast of its smell** (relatives' own looks are as far apart as strangers'; the given look
+  is nearer its own true look than another's 0.59 of the time, a half being nothing).
+- Records: `bench/smell/tell.json` (the run `table:wide`), `bench/smell/relatives_rows.json`.
+
+## 0.656.5 (2026-12-21, Stage 649; the GPU's carry held to the truth under the full ray limits)
+
+- `docs/TDD_649_THE_STRIPE.md` (GAME_SPEC §12.3, §18 O50, O4; R-SMOOTH-1, R-GPU-5). Nothing in the game changes.
+  - **The GPU's `close` carry was not lagging.** A ray limit of the game's picture (Stage 465, `LAB_TRACE_TURNS=0`)
+    draws a coloured liquid's surface as a 3 to 4 row yellow stripe the truth does not have: a ray turned back under
+    the surface is cut where it turns. In a rise of a pixel a frame, the measure read the stripe as the frame before.
+  - **`make carry-gpu` runs under the full limits, as `make screenshots`** (the user's choice): the carry is held to
+    the truth the CPU's frames are. `carried_gpu` and `carried_over_gpu` made again (`close` 15.98, `pour` 39.39,
+    approved by the user).
+  - The stripe is its own stage (the user): how a ray cut at its turning-back limit is finished.
+
+## 0.656.4 (2026-12-21, Stage 650; what comes off its floor rises over its rise time)
+
+- `docs/TDD_650_FLOOR_AT_A_RATE.md` (GAME_SPEC §11 What floats, §18 SM1; the inbox's choices on the user's behalf,
+  questions 88 and 91).
+  - **A heap that comes off its floor is drawn rising** over its physical rise time: its grains' terminal speed
+    (Ferguson and Church, at their own size) through its liquid's depth; 0.43 s in the freezing bath. The physics has it
+    off its floor at once, as before; no digest moves.
+  - **A picture shows no more of a rise than a pixel's move**, SM1's reach over the depth it rises through at the
+    bench's fit: the bath's ice over 27 pictures, 0.45 s of the screen at 1x and at 48x alike.
+  - **freezing_point's bath at 49 s, freezing_ideal's ideal bath at 68 s**: their ice comes off its floor without a
+    jump (both SM1 rows gone). The guide's shorter steps, tried, did not change the picture and were dropped.
+
+## 0.656.3 (2026-12-20, Stage 645; what floats stands over its surface as the heap it was)
+
+- `docs/TDD_645_WHAT_FLOATS_SMOOTHLY.md` (GAME_SPEC §11 What floats, §18 SM1; the inbox's choices on the user's behalf,
+  questions 74 and 75).
+  - **What floats lies about its waterline** (Archimedes): its solids' mass over the liquid's density times their
+    volume is the share of its bulk under the surface, the rest over it. At the depth that first bears it, it lifts off
+    its floor where it stood.
+  - **It keeps the heap it stood as**: a grain pile's angle of repose does not depend on gravity, so buoyancy gives it no
+    slump. Drawn, its flat part and its cone stand over the surface, in the pass and the truth alike.
+  - **freezing_ideal's bath at 68 s**: its crushed ice comes to float without a jump (SM1's row gone). Left for their
+    own stages: the first hair of ice in a tube drawn opaque (freezing_ideal 9, freezing_point 12), and a panel pour's
+    first frame (specific_heat 4).
+
+## 0.656.2 (2026-12-20, Stage 639; smells told apart: the measures, a table of looks found with no mapping, the motion, pleasantness as a slow tint, relatives)
+
+- `docs/TDD_639_SMELL_TOLD_APART.md` (T-SMELL-5b; R-SMELL-9, R-SMELL-4, R-SMELL-3, R-SMELL-1 partly). Research tools
+  only (`tools/smell/`, outside every gate): the game is as it was, no digest or record of it moves.
+  - **Whether smells are told apart is measured** (`smell/tell.py`, `make smell-tell MODEL=`), on the lab's 43
+    described smells: each recognised among the others from a sighting (a moment of its motion, cut, turned, at half
+    opacity over the wall or the bench) by an encoder that took no part; no two different smells the same to the eye
+    (colour and form, by a stand-in of no learned weights); the same for a red-blind eye, a green-blind eye and no
+    hue; looking apart tracking smelling apart; a mixture between its parts with no jump; the user's three groups;
+    the pleasantness' tint. Each with a planted test.
+  - **A mapping is the limit, whatever it is asked.** With a term that asks looks to lie as far apart as smells do
+    (`make smell-learned TELL=`), a lab smell is still recognised half the time (0.47 to 0.53), a fifth with no hue.
+  - **A table of looks found with no mapping** (the user's question during the stage; `make smell-found`): each
+    row's own fifteen numbers found by gradient through the encoder, all rows together. A smell is recognised 0.77
+    to 0.87 of the time (a half with no hue), none the same to the eye, a picture's own words 0.86 against 0.73,
+    scored by the encoder that took no part; with the term at 8 looks follow smell distance better than any
+    mapping's (0.40) and the user's groups are kept (0.76). The bands' direction is held (the overlay draws one).
+    **A compound added later is found against the table as it stands: nothing is trained, no row moves.**
+    Recommended; the user's to choose.
+  - **The look moves** (`smell/procedural.py`): the bands' two coordinates shifted (where a band starts, and its
+    wave's phase).
+  - **Pleasantness is a slow tint, a face and a scale** (the user, in place of an icon in the look, a flower or a
+    fly, which was built and taken out: it sat on the bands): every 3 s the look pulses for 1 s, lighter and bluer
+    where pleasant and darker and more orange where not, by the root of the magnitude (every colour shifted the
+    same way, so a look keeps its own contrast: recognised 0.70 at a pulse's top, 0.81 between; mixed toward one
+    colour, 0.58); darker against lighter, so which way a pulse goes is read by every eye, one with no hue too (an
+    orange and a blue of one lightness: a half of the looks with no hue). A face drawn in the scale's colour (a smile to a
+    wavering frown, no font's emoji) flashes over the look at each pulse's top and stands in the cursor's panel;
+    the scale with its faces is the overlay's legend. `build/smell/<name>_moving.html`
+    plays twelve lab smells.
+  - **A compound with no row takes its relatives' smell** (`smell/relatives.py`, `make smell-relatives`), shifted by
+    its structure and altered by dice seeded with its own structure (integer arithmetic, pinned): nearer its own
+    true smell than another's 0.70 of the time (the trained student: 0.71; a half is nothing), the same every time.
+    Under a likeness of 0.45 relatives tell nothing. Under a table the rule must work on the rows' own numbers: the
+    stage after.
+
+## 0.656.1 (2026-12-20, Stage 591; a vessel's wall as two cells and a profile)
+
+- `docs/TDD_591_WALL_PROFILES.md` (GAME_SPEC §6 "The wall", §18 WP1, WP2, WP3; the user, 2026-12-19: "we should prefer
+  single ring profiles or dual ring gradient").
+  - **A vessel's wall is three cells**, not a floor and 4 to 24 rings: the floor, the wet wall up to the level of
+    what it holds (its liquid's; a dry bed's bulk top, Stage 589's; a syringe's gas to its plunger) and the dry wall over it. The glass's temperature along the wall is a profile (the fin equation, each
+    wall cell's change a uniform source, held to the cell's mean), drawn at 23 heights: a smoother curve on the
+    thermal camera and in the glass's colour. The split follows the level, its strip's glass and what lies on it
+    moved between the cells along the one edge that may carry glass (`Edge::glass`, the kernel's).
+  - **What lies on a wall lies at 32 fixed knots**, each at the profile's temperature there: iodine on the cold
+    finger, dew and frost, soot. Drawn a coat a knot; saved (`lying`). **Each knot keeps its inside and its outside
+    apart** (`lying_out`, the inbox for the user, question 76): a face takes and gives only its own side's, so a hot
+    bath's dew on a syringe's barrel stays outside as its plunger rises past it. Stage 441's guess of a ring's one side
+    is retired; the kernel's one wet face a ring stays.
+  - **A vessel standing in a bath** takes each outside at its own heights: the bath's water to its level, its gas over
+    that, the room over its brim; each by what the profile over its stretch passes. Charles's syringe in ice water
+    reaches 1 °C (it had settled at 1.03 °C), and its line meets nothing at −271.98 °C (main −271.94).
+  - **Invariants**: WP1 (a wall's profile holds its cells' means, is one at the split, passes nothing at the brim),
+    WP2 (a deposit's knots sum to its cell's, none negative, none on the other cell's; each side moved by its own
+    faces alone), WP3 (the maximum principle:
+    the profile between the lowest and the highest of what its glass touches and holds, at every knot). Without it a
+    crucible's rim over a burner read −58 °C, frost on a hot crucible; where the cells' own profile would leave its
+    bounds it is clamped and the cells' heat given back where there is room, continuously.
+  - **Readings moved** (against main, the same tests): the hot beaker's dew in 2 min 477.9 → 460.0 mg; the cold
+    finger's tube 29.68 → 29.63 mg; frost in 5 min 1.49 → 1.12 mg; the 90 s screen run's frost 85.5 → 77.2 mg.
+    A lone 1 L ice bath takes a quarter more of the room's heat through its three wall cells than through its fifteen
+    rings (30 min in a dry room: 41.9 g of ice melted, main 33.3; in the room's humid air 46.7 g, main 37.1): the ice
+    baths' melt is what moves most in the records (ammine's bath 145.8 → 160.7 g of water, alum's ice 40.0 → 29.7 g).
+    **A cell holder steps no longer than its loop** (`KindDef::longest`): its cuvette's heat capacity over its heater's
+    gain, some 3 s: it holds at 49.80 °C for 50 °C and no longer swings (main swung 0.3 K, the stage's longer steps a kelvin).
+    Magnesium burnt under a shut crucible lid leaves 10.9 % (main 9.8 %; its test's 8 % as it was).
+    Every digest moves (a bench's cells changed); the records' readings judge them (§10 of the TDD): every
+    experiment's report within its resolution; 36 records with readings beyond it, listed for the user (`make approvals`).
+
+## 0.656.0 (2026-12-21, Stage 656; a tooling train keeps its verdict over a game land)
+
+- `docs/TDD_656_TOOLING_VERDICT_HOLDS.md` (dev cycle; no behaviour, no record changes; the inbox's q97).
+  - **A tooling train lands over a game train's land** where no entry its change reaches also reaches what main
+    changed. Before, it was gated again whenever main moved: in the 24 h to 12-21 09:00 ten tooling trains passed CI
+    and were made again (1,133 runner-minutes). Those trains' stages, with the ones stacked on them, waited 41.6 h, a
+    third of all delay.
+  - **How the entries are told apart**: the tip's ctest listing (configured, nothing built) and the impact map; the
+    scripts both changes reach run again here in seconds; a binary entry both reach, a long script, or `Makefile`
+    changed by both gates it again. Replayed on the night's eight: six would have landed at once.
+  - **The shares measured after a land** go into the game's trains alone.
+
 ## 0.651.0 (2026-12-21, Stage 651; the zoom track closed: what is left)
 
 - `docs/TDD_651_ZOOM_TRACK_CLOSED.md` (T-REN-ZOOM-22; R-GPU-5). Findings only: nothing in the game changes.

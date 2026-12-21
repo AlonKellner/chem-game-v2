@@ -47,12 +47,15 @@ make sessions-check             # the sessions against their records, digest for
 make estimates-record           # (Stage 519) each estimator's hold-out kept (bench/estimates/holdout.json; chem_tool estimate prints it); ctest estimates_holdout holds every method to a tenth over it, APPROVED=1 where one got worse
 make smooth-check ID=a,b        # (Stage 545) SM1: what changes at once on the bench (experiments walked on the runners, some 5 runner-hours for all) against the record of what stands (bench/smooth/); smooth.yml does it daily on main; make smooth-record writes it (APPROVED=1 for a row new or worse, only after the user approved)
 make carry-check                # (Stage 578) O50: a bottle carried by hand (data/plays/carried.json), each frame of its moves held to the truth on the pass's own frames (some 4 min; ctest carry_record, the long tier), against the record of how torn each mark stands (bench/carry/; make carry-record writes it, APPROVED=1 for a row worse); make carry-study SHOTS=dir: each mark's worst frame as a picture (CARRY=0: as before the stage)
-make carry-gpu                  # (Stage 578) the same measure of the GPU's own frames: the play in the game, each frame as the pass shows it read back and held to the truth (LAB_TEAR; a window, time-limited, some 3 min), against bench/carry/<play>_gpu.json (make carry-gpu-record writes it; CARRY=0: without the carry)
+make carry-gpu                  # (Stage 578) the same measure of the GPU's own frames: the play in the game, each frame as the pass shows it read back and held to the truth (LAB_TEAR; a window, time-limited, some 3 min; Stage 649: under the full ray limits, as make screenshots), against bench/carry/<play>_gpu.json (make carry-gpu-record writes it; CARRY=0: without the carry)
 make shares-record ID=a,b       # (Stage 332) each reason's share measured on the runners and merged into data/shares.json (none named: every experiment); ctest shares_drift holds it to the golden records: a record moved past a tenth of its gap wants it again
 make smell-check                # (Stage 593) the smell pipeline's own tests (tools/smell/README.md: smell-env, smell-fetch, smell-e1, smell-remote; outside every gate)
 make smell-page                 # (Stage 598) every candidate look of a smell on one page (smell-e0, smell-axes, smell-cost: tools/smell/README.md)
 make smell-rank                 # (Stage 602) a smell's mappings by the looks, cross-validated (smell-tables on the GPU, smell-rendered, smell-report: tools/smell/README.md); (Stage 607) ON= BY=: the encoder trained against and the one that scores; smell-agree A= B=: two encoders' mappings compared
 make smell-learned KIND=bands   # (Stage 619) a mapping trained through a look's own pictures, on the GPU (SPACE= LINEAR=1 WARM= ; SPEND= MOST=: in short holds, the same command goes on); smell-dream (pictures by gradient), smell-procedural and smell-speak (the bands), smell-told, smell-texts: tools/smell/README.md
+make smell-found WIDE=1 NAME=wide  # (Stage 654) the wide table of looks (a look for each distinct words of the lab's rows and of every compound the sources describe), a part at a time on the GPU, kept after each part: the same command goes on where it stopped (SPEND=860 within a hold); smell-tell MODEL=table:wide its measures; smell-relatives TABLE=wide a compound with no row, on the rows' own numbers
+make smell-review [CHECK=1] [BACKDROP=<a picture of the game's screen> BOX=l,t,r,b] [FILE=<saved answers> RECORD=1]  # (Stage 658) the review page, every look drawn live by the bands' shader (build/smell/review.html; CHECK=1: a headless Chrome has it check itself); FILE=: what its saved answers hold. make smell-store [MOST_GB=] [DRY=1]: the smell store's size by its parts, held to its most (12 GB of what it downloads and makes, SMELL_STORE_MOST_GB) after every smell command; make smell-tell SHARP=1: the measures on the looks with their edge a pixel wide
+make smell-tell MODEL=<name>    # (Stage 639) whether smells are told apart by a kept mapping's looks, or a found table's (smell-found: a table with no mapping, ADD=id a row added to it; smell-learned TELL=2: a mapping trained to; smell-relatives: a compound with no row): tools/smell/README.md
 make smell-row ID=<species>     # (Stage 637) a compound's smell, the one procedure ("A compound's smell", below): what every source says of it and its row drafted; then make smell-table
 make smell-gallery              # (Stage 603) the blind gallery of a smell's finalists (CHECK=1: walked by a headless browser); smell-verdict FILE= ranks its saved choices; smell-judge STEP=estimate|sheet|send YES=1|take (send is paid: the user's go first)
 make ask SUMMARY='...'          # (Stage 599) a stage's sign-off asked of the inbox (LOOK=, QUESTION=, EVIDENCE=); make ask-wait in the background: its verdict; make inbox: the inbox session's
@@ -284,6 +287,25 @@ nor is replaced by it.
     tooling lane's files alone and none of them the train's own, and its merges on the new main differ only by main's
     change and the versions (`carried_over`, `remade_on`); otherwise it is gated again, as before. A tooling train is
     gated again over any game change (its entries may read what the game's changed).
+  - (Stage 656) **A tooling train's verdict over a game land.** Before, a tooling train was gated again whenever main
+    moved: on 12-20 ten passed CI and were made again (1,133 runner-minutes), and 628/632/641/642 passed five times
+    in seven hours. Now it holds, and the train lands made again on the new main, where:
+    - no file main changed is the train's own. A file both made the same does not count, nor a document or
+      `native/CMakeLists.txt` that both changed, since the tooling lane's lines there are self-tests alone; those are
+      looked at as main's changes. `Makefile` changed by both gates it again: it drives every gate.
+    - no entry the train's change reaches, as the gate keys entries, also reaches what main changed. That is read
+      from the tip's ctest listing (its scratch configured in `native/build-listing` in about a second, nothing
+      built) and the impact map. Each entry's reach:
+      - its `reads:` labels, and its map's files read;
+      - the paths its command names, with a tools/ script's imports at any depth;
+      - an unlabelled shell script under tools/: all of tools/;
+      - an entry that runs a binary of the tree: any file of the game's;
+      - an unlabelled script that is no self-test: anything.
+    - Scripts both changes reach, each measured at most `LAND_RECHECK_MOST_S` (300 s), are run again here, under the
+      slots, on the new tip (`recheck_here`; a failure gates it again). An entry that runs a binary gates it again.
+    - Where the entries cannot be listed (no scratch at the tip, the configure failed), it is gated again.
+    - `LAND_TOOLS_CARRY=0` restores the rule before Stage 656. The shares measured after a land are written into the
+      game's trains alone, so a tooling train's change stays the tooling's.
   - What it leaves to main's verification: a game train and a tooling train landed together were not gated as one
     (a tool's new rule over a game stage's new data, say): main's gate after a land runs it.
 - (Stage 276) **Lands go by a queue and a train** (`LAND_TRAIN=1`, the default; the user, 2026-12-07: no session's

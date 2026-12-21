@@ -477,15 +477,50 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		v.suspended = item.suspended;
 	}
 	v.bed_share = item.bed_share > 0.0 ? item.bed_share : flocs::constants().packing;
-	const Whole strata_in = item.strata.empty() ? Whole{} : whole_of(item);
-	for (const Item::Stratum &s : item.strata) {
+	// (Stage 650, GAME_SPEC §11 What floats) rising from its floor: its floor's strata as they lay when it came off them, each
+	// solid in them less the share of it that left the floor as far as it has risen
+	const bool lifting = item.afloat.m3 > 0.0 && item.lift.running();
+	const std::vector<Item::Stratum> &lies = lifting ? item.lift.strata : item.strata;
+	std::vector<std::pair<std::string, double>> stays; // (each solid's share of it its floor keeps, drawn)
+	if (lifting) {
+		const auto total = [](const std::vector<Item::Stratum> &of, const std::string &species) {
+			double m3 = 0.0;
+			for (const Item::Stratum &s : of) {
+				for (const Item::Stratum::Solid &in : s.solids) {
+					m3 += in.species == species ? in.m3 : 0.0;
+				}
+			}
+			return m3;
+		};
+		for (const Item::Stratum &s : lies) {
+			for (const Item::Stratum::Solid &in : s.solids) {
+				if (std::none_of(stays.begin(), stays.end(), [&](const auto &e) { return e.first == in.species; })) {
+					const double was = total(lies, in.species), left = was > 0.0 ? std::clamp(1.0 - total(item.strata, in.species) / was, 0.0, 1.0) : 0.0;
+					stays.emplace_back(in.species, 1.0 - item.lift.rose() * left);
+				}
+			}
+		}
+	}
+	const auto kept = [&](const std::string &species) {
+		const auto e = std::find_if(stays.begin(), stays.end(), [&](const auto &p) { return p.first == species; });
+		return e == stays.end() ? 1.0 : e->second;
+	};
+	const Whole strata_in = lies.empty() ? Whole{} : whole_of(item);
+	for (const Item::Stratum &s : lies) {
 		const Mix mix = mix_of(s.solids, strata_in);
 		const double share = s.share > 0.0 ? s.share : v.bed_share;
+		double m3 = s.m3;
+		if (lifting) {
+			m3 = 0.0;
+			for (const Item::Stratum::Solid &in : s.solids) {
+				m3 += in.m3 * kept(in.species);
+			}
+		}
 		// (Stage 500: a stratum of flocs looser than a heap flows level, whatever it arrived as)
-		ItemView::Stratum out{ s.m3 * 1e6, s.u, s.slope, s.rain, {}, share, mix.size_m * 1e6, share < flocs::constants().packing && mix.fine > 0.5, {} };
+		ItemView::Stratum out{ m3 * 1e6, s.u, s.slope, s.rain, {}, share, mix.size_m * 1e6, share < flocs::constants().packing && mix.fine > 0.5, {} };
 		for (const Item::Stratum::Solid &in : s.solids) {
-			out.solids.emplace_back(in.species, in.m3 * 1e6);
-			out.grains.push_back(in.grains);
+			out.solids.emplace_back(in.species, in.m3 * kept(in.species) * 1e6);
+			out.grains.push_back(in.grains * kept(in.species));
 		}
 		v.strata.push_back(std::move(out));
 	}
@@ -661,6 +696,18 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		for (size_t r = 0; shaped && r < item.rings.size(); ++r) { // (Stage 53; a full view's: a monitor's reading needs none)
 			v.wall_c.push_back(m.kelvin(item.rings[r]) - 273.15);
 		}
+		if (shaped && item.rings.size() == 3) { // (Stage 591)
+			const glass::Vessel *g = glass::find(item.glassware, item.nominal_ml);
+			v.wall_split_cm = wall_split(item, g);
+			if (g != nullptr && item.profile.length() > 0.0 && !v.wall_c.empty()) {
+				const double length = item.profile.length();
+				v.wall_profile.emplace_back(0.5 * g->floor, v.wall_c.front());
+				for (size_t j = 0; j < ItemView::PROFILE_SAMPLES; ++j) {
+					const double s = length * (static_cast<double>(j) + 0.5) / static_cast<double>(ItemView::PROFILE_SAMPLES);
+					v.wall_profile.emplace_back(item.profile_from + s * 100.0, item.profile.at(s) - 273.15);
+				}
+			}
+		}
 		// (Stage 161) of its speciation: its species in real numbers, where a few quanta of an ion are no whole number
 		// (Stage 256) a probe reads a solution of a drop or more: a film (a humid room's dew, a trace; on mercury, the
 		// solvent's share of the liquid) reads nothing
@@ -802,6 +849,13 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 					for (const CellId r : item.rings) {
 						v.soot_mg.push_back(static_cast<double>(m.world().snapshot_cell(r).amount[static_cast<size_t>(carbon.index)]) * MOL_PER_QUANTUM * mg_mol);
 					}
+					for (size_t k = 1; k < item.rings.size() && item.rings.size() == 3; ++k) { // (Stage 591)
+						const std::vector<double> at = m.knots_held(item, k, carbon, v.soot_mg[k]);
+						v.soot_knots_mg.resize(at.size(), 0.0);
+						for (size_t j = 0; j < at.size(); ++j) {
+							v.soot_knots_mg[j] += at[j];
+						}
+					}
 					const SpeciesDef &def = table.species(carbon);
 					SubstanceView row;
 					row.species = std::string(def.id);
@@ -823,20 +877,28 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			std::sort(on_walls.begin(), on_walls.end());
 			on_walls.erase(std::unique(on_walls.begin(), on_walls.end()), on_walls.end());
 			for (const int32_t at : on_walls) {
-				const auto &[vapour, solid] = m.deposits[static_cast<size_t>(at)];
+				const SpeciesId solid = m.deposits[static_cast<size_t>(at)].second;
 				int64_t total = 0;
 				for (size_t k = 0; k < item.rings.size(); ++k) {
 					const int64_t q = m.world().snapshot_cell(item.rings[k]).amount[static_cast<size_t>(solid.index)];
 					if (q > 0) {
-						const bool outside = !m.dew_inside(item, k, vapour); // (Stage 441: the side whose gas holds the more of it)
-						const double mol = static_cast<double>(q) * MOL_PER_QUANTUM;
-						ItemView::Deposit d{ k, std::string(table.species(solid).id), mol, mol * table.species(solid).molar_volume * 1e6, outside };
-						double t = 0.0;
-						if (table.species(solid).phase == Phase::Liquid && m.sim->temperature(item.rings[k], t) && t > 0.0) {
-							d.liquid = true;
-							d.cos_theta = m.dew_cos(item.rings[k], solid, t);
+						// (Stage 591, question 76) each side's as its faces laid it, inside and outside each a deposit of its own
+						// (Stage 441's guess of one side, by the gases', retired)
+						const double all = static_cast<double>(q) * MOL_PER_QUANTUM, out_share = m.outside_share(item, k, solid);
+						for (int side = 0; side < 2; ++side) {
+							const double mol = side == 0 ? all * (1.0 - out_share) : all * out_share;
+							if (!(mol > 0.0)) {
+								continue;
+							}
+							ItemView::Deposit d{ k, std::string(table.species(solid).id), mol, mol * table.species(solid).molar_volume * 1e6, side == 1 };
+							d.knots = m.knots_held(item, k, solid, mol, side); // (Stage 591)
+							double t = 0.0;
+							if (table.species(solid).phase == Phase::Liquid && m.sim->temperature(item.rings[k], t) && t > 0.0) {
+								d.liquid = true;
+								d.cos_theta = m.dew_cos(item.rings[k], solid, t);
+							}
+							v.deposits.push_back(d);
 						}
-						v.deposits.push_back(d);
 						total += q;
 					}
 				}
@@ -1939,4 +2001,33 @@ auto Lab::Impl::puddle_views(LabView &out) const -> void {
 	}
 }
 
+std::string check_WP2(const ItemView &v) {
+	const glass::Vessel *g = glass::find(v.glassware, v.nominal_ml);
+	for (const ItemView::Deposit &d : v.deposits) {
+		if (d.knots.empty()) {
+			continue;
+		}
+		if (g == nullptr || d.knots.size() != walls::KNOTS || d.ring < 1 || d.ring > 2) {
+			return "WP2: " + v.id + "'s " + d.species + " lies at knots of a wall it has none of";
+		}
+		double sum = 0.0;
+		for (size_t j = 0; j < d.knots.size(); ++j) {
+			const double mid = 0.5 * (walls::knot_from(*g, j) + walls::knot_from(*g, j + 1));
+			const size_t owner = mid < v.wall_split_cm ? 1 : 2;
+			if (d.knots[j] < 0.0) {
+				return "WP2: " + v.id + "'s " + d.species + " lies at knot " + std::to_string(j) + " less than nothing";
+			}
+			if (d.knots[j] > 0.0 && owner != d.ring) {
+				return "WP2: " + v.id + "'s " + d.species + " of its " + (d.ring == 1 ? "wet" : "dry") + " wall lies at knot " + std::to_string(j) + ", its " + (owner == 1 ? "wet" : "dry") + " wall's";
+			}
+			sum += d.knots[j];
+		}
+		if (std::fabs(sum - d.mol) > 1e-9 * std::max(d.mol, 1e-300)) {
+			return "WP2: " + v.id + "'s " + d.species + " at its knots adds to " + std::to_string(sum) + " mol, not its " + std::to_string(d.mol);
+		}
+	}
+	return "";
+}
+
 } // namespace lab
+

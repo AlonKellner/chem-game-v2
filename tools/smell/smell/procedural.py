@@ -23,6 +23,13 @@ nothing a fragment shader has not: sines, a triangle wave, powers, a fixed sum o
     rough      a slow warp and blotches: a regular pattern, plumes and puffs, stains
     cover      how much of the picture the foreground takes
 
+(Stage 639) **It moves**: the pattern's two coordinates are each shifted (`shift`: across the bands, they travel;
+along them, the teeth slide), which costs a shader nothing and changes no knob. **Pleasantness is a slow tint**:
+every few seconds the look pulses toward a light sky blue where pleasant and a dark brown where not, by the
+magnitude (`pulse`, `tinted`); a face in the same colours for the cursor (`face_at`) and their scale for the overlay
+(`scale`); at a pulse's top the face flashes over the look (`flash`, `with_face`). (An icon that stayed in the look, a
+flower or a fly, was built first and dropped by the user.)
+
 `fit`: each target mask's knobs, found by an encoder's eye (its picture's vector nearest the target's, colourless):
 the nearest of a table of random knobs, then by gradient. `report`: what of a target survives its fit, by an encoder
 that took no part in either.
@@ -45,15 +52,25 @@ def _grid(size: int):
     return x, y
 
 
+def waves_of(seed: int, least: float = 0.5, most: float = 2.5, waves: int = 10):
+    """`_noise`'s waves: each one's cycles a unit, its direction and its phase (what a shader is given as numbers:
+    `shader.py`)."""
+    rng = np.random.default_rng(seed)
+    f = np.exp(rng.uniform(np.log(least), np.log(most), waves))
+    a = rng.uniform(0, 2 * np.pi, waves)
+    phase = rng.uniform(0, 2 * np.pi, waves)
+    return f, a, phase
+
+
+NOISES = ((1, 0.5, 2.5), (2, 0.5, 2.5), (3, 1.0, 5.0))  # the three fields a look reads: across, along, in the bands
+
+
 def _noise(x, y, seed: int, least: float = 0.5, most: float = 2.5, waves: int = 10):
     """A fixed smooth field of about unit spread: a sum of waves of `least` to `most` cycles a unit, each as strong
     as it is long (what a shader sums as well)."""
     import torch
 
-    rng = np.random.default_rng(seed)
-    f = np.exp(rng.uniform(np.log(least), np.log(most), waves))
-    a = rng.uniform(0, 2 * np.pi, waves)
-    phase = rng.uniform(0, 2 * np.pi, waves)
+    f, a, phase = waves_of(seed, least, most, waves)
     out = torch.zeros_like(x)
     for k in range(waves):
         out = out + float(1.0 / f[k]) * torch.sin(2 * np.pi * float(f[k]) * (x * float(np.cos(a[k])) + y * float(np.sin(a[k]))) + float(phase[k]))
@@ -77,13 +94,47 @@ def swing(t, point):
     return (1.0 - a) * block + a * thorn
 
 
-def bands_at(knobs, x, y, crisp: float = 10.0, centre=None):
+def thin(cycles):
+    """How far a wave of so many cycles a pixel is too thin to draw, 0 to 1: nothing under a quarter (four pixels
+    a cycle), all of it from a half (two pixels: past that a screen shows another wave, not this one)."""
+    import torch
+
+    return ((torch.as_tensor(cycles, dtype=torch.float32) - 0.25) / 0.25).clamp(0.0, 1.0)
+
+
+def edge(f, cover, gone=0.0):
+    """A mask's edge **a pixel wide at any size** (Stage 658; the user, 2026-12-21: "it should support any zoom
+    scale, and have anti-aliasing or something to make sure it's not pixelated"; "bands growing with the zoom,
+    sharp at every level"). `f` (..., h, w): the field less its level at each pixel (0 at an edge: `bands_at`'s
+    and `bands_field`'s with `raw`); the edge is the field over its own slope on the screen (a shader's
+    derivatives). Where the field turns over within a pixel or two, and by `gone` (how far the bands themselves
+    are too thin to draw: `thin` of their cycles a pixel), the pattern's mean, `cover`, in place of a shimmer.
+    What `shader.py` draws, here for the measures and its test."""
+    import torch
+
+    gy, gx = torch.gradient(f, dim=(-2, -1))
+    slope = torch.sqrt(gx * gx + gy * gy) + 1e-6
+    m = (0.5 + f / (1.5 * slope)).clamp(0, 1)
+    m = m * m * (3 - 2 * m)
+    fine = torch.maximum(((slope - 0.8) / 1.2).clamp(0, 1), torch.as_tensor(gone, dtype=torch.float32))
+    return (1 - fine) * m + fine * cover
+
+
+def bands_at(knobs, x, y, crisp: float = 10.0, centre=None, shift=(0.0, 0.0), raw: bool = False, unit: float | None = None):
     """The bands' mask at the points `x`, `y` (the look's own units: a glyph is -1 to 1) of nine knobs, each a
     number or a tensor that goes with `x` (so a knob can be another value at every point). `centre`: where the
-    curl turns about (the origin)."""
+    curl turns about (the origin). `shift` (Stage 639): how far the pattern has moved across its bands and along
+    them, in the look's units (numbers, or tensors that go with `x`): the bands travel through the swirl and the
+    blotches, which stay where they are. `raw`: the field less its level (0 at an edge), for `edge`. `unit` (with
+    `raw`: the pixels a unit of the look, the zoom): what is too thin to draw at it is left out, the teeth's swing
+    and the breakup by `thin` of the teeth's cycles a pixel; and the result is the field and how far the bands
+    themselves are gone, for `edge`."""
     import torch
 
     scale, teeth, direction, curl, wiggle, point, breakup, rough, cover = knobs
+    if unit is not None:
+        some = 1.0 - thin(0.75 * 2.0 ** (4.0 * torch.as_tensor(teeth, dtype=torch.float32)) / unit)
+        wiggle, breakup = wiggle * some, breakup * some
     cx, cy = (0.0, 0.0) if centre is None else centre
     dx, dy = x - cx, y - cy
     turn = 2.5 * np.pi * curl * torch.exp(-(dx * dx + dy * dy) / 0.6)
@@ -91,26 +142,37 @@ def bands_at(knobs, x, y, crisp: float = 10.0, centre=None):
     xr = xr + 0.3 * rough * _noise(x, y, 1)
     yr = yr + 0.3 * rough * _noise(x, y, 2)
     th = np.pi * torch.as_tensor(direction)
-    u, v = xr * torch.cos(th) + yr * torch.sin(th), yr * torch.cos(th) - xr * torch.sin(th)
+    u, v = xr * torch.cos(th) + yr * torch.sin(th) + shift[0], yr * torch.cos(th) - xr * torch.sin(th) + shift[1]
     f = 0.5 * 2.0 ** (4.0 * scale)  # half a band to 8 a unit: 1 to 16 across a glyph
     g = 0.75 * 2.0 ** (4.0 * teeth)  # 1.5 to 24 teeth across a glyph
     phi = f * (u + 1.2 * wiggle / g * swing(g * v, point))
     field = torch.cos(2 * np.pi * phi) + breakup * torch.cos(2 * np.pi * g * v) + 0.8 * rough * _noise(x, y, 3, 1.0, 5.0)
     level = (1.0 - 2.0 * cover) * (1.0 + 0.6 * breakup)
-    return torch.sigmoid(crisp * (field - level))
+    if unit is not None:
+        return field - level, thin(torch.as_tensor(f, dtype=torch.float32) / unit)
+    return field - level if raw else torch.sigmoid(crisp * (field - level))
 
 
-def bands(q, size: int = SIZE, crisp: float = 10.0):
-    """The "bands" look's masks (n, size, size) in 0 to 1 of knobs `q` (n, 9) in 0 to 1; differentiable."""
+SHARP = False  # every picture drawn with its edge a pixel wide (`make smell-tell SHARP=1`: the measures on the look as the game draws it)
+
+
+def bands(q, size: int = SIZE, crisp: float = 10.0, shift=None, sharp: bool | None = None):
+    """The "bands" look's masks (n, size, size) in 0 to 1 of knobs `q` (n, 9) in 0 to 1; differentiable. `shift`
+    (n, 2): each one's pattern moved so far (none: as it stands). `sharp` (Stage 658): its edge a pixel wide
+    (`edge`), as the game draws it, in place of the research's soft one (none: as `SHARP` says)."""
     x, y = (g.to(q.device) for g in _grid(size))  # drawn where its knobs live (a GPU's too)
-    return bands_at([q[:, k, None, None] for k in range(9)], x[None], y[None], crisp)
+    moved = (0.0, 0.0) if shift is None else (shift[:, 0, None, None], shift[:, 1, None, None])
+    if SHARP if sharp is None else sharp:
+        f, gone = bands_at([q[:, k, None, None] for k in range(9)], x[None], y[None], shift=moved, raw=True, unit=size / 2.0)
+        return edge(f, q[:, 8, None, None], gone)
+    return bands_at([q[:, k, None, None] for k in range(9)], x[None], y[None], crisp, shift=moved)
 
 
 # ---- a whole screen of it (the overlay's question: the user, 2026-12-20, "Can the parameters change continuously
 # through space? If not, how would you approach this problem?")
 
 
-def bands_field(q, x, y, crisp: float = 10.0, cell: float = 2.0, direction: float = 0.15):
+def bands_field(q, x, y, crisp: float = 10.0, cell: float = 2.0, direction: float = 0.15, shift=(0.0, 0.0), raw: bool = False, unit: float | None = None):
     """The bands over a plane where every knob is another value at every point (`q`: nine tensors that go with
     `x`), made so a change of a knob across the plane moves no band far away:
       scale, teeth  a frequency that changed with the place would shear the bands more the farther from the origin:
@@ -119,7 +181,9 @@ def bands_field(q, x, y, crisp: float = 10.0, cell: float = 2.0, direction: floa
                     place shears as well;
       curl          a swirl has a middle and a plane has none: the plane is cells `cell` wide, each turned about its
                     own middle by the curl there, by nothing at its edge, so cells meet;
-      the others    (wiggle, point, breakup, rough, cover) as they are: they move no band."""
+      the others    (wiggle, point, breakup, rough, cover) as they are: they move no band.
+    `shift`: as `bands_at`'s; the two doublings are of one shifted coordinate, so they stay in step. `raw` and
+    `unit`: as `bands_at`'s, each doubling by its own cycles a pixel."""
     import torch
 
     scale, teeth, _, curl, wiggle, point, breakup, rough, cover = q
@@ -131,18 +195,23 @@ def bands_field(q, x, y, crisp: float = 10.0, cell: float = 2.0, direction: floa
     xr = xr + 0.3 * rough * _noise(x, y, 1)
     yr = yr + 0.3 * rough * _noise(x, y, 2)
     th = np.pi * direction
-    u, v = xr * np.cos(th) + yr * np.sin(th), yr * np.cos(th) - xr * np.sin(th)
+    u, v = xr * np.cos(th) + yr * np.sin(th) + shift[0], yr * np.cos(th) - xr * np.sin(th) + shift[1]
     es, et = 4.0 * scale, 4.0 * teeth
     ks, kt = torch.floor(es).clamp(0, 3), torch.floor(et).clamp(0, 3)
     ws, wt = (es - ks).clamp(0, 1), (et - kt).clamp(0, 1)
     g0, g1 = 0.75 * 2.0**kt, 1.5 * 2.0**kt
+    if unit is not None:
+        some = 1.0 - ((1.0 - wt) * thin(g0 / unit) + wt * thin(g1 / unit))
+        wiggle, breakup = wiggle * some, breakup * some
     swung = 1.2 * wiggle * ((1.0 - wt) * swing(g0 * v, point) / g0 + wt * swing(g1 * v, point) / g1)
     across = (1.0 - wt) * torch.cos(2 * np.pi * g0 * v) + wt * torch.cos(2 * np.pi * g1 * v)
     f0 = 0.5 * 2.0**ks
     stripes = (1.0 - ws) * torch.cos(2 * np.pi * f0 * (u + swung)) + ws * torch.cos(2 * np.pi * 2.0 * f0 * (u + swung))
     field = stripes + breakup * across + 0.8 * rough * _noise(x, y, 3, 1.0, 5.0)
     level = (1.0 - 2.0 * cover) * (1.0 + 0.6 * breakup)
-    return torch.sigmoid(crisp * (field - level))
+    if unit is not None:
+        return field - level, (1.0 - ws) * thin(f0 / unit) + ws * thin(2.0 * f0 / unit)
+    return field - level if raw else torch.sigmoid(crisp * (field - level))
 
 
 def bands_stamps(q, x, y, crisp: float = 10.0, cell: float = 2.2, reach: float = 0.95):
@@ -166,6 +235,187 @@ def bands_stamps(q, x, y, crisp: float = 10.0, cell: float = 2.2, reach: float =
     r = torch.sqrt((x - cx) ** 2 + (y - cy) ** 2)
     shown = torch.clamp((reach - r) / 0.18, 0.0, 1.0)
     return m, shown
+
+
+# ---- it moves, and how pleasant it is (Stage 639)
+
+SPEEDS = (0.11, 0.07)  # the look's units a second, across the bands and along them: a glyph's width in some 18 s and
+# 29 s (design values: slow enough to read a form, two speeds that share no small period)
+
+
+def moved(shift, dt: float, speeds=SPEEDS):
+    """The pattern's shift a time `dt` (seconds) later. A shift is carried and added to (the first plan's rule for
+    every phase: never a speed times the clock), so a speed that changes moves no band at once."""
+    return (shift[0] + speeds[0] * dt, shift[1] + speeds[1] * dt)
+
+
+# ---- pleasantness: a slow tint, a face and a scale (the user, 2026-12-20, in place of an icon in the look: "a slow
+# blinking every couple of seconds opacity ... tint ... and an emoji with the same color is displayed in the cursor
+# mode, and in screen mode it's a scale of the colors correlated to the emojis ... This way things look good, but
+# occasionally we get a visual reminder of the pleasentness"; "any couple of colors ... perhaps we could do brown and
+# blue or something like that, make sure the brightness is also a part of it")
+
+FOUL, FAIR = (0.62, 0.32, 0.06), (0.60, 0.84, 1.00)  # the scale's two ends (sRGB): a burnt orange ("bright brown
+# (dark orange)", the user), a light sky blue. Darker against lighter, and on the axis a red-blind and a green-blind
+# eye keep: which way a pulse goes is read by every eye, one with no hue too (an orange and a blue of one
+# lightness: for a half of the looks, chance; `tell.tint_reads`)
+NEUTRAL = (0.62, 0.62, 0.60)  # the scale's middle, between the two in lightness: no tint at all
+PERIOD = 3.0  # seconds from one pulse to the next
+UP = 1.0  # seconds of it the tint is there: it rises and falls smoothly, and the look is its own the rest
+PEAK = 0.4  # how much of the shift (an end's colour less the middle) at a pulse's top, at the most pleasantness
+
+
+def pulse(t, period: float = PERIOD, up: float = UP):
+    """How much of the tint is there at the time `t` (seconds; a number or a tensor), 0 to 1: a raised cosine `up`
+    seconds long at the start of every `period`, nothing between. Smooth everywhere (SM1: no step)."""
+    import torch
+
+    s = (torch.as_tensor(t, dtype=torch.float32) % period) / up
+    return torch.where(s < 1.0, 0.5 * (1.0 - torch.cos(2.0 * np.pi * s)), torch.zeros_like(s))  # exactly nothing between
+
+
+def tint_strength(pleasantness, level=1.0, peak: float = PEAK):
+    """The tint's strength: by the square root of the pleasantness' magnitude (a mild smell's pulse is still seen:
+    in proportion, a quarter of the lab's would be under a just-noticeable difference), times the pulse's `level`.
+    Exactly nothing at 0, and no step from it."""
+    import torch
+
+    p = torch.as_tensor(pleasantness, dtype=torch.float32)
+    return peak * torch.sqrt(p.abs().clamp(0.0, 1.0)) * level
+
+
+def tinted(picture, pleasantness, level=1.0, ends=(FOUL, FAIR), middle=NEUTRAL):
+    """A picture (..., 3) in 0 to 1 under its pleasantness' tint at a pulse's `level` (0: as it is, 1: the top):
+    **every colour shifted the same way**, by the pleasant end's colour less the scale's middle where
+    `pleasantness` (a number or a tensor that goes with the picture's points) is above 0 (lighter, bluer) and the
+    unpleasant end's less the middle where below (darker, more orange), kept in 0 to 1. A shift and not a mix
+    toward the end's colour: a mix draws a look's two colours together, and at a pulse's top a lab smell was then
+    recognised 0.58 of the time (0.81 between pulses); shifted as far to the eye, 0.70. One line of a shader."""
+    import torch
+
+    p = torch.as_tensor(pleasantness, dtype=torch.float32)
+    k = tint_strength(p, level)[..., None]
+    way = torch.where((p > 0)[..., None], torch.tensor(ends[1]), torch.tensor(ends[0])) - torch.tensor(middle)
+    return (picture + way * k).clamp(0.0, 1.0)
+
+
+def scale_colour(pleasantness, ends=(FOUL, FAIR), middle=NEUTRAL):
+    """The scale's colour at a pleasantness in -1 to 1 (..., 3): the unpleasant end, the neutral middle, the
+    pleasant end, mixed between; the face's colour and the overlay's legend."""
+    import torch
+
+    p = torch.as_tensor(pleasantness, dtype=torch.float32).clamp(-1.0, 1.0)
+    to = torch.where((p > 0)[..., None], torch.tensor(ends[1]), torch.tensor(ends[0]))
+    k = p.abs()[..., None]
+    return torch.tensor(middle) * (1.0 - k) + to * k
+
+
+def face_at(x, y, pleasantness, crisp: float = 60.0):
+    """The cursor mode's face about the origin at the points `x`, `y` (its own units: the head's radius 1, `y`
+    up): two parts in 0 to 1, its **head** and its **line** (the rim, the eyes, the mouth). One face for every
+    pleasantness, each part moving with it and none appearing at once: the mouth bends up into a smile or down,
+    and where unpleasant it also wavers and the eyes narrow (disgust). Drawn by the game, not a font's emoji: the
+    same on every machine and in the scale's own colours."""
+    import torch
+
+    p = torch.as_tensor(pleasantness, dtype=torch.float32).clamp(-1.0, 1.0)
+    foul = (-p).clamp(min=0.0)
+    r = torch.sqrt(x * x + y * y)
+    head = torch.sigmoid(crisp * (1.0 - r))
+    rim = torch.sigmoid(crisp * (r - 0.90)) * head
+    tall = 0.17 * (1.0 - 0.6 * foul)  # the eyes narrow
+    eyes = sum(torch.sigmoid(crisp * (1.0 - torch.sqrt(((x - s * 0.36) / 0.12) ** 2 + ((y - 0.28) / tall) ** 2)) * 0.12) for s in (-1.0, 1.0))
+    bend = -0.40 + 0.10 * p - 0.26 * p * (1.0 - (x / 0.5) ** 2) + 0.06 * foul * torch.sin(4.0 * np.pi * x / 0.5)  # the mouth's line
+    mouth = torch.sigmoid(crisp * (0.055 - (y - bend).abs())) * torch.sigmoid(crisp * (0.5 - x.abs()))
+    return head, torch.maximum(torch.maximum(rim, eyes.clamp(0, 1)), mouth)
+
+
+INK = (0.12, 0.10, 0.09)  # the face's line
+
+
+def face(pleasantness: float, size: int = 64, behind=(0.957, 0.945, 0.918)) -> np.ndarray:
+    """The face of a pleasantness as a picture (size, size, 3) of bytes: its head in the scale's colour there."""
+    import torch
+
+    with torch.no_grad():
+        x, y = _grid(size)
+        head, line = face_at(1.1 * x, -1.1 * y, torch.tensor(float(pleasantness)))
+        out = torch.tensor(behind) * (1.0 - head[..., None]) + scale_colour(torch.tensor(float(pleasantness))) * head[..., None]
+        out = out * (1.0 - line[..., None]) + torch.tensor(INK) * line[..., None]
+        return (out.clamp(0, 1).numpy() * 255.0 + 0.5).astype(np.uint8)
+
+
+def scale(width: int = 360, height: int = 64, behind=(0.957, 0.945, 0.918)) -> np.ndarray:
+    """The overlay's legend as a picture (height, width, 3) of bytes: the scale from the unpleasant end through the
+    neutral middle to the pleasant end, a face at each of the three."""
+    import torch
+
+    with torch.no_grad():
+        bar = scale_colour(torch.linspace(-1.0, 1.0, width - 2 * height))[None].expand(height // 3, -1, -1)
+        out = torch.tensor(behind).expand(height, width, 3).clone()
+        out[height // 3 : height // 3 + bar.shape[0], height : width - height] = bar
+        out = (out.numpy() * 255.0 + 0.5).astype(np.uint8)
+    for k, p in enumerate((-1.0, 0.0, 1.0)):
+        at = (0, (width - height) // 2, width - height)[k]
+        out[:, at : at + height] = face(p, height, behind)
+    return out
+
+
+FACE = 0.45  # the flashing face's radius over a look, in the look's units (a glyph is -1 to 1: under a quarter of its width)
+
+
+def flash(level, pleasantness):
+    """How much of the face is there over the look (0 to 1) at a pulse's `level`: the user, 2026-12-20, "In the
+    peak of the tint flash, I want the icon to flash as well, coming from invisible to visible and back again,
+    reaching full opacity for a moment". The level squared: nothing between pulses, there about the pulse's top,
+    all of it at the top. None for a smell of no pleasantness, as it has no tint (all of it from a magnitude of
+    0.15, and no step under that)."""
+    import torch
+
+    m = (torch.as_tensor(pleasantness, dtype=torch.float32).abs() / 0.15).clamp(0.0, 1.0)
+    level = torch.as_tensor(level, dtype=torch.float32)
+    return level * level * m * m * (3.0 - 2.0 * m)
+
+
+def with_face(picture, x, y, pleasantness, level, radius: float = FACE):
+    """A picture (..., 3) in 0 to 1 at the points `x`, `y` (the look's units, `y` down as a picture's rows) with
+    its pleasantness' face over it about the origin, as much of it as `flash` says: its head in the scale's
+    colour, its line dark."""
+    import torch
+
+    p = torch.as_tensor(pleasantness, dtype=torch.float32)
+    head, line = face_at(x / radius, -y / radius, p)
+    a = flash(level, p)
+    out = picture * (1.0 - (a * head)[..., None]) + scale_colour(p) * (a * head)[..., None]
+    return out * (1.0 - (a * line)[..., None]) + torch.tensor(INK) * (a * line)[..., None]
+
+
+def faces_field(x, y, cell: float = 2.0):
+    """The overlay's faces: one at the middle of each of `bands_field`'s cells (where its swirl turns about).
+    The points `x`, `y` as each cell's own, about its middle, for `with_face`: the faces stay where they are while
+    the bands move through, and each is of the pleasantness about its own middle."""
+    import torch
+
+    return x - (torch.floor(x / cell) + 0.5) * cell, y - (torch.floor(y / cell) + 0.5) * cell
+
+
+def glyph(q, colours, pleasantness=None, shift=None, size: int = SIZE, level: float = 1.0, sharp: bool | None = None) -> np.ndarray:
+    """The cursor's glyph of each smell as pictures (n, size, size, 3) of bytes: the bands of knobs `q` (n, 9)
+    between its two colours (n, 2, 3: the background's, the foreground's; sRGB in 0 to 1), moved by `shift`
+    (n, 2); under its pleasantness' tint at a pulse's `level`, its face flashing at its middle, where a
+    `pleasantness` (n,) is given (none: as it is). `sharp`: as `bands`'."""
+    import torch
+
+    with torch.no_grad():
+        q = torch.as_tensor(np.asarray(q, dtype=np.float32))
+        c = torch.as_tensor(np.asarray(colours, dtype=np.float32))
+        m = bands(q, size, shift=None if shift is None else torch.as_tensor(np.asarray(shift, dtype=np.float32)), sharp=sharp)[..., None]
+        out = c[:, 0, None, None, :] * (1.0 - m) + c[:, 1, None, None, :] * m
+        if pleasantness is not None:
+            p = torch.as_tensor(np.asarray(pleasantness, dtype=np.float32))[:, None, None]
+            x, y = _grid(size)
+            out = with_face(tinted(out, p, level), x[None], y[None], p, level)
+        return (out.clamp(0, 1).numpy() * 255.0 + 0.5).astype(np.uint8)
 
 
 MOST = 0.5  # the overlay's most opacity (the user, 2026-12-20: "the full screen layer case should have a maximum opacity

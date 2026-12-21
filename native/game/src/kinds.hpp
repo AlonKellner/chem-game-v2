@@ -59,6 +59,9 @@ struct KindDef {
 	std::optional<double> (*measure)(const ItemView &v, std::string_view what) = nullptr;
 	// (Stage 184) what it sets in the world before each step (Lab::Impl::step_kinds: a cell holder's heat)
 	void (*step)(Lab::Impl &m, Item &x) = nullptr;
+	// (Stage 591) the longest a step may be while what `step` sets acts (Lab::Impl::hand_longest: a cell holder's loop),
+	// in ticks; none: no limit of its own
+	int64_t (*longest)(const Lab::Impl &m, const Item &x) = nullptr;
 	// (Stage 184) what it lets go of after each command (Lab::Impl::release_probes: a probe on what is gone)
 	void (*release)(Lab::Impl &m, Item &x) = nullptr;
 	// (Stage 241) the cabinet's tab it is shown in besides "all" (lab/themes.hpp's key); none: its matter's

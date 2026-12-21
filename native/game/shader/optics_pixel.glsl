@@ -74,7 +74,7 @@ const int SEDIMENT_SETS = 9;
 const int SEDIMENT_KEYS = 10; // (each part's key: 0 its own set's colour, k the first set's k-th)
 const int SEDIMENT_CLOUD = 19; // (Stage 487) what it holds up's key: its solids but its strata's
 const int SEDIMENT_SLABS = 20; // (Stage 485) each of its slabs' key (what lies off its floor)
-const int SHAPE_BLOCK = 18; // a body's vec4s in the shapes (the lab's SHAPE_BLOCK, held to it as it is compiled)
+const int SHAPE_BLOCK = 20; // a body's vec4s in the shapes (the lab's SHAPE_BLOCK, held to it as it is compiled)
 const int LIGHT_ENTRIES = 4097;
 const int LIGHT_SIZE = LIGHT_ENTRIES + ROW; // a light's table, then the way back (Stage 46: two lights, one a range)
 const int MAX_LAYERS = 4; // bodies one pixel looks through
@@ -3692,8 +3692,17 @@ int inside_medium(int block, vec3 p) {
 	vec4 b6 = shape_vec(block + 6);
 	vec2 up = vec2(b3.x, b3.y);
 	float level = up.x * p.x + up.y * p.y;
+	// (Stage 645, GAME_SPEC §11 What floats) what floats stands over its liquid's surface by what of it is lighter than
+	// what it displaces (r1's w: its slabs' levels their own over the surface), and the heap it stood as on its floor
+	// stands on its top slab: over that, its cone in place of its floor's pile's (nothing of the floor's stands there)
+	vec4 r0 = shape_vec(block + 18);
+	vec4 r1 = shape_vec(block + 19);
+	bool raft = r0.x > 0.0 && level > r0.w;
+	float base = raft ? r0.w : b5.z;
+	float height = raft ? r0.x : b5.w;
+	vec4 cone = raft ? vec4(r1.x, r1.y, r0.y, r0.z) : vec4(b6.z, b6.w, b6.x, b6.y);
 	// (Stage 554: one grown into a block (b4's w over 1.5) lies to a level of its vessel's own, up its frame)
-	if (b4.w > 0.5 && ((b4.w > 1.5 ? p.y : level) <= b5.z || (b5.w > 0.0 && level - b5.z <= b5.w && inside_cone(p, up, vec2(b6.z, b6.w), b6.x, b6.y, 1.0 - (level - b5.z) / b5.w)))) {
+	if ((b4.w > 0.5 && (b4.w > 1.5 ? p.y : level) <= b5.z) || ((raft || b4.w > 0.5) && height > 0.0 && level - base <= height && inside_cone(p, up, vec2(cone.x, cone.y), cone.z, cone.w, 1.0 - (level - base) / height))) {
 		return 4;
 	}
 	// (Stage 165) under its surface, where that is not level; a pool, within its footprint
@@ -3710,8 +3719,8 @@ int inside_medium(int block, vec3 p) {
 			under = level <= b3.w + e0.y; // under all of it, or over all of it
 		}
 	}
-	if (b3.z > 0.5 && under && !(b4.x > 0.0 && level <= b3.w && b3.w - level <= b4.x && inside_cone(p, up, vec2(b5.x, b5.y), b4.y, b4.z, 1.0 - (b3.w - level) / b4.x))) {
-		return slab_at(block, level) >= 0 ? 4 : 2; // (Stage 485: in its liquid, a slab of what floats)
+	if (b3.z > 0.5 && (under || r1.w > 0.5) && !(b4.x > 0.0 && level <= b3.w && b3.w - level <= b4.x && inside_cone(p, up, vec2(b5.x, b5.y), b4.y, b4.z, 1.0 - (b3.w - level) / b4.x))) {
+		return slab_at(block, level) >= 0 ? 4 : under ? 2 : 3; // (Stage 485: in its liquid, a slab of what floats; Stage 645: over it too)
 	}
 	return 3;
 }
@@ -3921,6 +3930,13 @@ vec2 inside_nearer(int block, vec3 o, vec3 u, float t, float which, vec2 best) {
 	return best;
 }
 
+// (Stage 645) a place a ray meets the heap of what floats, its cone's own nappe between its base and its apex (`over`:
+// how far the ray's start stands over its base, by the room's up; `height` the cone's): it goes into the solid or out
+vec2 raft_met(float t, float over, float rising, float height, vec2 best) {
+	float at = over + rising * t;
+	return t > TRACE_NEAR && t < best.x && at > 0.0 && at < height ? vec2(t, 9.0) : best;
+}
+
 // the two places a ray meets a cone (q^2 + w^2 = h^2, each straight along the ray): x and y, or -1
 vec2 cone_meets(vec3 o, vec3 u, vec2 up, vec2 middle, float across, float deep, float h0, float h1) {
 	if (!(across > 0.0) || !(deep > 0.0)) {
@@ -4100,6 +4116,15 @@ vec2 inside_crossing(int block, vec3 o, vec3 u, float within) {
 		best = inside_nearer(block, o, u, meets.x, 3.0, best);
 		best = inside_nearer(block, o, u, meets.y, 3.0, best);
 	}
+	if (b3.z > 0.5) { // (Stage 645) the heap of what floats
+		vec4 r0 = shape_vec(block + 18);
+		if (r0.x > 0.0) {
+			vec4 r1 = shape_vec(block + 19);
+			vec2 meets = cone_meets(o, u, up, vec2(r1.x, r1.y), r0.y, r0.z, 1.0 - (level - r0.w) / r0.x, -rising / r0.x);
+			best = raft_met(meets.x, level - r0.w, rising, r0.x, best);
+			best = raft_met(meets.y, level - r0.w, rising, r0.x, best);
+		}
+	}
 	vec4 strata = shape_vec(block + 10);
 	if (b3.z > 0.5 && strata.x > 1.5 && abs(rising) > 1.0e-14) {
 		best = inside_between(block, o, u, (strata.y - level) / rising, 4.0, best);
@@ -4135,13 +4160,19 @@ vec3 inside_normal(int block, int which, vec3 p) {
 		float by_into = (edge_over(e1, e2, along, into + EDGE_STEP) - edge_over(e1, e2, along, into - EDGE_STEP)) / (2.0 * EDGE_STEP);
 		return vec3(up.x - by_along * up.y / e1.x, up.y + by_along * up.x / e1.x, -by_into / e1.y);
 	}
-	if (which < 2 || which >= 4) { // (a level surface: the top, the sediment's, a boundary between strata)
+	if (which < 2 || (which >= 4 && which != 9)) { // (a level surface: the top, the sediment's, a boundary between strata)
 		return vec3(up.x, up.y, 0.0);
 	}
 	vec4 b4 = shape_vec(block + 4);
 	vec4 b5 = shape_vec(block + 5);
 	vec4 b6 = shape_vec(block + 6);
 	bool vortex = which == 2;
+	if (which == 9) { // (Stage 645) the heap of what floats, as the sediment's pile
+		vec4 r0 = shape_vec(block + 18);
+		vec4 r1 = shape_vec(block + 19);
+		b5 = vec4(b5.x, b5.y, r0.w, r0.x);
+		b6 = vec4(r0.y, r0.z, r1.x, r1.y);
+	}
 	vec2 middle = vortex ? vec2(b5.x, b5.y) : vec2(b6.z, b6.w);
 	float across = vortex ? b4.y : b6.x;
 	float deep = vortex ? b4.z : b6.y;
@@ -6234,6 +6265,8 @@ float stratum_of(int body, vec3 p) {
 	float level = shape_vec(block + 4).w > 1.5 ? y : up.x * x + up.y * y; // (Stage 554: a block's, of its own frame)
 	// (Stage 485) a slab it came to the face of, from over it or from under it
 	int slab = max(slab_at(block, level - 2.0e-3), slab_at(block, level + 2.0e-3));
+	vec4 r0 = shape_vec(block + 18); // (Stage 645: the heap of what floats, its top slab's)
+	slab = slab < 0 && r0.x > 0.0 && level > r0.w - 2.0e-3 && level <= r0.w + r0.x + 2.0e-3 ? int(shape_vec(block + 19).z + 0.5) : slab;
 	if (slab >= 0) {
 		return row_value(table + SEDIMENT_SLABS + slab);
 	}

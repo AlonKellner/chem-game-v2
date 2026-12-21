@@ -98,7 +98,7 @@ std::vector<Jack> jacks_of(std::string_view kind, const Rect &r);
 // the screen's fixed parts
 constexpr Rect CABINET{ 0, 64, 240, 1016 };
 constexpr Rect TRASH{ 10, 934, 220, 136 }; // at the cabinet's foot (Stage 34): what was put away last, to be taken up again
-constexpr Rect BENCH{ 260, 120, 1120, 600 };
+constexpr Rect BENCH{ 260, 120, static_cast<float>(glass::BENCH_W_PX), static_cast<float>(glass::BENCH_H_PX) }; // (glassware.hpp: the scale's)
 constexpr Rect OUTBOX{ 260, 760, 1120, 300 }; // (Stage 241: the bench's width, the drawer's parts now the cabinet's)
 constexpr Rect EDITOR{ 440, 76, 720, 340 }; // a part's settings, or a rig's, being written
 constexpr Rect READOUT{ 1400, 64, 520, 1016 };
@@ -2003,7 +2003,7 @@ struct Ui::Impl {
 	float square() const { return std::fmin(BENCH.w / static_cast<float>(view.cols), BENCH.h / static_cast<float>(view.rows)); }
 	// (Stage 102, GAME_SPEC §13: the scale follows the bench) a bench's drawing scale, its square's share of 40 px: 1 on
 	// the lab's bench of 15 rows; everything on the bench drawn at it (its glass at GLASS_PX_PER_CM times it)
-	float px_scale() const { return square() / 40.0f; }
+	float px_scale() const { return square() / static_cast<float>(glass::SQUARE_PX); }
 	float glass_px_per_cm() const { return GLASS_PX_PER_CM * px_scale(); }
 	Rect square_rect(int col, int row) const { return Rect{ BENCH.x + static_cast<float>(col) * square(), BENCH.y + static_cast<float>(row) * square(), square(), square() }; }
 	// an item's footprint on the bench
@@ -2024,7 +2024,7 @@ struct Ui::Impl {
 	float stand_px(float lift = STAND) const { return lift * px_scale() + LINE_PX; }
 	static constexpr float TALL_MOST = 400; // the tallest glassware is drawn (Stage 52: a burette over a flask, under the top bar)
 	// (Stage 71) glassware's one scale, pixels a centimetre: the 250 mL beaker as wide as it was drawn before (90 px)
-	static constexpr float GLASS_PX_PER_CM = 11.75f;
+	static constexpr float GLASS_PX_PER_CM = static_cast<float>(glass::PX_PER_CM); // (glassware.hpp, Stage 650)
 	// (Stage 319, GAME_SPEC §12.3) the bench's depth: a laboratory bench's (EN 13150's 750 mm; docs/DATA_SOURCES.md,
 	// "The bench's depth"), its placed layer in the middle of it and the wall flush at its back; so the wall stands half
 	// of it behind the bench's plane, at the bench's scale (pixels at 1x)

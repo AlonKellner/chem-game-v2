@@ -269,9 +269,16 @@ struct ItemView {
 	struct Slab {
 		double from_ml = 0.0, to_ml = 0.0;
 		std::vector<std::pair<std::string, double>> solids;
+		// (Stage 645) floating at its surface, the heap it stood as on its floor: where its grains arrived (-1 to 1 across
+		// its room), the steepest it stands (tan; 0: level, a slab as before)
+		double apex = 0.0, slope = 0.0;
 	};
 	double off_ml = 0.0, rise_held = 0.0;
 	std::vector<Slab> slabs;
+	// (Stage 645, GAME_SPEC §11 What floats) what of its solids floats over its liquid's surface, cm^3 of their own: each
+	// place floating at its surface is under it by its solids' weight over what their volume of its liquid weighs
+	// (Archimedes), the rest over it. Its liquid's surface stands as its liquid and what is under it hold
+	double over_ml = 0.0;
 	// what lies on its floor, cm^3 of its own
 	double sediment_ml() const {
 		if (!(off_ml > 0.0)) {
@@ -433,6 +440,13 @@ struct ItemView {
 	// its wall's temperatures (Stage 53), °C: its floor first, then its rings up to its brim; empty for a vessel whose
 	// wall is in its own cell (one made as no glassware)
 	std::vector<double> wall_c;
+	// (Stage 591, GAME_SPEC §6 "The wall") where its wall's glass is split, cm over its base: its wet wall under it, its dry
+	// over it (wall_c's three: floor, wet, dry); 0: no wall of its own
+	double wall_split_cm = 0.0;
+	// (Stage 591) and its glass's temperature up its height, from its profile: (cm over its base, °C), its floor's first,
+	// then its wall's from its floor's top to its brim (empty: its wall worked out by its cells alone, wall_c's)
+	std::vector<std::pair<double, double>> wall_profile;
+	static constexpr size_t PROFILE_SAMPLES = 23;
 	// (Stage 425, GAME_SPEC §11 "Deposits") what its rings hold besides their glass, a vapour's deposit: each ring's (as
 	// wall_c's, the floor first) of each solid, mol; none where they hold none
 	struct Deposit {
@@ -444,11 +458,16 @@ struct ItemView {
 		// (Stage 441) a liquid's (dew): drops, not crystals, meeting the glass at this angle's cosine
 		bool liquid = false;
 		double cos_theta = 1.0;
+		// (Stage 591, GAME_SPEC §6 "The wall") its mol at each of its wall's knots (walls::knots_of: walls::KNOTS, from
+		// the floor's top up), where on its glass it lies; empty on the floor
+		std::vector<double> knots = {};
 	};
 	std::vector<Deposit> deposits;
 	// (Stage 538, GAME_SPEC §11 "Soot") the soot a flame laid on each ring's outside, mg (as wall_c's, the floor first);
 	// empty where it holds none
 	std::vector<double> soot_mg;
+	// (Stage 591) and at each of its wall's knots, mg (as Deposit::knots: where on its wet and dry walls it lies)
+	std::vector<double> soot_knots_mg;
 	std::map<std::string, bool> knobs; // (Stage 269, GAME_SPEC §13.19) its own knobs, over its bench's
 	Part part; // a signal part (§13.3): its settings and state
 	// a spectral viewer (§13, Stage 42): where its probe is fixed: on an item or a part (probe_on, its id), at
@@ -530,6 +549,11 @@ struct ItemView {
 	// one. Not state: no save, digest or export holds it.
 	const chem::SpeciesTable *table = nullptr;
 };
+
+// (Stage 591, GAME_SPEC §18 WP2) what lies on a wall adds up: each deposit on its wet or dry wall has its mol at each of
+// its wall's knots, none under nought, summed to its mol (to a billionth), and none at a knot its own cell does not own
+// (its wet wall's under its split, its dry wall's over it). "" where it holds; else what fails
+std::string check_WP2(const ItemView &v);
 
 // What the lab says happened (GAME_SPEC §13.4), at a level the player may
 // silence: a detail, an event, a warning, a danger.

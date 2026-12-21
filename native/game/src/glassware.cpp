@@ -669,16 +669,35 @@ double Vessel::widest_made() const {
 #include "lab/glassware_built.inc"
 #endif
 
-const Vessel *find(std::string_view kind, double nominal_ml) {
+namespace {
+
+// what find has made and keeps, and its lock
+std::mutex &kept_lock() {
 	static std::mutex lock;
+	return lock;
+}
+std::vector<std::unique_ptr<Vessel>> &kept_made() {
 	static std::vector<std::unique_ptr<Vessel>> made;
-	const std::lock_guard<std::mutex> hold(lock);
+	return made;
+}
+
+} // namespace
+
+bool kept(const Vessel *v) {
+	const std::lock_guard<std::mutex> hold(kept_lock());
+	const std::vector<std::unique_ptr<Vessel>> &made = kept_made();
+	return std::any_of(made.begin(), made.end(), [&](const std::unique_ptr<Vessel> &m) { return m.get() == v; });
+}
+
+const Vessel *find(std::string_view kind, double nominal_ml) {
+	std::vector<std::unique_ptr<Vessel>> &made = kept_made();
+	const std::lock_guard<std::mutex> hold(kept_lock());
 #ifndef CHEM_GLASSGEN
 	static const bool built = [] {
 		std::vector<Vessel> shapes;
 		built_shapes(shapes);
 		for (Vessel &v : shapes) {
-			made.push_back(std::make_unique<Vessel>(std::move(v)));
+			kept_made().push_back(std::make_unique<Vessel>(std::move(v)));
 		}
 		return true;
 	}();
