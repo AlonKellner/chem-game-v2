@@ -59,7 +59,7 @@ the burners' track first. A value is not replaced by a worse one for its licence
 | 674.2 | The trust page, the packages | Done |
 | 674.3 | The 32 entries' terms read and recorded | Done |
 | 674.4 | The commit gate | Done: 1,537 entries, the Godot host's 27 |
-| 674.5 | The sign-off | |
+| 674.5 | The sign-off | Done: the inbox, on the user's behalf (2026-12-21, request 124). To check at the next release run: the packages carry the licences |
 
 ## Open
 
