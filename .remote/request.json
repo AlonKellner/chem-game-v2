@@ -1,0 +1,12 @@
+{
+ "branch": "probe-pack-pre588",
+ "kind": "check",
+ "made": 1797870476,
+ "os_split": {
+  "linux": null
+ },
+ "regex": "^carry_record",
+ "version": 1,
+ "what": "check regex=^carry_record",
+ "worktree": "probe-pre588"
+}
