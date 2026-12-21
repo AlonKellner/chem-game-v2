@@ -2,31 +2,73 @@
 	"format": "chem-smooth-record/1",
 	"id": "freezing_point",
 	"unresolved": 0,
-	"million_samples": 7,
+	"million_samples": 8,
 	"rows": [
+		{
+			"step": 2,
+			"title": "Salt on the ice",
+			"thing": "bath",
+			"frames": 1,
+			"eye": 8.2,
+			"tiles": 11
+		},
 		{
 			"step": 3,
 			"title": "Stir it",
-			"thing": "salt",
+			"thing": "bath",
 			"frames": 1,
-			"eye": 15.5,
-			"tiles": 25
+			"eye": 17.9,
+			"tiles": 17
 		},
 		{
-			"step": 11,
-			"title": "Below its freezing point, still liquid",
+			"step": 6,
+			"title": "Stand it in the bath",
+			"thing": "water",
+			"frames": 2,
+			"eye": 138.6,
+			"tiles": 18
+		},
+		{
+			"step": 7,
+			"title": "Stand it in the bath too",
+			"thing": "solution",
+			"frames": 2,
+			"eye": 138.9,
+			"tiles": 18
+		},
+		{
+			"step": 7,
+			"title": "Stand it in the bath too",
 			"thing": "water",
 			"frames": 1,
-			"eye": 13.0,
-			"tiles": 4
+			"eye": 39.4,
+			"tiles": 14
+		},
+		{
+			"step": 8,
+			"title": "Log the water's temperature",
+			"thing": "solution",
+			"frames": 1,
+			"eye": 12.4,
+			"tiles": 11
+		},
+		{
+			"step": 12,
+			"title": "The jump back",
+			"thing": "solution",
+			"frames": 1,
+			"eye": 9.9,
+			"tiles": 5,
+			"owner": "Smooth's next SM1 stage"
 		},
 		{
 			"step": 12,
 			"title": "The jump back",
 			"thing": "water",
-			"frames": 1,
+			"frames": 2,
 			"eye": 6.5,
-			"tiles": 2
+			"tiles": 2,
+			"owner": "Liquids (the jump back: the first ice in a freezing tube; inbox q75, request 82's attribution)"
 		},
 		{
 			"step": 13,

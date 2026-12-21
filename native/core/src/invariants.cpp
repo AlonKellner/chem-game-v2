@@ -698,7 +698,7 @@ Violations check_C7(const SpeciesTable &table, const StepTrace &trace) {
 				out.push_back(text("C7: step %lld: transfer %lld moves a species the table does not have", step, index));
 			} else if (d.amount.quanta < 0) {
 				out.push_back(text("C7: step %lld: transfer %lld moves a negative amount", step, index));
-			} else if (d.amount.quanta > 0 && (edge.soot > 0.0 ? table.species(d.species).phase != Phase::Solid : edge.pumps || edge.feeds || edge.deposit > 0.0 || edge.burnt > 0.0 ? table.species(d.species).phase != Phase::Gas : (edge.phases & phase_bit(table.species(d.species).phase)) == 0)) {
+			} else if (d.amount.quanta > 0 && !edge.glass && (edge.soot > 0.0 ? table.species(d.species).phase != Phase::Solid : edge.pumps || edge.feeds || edge.deposit > 0.0 || edge.burnt > 0.0 ? table.species(d.species).phase != Phase::Gas : (edge.phases & phase_bit(table.species(d.species).phase)) == 0)) {
 				out.push_back(text("C7: step %lld: transfer %lld moves ", step, index) + std::string(table.species(d.species).id) +
 						" along an edge that does not let its phase through");
 			}
@@ -2016,8 +2016,10 @@ Violations check_WD1(const SpeciesTable &table, const StepTrace &trace) {
 		int64_t moved = 0, energy = 0;
 		bool other = false;
 		for (const LedgerEntry &entry : trace.ledger) {
-			if (entry.kind == LedgerEntry::Kind::Transfer && entry.edge == x.edge && !entry.delta.empty() && entry.delta[0].species == x.species) {
-				other = other || entry.from != (x.taken ? e->b : e->a);
+			// (Stage 591) its own way alone: a face read along its height may take at its cold knots and give back at its
+			// warm ones in one step, each way's rows the ledger's that way
+			if (entry.kind == LedgerEntry::Kind::Transfer && entry.edge == x.edge && !entry.delta.empty() && entry.delta[0].species == x.species &&
+					entry.from == (x.taken ? e->b : e->a)) {
 				energy += entry.energy.quanta;
 				for (const SpeciesAmount &d : entry.delta) {
 					other = other || d.species != x.species;

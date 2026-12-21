@@ -35,6 +35,7 @@
 #include "lab/sha256.hpp"
 #include "lab/thermal.hpp"
 #include "lab/tubing.hpp"
+#include "lab/wall_profile.hpp"
 #include "lab/walls.hpp"
 #include "state.hpp"
 
@@ -325,7 +326,7 @@ struct Item : Air {
 	// a lab loaded sets them again at its first step, to the same values)
 	std::vector<int64_t> walls_were;
 	// (Stage 80) each ring's outside as last worked out: {its temperature on the grid, the room's, its conductance}
-	std::vector<std::array<double, 3>> outside_read;
+	std::vector<std::array<double, 5>> outside_read; // (Stage 591: and its ring's stretch, which moves with its split)
 	// its floor's cavities hold nuclei (Stage 53): it boiled and has not cooled under its boiling point since
 	bool floor_nucleating = false;
 	// (Stage 271) its wall's knobs off (WallIdeal) as its walls were last worked out at (not saved: a lab loaded works
@@ -338,6 +339,32 @@ struct Item : Air {
 	// of its rings and each cell of that one's column, set each step by what of the ring faces what of the cell
 	int stands_in = -1;
 	std::vector<Contact> facing;
+	// (Stage 591, GAME_SPEC §6 "The wall") its wall's profile as last worked out (s from its floor's top, `profile_from` cm
+	// over its base): what its deposits, its drawing and its readings take its glass's temperature by height from (not
+	// saved: worked out again from its cells)
+	walls::Profile profile;
+	double profile_from = 0.0;
+	double profile_wet_k = 0.0, profile_dry_k = 0.0; // (Stage 591) the cells' temperatures its profile was made to hold (WP1)
+	double split_to = -1.0; // (Stage 591) where set_walls found its liquid's level, for move_splits (-1: none)
+	// (Stage 591) where on its wall what comes to it by no face's knot is laid, by species, a weight a knot (a flame's
+	// soot, by the heights it lays it at: lay_soot's, each step); none: by the glass's inside area
+	std::vector<std::pair<int32_t, std::vector<double>>> laid_at;
+	// (Stage 591) how fast its soot burns at each of its knots (a share a second, at the profile's temperature there),
+	// set with each wall cell's mean of them, so that what burns off comes off where it burns (none: not burning)
+	std::vector<double> burnt_at;
+	// (Stage 591) what lies on its wall at each of its knots (walls::KNOTS heights from its floor's top to its brim, each
+	// the cell's its middle is in): each species' quanta. Its faces' stretches as last set (cm over its base: each
+	// contact's, each facing's; each ring's outside to the room where it stands in or rests on another: what stands over
+	// the other's brim) and each face's knots by the wall's knot they are (not saved)
+	std::vector<std::pair<int32_t, std::vector<double>>> lying;
+	// (Stage 591, the inbox for the user, question 76) of what lies at each knot, what lies outside (the rest inside: a
+	// face takes and gives only on its own side), and of what lies on its floor, the outside's and the whole it was
+	// last brought to (saved)
+	std::vector<std::pair<int32_t, std::vector<double>>> lying_out;
+	std::vector<std::pair<int32_t, std::array<double, 2>>> floor_out;
+	std::vector<std::pair<double, double>> contact_span, facing_span, room_span;
+	std::vector<std::vector<std::array<double, 3>>> facing_pieces; // (each facing's stretches, cm over its base, and W/K)
+	std::map<int32_t, std::vector<size_t>> face_knots;
 	EdgeId mouth; // a vessel's opening to the room's air, while open
 	double full = 0.0; // a burner's conductance with its valve fully open, W/K
 	EdgeId heats; // a burner: its edge to the vessel over it
@@ -509,6 +536,28 @@ struct Item : Air {
 		double share = 0.0;
 	};
 	std::vector<Stratum> strata;
+	// (Stage 645, GAME_SPEC §11 What floats) what floats at its surface came off its floor as it lay: where its grains
+	// arrived and the steepest it stood (`u`, `slope`, `rain`; `m3` what floated then, 0: nothing floats). A heap's angle of
+	// repose is its grains' friction, not their weight: floating, it keeps it. Saved, not digested
+	Stratum afloat;
+	// (Stage 650, GAME_SPEC §11 What floats) what of it lay on its floor rises from there over its rise time (`rise_s`: its
+	// liquid's depth over its grains' terminal speed; 0: none rising), `elapsed_s` of it so far by the clock (`at`: when it
+	// was last followed), but between two pictures of the lab (`stamp`, Lab::stamp: a run, a command) no more of it than
+	// `share` (`shown_s` of it since): what a picture may move of what it draws, SM1's reach (a pixel) over the depth it
+	// rises through as the bench's fit draws it. So it never rises at once, however long a step or a frame's steps, or the
+	// ideal lab's brought to its real lab's clock (§13.20). Its floor's strata as they lay then, drawn with what has not
+	// yet risen. The picture's alone (what floats is off its floor at once for every step and reading): saved, not
+	// digested (`stamp` and `shown_s` not saved: a loaded lab's next picture is another)
+	struct Lift {
+		double rise_s = 0.0, elapsed_s = 0.0, share = 1.0;
+		int64_t at = 0;
+		std::vector<Stratum> strata;
+		uint64_t stamp = 0;
+		double shown_s = 0.0;
+		// how far it has risen, 0 to 1
+		double rose() const { return rise_s > 0.0 ? std::min(elapsed_s / rise_s, 1.0) : 1.0; }
+		bool running() const { return rose() < 1.0; }
+	} lift;
 	double point_m3 = 0.0, point_u = 0.0;
 	std::vector<Stratum::Solid> tipped; // (Stage 500) what of each solid, and its grains: theirs, not their solid's mean
 	// (Stage 485, GAME_SPEC §6 Floating and banding) its solids that rest off its floor, m^3: what floats, and what lies on
@@ -1521,6 +1570,34 @@ struct Lab::Impl {
 	bool has_standing(int outer) const;
 	// a vessel's shape, less what stands in it (Stage 71)
 	Shape shape_with(int index, const glass::Vessel *g) const;
+	// (Stage 591, GAME_SPEC §6 "The wall") a vessel's wall as it stands: its floor, its wet wall up to where its glass
+	// is split, its dry wall over it; the split read from the glass its wet wall holds (none of three: its shape's rings)
+	double wall_split(const Item &x, const glass::Vessel *g) const;
+	std::vector<walls::Ring> rings_now(const Item &x, const glass::Vessel *g) const;
+	// (Stage 591) its wet wall's glass moved to a split (with what lay on the strip), and the links along its glass set
+	// for its rings as they stand
+	bool move_split(Item &x, const glass::Vessel *g, double split);
+	void move_splits();
+	EdgeId along_glass(const Item &x) const;
+	void mark_glass(const Item &x);
+	// (`side`: -1 both, 0 inside, 1 outside)
+	std::vector<double> knots_held(const Item &x, size_t k, SpeciesId species, double mol, int side = -1) const;
+	// (Stage 591) the share of what a ring holds of a species that lies outside; whether a face is its outside's (its gas
+	// not its vessel's own)
+	double outside_share(const Item &x, size_t k, SpeciesId species) const;
+	bool outside_face(const Item &x, EdgeId edge) const;
+	void set_links(const Item &x, const std::vector<walls::Ring> &rings, const SpeciesDef *wall);
+	static constexpr double SPLIT_MOVE_CM = 0.01;
+	// (Stage 591) each vessel's knots: what lies at them brought to its cells' amounts, and each face of its wet and dry
+	// walls read along its height (World::set_face_knots); after the step, what each knot's face took and gave
+	void set_knots();
+	std::string follow_knots(); // (what WP2 by side found: "" where it holds)
+	// (Stage 591) its wall's profile worked out (Item::profile) from its contacts' conductances as set_walls found them and
+	// what its rings lose outside, each contact's share of them by its stretch of the profile (`scale`), and its glass's
+	// two junctions set by the steady profile's heat through them
+	void profile_wall(Item &x, const glass::Vessel &g, const std::vector<walls::Ring> &rings, const SpeciesDef &wall, const std::vector<double> &ring_k,
+			const std::map<int32_t, double> &cell_temperature, const std::vector<double> &conductances, const std::vector<double> &from,
+			const std::vector<double> &to, std::vector<double> &scale);
 	// (Stage 71) the world's column of `outer` reshaped to what stands in it: its inside's volume under each height
 	// over its floor, as the bench built it, less what the others displace there; what no longer fits spills
 	bool reshape_bath(int outer, std::string &why);
@@ -1564,6 +1641,10 @@ struct Lab::Impl {
 	// air, in series with half its glass; its floor's base the other's lowest cell. Its rings lose to the room only by
 	// what of them stands over the other's brim. Ring by cell, never vessel by vessel.
 	void set_facings();
+	// (Stage 591) one vessel's facings and its outside to the room as set_facings sets them; `scaled`: each where its
+	// wall's profile (made this step) is, by what the profile over its stretch passes (set_walls sets them plain
+	// first, for the profile to read)
+	void face(Item &x, bool scaled);
 	// (Stage 441) each ring's faces to the room's air found or made; its hold on its glass (what its liquid condensate's drops
 	// keep before they run, `brim`) and where they run (`spill_to`): into its vessel where its inside's gas is the more over
 	// its saturation there, else down its outside (the vessel it stands in or rests on, the floor)
@@ -1572,7 +1653,6 @@ struct Lab::Impl {
 	void find_sky(Item &x, bool make);
 	int oven_around(const Item &x) const;
 	void set_holds();
-	bool dew_inside(const Item &x, size_t k, SpeciesId vapour) const;
 	double dew_cos(CellId ring, SpeciesId liquid, double kelvin) const;
 	// (Stage 441) a ring's outside's convection to the room's air, h A, W/K: its side's as a wall's, its base's as a disc's
 	// facing down
@@ -1605,6 +1685,7 @@ struct Lab::Impl {
 	void set_burners();
 	void set_burner(Item &x);
 	void burn_soot_off(Item &x); // (Stage 538) what soot burns off its hot glass, along its face to the room's air
+	void burn_soots(); // (Stage 591) every item's, after the walls' pass
 	void lay_soot(Item &x, const flame::Flame *f); // (Stage 538) its flame's soot on the rings of what stands over it (none: none)
 	void hold_flame(Item &x); // (Stage 531) where its flame is: at its mouth, down its barrel, out
 	// (Stage 565) a gas burner's make and its fuel (the vapour its main gives); what it burns at a valve: its make's, a
@@ -2006,6 +2087,13 @@ struct Lab::Impl {
 	// up), a loss from the top down
 	// (Stage 485) they are what rests on the floor: `held_m3` what of its sinking solids its liquid holds up
 	void follow_strata(Item &x, bool solid, bool liquid, double held_m3);
+	// (Stage 650, GAME_SPEC §11 What floats) how long what comes off its floor takes to rise to where it floats, s (0: none
+	// rises): its liquid's depth over its grains' terminal speed
+	double rise_seconds(const Item &x, double *depth_m = nullptr) const;
+	// (Stage 650) of a solid of which `off_m3` is off its floor, what of that has not yet risen to where it floats, m^3:
+	// where its floor's strata held it as they lay, all of it but the share risen (what was held up in its liquid rises
+	// with what lay: one rise time); before the lab has followed it off its floor, all of it
+	double yet_to_rise(const Item &x, std::string_view species, double off_m3) const;
 	// (Stage 485, GAME_SPEC §6 Floating and banding) each solid's volume that rests on the floor or falls to it, m^3, by
 	// species id (a lump too): not what floats in its layer's liquid, nor what lies on a denser liquid under it
 	// (`off_m3` in all; `rising_m3` what of it, or over it, floats)

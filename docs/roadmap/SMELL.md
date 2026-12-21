@@ -358,12 +358,13 @@ The game (the second plan, approved 2026-12-20: §9):
 | Label | Scope |
 |---|---|
 | T-SMELL-5a | **The lab's smell rows and the procedure that adds one** (Stage 637, `docs/TDD_637_SMELL_ROWS.md`): `tools/smell/lab_smells.json`, 53 compounds settled by hand; `make smell-row`, `make smell-table`; every airborne species of the game has a row |
-| T-SMELL-5b | **A mapping made to tell smells apart:** the description's point to the bands, with a term so that looks spread as smells do; linear against a network; the knobs a smell does not decide given to something else; the pleasantness icons and the motion in the look; **how relatives' smells differ**, learned from the data, for a compound with no row. Measured by D1 to D5, M1 to M3, F1 to F3, P1, P2, S1, S2 (§9) |
-| T-SMELL-5c | **The review page:** every lab smell's look, mixtures across their ratios, a relative's look beside the true one, the icons, the motion, the same scene at three standard levels. **Its sign-off is the user's review:** the standard level, the rows to correct, the go for the game |
+| T-SMELL-5b | **Smells told apart** (Stage 639, `docs/TDD_639_SMELL_TOLD_APART.md`): the measures D1 to D5, M1, M2, F1 to F3, P1, P2, S1, S2 (§9) in `smell/tell.py`; a mapping to the bands with a term so that looks spread as smells do; **a table of looks found with no mapping** (the user's question during the stage: each row's own numbers by gradient through the encoder, all rows together; a row added later found against the table as it stands), which tells the lab's smells apart far better than a mapping (recognised 0.81 against 0.53) and keeps the families with the term at 8: **recommended, the user's to choose** (§11); the bands' direction held; the motion in the look; pleasantness as a slow tint (a pulse every few seconds, lighter and bluer where pleasant, darker and more orange where not, by the magnitude), a face in the same colours for the cursor and their scale for the overlay; **how relatives' smells differ**, learned from the data, for a compound with no row |
+| T-SMELL-5b2 | **The wide table found, and a compound with no row** (Stage 654, `docs/TDD_654_SMELL_WIDE_TABLE.md`): the table kept by words (a look is its words': 519 distinct words for the 824 compounds the sources describe), found a part at a time against the rows found before it (562 looks for 867 compounds, an hour of the GPU); a sighting recognised among the 562 at 0.56, a picture its own words at 0.83, 23 pairs the same to the eye (drafts worded apart). A compound with no row: its nearest relative's own look altered by dice of its structure (0.3 of the spread; a sign of its kin, not a forecast: relatives' own looks are as far apart as strangers'), its five relatives' pleasantness and threshold. The user's choices during it: the bands grow with the zoom, sharp at every level; the motion by the host's time (§9, 18 and 19) |
+| T-SMELL-5c | **The review page:** every lab smell's look, mixtures across their ratios, a relative's look beside the true one, the tint's pulse and its faces, the motion, the same scene at three standard levels. **Its sign-off is the user's review:** the standard level, the rows to correct, the go for the game |
 | T-SMELL-5d | **The data and the reader:** `data/smells.json` (the rows with their baked numbers) embedded and read once; every number in `data/sources.json`; a ctest that every airborne species has a row and that a baked row is its words'; the relatives' rule in the tables layer, computed when a table set is made, held to the research by a parity test |
 | T-SMELL-6 | **The smell at a point:** each gas's mole fraction at a bench position and over a disc (the room's cell, the plumes), the mixture's rule, the mapping, the strength shown; `lab/smell.hpp`; the invariants (a neutral room untouched, a mixture without a jump, the rule kept) |
-| T-SMELL-7 | **Cursor mode:** the disc under the cursor, a side panel with the bands' glyph, its icon, its words, its level in words; a guess said as one; the screen reader |
-| T-SMELL-8 | **Overlay mode:** the bands as a field over the picture, a shader of the host's with a flat fallback; opacity nothing to a half by the strength shown; with nothing to show, nothing drawn |
+| T-SMELL-7 | **Cursor mode:** the disc under the cursor, a side panel with the bands' glyph under its pleasantness' tint, the face in the scale's colour, its words, its level in words; a guess said as one; the screen reader |
+| T-SMELL-8 | **Overlay mode:** the bands as a field over the picture, a shader of the host's with a flat fallback, sharp at any zoom (an edge a pixel wide by the field's slope; decision 18) and moving by the host's time (19); opacity nothing to a half by the strength shown; the pleasantness' tint pulsing over it and the scale with its faces as the legend; with nothing to show, nothing drawn |
 
 ## 9. The user's decisions
 
@@ -408,9 +409,36 @@ every smell":
 14. **Adding a compound's smell is one standard procedure:** "the process of adding it should be streamlined to be
     very obvious, even if it might require research and finding smell info resources which might not exist"
     (Stage 637: `docs/WORKFLOW.md`, "A compound's smell").
-15. **Pleasantness is an icon in the look,** its size the magnitude: a flower where pleasant, a fly where not (the
-    first plan's faces and noses, H1 to H3, are dropped; a skull was set aside: in a lab it says poison).
+15. **Pleasantness is a slow tint, a face and a scale** (the user, 2026-12-20, Stage 639, in place of an icon in
+    the look, a flower or a fly, which was built and which the user dropped): "a slow blinking every couple of
+    seconds opacity ... tint ... and an emoji with the same color is displayed in the cursor mode, and in screen
+    mode it's a scale of the colors correlated to the emojis ... This way things look good, but occasionally we get
+    a visual reminder of the pleasentness"; the two colours "any couple ... make sure the brightness is also a part
+    of it": a burnt orange where unpleasant (the user's "bright brown (dark orange)") and a light sky blue where
+    pleasant, darker against lighter, so every eye reads which way a pulse goes. "In the peak of the tint flash, I
+    want the icon to flash as well, coming from invisible to visible and back again, reaching full opacity for a
+    moment": the face, over the look. In addition to the motion (16).
+    The first plan's faces and noses in the look, H1 to H3, stay dropped.
 16. **The look moves, simply:** "shifting the bands in their two directions".
+17. **The table of looks is found directly, with no mapping** (the user, 2026-12-21, at Stage 639's sign-off): each
+    row's fifteen numbers found through the encoder, the spreading term at 8, the bands' direction held.
+18. **The look is sharp at any zoom** (the user, 2026-12-21): "currently the animation is rendered with pixels at a
+    very specific scale. In game on the full screen mode it should support any zoom scale, and have anti-aliasing
+    or something to make sure it's not pixelated. Perhaps signed distance fields is the correct solution here?"
+    The bands are a formula of the place, a field cut at a level, which is what a distance field is without a
+    texture of one: the shader makes an edge one pixel wide by the field's own slope on the screen, at any zoom;
+    where a band would be under two pixels wide the pattern fades to its mean colour (no shimmer far out). The
+    pattern is held to the bench (it does not swim under a pan) and, **the user's choice of two shown on a strip
+    (Stage 654, 2026-12-21): "I like the second option, of bands growing with the zoom, sharp at every level"**:
+    the bands grow and shrink with the zoom as everything on the bench does. Not taken: their size on the screen
+    kept by the doubling nearest the zoom (the same character at every zoom), and the two doublings mixed (a third
+    pattern between doublings). The cursor's glyph is drawn at its panel's own size whatever the zoom.
+19. **The smell's motion goes by the host's time** (the user, 2026-12-21): "smell animations should always fit the
+    host time, and not be affected by the speedup or slowdown of the lab, they are independent from the rest of
+    the animations." The bands' drift, the tint's pulse and the face's flash, and the easing of the strength shown,
+    go by the host's seconds: a lab run a hundred times as fast does not strobe, and a paused one still shows its
+    smells moving. The lab reads no clock: the host hands its seconds in (a test its own), and the smell's layer is
+    in no record's digest.
 
 **What "works" means (the second plan's measures),** scored on held-out smells by an encoder that took no part in
 training, and on the lab's rows as a set: D1 each lab smell recognised among the others; D2 no two different smells
@@ -418,7 +446,7 @@ under a just-noticeable distance; D3 looking different tracks smelling different
 colour-blindness; D5 the look's range in use; M1 a mixture between its parts; M2 without a jump; M3 the rule kept
 (an odourless gas changes nothing); N1 a neutral room untouched to the bit; N2 the strength shown as the brightness
 is; F1 a relative's look resembles the truth; F2 it is altered as relatives really differ; F3 the same every time;
-P1 pleasantness read at a glance; P2 the icons and the motion cost no telling apart; S1 pictures say their words
+P1 pleasantness read at a glance; P2 the tint and the motion cost no telling apart; S1 pictures say their words
 (second); S2 the user's three groups separate; C1 the cost (the table under 300 KB, the native work under 0.3 ms a
 frame).
 
@@ -437,6 +465,14 @@ frame).
 
 ## 11. Open
 
+- **A table found with no mapping** (Stage 639; decided by the user at that stage's sign-off, 2026-12-21, inbox
+  request 77: the table ships, the term at 8, the bands' direction held). The game holds fifteen numbers a row and
+  no weights, nothing is trained when a compound is added, and a mixture's numbers are its parts' blended. Under
+  it (Stage 654): the wide table is found, kept by words; a compound with no row takes its nearest relative's own
+  look, altered (a sign of its kin: on a table found this way relatives' looks are no nearer than strangers').
+  Open, for the user's review: the strength of the alteration (0.3), the likeness under which a compound has no
+  relative (0.45), and the wide rows' drafted words (no person has read them: what a draft says wrongly its look
+  says too).
 - **The standard room smell level** and the gain's time constants are design values: the review page shows the same
   scene at three levels for the user to pick.
 - **What ships.** The rows' sources that may ship (PubChem's hazard statements, measured thresholds as facts) are

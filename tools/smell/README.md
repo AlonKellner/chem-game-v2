@@ -33,6 +33,13 @@ make smell-procedural   # the bands fitted to that study's masks (KNOBS=1: what 
 make smell-speak    # the bands' knobs and colours found for each smell's words, on the GPU
 make smell-learned KIND=bands   # the mapping trained through the look's own pictures, four folds, the fifth scored (SPACE=S1|S3 LINEAR=1 WARM=384 STEPS=)
 make smell-learned KIND=bands SPEND=600 MOST=900   # the same in short holds of the GPU: it stops at its time and the same command goes on
+make smell-learned KIND=bands TELL=2 LINEAR=1   # (Stage 639) with the term that spreads looks as smells do (SEVEN=1: direction and cover held; FOLD=-1: fitted on every smell)
+make smell-found NAME=lab   # (Stage 639) the lab's looks found together with no mapping, on the GPU: a table (TELL= STEPS= SEED=; HOLD=direction: that knob held; WITHOUT=a,b: found without those rows; ADD=a,b: those found against the kept table, no row of it moving)
+make smell-tell MODEL=<kept name>   # (Stage 639) whether smells are told apart by a kept mapping's looks (MODEL=table:lab: a found table's), on the GPU (a short hold; BY=none: here); its sheet build/smell/<name>_lab.png
+make smell-relatives  # (Stage 639) how relatives' smells differ, learned on four folds and scored on the fifth: what a compound with no row is given
+make smell-found WIDE=1 NAME=wide SPEND=860   # (Stage 654) the wide table: a look for each distinct words (the lab's rows and every compound the sources describe), a part of 64 at a time against the rows found before it, from the lab's own table (FROM=lab_d8); kept after each part: run it again to go on
+make smell-tell MODEL=table:wide   # (Stage 654) a table kept by words: every distinct words' look measured; its sheet build/smell/table_wide_words.png (alike words side by side)
+make smell-relatives TABLE=wide BY=siglip2   # (Stage 654) a compound with no row, on the table's own numbers: every row held out by fold and given its relatives' look; the lab's rows as if they had none: build/smell/table_wide_no_row.png
 make smell-told SPACE=S1,S3 AGAIN=96   # what a smell's point tells of parameters found smell by smell, under a second finding's ceiling
 make smell-row ID=<compound or species id>   # (Stage 637) a compound's smell: what every source says of it, and its row drafted (below)
 make smell-table    # the settled rows as a table: refused while a row is not settled (RECORD=1: bench/smell/rows.json)
@@ -110,4 +117,21 @@ panel, Snitz's rated mixtures, intensity's fitted growth, the rows' counts, the 
   lettering). **`smell/procedural.py`**: **the bands**, the look the user chose: nine knobs and two colours, as a
   glyph and as a field over a screen. **`smell/learned.py`**: a mapping trained end to end through a look's own
   pictures (no surrogate), its scores, its map of the smell space and its walks.
+- **`smell/tell.py`** (Stage 639): whether smells are told apart by a mapping's looks, on the lab's own smells: each
+  recognised among the others, no two different ones the same to the eye (colour and form, by a stand-in of no learned
+  weights), other eyes, mixtures, the pleasantness' tint. **`smell/relatives.py`**: a compound with no row takes its relatives'
+  smell, shifted by its structure and altered by dice seeded with its own structure.
+- **A table with no mapping** (Stage 639, `learned.found_together`, `Found`): each row's own fifteen numbers, found
+  together by gradient through the encoder (a picture picks its own words among the others'; looks lie as far apart
+  as smells). A mixture's look is its parts' numbers blended before the sigmoid. **Adding a compound**: `make
+  smell-found ADD=<id>` finds its row against the kept table (`made/learned/table_<name>.npz`), whose rows are drawn
+  at every step and never changed; nothing is trained again.
+- **The wide table** (Stage 654): kept by words (a look is its words': rows of the same words have one look, and a
+  row finds its look by what it says), found a part at a time, each part against every row found before it
+  (`learned.found_by_parts`); the lab's own looks are where it begins and none of them moves. **A compound with no
+  row** takes its nearest relative's own look, altered by dice of its own structure (each number by the spread
+  learned between relatives' looks on the table's own numbers, times `tell.ALTERED`; `relatives.of_rows`,
+  `tell.of_table`), and its five nearest relatives' pleasantness and threshold with no dice; under a likeness of
+  `tell.FLOOR` it has no relative. A sign of its kin, not a forecast: relatives' own looks are as far apart as
+  strangers' (TDD 654 §5).
 - Stage by stage: `docs/TDD_593_SMELL_FROM_STRUCTURE.md` onward.

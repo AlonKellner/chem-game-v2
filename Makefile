@@ -96,13 +96,15 @@ carry-check carry-record: chem-tool
 # (Stage 578) the same measure of the GPU's own frames: the play in the game, the governor off, each frame of a move as the
 # pass shows it read back and held to the truth of its scene (LAB_TEAR: ChemLab::tear_frame), against the record of what
 # stands on this machine (bench/carry/<play>_gpu.json; carry-gpu-record writes it). Headless first, then a window under a
-# time limit. CARRY=0: a moved body's picture not carried, as before the stage.
+# time limit. CARRY=0: a moved body's picture not carried, as before the stage. (Stage 649) Under the full ray limits, as
+# make screenshots: the truth it is held to is the full picture, and the game's own limits (Stage 465) are the user's look,
+# not a carry's (LAB_TRACE_TURNS=0 drew a meniscus 3 to 4 rows of yellow, read as lagging as a bottle rose).
 #   make carry-gpu [CARRIED=data/plays/carried.json] [CARRY=0]
 CARRY_GPU_RUN = build/carry/$(basename $(notdir $(CARRIED)))_gpu.json
 carry-gpu carry-gpu-record: native
 	@mkdir -p build/carry
 	@rm -f $(CARRY_GPU_RUN)
-	LAB_GOVERNOR=0 LAB_TEAR=$(CARRY_STEP) LAB_TEAR_JSON=$(CURDIR)/$(CARRY_GPU_RUN) $(if $(filter 0,$(CARRY)),LAB_NO_CARRY=1,) $(SNAP) sh -c 'perl -e "alarm 60; exec @ARGV" $(GODOT) --headless --path "$$GPU_PROJECT" -s tools/play.gd -- $(CURDIR)/$(CARRIED) && \
+	$(FULL_LIMITS) LAB_GOVERNOR=0 LAB_TEAR=$(CARRY_STEP) LAB_TEAR_JSON=$(CURDIR)/$(CARRY_GPU_RUN) $(if $(filter 0,$(CARRY)),LAB_NO_CARRY=1,) $(SNAP) sh -c 'perl -e "alarm 60; exec @ARGV" $(GODOT) --headless --path "$$GPU_PROJECT" -s tools/play.gd -- $(CURDIR)/$(CARRIED) && \
 		LAB_COMPILE_WAIT=1 $(GPU) perl -e "alarm 900; exec @ARGV" $(GODOT) --disable-vsync --path "$$GPU_PROJECT" -s tools/play.gd -- $(CURDIR)/$(CARRIED)'
 	@python3 -I tools/carry_record.py $(if $(filter carry-gpu-record,$@),write,check) $(CARRY_GPU_RUN)
 pass-ab:
@@ -513,7 +515,7 @@ SMELL_CACHE ?= $(HOME)/Library/Caches/chem-game-v2/smell
 SMELL_PY := $(SMELL_CACHE)/venv/bin/python
 SMELL := $(SMELL_PY) -I tools/smell/run.py
 .PHONY: smell-row smell-table
-.PHONY: smell-env smell-fetch smell-check smell-e1 smell-remote smell-take smell-openpom smell-page smell-e0 smell-axes smell-cost smell-tables smell-rank smell-agree smell-dream smell-texts smell-learned smell-told smell-procedural smell-speak smell-rendered smell-report smell-gallery smell-verdict smell-judge
+.PHONY: smell-env smell-fetch smell-check smell-e1 smell-remote smell-take smell-openpom smell-page smell-e0 smell-axes smell-cost smell-tables smell-rank smell-agree smell-dream smell-texts smell-learned smell-found smell-tell smell-relatives smell-told smell-procedural smell-speak smell-rendered smell-report smell-gallery smell-verdict smell-judge
 smell-env:
 	@mkdir -p $(SMELL_CACHE)
 	$(if $(filter 1,$(COMPILE)),uv pip compile -q --python-version 3.12 tools/smell/requirements.in -o tools/smell/requirements.txt)
@@ -587,9 +589,43 @@ smell-texts:
 # DEALT=1 the zero; on the GPU (held); its sheets in build/smell/ (RECORD=1 merges into bench/smell/learned.json)
 # SPEND=600: the seconds a run may train (it stops there with what it has; the same command goes on from it), for a
 # hold of the GPU no longer than MOST (seconds, 3600) while another session waits for it
+# (Stage 639) TELL=1: the weight of a term that spreads looks as smells do (colourless pictures as far apart as their
+# smells); SEVEN=1: the bands' direction and cover held, seven knobs mapped
 smell-learned:
 	@mkdir -p bench/smell
-	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-learned ($(notdir $(CURDIR)))" --most $(or $(MOST),3600) --quiet 0 -- $(SMELL) learned --device mps $(if $(KIND),--kind $(KIND)) $(if $(SPACE),--space $(SPACE)) $(if $(filter 1,$(LINEAR)),--linear) $(if $(WARM),--warm $(WARM)) $(if $(SPEND),--spend $(SPEND)) $(if $(FOLD),--fold $(FOLD)) $(if $(CODE),--code $(CODE)) $(if $(filter 1,$(TWO)),--two) $(if $(STEPS),--steps $(STEPS)) $(if $(filter 1,$(DEALT)),--dealt) $(if $(GRID),--grid $(GRID)) $(if $(filter 1,$(PLAIN)),--plain) $(if $(ON),--on $(ON)) $(if $(BY),--by $(BY)) $(if $(filter 1,$(RECORD)),--record bench/smell/learned.json)
+	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-learned ($(notdir $(CURDIR)))" --most $(or $(MOST),3600) --quiet 0 -- $(SMELL) learned --device mps $(if $(KIND),--kind $(KIND)) $(if $(SPACE),--space $(SPACE)) $(if $(filter 1,$(LINEAR)),--linear) $(if $(WARM),--warm $(WARM)) $(if $(TELL),--tell $(TELL)) $(if $(filter 1,$(SEVEN)),--seven) $(if $(SPEND),--spend $(SPEND)) $(if $(FOLD),--fold $(FOLD)) $(if $(CODE),--code $(CODE)) $(if $(filter 1,$(TWO)),--two) $(if $(STEPS),--steps $(STEPS)) $(if $(filter 1,$(DEALT)),--dealt) $(if $(GRID),--grid $(GRID)) $(if $(filter 1,$(PLAIN)),--plain) $(if $(ON),--on $(ON)) $(if $(BY),--by $(BY)) $(if $(filter 1,$(RECORD)),--record bench/smell/learned.json)
+# (Stage 639) the lab's smells' looks found together through the encoders with no mapping, a table (NAME=lab; TELL=2
+# the weight of the term that spreads looks as smells, 0 none; STEPS=240; WITHOUT=a,b: rows left out; ADD=a,b: those
+# found against the kept table as it stands, no row of it moving; HOLD=direction: that knob held, the overlay draws one
+# direction for the whole plane), on the GPU (held); then make smell-tell MODEL=table:lab
+# (Stage 654) WIDE=1 NAME=wide: the wide table, a look for each distinct words of the lab's rows and of every compound
+# the sources describe, a part at a time (PART=64) against the rows found before it, beginning from the lab's own
+# kept table (FROM=lab_d8: none of its rows moves); kept after each part, so SPEND=780 (seconds: no part begun that
+# would end after them) stops it within a hold and the same command goes on where it stopped
+smell-found:
+	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-found ($(notdir $(CURDIR)))" --most $(or $(MOST),900) --quiet 0 -- $(SMELL) found --device mps $(if $(NAME),--name $(NAME)) $(if $(STEPS),--steps $(STEPS)) $(if $(TELL),--tell $(TELL)) $(if $(ON),--on $(ON)) $(if $(SEED),--seed $(SEED)) $(if $(ADD),--add '$(ADD)') $(if $(WITHOUT),--without '$(WITHOUT)') $(if $(HOLD),--hold $(HOLD)) $(if $(filter 1,$(WIDE)),--wide) $(if $(FROM),--source $(FROM)) $(if $(PART),--part $(PART)) $(if $(SPEND),--spend $(SPEND))
+# (Stage 639) how relatives' smells differ, learned on four folds' rows and scored on the fifth's (FOLD=0): what a
+# compound with no smell row is given (RECORD=1: bench/smell/relatives.json)
+# (Stage 654) TABLE=wide: the rule on a kept table's rows' own numbers, every row in turn held out by fold and given
+# its relatives' look, altered (BY=siglip2: the pictures scored by that encoder too, on the GPU; none: the eye's
+# stand-in alone; RECORD=1: bench/smell/relatives_rows.json); the lab's rows as if they had none on a sheet
+smell-relatives:
+	@mkdir -p bench/smell
+ifeq ($(TABLE),)
+	HF_HUB_OFFLINE=1 $(SLOT) --slots 2 --kind test --name smell-relatives -- $(SMELL) relatives $(if $(FOLD),--fold $(FOLD)) $(if $(SPACE),--space $(SPACE)) $(if $(filter 1,$(RECORD)),--record bench/smell/relatives.json)
+else ifeq ($(BY),)
+	HF_HUB_OFFLINE=1 $(SLOT) --slots 2 --kind test --name smell-relatives -- $(SMELL) relatives --table $(TABLE) $(if $(STRENGTH),--strength $(STRENGTH)) $(if $(filter 1,$(RECORD)),--record bench/smell/relatives_rows.json)
+else
+	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class short --name "smell-relatives ($(notdir $(CURDIR)))" --most $(or $(MOST),420) --quiet 0 -- $(SMELL) relatives --table $(TABLE) $(if $(STRENGTH),--strength $(STRENGTH)) --by $(BY) --device mps $(if $(filter 1,$(RECORD)),--record bench/smell/relatives_rows.json)
+endif
+# (Stage 639) whether smells are told apart by a kept mapping's looks (MODEL=its name, or several by commas): the lab's
+# smells recognised among each other, pairs the same to the eye, as other eyes see them, mixtures, the pleasantness' tint; a fold's
+# held-out smells for whether looking apart tracks smelling apart; on the GPU (a short hold); BY=none: only what needs
+# no encoder, here; its sheet build/smell/<name>_lab.png (RECORD=1: bench/smell/tell.json)
+smell-tell:
+	@test -n "$(MODEL)" || (echo "make smell-tell MODEL=<a kept mapping's name> [BY=siglip2|none] [RECORD=1]"; exit 2)
+	@mkdir -p bench/smell
+	HF_HUB_OFFLINE=1 $(if $(filter none,$(BY)),$(SLOT) --slots 2 --kind test --name smell-tell --,python3 -I tools/slots.py gpu --class short --name "smell-tell ($(notdir $(CURDIR)))" --most $(or $(MOST),420) --quiet 0 --) $(SMELL) tell --model $(MODEL) $(if $(filter none,$(BY)),--by none,--device mps $(if $(BY),--by $(BY))) $(if $(FOLD),--fold $(FOLD)) $(if $(SPACE),--space $(SPACE)) $(if $(filter 1,$(RECORD)),--record bench/smell/tell.json)
 # (Stage 619) how much of each of the bands' parameters found for a smell's words alone (smell-learned WARM=) the
 # smell's point tells, fold by fold, by SPACE (S1,S3); AGAIN=96: so many found a second time for the ceiling, on the GPU
 # (a short hold); RECORD=1 merges into bench/smell/learned.json

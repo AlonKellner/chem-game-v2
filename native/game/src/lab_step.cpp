@@ -333,13 +333,21 @@ auto Lab::Impl::signals_out() const -> std::vector<char> {
 // a spirit burner is lit: its zone's gases turn over in some half a second, and a step's burning, released at its
 // start, read against its losses at their peak, holds the flame some 9 % cooler at a tenth of a second
 // (docs/TDD_124_SPIRIT_BURNER.md)
+// (Stage 591) And while a cell holder heats a cuvette: its heater follows the cuvette's temperature as a step began, so
+// a step longer than the loop's own time (the cuvette's heat capacity over the heater's gain, some 3 s for 3.5 mL) heats
+// past its set point; read every 6 s it swung a third of a kelvin about it, and one step of 30 s (a wall of three
+// cells settles in fewer) took it a kelvin over
 auto Lab::Impl::hand_longest() const -> int64_t {
+	int64_t most = std::numeric_limits<int64_t>::max();
 	for (const Item &x : items) {
 		if (x.pours_into >= 0 || x.shaken > 0.0 || (x.spirit.on && !x.retired && spirit_lit(x))) {
 			return STEP_TICKS;
 		}
+		if (const KindDef *k = kind_def(x.kind); k != nullptr && k->longest != nullptr) {
+			most = std::min(most, k->longest(*this, x));
+		}
 	}
-	return std::numeric_limits<int64_t>::max();
+	return most;
 }
 
 // One step the guide chooses, of at most `longest` ticks (what is left of a wait, a frame's span): the shortest of
@@ -549,8 +557,11 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	set_walls();
 	set_facings(); // (Stage 71) what stands in another, ring by layer
 	set_holds(); // (Stage 441) what each ring's condensate holds on its glass, and where its drops run
+	set_knots(); // (Stage 591) each wall's faces read along its height
+	burn_soots(); // (Stage 538; Stage 591: here, its wall's profile made) what soot burns off a hot wall, knot by knot
 	set_stems(); // (Stage 100) a thermometer's glass at its temperature, its stem's thread to what is about it
 	set_knobs(); // (Stage 269, §13.19: last, over the edges every pass above left)
+	move_splits(); // (Stage 591) each wall's split to its liquid's level: moved now, after every pass that sets an edge
 	set_puddles(); // (Stage 350) what each puddle sends to the room's air over the step, or takes from it: moved now
 	const bool traceable = !(untraced && mid_step);
 	mid_step = false;
@@ -573,6 +584,30 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 			note(Notice::Danger, "", why + ": the lab stopped");
 			return false;
 		}
+		// (Stage 591, GAME_SPEC §18 WP1) each wall's profile held its cells as the step began
+		for (const Item &x : items) {
+			if (const std::string wp1 = x.profile.length() > 0.0 && !x.retired ? walls::check_WP1(x.profile, x.profile_wet_k, x.profile_dry_k) : std::string{}; !wp1.empty()) {
+				broken = true;
+				why = refuse("invariant_failed", "an invariant failed: {value}", { { "value", x.id + ": " + wp1 } });
+				note(Notice::Danger, "", why + ": the lab stopped");
+				return false;
+			}
+			// (Stage 591, GAME_SPEC §18 WP3, the maximum principle) and lay between what its glass touches and holds, at
+			// every knot
+			if (const std::string wp3 = x.profile.length() > 0.0 && !x.retired ? walls::check_WP3(x.profile) : std::string{}; !wp3.empty()) {
+				broken = true;
+				why = refuse("invariant_failed", "an invariant failed: {value}", { { "value", x.id + ": " + wp3 } });
+				note(Notice::Danger, "", why + ": the lab stopped");
+				return false;
+			}
+		}
+	}
+	// (Stage 591) where on its wall each face took and gave, each on its side; WP2 by side on a checked step
+	if (const std::string wp2 = follow_knots(); !wp2.empty() && check && traceable) {
+		broken = true;
+		why = refuse("invariant_failed", "an invariant failed: {value}", { { "value", wp2 } });
+		note(Notice::Danger, "", why + ": the lab stopped");
+		return false;
 	}
 	follow_grown(); // (Stage 554) what came out of a liquid in the step, in the pores of what lies there
 	follow_coats(); // (Stage 264) what ran over a brim in the step, on its wall

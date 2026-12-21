@@ -67,7 +67,10 @@ TEST_CASE("tutorial: followed with its own gestures, step by step, it completes 
 	CHECK(p.item("balloon").submitted);
 	CHECK(p.item("beaker").submitted);
 	CHECK(p.item("flask").submitted);
-	CHECK(p.grams("balloon", "carbon_dioxide") > 0.8);
+	// (Stage 591, the user 2026-12-20: 0.75 g. The wall's profile reads its neck colder than a 1 cm ring's mean did, as the
+	// half-millimetre reference has it: more of the malachite's steam lies there as dew, and more CO2 stays in the flask in its
+	// place, 0.218 g of 0.994 g, the total as it was: 0.776 g in the balloon)
+	CHECK(p.grams("balloon", "carbon_dioxide") > 0.75);
 	// (Stage 53: its hot distillate cools slower through its glass, and evaporates more; Stage 63: the oxide's dissolving
 	// slows at its end, the sulfate made holding the last of the acid as bisulfate, and the flask is warm meanwhile;
 	// Stage 321: the mixing terms lower the copper-laden acid's free hydrogen ions, the oxide's rate's driver: 24.9 g)
