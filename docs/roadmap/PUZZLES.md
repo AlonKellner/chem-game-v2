@@ -198,3 +198,59 @@ them is in R11); the levels and the tests between them (the user's first words a
 thousands are written and checked, with the automatic beginner; which chemicals and equipment are wanted most.
 
 **Trying things on the engine:** `research/R11_scripts/h.py` says how. The amounts of every run are in its scripts.
+
+## 8. What each goal's bar shows
+
+The user, 2026-12-21 (through the Inbox): "Tutorials and puzzles should automatically assign loading bars to elements which achieve
+goals." Smooth designs and builds the bars, with mock-ups to the user first. This is a proposal for what they measure in the puzzles.
+
+**Four rules, so that a bar never solves the puzzle:**
+1. **It counts only the finished thing.** A solid that is asked for counts once it is out of the liquid: on paper, or dry. A bar on
+   the cup itself would say when to stop pouring, and that is the puzzle in 39, 40, 41 and G.
+2. **It does not point.** Until some vessel holds something that counts, the bar stands at 0 % on the goal line. Then it moves to that
+   vessel. A bar on an empty funnel would say "filter".
+3. **It starts at 0 %** at the puzzle's start, whatever is dissolved already, and it names nothing the player has to find out.
+4. **It turns green only if it holds.** Steam fills a balloon for a moment (20), and chalk is whole for a moment in acid (16, 30). Those bars
+   wait half a minute of the lab's time.
+
+| Puzzle | 100 % is | On |
+|---|---|---|
+| 1, 2, 8, 11, 19, 22, 29 | all of the solid dissolved | the cup (19, 29: whichever cup got the chalk) |
+| 9, 12, A | all of the solid dissolved, a bar each | both cups |
+| 18 | nothing left lying, a bar each, no solid named | both cups |
+| 4 | the clear water asked for; cloudy water counts as none | the cup it was poured into |
+| 5 | the same | the flask |
+| 6 | the salt through, and no chalk | the flask |
+| 7, 10, B | the grams of salt asked for, pure | the paper |
+| 13, 14, 31, 36 | the grams of solid asked for | the paper |
+| 15, 23, 42 | the grams of dry salt; 42: pure | the cup, once dry |
+| 27 | the grams of dry salt, pure and white | the cup, once dry |
+| 33 | the grams of saltpetre, solid | whichever cup it comes in |
+| 17 | the grams of red copper | the cup with the nail |
+| 28, 45, 46, F | the grams asked for, pure | the paper |
+| 38 | two bars: the rust out, the blue kept | the flask |
+| 39 | the grams of the white asked for | the paper |
+| 40, 41, C, G | a bar for each solid, pure (41: brown and white may lie together) | each paper; in C the salt's may be a dry cup |
+| 43 | the rust; the blue | the paper; the flask |
+| 37 | the blue; the water with none left in it | the paper; the flask |
+| 44 | the blue asked for, with no acid; only what has been filtered | the flask |
+| E | a bar for each of the three | two papers and the dry cup |
+| 16, 30 | the solid still whole, held | the acid's cup |
+| 20 | the balloon's gas once cold, held: steam counts as none | the balloon |
+| 35 | all of both cups poured together; it breaks if gas is lost | the cup poured into |
+
+**Where a live bar would give the answer away, and what to show instead:**
+
+| Puzzle | What it would tell | Instead |
+|---|---|---|
+| 3, 21, 24, 25 | which cup it is, by standing on it | Nothing on any cup. The goal line has one empty box, filled when a cup is handed in. A wrong cup starts the puzzle again with the cups changed round, or guessing pays |
+| D | each cup as it is labelled | One box for all four, judged together once all are labelled. It says right or not right, not which |
+| 26, 34 | how near the middle the cup is | No percentage: a check when it is green and clear (26) or blue (34), as the eye sees it |
+| 27 | when the acid is used up | No bar while they count; it starts with the dry salt |
+| 32 | that the water still has salt in it, which they should test for | Judged when handed in |
+| 39, 40, 41, G | when to stop; in 41, what the brown hides | Rule 1: nothing until it is on the paper |
+
+**Bars the player attaches** can give away as much. In a puzzle they should offer only what the eye or an instrument on that bench could tell: never the
+grams of a named substance in a cup (41 above all), nor pH without a meter.
+
+**The conditions these need** that may be missing: a colour by its name (§7), "held for so long", and "out of the liquid". Not checked in the code.
