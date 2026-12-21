@@ -119,10 +119,51 @@ aluminium   0% used, 0 mg        0% used, 0 mg        0% used, 0 mg        0% us
 - **Aluminium stands outside it:** it brings out nothing, though it stands above zinc. Its oxide skin does this in
   reality too. Only lye touches it.
 
+## Ammonia with ammonium chloride
+
+5 mmol of each hydroxide (0.39, 0.50, 0.49, 0.53 and 0.29 g) in 2 M ammonia, plain and with 2 M ammonium chloride.
+
+```
+[aluminium_hydroxide_plain] 
+      600s  b: Al(OH)3(s) (g)=0.06563; b: pH=10.88
+     1200s  b: Al(OH)3(s) (g)=0.06748; b: pH=10.88
+[aluminium_hydroxide_ammonium] 
+      600s  b: Al(OH)3(s) (g)=0.3568; b: pH=9.646
+     1200s  b: Al(OH)3(s) (g)=0.3571; b: pH=9.646
+[zinc_hydroxide_plain] 
+      600s  b: Zn(OH)2(s) (g)=0.4966; b: pH=11.92
+     1200s  b: Zn(OH)2(s) (g)=0.4966; b: pH=11.92
+[zinc_hydroxide_ammonium] 
+      600s  b: Zn(OH)2(s) (g)=0.4969; b: pH=9.649
+     1200s  b: Zn(OH)2(s) (g)=0.4969; b: pH=9.648
+[copper_hydroxide_plain] 
+      600s  b: Cu(OH)2(s) (g)=0.4399; b: pH=12.43
+     1200s  b: Cu(OH)2(s) (g)=0.4398; b: pH=12.43
+[copper_hydroxide_ammonium] 
+      600s  b: Cu(OH)2(s) (g)=0; b: pH=9.635
+     1200s  b: Cu(OH)2(s) (g)=0; b: pH=9.639
+[iron_iii_hydroxide_plain] 
+      600s  b: Fe(OH)3(s) (g)=0.5345; b: pH=11.93
+     1200s  b: Fe(OH)3(s) (g)=0.5345; b: pH=11.92
+[iron_iii_hydroxide_ammonium] 
+      600s  b: Fe(OH)3(s) (g)=0.5345; b: pH=9.649
+     1200s  b: Fe(OH)3(s) (g)=0.5345; b: pH=9.648
+[magnesium_hydroxide_plain] 
+      600s  b: Mg(OH)2(s) (g)=0.2915; b: pH=11.93
+     1200s  b: Mg(OH)2(s) (g)=0.2915; b: pH=11.92
+[magnesium_hydroxide_ammonium] 
+      600s  b: Mg(OH)2(s) (g)=0.2046; b: pH=9.679
+     1200s  b: Mg(OH)2(s) (g)=0.2034; b: pH=9.68
+```
+
+**The salt changes what ammonia does.** Copper: 90 % stays in ammonia alone, all of it goes with the salt. Aluminium the
+other way: 17 % stays alone, 92 % with it. Rust stays in both. A third of the magnesium goes with the salt, none without.
+
 ## Where the engine and real chemistry part
 
-- **Zinc hydroxide in ammonia stays solid here.** In reality it dissolves, as zinc's ammonia complex; the tables have
-  none. **Aluminium hydroxide in 2 M ammonia mostly dissolves here** (17 % left); in reality it hardly does, and that is
-  the textbook way to tell the two metals apart. From general knowledge, not yet checked against a source. Until it is
-  settled no puzzle may set ammonia against zinc or aluminium: it would teach the opposite of the truth.
+- **Zinc hydroxide in ammonia stays solid here.** In reality it dissolves, as zinc's ammonia complex. The tables lack
+  it, and nickel's, cobalt's and cadmium's (Pack, 2026-12-21; a stage for them is planned). Until then no puzzle sets
+  ammonia against zinc.
+- **Aluminium is not wrong, my first test was.** In plain 2 M ammonia (pH 10.9) 17 % stays solid. The textbook's test
+  holds the pH near 9 with ammonium chloride (Pack); run so, 92 % stays (below).
 - Copper hydroxide in strong lye leaks (19 % in the three metals' run). To be checked against a measured solubility.
