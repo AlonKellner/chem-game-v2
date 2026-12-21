@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-21, Stage 588; SM1 fixes, part 3)
+## 0.660.1 (2026-12-21, Stage 588; SM1 fixes, part 3)
 
 - `docs/TDD_588_SMOOTH_FIXES_3.md` (R-SMOOTH-1; GAME_SPEC §12.5, §13.1, §18 SM1). The drawing alone changed.
   - **A flame comes and goes over a quarter of a second** of the lab's clock, as it is lit, put out or turned: its level
