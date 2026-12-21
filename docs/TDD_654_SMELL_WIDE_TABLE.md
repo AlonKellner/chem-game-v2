@@ -221,7 +221,7 @@ Written into `docs/roadmap/SMELL.md` §9 (decisions 18 and 19) and T-SMELL-8's r
 
 ## 8. Verification
 
-- `make smell-check`: RESULTS_CHECK. New: a wide table found a part at a time and taken up where it stopped
+- `make smell-check`: 339 passed. New: a wide table found a part at a time and taken up where it stopped
   (rows found before a part unmoved, the order kept, the nearest frozen rows dealt where they do not all fit, a
   table kept by words asked by words); the rule on a table's own rows on planted families (a held-out row nearer
   its own, altered and not a copy, what is no part of the look given with no dice, the numbers back through
@@ -229,7 +229,7 @@ Written into `docs/roadmap/SMELL.md` §9 (decisions 18 and 19) and T-SMELL-8's r
   its relative's look altered, the same again, the sheet drawn).
 - `make smell-found WIDE=1 NAME=wide` (five GPU holds), `make smell-tell MODEL=table:wide RECORD=1`, `make
   smell-relatives TABLE=wide BY=siglip2 RECORD=1`: the records above.
-- `SKIP_GODOT=1 make gate`: RESULTS_GATE. No digest, record or session of the game moves: nothing of it reads
+- `SKIP_GODOT=1 make gate`: ok (core, ctest 432 entries, goldens), with main merged. No digest, record or session of the game moves: nothing of it reads
   `tools/smell/`.
 
 ## Phases
