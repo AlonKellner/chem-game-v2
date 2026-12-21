@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-21, Stage 651; the zoom track closed: what is left)
+## 0.651.0 (2026-12-21, Stage 651; the zoom track closed: what is left)
 
 - `docs/TDD_651_ZOOM_TRACK_CLOSED.md` (T-REN-ZOOM-22; R-GPU-5). Findings only: nothing in the game changes.
   - **Track T-REN-ZOOM ends.** Of the plan, everything but ZOOM-6 (colour by a table) and ZOOM-7 (render scale with an
