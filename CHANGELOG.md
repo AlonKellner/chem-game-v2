@@ -11,6 +11,16 @@
 - **A laid tubing is chosen by a click under a strict tutorial**, in a step that asks for it, and reached by the
   keyboard everywhere.
 
+## 0.667.0 (2026-12-21, Stage 667; a failure shown on main's own tip by a remote run is main's)
+
+- `docs/TDD_667_MAIN_FAILS_SHOWN_REMOTELY.md`. Tooling only: no behaviour of the lab and no record moves.
+- **What a remote run on main's own tip fails counts as main's known failure** (`tools/ci.py`'s `remote_known`):
+  a `make remote-check` whose commit is main's first-parent commit with `.remote/` alone added. A train that meets
+  the entry is let past it as it is past main's verification's failures (Stage 337), with the run as its evidence,
+  until a newer such run passes it. The inbox (2026-12-21): `carry_record` failed on main's tip (run 50823635509),
+  but main's verification had not run it since Stage 588 (its key misses the game's code: the next stage), so
+  Stage 653's train could not land.
+
 ## 0.662.0 (2026-12-21, Stage 662; a time limit from what was measured, not from the seed)
 
 - `docs/TDD_662_LIMITS_FROM_MEASURES.md`. Tooling only: no behaviour of the lab and no record moves.
