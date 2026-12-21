@@ -213,11 +213,15 @@ std::string TextPlayer::changed() {
 		out += said_ + "\n";
 		said_.clear();
 	}
+	std::vector<a11y::Element> now = ui_->elements();
+	const auto carrying = [](const std::vector<a11y::Element> &tree) { return std::any_of(tree.begin(), tree.end(), [](const a11y::Element &e) { return (e.state & a11y::Held) != 0; }); };
 	if (ui_->message() != message_) {
 		message_ = ui_->message();
 		out += message_.empty() ? std::string() : "The screen says: " + message_ + "\n";
+	} else if (!message_.empty() && carrying(seen_) && !carrying(now)) {
+		// (Stage 688) a thing put down and refused in the words of the last refusal: a player sees it fly back under them
+		out += "The screen still says: " + message_ + "\n";
 	}
-	std::vector<a11y::Element> now = ui_->elements();
 	std::string come, gone, other;
 	int lines = 0;
 	constexpr int MOST = 24;

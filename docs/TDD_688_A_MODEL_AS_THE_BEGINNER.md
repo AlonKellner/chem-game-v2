@@ -67,13 +67,44 @@ a player by text, or a blind player with a screen reader, was told nothing.
 - **`right-click NAME`** does what `right NAME` does: the cards say "right-click", and the `fizz` run tried it.
 - **Told to the inbox:** `fizz`'s last card reads "the balloon's gas, at most: most 204.11 mL".
 
+## 5. The fourth run: `buffer` with the glassware named (2026-12-21)
+
+8 of 12 steps, 56 actions, 361,443 tokens, 52 s. What stopped it is the game's and the tutorial's, seen again by replaying its lines:
+
+- Step 6 begins "Pick up the pipette and click a free square". It clicked the square without picking the pipette up, so the
+  pipette stayed on the flask. The step passed all the same: its checks ask for the mark and the stirring alone.
+- Step 9 pours from that flask. The game refuses: "'buffer' has 'pipette' on it or under it: take it away first".
+- The guided tutorial then refuses to let the pipette be set down ("Not now"). With "strict" off it goes.
+
+The text screen's part, mended: the second "Not now" was on the screen and not told, its words being the last one's. A thing put
+down and refused is now answered each time.
+
+It wrote its reports in its closing words and filed none by the `report` line; both are kept.
+
+## 6. What the plays found of the game and its tutorials
+
+| Where | What |
+|---|---|
+| The clock's slider | thirteen marks and no numbers, while some thirty steps say "click 10x (or 60x) on the clock" |
+| `buffer`, steps 6 and 9 | a pipette left on the flask passes step 6 and stops step 9 for good |
+| `fizz`, step 2 | nothing on the screen said to it that the balloon is on the flask |
+| `fizz`, the last card | "the balloon's gas, at most: most 204.11 mL" |
+| `buffer`, step 1 | "Type it" names no field |
+
+## 7. What all 93 would take
+
+1,120 steps. Fitted to `fizz` (3 steps, 60,000 tokens) and `buffer` (8 steps, 361,000), a play's tokens grow faster than its steps,
+as it reads its own talk again each time: some 110 million in all if every play went to its end, 50 million at `buffer`'s 45,000 a
+step. Many will stop sooner. $1.50 to $5 at the API's prices, and about two hours one after another. The plan's weekly share read
+63 % before the first play and after the last, 750,000 tokens later, so what part of it they would take cannot be told yet.
+
 ## Phases
 
 | Phase | Status |
 |---|---|
 | The run apart, asked first what it knows | done: `beginner_self_test`, and asked once with nothing played |
 | The first run, `fizz` | done (section 3) |
-| The text screen's faults of the three runs | @@ |
+| The text screen's faults of the four runs | mended, 2026-12-21: its cases pass (the text player's, the element tree's and the screen's, 88) |
 | `fizz` again and `buffer` | done (section 4) |
-| `buffer` with the glassware named | @@ |
+| `buffer` with the glassware named | done (section 5): the game stopped it |
 | The gate | @@ |

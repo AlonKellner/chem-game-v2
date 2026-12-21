@@ -201,3 +201,11 @@ TEST_CASE("text player: a vessel is said as the glassware it is, and right-click
 	CHECK(!has(look, ", vessel\""));
 	CHECK(has(took(*t, "right-click item:scale"), "scale"));
 }
+
+TEST_CASE("text player: a thing put down and refused in the same words again is said again (Stage 688)") {
+	auto t = played("titration"); // (the guided first step fills the burette: no bottle is set aside)
+	took(*t, "click item:base");
+	CHECK(has(took(*t, "click square:20,20"), "The screen says: Not now."));
+	CHECK(has(took(*t, "click item:base"), "[in your hand]"));
+	CHECK(has(took(*t, "click square:20,20"), "The screen still says: Not now."));
+}
