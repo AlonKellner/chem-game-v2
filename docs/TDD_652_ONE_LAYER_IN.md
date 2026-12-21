@@ -53,6 +53,14 @@ room's), and its emptying was not seen in the room; 647 holds it over the other'
   the dish under the funnel without its crystals, then with them. Step 15's tip from the funnel, held over the dish since
   647; step 16 begins as its check passes. Main's rows of that tip, "15 Into the dish, funnel 141.8" and "16 Hand them in,
   funnel 65.0", are gone from the walk: the same tip, seen on the dish now that the funnel is over it, not before it.
+- **freezing_point 3, salt ~15**: the picture (`freezing_point_01`, 10.367 s): the salt jar held over the bath with its
+  heap, and in the next frame empty, the salt in the bath. Step 2's tip. **freezing_ideal 2** (both labs) is the same
+  gesture on the same bench's salt jar and its row the same size; not pictured apart.
+
+The pictures of the family are in the stage's evidence (`build/s652/`: `fizz2_tip`, `hydrogen_volume3_tip`,
+`vinegar5_mark`, `density_column5_arrival`, `quota16_tip`, `freezing_point3_tip`). They stand, recorded in this stage:
+the user took request 82 (a), a tip seen where it is; the tip falling over time is its own stage on this track, after
+649's stripe. density_column 5 goes with the pour-arrival rows to Dense.
 
 ### lechatelier 8 and ammine 9: at the frame it is let go
 
@@ -98,6 +106,12 @@ going in is the same way back. With that (the second fix), lechatelier 8 is gone
   on its glass's layer; while its foot is over the beaker's mouth it is not on the beaker's layer, and under it it is; it
   goes down into it by over half its height, by no more than a quarter of it in a frame. On main it fails: 9 frames apart
   for each beaker; with the first fix alone, a frame in the beaker while all of it was over it, for each.
+- **Main's two known failures since 977d2c04d**, `lab_tests.footprint.6` and `lab_tests.next_body.7.0`: both pass on
+  652 (release, on this Mac: 35 s and 135 s; on main's code 32 s and 145 s). On main they failed only in the sanitizers'
+  tree, by its time limits (450 s and 300 s, verify-main run 50706966471), not by a check. Their time is the optics':
+  footprint.6 makes no screen at all, and next_body.7.0 one frame of it and then up to 600 of the optics' frames. Between
+  main's last green verification (26c24fcef) and 977d2c04d only 637 (no game code) and 646 (the screen's landing)
+  landed, so neither stage made them slower. 652 changes no time of theirs. Not this stage's: the sanitizers' time limits.
 
 ## Phases
 
@@ -109,3 +123,10 @@ going in is the same way back. With that (the second fix), lechatelier 8 is gone
 | 652.4 | The walk of every experiment the hand's path reaches; records | |
 
 ## Open
+
+- **The tip family** (fizz 2, hydrogen_volume 3, quota 16, vinegar 5, freezing_ideal 2, freezing_point 3): a tip moves its
+  solid at once. Owner: the "tip falls over time" stage, this track, after 649's stripe.
+- **ammine 9**: a thin band going down into crushed ice within a frame. Owner: the glide into a vessel, this track; and
+  SM1's count of motion past an occluder, Smooth's track.
+- **density_column 5**: a poured liquid arriving as a layer at once. Owner: Dense (the stirred-blend stage).
+- **footprint.6, next_body.7.0 under the sanitizers**: their time limits, not a check. Owner: the dev cycle's sanitizers.
