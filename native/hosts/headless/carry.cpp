@@ -239,6 +239,24 @@ int carry_study(int argc, char **argv) {
 				const auto shown = [&](int x, int y, double rgba[4]) { win.frames->shown(scene, x, y, rgba); };
 				const lab::TearFrame t = win.tear->frame(scene, shown);
 				rows.add(mark, i, t);
+				if (const char *dir = std::getenv("LAB_TEAR_SHOTS"); dir != nullptr) { // DBG649: a crop of the mark's first frames, as the GPU's
+					static int k649 = 0;
+					if (k649 < 20) {
+						const int cx = 1040, cy = 440, cw = 200, ch = 330;
+						std::vector<uint8_t> rgb(static_cast<size_t>(cw * ch * 3));
+						for (int y = 0; y < ch; ++y) {
+							for (int x = 0; x < cw; ++x) {
+								double c[4] = {};
+								shown(cx + x, cy + y, c);
+								for (int q = 0; q < 3; ++q) {
+									rgb[static_cast<size_t>((y * cw + x) * 3 + q)] = static_cast<uint8_t>(std::lround(std::clamp(c[q], 0.0, 1.0) * 255.0));
+								}
+							}
+						}
+						write_png(std::string(dir) + "/cpu_" + std::to_string(k649) + ".png", cw, ch, rgb);
+						++k649;
+					}
+				}
 				if (std::getenv("LAB_TEAR_FRAMES") != nullptr && t.judged) { // DBG649
 					std::printf("tear f%d %s%s: changed %lld of %lld, ghost %lld, hole %lld, lagging %lld, off %lld\n", i, mark.c_str(), t.moved ? " moved" : "", static_cast<long long>(t.changed), static_cast<long long>(t.pixels), static_cast<long long>(t.ghost), static_cast<long long>(t.hole), static_cast<long long>(t.lagging), static_cast<long long>(t.off));
 				}
