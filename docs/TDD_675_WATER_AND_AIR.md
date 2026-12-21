@@ -122,4 +122,4 @@ its own (the inbox's call).
 | 675.2 | The records, and which property moved each | Done |
 | 675.3 | The commit gate (engine-free: 1,658 entries on 376ae72b8); `chem_tests` under ASan not needed (no kernel code changes) | Done |
 | 675.4 | The ten experiments of §3 walked for SM1 (the other 83 left to main's daily walk; the inbox, 2026-12-21): one row new (§4), Stage 650's | Done |
-| 675.5 | The sign-off | |
+| 675.5 | The sign-off: the inbox, on the user's behalf (request 153, option A): the new row stands as a known row on main, owned by the lift's fix stage, which comes next; air's heat capacity declared in §20 | Done |
