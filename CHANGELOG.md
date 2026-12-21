@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-21, Stage 653; a wall's profile for less)
+## 0.667.3 (2026-12-21, Stage 653; a wall's profile for less)
 
 - `docs/TDD_653_WALL_PROFILE_COST.md` (GAME_SPEC §6 "The wall", §18 WP3; the inbox on the user's behalf, requests 83, 106).
   - **WP3's bounds in closed form.** Whether a wall's profile leaves what its glass touches and holds is found from each
