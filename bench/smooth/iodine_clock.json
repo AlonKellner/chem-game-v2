@@ -2,71 +2,39 @@
 	"format": "chem-smooth-record/1",
 	"id": "iodine_clock",
 	"unresolved": 0,
-	"million_samples": 60,
+	"million_samples": 46,
 	"rows": [
-		{
-			"step": 6,
-			"title": "Run A: pour, start the clock",
-			"thing": "t1",
-			"frames": 2,
-			"eye": 153.0,
-			"tiles": 15
-		},
-		{
-			"step": 7,
-			"title": "Run B: pour, start the clock",
-			"thing": "t2",
-			"frames": 1,
-			"eye": 89.7,
-			"tiles": 11
-		},
-		{
-			"step": 7,
-			"title": "Run B: pour, start the clock",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 154.5,
-			"tiles": 14
-		},
 		{
 			"step": 8,
 			"title": "The clocks",
 			"thing": "c1",
-			"frames": 33,
-			"eye": 17.1,
+			"frames": 45,
+			"eye": 16.4,
 			"tiles": 4
 		},
 		{
 			"step": 11,
 			"title": "Warming",
 			"thing": "c1",
-			"frames": 32,
-			"eye": 18.3,
-			"tiles": 4
+			"frames": 33,
+			"eye": 18.4,
+			"tiles": 5
 		},
 		{
 			"step": 11,
 			"title": "Warming",
 			"thing": "c2",
-			"frames": 4,
-			"eye": 6.5,
-			"tiles": 3
-		},
-		{
-			"step": 12,
-			"title": "Run C: pour, start the clock",
-			"thing": "c2",
 			"frames": 1,
-			"eye": 7.0,
+			"eye": 5.7,
 			"tiles": 3
 		},
 		{
 			"step": 12,
 			"title": "Run C: pour, start the clock",
-			"thing": "t3",
-			"frames": 2,
-			"eye": 153.0,
-			"tiles": 15
+			"thing": "c1",
+			"frames": 1,
+			"eye": 18.4,
+			"tiles": 3
 		},
 		{
 			"step": 13,
@@ -77,44 +45,28 @@
 			"tiles": 3
 		},
 		{
-			"step": 13,
-			"title": "Run D: pour, start the clock",
-			"thing": "t4",
-			"frames": 1,
-			"eye": 89.7,
-			"tiles": 11
-		},
-		{
-			"step": 13,
-			"title": "Run D: pour, start the clock",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 154.5,
-			"tiles": 14
-		},
-		{
 			"step": 14,
 			"title": "The clocks again",
 			"thing": "c1",
-			"frames": 389,
-			"eye": 22.0,
+			"frames": 94,
+			"eye": 20.6,
 			"tiles": 6
 		},
 		{
 			"step": 14,
 			"title": "The clocks again",
 			"thing": "c2",
-			"frames": 61,
-			"eye": 11.2,
+			"frames": 321,
+			"eye": 15.6,
 			"tiles": 3
 		},
 		{
 			"step": 14,
 			"title": "The clocks again",
 			"thing": "c4",
-			"frames": 3,
-			"eye": 14.9,
-			"tiles": 2
+			"frames": 1,
+			"eye": 20.9,
+			"tiles": 6
 		}
 	]
 }

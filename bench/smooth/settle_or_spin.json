@@ -2,16 +2,8 @@
 	"format": "chem-smooth-record/1",
 	"id": "settle_or_spin",
 	"unresolved": 0,
-	"million_samples": 7,
+	"million_samples": 5,
 	"rows": [
-		{
-			"step": 2,
-			"title": "Base into tube B",
-			"thing": "base_b",
-			"frames": 1,
-			"eye": 21.6,
-			"tiles": 5
-		},
 		{
 			"step": 2,
 			"title": "Base into tube B",
@@ -35,46 +27,6 @@
 			"frames": 1,
 			"eye": 70.4,
 			"tiles": 3
-		},
-		{
-			"step": 7,
-			"title": "Tube B on the density meter",
-			"thing": "spun",
-			"frames": 1,
-			"eye": 89.1,
-			"tiles": 2
-		},
-		{
-			"step": 8,
-			"title": "Tube A on the density meter",
-			"thing": "spun",
-			"frames": 1,
-			"eye": 23.9,
-			"tiles": 2
-		},
-		{
-			"step": 9,
-			"title": "Both on the refractometer",
-			"thing": "spun",
-			"frames": 1,
-			"eye": 89.1,
-			"tiles": 2
-		},
-		{
-			"step": 9,
-			"title": "Both on the refractometer",
-			"thing": "standing",
-			"frames": 1,
-			"eye": 17.9,
-			"tiles": 2
-		},
-		{
-			"step": 10,
-			"title": "The goal",
-			"thing": "spun",
-			"frames": 1,
-			"eye": 64.7,
-			"tiles": 2
 		}
 	]
 }

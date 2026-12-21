@@ -2,16 +2,8 @@
 	"format": "chem-smooth-record/1",
 	"id": "siphon",
 	"unresolved": 0,
-	"million_samples": 7,
+	"million_samples": 5,
 	"rows": [
-		{
-			"step": 2,
-			"title": "The syringe on the lower beaker",
-			"thing": "s",
-			"frames": 2,
-			"eye": 51.0,
-			"tiles": 34
-		},
 		{
 			"step": 3,
 			"title": "Draw the air out",

@@ -2,39 +2,15 @@
 	"format": "chem-smooth-record/1",
 	"id": "precipitate",
 	"unresolved": 0,
-	"million_samples": 19,
+	"million_samples": 22,
 	"rows": [
-		{
-			"step": 1,
-			"title": "A little base into the copper sulfate",
-			"thing": "base",
-			"frames": 2,
-			"eye": 12.2,
-			"tiles": 56
-		},
-		{
-			"step": 2,
-			"title": "Base to spare",
-			"thing": "base",
-			"frames": 3,
-			"eye": 13.2,
-			"tiles": 56
-		},
 		{
 			"step": 2,
 			"title": "Base to spare",
 			"thing": "beaker",
 			"frames": 1,
 			"eye": 14.0,
-			"tiles": 9
-		},
-		{
-			"step": 3,
-			"title": "A burner under it",
-			"thing": "base",
-			"frames": 1,
-			"eye": 7.4,
-			"tiles": 28
+			"tiles": 14
 		},
 		{
 			"step": 3,
@@ -42,46 +18,22 @@
 			"thing": "beaker",
 			"frames": 1,
 			"eye": 26.2,
-			"tiles": 4
-		},
-		{
-			"step": 4,
-			"title": "Full flame",
-			"thing": "acid",
-			"frames": 3,
-			"eye": 5.1,
-			"tiles": 1
-		},
-		{
-			"step": 6,
-			"title": "Flame off",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 28.2,
-			"tiles": 4
-		},
-		{
-			"step": 7,
-			"title": "Acid on the oxide",
-			"thing": "acid",
-			"frames": 2,
-			"eye": 64.0,
-			"tiles": 55
+			"tiles": 9
 		},
 		{
 			"step": 7,
 			"title": "Acid on the oxide",
 			"thing": "beaker",
 			"frames": 1,
-			"eye": 82.0,
-			"tiles": 5
+			"eye": 86.2,
+			"tiles": 10
 		},
 		{
 			"step": 8,
 			"title": "The goal",
 			"thing": "beaker",
 			"frames": 1,
-			"eye": 59.0,
+			"eye": 60.0,
 			"tiles": 3
 		}
 	]
