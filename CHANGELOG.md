@@ -4,9 +4,9 @@
 
 - `docs/TDD_666_ARRIVING_LAYER.md` (GAME_SPEC §11, §18 SM1; the blend time's first part, the inbox's q115 A). The drawing
   alone changed.
-  - **A layer new at a step, or a vessel's first liquid, grows into the picture over 0.3 s** of the screen's clock, its
-    level with it. It came in one frame (density_column's "10 % on that", triiodide's "Stopper it", specific_heat 2
-    and 6).
+  - **What a vessel gains at once comes in over 0.3 s** of the screen's clock, its level with it: a gentle pour's layer, a
+    vessel's first liquid, more of what it has. It came in one frame (density_column's "10 % on that", triiodide's
+    "Stopper it", specific_heat 2 and 6). A steady pour is drawn as before.
 
 ## 0.660.2 (2026-12-21, Stage 657; a red walk's SM1 rows attributed to the land that made each)
 

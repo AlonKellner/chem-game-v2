@@ -110,19 +110,26 @@ auto Ui::Impl::note_flows() -> void {
 		f.rate = on ? (v.liquid_ml - f.ml) / dt : 0.0; // (a clock set back, a load: none, until two steps have run)
 		f.ml = v.liquid_ml;
 		f.ticks = view.ticks;
-		// (Stage 666) the layers it has now that it had not: of each, what the vessel gained in it (the gain from the top
-		// down) comes in from nothing, from when the screen first has it (a command's steps, a pour's or an advance's, are
-		// run between two frames: the person sees none of them). What it held already, now in a layer of its own (a liquid
-		// parting, a layer split), stays seen; at a load, or a clock set back, they are as they are
+		// (Stage 666) what it gained beyond what was running into it comes in from nothing, from when the screen first has it
+		// (a command's steps, a pour's or an advance's, are run between two frames: the person sees none of them), given to
+		// its layers from the top down. What it held already, now in a layer of its own (a liquid parting), stays seen; at a
+		// load, or a clock set back, all is as it is
 		const int count = v.layers.empty() ? (v.liquid_ml > 0.0 ? 1 : 0) : static_cast<int>(v.layers.size());
-		std::erase_if(f.arriving, [&](const auto &a) { return a.from_floor >= count || clock - a.since >= ARRIVE_S; });
-		double gained = std::max(f.rate * dt, 0.0);
-		for (int k = count - 1; on && f.count >= 0 && k >= f.count && gained > 0.0; --k) {
+		std::erase_if(f.arriving, [&](const auto &a) { return count == 0 || clock - a.since >= ARRIVE_S; });
+		for (Flowing::Arriving &a : f.arriving) {
+			a.from_floor = std::min(a.from_floor, count - 1); // (its layer made one with the one under it)
+		}
+		double gained = on ? std::max((f.rate - (clock - f.seen < RUNS_ON_S ? std::max(f.was, 0.0) : 0.0)) * dt, 0.0) : 0.0;
+		const glass::Vessel *g = gained > 0.0 ? glass_of(v) : nullptr;
+		if (g != nullptr && std::fabs(g->level(v.liquid_ml) - g->level(std::max(v.liquid_ml - gained, 0.0))) < SEEN_FLOW_PX * (bench_cm_x(1.0f) - bench_cm_x(0.0f))) {
+			gained = 0.0; // (too little to see come)
+		}
+		for (int k = count - 1; k >= 0 && gained > 0.0; --k) {
 			const double ml = std::min(gained, v.layers.empty() ? v.liquid_ml : v.layers[v.layers.size() - 1 - static_cast<size_t>(k)].liquid_ml);
 			f.arriving.push_back({ k, clock, ml });
 			gained -= ml;
 		}
-		f.count = count;
+		f.seen = clock;
 	}
 }
 

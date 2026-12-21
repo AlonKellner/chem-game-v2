@@ -23,12 +23,16 @@ one frame. The SM1 rows it made, owned by this stage:
 
 ## 2. The law
 
-`note_flows` (each step, at `refresh`) keeps each vessel's layer count (`Flowing::count`: its layers, or one for a
-one-layer vessel's liquid). Where a step has more than the last, what the vessel's liquid gained is given to its new
-layers from the top down, and each that gains is noted (`Flowing::arriving`): its place from the floor (a layer laid is
-laid on top; those under it keep their place), the screen's clock, the volume gained in it. A new layer that gained
-nothing is what was there already, parted into a layer of its own, and is drawn whole. An arrival whose place is gone, or
-older than `ARRIVE_S`, is forgotten. A vessel seen for the first time is not arriving: what a bench opens with is there.
+`note_flows` (each step, at `refresh`) has each vessel's liquid as its steps change it (Stage 265). What a step gained
+beyond the rate of the step before is no flow: it came at once (`Flowing::arriving`). It is given to the vessel's layers
+from the top down (a liquid laid is laid on top; those under it keep their place), each share noted with its layer's place
+from the floor, the screen's clock and its volume. So a new layer, a first liquid and more of a liquid already there are
+one case. A new layer that gained nothing is what was there already, parted into a layer of its own, and is drawn whole.
+Steps noted over `RUNS_ON_S` (0.1 s of the screen's clock) apart are no flow, so a pour after a pour comes in as the first
+did. A gain that moves the level by under `SEEN_FLOW_PX` is not noted. An arrival is over after `ARRIVE_S`; where its layer
+is made one with the one under it, it goes on there. A vessel seen for the first time is not arriving: what a bench opens
+with is there. A limit: a denser liquid poured in at once goes to the floor, and is drawn as if its volume came on top: the
+level is smooth, the boundary under it is not.
 
 `drawn_item` draws an arriving layer less what of its gain has yet to come, gain x (1 - smoothstep(age / `ARRIVE_S`)):
 its liquid, its dissolved and mixing volumes and its contents (amounts, masses, volumes) by the share left, and the
@@ -63,6 +67,9 @@ The lab's layer is the lab's at once: the step's liquid, every reading, the note
   showed why for some: at extraction's 18.80 s the funnel gains 10.67 mL, its top layer's, and 2.10 mL of its water
   parts under it, which was drawn gone and coming back.
 
+- "smooth: more of the same liquid poured in at once raises the surface over a third of a second, not in a frame (Stage
+  666)": 8 mL on 8 mL of the same salt water, 1.92 cm in all, at most 0.23 cm in a frame.
+
 The scope of the whole walk: every vessel that gains a layer or its first liquid, so every experiment that pours: all
 93 (`make smooth-check`).
 
@@ -76,5 +83,5 @@ The scope of the whole walk: every vessel that gains a layer or its first liquid
 
 ## Open
 
-- specific_heat 6 (11.3): on the base commit as on this branch, so not a layer's arrival; this stage does not mend it yet.
+- specific_heat 6 (11.3): the warm water poured on the cold, no new layer; the gain rule above is for it. To be walked.
 - Part (2), the kernel's blend-time law: its plan asked of the inbox when this stage lands.

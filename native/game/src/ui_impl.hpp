@@ -904,18 +904,19 @@ struct Ui::Impl {
 	// two where they go the same way, and none where they do not (a liquid poured in at once by a command is not drawn
 	// running on: a flow is what has run so for two steps). What the screen reads to the person (a balance, a readout)
 	// is the step's.
-	// (Stage 666, SM1) a layer new at a step, or a vessel's first liquid, is drawn growing from nothing over ARRIVE_S of the
-	// screen's clock, as a cap or a landing is: the lab lays a step's liquid whole (a gentle pour's, an oil's parted out, a
-	// cup's first), and it was there in a frame. Counted from the floor up (a layer is laid over those it finds); what it
-	// holds grows with it, so its colour is its own all the way.
+	// (Stage 666, SM1) what a vessel gains at once, beyond what was running into it, is drawn coming in over ARRIVE_S of the
+	// screen's clock, as a cap or a landing is: a command lays its liquid whole between two frames (a gentle pour's layer,
+	// a cup's first, more on what a cup has), and it was there in a frame. Of its top layers, their places counted from the
+	// floor up (a layer is laid over those it finds); what a layer holds comes with it, so its colour is its own all the way.
 	struct Flowing {
 		int64_t ticks = -1;
 		double ml = 0.0, rate = 0.0, was = 0.0;
-		int count = -1; // its layers at its last step, from the floor (one: a liquid all one; none: no liquid)
+		double seen = 0.0; // the screen's clock as its last step was noted
 		struct Arriving { int from_floor = 0; double since = 0.0, ml = 0.0; }; // (ml: what the vessel gained of it)
 		std::vector<Arriving> arriving; // each layer coming, from the floor, and since when
 	};
 	static constexpr double ARRIVE_S = 0.3;
+	static constexpr double RUNS_ON_S = 0.1; // steps noted further apart than this, on the screen's clock, are no flow (a design number)
 	bool arriving() const; // a layer is still coming in some vessel (the screen is composed at every frame until it is in)
 	std::map<std::string, Flowing> flowing;
 	std::map<std::string, Flowing> flows_found; // (Stage 527: as a command run beside the frames found them)
