@@ -39,6 +39,9 @@ own detail and were marked the same way.
   which `data/reactions.json` does not have; the row had said "a bench". README's questions 21, 22, 23 and 28, that
   file's section 5 and its radioactive decay row are left as they are: Year1's Stage 673 marks the answers.
 
+- **Not re-read:** the rows were marked by five audit agents, and not every one was read again. Whoever claims a row
+  checks it first (the inbox, request 121).
+
 ## Found, not fixed here
 
 - `FEATURE_KNOBS.md`'s codes K7 and H10 each name two things, and `data/knobs.json` has knobs with no row there (V5,
