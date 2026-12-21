@@ -1217,8 +1217,9 @@ python3 -I tools/play.py close                  # what was told, the report and 
 
 **A model as the beginner** (Stage 688, `docs/TDD_688_A_MODEL_AS_THE_BEGINNER.md`): `python3 -I tools/beginner.py fizz`. A run of
 Claude Code apart from every session plays the tutorial by the same lines, given nothing but the screen, and tells what it
-could not do and what it did not understand, apart. **It spends the user's plan**: started by hand only, one at a time,
-never by a make, a gate or a schedule, and every experiment (93) only once the user has seen what it takes.
+could not do and what it did not understand, apart. **It spends the user's plan: ask the inbox before each play by a
+model** (`make ask KIND=question`); playing by text yourself needs no asking. Started by hand only, one at a time, never by a
+make, a gate or a schedule, and every experiment (93) only once the user has seen what it takes.
 
 ## A compound's smell (Stage 637)
 
