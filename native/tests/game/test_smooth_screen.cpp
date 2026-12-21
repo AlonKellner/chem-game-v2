@@ -1002,6 +1002,13 @@ TEST_CASE("smooth: a flame's shimmer comes and goes with its light, lit and shut
 	MESSAGE("shut: a frame's step at most " << step_out << ", " << out << " px a second on");
 	CHECK(step_out < 0.3 * lit);
 	CHECK(out == 0.0);
+	// lit after the lab has run on undrawn (a step longer than a frame, a burner a monitor lights within it: rate's step 10): none of
+	// that time is the flame's, so its first frame has none of it
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "wait", "seconds": 0.2})", why), why);
+	watch(R"({"do": "valve", "burner": "burner", "to": 1})", 60, first, step_lit, lit);
+	MESSAGE("lit again after 0.2 s of the lab's undrawn: " << first << " at its first frame, a frame's step at most " << step_lit << ", " << lit << " a second on");
+	CHECK(first == 0.0);
+	CHECK(step_lit < 0.3 * lit);
 }
 
 // (Stage 646, dumas's SM1 row 12 "Out of the bath") a flask lifted out of the water bath rises out of it, the bath's level

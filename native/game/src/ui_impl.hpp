@@ -936,6 +936,7 @@ struct Ui::Impl {
 	struct FlameShown {
 		double level = 0.0, on = 0.0;
 		int64_t at = -1; // the lab's tick it was last brought to (none: as the lab has it)
+		bool shows = false; // whether the lab had it burning then
 		ItemView lit; // as it last burned: going out, it is drawn as that, not as what is capped or shut
 	};
 	std::map<std::string, FlameShown> flames_shown;

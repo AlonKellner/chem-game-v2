@@ -690,6 +690,12 @@ auto Ui::Impl::compose() -> void {
 			f.level = shows ? level : 0.0;
 			f.on = shows ? 1.0 : 0.0;
 			f.at = now;
+			f.shows = shows;
+			return f;
+		}
+		if (f.shows != shows) { // (Stage 664, SM1: lit or put out since it was last drawn: it goes from here, none of the lab's time
+			f.shows = shows; // before counted: a monitor's burner lit again within a step came a quarter lit in that frame)
+			f.at = now;
 			return f;
 		}
 		const double d = static_cast<double>(now - f.at) / static_cast<double>(TICKS_PER_SECOND) / FLAME_S, toward = shows ? level : 0.0;
