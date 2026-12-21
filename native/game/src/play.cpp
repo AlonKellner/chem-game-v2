@@ -50,6 +50,29 @@ static bool in_cabinet(std::string_view what) {
 	return what.substr(0, 5) == "item:" || what.substr(0, 7) == "drawer:" || what == "tubing:new";
 }
 
+// (Stage 679, GAME_SPEC §13.1) the panels behind their booknotes: a name in a shut one is reached by the pointer over its
+// booknote, as a hand opens it (`down`: with what is in hand held); one the open panels cover, by the pointer moved off
+// them first (an empty place of the top bar: they shut)
+static bool behind_booknote(Ui &ui, std::string_view what, bool down) {
+	float x = 0.0f, y = 0.0f;
+	for (const char *note : { "booknote:supplies", "booknote:storage", "booknote:details" }) {
+		float bx = 0.0f, by = 0.0f;
+		if (ui.locate(note, bx, by)) {
+			ui.pointer(bx, by, down);
+			if (ui.locate(what, x, y)) {
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+static bool off_panels(Ui &ui, std::string_view what, bool down) {
+	float x = 0.0f, y = 0.0f;
+	ui.pointer(1450.0f, 32.0f, down);
+	return ui.locate(what, x, y);
+}
+
 bool tap(Ui &ui, const std::string &what, std::string &missed) {
 	float x = 0, y = 0;
 	if ((what.rfind("valve:", 0) == 0 || what.rfind("collar:", 0) == 0 || what.rfind("stir:", 0) == 0) && !ui.locate(what, x, y)) {
@@ -89,22 +112,30 @@ bool drag(Ui &ui, const std::string &what, const std::string &to, std::string &m
 		ui.pointer(x0, y0, false);
 		ui.pointer(x0, y0, true);
 		ui.pointer(x0, y0, false);
-		if (!ui.locate(to, x1, y1)) {
+		if (!ui.locate(to, x1, y1) && !behind_booknote(ui, to, false) && !off_panels(ui, to, false)) { // (Stage 679)
 			missed = to;
 			return false;
 		}
+		ui.locate(to, x1, y1);
 		const int mods = carried_onto_vessel(ui, what.substr(5), to) ? Ui::ModRight : 0;
 		ui.pointer(x1, y1, false, mods);
 		ui.pointer(x1, y1, true, mods);
 		ui.pointer(x1, y1, false, mods);
 		return true;
 	}
-	if (!ui.locate(to, x1, y1)) {
+	if (!ui.locate(to, x1, y1) && !behind_booknote(ui, to, false)) {
 		missed = to;
 		return false;
 	}
 	ui.pointer(x0, y0, false);
 	ui.pointer(x0, y0, true);
+	// (Stage 679) where it goes, behind a booknote: over the booknote with it, then there
+	const bool by_note = !ui.locate(to, x1, y1) && behind_booknote(ui, to, true);
+	if (!ui.locate(to, x1, y1)) {
+		ui.pointer(x0, y0, false);
+		missed = to;
+		return false;
+	}
 	if (what.rfind("plunger:", 0) == 0) {
 		// (Stage 79) a physical control: what the hand does with it takes the lab's time, so the hand moves it over a
 		// second and holds it there half a second more
@@ -118,7 +149,9 @@ bool drag(Ui &ui, const std::string &what, const std::string &to, std::string &m
 		ui.pointer(x1, y1, false);
 		return true;
 	}
-	ui.pointer((x0 + x1) / 2, (y0 + y1) / 2, true);
+	if (!by_note) {
+		ui.pointer((x0 + x1) / 2, (y0 + y1) / 2, true);
+	}
 	ui.pointer(x1, y1, true);
 	ui.pointer(x1, y1, false);
 	return true;
@@ -168,6 +201,10 @@ bool scroll_to(Ui &ui, std::string_view what) {
 	if (ui.locate(what, x, y)) {
 		return true;
 	}
+	// (Stage 679) under an open panel, or in a shut one
+	if (off_panels(ui, what, false) || behind_booknote(ui, what, false)) {
+		return true;
+	}
 	// (Stage 290) a name of the bench the view does not show: its "whole" pressed, as a hand does
 	float vx = 0.0f, vy = 0.0f;
 	if (ui.past_view(what) && ui.locate("view:whole", vx, vy)) {
@@ -180,6 +217,9 @@ bool scroll_to(Ui &ui, std::string_view what) {
 	}
 	float wx = 0.0f, wy = 0.0f;
 	const bool part = in_cabinet(what) && what.substr(0, 5) != "item:"; // (Stage 241: the parts' boxes, in the cabinet)
+	if (in_cabinet(what) && ui.locate("booknote:supplies", wx, wy)) {
+		ui.pointer(wx, wy, false); // (Stage 679) Supplies opened, to be looked through
+	}
 	if (in_cabinet(what) && ui.locate("cabinet:scroll", wx, wy)) {
 		// an item scrolled out of the cabinet's sight: the wheel over the cabinet, a row a notch, down then up, no more
 		// notches than there are items to scroll past each way

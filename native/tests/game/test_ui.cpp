@@ -48,6 +48,13 @@ struct Player {
 		}
 		REQUIRE_MESSAGE(ui->locate(what, x, y), "not on the screen: " << what);
 	}
+	// (Stage 679) whether it is on the screen as a hand finds it: behind a booknote, or under an open panel, reached
+	bool seen(const std::string &what, float &x, float &y) {
+		if (!ui->locate(what, x, y)) {
+			lab::scroll_to(*ui, what);
+		}
+		return ui->locate(what, x, y);
+	}
 	void click(const std::string &what) {
 		float x = 0, y = 0;
 		if ((what.rfind("valve:", 0) == 0 || what.rfind("stir:", 0) == 0) && !ui->locate(what, x, y)) {
@@ -92,7 +99,17 @@ struct Player {
 		at(to, x1, y1);
 		ui->pointer(x0, y0, false);
 		ui->pointer(x0, y0, true);
-		ui->pointer((x0 + x1) / 2, (y0 + y1) / 2, true);
+		bool by_note = false; // (Stage 679) where it goes, behind a booknote: over the booknote with it, then there
+		for (const char *note : { "booknote:supplies", "booknote:storage", "booknote:details" }) {
+			if (float bx = 0, by = 0; !ui->locate(to, x1, y1) && ui->locate(note, bx, by)) {
+				ui->pointer(bx, by, true);
+				by_note = true;
+			}
+		}
+		REQUIRE_MESSAGE(ui->locate(to, x1, y1), "not on the screen: " << to);
+		if (!by_note) {
+			ui->pointer((x0 + x1) / 2, (y0 + y1) / 2, true);
+		}
 		ui->pointer(x1, y1, true);
 		ui->pointer(x1, y1, false);
 	}
@@ -474,7 +491,7 @@ TEST_CASE("ui: an item's controls are in the column on the right, for the item c
 	CHECK_FALSE(p.ui->locate("stir:flask", x, y));
 	// the burner chosen: its valve, in the readout's column, not on the bench
 	p.click("item:burner");
-	REQUIRE(p.ui->locate("valve:burner@0", x, y));
+	p.at("valve:burner@0", x, y); // (Stage 679: in the details, behind their booknote)
 	float bx = 0, by = 0;
 	p.at("square:41,15", bx, by);
 	CHECK(x > bx + 20.0f);
@@ -494,7 +511,7 @@ TEST_CASE("ui: an item's controls are in the column on the right, for the item c
 	// the flask chosen: its stirring, and no valve
 	p.click("item:flask");
 	CHECK_FALSE(p.ui->locate("valve:burner@0.5", x, y));
-	REQUIRE(p.ui->locate("stir:flask", x, y));
+	p.at("stir:flask", x, y); // (Stage 679: in the details, behind their booknote)
 	p.click("stir:flask");
 	CHECK(p.item("flask").stirred);
 	p.ui->frame(1.0 / 60.0);
@@ -805,8 +822,8 @@ TEST_CASE("ui: what is not wanted goes in the trash, carried there or by Backspa
 	CHECK(p.item("flask").place == "trash");
 	CHECK(in_trash() == 2);
 	CHECK(p.ui->selection().empty());
-	CHECK(p.ui->locate("item:flask", x, y));
-	CHECK_FALSE(p.ui->locate("item:beaker", x, y));
+	CHECK(p.seen("item:flask", x, y));
+	CHECK_FALSE(p.seen("item:beaker", x, y));
 	// the undo key: the flask stands where it stood, chosen; the beaker is the trash's again
 	p.ui->key(lab::Ui::KeyUndo);
 	CHECK(p.item("flask").place == "bench");
@@ -814,7 +831,7 @@ TEST_CASE("ui: what is not wanted goes in the trash, carried there or by Backspa
 	CHECK(p.item("flask").row == flask_row);
 	CHECK(p.ui->selected() == "flask");
 	CHECK(in_trash() == 1);
-	CHECK(p.ui->locate("item:beaker", x, y));
+	CHECK(p.seen("item:beaker", x, y));
 	// taken up out of the trash as out of the cabinet, and put down on a free square
 	p.ui->key(lab::Ui::KeyEscape);
 	p.drag("item:beaker", "square:30,27");
@@ -842,7 +859,7 @@ TEST_CASE("ui: what is not wanted goes in the trash, carried there or by Backspa
 	REQUIRE(p.ui->selection() == std::vector<std::string>{ "timer1" });
 	p.ui->key(lab::Ui::KeyBackspace);
 	CHECK(p.item("timer1").place == "trash");
-	CHECK(p.ui->locate("item:timer1", x, y));
+	CHECK(p.seen("item:timer1", x, y));
 	well_formed(p.ui->draw());
 	p.ui->optics();
 	p.ui->key(lab::Ui::KeyUndo);
@@ -1131,7 +1148,7 @@ TEST_CASE("ui: chosen parts become a circuit, opened to work inside, nested, and
 	make("alarm", "square:18,17");
 	make("monitor", "square:23,16");
 	p.drag("port:timer1", "item:alarm1");
-	CHECK(p.ui->locate("circuit:create", x, y)); // the part just made is chosen
+	CHECK(p.seen("circuit:create", x, y)); // the part just made is chosen
 	p.ui->key(lab::Ui::KeyEscape);
 	CHECK_FALSE(p.ui->locate("circuit:create", x, y)); // nothing chosen
 	// a rectangle around the timer and the alarm
@@ -1143,11 +1160,11 @@ TEST_CASE("ui: chosen parts become a circuit, opened to work inside, nested, and
 	CHECK(p.ui->message().empty());
 	CHECK(p.ui->selected() == "circuit1");
 	CHECK(p.item("circuit1").col == 16);
-	CHECK_FALSE(p.ui->locate("item:timer1", x, y)); // inside it, not on the bench
-	CHECK(p.ui->locate("item:circuit1", x, y));
+	CHECK_FALSE(p.seen("item:timer1", x, y)); // inside it, not on the bench
+	CHECK(p.seen("item:circuit1", x, y));
 	// opened: what is in it is on the screen, and worked on there
 	p.click("part:open");
-	REQUIRE(p.ui->locate("item:timer1", x, y));
+	REQUIRE(p.seen("item:timer1", x, y));
 	p.drag("item:timer1", "inner:4,3");
 	CHECK(p.item("timer1").col == 4);
 	CHECK(p.item("timer1").row == 3);

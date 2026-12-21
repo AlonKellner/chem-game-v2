@@ -7145,6 +7145,30 @@ lab command here, so it is the same on every host and is tested without one.
 outbox under it, as wide as the bench (Stage 241: the drawer of signal parts beside it until then, its parts the
 cabinet's since); on the right the readout; on top the clock.
 
+**The lab across the screen, its panels behind booknotes** *(Stage 679, `docs/TDD_679_SCREEN_UX.md`; the user,
+2026-12-21: "The lab portion of the screen is tiny right now, I want it to cover almost all of the screen. The supply
+cabinet and outbox should be hidden by default, with a small booknote indication of their positions, when the cursor is
+over the booknotes, they should pop up and be available for interaction. When the cursor leaves them, they hide again.
+Same should be true for all panels on screen."; the size theirs, inbox question 154: "Go with A")*:
+- **The room** is all of the screen under the top bar, 1920 × 1016, and the view (Stage 290) is all of it; the bench
+  stands in its middle on its floor, its squares and its scale as before (no session's digest moves).
+- **Booknotes**: a column of small tabs on each edge of the screen, Supplies and Storage on the left, the details (the
+  readout, the tutorial's card at its head: "tutorial" while one runs) on the right. Each panel is shut at the start.
+  It opens beside its column while the pointer is over its booknote or over it (the gap between them too), and shuts
+  once the pointer has left both; one panel a side at a time. A press on a booknote pins its panel open until pressed
+  again. What the hand takes out of a panel shuts it (pinned, it stays): the bench it covered is where it goes. A
+  carried thing opens a panel over its booknote, as the pointer does. An opened circuit (Stage 14) opens beside
+  Supplies, over where Storage opens, while it is open.
+- **The debug view** (the top bar's "debug") keeps the details open, the debug panel (§13.6) beside them.
+- **A panel is the screen's, never the room's** (as the cabinet and the outbox were beyond the view, Stage 290): each
+  is laid out, pressed and named in a space of its own past the screen's right edge, and shown where it opens only
+  while it is open. Under an open panel nothing of the bench is seen, in the pass and its truth alike (a pixel in an
+  open panel is past the view: `beyond_view`), and no name of the bench is found there (`Ui::locate`).
+- **Reached as a hand reaches it** (§13.18): the booknotes are tabs of the tree's group "booknotes"; a shut panel's
+  elements are not in the tree. The keyboard's focus on a panel's name opens the panel, as the pointer over its booknote
+  does. A play's name in a shut panel is reached by the pointer over the booknotes, and one an open panel covers by the
+  pointer moved off the panels (`lab::scroll_to`, `tap`, `drag`).
+
 **Supplies** (Stage 48: the cabinet, the user's word; Stage 61: Supplies). Every supply is in a box of one size
 (100 px square), two to a row, as large as fits it, its name under it.
 - As many rows as fit over the trash are shown, scrolled a whole row at a time: by the wheel over Supplies

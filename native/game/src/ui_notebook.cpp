@@ -71,7 +71,7 @@ auto Ui::Impl::default_view() const -> View {
 }
 
 auto Ui::Impl::room_at(float x, float y) const -> bool {
-	if (!VIEWED.has(x, y) || view_buttons_at(x, y) || draft.edit != Draft::None || panel || (!opened.empty() && circuit_panel().has(x, y))) {
+	if (!VIEWED.has(x, y) || under_panel(x, y) || view_buttons_at(x, y) || draft.edit != Draft::None || panel || (!opened.empty() && circuit_panel().has(x, y))) {
 		return false;
 	}
 	return !(notices_open && NOTICES.has(x, y)) && !(debug_open && DEBUG.has(x, y)) && !(notebook_open && NOTEBOOK.has(x, y)) && !(scanning() >= 0 && SCAN.has(x, y)) && !menu;

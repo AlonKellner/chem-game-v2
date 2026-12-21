@@ -382,6 +382,12 @@ auto Ui::Impl::paint_under() -> void {
 	for (int r = 0; r <= view.rows; ++r) {
 		ruled(BENCH.x, BENCH.y + static_cast<float>(r) * sq, BENCH.x + static_cast<float>(view.cols) * sq, BENCH.y + static_cast<float>(r) * sq);
 	}
+	// (Stage 679) the panels over the room, under the pass (what stands in them is the pass's): each its own wall, the
+	// room's ruling not continued over it (laid out in its own space: onto the screen where it is open)
+	room_paint = 0;
+	rect_fill(CABINET, WALL);
+	rect_fill(OUTBOX, WALL);
+	room_paint = 1;
 	// (Stage 61) the supplies' pictures, under the pass: the screen's own, never in the way of a ray (what is held
 	// over them is drawn by the pass, over them, seeing the room's wall)
 	for (int i = supply_base; i < static_cast<int>(view.items.size()); ++i) {
@@ -715,9 +721,11 @@ auto Ui::Impl::paint_screen_own() -> void {
 	if (budget_ms > 0.0 && !paused && !held() && achieved < 0.9 * clock_speed()) {
 		text(1220, 40, "keeping " + speed_text(achieved), WALL_INK, 14);
 	}
+	paint_booknotes(); // (Stage 679) over the room, under every panel opened by a press
 	if (!opened.empty()) {
 		paint_circuit();
 	}
+	rect_fill(READOUT, BACKGROUND); // (Stage 679: the details open over the room, the tutorial's card at their head)
 	if (tutorial) {
 		paint_tutorial();
 	}

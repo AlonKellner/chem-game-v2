@@ -51,6 +51,9 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 	std::vector<std::string> out;
 	const auto add = [&](std::string name) { out.push_back(std::move(name)); };
 	// the screen's own
+	for (const char *n : { "booknote:supplies", "booknote:storage", "booknote:details" }) {
+		add(n); // (Stage 679) the panels' booknotes, on the screen's edges
+	}
 	for (const char *n : { "cabinet", "trash", "trash:empty", "outbox", "pause", "check", "reset", "tutorial:strict", "notices", "notices:close", "debug", "lights",
 			     "notebook", "circuit:create", "circuit:close", "circuit:up", "readout:probe:holder", "search:supplies", "search:storage", "speed:1", "tubing:new",
 			     "choose:wire", "choose:reset", "report:check", "predict:make", "view:fit", "view:whole", "shadow:real", "shadow:ideal", "shadow:both" }) {
@@ -249,6 +252,13 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 // `from`: where a drag began ("" a press): a probe's is put at a place within an item (item:<id>@u,v); a plunger's at a
 // volume (plunger:<id>@<mL>); an item carried is put on what stands on the bench, not on itself or what is stored
 auto Ui::Impl::name_at(float x, float y, std::string_view begun) const -> std::string {
+	// (Stage 679) a booknote's own; over an open panel, its space's (nothing of the room under it)
+	for (const Drawer d : { Drawer::Supplies, Drawer::Storage, Drawer::Details }) {
+		if (booknote_rect(d).has(x, y)) {
+			return std::string("booknote:") + booknote_name(d);
+		}
+	}
+	to_panel(x, y);
 	const bool point = starts(begun, "probe:");
 	if (starts(begun, "plunger:")) {
 		const std::string id(begun.substr(8, begun.find('@') == std::string_view::npos ? std::string_view::npos : begun.find('@') - 8));

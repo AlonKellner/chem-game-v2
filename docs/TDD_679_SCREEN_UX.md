@@ -42,8 +42,21 @@ The size (inbox question 154): "Go with A." The full lab at every pixel.
   it is put away, as today.
 - **Pinned**: a click on a booknote keeps its panel open until clicked again. That serves a hand without a hover (a
   touch screen, a pen) and a player who wants a panel open.
-- **The debug view** (its button behind the `menu` booknote, and its key): today's screen, every panel shown where it
-  is today, the readout in full. Nothing of the lab differs between the two views.
+- **What the hand takes out of a panel shuts it** (pinned, it stays): a supply taken from Supplies goes to the bench
+  the cabinet covered. Without this, a drop on the part of the bench under the open panel would put it back.
+- **An opened circuit** (Stage 14) opens beside Supplies, over where Storage opens, while it is open (before, it opened
+  over the outbox beside the cabinet: the two still side by side).
+- **The debug view** (the top bar's "debug", as before): the details kept open at their place, the debug panel
+  (§13.6) beside them, no longer over them. Nothing of the lab differs between the two views.
+- **Where a panel is laid out.** Before, the cabinet and the outbox lay beyond the view's part of the screen, and the
+  screen told a panel's point from the bench's by where it was. A panel opened over the full-screen view would have
+  made that ambiguous (Storage opens over the bench's floor, where most vessels stand). So each panel is laid out,
+  pressed and named in a space of its own past the screen's right edge, as the cabinet and the outbox were beyond the
+  view; an open one is shown where it opens, in four places alone: a point of the pointer over it is moved into its
+  space; the draw list's commands are moved onto the screen on their way to the host (a shut one's left out, a line to
+  one ends at its booknote); `Ui::locate` and `Ui::elements` give its places on the screen (a shut one's: none); the
+  pass's bodies of a panel move with it. The pass's one new rule: a pixel within an open panel is past the view, so the
+  bench's bodies under it are not seen, in the GPU's pass and its truth alike (one source, `beyond_view`).
 
 ## 3. The element in focus
 
@@ -103,8 +116,8 @@ comes from runs whose pictures were looked at.
 | Phase | What | State |
 |---|---|---|
 | 0 | Mock-ups, the user's pick, the frame cost at the full size, the size chosen | done |
-| 1 | The layout: the view 1920 x 1016; the panels' rectangles behind booknotes; the debug view | |
-| 2 | Booknotes: hover, carry, pin, keys, the tree; SM1 of their panels | |
+| 1 | The layout: the view 1920 x 1016; the panels in spaces of their own, behind booknotes; the debug view | built; `test_booknotes.cpp`, the screen's tests green |
+| 2 | Booknotes: hover, carry, pin, keys, the tree; plays reach behind them | built; every lab entry on the runners next (run/stage-679/376a682bb was before the last fixes) |
 | 3 | One door for what is told of a vessel; the tree asks it | |
 | 4 | The focus outline (after the user's two answers) | |
 | 5 | The records made again with the full walk; docs; the sign-off | |

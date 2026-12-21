@@ -43,7 +43,7 @@ Layer layer_of(std::string_view name) {
 // a name's role, by its family
 a11y::Role role_of(std::string_view name) {
 	using a11y::Role;
-	if (starts(name, "tab:") || (starts(name, "notebook:") && (name == "notebook:notes" || name == "notebook:calc" || name == "notebook:ref" || name == "notebook:plan" || name == "notebook:export"))) {
+	if (starts(name, "booknote:") || starts(name, "tab:") || (starts(name, "notebook:") && (name == "notebook:notes" || name == "notebook:calc" || name == "notebook:ref" || name == "notebook:plan" || name == "notebook:export"))) {
 		return Role::Tab;
 	}
 	if (name.find('@') != std::string_view::npos || starts(name, "speed:") || starts(name, "plunger:") || name == "replay:track" || name == "side:track") {
@@ -191,6 +191,9 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 		if (at.has(x, y)) {
 			return region;
 		}
+	}
+	if (starts(name, "booknote:")) {
+		return "booknotes"; // (Stage 679) on the screen's edges, the panels' tabs
 	}
 	if (y < CABINET.y) {
 		return "top";
@@ -670,6 +673,19 @@ auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const 
 	kb_shown = true;
 	kb_point_on = false; // (Stage 288: a fine point's, moved again from the square's middle)
 	reveal(name); // (Stage 290) the focus always on the screen: a name of the bench past the view brought into it
+	{
+		// (Stage 679) and a panel's: the panel opened, as the pointer over its booknote opens it (a booknote's own too); any
+		// other name, the panels the keys opened shut (a pinned one stays)
+		Drawer d = Drawer::None;
+		for (const Drawer b : { Drawer::Supplies, Drawer::Storage, Drawer::Details }) {
+			d = name == std::string("booknote:") + booknote_name(b) ? b : d;
+		}
+		if (float fx = 0.0f, fy = 0.0f; d == Drawer::None && locate_area(name, fx, fy, nullptr)) {
+			d = drawer_in(fx);
+		}
+		left_notes.hover = d != Drawer::None && on_left(d) ? d : Drawer::None;
+		right_notes.hover = d != Drawer::None && !on_left(d) ? d : Drawer::None;
+	}
 	const bool square = starts(name, "square:");
 	if (Rect r; square && kb_rect(name, r)) {
 		if (const int it = item_shown_at(r.cx(), r.cy()); it >= 0) {
@@ -1085,6 +1101,17 @@ std::string Ui::take_spoken() {
 
 std::vector<a11y::Element> Ui::elements() {
 	std::vector<a11y::Element> out = impl_->elements_now(impl_->drawn_now(*this));
+	// (Stage 679) a panel's elements where it is open on the screen; a shut one's are not on it. The tutorial's card
+	// and its checks stay (Dev, 2026-12-21): the tutorial's status, said as it changes, as a live region is; shut, at
+	// the details' booknote, nothing to press (Ui::locate finds none of them; the focus on one opens the panel)
+	std::erase_if(out, [&](a11y::Element &e) {
+		if (impl_->from_panel(e.x, e.y)) return false;
+		if (e.name != "tutorial:card" && !e.name.starts_with("tutorial:check:")) return true;
+		const Rect r = Impl::booknote_rect(Impl::Drawer::Details);
+		e.x = r.x, e.y = r.y, e.w = r.w, e.h = r.h;
+		e.actions.clear();
+		return false;
+	});
 	if (impl_->pair_sides) { // (Stage 301) side by side: the half last pointed at, on the window
 		for (a11y::Element &e : out) {
 			Impl::half_to_window(impl_->ideal_shown ? 1 : 0, e.x, e.y);
@@ -1098,7 +1125,8 @@ std::vector<a11y::Element> Ui::elements() {
 // (Stage 301) what the screen shows of its lab: side by side, the half last pointed at
 auto Ui::Impl::drawn_now(Ui &ui) -> const DrawList & {
 	if (!pair_sides) {
-		return ui.draw();
+		ui.draw();
+		return list; // (Stage 679: as painted, the panels in their own spaces: the elements' rectangles are)
 	}
 	const int k = ideal_shown ? 1 : 0;
 	const Painting held(*this);
