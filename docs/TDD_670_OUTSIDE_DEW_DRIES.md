@@ -74,3 +74,7 @@ in a sample stand within one or two of what they were (60 to 61 in the third par
 - **The vapour's own lightness** does not drive the air (`docs/DATA_SOURCES.md`, "A wet wall dries"): within a
   kelvin or two of the room the rate is off, either way (their computed wall nearly stops at -1.5 K, where the two
   cancel; the law here falls only as the difference's fourth root, and to diffusion's at none).
+- **T2 fails on the dew bench left for hours in waits of one hour**: here in the fifth hour, on Stage 663's build in the
+  eighth, on the build before Stage 591 in the twelfth. Older than this stage, which brings it on sooner; not in waits of
+  900 s (eight hours run), nor on nine other benches with ice water and the dew bench itself run four hours in waits of
+  600 s. The cause is its own stage's (`docs/roadmap/ROADMAP.md`, T-CORE-16).
