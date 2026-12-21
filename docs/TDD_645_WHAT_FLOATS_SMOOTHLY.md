@@ -74,6 +74,21 @@ What the code does:
   surface a slab's levels and the cone are the solid (medium 4, `SEDIMENT`); the cone is a ninth inside surface
   (crossing 9, its normal the pile's); a ray that ends in it takes its top slab's colour (`stratum_of`).
 
+- **What would reach under the floor** (its waterline less its share under, below the floor): it fills its liquid and
+  the floor holds it, its liquid in its pores, drawn as before to the surface (salt water's ice in a tube, before it is
+  a block: drawn lifted, its top stood 1.45 cm over the block's that followed; held, it comes to be a block moving at
+  most 0.013 cm a second, ctest `freezing_lab.5`). A body's slabs stand over its surface only where something floats
+  over it (the lie's `RAFT_LIE + 7`): else its top slab is drawn past the surface and cut by it, as before.
+- **A column's bands** leave out what stands over the surface (`layered_ml`), as its liquid's volume does: else every
+  boundary under a floating layer was drawn some 0.01 to 0.02 cm low (ctest `density_column.3`).
+- **The pass's cost.** The cone is met by its levels (`raft_met`: a root between its base and its apex is a crossing
+  into the solid, so no two probes of the medium as `inside_nearer` makes), and tested in the floor pile's one
+  `inside_cone` (over the raft's base nothing of the floor stands); a slab over the surface is the same `slab_at` as one
+  under it. Every pass within 2 % of its budget (the most +1.85 %, CORNERS_GROUPS), recorded
+  (`tools/pass_budget.json`, `tools/shader_budget.json`: 27 lines, one function, `raft_met`).
+- **Tests restated:** a floating layer's top held to the surface (`strata_lab.17`, `density_column.1`) is held to its
+  waterline instead: polypropylene's share under it 0.905 / 0.998.
+
 Walked again (freezing_ideal, on this machine): step 8's row is gone and no row is new; step 9's is 16 samples by 6.1
 (19 by 6.3 before), the tube's first hair of ice (Open).
 
