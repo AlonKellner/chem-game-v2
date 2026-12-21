@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-21, Stage 665; an opaque thing before a vessel)
+
+- `docs/TDD_665_OPAQUE_BEFORE_A_VESSEL.md` (R-SMOOTH-1; GAME_SPEC §12.3, §18 O50). The drawing alone changed.
+  - **An instrument or a burner held before a vessel is whole as it moves.** It was cut into columns of the vessel behind
+    it, and left pieces of itself on the glass (the user's report). A pixel it wholly covers ends its view on it; one its
+    edge crosses, or it has just left, waits for no turn. Torn of what a move changed, on the GPU: the thermal camera 4.8 %
+    -> 0.1 %, the burner 8.1 % -> 0.6 %; O50 failed in 76 frames of the two moves, in none now.
+  - `data/plays/carried_opaque.json`, `bench/carry/carried_opaque_gpu.json` (new); `lab::optics_refractor`.
+
 ## 0.660.2 (2026-12-21, Stage 657; a red walk's SM1 rows attributed to the land that made each)
 
 - `docs/TDD_657_SM1_ROWS_ATTRIBUTED.md` (dev cycle; no behaviour, no record changes; the inbox's q97 (c)).

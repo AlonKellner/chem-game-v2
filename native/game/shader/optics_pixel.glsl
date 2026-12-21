@@ -1974,7 +1974,7 @@ bool bent_waits(vec2 p) {
 	return waits > 0.0 && !(lift_first(p) < 1.0 - waits);
 }
 
-// (Stage 665) a path's key.x where an opaque thing ended its view: this, less what its layers make it (never more)
+// (Stage 665) a path's key.x where an opaque thing ends its view, or a part of it (the thing's edge): this, less what its layers make it (never more)
 const float ENDED_KEY = -10.0;
 Path path_of(vec2 p, float size) {
 	wall_base = 0;
@@ -2010,7 +2010,7 @@ Path path_of(vec2 p, float size) {
 	int listed = int(scene_vec(square).x);
 	bool waits = bent_waits(p);
 	float nearest = -1.0e30; // (Stage 665) the nearest layer of the bodies listed so far
-	bool ended = false; // (Stage 665) and whether an opaque thing ended its view
+	bool ended = false; // (Stage 665) and whether an opaque thing ended its view, or a part of it
 	for (int k = 0; k < GRID_SLOTS; k++) {
 		if (k >= listed) {
 			break;
@@ -2032,9 +2032,12 @@ Path path_of(vec2 p, float size) {
 		// (Stage 665, GAME_SPEC §12.3 "What moves is shown where it is": before a vessel) An opaque thing (a slab, a bar: no
 		// print, coat or display) on a layer nearer the eye than every body listed before it, over the whole pixel, ends
 		// the pixel's view there: what stands behind it is none of the pixel's layers, so nothing bends it and nothing
-		// waits for its rays (as the truth's rays end on it).
+		// waits for its rays (as the truth's rays end on it). Over a part of the pixel (its edge) what stands behind is seen
+		// too, by its rays, and the key alone is the ended one's: as the edge passes, the pixel waits for no turn.
 		float layer = scene_vec(at + 5).y;
-		if (q.layers > 0 && layer > nearest && form.x > 2.5 && form.x < 4.5 && form.w > -0.5 && !(form.x < 3.5 && scene_vec(at + 2).y > 1.5) && l.cover >= 1.0 && l.solid >= 1.0) {
+		bool ends = q.layers > 0 && layer > nearest && form.x > 2.5 && form.x < 4.5 && form.w > -0.5 && !(form.x < 3.5 && scene_vec(at + 2).y > 1.5) && l.cover > 0.0;
+		ended = ended || ends;
+		if (ends && l.cover >= 1.0 && l.solid >= 1.0) {
 			q.layers = 0;
 			q.cover = 0.0;
 			q.glow = vec3(0.0);
@@ -2048,7 +2051,6 @@ Path path_of(vec2 p, float size) {
 			q.ways = false;
 			q.relay = -1;
 			q.relay_k = -1;
-			ended = true;
 		}
 		if (l.cover <= 0.0 || q.layers >= MAX_LAYERS) {
 			continue;

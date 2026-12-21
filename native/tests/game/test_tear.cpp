@@ -316,7 +316,7 @@ TEST_CASE("tear: an opaque thing carried before two bottles ends the view of eve
 	a.open();
 	lab::OpticsScene was;
 	int moves = 0;
-	int64_t over = 0, ended = 0, bottle = 0;
+	int64_t over = 0, ended = 0, bottle = 0, rim = 0;
 	const int step = 2 * sparse();
 	using namespace lab::optics_layout;
 	for (int i = 0; i < 6000 && a.play.next(*a.ui, FRAME_S); ++i) {
@@ -338,15 +338,19 @@ TEST_CASE("tear: an opaque thing carried before two bottles ends the view of eve
 						const float in_x = std::min(x - c[0], c[0] + c[2] - x), in_y = std::min(y - c[1], c[1] + c[3] - y);
 						const bool covered = in_x > 2.0f && in_y > 2.0f && (in_x > 8.0f || in_y > 8.0f);
 						const bool near = x >= c[0] - 3.0f && x < c[0] + c[2] + 3.0f && y >= c[1] - 3.0f && y < c[1] + c[3] + 3.0f;
+						const int bends = lab::optics_refractor(scene, x + 0.5, y + 0.5);
+						double key[4];
+						lab::optics_point_key(scene, x + 0.5, y + 0.5, 1.0, key);
 						if (near && !covered) {
+							// (its edge covers part of a pixel: the bottle bends that one's view still, and its key says the camera is over it)
+							rim += bends == b && key[0] <= -10.0 ? 1 : 0;
 							continue;
 						}
-						const int bends = lab::optics_refractor(scene, x + 0.5, y + 0.5);
 						if (covered) {
 							over += 1;
 							ended += bends < 0 ? 1 : 0;
 						} else {
-							bottle += bends == b ? 1 : 0; // (the bottle bends the view of its own pixels the camera does not cover)
+							bottle += bends == b && key[0] > -10.0 ? 1 : 0; // (the bottle bends the view of its own pixels the camera does not cover)
 						}
 					}
 				}
@@ -356,8 +360,9 @@ TEST_CASE("tear: an opaque thing carried before two bottles ends the view of eve
 			was = scene;
 		}
 	}
-	MESSAGE(moves << " moves: of " << over << " pixels the camera wholly covers within the bottles' rectangles, " << ended << " no vessel bends; " << bottle << " of the bottles' own it does not cover a bottle bends");
+	MESSAGE(moves << " moves: of " << over << " pixels the camera wholly covers within the bottles' rectangles, " << ended << " no vessel bends; " << bottle << " of the bottles' own it does not cover a bottle bends; " << rim << " its edge covers a part of");
 	CHECK(moves > 60);
+	CHECK(rim > 0);
 	CHECK(over > 400 / (sparse() * sparse()));
 	CHECK(ended == over);
 	CHECK(bottle > 400 / (sparse() * sparse()));
