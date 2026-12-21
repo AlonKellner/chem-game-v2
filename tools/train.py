@@ -2872,6 +2872,11 @@ def banner(args=None, branch=None, head=None, state=None, now=None):
     """(Stage 277) At every make in a worktree: its branch's train outcome, the session told without asking. A land
     once (then marked said); a conflict, a records' move or a failure while the branch stands where it was queued."""
     if branch is None:
+        try:  # (Stage 682) remote runs held on this Mac outlive the session that asked, and a restart
+            import remote_hold
+            remote_hold.alive()
+        except OSError:
+            pass
         stalled_banner()
         if not os.environ.get("GITHUB_ACTIONS"):
             try:  # (Stage 628) what waited too long, put to the Inbox and its owner (once in ten minutes on the machine)
