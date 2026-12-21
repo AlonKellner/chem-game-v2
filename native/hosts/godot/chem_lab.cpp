@@ -1735,6 +1735,15 @@ void ChemLab::tear_frame(int step) {
 			return;
 		}
 		const godot::PackedByteArray shown = compute_.shown_pixels();
+		{ // DBG649: a mark's first frames as pictures
+			static int k649 = 0;
+			const char *want = std::getenv("LAB_TEAR_MARK"), *dir = std::getenv("LAB_TEAR_SHOTS");
+			if (want != nullptr && dir != nullptr && std::string(mark) == want && k649 < 20 && shown.size() == static_cast<int64_t>(4) * compute_.width() * compute_.height()) {
+				godot::Ref<godot::Image> im = godot::Image::create_from_data(compute_.width(), compute_.height(), false, godot::Image::FORMAT_RGBA8, shown);
+				im->save_png(godot::String(dir).path_join(godot::String("gpu_") + godot::String::num_int64(k649) + ".png"));
+				++k649;
+			}
+		}
 		if (shown.size() != static_cast<int64_t>(4) * compute_.width() * compute_.height() || cg_ui_tear(ui_, mark, shown.ptr(), compute_.width(), compute_.height(), step) != CG_OK) {
 			godot::UtilityFunctions::push_error("ChemLab: LAB_TEAR: ", shown.size() == 0 ? "no picture of the pass" : cg_last_error());
 		}
