@@ -397,7 +397,8 @@ nor is replaced by it.
   this one ends with its train, its lane held until then (`lane-<lane>.lock`).
 - (Stage 337) **A stage's failure stays its own.** An entry main's own verification fails (`tools/ci.py known`: the
   newest run of `main.yml` and of `verify-main.yml`, traced back to the run that last passed it, the stages landed
-  between) does not fail a train: CI's gate (`tools/ci.py failures RUN`: entries alone, every shard's results there)
+  between; (Stage 667) and what a `make remote-check` on main's own tip failed, its commit main's with `.remote/`
+  alone added, until a newer such run passes it) does not fail a train: CI's gate (`tools/ci.py failures RUN`: entries alone, every shard's results there)
   and the local ones (`gates.sh`'s `GATE_RESULTS_OUT`) are let past it, said in the log and the branches' outcomes,
   for `LAND_KNOWN_MOST_H` (24) hours from main's first failing it; then the fix is owed and it counts again. A train
   of two or more that fails on entries new to main is not halved: they run here on its merges, bisected (`probe`,
@@ -517,7 +518,10 @@ always run. `make gate-clear-cache` empties it.
   tree in its command by its content) key it, so it is not run again while they are unchanged (`pictures_store`,
   `data_sources` and its self-test: 70 s of every pre-land before, a land's sign-off commit or a refresh on the same
   tree running nothing else). Every file it reads must be named, or a stale pass is kept; one without labels runs at
-  every gate.
+  every gate. (Stage 668) A binary of the tree counts wherever the command names it, inside a string too (`sh -c
+  "\"BUILD/chem_tool\" verify ..."`: every golden record and carry entry), with the libraries of the tree it links;
+  by its reach where the impact map has the entry. Before, only a binary given as an argument of its own counted, and
+  a change to the game's code alone left those entries' passes standing.
 
 - **The data's key is its content's** (2026-11-28): each file's blob id as the working tree has it, the same
   edited, staged and committed (`fingerprint`; ctest `gate_cache_fingerprint`, `tools/test_gate_cache.py`). Before,
