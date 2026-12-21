@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 623; iodine and iodide)
+## 0.646.1 (2026-12-20, Stage 623; iodine and iodide)
 
 - `docs/TDD_623_TRIIODIDE.md` (GAME_SPEC §6 Across a boundary; T-SEP-13 part 6, R-SEP-3, R-SEP-6).
   - **Iodide water passes iodine across a still boundary as it should.** The water's triiodide, which gives up its iodine as
