@@ -102,12 +102,57 @@ TEST_CASE("deposits: a cold test tube stood in a warm beaker of iodine takes its
 	MESSAGE("in two minutes: " << tube << " mg on the tube (" << f->wall_c.front() << " C at its floor), " << walls << " mg on the beaker's walls (" << b->wall_c.back()
 			<< " C at its brim, its air " << b->celsius << " C); the iodine in all " << before * 253.809e3 << " mg then, " << total(view) * 253.809e3 << " now");
 	CHECK(tube > 0.1);
-	// the tube's rings over the beaker's brim face the room, which takes no iodine (its water: the room's dew, Stage 441)
+	// the tube's glass over the beaker's brim faces the room, which takes no iodine (its water: the room's dew, Stage 441):
+	// (Stage 591) its top knots hold none
 	size_t over = 0;
 	for (const lab::ItemView::Deposit &d : f->deposits) {
-		over = d.species == "iodine" ? std::max(over, d.ring) : over;
+		for (size_t j = 0; d.species == "iodine" && j < d.knots.size(); ++j) {
+			over = d.knots[j] > 0.0 ? std::max(over, j) : over;
+		}
 	}
-	CHECK(over + 1 < f->wall_c.size());
+	MESSAGE("the tube's highest knot with iodine: " << over << " of " << lab::walls::KNOTS);
+	CHECK(over + 1 < lab::walls::KNOTS);
+	// (Stage 591, GAME_SPEC §18 WP2) what lies on each wall adds up, each cell's at its own knots; and fires on each corrupted
+	CHECK(lab::check_WP2(*f).empty());
+	CHECK(lab::check_WP2(*b).empty());
+	lab::ItemView bad = *f;
+	lab::ItemView::Deposit *iodine = nullptr;
+	for (lab::ItemView::Deposit &d : bad.deposits) {
+		iodine = d.species == "iodine" && !d.knots.empty() && d.mol > 0.0 && iodine == nullptr ? &d : iodine;
+	}
+	REQUIRE(iodine != nullptr);
+	size_t its = 0; // (its knot holding the most)
+	for (size_t j = 0; j < iodine->knots.size(); ++j) {
+		its = iodine->knots[j] > iodine->knots[its] ? j : its;
+	}
+	lab::ItemView more = bad;
+	for (lab::ItemView::Deposit &d : more.deposits) {
+		if (d.species == iodine->species && d.ring == iodine->ring) {
+			d.knots[its] *= 1.001;
+		}
+	}
+	CHECK(lab::check_WP2(more).find("adds to") != std::string::npos);
+	lab::ItemView crossed = bad;
+	for (lab::ItemView::Deposit &d : crossed.deposits) {
+		if (d.species == iodine->species && d.ring == iodine->ring) {
+			// moved to a knot of its other cell (the first of the other's, from the split)
+			size_t j = 0;
+			while (j < d.knots.size() && (0.5 * (lab::walls::knot_from(*lab::glass::find(bad.glassware, bad.nominal_ml), j) + lab::walls::knot_from(*lab::glass::find(bad.glassware, bad.nominal_ml), j + 1)) < bad.wall_split_cm) == (d.ring == 1)) {
+				++j;
+			}
+			REQUIRE(j < d.knots.size());
+			d.knots[j] += d.knots[its];
+			d.knots[its] = 0.0;
+		}
+	}
+	CHECK(lab::check_WP2(crossed).find("wall's") != std::string::npos);
+	lab::ItemView negative = bad;
+	for (lab::ItemView::Deposit &d : negative.deposits) {
+		if (d.species == iodine->species && d.ring == iodine->ring) {
+			d.knots[its] = -d.knots[its];
+		}
+	}
+	CHECK(lab::check_WP2(negative).find("less than nothing") != std::string::npos);
 	// what left is what its mouth let out: no more than it had
 	CHECK(total(view) <= before);
 	// (Stage 589: its walls radiate to its iodine and its bed takes their heat at its side: a tenth of it out, 10.3 %)

@@ -98,7 +98,7 @@ std::vector<Jack> jacks_of(std::string_view kind, const Rect &r);
 // the screen's fixed parts
 constexpr Rect CABINET{ 0, 64, 240, 1016 };
 constexpr Rect TRASH{ 10, 934, 220, 136 }; // at the cabinet's foot (Stage 34): what was put away last, to be taken up again
-constexpr Rect BENCH{ 260, 120, 1120, 600 };
+constexpr Rect BENCH{ 260, 120, static_cast<float>(glass::BENCH_W_PX), static_cast<float>(glass::BENCH_H_PX) }; // (glassware.hpp: the scale's)
 constexpr Rect OUTBOX{ 260, 760, 1120, 300 }; // (Stage 241: the bench's width, the drawer's parts now the cabinet's)
 constexpr Rect EDITOR{ 440, 76, 720, 340 }; // a part's settings, or a rig's, being written
 constexpr Rect READOUT{ 1400, 64, 520, 1016 };
@@ -969,6 +969,17 @@ struct Ui::Impl {
 	float px = 0, py = 0;
 	bool down = false;
 	int drag = -1; // the item in hand
+	// (Stage 647) where the hand holds what is in it: at the pointer; while the pour panel asks what to do with it, where (the pointer is then the panel's, in the screen's pixels, not the room's)
+	// it was let go over the other (the pointer is then the panel's, in the screen's pixels, not the room's), until it is
+	// put down from there or the pointer is the room's again
+	// The pointer is the room's where the room takes it; where something else over the view does (a view's button, a
+	// panel, the notebook), px and py are the screen's pixels there, and what is in hand, drawn in the room, was laid out
+	// from them as if they were the room's: the hand's point is the room's wherever the view is (hand_px, hand_py)
+	bool hand_held = false;
+	float held_x = 0, held_y = 0, hand_px = 0, hand_py = 0;
+	double held_since = -1.0e9; // (and over HAND_S from then, its foot to over the other's mouth)
+	float hand_x() const { return hand_held && drag >= 0 ? held_x : hand_px; }
+	float hand_y() const { return hand_held && drag >= 0 ? held_y : hand_py; }
 	std::vector<ItemView> streams; // the pours' streams, this frame's (Stage 27): bodies of the pass, each a column of its liquid
 	std::vector<OpticsTube> stream_tubes; // (Stage 172) and each one's shoulder at its lip: a bent column, a path's
 	// (Stage 97) the glass tubing's, this frame's: each one's glass with what lies in it, and its path for the optics
@@ -1247,7 +1258,9 @@ struct Ui::Impl {
 		double since = -1.0e9;
 		double turn = 0.0; // (Stage 557) how it was turned, about its lip on the side it was turned to
 		bool by_hand = true; // (Stage 557) let go by a hand; not: an instrument on its way under what is on it
-		std::string out_of; // (Stage 646) what it stood in as it was let go: from there it goes on its way, as from the bench
+		// (Stage 646) what it stood in as it was let go: from there it goes on its way, as from the bench; (Stage 647) or
+		// what it was held over, the panel asking, as it was put in it: into it from there
+		std::string out_of;
 	};
 	std::map<std::string, Landing> landings; // by the item
 	// (Stage 557) how far toward the eye an item is, of the way from the bench's layer to the hand's: it comes there over
@@ -1990,7 +2003,7 @@ struct Ui::Impl {
 	float square() const { return std::fmin(BENCH.w / static_cast<float>(view.cols), BENCH.h / static_cast<float>(view.rows)); }
 	// (Stage 102, GAME_SPEC §13: the scale follows the bench) a bench's drawing scale, its square's share of 40 px: 1 on
 	// the lab's bench of 15 rows; everything on the bench drawn at it (its glass at GLASS_PX_PER_CM times it)
-	float px_scale() const { return square() / 40.0f; }
+	float px_scale() const { return square() / static_cast<float>(glass::SQUARE_PX); }
 	float glass_px_per_cm() const { return GLASS_PX_PER_CM * px_scale(); }
 	Rect square_rect(int col, int row) const { return Rect{ BENCH.x + static_cast<float>(col) * square(), BENCH.y + static_cast<float>(row) * square(), square(), square() }; }
 	// an item's footprint on the bench
@@ -2011,7 +2024,7 @@ struct Ui::Impl {
 	float stand_px(float lift = STAND) const { return lift * px_scale() + LINE_PX; }
 	static constexpr float TALL_MOST = 400; // the tallest glassware is drawn (Stage 52: a burette over a flask, under the top bar)
 	// (Stage 71) glassware's one scale, pixels a centimetre: the 250 mL beaker as wide as it was drawn before (90 px)
-	static constexpr float GLASS_PX_PER_CM = 11.75f;
+	static constexpr float GLASS_PX_PER_CM = static_cast<float>(glass::PX_PER_CM); // (glassware.hpp, Stage 650)
 	// (Stage 319, GAME_SPEC §12.3) the bench's depth: a laboratory bench's (EN 13150's 750 mm; docs/DATA_SOURCES.md,
 	// "The bench's depth"), its placed layer in the middle of it and the wall flush at its back; so the wall stands half
 	// of it behind the bench's plane, at the bench's scale (pixels at 1x)

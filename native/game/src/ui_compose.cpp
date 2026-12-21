@@ -16,6 +16,30 @@
 namespace lab {
 
 namespace {
+
+// (Stage 591, GAME_SPEC §6 "The wall") a vessel's wall as its view says it stands: its floor, its wet wall and its dry
+// wall at its split (none: its shape's rings)
+std::vector<walls::Ring> wall_rings(const ItemView &v, const glass::Vessel &g) {
+	return v.wall_split_cm > 0.0 ? walls::rings_at(g, v.wall_split_cm) : walls::rings_of(g);
+}
+// (Stage 591) what lies on it drawn where it lies: its floor's on its floor, its walls' at their knots (walls::knots_of)
+bool by_knots(const ItemView &v) {
+	return std::any_of(v.deposits.begin(), v.deposits.end(), [](const ItemView::Deposit &d) { return !d.knots.empty(); }) || !v.soot_knots_mg.empty();
+}
+std::vector<walls::Ring> drawn_rings(const ItemView &v, const glass::Vessel &g) {
+	return by_knots(v) ? walls::knots_of(g) : wall_rings(v, g);
+}
+void coats_of(const ItemView::Deposit &d, std::vector<print::Coat> &coats) {
+	if (d.knots.empty() || !(d.mol > 0.0)) {
+		coats.push_back(print::Coat{ d.ring, d.cm3, d.outside, d.liquid, d.cos_theta });
+		return;
+	}
+	for (size_t j = 0; j < d.knots.size(); ++j) {
+		if (d.knots[j] > 0.0) {
+			coats.push_back(print::Coat{ j + 1, d.cm3 * d.knots[j] / d.mol, d.outside, d.liquid, d.cos_theta });
+		}
+	}
+}
 // (Stage 425) a name kept for the process: a body's surface outlives the view that named it
 const char *interned(const std::string &name) {
 	static std::mutex lock;
@@ -246,7 +270,8 @@ auto Ui::Impl::lands() -> void {
 		if (i == drag || (carrying_group() && chosen(i) && view.items[static_cast<size_t>(i)].place == "bench")) {
 			const Rect from_r = i == drag ? taken(drawn(i)) : drawn(i); // (Stage 557: from where it is seen)
 			float angle = 0.0f, pivot_x = 0.0f, pivot_y = 0.0f;
-			const int in = view.items[static_cast<size_t>(i)].place == "in" ? holder_of(i) : -1; // (Stage 646: lifted out of it, let go)
+			// (Stage 646: lifted out of it, let go; Stage 647: held over it, put in it)
+			const int in = view.items[static_cast<size_t>(i)].place == "in" ? holder_of(i) : i == drag && hand_held && to >= 0 && to < supply_base ? to : -1;
 			landings[id(i)] = Landing{ from_r, clock, turned(i, from_r, angle, pivot_x, pivot_y) ? static_cast<double>(angle) : 0.0, i != drag || lifted, in >= 0 ? id(in) : std::string() };
 		}
 	}
@@ -409,7 +434,7 @@ auto Ui::Impl::hand_follow() -> void {
 		}
 		instruments_at[v.id] = now;
 	}
-	const bool over = in_view(px, py);
+	const bool over = in_view(hand_x(), hand_y());
 	if (drag >= 0 && over != hand_viewed) {
 		hand_from = static_cast<double>(hand_scale());
 		hand_viewed = over;
@@ -923,7 +948,7 @@ auto Ui::Impl::compose() -> void {
 						std::vector<print::Coat> coats;
 						for (const ItemView::Deposit &d : v.deposits) {
 							if (d.species == species && (!texture || d.outside == outside)) {
-								coats.push_back(print::Coat{ d.ring, d.cm3, d.outside, d.liquid, d.cos_theta });
+								coats_of(d, coats);
 							}
 						}
 						if (coats.empty() || (!texture && !outside)) {
@@ -945,13 +970,13 @@ auto Ui::Impl::compose() -> void {
 							}
 							const chem::SpeciesId id = lab_table().find(species);
 							const double index = id.index >= 0 ? lab_table().media().refractive_index(id)[589 - 380] : 1.333;
-							const coat::Texture t = coat::of(*g, walls::rings_kept(*g), coats, liquid ? coat::Kind::Drops : coat::Kind::Crystals,
+							const coat::Texture t = coat::of(*g, drawn_rings(v, *g), coats, liquid ? coat::Kind::Drops : coat::Kind::Crystals,
 									static_cast<uint32_t>(print::seed_of(v.id) ^ (print::seed_of(v.id) >> 32)), above, index, 0.0);
 							box = placed_coat(coat, t, g->height, above);
 						} else {
 							coat.over.clear();
 							coat.coat.clear();
-							box = place_print(coat, print::deposit(*g, walls::rings_kept(*g), coats, print::seed_of(v.id)), static_cast<double>(r.h) / g->height);
+							box = place_print(coat, print::deposit(*g, drawn_rings(v, *g), coats, print::seed_of(v.id)), static_cast<double>(r.h) / g->height);
 						}
 						if (!coat.strokes.empty() || !coat.coat.empty()) {
 							const size_t k = thing(who, interned(named), OpticsBody::Print, box, 0.0f, ink, nullptr, in_hand);
@@ -963,12 +988,19 @@ auto Ui::Impl::compose() -> void {
 			if (const glass::Vessel *g = glass_of(v); g != nullptr && !v.soot_mg.empty() && g->height > 0.0) {
 				// (Stage 538, GAME_SPEC §11 "Soot") what a flame left on its outside: a dark film, over its dew
 				std::vector<print::Coat> coats;
-				const std::vector<walls::Ring> rings = walls::rings_of(*g);
+				const std::vector<walls::Ring> rings = drawn_rings(v, *g);
+				// (Stage 591) its floor's, then its walls' at their knots
+				std::vector<double> mg{ v.soot_mg.front() };
+				if (by_knots(v) && !v.soot_knots_mg.empty()) {
+					mg.insert(mg.end(), v.soot_knots_mg.begin(), v.soot_knots_mg.end());
+				} else {
+					mg = v.soot_mg;
+				}
 				double deepest = 0.0;
-				for (size_t k = 0; k < v.soot_mg.size() && k < rings.size(); ++k) {
-					if (v.soot_mg[k] > 0.0) {
-						coats.push_back(print::Coat{ k, 0.0, true, false, 1.0, v.soot_mg[k] * 1e-3 });
-						deepest = std::max(deepest, coat::film_depth(v.soot_mg[k] * 1e-3 / std::max(rings[k].outside_cm2 * 1e-4, 1e-12)));
+				for (size_t k = 0; k < mg.size() && k < rings.size(); ++k) {
+					if (mg[k] > 0.0) {
+						coats.push_back(print::Coat{ k, 0.0, true, false, 1.0, mg[k] * 1e-3 });
+						deepest = std::max(deepest, coat::film_depth(mg[k] * 1e-3 / std::max(rings[k].outside_cm2 * 1e-4, 1e-12)));
 					}
 				}
 				if (1.0 - chem::portable::exp(-deepest * coat::FILM_ASLANT) >= coat::FILM_UNSEEN) {

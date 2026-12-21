@@ -647,6 +647,11 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 	if (m.tutor_rec) {
 		m.tutor_rec->pointer(x, y, down, (mods & ModRight) != 0); // (Stage 234) named before the screen takes it
 	}
+	{
+		const bool viewed = m.zoomed() && Impl::in_view(x, y); // (Stage 647: the hand's point, the room's wherever the view is)
+		m.hand_px = viewed ? layout_x(m.vw, Impl::VIEW_ROOM, x) : x;
+		m.hand_py = viewed ? layout_y(m.vw, Impl::VIEW_ROOM, y) : y;
+	}
 	[&] {
 		if (m.keep_press(x, y, down)) {
 			return; // (Stage 200: the closing question takes every press while it stands, and records none)
@@ -704,9 +709,13 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 		}
 		// over the room, a point of the view: where it is in the room's layout (Stage 42; at 1x, itself)
 		const float screen_y = y; // (Stage 345: the pour bar is the screen's, unzoomed)
-		if (m.zoomed() && m.room_at(x, y)) {
+		const bool of_room = m.room_at(x, y);
+		if (m.zoomed() && of_room) {
 			x = layout_x(m.vw, Impl::VIEW_ROOM, x);
 			y = layout_y(m.vw, Impl::VIEW_ROOM, y);
+		}
+		if (!m.panel) {
+			m.hand_held = false; // (Stage 647: the panel closed)
 		}
 		const bool pressed = down && !m.down, released = !down && m.down;
 		m.mods = mods;

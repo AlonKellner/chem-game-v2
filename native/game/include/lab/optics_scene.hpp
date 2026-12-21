@@ -44,8 +44,12 @@ namespace optics_layout {
 // (Stage 568, GAME_SPEC §12.3 "What is held up, drawn where it was") Its eighteenth (TINTS_LIE): where its colour alone changed with its
 // content, which moves no ray (what it holds up by height): a bit a cell of TINT_CELL rows of the screen from TINT_FROM over
 // its top, 24 a number, the first and the last cell all beyond.
-inline constexpr int SHAPE_BLOCK = 18;
-inline constexpr int STRATA_LIE = 40, STRATA_SETS = 44, SURFACE_LIE = 48, SLABS_LIE = 60, SLABS_MOST = 4, TINTS_LIE = 68;
+// (Stage 645, GAME_SPEC §11 What floats) Its nineteenth and twentieth (RAFT_LIE): what floats at its surface, the heap it
+// stood as on its floor: its cone over its top slab's top (its height, half width and half depth; its middle (x, y), as
+// the sediment's pile's; a height of 0: none, the slab level as before), its top slab's index, and 1 where its slabs'
+// levels are their own over its surface (something stands over it: else the top one's is drawn past it, cut by it).
+inline constexpr int SHAPE_BLOCK = 20;
+inline constexpr int STRATA_LIE = 40, STRATA_SETS = 44, SURFACE_LIE = 48, SLABS_LIE = 60, SLABS_MOST = 4, TINTS_LIE = 68, RAFT_LIE = 72;
 inline constexpr double TINT_CELL = 12.0, TINT_FROM = 24.0;
 // (Stage 83) the head's 39th and 40th numbers (its tenth vec4's z and w): the body's depth (pixels away from the eye
 // from its layer's plane), and the body it stands in, its index and one more; on a body that stands in none, how many
@@ -1288,6 +1292,10 @@ inline constexpr double OPTICS_BENT_TURN_PX = 1.0, OPTICS_BENT_A_FRAME = 8192.0,
 // within OPTICS_COLOUR_HELD, its liquid's index within OPTICS_BENT_HELD_PX (while a slight move of one is being taken up, OPTICS_BENT_TURN_PX, Stage
 // 564), its surface within OPTICS_SURFACE_HELD_PX (a stirred one's OPTICS_VORTEX_HELD_PX). "" when it holds.
 std::string check_O43(const OpticsScene &drawn, const OpticsScene &there);
+// O52, what a body does not hold it lays nothing of (GAME_SPEC §18, Stage 636): every vessel's body (not a path's) that
+// holds no liquid lays its liquid's level and vortex (its lie's 15 to 18, 20 and 21) as 0, as no ray reads them, so that
+// they tell no change (its content's tag, the rows it changed on). "" when it holds.
+std::string check_O52(const OpticsScene &scene);
 // O49, a slight move of the rays is taken up once by each tile, in its turn (GAME_SPEC §18, Stage 564): between two scenes
 // in which only liquids' indices moved, each by less than OPTICS_BENT_TURN_PX, every `step`-th pixel of the screen is told
 // of it (path_of's shape) in the frame its tile's turn comes and in no other, none waits again before all have, and no frame

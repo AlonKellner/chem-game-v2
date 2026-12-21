@@ -668,8 +668,10 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 			if (made && item.kind == Kind::Vessel) {
 				// its wall as rings (Stage 53): each its share of the glass by the glass it holds, its share of the loss to
 				// the room by the outside it has; along the wall, conduction through the glass between their middles;
-				// and each to every cell of its column, by what it touches there (its conductances set every step)
-				const std::vector<walls::Ring> rings = walls::rings_of(*made);
+				// and each to every cell of its column, by what it touches there (its conductances set every step).
+				// (Stage 591, GAME_SPEC §6 "The wall") Three: its floor, its wet wall and its dry wall, split at its liquid's
+				// level (built dry: the first step moves the glass to the level, set_walls)
+				const std::vector<walls::Ring> rings = walls::rings_at(*made, made->floor);
 				double glass = 0.0, outside = 0.0;
 				for (const walls::Ring &r : rings) {
 					glass += r.glass_cm3;
@@ -685,7 +687,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				}
 				const double loss = number(j, "loss", 0.5);
 				for (size_t k = 0; k < rings.size(); ++k) {
-					const CellId ring = b.add_cell(item.id + (k == 0 ? std::string(".floor") : ".ring" + std::to_string(k)));
+					const CellId ring = b.add_cell(item.id + (k == 0 ? std::string(".floor") : (k == 1 ? std::string(".wet") : std::string(".dry"))));
 					b.set_amount(ring, wall, amount(wall_mol * rings[k].glass_cm3 / glass)).set_temperature(ring, item_kelvin);
 					item.outside.push_back(b.add_edge(ring, impl->room, PHASES_NONE, own ? outside_of(rings[k], *made, table.species(wall), room_kelvin, room_kelvin) : loss * rings[k].outside_cm2 / outside));
 					if (k > 0 && conductivity > 0.0) {

@@ -5172,9 +5172,9 @@ says each source's terms and whether what derives from it may ship. The game rea
 
 | Rows | Source | What was read | Held to | Confidence |
 |---|---|---|---|---|
-| Descriptors | OpenPOM's `curated_GS_LF_merged_4983.csv` (github.com/BioMachineLearning/openpom): Leffingwell's and GoodScents' labels merged | 4,983 molecules, 138 descriptors, 0 or 1 | its hash | Research only: Leffingwell is CC BY-NC, GoodScents a scrape |
+| Descriptors | OpenPOM's `curated_GS_LF_merged_4983.csv` (github.com/BioMachineLearning/openpom): Leffingwell's and GoodScents' labels merged | 4,983 molecules, 138 descriptors, 0 or 1 | its hash | Leffingwell is CC BY-NC, GoodScents a scrape with no terms stated. **Allowed in the rows and in training** (the user, 2026-12-21, through the inbox: "I approve of using the non-commercial fragrance data. It falls under fair use, and we're not selling this game anyway."); until then research only. The decision rests on the game not being sold: selling it reopens it. Credited where a row takes its words |
 | Ratings | Keller and Vosshall 2016, BMC Neurosci. 17:55 (pyrfume-data's processed files) | 476 structures: the mean of 55 people's intensity, pleasantness, familiarity, "I smell something" and 19 descriptors at two dilutions a hundredfold apart | its hash; `test_rows.py` | High for the means; a rating of a blank is not nought. Data under the CC0 waiver |
-| Profiles | Dravnieks 1985, ASTM DS 61 (pyrfume-data) | 138 molecules, 146 descriptors | its hash | Research only: no terms stated |
+| Profiles | Dravnieks 1985, ASTM DS 61 (pyrfume-data) | 138 molecules, 146 descriptors | its hash | No terms stated. **Allowed in the rows and in training** by the same decision of the user's (2026-12-21); until then research only |
 | Thresholds | Abraham et al. 2012, Chem. Senses 37:207 (pyrfume-data) | 266 molecules' log(1/ODT), ODT in ppm by volume; 193 of the paper's 353 are Nagata 2003's | its hash; acetic acid's and methanethiol's against Nagata's table | High: one method (the triangle odour bag) behind most |
 | Odour statements | PubChem's annotations under "Odor" (the Hazardous Substances Data Bank) | 2,356 compounds' statements, 2,167 with a structure: the words, "odourless" (682 wholly), irritant words, a hedonic sign | their hashes; `test_pubchem.py` (31 cases) | Medium: free text read by rules; many references behind it |
 | Thresholds, hazard data | PubChem's annotations under "Odor Threshold" | 452 molecules' thresholds in air, parsed to ppm (ppb, mg/m³ and ranges converted; a threshold in water left out) | the 155 shared with Abraham's: r 0.71, 0.93 log units higher in the mean, RMSE 1.51 | Low to medium: many methods, some recognition thresholds. A scale of its own in the model |
@@ -5236,7 +5236,8 @@ Checked: the calibration against Nagata on five compounds neither source's fit h
 butane three orders off (Ruth 1986's 1.2 to 6.2 ppm), where Nagata's was taken. Confidence: high for the measured
 thresholds' order of magnitude (laboratories differ by a factor of ten on one compound); medium for the calibrated
 ones; low for the four estimated. The fragrance labels (GoodScents, Leffingwell) are shown to the author for
-reference and are in no row.
+reference and are in no row yet: since the user's decision of 2026-12-21 (the row above) they may be, and the stage
+that describes a compound from every source together puts them there.
 
 ## Sodium dodecyl sulfate (Stage 605)
 

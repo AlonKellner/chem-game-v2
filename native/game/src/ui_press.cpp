@@ -649,6 +649,10 @@ auto Ui::Impl::press(float x, float y) -> void {
 					return;
 				}
 				panel = true;
+				hand_held = true; // (Stage 647: held there while the panel asks)
+				held_x = px;
+				held_y = py;
+				held_since = clock;
 				from = drag;
 				to = target;
 				pour_fraction = view.items[static_cast<size_t>(drag)].liquid_ml > 50.0 ? 50.0 / view.items[static_cast<size_t>(drag)].liquid_ml : 1.0;

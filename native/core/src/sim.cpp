@@ -207,6 +207,26 @@ void Simulation::index_reactions() {
 			partners_.push_back(p);
 		}
 	}
+	// (Stage 623) X + B -> S, X one of its reactants, one to one, S its one product, dissolved: S holds X
+	for (Partner &p : partners_) {
+		for (const Reaction &e : equilibria_) {
+			int32_t made = -1, makes = 0;
+			bool takes = false;
+			for (const Term &t : e.terms()) {
+				takes = takes || (t.species.index == p.dissolved && t.nu == -1);
+				made = t.nu > 0 ? t.species.index : made;
+				makes += t.nu > 0 ? 1 : 0;
+			}
+			if (takes && makes == 1 && table.species(SpeciesId{ made }).phase == Phase::Aqueous) {
+				for (const Term &t : e.terms()) {
+					made = t.species.index == made && t.nu == 1 ? made : (t.species.index == made ? -1 : made);
+				}
+				if (made >= 0) {
+					p.holders.push_back(made);
+				}
+			}
+		}
+	}
 }
 
 // (Stage 386) each rated reaction's state per cell moved to its place in the lists as they are now, by its id: where
@@ -2895,11 +2915,19 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 	const SpeciesTable &table = world_.species();
 	const std::span<const Edge> edges = world_.edges();
 	std::map<int32_t, std::vector<int32_t>> by_gas; // (each gas cell's faces, in the edges' order)
+	// (Stage 591, GAME_SPEC §6 "The wall") a face read along its height is one entry a knot: each its share of the face,
+	// at its glass's temperature there, giving back only what lies at it
+	std::map<int32_t, std::vector<int32_t>> knot_of;
 	for (const int32_t at : faces) {
 		const Edge &e = edges[static_cast<size_t>(at)];
 		if (e.open && e.deposit > 0.0 && !world_.held_off(Process::Exchange, e) && !world_.meta(e.a).reservoir && !world_.meta(e.b).reservoir && !world_.meta(e.a).frozen &&
 				!world_.meta(e.b).frozen) {
-			by_gas[e.b.index].push_back(at);
+			const FaceKnots *read = world_.face_knots(EdgeId{ at });
+			const size_t n = read != nullptr ? read->knots.size() : 1;
+			for (size_t j = 0; j < n; ++j) {
+				by_gas[e.b.index].push_back(at);
+				knot_of[e.b.index].push_back(read != nullptr ? static_cast<int32_t>(j) : -1);
+			}
 		}
 	}
 	// (Stage 441) each gas's vapours (wall_groups_: a condensed species to its vapour, a liquid's or a solid's, whatever its
@@ -2957,11 +2985,24 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 		if (!(n_gas > 0.0)) {
 			continue;
 		}
-		std::vector<double> kelvin(list.size(), 0.0);
+		// (Stage 591) each entry's wall at its knot's temperature (where it takes and gives), and its cell's own (what it
+		// gives carries: the cell is of one temperature, its knot's only says where)
+		std::vector<double> kelvin(list.size(), 0.0), share(list.size(), 1.0), cell_kelvin(list.size(), 0.0);
+		const std::vector<int32_t> &knots = knot_of[gas_index];
 		for (size_t i = 0; i < list.size(); ++i) {
 			const Thermal &tw = thermal(edges[static_cast<size_t>(list[i])].a);
 			kelvin[i] = tw.defined ? tw.temperature : 0.0;
+			cell_kelvin[i] = kelvin[i];
+			if (knots[i] >= 0) { // (Stage 591: its knot's)
+				const FaceKnot &kn = world_.face_knots(EdgeId{ list[i] })->knots[static_cast<size_t>(knots[i])];
+				kelvin[i] = tw.defined ? kn.kelvin : 0.0;
+				share[i] = kn.share;
+			}
 		}
+		// (Stage 591) what lies at an entry's knot of a species: the share of its wall's amount (the whole, a face as one)
+		const auto lies = [&](size_t i, SpeciesId species) {
+			return knots[i] < 0 ? 1.0 : world_.face_knots(EdgeId{ list[i] })->lies_at(species.index, static_cast<size_t>(knots[i]));
+		};
 		// (Stage 441) each vapour relaxed once over its faces toward its saturation over the pair stable at each wall's
 		// temperature (the least: ice's under 0 C, water's over it); one pair alone (iodine's) is Stage 425's to the bit.
 		// A face gives back only where its wall's condensate is (its wet face); it takes on any
@@ -3019,7 +3060,7 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 							held[i] = h;
 							stable[i] = p;
 						}
-						holds = holds || world_.snapshot_cell(e.a).amount[static_cast<size_t>(condensed_of(*group[p]).index)] > 0;
+						holds = holds || (world_.snapshot_cell(e.a).amount[static_cast<size_t>(condensed_of(*group[p]).index)] > 0 && lies(i, condensed_of(*group[p])) > 0.0);
 					}
 					const auto w = wet.find(std::make_pair(e.a.index, vapour_index));
 					const bool gives = holds && w != wet.end() && w->second.second == list[i];
@@ -3028,7 +3069,7 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 					}
 					gives_back[i] = gives ? 1 : 0;
 					const double c = pressure / (GAS_CONSTANT * 0.5 * (tg.temperature + kelvin[i]));
-					k[i] = e.deposit * deposit_share(table, vapour, 0.5 * (tg.temperature + kelvin[i])) * c / n_gas; // (its own, at its film's)
+					k[i] = e.deposit * share[i] * deposit_share(table, vapour, 0.5 * (tg.temperature + kelvin[i])) * c / n_gas; // (its own, at its film's)
 					sum_k += k[i];
 					sum_kn += k[i] * held[i];
 				}
@@ -3091,7 +3132,8 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 				if (held_by_liquid) {
 					mol = to_balance(i, mol);
 				}
-				const int64_t signed_q = carry_over(carry_key(Process::Exchange, static_cast<int32_t>(at), static_cast<int32_t>(x)), mol / MOL_PER_QUANTUM);
+				// (Stage 591) a knot's own remainder: its index over the species' in the key's species field
+				const int64_t signed_q = carry_over(carry_key(Process::Exchange, static_cast<int32_t>(at), static_cast<int32_t>(x) | ((knots[i] + 1) << 16)), mol / MOL_PER_QUANTUM);
 				// (the change of phase in the wall's cell, at the wall's temperature: only the gas crosses the face)
 				if (signed_q > 0) {
 					const Reaction &reaction = *group[stable[i]]; // (as the phase stable there)
@@ -3105,7 +3147,7 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 					CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
 					refused = transform(e.a, reaction, -q);
 					CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
-					deposited_.push_back(Deposited{ EdgeId{ static_cast<int32_t>(at) }, vapour, solid, true, n_held / n_gas, n_end / n_gas, pressure, kelvin[i], tg.temperature, q, held_by_liquid });
+					deposited_.push_back(Deposited{ EdgeId{ static_cast<int32_t>(at) }, vapour, solid, true, n_held / n_gas, n_end / n_gas, pressure, kelvin[i], tg.temperature, q, held_by_liquid, 0, knots[i] });
 				} else if (signed_q < 0 && gives_back[i] != 0) {
 					// given back from what the wall holds: the stable phase's first, then the others' in their order
 					int64_t left = -signed_q;
@@ -3128,7 +3170,9 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 							}
 							keep = solute && others == 0 ? 1 : 0;
 						}
-						const int64_t q = std::min(left, on.amount[static_cast<size_t>(solid.index)] - keep);
+						// (Stage 591) no more than lies at its knot
+						const int64_t lying = knots[i] < 0 ? on.amount[static_cast<size_t>(solid.index)] : static_cast<int64_t>(std::floor(lies(i, solid) * static_cast<double>(on.amount[static_cast<size_t>(solid.index)])));
+						const int64_t q = std::min({ left, lying, on.amount[static_cast<size_t>(solid.index)] - keep });
 						if (q <= 0) {
 							continue;
 						}
@@ -3137,9 +3181,9 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 						const SpeciesAmount as_gas[] = { SpeciesAmount{ vapour, Amount{ q } } };
 						Refusal refused = transform(e.a, reaction, q);
 						CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
-						refused = transfer(EdgeId{ static_cast<int32_t>(at) }, e.a, as_gas, enthalpy_carried(table, as_gas, kelvin[i]));
+						refused = transfer(EdgeId{ static_cast<int32_t>(at) }, e.a, as_gas, enthalpy_carried(table, as_gas, cell_kelvin[i]));
 						CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
-						deposited_.push_back(Deposited{ EdgeId{ static_cast<int32_t>(at) }, vapour, solid, false, n_held / n_gas, n_end / n_gas, pressure, kelvin[i], kelvin[i], q, held_by_liquid, had });
+						deposited_.push_back(Deposited{ EdgeId{ static_cast<int32_t>(at) }, vapour, solid, false, n_held / n_gas, n_end / n_gas, pressure, kelvin[i], cell_kelvin[i], q, held_by_liquid, had, knots[i] });
 					}
 				}
 			}

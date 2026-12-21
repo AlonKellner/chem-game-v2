@@ -146,8 +146,8 @@ auto Ui::Impl::frame_of(int index, float x, float y, double &u, double &v) const
 auto Ui::Impl::probe_point(int index, float &x, float &y) const -> bool {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
 	if (probing == index) {
-		x = px;
-		y = py;
+		x = hand_x(); // (Stage 647: the hand's point)
+		y = hand_y();
 		return true;
 	}
 	if (!v.probe_on.empty()) {
@@ -354,7 +354,7 @@ auto Ui::Impl::camera_frame(int index) const -> Rect {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
 	const Rect screen = camera_screen(drawn(index));
 	if (framing == index) {
-		return Rect{ px - frame_dx, py - frame_dy, screen.w, screen.h };
+		return Rect{ hand_x() - frame_dx, hand_y() - frame_dy, screen.w, screen.h }; // (Stage 647: the hand's point)
 	}
 	if (v.thermal.frame_room) {
 		return Rect{ BENCH.x + static_cast<float>(v.thermal.frame_x) * square(), BENCH.y + static_cast<float>(v.thermal.frame_y) * square(), screen.w, screen.h };
