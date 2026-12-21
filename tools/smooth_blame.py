@@ -256,8 +256,14 @@ def bisect(plan_doc, names, out, build=None, probe=None):
     else:
         commits = chain[first:]
         kept = {n: record_at(bad, n) for n in names}
+        walk = probe or probe_at(kept, build or os.path.join(ROOT, "native", "build-blame"))
+        result["probes"] = []  # (each commit built and walked: its cost, said in the blame's summary)
+
+        def counted(commit, ids):
+            result["probes"].append([commit, sorted(ids)])
+            return walk(commit, ids)
         found = search(commits, [{"key": f"{r['id']}|{r['key']}", "id": r["id"], "good": r["good"]} for r in rows],
-                       probe or probe_at(kept, build or os.path.join(ROOT, "native", "build-blame")))
+                       counted)
         for r in rows:
             sha, candidates = found[f"{r['id']}|{r['key']}"]
             stage, subject = owner_of(sha) if sha else (None, "")
@@ -280,7 +286,8 @@ def collect(plan_doc, outs):
                                           "candidates": [], "why": "older than the walks read" if not r["good"]
                                           else "its bisect gave no answer"})
             for r in plan_doc["rows"]]
-    return {"run": plan_doc["run"], "bad": plan_doc["bad"], "rows": rows}
+    return {"run": plan_doc["run"], "bad": plan_doc["bad"], "rows": rows,
+            "probes": sum(len(o.get("probes", [])) for o in outs), "shares": len(outs)}
 
 
 def summary(blame):
@@ -289,6 +296,8 @@ def summary(blame):
         who = (f"Stage {r['stage']}" if r.get("stage") else (r.get("subject") or "")[:60] or r.get("why")
                or f"one of {len(r.get('candidates') or [])} commits")
         lines.append(f"- {r['id']}: {r['kind']} {r['said']} — {who}" + (f" ({r['first'][:9]})" if r.get("first") else ""))
+    if blame.get("shares"):
+        lines += ["", f"{blame.get('probes', 0)} probes (a build and its walks each) in {blame['shares']} shares"]
     return "\n".join(lines) + "\n"
 
 
@@ -345,10 +354,12 @@ def self_test():
                                                    {"id": "x", "key": "B", "kind": "new", "said": "s", "good": None},
                                                    {"id": "y", "key": "C", "kind": "worse", "said": "s", "good": "g"}]}
     blame = collect(plan_doc, [{"rows": [{"id": "x", "key": "A", "kind": "new", "said": "s", "good": "g",
-                                          "first": "f" * 40, "stage": 640, "subject": "Merge Stage 640: x"}]}])
+                                          "first": "f" * 40, "stage": 640, "subject": "Merge Stage 640: x"}],
+                                "probes": [["c1", ["x"]], ["c2", ["x", "y"]]]}])
     assert [r.get("stage") for r in blame["rows"]] == [640, None, None]
     assert blame["rows"][1]["why"] == "older than the walks read" and blame["rows"][2]["why"] == "its bisect gave no answer"
     assert "Stage 640" in summary(blame) and "older than the walks read" in summary(blame)
+    assert "2 probes (a build and its walks each) in 1 shares" in summary(blame), summary(blame)
     print("smooth_blame: self-test passed")
     return 0
 
