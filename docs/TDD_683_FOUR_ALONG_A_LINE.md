@@ -4,14 +4,14 @@ Main's verification failed `lab_tests.ghost.1` (Stage 77's: the freezing point's
 pile lowered slowly). It passes at Stage 591's parent and fails at its merge: 421 of the band's 2,880 pixels visibly
 apart from the truth. The inbox: fix it before Stage 670's records, the cause before the fix.
 
-**Status: in work.**
+**Status: built; its look and its sign-off asked.**
 
 | Phase | What | Status |
 |---|---|---|
 | 683.1 | The cause | Done (§1) |
 | 683.2 | What shows least gives way, and fades before it does (the pass's walk, a pixel's own layers) | Done (§2) |
 | 683.3 | Tests | Done (§3) |
-| 683.4 | Its cost | In work (§4) |
+| 683.4 | Its cost | Done (§4) |
 
 ## 1. The cause
 
@@ -67,10 +67,34 @@ wall straight through between sharp edges, nothing of the pile in it, a mark of 
     0.011, a jump.
   - A renderer that kept its pixels from frame to frame as the coat grew agrees with one made new (0.46 apart on the
     eye metric): none stays given way.
+- **By eye**, the freezing point's bath seen close from its start (`data/plays/bath_start.json`): before, a clear band a
+  tenth of the bath's height across the pile, its graduation mark gone; after, the pile whole, at the start, at 2 s and at
+  5 s of the bench's clock. Stage 669's session saw the same of its own pictures: the band there on main at the start and,
+  in slivers a pixel high, at 5 s; gone with this stage alone.
 
 ## 4. What it costs
 
-@@COST@@
+The pass's time on the graphics card (`make pass-times`, three turns each, turn about, the rays' budget the host's), this
+branch against the main it began from (a5f4f24c2; the branch holds Stages 653, 655, 661 and 644 besides, merged since).
+A mark is its median, with its turns' range.
+
+| Play | Mark | Before | After |
+|---|---|---|---|
+| The ice bath's first seconds (`bath_start`) | the first half second | 2.25 ms (2.23 to 2.29) | 2.30 (2.29 to 2.32) |
+| | the next three seconds of frames | 2.60 (2.58 to 2.62) | 3.07 (2.65 to 3.16) |
+| | and five | 2.92 (2.90 to 2.94) | 2.97 (2.94 to 3.03) |
+| | every pixel begun again | 48.2 (48.1 to 48.3) | 49.7 (49.2 to 50.0) |
+| Close views (`census_close`) | held at fit, 2.4x, 6x | 3.07, 3.88, 1.99 | 3.02, 3.87, 1.82 |
+| | arriving at 2.4x, 6x | 12.9, 16.4 | 12.8, 17.0 |
+| The pace's bench (`cost`) | settled, carry, pour, stir | 3.09, 5.36, 5.96, 4.64 | 3.05, 5.37, 5.85, 4.53 |
+
+- **On the two benches no coat crowds**, nothing moves beyond what the turns differ by themselves, but for one turn-about
+  restart 1 % faster.
+- **On the ice bath** it is dearer where the band was: at most half a millisecond, one turn of three nearly nothing. The
+  rows of the band now draw the bath and its pile, which they left out. What of it is this stage's and what Stage 661's
+  (it changed how the ice melts) is not told apart.
+- Nothing held passes 8.33 ms that did not (arriving at a close view did, and does: T-REN-ZOOM's).
+- **The limit of four stays**: raising it was not tried, for the band is gone without it.
 
 ## 5. Open
 
