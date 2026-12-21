@@ -368,7 +368,62 @@ the table as found, paired):
 - The sheet: `build/smell/ablation659/4_several_starts_and_numbers_at_rest.png` (ten lab smells, as found and by
   each reading, the numbers at rest named under each).
 
-*(The wide table's counts and measures are written here when its runs end.)*
+### 9.5 The wide table (`wide16`, `lab16`)
+
+Made by the plan's steps, on the GPU in holds of under fifteen minutes each (a short run waiting was let in between
+any two; 2026-12-21, 15:15 to 21:49):
+
+| Step | What | Holds |
+|---|---|---|
+| Five starts | each of the 578 distinct words' looks found against its own lab start (`lab_l1_0.1_0` to `_4`), `EDGE=two`, `L1=0.1` | 9 a start, about 8 minutes each |
+| Their middle | each row from its most central start (`make smell-middle NAME=wide_m5`); the lab's rows are `lab_m5a_p` | none |
+| A polish | 60 steps at 0.02, a part at a time against every other row as it stands (`wide_m5_p`) | 2 |
+| Numbers at rest | the reading between (9.3), decided by the finder's encoder; kept as `wide16` and `lab16` | 1 |
+
+The rows of each start in the middle: 99, 101, 122, 130 and 126 (none gone astray). Two starts agree 0.55 in
+colours, 0.23 in knobs, 0.26 in softnesses, and a row is nearer its own row of the other start than another's 0.81
+of the time: the lab's 43 said the same (section 3).
+
+**At rest** (the reading between): the eye passes 570 of 578 rows; the recognition refuses 151 of them; a row has
+2.02 of its 6 such numbers at nothing (soft after 304 rows, soft before 289, breakup 293, wiggle 138, rough 87, curl
+57); the finder's encoder, on sightings it was not chosen by, 0.653 before and 0.732 after.
+
+**Measured** (`make smell-tell MODEL=table:<name> RECORD=1`, `bench/smell/tell.json`; SigLIP 2, which took no part
+in finding or resting; every distinct words' look):
+
+| | Stage 654's (`wide`, 562 looks) | Polished, before rest (`wide_m5_p`, 578) | **`wide16`** (578) |
+|---|---|---|---|
+| D1 a sighting given to its own look (chance 0.002) | 0.562 | 0.556 | **0.624** |
+| D2 pairs the same to the eye (of smells not alike) | 23 (20) | 6 (6) | **6 (5)** |
+| D4 pairs the same: red-blind, green-blind, no hue | 46, 45, 182 | 30, 31, 179 | **16, 27, 147** |
+| D4 recognised: red-blind, green-blind, no hue | 0.37, 0.38, 0.20 | 0.35, 0.38, 0.22 | **0.40, 0.43, 0.29** |
+| S1 a lab picture's own words; form alone; colour alone | 0.826; 0.695; 0.732 | 0.850; 0.656; 0.742 | 0.844; 0.644; 0.735 |
+| D3 looking apart tracks smelling apart (the lab's) | 0.155 | 0.220 | 0.206 |
+| D5 a number's spread; directions filled | 0.18 to 0.31; 0.81 | 0.17 to 0.28; 0.73 | 0.17 to 0.34; 0.69 |
+| S2 the nearest look of the user's own group (chance 0.32) | 0.76 | 0.60 | 0.52 |
+| M1 a mixture's walk in order (the least pair); M2 its largest step at worst (even: 0.062) | 0.924 (0.38); 0.305 | 0.946 (0.74); 0.202 | 0.887 (0.43); 0.228 |
+| P1 a pulse moves the colours: median; least (under one) | 2.71; 0.56 (23 of 553) | 2.72; 0.52 (35 of 564) | 2.72; 0.52 (35 of 564) |
+| P2 D1 at a pulse's top | 0.07 | 0.05 | 0.07 |
+
+And the lab's 43 (`lab16` against Stage 658's record of `lab`, the edge a pixel wide): D1 0.826 to **0.942**, S1
+0.832 to 0.866, D3 0.195 to 0.329, D2 0 and 0, D4 recognised 0.73, 0.76, 0.59; M1 0.969 to 0.934.
+
+What it says:
+
+- **The look is told apart better**: a sighting finds its own look among 578 more often (0.62 against 0.56), the
+  pairs the eye cannot tell apart are a quarter (6 against 23), and every eye that sees colours otherwise does
+  better. The six pairs left are smells close in words ("ethereal" and "pungent, sweet, ethereal"; "acetic, sour"
+  and "solvent" the farthest).
+- **Most of the gain is the numbers at rest** (D1 0.556 to 0.624 on the same rows): a plainer form survives being
+  cut, turned and faded, as on the lab's 43 (9.4).
+- **What it costs: a mixture's walk is a little less in order** (M1 0.946 to 0.887 by the rest; the least pair 0.74
+  to 0.43): a number at nothing in one part and not in the other jumps into the walk's middle. M2, the largest step,
+  stays under Stage 654's. The game's mixture rule (step 5) blends a row's numbers before drawing, so this is a
+  measure for that step to watch, not a failure (M1 has no bound).
+- **S2 falls** (0.76 to 0.52 on 25 looks): the user's three groups are less each other's nearest. The plan allows
+  alike smells to look alike and asks nothing of unlike groups beyond D2; on 25 looks one look is 0.04.
+- The table, as numbers: 578 rows of 16 and the lab's 43, `made/learned/table_wide16.npz` (292 KB) and
+  `table_lab16.npz`. What the game ships of it is Stage 684's (`data/smell/`).
 
 ## 10. Verification
 
@@ -376,8 +431,9 @@ the table as found, paired):
   slope at a finding's start; one set before the morph varies within a picture and one laid on after does not;
   the shader draws both (the limits above); a finding keeps its pins and pays only for the form's numbers that
   have a nothing; the knobs' panel holds every number of a row.
-- `make smell-check`: 350 passed. `make smell-knobs CHECK=1`: the panel compiles its shader and draws in a
+- `make smell-check`: 358 passed. `make smell-knobs CHECK=1`: the panel compiles its shader and draws in a
   headless browser.
+- The wide table's and the lab's measures recorded (`bench/smell/tell.json`, `table:wide16`, `table:lab16`).
 - `SKIP_GODOT=1 make gate`.
 
 ## Phases
@@ -388,6 +444,6 @@ the table as found, paired):
 | 2 | The edge's two softnesses in the look, the shader and the finder; the knobs' panel; tests | done |
 | 3 | The plan asked of the inbox (question 107) and answered by the user | done |
 | 4 | Descriptions from every source together; compared to a chemical | done |
-| 5 | Looks from several starts: the lab's 43, then the wide table; numbers at rest | running |
-| 6 | The measures against today's table; documents, gate | |
+| 5 | Looks from several starts: the lab's 43, then the wide table; numbers at rest | done |
+| 6 | The measures against today's table (9.5); documents, gate | done |
 | 7 | Sign-off | |

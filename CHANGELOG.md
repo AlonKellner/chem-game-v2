@@ -31,6 +31,11 @@
   look stays the same in kind, a row's switch kept only where it loses no sighting by the finder's own encoder.
   On the lab's table 1.86 of a row's 6 such numbers go to nothing and the recognition by the scoring encoder
   rises 0.020 ± 0.005 (the strict reading, pixel by pixel for all: -0.012 ± 0.005).
+- **The wide table** (`wide16`, 578 looks, and the lab's `lab16`; five starts, their middle, a polish, numbers at
+  rest; about six hours of the GPU in holds of under fifteen minutes): against Stage 654's, a sighting finds its own
+  look 0.624 of the time (0.562), 6 pairs the same to the eye (23), recognised by red-blind, green-blind and no-hue
+  eyes 0.40, 0.43, 0.29 (0.37, 0.38, 0.20); a mixture's walk a little less in order (0.887, 0.924). The lab's 43:
+  0.942 (0.826). Recorded in `bench/smell/tell.json`.
 
 ## 0.660.0 (2026-12-21, Stage 660; solubility's golden record played in parts)
 
