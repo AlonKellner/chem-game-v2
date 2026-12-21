@@ -102,6 +102,9 @@ The walk of the five after the order fix: ammine 9, ammine 11, alum 8, charles 3
 and on its way out of a vessel (Stage 557), and was laid from the lab's place otherwise. With this stage the thermometer
 on its way into a vessel is in it once its bulb is under the mouth, no longer the hand's: its stem was cut at the beaker's
 mouth and laid at once where the thermometer would stand, while its bulb went down from where it was held.
+Fixed (`ui_compose.cpp`): on its way down into what it stands in, the stem is laid with its bulb, as it is rising out.
+The walk of the three it reaches (thermometer, thermometer_ideal, charles; run 50918746412): thermometer and
+thermometer_ideal hold SM1, charles keeps the three rows its record has and none new.
 
 ## 2. What changes (`native/game/src/ui_compose.cpp`, `ui_impl.hpp`)
 
@@ -152,6 +155,19 @@ mouth and laid at once where the thermometer would stand, while its bulb went do
   again on the merge for the nine experiments alone whose rows of the 30 the new records do not hold (alum, ammine, demo,
   extraction, hardness, heating_curve, mixtures, rate, separating_funnel): a full walk is made once a stage (the user, 2026-12-21).
 
+- **What the order fix shows, and what it costs on the GPU** (`make pass-times PLAIN=1`, three turns each, the old order
+  built apart; a vessel stood in its bath by the lab's command, the view on the bath, 240 frames at rest; M3 Pro):
+
+  | Stood in, seen close | Main's order | 652 | What is drawn |
+  |---|---|---|---|
+  | thermometer, in the cold water (7.8x) | 1.65 ms | 1.63 ms | its bulb under the water (main: a dark line) |
+  | alum, the beaker in the ice bath (3.8x) | 1.82 ms | 1.84 ms | the beaker in the ice |
+  | ammine, the beaker in the ice bath (3.8x) | 8.65 ms | **14.29 ms** | the beaker and its solution in the ice (main: none) |
+
+  The frame's median, the governor off. Ammine's is the bath's crushed ice traced with the beaker standing in it, now that
+  the beaker is found: over 8.33 ms at that view, a cost of its own (Open). Pictures (`build/s652/`): `*_at_rest_main`,
+  `*_at_rest_652` (the GPU's), `*_going_in_main_above_652_below` (the CPU's, every frame of the way in).
+
 ## Phases
 
 | Phase | What | State |
@@ -159,11 +175,15 @@ mouth and laid at once where the thermometer would stand, while its bulb went do
 | 652.1 | The rows' times against the gestures; charles traced frame by frame (the plunger's layer) | done |
 | 652.2 | `lands_in_hand` by the place; the test | done |
 | 652.3 | Each row's picture: the tip family; ammine 9 and lechatelier 8 a second cause; `over_its_mouth`; the test | done |
-| 652.4 | The walk of every experiment the hand's path reaches; records | |
+| 652.4 | The walk of the nine whose rows 588's records do not hold: alum 8 and ammine 9 the same fault | done |
+| 652.5 | The scene's order: a complex's bodies together (main's); O53; the walk of the five it reaches; pictures, cost | done |
+| 652.6 | A thermometer's stem with its bulb on its way in; the walk of the three | done |
 
 ## Open
 
 - **The tip family** (fizz 2, hydrogen_volume 3, quota 16, vinegar 5, freezing_ideal 2, freezing_point 3, extraction 38
   and 46): a tip moves its solid at once, a fill its liquid. Owner: the "tip falls over time" stage, this track, after 649's stripe.
+- **Ammine's ice bath seen close with its beaker in it: 14.3 ms a frame** (8.7 on main, where the beaker was not drawn). A
+  cost stage of its own: owner Artifact (this track).
 - **density_column 5**: a poured liquid arriving as a layer at once. Owner: Dense (the stirred-blend stage).
 - **footprint.6, next_body.7.0 under the sanitizers**: their time limits, not a check. Owner: the dev cycle's sanitizers.
