@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## 0.660.2 (2026-12-21, Stage 657; a red walk's SM1 rows attributed to the land that made each)
+
+- `docs/TDD_657_SM1_ROWS_ATTRIBUTED.md` (dev cycle; no behaviour, no record changes; the inbox's q97 (c)).
+  - **Each row a red daily walk found new or worse has an owner.** smooth-blame.yml runs after smooth.yml fails. It
+    reads the earlier walks back to where the row was not, then bisects each experiment's lands on the runners, judged
+    against the failing commit's record. smooth.yml had been red six runs of six since 12-16, with no row owned until a
+    session bisected by hand.
+  - **The owner is told:** tools/alarms.py puts each stage's rows to the Inbox as an alarm (Stage 628) while main's
+    newest walk is red. A train's own commit, or a row no bisect placed, goes to Dev.
+  - **Its cost:** runner time only on a red day, 4 jobs at once, measured in the TDD.
+
 ## 0.660.1 (2026-12-21, Stage 588; SM1 fixes, part 3)
 
 - `docs/TDD_588_SMOOTH_FIXES_3.md` (R-SMOOTH-1; GAME_SPEC §12.5, §13.1, §18 SM1). The drawing alone changed.
