@@ -26,6 +26,11 @@ The user's standing rule is to warn and let the player act. In a guided step:
 No table says which thing is in the way of which: the lab's own answer decides, so a refusal added later is covered. It is
 the trial a guided editor's "set" already made (`guided_commit`).
 
+**What it costs at the click.** The trial runs only for a gesture the step does not ask for, after a refusal. It took 0.5
+to 2.6 ms on the tutorials of §3, and 2 ms on the largest bench (`lab.json`, 50 items, three glasses out). `buffer`'s took
+123 ms, some seven frames, as the copy poured its whole 25 mL: a command that runs the lab's time is now taken as
+accepted at its first step, and it takes 3.4 ms (measured on this Mac, Release, 2026-12-21).
+
 **A refusal that named nothing.** A vessel dropped on a balance that already held one was answered by the screen, ""scale"
 takes nothing", and never reached the lab. It does now, and the lab says ""beaker" stands on "scale": take it off first",
 or for a well ""c0" is in "spectro"'s well: take it out first".
@@ -72,4 +77,4 @@ taken off keeps its gel, and the kernel refused to set a gel in a tube taken off
 | 2 | The search, the ten steps' checks, ctest `chem_tool_skips` over the seven quick ones | done |
 | 3 | The save (`test_circuit_lab.cpp`) | done |
 | 4 | Records: none moves (every changed tutorial's golden record the same, digest for digest) | done |
-| 5 | Gate, sign-off | |
+| 5 | Gate, sign-off | signed by the inbox, on the user's behalf (2026-12-21; request 150); the land waits for the gate |

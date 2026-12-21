@@ -456,13 +456,18 @@ auto Ui::Impl::may_clear() -> bool {
 }
 
 auto Ui::Impl::clears(const std::string &command) -> bool {
-	// why the commands are refused on l, none where they are taken
+	// why the commands are refused on l (a copy, let go after), none where they are taken; one that runs the lab's time
+	// (a pour) is taken once it runs, and is left at its first step: this is asked at a click
+	struct Runs {};
 	const auto refused = [](Lab &l, const std::vector<std::string> &commands) -> std::optional<Reason> {
 		std::string why;
-		for (const std::string &c : commands) {
-			if (!l.command(c, why)) {
-				return l.refusal();
+		try {
+			for (const std::string &c : commands) {
+				if (!l.command(c, why, [](const Lab &) { throw Runs{}; })) {
+					return l.refusal();
+				}
 			}
+		} catch (const Runs &) {
 		}
 		return std::nullopt;
 	};
