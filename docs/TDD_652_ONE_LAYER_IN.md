@@ -54,18 +54,28 @@ room's), and its emptying was not seen in the room; 647 holds it over the other'
   647; step 16 begins as its check passes. Main's rows of that tip, "15 Into the dish, funnel 141.8" and "16 Hand them in,
   funnel 65.0", are gone from the walk: the same tip, seen on the dish now that the funnel is over it, not before it.
 
-### ammine 9 and lechatelier 8: in it while all of it was over it
+### lechatelier 8 and ammine 9: at the frame it is let go
 
-With the first fix, ammine 9 stood (157.7, 2 tiles) and lechatelier 8 too (10.3, 195 tiles). Their pictures
-(`ammine_05`, 49.9 s; `lechatelier_11`, 66.2 s) are the frame "stand it in" is chosen: the beaker held over the ice
-bath with its deep blue solution, and in the next frame its glass in the same place with nothing in it; the cobalt tube
-over the warm bath, its surface drawn otherwise in the next. 647 holds what is in hand with its foot 4 px over the other's
-mouth; stood in it, it is "in" that vessel from that frame, and the scene traces a body standing in another inside it
-(`within`): one wholly over the other's mouth, traced inside it, is drawn with nothing in it.
+With the first fix, lechatelier 8 stood (10.3, 195 tiles) and ammine 9 too (157.7, 2 tiles). Both pictures are the frame
+"stand it in" is chosen (`lechatelier_11`, 66.2 s; `ammine_05`, 49.9 s): the cobalt tube held over the warm bath, its
+surface drawn otherwise in the next frame; the beaker held over the ice bath with its deep-blue solution, and its glass
+with no blue in the next. 647 holds what is in hand with its foot 4 px over the other's mouth; stood in it, it is "in"
+that vessel from that frame, and the scene traces a body standing in another inside it (`within`), also one wholly over
+the other's mouth.
 
 Lifted out (Stage 557, 646), a vessel is in what it stood in until its foot is over the mouth, and the hand's from there:
-going in is the same way back. In charles the syringe is wholly over the beaker on the frame it is let go only (one
-frame; the beaker is shallow); a deep bath's beaker for longer.
+going in is the same way back. With that (the second fix), lechatelier 8 is gone; ammine 9 stands (147.2, 3 tiles):
+
+- **ammine 9 is motion past an occluder.** Probed frame by frame (the CPU picture of the beaker's middle, 6 to 26 px above
+  its foot): held over the bath, its 40 mL is a deep-blue band about 8 px tall at its foot (54/45/85). The bath is
+  crushed ice nearly to its mouth, and the ice hides what stands in it: at rest the band reads 235/244/247, as the truth
+  has it (the `next_body` test says the same of the freezing point's ice bath). Going down at Stage 557's hand speed, 6 to
+  10 px a frame, the band passes into the ice within one frame (226/227/226 the next). Before 646 the beaker was in the
+  bath at once, and its jump was counted with step 8.
+- The inbox's answer (question 96, on the user's behalf, 2026-12-21): it stands with its picture, owner the glide into a
+  vessel (this track). Slowing every put-in for one thin band is the wrong trade.
+- **SM1 counts a moving thing passing behind an occluder as a jump**: a band thinner than a frame's travel goes out of
+  sight within one frame, though nothing jumped. A measure that knows motion is a later SM1 question for Smooth's track.
 
 ## 2. What changes (`native/game/src/ui_compose.cpp`, `ui_impl.hpp`)
 
