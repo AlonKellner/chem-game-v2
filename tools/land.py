@@ -1251,8 +1251,9 @@ def pace_held(files, run=None, mac=None, tool=None, mark=None):
         return True
     print("land: the short experiments' instructions held to data/pace.json (make pace-hold, about a minute)", flush=True)
     if run(["make", "-s", "pace-hold"]) != 0:
-        print("land: an experiment costs over a quarter more than its record: nothing queued. Make it cheaper, or say why it "
-              "should cost this (make pace-work ONLY=... WHY='Stage N: ...', committed) and make land again")
+        print("land: an experiment costs over a quarter more than its record: nothing queued. Make it cheaper; a slower "
+              "pace is the user's alone to accept (ask the inbox): then make pace-work ONLY=... WHY='Stage N: ... (the user, "
+              "DATE)', committed, and make land again")
         return False
     open(mark, "w").write(key())
     return True

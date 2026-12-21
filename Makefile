@@ -775,7 +775,7 @@ pace-parts: core
 # (Stage 676, docs/TDD_676_PACE_IN_INSTRUCTIONS.md) an experiment's cost in instructions (data/pace.json, work_all and
 # work_most; macOS counts them, the same within 0.3 % under any load). pace-hold: every short experiment's held to its
 # ceiling, about a minute (ONLY='a b': those). pace-work: the ceilings written, a lower one as it is, a dearer one only
-# with WHY='Stage N: what it pays for' (kept beside it) or OWED='since Stage N; NAME owes the fix' (the ceiling stays)
+# with WHY='Stage N: what it pays for (the user, DATE)' (kept beside it; the user's alone to accept) or OWED='since Stage N; NAME owes the fix' (the ceiling stays)
 .PHONY: pace-hold pace-work
 pace-hold: chem-tool
 	@$(SLOT) --slots $(JOBS) --kind test --name pace-hold --hint "make pace-hold ONLY='hydrate fizz': some alone" -- \

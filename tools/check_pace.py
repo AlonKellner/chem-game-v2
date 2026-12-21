@@ -56,6 +56,7 @@ than its record's (the golden record made again) fails until its parts are recor
 """
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -76,7 +77,7 @@ def held(run, record, rules, top, label, owed=None):
 	if counted(run, record):  # (Stage 676) the instructions in place of the CPU's share
 		for key in WORK:
 			if run[key] > record[key] * (1.0 + rules['work_over']):
-				known = bool(owed) and run[key] <= owed.get(key, 0) * (1.0 + rules['work_over'])
+				known = bool(owed) and run[key] <= owed.get(key, 0) * (1.0 + rules.get('owed_over', 0.05))
 				out.append(('owed' if known else 'work', f"{label}{key} {run[key] / 1e9:.2f} G instructions, {run[key] / record[key]:.2f} of the "
 					f"record's {record[key] / 1e9:.2f} G and a {rules['work_over']:.0%} margin ({run.get('work_at')})"))
 		return out
@@ -129,7 +130,7 @@ def lowered_row(new, old, rules, why=None, owed=None):
 		was = had_owed if cap is None else had_owed.get(cap) or {}
 		for key in raised:
 			a[key] = b[key]
-			if owed is None and had[key] > was.get(key, 0) * (1.0 + over):
+			if owed is None and had[key] > was.get(key, 0) * (1.0 + rules.get('owed_over', 0.05)):
 				out.append(f"{'' if cap is None else 'at 100x: '}{key} {had[key] / b[key]:.2f} of the record's")
 		if raised:
 			figures = {key: had[key] if owed is not None or key not in was else min(had[key], was[key]) for key in WORK}
@@ -181,9 +182,10 @@ def owed_said(found, experiment, record):
 	why = (record.get('owed') or {}).get('why')
 	if not why:
 		return found
-	for kind, m in found:
-		if kind in ('cpu', 'owed'):
-			print(f'!! pace: {experiment}: known, {why}: {m}')
+	said = [m for kind, m in found if kind in ('cpu', 'owed')]
+	if said:  # (one line an experiment: the figure furthest over)
+		ratio = lambda m: float((re.search(r'([\d.]+) of the record', m) or [0, 0])[1])
+		print(f'!! pace: {experiment}: known, {why}: {max(said, key=ratio)}' + (f' (and {len(said) - 1} more)' if len(said) > 1 else ''))
 	return [(kind, m) for kind, m in found if kind not in ('cpu', 'owed')]
 
 
@@ -303,8 +305,8 @@ def recorded(surveys):
 	return out, refused
 
 
-REFUSED = ("check_pace: !! {0}: dearer than its record: {1}. Make it cheaper, or say why it should cost this: "
-	"make pace-work ONLY={0} WHY='Stage N: ...'")
+REFUSED = ("check_pace: !! {0}: dearer than its record: {1}. Make it cheaper; a slower pace is the user's alone "
+	"to accept (ask the inbox): then make pace-work ONLY={0} WHY='Stage N: ... (the user, DATE)'")
 
 
 def record_parts(run_paths, why=None, owed=None):
@@ -394,7 +396,7 @@ def record(survey_paths, update=False):
 		experiments = dict(sorted({**pace.get('experiments', {}), **experiments}.items()))
 	out = {
 		'about': pace.get('about', "Stage 132: each experiment's pace, held by tools/check_pace.py (a ctest entry each)"),
-		'rules': pace.get('rules', {'steps_over': 0.10, 'cpu_share': 0.5, 'work_over': 0.25}),
+		'rules': pace.get('rules', {'steps_over': 0.10, 'cpu_share': 0.5, 'work_over': 0.25, 'owed_over': 0.05}),
 		'experiments': experiments,
 	}
 	json.dump(out, open(PACE, 'w'), indent='\t')
@@ -585,10 +587,10 @@ def self_test():
 	# (Stage 668, 676) a known slowdown's miss is said and does not fail, its steps' does; one more than it is known for fails
 	import contextlib
 	import io
-	mixed.append(('owed', 'dear'))
+	mixed.append(('owed', 'dear, 1.50 of the record'))
 	with contextlib.redirect_stdout(io.StringIO()) as said:
 		left = owed_said(mixed, 'e', {'owed': {'why': 'since Stage 1'}}), owed_said(mixed, 'f', {})
-	if left != ([('steps', 'over')], mixed) or said.getvalue() != '!! pace: e: known, since Stage 1: slow\n!! pace: e: known, since Stage 1: dear\n':
+	if left != ([('steps', 'over')], mixed) or said.getvalue() != '!! pace: e: known, since Stage 1: dear, 1.50 of the record (and 1 more)\n':
 		print(f'check_pace --self-test: a known floor says {said.getvalue()!r} and keeps {left}')
 		bad += 1
 	# (Stage 399) --from FILE: the first run is the file's (verify's play), a second (the CPU alone short) `TOOL pace`'s
@@ -629,8 +631,8 @@ def self_test():
 			bad += 1
 	known = {**w, 'owed': {'why': 'since Stage 1', 'work_all': 1500, 'work_most': 100}}
 	for run, want, what in [
-		({**good, 'work_all': 1600, 'work_most': 100}, ['owed'], 'a slowdown known, within what it is known for'),
-		({**good, 'work_all': 1900, 'work_most': 100}, ['work'], 'more than it is known for'),
+		({**good, 'work_all': 1550, 'work_most': 100}, ['owed'], 'a slowdown known, within what it is known for'),
+		({**good, 'work_all': 1600, 'work_most': 100}, ['work'], 'more than it is known for'),
 		({**good, 'work_all': 1500, 'work_most': 130}, ['owed', 'work'], 'another figure of it over, not known'),
 	]:
 		if [k for k, _ in misses(run, {**known, 'owed': {**known['owed'], 'work_most': 100}}, r9)] != want:
@@ -641,7 +643,7 @@ def self_test():
 		({'work_all': 1400, 'work_most': 100}, w, None, None, 1, (1000, 100), None),      # over it: refused
 		({'work_all': 1400, 'work_most': 100}, w, None, 'since Stage 1', 0, (1000, 100), (1400, 100)),  # owed: the old ceiling stays
 		({'work_all': 1400, 'work_most': 100}, known, None, None, 0, (1000, 100), (1400, 100)),  # known already: it falls
-		({'work_all': 1700, 'work_most': 100}, known, None, None, 0, (1000, 100), (1500, 100)),  # and does not creep up
+		({'work_all': 1560, 'work_most': 100}, known, None, None, 0, (1000, 100), (1500, 100)),  # and does not creep up
 		({'work_all': 1900, 'work_most': 100}, known, None, None, 1, (1000, 100), (1500, 100)),  # dearer than known: refused
 		({'work_all': 1100, 'work_most': 100}, known, None, None, 0, (1000, 100), None),  # fixed: its owed gone
 		({'work_all': 1400, 'work_most': 100}, w, 'Stage 1: more', None, 0, (1400, 100), None),  # said why: raised

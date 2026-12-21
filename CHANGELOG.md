@@ -5,12 +5,12 @@
 - `docs/TDD_676_PACE_IN_INSTRUCTIONS.md`. Tooling only: no behaviour of the lab and no record of the lab's moves.
 - **Each experiment's cost is held by the instructions it takes, a quarter over its record** (`data/pace.json`'s
   `work_all`, `work_most`; `rules.work_over`), in place of its CPU's share of a half where the machine counts them (the
-  Mac): the same within 0.3 % under any load, where the CPU's seconds move by half. A ceiling only falls, unless a stage
-  says what the more pays for (`make pace-work ONLY=... WHY='Stage N: ...'`).
+  Mac): the same within 0.3 % under any load, where the CPU's seconds move by half. A ceiling only falls, unless the user
+  accepts a slower pace (`make pace-work ONLY=... WHY='Stage N: ... (the user, DATE)'`).
 - **`make land` holds the short experiments** (`make pace-hold`, about a minute) where the branch changed the game or its
   data: the commit gate's budget leaves the dearest out, and GitHub's runners count no instructions.
-- **A slowdown known is a second ceiling** (`owed`, with who owes the fix), said at the gate's end and held in its turn:
-  it takes the place of `check_pace.py`'s `CPU_KNOWN` (Stage 668).
+- **A slowdown known is a second ceiling** (`owed`, with who owes the fix), said at the gate's end and held in its
+  turn within a twentieth: the 31 experiments Stage 591 made over a quarter dearer, their ceilings from before it. It takes the place of `check_pace.py`'s `CPU_KNOWN` (Stage 668).
 - A branch's tip is read by `git ls-remote` before `commit_gate.py ask` refuses it, and the shared GitHub reader serves no
   answer over ten minutes old over its soft limit alone (Wall's report).
 

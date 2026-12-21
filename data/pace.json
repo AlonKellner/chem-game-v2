@@ -3,7 +3,8 @@
 	"rules": {
 		"steps_over": 0.1,
 		"cpu_share": 0.5,
-		"work_over": 0.25
+		"work_over": 0.25,
+		"owed_over": 0.05
 	},
 	"experiments": {
 		"activity_series": {
