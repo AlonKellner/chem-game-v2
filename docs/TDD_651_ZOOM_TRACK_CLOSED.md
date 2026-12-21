@@ -9,7 +9,7 @@ take it up later. Every time here is on the M3 Pro, governed (`make pass-times .
 |---|---|---|
 | 651.1 | What the track built, what is left | Done (§1, §2) |
 | 651.2 | The roadmap's section and R-GPU-5 say it | Done |
-| 651.3 | Findings only | Asked of the inbox |
+| 651.3 | Findings only | Signed off by the inbox, on the user's behalf (2026-12-21; inbox request 92) |
 
 ## 1. Built (Stages 465 to 636)
 
