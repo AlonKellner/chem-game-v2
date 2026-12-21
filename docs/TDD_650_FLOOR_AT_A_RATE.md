@@ -113,4 +113,4 @@ the 168 s row Stage 645 named (freezing_point step 12, the stirring's lift; owne
 | A | The row; the rise time (Ferguson and Church at the grains' own size) | done |
 | B | The view by the clock; the guide's rule built, walked and dropped (question 91) | done |
 | C | Held per picture, its share from SM1's reach at the fit | done |
-| D | Records; the look; the inbox's sign-off | |
+| D | Records (`make smooth-record ID=freezing_ideal,freezing_point APPROVED=1`, run 50754482771: freezing_point's step 11 row gone, nothing new; freezing_ideal unchanged from 645's); the look; signed off by the user (inbox request 93) | done |
