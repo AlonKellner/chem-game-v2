@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-21, Stage 667; a failure shown on main's own tip by a remote run is main's)
+## 0.667.0 (2026-12-21, Stage 667; a failure shown on main's own tip by a remote run is main's)
 
 - `docs/TDD_667_MAIN_FAILS_SHOWN_REMOTELY.md`. Tooling only: no behaviour of the lab and no record moves.
 - **What a remote run on main's own tip fails counts as main's known failure** (`tools/ci.py`'s `remote_known`):
