@@ -39,5 +39,5 @@ run of main's has. The key is the next stage's (668).
 | Phase | What | Result |
 |---|---|---|
 | 1 | `tools/ci.py --self-test`: a remote run on main's tip that failed an entry is known; a branch's run, one at main's commit with a file of its own, and an entry a newer run passed are not | pass |
-| 2 | `tools/ci.py known` on main's tip (433820b9f) | REAL_RESULT |
-| 3 | `make gate SKIP_GODOT=1` | GATE_RESULT |
+| 2 | `tools/ci.py known` on main's tip (433820b9f) | `carry_record` alone: `remote.yml`, run 50823635509, since 433820b9f |
+| 3 | `make gate SKIP_GODOT=1` | ok (181 entries, 102 s) |
