@@ -2,31 +2,6 @@
 	"format": "chem-smooth-record/1",
 	"id": "thermometer",
 	"unresolved": 0,
-	"million_samples": 5,
-	"rows": [
-		{
-			"step": 3,
-			"title": "Wait for it",
-			"thing": "the screen's own",
-			"frames": 3,
-			"eye": 13.9,
-			"tiles": 12
-		},
-		{
-			"step": 4,
-			"title": "Into the hot water",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 10.9,
-			"tiles": 4
-		},
-		{
-			"step": 5,
-			"title": "And read it",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 9.7,
-			"tiles": 12
-		}
-	]
+	"million_samples": 4,
+	"rows": []
 }

@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "spin_law",
 	"unresolved": 0,
-	"million_samples": 15,
+	"million_samples": 13,
 	"rows": [
 		{
 			"step": 6,
@@ -16,17 +16,9 @@
 			"step": 8,
 			"title": "How far the top came",
 			"thing": "a",
-			"frames": 3,
-			"eye": 93.4,
-			"tiles": 8
-		},
-		{
-			"step": 9,
-			"title": "2000 rpm for 2 minutes",
-			"thing": "balance",
 			"frames": 1,
-			"eye": 75.9,
-			"tiles": 3
+			"eye": 7.6,
+			"tiles": 8
 		},
 		{
 			"step": 9,
@@ -40,17 +32,9 @@
 			"step": 11,
 			"title": "How far the top came",
 			"thing": "b",
-			"frames": 3,
-			"eye": 75.9,
-			"tiles": 8
-		},
-		{
-			"step": 12,
-			"title": "1000 rpm for 4 minutes",
-			"thing": "balance",
 			"frames": 1,
-			"eye": 37.2,
-			"tiles": 2
+			"eye": 8.0,
+			"tiles": 8
 		},
 		{
 			"step": 12,

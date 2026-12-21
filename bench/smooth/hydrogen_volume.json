@@ -2,39 +2,15 @@
 	"format": "chem-smooth-record/1",
 	"id": "hydrogen_volume",
 	"unresolved": 0,
-	"million_samples": 33,
+	"million_samples": 27,
 	"rows": [
 		{
-			"step": 2,
-			"title": "The magnesium into the acid",
+			"step": 3,
+			"title": "The syringe on its mouth",
 			"thing": "jar",
-			"frames": 2,
-			"eye": 138.2,
-			"tiles": 14
-		},
-		{
-			"step": 3,
-			"title": "The syringe on its mouth",
-			"thing": "flask",
-			"frames": 2,
-			"eye": 42.9,
-			"tiles": 28
-		},
-		{
-			"step": 3,
-			"title": "The syringe on its mouth",
-			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 135.8,
-			"tiles": 13
-		},
-		{
-			"step": 6,
-			"title": "Read it",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 135.6,
-			"tiles": 4
+			"eye": 10.7,
+			"tiles": 3
 		}
 	]
 }

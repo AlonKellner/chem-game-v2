@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "batch_settling",
 	"unresolved": 0,
-	"million_samples": 8,
+	"million_samples": 7,
 	"rows": [
 		{
 			"step": 3,

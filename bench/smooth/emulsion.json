@@ -2,16 +2,8 @@
 	"format": "chem-smooth-record/1",
 	"id": "emulsion",
 	"unresolved": 0,
-	"million_samples": 18,
+	"million_samples": 14,
 	"rows": [
-		{
-			"step": 2,
-			"title": "Pour the oil on",
-			"thing": "oil",
-			"frames": 1,
-			"eye": 6.4,
-			"tiles": 4
-		},
 		{
 			"step": 3,
 			"title": "Close the cylinder",

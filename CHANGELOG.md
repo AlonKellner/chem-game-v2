@@ -11,6 +11,39 @@
 - **A seed's cost no longer sets a limit** (`gate_cache.plan_costs(known_only)`): it still plans the shards, but an
   entry no run has measured is given the tree's most (900 s, the sanitizers' 7,200) until one does.
 
+## 0.660.2 (2026-12-21, Stage 657; a red walk's SM1 rows attributed to the land that made each)
+
+- `docs/TDD_657_SM1_ROWS_ATTRIBUTED.md` (dev cycle; no behaviour, no record changes; the inbox's q97 (c)).
+  - **Each row a red daily walk found new or worse has an owner.** smooth-blame.yml runs after smooth.yml fails. It
+    reads the earlier walks back to where the row was not, then bisects each experiment's lands on the runners, judged
+    against the failing commit's record. smooth.yml had been red six runs of six since 12-16, with no row owned until a
+    session bisected by hand.
+  - **The owner is told:** tools/alarms.py puts each stage's rows to the Inbox as an alarm (Stage 628) while main's
+    newest walk is red. A train's own commit, or a row no bisect placed, goes to Dev.
+  - **Its cost:** runner time only on a red day, 4 jobs at once, measured in the TDD.
+
+## 0.660.1 (2026-12-21, Stage 588; SM1 fixes, part 3)
+
+- `docs/TDD_588_SMOOTH_FIXES_3.md` (R-SMOOTH-1; GAME_SPEC §12.5, §13.1, §18 SM1). The drawing alone changed.
+  - **A flame comes and goes over a quarter of a second** of the lab's clock, as it is lit, put out or turned: its level
+    and its light. It came and went in one frame. The lab's heat is the lab's at once.
+  - **What is clicked stands where it is until the pointer moves it.** A burner clicked to reach its valve, under a
+    tripod, put its flame before the gauze at once (`heating_curve`, `mixtures`, `copper_cycle`: "the burner off").
+  - `chem_tool smooth --pictures N`: as many of a walk's changes pictured as asked.
+  - **The smooth records made again** (`bench/smooth/`, with the user's approval, 2026-12-20 and inbox request 82): the
+    rows the stage mends are gone (some 33: the burner on and off, a switch clicked, a supply pressed), and every row of
+    main's stands with its owner (TDD §4), among them `charles` 3 and 6 (Stage 646's) and ten rows Stage 647 brought.
+
+## 0.660.0 (2026-12-21, Stage 660; solubility's golden record played in parts)
+
+- `docs/TDD_660_SOLUBILITY_IN_PARTS.md` (the inbox, question 102). Nothing in the game changes: no digest, reading or
+  record moves but the new points.
+- **`verify_golden.solubility` never varied.** Its three flakes on the train (2026-12-20 02:16 and 20:20, 2026-12-21
+  10:32) were each its one entry cut at the 900 s limit beside a shard's others, then passing alone in 612 to 802 s.
+- **It is played in 3 parts** (`bench/verify/parts.json`, Stage 299's way, as alum's 4): `verify_golden.solubility.0`
+  to `.2` and `.person`, its points (`bench/verify/solubility.points.jsonl`, at the CPU's thirds) and its pace in
+  as many parts (`data/pace.json`).
+
 ## 0.658.0 (2026-12-21, Stage 658; the review page, every look drawn live by the bands as a shader)
 
 - `docs/TDD_658_SMELL_REVIEW_PAGE.md` (T-SMELL-5c; R-SMELL-9, R-SMELL-6 partly). Research tools only

@@ -2,63 +2,23 @@
 	"format": "chem-smooth-record/1",
 	"id": "calorimeter",
 	"unresolved": 0,
-	"million_samples": 19,
+	"million_samples": 15,
 	"rows": [
 		{
-			"step": 1,
-			"title": "50 mL of the base",
-			"thing": "base",
-			"frames": 2,
-			"eye": 83.0,
-			"tiles": 51
-		},
-		{
 			"step": 2,
 			"title": "Into the cup",
 			"thing": "cup",
-			"frames": 2,
-			"eye": 10.4,
-			"tiles": 1
-		},
-		{
-			"step": 2,
-			"title": "Into the cup",
-			"thing": "cylinder",
-			"frames": 5,
-			"eye": 81.2,
-			"tiles": 53
-		},
-		{
-			"step": 3,
-			"title": "25 mL of the acid",
-			"thing": "acid",
-			"frames": 2,
-			"eye": 85.1,
-			"tiles": 51
+			"frames": 1,
+			"eye": 13.4,
+			"tiles": 2
 		},
 		{
 			"step": 4,
 			"title": "The acid into the cup",
 			"thing": "cup",
-			"frames": 3,
-			"eye": 12.6,
-			"tiles": 4
-		},
-		{
-			"step": 4,
-			"title": "The acid into the cup",
-			"thing": "cylinder",
-			"frames": 2,
-			"eye": 11.1,
-			"tiles": 53
-		},
-		{
-			"step": 6,
-			"title": "Record the highest",
-			"thing": "cup",
-			"frames": 2,
-			"eye": 36.7,
-			"tiles": 5
+			"frames": 1,
+			"eye": 11.2,
+			"tiles": 3
 		}
 	]
 }
