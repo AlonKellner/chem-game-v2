@@ -53,4 +53,4 @@ The longest, the person run, is under a third of the limit: nothing need go to `
 |---|---|---|
 | A | The cause: the three flakes read, each a cut at 900 s | done |
 | B | `parts.json`: solubility 3; its points and its pace parts recorded; the golden record and every reading as they were | done |
-| C | The entries timed on the runners (done); the inbox's sign-off | |
+| C | The entries timed on the runners; signed off by the inbox, on the user's behalf (request 103) | done |
