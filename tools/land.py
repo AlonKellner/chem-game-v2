@@ -1049,7 +1049,7 @@ def later(scratch, what_of, said, record_approved, who=None):
     code, again = record_approved()
     if code not in (0, 3):
         return False
-    approvals.listed(f"golden records ({what_of}) made again on the merged build", lines, who=who, cwd=scratch)
+    approvals.listed(f"golden records ({what_of}) made again on the merged build", lines, who=who, cwd=scratch, id=what_of)
     return True
 
 
@@ -1607,6 +1607,9 @@ def self_test_600():
 
 
 def self_test(args):
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import ci
+    ci.no_github()  # (Stage 626) a self-test asks GitHub nothing, nor the machine's shared reader
     import tempfile  # (Stage 597) never the user's own list of approvals
     os.environ["CHEM_APPROVALS"] = tempfile.mkdtemp(prefix="approvals.")
     self_test_503()

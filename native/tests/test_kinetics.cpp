@@ -326,9 +326,11 @@ TEST_CASE("kinetics: twice the world behaves the same (Stage 3)") {
 	}
 }
 
-TEST_CASE("kinetics: halving the step halves the error (Stage 3)") {
+TEST_CASE("kinetics: halving the step at least halves the error, and quarters it where a reaction far from its balance gives its heat over the step (Stage 615)") {
 	// M3. The processes are applied in sequence, each exact on its own: the
-	// splitting is first order in the step.
+	// splitting is first order in the step. (Stage 615) Malachite's decomposition is far from its balance, and the heat
+	// solve takes its heat as a source over the step (Stage 483's): its splitting with the conduction is then second order,
+	// the error a quarter at half the step (3.6 and 4.4 where it was 2).
 	const auto left_after = [](double h) {
 		Flask f = heated_flask(0.02);
 		Simulation sim(std::move(f.world), shipped());
@@ -345,8 +347,8 @@ TEST_CASE("kinetics: halving the step halves the error (Stage 3)") {
 	const double fine = std::abs(left_after(1.0) - reference);
 	CHECK(reference > 0.002); // mid-reaction: the comparison means something
 	CHECK(reference < 0.018);
-	CHECK(coarse / medium == doctest::Approx(2.0).epsilon(0.25));
-	CHECK(medium / fine == doctest::Approx(2.0).epsilon(0.25));
+	CHECK(coarse / medium == doctest::Approx(4.0).epsilon(0.2));
+	CHECK(medium / fine == doctest::Approx(4.0).epsilon(0.2));
 	// at the game's step the splitting error is that of a time shift of about one step
 	const double game = std::abs(left_after(STEP_SECONDS) - reference) / reference;
 	CHECK(game < 3e-3);

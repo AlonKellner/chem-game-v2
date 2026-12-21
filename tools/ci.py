@@ -67,9 +67,18 @@
       (Stage 384) the newest kit a run built of that key (its artifact kit-key-TREE-KEY) into DIR/kit.tgz: run=<id>,
       exit 0; none, exit 1. A tooling change gated (a train of the tooling lane, a branch's commit gate) builds nothing
 
+  ci.py reads [MINUTES]
+      (Stage 626) who on this machine asked GitHub how much in the last MINUTES (60): every question goes through one
+      shared reader (gh() here): reads answered from a cache all sessions share (CI_READS_TTL_S, 20 s), GitHub's rate
+      limit a backoff they all keep, the conductor's questions first (~/Library/Caches/chem-game-v2/ci_reads/)
+  ci.py gh ARGS...
+      (Stage 626) `gh ARGS` through the shared reader: a session's own questions to GitHub (a watch, a loop) ask here
+
 Everything through `gh` (GitHub's command line, logged in): offline, each says so and exits 3.
 """
 import calendar
+import fcntl
+import hashlib
 import json
 import os
 import re
@@ -95,23 +104,31 @@ def shards(plan_path, tree=None, ref=None, train=None, others=None):
 # many shards at a time while a land train's gate runs or waits: an hour a shard, ten of them, they held the runners a train's shards waited for (TDD 391: 12-10 01:31, ten of verify-main's and four of main's of the
 # seventeen running; 110 of the 369 minutes 63 trains' shards waited, six or more sanitizer shards running)
 SANITIZER_YIELD = 3
+# (Stage 642, docs/TDD_642_SANITIZERS_DUE.md) main's sanitizers finish at least this often: three shards at a time,
+# an hour each, took a run 4.5 hours on 2026-12-20, and the run waiting behind it started only then (none finished in
+# five). A run on main takes as many shards at once as end it within this of the last run that finished, by that
+# run's own shard hours; every one where it is late already
+SANITIZER_EVERY_S = float(os.environ.get("CI_SANITIZER_EVERY_S") or 4 * 3600)
+SANITIZER_SHARD_S = 3600.0  # a shard's length when no finished run says
+VERIFY_SHARD = "asan (full) / shard-linux"
 # (Stage 524, docs/TDD_524_SANITIZERS_THREE.md) and never fewer: GitHub holds a run to the share its plan was told, and
 # ten shards of 23 to 72 minutes one at a time took 7.4 hours (12-15 14:11: 13 other jobs running at that moment), main's
 # failure told that late and the next check kept waiting behind it
 
 
-def parallel_of(tree, ref, n, train=None, held=None):
+def parallel_of(tree, ref, n, train=None, held=None, due=None):
     """How many of a gate's N shards run at once. Off a land branch, while a train's gate runs or waits (TRAIN() true):
     (Stage 408) what every other run leaves of the runners (commit_gate.share_now; HELD() the others' Linux jobs), the
     sanitizers' tree SANITIZER_YIELD (Stage 391: at most; Stage 524: at least); else every one. A train or runners that
-    cannot be asked yield nothing."""
+    cannot be asked yield nothing. (Stage 642) Main's sanitizers no fewer than end them within SANITIZER_EVERY_S of
+    the last that finished (DUE(): (seconds since, a shard's seconds) or None; sanitizer_share)."""
     n = max(1, n)
     if ref.startswith("refs/heads/land/"):
         return n
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     import commit_gate
     api = None
-    if train is None or held is None:
+    if train is None or held is None or (due is None and tree == "asan" and ref == "refs/heads/main"):
         try:
             api = commit_gate.gh_api(os.environ.get("GITHUB_REPOSITORY") or repo())
         except Exception as e:
@@ -121,25 +138,310 @@ def parallel_of(tree, ref, n, train=None, held=None):
                                    most=SANITIZER_YIELD if tree == "asan" else None, train=train, held=held,
                                    least=SANITIZER_YIELD if tree == "asan" else 1)
     print(f"ci: {why}", file=sys.stderr)
+    if tree == "asan" and ref == "refs/heads/main" and k < n:
+        try:
+            last = due() if due is not None else sanitizer_due(api)
+        except Exception as e:
+            last, why = None, f"when main's sanitizers last finished could not be asked ({str(e)[:120]})"
+        if last is not None:
+            k2, why = sanitizer_share(n, k, *last)
+        elif due is not None:
+            k2, why = k, "main's sanitizers never finished that is seen: the share as it is"
+        else:
+            k2 = k
+        print(f"ci: {why}", file=sys.stderr)
+        k = max(k, k2)
     return k
+
+
+def sanitizer_share(n, least, since_s, shard_s, every=None):
+    """(Stage 642) The fewest of N shards at once, LEAST at least, that end a run within EVERY (SANITIZER_EVERY_S) of
+    the last that finished SINCE_S ago, its shards SHARD_S each, in waves; all N where none does. (k, why)"""
+    every = SANITIZER_EVERY_S if every is None else every
+    shard_s = shard_s or SANITIZER_SHARD_S
+    for k in range(max(1, least), n + 1):
+        if since_s + -(-n // k) * shard_s <= every:
+            return k, (f"main's sanitizers last finished {since_s / 3600:.1f} h ago, a shard {shard_s / 60:.0f} min: "
+                       f"{k} of {n} at once end this run within {every / 3600:g} h of it")
+    return n, (f"main's sanitizers last finished {since_s / 3600:.1f} h ago, a shard {shard_s / 60:.0f} min: "
+               f"every one of {n} at once (due by {every / 3600:g} h)")
+
+
+def sanitizer_due(api, now=None, runs_most=10):
+    """(Stage 642) (seconds since main's sanitizers last finished, the mean of that run's shards' seconds), from
+    verify-main's newest runs whose `asan (full) / verdict` passed or failed (a run that skipped them, a cancelled one:
+    passed over); None where none of the newest RUNS_MOST has."""
+    now = time.time() if now is None else now
+    runs = api("actions/workflows/verify-main.yml/runs?status=completed&per_page=20").get("workflow_runs", [])
+    for r in runs[:runs_most]:
+        if r.get("conclusion") not in ("success", "failure"):
+            continue
+        jobs = api(f"actions/runs/{r['id']}/jobs?per_page=100").get("jobs", [])
+        verdict = next((j for j in jobs if j.get("name") == VERIFY_VERDICT and j.get("conclusion") in ("success", "failure")
+                        and j.get("completed_at")), None)
+        if verdict is None:
+            continue
+        spans = [stamp(j["completed_at"]) - stamp(j["started_at"]) for j in jobs
+                 if (j.get("name") or "").startswith(VERIFY_SHARD) and j.get("conclusion") in ("success", "failure")
+                 and j.get("started_at") and j.get("completed_at")]
+        return now - stamp(verdict["completed_at"]), (sum(spans) / len(spans) if spans else None)
+    return None
+
+
+def stamp(iso):
+    """GitHub's time (2026-12-20T19:14:16Z) in seconds."""
+    return calendar.timegm(time.strptime(iso[:19], "%Y-%m-%dT%H:%M:%S"))
 
 
 class Offline(Exception):
     pass
 
 
-def gh(*args):
+# (Stage 626, docs/TDD_626_ONE_CI_READER.md) every question to GitHub from this machine goes through gh() below: a
+# read (gh api GET, run list, run view) is answered from one cache all sessions share while it is younger than
+# CI_READS_TTL_S; GitHub's rate limit (a 403 or 429 that names it) sets a backoff all sessions keep (60 s, doubled
+# to 15 minutes); near the limit (CI_READS_SOFT reads asked in the last minute) and in a backoff, a caller that is
+# not the conductor is answered from the cache however old, or waits, and the conductor is always asked first.
+# Every question is logged (ci.py reads: who asked how much)
+READS_TTL_S = float(os.environ.get("CI_READS_TTL_S", "20"))
+READS_SOFT = int(os.environ.get("CI_READS_SOFT", "30"))  # questions a minute from this machine before the rest wait
+BACKOFF_FIRST_S, BACKOFF_MOST_S = 60.0, 900.0
+READS_KEEP_S = 7200.0  # the log and the answers kept two hours
+PRIORITY = os.environ.get("CI_PRIORITY") == "1"  # the conductor's (tools/train.py conduct sets it)
+_gh_run = None  # tests: a stand-in for GitHub (args -> (code, stdout, stderr))
+
+
+def reads_dir():
+    """The shared reader's folder (CI_READS_DIR), or None where it is off (CI_READS=0, and on GitHub's runners)."""
+    if os.environ.get("CI_READS") == "0" or (os.environ.get("GITHUB_ACTIONS") and not os.environ.get("CI_READS_DIR")):
+        return None
+    base = os.path.expanduser("~/Library/Caches") if sys.platform == "darwin" else (
+        os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"))
+    d = os.environ.get("CI_READS_DIR") or os.path.join(base, "chem-game-v2", "ci_reads")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def is_read(args):
+    """A question that changes nothing on GitHub (and so may be answered from the cache)."""
+    if not args:
+        return False
+    if args[0] == "api":
+        return not any(a in ("-X", "--method", "-f", "-F", "--field", "--raw-field", "--input") or
+                       a.startswith(("-X", "--method=")) for a in args[1:])
+    return tuple(args[:2]) in (("run", "list"), ("run", "view"), ("repo", "view"))
+
+
+def rate_limited(err):
+    return bool(re.search(r"rate limit|HTTP 429|abuse detection", err or "", re.I))
+
+
+def who_asks():
+    return ("conductor " if PRIORITY else "") + os.path.basename(sys.argv[0] if sys.argv and sys.argv[0] else "python")
+
+
+def _reads_log(d, kind, args, now):
+    line = json.dumps({"t": round(now, 1), "who": who_asks(), "kind": kind, "pid": os.getpid(),
+                       "what": " ".join(args)[:160]})
+    path = os.path.join(d, "reads.jsonl")
+    try:
+        with open(path, "a") as f:
+            f.write(line + "\n")
+        if os.path.getsize(path) > 4 << 20:  # kept to the last two hours
+            keep = [l for l in open(path) if json.loads(l).get("t", 0) > now - READS_KEEP_S]
+            with open(path + ".tmp", "w") as f:
+                f.writelines(keep)
+            os.replace(path + ".tmp", path)
+            for name in os.listdir(d):
+                if name.endswith((".answer", ".answer.lock")) and os.path.getmtime(os.path.join(d, name)) < now - READS_KEEP_S:
+                    os.remove(os.path.join(d, name))
+    except (OSError, ValueError):
+        pass
+
+
+def _asked_lately(d, now, within=60.0):
+    """GitHub questions this machine asked in the last minute (the log's tail)."""
+    try:
+        with open(os.path.join(d, "reads.jsonl"), "rb") as f:
+            f.seek(0, 2)
+            f.seek(max(0, f.tell() - 65536))
+            tail = f.read().decode(errors="replace").splitlines()[1:]
+    except OSError:
+        return 0
+    n = 0
+    for line in tail:
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        n += e.get("kind") in ("asked", "limited") and e.get("t", 0) > now - within
+    return n
+
+
+def _backoff(d):
+    try:
+        return json.load(open(os.path.join(d, "backoff.json")))
+    except (OSError, ValueError):
+        return {}
+
+
+def _set_backoff(d, value):
+    path = os.path.join(d, "backoff.json")
+    try:
+        with open(path + f".{os.getpid()}", "w") as f:
+            json.dump(value, f)
+        os.replace(path + f".{os.getpid()}", path)
+    except OSError:
+        pass
+
+
+def no_github():
+    """(Stage 626) A self-test asks GitHub nothing (it, and every tool it starts): each question is refused as offline.
+    Train's self-test asked for run 5 of the repository on every run."""
+    os.environ["CI_NO_GITHUB"] = "1"
+    if not os.environ.get("CI_READS_DIR"):
+        import tempfile
+        os.environ["CI_READS_DIR"] = tempfile.mkdtemp(prefix="ci_reads.")  # nor the machine's shared reader
+
+
+def _ask(args):
+    if _gh_run:
+        return _gh_run(args)
+    if os.environ.get("CI_NO_GITHUB") == "1":
+        raise Offline("a self-test: GitHub not asked (CI_NO_GITHUB)")
     try:
         done = subprocess.run(["gh", *args], cwd=ROOT, capture_output=True, text=True, timeout=60)
     except (OSError, subprocess.TimeoutExpired) as e:
         raise Offline(str(e))
-    if done.returncode != 0:
-        raise Offline(done.stderr.strip() or f"gh {' '.join(args)}: {done.returncode}")
-    return done.stdout
+    return done.returncode, done.stdout, done.stderr
+
+
+def gh(*args, fresh=False, now=time.time, sleep=time.sleep):
+    """GitHub's answer to `gh ARGS` (Offline when there is none), through the shared reader (Stage 626). FRESH: a read
+    asked of GitHub whatever the cache holds (a mutation always is)."""
+    args = list(args)
+    d = reads_dir()
+    read = is_read(args)
+    key = None
+    if d and read:
+        key = os.path.join(d, hashlib.sha1("\0".join(args).encode()).hexdigest() + ".answer")
+    lock = None
+    try:
+        if key:
+            lock = open(key + ".lock", "a")
+            fcntl.flock(lock, fcntl.LOCK_EX)  # one session asks; the others wait for its answer
+        cached = None
+        if key:
+            try:
+                cached = json.load(open(key))
+            except (OSError, ValueError):
+                cached = None
+            if cached and not fresh and now() - cached["at"] < READS_TTL_S:
+                _reads_log(d, "cached", args, now())
+                return cached["out"]
+        if d and not PRIORITY:
+            waited = 0.0
+            while True:
+                t = now()
+                off = _backoff(d).get("until", 0) > t
+                busy = _asked_lately(d, t) >= READS_SOFT
+                if not (off or busy):
+                    break
+                if cached:  # an older answer serves while GitHub is spared
+                    _reads_log(d, "stale", args, t)
+                    return cached["out"]
+                if off:
+                    _reads_log(d, "refused", args, t)
+                    raise Offline(f"GitHub's rate limit: every session waits until "
+                                  f"{time.strftime('%H:%M:%S', time.localtime(_backoff(d)['until']))} (ci.py reads)")
+                if waited >= 30:
+                    break
+                sleep(2)
+                waited += 2
+        code, out, err = _ask(args)
+        t = now()
+        if code != 0:
+            if d and rate_limited(err):
+                was = _backoff(d)
+                step = min(BACKOFF_MOST_S, max(BACKOFF_FIRST_S, 2 * was.get("step", 0))
+                           if was.get("until", 0) > t - BACKOFF_MOST_S else BACKOFF_FIRST_S)
+                _set_backoff(d, {"until": t + step, "step": step, "at": t, "who": who_asks()})
+                _reads_log(d, "limited", args, t)
+                if cached:
+                    return cached["out"]
+            elif d:
+                _reads_log(d, "asked", args, t)
+            raise Offline(err.strip() or f"gh {' '.join(args)}: {code}")
+        if d:
+            _reads_log(d, "asked", args, t)
+            if _backoff(d).get("until", 0) and _backoff(d).get("until", 0) <= t:
+                _set_backoff(d, {})
+        if key:
+            try:
+                with open(key + f".{os.getpid()}", "w") as f:
+                    json.dump({"at": t, "out": out}, f)
+                os.replace(key + f".{os.getpid()}", key)
+            except OSError:
+                pass
+        return out
+    finally:
+        if lock:
+            lock.close()
+
+
+def reads(minutes=60, now=None):
+    """(Stage 626) who on this machine asked GitHub how much in the last MINUTES: questions asked, answered from the
+    cache, served old while GitHub was spared, refused in a backoff, and the rate limit's answers."""
+    d = reads_dir()
+    now = time.time() if now is None else now
+    if not d:
+        print("ci: the shared reader is off here")
+        return 0
+    rows = {}
+    try:
+        lines = open(os.path.join(d, "reads.jsonl")).read().splitlines()
+    except OSError:
+        lines = []
+    for line in lines:
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        if e.get("t", 0) < now - minutes * 60:
+            continue
+        r = rows.setdefault(e.get("who", "?"), {})
+        r[e.get("kind")] = r.get(e.get("kind"), 0) + 1
+    kinds = ("asked", "cached", "stale", "refused", "limited")
+    print(f"ci reads, the last {minutes} minutes (per minute asked of GitHub: "
+          f"{sum(r.get('asked', 0) + r.get('limited', 0) for r in rows.values()) / minutes:.1f})")
+    print("  " + f"{'who':28}" + "".join(f"{k:>9}" for k in kinds))
+    for who, r in sorted(rows.items(), key=lambda kv: -kv[1].get("asked", 0)):
+        print("  " + f"{who[:28]:28}" + "".join(f"{r.get(k, 0):9}" for k in kinds))
+    b = _backoff(d)
+    if b.get("until", 0) > now:
+        print(f"  backing off until {time.strftime('%H:%M:%S', time.localtime(b['until']))} (GitHub's rate limit)")
+    return 0
+
+
+_repo = []
 
 
 def repo():
-    return json.loads(gh("repo", "view", "--json", "nameWithOwner"))["nameWithOwner"]
+    """The repository's owner/name: from GITHUB_REPOSITORY or origin's address, asked of GitHub only when neither
+    says (Stage 626: one question less on every read)."""
+    if not _repo:
+        name = os.environ.get("GITHUB_REPOSITORY", "")
+        if not name:
+            url = subprocess.run(["git", "remote", "get-url", "origin"], cwd=ROOT, capture_output=True,
+                                 text=True).stdout.strip()
+            name = repo_of_url(url)
+        _repo.append(name or json.loads(gh("repo", "view", "--json", "nameWithOwner"))["nameWithOwner"])
+    return _repo[0]
+
+
+def repo_of_url(url):
+    m = re.match(r"^(?:https://github\.com/|git@github\.com:|ssh://git@github\.com/)([^/]+/[^/]+?)(?:\.git)?/?$", url)
+    return m.group(1) if m else ""
 
 
 def state_of(run):
@@ -609,7 +911,7 @@ def self_test():
             open(os.path.join(out, "gate_cache.json"), "w").write("{}")
         joined, timed = [], []
         with contextlib.redirect_stdout(io.StringIO()):
-            got = train_states("t", "release", d, lookup, fetch, joined.append, timed=timed.append)
+            got = train_states("t", "release", d, lookup, fetch, joined.append, timed=timed.append, own_ref="")
         assert got == ([7, 8], [(7, 70), ("train", 90), ("train", 95)]), got
         assert joined == [[os.path.join(d, str(n), "gate_cache.json") for n in (70, 90, 95)]], joined
         assert timed == [[os.path.join(d, "times-77", "gate_cache.json")]], timed
@@ -619,7 +921,7 @@ def self_test():
         joined = []
         with contextlib.redirect_stdout(io.StringIO()):
             got = train_states("p", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
-                               joined.append, timed=lambda files: None)
+                               joined.append, timed=lambda files: None, own_ref="")
         assert got == ([], [("train", 92)]) and joined == [[os.path.join(d, "92", "gate_cache.json")]], (got, joined)
     with tempfile.TemporaryDirectory() as d:  # (Stage 394) a cancelled train's kept state, the newest, taken too
         api = {"compare": {"commits": [{"commit": {"message": "Stage 9: main merged"}}]},
@@ -629,7 +931,7 @@ def self_test():
         joined = []
         with contextlib.redirect_stdout(io.StringIO()):
             got = train_states("p", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
-                               joined.append, timed=lambda files: None)
+                               joined.append, timed=lambda files: None, own_ref="")
         assert got == ([], [("train", 93), ("train", 92)]), got
     with tempfile.TemporaryDirectory() as d:  # (Stage 467) main's full gate, nothing gated on what landed: the newest
         # six trains' states (a carried train's among them, its tip not main's), its ref's own
@@ -638,9 +940,26 @@ def self_test():
                "branch=land/train&status=cancelled": {}, "branch=land/train2&": {}, "branch=land/train-tools": {}}
         with contextlib.redirect_stdout(io.StringIO()):
             got = train_states("m", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
-                               lambda files: None, recent=recent_trains("refs/heads/main"), timed=lambda files: None)
+                               lambda files: None, recent=recent_trains("refs/heads/main"), timed=lambda files: None,
+                               own_ref="")
         assert got == ([], [("train", 170 + k) for k in (7, 6, 5, 4, 3, 2)]), got
         assert recent_trains("refs/heads/land/train") == RECENT_TRAINS == 2 and recent_trains("refs/heads/main") == 6
+    with tempfile.TemporaryDirectory() as d:  # (Stage 630) its own ref's run before, failed or cancelled, taken too
+        api = {"compare": {"commits": [{"commit": {"message": "Merge Stage 9: a"}}]},
+               "branch=land/stage-9&": {"workflow_runs": []},
+               "branch=land/train2&status=completed": {"workflow_runs": [{"id": 300}, {"id": 296, "conclusion": "failure"}]},
+               "branch=land/train&": {"workflow_runs": [{"id": 92, "created_at": "2026-12-08T10:00:00Z"}]},
+               "branch=land/train2&": {}, "branch=land/train-tools": {}, "branch=stage-9&": {}}
+        joined = []
+        with contextlib.redirect_stdout(io.StringIO()):
+            got = train_states("p", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
+                               joined.append, timed=lambda files: None, own_ref="refs/heads/land/train2", here="300")
+        assert got == ([9], [("train", 92), ("before", 296)]), got                  # this run (300) not its own before
+    with tempfile.TemporaryDirectory() as d:
+        with contextlib.redirect_stdout(io.StringIO()):
+            got = train_states("p", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
+                               joined.append, timed=lambda files: None, own_ref="refs/heads/stage-9", here="300")
+        assert got == ([9], [("train", 92)]), got                                    # not a train's ref: none
     with tempfile.TemporaryDirectory() as d:  # (Stage 305) a branch's newest state from its runs' artifacts
         api = {"branch=land/stage-9&": {"workflow_runs": [{"id": 50}, {"id": 41}, {"id": 40}]},
                "branch=stage-9&": {"workflow_runs": [{"id": 30}]},
@@ -664,11 +983,114 @@ def self_test():
     self_test_348()
     self_test_384()
     self_test_391()
+    self_test_642()
     self_test_393()
     self_test_486()
     self_test_543()
+    self_test_626()
     print("ci: self-test ok")
     return 0
+
+
+def self_test_626():
+    """(Stage 626) the shared reader: a read asked once within its time-to-live, a mutation every time, GitHub's
+    rate limit a backoff every caller but the conductor keeps (an old answer serving), the log's census."""
+    global _gh_run, PRIORITY
+    import contextlib
+    import io
+    import tempfile
+    saved = (_gh_run, PRIORITY, os.environ.get("CI_READS_DIR"), os.environ.get("CI_READS"))
+    asked, answers, clock = [], [], [1000.0]
+    _gh_run = lambda args: (asked.append(args), answers.pop(0) if answers else (0, "a", ""))[1]
+    now = lambda: clock[0]
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            os.environ["CI_READS_DIR"] = d
+            os.environ.pop("CI_READS", None)
+            PRIORITY = False
+            q = ("api", "repos/o/r/actions/runs?head_sha=1")
+            assert gh(*q, now=now) == "a" and gh(*q, now=now) == "a" and len(asked) == 1   # the second from the cache
+            clock[0] += READS_TTL_S + 1
+            assert gh(*q, now=now) == "a" and len(asked) == 2                               # past its time to live: asked
+            assert gh(*q, fresh=True, now=now) == "a" and len(asked) == 3                   # fresh: asked
+            for m in (("run", "cancel", "5"), ("api", "-X", "POST", "repos/o/r/x"), ("workflow", "run", "w.yml")):
+                gh(*m, now=now)
+                gh(*m, now=now)
+            assert len(asked) == 9                                                           # a mutation every time
+            assert is_read(["run", "view", "5", "--log-failed"]) and not is_read(["run", "download", "5"])
+            # GitHub's rate limit: the old answer serves, and a backoff all keep
+            clock[0] += READS_TTL_S + 1
+            answers.append((1, "", "HTTP 403: API rate limit exceeded for user ID 1"))
+            assert gh(*q, now=now) == "a" and len(asked) == 10
+            b = _backoff(d)
+            assert b["until"] == clock[0] + BACKOFF_FIRST_S and b["step"] == BACKOFF_FIRST_S, b
+            assert gh(*q, now=now) == "a" and len(asked) == 10          # in the backoff: the old answer, GitHub spared
+            try:
+                gh("api", "repos/o/r/never-asked", now=now)
+                assert False, "a read with no answer in a backoff is refused"
+            except Offline as e:
+                assert "rate limit" in str(e) and len(asked) == 10
+            PRIORITY = True                                               # the conductor is asked first
+            assert gh("api", "repos/o/r/conductor", now=now) == "a" and len(asked) == 11
+            PRIORITY = False
+            answers.append((1, "", "HTTP 429: too many requests"))
+            clock[0] += 1
+            try:
+                gh("api", "repos/o/r/limited-again", fresh=True, now=now, sleep=lambda s: None)
+            except Offline:
+                pass
+            assert len(asked) == 11                                       # still backing off: not asked
+            PRIORITY = True
+            try:
+                gh("api", "repos/o/r/limited-again", now=now)
+                assert False
+            except Offline:
+                pass
+            assert _backoff(d)["step"] == 2 * BACKOFF_FIRST_S              # limited again within it: doubled
+            PRIORITY = False
+            clock[0] += 2 * BACKOFF_FIRST_S + 1
+            assert gh("api", "repos/o/r/after", now=now) == "a"           # the backoff over: asked, and cleared
+            assert _backoff(d) == {}
+            # another failure is no backoff
+            answers.append((1, "", "HTTP 404: Not Found"))
+            try:
+                gh("api", "repos/o/r/missing", now=now)
+                assert False
+            except Offline as e:
+                assert "404" in str(e) and _backoff(d) == {}
+            # near the limit: a caller that is not the conductor waits (then asks), served old where it can
+            clock[0] += 120
+            for i in range(READS_SOFT):
+                _reads_log(d, "asked", ["api", f"x{i}"], clock[0])
+            slept = []
+            n = len(asked)
+            gh("api", "repos/o/r/busy", now=now, sleep=slept.append)
+            assert len(slept) == 15 and len(asked) == n + 1, slept     # 30 s at most, then asked
+            clock[0] += READS_TTL_S + 1
+            for i in range(READS_SOFT):
+                _reads_log(d, "asked", ["api", f"y{i}"], clock[0])
+            slept.clear()
+            assert gh("api", "repos/o/r/busy", now=now, sleep=slept.append) == "a" and not slept and len(asked) == n + 1
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                reads(60, now=clock[0])
+            assert "cached" in out.getvalue() and "refused" in out.getvalue(), out.getvalue()
+            # off on GitHub's runners, and by CI_READS=0: asked every time
+            os.environ["CI_READS"] = "0"
+            assert reads_dir() is None
+            n = len(asked)
+            gh(*q, now=now)
+            gh(*q, now=now)
+            assert len(asked) == n + 2
+        assert repo_of_url("https://github.com/AlonKellner/chem-game-v2.git") == "AlonKellner/chem-game-v2"
+        assert repo_of_url("git@github.com:o/r.git") == "o/r" and repo_of_url("https://example.com/o/r") == ""
+    finally:
+        _gh_run, PRIORITY = saved[0], saved[1]
+        for k, v in (("CI_READS_DIR", saved[2]), ("CI_READS", saved[3])):
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
 
 
 def self_test_421():
@@ -845,7 +1267,8 @@ def recent_trains(ref):
 TRAIN_REFS = ("land/train", "land/train2", "land/train-tools", "land/train-tools2")  # (Stage 309) a train, and one stacked on it; (Stage 375) the tooling lane's
 
 
-def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=RECENT_TRAINS, timed=None):
+def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=RECENT_TRAINS, timed=None, own_ref=None,
+                 here=None):
     """(Stage 285) The train's pre-lands' gate states joined to this run's: (stages, [(stage, run)]). LOOKUP(path) the
     API's JSON, FETCH(run, name, dir) an artifact downloaded, JOIN(files) the union (tests give their own).
     (Stage 298) Every land's gate (a pre-land's too) also starts from the RECENT newest passed trains' states, found
@@ -927,8 +1350,38 @@ def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=R
         if os.path.exists(path):
             found.append(("train", run))
             files.append(path)
+    # (Stage 630) the run before this one on its own ref, whatever its verdict: a train whose tip its records made
+    # again moved (tools/train.py records_only) kept its early run to its end, and its passes stand for every entry whose
+    # inputs the records did not move (their keys: the map's reads, the `reads:` labels; an entry of neither, keyed by
+    # its binary and all the data, runs again). 2026-12-20: 605's train ran 3,239 entries again, 25 kept
+    own_ref = os.environ.get("GITHUB_REF", "") if own_ref is None else own_ref
+    if own_ref.startswith("refs/heads/land/train"):
+        name = own_ref[len("refs/heads/"):]
+        try:
+            got = lookup(f"repos/{r}/actions/workflows/preland.yml/runs?branch={name}&status=completed&per_page=3")
+        except Offline as e:
+            got = {}
+            print(f"ci: train-states: {name}'s run before not read ({e})", flush=True)
+        here = str(os.environ.get("GITHUB_RUN_ID", "") if here is None else here)
+        taken = {run for _, run in found}
+        for w in got.get("workflow_runs") or []:
+            if not w.get("id") or str(w["id"]) == here or w["id"] in taken:
+                continue
+            d = os.path.join(outdir, str(w["id"]))
+            try:
+                fetch(w["id"], f"gate-state-{tree}-full", d)
+            except Offline as e:
+                print(f"ci: train-states: {name}'s run before ({w['id']}) has no state ({e})", flush=True)
+                break
+            path = os.path.join(d, "gate_cache.json")
+            if os.path.exists(path):
+                found.append(("before", w["id"]))
+                files.append(path)
+            break
     print(f"ci: train-states: {len(stages)} stages, {len(found)} states: "
-          + ", ".join(f"Stage {n} (run {run})" if n != "train" else f"a train (run {run})" for n, run in found), flush=True)
+          + ", ".join(f"Stage {n} (run {run})" if n not in ("train", "before") else
+                      (f"a train (run {run})" if n == "train" else f"its ref's run before (run {run})") for n, run in found),
+          flush=True)
     if files:
         join(files)
     return stages, found
@@ -1362,6 +1815,55 @@ def self_test_391():
             assert shards(plan, "core", "refs/heads/main", lambda: True, none).endswith("\nparallel=4")
 
 
+def self_test_642():
+    """(Stage 642) Main's sanitizers take as many shards at once as end them within SANITIZER_EVERY_S of the last that
+    finished; every one where they are late."""
+    import contextlib
+    import io
+    h = 3600.0
+    # 2026-12-20: a run starting 0.35 h after the last finished, shards an hour: three at once end it 4.35 h after
+    # (past 4), four 3.35 h after; late already: every one; short shards: the yield alone does it
+    assert sanitizer_share(10, 3, 0.35 * h, h, 4 * h)[0] == 4
+    assert sanitizer_share(10, 3, 0.35 * h, h, 3 * h)[0] == 5
+    assert sanitizer_share(10, 3, 5 * h, h, 4 * h)[0] == 10 and "every one" in sanitizer_share(10, 3, 5 * h, h, 4 * h)[1]
+    assert sanitizer_share(10, 3, 0.2 * h, 0.5 * h, 4 * h)[0] == 3
+    assert sanitizer_share(10, 3, 0.0, None, 4 * h)[0] == 3 and sanitizer_share(10, 3, 60.0, None, 4 * h)[0] == 4  # (no shard measured: an hour)
+    with contextlib.redirect_stderr(io.StringIO()):
+        none = lambda: (0, {})
+        assert parallel_of("asan", "refs/heads/main", 10, lambda: True, none, lambda: (0.35 * h, h)) == 4
+        assert parallel_of("asan", "refs/heads/main", 10, lambda: True, none, lambda: (9 * h, h)) == 10
+        assert parallel_of("asan", "refs/heads/main", 10, lambda: True, none, lambda: None) == SANITIZER_YIELD
+        # a train's land/* and a branch's sanitizers: as before
+        assert parallel_of("asan", "refs/heads/stage-9", 10, lambda: True, none, lambda: (9 * h, h)) == SANITIZER_YIELD
+
+        def broken():
+            raise RuntimeError("offline")
+        assert parallel_of("asan", "refs/heads/main", 10, lambda: True, none, broken) == SANITIZER_YIELD
+    # when they last finished: the newest run whose verdict passed or failed (one that skipped them, or cancelled,
+    # passed over), its shards' mean
+    t0 = stamp("2026-12-20T19:14:16Z")
+    assert t0 - stamp("2026-12-20T13:14:16Z") == 6 * h
+    runs = {"workflow_runs": [{"id": 3, "conclusion": "cancelled"}, {"id": 2, "conclusion": "success"},
+                              {"id": 1, "conclusion": "failure"}]}
+    jobs = {2: {"jobs": [{"name": "decide", "conclusion": "success", "started_at": "2026-12-20T18:00:00Z",
+                          "completed_at": "2026-12-20T18:00:10Z"}]},
+            1: {"jobs": [{"name": VERIFY_VERDICT, "conclusion": "failure", "started_at": "2026-12-20T19:13:00Z",
+                          "completed_at": "2026-12-20T19:14:16Z"},
+                         {"name": VERIFY_SHARD + " (0)", "conclusion": "success", "started_at": "2026-12-20T15:00:00Z",
+                          "completed_at": "2026-12-20T16:00:00Z"},
+                         {"name": VERIFY_SHARD + " (7)", "conclusion": "failure", "started_at": "2026-12-20T16:00:00Z",
+                          "completed_at": "2026-12-20T16:30:00Z"},
+                         {"name": VERIFY_SHARD + " (8)", "conclusion": "cancelled", "started_at": "2026-12-20T16:00:00Z",
+                          "completed_at": "2026-12-20T19:00:00Z"}]}}
+
+    def api(path):
+        if path.startswith("actions/workflows/verify-main.yml/runs"):
+            return runs
+        return jobs[int(path.split("/")[2])]
+    assert sanitizer_due(api, now=t0 + h) == (h, 0.75 * h)
+    assert sanitizer_due(lambda p: {"workflow_runs": []} if "workflows" in p else {"jobs": []}, now=t0) is None
+
+
 def self_test_384():
     """(Stage 384) A kit's key moves with what the build reads, not with tools/ or docs/; the newest marked run's kit."""
     import contextlib
@@ -1557,7 +2059,8 @@ def known_failures(main_sha, lookup=None, failures=None, ancestor=None, log=None
                         passed = w["head_sha"]
                         break
                     # (a run that did not run it, its pass cached, says nothing: read on)
-                info = {"workflow": wf, "tree": tree, "run": runs[0]["id"], "since": since["head_sha"],
+                info = {"workflow": wf, "tree": tree, "run": runs[0]["id"], "run_sha": runs[0]["head_sha"],
+                        "since": since["head_sha"],
                         "since_at": since.get("created_at", ""), "passed": passed,
                         "stages": landed_stages(passed, since["head_sha"], log)}
                 if n not in known or info["since_at"] < known[n]["since_at"]:
@@ -1756,6 +2259,7 @@ def main(argv):
         print(__doc__)
         return 2
     if argv[0] == "--self-test":
+        no_github()
         return self_test()
     try:
         if argv[0] == "landed" and len(argv) == 2:
@@ -1843,6 +2347,11 @@ def main(argv):
             return 0
         if argv[0] == "costs" and len(argv) in (1, 3) and (len(argv) == 1 or argv[1] == "--since"):
             return costs(argv[2] if len(argv) == 3 else time.strftime("%Y-%m-%d", time.gmtime(time.time() - 2 * 86400)))
+        if argv[0] == "gh" and len(argv) > 1:
+            sys.stdout.write(gh(*argv[1:]))
+            return 0
+        if argv[0] == "reads" and len(argv) in (1, 2):
+            return reads(int(argv[1]) if len(argv) == 2 else 60)
         if argv[0] == "queue" and len(argv) == 1:
             print(queue_depth())
             return 0

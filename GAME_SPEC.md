@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.624.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.647.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -130,7 +130,14 @@ solution, then recover pure water and grow copper sulfate crystals.
     read by those drivers, so they keep the fraction or the whole as a vessel's other gases do. A cell where a
     rated reaction was held short of what its rate asked (at its affinity's end, by what the cell held) took an
     equilibrium's extent, no rate's: it keeps the fiftieth of every amount, as before. Copper oxide in stirred
-    acid, its copper ion growing from none, took 70 steps of ten seconds and takes 15, to the same microgram);
+    acid, its copper ion growing from none, took 70 steps of ten seconds and takes 15, to the same microgram)
+    (Stage 620, `docs/TDD_620_SPIRIT_BURNS_STEADY.md`: **a rate that spent its own species is not measured**. One that
+    took in its step 1 - e^-2 or more of what its cell held of its species as the step began (`GUIDE_SPENT`,
+    `chem::guide_spent`) left as its driver what was brought in the step, not what the rate left: a holdup fed and
+    burnt within a step, as a spirit lamp's vapour is (all but e^-9 of it each frame), held as each step ends by that
+    step's length. Followed, it held methanol's and propan-2-ol's lamps in a cycle of steps of 1/240 s and 1/60 s, their
+    flames between 0.6 and 2.9 of what they burnt, frame to frame; what brings it (the wick's boiling, its heat) is
+    measured where it is);
     and the heat a phase change or a reaction hid (Stage 161: each reaction's extent in the
     cell in the step, the rated ones', the settling's and a solve's, times its enthalpy; it was what the heat
     conducted in and the work done would have made of the cell's temperature against what it became, which in a
@@ -583,6 +590,7 @@ steps, as its stirring; a layer grown under a cell takes that cell's), read wher
 | level | a column's heads (its top's bit, §6 Its head; Stage 428) | one pressure down the column: every layer's head nought |
 | sedimentation | what is dissolved in a column's field (its top's bit, §6 What is dissolved in a field; Stage 444) | no field pulls on it: it drifts by its activity alone, no layer splits by its field, and the column's ledger weighs none of it |
 | parting | a column's two liquids (its top's bit, §6 Drops; Stage 560) | they part at once, whatever stirs them: no drops |
+| soap | a soap in a column's water (its top's bit, §6 Drops, Soap; Stage 605) | it lowers no tension and holds no film between drops: an emulsion parts as one with none |
 | sizes | a solid's grains (§9, Sizes; Stage 509) | one size a solid, the mean of all its grains: a nucleus takes from the crystals there, fines tipped on coarse are all middling |
 
 A limit changes a rate, never a state: every check holds with any of them (the sweeps draw them at random). (Stage
@@ -720,7 +728,14 @@ reactions to the step, gas activities, affinity and the affinity factor.
   1.36 resolutions cooler at 1/30 s than at 1/240 s; it reads 0.785. A cell the guide measures holds its step to what
   its reactions change of it, so their heat a step is small: there the heat stays at the step's start (taken over the
   step in every cell, six experiments' records moved past their resolution and none nearer its run at a tenth of the
-  guide's limits), as it does in a cell at a phase change, whose capacity C / (1 − share) already takes it. A network runs as far as leaves each of its cells, by its own
+  guide's limits), as it does in a cell at a phase change, whose capacity C / (1 − share) already takes it. (Stage 615,
+  `docs/TDD_615_A_SOURCE_IN_THE_SOLVE.md`) **But a measured cell's rated reactions far from their balance** (an affinity
+  past 4.6 RT: their rate's factor within a hundredth of 1, whatever the step's heat does to their balance) are a source
+  as a flame's are, and the solve takes them so; the guide's hidden heat (§3) counts what the solve took as seen. A
+  crucible's burning magnesium, its contents within kelvins of its walls (Stage 589), held the guide to 1/240 s for the
+  minute before its flare by heat the solve never saw: 9196 steps, 6421 now, and it reads nearer short steps than it
+  did (0.55 resolutions of its converge, 1.0 before). T1 takes a sourced cell's temperature without its source among
+  its network's extremes, as the solve's bound does. A network runs as far as leaves each of its cells, by its own
   state, within the extremes it began with (Stage 100: a sealed cell, whose energy is no straight line in its
   temperature; Stage 155: every cell, within half of T1's slack, as a thin layer the circuit has heated with the gas its
   electrode made; Stage 419: a sealed cell within half of T1's quanta, its heat rounded to whole ones, so a speck sealed
@@ -1632,7 +1647,11 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
     crosses a boundary as a liquid does, whichever of the two each layer holds it as: its activity in a layer K a_X where the
     layer's water holds X (K the reaction's at the gap's temperature), Y's own among its liquids where that is the more; what the
     layer holds of it per unit of that activity, its water's kilograms over K γ_X and its liquid's moles over γ_Y, summed; the
-    flow D A / dz times the poorer side's concentration per unit activity times the difference, no further than half the way. The
+    flow D A / dz times the poorer side's concentration per unit activity times the difference, no further than half the way. (Stage
+    623; `docs/TDD_623_TRIIODIDE.md`) A dissolved form a fast equilibrium makes of X one to one, X + B -> S (triiodide, I2 + I- ->
+    I3-; starch's iodine), holds X in proportion to X's own activity, and gives it up as X's falls: its amount over Y's activity
+    counts in what the water holds. So iodide water, which holds most of its iodine as triiodide, passes it across a still boundary
+    at the pace its triiodide carries it, and comes to the same share a shake gives it at once. The
     form the giving side holds more of crosses (X from a water, Y from an oil), and each layer's own equilibrium makes the other.
     Shaken, the two liquids are one cell and share it at once (§10). Other dissolved species, ions among them, stay in their
     water (a salt's partition into an oil, and an ion's that needs a partner to keep the charge, are Open).
@@ -1656,6 +1675,24 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
       by `transfer`, each with what it dissolves; its last goes by the parting above. Where three liquids stand nothing is
       dispersed: they part at once, whatever shook them (§20).
     - Off (knob `mixing.parting`, M10): two liquids part at once, whatever shook them.
+    - *Soap* (Stage 605; `docs/TDD_605_SOAP.md`; the user's choices: sodium dodecyl sulfate, spun and salted by one law,
+      DLVO and one length). An ion whose `surfactants` row (`data/solutions.json`) names it is a soap: in a column's water it
+      lowers the tension between its two liquids and keeps its drops apart, so a shaken tube's drops are finer and its cream stands.
+      - *Free in the water* is what is dissolved up to the critical micelle concentration, Corrin and Harkins':
+        log CMC = log CMC_T − k log((CMC + c_others) / CMC_T), c_others the ions of the soap's other sign from elsewhere,
+        and CMC_T = CMC (1 + b (T − 298.15 K)²). Over it the rest is micelles, which adsorb nothing (§20).
+      - *Its tension* is Szyszkowski's in the mean activity: σ falls by 2 R T Γ∞ ln(1 + K a), a = √(c_free (c_free + c_others)),
+        Γ∞ the full surface's excess, K its adsorption; never under 1e-4 N/m. Hinze's drops follow it (finer), and so does Henschke's merging.
+      - *Its film.* The adsorbed share θ = K a / (1 + K a) holds a charge σ_s = q F Γ∞ θ, q the share of the soap's ions that keeps
+        its charge (the rest bound by counter-ions); Grahame's potential ψ = (2kT/e) asinh(σ_s / √(8 ε kT n)) over a Debye length
+        1/κ of the water's ionic strength. Between two drops of radius R, DLVO's weak overlap: E(h) = πR 64 n kT g²/κ² e^(−κh)
+        − A R / 12h, g = tanh(eψ/4kT), A = 5.4e-21 J, and the film's pressure Π(h) = 64 n kT g² e^(−κh) − A / 6π h³, scanned over
+        401 steps of h from 0.1 nm to 30/κ. Where E's barrier is nought or less the drops merge as with no soap (salt screens it:
+        Krebs, Schroen and Boom's 0.1 M holds, 0.3 M merges).
+      - *Holding.* Otherwise the packed drops merge only where the cream presses on them harder than Π_max L / R, L 0.4986 µm (one
+        length, calibrated to 0.2 Pa m at 1 % of the soap, Kruglyakov's and Tcholakova's), the pressing Δρ a 0.9 d (a the column's
+        field, d the cream's depth): a tube standing keeps its cream, a rotor's field breaks it, and the cream left is thin.
+      - Off (knob `mixing.soap`, M11): a soap lowers no tension and holds no film; the drops part as with none.
   - **In a tube** slugs of liquids that do not mix are unlike, and stay slugs, in the order they came; a liquid
     that falls through a gas in a wide bore (Stage 98) does so by its own viscosity and surface tension. A heavier
     liquid falling through a lighter one there is Open (with the columns of mercury, Stage 102: it needs the two
@@ -5089,9 +5126,12 @@ last 120 ms of the screen's clock: its frames' seconds summed, not the machine's
 same frames at every run, Stage 280) the scene stands at the view it was made at, its pixels kept as the anchor, and a pass
 (`OPTICS_RESAMPLE_PASS`, the same source) shows them carried to the view now (between pixels' middles
 closer, the mean over a pixel's span further out; beyond what the anchor holds, the room's picture at
-1× where some view has shown it, every anchor folded into it as the view starts to move, and the bare
-wall where none has, Stage 330; zoomed, past the screen's edge too, the room there as the view lays it out,
-its ruling continued, Stage 333), tracing nothing. The screen past the view (the panels, the top bar)
+1× where some view has shown a body there, every anchor folded into it as the view starts to move, Stage 330;
+elsewhere the static room drawn at the view now: its wall and ruling at 1×, and the bench's plate flat at the
+radiance the pass shows it, read from the scene's truth, Stage 621, the user's word: no artefact while the view
+moves, whatever is static drawn at the view now; Stage 333's tiles of the room at the anchor's view are its
+table now), tracing nothing. Each frame of a view's move is held to the truth at the view now (`O50`,
+`data/plays/view_moves.json`). The screen past the view (the panels, the top bar)
 is left as it is: a panel's pixel the pass leaves clear stays clear (Stage 330: written opaque, it
 showed black while the view moved). At rest the scene is made once at the view and each pixel starts from
 its anchor's state carried to it (its estimate and corrections, the fewest of its points, its noise),
@@ -6806,7 +6846,15 @@ input to them, and a session script is a list of them.
   it is clear of where it stood: a glass vessel by half its width, a thing standing in a vessel until its foot is over
   that one's mouth (others at once). Then it is the hand's, and goes to the pointer over 0.15 s. A press that hardly
   moves lifts it a little and sets it down again on the bench's layer: nothing of the stand under it, or of the liquid it
-  stood in, is in its glass or behind it at once.
+  stood in, is in its glass or behind it at once. (Stage 646) It rises no lower for the pointer coming back, nor for the
+  press that puts it down: let go before it is clear, it goes to its place from where it is seen, with what stands on it,
+  out of what it stood in. As it rises out of a vessel's liquid, that liquid falls by what of its outside is no longer
+  under the surface, and in hand it displaces none: the lab has it standing there until it is set down elsewhere.
+  (Stage 647) Let go over another vessel, the panel asking what to do with it, it stays in the hand where it was let go
+  and rises over 0.15 s until its foot is over the other's mouth, whatever the pointer does on the panel; stood in that
+  one, it goes down into it from there, as anything is set down, and that one's liquid rises as it goes in. What is in
+  hand is where the pointer is in the room wherever the room's view is, also where the view's buttons or a panel take
+  the pointer.
 - **Adjacency decides what joins what** (Stage 27), by each vessel's mouth (`data/glassware.json`):
   a balloon or a condenser fits a neck no wider than it seals (a flask's, a bottle's), not a
   beaker's rim; a vessel under an outlet, or under an inverted vessel, catches it if its mouth is
@@ -7754,6 +7802,11 @@ says. The player may silence any level.
     its vessel run dry while it pours, an event ("acid is empty: nothing more pours into flask").
   - **A spill into the tray:** a warning; what condenses or boils in the tray is no spill (its gas
     is counted too).
+  - **A vessel running over its brim** (Stage 264): a warning as it begins, and the tray's then
+    none. (Stage 633, `docs/TDD_633_ONE_SPILL.md`) It is one spill while what comes over follows what
+    was on its wall within a minute (`SPILL_APART_S`, past the longest between a rim's drops): a
+    bath its warmth brings over a drop at a time, each bead off its wall before the next, was told
+    480 times, and the floor 420.
 - **What happens at once:**
   - a balloon bursting, a danger;
   - a stopper popping, a warning; a vessel's glass bursting, a danger (Stage 28);
@@ -9015,6 +9068,7 @@ lets no water out, a pump with no losses, glass that never bursts.
   | `burner.soot` | H13 | (Stage 538) a yellow flame lays no soot on what it heats |
   | `kinetics.salt_effect` | K6 | (Stage 386) its rates in solution at their concentrations: the activity factor 1 (§7, Instant and inert reactions; the cell's ideal limit `concentrations`, §4.7) |
   | `mixing.parting` | M10 | (Stage 560; in the textbook preset) two liquids that do not mix part at once, shaken or not (§6, Drops; the cell's ideal limit `parting`, §4.7) |
+  | `mixing.soap` | M11 | (Stage 605; in the textbook preset) a soap in the water lowers no tension between two liquids and keeps no drops apart: an emulsion parts as it would with none (§6, Drops, Soap; the cell's ideal limit `soap`, §4.7) |
   | `kinetics.sizes` | K7 | (Stage 509; in the textbook preset) a solid's grains all at their mean size (§9, Sizes; the cell's ideal limit `sizes`, §4.7): turned off, the sizes there are made one; on again, sizes part from then on |
   | `piston.losses` | W1 | (Stage 402) its plunger frictionless, its drag a thousandth of its glass's: a hand's push or pull reversible (its work the gas's and the room's alone, a few parts in 1e4 more at a hand's pace), and a plunger let go stands where its gas is at the room's pressure; not isothermal (with H6 too, Boyle's law) |
   | `conductivity.onsager` | S5 | (Stage 402; group "model" by its letter, a vessel's) its liquid conducting at Kohlrausch's limit, each ion at its own limiting conductivity: no relaxation, no electrophoresis (§10), its meter's reading and a circuit's current through it alike (the cell's ideal limit `kohlrausch`, §4.7) |
@@ -9533,7 +9587,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O47 | What an open panel hides is stepped by no pass, and nothing else is left out (Stage 549; §12.3 "What a panel hides is not drawn"; `test_covers.cpp`). Over random rectangles and boxes: no pixel in a box is in a rectangle, and every other is stepped by the rectangle that stepped it, its body's and its group's. On the screen: each panel's box is in the scene of the frame it opens in and in none from the frame it shuts in, and lies under a box painted opaque over the pass | exact | 549 |
 | O48 | A pixel goes on only where it shows what it would (Stage 553; §12.3 "A level that moves"; `lab::check_O48`). Every pixel that went on as it was, only what lies in its vessels having moved and off the rows its rays pass, shows the estimate it would were it read again; through fizz, the mountain's flask at the boil and the mixtures, opened and played by a person, then seen 2.4 and 6 times closer. **Self-test:** fires on frames that do not ask the rows | 1e-5 of the room's white | 553 |
 | O49 | A slight move of the rays is taken up once by each tile, in its turn (Stage 564; §12.3 "A slight move of the rays"; `lab::check_O49`). Between two scenes in which only liquids' indices moved, each by less than a pixel: a pixel is told of it in the frame its tile's turn comes and in no other; none waits for it again once it has taken it up; and no frame turns more than half as much again as 8,192 pixels and eight tiles. Over 1,500 steps of a brine strengthening, at each. **Self-test:** fires on a move that goes at once, on one every tile takes up in one frame, and on one taken back | exact; 8,192 pixels a frame | 564 |
-| O50 | What moves is shown where it is (Stage 578; §12.3 "What moves is shown where it is"; `lab::check_O50`, `lab/tear.hpp`; R-SMOOTH-1). A play is played as a host plays it and the pass's own frames stepped as the GPU steps them; in each frame within 16 of a body's move, each sampled pixel of the moved bodies' boxes is held to the truth of that frame's scene. One visibly off it (above 8 on the eye metric) that is nearer an earlier scene's truth at its place is torn: a ghost (no moved body covers it now), a hole (one does, and did not then) or a lagging piece (one did and does). Of the pixels the moves changed, no more than 20 % are torn, no more than 8 % ghosts and no more than 8 % holes (counts of 8 sampled pixels or fewer let be: a rim's row); a bottle carried by hand across the bench, before another, set down, seen 2.4 times closer and to a beaker (`data/plays/carried.json`, ctest `carry_record`), each mark also held to its row of `bench/carry/carried.json`; and (Stage 583) a bottle carried in front of two others and past them (`data/plays/carried_over.json`), what a move changed over another body counted apart and its torn share held to its own row (`bench/carry/carried_over.json`), the frames twelve and more after a move counted as the pass at rest. And what jumps: of the places a move changed, those whose shown picture changed in a frame by visibly more than their truth did (a piece that waited and catches up at once), recorded with the rows and ratcheted, not held. The same on the GPU's own frames, by hand as the screenshots are: each frame of the play as the game's pass shows it, read back and held to the truth (`LAB_TEAR`, `make carry-gpu`, `bench/carry/carried_gpu.json`). A body turned in hand is measured and not held. **Self-test:** fires on a picture two moves behind, by each kind; and on the frames with no carry, as they were before the stage (ctest `carry_torn_without`) | 20 % torn, 8 % ghosts, 8 % holes of what a move changed | 578, 583 |
+| O50 | What moves is shown where it is (Stage 578; §12.3 "What moves is shown where it is"; `lab::check_O50`, `lab/tear.hpp`; R-SMOOTH-1). A play is played as a host plays it and the pass's own frames stepped as the GPU steps them; in each frame within 16 of a body's move, each sampled pixel of the moved bodies' boxes is held to the truth of that frame's scene. One visibly off it (above 8 on the eye metric) that is nearer an earlier scene's truth at its place is torn: a ghost (no moved body covers it now), a hole (one does, and did not then) or a lagging piece (one did and does). Of the pixels the moves changed, no more than 20 % are torn, no more than 8 % ghosts and no more than 8 % holes (counts of 8 sampled pixels or fewer let be: a rim's row); a bottle carried by hand across the bench, before another, set down, seen 2.4 times closer and to a beaker (`data/plays/carried.json`, ctest `carry_record`), each mark also held to its row of `bench/carry/carried.json`; and (Stage 583) a bottle carried in front of two others and past them (`data/plays/carried_over.json`), what a move changed over another body counted apart and its torn share held to its own row (`bench/carry/carried_over.json`), the frames twelve and more after a move counted as the pass at rest. And what jumps: of the places a move changed, those whose shown picture changed in a frame by visibly more than their truth did (a piece that waited and catches up at once), recorded with the rows and ratcheted, not held. The same on the GPU's own frames, by hand as the screenshots are: each frame of the play as the game's pass shows it, read back and held to the truth (`LAB_TEAR`, `make carry-gpu`, `bench/carry/carried_gpu.json`). A body turned in hand is measured and not held. (Stage 621) A view's move is a move of the whole room's part of the screen: its frames, the view still in motion, held to the truth at the view now (`Ui::optics_now`, the scene made at the view as it is), for 40 frames after it (an arrival's turns): a bench panned and zoomed (`data/plays/view_moves.json`, `bench/carry/view_moves_gpu.json`, the GPU's alone: the CPU's frames carry no view). **Self-test:** fires on a picture two moves behind, by each kind; and on the frames with no carry, as they were before the stage (ctest `carry_torn_without`) | 20 % torn, 8 % ghosts, 8 % holes of what a move changed | 578, 583, 621 |
 | O51 | A changed pixel's second colour taken by ratio lies within an eighth of what is visible of the exact one (Stage 622; §12.2 "The second colour by ratio"; `lab::check_O51`, `OpticsFrames::ratio`). With the exact second colour read as well wherever one is taken by ratio, none lies over 1 on the eye metric from it, as the pixel shows them with no bubbles in front (where they lie furthest apart), and none is taken once its changes since an exact read count 16 (a change one, and one more for each hundredth its colour moved by). A boiling beaker of copper sulfate deepening a hundredth a step, seen through its own bending liquid (`test_bubble_texture.cpp`); every mark of a play by `chem_tool study pass --limits` with `LAB_RATIO_STUDY`. **Self-test:** fires on a ratio a quarter too bright, and on a count of 16 | 1 on the eye metric; 16 | 622 |
 | SM1 | Nothing on the bench changes at once (Stage 526; §12.8; `lab::check_SM1`, `lab/smooth.hpp`; R-SMOOTH-1). A play is walked frame by frame; a frame that moves the picture by much (more than 4 samples of a tile of 32 pixels, each by more than 4 on the eye metric and as far outside what the other picture shows about it) is played again from before it in halves, the tiles that moved most first, to a tick of the lab's clock; a frame of a tick that still moves it by much, by the truth's reading, is a change at once, but where it shows a cause `data/smooth.json` declares. Frames like one found, with no act of the hand between, are counted with it (Stage 529). A frame whose halving spends its budget is neither held nor broken, and fails the check as unresolved. **Self-test:** fires on a colour shown at once and on a ramp three frames long at any frame's length; passes a ramp of a millisecond and a vessel swept across the screen; a declared cause is reported as excluded | 4 on the eye metric, 4 samples of a tile | 526 |
 | H1 | What lies in a vessel adds up (Stage 30; `lab/contents.hpp`): the inside under the liquid's surface, less the powder in the part of the pile under it and less the vortex, holds the liquid (Stage 165: with what its surface's edge adds, `surface::band`; Stage 215: upright, the glass under the edge's foot, the column from the foot to the middle and the edge's band); the sediment's flat section and its pile hold the powder's bulk. At any turn, for any vessel | 1e-6 of the vessel | 30 |
@@ -9847,3 +9901,5 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | (Stage 572) A vapour over its liquid's vapour pressure condenses as that liquid at once, needing no droplet to start on (every liquid's change to its gas is an equilibrium, Stage 532), while a crystal needs a surface to grow on: iodine's vapour with no crystals falls to its liquid's pressure as a mist of liquid iodine held under its melting point, which freezes in its time | Real iodine vapour three times over its liquid's pressure, with no surface, stays a vapour for a long while; the game's falls to the liquid's pressure in a step |
 | (Stage 572) Iodine's pair with cyclohexane is fitted at 25 C alone (its tau held at every temperature): a warmer oil dissolves more of it by the ideal part only; iodine's own liquid in water is kept a hundred-millionth of the aqueous species (a design), and its viscosity is one point's (116 C) | Its solubility in cyclohexane at 40 C is the ideal part's rise, 1.3 times 25 C's, where measured data would decide it; its share with water 60 at 25 C against a teaching lab's 66 |
 | (Stage 572) Starch is its amylose alone, a segment of 8 glucose units holding one I2 by Khan's constants: its amylopectin (some 78 % of potato starch, red-violet with iodine and some twenty times less avid) is left out; it holds I2 whether iodide is there or not (really triiodide, more firmly) and lets it go at once; dried out it stays as it was dissolved; it does not diffuse | A strong iodine solution's starch gives up its iodine to thiosulfate at once, where a lab's does so slowly (so starch is put in near the end point); a starch solution's blue a little bluer than a whole starch's (its peak 620 nm, potato starch's 571) |
+| (Stage 605) A soap between two liquids: micelles are only where the laws put them, past the critical micelle concentration, holding nothing and scattering nothing; what the boundary adsorbs takes nothing from the water; its tension is Szyszkowski's at once, never under 0.1 mN/m; a film's charge is held fixed as two drops near (DLVO's weak overlap, no hydration nor steric force), its zeta potential the surface's own; the cream holds by one length, L = 0.4986 um, calibrated to one measured pressure; one soap a column, the first its water holds; the Krafft point is not modelled | A tube's cream holds or breaks at a pressing within a factor of about two of a real one's (the measured span is 0.1 to 0.4 Pa m); a soap below its Krafft point (about 16 C) still lowers the tension; drops in a very dilute soap stay apart a little longer than real ones, which take what their boundary adsorbs from it |
+| (Stage 605) Sodium dodecyl sulfate's data: its ion's enthalpy of formation is dodecanol's and the hydrogen sulfate ion's, less water's, and its entropy is set by its measured solubility at 20 C; the solid's heat capacity and entropy are estimates; it dissolves and crystallises at the soluble salts' surface rates | Its heat of solution is about nought, and its solubility follows the right one at 20 C only: hot or cold it may be some tens of per cent off; it dissolves at a common salt's pace |

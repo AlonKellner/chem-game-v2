@@ -2,88 +2,8 @@
 	"format": "chem-smooth-record/1",
 	"id": "dumas",
 	"unresolved": 0,
-	"million_samples": 41,
+	"million_samples": 39,
 	"rows": [
-		{
-			"step": 2,
-			"title": "The flask on the balance",
-			"thing": "flask",
-			"frames": 2,
-			"eye": 38.2,
-			"tiles": 17
-		},
-		{
-			"step": 3,
-			"title": "Back to the bench",
-			"thing": "flask",
-			"frames": 1,
-			"eye": 78.1,
-			"tiles": 7
-		},
-		{
-			"step": 3,
-			"title": "Back to the bench",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 89.2,
-			"tiles": 11
-		},
-		{
-			"step": 4,
-			"title": "A little of the unknown",
-			"thing": "unknown",
-			"frames": 2,
-			"eye": 9.4,
-			"tiles": 11
-		},
-		{
-			"step": 7,
-			"title": "Stand the flask in the bath",
-			"thing": "flask",
-			"frames": 2,
-			"eye": 119.9,
-			"tiles": 30
-		},
-		{
-			"step": 7,
-			"title": "Stand the flask in the bath",
-			"thing": "the screen's own",
-			"frames": 5,
-			"eye": 23.3,
-			"tiles": 3
-		},
-		{
-			"step": 8,
-			"title": "Speed up time",
-			"thing": "flask",
-			"frames": 1,
-			"eye": 11.9,
-			"tiles": 35
-		},
-		{
-			"step": 11,
-			"title": "The vapour's temperature",
-			"thing": "flask",
-			"frames": 2,
-			"eye": 94.1,
-			"tiles": 16
-		},
-		{
-			"step": 12,
-			"title": "Out of the bath",
-			"thing": "bath",
-			"frames": 1,
-			"eye": 10.2,
-			"tiles": 9
-		},
-		{
-			"step": 12,
-			"title": "Out of the bath",
-			"thing": "flask",
-			"frames": 1,
-			"eye": 94.0,
-			"tiles": 15
-		},
 		{
 			"step": 12,
 			"title": "Out of the bath",
@@ -97,16 +17,8 @@
 			"title": "Cooled",
 			"thing": "the screen's own",
 			"frames": 2,
-			"eye": 17.2,
-			"tiles": 341
-		},
-		{
-			"step": 14,
-			"title": "Weigh it again",
-			"thing": "flask",
-			"frames": 1,
-			"eye": 38.2,
-			"tiles": 17
+			"eye": 17.6,
+			"tiles": 344
 		}
 	]
 }
