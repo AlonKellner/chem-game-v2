@@ -111,7 +111,14 @@ the shared reader (Stage 626) answered any caller but the conductor from its cac
   log), `land.py` (none), the train's tips (`ls-remote` since Stage 355). `remote.py`, `verify_main.py` and
   `ci.py` had old answers for a run's state: a wait longer, no wrong decision.
 
+**And a gate's pass** is kept for the tree it ran (`gates.sh`): it was written on whatever commit was HEAD when it ended, and
+this stage's own commit, made while its gate ran, was called gated without a run.
+
 ## 6. Tests
+
+**Stage 591's own merge** (7775a8244), held to these ceilings with no `owed`: 26 of the 59 fail, in 55 s. It would have
+been stopped at its own `make land`.
+
 
 `check_pace.py --self-test` (each rule of §2, with a run that breaks it), `land.py self-test` (held where the branch can
 move it, once a build, a miss queues nothing), `commit_gate.py`, `ci.py` and `remote.py --self-test` (§5). The whole of

@@ -11,8 +11,10 @@
   data: the commit gate's budget leaves the dearest out, and GitHub's runners count no instructions.
 - **A slowdown known is a second ceiling** (`owed`, with who owes the fix), said at the gate's end and held in its
   turn within a twentieth: the 31 experiments Stage 591 made over a quarter dearer, their ceilings from before it. It takes the place of `check_pace.py`'s `CPU_KNOWN` (Stage 668).
-- A branch's tip is read by `git ls-remote` before `commit_gate.py ask` refuses it, and the shared GitHub reader serves no
-  answer over ten minutes old over its soft limit alone (Wall's report).
+- **A branch's tip is asked of `git ls-remote`** by `commit_gate.py ask`; the shared GitHub reader answers no `fresh` read
+  from its cache and serves nothing over ten minutes old near its limit, now 60 questions a minute; `remote.py wait`
+  asks less often of an older run (Wall's and Artifact's reports: branches just pushed were refused their gate).
+- **A gate's pass is kept for the tree it ran**, not for a commit made while it ran (`gates.sh`).
 
 ## Unreleased (2026-12-21, Stage 668; the golden records run again when the game's code changes)
 
