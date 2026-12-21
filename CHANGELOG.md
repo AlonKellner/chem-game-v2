@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-21, Stage 678; what the commit gate's budget leaves)
+
+- `docs/TDD_678_WHAT_THE_BUDGET_LEAVES.md`. Tooling only: no behaviour of the lab and no record moves.
+- **An entry this Mac never timed costs what GitHub's runners measured** (fetched once a day), not a guess of 5 s: a change
+  that reaches everything runs 2,246 entries in the same budget in place of 1,984.
+- **An entry whose own test or data file the branch changed runs whatever the budget**, up to one more budget of them.
+- **The gate names what it left out**: how many, and the file with every name (`Testing/left_out.txt`).
+- **The long experiments' instructions are held once a day** on main, when this Mac is quiet (`tools/pace_daily.py`); one
+  dearer than its record is an alarm to the inbox with the stages landed since the last hold.
+- `tools/reads_audit.py`: the files a cached entry reads that its key does not name.
+
 ## Unreleased (2026-12-21, Stage 682; remote runs give way to the trains)
 
 - `docs/TDD_682_REMOTE_RUNS_GIVE_WAY.md`. Tooling only: no behaviour of the lab and no record moves.

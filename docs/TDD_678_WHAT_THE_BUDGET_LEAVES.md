@@ -1,0 +1,75 @@
+# TDD 678: what the budget leaves (Stage 678)
+
+**In short:** the commit gate runs the entries a change reaches, the cheapest first, within a budget. An entry this Mac had never
+timed was guessed at 5 s, so it went last and was left out, most of them entries of a tenth of a second. The runners' own
+times now stand in. An entry whose own test or data file the branch changed runs first. The gate says how many it left and
+where their names are. The long experiments' instructions, which no land holds, are held once a day on this Mac.
+
+No behaviour of the lab changes, and no record does.
+
+The inbox (2026-12-21): the runners' costs where this Mac has none; "short entries whose own data or test file changed always
+run, whatever the budget"; the gate prints how many affected entries it left out, with the names in its log; the gate's time
+before and after; "If other entries read data files their key doesn't name, fix them in the same stage and tell me how many".
+And of Stage 676: "The eleven long experiments and the two in parts are outside make land's hold: run them once a day where
+this Mac is quiet ... so a slowdown there isn't found by chance."
+
+## 1. What was wrong
+
+- Of 3,320 entries, 484 had no time on this Mac (2026-12-21): new ones, renumbered ones, ones no gate here had reached.
+  `UNMEASURED_S` made each 5 s. The runners had timed all of them: 0.12 s at the median, 319 under a second.
+- Stage 674 added numbers to `data/sources.json`. The entry that reads that file, `lab_tests.provenance.3`, was left out of
+  its commit gate and failed on its train.
+
+## 2. What was made (`tools/gate_cache.py`)
+
+- **The runners' costs** (`runners_fetch`, `runners_costs`): the newest passed full gate's history (`preland.yml`'s artifact
+  `gate-state-core-full`), fetched once a day at most into the shared costs, each entry's least time, by its case (a
+  renumbered entry keeps it). They stand under this Mac's own: where both exist, the runner's over the Mac's is about 1.0.
+  A fetch that fails is said, tried again after an hour, and costs nothing: the last ones stay.
+- **An entry's own files first** (`own_first`): outside the budget, the entries whose test file the branch changed, or a
+  data file they read (the impact map's), the cheapest first within one more budget. A file over 150 entries read is no
+  entry's own (`data/benches/lab.json`: 352). What does not fit is said and stays in the budget's queue.
+- **What was left is named**: the line at the gate's end says how many and where: `native/build-core/Testing/left_out.txt`,
+  a name and its cost a line.
+
+## 3. The long experiments, once a day (`tools/pace_daily.py`)
+
+- **Which:** what `make pace-hold` leaves: the eleven of over 30 s and the parts of the two in parts, eighteen plays
+  (`check_pace.py --hold TOOL long`).
+- **When:** at a `make`, in a process of its own, where main has moved since the last hold, twenty hours have passed and no slot
+  is held or waited for; after two days whether the Mac is quiet or not. Instructions do not depend on the load; the quiet
+  is for the others' sake (`nice`, four slots).
+- **On what:** main's tip, built in a tree of its own (`~/Library/Caches/chem-game-v2/pace/tree`).
+- **A miss** is an alarm put to the Inbox (`tools/alarms.py`): the experiments, and the stages landed since the last hold that
+  passed that changed the game or its data. One slowdown is one alarm, until a hold passes. A run that came to nothing (a
+  build that failed) is no verdict, and is tried again after two hours.
+
+## 4. Measured (2026-12-21)
+
+A change that reaches every entry, within the commit gate's budget (30 s on 6 cores):
+
+| | Before | Now |
+|---|---|---|
+| Entries within 10 s, by their cost | 3,068 | 3,019 |
+| Without a time | 431 | 1 |
+| Chosen | 1,984 | 2,246 |
+| Left to main's verification | 1,084 | 773 |
+| The chosen's measured cost | 180 s | 179 s |
+
+@@GATE@@
+
+## 5. What a cached entry reads beside its key
+
+`tools/reads_audit.py` runs each cached entry under strace on a Linux runner and holds the repository's files it opened to
+those its key names (its `reads:` labels; for `chem_tests` and `lab_tests` the data).
+
+@@AUDIT@@
+
+## Phases
+
+| Phase | Status |
+|---|---|
+| The runners' costs, own files first, what is left named | done |
+| The long experiments once a day | done |
+| What a cached entry reads, audited | @@ |
+| The gate's time before and after | @@ |

@@ -247,6 +247,13 @@ nor is replaced by it.
   budget**: every entry of a script of `tools/` (66, some 90 s of CPU), each up to `GATE_TOOL_MOST_S` (60 s), where
   the branch changed `tools/`, `.gitattributes`, the Makefile, `gates.sh`, `.github/` or `native/CMakeLists.txt`.
   Stage 456's own CI gate failed on an entry the budget had left to CI.
+  (Stage 678, `docs/TDD_678_WHAT_THE_BUDGET_LEAVES.md`) **An entry this Mac never timed costs what the runners measured**
+  (the newest passed full gate's, fetched once a day). **An entry whose own test file or data file the branch changed runs
+  outside the budget**, up to one more budget of them. What is left is counted, every name in
+  `native/build-core/Testing/left_out.txt`.
+- (Stage 678) **The long experiments' instructions, once a day** (`tools/pace_daily.py`, started by a `make` when no slot is
+  held): main's tip held to `data/pace.json` where `make land`'s hold does not reach (`check_pace.py --hold TOOL long`); one
+  dearer is an alarm to the inbox. By hand: `python3 -I tools/pace_daily.py run`; its log `~/Library/Caches/chem-game-v2/pace/daily.log`.
 - (Stage 121) **The commit gate on the same budget** (the user, 2026-11-30: a stage from its start to main in about a
   minute, past the writing): what it leaves, the pre-land's budget takes next where the merge changed it, and main's
   verification runs everything. **A pre-land with nothing to merge takes the branch's own gate's pass**: a gate that
