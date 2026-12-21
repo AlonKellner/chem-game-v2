@@ -2,16 +2,8 @@
 	"format": "chem-smooth-record/1",
 	"id": "rates",
 	"unresolved": 0,
-	"million_samples": 24,
+	"million_samples": 17,
 	"rows": [
-		{
-			"step": 4,
-			"title": "The oxide in, stirred",
-			"thing": "o1",
-			"frames": 2,
-			"eye": 7.8,
-			"tiles": 11
-		},
 		{
 			"step": 6,
 			"title": "Blank, and the start",
@@ -27,14 +19,6 @@
 			"frames": 1,
 			"eye": 31.0,
 			"tiles": 1
-		},
-		{
-			"step": 11,
-			"title": "The oxide in, stirred",
-			"thing": "o2",
-			"frames": 2,
-			"eye": 7.8,
-			"tiles": 11
 		},
 		{
 			"step": 13,
@@ -53,14 +37,6 @@
 			"tiles": 1
 		},
 		{
-			"step": 18,
-			"title": "The oxide in, stirred",
-			"thing": "o3",
-			"frames": 2,
-			"eye": 7.8,
-			"tiles": 11
-		},
-		{
 			"step": 20,
 			"title": "Blank, and the start",
 			"thing": "a45",
@@ -75,14 +51,6 @@
 			"frames": 1,
 			"eye": 26.0,
 			"tiles": 1
-		},
-		{
-			"step": 25,
-			"title": "The oxide in, stirred",
-			"thing": "o4",
-			"frames": 2,
-			"eye": 7.8,
-			"tiles": 11
 		},
 		{
 			"step": 27,

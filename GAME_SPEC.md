@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.660.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.667.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -5700,6 +5700,11 @@ measured constants (`tools/flame_light.py`, `data/optics/flame_{ch,c2,co2}.csv`)
   (§12.2); while a flame's sixteen cuts allow it, one at each whole nanometre of the line, between which its glow is a
   straight line, so a band read at its middle has the line exactly.
 
+**A flame comes and goes** (Stage 588, `SM1`). Lit, put out, its valve turned or its wick's fuel gone, the flame is
+drawn going to its new state over 0.25 s of the lab's clock (`FLAME_S`): its level, the valve's or the wick's, and its
+light together, its light from none as it is lit and to none as it goes out, drawn as it last burned. A spirit burner
+capped is smothered at once, as its cap comes. The lab's heat is the lab's at once: only the drawing eases.
+
 **A flame moves** (Stage 314; the roadmap's T-LIQ-6 part 2; `docs/TDD_314_FLAME_FLICKER.md`). A flame puffs. Its
 puffing is a closed form of the simulated time and the burner's state, never state, so any speed-up or slow-down
 draws the same flame at the same moment:
@@ -6921,9 +6926,11 @@ input to them, and a session script is a list of them.
   from the eye over 0.15 s as it is taken up, and goes back over as long. What stands on, in or over a vessel goes with it.
   (Stage 557, the user) Taken up, it rises first on the bench's layer, in its place, by as far as the hand has moved, until
   it is clear of where it stood: a glass vessel by half its width, a thing standing in a vessel until its foot is over
-  that one's mouth (others at once). Then it is the hand's, and goes to the pointer over 0.15 s. A press that hardly
-  moves lifts it a little and sets it down again on the bench's layer: nothing of the stand under it, or of the liquid it
-  stood in, is in its glass or behind it at once. (Stage 646) It rises no lower for the pointer coming back, nor for the
+  that one's mouth (others as soon as the pointer moves it at all). Then it is the hand's, and goes to the pointer over
+  0.15 s. A press that hardly moves lifts it a little and sets it down again on the bench's layer: nothing of the stand under it, or of the liquid it
+  stood in, is in its glass or behind it at once. (Stage 588, `SM1`) Clicked and not yet moved, it stands where it stood,
+  on the bench's layer and in its place among the rest: a burner picked up to reach its valve, under a tripod, kept its
+  flame behind the gauze, where its flame had come before the gauze at once. (Stage 646) It rises no lower for the pointer coming back, nor for the
   press that puts it down: let go before it is clear, it goes to its place from where it is seen, with what stands on it,
   out of what it stood in. As it rises out of a vessel's liquid, that liquid falls by what of its outside is no longer
   under the surface, and in hand it displaces none: the lab has it standing there until it is set down elsewhere.

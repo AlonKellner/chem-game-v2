@@ -7,6 +7,9 @@ has waited too long, told to its owner and to the Inbox: no session has to notic
     failed it (one: that stage; several: one of them, to bisect; none: Dev, a runner's or the tooling's).
   - **A branch left out of the queue** (its train failed, conflicted, its records or version refused, the conductor
     stopped on it) past ALARM_OUT_H hours and not queued again. The owner: that branch's session.
+  - (Stage 657) **SM1 rows a red daily walk found** (smooth.yml), attributed by smooth-blame.yml (tools/smooth_blame.py)
+    to the land that made each: one alarm an owner, while main's newest walk is red. The owner: that stage; a train's
+    own commit, or a row no bisect placed: Dev.
 
 Each is put to the Inbox once (`make ask KIND=question`: the alarm, its owner, the claim's session and worktree), and
 said at every make in the owner's worktree (`!! alarm:`) while it holds. One the Inbox answered is put again after
@@ -52,6 +55,11 @@ def state_path():
 
 def known_path():
 	return os.path.join(land_dir(), "main_known.json")
+
+
+def smooth_path():
+	"""(Stage 657) The newest attribution of a red walk and main's newest walk, as last read."""
+	return os.path.join(land_dir(), "smooth_blame.json")
 
 
 def load(path, default):
@@ -150,6 +158,72 @@ def out_alarms(states, queued, now, claims):
 	return out
 
 
+def smooth_alarms(state, claims):
+	"""(Stage 657) The rows of a red walk by their owners, while main's newest walk (STATE's walk) is red:
+	[(key, owner branches, summary, question)]."""
+	blame, walk = (state or {}).get("blame"), (state or {}).get("walk")
+	if not blame or not walk or walk[1] != "failure":
+		return []
+	groups = {}
+	for r in blame.get("rows", []):
+		if r.get("stage"):
+			who = f"stage-{r['stage']}"
+		elif r.get("first"):
+			who = f"commit-{r['first'][:12]}"
+		else:
+			who = "unplaced"
+		groups.setdefault(who, []).append(r)
+	out = []
+	for who, rows in sorted(groups.items()):
+		first = rows[0]
+		if who.startswith("stage-"):
+			owner, owners = owner_said(int(first["stage"]), claims), [who]
+			where = f"first at Stage {first['stage']}'s land ({first['first'][:9]})"
+		elif who.startswith("commit-"):
+			owner, owners = "Dev (a train's own commit: its records or shares; which stage's, to be found)", []
+			where = f"first at {first['first'][:9]} ({first.get('subject', '')[:80]})"
+		else:
+			owner, owners = "Dev (no land placed: older than the walks read, or its bisect skipped)", []
+			where = "not placed"
+		rows_said = "; ".join(f"{r['id']} {r['kind']} {r['said']}" for r in rows[:4]) + (
+			f"; and {len(rows) - 4} more" if len(rows) > 4 else "")
+		out.append((f"smooth:{str(blame.get('bad', ''))[:12]}:{who}", owners,
+		            f"ALARM: SM1, {len(rows)} rows new or worse on main at {str(blame.get('bad', ''))[:9]} (smooth run "
+		            f"{blame.get('run')}), {where}: {rows_said}. Owner: {owner}.",
+		            "Tell the owner to make it smooth (a new stage), or to record it where it stands (make smooth-record "
+		            "ID=... APPROVED=1, the user's to approve); or bring it to the user."))
+	return out
+
+
+def read_smooth(cached):
+	"""(Stage 657) Main's newest walk (id, verdict) and the newest attribution of a red one (smooth-blame.yml after a
+	walk, its blame.json fetched once a run), through the shared reader: the state to keep, or None (GitHub silent)."""
+	import ci
+	import tempfile
+	try:
+		r = ci.repo()
+		walks = json.loads(ci.gh("api", f"repos/{r}/actions/workflows/smooth.yml/runs?branch=main&status=completed&per_page=5"))
+		blames = json.loads(ci.gh("api", f"repos/{r}/actions/workflows/smooth-blame.yml/runs?status=completed&per_page=10"))
+	except (ci.Offline, OSError, ValueError):
+		return None
+	walk = next(([w["id"], w["conclusion"]] for w in walks.get("workflow_runs", [])
+	             if w.get("conclusion") in ("success", "failure")), None)
+	newest = next((b for b in blames.get("workflow_runs", [])
+	               if b.get("event") == "workflow_run" and b.get("conclusion") == "success"), None)
+	state = {"walk": walk, "run": newest["id"] if newest else None, "blame": None}
+	if newest and cached.get("run") == newest["id"]:
+		state["blame"] = cached.get("blame")
+	elif newest:
+		with tempfile.TemporaryDirectory() as d:
+			try:
+				ci.gh("run", "download", str(newest["id"]), "-R", r, "-n", "smooth-blame", "-D", d)
+				with open(os.path.join(d, "blame.json")) as f:
+					state["blame"] = json.load(f)
+			except (ci.Offline, OSError, ValueError):
+				return None
+	return state
+
+
 def due(alarms, held, now, status):
 	"""The alarms to put to the Inbox now: new ones, and those it answered over ALARM_AGAIN_H ago that still hold."""
 	got = []
@@ -199,8 +273,9 @@ def inbox_status(n):
 		return None
 
 
-def gather(now, known_reader=None, pending=None):
-	"""(alarms that hold, claims) from the machine's state: the queue, each branch's outcome, main's known failures."""
+def gather(now, known_reader=None, pending=None, smooth_reader=None):
+	"""(alarms that hold, claims) from the machine's state: the queue, each branch's outcome, main's known failures;
+	(Stage 657) a red walk's rows (SMOOTH_READER(cached): read afresh when over KNOWN_READ_S old)."""
 	import land
 	d = land_dir()
 	queued = {it.get("branch") for it in load(os.path.join(d, "queue.json"), [])} if isinstance(
@@ -219,8 +294,17 @@ def gather(now, known_reader=None, pending=None):
 		got = known_reader()
 		if got is not None:
 			cached = {"at": now, "known": got}
+	smooth = load(smooth_path(), {})
+	if smooth_reader and now - smooth.get("at", 0) > KNOWN_READ_S:
+		got = smooth_reader(smooth)
+		if got is not None:
+			smooth = dict(got, at=now)
+			try:
+				save(smooth_path(), smooth)
+			except OSError:
+				pass
 	alarms = known_alarms(cached.get("known"), now, claims, lands_since_of, pending or pending_run) + out_alarms(
-		states, queued, now, claims)
+		states, queued, now, claims) + smooth_alarms(smooth, claims)
 	return alarms, claims
 
 
@@ -246,7 +330,7 @@ def pending_run(workflow, sha):
 	return max(made) if made else None
 
 
-def check(now=None, force=False, known_reader=None, ask=None, status=None, say=None, pending=None):
+def check(now=None, force=False, known_reader=None, ask=None, status=None, say=None, pending=None, smooth_reader=None):
 	"""At most once in CHECK_EVERY_S on the machine (FORCE: now): the alarms that hold kept (alarms.json), those due put
 	to the Inbox. The alarms that hold."""
 	now = time.time() if now is None else now
@@ -259,7 +343,7 @@ def check(now=None, force=False, known_reader=None, ask=None, status=None, say=N
 		held = load(path, {})
 		if not force and now - held.get("_checked", 0) < CHECK_EVERY_S:
 			return None
-		alarms, claims = gather(now, known_reader, pending)
+		alarms, claims = gather(now, known_reader, pending, smooth_reader)
 		alarms_by = {k: (o, w, q) for k, o, w, q in alarms}
 		kept = {k: v for k, v in held.items() if k in alarms_by}
 		for key, owners, what, question in due(alarms, kept, now, status or inbox_status):
@@ -372,6 +456,32 @@ def self_test():
 				L.cache_dir = real_cache
 		finally:
 			land_dir = saved
+	# (Stage 657) a red walk's rows by their owners, while main's newest walk is red
+	blame = {"run": 7, "bad": "b" * 40, "rows": [
+		{"id": "ammine", "kind": "worse", "said": "step 9 (Crystals), beaker: by 157.7", "first": "f" * 40, "stage": 616},
+		{"id": "fizz", "kind": "new", "said": "step 2, jar: by 34.8", "first": "f" * 40, "stage": 616},
+		{"id": "quota", "kind": "new", "said": "step 16, dish", "first": "c" * 40, "stage": None, "subject": "The train: x"},
+		{"id": "extraction", "kind": "new", "said": "step 38, pipette", "first": None, "stage": None}]}
+	got = smooth_alarms({"blame": blame, "walk": [7, "failure"]}, claims)
+	assert [a[1] for a in got] == [[], ["stage-616"], []], got
+	mine = got[1]
+	assert "2 rows" in mine[2] and "Torch" in mine[2] and "ammine worse" in mine[2] and "fizz new" in mine[2], mine
+	assert "a train's own commit" in got[0][2] and "not placed" in got[2][2], got
+	assert smooth_alarms({"blame": blame, "walk": [8, "success"]}, claims) == []  # (main's newest walk passed)
+	assert smooth_alarms({"walk": [7, "failure"]}, claims) == []
+	with tempfile.TemporaryDirectory() as d:
+		land_dir = lambda: d
+		try:
+			calls = []
+			reader = lambda cached: (calls.append(dict(cached)), {"blame": blame, "walk": [7, "failure"], "run": 3})[1]
+			alarms, _ = gather(t0, smooth_reader=reader)
+			assert len(calls) == 1 and sum(1 for k, _, _, _ in alarms if k.startswith("smooth:")) == 3, alarms
+			alarms, _ = gather(t0 + 60, smooth_reader=reader)  # (read once in KNOWN_READ_S: the kept state serves)
+			assert len(calls) == 1 and sum(1 for k, _, _, _ in alarms if k.startswith("smooth:")) == 3
+			gather(t0 + KNOWN_READ_S + 1, smooth_reader=reader)
+			assert len(calls) == 2 and calls[1].get("run") == 3, calls  # (the kept state given: its blame reused)
+		finally:
+			land_dir = saved
 	print("alarms: self-test ok")
 	return 0
 
@@ -380,7 +490,7 @@ def main(argv):
 	if argv[:1] == ["--self-test"]:
 		return self_test()
 	if argv[:1] == ["check"]:
-		got = check(force="--force" in argv)
+		got = check(force="--force" in argv, smooth_reader=read_smooth)
 		for k, a in sorted((got or {}).items()):
 			print(f"{k}: request {a.get('id')}: {a.get('what')}")
 		return 0

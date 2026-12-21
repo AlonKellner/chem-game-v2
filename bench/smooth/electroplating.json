@@ -5,20 +5,12 @@
 	"million_samples": 4,
 	"rows": [
 		{
-			"step": 1,
-			"title": "Weigh the cathode",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 89.2,
-			"tiles": 3
-		},
-		{
 			"step": 2,
 			"title": "Both rods into the bath",
 			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 89.2,
-			"tiles": 7
+			"eye": 19.5,
+			"tiles": 2
 		},
 		{
 			"step": 3,
@@ -27,30 +19,6 @@
 			"frames": 1,
 			"eye": 19.5,
 			"tiles": 2
-		},
-		{
-			"step": 4,
-			"title": "Switch on",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 25.8,
-			"tiles": 2
-		},
-		{
-			"step": 6,
-			"title": "Switch off",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 25.8,
-			"tiles": 2
-		},
-		{
-			"step": 7,
-			"title": "Weigh it again",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 89.2,
-			"tiles": 29
 		}
 	]
 }

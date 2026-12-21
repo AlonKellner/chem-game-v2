@@ -2,32 +2,8 @@
 	"format": "chem-smooth-record/1",
 	"id": "extraction",
 	"unresolved": 0,
-	"million_samples": 81,
+	"million_samples": 71,
 	"rows": [
-		{
-			"step": 2,
-			"title": "The iodine water in",
-			"thing": "iodine",
-			"frames": 1,
-			"eye": 48.9,
-			"tiles": 1
-		},
-		{
-			"step": 2,
-			"title": "The iodine water in",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 67.4,
-			"tiles": 18
-		},
-		{
-			"step": 3,
-			"title": "10 mL of oil on it",
-			"thing": "funnel_1",
-			"frames": 1,
-			"eye": 53.3,
-			"tiles": 4
-		},
 		{
 			"step": 5,
 			"title": "Shake it",
@@ -45,44 +21,12 @@
 			"tiles": 1
 		},
 		{
-			"step": 8,
-			"title": "The stopper out",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 118.5,
-			"tiles": 4
-		},
-		{
 			"step": 9,
 			"title": "Open the tap",
 			"thing": "funnel_1",
-			"frames": 9,
+			"frames": 7,
 			"eye": 25.6,
 			"tiles": 1
-		},
-		{
-			"step": 13,
-			"title": "Iodine water again",
-			"thing": "iodine",
-			"frames": 1,
-			"eye": 49.2,
-			"tiles": 1
-		},
-		{
-			"step": 13,
-			"title": "Iodine water again",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 67.3,
-			"tiles": 20
-		},
-		{
-			"step": 14,
-			"title": "5 mL of oil on it",
-			"thing": "oil",
-			"frames": 1,
-			"eye": 49.4,
-			"tiles": 4
 		},
 		{
 			"step": 16,
@@ -101,14 +45,6 @@
 			"tiles": 1
 		},
 		{
-			"step": 19,
-			"title": "The stopper out",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 71.1,
-			"tiles": 5
-		},
-		{
 			"step": 20,
 			"title": "Open the tap",
 			"thing": "funnel_2",
@@ -117,59 +53,27 @@
 			"tiles": 1
 		},
 		{
-			"step": 25,
-			"title": "The water into funnel 3",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 15.4,
-			"tiles": 7
-		},
-		{
-			"step": 26,
-			"title": "5 mL of fresh oil",
-			"thing": "oil",
-			"frames": 1,
-			"eye": 23.9,
-			"tiles": 4
-		},
-		{
-			"step": 31,
-			"title": "The stopper out",
-			"thing": "beaker_b",
-			"frames": 1,
-			"eye": 69.9,
-			"tiles": 5
-		},
-		{
 			"step": 32,
 			"title": "Open the tap",
 			"thing": "funnel_3",
-			"frames": 5,
+			"frames": 6,
 			"eye": 25.0,
 			"tiles": 1
 		},
 		{
-			"step": 36,
-			"title": "Fill the burette",
-			"thing": "the screen's own",
+			"step": 38,
+			"title": "Into flask 1",
+			"thing": "pipette",
 			"frames": 1,
 			"eye": 11.0,
-			"tiles": 18
+			"tiles": 2
 		},
 		{
 			"step": 39,
 			"title": "Until it is empty",
 			"thing": "flask_1",
-			"frames": 1,
+			"frames": 2,
 			"eye": 7.8,
-			"tiles": 4
-		},
-		{
-			"step": 39,
-			"title": "Until it is empty",
-			"thing": "pipette",
-			"frames": 1,
-			"eye": 7.5,
 			"tiles": 4
 		},
 		{
@@ -184,17 +88,17 @@
 			"step": 43,
 			"title": "The end point",
 			"thing": "flask_1",
-			"frames": 5,
+			"frames": 6,
 			"eye": 20.0,
 			"tiles": 2
 		},
 		{
-			"step": 43,
-			"title": "The end point",
-			"thing": "the screen's own",
+			"step": 46,
+			"title": "Into flask 2",
+			"thing": "pipette",
 			"frames": 1,
-			"eye": 8.1,
-			"tiles": 1
+			"eye": 16.0,
+			"tiles": 2
 		},
 		{
 			"step": 47,

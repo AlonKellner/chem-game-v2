@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "ksp",
 	"unresolved": 0,
-	"million_samples": 42,
+	"million_samples": 39,
 	"rows": [
 		{
 			"step": 8,
@@ -29,22 +29,6 @@
 			"tiles": 4
 		},
 		{
-			"step": 12,
-			"title": "Phenolphthalein in both",
-			"thing": "phenolphthalein",
-			"frames": 4,
-			"eye": 10.5,
-			"tiles": 8
-		},
-		{
-			"step": 13,
-			"title": "Fill the burette",
-			"thing": "acid",
-			"frames": 2,
-			"eye": 12.4,
-			"tiles": 31
-		},
-		{
 			"step": 13,
 			"title": "Fill the burette",
 			"thing": "flask_b",
@@ -57,16 +41,8 @@
 			"title": "Until the pink is gone",
 			"thing": "flask_a",
 			"frames": 2,
-			"eye": 20.6,
+			"eye": 20.3,
 			"tiles": 4
-		},
-		{
-			"step": 20,
-			"title": "Fill it again",
-			"thing": "acid",
-			"frames": 2,
-			"eye": 14.4,
-			"tiles": 30
 		},
 		{
 			"step": 24,

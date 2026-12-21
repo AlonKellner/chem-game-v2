@@ -203,12 +203,12 @@ auto Ui::Impl::in_front(int j) const -> bool {
 	return hand_has(j) || lands_in_hand(j, seen(j));
 }
 
-auto Ui::Impl::flame_gap_m(int i) const -> double {
+auto Ui::Impl::flame_gap_m(int i, const ItemView *as) const -> double {
 	if (i < 0 || i >= supply_base) { // (a supply's in the cabinet: nothing stands over it)
 		return 0.0;
 	}
 	const Rect r = drawn(i);
-	const ItemView &v = view.items[static_cast<size_t>(i)];
+	const ItemView &v = as != nullptr ? *as : view.items[static_cast<size_t>(i)];
 	const Rect f = flame_rect(r, v);
 	const float base = f.y + f.h;
 	float lowest = f.y;
@@ -230,12 +230,12 @@ auto Ui::Impl::flame_gap_m(int i) const -> double {
 	return lowest > f.y && per_m > 0.0 ? std::round((base - lowest) / per_m * 2e4) / 2e4 : 0.0;
 }
 
-auto Ui::Impl::flame_over_m(int i) const -> double {
+auto Ui::Impl::flame_over_m(int i, const ItemView *as) const -> double {
 	if (i < 0 || i >= supply_base) {
 		return 0.0;
 	}
 	const Rect r = drawn(i);
-	const ItemView &v = view.items[static_cast<size_t>(i)];
+	const ItemView &v = as != nullptr ? *as : view.items[static_cast<size_t>(i)];
 	const Rect f = flame_rect(r, v);
 	const float base = f.y + f.h;
 	float lowest = f.y, wide = 0.0f;
@@ -255,12 +255,12 @@ auto Ui::Impl::flame_over_m(int i) const -> double {
 	return per_m > 0.0 ? wide / per_m : 0.0;
 }
 
-auto Ui::Impl::flame_floor_item(int i) const -> int {
+auto Ui::Impl::flame_floor_item(int i, const ItemView *as) const -> int {
 	if (i < 0 || i >= supply_base) {
 		return -1;
 	}
 	const Rect r = drawn(i);
-	const Rect f = flame_rect(r, view.items[static_cast<size_t>(i)]);
+	const Rect f = flame_rect(r, as != nullptr ? *as : view.items[static_cast<size_t>(i)]);
 	const float base = f.y + f.h;
 	float lowest = f.y;
 	int floor = -1;
@@ -279,8 +279,8 @@ auto Ui::Impl::flame_floor_item(int i) const -> int {
 	return floor;
 }
 
-auto Ui::Impl::flame_over(int i) const -> int {
-	const int j = flame_floor_item(i);
+auto Ui::Impl::flame_over(int i, const ItemView *as) const -> int {
+	const int j = flame_floor_item(i, as);
 	return j < 0 ? flame_field::FREE : view.items[static_cast<size_t>(j)].glassware == "crucible" ? flame_field::CRUCIBLE : flame_field::GAUZE;
 }
 

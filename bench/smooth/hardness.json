@@ -2,39 +2,15 @@
 	"format": "chem-smooth-record/1",
 	"id": "hardness",
 	"unresolved": 0,
-	"million_samples": 21,
+	"million_samples": 16,
 	"rows": [
 		{
 			"step": 1,
 			"title": "25.00 mL of the water",
 			"thing": "sample",
 			"frames": 1,
-			"eye": 11.9,
-			"tiles": 2
-		},
-		{
-			"step": 4,
-			"title": "The buffer",
-			"thing": "buffer",
-			"frames": 3,
-			"eye": 74.3,
-			"tiles": 30
-		},
-		{
-			"step": 5,
-			"title": "The indicator",
-			"thing": "eriochrome",
-			"frames": 2,
-			"eye": 164.5,
-			"tiles": 8
-		},
-		{
-			"step": 6,
-			"title": "Fill the burette",
-			"thing": "edta",
-			"frames": 3,
-			"eye": 141.5,
-			"tiles": 28
+			"eye": 11.0,
+			"tiles": 1
 		},
 		{
 			"step": 6,
@@ -49,7 +25,7 @@
 			"title": "Until it turns blue",
 			"thing": "flask",
 			"frames": 1,
-			"eye": 5.8,
+			"eye": 5.9,
 			"tiles": 1
 		}
 	]
