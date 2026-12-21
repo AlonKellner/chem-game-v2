@@ -44,12 +44,17 @@ electrolysis; rates in solution; rates at a surface; heats of reaction and solut
 diffusion and conductivity; extraction and distillation; heating, cooling and burning.
 
 **So that easy ones are not picked:**
-1. The 60 topics are written first, from the contents of printed laboratory courses, before any paper is looked for, and
-   without asking whether the engine can do them.
+1. The topics are drawn, not chosen. Every experiment listed in the contents of five printed courses is put in its area,
+   without asking whether the engine can do it: Findlay, *Practical Physical Chemistry* (1915); Gray, *A Manual of Practical
+   Physical Chemistry* (1914); Spencer, *An Experimental Course of Physical Chemistry*, I and II (1911); Lamb, *Laboratory
+   Manual of General Chemistry* (1916); all out of copyright, read at archive.org. In each area they are sorted by
+   SHA-256(salt + title): the first five are its topics, the rest its replacements in that order. What is no experiment on
+   matter (a calibration, an instrument's setting up) is left out of the lists, each one logged. The salt is secret until the
+   test set is retired, for with it anyone could draw the topics again.
 2. For each topic the candidates are taken in this order: an interlaboratory study or a certified value with its method; then
    the one with the most independent repeats; then the earliest published.
 3. The first that qualifies (§1) and is not excluded (§3) is the case. Each one passed over is logged with its reason.
-4. A topic with no such experiment is replaced by the next topic of the same course's contents, and logged.
+4. A topic with no such experiment is replaced by its area's next, and logged.
 5. No candidate is run, nor its result estimated with the engine, before the list is frozen.
 
 ## 3. What our data already holds
