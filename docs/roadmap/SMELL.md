@@ -550,6 +550,15 @@ every smell":
     who turns motion off). A borrowed smell ("like X": `described.likened`) says so in its words. The words shown
     come from `data/smell/`, under its own licence (decision 29). Where the words stand on the screen is agreed
     with the session redoing the screen and the HUD; the plumes step 6 reads are the burners session's design.
+32. **The concentration at a point is read, not derived** (agreed with the burners session, 2026-12-21): the
+    plume design brings one reader, the share of a mouth's gas at a bench point (and its mean over a disc), each
+    gas there the room's fraction plus that share of the mouth's excess, for every gas whether it is seen or
+    not. T-SMELL-6 reads it and derives nothing from `cloud::Rise`, which would go wrong: `rise_of` counts only
+    gases that condense or absorb light (a colourless smelly gas has no plume), a sinking plume is not drawn,
+    `share_at` is the axis's share of the mixture with a heater's burnt gas, and `radius_at` is the speed's
+    radius, not the gas's. Asked of it: the mean plume (no puffs: a reading does not flicker); plumes that
+    overlap add their excesses, kept within 0 and 1; continuous in place and time; exactly the room's where no
+    mouth reaches (N1); portable arithmetic, no allocation, cheap on the overlay's coarse grid.
 
 **What "works" means (the second plan's measures),** scored on held-out smells by an encoder that took no part in
 training, and on the lab's rows as a set: D1 each lab smell recognised among the others; D2 no two different smells
