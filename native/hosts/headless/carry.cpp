@@ -239,6 +239,24 @@ int carry_study(int argc, char **argv) {
 				const auto shown = [&](int x, int y, double rgba[4]) { win.frames->shown(scene, x, y, rgba); };
 				const lab::TearFrame t = win.tear->frame(scene, shown);
 				rows.add(mark, i, t);
+				if (const char *kdir = std::getenv("LAB_TEAR_KINDS"); kdir != nullptr && t.judged && std::getenv("LAB_TEAR_MARK") != nullptr && mark == std::getenv("LAB_TEAR_MARK")) { // DBG649: where each kind is
+					static int kk649 = 0;
+					if (kk649 < 8) {
+						const lab::Tear::Shot sh = win.tear->shot(shown);
+						const int bw = sh.box[2] - sh.box[0];
+						if (std::FILE *f = std::fopen((std::string(kdir) + "/kinds_" + "cpu" + "_" + std::to_string(kk649) + ".txt").c_str(), "w"); f != nullptr) {
+							std::fprintf(f, "box %d %d %d %d\n", sh.box[0], sh.box[1], sh.box[2], sh.box[3]);
+							for (size_t q = 0; q < sh.kinds.size(); ++q) {
+								if (sh.kinds[q] != 0) {
+									std::fprintf(f, "%d %d %d\n", sh.box[0] + static_cast<int>(q % static_cast<size_t>(bw)), sh.box[1] + static_cast<int>(q / static_cast<size_t>(bw)), sh.kinds[q]);
+								}
+							}
+							std::fclose(f);
+						}
+						++kk649;
+					}
+				}
+
 				if (const char *dir = std::getenv("LAB_TEAR_SHOTS"); dir != nullptr) { // DBG649: a crop of the mark's first frames, as the GPU's
 					static int k649 = 0;
 					if (k649 < 20) {
