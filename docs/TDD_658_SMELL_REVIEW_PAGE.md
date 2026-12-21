@@ -150,13 +150,13 @@ the pulse's and the drift's design values; the edge; the go for the game stages.
 
 ## 7. Verification
 
-- `make smell-check`: RESULTS_CHECK. New (`tests/test_review.py`): the shader draws the Python's pictures; an
+- `make smell-check`: 345 passed. New (`tests/test_review.py`): the shader draws the Python's pictures; an
   edge a pixel wide at any size and bands too thin their mean; two plumes mixed by how much of each is there;
   saved answers read and nothing forced; the page holds its data whatever a row says; the store held to its most.
 - `make smell-review CHECK=1 BACKDROP=... BOX=260,118,1380,720`: ok (§4).
 - `make smell-tell MODEL=table:lab_d8 SHARP=1 RECORD=1`, `MODEL=table:wide`: §3; `bench/smell/tell.json` gains the
   runs `table:lab_d8:sharp` and `table:wide:sharp` and no other run moves.
-- `SKIP_GODOT=1 make gate`: RESULTS_GATE. No digest, record or session of the game moves.
+- `SKIP_GODOT=1 make gate`: ok (core, ctest, goldens). No digest, record or session of the game moves.
 
 ## Phases
 
@@ -166,5 +166,5 @@ the pulse's and the drift's design values; the edge; the go for the game stages.
 | 2 | An edge a pixel wide; what is too thin left out; the measures on the look drawn so | done |
 | 3 | The review page, checking itself in a headless browser; its answers read | done |
 | 4 | The store held to its most | done |
-| 5 | Documents, gate | |
+| 5 | Documents, gate | done |
 | 6 | **The user's review is the sign-off**: the page looked over, its answers saved and read | |

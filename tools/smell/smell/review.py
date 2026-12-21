@@ -106,10 +106,11 @@ def data(lab_table: str = "lab_d8", wide_table: str = "wide", behind: dict | Non
     said = {}
     if "tell" in numbers:
         runs = numbers["tell"].get("runs", {})
-        for key, run in (("lab", runs.get(f"table:{lab_table}")), ("wide", runs.get(f"table:{wide_table}"))):
+        run_of = lambda name: runs.get(f"table:{name}:sharp") or runs.get(f"table:{name}")  # noqa: E731  (as the page draws them: an edge a pixel wide, where measured so)
+        for key, run in (("lab", run_of(lab_table)), ("wide", run_of(wide_table))):
             if run:
                 said[key] = {"d1": run["d1"].get("top1"), "s1": (run.get("s1_lab") or {}).get("words"), "same": (run.get("d2") or {}).get("failures")}
-        d2 = (runs.get(f"table:{wide_table}") or {}).get("d2") or {}
+        d2 = (run_of(wide_table) or {}).get("d2") or {}
         same = [{"a": at[f["a"]], "b": at[f["b"]], "smells_apart": f["smells_apart"], "colour_jnd": round(f["colour"] / tell.JND, 2), "form": f["form"]}
                 for f in d2.get("failures_farthest", []) if f["a"] in at and f["b"] in at]  # fmt: skip
     if "relatives" in numbers:
