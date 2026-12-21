@@ -64,6 +64,12 @@ Four faults of the screen, met in the first two steps of `titration`. All are fi
 - A thing out of sight is not named by `look`; the player has to think of the wheel. Whether a beginner does is for the
   next stage to find.
 
+**An empty vessel's "pour"** (found by the branch's gate on GitHub, 2026-12-21). `calorimeter`'s second step says "pour it all
+again" and `gravimetric`'s fourteenth "pour it all first if any liquid is left": with none left the menu draws no "pour", and still
+takes the press, which sets the vessel back (Stage 256). Found only where drawn, the button was gone for both and their
+tutorials stopped. It is found where it is drawn or where the step asks for it. The ten tutorials played here before the
+sign-off held neither, and the local gate had left both to main's verification, by its budget.
+
 ## Phases
 
 | Phase | State |
@@ -71,5 +77,6 @@ Four faults of the screen, met in the first two steps of `titration`. All are fi
 | `TextPlayer`, its tests | done |
 | `chem_tool play`, `tools/play.py` | done |
 | GAME_SPEC §13.21, D35; WORKFLOW, "Playing by text"; ARCHITECTURE, CHANGELOG | done |
-| Titration played by hand | @@ |
-| The gate | @@ |
+| Titration played by hand, a line at a time (`tools/play.py`) | to step 3 of 11, not to its end: it found the screen's faults above; `fizz` is played to its end by a test |
+| Ten tutorials by keys and by pointer (`chem_tool verify`: `fizz`, `titration`, `standard`, `buffer`, `vinegar`, `prepare`, `ammine`, `partial_molar_volume`, `extraction`, `demo`) | all pass, 2026-12-21 |
+| The gate | ok, 2026-12-21: 1,397 entries run, 122 s |
