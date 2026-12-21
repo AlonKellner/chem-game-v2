@@ -503,6 +503,51 @@ check("tooling changed: its tool entries first, none over the most", own == ["me
 check("tooling not changed: the budget's as before", gate_cache.tools_first(run, cmds, cost, [], most=60) == ([], run))
 check("GATE_TOOL_MOST_S=0: never", gate_cache.tools_first(run, cmds, cost, ["tools/x.py"], most=0) == ([], run))
 
+# (Stage 678) an entry whose own test or data file the branch changed runs whatever the budget; a file many read is no one's
+reach = {"lab_tests.provenance.3": {"test_file": "native/tests/game/test_provenance.cpp", "data": ["data/sources.json", "data/wide.json"]},
+         "lab_tests.beer.0": {"test_file": "native/tests/game/test_beer.cpp", "data": ["data/wide.json"]}}
+reach.update({f"lab_tests.x.{i}": {"data": ["data/wide.json"]} for i in range(gate_cache.OWN_MOST)})
+run = ["lab_tests.beer.0", "lab_tests.provenance.3", "lab_tests.new.0", "chem_tests.sim", "lints"]
+one = lambda n: 2.0
+check("own: the entry that reads the changed data file", gate_cache.own_first(run, reach, one, ["data/sources.json"], 9) ==
+      (["lab_tests.provenance.3"], [n for n in run if n != "lab_tests.provenance.3"], 0))
+check("own: a changed test file's, mapped or new", gate_cache.own_first(
+    run, reach, one, ["native/tests/game/test_beer.cpp", "native/tests/game/test_new.cpp", "native/tests/test_sim.cpp"], 9)[0] ==
+      ["lab_tests.beer.0", "lab_tests.new.0", "chem_tests.sim"])
+check("own: a data file many read is no entry's own", gate_cache.own_first(run, reach, one, ["data/wide.json"], 9) == ([], run, 0))
+check("own: past the seconds given, said", gate_cache.own_first(run, reach, one, [
+    "native/tests/game/test_beer.cpp", "native/tests/test_sim.cpp"], 3)[1:] == (
+        [n for n in run if n != "chem_tests.sim"], 1))
+
+# (Stage 678) the runners' costs: fetched from the newest full gate that has them, once a day, a failure tried again later
+def runners_gh(calls, has):
+    def gh(*args):
+        calls.append(args[1])
+        if args[1] == "list":
+            return types.SimpleNamespace(returncode=0, stdout='[{"databaseId": 9}, {"databaseId": 8}]')
+        d = os.path.join(args[args.index("-D") + 1], "costs")
+        if int(args[2]) not in has:
+            return types.SimpleNamespace(returncode=1, stdout="")
+        os.makedirs(d)
+        json.dump({"case:a": [0.4, 0.1], "case:b": []}, open(os.path.join(d, "build-core.history.json"), "w"))
+        return types.SimpleNamespace(returncode=0, stdout="")
+    return gh
+saved_costs = gate_cache.COSTS
+with tempfile.TemporaryDirectory() as d:
+    gate_cache.COSTS, calls, day = os.path.join(d, "costs"), [], gate_cache.RUNNERS_EVERY_S
+    check("the runners' costs: none fetched, none given", gate_cache.runners_costs("build-core") == {})
+    check("the runners' costs: no run has them", not gate_cache.runners_fetch(now=day * 9, gh=runners_gh(calls, [])))
+    calls.clear()
+    check("the runners' costs: not asked again at once", not gate_cache.runners_fetch(now=day * 9 + 60, gh=runners_gh(calls, [8])) and not calls)
+    check("the runners' costs: the newest that has them, each entry's least",
+          gate_cache.runners_fetch(now=day * 9 + gate_cache.RUNNERS_RETRY_S, gh=runners_gh(calls, [8]))
+          and gate_cache.runners_costs("build-core") == {"case:a": 0.1})
+    calls.clear()
+    check("the runners' costs: a day's kept", not gate_cache.runners_fetch(now=day * 9 + 9000, gh=runners_gh(calls, [8])) and not calls)
+    check("the runners' costs: kept through a failure", not gate_cache.runners_fetch(now=day * 11, gh=runners_gh(calls, []))
+          and gate_cache.runners_costs("build-core") == {"case:a": 0.1})
+gate_cache.COSTS = saved_costs
+
 # (Stage 668) a script's key takes the tree's binaries it names inside its strings (sh -c "\"BUILD/chem_tool\" ..."):
 # a golden record's, carry's; another binary there moves it, and a path outside the tree or one not built does not
 with tempfile.TemporaryDirectory() as d:
