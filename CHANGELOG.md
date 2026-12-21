@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## 0.660.0 (2026-12-21, Stage 660; solubility's golden record played in parts)
+
+- `docs/TDD_660_SOLUBILITY_IN_PARTS.md` (the inbox, question 102). Nothing in the game changes: no digest, reading or
+  record moves but the new points.
+- **`verify_golden.solubility` never varied.** Its three flakes on the train (2026-12-20 02:16 and 20:20, 2026-12-21
+  10:32) were each its one entry cut at the 900 s limit beside a shard's others, then passing alone in 612 to 802 s.
+- **It is played in 3 parts** (`bench/verify/parts.json`, Stage 299's way, as alum's 4): `verify_golden.solubility.0`
+  to `.2` and `.person`, its points (`bench/verify/solubility.points.jsonl`, at the CPU's thirds) and its pace in
+  as many parts (`data/pace.json`).
+
 ## 0.658.0 (2026-12-21, Stage 658; the review page, every look drawn live by the bands as a shader)
 
 - `docs/TDD_658_SMELL_REVIEW_PAGE.md` (T-SMELL-5c; R-SMELL-9, R-SMELL-6 partly). Research tools only
