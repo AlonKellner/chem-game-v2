@@ -61,7 +61,9 @@ water, at once. The stopper is not in it. The row is the poured layer's, of the 
 
 ## Open
 
-- A poured liquid's layer drawn at once as it arrives (§4): triiodide's 117.7 and 125.0.
+- A poured liquid's layer drawn at once as it arrives (§4): triiodide's 117.7 and 125.0. Owned by the stirred blend
+  time stage (the inbox, 2026-12-21), which looks at how a poured liquid arrives: there if the same path draws it at once,
+  otherwise told to the inbox for another owner.
 - A slider stepped by the keys is a click at a float pixel, read back as `(x - track.x) / track.w`, and four presses of a
   hundredth down from 5 % leave 0.9999 % (Stage 623's keys walk). Keys and clicks on the slider's grid alike (D29 holds them
   alike) move every tap's, valve's and wavelength's value at about 1e-6, and with it every record and session that clicks
