@@ -297,8 +297,10 @@ auto Ui::Impl::lands_in_hand(int index, const Rect &r) const -> bool {
 	if (const int on = at == landings.end() && index < supply_base ? holder_of(index) : -1; on >= 0) {
 		return lands_in_hand(on, r);
 	}
-	// (one let go into another vessel is traced inside it from the first)
-	if (at == landings.end() || !at->second.by_hand || let_into(index, at->second) || !in_view(r.cx(), r.cy())) {
+	// (one in another vessel is traced inside it from the first, all of it: its glass stands in the other, on its layer
+	// (Stage 83), whichever way it goes there; Stage 652: one gliding down into it, Stage 646's and 647's, its parts too,
+	// which were on the hand's layer until HAND_S and then inside at once)
+	if (at == landings.end() || !at->second.by_hand || view.items[static_cast<size_t>(index)].place == "in" || !in_view(r.cx(), r.cy())) {
 		return false;
 	}
 	if (clock - at->second.since < HAND_S) {
