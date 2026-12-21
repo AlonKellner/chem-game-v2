@@ -10,6 +10,8 @@
   with the step and the replay's frame.
 - **A screen reader reads a chosen item's label and reading**, where it said the word of the item's first button ("base,
   vessel, stir"): found by playing titration by text.
+- **No unseen buttons**: a click on the word "tap" of a chosen burette no longer stirs it, and the pour menu's buttons are in
+  the element tree only where they are drawn.
 - **`tools/play.py`** keeps a game open between a session's shell calls (`docs/WORKFLOW.md`, "Playing by text").
 
 ## Unreleased (2026-12-21, Stage 685; a tutorial followed without seeing its card)

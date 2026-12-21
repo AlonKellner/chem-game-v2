@@ -44,13 +44,18 @@ opening an experiment 1.7 s (titration, on this Mac, with other sessions' work r
 
 ## 4. What playing by hand found
 
-Two faults of the element tree, met in the first step of `titration`. Both are fixed here (`ui_a11y.cpp`'s
-`headline`):
+Four faults of the screen, met in the first two steps of `titration`. All are fixed here:
 
 - **An item chosen read as a button's word**: "base, vessel, stir". Its value is the first line under the readout's title,
-  and since the readout has the item's own buttons there, that line was the first button's. It is now the reading.
+  and since the readout has the item's own controls there, that line was the first control's. The readout now says where its
+  readings begin (`readings_y`).
 - **A bottle's label was not in the tree**: the step says "Pick up the sodium hydroxide", and the bottle was "base, vessel"
   wherever one looked. A sighted player points at it and reads the label in the readout. Its value now begins with it.
+- **An unseen "stir" lay under the word "tap"**: a burette or a pipette chosen has its tap's slider where another vessel has
+  its stirring, and a click on the slider's caption stirred the burette (in the free lab; a tutorial refused it).
+- **Buttons of the pour menu were listed that were not drawn**: "pour" for a powder, "to the mark" for a flask with none,
+  "upside down" where the step does not ask for it. The first two could be pressed by name or by keys. Each is now found only
+  where it is drawn.
 
 ## 5. Not here
 

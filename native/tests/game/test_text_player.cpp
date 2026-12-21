@@ -148,3 +148,35 @@ TEST_CASE("text player: a bottle pointed at reads its label and its instruments,
 	CHECK(!has(t->look(), "item: tap"));
 	CHECK(has(took(*t, "click record:burette:scale_ml"), "Step 2 of 11"));
 }
+
+TEST_CASE("text player: no button of the pour menu or of a chosen item in the element tree that is not drawn: a powder's, a guided pour's, a burette's (Stage 686)") {
+	// a button of the tree has its words drawn in it
+	const auto undrawn = [](lab::Ui &ui) {
+		std::string out;
+		for (const lab::a11y::Element &e : ui.elements()) {
+			if ((e.name.rfind("panel:", 0) == 0 || e.group == "readout") && e.role == lab::a11y::Role::Button && e.label == lab::a11y::words_of(e.name)) {
+				out += e.name + " ";
+			}
+		}
+		return out;
+	};
+	auto fizz = played("fizz"); // (a powder over an acid: nothing to pour, no mark, no turning over asked for)
+	took(*fizz, "click item:jar");
+	const std::string menu = took(*fizz, "right item:flask");
+	CHECK(has(menu, "panel:tip:malachite"));
+	CHECK(undrawn(fizz->ui()) == "");
+	for (const char *none : { "panel:pour", "panel:gentle", "panel:slider", "panel:mark", "panel:invert" }) {
+		CHECK_MESSAGE(!has(menu, none), none);
+	}
+	auto t = played("titration");
+	took(*t, "click item:base");
+	CHECK(has(took(*t, "right item:burette"), "panel:pour"));
+	CHECK(undrawn(t->ui()) == "");
+	took(*t, "type 55");
+	took(*t, "click panel:pour");
+	const std::string chosen = took(*t, "right item:burette");
+	CHECK(has(chosen, "cap:burette@0"));
+	CHECK(!has(chosen, "stir:burette")); // (it lay under the word "tap")
+	CHECK(!has(chosen, "divider:burette"));
+	CHECK(undrawn(t->ui()) == "");
+}

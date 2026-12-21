@@ -2833,20 +2833,22 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (!m.panel) {
 		return false;
 	}
+	// (Stage 686) each found where paint_panel draws it: no button of the menu's unseen in the element tree
+	const bool pours = m.view.items[static_cast<size_t>(m.from)].liquid_ml > 0.0;
 	if (what == "panel:pour") {
-		return centre(Impl::pour_button());
+		return pours && centre(Impl::pour_button());
 	}
 	if (what == "panel:gentle") {
-		return centre(Impl::gentle_button());
+		return pours && centre(Impl::gentle_button());
 	}
 	if (what == "panel:invert") {
-		return m.panel && centre(Impl::invert_button());
+		return (!m.guided() || m.asks_click("panel:invert")) && centre(Impl::invert_button());
 	}
 	if (what == "panel:cancel") {
 		return centre(Impl::cancel_button());
 	}
 	if (what == "panel:mark") { // (Stage 52)
-		return m.panel && centre(Impl::mark_button());
+		return pours && Impl::has_mark(m.view.items[static_cast<size_t>(m.to)]) && !Impl::has_mark(m.view.items[static_cast<size_t>(m.from)]) && centre(Impl::mark_button());
 	}
 	if (what == "panel:tube" || what == "panel:attach") { // (Stage 79)
 		return m.could_join() && (m.view.items[static_cast<size_t>(m.to)].syringe == (what == "panel:tube")) && centre(Impl::join_button());
@@ -2860,7 +2862,7 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (what == "panel:amount") { // (Stage 50)
 		return m.panel && centre(Impl::amount_field());
 	}
-	if (after("panel:slider@", rest)) {
+	if (pours && after("panel:slider@", rest)) {
 		const Rect r = Impl::pour_slider();
 		// (Stage 572) a share of the track; its end the track's last pixel, the slider's "all of it" (one past it is off the track)
 		x = std::min(r.x + r.w * static_cast<float>(std::atof(std::string(rest).c_str())), r.x + r.w - 0.5f);
