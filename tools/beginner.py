@@ -159,7 +159,7 @@ def own_env(env):
 
 def talk(process, keep, may_play, ask_only, tokens_most):
     """The question, then the play. PROCESS speaks a JSON a line; KEEP(line) keeps each. What came of it."""
-    got = {"tools": [], "servers": [], "answer": "", "words": "", "tokens": 0, "ended": "", "refused": [], "result": {}}
+    got = {"tools": [], "servers": [], "answer": "", "words": "", "tokens": 0, "ended": "", "refused": [], "result": {}, "plan": {}}
     def say(text):
         process.stdin.write(json.dumps({"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": text}]}}) + "\n")
         process.stdin.flush()
@@ -176,7 +176,10 @@ def talk(process, keep, may_play, ask_only, tokens_most):
             got["tools"], got["servers"] = e.get("tools") or [], [s.get("name") for s in e.get("mcp_servers") or []]
             got["model"] = e.get("model")
         elif kind == "rate_limit_event":
-            status = (e.get("rate_limit_info") or {}).get("status")
+            info = e.get("rate_limit_info") or {}
+            status = info.get("status")
+            for name, w in (info.get("unifiedWindows") or {}).items():  # (the share of the plan's limit used, by all of the user's work)
+                got["plan"].setdefault(name, [w.get("utilization")] * 2)[1] = w.get("utilization")
             if status not in (None, "allowed"):
                 got["ended"] = f"stopped: the plan's limit says {status}"
                 break
@@ -190,6 +193,9 @@ def talk(process, keep, may_play, ask_only, tokens_most):
                 break
         elif kind == "result":
             got["result"] = {k: e.get(k) for k in ("subtype", "is_error", "num_turns", "duration_ms", "total_cost_usd", "usage", "modelUsage")}
+            whole = sum(int(m.get(k) or 0) for m in (e.get("modelUsage") or {}).values()
+                        for k in ("inputTokens", "outputTokens", "cacheReadInputTokens", "cacheCreationInputTokens"))
+            got["tokens"] = max(got["tokens"], whole)  # (a turn's own events count its output before it is written)
             words = e.get("result") or "\n".join(said)
             said = []
             if e.get("is_error"):
@@ -255,7 +261,7 @@ def run(a):
         played = {}
     j = {"schema": "chem-beginner/1", "experiment": a.experiment, "model": got.get("model") or a.model, "ended": got["ended"],
          "knew": {"question": ASK, "answer": got["answer"], "tools": got["tools"], "servers": got["servers"], "refused": got["refused"]},
-         "play": played, "words": got["words"], "tokens": got["tokens"], "dollars": got["result"].get("total_cost_usd"), "result": got["result"]}
+         "play": played, "words": got["words"], "tokens": got["tokens"], "dollars": got["result"].get("total_cost_usd"), "plan": got["plan"], "result": got["result"]}
     json.dump(j, open(os.path.join(folder, "beginner.json"), "w"), indent=1)
     print(told(j) + f"\n\nkept: {folder}")
     return 0 if not got["refused"] else 1
@@ -286,10 +292,12 @@ def self_test():
     init = {"type": "system", "subtype": "init", "tools": [TOOL], "mcp_servers": [{"name": "game"}], "model": "m"}
     said = lambda i, n: {"type": "assistant", "message": {"id": i, "usage": {"input_tokens": n}, "content": []}}
     done = lambda w: {"type": "result", "subtype": "success", "result": w}
-    limits = lambda s: {"type": "rate_limit_event", "rate_limit_info": {"status": s}}
+    limits = lambda s, u=0.1: {"type": "rate_limit_event", "rate_limit_info": {"status": s, "unifiedWindows": {"seven_day": {"utilization": u}}}}
     go = lambda events, ask_only=False, most=100: talk(Fake(events), lambda line: None, knows_too_much, ask_only, most)
     got = go([init, limits("allowed"), said("a", 10), said("a", 12), done("I know nothing."), said("b", 5), done("It went well.")])
     assert (got["answer"], got["words"], got["tokens"], got["ended"]) == ("I know nothing.", "It went well.", 17, "it said it was done"), got
+    got = go([init, limits("allowed"), done("nothing"), limits("allowed", 0.2), {**done("x"), "modelUsage": {"m": {"inputTokens": 3, "cacheReadInputTokens": 40}}}])
+    assert got["plan"] == {"seven_day": [0.1, 0.2]} and got["tokens"] == 43, got
     assert go([init, done("nothing"), done("x")], True)["ended"] == "not played: asked only"
     assert "it has the tool Bash" in go([{**init, "tools": [TOOL, "Bash"]}, done("nothing"), done("x")])["ended"]
     assert "limit" in go([init, limits("allowed_warning"), done("nothing")])["ended"]
