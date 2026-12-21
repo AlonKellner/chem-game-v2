@@ -30,21 +30,21 @@ GAME_SPEC §13.21 has the rules. The choices behind them:
 ## 2. Kept between shell calls
 
 A session's shell call ends, and the game with it. `tools/play.py` starts a small process that owns one `chem_tool play`
-and answers on a unix socket; it ends at `close`, or after 30 minutes with nothing asked. A line takes some 30 ms and
+and answers on a unix socket; it ends at `close`, or after 30 minutes with nothing asked. A click takes some 30 ms and
 opening an experiment 1.7 s (titration, on this Mac, with other sessions' work running).
 
 ## 3. How it is held
 
 - D35: `fizz` played to its end by the names of the screen alone; its journal replayed through a screen, every lab record
   reproduced, and the replay sought to the frame of a report.
-- Nineteen lines that are wrong, off the screen or only look: no action counted, no frame passed, the lab's digest the same.
+- Twenty lines that are wrong, off the screen or only look: no action counted, no frame passed, the lab's digest the same.
 - The limits: a play over at its last action; a wait cut at its longest.
 - `titration`'s first step: a label read by pointing, a pour refused, typed and made, a tap opened.
 - `tools/play.py --self-test` (ctest `play_self_test`): two games at once, one name used twice, one closed, one left alone.
 
 ## 4. What playing by hand found
 
-Two faults of the element tree, met in the first three minutes of `titration`. Both are fixed here (`ui_a11y.cpp`'s
+Two faults of the element tree, met in the first step of `titration`. Both are fixed here (`ui_a11y.cpp`'s
 `headline`):
 
 - **An item chosen read as a button's word**: "base, vessel, stir". Its value is the first line under the readout's title,
