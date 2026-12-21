@@ -86,9 +86,11 @@ A mark is its median, with its turns' range.
 | | every pixel begun again | 48.2 (48.1 to 48.3) | 49.7 (49.2 to 50.0) |
 | Close views (`census_close`) | held at fit, 2.4x, 6x | 3.07, 3.88, 1.99 | 3.02, 3.87, 1.82 |
 | | arriving at 2.4x, 6x | 12.9, 16.4 | 12.8, 17.0 |
+| Tubes (`tubes`) | settled, zoomed, whole | 3.46, 4.61, 2.45 | 3.53, 4.80, 2.49 |
+| | set down | 2.76 (2.63 to 3.50) | 3.99 (2.51 to 4.00) |
 | The pace's bench (`cost`) | settled, carry, pour, stir | 3.09, 5.36, 5.96, 4.64 | 3.05, 5.37, 5.85, 4.53 |
 
-- **On the two benches no coat crowds**, nothing moves beyond what the turns differ by themselves, but for one turn-about
+- **On the three benches no coat crowds**, nothing moves beyond what the turns differ by themselves, but for one turn-about
   restart 1 % faster.
 - **On the ice bath** it is dearer where the band was: at most half a millisecond, one turn of three nearly nothing. The
   rows of the band now draw the bath and its pile, which they left out. What of it is this stage's and what Stage 661's
@@ -96,7 +98,19 @@ A mark is its median, with its turns' range.
 - Nothing held passes 8.33 ms that did not (arriving at a close view did, and does: T-REN-ZOOM's).
 - **The limit of four stays**: raising it was not tried, for the band is gone without it.
 
-## 5. Open
+## 5. What it uncovers (SM1)
+
+Six experiments walked for what changes at once (`make smooth-check`: freezing_point, freezing_ideal, heating_curve,
+mixtures, dumas, alum), and the two freezing ones and mixtures on the main merged here, without this stage:
+
+- **Gone by it**: the ice bath's jumps (20) in both freezing experiments, and freezing_point's at its step 11.
+- **New, uncovered and not made**: freezing_ideal's step 9 (10.6, at the lab's 214.0 s) and freezing_point's step 13 (11.5,
+  at 228.236 s), a tile each: supercooled water freezing in one step in a tube that stands in the bath. A row is told only
+  where the reference's picture jumps too, and it draws every thing along a line. On main freezing_point's stands at the
+  same instant, in four samples where a row takes five; freezing_ideal's is not seen at all.
+- mixtures' new row (step 11, the bath, 15.9) is main's.
+
+## 6. Open
 
 - **Five things that all show much** (several thick coats at one height, or five vessels in a row): the least of them is
   still not drawn, and a print near it is drawn faint. No experiment is known to do it; not searched for.
