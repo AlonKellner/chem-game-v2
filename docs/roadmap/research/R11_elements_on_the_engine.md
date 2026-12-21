@@ -1,0 +1,107 @@
+# R11: elements and their interactions, tried on the engine
+
+**Stage:** 677 (2026-12-21), after the user turned the first outline down: a puzzle game is a chain of elements and
+mechanics, learned one at a time and then combined. R10's ten puzzles are superseded by this. Scripts through
+`chem_tool bench` (built from Stage 672's branch); nothing here was played on the screen.
+
+**The question:** do the engine's substances behave as pieces with crisp rules, and do two rules together make a third?
+
+## One element at a time
+
+5 mmol of each solid in 50 mL, stirred 10 min at 20 °C. Water; 0.6 M acid (nitric for silver chloride); 1.2 M lye; 2 M
+ammonia. The share still solid, and the pH.
+
+```
+solid left             water          acid           lye            ammonia       
+sodium_chloride        0% pH5.6       0% pH0.3       0% pH14.1      0% pH11.9     
+copper_oxide           100% pH6.1     96% pH0.3      100% pH14.1    100% pH11.9   
+malachite              100% pH6.7     0% pH0.9       100% pH14.1    100% pH11.9   
+copper_hydroxide       100% pH6.8     0% pH0.5       0% pH14.1      90% pH12.4    
+iron_iii_hydroxide     100% pH5.6     0% pH0.8       100% pH14.1    100% pH11.9   
+zinc_hydroxide         100% pH7.9     0% pH0.5       0% pH13.9      100% pH11.9   
+aluminium_hydroxide    100% pH5.9     0% pH0.8       0% pH14.1      17% pH10.9    
+calcium_carbonate      100% pH8.9     0% pH0.5       97% pH14.1     100% pH11.9   
+magnesium_hydroxide    100% pH10.4    0% pH0.5       100% pH14.1    100% pH11.9   
+silver_chloride        100% pH5.6     100% pH0.5     89% pH14.1     0% pH11.9     
+barium_sulfate         100% pH5.6     100% pH0.3     100% pH14.1    100% pH11.9
+```
+
+## Elements after one another
+
+Read as: at the start, then after each addition. 5 mmol of each metal's salt.
+
+```
+[there_and_back] 
+      300s  b: Cu(OH)2(s) (g)=0; b: CuO(s) (g)=0.394; b: pH=0.5217
+      602s  b: Cu(OH)2(s) (g)=0.007007; b: CuO(s) (g)=0.394; b: pH=6.85
+      904s  b: Cu(OH)2(s) (g)=0; b: CuO(s) (g)=0.3901; b: pH=0.9961
+[acid_eats_base] 
+      300s  b: Cu(OH)2(s) (g)=0; b: pH=0.6858
+      602s  b: Cu(OH)2(s) (g)=0; b: pH=1.318
+      904s  b: Cu(OH)2(s) (g)=0.4878; b: pH=12.08
+[base_twice_zinc] 
+      300s  b: Zn(OH)2(s) (g)=0; b: pH=5.327
+      602s  b: Zn(OH)2(s) (g)=0.496; b: pH=8.107
+      904s  b: Zn(OH)2(s) (g)=0; b: pH=13.26
+     1206s  b: Zn(OH)2(s) (g)=0.4952; b: pH=8.139
+[ammonia_zinc] 
+      300s  b: Zn(OH)2(s) (g)=0; b: pH=5.327
+      602s  b: Zn(OH)2(s) (g)=0.4868; b: pH=7.589
+      904s  b: Zn(OH)2(s) (g)=0.4969; b: pH=10.5
+     1206s  b: Zn(OH)2(s) (g)=0; b: pH=1.102
+[base_twice_iron_iii] 
+      300s  b: Fe(OH)3(s) (g)=0.01254; b: pH=2.07
+      602s  b: Fe(OH)3(s) (g)=0.5343; b: pH=5.497
+      904s  b: Fe(OH)3(s) (g)=0.5343; b: pH=13.42
+     1206s  b: Fe(OH)3(s) (g)=0.5343; b: pH=5.36
+[ammonia_iron_iii] 
+      300s  b: Fe(OH)3(s) (g)=0.01254; b: pH=2.07
+      602s  b: Fe(OH)3(s) (g)=0.5339; b: pH=3.144
+      904s  b: Fe(OH)3(s) (g)=0.5343; b: pH=10.33
+     1206s  b: Fe(OH)3(s) (g)=0; b: pH=1.125
+[base_twice_copper] 
+      300s  b: Cu(OH)2(s) (g)=0; b: pH=4.621
+      602s  b: Cu(OH)2(s) (g)=0.4875; b: pH=6.834
+      904s  b: Cu(OH)2(s) (g)=0.4839; b: pH=13.43
+     1206s  b: Cu(OH)2(s) (g)=0.4848; b: pH=6.806
+[ammonia_copper] 
+      300s  b: Cu(OH)2(s) (g)=0; b: pH=4.621
+      602s  b: Cu(OH)2(s) (g)=0.4813; b: pH=6.383
+      904s  b: Cu(OH)2(s) (g)=0.06804; b: pH=11.24
+     1206s  b: Cu(OH)2(s) (g)=0; b: pH=1.101
+[base_twice_aluminium] 
+      300s  b: Al(OH)3(s) (g)=0; b: pH=3.498
+      602s  b: Al(OH)3(s) (g)=0.39; b: pH=6.002
+      904s  b: Al(OH)3(s) (g)=0; b: pH=13.36
+     1206s  b: Al(OH)3(s) (g)=0.3898; b: pH=5.956
+[ammonia_aluminium] 
+      300s  b: Al(OH)3(s) (g)=0; b: pH=3.498
+      602s  b: Al(OH)3(s) (g)=0.3867; b: pH=5.257
+      904s  b: Al(OH)3(s) (g)=0.1434; b: pH=10.24
+     1206s  b: Al(OH)3(s) (g)=0; b: pH=1.113
+[locked_pair] 
+      300s  b: AgCl(s) (g)=0.6999; b: pH=5.611
+      602s  b: AgCl(s) (g)=0; b: pH=11.74
+      904s  b: AgCl(s) (g)=0.6994; b: pH=1.143
+[swap] 
+      900s  b: Cu(s) (g)=0.3176; b: Zn(s) (g)=0.2732; b: pH=5.303
+[swap_in_acid] 
+      900s  b: Cu(s) (g)=0.3176; b: Zn(s) (g)=0.2669; b: pH=0.5992
+```
+
+## With fire, and three metals at once
+
+```
+[fire_acid_black]  0.40 g black oxide in 0.25 M acid brought to the boil: 0 g left at 428 s (cold, a stronger acid leaves 96 % in 10 min)
+[fire_on_blue]     0.49 g blue hydroxide in boiling water: 0.41 g blue and 0.06 g black after 729 s (slow)
+[boss1_lye]        iron, copper and zinc, 3 mmol each, in too much lye: iron 0.321 g (all) and copper 0.238 g (81 %) solid, zinc 0
+[boss2_ammonia]    those two solids in 2.5 M ammonia, 20 min: iron all solid, copper 0.178 of 0.29 g still solid (slow at pH 12.6)
+```
+
+## Where the engine and real chemistry part
+
+- **Zinc hydroxide in ammonia stays solid here.** In reality it dissolves, as zinc's ammonia complex; the tables have
+  none. **Aluminium hydroxide in 2 M ammonia mostly dissolves here** (17 % left); in reality it hardly does, and that is
+  the textbook way to tell the two metals apart. From general knowledge, not yet checked against a source. Until it is
+  settled no puzzle may set ammonia against zinc or aluminium: it would teach the opposite of the truth.
+- Copper hydroxide in strong lye leaks (19 % in the three metals' run). To be checked against a measured solubility.
