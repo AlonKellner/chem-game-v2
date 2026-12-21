@@ -56,8 +56,13 @@ float swing(float t, float point) {
 	return (1.0 - a) * block + a * thorn;
 }
 
-// the glyph's field less its level (0 at an edge): `procedural.bands_at`
-float glyph_raw(vec2 p, float k[9]) {
+// how far a wave of so many cycles a pixel is too thin to draw: `procedural.thin`
+float thin(float cycles) {
+	return u_sharp == 1 ? clamp((cycles - 0.25) / 0.25, 0.0, 1.0) : 0.0;
+}
+
+// the glyph's field less its level (0 at an edge), and how far its bands are too thin to draw: `procedural.bands_at`
+float glyph_raw(vec2 p, float k[9], out float gone) {
 	float turn = 2.5 * PI * k[3] * exp(-dot(p, p) / 0.6);
 	float c = cos(turn), s = sin(turn);
 	vec2 r = vec2(p.x * c - p.y * s, p.x * s + p.y * c) + 0.3 * k[7] * vec2(wave(W1, p), wave(W2, p));
@@ -66,13 +71,16 @@ float glyph_raw(vec2 p, float k[9]) {
 	float v = r.y * cos(th) - r.x * sin(th) + u_shift.y;
 	float f = 0.5 * exp2(4.0 * k[0]);
 	float g = 0.75 * exp2(4.0 * k[1]);
-	float phi = f * (u + 1.2 * k[4] / g * swing(g * v, k[5]));
-	float field = cos(TAU * phi) + k[6] * cos(TAU * g * v) + 0.8 * k[7] * wave(W3, p);
-	return field - (1.0 - 2.0 * k[8]) * (1.0 + 0.6 * k[6]);
+	float some = 1.0 - thin(g / u_unit);
+	float wiggle = k[4] * some, breakup = k[6] * some;
+	float phi = f * (u + 1.2 * wiggle / g * swing(g * v, k[5]));
+	float field = cos(TAU * phi) + breakup * cos(TAU * g * v) + 0.8 * k[7] * wave(W3, p);
+	gone = thin(f / u_unit);
+	return field - (1.0 - 2.0 * k[8]) * (1.0 + 0.6 * breakup);
 }
 
 // a field's: `procedural.bands_field` (scale and teeth between their doublings, one direction, a swirl a cell)
-float field_raw(vec2 p, float k[9]) {
+float field_raw(vec2 p, float k[9], out float gone) {
 	vec2 mid = (floor(p / u_cell) + 0.5) * u_cell;
 	vec2 d = p - mid;
 	float t = max(1.0 - dot(d, d) / (0.25 * u_cell * u_cell), 0.0);
@@ -86,12 +94,15 @@ float field_raw(vec2 p, float k[9]) {
 	float ks = clamp(floor(es), 0.0, 3.0), kt = clamp(floor(et), 0.0, 3.0);
 	float ws = clamp(es - ks, 0.0, 1.0), wt = clamp(et - kt, 0.0, 1.0);
 	float g0 = 0.75 * exp2(kt), g1 = 1.5 * exp2(kt);
-	float swung = 1.2 * k[4] * ((1.0 - wt) * swing(g0 * v, k[5]) / g0 + wt * swing(g1 * v, k[5]) / g1);
+	float some = 1.0 - ((1.0 - wt) * thin(g0 / u_unit) + wt * thin(g1 / u_unit));
+	float wiggle = k[4] * some, breakup = k[6] * some;
+	float swung = 1.2 * wiggle * ((1.0 - wt) * swing(g0 * v, k[5]) / g0 + wt * swing(g1 * v, k[5]) / g1);
 	float across = (1.0 - wt) * cos(TAU * g0 * v) + wt * cos(TAU * g1 * v);
 	float f0 = 0.5 * exp2(ks);
 	float stripes = (1.0 - ws) * cos(TAU * f0 * (u + swung)) + ws * cos(TAU * 2.0 * f0 * (u + swung));
-	float field = stripes + k[6] * across + 0.8 * k[7] * wave(W3, p);
-	return field - (1.0 - 2.0 * k[8]) * (1.0 + 0.6 * k[6]);
+	float field = stripes + breakup * across + 0.8 * k[7] * wave(W3, p);
+	gone = (1.0 - ws) * thin(f0 / u_unit) + ws * thin(2.0 * f0 / u_unit);
+	return field - (1.0 - 2.0 * k[8]) * (1.0 + 0.6 * breakup);
 }
 
 // the face about the origin (its head's radius 1, y up): its head and its line. `procedural.face_at`
@@ -142,12 +153,13 @@ void main() {
 		alpha = min(u_gain * strong, u_alpha);
 		plumes(p - at, share, strong, pleasant);  // a face is of the pleasantness about its own middle
 	}
-	float f = u_mode == 0 ? glyph_raw(p, k) : field_raw(p, k);
+	float gone;
+	float f = u_mode == 0 ? glyph_raw(p, k, gone) : field_raw(p, k, gone);
 	float slope = length(vec2(dFdx(f), dFdy(f))) + 1e-6;
 	float m = sg(10.0 * f);
 	if (u_sharp == 1) {
 		float e = clamp(0.5 + f / (1.5 * slope), 0.0, 1.0);
-		m = mix(e * e * (3.0 - 2.0 * e), k[8], clamp((slope - 0.8) / 1.2, 0.0, 1.0));
+		m = mix(e * e * (3.0 - 2.0 * e), k[8], max(clamp((slope - 0.8) / 1.2, 0.0, 1.0), gone));  // too thin to draw: the pattern's mean
 	}
 	vec3 rgb = mix(bg, fg, m);
 	// pleasantness: every colour shifted the same way at a pulse (`procedural.tinted`), the face at its top

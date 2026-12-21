@@ -94,32 +94,47 @@ def swing(t, point):
     return (1.0 - a) * block + a * thorn
 
 
-def edge(f, cover):
+def thin(cycles):
+    """How far a wave of so many cycles a pixel is too thin to draw, 0 to 1: nothing under a quarter (four pixels
+    a cycle), all of it from a half (two pixels: past that a screen shows another wave, not this one)."""
+    import torch
+
+    return ((torch.as_tensor(cycles, dtype=torch.float32) - 0.25) / 0.25).clamp(0.0, 1.0)
+
+
+def edge(f, cover, gone=0.0):
     """A mask's edge **a pixel wide at any size** (Stage 658; the user, 2026-12-21: "it should support any zoom
     scale, and have anti-aliasing or something to make sure it's not pixelated"; "bands growing with the zoom,
     sharp at every level"). `f` (..., h, w): the field less its level at each pixel (0 at an edge: `bands_at`'s
     and `bands_field`'s with `raw`); the edge is the field over its own slope on the screen (a shader's
-    derivatives), and where the field turns over within a pixel or two (bands too thin to draw) the pattern's
-    mean, `cover`. What `shader.py` draws, here for the measures and its test."""
+    derivatives). Where the field turns over within a pixel or two, and by `gone` (how far the bands themselves
+    are too thin to draw: `thin` of their cycles a pixel), the pattern's mean, `cover`, in place of a shimmer.
+    What `shader.py` draws, here for the measures and its test."""
     import torch
 
     gy, gx = torch.gradient(f, dim=(-2, -1))
     slope = torch.sqrt(gx * gx + gy * gy) + 1e-6
     m = (0.5 + f / (1.5 * slope)).clamp(0, 1)
     m = m * m * (3 - 2 * m)
-    fine = ((slope - 0.8) / 1.2).clamp(0, 1)
+    fine = torch.maximum(((slope - 0.8) / 1.2).clamp(0, 1), torch.as_tensor(gone, dtype=torch.float32))
     return (1 - fine) * m + fine * cover
 
 
-def bands_at(knobs, x, y, crisp: float = 10.0, centre=None, shift=(0.0, 0.0), raw: bool = False):
+def bands_at(knobs, x, y, crisp: float = 10.0, centre=None, shift=(0.0, 0.0), raw: bool = False, unit: float | None = None):
     """The bands' mask at the points `x`, `y` (the look's own units: a glyph is -1 to 1) of nine knobs, each a
     number or a tensor that goes with `x` (so a knob can be another value at every point). `centre`: where the
     curl turns about (the origin). `shift` (Stage 639): how far the pattern has moved across its bands and along
     them, in the look's units (numbers, or tensors that go with `x`): the bands travel through the swirl and the
-    blotches, which stay where they are. `raw`: the field less its level (0 at an edge), for `edge`."""
+    blotches, which stay where they are. `raw`: the field less its level (0 at an edge), for `edge`. `unit` (with
+    `raw`: the pixels a unit of the look, the zoom): what is too thin to draw at it is left out, the teeth's swing
+    and the breakup by `thin` of the teeth's cycles a pixel; and the result is the field and how far the bands
+    themselves are gone, for `edge`."""
     import torch
 
     scale, teeth, direction, curl, wiggle, point, breakup, rough, cover = knobs
+    if unit is not None:
+        some = 1.0 - thin(0.75 * 2.0 ** (4.0 * torch.as_tensor(teeth, dtype=torch.float32)) / unit)
+        wiggle, breakup = wiggle * some, breakup * some
     cx, cy = (0.0, 0.0) if centre is None else centre
     dx, dy = x - cx, y - cy
     turn = 2.5 * np.pi * curl * torch.exp(-(dx * dx + dy * dy) / 0.6)
@@ -133,17 +148,23 @@ def bands_at(knobs, x, y, crisp: float = 10.0, centre=None, shift=(0.0, 0.0), ra
     phi = f * (u + 1.2 * wiggle / g * swing(g * v, point))
     field = torch.cos(2 * np.pi * phi) + breakup * torch.cos(2 * np.pi * g * v) + 0.8 * rough * _noise(x, y, 3, 1.0, 5.0)
     level = (1.0 - 2.0 * cover) * (1.0 + 0.6 * breakup)
+    if unit is not None:
+        return field - level, thin(torch.as_tensor(f, dtype=torch.float32) / unit)
     return field - level if raw else torch.sigmoid(crisp * (field - level))
 
 
-def bands(q, size: int = SIZE, crisp: float = 10.0, shift=None, sharp: bool = False):
+SHARP = False  # every picture drawn with its edge a pixel wide (`make smell-tell SHARP=1`: the measures on the look as the game draws it)
+
+
+def bands(q, size: int = SIZE, crisp: float = 10.0, shift=None, sharp: bool | None = None):
     """The "bands" look's masks (n, size, size) in 0 to 1 of knobs `q` (n, 9) in 0 to 1; differentiable. `shift`
     (n, 2): each one's pattern moved so far (none: as it stands). `sharp` (Stage 658): its edge a pixel wide
-    (`edge`), as the game draws it, in place of the research's soft one."""
+    (`edge`), as the game draws it, in place of the research's soft one (none: as `SHARP` says)."""
     x, y = (g.to(q.device) for g in _grid(size))  # drawn where its knobs live (a GPU's too)
     moved = (0.0, 0.0) if shift is None else (shift[:, 0, None, None], shift[:, 1, None, None])
-    if sharp:
-        return edge(bands_at([q[:, k, None, None] for k in range(9)], x[None], y[None], shift=moved, raw=True), q[:, 8, None, None])
+    if SHARP if sharp is None else sharp:
+        f, gone = bands_at([q[:, k, None, None] for k in range(9)], x[None], y[None], shift=moved, raw=True, unit=size / 2.0)
+        return edge(f, q[:, 8, None, None], gone)
     return bands_at([q[:, k, None, None] for k in range(9)], x[None], y[None], crisp, shift=moved)
 
 
@@ -151,7 +172,7 @@ def bands(q, size: int = SIZE, crisp: float = 10.0, shift=None, sharp: bool = Fa
 # through space? If not, how would you approach this problem?")
 
 
-def bands_field(q, x, y, crisp: float = 10.0, cell: float = 2.0, direction: float = 0.15, shift=(0.0, 0.0), raw: bool = False):
+def bands_field(q, x, y, crisp: float = 10.0, cell: float = 2.0, direction: float = 0.15, shift=(0.0, 0.0), raw: bool = False, unit: float | None = None):
     """The bands over a plane where every knob is another value at every point (`q`: nine tensors that go with
     `x`), made so a change of a knob across the plane moves no band far away:
       scale, teeth  a frequency that changed with the place would shear the bands more the farther from the origin:
@@ -161,8 +182,8 @@ def bands_field(q, x, y, crisp: float = 10.0, cell: float = 2.0, direction: floa
       curl          a swirl has a middle and a plane has none: the plane is cells `cell` wide, each turned about its
                     own middle by the curl there, by nothing at its edge, so cells meet;
       the others    (wiggle, point, breakup, rough, cover) as they are: they move no band.
-    `shift`: as `bands_at`'s; the two doublings are of one shifted coordinate, so they stay in step. `raw`: as
-    `bands_at`'s."""
+    `shift`: as `bands_at`'s; the two doublings are of one shifted coordinate, so they stay in step. `raw` and
+    `unit`: as `bands_at`'s, each doubling by its own cycles a pixel."""
     import torch
 
     scale, teeth, _, curl, wiggle, point, breakup, rough, cover = q
@@ -179,12 +200,17 @@ def bands_field(q, x, y, crisp: float = 10.0, cell: float = 2.0, direction: floa
     ks, kt = torch.floor(es).clamp(0, 3), torch.floor(et).clamp(0, 3)
     ws, wt = (es - ks).clamp(0, 1), (et - kt).clamp(0, 1)
     g0, g1 = 0.75 * 2.0**kt, 1.5 * 2.0**kt
+    if unit is not None:
+        some = 1.0 - ((1.0 - wt) * thin(g0 / unit) + wt * thin(g1 / unit))
+        wiggle, breakup = wiggle * some, breakup * some
     swung = 1.2 * wiggle * ((1.0 - wt) * swing(g0 * v, point) / g0 + wt * swing(g1 * v, point) / g1)
     across = (1.0 - wt) * torch.cos(2 * np.pi * g0 * v) + wt * torch.cos(2 * np.pi * g1 * v)
     f0 = 0.5 * 2.0**ks
     stripes = (1.0 - ws) * torch.cos(2 * np.pi * f0 * (u + swung)) + ws * torch.cos(2 * np.pi * 2.0 * f0 * (u + swung))
     field = stripes + breakup * across + 0.8 * rough * _noise(x, y, 3, 1.0, 5.0)
     level = (1.0 - 2.0 * cover) * (1.0 + 0.6 * breakup)
+    if unit is not None:
+        return field - level, (1.0 - ws) * thin(f0 / unit) + ws * thin(2.0 * f0 / unit)
     return field - level if raw else torch.sigmoid(crisp * (field - level))
 
 
@@ -373,7 +399,7 @@ def faces_field(x, y, cell: float = 2.0):
     return x - (torch.floor(x / cell) + 0.5) * cell, y - (torch.floor(y / cell) + 0.5) * cell
 
 
-def glyph(q, colours, pleasantness=None, shift=None, size: int = SIZE, level: float = 1.0, sharp: bool = False) -> np.ndarray:
+def glyph(q, colours, pleasantness=None, shift=None, size: int = SIZE, level: float = 1.0, sharp: bool | None = None) -> np.ndarray:
     """The cursor's glyph of each smell as pictures (n, size, size, 3) of bytes: the bands of knobs `q` (n, 9)
     between its two colours (n, 2, 3: the background's, the foreground's; sRGB in 0 to 1), moved by `shift`
     (n, 2); under its pleasantness' tint at a pulse's `level`, its face flashing at its middle, where a

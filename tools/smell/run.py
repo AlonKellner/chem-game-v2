@@ -74,6 +74,18 @@ def found_wide(args) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """A command run, and after it the store held to its most (Stage 658: `cache.bound`)."""
+    try:
+        return _main(argv)
+    finally:
+        from smell import cache
+
+        got = cache.bound()
+        if got["removed"] or got["over"]:
+            print(cache.said_of(got), file=sys.stderr)
+
+
+def _main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="smell", description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
 
@@ -200,6 +212,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--space", default="S3", choices=["S1", "S2", "S3"])
     p.add_argument("--out", default="build/smell", help="where the sheets go")
     p.add_argument("--record", help="merge the result into this file (bench/smell/tell.json)")
+    p.add_argument("--sharp", action="store_true", help="(Stage 658) every picture with its edge a pixel wide, as the game draws it; the run is named <model>:sharp")
     p = sub.add_parser("told", help="how much of each of the bands' parameters found for a smell's words alone the smell's point tells, fold by fold")
     p.add_argument("--space", default="S1,S3", help="the spaces asked, by commas")
     p.add_argument("--again", type=int, default=0, help="so many of the smells found a second time with other dice, for the ceiling (wants --device mps: the GPU, held)")
@@ -244,6 +257,18 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("verdict", help="the gallery's saved choices, ranked")
     p.add_argument("file")
     p.add_argument("--record", help="write what was read to this file (bench/smell/verdict.json)")
+    p = sub.add_parser("review", help="(Stage 658) the review page: every look drawn live by the bands' shader, nothing forced; or its saved answers read")
+    p.add_argument("--out", default="build/smell/review.html")
+    p.add_argument("--lab", default="lab_d8", help="the lab's kept table of looks")
+    p.add_argument("--wide", default="wide", help="the wide kept table")
+    p.add_argument("--backdrop", default=None, help="a picture of the game's bench for the looks to lie over (none: a wall and a bench)")
+    p.add_argument("--box", default=None, help="the bench in that picture: left,top,right,bottom")
+    p.add_argument("--selftest", action="store_true", help="open the page in a headless Chrome and have it check itself")
+    p.add_argument("--read", default=None, help="a saved file of answers: say what it holds")
+    p.add_argument("--record", default=None, help="with --read: write what it holds to this file (bench/smell/review.json)")
+    p = sub.add_parser("store", help="(Stage 658) the smell store's size by its parts; held to its most")
+    p.add_argument("--most", type=float, default=None, help="GB (none: SMELL_STORE_MOST_GB, else 12)")
+    p.add_argument("--dry", action="store_true", help="say what would go and remove nothing")
     p = sub.add_parser("judge", help="the independent judge: what it would cost, sent, taken")
     p.add_argument("step", choices=["estimate", "sheet", "send", "take"])
     p.add_argument("--only", type=int, help="send: the first so many trials of each kind (a small trial of the cost)")
@@ -261,6 +286,38 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--record", default=None, help="the record's path (bench/smell/rows.json)")
 
     args = ap.parse_args(argv)
+    if args.cmd == "store":
+        from smell import cache
+
+        parts = cache.sizes()
+        print(cache.said_of(cache.bound(args.most, dry=args.dry), parts))
+        return 0
+    if args.cmd == "review":
+        import json
+        import time
+
+        from smell import review
+
+        if args.read:
+            with open(args.read, encoding="utf-8") as f:
+                v = review.read(json.load(f))
+            print(review.said(v))
+            if args.record:
+                with open(args.record, "w", encoding="utf-8") as f:
+                    json.dump(v, f, indent="\t", ensure_ascii=False)
+                    f.write("\n")
+            return 0
+        behind = review.backdrop(args.backdrop, tuple(int(v) for v in args.box.split(",")) if args.box else None) if args.backdrop else None
+        print(review.write(args.out, lab_table=args.lab, wide_table=args.wide, behind=behind, made=time.strftime("%Y-%m-%d %H:%M")))
+        if args.selftest:
+            got = review.selftest(args.out)
+            store = got.pop("store", None)
+            print(got)
+            ok = (not got["errors"] and got["programs"] == 1 and got["colours"] < 2e-3 and got["blend"] < 1e-4 and got["intensity"] < 1e-5 and got["glyph"] < 1.0
+                  and got["drawn"] == got["tiles"] and got["blank"] == 0 and store is not None and len(review.read(store)["rows"]) == 1)  # fmt: skip
+            print("the review page's own check: " + ("ok" if ok else "FAILED"))
+            return 0 if ok else 1
+        return 0
     if args.cmd == "fetch":
         from smell import cache
 
@@ -618,8 +675,9 @@ def main(argv: list[str] | None = None) -> int:
 
         import numpy as np
 
-        from smell import learned, tell
+        from smell import learned, procedural, tell
 
+        procedural.SHARP = bool(args.sharp)
         s = learned.smells(args.space)
         at = np.flatnonzero(s.fold == args.fold)
         enc = None
@@ -647,6 +705,8 @@ def main(argv: list[str] | None = None) -> int:
             p1 = out["p1"]
             print(f"{name}: P1: a pulse moves a look's colours by {p1['own']['median']} just-noticeable differences (the median at each smell's own pleasantness; the least {p1['own']['least']}, {p1['own']['under_one']} of {p1['own']['smells']} under one); "
                   "which way it goes read by " + ", ".join(f"{eye} {v['1.0']}/{v['0.25']}" for eye, v in p1["told"].items()) + " (at the most/a quarter)")
+            if args.sharp:
+                name += ":sharp"
             if wide:
                 print(tell.words_sheet(model, f"{args.out}/{name.replace(':', '_')}_words.png"))
                 out.pop("looks")  # the rows are the table's own: not said again, hundreds of them, in a record
