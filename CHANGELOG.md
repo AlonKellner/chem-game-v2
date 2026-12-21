@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-21, Stage 674; the code MIT, the data CC BY 4.0, every source credited)
+## 0.685.3 (2026-12-21, Stage 674; the code MIT, the data CC BY 4.0, every source credited)
 
 - `docs/TDD_674_LICENCES.md` (T-LIC-1, R-LIC-1; the user's choice). No number changes and no record moves.
   - **Licences:** `LICENSE` (MIT), `data/LICENSE.md` (CC BY 4.0; `data/smell/` apart), `THIRD_PARTY.md`. Every package carries them,
