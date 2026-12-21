@@ -253,4 +253,9 @@ goals." Smooth designs and builds the bars, with mock-ups to the user first. Thi
 **Bars the player attaches** can give away as much. In a puzzle they should offer only what the eye or an instrument on that bench could tell: never the
 grams of a named substance in a cup (41 above all), nor pH without a meter.
 
-**The conditions these need** that may be missing: a colour by its name (§7), "held for so long", and "out of the liquid". Not checked in the code.
+**The conditions these need** (Smooth read the goals' schema, 2026-12-21): "held for so long" and a colour by its name are missing, and want a small
+stage of their own. "Out of the liquid" needs nothing new on one vessel: its solid's grams with its `liquid_ml` under 0.5. On the engine
+the filter's liquid read 0 mL (R11) and a cup boiled dry 0.03 (27, R12). Whether a goal can follow whichever vessel holds the solid is not checked.
+
+**Smooth's plan for it:** a goal says how it is shown, "bar", "box" (empty, then right or not right: 3, 21, 24, 25, D, 32) or "check" (a check
+alone: 26, 34).
