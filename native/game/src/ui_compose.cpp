@@ -311,10 +311,12 @@ auto Ui::Impl::rotored(int index, Rect &at, bool &in_hand) const -> bool {
 	const Rotoring &o = r->second;
 	const ItemView &v = view.items[static_cast<size_t>(index)];
 	const Rect bucket = v.place == "held" ? in_bucket(index) : o.bucket;
-	// (out of it: the housing it was in, so it comes up as clear over it as it went down)
+	// (out of it: the centrifuge it was in, so it comes up as clear over it as it went down)
 	const int holder = v.place == "held" && v.held_by >= 0 ? v.held_by : item_index(o.holder);
-	const Rect housing = holder >= 0 && holder < supply_base ? housing_of(rect(holder)) : Rect{ bucket.x, bucket.y - 0.04f * bucket.h, bucket.w, bucket.h };
-	const Rect over{ bucket.x, std::min(bucket.y, housing.y - bucket.h - 2.0f), bucket.w, bucket.h }; // clear over the housing
+	// clear over the centrifuge, its lid standing open at the back too: there the hand's layer gives it to the bench's with
+	// nothing behind it (a tube's tip in front of the lid showed the wall on the one and the lid on the other, at once)
+	const Rect whole = holder >= 0 && holder < supply_base ? rect(holder) : Rect{ bucket.x, bucket.y - 0.04f * bucket.h, bucket.w, bucket.h };
+	const Rect over{ bucket.x, std::min(bucket.y, whole.y - bucket.h - 2.0f), bucket.w, bucket.h };
 	const auto between = [](const Rect &a, const Rect &b, double u) {
 		const float e = static_cast<float>(std::clamp(u, 0.0, 1.0)), f = e * e * (3.0f - 2.0f * e);
 		return Rect{ a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, a.w + (b.w - a.w) * f, a.h + (b.h - a.h) * f };
@@ -1195,14 +1197,33 @@ auto Ui::Impl::compose() -> void {
 		}
 		const std::string &holder = rotoring.at(id(i)).holder;
 		const int c = item_index(holder);
-		if (c >= 0 && c < supply_base && c != drag && !hidden(c) && !hand_has(c) && lids_given.insert(holder).second) {
-			Rect stands = drawn(c);
-			stands.y += rising(c);
+		// (on its centrifuge's layer: one chosen by a click, the pointer's, or carried, is given where it is drawn, and its
+		// lid and the tube with it; the walk found its lid in front of a tube at once as the centrifuge was clicked)
+		const bool holder_hand = c >= 0 && c < supply_base && hand_has(c);
+		const auto as_holder = [&](size_t first) {
+			for (size_t k = first; k < bodies.size(); ++k) {
+				bodies[k].carried = holder_hand;
+				bodies[k].depth += bodies[k].layer == 1 ? behind_hand(c) : 0.0f;
+				if (holder_hand || c == drag) {
+					bodies[k].on_its_way = true;
+					bodies[k].axis_off = axis_off(c);
+				}
+			}
+		};
+		if (c >= 0 && c < supply_base && (c == drag || !hidden(c)) && lids_given.insert(holder).second) {
+			Rect stands = c == drag ? taken(drawn(c)) : drawn(c);
+			stands.y += c == drag || holder_hand ? 0.0f : rising(c);
+			const size_t first = bodies.size();
 			lid_only = true;
-			add(c, landed(c, stands), false);
+			add(c, c == drag ? stands : landed(c, stands), holder_hand);
 			lid_only = false;
+			as_holder(first);
 		}
-		add(i, rotor_at, false);
+		const size_t first = bodies.size();
+		add(i, rotor_at, holder_hand);
+		if (c >= 0 && c < supply_base) {
+			as_holder(first);
+		}
 		rotor_drawn[static_cast<size_t>(i)] = 1;
 	}
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {

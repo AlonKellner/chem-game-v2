@@ -736,13 +736,19 @@ TEST_CASE("smooth: a tube goes down into a centrifuge's rotor behind its housing
 			return lid >= 0 && lid < t && t < front;
 		};
 		int seen = 0;
+		float lid[4] = {}, highest = 1.0e9f; // (its foot's highest: clear over the lid standing open, where the hand's layer gives it to the bench's)
+		REQUIRE(body_of(ui->optics(), "centrifuge/lid", lid));
 		for (int k = 0; k < 60; ++k) {
 			ui->frame(frame);
 			if (!tube(now)) {
 				break;
 			}
+			highest = std::min(highest, now[1] + now[3]);
 			if (k >= 10) { // (past the hand's 0.15 s: going down)
 				CHECK(between());
+			}
+			if (k == 12) { // (the centrifuge taken up by a click as the tube goes down, as the walk does: its lid stays behind it)
+				clicked("item:centrifuge");
 			}
 			++seen;
 			CHECK(std::hypot(now[0] - last[0], now[1] - last[1]) < 0.5f * now[3]); // (as a landing goes: no jump)
@@ -750,8 +756,13 @@ TEST_CASE("smooth: a tube goes down into a centrifuge's rotor behind its housing
 		}
 		MESSAGE("in: seen for " << seen << " frames; at last its top " << last[1] << ", the housing's " << housing[1]);
 		CHECK(seen >= 20);
+		CHECK(highest < lid[1]); // (the walk found a tube's tip in front of the lid showing the wall, then the lid, at once)
 		CHECK(last[1] > housing[1]); // (gone only once it was all behind the housing)
 		CHECK_FALSE(tube(now));
+		clicked("item:centrifuge"); // (put down again where it stood)
+		for (int k = 0; k < 30; ++k) {
+			ui->frame(frame);
+		}
 		// out: from behind the housing, up and to the bench (the centrifuge chosen by the right button, its controls shown)
 		{
 			float x = 0, y = 0;
