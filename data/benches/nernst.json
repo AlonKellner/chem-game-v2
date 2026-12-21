@@ -1,0 +1,135 @@
+{
+	"format": "chem-bench/2",
+	"note": "Nernst's equation and concentration cells (GAME_SPEC §9 Cells and circuits, §13.7; Stage 673; docs/CURRICULUM.md, experiment 48): a zinc half-cell of 1 mol/kg zinc sulfate; copper nitrate at 0.1, 0.01, 0.001 and 0.0001 mol/kg, each in 1 mol/kg potassium nitrate, so that the ions' activity coefficients are alike in all four and the voltage falls by the textbook's 29.6 mV a decade; copper sulfate at 1 and at 0.01 mol/kg with no other salt, whose concentration cell gives half of what the concentrations say. A zinc rod, two copper rods, a multimeter; one salt bridge, moved from cell to cell.",
+	"readings": "instruments",
+	"seed": 48,
+	"grid": [56, 30],
+	"room": {"celsius": 25, "air_mol": 1000},
+	"items": [
+		{
+			"id": "zinc_beaker",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 30,
+			"at": [10, 22],
+			"label": "zinc sulfate, 1 mol/kg",
+			"contents": {
+				"water": {"g": 30},
+				"zinc_sulfate_aq": {"mol": 0.03}
+			}
+		},
+		{
+			"id": "c1",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 30,
+			"at": [16, 22],
+			"label": "copper nitrate, 0.1 mol/kg, in 1 mol/kg potassium nitrate",
+			"contents": {
+				"water": {"g": 30},
+				"copper_nitrate_aq": {"mol": 0.003},
+				"potassium_nitrate_aq": {"mol": 0.03}
+			}
+		},
+		{
+			"id": "c2",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 30,
+			"at": [21, 22],
+			"label": "copper nitrate, 0.01 mol/kg, in 1 mol/kg potassium nitrate",
+			"contents": {
+				"water": {"g": 30},
+				"copper_nitrate_aq": {"mol": 0.0003},
+				"potassium_nitrate_aq": {"mol": 0.03}
+			}
+		},
+		{
+			"id": "c3",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 30,
+			"at": [26, 22],
+			"label": "copper nitrate, 0.001 mol/kg, in 1 mol/kg potassium nitrate",
+			"contents": {
+				"water": {"g": 30},
+				"copper_nitrate_aq": {"mol": 3e-05},
+				"potassium_nitrate_aq": {"mol": 0.03}
+			}
+		},
+		{
+			"id": "c4",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 30,
+			"at": [31, 22],
+			"label": "copper nitrate, 0.0001 mol/kg, in 1 mol/kg potassium nitrate",
+			"contents": {
+				"water": {"g": 30},
+				"copper_nitrate_aq": {"mol": 3e-06},
+				"potassium_nitrate_aq": {"mol": 0.03}
+			}
+		},
+		{
+			"id": "strong",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 30,
+			"at": [38, 22],
+			"label": "copper sulfate, 1 mol/kg",
+			"contents": {
+				"water": {"g": 30},
+				"copper_sulfate_aq": {"mol": 0.03}
+			}
+		},
+		{
+			"id": "weak",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 30,
+			"at": [43, 22],
+			"label": "copper sulfate, 0.01 mol/kg",
+			"contents": {
+				"water": {"g": 30},
+				"copper_sulfate_aq": {"mol": 0.0003}
+			}
+		},
+		{
+			"id": "zinc",
+			"kind": "electrode",
+			"material": "zinc",
+			"at": [4, 20]
+		},
+		{
+			"id": "copper",
+			"kind": "electrode",
+			"material": "copper",
+			"at": [6, 20]
+		},
+		{
+			"id": "copper2",
+			"kind": "electrode",
+			"material": "copper",
+			"at": [48, 20]
+		},
+		{
+			"id": "meter",
+			"kind": "multimeter",
+			"at": [51, 20]
+		}
+	]
+}

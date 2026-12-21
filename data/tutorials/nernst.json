@@ -1,0 +1,457 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §9 Cells and circuits, §13.7; Stage 673; docs/CURRICULUM.md, experiment 48) on data/benches/nernst.json: a zinc-copper cell read as its copper is diluted tenfold three times, the ions' strength held by potassium nitrate: Nernst's slope; then two concentration cells of copper, one in that salt and one without, which reads half as much by the ions' activities.",
+	"title": "Experiment: Nernst's equation and concentration cells",
+	"bench": "../benches/nernst.json",
+	"report": [
+		{
+			"label": "each tenfold dilution of the copper lowers the voltage by",
+			"unit": "mV",
+			"truth": "30.4",
+			"answer": "1000 * (1.5 * entry(meter.volts, 1) + 0.5 * entry(meter.volts, 2) - 0.5 * entry(meter.volts, 3) - 1.5 * entry(meter.volts, 4)) / 5",
+			"ideal": 29.58,
+			"tolerance": 1.5,
+			"predict": true,
+			"why": "The straight line through your four voltages against the power of ten; or the first less the fourth, over three. Nernst: E = E0 - (R T / n F) ln([Zn2+] / [Cu2+]), so a decade of copper is R T ln 10 / (n F) = 59.16 mV / 2 = 29.58 mV at 25 C. The weakest falls a little further than that: a voltmeter draws some ten-millionth of an ampere, and so few copper ions need a millivolt more to carry even that."
+		},
+		{
+			"label": "the electrons each copper ion takes, n, from that slope",
+			"unit": "",
+			"truth": "2",
+			"answer": "59.16 / (1000 * (1.5 * entry(meter.volts, 1) + 0.5 * entry(meter.volts, 2) - 0.5 * entry(meter.volts, 3) - 1.5 * entry(meter.volts, 4)) / 5)",
+			"tolerance": 0.12,
+			"why": "n = 59.16 mV over the fall in a decade. Cu2+ + 2 e- -> Cu: two electrons an ion. Silver, with one, would fall twice as far."
+		},
+		{
+			"label": "the copper concentration cell, 0.1 against 0.001 mol/kg, in potassium nitrate",
+			"unit": "mV",
+			"truth": "59.1",
+			"answer": "1000 * entry(meter.volts, 5)",
+			"ideal": 59.16,
+			"tolerance": 2.5,
+			"why": "No E0 is left, both sides being copper: E = (59.16 mV / 2) log(0.1 / 0.001) = 59.16 mV, two decades."
+		},
+		{
+			"label": "in it, the positive rod is the one in",
+			"single": true,
+			"choices": [
+				{"label": "the stronger solution", "truth": "1"},
+				{"label": "the weaker solution", "truth": "0"}
+			],
+			"why": "Where there are more copper ions, more of them take electrons from the rod and come out on it, which leaves it positive. In the weak side copper dissolves and leaves its electrons behind."
+		},
+		{
+			"label": "the plain copper sulfate cell, 1 against 0.01 mol/kg",
+			"unit": "mV",
+			"truth": "32.1",
+			"answer": "1000 * entry(meter.volts, 6)",
+			"ideal": 59.16,
+			"tolerance": 3,
+			"why": "The same hundredfold, and only half the voltage. What counts is not how many ions there are but how freely they act, their activity. In 1 mol/kg copper sulfate the copper and sulfate ions hold each other so closely that they act as some 4 % of their number; in 0.01 mol/kg, as some 40 %. So the two sides differ in activity by some ten times, not a hundred. The potassium nitrate in the other four kept that share the same in all of them, which is why chemists add it."
+		}
+	],
+	"steps": [
+		{
+			"part": "Predict",
+			"title": "Your guess",
+			"text": "A zinc rod in 1 mol/kg zinc sulfate and a copper rod in 0.1 mol/kg copper make a cell of about 1.1 V. Make the copper solution ten times weaker: by how many millivolts will the voltage fall? Type your guess, then click \"predict\".",
+			"why": "Predicted first, it is kept as you made it. A clue: a hundred times weaker will be twice the fall, not ten times.",
+			"checks": [
+				{
+					"text": "a prediction made",
+					"when": {"predicted": 1}
+				}
+			],
+			"play": [
+				{"click": "predict:0"},
+				{"type": "50"},
+				{"click": "predict:make"}
+			]
+		},
+		{
+			"part": "The cell",
+			"title": "The rods and the leads",
+			"text": "Drag the zinc rod into the zinc sulfate, and one copper rod into the strongest copper solution, 0.1 mol/kg. Click the multimeter's black jack (com), then the top of the zinc rod; its red jack (v), then the top of that copper rod.",
+			"why": "The zinc half-cell stays as it is through the first part. Only the copper's solution changes, so what the voltage does is the copper's doing.",
+			"checks": [
+				{
+					"text": "the zinc rod in the zinc sulfate",
+					"when": {"item": "zinc", "stands_in": "zinc_beaker"}
+				},
+				{
+					"text": "the copper rod in the 0.1 mol/kg copper",
+					"when": {"item": "copper", "stands_in": "c1"}
+				},
+				{
+					"text": "the meter across them",
+					"when": {
+						"all": [
+							{
+								"lead": ["meter.com", "zinc"]
+							},
+							{
+								"lead": ["meter.v", "copper"]
+							}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": ["item:zinc", "item:zinc_beaker"]
+				},
+				{
+					"drag": ["item:copper", "item:c1"]
+				},
+				{"click": "jack:meter.com"},
+				{"click": "clip:zinc"},
+				{"click": "jack:meter.v"},
+				{"click": "clip:copper"}
+			]
+		},
+		{
+			"title": "The salt bridge",
+			"text": "Pick up the zinc sulfate and right-click the 0.1 mol/kg copper; in the menu, click \"salt bridge\".",
+			"why": "The bridge joins the two solutions, so the circuit is whole and the meter reads the cell.",
+			"checks": [
+				{
+					"text": "a bridge between the two beakers",
+					"when": {
+						"quantity": {"item": "c1", "what": "tubes"},
+						"compare": "above",
+						"value": 0.5
+					}
+				},
+				{
+					"text": "the meter reads the cell",
+					"wait": true,
+					"when": {
+						"all": [
+							{
+								"quantity": {"item": "meter", "what": "volts"},
+								"compare": "above",
+								"value": 0.9
+							},
+							{"step_s": 3}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": ["item:zinc_beaker", "item:c1"]
+				},
+				{"click": "panel:bridge"}
+			]
+		},
+		{
+			"title": "Record it",
+			"text": "Right-click the multimeter and record its reading.",
+			"checks": [
+				{
+					"text": "the first voltage recorded",
+					"when": {"item": "meter", "recorded": "volts", "recorded_count": 1}
+				}
+			],
+			"play": [
+				{"click": "item:meter"},
+				{"click": "record:meter:volts"}
+			]
+		},
+		{
+			"title": "Ten times weaker",
+			"text": "Drag the copper rod into the 0.01 mol/kg copper. Click the bridge's glass and \"take off\". Then lay a new one: pick up the zinc sulfate, right-click the 0.01 mol/kg copper, \"salt bridge\".",
+			"checks": [
+				{
+					"text": "the copper rod in the 0.01 mol/kg copper",
+					"when": {"item": "copper", "stands_in": "c2"}
+				},
+				{
+					"text": "a bridge to it",
+					"when": {
+						"quantity": {"item": "c2", "what": "tubes"},
+						"compare": "above",
+						"value": 0.5
+					}
+				},
+				{
+					"text": "the meter settled",
+					"wait": true,
+					"when": {"step_s": 3}
+				}
+			],
+			"play": [
+				{
+					"drag": ["item:copper", "item:c2"]
+				},
+				{"click": "tubing:bridge"},
+				{"click": "tubing:bridge:off"},
+				{
+					"drag": ["item:zinc_beaker", "item:c2"]
+				},
+				{"click": "panel:bridge"}
+			],
+			"part": "Ten times weaker, and again",
+			"why": "The lead stays on the rod. A new bridge each time carries no copper from one beaker into the next. All four solutions hold the same 1 mol/kg of potassium nitrate, so the ions around the copper are the same in each."
+		},
+		{
+			"title": "Record it",
+			"text": "Right-click the multimeter and record its reading.",
+			"checks": [
+				{
+					"text": "voltage 2 recorded",
+					"when": {"item": "meter", "recorded": "volts", "recorded_count": 2}
+				}
+			],
+			"play": [
+				{"click": "item:meter"},
+				{"click": "record:meter:volts"}
+			]
+		},
+		{
+			"title": "A hundred times weaker",
+			"text": "Drag the copper rod into the 0.001 mol/kg copper. Click the bridge's glass and \"take off\". Then lay a new one: pick up the zinc sulfate, right-click the 0.001 mol/kg copper, \"salt bridge\".",
+			"checks": [
+				{
+					"text": "the copper rod in the 0.001 mol/kg copper",
+					"when": {"item": "copper", "stands_in": "c3"}
+				},
+				{
+					"text": "a bridge to it",
+					"when": {
+						"quantity": {"item": "c3", "what": "tubes"},
+						"compare": "above",
+						"value": 0.5
+					}
+				},
+				{
+					"text": "the meter settled",
+					"wait": true,
+					"when": {"step_s": 3}
+				}
+			],
+			"play": [
+				{
+					"drag": ["item:copper", "item:c3"]
+				},
+				{"click": "tubing:bridge"},
+				{"click": "tubing:bridge:off"},
+				{
+					"drag": ["item:zinc_beaker", "item:c3"]
+				},
+				{"click": "panel:bridge"}
+			]
+		},
+		{
+			"title": "Record it",
+			"text": "Right-click the multimeter and record its reading.",
+			"checks": [
+				{
+					"text": "voltage 3 recorded",
+					"when": {"item": "meter", "recorded": "volts", "recorded_count": 3}
+				}
+			],
+			"play": [
+				{"click": "item:meter"},
+				{"click": "record:meter:volts"}
+			]
+		},
+		{
+			"title": "A thousand times weaker",
+			"text": "Drag the copper rod into the 0.0001 mol/kg copper. Click the bridge's glass and \"take off\". Then lay a new one: pick up the zinc sulfate, right-click the 0.0001 mol/kg copper, \"salt bridge\".",
+			"checks": [
+				{
+					"text": "the copper rod in the 0.0001 mol/kg copper",
+					"when": {"item": "copper", "stands_in": "c4"}
+				},
+				{
+					"text": "a bridge to it",
+					"when": {
+						"quantity": {"item": "c4", "what": "tubes"},
+						"compare": "above",
+						"value": 0.5
+					}
+				},
+				{
+					"text": "the meter settled",
+					"wait": true,
+					"when": {"step_s": 3}
+				}
+			],
+			"play": [
+				{
+					"drag": ["item:copper", "item:c4"]
+				},
+				{"click": "tubing:bridge"},
+				{"click": "tubing:bridge:off"},
+				{
+					"drag": ["item:zinc_beaker", "item:c4"]
+				},
+				{"click": "panel:bridge"}
+			],
+			"why": "A thousand times fewer copper ions than in the first, and the voltage has lost less than a tenth of itself: it follows the logarithm of the concentration, not the concentration."
+		},
+		{
+			"title": "Record it",
+			"text": "Right-click the multimeter and record its reading.",
+			"checks": [
+				{
+					"text": "voltage 4 recorded",
+					"when": {"item": "meter", "recorded": "volts", "recorded_count": 4}
+				}
+			],
+			"play": [
+				{"click": "item:meter"},
+				{"click": "record:meter:volts"}
+			]
+		},
+		{
+			"part": "A concentration cell",
+			"title": "Copper against copper",
+			"text": "Drag the copper rod back into the 0.1 mol/kg copper, and the second copper rod into the 0.001. Click the multimeter's com jack to take its lead off the zinc, click it again, then the top of the second copper rod. Take the bridge off and lay one between these two: pick up the 0.1 mol/kg copper, right-click the 0.001, \"salt bridge\".",
+			"why": "The same metal and the same ions on both sides: only the concentrations differ, by a hundred times. Copper dissolves in the weak side and comes out in the strong, as if to even them.",
+			"checks": [
+				{
+					"text": "the first rod in the 0.1 mol/kg",
+					"when": {"item": "copper", "stands_in": "c1"}
+				},
+				{
+					"text": "the second in the 0.001 mol/kg",
+					"when": {"item": "copper2", "stands_in": "c3"}
+				},
+				{
+					"text": "the meter across the two copper rods",
+					"when": {
+						"all": [
+							{
+								"lead": ["meter.com", "copper2"]
+							},
+							{
+								"lead": ["meter.v", "copper"]
+							}
+						]
+					}
+				},
+				{
+					"text": "a bridge between them",
+					"when": {
+						"all": [
+							{
+								"quantity": {"item": "c1", "what": "tubes"},
+								"compare": "above",
+								"value": 0.5
+							},
+							{
+								"quantity": {"item": "c3", "what": "tubes"},
+								"compare": "above",
+								"value": 0.5
+							}
+						]
+					}
+				},
+				{
+					"text": "the meter settled",
+					"wait": true,
+					"when": {"step_s": 3}
+				}
+			],
+			"play": [
+				{
+					"drag": ["item:copper", "item:c1"]
+				},
+				{
+					"drag": ["item:copper2", "item:c3"]
+				},
+				{"click": "jack:meter.com"},
+				{"click": "jack:meter.com"},
+				{"click": "clip:copper2"},
+				{"click": "tubing:bridge"},
+				{"click": "tubing:bridge:off"},
+				{
+					"drag": ["item:c1", "item:c3"]
+				},
+				{"click": "panel:bridge"}
+			]
+		},
+		{
+			"title": "Record it",
+			"text": "Right-click the multimeter and record its reading.",
+			"checks": [
+				{
+					"text": "the concentration cell recorded",
+					"when": {"item": "meter", "recorded": "volts", "recorded_count": 5}
+				}
+			],
+			"play": [
+				{"click": "item:meter"},
+				{"click": "record:meter:volts"}
+			]
+		},
+		{
+			"part": "Without the other salt",
+			"title": "Plain copper sulfate",
+			"text": "The same with the last two beakers: the first copper rod into the 1 mol/kg copper sulfate, the second into the 0.01. Take the bridge off and lay one between them: pick up the 1 mol/kg, right-click the 0.01, \"salt bridge\".",
+			"why": "A hundred times again, but now nothing else is dissolved in either. Will it read the same?",
+			"checks": [
+				{
+					"text": "the first rod in the 1 mol/kg",
+					"when": {"item": "copper", "stands_in": "strong"}
+				},
+				{
+					"text": "the second in the 0.01 mol/kg",
+					"when": {"item": "copper2", "stands_in": "weak"}
+				},
+				{
+					"text": "a bridge between them",
+					"when": {
+						"all": [
+							{
+								"quantity": {"item": "strong", "what": "tubes"},
+								"compare": "above",
+								"value": 0.5
+							},
+							{
+								"quantity": {"item": "weak", "what": "tubes"},
+								"compare": "above",
+								"value": 0.5
+							}
+						]
+					}
+				},
+				{
+					"text": "the meter settled",
+					"wait": true,
+					"when": {"step_s": 3}
+				}
+			],
+			"play": [
+				{
+					"drag": ["item:copper", "item:strong"]
+				},
+				{
+					"drag": ["item:copper2", "item:weak"]
+				},
+				{"click": "tubing:bridge"},
+				{"click": "tubing:bridge:off"},
+				{
+					"drag": ["item:strong", "item:weak"]
+				},
+				{"click": "panel:bridge"}
+			]
+		},
+		{
+			"title": "Record it",
+			"text": "Right-click the multimeter and record its reading. Then fill in the report: a voltage in the notebook is in volts, the report asks for millivolts.",
+			"checks": [
+				{
+					"text": "the last voltage recorded",
+					"when": {"item": "meter", "recorded": "volts", "recorded_count": 6}
+				}
+			],
+			"play": [
+				{"click": "item:meter"},
+				{"click": "record:meter:volts"}
+			]
+		}
+	]
+}

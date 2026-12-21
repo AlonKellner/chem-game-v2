@@ -6335,7 +6335,8 @@ layers")*. Rigid glass tubing laid on the bench: the core's tube (§6, Tubes), d
   square, across and down. A second click on the last point, `Enter`, or a click off the bench lays it;
   `Backspace` takes back its last point; `Escape` or the other button gives it up. What is laid so far is drawn
   flat over the room, with the run to the pointer. Clicks alone: no new kind of drag. A laid tubing is chosen by a
-  click on it (where no item is under the pointer) and taken off by the button that then stands beside it.
+  click on it (where no item is under the pointer) and taken off by the button that then stands beside it (Stage 673:
+  under a strict tutorial too, in a step that asks for it).
   `tubing:new`, `tubing:<id>`, `tubing:<id>:off`, `tubing-point:<x>,<z>` (`Ui::locate`). (Stage 98) Its button
   pressed again before a point is laid: wide tubing, 12 mm of bore (the button says which); (Stage 100) then 2, 1
   and 0.5 mm (`glass_tubing.sizes.offered_mm`); once more, the stock's.
@@ -6449,7 +6450,8 @@ thermometers. It reads what its own mercury does.
 - **A salt bridge**: `bridge {item, from, to}` lays glass tubing of 6 mm bore as an inverted U from one vessel into
   another, its legs at the two vessels' middles, its ends 1.5 cm over their floors, its top 3 cm over the higher rim,
   filled with potassium nitrate (1 mol/kg) set as a gel (§6: `"gel": true`, which `tubing` takes too, with a fill's
-  `"molal"`: what is dissolved in it). Taken off as tubing is (`untube`).
+  `"molal"`: what is dissolved in it). Taken off as tubing is (`untube`), its gel with it: (Stage 673) nothing of a
+  gel runs out into the vessels (until then its water did, some 3.5 mL into each).
 - **On the screen**: an electrode dropped on a vessel stands in it; on a balance, it is weighed. A lead is laid by
   clicking an instrument's jack, then an electrode's top or another jack (`jack:meter.com`, `clip:zinc`, `jack:psu.neg`);
   a jack clicked that has a lead takes it off. A supply chosen takes a typed number, set by its "set volts" or "set
@@ -8179,6 +8181,18 @@ stand on.
     boils and holds near 100 °C; the solution flattens 0.97 K higher (Clarke and Glew: 0.960 K) and climbs as its
     water boils away (§8: the boiling point lowered by the water's activity, §10). A guess first; its report: how much
     higher the solution boils, and the ebullioscopic constant from it (0.48 against an ideal 0.512).
+  - `entropy`, *the entropy of dissolving* (Stage 673; experiment 45): four beakers of 10 g of water with 4, 5, 6.5 and
+    8 g of potassium nitrate, each warmed gently and stirred until its last crystal goes, its temperature read then. K,
+    the product of the ions' concentrations, at each; ln K against 1/T gives the heat and the entropy of solution. A
+    guess first; its report: the first temperature (26.4 °C), ΔH (46.7 kJ/mol against the tables' 34.9), ΔS (176 against
+    115.9 J/(mol K)) and ΔG at 25 °C, each counted by concentration, and why it dissolves though it takes heat in.
+  - `nernst`, *Nernst's equation and concentration cells* (Stage 673; experiment 48): a zinc and copper cell read as its
+    copper is made ten times weaker three times over, the ions' strength held by potassium nitrate; then copper against
+    copper, 0.1 and 0.001 mol/kg, in that salt, and copper sulfate alone, 1 and 0.01. A guess first; its report: the fall
+    a decade (30.4 mV against 29.58), the electrons from it (2), the two cells' voltages (59 and 32 mV: a hundredfold in
+    number, some twelvefold in activity) and which rod is positive.
+  - `solution_heat`'s report (Stage 673; experiment 24) asks also for the heat of hydration, by Hess's law from its two
+    beakers (−79.15 kJ/mol).
   - Stage 101's, the room's pressure (`docs/TDD_101_PRESSURE_AROUND.md`):
     - `mountain` ("Boiling up a mountain"): a laboratory about 3 km up, its room at 70 kPa: a beaker of water at full
       flame boils at 90 °C and stays there. Its report: the boiling temperature, and where the same water boils by
