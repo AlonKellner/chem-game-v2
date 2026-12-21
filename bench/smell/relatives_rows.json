@@ -1,0 +1,315 @@
+{
+ "distinct_words": 562,
+ "floor": 0.45,
+ "format": "smell-relatives-rows/1",
+ "from_its_nearest_relative": {
+  "colour_jnd": {
+   "a_stranger": 7.26,
+   "given": 2.43,
+   "given_under_one": 0.083,
+   "true": 6.67,
+   "true_under_one": 0.063
+  },
+  "form": {
+   "a_stranger": 0.42,
+   "given": 0.284,
+   "true": 0.4
+  },
+  "siglip2": {
+   "a_stranger": 1.013,
+   "given": 0.302,
+   "true": 0.916
+  }
+ },
+ "more": {
+  "pleasantness": {
+   "off": 0.207,
+   "off_of_the_mean": 0.228,
+   "r": 0.533,
+   "rows": 398
+  },
+  "threshold_decades": {
+   "off": 0.669,
+   "off_of_the_mean": 0.89,
+   "r": 0.532,
+   "rows": 398
+  }
+ },
+ "numbers": {
+  "again": true,
+  "apart": {
+   "0.00": {
+    "given": 1.477,
+    "nearer_altered": 0.521,
+    "ratio": 0.312,
+    "rows": 47.8,
+    "true": 4.75
+   },
+   "0.30": {
+    "given": 1.459,
+    "nearer_altered": 0.526,
+    "ratio": 0.293,
+    "rows": 46.0,
+    "true": 4.979
+   },
+   "0.45": {
+    "given": 1.501,
+    "nearer_altered": 0.539,
+    "ratio": 0.303,
+    "rows": 49.0,
+    "true": 4.965
+   },
+   "0.60": {
+    "given": 1.437,
+    "nearer_altered": null,
+    "ratio": 0.299,
+    "rows": 22.5,
+    "true": 4.816
+   },
+   "ratio": 0.3,
+   "ratio_in_full": 1.001,
+   "ratio_of_a_copy": 0.0,
+   "stranger": 5.154
+  },
+  "directions": 0.119,
+  "folds": 5,
+  "k": 1,
+  "known": 693.6,
+  "nearer": {
+   "a random row": 0.494,
+   "altered": 0.546,
+   "altered in full": 0.533,
+   "the nearest relative": 0.554,
+   "the relatives": 0.554,
+   "with the shift": 0.554
+  },
+  "relatives_share": 0.025,
+  "rows": 867,
+  "shift": false,
+  "strength": 0.3,
+  "told_by_likeness": {
+   "0.00": -0.842,
+   "0.30": -0.783,
+   "0.45": -0.817,
+   "0.60": -0.765,
+   "0.75": -0.87,
+   "0.90": null
+  },
+  "two_differ": true,
+  "wanders": {
+   "0.00": {
+    "back colour a": 1.445,
+    "back colour b": 1.217,
+    "back lightness": 1.519,
+    "breakup": 1.256,
+    "cover": 1.373,
+    "curl": 1.394,
+    "front colour a": 1.288,
+    "front colour b": 1.357,
+    "front lightness": 1.395,
+    "point": 1.333,
+    "rough": 1.423,
+    "scale": 1.311,
+    "teeth": 1.312,
+    "wiggle": 1.298
+   },
+   "0.30": {
+    "back colour a": 1.284,
+    "back colour b": 1.274,
+    "back lightness": 1.232,
+    "breakup": 1.502,
+    "cover": 1.388,
+    "curl": 1.347,
+    "front colour a": 1.231,
+    "front colour b": 1.273,
+    "front lightness": 1.298,
+    "point": 1.42,
+    "rough": 1.266,
+    "scale": 1.465,
+    "teeth": 1.344,
+    "wiggle": 1.361
+   },
+   "0.45": {
+    "back colour a": 1.274,
+    "back colour b": 1.307,
+    "back lightness": 1.278,
+    "breakup": 1.286,
+    "cover": 1.453,
+    "curl": 1.495,
+    "front colour a": 1.556,
+    "front colour b": 1.279,
+    "front lightness": 1.313,
+    "point": 1.341,
+    "rough": 1.312,
+    "scale": 1.205,
+    "teeth": 1.391,
+    "wiggle": 1.317
+   },
+   "0.60": {
+    "back colour a": 1.311,
+    "back colour b": 1.233,
+    "back lightness": 1.293,
+    "breakup": 1.179,
+    "cover": 1.381,
+    "curl": 1.397,
+    "front colour a": 1.381,
+    "front colour b": 1.317,
+    "front lightness": 1.208,
+    "point": 1.481,
+    "rough": 1.192,
+    "scale": 1.283,
+    "teeth": 1.186,
+    "wiggle": 1.429
+   },
+   "0.75": {
+    "back colour a": 1.85,
+    "back colour b": 1.007,
+    "back lightness": 1.25,
+    "breakup": 1.086,
+    "cover": 1.467,
+    "curl": 1.382,
+    "front colour a": 1.845,
+    "front colour b": 1.255,
+    "front lightness": 1.195,
+    "point": 1.817,
+    "rough": 1.023,
+    "scale": 1.464,
+    "teeth": 1.105,
+    "wiggle": 1.513
+   },
+   "0.90": {
+    "back colour a": 1.356,
+    "back colour b": 1.252,
+    "back lightness": 1.337,
+    "breakup": 1.326,
+    "cover": 1.403,
+    "curl": 1.413,
+    "front colour a": 1.405,
+    "front colour b": 1.313,
+    "front lightness": 1.32,
+    "point": 1.421,
+    "rough": 1.293,
+    "scale": 1.336,
+    "teeth": 1.317,
+    "wiggle": 1.351
+   }
+  }
+ },
+ "of_five": {
+  "more_in_its_spread": [
+   {
+    "off": 0.721,
+    "off_of_the_mean": 0.754,
+    "off_relatives_alone": 0.721,
+    "r": 0.473
+   },
+   {
+    "off": 0.602,
+    "off_of_the_mean": 0.764,
+    "off_relatives_alone": 0.602,
+    "r": 0.5
+   }
+  ],
+  "more_with_the_shift": [
+   {
+    "off": 0.749,
+    "off_of_the_mean": 0.754,
+    "off_relatives_alone": 0.721,
+    "r": 0.452
+   },
+   {
+    "off": 0.607,
+    "off_of_the_mean": 0.764,
+    "off_relatives_alone": 0.602,
+    "r": 0.542
+   }
+  ],
+  "nearer": {
+   "a random row": 0.494,
+   "altered": 0.57,
+   "altered in full": 0.541,
+   "the nearest relative": 0.554,
+   "the relatives": 0.578,
+   "with the shift": 0.578
+  },
+  "nearer_with_the_shift": {
+   "a random row": 0.494,
+   "altered": 0.573,
+   "altered in full": 0.551,
+   "the nearest relative": 0.554,
+   "the relatives": 0.578,
+   "with the shift": 0.576
+  },
+  "told": {
+   "0.00": {
+    "look": -0.17,
+    "pleasantness": 0.115,
+    "threshold": -0.195
+   },
+   "0.30": {
+    "look": -0.147,
+    "pleasantness": 0.15,
+    "threshold": 0.199
+   },
+   "0.45": {
+    "look": -0.202,
+    "pleasantness": 0.262,
+    "threshold": 0.328
+   },
+   "0.60": {
+    "look": -0.188,
+    "pleasantness": 0.108,
+    "threshold": 0.641
+   },
+   "0.75": {
+    "look": -0.292,
+    "pleasantness": 0.269,
+    "threshold": 0.434
+   }
+  }
+ },
+ "pictures": {
+  "colour": {
+   "a random row": 0.497,
+   "a random row, of those with a relative": 0.504,
+   "altered": 0.529,
+   "altered in full": 0.51,
+   "altered in full, of those with a relative": 0.513,
+   "altered, of those with a relative": 0.526,
+   "the five relatives' mean": 0.545,
+   "the five relatives' mean, of those with a relative": 0.537,
+   "the nearest relative": 0.537,
+   "the nearest relative, of those with a relative": 0.539
+  },
+  "form": {
+   "a random row": 0.507,
+   "a random row, of those with a relative": 0.521,
+   "altered": 0.511,
+   "altered in full": 0.501,
+   "altered in full, of those with a relative": 0.503,
+   "altered, of those with a relative": 0.514,
+   "the five relatives' mean": 0.511,
+   "the five relatives' mean, of those with a relative": 0.519,
+   "the nearest relative": 0.524,
+   "the nearest relative, of those with a relative": 0.514
+  },
+  "siglip2": {
+   "a random row": 0.511,
+   "a random row, of those with a relative": 0.509,
+   "altered": 0.587,
+   "altered in full": 0.545,
+   "altered in full, of those with a relative": 0.553,
+   "altered, of those with a relative": 0.6,
+   "the five relatives' mean": 0.614,
+   "the five relatives' mean, of those with a relative": 0.607,
+   "the nearest relative": 0.599,
+   "the nearest relative, of those with a relative": 0.612
+  }
+ },
+ "rows": 867,
+ "same_words_as_its_nearest_relative": 0.065,
+ "scored_by": "siglip2",
+ "strength": 0.3,
+ "table": "wide",
+ "with_a_relative": 0.459
+}
