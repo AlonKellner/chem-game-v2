@@ -56,9 +56,15 @@ room's), and its emptying was not seen in the room; 647 holds it over the other'
 - **freezing_point 3, salt ~15**: the picture (`freezing_point_01`, 10.367 s): the salt jar held over the bath with its
   heap, and in the next frame empty, the salt in the bath. Step 2's tip. **freezing_ideal 2** (both labs) is the same
   gesture on the same bench's salt jar and its row the same size; not pictured apart.
+- **extraction 38 and 46, pipette 11.0 and 16.0 (2 tiles each)**: the pictures (`extraction_24`, 321.5 s; `extraction_34`,
+  462.7 s), each in a frame of 31.8 ns (a click): the pipette standing in the beaker, empty, then full of its solution
+  with the beaker's level lower. The pipette does not move; its liquid comes at once, as vinegar's "to the mark" does.
+  Main's row of it, "39 Until it is empty, pipette 7.5", is gone from the walk: the same filling, now counted at the
+  press that starts it.
 
 The pictures of the family are in the stage's evidence (`build/s652/`: `fizz2_tip`, `hydrogen_volume3_tip`,
-`vinegar5_mark`, `density_column5_arrival`, `quota16_tip`, `freezing_point3_tip`). They stand, recorded in this stage:
+`vinegar5_mark`, `density_column5_arrival`, `quota16_tip`, `freezing_point3_tip`, `extraction38_pipette`,
+`extraction46_pipette`). They stand, recorded in this stage:
 the user took request 82 (a), a tip seen where it is; the tip falling over time is its own stage on this track, after
 649's stripe. density_column 5 goes with the pour-arrival rows to Dense.
 
@@ -124,8 +130,8 @@ going in is the same way back. With that (the second fix), lechatelier 8 is gone
 
 ## Open
 
-- **The tip family** (fizz 2, hydrogen_volume 3, quota 16, vinegar 5, freezing_ideal 2, freezing_point 3): a tip moves its
-  solid at once. Owner: the "tip falls over time" stage, this track, after 649's stripe.
+- **The tip family** (fizz 2, hydrogen_volume 3, quota 16, vinegar 5, freezing_ideal 2, freezing_point 3, extraction 38
+  and 46): a tip moves its solid at once, a fill its liquid. Owner: the "tip falls over time" stage, this track, after 649's stripe.
 - **ammine 9**: a thin band going down into crushed ice within a frame. Owner: the glide into a vessel, this track; and
   SM1's count of motion past an occluder, Smooth's track.
 - **density_column 5**: a poured liquid arriving as a layer at once. Owner: Dense (the stirred-blend stage).
