@@ -2,13 +2,14 @@
 
 ## Unreleased (2026-12-21, Stage 653; a wall's profile for less)
 
-- `docs/TDD_653_WALL_PROFILE_COST.md` (GAME_SPEC §6 "The wall", §18 WP3; the inbox on the user's behalf, request 83).
+- `docs/TDD_653_WALL_PROFILE_COST.md` (GAME_SPEC §6 "The wall", §18 WP3; the inbox on the user's behalf, requests 83, 106).
   - **WP3's bounds in closed form.** Whether a wall's profile leaves what its glass touches and holds is found from each
     piece's ends and the one height it may turn at, exactly, not from 162 heights read (`Profile::fitted_range`).
-  - **Two Simpson parts to a decay length**, not four, where a bounded profile's means are read.
-  - The demo's step: 6.94 M -> 6.26 M instructions (-10 %); main's 5.40 M, so 591's +28.6 % over it is +16.0 %.
-  - Records: ammine's ice bath melts 0.034 g more (3.4 of its resolution) and the pressure session's burst bottle reads
-    104.28 C (was 104.59), listed for the user (`make approvals`); every other reading within its resolution.
+  - The demo's step: 6.94 M -> 6.54 M instructions (-5.8 %); main's 5.40 M, so 591's +28.6 % over it is +21.2 %.
+  - No reading moved beyond its resolution (emulsion's, extraction's and soap's digests, within 5e-8 of one).
+  - **Two Simpson parts to a decay length** (0.29 M more) measured and held back: with them a flicker of 591's,
+    a cooling tube's floor jumping step to step where its junction's steady means meet, crossed Stage 411's limit.
+    The junction's fix-forward is next, and the two parts after it.
 
 ## 0.658.0 (2026-12-21, Stage 658; the review page, every look drawn live by the bands as a shader)
 
