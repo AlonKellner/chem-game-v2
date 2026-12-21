@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 634; the freezing mixture measured two ways)
+## 0.647.5 (2026-12-20, Stage 634; the freezing mixture measured two ways)
 
 - `docs/TDD_634_FREEZING_MEASURED_TWO_WAYS.md` (T-REN-ZOOM-20; R-GPU-5). Findings only: nothing in the game changes.
   - **The freezing mixture seen close is not slower than at Stage 573.** Its 15.0 ms held at 6x was timed with the
