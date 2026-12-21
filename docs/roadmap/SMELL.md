@@ -360,7 +360,7 @@ The game (the second plan, approved 2026-12-20: §9):
 | T-SMELL-5a | **The lab's smell rows and the procedure that adds one** (Stage 637, `docs/TDD_637_SMELL_ROWS.md`): `tools/smell/lab_smells.json`, 53 compounds settled by hand; `make smell-row`, `make smell-table`; every airborne species of the game has a row |
 | T-SMELL-5b | **Smells told apart** (Stage 639, `docs/TDD_639_SMELL_TOLD_APART.md`): the measures D1 to D5, M1, M2, F1 to F3, P1, P2, S1, S2 (§9) in `smell/tell.py`; a mapping to the bands with a term so that looks spread as smells do; **a table of looks found with no mapping** (the user's question during the stage: each row's own numbers by gradient through the encoder, all rows together; a row added later found against the table as it stands), which tells the lab's smells apart far better than a mapping (recognised 0.81 against 0.53) and keeps the families with the term at 8: **recommended, the user's to choose** (§11); the bands' direction held; the motion in the look; pleasantness as a slow tint (a pulse every few seconds, lighter and bluer where pleasant, darker and more orange where not, by the magnitude), a face in the same colours for the cursor and their scale for the overlay; **how relatives' smells differ**, learned from the data, for a compound with no row |
 | T-SMELL-5b2 | **The wide table found, and a compound with no row** (Stage 654, `docs/TDD_654_SMELL_WIDE_TABLE.md`): the table kept by words (a look is its words': 519 distinct words for the 824 compounds the sources describe), found a part at a time against the rows found before it (562 looks for 867 compounds, an hour of the GPU); a sighting recognised among the 562 at 0.56, a picture its own words at 0.83, 23 pairs the same to the eye (drafts worded apart). A compound with no row: its nearest relative's own look altered by dice of its structure (0.3 of the spread; a sign of its kin, not a forecast: relatives' own looks are as far apart as strangers'), its five relatives' pleasantness and threshold. The user's choices during it: the bands grow with the zoom, sharp at every level; the motion by the host's time (§9, 18 and 19) |
-| T-SMELL-5c | **The review page:** every lab smell's look, mixtures across their ratios, a relative's look beside the true one, the tint's pulse and its faces, the motion, the same scene at three standard levels. **Its sign-off is the user's review:** the standard level, the rows to correct, the go for the game |
+| T-SMELL-5c | **The review page** (Stage 658, `docs/TDD_658_SMELL_REVIEW_PAGE.md`): one self-contained page, every look drawn live by **the bands as a shader** (`viz/bands.glsl`, held to the Python pictures: the first text of the game's own), its edge a pixel wide at any zoom and what is too thin to draw left out (a sighting recognised 0.88 of the time among the lab's 43 drawn so, 0.81 with the soft edge); the lab's rows with what their sources say, the wide table's 562 looks, the pairs the same to the eye, mixtures at any share, the lab's rows as if they had none, the tint's pulse and its face with their design values as sliders, a look over the game's bench at any zoom, two plumes at three standard levels; a verdict and a note a row, nothing forced, the answers saved to a file. The smell store held to its most (12 GB). **Its sign-off is the user's review:** the rows to correct, the standard level, the go for the game |
 | T-SMELL-5d | **The data and the reader:** `data/smells.json` (the rows with their baked numbers) embedded and read once; every number in `data/sources.json`; a ctest that every airborne species has a row and that a baked row is its words'; the relatives' rule in the tables layer, computed when a table set is made, held to the research by a parity test |
 | T-SMELL-6 | **The smell at a point:** each gas's mole fraction at a bench position and over a disc (the room's cell, the plumes), the mixture's rule, the mapping, the strength shown; `lab/smell.hpp`; the invariants (a neutral room untouched, a mixture without a jump, the rule kept) |
 | T-SMELL-7 | **Cursor mode:** the disc under the cursor, a side panel with the bands' glyph under its pleasantness' tint, the face in the scale's colour, its words, its level in words; a guess said as one; the screen reader |
@@ -439,6 +439,36 @@ every smell":
     go by the host's seconds: a lab run a hundred times as fast does not strobe, and a paused one still shows its
     smells moving. The lab reads no clock: the host hands its seconds in (a test its own), and the smell's layer is
     in no record's digest.
+20. **A compound with no row, by the rule Stage 654 measured** (the user, 2026-12-21, through the inbox, after the
+    look given, its own and its relative's were explained: "I approved of the smells logics, proceed with
+    recommendations"): its nearest relative's own look, altered by **0.3** of the spread between relatives'
+    looks; no relative under a likeness of **0.45** (it then goes by its groups); its pleasantness and its
+    threshold its five nearest relatives', **with no dice** (in place of the plan's "with the learned spread").
+21. **The fragrance data is allowed** (the user, 2026-12-21, through the inbox): "I approve of using the
+    non-commercial fragrance data. It falls under fair use, and we're not selling this game anyway." GoodScents'
+    and Leffingwell's labels (OpenPOM's merged set: 4,983 molecules, 138 labels) and Dravnieks' profiles may go
+    into rows and into training, not only be shown for reference. The terms as they stand (`docs/DATA_SOURCES.md`):
+    Leffingwell CC BY-NC, GoodScents and Dravnieks with none stated. The reason is the game's not being sold:
+    selling it reopens the decision. A row says which source each of its words came from.
+22. **A compound is described by every permitted source together** (the user, 2026-12-21, through the inbox: "go
+    with your recommendation"). The words came mostly from PubChem's hazard and food statements, which say little
+    of the experience (618 of the 824 wide rows have no word of experience, and the pairs the eye cannot tell
+    apart are alike smells worded apart). The next stage: PubChem's statements, the fragrance labels, Keller's 19
+    descriptors and Dravnieks' profiles together, each weighted by how far it can be trusted; a look found against
+    all of a compound's descriptions at once, not one wording; where sources agree a row says so. Measured against
+    today's table: recognition, the words read, the pairs the same to the eye, kin.
+23. **A look is found from several random starts, and is their L1 centroid** (the user's design, 2026-12-21,
+    through the inbox): each table found from several starts at once, a row's numbers the point that minimises
+    the summed L1 distance to the starts' (the coordinate-wise median), so that a start gone astray is ignored.
+    To handle: circular parameters and parts that can be exchanged are aligned between starts first; the median
+    of several optima need not be one, so it is scored again and polished from there where it scores worse; the
+    cost said in hours. The number of starts by what the spread between starts says. The plan is asked of the
+    inbox before it is built.
+24. **The review page approved, its defaults taken** (the user, 2026-12-21, inbox request 101: "The defaults are
+    good, approved the review page."): the standard room smell level 0.33; the pulse and the drift as designed;
+    the edge a pixel wide; the go for the game stages (T-SMELL-5d to 8). No row called wrong. Asked with it: a
+    small test of the edge's width as a number the finding learns (a pixel today), taken only if the gain is
+    clear.
 
 **What "works" means (the second plan's measures),** scored on held-out smells by an encoder that took no part in
 training, and on the lab's rows as a set: D1 each lab smell recognised among the others; D2 no two different smells
@@ -470,15 +500,14 @@ frame).
   no weights, nothing is trained when a compound is added, and a mixture's numbers are its parts' blended. Under
   it (Stage 654): the wide table is found, kept by words; a compound with no row takes its nearest relative's own
   look, altered (a sign of its kin: on a table found this way relatives' looks are no nearer than strangers').
-  Open, for the user's review: the strength of the alteration (0.3), the likeness under which a compound has no
-  relative (0.45), and the wide rows' drafted words (no person has read them: what a draft says wrongly its look
-  says too).
-- **The standard room smell level** and the gain's time constants are design values: the review page shows the same
-  scene at three levels for the user to pick.
+  The strength of the alteration (0.3), the likeness under which a compound has no relative (0.45) and no dice on
+  a threshold are the user's (§9, 20). Open, for the user's review: the wide rows' drafted words (no person has
+  read them: what a draft says wrongly its look says too), and with them the pairs the eye cannot tell apart.
+- **The standard room smell level** is 0.33 (the user's review, §9, 24); the gain's time constants are design
+  values, set with the overlay.
 - **What ships.** The rows' sources that may ship (PubChem's hazard statements, measured thresholds as facts) are
-  the table's; the fragrance labels stay research-only. The mapping to the bands and the relatives' rule are trained
-  with those labels' descriptions among their smells: whether their numbers may ship is the user's to decide at the
-  review page, with the score of each trained on the shippable rows alone beside it.
+  the table's, and since the user's decision of 2026-12-21 (§9, 21) the fragrance labels and Dravnieks' profiles
+  with them, while the game is not sold. The question of numbers trained with those labels is closed by it.
 - **Smells the simulation never puts in the air.** Most of the user's list are not species of the game yet
   (hydrogen sulfide, chlorine, the esters): their rows wait for their species. Those are the kernel's work, outside
   this track.

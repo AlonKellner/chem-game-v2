@@ -515,7 +515,7 @@ SMELL_CACHE ?= $(HOME)/Library/Caches/chem-game-v2/smell
 SMELL_PY := $(SMELL_CACHE)/venv/bin/python
 SMELL := $(SMELL_PY) -I tools/smell/run.py
 .PHONY: smell-row smell-table
-.PHONY: smell-env smell-fetch smell-check smell-e1 smell-remote smell-take smell-openpom smell-page smell-e0 smell-axes smell-cost smell-tables smell-rank smell-agree smell-dream smell-texts smell-learned smell-found smell-tell smell-relatives smell-told smell-procedural smell-speak smell-rendered smell-report smell-gallery smell-verdict smell-judge
+.PHONY: smell-review smell-store smell-env smell-fetch smell-check smell-e1 smell-remote smell-take smell-openpom smell-page smell-e0 smell-axes smell-cost smell-tables smell-rank smell-agree smell-dream smell-texts smell-learned smell-found smell-tell smell-relatives smell-told smell-procedural smell-speak smell-rendered smell-report smell-gallery smell-verdict smell-judge
 smell-env:
 	@mkdir -p $(SMELL_CACHE)
 	$(if $(filter 1,$(COMPILE)),uv pip compile -q --python-version 3.12 tools/smell/requirements.in -o tools/smell/requirements.txt)
@@ -621,11 +621,12 @@ endif
 # (Stage 639) whether smells are told apart by a kept mapping's looks (MODEL=its name, or several by commas): the lab's
 # smells recognised among each other, pairs the same to the eye, as other eyes see them, mixtures, the pleasantness' tint; a fold's
 # held-out smells for whether looking apart tracks smelling apart; on the GPU (a short hold); BY=none: only what needs
-# no encoder, here; its sheet build/smell/<name>_lab.png (RECORD=1: bench/smell/tell.json)
+# no encoder, here; its sheet build/smell/<name>_lab.png (RECORD=1: bench/smell/tell.json). (Stage 658) SHARP=1: every
+# picture with its edge a pixel wide, as the game draws it (the run <name>:sharp)
 smell-tell:
 	@test -n "$(MODEL)" || (echo "make smell-tell MODEL=<a kept mapping's name> [BY=siglip2|none] [RECORD=1]"; exit 2)
 	@mkdir -p bench/smell
-	HF_HUB_OFFLINE=1 $(if $(filter none,$(BY)),$(SLOT) --slots 2 --kind test --name smell-tell --,python3 -I tools/slots.py gpu --class short --name "smell-tell ($(notdir $(CURDIR)))" --most $(or $(MOST),420) --quiet 0 --) $(SMELL) tell --model $(MODEL) $(if $(filter none,$(BY)),--by none,--device mps $(if $(BY),--by $(BY))) $(if $(FOLD),--fold $(FOLD)) $(if $(SPACE),--space $(SPACE)) $(if $(filter 1,$(RECORD)),--record bench/smell/tell.json)
+	HF_HUB_OFFLINE=1 $(if $(filter none,$(BY)),$(SLOT) --slots 2 --kind test --name smell-tell --,python3 -I tools/slots.py gpu --class short --name "smell-tell ($(notdir $(CURDIR)))" --most $(or $(MOST),420) --quiet 0 --) $(SMELL) tell --model $(MODEL) $(if $(filter none,$(BY)),--by none,--device mps $(if $(BY),--by $(BY))) $(if $(FOLD),--fold $(FOLD)) $(if $(SPACE),--space $(SPACE)) $(if $(filter 1,$(SHARP)),--sharp) $(if $(filter 1,$(RECORD)),--record bench/smell/tell.json)
 # (Stage 619) how much of each of the bands' parameters found for a smell's words alone (smell-learned WARM=) the
 # smell's point tells, fold by fold, by SPACE (S1,S3); AGAIN=96: so many found a second time for the ceiling, on the GPU
 # (a short hold); RECORD=1 merges into bench/smell/learned.json
@@ -668,6 +669,23 @@ smell-gallery:
 	@HF_HUB_OFFLINE=1 $(SLOT) --slots 2 --kind test --name smell-gallery -- $(SMELL) gallery $(if $(filter 1,$(CHECK)),--selftest)
 smell-verdict:
 	@$(SMELL) verdict $(FILE)
+# (Stage 658) the review page: every look drawn live by the bands' shader (the lab's rows, the wide table, mixtures,
+# a compound with no row, the tint and its face, any zoom, three standard levels), a verdict and a note a row,
+# nothing forced: build/smell/review.html. BACKDROP=<a picture of the game's screen> BOX=left,top,right,bottom: the
+# bench the looks lie over (none: a wall and a bench). CHECK=1: a headless Chrome has the page check itself (a minute
+# and a half at most). FILE=<the answers saved from it>: what they hold (RECORD=1: bench/smell/review.json)
+smell-review:
+	@mkdir -p bench/smell
+ifeq ($(FILE),)
+	@HF_HUB_OFFLINE=1 $(SLOT) --slots 2 --kind test --name smell-review -- $(SMELL) review $(if $(BACKDROP),--backdrop "$(BACKDROP)") $(if $(BOX),--box $(BOX)) $(if $(filter 1,$(CHECK)),--selftest)
+else
+	@$(SMELL) review --read "$(FILE)" $(if $(filter 1,$(RECORD)),--record bench/smell/review.json)
+endif
+# (Stage 658) the smell store (the cache: downloads, the interpreter, what the pipeline makes): its size by its parts.
+# It is held to its most after every smell command (MOST_GB=, else SMELL_STORE_MOST_GB, else 12): past it, what is
+# made and can be made again goes, oldest first; never a download or a kept model. DRY=1: only said
+smell-store:
+	@$(SMELL) store $(if $(MOST_GB),--most $(MOST_GB)) $(if $(filter 1,$(DRY)),--dry)
 # (Stage 603) the independent judge (Claude, for evaluation only): STEP=estimate what it would cost, no network;
 # STEP=sheet some trials' pictures in build/smell/judge; STEP=send YES=1 one paid batch (ONLY=n: the first n of each
 # kind), only after the user heard the estimate; STEP=take its answers read (RECORD=1 writes bench/smell/judge.json).

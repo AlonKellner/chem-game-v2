@@ -582,6 +582,17 @@ def of_words(model, doc: dict | None = None) -> dict:
             "apart": smells["apart"][np.ix_(at, at)], "count": [len(names[w]) for w in words], "names": [names[w][:3] for w in words]}  # fmt: skip
 
 
+def alike_beside(apart: np.ndarray) -> np.ndarray:
+    """An order of smells that puts alike ones beside each other: the leaves, from left to right, of a tree of
+    their distances (average linkage)."""
+    from scipy.cluster.hierarchy import leaves_list, linkage
+    from scipy.spatial.distance import squareform
+
+    n = len(apart)
+    far = np.clip(apart, 0.0, None)
+    return leaves_list(linkage(squareform(0.5 * (far + far.T) * (1.0 - np.eye(n)), checks=False), "average")) if n > 2 else np.arange(n)
+
+
 def words_sheet(model, path: str, doc: dict | None = None, size: int = 96, per_row: int = 18) -> str:
     """Every distinct words' look on one sheet, **alike words beside each other** (the order a tree of the smells'
     distances puts them in: average linkage, its leaves from left to right), each with its words, how many
@@ -590,13 +601,10 @@ def words_sheet(model, path: str, doc: dict | None = None, size: int = 96, per_r
     from pathlib import Path
 
     from PIL import Image, ImageDraw
-    from scipy.cluster.hierarchy import leaves_list, linkage
-    from scipy.spatial.distance import squareform
 
     smells = of_words(model, doc)
     n = len(smells["ids"])
-    far = np.clip(smells["apart"], 0.0, None)
-    order = leaves_list(linkage(squareform(0.5 * (far + far.T) * (1.0 - np.eye(n)), checks=False), "average")) if n > 2 else np.arange(n)
+    order = alike_beside(smells["apart"])
     looks = looks_from(model, model.of(smells["ids"]))
     pics = procedural.glyph(looks["knobs"], looks["colours"], None, None, size)
     cell_w, cell_h = size + 6, size + 40
@@ -722,6 +730,28 @@ FLOOR = 0.45  # the likeness under which a compound has no relative (TDD 654 §5
 # on the wide table's rows, and the floor Stage 639 learned in the smell space; a look's own numbers give none)
 
 
+def held_out(model, doc: dict | None = None, strength: float = ALTERED, seed: int = 0) -> dict:
+    """Every compound of a found table in turn held out by fold and given what the rule gives a compound with no
+    row (`of_table`'s first half, and what the review page shows): its `rows`, their structures' features `f`, their
+    looks' `numbers`, `more` (pleasantness; the threshold's logarithm) and `own` keys; from one relative `got`
+    and `each` (the look), from five `five` and `each5` (pleasantness and the threshold)."""
+    from . import graph, relatives
+
+    doc = doc or wide_doc()
+    by_words = model.config.get("by") == "words"
+    have = set(model.ids)
+    rows = [r for r in doc["rows"] if r.get("decision") == "described" and (r["words"] if by_words else r["id"]) in have]
+    graphs = [graph.graph_of(r["smiles"]) for r in rows]
+    rows = [r for r, g in zip(rows, graphs) if g is not None]
+    f = np.array([features_of(g) for g in graphs if g is not None], dtype=np.float32)
+    numbers = model.of([r["words"] if by_words else r["id"] for r in rows])
+    more = np.array([[float(r["pleasantness"]["value"]), np.log10(float(r["threshold"]["ppm"]))] for r in rows])
+    own = [relatives.key_of(r["smiles"]) for r in rows]
+    got, each = relatives.of_rows(f, numbers, own, seed=seed, strength=strength, k=1, shift=False)
+    five, each5 = relatives.of_rows(f, numbers, own, more=more, seed=seed, strength=strength, shift=False)
+    return {"rows": rows, "f": f, "numbers": numbers, "more": more, "own": own, "got": got, "each": each, "five": five, "each5": each5}
+
+
 def of_table(model, doc: dict | None = None, enc=None, strength: float = ALTERED, seed: int = 0, size: int = 64, said=None, floor: float = FLOOR) -> tuple[dict, dict]:
     """Every compound of a found table in turn as if it had no row (Stage 654), the rule of `relatives` learned on
     the other folds' rows' own numbers. **The look given is its nearest relative's own, altered** (the user: "a
@@ -739,20 +769,11 @@ def of_table(model, doc: dict | None = None, enc=None, strength: float = ALTERED
     its relative's against how far the true one is and a stranger's (colour, in just-noticeable differences: the
     resemblance is to be plain and the two not the same). And every row's `ids`, `words`, `true`, `given`, `full`,
     `five` (looks), `first`, `top`, `is_relative`, `more`."""
-    from . import graph, relatives
+    from . import relatives
 
-    doc = doc or wide_doc()
-    by_words = model.config.get("by") == "words"
-    have = set(model.ids)
-    rows = [r for r in doc["rows"] if r.get("decision") == "described" and (r["words"] if by_words else r["id"]) in have]
-    graphs = [graph.graph_of(r["smiles"]) for r in rows]
-    rows = [r for r, g in zip(rows, graphs) if g is not None]
-    f = np.array([features_of(g) for g in graphs if g is not None], dtype=np.float32)
-    numbers = model.of([r["words"] if by_words else r["id"] for r in rows])
-    more = np.array([[float(r["pleasantness"]["value"]), np.log10(float(r["threshold"]["ppm"]))] for r in rows])
-    own = [relatives.key_of(r["smiles"]) for r in rows]
-    got, each = relatives.of_rows(f, numbers, own, seed=seed, strength=strength, k=1, shift=False)
-    five, each5 = relatives.of_rows(f, numbers, own, more=more, seed=seed, strength=strength, shift=False)
+    held = held_out(model, doc, strength, seed)
+    rows, f, numbers, more, own = (held[k] for k in ("rows", "f", "numbers", "more", "own"))
+    got, each, five, each5 = (held[k] for k in ("got", "each", "five", "each5"))
     shifted, _ = relatives.of_rows(f, numbers, own, more=more, seed=seed, strength=strength)
     names = learned.PARTS + [procedural.KNOBS["bands"][k] for k in model.look.free]
     got["wanders"] = {b: dict(zip(names, v)) for b, v in got["wanders"].items()}
