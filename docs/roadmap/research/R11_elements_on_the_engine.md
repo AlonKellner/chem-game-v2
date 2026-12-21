@@ -159,6 +159,71 @@ aluminium   0% used, 0 mg        0% used, 0 mg        0% used, 0 mg        0% us
 **The salt changes what ammonia does.** Copper: 90 % stays in ammonia alone, all of it goes with the salt. Aluminium the
 other way: 17 % stays alone, 92 % with it. Rust stays in both. A third of the magnesium goes with the salt, none without.
 
+## The first chain's steps
+
+`full_salt`: 10 g of table salt in 20 mL, then 20 mL more. `heat_cool`: 30 mL heated past 80 °C, then two hours cooling.
+`acid_lye_salt`: 25 mmol of each, then boiled dry. `chalk`: 1 g in 10 and 30 mmol of acid. `three_metals_0.04` failed to
+open (the bench built it with its solids already out) and was tried again by pouring, below.
+
+```
+[full_salt] 
+      900s  b: NaCl(s) (g)=2.864
+     1801s  b: NaCl(s) (g)=0
+[heat_cool_potassium_nitrate] 
+      600s  b: KNO3(s) (g)=13.28; b: temperature (C)=12.14
+      690s  b: KNO3(s) (g)=0; b: temperature (C)=82.59
+     7890s  b: KNO3(s) (g)=0.1527; b: temperature (C)=21.12
+[heat_cool_sodium_chloride] 
+      600s  b: NaCl(s) (g)=3.298; b: temperature (C)=18.58
+      663s  b: NaCl(s) (g)=2.835; b: temperature (C)=83.19
+     7863s  b: NaCl(s) (g)=3.866; b: temperature (C)=21.73
+[acid_lye_salt] 
+       21s  b: pH=5.553; b: temperature (C)=26.2
+      889s  b: NaCl(s) (g)=1.456; b: NaOH(aq) (g)=0
+[chalk_0.01] 
+      600s  b: CaCO3(s) (g)=0.4943; b: pH=6.274
+[chalk_0.03] 
+      600s  b: CaCO3(s) (g)=0; b: pH=0.8647
+[ammonia_copper_rust] 
+      600s  b: Cu(OH)2(s) (g)=0; b: Fe(OH)3(s) (g)=0.32
+[three_metals_0.024] 
+      600s  b: Fe(OH)3(s) (g)=0.3206; b: Cu(OH)2(s) (g)=0.2927; b: Zn(OH)2(s) (g)=0.2814; b: pH=12.54
+[three_metals_0.03] 
+      600s  b: Fe(OH)3(s) (g)=0.3206; b: Cu(OH)2(s) (g)=0.2925; b: Zn(OH)2(s) (g)=0.1851; b: pH=12.94
+[three_metals_0.04] FAILED chem_tool: the bench cannot be built: a particle count is for a solid, at least one where the solid is, none where it is not
+```
+
+A seed (0.2 g at 35 °C), and more and more lye poured on 3 mmol each of iron, copper and zinc:
+
+```
+[seed_0] 
+     1567s  b: KNO3(s) (g)=0; b: temperature (C)=35
+     2767s  b: KNO3(s) (g)=7.3e-06; b: temperature (C)=26.4
+     3967s  b: KNO3(s) (g)=0.001591; b: temperature (C)=23.22
+     5167s  b: KNO3(s) (g)=0.01494; b: temperature (C)=21.88
+[seed_0.2] 
+     1567s  b: KNO3(s) (g)=0; b: temperature (C)=35
+     2767s  b: KNO3(s) (g)=3.625; b: temperature (C)=29.12
+     3967s  b: KNO3(s) (g)=7.561; b: temperature (C)=26.64
+     5167s  b: KNO3(s) (g)=9.396; b: temperature (C)=24.19
+[lye_0.021] 
+      901s  b: Fe(OH)3(s) (g)=0.3206; b: Cu(OH)2(s) (g)=0.2927; b: Zn(OH)2(s) (g)=0.2974; b: pH=8.138
+[lye_0.026] 
+      901s  b: Fe(OH)3(s) (g)=0.3206; b: Cu(OH)2(s) (g)=0.2926; b: Zn(OH)2(s) (g)=0.2663; b: pH=12.71
+[lye_0.03] 
+      901s  b: Fe(OH)3(s) (g)=0.3206; b: Cu(OH)2(s) (g)=0.2923; b: Zn(OH)2(s) (g)=0.2104; b: pH=12.92
+[lye_0.035] 
+      901s  b: Fe(OH)3(s) (g)=0.3206; b: Cu(OH)2(s) (g)=0.2895; b: Zn(OH)2(s) (g)=0.1186; b: pH=13.06
+[lye_0.04] 
+      901s  b: Fe(OH)3(s) (g)=0.3206; b: Cu(OH)2(s) (g)=0.2787; b: Zn(OH)2(s) (g)=0.01247; b: pH=13.14
+[lye_0.045] 
+      901s  b: Fe(OH)3(s) (g)=0.3206; b: Cu(OH)2(s) (g)=0.2237; b: Zn(OH)2(s) (g)=0; b: pH=13.27
+[lye_0.05] 
+      901s  b: Fe(OH)3(s) (g)=0.3206; b: Cu(OH)2(s) (g)=0.03404; b: Zn(OH)2(s) (g)=0; b: pH=13.38
+[lye_0.06] 
+      901s  b: Fe(OH)3(s) (g)=0.3206; b: Cu(OH)2(s) (g)=0; b: Zn(OH)2(s) (g)=0; b: pH=13.53
+```
+
 ## Where the engine and real chemistry part
 
 - **Zinc hydroxide in ammonia stays solid here.** In reality it dissolves, as zinc's ammonia complex. The tables lack
