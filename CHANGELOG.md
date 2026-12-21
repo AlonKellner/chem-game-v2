@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 642; main's sanitizers finish at least every four hours)
+## 0.647.4 (2026-12-20, Stage 642; main's sanitizers finish at least every four hours)
 
 - `docs/TDD_642_SANITIZERS_DUE.md` (dev cycle; no behaviour, no record changes).
   - **Main's sanitizer run takes as many shards at once as end it within four hours of the last that finished**, three
