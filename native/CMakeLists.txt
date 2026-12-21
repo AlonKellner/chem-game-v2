@@ -1079,6 +1079,10 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME merge_lines_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/merge_lines.py --self-test)
     add_test(NAME changelog_form COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/lint_changelog.py)
     add_test(NAME changelog_form_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/lint_changelog.py --self-test)
+    # (Stage 643) a CI job's partial checkout holds every script it runs and every one of tools/ those import
+    add_test(NAME workflow_imports COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/workflow_imports.py ${CHEM_REPO_ROOT})
+    set_tests_properties(workflow_imports PROPERTIES LABELS "reads:.github/workflows;reads:tools")
+    add_test(NAME workflow_imports_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/workflow_imports.py --self-test)
     # main's full verification, when merges have stopped for ten minutes (the user's rule)
     add_test(NAME verify_main_rule COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/verify_main.py --self-test)
     # (Stage 119) which branches' pre-lands a land makes again on the new main, and which records it forgets
@@ -1104,6 +1108,15 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME status_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/status.py --self-test)
     # (Stage 597) tools/approvals.py: readings recorded beyond their resolution, listed for the user (make approvals)
     add_test(NAME approvals_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/approvals.py --self-test)
+    # (Stage 638) tools/asan_frames.py: the units that hold generated functions compiled as the asan tree does, each
+    # generated function's frame held to 32 KB, every other there to 384 KB (Stage 606's class), before a land; keyed by
+    # what makes those frames: the generators, their data, those units and their tables' headers
+    add_test(NAME asan_frames_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/asan_frames.py --self-test)
+    if(NOT CHEM_SANITIZE AND NOT EMSCRIPTEN AND CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+        add_test(NAME asan_frames COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/asan_frames.py run ${CMAKE_BINARY_DIR} --jobs 2)
+        set_tests_properties(asan_frames PROPERTIES PROCESSORS 2 LABELS
+            "reads:tools/asan_frames.py;reads:native/datagen;reads:data;reads:native/game/src/flame_field.cpp;reads:native/game/src/glassware.cpp;reads:native/game/include/lab/flame_field.hpp;reads:native/game/include/lab/flame_solve.hpp;reads:native/game/include/lab/glassware.hpp")
+    endif()
     # (Stage 276) tools/train.py's pure parts: the queue's order, halving, a train's outcome
     add_test(NAME train_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/train.py --self-test)
     # (Stage 628) tools/alarms.py: main's known failures and branches out of the queue past their hours, to the Inbox and the owner

@@ -381,6 +381,13 @@
 			"tutorial": "tutorials/emulsion.json"
 		},
 		{
+			"id": "soap",
+			"title": "Soap in an emulsion",
+			"summary": "Four capped tubes of water and an oil, three with a little soap in the water, shaken alike. With soap the drops are finer, and standing they stay a white cream that never clears, where the tube with none clears in a minute. Salted, or spun in a centrifuge, the soapy tubes clear too.",
+			"bench": "benches/soap.json",
+			"tutorial": "tutorials/soap.json"
+		},
+		{
 			"id": "separating_funnel",
 			"title": "Run off and weighed",
 			"summary": "An oil and a blue solution shaken together in a separating funnel, left to clear and run off one after the other through the tap at its foot, the heavier first. Both flasks are weighed: how much of each came back.",
@@ -393,6 +400,13 @@
 			"summary": "Iodine water shaken with cyclohexane in a separating funnel: the iodine goes into the oil, violet, some sixty times as much there as in the water. Once with 10 mL, and twice with 5 mL; what each left in the water titrated with thiosulfate, starch showing the end point.",
 			"bench": "benches/extraction.json",
 			"tutorial": "tutorials/extraction.json"
+		},
+		{
+			"id": "triiodide",
+			"title": "Iodine and iodide",
+			"summary": "Iodine in an oil shaken with water, and with potassium iodide water, in two separating funnels; each water titrated with thiosulfate. Water takes a sixtieth of the oil's share; iodide water takes most of the iodine, held as brown triiodide. From the two, the share and triiodide's constant: the distribution method.",
+			"bench": "benches/triiodide.json",
+			"tutorial": "tutorials/triiodide.json"
 		},
 		{
 			"id": "capillary",

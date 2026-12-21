@@ -27,7 +27,57 @@ make smell-e0 DEVICE=mps                 # E0 of every encoder of sources.json, 
 make smell-gallery  # (Stage 603) the blind gallery, the finalists on the lab panel: build/smell/gallery.html (CHECK=1: walked)
 make smell-verdict FILE=<the gallery's saved file>   # the choices ranked
 make smell-judge    # the judge's cost, no network (STEP=sheet: sample pictures; STEP=send YES=1 [ONLY=n]: paid; STEP=take)
+make smell-texts    # (Stage 619) every smell's prompt (its words of experience) by each encoder's text side, kept in the cache
+make smell-dream    # pictures optimised by gradient for a smell's words, on the GPU (CUT= EDGE= REPEAT= PLAIN=1 COUNT=; RECORD=1: bench/smell/dream.json)
+make smell-procedural   # the bands fitted to that study's masks (KNOBS=1: what each knob does; SCREEN=a,b,c: over a screen three ways)
+make smell-speak    # the bands' knobs and colours found for each smell's words, on the GPU
+make smell-learned KIND=bands   # the mapping trained through the look's own pictures, four folds, the fifth scored (SPACE=S1|S3 LINEAR=1 WARM=384 STEPS=)
+make smell-learned KIND=bands SPEND=600 MOST=900   # the same in short holds of the GPU: it stops at its time and the same command goes on
+make smell-told SPACE=S1,S3 AGAIN=96   # what a smell's point tells of parameters found smell by smell, under a second finding's ceiling
+make smell-row ID=<compound or species id>   # (Stage 637) a compound's smell: what every source says of it, and its row drafted (below)
+make smell-table    # the settled rows as a table: refused while a row is not settled (RECORD=1: bench/smell/rows.json)
 ```
+
+## A compound's smell
+
+The game ships a table of smells, looked up, not a model (the user, 2026-12-20). A compound's smell is a **row** of
+`lab_smells.json`, settled by a person from what sources say. Adding one is always these four steps:
+
+1. **Find out that one is missing.** `make smell-check` fails with the line `<species>: the game's species can be
+   in the air and has no settled row: make smell-row ID=<species>` for every gas or vapour of `data/species.json`
+   without one. A compound the game does not hold yet can be given a row ahead of its species.
+2. **`make smell-row ID=<name or species id>`** (`SMILES='...'` for a compound the game does not hold, with its
+   stereo marks where mirror images smell differently; `CID=` where PubChem has several compounds of the
+   constitution; `GROUP=`; `DRY=1` writes nothing). It prints what every source in the cache says: each statement
+   of how it smells with its reference and address, each odour threshold in air with the amounts read from it,
+   Abraham's measured threshold, Keller's measured pleasantness and how strongly its raters smelled it, and (for
+   reference only, never copied) the fragrance labels. Where the cache is silent it lists where else to look, in
+   order. It writes the row as a **draft**.
+3. **Settle the row** in `lab_smells.json`, as one of three:
+   - `"decision": "described"`: `words` (how it smells: things, families and qualities; at least one must be a
+     family or a quality of `experience.json`), `said` (the statements it rests on, each with `source`, `text` and
+     its `reference` or `address`), `threshold` (`ppm` in air, `kind` measured, calibrated or estimated, `source`),
+     `pleasantness` (`value` in −1 to 1 and its `basis`), `irritant`, and a `note` for the panel where there is
+     something a player should know (the nose tires of hydrogen sulfide; some people cannot smell hydrogen cyanide).
+     Keep the draft's threshold and pleasantness unless a source says otherwise, and then say which.
+   - `"decision": "odourless"`: `said` with the statement that says so, or `searched` with what was looked in.
+   - `"decision": "relatives"`: no public description was found: `searched` says where it was looked for, and
+     `relatives` names the rows it is like. Its smell is made from theirs when the table is made.
+   Mirror images that smell differently are two rows (the carvones), each with its own `smiles`.
+4. **`make smell-table`**: refused, with every reason said, while a row is a draft, lacks a part, or a species has
+   no row; else it prints each row's words of experience, its nearest rows, and the record (`RECORD=1`).
+
+How the draft's numbers are made (`smell/lab.py`):
+
+| Number | From | Kind |
+|---|---|---|
+| Threshold | Abraham et al. 2012 where it has the compound | measured |
+| | else the mean (in the logarithm) of the amounts in air PubChem's statements give, moved down by the median difference between the two sources where both have a compound (0.80 in the logarithm, 155 compounds) | calibrated |
+| | else Stage 593's student, reading the structure, by the fit that never saw the molecule (off by about a factor of ten: read a source if one exists) | estimated |
+| Pleasantness | Keller & Vosshall 2016 where the raters plainly smelled it (40 of 100 or more), stretched by 1.4 | measured |
+| | else the description's own word (pleasant: 0.7, foul: −0.7) and an estimate from the words' vector (a ridge on Keller's ratings: r 0.63 held out), in equal parts; the estimate alone where no word says | estimated |
+| Irritant | a word of irritation in a statement (pungent, suffocating, acrid, choking, ...) | read |
+| Irritation threshold | the "irritating concentration" of PubChem's threshold statements (Ruth 1986's rows), read apart from the odour threshold | measured |
 
 `python -I tools/smell/run.py panel | mixtures | psycho | rows | sums` (with the pipeline's interpreter): the lab
 panel, Snitz's rated mixtures, intensity's fitted growth, the rows' counts, the hashes two machines compare.
@@ -41,6 +91,7 @@ panel, Snitz's rated mixtures, intensity's fitted growth, the rows' counts, the 
 - **`smell/inputs.py`**: every molecule's inputs and targets; **`smell/models.py`**: the models; **`smell/e1.py`**:
   how well each predicts a smell from a structure, by split.
 - **`panel.json`**: the lab panel, never trained on.
+- **`lab_smells.json`** with **`smell/lab.py`**: the lab's smell rows, settled by hand, and the procedure above.
 - **`viz/`**: the candidate looks, a GLSL file each, with `common.glsl` (colour, noise), `marks.glsl` (the
   pleasantness marks, the gauge), `frame.glsl` (a look alone, the cursor's glyph, a field) and `looks.json` (each
   look's parameters and the canonical channel each is). **A look keeps the contract** (SMELL.md §3): one function
@@ -53,4 +104,10 @@ panel, Snitz's rated mixtures, intensity's fitted growth, the rows' counts, the 
   fitted to its render table (**`tables.py`**). Trained against one encoder, scored by the other.
 - **`smell/encoders.py`**, **`e0.py`** with **`known_answers.json`**, **`axes.py`**: what a picture's encoder sees
   of a look, asked before any mapping is trained against it. The encoders are read from the cache, offline.
+- **`experience.json`**: each descriptor and word as a family, a quality or a thing; a smell is asked of an encoder
+  by its families and qualities alone (`Space.asked`).
+- **`smell/dream.py`**: pictures by gradient, and what they are like (a mask's boundary length, its elements, any
+  lettering). **`smell/procedural.py`**: **the bands**, the look the user chose: nine knobs and two colours, as a
+  glyph and as a field over a screen. **`smell/learned.py`**: a mapping trained end to end through a look's own
+  pictures (no surrogate), its scores, its map of the smell space and its walks.
 - Stage by stage: `docs/TDD_593_SMELL_FROM_STRUCTURE.md` onward.
