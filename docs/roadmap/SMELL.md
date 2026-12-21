@@ -533,6 +533,14 @@ every smell":
     pack at T-PACK-1. The credits say plainly that GoodScents and Dravnieks state no terms, so CC BY-NC covers
     only what can be licensed. (The second plan's step 4 said "embedded as `data/colour_names.json` is": this
     replaces it.)
+30. **What the research records quote** (the inbox, 2026-12-21, on the audit in `tools/smell/TERMS.md`): the
+    terms are marked now; **the next smell stage strips the label lists** from `bench/smell/panel.json` (`said`),
+    `bench/smell/dream.json` (`asked`) and `docs/TDD_593_SMELL_FROM_STRUCTURE.md`'s examples, keeping the scores
+    and saying in each record what was removed and how it is made again from the cache. History stays as it is
+    (rewriting it would be the user's own decision). In the same stage: the terms of Leffingwell's chirality
+    pages read, and the four quotations in `lab_smells.json` cited without quoting if they do not allow it; and
+    the 17 single words in 12 rows that no quoted source says each given a source, or marked as the author's
+    judgement informed by the labels.
 
 **What "works" means (the second plan's measures),** scored on held-out smells by an encoder that took no part in
 training, and on the lab's rows as a set: D1 each lab smell recognised among the others; D2 no two different smells
