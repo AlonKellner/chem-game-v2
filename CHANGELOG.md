@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-21, Stage 657; a red walk's SM1 rows attributed to the land that made each)
+## 0.660.2 (2026-12-21, Stage 657; a red walk's SM1 rows attributed to the land that made each)
 
 - `docs/TDD_657_SM1_ROWS_ATTRIBUTED.md` (dev cycle; no behaviour, no record changes; the inbox's q97 (c)).
   - **Each row a red daily walk found new or worse has an owner.** smooth-blame.yml runs after smooth.yml fails. It
