@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-21, Stage 664; a flame's heat and a boil's cloud come and go smoothly)
+
+- `docs/TDD_664_SMOOTH_FIXES_4.md` (`SM1`, part 4). The drawing alone changed: no digest and no session's record moves.
+- **A flame's shimmer comes and goes with its light.** It came whole as the flame was lit and went whole as its light ended.
+- **The steam over a boil comes over 1.4 s as its burner is shut**, the time its gas takes to rise through it. The whole
+  cloud was there in one frame.
+- **Each half of a side by side keeps its own flames and clouds as last drawn.** The two halves shared them (the
+  flames' since Stage 588).
+- **`chem_tool smooth` names what drew a body it found** (`bath/steam`).
+
 ## Unreleased (2026-12-21, Stage 671; a supply from the cabinet is the hand's at its click again)
 
 - `docs/TDD_671_CABINET_AT_ITS_CLICK.md`. Stage 588's fix-forward: main's carry records (`carry_record`,
