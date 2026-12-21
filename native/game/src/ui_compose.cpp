@@ -110,6 +110,16 @@ auto Ui::Impl::note_flows() -> void {
 		f.rate = on ? (v.liquid_ml - f.ml) / dt : 0.0; // (a clock set back, a load: none, until two steps have run)
 		f.ml = v.liquid_ml;
 		f.ticks = view.ticks;
+		// (Stage 666) the layers it has now that it had not: each comes in from nothing, from when the screen first has it
+		// (a command's steps, a pour's or an advance's, are run between two frames: the person sees none of them; at a
+		// load, or a clock set back, they are as they are)
+		const int count = v.layers.empty() ? (v.liquid_ml > 0.0 ? 1 : 0) : static_cast<int>(v.layers.size());
+		const double since = clock;
+		std::erase_if(f.arriving, [&](const auto &a) { return a.first >= count || clock - a.second >= ARRIVE_S; });
+		for (int k = on && f.count >= 0 ? f.count : count; k < count; ++k) {
+			f.arriving.emplace_back(k, since);
+		}
+		f.count = count;
 	}
 }
 
@@ -164,7 +174,9 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 		const double moves_px = std::fabs(g->level(std::max(v.liquid_ml + more, 0.0)) - g->level(v.liquid_ml)) / (bench_cm_x(1.0f) - bench_cm_x(0.0f));
 		more = moves_px < SEEN_FLOW_PX ? 0.0 : more;
 	}
-	if (more == 0.0 && out == 0.0) {
+	const auto f = v.kind == "vessel" ? flowing.find(v.id) : flowing.end();
+	const bool comes = f != flowing.end() && std::any_of(f->second.arriving.begin(), f->second.arriving.end(), [&](const auto &a) { return clock - a.second < ARRIVE_S; });
+	if (more == 0.0 && out == 0.0 && !comes) {
 		return v;
 	}
 	ItemView &at = drawn_items.emplace_back(v);
@@ -174,7 +186,48 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 	if (!at.layers.empty()) {
 		at.layers.front().liquid_ml = std::max(at.layers.front().liquid_ml + more, 0.0); // (what runs is its top layer's)
 	}
+	// (Stage 666) a layer coming in: it, and what it holds, its share of the way in (smoothstep), the vessel's liquid less
+	// what it has yet to bring
+	const auto grow = [](std::vector<SubstanceView> &contents, double e) {
+		for (SubstanceView &c : contents) {
+			if (!c.wall && c.phase != 's' && c.phase != 'g') {
+				c.mol *= e;
+				c.g *= e;
+				c.ml *= e;
+			}
+		}
+	};
+	for (const auto &[from_floor, since] : comes ? f->second.arriving : std::vector<std::pair<int, double>>{}) {
+		const double u = std::clamp((clock - since) / ARRIVE_S, 0.0, 1.0), e = u * u * (3.0 - 2.0 * u);
+		if (e >= 1.0) {
+			continue;
+		}
+		if (at.layers.empty()) { // (its first liquid, all one)
+			const double was = at.liquid_ml;
+			at.liquid_ml *= e;
+			at.condensed_ml -= was - at.liquid_ml;
+			grow(at.contents, e);
+			continue;
+		}
+		if (from_floor >= static_cast<int>(at.layers.size())) {
+			continue;
+		}
+		LayerView &l = at.layers[at.layers.size() - 1 - static_cast<size_t>(from_floor)];
+		const double liquid = l.liquid_ml, solution = l.solution_ml();
+		l.liquid_ml *= e;
+		l.solutes_mixing_ml *= e;
+		l.liquids_mixing_ml *= e;
+		grow(l.contents, e);
+		at.liquid_ml -= liquid - l.liquid_ml;
+		at.condensed_ml -= solution - l.solution_ml();
+	}
 	return at;
+}
+
+bool Ui::Impl::arriving() const {
+	return std::any_of(flowing.begin(), flowing.end(), [this](const auto &f) {
+		return std::any_of(f.second.arriving.begin(), f.second.arriving.end(), [this](const auto &a) { return clock - a.second < ARRIVE_S; });
+	});
 }
 
 auto Ui::Impl::plate_read(const std::vector<OpticsBody> &bodies) -> void {
@@ -516,7 +569,7 @@ auto Ui::Impl::supports_follow() -> void {
 bool Ui::Impl::unfolding() const {
 	return (drag >= 0 && clock - taken_at < UNFOLD_S) || !landings.empty() ||
 			std::any_of(nearness.begin(), nearness.end(), [this](const auto &n) { return clock - n.second.since < HAND_S; }) || std::any_of(supports.begin(), supports.end(), [this](const auto &s) { return clock - s.second.since < UNFOLD_S; }) ||
-			std::any_of(lids.begin(), lids.end(), [this](const auto &l) { return clock - l.second.since < LID_S; });
+			std::any_of(lids.begin(), lids.end(), [this](const auto &l) { return clock - l.second.since < LID_S; }) || arriving();
 }
 
 auto Ui::Impl::compose() -> void {

@@ -5035,6 +5035,10 @@ of every ray through its area, and its colour is their average (a box filter).
       last two steps both made (the lesser, and none where they differ in sign: a flow, not a liquid poured in at once
       by a command), times what the frame owes. A hand turns its vessel at every frame; at its step's liquid, its surface
       went up toward its lip and back at every step. What the screen reads to the person is the step's.
+      (Stage 666, `SM1`; `docs/TDD_666_ARRIVING_LAYER.md`) A layer new at a step (a gentle pour's, one parted out of
+      another) or a vessel's first liquid, which the lab lays whole in one step, is drawn growing from nothing over
+      0.3 s of the lab's clock (`ARRIVE_S`, a smoothstep): its liquid and what is in it, the vessel's level with it.
+      The lab's layer is the lab's at once; only the drawing eases.
     So a pour begins at the lip and its front goes down to the surface; it thins from the top as the hand turns
     back; it leaves the lip and its last falls on; then some drops, and the lip's liquid drawn back behind it. At
     a hundredth of the clock's speed every one of these is a motion of a fraction of a pixel a frame.

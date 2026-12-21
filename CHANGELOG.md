@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-21, Stage 666; a new layer drawn growing as it arrives)
+
+- `docs/TDD_666_ARRIVING_LAYER.md` (GAME_SPEC §11, §18 SM1; the blend time's first part, the inbox's q115 A). The drawing
+  alone changed.
+  - **A layer new at a step, or a vessel's first liquid, grows into the picture over 0.3 s** of the lab's clock, its
+    level with it. It came in one frame (density_column's "10 % on that", triiodide's "Stopper it", specific_heat 2
+    and 6).
+
 ## 0.660.2 (2026-12-21, Stage 657; a red walk's SM1 rows attributed to the land that made each)
 
 - `docs/TDD_657_SM1_ROWS_ATTRIBUTED.md` (dev cycle; no behaviour, no record changes; the inbox's q97 (c)).

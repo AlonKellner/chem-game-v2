@@ -904,10 +904,18 @@ struct Ui::Impl {
 	// two where they go the same way, and none where they do not (a liquid poured in at once by a command is not drawn
 	// running on: a flow is what has run so for two steps). What the screen reads to the person (a balance, a readout)
 	// is the step's.
+	// (Stage 666, SM1) a layer new at a step, or a vessel's first liquid, is drawn growing from nothing over ARRIVE_S of the
+	// screen's clock, as a cap or a landing is: the lab lays a step's liquid whole (a gentle pour's, an oil's parted out, a
+	// cup's first), and it was there in a frame. Counted from the floor up (a layer is laid over those it finds); what it
+	// holds grows with it, so its colour is its own all the way.
 	struct Flowing {
 		int64_t ticks = -1;
 		double ml = 0.0, rate = 0.0, was = 0.0;
+		int count = -1; // its layers at its last step, from the floor (one: a liquid all one; none: no liquid)
+		std::vector<std::pair<int, double>> arriving; // each layer coming, from the floor, and since when
 	};
+	static constexpr double ARRIVE_S = 0.3;
+	bool arriving() const; // a layer is still coming in some vessel (the screen is composed at every frame until it is in)
 	std::map<std::string, Flowing> flowing;
 	std::map<std::string, Flowing> flows_found; // (Stage 527: as a command run beside the frames found them)
 	void note_flows(); // a step's changes, once a step (as the shown lab's view is taken: refresh)
