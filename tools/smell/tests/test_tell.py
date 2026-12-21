@@ -371,3 +371,34 @@ def test_looks_found_together_lie_as_their_smells_and_a_row_added_later_moves_no
     way = table.blended("s0", "s1", np.array([0.0, 0.5, 1.0]))
     assert np.allclose(way[0], got[0], atol=1e-3) and np.allclose(way[2], got[1], atol=1e-3)
     assert (way[1] >= np.minimum(got[0], got[1]) - 1e-6).all() and (way[1] <= np.maximum(got[0], got[1]) + 1e-6).all()
+
+
+def test_a_wide_table_is_found_a_part_at_a_time_and_goes_on_where_it_stopped():
+    """Stage 654: rows found before a part are not moved by it; a finding stopped between parts and taken up again
+    finds the rest; with more frozen rows than fit in a step, those nearest the part's smells are dealt with it."""
+    rng = np.random.default_rng(0)
+    q = (rng.normal(size=(20, 3)) @ rng.normal(size=(3, 64)) + 0.2 * rng.normal(size=(20, 64))).astype(np.float32)
+    qs = q - q.mean(axis=0)
+    qs /= np.linalg.norm(qs, axis=1, keepdims=True)
+    t = np.ones((20, 192), dtype=np.float32) / np.sqrt(192)
+    drawn = learned.look(kind="bands", fixed={"direction": 0.15})
+    rows, done = np.zeros((20, 14), dtype=np.float32), np.zeros(20, dtype=bool)
+    rows[:8] = learned.found_together(drawn, [Critic()], [t[:8]], qs[:8], np.random.default_rng(1), steps=3, tell=4.0, table=32)
+    done[:8] = True
+    before, order, seen, asked = rows[:8].copy(), np.random.default_rng(2).permutation(20), [], []
+
+    def until():
+        asked.append(len(asked))
+        return len(asked) > 1  # one part, then the time is up
+
+    args = dict(part=5, steps=3, tell=4.0, most=9, scales=(0.3, 1.0, 0.4), table=32)
+    rows, done = learned.found_by_parts(drawn, [Critic()], [t], qs, rows, done, order, np.random.default_rng(3), until=until, kept=lambda r, d: seen.append(int(d.sum())), **args)
+    assert done.sum() == 13 and seen == [13] and np.array_equal(rows[:8], before)
+    first = [int(k) for k in order if k >= 8][:5]
+    assert done[first].all() and (rows[first] > 0).all() and (rows[~done] == 0).all()  # the order's first five, and no other
+    part = rows[first].copy()
+    rows, done = learned.found_by_parts(drawn, [Critic()], [t], qs, rows, done, order, np.random.default_rng(4), kept=lambda r, d: seen.append(int(d.sum())), **args)
+    assert done.all() and seen == [13, 18, 20] and np.array_equal(rows[:8], before) and np.array_equal(rows[first], part)
+    table = learned.Found([f"words {k}" for k in range(20)], rows, config={"fixed": {"direction": 0.15}, "by": "words"})
+    smells = {"ids": ["a", "b"], "words": ["words 3", "words 11"]}
+    assert tell.keys(table, smells) == smells["words"] and np.array_equal(tell.lab_looks(table, smells)["params"], rows[[3, 11]])

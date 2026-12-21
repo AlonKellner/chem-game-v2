@@ -62,6 +62,22 @@ def lab_smells(doc: dict | None = None) -> dict:
     }
 
 
+def wide_doc(doc: dict | None = None) -> dict:
+    """The lab's rows and, after them, every compound the sources describe beside them (`lab.wide`: drafted by the
+    procedure alone, no person has read them): the wide table's rows (Stage 654)."""
+    doc = doc or lab.load()
+    rows = list(doc["rows"]) + [r for r in lab.wide(doc)["rows"] if r.get("decision") == "described"]
+    assert len({r["id"] for r in rows}) == len(rows), "two rows of one name"
+    return {"rows": rows}
+
+
+def keys(model, smells: dict) -> list[str]:
+    """What a found table's rows are asked by: the smells' names, or their words where the table is kept by words
+    (Stage 654: a look is its words', so rows of the same words have one look and a row's look is found by what
+    it says)."""
+    return smells["words"] if model.config.get("by") == "words" else smells["ids"]
+
+
 def looks_of(model, q: np.ndarray, irritant: np.ndarray) -> dict:
     """Each smell's look by a trained mapping: `params` (the mapping's own), `knobs` (n, 9: the bands' nine, the
     held ones with their values) and `colours` (n, 2, 3: the background's and the foreground's, sRGB in 0 to 1)."""
@@ -82,7 +98,7 @@ def looks_from(model, params: np.ndarray) -> dict:
 def lab_looks(model, smells: dict) -> dict:
     """The lab's smells' looks: a mapping's of their points, or a found table's own rows."""
     if isinstance(model, learned.Found):
-        return looks_from(model, model.of(smells["ids"]))
+        return looks_from(model, model.of(keys(model, smells)))
     return looks_of(model, smells["q"], smells["irritant"])
 
 
@@ -332,7 +348,7 @@ def mixtures(model, smells: dict, see, pairs: int = 30, steps: int = 17, seed: i
     each = []
     for i, j in pick:
         if isinstance(model, learned.Found):  # a table's mixture: its parts' parameters blended
-            looks = looks_from(model, model.blended(smells["ids"][i], smells["ids"][j], np.linspace(0.0, 1.0, steps)))
+            looks = looks_from(model, model.blended(keys(model, smells)[i], keys(model, smells)[j], np.linspace(0.0, 1.0, steps)))
         else:
             looks = walk(model, smells["q"][i], smells["q"][j], float(smells["irritant"][i]), float(smells["irritant"][j]), steps)
         z = see(procedural.glyph(looks["knobs"], looks["colours"], size=SIZE))

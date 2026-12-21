@@ -337,7 +337,7 @@ class Found:
 
 
 def found_together(drawn, critics: list, ts: list, qs, rng: np.random.Generator, steps: int = 240, tell: float = 2.0, table: int = 512,
-                   frozen: tuple | None = None, most: int = 96, said=None) -> np.ndarray:  # fmt: skip
+                   frozen: tuple | None = None, most: int = 96, said=None, scales: tuple | None = None) -> np.ndarray:  # fmt: skip
     """The look's parameters (n, P) of `n` smells found **together and with no mapping** (the user, 2026-12-20:
     "shouldn't we just optimize against the judge gradient directly for each compound individually? ... not
     relying on the weak mapping capabilities"): every smell's fifteen numbers are free, and go by gradient through
@@ -351,7 +351,11 @@ def found_together(drawn, critics: list, ts: list, qs, rng: np.random.Generator,
     words best). `frozen` (their parameters (m, P), their prompt vectors a critic, their points): rows that are
     already in the table. They are drawn at every step and take part in both terms, and are not changed: **a
     compound added later is found against the table as it stands, and no row of it moves.** Up to `most`
-    pictures a step: every row being found and as many of the frozen ones as fit, dealt anew each step."""
+    pictures a step: every row being found and as many of the frozen ones as fit, dealt anew each step; where
+    they do not all fit (Stage 654), half of them are dealt from the frozen rows whose smells are nearest the rows
+    being found (each one's eight nearest): those are the looks a new one must lie beside, and dealt evenly from
+    hundreds they would come up once in many steps. `scales`: the term's three (`_range`'s), for a table found a
+    part at a time, so every part is held to the same ones."""
     import torch
 
     assert hasattr(drawn, "at"), "a look of a procedure's"
@@ -378,7 +382,10 @@ def found_together(drawn, critics: list, ts: list, qs, rng: np.random.Generator,
     if frozen is not None and len(frozen[0]):
         held = (torch.tensor(np.asarray(frozen[0], dtype=np.float32)), [torch.as_tensor(np.asarray(t, dtype=np.float32)) for t in frozen[1]],
                 torch.as_tensor(np.asarray(frozen[2], dtype=np.float32)))  # fmt: skip
-    wide = _range(drawn, critics[0], torch.cat([qs, held[2]]) if held else qs, rng) if tell else None
+    wide = (scales or _range(drawn, critics[0], torch.cat([qs, held[2]]) if held else qs, rng)) if tell else None
+    beside = None
+    if held and len(held[0]) > most - n:
+        beside = np.unique(torch.topk(qs @ held[2].T, min(8, len(held[0])), dim=1).indices.numpy())
     if said and tell:
         said(f"the tell term's scales: two random looks {wide[0]:.3f} apart colourless and {wide[2]:.3f} whole, two smells {wide[1]:.3f} apart")
     opt = torch.optim.Adam([raw], lr=0.05)
@@ -387,7 +394,12 @@ def found_together(drawn, critics: list, ts: list, qs, rng: np.random.Generator,
         params = torch.sigmoid(raw)
         every, points, wants = params, qs, ts
         if held:
-            some = torch.tensor(rng.choice(len(held[0]), min(len(held[0]), most - n), replace=False))
+            if beside is None:
+                some = torch.tensor(rng.choice(len(held[0]), min(len(held[0]), most - n), replace=False))
+            else:
+                near = rng.choice(beside, min(len(beside), (most - n) // 2), replace=False)
+                rest = np.setdiff1d(np.arange(len(held[0])), near)
+                some = torch.tensor(np.concatenate([near, rng.choice(rest, most - n - len(near), replace=False)]))
             every = torch.cat([params, held[0][some]])
             points = torch.cat([qs, held[2][some]])
             wants = [torch.cat([t, h[some]]) for t, h in zip(ts, held[1])]
@@ -425,6 +437,32 @@ def found_together(drawn, critics: list, ts: list, qs, rng: np.random.Generator,
             at = 6 + drawn.free.index(cover)
             out[over, at] = 1.0 - out[over, at]
     return out.astype(np.float32)
+
+
+def found_by_parts(drawn, critics: list, ts: list, qs, rows: np.ndarray, done: np.ndarray, order: np.ndarray, rng: np.random.Generator,
+                   part: int = 64, steps: int = 240, tell: float = 8.0, most: int = 96, scales: tuple | None = None, table: int = 512,
+                   until=None, kept=None, said=None) -> tuple[np.ndarray, np.ndarray]:  # fmt: skip
+    """A table too wide for one finding (Stage 654: `found_together` draws at most `most` pictures a step), found
+    **a part at a time, each part against every row found before it** (frozen: no row found moves, as a compound
+    added later moves none). `rows` (n, P) and `done` (n,): the rows found already (the lab's own first); `order`:
+    the rows' turn (those done are passed over), so a finding stopped and taken up again goes on as it would
+    have. `part`: how many rows a part finds. `until()`: true when the time is up, asked between parts;
+    `kept(rows, done)`: called after each part, so a stopped finding loses a part at most. The rows and which of
+    them are done."""
+    rows, done = np.array(rows, dtype=np.float32), np.array(done, dtype=bool)
+    todo = [int(k) for k in order if not done[k]]
+    for at in range(0, len(todo), part):
+        if until is not None and until():
+            break
+        new, old = np.array(todo[at : at + part]), np.flatnonzero(done)
+        frozen = (rows[old], [t[old] for t in ts], qs[old]) if len(old) else None
+        if said:
+            said(f"part {at // part + 1} of {-(-len(todo) // part)}: {len(new)} rows against {len(old)} found")
+        rows[new] = found_together(drawn, critics, [t[new] for t in ts], qs[new], rng, steps, tell, table, frozen, most, said, scales)
+        done[new] = True
+        if kept is not None:
+            kept(rows, done)
+    return rows, done
 
 
 def found_keep(model: Found, name: str) -> str:

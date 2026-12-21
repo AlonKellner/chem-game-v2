@@ -14,6 +14,65 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 
+def found_wide(args) -> int:
+    """`found --wide` (Stage 654): the table of looks by words, found a part at a time."""
+    import time
+
+    import numpy as np
+    import torch
+
+    from smell import dream, learned, mappings, tell
+    from smell.encoders import Encoder
+
+    began = time.time()
+    smells = tell.lab_smells(tell.wide_doc())
+    words = list(dict.fromkeys(smells["words"]))  # each distinct words once, the lab's own first
+    first = {w: k for k, w in reversed(list(enumerate(smells["words"])))}
+    q = smells["q"][[first[w] for w in words]]
+    table = learned.found_table(args.name)
+    if table is None:
+        source, own = learned.found_table(args.source), tell.lab_smells()
+        assert source is not None, f"no kept table {args.source}"
+        assert len(set(own["words"])) == len(own["words"]), "two of the lab's rows of the same words"
+        table = learned.Found(own["words"], source.of(own["ids"]), config=source.config | {"by": "words", "source": args.source, "part": args.part})
+    at = {w: k for k, w in enumerate(words)}
+    gone = [w for w in table.ids if w not in at]
+    if gone:
+        print(f"{len(gone)} of the kept table's words are no row's now (a row corrected): they stay kept, asked by nothing")
+    rows, done = np.zeros((len(words), table.rows.shape[1]), dtype=np.float32), np.zeros(len(words), dtype=bool)
+    here = [w for w in table.ids if w in at]
+    rows[[at[w] for w in here]], done[[at[w] for w in here]] = table.of(here), True
+    print(f"{len(smells['ids'])} rows of {len(words)} distinct words; {int(done.sum())} found, {int((~done).sum())} to find", flush=True)
+    if done.all():
+        return 0
+    critics = [dream.Critic(Encoder(name, args.device)) for name in args.on.split(",")]
+    ts = [dream.texts_of(c.enc, tell.asked(words)) for c in critics]
+    ts = [mappings._unit(t - t.mean(axis=0)) for t in ts]
+    qs = mappings._unit(q - q.mean(axis=0))
+    rng = np.random.default_rng([args.seed, int(done.sum())])
+    torch.manual_seed(args.seed)
+    tell_by = float(table.config.get("tell", args.tell))
+    if "scales" not in table.config:
+        table.config["scales"] = [round(float(v), 5) for v in learned._range(table.look, critics[0], torch.as_tensor(qs), np.random.default_rng(args.seed))]
+    order = np.random.default_rng(args.seed).permutation(len(words))
+    took = []
+
+    def until() -> bool:
+        took.append(time.time())
+        longest = max((b - a for a, b in zip(took, took[1:])), default=0.0)
+        return bool(args.spend) and time.time() - began + longest > args.spend
+
+    def kept(rows, done):
+        keep = np.flatnonzero(done)
+        learned.found_keep(learned.Found(gone + [words[k] for k in keep], np.concatenate([table.of(gone), rows[keep]]) if gone else rows[keep], config=table.config), args.name)
+        print(f"kept: {int(done.sum())} of {len(words)} after {time.time() - began:.0f} s", flush=True)
+
+    rows, done = learned.found_by_parts(table.look, critics, ts, qs, rows, done, order, rng, args.part, args.steps, tell_by, scales=tuple(table.config["scales"]),
+                                        until=until, kept=kept, said=lambda line: print(line, flush=True))  # fmt: skip
+    print(f"{int(done.sum())} of {len(words)} found" + ("" if done.all() else ": run it again to go on"))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="smell", description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -119,6 +178,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--add", help="rows found against the kept table as it stands, by commas: no row of it moves (a compound added later)")
     p.add_argument("--without", help="rows left out of the finding, by commas (to add them after)")
     p.add_argument("--hold", default="", help="knobs held at their value, by commas (direction: the overlay draws one for the whole plane; cover)")
+    p.add_argument("--wide", action="store_true", help="(Stage 654) the wide table: a look for each distinct words of the lab's rows and of every compound the sources describe, "
+                   "found a part at a time against the rows found before it, kept after each part and taken up again where it stopped")  # fmt: skip
+    p.add_argument("--source", default="lab_d8", help="with --wide: the kept table of the lab's own looks it begins from (none of them moves)")
+    p.add_argument("--part", type=int, default=64, help="with --wide: how many rows a part finds")
+    p.add_argument("--spend", type=float, default=0.0, help="with --wide: no part is begun that would end after so many seconds (0: all of them)")
     p = sub.add_parser("relatives", help="(Stage 639) how relatives' smells differ: learned on four folds' rows, a fold's rows given a relative's smell and scored")
     p.add_argument("--fold", type=int, default=0)
     p.add_argument("--space", default="S3", choices=["S1", "S2", "S3"])
@@ -470,6 +534,8 @@ def main(argv: list[str] | None = None) -> int:
         from smell import dream, learned, mappings, tell
         from smell.encoders import Encoder
 
+        if args.wide:
+            return found_wide(args)
         smells = tell.lab_smells()
         ids = smells["ids"]
         words = tell.asked(smells["words"])

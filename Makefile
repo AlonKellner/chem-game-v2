@@ -591,8 +591,12 @@ smell-learned:
 # the weight of the term that spreads looks as smells, 0 none; STEPS=240; WITHOUT=a,b: rows left out; ADD=a,b: those
 # found against the kept table as it stands, no row of it moving; HOLD=direction: that knob held, the overlay draws one
 # direction for the whole plane), on the GPU (held); then make smell-tell MODEL=table:lab
+# (Stage 654) WIDE=1 NAME=wide: the wide table, a look for each distinct words of the lab's rows and of every compound
+# the sources describe, a part at a time (PART=64) against the rows found before it, beginning from the lab's own
+# kept table (FROM=lab_d8: none of its rows moves); kept after each part, so SPEND=780 (seconds: no part begun that
+# would end after them) stops it within a hold and the same command goes on where it stopped
 smell-found:
-	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-found ($(notdir $(CURDIR)))" --most $(or $(MOST),900) --quiet 0 -- $(SMELL) found --device mps $(if $(NAME),--name $(NAME)) $(if $(STEPS),--steps $(STEPS)) $(if $(TELL),--tell $(TELL)) $(if $(ON),--on $(ON)) $(if $(SEED),--seed $(SEED)) $(if $(ADD),--add '$(ADD)') $(if $(WITHOUT),--without '$(WITHOUT)') $(if $(HOLD),--hold $(HOLD))
+	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-found ($(notdir $(CURDIR)))" --most $(or $(MOST),900) --quiet 0 -- $(SMELL) found --device mps $(if $(NAME),--name $(NAME)) $(if $(STEPS),--steps $(STEPS)) $(if $(TELL),--tell $(TELL)) $(if $(ON),--on $(ON)) $(if $(SEED),--seed $(SEED)) $(if $(ADD),--add '$(ADD)') $(if $(WITHOUT),--without '$(WITHOUT)') $(if $(HOLD),--hold $(HOLD)) $(if $(filter 1,$(WIDE)),--wide) $(if $(FROM),--source $(FROM)) $(if $(PART),--part $(PART)) $(if $(SPEND),--spend $(SPEND))
 # (Stage 639) how relatives' smells differ, learned on four folds' rows and scored on the fifth's (FOLD=0): what a
 # compound with no smell row is given (RECORD=1: bench/smell/relatives.json)
 smell-relatives:
