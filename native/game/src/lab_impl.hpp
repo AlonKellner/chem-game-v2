@@ -461,6 +461,9 @@ struct Item : Air {
 	double coat_owed_m3 = 0.0, coat_rate = 0.0;
 	int64_t coat_owed_began = -1;
 	double coat_hangs_along = 0.0;
+	// (Stage 633) the clock as something was last on its wall (-1: never): what comes over within SPILL_APART_S of it is
+	// the same spill, told once, however its wall dries between its drops
+	int64_t coat_wet_last = -1;
 	EdgeId coat_lands{};
 	Air foot;
 	double pour_left_m3 = -1.0; // a scripted pour's liquid still to run (below 0: no limit); not saved: a command waits it out
@@ -1425,6 +1428,10 @@ struct Lab::Impl {
 	// (Stage 264, the user 2026-12-08) the longest a drop is on a rim (a brim's, a lip's) before it leaves, whatever it
 	// is then: at most so long between drops, whatever the flow (a design number, the user's)
 	static constexpr double RIM_DROP_S = 10.0;
+	// (Stage 633) a spill is one while what comes over follows what was on its wall within this, s (a design number: past
+	// RIM_DROP_S, the longest between a dribble's drops, and a bead's run down its wall)
+	static constexpr double SPILL_APART_S = 60.0;
+	bool spilling(const Item &x) const; // (Stage 633) something on its wall, or within SPILL_APART_S
 	// (Stage 265, GAME_SPEC §11 The floor and its puddles) What lands on the floor: a puddle, a cell of its own (made the
 	// first time something lands where none is, `floor~N`), round about its centre along the bench (`x_cm`, from the
 	// bench's left), its heat to the room (`heat`, as its area takes). One that holds nothing is free for the next

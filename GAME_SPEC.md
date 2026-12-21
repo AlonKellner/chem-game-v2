@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.643.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.656.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1682,7 +1682,11 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
     crosses a boundary as a liquid does, whichever of the two each layer holds it as: its activity in a layer K a_X where the
     layer's water holds X (K the reaction's at the gap's temperature), Y's own among its liquids where that is the more; what the
     layer holds of it per unit of that activity, its water's kilograms over K γ_X and its liquid's moles over γ_Y, summed; the
-    flow D A / dz times the poorer side's concentration per unit activity times the difference, no further than half the way. The
+    flow D A / dz times the poorer side's concentration per unit activity times the difference, no further than half the way. (Stage
+    623; `docs/TDD_623_TRIIODIDE.md`) A dissolved form a fast equilibrium makes of X one to one, X + B -> S (triiodide, I2 + I- ->
+    I3-; starch's iodine), holds X in proportion to X's own activity, and gives it up as X's falls: its amount over Y's activity
+    counts in what the water holds. So iodide water, which holds most of its iodine as triiodide, passes it across a still boundary
+    at the pace its triiodide carries it, and comes to the same share a shake gives it at once. The
     form the giving side holds more of crosses (X from a water, Y from an oil), and each layer's own equilibrium makes the other.
     Shaken, the two liquids are one cell and share it at once (§10). Other dissolved species, ions among them, stay in their
     water (a salt's partition into an oil, and an ion's that needs a partner to keep the charge, are Open).
@@ -4729,6 +4733,9 @@ of every ray through its area, and its colour is their average (a box filter).
     (Stage 568) A frost is told by the light through it and by how far its crystals' arms reach, and where one ring can be told those
     half as far are drawn anew with it: each ray that crosses a ring drawn anew is traced again. Its texture is read once a pixel,
     its edges blended over the pixel's width, not at sixteen places in it.
+    (Stage 636) What a vessel does not hold it lays nothing of: one that holds no liquid (a tube frozen through, its brine all
+    in its ice's pores) lays no level and no vortex, which no ray reads there, so that its ice and brine, moving them by a
+    hair at every step, no longer tell its whole body changed. `O52`.
   - **A slight move of the rays** (Stage 564, `docs/TDD_564_SLIGHT_MOVES.md`). What dissolves, spreads, warms or cools changes how
     its liquid bends light by a little at each of the lab's steps. Drawn anew, every ray through the vessel is traced again.
     Its index, and how far a column's bands run on into each other's, are held on their own: a colour that moves visibly no longer
@@ -5158,9 +5165,12 @@ last 120 ms of the screen's clock: its frames' seconds summed, not the machine's
 same frames at every run, Stage 280) the scene stands at the view it was made at, its pixels kept as the anchor, and a pass
 (`OPTICS_RESAMPLE_PASS`, the same source) shows them carried to the view now (between pixels' middles
 closer, the mean over a pixel's span further out; beyond what the anchor holds, the room's picture at
-1× where some view has shown it, every anchor folded into it as the view starts to move, and the bare
-wall where none has, Stage 330; zoomed, past the screen's edge too, the room there as the view lays it out,
-its ruling continued, Stage 333), tracing nothing. The screen past the view (the panels, the top bar)
+1× where some view has shown a body there, every anchor folded into it as the view starts to move, Stage 330;
+elsewhere the static room drawn at the view now: its wall and ruling at 1×, and the bench's plate flat at the
+radiance the pass shows it, read from the scene's truth, Stage 621, the user's word: no artefact while the view
+moves, whatever is static drawn at the view now; Stage 333's tiles of the room at the anchor's view are its
+table now), tracing nothing. Each frame of a view's move is held to the truth at the view now (`O50`,
+`data/plays/view_moves.json`). The screen past the view (the panels, the top bar)
 is left as it is: a panel's pixel the pass leaves clear stays clear (Stage 330: written opaque, it
 showed black while the view moved). At rest the scene is made once at the view and each pixel starts from
 its anchor's state carried to it (its estimate and corrections, the fewest of its points, its noise),
@@ -6875,7 +6885,15 @@ input to them, and a session script is a list of them.
   it is clear of where it stood: a glass vessel by half its width, a thing standing in a vessel until its foot is over
   that one's mouth (others at once). Then it is the hand's, and goes to the pointer over 0.15 s. A press that hardly
   moves lifts it a little and sets it down again on the bench's layer: nothing of the stand under it, or of the liquid it
-  stood in, is in its glass or behind it at once.
+  stood in, is in its glass or behind it at once. (Stage 646) It rises no lower for the pointer coming back, nor for the
+  press that puts it down: let go before it is clear, it goes to its place from where it is seen, with what stands on it,
+  out of what it stood in. As it rises out of a vessel's liquid, that liquid falls by what of its outside is no longer
+  under the surface, and in hand it displaces none: the lab has it standing there until it is set down elsewhere.
+  (Stage 647) Let go over another vessel, the panel asking what to do with it, it stays in the hand where it was let go
+  and rises over 0.15 s until its foot is over the other's mouth, whatever the pointer does on the panel; stood in that
+  one, it goes down into it from there, as anything is set down, and that one's liquid rises as it goes in. What is in
+  hand is where the pointer is in the room wherever the room's view is, also where the view's buttons or a panel take
+  the pointer.
 - **Adjacency decides what joins what** (Stage 27), by each vessel's mouth (`data/glassware.json`):
   a balloon or a condenser fits a neck no wider than it seals (a flask's, a bottle's), not a
   beaker's rim; a vessel under an outlet, or under an inverted vessel, catches it if its mouth is
@@ -7823,6 +7841,11 @@ says. The player may silence any level.
     its vessel run dry while it pours, an event ("acid is empty: nothing more pours into flask").
   - **A spill into the tray:** a warning; what condenses or boils in the tray is no spill (its gas
     is counted too).
+  - **A vessel running over its brim** (Stage 264): a warning as it begins, and the tray's then
+    none. (Stage 633, `docs/TDD_633_ONE_SPILL.md`) It is one spill while what comes over follows what
+    was on its wall within a minute (`SPILL_APART_S`, past the longest between a rim's drops): a
+    bath its warmth brings over a drop at a time, each bead off its wall before the next, was told
+    480 times, and the floor 420.
 - **What happens at once:**
   - a balloon bursting, a danger;
   - a stopper popping, a warning; a vessel's glass bursting, a danger (Stage 28);
@@ -9603,8 +9626,9 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O47 | What an open panel hides is stepped by no pass, and nothing else is left out (Stage 549; §12.3 "What a panel hides is not drawn"; `test_covers.cpp`). Over random rectangles and boxes: no pixel in a box is in a rectangle, and every other is stepped by the rectangle that stepped it, its body's and its group's. On the screen: each panel's box is in the scene of the frame it opens in and in none from the frame it shuts in, and lies under a box painted opaque over the pass | exact | 549 |
 | O48 | A pixel goes on only where it shows what it would (Stage 553; §12.3 "A level that moves"; `lab::check_O48`). Every pixel that went on as it was, only what lies in its vessels having moved and off the rows its rays pass, shows the estimate it would were it read again; through fizz, the mountain's flask at the boil and the mixtures, opened and played by a person, then seen 2.4 and 6 times closer. **Self-test:** fires on frames that do not ask the rows | 1e-5 of the room's white | 553 |
 | O49 | A slight move of the rays is taken up once by each tile, in its turn (Stage 564; §12.3 "A slight move of the rays"; `lab::check_O49`). Between two scenes in which only liquids' indices moved, each by less than a pixel: a pixel is told of it in the frame its tile's turn comes and in no other; none waits for it again once it has taken it up; and no frame turns more than half as much again as 8,192 pixels and eight tiles. Over 1,500 steps of a brine strengthening, at each. **Self-test:** fires on a move that goes at once, on one every tile takes up in one frame, and on one taken back | exact; 8,192 pixels a frame | 564 |
-| O50 | What moves is shown where it is (Stage 578; §12.3 "What moves is shown where it is"; `lab::check_O50`, `lab/tear.hpp`; R-SMOOTH-1). A play is played as a host plays it and the pass's own frames stepped as the GPU steps them; in each frame within 16 of a body's move, each sampled pixel of the moved bodies' boxes is held to the truth of that frame's scene. One visibly off it (above 8 on the eye metric) that is nearer an earlier scene's truth at its place is torn: a ghost (no moved body covers it now), a hole (one does, and did not then) or a lagging piece (one did and does). Of the pixels the moves changed, no more than 20 % are torn, no more than 8 % ghosts and no more than 8 % holes (counts of 8 sampled pixels or fewer let be: a rim's row); a bottle carried by hand across the bench, before another, set down, seen 2.4 times closer and to a beaker (`data/plays/carried.json`, ctest `carry_record`), each mark also held to its row of `bench/carry/carried.json`; and (Stage 583) a bottle carried in front of two others and past them (`data/plays/carried_over.json`), what a move changed over another body counted apart and its torn share held to its own row (`bench/carry/carried_over.json`), the frames twelve and more after a move counted as the pass at rest. And what jumps: of the places a move changed, those whose shown picture changed in a frame by visibly more than their truth did (a piece that waited and catches up at once), recorded with the rows and ratcheted, not held. The same on the GPU's own frames, by hand as the screenshots are: each frame of the play as the game's pass shows it, read back and held to the truth (`LAB_TEAR`, `make carry-gpu`, `bench/carry/carried_gpu.json`). A body turned in hand is measured and not held. **Self-test:** fires on a picture two moves behind, by each kind; and on the frames with no carry, as they were before the stage (ctest `carry_torn_without`) | 20 % torn, 8 % ghosts, 8 % holes of what a move changed | 578, 583 |
+| O50 | What moves is shown where it is (Stage 578; §12.3 "What moves is shown where it is"; `lab::check_O50`, `lab/tear.hpp`; R-SMOOTH-1). A play is played as a host plays it and the pass's own frames stepped as the GPU steps them; in each frame within 16 of a body's move, each sampled pixel of the moved bodies' boxes is held to the truth of that frame's scene. One visibly off it (above 8 on the eye metric) that is nearer an earlier scene's truth at its place is torn: a ghost (no moved body covers it now), a hole (one does, and did not then) or a lagging piece (one did and does). Of the pixels the moves changed, no more than 20 % are torn, no more than 8 % ghosts and no more than 8 % holes (counts of 8 sampled pixels or fewer let be: a rim's row); a bottle carried by hand across the bench, before another, set down, seen 2.4 times closer and to a beaker (`data/plays/carried.json`, ctest `carry_record`), each mark also held to its row of `bench/carry/carried.json`; and (Stage 583) a bottle carried in front of two others and past them (`data/plays/carried_over.json`), what a move changed over another body counted apart and its torn share held to its own row (`bench/carry/carried_over.json`), the frames twelve and more after a move counted as the pass at rest. And what jumps: of the places a move changed, those whose shown picture changed in a frame by visibly more than their truth did (a piece that waited and catches up at once), recorded with the rows and ratcheted, not held. The same on the GPU's own frames, by hand as the screenshots are: each frame of the play as the game's pass shows it, read back and held to the truth (`LAB_TEAR`, `make carry-gpu`, `bench/carry/carried_gpu.json`). A body turned in hand is measured and not held. (Stage 621) A view's move is a move of the whole room's part of the screen: its frames, the view still in motion, held to the truth at the view now (`Ui::optics_now`, the scene made at the view as it is), for 40 frames after it (an arrival's turns): a bench panned and zoomed (`data/plays/view_moves.json`, `bench/carry/view_moves_gpu.json`, the GPU's alone: the CPU's frames carry no view). **Self-test:** fires on a picture two moves behind, by each kind; and on the frames with no carry, as they were before the stage (ctest `carry_torn_without`) | 20 % torn, 8 % ghosts, 8 % holes of what a move changed | 578, 583, 621 |
 | O51 | A changed pixel's second colour taken by ratio lies within an eighth of what is visible of the exact one (Stage 622; §12.2 "The second colour by ratio"; `lab::check_O51`, `OpticsFrames::ratio`). With the exact second colour read as well wherever one is taken by ratio, none lies over 1 on the eye metric from it, as the pixel shows them with no bubbles in front (where they lie furthest apart), and none is taken once its changes since an exact read count 16 (a change one, and one more for each hundredth its colour moved by). A boiling beaker of copper sulfate deepening a hundredth a step, seen through its own bending liquid (`test_bubble_texture.cpp`); every mark of a play by `chem_tool study pass --limits` with `LAB_RATIO_STUDY`. **Self-test:** fires on a ratio a quarter too bright, and on a count of 16 | 1 on the eye metric; 16 | 622 |
+| O52 | What a vessel does not hold, it lays nothing of (Stage 636; §12.3 "A level that moves"; `lab::check_O52`). Every vessel's body (not a path's) that holds no liquid lays its liquid's level and vortex (its lie's 15 to 18, 20 and 21) as 0: no ray reads them there, and a change in them would tell its content changed over the whole body. Checked at every close frame of the census's plays (`test_lay.cpp`, the freezing mixture's tubes frozen through); self-test: a dry beaker given a level, or a vortex, fires |
 | SM1 | Nothing on the bench changes at once (Stage 526; §12.8; `lab::check_SM1`, `lab/smooth.hpp`; R-SMOOTH-1). A play is walked frame by frame; a frame that moves the picture by much (more than 4 samples of a tile of 32 pixels, each by more than 4 on the eye metric and as far outside what the other picture shows about it) is played again from before it in halves, the tiles that moved most first, to a tick of the lab's clock; a frame of a tick that still moves it by much, by the truth's reading, is a change at once, but where it shows a cause `data/smooth.json` declares. Frames like one found, with no act of the hand between, are counted with it (Stage 529). A frame whose halving spends its budget is neither held nor broken, and fails the check as unresolved. **Self-test:** fires on a colour shown at once and on a ramp three frames long at any frame's length; passes a ramp of a millisecond and a vessel swept across the screen; a declared cause is reported as excluded | 4 on the eye metric, 4 samples of a tile | 526 |
 | H1 | What lies in a vessel adds up (Stage 30; `lab/contents.hpp`): the inside under the liquid's surface, less the powder in the part of the pile under it and less the vortex, holds the liquid (Stage 165: with what its surface's edge adds, `surface::band`; Stage 215: upright, the glass under the edge's foot, the column from the foot to the middle and the edge's band); the sediment's flat section and its pile hold the powder's bulk. At any turn, for any vessel | 1e-6 of the vessel | 30 |
 | B1 | A vessel's bubbles lie in its liquid: they end from its floor to its surface, their extinction and holdup are no less than nothing and the holdup under one, and the heat its steam bubbles take is no more than its floor took (Stage 45) | exact | 45 |

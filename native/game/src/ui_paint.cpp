@@ -183,13 +183,13 @@ auto Ui::Impl::paint_signals() -> void {
 	// a wire in hand, and a part out of the cabinet
 	Rect port;
 	if (wiring >= 0 && port_rect(wiring, port)) {
-		line(port.cx(), port.cy(), px, py, GUIDE, 2);
+		line(port.cx(), port.cy(), hand_x(), hand_y(), GUIDE, 2);
 	}
 	if (sensing >= 0 && sense_rect(sensing, port)) {
-		line(port.cx(), port.cy(), px, py, SENSE, 2);
+		line(port.cx(), port.cy(), hand_x(), hand_y(), SENSE, 2);
 	}
 	if (draining >= 0 && outlet_rect(draining, port)) {
-		line(port.cx(), port.cy(), px, py, rgba(70, 120, 190, 230), 2);
+		line(port.cx(), port.cy(), hand_x(), hand_y(), rgba(70, 120, 190, 230), 2);
 	}
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
 		float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
@@ -198,7 +198,7 @@ auto Ui::Impl::paint_signals() -> void {
 		}
 	}
 	if (making >= 0) {
-		const Rect ghost{ px - 18, py - 18, 36, 36 };
+		const Rect ghost{ hand_x() - 18, hand_y() - 18, 36, 36 }; // (Stage 647: the hand's point)
 		rect_fill(ghost, PANEL_FILL);
 		outline(ghost, GUIDE, 2);
 		text(ghost.x + 4, ghost.y + 15, std::string(1, static_cast<char>(DRAWN[making][0] - 'a' + 'A')), INK, 13);
