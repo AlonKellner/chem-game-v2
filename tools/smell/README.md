@@ -97,6 +97,7 @@ How the draft's numbers are made (`smell/lab.py`):
 `python -I tools/smell/run.py panel | mixtures | psycho | rows | sums` (with the pipeline's interpreter): the lab
 panel, Snitz's rated mixtures, intensity's fitted growth, the rows' counts, the hashes two machines compare.
 
+- **Whose words are quoted where, and under what terms**: `TERMS.md` (this directory's and `bench/smell/`'s).
 - **Nothing fetched is committed.** `sources.json` names each file's address, its terms and its hash as first read;
   the files live under the cache (`smell/cache.py`). A source whose `ships` is false is research only: nothing
   derived from it enters `data/` (R-LIC-1).
