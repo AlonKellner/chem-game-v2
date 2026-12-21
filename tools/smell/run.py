@@ -158,6 +158,14 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", default="build/smell/judge")
     p.add_argument("--record", help="take: write the judge's answers, read, to this file (bench/smell/judge.json)")
     sub.add_parser("psycho", help="intensity's growth with concentration, fitted from Keller's two dilutions")
+    p = sub.add_parser("row", help="a compound's smell row: what every source in the cache says of it, and its draft (Stage 637)")
+    p.add_argument("--id", required=True, help="the compound's name, or one of the game's species' ids")
+    p.add_argument("--smiles", default=None, help="its structure, with its stereo marks where mirror images smell differently")
+    p.add_argument("--cid", type=int, default=None, help="its PubChem compound, where the constitution has several")
+    p.add_argument("--group", default=None, help="game, foul, sharp, sweet or classic")
+    p.add_argument("--dry", action="store_true", help="say what is found and write nothing")
+    p = sub.add_parser("table", help="the settled smell rows as a table: refused while a row is not settled (Stage 637)")
+    p.add_argument("--record", default=None, help="the record's path (bench/smell/rows.json)")
 
     args = ap.parse_args(argv)
     if args.cmd == "fetch":
@@ -169,6 +177,57 @@ def main(argv: list[str] | None = None) -> int:
             from smell import pubchem_fetch
 
             print(pubchem_fetch.structures(pin=args.pin))
+        return 0
+    if args.cmd == "row":
+        import json
+
+        from smell import lab
+
+        doc = lab.load()
+        row, seen, wrote = lab.row_for(doc, args.id, args.smiles, args.cid, args.group, estimate=lab.estimator())
+        print(lab.told(row["id"], seen))
+        print()
+        print(json.dumps(row, indent="\t", ensure_ascii=False))
+        if row["decision"] in lab.DECISIONS:
+            print(f"\n{row['id']}: settled ({row['decision']})" + ("; the species added to it" if wrote else "; nothing written"))
+        elif args.dry:
+            print(f"\n{row['id']}: a draft, not written (--dry)")
+        else:
+            print(f"\n{row['id']}: a draft written to tools/smell/lab_smells.json: settle it (tools/smell/README.md, \"A compound's smell\"), then make smell-table")
+        if wrote and not args.dry:
+            lab.save(doc)
+        return 0
+    if args.cmd == "table":
+        import json
+
+        from smell import lab
+
+        doc = lab.load()
+        wrong = lab.faults(doc, lab.airborne())
+        if wrong:
+            print("\n".join(wrong))
+            print(f"\n{len(wrong)} to settle: nothing made")
+            return 1
+        t = lab.table(doc)
+        _, fit = lab.pleasantness_fit()
+        print(f"{t['rows']} rows: {t['described']} described, {t['odourless']} odourless, {t['relatives']} by their relatives")
+        for name, near in t["nearest"].items():
+            print(f"  {name:22s} asked: {t['asked'][name]:44s} nearest: {', '.join(near)}")
+        print(f"the user's three groups: {t['groups']['nearest_is_own_group']:.2f} of {t['groups']['rows']} rows have a nearest row of their own group")
+        for m in t["mirror"]:
+            print(f"one constitution, two rows: {' and '.join(m['rows'])}: {m['apart']:.3f} apart")
+        print(f"pleasantness from a description's vector: r {fit['held_out_r']:.2f} on {fit['molecules']} molecules held out by fold")
+        w = lab.wide(doc)
+        print(f"beside them, by the procedure alone: {w['count']} (their thresholds: {w['thresholds']})")
+        out = Path("build/smell/smells_wide.json")
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(w["rows"], indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        print(f"their drafts: {out} (not committed: no person has read them)")
+        if args.record:
+            keep = {k: t[k] for k in ("rows", "described", "odourless", "relatives", "asked", "nearest", "groups", "mirror")}
+            Path(args.record).write_text(json.dumps({"format": "smell-rows-record/1", "table": keep, "pleasantness": fit,
+                                                     "threshold_offset": lab.hsdb_offset(), "wide": {"count": w["count"], "thresholds": w["thresholds"]}},
+                                                    indent=1, sort_keys=True) + "\n", encoding="utf-8")
         return 0
     if args.cmd == "where":
         from smell import cache

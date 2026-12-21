@@ -1,0 +1,1857 @@
+{
+	"format": "smell-rows/1",
+	"about": "The lab's smell rows (Stage 637): each compound's smell as its sources say it, settled by hand; the game's table of smells is made from these first. How a row is added and what each part means: tools/smell/README.md, \"A compound's smell\"; tools/smell/smell/lab.py holds the checks. Groups: game (a species of data/species.json), foul, sharp and sweet (the user's list, 2026-12-20), classic (a lab's others). Thresholds are in air, ppm by volume.",
+	"rows": [
+		{
+			"id": "carbon dioxide",
+			"group": "game",
+			"smiles": "O=C=O",
+			"cid": 280,
+			"species": [
+				"carbon_dioxide"
+			],
+			"decision": "odourless",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Odorless",
+					"reference": "Lewis, R.J. Sr. (ed) Sax's Dangerous Properties of Industrial Materials. 12th Edition. Wiley-Interscience, Wiley & Sons, Inc. Hoboken, NJ. 2012., p. 868",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/280#section=Odor"
+				}
+			],
+			"note": "A room's own air: at the fractions a bench reaches it has no smell. Very strong, it stings the nose (\"faintly pungent\", Kirk-Othmer): that is irritation, not an odour, and has no row yet."
+		},
+		{
+			"id": "steam",
+			"group": "game",
+			"smiles": "O",
+			"cid": 962,
+			"species": [
+				"steam"
+			],
+			"decision": "odourless",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Odorless",
+					"reference": "Lewis, R.J. Sr. (ed) Sax's Dangerous Properties of Industrial Materials. 11th Edition. Wiley-Interscience, Wiley & Sons, Inc. Hoboken, NJ. 2004., p. V3: 3692",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/962#section=Odor"
+				}
+			]
+		},
+		{
+			"id": "nitrogen",
+			"group": "game",
+			"smiles": "N#N",
+			"cid": 947,
+			"species": [
+				"nitrogen"
+			],
+			"decision": "odourless",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Odorless gas",
+					"reference": "O'Neil, M.J. (ed.). The Merck Index - An Encyclopedia of Chemicals, Drugs, and Biologicals. Cambridge, UK:  Royal Society of Chemistry, 2013., p. 1228",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/947#section=Odor"
+				}
+			]
+		},
+		{
+			"id": "oxygen",
+			"group": "game",
+			"smiles": "O=O",
+			"cid": 977,
+			"species": [
+				"oxygen"
+			],
+			"decision": "odourless",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Odorless",
+					"reference": "O'Neil, M.J. (ed.). The Merck Index - An Encyclopedia of  Chemicals, Drugs, and Biologicals. 13th Edition, Whitehouse  Station, NJ:  Merck and Co., Inc., 2001., p. 1246",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/977#section=Odor"
+				}
+			]
+		},
+		{
+			"id": "hydrogen",
+			"group": "game",
+			"smiles": "[H][H]",
+			"cid": 783,
+			"species": [
+				"hydrogen"
+			],
+			"decision": "odourless",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Odorless",
+					"reference": "Lewis, R.J. Sr. (ed) Sax's Dangerous Properties of Industrial Materials. 12th Edition. Wiley-Interscience, Wiley & Sons, Inc. Hoboken, NJ. 2012., p. V4: 22431",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/783#section=Odor"
+				}
+			]
+		},
+		{
+			"id": "ethanol",
+			"group": "game",
+			"smiles": "CCO",
+			"cid": 702,
+			"species": [
+				"ethanol_vapour"
+			],
+			"decision": "described",
+			"words": "alcoholic, ethereal, winey, fragrant, faint",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Fragrant odor",
+					"reference": "Lewis, R.J. Sr. (ed) Sax's Dangerous Properties of Industrial Materials. 12th Edition. Wiley-Interscience, Wiley & Sons, Inc. Hoboken, NJ. 2012., p. V3: 1983",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/702#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Alcohol odor",
+					"reference": "NOAA; CAMEO Chemicals. Database of Hazardous Materials. Ethanol (64-17-5). Natl Ocean Atmos Admin, Off Resp Rest; NOAA Ocean Serv. Available from, as of Feb 14, 2018: https://cameochemicals.noaa.gov/",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/702#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Weak, ethereal, vinous odor",
+					"reference": "NIOSH. NIOSH Pocket Guide to Chemical Hazards. Department of Health & Human Services, Centers for Disease Control & Prevention. National Institute for Occupational Safety & Health. DHHS (NIOSH) Publication No. 2010-168 (2010). Available from:  https://www.cdc.gov/niosh/npg",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/702#section=Odor"
+				}
+			],
+			"threshold": {
+				"ppm": 2.3,
+				"kind": "measured",
+				"source": "abraham_2012",
+				"also": {
+					"pubchem_odor_threshold": 89.1
+				}
+			},
+			"pleasantness": {
+				"value": 0.28,
+				"basis": "its description's own word (pleasant or foul) and its words' estimate, in equal parts"
+			},
+			"irritant": false
+		},
+		{
+			"id": "cyclohexane",
+			"group": "game",
+			"smiles": "C1CCCCC1",
+			"cid": 8078,
+			"species": [
+				"cyclohexane_vapour"
+			],
+			"decision": "described",
+			"words": "solvent, mild, sweet, chemical",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Solvent odor; pungent when impure",
+					"reference": "O'Neil, M.J. (ed.). The Merck Index - An Encyclopedia of Chemicals, Drugs, and Biologicals. Cambridge, UK:  Royal Society of Chemistry, 2013., p. 485",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/8078#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Mild sweet odor",
+					"reference": "General Electric Co; Material Safety Data Sheet #389 (1984)",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/8078#section=Odor"
+				}
+			],
+			"threshold": {
+				"ppm": 2.5,
+				"kind": "measured",
+				"source": "abraham_2012",
+				"also": {
+					"pubchem_odor_threshold": 53.1
+				}
+			},
+			"pleasantness": {
+				"value": -0.05,
+				"basis": "measured: Keller & Vosshall 2016, the raters' mean where they smelled it at 48 of 100, stretched by 1.4"
+			},
+			"irritant": false
+		},
+		{
+			"id": "mercury",
+			"group": "game",
+			"smiles": "[Hg]",
+			"cid": 23931,
+			"species": [
+				"mercury_vapour"
+			],
+			"decision": "odourless",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Odorless",
+					"reference": "Weiss, G.; Hazardous Chemicals Handbook. 1986, Noyes Data Corporation, Park Ridge, NJ 1986., p. 662",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/23931#section=Odor"
+				}
+			],
+			"note": "No smell warns of its vapour."
+		},
+		{
+			"id": "dodecane",
+			"group": "game",
+			"smiles": "CCCCCCCCCCCC",
+			"cid": 8182,
+			"species": [
+				"dodecane_vapour"
+			],
+			"decision": "relatives",
+			"relatives": [
+				"butane",
+				"cyclohexane"
+			],
+			"searched": "PubChem (compound 8182): no statement under Odor; its Physical Description says only \"clear colorless liquid\". No source was found that calls it odourless either. Its threshold is measured (Nagata 2003 and Abraham et al. 2012: 0.11 ppm), so it does smell: of what, no public source says.",
+			"threshold": {
+				"ppm": 0.11,
+				"kind": "measured",
+				"source": "abraham_2012",
+				"also": {
+					"pubchem_odor_threshold": 5.31
+				}
+			}
+		},
+		{
+			"id": "iodine",
+			"group": "game",
+			"smiles": "II",
+			"cid": 807,
+			"species": [
+				"iodine_vapour"
+			],
+			"decision": "described",
+			"words": "sharp, pungent, irritating",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Sharp characteristic odor.",
+					"reference": "NIOSH. NIOSH Pocket Guide to Chemical Hazards & Other Databases. U.S. Department of Health & Human Services, Public Health Service, Center for Disease Control & Prevention. DHHS (NIOSH) Publication No. 2001-145 (CD-ROM) August 2001.",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/807#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Irritating odor",
+					"reference": "Budavari, S. (ed.). The Merck Index - An Encyclopedia of Chemicals, Drugs, and Biologicals. Whitehouse Station, NJ: Merck and Co., Inc., 1996., p. 870",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/807#section=Odor"
+				}
+			],
+			"threshold": {
+				"ppm": 0.136,
+				"kind": "calibrated",
+				"source": "pubchem_odor_threshold",
+				"said_ppm": 0.867
+			},
+			"irritation": {
+				"ppm": 0.193,
+				"source": "pubchem_odor_threshold",
+				"reference": "Ruth JH; Am Ind Hyg Assoc J 47: A-142-51 (1986)",
+				"address": "https://pubchem.ncbi.nlm.nih.gov/compound/807#section=Odor-Threshold"
+			},
+			"pleasantness": {
+				"value": -1.0,
+				"basis": "measured: Keller & Vosshall 2016, the raters' mean where they smelled it at 73 of 100, stretched by 1.4"
+			},
+			"irritant": true
+		},
+		{
+			"id": "methane",
+			"group": "game",
+			"smiles": "C",
+			"cid": 297,
+			"species": [
+				"methane"
+			],
+			"decision": "odourless",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Odorless",
+					"reference": "O'Neil, M.J. (ed.). The Merck Index - An Encyclopedia of Chemicals, Drugs, and Biologicals. Cambridge, UK:  Royal Society of Chemistry, 2013., p. 1105",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/297#section=Odor"
+				}
+			],
+			"note": "Pure methane has no smell; the smell of fuel gas is an odorant added to it."
+		},
+		{
+			"id": "propane",
+			"group": "game",
+			"smiles": "CCC",
+			"cid": 6334,
+			"species": [
+				"propane_vapour"
+			],
+			"decision": "described",
+			"words": "faint, gassy, petroleum",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Odorless [Note: A foul smelling odorant is often added when used for fuel purposes].",
+					"reference": "NIOSH. NIOSH Pocket Guide to Chemical Hazards & Other Databases CD-ROM. Department of Health & Human Services, Centers for Disease Prevention & Control. National Institute for Occupational Safety & Health. DHHS (NIOSH) Publication No. 2005-151 (2005)",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/6334#section=Odor"
+				},
+				{
+					"source": "PubChem, Physical Description (CAMEO Chemicals)",
+					"text": "colorless gas with a faint petroleum-like odor",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/6334#section=Physical-Description"
+				}
+			],
+			"threshold": {
+				"ppm": 1500,
+				"kind": "measured",
+				"source": "Nagata 2003, Measurement of odor threshold by triangle odor bag method, Table 2 (detection)",
+				"address": "https://www.env.go.jp/en/air/odor/measure/02_3_2.pdf",
+				"also": {
+					"pubchem_odor_threshold, calibrated": 1680.0
+				}
+			},
+			"pleasantness": {
+				"value": -0.1,
+				"basis": "the author's: faint and petroleum-like; the \"foul\" in its statement is the odorant added to fuel gas, not propane"
+			},
+			"irritant": false
+		},
+		{
+			"id": "butane",
+			"group": "game",
+			"smiles": "CCCC",
+			"cid": 7843,
+			"species": [
+				"butane_vapour"
+			],
+			"decision": "described",
+			"words": "faint, gassy, gasoline, disagreeable",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Faint, disagreeable odor",
+					"reference": "Lewis, R.J. Sr. (ed) Sax's Dangerous Properties of Industrial Materials. 11th Edition. Wiley-Interscience, Wiley & Sons, Inc. Hoboken, NJ. 2004., p. V2: 584",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/7843#section=Odor"
+				},
+				{
+					"source": "PubChem, Physical Description (NIOSH)",
+					"text": "Colorless gas with a gasoline-like or natural gas odor.",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/7843#section=Physical-Description"
+				}
+			],
+			"threshold": {
+				"ppm": 1200,
+				"kind": "measured",
+				"source": "Nagata 2003, Measurement of odor threshold by triangle odor bag method, Table 2 (detection)",
+				"address": "https://www.env.go.jp/en/air/odor/measure/02_3_2.pdf",
+				"why": "PubChem's statements hold Ruth 1986's 1.2 to 6.2 ppm, three orders under Nagata's 1,200 and Amoore & Hautala 1983's 2,700: not taken",
+				"also": {
+					"pubchem_odor_threshold, calibrated": 1.71
+				}
+			},
+			"pleasantness": {
+				"value": -0.51,
+				"basis": "its description's own word (pleasant or foul) and its words' estimate, in equal parts"
+			},
+			"irritant": false
+		},
+		{
+			"id": "methanol",
+			"group": "game",
+			"smiles": "CO",
+			"cid": 887,
+			"species": [
+				"methanol_vapour"
+			],
+			"decision": "described",
+			"words": "alcoholic, faint, pungent",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Slight alcoholic odor when pure; repulsive, pungent odor when crude",
+					"reference": "O'Neil, M.J. (ed.). The Merck Index - An Encyclopedia of Chemicals, Drugs, and Biologicals. Cambridge, UK:  Royal Society of Chemistry, 2013., p. 1106",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/887#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Characteristic pungent odor",
+					"reference": "NIOSH. NIOSH Pocket Guide to Chemical Hazards. Department of Health & Human Services, Centers for Disease Control & Prevention. National Institute for Occupational Safety & Health. DHHS (NIOSH) Publication No. 2010-168 (2010). Available from:  https://www.cdc.gov/niosh/npg",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/887#section=Odor"
+				}
+			],
+			"threshold": {
+				"ppm": 80.3,
+				"kind": "measured",
+				"source": "abraham_2012",
+				"also": {
+					"pubchem_odor_threshold": 288.0
+				}
+			},
+			"irritation": {
+				"ppm": 17500.0,
+				"source": "pubchem_odor_threshold",
+				"reference": "Ruth JH; Am Ind Hyg Assoc J 47: A-142-51 (1986)",
+				"address": "https://pubchem.ncbi.nlm.nih.gov/compound/887#section=Odor-Threshold"
+			},
+			"pleasantness": {
+				"value": -0.1,
+				"basis": "the author's: pure it has a \"slight alcoholic odor\" (the Merck Index); the procedure's value is the crude product's \"repulsive\""
+			},
+			"irritant": false
+		},
+		{
+			"id": "isopropanol",
+			"group": "game",
+			"smiles": "CC(C)O",
+			"cid": 3776,
+			"species": [
+				"isopropanol_vapour"
+			],
+			"decision": "described",
+			"words": "alcoholic, sharp, solvent, medicinal",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Slight odor resembling that of a mixture of ethanol and acetone",
+					"reference": "O'Neil, M.J. (ed.). The Merck Index - An Encyclopedia of Chemicals, Drugs, and Biologicals. Whitehouse Station, NJ:  Merck and Co., Inc., 2006., p. 901",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/3776#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Odor of rubbing alcohol",
+					"reference": "NIOSH. NIOSH Pocket Guide to Chemical Hazards. Department of Health & Human Services, Centers for Disease Prevention & Control. National Institute for Occupational Safety & Health. DHHS (NIOSH) Publication No. 2010-168 (2010). Available from, as of Oct 3, 2011: https://www.cdc.gov/niosh/npg/",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/3776#section=Odor"
+				}
+			],
+			"threshold": {
+				"ppm": 40.0,
+				"kind": "measured",
+				"source": "abraham_2012",
+				"also": {
+					"pubchem_odor_threshold": 36.2
+				}
+			},
+			"pleasantness": {
+				"value": 0.19,
+				"basis": "its description's own word (pleasant or foul) and its words' estimate, in equal parts"
+			},
+			"irritant": false
+		},
+		{
+			"id": "ammonia",
+			"group": "foul",
+			"smiles": "N",
+			"cid": 222,
+			"species": [
+				"ammonia"
+			],
+			"decision": "described",
+			"words": "ammoniacal, pungent, sharp, suffocating, irritating",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Sharp, cloying, repellent",
+					"reference": "Booth, N.H., L.E. McDonald (eds.). Veterinary Pharmacology and Therapeutics. 5th ed. Ames, Iowa: Iowa State University Press, 1982., p. 938",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/222#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Pungent, suffocating odor",
+					"reference": "NIOSH. NIOSH Pocket Guide to Chemical Hazards. Department of Health & Human Services, Centers for Disease Control & Prevention. National Institute for Occupational Safety & Health. DHHS (NIOSH) Publication No. 2010-168 (2010). Available from:  https://www.cdc.gov/niosh/npg",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/222#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Sharp, intensely irritating odor",
+					"reference": "Larranaga, M.D., Lewis, R.J. Sr., Lewis, R.A.; Hawley's Condensed Chemical Dictionary 16th  Edition. John Wiley & Sons, Inc. Hoboken, NJ 2016., p. 75",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/222#section=Odor"
+				}
+			],
+			"threshold": {
+				"ppm": 1.5,
+				"kind": "measured",
+				"source": "abraham_2012",
+				"also": {
+					"pubchem_odor_threshold": 3.26
+				}
+			},
+			"pleasantness": {
+				"value": -0.69,
+				"basis": "estimated from its words (a ridge on Keller's ratings)"
+			},
+			"irritant": true,
+			"irritation": {
+				"ppm": 103,
+				"source": "Ruth 1986, as PubChem's Odor Threshold quotes it: \"Irritating concentration = 72 mg/cu m\"",
+				"address": "https://pubchem.ncbi.nlm.nih.gov/compound/222#section=Odor-Threshold"
+			}
+		},
+		{
+			"id": "acetone",
+			"group": "sharp",
+			"smiles": "CC(C)=O",
+			"cid": 180,
+			"species": [
+				"acetone_vapour"
+			],
+			"decision": "described",
+			"words": "solvent, ketonic, sharp, sweetish, fruity",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Fruity odor",
+					"reference": "Verschueren, K. Handbook of Environmental Data on Organic Chemicals. Volumes 1-2. 4th ed. John Wiley & Sons. New York, NY. 2001, p. 107",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/180#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Characteristic odor",
+					"reference": "O'Neil, M.J. (ed.). The Merck Index - An Encyclopedia of Chemicals, Drugs, and Biologicals. Cambridge, UK:  Royal Society of Chemistry, 2013., p. 13",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/180#section=Odor"
+				}
+			],
+			"threshold": {
+				"ppm": 4.08,
+				"kind": "measured",
+				"source": "abraham_2012",
+				"also": {
+					"pubchem_odor_threshold": 44.3
+				}
+			},
+			"pleasantness": {
+				"value": -0.15,
+				"basis": "estimated from its words (a ridge on Keller's ratings)"
+			},
+			"irritant": false
+		},
+		{
+			"id": "hydrogen sulfide",
+			"group": "foul",
+			"smiles": "S",
+			"cid": 402,
+			"decision": "described",
+			"words": "rotten eggs, sulfurous, rotten, foul, offensive",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Strong odor of rotten eggs [Note: Sense of smell becomes rapidly fatigued & can NOT be relied upon to warn of the continuous presense of hydrogen sulfide].",
+					"reference": "NIOSH. NIOSH Pocket Guide to Chemical Hazards. DHHS (NIOSH) Publication No. 94-116. Washington, D.C.: U.S. Government Printing Office, June 1994., p. 170",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/402#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Offensive odor",
+					"reference": "Lewis, R.J. Sr.; Hawley's Condensed Chemical Dictionary 15th  Edition. John Wiley & Sons, Inc. New York, NY 2007., p. 668",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/402#section=Odor"
+				}
+			],
+			"threshold": {
+				"ppm": 0.00041,
+				"kind": "measured",
+				"source": "abraham_2012",
+				"also": {
+					"pubchem_odor_threshold": 0.00946
+				}
+			},
+			"pleasantness": {
+				"value": -0.72,
+				"basis": "its description's own word (pleasant or foul) and its words' estimate, in equal parts"
+			},
+			"irritant": false,
+			"irritation": {
+				"ppm": 50,
+				"source": "Sullivan & Krieger 1992, p. 712, as PubChem quotes it: \"Eye and respiratory tract irritation is noticeable at 50 ppm.\"",
+				"address": "https://pubchem.ncbi.nlm.nih.gov/compound/402"
+			},
+			"note": "The nose tires of it within minutes, and at dangerous levels it is no longer smelled: the smell is no warning (NIOSH)."
+		},
+		{
+			"id": "ethanethiol",
+			"group": "foul",
+			"smiles": "CCS",
+			"cid": 6343,
+			"decision": "described",
+			"words": "skunk, garlic, leek, sulfurous, alliaceous, penetrating, foul",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Leek-like odor",
+					"reference": "O'Neil, M.J. (ed.). The Merck Index - An Encyclopedia of  Chemicals, Drugs, and Biologicals. 13th Edition, Whitehouse  Station, NJ:  Merck and Co., Inc., 2001.",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/6343#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Penetrating garlic-like odor",
+					"reference": "Lewis, R.J. Sax's Dangerous Properties of Industrial  Materials. 10th ed. Volumes 1-3 New York, NY: John Wiley &  Sons Inc., 1999., p. V2: 1700",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/6343#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Strong, skunk-like odor.",
+					"reference": "NIOSH. NIOSH Pocket Guide to Chemical Hazards & Other Databases CD-ROM. Department of Health & Human Services, Centers for Disease Prevention & Control. National Institute for Occupational Safety& Health. DHHS (NIOSH) Publication No. 2004-103 (2003).",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/6343#section=Odor"
+				}
+			],
+			"threshold": {
+				"ppm": 8.7e-06,
+				"kind": "measured",
+				"source": "abraham_2012",
+				"also": {
+					"pubchem_odor_threshold": 0.000421
+				}
+			},
+			"pleasantness": {
+				"value": -0.78,
+				"basis": "the author's: as methanethiol's, of the same family and the same disgust (\"strong, skunk-like\", NIOSH); its own statements carry no word of pleasantness"
+			},
+			"irritant": true
+		},
+		{
+			"id": "methanethiol",
+			"group": "foul",
+			"smiles": "CS",
+			"cid": 878,
+			"decision": "described",
+			"words": "rotten cabbage, garlic, sulfurous, alliaceous, rotten, pungent, foul",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Odor of rotten cabbage",
+					"reference": "O'Neil, M.J. (ed.). The Merck Index - An Encyclopedia of Chemicals, Drugs, and Biologicals. Whitehouse Station, NJ:  Merck and Co., Inc., 2006., p. 1029",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/878#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Disagreeable odor like garlic",
+					"reference": "NIOSH. NIOSH Pocket Guide to Chemical Hazards. Department of Health & Human Services, Centers for Disease Prevention & Control. National Institute for Occupational Safety & Health. DHHS (NIOSH) Publication No. 2010-168 (2010). Available from, as of Jul 20, 2012: https://www.cdc.gov/niosh/npg/",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/878#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Pungent, decayed cabbage.",
+					"reference": "Verschueren, K. Handbook of Environmental Data on Organic Chemicals. Volumes 1-2. 4th ed. John Wiley & Sons. New York, NY. 2001, p. 1509",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/878#section=Odor"
+				}
+			],
+			"threshold": {
+				"ppm": 7e-05,
+				"kind": "measured",
+				"source": "abraham_2012",
+				"also": {
+					"pubchem_odor_threshold": 0.000309
+				}
+			},
+			"pleasantness": {
+				"value": -0.8,
+				"basis": "its description's own word (pleasant or foul) and its words' estimate, in equal parts"
+			},
+			"irritant": true
+		},
+		{
+			"id": "triethylamine",
+			"group": "foul",
+			"smiles": "CCN(CC)CC",
+			"cid": 8471,
+			"decision": "described",
+			"words": "ammoniacal, fishy, pungent",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Strong, ammoniacal ordor",
+					"reference": "Larranaga, M.D., Lewis, R.J. Sr., Lewis, R.A.; Hawley's Condensed Chemical Dictionary 16th  Edition. John Wiley & Sons, Inc. Hoboken, NJ 2016., p. 1370",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/8471#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Fishy",
+					"reference": "U.S. Coast Guard, Department of Transportation. CHRIS - Hazardous Chemical Data. Volume II. Washington, D.C.: U.S. Government Printing Office, 1984-5.",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/8471#section=Odor"
+				}
+			],
+			"threshold": {
+				"ppm": 0.0054,
+				"kind": "measured",
+				"source": "abraham_2012",
+				"also": {
+					"pubchem_odor_threshold": 0.192
+				}
+			},
+			"pleasantness": {
+				"value": -0.64,
+				"basis": "estimated from its words (a ridge on Keller's ratings)"
+			},
+			"irritant": false
+		},
+		{
+			"id": "trimethylamine",
+			"group": "foul",
+			"smiles": "CN(C)C",
+			"cid": 1146,
+			"decision": "described",
+			"words": "fishy, ammoniacal, pungent, rotten",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Pungent, fishy, ammoniacal",
+					"reference": "O'Neil, M.J. (ed.). The Merck Index - An Encyclopedia of Chemicals, Drugs, and Biologicals. Cambridge, UK:  Royal Society of Chemistry, 2013., p. 1799",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/1146#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Fishy, amine odor",
+					"reference": "NIOSH. NIOSH Pocket Guide to Chemical Hazards. Department of Health & Human Services, Centers for Disease Control & Prevention. National Institute for Occupational Safety & Health. DHHS (NIOSH) Publication No. 2010-168 (2010). Available from:  https://www.cdc.gov/niosh/npg",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/1146#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "A fish-like odor at low concentrations changing to an ammonia-like odor at higher concentrations.",
+					"reference": "Association of American Railroads. Emergency Handling of Hazardous Materials in Surface Transportation. Washington, DC: Association of American Railroads, Bureau of Explosives, 1994., p. 1086",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/1146#section=Odor"
+				}
+			],
+			"threshold": {
+				"ppm": 3.2e-05,
+				"kind": "measured",
+				"source": "Nagata 2003, Measurement of odor threshold by triangle odor bag method, Table 2 (detection)",
+				"address": "https://www.env.go.jp/en/air/odor/measure/02_3_2.pdf",
+				"also": {
+					"pubchem_odor_threshold, calibrated": 5.2e-05
+				}
+			},
+			"pleasantness": {
+				"value": -0.81,
+				"basis": "estimated from its words (a ridge on Keller's ratings)"
+			},
+			"irritant": true,
+			"note": "Fish-like when faint, ammonia-like when strong."
+		},
+		{
+			"id": "pyridine",
+			"group": "foul",
+			"smiles": "c1ccncc1",
+			"cid": 1049,
+			"decision": "described",
+			"words": "burnt, fishy, sharp, nauseating, sickening",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Sharp, nauseating",
+					"reference": "U.S. Coast Guard, Department of Transportation. CHRIS - Hazardous Chemical Data. Volume II. Washington, D.C.: U.S. Government Printing Office, 1984-5.",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/1049#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Burnt, sickening",
+					"reference": "Ruth JH; Am Ind Hyg Assoc J 47: A-149 (1986)",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/1049#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Nauseating fish-like odor.",
+					"reference": "NIOSH. NIOSH Pocket Guide to Chemical Hazards. DHHS (NIOSH) Publication No. 97-140. Washington, D.C. U.S. Government Printing Office, 1997., p. 272",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/1049#section=Odor"
+				}
+			],
+			"threshold": {
+				"ppm": 0.285,
+				"kind": "measured",
+				"source": "abraham_2012",
+				"also": {
+					"pubchem_odor_threshold": 0.283
+				}
+			},
+			"pleasantness": {
+				"value": -0.68,
+				"basis": "its description's own word (pleasant or foul) and its words' estimate, in equal parts"
+			},
+			"irritant": true
+		},
+		{
+			"id": "cadaverine",
+			"group": "foul",
+			"smiles": "NCCCCCN",
+			"cid": 273,
+			"decision": "described",
+			"words": "amine, ammoniacal, fishy, putrid, animal, foul",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "... partially responsible for the distinctive smell of urine and semen",
+					"reference": "ChemEurope; Encyclopedia of Chemistry. Cadaverine. Available from, as of April 13, 2011: https://www.chemeurope.com/en/encyclopedia/cadaverine.html",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/273#section=Odor"
+				},
+				{
+					"source": "PubChem, Physical Description (Haz-Map, from a supplier's safety data sheet)",
+					"text": "Colorless hygroscopic liquid with an amine-like odor",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/273#section=Physical-Description"
+				}
+			],
+			"threshold": {
+				"ppm": 0.05,
+				"kind": "estimated",
+				"source": "the student's reading of its structure (Stage 593)"
+			},
+			"pleasantness": {
+				"value": -0.69,
+				"basis": "estimated from its words (a ridge on Keller's ratings)"
+			},
+			"irritant": false,
+			"note": "Named for what it is found in. The statements found say only \"amine-like\": \"putrid\" is the author's, from the decay it is named for."
+		},
+		{
+			"id": "butyric acid",
+			"group": "foul",
+			"smiles": "CCCC(=O)O",
+			"cid": 264,
+			"decision": "described",
+			"words": "rancid butter, rancid, sour, cheesy, sweaty, penetrating",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Unpleasant, rancid odor",
+					"reference": "O'Neil, M.J. (ed.). The Merck Index - An Encyclopedia of  Chemicals, Drugs, and Biologicals. 13th Edition, Whitehouse  Station, NJ:  Merck and Co., Inc., 2001., p. 268",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/264#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Penetrating and obnoxious odor",
+					"reference": "Lewis, R.J. Sr.; Hawley's Condensed Chemical Dictionary 14th Edition. John Wiley & Sons, Inc. New York, NY 2001., p. 183",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/264#section=Odor"
+				}
+			],
+			"threshold": {
+				"ppm": 0.000563,
+				"kind": "measured",
+				"source": "abraham_2012",
+				"also": {
+					"pubchem_odor_threshold": 0.0263
+				}
+			},
+			"pleasantness": {
+				"value": -0.81,
+				"basis": "measured: Keller & Vosshall 2016, the raters' mean where they smelled it at 87 of 100, stretched by 1.4"
+			},
+			"irritant": true,
+			"note": "With ethanol it makes ethyl butyrate, which smells of pineapple."
+		},
+		{
+			"id": "acetic acid",
+			"group": "sharp",
+			"smiles": "CC(=O)O",
+			"cid": 176,
+			"decision": "described",
+			"words": "vinegar, sour, acetic, pungent, sharp",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Pungent",
+					"reference": "O'Neil, M.J. (ed.). The Merck Index - An Encyclopedia of Chemicals, Drugs, and Biologicals. Cambridge, UK:  Royal Society of Chemistry, 2013., p. 11",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/176#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Sour, vinegar-like odor",
+					"reference": "NIOSH. NIOSH Pocket Guide to Chemical Hazards. Department of Health & Human Services, Centers for Disease Control & Prevention. National Institute for Occupational Safety & Health. DHHS (NIOSH) Publication No. 2010-168 (2010). Available from:  https://www.cdc.gov/niosh/npg",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/176#section=Odor"
+				}
+			],
+			"threshold": {
+				"ppm": 0.00559,
+				"kind": "measured",
+				"source": "abraham_2012",
+				"also": {
+					"pubchem_odor_threshold": 1.07
+				}
+			},
+			"pleasantness": {
+				"value": -0.68,
+				"basis": "estimated from its words (a ridge on Keller's ratings)"
+			},
+			"irritant": true,
+			"irritation": {
+				"ppm": 10.2,
+				"source": "Ruth 1986, as PubChem's Odor Threshold quotes it: \"Irritating concn: 25 mg/cu m\"",
+				"address": "https://pubchem.ncbi.nlm.nih.gov/compound/176#section=Odor-Threshold"
+			}
+		},
+		{
+			"id": "chlorine",
+			"group": "sharp",
+			"smiles": "ClCl",
+			"cid": 24526,
+			"decision": "described",
+			"words": "bleach, pungent, suffocating, irritating, choking",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Suffocating odor",
+					"reference": "O'Neil, M.J. (ed.). The Merck Index - An Encyclopedia of Chemicals, Drugs, and Biologicals. Cambridge, UK:  Royal Society of Chemistry, 2013., p. 372",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/24526#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Pungent, irritating",
+					"reference": "NIOSH. NIOSH Pocket Guide to Chemical Hazards. Department of Health & Human Services, Centers for Disease Control & Prevention. National Institute for Occupational Safety & Health. DHHS (NIOSH) Publication No. 2010-168 (2010). Available from:  https://www.cdc.gov/niosh/npg",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/24526#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Odor like concentrated bleach",
+					"reference": "Compton JAF; Military Chemical and Biological Agents. Chemical and Toxicological Properties. Caldwell, NJ: Telford Press, pp. 113-118 (1987)",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/24526#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Irritating, bleach-like choking odor",
+					"reference": "NOAA; CAMEO Chemicals. Database of Hazardous Materials. Chlorine (7782-50-5). Natl Ocean Atmos Admin, Off Resp Rest; NOAA Ocean Serv. Available from, as of July 8, 2016: https://cameochemicals.noaa.gov/",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/24526#section=Odor"
+				}
+			],
+			"threshold": {
+				"ppm": 0.049,
+				"kind": "measured",
+				"source": "Nagata 2003, Measurement of odor threshold by triangle odor bag method, Table 2 (detection)",
+				"address": "https://www.env.go.jp/en/air/odor/measure/02_3_2.pdf",
+				"also": {
+					"pubchem_odor_threshold, calibrated": 0.0364
+				}
+			},
+			"pleasantness": {
+				"value": -0.7,
+				"basis": "estimated from its words (a ridge on Keller's ratings)"
+			},
+			"irritant": true,
+			"irritation": {
+				"ppm": 3.1,
+				"source": "Ruth 1986 (Am Ind Hyg Assoc J 47:A-142), as PubChem's Odor Threshold quotes it: \"Irritating concn= 9.00 mg/cu m\"",
+				"address": "https://pubchem.ncbi.nlm.nih.gov/compound/24526#section=Odor-Threshold"
+			}
+		},
+		{
+			"id": "bromine",
+			"group": "sharp",
+			"smiles": "BrBr",
+			"cid": 24408,
+			"decision": "described",
+			"words": "suffocating, bleach, penetrating, harsh",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Suffocating odor",
+					"reference": "O'Neil, M.J. (ed.). The Merck Index - An Encyclopedia of Chemicals, Drugs, and Biologicals. Cambridge, UK:  Royal Society of Chemistry, 2013., p. 246",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/24408#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Bleachy, penetrating",
+					"reference": "Ruth JH; Am Ind Hyg Assoc J 47: A-142-51 (1986)",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/24408#section=Odor"
+				}
+			],
+			"threshold": {
+				"ppm": 0.0233,
+				"kind": "calibrated",
+				"source": "pubchem_odor_threshold",
+				"said_ppm": 0.148
+			},
+			"pleasantness": {
+				"value": -0.6,
+				"basis": "estimated from its words (a ridge on Keller's ratings)"
+			},
+			"irritant": true
+		},
+		{
+			"id": "diethyl ether",
+			"group": "sharp",
+			"smiles": "CCOCC",
+			"cid": 3283,
+			"decision": "described",
+			"words": "ethereal, sweetish, pungent",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Sweetish, pungent odor",
+					"reference": "O'Neil, M.J. (ed.). The Merck Index - An Encyclopedia of  Chemicals, Drugs, and Biologicals. 13th Edition, Whitehouse  Station, NJ:  Merck and Co., Inc., 2001., p. 677",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/3283#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Ethereal odor",
+					"reference": "Ashford, R.D. Ashford's Dictionary of Industrial Chemicals. London, England: Wavelength Publications Ltd., 1994., p. 303",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/3283#section=Odor"
+				}
+			],
+			"threshold": {
+				"ppm": 0.0835,
+				"kind": "calibrated",
+				"source": "pubchem_odor_threshold",
+				"said_ppm": 0.533
+			},
+			"pleasantness": {
+				"value": -0.29,
+				"basis": "estimated from its words (a ridge on Keller's ratings)"
+			},
+			"irritant": true
+		},
+		{
+			"id": "formaldehyde",
+			"group": "sharp",
+			"smiles": "C=O",
+			"cid": 712,
+			"decision": "described",
+			"words": "pungent, suffocating, irritating, sharp",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Pungent, suffocating odor",
+					"reference": "O'Neil, M.J. (ed.). The Merck Index - An Encyclopedia of Chemicals, Drugs, and Biologicals. Cambridge, UK:  Royal Society of Chemistry, 2013., p. 778",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/712#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Pungent, irritating odor /Formaldehyde solution/",
+					"reference": "Osol, A. (ed.). Remington's Pharmaceutical Sciences. 16th ed. Easton, Pennsylvania: Mack Publishing Co., 1980., p. 1110",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/712#section=Odor"
+				}
+			],
+			"threshold": {
+				"ppm": 0.5,
+				"kind": "measured",
+				"source": "abraham_2012",
+				"also": {
+					"pubchem_odor_threshold": 0.422
+				}
+			},
+			"pleasantness": {
+				"value": -0.68,
+				"basis": "estimated from its words (a ridge on Keller's ratings)"
+			},
+			"irritant": true,
+			"irritation": {
+				"ppm": 1.0,
+				"source": "Sullivan & Krieger 1999, p. 1009, as PubChem quotes it: \"The threshold for slight eye irritation is near 1.0 ppm.\"",
+				"address": "https://pubchem.ncbi.nlm.nih.gov/compound/712"
+			}
+		},
+		{
+			"id": "isoamyl acetate",
+			"group": "sweet",
+			"smiles": "CC(=O)OCCC(C)C",
+			"cid": 31276,
+			"decision": "described",
+			"words": "banana, pear, fruity, sweet, fragrant",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Pear-like odor",
+					"reference": "O'Neil, M.J. (ed.). The Merck Index - An Encyclopedia of Chemicals, Drugs, and Biologicals. Cambridge, UK:  Royal Society of Chemistry, 2013., p. 951",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/31276#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Fruity, banana, sweet, fragrant, powerful odor",
+					"reference": "Burdock, G.A. (ed.). Fenaroli's Handbook of Flavor       Ingredients. 6th ed.Boca Raton, FL 2010, p. 960",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/31276#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Sweet fruity smell",
+					"reference": "Fahlbusch et al; Flavors and Fragrances. Ullmann's Encyclopedia of Industrial Chemistry. 7th ed. (1999-2015). New York, NY: John Wiley & Sons. Online Posting Date: January 15, 2003.",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/31276#section=Odor"
+				}
+			],
+			"threshold": {
+				"ppm": 0.13,
+				"kind": "calibrated",
+				"source": "pubchem_odor_threshold",
+				"said_ppm": 0.829
+			},
+			"pleasantness": {
+				"value": 0.26,
+				"basis": "measured: Keller & Vosshall 2016, the raters' mean where they smelled it at 50 of 100, stretched by 1.4"
+			},
+			"irritant": false
+		},
+		{
+			"id": "ethyl acetate",
+			"group": "sweet",
+			"smiles": "CCOC(C)=O",
+			"cid": 8857,
+			"decision": "described",
+			"words": "ethereal, fruity, fragrant, pineapple, brandy, solvent",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "CHARACTERISTIC ETHER-LIKE ODOR REMINISCENT OF PINEAPPLE.",
+					"reference": "Fenaroli's Handbook of Flavor Ingredients. Volume 2. Edited, translated, and revised by T.E. Furia and N. Bellanca. 2nd ed. Cleveland: The Chemical Rubber Co., 1975., p. 157",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/8857#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Fragrant odor",
+					"reference": "Sax, N.I. Dangerous Properties of Industrial Materials. 6th ed. New York, NY: Van Nostrand Reinhold, 1984., p. 1315",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/8857#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Ether-like, fruity odor",
+					"reference": "NIOSH. NIOSH Pocket Guide to Chemical Hazards. Department of Health & Human Services, Centers for Disease Control & Prevention. National Institute for Occupational Safety & Health. DHHS (NIOSH) Publication No. 2010-168 (2010). Available from:  https://www.cdc.gov/niosh/npg",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/8857#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Fruity with a brandy note",
+					"reference": "Fahlbusch KG et al; Flavors and Fragrances. Ullmann's Encyclopedia of Industrial Chemistry. 7th ed. (1999-2014). New York, NY: John Wiley & Sons. Online Posting Date: 15 Jan 2003",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/8857#section=Odor"
+				}
+			],
+			"threshold": {
+				"ppm": 3.91,
+				"kind": "measured",
+				"source": "abraham_2012",
+				"also": {
+					"pubchem_odor_threshold": 5.32
+				}
+			},
+			"irritation": {
+				"ppm": 97.1,
+				"source": "pubchem_odor_threshold",
+				"reference": "Ruth JH; Am Ind Hyg Assoc J 47: A-142-51 (1986)",
+				"address": "https://pubchem.ncbi.nlm.nih.gov/compound/8857#section=Odor-Threshold"
+			},
+			"pleasantness": {
+				"value": 0.32,
+				"basis": "its description's own word (pleasant or foul) and its words' estimate, in equal parts"
+			},
+			"irritant": false
+		},
+		{
+			"id": "ethyl butyrate",
+			"group": "sweet",
+			"smiles": "CCCC(=O)OCC",
+			"cid": 7762,
+			"decision": "described",
+			"words": "pineapple, fruity, sweet, juicy, tropical",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Pineapple odor",
+					"reference": "O'Neil, M.J. (ed.). The Merck Index - An Encyclopedia of Chemicals, Drugs, and Biologicals. Cambridge, UK:  Royal Society of Chemistry, 2013., p. 699",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/7762#section=Odor"
+				}
+			],
+			"threshold": {
+				"ppm": 4e-05,
+				"kind": "measured",
+				"source": "Nagata 2003, Measurement of odor threshold by triangle odor bag method, Table 2 (detection)",
+				"address": "https://www.env.go.jp/en/air/odor/measure/02_3_2.pdf"
+			},
+			"pleasantness": {
+				"value": 0.31,
+				"basis": "measured: Keller & Vosshall 2016, the raters' mean where they smelled it at 78 of 100, stretched by 1.4"
+			},
+			"irritant": false,
+			"note": "Made from butyric acid and ethanol: a foul smell turned into a sweet one."
+		},
+		{
+			"id": "methyl salicylate",
+			"group": "sweet",
+			"smiles": "COC(=O)c1ccccc1O",
+			"cid": 4133,
+			"decision": "described",
+			"words": "wintergreen, minty, sweet, medicinal",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "LIQUID HAVING THE CHARACTERISTIC ODOR OF WINTERGREEN",
+					"reference": "Goodman, L.S., and A. Gilman. (eds.) The Pharmacological Basis of Therapeutics. 5th ed. New York: Macmillan Publishing Co., Inc., 1975., p. 335",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/4133#section=Odor"
+				}
+			],
+			"threshold": {
+				"ppm": 0.016,
+				"kind": "estimated",
+				"source": "the student's reading of its structure (Stage 593)"
+			},
+			"pleasantness": {
+				"value": 0.3,
+				"basis": "measured: Keller & Vosshall 2016, the raters' mean where they smelled it at 72 of 100, stretched by 1.4"
+			},
+			"irritant": false
+		},
+		{
+			"id": "benzaldehyde",
+			"group": "sweet",
+			"smiles": "O=Cc1ccccc1",
+			"cid": 240,
+			"decision": "described",
+			"words": "bitter almond, almond, cherry, sweet, aromatic",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Characteristic odor or volatile oil of almond",
+					"reference": "O'Neil, M.J. (ed.). The Merck Index - An Encyclopedia of Chemicals, Drugs, and Biologicals. Cambridge, UK:  Royal Society of Chemistry, 2013., p. 186",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/240#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Odor resembling oil of bitter almond",
+					"reference": "Larranaga, M.D., Lewis, R.J. Sr., Lewis, R.A.; Hawley's Condensed Chemical Dictionary 16th  Edition. John Wiley & Sons, Inc. Hoboken, NJ 2016., p. 150",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/240#section=Odor"
+				}
+			],
+			"threshold": {
+				"ppm": 0.045,
+				"kind": "measured",
+				"source": "OECD SIDS 1996 (0.2 mg/m3), as given by the German committee on indoor guide values, Bundesgesundheitsblatt 2010, 53:636, p. 637",
+				"address": "https://www.umweltbundesamt.de/system/files/medien/pdfs/benzaldehyd.pdf"
+			},
+			"pleasantness": {
+				"value": 0.32,
+				"basis": "measured: Keller & Vosshall 2016, the raters' mean where they smelled it at 77 of 100, stretched by 1.4"
+			},
+			"irritant": false
+		},
+		{
+			"id": "hydrogen cyanide",
+			"group": "sweet",
+			"smiles": "C#N",
+			"cid": 768,
+			"decision": "described",
+			"words": "bitter almond, almond, bitter, faint, sweetish",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Bitter almond odor",
+					"reference": "NOAA; CAMEO Chemicals. Database of Hazardous Materials. Hydrogen cyanide (74-90-8). Natl Ocean Atmos Admin, Off Resp Rest; NOAA Ocean Serv. Available from, as of Dec 20, 2017: https://cameochemicals.noaa.gov/",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/768#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "... Bitter, almond-like odor.",
+					"reference": "NIOSH. NIOSH Pocket Guide to Chemical Hazards. Department of Health & Human Services, Centers for Disease Control & Prevention. National Institute for Occupational Safety & Health. DHHS (NIOSH) Publication No. 2010-168 (2010). Available from:  https://www.cdc.gov/niosh/npg",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/768#section=Odor"
+				},
+				{
+					"source": "PubChem, Odor Threshold (ATSDR, Toxicological Profile for Cyanide, 2006, p. 105)",
+					"text": "Approximately 60 to 70% of the population can detect the bitter almond odor of hydrogen cyanide. ... up to 20% of all individuals are genetically unable to smell hydrogen cyanide.",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/768#section=Odor-Threshold"
+				}
+			],
+			"threshold": {
+				"ppm": 0.42,
+				"kind": "calibrated",
+				"source": "pubchem_odor_threshold",
+				"said_ppm": 2.68
+			},
+			"pleasantness": {
+				"value": 0.2,
+				"basis": "the author's: it smells as benzaldehyde does (bitter almond), which Keller's raters gave +0.32; fainter"
+			},
+			"irritant": false,
+			"note": "Some people cannot smell it at all: up to a fifth of everyone, by inheritance (ATSDR 2006). The smell is no warning."
+		},
+		{
+			"id": "(R)-limonene",
+			"group": "sweet",
+			"smiles": "CC1=CC[C@@H](CC1)C(=C)C",
+			"cid": 440917,
+			"decision": "described",
+			"words": "orange, citrus, fresh, sweet",
+			"said": [
+				{
+					"source": "Leffingwell, Chirality & Odour Perception: The Limonenes",
+					"text": "fresh citrus, orange-like",
+					"address": "http://www.leffingwell.com/chirality/limonene.htm"
+				},
+				{
+					"source": "PubChem, Physical Description (CAMEO Chemicals; NTP 1992)",
+					"text": "pleasant lemon-like odor",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/440917#section=Physical-Description"
+				}
+			],
+			"threshold": {
+				"ppm": 0.038,
+				"kind": "measured",
+				"source": "Nagata 2003, Measurement of odor threshold by triangle odor bag method, Table 2 (detection)",
+				"address": "https://www.env.go.jp/en/air/odor/measure/02_3_2.pdf",
+				"why": "Nagata's \"limonene\", which image is not said; Cain et al. 2007 (Indoor Air 17:337) measured d-limonene at 0.008 to 0.015 ppm; Abraham's 1.2 stands alone",
+				"also": {
+					"abraham_2012": 1.2
+				}
+			},
+			"pleasantness": {
+				"value": 0.5,
+				"basis": "the author's: \"pleasant lemon-like odor\" (CAMEO), \"fresh citrus, orange-like\" (Leffingwell); Keller's raters hardly smelled it (31 of 100) and are not taken"
+			},
+			"irritant": false,
+			"note": "Its mirror image smells of turpentine: the same atoms, the other hand."
+		},
+		{
+			"id": "(S)-limonene",
+			"group": "sweet",
+			"smiles": "CC1=CC[C@H](CC1)C(=C)C",
+			"cid": 439250,
+			"decision": "described",
+			"words": "turpentine, lemon, piney, terpenic, harsh",
+			"said": [
+				{
+					"source": "Leffingwell, Chirality & Odour Perception: The Limonenes",
+					"text": "harsh, turpentine-like, lemon note",
+					"address": "http://www.leffingwell.com/chirality/limonene.htm"
+				},
+				{
+					"source": "PubChem, Physical Description (Haz-Map)",
+					"text": "lemon-like odor",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/439250#section=Physical-Description"
+				}
+			],
+			"threshold": {
+				"ppm": 0.038,
+				"kind": "measured",
+				"source": "Nagata 2003, Measurement of odor threshold by triangle odor bag method, Table 2 (detection)",
+				"address": "https://www.env.go.jp/en/air/odor/measure/02_3_2.pdf",
+				"why": "Nagata's \"limonene\", which image is not said: no threshold in air of this image alone was found",
+				"also": {
+					"abraham_2012": 1.2
+				}
+			},
+			"pleasantness": {
+				"value": -0.26,
+				"basis": "estimated from its words (a ridge on Keller's ratings)"
+			},
+			"irritant": false,
+			"note": "Its mirror image smells of oranges: the same atoms, the other hand."
+		},
+		{
+			"id": "(R)-carvone",
+			"group": "sweet",
+			"smiles": "CC1=CC[C@H](CC1=O)C(=C)C",
+			"cid": 439570,
+			"decision": "described",
+			"words": "spearmint, minty, sweet, fresh, herbal",
+			"said": [
+				{
+					"source": "Leffingwell, Chirality & Odour Perception: The Carvones",
+					"text": "Sweet spearmint, fresh herbal",
+					"address": "http://www.leffingwell.com/chirality/carvone.htm"
+				},
+				{
+					"source": "PubChem, Physical Description (JECFA)",
+					"text": "(l-form) colourless to pale strawberry coloured liquid with a spearmint-like odour",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/439570#section=Physical-Description"
+				},
+				{
+					"source": "Friedman & Miller 1971, Science 172:1044",
+					"text": "The enantiomers R-(-)- and S-(+)-carvone are the organoleptic constituents in oil of spearmint and caraway, respectively.",
+					"address": "https://pubmed.ncbi.nlm.nih.gov/5573954/"
+				}
+			],
+			"threshold": {
+				"ppm": 0.013,
+				"kind": "estimated",
+				"source": "the student's reading of its structure (Stage 593)",
+				"why": "no threshold in air was found for either carvone (PubChem, Nagata 2003; Leitereg et al. 1971's values are from sniffed bottles, where the spearmint image was smelled at some fifty times less than the caraway one)"
+			},
+			"pleasantness": {
+				"value": 0.8,
+				"basis": "measured: Keller & Vosshall 2016, the raters' mean where they smelled it at 84 of 100, stretched by 1.4"
+			},
+			"irritant": false,
+			"note": "Its mirror image smells of caraway: the same atoms, the other hand."
+		},
+		{
+			"id": "(S)-carvone",
+			"group": "sweet",
+			"smiles": "CC1=CC[C@@H](CC1=O)C(=C)C",
+			"cid": 16724,
+			"decision": "described",
+			"words": "caraway, spicy, fresh, herbal",
+			"said": [
+				{
+					"source": "Leffingwell, Chirality & Odour Perception: The Carvones",
+					"text": "caraway, fresh herbal",
+					"address": "http://www.leffingwell.com/chirality/carvone.htm"
+				},
+				{
+					"source": "PubChem, Physical Description (JECFA)",
+					"text": "((+)-form) colourless to light yellow liquid with a caraway-like odour",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/16724#section=Physical-Description"
+				},
+				{
+					"source": "Friedman & Miller 1971, Science 172:1044",
+					"text": "The enantiomers R-(-)- and S-(+)-carvone are the organoleptic constituents in oil of spearmint and caraway, respectively.",
+					"address": "https://pubmed.ncbi.nlm.nih.gov/5573954/"
+				}
+			],
+			"threshold": {
+				"ppm": 0.013,
+				"kind": "estimated",
+				"source": "the student's reading of its structure (Stage 593)",
+				"why": "no threshold in air was found for either carvone (PubChem, Nagata 2003; Leitereg et al. 1971's values are from sniffed bottles, where the spearmint image was smelled at some fifty times less than the caraway one)"
+			},
+			"pleasantness": {
+				"value": 0.06,
+				"basis": "estimated from its words (a ridge on Keller's ratings)"
+			},
+			"irritant": false,
+			"note": "Its mirror image smells of spearmint: the same atoms, the other hand."
+		},
+		{
+			"id": "sulfur dioxide",
+			"group": "classic",
+			"smiles": "O=S=O",
+			"cid": 1119,
+			"decision": "described",
+			"words": "burnt matches, suffocating, pungent, irritating, acrid",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Strong suffocating odor",
+					"reference": "O'Neil, M.J. (ed.). The Merck Index - An Encyclopedia of Chemicals, Drugs, and Biologicals. Cambridge, UK:  Royal Society of Chemistry, 2013., p. 1659",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/1119#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "... Characteristic, irritating, pungent odor ...",
+					"reference": "NIOSH. NIOSH Pocket Guide to Chemical Hazards. Department of Health & Human Services, Centers for Disease Control & Prevention. National Institute for Occupational Safety & Health. DHHS (NIOSH) Publication No. 2010-168 (2010). Available from:  https://www.cdc.gov/niosh/npg",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/1119#section=Odor"
+				}
+			],
+			"threshold": {
+				"ppm": 0.87,
+				"kind": "measured",
+				"source": "abraham_2012",
+				"also": {
+					"pubchem_odor_threshold": 1.05
+				}
+			},
+			"pleasantness": {
+				"value": -0.72,
+				"basis": "estimated from its words (a ridge on Keller's ratings)"
+			},
+			"irritant": true,
+			"irritation": {
+				"ppm": 1.9,
+				"source": "Ruth 1986, as PubChem's Odor Threshold quotes it: \"Irritating odor concn: 5.0 mg/cu m\"",
+				"address": "https://pubchem.ncbi.nlm.nih.gov/compound/1119#section=Odor-Threshold"
+			}
+		},
+		{
+			"id": "hydrogen chloride",
+			"group": "classic",
+			"smiles": "Cl",
+			"cid": 313,
+			"decision": "described",
+			"words": "pungent, irritating, sharp, sour, acrid",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Pungent, irritating odor",
+					"reference": "NIOSH. NIOSH Pocket Guide to Chemical Hazards. Department of Health & Human Services, Centers for Disease Control & Prevention. National Institute for Occupational Safety & Health. DHHS (NIOSH) Publication No. 2010-168 (2010). Available from:  https://www.cdc.gov/niosh/npg",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/313#section=Odor"
+				}
+			],
+			"threshold": {
+				"ppm": 0.049,
+				"kind": "measured",
+				"source": "abraham_2012",
+				"also": {
+					"pubchem_odor_threshold": 1.57
+				}
+			},
+			"irritation": {
+				"ppm": 32.9,
+				"source": "pubchem_odor_threshold",
+				"reference": "Ruth JH; Am Ind Hyg J 47: A142-51 (1986)",
+				"address": "https://pubchem.ncbi.nlm.nih.gov/compound/313#section=Odor-Threshold"
+			},
+			"pleasantness": {
+				"value": -0.66,
+				"basis": "estimated from its words (a ridge on Keller's ratings)"
+			},
+			"irritant": true
+		},
+		{
+			"id": "nitrogen dioxide",
+			"group": "classic",
+			"smiles": "[O]N=O",
+			"cid": 3032552,
+			"decision": "described",
+			"words": "acrid, pungent, sweetish, irritating, harsh",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Sweetish, acrid.",
+					"reference": "Ruth JH; Am Ind Hyg Assoc J 47: A-142-51 (1986)",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/3032552#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Pungent, acrid odor",
+					"reference": "NIOSH. NIOSH Pocket Guide to Chemical Hazards & Other Databases CD-ROM. Department of Health & Human Services, Centers for Disease Prevention & Control. National Institute for Occupational Safety & Health. DHHS (NIOSH) Publication No. 2005-151 (2005)",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/3032552#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Healthy subjects can detect the odor of NO2, in some cases at concentrations below 188 ug/cu m (0.1 ppm).",
+					"reference": "WHO; Environ Health Criteria 188: Nitrogen Dioxide p.13 (1997)",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/3032552#section=Odor"
+				}
+			],
+			"threshold": {
+				"ppm": 0.12,
+				"kind": "measured",
+				"source": "Nagata 2003, Measurement of odor threshold by triangle odor bag method, Table 2 (detection)",
+				"address": "https://www.env.go.jp/en/air/odor/measure/02_3_2.pdf",
+				"also": {
+					"pubchem_odor_threshold, calibrated": 0.0699
+				}
+			},
+			"irritation": {
+				"ppm": 10.6,
+				"source": "pubchem_odor_threshold",
+				"reference": "Ruth JH; Am Ind Hyg Assoc J 47: A-142-51 (1986)",
+				"address": "https://pubchem.ncbi.nlm.nih.gov/compound/3032552#section=Odor-Threshold"
+			},
+			"pleasantness": {
+				"value": -0.53,
+				"basis": "estimated from its words (a ridge on Keller's ratings)"
+			},
+			"irritant": true
+		},
+		{
+			"id": "ozone",
+			"group": "classic",
+			"smiles": "O=[O+][O-]",
+			"cid": 24823,
+			"decision": "described",
+			"words": "ozone, pungent, sharp, clean, fresh",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "CHARACTERISTIC ODOR IN CONCN LESS THAN 2 PPM",
+					"reference": "Budavari, S. (ed.). The Merck Index - Encyclopedia of Chemicals, Drugs and Biologicals. Rahway, NJ: Merck and Co., Inc., 1989., p. 1105",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/24823#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Pungent odor",
+					"reference": "Lewis, R.J., Sr (Ed.). Hawley's Condensed Chemical Dictionary. 12th ed. New York, NY: Van Nostrand Rheinhold Co., 1993, p. 864",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/24823#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Very pungent odor.",
+					"reference": "NIOSH. NIOSH Pocket Guide to Chemical Hazards. DHHS (NIOSH) Publication No. 94-116. Washington, D.C.: U.S. Government Printing Office, June 1994., p. 238",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/24823#section=Odor"
+				}
+			],
+			"threshold": {
+				"ppm": 0.0032,
+				"kind": "measured",
+				"source": "Nagata 2003, Measurement of odor threshold by triangle odor bag method, Table 2 (detection)",
+				"address": "https://www.env.go.jp/en/air/odor/measure/02_3_2.pdf",
+				"also": {
+					"pubchem_odor_threshold, calibrated": 0.00237
+				}
+			},
+			"pleasantness": {
+				"value": -0.55,
+				"basis": "estimated from its words (a ridge on Keller's ratings)"
+			},
+			"irritant": true
+		},
+		{
+			"id": "carbon monoxide",
+			"group": "classic",
+			"smiles": "[C-]#[O+]",
+			"cid": 281,
+			"decision": "odourless",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Odorless",
+					"reference": "NIOSH. NIOSH Pocket Guide to Chemical Hazards & Other Databases CD-ROM. Department of Health & Human Services, Centers for Disease Prevention & Control. National Institute for Occupational Safety & Health. DHHS (NIOSH) Publication No. 2005-151 (2005)",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/281#section=Odor"
+				}
+			],
+			"note": "No smell warns of it."
+		},
+		{
+			"id": "phosphine",
+			"group": "classic",
+			"smiles": "P",
+			"cid": 24404,
+			"decision": "described",
+			"words": "garlic, decaying fish, fishy, alliaceous, foul, disagreeable",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Disagreeable, garlic-like odor.",
+					"reference": "Larranaga, M.D., Lewis, R.J. Sr., Lewis, R.A.; Hawley's Condensed Chemical Dictionary 16th  Edition. John Wiley & Sons, Inc. Hoboken, NJ 2016., p. 1072",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/24404#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Foul odor of decaying fish",
+					"reference": "Lewis, R.J. Sr. (ed) Sax's Dangerous Properties of Industrial Materials. 12th Edition. Wiley-Interscience, Wiley & Sons, Inc. Hoboken, NJ. 2012., p. V5: 3621",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/24404#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Fish- or garlic-like odor [Note: Pure compound is odorless].",
+					"reference": "NIOSH. NIOSH Pocket Guide to Chemical Hazards. Department of Health & Human Services, Centers for Disease Control & Prevention. National Institute for Occupational Safety & Health. DHHS (NIOSH) Publication No. 2010-168 (2010). Available from:  https://www.cdc.gov/niosh/npg",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/24404#section=Odor"
+				}
+			],
+			"threshold": {
+				"ppm": 0.0658,
+				"kind": "calibrated",
+				"source": "pubchem_odor_threshold",
+				"said_ppm": 0.42
+			},
+			"pleasantness": {
+				"value": -0.75,
+				"basis": "its description's own word (pleasant or foul) and its words' estimate, in equal parts"
+			},
+			"irritant": false,
+			"note": "Pure it has no smell: what is smelled is what comes with it (NIOSH)."
+		},
+		{
+			"id": "carbon disulfide",
+			"group": "classic",
+			"smiles": "S=C=S",
+			"cid": 6348,
+			"decision": "described",
+			"words": "foul, rotten, sulfurous, sweetish, ethereal",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Purest distillates have sweet, pleasing, and ethereal odor ... usual commercial and reagent grades are foul smelling",
+					"reference": "O'Neil, M.J. (ed.). The Merck Index - An Encyclopedia of Chemicals, Drugs, and Biologicals. Cambridge, UK:  Royal Society of Chemistry, 2013., p. 316",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/6348#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "When pure, carbon disulfide has sweetish aromatic odor similar to that of chloroform.",
+					"reference": "WHO; Environ Health Criteria: Carbon Disulfide p.1 (1979)",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/6348#section=Odor"
+				}
+			],
+			"threshold": {
+				"ppm": 0.21,
+				"kind": "measured",
+				"source": "abraham_2012",
+				"also": {
+					"pubchem_odor_threshold": 0.112
+				}
+			},
+			"pleasantness": {
+				"value": -0.7,
+				"basis": "its description's own word (pleasant or foul) and its words' estimate, in equal parts"
+			},
+			"irritant": false,
+			"note": "Pure it is sweet and ethereal; what a reagent bottle holds is foul (the Merck Index)."
+		},
+		{
+			"id": "hydrogen peroxide",
+			"group": "classic",
+			"smiles": "OO",
+			"cid": 784,
+			"decision": "odourless",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Odorless, or having an odor resembling that of ozone",
+					"reference": "Osol, A. and J.E. Hoover, et al. (eds.). Remington's Pharmaceutical Sciences. 15th ed. Easton, Pennsylvania: Mack Publishing Co., 1975., p. 1092",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/784#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "... Slightly sharp odor ...",
+					"reference": "NIOSH. NIOSH Pocket Guide to Chemical Hazards. Department of Health & Human Services, Centers for Disease Control & Prevention. National Institute for Occupational Safety & Health. DHHS (NIOSH) Publication No. 2010-168 (2010). Available from:  https://www.cdc.gov/niosh/npg",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/784#section=Odor"
+				}
+			],
+			"searched": "No odour threshold in air was found (PubChem, Nagata 2003), and Remington's calls it \"odorless, or having an odor resembling that of ozone\"; NIOSH calls the liquid's odour \"slightly sharp\". Settled as odourless at what a bench puts in the air, until a threshold is found."
+		},
+		{
+			"id": "nitric acid",
+			"group": "classic",
+			"smiles": "O=[N+]([O-])O",
+			"cid": 944,
+			"decision": "described",
+			"words": "acrid, suffocating, choking, sweetish",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Characteristic choking odor",
+					"reference": "O'Neil, M.J. (ed.). The Merck Index - An Encyclopedia of Chemicals, Drugs, and Biologicals. Whitehouse Station, NJ:  Merck and Co., Inc., 2006., p. 1138",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/944#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Acrid; Sweet to acrid",
+					"reference": "U.S. Coast Guard, Department of Transportation. CHRIS - Hazardous Chemical Data. Volume II. Washington, D.C.: U.S. Government Printing Office, 1984-5.",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/944#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Acrid, suffocating odor",
+					"reference": "NIOSH. NIOSH Pocket Guide to Chemical Hazards & Other Databases CD-ROM. Department of Health & Human Services, Centers for Disease Prevention & Control. National Institute for Occupational Safety & Health. DHHS (NIOSH) Publication No. 2010-168 (2010). Available from, as of Jul 14, 2011: https://www.cdc.gov/niosh/npg/",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/944#section=Odor"
+				}
+			],
+			"threshold": {
+				"ppm": 0.0665,
+				"kind": "calibrated",
+				"source": "pubchem_odor_threshold",
+				"said_ppm": 0.424
+			},
+			"irritation": {
+				"ppm": 60.1,
+				"source": "pubchem_odor_threshold",
+				"reference": "Ruth JH; Am Ind Hyg J 47: A142-151 (1986)",
+				"address": "https://pubchem.ncbi.nlm.nih.gov/compound/944#section=Odor-Threshold"
+			},
+			"pleasantness": {
+				"value": -0.4,
+				"basis": "estimated from its words (a ridge on Keller's ratings)"
+			},
+			"irritant": true
+		},
+		{
+			"id": "benzene",
+			"group": "classic",
+			"smiles": "c1ccccc1",
+			"cid": 241,
+			"decision": "described",
+			"words": "aromatic, sweet, gasoline, solvent",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Aromatic odor",
+					"reference": "NIOSH. NIOSH Pocket Guide to Chemical Hazards. Department of Health & Human Services, Centers for Disease Control & Prevention. National Institute for Occupational Safety & Health. DHHS (NIOSH) Publication No. 2010-168 (2010). Available from:  https://www.cdc.gov/niosh/npg",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/241#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Gasoline-like odor; rather pleasant aromatic odor. Odor threshold = 4.68 ppm.",
+					"reference": "Sax, N.I. Dangerous Properties of Industrial Materials. 6th ed. New York, NY: Van Nostrand Reinhold, 1984., p. 152",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/241#section=Odor"
+				}
+			],
+			"threshold": {
+				"ppm": 2.7,
+				"kind": "measured",
+				"source": "abraham_2012",
+				"also": {
+					"pubchem_odor_threshold": 11.1
+				}
+			},
+			"pleasantness": {
+				"value": 0.26,
+				"basis": "its description's own word (pleasant or foul) and its words' estimate, in equal parts"
+			},
+			"irritant": false
+		},
+		{
+			"id": "toluene",
+			"group": "classic",
+			"smiles": "Cc1ccccc1",
+			"cid": 1140,
+			"decision": "described",
+			"words": "sweet, pungent, aromatic, solvent",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Sweet, pungent, benzene-like odor",
+					"reference": "NIOSH. NIOSH Pocket Guide to Chemical Hazards. Department of Health & Human Services, Centers for Disease Control & Prevention. National Institute for Occupational Safety & Health. DHHS (NIOSH) Publication No. 2010-168 (2010). Available from:  https://www.cdc.gov/niosh/npg",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/1140#section=Odor"
+				}
+			],
+			"threshold": {
+				"ppm": 0.911,
+				"kind": "measured",
+				"source": "abraham_2012",
+				"also": {
+					"pubchem_odor_threshold": 0.331
+				}
+			},
+			"pleasantness": {
+				"value": -0.25,
+				"basis": "estimated from its words (a ridge on Keller's ratings)"
+			},
+			"irritant": true
+		},
+		{
+			"id": "naphthalene",
+			"group": "classic",
+			"smiles": "c1ccc2ccccc2c1",
+			"cid": 931,
+			"decision": "described",
+			"words": "mothballs, aromatic, tarry, dry",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Aromatic odor",
+					"reference": "Lewis, R.J. Sr. (ed) Sax's Dangerous Properties of Industrial Materials. 11th Edition. Wiley-Interscience, Wiley & Sons, Inc. Hoboken, NJ. 2004., p. V3: 2594",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/931#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Odor of mothballs",
+					"reference": "NIOSH. NIOSH Pocket Guide to Chemical Hazards. Department of Health & Human Services, Centers for Disease Control & Prevention. National Institute for Occupational Safety & Health. DHHS (NIOSH) Publication No. 2010-168 (2010). Available from:  https://www.cdc.gov/niosh/npg",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/931#section=Odor"
+				}
+			],
+			"threshold": {
+				"ppm": 0.0141,
+				"kind": "calibrated",
+				"source": "pubchem_odor_threshold",
+				"said_ppm": 0.0897
+			},
+			"pleasantness": {
+				"value": -0.35,
+				"basis": "estimated from its words (a ridge on Keller's ratings)"
+			},
+			"irritant": false
+		},
+		{
+			"id": "chloroform",
+			"group": "classic",
+			"smiles": "ClC(Cl)Cl",
+			"cid": 6212,
+			"decision": "described",
+			"words": "ethereal, sweetish, heavy",
+			"said": [
+				{
+					"source": "pubchem_odor",
+					"text": "Pleasant, etheric, nonirritating",
+					"reference": "Prager, J.C. Environmental Contaminant Reference Databook Volume 1. New York, NY: Van Nostrand Reinhold, 1995., p. 453",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/6212#section=Odor"
+				},
+				{
+					"source": "pubchem_odor",
+					"text": "Pleasant odor",
+					"reference": "NIOSH. NIOSH Pocket Guide to Chemical Hazards. Department of Health & Human Services, Centers for Disease Control & Prevention. National Institute for Occupational Safety & Health. DHHS (NIOSH) Publication No. 2010-168 (2010). Available from:  https://www.cdc.gov/niosh/npg",
+					"address": "https://pubchem.ncbi.nlm.nih.gov/compound/6212#section=Odor"
+				}
+			],
+			"threshold": {
+				"ppm": 3.8,
+				"kind": "measured",
+				"source": "abraham_2012",
+				"also": {
+					"pubchem_odor_threshold": 149.0
+				}
+			},
+			"pleasantness": {
+				"value": 0.22,
+				"basis": "its description's own word (pleasant or foul) and its words' estimate, in equal parts"
+			},
+			"irritant": false
+		}
+	]
+}
