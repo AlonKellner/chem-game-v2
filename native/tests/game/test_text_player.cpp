@@ -1,0 +1,182 @@
+// The game played by text (Stage 686, GAME_SPEC §13.21, §18 D35; lab/text_player.hpp)
+#include "lab/a11y.hpp"
+#include "lab/screen_replay.hpp"
+#include "lab/text_player.hpp"
+#include "lab/tutorial.hpp"
+#include "pupil.hpp"
+
+#include <doctest/doctest.h>
+
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace {
+
+void catalogued(lab::Ui &ui) {
+	std::string why;
+	REQUIRE_MESSAGE(ui.experiments(pupil::read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); }), why);
+}
+
+// an experiment opened as chem_tool play opens it: the catalogue given, the row chosen
+std::unique_ptr<lab::TextPlayer> played(const std::string &id, lab::TextLimits limits = {}) {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/" + id + ".json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	catalogued(*ui);
+	REQUIRE_MESSAGE(ui->choose(id, why), why);
+	return std::make_unique<lab::TextPlayer>(std::move(ui), limits, "test");
+}
+
+// a line that has to be taken: what it said
+std::string took(lab::TextPlayer &t, const std::string &line) {
+	const int before = t.actions();
+	const std::string out = t.act(line);
+	REQUIRE_MESSAGE(t.actions() == before + 1, line << ": " << out);
+	return out;
+}
+
+bool has(const std::string &text, const std::string &part) {
+	return text.find(part) != std::string::npos;
+}
+
+// D35: every line of a look names an element of the tree, and one the screen finds; what is wrong, "" where it holds
+std::string names_wrong(lab::Ui &ui, const std::string &look) {
+	const std::vector<lab::a11y::Element> tree = ui.elements();
+	size_t lines = 0;
+	std::istringstream in(look);
+	for (std::string line; std::getline(in, line);) {
+		if (line.empty() || line[0] == '[') {
+			continue;
+		}
+		++lines;
+		const bool known = std::any_of(tree.begin(), tree.end(), [&](const lab::a11y::Element &e) { return line.rfind(e.name, 0) == 0; });
+		if (!known) {
+			return "not in the tree: " + line;
+		}
+	}
+	return lines == tree.size() ? std::string() : std::to_string(lines) + " lines for " + std::to_string(tree.size()) + " elements";
+}
+
+} // namespace
+
+TEST_CASE("text player: D35: fizz played to its end by the names the screen shows, and its journal replays through a screen record for record (Stage 686)") {
+	auto t = played("fizz");
+	const std::string first = t->look();
+	CHECK(has(first, "tutorial:card \"Step 1 of 3: Malachite into the acid\""));
+	CHECK(has(first, "item:jar \"jar, vessel\", item, at square:"));
+	CHECK(names_wrong(t->ui(), first) == "");
+	CHECK(names_wrong(t->ui(), "item:nowhere, item\n") != ""); // (the check fires)
+	took(*t, "click item:jar");
+	CHECK(has(t->look(), "[in your hand]"));
+	CHECK(has(took(*t, "right item:flask"), "+ panel:tip:malachite"));
+	CHECK(has(took(*t, "click panel:tip:malachite"), "Step 2 of 3: Close it with the balloon"));
+	took(*t, "click item:balloon");
+	CHECK(has(took(*t, "click item:flask"), "Step 3 of 3"));
+	CHECK(t->act("report confused: which powder is green?") == "Noted. Play on.\n");
+	took(*t, "hover item:balloon");
+	CHECK(has(t->read(), "balloon"));
+	took(*t, "click speed:10");
+	std::string last;
+	for (int i = 0; i < 40 && t->ui().tutorial()->view().state == lab::TutorialView::Running; ++i) {
+		last = took(*t, "wait 60");
+	}
+	MESSAGE("the last wait: " << last);
+	CHECK(t->ui().tutorial()->view().state == lab::TutorialView::Complete);
+	CHECK(has(last, "Tutorial complete"));
+	REQUIRE(t->reports().size() == 1);
+	CHECK(t->reports()[0].kind == "confused");
+	CHECK(t->reports()[0].step == "Step 3 of 3: It fizzes and fills");
+	CHECK(t->reports()[0].action == 5);
+
+	const int64_t told_at = t->reports()[0].frame, frames = t->frames();
+	std::string why;
+	std::unique_ptr<lab::ScreenReplay> r = lab::ScreenReplay::open(t->journal(), why, [](lab::Ui &ui) { catalogued(ui); });
+	REQUIRE_MESSAGE(r != nullptr, why);
+	CHECK_MESSAGE(r->verify(), r->difference());
+	CHECK(r->frames() == frames);
+	REQUIRE(r->seek(told_at)); // (a report opens in the replay at the moment it was told)
+	REQUIRE(r->ui().tutorial() != nullptr);
+	CHECK(r->ui().tutorial()->view().title == "It fizzes and fills");
+}
+
+TEST_CASE("text player: D35: a name off the screen, a wrong line and a look change nothing and cost no action; no answer holds a tutorial's stored gestures (Stage 686)") {
+	auto t = played("titration");
+	const std::string before = t->ui().lab().digest();
+	const int64_t frames = t->frames();
+	for (const char *line : { "click item:nowhere", "right panel:pour", "drag item:pipette", "drag item:nowhere to item:flask", "click panel:tip:malachite", "hover valve:burner@0.5", "click ", "wheel cabinet", "wait", "wait -3",
+				 "key space", "type", "dance", "report: x", "report happy: x", "report stuck:", "", "help", "look", "read" }) {
+		const std::string out = t->act(line);
+		CHECK_MESSAGE(!out.empty(), line);
+		CHECK_MESSAGE(t->actions() == 0, line << ": " << out);
+	}
+	CHECK(t->frames() == frames);
+	CHECK(t->ui().lab().digest() == before);
+	CHECK(t->reports().empty());
+	CHECK(has(t->act("click item:nowhere"), "There is no \"item:nowhere\" on the screen now"));
+	// what is in the tutorial's file for a test's hands is not for a player's eyes
+	const std::string shown = t->look() + t->read() + t->act("help");
+	CHECK(has(t->look(), "tutorial:card"));
+	CHECK(!has(shown, "panel:pour")); // (its first step's: no menu is open)
+	CHECK(!has(shown, "scale_ml"));
+}
+
+TEST_CASE("text player: a play ends at its limit of actions, and a wait ends at the first notice or step, or where it was told to (Stage 686)") {
+	auto t = played("fizz", { 3, 5.0 });
+	CHECK(has(took(*t, "wait 100"), "Waited 5.0 s"));
+	took(*t, "click item:jar");
+	CHECK(!t->over());
+	CHECK(has(took(*t, "right item:flask"), "The play is over"));
+	CHECK(t->over());
+	CHECK(t->act("click panel:tip:malachite") == "The play is over.\n");
+	CHECK(t->ui().tutorial()->view().step == 0);
+}
+
+TEST_CASE("text player: a bottle pointed at reads its label and its instruments, never a button's word; a pour typed, a refusal said, a tap opened (Stage 686)") {
+	auto t = played("titration");
+	CHECK(!has(took(*t, "hover item:base"), "Step 1")); // (said by the look)
+	const std::string look = t->look();
+	CHECK(has(look, "item:base \"base, vessel\", item: \"sodium hydroxide, 0.100 M\"; thermometer 20."));
+	took(*t, "click item:base");
+	CHECK(!has(t->look(), "item: stir"));
+	CHECK(has(took(*t, "click item:burette"), "The screen says: Not now."));
+	CHECK(has(took(*t, "click item:burette"), "It still says: Not now.")); // (refused again in the same words)
+	CHECK(has(took(*t, "right item:burette"), "+ panel:amount"));
+	CHECK(has(took(*t, "type 55"), "55 mL"));
+	CHECK(has(took(*t, "click panel:pour"), "the burette filled\", row: done"));
+	CHECK(has(took(*t, "right item:burette"), "cap:burette@0"));
+	CHECK(!has(t->look(), "item: tap"));
+	CHECK(has(took(*t, "click record:burette:scale_ml"), "Step 2 of 11"));
+}
+
+TEST_CASE("text player: no button of the pour menu or of a chosen item in the element tree that is not drawn: a powder's, a guided pour's, a burette's (Stage 686)") {
+	// a button of the tree has its words drawn in it
+	const auto undrawn = [](lab::Ui &ui) {
+		std::string out;
+		for (const lab::a11y::Element &e : ui.elements()) {
+			if ((e.name.rfind("panel:", 0) == 0 || e.group == "readout") && e.role == lab::a11y::Role::Button && e.label == lab::a11y::words_of(e.name)) {
+				out += e.name + " ";
+			}
+		}
+		return out;
+	};
+	auto fizz = played("fizz"); // (a powder over an acid: nothing to pour, no mark, no turning over asked for)
+	took(*fizz, "click item:jar");
+	const std::string menu = took(*fizz, "right item:flask");
+	CHECK(has(menu, "panel:tip:malachite"));
+	CHECK(undrawn(fizz->ui()) == "");
+	for (const char *none : { "panel:pour", "panel:gentle", "panel:slider", "panel:mark", "panel:invert" }) {
+		CHECK_MESSAGE(!has(menu, none), none);
+	}
+	auto t = played("titration");
+	took(*t, "click item:base");
+	CHECK(has(took(*t, "right item:burette"), "panel:pour"));
+	CHECK(undrawn(t->ui()) == "");
+	took(*t, "type 55");
+	took(*t, "click panel:pour");
+	const std::string chosen = took(*t, "right item:burette");
+	CHECK(has(chosen, "cap:burette@0"));
+	CHECK(!has(chosen, "stir:burette")); // (it lay under the word "tap")
+	CHECK(!has(chosen, "divider:burette"));
+	CHECK(undrawn(t->ui()) == "");
+}

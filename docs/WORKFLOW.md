@@ -518,7 +518,10 @@ always run. `make gate-clear-cache` empties it.
   tree in its command by its content) key it, so it is not run again while they are unchanged (`pictures_store`,
   `data_sources` and its self-test: 70 s of every pre-land before, a land's sign-off commit or a refresh on the same
   tree running nothing else). Every file it reads must be named, or a stale pass is kept; one without labels runs at
-  every gate.
+  every gate. (Stage 668) A binary of the tree counts wherever the command names it, inside a string too (`sh -c
+  "\"BUILD/chem_tool\" verify ..."`: every golden record and carry entry), with the libraries of the tree it links;
+  by its reach where the impact map has the entry. Before, only a binary given as an argument of its own counted, and
+  a change to the game's code alone left those entries' passes standing.
 
 - **The data's key is its content's** (2026-11-28): each file's blob id as the working tree has it, the same
   edited, staged and committed (`fingerprint`; ctest `gate_cache_fingerprint`, `tools/test_gate_cache.py`). Before,
@@ -1188,6 +1191,32 @@ estimators' records still wait for `APPROVED=1`.
   D1; the gates' `demo_record` checks every step) and takes its records on its own only where every measured result
   is main's or the branch's (the user's rule, 2026-11-29); else it stops with what moved, and
   `make pre-land APPROVED=1` takes them once the user approved.
+
+## Playing by text (Stage 686)
+
+The game played with no window and no GPU, by the names of what is on the screen: to try a feature of yours as a player
+meets it, at any point of an experiment, in a second or two a line. `chem_tool play` (GAME_SPEC §13.21) takes a line and
+answers with what changed.
+
+```bash
+make core                                       # once: it plays this worktree's game
+python3 -I tools/play.py open fizz              # an id of data/experiments.json: its screen, and the commands
+python3 -I tools/play.py do 'click item:jar' 'right item:flask' 'click panel:tip:malachite'
+python3 -I tools/play.py do look                # everything on the screen by name; `read`: what is written on it
+python3 -I tools/play.py do 'wait 60'           # it ends early at a step passed or a notice
+python3 -I tools/play.py do 'report confused: which of the two is the acid?'
+python3 -I tools/play.py close                  # what was told, the report and the journal's replay command
+```
+
+- **What you see is a player's**: a name not on the screen is refused. A panel that is closed, a tab, a row of the cabinet
+  or the list out of sight and a readout that follows the pointer have to be come to as a player does: `click` its
+  button or tab, `wheel cabinet down 3`, `hover item:flask` and then `read`.
+- **`report stuck:`** says you could not do it, **`report confused:`** that you did not understand it. Say it in the words
+  that confused you: those are what a tutorial's or a puzzle's author needs. `bug:` and `note:` for the rest.
+- A play is kept between shell calls by a small process of its own, which ends by itself after half an hour with nothing
+  asked. `--name` keeps two at once; `--actions N` ends it at N actions.
+- By a script: `chem_tool play fizz --script FILE --journal OUT --report OUT`, a line an action, `#` a comment.
+- It is no picture: a look, a colour or a motion is still judged on the screen (`make run`, the smooth walk).
 
 ## A compound's smell (Stage 637)
 
