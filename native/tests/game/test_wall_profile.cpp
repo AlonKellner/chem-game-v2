@@ -247,7 +247,7 @@ TEST_CASE("wall profile: a foam cup's wall conducts nothing along it: each heigh
 	CHECK(std::fabs(p.at(0.02) - p.at(0.07)) < 1e-9);
 }
 
-TEST_CASE("WP3 holds a burner-warmed flask's wall whose fit dips 18 K under the room: its 14 cm piece read by parts to each of its 9 mm decay lengths, two since Stage 653 (Stage 591)") {
+TEST_CASE("WP3 holds a burner-warmed flask's wall whose fit dips 18 K under the room: its 14 cm piece read four parts to each of its 9 mm decay lengths (Stage 591)") {
 	// (the flask of "water poured into a hot flask", test_walls, after 300 s over a burner: its floor 640 K, its wet wall a
 	// millimetre at 628 K, its dry wall 296.35 K. With eight parts to its 14 cm piece the hot first 2 cm were one node,
 	// and no shares were found)
