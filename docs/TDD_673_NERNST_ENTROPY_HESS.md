@@ -79,6 +79,7 @@ experiments only `nernst` chooses one.
 | 3 | Gates: `test_solubility.cpp` (the four beakers), `test_circuit_lab.cpp`, `test_first_year.cpp` | done |
 | 4 | Records, smooth walk, pictures; the gate on the runners (run 50857662950) | done |
 | 5 | Sign-off | the user, 2026-12-21 (the inbox's request 138) |
+| 6 | The train's fix: its full gate (run 50899484891) found the bridge's "take off" named as the clip under it ("clip:copper2", nernst step 11), so the recorder wrote a click the step never made. A chosen tubing's menu is named first, as the press takes it first (`tier_of`, `ui_names.cpp`); `test_first_year.cpp` finds it back at each bridge taken off | done |
 
 The user, having played it: "The experiments work. The UX is terrible, but I want the UX to be handled by Smooth (the
 Controls UX and HUD session)." So `nernst`'s bridge steps stay as they are, the Controls stage's test case, as do the 35

@@ -68,6 +68,7 @@ written under a lock, so gates in several worktrees share what passed.
 """
 import glob
 import hashlib
+import html
 import json
 import os
 import re
@@ -601,10 +602,14 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
             # (Stage 119) a script entry that names what it reads (CMake's `reads:PATH` labels): keyed by those paths'
             # content, its command (the repo's root left out), its environment, and any binary of the tree it is given
             reads = sorted(l[6:] for l in props["LABELS"] if l.startswith("reads:"))
-            given = [(os.path.relpath(a, build), sha_binary(a)) for a in cmd[1:]
-                     if os.path.isfile(a) and os.path.abspath(a).startswith(build + os.sep)]
+            given = tree_binaries(cmd[1:], build)
             key = hashlib.sha256(json.dumps(["reads", [c.replace(ROOT, "") for c in cmd], props.get("ENVIRONMENT"), env,
                                              fingerprint(reads), given]).encode()).hexdigest()
+            # (Stage 668) one that runs a binary of the tree: by its reach where the map has it, as a binary's entry
+            if given and deps is not None:
+                reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env)
+                if reach is not None:
+                    key, by_reach = ["reach:" + reach, key], by_reach + 1
             keys[name] = key
             if use_cache and passed(cache, entry_of(build, name), key):
                 skipped.append(name)
@@ -706,6 +711,30 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
     return Selection(build, listing, ident, keys, run, skipped, costs_for)
 
 
+# (Stage 668) A path of the tree in a script's command: an argument of its own, or named inside one (`sh -c
+# "\"BUILD/chem_tool\" verify ..."`, every golden record's and carry's entry). Before, only an argument of its own
+# counted: a script that ran chem_tool inside its string was keyed by its labels alone, and a change to the game's code
+# that touched no data left its key, and its cached pass, as they were (carry_record failed on main unseen, 2026-12-21).
+TREE_PATH = r"[^\s\"';|&()<>]+"
+LINKED = {}  # (a binary's libraries, read once a run: a hundred golden records name one chem_tool)
+
+
+def tree_binaries(args, build):
+    """The files of BUILD that ARGS name, whole or inside them, and the shared libraries of BUILD they link, with their
+    binaries' hashes: [(path in BUILD, sha)]."""
+    out = {}
+    for a in args:
+        for p in [a] + re.findall(re.escape(build + os.sep) + TREE_PATH, a):
+            if os.path.isfile(p) and os.path.abspath(p).startswith(build + os.sep):
+                out.setdefault(os.path.relpath(p, build), p)
+    for p in list(out.values()):
+        if p not in LINKED:
+            LINKED[p] = linked_libs(p, build)
+        for lib in LINKED[p]:
+            out.setdefault(os.path.relpath(lib, build), lib)
+    return [(rel, sha_binary(p)) for rel, p in sorted(out.items())]
+
+
 def ctest(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, results_out=None, local=0.0):
     chosen = select(build, jobs, regex, use_cache, limits, budget, cover, local)
     if os.environ.get("GATE_DRY_RUN") == "1":  # (Stage 123) what would run, and nothing run
@@ -795,9 +824,17 @@ def run_ctest(build, names, jobs, tag=""):
             n, t = re.search(r'name="([^"]+)"', tag_), re.search(r'time="([\d.]+)"', tag_)
             if n and t:
                 (times if n.group(1) in ok else failed_times)[n.group(1)] = float(t.group(1))
+        for line in pace_said(text):
+            print(line, flush=True)
     except OSError:
         pass
     return code, seen, ok, times, failed_times
+
+
+def pace_said(junit):
+    """(Stage 668) The CPU floors missed in a ctest run, from its JUNIT's text: check_pace's `!! pace: ...` lines, of a
+    floor known to be missed (its CPU_KNOWN): the entry passes, and ctest prints nothing of one that passed."""
+    return sorted({html.unescape(l) for l in re.findall(r"(?:^|>)(!! pace: [^<\n]*)", junit, re.M)})
 
 
 def execute(build, run, keys, ident, jobs, results_out=None, cost=None):
