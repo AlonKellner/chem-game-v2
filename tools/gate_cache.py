@@ -510,12 +510,13 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
     seed_costs(build)
     # a limit names a tree's costs by its file, or by its kind (build-core, build-asan): then this worktree's tree
     # of that kind and every other worktree's (the shared file)
-    def costs_for(spec):
+    def costs_for(spec, seeded=True):
         if os.path.sep in spec or spec.endswith(".txt"):
             return costs_of(spec)
         # (Stage 191) the seed's first (this machine's quiet costs by case, tools/ci/costs_seed.json): a CI runner's
-        # first run has measured nothing, and its limits would leave out nothing
-        seed = seed_of(spec)
+        # first run has measured nothing, and its limits would leave out nothing. (Stage 662) SEEDED False: what was
+        # measured alone, for a time limit
+        seed = seed_of(spec) if seeded else {}
         merged = {name: seed[i] for name, i in ident.items() if i in seed}
         merged.update(costs_of(shared_costs(spec)))
         merged.update(costs_of(tree_costs(os.path.join(os.path.dirname(build), spec))))
@@ -951,10 +952,13 @@ def floored(cost, ident, kind):
 def plan_costs(chosen, kind, known_only=False):
     """Each entry's seconds for a plan: its quietest measured (this machine's history and costs), else the seed's
     (tools/ci/costs_seed.json, by its case), else the median of its binary's entries, else UNMEASURED_S. (Stage 363)
-    KNOWN_ONLY: the measured and the seed's alone, what a time limit is made from (a guess, a median of a binary's
-    entries, sets none: an entry of `sh` was given ten times the median of the lints, verify_golden.alum.person's
-    2168 s under the sanitizers cut at it)"""
-    measured = chosen.costs_for(kind)
+    KNOWN_ONLY: the measured alone, what a time limit is made from (a guess, a median of a binary's entries, sets
+    none: an entry of `sh` was given ten times the median of the lints, verify_golden.alum.person's 2168 s under the
+    sanitizers cut at it). (Stage 662) Nor does the seed, this Mac's quiet costs of 12-12: under the sanitizers on a
+    runner lab_tests.footprint.6 took 384 s (seeded 45) and next_body.7.0 568 s (seeded 12.4), and main's
+    verification cut them at 450 and 300 s, their first runs there. Unmeasured, an entry is given the tree's most;
+    once a run measures it (or cuts it: its floor, Stage 385), its own."""
+    measured = chosen.costs_for(kind, seeded=not known_only)
     if os.environ.get("GATE_PLAN_COST") == "median":  # (Stage 308) by case, as costs_for's quiet ones
         typical = median_costs(kind)
         measured = dict(measured, **{n: typical[i] for n, i in chosen.ident.items() if i in typical})
@@ -965,7 +969,7 @@ def plan_costs(chosen, kind, known_only=False):
     for n in chosen.run:
         if n in measured:
             cost[n] = measured[n]
-        elif chosen.ident.get(n, n) in seed:
+        elif chosen.ident.get(n, n) in seed and not known_only:
             cost[n] = seed[chosen.ident.get(n, n)]
     if known_only:
         return cost

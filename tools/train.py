@@ -2876,7 +2876,7 @@ def banner(args=None, branch=None, head=None, state=None, now=None):
         if not os.environ.get("GITHUB_ACTIONS"):
             try:  # (Stage 628) what waited too long, put to the Inbox and its owner (once in ten minutes on the machine)
                 import alarms
-                alarms.check(known_reader=lambda: main_known())
+                alarms.check(known_reader=lambda: main_known(), smooth_reader=alarms.read_smooth)  # (Stage 657)
             except Exception as e:  # never a make's failure
                 print(f"alarms: not checked ({str(e)[:120]})", file=sys.stderr)
         try:  # (Stage 448) the lands since this worktree's last make (tools/peers.py)

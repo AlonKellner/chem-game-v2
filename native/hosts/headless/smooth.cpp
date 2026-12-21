@@ -122,7 +122,7 @@ std::string named(const lab::OpticsScene &scene, int body, const lab::Lab &lab) 
 
 } // namespace
 
-// chem_tool smooth ID... [--data DIR] [--shots DIR [--shots-from K]] [--wait S] [--frames N] [--seconds S] [--tile PX] [--cell PX] [--moved E] [--most N] [--reach PX]
+// chem_tool smooth ID... [--data DIR] [--shots DIR [--shots-from K] [--pictures N]] [--wait S] [--frames N] [--seconds S] [--tile PX] [--cell PX] [--moved E] [--most N] [--reach PX]
 // [--scaling R] [--follow N] [--stride N] [--every] [--budget N] [--no-confirm] [--truth] [--json]: each experiment of DIR's catalogue (data/ where none is
 // given) named, played as a person (at most N frames of the play; all of it where none) and walked. Exit 0 where
 // nothing changed at once but what data/smooth.json declares and no frame's halving spent its budget; 1 where
@@ -137,12 +137,15 @@ int smooth(int argc, char **argv) {
 	long most_frames_asked = -1;
 	double most_seconds = -1.0;
 	int budget = 4096;
+	size_t pictures = 6; // (Stage 588) the changes pictured: the first six, each a minute of the truth's
 	bool as_json = false, dry = false;
 	for (int i = 0; i < argc; ++i) {
 		const bool more = i + 1 < argc;
 		const auto is = [&](const char *name) { return std::strcmp(argv[i], name) == 0; };
 		if (is("--data") && more) {
 			data = argv[++i];
+		} else if (is("--pictures") && more) {
+			pictures = static_cast<size_t>(std::max(0, std::atoi(argv[++i]))); // (Stage 588: as many as asked)
 		} else if (is("--shots") && more) {
 			shots = argv[++i]; // (each change at once as a picture there: before and after, side by side)
 		} else if (is("--shots-from") && more) {
@@ -184,7 +187,7 @@ int smooth(int argc, char **argv) {
 			as_json = true;
 		} else if (argv[i][0] == '-') {
 			std::fprintf(stderr, "usage: chem_tool smooth ID... [--data DIR] [--wait S] [--frames N] [--seconds S] [--tile PX] [--cell PX] [--moved E] [--most N] [--reach PX] [--scaling R] [--follow N] [--stride N] [--every] [--budget N] "
-								 "[--no-confirm] [--truth] [--shots DIR] [--shots-from K] [--dry] [--json]\n");
+								 "[--no-confirm] [--truth] [--shots DIR [--shots-from K] [--pictures N]] [--dry] [--json]\n");
 			return 2;
 		} else {
 			ids.emplace_back(argv[i]);
@@ -369,7 +372,7 @@ int smooth(int argc, char **argv) {
 			}
 			if (!shots.empty()) {
 				std::filesystem::create_directories(shots);
-				for (size_t k = shots_from; k < r.found.size() && k < shots_from + 6; ++k) { // (six from --shots-from: a picture is a minute of the truth's)
+				for (size_t k = shots_from; k < r.found.size() && k - shots_from < pictures; ++k) { // (PICTURES of them from --shots-from: each a minute of the truth's)
 					char name[96];
 					std::snprintf(name, sizeof name, "%s_%02d_%.3fs.png", id.c_str(), static_cast<int>(k + 1), r.found[k].screen_s);
 					const std::string path = (std::filesystem::path(shots) / name).string();

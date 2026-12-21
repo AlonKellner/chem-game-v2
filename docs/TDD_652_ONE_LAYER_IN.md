@@ -119,6 +119,12 @@ going in is the same way back. With that (the second fix), lechatelier 8 is gone
   main's last green verification (26c24fcef) and 977d2c04d only 637 (no game code) and 646 (the screen's landing)
   landed, so neither stage made them slower. 652 changes no time of theirs. Not this stage's: the sanitizers' time limits.
 
+- **The walk of all 93 on 652's code** (run/stage-652/05f25d0c5, merged with main at 14576b6b5): 30 rows new or worse
+  against the record. The same walk of 13 of those experiments on main's own commit 14576b6b5 gives 25 of the 30: 24 to the
+  digit, and ammine 9 (146.5 on 652, 159.4 on main). 652 brings none of them. The other five (fizz 2, hydrogen_volume 3,
+  quota 16, vinegar 5: the tip family; density_column 5: Dense's) were not walked there: each is attributed by its picture.
+  Stage 588 has landed since and made the smooth records again, so the walk is made once more on the merge with it.
+
 ## Phases
 
 | Phase | What | State |
