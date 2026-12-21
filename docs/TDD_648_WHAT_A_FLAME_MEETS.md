@@ -1,0 +1,199 @@
+# Stage 648: what a flame meets on the bench (T-BURN-11b, Stage 616b)
+
+T-BURN; GAME_SPEC §12.5 "What a flame meets"; R-BURN-1. Three parts in one solver change (question 53, the user,
+2026-12-20):
+- the narrow floor: a crucible's bottom narrower than the flame, so the flame curls up its sides;
+- the warm floor;
+- the gauze as a mesh that passes the flame's gas.
+
+The first plan (question 84) re-solved every rung under four gaps, two vessel widths and the crucible. The user turned
+it down (2026-12-21): "40 hours is quite excessive. Find a way to cut the precomputation significantly", and asked
+whether every flame meets a mesh at one height. It does. The reduced plan was taken with question 95 (the inbox, on the
+user's behalf, 2026-12-21). It had three conditions: a smooth set-down held by a test, a guard against any other
+height, and what is given up said here (§6).
+
+| Phase | What | State |
+|---|---|---|
+| 648.1 | The prototype: a body over the flame, the gauze; their pictures and cost | done |
+| 648.2 | The budget: what the bench needs (one gap), measured; question 95 | done |
+| 648.3 | The solver's body and gauze (Azizi's law), the bench in `chem_flamegen` and the reader | done |
+| 648.4 | The screen: what stands over a flame, the guard | done |
+| 648.5 | The new rungs on the runners (twice: the first at a wrong gap); the tests | done |
+| 648.6 | Docs, the gate, the look, the sign-off | in progress |
+
+## 1. The prototype
+
+A body over the flame is a set of solid cells: everything at a radius under `half_m` and over the gap.
+- **The body.** Its faces hold no speed: they are zeroed before and after the projection. Its cells take their fluid
+  neighbours' scalars, so nothing flows into it. The mixture fraction's diffusion sees a mirror at its face.
+- **The flame's light.** It fades to nothing within the quench layer of the body, measured from the bottom, the side or
+  the corner (`quench_share` of the distance).
+- **The gauze.** It is a layer of the w faces at the gap, beside the body: a pressure loss by the speed through it.
+- **The domain.** It is open at its top, so the gas passes up beside the body.
+
+What a free rung pays is unchanged: every new branch is off where there is no body. The seven samples of
+`flame_revision` came out to the same bits, so no revision bump was needed.
+
+The pictures (evidence in `~/Library/Caches/chem-game-v2/evidence/stage-648/`): a Bunsen at 0.5, its gap 60 mm.
+- Under a 12 mm bottom the flame curls up its sides.
+- Under a 6 mm one it wraps round.
+- Beside a beaker on a gauze some flame passed the gauze (at the bench's gap, with the bench's quench at the gauze,
+  almost none of its light does: §7).
+- The wide floor is as Stage 320's was.
+
+A convergence test was tried, to end a rung's settling once its light stops changing: two 50 ms windows' means of its
+light, within its light, under 1e-3. It cut a Meker's free rung from 191,270 steps to 37,618 (0.012 % off) and a Bunsen's
+from 32,355 to 8,166. It fired on no puffing rung, and on none of the 15 bench-gap samples. With the free rungs left as
+they are, it saves nothing here, so it was dropped.
+
+## 2. The budget: one gap
+
+The screen sets a vessel over a burner on its tripod at one height, and draws the burner under it 64 px under its
+bottom (`ui_controls.cpp`, a burner `under` a vessel), a spirit burner's wick 4 px under its top (11.75 px a
+centimetre). So a gas burner meets what stands over it 54.45 mm over its mouth, and a spirit burner 51.05 mm over its
+wick, to the screen's 20th of a millimetre. Anything held is before the flame (Stage 557).
+
+(The first solve, 86 rungs on the runners, took the gap as the vessel's 94 px lift less a gas burner's 26 px height
+and a spirit burner's 38 px wick: 57.85 and 47.65 mm. The burner hangs from the vessel, not the bench, 4 px over the
+bench's line; the guard below, putting every glass over a burner on the screen, found 54.45 mm under every one. The
+rungs were solved again at the screen's gaps.)
+
+Stage 320's four floors (312 rungs) were only ever read near that one gap. As `chem_flamegen` solves them, 42 columns
+reach it: 84 rungs, a gauze's and a crucible's each, all of them gas burners'.
+- a Meker's never do: its hole's flame boxes are 1 to 4 mm;
+- no spirit burner's does: its tallest flames (1.35 of its burning) end short of 51.05 mm (at the first solve's 47.65
+  mm one spirit and two isopropanol columns reached it).
+
+The cost of each family was measured on this Mac (4 threads, the full settle and average) on six columns at the bench's
+gap. The Mac-to-runner factor is set so that today's floors come to today's 12 h re-key.
+
+| Column | Today's floor | On a gauze | In a triangle |
+|---|---|---|---|
+| Bunsen 1.0 | 49.7 s | 99.0 s | 51.3 s |
+| Bunsen 0.3 | 11.8 s | 28.0 s | 16.3 s |
+| Bunsen "more" 0.15 | 6.5 s | 19.3 s | 18.8 s |
+| Cartridge 0.45 | 17.4 s | 33.7 s | 23.4 s |
+| Spirit 1.35 | 43.2 s | 93.9 s | 75.8 s |
+
+On the runners that came to some 1.6 hours of solving, 2 to 3 with their builds. Question 84's plan was 40 hours.
+
+The free rungs are untouched, so there is no 12 h re-key, and the table falls from 395 rungs to 395 − 312 + 84. The
+two solves took 75 and 170 minutes of the runners' time from start to end (the second behind a morning's queue), some 4
+to 5 runner hours in all.
+
+## 3. The gauze
+
+The gauze is a plain-woven wire screen. Its loss is Azizi's fit (Chemical Engineering Science 207 (2019) 464, eq. 12;
+`docs/DATA_SOURCES.md`, "What a flame meets on the bench (Stage 648)"):
+
+    K = (1 − a²) / a² × (10.76 Re^−0.8213 + 0.4537)
+
+- K is the pressure, Δp / (½ ρ U²).
+- a is the open area, ((M − b) / M)², M the pitch and b the wire.
+- Re is the wire's Reynolds number, at the speed coming to it and the gas's viscosity there (the solver's air
+  viscosity, by its temperature).
+
+The gauze is a laboratory gauze of 10 mesh, 24 SWG iron wire: a = 0.608. Hot gas at 1 m/s through it (Re 2.8) takes
+K 8.65. The prototype's constant K 10 lay within the fit. The step's loss is taken implicitly:
+
+    w /= 1 + dt K(|w|) |w| / (2 h)
+
+## 4. The warm floor
+
+The warm floor was to have a thinner quench layer at a hot vessel's bottom, faded at read time. No readable source for
+the quench distance by the wall's temperature was found:
+- Boust et al. 2007 (Combust. Flame 149:286) and Cleary and Farrell (SAE 950162, 940683) are paywalled.
+- The open reviews give only head-on Péclet numbers.
+
+So what a flame meets is cold whatever its temperature, as the inbox's answer to question 84 allowed, and
+GAME_SPEC's simplification says so.
+
+## 5. What was built
+
+- **The solver** (`flame_solve.hpp`/`.cpp`): `Body` (gap, half width, `Gauze`, its domain), `Gauze::loss`, and
+  `solve(data, stream, param, body, threads)`.
+- **The bench** (`flame_solve.hpp`/`flame_solve_data.cpp`): `Bench` / `bench_of` read data/flame.json's `bench`.
+  `Bench::body` is the one rule for chem_flamegen and the revision test.
+- **The generator** (`chem_flamegen`):
+  - each ladder's `bench_gap_mm`; for each rung and each of `Over` (GAUZE, CRUCIBLE), the rung solved under it where
+    its free box reaches the gap, else its free rung;
+  - a body rung's key adds its body (width, gauze, domain), so the free keys are as they were;
+  - the self-test's counts, on a toy ladder under a 5 mm gap.
+- **The reader** (`flame_field`):
+  - `Kind::bench_gap_m` and `Kind::floors`, one list per `Over`;
+  - `at(kind, param, gap, over)` and `box_at` mix the free field and the one under what stands there by the gap's share
+    of the way from the free box's top to the bench's gap (`under_share`), eased in over the first `tip_mm` (10 mm)
+    its free tip passes the bench's gap (below);
+  - `soot_under(kind, param, along, over)` reads at the bench's gap.
+- **The lab** (`lab_burner.cpp`): the soot laid on a glass over a sooty flame is read under its glass (a crucible's or a
+  gauze's): under its base by how far from the middle, and up its side the gas that left its base's edge (the field
+  holds the gas under the gap, not beside the side over it; `soot_laid` thins it on the way up as before).
+
+**The ease (`bench/tip_mm`).** A rung whose free flame is short of the gap is its free rung; its neighbour that reaches
+it, solved under the vessel. Read by the gap's share alone, the field leapt from the one to the mix of both where the free
+tip crossed the gap, as a valve opened or a burning grew: a valve opened from shut stepped a channel's light by 12.5 %
+of its most in one of 400 steps (SM1 allows 2.5 %). Eased in over the first `tip_mm` its tip passes the gap, the
+biggest step is 1.4 % over 5 mm, 0.88 % over 10 mm and 0.75 % over 20 mm, the last the shrinking flame's own step with
+no vessel's part in it. No physical length gives it (the quench layer is a millimetre); 10 mm keeps the switch's share
+of a step under a fifth while every rung's free flame (88 mm and more) is far past it, so no rung is read eased.
+- **The screen** (`ui_geometry.cpp`, `ui_compose.cpp`):
+  - `flame_over(i)` says what stands over a flame (a crucible, else a gauze); `flame_rect` and the flame's field read
+    under it, and its cache is keyed by it too;
+  - `Ui::flame_floor` gives the tests the gap and what stands there. An assert in `flame_gap_m` was tried and taken
+    out: a lit burner carried under a glass, or a tripod being taken down, meets a lower bottom for a moment, and a
+    debug build would stop there.
+
+## 6. What is given up (question 95's condition)
+
+1. **One vessel width.** Whatever stands on a gauze reads a 250 mL beaker's bottom, 70 mm across: a 50 mL beaker's (42
+   mm) and a litre flask's alike.
+2. **One height.** Nothing on today's bench stands at another gap. While a vessel is set down onto its tripod, the flame
+   is the free one and the one solved at the bench's gap mixed by the gap, not solved. A future stand or clamp that
+   holds something over a flame at another height needs its own rungs. The guard fails until it has them:
+   `Ui::flame_floor`'s test, every glass the bench has over a Bunsen and a beaker and a crucible over every other
+   burner.
+3. **The floors at four gaps are retired.** A flame read at a gap under the bench's reads the bench's.
+
+The rest of what is simplified is in GAME_SPEC's table:
+- the crucible is a cylinder as wide as its base;
+- what a flame meets is cold;
+- the gauze is one layer of cells, its flame passing where its gas does (a cold gauze holds back a premixed flame,
+  Davy's lamp);
+- the gauze catches no soot.
+
+## 7. What moved
+
+- **Pictures:** a flame under a beaker on its gauze or a crucible in its triangle (the look, at the sign-off). Measured
+  on the rungs (`test_flame_floor`):
+  - under the gauze it spreads to 21 to 41 mm of half width (free, 6 to 16 mm) and fills the 54 mm under the bottom;
+    of its light 0.02 % at most passes the gauze beside the beaker: the flame stays under it, its gas goes through;
+  - in the triangle it spreads past the crucible's base (18 to 25 mm of half width against its 15 mm) and a lazy one's
+    light curls up its sides, 2 to 6 % of it; a roaring, blue one keeps its light in its cone, under the bottom.
+- **The shimmer under a vessel:** at the bench's gap its hot gas is a thin layer turned along the cold bottom, seen
+  across the beaker's 70 mm: a lens. At 7x its bend changes by up to 1.42 px from a pixel to the next (0.48 under no
+  vessel) and a pixel sees from 0.30 to 2.5 px of the wall (1.4 at most under none); its pixels' boxes still tile the
+  wall. `test_shimmer` holds the free cases to their limits as before and the ones under a vessel to these. Asked at
+  the look.
+- **The soot on a crucible:** its sides now take the soot of the gas leaving its base's edge, up which its flame
+  curls: a yellow flame's minute lays 0.002 mg on its base and 0.032 mg up its sides (before, most on its base). A blue
+  flame's ten minutes burn its base and the foot of its side clean and leave its cooler upper side black, 53 % of it.
+- **The lab:** the soot laid on a glass over a sooty flame is now read under that glass at the bench's gap, not under a
+  wide floor at 55 mm. The bench records' readings that move are listed by `make approvals` (Stage 597).
+- No free rung moved.
+
+## 8. Tests
+
+- `test_flame_floor.cpp` (lab_tests), Stage 648's:
+  - the ladders under the bench (every kind and side, their gap, a Meker's all free);
+  - the bench's bottoms against the glassware's;
+  - the gauze's law at the source's conditions;
+  - the shapes (spread, up a crucible's sides, held under a gauze beside a beaker);
+  - the set-down and the valve smooth (SM1, R-LIQ-8), the valve from shut through its first rung too;
+  - the guard (every glass the bench has over a Bunsen; a 250 mL beaker and a crucible over every other burner).
+- Stage 320's quench test stands; its floor tests and Stage 616's spirit floors' are retired with their floors.
+- `test_flame_revision.cpp`: its samples under a crucible, under a gauze (a side), and two whose free flames are
+  short of the bench's gap (the Meker's, methanol's).
+- `chem_flamegen --self-test`: the bench's rules on a toy ladder.
+- Others held to the bench: `test_flame_field`'s box-to-the-bit test under a gauze and a crucible; `test_flame_flicker`'s
+  drawn specks against the bare wall (no pixel under 0.8 of it: soot before the wall takes some of its light);
+  `test_soot`'s crucible (above); `test_shimmer`'s cases under a beaker at the bench's gap and coming down.

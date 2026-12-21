@@ -3027,11 +3027,52 @@ lies between the two. Its use: the mantle's, the soot's and the inner cone's lig
 `flame: no flame lives within a cold floor's quench layer: its mantle's light at the floor is a small part of its
 brightest row's`.
 
-**The floor ladder (design).** A floored domain 16 bore radii wide (`field/floor_across`: what spreads along the floor
-leaves at its side), and the shares of each Bunsen rung's free box's height it is solved again at
-(`field/bunsen/floors`: 0.85, 0.65, 0.45, 0.25; a gauze 5.5 cm over the Bunsen's top lies at 0.65 to 0.75 of its
-open flame's box, past its lazy flame's). Held by `flame: a sweep of the gap from past its flame to a fifth of it, and
-of the valve under a floor, in small steps, is a smooth change of each channel's light`.
+**The floor ladder (design; retired, Stage 648).** A floored domain 16 bore radii wide (`field/floor_across`: what
+spreads along the floor leaves at its side), each Bunsen rung solved again at shares of its free box's height (0.85,
+0.65, 0.45, 0.25). Retired by Stage 648: nothing on the bench stood at another gap than the tripod's ("What a flame
+meets on the bench (Stage 648)").
+
+## What a flame meets on the bench (Stage 648)
+
+GAME_SPEC §12.5, "What a flame meets". Read 2026-12-21.
+
+**The bench's gap (design).** A vessel over a burner stands on a tripod's gauze, the burner drawn 64 px under its
+bottom (its mouth there) and a spirit burner's wick 4 px under its top, at 11.75 px a centimetre: 54.45 mm over a gas
+burner's mouth, 51.05 mm over a spirit burner's wick, to the screen's 20th of a millimetre
+(`field/{bunsen,cartridge,meker,spirit,spirit_methanol,spirit_isopropanol}/bench_gap_mm`). A laboratory sets a gauze
+some 5 to 8 cm over a Bunsen's top. Held by `flame: a vessel set over each burner on the bench stands at its kind's bench
+gap, and the flame under it is the one solved there`.
+
+**What stands there (design).** On the gauze, whatever the vessel, a 250 mL beaker's bottom, 70 mm across (ISO 3819,
+`glassware.json`); in the pipeclay triangle the crucible's base, 30 mm across (`glassware.json`'s CoorsTek 66136)
+(`field/bench/gauze/bottom_mm`, `field/bench/crucible/bottom_mm`). The solver's domain under it is open at its top 60 mm
+over the bottom (`field/bench/above_mm`; at least `over`, 6 bore radii; at most its free box's top), and a crucible's 8
+bore radii past its side (`field/bench/side`). Held by `flame: what stands over a burner on the bench is a 250 mL beaker's
+bottom on its gauze and the crucible's base, as the glassware's own` and `flame: under what stands over it on the bench a
+flame spreads under its bottom, curls up a crucible's sides and is held under a gauze beside a beaker`. How far a free
+flame's tip passes the gap before it takes all of what is solved there (`field/bench/tip_mm`, 10 mm, design) is by
+measure: `docs/TDD_648_WHAT_A_FLAME_MEETS.md`, "The ease".
+
+**A laboratory wire gauze (measured).** Plain iron wire gauze for laboratory heating, "24 SWG/10 Mesh", 4, 5 and 6 inch
+squares (United Scientific's, as Fisher Scientific lists it, product S12870, read through a search's summary
+2026-12-21: its page refuses automated readers): a pitch of 2.54 mm and a wire of 0.022 in, 0.559 mm (the standard wire
+gauge's table) (`field/bench/wire_gauze/{mesh_mm,wire_mm}`).
+
+**A woven screen's pressure loss (measured).** F. Azizi, "On the pressure drop of fluids through woven screen meshes",
+Chemical Engineering Science 207 (2019) 464-478 (the author's university repository,
+https://scholarworks.aub.edu.lb/items/b508e6d1-1a9e-45f7-9699-6f86ba12b855, read 2026-12-21), eq. 1-5 and 12: a single
+screen takes K = Δp / (½ ρ U0²) = G2(a) F2(Re), G2 = (1 − a²) / a², a = ((M − b) / M)² its open area seen straight on (M
+its pitch, b its wire), F2 = 10.76 Re^−0.8213 + 0.4537, Re = ρ U0 b / μ at the speed coming to it (U0, not the speed
+through its openings), fitted to 957 points of 60 screens (open areas 0.21 to 0.84, Re 2 to 14,000; most within 30 %),
+among them Schubauer et al.'s (NACA TN 2001, 1950) and Pinker and Herbert's (1967) (`field/bench/wire_gauze/law`: A, P,
+B). The other forms it lists at slow flow lie near it: Groth and Johansson's 0.4 + 8.4 Re^−0.8 within 30 % of it from Re 2
+to 50, Wakeland and Keolian's 0.4 + 11.5 / Re within 30 % at a flame's own (Re 2 to 6) and some 40 % under it at Re 20
+to 50; Kurian and Fransson's, twice it at Re 3. A flame's gas
+through a laboratory gauze at 1 m/s (ν 2 × 10⁻⁴ m²/s, Re 2.8): K 8.65. Under Re 2 (gas slower than some 0.7 m/s) it
+is the fit carried past its data, its 1/Re term keeping it a viscous loss. Confidence: medium (the fit's 30 %; a gauze's
+wire kinked by its weave as the paper's were). Held by `measured: a wire gauze takes the pressure Azizi's fit gives, at
+its data's ends and a laboratory gauze's flow`.
+
 ## A liquid's end in glass (Stage 100)
 
 GAME_SPEC §6, Tubes ("A liquid's end pulls"). Read 2026-11-30.

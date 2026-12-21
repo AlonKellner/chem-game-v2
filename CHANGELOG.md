@@ -1,5 +1,26 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-21, Stage 648; what a flame meets on the bench)
+
+- `docs/TDD_648_WHAT_A_FLAME_MEETS.md` (T-BURN-11b, Stage 616b; GAME_SPEC §12.5 "What a flame meets"; R-BURN-1).
+  - **One gap on the bench**: a vessel over a burner stands on its tripod's gauze, a crucible in its triangle, either's
+    bottom 54.45 mm over a gas burner's mouth and 51.05 mm over a spirit burner's wick (`bench_gap_mm`).
+  - **Solved under it**: each rung whose free flame reaches that gap is solved again under a 250 mL beaker's bottom on
+    a wire gauze and under a crucible's base. The flame spreads under the bottom, curls up the crucible's sides and
+    is held under the gauze beside the beaker, its gas passing it. 84 new rungs, on the runners.
+  - **The gauze**: a pressure loss by Azizi's fit for woven screens (2019), a laboratory gauze of 10 mesh, 24 SWG iron
+    wire (`bench/wire_gauze`).
+  - **Retired**: Stage 320's floors at four shares of the free flame (312 rungs). No free rung moved and no rung was
+    re-keyed. The warm floor was not made: no readable source.
+  - **Read at the gap**: a vessel set down onto its tripod mixes the free flame into the one under it by the gap,
+    smoothly, eased in over the first 10 mm its tip passes the bottom.
+  - **Soot up a vessel's side**: the gas that left its base's edge; a crucible over a yellow flame blackens up its sides.
+  - **The shimmer under a vessel**: the hot layer under its bottom bends what is seen past it more (a lens at high zoom).
+  - **A guard**: `Ui::flame_floor` lets the tests hold every glass over a Bunsen, and a beaker and a crucible over every
+    other burner, to the bench's gap.
+  - **The soot a sooty flame lays on its glass** is read under that glass at the bench's gap.
+  - **What is given up**: one vessel width, one height, the four floors (TDD §6).
+
 ## Unreleased (2026-12-20, Stage 635; a flame's rungs solved faster, to the same bits)
 
 - `docs/TDD_635_RUNGS_FASTER.md` (T-BURN; GAME_SPEC §12.5; no behaviour, no record changes: every rung the same bits).

@@ -225,7 +225,11 @@ layer, a gauze as a mesh that passes some flame, the spirit burner's flame under
 vessel's merged into one (TDD 380). *Split (the inbox, on the user's behalf, 2026-12-20, question 18): Stage 616
 (`docs/TDD_616_FLAME_MEETS.md`) the two that need no change to the solver, the spirit burner's floors and the merged
 plume; T-BURN-11b (Stage 616b) the narrow floor, the warm floor and the gauze in one solver change (every rung re-keyed
-once, some 23 h on the runners), asked of the inbox with its measured cost before it starts.*
+once, some 23 h on the runners), asked of the inbox with its measured cost before it starts.* *Built as Stage 648
+(`docs/TDD_648_WHAT_A_FLAME_MEETS.md`; question 95, 2026-12-21: the user turned down 40 runner hours): everything over a
+burner stands at the bench's one gap, so each reaching rung is solved again under a beaker's bottom on a wire gauze and
+under a crucible's base (84 rungs, some 4 to 5 runner hours over two solves, no re-key); Stage 320's four floors retired; the warm floor
+not made (no readable source for the quench distance by the wall's temperature).*
 
 **T-BURN-12: a flame lights what is around it** (renderer; R-BURN-1; the user's scope, 2026-12-15, §7 decision 5). Two
 parts, each a stage of its own. O4, the GPU's cost and the compile cost are measured first, against the governor.
