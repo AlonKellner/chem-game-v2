@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "salts_ph",
 	"unresolved": 0,
-	"million_samples": 29,
+	"million_samples": 18,
 	"rows": [
 		{
 			"step": 4,
@@ -16,33 +16,33 @@
 			"step": 5,
 			"title": "The blank",
 			"thing": "the screen's own",
-			"frames": 3,
-			"eye": 121.9,
-			"tiles": 9
+			"frames": 2,
+			"eye": 65.2,
+			"tiles": 12
 		},
 		{
 			"step": 6,
 			"title": "All yellow",
 			"thing": "the screen's own",
 			"frames": 2,
-			"eye": 89.2,
-			"tiles": 14
+			"eye": 65.2,
+			"tiles": 12
 		},
 		{
 			"step": 7,
 			"title": "All blue",
 			"thing": "the screen's own",
 			"frames": 2,
-			"eye": 155.3,
-			"tiles": 8
+			"eye": 65.2,
+			"tiles": 12
 		},
 		{
 			"step": 8,
 			"title": "In the buffer",
 			"thing": "the screen's own",
 			"frames": 2,
-			"eye": 89.2,
-			"tiles": 7
+			"eye": 65.2,
+			"tiles": 12
 		}
 	]
 }

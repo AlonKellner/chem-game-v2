@@ -2,55 +2,6 @@
 	"format": "chem-smooth-record/1",
 	"id": "magnesium_oxide",
 	"unresolved": 0,
-	"million_samples": 25,
-	"rows": [
-		{
-			"step": 2,
-			"title": "Weighed empty",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 68.7,
-			"tiles": 4
-		},
-		{
-			"step": 4,
-			"title": "The ribbon in",
-			"thing": "ribbon",
-			"frames": 2,
-			"eye": 7.4,
-			"tiles": 10
-		},
-		{
-			"step": 6,
-			"title": "Over the burner",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 89.2,
-			"tiles": 8
-		},
-		{
-			"step": 11,
-			"title": "The lid back",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 10.6,
-			"tiles": 3
-		},
-		{
-			"step": 15,
-			"title": "A few drops of water",
-			"thing": "water",
-			"frames": 2,
-			"eye": 7.9,
-			"tiles": 12
-		},
-		{
-			"step": 20,
-			"title": "Weighed with the oxide",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 68.7,
-			"tiles": 4
-		}
-	]
+	"million_samples": 22,
+	"rows": []
 }

@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "solubility",
 	"unresolved": 0,
-	"million_samples": 65,
+	"million_samples": 68,
 	"rows": [
 		{
 			"step": 3,
@@ -31,14 +31,6 @@
 		{
 			"step": 7,
 			"title": "Its temperature, and its solubility",
-			"thing": "b6",
-			"frames": 2,
-			"eye": 27.7,
-			"tiles": 2
-		},
-		{
-			"step": 7,
-			"title": "Its temperature, and its solubility",
 			"thing": "the screen's own",
 			"frames": 2,
 			"eye": 67.3,
@@ -55,14 +47,6 @@
 		{
 			"step": 10,
 			"title": "Its temperature, and its solubility",
-			"thing": "b7",
-			"frames": 2,
-			"eye": 8.6,
-			"tiles": 2
-		},
-		{
-			"step": 10,
-			"title": "Its temperature, and its solubility",
 			"thing": "the screen's own",
 			"frames": 2,
 			"eye": 38.6,
@@ -72,8 +56,8 @@
 			"step": 12,
 			"title": "Until the last crystal goes",
 			"thing": "b5",
-			"frames": 1,
-			"eye": 45.2,
+			"frames": 2,
+			"eye": 45.1,
 			"tiles": 3
 		},
 		{
@@ -81,7 +65,7 @@
 			"title": "Until the last crystal goes",
 			"thing": "b6",
 			"frames": 2,
-			"eye": 43.3,
+			"eye": 42.8,
 			"tiles": 4
 		},
 		{

@@ -2,63 +2,6 @@
 	"format": "chem-smooth-record/1",
 	"id": "kc",
 	"unresolved": 0,
-	"million_samples": 45,
-	"rows": [
-		{
-			"step": 2,
-			"title": "470 nm",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 50.9,
-			"tiles": 3
-		},
-		{
-			"step": 3,
-			"title": "The blank",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 89.2,
-			"tiles": 3
-		},
-		{
-			"step": 4,
-			"title": "Mixture 1",
-			"thing": "m1",
-			"frames": 1,
-			"eye": 74.8,
-			"tiles": 6
-		},
-		{
-			"step": 4,
-			"title": "Mixture 1",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 89.2,
-			"tiles": 6
-		},
-		{
-			"step": 5,
-			"title": "Mixture 2",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 89.2,
-			"tiles": 5
-		},
-		{
-			"step": 6,
-			"title": "Mixture 3",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 89.2,
-			"tiles": 4
-		},
-		{
-			"step": 7,
-			"title": "Mixture 4",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 89.2,
-			"tiles": 4
-		}
-	]
+	"million_samples": 46,
+	"rows": []
 }

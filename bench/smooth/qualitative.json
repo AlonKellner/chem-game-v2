@@ -2,55 +2,15 @@
 	"format": "chem-smooth-record/1",
 	"id": "qualitative",
 	"unresolved": 0,
-	"million_samples": 15,
+	"million_samples": 13,
 	"rows": [
-		{
-			"step": 1,
-			"title": "Four samples of the unknown",
-			"thing": "unknown",
-			"frames": 4,
-			"eye": 11.2,
-			"tiles": 8
-		},
-		{
-			"step": 2,
-			"title": "Chloride: silver nitrate",
-			"thing": "silver",
-			"frames": 1,
-			"eye": 33.9,
-			"tiles": 6
-		},
-		{
-			"step": 3,
-			"title": "Sulfate: barium chloride",
-			"thing": "barium",
-			"frames": 1,
-			"eye": 8.5,
-			"tiles": 8
-		},
-		{
-			"step": 4,
-			"title": "Carbonate: acid",
-			"thing": "acid",
-			"frames": 1,
-			"eye": 11.5,
-			"tiles": 6
-		},
-		{
-			"step": 5,
-			"title": "Sodium hydroxide",
-			"thing": "base",
-			"frames": 1,
-			"eye": 9.7,
-			"tiles": 6
-		},
 		{
 			"step": 8,
 			"title": "The goal",
 			"thing": "the screen's own",
 			"frames": 1,
-			"eye": 77.2,
-			"tiles": 10
+			"eye": 40.3,
+			"tiles": 8
 		}
 	]
 }

@@ -3,14 +3,5 @@
 	"id": "mountain",
 	"unresolved": 0,
 	"million_samples": 4,
-	"rows": [
-		{
-			"step": 3,
-			"title": "It boils",
-			"thing": "beaker",
-			"frames": 2,
-			"eye": 13.0,
-			"tiles": 28
-		}
-	]
+	"rows": []
 }

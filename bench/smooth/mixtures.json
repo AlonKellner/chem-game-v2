@@ -2,55 +2,31 @@
 	"format": "chem-smooth-record/1",
 	"id": "mixtures",
 	"unresolved": 0,
-	"million_samples": 12,
+	"million_samples": 14,
 	"rows": [
 		{
-			"step": 4,
-			"title": "Stand the ethanol in the bath",
-			"thing": "ethanol",
-			"frames": 1,
-			"eye": 36.6,
-			"tiles": 16
-		},
-		{
 			"step": 5,
 			"title": "Stand the 50 % mixture in it",
 			"thing": "ethanol",
 			"frames": 1,
-			"eye": 139.0,
-			"tiles": 12
-		},
-		{
-			"step": 5,
-			"title": "Stand the 50 % mixture in it",
-			"thing": "half",
-			"frames": 1,
-			"eye": 36.8,
-			"tiles": 16
-		},
-		{
-			"step": 6,
-			"title": "And the 20 % mixture",
-			"thing": "fifth",
-			"frames": 1,
-			"eye": 38.9,
-			"tiles": 17
+			"eye": 138.2,
+			"tiles": 4
 		},
 		{
 			"step": 6,
 			"title": "And the 20 % mixture",
 			"thing": "half",
 			"frames": 1,
-			"eye": 138.9,
-			"tiles": 15
+			"eye": 131.4,
+			"tiles": 5
 		},
 		{
 			"step": 7,
 			"title": "Log the ethanol's temperature",
 			"thing": "fifth",
 			"frames": 1,
-			"eye": 138.9,
-			"tiles": 15
+			"eye": 131.4,
+			"tiles": 5
 		},
 		{
 			"step": 11,
@@ -58,7 +34,7 @@
 			"thing": "ethanol",
 			"frames": 3,
 			"eye": 21.0,
-			"tiles": 8
+			"tiles": 9
 		},
 		{
 			"step": 13,

@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "vacuum",
 	"unresolved": 0,
-	"million_samples": 15,
+	"million_samples": 17,
 	"rows": [
 		{
 			"step": 5,

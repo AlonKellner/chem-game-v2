@@ -2,39 +2,15 @@
 	"format": "chem-smooth-record/1",
 	"id": "standard",
 	"unresolved": 0,
-	"million_samples": 22,
+	"million_samples": 18,
 	"rows": [
-		{
-			"step": 1,
-			"title": "The flask on the balance",
-			"thing": "flask",
-			"frames": 1,
-			"eye": 31.4,
-			"tiles": 4
-		},
-		{
-			"step": 2,
-			"title": "About 2.5 g of the crystals",
-			"thing": "jar",
-			"frames": 2,
-			"eye": 121.9,
-			"tiles": 14
-		},
 		{
 			"step": 3,
 			"title": "Water to dissolve them",
 			"thing": "flask",
 			"frames": 2,
 			"eye": 67.2,
-			"tiles": 6
-		},
-		{
-			"step": 3,
-			"title": "Water to dissolve them",
-			"thing": "water",
-			"frames": 2,
-			"eye": 11.8,
-			"tiles": 45
+			"tiles": 5
 		},
 		{
 			"step": 4,
@@ -45,20 +21,12 @@
 			"tiles": 2
 		},
 		{
-			"step": 5,
-			"title": "To the mark",
-			"thing": "water",
-			"frames": 2,
-			"eye": 139.4,
-			"tiles": 45
-		},
-		{
 			"step": 6,
 			"title": "25 mL of it in the pipette",
 			"thing": "flask",
 			"frames": 1,
 			"eye": 21.6,
-			"tiles": 15
+			"tiles": 7
 		},
 		{
 			"step": 7,
@@ -66,23 +34,7 @@
 			"thing": "pipette",
 			"frames": 1,
 			"eye": 16.2,
-			"tiles": 8
-		},
-		{
-			"step": 8,
-			"title": "Until it is empty",
-			"thing": "pipette",
-			"frames": 1,
-			"eye": 13.8,
-			"tiles": 2
-		},
-		{
-			"step": 9,
-			"title": "The pipette away, the second flask to its mark",
-			"thing": "water",
-			"frames": 2,
-			"eye": 139.4,
-			"tiles": 37
+			"tiles": 7
 		},
 		{
 			"step": 10,
@@ -90,7 +42,7 @@
 			"thing": "diluted",
 			"frames": 1,
 			"eye": 15.0,
-			"tiles": 13
+			"tiles": 9
 		}
 	]
 }

@@ -2,78 +2,22 @@
 	"format": "chem-smooth-record/1",
 	"id": "alum",
 	"unresolved": 0,
-	"million_samples": 42,
+	"million_samples": 38,
 	"rows": [
-		{
-			"step": 4,
-			"title": "Foil in base",
-			"thing": "base",
-			"frames": 2,
-			"eye": 10.8,
-			"tiles": 20
-		},
-		{
-			"step": 6,
-			"title": "Sulfuric acid",
-			"thing": "acid",
-			"frames": 3,
-			"eye": 15.3,
-			"tiles": 20
-		},
-		{
-			"step": 7,
-			"title": "Into the ice bath",
-			"thing": "beaker",
-			"frames": 2,
-			"eye": 10.1,
-			"tiles": 14
-		},
 		{
 			"step": 8,
 			"title": "Crystals",
 			"thing": "beaker",
 			"frames": 1,
-			"eye": 23.4,
-			"tiles": 9
-		},
-		{
-			"step": 10,
-			"title": "Out of the bath",
-			"thing": "beaker",
-			"frames": 1,
-			"eye": 10.8,
-			"tiles": 5
-		},
-		{
-			"step": 15,
-			"title": "Washed",
-			"thing": "wash",
-			"frames": 1,
-			"eye": 85.8,
-			"tiles": 1
-		},
-		{
-			"step": 16,
-			"title": "Until it has run through",
-			"thing": "crucible",
-			"frames": 1,
-			"eye": 18.4,
-			"tiles": 2
-		},
-		{
-			"step": 17,
-			"title": "Washed again",
-			"thing": "wash",
-			"frames": 1,
-			"eye": 85.8,
-			"tiles": 1
+			"eye": 9.3,
+			"tiles": 4
 		},
 		{
 			"step": 18,
 			"title": "Until it has run through",
 			"thing": "crucible",
-			"frames": 2,
-			"eye": 19.1,
+			"frames": 3,
+			"eye": 10.2,
 			"tiles": 2
 		},
 		{
@@ -91,14 +35,6 @@
 			"frames": 1,
 			"eye": 19.1,
 			"tiles": 2
-		},
-		{
-			"step": 24,
-			"title": "About 1 g of your alum",
-			"thing": "crucible",
-			"frames": 2,
-			"eye": 83.6,
-			"tiles": 6
 		}
 	]
 }

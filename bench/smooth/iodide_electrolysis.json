@@ -15,18 +15,10 @@
 		{
 			"step": 2,
 			"title": "A porous divider",
-			"thing": "beaker",
-			"frames": 1,
-			"eye": 33.0,
-			"tiles": 8
-		},
-		{
-			"step": 2,
-			"title": "A porous divider",
 			"thing": "the screen's own",
 			"frames": 3,
 			"eye": 36.0,
-			"tiles": 8
+			"tiles": 6
 		},
 		{
 			"step": 3,

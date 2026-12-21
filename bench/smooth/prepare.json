@@ -2,24 +2,8 @@
 	"format": "chem-smooth-record/1",
 	"id": "prepare",
 	"unresolved": 0,
-	"million_samples": 12,
+	"million_samples": 10,
 	"rows": [
-		{
-			"step": 3,
-			"title": "The flask on the balance",
-			"thing": "flask",
-			"frames": 1,
-			"eye": 31.4,
-			"tiles": 4
-		},
-		{
-			"step": 4,
-			"title": "About 1.25 g of the crystals",
-			"thing": "jar",
-			"frames": 2,
-			"eye": 62.4,
-			"tiles": 14
-		},
 		{
 			"step": 5,
 			"title": "What the balance says",
@@ -34,23 +18,7 @@
 			"thing": "flask",
 			"frames": 1,
 			"eye": 52.6,
-			"tiles": 3
-		},
-		{
-			"step": 6,
-			"title": "Water to dissolve them",
-			"thing": "water",
-			"frames": 2,
-			"eye": 7.8,
-			"tiles": 45
-		},
-		{
-			"step": 8,
-			"title": "To the mark",
-			"thing": "water",
-			"frames": 2,
-			"eye": 142.4,
-			"tiles": 45
+			"tiles": 4
 		},
 		{
 			"step": 9,
@@ -58,7 +26,7 @@
 			"thing": "flask",
 			"frames": 1,
 			"eye": 14.3,
-			"tiles": 13
+			"tiles": 7
 		}
 	]
 }

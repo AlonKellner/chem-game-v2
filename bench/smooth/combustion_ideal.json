@@ -2,23 +2,23 @@
 	"format": "chem-smooth-record/1",
 	"id": "combustion_ideal",
 	"unresolved": 0,
-	"million_samples": 3,
+	"million_samples": 4,
 	"rows": [
 		{
 			"step": 2,
 			"title": "Light it",
 			"thing": "flask, the ideal lab",
-			"frames": 2,
-			"eye": 38.6,
-			"tiles": 12
+			"frames": 1,
+			"eye": 39.1,
+			"tiles": 2
 		},
 		{
 			"step": 2,
 			"title": "Light it",
 			"thing": "flask, the real lab",
-			"frames": 2,
-			"eye": 38.6,
-			"tiles": 12
+			"frames": 1,
+			"eye": 39.1,
+			"tiles": 2
 		},
 		{
 			"step": 2,
@@ -49,8 +49,8 @@
 			"title": "Five degrees warmer",
 			"thing": "the screen's own, the real lab",
 			"frames": 3,
-			"eye": 155.2,
-			"tiles": 3
+			"eye": 54.6,
+			"tiles": 2
 		},
 		{
 			"step": 5,
@@ -65,7 +65,7 @@
 			"title": "Cap it",
 			"thing": "the screen's own, the real lab",
 			"frames": 1,
-			"eye": 9.9,
+			"eye": 9.8,
 			"tiles": 3
 		}
 	]

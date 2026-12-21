@@ -2,63 +2,23 @@
 	"format": "chem-smooth-record/1",
 	"id": "antacid",
 	"unresolved": 0,
-	"million_samples": 25,
+	"million_samples": 22,
 	"rows": [
 		{
-			"step": 1,
-			"title": "The flask on the balance",
-			"thing": "flask",
-			"frames": 1,
-			"eye": 39.0,
-			"tiles": 10
-		},
-		{
 			"step": 2,
 			"title": "The tablet",
 			"thing": "flask",
 			"frames": 1,
-			"eye": 10.8,
-			"tiles": 2
-		},
-		{
-			"step": 2,
-			"title": "The tablet",
-			"thing": "tablet",
-			"frames": 2,
-			"eye": 7.6,
-			"tiles": 10
-		},
-		{
-			"step": 4,
-			"title": "Until it is empty",
-			"thing": "flask",
-			"frames": 1,
-			"eye": 11.9,
-			"tiles": 7
-		},
-		{
-			"step": 4,
-			"title": "Until it is empty",
-			"thing": "pipette",
-			"frames": 1,
-			"eye": 11.9,
-			"tiles": 7
-		},
-		{
-			"step": 5,
-			"title": "Swirled",
-			"thing": "flask",
-			"frames": 2,
-			"eye": 61.4,
+			"eye": 8.6,
 			"tiles": 1
 		},
 		{
-			"step": 7,
-			"title": "Over a burner",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 89.2,
-			"tiles": 3
+			"step": 4,
+			"title": "Until it is empty",
+			"thing": "flask",
+			"frames": 2,
+			"eye": 10.5,
+			"tiles": 7
 		},
 		{
 			"step": 9,
@@ -67,30 +27,6 @@
 			"frames": 1,
 			"eye": 8.9,
 			"tiles": 2
-		},
-		{
-			"step": 11,
-			"title": "Phenolphthalein",
-			"thing": "phenolphthalein",
-			"frames": 2,
-			"eye": 31.1,
-			"tiles": 9
-		},
-		{
-			"step": 12,
-			"title": "Fill the burette",
-			"thing": "base",
-			"frames": 2,
-			"eye": 13.4,
-			"tiles": 29
-		},
-		{
-			"step": 13,
-			"title": "Drop by drop",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 76.8,
-			"tiles": 1
 		},
 		{
 			"step": 14,

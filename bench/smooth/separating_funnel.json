@@ -2,16 +2,8 @@
 	"format": "chem-smooth-record/1",
 	"id": "separating_funnel",
 	"unresolved": 0,
-	"million_samples": 22,
+	"million_samples": 17,
 	"rows": [
-		{
-			"step": 2,
-			"title": "The blue solution in",
-			"thing": "blue",
-			"frames": 2,
-			"eye": 124.5,
-			"tiles": 18
-		},
 		{
 			"step": 3,
 			"title": "The oil on it",
@@ -21,84 +13,12 @@
 			"tiles": 7
 		},
 		{
-			"step": 3,
-			"title": "The oil on it",
-			"thing": "oil",
-			"frames": 2,
-			"eye": 11.6,
-			"tiles": 7
-		},
-		{
 			"step": 4,
 			"title": "Stopper it",
 			"thing": "funnel",
 			"frames": 1,
 			"eye": 28.1,
 			"tiles": 1
-		},
-		{
-			"step": 8,
-			"title": "The stopper out",
-			"thing": "flask_a",
-			"frames": 1,
-			"eye": 30.0,
-			"tiles": 5
-		},
-		{
-			"step": 9,
-			"title": "Open the tap",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 70.2,
-			"tiles": 1
-		},
-		{
-			"step": 13,
-			"title": "Over flask B",
-			"thing": "flask_b",
-			"frames": 1,
-			"eye": 6.6,
-			"tiles": 3
-		},
-		{
-			"step": 13,
-			"title": "Over flask B",
-			"thing": "the screen's own",
-			"frames": 3,
-			"eye": 75.8,
-			"tiles": 2
-		},
-		{
-			"step": 15,
-			"title": "Flask A",
-			"thing": "flask_a",
-			"frames": 1,
-			"eye": 32.0,
-			"tiles": 10
-		},
-		{
-			"step": 16,
-			"title": "Flask B",
-			"thing": "flask_a",
-			"frames": 1,
-			"eye": 43.9,
-			"tiles": 1
-		},
-		{
-			"step": 16,
-			"title": "Flask B",
-			"thing": "flask_b",
-			"frames": 1,
-			"eye": 35.0,
-			"tiles": 13
-		},
-		{
-			"step": 16,
-			"title": "Flask B",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 89.2,
-			"tiles": 4
 		}
 	]
 }

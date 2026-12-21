@@ -5,20 +5,12 @@
 	"million_samples": 5,
 	"rows": [
 		{
-			"step": 1,
-			"title": "Weigh the first zinc",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 89.2,
-			"tiles": 3
-		},
-		{
 			"step": 2,
 			"title": "The rods into their pots",
 			"thing": "pot1",
-			"frames": 1,
+			"frames": 2,
 			"eye": 56.2,
-			"tiles": 3
+			"tiles": 4
 		},
 		{
 			"step": 2,
@@ -27,14 +19,6 @@
 			"frames": 1,
 			"eye": 60.8,
 			"tiles": 3
-		},
-		{
-			"step": 2,
-			"title": "The rods into their pots",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 89.2,
-			"tiles": 9
 		},
 		{
 			"step": 3,
@@ -66,7 +50,7 @@
 			"thing": "the screen's own",
 			"frames": 1,
 			"eye": 131.6,
-			"tiles": 32
+			"tiles": 5
 		}
 	]
 }

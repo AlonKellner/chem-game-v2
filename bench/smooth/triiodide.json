@@ -2,31 +2,15 @@
 	"format": "chem-smooth-record/1",
 	"id": "triiodide",
 	"unresolved": 0,
-	"million_samples": 55,
+	"million_samples": 49,
 	"rows": [
-		{
-			"step": 2,
-			"title": "The water in",
-			"thing": "water",
-			"frames": 1,
-			"eye": 11.0,
-			"tiles": 18
-		},
 		{
 			"step": 3,
 			"title": "10 mL of the iodine solution on it",
 			"thing": "funnel_1",
 			"frames": 1,
 			"eye": 31.7,
-			"tiles": 3
-		},
-		{
-			"step": 3,
-			"title": "10 mL of the iodine solution on it",
-			"thing": "iodine",
-			"frames": 1,
-			"eye": 11.2,
-			"tiles": 18
+			"tiles": 2
 		},
 		{
 			"step": 4,
@@ -53,14 +37,6 @@
 			"tiles": 4
 		},
 		{
-			"step": 13,
-			"title": "The iodide water in",
-			"thing": "iodide",
-			"frames": 1,
-			"eye": 12.4,
-			"tiles": 20
-		},
-		{
 			"step": 14,
 			"title": "10 mL of the iodine solution on it",
 			"thing": "funnel_2",
@@ -69,20 +45,12 @@
 			"tiles": 1
 		},
 		{
-			"step": 14,
-			"title": "10 mL of the iodine solution on it",
-			"thing": "iodine",
-			"frames": 1,
-			"eye": 11.2,
-			"tiles": 20
-		},
-		{
 			"step": 15,
 			"title": "Stopper it",
 			"thing": "funnel_2",
 			"frames": 1,
 			"eye": 125.0,
-			"tiles": 2
+			"tiles": 1
 		},
 		{
 			"step": 17,
@@ -91,14 +59,6 @@
 			"frames": 1,
 			"eye": 7.0,
 			"tiles": 1
-		},
-		{
-			"step": 24,
-			"title": "Fill the burette",
-			"thing": "thiosulfate",
-			"frames": 1,
-			"eye": 11.0,
-			"tiles": 18
 		},
 		{
 			"step": 26,
