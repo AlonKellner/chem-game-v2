@@ -96,13 +96,15 @@ carry-check carry-record: chem-tool
 # (Stage 578) the same measure of the GPU's own frames: the play in the game, the governor off, each frame of a move as the
 # pass shows it read back and held to the truth of its scene (LAB_TEAR: ChemLab::tear_frame), against the record of what
 # stands on this machine (bench/carry/<play>_gpu.json; carry-gpu-record writes it). Headless first, then a window under a
-# time limit. CARRY=0: a moved body's picture not carried, as before the stage.
+# time limit. CARRY=0: a moved body's picture not carried, as before the stage. (Stage 649) Under the full ray limits, as
+# make screenshots: the truth it is held to is the full picture, and the game's own limits (Stage 465) are the user's look,
+# not a carry's (LAB_TRACE_TURNS=0 drew a meniscus 3 to 4 rows of yellow, read as lagging as a bottle rose).
 #   make carry-gpu [CARRIED=data/plays/carried.json] [CARRY=0]
 CARRY_GPU_RUN = build/carry/$(basename $(notdir $(CARRIED)))_gpu.json
 carry-gpu carry-gpu-record: native
 	@mkdir -p build/carry
 	@rm -f $(CARRY_GPU_RUN)
-	LAB_GOVERNOR=0 LAB_TEAR=$(CARRY_STEP) LAB_TEAR_JSON=$(CURDIR)/$(CARRY_GPU_RUN) $(if $(filter 0,$(CARRY)),LAB_NO_CARRY=1,) $(SNAP) sh -c 'perl -e "alarm 60; exec @ARGV" $(GODOT) --headless --path "$$GPU_PROJECT" -s tools/play.gd -- $(CURDIR)/$(CARRIED) && \
+	$(FULL_LIMITS) LAB_GOVERNOR=0 LAB_TEAR=$(CARRY_STEP) LAB_TEAR_JSON=$(CURDIR)/$(CARRY_GPU_RUN) $(if $(filter 0,$(CARRY)),LAB_NO_CARRY=1,) $(SNAP) sh -c 'perl -e "alarm 60; exec @ARGV" $(GODOT) --headless --path "$$GPU_PROJECT" -s tools/play.gd -- $(CURDIR)/$(CARRIED) && \
 		LAB_COMPILE_WAIT=1 $(GPU) perl -e "alarm 900; exec @ARGV" $(GODOT) --disable-vsync --path "$$GPU_PROJECT" -s tools/play.gd -- $(CURDIR)/$(CARRIED)'
 	@python3 -I tools/carry_record.py $(if $(filter carry-gpu-record,$@),write,check) $(CARRY_GPU_RUN)
 pass-ab:
