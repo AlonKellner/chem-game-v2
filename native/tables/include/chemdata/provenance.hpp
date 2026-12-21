@@ -24,7 +24,7 @@ const char *name_of(ValueClass c); // "measured"
 
 // the terms a source is used under, as the file declares them
 struct Licence {
-	std::string id, status, terms; // status: open, unread, restricted
+	std::string id, status, terms; // status: open, unsaid (read, and nothing said of these), unread, restricted
 };
 
 struct SourceEntry {

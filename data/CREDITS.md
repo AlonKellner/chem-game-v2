@@ -408,7 +408,7 @@ Single measured values and the constants of a fit, cited from a publication, a s
 
 ## Works of the United States government
 
-A work of the United States government's own staff (NBS, NIST, USGS): not subject to copyright in the United States.
+A work of the United States government (NBS, NIST, USGS, NASA): not subject to copyright in the United States, or given for public use.
 
 - `lamps.json`: (Stage 520) W. C. Martin 1960, Energy Levels and Spectrum of Neutral Helium (J. Res. NBS 64A, 19), Table 1: its lines from 381 to 728 nm and their intensities on one scale, after Crosswhite and Dieke
 - `lamps.json`: (Stage 520) H. M. Crosswhite 1975, The Iron-Neon Hollow-Cathode Spectrum (J. Res. NBS 79A, 17), Table III: neon's lines of 1 % of the strongest or more and their intensities, as flux against a tungsten lamp; semiquantitative, by its own words
@@ -427,6 +427,8 @@ A work of the United States government's own staff (NBS, NIST, USGS): not subjec
 - `flame.json`: (Stage 587) methanol's pool flame's radiant fraction, 0.22 +- 0.02 (the literature's mean and spread, NIST Technical Note 2162, Sung, Falkenstein-Smith and Hamins 2021; 0.22 +- 16 % in TN 2083r1's 1 m pool)
 - `colour/kelly_1958.csv`: ISCC-NBS's 267 Level 3 blocks' centroids in Munsell notation, Kelly 1958 (J. Res. NBS 61, 427, RP2911) Table 1 read from the NIST scan's page images; each block's Level 2 name by NBS SP 440's rule (A-13 §7)
 - `optics/chromate.csv`: Haupt 1952 (J. Res. NBS 48, 414), Table 1, the molar absorbancy index of chromate in 0.05 N KOH at 25 C, 380-490 nm; nought from 500 nm (its .000 there)
+- `optics/hydrogen_chromate.csv`: chromate's shape times the two ions' ratio at 350 nm (NBS SP 260-54 Table 6, 1576; Haupt 1952, 2715): no open source gives HCrO4- in the visible
+- `optics/water.csv`, `optics/media.json`: NASA Ocean Optics Protocols (Pope and Fry; Sogandares and Fry; Kou et al.; Buiteveld et al.); Kou, Labrie and Chylek 1993
 - `optics/malachite.csv`: USGS splib07a, Malachite GDS801
 - `optics/copper_sulfate_aq.csv`: NBS Circular 484, Table 4; 760-780 nm to Davenet et al.'s 790 nm
 - `flame.json`: (Stage 565) propane's and butane's molar masses and stoichiometry (C3H8 + 5 O2, C4H10 + 6.5 O2; air 21 % oxygen), their diffusivities in air as species.json's (Tang et al. 2015 by NIST TN 2279), their rich limits NACA Report 1300's Table XXXII (283 and 330 % of stoichiometric)
@@ -443,49 +445,72 @@ CC0 1.0, as refractiveindex.info gives its database.
 - `optics/metal_aluminium.csv`, `optics/metal_lead.csv`: each metal's n + k as refractiveindex.info gives it (CC0): aluminium McPeak et al. 2015 (ACS Photonics 2, 326), lead Mathewson and Myers 1971 (Phys. Scr. 4, 291; an optical measurement at 298 K)
 - `optics/metal_copper.csv`, `optics/metal_silver.csv`, `optics/metal_iron.csv`, `optics/metal_magnesium.csv`, `optics/metal_zinc.csv`: each metal's n + k as refractiveindex.info gives it (CC0): copper and silver McPeak et al. 2015 (ACS Photonics 2, 326), iron Johnson and Christy 1974 (Phys. Rev. B 9, 5056), magnesium Palm et al. 2018 (ACS Photonics 5, 4677: a 25 nm film), zinc Werner et al. 2009 (J. Phys. Chem. Ref. Data 38, 1013: from electron energy-loss spectra, the only visible set without a fault); its reflectance by Fresnel at normal incidence, as a diffuse colour (the user's choice: no gloss) (Stage 92)
 - `optics/media.json`: 1 - R at 10 um by Fresnel from each metal's long-wave n + k (refractiveindex.info): copper Ordal et al. 1985 (Appl. Opt. 24, 4493) 0.0082, silver Yang et al. 2015 (Phys. Rev. B 91, 235137) 0.0082, iron Ordal et al. 1988 (Appl. Opt. 27, 1203) 0.0335, magnesium Hagemann et al. 1975 (between 8.27 and 12.4 um) 0.0376, zinc Motulevich and Shubin 1969 0.0242: polished metal (Stage 92)
+- `optics/media.json`: Inagaki, Arakawa and Williams, Phys. Rev. B 23, 5246 (1981): liquid mercury's n and k by ellipsometry at room temperature, the source's rows from 344.4 to 885.6 nm (refractiveindex.info's transcription); checked against Smith and Stromberg 1966's at 546.1 nm
 - `optics/water_lwir.csv`: Hale and Querry 1973, liquid water at 25 C (refractiveindex.info)
 - `optics/silica_lwir.csv`: Kitamura, Pilon and Jonasz 2007's model of Popova et al. 1972, fused silica (refractiveindex.info)
+- `optics/ice_lwir.csv`: Warren and Brandt 2008's table, as refractiveindex.info gives it (main/H2O/nk/Warren-2008, CC0): its rows over 8-14 um and one each side
+- `grains.json`: (Stage 490) ice's absorption index k every 20 nm from 400 to 780 nm, Warren and Brandt 2008 (J. Geophys. Res. 113, D14220), their table as refractiveindex.info gives it (main/H2O/nk/Warren-2008, CC0; every value the same as in the authors' own file at atmos.uw.edu, read 2026-12-14): 2.365e-11 at 400 nm, 2.289e-9 at 550 nm, 2.900e-8 at 700 nm, 1.020e-7 at 780 nm
 - `species.json`: (Stage 539) from each crystal's unit cell, its formula units' mass over its volume: the Crystallography Open Database, the entries of docs/DATA_SOURCES.md
 - `species.json`: (Stage 563) from each crystal's unit cell, its formula units' mass over its volume: the Crystallography Open Database, the entries of docs/DATA_SOURCES.md
 
-## table
+## MIT licence
 
-A whole table, or a curve read off a figure, of a publication whose terms for it are not read.
+A table of an MIT-licensed library: its notice is in THIRD_PARTY.md.
 
-- `solutions.json`: (Stage 427) Krumgalz, Pogorelsky and Pitzer 1996 (JPCRD 25, 663): A_V and each salt's Pitzer volume terms at 298.15 K, Table 2's recommended sets (caesium chloride's, Stage 508) and Table 5's
-- `flame.json`: Meyerriecks and Kosanke, J. Pyrotechnics 18 (2003), Table 2: each monohydroxide's bands in a propane flame, nm and relative intensity
-- `flame.json`: (Stage 535) a methane and air diffusion flame's temperature by its mixture, 9 mm up NIST's slot burner, the thermocouple's radiation corrected: 26 points read off Fig. 4 of Norton, Smyth, Miller and Smooke, Combust. Sci. Technol. 90, 1 (1993)
-- `optics/flame_co2.csv`: CO2*'s continuum, Raposo et al. (2021), Table S.1, at 2000 K, made by tools/flame_light.py
-- `flame.json`: Meyerriecks and Kosanke, J. Pyrotechnics 18 (2003), Table 2: copper monochloride's bands, nm and relative intensity
-- `flame.json`: C2* against CH*, photons, methane and air at phi 0.9 to 1.5 (Kojima, Ikeda and Nakajima, Combust. Flame 140, 34, 2005, as Chandra Sekharan's TU Delft thesis reprints it)
-- `optics/permanganate.csv`: McBeath, Wilkinson and Graham 2020 (Chemosphere 251, 126626), the accepted manuscript's figure of the direct method's spectra (its chart data: nine standards 0.63 to 63.3 uM KMnO4, pH 7.2 phosphate, 1 cm, 450 to 600 nm at 0.5 nm), each half-nanometre fitted against concentration, the three about each whole nanometre averaged: 3269 at 525 nm (the paper's calibration line 3340); design: held at 450 nm's below it, to nought from 600 to 640 nm
-- `optics/triiodide.csv`, `optics/iodine_aq.csv`: Pursell and Pursell 2016 (J. Phys. Chem. A 120, 2144), Supporting Information Figure 1 read off its vector drawing: triiodide 380 to 480 nm (Chia 1958's 5990 at 400.6 nm and Pai, Li and Stephens 2024's 2376 at 430 within 3 %), iodine 380 to 650 nm (its Table S1's 725 at 459 and 491 at 500); design: triiodide's tail past 480 nm an exponential to the SI's 225 at 500 nm, nought past 650; iodine's past 650 nm falling as from 600 to 650
+- `estimators.json`: (Stage 519) Joback and Reid 1987 (Chem. Eng. Commun. 57, 233): the groups' shares of a gas's enthalpy and Gibbs energy of formation and its heat capacity, (Stage 532) of a liquid's boiling and melting points and its heats of vaporization and fusion, as the thermo library tabulates them (Caleb Bell, MIT licence: thermo/group_contribution/joback.py), every value the same; 24 of its 41 groups
+
+## CC BY 4.0
+
+An open-access publication's table, Creative Commons Attribution 4.0.
+
+- `estimators.json`: (Stage 519) Fuller, Schettler and Giddings's method: the equation as Langenberg, Carstens, Hupperich, Schweighoefer and Schurath 2020 print it (Atmos. Chem. Phys. 20, 3669, eqs. 9 and 10, CC BY 4.0; pressure in bar, as Dutta 2009 states, Stanford); the diffusion volumes, 19 constants, Fuller, Ensley and Giddings's (J. Phys. Chem. 73, 3679, 1969) as Gu, Cheng and Tang 2018's Table 1 prints them (R. Soc. Open Sci. 5, 171936, CC BY 4.0), every one the same; air's mean molar mass 28.96 g/mol
+
+## CC BY-SA 4.0
+
+The International Commission on Illumination's data files, Creative Commons Attribution-ShareAlike 4.0: they stay under it, with the changes said.
+
+- `optics/cie_1931_2deg.csv`, `optics/d65.csv`: CIE, as distributed by cvrl.org: every value the same as in the CIE's own files (files.cie.co.at, doi 10.25039/CIE.DS.xvudnb9b and CIE.DS.hjfjmt59)
+
+## PHREEQC's user rights notice
+
+From the U.S. Geological Survey's PHREEQC, free to use, copy, modify and distribute with its notice (THIRD_PARTY.md), the changes said.
+
+- `solutions.json`: (Stage 321) PHREEQC v3's pitzer.dat, -THETA and -PSI (Harvie, Moller and Weare 1984's set), every entry whose ions the game has, each its value at 25 C (A0); E-theta by Harvie's fit of J (Pitzer 1991, Appendix B); held to Harned's HCl-NaCl mixtures (Lietzke and Stoughton 1963, ORNL-3471), Ingham's NaCl and Linke's KCl in HCl, Chretien's NaCl with Na2SO4, D'Ans's and Babajewa's K2SO4 in H2SO4
+- `solutions.json`: (Stage 508) caesium chloride's fitted to the NBS tables' heats of dilution and Cohen-Adad's solubilities; (Stage 341) each parameter's change with temperature, A1 to A5: PHREEQC v3's pitzer.dat (16 pairs, 11 mixing terms); Silvester and Pitzer 1978's first derivatives at 25 C (11 pairs, through pytzer, unscaled) and Hoffler 2017's copper sulfate beta', each P' carried as A1 = -P' Tr^2 (a constant heat)
+
+## No terms stated
+
+Numbers from a publication or a page that says nothing of their reuse, cited and credited.
+
+- `colour/munsell_real.csv`, `colour/munsell_all.csv`: the 1943 Munsell renotation (Newhall, Nickerson and Judd, JOSA 33, 385): x, y under Illuminant C and Y, RIT's real.dat and all.dat (its extrapolation) as downloaded, whitespace to commas
+- `colour_names.json`: each block's number and its centroid as CIE XYZ under D65, made by tools/colour_names.py from colour/kelly_1958.csv through colour/munsell_all.csv (ASTM D1535's value scale, Bradford from C); ctest colour_names_source holds the file to the tables
+- `optics/crystal_violet.csv`: PhotochemCAD 2.1a's crystal violet in water (Fuh 1995, Cary 3, 1 nm bandwidth; OMLC's 048-abs.txt), its shape alone (the file is scaled to 112000 at 509.5 nm, which makes its maximum an impossible 363310), scaled to Begum et al. 2011's 93587 L/mol/cm at 592 nm (J. Bangladesh Chem. Soc. 24, 173, p. 175); nought past 720 nm (added)
 - `optics/ebt_blue.csv`, `optics/ebt_orange.csv`, `optics/ebt_magnesium.csv`, `optics/ebt_calcium.csv`: Lindstrom 1959 (Iowa State thesis; Diehl and Lindstrom, Anal. Chem. 31, 414), Figs. 6 and 7 read every 10 nm (+-0.02 absorbance, +-1 nm), epsilon from the methods' dye concentrations (assumed, +-3 %); HIn2- at 615 nm his table's 32,300 beside it; 380 nm its 400 nm value held, nought at 780 (added)
 - `optics/ebt_red.csv`: H2In-'s spectrum not found (Lindstrom's pH 3.91 curve shows no band: aggregated): MgIn-'s, a red of the same dye
 - `optics/copper_tetrammine.csv`: Bjerrum 1932 (Kgl. Danske Vid. Selsk. Math.-fys. Medd. XI, 10), Table 14, the tetrammine's molar extinctions, 465-690 nm, 15 C; nought at 380 and its 690 nm value held past it (added)
 - `optics/cobalt_tetrachloro.csv`: Bjerrum, Halonin and Skibsted 1975 (Acta Chem. Scand. A 29, 326), Table 1, epsilon_4 in 13.36 M LiCl, 610-690 nm; 590 and 705 nm from their Fig. 1; nought below 560 and from 740 nm (added)
 - `optics/iron_thiocyanate.csv`: Ozutsumi et al. 1992 (Anal. Sci. 8, 521), Fig. 2a's shape (read from the figure, +-10-15 %), scaled to Betts and Dainton's 5000 at 460 nm (JACS 75, 5721, as Below et al. 1958 quote it)
 - `optics/iron_dithiocyanate.csv`: FeSCN2+'s shape moved 25 nm to the red and scaled to Ozutsumi et al.'s Fe(SCN)2+ maximum, about 8800 near 485 nm (their Fig. 2a)
-- `optics/hydrogen_chromate.csv`: chromate's shape times the two ions' ratio at 350 nm (NBS SP 260-54 Table 6, 1576; Haupt 1952, 2715): no open source gives HCrO4- in the visible
 - `optics/copper_ammine_1.csv`, `optics/copper_ammine_2.csv`, `optics/copper_ammine_3.csv`: the lower ammines' spectra are not measured here: each between the aqua ion's (NBS Circular 484) and the tetrammine's (Bjerrum 1932) by n/4 at each 10 nm
-- `solutions.json`: (Stage 321) PHREEQC v3's pitzer.dat, -THETA and -PSI (Harvie, Moller and Weare 1984's set), every entry whose ions the game has, each its value at 25 C (A0); E-theta by Harvie's fit of J (Pitzer 1991, Appendix B); held to Harned's HCl-NaCl mixtures (Lietzke and Stoughton 1963, ORNL-3471), Ingham's NaCl and Linke's KCl in HCl, Chretien's NaCl with Na2SO4, D'Ans's and Babajewa's K2SO4 in H2SO4
-- `optics/water.csv`, `optics/media.json`: NASA Ocean Optics Protocols (Pope and Fry; Sogandares and Fry; Kou et al.; Buiteveld et al.); Kou, Labrie and Chylek 1993
-- `optics/media.json`: Inagaki, Arakawa and Williams, Phys. Rev. B 23, 5246 (1981): liquid mercury's n and k by ellipsometry at room temperature, the source's rows from 344.4 to 885.6 nm (refractiveindex.info's transcription); checked against Smith and Stromberg 1966's at 546.1 nm
-- `liquids.json`: Lienhard, A Heat Transfer Textbook 6.00 (2024), Table A.3: saturated liquid water, 0.01 to 147 C (Stage 45; the core's solvent from Stage 47)
-- `walls.json`: Lienhard and Lienhard, A Heat Transfer Textbook, 6th ed. (v6.00, 2024), Table A.6, air at 1 atm, p. 755: the rows from 250 to 1000 K as printed
-- `optics/phenolphthalein_dianion.csv`, `optics/bromothymol_blue_yellow.csv`, `optics/bromothymol_blue_blue.csv`, `optics/methyl_red_acid.csv`, `optics/methyl_red_base.csv`: read from published plots (Tamura et al. 1996 Fig. 1; Hoang et al. 2026 Fig. 2(d) scaled to the IChO 2017 absorptivities; Tobey 1958 Fig. 2), each file's header saying how; nought past each plot's end (Stage 64)
-- `solutions.json`: (Stage 508) caesium chloride's fitted to the NBS tables' heats of dilution and Cohen-Adad's solubilities; (Stage 341) each parameter's change with temperature, A1 to A5: PHREEQC v3's pitzer.dat (16 pairs, 11 mixing terms); Silvester and Pitzer 1978's first derivatives at 25 C (11 pairs, through pytzer, unscaled) and Hoffler 2017's copper sulfate beta', each P' carried as A1 = -P' Tr^2 (a constant heat)
-- `estimators.json`: (Stage 519) Fuller, Schettler and Giddings's method: the equation as Langenberg, Carstens, Hupperich, Schweighoefer and Schurath 2020 print it (Atmos. Chem. Phys. 20, 3669, eqs. 9 and 10, CC BY 4.0; pressure in bar, as Dutta 2009 states, Stanford); the diffusion volumes Fuller, Ensley and Giddings 1969's as COMSOL's documentation tabulates them (Chemical Reaction Engineering Module 6.4, Tables 6-7 and 6-8); air's mean molar mass 28.96 g/mol
-- `estimators.json`: (Stage 519) Joback and Reid 1987 (Chem. Eng. Commun. 57, 233): the groups' shares of a gas's enthalpy and Gibbs energy of formation and its heat capacity, (Stage 532) of a liquid's boiling and melting points and its heats of vaporization and fusion, as en.wikipedia.org/wiki/Joback_method tabulates them, sixteen groups checked against the thermo library's; 24 of its 41 groups
 - `optics/haemoglobin_oxy.csv`: S. Prahl's tabulation (Oregon Medical Laser Center, omlc.org/spectra/hemoglobin/summary.html) of W. B. Gratzer's and N. Kollias' oxyhaemoglobin, L/mol/cm a tetramer of 64500 g/mol, every 2 nm, the odd wavelengths between (Stage 546)
 
-## unstated
+## The journal asks permission in general
 
-A data file whose publisher's page states no terms, or could not be read.
+Numbers from a publication whose publisher reserves its articles, figures or tables in general and says nothing of these, cited and credited.
 
-- `colour/munsell_real.csv`, `colour/munsell_all.csv`: the 1943 Munsell renotation (Newhall, Nickerson and Judd, JOSA 33, 385): x, y under Illuminant C and Y, RIT's real.dat and all.dat (its extrapolation) as downloaded, whitespace to commas
-- `colour_names.json`: each block's number and its centroid as CIE XYZ under D65, made by tools/colour_names.py from colour/kelly_1958.csv through colour/munsell_all.csv (ASTM D1535's value scale, Bradford from C); ctest colour_names_source holds the file to the tables
-- `optics/crystal_violet.csv`: PhotochemCAD 2.1a's crystal violet in water (Fuh 1995, Cary 3, 1 nm bandwidth; OMLC's 048-abs.txt), its shape alone (the file is scaled to 112000 at 509.5 nm, which makes its maximum an impossible 363310), scaled to Begum et al. 2011's 93587 L/mol/cm at 592 nm (J. Bangladesh Chem. Soc. 24, 173, p. 175); nought past 720 nm (added)
-- `optics/cie_1931_2deg.csv`, `optics/d65.csv`: CIE, as distributed by cvrl.org
-- `optics/ice_lwir.csv`: Warren and Brandt 2008's table, its rows over 8-14 um and one each side
-- `grains.json`: (Stage 490) ice's absorption index k every 20 nm from 400 to 780 nm, Warren and Brandt 2008 (J. Geophys. Res. 113, D14220), their table as atmos.uw.edu/ice_optical_constants/IOP_2008_ASCIItable.dat gives it (read 2026-12-14): 2.365e-11 at 400 nm, 2.289e-9 at 550 nm, 2.900e-8 at 700 nm, 1.020e-7 at 780 nm
+- `solutions.json`: (Stage 427) Krumgalz, Pogorelsky and Pitzer 1996 (JPCRD 25, 663): A_V and each salt's Pitzer volume terms at 298.15 K, Table 2's recommended sets (caesium chloride's, Stage 508) and Table 5's
+- `flame.json`: Meyerriecks and Kosanke, J. Pyrotechnics 18 (2003), Table 2: each monohydroxide's bands in a propane flame, nm and relative intensity
+- `flame.json`: (Stage 535) a methane and air diffusion flame's temperature by its mixture, 9 mm up NIST's slot burner, the thermocouple's radiation corrected: 26 points read off Fig. 4 of Norton, Smyth, Miller and Smooke, Combust. Sci. Technol. 90, 1 (1993)
+- `optics/flame_co2.csv`: CO2*'s continuum, Raposo et al. (2021), Table S.1, at 2000 K, made by tools/flame_light.py
+- `flame.json`: Meyerriecks and Kosanke, J. Pyrotechnics 18 (2003), Table 2: copper monochloride's bands, nm and relative intensity
+- `optics/phenolphthalein_dianion.csv`, `optics/bromothymol_blue_yellow.csv`, `optics/bromothymol_blue_blue.csv`, `optics/methyl_red_acid.csv`, `optics/methyl_red_base.csv`: read from published plots (Tamura et al. 1996 Fig. 1; Hoang et al. 2026 Fig. 2(d) scaled to the IChO 2017 absorptivities; Tobey 1958 Fig. 2), each file's header saying how; nought past each plot's end (Stage 64)
+
+## Terms that forbid passing it on
+
+The terms of the copy that was read forbid passing it on, or allow it for no commercial use.
+
+- `flame.json`: C2* against CH*, photons, methane and air at phi 0.9 to 1.5 (Kojima, Ikeda and Nakajima, Combust. Flame 140, 34, 2005, as Chandra Sekharan's TU Delft thesis reprints it)
+- `optics/permanganate.csv`: McBeath, Wilkinson and Graham 2020 (Chemosphere 251, 126626), the accepted manuscript's figure of the direct method's spectra (its chart data: nine standards 0.63 to 63.3 uM KMnO4, pH 7.2 phosphate, 1 cm, 450 to 600 nm at 0.5 nm), each half-nanometre fitted against concentration, the three about each whole nanometre averaged: 3269 at 525 nm (the paper's calibration line 3340); design: held at 450 nm's below it, to nought from 600 to 640 nm
+- `optics/triiodide.csv`, `optics/iodine_aq.csv`: Pursell and Pursell 2016 (J. Phys. Chem. A 120, 2144), Supporting Information Figure 1 read off its vector drawing: triiodide 380 to 480 nm (Chia 1958's 5990 at 400.6 nm and Pai, Li and Stephens 2024's 2376 at 430 within 3 %), iodine 380 to 650 nm (its Table S1's 725 at 459 and 491 at 500); design: triiodide's tail past 480 nm an exponential to the SI's 225 at 500 nm, nought past 650; iodine's past 650 nm falling as from 600 to 650
+- `liquids.json`: Lienhard, A Heat Transfer Textbook 6.00 (2024), Table A.3: saturated liquid water, 0.01 to 147 C (Stage 45; the core's solvent from Stage 47)
+- `walls.json`: Lienhard and Lienhard, A Heat Transfer Textbook, 6th ed. (v6.00, 2024), Table A.6, air at 1 atm, p. 755: the rows from 250 to 1000 K as printed

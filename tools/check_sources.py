@@ -31,7 +31,7 @@ REGISTRY = "sources.json"
 NUMBER = re.compile(r"^-?\d+(\.\d+)?([eE][-+]?\d+)?$")
 KEYS = ("id", "symbol", "name", "half")  # (Stage 139: an electrode's couple by its half-reaction)
 KINDS = ("measured", "calibrated", "estimated", "design")
-STATUSES = ("open", "unread", "restricted")  # what a licence's terms let the repository do
+STATUSES = ("open", "unsaid", "unread", "restricted")  # what a licence's terms let the repository do (Stage 674: "unsaid", read, and nothing said of these)
 TEST_CASE = re.compile(r'TEST_CASE\("((?:[^"\\]|\\.)*)"')
 GUT_TEST = re.compile(r"^func (test_\w+)", re.M)
 
@@ -273,9 +273,9 @@ def self_test():
 
 
 def print_terms():
-	"""The entries a review of the data's terms reads: restricted first, then those not read."""
+	"""The entries a review of the data's terms reads: restricted first, then those not read, then those that say nothing of their numbers."""
 	registry = repository()[1]
-	for status in ("restricted", "unread"):
+	for status in ("restricted", "unread", "unsaid"):
 		for entry in registry["entries"]:
 			licence = entry.get("licence")
 			if licence and registry["licences"][licence]["status"] == status:
