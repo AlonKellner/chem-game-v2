@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## 0.667.3 (2026-12-21, Stage 653; a wall's profile for less)
+
+- `docs/TDD_653_WALL_PROFILE_COST.md` (GAME_SPEC §6 "The wall", §18 WP3; the inbox on the user's behalf, requests 83, 106).
+  - **WP3's bounds in closed form.** Whether a wall's profile leaves what its glass touches and holds is found from each
+    piece's ends and the one height it may turn at, exactly, not from 162 heights read (`Profile::fitted_range`).
+  - The demo's step: 6.94 M -> 6.54 M instructions (-5.8 %); main's 5.40 M, so 591's +28.6 % over it is +21.2 %.
+  - No reading moved beyond its resolution (emulsion's, extraction's and soap's digests, within 5e-8 of one).
+  - **Two Simpson parts to a decay length** (0.29 M more) measured and held back: with them a flicker of 591's,
+    a cooling tube's floor jumping step to step where its junction's steady means meet, crossed Stage 411's limit.
+    The junction's fix-forward is next, and the two parts after it.
+
 ## 0.667.2 (2026-12-21, Stage 655; main's Windows smoke runs again)
 
 - `docs/TDD_655_WINDOWS_UNZIP.md` (dev cycle; no behaviour, no record changes).
