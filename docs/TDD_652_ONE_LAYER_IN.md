@@ -107,7 +107,7 @@ going in is the same way back. With that (the second fix), lechatelier 8 is gone
   goes down into it by over half its height, by no more than a quarter of it in a frame. On main it fails: 9 frames apart
   for each beaker; with the first fix alone, a frame in the beaker while all of it was over it, for each.
 - **Main's two known failures since 977d2c04d**, `lab_tests.footprint.6` and `lab_tests.next_body.7.0`: both pass on
-  652 (release, on this Mac: 35 s and 135 s; on main's code 32 s and 145 s). On main they failed only in the sanitizers'
+  652 (release, on this Mac: 35 s and 135 s, on main's code 32 s and 145 s; on Linux's runners, run 50761408346). On main they failed only in the sanitizers'
   tree, by its time limits (450 s and 300 s, verify-main run 50706966471), not by a check. Their time is the optics':
   footprint.6 makes no screen at all, and next_body.7.0 one frame of it and then up to 600 of the optics' frames. Between
   main's last green verification (26c24fcef) and 977d2c04d only 637 (no game code) and 646 (the screen's landing)
