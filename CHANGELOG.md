@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-21, Stage 675; water's and air's properties from open sources)
+
+- `docs/TDD_675_WATER_AND_AIR.md` (R-LIC-1). Water's property rows and air's are computed by `tools/water_air.py`: water's by the
+  IAPWS releases, air's by Lemmon and Jacobsen 2004 and NASA Glenn's heat capacities, in place of a textbook's tables whose
+  terms do not let the game pass them on. Air's are within 0.3 %; water's conductivity is up to 1 % lower near freezing.
+
 ## Unreleased (2026-12-21, Stage 674; the code MIT, the data CC BY 4.0, every source credited)
 
 - `docs/TDD_674_LICENCES.md` (T-LIC-1, R-LIC-1; the user's choice). No number changes and no record moves.

@@ -1,6 +1,6 @@
 // A vessel's wall as rings (GAME_SPEC §6, Stage 53): its floor and rings up to its brim, each a cell of its glass;
 // conduction along the glass (SCHOTT DURAN's 1.2 W/m K), natural convection into the liquid and the gas each touches
-// (Churchill and Chu, as Lienhard gives them; air from Lienhard's Table A.6), the floor into the liquid by Stage
+// (Churchill and Chu, as Lienhard gives them; air from Lemmon and Jacobsen 2004), the floor into the liquid by Stage
 // 45's heated floor, the room by the vessel's calibrated loss shared by outside area; a burner heats the floor.
 #include "chem/builtin_ids.hpp"
 #include "chem/species.hpp"
@@ -56,10 +56,11 @@ const char *const BEAKER = R"({"format": "chem-bench/2", "room": {"celsius": 20,
 
 } // namespace
 
-TEST_CASE("measured: a vertical wall's natural convection is Churchill and Chu's (Lienhard eqs. 8.13a-b) and air is Lienhard's Table A.6 (Stage 53)") {
+TEST_CASE("measured: a vertical wall's natural convection is Churchill and Chu's (Lienhard eqs. 8.13a-b) and air is Lemmon and Jacobsen's (Stage 53)") {
 	// Lienhard and Lienhard, A Heat Transfer Textbook, 6th ed. (v6.00, 2024), §8.3: Nu = 0.68 + 0.670 Ra^(1/4)
 	// [1 + (0.492/Pr)^(9/16)]^(-4/9) for Ra up to 1e9 (8.13a); {0.825 + 0.387 Ra^(1/6) / [1 + (0.492/Pr)^(9/16)]^(8/27)}^2
-	// above (8.13b). Table A.6, air at 1 atm, p. 755.
+	// above (8.13b). Air at 1 atm: tools/water_air.py's rows (Stage 675), from Lemmon and Jacobsen 2004's viscosity and conductivity
+	// and NASA Glenn's heat capacities; the tool is held to their Table V.
 	for (const double pr : { 0.71, 7.0 }) {
 		const double shape = 1.0 + std::pow(0.492 / pr, 9.0 / 16.0);
 		for (const double ra : { 1e3, 1e6, 1e8 }) {
@@ -69,11 +70,11 @@ TEST_CASE("measured: a vertical wall's natural convection is Churchill and Chu's
 		CHECK(lab::walls::nusselt(1e11, pr) / (root * root) == doctest::Approx(1.0).epsilon(1e-12));
 	}
 	const lab::walls::Air at300 = lab::walls::air_at(300.0), at350 = lab::walls::air_at(350.0), between = lab::walls::air_at(325.0);
-	CHECK(at300.k == 0.0264);
-	CHECK(at300.nu == 1.575e-5);
-	CHECK(at300.pr == 0.707);
-	CHECK(at350.k == 0.0300);
-	CHECK(between.k / (0.5 * (0.0264 + 0.0300)) == doctest::Approx(1.0).epsilon(1e-12));
+	CHECK(at300.k == 0.02638);
+	CHECK(at300.nu == 1.576e-5);
+	CHECK(at300.pr == 0.7061);
+	CHECK(at350.k == 0.03);
+	CHECK(between.k / (0.5 * (0.02638 + 0.03)) == doctest::Approx(1.0).epsilon(1e-12));
 }
 
 TEST_CASE("measured: a face's mass-transfer coefficient is its heat coefficient's by Chilton and Colburn's analogy (Lienhard eq. 11.73): Example 11.13's wet bulb at 15 C in dry air, 43.9 C dry (Stage 425)") {
@@ -89,7 +90,7 @@ TEST_CASE("measured: a face's mass-transfer coefficient is its heat coefficient'
 		CHECK(rise == doctest::Approx(28.86).scale(0.0).epsilon(5e-4));
 		CHECK(15.0 + rise == doctest::Approx(43.9).scale(0.0).epsilon(1e-3));
 	}
-	// in air at a temperature (Table A.6's), for a vapour of a diffusion coefficient: rho c_p = k / alpha, Le = alpha / D
+	// in air at a temperature (its rows'), for a vapour of a diffusion coefficient: rho c_p = k / alpha, Le = alpha / D
 	const lab::walls::Air a = lab::walls::air_at(300.0);
 	CHECK(lab::walls::mass_coefficient_in_air(10.0, 300.0, 8.1e-6) == doctest::Approx(10.0 * a.alpha / a.k / std::pow(a.alpha / 8.1e-6, 2.0 / 3.0)).scale(0.0).epsilon(1e-12));
 	CHECK(lab::walls::mass_coefficient_in_air(10.0, 300.0, 0.0) == 0.0);

@@ -1533,7 +1533,7 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
     thin homogeneous layers, never by a cell that is not one: cells stay homogeneous (§4.2);
   - the top is the size its layers leave it.
 - **What is lighter.** A layer's density is its liquid's and its solutes' mass over their volume, the table's
-  molar volumes scaled by the solvent's own expansion from 25 °C (Lienhard's water, `data/solutions.json`'s
+  molar volumes scaled by the solvent's own expansion from 25 °C (by the IAPWS releases, `data/liquids.json`'s
   `solvent`).
 - **In the lab.** A layered vessel reads as a whole (its contents, its temperature as they would come to mixed); the
   readout and the debug panel say how it is layered. Every pour pushes the liquid there down a place and lands as a
@@ -1560,7 +1560,7 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   emittance (the foam cup) keeps its bench's `loss`, shared by outside area. It conducts to the ring over it through the glass
   (the wall species' `conductivity`; borosilicate 1.2 W/(m K)). Each step its contact with each cell of the column
   is what it touches there times how fast heat crosses: natural convection on a vertical wall (Churchill and Chu),
-  into the liquid (the liquid's depth its length) or into the gas over it (air: Lienhard's Table A.6). (Stage 411)
+  into the liquid (the liquid's depth its length) or into the gas over it (air: `data/walls.json`'s rows, Stage 675). (Stage 411)
   A liquid's layer is driven by its density's span across it: Boussinesq's `|β| ΔT` at its film's temperature where
   both its ends expand alike; where its expansion turns within the layer (water's densest, about 4 °C), the lesser
   side's span besides (β straight between its ends), so its drive is never nought while its temperatures differ and
