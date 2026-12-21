@@ -31,12 +31,41 @@ of the engine. The goal is for the engine to be able to reproduce reasonable rep
    areas, so they are not judged. The engine does little of these, so leaving them out favours it: the score says nothing
    of them.
 
-## 3. Phases
+4. Six searchers (subagents of this session, reading only) looked for a published experiment for each topic, by one written
+   brief: no number that was not read in a source opened, every candidate passed over logged with its reason. Year1 checked
+   every case and decided the exclusions. No case was run, and none was passed over for what the engine lacks.
+5. The list was frozen by its hash, pushed before the land that split it.
+
+## 3. What changed while searching
+
+Each is dated or said so in EVALUATION. None was made with a result of the engine known.
+- **A limit for a viscosity and for the temperature of a change**, after cases that read them were found.
+- **The exclusion got stricter**: a case is out also where a test already holds the engine to the same reading, by any source;
+  and one published after an evaluation closed cannot be in it.
+- **A repeat that disagrees is left out only for a reason some paper gives.** One case went by it.
+- **The limit is held to what the paper's instrument read**; what is read against the clock is a rate.
+- **One batch's own property is no case** (what a named clay or carbon takes up): the engine could only be given the answer.
+  Two cases went by it. This leaves adsorption nearly out of the list.
+
+## 4. What the list is, and is not
+
+- **Ten areas' development case is one our data already holds**, so development says little of the score: it is for finding
+  faults of the method.
+- **Heats of reaction were the hardest to keep**: the old measurements are in the tables the engine reads. What is left is
+  newer, or at strengths no table gives.
+- **Many uncertainties are the spread between two to five groups**, worked out here, and wide where there are few. The median
+  is to be printed beside the score (EVALUATION §4).
+- **Many cases are old** (1853 to 1930), as their papers are open. Some repeats were read as a later paper prints them; each
+  case says how it was seen.
+- **The list is on one Mac** (`~/Library/Caches/chem-game-v2/evaluation/sealed`, read-only) until it is encrypted into the
+  repository, before step 4 of EVALUATION §8.
+
+## 5. Phases
 
 | Phase | What | State |
 |---|---|---|
 | 1 | The protocol | done |
 | 2 | The topics drawn | done |
-| 3 | A published experiment for each topic, the exclusions checked | |
+| 3 | A published experiment for each topic, the exclusions checked | done |
 | 4 | The list frozen by its hash, split, the test set encrypted | |
 | 5 | Sign-off | |
