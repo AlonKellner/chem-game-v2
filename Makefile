@@ -16,7 +16,8 @@ CTEST_JOBS ?= $(JOBS)
 # bounded by their own budgets; LOCAL=gpu, the Godot host's and the GPU's, never refused)
 SLOT := python3 -I tools/slots.py run
 # (Stage 224) the GPU alone: a windowed run that times or pictures the optical pass holds this machine's one GPU lock
-GPU = python3 -I tools/slots.py gpu --name "$@ ($(notdir $(CURDIR)))" --
+# (Stage 641) GPU_MINUTES=m: its expected length declared (else its past runs'): the GPU's queue ranks by it
+GPU = python3 -I tools/slots.py gpu --name "$@ ($(notdir $(CURDIR)))" $(if $(GPU_MINUTES),--minutes $(GPU_MINUTES)) --
 # (Stage 286) a GPU run on a snapshot of the project, taken when it is asked for (tools/gpu_snapshot.py: GPU_PROJECT its
 # path): the tree builds and edits on while it waits for the GPU and plays
 SNAP = python3 -I tools/gpu_snapshot.py run --project $(GODOT_PROJECT) --
@@ -43,7 +44,7 @@ BUILD_CORE := native/build-core
 BUILD_EXT := native/build
 BUILD_ASAN := native/build-asan
 
-.PHONY: ci-reads approvals ask ask-wait inbox inbox-show inbox-decide inbox-filtered inbox-user inbox-verdicts web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait flame-fields flame-share ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-priority land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check estimates-record smooth-check smooth-record shares-record shares-check shares-pending shares-smoke records schema screenshots
+.PHONY: alarms ci-reads approvals ask ask-wait inbox inbox-show inbox-decide inbox-filtered inbox-user inbox-verdicts web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait flame-fields flame-share ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-priority land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check estimates-record smooth-check smooth-record shares-record shares-check shares-pending shares-smoke records schema screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -391,6 +392,9 @@ remake:
 # (Stage 277) the land queue, the train on its way, the last day's outcomes
 land-status:
 	@python3 -I tools/train.py queue
+# (Stage 628) the alarms that hold (main's known failures, branches out of the queue past their hours), their owners
+alarms:
+	@python3 -I tools/alarms.py $(if $(filter 1,$(CHECK)),check --force,list)
 # (Stage 448) what one session tells the others without a message (tools/peers.py): a stage number claimed (the next
 # free, or N=; TOPIC=, WHO=), the numbers claimed, the lands (every make says those since its last)
 .PHONY: claim claims news gpu-study
@@ -402,9 +406,10 @@ news:
 	@python3 -I tools/peers.py news $(if $(HOURS),--hours $(HOURS),)
 # (Stage 448) a study of many GPU runs holding the GPU once: make gpu-study RUN='./study.sh' NAME='...' (MOST=7200 its
 # limit, slots.py renew moves it; QUIET=90 its quiet start); the Makefile's GPU targets inside it pass straight through
+# (Stage 641: GPU_MINUTES=m its expected length; past it, each of those runs gives the GPU first to whoever waits)
 gpu-study:
-	@test -n "$(RUN)" || (echo "make gpu-study RUN='COMMAND' [NAME=...] [MOST=s] [QUIET=s]"; exit 2)
-	python3 -I tools/slots.py gpu --class long --name "$(or $(NAME),study) ($(notdir $(CURDIR)))" --most $(or $(MOST),7200) --quiet $(or $(QUIET),90) -- sh -c '$(RUN)'
+	@test -n "$(RUN)" || (echo "make gpu-study RUN='COMMAND' [NAME=...] [GPU_MINUTES=m] [MOST=s] [QUIET=s]"; exit 2)
+	python3 -I tools/slots.py gpu --class long --name "$(or $(NAME),study) ($(notdir $(CURDIR)))" $(if $(GPU_MINUTES),--minutes $(GPU_MINUTES)) --most $(or $(MOST),7200) --quiet $(or $(QUIET),90) -- sh -c '$(RUN)'
 # (Stage 361) the dev cycle's KPI: hours wasted per landed stage over the last HOURS (72), by part, recorded
 # (make kpi-trend: its history); docs/TDD_361_DEV_KPI.md
 .PHONY: kpi kpi-trend

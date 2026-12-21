@@ -301,8 +301,6 @@ else()
     add_executable(chem_flamegen datagen/flamegen.cpp game/src/flame_solve.cpp game/src/flame_solve_data.cpp core/src/math.cpp game/src/sha256.cpp)
     # (Stage 481) the solver's sources, from the repository's root: their text is each rung's key (with what of the
     # data it read); its self-test holds that they include nothing of the repository's the list leaves out
-    target_compile_definitions(chem_flamegen PRIVATE
-        "CHEM_FLAME_SOLVE_SOURCES=\"native/game/src/flame_solve.cpp|native/game/include/lab/flame_solve.hpp|native/core/include/chem/math.hpp|native/core/src/math.cpp\"")
     target_include_directories(chem_flamegen PRIVATE game/include core/include "${CHEM_GEN_DIR}/lab_include")
     target_include_directories(chem_flamegen SYSTEM PRIVATE extern)
     set_target_properties(chem_flamegen PROPERTIES POSITION_INDEPENDENT_CODE ON) # (compiled as chem_lab's)
@@ -1119,6 +1117,8 @@ if(CHEM_BUILD_TESTS)
     endif()
     # (Stage 276) tools/train.py's pure parts: the queue's order, halving, a train's outcome
     add_test(NAME train_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/train.py --self-test)
+    # (Stage 628) tools/alarms.py: main's known failures and branches out of the queue past their hours, to the Inbox and the owner
+    add_test(NAME alarms_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/alarms.py --self-test)
     # (Stage 292) tools/worktrees.py: each kind of worktree (landed, a landed stage's pre-land tree, fresh, the train's,
     # elsewhere, open, with work of its own), what prune makes of it, on a repository of its own
     add_test(NAME worktrees_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/worktrees.py --self-test)

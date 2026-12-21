@@ -3,9 +3,9 @@
 // (flame_field.cpp's table()). The same source and flags as the lab's own (native/CMakeLists.txt) and the core's
 // portable math, so the same numbers on every machine; the rungs solved side by side, each alone.
 //
-// (Stage 481, docs/TDD_481_FLAME_SOLVE_KEYS.md) Each rung is kept in a cache by what it is made of: the solver's source
-// text (CHEM_FLAME_SOLVE_SOURCES), every value of data/flame.json the solver read (flame_field::data_of's `read`), its
-// burner, its parameter and its floor. No system, compiler or object: the same inputs solve to the same bits on every
+// (Stage 481, docs/TDD_481_FLAME_SOLVE_KEYS.md) Each rung is kept in a cache by what it is made of: the solver (Stage
+// 635: its revision, flame_field::SOLVER_REVISION, in place of its source text), every value of data/flame.json the
+// solver read (flame_field::data_of's `read`), its burner, its parameter and its floor. No system, compiler or object: the same inputs solve to the same bits on every
 // machine (Stage 257), so a rung solved on a runner serves this Mac. Only a rung the cache lacks is solved.
 //
 //   chem_flamegen OUT.inc [--data FILE] [--cache DIR] [--mode on|off|check] [--keep N] [--root DIR]
@@ -38,10 +38,6 @@
 #include <thread>
 #include <vector>
 
-#ifndef CHEM_FLAME_SOLVE_SOURCES
-#error "CHEM_FLAME_SOLVE_SOURCES: the solver's sources, from the repository's root, joined by |"
-#endif
-
 namespace {
 
 namespace ff = lab::flame_field;
@@ -59,18 +55,6 @@ std::string hexf(float v) {
 	return buffer;
 }
 
-std::vector<std::string> split(const std::string &text, char by) {
-	std::vector<std::string> out;
-	std::string part;
-	std::istringstream in(text);
-	while (std::getline(in, part, by)) {
-		if (!part.empty()) {
-			out.push_back(part);
-		}
-	}
-	return out;
-}
-
 std::string read_file(const fs::path &path, bool &ok) {
 	std::ifstream in(path, std::ios::binary);
 	std::ostringstream text;
@@ -80,25 +64,6 @@ std::string read_file(const fs::path &path, bool &ok) {
 }
 
 // ---- what a rung is made of
-
-// the solver's source text: each file's name and bytes, in the list's order
-std::string source_key(const fs::path &root, const std::vector<std::string> &sources, std::string &why) {
-	lab::Sha256 h;
-	const std::string tag = "chem_flamegen sources 1\n";
-	h.update(tag.data(), tag.size());
-	for (const std::string &name : sources) {
-		bool ok = false;
-		const std::string text = read_file(root / name, ok);
-		if (!ok || !fs::exists(root / name)) {
-			why = "no source " + (root / name).string();
-			return std::string();
-		}
-		h.update(name.data(), name.size());
-		h.update_u64(text.size());
-		h.update(text.data(), text.size());
-	}
-	return h.hex();
-}
 
 std::string rung_key(const std::string &sources, const ff::Read &read, const std::string &kind, double param, double floor_m, const double *gas, double most_high) {
 	lab::Sha256 h;
@@ -226,8 +191,8 @@ struct Options {
 	fs::path cache; // none: no cache
 	std::string mode = "on";
 	size_t keep = 600; // entries kept, the newest
-	fs::path root = ".";
-	std::vector<std::string> sources = split(CHEM_FLAME_SOLVE_SOURCES, '|');
+	fs::path root = "."; // (the repository's; read by nothing since Stage 635, kept for its callers)
+	std::string revision = ff::SOLVER_REVISION; // (Stage 635) the solver, in each key
 	std::string column; // KIND:PARAM
 	bool missing = false;
 	bool held = false; // (Stage 505) with `missing`: the rungs held said in place of the columns missing
@@ -375,10 +340,7 @@ Report generate(const Options &opt) {
 	const bool use = !opt.cache.empty() && opt.mode != "off";
 	std::string sources;
 	if (!opt.cache.empty()) {
-		sources = source_key(opt.root, opt.sources, rep.why);
-		if (sources.empty()) {
-			return rep;
-		}
+		sources = opt.revision;
 		std::error_code e;
 		fs::create_directories(opt.cache, e);
 	}
@@ -439,20 +401,14 @@ Report generate(const Options &opt) {
 			std::fprintf(stderr, "chem_flamegen: %zu rungs not in the cache (%s), solved here; `make flame-fields` solves them on GitHub's runners\n", solve.size(), opt.cache.string().c_str());
 		}
 		std::vector<std::thread> threads;
+		// (Stage 635) each rung its share of the machine's threads: a free rung, solved before its floors, all of them
+		const int each = std::clamp(static_cast<int>(std::thread::hardware_concurrency()) / std::max(static_cast<int>(solve.size()), 1), 1, 8);
 		for (Job *j : solve) {
-			threads.emplace_back([j, &data, &spirits] {
+			threads.emplace_back([j, each, &data, &spirits] {
 				const auto start = std::chrono::steady_clock::now();
-				const ff::Data::Burner *make = data.burner(j->base);
-				const ff::SpiritMake *lamp = ff::spirit_make(spirits, j->base); // (Stage 587)
-				const ff::Data mine = lamp != nullptr ? ff::spirit_data(data, *lamp) : data;
 				j->stream = j->kind == "jet" ? ff::jet(data, j->bore_m, j->param * 1e-6) : j->kind == "soot" ? ff::soot_check(data, j->param) :
-						make != nullptr ? (j->side ? ff::gas_burner(data, *make, j->gas, j->param) : ff::gas_burner(data, *make, j->param)) :
-						j->side ? ff::bunsen(data, j->gas, j->param) : j->kind == "bunsen" ? ff::bunsen(data, j->param) : ff::spirit(mine, j->param);
-				ff::Data own = mine;
-				if (j->most_high > 0.0) {
-					own.most_high = j->most_high;
-				}
-				j->rung = ff::solve(own, j->stream, j->param, j->floor_m);
+						ff::rung_stream(data, spirits, j->kind, j->base, j->side, j->gas, j->param); // (Stage 635: lab/flame_sides.hpp)
+				j->rung = ff::solve(ff::rung_data(data, spirits, j->base, j->most_high), j->stream, j->param, j->floor_m, each);
 				j->rung.floor = j->share;
 				j->seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
 			});
@@ -745,26 +701,6 @@ int self_test(const Options &base) {
 		std::fprintf(stderr, "%s: %s\n", ok ? "ok" : "FAILED", what.c_str());
 		failed += ok ? 0 : 1;
 	};
-	// the solver's own sources include nothing of the repository that the key leaves out
-	for (const std::string &name : base.sources) {
-		bool ok = false;
-		const std::string text = read_file(base.root / name, ok);
-		expect(ok && fs::exists(base.root / name), "the key's source " + name + " is there");
-		std::istringstream lines(text);
-		std::string line;
-		while (std::getline(lines, line)) {
-			const size_t q = line.find("#include \"");
-			if (q == std::string::npos || line.find_first_not_of(" \t") != q) {
-				continue;
-			}
-			const std::string inc = line.substr(q + 10, line.find('"', q + 10) - (q + 10));
-			bool listed = false;
-			for (const std::string &s : base.sources) {
-				listed = listed || (s.size() >= inc.size() && s.compare(s.size() - inc.size(), inc.size(), inc) == 0);
-			}
-			expect(listed, name + " includes " + inc + ", which the key holds");
-		}
-	}
 	nlohmann::json small = nlohmann::json::parse(lab::flame::FLAME_JSON);
 	small["field"]["cells"] = 2;
 	small["field"]["settle_s"] = 0.004;
@@ -853,15 +789,13 @@ int self_test(const Options &base) {
 		expect(!stopped.why.empty(), "check stops where a kept rung is not what the solver makes");
 	}
 	{
-		// the solver's source in the key: another text, nothing from the cache
+		// (Stage 635) the solver's revision in the key: another, nothing from the cache
 		Options o = opt;
 		o.data_text = small.dump();
-		o.root = dir;
-		o.sources = { "a.cpp" };
-		write_atomic(dir / "a.cpp", "one");
+		o.revision = "one";
 		generate(o);
-		write_atomic(dir / "a.cpp", "two");
-		expect(generate(o).cached == 0, "a change to the solver's source solves every rung again");
+		o.revision = "two";
+		expect(generate(o).cached == 0, "another revision of the solver solves every rung again");
 		expect(generate(o).cached == 3, "and once kept, none");
 	}
 	{

@@ -2496,13 +2496,16 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				lie[12] = l.up_x;
 				lie[13] = l.up_y;
 				lie[14] = l.liquid ? 1.0 : 0.0;
-				lie[15] = drawn(l.liquid_level);
-				lie[16] = drawn(l.vortex.height);
-				lie[17] = drawn(l.vortex.across);
-				lie[18] = drawn(l.vortex.deep);
+				// (Stage 636, O52) a liquid's level and vortex are laid only where there is a liquid: nothing reads them else, and
+				// a block's ice and brine moved them by a hair at every step, its whole body then told it had changed
+				const double wet = l.liquid ? 1.0 : 0.0;
+				lie[15] = wet * drawn(l.liquid_level);
+				lie[16] = wet * drawn(l.vortex.height);
+				lie[17] = wet * drawn(l.vortex.across);
+				lie[18] = wet * drawn(l.vortex.deep);
 				lie[19] = l.solid && !(bed > 0.0) ? 1.0 : 0.0; // (Stage 490: a bed seen through is no sediment to a ray, but a haze)
-				lie[20] = drawn(l.vortex.x);
-				lie[21] = drawn(l.vortex.y);
+				lie[20] = wet * drawn(l.vortex.x);
+				lie[21] = wet * drawn(l.vortex.y);
 				lie[22] = drawn(l.solid_level + climbs);
 				lie[23] = drawn(l.pile.height);
 				lie[24] = drawn(l.pile.across);
@@ -4979,6 +4982,22 @@ std::string check_O45(const float *history, const float *estimate, size_t pixels
 		points[p] = double(history[4 * p + 3]);
 	}
 	return check_O45(colours.data(), points.data(), pixels, settled);
+}
+
+// (Stage 636) O52: what a body does not hold, it lays nothing of
+std::string check_O52(const OpticsScene &scene) {
+	const size_t block = static_cast<size_t>(SHAPE_BLOCK) * 4;
+	for (size_t b = 0; (b + 1) * block <= scene.lies.size(); ++b) {
+		const double *lie = &scene.lies[b * block];
+		if (lie[2] > 0.5 && lie[1] < 1.5 && lie[14] < 0.5) {
+			for (const int k : { 15, 16, 17, 18, 20, 21 }) {
+				if (lie[k] != 0.0) {
+					return "O52: body " + std::to_string(b) + " holds no liquid, yet lays its liquid's field " + std::to_string(k) + " as " + std::to_string(lie[k]);
+				}
+			}
+		}
+	}
+	return "";
 }
 
 std::string check_O43(const OpticsScene &drawn, const OpticsScene &there) {
