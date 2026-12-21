@@ -997,6 +997,12 @@
         "grown_m3": {
           "type": "string"
         },
+        "let_go": {
+          "type": "boolean"
+        },
+        "melted_m3": {
+          "type": "string"
+        },
         "falling": {
           "type": "array",
           "items": {
