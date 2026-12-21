@@ -1735,26 +1735,6 @@ void ChemLab::tear_frame(int step) {
 			return;
 		}
 		const godot::PackedByteArray shown = compute_.shown_pixels();
-		{ // DBG649: a mark's first frames as pictures
-			static int k649 = 0;
-			const char *want = std::getenv("LAB_TEAR_MARK"), *dir = std::getenv("LAB_TEAR_SHOTS");
-			if (want != nullptr && dir != nullptr && std::string(mark) == want && shown.size() == static_cast<int64_t>(4) * compute_.width() * compute_.height()) {
-				const int from649 = std::getenv("LAB_TEAR_SHOT_FROM") != nullptr ? std::atoi(std::getenv("LAB_TEAR_SHOT_FROM")) : 0;
-				if (k649 >= from649 && k649 < from649 + 20) {
-				godot::Ref<godot::Image> im = godot::Image::create_from_data(compute_.width(), compute_.height(), false, godot::Image::FORMAT_RGBA8, shown);
-				im->save_png(godot::String(dir).path_join(godot::String("gpu_") + godot::String::num_int64(k649) + ".png"));
-				}
-				if (std::getenv("LAB_TEAR_O4_AT") != nullptr && k649 == std::atoi(std::getenv("LAB_TEAR_O4_AT"))) { // DBG649: O4 on this frame
-					cg_optics_parity parity{};
-					parity.size = sizeof parity;
-					parity.exposure = compute_.exposure();
-					cg_ui_optics_compare(ui_, shown.ptr(), compute_.width(), compute_.height(), &parity);
-					std::fprintf(stdout, "DBG649 O4 at %d: worst %d at (%d, %d), %lld over of %lld\n", k649, parity.worst, parity.worst_x, parity.worst_y, static_cast<long long>(parity.over), static_cast<long long>(parity.covered));
-					std::fflush(stdout);
-				}
-				++k649;
-			}
-		}
 		if (shown.size() != static_cast<int64_t>(4) * compute_.width() * compute_.height() || cg_ui_tear(ui_, mark, shown.ptr(), compute_.width(), compute_.height(), step) != CG_OK) {
 			godot::UtilityFunctions::push_error("ChemLab: LAB_TEAR: ", shown.size() == 0 ? "no picture of the pass" : cg_last_error());
 		}

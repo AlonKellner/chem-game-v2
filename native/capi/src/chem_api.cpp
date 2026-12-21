@@ -919,24 +919,6 @@ cg_status cg_ui_tear(cg_ui *ui, const char *mark, const uint8_t *rgba, int32_t w
 					static_cast<long long>(t.pixels), static_cast<long long>(t.ghost), static_cast<long long>(t.hole), static_cast<long long>(t.lagging), static_cast<long long>(t.off), static_cast<long long>(t.over_changed),
 					static_cast<long long>(t.over_torn), static_cast<long long>(t.over_off), static_cast<long long>(t.jumps), static_cast<long long>(t.over_jumps));
 		}
-
-		if (const char *kdir = std::getenv("LAB_TEAR_KINDS"); kdir != nullptr && t.judged && std::getenv("LAB_TEAR_MARK") != nullptr && name == std::getenv("LAB_TEAR_MARK")) { // DBG649: where each kind is
-			static int kk649 = 0;
-			if (kk649 < 8) {
-				const lab::Tear::Shot sh = ui->tear->shot(shown);
-				const int bw = sh.box[2] - sh.box[0];
-				if (std::FILE *f = std::fopen((std::string(kdir) + "/kinds_" + "gpu" + "_" + std::to_string(kk649) + ".txt").c_str(), "w"); f != nullptr) {
-					std::fprintf(f, "box %d %d %d %d\n", sh.box[0], sh.box[1], sh.box[2], sh.box[3]);
-					for (size_t i = 0; i < sh.kinds.size(); ++i) {
-						if (sh.kinds[i] != 0) {
-							std::fprintf(f, "%d %d %d\n", sh.box[0] + static_cast<int>(i % static_cast<size_t>(bw)), sh.box[1] + static_cast<int>(i / static_cast<size_t>(bw)), sh.kinds[i]);
-						}
-					}
-					std::fclose(f);
-				}
-				++kk649;
-			}
-		}
 		ui->tear_marks.add(name, frame, t);
 		return CG_OK;
 	} catch (const std::exception &e) {

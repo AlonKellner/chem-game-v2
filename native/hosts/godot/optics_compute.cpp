@@ -1676,7 +1676,6 @@ void OpticsCompute::upload(const cg_optics &optics) {
 	if (!have_scene_ || optics.revision != uploaded_) {
 		// (Stage 578) its carries are of the scene these passes had: carried before the next frame's passes, once
 		carry_due_ = have_scene_ && optics.carry_count > 0 && optics.carry_from == uploaded_;
-		if (std::getenv("DBG649") != nullptr) { std::fprintf(stdout, "DBG649 upload rev=%llu had=%llu carries=%d from=%llu due=%d\n", static_cast<unsigned long long>(optics.revision), static_cast<unsigned long long>(uploaded_), static_cast<int>(optics.carry_count), static_cast<unsigned long long>(optics.carry_from), carry_due_ ? 1 : 0); std::fflush(stdout); }
 		std::copy(optics.carry_box, optics.carry_box + 4, carry_box_);
 		hold(scene_, optics.table, 4 * optics.vec_count);
 		hold(rows_, optics.rows, optics.row_count);
