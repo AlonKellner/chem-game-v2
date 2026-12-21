@@ -385,8 +385,8 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			const int i = item_index(name.substr(5));
 			const ItemView &v = view.items[static_cast<size_t>(i)];
 			// (Stage 688) a vessel's glassware, as its shape says it to who sees it: "buffer, volumetric flask"
-			const std::string of = about::key_of(v), kind = of.substr(of.find(':') + 1);
-			e.label = a11y::words_of(v.id) + (kind == v.id ? std::string() : ", " + a11y::words_of(kind));
+			const std::string key = about::key_of(v), made = key.substr(key.find(':') + 1);
+			e.label = a11y::words_of(v.id) + (made == v.id ? std::string() : ", " + a11y::words_of(made));
 			e.state |= (carrying && drag == i) ? a11y::Held : 0u;
 			if ((e.state & a11y::Held) != 0) {
 				e.group = "hand"; // (what the hand carries goes where the focus goes: in no group, no stop of Tab's or the arrows')
