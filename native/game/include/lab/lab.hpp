@@ -269,9 +269,16 @@ struct ItemView {
 	struct Slab {
 		double from_ml = 0.0, to_ml = 0.0;
 		std::vector<std::pair<std::string, double>> solids;
+		// (Stage 645) floating at its surface, the heap it stood as on its floor: where its grains arrived (-1 to 1 across
+		// its room), the steepest it stands (tan; 0: level, a slab as before)
+		double apex = 0.0, slope = 0.0;
 	};
 	double off_ml = 0.0, rise_held = 0.0;
 	std::vector<Slab> slabs;
+	// (Stage 645, GAME_SPEC §11 What floats) what of its solids floats over its liquid's surface, cm^3 of their own: each
+	// place floating at its surface is under it by its solids' weight over what their volume of its liquid weighs
+	// (Archimedes), the rest over it. Its liquid's surface stands as its liquid and what is under it hold
+	double over_ml = 0.0;
 	// what lies on its floor, cm^3 of its own
 	double sediment_ml() const {
 		if (!(off_ml > 0.0)) {

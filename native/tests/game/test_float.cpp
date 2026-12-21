@@ -304,3 +304,32 @@ TEST_CASE("float: a powder over a denser liquid too thin to bear it stands on th
 	CHECK(thin.off_ml == 0.0);
 	CHECK(deep.off_ml == doctest::Approx(4.0 / density_of("nylon_66")).epsilon(0.02));
 }
+
+TEST_CASE("float: what floats stands over its liquid by the share of it that is lighter than what it displaces, and lifts off where it stood (Stage 645)") {
+	// 110 g of crushed ice and water at 0 C (as Stage 485's): floating, its solids are under the surface by their density
+	// over the water's (0.917 / 1.000: Archimedes), the rest over it; at the depth that first bears it, it is on the floor
+	const auto ice = [](double water) {
+		auto l = open(json{ { "format", "chem-bench/2" }, { "grid", { 28, 15 } }, { "room", { { "celsius", 0 }, { "air_mol", 1000 } } }, { "items", { { { "id", "beaker" }, { "kind", "vessel" }, { "glassware", "beaker" }, { "volume_ml", 1000 }, { "wall", "glass" }, { "wall_g", 80 }, { "celsius", 0 }, { "at", { 12, 4 } }, { "contents", json{ { "ice", { { "g", 110 }, { "particles", 2000 } } }, { "water", { { "g", water } } } } } } } } }.dump());
+		ok(*l, json{ { "do", "wait" }, { "seconds", 1 } });
+		return item(*l, "beaker");
+	};
+	const double under = density_of("ice") / 0.99984; // (water's at 0 C, g/mL)
+	for (const double water : { 120.0, 200.0, 400.0 }) {
+		const lab::ItemView v = ice(water);
+		CAPTURE(water);
+		REQUIRE(v.slabs.size() == 1);
+		MESSAGE(water << " g: from " << v.slabs[0].from_ml << " to " << v.slabs[0].to_ml << " mL, over its surface " << v.over_ml << " mL of " << v.off_ml);
+		CHECK(v.over_ml == doctest::Approx((1.0 - under) * v.off_ml).epsilon(0.02));
+	}
+	// across the depth that first bears it, a gram of water at a time: its underside leaves the floor from the floor
+	double first = -1.0;
+	for (double water = 100.0; water <= 125.0 && first < 0.0; water += 1.0) {
+		const lab::ItemView v = ice(water);
+		if (!v.slabs.empty()) {
+			first = v.slabs[0].from_ml;
+			MESSAGE("it floats first in " << water << " g, its underside " << first << " mL up");
+		}
+	}
+	REQUIRE(first >= 0.0);
+	CHECK(first < 2.0); // (within a gram's step of the floor)
+}

@@ -56,25 +56,26 @@
 			"step": 6,
 			"title": "Log its temperature",
 			"thing": "water, the ideal lab",
-			"frames": 3,
+			"frames": 1,
 			"eye": 138.6,
-			"tiles": 4
+			"tiles": 3
 		},
 		{
 			"step": 6,
 			"title": "Log its temperature",
 			"thing": "water, the real lab",
-			"frames": 3,
+			"frames": 1,
 			"eye": 138.6,
-			"tiles": 4
+			"tiles": 3
 		},
 		{
-			"step": 8,
-			"title": "Below 0 C, still liquid",
+			"step": 9,
+			"title": "The jump back",
 			"thing": "water, the real lab",
 			"frames": 1,
-			"eye": 8.7,
-			"tiles": 2
+			"eye": 6.1,
+			"tiles": 1,
+			"owner": "main's (its walk at c6509e5a3 shows it; not Stage 645's)"
 		}
 	]
 }
