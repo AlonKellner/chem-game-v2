@@ -2,12 +2,14 @@
 
 ## Unreleased (2026-12-21, Stage 688; a model as the beginner)
 
-- `docs/TDD_688_A_MODEL_AS_THE_BEGINNER.md`. Tooling only: no behaviour of the lab, no picture and no record moves.
+- `docs/TDD_688_A_MODEL_AS_THE_BEGINNER.md`. No behaviour of the lab, no picture and no record moves.
 - **`tools/beginner.py EXPERIMENT`**: a model plays an experiment's tutorial by text as a first-year student would, given the
   screen and nothing else, and reports apart what it could not do and what it did not understand, in the words that
   confused it, with the replay's frame. By hand only, on the user's plan, one at a time, within an action and a token limit.
 - **It is asked first what it knows of the project and which tools it has**: anything but the game's one tool, or a word of
   the project, and it does not play.
+- **Its first run stopped at "Click 10x on the clock"**: the screen shows no "10x". Played by text, the clock's slider now says
+  how it is set, and a click on the card's words is answered. The card's note is named "about the clock" to a screen reader.
 
 ## Unreleased (2026-12-21, Stage 686; the game played by text)
 

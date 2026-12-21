@@ -62,6 +62,9 @@ std::string line_of(const a11y::Element &e) {
 	if (!e.value.empty()) {
 		s += ": " + e.value;
 	}
+	if (e.name.rfind("speed:", 0) == 0) { // (Stage 688: it is drawn with marks and no numbers)
+		s += " (it slides from a millionth to a million times; click speed:60 presses it at 60x)";
+	}
 	if ((e.state & a11y::On) != 0) {
 		s += " [on]";
 	}
@@ -360,6 +363,10 @@ std::string TextPlayer::act(std::string_view line) {
 	bool done = false;
 	if (verb == "click" || verb == "right") {
 		done = click(rest, verb == "right", why);
+		// (Stage 688) the card's words and checks take no click; what changes beside one is the lab's own time
+		if (const a11y::Element *e = find(seen_, rest); done && e != nullptr && e->group == "tutorial" && (e->role == a11y::Role::Region || e->role == a11y::Role::Row)) {
+			first = "Those are words to read: a click on them does nothing.\n";
+		}
 	} else if (verb == "drag") {
 		const size_t to = rest.find(" to ");
 		if (to == std::string_view::npos) {

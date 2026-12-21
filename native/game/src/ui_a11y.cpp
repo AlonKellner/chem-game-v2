@@ -447,7 +447,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 				e.label = "why";
 				e.value = t.why;
 			} else if (name == "tutorial:clock") {
-				e.label = "the clock";
+				e.label = "about the clock"; // (Stage 688: it is no clock)
 				e.value = tutor_clock();
 			} else {
 				const TutorialCheck &c = t.checks[static_cast<size_t>(std::atoi(name.c_str() + std::string_view("tutorial:check:").size()))];
