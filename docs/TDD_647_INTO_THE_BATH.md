@@ -75,6 +75,9 @@ pour or whether to stand it there), then `click panel:stand`. dumas is seen 1.91
 | 12 Out of the bath | the screen's own | 63.2, 3 | stands (the burner's flame put out: T-BURN's, Stage 646's Open) |
 | 13 Cooled | the screen's own | 17.2, 341 | stands |
 
+- On Stage 646 merged with main (Stage 633's bath 750 mL; run 50699381517, 439 s): held to this record, 2 rows stand,
+  nothing new or worse (from main's 7: 646 takes 3, this stage 2).
+
 ## Phases
 
 | Phase | What | State |
