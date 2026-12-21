@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-21, Stage 656; a tooling train keeps its verdict over a game land)
+## 0.656.0 (2026-12-21, Stage 656; a tooling train keeps its verdict over a game land)
 
 - `docs/TDD_656_TOOLING_VERDICT_HOLDS.md` (dev cycle; no behaviour, no record changes; the inbox's q97).
   - **A tooling train lands over a game train's land** where no entry its change reaches also reaches what main
