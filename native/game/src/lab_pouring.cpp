@@ -2019,6 +2019,48 @@ auto Lab::Impl::came_out_m3(CellId cell) const -> double {
 	return m3;
 }
 
+// (Stage 661, GAME_SPEC §11 What grows in a bed's pores) A block is frozen to its glass where it grew. Heat comes in
+// through the glass, so that is where it melts first; once a film of its liquid one molecule thick lies over all it
+// touches, it is frozen to nothing and is one free piece: it floats where its liquid bears it (floored_of). That film's
+// volume: the glass it touches (its floor and its wall up to its top) times its liquid's molecule, the cube root of its
+// molar volume over Avogadro's number. What melts is what the step's reactions took out of it into a liquid (a negative
+// `came`), summed while it is held, so short steps let it go as long ones do. Held again once no liquid is beside it.
+auto Lab::Impl::lets_go(Item &x, double came, double solids) const -> void {
+	constexpr double AVOGADRO = 6.02214076e23; // 1/mol (SI, exact since 2019)
+	const double wet = liquid_m3(x);
+	if (!block(x) || !(wet > 0.0)) {
+		x.let_go = false;
+		x.melted_m3 = 0.0;
+		return;
+	}
+	if (x.let_go || !(came < 0.0)) {
+		return;
+	}
+	x.melted_m3 += -came;
+	// its liquid's mean molar volume, m^3/mol
+	const CellState &state = layered(x) ? whole(x) : world().snapshot_cell(x.cell);
+	double mol = 0.0, m3 = 0.0;
+	for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
+		const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+		if (state.amount[s] > 0 && def.phase == Phase::Liquid && !def.wall && def.molar_volume > 0.0) {
+			mol += static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM;
+			m3 += static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * def.molar_volume;
+		}
+	}
+	const double molecule = mol > 0.0 ? chem::portable::cbrt(m3 / mol / AVOGADRO) : 0.0;
+	// the glass it touches, m^2: its floor and its wall up to its top (a frustum's side between the two radii)
+	double touches = 0.0;
+	if (const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml); g != nullptr && x.grown > 0.0) {
+		const double bulk_cm3 = solids / x.grown * 1e6, from = g->floor + 1e-6, top = std::max(g->level(bulk_cm3), from);
+		const double r0 = g->radius_inside(from), r1 = g->radius_inside(top);
+		touches = (PI * r0 * r0 + PI * (r0 + r1) * std::sqrt((top - from) * (top - from) + (r1 - r0) * (r1 - r0))) * 1e-4;
+	}
+	if (x.melted_m3 > touches * molecule) {
+		x.let_go = true;
+		x.melted_m3 = 0.0;
+	}
+}
+
 auto Lab::Impl::follow_grown() -> void {
 	const double packing = flocs::constants().packing;
 	for (Item &x : items) {
@@ -2039,8 +2081,11 @@ auto Lab::Impl::follow_grown() -> void {
 		const double solids = solid_m3(x);
 		if (!(solids > 0.0)) {
 			x.grown = x.grown_m3 = 0.0;
+			x.let_go = false;
+			x.melted_m3 = 0.0;
 			continue;
 		}
+		lets_go(x, came, solids);
 		// what was there before: as it lay, and what has arrived since a heap
 		const double grew = std::clamp(came, 0.0, solids), was = solids - grew;
 		const double bulk = x.grown > 0.0 ? std::min(was, x.grown_m3) / x.grown + std::max(was - x.grown_m3, 0.0) / packing : was / packing;
@@ -2151,7 +2196,7 @@ auto Lab::Impl::floored_of(const Item &x) const -> Floored {
 	}
 	for (size_t k = n; k-- > 0;) {
 		deep[k] = deep[k + 1] + draw::solution_m3(table(), state_of(k), one ? kelvin(cells[k]) : kelvin(x));
-		out.aground[k] = needs[k] > deep[k] || block(x); // (Stage 554: one piece from glass to glass is held where it froze)
+		out.aground[k] = needs[k] > deep[k] || (block(x) && !x.let_go); // (Stage 554: one piece from glass to glass is held where it froze; 661: until it lets go)
 	}
 	for (size_t k = 0; k < n; ++k) {
 		const CellState &state = state_of(k);
@@ -2353,6 +2398,8 @@ auto Lab::Impl::rise_seconds(const Item &x, double *depth_m) const -> double {
 		return 0.0;
 	}
 	const double viscosity = chem::cell_liquid_viscosity(table(), all.state, all.kelvin);
+	// (Stage 661) a block let go of its glass rises as the one piece it is: a sphere of its bulk across, not its grains
+	const double piece = x.let_go && block(x) && x.grown > 0.0 ? chem::portable::cbrt(6.0 / PI * solid_m3(all.state) / x.grown) : 0.0;
 	double m3 = 0.0, slow = 0.0; // (m^3, and m^3 s/m)
 	for (size_t s = all.state.amount.first(); s < all.state.amount.size(); s = all.state.amount.after(s)) {
 		const SpeciesId id{ static_cast<int32_t>(s) };
@@ -2361,7 +2408,7 @@ auto Lab::Impl::rise_seconds(const Item &x, double *depth_m) const -> double {
 			continue;
 		}
 		const double up = buoyant(static_cast<double>(table().molar_mass_ug(id)) * 1e-9 / def.molar_volume, all.density, true);
-		const double v = up > 0.0 ? flocs::fall_m_s(up, particle_diameter(table(), all.state, id), all.density, viscosity) : 0.0;
+		const double v = up > 0.0 ? flocs::fall_m_s(up, piece > 0.0 ? piece : particle_diameter(table(), all.state, id), all.density, viscosity) : 0.0;
 		if (v > 0.0) {
 			const double own = static_cast<double>(all.state.amount[s]) * MOL_PER_QUANTUM * def.molar_volume;
 			m3 += own;

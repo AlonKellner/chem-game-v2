@@ -1,5 +1,7 @@
 # CIE standard illuminant D65, relative spectral power, 380-780 nm at 1 nm: wavelength_nm, power (100 at 560 nm)
 # Source: Colour & Vision Research Laboratory, UCL (cvrl.org, Illuminantd65.csv), retrieved 2026-11-16
+# The same values as the CIE's own file (doi 10.25039/CIE.DS.hjfjmt59), which is under CC BY-SA 4.0: this file stays under it (Stage 674);
+# changed: the rows from 380 to 780 nm alone, trailing noughts dropped.
 380,49.9755
 381,50.4428
 382,50.91
