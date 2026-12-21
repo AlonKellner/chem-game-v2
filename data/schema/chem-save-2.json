@@ -339,6 +339,9 @@
         "deposit": {
           "type": "string"
         },
+        "surface": {
+          "type": "string"
+        },
         "soot": {
           "type": "string"
         },

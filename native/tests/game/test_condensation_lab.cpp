@@ -287,12 +287,15 @@ TEST_CASE("condensation: a vessel's water as its checks and monitors read it is 
 
 TEST_CASE("condensation: a beaker of ice at -15 C takes frost, not dew, on its outside (Stage 441)") {
 	auto l = open(bench(R"({"ice": {"g": 120}})", -15.0));
-	ok(*l, R"({"do": "wait", "seconds": 300})");
+	// (Stage 669: two minutes, its walls still under 0 C; by five they are 3 to 5 C and its frost has gone back to the
+	// air, as frost on a wall over 0 C does: it had stayed only while its face read its glass's middle)
+	ok(*l, R"({"do": "wait", "seconds": 120})");
 	const lab::LabView view = l->view();
 	const lab::ItemView *b = find(view, "beaker");
 	REQUIRE(b != nullptr);
 	MESSAGE("in five minutes: " << on(*b, "ice", 1) * WATER_G * 1e3 << " mg of frost on its outside, " << on(*b, "water", 1) * WATER_G * 1e3 << " mg of dew; its walls " << b->wall_c.front() << " to " << b->wall_c.back() << " C");
 	CHECK(on(*b, "ice", 1) > 0.0);
+	CHECK(on(*b, "water", 1) == 0.0);
 }
 
 TEST_CASE("condensation: saved and loaded with dew on its walls, the lab goes on as it would have, digest for digest (Stage 441)") {

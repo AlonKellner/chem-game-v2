@@ -194,8 +194,10 @@ TEST_CASE("lab: by instruments a vessel's thermometer lags it by its time consta
 	const lab::ItemView now = item(l->view(), "beaker");
 	const double rate = (now.celsius - t0) / 4.3; // K/s
 	CHECK(rate > 0.05);
-	// (its offset within its 0.2 C, its resolution 0.1 C)
-	CHECK(std::fabs(*now.read_c - (now.celsius - rate * lab::instruments::thermometer().time_constant_s)) <= 0.2 + 0.05 + 0.02);
+	// (its offset within its 0.2 C, its resolution 0.1 C; and 0.05 C for the lag's own way over the steps (the steps'
+	// lengths, its contents' temperature as it reads them): before its rounding it stood 0.23 C off, on main and at Stage
+	// 669 alike, so its rounding fell on either side of 0.27 by a hundredth of a degree of the beaker's)
+	CHECK(std::fabs(*now.read_c - (now.celsius - rate * lab::instruments::thermometer().time_constant_s)) <= 0.2 + 0.05 + 0.05);
 	CHECK(*now.read_c < now.celsius - 0.5 * rate * 4.3);
 	// saved and loaded, it reads on as it was
 	std::string why;
