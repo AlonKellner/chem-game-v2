@@ -9348,6 +9348,28 @@ assumes and what happens are seen apart on one experiment, gesture for gesture.
 - **Each reason's share** (Stage 332): how much of the gap between the real lab and the ideal one each knob makes,
   measured ahead for every experiment (§13.7 Each reason's share; D34).
 
+### 13.21 Played by text
+
+(Stage 686, `docs/TDD_686_PLAYED_BY_TEXT.md`; D35) The game can be played by lines of text: by a person at a terminal, a
+script, a session trying its own feature, or a model playing as a beginner. `lab::TextPlayer` (`chem_tool play EXPERIMENT`)
+takes one line for what a hand does and answers with what the screen then shows.
+
+- **The names are the element tree's** (§13.18): `look` lists every element now on the screen by region, a line each: its
+  name, its label, its role, its value, whether it is on or in the hand, and the bench square an item stands on. `read`
+  gives what is written on the screen (readouts, panels, notices), which no element holds.
+- **The actions are the pointer's and the keys'**: click, right, drag A to B, hover, wheel, type, key, wait. Each goes to
+  the screen as a hand's would, the pointer moved across in a third of a second and the clock running, so the journal it
+  leaves is a play's and replays as any (D9). Nothing is scrolled, opened or found for the player: what is out of sight has
+  no name until the wheel, a button or a hover brings it, and `look` says where there is more.
+- **It says and takes nothing a player could not see**: a name not on the screen is refused, and the lab's report, its save,
+  the tutorial's stored gestures and its checks' conditions are never given.
+- **What changed is the answer to an action**: what the screen said aloud, its notice, and the elements come, changed and
+  gone. A wait ends early when a step passes or a notice comes.
+- **`report KIND: TEXT`** tells the makers, with the step and the journal's frame it was told at: *stuck* (could not do it)
+  apart from *confused* (did not understand it), a *bug*, or a *note*.
+- **A play ends** at `quit` or at its limit of actions; its report ("chem-play-report/1") says the steps passed, the step it
+  stood at, and what was told.
+
 ## 14. C API and hosts
 
 - `native/capi/include/chem_api.h` is the game for any host. Rules: every struct starts with its
@@ -9608,6 +9630,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D31 | (Stage 288) A colour beyond its name is the liquid's (§13.18): on every bench, a vessel's absorbance curve in the readout, its peak's words, its lightness and its absorbance at a wavelength (as a monitor senses them) are Beer and Lambert's for what its liquid holds across its path at the middle of what it holds, and the lightness the L* of daylight through it; every experiment's tutorial played by keys alone reaches its end (`lab_tests.a11y_spectra`, `verify_keys.*`). Its self-test: a curve read across a path a centimetre off, a peak a nanometre off, a twin that presses a pointer, each found | exact | 288 |
 | D32 | (Stage 300) A pair's clocks are one and its input one (§13.20): after every command and every run of a lab with an ideal lab, the ideal lab's clock is the real lab's, tick for tick, and the ideal lab was given every command the real lab was but a wait, `shadow` and one addressed to one lab (`lab::check_D32`; its self-test a pair whose ideal lab ran alone, and one given a command alone) | exact | 300 |
 | D34 | (Stage 332) Each reason's share adds up (§13.7 Each reason's share): for each measured item of each experiment of `data/shares.json`, its shares and the method's own add to its real value (`f(∅)`, to a millionth of its largest term); each knob of its reasons is named once, a player's, a group's, a subject or untouched, and is a knob of the catalogue; each experiment has a player for each share (`lab::shares::check_D34`; ctest `shares_drift`; its self-test a share changed, and a knob named twice) | exact | 332 |
+| D35 | (Stage 686) A play by text is a play (§13.21): every name `look` gives is the element tree's and every name off the screen is refused, changing nothing; a play's journal replays through a screen with every lab record reproduced (D9); and what the player is told holds none of the tutorial's stored gestures | exact | 686 |
 | A1 | (Stage 205) Each writer is its format's (§13.9): a lab report written as HTML has its tags closed in order, its attributes quoted and `&` only as an entity; as LaTeX, its braces and environments balance, no special is bare and a table's rows have its columns; as Markdown, every table row has its header's columns (`lab_tests.report_doc`, `lab_tests.lab_report`: a document of every block holding every special; Beer and Lambert's experiment followed through; the cost play). A zip reads back to its entries, each CRC-32 checked (`lab_tests.zip`). (Stage 206) As Word, the package is whole: every part well-formed XML, every part of a content type and every override's part there, every relationship's target a part, an embedded workbook the same; its body holds each heading's, cell's and item's text, and each chart's cached numbers and its workbook's are the plot's points (`lab_tests.report_docx`). Its self-test: each special left unescaped in turn is found; a zip with a byte changed or an entry compressed is refused; a Word part with a bare `&`, a relationship to a missing part, a part of no content type, a chart's cached point changed, a workbook broken: each found. (The LaTeX and the Word are checked by their structure: neither TeX nor Word runs in a gate) | exact | 205, 206 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |
