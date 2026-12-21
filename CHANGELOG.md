@@ -10,6 +10,11 @@
 - **The long experiments' instructions are held once a day** on main, when this Mac is quiet (`tools/pace_daily.py`); one
   dearer than its record is an alarm to the inbox with the stages landed since the last hold.
 - `tools/reads_audit.py`: the files a cached entry reads that its key does not name.
+- **The train's conductor starts again when any tool it has loaded changes**, not `train.py` and `land.py` alone: Stage 667's
+  list of main's failures never reached the one that ran, and Stage 668 failed its train on `carry_record`.
+- **A failure a remote run showed on main's tip is kept a day**: a hundred remote runs are read, not thirty (four hours).
+- **A text given to `make`** (`SUMMARY=`, `QUESTION=`, `WHY=`, ...) **reaches its tool letter by letter**: "$10" arrived as "0".
+- **One full smooth walk a stage** (the user, 2026-12-21; `docs/WORKFLOW.md`): a second one is warned of as it starts.
 
 ## Unreleased (2026-12-21, Stage 682; remote runs give way to the trains)
 

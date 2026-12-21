@@ -65,6 +65,21 @@ those its key names (its `reads:` labels; for `chem_tests` and `lab_tests` the d
 
 @@AUDIT@@
 
+## 6. Four things met on the way
+
+- **The conductor's tools** (`tools/train.py` `own_tools`). It started again on main's new `train.py` or `land.py` alone, and
+  runs `ci.py` in its own process. Stage 667 (landed 16:26) taught `ci.py` main's failures that a remote run showed; the
+  conductor of 15:07 never read it, and Stage 668 failed its train at 18:12 on `carry_record`, main's own failure. It now
+  watches every module it has loaded from `tools/`.
+- **How long such a failure is known** (`ci.py` `remote_known`). It read the newest thirty remote runs, four hours of a busy
+  day, so the run that proved it would have left the list while main still failed. It reads a hundred. Their commits come
+  from this machine's git, so GitHub is asked no more than before.
+- **A text through make.** `$(SUMMARY)` between double quotes lost the "$1" of "$10" to make and ran what stood between
+  backquotes in the shell. `$(call text,NAME)` passes it as given (question 133's answer said "a 0 limit").
+- **One full smooth walk a stage** (the user, 2026-12-21). `smooth_record.py walk` warns of a second. What a walk can leave out:
+  a stage whose digests all hold and that changes no drawing needs none at all. Fourteen of the 93 experiments take half
+  the cost (`flames` alone 11 %), so the first few are worth choosing by what the change touches.
+
 ## Phases
 
 | Phase | Status |

@@ -7,6 +7,9 @@ NCPU := $(shell sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 4)
 # (tools/slots.py: every worktree's runs share LOCAL_SLOTS, the cores less two; none waits past LOCAL_MOST_S, 300 s:
 # what is longer runs on GitHub's runners, make remote-check); a cold godot-cpp build (about 1100 TUs; an unbounded -j
 # swaps): 4 until its library exists
+# (Stage 678) $(call text,NAME): what was given as NAME=, letter by letter, one word of the shell: "$(NAME)" lost the
+# "$1" of "$10 a month" to make, and ran what stood between backquotes
+text = '$(subst ','\'',$(value $(1)))'
 JOBS ?= $(shell echo $$(( $(NCPU) / 2 )))
 GODOTCPP_LIB := $(wildcard native/build/bin/libgodot-cpp*.a)
 JOBS_EXT ?= $(if $(GODOTCPP_LIB),$(JOBS),4)
@@ -401,7 +404,7 @@ alarms:
 # free, or N=; TOPIC=, WHO=), the numbers claimed, the lands (every make says those since its last)
 .PHONY: claim claims news gpu-study
 claim:
-	@python3 -I tools/peers.py claim $(if $(TOPIC),--topic "$(TOPIC)",) $(if $(N),--n $(N),) $(if $(WHO),--who "$(WHO)",)
+	@python3 -I tools/peers.py claim $(if $(TOPIC),--topic $(call text,TOPIC),) $(if $(N),--n $(N),) $(if $(WHO),--who $(call text,WHO),)
 claims:
 	@python3 -I tools/peers.py claims
 news:
@@ -720,7 +723,7 @@ shares-smoke: core
 # escalated WHY='...', make inbox-filtered (what it brought to the user), make inbox-user ID= VERDICT=signed|rejected|
 # note NOTE='...' (the user's own), make inbox-verdicts
 ask:
-	@python3 -I tools/inbox.py ask --summary "$(SUMMARY)" --look "$(LOOK)" --question "$(QUESTION)" --evidence "$(EVIDENCE)" --kind $(or $(KIND),signoff)
+	@python3 -I tools/inbox.py ask --summary $(call text,SUMMARY) --look $(call text,LOOK) --question $(call text,QUESTION) --evidence $(call text,EVIDENCE) --kind $(or $(KIND),signoff)
 # (Stage 609, docs/TDD_609_QUESTIONS_TO_THE_INBOX.md; the user, 2026-12-20) every question for the user is asked of the
 # inbox first: make ask KIND=question SUMMARY='...' QUESTION='the options, your recommendation' [LOOK=], then make ask-wait
 # ID=n (0: answered, its answer; one the inbox brings to the user is waited for: they answer through it, Stage 617)
@@ -730,7 +733,7 @@ ask-wait:
 # make status DOING='...' WAITING='...' [WHO=<its name>] in its worktree; make sessions-status every one (ALL=1 older)
 .PHONY: status status-clear sessions-status
 status:
-	@python3 -I tools/status.py set --doing "$(DOING)" --waiting "$(WAITING)" --who "$(WHO)"
+	@python3 -I tools/status.py set --doing $(call text,DOING) --waiting $(call text,WAITING) --who $(call text,WHO)
 status-clear:
 	@python3 -I tools/status.py clear
 sessions-status:
@@ -740,11 +743,11 @@ inbox:
 inbox-show:
 	@python3 -I tools/inbox.py show $(ID)
 inbox-decide:
-	@python3 -I tools/inbox.py decide $(ID) $(VERDICT) --why "$(WHY)"
+	@python3 -I tools/inbox.py decide $(ID) $(VERDICT) --why $(call text,WHY)
 inbox-filtered:
 	@python3 -I tools/inbox.py filtered
 inbox-user:
-	@python3 -I tools/inbox.py user $(ID) $(VERDICT) --note "$(NOTE)"
+	@python3 -I tools/inbox.py user $(ID) $(VERDICT) --note $(call text,NOTE)
 inbox-verdicts:
 	@python3 -I tools/inbox.py verdicts
 # (Stage 597, docs/TDD_597_LAND_FIRST.md; the user, 2026-12-19) the readings recorded beyond their instrument's
@@ -782,7 +785,7 @@ pace-hold: chem-tool
 		python3 -I tools/check_pace.py --hold $(BUILD_CORE)/chem_tool $(ONLY)
 pace-work: chem-tool
 	@$(SLOT) --slots $(JOBS) --kind test --name pace-work --hint "it writes a record, the Mac's: LOCAL=only REASON='records'" -- \
-		python3 -I tools/check_pace.py --work $(BUILD_CORE)/chem_tool $(ONLY) $(if $(WHY),--why "$(WHY)") $(if $(OWED),--owed "$(OWED)")
+		python3 -I tools/check_pace.py --work $(BUILD_CORE)/chem_tool $(ONLY) $(if $(WHY),--why $(call text,WHY)) $(if $(OWED),--owed $(call text,OWED))
 times-check: core
 	@$(SLOT) --slots 1 --kind test --name times-check --hint "make remote CMD='make times-check' OS=linux" -- \
 		$(BUILD_CORE)/chem_tool verify --times-check data/times.json > $(BUILD_CORE)/times_check.txt 2>&1; c=$$?; \

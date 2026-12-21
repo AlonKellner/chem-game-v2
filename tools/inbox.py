@@ -259,6 +259,13 @@ def banner(cwd=None):
 
 
 def self_test():
+    # (Stage 678) the Makefile's `text`: a text given to make reaches its tool letter by letter ("$10 a month" was "0 a month")
+    with tempfile.TemporaryDirectory() as d:
+        line = next(l for l in open(os.path.join(ROOT, "Makefile")) if l.startswith("text = "))
+        open(os.path.join(d, "Makefile"), "w").write(line + "ask:\n\t@printf '%s|' $(call text,SUMMARY) $(call text,LOOK)\n")
+        said = "a $10 limit, it's `date` $(HOME) \"x\" # y"
+        r = subprocess.run(["make", "-s", "-C", d, "ask", "SUMMARY=" + said], capture_output=True, text=True)
+        assert r.stdout == said + "||", (r.stdout, r.stderr)
     with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as repo:
         os.environ["CHEM_INBOX"] = d
         g = lambda *a: subprocess.run(["git", *a], cwd=repo, check=True, capture_output=True, text=True).stdout.strip()
