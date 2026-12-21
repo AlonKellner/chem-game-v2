@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## 0.647.8 (2026-12-20, Stage 636; a tube frozen through lays no level)
+
+- `docs/TDD_636_FROZEN_THROUGH.md` (T-REN-ZOOM-21; R-GPU-5; GAME_SPEC §12.3 "A level that moves", §18 O52). The lab is as
+  it was; what a ray reads is the same.
+  - **A vessel that holds no liquid lays no liquid's level nor vortex.** The freezing mixture's tubes, frozen through a
+    minute in, still carried a level their ice and brine moved by a hair at every step, read as a liquid come or gone: each
+    tube was drawn anew whole on 75 frames of 96, and every corner and ray through it traced again. Seen close at 6x,
+    governed: arriving 17.1 ms a frame from 20.8, settling 19.7 from 21.5, held 19.6 from 20.9.
+  - **O52**: every vessel's body that holds no liquid lays its liquid's level and vortex as 0; checked at every close
+    frame of the census's plays, its self-test a dry beaker given a level.
+
 ## 0.647.7 (2026-12-20, Stage 635; a flame's rungs solved faster, to the same bits)
 
 - `docs/TDD_635_RUNGS_FASTER.md` (T-BURN; GAME_SPEC §12.5; no behaviour, no record changes: every rung the same bits).

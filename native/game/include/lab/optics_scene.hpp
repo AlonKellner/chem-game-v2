@@ -1288,6 +1288,10 @@ inline constexpr double OPTICS_BENT_TURN_PX = 1.0, OPTICS_BENT_A_FRAME = 8192.0,
 // within OPTICS_COLOUR_HELD, its liquid's index within OPTICS_BENT_HELD_PX (while a slight move of one is being taken up, OPTICS_BENT_TURN_PX, Stage
 // 564), its surface within OPTICS_SURFACE_HELD_PX (a stirred one's OPTICS_VORTEX_HELD_PX). "" when it holds.
 std::string check_O43(const OpticsScene &drawn, const OpticsScene &there);
+// O52, what a body does not hold it lays nothing of (GAME_SPEC §18, Stage 636): every vessel's body (not a path's) that
+// holds no liquid lays its liquid's level and vortex (its lie's 15 to 18, 20 and 21) as 0, as no ray reads them, so that
+// they tell no change (its content's tag, the rows it changed on). "" when it holds.
+std::string check_O52(const OpticsScene &scene);
 // O49, a slight move of the rays is taken up once by each tile, in its turn (GAME_SPEC §18, Stage 564): between two scenes
 // in which only liquids' indices moved, each by less than OPTICS_BENT_TURN_PX, every `step`-th pixel of the screen is told
 // of it (path_of's shape) in the frame its tile's turn comes and in no other, none waits again before all have, and no frame
