@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-21, Stage 658; the review page, every look drawn live by the bands as a shader)
+## 0.658.0 (2026-12-21, Stage 658; the review page, every look drawn live by the bands as a shader)
 
 - `docs/TDD_658_SMELL_REVIEW_PAGE.md` (T-SMELL-5c; R-SMELL-9, R-SMELL-6 partly). Research tools only
   (`tools/smell/`, outside every gate): the game is as it was, no digest or record of it moves.
