@@ -89,6 +89,10 @@ click puts it down. The flask stands in the bath (`place` "in"), 162 px tall, it
 | **12 Out of the bath** | **flask** | **61.6, 31** (2 frames) | **gone** |
 | 8 Speed up time | flask | 11.9, 35 (1 frame) | gone: not traced (a frame at 32 s of the screen, the flask standing in the bath; most likely a step earlier ending as this stage has it) |
 
+- On main with Stage 633 merged (its bath 750 mL; run 50695801089, 545 s): main's record has 7 rows, row 12's bath among
+  them again (eye 10.3, 4 tiles); this stage takes away 3 (step 8's flask, row 12's bath and flask): 4 stand.
+  `bench/smooth/dumas.json` made again from that walk (rows gone only).
+
 ## Phases
 
 | Phase | What | State |
