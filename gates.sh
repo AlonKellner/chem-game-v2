@@ -193,7 +193,7 @@ printf "%-10s %6s  %s\n" gate secs result
 for i in "${!NAMES[@]}"; do
 	printf "%-10s %6d  %s\n" "${NAMES[$i]}" "${SECS[$i]}" "${RESULTS[$i]}"
 done
-grep -h "Passing (\|gate_cache:\|^step cost:\|^!! the step\|^!! flaky" "$LOGDIR"/{ctest,asan,godot,stepcost}.log 2>/dev/null
+grep -h "Passing (\|gate_cache:\|^step cost:\|^!! the step\|^!! flaky\|^!! pace" "$LOGDIR"/{ctest,asan,godot,stepcost}.log 2>/dev/null
 # what the time went to (Stage 68): each ctest run's summed seconds and its slowest entries, so a slow new test is
 # seen at its first gate
 for run in ctest asan; do

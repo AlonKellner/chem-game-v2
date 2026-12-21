@@ -486,6 +486,11 @@ struct Item : Air {
 	// of it grew in its pores: over a heap's packing, to 1 (0: a heap's, or a sludge's own); and the solids it was worked
 	// out for, m^3 (what is there over that arrived since, and lies as a heap)
 	double grown = 0.0, grown_m3 = 0.0;
+	// (Stage 661, GAME_SPEC §11 What grows in a bed's pores) a block that has let go of its glass: frozen to it where it grew,
+	// it melted at its faces by more than a film one molecule thick over its glass, and is one free piece (it floats where
+	// its liquid bears it). Held again once no liquid is left beside it. While held: what of it has melted, m^3
+	bool let_go = false;
+	double melted_m3 = 0.0;
 	// (Stage 316, GAME_SPEC §11 A precipitate's flocs) its fine grains' flocs, how wide (m; 0: none); what its solids are
 	// is read from it each step (not saved): their cohesive grains' mean diameter (m) and excess density (kg/m^3), those
 	// grains' share of their volume, and the rest's fall (m/s over all their volume)
@@ -2145,6 +2150,7 @@ struct Lab::Impl {
 	// (Stage 554, GAME_SPEC §11 What grows in a bed's pores) after the step: what came out of each vessel's liquid in it
 	// stacks as a heap up to the surface, and past that fills the pores it grew in (Item::grown)
 	void follow_grown();
+	void lets_go(Item &x, double came, double solids) const; // (Stage 661)
 	// the solids a cell's reactions brought out of its liquid in the last step, net, m^3 (what dissolved or melted: less than
 	// nought)
 	double came_out_m3(chem::CellId cell) const;

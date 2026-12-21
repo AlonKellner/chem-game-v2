@@ -146,6 +146,67 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 	return out;
 }
 
+// (Stage 685, GAME_SPEC §13.18) the tutorial's words as the tree's elements and the speech have them, and as its card is
+// painted: the names it has now, what heads the card, the step's text (what happened, once it is over), the clock's line
+auto Ui::Impl::tutor_names() const -> std::vector<std::string> {
+	std::vector<std::string> out;
+	if (!tutorial) {
+		return out;
+	}
+	const TutorialView &t = tutorial->view();
+	out.emplace_back("tutorial:card");
+	if (t.state == TutorialView::Running) {
+		if (!t.why.empty()) {
+			out.emplace_back("tutorial:why");
+		}
+		out.emplace_back("tutorial:clock");
+	}
+	for (size_t k = 0; t.state != TutorialView::Failed && k < t.checks.size(); ++k) {
+		out.push_back("tutorial:check:" + std::to_string(k));
+	}
+	return out;
+}
+
+auto Ui::Impl::tutor_heading() const -> std::string {
+	const TutorialView &t = tutorial->view();
+	return t.state == TutorialView::Failed   ? "This run cannot be completed"
+			: t.state == TutorialView::Complete ? "Tutorial complete"
+												 : "Step " + std::to_string(t.step + 1) + " of " + std::to_string(t.steps) + ": " + t.title;
+}
+
+auto Ui::Impl::tutor_text() const -> std::string {
+	const TutorialView &t = tutorial->view();
+	if (t.state != TutorialView::Complete) {
+		return t.state == TutorialView::Failed ? t.failure : t.text;
+	}
+	std::string s;
+	for (const std::string &r : t.results) {
+		s += (s.empty() ? "" : "; ") + r;
+	}
+	return s;
+}
+
+auto Ui::Impl::tutor_clock() const -> std::string {
+	return !strict ? (paused ? "Free: the clock is yours, and paused." : "Free: the clock is yours.")
+			: !tutorial->waiting() ? "The clock waits for you."
+			: paused               ? "The clock is paused: press play, or a speed."
+								   : "The clock runs: 60x or 600x hurries it.";
+}
+
+// (Stage 685) the step said once as it comes, whoever's gesture passed the step before it: after what the focus has just said
+auto Ui::Impl::say_step() -> void {
+	if (!tutorial || a11y_layer() != LabLayer) {
+		return; // (under the list or a replay: said once the lab is back)
+	}
+	const std::string heading = tutor_heading(), said = tutorial->title() + "\n" + heading;
+	if (said == step_said) {
+		return;
+	}
+	step_said = said;
+	const std::string words = tutor_text();
+	spoken += (spoken.empty() ? "" : ". ") + heading + (words.empty() ? "" : ". " + words);
+}
+
 // the screen's regions, in the order an element is given to one: an open panel's first (what it covers is left out)
 auto Ui::Impl::a11y_regions() const -> std::vector<std::pair<std::string, Rect>> {
 	std::vector<std::pair<std::string, Rect>> out;
@@ -352,6 +413,39 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			e.actions.push_back("menu");
 		}
 		out.push_back(std::move(e));
+	}
+	// (Stage 685) the tutorial's words, while one runs, whether its card is painted or not: the card, its value the step's
+	// text alone, then why, what the clock does and each check; every one's rectangle the card's
+	if (layer == LabLayer && tutorial) {
+		const TutorialView &t = tutorial->view();
+		for (std::string &name : tutor_names()) {
+			a11y::Element e;
+			e.role = a11y::Role::Region;
+			e.group = "tutorial";
+			e.x = TUTOR.x;
+			e.y = TUTOR.y;
+			e.w = TUTOR.w;
+			e.h = TUTOR.h;
+			if (name == "tutorial:card") {
+				e.label = tutor_heading();
+				e.value = tutor_text();
+			} else if (name == "tutorial:why") {
+				e.label = "why";
+				e.value = t.why;
+			} else if (name == "tutorial:clock") {
+				e.label = "the clock";
+				e.value = tutor_clock();
+			} else {
+				const TutorialCheck &c = t.checks[static_cast<size_t>(std::atoi(name.c_str() + std::string_view("tutorial:check:").size()))];
+				e.role = a11y::Role::Row;
+				e.label = c.text;
+				e.value = c.done ? "done" : c.now.empty() ? "to do" : "to do, now " + c.now;
+				e.state |= c.done ? a11y::On : 0u;
+			}
+			e.state |= kb_shown && kb_focus == name ? a11y::Focused : 0u;
+			e.name = std::move(name);
+			out.push_back(std::move(e));
+		}
 	}
 	// the bench's squares, one grid (its cells "square:c,r")
 	if (layer == LabLayer && view.cols > 0) {
@@ -706,6 +800,13 @@ auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const 
 			}
 		}
 		spoken = said;
+	} else if (e != nullptr && name == "tutorial:card") {
+		spoken = e->label + ". " + e->value; // (Stage 685) the whole card, read again: the step, why, each check
+		for (const a11y::Element &x : tree) {
+			if (x.group == "tutorial" && x.actions.empty() && x.name != name) {
+				spoken += (spoken.back() == '.' ? " " : ". ") + (x.role == a11y::Role::Row ? x.label + ": " + x.value : x.value);
+			}
+		}
 	} else if (e != nullptr) {
 		spoken = a11y::spoken(*e);
 	}
@@ -795,8 +896,8 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 	std::set<std::string> grids;
 	for (int i = 0; i < static_cast<int>(tree.size()); ++i) {
 		const a11y::Element &e = tree[static_cast<size_t>(i)];
-		if ((e.state & a11y::Held) != 0) {
-			continue;
+		if ((e.state & a11y::Held) != 0 || (e.actions.empty() && e.name != "tutorial:card")) {
+			continue; // (Stage 685: the tutorial's words are one stop, its card, which says them all)
 		}
 		if (!a11y_grid(e.group) || grids.insert(e.group).second) {
 			stops.push_back(i);
