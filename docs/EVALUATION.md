@@ -47,7 +47,8 @@ diffusion and conductivity; extraction and distillation; heating, cooling and bu
 1. The topics are drawn, not chosen. Every experiment listed in the contents of five printed courses is put in its area,
    without asking whether the engine can do it: Findlay, *Practical Physical Chemistry* (1915); Gray, *A Manual of Practical
    Physical Chemistry* (1914); Spencer, *An Experimental Course of Physical Chemistry*, I and II (1911); Lamb, *Laboratory
-   Manual of General Chemistry* (1916); all out of copyright, read at archive.org. In each area they are sorted by
+   Manual of General Chemistry* (1916); all printed before 1929 and so out of copyright in the United States, read at archive.org;
+   only titles are taken from them. In each area they are sorted by
    SHA-256(salt + title): the first five are its topics, the rest its replacements in that order. What is no experiment on
    matter (a calibration, an instrument's setting up) is left out of the lists, each one logged. The salt is secret until the
    test set is retired, for with it anyone could draw the topics again.
