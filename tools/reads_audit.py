@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """(Stage 678, docs/TDD_678_WHAT_THE_BUDGET_LEAVES.md) What a cached ctest entry reads of the repository beside what its
 key names (tools/gate_cache.py): each entry run under strace, its opens held to its `reads:` labels (a binary's entry:
-to gate_cache.DATA). A file it reads and its key does not name can change and leave a stale pass standing. --most S:
+to gate_cache.DATA and what its test source names). A file it reads and its key does not name can change and leave a stale pass standing. --most S:
 an entry stopped after S seconds, what it had opened by then counted (it reads its data at its start).
 
     reads_audit.py BUILD [--regex RE] [--leave RE] [--jobs N] [--most S] [--out FILE]    # Linux, with strace
@@ -52,7 +52,7 @@ def audit(entry, build, tracked, data, most=0):
             code = None if most else -1
         text = open(log, errors="replace").read() if os.path.exists(log) else ""
     files = {os.path.relpath(p, ROOT) for p in opened(text) if p.startswith(ROOT + os.sep)}
-    return entry["name"], code, beside(files, reads or data, tracked)
+    return entry["name"], code, beside(files, reads or data(entry["name"]), tracked)
 
 
 def self_test():
@@ -90,7 +90,7 @@ def main():
     tracked = set(subprocess.run(["git", "ls-files"], cwd=ROOT, check=True, capture_output=True, text=True).stdout.splitlines())
     found, failed, stopped = {}, [], 0
     with ThreadPoolExecutor(a.jobs) as pool:
-        for name, code, more in pool.map(lambda t: audit(t, build, tracked, gate_cache.DATA, a.most), kept):
+        for name, code, more in pool.map(lambda t: audit(t, build, tracked, lambda n: gate_cache.DATA + gate_cache.named_outside(n), a.most), kept):
             if more:
                 found[name] = more
                 print(f"{name}: {', '.join(more[:12])}" + (f" and {len(more) - 12} more" if len(more) > 12 else ""), flush=True)

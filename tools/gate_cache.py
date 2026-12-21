@@ -506,10 +506,7 @@ def own_first(run, impact_map, cost_of, changed, most_s):
 
     def owns(n):
         e = impact_map.get(n) or {}
-        binary, _, rest = n.partition(".")
-        file = e.get("test_file") or {"lab_tests": "native/tests/game/test_%s.cpp", "chem_tests": "native/tests/test_%s.cpp"}.get(
-            binary, "%s") % rest.split(".")[0]
-        return file in changed or any(f in data for f in e.get("data") or [])
+        return (e.get("test_file") or test_file_of(n)) in changed or any(f in data for f in e.get("data") or [])
     mine, took, own = [n for n in run if owns(n)], 0.0, set()
     for n in sorted(mine, key=lambda n: (cost_of(n), n)):
         if took + cost_of(n) <= most_s:
@@ -588,11 +585,36 @@ def reached_key(name, t, props, cmd, build, deps, impact_map, env, cache, use_ca
 _outside = {}
 
 
-def read_outside(name, impact_map):
-    """(Stage 390) The files outside DATA an entry read (the map's: a test of the sources, a corpus under native/tests),
-    as one fingerprint: a binary's key holds them, so a pass at it is a pass of what the entry read. [] where it read
-    none or is not mapped (the key as before Stage 390)."""
-    outside = sorted(d for d in (impact_map.get(name) or {}).get("data", []) if d.split("/")[0] not in DATA)
+TEST_FILES = {"lab_tests": "native/tests/game/test_%s.cpp", "chem_tests": "native/tests/test_%s.cpp"}
+NAMED = re.compile(r'"/?((?:native|tools|engines|docs|\.github)/[^"\s\\]*[^"\s\\/])/?"')
+
+
+def test_file_of(name):
+    """The source of a test binary's entry, by its name ("lab_tests.state.1": native/tests/game/test_state.cpp)."""
+    binary, _, rest = name.partition(".")
+    return TEST_FILES.get(binary, "%s") % rest.split(".")[0]
+
+
+def named_outside(name, root=None, memo={}):
+    """(Stage 678) The files and directories outside DATA that an entry's own test source names in its strings: an entry the
+    impact map does not hold read them too, with nothing in its key to say so (the audit, tools/reads_audit.py: 13 entries,
+    a corpus, two saves, the pass's host and the lab's sources among what they read)."""
+    path = os.path.join(root or ROOT, test_file_of(name))
+    if path not in memo:
+        try:
+            text = re.sub(r'"\s*/\s*"', "/", open(path, encoding="utf-8").read())  # (root / "native" / "game": one path)
+        except OSError:
+            text = ""
+        memo[path] = sorted({f for f in NAMED.findall(text) if os.path.exists(os.path.join(root or ROOT, f))})
+    return memo[path]
+
+
+def read_outside(name, impact_map, root=None):
+    """(Stage 390) The files outside DATA an entry read (the map's: a test of the sources, a corpus under native/tests;
+    Stage 678: and what its own source names, mapped or not), as one fingerprint: a binary's key holds them, so a pass at
+    it is a pass of what the entry read. [] where it read none (the key as before Stage 390)."""
+    outside = sorted({d for d in (impact_map.get(name) or {}).get("data", []) if d.split("/")[0] not in DATA}
+                     | set(named_outside(name, root)))
     if not outside:
         return []
     if tuple(outside) not in _outside:

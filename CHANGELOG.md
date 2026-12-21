@@ -9,7 +9,9 @@
 - **The gate names what it left out**: how many, and the file with every name (`Testing/left_out.txt`).
 - **The long experiments' instructions are held once a day** on main, when this Mac is quiet (`tools/pace_daily.py`); one
   dearer than its record is an alarm to the inbox with the stages landed since the last hold.
-- `tools/reads_audit.py`: the files a cached entry reads that its key does not name.
+- `tools/reads_audit.py`: the files a cached entry reads that its key does not name. Of 3,225 entries, 19 did (a corpus, two old
+  saves, the shader, every bench ...): a change to one left a stale pass standing. All 19 keys name them now, and a test
+  binary's entry holds what its own source names whether the impact map has it or not.
 - **The train's conductor starts again when any tool it has loaded changes**, not `train.py` and `land.py` alone: Stage 667's
   list of main's failures never reached the one that ran, and Stage 668 failed its train on `carry_record`.
 - **A failure a remote run showed on main's tip is kept a day**: a hundred remote runs are read, not thirty (four hours).

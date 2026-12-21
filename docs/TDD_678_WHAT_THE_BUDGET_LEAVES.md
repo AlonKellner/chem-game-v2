@@ -67,7 +67,21 @@ faster: the budget is the same, and what changes is which entries it is spent on
 `tools/reads_audit.py` runs each cached entry under strace on a Linux runner and holds the repository's files it opened to
 those its key names (its `reads:` labels; for `chem_tests` and `lab_tests` the data).
 
-@@AUDIT@@
+Every cached entry was run under `strace` on a runner (run 50866124605, 2026-12-21, 39 runner-minutes; `--most 20`), and
+what it opened of the repository was held to its key. **19 of 3,225 entries read a file their key does not name:**
+
+| Entries | What they read | The fix |
+|---|---|---|
+| 13 of the test binaries' (`corpus.1`–`3`, `equilibrium.3`, `.4`, `kept_tiles.4`, `.5`, `lean.4`, `schema.5`, `state.1`–`4`) | the corpus, two old saves, the pass's host, the lab's sources | `named_outside`: a binary's key holds what the entry's own test source names in its strings, whether or not the impact map holds the entry |
+| `pass_limits` | every bench | its label: `data` whole |
+| `pass_profile_self_test`, `smooth_record_self_test`, `census_self_test`, `table_cost`, `pace_converge` | the shader; the experiments; the times and `quiet_godot.m`; `parts.json` (two) | a label each |
+
+The 13 had been right wherever the impact map holds them (Stage 390) and wrong for an entry it does not. Held to the audit's
+own list, the new keys leave none of the 19.
+
+What the audit does not say: 237 entries were stopped after 20 s, and what they read later was not seen; 4 did not pass under
+`strace` (`compare.3`, `compare.4`, `refraction.12`, `asan_frames`), so what they read may be short. An entry whose
+source makes a path up at run time from a variable is not seen by `named_outside`; the audit, run again, would show it.
 
 ## 6. Met on the way
 
@@ -94,5 +108,5 @@ those its key names (its `reads:` labels; for `chem_tests` and `lab_tests` the d
 |---|---|
 | The runners' costs, own files first, what is left named | done |
 | The long experiments once a day | done |
-| What a cached entry reads, audited | @@ |
+| What a cached entry reads, audited | done: 19 of 3,225 keys missed a file, all 19 fixed |
 | The gate's time before and after | done |

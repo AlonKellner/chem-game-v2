@@ -205,6 +205,18 @@ try:
           gate_cache.read_outside("t", imap) == ["fp:native/tests/data/c.jsonl"])
     check("read outside: none, nothing (the binary's key as before)", gate_cache.read_outside("u", imap) == []
           and gate_cache.read_outside("not.mapped", imap) == [])
+    # (Stage 678) what the entry's own test source names, mapped or not, as the reads audit found
+    with tempfile.TemporaryDirectory() as d:
+        for f, text in (("native/tests/game/test_state.cpp", 'read("native/tests/data/a.json"); root / "native" / "game" / "src"; "native/gone.txt"; "data/b.json"'),
+                        ("native/tests/data/a.json", "{}"), ("native/game/src/x.cpp", ""), ("data/b.json", "{}")):
+            os.makedirs(os.path.dirname(os.path.join(d, f)), exist_ok=True)
+            open(os.path.join(d, f), "w").write(text)
+        named = gate_cache.named_outside("lab_tests.state.3", d)
+        check("read outside: a test source's own paths, a file and a directory; not data/'s, nor one that is gone",
+              named == ["native/game/src", "native/tests/data/a.json"])
+        check("read outside: with the map's", gate_cache.read_outside("lab_tests.state.3", {"lab_tests.state.3": {"data": ["tools/z.py"]}}, d)
+              == ["fp:native/game/src,native/tests/data/a.json,tools/z.py"])
+        check("read outside: no test source, nothing", gate_cache.named_outside("pace_beer", d) == [])
 finally:
     gate_cache.fingerprint = saved_fp
 # (Stage 308) CI's plan by an entry's median recent seconds (GATE_PLAN_COST=median), its quietest otherwise
