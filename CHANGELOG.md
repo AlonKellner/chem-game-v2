@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 645; what floats stands over its surface as the heap it was)
+## 0.656.3 (2026-12-20, Stage 645; what floats stands over its surface as the heap it was)
 
 - `docs/TDD_645_WHAT_FLOATS_SMOOTHLY.md` (GAME_SPEC §11 What floats, §18 SM1; the inbox's choices on the user's behalf,
   questions 74 and 75).
