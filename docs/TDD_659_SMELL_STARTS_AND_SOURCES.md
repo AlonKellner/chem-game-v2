@@ -175,6 +175,26 @@ from: PubChem 860; the fragrance labels 498; Keller 193; Dravnieks 67. A compoun
 2 (182), 3 (118) or 4 (30). 167 compounds gain words they had none of. 4,485 molecules are in the fragrance
 labels alone (no lab or industrial chemical among PubChem's): not added by this stage's proposal.
 
+**How well each foretells the others.** Each source's description of a compound as a weighted bag over the
+table's words of experience (PubChem: the share of its statements saying a word; a fragrance label: 1; Keller and
+Dravnieks: a rating over the compound's highest, those from half of it up; Keller's scales read as their families,
+FRUIT as fruity). On the 317 compounds more than one source describes with such words, each source left out in
+turn: is its bag nearer the others' bag of the same compound than of another compound (AUROC; chance 0.5)?
+
+| Source | Foretells the others | 5% to 95% | Compounds |
+|---|---|---|---|
+| Dravnieks' profiles | 0.78 | 0.74 to 0.82 | 65 |
+| PubChem's statements | 0.74 | 0.72 to 0.77 | 260 |
+| The fragrance labels | 0.74 | 0.72 to 0.76 | 313 |
+| Keller's descriptors | 0.59 | 0.57 to 0.61 | 173 |
+
+Two by two: PubChem and the labels 0.76 (257 compounds), PubChem and Dravnieks 0.72, the labels and Dravnieks
+0.76, Keller and Dravnieks 0.70, Keller and the labels 0.58, Keller and PubChem 0.54. Keller's fifty-five raters
+were not trained and rated twenty scales; read by what is said of a compound more than of compounds in general
+(a z-score) it is no better (0.53). **So three sources are trusted alike and Keller's about a third as much** (by
+how far each is over chance: 1.15, 1, 1, 0.37). A word's weight in a row is then the sources' weighted say, and
+the row's agreement number its sources' mean cosine with each other.
+
 ## 9. The build (after the plan's answer)
 
 Asked of the inbox as question 107, with these proposed:
