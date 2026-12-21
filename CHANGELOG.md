@@ -13,9 +13,9 @@
     Stage 411's limit as it was (its two labs 1.6e-8 K apart).
   - **Two Simpson parts to a decay length** (Stage 653's, held back for this): the demo's step 6.54 M -> 6.25 M
     instructions (+15.8 % over main before 591).
-  - Records: 11 and the demo's session moved readings beyond their resolution, listed for the user (`make approvals`): four ice baths melt less
-    (alum's by 0.4 g over its run, 38 of its resolution), magnesium oxide's crucible 0.9 C hotter (9), the demo's flask
-    0.09 g more water (9).
+  - Records: 11 and the demo's session moved readings beyond their resolution, listed for the user (`make approvals`):
+    four ice baths melt less (alum's by 0.4 g over its run, 38 of its resolution), magnesium oxide's crucible 0.9 C
+    hotter (9), the demo's flask 0.09 g more water (9).
   - Quota's most steps in a sample stay within its pace record, not made again: 200 of 202.4 at 100x, 212 of 213.4.
 
 ## Unreleased (2026-12-21, Stage 653; a wall's profile for less)
