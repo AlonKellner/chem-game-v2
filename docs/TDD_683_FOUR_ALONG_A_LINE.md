@@ -61,7 +61,10 @@ wall straight through between sharp edges, nothing of the pile in it, a mark of 
   five films on it, one grown from a share of 0.00001 to 0.13, past the others.
   - The beaker is met at every step, whatever lies on it.
   - The picture stays within half of what is visible of the truth, which draws all five.
-  - No jump: @@JUMP@@
+  - No jump: about the share where the grown coat trades places with one of another colour, a step moves the
+    picture by at most 0.0025 of the room's light more or less than it moves the truth, and one a quarter as long by at
+    most 0.0008 (0.00018 in steps finer still, measured once): it goes to nothing with the step. Without the fade it was
+    0.011, a jump.
   - A renderer that kept its pixels from frame to frame as the coat grew agrees with one made new (0.46 apart on the
     eye metric): none stays given way.
 

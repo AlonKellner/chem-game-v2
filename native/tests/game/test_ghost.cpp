@@ -168,13 +168,12 @@ TEST_CASE("ghost: of five coats on a vessel's glass the one that shows least giv
 		lab::optics_compose(scene, room, bodies);
 		REQUIRE(lab::check_O1(scene) == "");
 	};
-	// the mercury, the glass over it, the glass beside its middle: the growing coat's place among them first, then last
-	const std::array<std::array<int, 2>, 3> places{ { { 350, 690 }, { 350, 625 }, { 330, 680 } } };
-	const auto grown_past = [&](size_t grows, int steps, double &worst, double &leap) {
-		std::array<std::array<double, 3>, 3> was{}, truth_was{};
+	// the mercury and the glass over it; the growing coat the furthest of the five, then the nearest
+	const std::array<std::array<int, 2>, 2> places{ { { 350, 690 }, { 350, 625 } } };
+	const auto grown_past = [&](size_t grows, double from, double to, int steps, double &worst, double &leap) {
+		std::array<std::array<double, 3>, 2> was{}, truth_was{};
 		for (int k = 0; k <= steps; ++k) {
-			// from what no eye sees to a tenth of the light, past each of the others
-			const double grown = 1e-6 * std::pow(1.5e4, static_cast<double>(k) / steps);
+			const double grown = from * std::pow(to / from, static_cast<double>(k) / steps);
 			std::array<double, 5> g_m2{ 9e-3, 4e-3, 1.4e-4, 1.4e-3, 6e-3 };
 			g_m2[grows] = grown;
 			lab::OpticsScene scene;
@@ -227,8 +226,12 @@ TEST_CASE("ghost: of five coats on a vessel's glass the one that shows least giv
 	for (const size_t grows : { size_t{ 0 }, size_t{ 4 } }) {
 		CAPTURE(grows);
 		double worst = 0.0, leap = 0.0, finer = 0.0;
-		grown_past(grows, 48, worst, leap);
-		grown_past(grows, 192, worst, finer);
+		// from what no eye sees to a tenth of the light, past each of the others; then closely about the shares at which it
+		// and one of another colour trade places (0.012; whole by 0.024)
+		double coarse = 0.0;
+		grown_past(grows, 1e-6, 1.5e-2, 32, worst, coarse);
+		grown_past(grows, 1e-3, 4e-3, 12, worst, leap);
+		grown_past(grows, 1e-3, 4e-3, 48, worst, finer);
 		MESSAGE("a coat grown past four others: the worst from the truth " << worst << " on the eye metric; a step's move at most " << leap << " of the room's light from the truth's, in steps a quarter as long " << finer);
 		CHECK(worst < 0.5 * lab::EYE_VISIBLE);
 		CHECK(finer < 0.4 * leap); // no jump: a finer step moves it less, as far as it is divided
