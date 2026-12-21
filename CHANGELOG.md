@@ -24,6 +24,28 @@
     surface (in hand, all of it), where it fell by 4.5 cm in one frame at the drop. The lab is as it was: what stands in
     a vessel displaces its liquid until it is set down elsewhere; the screen draws the level as it is seen.
 
+## 0.643.2 (2026-12-20, Stage 633; a spill told once, and dumas's bath under its brim)
+
+- `docs/TDD_633_ONE_SPILL.md` (GAME_SPEC §13.4, §11 "Over the brim"). The inbox's, on the user's behalf.
+  - **A vessel running over its brim is one spill while what comes over follows what was on its wall within a minute**,
+    told once, and the tray says nothing while it goes on. dumas's bath, warmed to its brim, came over a drop at a time,
+    each bead off its wall before the next: it said so 482 times and the floor 427.
+  - **dumas's bath 750 mL** (800 mL with the flask in it stood 1.5 mm under its brim, and ran over as it warmed from
+    60 °C): under its brim at a boil. The unknown's molar mass as it was (45.5420 g/mol); dumas 3982 steps where 4225.
+  - The save's `wet_last` (a vessel's clock as something was last on its wall; not digested).
+
+## 0.643.1 (2026-12-20, Stage 621; a view in motion shows the room at the view now)
+
+- `docs/TDD_621_A_VIEW_IN_MOTION.md` (GAME_SPEC §12.3 "A view's change resamples the settled pixels", §18 `O50`;
+  R-SMOOTH-1, R-GPU-5). Every digest and session as it was: the scene at rest is unchanged.
+  - **Panning and zooming out no longer show strips at the edge.** While the view moves, what the last settled picture
+    never held is now the room drawn at the view now: the wall, its ruling and the bench's plate, at the radiance the
+    pass shows the plate. Where a body was seen there, its picture at 1x is still shown. It was a flat patch, and the
+    plate's place a strip until the view rested. On the GPU, of what a move changed, at the worst frame: panning back
+    9.6 % shown torn to 0.3 %, zooming out 11.9 % to 1.3 %; O50 held on every frame of a view's move.
+  - The tear measure judges a view's moving frames against the truth at the view now (`Ui::optics_now`), the whole
+    room held as moved for 40 frames; `data/plays/view_moves.json`, its record `bench/carry/view_moves_gpu.json`.
+
 ## 0.643.0 (2026-12-20, Stage 643; a CI job's partial checkout holds what its scripts import)
 
 - `docs/TDD_643_CHECKOUT_HOLDS_IMPORTS.md` (dev cycle; no behaviour, no record changes).

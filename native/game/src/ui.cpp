@@ -1322,6 +1322,27 @@ const OpticsScene &Ui::optics() {
 	return impl_->scene;
 }
 
+const OpticsScene &Ui::optics_now() {
+	const OpticsScene &made = optics();
+	Impl &m = *impl_;
+	if (m.face_parent != nullptr || m.side_by || m.pair_sides || m.shown_scene || m.flat || !m.view_moving()) {
+		return made;
+	}
+	const Impl::Painting painting(m);
+	OpticsScene kept = m.scene;
+	const View at = m.composed_at;
+	const std::vector<OpticsBody> flat_kept = m.flat_bodies;
+	m.compose_now = true;
+	m.compose();
+	m.compose_now = false;
+	optics_leave_out(m.scene, m.covers());
+	m.scene_now = std::move(m.scene);
+	m.scene = std::move(kept);
+	m.composed_at = at;
+	m.flat_bodies = flat_kept;
+	return m.scene_now;
+}
+
 Lab &Ui::lab() {
 	return *impl_->lab; // (collected first: Impl::Held)
 }
