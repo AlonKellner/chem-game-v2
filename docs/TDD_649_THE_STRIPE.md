@@ -17,7 +17,8 @@ GAME_SPEC §12.3 "What moves is shown where it is", §18 `O50` and `O4`; R-SMOOT
 | 649.4 | Fast math, the GPU's uploads | Ruled out (§4) |
 | 649.5 | The cause: the ray limit `LAB_TRACE_TURNS=0` | Found, by O4's print and runs with each limit (§5) |
 | 649.6 | Question 89: A, B or C | C, time-boxed; B withdrawn (§6) |
-| 649.7 | Question 90: what the stage does with the cause | Asked |
+| 649.7 | Question 90: what the stage does with the cause | (1), the user's (§6) |
+| 649.8 | `make carry-gpu` under the full limits; `carried_gpu`, `carried_over_gpu` made again | done (§7) |
 
 ## 1. The carry is taken
 
@@ -105,5 +106,54 @@ Question 89 (before the cause was known): A, record the GPU's numbers as they ar
 stale pixels; C, find why the GPU draws the surface otherwise. Answered C, time-boxed to about 3 to 4 hours as 612
 was, with A the fall-back. B was withdrawn (§4).
 
+Question 90 (the cause known): (1) `make carry-gpu` takes the full limits as `make screenshots` does, so it holds the
+carry to the truth the CPU's frames are, and the two records are made again; (2) keep the game's limits in the measure
+and finish a ray cut at its turning-back limit now; (3) record as it is. The inbox brought it to the user (two things:
+the worse rows, and a look every player has). **The user approved (1)** (2026-12-21, request 90): `close` 15.98 and
+`pour` 39.39 approved, and the meniscus stripe gets its own renderer stage, this lane's, after Stage 652's fix forward.
+
 The study's code (the per-frame lines, each kind's places, the GPU's frames as pictures, O4 at a frame) is in the
 branch's history before `Stage 649: the study's debugging taken out`.
+
+## 7. What changes
+
+- `Makefile`, `carry-gpu` and `carry-gpu-record`: the GPU's play under `$(FULL_LIMITS)` (`LAB_LEGS=3 LAB_NODES=4
+  LAB_TRACE_TURNS=4 LAB_TRACE_MOST=16 LAB_ONE_WAY=1`), as `make screenshots`. Nothing in the game changes: a player's
+  picture keeps Stage 465's limits.
+- `bench/carry/carried_gpu.json`, `bench/carry/carried_over_gpu.json`: made again under them (`APPROVED=1`, the user's
+  approval of request 90).
+
+`carried_gpu` (the worst frame's torn share and the mean, %; before: the record of Stage 578 on, under the game's
+limits):
+
+| Mark | Worst, before | Worst, now | Mean, before | Mean, now |
+|---|---|---|---|---|
+| across | 8.79 | 8.79 | 1.80 | 1.70 |
+| before_another | 9.77 | 7.32 | 4.10 | 2.41 |
+| set_down | 20.51 | 13.92 | 6.43 | 5.07 |
+| **close** | 11.98 | **15.38** | 5.56 | 4.33 |
+| to_pour | 9.04 | 6.63 | 2.14 | 1.15 |
+| **pour** (turned) | 33.33 | **39.39** | 6.88 | 6.42 |
+| upright (turned) | 42.31 | 36.96 | 14.29 | 14.51 |
+| all | 42.31 | 39.39 | 5.60 | 4.76 |
+
+O50 holds in every straight move (`close` among them, which failed in 2 frames under the game's limits); the turned
+marks, which the record lets be, do not. `close`'s worst frame is under the 15.98 the user approved.
+
+`carried_over_gpu`:
+
+| Mark | Worst, before | Worst, now | Mean, before | Mean, now |
+|---|---|---|---|---|
+| over_another | 31.75 | 13.99 | 5.88 | 3.77 |
+| **past_both** | 9.13 | **9.61** | 4.41 | 3.60 |
+| all | 31.75 | 13.99 | 5.04 | 3.67 |
+
+`past_both`'s worst frame is 0.48 points worse (its mean better): a worse row the user's approval did not name, listed
+in the sign-off's ask.
+
+## Open
+
+- **The meniscus stripe** (the user, request 90: its own stage, this lane's, after Stage 652): under the game's limits a
+  ray turned back at a liquid's surface from below is cut where it turns, and comes out the colour of the thin layer it
+  crossed (§5): a 3 to 4 row band of strong yellow at a dichromate's surface, where the truth has a yellow row and a pink
+  one. How a ray cut at its turning-back limit is finished, so the picture is the truth's within the limits' cost.

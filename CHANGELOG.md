@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-21, Stage 649; the GPU's carry held to the truth under the full ray limits)
+
+- `docs/TDD_649_THE_STRIPE.md` (GAME_SPEC §12.3, §18 O50, O4; R-SMOOTH-1, R-GPU-5). Nothing in the game changes.
+  - **The GPU's `close` carry was not lagging.** A ray limit of the game's picture (Stage 465, `LAB_TRACE_TURNS=0`)
+    draws a coloured liquid's surface as a 3 to 4 row yellow stripe the truth does not have: a ray turned back under
+    the surface is cut where it turns. In a rise of a pixel a frame, the measure read the stripe as the frame before.
+  - **`make carry-gpu` runs under the full limits, as `make screenshots`** (the user's choice): the carry is held to
+    the truth the CPU's frames are. `carried_gpu` and `carried_over_gpu` made again (`close` 15.98, `pour` 39.39,
+    approved by the user).
+  - The stripe is its own stage (the user): how a ray cut at its turning-back limit is finished.
+
 ## 0.651.0 (2026-12-21, Stage 651; the zoom track closed: what is left)
 
 - `docs/TDD_651_ZOOM_TRACK_CLOSED.md` (T-REN-ZOOM-22; R-GPU-5). Findings only: nothing in the game changes.
