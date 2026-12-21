@@ -14,7 +14,9 @@ table? If we have a table, shouldn't we just optimize against the judge gradient
 individually? The score was higher when we did that. If we go that way, I do want an independent model for the
 evaluation to make sure it wasn't just gradient hacking"; "This would also make the setup easily extensible, not
 requiring new training when new compounds are added." So the stage measures three ways to a table of looks, the
-third with no mapping at all (§4), and recommends it. **The choice is the user's.**
+third with no mapping at all (§4), and recommends it. **The user chose the table** (2026-12-21, at the stage's
+sign-off; inbox request 77): the game ships the looks found with no mapping, the term at 8, the bands' direction
+held.
 
 And of the icons, seeing the sheets: "The one thing that bothers me is the pleasentness flower-fly icons mechanism.
 Instead, I prefer the pleasentness to be a slow blinking every couple of seconds opacity ... tint ... and an emoji
@@ -280,8 +282,8 @@ be given.
 
 ## 7. What follows
 
-- **The user's choice**: a table found with no mapping (recommended, §4), or a mapping. Asked with the stage's
-  sign-off; the sheets are `build/smell/table_lab_d8_lab.png` and `build/smell/bands_f0_s1500_clip_laion_x1_linear_tell2_lab.png`.
+- **The user's choice, made at the sign-off**: the table found with no mapping (§4), not a mapping. The sheets
+  it was asked with are `build/smell/table_lab_d8_lab.png` and `build/smell/bands_f0_s1500_clip_laion_x1_linear_tell2_lab.png`.
 - **A compound with no row, under a table.** §6's rule gives a smell's point, and a mapping turned a point into a
   look; a table has no such step. The rule is the same on a row's own fifteen numbers (`relatives.fit` takes any
   vectors: which numbers relatives share and which wander, by likeness), but it needs relatives that have looks: the
@@ -320,4 +322,4 @@ be given.
 | 4 | The mappings trained and compared | done |
 | 5 | A table found with no mapping (the user's question), compared; a row added to a kept table | done |
 | 6 | Pleasantness as a slow tint, a face and a scale (the user), in place of the icons | done |
-| 7 | Documents, gate, sign-off | |
+| 7 | Documents, gate, sign-off | signed off by the user (2026-12-21; inbox request 77): the table found with no mapping ships (the term at 8, the direction held) |

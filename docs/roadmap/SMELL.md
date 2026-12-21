@@ -445,10 +445,11 @@ frame).
 
 ## 11. Open
 
-- **A table found with no mapping, or a mapping** (Stage 639): the user's to choose, asked with that stage's
-  sign-off. With a table the game holds fifteen numbers a row and no weights, nothing is trained when a compound is
-  added, and a mixture's numbers are its parts' blended. A compound with no row then takes its relatives' own
-  numbers, altered: learned and scored on the wide table once it is found (the stage after).
+- **A table found with no mapping** (Stage 639; decided by the user at that stage's sign-off, 2026-12-21, inbox
+  request 77: the table ships, the term at 8, the bands' direction held). The game holds fifteen numbers a row and
+  no weights, nothing is trained when a compound is added, and a mixture's numbers are its parts' blended. Still
+  open under it: a compound with no row takes its relatives' own numbers, altered, a rule learned and scored on the
+  wide table once it is found (the stage after).
 - **The standard room smell level** and the gain's time constants are design values: the review page shows the same
   scene at three levels for the user to pick.
 - **What ships.** The rows' sources that may ship (PubChem's hazard statements, measured thresholds as facts) are
