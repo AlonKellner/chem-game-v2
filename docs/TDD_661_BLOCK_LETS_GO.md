@@ -53,7 +53,13 @@ floats as soon as anything more of it melts.)
 
 ## 5. Walked
 
-(filled when the walks are back)
+- **Every golden record** (`make remote-check RE='^verify_golden\.'`, run 50796408708): all 97 entries pass. No reading
+  and no digest moves: no experiment's record holds a block that melts.
+- **Every experiment's SM1 walk** (`make smooth-check`, run 50795727316): 33 rows new or worse against the records, and
+  none of them this stage's. Half were already in main's own nightly walk at c6509e5a3 (run 50715737092); the other
+  twelve experiments' (alum, ammine, charles, demo, extraction, freezing_ideal, freezing_point, hardness, heating_curve,
+  mixtures, precipitate, separating_funnel) walked again on main at this branch's base (14576b6b5) give the same rows,
+  every one. They came with today's landings after main's last walk; told to the inbox.
 
 ## 6. Phases
 
@@ -62,4 +68,4 @@ floats as soon as anything more of it melts.)
 | A | The finding (the probe), the plan (inbox questions 104, 105) | done |
 | B | The law, its state, H4 and its self-test, the rise as one piece | done |
 | C | Documents: GAME_SPEC §11 and §18, the simplification's row, the roadmap (T-LIQ-21 and T-LIQ-4 done) | done |
-| D | Walks of every experiment, records, the look, the inbox's sign-off | |
+| D | Walks of every experiment (done: nothing of this stage's), records (none moves), the look, the inbox's sign-off | |
