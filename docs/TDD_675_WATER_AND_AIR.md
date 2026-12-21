@@ -95,5 +95,6 @@ heat capacity 0.3 % lower at 250 K and 0.1 % at 300 K, its conductivity 0.1 to 0
 |---|---|---|
 | 675.1 | The tool, its check values, the rows, the entries | Done |
 | 675.2 | The records, and which property moved each | Done |
-| 675.3 | The commit gate, `chem_tests` under ASan not needed (no kernel code changes) | |
-| 675.4 | The sign-off | |
+| 675.3 | The commit gate (engine-free: 1,658 entries on 376ae72b8); `chem_tests` under ASan not needed (no kernel code changes) | Done |
+| 675.4 | The ten experiments of §3 walked for SM1 (the other 83 left to main's daily walk; the inbox, 2026-12-21) | |
+| 675.5 | The sign-off | |
