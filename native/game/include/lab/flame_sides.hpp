@@ -2,7 +2,7 @@
 // (Stage 523, GAME_SPEC §12.5 "Gas and air apart") A Bunsen's gas and its air set apart: its ladder (data/flame.json
 // "field" "bunsen" "ladder") is the line where one opening sets both; its `sides` are ladders of the same airs, each its
 // gas that share of the way from the line to the least gas a rung has (`toward` under 0) or to it wide open (over 0).
-// Apart from the solver (lab/flame_solve.hpp), whose source is in every rung's key: a side solves no rung of the line.
+// Apart from the solver (lab/flame_solve.hpp), whose revision is in every rung's key: a side solves no rung of the line.
 #include "lab/flame_solve.hpp"
 
 #include <algorithm>
@@ -61,6 +61,26 @@ inline const SpiritMake *spirit_make(const std::vector<SpiritMake> &all, const s
 // (Stage 565) another make's gas burner, its gas and air apart as a Bunsen's
 inline Stream gas_burner(const Data &d, const Data::Burner &b, double gas, double air) {
 	return sided(gas_burner(d, b, air), b.least, gas, air);
+}
+
+// (Stage 635) a ladder's rung as chem_flamegen solves it (and lab_tests' flame_revision, its sample): its data (a spirit
+// make's fuel and wick; a side's box) and its stream. `base` its burner (a side's, its line's), `kind` its ladder's name,
+// a side's `gas` side_gas's
+inline Data rung_data(const Data &d, const std::vector<SpiritMake> &spirits, const std::string &base, double most_high) {
+	const SpiritMake *lamp = spirit_make(spirits, base);
+	Data own = lamp != nullptr ? spirit_data(d, *lamp) : d;
+	if (most_high > 0.0) {
+		own.most_high = most_high;
+	}
+	return own;
+}
+inline Stream rung_stream(const Data &d, const std::vector<SpiritMake> &spirits, const std::string &kind, const std::string &base, bool side, double gas, double param) {
+	const Data::Burner *make = d.burner(base);
+	const SpiritMake *lamp = spirit_make(spirits, base);
+	return make != nullptr ? (side ? gas_burner(d, *make, gas, param) : gas_burner(d, *make, param)) :
+		   side			   ? bunsen(d, gas, param) :
+		   kind == "bunsen" ? bunsen(d, param) :
+							  spirit(lamp != nullptr ? spirit_data(d, *lamp) : d, param);
 }
 
 } // namespace lab::flame_field

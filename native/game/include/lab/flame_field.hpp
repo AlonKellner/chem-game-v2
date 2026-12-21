@@ -46,6 +46,9 @@ struct Kind {
 
 // the built ladders (chem_flamegen's)
 const std::vector<Kind> &table();
+// (Stage 635) the ladders as chem_flamegen solved them, to their last bit: before table()'s settling of their waves and
+// its joining of each side to its line (a copy, made at each call: lab_tests' flame_revision)
+std::vector<Kind> built();
 const Kind *kind(const std::string &name);
 
 // (Stage 488) a jet of methane at a measurement's conditions (data/flame.json "checks"), solved at build time as the
