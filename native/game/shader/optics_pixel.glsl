@@ -10953,9 +10953,10 @@ bool looks_alike(Path q, vec4 key) {
 // what lies there changed on rows they pass), one newly covered (the record another's), a history starting again: not;
 // those are stepped at once. (It writes: a record that holds through a change takes the change's tag here.)
 // (Stage 537) So (1); or whether it is one to be traced again in turns (2): its record its own, and what its rays found
-// has moved (moved_stride). Neither: 0, stepped now.
+// has moved (moved_stride). Neither: 0, stepped now. (Stage 665) One an opaque thing covers now, or covered (ENDED_KEY):
+// stepped now, for nothing of the one is the other's.
 int record_waits(Path q, vec4 key) {
-	if (kept_slot < 0 || key.x == -1.0 || key.x <= ENDED_KEY || (key.x == q.key.x && key.y == q.key.y && key.z == q.key.z && key.w == q.key.w)) {
+	if (kept_slot < 0 || key.x == -1.0 || key.x <= ENDED_KEY || q.key.x <= ENDED_KEY || (key.x == q.key.x && key.y == q.key.y && key.z == q.key.z && key.w == q.key.w)) {
 		return 0;
 	}
 	vec4 head = kept_vec(kept_slot);
