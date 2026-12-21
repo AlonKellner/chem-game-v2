@@ -5173,6 +5173,30 @@ Lapid, Harel and Sobel 2008 (a binary mixture's pleasantness is its parts' weigh
 84 people, five mixtures); the nasal pungency thresholds (Abraham et al. 1998, 44 compounds; one to four orders of
 magnitude above the odour threshold, Cometto-Muñiz, Cain and Abraham 1998).
 
+**The lab's smell rows (Stage 637,** `docs/TDD_637_SMELL_ROWS.md`**).** `tools/smell/lab_smells.json`: 53 compounds, a
+row a compound, each settled by a person. **Not in `data/` yet:** a draft of what T-SMELL-5d enters there, when every
+number gets its entry in `data/sources.json` and a gate test. Each row holds its own sources: every statement its
+words rest on with its reference and address (PubChem's "Odor" and "Odor Threshold" statements, which are the
+Hazardous Substances Data Bank's and NIOSH's; JECFA's wording for the flavour compounds), and its numbers by kind:
+
+| Number | Rows | Source | Kind |
+|---|---|---|---|
+| Odour threshold in air, ppm | 22 | Abraham et al. 2012 (the row above) | measured |
+| | 9 | Nagata 2003, Table 2, read at its source by hand: chlorine 0.049, ozone 0.0032, nitrogen dioxide 0.12, trimethylamine 0.000032, propane 1,500, butane 1,200, ethyl butyrate 0.00004, limonene 0.038 (both mirror images: the table does not say which) | measured |
+| | 1 | benzaldehyde 0.045: OECD SIDS 1996's 0.2 mg/m3, as given in Bundesgesundheitsblatt 2010, 53:636 | measured |
+| | 8 | the mean, in the logarithm, of the amounts PubChem's threshold statements give, moved down by 0.80: the median difference to Abraham's over the 155 compounds both hold | calibrated |
+| | 4 | Stage 593's student reading the structure (cadaverine, methyl salicylate, both carvones: no threshold in air found) | estimated |
+| Irritation threshold, ppm | 12 | "Irritating concentration" in PubChem's threshold statements (Ruth 1986) | measured |
+| Pleasantness, −1 to 1 | 8 | Keller and Vosshall 2016, where the raters' intensity is 40 of 100 or more and the compound rated is the row's own; stretched by 1.4 | measured |
+| | 30 | the description's own word and a ridge on Keller's ratings from the words' vector (r 0.63 on held-out molecules) | estimated |
+| | 5 | the author's, its reason in the row | design |
+
+Checked: the calibration against Nagata on five compounds neither source's fit holds, within a factor of 1.7; on
+butane three orders off (Ruth 1986's 1.2 to 6.2 ppm), where Nagata's was taken. Confidence: high for the measured
+thresholds' order of magnitude (laboratories differ by a factor of ten on one compound); medium for the calibrated
+ones; low for the four estimated. The fragrance labels (GoodScents, Leffingwell) are shown to the author for
+reference and are in no row.
+
 ## Sodium dodecyl sulfate (Stage 605)
 
 GAME_SPEC §6 "Drops", Soap; `docs/TDD_605_SOAP.md`. Read 2026-12-20, from the pages named. Gated in

@@ -201,6 +201,10 @@ public:
 	const DrawList &draw();
 	// What the optical pass shows now (GAME_SPEC §12).
 	const OpticsScene &optics();
+	// (Stage 621) What the optical pass would show at the view now: optics() while the view rests; while it moves the scene
+	// made at the view as it is, which optics() is not (a study's truth for the frames of a view's move: O50). The scene
+	// the host carries stays as optics() made it.
+	const OpticsScene &optics_now();
 	// A spectral viewer's probe, as it has read so far, and the picture on its screen (GAME_SPEC §13.1, Stage 42);
 	// null for none such, or one not yet on the screen. Read when the scene is made (optics()).
 	const Spectrometer *probe(std::string_view viewer) const;
