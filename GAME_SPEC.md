@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.685.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.685.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -290,9 +290,13 @@ is shown, no longer its identity:
   (no measurement of its own was read: taken from something else, with the method and the error expected of it) or a
   *design* (the game's choice, no claim about the world);
 - **its source,** the rows of `docs/DATA_SOURCES.md` that document it, and the tests that hold it;
-- **the terms its source is used under,** each kind declared open, unread or restricted. A value under restricted terms
-  says why it is kept, or is left out;
+- **the terms its source is used under,** each kind declared open, unsaid (read, and nothing said of
+  these numbers), unread or restricted. A value under restricted terms says why it is kept, or is left out;
 - **its pack:** who supplies it (`official` for all of them, until the data is cut into packs, T-PACK-10).
+
+**What the game is given under** (Stage 674; `docs/TDD_674_LICENCES.md`): its code MIT, its own data CC BY 4.0, a value taken
+from a source that source's terms. Every trust page and every package says so, and `data/CREDITS.md`, written from the
+entries, credits every source.
 
 The game reads the same entries in play (`chemdata::Sources`, `native/tables`): the trust page (§13.7), a supply's
 readout (§13.1) and `chem_tool tables --provenance`. An estimate yields to a measurement when one is read; the order in
@@ -8390,7 +8394,7 @@ them, its equipment); where it differs from the textbook as reality does (its tu
 it differs from reality (§20's rows about the model that touch it, each with its error); the data behind it (the
 `data/sources.json` entries it reads, measured, calibrated, estimated (with the method and the error expected) or a
 design, each with its source's terms and its tests, the part of an entry that is the experiment's alone, and the general
-ones by file: Stage 510); what the pictures are not (the picture spectral, §20's rows about
+ones by file: Stage 510; what the game's code and data are given under: Stage 674); what the pictures are not (the picture spectral, §20's rows about
 the picture that touch it, overlays flat); its instruments' errors (each instrument's resolution and stated error from
 `data/instruments.json`, and §20's rows about instruments). §20 is data (`data/simplifications.json`,
 `chem-simplifications/1`): each row's text, its error, what it is about (`model`, `picture`, `instrument`) and the facts

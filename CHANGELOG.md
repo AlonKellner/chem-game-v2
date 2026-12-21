@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## 0.685.3 (2026-12-21, Stage 674; the code MIT, the data CC BY 4.0, every source credited)
+
+- `docs/TDD_674_LICENCES.md` (T-LIC-1, R-LIC-1; the user's choice). No number changes and no record moves.
+  - **Licences:** `LICENSE` (MIT), `data/LICENSE.md` (CC BY 4.0; `data/smell/` apart), `THIRD_PARTY.md`. Every package carries them,
+    and every trust page says them. fdlibm's notice, missing from `math.cpp`, is kept.
+  - **Credits:** `data/CREDITS.md`, written from `data/sources.json` (`tools/credits.py`; ctest `credits_drift`).
+  - **The 32 entries whose terms were not read are read.** Five sets of values are under terms that forbid passing them on
+    (permanganate, iodine and triiodide, C2* against CH*, water's and air's rows): marked, named in the data's licence, and replaced next.
+
 ## 0.685.2 (2026-12-21, Stage 681; how the engine is evaluated, and on what)
 
 - `docs/TDD_681_EVALUATION_PROTOCOL.md`, `docs/EVALUATION.md`. Documents only: no behaviour of the lab and no record moves.

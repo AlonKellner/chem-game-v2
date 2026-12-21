@@ -5,8 +5,16 @@
 #include <cstdint>
 #include <limits>
 
-// The algorithms and constants of fdlibm's e_exp.c and e_log.c (Sun
-// Microsystems, 1993; freely distributable), written without the C library.
+// The algorithms and constants of fdlibm's e_exp.c, e_log.c, k_sin.c, k_cos.c, e_rem_pio2.c and s_atan.c, written
+// without the C library. Their notice (Stage 674; THIRD_PARTY.md):
+//
+//   Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+//   Copyright (C) 2004 by Sun Microsystems, Inc. All rights reserved. (e_exp.c)
+//
+//   Developed at SunSoft, a Sun Microsystems, Inc. business.
+//   Permission to use, copy, modify, and distribute this
+//   software is freely granted, provided that this notice
+//   is preserved.
 namespace chem {
 
 namespace {
