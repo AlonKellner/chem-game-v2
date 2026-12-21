@@ -1307,9 +1307,19 @@ struct Ui::Impl {
 		bool in = true;
 		double since = -1.0e9;
 		Rect from, bucket; // where it was seen as it went (in), and its bucket
+		std::string holder; // the centrifuge
 	};
 	std::map<std::string, Rotoring> rotoring; // by the item
-	std::map<std::string, Rect> buckets; // where each held tube is in its rotor (a tube taken out goes from there)
+	struct Bucket {
+		Rect at;
+		std::string holder;
+	};
+	std::map<std::string, Bucket> buckets; // where each held tube is in its rotor (a tube taken out goes from there)
+	// a centrifuge whose lid was given before the tubes going through its mouth (a thing of the lab bends nothing and joins
+	// no complex: on a layer, what is given later is in front; so its lid, then those tubes, then its housing); lid_only:
+	// the lid alone is given now
+	std::set<std::string> lids_given;
+	bool lid_only = false;
 	void rotoring_follow();
 	static Rect housing_of(const Rect &r) { return Rect{ r.x, r.y + 0.22f * r.h, r.w, 0.78f * r.h }; } // (Stage 468) a centrifuge's housing
 	Rect in_bucket(int index) const; // a held tube in its rotor, behind its housing's front; nowhere for any other

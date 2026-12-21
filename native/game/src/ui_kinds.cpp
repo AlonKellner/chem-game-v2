@@ -547,14 +547,23 @@ void body_centrifuge(Ui::Impl &ui, const KindBody &b) {
 		const double t = static_cast<double>(ui.view.ticks) / chem::TICKS_PER_SECOND;
 		r.x += 2.35f * s * static_cast<float>(chem::portable::sin(2.0 * 3.14159265358979323846 * 5.0 * t));
 	}
-	thing(who, "housing", OpticsBody::Slab, centrifuge_housing(r), 10.0f * s, "powder_grey", nullptr, in_hand);
-	bodies.back().depth = -24.0f * s; // (Stage 644) its front before its tubes' axes: a tube goes down behind it
 	// its lid: shut, a low slab over the housing; open, raised on its hinge at the back, standing up behind it; between the
-	// two (Stage 558) as it is raised or let down
-	const auto lid = ui.lids.find(v.id);
-	const float up = lid != ui.lids.end() ? static_cast<float>(lid->second.share(ui.clock)) : v.spin.lid_open ? 1.0f : 0.0f;
-	const float side = 0.04f + 0.04f * up, tall = 0.08f + 0.14f * up;
-	thing(who, "lid", OpticsBody::Slab, Rect{ r.x + side * r.w, r.y + (0.22f - tall) * r.h, (1.0f - 2.0f * side) * r.w, tall * r.h }, (6.0f - 2.0f * up) * s, "powder_dark", nullptr, in_hand);
+	// two (Stage 558) as it is raised or let down. (Stage 644) While a tube goes through its mouth, the lid is given first
+	// (lid_only), before that tube, and the rest after it
+	const auto lid_body = [&] {
+		const auto lid = ui.lids.find(v.id);
+		const float up = lid != ui.lids.end() ? static_cast<float>(lid->second.share(ui.clock)) : v.spin.lid_open ? 1.0f : 0.0f;
+		const float side = 0.04f + 0.04f * up, tall = 0.08f + 0.14f * up;
+		thing(who, "lid", OpticsBody::Slab, Rect{ r.x + side * r.w, r.y + (0.22f - tall) * r.h, (1.0f - 2.0f * side) * r.w, tall * r.h }, (6.0f - 2.0f * up) * s, "powder_dark", nullptr, in_hand);
+	};
+	if (ui.lid_only) {
+		lid_body();
+		return;
+	}
+	thing(who, "housing", OpticsBody::Slab, centrifuge_housing(r), 10.0f * s, "powder_grey", nullptr, in_hand);
+	if (ui.lids_given.count(v.id) == 0) {
+		lid_body();
+	}
 	thing(who, "panel", OpticsBody::Slab, centrifuge_panel(r), 2.0f * s, "viewer_case", nullptr, in_hand);
 	Picture &shows = ui.spectro_shows[v.id + ":rpm"]; // (a display's picture, by its item's id, as a spectrophotometer's)
 	const bool on = v.place == "bench";

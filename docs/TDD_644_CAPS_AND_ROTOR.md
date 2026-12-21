@@ -34,7 +34,8 @@ it is walked again (§3).
 ## 2. What is drawn
 
 **A screw cap** (`Ui::Impl::Cap`, `caps_follow`, `cap_share`) follows the lab's `screwed` as the lid follows `lid_open`: first
-seen as it is, each change from where it is drawn, over `CAP_S` = 0.3 s by smoothstep. It grows about its own middle from
+seen as it is, on or off (a tube first seen uncapped and kept so is put on later, where the first build left no entry and
+showed the cap at once: the walk's 76.7 again), each change from where it is drawn, over `CAP_S` = 0.3 s by smoothstep. It grows about its own middle from
 nothing, from 16 px over the mouth (a syringe's, from 12 px beside its nozzle). An item from the cabinet keeps the lab's state.
 
 **A tube into a centrifuge** (`Rotoring`, `rotoring_follow`, `rotored`). The lab puts it in its bucket at once (`Place::Held`).
@@ -42,12 +43,19 @@ The screen, from where the hand last drew it, takes it over the rotor's mouth (i
 hand's `HAND_S`, and then down into its bucket over `INTO_S` = 0.3 s. Out of it, the same in reverse: up out of the bucket, and
 then to its square. The bucket is where `in_bucket` places a held tube across the housing (its place among the rotor's,
 `0.2 + 0.6 × share`, its top a little under the housing's top), kept each frame while it is in, so it comes out from where it
-went. **The housing's front is drawn nearer the eye than its tubes** (`depth` −24 px, as a rack's rails, Stage 423), so a
-tube going down is hidden by it, never cut off.
+went.
 
-Tests (`test_smooth_screen.cpp`): a cap on and off over a third of a second, from nothing about the mouth, turning back from
-where it is; a tube into the rotor and out of it, at a person's pace (click it up, move, click it down), every frame's step
-under half its height, seen for 27 frames going in and gone only with its top under the housing's.
+**Behind the housing, in front of the lid.** A slab bends nothing and so joins no complex (GAME_SPEC §12.3: only what bends
+light is traced with what it overlaps); on a layer, what is given later is in front, whatever its `depth`. A first try set
+the housing's depth nearer the eye, as a rack's rails, and the walk's pictures showed the tube still in front of it. While
+a tube goes through its mouth the centrifuge is given in two parts: its lid (`lid_only`), the tube, then the rest
+(`lids_given`), so the lid standing at the back is behind the tube and the housing's front covers it. At rest the order is
+as it was, and so is every picture.
+
+Tests (`test_smooth_screen.cpp`): a cap put on a tube that stood uncapped, each frame's growth under a tenth of it, taken
+off and turning back from where it is; a tube into the rotor and out of it, at a person's pace (click it up, move, click it
+down; the centrifuge chosen by the right button), every frame's step under half its height, seen for 27 frames going in and
+gone only with its top under the housing's, and given between the lid and the housing while it goes down and comes up.
 
 ## 3. The walks on this code
 

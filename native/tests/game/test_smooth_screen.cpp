@@ -56,6 +56,18 @@ bool body_of(const lab::OpticsScene &scene, const std::string &name, float rect[
 	return false;
 }
 
+// (Stage 644) a thing of the lab's place in the scene's table, by its name (-1: none)
+int thing_index(const lab::OpticsScene &scene, const std::string &name) {
+	namespace L = lab::optics_layout;
+	const float tag = static_cast<float>(1 + (std::hash<std::string>{}(name) % ((1u << 20) - 1)));
+	for (int b = 0; !scene.table.empty() && b < static_cast<int>(scene.table[0]); ++b) {
+		if (scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::IDS) * 4] == tag) {
+			return b;
+		}
+	}
+	return -1;
+}
+
 } // namespace
 
 TEST_CASE("smooth: a frame under a hand played again, whole or in halves, ends where the first screen's did (Stage 526)") {
@@ -611,17 +623,29 @@ TEST_CASE("smooth: a screw cap is put on and taken off over a third of a second,
 	const auto wide = [&] { return body_of(ui->optics(), "tube_a/cap", cap) ? cap[2] : 0.0f; };
 	ui->frame(frame);
 	REQUIRE(wide() == 0.0f); // (uncapped as the bench opens)
-	clicked("item:tube_a");
-	ui->frame(frame);
+	{ // (chosen by the right button: its controls shown, the tube left standing)
+		float x = 0, y = 0;
+		REQUIRE(ui->locate("item:tube_a", x, y));
+		ui->pointer(x, y, false, lab::Ui::ModRight);
+		ui->pointer(x, y, true, lab::Ui::ModRight);
+		ui->pointer(x, y, false, lab::Ui::ModRight);
+	}
+	for (int k = 0; k < 10; ++k) { // (a while uncapped first: seen so, a cap put on later is put on, not first seen on)
+		ui->frame(frame);
+	}
 	clicked("screw:tube_a");
-	float last = wide(), full = 0.0f;
+	std::vector<float> grew{ wide() };
 	for (int k = 0; k < 30; ++k) { // on: it grows, by no more than a tenth of itself a frame
 		ui->frame(frame);
-		full = wide();
-		CHECK(full >= last - 1e-3f);
-		last = full;
+		grew.push_back(wide());
 	}
+	const float full = grew.back();
 	REQUIRE(full > 0.0f);
+	for (size_t k = 1; k < grew.size(); ++k) {
+		CHECK(grew[k] >= grew[k - 1] - 1e-3f);
+		CHECK(grew[k] - grew[k - 1] < 0.1f * full);
+	}
+	float last = wide();
 	last = wide();
 	for (int k = 0; k < 30; ++k) {
 		ui->frame(frame);
@@ -701,11 +725,20 @@ TEST_CASE("smooth: a tube goes down into a centrifuge's rotor behind its housing
 	REQUIRE(place_of("tube_a") == "held");
 	float last[4] = {}, now[4] = {};
 	REQUIRE(tube(last));
+	// between the lid standing at the back and the housing's front: on a layer, what is given later is in front
+	const auto between = [&] {
+		const lab::OpticsScene &scene = ui->optics();
+		const int t = lab::optics_body(scene, "tube_a"), lid = thing_index(scene, "centrifuge/lid"), front = thing_index(scene, "centrifuge/housing");
+		return lid >= 0 && lid < t && t < front;
+	};
 	int seen = 0;
 	for (int k = 0; k < 60; ++k) {
 		ui->frame(frame);
 		if (!tube(now)) {
 			break;
+		}
+		if (k >= 10) { // (past the hand's 0.15 s: going down)
+			CHECK(between());
 		}
 		++seen;
 		CHECK(std::hypot(now[0] - last[0], now[1] - last[1]) < 0.5f * now[3]); // (as a landing goes: no jump)
@@ -715,16 +748,26 @@ TEST_CASE("smooth: a tube goes down into a centrifuge's rotor behind its housing
 	CHECK(seen >= 20);
 	CHECK(last[1] > housing[1]); // (gone only once it was all behind the housing)
 	CHECK_FALSE(tube(now));
-	// out: from behind the housing, up and to the bench
-	clicked("item:centrifuge");
+	// out: from behind the housing, up and to the bench (the centrifuge chosen by the right button, its controls shown)
+	{
+		float x = 0, y = 0;
+		REQUIRE(ui->locate("item:centrifuge", x, y));
+		ui->pointer(x, y, false, lab::Ui::ModRight);
+		ui->pointer(x, y, true, lab::Ui::ModRight);
+		ui->pointer(x, y, false, lab::Ui::ModRight);
+	}
 	ui->frame(frame);
 	clicked("unload:centrifuge");
 	ui->frame(frame);
 	REQUIRE(tube(last));
 	CHECK(last[1] > housing[1]); // (where it went in: behind the housing)
+	CHECK(between());
 	for (int k = 0; k < 60; ++k) {
 		ui->frame(frame);
 		REQUIRE(tube(now));
+		if (k < 15) { // (coming up, before the hand takes it: 0.3 s)
+			CHECK(between());
+		}
 		CHECK(std::hypot(now[0] - last[0], now[1] - last[1]) < 0.5f * now[3]); // (as a landing goes: no jump)
 		std::copy_n(now, 4, last);
 	}

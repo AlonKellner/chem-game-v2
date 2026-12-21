@@ -214,19 +214,16 @@ auto Ui::Impl::caps_follow() -> void {
 	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
 		const auto at = caps.find(v.id);
-		if (at == caps.end()) {
-			if (v.screwed) { // (first seen: as it is)
-				caps[v.id] = Cap{ true, -1.0e9, 1.0 };
-				here.insert(v.id);
-			}
+		here.insert(v.id);
+		if (at == caps.end()) { // (first seen: as it is, on or off, so a cap put on later is put on over CAP_S)
+			caps[v.id] = Cap{ v.screwed, -1.0e9, v.screwed ? 1.0 : 0.0 };
 			continue;
 		}
-		here.insert(v.id);
 		if (at->second.on != v.screwed) { // (turned round half way: back from there)
 			at->second = Cap{ v.screwed, clock, at->second.share(clock) };
 		}
 	}
-	std::erase_if(caps, [&](const auto &c) { return here.count(c.first) == 0 || (!c.second.on && c.second.share(clock) <= 0.0); });
+	std::erase_if(caps, [&](const auto &c) { return here.count(c.first) == 0; });
 }
 
 auto Ui::Impl::cap_share(const ItemView &v) const -> float {
@@ -258,15 +255,15 @@ auto Ui::Impl::rotoring_follow() -> void {
 			const auto let_go = landings.find(v.id);
 			const Rect seen = let_go != landings.end() ? let_go->second.from : rect(i);
 			if (seen.x > -9000.0f) {
-				rotoring[v.id] = Rotoring{ true, clock, seen, in_bucket(i) };
+				rotoring[v.id] = Rotoring{ true, clock, seen, in_bucket(i), id(v.held_by) };
 			}
 			landings.erase(v.id);
 		} else if (!held && was != buckets.end()) { // out: from its bucket
-			rotoring[v.id] = Rotoring{ false, clock, was->second, was->second };
+			rotoring[v.id] = Rotoring{ false, clock, was->second.at, was->second.at, was->second.holder };
 			landings.erase(v.id);
 		}
 		if (held) {
-			buckets[v.id] = in_bucket(i);
+			buckets[v.id] = Bucket{ in_bucket(i), id(v.held_by) };
 		} else if (was != buckets.end()) {
 			buckets.erase(was);
 		}
@@ -1136,11 +1133,37 @@ auto Ui::Impl::compose() -> void {
 	};
 	// (Stage 560) a stopper in the mouth of what the pointer holds is drawn with it, after it: the glass came over it
 	const auto stops_held = [&](int i) { return drag >= 0 && view.items[static_cast<size_t>(i)].kind == "stopper" && view.items[static_cast<size_t>(i)].place == "on" && view.items[static_cast<size_t>(i)].on == drag; };
+	// (Stage 644) a tube going down into a rotor or coming up out of it: its centrifuge's lid first, then the tube, and the
+	// rest of the centrifuge in its turn below, so the lid standing at the back is behind it and the housing's front before
+	// it (a thing of the lab bends nothing and joins no complex: on a layer, what is given later is in front)
+	std::vector<char> rotor_drawn(view.items.size(), 0);
+	lids_given.clear();
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
 		Rect rotor_at;
 		bool rotor_hand = false;
+		if (i == drag || stops_held(i) || !rotored(i, rotor_at, rotor_hand) || rotor_hand) {
+			continue;
+		}
+		const std::string &holder = rotoring.at(id(i)).holder;
+		const int c = item_index(holder);
+		if (c >= 0 && c < supply_base && c != drag && !hidden(c) && !hand_has(c) && lids_given.insert(holder).second) {
+			Rect stands = drawn(c);
+			stands.y += rising(c);
+			lid_only = true;
+			add(c, landed(c, stands), false);
+			lid_only = false;
+		}
+		add(i, rotor_at, false);
+		rotor_drawn[static_cast<size_t>(i)] = 1;
+	}
+	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
+		Rect rotor_at;
+		bool rotor_hand = false;
+		if (rotor_drawn[static_cast<size_t>(i)] != 0) {
+			continue;
+		}
 		if (i != drag && !stops_held(i) && rotored(i, rotor_at, rotor_hand)) {
-			add(i, rotor_at, rotor_hand); // (Stage 644) a tube on its way into a rotor or out of it
+			add(i, rotor_at, rotor_hand); // (Stage 644) a tube on its way to a rotor's mouth or from it, in hand
 			continue;
 		}
 		if (i != drag && !hidden(i) && !stops_held(i)) {
