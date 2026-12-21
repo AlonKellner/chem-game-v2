@@ -667,7 +667,11 @@ auto Ui::Impl::compose() -> void {
 				heat.bore_m = make->bore; // (Stage 595) its plume from its own mouth: a Meker's its head
 			}
 			heat.vessel_radius_m = gap > 0.0 ? over_m : 0.0;
-			bodies[mantle].shimmer = shimmer::of(held.field, look, view.room_celsius + 273.15, heat).slots();
+			heat.released_w *= fade; // (Stage 664, SM1) its heat comes and goes with its light: its plume was there at
+			heat.plume_w *= fade; // once as it was lit, and went at once as its fading light ended
+			shimmer::Shape shape = shimmer::of(held.field, look, view.room_celsius + 273.15, heat);
+			shape.refractivity *= fade; // (Stage 664: and its own hot gas's, in its box, with it)
+			bodies[mantle].shimmer = shape.slots();
 			if (gap > 0.0 && over >= 0) {
 				flame_heats.push_back(FlameHeat{ mantle, over, heat, &held.field, &look }); // (Stage 616: merged below, where its vessel's rises)
 			}
