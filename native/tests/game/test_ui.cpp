@@ -315,7 +315,9 @@ TEST_CASE("ui: everything on the bench that takes space is a body of the optical
 				 R"({"do": "wire", "from": "monitor1", "to": "alarm1"})", R"({"do": "rig", "from": "monitor1", "item": "burner", "control": "valve", "on": 0})" }) {
 		REQUIRE_MESSAGE(p.ui->lab().command(c, why), why);
 	}
-	p.ui->frame(1.0 / 60.0);
+	for (int k = 0; k < 20; ++k) {
+		p.ui->frame(1.0 / 60.0); // (Stage 588: the flame comes to its valve over a quarter of a second)
+	}
 	const lab::OpticsScene &scene = p.ui->optics();
 	REQUIRE(lab::check_O1(scene) == "");
 	int slabs = 0, bars = 0, cones = 0, vessels = 0, prints = 0;
@@ -619,7 +621,9 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	CHECK(p.item("balloon").submitted);
 	CHECK(p.item("beaker").submitted);
 	CHECK(p.item("flask").submitted);
-	CHECK(p.grams("balloon", "carbon_dioxide") > 0.8);
+	// (Stage 591, the user 2026-12-20: the demo's balloon over 0.75 g, as test_demo_record's and the tutorial's: the wall's
+	// profile reads the flask's neck colder, more of the malachite's steam lies there and more CO2 stays in the flask; 0.788 g)
+	CHECK(p.grams("balloon", "carbon_dioxide") > 0.75);
 	// (Stage 63: the oxide's dissolving slows at its end, the sulfate made holding the last of the acid as bisulfate, so
 	// more of the water is gone before the distilling)
 	CHECK(p.grams("beaker", "water") > 28.0);

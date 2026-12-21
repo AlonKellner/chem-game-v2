@@ -357,6 +357,18 @@ void step_spectro(Lab::Impl &m, Item &x) {
 	m.world().set_power(x.heats, std::clamp(model.holder_gain_w_k * under, 0.0, model.holder_most_w));
 }
 
+// (Stage 591) its heater follows the cuvette's temperature as a step began: a step no longer than the loop's own time,
+// the cuvette's heat capacity over the heater's gain (some 3 s for 3.5 mL), or it heats past its set point
+int64_t longest_spectro(const Lab::Impl &m, const Item &x) {
+	if (x.heats.index < 0) {
+		return std::numeric_limits<int64_t>::max();
+	}
+	const CellId heated = m.world().edges()[static_cast<size_t>(x.heats.index)].b;
+	const double capacity = chem::thermal_state(m.table(), m.world().snapshot_cell(heated), &m.world().meta(heated)).heat_capacity;
+	const double loop_s = capacity / spectro::model().holder_gain_w_k;
+	return loop_s > 0.0 && std::isfinite(loop_s) ? std::max<int64_t>(1, static_cast<int64_t>(loop_s * chem::TICKS_PER_SECOND)) : std::numeric_limits<int64_t>::max();
+}
+
 // ------------------------------------------------------------- a rack (Stage 423)
 
 } // namespace
@@ -630,7 +642,7 @@ const KindDef KINDS[] = {
 	// (Stage 184) a spectrophotometer: its well and its displays
 	{ .kind = Kind::Spectro, .name = "spectrophotometer", .w = 5, .h = 3, .cell = false, .reads = { "absorbance", "nm", "holder" }, .build = build_spectro, .view = view_spectro,
 		.report = report_spectro, .under = true, .lift_cm = tubing::IN_SPECTRO_CM, .matter = false, .a = "a spectrophotometer",
-		.commands = { "insert", "remove", "tune", "holder", "blank" }, .measure = measure_spectro, .step = step_spectro, .theme = "instruments" },
+		.commands = { "insert", "remove", "tune", "holder", "blank" }, .measure = measure_spectro, .step = step_spectro, .longest = longest_spectro, .theme = "instruments" },
 	{ .kind = Kind::Electrode, .name = "electrode", .w = 1, .h = 4, .cell = true, .rod = true, .build = build_electrode, .view = view_electrode, .report = report_electrode,
 		.theme = "instruments" },
 	{ .kind = Kind::Meter, .name = "multimeter", .w = 3, .h = 4, .cell = false, .ports = { "com", "v", "a" }, .reads = { "volts", "amps" }, .build = build_nothing,

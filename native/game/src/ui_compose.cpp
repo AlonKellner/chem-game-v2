@@ -16,6 +16,30 @@
 namespace lab {
 
 namespace {
+
+// (Stage 591, GAME_SPEC §6 "The wall") a vessel's wall as its view says it stands: its floor, its wet wall and its dry
+// wall at its split (none: its shape's rings)
+std::vector<walls::Ring> wall_rings(const ItemView &v, const glass::Vessel &g) {
+	return v.wall_split_cm > 0.0 ? walls::rings_at(g, v.wall_split_cm) : walls::rings_of(g);
+}
+// (Stage 591) what lies on it drawn where it lies: its floor's on its floor, its walls' at their knots (walls::knots_of)
+bool by_knots(const ItemView &v) {
+	return std::any_of(v.deposits.begin(), v.deposits.end(), [](const ItemView::Deposit &d) { return !d.knots.empty(); }) || !v.soot_knots_mg.empty();
+}
+std::vector<walls::Ring> drawn_rings(const ItemView &v, const glass::Vessel &g) {
+	return by_knots(v) ? walls::knots_of(g) : wall_rings(v, g);
+}
+void coats_of(const ItemView::Deposit &d, std::vector<print::Coat> &coats) {
+	if (d.knots.empty() || !(d.mol > 0.0)) {
+		coats.push_back(print::Coat{ d.ring, d.cm3, d.outside, d.liquid, d.cos_theta });
+		return;
+	}
+	for (size_t j = 0; j < d.knots.size(); ++j) {
+		if (d.knots[j] > 0.0) {
+			coats.push_back(print::Coat{ j + 1, d.cm3 * d.knots[j] / d.mol, d.outside, d.liquid, d.cos_theta });
+		}
+	}
+}
 // (Stage 425) a name kept for the process: a body's surface outlives the view that named it
 const char *interned(const std::string &name) {
 	static std::mutex lock;
@@ -374,8 +398,8 @@ auto Ui::Impl::behind_hand(int index) const -> float {
 auto Ui::Impl::hand_follow() -> void {
 	if (drag < 0) {
 		lifted = false;
-	} else if (!lifted && (moved || carrying) && chem::portable::hypot(px - press_x, py - press_y) >= static_cast<double>(lift_need())) {
-		lifted = true; // (Stage 557: clear of where it stood, it is the hand's)
+	} else if (const double need = static_cast<double>(lift_need()), gone = chem::portable::hypot(px - press_x, py - press_y); !lifted && (moved || carrying) && gone >= need && gone > 0.0) {
+		lifted = true; // (Stage 557: clear of where it stood, it is the hand's; Stage 588: and moved by it at all: a burner clicked for its valve, under a tripod, came before its gauze at once)
 		lifted_at = clock;
 	} else if (!lifted && (moved || carrying)) {
 		risen = std::max(risen, std::min(lift_need(), static_cast<float>(chem::portable::hypot(px - press_x, py - press_y)))); // (Stage 646)
@@ -550,7 +574,28 @@ auto Ui::Impl::compose() -> void {
 	// emitters, its soot by heat (Kirchhoff's: it darkens what is behind it as it glows); its hot gas the mantle's
 	// long-wave, its soot the soot's. Each channel at its look's light. Its mantle's body is the one returned.
 	// (Stage 320, GAME_SPEC §12.5 "Under a floor") under what stands over it, its field at that gap, its box's top there
-	const auto flame_bodies = [&](const std::string &who, const ItemView &v, const Rect &r, bool in_hand, double gap, double over_m, int over) -> size_t {
+	// (Stage 588, SM1) a flame as drawn: its level and its light brought toward the lab's by the lab's time since; first
+	// seen, as the lab has it. Out, it shrinks as it fades; lit, it grows from the least as it comes
+	const auto flame_shown = [&](const std::string &who, const ItemView &v, bool shows) -> const FlameShown & {
+		FlameShown &f = flames_shown[who]; // (by who: a supply's box apart from its first copy)
+		const double level = v.spirit ? v.burning : v.valve;
+		const int64_t now = view.ticks; // (the view's clock: a frame waits for none of the lab's steps, Stage 512)
+		if (shows) {
+			f.lit = v;
+		}
+		if (f.at < 0 || now < f.at) {
+			f.level = shows ? level : 0.0;
+			f.on = shows ? 1.0 : 0.0;
+			f.at = now;
+			return f;
+		}
+		const double d = static_cast<double>(now - f.at) / static_cast<double>(TICKS_PER_SECOND) / FLAME_S, toward = shows ? level : 0.0;
+		f.at = now;
+		f.on = shows ? std::min(1.0, f.on + d) : std::max(0.0, f.on - d);
+		f.level = f.level < toward ? std::min(toward, f.level + d) : std::max(toward, f.level - d);
+		return f;
+	};
+	const auto flame_bodies = [&](const std::string &who, const ItemView &v, const Rect &r, bool in_hand, double gap, double over_m, int over, double fade = 1.0) -> size_t {
 		const flame_field::Look &look = flame_field::look(flame_kind(v));
 		FlameField &held = flame_fields[v.id];
 		const flame_field::Point param = flame_param(v);
@@ -582,7 +627,7 @@ auto Ui::Impl::compose() -> void {
 		const Rect box = flame_rect(r, v, gap);
 		const double px_m = flame_px_m(r, v), kelvin = v.flame_c + 273.15;
 		const auto body = [&](const char *role, int channel, int lwir, const char *row) {
-			const double light = blend.light[static_cast<size_t>(channel)] * px_m;
+			const double light = blend.light[static_cast<size_t>(channel)] * px_m * fade; // (Stage 588: as it comes and goes)
 			const size_t k = thing(who, role, OpticsBody::Cone, box, 0.0f, nullptr, channel == flame_field::SOOT ? nullptr : look.emitter[static_cast<size_t>(channel)], in_hand);
 			OpticsBody &b = bodies[k];
 			b.kelvin = kelvin; // its flame's temperature (Stage 46)
@@ -920,7 +965,7 @@ auto Ui::Impl::compose() -> void {
 						std::vector<print::Coat> coats;
 						for (const ItemView::Deposit &d : v.deposits) {
 							if (d.species == species && (!texture || d.outside == outside)) {
-								coats.push_back(print::Coat{ d.ring, d.cm3, d.outside, d.liquid, d.cos_theta });
+								coats_of(d, coats);
 							}
 						}
 						if (coats.empty() || (!texture && !outside)) {
@@ -942,13 +987,13 @@ auto Ui::Impl::compose() -> void {
 							}
 							const chem::SpeciesId id = lab_table().find(species);
 							const double index = id.index >= 0 ? lab_table().media().refractive_index(id)[589 - 380] : 1.333;
-							const coat::Texture t = coat::of(*g, walls::rings_kept(*g), coats, liquid ? coat::Kind::Drops : coat::Kind::Crystals,
+							const coat::Texture t = coat::of(*g, drawn_rings(v, *g), coats, liquid ? coat::Kind::Drops : coat::Kind::Crystals,
 									static_cast<uint32_t>(print::seed_of(v.id) ^ (print::seed_of(v.id) >> 32)), above, index, 0.0);
 							box = placed_coat(coat, t, g->height, above);
 						} else {
 							coat.over.clear();
 							coat.coat.clear();
-							box = place_print(coat, print::deposit(*g, walls::rings_kept(*g), coats, print::seed_of(v.id)), static_cast<double>(r.h) / g->height);
+							box = place_print(coat, print::deposit(*g, drawn_rings(v, *g), coats, print::seed_of(v.id)), static_cast<double>(r.h) / g->height);
 						}
 						if (!coat.strokes.empty() || !coat.coat.empty()) {
 							const size_t k = thing(who, interned(named), OpticsBody::Print, box, 0.0f, ink, nullptr, in_hand);
@@ -960,12 +1005,19 @@ auto Ui::Impl::compose() -> void {
 			if (const glass::Vessel *g = glass_of(v); g != nullptr && !v.soot_mg.empty() && g->height > 0.0) {
 				// (Stage 538, GAME_SPEC §11 "Soot") what a flame left on its outside: a dark film, over its dew
 				std::vector<print::Coat> coats;
-				const std::vector<walls::Ring> rings = walls::rings_of(*g);
+				const std::vector<walls::Ring> rings = drawn_rings(v, *g);
+				// (Stage 591) its floor's, then its walls' at their knots
+				std::vector<double> mg{ v.soot_mg.front() };
+				if (by_knots(v) && !v.soot_knots_mg.empty()) {
+					mg.insert(mg.end(), v.soot_knots_mg.begin(), v.soot_knots_mg.end());
+				} else {
+					mg = v.soot_mg;
+				}
 				double deepest = 0.0;
-				for (size_t k = 0; k < v.soot_mg.size() && k < rings.size(); ++k) {
-					if (v.soot_mg[k] > 0.0) {
-						coats.push_back(print::Coat{ k, 0.0, true, false, 1.0, v.soot_mg[k] * 1e-3 });
-						deepest = std::max(deepest, coat::film_depth(v.soot_mg[k] * 1e-3 / std::max(rings[k].outside_cm2 * 1e-4, 1e-12)));
+				for (size_t k = 0; k < mg.size() && k < rings.size(); ++k) {
+					if (mg[k] > 0.0) {
+						coats.push_back(print::Coat{ k, 0.0, true, false, 1.0, mg[k] * 1e-3 });
+						deepest = std::max(deepest, coat::film_depth(mg[k] * 1e-3 / std::max(rings[k].outside_cm2 * 1e-4, 1e-12)));
 					}
 				}
 				if (1.0 - chem::portable::exp(-deepest * coat::FILM_ASLANT) >= coat::FILM_UNSEEN) {
@@ -1013,8 +1065,12 @@ auto Ui::Impl::compose() -> void {
 			} else {
 				bar(who, "wick", r.cx(), r.y + 1 * ks, r.cx(), r.y - 4 * ks, 3.0f * ks, "probe_head", in_hand);
 			}
-			if (v.lit) {
-				flame_bodies(who, v, r, in_hand, flame_gap_m(i), flame_over_m(i), flame_floor_item(i)); // (Stage 313) its field's (Stage 320: under its floor)
+			if (v.capped) {
+				flames_shown.erase(who); // (Stage 588: capped, it is smothered under the cap at once, as the cap comes)
+			} else if (const FlameShown &f = flame_shown(who, v, v.lit); f.on > 0.0) {
+				ItemView drawn_as = v.lit ? v : f.lit; // (Stage 588: as it is drawn, coming or going: going out, as it last burned)
+				drawn_as.burning = f.level;
+				flame_bodies(who, drawn_as, r, in_hand, flame_gap_m(i, &drawn_as), flame_over_m(i, &drawn_as), flame_floor_item(i, &drawn_as), f.on); // (Stage 313) its field's (Stage 320: under its floor)
 			}
 		} else if (v.kind == "burner") {
 			if (v.make == "cartridge") {
@@ -1039,10 +1095,12 @@ auto Ui::Impl::compose() -> void {
 				bar(who, "thermocouple", r.x + r.w + 2 * ks, r.y + r.h - 8 * ks, r.cx() + 0.35f * r.w, r.y - 3 * ks, 2.0f * ks, "burner_metal", in_hand);
 				thing(who, "button", OpticsBody::Slab, Rect{ r.x - 6 * ks, r.y + r.h - 7 * ks, 6 * ks, 6 * ks }, 2.0f * ks, "probe_head", nullptr, in_hand);
 			}
-			if (v.flame_shows()) { // (Stage 531: none over its mouth where it is down its barrel, or out)
+			if (const FlameShown &f = flame_shown(who, v, v.flame_shows()); f.on > 0.0) { // (Stage 531: none over its mouth where it is down its barrel, or out; Stage 588: going)
 				// its flame: from a sooty yellow, barely open, to a blue, wide open (Stage 313: its field's, its mantle the body
 				// its metals glow in)
-				const size_t k = flame_bodies(who, v, r, in_hand, flame_gap_m(i), flame_over_m(i), flame_floor_item(i));
+				ItemView drawn_as = v.flame_shows() ? v : f.lit; // (Stage 588: as it is drawn, coming or going: going out, as it last burned)
+				drawn_as.valve = f.level;
+				const size_t k = flame_bodies(who, drawn_as, r, in_hand, flame_gap_m(i, &drawn_as), flame_over_m(i, &drawn_as), flame_floor_item(i, &drawn_as), f.on);
 				if (!v.flame_load.empty()) {
 					// (Stage 82) the metals in it: their light, from their amounts to 5 % (a flame's pixels keep their history
 					// while what fades in it moves by less)
@@ -1079,9 +1137,17 @@ auto Ui::Impl::compose() -> void {
 		}
 	};
 	// (Stage 560) a stopper in the mouth of what the pointer holds is drawn with it, after it: the glass came over it
-	const auto stops_held = [&](int i) { return drag >= 0 && view.items[static_cast<size_t>(i)].kind == "stopper" && view.items[static_cast<size_t>(i)].place == "on" && view.items[static_cast<size_t>(i)].on == drag; };
+	// (Stage 588, SM1) what is pressed in the room, or rises with the pointer, still stands among the rest, in its place in
+	// their order: drawn apart, after them all, only once the hand has it. Pressed, a burner under a tripod came after the
+	// gauze, and its flame stood before it at once (the later of two as deep). (A supply, or one in the cabinet, the outbox
+	// or the trash, is the hand's as it is pressed: its box's picture is not painted under it. One in a vessel is traced in
+	// it, and after it: the later of the two is the innermost)
+	const std::string *drag_place = drag >= 0 && drag < static_cast<int>(view.items.size()) ? &view.items[static_cast<size_t>(drag)].place : nullptr;
+	const bool drag_stands = drag_place != nullptr && drag < supply_base && (*drag_place == "bench" || *drag_place == "on" || *drag_place == "under");
+	const bool drag_apart = drag >= 0 && (hand_has(drag) || !drag_stands);
+	const auto stops_held = [&](int i) { return drag_apart && view.items[static_cast<size_t>(i)].kind == "stopper" && view.items[static_cast<size_t>(i)].place == "on" && view.items[static_cast<size_t>(i)].on == drag; };
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
-		if (i != drag && !hidden(i) && !stops_held(i)) {
+		if ((i != drag || !drag_apart) && !hidden(i) && !stops_held(i)) {
 			// (Stage 61) a supply's box: its picture, captured ahead, shown by a screen of the box's size; drawn by the
 			// pass only until it has one (and while its own is being captured)
 			// (Stage 61) a supply's box with its picture: painted by the screen under the pass (paint), no body of it
@@ -1156,7 +1222,7 @@ auto Ui::Impl::compose() -> void {
 			bodies[b].hidden |= PANEL_BIT;
 		}
 	}
-	if (drag >= 0) {
+	if (drag_apart) {
 		const size_t first = bodies.size();
 		add(drag, taken(drawn(drag)), hand_has(drag));
 		for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {

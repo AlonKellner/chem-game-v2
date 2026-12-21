@@ -5,22 +5,6 @@
 	"million_samples": 1,
 	"rows": [
 		{
-			"step": 2,
-			"title": "Both at once",
-			"thing": "beaker",
-			"frames": 2,
-			"eye": 11.1,
-			"tiles": 21
-		},
-		{
-			"step": 4,
-			"title": "Lift the divider",
-			"thing": "beaker",
-			"frames": 2,
-			"eye": 11.1,
-			"tiles": 21
-		},
-		{
 			"step": 5,
 			"title": "The goal",
 			"thing": "beaker",

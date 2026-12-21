@@ -2,16 +2,8 @@
 	"format": "chem-smooth-record/1",
 	"id": "copper_cycle",
 	"unresolved": 0,
-	"million_samples": 19,
+	"million_samples": 15,
 	"rows": [
-		{
-			"step": 2,
-			"title": "Base in excess",
-			"thing": "base",
-			"frames": 2,
-			"eye": 12.4,
-			"tiles": 28
-		},
 		{
 			"step": 2,
 			"title": "Base in excess",
@@ -19,38 +11,6 @@
 			"frames": 1,
 			"eye": 19.2,
 			"tiles": 2
-		},
-		{
-			"step": 3,
-			"title": "Heat it",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 59.1,
-			"tiles": 2
-		},
-		{
-			"step": 5,
-			"title": "Burner off",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 61.4,
-			"tiles": 1
-		},
-		{
-			"step": 6,
-			"title": "Sulfuric acid",
-			"thing": "acid",
-			"frames": 2,
-			"eye": 12.4,
-			"tiles": 26
-		},
-		{
-			"step": 6,
-			"title": "Sulfuric acid",
-			"thing": "beaker",
-			"frames": 1,
-			"eye": 72.9,
-			"tiles": 3
 		},
 		{
 			"step": 7,
@@ -61,44 +21,12 @@
 			"tiles": 2
 		},
 		{
-			"step": 7,
-			"title": "Magnesium",
-			"thing": "mg",
-			"frames": 2,
-			"eye": 7.4,
-			"tiles": 6
-		},
-		{
 			"step": 8,
 			"title": "The leftover magnesium",
 			"thing": "beaker",
 			"frames": 1,
 			"eye": 27.0,
-			"tiles": 3
-		},
-		{
-			"step": 8,
-			"title": "The leftover magnesium",
-			"thing": "hcl",
-			"frames": 2,
-			"eye": 12.4,
-			"tiles": 26
-		},
-		{
-			"step": 13,
-			"title": "The dish on the balance",
-			"thing": "dish",
-			"frames": 1,
-			"eye": 37.4,
 			"tiles": 2
-		},
-		{
-			"step": 14,
-			"title": "The copper into the dish",
-			"thing": "funnel",
-			"frames": 2,
-			"eye": 13.3,
-			"tiles": 12
 		}
 	]
 }

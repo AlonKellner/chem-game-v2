@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smells: the review</title>
+<style>
+:root { --ground: #f4f1ea; --ink: #1f1c19; --soft: #6b655c; --line: #d8d2c6; --panel: #fbf9f4; --mark: #5d6b3a; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 14px/1.45 system-ui, sans-serif; }
+header, section, footer { max-width: 1320px; margin: 0 auto; padding: 0 24px; }
+section { scroll-margin-top: 64px; }
+header { padding-top: 22px; }
+h1 { font-size: 22px; margin: 0 0 6px; font-weight: 650; }
+h2 { font-size: 18px; margin: 34px 0 4px; font-weight: 650; }
+h3 { font-size: 14px; margin: 18px 0 8px; font-weight: 650; }
+p { margin: 4px 0 10px; max-width: 86ch; }
+.soft { color: var(--soft); }
+.small { font-size: 12.5px; }
+#bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--line); }
+#bar div { max-width: 1320px; margin: 0 auto; padding: 8px 24px; display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; }
+#bar label { display: inline-flex; gap: 5px; align-items: center; }
+#bar a { color: var(--ink); }
+#bar .right { margin-left: auto; display: inline-flex; gap: 10px; align-items: center; }
+button { font: inherit; padding: 5px 12px; border: 1px solid var(--ink); background: var(--ink); color: var(--panel); border-radius: 7px; cursor: pointer; }
+button.plain { background: var(--panel); color: var(--ink); border-color: var(--line); }
+input[type=range] { accent-color: var(--mark); }
+input[type=radio], input[type=checkbox] { accent-color: var(--mark); }
+.grid { display: grid; gap: 12px; }
+#lab .grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+.card .top { display: flex; gap: 10px; }
+.card canvas { border-radius: 6px; flex: none; }
+.card b { font-weight: 650; }
+.card .words { margin: 2px 0 4px; }
+details { margin: 6px 0 0; }
+summary { cursor: pointer; color: var(--soft); }
+blockquote { margin: 4px 0 4px 0; padding: 0 0 0 8px; border-left: 2px solid var(--line); }
+.verdict { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+.verdict label { display: inline-flex; gap: 4px; align-items: center; }
+textarea, input[type=text], input[type=search], select { font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
+textarea { width: 100%; min-height: 30px; resize: vertical; margin-top: 6px; }
+#wide .grid { grid-template-columns: repeat(auto-fill, 78px); gap: 6px; }
+#wide .cell { cursor: pointer; }
+#wide .cell canvas { display: block; border-radius: 4px; border: 2px solid transparent; }
+#wide .cell.noted canvas { border-color: var(--mark); }
+#wide .cell.on canvas { border-color: var(--ink); }
+#wide .cell div { font-size: 10.5px; line-height: 1.2; height: 26px; overflow: hidden; color: var(--soft); }
+#wide .split { display: grid; grid-template-columns: 1fr 330px; gap: 18px; align-items: start; }
+#inspect { position: sticky; top: 56px; }
+@media (max-width: 900px) { #wide .split { grid-template-columns: 1fr; } }
+.row { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin: 8px 0; }
+.row label { display: inline-flex; gap: 6px; align-items: center; }
+.row output { font-variant-numeric: tabular-nums; min-width: 4ch; }
+.strip { display: flex; flex-wrap: wrap; gap: 6px; }
+.strip figure, .three figure { margin: 0; }
+figcaption { font-size: 12px; color: var(--soft); }
+#norow .grid { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); }
+.trio { display: flex; gap: 6px; }
+.trio div { font-size: 11px; color: var(--soft); display: flex; flex-direction: column; }
+.dim canvas.given, .dim canvas.theirs { opacity: 0.3; }
+.three { display: flex; flex-wrap: wrap; gap: 12px; }
+.choice { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 10px 0; }
+.choice .opts { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.choice .opts label { display: inline-flex; gap: 5px; align-items: center; }
+table { border-collapse: collapse; }
+td, th { padding: 2px 10px 2px 0; text-align: left; font-variant-numeric: tabular-nums; }
+footer { padding-bottom: 60px; }
+#selftest { white-space: pre-wrap; font-size: 11px; }
+</style>
+</head>
+<body>
+<header>
+<h1>Smells: the review</h1>
+<p>Every look here is drawn live by the shader the game will use, at this screen's own pixels. Look over what you
+like; <b>nothing has to be answered</b>. What matters most now: <b>the lab's 43 rows</b> (are their words right?)
+and <b>the choices at the end</b> (the standard level, the pulse and the drift, the edge, the go). A verdict or a note can be left on any row, a choice below can be left
+unmade (that reads as "no preference"), and the answers are kept in this browser as you go. When you are done,
+<b>Save the answers</b> writes them to a file to hand back.</p>
+<p class="soft" id="summary"></p>
+</header>
+<div id="bar"><div>
+<a href="#lab">The lab's smells</a><a href="#wide">The wide table</a><a href="#same">The same to the eye</a><a href="#mix">Mixtures</a>
+<a href="#norow">With no row</a><a href="#pleasant">Pleasantness and motion</a><a href="#zoom">Zoom</a><a href="#level">How strong</a><a href="#answers">Answers</a>
+<span class="right">
+<label><input type="checkbox" id="motion" checked> motion</label>
+<label><input type="checkbox" id="pulse" checked> pulse</label>
+<label><input type="checkbox" id="hold"> hold the pulse's top</label>
+<label><input type="checkbox" id="sharp" checked> edge a pixel wide</label>
+<span class="soft small" id="kept"></span>
+<button id="save">Save the answers</button>
+</span>
+</div></div>
+
+<section id="lab">
+<h2>The lab's smells</h2>
+<p>Each row's look as the cursor's glyph: its bands drift, and every few seconds its pleasantness shows as a tint
+with a face at the top of the pulse (burnt orange for foul, sky blue for pleasant). Under it: the words the look was
+found for, how pleasant, from what concentration it is smelled, the look nearest it to the eye, and what the sources
+say. If a row is right, leave it alone.</p>
+<div id="lab-groups"></div>
+<h3>Rows with no look</h3>
+<p class="soft" id="others"></p>
+</section>
+
+<section id="wide">
+<h2>The wide table</h2>
+<p>Every distinct description among the compounds the sources describe, one look each, alike words beside each
+other. These words are drafts made by the procedure from the sources' sentences: no person has read them, and what a
+draft says wrongly its look says too. <b>There is no need to correct these:</b> the next stage writes every
+compound's description again from all the sources together (the fragrance labels with them) and finds the looks
+again. They are here to look over; click one to see it large with the compounds that share it. <span id="wide-said"></span></p>
+<div class="row"><label>find <input type="search" id="find" placeholder="words or a compound's name" size="34"></label><span class="soft" id="found"></span></div>
+<div class="split"><div class="grid" id="wide-grid"></div>
+<div class="card" id="inspect"><span class="soft">Click a look.</span></div></div>
+</section>
+
+<section id="same">
+<h2>The same to the eye</h2>
+<p>Pairs of looks the eye's stand-in cannot tell apart by colour though their words are counted as different smells.
+Most share their leading word and differ in the rest of a long draft: alike smells worded apart, which the next
+stage's descriptions from every source together are meant to mend. Nothing needs answering here either.</p>
+<div class="grid" id="same-grid" style="grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));"></div>
+</section>
+
+<section id="mix">
+<h2>Mixtures</h2>
+<p>A mixture has one look: its parts' numbers blended by how much each takes of the smell (the stronger part
+overshadows). Pick two smells and move the share; the strip shows the walk from one to the other.</p>
+<div class="row"><label>from <select id="mix-a"></select></label><label>to <select id="mix-b"></select></label>
+<label>the second's share <input type="range" id="mix-w" min="0" max="1" step="0.01" value="0.5"><output id="mix-w-out"></output></label></div>
+<div class="row"><div id="mix-big"></div><div class="strip" id="mix-strip"></div></div>
+</section>
+
+<section id="norow">
+<h2>A compound with no row</h2>
+<p>Each of the lab's rows as if it had none: <b>its own</b> look, the look it would be <b>given</b>, and <b>its
+relative's</b> own look, which the given one is an alteration of. Decided: the alteration is 0.3 of the spread
+between relatives' looks, and under a likeness of 0.45 a compound has no relative (dimmed here; the game then goes
+by its groups). The sliders are only for looking. The given look is a sign of kinship, not a forecast of the smell.
+<span id="norow-said"></span></p>
+<div class="row"><label>the alteration <input type="range" id="strength" min="0" max="1" step="0.01"><output id="strength-out"></output></label>
+<label>no relative under <input type="range" id="floor" min="0.2" max="0.9" step="0.01"><output id="floor-out"></output></label></div>
+<div class="grid" id="norow-grid"></div>
+</section>
+
+<section id="pleasant">
+<h2>Pleasantness and motion</h2>
+<p>The tint is a shift of every colour, not a wash, so a look stays itself under it; the face flashes at the top of
+the pulse. The scale is the overlay's legend. These are design values: move them and say below whether to keep
+them.</p>
+<div class="row"><div id="pl-big"></div><div>
+<div class="row"><label>smell <select id="pl-smell"></select></label></div>
+<div class="row"><label>pleasantness <input type="range" id="pl-p" min="-1" max="1" step="0.01"><output id="pl-p-out"></output></label></div>
+<div class="row"><label>a pulse every <input type="range" id="pl-period" min="1" max="8" step="0.1"><output id="pl-period-out"></output> s</label></div>
+<div class="row"><label>the tint is there for <input type="range" id="pl-up" min="0.3" max="3" step="0.05"><output id="pl-up-out"></output> s</label></div>
+<div class="row"><label>the tint's strength <input type="range" id="pl-peak" min="0" max="1" step="0.01"><output id="pl-peak-out"></output></label></div>
+<div class="row"><label>the face's size <input type="range" id="pl-face" min="0" max="0.9" step="0.01"><output id="pl-face-out"></output></label></div>
+<div class="row"><label>drift across the bands <input type="range" id="sp-0" min="0" max="0.5" step="0.005"><output id="sp-0-out"></output></label>
+<label>along them <input type="range" id="sp-1" min="0" max="0.5" step="0.005"><output id="sp-1-out"></output></label></div>
+<div class="row"><button class="plain" id="pl-reset">Back to the design values</button></div>
+</div></div>
+<div class="row" id="scale"></div>
+</section>
+
+<section id="zoom">
+<h2>Any zoom</h2>
+<p>The overlay over the bench: the pattern is the bench's, so its bands grow and shrink with the zoom, and its edge
+stays a pixel wide. Where bands would be thinner than two pixels they fade to their mean colour instead of
+shimmering. The cursor's glyph beside it stays at the panel's size. <span class="soft" id="zoom-note"></span></p>
+<div class="row"><label>smell <select id="zoom-smell"></select></label>
+<label>zoom <input type="range" id="zoom-z" min="-2" max="4" step="0.01" value="0"><output id="zoom-z-out"></output></label>
+<label>opacity <input type="range" id="zoom-a" min="0" max="0.5" step="0.01" value="0.5"><output id="zoom-a-out"></output></label></div>
+<div class="row"><div id="zoom-big"></div><div id="zoom-glyph"></div></div>
+</section>
+
+<section id="level">
+<h2>How strong a smell is shown</h2>
+<p>As the frame's brightness: below the standard room smell level a smell is shown at its own strength (opacity
+half its strength over the level); above it the strongest smell in view is at the most (0.5) and the others in
+proportion. The same two plumes at three candidate levels. A low level makes faint smells plain and puts everything
+strong at the most; a high one keeps faint smells faint.</p>
+<div class="row"><label>left <select id="lv-a"></select></label>
+<label>times over its threshold <input type="range" id="lv-ca" min="-1" max="6" step="0.05" value="0.5"><output id="lv-ca-out"></output></label></div>
+<div class="row"><label>right <select id="lv-b"></select></label>
+<label>times over its threshold <input type="range" id="lv-cb" min="-1" max="6" step="0.05" value="1.5"><output id="lv-cb-out"></output></label>
+<label><input type="checkbox" id="lv-two" checked> in view</label></div>
+<div class="three" id="lv-three"></div>
+<div id="lv-table"></div>
+</section>
+
+<section id="answers">
+<h2>Answers</h2>
+<p>Each of these can be left unmade.</p>
+<div id="choices"></div>
+<div class="choice"><b>Anything else</b><textarea id="notes" rows="4" placeholder="notes"></textarea></div>
+<div class="row"><button id="save2">Save the answers</button><span class="soft" id="count"></span></div>
+</section>
+<footer><pre id="selftest-out" hidden></pre></footer>
+
+<script id="data" type="application/json">__DATA__</script>
+<script>
+'use strict';
+const D = JSON.parse(document.getElementById('data').textContent);
+const errors = [];
+window.addEventListener('error', e => errors.push(String(e.message || e)));
+const $ = id => document.getElementById(id);
+const el = (tag, attrs, ...kids) => {
+	const e = document.createElement(tag);
+	for (const [k, v] of Object.entries(attrs || {})) { if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else e.setAttribute(k, v); }
+	for (const k of kids) e.append(k);
+	return e;
+};
+const dpr = Math.min(window.devicePixelRatio || 1, 2);
+const DES = D.design;
+const S = { motion: true, pulse: true, hold: false, sharp: true, period: DES.period, up: DES.up, peak: DES.peak, face: DES.face, speeds: DES.speeds.slice(),
+	shift: [0, 0], clock: 0, level: 0, strength: DES.altered, floor: DES.floor };
+
+// ---- a row's numbers to a look (smell/learned.py's colour, smell/tell.py's looks_from)
+const sig = z => 1 / (1 + Math.exp(-z));
+const logit = p => { p = Math.min(Math.max(p, 1e-4), 1 - 1e-4); return Math.log(p / (1 - p)); };
+function linearOf(L, a, b) {
+	const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3;
+	return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s];
+}
+function colourOf(c) {
+	const L = 0.30 + 0.65 * c[0], dx = c[1] * 2 - 1, dy = c[2] * 2 - 1;
+	const share = Math.max(Math.abs(dx), Math.abs(dy)), n = Math.max(Math.hypot(dx, dy), 1e-6), ux = dx / n, uy = dy / n;
+	let lo = 0, hi = 0.4;
+	for (let i = 0; i < 9; i++) {
+		const mid = 0.5 * (lo + hi);
+		if (linearOf(L, ux * mid, uy * mid).every(v => v >= -0.0005 && v <= 1.0005)) lo = mid; else hi = mid;
+	}
+	return linearOf(L, ux * lo * share, uy * lo * share).map(v => { v = Math.min(Math.max(v, 1e-6), 1); return v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055; });
+}
+function lookOf(params) {
+	const knobs = [];
+	let j = 6;
+	for (let k = 0; k < 9; k++) knobs.push(String(k) in D.fixed ? D.fixed[String(k)] : params[j++]);
+	return { knobs, fg: colourOf(params.slice(0, 3)), bg: colourOf(params.slice(3, 6)) };
+}
+// from one row's numbers toward another's, before their sigmoid (s past 1: farther the same way)
+const toward = (pa, pb, s) => pa.map((a, i) => sig(logit(a) + s * (logit(pb[i]) - logit(a))));
+function intensityOf(oav) {
+	if (!(oav > 0)) return 0;
+	return 1 / (1 + Math.pow(oav, -DES.psycho.detect_slope)) / (1 + Math.pow(DES.psycho.half / oav, DES.psycho.growth));
+}
+
+// ---- the shader, one program on one hidden canvas; a tile copies its picture out
+const glc = document.createElement('canvas');
+glc.width = 2048; glc.height = 1280;
+const gl = glc.getContext('webgl2', { alpha: true, premultipliedAlpha: false, antialias: false, preserveDrawingBuffer: true });
+let prog = null;
+const U = {};
+function program() {
+	if (!gl) { errors.push('no WebGL 2'); return; }
+	const made = (type, text) => { const s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) errors.push(gl.getShaderInfoLog(s)); return s; };
+	prog = gl.createProgram();
+	gl.attachShader(prog, made(gl.VERTEX_SHADER, D.shader.vertex));
+	gl.attachShader(prog, made(gl.FRAGMENT_SHADER, D.shader.fragment));
+	gl.linkProgram(prog);
+	if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { errors.push(gl.getProgramInfoLog(prog) || 'the program did not link'); prog = null; return; }
+	gl.useProgram(prog);
+	const buf = gl.createBuffer();
+	gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+	gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+	const at = gl.getAttribLocation(prog, 'corner');
+	gl.enableVertexAttribArray(at);
+	gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
+	gl.disable(gl.BLEND);
+	for (const n of ['u_res', 'u_centre', 'u_unit', 'u_mode', 'u_sharp', 'u_a', 'u_b', 'u_a_bg', 'u_a_fg', 'u_b_bg', 'u_b_fg', 'u_shift', 'u_pleasant', 'u_pleasant_b',
+		'u_level', 'u_peak', 'u_face', 'u_dir', 'u_cell', 'u_plume_a', 'u_plume_b', 'u_gain', 'u_alpha']) U[n] = gl.getUniformLocation(prog, n);
+}
+function shade(w, h, o) {
+	const b = o.lookB || o.look;
+	gl.viewport(0, 0, w, h);
+	gl.uniform2f(U.u_res, w, h);
+	gl.uniform2f(U.u_centre, o.cx || 0, o.cy || 0);
+	gl.uniform1f(U.u_unit, o.unit);
+	gl.uniform1i(U.u_mode, o.mode || 0);
+	gl.uniform1i(U.u_sharp, (o.sharp === undefined ? S.sharp : o.sharp) ? 1 : 0);
+	gl.uniform1fv(U.u_a, o.look.knobs); gl.uniform3fv(U.u_a_bg, o.look.bg); gl.uniform3fv(U.u_a_fg, o.look.fg);
+	gl.uniform1fv(U.u_b, b.knobs); gl.uniform3fv(U.u_b_bg, b.bg); gl.uniform3fv(U.u_b_fg, b.fg);
+	gl.uniform2f(U.u_shift, o.still ? 0 : S.shift[0], o.still ? 0 : S.shift[1]);
+	gl.uniform1f(U.u_pleasant, o.pleasant || 0);
+	gl.uniform1f(U.u_pleasant_b, o.pleasantB || 0);
+	gl.uniform1f(U.u_level, o.level === undefined ? S.level : o.level);
+	gl.uniform1f(U.u_peak, o.peak === undefined ? S.peak : o.peak);
+	gl.uniform1f(U.u_face, o.face === undefined ? S.face : o.face);
+	gl.uniform1f(U.u_dir, DES.dir);
+	gl.uniform1f(U.u_cell, DES.cell);
+	gl.uniform4fv(U.u_plume_a, o.plumeA || [0, 0, 1, 0]);
+	gl.uniform4fv(U.u_plume_b, o.plumeB || [0, 0, 1, 0]);
+	gl.uniform1f(U.u_gain, o.gain || 0);
+	gl.uniform1f(U.u_alpha, o.alpha === undefined ? 1 : o.alpha);
+	gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+function paint(t, o) {
+	if (!prog) return;
+	const w = t.c.width, h = t.c.height;
+	shade(w, h, o);
+	t.ctx.clearRect(0, 0, w, h);
+	if (o.under) o.under(t.ctx, w, h);
+	t.ctx.drawImage(glc, 0, glc.height - h, w, h, 0, 0, w, h);
+	t.drawn = (t.drawn || 0) + 1;
+}
+
+// ---- tiles: a canvas and how it is drawn; drawn while on the screen (a still one once, and again when asked)
+const tiles = [];
+const seen = new IntersectionObserver(es => es.forEach(e => { e.target._tile.visible = e.isIntersecting; if (e.isIntersecting) e.target._tile.dirty = true; }), { rootMargin: '150px' });
+function tile(w, h, draw, live) {
+	const c = el('canvas');
+	c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+	c.style.width = w + 'px'; c.style.height = h + 'px';
+	const t = { c, ctx: c.getContext('2d'), draw, live: live !== false, visible: false, dirty: true };
+	c._tile = t;
+	seen.observe(c);
+	tiles.push(t);
+	return t;
+}
+const glyphTile = (size, look, pleasant, live) => tile(size, size, t => paint(t, { look: look(), pleasant: pleasant ? pleasant() : 0, unit: t.c.height / 2, still: live === false, level: live === false ? 0 : undefined }), live);
+const again = () => tiles.forEach(t => { t.dirty = true; });
+let last = null;
+function frame(ms) {
+	const now = ms / 1000, dt = last === null ? 0 : Math.min(now - last, 0.1);
+	last = now;
+	if (S.motion) { S.shift[0] += S.speeds[0] * dt; S.shift[1] += S.speeds[1] * dt; }  // carried and added to: a speed that changes moves no band at once
+	if (S.pulse) S.clock += dt;
+	const s = (S.clock % S.period) / S.up;
+	S.level = S.hold ? 1 : (S.pulse && s < 1 ? 0.5 * (1 - Math.cos(2 * Math.PI * s)) : 0);
+	for (const t of tiles) if (t.visible && (t.live || t.dirty)) { t.draw(t); t.dirty = false; }
+	requestAnimationFrame(frame);
+}
+
+// ---- the answers: kept in this browser as they are made, saved to a file when asked
+const KEY = 'smell-review:' + D.made;
+let A = { format: D.format, made: D.made, rows: {}, wide: {}, pairs: {}, choices: {}, notes: '' };
+try { const kept = JSON.parse(localStorage.getItem(KEY) || 'null'); if (kept && kept.format === D.format) A = Object.assign(A, kept); } catch (e) { /* a browser that keeps nothing for a file: the answers live until the page is closed */ }
+function keep() {
+	A.saved = new Date().toISOString();
+	try { localStorage.setItem(KEY, JSON.stringify(A)); $('kept').textContent = 'kept in this browser ' + A.saved.slice(11, 16) + ' UTC'; } catch (e) { $('kept').textContent = 'not kept by this browser: save to a file'; }
+	counted();
+}
+const some = store => Object.values(store).filter(v => v.verdict || (v.note || '').trim()).length;
+function counted() { $('count').textContent = some(A.rows) + ' lab rows, ' + some(A.wide) + ' wide looks and ' + some(A.pairs) + ' pairs with a verdict or a note; ' + Object.keys(A.choices).length + ' choices made'; }
+function fileOf() { return JSON.stringify(Object.assign({}, A, { saved: new Date().toISOString(), values: { period: S.period, up: S.up, peak: S.peak, face: S.face, speeds: S.speeds, sharp: S.sharp } }), null, '\t'); }
+function saveFile() {
+	const a = el('a', { href: URL.createObjectURL(new Blob([fileOf()], { type: 'application/json' })), download: 'smell_review.json' });
+	document.body.append(a); a.click(); a.remove();
+}
+// radios that can be let go of again, and a note
+function verdictBox(store, key, options, hint) {
+	const box = el('div');
+	const row = el('div', { class: 'verdict' });
+	const name = 'v' + Math.random().toString(36).slice(2);
+	for (const o of options) {
+		const input = el('input', { type: 'radio', name });
+		input.checked = (store[key] || {}).verdict === o;
+		input.addEventListener('click', () => {
+			const now = store[key] || (store[key] = {});
+			if (now.verdict === o) { now.verdict = null; input.checked = false; } else now.verdict = o;
+			keep(); box.dispatchEvent(new Event('answered'));
+		});
+		row.append(el('label', {}, input, o));
+	}
+	const note = el('textarea', { rows: 1, placeholder: hint || 'a note (what is off, what it should be)' });
+	note.value = (store[key] || {}).note || '';
+	note.addEventListener('input', () => { (store[key] || (store[key] = {})).note = note.value; keep(); box.dispatchEvent(new Event('answered')); });
+	box.append(row, note);
+	return box;
+}
+function choice(key, title, said, options) {
+	const box = el('div', { class: 'choice' }, el('b', { text: title }), el('div', { class: 'soft small', text: said }));
+	const opts = el('div', { class: 'opts' });
+	const other = el('input', { type: 'text', placeholder: 'or in your words', size: 28 });
+	const now = () => A.choices[key];
+	for (const [value, label] of options) {
+		const input = el('input', { type: 'radio', name: 'c-' + key });
+		input.checked = (now() || {}).value === value;
+		input.addEventListener('click', () => {
+			if ((now() || {}).value === value) { input.checked = false; if (other.value.trim()) A.choices[key] = { said: other.value }; else delete A.choices[key]; }
+			else A.choices[key] = Object.assign({ value }, other.value.trim() ? { said: other.value } : {});
+			keep();
+		});
+		opts.append(el('label', {}, input, label));
+	}
+	other.value = (now() || {}).said || '';
+	other.addEventListener('input', () => {
+		if (other.value.trim()) A.choices[key] = Object.assign(now() || {}, { said: other.value });
+		else if (now()) { delete now().said; if (now().value === undefined) delete A.choices[key]; }
+		keep();
+	});
+	opts.append(other);
+	box.append(opts);
+	return box;
+}
+const ppm = v => v >= 100 ? v.toFixed(0) : v >= 1 ? v.toPrecision(2) : v >= 0.001 ? v.toPrecision(2) : v.toExponential(1);
+const bind = (id, get, set, show) => {
+	const input = $(id), out = $(id + '-out');
+	const said = () => { if (out) out.textContent = (show || (v => (+v).toFixed(2)))(get()); };
+	input.value = get(); said();
+	input.addEventListener('input', () => { set(+input.value); said(); again(); });
+	return () => { input.value = get(); said(); };
+};
+
+// ---- the parts
+const LAB = D.lab.map(r => Object.assign({}, r, { look: lookOf(r.params) }));
+const byId = Object.fromEntries(LAB.map(r => [r.id, r]));
+const WIDE = D.wide.map(r => Object.assign({}, r, { look: lookOf(r.params) }));
+function pick(id, first, changed) {
+	const s = $(id);
+	for (const r of LAB) s.append(el('option', { value: r.id, text: r.id }));
+	s.value = byId[first] ? first : LAB[0].id;
+	s.addEventListener('change', () => { changed(); again(); });
+	return () => byId[s.value];
+}
+
+function labPart() {
+	for (const [group, title] of Object.entries(D.groups)) {
+		const rows = LAB.filter(r => r.group === group);
+		if (!rows.length) continue;
+		const grid = el('div', { class: 'grid' });
+		for (const r of rows) {
+			const t = glyphTile(120, () => r.look, () => r.pleasantness);
+			const text = el('div', {}, el('b', { text: r.id }), el('div', { class: 'words', text: r.words }),
+				el('div', { class: 'soft small', text: 'pleasantness ' + r.pleasantness.toFixed(2) + ' · smelled from ' + ppm(r.threshold_ppm) + ' ppm (' + r.threshold_kind + ')' + (r.irritant ? ' · irritant' : '') }),
+				el('div', { class: 'soft small', text: 'nearest to the eye: ' + r.nearest.colour + ' (' + r.nearest.colour_jnd + ' just-noticeable differences of colour)' }));
+			const more = el('details', { class: 'small' }, el('summary', { text: 'what the sources say (' + r.said.length + ')' }));
+			for (const s of r.said) more.append(el('blockquote', {}, s.text, el('div', { class: 'soft', text: s.reference })));
+			more.append(el('div', { class: 'soft', text: 'pleasantness: ' + r.pleasantness_basis }), el('div', { class: 'soft', text: 'threshold: ' + r.threshold_source }));
+			if (r.note) more.append(el('div', { text: r.note }));
+			grid.append(el('div', { class: 'card' }, el('div', { class: 'top' }, t.c, text), more, verdictBox(A.rows, r.id, D.verdicts)));
+		}
+		$('lab-groups').append(el('h3', { text: title + ' (' + rows.length + ')' }), grid);
+	}
+	$('others').textContent = D.others.map(o => o.id + ' (' + (o.decision === 'odourless' ? 'odourless' : 'by its relatives') + ')').join(', ') + '. Nothing is drawn for a smell of no odour: the layer is not there at all.';
+}
+
+function widePart() {
+	const grid = $('wide-grid');
+	let on = null;
+	const cells = WIDE.map(r => {
+		const t = glyphTile(72, () => r.look, null, false);
+		const cell = el('div', { class: 'cell', title: r.words + '\n' + r.names.join(', ') + (r.count > r.names.length ? ' and ' + (r.count - r.names.length) + ' more' : '') }, t.c, el('div', { text: r.words }));
+		const marked = () => cell.classList.toggle('noted', !!((A.wide[r.words] || {}).verdict || ((A.wide[r.words] || {}).note || '').trim()));
+		marked();
+		cell.addEventListener('click', () => {
+			if (on) on.classList.remove('on');
+			on = cell; cell.classList.add('on');
+			const big = glyphTile(300, () => r.look, () => r.pleasantness);
+			const box = verdictBox(A.wide, r.words, ['fine', 'the words are off', 'the look is off']);
+			box.addEventListener('answered', marked);
+			const old = $('inspect').querySelector('canvas');
+			if (old) { tiles.splice(tiles.indexOf(old._tile), 1); seen.unobserve(old); }
+			$('inspect').replaceChildren(big.c, el('div', { class: 'words' }, el('b', { text: r.words })),
+				el('div', { class: 'soft small', text: (r.count > 1 ? r.count + ' compounds say this: ' : '') + r.names.join(', ') + (r.count > r.names.length ? ', ...' : '') + ' · pleasantness ' + r.pleasantness.toFixed(2) }), box);
+		});
+		grid.append(cell);
+		return cell;
+	});
+	$('find').addEventListener('input', () => {
+		const q = $('find').value.trim().toLowerCase();
+		let n = 0;
+		WIDE.forEach((r, i) => { const hit = !q || r.words.toLowerCase().includes(q) || r.names.some(x => x.toLowerCase().includes(q)); cells[i].hidden = !hit; n += hit; });
+		$('found').textContent = q ? n + ' of ' + WIDE.length : '';
+	});
+	const w = D.said.wide || {};
+	$('wide-said').textContent = WIDE.length + ' looks.' + (w.d1 ? ' Measured: a partial, turned, half-transparent sighting is matched to its own look ' + Math.round(100 * w.d1) + '% of the time.' : '');
+}
+
+function samePart() {
+	D.same.forEach((p, i) => {
+		const a = WIDE[p.a], b = WIDE[p.b];
+		const side = r => el('div', { style: 'flex: 1' }, glyphTile(110, () => r.look, null, false).c, el('div', { class: 'small', text: r.words }), el('div', { class: 'soft small', text: r.names.join(', ') }));
+		$('same-grid').append(el('div', { class: 'card' }, el('div', { class: 'top' }, side(a), side(b)),
+			el('div', { class: 'soft small', text: p.colour_jnd + ' just-noticeable differences of colour apart; their words ' + p.smells_apart.toFixed(2) + ' apart (alike: under 0.2)' }),
+			verdictBox(A.pairs, a.words.slice(0, 60) + ' | ' + b.words.slice(0, 60), ['the same smell', 'different: a draft is off'], 'a note (which draft, what it should say)')));
+	});
+	if (!D.same.length) $('same-grid').append(el('p', { class: 'soft', text: 'None recorded.' }));
+}
+
+function mixPart() {
+	let w = 0.5;
+	const a = pick('mix-a', 'butyric acid', () => {}), b = pick('mix-b', 'isoamyl acetate', () => {});
+	const at = s => lookOf(toward(a().params, b().params, s));
+	bind('mix-w', () => w, v => { w = v; });
+	$('mix-big').append(tile(220, 220, t => paint(t, { look: at(w), pleasant: (1 - w) * a().pleasantness + w * b().pleasantness, unit: t.c.height / 2 })).c);
+	for (let k = 0; k < 9; k++) {
+		const fig = el('figure', {}, tile(96, 96, t => paint(t, { look: at(k / 8), unit: t.c.height / 2, still: true, level: 0 }), false).c, el('figcaption', { text: k === 0 ? 'all the first' : k === 8 ? 'all the second' : (k / 8).toFixed(2) }));
+		$('mix-strip').append(fig);
+	}
+}
+
+function noRowPart() {
+	const cards = D.no_row.map(r => {
+		const own = byId[r.id];
+		const given = () => lookOf(toward(r.relative_params, r.given_params, S.strength / r.strength));
+		const theirs = lookOf(r.relative_params);
+		const part = (t, cls, word) => { t.c.className = cls; return el('div', {}, t.c, word); };
+		const card = el('div', { class: 'card' },
+			el('div', { class: 'trio' }, part(glyphTile(100, () => own.look, null, false), 'own', 'its own'), part(tile(100, 100, t => paint(t, { look: given(), unit: t.c.height / 2, still: true, level: 0 }), false), 'given', 'given'),
+				part(glyphTile(100, () => theirs, null, false), 'theirs', "its relative's")),
+			el('div', {}, el('b', { text: r.id }), ' like ' + r.relative + ' (alike ' + r.alike.toFixed(2) + ')'),
+			el('div', { class: 'soft small', text: r.relative + ': ' + r.relative_words }),
+			el('div', { class: 'soft small', text: 'pleasantness ' + r.pleasantness[0].toFixed(2) + ', given ' + r.pleasantness[1].toFixed(2) + ' · smelled from ' + ppm(r.threshold_ppm[0]) + ' ppm, given ' + ppm(r.threshold_ppm[1]) }));
+		card._alike = r.alike;
+		$('norow-grid').append(card);
+		return card;
+	});
+	const dim = () => cards.forEach(c => c.classList.toggle('dim', c._alike < S.floor));
+	bind('strength', () => S.strength, v => { S.strength = v; });
+	bind('floor', () => S.floor, v => { S.floor = v; dim(); });
+	dim();
+	const n = D.said.no_row;
+	if (n && n.from_its_nearest_relative) {
+		const c = n.from_its_nearest_relative.colour_jnd;
+		$('norow-said').textContent = 'Measured on every row held out: a given look is ' + c.given + ' just-noticeable differences of colour from its relative\'s; a true relative\'s own look is ' + c.true + ', a stranger\'s ' + c.a_stranger + '.';
+	}
+}
+
+function pleasantPart() {
+	let p = 0;
+	const smell = pick('pl-smell', 'butyric acid', () => { p = smell().pleasantness; setP(); });
+	p = smell().pleasantness;
+	const setP = bind('pl-p', () => p, v => { p = v; });
+	const sets = [bind('pl-period', () => S.period, v => { S.period = Math.max(v, S.up); }, v => (+v).toFixed(1)), bind('pl-up', () => S.up, v => { S.up = Math.min(v, S.period); }),
+		bind('pl-peak', () => S.peak, v => { S.peak = v; }), bind('pl-face', () => S.face, v => { S.face = v; }),
+		bind('sp-0', () => S.speeds[0], v => { S.speeds[0] = v; }, v => (+v).toFixed(3)), bind('sp-1', () => S.speeds[1], v => { S.speeds[1] = v; }, v => (+v).toFixed(3))];
+	$('pl-reset').addEventListener('click', () => { Object.assign(S, { period: DES.period, up: DES.up, peak: DES.peak, face: DES.face, speeds: DES.speeds.slice() }); sets.forEach(f => f()); again(); });
+	$('pl-big').append(tile(300, 300, t => paint(t, { look: smell().look, pleasant: p, unit: t.c.height / 2 })).c);
+	// the scale: the two ends and the middle, a face at each (the shader's own, over the page's ground)
+	const paper = [0.957, 0.945, 0.918];
+	const bar = el('canvas', { width: 300, height: 22, style: 'border-radius: 4px' });
+	const g = bar.getContext('2d'), grad = g.createLinearGradient(0, 0, 300, 0);
+	const css = c => 'rgb(' + c.map(v => Math.round(255 * v)).join(',') + ')';
+	grad.addColorStop(0, css([0.62, 0.32, 0.06])); grad.addColorStop(0.5, css([0.62, 0.62, 0.60])); grad.addColorStop(1, css([0.60, 0.84, 1.00]));
+	g.fillStyle = grad; g.fillRect(0, 0, 300, 22);
+	const faceAt = v => tile(56, 56, t => paint(t, { look: { knobs: LAB[0].look.knobs, bg: paper, fg: paper }, pleasant: v, level: 1, peak: 0, face: 0.9, unit: t.c.height / 2, still: true }), false).c;
+	$('scale').append(faceAt(-1), el('span', { class: 'soft', text: 'foul' }), faceAt(-0.4), bar, faceAt(0.4), el('span', { class: 'soft', text: 'pleasant' }), faceAt(1));
+}
+
+// the bench behind a field: the game's picture where one was given, else a wall and a bench
+let behind = null;
+function under(zoom) {
+	return (ctx, w, h) => {
+		ctx.fillStyle = 'rgb(' + DES.wall.map(v => Math.round(255 * v)).join(',') + ')';
+		ctx.fillRect(0, 0, w, h);
+		ctx.save();
+		ctx.translate(w / 2, h / 2); ctx.scale(zoom, zoom);
+		if (behind && behind.complete && behind.naturalWidth) ctx.drawImage(behind, -w / 2, -h / 2, w, h);
+		else { ctx.fillStyle = 'rgb(' + DES.bench.map(v => Math.round(255 * v)).join(',') + ')'; ctx.fillRect(-w / 2, h * 0.22, w, h * 0.28); }
+		ctx.restore();
+	};
+}
+const sceneSize = wide => [wide, D.backdrop ? Math.round(wide * D.backdrop.size[1] / D.backdrop.size[0]) : Math.round(wide * 0.5625)];
+
+function zoomPart() {
+	let z = 0, alpha = 0.5;
+	const smell = pick('zoom-smell', 'acetic acid', () => {});
+	bind('zoom-z', () => z, v => { z = v; }, v => Math.pow(2, v).toFixed(2) + 'x');
+	bind('zoom-a', () => alpha, v => { alpha = v; });
+	const [w, h] = sceneSize(820);
+	const unit = 48;  // the screen's pixels a unit of the look at a zoom of 1 (a design value of the overlay's: a swirl every 96)
+	$('zoom-big').append(tile(w, h, t => paint(t, { look: smell().look, pleasant: smell().pleasantness, mode: 1, unit: unit * dpr * Math.pow(2, z), alpha, under: under(Math.pow(2, z)) })).c);
+	$('zoom-glyph').append(el('div', { class: 'soft small', text: "the cursor's glyph" }), glyphTile(140, () => smell().look, () => smell().pleasantness).c);
+	$('zoom-note').textContent = D.backdrop ? 'The bench here is a still picture of the game, so it blurs when enlarged; the game draws its bench at the zoom too.' : 'The bench here is a stand-in: a wall and a bench.';
+}
+
+function levelPart() {
+	let ca = 0.5, cb = 1.5, two = true;
+	const a = pick('lv-a', 'isoamyl acetate', () => {}), b = pick('lv-b', 'hydrogen sulfide', () => {});
+	const times = v => { const x = Math.pow(10, v); return x >= 100 ? x.toFixed(0) : x.toPrecision(2); };
+	const table = () => {
+		const ia = intensityOf(Math.pow(10, ca)), ib = two ? intensityOf(Math.pow(10, cb)) : 0, B = Math.max(ia, ib);
+		const t = el('table', { class: 'small' }, el('tr', {}, el('th', { text: 'standard level' }), el('th', { text: 'reached at' }), el('th', { text: 'left: opacity' }), el('th', { text: 'right: opacity' }), el('th', { text: 'the gain' })));
+		for (const s of DES.levels) {
+			const gain = Math.min(s / Math.max(B, 1e-9), 1);
+			let at = 0; for (let v = -1; v <= 6; v += 0.01) if (intensityOf(Math.pow(10, v)) >= s) { at = v; break; }
+			t.append(el('tr', {}, el('td', { text: s.toFixed(2) }), el('td', { text: times(at) + ' times its threshold' }), el('td', { text: Math.min(DES.most * ia * gain / s, DES.most).toFixed(2) }),
+				el('td', { text: two ? Math.min(DES.most * ib * gain / s, DES.most).toFixed(2) : '-' }), el('td', { text: gain.toFixed(2) })));
+		}
+		$('lv-table').replaceChildren(t, el('div', { class: 'soft small', text: 'strength (0 to 1): left ' + ia.toFixed(2) + (two ? ', right ' + ib.toFixed(2) : '') }));
+	};
+	bind('lv-ca', () => ca, v => { ca = v; table(); }, times);
+	bind('lv-cb', () => cb, v => { cb = v; table(); }, times);
+	$('lv-two').addEventListener('change', () => { two = $('lv-two').checked; table(); again(); });
+	const [w, h] = sceneSize(410);
+	for (const s of DES.levels) {
+		const t = tile(w, h, t => {
+			const unit = 24 * dpr, W = t.c.width / unit, H = t.c.height / unit;
+			const ia = intensityOf(Math.pow(10, ca)), ib = two ? intensityOf(Math.pow(10, cb)) : 0;
+			const gain = Math.min(s / Math.max(ia, ib, 1e-9), 1);
+			paint(t, { look: a().look, lookB: b().look, pleasant: a().pleasantness, pleasantB: b().pleasantness, mode: 2, unit, alpha: DES.most, gain: DES.most * gain / s,
+				plumeA: [-0.24 * W, 0.08 * H, 0.2 * W, ia], plumeB: [0.24 * W, 0.0, 0.2 * W, ib], under: under(1) });
+		});
+		$('lv-three').append(el('figure', {}, t.c, el('figcaption', { text: 'standard level ' + s.toFixed(2) })));
+	}
+	table();
+}
+
+function answersPart() {
+	const c = $('choices');
+	c.append(choice('standard_level', 'The standard room smell level', 'Which of the three levels under "How strong" reads right?', DES.levels.map(s => [s, s.toFixed(2)])),
+		choice('pulse', "The tint's pulse and the face", 'A pulse every ' + DES.period + ' s, there for ' + DES.up + ' s, strength ' + DES.peak + ', the face ' + DES.face + '.', [['as designed', 'as designed'], ['sliders', "as the sliders are now"]]),
+		choice('speeds', "The bands' drift", 'Across ' + DES.speeds[0] + ' and along ' + DES.speeds[1] + " of the look's units a second.", [['as designed', 'as designed'], ['sliders', 'as the sliders are now']]),
+		choice('edge', "The look's edge", 'A pixel wide at every zoom, or soft as the research drew it (untick "edge a pixel wide" above to compare).', [['a pixel wide', 'a pixel wide'], ['soft', 'soft, as the research drew it']]),
+		choice('go', 'Go on to the game stages', 'The data and its reader, the smell at a point, the cursor mode, the overlay.', [['yes', 'yes'], ['not yet', 'not yet']]));
+	$('notes').value = A.notes || '';
+	$('notes').addEventListener('input', () => { A.notes = $('notes').value; keep(); });
+	$('save').addEventListener('click', saveFile);
+	$('save2').addEventListener('click', saveFile);
+	counted();
+}
+
+function start() {
+	program();
+	for (const [id, key] of [['motion', 'motion'], ['pulse', 'pulse'], ['hold', 'hold'], ['sharp', 'sharp']]) $(id).addEventListener('change', () => { S[key] = $(id).checked; again(); });
+	if (D.backdrop) { behind = new Image(); behind.onload = again; behind.src = D.backdrop.address; }
+	labPart(); widePart(); samePart(); mixPart(); noRowPart(); pleasantPart(); zoomPart(); levelPart(); answersPart();
+	const s = D.said.lab || {};
+	$('summary').textContent = LAB.length + ' lab smells and ' + WIDE.length + ' looks of the wide table (tables ' + D.tables.lab + ', ' + D.tables.wide + '; made ' + D.made + ').' + (s.d1 ? ' Among the lab\'s, a sighting is matched to its own look ' + Math.round(100 * s.d1) + '% of the time by an encoder that took no part in finding them.' : '');
+	requestAnimationFrame(frame);
+	if (location.hash === '#selftest') setTimeout(selftest, 600);
+	if (location.hash.startsWith('#only=')) document.querySelectorAll('section').forEach(s => { s.hidden = s.id !== location.hash.slice(6); });  // one part alone, for a picture of it
+}
+
+// ---- the page checking itself (opened with #selftest by a headless browser: smell/review.py)
+function selftest() {
+	const worst = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
+	const out = { programs: prog ? 1 : 0 };
+	try {
+		out.colours = Math.max(...D.lab.map(r => { const l = lookOf(r.params); return Math.max(worst(l.bg, r.colours[0]), worst(l.fg, r.colours[1]), worst(l.knobs, r.knobs)); }));
+		const k = D.check.blend;
+		out.blend = worst(toward(byId[k.a].params, byId[k.b].params, k.w), k.params);
+		out.intensity = worst(D.check.intensity.oav.map(intensityOf), D.check.intensity.is);
+		const n = D.check.size, want = Uint8Array.from(atob(D.check.glyph), c => c.charCodeAt(0)), got = new Uint8Array(n * n * 4);
+		shade(n, n, { look: LAB[D.check.row].look, unit: n / 2, still: true, level: 0, sharp: false });
+		gl.readPixels(0, 0, n, n, gl.RGBA, gl.UNSIGNED_BYTE, got);
+		let sum = 0;
+		for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) for (let c = 0; c < 3; c++) sum += Math.abs(got[((n - 1 - y) * n + x) * 4 + c] - want[(y * n + x) * 3 + c]);
+		out.glyph = sum / (n * n * 3);
+		for (const t of tiles) { t.draw(t); }
+		out.tiles = tiles.length;
+		out.drawn = tiles.filter(t => t.drawn).length;
+		out.blank = tiles.filter(t => { const d = t.ctx.getImageData(t.c.width >> 1, t.c.height >> 1, 1, 1).data; return d[3] === 0; }).length;
+		out.parts = { lab: LAB.length, wide: WIDE.length, same: D.same.length, no_row: D.no_row.length, levels: DES.levels.length, choices: document.querySelectorAll('.choice').length };
+		A.rows[LAB[0].id] = { verdict: D.verdicts[1], note: 'a note' };
+		A.wide[WIDE[0].words] = { note: 'another' };
+		A.choices.standard_level = { value: DES.levels[1] };
+		out.store = JSON.parse(fileOf());
+	} catch (e) { errors.push(String(e && e.stack || e)); }
+	out.errors = errors;
+	const pre = el('pre', { id: 'selftest', text: JSON.stringify(out) });
+	document.body.append(pre);
+}
+start();
+</script>
+</body>
+</html>

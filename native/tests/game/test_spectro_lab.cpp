@@ -156,7 +156,8 @@ TEST_CASE("spectro lab: its cell holder warms the cuvette in its well to a set t
 	REQUIRE_MESSAGE(loaded != nullptr, why);
 	CHECK(loaded->digest() == l->digest());
 	// (Stage 427) four minutes read every half minute: the heater's reading swings some 0.3 K about its mean, a step
-	// behind; its mean under the set point (its loss to the room against its gain), each reading within a kelvin
+	// behind; its mean under the set point (its loss to the room against its gain), each reading within a kelvin. (Stage 591:
+	// stepped no longer than its loop's own time, it holds at 49.80 C, its loss over its gain, and swings no more)
 	double sum = 0.0, held = 0.0;
 	for (int k = 0; k < 8; ++k) {
 		must(*l, R"({"do": "wait", "seconds": 30})");

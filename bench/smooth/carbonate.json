@@ -5,36 +5,12 @@
 	"million_samples": 26,
 	"rows": [
 		{
-			"step": 1,
-			"title": "The empty dish",
-			"thing": "dish",
-			"frames": 1,
-			"eye": 19.8,
-			"tiles": 3
-		},
-		{
-			"step": 2,
-			"title": "About 1.5 g of malachite",
-			"thing": "dish",
-			"frames": 1,
-			"eye": 36.6,
-			"tiles": 6
-		},
-		{
 			"step": 3,
 			"title": "Off the balance, a burner under it",
 			"thing": "dish",
 			"frames": 1,
 			"eye": 35.9,
 			"tiles": 2
-		},
-		{
-			"step": 3,
-			"title": "Off the balance, a burner under it",
-			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 89.2,
-			"tiles": 6
 		}
 	]
 }

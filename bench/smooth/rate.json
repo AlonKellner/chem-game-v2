@@ -5,22 +5,6 @@
 	"million_samples": 3,
 	"rows": [
 		{
-			"step": 1,
-			"title": "Stir the middle one",
-			"thing": "stirred",
-			"frames": 2,
-			"eye": 7.2,
-			"tiles": 6
-		},
-		{
-			"step": 7,
-			"title": "Light it",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 25.0,
-			"tiles": 1
-		},
-		{
 			"step": 9,
 			"title": "Warm to 60 C",
 			"thing": "stirred",
@@ -29,12 +13,12 @@
 			"tiles": 6
 		},
 		{
-			"step": 9,
-			"title": "Warm to 60 C",
+			"step": 10,
+			"title": "Until the warm oxide is gone",
 			"thing": "the screen's own",
-			"frames": 1,
-			"eye": 14.2,
-			"tiles": 12
+			"frames": 3,
+			"eye": 5.6,
+			"tiles": 6
 		}
 	]
 }

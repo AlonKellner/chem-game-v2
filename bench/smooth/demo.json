@@ -2,24 +2,8 @@
 	"format": "chem-smooth-record/1",
 	"id": "demo",
 	"unresolved": 0,
-	"million_samples": 93,
+	"million_samples": 82,
 	"rows": [
-		{
-			"step": 2,
-			"title": "A burner under the flask",
-			"thing": "flask",
-			"frames": 1,
-			"eye": 38.1,
-			"tiles": 3
-		},
-		{
-			"step": 4,
-			"title": "Tip the malachite into the flask",
-			"thing": "jar",
-			"frames": 1,
-			"eye": 33.9,
-			"tiles": 4
-		},
 		{
 			"step": 5,
 			"title": "Catch the gas",
@@ -37,44 +21,20 @@
 			"tiles": 1
 		},
 		{
-			"step": 12,
-			"title": "Pour the acid onto the oxide",
-			"thing": "acid",
-			"frames": 2,
-			"eye": 29.3,
-			"tiles": 18
-		},
-		{
 			"step": 13,
 			"title": "Stir",
 			"thing": "flask",
 			"frames": 1,
 			"eye": 87.3,
-			"tiles": 2
-		},
-		{
-			"step": 15,
-			"title": "Nearly boiling",
-			"thing": "flask",
-			"frames": 1,
-			"eye": 49.4,
-			"tiles": 2
+			"tiles": 3
 		},
 		{
 			"step": 17,
 			"title": "Wait for the oxide to dissolve",
 			"thing": "flask",
 			"frames": 1,
-			"eye": 21.5,
+			"eye": 21.2,
 			"tiles": 2
-		},
-		{
-			"step": 21,
-			"title": "Under the outlet",
-			"thing": "beaker",
-			"frames": 1,
-			"eye": 25.9,
-			"tiles": 1
 		},
 		{
 			"step": 31,
@@ -85,36 +45,12 @@
 			"tiles": 2
 		},
 		{
-			"step": 36,
-			"title": "Pour off the liquor",
-			"thing": "flask",
-			"frames": 1,
-			"eye": 57.9,
-			"tiles": 19
-		},
-		{
-			"step": 36,
-			"title": "Pour off the liquor",
-			"thing": "waste",
-			"frames": 1,
-			"eye": 29.4,
-			"tiles": 1
-		},
-		{
-			"step": 37,
-			"title": "Hand in the water",
-			"thing": "beaker",
-			"frames": 1,
-			"eye": 34.0,
-			"tiles": 1
-		},
-		{
 			"step": 37,
 			"title": "Hand in the water",
 			"thing": "the screen's own",
 			"frames": 1,
 			"eye": 17.3,
-			"tiles": 6
+			"tiles": 12
 		},
 		{
 			"step": 39,
