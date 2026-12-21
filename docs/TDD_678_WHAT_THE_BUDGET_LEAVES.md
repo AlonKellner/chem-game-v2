@@ -110,3 +110,4 @@ source makes a path up at run time from a variable is not seen by `named_outside
 | The long experiments once a day | done |
 | What a cached entry reads, audited | done: 19 of 3,225 keys missed a file, all 19 fixed |
 | The gate's time before and after | done |
+| The gate of the final tree (the audit's keys, main merged) | ok, 2026-12-21: 1,638 entries run, 725 left and named, 92 s |
