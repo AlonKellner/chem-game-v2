@@ -16,7 +16,8 @@ CTEST_JOBS ?= $(JOBS)
 # bounded by their own budgets; LOCAL=gpu, the Godot host's and the GPU's, never refused)
 SLOT := python3 -I tools/slots.py run
 # (Stage 224) the GPU alone: a windowed run that times or pictures the optical pass holds this machine's one GPU lock
-GPU = python3 -I tools/slots.py gpu --name "$@ ($(notdir $(CURDIR)))" --
+# (Stage 641) GPU_MINUTES=m: its expected length declared (else its past runs'): the GPU's queue ranks by it
+GPU = python3 -I tools/slots.py gpu --name "$@ ($(notdir $(CURDIR)))" $(if $(GPU_MINUTES),--minutes $(GPU_MINUTES)) --
 # (Stage 286) a GPU run on a snapshot of the project, taken when it is asked for (tools/gpu_snapshot.py: GPU_PROJECT its
 # path): the tree builds and edits on while it waits for the GPU and plays
 SNAP = python3 -I tools/gpu_snapshot.py run --project $(GODOT_PROJECT) --
@@ -43,7 +44,7 @@ BUILD_CORE := native/build-core
 BUILD_EXT := native/build
 BUILD_ASAN := native/build-asan
 
-.PHONY: approvals ask ask-wait inbox inbox-show inbox-decide inbox-filtered inbox-user inbox-verdicts web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait flame-fields flame-share ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-priority land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check estimates-record smooth-check smooth-record shares-record shares-check shares-pending shares-smoke records schema screenshots
+.PHONY: alarms ci-reads approvals ask ask-wait inbox inbox-show inbox-decide inbox-filtered inbox-user inbox-verdicts web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait flame-fields flame-share ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-priority land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check estimates-record smooth-check smooth-record shares-record shares-check shares-pending shares-smoke records schema screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -391,6 +392,9 @@ remake:
 # (Stage 277) the land queue, the train on its way, the last day's outcomes
 land-status:
 	@python3 -I tools/train.py queue
+# (Stage 628) the alarms that hold (main's known failures, branches out of the queue past their hours), their owners
+alarms:
+	@python3 -I tools/alarms.py $(if $(filter 1,$(CHECK)),check --force,list)
 # (Stage 448) what one session tells the others without a message (tools/peers.py): a stage number claimed (the next
 # free, or N=; TOPIC=, WHO=), the numbers claimed, the lands (every make says those since its last)
 .PHONY: claim claims news gpu-study
@@ -402,14 +406,18 @@ news:
 	@python3 -I tools/peers.py news $(if $(HOURS),--hours $(HOURS),)
 # (Stage 448) a study of many GPU runs holding the GPU once: make gpu-study RUN='./study.sh' NAME='...' (MOST=7200 its
 # limit, slots.py renew moves it; QUIET=90 its quiet start); the Makefile's GPU targets inside it pass straight through
+# (Stage 641: GPU_MINUTES=m its expected length; past it, each of those runs gives the GPU first to whoever waits)
 gpu-study:
-	@test -n "$(RUN)" || (echo "make gpu-study RUN='COMMAND' [NAME=...] [MOST=s] [QUIET=s]"; exit 2)
-	python3 -I tools/slots.py gpu --class long --name "$(or $(NAME),study) ($(notdir $(CURDIR)))" --most $(or $(MOST),7200) --quiet $(or $(QUIET),90) -- sh -c '$(RUN)'
+	@test -n "$(RUN)" || (echo "make gpu-study RUN='COMMAND' [NAME=...] [GPU_MINUTES=m] [MOST=s] [QUIET=s]"; exit 2)
+	python3 -I tools/slots.py gpu --class long --name "$(or $(NAME),study) ($(notdir $(CURDIR)))" $(if $(GPU_MINUTES),--minutes $(GPU_MINUTES)) --most $(or $(MOST),7200) --quiet $(or $(QUIET),90) -- sh -c '$(RUN)'
 # (Stage 361) the dev cycle's KPI: hours wasted per landed stage over the last HOURS (72), by part, recorded
 # (make kpi-trend: its history); docs/TDD_361_DEV_KPI.md
 .PHONY: kpi kpi-trend
 kpi:
 	@python3 -I tools/dev_kpi.py --hours $(or $(HOURS),72) --record
+# (Stage 626) who on this machine asked GitHub how much (MINUTES=, 60): every question through one shared reader
+ci-reads:
+	@python3 -I tools/ci.py reads $(or $(MINUTES),60)
 kpi-trend:
 	@python3 -I tools/dev_kpi.py --trend
 # (Stage 193) the slots are taken by land.py around its local tier alone: the wait for CI's full gate holds none
@@ -504,7 +512,8 @@ estimates-record: chem-tool
 SMELL_CACHE ?= $(HOME)/Library/Caches/chem-game-v2/smell
 SMELL_PY := $(SMELL_CACHE)/venv/bin/python
 SMELL := $(SMELL_PY) -I tools/smell/run.py
-.PHONY: smell-env smell-fetch smell-check smell-e1 smell-remote smell-take smell-openpom smell-page smell-e0 smell-axes smell-cost smell-tables smell-rank smell-agree smell-rendered smell-report smell-gallery smell-verdict smell-judge
+.PHONY: smell-row smell-table
+.PHONY: smell-env smell-fetch smell-check smell-e1 smell-remote smell-take smell-openpom smell-page smell-e0 smell-axes smell-cost smell-tables smell-rank smell-agree smell-dream smell-texts smell-learned smell-told smell-procedural smell-speak smell-rendered smell-report smell-gallery smell-verdict smell-judge
 smell-env:
 	@mkdir -p $(SMELL_CACHE)
 	$(if $(filter 1,$(COMPILE)),uv pip compile -q --python-version 3.12 tools/smell/requirements.in -o tools/smell/requirements.txt)
@@ -559,6 +568,56 @@ smell-rank:
 smell-agree:
 	@mkdir -p bench/smell
 	HF_HUB_OFFLINE=1 $(SLOT) --slots $(or $(J),4) --kind test --name smell-agree$(if $(LOOKS),-$(LOOKS)) -- $(SMELL) agree --a $(A) --b $(B) --jobs $(or $(J),4) $(if $(LOOKS),--looks $(LOOKS)) $(if $(MAPPINGS),--mappings $(MAPPINGS)) $(if $(filter 1,$(RECORD)),--record bench/smell/agreement.json)
+# (Stage 619) what an encoder draws for a smell: pictures optimised by gradient against two encoders, on the GPU
+# (held; kept in chunks), their sheets in build/smell/dream_<study>*.png, measured, and scored by a third encoder
+# beside each look's best picture. STUDY=experience (real smells' families and qualities; the default), qualities,
+# or things (the first study: source-led word lists); CUT=4: a mask of waves of at most so many cycles (0: every
+# frequency); EDGE=0.01: what a picture width of a mask's edge costs (a budget on detail, no form given); REPEAT=1:
+# what a mask that comes again is paid (a pattern, no motif given); PLAIN=1:
+# without the term against depiction; COUNT=14, SECOND=0: a part (RECORD=1: bench/smell/dream.json)
+smell-dream:
+	@mkdir -p bench/smell
+	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-dream ($(notdir $(CURDIR)))" --most $(or $(MOST),2400) --quiet 0 -- $(SMELL) dream --device mps $(if $(STUDY),--study $(STUDY)) $(if $(filter 1,$(PLAIN)),--plain) $(if $(MODES),--modes $(MODES)) $(if $(CUT),--cut $(CUT)) $(if $(COUNT),--count $(COUNT)) $(if $(SECOND),--second $(SECOND)) $(if $(EDGE),--edge $(EDGE)) $(if $(REPEAT),--repeat $(REPEAT)) $(if $(filter 1,$(RECORD)),--record bench/smell/dream.json)
+# (Stage 619) every smell's prompt by each encoder's text side (ENCODERS=clip_laion,siglip2,clip_h14), kept in the
+# cache: wanted once after what a prompt says changes (a smell's words of experience, without its things)
+smell-texts:
+	HF_HUB_OFFLINE=1 python3 -I tools/slots.py run --slots 4 --kind test --name smell-texts -- $(SMELL) texts --jobs 4 $(if $(ENCODERS),--encoders $(ENCODERS))
+# (Stage 619) a look that is learned: a mask between two colours drawn from a code (CODE=2; TWO=1: the background's
+# colour too), trained with its mapping on four folds against ON (clip_laion) and scored on the fifth (FOLD=0) by BY;
+# DEALT=1 the zero; on the GPU (held); its sheets in build/smell/ (RECORD=1 merges into bench/smell/learned.json)
+# SPEND=600: the seconds a run may train (it stops there with what it has; the same command goes on from it), for a
+# hold of the GPU no longer than MOST (seconds, 3600) while another session waits for it
+smell-learned:
+	@mkdir -p bench/smell
+	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-learned ($(notdir $(CURDIR)))" --most $(or $(MOST),3600) --quiet 0 -- $(SMELL) learned --device mps $(if $(KIND),--kind $(KIND)) $(if $(SPACE),--space $(SPACE)) $(if $(filter 1,$(LINEAR)),--linear) $(if $(WARM),--warm $(WARM)) $(if $(SPEND),--spend $(SPEND)) $(if $(FOLD),--fold $(FOLD)) $(if $(CODE),--code $(CODE)) $(if $(filter 1,$(TWO)),--two) $(if $(STEPS),--steps $(STEPS)) $(if $(filter 1,$(DEALT)),--dealt) $(if $(GRID),--grid $(GRID)) $(if $(filter 1,$(PLAIN)),--plain) $(if $(ON),--on $(ON)) $(if $(BY),--by $(BY)) $(if $(filter 1,$(RECORD)),--record bench/smell/learned.json)
+# (Stage 619) how much of each of the bands' parameters found for a smell's words alone (smell-learned WARM=) the
+# smell's point tells, fold by fold, by SPACE (S1,S3); AGAIN=96: so many found a second time for the ceiling, on the GPU
+# (a short hold); RECORD=1 merges into bench/smell/learned.json
+smell-told:
+	@mkdir -p bench/smell
+	HF_HUB_OFFLINE=1 $(if $(AGAIN),python3 -I tools/slots.py gpu --class short --name "smell-told ($(notdir $(CURDIR)))" --most 420 --quiet 0 --,$(SLOT) --slots 4 --kind test --name smell-told --) $(SMELL) told $(if $(SPACE),--space $(SPACE)) $(if $(AGAIN),--again $(AGAIN) --device mps) $(if $(filter 1,$(RECORD)),--record bench/smell/learned.json)
+# (Stage 619) a look of a few knobs (LOOK=bands) fitted to the gradient study's masks (EDGE=0.01 REPEAT= COUNT=14: which
+# run's), target above fit in build/smell/; KNOBS=1: only the sheet of what each knob does; SCREEN=ammonia,vanillin,hexanal:
+# one made-up screen of those smells' plumes three ways (every knob by the point, a field made for it, stamps) (RECORD=1:
+# bench/smell/procedural.json)
+smell-procedural:
+	@mkdir -p bench/smell
+	HF_HUB_OFFLINE=1 python3 -I tools/slots.py run --slots 4 --kind test --name smell-procedural -- $(SMELL) procedural --jobs 4 $(if $(LOOK),--look $(LOOK)) $(if $(STUDY),--study $(STUDY)) $(if $(EDGE),--edge $(EDGE)) $(if $(REPEAT),--repeat $(REPEAT)) $(if $(COUNT),--count $(COUNT)) $(if $(TABLE),--table $(TABLE)) $(if $(STEPS),--steps $(STEPS)) $(if $(filter 1,$(KNOBS)),--knobs) $(if $(SCREEN),--screen "$(SCREEN)") $(if $(filter 1,$(RECORD)),--record bench/smell/procedural.json)
+# (Stage 619) the look's knobs found for each smell's words, not for a target, through the gradient study's encoders,
+# on the GPU (held); its sheet build/smell/procedural_<look>_<study>_spoken.png
+smell-speak:
+	@mkdir -p bench/smell
+	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-speak ($(notdir $(CURDIR)))" --most 1200 --quiet 0 -- $(SMELL) procedural --speak --device mps --jobs 4 $(if $(LOOK),--look $(LOOK)) $(if $(STUDY),--study $(STUDY)) $(if $(EDGE),--edge $(EDGE)) $(if $(REPEAT),--repeat $(REPEAT)) $(if $(COUNT),--count $(COUNT)) $(if $(TABLE),--table $(TABLE)) $(if $(STEPS),--steps $(STEPS)) $(if $(filter 1,$(KNOBS)),--knobs) $(if $(filter 1,$(RECORD)),--record bench/smell/procedural.json)
+# (Stage 637) a compound's smell, the one procedure (tools/smell/README.md, "A compound's smell"): make smell-row
+# ID=<a compound's name, or one of the game's species' ids> [SMILES='...' with its stereo marks] [CID=] [GROUP=]: what
+# every source in the cache says of it, each statement with its reference, where else to look, and its row drafted in
+# tools/smell/lab_smells.json (DRY=1: nothing written). The author settles the row; then make smell-table: refused
+# while a row is not settled or one of the game's airborne species has none (RECORD=1: bench/smell/rows.json)
+smell-row:
+	@HF_HUB_OFFLINE=1 $(SMELL) row --id "$(ID)" $(if $(SMILES),--smiles '$(SMILES)') $(if $(CID),--cid $(CID)) $(if $(GROUP),--group $(GROUP)) $(if $(filter 1,$(DRY)),--dry)
+smell-table:
+	@mkdir -p bench/smell
+	@HF_HUB_OFFLINE=1 $(SMELL) table $(if $(filter 1,$(RECORD)),--record bench/smell/rows.json)
 # the funnel's second step: these combinations' held-out smells truly rendered and scored, on the GPU (held)
 smell-rendered:
 	@mkdir -p bench/smell
@@ -613,6 +672,15 @@ ask:
 # ID=n (0: answered, its answer; one the inbox brings to the user is waited for: they answer through it, Stage 617)
 ask-wait:
 	@python3 -I tools/inbox.py wait $(ID) $(if $(MOST_H),--most-h $(MOST_H))
+# (Stage 629, docs/TDD_629_SESSION_STATUS.md) each session's one line (what it does, what it waits on, since when):
+# make status DOING='...' WAITING='...' [WHO=<its name>] in its worktree; make sessions-status every one (ALL=1 older)
+.PHONY: status status-clear sessions-status
+status:
+	@python3 -I tools/status.py set --doing "$(DOING)" --waiting "$(WAITING)" --who "$(WHO)"
+status-clear:
+	@python3 -I tools/status.py clear
+sessions-status:
+	@python3 -I tools/status.py show $(if $(filter 1,$(ALL)),--all)
 inbox:
 	@python3 -I tools/inbox.py list $(if $(ALL),--all)
 inbox-show:
@@ -629,7 +697,7 @@ inbox-verdicts:
 # resolution, each stage gone on: listed for the user (DONE=1,2 or DONE=all: looked at and taken; one not taken is a
 # fix-forward stage)
 approvals:
-	@python3 -I tools/approvals.py $(if $(DONE),done $(DONE),list)
+	@python3 -I tools/approvals.py $(if $(DONE),done $(DONE),$(if $(BISECT),bisect $(BISECT),list $(if $(filter 1,$(FULL)),--full,)))
 # (Stage 416) a behaviour stage's records in one chain: the golden records (APPROVED=1 as verify-record's), pace's
 # parts, the times, the shares named pending (measured after the land) and smoked on the runners (SMOKE=0: not)
 records:

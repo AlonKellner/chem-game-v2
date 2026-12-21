@@ -54,6 +54,13 @@ import ci  # noqa: E402  ((Stage 337) a run's failures, main's known ones)
 
 ROOT = L.ROOT
 WAIT_S = float(os.environ.get("LAND_CI_WAIT_S", "5400"))
+# (Stage 632) a train's run still queued or running at WAIT_S: waited for while its jobs keep finishing (one finished in
+# the last CI_STALL_S), up to CI_HARD_S from its push; past either, its branches queued again as they were, never failed
+CI_STALL_S = float(os.environ.get("LAND_CI_STALL_S", "1800"))
+CI_HARD_S = float(os.environ.get("LAND_CI_HARD_S", "14400"))
+JOBS_LOOK_S = float(os.environ.get("LAND_JOBS_LOOK_S", "300"))
+FORGIVE_TRIES = 3  # (Stage 632) a failed run whose failures could not be read: read again at the next polls first
+UNREAD = set()  # (Stage 632) the tips whose failed run's failures the last ci_forgiven could not read
 VERSION_FILES = ("CHANGELOG.md", "GAME_SPEC.md")
 # (Stage 395) The documents each stage adds its lines to, merged by .gitattributes' `added` driver (tools/merge_added.py:
 # both sides' added lines kept, an edit of one line by both a conflict) and read by no gate's entry: a file of these
@@ -1048,6 +1055,9 @@ def main_known(main_tip=None, known=None):
         except ValueError:
             at = now
         info["expired"] = now - at > KNOWN_MOST_H * 3600
+    if not known:  # (Stage 628) kept for the alarms (tools/alarms.py): they ask GitHub nothing themselves
+        import alarms
+        alarms.note_known(got, main_tip)
     return got
 
 
@@ -1158,11 +1168,9 @@ def choose(est, wait_s, ci_s, most_s):
 
 
 def queued_runs():
-    try:
-        r = subprocess.run(["gh", "api", f"repos/{{owner}}/{{repo}}/actions/runs?status=queued&per_page=1", "-q",
-                            ".total_count"], cwd=ROOT, capture_output=True, text=True, timeout=30)
-        return int(r.stdout.strip() or 0) if r.returncode == 0 else 0
-    except (OSError, ValueError, subprocess.TimeoutExpired):
+    try:  # (Stage 626) through the shared reader
+        return int(json.loads(ci.gh("api", f"repos/{ci.repo()}/actions/runs?status=queued&per_page=1"))["total_count"])
+    except (ci.Offline, OSError, ValueError, KeyError):
         return 0
 
 
@@ -1268,7 +1276,9 @@ def ci_gate(tip, entries, stop=None, ref=None):
         if r.returncode != 0:
             return "offline", r.stderr.strip()[-200:]
         log(f"{tip[:9]} pushed to {ref}: CI's full gate runs on it")
-    end, said, misses, looked = time.time() + WAIT_S, "", 0, 0.0
+    start = time.time()
+    end, said, misses, looked = start + WAIT_S, "", 0, 0.0
+    unread, done_seen, done_at, jobs_looked, past = 0, None, start, 0.0, False
     while True:
         state, url = L.ci_state(tip)
         misses = misses + 1 if state == "offline" else 0
@@ -1276,6 +1286,34 @@ def ci_gate(tip, entries, stop=None, ref=None):
             note = ci_forgiven(tip, url)
             if note:
                 return "ok", url
+            # (Stage 632) its failures not read (GitHub did not answer): read again before the train is failed, as a
+            # run that failed only on main's known failures is the train's pass
+            if tip in UNREAD and unread < FORGIVE_TRIES:
+                unread += 1
+                time.sleep(L.CI_POLL_S)
+                continue
+        # (Stage 632) still queued or running at the wait's end: waited for while its jobs keep finishing, up to
+        # CI_HARD_S; past that its branches go back to the queue (settle: "timeout"), never failed
+        if state in ("running", "queued") and time.time() >= end:
+            now = time.time()
+            if run_of(url) and now - jobs_looked >= JOBS_LOOK_S:
+                jobs_looked = now
+                done = jobs_done(run_of(url))
+                if done is not None and done != done_seen:
+                    done_seen, done_at = done, now
+            if now - start < CI_HARD_S and now - done_at < CI_STALL_S:
+                if not past:
+                    log(f"CI's full gate on {tip[:9]}: {state} past {WAIT_S / 60:.0f} min, its jobs finishing "
+                        f"({done_seen} done): waited for (at most {CI_HARD_S / 3600:.1f} h) {url}")
+                    past = True
+                if stop and stop():
+                    return "stopped", url
+                time.sleep(L.CI_POLL_S)
+                continue
+            log(f"CI's full gate on {tip[:9]}: {state} after {(now - start) / 60:.0f} min"
+                + (f", no job finished in {CI_STALL_S / 60:.0f} min" if now - start < CI_HARD_S else "")
+                + f": its branches queued again as they were {url}")
+            return "timeout", url
         if state in ("ok", "failed", "cancelled") or misses >= L.CI_MISSES or time.time() >= end:
             if state in ("ok", "failed"):
                 note_cost(tip, url)
@@ -1299,6 +1337,16 @@ def ci_gate(tip, entries, stop=None, ref=None):
 
 LAND_BUILD_ENDS = os.environ.get("LAND_BUILD_ENDS", "1")  # (Stage 499; 0: a train's run runs to its end)
 BUILD_LOOK_S = 60.0  # (Stage 499) a running train's jobs asked no sooner (one question of GitHub's a look)
+
+
+def jobs_done(run, lookup=None):
+    """(Stage 632) How many of RUN's jobs have finished (its latest attempt's); None where GitHub does not answer."""
+    try:
+        r = os.environ.get("GITHUB_REPOSITORY") or (ci.repo() if not lookup else "o/r")
+        got = (lookup or (lambda p: json.loads(ci.gh("api", p))))(f"repos/{r}/actions/runs/{run}/jobs?filter=latest&per_page=100")
+    except (ci.Offline, OSError, ValueError, KeyError):
+        return None
+    return sum(1 for j in got.get("jobs", []) if j.get("status") == "completed")
 
 
 def build_failed(run, lookup=None):
@@ -1361,6 +1409,42 @@ def note_cost(tip, url, cost_of=None):
     return cost
 
 
+TIMEOUTS_AGAIN_H = 24  # (Stage 632) a second train timed out within it: the inbox told
+
+
+def timed_out(tip, names, url, now=None, ask=None):
+    """(Stage 632) A train whose CI gave no verdict in time, noted (land/timeouts.json); a second within
+    TIMEOUTS_AGAIN_H asks the inbox (a question: the runners or the limits). Whether it asked."""
+    now = now or time.time()
+    path = os.path.join(L.cache_dir(), "timeouts.json")
+    try:
+        with open(path) as f:
+            seen = [t for t in json.load(f) if now - t.get("at", 0) < TIMEOUTS_AGAIN_H * 3600]
+    except (OSError, ValueError):
+        seen = []
+    seen.append({"at": now, "tip": tip, "names": names, "url": url})
+    try:
+        with open(path + ".tmp", "w") as f:
+            json.dump(seen, f)
+        os.replace(path + ".tmp", path)
+    except OSError:
+        pass
+    if len(seen) < 2 or L.MAIN != "main" or os.environ.get("GITHUB_ACTIONS"):
+        return False
+    try:
+        if ask is None:
+            import inbox
+            ask = inbox.ask
+        _, primary = L.worktrees()
+        ask(f"the conductor: {len(seen)} trains in {TIMEOUTS_AGAIN_H} h had no verdict from CI in time and were queued "
+            f"again (the last {tip[:9]}: {', '.join(names)}; {url})", kind="question", cwd=primary,
+            question="Runners short, or LAND_CI_WAIT_S / LAND_CI_HARD_S too tight? (land/timeouts.json, train.log)")
+        return True
+    except (ImportError, OSError, ValueError, RuntimeError) as e:
+        log(f"the inbox not asked of the timeouts ({e})")
+        return False
+
+
 def ci_forgiven(tip, url, failures=None, known=None):
     """(Stage 337) CI's failed run on TIP that failed only on main's known failures: what to say of them, logged;
     else None."""
@@ -1368,7 +1452,9 @@ def ci_forgiven(tip, url, failures=None, known=None):
         got = (failures or ci.run_failures)(run_of(url))
     except (ci.Offline, OSError, ValueError, KeyError) as e:
         log(f"{tip[:9]}: CI's failures not read ({e})")
+        UNREAD.add(tip)
         return None
+    UNREAD.discard(tip)
     entries = {n for v in got.get("entries", {}).values() for n in v}
     note = forgiven(entries, got.get("only_tests"), known if known is not None else main_known())
     if note:
@@ -1843,6 +1929,32 @@ def halves(n):
 
 LAND_STACK = os.environ.get("LAND_STACK", "1")
 STACK_POLL_S = float(os.environ.get("LAND_STACK_POLL_S", "15"))
+# (Stage 630, docs/TDD_630_RECORDS_BESIDE_THE_LANE.md) what a train's points and records made again on its tip commit:
+# a tip moved by these alone keeps its early run (to its end) for CI's gate on the new tip to start from
+RECORD_FILES = ("bench/verify/", "bench/sessions/", "data/times.json", "data/pace.json", "data/shares.json")
+LAND_EARLY_KEEP = os.environ.get("LAND_EARLY_KEEP", "1")
+EARLY_KEEP_MOST_S = float(os.environ.get("LAND_EARLY_KEEP_MOST_S", "2700"))
+EARLY_KEEP_POLL_S = 60.0
+
+
+def records_only(files):
+    """(Stage 630) Whether FILES (what moved a train's tip after its early push) are all records the train makes."""
+    return bool(files) and all(f.startswith(RECORD_FILES) or f in RECORD_FILES for f in files)
+
+
+def early_kept(sha, state_of=None, most_s=None, poll_s=None, sleep=time.sleep, now=time.time):
+    """(Stage 630) The early run on SHA waited for to its end (its gate state saved: CI's gate on the moved tip starts
+    from its passes, tools/ci.py train-states, and runs what reads the records made again: their keys moved), MOST_S at
+    most: its state then ('none' where GitHub shows no run on it)."""
+    state_of = state_of or L.ci_state
+    most_s = EARLY_KEEP_MOST_S if most_s is None else most_s
+    poll_s = EARLY_KEEP_POLL_S if poll_s is None else poll_s
+    end = now() + most_s
+    while True:
+        state, _ = state_of(sha)
+        if state in ("ok", "failed", "cancelled", "none", "offline") or now() >= end:
+            return state
+        sleep(poll_s)
 
 
 def prepare(entries, base, scratch, on=None, ref=None, push=None):
@@ -1858,11 +1970,17 @@ def prepare(entries, base, scratch, on=None, ref=None, push=None):
                 pushed.append(tip)
     tip, carried, left = make_train(entries, base, scratch, early=early)
     if pushed and (pushed[0] != tip or not carried):
+        moved = L.out("diff", "--name-only", pushed[0], tip, cwd=scratch).split() if carried else []
+        keep = carried and LAND_EARLY_KEEP != "0" and records_only(moved)
         log(f"the train's early run on {pushed[0][:9]}: its tip moved to {tip[:9]}"
-            + ("" if carried else " (no branch left): cancelled") + "")
+            + ("" if carried else " (no branch left): cancelled")
+            + (f" by its records alone ({len(moved)} files): kept to its end, CI's gate on {tip[:9]} starts from its "
+               "passes" if keep else ""))
         EARLY.pop(pushed[0], None)
         if not carried:
             cancel_early(pushed[0])
+        elif keep:
+            log(f"the train's early run on {pushed[0][:9]}: {early_kept(pushed[0])}")
     for e, why, what in left:
         hint = {"conflict": "merge main in by hand (the drivers do the bookkeeping), then make land again",
                 "records": "its sessions' readings on the merged build moved beyond their instruments' resolution "
@@ -1934,10 +2052,48 @@ def newer_entries(names, which="game", lane_of=None):
     return lane(in_lane(items, which, lane_of))  # (Stage 371) the highest priority's alone
 
 
+class Making:
+    """(Stage 630) A stacked train made (prepare: its merges, its points and records made again on its tip, minutes to
+    hours) on a thread of its own, so the train below settles as soon as its gates end: 586's train passed CI at 10:08
+    on 2026-12-20 and landed at 11:25, behind 589's records made again on the train stacked on it."""
+
+    def __init__(self, entries, base, which):
+        self.result = None
+
+        def go():
+            try:
+                self.result = prepare(entries, base, scratch_dir(1, which), on=base, ref=train_ref(1, which))
+            except Exception as err:  # (its branches stay queued: made again on the next train)
+                log(f"the stacked train on {base[:9]} not made: {type(err).__name__}: {err}")
+        self.thread = threading.Thread(target=go, daemon=True)
+        self.thread.start()
+
+    def alive(self):
+        return self.thread.is_alive()
+
+    def wait(self, s=None):
+        self.thread.join(s)
+
+
+def unmade(made, why):
+    """(Stage 630) A stacked train made while the train below failed or did not land, never gated: its branches queued
+    again as they were, its early run cancelled."""
+    tip, carried = made
+    if EARLY.pop(tip, None):
+        cancel_early(tip)
+    for e, _ in carried:
+        outcome(e["branch"], "queued", train_with=None, train_hint=f"stacked on a train that did not land ({why}): "
+                "gated again on the next")
+    log(f"the stacked train {tip[:9]}: {why}: its {len(carried)} branches wait for the next train")
+
+
 def conduct_once(entries, which="game"):
     """One train for ENTRIES (in the queue's order): what landed, [branch]; the outcomes written. (Stage 309) While
     its gates run, the branches queued since are made a train on its tip and gated at once (land/train2): landed
-    after it where both pass; queued again where it does not land. (Stage 375) WHICH: the lane, its scratch and refs."""
+    after it where both pass; queued again where it does not land. (Stage 375) WHICH: the lane, its scratch and refs.
+    (Stage 630) The stacked train is made on a thread (Making): the train below settles when its gates end, its
+    stacked one's records still being made; the stacked one is gated once made, and settles only after the train
+    below did and its own gates ended (one train moves main at a time, none before its records are made)."""
     with PUSH_LOCK:  # (Stage 375) main as it is: not between another lane's push and its checkout's
         main_tip = L.out("rev-parse", L.MAIN)
     made = prepare(entries, main_tip, scratch_dir(0, which), ref=train_ref(0, which))
@@ -1945,20 +2101,33 @@ def conduct_once(entries, which="game"):
         return []
     tip, carried = made
     names = [e["branch"] for e, _ in carried]
-    gating, stacked = Gating(scratch_dir(0, which), tip, carried, train_ref(0, which)), None
+    gating, stacked, making = Gating(scratch_dir(0, which), tip, carried, train_ref(0, which)), None, None
+
+    def gated(made2):
+        return (made2[0], made2[1], Gating(scratch_dir(1, which), made2[0], made2[1], train_ref(1, which)))
     while gating.alive():
         gating.wait(STACK_POLL_S)
-        if stacked is None and LAND_STACK != "0" and gating.alive():
+        if making is not None and not making.alive():
+            made2, making = making.result, None
+            if made2:
+                stacked = gated(made2)
+        if stacked is None and making is None and LAND_STACK != "0" and gating.alive():
             newer = boarded(newer_entries(names, which))  # (Stage 499: the queue's own rule, not past it)
             if newer:
-                made2 = prepare(newer, tip, scratch_dir(1, which), on=tip, ref=train_ref(1, which))
-                if made2:
-                    stacked = (made2[0], made2[1], Gating(scratch_dir(1, which), made2[0], made2[1], train_ref(1, which)))
+                making = Making(newer, tip, which)
     local, state, url = gating.result
     if stacked and state != "ok":
         unstacked(stacked[0], stacked[1], stacked[2], f"the train {tip[:9]} failed")
         stacked = None
     landed = settle(tip, main_tip, carried, names, local, state, url, train_ref(0, which))
+    if making is not None:  # (Stage 630) still made when the train below settled: gated once made, and only then
+        making.wait()
+        made2 = making.result
+        if made2 and not (state == "ok" and landed):
+            unmade(made2, f"the train {tip[:9]} " + ("failed" if state != "ok" else "did not land"))
+            return landed
+        if made2:
+            stacked = gated(made2)
     if stacked:
         tip2, carried2, gating2 = stacked
         if not landed:
@@ -2068,6 +2237,14 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
     """A train's verdict acted on: landed (main and its branches pushed at once), or failed (alone: out of the queue;
     else halved, the first half gated next). What landed, [branch]; None where main moved meanwhile."""
     log(f"the train {tip[:9]}: {'local tier failed' if local != 'ok' else 'CI ' + state} {url}")
+    if local == "ok" and state == "timeout":  # (Stage 632) no verdict: its branches queued again as they were
+        cancel_run(url)
+        for e, _ in carried:
+            outcome(e["branch"], "queued", train_with=None, train_hint=f"its train's CI gave no verdict in time ({url}): "
+                    "queued again as it was")
+        log(f"the train {tip[:9]}: no verdict from CI: {', '.join(names)} queued again as they were")
+        timed_out(tip, names, url)
+        return []
     try:
         note_flakes(tip, url, names, flakes_of(tip, local, url))
     except OSError as e:
@@ -2518,6 +2695,12 @@ def banner(args=None, branch=None, head=None, state=None, now=None):
     once (then marked said); a conflict, a records' move or a failure while the branch stands where it was queued."""
     if branch is None:
         stalled_banner()
+        if not os.environ.get("GITHUB_ACTIONS"):
+            try:  # (Stage 628) what waited too long, put to the Inbox and its owner (once in ten minutes on the machine)
+                import alarms
+                alarms.check(known_reader=lambda: main_known())
+            except Exception as e:  # never a make's failure
+                print(f"alarms: not checked ({str(e)[:120]})", file=sys.stderr)
         try:  # (Stage 448) the lands since this worktree's last make (tools/peers.py)
             import peers
             peers.banner()
@@ -2528,6 +2711,11 @@ def banner(args=None, branch=None, head=None, state=None, now=None):
         if not branch or branch == "main":
             return 0
         tools_banner()
+        try:
+            import alarms
+            alarms.banner(branch)
+        except Exception:
+            pass
     s = L.load_state(branch) if state is None else state
     what, at = s.get("train"), s.get("train_at", 0)
     now = time.time() if now is None else now
@@ -2980,6 +3168,8 @@ def self_tests():
     self_test_493()
     self_test_499()
     self_test_618()
+    self_test_630()
+    self_test_632()
     self_test_506()
     self_test_348()
     self_test_355()
@@ -3724,6 +3914,237 @@ def self_test_493():
                 os.environ["LAND_STATE_DIR"] = saved_dir
 
 
+def self_test_632():
+    """(Stage 632) A train's run still running at the wait's end is waited for while its jobs finish, then (stalled,
+    or past the hard limit) "timeout": its branches queued again as they were, never failed; a second timeout asks the
+    inbox; a failed run whose failures were not read is read again before the train is failed."""
+    url = "https://x/actions/runs/9/job/1"
+    names = ("log", "note_cost", "passed_before", "build_failed", "jobs_done", "ci_forgiven", "outcome", "cancel_run",
+             "timed_out", "note_flakes", "flakes_of", "WAIT_S", "CI_STALL_S", "CI_HARD_S", "JOBS_LOOK_S")
+    saved = {n: globals()[n] for n in names}
+    saved_l = (L.git, L.LAND_CI, L.ci_state, L.CI_POLL_S)
+    clock = [1000.0]
+    saved_time = time.time
+    said, outs, cancelled = [], [], []
+    try:
+        time.time = lambda: clock[0]
+        L.git = lambda *a, **k: subprocess.CompletedProcess(a, 0, "origin\n", "")
+        L.LAND_CI, L.CI_POLL_S = "1", 0
+        globals().update(log=said.append, note_cost=lambda tip, url: None, passed_before=lambda tip, entries: None,
+                         build_failed=lambda run: None, WAIT_S=100.0, CI_STALL_S=50.0, CI_HARD_S=400.0,
+                         JOBS_LOOK_S=0.0)
+
+        def polls(states, step=20.0):
+            it = iter(states)
+
+            def state(t):
+                clock[0] += step
+                return next(it)
+            return state
+        # running past the wait, its jobs finishing each look: waited for, then ok (the old way: failed at 100 s)
+        done = iter(range(1, 100))
+        globals()["jobs_done"] = lambda run: next(done)
+        L.ci_state = polls([("running", url)] * 12 + [("ok", url)])
+        assert ci_gate("a" * 40, [], ref="land/train") == ("ok", url), said
+        assert any("waited for" in l for l in said), said
+        # running, no job finished in CI_STALL_S: timeout, not failed
+        globals()["jobs_done"] = lambda run: 3
+        L.ci_state = polls([("running", url)] * 40)
+        said.clear()
+        assert ci_gate("b" * 40, [], ref="land/train") == ("timeout", url), said
+        assert any("no job finished" in l for l in said), said
+        # jobs keep finishing, but past the hard limit: timeout
+        done = iter(range(1, 1000))
+        globals()["jobs_done"] = lambda run: next(done)
+        clock[0] = 1000.0
+        L.ci_state = polls([("queued", url)] * 100)
+        assert ci_gate("c" * 40, [], ref="land/train") == ("timeout", url)
+        assert clock[0] - 1000.0 >= 400.0
+        # GitHub cannot say the jobs: the first look counts as no progress past the stall
+        globals()["jobs_done"] = lambda run: None
+        L.ci_state = polls([("running", url)] * 40)
+        assert ci_gate("d" * 40, [], ref="land/train") == ("timeout", url)
+        # a failed run whose failures were not read: read again; the second read forgives (main's known failure)
+        reads = iter([None, "lab_tests.rest.8 (main fails it)"])
+
+        def forgiving(tip, url):
+            note = next(reads)
+            (UNREAD.add if note is None else UNREAD.discard)(tip)
+            return note
+        globals()["ci_forgiven"] = forgiving
+        L.ci_state = polls([("failed", url), ("failed", url)])
+        assert ci_gate("e" * 40, [], ref="land/train") == ("ok", url)
+        # read and not forgiven at once: failed at once (the train's own failure)
+        globals()["ci_forgiven"] = lambda tip, url: UNREAD.discard(tip)
+        L.ci_state = polls([("failed", url)])
+        assert ci_gate("f" * 40, [], ref="land/train") == ("failed", url)
+        # never read: failed after FORGIVE_TRIES more reads
+        n = [0]
+
+        def unread(tip, url):
+            n[0] += 1
+            UNREAD.add(tip)
+        globals()["ci_forgiven"] = unread
+        L.ci_state = polls([("failed", url)] * 10)
+        assert ci_gate("g" * 40, [], ref="land/train") == ("failed", url) and n[0] == FORGIVE_TRIES + 1, n
+        UNREAD.clear()
+        # settle on a timeout: the run cancelled, every branch queued again as it was, none out of the queue
+        timeouts = []
+        globals().update(outcome=lambda b, o, **k: outs.append((b, o)), cancel_run=cancelled.append,
+                         timed_out=lambda tip, names, url: timeouts.append(names),
+                         note_flakes=lambda *a: 1 / 0, flakes_of=lambda *a: 1 / 0)
+        carried = [({"branch": "stage-1", "tip": "a"}, "c1"), ({"branch": "stage-2", "tip": "b"}, "c2")]
+        assert settle("T", "M", carried, ["stage-1", "stage-2"], "ok", "timeout", url, train_ref(0)) == []
+        assert outs == [("stage-1", "queued"), ("stage-2", "queued")] and cancelled == [url], (outs, cancelled)
+        assert timeouts == [["stage-1", "stage-2"]]
+    finally:
+        time.time = saved_time
+        globals().update(saved)
+        L.git, L.LAND_CI, L.ci_state, L.CI_POLL_S = saved_l
+    # timed_out: the first noted, a second within the day asks the inbox, one a day later does not
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        saved_c, saved_m, saved_w = L.cache_dir, L.MAIN, L.worktrees
+        saved_log = globals()["log"]
+        try:
+            L.cache_dir, L.MAIN, L.worktrees = (lambda: d), "main", (lambda: ([], d))
+            globals()["log"] = lambda *a: None
+            asked = []
+            ask = lambda summary, **k: asked.append((summary, k))
+            gh = os.environ.pop("GITHUB_ACTIONS", None)
+            assert not timed_out("t1", ["stage-1"], url, now=1000.0, ask=ask) and asked == []
+            assert timed_out("t2", ["stage-2"], url, now=2000.0, ask=ask) and asked[0][1]["kind"] == "question"
+            assert "2 trains" in asked[0][0] and "stage-2" in asked[0][0], asked
+            assert not timed_out("t3", ["stage-3"], url, now=2000.0 + 25 * 3600, ask=ask) and len(asked) == 1
+            if gh is not None:
+                os.environ["GITHUB_ACTIONS"] = gh
+        finally:
+            L.cache_dir, L.MAIN, L.worktrees = saved_c, saved_m, saved_w
+            globals()["log"] = saved_log
+    print("train: self-test 632 ok")
+
+
+def self_test_630():
+    """(Stage 630) Records do not hold the train: (A) a tip moved by its records alone keeps its early run to its end,
+    any other move does not; (B) a stacked train made beside the lane: the train below settles first, the stacked one
+    gated once made and settled after it, never two at once; the train below failing while it is made: its branches
+    queued again, its early run cancelled, nothing of it settled."""
+    import contextlib
+    import io
+    import threading as th
+    # (A) what moved
+    assert records_only(["bench/verify/alum.jsonl", "data/times.json", "data/pace.json", "bench/sessions/demo.jsonl"])
+    assert not records_only(["bench/verify/alum.jsonl", "native/core/src/sim.cpp"]) and not records_only([])
+    assert not records_only(["data/experiments.json"])                                  # data, but not a record
+    # (A) what CI's gate on the moved tip runs again is the result cache's own keying (tools/gate_cache.py): an entry
+    # whose reads are unknown (no map, no `reads:` labels) is keyed by its binary and all of DATA, so a record made
+    # again runs it again; one labelled with what it reads runs again where that moved, and stands where it did not
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import gate_cache
+    import subprocess as sp
+    import tempfile
+    assert all(any(f.startswith(d + "/") or f.startswith(d) for d in gate_cache.DATA) for f in RECORD_FILES), gate_cache.DATA
+    with tempfile.TemporaryDirectory() as root:
+        def write(path, text):
+            os.makedirs(os.path.dirname(os.path.join(root, path)), exist_ok=True)
+            open(os.path.join(root, path), "w").write(text)
+        for f in ("bench/verify/alum.jsonl", "data/times.json", "data/experiments.json"):
+            write(f, "1\n")
+        sp.run(["git", "-C", root, "init", "-q"], check=True)
+        sp.run(["git", "-C", root, "add", "-A"], check=True)
+        sp.run(["git", "-C", root, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false",
+                "commit", "-q", "-m", "a"], check=True)
+        prints = lambda: (gate_cache.fingerprint(gate_cache.DATA, root=root), gate_cache.fingerprint(["bench/verify"], root=root),
+                          gate_cache.fingerprint(["data/experiments.json"], root=root))
+        before = prints()
+        write("bench/verify/alum.jsonl", "2\n")                                       # the train made a record again
+        after = prints()
+        assert after[0] != before[0], "an entry of unknown reads not run again"
+        assert after[1] != before[1], "a reader of bench/verify not run again"
+        assert after[2] == before[2], "an entry that reads no record run again"
+    states = iter(["running", "running", "failed"])
+    slept = []
+    assert early_kept("e", state_of=lambda sha: (next(states), "u"), most_s=999, poll_s=1, sleep=slept.append) == "failed"
+    assert slept == [1, 1]
+    clock = [0.0]
+    assert early_kept("e", state_of=lambda sha: ("running", "u"), most_s=10, poll_s=4, sleep=lambda s: clock.__setitem__(
+        0, clock[0] + s), now=lambda: clock[0]) == "running" and clock[0] >= 10            # waited MOST_S at most
+    saved = {k: globals()[k] for k in ("make_train", "early_kept", "cancel_early", "push_early", "outcome", "LAND_EARLY_KEEP")}
+    saved_out = L.out
+    try:
+        for moved, keep in ((["bench/verify/alum.jsonl", "data/times.json"], True), (["native/x.cpp", "bench/verify/a"], False)):
+            kept, cancelled = [], []
+
+            def fake_make(entries, base, scratch, early=None):
+                early("T0" * 20, [({"branch": "stage-1"}, "c")])
+                return "T1" * 20, [({"branch": "stage-1"}, "c")], []
+            globals().update(make_train=fake_make, early_kept=lambda sha: kept.append(sha) or "ok",
+                             cancel_early=cancelled.append, push_early=lambda tip, es, ref: True,
+                             outcome=lambda *a, **k: None, LAND_EARLY_KEEP="1")
+            L.out = lambda *a, **k: "\n".join(moved)
+            with contextlib.redirect_stdout(io.StringIO()):
+                got = prepare([{"branch": "stage-1"}], "m" * 40, "s", ref="land/train")
+            assert got[0] == "T1" * 20 and (kept == ["T0" * 20]) == keep and not cancelled, (moved, kept)
+    finally:
+        globals().update(saved)
+        L.out = saved_out
+    # (B) the stacked train made on a thread: the train below settles while it is made
+    saved = {k: globals()[k] for k in ("prepare", "gates", "settle", "cancel_run", "cancel_early", "outcome",
+                                        "newer_entries", "scratch_dir", "STACK_POLL_S", "LAND_STACK", "boarded")}
+    saved_out = L.out
+    try:
+        for a_state in ("ok", "failed"):
+            making, a_done, b_started, order, said, cancelled = th.Event(), th.Event(), th.Event(), [], [], []
+            busy = th.Lock()
+
+            def fake_prepare(entries, base, scratch, on=None, ref=None):
+                if not on:
+                    return "A" * 40, [(e, "c") for e in entries]
+                order.append("B made from")
+                b_started.set()
+                a_done.wait(2)                       # its records still made after the train below settled
+                making.wait(2)
+                order.append("B made")
+                EARLY["B" * 40] = ref
+                return "B" * 40, [(e, "c") for e in entries]
+
+            def fake_gates(scratch, tip, entries, ref=None, halt=None):
+                if tip[0] == "B":
+                    order.append("B gated")
+                    return "ok", "ok", "u2"
+                b_started.wait(2)                        # its gates end while the stacked train is being made
+                return "ok", a_state, "u1"
+
+            def fake_settle(tip, main_tip, carried, names, local, state, url, ref):
+                assert busy.acquire(blocking=False), "two trains settled at once"
+                try:
+                    order.append(f"{tip[0]} settled on {main_tip[0]}")
+                    if tip[0] == "A":
+                        a_done.set()
+                        th.Timer(0.05, making.set).start()
+                    return names if state == "ok" else []
+                finally:
+                    busy.release()
+            globals().update(prepare=fake_prepare, gates=fake_gates, settle=fake_settle, cancel_run=cancelled.append,
+                             cancel_early=cancelled.append, outcome=lambda b, train, **more: said.append((b, train)),
+                             STACK_POLL_S=0.01, LAND_STACK="1", boarded=lambda es: es, scratch_dir=lambda n=0, which="game": f"s{n}",
+                             newer_entries=lambda names, which="game": [{"branch": "stage-3"}])
+            L.out = lambda *a, **k: "m" * 40
+            with contextlib.redirect_stdout(io.StringIO()):
+                got = conduct_once([{"branch": "stage-1"}])
+            if a_state == "ok":
+                assert got == ["stage-1", "stage-3"], (got, order, said)
+                assert order == ["B made from", "A settled on m", "B made", "B gated", "B settled on A"], order
+            else:
+                assert got == [] and order == ["B made from", "A settled on m", "B made"], order    # B never gated
+                assert ("stage-3", "queued") in said and cancelled == ["B" * 40], (said, cancelled)
+            EARLY.pop("B" * 40, None)
+    finally:
+        globals().update(saved)
+        L.out = saved_out
+    print("train: self-test 630 ok")
+
+
 def self_test_618():
     """(Stage 618) A train failed on golden records alone, which no merge marked, is made again once with them marked;
     not where anything else failed, a known failure of main's alone, a local tier, or the same train a second time."""
@@ -4229,6 +4650,7 @@ def self_test_337():
 
 def main(argv):
     if argv[:1] == ["--self-test"]:
+        ci.no_github()  # (Stage 626)
         import tempfile  # (Stage 597) never the user's own list of approvals
         os.environ["CHEM_APPROVALS"] = tempfile.mkdtemp(prefix="approvals.")
         return self_test()
@@ -4236,6 +4658,10 @@ def main(argv):
         print(f"train: {argv[1]} queued, {enqueue(*argv[1:])} in the queue")
         return 0
     if argv[:1] == ["conduct"]:
+        # (Stage 626) the conductor's questions to GitHub come first: near the limit the others wait, not it (its
+        # children too: the land's and the gates' tools it runs)
+        os.environ["CI_PRIORITY"] = "1"
+        ci.PRIORITY = True
         return conduct()
     if argv[:1] == ["queue"]:
         return show_queue()

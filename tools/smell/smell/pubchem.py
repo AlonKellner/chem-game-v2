@@ -101,23 +101,30 @@ def odour_rows() -> pd.DataFrame:
     return t
 
 
-_NUMBER = r"(\d+(?:[.,]\d+)?(?:\s*[xX×]\s*10\s*[-+]?\s*\d+)?)"
-_UNIT = r"(ppm|ppb|mg\s*/\s*(?:cu\.?\s*m|m\s*3|m³|m\^3)|[uµμ]g\s*/\s*(?:cu\.?\s*m|m\s*3|m³|m\^3)|\[ppm\]|\[mg/m3\])"
+# a number: thousands by commas ("2,500", "36,000": Stage 637, read before as 2.5 and 36), else a decimal point or comma
+_NUMBER = r"((?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:[.,]\d+)?)(?:\s*[xX×]\s*10\s*[-+]?\s*\d+)?)"
+_UNIT = r"(ppm|ppb|[uµμ]l\s*/\s*l\b|mg\s*/\s*(?:cu\.?\s*m|m\s*3|m³|m\^3)|[uµμ]g\s*/\s*(?:cu\.?\s*m|m\s*3|m³|m\^3)|\[ppm\]|\[mg/m3\])"
 _AMOUNT = re.compile(_NUMBER + r"(?:\s*(?:to|-|–)\s*" + _NUMBER + r")?\s*" + _UNIT, re.I)
 _NOT_AIR = re.compile(r"water|aqueous|solution|taste|mg\s*/\s*l\b|mg/kg|[uµμ]g\s*/\s*l\b|in oil|in milk", re.I)
 
 
 def _number(text: str) -> float:
-    text = text.replace(",", ".").replace(" ", "")
+    text = text.replace(" ", "")
+    text = text.replace(",", "") if re.match(r"\d{1,3}(?:,\d{3})+(?!\d)", text) else text.replace(",", ".")
     m = re.fullmatch(r"(\d+(?:\.\d+)?)[xX×]10([-+]?\d+)", text)
     return float(m.group(1)) * 10.0 ** int(m.group(2)) if m else float(text)
 
 
-def amounts_ppm(statement: str, mass: float) -> list[float]:
-    """Every concentration in air a statement gives, as ppm by volume at 25 C (mg/m3 times 24.45 over the molar mass)."""
+_IRRITATES = re.compile(r"irritat\w*\s+(?:odou?r\s+)?conc", re.I)  # "Irritating concn = 72 mg/cu m": not an odour threshold
+
+
+def amounts_ppm(statement: str, mass: float, irritation: bool = False) -> list[float]:
+    """Every concentration in air a statement gives as an odour threshold, as ppm by volume at 25 C (mg/m3 times
+    24.45 over the molar mass). `irritation`: instead, the amounts it gives as the concentration that irritates
+    (Stage 637: these were read as odour thresholds before)."""
     out = []
     for clause in re.split(r";|\.\s+(?=[A-Z])|,\s*(?=in\s)", statement):
-        if _NOT_AIR.search(clause):
+        if _NOT_AIR.search(clause) or bool(_IRRITATES.search(clause)) != irritation:
             continue
         for m in _AMOUNT.finditer(clause):
             values = [_number(m.group(1))] + ([_number(m.group(2))] if m.group(2) else [])
@@ -125,7 +132,7 @@ def amounts_ppm(statement: str, mass: float) -> list[float]:
             for v in values:
                 if v <= 0.0:
                     continue
-                if "ppm" in unit:
+                if "ppm" in unit or unit.endswith("l/l"):  # microlitres a litre of air: parts per million by volume
                     out.append(v)
                 elif "ppb" in unit:
                     out.append(v * 1e-3)
@@ -136,10 +143,17 @@ def amounts_ppm(statement: str, mass: float) -> list[float]:
     return out
 
 
-def threshold_rows() -> pd.DataFrame:
+READ_637 = "pubchem_thresholds_v2.pkl"
+
+
+def threshold_rows(kept: str = "pubchem_thresholds.pkl") -> pd.DataFrame:
     """By molecule: `log_odt_ppm`, the mean of the logs of every threshold in air its statements give; `values`,
-    how many; `spread`, their standard deviation in log units (the sources' own disagreement)."""
-    path = cache.made("rows", "pubchem_thresholds.pkl")
+    how many; `spread`, their standard deviation in log units (the sources' own disagreement).
+
+    `kept`: the cache's file. The default is Stage 593's reading, which every kept fit and fold of Stages 593 to
+    619 was made with (before Stage 637 read thousands with commas, microlitres a litre, and the concentration
+    that irritates apart: some 20 statements); `READ_637` is the reading with them, the lab rows' (`lab.py`)."""
+    path = cache.made("rows", kept)
     if path.exists():
         return pd.read_pickle(path)
     st = structures()
