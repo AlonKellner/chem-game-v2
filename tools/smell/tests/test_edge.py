@@ -126,3 +126,40 @@ def test_the_knobs_panel_holds_every_number_of_a_row(tmp_path, monkeypatch):
     path = review.knobs_write(str(tmp_path / "knobs.html"), {"with": "with its softnesses"})
     text = open(path, encoding="utf-8").read()
     assert "__DATA__" not in text and "u_after" in text and "soft before" in text
+
+
+def test_the_middle_of_several_starts_is_a_rows_most_central_finding_and_ignores_one_astray():
+    rng = np.random.default_rng(0)
+    true = rng.uniform(0.2, 0.8, (7, 16)).astype(np.float32)
+    starts = np.stack([np.clip(true + rng.normal(0, 0.02, true.shape), 0, 1) for _ in range(5)]).astype(np.float32)
+    starts[3, 2] = rng.uniform(0, 1, 16)  # one start's finding of one row gone astray
+    rows, which = learned.middle_of(starts)
+    assert all((rows[i] == starts[which[i], i]).all() for i in range(7))  # every row is a finding, whole
+    assert which[2] != 3 and np.abs(rows - true).max() < 0.08
+    median, none = learned.middle_of(starts, "median")
+    assert (none == -1).all() and np.abs(median - true).max() < 0.05
+    same = learned.agree(rows, starts[0])
+    dealt = learned.agree(rows, starts[0][rng.permutation(7)])
+    assert same["knobs"] > 0.9 and same["nearer"] == 1.0 and dealt["nearer"] < 0.7
+
+
+def test_a_number_is_put_at_rest_only_where_the_eye_sees_no_change():
+    from smell import tell
+
+    model = learned.Found(["a", "b", "c"], np.zeros((3, 16), np.float32), config={"fixed": {"direction": 0.15}, "edge": "two"})
+    names = learned.numbers_of(model.look)
+    at = {n: k for k, n in enumerate(names)}
+    rows = np.tile(np.array([0.8, 0.5, 0.5, 0.3, 0.5, 0.5] + [0.5] * 8 + [0.0, 0.0], np.float32), (3, 1))
+    for n in ("curl", "wiggle", "breakup", "rough"):
+        rows[:, at[n]] = 0.0
+    rows[0, at["soft before"]] = 0.6  # an edge plainly soft: seen close up, whatever the glyph's size hides
+    rows[1, at["curl"]] = 0.8  # a swirl anyone sees
+    rows[2, at["soft after"]] = 0.004  # a softness of a hundredth of a pixel
+    out, report = tell.at_rest(model, rows, size=96)
+    assert out[0, at["soft before"]] == rows[0, at["soft before"]] and out[1, at["curl"]] == rows[1, at["curl"]]  # what is seen stays
+    assert out[2, at["soft after"]] == 0.0 and report["numbers"]["soft after"]["at_rest"] == 1  # what is not seen goes to nothing
+    assert (out[:, :6] == rows[:, :6]).all() and (out[:, at["scale"]] == rows[:, at["scale"]]).all()  # the colours and the numbers with no nothing are never touched
+    none, _ = tell.at_rest(model, rows, seen=0.0, size=96)
+    assert (none == rows).all()  # no pixel may change: nothing put at rest
+    same = tell.pictures(tell.looks_from(model, rows), None, 2, 96, 0)
+    assert (tell.changed(same, same) == 0).all() and (tell.changed(same, 255 - same) > 0.9).all()

@@ -201,6 +201,18 @@ def _main(argv: list[str] | None = None) -> int:
     p.add_argument("--source", default="lab_d8", help="with --wide: the kept table of the lab's own looks it begins from (none of them moves)")
     p.add_argument("--part", type=int, default=64, help="with --wide: how many rows a part finds")
     p.add_argument("--spend", type=float, default=0.0, help="with --wide: no part is begun that would end after so many seconds (0: all of them)")
+    p = sub.add_parser("middle", help="(Stage 659) one table of several starts': each row from its most central start (the L1 medoid)")
+    p.add_argument("--of", required=True, help="the kept tables (the starts), by commas")
+    p.add_argument("--name", required=True, help="what the table is kept as")
+    p.add_argument("--how", default="medoid", choices=["medoid", "median"])
+    p.add_argument("--against", help="another kept table: how far the two agree")
+    p = sub.add_parser("rest", help="(Stage 659) a kept table's numbers put at their nothing where the eye cannot tell and the recognition holds")
+    p.add_argument("--device", default="cpu")
+    p.add_argument("--name", required=True, help="the kept table")
+    p.add_argument("--keep", help="what the table at rest is kept as (none: reported alone)")
+    p.add_argument("--by", default="siglip2", help="the encoder the recognition is by (not one of the finding's)")
+    p.add_argument("--margin", type=float, default=None, help="how much of the recognition may be lost (tell.REST)")
+    p.add_argument("--seen", default="", help="the share of a look's pixels that may change (tell.SEEN); several by commas: each tried and reported, the first kept")
     p = sub.add_parser("relatives", help="(Stage 639) how relatives' smells differ: learned on four folds' rows, a fold's rows given a relative's smell and scored")
     p.add_argument("--fold", type=int, default=0)
     p.add_argument("--space", default="S3", choices=["S1", "S2", "S3"])
@@ -657,6 +669,46 @@ def _main(argv: list[str] | None = None) -> int:
             got = learned.found_together(drawn, critics, [t[keep] for t in ts], qs[keep], rng, args.steps, args.tell, said=say, first=first, rate=args.rate, pin=pin, l1=args.l1)
             model = learned.Found([ids[k] for k in keep], got, config=config)
         print(learned.found_keep(model, args.name))
+        return 0
+    if args.cmd == "middle":  # (Stage 659) several starts' rows as one table
+        import numpy as np
+
+        from smell import learned
+
+        starts = [learned.found_table(n) for n in args.of.split(",")]
+        assert all(t is not None for t in starts), [n for n, t in zip(args.of.split(","), starts) if t is None]
+        ids = starts[0].ids
+        rows, which = learned.middle_of(np.stack([t.of(ids) for t in starts]), args.how)
+        config = {k: v for k, v in starts[0].config.items() if k != "seed"} | {"of": args.of.split(","), "middle": args.how, "from": [int(w) for w in which]}
+        print(learned.found_keep(learned.Found(ids, rows, config=config), args.name))
+        if args.how == "medoid":
+            print("rows of each start:", {n: int((which == k).sum()) for k, n in enumerate(args.of.split(","))})
+        pairs = [learned.agree(starts[i].of(ids), starts[j].of(ids)) for i in range(len(starts)) for j in range(i + 1, len(starts))]
+        if pairs:
+            print("two starts agree (the pairs' mean): " + ", ".join(f"{k} {np.mean([p[k] for p in pairs]):.2f}" for k in pairs[0] if k != "each"))
+        if args.against:
+            a = learned.agree(rows, learned.found_table(args.against).of(ids))
+            print(f"against {args.against}: " + ", ".join(f"{k} {v:.2f}" for k, v in a.items() if k != "each"))
+        return 0
+    if args.cmd == "rest":  # (Stage 659) numbers at their nothing where neither the eye nor the recognition can tell
+        import json as _json
+
+        from smell import learned, procedural, tell
+        from smell.encoders import Encoder
+
+        procedural.SHARP = True  # as the game draws
+        model = learned.found_table(args.name)
+        enc, smells, margin = Encoder(args.by, args.device), tell.lab_smells(), tell.REST if args.margin is None else args.margin
+        shares = [float(v) for v in args.seen.split(",") if v] or [tell.SEEN]
+        rows, report = tell.rested(model, enc, smells, margin, shares[0], said=lambda line: print(line, flush=True))
+        print(_json.dumps(report, indent=1))
+        for share in shares[1:]:  # what a looser or a stricter eye would do, reported alone
+            more, got = tell.at_rest(model, model.rows, share)
+            after = tell.sighted(learned.Found(model.ids, more, drawn=model.look, config=model.config), enc, smells)
+            print(f"under {share:.3f} of the pixels changed: a row has {got['a_row']} of {got['of']} numbers at rest (" + ", ".join(f"{n} {v['at_rest']}" for n, v in got["numbers"].items())
+                  + f"); recognised {report['recognised_before']:.3f} -> {after:.3f}", flush=True)
+        if args.keep and report.get("kept", True):
+            print(learned.found_keep(learned.Found(model.ids, rows, config=model.config | {"rest": {k: v for k, v in report.items() if k != "numbers"}}), args.keep))
         return 0
     if args.cmd == "relatives":
         import json

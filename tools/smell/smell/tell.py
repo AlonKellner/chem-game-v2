@@ -214,6 +214,84 @@ def same_to_the_eye(pics: np.ndarray, apart: np.ndarray, names: list[str], jnd: 
     }
 
 
+# ---- a number at rest (Stage 659)
+
+REST = 0.01  # how much of the recognition (D1) the table may lose to its numbers put at rest
+SEEN = 0.02  # the share of a look's pixels that may change by more than a just-noticeable step (`JND`) and the look be called unchanged
+
+
+def changed(a: np.ndarray, b: np.ndarray, jnd: float = JND) -> np.ndarray:
+    """Of each look's pixels (`a`, `b`: (n, moments, h, w, 3) of bytes, the same moments), the share that differ by
+    more than `jnd` in OKLab: the greater of **as the eye pools a glyph** (`axes._oklab`'s blur) and **close up**
+    (every pixel its own: the overlay zoomed in, where an edge's softness is as wide as the bands make it). Pixel
+    by pixel, so it is stricter than D2's "the same look": a look whose bands have moved has changed."""
+    n = len(a)
+    pooled = (np.linalg.norm(axes._oklab(a) - axes._oklab(b), axis=-1) > jnd).reshape(n, -1).mean(axis=1)
+    near = (np.linalg.norm(axes.oklab_of(a.astype(np.float64) / 255.0) - axes.oklab_of(b.astype(np.float64) / 255.0), axis=-1) > jnd).reshape(n, -1).mean(axis=1)
+    return np.maximum(pooled, near)
+
+
+def at_rest(model, rows: np.ndarray, seen: float = SEEN, jnd: float = JND, moments: int = 2, size: int = SIZE, seed: int = 0) -> tuple[np.ndarray, dict]:
+    """The rows with every number of the form put **at its nothing** where the eye sees no change (the user,
+    2026-12-21: "When values can be zeroed out without losing performance or changing a lot visually, I want to do
+    it ... a simple rule of zeroing if the visual change and performance change are small enough"). A number is
+    put at rest in a row when under `seen` of the look's pixels change by more than a just-noticeable step
+    (`changed`), at the same moments of its motion. The numbers are tried from the one that changes least, each on
+    the rows as they then stand, and **always against the look as found**: several put at rest together still
+    change under `seen` of it. The report: by number, how many rows it is put at rest in, how many it could be
+    alone, and the share of pixels it changes (the rows' median)."""
+    names = learned.numbers_of(model.look)
+    paid = [(k, n) for k, n in enumerate(names) if n in learned.NOTHING]
+    rows = np.asarray(rows, dtype=np.float32)
+    see = lambda r: pictures(looks_from(model, r), None, moments, size, seed)  # noqa: E731
+    found = see(rows)
+
+    def put(r, k, name):
+        r = r.copy()
+        r[:, k] = learned.NOTHING[name]
+        return r
+
+    alone = {name: changed(found, see(put(rows, k, name)), jnd) for k, name in paid}
+    out, report = rows.copy(), {}
+    for k, name in sorted(paid, key=lambda kn: float(np.median(alone[kn[1]]))):
+        ok = (changed(found, see(put(out, k, name)), jnd) < seen) & (out[:, k] != learned.NOTHING[name])
+        out[ok, k] = learned.NOTHING[name]
+        report[name] = {"at_rest": int(ok.sum()), "could_alone": int((alone[name] < seen).sum()), "changes_median": round(float(np.median(alone[name])), 4),
+                        "found_at_most": round(float(rows[ok, k].max()), 3) if ok.any() else None}  # fmt: skip
+    return out, {"numbers": report, "rows": len(rows), "seen": seen, "jnd": jnd,
+                 "a_row": round(float(np.mean([(out[:, k] == learned.NOTHING[name]) for k, name in paid]) * len(paid)), 2), "of": len(paid)}  # fmt: skip
+
+
+def sighted(model, enc, smells: dict, seeds: tuple = (0, 1, 2)) -> float:
+    """D1 in short: the lab's looks' sightings recognised among them (`recognised`'s top-1), over `seeds`."""
+    looks = lab_looks(model, smells)
+    n = len(smells["ids"])
+    own, out = np.repeat(np.arange(n), MOMENTS), []
+    for seed in seeds:
+        pics = pictures(looks, None, MOMENTS, SIZE, seed)
+        seen = sightings(pics.reshape(n * MOMENTS, *pics.shape[2:]), seed)
+        out.append(recognised(enc.images(pics[:, 0]), enc.images(seen), own)["top1"])
+    return float(np.mean(out))
+
+
+def rested(model, enc, smells: dict, margin: float = REST, seen: float = SEEN, said=None) -> tuple[np.ndarray, dict]:
+    """A table's rows with their numbers at rest (`at_rest`), **held to the recognition**: the lab's looks'
+    sightings recognised (`sighted`) may fall by `margin` at most; where they fall by more the share of pixels
+    that may change is halved and it is tried again (three times; then nothing is put at rest)."""
+    before = sighted(model, enc, smells)
+    for _ in range(4):
+        rows, report = at_rest(model, model.rows, seen)
+        after = sighted(learned.Found(model.ids, rows, drawn=model.look, config=model.config), enc, smells)
+        report |= {"recognised_before": round(before, 4), "recognised_after": round(after, 4), "margin": margin}
+        if said:
+            said(f"under {seen:.3f} of the pixels changed: a row has {report['a_row']} of {report['of']} numbers at rest ("
+                 + ", ".join(f"{n} {v['at_rest']}" for n, v in report["numbers"].items()) + f"); recognised {before:.3f} -> {after:.3f}")
+        if before - after <= margin:
+            return rows, report
+        seen *= 0.5
+    return model.rows.copy(), report | {"kept": False}
+
+
 # ---- other eyes
 
 _CVD = {  # Machado, Oliveira and Fernandes 2009, severity 1: linear RGB as a dichromat sees it

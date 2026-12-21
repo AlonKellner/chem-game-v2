@@ -515,6 +515,39 @@ def found_by_parts(drawn, critics: list, ts: list, qs, rows: np.ndarray, done: n
     return rows, done
 
 
+def middle_of(rows: np.ndarray, how: str = "medoid") -> tuple[np.ndarray, np.ndarray]:
+    """One table of several starts' (Stage 659; the user's design, 2026-12-21: "several findings from different
+    random starts and their L1 centroid", so that a start gone astray is ignored). `rows`: (starts, n, P), every
+    start's rows in one order. `medoid` (chosen: inbox question 107): of a row's findings, **the one with the least
+    summed L1 distance to the others**, row by row: the L1 centre held to what a finding made. `median`: the point
+    of least summed L1 distance anywhere, number by number: a look no start found (measured: it loses the
+    recognition, TDD 659 section 4). Also which start each row is of (-1: none)."""
+    rows = np.asarray(rows, dtype=np.float32)
+    assert rows.ndim == 3 and len(rows) >= 1
+    if how == "median":
+        return np.median(rows, axis=0).astype(np.float32), np.full(rows.shape[1], -1)
+    assert how == "medoid", how
+    far = np.abs(rows[:, None] - rows[None, :]).sum(axis=3)  # (starts, starts, n)
+    which = far.sum(axis=1).argmin(axis=0)
+    return rows[which, np.arange(rows.shape[1])], which
+
+
+def agree(a: np.ndarray, b: np.ndarray) -> dict:
+    """How far two tables of the same rows agree: each number's correlation over the rows (before its sigmoid),
+    by part; and how often a row is nearer its own row of the other table than another's (L1)."""
+    logit = lambda p: np.log(np.clip(p, 1e-4, 1 - 1e-4) / (1 - np.clip(p, 1e-4, 1 - 1e-4)))  # noqa: E731
+    za, zb = logit(np.asarray(a, dtype=np.float64)), logit(np.asarray(b, dtype=np.float64))
+    with np.errstate(invalid="ignore", divide="ignore"):
+        r = np.array([np.corrcoef(za[:, k], zb[:, k])[0, 1] for k in range(za.shape[1])])
+    far = np.abs(za[:, None, :] - zb[None, :, :]).sum(axis=2)
+    own = np.diag(far)
+    out = {"colours": float(np.nanmean(r[:6])), "knobs": float(np.nanmean(r[6:14])), "each": [round(float(v), 3) for v in r],
+           "nearer": float(np.mean([(own[i] < np.delete(far[i], i)).mean() for i in range(len(own))]))}  # fmt: skip
+    if za.shape[1] > 14:
+        out["softnesses"] = float(np.nanmean(r[14:]))
+    return out
+
+
 def found_keep(model: Found, name: str) -> str:
     """A found table in the cache (numbers and names alone)."""
     path = cache.made("learned", f"table_{name}.npz")

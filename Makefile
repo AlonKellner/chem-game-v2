@@ -515,7 +515,7 @@ SMELL_CACHE ?= $(HOME)/Library/Caches/chem-game-v2/smell
 SMELL_PY := $(SMELL_CACHE)/venv/bin/python
 SMELL := $(SMELL_PY) -I tools/smell/run.py
 .PHONY: smell-row smell-table
-.PHONY: smell-review smell-knobs smell-store smell-env smell-fetch smell-check smell-e1 smell-remote smell-take smell-openpom smell-page smell-e0 smell-axes smell-cost smell-tables smell-rank smell-agree smell-dream smell-texts smell-learned smell-found smell-tell smell-relatives smell-told smell-procedural smell-speak smell-rendered smell-report smell-gallery smell-verdict smell-judge
+.PHONY: smell-review smell-knobs smell-middle smell-rest smell-store smell-env smell-fetch smell-check smell-e1 smell-remote smell-take smell-openpom smell-page smell-e0 smell-axes smell-cost smell-tables smell-rank smell-agree smell-dream smell-texts smell-learned smell-found smell-tell smell-relatives smell-told smell-procedural smell-speak smell-rendered smell-report smell-gallery smell-verdict smell-judge
 smell-env:
 	@mkdir -p $(SMELL_CACHE)
 	$(if $(filter 1,$(COMPILE)),uv pip compile -q --python-version 3.12 tools/smell/requirements.in -o tools/smell/requirements.txt)
@@ -677,6 +677,16 @@ smell-verdict:
 # (Stage 659; the user, 2026-12-21: "an interactive panel where I can play with all knobs freely") every number of a
 # look on a slider, drawn live by the shader, a kept table's rows to start from: build/smell/knobs.html.
 # TABLES='name=label;name=label' (none: today's table); CHECK=1: a headless Chrome has it check itself
+# (Stage 659) one table of several starts': each row from its most central start. OF=a,b,c: the kept tables;
+# HOW=median: the plain middle (measured worse); AGAINST=<table>: how far it agrees with another
+smell-middle:
+	@test -n "$(OF)" -a -n "$(NAME)" || (echo "make smell-middle NAME=<kept as> OF=<start>,<start>,... [HOW=median] [AGAINST=<table>]"; exit 2)
+	@HF_HUB_OFFLINE=1 $(SLOT) --slots 2 --kind test --name smell-middle -- $(SMELL) middle --of "$(OF)" --name $(NAME) $(if $(HOW),--how $(HOW)) $(if $(AGAINST),--against $(AGAINST))
+# (Stage 659) a kept table's numbers put at their nothing where the eye cannot tell and the recognition holds
+# (KEEP=<name>: kept; MARGIN=: of the recognition, 0.01; SEEN=0.02,0.05,0.1: the share of pixels that may change, the first kept, the others reported)
+smell-rest:
+	@test -n "$(NAME)" || (echo "make smell-rest NAME=<kept table> [KEEP=<kept as>] [MARGIN=0.01]"; exit 2)
+	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class short --name "smell-rest ($(notdir $(CURDIR)))" --most $(or $(MOST),420) --quiet 0 -- $(SMELL) rest --device mps --name $(NAME) $(if $(KEEP),--keep $(KEEP)) $(if $(MARGIN),--margin $(MARGIN)) $(if $(SEEN),--seen $(SEEN))
 smell-knobs:
 	@HF_HUB_OFFLINE=1 $(SLOT) --slots 2 --kind test --name smell-knobs -- $(SMELL) review --knobs "$(TABLES)" $(if $(filter 1,$(CHECK)),--selftest)
 smell-review:
