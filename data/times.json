@@ -8,12 +8,12 @@
 			"minutes": 7
 		},
 		"alum": {
-			"screen_s": 1743.5,
+			"screen_s": 1753.5,
 			"reading_s": 395.5,
 			"minutes": 36
 		},
 		"ammine": {
-			"screen_s": 582.2,
+			"screen_s": 584.7,
 			"reading_s": 588.0,
 			"minutes": 20
 		},
@@ -183,7 +183,7 @@
 			"minutes": 3
 		},
 		"gravimetric": {
-			"screen_s": 437.0,
+			"screen_s": 438.3,
 			"reading_s": 295.0,
 			"minutes": 12
 		},
@@ -203,7 +203,7 @@
 			"minutes": 5
 		},
 		"hydrogen_volume": {
-			"screen_s": 3424.6,
+			"screen_s": 3432.1,
 			"reading_s": 126.5,
 			"minutes": 59
 		},
@@ -368,7 +368,7 @@
 			"minutes": 10
 		},
 		"solubility": {
-			"screen_s": 6272.0,
+			"screen_s": 6267.0,
 			"reading_s": 381.5,
 			"minutes": 111
 		},
@@ -408,7 +408,7 @@
 			"minutes": 5
 		},
 		"sulfate": {
-			"screen_s": 439.5,
+			"screen_s": 440.8,
 			"reading_s": 298.5,
 			"minutes": 12
 		},
