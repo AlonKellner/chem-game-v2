@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-21, Stage 681; how the engine is evaluated, and on what)
+
+- `docs/TDD_681_EVALUATION_PROTOCOL.md`, `docs/EVALUATION.md`. Documents only: no behaviour of the lab and no record moves.
+- **The engine is to be judged on 60 published, independently repeated experiments it was not fitted to**: 12 for
+  development, 24 for validation, 24 for a sealed test set. What qualifies, how they are chosen, what is excluded because
+  our data already holds it, and the score with its baseline are fixed before any of them is run.
+
 ## 0.667.0 (2026-12-21, Stage 667; a failure shown on main's own tip by a remote run is main's)
 
 - `docs/TDD_667_MAIN_FAILS_SHOWN_REMOTELY.md`. Tooling only: no behaviour of the lab and no record moves.
