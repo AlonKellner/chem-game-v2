@@ -245,40 +245,39 @@ def same_kind(a: np.ndarray, b: np.ndarray, floor: float, jnd: float = JND) -> n
     return 1.0 - ((colour < jnd) & (form <= floor)).astype(np.float64)
 
 
-def at_rest(model, rows: np.ndarray, seen: float = SEEN, jnd: float = JND, moments: int = 2, size: int = SIZE, seed: int = 0, kind: bool = False) -> tuple[np.ndarray, dict]:
+def at_rest(model, rows: np.ndarray, seen: float = SEEN, jnd: float = JND, moments: int = 2, size: int = SIZE, seed: int = 0, kind=False) -> tuple[np.ndarray, dict]:
     """The rows with every number of the form put **at its nothing** where the eye sees no change (the user,
     2026-12-21: "When values can be zeroed out without losing performance or changing a lot visually, I want to do
     it ... a simple rule of zeroing if the visual change and performance change are small enough"). A number is
     put at rest in a row when under `seen` of the look's pixels change by more than a just-noticeable step
     (`changed`), at the same moments of its motion. The numbers are tried from the one that changes least, each on
     the rows as they then stand, and **always against the look as found**: several put at rest together still
-    change under `seen` of it. `kind`: the looser reading, the same look in kind (`same_kind`), measured beside
-    it for the user to choose between. The report: by number, how many rows it is put at rest in, how many it could be
+    change under `seen` of it. `kind`: the looser reading, the same look in kind (`same_kind`), for every number
+    (True) or for the numbers named (a softness is not seen by it: the two softnesses pixel by pixel, the form's
+    four in kind, is the reading between). The report: by number, how many rows it is put at rest in, how many it could be
     alone, and the share of pixels it changes (the rows' median)."""
     names = learned.numbers_of(model.look)
     paid = [(k, n) for k, n in enumerate(names) if n in learned.NOTHING]
     rows = np.asarray(rows, dtype=np.float32)
     see = lambda r: pictures(looks_from(model, r), None, moments, size, seed)  # noqa: E731
     found = see(rows)
-    if kind:
-        each = forms(found)
-        floor = float(np.percentile(0.5 * np.abs(each - each.mean(axis=1)[:, None]).sum(axis=2), 95))
-        changed_ = lambda a, b, j: same_kind(a, b, floor, j)  # noqa: E731
-        seen = 0.5
-    else:
-        changed_ = changed
+    loose = {n for _, n in paid} if kind is True else set(kind or ())  # the numbers judged in kind (a tuple of names: those alone)
+    each = forms(found)
+    floor = float(np.percentile(0.5 * np.abs(each - each.mean(axis=1)[:, None]).sum(axis=2), 95))
+    far = lambda a, b, name: same_kind(a, b, floor, jnd) if name in loose else changed(a, b, jnd)  # noqa: E731
+    most = lambda name: 0.5 if name in loose else seen  # noqa: E731
 
     def put(r, k, name):
         r = r.copy()
         r[:, k] = learned.NOTHING[name]
         return r
 
-    alone = {name: changed_(found, see(put(rows, k, name)), jnd) for k, name in paid}
+    alone = {name: far(found, see(put(rows, k, name)), name) for k, name in paid}
     out, report = rows.copy(), {}
-    for k, name in sorted(paid, key=lambda kn: float(np.median(alone[kn[1]]))):
-        ok = (changed_(found, see(put(out, k, name)), jnd) < seen) & (out[:, k] != learned.NOTHING[name])
+    for k, name in sorted(paid, key=lambda kn: (kn[1] in loose, float(np.median(alone[kn[1]])))):  # (pixel by pixel first: once the form moves every pixel has)
+        ok = (far(found, see(put(out, k, name)), name) < most(name)) & (out[:, k] != learned.NOTHING[name])
         out[ok, k] = learned.NOTHING[name]
-        report[name] = {"at_rest": int(ok.sum()), "could_alone": int((alone[name] < seen).sum()), "changes_median": round(float(np.median(alone[name])), 4),
+        report[name] = {"at_rest": int(ok.sum()), "could_alone": int((alone[name] < most(name)).sum()), "changes_median": round(float(np.median(alone[name])), 4),
                         "found_at_most": round(float(rows[ok, k].max()), 3) if ok.any() else None}  # fmt: skip
     return out, {"numbers": report, "rows": len(rows), "seen": seen, "jnd": jnd,
                  "a_row": round(float(np.mean([(out[:, k] == learned.NOTHING[name]) for k, name in paid]) * len(paid)), 2), "of": len(paid)}  # fmt: skip
@@ -296,22 +295,68 @@ def sighted(model, enc, smells: dict, seeds: tuple = (0, 1, 2)) -> float:
     return float(np.mean(out))
 
 
-def rested(model, enc, smells: dict, margin: float = REST, seen: float = SEEN, said=None, kind: bool = False) -> tuple[np.ndarray, dict]:
-    """A table's rows with their numbers at rest (`at_rest`), **held to the recognition**: the lab's looks'
-    sightings recognised (`sighted`) may fall by `margin` at most; where they fall by more the share of pixels
-    that may change is halved and it is tried again (three times; then nothing is put at rest)."""
-    before = sighted(model, enc, smells)
+def rested(model, enc, margin: float = REST, seen: float = SEEN, said=None, kind=False, seeds: tuple = (0, 1, 2), fresh: tuple = (10, 11, 12)) -> tuple[np.ndarray, dict]:
+    """A table's rows with their numbers at rest (`at_rest`), **held to the recognition, row by row**. Measured
+    (TDD 659 section 9.3): a softness no eye sees still tells the encoder something, a little (every unseen
+    softness at nothing: -0.013 of the lab's sightings recognised, ten seeds, paired; a jitter as unseen: +-0.004).
+    So a row's numbers go to rest only where **its own switch loses no sighting**: its sightings at rest still
+    taken for it among the table's looks, and no other row's sighting taken for it (over `seeds`, the other rows
+    as found). Then the whole table at rest is scored on sightings it was not chosen by (`fresh`): the
+    recognition (D1 among the table's own rows) may fall by `margin` at most; where it falls by more the share of
+    pixels that may change is halved and it is tried again (three times; then nothing is put at rest)."""
+    n = len(model.rows)
+    own = np.repeat(np.arange(n), MOMENTS)
+    names = learned.numbers_of(model.look)
+    paid = [(k, name) for k, name in enumerate(names) if name in learned.NOTHING]
+
+    def told(rows, seed):
+        pics = pictures(looks_from(model, rows), None, MOMENTS, SIZE, seed)
+        return enc.images(pics[:, 0]), enc.images(sightings(pics.reshape(n * MOMENTS, *pics.shape[2:]), seed))
+
+    def d1(rows, which):
+        return float(np.mean([recognised(*told(rows, s), own)["top1"] for s in which]))
+
+    before = d1(model.rows, fresh)
+    report: dict = {}
     for _ in range(4):
         rows, report = at_rest(model, model.rows, seen, kind=kind)
-        after = sighted(learned.Found(model.ids, rows, drawn=model.look, config=model.config), enc, smells)
-        report |= {"recognised_before": round(before, 4), "recognised_after": round(after, 4), "margin": margin}
+        moved = np.flatnonzero((rows != model.rows).any(axis=1))
+        gain = np.zeros(n)
+        for s in seeds:
+            kb, sb = told(model.rows, s)
+            kr, sr = told(rows, s)
+            centre = kb.mean(axis=0)
+            kb, sb, kr, sr = (x - centre for x in (kb, sb, kr, sr))
+            kb, sb, kr, sr = (x / np.maximum(np.linalg.norm(x, axis=1, keepdims=True), 1e-9) for x in (kb, sb, kr, sr))
+            score = sb @ kb.T  # each sighting as found against each look as found
+            two = np.argsort(-score, axis=1)[:, :2]
+            top = np.take_along_axis(score, two, axis=1)
+            right = int((two[:, 0] == own).sum())
+            for i in moved:
+                mine = own == i
+                at = sr[mine] @ kb.T
+                at[:, i] = sr[mine] @ kr[i]
+                kept_mine = int((at.argmax(axis=1) == i).sum())
+                to_it = sb[~mine] @ kr[i]  # the others' sightings against its look at rest
+                first, second, best, next_ = two[~mine, 0], two[~mine, 1], top[~mine, 0], top[~mine, 1]
+                other = np.where(first == i, second, first)
+                said_ = np.where(to_it > np.where(first == i, next_, best), i, other)
+                gain[i] += kept_mine + int((said_ == own[~mine]).sum()) - right
+        keep = gain >= 0
+        out = np.where(keep[:, None], rows, model.rows)
+        after = d1(out, fresh)
+        for k, name in paid:
+            report["numbers"][name]["at_rest"] = int(((out[:, k] == learned.NOTHING[name]) & (model.rows[:, k] != learned.NOTHING[name])).sum())
+        report |= {"a_row": round(float(np.mean([(out[:, k] == learned.NOTHING[name]) for k, name in paid]) * len(paid)), 2), "rows_the_eye_passes": int(len(moved)),
+                   "rows_the_recognition_refuses": int((~keep[moved]).sum()), "recognised_before": round(before, 4), "recognised_after": round(after, 4), "margin": margin,
+                   "seen": seen, "kept": before - after <= margin}  # fmt: skip
         if said:
-            said(f"under {seen:.3f} of the pixels changed: a row has {report['a_row']} of {report['of']} numbers at rest ("
-                 + ", ".join(f"{n} {v['at_rest']}" for n, v in report["numbers"].items()) + f"); recognised {before:.3f} -> {after:.3f}")
+            said(f"under {seen:.3f} of the pixels changed: the eye passes {len(moved)} rows, the recognition refuses {int((~keep[moved]).sum())}; a row has {report['a_row']} of {report['of']} numbers at rest ("
+                 + ", ".join(f"{name} {v['at_rest']}" for name, v in report["numbers"].items()) + f"); recognised on other sightings {before:.3f} -> {after:.3f}")
         if before - after <= margin or kind:
-            return rows, report | {"kept": before - after <= margin}
+            return out, report
         seen *= 0.5
-    return model.rows.copy(), report | {"kept": False}
+    return model.rows.copy(), report
 
 
 # ---- other eyes

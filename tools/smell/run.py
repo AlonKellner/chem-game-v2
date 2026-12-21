@@ -224,9 +224,10 @@ def _main(argv: list[str] | None = None) -> int:
     p.add_argument("--name", required=True, help="the kept table")
     p.add_argument("--keep", help="what the table at rest is kept as (none: reported alone)")
     p.add_argument("--keep-lab", help="of a table kept by words: the lab's rows of it kept by name too, as this")
-    p.add_argument("--by", default="siglip2", help="the encoder the recognition is by (not one of the finding's)")
+    p.add_argument("--by", default="clip_laion", help="the encoder the recognition is held by: the finding's own, so that the encoder the tables are scored by (SigLIP 2) still takes no part in what it scores")
     p.add_argument("--margin", type=float, default=None, help="how much of the recognition may be lost (tell.REST)")
     p.add_argument("--kind", action="store_true", help="the looser reading: a number at rest where the look stays the same in kind (D2's eye), wherever its bands are")
+    p.add_argument("--loose", default="", help="the numbers judged in kind, by commas (curl,wiggle,breakup,rough: the form's four in kind, the softnesses pixel by pixel)")
     p.add_argument("--seen", default="", help="the share of a look's pixels that may change (tell.SEEN); several by commas: each tried and reported, the first kept")
     p = sub.add_parser("relatives", help="(Stage 639) how relatives' smells differ: learned on four folds' rows, a fold's rows given a relative's smell and scored")
     p.add_argument("--fold", type=int, default=0)
@@ -724,13 +725,11 @@ def _main(argv: list[str] | None = None) -> int:
         model = learned.found_table(args.name)
         enc, smells, margin = Encoder(args.by, args.device), tell.lab_smells(), tell.REST if args.margin is None else args.margin
         shares = [float(v) for v in args.seen.split(",") if v] or [tell.SEEN]
-        rows, report = tell.rested(model, enc, smells, margin, shares[0], said=lambda line: print(line, flush=True), kind=args.kind)
+        say = lambda line: print(line, flush=True)  # noqa: E731
+        rows, report = tell.rested(model, enc, margin, shares[0], said=say, kind=args.kind or tuple(n for n in args.loose.split(",") if n))
         print(_json.dumps(report, indent=1))
-        for share in [] if args.kind else shares[1:]:  # what a looser or a stricter eye would do, reported alone
-            more, got = tell.at_rest(model, model.rows, share)
-            after = tell.sighted(learned.Found(model.ids, more, drawn=model.look, config=model.config), enc, smells)
-            print(f"under {share:.3f} of the pixels changed: a row has {got['a_row']} of {got['of']} numbers at rest (" + ", ".join(f"{n} {v['at_rest']}" for n, v in got["numbers"].items())
-                  + f"); recognised {report['recognised_before']:.3f} -> {after:.3f}", flush=True)
+        for share in [] if args.kind or args.loose or len(model.rows) > 200 else shares[1:]:  # what a looser or a stricter eye would do, reported alone (a wide table: the first alone, within a hold)
+            tell.rested(model, enc, 1.0, share, said=say)
         if args.keep and report.get("kept", True):
             rested = learned.Found(model.ids, rows, config=model.config | {"rest": {k: v for k, v in report.items() if k != "numbers"}})
             print(learned.found_keep(rested, args.keep))

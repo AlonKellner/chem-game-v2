@@ -683,10 +683,11 @@ smell-middle:
 	@test -n "$(OF)" -a -n "$(NAME)" || (echo "make smell-middle NAME=<kept as> OF=<start>,<start>,... [HOW=median] [AGAINST=<table>]"; exit 2)
 	@HF_HUB_OFFLINE=1 $(SLOT) --slots 2 --kind test --name smell-middle -- $(SMELL) middle --of "$(OF)" --name $(NAME) $(if $(HOW),--how $(HOW)) $(if $(AGAINST),--against $(AGAINST)) $(if $(OWN),--own $(OWN))
 # (Stage 659) a kept table's numbers put at their nothing where the eye cannot tell and the recognition holds
-# (KEEP=<name>: kept; MARGIN=: of the recognition, 0.01; SEEN=0.02,0.05,0.1: the share of pixels that may change, the first kept, the others reported)
+# (KEEP=<name>: kept; MARGIN=: of the recognition, 0.01; SEEN=0.02,0.05,0.1: the share of pixels that may change, the first kept, the others reported;
+# BY=: the encoder the recognition is held by: the finding's own, so the scoring encoder still takes no part in what it scores)
 smell-rest:
 	@test -n "$(NAME)" || (echo "make smell-rest NAME=<kept table> [KEEP=<kept as>] [MARGIN=0.01]"; exit 2)
-	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class short --name "smell-rest ($(notdir $(CURDIR)))" --most $(or $(MOST),420) --quiet 0 -- $(SMELL) rest --device mps --name $(NAME) $(if $(KEEP),--keep $(KEEP)) $(if $(KEEP_LAB),--keep-lab $(KEEP_LAB)) $(if $(MARGIN),--margin $(MARGIN)) $(if $(SEEN),--seen $(SEEN)) $(if $(filter 1,$(KIND)),--kind)
+	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class short --name "smell-rest ($(notdir $(CURDIR)))" --most $(or $(MOST),420) --quiet 0 -- $(SMELL) rest --device mps --name $(NAME) $(if $(KEEP),--keep $(KEEP)) $(if $(KEEP_LAB),--keep-lab $(KEEP_LAB)) $(if $(MARGIN),--margin $(MARGIN)) $(if $(SEEN),--seen $(SEEN)) $(if $(filter 1,$(KIND)),--kind) $(if $(BY),--by $(BY)) $(if $(LOOSE),--loose '$(LOOSE)')
 smell-knobs:
 	@HF_HUB_OFFLINE=1 $(SLOT) --slots 2 --kind test --name smell-knobs -- $(SMELL) review --knobs "$(TABLES)" $(if $(filter 1,$(CHECK)),--selftest)
 smell-review:

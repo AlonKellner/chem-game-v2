@@ -168,6 +168,8 @@ def test_a_number_is_put_at_rest_only_where_the_eye_sees_no_change():
     assert (none == rows).all()  # no pixel may change: nothing put at rest
     loose, _ = tell.at_rest(model, rows, size=96, kind=True)
     assert loose[2, at["soft after"]] == 0.0 and (loose[:, :6] == rows[:, :6]).all()  # the looser reading puts at rest at least what the stricter does
+    both, _ = tell.at_rest(model, rows, size=96, kind=("curl", "wiggle", "breakup", "rough"))
+    assert both[0, at["soft before"]] == rows[0, at["soft before"]] and both[2, at["soft after"]] == 0.0  # the form in kind, a softness still pixel by pixel
     same = tell.pictures(tell.looks_from(model, rows), None, 2, 96, 0)
     assert (tell.changed(same, same) == 0).all() and (tell.changed(same, 255 - same) > 0.9).all()
 
@@ -185,3 +187,29 @@ def test_a_wide_table_is_polished_a_part_at_a_time_against_every_other_row():
                                        kept=lambda r, d: seen.append(int(d.sum())), polish=0.01)  # fmt: skip
     assert done.all() and seen == [4, 6]
     assert np.abs(out - rows).max() < 0.1 and (out != rows).any()  # each row moved a little from its own numbers, not found anew
+
+
+class Pooled:
+    """A made-up encoder: a picture's vector is its pixels, pooled."""
+
+    def images(self, pics):
+        x = torch.tensor(np.asarray(pics, dtype=np.float32) / 255.0).permute(0, 3, 1, 2)
+        z = torch.nn.functional.adaptive_avg_pool2d(x, 12).flatten(1)
+        return torch.nn.functional.normalize(z, dim=1).numpy()
+
+
+def test_a_table_at_rest_is_held_to_its_recognition():
+    from smell import tell
+
+    model = learned.Found(["a", "b", "c"], np.zeros((3, 16), np.float32), config={"fixed": {"direction": 0.15}, "edge": "two"})
+    at = {n: k for k, n in enumerate(learned.numbers_of(model.look))}
+    rows = np.tile(np.array([0.8, 0.5, 0.5, 0.3, 0.5, 0.5] + [0.5] * 8 + [0.004, 0.004], np.float32), (3, 1))
+    rows[:, 0], rows[:, 1], rows[:, at["scale"]], rows[:, at["teeth"]] = [0.9, 0.7, 0.5], [0.2, 0.5, 0.8], [0.2, 0.5, 0.8], [0.2, 0.5, 0.8]
+    for n in ("curl", "wiggle", "breakup", "rough"):
+        rows[:, at[n]] = 0.0
+    model.rows = rows
+    lines = []
+    out, report = tell.rested(model, Pooled(), said=lines.append, seeds=(0,), fresh=(5,))
+    assert report["kept"] and report["recognised_after"] >= report["recognised_before"] - report["margin"]
+    assert (out[:, [at["soft before"], at["soft after"]]] == 0.0).all() and report["numbers"]["soft after"]["at_rest"] == 3  # an unseen softness goes to nothing
+    assert (out[:, :6] == rows[:, :6]).all() and len(lines) == 1
