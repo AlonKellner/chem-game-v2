@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-21, Stage 669; a wall's deposit at its face's temperature)
+
+- `docs/TDD_669_DEPOSIT_AT_THE_FACE.md` (the user's look at 661: "a strange transparent band going through the ice
+  pile" at freezing_point's start).
+- **A vapour meets a wall's face at the face's own temperature**: its glass's there moved toward its gas by half the
+  glass and the gas's film in series (`Edge::surface`), one law for every face. freezing_point's bath, its glass
+  within thousandths of a degree of 0 °C, had taken frost on 21 of its outside's knots and dew alone on two (a clear
+  band through the white): its outside face is some 0.2 °C warmer, so it sweats evenly from the first second and never
+  frosts; salted, it frosts. A knot across a wall's split now takes as much as its neighbours.
+
 ## 0.662.0 (2026-12-21, Stage 662; a time limit from what was measured, not from the seed)
 
 - `docs/TDD_662_LIMITS_FROM_MEASURES.md`. Tooling only: no behaviour of the lab and no record moves.
