@@ -9245,6 +9245,1282 @@
    "smells": 43,
    "space": "S3"
   },
+  "table:lab_d8:sharp": {
+   "config": {
+    "fixed": {
+     "direction": 0.15
+    },
+    "found": true,
+    "kind": "bands",
+    "on": "clip_laion",
+    "seed": 0,
+    "steps": 240,
+    "tell": 8.0
+   },
+   "d1": {
+    "chance": 0.0233,
+    "taken_for": {
+     "(S)-carvone": "(S)-limonene",
+     "acetone": "ethyl acetate",
+     "benzene": "toluene",
+     "butyric acid": "acetone",
+     "chlorine": "nitric acid",
+     "ethanethiol": "carbon disulfide",
+     "ethyl acetate": "cyclohexane",
+     "hydrogen chloride": "formaldehyde",
+     "iodine": "methanol",
+     "methanethiol": "carbon disulfide",
+     "nitric acid": "chlorine",
+     "sulfur dioxide": "bromine"
+    },
+    "top1": 0.878,
+    "wrong_share_by_look": {
+     "(S)-carvone": 0.25,
+     "acetone": 0.25,
+     "benzene": 0.5,
+     "butyric acid": 0.25,
+     "chlorine": 0.25,
+     "ethanethiol": 0.25,
+     "ethyl acetate": 0.5,
+     "hydrogen chloride": 0.5,
+     "iodine": 0.25,
+     "methanethiol": 1.0,
+     "nitric acid": 0.25,
+     "sulfur dioxide": 1.0
+    }
+   },
+   "d2": {
+    "colour_apart_share": 1.0,
+    "colour_least": 0.0253,
+    "colour_nearest": 0.0506,
+    "failures": [],
+    "form_apart_share": 0.858,
+    "form_nearest": 0.1932,
+    "form_own_spread": 0.2464,
+    "pairs": []
+   },
+   "d3_lab": 0.365,
+   "d4": {
+    "deutan": {
+     "colour_apart_share": 0.999,
+     "colour_nearest": 0.0443,
+     "failures": 1,
+     "same_pairs": 1,
+     "top1": 0.756
+    },
+    "grey": {
+     "colour_apart_share": 0.994,
+     "colour_nearest": 0.0364,
+     "failures": 1,
+     "same_pairs": 1,
+     "top1": 0.651
+    },
+    "protan": {
+     "colour_apart_share": 1.0,
+     "colour_nearest": 0.0453,
+     "failures": 0,
+     "same_pairs": 0,
+     "top1": 0.721
+    }
+   },
+   "d5_lab": {
+    "dims": 0.665,
+    "spread": {
+     "back colour a": 0.212,
+     "back colour b": 0.201,
+     "back lightness": 0.184,
+     "breakup": 0.297,
+     "cover": 0.296,
+     "curl": 0.245,
+     "front colour a": 0.124,
+     "front colour b": 0.175,
+     "front lightness": 0.177,
+     "point": 0.285,
+     "rough": 0.277,
+     "scale": 0.258,
+     "teeth": 0.277,
+     "wiggle": 0.271
+    }
+   },
+   "fold": 0,
+   "looks": {
+    "(R)-carvone": {
+     "colours": [
+      [
+       0.426,
+       0.502,
+       0.325
+      ],
+      [
+       0.624,
+       0.832,
+       0.635
+      ]
+     ],
+     "knobs": [
+      0.856,
+      0.405,
+      0.15,
+      0.085,
+      0.281,
+      0.767,
+      0.095,
+      0.336,
+      0.987
+     ]
+    },
+    "(R)-limonene": {
+     "colours": [
+      [
+       0.869,
+       0.593,
+       0.187
+      ],
+      [
+       0.816,
+       0.846,
+       0.455
+      ]
+     ],
+     "knobs": [
+      0.409,
+      0.177,
+      0.15,
+      0.939,
+      0.725,
+      0.013,
+      0.94,
+      0.971,
+      0.497
+     ]
+    },
+    "(S)-carvone": {
+     "colours": [
+      [
+       0.311,
+       0.38,
+       0.059
+      ],
+      [
+       0.961,
+       0.906,
+       0.812
+      ]
+     ],
+     "knobs": [
+      0.629,
+      0.251,
+      0.15,
+      0.078,
+      0.134,
+      0.853,
+      0.459,
+      0.727,
+      0.874
+     ]
+    },
+    "(S)-limonene": {
+     "colours": [
+      [
+       0.176,
+       0.359,
+       0.288
+      ],
+      [
+       0.613,
+       0.48,
+       0.367
+      ]
+     ],
+     "knobs": [
+      0.364,
+      0.905,
+      0.15,
+      0.229,
+      0.634,
+      0.647,
+      0.104,
+      0.8,
+      0.854
+     ]
+    },
+    "acetic acid": {
+     "colours": [
+      [
+       0.157,
+       0.304,
+       0.153
+      ],
+      [
+       0.724,
+       0.739,
+       0.821
+      ]
+     ],
+     "knobs": [
+      0.341,
+      0.186,
+      0.15,
+      0.791,
+      0.945,
+      0.693,
+      0.258,
+      0.795,
+      0.664
+     ]
+    },
+    "acetone": {
+     "colours": [
+      [
+       0.617,
+       0.282,
+       0.197
+      ],
+      [
+       0.637,
+       0.571,
+       0.522
+      ]
+     ],
+     "knobs": [
+      0.079,
+      0.079,
+      0.15,
+      0.435,
+      0.579,
+      0.798,
+      0.975,
+      0.041,
+      0.474
+     ]
+    },
+    "ammonia": {
+     "colours": [
+      [
+       0.269,
+       0.271,
+       0.243
+      ],
+      [
+       0.894,
+       0.889,
+       0.886
+      ]
+     ],
+     "knobs": [
+      0.241,
+      0.6,
+      0.15,
+      0.276,
+      0.857,
+      0.02,
+      0.411,
+      0.19,
+      0.539
+     ]
+    },
+    "benzaldehyde": {
+     "colours": [
+      [
+       0.463,
+       0.243,
+       0.169
+      ],
+      [
+       0.799,
+       0.663,
+       0.529
+      ]
+     ],
+     "knobs": [
+      0.438,
+      0.094,
+      0.15,
+      0.333,
+      0.794,
+      0.114,
+      0.647,
+      0.151,
+      0.231
+     ]
+    },
+    "benzene": {
+     "colours": [
+      [
+       0.609,
+       0.431,
+       0.221
+      ],
+      [
+       0.884,
+       0.904,
+       0.965
+      ]
+     ],
+     "knobs": [
+      0.633,
+      0.158,
+      0.15,
+      0.419,
+      0.439,
+      0.246,
+      0.843,
+      0.252,
+      0.027
+     ]
+    },
+    "bromine": {
+     "colours": [
+      [
+       0.213,
+       0.222,
+       0.203
+      ],
+      [
+       0.794,
+       0.792,
+       0.806
+      ]
+     ],
+     "knobs": [
+      0.715,
+      0.723,
+      0.15,
+      0.392,
+      0.857,
+      0.385,
+      0.155,
+      0.81,
+      0.644
+     ]
+    },
+    "butane": {
+     "colours": [
+      [
+       0.408,
+       0.5,
+       0.709
+      ],
+      [
+       0.761,
+       0.683,
+       0.634
+      ]
+     ],
+     "knobs": [
+      0.075,
+      0.917,
+      0.15,
+      0.698,
+      0.485,
+      0.037,
+      0.158,
+      0.688,
+      0.522
+     ]
+    },
+    "butyric acid": {
+     "colours": [
+      [
+       0.209,
+       0.244,
+       0.204
+      ],
+      [
+       0.888,
+       0.828,
+       0.8
+      ]
+     ],
+     "knobs": [
+      0.116,
+      0.041,
+      0.15,
+      0.447,
+      0.509,
+      0.681,
+      0.152,
+      0.778,
+      0.447
+     ]
+    },
+    "cadaverine": {
+     "colours": [
+      [
+       0.149,
+       0.251,
+       0.277
+      ],
+      [
+       0.57,
+       0.49,
+       0.47
+      ]
+     ],
+     "knobs": [
+      0.954,
+      0.111,
+      0.15,
+      0.456,
+      0.576,
+      0.14,
+      0.476,
+      0.481,
+      0.719
+     ]
+    },
+    "carbon disulfide": {
+     "colours": [
+      [
+       0.282,
+       0.211,
+       0.254
+      ],
+      [
+       0.439,
+       0.408,
+       0.313
+      ]
+     ],
+     "knobs": [
+      0.544,
+      0.303,
+      0.15,
+      0.897,
+      0.895,
+      0.28,
+      0.145,
+      0.288,
+      0.073
+     ]
+    },
+    "chlorine": {
+     "colours": [
+      [
+       0.26,
+       0.214,
+       0.318
+      ],
+      [
+       0.868,
+       0.828,
+       0.931
+      ]
+     ],
+     "knobs": [
+      0.415,
+      0.182,
+      0.15,
+      0.354,
+      0.965,
+      0.661,
+      0.914,
+      0.883,
+      0.674
+     ]
+    },
+    "chloroform": {
+     "colours": [
+      [
+       0.623,
+       0.528,
+       0.812
+      ],
+      [
+       0.856,
+       0.768,
+       0.708
+      ]
+     ],
+     "knobs": [
+      0.406,
+      0.225,
+      0.15,
+      0.538,
+      0.144,
+      0.885,
+      0.115,
+      0.29,
+      0.943
+     ]
+    },
+    "cyclohexane": {
+     "colours": [
+      [
+       0.692,
+       0.522,
+       0.392
+      ],
+      [
+       0.763,
+       0.762,
+       0.737
+      ]
+     ],
+     "knobs": [
+      0.444,
+      0.239,
+      0.15,
+      0.769,
+      0.601,
+      0.166,
+      0.338,
+      0.154,
+      0.926
+     ]
+    },
+    "diethyl ether": {
+     "colours": [
+      [
+       0.521,
+       0.491,
+       0.437
+      ],
+      [
+       0.839,
+       0.656,
+       0.709
+      ]
+     ],
+     "knobs": [
+      0.402,
+      0.442,
+      0.15,
+      0.389,
+      0.117,
+      0.8,
+      0.112,
+      0.162,
+      0.175
+     ]
+    },
+    "ethanethiol": {
+     "colours": [
+      [
+       0.254,
+       0.247,
+       0.183
+      ],
+      [
+       0.768,
+       0.756,
+       0.567
+      ]
+     ],
+     "knobs": [
+      0.559,
+      0.646,
+      0.15,
+      0.822,
+      0.869,
+      0.645,
+      0.421,
+      0.443,
+      0.46
+     ]
+    },
+    "ethanol": {
+     "colours": [
+      [
+       0.65,
+       0.635,
+       0.688
+      ],
+      [
+       0.899,
+       0.839,
+       0.725
+      ]
+     ],
+     "knobs": [
+      0.478,
+      0.097,
+      0.15,
+      0.223,
+      0.418,
+      0.85,
+      0.293,
+      0.27,
+      0.14
+     ]
+    },
+    "ethyl acetate": {
+     "colours": [
+      [
+       0.845,
+       0.616,
+       0.529
+      ],
+      [
+       0.936,
+       0.896,
+       0.839
+      ]
+     ],
+     "knobs": [
+      0.6,
+      0.159,
+      0.15,
+      0.411,
+      0.362,
+      0.929,
+      0.135,
+      0.125,
+      0.991
+     ]
+    },
+    "ethyl butyrate": {
+     "colours": [
+      [
+       0.123,
+       0.432,
+       0.403
+      ],
+      [
+       0.536,
+       0.6,
+       0.332
+      ]
+     ],
+     "knobs": [
+      0.291,
+      0.641,
+      0.15,
+      0.275,
+      0.132,
+      0.854,
+      0.522,
+      0.244,
+      0.518
+     ]
+    },
+    "formaldehyde": {
+     "colours": [
+      [
+       0.301,
+       0.261,
+       0.325
+      ],
+      [
+       0.901,
+       0.892,
+       0.914
+      ]
+     ],
+     "knobs": [
+      0.842,
+      0.695,
+      0.15,
+      0.244,
+      0.257,
+      0.358,
+      0.227,
+      0.284,
+      0.233
+     ]
+    },
+    "hydrogen chloride": {
+     "colours": [
+      [
+       0.439,
+       0.407,
+       0.446
+      ],
+      [
+       0.917,
+       0.909,
+       0.903
+      ]
+     ],
+     "knobs": [
+      0.819,
+      0.851,
+      0.15,
+      0.191,
+      0.191,
+      0.132,
+      0.222,
+      0.277,
+      0.299
+     ]
+    },
+    "hydrogen cyanide": {
+     "colours": [
+      [
+       0.598,
+       0.426,
+       0.39
+      ],
+      [
+       0.728,
+       0.73,
+       0.594
+      ]
+     ],
+     "knobs": [
+      0.265,
+      0.175,
+      0.15,
+      0.636,
+      0.154,
+      0.881,
+      0.609,
+      0.857,
+      0.128
+     ]
+    },
+    "hydrogen sulfide": {
+     "colours": [
+      [
+       0.179,
+       0.204,
+       0.206
+      ],
+      [
+       0.455,
+       0.395,
+       0.248
+      ]
+     ],
+     "knobs": [
+      0.912,
+      0.637,
+      0.15,
+      0.44,
+      0.252,
+      0.121,
+      0.423,
+      0.82,
+      0.527
+     ]
+    },
+    "iodine": {
+     "colours": [
+      [
+       0.395,
+       0.344,
+       0.393
+      ],
+      [
+       0.861,
+       0.865,
+       0.947
+      ]
+     ],
+     "knobs": [
+      0.443,
+      0.951,
+      0.15,
+      0.26,
+      0.377,
+      0.274,
+      0.497,
+      0.224,
+      0.533
+     ]
+    },
+    "isoamyl acetate": {
+     "colours": [
+      [
+       0.417,
+       0.413,
+       0.144
+      ],
+      [
+       0.877,
+       0.423,
+       0.47
+      ]
+     ],
+     "knobs": [
+      0.365,
+      0.276,
+      0.15,
+      0.569,
+      0.387,
+      0.654,
+      0.797,
+      0.555,
+      0.168
+     ]
+    },
+    "isopropanol": {
+     "colours": [
+      [
+       0.591,
+       0.469,
+       0.251
+      ],
+      [
+       0.732,
+       0.743,
+       0.775
+      ]
+     ],
+     "knobs": [
+      0.159,
+      0.732,
+      0.15,
+      0.151,
+      0.908,
+      0.874,
+      0.14,
+      0.401,
+      0.261
+     ]
+    },
+    "methanethiol": {
+     "colours": [
+      [
+       0.281,
+       0.237,
+       0.187
+      ],
+      [
+       0.681,
+       0.663,
+       0.505
+      ]
+     ],
+     "knobs": [
+      0.658,
+      0.853,
+      0.15,
+      0.88,
+      0.795,
+      0.471,
+      0.337,
+      0.381,
+      0.337
+     ]
+    },
+    "methanol": {
+     "colours": [
+      [
+       0.255,
+       0.237,
+       0.253
+      ],
+      [
+       0.591,
+       0.46,
+       0.425
+      ]
+     ],
+     "knobs": [
+      0.054,
+      0.718,
+      0.15,
+      0.71,
+      0.72,
+      0.552,
+      0.574,
+      0.524,
+      0.96
+     ]
+    },
+    "methyl salicylate": {
+     "colours": [
+      [
+       0.386,
+       0.46,
+       0.313
+      ],
+      [
+       0.48,
+       0.784,
+       0.625
+      ]
+     ],
+     "knobs": [
+      0.732,
+      0.255,
+      0.15,
+      0.116,
+      0.294,
+      0.876,
+      0.211,
+      0.395,
+      0.989
+     ]
+    },
+    "naphthalene": {
+     "colours": [
+      [
+       0.378,
+       0.205,
+       0.153
+      ],
+      [
+       0.939,
+       0.806,
+       0.619
+      ]
+     ],
+     "knobs": [
+      0.848,
+      0.448,
+      0.15,
+      0.178,
+      0.485,
+      0.84,
+      0.185,
+      0.269,
+      0.939
+     ]
+    },
+    "nitric acid": {
+     "colours": [
+      [
+       0.425,
+       0.142,
+       0.411
+      ],
+      [
+       0.987,
+       0.89,
+       0.92
+      ]
+     ],
+     "knobs": [
+      0.351,
+      0.149,
+      0.15,
+      0.328,
+      0.96,
+      0.613,
+      0.499,
+      0.907,
+      0.695
+     ]
+    },
+    "nitrogen dioxide": {
+     "colours": [
+      [
+       0.446,
+       0.217,
+       0.401
+      ],
+      [
+       0.67,
+       0.736,
+       0.708
+      ]
+     ],
+     "knobs": [
+      0.854,
+      0.567,
+      0.15,
+      0.324,
+      0.234,
+      0.713,
+      0.961,
+      0.09,
+      0.51
+     ]
+    },
+    "ozone": {
+     "colours": [
+      [
+       0.142,
+       0.276,
+       0.311
+      ],
+      [
+       0.8,
+       0.847,
+       0.879
+      ]
+     ],
+     "knobs": [
+      0.443,
+      0.133,
+      0.15,
+      0.305,
+      0.824,
+      0.767,
+      0.948,
+      0.053,
+      0.428
+     ]
+    },
+    "phosphine": {
+     "colours": [
+      [
+       0.18,
+       0.48,
+       0.504
+      ],
+      [
+       0.722,
+       0.787,
+       0.683
+      ]
+     ],
+     "knobs": [
+      0.888,
+      0.156,
+      0.15,
+      0.375,
+      0.38,
+      0.25,
+      0.576,
+      0.685,
+      0.639
+     ]
+    },
+    "propane": {
+     "colours": [
+      [
+       0.474,
+       0.481,
+       0.341
+      ],
+      [
+       0.768,
+       0.859,
+       0.944
+      ]
+     ],
+     "knobs": [
+      0.599,
+      0.456,
+      0.15,
+      0.2,
+      0.255,
+      0.556,
+      0.966,
+      0.183,
+      0.201
+     ]
+    },
+    "pyridine": {
+     "colours": [
+      [
+       0.282,
+       0.19,
+       0.207
+      ],
+      [
+       0.978,
+       0.903,
+       0.774
+      ]
+     ],
+     "knobs": [
+      0.332,
+      0.207,
+      0.15,
+      0.106,
+      0.86,
+      0.756,
+      0.083,
+      0.958,
+      0.184
+     ]
+    },
+    "sulfur dioxide": {
+     "colours": [
+      [
+       0.211,
+       0.212,
+       0.213
+      ],
+      [
+       0.913,
+       0.891,
+       0.852
+      ]
+     ],
+     "knobs": [
+      0.714,
+      0.373,
+      0.15,
+      0.026,
+      0.768,
+      0.431,
+      0.975,
+      0.588,
+      0.73
+     ]
+    },
+    "toluene": {
+     "colours": [
+      [
+       0.559,
+       0.385,
+       0.212
+      ],
+      [
+       0.901,
+       0.914,
+       0.954
+      ]
+     ],
+     "knobs": [
+      0.32,
+      0.653,
+      0.15,
+      0.835,
+      0.583,
+      0.611,
+      0.474,
+      0.242,
+      0.041
+     ]
+    },
+    "triethylamine": {
+     "colours": [
+      [
+       0.742,
+       0.395,
+       0.263
+      ],
+      [
+       0.668,
+       0.793,
+       0.837
+      ]
+     ],
+     "knobs": [
+      0.933,
+      0.153,
+      0.15,
+      0.313,
+      0.294,
+      0.393,
+      0.745,
+      0.591,
+      0.869
+     ]
+    },
+    "trimethylamine": {
+     "colours": [
+      [
+       0.095,
+       0.343,
+       0.391
+      ],
+      [
+       0.855,
+       0.864,
+       0.663
+      ]
+     ],
+     "knobs": [
+      0.915,
+      0.057,
+      0.15,
+      0.385,
+      0.447,
+      0.29,
+      0.719,
+      0.607,
+      0.823
+     ]
+    }
+   },
+   "m": {
+    "even": 0.062,
+    "in_order": 0.943,
+    "in_order_least": 0.647,
+    "largest_step": 0.113,
+    "largest_step_worst": 0.148,
+    "pairs": 30,
+    "steps": 16,
+    "worst_pair": [
+     "cadaverine",
+     "(R)-limonene"
+    ]
+   },
+   "p1": {
+    "grows_with_magnitude": true,
+    "own": {
+     "least": 0.79,
+     "median": 3.1,
+     "smells": 43,
+     "under_one": 2
+    },
+    "seen": {
+     "pleasant 0.25": {
+      "least": 1.43,
+      "median": 1.78
+     },
+     "pleasant 0.5": {
+      "least": 2.03,
+      "median": 2.5
+     },
+     "pleasant 1.0": {
+      "least": 2.9,
+      "median": 3.48
+     },
+     "unpleasant 0.25": {
+      "least": 1.89,
+      "median": 2.38
+     },
+     "unpleasant 0.5": {
+      "least": 2.66,
+      "median": 3.31
+     },
+     "unpleasant 1.0": {
+      "least": 3.72,
+      "median": 4.65
+     }
+    },
+    "told": {
+     "deutan": {
+      "0.25": 1.0,
+      "0.5": 1.0,
+      "1.0": 1.0
+     },
+     "grey": {
+      "0.25": 1.0,
+      "0.5": 1.0,
+      "1.0": 1.0
+     },
+     "protan": {
+      "0.25": 1.0,
+      "0.5": 1.0,
+      "1.0": 1.0
+     },
+     "usual": {
+      "0.25": 1.0,
+      "0.5": 1.0,
+      "1.0": 1.0
+     }
+    }
+   },
+   "p2": {
+    "top1_at_a_pulse_top": 0.233,
+    "top1_without": 0.878
+   },
+   "s1_lab": {
+    "colour_alone": 0.673,
+    "form_alone": 0.678,
+    "smells": 43,
+    "words": 0.812
+   },
+   "s2": {
+    "chance": 0.32,
+    "looks": 25,
+    "nearest_is_own_group": 0.68
+   },
+   "s2_eye": {
+    "colour": {
+     "chance": 0.32,
+     "looks": 25,
+     "nearest_is_own_group": 0.36
+    },
+    "form": {
+     "chance": 0.32,
+     "looks": 25,
+     "nearest_is_own_group": 0.36
+    }
+   },
+   "scored_by": "siglip2",
+   "smells": 43,
+   "space": "S3"
+  },
   "table:lab_d_s1": {
    "config": {
     "fixed": {
@@ -13353,6 +14629,272 @@
      "chance": 0.32,
      "looks": 25,
      "nearest_is_own_group": 0.44
+    }
+   },
+   "scored_by": "siglip2",
+   "smells": 562,
+   "space": "S3"
+  },
+  "table:wide:sharp": {
+   "config": {
+    "by": "words",
+    "fixed": {
+     "direction": 0.15
+    },
+    "found": true,
+    "kind": "bands",
+    "on": "clip_laion",
+    "part": 64,
+    "scales": [
+     0.15939,
+     1.00237,
+     0.21055
+    ],
+    "seed": 0,
+    "source": "lab_d8",
+    "steps": 240,
+    "tell": 8.0
+   },
+   "d1": {
+    "chance": 0.0018,
+    "taken_for_another": 379,
+    "top1": 0.647
+   },
+   "d2": {
+    "colour_apart_share": 1.0,
+    "colour_least": 0.0101,
+    "colour_nearest": 0.0332,
+    "failures": 16,
+    "failures_farthest": [
+     {
+      "a": "floral when purified, otherwise exhibits of feces; in high concentration but in dilute solution; light jasmine",
+      "b": "acetone-like; sweet, pungent; sharp, fragrant, mint- or acetone-like",
+      "colour": 0.0116,
+      "form": 0.2014,
+      "smells_apart": 0.747
+     },
+     {
+      "a": "ether-like; ethereal",
+      "b": "in concentration of less than 20% , trichlorofluoromethane is odorless, in higher concentration, its is and ethereal; ethereal and sweetish; quality: sweet, to",
+      "colour": 0.0176,
+      "form": 0.1784,
+      "smells_apart": 0.737
+     },
+     {
+      "a": "2100 mg cu m sweet; chloroform-like",
+      "b": "reminiscent of ether, gasoline, or varnish or as being sweet",
+      "colour": 0.0186,
+      "form": 0.1653,
+      "smells_apart": 0.661
+     },
+     {
+      "a": "pear-like; flowery; but thin, sweet floral fresh, fresh and light, fruity reminiscent of jasmin, gardenia, muguet, lily and other flowers",
+      "b": "fragrant; anise",
+      "colour": 0.0196,
+      "form": 0.1609,
+      "smells_apart": 0.58
+     },
+     {
+      "a": "odorless or ethereal",
+      "b": "ether-like; chloroform-like; chlorinated solvent",
+      "colour": 0.0108,
+      "form": 0.1814,
+      "smells_apart": 0.503
+     },
+     {
+      "a": "phenolic; sweet, tarry",
+      "b": "phenolic; pungent , only when hot; benzene-like",
+      "colour": 0.0181,
+      "form": 0.1125,
+      "smells_apart": 0.481
+     },
+     {
+      "a": "odorless or ethereal",
+      "b": "sweetish, ethereal",
+      "colour": 0.0174,
+      "form": 0.1446,
+      "smells_apart": 0.455
+     },
+     {
+      "a": "ethereal; ether-like",
+      "b": "ether-like; chloroform-like; chlorinated solvent",
+      "colour": 0.0137,
+      "form": 0.1413,
+      "smells_apart": 0.424
+     },
+     {
+      "a": "odorless or aromatic; it possesses fruit-like; aromatic",
+      "b": "aromatic, wine-like",
+      "colour": 0.0194,
+      "form": 0.1946,
+      "smells_apart": 0.406
+     },
+     {
+      "a": "to; fruity",
+      "b": "fruity, esterlike",
+      "colour": 0.019,
+      "form": 0.0999,
+      "smells_apart": 0.403
+     },
+     {
+      "a": "sweetish, ethereal",
+      "b": "ethereal; ether-like",
+      "colour": 0.0177,
+      "form": 0.1234,
+      "smells_apart": 0.348
+     },
+     {
+      "a": "like carbon tetrachloride at high concentrations; solvent",
+      "b": "solvent",
+      "colour": 0.0106,
+      "form": 0.1014,
+      "smells_apart": 0.342
+     }
+    ],
+    "form_apart_share": 0.889,
+    "form_nearest": 0.1508,
+    "form_own_spread": 0.2279,
+    "pairs": 18
+   },
+   "d3_lab": 0.146,
+   "d4": {
+    "deutan": {
+     "colour_apart_share": 0.999,
+     "colour_nearest": 0.0252,
+     "failures": 38,
+     "same_pairs": 40,
+     "top1": 0.463
+    },
+    "grey": {
+     "colour_apart_share": 0.995,
+     "colour_nearest": 0.0158,
+     "failures": 165,
+     "same_pairs": 169,
+     "top1": 0.331
+    },
+    "protan": {
+     "colour_apart_share": 0.999,
+     "colour_nearest": 0.0259,
+     "failures": 38,
+     "same_pairs": 42,
+     "top1": 0.454
+    }
+   },
+   "d5_lab": {
+    "dims": 0.806,
+    "spread": {
+     "back colour a": 0.2,
+     "back colour b": 0.197,
+     "back lightness": 0.209,
+     "breakup": 0.305,
+     "cover": 0.289,
+     "curl": 0.26,
+     "front colour a": 0.184,
+     "front colour b": 0.204,
+     "front lightness": 0.179,
+     "point": 0.29,
+     "rough": 0.299,
+     "scale": 0.26,
+     "teeth": 0.286,
+     "wiggle": 0.267
+    }
+   },
+   "fold": 0,
+   "m": {
+    "even": 0.062,
+    "in_order": 0.949,
+    "in_order_least": 0.604,
+    "largest_step": 0.118,
+    "largest_step_worst": 0.175,
+    "pairs": 30,
+    "steps": 16,
+    "worst_pair": [
+     "penetrating; carbolic",
+     "rancid-cheese"
+    ]
+   },
+   "p1": {
+    "grows_with_magnitude": true,
+    "own": {
+     "least": 0.56,
+     "median": 2.71,
+     "smells": 553,
+     "under_one": 23
+    },
+    "seen": {
+     "pleasant 0.25": {
+      "least": 1.27,
+      "median": 1.74
+     },
+     "pleasant 0.5": {
+      "least": 1.76,
+      "median": 2.46
+     },
+     "pleasant 1.0": {
+      "least": 2.4,
+      "median": 3.46
+     },
+     "unpleasant 0.25": {
+      "least": 1.35,
+      "median": 2.35
+     },
+     "unpleasant 0.5": {
+      "least": 1.84,
+      "median": 3.29
+     },
+     "unpleasant 1.0": {
+      "least": 2.4,
+      "median": 4.59
+     }
+    },
+    "told": {
+     "deutan": {
+      "0.25": 1.0,
+      "0.5": 1.0,
+      "1.0": 1.0
+     },
+     "grey": {
+      "0.25": 1.0,
+      "0.5": 1.0,
+      "1.0": 1.0
+     },
+     "protan": {
+      "0.25": 1.0,
+      "0.5": 1.0,
+      "1.0": 1.0
+     },
+     "usual": {
+      "0.25": 1.0,
+      "0.5": 1.0,
+      "1.0": 1.0
+     }
+    }
+   },
+   "p2": {
+    "top1_at_a_pulse_top": 0.056,
+    "top1_without": 0.647
+   },
+   "s1_lab": {
+    "colour_alone": 0.713,
+    "form_alone": 0.689,
+    "smells": 562,
+    "words": 0.801
+   },
+   "s2": {
+    "chance": 0.32,
+    "looks": 25,
+    "nearest_is_own_group": 0.72
+   },
+   "s2_eye": {
+    "colour": {
+     "chance": 0.32,
+     "looks": 25,
+     "nearest_is_own_group": 0.36
+    },
+    "form": {
+     "chance": 0.32,
+     "looks": 25,
+     "nearest_is_own_group": 0.36
     }
    },
    "scored_by": "siglip2",
