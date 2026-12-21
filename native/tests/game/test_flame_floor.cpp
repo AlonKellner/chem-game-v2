@@ -1,10 +1,17 @@
-// A flame under a floor (GAME_SPEC §12.5 "Under a floor", Stage 320): each Bunsen rung solved again against a cold
-// wall across its top (chem_flamegen), read at the gap: as it is where the floor is past its free flame, its box's
-// top the floor under it, spread along the floor as the gap closes, dark within the wall's quench layer, and a sweep
-// of the valve or of the gap a smooth change of each channel's light (R-LIQ-8).
+// A flame under what stands over it on the bench (GAME_SPEC §12.5 "What a flame meets", Stage 648; Stage 320 "Under a
+// floor" before it): a vessel over a burner stands on a tripod's wire gauze, a crucible in its pipeclay triangle, either's
+// bottom the bench's one gap over the burner's mouth. Each rung whose free flame reaches that gap is solved again under
+// each (chem_flamegen): the flame spreads under its bottom, curls up a crucible's sides, passes the gauze beside a
+// beaker, and is dark within its quench layer of what it meets; read at the gap, a vessel set down onto its tripod and a
+// valve turned under it are smooth changes of each channel's light (R-LIQ-8). Nothing stands at another gap: the screen
+// is held to it (Ui::flame_floor).
 #include "lab/flame_field.hpp"
+#include "lab/lab.hpp"
+#include "lab/ui.hpp"
+#include "pupil.hpp"
 
 #include <doctest/doctest.h>
+#include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -15,55 +22,37 @@ namespace ff = lab::flame_field;
 
 namespace {
 
-const ff::Kind &bunsen() {
-	const ff::Kind *k = ff::kind("bunsen");
-	REQUIRE(k != nullptr);
+const ff::Kind &kind_of(const std::string &name) {
+	const ff::Kind *k = ff::kind(name);
+	REQUIRE_MESSAGE(k != nullptr, name);
 	return *k;
 }
+
+const ff::Kind &bunsen() { return kind_of("bunsen"); }
 
 // a channel's light over its box (its columns' sum times the box: what a step of it moves on the screen)
 double light(const ff::Field &f, int channel) { return f.total(channel) * f.half_width_m * f.height_m; }
 
+// the share of a field's light (its mantle's and its soot's) at `from_m` from its axis or more and `over_m` over its burner
+// or more
+double share_past(const ff::Field &f, double from_m, double over_m) {
+	double all = 0.0, past = 0.0;
+	for (int z = 0; z < ff::GRID_Z; ++z) {
+		for (int x = 0; x < ff::GRID_X; ++x) {
+			const double l = static_cast<double>(f.at(x, z, ff::MANTLE)) + static_cast<double>(f.at(x, z, ff::SOOT));
+			all += l;
+			if ((x + 0.5) / ff::GRID_X * f.half_width_m >= from_m && (z + 0.5) / ff::GRID_Z * f.height_m >= over_m) {
+				past += l;
+			}
+		}
+	}
+	return all > 0.0 ? past / all : 0.0;
+}
+
+// what stands over a burner on the bench, as data/flame.json says it
+nlohmann::json bench_data() { return nlohmann::json::parse(pupil::read("data/flame.json")).at("field").at("bench"); }
+
 } // namespace
-
-TEST_CASE("flame: under a floor, a Bunsen's ladder is solved again at each of its floors, parameter for parameter (Stage 320)") {
-	const ff::Kind &k = bunsen();
-	REQUIRE(k.floor_shares.size() == 4);
-	REQUIRE(k.floors.size() == k.floor_shares.size());
-	for (size_t n = 0; n < k.floors.size(); ++n) {
-		REQUIRE(k.floors[n].size() == k.rungs.size());
-		CHECK((n == 0 || k.floor_shares[n] < k.floor_shares[n - 1]));
-		for (size_t r = 0; r < k.rungs.size(); ++r) {
-			const ff::Rung &f = k.floors[n][r];
-			CHECK(f.param == k.rungs[r].param);
-			CHECK(f.floor == k.floor_shares[n]);
-			// (its box's top the floor, its share of the free box's height)
-			CHECK(std::abs(f.height_m - k.floor_shares[n] * k.rungs[r].height_m) < 1e-12);
-		}
-	}
-}
-
-TEST_CASE("flame: a floor past its free flame changes nothing; under it, its box's top is the floor and the flame spreads along it (Stage 320)") {
-	const ff::Kind &k = bunsen();
-	for (const ff::Rung &r : k.rungs) {
-		CAPTURE(r.param);
-		const ff::Field free = ff::at(k, r.param);
-		for (const double gap : { 0.0, -1.0, free.height_m, 1.5 * free.height_m }) {
-			const ff::Field same = ff::at(k, r.param, gap);
-			CHECK(same.grid == free.grid);
-			CHECK(same.half_width_m == free.half_width_m);
-			CHECK(same.height_m == free.height_m);
-		}
-		double widest = 0.0;
-		for (const double share : { 0.9, 0.7, 0.5, 0.3, 0.2 }) {
-			CAPTURE(share);
-			const ff::Field f = ff::at(k, r.param, share * free.height_m);
-			CHECK(std::abs(f.height_m - share * free.height_m) < 1e-12);
-			widest = std::max(widest, f.half_width_m);
-		}
-		CHECK(widest >= 1.5 * free.half_width_m); // (what reaches the floor goes out along it)
-	}
-}
 
 TEST_CASE("flame: no flame lives at a cold floor: its light fades to nothing within half of methane in air's quenching distance of it (Stage 320)") {
 	// methane in air's quenching distance between parallel plates, 1.9 mm (docs/DATA_SOURCES.md, "A flame under a floor
@@ -79,128 +68,264 @@ TEST_CASE("flame: no flame lives at a cold floor: its light fades to nothing wit
 	}
 }
 
-TEST_CASE("flame: a sweep of the gap from past its flame to a fifth of it, and of the valve under a floor, in small steps, is a smooth change of each channel's light (Stage 320)") {
-	const ff::Kind &k = bunsen();
-	const double lo = k.rungs.front().param, hi = k.rungs.back().param;
-	for (int c = 0; c < ff::CHANNELS; ++c) {
-		CAPTURE(c);
-		// the gap, at each rung's parameter and between
-		for (const double param : { lo, 0.2, 0.5, 0.8, hi }) {
-			CAPTURE(param);
-			const double high = ff::at(k, param).height_m;
-			double was = -1.0, most = 0.0, biggest = 0.0;
-			for (int i = 0; i <= 400; ++i) {
-				const double l = light(ff::at(k, param, high * (1.2 - 1.0 * i / 400.0)), c);
-				most = std::max(most, l);
-				if (was >= 0.0) {
-					biggest = std::max(biggest, std::abs(l - was));
-				}
-				was = l;
-			}
-			MESSAGE("bunsen " << param << " channel " << c << ", the gap: the biggest step " << biggest / std::max(most, 1e-30) << " of its most");
-			CHECK(biggest <= 0.02 * most);
+TEST_CASE("flame: under what stands over it on the bench, each burner's ladder is solved again at its bench gap, parameter for parameter: a rung whose free flame is short of it is its free rung itself (Stage 648)") {
+	int solved = 0, kept = 0;
+	for (const ff::Kind &line : ff::table()) {
+		std::vector<const ff::Kind *> all{ &line };
+		for (const ff::Kind &side : line.sides) {
+			all.push_back(&side);
 		}
-		// the valve, under a floor at a gauze's height (5.5 cm) and lower
-		for (const double gap : { 0.055, 0.035, 0.02 }) {
-			CAPTURE(gap);
-			double was = -1.0, most = 0.0, biggest = 0.0, where = 0.0;
-			for (int i = 0; i <= 400; ++i) {
-				const double l = light(ff::at(k, lo + (hi - lo) * i / 400.0, gap), c);
-				most = std::max(most, l);
-				if (was >= 0.0 && std::abs(l - was) > biggest) {
-					biggest = std::abs(l - was);
-					where = lo + (hi - lo) * i / 400.0;
+		for (const ff::Kind *k : all) {
+			CAPTURE(k->name);
+			REQUIRE(k->bench_gap_m > 0.0);
+			CHECK(k->bench_gap_m == line.bench_gap_m); // (a side's its line's)
+			REQUIRE(k->floors.size() == static_cast<size_t>(ff::OVERS));
+			for (const std::vector<ff::Rung> &list : k->floors) {
+				REQUIRE(list.size() == k->rungs.size());
+				for (size_t r = 0; r < list.size(); ++r) {
+					CAPTURE(k->rungs[r].param);
+					CHECK(list[r].param == k->rungs[r].param);
+					if (list[r].floor > 0.0) {
+						CHECK(list[r].floor == k->bench_gap_m);
+						++solved;
+					} else {
+						CHECK(list[r].mean == k->rungs[r].mean); // (its free rung)
+						++kept;
+					}
 				}
-				was = l;
 			}
-			MESSAGE("bunsen under " << gap << " m, channel " << c << ", the valve: the biggest step " << biggest / std::max(most, 1e-30) << " of its most, at " << where);
-			// (a fixed floor lies at a falling share of the flame as the valve opens: from 0.15 to 0.3 open its free flame
-			// grows from 45 to 74 mm, so 3.5 cm crosses two floors there, where soot fades from its most to nothing: a
-			// fortieth of its most a step at that corner, the free sweep's 1.4 % elsewhere)
-			CHECK(biggest <= 0.025 * most);
+		}
+	}
+	MESSAGE(solved << " rungs solved under what stands over them, " << kept << " their free rungs");
+	CHECK(solved > 0);
+	// the bench's gaps: a burner drawn 64 px under the bottom of the vessel over it, a spirit burner's wick 4 px under its
+	// top, at 11.75 px a centimetre, to the screen's 20th of a millimetre
+	CHECK(bunsen().bench_gap_m == doctest::Approx(0.05445).epsilon(1e-12));
+	CHECK(kind_of("spirit").bench_gap_m == doctest::Approx(0.05105).epsilon(1e-12));
+	// a Meker's flames (a hole's) never reach it
+	for (const std::vector<ff::Rung> &list : kind_of("meker").floors) {
+		for (const ff::Rung &r : list) {
+			CHECK(r.floor == 0.0);
 		}
 	}
 }
 
-// (Stage 616) a spirit burner's ladders, each of its fuels', solved again under a floor at the Bunsen's shares
-TEST_CASE("flame: under a floor, a spirit burner's ladder is solved again at each of its floors, each fuel's; past its free flame a floor changes nothing, under it its box's top is the floor and the flame spreads along it; a sweep of the gap and of its burning is a smooth change of each channel's light (Stage 616)") {
-	for (const std::string name : { "spirit", "spirit_methanol", "spirit_isopropanol" }) {
-		CAPTURE(name);
-		const ff::Kind *found = ff::kind(name);
-		REQUIRE(found != nullptr);
-		const ff::Kind &k = *found;
-		REQUIRE(k.floor_shares == bunsen().floor_shares);
-		REQUIRE(k.floors.size() == k.floor_shares.size());
-		for (size_t n = 0; n < k.floors.size(); ++n) {
-			REQUIRE(k.floors[n].size() == k.rungs.size());
-			for (size_t r = 0; r < k.rungs.size(); ++r) {
-				const ff::Rung &f = k.floors[n][r];
-				CHECK(f.param == k.rungs[r].param);
-				CHECK(f.floor == k.floor_shares[n]);
-				CHECK(std::abs(f.height_m - k.floor_shares[n] * k.rungs[r].height_m) < 1e-12);
+TEST_CASE("flame: what stands over a burner on the bench is a 250 mL beaker's bottom on its gauze and the crucible's base, as the glassware's own (Stage 648)") {
+	const nlohmann::json bench = bench_data(), glass = nlohmann::json::parse(pupil::read("data/glassware.json"));
+	const auto size_of = [&glass](const std::string &name, double ml) {
+		for (const nlohmann::json &k : glass.at("kinds")) {
+			if (k.at("name").get<std::string>() == name) {
+				for (const nlohmann::json &s : k.at("sizes")) {
+					if (s.at("ml").get<double>() == ml) {
+						return s;
+					}
+				}
 			}
 		}
-		for (const ff::Rung &r : k.rungs) {
-			CAPTURE(r.param);
-			const ff::Field free = ff::at(k, r.param);
-			for (const double gap : { 0.0, free.height_m, 1.5 * free.height_m }) {
-				const ff::Field same = ff::at(k, r.param, gap);
-				CHECK(same.grid == free.grid);
-				CHECK(same.height_m == free.height_m);
+		FAIL("no " << name << " of " << ml << " mL");
+		return nlohmann::json();
+	};
+	CHECK(bench.at("gauze").at("bottom_mm").get<double>() == size_of("beaker", 250).at("diameter_mm").get<double>());
+	CHECK(bench.at("gauze").value("gauze", false));
+	CHECK(bench.at("crucible").at("bottom_mm").get<double>() == size_of("crucible", 30).at("base_mm").get<double>());
+	CHECK_FALSE(bench.at("crucible").value("gauze", false));
+}
+
+TEST_CASE("measured: a wire gauze takes the pressure Azizi's fit gives, at its data's ends and a laboratory gauze's flow (Stage 648)") {
+	// Azizi, Chem. Eng. Sci. 207 (2019) 464, eq. 12: K = (1 - a^2) / a^2 (10.76 Re^-0.8213 + 0.4537), a = ((M - b) / M)^2,
+	// Re = U b / nu; fitted to 957 points of 60 screens, Re 2 to 14,000, most within 30 %
+	const ff::Bench bench = ff::bench_of(pupil::read("data/flame.json"));
+	REQUIRE(bench.overs == 2);
+	const ff::Gauze &g = bench.gauze[ff::GAUZE];
+	CHECK(bench.gauze[ff::CRUCIBLE].wire_m == 0.0); // (a crucible stands in its triangle, no gauze)
+	REQUIRE(g.wire_m > 0.0);
+	// a laboratory gauze, 10 mesh of 24 SWG iron wire
+	CHECK(g.mesh_m == doctest::Approx(2.54e-3));
+	CHECK(g.wire_m == doctest::Approx(0.559e-3));
+	const double a = std::pow((g.mesh_m - g.wire_m) / g.mesh_m, 2.0), open = (1.0 - a * a) / (a * a);
+	for (const double re : { 2.0, 10.0, 100.0, 1000.0, 14000.0 }) {
+		CAPTURE(re);
+		const double nu = 2e-4, speed = re * nu / g.wire_m;
+		CHECK(g.loss(speed, nu) == doctest::Approx(open * (10.76 * std::pow(re, -0.8213) + 0.4537)).epsilon(1e-9));
+	}
+	// hot gas through it at 1 m/s (nu 2e-4 m^2/s, Re 2.8): K 8.65, as the paper's form gives for it
+	CHECK(g.loss(1.0, 2e-4) == doctest::Approx(8.65).epsilon(0.01));
+	// its high-Re plateau the paper's 0.4537, against the others it lists (0.4 to 0.52): within its 30 %
+	CHECK(g.loss(1e6, 1e-5) / open == doctest::Approx(0.4537).epsilon(0.01));
+	// at slow flow the other forms it lists within its 30 %: Groth and Johansson's 0.4 + 8.4 Re^-0.8 from Re 2 to 50;
+	// Wakeland and Keolian's 0.4 + 11.5 / Re at a flame's own (under 2 m/s hot, Re 6), some 40 % under it at Re 20 to 50
+	for (const double re : { 2.0, 5.0, 20.0, 50.0 }) {
+		CAPTURE(re);
+		const double ours = g.loss(re * 2e-4 / g.wire_m, 2e-4) / open;
+		CHECK(std::abs(ours / (0.4 + 8.4 * std::pow(re, -0.8)) - 1.0) < 0.3);
+		CHECK(std::abs(ours / (0.4 + 11.5 / re) - 1.0) < (re < 6.0 ? 0.3 : 0.45));
+	}
+	CHECK(g.loss(0.0, 2e-4) > 0.0); // (none at rest: no division by nought)
+	CHECK(ff::Gauze{}.loss(1.0, 2e-4) == 0.0); // (no gauze: no loss)
+}
+
+TEST_CASE("flame: under what stands over it on the bench a flame spreads under its bottom, curls up a crucible's sides and is held under a gauze beside a beaker (Stage 648)") {
+	const nlohmann::json bench = bench_data();
+	const double beaker = 0.5e-3 * bench.at("gauze").at("bottom_mm").get<double>(), crucible = 0.5e-3 * bench.at("crucible").at("bottom_mm").get<double>();
+	for (const std::string name : { "bunsen", "cartridge" }) {
+		const ff::Kind &k = kind_of(name);
+		const double gap = k.bench_gap_m;
+		int beside = 0, rungs = 0;
+		for (size_t r = 0; r < k.rungs.size(); ++r) {
+			if (!(k.floors[ff::GAUZE][r].floor > 0.0)) {
+				continue;
 			}
-			double widest = 0.0;
-			for (const double share : { 0.9, 0.7, 0.5, 0.3, 0.2 }) {
-				const ff::Field f = ff::at(k, r.param, share * free.height_m);
-				CHECK(std::abs(f.height_m - share * free.height_m) < 1e-12);
-				widest = std::max(widest, f.half_width_m);
-			}
-			MESSAGE(name << " " << r.param << ": free " << free.half_width_m * 1e3 << " mm wide, " << free.height_m * 1e3 << " mm tall; under a floor at its widest " << widest * 1e3 << " mm");
-			CHECK(widest >= 1.5 * free.half_width_m); // (what reaches the floor goes out along it)
+			const double p = k.rungs[r].param;
+			CAPTURE(name);
+			CAPTURE(p);
+			const ff::Field free = ff::at(k, p), on_gauze = ff::at(k, p, gap, ff::GAUZE), in_triangle = ff::at(k, p, gap, ff::CRUCIBLE);
+			++rungs;
+			// spread under its bottom: wider under the gauze, past the crucible's base's edge in its triangle
+			CHECK(on_gauze.half_width_m >= 1.5 * free.half_width_m);
+			CHECK(in_triangle.half_width_m > crucible);
+			// up a crucible's sides: its light beside the crucible over its bottom
+			const double up_sides = share_past(in_triangle, crucible, gap), past_beaker = share_past(on_gauze, beaker, gap);
+			MESSAGE(name << " " << p << ": free " << 1e3 * free.half_width_m << " x " << 1e3 * free.height_m << " mm; on the gauze " << 1e3 * on_gauze.half_width_m << " x " << 1e3 * on_gauze.height_m
+						 << " mm, " << past_beaker << " of its light past the beaker over the gauze; in the triangle " << 1e3 * in_triangle.half_width_m << " x " << 1e3 * in_triangle.height_m << " mm, "
+						 << up_sides << " up the crucible's sides");
+			beside += up_sides > 0.02 ? 1 : 0;
+			// (as a gauze holds a flame under it: what passes it is hot gas, its light quenched at the wire; some 0.01 to
+			// 0.04 % of it beside the beaker, measured)
+			CHECK(past_beaker < 0.001);
 		}
-		const double lo = k.rungs.front().param, hi = k.rungs.back().param;
+		CHECK(rungs > 0);
+		// a lazy flame's light curls up a crucible's sides, 2 to 7 % of it; a roaring one's is in its cone, under the bottom
+		CHECK(beside >= 2);
+	}
+}
+
+TEST_CASE("flame: a vessel set down onto its tripod over a flame, and its valve turned under it, in small steps, is a smooth change of each channel's light (Stage 648)") {
+	// (GAME_SPEC §18 SM1, R-LIQ-8; inbox request 95's condition: the free flame to the one under what stands over it as the
+	// gap falls to the bench's, smooth)
+	for (const std::string name : { "bunsen", "cartridge", "spirit", "spirit_isopropanol" }) {
+		const ff::Kind &k = kind_of(name);
+		const double lo = k.rungs.front().param, hi = k.rungs.back().param, gap = k.bench_gap_m;
 		const double brightest = [&] {
 			double b = 0.0;
 			for (int c = 0; c < ff::CHANNELS; ++c) {
-				b = std::max(b, light(ff::at(k, 1.0), c));
+				b = std::max(b, light(ff::at(k, hi), c));
 			}
 			return b;
 		}();
-		for (int c = 0; c < ff::CHANNELS; ++c) {
-			CAPTURE(c);
-			if (!(light(ff::at(k, 1.0), c) > 1e-6 * brightest)) {
-				continue; // (a channel it has no light in)
-			}
-			for (const double param : { lo, 0.65, 1.0, hi }) {
-				CAPTURE(param);
-				const double high = ff::at(k, param).height_m;
-				double was = -1.0, most = 0.0, biggest = 0.0;
+		for (const int over : { ff::GAUZE, ff::CRUCIBLE }) {
+			for (int c = 0; c < ff::CHANNELS; ++c) {
+				CAPTURE(name);
+				CAPTURE(over);
+				CAPTURE(c);
+				if (!(light(ff::at(k, hi), c) > 1e-6 * brightest)) {
+					continue; // (a channel it has no light in)
+				}
+				// set down: the gap from over its free flame to the bench's, at each rung and between
+				for (const double param : { lo, 0.5 * (lo + hi), hi }) {
+					CAPTURE(param);
+					const double high = ff::at(k, param).height_m;
+					double was = -1.0, most = 0.0, biggest = 0.0, where = 0.0;
+					for (int i = 0; i <= 400; ++i) {
+						const double at = std::max(gap, 1.2 * high - (1.2 * high - gap) * i / 400.0);
+						const double l = light(ff::at(k, param, at, over), c);
+						most = std::max(most, l);
+						if (was >= 0.0 && std::abs(l - was) > biggest) {
+							biggest = std::abs(l - was);
+							where = at;
+						}
+						was = l;
+					}
+					MESSAGE(name << " " << param << " under " << over << ", channel " << c << ", set down: the biggest step " << biggest / std::max(most, 1e-30) << " of its most, at "
+								 << 1e3 * where << " mm (its free flame " << 1e3 * high << " mm)");
+					CHECK(biggest <= 0.025 * most);
+				}
+				// the valve (its burning) under it at the bench's gap, opened from shut: its flame its first rung's shrunk until
+				// that rung, its free tip passing the bench's gap on the way
+				for (const auto &[from, to] : { std::pair{ 0.0, lo }, std::pair{ lo, hi } }) {
+				double was = -1.0, most = 0.0, biggest = 0.0, where = 0.0;
 				for (int i = 0; i <= 400; ++i) {
-					const double l = light(ff::at(k, param, high * (1.2 - 1.0 * i / 400.0)), c);
+					const double p = from + (to - from) * i / 400.0;
+					const double l = light(ff::at(k, p, gap, over), c);
 					most = std::max(most, l);
-					if (was >= 0.0) {
-						biggest = std::max(biggest, std::abs(l - was));
+					if (was >= 0.0 && std::abs(l - was) > biggest) {
+						biggest = std::abs(l - was);
+						where = p;
 					}
 					was = l;
 				}
-				MESSAGE(name << " " << param << " channel " << c << ", the gap: the biggest step " << biggest / std::max(most, 1e-30) << " of its most");
-				CHECK(biggest <= 0.02 * most);
-			}
-			// its burning, under a floor at half and at a third of its free flame at its middle rung
-			const double middle = ff::at(k, 1.0).height_m;
-			for (const double gap : { 0.5 * middle, 0.33 * middle }) {
-				CAPTURE(gap);
-				double was = -1.0, most = 0.0, biggest = 0.0;
-				for (int i = 0; i <= 400; ++i) {
-					const double l = light(ff::at(k, lo + (hi - lo) * i / 400.0, gap), c);
-					most = std::max(most, l);
-					if (was >= 0.0) {
-						biggest = std::max(biggest, std::abs(l - was));
-					}
-					was = l;
-				}
-				MESSAGE(name << " under " << gap << " m, channel " << c << ", its burning: the biggest step " << biggest / std::max(most, 1e-30) << " of its most");
+				MESSAGE(name << " under " << over << ", channel " << c << ", the valve from " << from << ": the biggest step " << biggest / std::max(most, 1e-30) << " of its most, at " << where);
 				CHECK(biggest <= 0.025 * most);
+				}
 			}
 		}
 	}
+}
+
+TEST_CASE("flame: a vessel set over each burner on the bench stands at its kind's bench gap, and the flame under it is the one solved there (Stage 648)") {
+	// (inbox request 95's condition: what stands over a flame at another gap than the bench's would read a rung solved for
+	// another, so the screen is held to it: every glass the bench has over a Bunsen, a beaker and a crucible over every
+	// other burner. A way of holding a glass over a flame at another height fails here until its rungs are solved)
+	struct Burner {
+		std::string item, kind;
+	};
+	const Burner burners[] = {
+		{ R"({"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25, "at": [28, 24]})", "bunsen" },
+		{ R"({"id": "burner", "kind": "burner", "make": "cartridge", "celsius": 1927, "conductance": 0.25, "at": [28, 24]})", "cartridge" },
+		{ R"({"id": "burner", "kind": "burner", "make": "meker", "celsius": 1927, "conductance": 0.25, "at": [28, 24]})", "meker" },
+		{ R"({"id": "burner", "kind": "spirit_burner", "fuel_g": 30, "at": [28, 24]})", "spirit" },
+	};
+	struct Glass {
+		std::string glassware;
+		double ml = 0.0;
+	};
+	std::vector<Glass> every;
+	const nlohmann::json glassware = nlohmann::json::parse(pupil::read("data/glassware.json")); // (held: a temporary's member dangles in a range-for)
+	for (const nlohmann::json &k : glassware.at("kinds")) {
+		for (const nlohmann::json &size : k.at("sizes")) {
+			every.push_back({ k.at("name").get<std::string>(), size.at("ml").get<double>() });
+		}
+	}
+	int held = 0;
+	for (const Burner &b : burners) {
+		for (const Glass &g : every) {
+			if (b.kind != "bunsen" && !((g.glassware == "beaker" && g.ml == 250.0) || g.glassware == "crucible")) {
+				continue;
+			}
+			CAPTURE(b.kind);
+			CAPTURE(g.glassware);
+			CAPTURE(g.ml);
+			std::string why;
+			const std::string wall = g.glassware == "crucible" ? "porcelain" : "glass";
+			auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [)" + b.item + R"(, {"id": "over", "kind": "vessel", "glassware": ")" + g.glassware +
+										R"(", "volume_ml": )" + std::to_string(g.ml) + R"(, "wall": ")" + wall + R"(", "wall_g": )" + (g.glassware == "crucible" ? "22" : "80") + R"(, "at": [12, 7]}]})",
+				why);
+			if (ui == nullptr || !ui->lab().command(R"({"do": "heat", "burner": "burner", "vessel": "over"})", why)) {
+				MESSAGE(g.glassware << " " << g.ml << " mL is not set over a burner: " << why);
+				continue;
+			}
+			const bool spirit = b.kind == "spirit";
+			REQUIRE_MESSAGE(ui->lab().command(spirit ? R"({"do": "light", "burner": "burner"})" : R"({"do": "valve", "burner": "burner", "to": 1})", why), why);
+			for (int i = 0; i < 240; ++i) { // (its tripod or triangle set up, its flame grown: four seconds)
+				ui->frame(1.0 / 60.0);
+			}
+			double gap = 0.0;
+			int over = ff::FREE;
+			REQUIRE(ui->flame_floor("burner", gap, over));
+			const ff::Kind &k = kind_of(b.kind);
+			// (a flame short of what stands over it meets nothing: a Meker's, a spirit burner's but at its tallest)
+			if (b.kind == "bunsen" || b.kind == "cartridge") {
+				CHECK(gap > 0.0);
+			}
+			if (gap > 0.0) {
+				++held;
+				CHECK(gap == doctest::Approx(k.bench_gap_m).epsilon(1e-9));
+				CHECK(over == (g.glassware == "crucible" ? ff::CRUCIBLE : ff::GAUZE));
+				if (!spirit) {
+					CHECK(ff::under_share(k, 1.0, gap) == 1.0); // (wide open: the rung solved there, all of it)
+				}
+			}
+		}
+	}
+	MESSAGE(held << " glasses over a flame, each at its burner's bench gap");
+	CHECK(held >= 10);
 }

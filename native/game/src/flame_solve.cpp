@@ -137,11 +137,12 @@ namespace {
 // the domain, open at its top; a tridiagonal solve across it, open at its side).
 class Solver {
 public:
-	Solver(const Data &data, const Stream &s, double floor_m, int threads) : st(s), d(data), floored(floor_m > 0.0), pool(threads) {
+	Solver(const Data &data, const Stream &s, const Body &body, int threads) : st(s), d(data), floored(body.gap_m > 0.0 && body.half_m <= 0.0), narrow(body.gap_m > 0.0 && body.half_m > 0.0), pool(threads) {
+		const double floor_m = body.gap_m;
 		zst = st.stoichiometric_z();
 		R0 = st.bore_radius_m;
 		h = R0 / d.cells;
-		Nr = static_cast<int>((floored ? d.floor_across : d.across) * d.cells + 0.5);
+		Nr = static_cast<int>((floored || narrow ? d.floor_across : d.across) * d.cells + 0.5);
 		// twice Roper's height of the stream (its volume flow, the air it needs a volume of it)
 		const double area = PI * R0 * R0, q = st.speed_m_s * area;
 		const double air_need = std::max((1.0 / std::max(zst, 1e-6) - 1.0) * (d.air_m / st.molar_mass) * (st.kelvin / d.air_k), 1e-3);
@@ -149,6 +150,14 @@ public:
 		Nz = static_cast<int>(std::clamp(2.0 * roper / R0, d.least_high, d.most_high) * d.cells + 0.5);
 		if (floored) {
 			Nz = std::max(static_cast<int>(floor_m / h + 0.5), 4); // (Stage 320) the wall across its top at the floor
+		}
+		if (narrow) {
+			// (Stage 648) a body narrower than the flame's spread: the domain open at its top, over the body's bottom by
+			// some bore radii, the gas passing up beside it
+			gap = floor_m, half = body.half_m, gauze = body.gauze;
+			const int beside = static_cast<int>((half / R0 + body.side) * d.cells + 0.5); // (its gas past its side, then up)
+			Nr = gauze.wire_m > 0.0 ? std::max(Nr, beside) : std::min(Nr, beside);
+			Nz = std::max(static_cast<int>(std::max(body.top_m, floor_m) / h + 0.5), static_cast<int>(floor_m / h + 0.5) + static_cast<int>(body.over * d.cells + 0.5));
 		}
 		Z.assign(static_cast<size_t>(Nr * Nz), 0.0);
 		Y = Z;
@@ -176,16 +185,113 @@ public:
 			}
 			lambda[static_cast<size_t>(k)] = -(2.0 - 2.0 * pm::cos(PI * wave / Nz)) / (h * h);
 		}
+		solid.assign(static_cast<size_t>(Nr * Nz), 0);
+		for (int i = 0; i < Nr && narrow; ++i) {
+			for (int j = 0; j < Nz; ++j) {
+				solid[static_cast<size_t>(i * Nz + j)] = rc[static_cast<size_t>(i)] < half && (j + 0.5) * h > gap ? 1 : 0;
+			}
+		}
 		for (int i = 0; i < Nr; ++i) {
 			for (int j = 0; j <= Nz; ++j) {
 				W(i, j) = inlet_w(rc[static_cast<size_t>(i)]);
 			}
+		}
+		stop_faces(u, w);
+	}
+	// (Stage 648) the body: its cells, and the faces of any of them, hold no speed
+	bool in_body(int i, int j) const { return narrow && i >= 0 && i < Nr && j >= 0 && j < Nz && solid[static_cast<size_t>(i * Nz + j)] != 0; }
+	void stop_faces(std::vector<double> &uu, std::vector<double> &ww) const {
+		if (!narrow) {
+			return;
+		}
+		for (int i = 0; i <= Nr; ++i) {
+			for (int j = 0; j < Nz; ++j) {
+				if (in_body(i, j) || in_body(i - 1, j)) {
+					uu[static_cast<size_t>(i * Nz + j)] = 0.0;
+				}
+			}
+		}
+		for (int i = 0; i < Nr; ++i) {
+			for (int j = 0; j <= Nz; ++j) {
+				if (in_body(i, j) || in_body(i, j - 1)) {
+					ww[static_cast<size_t>(i * (Nz + 1) + j)] = 0.0;
+				}
+			}
+		}
+	}
+	// (Stage 648) its distance to the body (m): under it its bottom, beside it its side, at its corner both
+	double from_body(double r, double z) const {
+		const double below = gap - z, beside = r - half;
+		if (below > 0.0 && beside > 0.0) {
+			return std::sqrt(below * below + beside * beside);
+		}
+		return std::max(below, beside);
+	}
+	// what of its light lives at a cell: none in the body, faded within its quench layer of it (and of a gauze, both sides)
+	double body_lives(int i, int j) const {
+		if (in_body(i, j)) {
+			return 0.0;
+		}
+		const double r = rc[static_cast<size_t>(i)], z = (j + 0.5) * h;
+		double l = quench_share(d, std::max(from_body(r, z), 0.0));
+		if (gauze.wire_m > 0.0 && r >= half) {
+			l *= quench_share(d, std::abs(z - gap));
+		}
+		return l;
+	}
+	// a body's cells take their fluid neighbours' mean, so what is carried or diffused past its face sees the gas there
+	void fill_body(std::vector<double> &f) const {
+		if (!narrow) {
+			return;
+		}
+		for (int i = 0; i < Nr; ++i) {
+			for (int j = 0; j < Nz; ++j) {
+				if (!in_body(i, j)) {
+					continue;
+				}
+				double sum = 0.0;
+				int n = 0;
+				const int di[4] = { 1, -1, 0, 0 }, dj[4] = { 0, 0, 1, -1 };
+				for (int q = 0; q < 4; ++q) {
+					const int a = i + di[q], b = j + dj[q];
+					if (a >= 0 && a < Nr && b >= 0 && b < Nz && !in_body(a, b)) {
+						sum += c(f, a, b);
+						++n;
+					}
+				}
+				if (n > 0) {
+					f[static_cast<size_t>(i * Nz + j)] = sum / n;
+				}
+			}
+		}
+	}
+	// (Stage 648) a gauze: a layer at the body's bottom beside it, the pressure it takes by the speed through it (its K at
+	// that speed and the gas's viscosity there), the step's loss taken implicitly in the speed
+	void through_gauze(std::vector<double> &ww, const std::vector<double> &kelvins, double dt) const {
+		if (!narrow || !(gauze.wire_m > 0.0)) {
+			return;
+		}
+		const int j = static_cast<int>(gap / h + 0.5);
+		if (j <= 0 || j >= Nz) {
+			return;
+		}
+		for (int i = 0; i < Nr; ++i) {
+			if (rc[static_cast<size_t>(i)] < half) {
+				continue;
+			}
+			double &v = ww[static_cast<size_t>(i * (Nz + 1) + j)];
+			const double nu = d.nu * grows(0.5 * (kelvins[static_cast<size_t>(i * Nz + j)] + kelvins[static_cast<size_t>(i * Nz + j - 1)]));
+			v /= 1.0 + dt * gauze.loss(std::abs(v), nu) * std::abs(v) / (2.0 * h);
 		}
 	}
 
 	const Stream st;
 	const Data &d;
 	const bool floored; // (Stage 320) a wall across its top
+	const bool narrow; // (Stage 648) a body over it narrower than its spread
+	double gap = 0.0, half = 0.0;
+	Gauze gauze;
+	std::vector<unsigned char> solid;
 	mutable Pool pool; // (Stage 635)
 	// each of [a, b)'s rows, f(i), over the pool
 	template <class F> void rows(int a, int b, F &&f) const {
@@ -317,8 +423,8 @@ public:
 	double soot_kelvin(double z) const { return std::min(measured_kelvin(z), temperature(z)); }
 	// and beside a cold wall (its burner's rim, a floor over it) between the two: half way at the distance it goes out at,
 	// all its own at twice that
-	double soot_kelvin(double z, int j) const {
-		const double from_wall = std::min((j + 0.5) * h, floored ? (Nz - (j + 0.5)) * h : 2.0 * d.quench_m);
+	double soot_kelvin(double z, int i, int j) const {
+		const double from_wall = std::min((j + 0.5) * h, floored ? (Nz - (j + 0.5)) * h : narrow ? std::max(from_body(rc[static_cast<size_t>(i)], (j + 0.5) * h), 0.0) : 2.0 * d.quench_m);
 		return d.air_k + (soot_kelvin(z) - d.air_k) * quench_share(d, 0.5 * from_wall);
 	}
 	double measured_kelvin(double z) const {
@@ -370,6 +476,8 @@ public:
 	std::vector<double> slow_u, slow_w;
 
 	void step(double dt) {
+		fill_body(Z);
+		fill_body(Y);
 		departures(dt);
 		carry(Z, true);
 		for (double &v : Z) {
@@ -384,8 +492,12 @@ public:
 		rows(0, Nr, [&](int i) {
 			for (int j = 0; j < Nz; ++j) {
 				const double m = c(Z, i, j);
-				const double e = i + 1 < Nr ? c(Z, i + 1, j) : 0.0, wv = i > 0 ? c(Z, i - 1, j) : m;
-				const double n = j + 1 < Nz ? c(Z, i, j + 1) : m, s = j > 0 ? c(Z, i, j - 1) : 2.0 * inlet_z(rc[static_cast<size_t>(i)]) - m;
+				if (in_body(i, j)) {
+					next[static_cast<size_t>(i * Nz + j)] = m;
+					continue;
+				}
+				const double e = in_body(i + 1, j) ? m : i + 1 < Nr ? c(Z, i + 1, j) : 0.0, wv = i > 0 ? c(Z, i - 1, j) : m;
+				const double n = in_body(i, j + 1) ? m : j + 1 < Nz ? c(Z, i, j + 1) : m, s = j > 0 ? c(Z, i, j - 1) : 2.0 * inlet_z(rc[static_cast<size_t>(i)]) - m;
 				const double lap = (rf[static_cast<size_t>(i + 1)] * (e - m) - rf[static_cast<size_t>(i)] * (m - wv)) / (rc[static_cast<size_t>(i)] * h * h) + (n - 2.0 * m + s) / (h * h);
 				next[static_cast<size_t>(i * Nz + j)] = std::clamp(m + dt * diffusivity(m) * lap, 0.0, 1.0);
 			}
@@ -402,7 +514,7 @@ public:
 					Y[k] = 0.0; // (the carrying's undershoot: kept, it would grow)
 					continue;
 				}
-				const double t = soot_kelvin(Z[k], j), strained = st.fuel * st.fuel * dissipation(Z, i, j) / d.soot_strain; // (of the pure fuel's mixture fraction)
+				const double t = soot_kelvin(Z[k], i, j), strained = st.fuel * st.fuel * dissipation(Z, i, j) / d.soot_strain; // (of the pure fuel's mixture fraction)
 				const double forms = st.soot_rate * hump(psi, d.soot_form_phi) * hump(t, d.soot_form_k) / (1.0 + strained * strained);
 				const double burns = d.soot_burn * hump(psi, d.soot_burn_phi) * d.soot_burn_per_k * std::max(t - d.soot_burn_from, 0.0);
 				Y[k] = std::clamp(Y[k] + dt * (forms - burns) / (air_density() * carried[k]), 0.0, 1.0);
@@ -493,7 +605,10 @@ public:
 			// open at its top: nothing comes in; (Stage 320) a floor: nothing goes through
 			wn[static_cast<size_t>(i * (Nz + 1) + Nz)] = floored ? 0.0 : std::max(wn[static_cast<size_t>(i * (Nz + 1) + Nz - 1)], 0.0);
 		});
+		through_gauze(wn, kelvins, dt);
+		stop_faces(un, wn);
 		project(un, wn, expands, dt);
+		stop_faces(un, wn);
 		u = std::move(un);
 		w = std::move(wn);
 	}
@@ -664,9 +779,9 @@ public:
 				const double z = Z[k];
 				const double ln = pm::log(std::max(st.phi(z), 1e-9)) / d.sheet;
 				// (Stage 320) within a cold floor's quench layer no flame lives: its light faded to nothing at the wall
-				const double lives = floored ? quench_share(d, (Nz - (j + 0.5)) * h) : 1.0;
+				const double lives = floored ? quench_share(d, (Nz - (j + 0.5)) * h) : narrow ? body_lives(i, j) : 1.0;
 				mantle[k] = lives * pm::exp(-ln * ln) * dissipation(Z, i, j);
-				const double t = soot_kelvin(z, j);
+				const double t = soot_kelvin(z, i, j);
 				soot[k] = lives * rho[k] * Y[k] * pm::exp(14387.77 / 0.6 / 2000.0 - 14387.77 / 0.6 / t);
 				hot[k] = 1.0 - rho[k];
 			}
@@ -815,8 +930,24 @@ Stream spirit(const Data &d, double share) {
 	return s;
 }
 
+double Gauze::loss(double speed_m_s, double nu_m2_s) const {
+	if (!(wire_m > 0.0) || !(mesh_m > wire_m)) {
+		return 0.0;
+	}
+	const double open = (mesh_m - wire_m) / mesh_m, area = open * open;
+	const double re = std::max(speed_m_s * wire_m / nu_m2_s, 1e-6);
+	return (1.0 - area * area) / (area * area) * (a * pm::pow(re, -p) + b);
+}
+
 Rung solve(const Data &d, const Stream &s, double param, double floor_m, int threads) {
-	Solver sv(d, s, floor_m, threads);
+	Body b;
+	b.gap_m = floor_m;
+	return solve(d, s, param, b, threads);
+}
+
+Rung solve(const Data &d, const Stream &s, double param, const Body &body, int threads) {
+	const double floor_m = body.gap_m;
+	Solver sv(d, s, body, threads);
 	Rung out;
 	out.param = param;
 	std::vector<double> mantle(sv.Z.size(), 0.0), soot = mantle, hot = mantle, sum_m = mantle, sum_s = mantle, sum_h = mantle, sum_y = mantle, sum_rho = mantle, axis_z(static_cast<size_t>(sv.Nz), 0.0);
@@ -898,7 +1029,7 @@ Rung solve(const Data &d, const Stream &s, double param, double floor_m, int thr
 				const double v = ppm * sum_y[static_cast<size_t>(i * sv.Nz + j)] / means;
 				if (v > out.soot_ppm) {
 					out.soot_ppm = v;
-					out.soot_k = sv.soot_kelvin(sv.Z[static_cast<size_t>(i * sv.Nz + j)], j);
+					out.soot_k = sv.soot_kelvin(sv.Z[static_cast<size_t>(i * sv.Nz + j)], i, j);
 				}
 				across[static_cast<size_t>(j)] += v * 2.0 * PI * sv.rc[static_cast<size_t>(i)] * sv.h * 1e4;
 			}
@@ -914,7 +1045,8 @@ Rung solve(const Data &d, const Stream &s, double param, double floor_m, int thr
 		const int rows = std::clamp(static_cast<int>(sv.R0 / sv.h + 0.5), 1, sv.Nz);
 		for (int i = 0; i < sv.Nr; ++i) {
 			const int ring = static_cast<int>(sv.rc[static_cast<size_t>(i)] / sv.R0);
-			for (int j = sv.Nz - rows; j < sv.Nz && ring < UNDER; ++j) {
+			const int top = sv.narrow ? std::clamp(static_cast<int>(floor_m / sv.h + 0.5), 1, sv.Nz) : sv.Nz;
+			for (int j = std::max(top - rows, 0); j < top && ring < UNDER; ++j) {
 				const auto k = static_cast<size_t>(i * sv.Nz + j);
 				held[static_cast<size_t>(ring)] += std::max(sum_y[k], 0.0) * sv.rc[static_cast<size_t>(i)];
 				gas[static_cast<size_t>(ring)] += sum_rho[k] * sv.rc[static_cast<size_t>(i)];
@@ -1068,7 +1200,7 @@ Rung solve(const Data &d, const Stream &s, double param, double floor_m, int thr
 		const double slope = (front[static_cast<size_t>(k + 1)] - front[static_cast<size_t>(k)]) * cone_n / R0;
 		const double dn = (z - zf) / std::sqrt(1.0 + slope * slope) / thick;
 		// (Stage 320) under a floor, faded to nothing within its quench layer of it, as the mantle
-		const double lives = floor_m > 0.0 ? quench_share(d, floor_m - z) : 1.0;
+		const double lives = floor_m > 0.0 && (!sv.narrow || r < sv.half) ? quench_share(d, floor_m - z) : 1.0;
 		return r > R0 ? 0.0 : lives * pm::exp(-dn * dn);
 	};
 	// its box: where any channel's column passes 1 % of its most, a tenth more
@@ -1090,7 +1222,7 @@ Rung solve(const Data &d, const Stream &s, double param, double floor_m, int thr
 	}
 	out.half_width_m = std::min(1.1 * wide, sv.Nr * sv.h);
 	out.height_m = std::min(1.1 * high, sv.Nz * sv.h);
-	if (floor_m > 0.0) {
+	if (floor_m > 0.0 && !sv.narrow) {
 		out.height_m = floor_m; // (Stage 320) its box's top the floor (its wall within half a cell of it)
 	}
 	// each output cell the mean of 4 x 4 samples of the projections (bilinear between the solver's cells) and of the

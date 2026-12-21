@@ -549,15 +549,16 @@ auto Ui::Impl::compose() -> void {
 	// emitters, its soot by heat (Kirchhoff's: it darkens what is behind it as it glows); its hot gas the mantle's
 	// long-wave, its soot the soot's. Each channel at its look's light. Its mantle's body is the one returned.
 	// (Stage 320, GAME_SPEC §12.5 "Under a floor") under what stands over it, its field at that gap, its box's top there
-	const auto flame_bodies = [&](const std::string &who, const ItemView &v, const Rect &r, bool in_hand, double gap, double over_m, int over) -> size_t {
+	const auto flame_bodies = [&](const std::string &who, const ItemView &v, const Rect &r, bool in_hand, double gap, double over_m, int over, int under) -> size_t {
 		const flame_field::Look &look = flame_field::look(flame_kind(v));
 		FlameField &held = flame_fields[v.id];
 		const flame_field::Point param = flame_param(v);
-		if (!(held.param == param) || held.gap != gap || held.hash == 0) {
+		if (!(held.param == param) || held.gap != gap || held.over != under || held.hash == 0) {
 			const flame_field::Kind *k = flame_field::kind(flame_kind(v));
-			held.field = k != nullptr ? flame_field::at(*k, param, gap) : flame_field::Field{};
+			held.field = k != nullptr ? flame_field::at(*k, param, gap, under) : flame_field::Field{}; // (Stage 648: under what stands over it)
 			held.param = param;
 			held.gap = gap;
+			held.over = under;
 			uint64_t h = 1469598103934665603ULL ^ static_cast<uint64_t>(v.spirit);
 			const auto mix = [&h](double x) {
 				unsigned char bits[sizeof x];
@@ -568,6 +569,9 @@ auto Ui::Impl::compose() -> void {
 			};
 			mix(param.gas);
 			mix(gap);
+			if (under == flame_field::CRUCIBLE) { // (Stage 648; a gauze's as before)
+				mix(1.0);
+			}
 			if (param.air != param.gas) { // (Stage 523)
 				mix(param.air);
 			}
@@ -578,7 +582,7 @@ auto Ui::Impl::compose() -> void {
 			}
 		}
 		const flame_field::Blend blend = flame_field::blend(flame_kind(v), param); // (Stage 498) what its blue is made of
-		const Rect box = flame_rect(r, v, gap);
+		const Rect box = flame_rect(r, v, gap, under);
 		const double px_m = flame_px_m(r, v), kelvin = v.flame_c + 273.15;
 		const auto body = [&](const char *role, int channel, int lwir, const char *row) {
 			const double light = blend.light[static_cast<size_t>(channel)] * px_m;
@@ -1013,7 +1017,7 @@ auto Ui::Impl::compose() -> void {
 				bar(who, "wick", r.cx(), r.y + 1 * ks, r.cx(), r.y - 4 * ks, 3.0f * ks, "probe_head", in_hand);
 			}
 			if (v.lit) {
-				flame_bodies(who, v, r, in_hand, flame_gap_m(i), flame_over_m(i), flame_floor_item(i)); // (Stage 313) its field's (Stage 320: under its floor)
+				flame_bodies(who, v, r, in_hand, flame_gap_m(i), flame_over_m(i), flame_floor_item(i), flame_over(i)); // (Stage 313) its field's (Stage 320: under its floor)
 			}
 		} else if (v.kind == "burner") {
 			if (v.make == "cartridge") {
@@ -1041,7 +1045,7 @@ auto Ui::Impl::compose() -> void {
 			if (v.flame_shows()) { // (Stage 531: none over its mouth where it is down its barrel, or out)
 				// its flame: from a sooty yellow, barely open, to a blue, wide open (Stage 313: its field's, its mantle the body
 				// its metals glow in)
-				const size_t k = flame_bodies(who, v, r, in_hand, flame_gap_m(i), flame_over_m(i), flame_floor_item(i));
+				const size_t k = flame_bodies(who, v, r, in_hand, flame_gap_m(i), flame_over_m(i), flame_floor_item(i), flame_over(i));
 				if (!v.flame_load.empty()) {
 					// (Stage 82) the metals in it: their light, from their amounts to 5 % (a flame's pixels keep their history
 					// while what fades in it moves by less)
