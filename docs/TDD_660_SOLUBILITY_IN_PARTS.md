@@ -26,7 +26,7 @@ An experiment named in `bench/verify/parts.json` has its strict run split at poi
 (`bench/verify/ID.points.jsonl`, N − 1 of them, splitting its CPU evenly), each part an entry of its own
 (`verify_golden.ID.K`, from point K − 1 to point K) beside its person run (`verify_golden.ID.person`); its pace in as
 many parts (`data/pace.json`, `make pace-parts`). Alum has been so since Stage 299 (4 parts). Solubility now is too, in
-3: each part some 4 minutes on a runner, a third of the limit.
+3: each part under 3 minutes on a runner, a fifth of the limit (§3).
 
 Nothing else is new: the land, the train and the merge drivers already hold any experiment's points (their self-tests
 use `ksp: 2`); a record made again makes its points again (Stage 462).
