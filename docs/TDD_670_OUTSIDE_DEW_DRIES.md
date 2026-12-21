@@ -4,13 +4,13 @@ The user (2026-12-21): "I expect liquid hanging on glass to evaporate realistica
 Asked which, they had seen dew on a vessel's outside. The inbox, on their behalf: each face gives back what lies on its
 own side, a test that a wet wall dries in the room's air at a sourced rate, the sanitizers before the land, a look.
 
-**Status: in work.**
+**Status: built**, for its sign-off.
 
 | Phase | What | Status |
 |---|---|---|
 | 670.1 | A face read at its knots gives back its own side's (kernel, `deposit_on_walls`) | Done (§2) |
 | 670.2 | The rate, held to a weighed wetted wall's; a beaker's dew dries at it and is gone | Done (§3) |
-| 670.3 | `chem_tests` under the sanitizers; records | In work |
+| 670.3 | `chem_tests` under the sanitizers (run 50860905175: clean); records | Done (§4) |
 
 ## 1. Why it stayed
 
@@ -43,6 +43,28 @@ say. What a face takes, and every rate, are as they were.
   lies under the floor (70 mg then) is left out of that sum, being no standing wall's. By 161 minutes it is gone (under
   2e-8 mg).
 
+## 4. Records
+
+Every record and session made again (`make records`, `make sessions`), compared here with Stage 663's, which this one
+stands on (`make approvals` compares with main's, so its lists hold 663's moves too). Ten records moved a reading by any amount,
+seven of them beyond a resolution, listed for the user (Stage 597, land first, approve after). No session moved.
+
+| record | its largest move | from | to | resolutions |
+| --- | --- | --- | --- | --- |
+| dumas | the flask's conductivity (its pH 5.25 to 5.15; its bath's water 0.1 g less) | 0.00015 uS/cm | 0.00045 uS/cm | 134 |
+| mixtures | the bath's water | 138.989 g | 138.420 g | 56.9 |
+| ammine | the ice bath's water (its ice, up) | 139.146 g | 138.621 g | 52.4 |
+| alum | the cooled beaker's temperature | 8.91 C | 8.13 C | 7.74 |
+| heating_curve | the ice's melted water | 100.002 g | 100.047 g | 4.42 |
+| freezing_point | the bath's water | 102.408 g | 102.428 g | 2.00 |
+| freezing_ideal | the bath's water | 62.826 g | 62.839 g | 1.26 |
+
+The answers the reports ask for stay within their resolution: dumas's molar mass 45.53 to 44.83 g/mol (0.06 of its own),
+mixtures' boiling points within 0.04 C, the rest less.
+
+In the pace's record only alum moved: where its four parts begin and end, so the samples each holds. Its most steps
+in a sample stand within one or two of what they were (60 to 61 in the third part, 161 to 159 in the last).
+
 ## 6. Open
 
 - **A floor's outside** is still by the wet face (a vessel held off the bench, its underside dewed): it has no knots.
@@ -52,3 +74,7 @@ say. What a face takes, and every rate, are as they were.
 - **The vapour's own lightness** does not drive the air (`docs/DATA_SOURCES.md`, "A wet wall dries"): within a
   kelvin or two of the room the rate is off, either way (their computed wall nearly stops at -1.5 K, where the two
   cancel; the law here falls only as the difference's fourth root, and to diffusion's at none).
+- **T2 fails on the dew bench left for hours in waits of one hour**: here in the fifth hour, on Stage 663's build in the
+  eighth, on the build before Stage 591 in the twelfth. Older than this stage, which brings it on sooner; not in waits of
+  900 s (eight hours run), nor on nine other benches with ice water and the dew bench itself run four hours in waits of
+  600 s. The cause is its own stage's (`docs/roadmap/ROADMAP.md`, T-CORE-16).
