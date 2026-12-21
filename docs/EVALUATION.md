@@ -19,7 +19,8 @@ A case is one published experiment: a set-up, what was done, and what was read. 
    by more than its uncertainty does not qualify.
 2. **It was repeated independently**, by two groups or more, or in an interlaboratory study. A paper quoting another's
    number is no repeat.
-3. **It has an uncertainty U**, at 95 %: the stated one, or the spread between the repeats where that is wider.
+3. **It has an uncertainty U**, at 95 %: the stated one, or the spread between the repeats where that is wider. A repeat that
+   disagrees is left out of the spread only for a reason a published paper gives, and is logged.
 4. **It can tell a good model from a poor one**: the total uncertainty U_T = √(U² + U_c²) (§4) is within its kind's limit:
 
 | What is read | U_T at most |
@@ -33,6 +34,7 @@ A case is one published experiment: a set-up, what was done, and what was read. 
 | a conductivity; a diffusion | 5 %; 10 % |
 | a share between two liquids; a distillate's make-up | 15 % |
 | a time, a rate, a rate constant | 20 % |
+| a viscosity; the temperature of a change (added 2026-12-21, after cases that read them were found) | 5 %; 2 K |
 
 5. **The lab can show what was read**: a temperature, mass, volume, pH, voltage, absorbance, pressure or time.
 6. **Its source and its terms are recorded**, as any source's.
@@ -60,7 +62,7 @@ diffusion and conductivity; extraction and distillation; heating, cooling and bu
    - the salt: `4f5a80f1500d84ddcf509effaa3c6c70fe830eadc006dfa03df86d952227c998`
    - the list: `32d67c565e70433a458d007a7b6cd72044629d9c4587a86f43d4fa24dfbe29c0`
 
-   One published experiment serves one topic only: a second topic it would fit takes its next.
+   One reading serves one topic only, even from two papers: of two topics, the one whose title it meets less takes its next.
 2. For each topic the candidates are taken in this order: an interlaboratory study or a certified value with its method; then
    the one with the most independent repeats; then the earliest published.
 3. The first that qualifies (§1) and is not excluded (§3) is the case. Each one passed over is logged with its reason.
@@ -71,12 +73,14 @@ diffusion and conductivity; extraction and distillation; heating, cooling and bu
 
 A case is excluded from the validation and test sets where any of these holds:
 - its paper or its measurement is cited in `data/sources.json`, `docs/DATA_SOURCES.md` or a test;
+- a test or a record already holds the engine to the same reading at the same conditions, by whatever source;
 - a value its run uses was calibrated on it;
 - a value its run uses comes from an evaluation that took in the same measurements, and the case's result is that value or
   follows from it alone.
 
 It is checked by listing the run's species and reactions, reading each value's source (`chem_tool tables --provenance`), and
-looking through each evaluation's references. One whose references cannot be read counts as holding the case. An excluded
+looking through each evaluation's references. One whose references cannot be read counts as holding the case, unless the case
+was published after the evaluation closed. An excluded
 case may be its area's development case, marked so; an area has at most one.
 
 ## 4. The score
