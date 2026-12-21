@@ -2833,13 +2833,15 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (!m.panel) {
 		return false;
 	}
-	// (Stage 686) each found where paint_panel draws it: no button of the menu's unseen in the element tree
+	// (Stage 686) each found where paint_panel draws it: no button of the menu's unseen in the element tree; and, with no
+	// liquid left, where the tutorial's step asks for it ("pour it all again": the press sets the vessel back, Stage 256)
 	const bool pours = m.view.items[static_cast<size_t>(m.from)].liquid_ml > 0.0;
+	const auto pours_or_asked = [&](const char *click) { return pours || (m.tutorial && m.asks_click(click)); };
 	if (what == "panel:pour") {
-		return pours && centre(Impl::pour_button());
+		return pours_or_asked("panel:pour") && centre(Impl::pour_button());
 	}
 	if (what == "panel:gentle") {
-		return pours && centre(Impl::gentle_button());
+		return pours_or_asked("panel:gentle") && centre(Impl::gentle_button());
 	}
 	if (what == "panel:invert") {
 		return (!m.guided() || m.asks_click("panel:invert")) && centre(Impl::invert_button());
@@ -2862,7 +2864,7 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (what == "panel:amount") { // (Stage 50)
 		return m.panel && centre(Impl::amount_field());
 	}
-	if (pours && after("panel:slider@", rest)) {
+	if (pours_or_asked("panel:slider@") && after("panel:slider@", rest)) {
 		const Rect r = Impl::pour_slider();
 		// (Stage 572) a share of the track; its end the track's last pixel, the slider's "all of it" (one past it is off the track)
 		x = std::min(r.x + r.w * static_cast<float>(std::atof(std::string(rest).c_str())), r.x + r.w - 0.5f);

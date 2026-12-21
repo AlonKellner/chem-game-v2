@@ -64,6 +64,12 @@ Four faults of the screen, met in the first two steps of `titration`. All are fi
 - A thing out of sight is not named by `look`; the player has to think of the wheel. Whether a beginner does is for the
   next stage to find.
 
+**An empty vessel's "pour"** (found by the branch's gate on GitHub, 2026-12-21). `calorimeter`'s second step says "pour it all
+again" and `gravimetric`'s fourteenth "pour it all first if any liquid is left": with none left the menu draws no "pour", and still
+takes the press, which sets the vessel back (Stage 256). Found only where drawn, the button was gone for both and their
+tutorials stopped. It is found where it is drawn or where the step asks for it. The ten tutorials played here before the
+sign-off held neither, and the local gate had left both to main's verification, by its budget.
+
 ## Phases
 
 | Phase | State |
