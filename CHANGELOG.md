@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-21, Stage 685; a tutorial followed without seeing its card)
+## 0.685.0 (2026-12-21, Stage 685; a tutorial followed without seeing its card)
 
 - `docs/TDD_685_TUTORIAL_WORDS.md` (GAME_SPEC §13.18, D28; R-TEACH-5). No behaviour of the lab, no picture and no record moves.
 - **The tutorial's words are in the screen's element tree**: the step's title and text (`tutorial:card`), why, what the clock
