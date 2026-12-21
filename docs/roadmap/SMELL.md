@@ -439,6 +439,11 @@ every smell":
     go by the host's seconds: a lab run a hundred times as fast does not strobe, and a paused one still shows its
     smells moving. The lab reads no clock: the host hands its seconds in (a test its own), and the smell's layer is
     in no record's digest.
+20. **A compound with no row, by the rule Stage 654 measured** (the user, 2026-12-21, through the inbox, after the
+    look given, its own and its relative's were explained: "I approved of the smells logics, proceed with
+    recommendations"): its nearest relative's own look, altered by **0.3** of the spread between relatives'
+    looks; no relative under a likeness of **0.45** (it then goes by its groups); its pleasantness and its
+    threshold its five nearest relatives', **with no dice** (in place of the plan's "with the learned spread").
 
 **What "works" means (the second plan's measures),** scored on held-out smells by an encoder that took no part in
 training, and on the lab's rows as a set: D1 each lab smell recognised among the others; D2 no two different smells
@@ -470,9 +475,9 @@ frame).
   no weights, nothing is trained when a compound is added, and a mixture's numbers are its parts' blended. Under
   it (Stage 654): the wide table is found, kept by words; a compound with no row takes its nearest relative's own
   look, altered (a sign of its kin: on a table found this way relatives' looks are no nearer than strangers').
-  Open, for the user's review: the strength of the alteration (0.3), the likeness under which a compound has no
-  relative (0.45), and the wide rows' drafted words (no person has read them: what a draft says wrongly its look
-  says too).
+  The strength of the alteration (0.3), the likeness under which a compound has no relative (0.45) and no dice on
+  a threshold are the user's (§9, 20). Open, for the user's review: the wide rows' drafted words (no person has
+  read them: what a draft says wrongly its look says too), and with them the pairs the eye cannot tell apart.
 - **The standard room smell level** and the gain's time constants are design values: the review page shows the same
   scene at three levels for the user to pick.
 - **What ships.** The rows' sources that may ship (PubChem's hazard statements, measured thresholds as facts) are
