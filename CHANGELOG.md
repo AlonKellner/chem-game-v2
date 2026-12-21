@@ -8,7 +8,8 @@
 - **A salt bridge taken off keeps its gel.** It ran out into the two beakers, some 3.5 mL into each.
 - **A command given while liquid spills onto the floor is no longer refused** ("cannot leave the world"), and a beaker
   brought to its brim by a tubing let go no longer breaks an invariant.
-- **A laid tubing is chosen by a click under a strict tutorial**, in a step that asks for it.
+- **A laid tubing is chosen by a click under a strict tutorial**, in a step that asks for it, and reached by the
+  keyboard everywhere.
 
 ## 0.662.0 (2026-12-21, Stage 662; a time limit from what was measured, not from the seed)
 

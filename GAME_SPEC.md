@@ -9089,6 +9089,8 @@ liquid absorbs is shown, said and logged, and every tutorial is played to its en
     is a stop of that square's, after its item's controls, and its own controls after it (a zinc strip in its beaker,
     its clip); the bench's Tab comes back to a square, and the arrows from
     any of its stops but a slider's go back to the grid;
+  - (Stage 673) a laid tubing (a salt bridge) drawn over a square is a stop of it too, its "take off" button after it
+    once it is chosen: until then no key reached one;
   - *glass tubing being laid*: on the bench the arrows move a fine point, a quarter of a square a press from the
     square's middle (Stage 265: an eighth in a vessel's hollow, where a click lays its point at the height it is; the
     points on the bench's own centimetres), said in cm ("80.0 cm across, 8.2 cm up, in high"); Enter lays the

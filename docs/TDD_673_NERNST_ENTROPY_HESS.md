@@ -5,7 +5,7 @@ The first stage of the first-year track (T-Y1-1, R-Y1-1; the inbox's question 12
 (Cells and circuits), §13, §13.7.
 
 **What moves:** no kernel code and no digest of an existing session. Two experiments are new, one report asks a question
-more, and three faults of the lab that `nernst` met are mended (§4).
+more, and five faults of the lab that `nernst` met are mended (§4).
 
 ## 1. `nernst` (experiment 48)
 
@@ -53,6 +53,8 @@ give −69.7: their glass and the room take the rest, as they do of the other tw
    matter moved, and the command took that for a boundary. It now steps on until there is one.
 4. **A strict tutorial could not have a tubing taken off:** a laid tubing could be chosen by a click only without a tutorial.
    Now also in a step that asks for it.
+5. **No key reached a laid tubing**, with a tutorial or without. It is now a stop of the bench's squares it is drawn over
+   (§13.18), so `nernst` is played to its end by keys alone (ctest `verify_keys.nernst`).
 
 The new test of 2 was run with its fix taken out: it fails on the invariant.
 

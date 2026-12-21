@@ -871,6 +871,18 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 				}
 			}
 		}
+		// (Stage 673) and a laid tubing drawn over the square, once it is chosen its button after it
+		for (int i = 0; i < static_cast<int>(tree.size()); ++i) {
+			const a11y::Element &c = tree[static_cast<size_t>(i)];
+			if (c.group == "bench" && c.role == a11y::Role::Item && starts(c.name, "tubing:") && c.x < r.x + r.w && r.x < c.x + c.w && c.y < r.y + r.h && r.y < c.y + c.h) {
+				out.push_back(i);
+				for (int j = 0; j < static_cast<int>(tree.size()); ++j) {
+					if (tree[static_cast<size_t>(j)].name == c.name + ":off") {
+						out.push_back(j);
+					}
+				}
+			}
+		}
 		return out;
 	};
 	const std::vector<int> in_square = starts(kb_focus, "square:") ? controls_of(kb_focus) : controls_of(kb_square);
