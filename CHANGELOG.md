@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-21, Stage 662; a time limit from what was measured, not from the seed)
+
+- `docs/TDD_662_LIMITS_FROM_MEASURES.md`. Tooling only: no behaviour of the lab and no record moves.
+- **Main's two known failures, `lab_tests.footprint.6` and `lab_tests.next_body.7.0`, were limits, not a slowdown.**
+  Main's verification (run 50706966471) cut them at 450 and 300 s under the sanitizers; on a runner alone they take
+  384 and 568 s (run 50795570808). Their limits were ten times the seed's costs (45 and 12.4 s: this Mac's of 12-12),
+  as they had never run there before. The cuts' floors (Stage 385) already give them 4,500 and 3,000 s at the next
+  run that picks them.
+- **A seed's cost no longer sets a limit** (`gate_cache.plan_costs(known_only)`): it still plans the shards, but an
+  entry no run has measured is given the tree's most (900 s, the sanitizers' 7,200) until one does.
+
 ## 0.658.0 (2026-12-21, Stage 658; the review page, every look drawn live by the bands as a shader)
 
 - `docs/TDD_658_SMELL_REVIEW_PAGE.md` (T-SMELL-5c; R-SMELL-9, R-SMELL-6 partly). Research tools only
