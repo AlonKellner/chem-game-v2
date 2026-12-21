@@ -12,7 +12,7 @@ over a drop's mixing is the next stage's, in the kernel.
 | 644.1 | The jumps walked with pictures (soap, emulsion, triiodide; extraction on main) | Done |
 | 644.2 | A screw cap on and off over 0.3 s | Done |
 | 644.3 | A tube into a centrifuge's rotor and out of it, behind its housing; out on the bench's layer | Done |
-| 644.4 | The walks again on this code; the records' rows that went | Pending |
+| 644.4 | The walks again on this code; the records' rows that went | Done |
 | 644.5 | Docs, the look, the sign-off | Pending |
 
 ## 1. What jumped
@@ -61,16 +61,40 @@ of it, it goes to its square on the bench's own layer, given after everything th
 would be, and nothing changes as it stands. On its way out, it rises clear of the housing it was in (the second build
 reckoned the housing from its bucket, and emulsion's balance tube came up with its tip over the housing's top: 48.2).
 
+**Handed down clear of the lid, with its centrifuge.** The walk of all 93 on the third build (§3) found two more in the
+centrifuges' experiments. Going in, a tube is handed from the hand's layer to the bench's where it stops over the mouth;
+there its conical tip stood in front of the lid standing open at the back, and showed the wall bent through it on the one
+layer and the lid on the other (the reference tracer's 72 and 20, settle_or_spin's balance, 49.1). It now stops clear over
+the whole centrifuge, its open lid too, with nothing behind it, and comes down in front of the lid on the bench's layer. And
+a centrifuge clicked as a tube goes down (the walk's next gesture) is the pointer's, given after everything: its lid was
+given with it, in front of the tube at once. The lid and the tube now go with the centrifuge where it is drawn, on its
+layer (`hand_has`, the pointer's `taken`), so the order stays lid, tube, housing.
+
 Tests (`test_smooth_screen.cpp`): a cap put on a tube that stood uncapped, each frame's growth under a tenth of it, taken
 off and turning back from where it is; a tube into the rotor and out of it, at a person's pace (click it up, move, click it
 down; the centrifuge chosen by the right button), every frame's step under half its height, seen for 27 frames going in and
 gone only with its top under the housing's, and given between the lid and the housing while it goes down and comes up; out of it, its picture
 the same on each frame it stands at its square as on the frame before (emulsion's tube A and soap's tube C, whose clear
-water showed the hand's layer).
+water showed the hand's layer); going in, its foot clear over the open lid where it is handed down, and given between the
+lid and the housing still when the centrifuge is clicked as it goes down.
 
 ## 3. The walks on this code
 
-(644.4)
+On the runners (`chem_tool smooth`, SM1), the scope the inbox set (2026-12-21): every experiment on the third build, as the
+caps and stoppers reach any of them; the nine with a centrifuge again on the fourth, which changed the rotor's path alone.
+
+- **All 93 on the third build** (`run/stage-644/70ef2bbec`): 366 recorded rows gone. Every row new or worse is main's own,
+  the same number for number as main's daily walk of that morning (`smooth.yml` run 50715737092: charles, ammine,
+  density_column, extraction's pipette, the freezing points, heating_curve, iodine_clock, lechatelier,
+  partial_molar_volume, quota, rate, specific_heat, vinegar, fizz, hydrogen_volume), but for two centrifuges main's walk
+  had not finished: spin_law and settle_or_spin (§2, the fourth build).
+- **The nine on the fourth build**: soap walks clean, its four rows gone (the cap, loading, out); emulsion keeps only
+  "Close the cylinder" (12.8, recorded; its oil's pour gone too); settle_or_spin its two recorded rows (tube B's base and
+  its let-go, 26.0 and 25.4); ethanol_rises, isopycnic, the two sedimentations and spin_a_solution none. spin_law keeps
+  jumps at its loadings and takings out, each under the record's (83.1, 93.4, 75.9 before; 40.8 at most now), but on
+  other things than the record's (the balance, the screen's own): new rows by the ratchet's keys, asked of the user at the sign-off.
+- **Written**: 66 records without the 239 rows that went where nothing new stands (`make smooth-record`'s rule: a row gone
+  is taken out; one new waits for the user). Those holding main's new rows are left as they are, theirs to record.
 
 ## 4. Triiodide's "Stopper it"
 
