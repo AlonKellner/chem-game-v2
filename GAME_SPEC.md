@@ -1604,8 +1604,8 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   them the clamp and its shares grow from nought. The heat stays in the cells: the profile is the shape their means take,
   read for the conductances (each contact's by the profile's steady part; each junction's, Stage 663, the steady heat
   through it over the steady means' difference drawn toward the glass's own admittance there, `g` the `K A m` of the
-  glass on each side, as the two means meet: `G = max(0, (q d + λ g) / (d² + λ))`, `λ = (q / g)²`, continuous, never
-  past 1.21 g, nought where heat and difference disagree), what lies on the wall
+  glass on each side, as the two means meet: `G = max(0, (q d + λ g) / (d² + λ))`, `λ = (q / g)² / 4`, continuous, never
+  past 1.62 g, nought where heat and difference disagree), what lies on the wall
   (its knots' temperatures) and the drawing. The split follows the level: once it is a millimetre off, the strip's
   glass and what lies on it move between the two cells by `transfer`, along the one edge that may carry glass
   (`Edge::glass`), before the step (a transfer opens the step's ledger, which locks every edge's setting until the
