@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-21, Stage 644; caps and a centrifuge's loading made smooth)
+## 0.667.1 (2026-12-21, Stage 644; caps and a centrifuge's loading made smooth)
 
 - `docs/TDD_644_CAPS_AND_ROTOR.md` (GAME_SPEC §13 "They unfold and fold away", §12.8 SM1; R-SMOOTH-1). Every digest and
   session as it was: only the screen's drawing moves.
