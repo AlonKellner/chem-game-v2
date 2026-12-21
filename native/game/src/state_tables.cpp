@@ -458,6 +458,8 @@ Record<Item> make_item_record() {
 		}).since(591));
 	f.push_back(num<Item>("grown", ITEM(grown)).when([](const Item &x) { return x.grown > 0.0; }).since(554));
 	f.push_back(num<Item>("grown_m3", ITEM(grown_m3)).when([](const Item &x) { return x.grown > 0.0; }).since(554));
+	f.push_back(truth<Item>("let_go", ITEM(let_go)).when([](const Item &x) { return x.let_go; }).since(661));
+	f.push_back(num<Item>("melted_m3", ITEM(melted_m3)).when([](const Item &x) { return x.melted_m3 > 0.0; }).since(661));
 	// (Stage 513) a cloud of several sizes, let go: where it began, its clock, how far its flocs came, what it held up
 	f.push_back(tuple<Item>("falling", { num<Item>("began_m3", IN(falling.began_m3)), num<Item>("clock_s", IN(falling.clock_s)), num<Item>("flocs_m3", IN(falling.flocs_m3)), num<Item>("held_m3", IN(falling.held_m3)), num<Item>("level_m3", IN(falling.level_m3)) })
 			.when([](const Item &x) { return x.falling.began_m3 > 0.0; })
