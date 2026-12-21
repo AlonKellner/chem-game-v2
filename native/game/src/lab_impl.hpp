@@ -540,6 +540,24 @@ struct Item : Air {
 	// arrived and the steepest it stood (`u`, `slope`, `rain`; `m3` what floated then, 0: nothing floats). A heap's angle of
 	// repose is its grains' friction, not their weight: floating, it keeps it. Saved, not digested
 	Stratum afloat;
+	// (Stage 650, GAME_SPEC §11 What floats) what of it lay on its floor rises from there over its rise time (`rise_s`: its
+	// liquid's depth over its grains' terminal speed; 0: none rising), `elapsed_s` of it so far by the clock (`at`: when it
+	// was last followed), but between two pictures of the lab (`stamp`, Lab::stamp: a run, a command) no more of it than
+	// `share` (`shown_s` of it since): what a picture may move of what it draws, SM1's reach (a pixel) over the depth it
+	// rises through as the bench's fit draws it. So it never rises at once, however long a step or a frame's steps, or the
+	// ideal lab's brought to its real lab's clock (§13.20). Its floor's strata as they lay then, drawn with what has not
+	// yet risen. The picture's alone (what floats is off its floor at once for every step and reading): saved, not
+	// digested (`stamp` and `shown_s` not saved: a loaded lab's next picture is another)
+	struct Lift {
+		double rise_s = 0.0, elapsed_s = 0.0, share = 1.0;
+		int64_t at = 0;
+		std::vector<Stratum> strata;
+		uint64_t stamp = 0;
+		double shown_s = 0.0;
+		// how far it has risen, 0 to 1
+		double rose() const { return rise_s > 0.0 ? std::min(elapsed_s / rise_s, 1.0) : 1.0; }
+		bool running() const { return rose() < 1.0; }
+	} lift;
 	double point_m3 = 0.0, point_u = 0.0;
 	std::vector<Stratum::Solid> tipped; // (Stage 500) what of each solid, and its grains: theirs, not their solid's mean
 	// (Stage 485, GAME_SPEC §6 Floating and banding) its solids that rest off its floor, m^3: what floats, and what lies on
@@ -2069,6 +2087,13 @@ struct Lab::Impl {
 	// up), a loss from the top down
 	// (Stage 485) they are what rests on the floor: `held_m3` what of its sinking solids its liquid holds up
 	void follow_strata(Item &x, bool solid, bool liquid, double held_m3);
+	// (Stage 650, GAME_SPEC §11 What floats) how long what comes off its floor takes to rise to where it floats, s (0: none
+	// rises): its liquid's depth over its grains' terminal speed
+	double rise_seconds(const Item &x, double *depth_m = nullptr) const;
+	// (Stage 650) of a solid of which `off_m3` is off its floor, what of that has not yet risen to where it floats, m^3:
+	// where its floor's strata held it as they lay, all of it but the share risen (what was held up in its liquid rises
+	// with what lay: one rise time); before the lab has followed it off its floor, all of it
+	double yet_to_rise(const Item &x, std::string_view species, double off_m3) const;
 	// (Stage 485, GAME_SPEC §6 Floating and banding) each solid's volume that rests on the floor or falls to it, m^3, by
 	// species id (a lump too): not what floats in its layer's liquid, nor what lies on a denser liquid under it
 	// (`off_m3` in all; `rising_m3` what of it, or over it, floats)

@@ -129,9 +129,11 @@ Walked again (freezing_ideal, on this machine): step 8's row is gone and no row 
     guide (a process telling the guide what drives it, T-GEN's F7) if it finds that the cause. Its record row carries
     the owner (`tools/smooth_record.py` keeps a row's `owner` while the row stands).
   - *Recorded at the sign-off* (`make smooth-record ID=freezing_ideal,freezing_point APPROVED=1`, run 50753632408):
-    the two rows above, and two more that are main's, not this stage's: freezing_point step 12 water (6.5, 2 tiles) and
-    freezing_ideal step 9 water, the real lab (6.1, 1 tile). Main's own walk at c6509e5a3 (run 50715737092) finds both
-    as new; they carry that as their owner. Gone: freezing_point steps 8 water, 9, 11 water and 14; freezing_ideal step 8.
+    the two rows above, and two more not this stage's: freezing_point step 12 water (6.5, 2 tiles) and freezing_ideal
+    step 9 water, the real lab (6.1, 1 tile), main's own walk at c6509e5a3 (run 50715737092) finding both as new. They
+    are "the jump back", the first ice in a freezing tube (inbox q75; request 82's attribution): owner Liquids. Their
+    likely ends: the slab's opacity by its thickness (Open, above), or accepted as a real sudden event (dendrites form
+    within a frame), the user's call. Gone: freezing_point steps 8 water, 9, 11 water and 14; freezing_ideal step 8.
 - **A panel pour's first frame** (specific_heat 4, with its steps 2 and 6): the stream and the first liquid in the
   vessel poured into stand whole at once. The pour family's, not what floats: told to the inbox with this stage's
   sign-off.

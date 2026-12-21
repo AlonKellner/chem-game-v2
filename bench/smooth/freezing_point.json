@@ -53,15 +53,6 @@
 			"tiles": 11
 		},
 		{
-			"step": 11,
-			"title": "Below its freezing point, still liquid",
-			"thing": "solution",
-			"frames": 1,
-			"eye": 13.2,
-			"tiles": 6,
-			"owner": "Stage 650"
-		},
-		{
 			"step": 12,
 			"title": "The jump back",
 			"thing": "solution",
@@ -77,7 +68,7 @@
 			"frames": 2,
 			"eye": 6.5,
 			"tiles": 2,
-			"owner": "main's (its walk at c6509e5a3 shows it; not Stage 645's)"
+			"owner": "Liquids (the jump back: the first ice in a freezing tube; inbox q75, request 82's attribution)"
 		},
 		{
 			"step": 13,

@@ -487,6 +487,11 @@ header. The clauses stage by stage follow, a section a layer.
   `Item::afloat` (kept in `follow_strata`, saved as `afloat`); `optics_scene.hpp` `RAFT_LIE` (`SHAPE_BLOCK` 20), the
   shader's raft cone in `inside_medium`, `inside_crossing` (crossing 9), `inside_normal`, `stratum_of`;
   `trace::Inside::raft`.
+- (Stage 650, `docs/TDD_650_FLOOR_AT_A_RATE.md`) What comes off its floor rises over its rise time (GAME_SPEC §11 What
+  floats): `Item::Lift` (`src/lab_impl.hpp`; kept in `follow_strata`, saved as `lift`, `lift_strata`),
+  `Lab::Impl::rise_seconds`, `yet_to_rise` (`src/lab_pouring.cpp`), `slabs_of` and `item_view`'s strata drawn by it;
+  glassware's drawing scale `glass::PX_PER_CM`, `fit_px_per_cm` (`lab/glassware.hpp`, read by the screen's
+  `glass_px_per_cm`, `BENCH`, `px_scale`).
 - (Stage 544, `docs/TDD_544_OLDER_SAVES.md`) An older save opens (GAME_SPEC §13 Save and load): `src/lab_save.cpp`'s `to_reactions` (a save's lists by reaction laid in the lab's by their ids: `by_reaction`), `Lab::load`'s `told` (what of it the tables differ from; the screen's message as a save or a resume point opens, `chem_tool state SAVE`); `Simulation::carries_species` (a carried key whose low part is a species, not a circuit's).
 - (Stage 485) Floating and banding (GAME_SPEC §6, §18 FL1; T-SEP-11): in `src/lab_impl.hpp` `Item::Rise` (the rising set, saved), `Set` and `Band` (`set_of`, `put_set`, `band_of`, `zoned`, `settle_set`, `rests_of`) in `src/lab_pouring.cpp`; `src/lab_draw.cpp` draws both sets at their bands; `ItemView::rise_by_height`, `cream_ml`, `cream_top`, `bed_base`, `SubstanceView::rests_ml`, `read_rests_ml` (`src/lab_views.cpp`); the measure `rests_ml` (`src/conditions.cpp`, `src/notebook.cpp`, `src/quantity_pick.cpp`).
 - (Stage 508) An ultracentrifuge (GAME_SPEC §13 ultracentrifuge; T-SEP-10): the centrifuge's kind with another rotor: `centrifuge::rotor_of` (by name), `rotor_of(Kind)` (`src/lab_impl.hpp`), every law given its rotor last (`const Rotor &`, the bench centrifuge's by default); its chamber a reservoir at its `celsius` (`src/kinds.cpp`), its tube's heat edge to it and its field from its whole contents' surface (`set_fields`, `src/lab_centrifuge.cpp`), its rating warned of (`Rotor::rated_rpm`); glassware `ultracentrifuge_tube` and the micropipette (a `pipette` row with `mark_mm`, `src/glassware.cpp`).
