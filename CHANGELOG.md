@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 636; a tube frozen through lays no level)
+## 0.647.8 (2026-12-20, Stage 636; a tube frozen through lays no level)
 
 - `docs/TDD_636_FROZEN_THROUGH.md` (T-REN-ZOOM-21; R-GPU-5; GAME_SPEC §12.3 "A level that moves", §18 O52). The lab is as
   it was; what a ray reads is the same.
