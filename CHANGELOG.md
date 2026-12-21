@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-21, Stage 663; a wall's junctions continuous where its means meet)
+## 0.685.4 (2026-12-21, Stage 663; a wall's junctions continuous where its means meet)
 
 - `docs/TDD_663_WALL_JUNCTIONS.md` (GAME_SPEC §6 "The wall"; a fix-forward of Stage 591; the inbox on the user's
   behalf, request 106).
