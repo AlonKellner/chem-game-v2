@@ -2875,6 +2875,7 @@ def banner(args=None, branch=None, head=None, state=None, now=None):
         try:  # (Stage 682) remote runs held on this Mac outlive the session that asked, and a restart
             import remote_hold
             remote_hold.alive()
+            remote_hold.banner()
         except OSError:
             pass
         stalled_banner()

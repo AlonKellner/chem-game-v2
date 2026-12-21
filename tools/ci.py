@@ -39,6 +39,8 @@
       land/<branch>), and main's verification beside CI's: the log ~/Library/Caches/chem-game-v2/land/ci_shadow.jsonl
       brought up to date, its table printed; a disagreement is what Stage 193's switch waits on
 
+  ci.py waits SINCE [UNTIL]
+      (Stage 682) how long the jobs asked in between waited for a runner (UTC, 2026-12-21T09:00Z), the trains' apart
   ci.py usage [--since DATE] [--json FILE]
       (Stage 275) what CI spent since DATE (default: two days ago): each workflow's runs and runner-minutes (its jobs'
       own minutes, a macOS job's apart), and the minutes spent on what nothing used: a run cancelled, a pre-land
@@ -77,11 +79,13 @@
 Everything through `gh` (GitHub's command line, logged in): offline, each says so and exits 3.
 """
 import calendar
+import datetime
 import fcntl
 import hashlib
 import json
 import os
 import re
+import statistics
 import subprocess
 import sys
 import time
@@ -751,6 +755,41 @@ def usage(since, json_out=None):
     return 0
 
 
+def waited(jobs, since, until):
+    """(Stage 682) JOBS ((who, created, started or None), epochs) by who: {who: [the minutes each waited for a runner]}, those asked
+    from SINCE to UNTIL; one still waiting has waited until UNTIL at least."""
+    out = {}
+    for who, created, started in jobs:
+        if since <= created < until:
+            out.setdefault(who, []).append(max(0.0, ((started or until) - created) / 60))
+    return out
+
+
+def waits(since, until=None):
+    """(Stage 682) How long the jobs asked between SINCE and UNTIL (YYYY-MM-DDTHH:MMZ, UTC) waited for a runner, the trains'
+    apart: what the hold of remote runs (tools/remote_hold.py) is judged by."""
+    at = lambda t: datetime.datetime.fromisoformat(t.replace("Z", "+00:00")).timestamp()
+    a, b = at(since), at(until) if until else time.time()
+    jobs, minutes = [], {}
+    for run in runs_since(since[:10]):
+        if at(run["created_at"]) >= b or run.get("updated_at") and at(run["updated_at"]) < a:
+            continue
+        who = "trains" if (run.get("head_branch") or "").startswith("land/train") else run["name"]
+        for j in json.loads(gh("api", f"repos/{repo()}/actions/runs/{run['id']}/jobs?per_page=100"))["jobs"]:
+            if j.get("conclusion") == "skipped" or (j.get("status") == "completed" and not ran(j)):
+                continue
+            going = j.get("status") != "queued" and j.get("started_at")
+            jobs.append((who, at(j["created_at"]), at(j["started_at"]) if going else None))
+            if going:
+                end = at(j["completed_at"]) if j.get("completed_at") else b
+                minutes[who] = minutes.get(who, 0.0) + max(0.0, min(end, b) - max(at(j["started_at"]), a)) / 60
+    print(f"{'who':14} {'jobs':>5} {'median':>7} {'p90':>6} {'most':>6}   runner-minutes ({(b - a) / 60 * 20:.0f} of twenty runners)")
+    for who, w in sorted(waited(jobs, a, b).items(), key=lambda kv: -minutes.get(kv[0], 0)):
+        w.sort()
+        print(f"{who:14} {len(w):5d} {statistics.median(w):6.1f}m {w[int(len(w) * .9)]:5.0f}m {w[-1]:5.0f}m   {minutes.get(who, 0):.0f}")
+    return 0
+
+
 def agree(entry):
     """yes / NO once both verdicts are in, else '' (one still to come)."""
     local, ci = entry.get("local"), entry.get("ci")
@@ -829,6 +868,7 @@ def compare():
 
 
 def self_test():
+    self_test_682()
     """The pure parts: a check's name, a run's id, a land's gated run, the shadow's folding and agreement."""
     runs = [{"name": "gate (full) / verdict", "started_at": "2026-12-05T10:00:00Z", "status": "completed",
              "conclusion": "failure", "html_url": "https://x/actions/runs/11/job/1"},
@@ -1753,6 +1793,12 @@ def self_test_543():
             os.environ["GITHUB_REPOSITORY"] = saved
 
 
+def self_test_682():
+    """(Stage 682) A job's wait: from when it was asked until it started, or until now; one asked outside the time left out."""
+    jobs = [("trains", 100, 160), ("trains", 110, None), ("remote", 50, 60), ("remote", 100, 100)]
+    assert waited(jobs, 100, 400) == {"trains": [1.0, 290 / 60], "remote": [0.0]}, waited(jobs, 100, 400)
+
+
 def self_test_486():
     """(Stage 486) A job no runner ran (waited in a concurrency group, replaced) counts no minutes; a file kept in the
     older form is read again."""
@@ -2414,6 +2460,8 @@ def main(argv):
             run = preland_run(argv[1])
             print(f"{state_of(run)} {run.get('html_url', '')}" if run else "none ")
             return 0
+        if argv[0] == "waits" and len(argv) in (2, 3):
+            return waits(*argv[1:])
         if argv[0] == "usage":
             args = argv[1:]
             since = time.strftime("%Y-%m-%d", time.gmtime(time.time() - 2 * 86400))

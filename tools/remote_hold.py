@@ -225,6 +225,20 @@ def said(e, now=None):
             f"{time.strftime('%H:%M', time.localtime(e['made'] + HOLD_MOST_S))}, in its turn")
 
 
+def banner(worktree=None, say=print):
+    """At every make in the worktree that asked: its run started, or was lost, said once."""
+    worktree = worktree or os.path.basename(ROOT)
+    for e in entries():
+        if e.get("worktree") != worktree or e["state"] == "held" or e.get("told"):
+            continue
+        write({**e, "told": True})
+        if e["state"] == "pushed":
+            say(f"!! remote: {e['ref']} started at {time.strftime('%H:%M', time.localtime(e['left']))}, held {(e['left'] - e['made']) / 60:.0f} min "
+                f"for the trains (`tools/remote.py wait {e['ref']}`)")
+        elif "lost" in e["why"]:
+            say(f"!! remote: {e['ref']} did not run: {e['why']}: ask it again")
+
+
 def listed():
     alive()
     for e in held():
@@ -284,6 +298,11 @@ def self_test():
             write({**a, "state": "held", "why": "?"})
             go(free, a["made"] + 3 * HOLD_MOST_S, "no network")
             assert read("a")["state"] == "dropped" and "lost" in read("a")["why"], "a run that cannot be pushed is said lost"
+            lines = []
+            banner("stage-1", lines.append)
+            assert len(lines) == 2 and "lost" in lines[0] and "started" in lines[1], lines
+            banner("stage-1", lines.append)
+            assert len(lines) == 2, "said once"
             go(free, 10 * KEPT_S)
             assert entries() == []
         finally:

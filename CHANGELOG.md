@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-21, Stage 682; remote runs give way to the trains)
+
+- `docs/TDD_682_REMOTE_RUNS_GIVE_WAY.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A remote run of more than one job is held on this Mac** while a train is at GitHub's twenty runners and remote runs
+  have six jobs already (`tools/remote_hold.py`): pushed in turn, after three hours at most. It says what it waits for and
+  how many are ahead, and outlives the session that asked. `REMOTE_PRIORITY=1`: past it, for a fix of main's red.
+- **A newer run of the same command on a branch cancels the older** (`REMOTE_KEEP=1` keeps both).
+- **A run says what it will cost** where its command ran before, and a walk of every experiment always (some 464
+  runner-minutes). `smooth_record.py`, `shares.py` and `flame_study.py` refuse an argument they do not know.
+- `tools/ci.py waits SINCE [UNTIL]`: how long the trains' jobs and the others' waited for a runner.
+
 ## Unreleased (2026-12-21, Stage 676; what an experiment costs is held in instructions, at its own land)
 
 - `docs/TDD_676_PACE_IN_INSTRUCTIONS.md`. Tooling only: no behaviour of the lab and no record of the lab's moves.
