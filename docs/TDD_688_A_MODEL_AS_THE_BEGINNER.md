@@ -107,4 +107,4 @@ step. Many will stop sooner. $1.50 to $5 at the API's prices, and about two hour
 | The text screen's faults of the four runs | mended, 2026-12-21: its cases pass (the text player's, the element tree's and the screen's, 88) |
 | `fizz` again and `buffer` | done (section 4) |
 | `buffer` with the glassware named | done (section 5): the game stopped it |
-| The gate | @@ |
+| The gate | ok, 2026-12-21: 721 entries run, 86 s; 643 left to main's verification |
