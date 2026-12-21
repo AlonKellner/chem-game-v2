@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-21, Stage 650; what comes off its floor rises over its rise time)
+
+- `docs/TDD_650_FLOOR_AT_A_RATE.md` (GAME_SPEC §11 What floats, §18 SM1; the inbox's choices on the user's behalf,
+  questions 88 and 91).
+  - **A heap that comes off its floor is drawn rising** over its physical rise time: its grains' terminal speed
+    (Ferguson and Church, at their own size) through its liquid's depth; 0.43 s in the freezing bath. The physics has it
+    off its floor at once, as before; no digest moves.
+  - **A picture shows no more of a rise than a pixel's move**, SM1's reach over the depth it rises through at the
+    bench's fit: the bath's ice over 27 pictures, 0.45 s of the screen at 1x and at 48x alike.
+  - **freezing_point's bath at 49 s, freezing_ideal's ideal bath at 68 s**: their ice comes off its floor without a
+    jump (both SM1 rows gone). The guide's shorter steps, tried, did not change the picture and were dropped.
+
 ## Unreleased (2026-12-20, Stage 645; what floats stands over its surface as the heap it was)
 
 - `docs/TDD_645_WHAT_FLOATS_SMOOTHLY.md` (GAME_SPEC §11 What floats, §18 SM1; the inbox's choices on the user's behalf,
