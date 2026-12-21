@@ -1135,6 +1135,77 @@ TEST_CASE("smooth: a syringe stood in a beaker from the panel goes down into it 
 	stand_in("hot");
 }
 
+// (Stage 652) a thermometer stood in a beaker from the panel goes down into it with its stem over its bulb: its stem, cut at
+// the beaker's mouth once its bulb was under it, was laid at once where the thermometer would stand while its bulb went down
+// on its way there (SM1: thermometer 3 and 5, "the screen's own")
+TEST_CASE("smooth: a thermometer stood in a beaker from the panel goes down into it with its stem over its bulb (Stage 652)") {
+	pupil::Pupil p("data/benches/thermometer.json", "data/tutorials/thermometer.json");
+	p.last_step = 0;
+	pupil::follow_through(p, 20000);
+	for (int k = 0; k < 30; ++k) {
+		p.ui->frame(1.0 / 60.0);
+	}
+	namespace L = lab::optics_layout;
+	const auto rect_of = [](const lab::OpticsScene &scene, int b) { return &scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::RECT) * 4]; };
+	const auto ids_of = [](const lab::OpticsScene &scene, int b) { return scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::IDS) * 4]; };
+	lab::TutorialGesture drag;
+	drag.drag = true;
+	drag.what = "item:thermo";
+	drag.to = "item:cold";
+	p.person(drag);
+	// its stem: the tallest body over its bulb, held (into its bulb's top)
+	float stem = -1.0f;
+	{
+		const lab::OpticsScene &scene = p.ui->optics();
+		const int bulb = lab::optics_body(scene, "thermo");
+		REQUIRE(bulb >= 0);
+		const float *b = rect_of(scene, bulb);
+		float tallest = 0.0f;
+		for (int o = 0; o < static_cast<int>(scene.table[0]); ++o) {
+			const float *r = rect_of(scene, o);
+			if (o != bulb && r[0] < b[0] + b[2] && r[0] + r[2] > b[0] && r[3] > tallest && r[3] < 1000.0f && r[1] < b[1] && r[1] + r[3] <= b[1] + b[3]) {
+				tallest = r[3];
+				stem = ids_of(scene, o);
+			}
+		}
+	}
+	REQUIRE(stem > 0.0f);
+	int frames = 0, apart = 0, pieces = 0;
+	float worst = 0.0f;
+	const auto look = [&]() {
+		const lab::OpticsScene &scene = p.ui->optics();
+		const int bulb = lab::optics_body(scene, "thermo");
+		const float *b = rect_of(scene, bulb);
+		++frames;
+		for (int o = 0; o < static_cast<int>(scene.table[0]); ++o) {
+			if (ids_of(scene, o) != stem) {
+				continue;
+			}
+			const float *r = rect_of(scene, o);
+			const float off = std::fabs((r[0] + 0.5f * r[2]) - (b[0] + 0.5f * b[2]));
+			worst = std::max(worst, off);
+			apart += off > 0.5f * b[2] ? 1 : 0;
+			++pieces;
+		}
+	};
+	p.on_frame = [&](double seconds) {
+		p.ui->frame(seconds);
+		look();
+	};
+	lab::TutorialGesture stand;
+	stand.what = "panel:stand";
+	p.person(stand);
+	p.on_frame = nullptr;
+	for (int k = 0; k < 40; ++k) {
+		p.ui->frame(1.0 / 60.0);
+		look();
+	}
+	REQUIRE(p.item("thermo").stands_in == "cold");
+	MESSAGE(frames << " frames, " << pieces << " pieces of its stem, the furthest from its bulb's axis " << worst << " px");
+	CHECK(pieces >= frames);
+	CHECK(apart == 0); // (its stem over its bulb: 16 px aside, where it would stand, as its bulb went down)
+}
+
 // (Stage 647, the inbox's condition on its sign-off) what is in hand is drawn at the pointer in the room's frame wherever the
 // room's view is, also where something over the view takes the pointer (its buttons): there the pointer was the screen's
 // pixels, laid out as if they were the room's, and in a view seen closer what was in hand jumped across the screen

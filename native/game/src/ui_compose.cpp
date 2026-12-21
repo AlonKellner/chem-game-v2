@@ -2668,8 +2668,11 @@ auto Ui::Impl::compose() -> void {
 			const std::string &place = view.items[static_cast<size_t>(owner)].place;
 			const Rect r = landed(owner, drawn(owner)); // (Stage 557: and on its way from the hand, with its bulb)
 			const bool rising_out = owner == drag && (moved || carrying) && !lifted; // (Stage 557: in its vessel still, on its way out)
-			const bool held = hand_has(owner) || rising_out || lands_in_hand(owner, r);
-			if (rising_out && holder_of(owner) >= 0 && vessel_body[static_cast<size_t>(holder_of(owner))] >= 0) {
+			// (Stage 652) and on its way down into what it stands in, its bulb under the mouth: with its bulb too, as rising out
+			const Rect there = drawn(owner);
+			const bool going_in = place == "in" && !lands_in_hand(owner, r) && (r.x != there.x || r.y != there.y);
+			const bool held = hand_has(owner) || rising_out || going_in || lands_in_hand(owner, r);
+			if ((rising_out || going_in) && holder_of(owner) >= 0 && vessel_body[static_cast<size_t>(holder_of(owner))] >= 0) {
 				stem_within = vessel_body[static_cast<size_t>(holder_of(owner))];
 			}
 			if (hidden(owner) || (!held && place != "bench" && place != "in")) {

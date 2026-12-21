@@ -93,6 +93,16 @@ going in is the same way back. With that (the second fix), lechatelier 8 is gone
   occluder), and that at rest the picture was the truth's. The truth reads the same scene, so it agreed. The inbox's answer to
   question 96 (it stands) was given on that; corrected to it 2026-12-21. SM1 counted rightly.
 
+### thermometer 3 and 5: a stem left where it would stand
+
+The walk of the five after the order fix: ammine 9, ammine 11, alum 8, charles 3 and 7 gone. thermometer 3 and 5 (9.7, 13 and
+14 tiles, at 8.52 s and 101.14 s) and thermometer_ideal 3 (8.7) are 652's: main's tip walks thermometer clean. Their picture
+(`thermometer_01`): the frame "stand it in" is chosen, the bulb over the beaker's mouth and the stem's glass beside it,
+16 px aside, down into the beaker. A thermometer is its bulb and its stem (Stage 100); the stem goes with its bulb in hand
+and on its way out of a vessel (Stage 557), and was laid from the lab's place otherwise. With this stage the thermometer
+on its way into a vessel is in it once its bulb is under the mouth, no longer the hand's: its stem was cut at the beaker's
+mouth and laid at once where the thermometer would stand, while its bulb went down from where it was held.
+
 ## 2. What changes (`native/game/src/ui_compose.cpp`, `ui_impl.hpp`)
 
 - **`over_its_mouth(i)`**: one standing in a vessel on its way down into it (a landing `let_into` does not take: 646's
@@ -103,6 +113,8 @@ going in is the same way back. With that (the second fix), lechatelier 8 is gone
   inside). `landed()` keeps `let_into`: it still goes down into it from over the mouth (647) and on its way from where
   it was lifted out (646).
 - **The link to what it stands in** (`within`, Stage 83): not while `over_its_mouth`.
+- **A thermometer's stem with its bulb on its way in** (`ui_compose.cpp`, Stage 100's stem): while its bulb goes down into
+  what it stands in, its stem is drawn from where its bulb is, in that vessel's complex, as on its way out.
 - **A complex's bodies together in the scene** (`optics_scene.cpp`, `order_of`): sorted by the earliest given of the complex, its
   outermost first, in whatever order the bench lists them.
 - `chem_tool smooth --shots-from K` (`native/hosts/headless/smooth.cpp`): pictures from the walk's K-th change on (the
@@ -119,6 +131,9 @@ going in is the same way back. With that (the second fix), lechatelier 8 is gone
 - `lab_tests` "next body: a complex's bodies are together in the scene, its outermost first, in whatever order they are given
   (Stage 652)": a tube in a beaker with a bar and a tube apart, in all 24 orders: the tube right after its beaker, and a ray through
   both meets both, in the truth and in the pass.
+- `lab_tests` "smooth: a thermometer stood in a beaker from the panel goes down into it with its stem over its bulb (Stage
+  652)": every frame of "stand it in" the cold water, each piece of its stem over its bulb (0.1 px at most; without it, 25
+  pieces up to 17.7 px aside).
 - **O53** (GAME_SPEC §18, `lab::check_O53`; the inbox's order): what stands before the eye is met by its rays. SM1, O9 and O16 hold the
   pass to the truth, and both read the same scene: a body neither can find passes them all. Every bench of the catalogue as it
   opens, and each vessel stood in each other that takes it (583 pairs): with the old order 245 of its checks fail, a pair each, with this none.

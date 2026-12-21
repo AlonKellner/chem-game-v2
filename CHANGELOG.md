@@ -12,6 +12,8 @@
     the other's mouth, and stayed so (ammine 9, alum 8): the scene listed the two apart, and no ray met the inner one. In
     the ice baths of ammine and alum the solution now goes down into the ice and shows through the meltwater. Main's fault, from before
     this stage. **O53** (GAME_SPEC §18): what stands before the eye is met by its rays, held on every bench.
+  - **A thermometer stood in a beaker goes down into it with its stem over its bulb**: the stem stood at once where it
+    would end, beside the bulb still on its way (thermometer 3 and 5).
   - The rows that remain at those gestures are a panel's command moving contents at once (a tip, a fill to the mark),
     seen on the vessel held over the other now that Stage 647 holds it there; they stand with their owner.
 
