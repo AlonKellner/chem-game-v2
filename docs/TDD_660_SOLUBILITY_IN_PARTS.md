@@ -33,12 +33,24 @@ use `ksp: 2`); a record made again makes its points again (Stage 462).
 
 ## 3. Measured
 
-(filled at the end of the stage)
+The points: two, at the CPU's shares 0.333 and 0.667, both in a wait (`make verify-record`'s way, solubility alone:
+9.2 min here, its record's two runs); the golden record and its readings byte for byte as they were. Pace's parts:
+2,454, 2,173 and 2,484 steps (the whole's 7,173).
+
+| Entry | This Mac (4 at once) | A runner (3 at once, run 50790461309) |
+|---|---|---|
+| `verify_golden.solubility` (before) | | 612 to 802 s alone; cut at 900 s beside a shard's others |
+| `verify_golden.solubility.0` | 167 s | 170 s |
+| `verify_golden.solubility.1` | 157 s | 106 s |
+| `verify_golden.solubility.2` | 164 s | 168 s |
+| `verify_golden.solubility.person` | 363 s | 286 s |
+
+The longest, the person run, is under a third of the limit: nothing need go to `tools/ci/main_only.txt`.
 
 ## 4. Phases
 
 | Phase | What | State |
 |---|---|---|
 | A | The cause: the three flakes read, each a cut at 900 s | done |
-| B | `parts.json`: solubility 3; its points and its pace parts recorded; the golden record and every reading as they were | |
-| C | The entries timed on the runners; the inbox's sign-off | |
+| B | `parts.json`: solubility 3; its points and its pace parts recorded; the golden record and every reading as they were | done |
+| C | The entries timed on the runners (done); the inbox's sign-off | |
