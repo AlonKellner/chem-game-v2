@@ -1,5 +1,7 @@
 # R10: the first ten puzzles, tried on the engine
 
+> **Superseded the same day.** The user turned these puzzles down (`../PUZZLES.md` §6). Kept for what the engine did.
+
 **Stage:** 677 (2026-12-21), for `docs/roadmap/PUZZLES.md`. Each puzzle's bench was written as a file and played by a
 script (`chem_tool bench`, `chem_tool` built from Stage 672's branch), an honest solution and the ways round it. These
 are readings of the lab, not looks: nobody has yet played one on the screen. No game code or data changed.

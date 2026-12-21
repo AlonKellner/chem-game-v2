@@ -106,3 +106,91 @@ Nothing new in any of them.
 - **The ways round** were looked for only by thinking, except in 9, 12 and 16. The automatic beginner will find more.
 - **Not possible yet:** a filter here leaves a solid clean and dry, so "rinse it" cannot be a puzzle.
 - The benches are not written, and nobody has played one.
+
+## 6. What the user has said and decided
+
+Word for word, all of 2026-12-21. First the track as the user asked for it:
+
+> The goal of this game is to help anyone to learn and interact with chemistry, including total beginners,
+> enthusiasts, students, and even teachers and professors. This game should try to take the best parts from puzzle
+> game design and apply them here, to make this game engaging, thrilling and rewarding as a good puzzle game, but
+> also educating, practical and interesting as a good chemistry course. This means that we need to plan a whole new
+> way of thinking about the chemistry syllabus, and try to create a series of puzzles and experiments as well as
+> actual brief lessons which will bring people in quickly and let them do cool chemistry before they actually
+> understand it, and use clever puzzle game tricks to slowly introduce the underlying mechanics at a managable pace,
+> including optional content and in depth lessons. This game will have thousands of experiments, puzzles, levels and
+> lessons. Of those thousands hundreds will be introductory, and the player should be able to do a variaty of
+> interesting stuff with them before actually learning deep stuff, but they will have a top limit. To break that
+> limit and reach the next non introductory level, the player will have to go through tests and puzzles of
+> increasing difficulty, which will require them to learn the actual science in order to complete them. After they
+> do that, they proceed to the next level, where some learning will be expected of them, but still it should be of
+> relative constant level of theory, until the player needs to break through to another level. This way, with levels
+> and the breakthroughs between them, we can structure the game in a way which allows anyone to stop playing
+> whenever they are comfortable, with an inviting treat of cool stuff to do if they put the effort and manage to
+> break through to the next level.
+
+Then in the design session, in order:
+
+1. **On the first outline** (ten unrelated effects, a first "wall" of moles): "That's rubbish. I don't like your
+   direction. Puzzle games don't work that way. Puzzle game theory tells us that we need to introduce elements and
+   mechanics. The way a player solves puzzles is by interacting with these elements and mechanics and learning to
+   understand them and their consequences. [...] Then, once a player knows an element/mechanic well, another
+   element/mechanic may be introduced, and the player will learn it as well. Then, the player will confront a combination
+   of the elements/mechanics interacting at the same time. [...] Chemistry is huge, but some chemistry could be seen and
+   interpreted as elements and mechanics, with interesting interactions and consequences to explore."
+2. **On realms, gold rooms and one goal for every puzzle:** "Don't take the exact formula of Order of the Sinking Star.
+   We're not making a sokoban game, we're making a chemistry simulator. [...] We need to teach players about elements,
+   like acids, bases, salts, water, metals, etc. We should also teach them about the rules which make these interact. A
+   puzzle is something which introduces an element, or a mechanic (interaction), or a consquence. No puzzle should
+   introduce the same thing as another puzzle. There are also tests which require combining what we learned in a precise
+   manner to solve a complicated problem."
+3. **On a chain of twenty, one thing each:** "These puzzles don't need to be continuations of each other [...] you're
+   introducing so many mechanics without first showing consequences. [...] These are five mechanics already, each should
+   have at least one puzzle directly explaining it, and usually additional puzzles for consequences. That's the
+   resolution we need here." The five: dissolve, filter, saturation, heated dissolve, cooled precipitation. Test A is
+   the user's.
+4. **On those five:** "a puzzle needs to have structure. A puzzle needs to be not obvious and trivial, but achievable
+   through logic. [...] A better way for mechanics and elements to be introduced is when they solve problems which you
+   can't solve otherwise." Puzzle 2 is the user's example. "Try to refine your puzzles to fit my thought process, and add
+   mechanics of your own."
+5. **The aha moment:** §2.
+
+**Not judged yet:** §3 and §4 as they stand.
+
+**Turned down, not to be brought back:** a set of unrelated effects; realms and gold rooms; one goal shared by every
+puzzle; "the mole" as a wall.
+
+**Never answered** (the question that asked them was withdrawn with the first outline): how hard a level is locked,
+whether there is a story, what rewards a player beyond solving, who judges that it is fun.
+
+## 7. For the session that builds this
+
+**Agreed with Smooth (2026-12-21), a plan until the user picks a layout for the new screen:**
+- One goal line at an edge of the screen; its booknote holds the rules and the hints. A tutorial is the same element,
+  with its "how" added.
+- Nothing by hover alone: a booknote opens by a tap or a key too.
+- Solved is a quiet mark, and the lab stays the player's.
+- Rewind comes after the screen and the HUD. Until then a puzzle has a fresh start, and must do without rewind.
+- Smooth looks at whether a level's rules can leave numbers off the HUD.
+- The map of puzzles: this track proposes its content, Smooth draws it. Not yet designed for §3's puzzles.
+
+**What the lab has already:** benches, tutorials with conditions on the lab's state, a level's rules (which supplies,
+which readings), goals on what is handed in, monitors that judge several goals together, level packs, `chem_tool verify`.
+
+**What it lacks, for these puzzles:**
+
+| Lack | It stops |
+|---|---|
+| A filter that keeps some liquid in the solid | "Rinse it" |
+| Zinc's ammonia complex (Pack plans it), and nickel's, cobalt's, cadmium's | Ammonia set against zinc |
+| Copper hydroxide's loss in strong lye, zinc's and iron's slow loss in acid: Pack checks them against sources | Later puzzles on lye and metals |
+| A condition on a colour's name (only how light a liquid is) | "Make it blue" as a goal |
+
+**First to build:** 1 to 7 and test A. For each: the bench, the failing idea and the way through both played by hand
+at a person's pace, then a hunt for ways round it. Then the user plays them.
+
+**Still to design:** acids and bases, gases, metals and salts that lock, cut as finely as §3 (what the engine does with
+them is in R11); the levels and the tests between them (the user's first words ask for these); optional depth; how
+thousands are written and checked, with the automatic beginner; which chemicals and equipment are wanted most.
+
+**Trying things on the engine:** `research/R11_scripts/h.py` says how. The amounts of every run are in its scripts.
