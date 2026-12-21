@@ -1,5 +1,24 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-21, Stage 659; a look from several starts, a description from every source, an edge that learns its softness)
+
+- `docs/TDD_659_SMELL_STARTS_AND_SOURCES.md` (T-SMELL-5c2; R-SMELL-9, R-SMELL-1). Research tools only
+  (`tools/smell/`, outside every gate): the game is as it was, no digest or record of it moves.
+- **The edge's two softnesses** (the user's design, 2026-12-21: "I approve of the learned soft edge parameters"):
+  a width set before the morph (wider where the bands are stretched, so it varies within a picture) and a width
+  laid on after it (the same everywhere), each added to the pixel's, each with an effect whatever the other is
+  (`procedural.edge`, `soft_of`; `viz/bands.glsl` `u_soft`, `u_after`). A look that learns them is sixteen numbers
+  (`make smell-found EDGE=two`); none of the kept tables moves.
+- **The pilots on the lab's 43** (the stage's TDD, sections 3 to 8): two starts agree 0.47 in colours and 0.26 in
+  knobs; the plain median of five starts loses recognition (0.79) where each row from its most central start keeps
+  it (0.90, polished 0.95); neither the picture's size nor its edge moves the scores; each number taken out; a
+  price on the form's numbers (the user's L1, on shape knobs only) brings nothing to rest at nothing up to 0.3 and
+  removes the softness first above it; what the four sources cover.
+- **The finder's handles**: `make smell-found START=<table> RATE=` (a polish), `PIN='name=value,...'` (numbers held
+  for every row), `SIDE=` (the picture's size), `L1=` (the price, default none).
+- **The knobs' panel** (`make smell-knobs`, `build/smell/knobs.html`): every number of a row a slider, any taken
+  out, kept tables' rows to begin from, drawn live by the shader. Local only.
+
 ## 0.660.0 (2026-12-21, Stage 660; solubility's golden record played in parts)
 
 - `docs/TDD_660_SOLUBILITY_IN_PARTS.md` (the inbox, question 102). Nothing in the game changes: no digest, reading or

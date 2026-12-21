@@ -1,0 +1,212 @@
+# TDD 659: a look from several starts, a description from every source, an edge that learns its softness (Stage 659)
+
+T-SMELL-5c2 (`docs/roadmap/SMELL.md` §8, §9 decisions 21 to 26; R-SMELL-9, R-SMELL-1). Everything is in
+`tools/smell/`, outside every gate; the game reads nothing of it and no digest, record or session moves.
+
+Three things the user decided on 2026-12-21 come before the game's stages, because each changes the rows the game
+will read:
+
+- **Every permitted source together** (decision 22): a compound's description from PubChem's statements, the
+  fragrance labels (allowed since decision 21), Keller's descriptors and Dravnieks' profiles, weighted by trust,
+  the agreement recorded a row.
+- **Several starts and their L1 centroid** (decision 23): each look found from several random starts, so that a
+  start gone astray is ignored. "Propose the plan by make ask KIND=question before you build, with the start count
+  and the cost."
+- **The edge's width as a number the finding learns** (asked with request 101's sign-off; then the user's own
+  design in the session: two softnesses, one set before the morph and one laid on after it, decision 25), and
+  **a pull to nothing on the form's numbers** (decision 26).
+
+The stage has two halves. **The pilots** (sections 2 to 8, done) measure what each of these does on the lab's 43
+looks, so the plan can say a start count and a cost. **The build** (section 9) follows the plan's answer (inbox
+question 107).
+
+## 1. What changed
+
+| Part | Where | What |
+|---|---|---|
+| The edge's two softnesses | `procedural.SOFT_MOST`, `soft_of`, `edge(soft=, after=, plain=)`, `bands` (columns 9 and 10); `viz/bands.glsl` `u_soft`, `u_after`; `shader.DEFAULTS` | Two widths added to the pixel's: one in the field's own units (before the morph), one in an unbent band's (after it) |
+| A look that learns them | `learned.Bands(side=, fixed=, edge=)`, `Found`, `look`, `numbers_of` | `edge="two"`: a row is sixteen numbers; `"sharp"`: found with the pixel's edge; none: the research's soft edge as before |
+| The finder's handles | `learned.found_together(first=, rate=, pin=, l1=)`, `NOTHING`; `run.py found --edge --side --start --rate --pin --l1`; `make smell-found EDGE= SIDE= START= RATE= PIN= L1=` | A finding begun from a kept table's rows (a polish), numbers held for every row (an ablation), the picture's size, a price on the form's numbers by their distance from nothing |
+| The knobs' panel | `review.KNOBS_SAID`, `knobs_data`, `knobs_write`; `viz/knobs.html`; `make smell-knobs TABLES= CHECK=1` | One local page: every number of a row a slider, any of them taken out, kept tables' rows to begin from, drawn live by the shader |
+| Tests | `tests/test_edge.py` (five) | Below, section 10 |
+
+## 2. The edge's two softnesses
+
+Stage 658's edge is a pixel wide: with `f` the field less its level and `slope` its fall a pixel,
+`m = smoothstep(0.5 + f / (1.5 slope))`. Now
+
+    wide = 1.5 slope + before + after × slope / plain
+
+- **before** (set before the morph) is in the field's own units. Where the morph stretches the bands the field
+  falls slowly and the edge is wide; where it squeezes them the edge is narrow. So the width varies within one
+  picture: by 2.5 to 5.4 times on the lab's looks.
+- **after** (laid on after it) is in pixels of an unbent band: `plain = 2π × 0.5 × 2^(4 scale) / unit` is such a
+  band's fall a pixel, so `after × slope / plain` is the same number of pixels everywhere. Measured at 448 pixels
+  on the edge's own pixels: 1.00 to 1.03 times the same width over a picture on smooth looks; a first-order
+  estimate, so 1.74 on pointed teeth and wherever the edge is wider than what it edges.
+- Both are of the field, so they grow with the zoom as the bands do, and the edge is never under the pixel.
+- **A knob's number to a width**: `soft_of(k) = SOFT_MOST × k^1.5`, `SOFT_MOST` 2.0. A knob near 0.4 is about the
+  research's soft pictures (`sigmoid(10 f)`). A finding starts both at 0.03.
+- **Added, not combined**: each does something whatever the other is (the user: "one is not gated behind the
+  other ... so we always have a training signal"). The first form (a softness and its balance) gave the balance
+  no signal at no softness; a sum in quadrature gave neither a signal at nothing. Both were dropped.
+
+Checked: both at nothing is Stage 658's picture to the bit; before 0.5 moves a picture by 0.043 of its range,
+after 0.5 by 0.125, both by 0.158; each has a slope at every setting of the other.
+
+**Found by the tests**: `k^1.5` written as `k × √k` has no slope at exactly nothing (a NaN through the root):
+`(k + 1e-12)^0.5`. And the offline shader kept a softness from one picture to the next (a uniform not named in a
+frame was left as it was): both are now among `shader.DEFAULTS`.
+
+**The shader against the Python** (128 pixels, twelve calm looks, each softness and both): a mean of 2.8 (before),
+6.2 (after), 4.9 (both) of 255 at worst; 0.3%, 2.0%, 0.8% of pixels over 48. On busy looks (many teeth, much
+curl and breakup) the two differ more, **with no softness too** (17 of 255 on the worst of six): what is too thin
+to draw is faded by the slope, which the shader takes by its own derivatives and the Python by differences. Not
+this stage's to change; **to be tightened before the game draws by it** (T-SMELL-7, 8).
+
+## 3. How far two starts agree
+
+Five findings of the lab's 43 from five random starts (today's finder, `TELL=8`, the direction held):
+
+| | Colours | Knobs |
+|---|---|---|
+| Two starts' rows, correlation | 0.47 | 0.26 |
+
+By knob: scale 0.51, rough 0.51, teeth 0.43, curl 0.41, breakup 0.14, wiggle 0.12, point 0.01, cover −0.05.
+
+- A row is nearer its own row of another start than another smell's row in 0.80 of comparisons.
+- One start is astray (over a spread from the others' middle) in 23% of numbers; all five are within half a
+  spread in 15%.
+- The finder already puts the lighter colour in front, so two starts need no aligning of exchanged colours; the
+  direction is held, so no circular number is left.
+- **What the middle of N starts holds of what the starts share** (colours, knobs): 1 start 0.69, 0.51; 3 starts
+  0.80, 0.63; 5 starts 0.86, 0.73; 9 starts 0.92, 0.82.
+
+## 4. The middle of several starts, scored
+
+The quick scores (SigLIP 2, which took no part in the finding; each look drawn with a pixel's edge): D1 a look
+recognised among the 43 (three sightings' mean), S1 a picture's own words against another's, D2 pairs of
+different smells the same to the eye.
+
+| Table | D1 | S1 | D2 pairs | D1 after a polish |
+|---|---|---|---|---|
+| One start (five of them) | 0.85 to 0.90 | 0.76 to 0.86 | 0 to 1 | 0.92 (one) |
+| The median of 3 | 0.86 | 0.77 | | 0.88 |
+| The median of 5 | 0.79 | 0.83 | | 0.81 |
+| The mean of 5 | 0.77 | 0.82 | 1 | |
+| **Each row from its most central start** (of 5) | **0.90** | 0.82 | | **0.95** |
+
+- **The plain median loses recognition** and a polish does not bring it back: a number-by-number middle of
+  several good looks is a look none of them found, and five rows drawn to their middles are more alike.
+- **The row-wise medoid** is the same idea (the point of least summed L1 distance to the starts) held to the
+  findings themselves: of a row's five findings, the one nearest the other four. An astray start is still
+  ignored; the row is still a look a finding made.
+- **A polish** (60 steps at rate 0.02 from the combined table, every row together) adds 0.03 to 0.05 whatever it
+  begins from. Each polished figure is one run.
+
+## 5. The picture's size and the edge, apart
+
+Asked by the user ("separate the resolution from the edge"). Two starts each:
+
+| Found | D1 | S1 |
+|---|---|---|
+| Soft edge at 112 pixels (today's) | 0.85 to 0.90 | 0.76 to 0.86 |
+| Soft edge at 224 | 0.88, 0.88 | 0.84, 0.82 |
+| A pixel's edge at 112 | 0.88, 0.88 | 0.85, 0.78 |
+| A pixel's edge at 224 | 0.87, 0.83 | 0.77, 0.81 |
+| Two softnesses learned at 112 | 0.86, 0.88 | 0.83, 0.86 |
+
+Neither the size nor the edge moves the scores beyond what two starts differ by. What changes is the style: a
+table that learns its softness has fewer teeth (median 2.8 against 5.1) and larger forms. (An earlier reading of
+mine, that the larger forms came of the size, was wrong; the separation showed it.)
+
+## 6. Each number taken out (the first pass)
+
+A number set to the tables' middle for every row after the finding, five tables' mean; what D1 and S1 lose:
+
+| Taken out | D1 loses | S1 loses |
+|---|---|---|
+| wiggle | 0.002 | 0.000 |
+| breakup | 0.004 | 0.000 |
+| point | −0.010 | 0.012 |
+| scale | 0.020 | |
+| teeth | 0.020 | 0.039 |
+| rough | 0.018 | 0.033 |
+| cover | 0.026 | |
+| curl | 0.038 | 0.026 |
+| both lightnesses | −0.043 | 0.016 |
+| wiggle, point, breakup, cover together | 0.084 | |
+| the two colours' hues | 0.115 | 0.048 |
+| every colour | 0.210 | 0.157 (16.8 pairs the same to the eye) |
+| every knob | 0.528 | 0.038 |
+
+Singly, wiggle, breakup and point cost nothing measurable; together with cover they cost 0.08. The knobs carry
+the recognition, the colours the words. **The user's decision** (25): "I really like the expressivity of all
+parameters, including edge parameters, so I say we keep all of them by default." So the second pass (each number
+held from the finding's start, `PIN=`) was stopped; the handle stays.
+
+## 7. A price on the form's numbers (L1)
+
+The user: "perhaps we should add L1 normalization on the parameter space, such that parameters are encouraged to
+be zeroed out if they have no important role to play"; "Don't apply the normalization on colors, only on shape
+knobs". `NOTHING`: curl, wiggle, breakup, rough and the two softnesses at 0; the price `l1 ×` the mean distance
+from it, on the scale of the critics' own terms. Two starts each (`EDGE=two` at 224):
+
+| Weight | D1 (start 0, start 1) | Two starts agree in the knobs |
+|---|---|---|
+| 0 | 0.87, 0.86 | 0.08 |
+| 0.01 | 0.76, 0.90 | 0.11 |
+| 0.03 | 0.84, 0.88 | 0.09 |
+| 0.1 | 0.84, 0.91 | 0.10 |
+| 0.3 | 0.81, 0.94 | 0.10 |
+| 1 (one start) | 0.76 | |
+| 3 (one start) | 0.79 | |
+
+- Up to 0.3 nothing comes to rest at nothing (the four knobs' medians stay near 0.4 to 0.65; only the softnesses
+  shrink), two starts agree no more than without it, and D1 moves within what two starts differ by.
+- At 1 and 3 the softness goes first (near nothing in 91% to 100% of rows), then breakup and rough fall: the
+  price removes what the user approved before it removes anything idle.
+- **So it is left out** (the plan's proposal): the handle `L1=` stays, default 0.
+
+## 8. What the sources cover
+
+Of PubChem's 2,235 compounds with an odour statement, 682 are odourless and 1,553 smell. Words of experience
+from: PubChem 860; the fragrance labels 498; Keller 193; Dravnieks 67. A compound has 0 sources (526), 1 (697),
+2 (182), 3 (118) or 4 (30). 167 compounds gain words they had none of. 4,485 molecules are in the fragrance
+labels alone (no lab or industrial chemical among PubChem's): not added by this stage's proposal.
+
+## 9. The build (after the plan's answer)
+
+Asked of the inbox as question 107, with these proposed:
+
+- **Five starts; each row from its most central start; a short polish of all rows together.** Verified by two
+  such tables from ten starts agreeing more than two single starts do. The lab's 43: 18 minutes of the GPU. The
+  wide table: about 6.5 hours for five starts (4 for three), overnight in holds of 15 minutes.
+- **Sources weighted by how well each foretells the others** on the 330 compounds more than one describes (each
+  left out in turn); a row records its sources and an agreement number.
+- **A row is sixteen numbers**; every row found again, the lab's 43 with them.
+- **No L1 price.**
+
+*(This section is completed with the answer and what was built.)*
+
+## 10. Verification
+
+- `tests/test_edge.py`: no softness is the pixel's picture, and each softness widens the edge by its own, with a
+  slope at a finding's start; one set before the morph varies within a picture and one laid on after does not;
+  the shader draws both (the limits above); a finding keeps its pins and pays only for the form's numbers that
+  have a nothing; the knobs' panel holds every number of a row.
+- `make smell-check`: 350 passed. `make smell-knobs CHECK=1`: the panel compiles its shader and draws in a
+  headless browser.
+- `SKIP_GODOT=1 make gate`.
+
+## Phases
+
+| Phase | What | State |
+|---|---|---|
+| 1 | The pilots: starts, their middle, the size and the edge, each number taken out, the L1 price, the sources' cover | done |
+| 2 | The edge's two softnesses in the look, the shader and the finder; the knobs' panel; tests | done |
+| 3 | The plan asked of the inbox (question 107) | asked |
+| 4 | Descriptions from every source together | waits for 3 |
+| 5 | Looks from several starts: the lab's 43, then the wide table | waits for 3 |
+| 6 | The measures against today's table; documents, gate | |
+| 7 | Sign-off | |

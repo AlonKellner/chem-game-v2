@@ -41,6 +41,8 @@ make smell-found WIDE=1 NAME=wide SPEND=860   # (Stage 654) the wide table: a lo
 make smell-tell MODEL=table:wide   # (Stage 654) a table kept by words: every distinct words' look measured; its sheet build/smell/table_wide_words.png (alike words side by side)
 make smell-review CHECK=1   # (Stage 658) the review page: build/smell/review.html, every look drawn live by the bands' shader; CHECK=1 has a headless Chrome check it; BACKDROP=<picture> BOX=l,t,r,b the bench behind; FILE=<saved answers> says what they hold
 make smell-store            # (Stage 658) the store's size by its parts; it is held to its most (MOST_GB=, SMELL_STORE_MOST_GB, else 12) after every command
+make smell-found NAME=<name> EDGE=two SIDE=224   # (Stage 659) a table whose looks learn the edge's two softnesses (sixteen numbers a row; EDGE=sharp: found with a pixel's edge); START=<kept table> RATE=0.02 STEPS=60: a polish from its rows; PIN='wiggle=0.5,soft+after=0': numbers held for every row; L1=0.1: a price on the form's numbers by their distance from nothing
+make smell-knobs TABLES='lab_d8=today;lab_r_bal112_0=softness learned' CHECK=1   # (Stage 659) the knobs' panel: build/smell/knobs.html, every number of a row a slider (any taken out), drawn live by the shader
 make smell-relatives TABLE=wide BY=siglip2   # (Stage 654) a compound with no row, on the table's own numbers: every row held out by fold and given its relatives' look; the lab's rows as if they had none: build/smell/table_wide_no_row.png
 make smell-told SPACE=S1,S3 AGAIN=96   # what a smell's point tells of parameters found smell by smell, under a second finding's ceiling
 make smell-row ID=<compound or species id>   # (Stage 637) a compound's smell: what every source says of it, and its row drafted (below)
