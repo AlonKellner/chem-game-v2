@@ -76,6 +76,7 @@ std::string line_of(const a11y::Element &e) {
 TextPlayer::TextPlayer(std::unique_ptr<Ui> ui, TextLimits limits, std::string_view host) : ui_(std::move(ui)), limits_(limits) {
 	ui_->record(host);
 	frames(2);
+	said_.clear(); // (the first step, said as it opened: `look` gives it)
 	seen_ = ui_->elements();
 	message_ = ui_->message();
 }
@@ -239,7 +240,11 @@ std::string TextPlayer::changed() {
 	if (lines > MOST) {
 		out += "(and " + std::to_string(lines - MOST) + " more: look)\n";
 	}
-	return out.empty() ? "Nothing on the screen changed.\n" : out;
+	if (out.empty()) {
+		// (a refusal in the words of the last one is drawn as it was: the player sees it still)
+		return message_.empty() ? "Nothing on the screen changed.\n" : "Nothing on the screen changed. It still says: " + message_ + "\n";
+	}
+	return out;
 }
 
 std::string TextPlayer::look() {

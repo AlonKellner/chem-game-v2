@@ -132,8 +132,19 @@ TEST_CASE("text player: a play ends at its limit of actions, and a wait ends at 
 	CHECK(t->ui().tutorial()->view().step == 0);
 }
 
-TEST_CASE("text player: a field typed into, a slider set and a tap turned by their names' own settings, as titration asks (Stage 686)") {
+TEST_CASE("text player: a bottle pointed at reads its label and its instruments, never a button's word; a pour typed, a refusal said, a tap opened (Stage 686)") {
 	auto t = played("titration");
-	took(*t, "drag item:base to item:burette");
-	MESSAGE(t->act("look"));
+	CHECK(!has(took(*t, "hover item:base"), "Step 1")); // (said by the look)
+	const std::string look = t->look();
+	CHECK(has(look, "item:base \"base, vessel\", item: \"sodium hydroxide, 0.100 M\"; thermometer 20."));
+	took(*t, "click item:base");
+	CHECK(!has(t->look(), "item: stir"));
+	CHECK(has(took(*t, "click item:burette"), "The screen says: Not now."));
+	CHECK(has(took(*t, "click item:burette"), "It still says: Not now.")); // (refused again in the same words)
+	CHECK(has(took(*t, "right item:burette"), "+ panel:amount"));
+	CHECK(has(took(*t, "type 55"), "55 mL"));
+	CHECK(has(took(*t, "click panel:pour"), "the burette filled\", row: done"));
+	CHECK(has(took(*t, "right item:burette"), "cap:burette@0"));
+	CHECK(!has(t->look(), "item: tap"));
+	CHECK(has(took(*t, "click record:burette:scale_ml"), "Step 2 of 11"));
 }

@@ -8,6 +8,8 @@
   could not see, and its journal replays in the game.
 - **`report stuck: ...` and `report confused: ...`** tell the makers apart what a player could not do and did not understand,
   with the step and the replay's frame.
+- **A screen reader reads a chosen item's label and reading**, where it said the word of the item's first button ("base,
+  vessel, stir"): found by playing titration by text.
 - **`tools/play.py`** keeps a game open between a session's shell calls (`docs/WORKFLOW.md`, "Playing by text").
 
 ## Unreleased (2026-12-21, Stage 685; a tutorial followed without seeing its card)
