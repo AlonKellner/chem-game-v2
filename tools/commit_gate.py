@@ -242,9 +242,7 @@ def ask(api, branch, sha, dispatch=None, wait=True, sleep=time.sleep, most=ASK_S
         v, judged_sha, url = judged(api, sha)
         if v is not None:
             return v, judged_sha, url, f"its gate {v} on {judged_sha[:9]}: nothing asked"
-        head = (api(f"branches/{branch}").get("commit") or {}).get("sha")
-        if head != sha:
-            head = tip(branch) or head
+        head = tip(branch) or (api(f"branches/{branch}").get("commit") or {}).get("sha")  # (Stage 676: git's word first)
         if head != sha:
             return None, None, None, f"origin/{branch} is at {(head or 'nothing')[:9]}, not {sha[:9]}: push it, then ask"
         dispatch(branch)
@@ -439,6 +437,8 @@ def self_test():
             ("judged already", {"d": passed}, "d", "passed", []),
             ("not pushed", {}, "c", None, []),
             ("pushed since the API's answer", {}, "c", "asked", ["stage-9"]),
+            ("moved since", {}, "d", None, []),  # (the API's old head matches, origin has gone on: no run on another commit)
+            ("git not reached", {}, "d", "asked", ["stage-9"]),
             ("asked and seen", {}, "d", "running", ["stage-9"]),
             ("asked, not seen", {}, "d", "asked", ["stage-9"])]:
         sent = []
@@ -452,7 +452,8 @@ def self_test():
                 return {"check_runs": [{"name": "decide", "status": "queued"}]} if seen["n"] > 1 else {"check_runs": []}
             return fake(commits, {"c": ["native/x.cpp"]}, verdicts)(path)
         got = ask(api, "stage-9", "d", dispatch=sent.append, sleep=lambda s: None,
-                  most=0 if name.endswith(("not seen", "answer")) else 60, tip=lambda b, name=name: "d" if name.startswith("pushed") else "c")
+                  most=0 if name.endswith(("not seen", "answer", "reached")) else 60,
+                  tip=lambda b, name=name, head=head: {"git not reached": None, "moved since": "e"}.get(name, "d" if "since" in name else head))
         if got[0] != want or sent != dispatched:
             bad.append(f"ask: {name}: {got}, dispatched {sent}")
     # (Stage 505) stage.yml's `decide` checks this file out alone: it runs with no other of tools/ beside it (a tool

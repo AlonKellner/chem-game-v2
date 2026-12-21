@@ -807,10 +807,12 @@ them. Fix those and push: the next gate runs every shard.
   - **The cache.** A read (`gh api` GET, `run list`, `run view`) is answered from a cache all sessions share, for 20 s
     (`CI_READS_TTL_S`).
   - **The backoff.** A rate-limit refusal starts a backoff that every session keeps: 60 s, doubled up to 15 minutes.
-  - **The order.** Near the limit (`CI_READS_SOFT`, 30 a minute) and during a backoff, everyone but the conductor
-    (`CI_PRIORITY=1`) is answered from the cache or waits.
+  - **The order.** Near the limit (`CI_READS_SOFT`, 60 a minute; 30 before Stage 676) and during a backoff, everyone
+    but the conductor (`CI_PRIORITY=1`) is answered from the cache or waits.
+  - **How old an answer** (Stage 676): ten minutes at most near the limit (`CI_READS_OLD_S`), any age in a backoff; a
+    read asked `fresh=True` is never answered from the cache. What a branch's head is, is asked of git (`ls-remote`).
   - **A session's own watch or loop** asks through `python3 -I tools/ci.py gh ARGS...`, never `gh` in a loop.
-    `remote.py wait` asks once a minute.
+    `remote.py wait` asks once a minute, a run waited for longer once in up to three.
   - **Who asked how much:** `make ci-reads [MINUTES=]`. `CI_READS=0` turns the reader off, and it is off on the
     runners.
 
