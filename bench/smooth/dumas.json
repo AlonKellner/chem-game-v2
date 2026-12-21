@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "dumas",
 	"unresolved": 0,
-	"million_samples": 41,
+	"million_samples": 42,
 	"rows": [
 		{
 			"step": 4,
@@ -19,30 +19,6 @@
 			"frames": 2,
 			"eye": 119.9,
 			"tiles": 30
-		},
-		{
-			"step": 8,
-			"title": "Speed up time",
-			"thing": "flask",
-			"frames": 1,
-			"eye": 11.9,
-			"tiles": 36
-		},
-		{
-			"step": 12,
-			"title": "Out of the bath",
-			"thing": "bath",
-			"frames": 1,
-			"eye": 10.3,
-			"tiles": 4
-		},
-		{
-			"step": 12,
-			"title": "Out of the bath",
-			"thing": "flask",
-			"frames": 1,
-			"eye": 61.6,
-			"tiles": 31
 		},
 		{
 			"step": 12,

@@ -916,6 +916,7 @@ struct Ui::Impl {
 	static constexpr double SEEN_FLOW_PX = 0.05; // (Stage 265) a frame's change of a surface drawn, px at the least (a design number)
 	uint64_t drawn_frame = ~0ull;
 	const ItemView &drawn_item(const ItemView &v); // v, or its copy at the frame's time
+	double risen_out_ml(const ItemView &v) const; // (Stage 646) what of v's displaced liquid is seen lifted out of it, mL
 	std::map<std::string, Picture> meters; // (Stage 110) each multimeter's display
 	std::string lead_from; // (Stage 110) a lead begun at this jack ("meter.com"), to end on an electrode
 	std::map<std::string, Picture> spectro_shows; // each spectrophotometer's two displays, "<id>:a" and "<id>:nm" (Stage 55)
@@ -1245,6 +1246,7 @@ struct Ui::Impl {
 		double since = -1.0e9;
 		double turn = 0.0; // (Stage 557) how it was turned, about its lip on the side it was turned to
 		bool by_hand = true; // (Stage 557) let go by a hand; not: an instrument on its way under what is on it
+		std::string out_of; // (Stage 646) what it stood in as it was let go: from there it goes on its way, as from the bench
 	};
 	std::map<std::string, Landing> landings; // by the item
 	// (Stage 557) how far toward the eye an item is, of the way from the bench's layer to the hand's: it comes there over
@@ -1265,6 +1267,7 @@ struct Ui::Impl {
 	float axis_off(int index) const;
 	bool lands_in_hand(int index, const Rect &r) const; // on its way from a hand to the bench: the hand's layer's still
 	Rect landed(int index, const Rect &r) const; // `r`, where it stands, or the place on its way there
+	bool let_into(int index, const Landing &l) const; // (Stage 646) in a vessel it was not lifted out of: there from the first
 	// (Stage 557) where each instrument that something may stand on stood as last seen: it stands with its middle under
 	// what is on it, and goes there from where it was as what it holds changes
 	std::map<std::string, Rect> instruments_at;
@@ -1277,6 +1280,9 @@ struct Ui::Impl {
 	bool lifted = false;
 	double lifted_at = -1.0e9;
 	Rect lift_place; // where it was seen as it was taken
+	// (Stage 646) how far it has risen, at the most: the press that puts it down does not set it back where it stood, and
+	// it rises no lower for the pointer coming back
+	float risen = 0.0f;
 	float lift_need() const; // how far it rises before it is the hand's: 0, at once
 	Rect taken(const Rect &r) const; // where what is in hand is seen, `r` where the pointer has it
 	// (Stage 558, GAME_SPEC §12.8, §13 centrifuge) a centrifuge's lid as drawn, raised or let down over LID_S of the screen's

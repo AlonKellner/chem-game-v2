@@ -594,3 +594,66 @@ TEST_CASE("smooth: a centrifuge's lid is let down and raised over half a second,
 	clicked("lid:ultra"); // turned round half way
 	CHECK(turns(40, true) == doctest::Approx(shut));
 }
+
+#include "../support/pupil.hpp"
+// (Stage 646, dumas's SM1 row 12 "Out of the bath") a flask lifted out of the water bath rises out of it, the bath's level
+// falling as it rises, and goes to where it is put down with its stopper: it was back in the bath on the frame it was let go
+// (the click that put it down set its rise back), and the bath's level fell at once at the drop
+TEST_CASE("smooth: a flask lifted out of a bath rises out of it and goes on from there (Stage 646)") {
+	pupil::Pupil p("data/benches/dumas.json", "data/tutorials/dumas.json");
+	p.last_step = 10;
+	pupil::follow_through(p, 20000);
+	for (int k = 0; k < 30; ++k) {
+		p.ui->frame(1.0 / 60.0);
+	}
+	struct Seen {
+		float flask[4] = {}, stopper[4] = {};
+		float level = 0.0f;
+		std::string place;
+	};
+	std::vector<Seen> seen;
+	const auto look = [&]() {
+		const lab::OpticsScene &scene = p.ui->optics();
+		namespace L = lab::optics_layout;
+		Seen s;
+		const int fb = lab::optics_body(scene, "flask"), bb = lab::optics_body(scene, "bath");
+		REQUIRE(fb >= 0);
+		REQUIRE(bb >= 0);
+		std::copy_n(&scene.table[static_cast<size_t>(L::HEADER_VECS + fb * L::BODY_VECS + L::RECT) * 4], 4, s.flask);
+		REQUIRE(body_of(scene, "stopper/body", s.stopper));
+		s.level = scene.shapes[static_cast<size_t>(bb * L::SHAPE_BLOCK * 4 + 15)]; // (its liquid's level, cm along up)
+		s.place = p.item("flask").place;
+		seen.push_back(s);
+	};
+	look();
+	p.on_frame = [&](double seconds) {
+		p.ui->frame(seconds);
+		look();
+	};
+	lab::TutorialGesture g;
+	g.drag = true;
+	g.what = "item:flask";
+	g.to = "square:27,22";
+	p.person(g);
+	p.on_frame = nullptr;
+	for (int k = 0; k < 30; ++k) {
+		p.ui->frame(1.0 / 60.0);
+		look();
+	}
+	REQUIRE(seen.back().place == "bench");
+	float most_move = 0.0f, most_apart = 0.0f, most_fall = 0.0f, most_rise = 0.0f, lowest = 1.0e9f;
+	for (size_t k = 1; k < seen.size(); ++k) {
+		const Seen &a = seen[k - 1], &b = seen[k];
+		most_move = std::max(most_move, std::hypot(b.flask[0] - a.flask[0], b.flask[1] - a.flask[1]));
+		most_apart = std::max({ most_apart, std::fabs((b.stopper[0] - b.flask[0]) - (a.stopper[0] - a.flask[0])), std::fabs((b.stopper[1] - b.flask[1]) - (a.stopper[1] - a.flask[1])) });
+		most_fall = std::max(most_fall, a.level - b.level);
+		most_rise = std::max(most_rise, b.level - a.level);
+		lowest = std::min(lowest, b.flask[1]);
+	}
+	CHECK(lowest < seen.front().flask[1] - 0.5f * seen.front().flask[3]); // (it rose out of the bath: half its height and more)
+	CHECK(most_move < 0.25f * seen.front().flask[3]); // (a 165 px jump back into the bath at the drop, 162 px tall)
+	CHECK(most_apart < 0.5f); // (its stopper with it)
+	CHECK(seen.back().level < seen.front().level - 1.0f); // (the bath's level fell by what the flask displaced, cm)
+	CHECK(most_fall < 0.25f * (seen.front().level - seen.back().level)); // (as it rose: at the drop, all of it in one frame)
+	CHECK(most_rise < 1.0e-3f);
+}
