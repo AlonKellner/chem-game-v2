@@ -1219,7 +1219,8 @@ python3 -I tools/play.py close                  # what was told, the report and 
 Claude Code apart from every session plays the tutorial by the same lines, given nothing but the screen, and tells what it
 could not do and what it did not understand, apart. **It spends the user's plan: ask the inbox before each play by a
 model** (`make ask KIND=question`); playing by text yourself needs no asking. Started by hand only, one at a time, never by a
-make, a gate or a schedule, and every experiment (93) only once the user has seen what it takes.
+make, a gate or a schedule. Its next use is on puzzles, once some can be played; tutorials are not played so any more (the
+user, 2026-12-21).
 
 ## A compound's smell (Stage 637)
 
