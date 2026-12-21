@@ -53,6 +53,7 @@ make smell-check                # (Stage 593) the smell pipeline's own tests (to
 make smell-page                 # (Stage 598) every candidate look of a smell on one page (smell-e0, smell-axes, smell-cost: tools/smell/README.md)
 make smell-rank                 # (Stage 602) a smell's mappings by the looks, cross-validated (smell-tables on the GPU, smell-rendered, smell-report: tools/smell/README.md); (Stage 607) ON= BY=: the encoder trained against and the one that scores; smell-agree A= B=: two encoders' mappings compared
 make smell-learned KIND=bands   # (Stage 619) a mapping trained through a look's own pictures, on the GPU (SPACE= LINEAR=1 WARM= ; SPEND= MOST=: in short holds, the same command goes on); smell-dream (pictures by gradient), smell-procedural and smell-speak (the bands), smell-told, smell-texts: tools/smell/README.md
+make smell-row ID=<species>     # (Stage 637) a compound's smell, the one procedure ("A compound's smell", below): what every source says of it and its row drafted; then make smell-table
 make smell-gallery              # (Stage 603) the blind gallery of a smell's finalists (CHECK=1: walked by a headless browser); smell-verdict FILE= ranks its saved choices; smell-judge STEP=estimate|sheet|send YES=1|take (send is paid: the user's go first)
 make ask SUMMARY='...'          # (Stage 599) a stage's sign-off asked of the inbox (LOOK=, QUESTION=, EVIDENCE=); make ask-wait in the background: its verdict; make inbox: the inbox session's
 make ask KIND=question SUMMARY='...' QUESTION='...'   # (Stage 609) any other question for the user, asked of the inbox first; make ask-wait ID=n: 0 answered, 4 the user's (ask them now, with the inbox's opinion)
@@ -1139,3 +1140,22 @@ estimators' records still wait for `APPROVED=1`.
   D1; the gates' `demo_record` checks every step) and takes its records on its own only where every measured result
   is main's or the branch's (the user's rule, 2026-11-29); else it stops with what moved, and
   `make pre-land APPROVED=1` takes them once the user approved.
+
+## A compound's smell (Stage 637)
+
+The game ships a table of smells, looked up (the user, 2026-12-20: `docs/roadmap/SMELL.md` §9). A compound's smell
+is a row of `tools/smell/lab_smells.json`, settled by a person from what sources say. **Every species that can be
+in the air (a gas or a vapour of `data/species.json`) has a settled row**: until the table is in `data/` and a
+ctest holds this in the gate (T-SMELL-5's second part), `make smell-check` holds it, and names the command.
+
+1. `make smell-row ID=<the species' id, or a compound's name>` (`SMILES='...'` for a compound the game does not
+   hold, with its stereo marks where mirror images smell differently): what every source in the cache says of it,
+   each statement with its reference; where else to look when they are silent; its row drafted.
+2. Settle the row in `tools/smell/lab_smells.json` as **described** (its words, the statements they rest on, a
+   threshold in air with its source, pleasantness with its basis, whether it irritates), **odourless** (the
+   statement that says so, or what was searched), or **by its relatives** (no public description: what was
+   searched, the rows it is like).
+3. `make smell-table`: refused, with every reason, while a row is not settled.
+
+In full, with what each part means and how a draft's numbers are made: `tools/smell/README.md`, "A compound's
+smell". It needs the smell pipeline's interpreter and cache (`make smell-env`, `make smell-fetch`).

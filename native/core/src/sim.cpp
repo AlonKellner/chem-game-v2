@@ -207,6 +207,26 @@ void Simulation::index_reactions() {
 			partners_.push_back(p);
 		}
 	}
+	// (Stage 623) X + B -> S, X one of its reactants, one to one, S its one product, dissolved: S holds X
+	for (Partner &p : partners_) {
+		for (const Reaction &e : equilibria_) {
+			int32_t made = -1, makes = 0;
+			bool takes = false;
+			for (const Term &t : e.terms()) {
+				takes = takes || (t.species.index == p.dissolved && t.nu == -1);
+				made = t.nu > 0 ? t.species.index : made;
+				makes += t.nu > 0 ? 1 : 0;
+			}
+			if (takes && makes == 1 && table.species(SpeciesId{ made }).phase == Phase::Aqueous) {
+				for (const Term &t : e.terms()) {
+					made = t.species.index == made && t.nu == 1 ? made : (t.species.index == made ? -1 : made);
+				}
+				if (made >= 0) {
+					p.holders.push_back(made);
+				}
+			}
+		}
+	}
 }
 
 // (Stage 386) each rated reaction's state per cell moved to its place in the lists as they are now, by its id: where

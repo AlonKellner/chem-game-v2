@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.643.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.647.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1647,7 +1647,11 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
     crosses a boundary as a liquid does, whichever of the two each layer holds it as: its activity in a layer K a_X where the
     layer's water holds X (K the reaction's at the gap's temperature), Y's own among its liquids where that is the more; what the
     layer holds of it per unit of that activity, its water's kilograms over K γ_X and its liquid's moles over γ_Y, summed; the
-    flow D A / dz times the poorer side's concentration per unit activity times the difference, no further than half the way. The
+    flow D A / dz times the poorer side's concentration per unit activity times the difference, no further than half the way. (Stage
+    623; `docs/TDD_623_TRIIODIDE.md`) A dissolved form a fast equilibrium makes of X one to one, X + B -> S (triiodide, I2 + I- ->
+    I3-; starch's iodine), holds X in proportion to X's own activity, and gives it up as X's falls: its amount over Y's activity
+    counts in what the water holds. So iodide water, which holds most of its iodine as triiodide, passes it across a still boundary
+    at the pace its triiodide carries it, and comes to the same share a shake gives it at once. The
     form the giving side holds more of crosses (X from a water, Y from an oil), and each layer's own equilibrium makes the other.
     Shaken, the two liquids are one cell and share it at once (§10). Other dissolved species, ions among them, stay in their
     water (a salt's partition into an oil, and an ion's that needs a partner to keep the charge, are Open).
@@ -6846,7 +6850,15 @@ input to them, and a session script is a list of them.
   it is clear of where it stood: a glass vessel by half its width, a thing standing in a vessel until its foot is over
   that one's mouth (others at once). Then it is the hand's, and goes to the pointer over 0.15 s. A press that hardly
   moves lifts it a little and sets it down again on the bench's layer: nothing of the stand under it, or of the liquid it
-  stood in, is in its glass or behind it at once.
+  stood in, is in its glass or behind it at once. (Stage 646) It rises no lower for the pointer coming back, nor for the
+  press that puts it down: let go before it is clear, it goes to its place from where it is seen, with what stands on it,
+  out of what it stood in. As it rises out of a vessel's liquid, that liquid falls by what of its outside is no longer
+  under the surface, and in hand it displaces none: the lab has it standing there until it is set down elsewhere.
+  (Stage 647) Let go over another vessel, the panel asking what to do with it, it stays in the hand where it was let go
+  and rises over 0.15 s until its foot is over the other's mouth, whatever the pointer does on the panel; stood in that
+  one, it goes down into it from there, as anything is set down, and that one's liquid rises as it goes in. What is in
+  hand is where the pointer is in the room wherever the room's view is, also where the view's buttons or a panel take
+  the pointer.
 - **Adjacency decides what joins what** (Stage 27), by each vessel's mouth (`data/glassware.json`):
   a balloon or a condenser fits a neck no wider than it seals (a flask's, a bottle's), not a
   beaker's rim; a vessel under an outlet, or under an inverted vessel, catches it if its mouth is

@@ -10,6 +10,70 @@
     comes up out of it the same way to where it is put. It vanished in front of the housing (soap 17.3, emulsion 14.2)
     and appeared at its square (76.7 in both) in one frame.
 
+## 0.647.0 (2026-12-20, Stage 647; a flask stood in a bath is held over it while the panel asks, and goes down into it)
+
+- `docs/TDD_647_INTO_THE_BATH.md` (GAME_SPEC §13.3; dumas's SM1 step 7, the inbox's order with Stage 646's sign-off).
+  - **What is let go over another vessel stays where the hand let it go while the panel asks**, rising until its foot
+    is over the other's mouth. In a view seen closer it was drawn far off, at a corner of the screen, for as long as the
+    panel asked: the pointer is then the panel's, in the screen's pixels, and was laid out as if it were the room's.
+    It then followed the pointer to the panel's button, and glided back from there.
+  - **Stood in the other, it goes down into it from over its mouth, and the liquid rises as it goes in**, where the
+    level rose by 4.5 cm in one frame (dumas's bath).
+  - **What is in hand is at the pointer in the room's frame wherever the view is**, also over the view's buttons, a
+    panel or the notebook: a vessel, a part, a probe's tip, a camera's frame, a wire or a lead in hand. Carried over the
+    view's buttons in a view seen closer, dumas's flask jumped 690 px in a frame.
+
+## 0.646.1 (2026-12-20, Stage 623; iodine and iodide)
+
+- `docs/TDD_623_TRIIODIDE.md` (GAME_SPEC §6 Across a boundary; T-SEP-13 part 6, R-SEP-3, R-SEP-6).
+  - **Iodide water passes iodine across a still boundary as it should.** The water's triiodide, which gives up its iodine as
+    the free iodine goes, now counts as what the water holds: an oil over iodide water takes its iodine in hours, as a shake
+    gives it at once, where before it stood nearly still. A general rule: any form a fast equilibrium makes one to one of what
+    crosses (starch's iodine too).
+  - **A new experiment, `triiodide`:** iodine in an oil shaken with water and with potassium iodide water, each water
+    titrated: the share, and triiodide's constant, by the distribution method.
+
+## 0.646.0 (2026-12-20, Stage 646; a flask lifted out of a bath rises out of it, the bath's level falling)
+
+- `docs/TDD_646_OUT_OF_THE_BATH.md` (GAME_SPEC §13.3; dumas's SM1 row 12, the inbox's order, user-approved).
+  - **What is lifted out of a vessel and let go goes on from where it is seen.** dumas's flask, lifted out of the water
+    bath and put down on the bench, was back in the bath for one frame (165 px down, its stopper with it): the click
+    that put it down set its rise back, and one still "in" the bath on that frame was drawn where it stood. It now
+    rises no lower than it has risen, and goes to its place from there.
+  - **The bath's level falls as the flask rises out of it**, by what of the flask's outside is no longer under the
+    surface (in hand, all of it), where it fell by 4.5 cm in one frame at the drop. The lab is as it was: what stands in
+    a vessel displaces its liquid until it is set down elsewhere; the screen draws the level as it is seen.
+
+## 0.643.3 (2026-12-20, Stage 637; the lab's smell rows, and the one procedure that adds a compound's)
+
+- `docs/TDD_637_SMELL_ROWS.md` (T-SMELL-5, its first part; R-SMELL-1 partly). Research tools only (`tools/smell/`,
+  outside every gate): the game is as it was.
+  - **The game will ship a table of smells, not a model** (the user's second plan for the track, 2026-12-20: cheap
+    on a consumer computer and the web build; telling smells apart first; mixtures as one blended look; the bands
+    the look). `docs/roadmap/SMELL.md` §8, §9 and §11, the roadmap's T-SMELL rows and the R-SMELL requirements are
+    rewritten to it.
+  - **The lab's smell rows** (`tools/smell/lab_smells.json`): 53 compounds settled by hand from their sources, each
+    statement with its reference: the user's list (hydrogen sulfide, the thiols, the amines, butyric acid, ammonia;
+    acetic acid, chlorine, bromine, acetone, ether, formaldehyde; the esters, benzaldehyde, hydrogen cyanide, and
+    **both mirror images of carvone and of limonene as rows of their own**), every species of the game that can be
+    in the air, a lab's classics. 43 described (words, an odour threshold in air, pleasantness, whether it
+    irritates), 9 odourless (**the room's own air among them, by decision: a room with nothing in it has no
+    smell**), 1 by its relatives.
+  - **One procedure adds a compound's smell** (the user: "the process of adding it should be streamlined to be very
+    obvious"; `tools/smell/README.md`, "A compound's smell"): `make smell-check` names every gas or vapour of the
+    game without a settled row and the command to run; `make smell-row ID=` prints what every source in the cache
+    says of it, each statement with its reference, where else to look when they are silent, and drafts its row; the
+    author settles it as described, odourless or by its relatives; `make smell-table` refuses, every reason said,
+    while a row is not settled.
+  - Found: Keller's measured pleasantness is of the smell only where the raters plainly smelled it (taken from 40
+    of 100; before, a faint limonene read as unpleasant), and of one mirror image (its carvone is the spearmint
+    one); a threshold calibrated from PubChem's old statements onto Abraham's scale agrees with Nagata 2003 within a
+    factor of 1.7 on five compounds neither fit saw, and is three orders off on a sixth (butane), which a person
+    caught; the threshold parser read "2,500" as 2.5 and the concentration that irritates as an odour threshold
+    (55 compounds move; the kept reading of earlier stages stays, the rows use the corrected one).
+  - Beside the 53, by the procedure alone, of the other 2,184 compounds PubChem describes: 677 odourless, 824
+    described, 618 with no word of experience (`bench/smell/rows.json`).
+
 ## 0.643.2 (2026-12-20, Stage 633; a spill told once, and dumas's bath under its brim)
 
 - `docs/TDD_633_ONE_SPILL.md` (GAME_SPEC §13.4, §11 "Over the brim"). The inbox's, on the user's behalf.
