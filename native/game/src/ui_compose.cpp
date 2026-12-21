@@ -398,8 +398,11 @@ auto Ui::Impl::behind_hand(int index) const -> float {
 auto Ui::Impl::hand_follow() -> void {
 	if (drag < 0) {
 		lifted = false;
-	} else if (const double need = static_cast<double>(lift_need()), gone = chem::portable::hypot(px - press_x, py - press_y); !lifted && (moved || carrying) && gone >= need && gone > 0.0) {
-		lifted = true; // (Stage 557: clear of where it stood, it is the hand's; Stage 588: and moved by it at all: a burner clicked for its valve, under a tripod, came before its gauze at once)
+	} else if (const double need = static_cast<double>(lift_need()), gone = chem::portable::hypot(px - press_x, py - press_y); !lifted && (moved || carrying) && gone >= need && (gone > 0.0 || drag >= supply_base || (!fresh_copy.empty() && view.items[static_cast<size_t>(drag)].id == fresh_copy))) {
+		// (Stage 557: clear of where it stood, it is the hand's; Stage 588: and moved by it at all: a burner clicked for its
+		// valve, under a tripod, came before its gauze at once; Stage 671: a supply taken from the cabinet (its copy, fresh), at its click,
+		// as before 588: its change of layer and the hand's ease came in its carry's first frames, torn)
+		lifted = true;
 		lifted_at = clock;
 	} else if (!lifted && (moved || carrying)) {
 		risen = std::max(risen, std::min(lift_need(), static_cast<float>(chem::portable::hypot(px - press_x, py - press_y)))); // (Stage 646)

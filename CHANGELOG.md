@@ -1,5 +1,27 @@
 # GAME_SPEC version history
 
+## 0.662.0 (2026-12-21, Stage 662; a time limit from what was measured, not from the seed)
+
+- `docs/TDD_662_LIMITS_FROM_MEASURES.md`. Tooling only: no behaviour of the lab and no record moves.
+- **Main's two known failures, `lab_tests.footprint.6` and `lab_tests.next_body.7.0`, were limits, not a slowdown.**
+  Main's verification (run 50706966471) cut them at 450 and 300 s under the sanitizers; on a runner alone they take
+  384 and 568 s (run 50795570808). Their limits were ten times the seed's costs (45 and 12.4 s: this Mac's of 12-12),
+  as they had never run there before. The cuts' floors (Stage 385) already give them 4,500 and 3,000 s at the next
+  run that picks them.
+- **A seed's cost no longer sets a limit** (`gate_cache.plan_costs(known_only)`): it still plans the shards, but an
+  entry no run has measured is given the tree's most (900 s, the sanitizers' 7,200) until one does.
+
+## 0.660.2 (2026-12-21, Stage 657; a red walk's SM1 rows attributed to the land that made each)
+
+- `docs/TDD_657_SM1_ROWS_ATTRIBUTED.md` (dev cycle; no behaviour, no record changes; the inbox's q97 (c)).
+  - **Each row a red daily walk found new or worse has an owner.** smooth-blame.yml runs after smooth.yml fails. It
+    reads the earlier walks back to where the row was not, then bisects each experiment's lands on the runners, judged
+    against the failing commit's record. smooth.yml had been red six runs of six since 12-16, with no row owned until a
+    session bisected by hand.
+  - **The owner is told:** tools/alarms.py puts each stage's rows to the Inbox as an alarm (Stage 628) while main's
+    newest walk is red. A train's own commit, or a row no bisect placed, goes to Dev.
+  - **Its cost:** runner time only on a red day, 4 jobs at once, measured in the TDD.
+
 ## 0.660.1 (2026-12-21, Stage 588; SM1 fixes, part 3)
 
 - `docs/TDD_588_SMOOTH_FIXES_3.md` (R-SMOOTH-1; GAME_SPEC §12.5, §13.1, §18 SM1). The drawing alone changed.

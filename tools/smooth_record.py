@@ -69,17 +69,26 @@ def said(r):
     return f"step {r['step']} ({r['title']}), {r['thing']}: by {r['eye']:g}, {r['tiles']} tiles, {r['frames']} frames"
 
 
+def more_rows(now, kept):
+    """(Stage 657) The rows of NOW more than the record KEPT: [(kind "new" | "worse", row, the record's row or None)]."""
+    was = {(r["step"], r["thing"]): r for r in kept["rows"]}
+    out = []
+    for r in now["rows"]:
+        k = was.get((r["step"], r["thing"]))
+        if k is None:
+            out.append(("new", r, None))
+        elif r["eye"] > 1.25 * k["eye"] + 2.0 or r["tiles"] > 1.5 * k["tiles"] + 4:
+            out.append(("worse", r, k))
+    return out
+
+
 def compare(now, kept):
     """(what is more than the record, what is less): each a list of lines."""
     more, less = [], []
-    was = {(r["step"], r["thing"]): r for r in kept["rows"]}
-    for r in now["rows"]:
-        k = was.pop((r["step"], r["thing"]), None)
-        if k is None:
-            more.append("NEW   " + said(r))
-        elif r["eye"] > 1.25 * k["eye"] + 2.0 or r["tiles"] > 1.5 * k["tiles"] + 4:
-            more.append(f"WORSE {said(r)}; the record's by {k['eye']:g}, {k['tiles']} tiles")
-    less += ["gone  " + said(r) for r in was.values()]
+    for kind, r, k in more_rows(now, kept):
+        more.append("NEW   " + said(r) if kind == "new" else f"WORSE {said(r)}; the record's by {k['eye']:g}, {k['tiles']} tiles")
+    now_keys = {(r["step"], r["thing"]) for r in now["rows"]}
+    less += ["gone  " + said(r) for r in kept["rows"] if (r["step"], r["thing"]) not in now_keys]
     if now["unresolved"] > kept["unresolved"]:
         more.append(f"UNRESOLVED {now['unresolved']} frames, the record's {kept['unresolved']}")
     return more, less
