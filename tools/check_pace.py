@@ -62,16 +62,12 @@ import sys
 PACE = 'data/pace.json'
 TEN_X = 27.8  # lab seconds a CPU second: ten of the lab's in a host's 0.36 s of steps
 HUNDRED_X = 277.8  # (Stage 157) and a hundred of them
-CPU_KNOWN = {  # (Stage 668) a CPU floor missed on main: who made it so, and who owes the fix
-	'carbonate': 'since Stage 591; Wall owes the fix',
-	'hydrate': 'since Stage 591; Wall owes the fix',
-	'solution_heat': 'since Stage 591; Wall owes the fix',
-}
 
 
-def held(run, record, rules, top, label):
+def held(run, record, rules, top, label, owed=None):
 	"""What of one cap's figures in RUN fall short of RECORD's: the steps over its margin, the CPU under its share; each
-	a (kind, what) pair, the kind 'steps' or 'cpu'."""
+	a (kind, what) pair, the kind 'steps', 'cpu' or 'work'. (Stage 676) OWED, the cap's figures of a slowdown known: over the
+	record's and within those is 'owed'."""
 	out = []
 	more = rules['steps_over']
 	for key in ('all_steps', 'most_steps'):
@@ -80,7 +76,8 @@ def held(run, record, rules, top, label):
 	if counted(run, record):  # (Stage 676) the instructions in place of the CPU's share
 		for key in WORK:
 			if run[key] > record[key] * (1.0 + rules['work_over']):
-				out.append(('work', f"{label}{key} {run[key] / 1e9:.2f} G instructions, {run[key] / record[key]:.2f} of the "
+				known = bool(owed) and run[key] <= owed.get(key, 0) * (1.0 + rules['work_over'])
+				out.append(('owed' if known else 'work', f"{label}{key} {run[key] / 1e9:.2f} G instructions, {run[key] / record[key]:.2f} of the "
 					f"record's {record[key] / 1e9:.2f} G and a {rules['work_over']:.0%} margin ({run.get('work_at')})"))
 		return out
 	floor = rules['cpu_share'] * min(record['worst'], top)
@@ -109,13 +106,15 @@ def lowered(new, old, over):
 	return raised
 
 
-def lowered_row(new, old, rules, why=None, known=False):
+def lowered_row(new, old, rules, why=None, owed=None):
 	"""(Stage 676) An experiment's (or a part's) row NEW held to its OLD one by `lowered`, at both caps: what is over the
-	margin, said, where neither WHY accepts it (kept beside the row) nor it is KNOWN (the old ceiling stays: its fix is
-	owed). WHY's first word is a stage's."""
+	margin, said, where nothing accepts it. WHY accepts it (the ceiling raised, WHY kept beside it: `work_why`). OWED (who
+	made it so, who owes the fix) keeps the old ceiling and puts the figures beside it (`owed`), themselves a ceiling: a
+	slowdown known grows no further unseen. A row with no figure over its margin loses its `owed`."""
 	if not old:
 		return []
-	out = []
+	out, dear, had_owed = [], {}, old.get('owed') or {}
+	over, none = rules.get('work_over', 0.25), not new.get('work_all')  # (none: a machine that counts none)
 	if old.get('work_why'):
 		new.setdefault('work_why', old['work_why'])
 	for cap in (None, 'x100'):
@@ -123,13 +122,22 @@ def lowered_row(new, old, rules, why=None, known=False):
 		if a is None or not b:
 			continue
 		had = dict(a)
-		raised = lowered(a, b, rules.get('work_over', 0.25))
+		raised = lowered(a, b, over)
 		if raised and why:
 			new['work_why'] = why
-		elif raised:
-			a.update({key: b[key] for key in raised})
-			if not known:
-				out += [f"{'' if cap is None else 'at 100x: '}{key} {had[key] / b[key]:.2f} of the record's" for key in raised]
+			continue
+		was = had_owed if cap is None else had_owed.get(cap) or {}
+		for key in raised:
+			a[key] = b[key]
+			if owed is None and had[key] > was.get(key, 0) * (1.0 + over):
+				out.append(f"{'' if cap is None else 'at 100x: '}{key} {had[key] / b[key]:.2f} of the record's")
+		if raised:
+			figures = {key: had[key] if owed is not None or key not in was else min(had[key], was[key]) for key in WORK}
+			dear.update(figures if cap is None else {cap: figures})
+	if none:
+		dear = had_owed
+	if dear and (owed or had_owed):
+		new['owed'] = {'why': owed or had_owed.get('why', ''), **{k: v for k, v in dear.items() if k != 'why'}}
 	return out
 
 
@@ -141,12 +149,13 @@ def misses(run, record, rules):
 	if record.get('points') and run.get('points') != record['points']:  # (Stage 299)
 		return [('ended', f"played from other points than its record's ({run.get('points')}, recorded from "
 			f"{record['points']}): the golden record was made again; make pace-parts")]
-	out = held(run, record, rules, TEN_X, '')
+	owed = record.get('owed') or {}
+	out = held(run, record, rules, TEN_X, '', owed)
 	if 'x100' in record:  # (Stage 157) the same points at 100x's cap, held alike (the CPU to half of 277.8 at most)
 		if 'x100' not in run:
 			out.append(('ended', "at 100x's cap: no samples"))
 		else:
-			out += held(run['x100'], record['x100'], rules, HUNDRED_X, "at 100x's cap: ")
+			out += held(run['x100'], record['x100'], rules, HUNDRED_X, "at 100x's cap: ", owed.get('x100'))
 	return out
 
 
@@ -165,16 +174,17 @@ def cpu_noted(found, mode):
 	return [(kind, m) for kind, m in found if kind != 'cpu']
 
 
-def cpu_known(found, experiment, known=None):
-	"""(Stage 668) FOUND without the CPU's misses where EXPERIMENT's floor is known to be missed (CPU_KNOWN), each said on a
-	line the gate prints again."""
-	why = (CPU_KNOWN if known is None else known).get(experiment)
-	if why is None:
+def owed_said(found, experiment, record):
+	"""(Stage 668, 676) FOUND without what RECORD's `owed` knows (a slowdown whose fix is owed: its instructions over the
+	record's and no more than it already costs; the CPU's share where none are counted), each said on a line the gate prints
+	again."""
+	why = (record.get('owed') or {}).get('why')
+	if not why:
 		return found
 	for kind, m in found:
-		if kind in ('cpu', 'work'):
+		if kind in ('cpu', 'owed'):
 			print(f'!! pace: {experiment}: known, {why}: {m}')
-	return [(kind, m) for kind, m in found if kind not in ('cpu', 'work')]
+	return [(kind, m) for kind, m in found if kind not in ('cpu', 'owed')]
 
 
 def judged(runs, record, rules):
@@ -200,6 +210,8 @@ def part_record(record, k):
 	if k < 0 or k >= len(parts):
 		return None
 	out = {**{key: parts[k][key] for key in STEPS + WORK if key in parts[k]}, 'worst': record['worst'], 'points': parts[k].get('points')}
+	if parts[k].get('owed'):
+		out['owed'] = parts[k]['owed']
 	if 'x100' in record and 'x100' in parts[k]:
 		out['x100'] = {**{key: parts[k]['x100'][key] for key in STEPS + WORK if key in parts[k]['x100']}, 'worst': record['x100']['worst']}
 	return out
@@ -236,7 +248,7 @@ def check(tool, experiment, part=None, given=None):
 		return json.loads(lines[-1])
 
 	run, found = judged(runs, held_to, pace['rules'])
-	found = cpu_known(cpu_noted(found, os.environ.get('CHEM_PACE_CPU', 'on')), experiment)
+	found = owed_said(cpu_noted(found, os.environ.get('CHEM_PACE_CPU', 'on')), experiment, held_to)
 	if run is not None:
 		print(f"{experiment}{'' if part is None else f' part {part}'}: {run.get('all_steps')} steps in {run.get('samples')} samples (the most "
 			f"{run.get('most_steps')}), the worst {run.get('worst', 0):.1f} lab s a CPU second "
@@ -292,7 +304,7 @@ REFUSED = ("check_pace: !! {0}: dearer than its record: {1}. Make it cheaper, or
 	"make pace-work ONLY={0} WHY='Stage N: ...'")
 
 
-def record_parts(run_paths, why=None):
+def record_parts(run_paths, why=None, owed=None):
 	"""(Stage 299) Each experiment's parts' steps into data/pace.json, from its parts' own runs (every part, each once;
 	their CPU is held to the whole's), with the points they were played from."""
 	pace = json.load(open(PACE))
@@ -321,7 +333,7 @@ def record_parts(run_paths, why=None):
 			parts.append(q)
 		was = kept.get('parts') or []
 		if len(was) == n:  # (Stage 676) a part's ceiling as an experiment's
-			over = [f'part {k}: {m}' for k in range(n) for m in lowered_row(parts[k], was[k], pace['rules'], why, i in CPU_KNOWN)]
+			over = [f'part {k}: {m}' for k in range(n) for m in lowered_row(parts[k], was[k], pace['rules'], why, owed)]
 			if over:
 				print(REFUSED.format(i, '; '.join(over)))
 				bad += 1
@@ -335,7 +347,7 @@ def record_parts(run_paths, why=None):
 	return 0
 
 
-def make_parts(tool, ids=None, why=None):
+def make_parts(tool, ids=None, why=None, owed=None):
 	"""(Stage 299) bench/verify/parts.json's experiments (or IDS): every part played at once by `TOOL pace ID --part K`,
 	each its own process (its JSON in a temporary directory), then recorded (record_parts)."""
 	import tempfile
@@ -352,7 +364,7 @@ def make_parts(tool, ids=None, why=None):
 	if failed:
 		print(f"check_pace: !! failed: {', '.join(failed)} (their output: {out})")
 		return 1
-	return record_parts(paths, why) if paths else 0
+	return record_parts(paths, why, owed) if paths else 0
 
 
 def record(survey_paths, update=False):
@@ -368,7 +380,7 @@ def record(survey_paths, update=False):
 	for i, row in pace.get('experiments', {}).items():  # (Stage 299)
 		if row.get('parts') and i in experiments:
 			print(f"check_pace: {i}: its parts' record dropped (their steps the old record's): make pace-parts")
-	over = {i: lowered_row(row, pace.get('experiments', {}).get(i), pace.get('rules', {}), known=i in CPU_KNOWN)
+	over = {i: lowered_row(row, pace.get('experiments', {}).get(i), pace.get('rules', {}))
 		for i, row in experiments.items()}  # (Stage 676)
 	if any(over.values()):
 		for i, m in over.items():
@@ -419,8 +431,10 @@ def hold(tool, ids=None, jobs=6, runs=None):
 		if run is None or run.get('ended') != 'complete' or not counted(run, rec):
 			continue  # (an experiment that does not complete is its golden record's failure; no count here: nothing held)
 		seen += 1
-		found = [(k, m) for k, m in misses(run, rec, pace['rules']) if k == 'work']
-		found = cpu_known(found, i)
+		found = [(k, m) for k, m in misses(run, rec, pace['rules']) if k in ('work', 'owed')]
+		if rec.get('owed') and not found:
+			print(f"  {i}: no longer dearer than its record: make pace-work ONLY={i} takes its `owed` out")
+		found = owed_said(found, i, rec)
 		for _, m in found:
 			print(f'  !! pace: {i}: {m}')
 		bad += bool(found)
@@ -428,7 +442,7 @@ def hold(tool, ids=None, jobs=6, runs=None):
 	return 1 if bad else 0
 
 
-def write_work(tool, ids=None, why=None, jobs=6, runs=None):
+def write_work(tool, ids=None, why=None, jobs=6, runs=None, owed=None):
 	"""(Stage 676) IDS' ceilings (every whole experiment's by default) written from this build's runs, by `lowered_row`."""
 	pace = json.load(open(PACE))
 	rows = pace['experiments']
@@ -443,18 +457,19 @@ def write_work(tool, ids=None, why=None, jobs=6, runs=None):
 			bad += 1
 			continue
 		new = {**{k: run[k] for k in WORK}, 'x100': {k: run['x100'][k] for k in WORK} if 'x100' in row and 'x100' in run else {}}
-		over = lowered_row(new, row, pace['rules'], why, i in CPU_KNOWN)
+		over = lowered_row(new, row, pace['rules'], why, owed)
 		if over:
 			print(REFUSED.format(i, '; '.join(over)))
 			bad += 1
 			continue
-		row.update({k: new[k] for k in WORK + ('work_why',) if k in new})
+		row.pop('owed', None)  # (its slowdown fixed: gone; else said again)
+		row.update({k: new[k] for k in WORK + ('work_why', 'owed') if k in new})
 		if new['x100']:
 			row['x100'].update(new['x100'])
 	json.dump(pace, open(PACE, 'w'), indent='\t')
 	open(PACE, 'a').write('\n')
 	if split:
-		bad += make_parts(tool, split, why)
+		bad += make_parts(tool, split, why, owed)
 	print(f'check_pace: {len(whole)} ceilings in instructions looked at, {bad} refused')
 	return 1 if bad else 0
 
@@ -564,12 +579,13 @@ def self_test():
 	if cpu_noted(mixed, 'off') != [('steps', 'over')] or cpu_noted(mixed, 'on') != mixed or cpu_noted([('cpu', 'x')], 'off'):
 		print('check_pace --self-test: CHEM_PACE_CPU=off does not keep the steps alone')
 		bad += 1
-	# (Stage 668) a known floor's CPU miss is said and does not fail, its steps' does; another experiment's fails
+	# (Stage 668, 676) a known slowdown's miss is said and does not fail, its steps' does; one more than it is known for fails
 	import contextlib
 	import io
+	mixed.append(('owed', 'dear'))
 	with contextlib.redirect_stdout(io.StringIO()) as said:
-		left = cpu_known(mixed, 'e', {'e': 'since Stage 1'}), cpu_known(mixed, 'f', {'e': 'since Stage 1'})
-	if left != ([('steps', 'over')], mixed) or said.getvalue() != '!! pace: e: known, since Stage 1: slow\n':
+		left = owed_said(mixed, 'e', {'owed': {'why': 'since Stage 1'}}), owed_said(mixed, 'f', {})
+	if left != ([('steps', 'over')], mixed) or said.getvalue() != '!! pace: e: known, since Stage 1: slow\n!! pace: e: known, since Stage 1: dear\n':
 		print(f'check_pace --self-test: a known floor says {said.getvalue()!r} and keeps {left}')
 		bad += 1
 	# (Stage 399) --from FILE: the first run is the file's (verify's play), a second (the CPU alone short) `TOOL pace`'s
@@ -608,17 +624,31 @@ def self_test():
 		if [k for k, _ in misses(run, w, r9)] != want:
 			print(f'check_pace --self-test: instructions: {what}: {misses(run, w, r9)}')
 			bad += 1
-	for new, why, known, want, left in [
-		({'work_all': 900, 'work_most': 110}, None, False, 0, (900, 100)),     # fewer: lower; more within the margin: as it was
-		({'work_all': 1400, 'work_most': 100}, None, False, 1, (1000, 100)),   # over it: refused
-		({'work_all': 1400, 'work_most': 100}, None, True, 0, (1000, 100)),    # known: the old ceiling stays
-		({'work_all': 1400, 'work_most': 100}, 'Stage 1: more', False, 0, (1400, 100)),  # said why: raised
-		({}, None, False, 0, (1000, 100)),                                     # none counted: as it was
+	known = {**w, 'owed': {'why': 'since Stage 1', 'work_all': 1500, 'work_most': 100}}
+	for run, want, what in [
+		({**good, 'work_all': 1600, 'work_most': 100}, ['owed'], 'a slowdown known, within what it is known for'),
+		({**good, 'work_all': 1900, 'work_most': 100}, ['work'], 'more than it is known for'),
+		({**good, 'work_all': 1500, 'work_most': 130}, ['owed', 'work'], 'another figure of it over, not known'),
+	]:
+		if [k for k, _ in misses(run, {**known, 'owed': {**known['owed'], 'work_most': 100}}, r9)] != want:
+			print(f'check_pace --self-test: owed: {what}: {misses(run, known, r9)}')
+			bad += 1
+	for new, old, why, owed, want, left, beside in [
+		({'work_all': 900, 'work_most': 110}, w, None, None, 0, (900, 100), None),        # fewer: lower; more within the margin: as it was
+		({'work_all': 1400, 'work_most': 100}, w, None, None, 1, (1000, 100), None),      # over it: refused
+		({'work_all': 1400, 'work_most': 100}, w, None, 'since Stage 1', 0, (1000, 100), (1400, 100)),  # owed: the old ceiling stays
+		({'work_all': 1400, 'work_most': 100}, known, None, None, 0, (1000, 100), (1400, 100)),  # known already: it falls
+		({'work_all': 1700, 'work_most': 100}, known, None, None, 0, (1000, 100), (1500, 100)),  # and does not creep up
+		({'work_all': 1900, 'work_most': 100}, known, None, None, 1, (1000, 100), (1500, 100)),  # dearer than known: refused
+		({'work_all': 1100, 'work_most': 100}, known, None, None, 0, (1000, 100), None),  # fixed: its owed gone
+		({'work_all': 1400, 'work_most': 100}, w, 'Stage 1: more', None, 0, (1400, 100), None),  # said why: raised
+		({}, known, None, None, 0, (1000, 100), (1500, 100)),                             # none counted: as it was
 	]:
 		row = dict(new)
-		said = lowered_row(row, w, r9, why, known)
-		if len(said) != want or tuple(row.get(k) for k in WORK) != left or (why is not None) != ('work_why' in row):
-			print(f'check_pace --self-test: a ceiling made again from {new} ({why}, {known}): {row}, {said}')
+		said = lowered_row(row, old, r9, why, owed)
+		got = row.get('owed') and tuple(row['owed'].get(k) for k in WORK)
+		if len(said) != want or tuple(row.get(k) for k in WORK) != left or (why is not None) != ('work_why' in row) or got != beside:
+			print(f'check_pace --self-test: a ceiling made again from {new} ({why}, {owed}): {row}, {said}')
 			bad += 1
 	with tempfile.TemporaryDirectory() as d:
 		PACE = os.path.join(d, 'pace.json')
@@ -653,11 +683,13 @@ if __name__ == '__main__':
 	if len(a) >= 2 and a[0] == '--hold':  # (Stage 676)
 		sys.exit(hold(a[1], a[2:], int(os.environ.get('SLOTS_HELD') or 6)))
 	if len(a) >= 2 and a[0] == '--work':
-		why = None
-		if '--why' in a:
-			k = a.index('--why')
-			why, a = ' '.join(a[k + 1:]).strip() or None, a[:k]
-		sys.exit(write_work(a[1], a[2:], why, int(os.environ.get('SLOTS_HELD') or 6)))
+		why, owed = None, None
+		for flag in ('--why', '--owed'):
+			if flag in a:
+				k = a.index(flag)
+				said, a = ' '.join(a[k + 1:]).strip() or None, a[:k]
+				why, owed = (said, owed) if flag == '--why' else (why, said)
+		sys.exit(write_work(a[1], a[2:], why, int(os.environ.get('SLOTS_HELD') or 6), owed=owed))
 	if len(a) >= 2 and a[0] == '--record-parts':
 		sys.exit(record_parts(a[1:]))
 	given = None
