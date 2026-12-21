@@ -98,6 +98,27 @@ Read as: at the start, then after each addition. 5 mmol of each metal's salt.
 [boss2_ammonia]    those two solids in 2.5 M ammonia, 20 min: iron all solid, copper 0.178 of 0.29 g still solid (slow at pH 12.6)
 ```
 
+## Metals: the ladder
+
+5 mmol of each metal (3000 grains) in 50 mL holding twice what it could swap for (0.2 M; silver 0.4 M), or in 1 M acid
+or lye; stirred 15 min at 20 °C. The share of the metal used, and the other metal that came out.
+
+```
+metal       + zinc               + iron               + copper             + silver             + acid               + lye               
+magnesium   90% used, 294 mg     91% used, 253 mg     92% used, 292 mg     100% used, 1078 mg   100% used            0% used             
+zinc        0% used              79% used, 222 mg     81% used, 258 mg     98% used, 1059 mg    1% used              0% used             
+iron        -0% used, 0 mg       -0% used             75% used, 237 mg     95% used, 1022 mg    0% used              -0% used            
+copper      0% used, 0 mg        0% used, 0 mg        0% used              94% used, 1011 mg    0% used              0% used             
+silver      0% used, 0 mg        0% used, 0 mg        0% used, 0 mg        0% used              0% used              0% used             
+aluminium   0% used, 0 mg        0% used, 0 mg        0% used, 0 mg        0% used, 0 mg        0% used              13% used
+```
+
+- **A clean ladder:** magnesium, zinc, iron, copper, silver. Each brings out every metal below it and none above it.
+- **Acid does not follow the ladder at this pace:** magnesium goes, zinc loses 1 % and iron nothing one can see. A player
+  who has seen zinc fizz will expect more; whether pure zinc and iron are this slow is to be checked against a source.
+- **Aluminium stands outside it:** it brings out nothing, though it stands above zinc. Its oxide skin does this in
+  reality too. Only lye touches it.
+
 ## Where the engine and real chemistry part
 
 - **Zinc hydroxide in ammonia stays solid here.** In reality it dissolves, as zinc's ammonia complex; the tables have
