@@ -77,4 +77,4 @@ alone (another machine's CPU).
 | 1 | `tools/test_gate_cache.py`: a binary named inside a string is the tree's; given apart, the same; built again, its key moves; none of the tree's, none | pass |
 | 2 | every golden record on main's tip, uncached, on a runner (the inbox's (b)) | done: all 100 pass at 433820b9f, 1,414 s summed (run 50828701574); of the entries the gap hid, `carry_record` alone is known to fail (Stage 667) |
 | 3 | `check_pace.py --self-test`, `test_gate_cache.py`: a known floor's CPU miss said, its steps' a failure, another experiment's a failure; the lines read from the junit. With the share raised to 5, `verify_golden.hydrate` passed with its lines said and `verify_golden.buffer` failed | pass |
-| 4 | `make gate SKIP_GODOT=1` | GATE_RESULT |
+| 4 | `make gate SKIP_GODOT=1` | ok (99 entries, 92 s); `hydrate` alone missed its floor in it, said |
