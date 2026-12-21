@@ -1,0 +1,68 @@
+# TDD 693: a heap leaving its floor, a pixel a picture (Stage 693)
+
+GAME_SPEC §11 "What floats" (Stages 645, 650), §18 SM1. The inbox, on the user's behalf (request 153, 2026-12-21): Stage
+675's one new SM1 row is Stage 650's lift met by a timing change; fixed in a stage of its own, right after 675, "general
+(a heap's last part leaves over as many pictures as its height asks, for any heap)", walked on freezing_ideal and
+freezing_point. Built on Stage 675's branch (the row is found only with its tables).
+
+## 1. The row
+
+freezing_ideal, step 8 ("Below 0 C, still liquid"), the bath in the ideal lab, the lab's 104.93 s: 8.6 by eye, 2 tiles,
+in one of the lab's steps (Stage 675's walk, GitHub run 50882776465; `docs/TDD_675_WATER_AND_AIR.md` §4).
+
+Stage 650 draws what comes off its floor rising over its pictures, each picture no more than a fixed share of its volume
+(`Lift::share`: one pixel over the depth it rises through, 0.0399 in the bath). The share bounds a level layer's edges,
+which move as its volume does; a heap's do not. What is left on the floor is drawn as a heap, and a heap's height goes
+with the cube root of its volume: the last picture took away a heap of 2.0 mL, 1.25 cm high, at once. The stirrer's
+vortex stood on it; it reached the floor in the same step (its depth 2.71 to 3.95 cm), and the liquid's level round it
+rose 0.26 cm (traced: `slabs_of`, the scene's lies 15 to 27, `LAB_SMOOTH_STUDY`). The same at the start: the heap afloat
+is a cone from nothing. How much a lift leaves for its last picture goes with the steps' timing: main's leave up to
+2.5 mL, under what the walk finds; 675's tables left 2.0 mL where the walk looked.
+
+## 2. The law
+
+A heap of bulk V at its slope s (its angle of repose's tangent) is no taller than its free cone, h = (3 s² V / π)^(1/3),
+and its top rises with its bulk no faster than that cone's: in a vessel a cone spreads to the walls and then rises as a
+level does, slower. So, for any heap, a picture that moves the free cone's height by no more than SM1's reach (a pixel
+at the bench's fit) moves the heap's drawn top by no more.
+
+`contents::heap_passes(bulk, slope, from, cm)`: from a share `from` passed of a heap going from one place to another,
+the most more of it that may pass with neither heap's free cone moving by more than `cm`: the heap it comes to growing
+(V' = k (h + cm)³, k = π / 3s²) and the heap it leaves falling (V' = k (h − cm)³). In closed form; some always passes; no
+slope (a level layer, or rain) bounds nothing here.
+
+In `follow_strata`, a lift's picture (`Lab::stamp`) may go on by `allow` of its rise time: its `share` (Stage 650's
+depth), and no more than `heap_passes` from where it had risen at the picture's start, of its solids' bulk (what is off
+its floor, over the packing) at the slope of the deposit that held the most of them. `Item::Lift::allow` is not saved,
+as `shown_s` (a loaded lab's next picture is another, and sets it). The physics is as it was: what floats is off its
+floor at once for every step and reading. No digest moves.
+
+**The lag.** The tests' 110 g of ice (a beaker on a 28 x 15 bench, 11.75 px a cm): 90 pictures, where Stage 650's share
+alone gave 36; at 1x 1.5 s of the screen against its physics' 0.4 s. The heap afloat is 4.8 cm high as a free cone: some
+57 pixels, up as the floor's comes down.
+
+## 3. Tests
+
+- `float.11` (`test_float.cpp`, "a heap leaving its floor moves neither its floor's heap nor the one afloat by more than a
+  pixel a picture ... (Stage 693)"): `heap_passes` from eight shares (0 to 0.999999) moves neither cone by more than its
+  `cm`, and passes something; level: unbounded. Stage 650's bench: each picture's floor heap and heap afloat from the
+  view, their free cones' heights, no move over a pixel (1.05: the view's rounding); as many pictures as the height in
+  pixels at least. On Stage 650's rule alone it fails four checks: the floor's heap fell 0.96 cm in a picture, the heap
+  afloat rose 0.38 cm.
+- Stage 650's `float.10` and every other `float*`, `freezing*`, `strata*`, `density_column*`, `ice*`, `block*`,
+  `contents*`, `save*`, `schema*` case unchanged (54 cases, 157,312 assertions).
+
+## 4. Walked
+
+On this machine, on b43d2c9e7's code (`chem_tool smooth`): freezing_ideal's step 8 row is gone, both labs; nothing new.
+freezing_ideal's rows left are main's (step 2 salt, step 4 bath, both labs); freezing_point's are main's (steps 3, 5, 11,
+12), as Stage 661's walk of main found them.
+
+## 5. Phases
+
+| Phase | What | State |
+|---|---|---|
+| 693.1 | The row's cause (TDD 675 §4); `heap_passes`; the lift's picture by it; `float.11` | Done |
+| 693.2 | Walked: freezing_ideal, freezing_point | Done |
+| 693.3 | The commit gate | |
+| 693.4 | The sign-off | |
