@@ -48,6 +48,12 @@ The lab's layer is the lab's at once: the step's liquid, every reading, the note
 - Local walks, the first 1300 frames (`chem_tool smooth ID --frames 1300`): before, density_column 24.4 (step 3), 48.1
   (5), 11.1 (7); specific_heat 13.2 (2); triiodide 31.7 (3), 117.7 (4). After, each "SM1 holds".
 
+- **When a layer comes.** It is dated from the frame that first shows it, not from the lab's step that made it: a
+  command's steps (a pour's, a wait's, an advance's) all run between two frames, so the person sees none of them (dated
+  by its step, the walks' rows all came back). Two picture tests read a layer one frame after the commands that laid it,
+  and now let the screen run the 0.3 s first: `sides_optics` (Stage 112, after a 5 s advance) and `density_column`'s
+  picture (Stage 485, four layers poured and waited on). Nothing they check changed.
+
 The scope of the whole walk: every vessel that gains a layer or its first liquid, so every experiment that pours: all
 93 (`make smooth-check`).
 
