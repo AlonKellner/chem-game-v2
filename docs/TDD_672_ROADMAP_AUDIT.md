@@ -51,4 +51,4 @@ own detail and were marked the same way.
 |---|---|---|
 | 1 | The rows of §2 and of the track files held to what landed | done |
 | 2 | §5, the requirements, README's table, T-RAD, the licences | done |
-| 3 | Year1's reading, the gate, the sign-off | in progress |
+| 3 | Year1's reading of the first year's rows (nothing wrong); `make gate SKIP_GODOT=1` ok (202 entries, 122 s) | done |
