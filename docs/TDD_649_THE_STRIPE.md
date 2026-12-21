@@ -19,6 +19,7 @@ GAME_SPEC §12.3 "What moves is shown where it is", §18 `O50` and `O4`; R-SMOOT
 | 649.6 | Question 89: A, B or C | C, time-boxed; B withdrawn (§6) |
 | 649.7 | Question 90: what the stage does with the cause | (1), the user's (§6) |
 | 649.8 | `make carry-gpu` under the full limits; `carried_gpu`, `carried_over_gpu` made again | done (§7) |
+| 649.9 | Signed off by the inbox, on the user's behalf (2026-12-21; inbox request 98): `past_both` under request 90's approval | done |
 
 ## 1. The carry is taken
 
