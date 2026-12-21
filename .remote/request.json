@@ -1,0 +1,21 @@
+{
+ "branch": "stage-648",
+ "build": [
+  "lab_tests"
+ ],
+ "command": "LOOK648_DIR=$OUT native/build-core/lab_tests -tc=\"look648 {item}\"",
+ "items": [
+  "crucible_collar",
+  "crucible_valve",
+  "beaker_collar",
+  "beaker_valve"
+ ],
+ "kind": "cmd",
+ "made": 1797872545,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "LOOK648_DIR=$OUT native/build-core/lab_tests -tc=\"look648 {item}\"",
+ "worktree": "stage-floors2"
+}
