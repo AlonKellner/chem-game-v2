@@ -1106,6 +1106,7 @@ void Ui::frame(double seconds) {
 		m.side_by->watch(seconds); // (Stage 250) side by side: their transport
 	}
 	m.say_settled(seconds); // (Stage 273) a focused reading said once it holds
+	m.say_step(); // (Stage 685) and a tutorial's step as it comes
 	// (Stage 186) a checkpoint every five minutes of the screen's clock, between frames; (Stage 200) at a quiet moment,
 	// with what the frames owe: a screen replay seeks from it
 	if (m.journal && m.lab && m.screen_due) {
@@ -2286,6 +2287,14 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	}
 	if (what == "view:fit") {
 		return m.fit_button_shown() && centre(Impl::fit_rect());
+	}
+	if (what.substr(0, 9) == "tutorial:" && what != "tutorial:strict") { // (Stage 685) its card, and its words by their parts
+		const std::vector<std::string> names = m.tutor_names();
+		if (std::find(names.begin(), names.end(), what) == names.end()) {
+			return false;
+		}
+		covers(TUTOR);
+		return centre(TUTOR);
 	}
 	if (what == "tutorial:strict") {
 		return m.strict_shown() && centre(Impl::strict_rect());

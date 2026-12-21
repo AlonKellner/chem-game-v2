@@ -568,6 +568,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		v.bed_share = item.grown;
 		v.cream_share = v.cream_share > 0.0 ? item.grown : v.cream_share;
 		v.block = Lab::Impl::block(item);
+		v.let_go = v.block && item.let_go;
 		for (ItemView::Stratum &s : v.strata) {
 			if (s.share < flocs::constants().packing) {
 				continue; // (a sludge, level as it is)
@@ -1999,6 +2000,19 @@ auto Lab::Impl::puddle_views(LabView &out) const -> void {
 		v.gone = was(m.gone_cm, m.gone_ml, m.gone_made);
 		out.merges.push_back(std::move(v));
 	}
+}
+
+std::string check_H4(const ItemView &before, const ItemView &after) {
+	if (after.block && !after.let_go && after.off_ml > 0.0) {
+		return "H4: " + after.id + "'s block is held by its glass, yet " + std::to_string(after.off_ml) + " mL of it is off its floor";
+	}
+	if (after.let_go && !after.block) {
+		return "H4: " + after.id + " has let go of its glass with no block";
+	}
+	if (after.let_go && !before.let_go && before.block && !(after.solid_ml < before.solid_ml)) {
+		return "H4: " + after.id + "'s block let go of its glass with nothing of it melted (" + std::to_string(before.solid_ml) + " to " + std::to_string(after.solid_ml) + " mL)";
+	}
+	return "";
 }
 
 std::string check_WP2(const ItemView &v) {
