@@ -271,7 +271,7 @@ glass, cups, a burner, chalk.*
 they do not know when to stop. With chalk (26) something of the chalk stays in the salt.
 **Then:** the dye was only needed to learn a *number*. Once the number is known, who needs the dye?
 **Solved:** measure out a glass of acid, dye it, and count the lye that turns it. Throw it away. Take a fresh glass of the same acid, no
-dye, and add the lye they counted. Boil dry: white.
+dye, and add the lye they counted. Boil dry: white, and 98 % pure. (One millilitre off, and it is 88 % and stays damp.)
 *Measure once with a witness, then do it again without.*
 
 ## Sharp acids and soft ones

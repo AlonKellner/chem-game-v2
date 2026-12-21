@@ -91,7 +91,7 @@ one teaches. (intro) marks the plain ones.
 
 ## 5. Tried, and not
 
-- Each puzzle's failing idea and way through were run on the engine, save what R12 lists under "Not shown" (27 above all). The numbers: R11 for 1 to
+- Each puzzle's failing idea and way through were run on the engine, save what R12 lists under "Not shown". The numbers: R11 for 1 to
   17, A and B; R12 for the rest.
 - **The ways round** were looked for only by thinking. The automatic beginner will find more.
 - **Left out of acids and bases**, and why: thinning an acid step by step (by hand, one drop does it at once); lumps against powder,

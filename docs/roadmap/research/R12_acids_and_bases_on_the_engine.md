@@ -1,7 +1,7 @@
 # R12: acids and bases as puzzles, tried on the engine
 
 **Stage:** 677 (2026-12-21). For `../PUZZLE_WALKTHROUGHS.md`, puzzles 16 to 46 and tests C to G. Played by script through
-`chem_tool bench` (Stage 672's build); nothing was played on the screen. `R11_scripts/a1.py` to `a17.py` run them again: each says the
+`chem_tool bench` (Stage 672's build); nothing was played on the screen. `R11_scripts/a1.py` to `a18.py` run them again: each says the
 amounts. "Wrong" is the first idea, "way" the way through.
 
 ## The readings
@@ -17,7 +17,7 @@ amounts. "Wrong" is the first idea, "way" the way through.
 | 23 Salt from two that bite | acid alone, lye alone: a syrup of 3.3 mL, no salt | equal: 2.34 g of dry salt | a1 |
 | 25 Two dyes | bromothymol blue: acid and water both yellow | methyl red: acid all red, water half (pH 4.9) | a5, a6 |
 | 26 Green | lye by 0.5 mL: pH 3.9, then 11.2 | chalk: 2 g over; filtered, pH 6.8 to 6.9, the dye half and half | a1, a13 |
-| 27 White salt | dyed: 2.33 g, dark (lightness 0.1) | not played: the count, then again without the dye | a8 |
+| 27 White salt | dyed: 2.33 g, dark (lightness 0.1); a count off by 1 mL either way: 88 % pure, and damp | the count (the turn between 31 and 32 mL), then 32 mL without the dye: 1.86 g, 98 % pure, lightness 99.8 | a8, a18 |
 | 28 Rust from chalk | strong acid: neither stays; thinned: 0.75 g of chalk stays | vinegar: 0.500 g of rust, 0 g of chalk | a2 |
 | 29 Sharp or deep (2 g of chalk) | strong, 0.2 M (pH 0.8): 1.5 g stays | vinegar, 1.2 M (pH 2.3): 0 g | a2 |
 | 30 Rust in strong acid | nothing, or table salt: 0 g of rust | sodium acetate: 0.500 g, and all of the acid is now vinegar (pH 4.8) | a7, a13 |
@@ -38,7 +38,7 @@ amounts. "Wrong" is the first idea, "way" the way through.
 | 45 Copper from magnesium | | acid: 0.500 g of copper, no magnesium | a7 |
 | 46 Magnesium from aluminium | acid: only aluminium stays | lye: 0.300 g of magnesium; aluminium 0.09 g after an hour, hot 0.01 g after 15 min | a7 |
 | C | boiled dry at once: mixed (3.9 g and 8.7 g) | cold 9.50 g of saltpetre; boiled to 10 mL and filtered hot 6.89 g of salt; neither in the other | a11, a12 |
-| D | | the bead floats only in salt water; chalk goes only in acid; its step 3 as 21 | a9 |
+| D | | played whole: the bead floats in the salt water; chalk goes in the acid; half of that acid each: 0.10 g stays in the lye, 0 g in the water | a18 |
 | E | | rust 0.500, chalk 0.997, salt 2.75 g | a10 |
 | F | 0.8 g of iron: 0.40 g of it stays with the copper; 0.3 g: only 0.34 g of copper | magnesium, then acid: 0.454 g of copper, no magnesium | a14 |
 | G | | rust 0.321, white 0.234, blue 0.292 g: all of each | a16 |
@@ -49,8 +49,8 @@ all of the salt through) and **7** (3.00 g of salt on it, no iodine). **13** gav
 
 ## Not shown
 
-- **27** was not played through (its count, and the salt's purity after it). **D** was not played as one session, nor **24** and **37**'s failing
-  ideas on the paper and in the cold; blue water boiled dry gave no copper oxide (a17).
+- **24** as one session; **37**'s failing ideas on the paper and in the cold.
+- **27** needs a goal on the salt's colour as well as its purity: the dye weighs next to nothing.
 - **G's second road** (ammonia first).
 - Colours are named from what the dyes and solids are; how each looks on the screen was not checked.
 - **Ways round** were looked for by thinking only.
