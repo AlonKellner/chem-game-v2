@@ -25,7 +25,14 @@
     bounds it is clamped and the cells' heat given back where there is room, continuously.
   - **Readings moved** (against main, the same tests): the hot beaker's dew in 2 min 477.9 → 460.0 mg; the cold
     finger's tube 29.68 → 29.63 mg; frost in 5 min 1.49 → 1.12 mg; the 90 s screen run's frost 85.5 → 77.2 mg.
-    Every digest moves (a bench's cells changed); the records' readings judge them (§10 of the TDD).
+    A lone 1 L ice bath takes a quarter more of the room's heat through its three wall cells than through its fifteen
+    rings (30 min in a dry room: 41.9 g of ice melted, main 33.3; in the room's humid air 46.7 g, main 37.1): the ice
+    baths' melt is what moves most in the records (ammine's bath 145.8 → 160.7 g of water, alum's ice 40.0 → 29.7 g).
+    **A cell holder steps no longer than its loop** (`KindDef::longest`): its cuvette's heat capacity over its heater's
+    gain, some 3 s: it holds at 49.80 °C for 50 °C and no longer swings (main swung 0.3 K, the stage's longer steps a kelvin).
+    Magnesium burnt under a shut crucible lid leaves 10.9 % (main 9.8 %; its test's 8 % as it was).
+    Every digest moves (a bench's cells changed); the records' readings judge them (§10 of the TDD): every
+    experiment's report within its resolution; 36 records with readings beyond it, listed for the user (`make approvals`).
 
 ## 0.643.0 (2026-12-20, Stage 643; a CI job's partial checkout holds what its scripts import)
 

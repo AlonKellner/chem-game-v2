@@ -321,6 +321,7 @@ Pinned again after the 589 merge and WP3 (§10.9, §10.10), each with WP3's boun
 | --- | --- | --- | --- | --- | --- |
 | The demo's balloon, CO2 | 0.826 g | 0.813 g | 0.7855 g | 0.7855 g (both tests) | over 0.75 g, as taken: WP3 does not move it |
 | The syringe, one 30 s wait | 99.9806 mL | 99.9794 mL | | 99.9794 mL | waited 2 s at a time, as taken: not the profile |
+| At the sign-off (§10.14) | | | | balloon 0.7857 g; syringe 99.9804 mL; mixtures 0.598 | the balloon over 0.75 g and mixtures under 0.6 kept; the syringe back to one 30 s wait, as on main |
 | Mixtures seen close | 0.490 | 0.724 | 0.570 | 0.562 | under 0.6 (the user, 2026-12-20, inbox question 71) |
 
 The balloon's flask broke WP3 without its bound (the tutorial's flask at 291.50 K by its neck, the room at 293.145 K),
@@ -356,6 +357,10 @@ WP3 brings it to 0.562.
 | main with 589 (9b7fe2e30) | 388 | 5.10 M |
 | the stage merged with 589 (509c56069) | | 5.52 M |
 | with its split at a bed's top and WP3 | | 6.06 M |
+| main (f740a9f00) | 392 | 5.37 M |
+| the stage merged with it (33eee8296: the bath's heights, the two sides, four parts a decay length) | 463 | 6.79 M |
+| the same, eight parts a piece (the flask of §10.12 unbounded) | | 6.36 M |
+| the same, two parts a decay length | | 6.55 M |
 
 The stage as first built asked for its wall's stretches as they stand (`rings_now`: the floor's, the wet's, the dry's)
 and its knots' insides (`walls::inside_between`) several times a step (its cells, its holds, its knots, its faces), each
@@ -366,7 +371,10 @@ never changes and its address is never another's), so a vessel made in a test is
 every session's digests, step by step, as before it. What is left over main, 12 %, is the profile's solve and its knots. WP3 adds 0.54 M
 instructions a step (19 % over main in all): its 162 reads of each profile built, and where a profile is bounded (the
 demo's flask, much of its heating) its means by Simpson's rule, 8 parts a piece (32 cost 0.7 M more, for nothing WP1
-or the rim's continuity can tell). Times on this machine went from 478 to 574 µs a run apart while others ran: the
+or the rim's continuity can tell). §10.12's four parts to a decay length, where a piece is longer than two, cost
+0.43 M more (the demo's flask over its burner is bounded much of its heating), 26 % over main in all; two parts a
+decay length hold §10.12's flask too and save 0.24 M of it, but were measured after the records were made with four:
+kept at four. Times on this machine went from 478 to 574 µs a run apart while others ran: the
 instructions are the measure.
 
 ### 10.9 Merged with Stage 589 (what lies in a vessel)
@@ -483,12 +491,56 @@ Charles now: the air's steam at 70 °C 1.3196e-5 mol (main 1.31964e-5), absolute
 (main −271.94). `test_walls.cpp` holds the syringe from ice water to hot water: its line within 1 % of −272 °C, the hot
 bath's dew outside, its air's water its own, WP2 held.
 
+### 10.15 Two found by the commit gate at the sign-off
+
+- **A sealed beaker's shares, there and not found.** `test_knob_areas` and `test_knobs`: a beaker of water at 78 °C with
+  the room's loss off, its wet cell at its water's 351.10 K, its floor 0.2 K under, its dry wall 1.5 K under. The
+  profile held to those means leaves its bounds; the shares that bring it back are there (the wet's 0.92 up, the dry's
+  0.97 down, the ramp narrow), but the quadrature read the ramp by the pieces' own Simpson parts: a ramp of a hundredth of
+  a millimetre lay on a node, and a third of a 2 to 4 mm part of glass went to the other cell's share; no shares were
+  found and WP3 parted by 7 mK. The quadrature now cuts each piece where the ramp starts and ends, and what the clamp
+  took is read by the same parts as the pulls (`Profile::quad`; `test_wall_profile.cpp` holds the beaker).
+- **A cell holder stepped past its loop.** `test_spectro_lab`: the holder heats its cuvette by its gain (5 W/K) on the
+  cuvette's temperature as a step begins. Main steps it every 6 s, twice the loop's own time (the cuvette's 14.6 J/K over
+  its gain, 2.9 s), and its reading swung 0.3 K about 49.78 °C; the three-cell wall let the guide take one step of 30 s,
+  and it read 51.04 °C. A kind may now say the longest step while it acts (`KindDef::longest`, `Lab::Impl::hand_longest`):
+  the holder's is its loop's time. It holds at 49.80 °C, its loss over its gain, and swings no more. The kinetics read in
+  a holder (rates, iodine_clock, crystal_violet) step so while it heats.
+
+### 10.14 The records at the sign-off (Stage 597: land first, approve after)
+
+Every experiment's report answer within its resolution (charles's absolute zero −271.98 → −272.01 °C, freezing_point's
+cryoscopic constant 1.948 → 1.936, heating_curve's heat to melt a gram of ice 332.14 → 331.87 J, dumas's molar mass
+45.542 → 45.516). Thirty-six records and two sessions hold readings beyond their resolution, listed for the user (`make approvals`).
+The largest, and why each moves:
+
+| Record | The most | Reading | Why |
+|---|---|---|---|
+| ammine | 1.48e3 | its ice bath's water 145.8 → 160.7 g | the ice bath melts faster (below) |
+| alum | 1.03e3 | its ice bath's ice 40.0 → 29.7 g; the bath 0.26 → 1.44 °C at the end; the crucible over the burner 491.1 → 489.0 °C | the ice bath melts faster; a burner-heated wall's profile |
+| dumas | 991 | warnings by index: 702 (main 699), so the 698th and later fall a step later; the flask 97.05 → 96.65 °C, the bath's water 778.6 → 778.7 g | the flask's wall in its boiling bath at its own heights (§10.12); the warnings are the 700 mL condensate's (Open) |
+| magnesium_oxide | 181 | the crucible after the flare 1217 → 1199 °C; the shut lid's magnesium left 9.8 → 10.9 % | a burner-heated crucible's three wall cells (§10.9) |
+| mixtures | 202 | the boiling water bath's water 142.6 → 140.6 g | a burner-heated bath with tubes standing in it at their own heights |
+| demo | 67.4 | the flask of blue crystals over the burner 411 → 418 °C, its water 7.66 → 7.18 g | a burner-heated wall's profile |
+| freezing_point | 61.3 | the ice-salt bath's ice 23.16 → 22.55 g | the ice bath melts faster |
+| extraction | 45.9 | the organic layer's conductivity 0.0196 → 0.0255 µS/cm | a trace, under any meter's use; its cause not isolated beyond the funnel's wall cells |
+| session pressure | 3.78e3 | the burst bottle, 112 s after it burst: its gas 104.6 °C (main: none, −273.15), 0.215 g of steam and the room's air; everything 17 s later (the flask reaches 102 °C later) | its 2.4 g of dew lay inside (question 76): it evaporates into the bottle's own gas and out of its mouth, where main's rings gave it to the room directly |
+| session demo | 67.4 | as the record demo | |
+| boiling, copper_cycle, carbonate, heating_curve, hydrate, antacid, precipitate | 11–28 | a vessel's water by a few tenths of a gram, a burner-heated dish by 1–2 K, a cooling beaker by 2 K | the wall's cells and profile |
+
+**The ice bath.** A lone 1 L beaker of 400 g of ice and 60 g of water (ammine's and alum's) probed for 30 min: in a dry
+room it melts 41.9 g (main 33.3 g), in the room's air 46.7 g (main 37.1 g), its outside dew 0.71 g (main 0.50 g). The
+dry room's difference is the same, so it is the wall's cells and not the dew: its floor reads 4.6 °C (main 3.5), its wet
+wall 1.9 °C (main's rings 1.2 to 1.6), so the room's heat reaches the ice through a warmer glass. Roughly (free convection
+and radiation, some 10 W/m² K over its 0.035 m² below the level, 20 K) a bath of that size takes 7 to 10 W, 40 to 55 g in
+30 min: the stage's nearer, an estimate and not a measurement.
+
 ## 11. Open
 
-- **A long wait's gas behind its glass** (a kernel stage, mine after 591). One wait of 30 s leaves a syringe's gas some
-  0.04 K further from its glass than the same 30 s waited 2 s at a time, in every wall model: the adaptive step lags a
-  gas's return to its glass. Its test: the Stage 402 syringe let go and waited once for 30 s, within 2e-4 of 100 mL; it
-  fails today (99.9794 mL; main 99.9806).
+- **A long wait's gas behind its glass** (a kernel stage, after 591, if it is still wanted). One wait of 30 s left a
+  syringe's gas some 0.04 K further from its glass than the same 30 s waited 2 s at a time, in every wall model: the
+  adaptive step lags a gas's return to its glass. Since the syringe's gas is its own wall cell to its plunger (§10.12)
+  the Stage 402 test passes again as main has it, one wait of 30 s (99.9804 mL; main 99.9806), and waits so again.
 - **A coat's change read by its neighbours only where it reaches** (an optics stage, mine after 591). A vessel whose coat
   changes is re-read in the rows the change reaches (coat::changed), but its neighbours whole, by their signature of its
   content's tag. Read them only over the same rows, and `lay: mixtures` returns under 0.5 (its limit 0.6 since this

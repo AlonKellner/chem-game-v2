@@ -278,17 +278,20 @@ void Profile::bound(double wet_k, double dry_k) {
 	up_[0] = up_[1] = down_[0] = down_[1] = 0.0;
 	const bool has_wet = split_ > 0.0, has_dry = s > split_;
 	const double bounds[2][2] = { { 0.0, split_ }, { split_, s } };
-	double want[2] = { 0.0, 0.0 }, cap[2] = { 0.0, 0.0 };
+	double cap[2] = { 0.0, 0.0 };
 	for (int c = 0; c < 2; ++c) {
 		cap[c] = capacity(steady_, bounds[c][0], bounds[c][1]);
-		want[c] = cap[c] > 0.0 ? (c == 0 ? wet_k : dry_k) * cap[c] - quad(bounds[c][0], bounds[c][1], [&](double x) { return clamped(x); }, true) : 0.0;
 	}
 	// with the ramp in the dry wall (or the wet), `width` wide: each cell's pull at a share of one, [cell][wet up, dry
 	// up, wet down, dry down], and the shares that give back what the clamp took, if each is within [0, 1]
 	const auto shares_at = [&](bool dry_side, double width) {
 		ramp_dry_ = dry_side;
 		ramp_ = has_wet && has_dry ? width : 0.0;
-		double pull[2][4];
+		// (what the clamp took, read by the same parts as the pulls: the ramp's own among them)
+		double want[2] = { 0.0, 0.0 }, pull[2][4];
+		for (int c = 0; c < 2; ++c) {
+			want[c] = cap[c] > 0.0 ? (c == 0 ? wet_k : dry_k) * cap[c] - quad(bounds[c][0], bounds[c][1], [&](double x) { return clamped(x); }, true) : 0.0;
+		}
 		for (int c = 0; c < 2; ++c) {
 			for (int j = 0; j < 4; ++j) {
 				const bool dry = j % 2 == 1;
@@ -376,19 +379,35 @@ double Profile::held(double x) const {
 	const double c = clamped(x), a = share_up(x), b = share_down(x);
 	return c + a * (high_ - c) + b * (low_ - c);
 }
-// over a stretch, the integral of f, weighted by the glass's heat capacity or plain: Simpson's rule, 8 parts of each
-// piece's stretch of it (the same parts wherever it is read, so that a cell's mean is what its shares were found by)
+// over a stretch, the integral of f, weighted by the glass's heat capacity or plain: Simpson's rule over each piece's
+// stretch of it, cut where the shares' ramp starts and ends (the same parts wherever it is read, so that a cell's mean
+// is what its shares were found by)
 double Profile::quad(double from, double to, const std::function<double(double)> &f, bool weighted_by_heat) const {
+	// (a ramp narrower than a part lay between two nodes, or on one: read by them, a ramp of a hundredth of a millimetre
+	// took a third of a part's glass to the other cell's share, and a sealed beaker's shares, there to be found, were not)
+	const double ramp_from = ramp_dry_ ? split_ : split_ - ramp_, cuts[2] = { ramp_from, ramp_from + ramp_ };
 	double sum = 0.0;
 	for (const Piece &p : steady_) {
 		const double a = std::max(from, p.from), b = std::min(to, p.from + p.length);
-		if (b > a) {
-			// (eight parts, or four to each decay length where the piece is longer: its profile's turns all seen)
-			const int N = std::clamp(2 * static_cast<int>(std::ceil(2.0 * p.m * (b - a))), 8, 128);
-			const double h = (b - a) / N;
-			double part = f(a) + f(b);
+		if (!(b > a)) {
+			continue;
+		}
+		double at[4] = { a, 0.0, 0.0, 0.0 };
+		int n = 1;
+		for (const double c : cuts) {
+			if (ramp_ > 0.0 && c > at[n - 1] && c < b) {
+				at[n++] = c;
+			}
+		}
+		at[n] = b;
+		for (int k = 0; k < n; ++k) {
+			const double u = at[k], v = at[k + 1];
+			// (eight parts, or four to each decay length where the stretch is longer: its profile's turns all seen)
+			const int N = std::clamp(2 * static_cast<int>(std::ceil(2.0 * p.m * (v - u))), 8, 128);
+			const double h = (v - u) / N;
+			double part = f(u) + f(v);
 			for (int i = 1; i < N; ++i) {
-				part += (i % 2 == 1 ? 4.0 : 2.0) * f(a + h * i);
+				part += (i % 2 == 1 ? 4.0 : 2.0) * f(u + h * i);
 			}
 			sum += (weighted_by_heat ? p.heat : 1.0) * part * h / 3.0;
 		}

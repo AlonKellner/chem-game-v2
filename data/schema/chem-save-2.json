@@ -986,6 +986,8 @@
           "type": "string"
         },
         "lying": {},
+        "lying_out": {},
+        "floor_out": {},
         "grown": {
           "type": "string"
         },

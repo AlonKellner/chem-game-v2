@@ -99,11 +99,7 @@ TEST_CASE("knobs W1: set on the syringe mid-run it takes its plunger's losses aw
 	wait(*l, 30.0);
 	ok(*l, { { "do", "knob" }, { "id", "piston.losses" }, { "on", false }, { "item", "s" } });
 	ok(*l, { { "do", "plunger" }, { "item", "s" }, { "free", true } });
-	// (Stage 591, the user 2026-12-20: its 30 s waited as a person waits, a few seconds at a time; one wait of 30 s steps its
-	// gas behind its glass, back from the chill of its let-go, a lag of its own: docs/TDD_591_WALL_PROFILES.md, Open)
-	for (int k = 0; k < 15; ++k) {
-		wait(*l, 2.0);
-	}
+	wait(*l, 30.0);
 	CHECK(item(*l, "s").plunger_ml == doctest::Approx(100.0).epsilon(2e-4));
 	std::string why;
 	auto loaded = lab::Lab::load(l->save(), why);

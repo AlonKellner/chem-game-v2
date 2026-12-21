@@ -277,3 +277,22 @@ TEST_CASE("WP2 by side: what lies inside and outside a knot moves only by its ow
 	// a row at a knot the wall has not
 	CHECK(lab::walls::check_WP2_sides({ { 3, false, 1.0 } }, in, out, in, out).find("knot 3") != std::string::npos);
 }
+
+TEST_CASE("WP3 holds a sealed beaker's wall whose wet cell is at its water's temperature over a cooler floor: its shares' ramp read by parts of its own (Stage 591)") {
+	// (test_knob_areas: a beaker of water at 78 C carried into an area with the room's loss off. Its wet cell at its
+	// water's 351.10 K, its floor 0.2 K under, its dry wall 1.5 K under: the shares are there to be found (the wet's 0.92
+	// up, the dry's 0.97 down), but read by the pieces' own Simpson parts a ramp of a hundredth of a millimetre lay on a
+	// node, a third of a 4 mm part of glass taken to the other cell's share, and none were found)
+	const std::vector<lab::walls::Segment> sg{
+		{0.029745000000006738,0.00028572156865868417,3.1575358327413969,351.10000000000002,0,0,616.23112016397988},
+		{0.062658999999993276,0.00028572156865868417,1.0519593062759771,351.10000000000002,0,0,529.89715699701833} };
+	std::vector<double> rd;
+	for (int k = 0; k < 33; ++k) {
+		rd.push_back(-0.001298 + 0.0028876 * k);
+	}
+	const lab::walls::Profile p(sg, 350.90000000000003, 0.029745000000006738, 351.10000000000002, 349.61000000000001, rd, 0.005);
+	CHECK(p.bounded() == 1.0);
+	CHECK(lab::walls::check_WP3(p).empty());
+	CHECK(p.mean(0.0, p.split()) == doctest::Approx(351.10).epsilon(1e-9));
+	CHECK(p.mean(p.split(), p.length()) == doctest::Approx(349.61).epsilon(1e-9));
+}

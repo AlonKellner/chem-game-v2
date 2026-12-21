@@ -332,13 +332,21 @@ auto Lab::Impl::signals_out() const -> std::vector<char> {
 // a spirit burner is lit: its zone's gases turn over in some half a second, and a step's burning, released at its
 // start, read against its losses at their peak, holds the flame some 9 % cooler at a tenth of a second
 // (docs/TDD_124_SPIRIT_BURNER.md)
+// (Stage 591) And while a cell holder heats a cuvette: its heater follows the cuvette's temperature as a step began, so
+// a step longer than the loop's own time (the cuvette's heat capacity over the heater's gain, some 3 s for 3.5 mL) heats
+// past its set point; read every 6 s it swung a third of a kelvin about it, and one step of 30 s (a wall of three
+// cells settles in fewer) took it a kelvin over
 auto Lab::Impl::hand_longest() const -> int64_t {
+	int64_t most = std::numeric_limits<int64_t>::max();
 	for (const Item &x : items) {
 		if (x.pours_into >= 0 || x.shaken > 0.0 || (x.spirit.on && !x.retired && spirit_lit(x))) {
 			return STEP_TICKS;
 		}
+		if (const KindDef *k = kind_def(x.kind); k != nullptr && k->longest != nullptr) {
+			most = std::min(most, k->longest(*this, x));
+		}
 	}
-	return std::numeric_limits<int64_t>::max();
+	return most;
 }
 
 // One step the guide chooses, of at most `longest` ticks (what is left of a wait, a frame's span): the shortest of
