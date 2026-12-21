@@ -30,10 +30,24 @@ doing the only thing that can be done on screen or following an instruction, it'
 introduction is allowed "rarely and only once per mechanic"; better, a mechanic is met "when they solve problems which
 you can't solve otherwise". The user's example is puzzle 2 below.
 
+**The aha moment** (the user, 2026-12-21): "a player needs to have some wrong options, some of which they might try, but
+they know that there's a solution, and that knowledge allows them to deduce what it might be, which could be the only
+option left, but could also be 'something I never tried before', or 'some non trivial sequence of actions'." So an aha
+comes in three kinds, and a run of puzzles mixes them, or the player learns to reach for whatever is new on the bench:
+
+| The aha | Puzzles |
+|---|---|
+| **The only option left** | 2, 3, 5, 7, 11, 12, 16, 17 |
+| **Something I never tried before**, with things already known | 4 (do nothing, and wait), 9 (both solids in one cup), 10 (put more salt in, to lose none), 14 (add the very thing you want out), 15 (keep heating) |
+| **A sequence that is not obvious** | 6 (dissolve, then filter), 13 (cool, then filter), the tests |
+
+A new object should not give itself away: once the player knows a few, puzzles of the first kind carry known objects
+beside it that also look likely.
+
 Every puzzle is written down as four things, and is not built until each holds on the engine:
 1. **The first idea:** what a player who has done the earlier puzzles will try, because it worked before.
 2. **Why it fails:** visibly, by the chemistry, and without ruining the bench.
-3. **What is left to reason from:** the one thing on the bench not yet explained, or a rule already met that now matters.
+3. **What is left to reason from:** knowing there is a solution, what can it still be? One of the three kinds above.
 4. **The way through**, which is what the puzzle teaches.
 
 And it is checked for the way round: anything on the bench that solves it without the idea.
