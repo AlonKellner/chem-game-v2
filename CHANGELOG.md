@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-21, Stage 686; the game played by text)
+## 0.686.0 (2026-12-21, Stage 686; the game played by text)
 
 - `docs/TDD_686_PLAYED_BY_TEXT.md` (GAME_SPEC §13.21, D35). No behaviour of the lab, no picture and no record moves.
 - **`chem_tool play EXPERIMENT`**: the game played by lines of text: a line in for what a hand does (click, right, drag, hover,
