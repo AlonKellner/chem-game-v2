@@ -32,9 +32,9 @@ NUMBER = re.compile(r"^-?\d+(\.\d+)?([eE][-+]?\d+)?$")
 KEYS = ("id", "symbol", "name", "half")  # (Stage 139: an electrode's couple by its half-reaction)
 KINDS = ("measured", "calibrated", "estimated", "design")
 STATUSES = ("open", "unread", "restricted")  # what a licence's terms let the repository do
-PARTS = ("smell",)  # folders a copy may leave out (Stage 684; data/smell/LICENSE.md): their entries are not stale without them
 TEST_CASE = re.compile(r'TEST_CASE\("((?:[^"\\]|\\.)*)"')
 GUT_TEST = re.compile(r"^func (test_\w+)", re.M)
+PARTS = ("smell",)  # folders a copy may leave out (Stage 684; data/smell/LICENSE.md): their entries are not stale without them
 
 
 def leaves(value, path, out):

@@ -176,11 +176,12 @@ TEST_CASE("measured: the smell table's pleasantness is Keller and Vosshall's rat
 	if (smells == nullptr) {
 		return;
 	}
-	// their mean of 0 to 100 about 50, stretched by the pipeline's 1.4 and held to -1 to 1: foul under, pleasant over
-	CHECK(smells->named("butyric acid")->pleasantness < -0.5);
-	CHECK(smells->named("isoamyl acetate")->pleasantness > 0.15);
-	CHECK(smells->named("benzaldehyde")->pleasantness > 0.15);
-	// and the two smells the words alone could not order lie as the raters have them
+	// their mean of 0 to 100 at the dilution they smelled more strongly, about 50, times 1.4 (the row's, to two digits)
+	const auto rated = [](double mean) { return 1.4 * (mean - 50.0) / 50.0; };
+	CHECK(smells->named("butyric acid")->pleasantness == doctest::Approx(rated(21.07)).epsilon(0.02));
+	CHECK(smells->named("isoamyl acetate")->pleasantness == doctest::Approx(rated(59.28)).epsilon(0.02));
+	CHECK(smells->named("benzaldehyde")->pleasantness == doctest::Approx(rated(61.51)).epsilon(0.02));
+	// foul, neither, pleasant: in the raters' order
 	CHECK(smells->named("butyric acid")->pleasantness < smells->named("cyclohexane")->pleasantness);
 	CHECK(smells->named("cyclohexane")->pleasantness < smells->named("isoamyl acetate")->pleasantness);
 }
