@@ -240,4 +240,4 @@ Written into `docs/roadmap/SMELL.md` §9 (decisions 18 and 19) and T-SMELL-8's r
 | 2 | The rule on a table's own rows, scored by fold in numbers and by pictures (planted test) | done |
 | 3 | The wide table found (nine parts, GPU holds of fifteen minutes at most) | done |
 | 4 | Measured: the wide table's looks told apart; the rule's score on its rows; the rule remade from what it said (one relative, no shift) | done |
-| 5 | Documents, gate, sign-off | |
+| 5 | Documents, gate, sign-off | signed off by the inbox, on the user's behalf (2026-12-21; inbox request 100): the design values (the alteration's strength, the likeness under which a compound has no relative, no dice on a threshold) left for the user at the review page |
