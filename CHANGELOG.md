@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## 0.667.1 (2026-12-21, Stage 644; caps and a centrifuge's loading made smooth)
+
+- `docs/TDD_644_CAPS_AND_ROTOR.md` (GAME_SPEC §13 "They unfold and fold away", §12.8 SM1; R-SMOOTH-1). Every digest and
+  session as it was: only the screen's drawing moves.
+  - **A screw cap is put on and taken off over 0.3 s**, growing from nothing a little over the mouth, where it appeared
+    in one frame (soap's "Cap the four tubes", 76.7 on the eye metric).
+  - **A tube put into a centrifuge goes over its rotor and down into its bucket**, hidden by the housing's front, and
+    comes up out of it the same way to where it is put. It vanished in front of the housing (soap 17.3, emulsion 14.2)
+    and appeared at its square (76.7 in both) in one frame.
+
 ## 0.667.0 (2026-12-21, Stage 667; a failure shown on main's own tip by a remote run is main's)
 
 - `docs/TDD_667_MAIN_FAILS_SHOWN_REMOTELY.md`. Tooling only: no behaviour of the lab and no record moves.
