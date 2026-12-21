@@ -40,6 +40,15 @@ const a11y::Element *bench_of(const std::vector<a11y::Element> &tree) {
 	return find(tree, "square:");
 }
 
+// the bench's square the middle of an element's foot stands on ("" with none in sight): `x0`, `y0` the middle of square 0,0
+std::string square_of(const a11y::Element &e, float x0, float y0, float pitch) {
+	if (pitch <= 0.0f) {
+		return {};
+	}
+	const int c = static_cast<int>(std::floor((e.x + e.w / 2.0f - x0) / pitch + 0.5f)), r = static_cast<int>(std::floor((e.y + e.h - 1.0f - y0) / pitch + 0.5f));
+	return "square:" + std::to_string(c) + "," + std::to_string(r);
+}
+
 // one element's line: what a player sees of it
 std::string line_of(const a11y::Element &e) {
 	std::string s = e.name;
@@ -236,6 +245,20 @@ std::string TextPlayer::changed() {
 std::string TextPlayer::look() {
 	seen_ = ui_->elements();
 	std::string out, group;
+	// the bench's squares as the view has them now: the first in sight with one below and to its right in sight
+	float out_x = 0.0f, out_y = 0.0f, pitch = 0.0f;
+	if (const a11y::Element *g = bench_of(seen_); g != nullptr) {
+		for (int r = 0; r + 1 < g->rows && pitch <= 0.0f; ++r) {
+			for (int c = 0; c + 1 < g->cols && pitch <= 0.0f; ++c) {
+				float x = 0.0f, y = 0.0f, x1 = 0.0f, y1 = 0.0f;
+				if (ui_->locate("square:" + std::to_string(c) + "," + std::to_string(r), x, y) && ui_->locate("square:" + std::to_string(c + 1) + "," + std::to_string(r + 1), x1, y1) && x1 > x) {
+					pitch = x1 - x;
+					out_x = x - static_cast<float>(c) * pitch;
+					out_y = y - static_cast<float>(r) * pitch;
+				}
+			}
+		}
+	}
 	for (const a11y::Element &e : seen_) {
 		if (e.group != group) {
 			group = e.group;
@@ -243,14 +266,8 @@ std::string TextPlayer::look() {
 		}
 		out += line_of(e);
 		if (e.name.rfind("item:", 0) == 0 && e.group == "bench") {
-			// the squares it stands on, which the bench's lines show: from its place and the grid's
-			const a11y::Element *g = bench_of(seen_);
-			if (g != nullptr && g->cols > 0 && g->rows > 0) {
-				float x0 = 0.0f, y0 = 0.0f, x1 = 0.0f, y1 = 0.0f;
-				if (ui_->locate("square:0,0", x0, y0) && ui_->locate("square:1,1", x1, y1) && x1 > x0 && y1 > y0) {
-					out += ", at square:" + std::to_string(static_cast<int>(std::lround((e.x + e.w / 2 - x0) / (x1 - x0)))) + "," +
-							std::to_string(static_cast<int>(std::lround((e.y + e.h / 2 - y0) / (y1 - y0))));
-				}
+			if (const std::string square = square_of(e, out_x, out_y, pitch); !square.empty()) {
+				out += ", at " + square;
 			}
 		}
 		out += "\n";
