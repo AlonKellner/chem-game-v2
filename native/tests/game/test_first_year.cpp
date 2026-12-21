@@ -121,7 +121,7 @@ TEST_CASE("experiment nernst: its report, worked out from the pupil's own voltag
 	CHECK(p.drawn("yours is within it"));
 }
 
-TEST_CASE("a strict tutorial: a laid tubing is chosen by a click only in a step that asks for it (Stage 673)") {
+TEST_CASE("a strict tutorial: a laid tubing is chosen by a click only in a step that asks for it, and its menu's button is named where it is (Stage 673)") {
 	Pupil p("data/benches/nernst.json", "data/tutorials/nernst.json");
 	const auto chosen = [&] {
 		float x = 0.0f, y = 0.0f;
@@ -144,6 +144,24 @@ TEST_CASE("a strict tutorial: a laid tubing is chosen by a click only in a step 
 	};
 	to(3); // "Record it": the bridge is laid, and the step asks for the meter alone
 	CHECK_FALSE(chosen());
+	// its menu's button is found back where it is (name_at, the recorder's): over a clip it stands on too
+	const auto found_back = [&] {
+		float x = 0.0f, y = 0.0f;
+		REQUIRE(p.ui->locate("tubing:bridge:off", x, y));
+		return p.ui->name_at(x, y);
+	};
 	to(4); // "Ten times weaker": it asks for the bridge to be taken off
 	CHECK(chosen());
+	CHECK(found_back() == "tubing:bridge:off");
+	for (const int step : { 6, 8, 10, 12 }) { // each next cell's: in step 11, over the clip on copper2 (the train's run 50899484891)
+		CAPTURE(step);
+		to(step);
+		for (const lab::TutorialGesture &g : std::vector<lab::TutorialGesture>(p.ui->tutorial()->gestures())) {
+			p.play(g);
+			if (g.what == "tubing:bridge") {
+				break;
+			}
+		}
+		CHECK(found_back() == "tubing:bridge:off");
+	}
 }
