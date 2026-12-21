@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-21, Stage 653; a wall's profile for less)
+
+- `docs/TDD_653_WALL_PROFILE_COST.md` (GAME_SPEC §6 "The wall", §18 WP3; the inbox on the user's behalf, request 83).
+  - **WP3's bounds in closed form.** Whether a wall's profile leaves what its glass touches and holds is found from each
+    piece's ends and the one height it may turn at, exactly, not from 162 heights read (`Profile::fitted_range`).
+  - **Two Simpson parts to a decay length**, not four, where a bounded profile's means are read.
+  - The demo's step: 6.94 M -> 6.26 M instructions (-10 %).
+  - Records: ammine's ice bath melts 0.034 g more (3.4 of its resolution) and the pressure session's burst bottle reads
+    104.28 C (was 104.59), listed for the user (`make approvals`); every other reading within its resolution.
+
 ## Unreleased (2026-12-20, Stage 591; a vessel's wall as two cells and a profile)
 
 - `docs/TDD_591_WALL_PROFILES.md` (GAME_SPEC §6 "The wall", §18 WP1, WP2, WP3; the user, 2026-12-19: "we should prefer

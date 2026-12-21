@@ -42,7 +42,19 @@ means to 1e-9) and every WP1 and WP3 test; 591 measured them and kept four only 
 
 ## 3. Records
 
-(to be filled in: `make records` against 591's)
+Every record and session made again against 591's (`make records`, `make sessions`). Two moved beyond their
+instruments' resolution, listed for the user (`make approvals`, Stage 597: land first, approve after):
+
+| record | reading | 591 | 653 | resolutions |
+| --- | --- | --- | --- | --- |
+| ammine | its ice bath's water from step 23 (its ice the same, down) | 160.5287 g | 160.5625 g | 3.37 |
+| session pressure | the burst bottle 112 s after it burst | 104.589 C | 104.281 C | 3.07 |
+| | its nitrogen, steam | 0.2095, 0.2151 g | 0.1992, 0.2238 g | 1.03, 0.87 |
+
+Both are where 591's own largest moves were (its ice baths, the burst bottle's dew evaporating into its own gas), each
+a reading that follows a wall's profile over many steps. Which of the two changes moves them is not isolated: a bounded
+profile's means read by fewer parts, or a profile now bounded where a dip lay between two of 591's heights.
+The rest within their resolution: the demo's session 959 readings, the most by 0.74 of one.
 
 ## 4. What it costs
 
