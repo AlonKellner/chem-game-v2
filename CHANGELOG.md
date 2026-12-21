@@ -19,6 +19,69 @@
     and fuel, a side) is solved again to its last bit against the rung the build took, wherever the solver changes. It
     fails where a change moved a rung and its revision did not.
 
+## 0.646.0 (2026-12-20, Stage 646; a flask lifted out of a bath rises out of it, the bath's level falling)
+
+- `docs/TDD_646_OUT_OF_THE_BATH.md` (GAME_SPEC §13.3; dumas's SM1 row 12, the inbox's order, user-approved).
+  - **What is lifted out of a vessel and let go goes on from where it is seen.** dumas's flask, lifted out of the water
+    bath and put down on the bench, was back in the bath for one frame (165 px down, its stopper with it): the click
+    that put it down set its rise back, and one still "in" the bath on that frame was drawn where it stood. It now
+    rises no lower than it has risen, and goes to its place from there.
+  - **The bath's level falls as the flask rises out of it**, by what of the flask's outside is no longer under the
+    surface (in hand, all of it), where it fell by 4.5 cm in one frame at the drop. The lab is as it was: what stands in
+    a vessel displaces its liquid until it is set down elsewhere; the screen draws the level as it is seen.
+
+## 0.643.3 (2026-12-20, Stage 637; the lab's smell rows, and the one procedure that adds a compound's)
+
+- `docs/TDD_637_SMELL_ROWS.md` (T-SMELL-5, its first part; R-SMELL-1 partly). Research tools only (`tools/smell/`,
+  outside every gate): the game is as it was.
+  - **The game will ship a table of smells, not a model** (the user's second plan for the track, 2026-12-20: cheap
+    on a consumer computer and the web build; telling smells apart first; mixtures as one blended look; the bands
+    the look). `docs/roadmap/SMELL.md` §8, §9 and §11, the roadmap's T-SMELL rows and the R-SMELL requirements are
+    rewritten to it.
+  - **The lab's smell rows** (`tools/smell/lab_smells.json`): 53 compounds settled by hand from their sources, each
+    statement with its reference: the user's list (hydrogen sulfide, the thiols, the amines, butyric acid, ammonia;
+    acetic acid, chlorine, bromine, acetone, ether, formaldehyde; the esters, benzaldehyde, hydrogen cyanide, and
+    **both mirror images of carvone and of limonene as rows of their own**), every species of the game that can be
+    in the air, a lab's classics. 43 described (words, an odour threshold in air, pleasantness, whether it
+    irritates), 9 odourless (**the room's own air among them, by decision: a room with nothing in it has no
+    smell**), 1 by its relatives.
+  - **One procedure adds a compound's smell** (the user: "the process of adding it should be streamlined to be very
+    obvious"; `tools/smell/README.md`, "A compound's smell"): `make smell-check` names every gas or vapour of the
+    game without a settled row and the command to run; `make smell-row ID=` prints what every source in the cache
+    says of it, each statement with its reference, where else to look when they are silent, and drafts its row; the
+    author settles it as described, odourless or by its relatives; `make smell-table` refuses, every reason said,
+    while a row is not settled.
+  - Found: Keller's measured pleasantness is of the smell only where the raters plainly smelled it (taken from 40
+    of 100; before, a faint limonene read as unpleasant), and of one mirror image (its carvone is the spearmint
+    one); a threshold calibrated from PubChem's old statements onto Abraham's scale agrees with Nagata 2003 within a
+    factor of 1.7 on five compounds neither fit saw, and is three orders off on a sixth (butane), which a person
+    caught; the threshold parser read "2,500" as 2.5 and the concentration that irritates as an odour threshold
+    (55 compounds move; the kept reading of earlier stages stays, the rows use the corrected one).
+  - Beside the 53, by the procedure alone, of the other 2,184 compounds PubChem describes: 677 odourless, 824
+    described, 618 with no word of experience (`bench/smell/rows.json`).
+
+## 0.643.2 (2026-12-20, Stage 633; a spill told once, and dumas's bath under its brim)
+
+- `docs/TDD_633_ONE_SPILL.md` (GAME_SPEC §13.4, §11 "Over the brim"). The inbox's, on the user's behalf.
+  - **A vessel running over its brim is one spill while what comes over follows what was on its wall within a minute**,
+    told once, and the tray says nothing while it goes on. dumas's bath, warmed to its brim, came over a drop at a time,
+    each bead off its wall before the next: it said so 482 times and the floor 427.
+  - **dumas's bath 750 mL** (800 mL with the flask in it stood 1.5 mm under its brim, and ran over as it warmed from
+    60 °C): under its brim at a boil. The unknown's molar mass as it was (45.5420 g/mol); dumas 3982 steps where 4225.
+  - The save's `wet_last` (a vessel's clock as something was last on its wall; not digested).
+
+## 0.643.1 (2026-12-20, Stage 621; a view in motion shows the room at the view now)
+
+- `docs/TDD_621_A_VIEW_IN_MOTION.md` (GAME_SPEC §12.3 "A view's change resamples the settled pixels", §18 `O50`;
+  R-SMOOTH-1, R-GPU-5). Every digest and session as it was: the scene at rest is unchanged.
+  - **Panning and zooming out no longer show strips at the edge.** While the view moves, what the last settled picture
+    never held is now the room drawn at the view now: the wall, its ruling and the bench's plate, at the radiance the
+    pass shows the plate. Where a body was seen there, its picture at 1x is still shown. It was a flat patch, and the
+    plate's place a strip until the view rested. On the GPU, of what a move changed, at the worst frame: panning back
+    9.6 % shown torn to 0.3 %, zooming out 11.9 % to 1.3 %; O50 held on every frame of a view's move.
+  - The tear measure judges a view's moving frames against the truth at the view now (`Ui::optics_now`), the whole
+    room held as moved for 40 frames; `data/plays/view_moves.json`, its record `bench/carry/view_moves_gpu.json`.
+
 ## 0.643.0 (2026-12-20, Stage 643; a CI job's partial checkout holds what its scripts import)
 
 - `docs/TDD_643_CHECKOUT_HOLDS_IMPORTS.md` (dev cycle; no behaviour, no record changes).

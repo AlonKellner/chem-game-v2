@@ -367,7 +367,7 @@ auto Ui::Impl::act_beside(const json &command, std::function<void(bool)> then) -
 		if (lip_in(to_pour, mouth.cx() < rect(to_pour).cx() ? -1 : 1, lx, ly, tx, ty)) {
 			alongside.over = Rect{ mouth.cx() - tx, mouth.y - LIP_GAP - ty, from_r.w, from_r.h };
 			alongside.approach = clock + HAND_S;
-			landings[id(to_pour)] = Landing{ from_r, clock, 0.0 };
+			landings[id(to_pour)] = Landing{ from_r, clock, 0.0, true, {} };
 		}
 	}
 	alongside.drag = std::exchange(drag, -1);
@@ -510,7 +510,7 @@ void Ui::Impl::frame_beside(Ui &ui, double seconds) {
 			note_flows();
 		}
 		if (const int i = alongside.drag; !alongside.seen && i >= 0 && alongside.over.w > 0.0f) {
-			landings[id(i)] = Landing{ alongside.over, clock, 0.0 }; // (Stage 557: and turns there, as it begins)
+			landings[id(i)] = Landing{ alongside.over, clock, 0.0, true, {} }; // (Stage 557: and turns there, as it begins)
 		}
 		alongside.seen = true;
 	}
@@ -1311,6 +1311,27 @@ const OpticsScene &Ui::optics() {
 	impl_->compose();
 	optics_leave_out(impl_->scene, impl_->covers()); // (Stage 549)
 	return impl_->scene;
+}
+
+const OpticsScene &Ui::optics_now() {
+	const OpticsScene &made = optics();
+	Impl &m = *impl_;
+	if (m.face_parent != nullptr || m.side_by || m.pair_sides || m.shown_scene || m.flat || !m.view_moving()) {
+		return made;
+	}
+	const Impl::Painting painting(m);
+	OpticsScene kept = m.scene;
+	const View at = m.composed_at;
+	const std::vector<OpticsBody> flat_kept = m.flat_bodies;
+	m.compose_now = true;
+	m.compose();
+	m.compose_now = false;
+	optics_leave_out(m.scene, m.covers());
+	m.scene_now = std::move(m.scene);
+	m.scene = std::move(kept);
+	m.composed_at = at;
+	m.flat_bodies = flat_kept;
+	return m.scene_now;
 }
 
 Lab &Ui::lab() {

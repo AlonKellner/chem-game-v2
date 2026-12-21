@@ -98,21 +98,53 @@ auto Ui::Impl::flows_ml(const ItemView &v) const -> double {
 	return std::max(rate * ahead_s(), -v.liquid_ml);
 }
 
-auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
-	const double more = flows_ml(v);
-	if (more == 0.0) {
-		return v;
+// (Stage 646, dumas's step "Out of the bath") the lab has what stands in a vessel there until it is set down elsewhere: as
+// it is seen rising out, the liquid it displaced falls back, by what of its outside is no longer under the surface; one
+// clear of it, in hand, displaces none
+auto Ui::Impl::risen_out_ml(const ItemView &v) const -> double {
+	const glass::Vessel *g = v.displaced_ml > 0.0 ? glass_of(v) : nullptr;
+	if (g == nullptr) {
+		return 0.0;
 	}
+	// (each its share of what the lab has displaced, by its outside under the surface: the level drawn, of the liquid and of
+	// what stands in it, near enough the lab's, which takes what stands in it out of its shape; all of it, out)
+	const double deep = std::min(g->level(v.condensed_ml + v.displaced_ml), g->height) - g->floor;
+	double under = 0.0, out = 0.0;
+	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()) && deep > 0.0; ++i) {
+		const ItemView &it = view.items[static_cast<size_t>(i)];
+		const glass::Vessel *inner = it.stands_in == v.id && it.place == "in" ? glass_of(it) : nullptr;
+		if (inner == nullptr) {
+			continue;
+		}
+		const double all = inner->outside_below(deep);
+		under += all;
+		if (i == drag && hand_has(i)) {
+			out += all;
+			continue;
+		}
+		Rect stands = i == drag ? lift_place : drawn(i); // (in hand, drawn() is where the pointer has it)
+		stands.y += i == drag || hand_has(i) ? 0.0f : rising(i);
+		const double up_cm = static_cast<double>(stands.y - seen(i).y) / static_cast<double>(glass_px_per_cm());
+		out += up_cm > 0.0 ? all - inner->outside_below(std::max(deep - up_cm, 0.0)) : 0.0;
+	}
+	return under > 0.0 ? std::min(v.displaced_ml * out / under, v.displaced_ml) : 0.0;
+}
+
+auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
+	double more = flows_ml(v);
+	const double out = v.kind == "vessel" ? risen_out_ml(v) : 0.0;
 	// (a change too small to be seen, a bath's evaporation: as its step has it, so that its body keeps its step's key and
 	// what looks through it is not traced again at every frame, Stage 248's rule; seen, a twentieth of a pixel up or down
 	// its upright glass at the screen's scale)
-	if (const glass::Vessel *g = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml); g != nullptr) {
+	if (const glass::Vessel *g = more == 0.0 || v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml); g != nullptr) {
 		const double moves_px = std::fabs(g->level(std::max(v.liquid_ml + more, 0.0)) - g->level(v.liquid_ml)) / (bench_cm_x(1.0f) - bench_cm_x(0.0f));
-		if (moves_px < SEEN_FLOW_PX) {
-			return v;
-		}
+		more = moves_px < SEEN_FLOW_PX ? 0.0 : more;
+	}
+	if (more == 0.0 && out == 0.0) {
+		return v;
 	}
 	ItemView &at = drawn_items.emplace_back(v);
+	at.displaced_ml -= out;
 	at.liquid_ml += more;
 	at.condensed_ml += more;
 	if (!at.layers.empty()) {
@@ -121,61 +153,55 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 	return at;
 }
 
-auto Ui::Impl::room_tiles(const OpticsRoom &room, const OpticsRoom &whole) const -> std::vector<OpticsRoom> {
-	// (Stage 333, the user: the wall's ruling past the screen's edge while the view moves) each place's own
-	// coordinates: the screen's, less the place's extent across and down; what lies there laid out as room_continued
-	// lays it past the view (whole pixels by their centres)
+auto Ui::Impl::plate_read(const std::vector<OpticsBody> &bodies) -> void {
+	// (Stage 621) the bench's plate's radiance as the pass shows it (the scene's truth, its luminance), wherever the plate
+	// is: read with the view's part of the screen (the header's tenth vec4) set aside, past which the bench's bodies are
+	// not seen (Stage 290). Read again when the room's light changes.
+	const auto plate = std::find_if(bodies.begin(), bodies.end(), [&](const OpticsBody &b) { return b.id == std::hash<std::string>{}("bench/floor"); });
+	if (plate == bodies.end() || scene.table.size() < 10 * 4) {
+		return;
+	}
 	const float s = pass_scale;
-	const float tw = static_cast<float>(optics_layout::WALL_COLUMNS), th = static_cast<float>(optics_layout::WALL_ROWS);
-	std::vector<OpticsRoom> out(9);
-	for (int k = 0; k < 9; ++k) {
-		if (k == 4) {
-			continue; // (the screen's own: the wall's table)
-		}
-		const float ox = static_cast<float>(k % 3 - 1) * tw, oy = static_cast<float>(k / 3 - 1) * th;
-		OpticsRoom &r = out[static_cast<size_t>(k)];
-		r = room;
-		r.screen.reset();
-		r.glass_shapes.clear(); // (the panels' glass is the screen's, never past it)
-		r.shapes.clear();
-		r.x -= ox;
-		r.y -= oy;
-		r.cube_x -= ox;
-		r.cube_y -= oy;
-		r.pixel_x0 -= ox;
-		r.pixel_y0 -= oy;
-		// past the room itself (its 1x screen, laid out by the view): the endless plane, as past the screen at 1x
-		if (whole.beyond >= 0.0) {
-			const float l = std::ceil(s * sx(0.0f) - 0.5f) - ox, rt = std::ceil(s * sx(static_cast<float>(optics_layout::WALL_COLUMNS)) - 0.5f) - ox;
-			const float t = std::ceil(s * sy(0.0f) - 0.5f) - oy, b = std::ceil(s * sy(static_cast<float>(optics_layout::WALL_ROWS)) - 0.5f) - oy;
-			OpticsShape plane{};
-			plane.radiance = whole.beyond;
-			const auto strip = [&](float x0, float y0, float x1, float y1) {
-				x0 = std::max(x0, 0.0f), y0 = std::max(y0, 0.0f), x1 = std::min(x1, tw), y1 = std::min(y1, th);
-				if (x1 > x0 && y1 > y0) {
-					OpticsShape p = plane;
-					p.x = x0, p.y = y0, p.w = x1 - x0, p.h = y1 - y0;
-					r.shapes.push_back(p);
-				}
-			};
-			strip(0.0f, 0.0f, tw, t);
-			strip(0.0f, b, tw, th);
-			strip(0.0f, t, l, b);
-			strip(rt, t, tw, b);
-		}
-		for (const OpticsShape &sh : whole.shapes) {
-			const float x0 = std::ceil(s * sx(sh.x) - 0.5f) - ox, x1 = std::ceil(s * sx(sh.x + sh.w) - 0.5f) - ox;
-			const float y0 = std::ceil(s * sy(sh.y) - 0.5f) - oy, y1 = std::ceil(s * sy(sh.y + sh.h) - 0.5f) - oy;
-			const float l = std::max(x0, 0.0f), t = std::max(y0, 0.0f), rr = std::min(x1, tw), b = std::min(y1, th);
-			if (rr > l && b > t) {
-				OpticsShape cut = sh;
-				cut.x = l;
-				cut.y = t;
-				cut.w = rr - l;
-				cut.h = b - t;
-				r.shapes.push_back(cut);
-			}
-		}
+	const std::array<double, 6> key{ scene.lights_kelvin, scene.lights_level, static_cast<double>(scene.lights.size()), plate->w, plate->h, static_cast<double>(s) };
+	if (key == fixed_key) {
+		return;
+	}
+	std::array<float, 4> part{};
+	std::copy_n(&scene.table[9 * 4], 4, part.begin());
+	std::fill_n(&scene.table[9 * 4], 4, 0.0f);
+	std::vector<double> seen;
+	for (const float f : { 0.1f, 0.3f, 0.5f, 0.7f, 0.9f }) {
+		double rgb[3];
+		optics_truth(scene, static_cast<int>(s * sx(plate->x + f * plate->w)), static_cast<int>(s * sy(plate->y + 0.5f * plate->h)), rgb);
+		seen.push_back(0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]);
+	}
+	std::copy(part.begin(), part.end(), &scene.table[9 * 4]);
+	std::nth_element(seen.begin(), seen.begin() + static_cast<std::ptrdiff_t>(seen.size() / 2), seen.end()); // (what stands on it, past)
+	fixed_radiance = seen[seen.size() / 2];
+	fixed_key = key;
+}
+
+auto Ui::Impl::fixed_room(const OpticsRoom &screen_1x, const std::vector<OpticsBody> &bodies) -> OpticsRoom {
+	// (Stage 621, GAME_SPEC §12.3 "A view's change resamples the settled pixels"; the user: no artefact while the view moves,
+	// whatever is static drawn at the view now) the room at 1x a view in motion draws past what any view has shown: the
+	// screen's own wall at 1x (its ruling), and over it what of the room never moves, the bench's plate (the floor), flat
+	// at its radiance as the pass shows it (plate_read)
+	OpticsRoom out = screen_1x;
+	out.screen.reset();
+	const float s = pass_scale;
+	const auto plate = std::find_if(bodies.begin(), bodies.end(), [&](const OpticsBody &b) { return b.id == std::hash<std::string>{}("bench/floor"); });
+	if (plate == bodies.end()) {
+		return out;
+	}
+	if (fixed_radiance < 0.0) {
+		return out;
+	}
+	const View at1 = view_whole(VIEW_ROOM);
+	const auto qx = [&](float x) { return std::ceil(s * screen_x(at1, VIEW_ROOM, x) - 0.5f); };
+	const auto qy = [&](float y) { return std::ceil(s * screen_y(at1, VIEW_ROOM, y) - 0.5f); };
+	const float left = qx(plate->x), right = qx(plate->x + plate->w), top = qy(plate->y), bottom = qy(plate->y + plate->h);
+	if (right > left && bottom > top) {
+		out.shapes.push_back(OpticsShape{ left, top, right - left, bottom - top, fixed_radiance });
 	}
 	return out;
 }
@@ -220,9 +246,20 @@ auto Ui::Impl::lands() -> void {
 		if (i == drag || (carrying_group() && chosen(i) && view.items[static_cast<size_t>(i)].place == "bench")) {
 			const Rect from_r = i == drag ? taken(drawn(i)) : drawn(i); // (Stage 557: from where it is seen)
 			float angle = 0.0f, pivot_x = 0.0f, pivot_y = 0.0f;
-			landings[id(i)] = Landing{ from_r, clock, turned(i, from_r, angle, pivot_x, pivot_y) ? static_cast<double>(angle) : 0.0, i != drag || lifted };
+			const int in = view.items[static_cast<size_t>(i)].place == "in" ? holder_of(i) : -1; // (Stage 646: lifted out of it, let go)
+			landings[id(i)] = Landing{ from_r, clock, turned(i, from_r, angle, pivot_x, pivot_y) ? static_cast<double>(angle) : 0.0, i != drag || lifted, in >= 0 ? id(in) : std::string() };
 		}
 	}
+}
+
+// (one let go into another vessel is traced inside it from the first; Stage 646: not one still in what it was lifted out of,
+// on the frame it is let go, before the lab has it out, nor one set back in it)
+auto Ui::Impl::let_into(int index, const Landing &l) const -> bool {
+	if (view.items[static_cast<size_t>(index)].place != "in") {
+		return false;
+	}
+	const int in = holder_of(index);
+	return l.out_of.empty() || in < 0 || id(in) != l.out_of;
 }
 
 auto Ui::Impl::landed(int index, const Rect &r) const -> Rect {
@@ -236,7 +273,7 @@ auto Ui::Impl::landed(int index, const Rect &r) const -> Rect {
 		return goes_with(r, stands, landed(on, stands));
 	}
 	// (one let go into another vessel is traced inside it from the first; one over the panels is at another scale)
-	if (at == landings.end() || view.items[static_cast<size_t>(index)].place == "in" || in_view(r.cx(), r.cy()) != in_view(at->second.from.cx(), at->second.from.cy())) {
+	if (at == landings.end() || let_into(index, at->second) || in_view(r.cx(), r.cy()) != in_view(at->second.from.cx(), at->second.from.cy())) {
 		return r;
 	}
 	const double u = std::clamp((clock - at->second.since) / HAND_S, 0.0, 1.0);
@@ -260,7 +297,7 @@ auto Ui::Impl::lands_in_hand(int index, const Rect &r) const -> bool {
 		return lands_in_hand(on, r);
 	}
 	// (one let go into another vessel is traced inside it from the first)
-	if (at == landings.end() || !at->second.by_hand || view.items[static_cast<size_t>(index)].place == "in" || !in_view(r.cx(), r.cy())) {
+	if (at == landings.end() || !at->second.by_hand || let_into(index, at->second) || !in_view(r.cx(), r.cy())) {
 		return false;
 	}
 	if (clock - at->second.since < HAND_S) {
@@ -313,7 +350,7 @@ auto Ui::Impl::taken(const Rect &r) const -> Rect {
 	}
 	Rect up = lift_place;
 	if (!lifted) {
-		up.y -= std::min(need, static_cast<float>(chem::portable::hypot(px - press_x, py - press_y)));
+		up.y -= std::min(need, std::max(risen, static_cast<float>(chem::portable::hypot(px - press_x, py - press_y)))); // (Stage 646: no lower than it has been)
 		return up;
 	}
 	up.y -= need;
@@ -339,6 +376,8 @@ auto Ui::Impl::hand_follow() -> void {
 	} else if (!lifted && (moved || carrying) && chem::portable::hypot(px - press_x, py - press_y) >= static_cast<double>(lift_need())) {
 		lifted = true; // (Stage 557: clear of where it stood, it is the hand's)
 		lifted_at = clock;
+	} else if (!lifted && (moved || carrying)) {
+		risen = std::max(risen, std::min(lift_need(), static_cast<float>(chem::portable::hypot(px - press_x, py - press_y)))); // (Stage 646)
 	}
 	std::erase_if(landings, [this](const auto &l) { return clock - l.second.since >= HAND_S + (l.second.by_hand ? DOWN_S : 0.0); });
 	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
@@ -366,7 +405,7 @@ auto Ui::Impl::hand_follow() -> void {
 		const Rect now = rect(i);
 		const auto was = instruments_at.find(v.id);
 		if (was != instruments_at.end() && (was->second.x != now.x || was->second.y != now.y)) {
-			landings[v.id] = Landing{ landed(i, was->second), clock, 0.0, false };
+			landings[v.id] = Landing{ landed(i, was->second), clock, 0.0, false, {} };
 		}
 		instruments_at[v.id] = now;
 	}
@@ -2679,7 +2718,7 @@ auto Ui::Impl::compose() -> void {
 	room_was = room; // (Stage 61: the wall a supply's picture is captured against)
 	room.held = true; // (Stage 496: the screen's; what a probe reads, `whole`, is as it is)
 	// while the view moves, the scene stands as it was made: the host carries its pixels to the view now
-	if (flat || !view_moving() || scene.table.empty()) { // (Stage 244: flat, nothing carries the scene's pixels)
+	if (flat || !view_moving() || compose_now || scene.table.empty()) { // (Stage 244: flat, nothing carries the scene's pixels)
 		if (!scene_scaled()) {
 			optics_compose(scene, room, bodies);
 			if (flat) {
@@ -2697,7 +2736,11 @@ auto Ui::Impl::compose() -> void {
 			}
 		}
 		// (Stage 333) and the room past the screen, while zoomed: what a view in motion shows where no view has shown it
-		optics_wall_tiles(scene, zoomed() && !flat ? room_tiles(room, whole) : std::vector<OpticsRoom>{});
+		// (Stage 621) and the room a view in motion draws where no view has shown it: the room at 1x and its bench's plate
+		if (!flat) {
+			plate_read(bodies);
+		}
+		optics_wall_tiles(scene, zoomed() && !flat && room.screen ? std::vector<OpticsRoom>{ fixed_room(*room.screen, bodies) } : std::vector<OpticsRoom>{});
 		composed_at = vw;
 		bar_capture(bodies); // (Stage 345) the pour bar's colours, from the scene as made
 	}

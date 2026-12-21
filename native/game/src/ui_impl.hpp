@@ -800,6 +800,10 @@ struct Ui::Impl {
 	// 2 over the room (labels and highlights: placed by the view, drawn at their own size)
 	View vw = view_whole(VIEW_ROOM);
 	View composed_at = view_whole(VIEW_ROOM); // the view the scene was last made at
+	// (Stage 621) a study's truth while the view moves: the scene made at the view now (Ui::optics_now), the scene the
+	// host carries left as it was
+	bool compose_now = false;
+	OpticsScene scene_now;
 	double view_changed_ms = -1.0e30;
 	// (Stage 280) the screen's own time: its frames' seconds summed (`clock`), not the machine's. What the view's rest
 	// and the probes' scene are told by, so a play's frames are the same at every run, on any machine and under any
@@ -912,6 +916,7 @@ struct Ui::Impl {
 	static constexpr double SEEN_FLOW_PX = 0.05; // (Stage 265) a frame's change of a surface drawn, px at the least (a design number)
 	uint64_t drawn_frame = ~0ull;
 	const ItemView &drawn_item(const ItemView &v); // v, or its copy at the frame's time
+	double risen_out_ml(const ItemView &v) const; // (Stage 646) what of v's displaced liquid is seen lifted out of it, mL
 	std::map<std::string, Picture> meters; // (Stage 110) each multimeter's display
 	std::string lead_from; // (Stage 110) a lead begun at this jack ("meter.com"), to end on an electrode
 	std::map<std::string, Picture> spectro_shows; // each spectrophotometer's two displays, "<id>:a" and "<id>:nm" (Stage 55)
@@ -1241,6 +1246,7 @@ struct Ui::Impl {
 		double since = -1.0e9;
 		double turn = 0.0; // (Stage 557) how it was turned, about its lip on the side it was turned to
 		bool by_hand = true; // (Stage 557) let go by a hand; not: an instrument on its way under what is on it
+		std::string out_of; // (Stage 646) what it stood in as it was let go: from there it goes on its way, as from the bench
 	};
 	std::map<std::string, Landing> landings; // by the item
 	// (Stage 557) how far toward the eye an item is, of the way from the bench's layer to the hand's: it comes there over
@@ -1261,6 +1267,7 @@ struct Ui::Impl {
 	float axis_off(int index) const;
 	bool lands_in_hand(int index, const Rect &r) const; // on its way from a hand to the bench: the hand's layer's still
 	Rect landed(int index, const Rect &r) const; // `r`, where it stands, or the place on its way there
+	bool let_into(int index, const Landing &l) const; // (Stage 646) in a vessel it was not lifted out of: there from the first
 	// (Stage 557) where each instrument that something may stand on stood as last seen: it stands with its middle under
 	// what is on it, and goes there from where it was as what it holds changes
 	std::map<std::string, Rect> instruments_at;
@@ -1273,6 +1280,9 @@ struct Ui::Impl {
 	bool lifted = false;
 	double lifted_at = -1.0e9;
 	Rect lift_place; // where it was seen as it was taken
+	// (Stage 646) how far it has risen, at the most: the press that puts it down does not set it back where it stood, and
+	// it rises no lower for the pointer coming back
+	float risen = 0.0f;
 	float lift_need() const; // how far it rises before it is the hand's: 0, at once
 	Rect taken(const Rect &r) const; // where what is in hand is seen, `r` where the pointer has it
 	// (Stage 558, GAME_SPEC §12.8, §13 centrifuge) a centrifuge's lid as drawn, raised or let down over LID_S of the screen's
@@ -2850,10 +2860,12 @@ struct Ui::Impl {
 	// past the view's part of the screen as the view lays out the whole room (`whole`, at 1x) wherever it lands; one from
 	// past the view the screen's own wall (`screen`: the room at 1x, at the pass's scale)
 	void room_continued(OpticsRoom &room, const OpticsRoom &whole, OpticsRoom screen) const;
-	// (Stage 333) while zoomed, the room past the screen as the view lays it out, at each of the nine places about it
-	// (OpticsScene::wall_tiles): `room` (the room at the view) shifted by the place's extent, the whole room's shapes
-	// (`whole`, at 1x) laid out by the view within it
-	std::vector<OpticsRoom> room_tiles(const OpticsRoom &room, const OpticsRoom &whole) const;
+	// (Stage 621) while zoomed, the room a view in motion draws past what any view has shown (OpticsScene::wall_tiles): the
+	// screen's own wall at 1x (`screen_1x`) and the bench's plate over it, flat at the radiance the scene shows it at
+	OpticsRoom fixed_room(const OpticsRoom &screen_1x, const std::vector<OpticsBody> &bodies);
+	void plate_read(const std::vector<OpticsBody> &bodies); // (Stage 621) fixed_radiance, read from the scene's truth
+	double fixed_radiance = -1.0; // (Stage 621) the plate's, as last read; its key: the room's light it was read in, the plate's size
+	std::array<double, 6> fixed_key{};
 
 	// The bodies at the view (Stage 42): placed and sized by it, their depths with them; every one of them, those past
 	// the room's part of the screen too (Stage 46: the scene is the whole room at any view)
