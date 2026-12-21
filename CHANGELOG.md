@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 635; a flame's rungs solved faster, to the same bits)
+## 0.647.7 (2026-12-20, Stage 635; a flame's rungs solved faster, to the same bits)
 
 - `docs/TDD_635_RUNGS_FASTER.md` (T-BURN; GAME_SPEC §12.5; no behaviour, no record changes: every rung the same bits).
   - **Where a rung's time goes, measured**:
