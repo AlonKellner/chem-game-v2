@@ -75,7 +75,7 @@ auto Lab::Impl::outside_air(const Item &x) const -> std::array<double, 3> {
 	if (g == nullptr) {
 		return { 0.0, 0.0, 0.0 };
 	}
-	const std::vector<walls::Ring> &rings = shape_of(g).rings;
+	const std::vector<walls::Ring> rings = rings_now(x, g); // (Stage 591: as its wall stands)
 	const SpeciesDef *wall = nullptr;
 	for (size_t s = world().snapshot_cell(x.rings.front()).amount.first(); s < world().snapshot_cell(x.rings.front()).amount.size() && wall == nullptr; s = world().snapshot_cell(x.rings.front()).amount.after(s)) {
 		const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });

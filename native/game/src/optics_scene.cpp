@@ -879,7 +879,12 @@ void squares_signed(OpticsScene &scene, std::vector<float> &t, const std::vector
 		const int n = std::clamp(static_cast<int>(cell[0]), 0, GRID_SLOTS);
 		for (int k = 1; k <= n; ++k) {
 			const int b = static_cast<int>(cell[k]);
-			squares[static_cast<size_t>(square)] = b >= 0 && b < count ? fnv(&told[static_cast<size_t>(b)], sizeof(uint64_t), squares[static_cast<size_t>(square)]) : squares[static_cast<size_t>(square)];
+			if (b >= 0 && b < count) {
+				// (Stage 591: and which body it is: a pixel's key names its refractor by its index, and a print drawn
+				// before it, a deposit's inside one appearing, moved a body that said what it said to the next index)
+				uint64_t &of = squares[static_cast<size_t>(square)];
+				of = fnv(&b, sizeof b, fnv(&told[static_cast<size_t>(b)], sizeof(uint64_t), of));
+			}
 		}
 	}
 	for (size_t i = 0; i + 3 < scene.rectangles.size() && side > 0.0; i += 4) {
@@ -2613,8 +2618,19 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					// larger term would drown its others)
 					double hottest = v.celsius + 273.15, signature = hottest, weights = 1.0;
 					int n = 0;
-					const std::vector<walls::Ring> &rings = rings_cut(made);
-					if (!rings.empty() && v.wall_c.size() == rings.size() && rings.size() <= static_cast<size_t>(MAX_RINGS) + 1) {
+					const std::vector<walls::Ring> rings = made != nullptr && v.wall_split_cm > 0.0 ? walls::rings_at(*made, v.wall_split_cm) : rings_cut(made); // (Stage 591)
+					if (!v.wall_profile.empty() && v.wall_profile.size() <= static_cast<size_t>(MAX_RINGS) + 1) {
+						// (Stage 591) its glass by its profile, height by height
+						rows[temps] = static_cast<float>(v.wall_profile.size());
+						for (size_t k = 0; k < v.wall_profile.size(); ++k) {
+							const double kelvin = v.wall_profile[k].second + 273.15;
+							rows[temps + 1 + 2 * k] = static_cast<float>(v.wall_profile[k].first);
+							rows[temps + 2 + 2 * k] = static_cast<float>(kelvin);
+							hottest = std::max(hottest, kelvin);
+							signature += kelvin * (1.0 + 0.0137 * ++n);
+							weights += 1.0 + 0.0137 * n;
+						}
+					} else if (!rings.empty() && v.wall_c.size() == rings.size() && rings.size() <= static_cast<size_t>(MAX_RINGS) + 1) {
 						rows[temps] = static_cast<float>(rings.size());
 						for (size_t k = 0; k < rings.size(); ++k) {
 							const double kelvin = v.wall_c[k] + 273.15;

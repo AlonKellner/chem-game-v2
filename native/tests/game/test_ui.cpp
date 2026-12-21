@@ -619,7 +619,9 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	CHECK(p.item("balloon").submitted);
 	CHECK(p.item("beaker").submitted);
 	CHECK(p.item("flask").submitted);
-	CHECK(p.grams("balloon", "carbon_dioxide") > 0.8);
+	// (Stage 591, the user 2026-12-20: the demo's balloon over 0.75 g, as test_demo_record's and the tutorial's: the wall's
+	// profile reads the flask's neck colder, more of the malachite's steam lies there and more CO2 stays in the flask; 0.788 g)
+	CHECK(p.grams("balloon", "carbon_dioxide") > 0.75);
 	// (Stage 63: the oxide's dissolving slows at its end, the sulfate made holding the last of the acid as bisulfate, so
 	// more of the water is gone before the distilling)
 	CHECK(p.grams("beaker", "water") > 28.0);

@@ -138,12 +138,13 @@ TEST_CASE("bath: heat crosses ring by layer: a warm tube in cold water cools, it
 	ok(*l, R"({"do": "stand", "item": "tube", "in": "beaker"})");
 	ok(*l, R"({"do": "wait", "seconds": 30})");
 	const lab::ItemView tube = item(*l, "tube"), beaker = item(*l, "beaker");
-	REQUIRE(tube.wall_c.size() > 4);
-	MESSAGE("after 30 s: the tube " << tube.celsius << " C, the beaker " << beaker.celsius << " C; the tube's floor " << tube.wall_c.front() << " C, its top ring "
-									<< tube.wall_c.back() << " C");
+	REQUIRE(tube.wall_c.size() == 3); // (Stage 591: its floor, its wet wall, its dry wall; its top by its profile)
+	REQUIRE(!tube.wall_profile.empty());
+	const double top = tube.wall_profile.back().second;
+	MESSAGE("after 30 s: the tube " << tube.celsius << " C, the beaker " << beaker.celsius << " C; the tube's floor " << tube.wall_c.front() << " C, its top " << top << " C");
 	CHECK(tube.celsius < 35.0); // it cools into the bath
 	CHECK(beaker.celsius > 2.0); // which warms
-	CHECK(tube.wall_c.front() < tube.wall_c.back()); // its floor in the cold water, its top in the air over it
+	CHECK(tube.wall_c.front() < top); // its floor in the cold water, its top in the air over it
 	// the same tube on the bench, beside it: in the air only, it cools far less
 	auto alone = open(bench(150.0, 2.0, 40.0));
 	ok(*alone, R"({"do": "wait", "seconds": 30})");
