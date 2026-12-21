@@ -1,5 +1,19 @@
 # GAME_SPEC version history
 
+## 0.686.0 (2026-12-21, Stage 686; the game played by text)
+
+- `docs/TDD_686_PLAYED_BY_TEXT.md` (GAME_SPEC §13.21, D35). No behaviour of the lab, no picture and no record moves.
+- **`chem_tool play EXPERIMENT`**: the game played by lines of text: a line in for what a hand does (click, right, drag, hover,
+  wheel, type, key, wait), what the screen then shows out, by the names of the element tree. It gives nothing a player
+  could not see, and its journal replays in the game.
+- **`report stuck: ...` and `report confused: ...`** tell the makers apart what a player could not do and did not understand,
+  with the step and the replay's frame.
+- **A screen reader reads a chosen item's label and reading**, where it said the word of the item's first button ("base,
+  vessel, stir"): found by playing titration by text.
+- **No unseen buttons**: a click on the word "tap" of a chosen burette no longer stirs it, and the pour menu's buttons are in
+  the element tree only where they are drawn.
+- **`tools/play.py`** keeps a game open between a session's shell calls (`docs/WORKFLOW.md`, "Playing by text").
+
 ## 0.685.4 (2026-12-21, Stage 663; a wall's junctions continuous where its means meet)
 
 - `docs/TDD_663_WALL_JUNCTIONS.md` (GAME_SPEC §6 "The wall"; a fix-forward of Stage 591; the inbox on the user's
