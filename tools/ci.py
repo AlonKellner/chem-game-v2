@@ -104,23 +104,31 @@ def shards(plan_path, tree=None, ref=None, train=None, others=None):
 # many shards at a time while a land train's gate runs or waits: an hour a shard, ten of them, they held the runners a train's shards waited for (TDD 391: 12-10 01:31, ten of verify-main's and four of main's of the
 # seventeen running; 110 of the 369 minutes 63 trains' shards waited, six or more sanitizer shards running)
 SANITIZER_YIELD = 3
+# (Stage 642, docs/TDD_642_SANITIZERS_DUE.md) main's sanitizers finish at least this often: three shards at a time,
+# an hour each, took a run 4.5 hours on 2026-12-20, and the run waiting behind it started only then (none finished in
+# five). A run on main takes as many shards at once as end it within this of the last run that finished, by that
+# run's own shard hours; every one where it is late already
+SANITIZER_EVERY_S = float(os.environ.get("CI_SANITIZER_EVERY_S") or 4 * 3600)
+SANITIZER_SHARD_S = 3600.0  # a shard's length when no finished run says
+VERIFY_SHARD = "asan (full) / shard-linux"
 # (Stage 524, docs/TDD_524_SANITIZERS_THREE.md) and never fewer: GitHub holds a run to the share its plan was told, and
 # ten shards of 23 to 72 minutes one at a time took 7.4 hours (12-15 14:11: 13 other jobs running at that moment), main's
 # failure told that late and the next check kept waiting behind it
 
 
-def parallel_of(tree, ref, n, train=None, held=None):
+def parallel_of(tree, ref, n, train=None, held=None, due=None):
     """How many of a gate's N shards run at once. Off a land branch, while a train's gate runs or waits (TRAIN() true):
     (Stage 408) what every other run leaves of the runners (commit_gate.share_now; HELD() the others' Linux jobs), the
     sanitizers' tree SANITIZER_YIELD (Stage 391: at most; Stage 524: at least); else every one. A train or runners that
-    cannot be asked yield nothing."""
+    cannot be asked yield nothing. (Stage 642) Main's sanitizers no fewer than end them within SANITIZER_EVERY_S of
+    the last that finished (DUE(): (seconds since, a shard's seconds) or None; sanitizer_share)."""
     n = max(1, n)
     if ref.startswith("refs/heads/land/"):
         return n
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     import commit_gate
     api = None
-    if train is None or held is None:
+    if train is None or held is None or (due is None and tree == "asan" and ref == "refs/heads/main"):
         try:
             api = commit_gate.gh_api(os.environ.get("GITHUB_REPOSITORY") or repo())
         except Exception as e:
@@ -130,7 +138,59 @@ def parallel_of(tree, ref, n, train=None, held=None):
                                    most=SANITIZER_YIELD if tree == "asan" else None, train=train, held=held,
                                    least=SANITIZER_YIELD if tree == "asan" else 1)
     print(f"ci: {why}", file=sys.stderr)
+    if tree == "asan" and ref == "refs/heads/main" and k < n:
+        try:
+            last = due() if due is not None else sanitizer_due(api)
+        except Exception as e:
+            last, why = None, f"when main's sanitizers last finished could not be asked ({str(e)[:120]})"
+        if last is not None:
+            k2, why = sanitizer_share(n, k, *last)
+        elif due is not None:
+            k2, why = k, "main's sanitizers never finished that is seen: the share as it is"
+        else:
+            k2 = k
+        print(f"ci: {why}", file=sys.stderr)
+        k = max(k, k2)
     return k
+
+
+def sanitizer_share(n, least, since_s, shard_s, every=None):
+    """(Stage 642) The fewest of N shards at once, LEAST at least, that end a run within EVERY (SANITIZER_EVERY_S) of
+    the last that finished SINCE_S ago, its shards SHARD_S each, in waves; all N where none does. (k, why)"""
+    every = SANITIZER_EVERY_S if every is None else every
+    shard_s = shard_s or SANITIZER_SHARD_S
+    for k in range(max(1, least), n + 1):
+        if since_s + -(-n // k) * shard_s <= every:
+            return k, (f"main's sanitizers last finished {since_s / 3600:.1f} h ago, a shard {shard_s / 60:.0f} min: "
+                       f"{k} of {n} at once end this run within {every / 3600:g} h of it")
+    return n, (f"main's sanitizers last finished {since_s / 3600:.1f} h ago, a shard {shard_s / 60:.0f} min: "
+               f"every one of {n} at once (due by {every / 3600:g} h)")
+
+
+def sanitizer_due(api, now=None, runs_most=10):
+    """(Stage 642) (seconds since main's sanitizers last finished, the mean of that run's shards' seconds), from
+    verify-main's newest runs whose `asan (full) / verdict` passed or failed (a run that skipped them, a cancelled one:
+    passed over); None where none of the newest RUNS_MOST has."""
+    now = time.time() if now is None else now
+    runs = api("actions/workflows/verify-main.yml/runs?status=completed&per_page=20").get("workflow_runs", [])
+    for r in runs[:runs_most]:
+        if r.get("conclusion") not in ("success", "failure"):
+            continue
+        jobs = api(f"actions/runs/{r['id']}/jobs?per_page=100").get("jobs", [])
+        verdict = next((j for j in jobs if j.get("name") == VERIFY_VERDICT and j.get("conclusion") in ("success", "failure")
+                        and j.get("completed_at")), None)
+        if verdict is None:
+            continue
+        spans = [stamp(j["completed_at"]) - stamp(j["started_at"]) for j in jobs
+                 if (j.get("name") or "").startswith(VERIFY_SHARD) and j.get("conclusion") in ("success", "failure")
+                 and j.get("started_at") and j.get("completed_at")]
+        return now - stamp(verdict["completed_at"]), (sum(spans) / len(spans) if spans else None)
+    return None
+
+
+def stamp(iso):
+    """GitHub's time (2026-12-20T19:14:16Z) in seconds."""
+    return calendar.timegm(time.strptime(iso[:19], "%Y-%m-%dT%H:%M:%S"))
 
 
 class Offline(Exception):
@@ -923,6 +983,7 @@ def self_test():
     self_test_348()
     self_test_384()
     self_test_391()
+    self_test_642()
     self_test_393()
     self_test_486()
     self_test_543()
@@ -1754,6 +1815,55 @@ def self_test_391():
             assert shards(plan, "core", "refs/heads/main", lambda: True, none).endswith("\nparallel=4")
 
 
+def self_test_642():
+    """(Stage 642) Main's sanitizers take as many shards at once as end them within SANITIZER_EVERY_S of the last that
+    finished; every one where they are late."""
+    import contextlib
+    import io
+    h = 3600.0
+    # 2026-12-20: a run starting 0.35 h after the last finished, shards an hour: three at once end it 4.35 h after
+    # (past 4), four 3.35 h after; late already: every one; short shards: the yield alone does it
+    assert sanitizer_share(10, 3, 0.35 * h, h, 4 * h)[0] == 4
+    assert sanitizer_share(10, 3, 0.35 * h, h, 3 * h)[0] == 5
+    assert sanitizer_share(10, 3, 5 * h, h, 4 * h)[0] == 10 and "every one" in sanitizer_share(10, 3, 5 * h, h, 4 * h)[1]
+    assert sanitizer_share(10, 3, 0.2 * h, 0.5 * h, 4 * h)[0] == 3
+    assert sanitizer_share(10, 3, 0.0, None, 4 * h)[0] == 3 and sanitizer_share(10, 3, 60.0, None, 4 * h)[0] == 4  # (no shard measured: an hour)
+    with contextlib.redirect_stderr(io.StringIO()):
+        none = lambda: (0, {})
+        assert parallel_of("asan", "refs/heads/main", 10, lambda: True, none, lambda: (0.35 * h, h)) == 4
+        assert parallel_of("asan", "refs/heads/main", 10, lambda: True, none, lambda: (9 * h, h)) == 10
+        assert parallel_of("asan", "refs/heads/main", 10, lambda: True, none, lambda: None) == SANITIZER_YIELD
+        # a train's land/* and a branch's sanitizers: as before
+        assert parallel_of("asan", "refs/heads/stage-9", 10, lambda: True, none, lambda: (9 * h, h)) == SANITIZER_YIELD
+
+        def broken():
+            raise RuntimeError("offline")
+        assert parallel_of("asan", "refs/heads/main", 10, lambda: True, none, broken) == SANITIZER_YIELD
+    # when they last finished: the newest run whose verdict passed or failed (one that skipped them, or cancelled,
+    # passed over), its shards' mean
+    t0 = stamp("2026-12-20T19:14:16Z")
+    assert t0 - stamp("2026-12-20T13:14:16Z") == 6 * h
+    runs = {"workflow_runs": [{"id": 3, "conclusion": "cancelled"}, {"id": 2, "conclusion": "success"},
+                              {"id": 1, "conclusion": "failure"}]}
+    jobs = {2: {"jobs": [{"name": "decide", "conclusion": "success", "started_at": "2026-12-20T18:00:00Z",
+                          "completed_at": "2026-12-20T18:00:10Z"}]},
+            1: {"jobs": [{"name": VERIFY_VERDICT, "conclusion": "failure", "started_at": "2026-12-20T19:13:00Z",
+                          "completed_at": "2026-12-20T19:14:16Z"},
+                         {"name": VERIFY_SHARD + " (0)", "conclusion": "success", "started_at": "2026-12-20T15:00:00Z",
+                          "completed_at": "2026-12-20T16:00:00Z"},
+                         {"name": VERIFY_SHARD + " (7)", "conclusion": "failure", "started_at": "2026-12-20T16:00:00Z",
+                          "completed_at": "2026-12-20T16:30:00Z"},
+                         {"name": VERIFY_SHARD + " (8)", "conclusion": "cancelled", "started_at": "2026-12-20T16:00:00Z",
+                          "completed_at": "2026-12-20T19:00:00Z"}]}}
+
+    def api(path):
+        if path.startswith("actions/workflows/verify-main.yml/runs"):
+            return runs
+        return jobs[int(path.split("/")[2])]
+    assert sanitizer_due(api, now=t0 + h) == (h, 0.75 * h)
+    assert sanitizer_due(lambda p: {"workflow_runs": []} if "workflows" in p else {"jobs": []}, now=t0) is None
+
+
 def self_test_384():
     """(Stage 384) A kit's key moves with what the build reads, not with tools/ or docs/; the newest marked run's kit."""
     import contextlib
@@ -1949,7 +2059,8 @@ def known_failures(main_sha, lookup=None, failures=None, ancestor=None, log=None
                         passed = w["head_sha"]
                         break
                     # (a run that did not run it, its pass cached, says nothing: read on)
-                info = {"workflow": wf, "tree": tree, "run": runs[0]["id"], "since": since["head_sha"],
+                info = {"workflow": wf, "tree": tree, "run": runs[0]["id"], "run_sha": runs[0]["head_sha"],
+                        "since": since["head_sha"],
                         "since_at": since.get("created_at", ""), "passed": passed,
                         "stages": landed_stages(passed, since["head_sha"], log)}
                 if n not in known or info["since_at"] < known[n]["since_at"]:

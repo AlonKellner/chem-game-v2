@@ -534,6 +534,10 @@ private:
 
 public:
 	// the reactions of the equilibrium law (what invariant P1 is checked for)
+	// (Stage 591) what the last step's walls' faces took and gave, a row a knot (the lab follows where it lies by them)
+	const std::vector<Deposited> &deposited() const { return deposited_; }
+	// (Stage 591) what burnt off each wall's face in the last step (Stage 538's rows, traced or not)
+	const std::vector<BurntOff> &burnt_off() const { return burnt_off_; }
 	const std::vector<Reaction> &equilibria() const { return equilibria_; }
 	// the reactions with a rate law, in the order the tally counts them
 	const std::vector<Reaction> &rated() const { return reactions_; }
@@ -830,8 +834,11 @@ private:
 	std::vector<int32_t> own_liquid_;
 	// (Stage 572, GAME_SPEC §6 "Across a boundary") each equilibrium of one dissolved species to one liquid, X(aq) -> Y(l)
 	// (iodine's): what crosses a boundary between two liquids as the one in a layer's water and the other among its liquids
+	// (Stage 623) and the dissolved species a fast equilibrium makes of X one to one, X + B -> S (triiodide, I2 + I- -> I3-;
+	// starch's iodine): each holds X in a layer's water in proportion to X's own activity
 	struct Partner {
 		int32_t dissolved = -1, liquid = -1;
+		std::vector<int32_t> holders;
 	};
 	std::vector<Partner> partners_;
 	std::vector<uint64_t> could_, could_rate_; // project()'s and react()'s scratch

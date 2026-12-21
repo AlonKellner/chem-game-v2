@@ -1,11 +1,11 @@
-{"digest":"4043ad1c487c006d1456a34fed09546415071c75d429a7aeec4f8a7a141a8ff8","do":"step 1: Two tubes into the rotor","i":0,"step":0}
-{"digest":"2dd8d0a3adaa97a21562de57b39c46df80208375d94838d8a7e6f68d13f37127","do":"step 2: Three days at 45 000 rpm","i":1,"step":0}
-{"digest":"1e18b53567e9ae30fb5066092fd9cd1b9d39bfd5b80df27530d1447ff76434ff","do":"step 3: The gradient makes itself","i":2,"step":1583}
-{"digest":"11abe907f7b7ce30dbf72e7f83faf80f6578d48ce4c94063d0ed83c4df23bf77","do":"step 4: Out of the rotor","i":3,"step":1583}
-{"digest":"8bdb685906b513b171ee3e7dc9f3fa2571b7be4b78bd9bc1e2d1b7c617b71a6b","do":"step 5: A drop from the nylon band","i":4,"step":1583}
-{"digest":"8f8d254d2312c9a51ee46a39c3afa9461a051ebac021251cf08d8560d70e13a0","do":"step 6: Its index","i":5,"step":1583}
-{"digest":"6433ded8753773a1783926e5ecdfed3d75f8392579bb898a725079d02391b1fe","do":"step 7: A drop from the PMMA band","i":6,"step":1583}
-{"digest":"db943d608be8e587d69826658b2e18141145aa9deaf5a5907a76a86f23427c97","do":"step 8: Its index","i":7,"step":1583}
-{"digest":"05dbb6904a0230d0b7f70898223a0c3e9ab3302a2039bed29af8d0de589f2aca","do":"step 9: A drop from the PET band","i":8,"step":1583}
-{"digest":"ed5fc5a1c1737b572cc83c44b793ba91b13b949fb12f926b09002261b18379e0","do":"step 10: Its index","i":9,"step":1583}
-{"digest":"ed5fc5a1c1737b572cc83c44b793ba91b13b949fb12f926b09002261b18379e0","do":"the report","i":10,"step":1583}
+{"digest":"3c676de7d3e5f30e69dfe3eb309794d43d2f4dcc7f86cb7b5646f14d2fa833b9","do":"step 1: Two tubes into the rotor","i":0,"step":0}
+{"digest":"6debf8a58967b3ec784896878075cb2d500e77482aed195ca7602e6a103921d7","do":"step 2: Three days at 45 000 rpm","i":1,"step":0}
+{"digest":"dd9bb0ed38c659b8c6cc49ce1e41fcb89b9b7dfacd6d712bd67457d2a941164a","do":"step 3: The gradient makes itself","i":2,"step":1583}
+{"digest":"c6da416d742093660195a7eae326ce68647ce772fa48fec49aa7b73237229218","do":"step 4: Out of the rotor","i":3,"step":1583}
+{"digest":"61da9dfa71e575ca61ac24ab92730bc6e1385ed4b8cd73803c581a555b24cde7","do":"step 5: A drop from the nylon band","i":4,"step":1583}
+{"digest":"023f22346d97fb008937b6a4f9117aa57a86dfdaaeb5caa73b657c1ece37783f","do":"step 6: Its index","i":5,"step":1583}
+{"digest":"4d8fad5dd3db3ec9f3be512953db4abe9f4c50cdbeafd31772e007b41e32deb6","do":"step 7: A drop from the PMMA band","i":6,"step":1583}
+{"digest":"46123a2274111ff3ef3151c6ab331002054b455029b7de1cd45b0efcd56675f6","do":"step 8: Its index","i":7,"step":1583}
+{"digest":"972a7171f53951a4fc27736d671e5b4009ace956a87c40db7ee5e81d9bcc6eee","do":"step 9: A drop from the PET band","i":8,"step":1583}
+{"digest":"0045832a5c2c5d64bfc36928b6aff5bc305075e57af338dbd5e770c32ac0eafe","do":"step 10: Its index","i":9,"step":1583}
+{"digest":"0045832a5c2c5d64bfc36928b6aff5bc305075e57af338dbd5e770c32ac0eafe","do":"the report","i":10,"step":1583}

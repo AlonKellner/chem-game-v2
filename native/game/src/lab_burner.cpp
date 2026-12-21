@@ -63,15 +63,34 @@ auto Lab::Impl::lay_soot(Item &x, const flame::Flame *f) -> void {
 	const Item *v = x.under >= 0 ? &items[static_cast<size_t>(x.under)] : nullptr;
 	const glass::Vessel *g = v != nullptr ? glass::find(v->glassware, v->nominal_ml) : nullptr;
 	std::vector<double> rates;
+	if (v != nullptr) { // (Stage 591: where its soot lies, as it lays it now; none laid, none)
+		auto &laid_at = items[static_cast<size_t>(x.under)].laid_at;
+		laid_at.erase(std::remove_if(laid_at.begin(), laid_at.end(), [](const auto &l) { return l.first == chem::builtin::graphite.index; }), laid_at.end());
+	}
 	if (f != nullptr && g != nullptr && !v->rings.empty() && knob_on(x, knobs::Knob::BurnerSoot) && x.gas.stands == Item::AT_MOUTH) {
 		const flame_field::Point set{ x.valve, x.air_open() };
 		if (const auto share = [&](double along) { return flame_field::soot_under(make_of(x).kind, set, make_of(x).gap, along); }; share(0.0) > 0.0 || share(0.02) > 0.0 || share(0.05) > 0.0) {
-			const std::vector<walls::Ring> &shape = shape_of(g).rings;
+			const std::vector<walls::Ring> shape = rings_now(*v, g); // (Stage 591: as its wall stands)
 			std::vector<double> heights;
 			for (size_t k = 1; k < shape.size(); ++k) {
 				heights.push_back(shape[k].to * 1e-2);
 			}
 			rates = flame::soot_laid(*f, *g, heights, heated_k(x), share);
+			// (Stage 591) and at its wall's knots: where on its wet and dry walls the soot it lays lies
+			std::vector<double> tops;
+			for (size_t j = 0; j < walls::KNOTS; ++j) {
+				tops.push_back(walls::knot_from(*g, j + 1) * 1e-2);
+			}
+			std::vector<double> at = flame::soot_laid(*f, *g, tops, heated_k(x), share);
+			at.erase(at.begin()); // (the floor's)
+			auto &laid_at = items[static_cast<size_t>(x.under)].laid_at;
+			const auto graphite = chem::builtin::graphite.index;
+			const auto row = std::find_if(laid_at.begin(), laid_at.end(), [&](const auto &l) { return l.first == graphite; });
+			if (row != laid_at.end()) {
+				row->second = std::move(at);
+			} else {
+				laid_at.emplace_back(graphite, std::move(at));
+			}
 		}
 	}
 	std::vector<EdgeId> laid(v != nullptr ? v->rings.size() : 0), stray;
@@ -217,21 +236,49 @@ auto Lab::Impl::set_burner(Item &x) -> void {
 
 // (Stage 538, GAME_SPEC §11 "Soot") its soot burns off where its wall is hot, in the room's air: the share of a ring's gone
 // a second (Edge::burnt), along the ring's face to the room (Stage 441). Less than a ten-millionth a second (a third of a
-// year) is none: a wall under some 350 C keeps its soot. Said as it first goes in hours (some 490 C)
+// year) is none: a wall under some 350 C keeps its soot. Said as it first goes in hours (some 490 C). (Stage 591) A wall
+// cell's by its knots: each at the profile's temperature there, the cell's share the mean of its knots' by what lies at
+// each (so a crucible's hot foot burns clean while its cool rim keeps its black), each knot's kept (`burnt_at`) for
+// what burns off to come off where it burns (follow_knots)
 auto Lab::Impl::burn_soot_off(Item &x) -> void {
 	constexpr double KEEPS_K = 600.0, LEAST_PER_S = 1e-7, SAID_PER_S = 1e-4;
 	World &w = world();
 	double was = 0.0, now = 0.0; // (its fastest ring's)
-	for (size_t k = 0; k < x.rings.size(); ++k) {
-		double wall_k = 0.0;
-		w.temperature(x.rings[k], wall_k);
-		double per_s = 0.0;
-		if (wall_k > KEEPS_K && w.amount(x.rings[k], chem::builtin::graphite).quanta > 0) {
-			find_room_faces(x);
+	double oxygen_pa = -1.0;
+	const auto rate = [&](double wall_k) {
+		if (!(wall_k > KEEPS_K)) {
+			return 0.0;
+		}
+		if (oxygen_pa < 0.0) {
 			double gas = 0.0;
 			w.snapshot_cell(air).amount.each([&](size_t s, int64_t n) { gas += table().species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? static_cast<double>(n) : 0.0; });
-			per_s = gas > 0.0 ? flame::soot_burnt_per_s(wall_k, 101325.0 * static_cast<double>(w.amount(air, chem::builtin::oxygen).quanta) / gas) : 0.0;
-			per_s = per_s >= LEAST_PER_S ? per_s : 0.0;
+			oxygen_pa = gas > 0.0 ? 101325.0 * static_cast<double>(w.amount(air, chem::builtin::oxygen).quanta) / gas : 0.0;
+		}
+		const double per_s = oxygen_pa > 0.0 ? flame::soot_burnt_per_s(wall_k, oxygen_pa) : 0.0;
+		return per_s >= LEAST_PER_S ? per_s : 0.0;
+	};
+	const glass::Vessel *g = x.rings.size() == 3 && x.profile.length() > 0.0 ? glass::find(x.glassware, x.nominal_ml) : nullptr;
+	x.burnt_at.clear();
+	for (size_t k = 0; k < x.rings.size(); ++k) {
+		double per_s = 0.0;
+		if (w.amount(x.rings[k], chem::builtin::graphite).quanta > 0) {
+			find_room_faces(x);
+			if (g != nullptr && k > 0) {
+				// its knots' rates, each at the profile's temperature at its middle, weighed by the soot lying there
+				const std::vector<double> held = knots_held(x, k, chem::builtin::graphite, 1.0);
+				x.burnt_at.resize(walls::KNOTS, 0.0);
+				for (size_t j = 0; j < held.size(); ++j) {
+					if (held[j] > 0.0) {
+						const double mid_cm = 0.5 * (walls::knot_from(*g, j) + walls::knot_from(*g, j + 1));
+						x.burnt_at[j] = rate(x.profile.at((mid_cm - x.profile_from) * 1e-2));
+						per_s += held[j] * x.burnt_at[j];
+					}
+				}
+			} else {
+				double wall_k = 0.0;
+				w.temperature(x.rings[k], wall_k);
+				per_s = rate(wall_k);
+			}
 		}
 		if (k < x.room_faces.size()) {
 			const double before = w.edges()[static_cast<size_t>(x.room_faces[k].index)].burnt;
@@ -250,6 +297,12 @@ auto Lab::Impl::burn_soot_off(Item &x) -> void {
 auto Lab::Impl::set_burners() -> void {
 	for (Item &x : items) {
 		set_burner(x);
+	}
+}
+
+auto Lab::Impl::burn_soots() -> void {
+	// (Stage 591) after the walls' pass: a wall's profile (made again after a load there) says where its soot burns
+	for (Item &x : items) {
 		if (!x.retired) {
 			burn_soot_off(x);
 		}
