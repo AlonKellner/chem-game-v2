@@ -1,5 +1,86 @@
 # GAME_SPEC version history
 
+## 0.647.7 (2026-12-20, Stage 635; a flame's rungs solved faster, to the same bits)
+
+- `docs/TDD_635_RUNGS_FASTER.md` (T-BURN; GAME_SPEC §12.5; no behaviour, no record changes: every rung the same bits).
+  - **Where a rung's time goes, measured**:
+    - 94 % of the solver's steps are in steady rungs;
+    - the dense cosine transform is a third of a large free rung's time;
+    - no blanket cut of a rung's settling or averaging keeps a puffing flame within its own noise.
+  - **The solver is faster, bit for bit**:
+    - the departure points and the temperatures are worked out once a step;
+    - the cosine transform takes two rows and four modes at a time;
+    - a rung's rows are split over threads, so a column's free rung, solved before its floors, takes all of a runner's
+      cores.
+    - On the runners, five heavy columns take 1510 s where they took 2829 s (1.9x), each of 57 rungs the same bytes.
+  - **A rung is keyed by the solver's declared revision** (`flame_field::SOLVER_REVISION`), not its source text, so a
+    change that keeps every bit solves no rung again. Revision 1 is the old source digest: no rung was solved again.
+  - **lab_tests' `flame_revision`**: a sample of every kind of rung (free and floored, steady and puffing, each burner
+    and fuel, a side) is solved again to its last bit against the rung the build took, wherever the solver changes. It
+    fails where a change moved a rung and its revision did not.
+
+## 0.647.6 (2026-12-20, Stage 612; a vessel taken up, on the GPU: findings only)
+
+- `docs/TDD_612_TAKEN_UP.md` (GAME_SPEC §12.3 "What moves is shown where it is", §18 `O50`; R-SMOOTH-1). Findings only:
+  nothing in the game changes, and no record moves.
+  - Since Stage 557, a vessel taken up eases nearer. Its picture changes in place at every pixel, so the carry cannot
+    take it. Its pixels wait their turns, and its rim, covered a little more each frame, shows the wall while it waits.
+    Measured on the CPU: stepping the rim at once holds O50 for the take-up. Letting the waiting pixels take their
+    traced neighbours' pictures (Stage 583's fill) cuts the tear further.
+  - Main's failing GPU carry record (`close`, seen 2.4 times closer) is not this: its failing frames are the zoomed
+    carry's first, lagging on the GPU alone, untouched by every rule tried. Left open with the next step to take; the
+    study's code taken out within its time box.
+
+## 0.647.5 (2026-12-20, Stage 634; the freezing mixture measured two ways)
+
+- `docs/TDD_634_FREEZING_MEASURED_TWO_WAYS.md` (T-REN-ZOOM-20; R-GPU-5). Findings only: nothing in the game changes.
+  - **The freezing mixture seen close is not slower than at Stage 573.** Its 15.0 ms held at 6x was timed with the
+    person playing 20 s before the close views; the census plays 60 s, and its 22 to 24 ms is the bath 40 s further on.
+    On main: 15.7 ms the one way, 21.0 the other. Stage 568's own tree gives the census's numbers too (TDD 625 §1).
+
+## 0.647.4 (2026-12-20, Stage 642; main's sanitizers finish at least every four hours)
+
+- `docs/TDD_642_SANITIZERS_DUE.md` (dev cycle; no behaviour, no record changes).
+  - **Main's sanitizer run takes as many shards at once as end it within four hours of the last that finished**, three
+    at least, by that run's own shard hours; every one where it is late. Beside a train it took three (Stage 391),
+    which made a run of ten hour-long shards 4.5 hours, and the run waiting behind it started only then: on 2026-12-20
+    none finished for five hours.
+
+## 0.647.3 (2026-12-20, Stage 641; the GPU's queue by expected minutes, a hold past them giving way)
+
+- `docs/TDD_641_GPU_BY_MINUTES.md` (dev cycle; no behaviour, no record changes).
+  - **The GPU's waiters rank by their expected minutes, the shortest first**, no longer by a short/long class. A
+    3-minute `carry-gpu` was "long" like a 2-hour study and waited behind it (up to 50 minutes today). Each run
+    declares its minutes (`--minutes`, `GPU_MINUTES=`), or they are its own past runs' median. One passed over long
+    enough still goes first.
+  - **A hold past its minutes gives way at its next turn**: a study's next GPU run waits while the GPU goes to whoever
+    is waiting, then the study takes it back, its limit moved by the time it was without it.
+
+## 0.647.2 (2026-12-20, Stage 628; what waited too long is put to the Inbox with its owner)
+
+- `docs/TDD_628_ALARMS_WITH_OWNERS.md` (dev cycle; no behaviour, no record changes).
+  - **Main's known failures open past 3 h, and branches left out of the queue past 3 h** (`tools/alarms.py`).
+    - Each is put to the Inbox once, as a question naming its owner. For a failure, the owner is the stage landed
+      between its last pass and its first failure: one of several, to bisect, or Dev. For a branch, it is that
+      branch's session.
+    - Every make in the owner's worktree says it (`!! alarm`) while it holds.
+    - It is put again after 12 h if the Inbox answered it and it still holds.
+  - The check runs at every make, once in 10 minutes on the machine, and reads what the conductor already read of
+    GitHub. `make alarms` lists what holds.
+  - The baseline it is measured against: the KPI over the 24 h to 11:52 read 36.2 h left out after failed trains, and
+    0.35 h of main red per landed stage.
+
+## 0.647.1 (2026-12-20, Stage 632; a train with no verdict from CI is queued again, not failed)
+
+- `docs/TDD_632_NO_VERDICT_IS_NO_FAILURE.md` (dev cycle, a fix forward; no behaviour, no record changes).
+  - **A train's run still going at the wait's end is waited for** while its jobs keep finishing (one in the last
+    30 minutes), up to 4 hours from its push. Stage 626's train was failed at 90 minutes on 2026-12-20 with its last
+    shards still running for runners, its one failure main's known `lab_tests.rest.8`; 626 was put out of the queue.
+  - **Past those, its branches are queued again as they were**, never failed: its run cancelled, the next train gated
+    afresh. A second such train within a day asks the inbox (the runners or the limits).
+  - A failed run whose failures GitHub did not give at the first read is read again before the train is failed: a
+    run that failed only on main's known failures is the train's pass.
+
 ## 0.647.0 (2026-12-20, Stage 647; a flask stood in a bath is held over it while the panel asks, and goes down into it)
 
 - `docs/TDD_647_INTO_THE_BATH.md` (GAME_SPEC §13.3; dumas's SM1 step 7, the inbox's order with Stage 646's sign-off).
