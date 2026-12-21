@@ -244,6 +244,21 @@ The fix (question 116, the inbox on the user's behalf, 2026-12-21):
 
 Every rung under the bench re-keys (the Body hash gains the shape and the seeing), 42 columns on the runners.
 
+**The first solve's faults, found by its tests** (2026-12-21; run/stage-648/3e5614331), and a third cause:
+- *A box as high as a cone that is not there.* A rung's box reached the front its premixed inner cone would have free.
+  Near the rich limit the flame's speed goes to nothing and the front far up: boxes of 114.6 mm (the cap), and 330 to
+  660 mm once opened, over light ending 55 to 96 mm up. The light lay in 4 to 8 of the grid's 48 rows and was blended,
+  by shares of the box, with a neighbour's lying in all of them. So a box at the cap was not always light cut there,
+  as this section first said of all 28: the lazy rungs' was (0.05 of the ladder: light to 125 mm), the middle rungs'
+  was an empty box. Under a body the cone's box now ends at the body's bottom, where its light does; a test holds each
+  such rung's light to over 0.7 of its box's height.
+- *The shimmer folded.* The hot gas's columns had lost their far half with the light's. It gives no light: it bends the
+  wall's on all of its way past the body. A pixel's box was seen from -0.37 px a side (a fold) at 7x. The hot gas keeps
+  both halves (`seen_columns`' `through`), the body's cells still none of it.
+- *The valve under a gauze or a crucible*: the inner cone's light changed 2.9 and 3.1 % of its most in one of 400 steps
+  at 0.753 (SM1's allowance 2.5 %), between two rungs of boxes of unlike heights.
+Both corrections re-key the rungs under the bench again; free rungs keep their bits.
+
 **Left to its own stage: the light behind a glass seen through it** (the inbox, on the fix, 2026-12-21). A beaker is
 clear: a flame curling up behind it should be seen through its glass and what it holds, dimmed by them. The flame is
 drawn as bodies of the optics pass (`OpticsBody::Cone`) at the burner's depth; the far half would be a second set of
