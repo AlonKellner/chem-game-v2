@@ -464,6 +464,11 @@ every smell":
     of several optima need not be one, so it is scored again and polished from there where it scores worse; the
     cost said in hours. The number of starts by what the spread between starts says. The plan is asked of the
     inbox before it is built.
+24. **The review page approved, its defaults taken** (the user, 2026-12-21, inbox request 101: "The defaults are
+    good, approved the review page."): the standard room smell level 0.33; the pulse and the drift as designed;
+    the edge a pixel wide; the go for the game stages (T-SMELL-5d to 8). No row called wrong. Asked with it: a
+    small test of the edge's width as a number the finding learns (a pixel today), taken only if the gain is
+    clear.
 
 **What "works" means (the second plan's measures),** scored on held-out smells by an encoder that took no part in
 training, and on the lab's rows as a set: D1 each lab smell recognised among the others; D2 no two different smells
@@ -498,8 +503,8 @@ frame).
   The strength of the alteration (0.3), the likeness under which a compound has no relative (0.45) and no dice on
   a threshold are the user's (§9, 20). Open, for the user's review: the wide rows' drafted words (no person has
   read them: what a draft says wrongly its look says too), and with them the pairs the eye cannot tell apart.
-- **The standard room smell level** and the gain's time constants are design values: the review page shows the same
-  scene at three levels for the user to pick.
+- **The standard room smell level** is 0.33 (the user's review, §9, 24); the gain's time constants are design
+  values, set with the overlay.
 - **What ships.** The rows' sources that may ship (PubChem's hazard statements, measured thresholds as facts) are
   the table's, and since the user's decision of 2026-12-21 (§9, 21) the fragrance labels and Dravnieks' profiles
   with them, while the game is not sold. The question of numbers trained with those labels is closed by it.

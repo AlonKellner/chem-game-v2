@@ -163,6 +163,20 @@ smell level; the pulse's and the drift's design values; the edge; the go for the
   runs `table:lab_d8:sharp` and `table:wide:sharp` and no other run moves.
 - `SKIP_GODOT=1 make gate`: ok (core, ctest, goldens). No digest, record or session of the game moves.
 
+## 8. The review (the user, 2026-12-21; inbox request 101)
+
+"The defaults are good, approved the review page." No answers file was saved: every default and recommendation is
+taken. So: **the standard room smell level is 0.33**; the pulse (a period of 3 s, up for 1 s, a peak of 0.4, the
+face 0.45 of a look's unit) and the drift (0.11 and 0.07 of a look's unit a second) as they are; **the edge a pixel wide**; and **the
+go for the game stages** (the data and the reader, the smell at a point, cursor mode, the overlay). No row's words
+or look was called wrong; the lab's 43 rows stand as they are, the wide table's drafts are the next stage's to
+write again (§6).
+
+Asked with it, for the next stage: a small test of **the edge's width as a number the finding learns**, a pixel
+wide as today, reported against a pixel on the lab's 43 (recognition, words read, look-alike pairs), with the
+widths it settles on and whether they stay drawable at every zoom. Taken only if the gain is clear ("worth
+considering").
+
 ## Phases
 
 | Phase | What | State |
@@ -172,4 +186,4 @@ smell level; the pulse's and the drift's design values; the edge; the go for the
 | 3 | The review page, checking itself in a headless browser; its answers read | done |
 | 4 | The store held to its most | done |
 | 5 | Documents, gate | done |
-| 6 | **The user's review is the sign-off**: the page looked over, its answers saved and read | |
+| 6 | **The user's review is the sign-off**: the page looked over; its defaults taken (inbox request 101) | done |
