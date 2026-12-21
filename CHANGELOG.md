@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-21, Stage 688; a model as the beginner)
+## 0.688.0 (2026-12-21, Stage 688; a model as the beginner)
 
 - `docs/TDD_688_A_MODEL_AS_THE_BEGINNER.md`. No behaviour of the lab, no picture and no record moves.
 - **`tools/beginner.py EXPERIMENT`**: a model plays an experiment's tutorial by text as a first-year student would, given the
