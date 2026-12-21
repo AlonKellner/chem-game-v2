@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## 0.685.2 (2026-12-21, Stage 681; how the engine is evaluated, and on what)
+
+- `docs/TDD_681_EVALUATION_PROTOCOL.md`, `docs/EVALUATION.md`. Documents only: no behaviour of the lab and no record moves.
+- **The engine is to be judged on 60 published, independently repeated experiments it was not fitted to**: 12 for
+  development, 24 for validation, 24 for a sealed test set. What qualifies, how they are chosen, what is excluded because
+  our data already holds it, and the score with its baseline are fixed before any of them is run.
+
 ## 0.685.1 (2026-12-21, Stage 668; the golden records run again when the game's code changes)
 
 - `docs/TDD_668_SCRIPTS_KEYED_BY_THEIR_BINARY.md`. Tooling only: no behaviour of the lab and no record moves.
