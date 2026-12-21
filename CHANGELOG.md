@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-21, Stage 654; the wide table of looks found, and a compound with no row on the rows' own numbers)
+## 0.656.6 (2026-12-21, Stage 654; the wide table of looks found, and a compound with no row on the rows' own numbers)
 
 - `docs/TDD_654_SMELL_WIDE_TABLE.md` (T-SMELL-5b2; R-SMELL-9, R-SMELL-1 partly). Research tools only
   (`tools/smell/`, outside every gate): the game is as it was, no digest or record of it moves.
