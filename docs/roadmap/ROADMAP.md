@@ -108,6 +108,20 @@ the picture looks on its own, not against the truth; those that gain are shown, 
 | T-REN-ZOOM-17 | Fizz seen close. **Stage 590** (`docs/TDD_590_FIZZ_CLOSE.md`), findings: fizz's slow frames at 6x are its flask coloured again at each step (its blue deepening), not its bubbles (a seventh of a frame). A lattice of ratios (strips coloured from their beams, the pixels between taking their change) halved the step's colouring and held to the beams, but gained a player's frames nothing beyond the spread (held 6x 8.92 ms against 8.75): built and dropped. Open: the lean pass's 7 to 10 ms a governed frame after a step | M | ZOOM-16 | R-GPU-5 |
 | T-REN-ZOOM-18 | A player's frames after a step. **Stage 610** (`docs/TDD_610_COLOURING_AFTER_A_STEP.md`), findings: fizz's lean pass after a step colours 45,000 to 51,000 pixels a frame for eight frames, 170 ns each; listing them again costs a millisecond at most. A fifth of fizz's frame seen close is a changed pixel's second colour (its bubbly body left out, Stage 233): without it, held at 6x 7.6 ms governed from 9.5. Its cost is its bands' light, not its walk of the kept beams (0.15 ms of the 2), so one walk for both colours cannot reach 8.33 ms: not built. Open: the second colour taken from the first, approximate (the user's look) | M | ZOOM-17 | R-GPU-5 |
 | T-REN-ZOOM-19 | Fizz's second colour by ratio. **Stage 622** (`docs/TDD_622_SECOND_COLOUR_BY_RATIO.md`): a changed pixel's second colour (its bubbles left out) taken from its first's change where its colour alone changed, read exactly once its changes, counted by how far its colour moved, reach 16 (O51: within 1 on the eye metric). Governed, fizz held at 6x 7.8 ms from 8.9, settling 8.5 from 9.8 | M | ZOOM-18 | R-GPU-5 |
+| T-REN-ZOOM-20 | The freezing mixture seen close, measured two ways. **Stage 634** (`docs/TDD_634_FREEZING_MEASURED_TWO_WAYS.md`), findings: not slower since Stage 573. Its 15.0 ms held at 6x was the person's 20 s before the close views, the census's 22 to 24 is 60 s (on main 15.7 and 21.0). Open: why the bath a minute in costs 5 to 7 ms more | S | ZOOM-19 | R-GPU-5 |
+| T-REN-ZOOM-21 | A tube frozen through seen close. **Stage 636** (`docs/TDD_636_FROZEN_THROUGH.md`): a vessel that holds no liquid lays no liquid's level nor vortex (O52); the freezing mixture's tubes, frozen through a minute in, no longer tell their whole body changed at every step. Governed at 6x held 20.9 ms to 19.6, arriving 20.8 to 17.1. Open: the bath's own work, a record of the bodies a beam met (TDD 573 §3) | S | ZOOM-20 | R-GPU-5 |
+| T-REN-ZOOM-22 | The track closed. **Stage 651** (`docs/TDD_651_ZOOM_TRACK_CLOSED.md`), findings: what is built and what is left, below. | S | ZOOM-21 | R-GPU-5 |
+
+**Closed 2026-12-21** (Stage 651; the Inbox, on the user's behalf, request 86: deep renderer problems are deferred).
+ZOOM-6 and ZOOM-7 are not built. What is left, for whoever takes it up (`docs/TDD_651_ZOOM_TRACK_CLOSED.md` §2):
+
+- **Still over 8.33 ms held at 6x:** the freezing mixture a minute in, about 19.5 ms (15.7 at 20 s). About 13 ms of it
+  is the full pass: the bath's vortex, ice fronts and brine creep under some 200,000 pixels at every step. The mixtures,
+  19.6 to 20.7 ms, are Stage 538's soot (FPS's TDD 625), not this track's.
+- **What would take them further:** a record of the bodies a beam met (TDD 573 §3; 15 to 25 % of what is retraced, not
+  enough alone); the slurry's physics damping the vortex (TDD 573 §6); ZOOM-6; and ZOOM-7, render scale with an
+  upscaler, the one change bounded by construction.
+- `LAB_MEMBERS_BENT=0` stays refused (the user, Stage 465).
 
 ### T-KNOB: feature knobs (`FEATURE_KNOBS.md`)
 
