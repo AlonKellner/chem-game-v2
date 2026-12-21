@@ -120,7 +120,7 @@ would be the test set.
 - It is run at the first score and then at most once a milestone, each run logged here.
 
 **What this does not close.** Sessions on this project use the user's own GitHub login, so a session could technically approve
-such a run itself: that is forbidden, and would show in the environment's log. The session that made the list (Year1) has
+such a run itself: that is forbidden, and would show in the environment's log. The session that made the list (Year1, with its subagents) has
 read the test cases, and its transcript is on this Mac under the same user as every other session: no session reads its
 transcript or its files, and Year1 mends nothing in the engine. These are rules, not locks.
 
