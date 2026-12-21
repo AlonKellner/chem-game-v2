@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## 0.685.0 (2026-12-21, Stage 685; a tutorial followed without seeing its card)
+
+- `docs/TDD_685_TUTORIAL_WORDS.md` (GAME_SPEC §13.18, D28; R-TEACH-5). No behaviour of the lab, no picture and no record moves.
+- **The tutorial's words are in the screen's element tree**: the step's title and text (`tutorial:card`), why, what the clock
+  does, and each check with whether it is done. A screen reader found only the card's "strict" button there.
+- **"Read aloud" says each step once as it comes**, and the whole card again when Tab stops on it.
+
 ## 0.667.4 (2026-12-21, Stage 661; a block melts from its faces: it lets go of its glass and floats up whole)
 
 - `docs/TDD_661_BLOCK_LETS_GO.md` (T-LIQ-21's rest; the inbox, questions 104 and 105). GAME_SPEC §11 "A block melts
