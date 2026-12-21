@@ -19,6 +19,91 @@
     and fuel, a side) is solved again to its last bit against the rung the build took, wherever the solver changes. It
     fails where a change moved a rung and its revision did not.
 
+## 0.647.6 (2026-12-20, Stage 612; a vessel taken up, on the GPU: findings only)
+
+- `docs/TDD_612_TAKEN_UP.md` (GAME_SPEC §12.3 "What moves is shown where it is", §18 `O50`; R-SMOOTH-1). Findings only:
+  nothing in the game changes, and no record moves.
+  - Since Stage 557, a vessel taken up eases nearer. Its picture changes in place at every pixel, so the carry cannot
+    take it. Its pixels wait their turns, and its rim, covered a little more each frame, shows the wall while it waits.
+    Measured on the CPU: stepping the rim at once holds O50 for the take-up. Letting the waiting pixels take their
+    traced neighbours' pictures (Stage 583's fill) cuts the tear further.
+  - Main's failing GPU carry record (`close`, seen 2.4 times closer) is not this: its failing frames are the zoomed
+    carry's first, lagging on the GPU alone, untouched by every rule tried. Left open with the next step to take; the
+    study's code taken out within its time box.
+
+## 0.647.5 (2026-12-20, Stage 634; the freezing mixture measured two ways)
+
+- `docs/TDD_634_FREEZING_MEASURED_TWO_WAYS.md` (T-REN-ZOOM-20; R-GPU-5). Findings only: nothing in the game changes.
+  - **The freezing mixture seen close is not slower than at Stage 573.** Its 15.0 ms held at 6x was timed with the
+    person playing 20 s before the close views; the census plays 60 s, and its 22 to 24 ms is the bath 40 s further on.
+    On main: 15.7 ms the one way, 21.0 the other. Stage 568's own tree gives the census's numbers too (TDD 625 §1).
+
+## 0.647.4 (2026-12-20, Stage 642; main's sanitizers finish at least every four hours)
+
+- `docs/TDD_642_SANITIZERS_DUE.md` (dev cycle; no behaviour, no record changes).
+  - **Main's sanitizer run takes as many shards at once as end it within four hours of the last that finished**, three
+    at least, by that run's own shard hours; every one where it is late. Beside a train it took three (Stage 391),
+    which made a run of ten hour-long shards 4.5 hours, and the run waiting behind it started only then: on 2026-12-20
+    none finished for five hours.
+
+## 0.647.3 (2026-12-20, Stage 641; the GPU's queue by expected minutes, a hold past them giving way)
+
+- `docs/TDD_641_GPU_BY_MINUTES.md` (dev cycle; no behaviour, no record changes).
+  - **The GPU's waiters rank by their expected minutes, the shortest first**, no longer by a short/long class. A
+    3-minute `carry-gpu` was "long" like a 2-hour study and waited behind it (up to 50 minutes today). Each run
+    declares its minutes (`--minutes`, `GPU_MINUTES=`), or they are its own past runs' median. One passed over long
+    enough still goes first.
+  - **A hold past its minutes gives way at its next turn**: a study's next GPU run waits while the GPU goes to whoever
+    is waiting, then the study takes it back, its limit moved by the time it was without it.
+
+## 0.647.2 (2026-12-20, Stage 628; what waited too long is put to the Inbox with its owner)
+
+- `docs/TDD_628_ALARMS_WITH_OWNERS.md` (dev cycle; no behaviour, no record changes).
+  - **Main's known failures open past 3 h, and branches left out of the queue past 3 h** (`tools/alarms.py`).
+    - Each is put to the Inbox once, as a question naming its owner. For a failure, the owner is the stage landed
+      between its last pass and its first failure: one of several, to bisect, or Dev. For a branch, it is that
+      branch's session.
+    - Every make in the owner's worktree says it (`!! alarm`) while it holds.
+    - It is put again after 12 h if the Inbox answered it and it still holds.
+  - The check runs at every make, once in 10 minutes on the machine, and reads what the conductor already read of
+    GitHub. `make alarms` lists what holds.
+  - The baseline it is measured against: the KPI over the 24 h to 11:52 read 36.2 h left out after failed trains, and
+    0.35 h of main red per landed stage.
+
+## 0.647.1 (2026-12-20, Stage 632; a train with no verdict from CI is queued again, not failed)
+
+- `docs/TDD_632_NO_VERDICT_IS_NO_FAILURE.md` (dev cycle, a fix forward; no behaviour, no record changes).
+  - **A train's run still going at the wait's end is waited for** while its jobs keep finishing (one in the last
+    30 minutes), up to 4 hours from its push. Stage 626's train was failed at 90 minutes on 2026-12-20 with its last
+    shards still running for runners, its one failure main's known `lab_tests.rest.8`; 626 was put out of the queue.
+  - **Past those, its branches are queued again as they were**, never failed: its run cancelled, the next train gated
+    afresh. A second such train within a day asks the inbox (the runners or the limits).
+  - A failed run whose failures GitHub did not give at the first read is read again before the train is failed: a
+    run that failed only on main's known failures is the train's pass.
+
+## 0.647.0 (2026-12-20, Stage 647; a flask stood in a bath is held over it while the panel asks, and goes down into it)
+
+- `docs/TDD_647_INTO_THE_BATH.md` (GAME_SPEC §13.3; dumas's SM1 step 7, the inbox's order with Stage 646's sign-off).
+  - **What is let go over another vessel stays where the hand let it go while the panel asks**, rising until its foot
+    is over the other's mouth. In a view seen closer it was drawn far off, at a corner of the screen, for as long as the
+    panel asked: the pointer is then the panel's, in the screen's pixels, and was laid out as if it were the room's.
+    It then followed the pointer to the panel's button, and glided back from there.
+  - **Stood in the other, it goes down into it from over its mouth, and the liquid rises as it goes in**, where the
+    level rose by 4.5 cm in one frame (dumas's bath).
+  - **What is in hand is at the pointer in the room's frame wherever the view is**, also over the view's buttons, a
+    panel or the notebook: a vessel, a part, a probe's tip, a camera's frame, a wire or a lead in hand. Carried over the
+    view's buttons in a view seen closer, dumas's flask jumped 690 px in a frame.
+
+## 0.646.1 (2026-12-20, Stage 623; iodine and iodide)
+
+- `docs/TDD_623_TRIIODIDE.md` (GAME_SPEC §6 Across a boundary; T-SEP-13 part 6, R-SEP-3, R-SEP-6).
+  - **Iodide water passes iodine across a still boundary as it should.** The water's triiodide, which gives up its iodine as
+    the free iodine goes, now counts as what the water holds: an oil over iodide water takes its iodine in hours, as a shake
+    gives it at once, where before it stood nearly still. A general rule: any form a fast equilibrium makes one to one of what
+    crosses (starch's iodine too).
+  - **A new experiment, `triiodide`:** iodine in an oil shaken with water and with potassium iodide water, each water
+    titrated: the share, and triiodide's constant, by the distribution method.
+
 ## 0.646.0 (2026-12-20, Stage 646; a flask lifted out of a bath rises out of it, the bath's level falling)
 
 - `docs/TDD_646_OUT_OF_THE_BATH.md` (GAME_SPEC §13.3; dumas's SM1 row 12, the inbox's order, user-approved).

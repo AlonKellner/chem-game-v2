@@ -246,7 +246,8 @@ auto Ui::Impl::lands() -> void {
 		if (i == drag || (carrying_group() && chosen(i) && view.items[static_cast<size_t>(i)].place == "bench")) {
 			const Rect from_r = i == drag ? taken(drawn(i)) : drawn(i); // (Stage 557: from where it is seen)
 			float angle = 0.0f, pivot_x = 0.0f, pivot_y = 0.0f;
-			const int in = view.items[static_cast<size_t>(i)].place == "in" ? holder_of(i) : -1; // (Stage 646: lifted out of it, let go)
+			// (Stage 646: lifted out of it, let go; Stage 647: held over it, put in it)
+			const int in = view.items[static_cast<size_t>(i)].place == "in" ? holder_of(i) : i == drag && hand_held && to >= 0 && to < supply_base ? to : -1;
 			landings[id(i)] = Landing{ from_r, clock, turned(i, from_r, angle, pivot_x, pivot_y) ? static_cast<double>(angle) : 0.0, i != drag || lifted, in >= 0 ? id(in) : std::string() };
 		}
 	}
@@ -409,7 +410,7 @@ auto Ui::Impl::hand_follow() -> void {
 		}
 		instruments_at[v.id] = now;
 	}
-	const bool over = in_view(px, py);
+	const bool over = in_view(hand_x(), hand_y());
 	if (drag >= 0 && over != hand_viewed) {
 		hand_from = static_cast<double>(hand_scale());
 		hand_viewed = over;

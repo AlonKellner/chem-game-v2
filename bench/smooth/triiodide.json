@@ -1,0 +1,168 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "triiodide",
+	"unresolved": 0,
+	"million_samples": 55,
+	"rows": [
+		{
+			"step": 2,
+			"title": "The water in",
+			"thing": "water",
+			"frames": 1,
+			"eye": 11.0,
+			"tiles": 18
+		},
+		{
+			"step": 3,
+			"title": "10 mL of the iodine solution on it",
+			"thing": "funnel_1",
+			"frames": 1,
+			"eye": 31.7,
+			"tiles": 3
+		},
+		{
+			"step": 3,
+			"title": "10 mL of the iodine solution on it",
+			"thing": "iodine",
+			"frames": 1,
+			"eye": 11.2,
+			"tiles": 18
+		},
+		{
+			"step": 4,
+			"title": "Stopper it",
+			"thing": "funnel_1",
+			"frames": 1,
+			"eye": 117.7,
+			"tiles": 2
+		},
+		{
+			"step": 9,
+			"title": "Open the tap",
+			"thing": "funnel_1",
+			"frames": 3,
+			"eye": 18.6,
+			"tiles": 1
+		},
+		{
+			"step": 9,
+			"title": "Open the tap",
+			"thing": "the screen's own",
+			"frames": 10,
+			"eye": 23.0,
+			"tiles": 4
+		},
+		{
+			"step": 13,
+			"title": "The iodide water in",
+			"thing": "iodide",
+			"frames": 1,
+			"eye": 12.4,
+			"tiles": 20
+		},
+		{
+			"step": 14,
+			"title": "10 mL of the iodine solution on it",
+			"thing": "funnel_2",
+			"frames": 1,
+			"eye": 41.9,
+			"tiles": 1
+		},
+		{
+			"step": 14,
+			"title": "10 mL of the iodine solution on it",
+			"thing": "iodine",
+			"frames": 1,
+			"eye": 11.2,
+			"tiles": 20
+		},
+		{
+			"step": 15,
+			"title": "Stopper it",
+			"thing": "funnel_2",
+			"frames": 1,
+			"eye": 125.0,
+			"tiles": 2
+		},
+		{
+			"step": 17,
+			"title": "Let it clear",
+			"thing": "funnel_2",
+			"frames": 1,
+			"eye": 7.0,
+			"tiles": 1
+		},
+		{
+			"step": 24,
+			"title": "Fill the burette",
+			"thing": "thiosulfate",
+			"frames": 1,
+			"eye": 11.0,
+			"tiles": 18
+		},
+		{
+			"step": 26,
+			"title": "Into flask 1",
+			"thing": "pipette",
+			"frames": 1,
+			"eye": 28.3,
+			"tiles": 2
+		},
+		{
+			"step": 27,
+			"title": "Until it is empty",
+			"thing": "flask_1",
+			"frames": 4,
+			"eye": 11.9,
+			"tiles": 4
+		},
+		{
+			"step": 31,
+			"title": "The end point",
+			"thing": "flask_1",
+			"frames": 3,
+			"eye": 37.2,
+			"tiles": 2
+		},
+		{
+			"step": 34,
+			"title": "Into flask 2",
+			"thing": "beaker_b",
+			"frames": 1,
+			"eye": 51.5,
+			"tiles": 3
+		},
+		{
+			"step": 35,
+			"title": "Until it is empty",
+			"thing": "flask_2",
+			"frames": 2,
+			"eye": 11.9,
+			"tiles": 2
+		},
+		{
+			"step": 38,
+			"title": "A pale straw yellow",
+			"thing": "flask_2",
+			"frames": 1,
+			"eye": 10.3,
+			"tiles": 1
+		},
+		{
+			"step": 41,
+			"title": "Drop by drop",
+			"thing": "flask_2",
+			"frames": 1,
+			"eye": 116.2,
+			"tiles": 2
+		},
+		{
+			"step": 42,
+			"title": "The end point",
+			"thing": "flask_2",
+			"frames": 4,
+			"eye": 9.9,
+			"tiles": 2
+		}
+	]
+}
