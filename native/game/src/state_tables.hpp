@@ -41,6 +41,9 @@ struct SavedLab {
 	std::vector<Front> fronts;
 	std::vector<double> bubbling; // (Stage 202) by cell: what its bubbles stir it by on the next step, W/kg
 	std::vector<int32_t> sized; // (Stage 441) the sealed vessels sized as they stand, by their tops' cells
+	// (Stage 591) each wall face's knots as the world reads them: set before each step, kept by one set before it where
+	// a step goes on from a save mid-way (a face's knots are refused mid-step, as its conductance)
+	std::vector<std::pair<int32_t, chem::FaceKnots>> face_knots;
 	chem::StepFlows flows; // (its extents apart, below)
 	std::vector<int64_t> extent; // (Stage 525) one number a reaction, cell after cell (chem::StepFlows::extents)
 };
