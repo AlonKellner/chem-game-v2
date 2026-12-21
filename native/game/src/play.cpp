@@ -28,10 +28,14 @@ const ItemView *item_of(const LabView &v, const std::string &id) {
 
 } // namespace
 
+bool in_reach(const ItemView &x) {
+	return x.place == "bench" || x.place == "on" || x.place == "under" || x.place == "in" || x.place == "circuit";
+}
+
 bool pours_into(const ItemView &a, const ItemView &b) {
 	const glass::Vessel *g = a.kind == "vessel" && !a.glassware.empty() ? glass::find(a.glassware, a.nominal_ml) : nullptr;
 	const bool residue = g != nullptr && g->paper_herzberg_s > 0.0 && a.solid_ml > 0.0 && !(a.liquid_ml > 0.1); // (Stage 59: a funnel's residue, scraped)
-	return g != nullptr && (!g->outlet || residue) && b.kind == "vessel" && !b.condenser; // (an outlet's: a drop, Stage 52)
+	return g != nullptr && (!g->outlet || residue) && b.kind == "vessel" && !b.condenser && in_reach(b); // (an outlet's: a drop, Stage 52)
 }
 
 bool carried_onto_vessel(Ui &ui, const std::string &id, const std::string &to) {

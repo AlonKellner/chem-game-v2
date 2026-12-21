@@ -265,7 +265,7 @@ auto Ui::Impl::item_at(float x, float y, int except, bool on_bench, bool in_fron
 	float nearest_d = 0.0f;
 	for (int i = static_cast<int>(view.items.size()) - 1; i >= 0; --i) {
 		const std::string &place = view.items[static_cast<size_t>(i)].place;
-		if (i == except || view.items[static_cast<size_t>(i)].kind == "tray" || (on_bench && place != "bench" && place != "on" && place != "under" && place != "in" && place != "circuit") ||
+		if (i == except || view.items[static_cast<size_t>(i)].kind == "tray" || (on_bench && !in_reach(view.items[static_cast<size_t>(i)])) ||
 				!visible(i) || (place == "in") != in_front) {
 			continue;
 		}

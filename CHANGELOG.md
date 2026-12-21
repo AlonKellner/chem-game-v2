@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-21, Stage 691; a right click opens the pour menu wherever the vessel stands)
+
+- `docs/TDD_691_THE_BUTTON_THE_CARD_NAMES.md` (GAME_SPEC §13.2, §13.3). No reading and no record moves.
+- **With a vessel in hand, a right click on a crucible or a funnel standing in a flask opens the pour menu.** Before, it did
+  nothing, in 31 steps of nine tutorials (`alum`, `ammine`, `copper_cycle`, `gravimetric`, `ksp`, `quota`, `separate`,
+  `sulfate`, `yield`). One rule says what a hand could pour into, for both buttons and wherever the vessel stands.
+- **The tests press the button the card names**, read from the step's text, so a card and the game cannot part again
+  unseen. Three cards said "click" where the game takes a right click (`density_column`, `settle_or_spin`,
+  `size_by_settling`); they say "right-click" now.
+
 ## Unreleased (2026-12-21, Stage 689; a guided step lets a hand clear what the lab names as in the way)
 
 - `docs/TDD_689_IN_THE_WAY.md` (GAME_SPEC §13.2 "What is in the way"). No reading and no record moves.

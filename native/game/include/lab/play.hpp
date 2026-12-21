@@ -78,6 +78,8 @@ bool perform(Ui &ui, const TutorialGesture &gesture, std::string &missed);
 // own rule for both buttons over a vessel (a burette or a pipette delivers by its tip; a drained funnel's residue is
 // scraped out)
 bool pours_into(const ItemView &carried, const ItemView &target);
+// whether a thing stands where a hand reaches it: on the bench, on, under or in another, or in an open circuit
+bool in_reach(const ItemView &thing);
 // whether an item carried onto `to` is poured or tipped into it (the right button: the menu), not put down beside it
 bool carried_onto_vessel(Ui &ui, const std::string &id, const std::string &to);
 // (Stage 234) the same read from a view: what the recorder holds a person's drop to
