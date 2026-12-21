@@ -100,7 +100,8 @@ caps and stoppers reach any of them; the nine with a centrifuge again on the fou
   soap's four rows gone, emulsion's two (its "Close the cylinder" stands), settle_or_spin's one (two stand); the other five
   none. spin_law: its six rows gone (83.1 to 83.5 at the loadings, 7.6 to 8.0 out) and thirteen new on other things,
   44.6 at most (the balance going down at each loading, 19 frames alike; the balance and the screen's own coming out, 20.8
-  to 28.7; the tube loaded first, 9.8), written once the user has taken them.
+  to 28.7; the tube loaded first, 9.8): taken by the user with the sign-off (2026-12-21, inbox request 114) and written,
+  owned by a later smooth stage.
 
 ## 4. Triiodide's "Stopper it"
 
