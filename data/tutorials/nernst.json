@@ -71,7 +71,7 @@
 		{
 			"part": "The cell",
 			"title": "The rods and the leads",
-			"text": "Drag the zinc rod into the zinc sulfate, and one copper rod into the strongest copper solution, 0.1 mol/kg. Click the multimeter's black jack (com), then the top of the zinc rod; its red jack (v), then the top of that copper rod.",
+			"text": "Carry the zinc rod into the zinc sulfate, and one copper rod into the strongest copper solution, 0.1 mol/kg. Click the multimeter's black jack (com), then the top of the zinc rod; its red jack (v), then the top of that copper rod.",
 			"why": "The zinc half-cell stays as it is through the first part. Only the copper's solution changes, so what the voltage does is the copper's doing.",
 			"checks": [
 				{
@@ -160,7 +160,7 @@
 		},
 		{
 			"title": "Ten times weaker",
-			"text": "Drag the copper rod into the 0.01 mol/kg copper. Click the bridge's glass and \"take off\". Then lay a new one: pick up the zinc sulfate, right-click the 0.01 mol/kg copper, \"salt bridge\".",
+			"text": "Carry the copper rod into the 0.01 mol/kg copper. Click the bridge's glass and \"take off\". Then lay a new one: pick up the zinc sulfate, right-click the 0.01 mol/kg copper, \"salt bridge\".",
 			"checks": [
 				{
 					"text": "the copper rod in the 0.01 mol/kg copper",
@@ -210,7 +210,7 @@
 		},
 		{
 			"title": "A hundred times weaker",
-			"text": "Drag the copper rod into the 0.001 mol/kg copper. Click the bridge's glass and \"take off\". Then lay a new one: pick up the zinc sulfate, right-click the 0.001 mol/kg copper, \"salt bridge\".",
+			"text": "Carry the copper rod into the 0.001 mol/kg copper. Click the bridge's glass and \"take off\". Then lay a new one: pick up the zinc sulfate, right-click the 0.001 mol/kg copper, \"salt bridge\".",
 			"checks": [
 				{
 					"text": "the copper rod in the 0.001 mol/kg copper",
@@ -258,7 +258,7 @@
 		},
 		{
 			"title": "A thousand times weaker",
-			"text": "Drag the copper rod into the 0.0001 mol/kg copper. Click the bridge's glass and \"take off\". Then lay a new one: pick up the zinc sulfate, right-click the 0.0001 mol/kg copper, \"salt bridge\".",
+			"text": "Carry the copper rod into the 0.0001 mol/kg copper. Click the bridge's glass and \"take off\". Then lay a new one: pick up the zinc sulfate, right-click the 0.0001 mol/kg copper, \"salt bridge\".",
 			"checks": [
 				{
 					"text": "the copper rod in the 0.0001 mol/kg copper",
@@ -308,7 +308,7 @@
 		{
 			"part": "A concentration cell",
 			"title": "Copper against copper",
-			"text": "Drag the copper rod back into the 0.1 mol/kg copper, and the second copper rod into the 0.001. Click the multimeter's com jack to take its lead off the zinc, click it again, then the top of the second copper rod. Take the bridge off and lay one between these two: pick up the 0.1 mol/kg copper, right-click the 0.001, \"salt bridge\".",
+			"text": "Carry the copper rod back into the 0.1 mol/kg copper, and the second copper rod into the 0.001. Click the multimeter's com jack to take its lead off the zinc, click it again, then the top of the second copper rod. Take the bridge off and lay one between these two: pick up the 0.1 mol/kg copper, right-click the 0.001, \"salt bridge\".",
 			"why": "The same metal and the same ions on both sides: only the concentrations differ, by a hundred times. Copper dissolves in the weak side and comes out in the strong, as if to even them.",
 			"checks": [
 				{
