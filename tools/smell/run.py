@@ -191,6 +191,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--by", default="none", help="with --table: the encoder that scores the pictures too (siglip2), or none: the eye's stand-in alone")
     p.add_argument("--device", default="cpu")
     p.add_argument("--out", default="build/smell", help="with --table: where the sheet of the lab's rows as if they had none goes")
+    p.add_argument("--strength", type=float, help="with --table: how much of the spread between relatives' looks is given (tell.ALTERED)")
     p = sub.add_parser("tell", help="(Stage 639) whether smells are told apart by a kept mapping's looks: the lab's smells and a fold's held-out ones")
     p.add_argument("--model", required=True, help="a kept mapping's name (what smell-learned printed), or several by commas")
     p.add_argument("--device", default="cpu", help="cpu, or mps: the GPU (held: make smell-tell)")
@@ -586,20 +587,19 @@ def main(argv: list[str] | None = None) -> int:
                 from smell.encoders import Encoder
 
                 enc = Encoder(args.by, args.device)
-            got, each = tell.of_table(model, enc=enc, said=lambda line: print(line, flush=True))
-            n = got["numbers"]
-            print(f"{got['rows']} compounds of {got['distinct_words']} distinct words; {got['with_a_relative']} of them have a relative over the floor ({n['floor']}); "
+            got, each = tell.of_table(model, enc=enc, said=lambda line: print(line, flush=True), **({} if args.strength is None else {"strength": args.strength}))
+            n, far = got["numbers"], got["from_its_nearest_relative"]
+            print(f"{got['rows']} compounds of {got['distinct_words']} distinct words; {got['with_a_relative']} of them have a relative over the floor ({got['floor']}); "
                   f"{got['same_words_as_its_nearest_relative']} have their nearest relative's own words")  # fmt: skip
-            print("F1 in the look's numbers: " + ", ".join(f"{k} {v}" for k, v in n["nearer"].items()))
-            print(f"F2: as far from its nearest relative as the true look is: {n['apart']['ratio']} at a strength of {n['strength']}, {n['apart']['ratio_in_full']} in full, {n['apart']['ratio_of_a_copy']} a copy")
-            far = got["from_its_nearest_relative"]
-            print(f"from its nearest relative's look, colour: given {far['colour_jnd']['given']} just-noticeable differences, true {far['colour_jnd']['true']}, a stranger {far['colour_jnd']['a_stranger']} "
-                  f"(under one: given {far['colour_jnd']['given_under_one']}, true {far['colour_jnd']['true_under_one']}); form: given {far['form']['given']}, true {far['form']['true']}, a stranger {far['form']['a_stranger']}")  # fmt: skip
-            print("what else a row says: " + "; ".join(f"{k}: r {v['r']}, off by {v['off']} (the mean for all: {v['off_of_the_mean']})" for k, v in got["more"].items()))
-            print("which numbers wander among near relatives (0.75 alike and over): " + ", ".join(f"{k} {v}" for k, v in n["wanders"]["0.75"].items()))
+            print("F1 in the look's numbers, from its nearest relative: " + ", ".join(f"{k} {v}" for k, v in n["nearer"].items()))
+            print("  from five relatives: " + ", ".join(f"{k} {v}" for k, v in got["of_five"]["nearer"].items()) + f"; with the shift {got['of_five']['nearer_with_the_shift']['with the shift']}")
+            print(f"from its nearest relative's look at a strength of {got['strength']}, colour: given {far['colour_jnd']['given']} just-noticeable differences, true {far['colour_jnd']['true']}, "
+                  f"a stranger {far['colour_jnd']['a_stranger']} (under one: given {far['colour_jnd']['given_under_one']}, true {far['colour_jnd']['true_under_one']}); "
+                  f"form: given {far['form']['given']}, true {far['form']['true']}, a stranger {far['form']['a_stranger']}" + (f"; by {args.by}: {far[args.by]}" if args.by in far else ""))  # fmt: skip
+            print("what else a row says, from five relatives: " + "; ".join(f"{k}: r {v['r']}, off by {v['off']} (the mean for all: {v['off_of_the_mean']})" for k, v in got["more"].items()))
+            print("which numbers wander between a compound and its nearest relative (0.75 alike and over; 1.41: as two strangers'): " + ", ".join(f"{k} {v}" for k, v in n["wanders"]["0.75"].items()))
             print(f"F3: the same again {n['again']}; two compounds of the same relatives differ {n['two_differ']}")
-            lab_ids = tell.lab_smells()["ids"]
-            print(tell.relatives_sheet(tell.as_no_row(each, lab_ids), f"{args.out}/table_{args.table}_no_row.png"))
+            print(tell.no_row_sheet(each, tell.lab_smells()["ids"], f"{args.out}/table_{args.table}_no_row.png"))
             if args.record:
                 Path(args.record).write_text(json.dumps({"format": "smell-relatives-rows/1", "table": args.table, "scored_by": args.by} | got, indent=1, sort_keys=True) + "\n", encoding="utf-8")
             return 0

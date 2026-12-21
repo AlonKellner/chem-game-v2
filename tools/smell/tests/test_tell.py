@@ -402,3 +402,24 @@ def test_a_wide_table_is_found_a_part_at_a_time_and_goes_on_where_it_stopped():
     table = learned.Found([f"words {k}" for k in range(20)], rows, config={"fixed": {"direction": 0.15}, "by": "words"})
     smells = {"ids": ["a", "b"], "words": ["words 3", "words 11"]}
     assert tell.keys(table, smells) == smells["words"] and np.array_equal(tell.lab_looks(table, smells)["params"], rows[[3, 11]])
+
+
+def test_a_compound_as_if_it_had_no_row_is_given_its_nearest_relatives_look_altered(tmp_path):
+    """Stage 654, on the lab's own rows under a made-up table: the look given is the nearest relative's, altered
+    (not the same numbers, the same again when asked again), a row is never its own relative, what else a row
+    says comes with it, and the sheet of three looks is drawn."""
+    doc = tell.lab.load()
+    rows = [r for r in doc["rows"] if r.get("decision") == "described"]
+    table = learned.Found([r["id"] for r in rows], np.random.default_rng(0).uniform(0.1, 0.9, (len(rows), 14)), config={"fixed": {"direction": 0.15}})
+    got, each = tell.of_table(table, doc, strength=0.3, size=32)
+    assert got["rows"] == len(each["ids"]) >= 40 and got["numbers"]["k"] == 1 and not got["numbers"]["shift"] and got["numbers"]["again"]
+    assert not (each["first"] == np.arange(len(each["ids"]))).any()
+    theirs = each["true"]["params"][each["first"]]
+    far = np.abs(each["given"]["params"] - theirs).max(axis=1)
+    assert (far > 1e-4).all() and np.abs(each["given"]["params"] - theirs).mean() < np.abs(each["full"]["params"] - theirs).mean()
+    assert each["more"].shape == (len(each["ids"]), 2) and set(got["more"]) == {"pleasantness", "threshold_decades"}
+    assert set(got["pictures"]) == {"colour", "form"} and 0.0 <= got["pictures"]["colour"]["altered"] <= 1.0
+    again, same = tell.of_table(table, doc, strength=0.3, size=32)
+    assert np.array_equal(same["given"]["params"], each["given"]["params"])
+    assert tell.nearer(np.array([[0.0, 1.0], [1.0, 0.0]])) == 1.0 and tell.nearer(np.array([[1.0, 0.0], [0.0, 1.0]])) == 0.0 and tell.nearer(np.ones((3, 3))) == 0.5
+    assert Path(tell.no_row_sheet(each, each["ids"][:6], str(tmp_path / "no_row.png"))).stat().st_size > 1000

@@ -182,7 +182,7 @@ def _nearer(guess: np.ndarray, truth: np.ndarray) -> float:
 
 
 def score(model: Relatives, f: np.ndarray, x: np.ndarray, keys: list[int], read: np.ndarray | None = None, seed: int = 0,
-          strength: float = STRENGTH, still: int = 0) -> dict:  # fmt: skip
+          strength: float = STRENGTH, still: int = 0, shift: bool = True) -> dict:  # fmt: skip
     """Rows held out of `model` (their features, their true points, their numbers) given a relative's smell.
 
     F1 `nearer`: the share of other held-out smells a guess is nearer its own row's true smell than (a half: no
@@ -194,10 +194,11 @@ def score(model: Relatives, f: np.ndarray, x: np.ndarray, keys: list[int], read:
     the true one. F3 `again`: the same asked twice is the same to the bit; `two_differ`: two compounds of the same
     relatives are not given one smell. `still`: so many of the last numbers are no part of what is compared (and
     given no alteration): `more` says of each how the given goes with the true (`r`) and how far off it is (the
-    mean, in the number's own spread; `of_the_mean`: the same for every row given the known rows' mean)."""
+    mean, in the number's own spread; `of_the_mean`: the same for every row given the known rows' mean).
+    `shift` False: what is given is the relatives' own, altered, with nothing of the structure's difference."""
     like = likeness(f, model.f)
-    got = altered(model, f, keys, strength=strength, like=like, still=still)
-    full = altered(model, f, keys, strength=1.0, like=like, still=still)
+    got = altered(model, f, keys, strength=strength, like=like, still=still, shift=shift)
+    full = altered(model, f, keys, strength=1.0, like=like, still=still, shift=shift)
     plain = altered(model, f, keys, strength=0.0, shift=False, like=like, still=still)
     more = None
     if still:
@@ -233,8 +234,8 @@ def score(model: Relatives, f: np.ndarray, x: np.ndarray, keys: list[int], read:
     out["apart"]["ratio_of_a_copy"] = round(float(np.median(np.linalg.norm(plain["base"] - first, axis=1)) / max(np.median(true_far), 1e-9)), 3)
     true_dir, given_dir = np.sqrt(((x - first) ** 2).mean(axis=0)), np.sqrt(((full["x"] - first) ** 2).mean(axis=0))
     out["directions"] = round(float(np.corrcoef(true_dir, given_dir)[0, 1]), 3)
-    out["again"] = bool(np.array_equal(altered(model, f[:20], keys[:20], strength=strength, like=like[:20])["x"], got["x"][:20]))
-    twin = altered(model, f[:20], [k + 1 for k in keys[:20]], strength=strength, like=like[:20])["x"]
+    out["again"] = bool(np.array_equal(altered(model, f[:20], keys[:20], strength=strength, like=like[:20], shift=shift)["x"], got["x"][:20]))
+    twin = altered(model, f[:20], [k + 1 for k in keys[:20]], strength=strength, like=like[:20], shift=shift)["x"]
     out["two_differ"] = bool((np.linalg.norm(twin - got["x"][:20], axis=1) > 1e-6).all())
     out["relatives_share"] = round(float(got["is_relative"].mean()), 3)
     if more is not None:
@@ -277,7 +278,7 @@ def _mean(each: list):
 
 
 def of_rows(f: np.ndarray, rows: np.ndarray, keys: list[int], more: np.ndarray | None = None, folds: int = 5, seed: int = 0,
-            strength: float = STRENGTH) -> tuple[dict, dict]:  # fmt: skip
+            strength: float = STRENGTH, k: int = K, shift: bool = True) -> tuple[dict, dict]:  # fmt: skip
     """The rule on a table's own rows: `f` each compound's features, `rows` its look's numbers (n, P), `keys` its
     own number, `more` (n, m) what else a row says (no part of its look: given with no dice). Every row in turn
     is held out by fold, the rule learned on the other folds' rows, and the row given its relatives' numbers.
@@ -296,21 +297,21 @@ def of_rows(f: np.ndarray, rows: np.ndarray, keys: list[int], more: np.ndarray |
     out = {k: np.zeros((n, P), dtype=np.float32) for k in ("given", "full", "plain")}
     out |= {"more": np.zeros((n, still)), "first": np.zeros(n, dtype=int), "top": np.zeros(n), "is_relative": np.zeros(n, dtype=bool), "fold": fold}
     each = []
-    for k in range(folds):
-        train, held = np.flatnonzero(fold != k), np.flatnonzero(fold == k)
-        model = fit(f[train], x[train])
+    for one in range(folds):
+        train, held = np.flatnonzero(fold != one), np.flatnonzero(fold == one)
+        model = fit(f[train], x[train], k=k)
         own = [keys[i] for i in held]
-        each.append(score(model, f[held], x[held], own, seed=seed, strength=strength, still=still))
+        each.append(score(model, f[held], x[held], own, seed=seed, strength=strength, still=still, shift=shift))
         like = likeness(f[held], model.f)
-        got = altered(model, f[held], own, strength=strength, like=like, still=still)
+        got = altered(model, f[held], own, strength=strength, like=like, still=still, shift=shift)
         out["given"][held] = rows_of(got["x"][:, :P], by)
-        out["full"][held] = rows_of(altered(model, f[held], own, strength=1.0, like=like, still=still)["x"][:, :P], by)
+        out["full"][held] = rows_of(altered(model, f[held], own, strength=1.0, like=like, still=still, shift=shift)["x"][:, :P], by)
         out["plain"][held] = rows_of(got["base"][:, :P], by)
         if still:
             out["more"][held] = got["x"][:, P:] * spread + mean
         out["first"][held], out["top"][held], out["is_relative"][held] = train[got["idx"][:, 0]], got["top"], got["is_relative"]
-    whole = fit(f, x)
-    got = _mean(each) | {"folds": folds, "rows": n, "floor_of_every_row": round(whole.floor, 3),
+    whole = fit(f, x, k=k)
+    got = _mean(each) | {"folds": folds, "rows": n, "k": k, "shift": shift, "floor_of_every_row": round(whole.floor, 3),
                          "wanders": {f"{EDGES[b]:.2f}": [round(float(v), 3) for v in whole.spread[b, :P]] for b in range(len(EDGES) - 1)}}  # fmt: skip
     return got, out
 

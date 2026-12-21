@@ -717,16 +717,25 @@ def nearer(far: np.ndarray) -> float:
     return float((((far > own) + 0.5 * (far == own)) * off).sum() / off.sum())
 
 
-def of_table(model, doc: dict | None = None, enc=None, strength: float | None = None, seed: int = 0, size: int = 64, said=None) -> tuple[dict, dict]:
-    """Every compound of a found table in turn as if it had no row (Stage 654): the rule of `relatives` learned
-    on the other folds' rows' own numbers, the compound given its relatives' look, altered, and its relatives'
-    pleasantness and threshold. `doc`: the rows (`wide_doc`'s). The score: `numbers` (`relatives.of_rows`'s, in
-    the look's own numbers; `wanders` named), `more` (pleasantness, on its scale of -1 to 1; the threshold, in
-    decades), and `pictures`: F1 by the eye's stand-in (colour, form; pictures `size` across) and by `enc` where
-    given: `nearer` for what is given, for its relatives' look unaltered, for its nearest relative's own look, and
-    for another row's; and how far a given look is from its nearest relative's against how far the true one is
-    (colour, in just-noticeable differences: the resemblance is to be plain and the two not the same). And every
-    row's `ids`, `words`, `true`, `given`, `plain` (looks), `first`, `top`, `is_relative`, `more`."""
+ALTERED = 0.3  # how much of the spread between relatives' looks a compound with no row is given (a design value: §5 of TDD 654)
+
+
+def of_table(model, doc: dict | None = None, enc=None, strength: float = ALTERED, seed: int = 0, size: int = 64, said=None) -> tuple[dict, dict]:
+    """Every compound of a found table in turn as if it had no row (Stage 654), the rule of `relatives` learned on
+    the other folds' rows' own numbers. **The look given is its nearest relative's own, altered** (the user: "a
+    noisy alteration of the similar molecule"; a mean of several relatives' numbers is no one's look), with no
+    shift (a difference of structure tells nothing of a difference of numbers: `of_five` says so); **its
+    pleasantness and threshold are its five nearest relatives'** (weighted by likeness, no dice), and whether it
+    has a relative at all is the five's floor (of the rule learned on every row). `doc`: the rows (`wide_doc`'s).
+
+    The score: `numbers` (`relatives.of_rows`'s from one relative, in the look's own numbers; `wanders` named),
+    `of_five` (the same from five, with the shift: what was not taken), `more` (pleasantness, on its scale of -1
+    to 1; the threshold, in decades), and `pictures`: F1 by the eye's stand-in (colour, form; pictures `size`
+    across) and by `enc` where given: `nearer` for what is given, for the nearest relative's own look, for the
+    five's numbers' mean, and for another row's; and `from_its_nearest_relative`: how far a given look is from
+    its relative's against how far the true one is and a stranger's (colour, in just-noticeable differences: the
+    resemblance is to be plain and the two not the same). And every row's `ids`, `words`, `true`, `given`, `full`,
+    `five` (looks), `first`, `top`, `is_relative`, `more`."""
     from . import graph, relatives
 
     doc = doc or wide_doc()
@@ -738,24 +747,29 @@ def of_table(model, doc: dict | None = None, enc=None, strength: float | None = 
     f = np.array([features_of(g) for g in graphs if g is not None], dtype=np.float32)
     numbers = model.of([r["words"] if by_words else r["id"] for r in rows])
     more = np.array([[float(r["pleasantness"]["value"]), np.log10(float(r["threshold"]["ppm"]))] for r in rows])
-    got, each = relatives.of_rows(f, numbers, [relatives.key_of(r["smiles"]) for r in rows], more=more, seed=seed,
-                                  **({} if strength is None else {"strength": strength}))  # fmt: skip
+    own = [relatives.key_of(r["smiles"]) for r in rows]
+    got, each = relatives.of_rows(f, numbers, own, seed=seed, strength=strength, k=1, shift=False)
+    five, each5 = relatives.of_rows(f, numbers, own, more=more, seed=seed, strength=strength, shift=False)
+    shifted, _ = relatives.of_rows(f, numbers, own, more=more, seed=seed, strength=strength)
     names = learned.PARTS + [procedural.KNOBS["bands"][k] for k in model.look.free]
     got["wanders"] = {b: dict(zip(names, v)) for b, v in got["wanders"].items()}
-    n, rel = len(rows), each["is_relative"]
-    out = {"rows": n, "distinct_words": len({r["words"] for r in rows}), "with_a_relative": round(float(rel.mean()), 3),
-           "same_words_as_its_nearest_relative": round(float(np.mean([rows[i]["words"] == rows[j]["words"] for i, j in enumerate(each["first"])])), 3),
-           "numbers": {k: v for k, v in got.items() if k != "more"}, "more": {}}  # fmt: skip
+    got["floor"] = got["floor_of_every_row"] = None  # of one relative's numbers against the mean of all: not the floor (the five's is)
+    floor = five["floor_of_every_row"]  # one floor for every row (a fold's own is of a fifth fewer rows and moves a bin either way)
+    n, rel, first = len(rows), each5["top"] >= floor, each["first"]
+    out = {"rows": n, "distinct_words": len({r["words"] for r in rows}), "strength": strength, "floor": floor, "with_a_relative": round(float(rel.mean()), 3),
+           "same_words_as_its_nearest_relative": round(float(np.mean([rows[i]["words"] == rows[j]["words"] for i, j in enumerate(first)])), 3),
+           "numbers": got, "of_five": {"nearer": five["nearer"], "nearer_with_the_shift": shifted["nearer"], "told_by_likeness": five["told_by_likeness"],
+                                       "more_in_its_spread": five["more"], "more_with_the_shift": shifted["more"]}, "more": {}}  # fmt: skip
     for j, name in enumerate(("pleasantness", "threshold_decades")):
-        true, given = more[:, j], each["more"][:, j]
+        true, given = more[:, j], each5["more"][:, j]
         out["more"][name] = {"r": round(float(np.corrcoef(given[rel], true[rel])[0, 1]), 3), "off": round(float(np.abs(given - true)[rel].mean()), 3),
                              "off_of_the_mean": round(float(np.abs(true.mean() - true)[rel].mean()), 3), "rows": int(rel.sum())}  # fmt: skip
-    looks = {k: looks_from(model, v) for k, v in (("true", numbers), ("given", each["given"]), ("plain", each["plain"]), ("full", each["full"]))}
+    looks = {k: looks_from(model, v) for k, v in (("true", numbers), ("given", each["given"]), ("full", each["full"]), ("five", each5["plain"]))}
     small = {k: procedural.glyph(v["knobs"], v["colours"], size=size) for k, v in looks.items()}
     other = np.random.default_rng(seed).permutation(n)
     other[other == np.arange(n)] = (other[other == np.arange(n)] + 1) % n
-    ways = {"altered": lambda z: z["given"], "altered in full": lambda z: z["full"], "the relatives": lambda z: z["plain"],
-            "the nearest relative": lambda z: z["true"][each["first"]], "a random row": lambda z: z["true"][other]}  # fmt: skip
+    ways = {"altered": lambda z: z["given"], "altered in full": lambda z: z["full"], "the nearest relative": lambda z: z["true"][first],
+            "the five relatives' mean": lambda z: z["five"], "a random row": lambda z: z["true"][other]}  # fmt: skip
     out["pictures"] = {}
 
     def scored(name: str, far_of_two, made: dict):
@@ -766,41 +780,69 @@ def of_table(model, doc: dict | None = None, enc=None, strength: float | None = 
             if rel.sum() > 2:
                 out["pictures"][name][way + ", of those with a relative"] = round(nearer(far[np.ix_(rel, rel)]), 3)
         if said:
-            said(f"F1 by {name}: " + ", ".join(f"{k} {v}" for k, v in out["pictures"][name].items() if "," not in k))
+            said(f"F1 by {name}: " + ", ".join(f"{k} {v}" for k, v in out["pictures"][name].items()))
 
     heap = {k: heaps(v) for k, v in small.items()}
     scored("colour", colour_far, heap)
     form = {k: forms(v) for k, v in small.items()}
     scored("form", form_far, form)
-    first = each["first"]
-    c_given = np.array([colour_far(heap["given"][i : i + 1], heap["true"][j : j + 1])[0, 0] for i, j in enumerate(first)]) / JND
-    c_true = np.array([colour_far(heap["true"][i : i + 1], heap["true"][j : j + 1])[0, 0] for i, j in enumerate(first)]) / JND
-    f_given = np.array([form_far(form["given"][i : i + 1], form["true"][j : j + 1])[0, 0] for i, j in enumerate(first)])
-    f_true = np.array([form_far(form["true"][i : i + 1], form["true"][j : j + 1])[0, 0] for i, j in enumerate(first)])
-    stranger_c = float(np.median(np.array([colour_far(heap["true"][i : i + 1], heap["true"][j : j + 1])[0, 0] for i, j in enumerate(other)]) / JND))
-    stranger_f = float(np.median([form_far(form["true"][i : i + 1], form["true"][j : j + 1])[0, 0] for i, j in enumerate(other)]))
+
+    def pairs(far_of_two, a, b, to):
+        return np.array([far_of_two(a[i : i + 1], b[j : j + 1])[0, 0] for i, j in enumerate(to)])
+
+    c_given, c_true = pairs(colour_far, heap["given"], heap["true"], first) / JND, pairs(colour_far, heap["true"], heap["true"], first) / JND
+    f_given, f_true = pairs(form_far, form["given"], form["true"], first), pairs(form_far, form["true"], form["true"], first)
     out["from_its_nearest_relative"] = {
-        "colour_jnd": {"given": round(float(np.median(c_given[rel])), 2), "true": round(float(np.median(c_true[rel])), 2), "a_stranger": round(stranger_c, 2),
+        "colour_jnd": {"given": round(float(np.median(c_given[rel])), 2), "true": round(float(np.median(c_true[rel])), 2),
+                       "a_stranger": round(float(np.median(pairs(colour_far, heap["true"], heap["true"], other) / JND)), 2),
                        "given_under_one": round(float((c_given[rel] < 1.0).mean()), 3), "true_under_one": round(float((c_true[rel] < 1.0).mean()), 3)},
-        "form": {"given": round(float(np.median(f_given[rel])), 3), "true": round(float(np.median(f_true[rel])), 3), "a_stranger": round(stranger_f, 3)},
+        "form": {"given": round(float(np.median(f_given[rel])), 3), "true": round(float(np.median(f_true[rel])), 3),
+                 "a_stranger": round(float(np.median(pairs(form_far, form["true"], form["true"], other))), 3)},
     }  # fmt: skip
     if enc is not None:
         z = {k: enc.images(procedural.glyph(v["knobs"], v["colours"], size=SIZE)) for k, v in looks.items()}
         centre = z["true"].mean(axis=0)
         z = {k: (v - centre) / np.maximum(np.linalg.norm(v - centre, axis=1, keepdims=True), 1e-9) for k, v in z.items()}
         scored(getattr(enc, "name", "encoder"), lambda a, b: 1.0 - a @ b.T, z)
+        e_given, e_true = pairs(lambda a, b: 1.0 - a @ b.T, z["given"], z["true"], first), pairs(lambda a, b: 1.0 - a @ b.T, z["true"], z["true"], first)
+        out["from_its_nearest_relative"][getattr(enc, "name", "encoder")] = {
+            "given": round(float(np.median(e_given[rel])), 3), "true": round(float(np.median(e_true[rel])), 3),
+            "a_stranger": round(float(np.median(pairs(lambda a, b: 1.0 - a @ b.T, z["true"], z["true"], other))), 3)}  # fmt: skip
     return out, {"ids": [r["id"] for r in rows], "words": [r["words"] for r in rows], "group": [r["group"] for r in rows], **looks, "first": first, "top": each["top"],
-                 "is_relative": rel, "more": each["more"], "more_true": more}  # fmt: skip
+                 "is_relative": rel, "more": each5["more"], "more_true": more}  # fmt: skip
 
 
-def as_no_row(each: dict, ids: list[str]) -> dict:
-    """`of_table`'s rows named `ids` as `relatives_sheet` draws them: each one's true look beside the look given,
-    its nearest relative named with its words."""
+def no_row_sheet(each: dict, ids: list[str], path: str, size: int = 112, per_row: int = 4) -> str:
+    """`of_table`'s rows named `ids` on a sheet, each as three looks: **its own** (what its words were found),
+    **the look given it as if it had no row**, and **its nearest relative's own look**, which the given one is an
+    alteration of; under them its name, how alike the relative is (greyed where under the floor: no relative,
+    and the game then goes by the compound's groups), and the relative's name and words."""
+    from pathlib import Path
+
+    from PIL import Image, ImageDraw
+
     at = {i: k for k, i in enumerate(each["ids"])}
-    keep = np.array([at[i] for i in ids if i in at])
-    return {"ids": [each["ids"][k] for k in keep], "true": {a: b[keep] for a, b in each["true"].items()}, "given": {a: b[keep] for a, b in each["given"].items()},
-            "top": each["top"][keep], "is_relative": each["is_relative"][keep],
-            "relatives": [[f"like {each['ids'][each['first'][k]]}", each["words"][each["first"][k]]] for k in keep]}  # fmt: skip
+    keep = [at[i] for i in ids if i in at]
+    pics = {k: procedural.glyph(each[k]["knobs"][keep], each[k]["colours"][keep], None, None, size) for k in ("true", "given")}
+    theirs = procedural.glyph(each["true"]["knobs"][each["first"][keep]], each["true"]["colours"][each["first"][keep]], None, None, size)
+    cell_w, cell_h = 3 * size + 22, size + 58
+    out = Image.new("RGB", (per_row * cell_w + 6, -(-len(keep) // per_row) * cell_h + 6), (244, 241, 234))
+    draw = ImageDraw.Draw(out)
+    for c, k in enumerate(keep):
+        x, y = 6 + (c % per_row) * cell_w, 6 + (c // per_row) * cell_h
+        grey = (lambda p: p) if each["is_relative"][k] else (lambda p: (0.4 * p + 0.6 * 235).astype(np.uint8))
+        out.paste(Image.fromarray(pics["true"][c]), (x, y + 12))
+        out.paste(Image.fromarray(grey(pics["given"][c])), (x + size + 4, y + 12))
+        out.paste(Image.fromarray(grey(theirs[c])), (x + 2 * size + 8, y + 12))
+        for j, word in enumerate(("its own", "given", "its relative's")):
+            draw.text((x + j * (size + 4), y), word, fill=(110, 106, 100))
+        j = each["first"][k]
+        draw.text((x, y + size + 14), f"{each['ids'][k][:24]}  (alike {each['top'][k]:.2f}{'' if each['is_relative'][k] else ': no relative'})", fill=(31, 29, 26))
+        draw.text((x, y + size + 26), f"like {each['ids'][j][:40]}", fill=(110, 106, 100))
+        draw.text((x, y + size + 38), each["words"][j][:54], fill=(110, 106, 100))
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    out.save(path)
+    return path
 
 
 def relatives_sheet(got: dict, path: str, size: int = 130, per_row: int = 6) -> str:
