@@ -183,6 +183,15 @@ whether there is a story, what rewards a player beyond solving, who judges that 
   lands and the user has judged the puzzles.
 - The map of puzzles: this track proposes its content, Smooth draws it. Not yet designed for §3's puzzles.
 
+**The AI beginner plays each puzzle first** (the user, 2026-12-21, by the Inbox: "I don't want to try tutorials, let's try puzzles once they are
+actually ready"). Every built puzzle is played by the automatic beginner before the user is asked to look at it. Three things to read in its report:
+1. Did it fall for the tempting wrong idea ("First" in the walkthrough)? If not, the puzzle may be too plain, or the wrong idea not tempting.
+2. Did it see that the idea failed? If not, the failure is not visible enough on the screen.
+3. Did it find the way by itself? If not, a clue is missing, or something the puzzle needs was never taught.
+
+It must be given only what a player sees: never the walkthrough, and never what a secret vessel holds. It may know its chemistry already, so a
+puzzle that it solves at once is not proved easy for a person. Whether a puzzle is fun stays the user's to say.
+
 **What the lab has already:** benches, tutorials with conditions on the lab's state, a level's rules (which supplies,
 which readings), goals on what is handed in, monitors that judge several goals together, level packs, `chem_tool verify`.
 
@@ -290,7 +299,7 @@ tempting wrong idea instead: in 3 the salty cup is the lighter one. When a wrong
 
 **An empty vessel** has a blank label.
 
-**In the free lab nothing changes,** as this document reads "by default" (the user has not said so in words): there a vessel tells all. So the sign cannot be "it has a label" alone: 505 of the 551 vessels on today's
+**In the free lab nothing changes** (the user: "only for puzzles"): there a vessel tells all. So the sign cannot be "it has a label" alone: 505 of the 551 vessels on today's
 benches have one, 349 of them with something in them, and tell all. Whether labels stand in for the full information is one setting for a whole bench.
 
 **The labels.** Words the player knows by then. "×2" is two alike.
