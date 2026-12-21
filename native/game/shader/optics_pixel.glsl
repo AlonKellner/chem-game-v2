@@ -1974,6 +1974,8 @@ bool bent_waits(vec2 p) {
 	return waits > 0.0 && !(lift_first(p) < 1.0 - waits);
 }
 
+// (Stage 665) a path's key.x where an opaque thing ended its view: this, less what its layers make it (never more)
+const float ENDED_KEY = -10.0;
 Path path_of(vec2 p, float size) {
 	wall_base = 0;
 	Path q;
@@ -2007,6 +2009,8 @@ Path path_of(vec2 p, float size) {
 	int square = square_at(p);
 	int listed = int(scene_vec(square).x);
 	bool waits = bent_waits(p);
+	float nearest = -1.0e30; // (Stage 665) the nearest layer of the bodies listed so far
+	bool ended = false; // (Stage 665) and whether an opaque thing ended its view
 	for (int k = 0; k < GRID_SLOTS; k++) {
 		if (k >= listed) {
 			break;
@@ -2024,10 +2028,32 @@ Path path_of(vec2 p, float size) {
 			continue; // within its rectangle and beyond its outline (Stage 33): not its pixel
 		}
 		Layer l = layer_at(i, p, size, size);
+		vec4 form = scene_vec(at + 1);
+		// (Stage 665, GAME_SPEC §12.3 "What moves is shown where it is": before a vessel) An opaque thing (a slab, a bar: no
+		// print, coat or display) on a layer nearer the eye than every body listed before it, over the whole pixel, ends
+		// the pixel's view there: what stands behind it is none of the pixel's layers, so nothing bends it and nothing
+		// waits for its rays (as the truth's rays end on it).
+		float layer = scene_vec(at + 5).y;
+		if (q.layers > 0 && layer > nearest && form.x > 2.5 && form.x < 4.5 && form.w > -0.5 && !(form.x < 3.5 && scene_vec(at + 2).y > 1.5) && l.cover >= 1.0 && l.solid >= 1.0) {
+			q.layers = 0;
+			q.cover = 0.0;
+			q.glow = vec3(0.0);
+			q.key = vec4(0.0);
+			own = vec2(0.0, 0.0);
+			lay = true;
+			q.shape = vec2(0.0, 0.0);
+			q.content = vec2(0.0, 0.0);
+			q.zone = vec2(1.0e30, -1.0e30);
+			q.refractor = -1;
+			q.ways = false;
+			q.relay = -1;
+			q.relay_k = -1;
+			ended = true;
+		}
 		if (l.cover <= 0.0 || q.layers >= MAX_LAYERS) {
 			continue;
 		}
-		vec4 form = scene_vec(at + 1);
+		nearest = max(nearest, layer);
 		if (form.x > 5.5) {
 			q.ways = true;
 		}
@@ -2082,6 +2108,11 @@ Path path_of(vec2 p, float size) {
 	q.key.y = q.key.y + 13.0 * q.back + 0.001 * (q.glow.x + 2.0 * q.glow.y + 3.0 * q.glow.z);
 	// and the range it is read in (Stage 46): its rays go other ways there
 	q.key.x = q.key.x + 0.37 * float(band_range);
+	// (Stage 665) and a view an opaque thing ended, apart from every other (ENDED_KEY and under): what such a pixel shows
+	// is the thing's, nothing of what stands behind it, so uncovered it waits for no turn (record_waits)
+	if (ended) {
+		q.key.x = ENDED_KEY - q.key.x;
+	}
 	// Where an opaque thing covers part of the pixel and no vessel bends its view, the wall shows only where it
 	// is uncovered: read over those parts (four across, each by its uncovered share), once, here (Stage 22: a
 	// thin line under the covered part is not seen)
@@ -10924,7 +10955,7 @@ bool looks_alike(Path q, vec4 key) {
 // (Stage 537) So (1); or whether it is one to be traced again in turns (2): its record its own, and what its rays found
 // has moved (moved_stride). Neither: 0, stepped now.
 int record_waits(Path q, vec4 key) {
-	if (kept_slot < 0 || key.x == -1.0 || (key.x == q.key.x && key.y == q.key.y && key.z == q.key.z && key.w == q.key.w)) {
+	if (kept_slot < 0 || key.x == -1.0 || key.x <= ENDED_KEY || (key.x == q.key.x && key.y == q.key.y && key.z == q.key.z && key.w == q.key.w)) {
 		return 0;
 	}
 	vec4 head = kept_vec(kept_slot);
