@@ -308,7 +308,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		return s;
 	};
 	// (Stage 273) an item's headline: the line the readout draws under its title ("flask (vessel, bench)"), as shown;
-	// (Stage 686) past the item's own buttons, which stand between ("stir", "tap"), and with its label, where it has one
+	// (Stage 686) past the item's own controls, which stand between ("stir", "tap"; `readings_y`), and with its label, where it has one
 	// ("\"sodium hydroxide, 0.100 M\"; thermometer 20.1 C, ...")
 	const auto headline = [&](const ItemView &v) {
 		const std::string title = v.id + " (";
@@ -326,7 +326,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 				continue;
 			}
 			const std::string t(drawn.text.data() + c.first, static_cast<size_t>(c.count));
-			if (after && !t.empty()) {
+			if (after && !t.empty() && c.y >= readings_y) {
 				if (!v.label.empty() && label.empty() && t.front() == '"') {
 					label = t;
 					continue;
