@@ -243,3 +243,11 @@ The fix (question 116, the inbox on the user's behalf, 2026-12-21):
 4. the sweeps above as tests (§8).
 
 Every rung under the bench re-keys (the Body hash gains the shape and the seeing), 42 columns on the runners.
+
+**Left to its own stage: the light behind a glass seen through it** (the inbox, on the fix, 2026-12-21). A beaker is
+clear: a flame curling up behind it should be seen through its glass and what it holds, dimmed by them. The flame is
+drawn as bodies of the optics pass (`OpticsBody::Cone`) at the burner's depth; the far half would be a second set of
+bodies, its own columns (a second grid in each rung under the bench: the rungs solved again), standing behind the
+vessel's axis so the pass carries it through the glass. That is a renderer change with its own cost in the pass, kept
+out of 648: here the light behind any glass is hidden as behind porcelain (GAME_SPEC §20), shown in the sweep sheets
+(a beaker over a lazy flame, its light curling up beside it) and named at the look for the user to judge by eye.
