@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-20, Stage 632; a train with no verdict from CI is queued again, not failed)
+## 0.647.1 (2026-12-20, Stage 632; a train with no verdict from CI is queued again, not failed)
 
 - `docs/TDD_632_NO_VERDICT_IS_NO_FAILURE.md` (dev cycle, a fix forward; no behaviour, no record changes).
   - **A train's run still going at the wait's end is waited for** while its jobs keep finishing (one in the last
