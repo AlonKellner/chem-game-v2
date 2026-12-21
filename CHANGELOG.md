@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-21, Stage 661; a block melts from its faces: it lets go of its glass and floats up whole)
+## 0.667.4 (2026-12-21, Stage 661; a block melts from its faces: it lets go of its glass and floats up whole)
 
 - `docs/TDD_661_BLOCK_LETS_GO.md` (T-LIQ-21's rest; the inbox, questions 104 and 105). GAME_SPEC §11 "A block melts
   from its faces", §18 **H4**.
