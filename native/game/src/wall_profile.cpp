@@ -108,6 +108,50 @@ double value(const Piece &p, double x) {
 	return p.far + a * exp(-p.m * x) + b * exp(-p.m * (p.length - x));
 }
 
+// (Stage 653, WP3 in closed form) the lowest and highest of a piece's profile: its ends, and the one height between them
+// where it may turn. A piece that exchanges is two decaying waves, a e^-mx + b e^-m(L-x): it turns once at most, where
+// the two fall alike (e^2mx = (a/b) e^mL, a and b of one sign); a short one is theta0 cosh mx - F0/K sinh(mx)/m, turning
+// where tanh mx = F0/(K theta0 m); one that exchanges nothing is a parabola by its source, or a line
+void extremes(const Piece &p, double &lo, double &hi) {
+	const auto take = [&](double x) {
+		const double t = value(p, x);
+		lo = std::min(lo, t);
+		hi = std::max(hi, t);
+	};
+	take(0.0);
+	take(p.length);
+	if (!(p.along > 0.0) || !(p.length > 0.0)) {
+		return;
+	}
+	const auto within = [&](double x) {
+		if (x > 0.0 && x < p.length) {
+			take(x);
+		}
+	};
+	const double ml = p.m * p.length;
+	if (ml >= 1.0) {
+		const double e = exp(-ml), det = 1.0 - e * e;
+		const double a = (p.theta0 - p.theta1 * e) / det, b = (p.theta1 - p.theta0 * e) / det;
+		if (a != 0.0 && b != 0.0 && (a > 0.0) == (b > 0.0)) {
+			within((chem::portable::log(a / b) + ml) / (2.0 * p.m));
+		}
+		return;
+	}
+	const double slope = p.flux0 / along_of(p); // (F0 / K)
+	if (p.src != 0.0 && p.m == 0.0) {
+		within(-slope / p.src);
+	} else if (p.src == 0.0 && p.m > 0.0 && p.theta0 != 0.0) {
+		const double r = slope / (p.theta0 * p.m);
+		if (std::fabs(r) < 1.0) {
+			within(0.5 * chem::portable::log((1.0 + r) / (1.0 - r)) / p.m);
+		}
+	} else if (p.src != 0.0) {
+		for (int k = 1; k < 64; ++k) { // (a source and an exchange together: none is made so; read as WP3 was, should one be)
+			take(p.length * k / 64.0);
+		}
+	}
+}
+
 double flux(const Piece &p, double x) {
 	if (!(p.along > 0.0)) {
 		return 0.0;
@@ -255,23 +299,15 @@ Profile::Profile(std::vector<Segment> segments, double foot_k, double split, dou
 // at each height drawn toward the highest by a share a, or the lowest by b, of its room there (each share in [0, 1],
 // so that every height stays between the two), one cell's share passing to the other's over a ramp in one of them (a
 // smoothstep, flat at the split: the heat along the glass one there, the brim passing none). The ramp the whole of
-// the dry wall, else the widest that keeps the shares within [0, 1] (halved to it); else in the wet wall. Read at 65
-// heights over each cell and each knot: a profile within its bounds there is the cells' own, bit for bit, and as it
-// leaves them the clamp and its shares grow from nought
+// the dry wall, else the widest that keeps the shares within [0, 1] (halved to it); else in the wet wall. Its lowest
+// and highest found exactly (Stage 653: each piece's ends and its one turn, where 591 read 65 heights over each cell and
+// each knot): a profile within its bounds is the cells' own, bit for bit, and as it leaves them the clamp and its shares
+// grow from nought
 void Profile::bound(double wet_k, double dry_k) {
 	const double s = length();
-	std::vector<double> at_k;
-	for (int k = 0; k <= 64; ++k) {
-		at_k.push_back(split_ * k / 64.0);
-		at_k.push_back(split_ + (s - split_) * k / 64.0);
-	}
-	at_k.insert(at_k.end(), reads_.begin(), reads_.end());
-	bool out = false;
-	for (const double x : at_k) {
-		const double t = fitted(x);
-		out = out || t < low_ || t > high_;
-	}
-	if (!out || !(high_ > low_)) {
+	double lowest = 0.0, highest = 0.0;
+	fitted_range(lowest, highest);
+	if (!(lowest < low_ || highest > high_) || !(high_ > low_)) {
 		return;
 	}
 	mix_ = 1.0;
@@ -431,6 +467,17 @@ double Profile::fitted(double s) const {
 	}
 	const Piece &p = piece_at(pieces_, ends_, s);
 	return value(p, s - p.from);
+}
+
+void Profile::fitted_range(double &lo, double &hi) const {
+	lo = 1.0e300;
+	hi = -1.0e300;
+	for (const Piece &p : pieces_) {
+		extremes(p, lo, hi);
+	}
+	if (pieces_.empty()) {
+		lo = hi = 0.0;
+	}
 }
 
 double Profile::at(double s) const { return mix_ > 0.0 ? held(s) : fitted(s); }

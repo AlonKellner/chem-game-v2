@@ -36,6 +36,8 @@ public:
 	Profile(std::vector<Segment> segments, double foot_k, double split, double wet_k, double dry_k, std::vector<double> reads = {}, double resolution = 0.0);
 	// (the profile of the cells' own sources alone, before WP3 bounds it: for its self-test)
 	double sourced_at(double s) const { return fitted(s); }
+	// (Stage 653) its lowest and highest over its length, exact: each piece's ends and the one height it may turn at
+	void fitted_range(double &lo, double &hi) const;
 
 	double length() const { return ends_.empty() ? 0.0 : ends_.back(); }
 	double split() const { return split_; }
