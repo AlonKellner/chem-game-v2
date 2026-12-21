@@ -47,11 +47,16 @@ diffusion and conductivity; extraction and distillation; heating, cooling and bu
 1. The topics are drawn, not chosen. Every experiment listed in the contents of five printed courses is put in its area,
    without asking whether the engine can do it: Findlay, *Practical Physical Chemistry* (1915); Gray, *A Manual of Practical
    Physical Chemistry* (1914); Spencer, *An Experimental Course of Physical Chemistry*, I and II (1911); Lamb, *Laboratory
-   Manual of General Chemistry* (1916); all printed before 1929 and so out of copyright in the United States, read at archive.org;
-   only titles are taken from them. In each area they are sorted by
-   SHA-256(salt + title): the first five are its topics, the rest its replacements in that order. What is no experiment on
-   matter (a calibration, an instrument's setting up) is left out of the lists, each one logged. The salt is secret until the
-   test set is retired, for with it anyone could draw the topics again.
+   Manual of General Chemistry* (1916). An area with fewer than ten is filled from one more course of its own field: rates at
+   a surface from Holmes, *Laboratory Manual of Colloid Chemistry* (1922), extraction and distillation from Cohen,
+   *Practical Organic Chemistry* (1913). All were printed before 1929 and so are out of copyright in the United States; read
+   at archive.org, and only titles are taken from them. Left out, each logged: what is no experiment on matter (an
+   instrument's setting up), a survey of an element's reactions that names no measurement, and what belongs to none of the 12
+   areas (density of solids and liquids, surface tension, refraction, the rotation of light, radioactivity).
+   In each area the titles are sorted by SHA-256(salt + title): the first five are its topics, the rest its replacements in
+   that order. The pool was fixed first (its SHA-256 `4da1f9ad8fa45fc99ab43c24b898ceadb47648ef4766bd03d828d30b0dcca69f`), then the salt was made, once. The salt and the pool stay secret
+   until the test set is retired, for with them anyone could draw the topics again.
+   One published experiment serves one topic only: a second topic it would fit takes its next.
 2. For each topic the candidates are taken in this order: an interlaboratory study or a certified value with its method; then
    the one with the most independent repeats; then the earliest published.
 3. The first that qualifies (§1) and is not excluded (§3) is the case. Each one passed over is logged with its reason.
