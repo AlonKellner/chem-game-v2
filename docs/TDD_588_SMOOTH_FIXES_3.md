@@ -100,6 +100,11 @@ record): every row of main's stands, with the user's approval (§4), and the row
   `heating_curve` 13 and `freezing_point` 12 at 168 s (the ice-salt bath's stir lifting the ice in one step: Stage 645's
   probe); Mod owns `freezing_ideal` 9 and `freezing_point` 12, the jump back. `extraction` 2, 13, 25 and 36 are gone on
   main (Stage 623); 38 and 46 and `iodine_clock` 12 stay this track's. `freezing_ideal` 8 is gone.
+- After Stage 645 landed (main db20bade8 merged), `freezing_ideal` and `freezing_point` walked again on the merged build
+  (run/stage-588/51d248e20) and their records written from it. Main's walk of the two alone (run/HEAD/346e640d7) gives
+  the same rows: three more of main's, not in 645's records, stand with the same approval: `freezing_ideal` 4 and
+  `freezing_point` 5 "Colder than ice" (the bath, 20.3 and 19.9) and `freezing_point` 11 (the water, 8.3), owned with
+  645's rows (Mod's).
 
 ## 5. Phases
 
