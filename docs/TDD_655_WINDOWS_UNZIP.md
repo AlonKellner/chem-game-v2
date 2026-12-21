@@ -35,3 +35,7 @@ No behaviour of the lab changes, and no record does.
 | 4b | ccache installed, its cache keyed by the run (run 50825250779) | both cut at 100 min; `chem_tests` linked, the lab waiting on `chem_flamegen`; the caches kept 49 and 250 MB |
 | 4c | the flame fields' rungs pulled from the store (run 50846392660, on those caches) | **both jobs pass:** the engine-free build 10 min and its smoke, the extension 11 min and the GUT suite |
 | 5 | `make gate SKIP_GODOT=1` | ok (136 entries run) |
+
+**Not run:** release.yml's Windows package has the same changes (zipfile, ccache, the rungs) and was not dispatched: it
+builds a release, which only the user asks for. It is to be checked, with Stage 674's packaging step, at the next one
+(the inbox, request 126).
