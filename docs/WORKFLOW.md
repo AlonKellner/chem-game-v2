@@ -517,7 +517,10 @@ always run. `make gate-clear-cache` empties it.
   tree in its command by its content) key it, so it is not run again while they are unchanged (`pictures_store`,
   `data_sources` and its self-test: 70 s of every pre-land before, a land's sign-off commit or a refresh on the same
   tree running nothing else). Every file it reads must be named, or a stale pass is kept; one without labels runs at
-  every gate.
+  every gate. (Stage 668) A binary of the tree counts wherever the command names it, inside a string too (`sh -c
+  "\"BUILD/chem_tool\" verify ..."`: every golden record and carry entry), with the libraries of the tree it links;
+  by its reach where the impact map has the entry. Before, only a binary given as an argument of its own counted, and
+  a change to the game's code alone left those entries' passes standing.
 
 - **The data's key is its content's** (2026-11-28): each file's blob id as the working tree has it, the same
   edited, staged and committed (`fingerprint`; ctest `gate_cache_fingerprint`, `tools/test_gate_cache.py`). Before,
