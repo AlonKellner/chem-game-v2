@@ -179,6 +179,12 @@ bool puffs(const Rung &r) {
 	return r.flicker_hz > 0.0 && r.captured.size() >= static_cast<size_t>(HARMONICS) && r.captured[HARMONICS - 1] >= held;
 }
 
+std::vector<Kind> built() {
+	std::vector<Kind> k;
+	built_kinds(k);
+	return k;
+}
+
 const std::vector<Kind> &table() {
 	static const std::vector<Kind> kinds = [] {
 		std::vector<Kind> k;

@@ -301,8 +301,6 @@ else()
     add_executable(chem_flamegen datagen/flamegen.cpp game/src/flame_solve.cpp game/src/flame_solve_data.cpp core/src/math.cpp game/src/sha256.cpp)
     # (Stage 481) the solver's sources, from the repository's root: their text is each rung's key (with what of the
     # data it read); its self-test holds that they include nothing of the repository's the list leaves out
-    target_compile_definitions(chem_flamegen PRIVATE
-        "CHEM_FLAME_SOLVE_SOURCES=\"native/game/src/flame_solve.cpp|native/game/include/lab/flame_solve.hpp|native/core/include/chem/math.hpp|native/core/src/math.cpp\"")
     target_include_directories(chem_flamegen PRIVATE game/include core/include "${CHEM_GEN_DIR}/lab_include")
     target_include_directories(chem_flamegen SYSTEM PRIVATE extern)
     set_target_properties(chem_flamegen PROPERTIES POSITION_INDEPENDENT_CODE ON) # (compiled as chem_lab's)

@@ -1,5 +1,24 @@
 # GAME_SPEC version history
 
+## 0.647.7 (2026-12-20, Stage 635; a flame's rungs solved faster, to the same bits)
+
+- `docs/TDD_635_RUNGS_FASTER.md` (T-BURN; GAME_SPEC §12.5; no behaviour, no record changes: every rung the same bits).
+  - **Where a rung's time goes, measured**:
+    - 94 % of the solver's steps are in steady rungs;
+    - the dense cosine transform is a third of a large free rung's time;
+    - no blanket cut of a rung's settling or averaging keeps a puffing flame within its own noise.
+  - **The solver is faster, bit for bit**:
+    - the departure points and the temperatures are worked out once a step;
+    - the cosine transform takes two rows and four modes at a time;
+    - a rung's rows are split over threads, so a column's free rung, solved before its floors, takes all of a runner's
+      cores.
+    - On the runners, five heavy columns take 1510 s where they took 2829 s (1.9x), each of 57 rungs the same bytes.
+  - **A rung is keyed by the solver's declared revision** (`flame_field::SOLVER_REVISION`), not its source text, so a
+    change that keeps every bit solves no rung again. Revision 1 is the old source digest: no rung was solved again.
+  - **lab_tests' `flame_revision`**: a sample of every kind of rung (free and floored, steady and puffing, each burner
+    and fuel, a side) is solved again to its last bit against the rung the build took, wherever the solver changes. It
+    fails where a change moved a rung and its revision did not.
+
 ## 0.647.6 (2026-12-20, Stage 612; a vessel taken up, on the GPU: findings only)
 
 - `docs/TDD_612_TAKEN_UP.md` (GAME_SPEC §12.3 "What moves is shown where it is", §18 `O50`; R-SMOOTH-1). Findings only:

@@ -816,8 +816,13 @@ them. The compiler's version is in the key (`/usr/bin/c++` is a shim).
 **What a generator makes is kept there too.** The flame fields (`chem_flamegen`: 4 minutes and 21 CPU-minutes here
 for every rung, 12 minutes of a runner's 4 cores) are kept rung by rung in `chem-gen/flame-rungs/` in that directory
 (Stage 481, `docs/TDD_481_FLAME_SOLVE_KEYS.md`; Stage 354 kept the whole output by the generator's objects). A rung's
-key is what it is made of: the solver's source text (`flame_solve.cpp` and what it includes), every value of
-`data/flame.json` the solver read, its burner, its parameter and its floor; no system, compiler or object. So:
+key is what it is made of: the solver (Stage 635: its declared revision, `flame_field::SOLVER_REVISION`, in place of
+its source text), every value of `data/flame.json` the solver read, its burner, its parameter and its floor; no
+system, compiler or object. So:
+- a change to the solver that keeps every rung's bits (a faster loop) solves nothing; one that moves them changes
+  `SOLVER_REVISION`, and every rung is solved again. lab_tests' `flame_revision` cases (keyed by what they reach, so
+  run again wherever the solver changes) solve a sample of every kind of rung again and fail where one is not the bits
+  the build took: a solver changed and its revision not;
 - a change the solver never reads (a flame's look, its metals' lines, the lab's reading of the fields) solves nothing;
 - a rung added to a ladder is the only one solved;
 - a rung solved on a runner serves this Mac (the same inputs solve to the same bits on both, Stage 257).
