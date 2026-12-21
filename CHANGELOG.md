@@ -9,6 +9,27 @@
     -> 0.1 %, the burner 8.1 % -> 0.6 %; O50 failed in 76 frames of the two moves, in none now.
   - `data/plays/carried_opaque.json`, `bench/carry/carried_opaque_gpu.json` (new); `lab::optics_refractor`.
 
+## 0.667.0 (2026-12-21, Stage 667; a failure shown on main's own tip by a remote run is main's)
+
+- `docs/TDD_667_MAIN_FAILS_SHOWN_REMOTELY.md`. Tooling only: no behaviour of the lab and no record moves.
+- **What a remote run on main's own tip fails counts as main's known failure** (`tools/ci.py`'s `remote_known`):
+  a `make remote-check` whose commit is main's first-parent commit with `.remote/` alone added. A train that meets
+  the entry is let past it as it is past main's verification's failures (Stage 337), with the run as its evidence,
+  until a newer such run passes it. The inbox (2026-12-21): `carry_record` failed on main's tip (run 50823635509),
+  but main's verification had not run it since Stage 588 (its key misses the game's code: the next stage), so
+  Stage 653's train could not land.
+
+## 0.662.0 (2026-12-21, Stage 662; a time limit from what was measured, not from the seed)
+
+- `docs/TDD_662_LIMITS_FROM_MEASURES.md`. Tooling only: no behaviour of the lab and no record moves.
+- **Main's two known failures, `lab_tests.footprint.6` and `lab_tests.next_body.7.0`, were limits, not a slowdown.**
+  Main's verification (run 50706966471) cut them at 450 and 300 s under the sanitizers; on a runner alone they take
+  384 and 568 s (run 50795570808). Their limits were ten times the seed's costs (45 and 12.4 s: this Mac's of 12-12),
+  as they had never run there before. The cuts' floors (Stage 385) already give them 4,500 and 3,000 s at the next
+  run that picks them.
+- **A seed's cost no longer sets a limit** (`gate_cache.plan_costs(known_only)`): it still plans the shards, but an
+  entry no run has measured is given the tree's most (900 s, the sanitizers' 7,200) until one does.
+
 ## 0.660.2 (2026-12-21, Stage 657; a red walk's SM1 rows attributed to the land that made each)
 
 - `docs/TDD_657_SM1_ROWS_ATTRIBUTED.md` (dev cycle; no behaviour, no record changes; the inbox's q97 (c)).
