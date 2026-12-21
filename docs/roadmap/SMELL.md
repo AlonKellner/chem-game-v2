@@ -520,6 +520,12 @@ every smell":
     (+0.020 ± 0.005). So: **a softness goes to nothing only where under 2% of the pixels change; curl, wiggle,
     breakup and roughness where the look stays the same in kind; a row's switch kept only where it loses no
     sighting** (`make smell-rest LOOSE='curl,wiggle,breakup,rough'`; the stage's TDD, 9.3 and 9.4).
+29. **The shipped smell table's licence** (the user, 2026-12-21, relayed by the inbox): the code is MIT, the
+    game's data CC BY 4.0, and **the smell table ships as its own part under CC BY-NC 4.0**, because its labels
+    come from Leffingwell's CC BY-NC set. So the table lives in files of its own, apart from the CC BY data (a
+    directory of its own with its licence and its credits; not rows inside a CC BY file), and step 4's reader
+    takes it as a part that can be left out. The licence stage is the packs session's; it asks where the table
+    lives. Nothing of the finding or of the research cache changes.
 
 **What "works" means (the second plan's measures),** scored on held-out smells by an encoder that took no part in
 training, and on the lab's rows as a set: D1 each lab smell recognised among the others; D2 no two different smells

@@ -331,6 +331,13 @@ The plain median is found again far more closely and is recognised less (0.837 a
 looks is a tamer look. What the game ships is one table, found once, and a compound added later is found against
 it as it stands, so being recognised counts for more than being found again; the user's choice stands.
 
+**Would three starts do?** (asked by the user for the wide table's time: a start of it is two hours of GPU
+holds.) The ten starts dealt in threes, each row from its most central start, not polished: two such tables agree
+0.58 in colours, 0.29 in knobs, a row nearer its own 0.86 (between one start's and five's, above); recognised by
+SigLIP 2 on ten seeds of sightings: six tables of three 0.839 to 0.924, mean 0.881; the two of five 0.892 and
+0.918; two single starts 0.837 and 0.907 (the ten by the quick score: mean 0.876). Three starts recognise as one
+does; the gain shows at five. The user: "I prefer to keep the performance": five.
+
 **A softness no eye sees still tells the encoder something.** The first form of the rule (every row the eye
 passes, then the table's recognition) was refused at every strictness: with 28 to 31 rows' softnesses at nothing
 (under 2% of their pixels changed, most of them none) the sightings recognised fell from 0.903 to 0.882. Measured
