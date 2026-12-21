@@ -64,5 +64,5 @@ freezing_ideal's rows left are main's (step 2 salt, step 4 bath, both labs); fre
 |---|---|---|
 | 693.1 | The row's cause (TDD 675 §4); `heap_passes`; the lift's picture by it; `float.11` | Done |
 | 693.2 | Walked: freezing_ideal, freezing_point | Done |
-| 693.3 | The commit gate | |
+| 693.3 | The commit gate (engine-free) on cf4f1f4df: 1,680 entries, none failed; it left float.10, float.11, freezing_lab.* and strata_lab.2, 6, 8, 11 to main's verification, each run by hand (the 54 cases of §3) | Done |
 | 693.4 | The sign-off | |
