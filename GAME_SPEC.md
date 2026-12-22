@@ -1526,8 +1526,10 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
     other layer exchanges q = f V V_hub / (V + V_hub) with it, both ways, the parcels neutral (a share of every species
     and its energy) and carried layer by layer, so the layers they pass are as they were; what returns is the hub's
     mix at its temperature. The work it costs, Σ q (ρ_hub − ρ) g (z − z_hub) at f = 1, is paid from Γ's share of the
-    turning as above: where the work pays for less, f is less. So a stirred beaker blends in seconds, a weak stir
-    over a strong step slower, and what lands in it is seen as a layer first. Each blend is the step's trace's
+    turning as above: where the work pays for less, f is less. So a stirred beaker blends in seconds (the layers
+    bench's two, one in 9 s), a weak stir over a strong step slower. What a pour or an outlet's drop brings in mixes
+    first by its own landing (a pour's stream, below): a burette's drop falling a few centimetres pays to mix itself
+    into the flask's liquid. Each blend is the step's trace's
     (`Blended`: its column, power, stirrer, width, density, time and share; BL1).
     Off (the knob M12, `mixing.blend`, a vessel's: `Ideal::Blended`): the turning mixes at once as far as its work pays
     (Stage 49's, above);
