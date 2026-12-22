@@ -9446,7 +9446,10 @@ come (pouring, glass, a flame) are T-SOUND-1's later stages.
 - **A boil**: its steam bubbles a second leaving the floor (§11's `per_second`) ring as they leave; one that does not
   reach the surface (the bulk under its boiling point) also collapses, in Rayleigh's time for the pressure over the
   liquid less the bulk's vapour pressure, slowed by its condensing, and clicks. As the bulk nears its boiling point
-  that pressure falls and the clicks slow and fade: the kettle sings, then quietens into the rolling boil.
+  that pressure falls and the clicks slow and fade: the kettle sings, then quietens into the rolling boil. **Not heard
+  yet**: the mixer holds the boil's model, but the user's ear (2026-12-22: 'it sounds too much like a noise and not like
+  boiling') gave the boil a stage of its own, held against recordings of a heated beaker; until it lands, a boil is
+  silent (its picture alone).
 - **What is heard is the moment's**: a vessel's rates are the lab's per second of its own clock, heard at that
   density whatever the clock's speed (at 600x the bench sounds as it would to a person standing there at that moment,
   never sped up); each vessel's rates move to the frame's over 0.1 s, so nothing heard changes at once (SM1's rule for
