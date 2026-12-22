@@ -92,7 +92,13 @@ to any experiment that has one). The rest of q378 stands.
 
 ## 4. Every experiment
 
-(The records: below.)
+The records (`make records`, 2026-12-22, on 768's branch over main to Stage 811): **none moved**, every digest the same
+as 768's, and nothing waits for the user (`make approvals`). No shipped experiment bumps or warns of it: so none is given
+a boiling chip (q378 4A's guard holds without one). The first records found one, vacuum (its flask boiled, stoppered,
+cooled and boiled again at 13 kPa): its sealed flask's floor no longer nucleated, 0.31 K on its reading, and once its
+stopper popped its hot water was held over its boil and warned of. Neither was a bump a student would meet: the hold is
+measured at the room's pressure in an open vessel, and a liquid already over its boil as it comes under the hold
+flashes (§3). With both, vacuum is the same, digest for digest.
 
 ## 5. Not built
 
