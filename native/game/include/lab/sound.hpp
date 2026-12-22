@@ -30,6 +30,14 @@ struct Data {
 	double full_scale_pa = 0.1; // the pressure written as a sample of 1, at full volume (74 dB SPL)
 	double glide_s = 0.1; // a vessel's rates move to the frame's over this
 	double gain_glide_s = 0.03; // the volume moves to the player's over this
+	// (Stage 725) a vessel's open air column over its liquid: a quarter-wave resonator, f = c / 4 (L + end a), its Q
+	// pi / (k a)^2 by what its mouth radiates, held within [least_q, most_q]; what it rings added at `column_gain`
+	double air_sound = 343.0, column_end = 0.6133, column_gain = 2.0, least_q = 0.5, most_q = 30.0;
+	// a plunging jet's air (Bin 1993): Qa / Qw = k Fr^fr (h / d)^hd; its bubbles' radii by a power law on [least, most]
+	double bin_k = 0.04, bin_fr = 0.28, bin_hd = 0.4, inception_m_s = 0.8; // (none under its inception speed)
+	double jet_least_m = 0.25e-3, jet_most_m = 2.5e-3, jet_exponent = 2.5;
+	// a drop landing: a bubble of this share of its radius, in this share of the drops
+	double drop_bubble = 0.5, drop_share = 0.6;
 };
 const Data &data();
 
@@ -58,7 +66,23 @@ struct Source {
 	double subcooled_pa = 0.0; // the pressure over the liquid less the bulk's vapour pressure: what crushes them
 	double gas_per_s = 0.0, gas_radius_m = 0.0; // a reaction's gas's bubbles
 	double rho = 1000.0, nu = 1e-6, pressure_pa = 101325.0; // the liquid's density and kinematic viscosity, the pressure over it
+	// (Stage 725) its open air column over the liquid (m; 0, or shut: none) and its mouth's radius: what rings in it
+	double column_m = 0.0, mouth_m = 0.0;
+	// a stream plunging into it: its flow (mL/s), its speed at the surface (m/s), how far it fell (m)
+	double jet_ml_s = 0.0, jet_m_s = 0.0, jet_fall_m = 0.0;
+	// drops landing in it: a second, a drop's radius (m)
+	double drops_per_s = 0.0, drop_radius_m = 0.0;
 };
+
+// (Stage 725) the bubbles a second a stream plunging into a liquid takes down (Bin's correlation), of its flow (mL/s),
+// its speed at the surface (m/s) and how far it fell (m); and a jet bubble's mean volume (m^3)
+double jet_bubbles_per_s(double ml_s, double m_s, double fall_m);
+double jet_bubble_m3();
+// the quarter-wave resonance of an open column of air L over a liquid, its mouth of radius a (m): its pitch and Q
+struct Column {
+	double hz = 0.0, q = 0.0;
+};
+Column column(double length_m, double mouth_m);
 
 // Every vessel that sounds, this frame (none: the bench is silent)
 struct Scene {
@@ -86,30 +110,35 @@ public:
 	size_t voices() const { return rings_.size() + pulses_.size(); }
 
 private:
-	struct Track {
+	struct Track { // a vessel's slot: its voices add into it, its column rings it, it is panned
 		std::string id;
 		Source now, to; // what it sounds by, and the frame's
-		double steam_due = 0.0, gas_due = 0.0; // unit-rate exponential time left to the next bubble of each
-		bool gone = false;
+		double steam_due = 0.0, gas_due = 0.0, jet_due = 0.0, drop_due = 1.0; // time left to the next of each
+		bool gone = false, used = true;
+		int voices = 0;
+		double sum = 0.0, left = 0.0, right = 0.0; // a sample's sum; its pan's gains
+		double z1 = 0.0, z2 = 0.0, b0 = 0.0, a1 = 0.0, a2 = 0.0, ring_gain = 0.0; // its column's resonator
 	};
 	struct Voice {
 		double re = 0.0, im = 0.0; // a ring as a rotating phasor: its sample im
 		double step_re = 0.0, step_im = 0.0; // a sample's turn and decay
 		double chirp_re = 0.0, chirp_im = 0.0; // the turn's own turn every TUNE samples: its pitch rising linearly in time
 		double swell_re = 1.0, swell_im = 0.0, swell_step_re = 1.0, swell_step_im = 0.0; // its swell's half turn
-		double left = 0.0, right = 0.0;
+		size_t slot = 0; // its vessel's
 		int until_tune = 0;
 		int n = 0, attack = 1; // its samples made, and its swell's
 	};
 	struct Pulse { // a collapse: one cycle of a sine over its time (no mean: the liquid rests after it)
-		double pa = 0.0, left = 0.0, right = 0.0;
+		double pa = 0.0;
+		size_t slot = 0;
 		double re = 1.0, im = 0.0, step_re = 1.0, step_im = 0.0; // its cycle as a turning phasor (no sine a sample)
 		double at = 0.0, length = 0.0; // samples, fractional: each collapse its own (no comb of equal pulses)
 	};
 	double uniform();
 	double exponential();
-	void spawn_ring(const Track &t, double radius, int rate, double excitation = 1.0);
-	void spawn_collapse(const Track &t, double radius, int rate);
+	void spawn_ring(size_t slot, double radius, int rate, double excitation = 1.0);
+	void spawn_collapse(size_t slot, double radius, int rate);
+	void tune_column(Track &t, int rate) const;
 
 	uint64_t state_;
 	uint64_t sample_ = 0; // the samples made: the rates glide on its blocks, however the host asks

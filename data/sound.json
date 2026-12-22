@@ -14,5 +14,13 @@
 	"listener_m": 0.5,
 	"full_scale_pa": 0.1,
 	"glide_s": 0.1,
-	"gain_glide_s": 0.03
+	"gain_glide_s": 0.03,
+	"air_sound_m_s": 343,
+	"column": { "end": 0.6133, "gain": 2.0, "least_q": 0.5, "most_q": 30 },
+	"jet": {
+		"bin": { "k": 0.04, "fr": 0.28, "hd": 0.4 },
+		"inception_m_s": 0.8,
+		"bubble": { "least_m": 0.25e-3, "most_m": 2.5e-3, "exponent": 2.5 }
+	},
+	"drop": { "bubble": 0.5, "share": 0.6 }
 }
