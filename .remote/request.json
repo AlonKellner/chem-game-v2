@@ -1,0 +1,12 @@
+{
+ "branch": "stage-739",
+ "command": "cmake -S native -B /tmp/cs -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCHEM_BUILD_EXTENSION=OFF -DCHEM_BUILD_TESTS=OFF -DCMAKE_EXE_LINKER_FLAGS=\"-static-libstdc++ -static-libgcc\" >/dev/null && cmake --build /tmp/cs -j 4 --target chemsim && ldd /tmp/cs/chemsim; python3 -I tools/chemsim_dist.py --bin /tmp/cs/chemsim --out /tmp/csd --smoke",
+ "kind": "cmd",
+ "made": 1797940467,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "cmake -S native -B /tmp/cs -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCHEM_BUILD_EXTENSION=OFF -DCHEM_BUILD_TESTS=OFF ",
+ "worktree": "stage-739"
+}
