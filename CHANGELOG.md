@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-21, Stage 682; remote runs give way to the trains)
+## 0.688.5 (2026-12-21, Stage 682; remote runs give way to the trains)
 
 - `docs/TDD_682_REMOTE_RUNS_GIVE_WAY.md`. Tooling only: no behaviour of the lab and no record moves.
 - **A remote run of more than one job is held on this Mac** while a train is at GitHub's twenty runners and remote runs
