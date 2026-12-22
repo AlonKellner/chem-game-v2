@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 849; one ledger of what is red, stuck or wasting)
+
+- `docs/TDD_849_ERRORS_LEDGER.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make errors` (`tools/errors.py`): every failed gate or train, run past its time, main red or unverified, branch out of the
+  queue, signed stage going nowhere and stalled land, with its owner, its age and what to do next. It is new once, due again
+  when nobody answers, closed when its signal is gone.
+- Main's known failures are found past any number of cancelled runs (33 hid `lab_tests.ghost.1` on 2026-12-22).
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.

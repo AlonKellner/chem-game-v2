@@ -408,6 +408,11 @@ branches:
 # (Stage 628) the alarms that hold (main's known failures, branches out of the queue past their hours), their owners
 alarms:
 	@python3 -I tools/alarms.py $(if $(filter 1,$(CHECK)),check --force,list)
+# (Stage 849) every open error (red, stuck or wasting), its owner, its age and what to do next (tools/errors.py);
+# WAIT=1: until one asks for something (in the background; MOST= seconds)
+.PHONY: errors
+errors:
+	@python3 -I tools/errors.py $(if $(filter 1,$(WAIT)),wait $(if $(MOST),--most $(MOST),),list)
 # (Stage 448) what one session tells the others without a message (tools/peers.py): a stage number claimed (the next
 # free, or N=; TOPIC=, WHO=), the numbers claimed, the lands (every make says those since its last)
 .PHONY: claim claims news gpu-study

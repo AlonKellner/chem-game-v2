@@ -889,6 +889,10 @@ which the train does (main's verification runs it as ever).
 - **Alarms** (Stage 628, `docs/TDD_628_ALARMS_WITH_OWNERS.md`): a known failure open on main past 3 h, and a branch
   left out of the queue past 3 h, are put to the Inbox with their owner and said at every make in the owner's worktree
   (`!! alarm`). `make alarms` lists what holds.
+- **Errors** (Stage 849, `docs/TDD_849_ERRORS_LEDGER.md`): `make errors` lists everything red, stuck or wasting (a failed
+  gate or train, a run past its time, main red or unverified, a signed stage going nowhere, lands stalled), each with its
+  owner, its age and what to do next. The session Watch keeps it: it tells the owner (`tools/errors.py told`, `ack`,
+  `escalated`), and the Inbox where nobody answers. `WAIT=1`, in the background, ends when something is due.
 - Pushing a workflow needs `gh`'s `workflow` scope (`gh auth refresh -h github.com -s workflow`).
 - **One reader asks GitHub for every session** (Stage 626, `docs/TDD_626_ONE_CI_READER.md`). GitHub limits the
   questions a minute across the account, and the conductor shares that limit with every session. So every tool here
