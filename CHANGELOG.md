@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 723; gates to GitHub's runners when this Mac's slots are full)
+## 0.723.0 (2026-12-22, Stage 723; gates to GitHub's runners when this Mac's slots are full)
 
 - `docs/TDD_723_GATES_AWAY.md`. Tooling only: no behaviour of the lab and no record moves.
 - **A gate or a long run no longer waits for this Mac's slots**: where they would not be free within 20 s, `make gate`
