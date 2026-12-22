@@ -97,7 +97,7 @@ def compare(now, kept):
     return more, less
 
 
-def run(paths, write, approved, kept_dir, out=print):
+def run(paths, write, approved, kept_dir, out=print, walked_on=None):
     bad = 0
     for path in paths:
         try:
@@ -115,6 +115,8 @@ def run(paths, write, approved, kept_dir, out=print):
                 bad += 1
                 continue
             now = record_of(halves)
+            if walked_on:
+                now["walked_on"] = walked_on  # (Stage 696) the commit its walk was made of, held by make land
             file = os.path.join(kept_dir, name + ".json")
             kept = None
             if os.path.exists(file):
@@ -136,6 +138,42 @@ def run(paths, write, approved, kept_dir, out=print):
                     f.write(json.dumps(now, indent="\t", ensure_ascii=False) + "\n")
             out(f"{name}: ok, {len(now['rows'])} rows stand{', ' + str(len(less)) + ' gone' if less else ''}")
     return 1 if bad else 0
+
+
+# (Stage 696; the inbox, question 173) A record names the commit its walk was made of (`walked_on`), and make land refuses
+# a branch whose changed record was walked before the branch last merged main: Stage 588's records, walked on a base
+# without four stages landed before it, read their rows as new on main. A record that differs from main's by its
+# owners alone (written by hand, Stage 645) was not walked again, and passes.
+def without_owners(record):
+    return {k: ([{a: b for a, b in r.items() if a != "owner"} for r in v] if k == "rows" else v)
+            for k, v in (record or {}).items() if k != "walked_on"}
+
+
+def records_stale(paths, base, at_main, here, is_ancestor):
+    """Of PATHS (the files the branch changes), each smooth record walked before BASE (the main the branch last merged):
+    [(experiment, why)]. AT_MAIN and HERE read a record (None: there is none), IS_ANCESTOR(a, b) asks git."""
+    stale = []
+    for path in paths:
+        m = re.fullmatch(r"bench/smooth/([^/]+)\.json", path)
+        mine = here(path) if m else None
+        if mine is None:
+            continue
+        if without_owners(mine) == without_owners(at_main(path)):
+            continue
+        walked = mine.get("walked_on")
+        if not walked:
+            stale.append((m.group(1), "names no commit its walk was made of (written before Stage 696)"))
+        elif not is_ancestor(base, walked):
+            stale.append((m.group(1), f"walked on {walked[:9]}, before the branch last merged main ({base[:9]})"))
+    return stale
+
+
+def stale_said(branch, stale):
+    ids = ",".join(k for k, _ in stale)
+    return ([f"land: {branch}: {k}'s smooth record {why}" for k, why in stale]
+            + [f"land: a smooth record walked before the main it lands on may hide main's rows (Stage 588): walk them again "
+               f"on this tip, make smooth-record ID={ids} (APPROVED=1 only for rows the user approved), commit, and make "
+               f"land again (LAND_SMOOTH_STALE=1: queued all the same)"])
 
 
 # (Stage 695; the inbox, question 172) every experiment with a bench is walked, one with no tutorial left to itself
@@ -246,6 +284,7 @@ def walk(ids, write, approved):
         said = full_walk_before(*at, time.time())
         if said:
             print(said, flush=True)
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()  # (Stage 696)
     p = subprocess.Popen([sys.executable, "-I", "tools/remote.py", "cmd", "--build", "chem_tool", "--shards", str(min(8, len(ids))),
                           "--items", " ".join(ids), "--", command], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     out = None
@@ -264,7 +303,7 @@ def walk(ids, write, approved):
     missing = [i for i in ids if i not in found]
     for i in missing:
         print(f"{i}: no walk came back")
-    return run([found[i] for i in ids if i in found], write, approved, KEPT) or (1 if missing else 0)
+    return run([found[i] for i in ids if i in found], write, approved, KEPT, walked_on=head or None) or (1 if missing else 0)
 
 
 def self_test():
@@ -328,6 +367,21 @@ def self_test():
         # (Stage 682) an argument `walk` does not know, or an experiment there is not, walks nothing
         assert walk_args(["--ids", "beer,ksp", "--write"]) == (["beer", "ksp"], True, False)
         assert walk_args([]) == (experiments(), False, False)
+        # (Stage 696) a record names the commit it was walked on; one walked before the branch last merged main is stale
+        with open(path, "w") as f:
+            json.dump(walk(found(1, "flask", 9.0, 2)), f)
+        assert run([path], True, True, kept, lines.append, walked_on="c" * 40) == 0
+        assert json.load(open(os.path.join(kept, "x.json")))["walked_on"] == "c" * 40
+        rec = {"million_samples": 1, "rows": [{"step": 1, "thing": "flask", "eye": 9.0}], "walked_on": "a" * 40}
+        owned = {"million_samples": 1, "rows": [{"step": 1, "thing": "flask", "eye": 9.0, "owner": "Wall"}], "walked_on": "a" * 40}
+        files = {"bench/smooth/a.json": rec, "bench/smooth/b.json": dict(rec, walked_on="b" * 40),
+                 "bench/smooth/c.json": {"million_samples": 1, "rows": []}, "bench/smooth/d.json": owned, "data/x.json": rec}
+        mains = {"bench/smooth/d.json": dict(rec, walked_on=None), "bench/smooth/b.json": {"million_samples": 2, "rows": []}}
+        older = {("m" * 40, "a" * 40): False, ("m" * 40, "b" * 40): True}
+        got = records_stale(sorted(files) + ["bench/smooth/gone.json"], "m" * 40, mains.get, files.get, lambda a, b: older[(a, b)])
+        assert got == [("a", "walked on aaaaaaaaa, before the branch last merged main (mmmmmmmmm)"),
+                       ("c", "names no commit its walk was made of (written before Stage 696)")], got  # (b: walked after; d: owners alone)
+        assert "make smooth-record ID=a,c" in stale_said("stage-9", got)[-1]
         # (Stage 695) one with no tutorial walked, left to itself; what is not walked named, with why
         entries = [{"id": "a", "bench": "a.json", "tutorial": "a.json"}, {"id": "b", "bench": "b.json", "tutorial": None},
                    {"id": "free_lab", "bench": "lab.json", "tutorial": None}, {"id": "prism", "scene": "prism"}]
@@ -375,7 +429,8 @@ def main(argv):
     if len(rest) < 2 or rest[0] not in ("check", "write") or any(a.startswith("-") for a in rest):
         print(__doc__)
         return 2
-    return run(rest[1:], rest[0] == "write", approved, KEPT)
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    return run(rest[1:], rest[0] == "write", approved, KEPT, walked_on=(head or None) if rest[0] == "write" else None)
 
 
 if __name__ == "__main__":
