@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## 0.748.1 (2026-12-22, Stage 729; CI's runner count from a repository variable)
+
+- `docs/TDD_729_RUNNERS_FROM_A_VARIABLE.md`. Tooling only: no behaviour of the lab and no record moves.
+- **CI's caps follow the repository variable `CI_RUNNERS`** (20 where unset): Stage 722's caps for 40 apply once it says
+  40. On 2026-12-22 GitHub still ran 20 jobs at once with 30 waiting, though the account shows Pro.
+
 ## 0.748.0 (2026-12-22, Stage 748; walk shards dealt by seconds)
 
 - `docs/TDD_748_WALK_SECONDS.md`. Tooling only: no behaviour of the lab and no record moves.

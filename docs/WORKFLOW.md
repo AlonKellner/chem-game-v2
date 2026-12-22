@@ -704,6 +704,7 @@ re-recorded). Everything else that is long goes to GitHub's runners.
 ## CI (GitHub Actions)
 
 (Stages 191–192, the redesign's T-DEV-7 and T-DEV-8; `docs/TDD_191_CI_BRINGUP.md`, `docs/TDD_192_CI_SHADOW.md`.)
+(Stage 729) **How many Linux runners GitHub gives at once is the repository variable `CI_RUNNERS`** (20 where unset; `gh variable set CI_RUNNERS --body 40` once GitHub runs 40): every share, the walk's shards and the remote runs held beside a train follow it.
 Every gate but the GPU's runs on GitHub's runners. (Stage 193) **A land waits for CI's full gate** on its pre-land's
 merge ("Landing" above); a branch's commit gate is CI's too (`make gate` before a commit stays: it is a minute here,
 CI's twenty). (Stage 477, `docs/TDD_477_GATE_WHEN_ASKED.md`) **A branch's gate runs when asked, never on a push**: a

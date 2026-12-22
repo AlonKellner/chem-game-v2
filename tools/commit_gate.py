@@ -47,9 +47,19 @@ DOC_FILES = ("CHANGELOG.md",)
 LOOK_BACK = 8
 SHARDS = 12
 YIELD_SHARDS = 4
-RUNNERS = 40  # (Stage 408) GitHub's Linux runners at once; (Stage 722) 40 on GitHub Pro (the user, 2026-12-22), 20 before
-SHARE_BESIDE = 6  # (Stage 722: 3 with 20 runners) (Stage 501, docs/TDD_501_SHARE_BY_RUNNING.md) a run's shards at once beside a train, while the
-OTHERS_RUN = 34  # others' jobs a runner runs leave them of this many (Stage 722: 14 with 20 runners)
+def runners_of(value):
+    """(Stage 729) GitHub's Linux runners at once, as the repository variable CI_RUNNERS says (the workflows pass it in
+    the environment): 20 where it is unset or not a number. GitHub Pro's 40 (Stage 722) is set there once GitHub runs
+    them (`gh variable set CI_RUNNERS --body 40`): on 2026-12-22 it still ran 20 at once with 30 waiting."""
+    try:
+        return max(20, min(500, int(str(value).strip())))
+    except (TypeError, ValueError):
+        return 20
+
+
+RUNNERS = runners_of(os.environ.get("CI_RUNNERS"))  # (Stage 408) GitHub's Linux runners at once; (Stage 729) the variable's
+SHARE_BESIDE = 3 if RUNNERS < 40 else 6  # (Stage 501, docs/TDD_501_SHARE_BY_RUNNING.md) a run's shards at once beside a train, while the
+OTHERS_RUN = RUNNERS - 6  # others' jobs a runner runs leave them of this many (14 of 20; Stage 722: 34 of 40)
 TRAIN_NEEDS = 14  # a train's full gate at once: its 12 shards, its build (a stacked train's) and the Godot job
 
 
@@ -315,10 +325,17 @@ def self_test():
         bad = self_test_shares()
     finally:
         RUNNERS, SHARE_BESIDE, OTHERS_RUN = live
-    if share_now(12, train=lambda: True, held=lambda: (0, {}, 0))[0] != 12:
-        bad.append("(Stage 722) on 40 runners a run beside an idle train's gate is not given its 12 shards")
-    if share_now(12, train=lambda: True, held=lambda: (40, {"stage.yml": 40}, 20))[0] != 6:
-        bad.append("(Stage 722) on 40 runners, others holding 40 (20 running): not SHARE_BESIDE's 6")
+    RUNNERS = runners_of("40")  # (Stage 729) forty where the variable says so
+    SHARE_BESIDE, OTHERS_RUN = 6, RUNNERS - 6
+    try:
+        if share_now(12, train=lambda: True, held=lambda: (0, {}, 0))[0] != 12:
+            bad.append("(Stage 722) on 40 runners a run beside an idle train's gate is not given its 12 shards")
+        if share_now(12, train=lambda: True, held=lambda: (40, {"stage.yml": 40}, 20))[0] != 6:
+            bad.append("(Stage 722) on 40 runners, others holding 40 (20 running): not SHARE_BESIDE's 6")
+    finally:
+        RUNNERS, SHARE_BESIDE, OTHERS_RUN = live
+    if [runners_of(v) for v in (None, "", "x", "40", "7", "9999")] != [20, 20, 20, 40, 20, 500]:
+        bad.append("(Stage 729) runners_of: 20 unset or not a number, 20 to 500")
     if bad:
         print("commit_gate --self-test: " + "; ".join(bad))
         return 1
