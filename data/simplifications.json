@@ -868,8 +868,8 @@
 			"touches": [
 				"phase:gas"
 			],
-			"text": "Gas moves by bulk flow, and at an open vessel's mouth by diffusion (Stage 50: Stefan's tube) and by buoyancy where its gas is lighter than the room's (Stage 111: Epstein's exchange through a thin opening); none between cells joined otherwise",
-			"error": "A flask and its balloon keep different compositions until gas flows between them; a vessel's mouth exchanges as a thin opening in a still room, measured for density differences a fifth of a hot crucible's"
+			"text": "Gas moves by bulk flow, and at an open vessel's mouth by diffusion (Stage 50: Stefan's tube) and by buoyancy where its gas is lighter than the room's (Stage 111: Epstein's exchange through a thin opening; Stage 721: tipped, the orifice law of a tilted round opening, and a wet vessel's gases but its liquid's own vapours by buoyancy too); none between cells joined otherwise",
+			"error": "A flask and its balloon keep different compositions until gas flows between them; a vessel's mouth exchanges as a thin opening in a still room, measured for density differences a fifth of a hot crucible's; (Stage 721) a tipped opening's law derived from the orifice law, checked against Linden's doorway, not measured for a round mouth; a wet vessel's vapours keep to diffusion by the user's rule (their buoyant share held at what it was), a vessel with more than four vapours keeping the old rule"
 		},
 		{
 			"id": "air_79_n",
@@ -1045,8 +1045,8 @@
 			"touches": [
 				"kind:vessel"
 			],
-			"text": "What an open vessel's mouth sends bends the light past it by its gases' own index (Stage 706): a light gas's plume rising from its top, a heavy one's over its rim and down its sides then sinking from its floor, one plume with its outside's heat, from each gas's measured index or its molecule's measured static polarizability, drawn the less the nearer its weight to the room's air's",
-			"error": "Mercury's, dodecane's and iodine's vapours bend light as the room's air does, mole for mole (no index for them here); a static polarizability a few per cent under its index at 589 nm (carbon dioxide's 6 %); a heavy gas's layer down the sides Squire's and Eckert's for a heated wall, its gas's weight as the heat's, not a falling film's; it sinks from the vessel's floor into the bench, not spreading on it; the room's draughts a design number, not measured; one index for every wavelength (589.3 nm)"
+			"text": "What an open vessel's mouth sends bends the light past it by its gases' own index (Stage 706): a light gas's plume rising from its top, a heavy one's over its rim and down its sides then sinking from its floor, one plume with its outside's heat, from each gas's measured index or its molecule's measured static polarizability, drawn the less the nearer its weight to the room's air's; (Stage 721) poured from a tipped vessel, falling from its lip; landed on the bench, spreading over it as Britter's gravity current",
+			"error": "Mercury's, dodecane's and iodine's vapours bend light as the room's air does, mole for mole (no index for them here); a static polarizability a few per cent under its index at 589 nm (carbon dioxide's 6 %); a heavy gas's layer down the sides Squire's and Eckert's for a heated wall, its gas's weight as the heat's, not a falling film's; (Stage 721) its layer over the bench a disc about the vessel's axis, uniform but for its eased top and edge, no raised head, its mixing by the room's draughts a design rate (their speed over its radius), and none spread under a vessel off the bench or poured over the bare bench (it falls to its reach); a tipped vessel's gas leaves from one box at its lip (a heavy one's) or its rim's highest point (a light one's), as wide as half its outflow's depth; poured into a vessel it is drawn to that vessel's mouth, not filling it (the lab gives it to the room's air); the room's draughts a design number, not measured; one index for every wavelength (589.3 nm)"
 		},
 		{
 			"id": "flame_blue_emitters",

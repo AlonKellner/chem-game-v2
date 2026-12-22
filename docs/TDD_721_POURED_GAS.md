@@ -1,0 +1,90 @@
+# TDD 721: a heavy gas poured, and spread over the bench (Stage 721; plumes P2)
+
+GAME_SPEC §4 (a vessel's mouth), §12.5 (A mouth's gas), §18 SM1. The plumes track's second stage, on Stage 706 (P1).
+
+The user, 2026-12-21: "I want an animation similar to spilling, where there should be some shape above the top of the
+vessel for gas, and then some animation as the gas moves from the mouth of the vessel, up if it's ligther then air,
+down if it's heavier."
+
+The inbox's q223, on the user's behalf (2026-12-22):
+1. Approved: the tilt law (Epstein's level law blended into Linden's doorway), the lip's falling plume, Britter's spread
+   over the bench gated at its source's conditions, nothing precomputed.
+2. The user's own answer: "narrow the wet vessel rule as recommended". The liquid's own vapour keeps to diffusion (the
+   2026-12-01 rule's reason kept); every other gas crosses the mouth by buoyancy. A kernel change: ASan before it lands;
+   fizzing flasks' records move (land first, approve after).
+3. Approved: putting out a candle with poured carbon dioxide is a later lab stage.
+
+## 1. Phases
+
+| Phase | What | Where |
+|---|---|---|
+| 1 | A tipped mouth's exchange: Epstein's level law and the orifice law of a tilted round opening | `walls::exchange_flow_turned`, lab_vessels.cpp |
+| 2 | A wet vessel's other gases by buoyancy, its liquids' vapours at their old share | `chem::Edge::damped`, `World::set_damped`, `convection_of`; lab_vessels.cpp, `gas_density_without` |
+| 3 | Where a heavy gas lands, and its layer over the bench (Britter's gravity current, the draughts' mixing) | `shimmer::landing_of`, `Pool`, `spread` |
+| 4 | The scene: S_GROUND, a source's own box; the shader's layer and the plume ended where it lands | optics_scene, optics_pixel.glsl `shimmer_layer` |
+| 5 | The screen: a tipped vessel's lip source, a standing vessel's layer about its foot | ui_compose.cpp (`settled`, `ground_of`) |
+| 6 | Records (fizzing flasks), ASan, pictures, the ask | — |
+
+## 2. The laws
+
+**A tipped mouth.** Upright, a heavy gas sits stably in its vessel and Epstein's exchange through a horizontal opening
+is nought; a light one's goes as before. Tipped by θ, the opening's two ends stand `2 a sin θ` apart, and the orifice law
+(each strip of the opening at its own head of `g'`, `C_d = 0.61`) gives through a round opening of radius `a`
+
+    Q = 2 B C_d (2 g' sin θ)^(1/2) a^(5/2),   B = ∫ over the unit circle of the head's root = 0.47928
+
+and through a rectangle `W` by `H` the same sum is Linden's doorway, `(C_d / 3) W H (g' H)^(1/2)` (the gate's test sums
+both numerically against the closed forms). The exchange is the larger of that and Epstein's level law weighted by
+`|cos θ|` (by its densities as it stands: upright the vessel's below, upside down the room's), and is Epstein's to the
+bit upright. A light gas upside down is stable, as a heavy one upright.
+
+**A wet vessel's gases.** The user's rule of 2026-12-01 kept a wet vessel's mouth to diffusion: its gas is held at its
+liquid's saturation, and buoyancy would carry its vapour away far faster than its liquid evaporates (that rate is not
+modelled: §20). That reason is about the vapour alone, so (the user, 2026-12-22) only the vapours keep to it. The
+buoyant exchange of a wet vessel is driven by its gas's density without its vapours, at the room's temperature (a
+warm wet vessel draws in no more air than before), and its vapours cross it at the share of the flow they had before:
+`Edge::damped` names up to four vapour species, `Edge::damped_share` their share; `Edge::convection_of(species)` is the
+edge's convection, times that share for those. A vessel with more than four vapours keeps the old rule.
+
+**Where it lands.** A heavy gas's plume (Stage 706's, its weight's) carries, where it lands `fall` under where it
+begins, what it sent over its deficit there, so what lands weighs what left (`landing_of`, the gate's test). From a
+vessel standing on the bench it lands at its foot; poured into another, at that vessel's mouth.
+
+**Its layer over the bench.** A gravity current's front moves at `Fr (g' h)^(1/2)`, `h` its depth, `g' h = g' V /
+(pi r^2)`; with a steady inflow `Q` this gives `r = (4 Fr / 3)^(1/2) pi^(-1/4) (g' Q)^(1/4) t^(3/4)`, Britter's
+(1979) `0.84 (g' Q)^(1/4) t^(3/4)` for `Fr = 0.94`. The layer keeps `g' V` as it spreads; once its front is slower than
+the room's draughts (Stage 706's 5 cm/s), they mix it into the room's air at their speed over its radius. It is state
+the screen keeps (`CloudField::pool`), stepped at the frame's time in steps of a fiftieth of a second (as many as 64
+over a long frame). Seen across, a disc about the vessel's axis: its column its deficit times the chord, eased to
+nothing over the edge's tenth and from all of it at the bench to none at its top.
+
+## 3. Tests
+
+| Test | What |
+|---|---|
+| measured: a mouth on its side exchanges as Linden's doorway (Stage 721) | the orifice sums against Linden's and the closed form |
+| a tipped mouth's exchange (Stage 721) | upright bit-identical, inverted swapped, light upside down none, monotone to a quarter turn, no step |
+| a vessel's gas by buoyancy (the user, 2026-12-22) (Stage 721) | CO2 kept upright and poured out tipped; hydrogen over water gone as from a dry beaker; the water's vapour as before |
+| measured: a heavy gas spreads over the bench as Britter's steady source (Stage 721) | the layer's radius Britter's within 3 % for Q and g' over 20 times, its volume what landed |
+| a heavy gas's layer (Stage 721) | what lands weighs what left; spreads on and is mixed away; no step a frame (SM1); a long frame as many short ones |
+
+## 4. Findings
+
+- Carbon dioxide in a beaker upright, 5 s and 30 s: 0.00501 and 0.00476 mol (the first seconds let out what the test's
+  gas put in over the room's pressure); tipped at the full rate, 0.00049 mol after 5 s.
+- Hydrogen over 5 g of water, 5 s: 0.00099 mol, as from a dry beaker (0.00103); before, it left by diffusion alone.
+- The water's vapour with the hydrogen gone: 0.000311 mol after 30 s, as alone (within 0.1 %).
+
+## 5. Given up, or left
+
+- Britter's constant is read from his abstract as a search's snippet gives it (its publisher's and scilit's pages refuse
+  automated readers): 0.84 +- 0.06, Q a volume flux. The full text is not read.
+- The layer is a disc of one deficit about the vessel's axis: no raised head, no lobes, no mixing at its front but the
+  draughts'. Its mixing rate is a design number (the draughts' speed over its radius).
+- Poured into a vessel, the gas is drawn to its mouth, not filling it: the lab gives it to the room's air. A vessel's gas
+  in layers is P3's (T-SEP-14).
+- Poured over the bare bench (no vessel under the lip) it falls to its plume's reach, no layer.
+
+## 6. Records
+
+To be filled at the ask: the fizzing flasks' records move (a wet vessel's gas leaves by buoyancy).

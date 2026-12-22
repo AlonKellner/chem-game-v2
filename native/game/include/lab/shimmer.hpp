@@ -39,6 +39,8 @@ struct Constants {
 	double draught_m_s = 0.05;
 	// (Stage 706) the aid's opacity: 1 - exp(-aid_per_m x) for x metres of a pure gas along the line of sight
 	double aid_per_m = 18.0;
+	// (Stage 721) a heavy gas spreading over the bench from a steady source: its radius britter (g' Q)^(1/4) t^(3/4)
+	double britter = 0.84;
 };
 const Constants &constants();
 
@@ -128,5 +130,29 @@ double layer_m(double x_m, double wall_k, double room_k);
 // sides as their layer, carrying what it sends, then sinking from its floor; a light one's rising from its top. Within
 // the room's draughts of standing still, less of it the stiller (none at none)
 Shape of_wall(const Wall &w, double room_kelvin, const Mouth &mouth = Mouth{});
+
+// (Stage 721, GAME_SPEC §12.5 A mouth's gas) Where a heavy gas's plume lands, `fall_m` under where it begins (0: where it
+// begins: a vessel's foot): what it carries there (m^3/s), its density's deficit there (1 - rho / rho_room: negative),
+// its radius (m), and the share of it drawn (of_wall's: less the stiller)
+struct Landing {
+	double q_m3_s = 0.0, delta = 0.0, radius_m = 0.0, shown = 0.0;
+};
+Landing landing_of(const Wall &w, double room_kelvin, const Mouth &mouth, double fall_m);
+// What has landed spreads over the bench as a gravity current (Britter's): its front at Fr (g' h)^(1/2), h its layer's
+// depth; once slower than the room's draughts, mixed into its air at their speed over its radius. State the screen
+// keeps for a source, stepped at its frame's time (`dt_s` the lab's seconds since its last)
+struct Pool {
+	double volume_m3 = 0.0; // its layer's
+	double weight = 0.0; // g' V (m^4/s^2): kept as it spreads, lost as the room mixes it
+	double radius_m = 0.0;
+	double shown = 0.0; // what it landed by's share drawn
+	double depth_m() const;
+	double delta() const; // its layer's density deficit (negative)
+	bool any() const { return weight > 0.0 && volume_m3 > 0.0; }
+};
+void spread(Pool &pool, const Landing &landing, double dt_s);
+// the radius a steady source's layer has after `t_s` by the law spread steps (its front's Froude number Britter's
+// radius gives): (4 Fr / 3)^(1/2) (g' Q / pi)^(1/4) t^(3/4)
+double front_froude();
 
 } // namespace lab::shimmer

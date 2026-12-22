@@ -3,6 +3,7 @@
 #pragma once
 
 #include "lab/flame_field.hpp"
+#include "lab/shimmer.hpp"
 #include "lab/knobs.hpp"
 #include "lab/drops.hpp"
 #include "chem/math.hpp"
@@ -963,6 +964,8 @@ struct Ui::Impl {
 		cloud::Settle settle; // (Stage 664) the source as it is drawn, and the view's ticks it was last asked at
 		int64_t at = -1;
 		cloud::Source shown; // (Stage 706) that source, as this frame draws it (its vessel's shimmer reads its gases)
+		shimmer::Pool pool; // (Stage 721) its heavy gas's layer over the bench, and the view's ticks it was last stepped at
+		int64_t pool_at = -1;
 	};
 	std::map<std::string, CloudField> cloud_fields;
 	std::map<std::string, OpticsPrint> prints; // (Stage 345) each vessel's print as the pass is given it (its body's own)
