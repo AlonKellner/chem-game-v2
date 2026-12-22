@@ -261,8 +261,11 @@ nor is replaced by it.
   (the newest passed full gate's, fetched once a day). **An entry whose own test file or data file the branch changed runs
   outside the budget**, up to one more budget of them. What is left is counted, every name in
   `native/build-core/Testing/left_out.txt`.
-- (Stage 678; the user, 2026-12-21) **Smooth walks: one full walk a stage, on its final commit** (464 runner-minutes, 23 min
-  of all twenty runners).
+- (Stage 787; the user, 2026-12-22) **Before a land: the build and what the change reaches, briefly. The rest is main's**:
+  the long entries and records (`main (full)`), the sanitizers (`verify-main`), every experiment's smooth walk (`smooth.yml`,
+  every six hours). A failure there is fixed forward by the stage it names; nothing is accepted by moving.
+- (Stage 787; before, Stage 678: one a stage) **No full smooth walk before a land** (464 runner-minutes): refused without
+  `AGAIN='why'`.
   - First walk the few experiments the change is most likely to touch (`make smooth-check ID=a,b`).
   - Where the full walk finds a row and the fix is narrow, walk again only what the fix reaches, and say so in the ask.
   - A merge of main alone asks for no new walk. Nor does a stage whose digests all hold and that changes no drawing.
