@@ -481,6 +481,11 @@
 			"screen_s": 93.3,
 			"reading_s": 221.0,
 			"minutes": 5
+		},
+		"alkaline_earths": {
+			"screen_s": 66.5,
+			"reading_s": 133.5,
+			"minutes": 3
 		}
 	}
 }

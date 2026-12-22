@@ -45,7 +45,7 @@ to Chem; none did.
 |---|---|---|
 | 1 | The check of the twelve pairs | done |
 | 2 | Bench, tutorial, experiments.json and sources entries; tests; verify in three modes | done |
-| 3 | Records (its own) | in progress |
+| 3 | Records (its own only) | done |
 | 4 | Sign-off | |
 
 Not looked at on screen: whether calcium's faint tubes are seen to cloud.
