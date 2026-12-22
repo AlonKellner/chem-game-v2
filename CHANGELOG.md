@@ -16,6 +16,15 @@
   foreground `make land`/`ask-wait`/`remote.py wait` (`tools/session_hooks.py`). Never the Inbox; never a loop. Lost
   wake-ups were 14 % of the sessions' waits.
 
+## Unreleased (2026-12-22, Stage 737; escalated requests go on provisionally)
+
+- `docs/TDD_737_PROVISIONAL.md`. Workflow and tooling only: no behaviour of the lab and no record moves.
+- **A request the inbox brings to the user goes on meanwhile on the inbox's recommendation** (the user, 2026-12-22):
+  `make inbox-decide ... VERDICT=escalated PROVISIONAL='...'`; `make ask-wait` exits 0 at once, a sign-off lands and the
+  user approves it after, a question goes on with the option given. Never so: money, a test or limit loosened, a slower
+  pace record, new or worse goldens or SM1 rows, git history, releases, third-party content. The 44 requests brought to
+  the user in 48 hours waited about 64 session-hours.
+
 ## 0.723.0 (2026-12-22, Stage 723; gates to GitHub's runners when this Mac's slots are full)
 
 - `docs/TDD_723_GATES_AWAY.md`. Tooling only: no behaviour of the lab and no record moves.
