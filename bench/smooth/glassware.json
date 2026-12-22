@@ -1,0 +1,33 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "glassware",
+	"unresolved": 0,
+	"million_samples": 18,
+	"rows": [
+		{
+			"step": 12,
+			"title": "Until it has run back",
+			"thing": "water",
+			"frames": 1,
+			"eye": 10.0,
+			"tiles": 2
+		},
+		{
+			"step": 15,
+			"title": "Until it is empty",
+			"thing": "receiver",
+			"frames": 2,
+			"eye": 9.1,
+			"tiles": 4
+		},
+		{
+			"step": 19,
+			"title": "Until it is empty",
+			"thing": "receiver",
+			"frames": 2,
+			"eye": 9.1,
+			"tiles": 4
+		}
+	],
+	"walked_on": "5da5b7129f66c6f7eb2fc27408efe4b5bccfc8fb"
+}
