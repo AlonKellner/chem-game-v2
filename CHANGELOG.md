@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 702; the meniscus stripe)
+
+- `docs/TDD_702_THE_MENISCUS_STRIPE.md` (GAME_SPEC §12.3, the limits the picture is drawn with; inbox question 189 B).
+  - **A coloured liquid's surface seen close is its colour**, not a stripe of yellow: a ray the game's limits cut where
+    the surface turns it back whole takes that turn and its chord through the liquid, and ends there as it was cut.
+    Dichromate's surface at 2.4x is a thin pink and orange edge, as with no limit. No frame cost measured; the limits
+    the user chose stay.
+  - ctest `meniscus_stripe`: the surface's hue under the game's limits held to the frames with none.
+
 ## 0.694.1 (2026-12-21, Stage 666; a new layer drawn growing as it arrives)
 
 - `docs/TDD_666_ARRIVING_LAYER.md` (GAME_SPEC §11, §18 SM1; the blend time's first part, the inbox's q115 A). The drawing
