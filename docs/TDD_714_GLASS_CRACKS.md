@@ -63,6 +63,10 @@ and the fin equation's profile along the wall; the edges between the glass and w
   beside it): the second picture, the same dish dry on the flame and then cold water poured in, did not crack, the
   lump's share of the floor (copper's, near 1) hiding the water's arrival (0.52). A test holds both: copper heated in a
   dry beaker cracks nothing; cold water poured on its 314 °C floor beside it cracks it.
+- A solid takes the face it covers alone (its volume to the two thirds over the face's area): the records found
+  copper_cycle's beaker cracked at 69.9 s (2.3 of its strength) when its magnesium was dropped into the acid on a floor
+  130 K hotter, the ribbon counted as covering the floor (share 0.92). Weighted by its cover it is a spot, and
+  copper_cycle runs as before.
 - Saved: `cracked`, `crack_cm`, `crack_ticks`, `cracked_at` (since 714, written only when cracked). The rest is read
   again from the cells: a loaded lab's onsets start from nought.
 - CR1 (§18): checked on every checked step; its self-test in `test_shock.cpp`.

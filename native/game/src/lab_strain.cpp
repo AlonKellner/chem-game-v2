@@ -16,9 +16,10 @@ namespace {
 
 // what a cell touching glass takes its surface to at once, by its effusivity sqrt(k rho c) (J/(m^2 K s^1/2)): its liquid's
 // (the solvent's conductivity, its liquids' and solutes' heat over their volume) and its largest solid's, apart (a lump
-// lying in water touches the glass beside it: each a contact of its own); 0 for none (a gas touches it with none)
+// lying in water touches the glass beside it: each a contact of its own), and the face its largest solid lies on (cm^2:
+// a lump's, its volume to the two thirds); 0 for none (a gas touches it with none)
 struct Effusivities {
-	double liquid = 0.0, solid = 0.0;
+	double liquid = 0.0, solid = 0.0, solid_cm2 = 0.0;
 };
 Effusivities contact_effusivity(const chem::SpeciesTable &table, const chem::CellState &cell, double kelvin) {
 	Effusivities out;
@@ -45,6 +46,7 @@ Effusivities contact_effusivity(const chem::SpeciesTable &table, const chem::Cel
 	}
 	if (solid != nullptr) {
 		out.solid = std::sqrt(solid->conductivity * solid->cp / solid->molar_volume);
+		out.solid_cm2 = chem::portable::pow(solid_m3 * 1e6, 2.0 / 3.0);
 	}
 	return out;
 }
@@ -120,8 +122,12 @@ auto Lab::Impl::strain_walls() -> void {
 					const Effusivities eff = contact_effusivity(table(), world().snapshot_cell(other), to);
 					const int f = inside ? 0 : 1;
 					const double step = std::max(tw - to, 0.0);
+					// (a solid takes the face it covers alone: a lump dropped on a hot floor shocks a spot, not the floor)
+					const double face_cm2 = inside ? r.inside_cm2 : r.outside_cm2;
+					const double cover = face_cm2 > 0.0 ? std::min(eff.solid_cm2 / face_cm2, 1.0) : 0.0;
 					for (int c = 0; c < 2; ++c) {
-						const double share = (c == 0 ? eff.liquid : eff.solid) > 0.0 ? shock::contact_share(own_e, c == 0 ? eff.liquid : eff.solid) : 0.0;
+						const double share = c == 0 ? (eff.liquid > 0.0 ? shock::contact_share(own_e, eff.liquid) : 0.0)
+													: (eff.solid > 0.0 ? cover * shock::contact_share(own_e, eff.solid) : 0.0);
 						if (share * step > share_now[f][c] * step_now[f][c] || (share > share_now[f][c] && !(step > 0.0))) {
 							share_now[f][c] = share;
 							step_now[f][c] = step;

@@ -1631,7 +1631,7 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   `q₁` out of the inside one); a wall is held round by its curve (its faces against its mean), a floor is a plate free
   to bow (only the parabola's curve, `(q₁ − q₀) t / 12k`, stresses it). (b) **A sudden contact**: what touches a face
   takes its surface at once to the contact temperature, a share `e_c / (e_g + e_c)` of the difference, `e = √(k ρ c)`
-  the effusivities (a contact's liquid and its largest solid each a contact of its own: a lump lying in water touches the glass beside it; a gas none); carried as `X ← X e^(−dt/τ) + max(0, s − s_prev) ΔT`
+  the effusivities (a contact's liquid and its largest solid each a contact of its own: a lump lying in water touches the glass beside it; a solid's share of the face it covers alone, its volume to the two thirds over the face: a lump dropped on a hot floor shocks a spot; a gas none); carried as `X ← X e^(−dt/τ) + max(0, s − s_prev) ΔT`
   (`s` the face's contact's share, `ΔT` how much hotter the glass is than it), `τ = t² ρ c / (π² k)` the slab's own
   time: a contact counts as it arrives, and fades as the glass takes it through; the glass warming under one that stays
   is the heat through it, (a) (a hot plate's dish of a metal lump under a full flame cracked at 4.8 s when it counted). (c) **Along the wall**: a shell held to its neighbours, its hoop departure the profile against its
