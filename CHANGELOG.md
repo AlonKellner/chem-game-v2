@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 812; a set-down's blow as its momentum)
+
+- `docs/TDD_812_SET_DOWN_MOMENTUM.md` (GAME_SPEC §13.22; T-SOUND-2, R-SOUND-1). No record moves.
+- **Glass set down strikes as hard as it is heavy**: a test tube's blow a quarter of a beaker's, a full beaker's three
+  times an empty one's.
+
 ## Unreleased (2026-12-22, Stage 781; slender glass's clink)
 
 - `docs/TDD_781_SLENDER_GLASS.md` (GAME_SPEC §13.22; T-SOUND-2, R-SOUND-1). No record moves.
