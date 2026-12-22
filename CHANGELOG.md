@@ -9,6 +9,12 @@
 - The golden replays, the keyboard's and the carry's are in the map, and `chem_tool verify ID` opens ID's files alone: a
   new experiment no longer runs the other hundred's replays again.
 
+## Unreleased (2026-12-22, Stage 797; the Godot suite ends)
+
+- `docs/TDD_797_SUITE_ENDS.md`. No behaviour of the lab, no record and nothing a player hears moves.
+- The lab run headless does not play its sound (`LAB_SOUND=1` does): since Stage 715 the Godot suite hung at its end in one
+  CI run in six. The suite has a time limit, and fails by it.
+
 ## 0.799.1 (2026-12-21, Stage 670; dew on a vessel's outside dries)
 
 - `docs/TDD_670_OUTSIDE_DEW_DRIES.md` (GAME_SPEC §11 "One side"; the user: "I expect liquid hanging on glass to
