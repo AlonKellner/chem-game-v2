@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 814; a train names the records it changes)
+## 0.814.0 (2026-12-22, Stage 814; a train names the records it changes)
 
 - `docs/TDD_814_GATE_MUST.md`. Tooling only: no behaviour of the lab and no record moves.
 - A train at the commit tier names the records its branches change in a `Gate-Must:` line, and Gate's gate always runs
