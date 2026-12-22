@@ -1,0 +1,69 @@
+# Stage 789: a remote check takes its branch gate's build and passes
+
+The Inbox, 2026-12-22 (q342, q353 A; Gate's plan, item 2). Tooling only: no behaviour of the lab and no record moves.
+
+## Why
+
+A remote check of named entries (`make remote-check AREA= RE=`, `ENTRIES=`) or of one doctest filter (`LTC=`, `TC=`,
+`LSF=`) built its tree on a runner (10 to 25 runner-minutes) and ran every entry it named, the result cache off, at
+every sample (`LAB_SPARSE=1`). The branch's commit gate had built the same change merged with main and passed most of
+those entries at `LAB_SPARSE=3`. Nothing was shared: the trees differed (merged or not), the sampling differed, and the
+cache was off. Gate measured remote runs at about 1,450 runner-minutes in four hours, 475 of them builds.
+
+## What
+
+`tools/remote.py check` on a clean worktree whose tip is pushed (`gate_reuse`):
+
+- finds the gate that judges the tip: its own, or one below it through documents alone (`stage_state`, as Stage 477's
+  `branch_gate`);
+- reads, from that run's build log, main's commit the gate merged the branch with (`gated_main`, `main_of_log`: the
+  merge's output lines, not its script's; "" where the gate ran on the branch as it is);
+- puts both in the request (`reuse`: branch, gate, run, main). An entries check runs at the gate's sampling (3) unless
+  `SPARSE=` is given; a filter keeps `make check`'s (1), since no result of a filter is kept.
+
+On the runner, `remote.yml`'s build and shard jobs merge that main (`actions/merge-main`, as the gate's jobs do), so the
+tree is the gate's. `runner_build`'s `take_gate`:
+
+- takes the kit of that tree's kit key (`ci.kit_reuse`, the gate's own or any run's; `.remote` is in `KIT_FREE_TOP`, so
+  the request does not change the key);
+- joins the branch's newest gate state into the run's cache (`ci.branch_states`);
+- fetches the impact map (the gate keys entries by what they reach).
+
+`run_env` gives the plan and the shards the gate's keys: `GATE_CACHE=1`, `GATE_IMPACT=1`, `GATE_ANY_LEVEL=1`,
+`CHEM_GEN_CACHE=on`. The plan then runs only the named entries the gate did not pass at the same key. With no kit of
+that key (the gate still building, or its build failed), the tree is built as before, and the passes still count where
+the keys match.
+
+As before:
+
+- `THOROUGH=1`: built, every entry at every sample, no cache;
+- `ASAN=1`: the commit gate builds no sanitizers' tree;
+- a worktree with edits, or a tip not pushed;
+- no gate on the tip or below it through documents;
+- a gate whose log cannot be read.
+
+Each case is said.
+
+## Measured
+
+(Phase 3: one entries check run both ways on the same tip; runner-minutes from `ci.py cost`.)
+
+## Checks
+
+`remote.py --self-test` (ctest `remote_self_test`), `self_test_789`:
+
+- the merge's commit read from a log, and a log's script lines not taken for its outcome;
+- reuse on the tip's gate (passed or failed), and on a gate below it through documents alone;
+- no reuse where code changed since, the worktree has edits, the tip is not pushed, no gate ran, the log is unread, or
+  the sanitizers are asked;
+- the keys' environment;
+- `.remote` free of the kit key.
+
+## Phases
+
+| Phase | What | State |
+|---|---|---|
+| 1 | `gate_reuse`, `gated_main`, `take_gate`, `run_env`; remote.yml merges main | done |
+| 2 | Self-test, docs | done |
+| 3 | Measured on GitHub: one check, before and after | |
+| 4 | Sign-off (the inbox), land PRIORITY=1 | |
