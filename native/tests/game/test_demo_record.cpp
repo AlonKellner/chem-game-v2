@@ -95,6 +95,9 @@ TEST_CASE("demo: the session reproduces its golden record, its results are what 
 	// (Stage 68)
 	l.set_checking(false);
 	CHECK(l.view().notices.empty()); // what is there from the start is not news (Stage 16)
+	// (Stage 666) the screen paused, its clock running: each command's scene is taken once what it poured has come in
+	// (ARRIVE_S, a third of a second), and no frame takes a step of the lab's
+	REQUIRE(ui->press("pause"));
 	fixtures::fresh("demo");
 	json scenes = json::array();
 	std::array<uint64_t, 3> last{};
@@ -138,7 +141,10 @@ TEST_CASE("demo: the session reproduces its golden record, its results are what 
 		CHECK(recorded.at("digest") == l.digest());
 		// the screen's scene (for test_optics.cpp's O2): whether it is another than the last command's, by its
 		// revisions as the screen keeps them, the scene itself, and where the flask is on the screen
-		ui->frame(0.0);
+		for (int k = 0; k < 20; ++k) {
+			ui->frame(1.0 / 60.0);
+		}
+		REQUIRE(l.step() == record[static_cast<size_t>(index)].at("step").get<int64_t>());
 		const lab::OpticsScene &scene = ui->optics();
 		const std::array<uint64_t, 3> now{ scene.revision, scene.wall_revision, scene.shapes_revision };
 		float fx = -1, fy = -1;

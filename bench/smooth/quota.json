@@ -13,14 +13,6 @@
 			"tiles": 1
 		},
 		{
-			"step": 5,
-			"title": "The acid",
-			"thing": "beaker",
-			"frames": 1,
-			"eye": 26.8,
-			"tiles": 2
-		},
-		{
 			"step": 6,
 			"title": "Until the green is gone",
 			"thing": "beaker",

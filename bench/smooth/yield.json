@@ -16,8 +16,8 @@
 			"step": 6,
 			"title": "Dissolved",
 			"thing": "beaker",
-			"frames": 2,
-			"eye": 58.2,
+			"frames": 1,
+			"eye": 27.1,
 			"tiles": 1
 		},
 		{
@@ -25,8 +25,8 @@
 			"title": "The funnel on the flask",
 			"thing": "beaker",
 			"frames": 1,
-			"eye": 23.1,
-			"tiles": 3
+			"eye": 11.0,
+			"tiles": 2
 		},
 		{
 			"step": 11,

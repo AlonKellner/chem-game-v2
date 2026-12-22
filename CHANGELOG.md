@@ -10,6 +10,50 @@
   unseen. Three cards said "click" where the game takes a right click (`density_column`, `settle_or_spin`,
   `size_by_settling`); they say "right-click" now.
 
+## 0.699.0 (2026-12-22, Stage 699; a remote run's failure cleared by main's own verification)
+
+- `docs/TDD_699_REMOTE_FAILURE_CLEARED.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A failure a remote run found on main's tip is cleared once main's own verification, on that commit or later, runs
+  the entry and passes it.** `carry_record` stayed an alarm (request 183) from a remote run of the evening before,
+  though main's verification had passed it after Stage 671.
+
+## 0.694.1 (2026-12-21, Stage 666; a new layer drawn growing as it arrives)
+
+- `docs/TDD_666_ARRIVING_LAYER.md` (GAME_SPEC §11, §18 SM1; the blend time's first part, the inbox's q115 A). The drawing
+  alone changed.
+  - **What a vessel gains at once comes in over 0.3 s** of the screen's clock, its level with it: a gentle pour's layer, a
+    vessel's first liquid, more of what it has. It came in one frame (density_column's "10 % on that", triiodide's
+    "Stopper it", specific_heat 2 and 6). A steady pour is drawn as before.
+  - **What a vessel is poured from falls as smoothly**, over the same 0.3 s, unless it is emptied or loses a layer whole.
+  - **Side by side, each lab's liquids are drawn by its own flows.** The lab not chosen was drawn on by the other's.
+  - **A pipette drawn up while the clock stands** fills over the same 0.3 s where it is, not 2 s later in the flask it runs
+    into (vinegar 3, hardness 2).
+
+## 0.694.0 (2026-12-22, Stage 694; the user's tracks of 2026-12-21 in the roadmap)
+
+- `docs/TDD_694_USER_TRACKS_IN_THE_ROADMAP.md`. Documents only: no behaviour of the lab and no record moves.
+- **The user's tracks of 2026-12-21 are in the roadmap**, each requirement quoting the user (source U13): textures,
+  realistic 3D, wires, puzzle lessons, plumes, sound, the engine's evaluation, AI agents at several levels, mishaps,
+  "more", and a headless build of the engine. Each track has its owner, and §5 the sessions' tracks and the rule of
+  seven sessions; the headless build waits for the first spare session slot.
+
+## 0.690.3 (2026-12-21, Stage 687; a stage made on another waits for it)
+
+- `docs/TDD_687_STACKED_STAGES_WAIT.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A stage made on one that has not landed is held until it has, or rides behind it in the same train**, and the log and
+  its `make land` name the stage it waits for. Stages 676 and 682 were each made a train alone, without the 668 they are
+  made on, and refused with a hint about their entry's place that was not the cause. `LAND_BELOW=0`: as before.
+- `tools/reads_audit.py` writes the names of the entries it stopped and takes a runner's share (`--part K/N`). The 271 that Stage 678's audit stopped or could not run, audited again for up to 300 s on the runners: none
+  reads a file of the repository that its key does not name.
+
+## 0.690.2 (2026-12-21, Stage 672; the roadmap held to what has landed)
+
+- `docs/TDD_672_ROADMAP_AUDIT.md`. Documents only: no behaviour, no record moves.
+- **Every row of `docs/roadmap/` says Done (by which stages), Partly (what is left) or Open.** Of `ROADMAP.md` §2's 235:
+  113 done, 44 partly, 71 open. §5 says which session holds each track, and lists the open ones no session holds.
+- **Radioactivity** (the user, 2026-12-21) is a track for a later stage: T-RAD, R-RAD-1, its scope to be written. The
+  licences the user chose the same day are in T-LIC-1's row.
+
 ## 0.690.1 (2026-12-21, Stage 664; a flame's heat and a boil's cloud come and go smoothly)
 
 - `docs/TDD_664_SMOOTH_FIXES_4.md` (`SM1`, part 4). The drawing alone changed: no digest and no session's record moves.
