@@ -54,17 +54,14 @@ double melt_kg(const SpeciesTable &table, const CellState &cell, const Reaction 
 
 } // namespace
 
-// (Stage 563, GAME_SPEC §7 Surface law) How much more of a substance that dissolves whole crosses the film than goes as
-// itself, where a fast equilibrium binds it one to one (iodine and iodide: triiodide): each side of the film is at that
-// equilibrium, what binds and what is bound sum to the same on both, and the bound's difference goes by its own diffusion
-// (Olander 1960). From `c` in the solution to `c_eq` at the crystal, mol per m^3 of solvent
+// (Stage 563, GAME_SPEC §7 Surface law) How much more of a substance crosses the film than goes as itself, where a fast
+// equilibrium binds it one to one (iodine and iodide: triiodide; Stage 731: a hydrogen ion and an acid's anion, the acid,
+// or ammonia, the ammonium ion): each side of the film is at that equilibrium, what binds and what is bound sum to the
+// same on both, and the bound's difference goes by its own diffusion (Olander 1960). So a weak acid brings its hydrogen
+// ion to a metal dissolving in it, undissociated, and gives it up at the surface. From `c` in the solution to `c_eq` at
+// the surface, mol per m^3 of solvent. A binding that holds another of the reaction's own species is not counted
 static double carried_as(const SpeciesTable &table, const CellState &cell, const Reaction &reaction, SpeciesId carried, double temperature, double c, double c_eq, double solvent, double coefficient,
 		std::span<const Reaction> fast) {
-	for (const Term &t : reaction.terms()) {
-		if (table.species(t.species).phase == Phase::Aqueous ? t.species != carried : t.species != reaction.kinetics().in) {
-			return 1.0; // (it does not dissolve whole)
-		}
-	}
 	const double kg = liquid_quanta(table, cell) * MOL_PER_QUANTUM * WATER_KG_PER_MOL;
 	if (!(kg > 0.0) || !(coefficient > 0.0) || c == c_eq) {
 		return 1.0;
@@ -92,7 +89,7 @@ static double carried_as(const SpeciesTable &table, const CellState &cell, const
 				bound = t.species;
 			}
 		}
-		if (!table.has(binds) || !table.has(bound)) {
+		if (!table.has(binds) || !table.has(bound) || reaction.nu(binds) != 0 || reaction.nu(bound) != 0) {
 			continue;
 		}
 		const double d = diffusion(table, bound, temperature);
@@ -374,7 +371,7 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 	const double c = static_cast<double>(cell.amount[x]) * MOL_PER_QUANTUM / solvent;
 	const double c_eq = static_cast<double>(n) * MOL_PER_QUANTUM / solvent * (ratio < -700.0 ? 0.0 : exp(ratio));
 	double gap = c > c_eq ? c - c_eq : c_eq - c;
-	if (!fast.empty() && fellows == 1 && table.species(carried).charge == 0) {
+	if (!fast.empty() && fellows == 1) { // (Stage 731: charged too, a hydrogen ion carried as its acids)
 		gap *= carried_as(table, cell, reaction, carried, temperature, c, c_eq, solvent, coefficient, fast);
 	}
 	// the film's: Sano, Yamaguchi and Adachi (1974), Sh = 2 + 0.4 (eps d^4 / nu^3)^(1/4) Sc^(1/3); 2 at rest (Stage 57)

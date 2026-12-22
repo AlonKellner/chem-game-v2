@@ -168,6 +168,52 @@ TEST_CASE("measured: copper is put out on zinc and iron as fast as transport bri
 	}
 }
 
+TEST_CASE("a weak acid brings its hydrogen ions to a dissolving metal undissociated: magnesium in acetic acid is carried as Olander's film has it, some twelve times its free hydrogen ions' alone; in hydrochloric acid as before (Stage 731)") {
+	using namespace builtin;
+	// (GAME_SPEC §7 Surface law; T-PUZ-5 A1) each side of the film at the acid's equilibrium: the undissociated acid
+	// crosses by its own diffusion and gives its hydrogen ion up at the metal, where the free ions are used; the transport
+	// is the free ions' times 1 + (D_HA / D_H+) m_HA / m_H+ (Olander 1960), the surface's own pace unchanged
+	const SpeciesTable &table = builtin_species();
+	std::vector<Reaction> fast;
+	for (const Reaction &r : builtin_reactions()) {
+		if (r.kinetics().law == Kinetics::Law::Equilibrium) {
+			fast.push_back(r);
+		}
+	}
+	const Reaction &r = shipped(reaction::magnesium_in_acid);
+	const double kelvin = 298.15;
+	const auto both = [&](const Cell &c, double &ratio, double &expected) {
+		const CellState settled = testing::settled(c.state, kelvin);
+		bool defined = false;
+		const double a = affinity(table, settled, r.terms(), kelvin, defined);
+		REQUIRE(defined);
+		const SurfaceSteps alone = surface_steps(table, settled, r, kelvin, a, 0.5);
+		const SurfaceSteps carried = surface_steps(table, settled, r, kelvin, a, 0.5, nullptr, 0.0, fast);
+		REQUIRE(alone.transported);
+		REQUIRE(carried.transported);
+		CHECK(carried.surface == alone.surface);
+		ratio = carried.transport / alone.transport;
+		const auto m = [&](SpeciesId s) { return static_cast<double>(settled.amount[static_cast<size_t>(s.index)]) * MOL_PER_QUANTUM; };
+		expected = 1.0 + diffusion(table, acetic_acid_aq, kelvin) / diffusion(table, hydrogen_ion, kelvin) * m(acetic_acid_aq) / m(hydrogen_ion);
+	};
+	double ratio = 0.0, expected = 0.0;
+	{
+		Cell acetic; // Jones 1972's 0.105 M
+		acetic.put(acetic_acid_aq, 0.105).put(magnesium, 0.002, 4);
+		both(acetic, ratio, expected);
+		MESSAGE("acetic acid 0.105 M: transport " << ratio << " times its free hydrogen ions' (Olander's " << expected << ")");
+		CHECK(near(ratio, expected, 0.01));
+		CHECK(ratio > 10.0);
+		CHECK(ratio < 14.0);
+	}
+	{
+		Cell hydrochloric; // a strong acid: nothing binds its hydrogen ion, as it was
+		hydrochloric.put(hydrogen_ion, 0.105).put(chloride_ion, 0.105).put(magnesium, 0.002, 4);
+		both(hydrochloric, ratio, expected);
+		CHECK(ratio == doctest::Approx(1.0).epsilon(1e-6));
+	}
+}
+
 TEST_CASE("measured: magnesium dissolves in hydrochloric acid as fast as transport brings the acid, first order, at Roald's activation energy (Stage 92)") {
 	using namespace builtin;
 	// Roald 1950 (Lehigh dissertation): first order in HCl to about 0.1 N, the rate with stirring as rpm^0.71, Ea 4100
