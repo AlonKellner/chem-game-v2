@@ -11,6 +11,39 @@
   jar of sulfur, as every solid with a thermodynamic row. GAME_SPEC §20 `sulfur_dioxide_species`, `sulfur_unchanged`.
   The first of three stages for the thiosulfate and acid experiment.
 
+## 0.805.0 (2026-12-22, Stage 805; a stage versioned goes below the other Unreleased entries)
+
+- `docs/TDD_805_VERSIONED_BELOW_UNRELEASED.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train no longer fails a stage because another stage's Unreleased entry is in the changelog: the new version goes
+  below it. 717 and 761 were refused for it tonight, and every land would have been once 675 and 693 reached main
+  unversioned.
+
+## 0.799.2 (2026-12-21, Stage 680; the pace Stage 591 cost, won back)
+
+- `docs/TDD_680_WALL_PROFILE_PACE.md` (no behaviour, no record moves: every digest as it was).
+  - Stage 591 made 31 of the 72 paced experiments over a quarter dearer in instructions, carbonate 3.1 times. Thirty are
+    back within a quarter of what they cost before it, most under it; specific heat's stands at 1.42, by its steps, not
+    by what a step costs.
+  - **A bounded profile reads each height once** (`Profile::bound`), not ten times a ramp tried: 168 us to 22 a wall.
+  - **A kept vessel's radii are worked out once** (`glass::Vessel::radius_inside`, `radius_outside`), and the search for a
+    height along an outline ends where its turns can no longer change it.
+
+## 0.799.1 (2026-12-21, Stage 670; dew on a vessel's outside dries)
+
+- `docs/TDD_670_OUTSIDE_DEW_DRIES.md` (GAME_SPEC §11 "One side"; the user: "I expect liquid hanging on glass to
+  evaporate realistically over time, but it just stays forever").
+  - **Each face gives back what lies on its own side** (`Simulation::deposit_on_walls`), whichever side's gas holds the
+    more vapour. Before, once the air inside a beaker was wetter than the room's, its outside could never dry.
+  - A beaker of ice water's dew: 234 mg at an hour, gone within some two hours and ten minutes (before, 1.5 mg for good).
+  - Its rate held to a wetted wall's, measured (Tsuchikawa et al., AIVC 4338).
+
+## 0.799.0 (2026-12-22, Stage 799; a train carries only what it names)
+
+- `docs/TDD_799_LEFT_OUT_LAST.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train whose last branch was left out no longer builds its records commit on that branch's merge. Before landing,
+  the conductor checks that the train carries no branch it does not name. At 19:13 the train of 665, 698 and 725
+  carried 693 and 675 unnamed.
+
 ## 0.798.0 (2026-12-22, Stage 798; a train never fails on its own changelog assembly)
 
 - `docs/TDD_798_RELEASED_COPIES.md`. Tooling only: no behaviour of the lab and no record moves.

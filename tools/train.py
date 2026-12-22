@@ -1041,6 +1041,11 @@ def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
             continue
         tip = L.out("rev-parse", "HEAD", cwd=scratch)
         carried.append((e, branch_landed))
+    # (Stage 799, docs/TDD_799_LEFT_OUT_LAST.md) the scratch at the train's tip: a branch left out last left it at that
+    # branch's merge (its own tip, or main merged into it), and points_once checks and commits on SCRATCH's HEAD. At 19:13
+    # on 12-22 the train of 665, 698 and 725 was so built on 693's merge (693 left out for its CHANGELOG, 675 under it):
+    # its records commit carried 693 and 675 whole to CI, unnamed, and alum's list was attributed to no branch
+    L.git("checkout", "--detach", "-q", tip, cwd=scratch)
     return tip, carried, left, doubt, marked
 
 
@@ -2745,6 +2750,22 @@ def remade_on(ref, tip, main_tip, new_main, carried, why, make=None, changed_of=
     return new_tip, new_main, again
 
 
+def stowaways(tip, main_tip, carried, git=None):
+    """(Stage 799) Why the train TIP on MAIN_TIP is not what it names (None: it is): main's tip reached by the first
+    parents, each merge on the way one of CARRIED's ("Merge Stage N", its second parent the branch's landed commit), the
+    rest the train's own commits. Before, a train made on a left-out branch's merge carried it unnamed (12-22 19:13)."""
+    git = git or (lambda *a: L.out(*a))
+    landed = {c for _, c in carried}
+    line = git("rev-list", "--first-parent", "--parents", f"{main_tip}..{tip}").splitlines()
+    if line and git("rev-parse", f"{line[-1].split()[0]}^1") != main_tip:
+        return f"its first parents do not reach main's {main_tip[:9]}: a branch it does not name rides it"
+    for row in line:
+        c, *parents = row.split()
+        if len(parents) > 1 and parents[1] not in landed:
+            return f"{c[:9]} merges {parents[1][:9]}, no branch it carries: a branch it does not name rides it"
+    return None
+
+
 def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, builds=None):
     """A train's verdict acted on: landed (main and its branches pushed at once), or failed (alone: out of the queue;
     else halved, the first half gated next). What landed, [branch]; None where main moved meanwhile."""
@@ -2777,6 +2798,10 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
                 tip, main_tip, carried = again_on
                 names = [e["branch"] for e, _ in carried]
             moved, held = {}, []
+            err = stowaways(tip, main_tip, carried)  # (Stage 799) what the train carries is what it names
+            if err:
+                log(f"the train {tip[:9]}: {err}: made again")
+                return None
             err = land_train(tip, main_tip, carried, moved, ref, held)
         if err:
             log(f"not landed: {err}")
@@ -4716,6 +4741,23 @@ def self_test_367():
             assert got[0] == ("The train: alum's points and pace parts made again on the merged build (each record within its "
                               "readings' resolutions)") and got[1].startswith("Merge Stage 3:"), got
             assert L.git("show", f"{tip}:bench/verify/alum.points.jsonl", cwd=d).stdout == "alum again\n"
+            # (b') (Stage 799) the last branch left out (its CHANGELOG refused): the points' commit on the train's own
+            # tip, not on that branch's merge
+            saved_versioned = globals()["versioned"]
+            globals()["versioned"] = lambda scratch, n: (None, ["refused"]) if n == 3 else saved_versioned(scratch, n)
+            try:
+                run, hold, calls = fakes(stale=("alum",))
+                tip3, carried3, left3 = make_train(entries, main_tip, d, run=run, hold=hold)
+            finally:
+                globals()["versioned"] = saved_versioned
+            assert [(e["branch"], why) for e, why, _ in left3] == [("stage-3", "version")] and len(carried3) == 2, left3
+            assert L.git("cat-file", "-e", f"{tip3}:data/b3.json", cwd=d, check=False).returncode != 0, "stage-3 rode unnamed"
+            assert subjects(tip3, main_tip)[1].startswith("Merge Stage 2:"), subjects(tip3, main_tip)
+            git_d = lambda *a: L.git(*a, cwd=d).stdout.strip()
+            assert stowaways(tip3, main_tip, carried3, git_d) is None
+            assert "rides it" in stowaways(tip3, main_tip, carried3[:1], git_d), "a merge of a branch not carried"
+            g("checkout", "-q", "--detach", entries[2]["tip"]); g("merge", "-q", "--no-ff", "-m", "Stage 3: main merged", tip3)
+            assert "rides it" in stowaways(g("rev-parse", "HEAD"), main_tip, carried3, git_d), "built on a branch's merge"
             assert ci.train_stages(reversed(got)) == [1, 2, 3]  # (the trailing commit is not a stage)
             L.out = lambda *a, cwd=None: saved_out(*a, cwd=d)
             heads = prefixes(main_tip, tip, carried)

@@ -1194,6 +1194,32 @@ def released_copies_dropped(changelog, n):
     return "\n".join(lines), said
 
 
+def below_unreleased(changelog, version):
+    """(Stage 805, docs/TDD_805_VERSIONED_BELOW_UNRELEASED.md) CHANGELOG.md with VERSION's entry put below every
+    Unreleased entry (the newest version, above every other): another stage's Unreleased entry left in it (a stage
+    that rode a train unnamed, 12-22 19:13: 675 and 693) stays first, as the lint wants. Before, every stage versioned
+    after it was refused ("an Unreleased entry below a released one"): 717 at 20:00, 761 at 20:11."""
+    lines = changelog.split("\n")
+    starts = [i for i, line in enumerate(lines) if line.startswith("## ")]
+    mine = next((k for k, i in enumerate(starts) if lines[i].startswith(f"## {version} (")), None)
+    if mine is None:
+        return changelog
+    after = [k for k in range(mine + 1, len(starts)) if lines[starts[k]].startswith("## Unreleased ")]
+    if not after:
+        return changelog
+    last = after[-1]
+    a, b = starts[mine], starts[mine + 1]
+    block = lines[a:b]
+    end = starts[last + 1] if last + 1 < len(starts) else len(lines)
+    rest = lines[:a] + lines[b:end]
+    tail = lines[end:]
+    if rest and rest[-1] != "":
+        rest.append("")
+    if block and block[-1] != "" and tail:
+        block.append("")
+    return "\n".join(rest + block + tail)
+
+
 def versioned_texts(changelog, spec, n):
     """(Stage 318) CHANGELOG.md's and GAME_SPEC.md's texts with Stage N's version given, as the train gives it:
     (changelog, spec, version); version None where the stage has no Unreleased entry. (Stage 306) The changelog
@@ -1204,6 +1230,7 @@ def versioned_texts(changelog, spec, n):
         return changelog, spec, None
     version = next_version(spec, n)
     changelog = changelog[:heading.start()] + f"## {version} ({heading.group(1)})" + changelog[heading.end():]
+    changelog = below_unreleased(changelog, version)
     spec = re.sub(r"^Version \d+\.\d+\.\d+", f"Version {version}", spec, count=1, flags=re.M)
     return changelog, spec, version
 
@@ -1762,6 +1789,17 @@ def self_test_600():
                 os.environ["CHEM_INBOX"] = kept
 
 
+def self_test_805():
+    """(Stage 805) The stage versioned goes below another's Unreleased entry left in the changelog."""
+    text = ("# h\n\n## Unreleased (d, Stage 761; x)\n\n- x\n\n## Unreleased (d, Stage 693; y)\n\n- y\n\n"
+            "## 0.9.0 (d, Stage 9; z)\n\n- z\n")
+    spec = "# s\n\nVersion 0.9.0\n"
+    assert versioning_errors(text, spec, 761) == [], versioning_errors(text, spec, 761)
+    got, _, version = versioned_texts(text, spec, 761)
+    assert got.index("Stage 693") < got.index(f"## {version} (d, Stage 761") < got.index("## 0.9.0"), got
+    assert "\n\n\n" not in got and got.endswith("- z\n"), repr(got)
+
+
 def self_test_798():
     """(Stage 798) An Unreleased copy of a stage released above is dropped; the stage's own, and a part, stay."""
     text = ("# h\n\n## Unreleased (d, Stage 693; x)\n\n- a\n\n## 0.9.1 (d, Stage 675; y)\n\n- new\n\n"
@@ -1826,6 +1864,7 @@ def self_test(args):
     import tempfile  # (Stage 597) never the user's own list of approvals
     os.environ["CHEM_APPROVALS"] = tempfile.mkdtemp(prefix="approvals.")
     self_test_798()
+    self_test_805()
     os.environ["LAND_PACE"] = os.environ["LAND_CARRY"] = "1"  # (Stage 776: main's by default; held here when asked)
     self_test_708()
     self_test_503()
