@@ -42,6 +42,8 @@ its pH 5.46 → 5.56, its conductivity 1.33 → 1.20 µS/cm (slow Mg²⁺ for fa
 
 - `magnesium_oxide`: 123 readings moved, the most 19 of its resolution (the wet step's conductivity and pH, above);
   made again (land first, approve after: `make approvals`).
+- The pressure session's, the demo session's and the demo record's digests: moved by the reaction list's layout alone (one
+  listed reaction ahead of the generated ones), 0 readings; made again.
 
 ## 4. Phases
 
