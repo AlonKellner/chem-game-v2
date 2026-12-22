@@ -1,0 +1,8 @@
+{
+	"format": "chem-evaluation-run/1",
+	"case": "hydrogen-over-copper-oxide-water-weighed",
+	"gap": {
+		"kind": "reaction",
+		"what": "the reduction of copper oxide by hydrogen, CuO + H2 -> Cu + H2O: data/reactions.json holds copper oxide's dissolution in acid and its formation, not its reduction by a gas"
+	}
+}
