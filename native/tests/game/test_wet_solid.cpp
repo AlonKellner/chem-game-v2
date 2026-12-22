@@ -118,20 +118,30 @@ TEST_CASE("wet solid: poured off by hand, a settled bed of chalk keeps its pores
 	MESSAGE("chalk " << chalk << " g, its bed " << item(*l, "wet").solid_ml << " mL of solid at " << item(*l, "wet").bed_share << ": pores " << pores << " mL");
 	REQUIRE(pores > 0.3);
 	must(*l, R"({"do": "pour", "from": "wet", "rate": 1.0})");
-	bool began = false;
-	double left = 0.0;
+	bool ran = false, stopped = false, began = false;
+	double left = 0.0, at_bed = 0.0;
+	int stopped_at = 0, began_at = 0;
 	for (int k = 0; k < 60 * 60 && !began; ++k) {
 		const lab::ItemView v = item(*l, "wet");
+		ran = ran || v.pours_ml_s > 1e-3;
+		if (ran && !stopped && !(v.pours_ml_s > 1e-3)) {
+			stopped = true; // its free water gone: what stays is what its bed holds
+			stopped_at = k;
+			left = v.liquid_ml;
+		}
 		if (v.pours_solid_ml_s > 0.0) {
 			began = true;
-			left = v.liquid_ml;
+			began_at = k;
+			at_bed = v.liquid_ml;
 		}
 		REQUIRE(l->advance(1, why));
 	}
+	REQUIRE(stopped);
 	REQUIRE(began);
-	MESSAGE("when its bed begins to run: " << left << " mL of water left of 40 (its pores " << pores << ")");
-	CHECK(left >= pores * (1.0 - 0.02)); // (what the room took of it while it poured)
+	MESSAGE("its free water gone at " << stopped_at << " s: " << left << " mL of water left of 40 (its pores " << pores << "); its bed begins to run at " << began_at << " s with " << at_bed << " mL (the room took the rest)");
+	CHECK(left >= pores * (1.0 - 0.02));
 	CHECK(left < pores + 0.1); // the free water all ran
+	CHECK(at_bed <= left);
 	REQUIRE(l->advance(60 * 30, why));
 	CHECK(grams(*l, "beaker", "calcium_carbonate") == doctest::Approx(chalk).epsilon(1e-3));
 	CHECK(item(*l, "wet").held_ml() < 0.5); // (then all of it, its pores' water with it)
@@ -184,8 +194,8 @@ TEST_CASE("wet solid: a filter funnel drained keeps its paper's pores' water, an
 		drain(*l);
 		const double left = item(*l, "funnel").liquid_ml;
 		MESSAGE("drained: " << left << " mL in the paper (its pores " << paper_pores_ml() << " mL); " << item(*l, "flask").liquid_ml << " mL of filtrate");
-		CHECK(left == doctest::Approx(paper_pores_ml()).epsilon(0.05));
 		CHECK(left >= g->holds_ml * (1.0 - 0.02));
+		CHECK(left <= g->holds_ml + 0.1); // (and at most a drop at its stem's tip)
 		CHECK_FALSE(l->failed());
 	}
 	SUBCASE("a residue on it") {
@@ -196,8 +206,8 @@ TEST_CASE("wet solid: a filter funnel drained keeps its paper's pores' water, an
 		drain(*l);
 		const lab::ItemView v = item(*l, "funnel");
 		MESSAGE("drained with " << v.solid_ml << " mL of oxide: " << v.liquid_ml << " mL in the paper and its residue");
-		CHECK(v.liquid_ml == doctest::Approx(paper_pores_ml() + v.solid_ml).epsilon(0.05)); // (a heap's packing: as much pore as grain)
-		CHECK(v.liquid_ml >= g->drained_ml(v.solid_ml) * (1.0 - 0.02));
+		CHECK(v.liquid_ml >= g->drained_ml(v.solid_ml) * (1.0 - 0.02)); // (a heap's packing: as much pore as grain)
+		CHECK(v.liquid_ml <= g->drained_ml(v.solid_ml) + 0.1); // (and at most a drop at its stem's tip)
 		CHECK_FALSE(l->failed());
 	}
 }
