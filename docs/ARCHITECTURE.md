@@ -991,6 +991,9 @@ header. The clauses stage by stage follow, a section a layer.
   `data.cpp`, `lab.cpp` (`run`, `step`, `do`, `read`, `show`, `export`, `diff`: a save opened by `cg_lab_load`),
   `words.cpp` (commands in words: `phrases()`, the one table the parser, `help words` and the tests read; a value's unit
   turned into its field's by the unit `lab/schema.hpp` gives it), `chemsim.cpp` (`help`, `verbs()`, `main`).
+- (Stage 718, `docs/TDD_718_CHEMSIM_SHELL.md`) `shell.cpp`: `chemsim shell`, undo by save; `line_editor.cpp`:
+  `LineEditor` (a terminal's line, raw by termios, no dependency; plain lines from a pipe); `words.cpp`'s
+  `completions`. Tests: `chemsim_shell`, `chemsim_tty` (`native/tests/headless/chemsim_tty.py`, a pseudo-terminal).
 
 ## `native/hosts/godot/`
 
