@@ -712,6 +712,10 @@ private:
 		double g = 0.0, p = 0.0;
 	};
 	void plan_wall_heat(const FaceList &faces, const std::vector<double> &guess, const std::vector<double> &began, bool first, std::vector<WallHeat> &out);
+	// (Stage 692) by gas cell: the pressure and the gas's amount (mol) its faces were planned at in the heat solve, which the
+	// Exchange takes again, so it moves what the solve took (taken after the solve, the warmed gas's pressure moved the
+	// faces' balance by more than the near-balanced drive: the ultracentrifuge's two days, T2); no state
+	std::map<int32_t, std::pair<double, double>> wall_gas_;
 	std::vector<double> heat_mean_, heat_began_; // (Stage 692) K by cell: its mean over the heat solve's step, and as it began (0: none); no state
 	// (Stage 425) a wall's cell: one with a face to a gas (Edge::deposit, its `a`)
 	bool wall_face(CellId cell) const;

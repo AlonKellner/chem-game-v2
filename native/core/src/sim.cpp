@@ -1397,6 +1397,7 @@ bool Simulation::conduct_heat_once() {
 	sourced_.clear(); // (Stage 615)
 	sources_.clear();
 	heat_mean_.clear(); // (Stage 692)
+	wall_gas_.clear();
 	vapour_heat_.clear();
 	dews_.clear();
 	heat_began_.clear();
@@ -3264,6 +3265,7 @@ void Simulation::plan_wall_heat(const FaceList &faces, const std::vector<double>
 		if (!(n_gas > 0.0)) {
 			continue;
 		}
+		wall_gas_[gas_index] = { pressure, n_gas }; // (the Exchange's too)
 		const std::vector<int32_t> &knots = faces.knot_of.at(gas_index);
 		std::vector<double> kelvin(list.size(), 0.0), share(list.size(), 1.0);
 		std::vector<int32_t> wall(list.size(), -1);
@@ -3412,7 +3414,7 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 		if (!tg.defined || !(tg.temperature > 0.0)) {
 			continue;
 		}
-		const double pressure = tg.pressure > 0.0 ? tg.pressure : world_.room_pressure();
+		double pressure = tg.pressure > 0.0 ? tg.pressure : world_.room_pressure();
 		const CellState began = world_.snapshot_cell(gas);
 		double n_gas = 0.0;
 		for (size_t s = began.amount.first(); s < began.amount.size(); s = began.amount.after(s)) {
@@ -3420,6 +3422,11 @@ void Simulation::deposit_on_walls(const std::map<int32_t, CellState> &started) {
 		}
 		if (!(n_gas > 0.0)) {
 			continue;
+		}
+		// (Stage 692) at the pressure and amount the heat solve planned its faces at
+		if (const auto planned = wall_gas_.find(gas_index); planned != wall_gas_.end()) {
+			pressure = planned->second.first;
+			n_gas = planned->second.second;
 		}
 		// (Stage 692) each cell at its mean temperature over the step, as the heat solve took its faces (heat_mean_), where
 		// it held it: what they take or give is the heat it gave them
