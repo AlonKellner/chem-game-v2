@@ -217,7 +217,7 @@ auto Lab::Impl::going_into(const Item &x, ItemView &v) const -> void {
 	g.mass_g = mass;
 	g.solid_g = solid;
 	// (a sludge looser than a heap: level, its height its bulk over the floor; as the scene's bulk, to a thousandth in its log)
-	const bool level = v.bed_share > 0.0 && v.bed_share < contents::PACKING && std::round(1000.0 * std::log(contents::PACKING / v.bed_share)) > 0.0;
+	const bool level = v.bed_share > 0.0 && v.bed_share < contents::PACKING && std::round(1000.0 * chem::portable::log(contents::PACKING / v.bed_share)) > 0.0;
 	double drawn = real;
 	if (!level && !poured && real < g.was_ml && g.solids_ml > 0.0) {
 		const double cm = SmoothMeasure{}.reach_px / glass::fit_px_per_cm(cols, rows);
