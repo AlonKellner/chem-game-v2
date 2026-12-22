@@ -118,6 +118,9 @@ int check(const Args &a) {
 	if (a.words.empty()) {
 		return fail(USAGE, std::string("check: no file given (") + NAME + " check FILE...)");
 	}
+	if (a.has("--words")) {
+		return words(a); // (Stage 809)
+	}
 	const std::vector<std::string> known = lab::schema::formats();
 	json files = json::array();
 	int status = DONE;

@@ -215,7 +215,18 @@ sys.exit(1 if bad or len(got) != len(rows) else 0)' "$out/words.json" "$out/stdo
 	exits 2 "$bin" check "$out/bad.chem"; grep -q 'line 2: seconds: 30 wants its unit' "$out/stderr" || no "a bare number: not refused by line"
 	printf 'valve burner 1\n' > "$out/nobench.chem"; exits 2 "$bin" run "$out/nobench.chem"; grep -q 'names no bench' "$out/stderr" || no "no bench"
 	exits 2 "$bin" do "$here/short.chem" 'frobnicate flask'; grep -q 'no command "frobnicate"' "$out/stderr" || no "an unknown verb"
-	exits 0 "$bin" help words fields; grep -q '^  valve takes burner (required), to (required)' "$out/stdout" || no "help words fields" ;;
+	exits 0 "$bin" help words fields; grep -q '^  valve takes burner (required), to (required)' "$out/stdout" || no "help words fields"
+	# (Stage 809) a JSON session said in words: the same lab, each command a phrase or its fields, its notes comments
+	for s in demo pressure; do
+		exits 0 "$bin" check "$root/data/sessions/$s.json" --words; cp "$out/stdout" "$out/$s.chem"
+		! grep -q '^{' "$out/$s.chem" || no "words $s: a command left as JSON"
+		exits 0 "$bin" -q run "$root/data/sessions/$s.json" --digest; d=$(cat "$out/stdout")
+		exits 0 "$bin" -q run "$out/$s.chem" --bench "$root/data/benches/$s.json" --digest; [ "$(cat "$out/stdout")" = "$d" ] || no "words $s: not its JSON's lab"
+	done
+	grep -q '^# the flask boiled, its air driven out by steam$' "$out/pressure.chem" || no "words: a note said as a comment"
+	grep -q '^wait until flask above 100.3C, at most 900s$' "$out/pressure.chem" || no "words: a phrase, its units"
+	exits 0 "$bin" check "$here/short.chem" --words; exits 2 "$bin" check "$out/bad.chem" --words
+	exits 2 "$bin" check "$root/data/benches/pressure.json" --words; exits 2 "$bin" check a.json b.json --words ;;
 shell)
 	# (Stage 718) a lab kept open, fed lines: the lab short.json's script makes, undo the lab before, save a save
 	exits 0 "$bin" -q run "$here/short.json" --digest; whole=$(cat "$out/stdout")

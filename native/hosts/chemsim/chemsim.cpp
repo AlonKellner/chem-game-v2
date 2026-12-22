@@ -164,8 +164,10 @@ const std::vector<Verb> &verbs() {
 				"diff pressure.save.json later.save.json", {}, { "--json" }, diff },
 		{ "shell", "shell BENCH|SAVE", "a lab kept open: commands one by one, the clock moved by hand, undo, save (help in it)", "",
 				"shell pressure.save.json", {}, {}, shell },
-		{ "check", "check FILE... [--json]", "each file held to the format it names (\"format\": \"chem-bench/2\" ...)", "",
-				"check data/benches/lab.json data/sessions/demo.json", {}, { "--json" }, check },
+		{ "check", "check FILE... [--json] | check SCRIPT --words", "each file held to the format it names (\"format\": \"chem-bench/2\" ...)",
+				"  --words         (Stage 809) a script said in words (help words): each command as the phrase that reads back to it,\n"
+				"                  else by its fields; its notes as comments. The same lab: run it with the bench it names\n",
+				"check data/benches/lab.json data/sessions/demo.json", {}, { "--json", "--words" }, check },
 		{ "species", "species [QUERY] [--json]", "the built-in species: id, formula, phase, charge, molar mass (QUERY: a part of an id or a formula)", "",
 				"species copper", {}, { "--json" }, species },
 		{ "reactions", "reactions [QUERY] [--json]", "the built-in reactions: id and equation (QUERY: a part of either)", "", "reactions CO2", {}, { "--json" },
