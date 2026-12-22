@@ -104,4 +104,15 @@ nothing over the edge's tenth and from all of it at the bench to none at its top
 
 ## 6. Records
 
-To be filled at the ask: the fizzing flasks' records move (a wet vessel's gas leaves by buoyancy).
+Made again on this Mac (9e654ad8d). Beyond their instruments' resolution, listed for the user (land first, approve
+after; approvals 26, 27), both a reaction's hydrogen leaving its wet beaker by buoyancy, as this stage means:
+
+- **copper_cycle** (approval 26): the beaker's air after its contents are poured off, 75.8 to 66.3 C (94.8 of its
+  resolution): the old rule's film of 58 ug kept the emptied beaker's hot air in; the magnesium's hydrogen leaving, the
+  pour drains a little sooner and the empty beaker cools as a dry one. Its waters 0.14 to 0.16 g (14 to 16).
+- **alum** (approval 27): the aluminium's hydrogen leaving, the beaker 0.14 C warmer as it is cooled (1.39), and the ice
+  bath 0.13 g less melted (12.7).
+
+Within their resolution, made again: activity_series, entropy, nernst, the demo's session (the most by 0.171 of one).
+The first form's lists (1 to 20: gravimetric, lechatelier, sulfate, conductivity, ammine, extraction and more) are gone
+with the air kept out of the exchange and option A.
