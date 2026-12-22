@@ -15,7 +15,7 @@ show; a test in the long tier that runs the bench long enough in one-hour waits,
 | 692.3 | T1 reads a cell's end with its vapour's heat, and the vapour's dew point among its extremes | Done (§3) |
 | 692.4 | A day in one-hour waits: the dew bench and nine others in the long tier; all 104 benches by hand | Done (§4) |
 | 692.5 | The centrifuge's windage read where its hour no longer depends on the step (the inbox, question 160) | Done (§5) |
-| 692.6 | Records; the sanitizers; the cost | §6, §7 done; the sanitizers on the runners |
+| 692.6 | Records; the sanitizers; the cost | §6, §7 done; chem_tests under ASan and UBSan passed on 7a46e38dd (run 50959805855) |
 
 ## 1. Why the entropy fell
 
