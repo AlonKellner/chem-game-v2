@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 738; what a thing in hand can do with what it is over, as chips beside it)
+
+- Carried over a vessel, or anything it can act on, the pair's chips are shown beside it: pour (a click all of it, held
+  a pour by hand counted as it goes), pour gently, tip each solid, to the mark, salt bridge, stand it in, on its mouth,
+  upside down. One rule, `lab::actions`, for the chips, a drop and every player; the pour menu is the same chips, pinned
+  by the right button, beside the vessel instead of in the screen's middle. (GAME_SPEC §13 "What the pair can do"; R-UI-8)
+
 ## Unreleased (2026-12-21, Stage 691; a right click opens the pour menu wherever the vessel stands)
 
 - `docs/TDD_691_THE_BUTTON_THE_CARD_NAMES.md` (GAME_SPEC §13.2, §13.3). No reading and no record moves.

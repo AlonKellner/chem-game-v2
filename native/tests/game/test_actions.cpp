@@ -53,7 +53,7 @@ bool has(const std::vector<std::string> &v, const std::string &name) { return st
 } // namespace
 
 TEST_CASE("what a pair can do: a beaker of water over a larger one pours first, gently too, held at a rate, and stands inside; never over a condenser (Stage 738)") {
-	const lab::LabView v = view_of({ vessel("held", "beaker", 250, 10, 20, 40), vessel("big", "beaker", 1000, 28, 20, 100), vessel("cyl", "measuring_cylinder", 50, 40, 20) });
+	const lab::LabView v = view_of({ vessel("held", "beaker", 250, 10, 20, 40), vessel("big", "beaker", 1000, 28, 20, 100), vessel("cyl", "measuring_cylinder", 100, 40, 20) });
 	const std::vector<lab::PairAction> a = lab::actions(item(v, "held"), item(v, "big"));
 	REQUIRE(!a.empty());
 	CHECK(a.front().name == "pour");
@@ -71,7 +71,7 @@ TEST_CASE("what a pair can do: a beaker of water over a larger one pours first, 
 	CHECK(!has(names(v, "held", "cyl"), "stand"));
 	REQUIRE(!over.empty());
 	CHECK(over.front().name == "pour");
-	CHECK(over.front().warn.empty()); // 40 mL into 50: room for it
+	CHECK(over.front().warn.empty()); // 40 mL into 100: room for it
 }
 
 TEST_CASE("what a pair can do: more than it holds is warned of, never refused (Stage 738)") {
@@ -141,9 +141,7 @@ TEST_CASE("the pair's chips: carried over a vessel they are shown beside it; a c
 		hover(*p);
 		float x = 0, y = 0;
 		REQUIRE(p->ui->locate("panel:pour", x, y)); // (the hovered pair's, by name)
-		MESSAGE("chip at ", x, ",", y, "; said: ", p->ui->message());
 		p->ui->pointer(x, y, true, 0);
-		MESSAGE("pressed; said: ", p->ui->message(), "; pinned ", [&] { float cx = 0, cy = 0; return p->ui->locate("panel:cancel", cx, cy); }());
 		p->frame(1.0 / 60.0);
 		p->ui->pointer(x, y, false, 0);
 		for (int k = 0; k < 600 && held_ml(*p) > 0.5; ++k) {

@@ -740,7 +740,8 @@ auto Ui::Impl::chips_hover(float sx, float sy, float x, float y) -> void {
 	if (!pouring) {
 		chip_from_ml = -1.0; // (its count gone with its pour)
 	}
-	if (panel || !carrying || drag < 0 || pouring || !chip_held.empty()) {
+	if (panel || !carrying || drag < 0 || pouring || !chip_held.empty() || guided()) {
+		// (a guided step's gestures are its card's: the right button pins the chips, Stage 691)
 		hover_to = panel || !chip_held.empty() ? hover_to : -1;
 		return;
 	}
@@ -792,7 +793,6 @@ auto Ui::Impl::chips_press(float x, float y) -> bool {
 	if (guided() && !guided_drop(drag, hover_to, x, y)) {
 		return true;
 	}
-	std::fprintf(stderr, "ZZ chips_press on '%s' held %d at %.0f,%.0f zoomed %d\n", on.c_str(), held ? 1 : 0, x, y, zoomed() ? 1 : 0);
 	pin_chips();
 	if (held && !guided()) {
 		chip_held = on; // its let-go a click; held, a hand's pour
@@ -808,7 +808,6 @@ auto Ui::Impl::chip_let_go() -> void {
 		return;
 	}
 	const Rect r = chip_rect(chip_held);
-	std::fprintf(stderr, "ZZ let go '%s' rect %.0f,%.0f %.0fx%.0f panel %d\n", chip_held.c_str(), r.x, r.y, r.w, r.h, panel ? 1 : 0);
 	chip_held.clear();
 	if (panel && r.w > 0.0f) {
 		press(r.cx(), r.cy()); // let go in time: a click, all of it at once

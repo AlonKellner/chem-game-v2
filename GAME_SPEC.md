@@ -7421,6 +7421,18 @@ on the bench, in a flask's neck, in a bath, on a balance or over a burner. In a 
 step asks for the menu. Dragging is for wires, sensing,
 sliders and the selection's rectangle: a drag over an item moves nothing.
 
+**What the pair can do** (Stage 738; the user, 2026-12-22, R-UI-8). One rule (`lab::actions`) lists everything a thing
+in hand can do with what it is over, the first what a plain drop does: for a vessel over a vessel, pour, pour gently, tip
+each solid, to the mark, a salt bridge, stand it in, on its mouth or a tube to it, upside down; otherwise the one the
+table below gives (heat, onto, sample, fill, deliver, load, a flame test, attach). Carried over an element it can do
+something with, the pair's chips are shown beside the element (on its right, or its left at the lab's edge), the amount
+and the slider over them, and stay while the pointer is on them (not in a guided step, whose card names its gestures:
+there the right button pins them, Stage 691). A click on a chip does all of it at once; a press held
+on one that goes on at a rate (a pour) past 0.35 s is a hand's pour into it, counted as it goes, stopped as it is let
+go. Never refused: where it may not do what is hoped (more than the vessel holds), its chip is outlined and says why. The
+right button pins the same chips (its slider at 50 mL, as before); the keys' Shift+Enter is the right button; the element
+tree names each chip `panel:<name>`, so every player reaches what the rule gives.
+
 | Gesture | Command |
 |---|---|
 | carry an item to a free cell of the bench | `place` |
@@ -7433,7 +7445,7 @@ sliders and the selection's rectangle: a drag over an item moves nothing.
 | carry a balloon, a condenser or a stopper onto a vessel | `attach` (a stopper: into its neck, sealing it; Stage 28) |
 | drag a line from the end of a condenser's outlet to a vessel (Stage 34: as a wire from a part's port; to another vessel, it is moved; let go on nothing, it comes off; Stage 278: or click the outlet, then click where it ends) | `under`, after `undrain` where it ran into another; `undrain` |
 | carry a vessel over another vessel: the left button | a held pour: `hold`, then `pour` with the tilt's `rate` while held; let go, `unpour` |
-| carry a vessel over another vessel: the right button | the full menu: a slider for how much liquid, `pour`; a button for each solid, `tip`; upside down with a cap, `invert` |
+| carry a vessel over another vessel: the right button (Stage 738: or a press on the chips shown beside it) | the full menu as chips beside it: a slider for how much liquid, `pour`; a button for each solid, `tip`; upside down with a cap, `invert` |
 | take a viewer's probe up from where it is (a click: in hand until the next press; or pressed and dragged: where the button is let go), Stage 42 | while it is carried it reads where it is, at every frame (a sweep of every nanometre first); let go on an item or a part, `probe` `on` it at that place of it; on the viewer's own screen, `on` the viewer; on the rest of the viewer, home; on the room, `probe` `at`; Escape puts it back where it was |
 | the readout's "probe home", the viewer chosen (Stage 42) | `probe` (back in its holder) |
 | the wheel or a pinch over the bench; two fingers or the middle button held; Home, Ctrl/Cmd+0 or the view's "fit"; the view's "whole" (Stage 42; Stage 290) | the room's view (below): zoomed about the pointer, a quarter a notch, 1× to 16×; moved; the experiment's first view again; all of it again |

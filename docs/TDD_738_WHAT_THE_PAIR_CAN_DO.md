@@ -43,7 +43,8 @@ element (on its right, or its left where the lab's edge is near), the amount typ
 (`panel:pour`, `panel:tip:<species>`, `panel:stand`, ...), so no tutorial and no play changes for them.
 
 - **Hover.** Something carried over an element it can do something with shows the pair's chips; they stay while the
-  pointer is on them, and go as it leaves both.
+  pointer is on them, and go as it leaves both. Not in a guided step: its card names the gestures (Stage 691: "right-click
+  the flask"), and a card that names the left button must still stop the player it misleads (`test_pour_reach.cpp`).
 - **Click.** A press on a chip pins the chips as the right button does (Stage 691), and does what it says, all of it at
   once (the inbox's 2A): its pour drawn as every pour is, the arriving layer over 0.3 s (Stage 666).
 - **Hold.** A press held on a chip that goes on at a rate (a pour) past 0.35 s is a hand's pour into the placed element,
