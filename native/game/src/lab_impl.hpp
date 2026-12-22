@@ -349,9 +349,9 @@ struct Item : Air {
 	double profile_from = 0.0;
 	uint64_t profile_made = 0; // (Stage 714) how many times its profile was made: what its hoop stress was read of
 	// (Stage 714, GAME_SPEC §6 "Glass that cracks") its glass's thermal stress over its strength now (read again each
-	// step), and the most it has been; each wall cell's onset on each face (inside, outside) carried, then what its
-	// contacts took it to last step (K: `onset[2 k + f]`, `onset[6 + 2 k + f]`; saved, so a loaded lab cracks as the one not
-	// saved); its hoop departure along its wall as last read (K) and where (cm over its base, a cache of its profile);
+	// step), and the most it has been; each wall cell's onset on each face (inside, outside) carried (K), then its
+	// contact's share of a step last step (`onset[2 k + f]`, `onset[6 + 2 k + f]`; saved, so a loaded lab cracks as the
+	// one not saved); its hoop departure along its wall as last read (K) and where (cm over its base, a cache of its profile);
 	// whether it has been read and warned of
 	double strain = 0.0, strain_most = 0.0;
 	std::vector<double> onset;

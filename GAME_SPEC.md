@@ -1631,9 +1631,10 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   `q₁` out of the inside one); a wall is held round by its curve (its faces against its mean), a floor is a plate free
   to bow (only the parabola's curve, `(q₁ − q₀) t / 12k`, stresses it). (b) **A sudden contact**: what touches a face
   takes its surface at once to the contact temperature, a share `e_c / (e_g + e_c)` of the difference, `e = √(k ρ c)`
-  the effusivities (the contact's condensed part alone; a gas none); carried as `X ← X e^(−dt/τ) + max(0, d − d_prev)`,
-  `τ = t² ρ c / (π² k)` the slab's own time, so a contact that arrives counts and one that stays fades as the glass
-  takes it through. (c) **Along the wall**: a shell held to its neighbours, its hoop departure the profile against its
+  the effusivities (the contact's condensed part alone; a gas none); carried as `X ← X e^(−dt/τ) + max(0, s − s_prev) ΔT`
+  (`s` the face's contact's share, `ΔT` how much hotter the glass is than it), `τ = t² ρ c / (π² k)` the slab's own
+  time: a contact counts as it arrives, and fades as the glass takes it through; the glass warming under one that stays
+  is the heat through it, (a) (a hot plate's dish of a metal lump under a full flame cracked at 4.8 s when it counted). (c) **Along the wall**: a shell held to its neighbours, its hoop departure the profile against its
   own smoothing by a beam on an elastic foundation, `(β/2) e^(−β|u|) (cos βu + sin β|u|)`, `β⁴ = 3 (1 − ν²) / (R t)²`,
   read from half a wave over its foot (the floor's one temperature is its middle's, not its corner's), stiffness `E α`.
   Its **strength** is its maker's rated water-quench step at the maker's conditions (water at 20 °C): `σ = E α / (1 − ν)

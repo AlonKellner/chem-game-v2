@@ -28,7 +28,7 @@ and the fin equation's profile along the wall; the edges between the glass and w
 1. **The law**: thermal stress from the wall's own cells and profile, three readings, the greatest: (a) the steady
    parabola through the glass from its two faces' fluxes, a wall held round (its faces against its mean), a floor a
    plate free to bow (only the curve stresses it); (b) a sudden contact's step at the contact temperature, `e_c / (e_g +
-   e_c)` of the difference by the effusivities `√(k ρ c)`, carried and fading over the slab's own time `t² ρ c / (π² k)`;
+   e_c)` of the difference by the effusivities `√(k ρ c)`, carried and fading over the slab's own time `t² ρ c / (π² k)` (counted as a contact arrives, its share rising: §3);
    (c) along the wall, the profile against its own smoothing by a shell's beam-on-elastic-foundation kernel. Stress
    `E α / (1 − ν)` times (a) or (b), `E α` times (c).
 2. **The limits, sourced**: the strength is the maker's rated quench step read at the maker's conditions (into water at
@@ -55,6 +55,10 @@ and the fin equation's profile along the wall; the edges between the glass and w
   part alone; the hoop read once a profile is made (`profile_made`); the warning and the crack. `set_cracks` (after
   `set_outlets`): a cracked vessel's drain edge to the floor's puddle, its rate the slit's. `warn_pour_shock` at a
   pour's start.
+- The onset counts a contact as it arrives (its share of the step rising), not the glass warming under a contact that
+  stays: the first build counted both, and the crack's own picture (specific_heat's dish of a metal lump under a full
+  flame) cracked at 4.8 s, the lump's contact read again each step as the floor warmed past it. That is the heat
+  through the glass, which (a) reads.
 - Saved: `cracked`, `crack_cm`, `crack_ticks`, `cracked_at` (since 714, written only when cracked). The rest is read
   again from the cells: a loaded lab's onsets start from nought.
 - CR1 (§18): checked on every checked step; its self-test in `test_shock.cpp`.

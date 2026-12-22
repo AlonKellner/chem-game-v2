@@ -90,8 +90,9 @@ auto Lab::Impl::strain_walls() -> void {
 			if (!sim->temperature(x.rings[k], tw)) {
 				continue;
 			}
-			// what each face takes in (W) and what its contacts would take its surface to at once (K, the surface colder)
-			double in_w = 0.0, out_w = 0.0, now[2] = { 0.0, 0.0 };
+			// what each face takes in (W); and its contact that takes its surface the most at once: its share of the step and
+			// the step (K, the surface colder)
+			double in_w = 0.0, out_w = 0.0, share_now[2] = { 0.0, 0.0 }, step_now[2] = { 0.0, 0.0 };
 			for (const int32_t at : world().edges_of(x.rings[k])) {
 				const Edge &e = world().edges()[static_cast<size_t>(at)];
 				const CellId other = e.a == x.rings[k] ? e.b : e.a;
@@ -110,8 +111,11 @@ auto Lab::Impl::strain_walls() -> void {
 				(inside ? in_w : out_w) += e.conductance * (to - tw);
 				if (other != room) {
 					const double share = shock::contact_share(own_e, contact_effusivity(table(), world().snapshot_cell(other), &world().meta(other), to));
-					double &face = now[inside ? 0 : 1];
-					face = std::max(face, share * (tw - to));
+					const int f = inside ? 0 : 1;
+					if (share * std::max(tw - to, 0.0) > share_now[f] * step_now[f] || (share > share_now[f] && !(tw > to))) {
+						share_now[f] = share;
+						step_now[f] = std::max(tw - to, 0.0);
+					}
 				}
 			}
 			const double t = r.thickness_cm * 1e-2, a_in = r.inside_cm2 * 1e-4, a_out = r.outside_cm2 * 1e-4;
@@ -124,9 +128,10 @@ auto Lab::Impl::strain_walls() -> void {
 			double onset = 0.0;
 			x.onset.resize(12, 0.0);
 			for (size_t f = 0; f < 2; ++f) {
+				// (a contact's arrival alone: the glass warming under one that stays is the heat through it, (a))
 				double &carried = x.onset[2 * k + f], &was = x.onset[6 + 2 * k + f];
-				carried = x.strain_seen ? shock::onset(carried, now[f], was, fade) : 0.0;
-				was = now[f];
+				carried = x.strain_seen ? shock::onset(carried, share_now[f] * step_now[f], was * step_now[f], fade) : 0.0;
+				was = share_now[f];
 				onset = std::max(onset, carried);
 			}
 			const double s = stiff * std::max(through, onset) / strength;
