@@ -260,7 +260,7 @@ def lane_elsewhere(which):
                 return json.loads(f.read() or "[]")
             except ValueError:
                 return []
-TOOLS_LANE_DIRS = ("tools/", ".github/", "docs/")
+TOOLS_LANE_DIRS = ("tools/", ".github/", "docs/", ".claude/")  # (Stage 749: the sessions' hooks and settings)
 TOOLS_LANE_FILES = ("Makefile", "gates.sh", "CHANGELOG.md", "GAME_SPEC.md", "CLAUDE.md", "README.md", ".gitignore",
                     ".gitattributes")
 SELF_TEST_CMAKE = "native/CMakeLists.txt"
@@ -3738,6 +3738,7 @@ def self_test_375():
     assert lane_of_change(["tools/train.py", ".github/workflows/gate.yml", "docs/TDD_375.md", "Makefile",
                            "CHANGELOG.md", "GAME_SPEC.md"]) == "tools"
     assert lane_of_change(["tools/train.py", "native/core/src/sim.cpp"]) == "game"
+    assert lane_of_change([".claude/settings.json", "tools/session_hooks.py"]) == "tools"  # (Stage 749)
     assert lane_of_change(["data/benches/a.json"]) == "game" and lane_of_change(["engines/godot/x.gd"]) == "game"
     assert lane_of_change(["run_tests_parallel.sh"]) == "game" and lane_of_change([]) == "tools"
     assert lane_of_change(["native/CMakeLists.txt"], lambda: cm("+" + st, "+    # (Stage 375) a note", "+")) == "tools"

@@ -8,13 +8,18 @@
   branch alone, gated in full beside it (12 shards). Over the other's land it carries over or is gated again, as the
   lanes already did. 91 of the last 120 trains rode alone; sign-off to merge was 144 min at the median.
 
-## Unreleased (2026-12-22, Stage 735; the train's gate in 24 shards on 40 runners)
+## 0.749.0 (2026-12-22, Stage 749; .claude/ rides the tooling lane)
+
+- `docs/TDD_749_CLAUDE_TOOLING_LANE.md`. Tooling only: no behaviour of the lab and no record moves.
+- A change to `.claude/` (the sessions' hooks and settings) rides the tooling lane, not the game's.
+
+## 0.748.2 (2026-12-22, Stage 735; the train's gate in 24 shards on 40 runners)
 
 - `docs/TDD_735_TRAIN_IN_24.md`. Tooling only: no behaviour of the lab and no record moves.
 - **A train's CI gate runs in 24 shards where `CI_RUNNERS` is 40** (12 on 20): about 14 minutes a train with no wait for
   runners, from 22. The runs beside a train leave it its 26 jobs.
 
-## Unreleased (2026-12-22, Stage 729; CI's runner count from a repository variable)
+## 0.748.1 (2026-12-22, Stage 729; CI's runner count from a repository variable)
 
 - `docs/TDD_729_RUNNERS_FROM_A_VARIABLE.md`. Tooling only: no behaviour of the lab and no record moves.
 - **CI's caps follow the repository variable `CI_RUNNERS`** (20 where unset): Stage 722's caps for 40 apply once it says
