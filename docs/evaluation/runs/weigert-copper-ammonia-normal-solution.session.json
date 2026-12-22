@@ -1,0 +1,13 @@
+{
+	"format": "chem-session/1",
+	"note": "weigert-copper-ammonia-normal-solution: blanked on water at 610 nm, the solution read",
+	"bench": "weigert-copper-ammonia-normal-solution.bench.json",
+	"script": [
+		{ "do": "wait", "seconds": 60 },
+		{ "do": "insert", "spectrophotometer": "spec", "cuvette": "c0", "onto": true },
+		{ "do": "blank", "spectrophotometer": "spec" },
+		{ "do": "remove", "spectrophotometer": "spec" },
+		{ "do": "insert", "spectrophotometer": "spec", "cuvette": "c1", "onto": true },
+		{ "note": "read", "do": "wait", "seconds": 5 }
+	]
+}

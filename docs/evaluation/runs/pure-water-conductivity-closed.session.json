@@ -1,0 +1,8 @@
+{
+	"format": "chem-session/1",
+	"note": "pure-water-conductivity-closed: the water left to come steady at the room's 25 C, then read",
+	"bench": "pure-water-conductivity-closed.bench.json",
+	"script": [
+		{ "note": "steady", "do": "wait", "seconds": 600 }
+	]
+}

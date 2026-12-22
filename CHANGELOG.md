@@ -10,7 +10,31 @@
   unseen. Three cards said "click" where the game takes a right click (`density_column`, `settle_or_spin`,
   `size_by_settling`); they say "right-click" now.
 
-## Unreleased (2026-12-21, Stage 689; a guided step lets a hand clear what the lab names as in the way)
+## 0.690.1 (2026-12-21, Stage 664; a flame's heat and a boil's cloud come and go smoothly)
+
+- `docs/TDD_664_SMOOTH_FIXES_4.md` (`SM1`, part 4). The drawing alone changed: no digest and no session's record moves.
+- **A flame's shimmer comes and goes with its light.** It came whole as the flame was lit and went whole as its light ended.
+- **A burner lit by a monitor comes from none.** Its flame came a quarter lit in its first frame: its fade had counted the time it
+  was out.
+- **The steam over a boil comes over 1.4 s as its burner is shut**, the time its gas takes to rise through it. The whole
+  cloud was there in one frame.
+- **Each half of a side by side keeps its own flames and clouds as last drawn.** The two halves shared them (the
+  flames' since Stage 588).
+- **`chem_tool smooth` names what drew a body it found** (`bath/steam`).
+
+## 0.690.0 (2026-12-21, Stage 690; the engine's evaluation scored, its method tried on twelve cases)
+
+- `docs/TDD_690_EVALUATION_SCORER.md` (`docs/EVALUATION.md` §8, step 2). No behaviour of the lab, no picture and no record
+  moves.
+- **`tools/evaluate.py`**: each case's run is written from its paper and frozen by its hash before its first run. It is
+  played at the paper's conditions, at their ends and at half the step, and scored against what was measured and
+  against the plain textbook result. No share is printed for the development set; the test set prints its total alone.
+- **The twelve development cases tried the method**: five are gaps (a silver-silver chloride electrode, acetone's
+  iodination, astrakanite, chloroform), four reproduced, three not. Five faults of the method were found, and the scorer
+  now finds a bench that does not open before the case is frozen.
+- **The sealed test set is in the repository, encrypted.**
+
+## 0.689.0 (2026-12-21, Stage 689; a guided step lets a hand clear what the lab names as in the way)
 
 - `docs/TDD_689_IN_THE_WAY.md` (GAME_SPEC §13.2 "What is in the way"). No reading and no record moves.
 - **No more dead end in a guided tutorial**: where the lab refuses what the step asks for because something is in the way (a

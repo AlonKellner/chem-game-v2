@@ -1,0 +1,22 @@
+{
+	"format": "chem-evaluation-run/1",
+	"case": "copper-sulfate-heat-of-hydration-two-dissolutions",
+	"session": "copper-sulfate-heat-of-hydration-two-dissolutions.session.json",
+	"readings": [
+		{ "name": "the heat of hydration, CuSO4 + 5 H2O(l) -> CuSO4.5H2O, given out", "after": "dissolved",
+		  "value": "(606 * 4.184 * ({a celsius} - {a celsius @ before}) - 608 * 4.184 * ({b celsius} - {b celsius @ before})) * 12 / 1000",
+		  "measured": 77.6, "U95": 2.4, "unit": "kJ/mol", "from": "Thomsen's 18.55 kcal/mol; U95 the repeats' spread (cases.json). His own working: (a + p) times the change, per 1/12 mol" },
+		{ "name": "(a) the anhydrous salt's heat of solution, given out", "after": "dissolved",
+		  "value": "606 * 4.184 * ({a celsius} - {a celsius @ before}) * 12 / 1000",
+		  "measured": 66.11, "U95": 0.71, "unit": "kJ/mol", "from": "15.80 kcal/mol; U95 0.17 kcal/mol (cases.json)" }
+	],
+	"conditions": [
+		{ "what": "the powders' grain, not stated: from a hundred thousand grains to ten million", "set": [ { "file": "bench", "pointer": "/items/2/contents/copper_sulfate/particles" }, { "file": "bench", "pointer": "/items/3/contents/copper_sulfate_pentahydrate/particles" } ], "low": 100000, "high": 10000000 },
+		{ "what": "the air, about 18 C: 17 to 19 C taken", "set": [ { "file": "bench", "pointer": "/room/celsius" } ], "low": 17.0, "high": 19.0 }
+	],
+	"baseline": {
+		"values": [ 79.14, 73.1 ],
+		"how": "Hess's law on the NBS tables' heats of formation at 25 C: CuSO4(s) -771.36, CuSO4.5H2O(s) -2279.65, H2O(l) -285.83 kJ/mol give 79.14 given out; the anhydrous salt to the infinitely dilute solution, CuSO4(aq) -844.50: 73.1 given out (400 waters, not infinite)"
+	},
+	"simplifications": [ "a glass calorimeter of the platinum one's heat capacity" ]
+}
