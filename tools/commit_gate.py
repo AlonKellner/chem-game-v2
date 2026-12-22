@@ -124,17 +124,23 @@ def judged(api, sha, look_back=LOOK_BACK):
     SHA's own, else the nearest commit below it whose gate judged something (passed, running or failed), every commit
     since it documents alone (a sign-off: none at all). (verdict, the commit judged, its check's page); (None, None,
     None) where no gate judges it (code since a commit no gate judged, or none in LOOK_BACK)."""
-    candidate = sha
+    candidate, since = sha, False
     for _ in range(look_back + 1):
         v, url = verdict_url_of(api, candidate)
+        if v == "failed" and since:
+            # (Stage 751) documents changed since a failed gate: a document check may be what they fix (746's CHANGELOG
+            # for changelog_form was refused its land): gated again. A sign-off alone over it stays failed
+            return None, None, None
         if v is not None:
             return v, candidate, url
         parents = api(f"commits/{candidate}").get("parents", [])
         if not parents:
             return None, None, None
         parent = parents[0]["sha"]
-        if not documents([f["filename"] for f in api(f"compare/{parent}...{sha}").get("files", [])]):
+        files = [f["filename"] for f in api(f"compare/{parent}...{sha}").get("files", [])]
+        if not documents(files):
             return None, None, None
+        since = bool(files)  # (Stage 751) documents changed between the parent and SHA
         candidate = parent
     return None, None, None
 
@@ -405,6 +411,7 @@ def self_test_shares():
     for name, files, verdicts, want in [
             ("the tip's own", {}, {"d": {**failed, **page}}, ("failed", "d")),
             ("a sign-off over a failed gate", {"c": []}, {"c": {**failed, **page}}, ("failed", "c")),
+            ("(Stage 751) documents over a failed gate: gated again", {"c": ["CHANGELOG.md"]}, {"c": {**failed, **page}}, (None, None)),
             ("documents over a running one", {"c": ["docs/x.md"]}, {"c": {**running, **page}}, ("running", "c")),
             ("documents over a cancelled one, a passed one before", {"c": ["docs/x.md"], "b": ["docs/x.md"]},
              {"c": {**cancelled, **page}, "b": {**passed, **page}}, ("passed", "b")),
