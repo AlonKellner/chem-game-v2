@@ -14,7 +14,7 @@ density, radioactivity, and nearly all adsorption. Leaving them out flatters the
 | Case | Area | E | Engine against measured | Owner |
 |---|---|---|---|---|
 | potassium-chloride-freezing-point | transport | -0.65, reproduced | 0.3974 against 0.4014 C at 0.11679 mol/kg; 0.2020 against 0.2031 at 0.05818 | |
-| potassium-chloride-into-water-0.111-molal | heats | +5.31 | 20.27 against 17.61 kJ/mol taken up (U95 0.5): 15 % high, the way of Stage 673's KNO3 (13 %, roadmap T-CORE-16) | Pack |
+| potassium-chloride-into-water-0.111-molal | heats | +5.31 | 20.27 against 17.61 kJ/mol taken up (U95 0.5): 15 % high, from the run's stand-in calorimeter, not the engine (Stage 844, below) | Pack |
 | magnesium-cylinder-in-tenth-molar-acetic-acid | surface | -7.13 | 5.30 against 62.3 mL of moist hydrogen in 10 min (U95 8): 12 times slow; the case's cylinder is one round grain, "stirred" stands for 300 r.p.m. | Pack |
 | iodine-water-absorbance-466nm | colour | -1.40 | 705 against 740 L/mol/cm (U95 23): 5 % low | Pack (spectra) |
 | silver-chloride-in-ammonia-25c | colour | -1.10 (Stage 831; -11.59 before its harness was mended) | 0.1327 against 0.147 mol/L of silver dissolved in 1.991 mol/L ammonia (U95 0.013): just outside, the open flask's ammonia leaving. Its harness read "before" after the dissolving (Chem's finding); mended to the 8.6 g weighed in, as EVALUATION.md §4 now allows a validation case (the user, 2026-12-22, inbox q421: A); both workings and both scores in `frozen.json` | Pack (near the line) |
@@ -50,3 +50,12 @@ ammine's absorbance (E -2.89), the peroxide-iodide rate (E +1.35): Pack's too.
 flask's first reading, after the dissolving; now: the 8.6 g weighed in), E −11.59 → −1.10. The headline is unchanged (1
 of 24); the median |E| of the five run falls from 5.31 to 1.40. For cases still to be written: an amount weighed in is
 taken from the bench, never from a first reading.
+
+**Traced, not mended** (Stage 844; Pack's trace, the inbox 2026-12-22): potassium-chloride-into-water-0.111-molal. The
+engine's heat of dissolving is right (17.48 kJ/mol in the water alone, E about −0.2). The run's stand-in is an open 1000 mL
+beaker read at 300 s with the paper's own energy equivalent, 1732 J/K: its 302 mL stands 3.5 cm deep, so 64 % of its 583 g
+of glass stays dry and tied to the room, and only about 1490 J/K takes part (+2.2 kJ/mol); its water evaporates and no
+drift is corrected (+0.6). The fix would change the setup and the bench, which §4 bars after a reading, so the case stays
+frozen and its E stands. (Stage 829's link of it to T-CORE-16, Stage 673's KNO3, is dropped: the engine's heat is right.)
+For cases still to be written: a calorimeter calibrates its own energy equivalent in the bench and corrects its drift, as
+the papers did (EVALUATION.md §1).

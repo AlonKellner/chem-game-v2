@@ -43,6 +43,12 @@ A case is one published experiment: a set-up, what was done, and what was read. 
    what it is made of: the engine could only be given the answer. (Added 2026-12-21, during the search; two cases went by it.)
 7. **Its source and its terms are recorded**, as any source's.
 
+**Writing a case's run** (Stages 831, 844): the run does what the paper did, not only what it read. An amount weighed in is
+taken from the bench, never from a first reading. A calorimeter's energy equivalent is measured in the run's own bench, as
+the paper measured its own (an electrical heat, or a reaction of known heat, into the same vessel, read the same way), and
+its drift is corrected as the paper corrected it (a blank run, or a fore and after period); a paper's own energy
+equivalent is never carried into a stand-in vessel that is not its calorimeter.
+
 ## 2. Which experiments, and who chooses
 
 60 cases, 5 from each of 12 areas: acids and bases; solubility and precipitates; complexes and colour; cells and
