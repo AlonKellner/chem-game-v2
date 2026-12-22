@@ -82,7 +82,7 @@ double ease(double x) {
 
 } // namespace
 
-double molar_refractivity(const std::string &species) {
+double molar_refractivity(std::string_view species) {
 	const auto it = gases().by_id.find(species);
 	return it != gases().by_id.end() ? it->second : gases().air;
 }
@@ -277,10 +277,9 @@ Shape of_heat(const Wall &w, double room_kelvin) {
 
 // (Stage 706) with what its mouth sends: one plume of their weight, bending light by their index (GAME_SPEC §12.5 A
 // mouth's gas)
-Shape of_mouth(const Wall &w, double room_kelvin) {
+Shape of_mouth(const Wall &w, double room_kelvin, const Mouth &m) {
 	const Constants &c = constants();
 	const plume::Constants &pc = plume::constants();
-	const Mouth &m = w.mouth;
 	const double rho = ATM / (pc.r_air * room_kelvin), n_air = refractivity(room_kelvin);
 	const double heat = w.convective_w + m.heat_w;
 	// its weight and index a second over as much of the room's air: its gas's, less its heat's (warmer air the lighter,
@@ -289,7 +288,6 @@ Shape of_mouth(const Wall &w, double room_kelvin) {
 	const double index = m.index_m3_s - n_air * heat / (rho * pc.cp * room_kelvin);
 	Wall layer_only = w;
 	layer_only.convective_w = 0.0;
-	layer_only.mouth = Mouth{};
 	if (heavy == 0.0 || index == 0.0) {
 		return of_heat(layer_only, room_kelvin); // (standing still, or bending nothing: its sides' layer alone)
 	}
@@ -310,8 +308,18 @@ Shape of_mouth(const Wall &w, double room_kelvin) {
 	const plume::Slice at = plume::at(p, zeta_m);
 	// within the room's draughts of standing still, less of it the stiller; and where it begins no more than its own gas
 	// bends (a weak source's plume by Heskestad's law would)
-	const double still = ease(std::abs(at.speed_m_s) / c.draught_m_s);
-	const double own = std::abs(m.index) + n_air * std::abs(1.0 - room_kelvin / w.wall_k);
+	// (as its gas's share of what it bends light by: none of it a wall's heat alone, drawn as of_heat draws it)
+	const double heat_index = std::abs(n_air * heat / (rho * pc.cp * room_kelvin)), gas = std::abs(m.index_m3_s) / (std::abs(m.index_m3_s) + heat_index);
+	// (its speed as its weight's cube root: so as its weight, smoothly through none)
+	const double slow = std::abs(at.speed_m_s) / c.draught_m_s;
+	const double still = pm::pow(ease(slow * slow * slow), gas);
+	// (its gas's own, and what its heat's plume alone has there: its heat's, unbounded by this)
+	double own = std::abs(m.index);
+	if (heat != 0.0) {
+		const plume::Plume hp{ heat, room_kelvin };
+		const double hz = plume::zeta_for_radius(hp, std::max(heat > 0.0 ? w.top_m : w.foot_m, 1e-4));
+		own += hz > 0.0 ? n_air * std::abs(plume::at(hp, hz).excess) : 0.0;
+	}
 	const double begins = std::abs(s.refractivity * at.excess);
 	const double k = still * (begins > own ? own / begins : 1.0);
 	s.start = sinks ? 0.0 : 1.0;
@@ -324,8 +332,9 @@ Shape of_mouth(const Wall &w, double room_kelvin) {
 	s.eddies = plume::eddy_cycles();
 	s.reach = std::clamp(plume::reach_m(p, std::abs(s.refractivity) * k, 2.5 * s.fluctuation) - zeta_m, 0.0, 4.0) / s.half_width_m;
 	// its sides: a heavy one's gas over its rim and down them, carrying what it sends (Eckert's layer of its weight:
-	// its index at the wall what it sends over what the layer carries at its foot, at most its own); a light one's, its
-	// wall's own layer. A wall's layer the other way (a warm one's under a heavy gas) fades in as it stands still
+	// its index at the wall what it sends over what the layer carries at its foot, at most its own), less the stiller;
+	// and its wall's own layer, one the other way (a warm one's under a heavy gas) the more the stiller: at a standstill
+	// its wall's alone, as of_heat draws it
 	const double thermal = 1.0 - room_kelvin / w.wall_k;
 	double side_n = 0.0, side_k = w.wall_k; // (its index at the wall over the room's; the wall's temperature its layer grows by)
 	if (sinks && m.index != 0.0 && m.delta < 0.0) {
@@ -334,9 +343,10 @@ Shape of_mouth(const Wall &w, double room_kelvin) {
 		const double x = w.height_m, delta = layer_m(x, side_k, room_kelvin);
 		const double gr = pc.g * std::abs(m.delta) * x * x * x / (a.nu * a.nu);
 		const double carried = 2.0 * 3.14159265358979323846 * std::max(w.foot_m, w.top_m) * delta * c.layer_speed * a.nu * pm::pow(c.layer_pr_offset + a.pr, -0.5) * std::sqrt(gr) / x / 12.0;
-		side_n = m.index * (carried > 0.0 ? std::min(1.0, std::abs(m.index_m3_s) / (std::abs(m.index) * carried)) : 1.0);
-	} else if (thermal != 0.0) {
-		side_n = -n_air * thermal * ((thermal < 0.0) == sinks ? 1.0 : 1.0 - still);
+		side_n = still * m.index * (carried > 0.0 ? std::min(1.0, std::abs(m.index_m3_s) / (std::abs(m.index) * carried)) : 1.0);
+	}
+	if (thermal != 0.0) {
+		side_n += -n_air * thermal * ((thermal < 0.0) == sinks ? 1.0 : 1.0 - still);
 	}
 	// seen where its steepest bend, at its wall at its far end, is more than any zoom shows (as of_heat's)
 	const double delta_end = layer_m(w.height_m, side_k, room_kelvin), r_end = std::max(w.foot_m, w.top_m);
@@ -348,11 +358,11 @@ Shape of_mouth(const Wall &w, double room_kelvin) {
 
 } // namespace
 
-Shape of_wall(const Wall &w, double room_kelvin) {
+Shape of_wall(const Wall &w, double room_kelvin, const Mouth &mouth) {
 	if (!(w.half_width_m > 0.0) || !(w.height_m > 0.0) || !(w.wall_k > 0.0) || !(room_kelvin > 0.0)) {
 		return Shape{};
 	}
-	return w.mouth.any() ? of_mouth(w, room_kelvin) : of_heat(w, room_kelvin);
+	return mouth.any() ? of_mouth(w, room_kelvin, mouth) : of_heat(w, room_kelvin);
 }
 
 } // namespace lab::shimmer

@@ -731,6 +731,7 @@ auto Ui::Impl::compose() -> void {
 	};
 	std::vector<FlameHeat> flame_heats;
 	std::map<size_t, shimmer::Wall> vessel_walls;
+	std::map<size_t, shimmer::Mouth> vessel_mouths; // (Stage 706) what each one's open mouth sends, by its body
 	const auto thing = [&](const std::string &who, const char *role, OpticsBody::Shape shape, Rect r, float size, const char *surface, const char *light, bool in_hand) {
 		OpticsBody b;
 		b.shape = shape;
@@ -886,6 +887,7 @@ auto Ui::Impl::compose() -> void {
 		}
 		const cloud::Source src = cloud::rounded(held.settle.shown(v.cloud, static_cast<double>(view.ticks - held.at) / static_cast<double>(TICKS_PER_SECOND))); // (Stage 664, SM1)
 		held.at = view.ticks;
+		held.shown = src;
 		const uint64_t h = cloud::key(src);
 		if (held.key != h) {
 			held.cloud = cloud::make(src, std::hash<std::string>{}(v.id));
@@ -982,9 +984,18 @@ auto Ui::Impl::compose() -> void {
 					body.plume_x = rect(rod).cx();
 				}
 			}
+			const size_t at_body = bodies.size();
 			bodies.push_back(body);
 			if (v.kind == "vessel" && i < supply_base && body.angle == 0.0f && !body.flipped && (v.cloud.any() || cloud_fields.contains(v.id))) {
 				cloud_bodies(who, v, r, ks, in_hand); // (Stage 369) its steam
+				// (Stage 706, GAME_SPEC §12.5 A mouth's gas) its outside's shimmer with what its mouth sends, as it is drawn
+				if (const auto wall = vessel_walls.find(at_body); wall != vessel_walls.end()) {
+					const shimmer::Mouth mouth = shimmer::mouth_of(cloud_fields[v.id].shown);
+					if (mouth.any()) {
+						vessel_mouths[at_body] = mouth;
+						bodies[at_body].shimmer = shimmer::of_wall(wall->second, view.room_celsius + 273.15, mouth).slots();
+					}
+				}
 			}
 			const glass::Vessel *made = glass_of(v);
 			// (Stage 644) a cap as it is put on or taken off: grown from nothing about where it sits, coming to it from beyond
@@ -1528,7 +1539,8 @@ auto Ui::Impl::compose() -> void {
 		for (const auto &[k, w] : into) {
 			shimmer::Wall wall = vessel_walls[k];
 			wall.convective_w += w;
-			bodies[k].shimmer = shimmer::of_wall(wall, room_k).slots();
+			const auto mouth = vessel_mouths.find(k);
+			bodies[k].shimmer = shimmer::of_wall(wall, room_k, mouth != vessel_mouths.end() ? mouth->second : shimmer::Mouth{}).slots();
 		}
 	}
 	// (Stage 83) a vessel standing in another is in it: traced inside it, on its layer, at its depth (one lifted out

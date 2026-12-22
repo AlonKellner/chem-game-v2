@@ -12,6 +12,11 @@
 #include "lab/flame_field.hpp"
 
 #include <array>
+#include <string_view>
+
+namespace lab::cloud {
+struct Source;
+}
 
 namespace lab::shimmer {
 
@@ -84,7 +89,7 @@ Shape of(const flame_field::Field &f, const flame_field::Look &look, double room
 // the same at any temperature and pressure (Gladstone and Dale's): its index's, measured at 0 C and one atmosphere, or
 // its molecule's static polarizability's (Lorentz and Lorenz's: 2 pi N_A alpha); one with neither, the room's air's
 // (data/shimmer.json "gases"). `air_molar_refractivity`: Edlen's standard air's
-double molar_refractivity(const std::string &species);
+double molar_refractivity(std::string_view species);
 double air_molar_refractivity();
 // What an open mouth sends, as it bends light and weighs (cloud::Source's, as the screen shows it): its flux of index
 // (each gas's moles a second times its molar refractivity, less as many moles' of the room's air: m^3/s), of weight
@@ -102,7 +107,6 @@ struct Wall {
 	double foot_m = 0.0, top_m = 0.0; // its outside's radius at its foot and at its top
 	double wall_k = 0.0;
 	double convective_w = 0.0;
-	Mouth mouth; // (Stage 706) what its mouth sends, if open
 };
 // the boundary layer's thickness on a vertical wall in air at `x_m` from where it begins (Squire and Eckert), m: its
 // air's at the film's temperature
@@ -112,6 +116,6 @@ double layer_m(double x_m, double wall_k, double room_k);
 // mouth sends: one plume of their weight, bending light by their index; a heavy one's gas over its rim and down its
 // sides as their layer, carrying what it sends, then sinking from its floor; a light one's rising from its top. Within
 // the room's draughts of standing still, less of it the stiller (none at none)
-Shape of_wall(const Wall &w, double room_kelvin);
+Shape of_wall(const Wall &w, double room_kelvin, const Mouth &mouth = Mouth{});
 
 } // namespace lab::shimmer
