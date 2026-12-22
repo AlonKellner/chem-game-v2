@@ -630,11 +630,7 @@ auto Ui::Impl::hold_rects(int index, Rect &hold, Rect &free) const -> bool {
 }
 
 auto Ui::Impl::could_join() const -> bool {
-	if (!panel || from < 0 || to < 0) {
-		return false;
-	}
-	const ItemView &a = view.items[static_cast<size_t>(from)], &b = view.items[static_cast<size_t>(to)];
-	return (a.syringe && b.kind == "vessel" && !a.screwed && a.tube < 0 && a.on < 0 && (b.syringe ? b.tube < 0 && b.on < 0 && !b.screwed : b.holds < 0)) || could_rest(a, b);
+	return panel && (has_chip("tube") || has_chip("attach"));
 }
 
 auto Ui::Impl::could_rest(const ItemView &a, const ItemView &b) const -> bool {
@@ -650,35 +646,90 @@ auto Ui::Impl::rests(const ItemView &v) -> bool {
 }
 
 auto Ui::Impl::could_stand() const -> bool {
-	if (!panel || from < 0 || to < 0) {
-		return false;
-	}
-	const ItemView &a = view.items[static_cast<size_t>(from)], &b = view.items[static_cast<size_t>(to)];
-	return a.kind == "vessel" && b.kind == "vessel" && !a.glassware.empty() && !b.glassware.empty() && b.nominal_ml > a.nominal_ml;
+	return panel && has_chip("stand");
 }
 
 auto Ui::Impl::could_bridge() const -> bool {
-	if (!panel || from < 0 || to < 0) {
-		return false;
-	}
-	const ItemView &a = view.items[static_cast<size_t>(from)], &b = view.items[static_cast<size_t>(to)];
-	return a.kind == "vessel" && b.kind == "vessel" && !a.glassware.empty() && !b.glassware.empty() && a.liquid_ml > 0.0 && b.liquid_ml > 0.0 && a.place == "bench" && b.place == "bench";
+	return panel && has_chip("bridge");
 }
 
 auto Ui::Impl::tip_buttons() const -> std::vector<std::pair<std::string, Rect>> {
 	std::vector<std::pair<std::string, Rect>> out;
-	if (!panel || from < 0) {
-		return out;
-	}
-	for (const SubstanceView &s : view.items[static_cast<size_t>(from)].contents) {
-		if (s.phase == 's' && !s.wall && out.size() < 3) {
-			out.emplace_back(view.instruments ? "solid" : s.species, Rect{ PANEL.x + 30, PANEL.y + 168 + static_cast<float>(out.size()) * 40, 260, 34 });
-			if (view.instruments) {
-				break;
-			}
+	for (const auto &[name, r] : chips()) {
+		if (name.rfind("tip:", 0) == 0) {
+			out.emplace_back(name.substr(4), r);
 		}
 	}
 	return out;
+}
+
+// (Stage 738) the chips' size, and the header over them: the amount typed and, where it holds a liquid, the slider
+constexpr float CHIP_W = 250, CHIP_H = 32, CHIP_GAP = 6, CHIPS_PAD = 10;
+
+auto Ui::Impl::chips() const -> std::vector<std::pair<std::string, Rect>> {
+	std::vector<std::pair<std::string, Rect>> out;
+	if (!panel || from < 0 || to < 0) {
+		return out;
+	}
+	const ItemView &a = view.items[static_cast<size_t>(from)], &b = view.items[static_cast<size_t>(to)];
+	std::vector<std::string> names;
+	// (Stage 256) nothing liquid in it, and the step asks for a pour: the hand tips it over the other, nothing comes
+	if (!(a.liquid_ml > 0.0) && pours_into(a, b) && tutorial) {
+		for (const char *n : { "pour", "gentle" }) {
+			if (asks_click(std::string("panel:") + n)) {
+				names.emplace_back(n);
+			}
+		}
+	}
+	for (const PairAction &x : actions(a, b, view.instruments)) {
+		if (x.chip && !(x.name == "invert" && guided() && !asks_click("panel:invert"))) {
+			names.push_back(x.name);
+		}
+	}
+	names.emplace_back("cancel");
+	const Rect p = panel_rect();
+	float y = p.y + (a.liquid_ml > 0.0 ? 84.0f : 46.0f);
+	for (const std::string &n : names) {
+		out.emplace_back(n, Rect{ p.x + CHIPS_PAD, y, CHIP_W, CHIP_H });
+		y += CHIP_H + CHIP_GAP;
+	}
+	return out;
+}
+
+auto Ui::Impl::chip_rect(std::string_view name) const -> Rect {
+	for (const auto &[n, r] : chips()) {
+		if (n == name) {
+			return r;
+		}
+	}
+	return Rect{ 0, 0, 0, 0 };
+}
+
+auto Ui::Impl::panel_rect() const -> Rect {
+	if (from < 0 || to < 0) {
+		return Rect{ 0, 0, 0, 0 };
+	}
+	const ItemView &a = view.items[static_cast<size_t>(from)], &b = view.items[static_cast<size_t>(to)];
+	int n = 1; // (cancel)
+	for (const PairAction &x : actions(a, b, view.instruments)) {
+		n += x.chip ? 1 : 0;
+	}
+	n += !(a.liquid_ml > 0.0) && tutorial ? 2 : 0;
+	const float w = CHIP_W + 2 * CHIPS_PAD, h = (a.liquid_ml > 0.0 ? 84.0f : 46.0f) + static_cast<float>(n) * (CHIP_H + CHIP_GAP) + CHIPS_PAD - CHIP_GAP;
+	// beside the placed element, on the side with room, on the screen's lab
+	const Rect r = onto_screen(rect(to));
+	float x = r.x + r.w + 16;
+	if (x + w > VIEWED.x + VIEWED.w - 8) {
+		x = r.x - 16 - w;
+	}
+	x = std::clamp(x, VIEWED.x + 8, VIEWED.x + VIEWED.w - 8 - w);
+	const float y = std::clamp(r.y, VIEWED.y + 8, std::max(VIEWED.y + 8, VIEWED.y + VIEWED.h - 8 - h));
+	return Rect{ x, y, w, h };
+}
+
+auto Ui::Impl::pour_slider() const -> Rect {
+	const Rect p = panel_rect();
+	return Rect{ p.x + CHIPS_PAD, p.y + 60, CHIP_W, 16 };
 }
 
 auto Ui::Impl::type_amount(Ui::Key key, uint32_t codepoint) -> void {

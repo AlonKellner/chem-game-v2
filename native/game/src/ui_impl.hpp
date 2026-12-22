@@ -102,7 +102,6 @@ constexpr Rect BENCH{ 260, 120, static_cast<float>(glass::BENCH_W_PX), static_ca
 constexpr Rect OUTBOX{ 260, 760, 1120, 300 }; // (Stage 241: the bench's width, the drawer's parts now the cabinet's)
 constexpr Rect EDITOR{ 440, 76, 720, 340 }; // a part's settings, or a rig's, being written
 constexpr Rect READOUT{ 1400, 64, 520, 1016 };
-constexpr Rect PANEL{ 600, 250, 440, 380 }; // the pour menu (Stage 27: and upside down, with a cap; Stage 234: 40 taller, its bottom row clear of the salt bridge's button)
 constexpr Rect TUTOR{ 1400, 64, 520, 502 }; // a tutorial's card, above the readout (§13.2)
 constexpr Rect ROOM{ 0, 64, 1390, 1016 }; // the lit wall behind the cabinet, the bench and the outbox
 // The clock's speed (Stage 115, GAME_SPEC §13.1; the user's request: a millionth to a million times, an exponential
@@ -2433,21 +2432,28 @@ struct Ui::Impl {
 				(lab && lab.held->ideal() != nullptr && (shadow_rect(0).has(x, y) || shadow_rect(1).has(x, y) || shadow_rect(2).has(x, y))); // (Stage 300: a pair's toggle; 301 "both")
 	}
 	static Rect empty_rect() { return Rect{ TRASH.x + TRASH.w - 70, TRASH.y + 4, 64, 24 }; } // the trash's "empty" (Stage 38)
-	static Rect pour_slider() { return Rect{ PANEL.x + 30, PANEL.y + 84, PANEL.w - 60, 18 }; }
-	static Rect pour_button() { return Rect{ PANEL.x + 30, PANEL.y + 118, 180, 36 }; }
+	// (Stage 738, GAME_SPEC §13.3 "What the pair can do") the pour menu as chips beside the placed element (`to`): the
+	// amount typed and the slider on top, then a chip for each of lab::actions' own, in its order, and "cancel"; the
+	// rects below are the chips' (w 0: none of that name)
+	Rect panel_rect() const;
+	std::vector<std::pair<std::string, Rect>> chips() const;
+	Rect chip_rect(std::string_view name) const;
+	bool has_chip(std::string_view name) const { return chip_rect(name).w > 0.0f; }
+	Rect pour_slider() const;
+	Rect pour_button() const { return chip_rect("pour"); }
 	// the same amount as a trickle (Stage 47): laid on the liquid there as a layer of its own, not stirred in
-	static Rect gentle_button() { return Rect{ PANEL.x + 230, PANEL.y + 118, 180, 36 }; }
-	static Rect cancel_button() { return Rect{ PANEL.x + PANEL.w - 126, PANEL.y + PANEL.h - 50, 96, 36 }; }
+	Rect gentle_button() const { return chip_rect("gentle"); }
+	Rect cancel_button() const { return chip_rect("cancel"); }
 	// upside down over it, with a cap: a placed pour (Stage 27)
-	static Rect invert_button() { return Rect{ PANEL.x + 30, PANEL.y + PANEL.h - 50, 240, 36 }; }
-	// into a volumetric flask: up to its mark (Stage 52), beside the pours
-	static Rect mark_button() { return Rect{ PANEL.x + PANEL.w - 150, PANEL.y + 168, 120, 34 }; }
-	// (Stage 71) stood in it, upright on its floor: a tube in a bath, under the mark's place
-	static Rect stand_button() { return Rect{ PANEL.x + PANEL.w - 150, PANEL.y + 210, 120, 34 }; }
+	Rect invert_button() const { return chip_rect("invert"); }
+	// into a volumetric flask: up to its mark (Stage 52)
+	Rect mark_button() const { return chip_rect("mark"); }
+	// (Stage 71) stood in it, upright on its floor: a tube in a bath
+	Rect stand_button() const { return chip_rect("stand"); }
 	// (Stage 79) a syringe over a vessel: its nozzle on the vessel's mouth, or tubed to another syringe's nozzle
-	static Rect join_button() { return Rect{ PANEL.x + PANEL.w - 150, PANEL.y + 250, 120, 34 }; }
+	Rect join_button() const { return has_chip("tube") ? chip_rect("tube") : chip_rect("attach"); }
 	// (Stage 110) a salt bridge laid from the one into the other: two vessels of liquid
-	static Rect bridge_button() { return Rect{ PANEL.x + PANEL.w - 150, PANEL.y + 290, 120, 34 }; }
+	Rect bridge_button() const { return chip_rect("bridge"); }
 	bool could_bridge() const;
 	// (Stage 110) a press on a multimeter's jack, or on an electrode while a lead is begun: true where it was one
 	bool press_lead(float x, float y);
@@ -2458,7 +2464,7 @@ struct Ui::Impl {
 	// "solid", which names none of them
 	std::vector<std::pair<std::string, Rect>> tip_buttons() const;
 	// the amount typed (Stage 50): its field, top right of the menu; what it is of (mL of the liquid, else g of the solid)
-	static Rect amount_field() { return Rect{ PANEL.x + PANEL.w - 160, PANEL.y + 14, 130, 34 }; }
+	Rect amount_field() const { const Rect p = panel_rect(); return Rect{ p.x + p.w - 140, p.y + 8, 128, 30 }; }
 	// a typed amount is mL where what is in hand holds a liquid; grams where it holds solids that its liquid does not
 	// outweigh in volume: a damp powder or a drained filter cake is tipped by its mass, not poured (Stage 138)
 	bool amount_in_ml() const {
