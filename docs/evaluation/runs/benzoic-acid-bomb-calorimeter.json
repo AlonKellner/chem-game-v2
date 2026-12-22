@@ -1,0 +1,8 @@
+{
+	"format": "chem-evaluation-run/1",
+	"case": "benzoic-acid-bomb-calorimeter",
+	"gap": {
+		"kind": "species",
+		"what": "benzoic acid, the standard sample, is not in data/species.json; nor is a bomb calorimeter (roadmap T-AP-5: the pressure vessel, open) with oxygen at 31 atm"
+	}
+}

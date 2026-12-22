@@ -46,8 +46,12 @@ def remote_most():
 
 
 REMOTE_MOST = 6  # (of twenty runners; remote_most() says it for the runners there are, Stage 729)
-HOLD_MOST_S = float(os.environ.get("REMOTE_HOLD_S", "10800"))  # then in turn, whatever runs
+# (Stage 755) 15 minutes, not 3 hours: on 12-22 twenty runs waited here 0 to 181 minutes (95 at the median) while four
+# train lanes kept a train at the runners nearly all day, then went at 12:56 at once
+HOLD_MOST_S = float(os.environ.get("REMOTE_HOLD_S", "900"))  # then in turn, whatever runs
+RELEASE_MOST = int(os.environ.get("REMOTE_RELEASE_MOST", "16"))  # (Stage 755) jobs pushed in one look, a train or none
 KEEP_POLL_S = 60
+STAY = os.environ.get("REMOTE_KEEPER_STAY", "1")  # (Stage 763) 0: the keeper ends when nothing is held, as before
 KEPT_S = 2 * 86400  # a file of a run gone on or dropped is kept this long (its wait reads it)
 
 
@@ -128,12 +132,16 @@ def looked(api, noted):
 
 def turn(waiting, trains, jobs, now, most=REMOTE_MOST):
     """(how many of WAITING, in their order, go now; why the next does not)."""
-    go = 0
+    go, pushed = 0, 0
     for e in waiting:
         if trains and now - e["made"] < HOLD_MOST_S and jobs > 0 and jobs + e["jobs"] > most:
             return go, (f"{len(trains)} train{'s' if len(trains) > 1 else ''} at the runners ({', '.join(trains)}) and remote runs have "
                         f"{jobs} jobs already (at most {most} beside a train)")
+        if go and pushed + e["jobs"] > RELEASE_MOST:
+            # (Stage 755) never all at once: twenty runs pushed in a minute each planned one shard for their life
+            return go, f"{pushed} jobs pushed this minute already (at most {RELEASE_MOST} a look): the next look"
         jobs += e["jobs"]
+        pushed += e["jobs"]
         go += 1
     return go, ""
 
@@ -201,7 +209,8 @@ def lock_path():
 
 
 def keep():
-    """The keeper: one on the machine, until nothing is held."""
+    """The keeper: one on the machine. (Stage 763) It stays up when nothing is held (a look a minute, nothing asked of
+    GitHub then): while it holds the lock, a worktree on older tools never starts its own keeper with its older rules."""
     os.makedirs(folder(), exist_ok=True)
     lock = open(lock_path(), "a")
     try:
@@ -212,17 +221,42 @@ def keep():
     os.chdir(folder())  # (the worktree that started it may go)
     api = lambda p: json.loads(ci.gh("api", f"repos/{repo}/{p}"))
     say = lambda line: print(f"{time.strftime('%m-%d %H:%M:%S')} {line}", flush=True)
+    mine = own_text()
     while True:
         pause = step(api, lambda e: push(e, repo_dir), time.time(), lambda e: unref(e, repo_dir), say)
-        if not pause:
+        if not pause and STAY != "1":
             return 0
-        time.sleep(pause)
+        time.sleep(pause or KEEP_POLL_S)
+        newer = newest()
+        if newer and own_text(newer) != mine:
+            # (Stage 755) the keeper is whichever worktree's make started it, its tools as old as that worktree's: on
+            # 12-22 a keeper from tools before Stage 729 held runs beside trains to twenty runners' six jobs on forty
+            say(f"remote_hold: the keeper goes on with main's {newer}")
+            lock.close()
+            os.execv(sys.executable, [sys.executable, "-I", newer, "keep"])
+
+
+def own_text(path=None):
+    """(Stage 755) A keeper's code, to tell whether main's is another."""
+    try:
+        with open(path or os.path.abspath(__file__)) as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def newest():
+    """(Stage 755) The main checkout's remote_hold.py (it follows main), or None."""
+    common = git_dir()
+    p = os.path.join(os.path.dirname(common), "tools", "remote_hold.py") if common.endswith("/.git") else ""
+    return p if p and os.path.isfile(p) else None
 
 
 def alive(start=True):
-    """Whether a keeper runs; where runs are held and none does, one is started (START)."""
-    if not held():
-        return True
+    """Whether a keeper runs; where none does, one is started (START): (Stage 763) whether or not a run is held, so
+    the keeper on main's code is the one that runs when an older worktree holds a run."""
+    if not held() and (STAY != "1" or os.environ.get("GITHUB_ACTIONS") or os.environ.get("CHEM_NO_KEEPER")):
+        return True  # (Stage 763: never a keeper of its own on a runner, nor for a test)
     os.makedirs(folder(), exist_ok=True)
     with open(lock_path(), "a") as lock:
         try:
@@ -232,7 +266,7 @@ def alive(start=True):
             return True
     if start:
         with open(os.path.join(folder(), "keeper.log"), "a") as log:
-            subprocess.Popen([sys.executable, "-I", os.path.abspath(__file__), "keep"], cwd=ROOT, stdout=log, stderr=log,
+            subprocess.Popen([sys.executable, "-I", newest() or os.path.abspath(__file__), "keep"], cwd=ROOT, stdout=log, stderr=log,
                              stdin=subprocess.DEVNULL, start_new_session=True)
     return False
 
@@ -275,6 +309,9 @@ def self_test():
     t = ["land/train"]
     a, b = e("a", 100), e("b", 200)
     assert turn([a, b], [], 30, 300) == (2, ""), "no train: every one goes"
+    many = [e(str(k), 100, 8) for k in range(5)]
+    assert turn(many, [], 0, 300)[0] == 2 and "16 jobs pushed" in turn(many, [], 0, 300)[1], "(Stage 755) not all at once"
+    assert turn([e("big", 100, 18)], [], 0, 300)[0] == 1, "(Stage 755) one larger than a look's jobs goes alone"
     assert turn([a, b], t, 9, 300)[0] == 0 and "9 jobs" in turn([a, b], t, 9, 300)[1]
     assert turn([a, b], t, 2, 300)[0] == 1, "as many as fit beside the trains"
     assert turn([e("c", 100, 8)], t, 0, 300)[0] == 1, "a large one goes where no other remote run is"
