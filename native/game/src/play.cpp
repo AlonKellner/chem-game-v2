@@ -102,6 +102,12 @@ static bool off_panels(Ui &ui, std::string_view what, bool down) {
 	return ui.locate(what, x, y);
 }
 
+bool bring_into_sight(Ui &ui, std::string_view what) {
+	float x = 0.0f, y = 0.0f;
+	(void)scroll_to(ui, what);
+	return ui.locate(what, x, y) || behind_booknote(ui, what, false) || off_panels(ui, what, false);
+}
+
 bool tap(Ui &ui, const std::string &what, std::string &missed) {
 	float x = 0, y = 0;
 	if ((what.rfind("valve:", 0) == 0 || what.rfind("collar:", 0) == 0 || what.rfind("stir:", 0) == 0) && !ui.locate(what, x, y) &&

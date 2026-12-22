@@ -65,6 +65,11 @@ bool scroll_to(Ui &ui, std::string_view what);
 // look: the glide starts again from (x, y).)
 std::vector<float> way_by_note(Ui &ui, std::string_view what, float x, float y, bool down);
 
+// (Stage 679) WHAT brought into sight as a hand that jumps finds it (a host's test, `cg_ui_reveal`): scrolled to, then,
+// where a shut panel holds it, the pointer left over that panel's booknote (it opens, and stays open while the pointer
+// goes on into it); where the open panels cover it, the pointer left off them (they shut). true where it is on the screen then.
+bool bring_into_sight(Ui &ui, std::string_view what);
+
 // (Stage 537) The vessel on the screen a person looks at most closely, by what it holds: the one with the most vessels
 // standing in it; of those, the one that holds the most; then the largest. As the name of a thing ("item:<id>" and `at`,
 // "@u,v" or nothing); "" with no vessel on the screen.
