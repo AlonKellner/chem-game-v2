@@ -1,6 +1,7 @@
 #include "lab/actions.hpp"
 
 #include "kinds.hpp"
+#include "ui_kinds.hpp"
 #include "lab/glassware.hpp"
 #include "lab/play.hpp"
 
@@ -13,11 +14,11 @@ bool has_outlet(const ItemView &v) { return glass_of(v) != nullptr && glass_of(v
 bool has_mark(const ItemView &v) { return glass_of(v) != nullptr && glass_of(v)->mark; }
 // (a drained paper holds a drop or two)
 bool residue_only(const ItemView &v) { return glass_of(v) != nullptr && glass_of(v)->paper_herzberg_s > 0.0 && v.solid_ml > 0.0 && !(v.liquid_ml > 0.1); }
-// (Stage 689) a stand's drop goes to the lab where it stands on the bench, or with something on it already
-bool takes_on(const ItemView &stand) { return stand.place == "bench" || stand.under >= 0; }
 // (Stage 185) what stands on it: a balance's pan (anything), a spectrophotometer's well (a vessel alone)
-bool is_stand(const ItemView &t) { return t.kind == "balance" || t.kind == "spectrophotometer"; }
-bool stands_any(const ItemView &t) { return t.kind == "balance"; }
+// (its entries': a kind a vessel stands on, `under`; what is not a vessel stands on it too, its stand's `any`)
+bool is_stand(const ItemView &t) { return stand_kind(t.kind) != nullptr; }
+bool stands_any(const ItemView &t) { return is_stand(t) && stand_kind(t.kind)->stand->any; }
+const char *stand_words(const ItemView &t) { return stands_any(t) ? "Set it on the pan" : "Set it in the well"; }
 
 // (Stage 437) a piece of glassware wider than the other's mouth, on the bench, on that free mouth
 bool could_rest(const ItemView &a, const ItemView &b) {
@@ -79,11 +80,11 @@ std::vector<PairAction> actions(const ItemView &v, const ItemView &t, bool instr
 	// the instrument's own (Stage 183, 185: its entry's drop)
 	if (is_stand(v)) {
 		if (t.kind == "vessel") {
-			out.push_back(drop_of("onto", v.kind == "balance" ? "Set it on the pan" : "Set it in the well"));
+			out.push_back(drop_of("onto", stand_words(v)));
 		}
 		return out;
 	}
-	if (v.kind == "electrode") {
+	if (rod_kind(v.kind)) {
 		if (t.kind == "vessel") {
 			out.push_back(drop_of("stand", "Stand it inside")); // (Stage 110)
 		} else if (stands_any(t) && takes_on(t)) {
@@ -126,7 +127,7 @@ std::vector<PairAction> actions(const ItemView &v, const ItemView &t, bool instr
 		return out;
 	}
 	if (is_stand(t) && takes_on(t)) {
-		out.push_back(drop_of("onto", t.kind == "balance" ? "Set it on the pan" : "Set it in the well")); // (Stage 50, 55)
+		out.push_back(drop_of("onto", stand_words(t))); // (Stage 50, 55)
 		return out;
 	}
 	if (t.kind == "burner") {

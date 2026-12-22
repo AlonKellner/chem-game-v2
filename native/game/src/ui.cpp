@@ -756,6 +756,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 		}
 		const float was_y = m.pointer_screen_y;
 		m.pointer_screen_y = screen_y;
+		m.pointer_screen_x = screen_x;
 		if (m.pouring && m.bar_on && down && screen_y != was_y) {
 			m.bar_follow(screen_y); // (Stage 345) a hand's pour: the bar's target at the pointer's height on the screen, as it moves
 		}
@@ -1105,6 +1106,7 @@ void Ui::frame(double seconds) {
 		m.refresh(); // (Stage 547) the lab changed behind the screen: seen before the frame, its steps on a thread or not
 	}
 	m.chip_hold_frame(); // (Stage 738) a chip held: a hand's pour
+	m.chips_rest_frame(); // (Stage 738) the hand rested on an element: its chips
 	m.hand_follow(); // (Stage 547) what begins to unfold does at this frame's clock
 	m.supports_follow();
 	m.compare_work(0.012); // (Stage 249) two runs compared: read a little each frame, about 12 ms of this machine's time

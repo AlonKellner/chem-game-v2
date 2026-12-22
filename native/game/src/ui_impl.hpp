@@ -1156,6 +1156,7 @@ struct Ui::Impl {
 	// the vessel holds as its marks read it (ItemView::held_ml: its liquids over its bed, the bed's gaps and all).
 	bool bar_on = false;
 	float bar_x = 0, bar_y = 0; // the press on the screen
+	float pointer_screen_x = 0; // (Stage 738: the chips are pressed at the screen's point)
 	float pointer_screen_y = 0; // the pointer's height on the screen, as last given (the bar follows a move of it)
 	double bar_ml = 0.0, bar_still_s = 0.0;
 	static constexpr float BAR_PX = 300, BAR_W = 28, BAR_GAP = 18, SNAP_PX = 6, BAR_LABELS = 40;
@@ -1438,14 +1439,19 @@ struct Ui::Impl {
 	// button does. A press on a chip that goes on at a rate (a pour) is a click where it is let go within CHIP_HOLD_S, all
 	// of it at once; held longer, a hand's pour into it, counted as it goes from `chip_from_ml`
 	int hover_to = -1;
+	int hover_at = -1; // (Stage 738) the element the hand is over, and since when (the screen's clock)
+	double hover_since = 0.0;
+	static constexpr double CHIPS_REST_S = 0.3;
+	int chips_shut = -1; // (Stage 738) the element whose chips were closed (a pour, cancel, Escape): none again until the pointer leaves it
 	std::string chip_held;
 	double chip_since = 0.0, chip_from_ml = -1.0;
 	static constexpr double CHIP_HOLD_S = 0.35;
-	bool hovering_chips() const { return !panel && hover_to >= 0 && carrying && drag >= 0 && !pouring; } // (only while it is carried)
+	bool hovering_chips() const { return !panel && hover_to >= 0 && hover_to != chips_shut && carrying && drag >= 0 && !pouring; } // (only while it is carried)
 	int pair_from() const { return panel ? from : hovering_chips() ? drag : -1; }
 	int pair_to() const { return panel ? to : hovering_chips() ? hover_to : -1; }
 	bool chips_shown() const { return panel || hovering_chips(); }
 	void chips_hover(float sx, float sy, float x, float y); // the screen's point, and the room's
+	void chips_rest_frame(); // shown once the hand has rested on the element
 	void pin_chips();
 	bool chips_press(float x, float y); // a press on the hovered chips: true where it was one
 	void chip_let_go();

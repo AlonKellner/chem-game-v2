@@ -721,7 +721,13 @@ auto Ui::Impl::panel_rect() const -> Rect {
 	n += !(a.liquid_ml > 0.0) && tutorial ? 2 : 0;
 	const float w = CHIP_W + 2 * CHIPS_PAD, h = CHIPS_TOP + static_cast<float>(n) * (CHIP_H + CHIP_GAP) + CHIPS_PAD - CHIP_GAP;
 	// beside the placed element, on the side with room, on the screen's lab
-	const Rect r = on_screen(rect(b_at)); // (the screen's, the view zoomed or not: the chips are drawn over it)
+	// (the screen's, the view zoomed or not: the chips are drawn over it) beside all a press takes it by (item_at: its
+	// rectangle and what is drawn of it, with its margin and its 24 px), so a press on it never meets them
+	const Rect body = rect(b_at), seen = drawn(b_at), least = at_least(body);
+	const float m = is_part_kind(b.kind) ? 6.0f : 6.0f * px_scale();
+	const float l = std::min({ body.x - m, seen.x - m, least.x }), t = std::min({ body.y - m, seen.y - m, least.y });
+	const float rr = std::max({ body.x + body.w + m, seen.x + seen.w + m, least.x + least.w }), bb = std::max({ body.y + body.h + m, seen.y + seen.h + m, least.y + least.h });
+	const Rect r = on_screen(Rect{ l, t, rr - l, bb - t });
 	float x = r.x + r.w + 16;
 	if (x + w > VIEWED.x + VIEWED.w - 8) {
 		x = r.x - 16 - w;
@@ -740,24 +746,41 @@ auto Ui::Impl::chips_hover(float sx, float sy, float x, float y) -> void {
 	if (!pouring) {
 		chip_from_ml = -1.0; // (its count gone with its pour)
 	}
+	if (panel) {
+		chips_shut = to; // (closed: not shown again over the same element until the pointer has left it)
+	}
 	if (panel || !carrying || drag < 0 || pouring || !chip_held.empty() || guided()) {
 		// (a guided step's gestures are its card's: the right button pins the chips, Stage 691)
 		hover_to = panel || !chip_held.empty() ? hover_to : -1;
+		hover_at = hover_to < 0 ? -1 : hover_at;
+		chips_shut = carrying ? chips_shut : -1;
 		return;
 	}
 	if (hover_to >= 0 && panel_rect().has(sx, sy)) {
 		return; // on its chips (the screen's point): kept
 	}
-	hover_to = -1;
 	const int t = item_at(x, y, drag, true);
-	if (t < 0 || t == drag) {
-		return;
-	}
-	for (const PairAction &a : lab::actions(view.items[static_cast<size_t>(drag)], view.items[static_cast<size_t>(t)], view.instruments)) {
-		if (a.chip) {
-			hover_to = t;
-			return;
+	chips_shut = t == chips_shut ? chips_shut : -1;
+	bool any = false;
+	if (t >= 0 && t != drag && t != chips_shut) {
+		for (const PairAction &a : lab::actions(view.items[static_cast<size_t>(drag)], view.items[static_cast<size_t>(t)], view.instruments)) {
+			any = any || a.chip;
 		}
+	}
+	// shown once the hand has rested on it (CHIPS_REST_S): passed over on the way to another, none (they stood over the
+	// next element, and its press was theirs)
+	if (!any) {
+		hover_to = hover_at = -1;
+	} else if (t != hover_at) {
+		hover_to = -1;
+		hover_at = t;
+		hover_since = clock;
+	}
+}
+
+auto Ui::Impl::chips_rest_frame() -> void {
+	if (hover_at >= 0 && hover_to < 0 && !panel && carrying && clock - hover_since >= CHIPS_REST_S) {
+		hover_to = hover_at;
 	}
 }
 
@@ -775,7 +798,9 @@ auto Ui::Impl::pin_chips() -> void {
 	hover_to = -1;
 }
 
-auto Ui::Impl::chips_press(float x, float y) -> bool {
+auto Ui::Impl::chips_press(float, float) -> bool {
+	// the screen's point: a press in the room comes in the room's layout, which may fall on the chips' screen rectangle
+	const float x = pointer_screen_x, y = pointer_screen_y;
 	if (!hovering_chips() || !panel_rect().has(x, y)) {
 		return false;
 	}

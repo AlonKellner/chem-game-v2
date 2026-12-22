@@ -7425,7 +7425,7 @@ sliders and the selection's rectangle: a drag over an item moves nothing.
 in hand can do with what it is over, the first what a plain drop does: for a vessel over a vessel, pour, pour gently, tip
 each solid, to the mark, a salt bridge, stand it in, on its mouth or a tube to it, upside down; otherwise the one the
 table below gives (heat, onto, sample, fill, deliver, load, a flame test, attach). Carried over an element it can do
-something with, the pair's chips are shown beside the element (on its right, or its left at the lab's edge), the amount
+something with and rested there a third of a second (passed over on the way to another, none), the pair's chips are shown beside the element (on its right, or its left at the lab's edge), the amount
 and the slider over them, and stay while the pointer is on them (not in a guided step, whose card names its gestures:
 there the right button pins them, Stage 691). A click on a chip does all of it at once; a press held
 on one that goes on at a rate (a pour) past 0.35 s is a hand's pour into it, counted as it goes, stopped as it is let

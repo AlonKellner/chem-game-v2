@@ -42,7 +42,9 @@ element (on its right, or its left where the lab's edge is near), the amount typ
 `lab::actions` chip, in its order, and "cancel". Their names in the element tree are the menu's as they were
 (`panel:pour`, `panel:tip:<species>`, `panel:stand`, ...), so no tutorial and no play changes for them.
 
-- **Hover.** Something carried over an element it can do something with shows the pair's chips; they stay while the
+- **Hover.** Something carried over an element it can do something with, rested there a third of a second (passed over
+  on the way to another, none: the bath's chips stood over the dish beside it, and the dish's press was theirs, in
+  `test_over_brim.cpp`), shows the pair's chips beside all a press takes the element by; they stay while the
   pointer is on them, and go as it leaves both. Not in a guided step: its card names the gestures (Stage 691: "right-click
   the flask"), and a card that names the left button must still stop the player it misleads (`test_pour_reach.cpp`).
 - **Click.** A press on a chip pins the chips as the right button does (Stage 691), and does what it says, all of it at
