@@ -8,6 +8,115 @@
 - **Radioactivity** (the user, 2026-12-21) is a track for a later stage: T-RAD, R-RAD-1, its scope to be written. The
   licences the user chose the same day are in T-LIC-1's row.
 
+## 0.688.0 (2026-12-21, Stage 688; a model as the beginner)
+
+- `docs/TDD_688_A_MODEL_AS_THE_BEGINNER.md`. No behaviour of the lab, no picture and no record moves.
+- **`tools/beginner.py EXPERIMENT`**: a model plays an experiment's tutorial by text as a first-year student would, given the
+  screen and nothing else, and reports apart what it could not do and what it did not understand, in the words that
+  confused it, with the replay's frame. By hand only, on the user's plan, one at a time, within an action and a token limit.
+- **It is asked first what it knows of the project and which tools it has**: anything but the game's one tool, or a word of
+  the project, and it does not play.
+- **Its first run stopped at "Click 10x on the clock"**: the screen shows no "10x". Played by text, the clock's slider now says
+  how it is set, and a click on the card's words is answered. The card's note is named "about the clock" to a screen reader.
+- **A screen reader and a play by text name a vessel's glassware** ("buffer, volumetric flask"), where every one was a "vessel":
+  the second tutorial it played says "Click the volumetric flask", and it could not tell which of nine that was.
+
+## 0.686.1 (2026-12-21, Stage 671; a supply from the cabinet is the hand's at its click again)
+
+- `docs/TDD_671_CABINET_AT_ITS_CLICK.md`. Stage 588's fix-forward: main's carry records (`carry_record`,
+  `carried_gpu.json`) failed on the mark "across".
+- **A supply taken from the cabinet is the hand's at its click**, as before Stage 588. Stage 588 had made it wait for the
+  pointer to move, as a burner on the bench clicked for its valve waits under its gauze. Its change of layer and the
+  hand's ease then came in its carry's first frames, torn. What stands on the bench still waits (Stage 588).
+
+## 0.686.0 (2026-12-21, Stage 686; the game played by text)
+
+- `docs/TDD_686_PLAYED_BY_TEXT.md` (GAME_SPEC §13.21, D35). No behaviour of the lab, no picture and no record moves.
+- **`chem_tool play EXPERIMENT`**: the game played by lines of text: a line in for what a hand does (click, right, drag, hover,
+  wheel, type, key, wait), what the screen then shows out, by the names of the element tree. It gives nothing a player
+  could not see, and its journal replays in the game.
+- **`report stuck: ...` and `report confused: ...`** tell the makers apart what a player could not do and did not understand,
+  with the step and the replay's frame.
+- **A screen reader reads a chosen item's label and reading**, where it said the word of the item's first button ("base,
+  vessel, stir"): found by playing titration by text.
+- **No unseen buttons**: a click on the word "tap" of a chosen burette no longer stirs it, and the pour menu's buttons are in
+  the element tree only where they are drawn.
+- **`tools/play.py`** keeps a game open between a session's shell calls (`docs/WORKFLOW.md`, "Playing by text").
+
+## 0.685.4 (2026-12-21, Stage 663; a wall's junctions continuous where its means meet)
+
+- `docs/TDD_663_WALL_JUNCTIONS.md` (GAME_SPEC §6 "The wall"; a fix-forward of Stage 591; the inbox on the user's
+  behalf, request 106).
+  - **A wall's junctions are continuous.** The floor's and the split's conductance was the steady heat over the steady
+    means' difference, with a pole where the means meet while heat still runs: a warm tube cooling in ice water had its
+    floor go 12.35, 13.22, 11.84, 12.38, 10.61 C from second to second. Now the least-squares conductance of that ratio
+    and the glass's own admittance there (`Profile::admittance_w_k`): the ratio where it is the glass's own, the glass's
+    own where the means meet, nought where heat and difference disagree.
+  - A test holds it: the tube's cells never bend from second to second (past its first 20 s, under 0.05 K; on main 3.46).
+    Stage 411's limit as it was (its two labs 1.6e-8 K apart).
+  - **Two Simpson parts to a decay length** (Stage 653's, held back for this): the demo's step 6.54 M -> 6.25 M
+    instructions (+15.8 % over main before 591).
+  - Records: 11 and the demo's session moved readings beyond their resolution, listed for the user (`make approvals`):
+    four ice baths melt less (alum's by 0.4 g over its run, 38 of its resolution), magnesium oxide's crucible 0.9 C
+    hotter (9), the demo's flask 0.09 g more water (9).
+  - Quota's most steps in a sample stay within its pace record, not made again: 200 of 202.4 at 100x, 212 of 213.4.
+
+## 0.685.3 (2026-12-21, Stage 674; the code MIT, the data CC BY 4.0, every source credited)
+
+- `docs/TDD_674_LICENCES.md` (T-LIC-1, R-LIC-1; the user's choice). No number changes and no record moves.
+  - **Licences:** `LICENSE` (MIT), `data/LICENSE.md` (CC BY 4.0; `data/smell/` apart), `THIRD_PARTY.md`. Every package carries them,
+    and every trust page says them. fdlibm's notice, missing from `math.cpp`, is kept.
+  - **Credits:** `data/CREDITS.md`, written from `data/sources.json` (`tools/credits.py`; ctest `credits_drift`).
+  - **The 32 entries whose terms were not read are read.** Five sets of values are under terms that forbid passing them on
+    (permanganate, iodine and triiodide, C2* against CH*, water's and air's rows): marked, named in the data's licence, and replaced next.
+
+## 0.685.2 (2026-12-21, Stage 681; how the engine is evaluated, and on what)
+
+- `docs/TDD_681_EVALUATION_PROTOCOL.md`, `docs/EVALUATION.md`. Documents only: no behaviour of the lab and no record moves.
+- **The engine is to be judged on 60 published, independently repeated experiments it was not fitted to**: 12 for
+  development, 24 for validation, 24 for a sealed test set. What qualifies, how they are chosen, what is excluded because
+  our data already holds it, and the score with its baseline are fixed before any of them is run.
+
+## 0.685.1 (2026-12-21, Stage 668; the golden records run again when the game's code changes)
+
+- `docs/TDD_668_SCRIPTS_KEYED_BY_THEIR_BINARY.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A script entry is keyed by the binaries of the tree it runs, wherever its command names them**
+  (`gate_cache.tree_binaries`). Every golden record (`verify_golden.*`), the carry records and the `chem_tool_*`
+  checks run `chem_tool` inside `sh -c "..."`, and were keyed by their `reads:` labels alone: a land that changed the
+  game's code and no data left their cached passes standing, so the records did not judge it (Stage 597's rule).
+  `carry_record` failed on main unseen so (the inbox, 2026-12-21). Now they run whenever `chem_tool` changes, or by
+  their reach where the impact map has them.
+- **Three CPU floors known to be missed since Stage 591** (`carbonate`, `hydrate`, `solution_heat`: about half their speed;
+  Wall owes the fix) are said at the gate's end (`!! pace: ...`) and do not fail it (`check_pace.py`, `CPU_KNOWN`; the
+  inbox, request 123). Their steps and digests, and every other floor, fail as before.
+
+## 0.685.0 (2026-12-21, Stage 685; a tutorial followed without seeing its card)
+
+- `docs/TDD_685_TUTORIAL_WORDS.md` (GAME_SPEC §13.18, D28; R-TEACH-5). No behaviour of the lab, no picture and no record moves.
+- **The tutorial's words are in the screen's element tree**: the step's title and text (`tutorial:card`), why, what the clock
+  does, and each check with whether it is done. A screen reader found only the card's "strict" button there.
+- **"Read aloud" says each step once as it comes**, and the whole card again when Tab stops on it.
+
+## 0.667.4 (2026-12-21, Stage 661; a block melts from its faces: it lets go of its glass and floats up whole)
+
+- `docs/TDD_661_BLOCK_LETS_GO.md` (T-LIQ-21's rest; the inbox, questions 104 and 105). GAME_SPEC §11 "A block melts
+  from its faces", §18 **H4**.
+- **A block is held by its glass only while frozen to it.** Once a film one molecule thick has melted over the glass it
+  touches (the step's own extents, summed; the molecule its liquid's), it lets go: one free piece, its share kept, afloat
+  where its liquid bears it, rising as one piece. With no liquid left beside it, it is held again.
+- The kernel is as it was. Saved: `let_go`, `melted_m3`. T-LIQ-21 and T-LIQ-4 (Stage 264's) marked done.
+
+## 0.667.3 (2026-12-21, Stage 653; a wall's profile for less)
+
+- `docs/TDD_653_WALL_PROFILE_COST.md` (GAME_SPEC §6 "The wall", §18 WP3; the inbox on the user's behalf, requests 83, 106).
+  - **WP3's bounds in closed form.** Whether a wall's profile leaves what its glass touches and holds is found from each
+    piece's ends and the one height it may turn at, exactly, not from 162 heights read (`Profile::fitted_range`).
+  - The demo's step: 6.94 M -> 6.54 M instructions (-5.8 %); main's 5.40 M, so 591's +28.6 % over it is +21.2 %.
+  - No reading moved beyond its resolution (emulsion's, extraction's and soap's digests, within 5e-8 of one).
+  - **Two Simpson parts to a decay length** (0.29 M more) measured and held back: with them a flicker of 591's,
+    a cooling tube's floor jumping step to step where its junction's steady means meet, crossed Stage 411's limit.
+    The junction's fix-forward is next, and the two parts after it.
+
 ## 0.667.2 (2026-12-21, Stage 655; main's Windows smoke runs again)
 
 - `docs/TDD_655_WINDOWS_UNZIP.md` (dev cycle; no behaviour, no record changes).

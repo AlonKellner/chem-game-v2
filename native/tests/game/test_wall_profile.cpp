@@ -247,7 +247,7 @@ TEST_CASE("wall profile: a foam cup's wall conducts nothing along it: each heigh
 	CHECK(std::fabs(p.at(0.02) - p.at(0.07)) < 1e-9);
 }
 
-TEST_CASE("WP3 holds a burner-warmed flask's wall whose fit dips 18 K under the room: its 14 cm piece read four parts to each of its 9 mm decay lengths (Stage 591)") {
+TEST_CASE("WP3 holds a burner-warmed flask's wall whose fit dips 18 K under the room: its 14 cm piece read by parts to each of its 9 mm decay lengths, two since Stage 653 (Stage 591)") {
 	// (the flask of "water poured into a hot flask", test_walls, after 300 s over a burner: its floor 640 K, its wet wall a
 	// millimetre at 628 K, its dry wall 296.35 K. With eight parts to its 14 cm piece the hot first 2 cm were one node,
 	// and no shares were found)
@@ -295,4 +295,39 @@ TEST_CASE("WP3 holds a sealed beaker's wall whose wet cell is at its water's tem
 	CHECK(lab::walls::check_WP3(p).empty());
 	CHECK(p.mean(0.0, p.split()) == doctest::Approx(351.10).epsilon(1e-9));
 	CHECK(p.mean(p.split(), p.length()) == doctest::Approx(349.61).epsilon(1e-9));
+}
+
+TEST_CASE("WP3's bounds in closed form: a profile's lowest and highest, from each piece's ends and its one turn, are what 20 000 heights read, and none of them past them (Stage 653)") {
+	const double l = 0.0285, split = 0.0019;
+	std::vector<std::pair<std::vector<Segment>, std::vector<double>>> walls; // (segments; foot, split, wet, dry)
+	// the crucible over a burner (its rim's fit below the room), the same mild, a beaker half in hot water, one cooling
+	// from a cold floor, a foam cup that conducts nothing along it, and the burner-warmed flask's long piece
+	const std::vector<Segment> crucible{ segment(split, 2000.0, 543.0, 10.0, 293.15), segment(l - split, 10.0, 543.0, 10.0, 293.15) };
+	walls.push_back({ crucible, { 720.56, split, 683.4, 352.03 } });
+	walls.push_back({ crucible, { 720.56, split, 690.0, 560.0 } });
+	const std::vector<Segment> beaker{ segment(0.04, 500.0, 353.15, 10.0, 293.15), segment(0.05, 10.0, 330.0, 10.0, 293.15) };
+	walls.push_back({ beaker, { 353.0, 0.04, 352.0, 320.0 } });
+	walls.push_back({ beaker, { 280.0, 0.04, 340.0, 300.0 } });
+	walls.push_back({ { Segment{ 0.001, 0.0, 81.15, 289.64, 0.967, 293.15, 23.42 }, Segment{ 0.0855, 0.0, 0.699, 289.64, 1.250, 293.15, 31.88 } }, { 293.15, 0.001, 293.0, 292.5 } });
+	walls.push_back({ { { 0.001, 0.0011121756128854221, 1.5238602762817313, 340.43, 6.4705294596942142, 293.15, 2333.4978737385823 },
+							  { 0.141876, 0.00018209476529564144, 0.92360851036584746, 340.43, 1.456662503529712, 293.15, 423.90748464297315 } },
+			{ 640.16, 0.001, 628.11, 296.35 } });
+	// (and one stretch of glass alone, short against its decay length, its fit turning inside it)
+	walls.push_back({ { segment(0.004, 10.0, 293.15, 10.0, 293.15) }, { 350.0, 0.004, 330.0, 330.0 } });
+	for (const auto &[segments, c] : walls) {
+		const Profile p(segments, c[0], c[1], c[2], c[3]);
+		double lo = 0.0, hi = 0.0;
+		p.fitted_range(lo, hi);
+		double read_lo = 1e300, read_hi = -1e300;
+		for (int k = 0; k <= 20000; ++k) {
+			const double t = p.sourced_at(p.length() * k / 20000.0);
+			read_lo = std::min(read_lo, t);
+			read_hi = std::max(read_hi, t);
+		}
+		CAPTURE(c[3]);
+		CHECK(lo <= read_lo + 1e-9);
+		CHECK(hi >= read_hi - 1e-9);
+		CHECK(read_lo - lo < 1e-6); // (a 20 000th of the wall from its turn: within a micro-kelvin of it)
+		CHECK(hi - read_hi < 1e-6);
+	}
 }
