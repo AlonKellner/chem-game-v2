@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 798; a train never fails on its own changelog assembly)
+## 0.798.0 (2026-12-22, Stage 798; a train never fails on its own changelog assembly)
 
 - `docs/TDD_798_RELEASED_COPIES.md`. Tooling only: no behaviour of the lab and no record moves.
 - When a train versions a stage, an older Unreleased copy of that stage carried by another branch in the same train is
