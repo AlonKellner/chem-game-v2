@@ -4568,8 +4568,29 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				float *cell = &t[static_cast<size_t>(GRID_BASE + GRID_VECS * (r * GRID_COLS + c)) * 4];
 				int n = static_cast<int>(cell[0]);
 				if (n == GRID_SLOTS) {
-					for (int k = 1; k < GRID_SLOTS; ++k) {
-						cell[k] = cell[k + 1]; // the furthest goes
+					// (Stage 740) a full square: the body that covers the least of it goes (the new one too, if it is that
+					// one), not the furthest: a vessel is never dropped for a stream's thin pieces
+					const double x0 = ox + c * side, y0 = oy + r * side;
+					const auto covers = [&](int body) {
+						const float *q = &t[static_cast<size_t>(HEADER_VECS + body * BODY_VECS + RECT) * 4];
+						const double w = std::min(static_cast<double>(q[0]) + q[2], x0 + side) - std::max(static_cast<double>(q[0]), x0);
+						const double h = std::min(static_cast<double>(q[1]) + q[3], y0 + side) - std::max(static_cast<double>(q[1]), y0);
+						return std::max(w, 0.0) * std::max(h, 0.0);
+					};
+					int least = 1; // where all cover alike, the furthest goes, as before
+					double least_covers = covers(static_cast<int>(cell[1]));
+					for (int k = 2; k <= GRID_SLOTS; ++k) {
+						const double a = covers(static_cast<int>(cell[k]));
+						if (a < least_covers) {
+							least = k;
+							least_covers = a;
+						}
+					}
+					if (covers(b) < least_covers) {
+						continue;
+					}
+					for (int k = least; k < GRID_SLOTS; ++k) {
+						cell[k] = cell[k + 1];
 					}
 					--n;
 				}
