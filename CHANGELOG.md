@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 730; make sessions-stuck)
+## 0.730.0 (2026-12-22, Stage 730; make sessions-stuck)
 
 - `docs/TDD_730_SESSIONS_STUCK.md`. Tooling only: no behaviour of the lab and no record moves.
 - **`make sessions-stuck`** names the background sessions that sit idle while nothing would wake them, or while what
