@@ -419,7 +419,7 @@ def own_gate_said(b, got):
 HELD_SAID = {}  # (Stage 447) a branch held for its own gate: said once a tip
 
 
-def boarding(entries, gate=None, now=None, asker=None):
+def boarding(entries, gate=None, now=None, asker=None, idle=False):
     """(Stage 447) ENTRIES (one lane's) split by their own gates: (those that board, those held while their gate runs,
     those out: [(entry, said)]). An entry queued past its red gate (its "red") boards. (Stage 477) One that no gate
     judges has its gate asked (ASKER(branch, tip)) and is held for it. (Stage 489, docs/TDD_489_ALONE_BOARDS.md) But
@@ -460,6 +460,18 @@ def boarding(entries, gate=None, now=None, asker=None):
             (held if asker(e["branch"], e["tip"]) else board).append(e)
         else:
             board.append(e)
+    if idle and not board and held:
+        # (Stage 736) a lane with no train, every branch held for its own gate: the oldest queued boards alone (GitHub
+        # silent aside), its train's full gate its gate, as one riding alone does (Stage 489); the rest stay held. On
+        # 2026-12-22 lanes sat idle while 31 branches were held, up to OWN_GATE_WAIT_S each
+        ready = [e for e in held if e["tip"] not in OWN_GATE_SILENT]
+        if ready:
+            first = min(ready, key=lambda e: (float(e.get("at") or now), e["branch"]))
+            if ALONE_SAID.get(first["branch"]) != first["tip"]:
+                ALONE_SAID[first["branch"]] = first["tip"]
+                log(f"{first['branch']}: the lane is idle and every branch waits for its own gate: the oldest boards alone, "
+                    "its train's gate its own")
+            board, held = [first], [e for e in held if e is not first]
     return board, held, out
 
 
@@ -545,14 +557,14 @@ def hold_stacked(board, aboard=()):
     return ride
 
 
-def boarded(entries, aboard=()):
+def boarded(entries, aboard=(), idle=False):
     """(Stage 499, docs/TDD_499_ONE_WAY_ABOARD.md) Those of ENTRIES (one lane's) that board a train now, by `boarding`:
     the red out of the queue, the held said once. Every train made of the queue asks it, a stacked one too (Stage 687:
     ABOARD, the stages of the train it is stacked on). (Stage 687) One made on a stage not landed waits for that one."""
     entries = hold_stacked(entries, aboard)  # (first: one held so does not ride, so one beside it may ride alone; `boarding`)
     if not entries:
         return []
-    board, held, out = boarding(entries)
+    board, held, out = boarding(entries, idle=idle and not aboard)
     take_out_red(out)
     board = hold_stacked(board, aboard)  # (again: the stage below may be held for its own gate)
     for e in held:
@@ -2743,7 +2755,7 @@ def conduct(args=None, restart=None, poll_s=None, lane_of=None, hand=None):
                 ask_waiting(entries)  # (Stage 489) their gates beside the train under way
                 continue
             # (Stage 447) a branch whose own gate failed: out; one whose gate runs: held for it
-            entries = boarded(entries)
+            entries = boarded(entries, idle=True)  # (Stage 736: the lane is free)
             if not entries:
                 continue
             held = lane_taken(which, [e["branch"] for e in entries])
@@ -4754,6 +4766,14 @@ def self_test_447():
     board, held, out = boarding(beside, gate=lambda tip: both[tip], now=now, asker=always)
     assert [e["branch"] for e in board] == ["stage-3"] and [e["branch"] for e in held] == ["stage-11"], (board, held)
     assert asked == ["stage-11", "stage-11"], asked
+    # (Stage 736) the lane idle: the oldest queued of them boards alone, the other held
+    aged = [dict(one[0], at=now - 60), {"branch": "stage-2", "tip": "b", "tip_at": now - 60, "at": now - 600}]
+    board, held, out = boarding(aged, gate=lambda tip: both[tip], now=now, asker=always, idle=True)
+    assert [e["branch"] for e in board] == ["stage-2"] and [e["branch"] for e in held] == ["stage-11"], (board, held)
+    board, held, out = boarding(aged, gate=lambda tip: both[tip], now=now, asker=always)  # (a train runs: both held)
+    assert not board and len(held) == 2, (board, held)
+    ALONE_SAID.clear()
+    asked.clear()
     asked.clear()
     ask_waiting(one + [{"branch": "stage-3", "tip": "c"}, {"branch": "stage-13", "tip": "h", "red": True}],
                 gate=lambda tip: both[tip], asker=always)
