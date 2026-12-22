@@ -13,9 +13,9 @@
 
 using pupil::Pupil;
 
-TEST_CASE("experiment heating_curve: the ice's beaker over the flame, its floor's glass while ice lies on it (Stage 766)") {
+TEST_CASE("experiment heating_curve: the ice melts where it touches its beaker's floor over the flame, and the floor under it is no hotter than under its water boiling (Stage 766)") {
 	Pupil p("data/benches/heating_curve.json", "data/tutorials/heating_curve.json");
-	double printed = -10.0, hottest = -300.0, hottest_at = 0.0, first_melt = -1.0, ice0 = -1.0;
+	double printed = -10.0, boiling = -300.0, hottest = -300.0, hottest_at = 0.0, first_melt = -1.0, ice0 = -1.0;
 	int64_t last = -1;
 	std::string why;
 	const bool ok = lab::follow_through(p, 3600, why, nullptr, {}, [&](const lab::Lab &lab, int step, const std::string &, int) {
@@ -37,6 +37,9 @@ TEST_CASE("experiment heating_curve: the ice's beaker over the flame, its floor'
 				hottest = v.wall_c[0];
 				hottest_at = t;
 			}
+			if (ice <= 0.0 && v.celsius > 99.0) {
+				boiling = std::max(boiling, v.wall_c[0]);
+			}
 			if (t >= printed + 10.0) {
 				printed = t;
 				MESSAGE(t << " s: floor " << v.wall_c[0] << " C, contents " << v.celsius << " C, ice " << ice << " g, water " << water << " g");
@@ -44,7 +47,10 @@ TEST_CASE("experiment heating_curve: the ice's beaker over the flame, its floor'
 		}
 	});
 	REQUIRE_MESSAGE(ok, why);
-	MESSAGE("the floor at its hottest while a tenth of the ice lay on it: " << hottest << " C at " << hottest_at << " s; first melt " << first_melt << " s");
-	CHECK(hottest < 150.0); // (a floor under its melt: about its boiling, not the flame's)
+	MESSAGE("the floor at its hottest while a tenth of the ice lay on it: " << hottest << " C at " << hottest_at << " s; under its boiling water " << boiling << " C; first melt " << first_melt << " s");
+	// its floor's glass under the ice no hotter than under its water boiling after it: the ice melts where it touches the
+	// floor, and its melt carries the flame's heat as the water does (before, 556 to 810 C, the ice's first melt 166.5 s)
+	REQUIRE(boiling > 100.0);
+	CHECK(hottest < boiling);
 	CHECK(first_melt < 60.0);
 }
