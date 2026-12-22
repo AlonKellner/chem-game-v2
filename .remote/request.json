@@ -1,0 +1,12 @@
+{
+ "branch": "stage-827",
+ "kind": "check",
+ "made": 1797977575,
+ "os_split": {
+  "linux": null
+ },
+ "tc": "*Stage 827*,salts:*,sources:*",
+ "version": 1,
+ "what": "check tc=*Stage 827*,salts:*,sources:*",
+ "worktree": "stage-827"
+}
