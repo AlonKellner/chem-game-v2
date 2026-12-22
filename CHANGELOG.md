@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 780; each gas flows at its own viscosity, effusion through a pinhole)
+
+- `docs/TDD_780_EFFUSION.md`. A gas crossing a conduit flows at its own viscosity (the NIST WebBook's for 13 gases,
+  helium new; a mixture's by Wilke's rule), where every gas took air's.
+- Effusion held to Buckingham and Edwards (NBS Sci. Paper 359, 1920): through their orifice No. 28, hydrogen's (their
+  commercial gas, 1.6 % oxygen) and carbon dioxide's times over air's within 3 % at four heads.
+- A gas syringe's pinhole plate (`pinhole`: `pinhole_28`, `pinhole_31`) and a weight on its plunger (`weight_g`); a
+  vessel filled with a gas of its own (`fill`); the palette's `gas_syringe_pinhole`.
+
 ## Unreleased (2026-12-22, Stage 787; a stage gates what it reaches, briefly; the rest is main's)
 
 - `docs/TDD_787_LESS_BEFORE_A_LAND.md` (the user, 2026-12-22). Tooling only: no behaviour of the lab and no record moves.
