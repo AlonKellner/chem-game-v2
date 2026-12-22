@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 695; the smooth walk watches a bench with no tutorial)
+## 0.710.2 (2026-12-22, Stage 695; the smooth walk watches a bench with no tutorial)
 
 - `docs/TDD_695_WALKED_LEFT_TO_ITSELF.md`. No behaviour of the lab and no picture moves; nine experiments gain their
   first `SM1` records.
