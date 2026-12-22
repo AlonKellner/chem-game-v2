@@ -38,6 +38,10 @@ header. The clauses stage by stage follow, a section a layer.
 - `data/` — source-of-truth data: the tables embedded at build, benches, sessions, tutorials, experiments;
   `bench/sessions/` the sessions' records (digests, and what instruments read); `bench/verify/` each experiment's
   golden record (Stage 204). `simplifications.json` is GAME_SPEC §20 (§20 written from it: `tools/simplifications.py --write`). Every number has an entry in `data/sources.json`.
+- `docs/evaluation/` — (Stage 681) the engine's evaluation (`docs/EVALUATION.md`): `cases.json`, the development and
+  validation cases; (Stage 690) `runs/`, each case's run (chem-evaluation-run/1, its session and bench beside it) and
+  `frozen.json`, their hashes; `sealed.tar.enc`, the sealed test set encrypted. Scored by `tools/evaluate.py` (ctest
+  `evaluate_scorer`); the game reads nothing of it.
 - `tools/smell/` — (Stage 593) the smell track's research pipeline (`docs/roadmap/SMELL.md`, T-SMELL): an interpreter of
   its own (`make smell-env`, `smell-fetch`, `smell-check`, `smell-e1`, `smell-remote`), outside every gate; nothing fetched is
   committed (`sources.json`: each source's terms and hash); its records in `bench/smell/`. The game reads nothing of it.
