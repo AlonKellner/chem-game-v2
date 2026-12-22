@@ -72,6 +72,7 @@ on:
 
 env:
   GATE_TIER: ${{ inputs.tier }}
+  GATE_MESSAGE: ${{ inputs.message }}  # (Stage 815, tools/gate_cache.py must_of)
   CI_RUNNERS: ${{ vars.CI_RUNNERS || '20' }}  # (Stage 729) GitHub's Linux runners at once: the repository variable, 20 unset
   GATE_CACHE_FILE: ${{ github.workspace }}/.ci/gate-state/gate_cache.json
   GATE_IMPACT: ${{ inputs.impact && '1' || '0' }}
@@ -99,6 +100,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
+      message:
+        description: (Stage 815) a train's last merge's message, whose Gate-Must line names what no limit leaves out
+        type: string
+        default: ""
       ASAN_OPTIONS: detect_leaks=0  # (Stage 235) the Mac's sanitizers check no leaks: the same entries on Linux
     outputs:
       shards: ${{ steps.plan.outputs.shards }}

@@ -356,6 +356,18 @@ cost = {"a.1": 30.0, "b.1": 200.0, "c.1": 60.0, "d.1": 900.0}.get
 chosen, over, took = gate_cache.reached_chosen([("b.1", "k"), ("a.1", "k"), ("d.1", "k"), ("c.1", "k")], cost, 300.0)
 check("reached: the cheapest first within the budget", (chosen, over, took) == (["a.1", "c.1", "b.1"], ["d.1"], 290.0))
 check("reached: none within a budget of nothing", gate_cache.reached_chosen([("a.1", "k")], cost, 0.0)[0] == [])
+
+# (Stage 815) a train's Gate-Must line: what it names, and the fixtures that needs, are left out by no limit
+L815 = lambda n, **p: {"name": n, "properties": [{"name": k, "value": v} for k, v in p.items()]}
+listing815 = {"tests": [L815("verify_golden.alum.0"), L815("verify_golden.alum.person", FIXTURES_REQUIRED=["alum_play"]),
+                        L815("play_alum", FIXTURES_SETUP=["alum_play"], FIXTURES_REQUIRED=["deep"]), L815("deepest", FIXTURES_SETUP=["deep"]),
+                        L815("pace_alum.1"), L815("verify_golden.alumina"), L815("lab_tests.ghost.1")]}
+line815 = "Merge Stage 9: x\n\nGate-Level: commit\nGate-Must: ^(verify_golden\\.|pace_)(alum|solubility)(\\.|$)\n"
+check("must: the entries named and what they need", gate_cache.must_names(listing815, gate_cache.must_of(line815))
+      == {"verify_golden.alum.0", "verify_golden.alum.person", "play_alum", "deepest", "pace_alum.1"})
+check("must: no line, nothing", gate_cache.must_of("Merge Stage 9\n\nsee Gate-Must: x") is None and gate_cache.must_names(listing815, None) == set())
+for bad in ("Gate-Must: a;b", "Gate-Must:", "Gate-Must: (a", "Gate-Must: a\nGate-Must: b"):
+    check(f"must: {bad!r} leaves nothing out", len(gate_cache.must_names(listing815, gate_cache.must_of(bad))) == 7)
 check("reached: an entry that sets up or needs a fixture is not run alone",
       gate_cache.reached_key("f.1", {}, {"FIXTURES_SETUP": ["demo"]}, ["/x"], "/b", None, {}, [], {}, True) is None
       and gate_cache.reached_key("f.2", {}, {"FIXTURES_REQUIRED": ["demo"]}, ["/x"], "/b", None, {}, [], {}, True) is None)
