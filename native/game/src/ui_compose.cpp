@@ -160,7 +160,8 @@ auto Ui::Impl::plume_kept(const Flowing &f, const Flowing::Plume &p, double at) 
 	}
 	const double u = std::clamp(t / ARRIVE_S, 0.0, 1.0), last = p.run->ages.back() * p.unit_s;
 	const double e = std::clamp((last - t) / (0.2 * last), 0.0, 1.0);
-	return u * u * (3.0 - 2.0 * u) * e * e * (3.0 - 2.0 * e) * chem::portable::exp(-t / f.theta * 2.995732273553991); // (0.05^x: ln 20)
+	const double blended = p.blended + std::max(at - p.blended_at, 0.0) / f.theta; // (its blend times' integral to `at`)
+	return u * u * (3.0 - 2.0 * u) * e * e * (3.0 - 2.0 * e) * chem::portable::exp(-blended * 2.995732273553991); // (0.05^x: ln 20)
 }
 
 // (Stage 716) a step's landings noted: what landed since the last step, while it came as drops into a liquid it sinks
@@ -173,7 +174,14 @@ auto Ui::Impl::note_plumes(const ItemView &v, Flowing &f) -> void {
 		f.plumes.clear(); // (a load, a clock set back: none)
 	}
 	const double stirred = v.blend_s > 0.0 ? v.blend_s : 0.0, landing = v.landing_blend_s > 0.0 ? v.landing_blend_s : 0.0;
-	f.theta = stirred > 0.0 && landing > 0.0 ? std::min(stirred, landing) : std::max(stirred, landing);
+	if (f.theta > 0.0) { // (SM1) each plume's blending carried to this step at the blend time it had
+		for (Flowing::Plume &p : f.plumes) {
+			p.blended += std::max(now_s - p.blended_at, 0.0) / f.theta;
+			p.blended_at = now_s;
+		}
+	}
+	const double theta = stirred > 0.0 && landing > 0.0 ? std::min(stirred, landing) : std::max(stirred, landing);
+	f.theta = theta > 0.0 || f.plumes.empty() ? theta : f.theta; // (SM1: its drops stopped and nothing stirs it, its plumes go on fading at the last)
 	std::erase_if(f.plumes, [&](const Flowing::Plume &p) { return now_s - p.at > ARRIVE_S && plume_kept(f, p, now_s) < PLUME_GONE; });
 	const double came = f.landed >= 0.0 ? v.landed_ml - f.landed : 0.0;
 	f.landed = v.landed_ml;
@@ -182,6 +190,7 @@ auto Ui::Impl::note_plumes(const ItemView &v, Flowing &f) -> void {
 		// sixth of its landing speed: data/drop_plume.json), its floor in its radii
 		Flowing::Plume p;
 		p.at = now_s;
+		p.blended_at = now_s;
 		p.a_cm = chem::portable::cbrt(3.0 * came / (4.0 * PI));
 		const double a = p.a_cm / 100.0, sinks = std::sqrt(v.landed_g * a); // (its buoyant speed, m/s)
 		p.unit_s = a / sinks;

@@ -935,6 +935,9 @@ struct Ui::Impl {
 		// clock while one is drawn; those taken before them, which they take over from over PLUME_MIX_S: SM1)
 		struct Plume {
 			double at = 0.0, a_cm = 0.0, unit_s = 0.0, stretch = 1.0, lean = 0.0;
+			// (SM1) its blending as far as the last step: the integral of dt / theta to `blended_at` (a blend time that
+			// changes, as drops stop landing, changes how fast it fades from then, never at once how much)
+			double blended = 0.0, blended_at = 0.0;
 			const lab::drop_plume::Run *run = nullptr;
 		};
 		std::vector<Plume> plumes;
