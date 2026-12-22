@@ -5994,6 +5994,10 @@ ramp, or the process behind it is made to unfold in time. `docs/TDD_526_SMOOTH.m
   `make smooth-record` (a row new or worse only with the user's approval).
 - `chem_tool smooth ID...` walks an experiment played as a person plays it, and prints each change at once: when,
   the tutorial's step, the body, the tile, with pictures of before and after (`--shots DIR`). `SM1` holds it (§18).
+  (Stage 695) An experiment with no tutorial is watched left to itself: one step, "Left to itself", the clock sped
+  to 60x by a person's gesture, then its `watch_s` of the lab's waited (600 s where its catalogue entry names none).
+  The walk leaves out by name only what it cannot walk (`smooth_record.py not-walked`): the free lab, the optics'
+  scenes.
   The body is the smallest whose shape holds the tile's point: a rectangle, but a bar only within half its width of
   its line (Stage 579: a stirring rod or a tripod's leg across a vessel had a rectangle over most of it, and took its
   changes from it, named as the screen's own).

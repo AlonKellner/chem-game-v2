@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 695; the smooth walk watches a bench with no tutorial)
+
+- `docs/TDD_695_WALKED_LEFT_TO_ITSELF.md`. No behaviour of the lab and no picture moves; nine experiments gain their
+  first `SM1` records.
+- **The smooth walk (`SM1`) watches an experiment with no tutorial, left to itself:** a person speeds the clock to 60x,
+  then its `watch_s` of the lab's time (600 s by default) is watched. Nine experiments no walk had checked are walked now
+  (complexes, mercury, iodine, cold_finger, cold_flask, dew, round_flask, layers, sides).
+- **What the walk leaves out is named with why** (`tools/smooth_record.py not-walked`, in `smooth.yml`'s log): the free
+  lab, and the optics' scenes.
+
 ## 0.690.3 (2026-12-21, Stage 687; a stage made on another waits for it)
 
 - `docs/TDD_687_STACKED_STAGES_WAIT.md`. Tooling only: no behaviour of the lab and no record moves.
