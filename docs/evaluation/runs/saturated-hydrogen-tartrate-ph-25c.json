@@ -1,0 +1,8 @@
+{
+	"format": "chem-evaluation-run/1",
+	"case": "saturated-hydrogen-tartrate-ph-25c",
+	"gap": {
+		"kind": "species",
+		"what": "potassium hydrogen tartrate (and the hydrogen tartrate and tartrate ions, tartaric acid with its two dissociations): data/species.json holds none of them; the pH meter is there"
+	}
+}
