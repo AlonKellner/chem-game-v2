@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 762; main's red is main's in a branch's first run)
+## 0.765.5 (2026-12-22, Stage 762; main's red is main's in a branch's first run)
 
 - `docs/TDD_762_MAINS_OWN.md`. Tooling only: no behaviour of the lab and no record moves.
 - **A branch's gate no longer fails on main's known failures in its first run** (the entries its last gate failed on,
