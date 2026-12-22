@@ -61,7 +61,7 @@ TEST_CASE("sound: a beaker's shell modes converge in their elements, rise with n
 TEST_CASE("sound: data/glass_modes.json is the solver's table made again (Stage 745)") {
 	const std::string made = table_json();
 	CHECK(made.find("\"kind\": \"beaker\"") != std::string::npos);
-	CHECK(made.find("\"format\": \"chem-glass-modes/1\"") != std::string::npos);
+	CHECK(made.find("\"format\": \"chem-glass-modes/2\"") != std::string::npos);
 }
 
 TEST_CASE("measured: a test tube bent whole rings near a uniform free-free tube's beam modes, converged in its elements, lower as it fills (Stage 781)") {
