@@ -5352,6 +5352,13 @@ collapse is inertia's; a steam bubble's is held back by its condensing); a bubbl
 vessel's departure size. Together: the kettle's song some 10 dB over its rolling boil, the rolling boil over a
 moderate fizz.
 
+**Stage 733's open surface** (calibrated, the rework after request 263): held to four recordings of open pans
+(Freesound 197797 CC0, 211491 CC BY 3.0, 181614 and 237362 CC BY 4.0; analysed only, `docs/TDD_733_BOIL_HEARD.md`):
+steam bubbles' radii scattered 1.6 times either way of their departure size; one in 1000 bursting at the surface grown 3
+to 15 times (a power law of exponent 2), its ring 0.18 of a gas bubble's swing and its film's click 1 ms, 2e-4 Pa at 1
+mm; the wall's modes at the vessel's sum (not four times it). Together: the rolling boil's 125–250 Hz on top, 4 kHz 13 dB
+under, a crest of 14 dB, as the pans.
+
 **The game's own** (design): the listener 0.5 m from the bench; 0.1 Pa (74 dB SPL) written as full scale at full
 volume (a microphone near the bench: the room's own level, 94 dB SPL full scale, put a fizz under −50 dBFS at the
 default volume); a vessel's rates move to each frame's over 0.1 s and the volume over 0.03 s (SM1).

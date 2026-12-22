@@ -47,6 +47,13 @@ struct Data {
 	// (n, 0) bending modes, lowered by the liquid against it (French 1983), n from 2 to 1 + MODES; glass's Young's modulus,
 	// density and Poisson's ratio; the liquid's loading; each at mode_q, added at mode_gain
 	double glass_e_pa = 63e9, glass_kg_m3 = 2230.0, glass_poisson = 0.2, loading = 1.25, mode_q = 30.0, mode_gain = 4.0;
+	// an open boil's surface: one in `merge` of its steam bubbles bursts there grown, its radius the departure's times a
+	// power law's draw on [burst_least, burst_most]: a ring of that size swung at burst_excitation (the cavity it leaves),
+	// and a click of its film, click_s long, click_pa at 1 mm of radius growing as its area
+	// steam bubbles leave the floor scattered about their departure radius: each drawn evenly in its logarithm over
+	// [r / steam_spread, r * steam_spread] (one size would ring as one line)
+	double steam_spread = 1.6;
+	double merge = 300.0, burst_least = 2.0, burst_most = 10.0, burst_exponent = 2.5, burst_excitation = 0.1, click_s = 0.001, click_pa = 2e-4;
 	double collapse_subcooling_k = 10.0, burble_efficiency = 1e-4, burble_hz = 2000.0, cloud_q = 4.0, cloud_gain = 8.0;
 	double jet_least_m = 0.25e-3, jet_most_m = 2.5e-3, jet_exponent = 2.5;
 	// a drop landing: a bubble of this share of its radius, in this share of the drops
@@ -176,6 +183,11 @@ private:
 		double re = 1.0, im = 0.0, step_re = 1.0, step_im = 0.0; // its cycle as a turning phasor (no sine a sample)
 		double at = 0.0, length = 0.0; // samples, fractional: each collapse its own (no comb of equal pulses)
 	};
+	struct Click { // a bubble's film bursting at the surface: noise, falling away over its time
+		double pa = 0.0, fall = 0.0;
+		size_t slot = 0;
+		int left = 0;
+	};
 	double uniform();
 	double exponential();
 	void spawn_ring(size_t slot, double radius, int rate, double excitation = 1.0);
@@ -187,6 +199,7 @@ private:
 	std::vector<Track> tracks_;
 	std::vector<Voice> rings_;
 	std::vector<Pulse> pulses_;
+	std::vector<Click> clicks_;
 	double gain_ = 0.0, gain_to_ = 0.25;
 	uint64_t rings_made_ = 0, collapses_made_ = 0;
 };
