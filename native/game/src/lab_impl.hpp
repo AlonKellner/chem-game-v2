@@ -1673,6 +1673,7 @@ struct Lab::Impl {
 	void set_exchanges();
 	// (Stage 111) a cell's gas's density at the room's pressure, kg/m^3 (0: no gas)
 	double gas_density(CellId cell) const;
+	double gas_density_without(CellId cell, const std::array<int32_t, 4> &without, double kelvin) const; // (Stage 721)
 	// (Stage 85) what a filter crucible's frit and cake keep of their liquid, drained, m^3: its frit's own and its cake's
 	// pores full (the cake's solids' volume at its porosity)
 	double cake_keeps_m3(const Item &x, const glass::Vessel &g) const;

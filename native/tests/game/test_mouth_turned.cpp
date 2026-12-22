@@ -58,3 +58,54 @@ TEST_CASE("a mouth turned: upright as before bit for bit, upside down its sides 
 	}
 	CHECK(step < 0.05 * most);
 }
+
+#include "lab/lab.hpp"
+
+#include <memory>
+#include <string>
+
+namespace {
+
+// a 250 mL beaker holding `contents`, and another to hold it over; its gas's moles of `species` after `seconds`, held
+// tipped at `rate` (0: upright)
+double left_after(const std::string &contents, const char *species, double seconds, double rate) {
+	std::string why;
+	auto lab = lab::Lab::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [{"id": "jar", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [20, 22], "contents": {)" + contents + R"(}}, {"id": "catch", "kind": "vessel", "glassware": "beaker", "volume_ml": 1000, "wall": "glass", "wall_g": 350, "at": [30, 22]}]})", why);
+	REQUIRE_MESSAGE(lab != nullptr, why);
+	if (rate > 0.0) {
+		REQUIRE_MESSAGE(lab->command(R"({"do": "hold", "item": "jar", "over": "catch"})", why), why);
+		REQUIRE_MESSAGE(lab->command(R"({"do": "pour", "from": "jar", "rate": )" + std::to_string(rate) + "}", why), why);
+	}
+	REQUIRE_MESSAGE(lab->advance(static_cast<int64_t>(seconds * 60.0), why), why);
+	for (const lab::ItemView &v : lab->view().items) {
+		if (v.id != "jar") {
+			continue;
+		}
+		for (const lab::SubstanceView &s : v.contents) {
+			if (s.species == species && s.phase == 'g') {
+				return s.mol;
+			}
+		}
+	}
+	return 0.0;
+}
+
+} // namespace
+
+TEST_CASE("a vessel's gas by buoyancy: carbon dioxide kept upright and poured out tipped, hydrogen over water gone as from a dry beaker, the water's own vapour held as before (the user, 2026-12-22) (Stage 721)") {
+	const double co2_up = left_after(R"("carbon_dioxide": {"mol": 0.008})", "carbon_dioxide", 5.0, 0.0);
+	const double co2_tipped = left_after(R"("carbon_dioxide": {"mol": 0.008})", "carbon_dioxide", 5.0, 1.0);
+	const double co2_up_later = left_after(R"("carbon_dioxide": {"mol": 0.008})", "carbon_dioxide", 30.0, 0.0);
+	// the first seconds let out what the gas put in over the room's pressure; after that a heavy gas upright stays
+	MESSAGE("carbon dioxide after 5 s: upright " << co2_up << " mol (" << co2_up_later << " after 30 s), tipped " << co2_tipped << " mol");
+	CHECK(co2_up_later > 0.9 * co2_up);
+	CHECK(co2_tipped < 0.5 * co2_up);
+	const double h2_dry = left_after(R"("hydrogen": {"mol": 0.008})", "hydrogen", 5.0, 0.0);
+	const double h2_wet = left_after(R"("water": {"g": 5}, "hydrogen": {"mol": 0.008})", "hydrogen", 5.0, 0.0);
+	MESSAGE("hydrogen after 5 s: dry " << h2_dry << " mol, over water " << h2_wet << " mol");
+	CHECK(h2_wet < 0.002);
+	const double steam_still = left_after(R"("water": {"g": 5})", "steam", 30.0, 0.0);
+	const double steam_with = left_after(R"("water": {"g": 5}, "hydrogen": {"mol": 0.008})", "steam", 30.0, 0.0);
+	MESSAGE("steam after 30 s: alone " << steam_still << " mol, with hydrogen gone " << steam_with << " mol");
+	CHECK(steam_with == doctest::Approx(steam_still).epsilon(0.1));
+}

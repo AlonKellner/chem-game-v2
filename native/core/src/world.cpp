@@ -2757,6 +2757,26 @@ Refusal World::set_convection(EdgeId edge, double convection) {
 	return Refusal::None;
 }
 
+Refusal World::set_damped(EdgeId edge, const std::array<int32_t, 4> &damped, double share) {
+	if (stepping()) {
+		return Refusal::MidStep;
+	}
+	if (edge.index < 0 || static_cast<size_t>(edge.index) >= edges_.size() || !edges_[static_cast<size_t>(edge.index)].open) {
+		return Refusal::UnknownEdge;
+	}
+	if (!(share >= 0.0) || share > 1.0) {
+		return Refusal::BadValue;
+	}
+	for (const int32_t d : damped) {
+		if (d < -1 || (d >= 0 && (table_ == nullptr || d >= table_->species_count()))) {
+			return Refusal::BadValue;
+		}
+	}
+	edges_[static_cast<size_t>(edge.index)].damped = damped;
+	edges_[static_cast<size_t>(edge.index)].damped_share = share;
+	return Refusal::None;
+}
+
 Refusal World::set_face_knots(EdgeId edge, FaceKnots knots) {
 	if (stepping()) {
 		return Refusal::MidStep;

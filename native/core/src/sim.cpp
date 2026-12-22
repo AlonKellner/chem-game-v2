@@ -2848,7 +2848,7 @@ void Simulation::exchange_gases() {
 		// signed a to b, by species; none where nothing burned
 		const std::vector<double> burned = burned_in(e, a, b, na, nb, [&](SpeciesId id) {
 			const double d = e.exchange > 0.0 ? gas_diffusion(table, id, t) : 0.0;
-			return (d > 0.0 ? d * c * e.exchange : 0.0) + c_q * e.convection;
+			return (d > 0.0 ? d * c * e.exchange : 0.0) + c_q * e.convection_of(id); // (Stage 721: a wet vessel's vapours damped)
 		});
 		for (size_t s = either_from(a.amount, b.amount, 0); s < a.amount.size(); s = either_from(a.amount, b.amount, s + 1)) {
 			if (a.amount[s] == 0 && b.amount[s] == 0) {
@@ -2859,7 +2859,7 @@ void Simulation::exchange_gases() {
 				continue; // (Stage 111: only gases cross by exchange, by diffusion or by buoyancy)
 			}
 			const double d = e.exchange > 0.0 ? gas_diffusion(table, id, t) : 0.0;
-			const double rate = (d > 0.0 ? d * c * e.exchange : 0.0) + c_q * e.convection; // mol/s per unit of fraction
+			const double rate = (d > 0.0 ? d * c * e.exchange : 0.0) + c_q * e.convection_of(id); // mol/s per unit of fraction (Stage 721)
 			if (!(rate > 0.0)) {
 				continue;
 			}

@@ -1371,13 +1371,13 @@ auto Lab::Impl::cloud_into(const Item &x, ItemView &v) const -> void {
 		}
 		const double xa = static_cast<double>(in.amount[s]) * MOL_PER_QUANTUM / na, xb = static_cast<double>(out.amount[s]) * MOL_PER_QUANTUM / nb;
 		const double diffusion = e.exchange > 0.0 ? chem::gas_diffusion(t, id, mean_k) : 0.0;
-		const double mol_s = ((diffusion > 0.0 ? diffusion * c * e.exchange : 0.0) + c_q * e.convection) * (xa - xb) + settled * xa;
+		const double mol_s = ((diffusion > 0.0 ? diffusion * c * e.exchange : 0.0) + c_q * e.convection_of(id)) * (xa - xb) + settled * xa; // (Stage 721)
 		if (!(mol_s > 0.0)) {
 			continue;
 		}
 		const double mass = static_cast<double>(t.molar_mass_ug(id)) * 1e-9;
 		// (Stage 382) its heat and lightness by diffusion and settling; the buoyant exchange's are its whole gas's, below
-		const double own = std::max(mol_s - c_q * e.convection * (xa - xb), 0.0);
+		const double own = std::max(mol_s - c_q * e.convection_of(id) * (xa - xb), 0.0);
 		src.sensible_w += own * d.cp * (tin - tout);
 		src.light_kg_s += own * (air_molar - mass);
 		src.gases.push_back(cloud::Source::Gas{ id.index, mol_s, xa, xb });
