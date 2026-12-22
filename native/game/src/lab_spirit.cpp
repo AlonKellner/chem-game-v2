@@ -245,11 +245,13 @@ auto Lab::Impl::repoint_burners() -> void {
 		if (x.retired || !x.spirit.on || x.spirit.air.index < 0) {
 			continue;
 		}
-		const CellId to = burner_gas(x);
+		// its zone draws the gas it stands in; its plume rises out of an open vessel's mouth into the air over it (a bell
+		// jar's, under one), its heat with it
 		for (EdgeId *edge : { &x.spirit.air, &x.spirit.plume }) {
 			if (edge->index < 0) {
 				continue;
 			}
+			const CellId to = edge == &x.spirit.air ? burner_gas(x) : gas_around(x);
 			const Edge e = world().edges()[static_cast<size_t>(edge->index)];
 			const CellId was = e.a == x.cell ? e.b : e.a;
 			if (!e.open || was == to) {
