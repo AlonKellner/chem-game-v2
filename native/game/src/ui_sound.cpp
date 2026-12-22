@@ -3,6 +3,7 @@
 #include "lab/ui.hpp"
 #include "ui_impl.hpp"
 #include "chem/math.hpp"
+#include "chem/quantity.hpp"
 #include "lab/glassware.hpp"
 
 #include <algorithm>
@@ -24,7 +25,7 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 	if (!lab || shown_scene || paused || view.cols <= 0) {
 		return out;
 	}
-	constexpr double GRAVITY_CM_S2 = 980.665, PI = 3.14159265358979323846;
+	constexpr double GRAVITY_CM_S2 = chem::STANDARD_GRAVITY * 100.0, PI = 3.14159265358979323846;
 	const size_t count = view.items.size();
 	std::vector<sound::Source> each(count);
 	std::vector<char> sounds(count, 0);

@@ -1,6 +1,7 @@
 #include "lab/sound.hpp"
 // The lab's sounds (GAME_SPEC §13.22, Stage 715)
 #include "chem/math.hpp"
+#include "chem/quantity.hpp"
 #include "lab/sound_data.hpp"
 
 #include <nlohmann/json.hpp>
@@ -136,7 +137,7 @@ double jet_bubbles_per_s(double ml_s, double m_s, double fall_m) {
 	if (!(ml_s > 0.0) || !(m_s > 0.0) || !(fall_m > 0.0)) {
 		return 0.0;
 	}
-	const double q = ml_s * 1e-6, dia = 2.0 * std::sqrt(q / (PI * m_s)), fr = m_s * m_s / (9.80665 * dia);
+	const double q = ml_s * 1e-6, dia = 2.0 * std::sqrt(q / (PI * m_s)), fr = m_s * m_s / (chem::STANDARD_GRAVITY * dia);
 	// under the speed a smooth jet first takes air down at, none; rising from it without a step (SM1)
 	const double over = 1.0 - (d.inception_m_s / m_s) * (d.inception_m_s / m_s);
 	if (!(over > 0.0)) {
