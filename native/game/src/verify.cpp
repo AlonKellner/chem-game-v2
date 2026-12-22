@@ -46,6 +46,14 @@ std::unique_ptr<Pupil> Pupil::open(std::string_view bench, std::string_view tuto
 	return p;
 }
 
+std::string Pupil::watching_tutorial(const std::string &title, double seconds) {
+	const nlohmann::json step{ { "title", "Left to itself" }, { "text", "Speed the clock up, then watch the bench." },
+		{ "checks", nlohmann::json::array({ nlohmann::json{ { "text", "the clock at 60x" }, { "when", { { "speed_at_least", 60 } } } },
+								   nlohmann::json{ { "text", "the bench watched" }, { "wait", true }, { "when", { { "step_s", seconds } } } } }) },
+		{ "play", nlohmann::json::array({ nlohmann::json{ { "click", "speed:60" } } }) } };
+	return nlohmann::json{ { "format", "chem-tutorial/1" }, { "title", title }, { "steps", nlohmann::json::array({ step }) } }.dump();
+}
+
 std::string Pupil::where() const {
 	return ui->tutorial() == nullptr ? std::string(" (no tutorial)") : " (" + step_of(tutorial()) + ")"; // (Stage 220: authoring has none)
 }

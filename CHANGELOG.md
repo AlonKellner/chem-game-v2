@@ -10,6 +10,152 @@
   unseen. Three cards said "click" where the game takes a right click (`density_column`, `settle_or_spin`,
   `size_by_settling`); they say "right-click" now.
 
+## 0.749.2 (2026-12-22, Stage 724; one full smooth walk a stage, held)
+
+- `docs/TDD_724_ONE_WALK.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A stage's second full SM1 walk is refused** (the user's rule, Stage 678: one a stage, on its final commit; until now
+  only warned): it names what the stage changed since its last walk that a walk runs (the experiments its files name,
+  the code that may reach any, or nothing), and `AGAIN='why'` walks all again with the reason noted. In 34 hours to
+  2026-12-22, five stages walked fully again (652 three times, 666 and 665 twice): about 23 runner-hours.
+
+## 0.749.1 (2026-12-22, Stage 743; a second lane of each kind)
+
+- `docs/TDD_743_PARALLEL_LANES.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A branch no longer waits for the train before it** (design C (a), the user's yes 2026-12-22): while a lane's train
+  runs, a second lane of its kind (`land/train-2`, `land/train-tools-2`; `LAND_LANES`, 2) takes the oldest boarding
+  branch alone, gated in full beside it (12 shards). Over the other's land it carries over or is gated again, as the
+  lanes already did. 91 of the last 120 trains rode alone; sign-off to merge was 144 min at the median.
+
+## 0.749.0 (2026-12-22, Stage 749; .claude/ rides the tooling lane)
+
+- `docs/TDD_749_CLAUDE_TOOLING_LANE.md`. Tooling only: no behaviour of the lab and no record moves.
+- A change to `.claude/` (the sessions' hooks and settings) rides the tooling lane, not the game's.
+
+## 0.748.2 (2026-12-22, Stage 735; the train's gate in 24 shards on 40 runners)
+
+- `docs/TDD_735_TRAIN_IN_24.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A train's CI gate runs in 24 shards where `CI_RUNNERS` is 40** (12 on 20): about 14 minutes a train with no wait for
+  runners, from 22. The runs beside a train leave it its 26 jobs.
+
+## 0.748.1 (2026-12-22, Stage 729; CI's runner count from a repository variable)
+
+- `docs/TDD_729_RUNNERS_FROM_A_VARIABLE.md`. Tooling only: no behaviour of the lab and no record moves.
+- **CI's caps follow the repository variable `CI_RUNNERS`** (20 where unset): Stage 722's caps for 40 apply once it says
+  40. On 2026-12-22 GitHub still ran 20 jobs at once with 30 waiting, though the account shows Pro.
+
+## 0.748.0 (2026-12-22, Stage 748; walk shards dealt by seconds)
+
+- `docs/TDD_748_WALK_SECONDS.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A full SM1 walk's shards are even** (`smooth_record.costs_of`): dealt by each walk's seconds on a runner
+  (`tools/ci/walk_seconds.json`, and the walks brought back since), not its samples: the slowest of eight shards holds
+  56 minutes of walks, not 76.
+
+## 0.737.1 (2026-12-22, Stage 732; two walks at once on a runner)
+
+- `docs/TDD_732_WALKS_TOGETHER.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A runner walks two SM1 walks at once** (`remote.py` `together_of`, `--together K`; `smooth.yml` `xargs -P 2`): a
+  walk keeps 1.3 to 1.8 of a runner's four cores busy; three walks took 286 s two at once against 562 s one after
+  another, their findings the same. Walk shards are dealt by the walks' kept costs (`deal`, `--costs`).
+
+## 0.737.0 (2026-12-22, Stage 737; escalated requests go on provisionally)
+
+- `docs/TDD_737_PROVISIONAL.md`. Workflow and tooling only: no behaviour of the lab and no record moves.
+- **A request the inbox brings to the user goes on meanwhile on the inbox's recommendation** (the user, 2026-12-22):
+  `make inbox-decide ... VERDICT=escalated PROVISIONAL='...'`; `make ask-wait` exits 0 at once, a sign-off lands and the
+  user approves it after, a question goes on with the option given. Never so: money, a test or limit loosened, a slower
+  pace record, new or worse goldens or SM1 rows, git history, releases, third-party content. The 44 requests brought to
+  the user in 48 hours waited about 64 session-hours.
+
+## 0.736.0 (2026-12-22, Stage 736; an idle lane boards the oldest branch held for its own gate)
+
+- `docs/TDD_736_IDLE_LANE_BOARDS.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A lane with no train never sits idle while every queued branch waits for its own gate**: the oldest queued boards
+  alone, its train's full gate its own (as one riding alone does, Stage 489); the rest stay held for their gates.
+
+## 0.730.0 (2026-12-22, Stage 730; make sessions-stuck)
+
+- `docs/TDD_730_SESSIONS_STUCK.md`. Tooling only: no behaviour of the lab and no record moves.
+- **`make sessions-stuck`** names the background sessions that sit idle while nothing would wake them, or while what
+  their status line waits on (an inbox request, a remote or GitHub run, their land) ended over ten minutes ago: for the
+  Inbox to wake them. About 37 session-hours in the 36 hours to 2026-12-22 went so (Sep 330 minutes, Torch 142).
+
+## 0.728.2 (2026-12-22, Stage 708; the land holds the GPU carry record)
+
+- `docs/TDD_708_CARRY_HELD_AT_THE_LAND.md`. Tooling only: no behaviour of the lab and no record moves.
+- **`make land` holds main's GPU carry record** (`make carry-gpu`, some 3 min on the Mac's GPU with no window shown)
+  where the branch changes what can move a carried body's picture: the pass, its host, the screen's composing, the
+  carry's own files. Once a tree. No gate runs the GPU, so such a change landed unseen. `LAND_CARRY=0`: not held, said.
+
+## 0.728.1 (2026-12-22, Stage 726; the remote's branches cleaned up)
+
+- `docs/TDD_726_BRANCH_CLEANUP.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A landed branch leaves the remote** (the user, 2026-12-22): the train deletes it and its `land/` branch on origin
+  where main holds their tips. **`make branches`** lists origin's branches main holds that nothing uses (`DELETE=1`:
+  deleted) and those main does not hold (never deleted: the user's). The remote held 786 branches: 643 merged and
+  unused, 50 main does not hold, 41 merged and in use, the rest the tools' own.
+
+## 0.728.0 (2026-12-22, Stage 728; an alarm asked once, main's runs alone)
+
+- `docs/TDD_728_ALARMS_ASKED_ONCE.md`. Tooling only: no behaviour of the lab and no record moves.
+- **An alarm is put to the Inbox once a day, whatever tools a worktree runs**: every ask is kept in
+  `alarms_asked.json`, which older tools never rewrite, and one asked by them is found among the inbox's requests by its
+  words. The same SM1 rows went to the Inbox four times in five hours (requests 200, 209, 231, 235).
+- **Alarms of main's failures read main's own runs alone** (`main.yml`, `verify-main.yml`): request 234's
+  `carry_record` came from a remote check of a branch.
+
+## 0.723.0 (2026-12-22, Stage 723; gates to GitHub's runners when this Mac's slots are full)
+
+- `docs/TDD_723_GATES_AWAY.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A gate or a long run no longer waits for this Mac's slots**: where they would not be free within 20 s, `make gate`
+  runs CI's commit gate on the worktree as it stands (`tools/remote.py gate`, its own `gate/` ref, the branch never
+  pushed) and `make check`'s filters of over a minute run `make remote-check`; a quick check stays here (`LOCAL=here`:
+  wait as before). The inbox, 2026-12-22: at 10:33 UTC the runners had room (22 of Pro's 40 jobs) while all 10 slots
+  were held, 7 runs waited, and the load was 29.6 on 12 cores.
+
+## 0.722.0 (2026-12-22, Stage 722; CI's caps for forty runners)
+
+## 0.710.3 (2026-12-22, Stage 696; a smooth record walked before the main it lands on is refused)
+
+- `docs/TDD_696_RECORDS_WALKED_ON.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A smooth record names the commit it was walked on** (`walked_on`), and **`make land` refuses a branch whose changed
+  record was walked before the branch last merged main**, naming the experiments and the command. Stage 588's records,
+  walked on a base without four stages landed before it, read rows those stages made as new on main. A record changed in
+  its owners alone passes. `LAND_SMOOTH_STALE=1`: queued all the same.
+
+## 0.710.2 (2026-12-22, Stage 695; the smooth walk watches a bench with no tutorial)
+
+- `docs/TDD_695_WALKED_LEFT_TO_ITSELF.md`. No behaviour of the lab and no picture moves; nine experiments gain their
+  first `SM1` records.
+- **The smooth walk (`SM1`) watches an experiment with no tutorial, left to itself:** a person speeds the clock to 60x,
+  then its `watch_s` of the lab's time (600 s by default) is watched. Nine experiments no walk had checked are walked now
+  (complexes, mercury, iodine, cold_finger, cold_flask, dew, round_flask, layers, sides).
+- **What the walk leaves out is named with why** (`tools/smooth_record.py not-walked`, in `smooth.yml`'s log): the free
+  lab, and the optics' scenes.
+
+## 0.710.1 (2026-12-22, Stage 705; the first-year rows after Stage 673)
+
+- `docs/TDD_705_FIRST_YEAR_ROWS.md`. Documents only: no behaviour of the lab and no record moves.
+  - Experiments 24, 45 and 48 are shipped (Stage 673), T-Y1-1 and R-Y1-1 say so; the tally is 50 shipped, 4 missing.
+  - Radioactive decay is later, its own track (the user, 2026-12-21); the other additions stay (README question 23).
+  - An open kernel row, T-CORE-16: potassium nitrate's heat of dissolving reads 13 % over the handbook curve's.
+
+## 0.710.0 (2026-12-22, Stage 710; chemsim's command surface, approved)
+
+- `docs/TDD_710_CHEMSIM_COMMANDS.md` (T-HEAD-1, R-HEAD-1; the inbox's q190, the user's approval q195). A document alone:
+  no behaviour and no record moves.
+  - **`chemsim`**, the lab from a shell for anyone, a binary apart from `chem_tool`: verb first, data on stdout, `--json`
+    with named formats, units on every quantity, every file its format, exit codes 0 / 1 refused / 2 usage / 3 a
+    conservation law moved / 130 interrupted.
+  - **The choices:** a config in JSON with comments; scripts in words (JSON sessions still read); lab folders (`init`,
+    `runs/`); the name a build variable. The roadmap's T-HEAD-2..6 build it.
+
+## 0.709.0 (2026-12-22, Stage 709; the week's use of the plan by session)
+
+- `docs/TDD_709_USAGE.md`. Tooling only: no behaviour of the lab and no record moves.
+- **`make usage`**: each session's share of the plan's week (since Saturday 01:00 UTC) and of the last 24 hours, read
+  from the sessions' own transcripts (each answer once, subagents with their session, weighed by the API's list
+  prices), the week by day, and the plan's percent carried to the reset at the last day's pace (the inbox, q186).
+
 ## 0.699.0 (2026-12-22, Stage 699; a remote run's failure cleared by main's own verification)
 
 - `docs/TDD_699_REMOTE_FAILURE_CLEARED.md`. Tooling only: no behaviour of the lab and no record moves.

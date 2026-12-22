@@ -47,10 +47,21 @@ DOC_FILES = ("CHANGELOG.md",)
 LOOK_BACK = 8
 SHARDS = 12
 YIELD_SHARDS = 4
-RUNNERS = 20  # (Stage 408) GitHub's free Linux runners at once (a public repository's)
-SHARE_BESIDE = 3  # (Stage 501, docs/TDD_501_SHARE_BY_RUNNING.md) a run's shards at once beside a train, while the
-OTHERS_RUN = 14  # others' jobs a runner runs leave them of this many
-TRAIN_NEEDS = 14  # a train's full gate at once: its 12 shards, its build (a stacked train's) and the Godot job
+def runners_of(value):
+    """(Stage 729) GitHub's Linux runners at once, as the repository variable CI_RUNNERS says (the workflows pass it in
+    the environment): 20 where it is unset or not a number. GitHub Pro's 40 (Stage 722) is set there once GitHub runs
+    them (`gh variable set CI_RUNNERS --body 40`): on 2026-12-22 it still ran 20 at once with 30 waiting."""
+    try:
+        return max(20, min(500, int(str(value).strip())))
+    except (TypeError, ValueError):
+        return 20
+
+
+RUNNERS = runners_of(os.environ.get("CI_RUNNERS"))  # (Stage 408) GitHub's Linux runners at once; (Stage 729) the variable's
+SHARE_BESIDE = 3 if RUNNERS < 40 else 6  # (Stage 501, docs/TDD_501_SHARE_BY_RUNNING.md) a run's shards at once beside a train, while the
+OTHERS_RUN = RUNNERS - 6  # others' jobs a runner runs leave them of this many (14 of 20; Stage 722: 34 of 40)
+TRAIN_SHARDS = 24 if RUNNERS >= 40 else 12  # (Stage 735) preland.yml's linux-shards, by the same variable
+TRAIN_NEEDS = TRAIN_SHARDS + 2  # a train's full gate at once: its shards, its build (a stacked train's) and the Godot job
 
 
 def gh_api(repo):
@@ -262,12 +273,12 @@ def ask(api, branch, sha, dispatch=None, wait=True, sleep=time.sleep, most=ASK_S
     return "asked", sha, None, f"its gate asked on {sha[:9]}" + ("" if not wait else f" (not seen on it in {most:.0f} s)")
 
 
-def ask_here(wait=True, say=print):
-    """(Stage 477) `ask` for this worktree's branch at HEAD: 0 asked or judged already, 2 not pushed or not clean
-    (said), 3 GitHub refused."""
+def ask_here(wait=True, say=print, branch=None, sha=None):
+    """(Stage 477) `ask` for this worktree's branch at HEAD (Stage 723: or BRANCH at SHA, a gate/ ref's): 0 asked or
+    judged already, 2 not pushed or not clean (said), 3 GitHub refused."""
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     git = lambda *a: subprocess.run(["git", "-C", root, *a], capture_output=True, text=True).stdout.strip()
-    branch, sha = git("rev-parse", "--abbrev-ref", "HEAD"), git("rev-parse", "HEAD")
+    branch, sha = branch or git("rev-parse", "--abbrev-ref", "HEAD"), sha or git("rev-parse", "HEAD")
     if branch in ("main", "HEAD") or branch.startswith("land/"):
         say(f"gate: {branch} has no branch gate")
         return 2
@@ -307,6 +318,33 @@ def decide(api, sha, before):
 
 
 def self_test():
+    global RUNNERS, SHARE_BESIDE, OTHERS_RUN, TRAIN_NEEDS
+    live = (RUNNERS, SHARE_BESIDE, OTHERS_RUN, TRAIN_NEEDS)
+    # (Stage 722) the arithmetic held on the twenty runners it was written for; the live counts after
+    RUNNERS, SHARE_BESIDE, OTHERS_RUN, TRAIN_NEEDS = 20, 3, 14, 14
+    try:
+        bad = self_test_shares()
+    finally:
+        RUNNERS, SHARE_BESIDE, OTHERS_RUN, TRAIN_NEEDS = live
+    RUNNERS = runners_of("40")  # (Stage 729) forty where the variable says so
+    SHARE_BESIDE, OTHERS_RUN, TRAIN_NEEDS = 6, RUNNERS - 6, 26
+    try:
+        if share_now(12, train=lambda: True, held=lambda: (0, {}, 0))[0] != 12:
+            bad.append("(Stage 722) on 40 runners a run beside an idle train's gate is not given its 12 shards")
+        if share_now(12, train=lambda: True, held=lambda: (40, {"stage.yml": 40}, 20))[0] != 6:
+            bad.append("(Stage 722) on 40 runners, others holding 40 (20 running): not SHARE_BESIDE's 6")
+    finally:
+        RUNNERS, SHARE_BESIDE, OTHERS_RUN, TRAIN_NEEDS = live
+    if [runners_of(v) for v in (None, "", "x", "40", "7", "9999")] != [20, 20, 20, 40, 20, 500]:
+        bad.append("(Stage 729) runners_of: 20 unset or not a number, 20 to 500")
+    if bad:
+        print("commit_gate --self-test: " + "; ".join(bad))
+        return 1
+    print("commit_gate --self-test: ok")
+    return 0
+
+
+def self_test_shares():
     bad = []
 
     def fake(commits, files, verdicts, trains=()):
@@ -463,8 +501,7 @@ def self_test():
         r = subprocess.run([sys.executable, "-I", alone], capture_output=True, text=True)  # (no argument: its usage, 2)
         if r.returncode != 2 or r.stderr:
             bad.append(f"alone, as stage.yml checks it out: exit {r.returncode}: {r.stderr.strip()[-200:]}")
-    print("commit_gate --self-test:", "ok" if not bad else "; ".join(bad))
-    return 1 if bad else 0
+    return bad
 
 
 if __name__ == "__main__":
