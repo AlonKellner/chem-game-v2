@@ -2253,7 +2253,7 @@ auto Lab::Impl::set_exchanges() -> void {
 			}
 			const double turn = turn_of(x), up = std::max(1e-2 * (g->height - g->level(held)), 0.0), r = 1e-2 * g->radius_inside(g->height - 1e-6);
 			const bool upside = turn > 0.5 * PI;
-			const double height = upside ? up : up * std::cos(turn) + 2.0 * r * std::sin(turn), mouth_z = upside ? 0.0 : up * std::cos(turn);
+			const double height = upside ? up : up * chem::portable::cos(turn) + 2.0 * r * chem::portable::sin(turn), mouth_z = upside ? 0.0 : up * chem::portable::cos(turn);
 			const double warm = std::max(kelvin(x.cell) - kelvin(air), 0.0);
 			double mixing = height > 0.0 && warm > 0.0 ? 0.2 * std::sqrt(chem::STANDARD_GRAVITY * warm / kelvin(air) * height) / height : 0.0;
 			mixing += world().meta(x.cell).stirring > 0.0 ? 1.0 : 0.0;

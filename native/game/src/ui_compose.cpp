@@ -1075,7 +1075,7 @@ auto Ui::Impl::compose() -> void {
 					shimmer::Shape shape = shimmer::of_wall(lip, room_k, mouth);
 					if (shape.half_width_m > 0.0) {
 						shape.side_delta = shape.side_growth = 0.0; // (no wall: no sides' layer, its plume whole from the lip)
-						const float c = std::cos(body.angle), sn = std::sin(body.angle);
+						const float c = static_cast<float>(chem::portable::cos(static_cast<double>(body.angle))), sn = static_cast<float>(chem::portable::sin(static_cast<double>(body.angle)));
 						const auto turned_at = [&](float x, float y) { return std::array<float, 2>{ body.pivot_x + (x - body.pivot_x) * c - (y - body.pivot_y) * sn, body.pivot_y + (x - body.pivot_x) * sn + (y - body.pivot_y) * c }; };
 						// (the rim's other end as tipped: the higher of its two turns is the one it has)
 						const float far_x = r.cx() - static_cast<float>(body.side) * 0.5f * r.w;
