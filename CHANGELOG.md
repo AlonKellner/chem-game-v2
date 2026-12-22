@@ -16,6 +16,36 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.835.1 (2026-12-22, Stage 834; the user's run over the cap does not crash)
+
+- `docs/TDD_834_FIRST_OVER_CAP.md`. Tooling only: no behaviour of the lab and no record moves.
+- A first run (the user's `make run`, every train's recheck) that finds every slot held runs over the cap as Stage 792
+  meant, instead of failing on a division by zero.
+
+## 0.835.0 (2026-12-22, Stage 835; the train's tier lines at its head)
+
+- `docs/TDD_835_TIER_AT_THE_HEAD.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train that puts its shares or its records made again on top of its last merge keeps the commit tier: the commit
+  carries the merge's Gate-Level and Gate-Must lines, with the records it makes again named. A branch of documents
+  alone no longer sends its train to the full tier.
+
+## 0.833.1 (2026-12-22, Stage 797; the Godot suite ends)
+
+- `docs/TDD_797_SUITE_ENDS.md`. No behaviour of the lab, no record and nothing a player hears moves.
+- The lab run headless does not play its sound (`LAB_SOUND=1` does): since Stage 715 the Godot suite hung at its end in one
+  CI run in six. The suite has a time limit, and fails by it.
+
+## 0.833.0 (2026-12-22, Stage 833; make records makes the digests on the runners)
+
+- `docs/TDD_833_RECORDS_ON_RUNNERS.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make records` makes the digest records on GitHub's runners (LOCAL=only: on this Mac), and the points of the stage's
+  own parted experiments here; `make verify-record ID=a,b` takes those alone.
+
+## 0.829.1 (2026-12-22, Stage 818; three rules in CLAUDE.md)
+
+- `docs/TDD_818_THREE_RULES.md`. Docs only: no behaviour of the lab and no record moves.
+- CLAUDE.md: digest records made on the runners, the long checks on main after the land, and always be working (the user).
+
 ## 0.829.0 (2026-12-22, Stage 829; a validation case's misread noted)
 
 - `docs/evaluation/VALIDATION.md`: the silver chloride in ammonia case's harness misreads (its "before" comes after the
