@@ -4148,16 +4148,64 @@ void Simulation::sideways() {
 			}
 			return out;
 		};
-		// the two surfaces at one level: what stands higher runs across from its topmost liquid
+		// (Stage 704) what runs across from side k's layer i lands on the other side at the height its density belongs at: merged
+		// into a layer alike it, else a layer of its own between the lighter over it and the denser under it (`where`, where
+		// given: each side's layers' places, those under a layer made moved a place)
+		const auto land = [&](int k, size_t i, std::vector<SpeciesAmount> &parcel, std::vector<size_t> *where) {
+			const int to = 1 - k;
+			const Column &into = *side[to];
+			std::vector<size_t> none;
+				const double rho_in = density(k, i);
+				const CellState &from_state = state(k, i);
+				const double from_k = kelvin(k, i);
+				size_t high = 0, low = 0, denser = 0, above = 0;
+				for (size_t j = 1; j < into.cells.size(); ++j) {
+					if (liquid(to, j)) {
+						high = high == 0 ? j : high;
+						low = j;
+						if (denser == 0 && density(to, j) > rho_in) {
+							denser = j;
+						}
+						if (denser == 0) {
+							above = j;
+						}
+					}
+				}
+				if (high == 0) {
+					across(k, i, 1, parcel);
+					return;
+				}
+				for (const size_t near : { above, denser }) {
+					if (near > 0 && contrast(table, from_state, from_k, state(to, near), kelvin(to, near)) < MERGE_BELOW) {
+						across(k, i, near, parcel);
+						return;
+					}
+				}
+				size_t at = denser > 0 ? denser : low + 1;
+				if (at >= into.cells.size()) {
+					at = low; // (no place under it: it mixes into the lowest)
+				} else if (!empty(state(to, at))) {
+					if (make_room(into, at)) {
+						for (size_t &w : where != nullptr ? where[to] : none) {
+							w += w >= at ? 1 : 0; // (those from `at` down a place)
+						}
+					} else {
+						at = denser > 0 ? denser : low; // (no room: it mixes into the nearest)
+					}
+				}
+				across(k, i, at, parcel);
+		};
+		// the two surfaces at one level: what stands higher runs across from its topmost liquid, landing where its density
+		// belongs (Stage 704: it went into the other's topmost, a dense solution mixed through the water there)
 		if (!joining) {
 			const Summary a = summary(0), b = summary(1);
 			const double ha = height_of(top, a.v / l.share), hb = height_of(top, b.v / r.share);
 			const int from = ha > hb ? 0 : 1;
-			const Summary &f = from == 0 ? a : b, &t = from == 0 ? b : a;
+			const Summary &f = from == 0 ? a : b;
 			const double dv = from == 0 ? a.v * r.share - b.v * l.share : b.v * l.share - a.v * r.share;
 			if (std::fabs(ha - hb) > LEVEL_WITHIN && f.high > 0 && dv > 0.0) {
 				std::vector<SpeciesAmount> amounts = part_of(cell(from, f.high), std::min(dv / volume(from, f.high), ACROSS_AT_MOST), PHASES_LIQUID);
-				across(from, f.high, t.high > 0 ? t.high : 1, amounts);
+				land(from, f.high, amounts, nullptr);
 			}
 		}
 		// The exchange by height: at each height the liquid runs across by the difference of the two sides' pressures
@@ -4279,51 +4327,11 @@ void Simulation::sideways() {
 					}
 					// what arrives on the other side from side k's layer i: at the height its density belongs at there
 					const auto intrude = [&](int k, size_t i, double part) {
-						const int to = 1 - k;
-						const Column &into = *side[to];
 						std::vector<SpeciesAmount> parcel = part_of(cell(k, i), part, PHASES_LIQUID);
 						if (parcel.empty()) {
 							return;
 						}
-						const double rho_in = density(k, i);
-						const CellState &from_state = state(k, i);
-						const double from_k = kelvin(k, i);
-						size_t high = 0, low = 0, denser = 0, above = 0;
-						for (size_t j = 1; j < into.cells.size(); ++j) {
-							if (liquid(to, j)) {
-								high = high == 0 ? j : high;
-								low = j;
-								if (denser == 0 && density(to, j) > rho_in) {
-									denser = j;
-								}
-								if (denser == 0) {
-									above = j;
-								}
-							}
-						}
-						if (high == 0) {
-							across(k, i, 1, parcel);
-							return;
-						}
-						for (const size_t near : { above, denser }) {
-							if (near > 0 && contrast(table, from_state, from_k, state(to, near), kelvin(to, near)) < MERGE_BELOW) {
-								across(k, i, near, parcel);
-								return;
-							}
-						}
-						size_t at = denser > 0 ? denser : low + 1;
-						if (at >= into.cells.size()) {
-							at = low; // (no place under it: it mixes into the lowest)
-						} else if (!empty(state(to, at))) {
-							if (make_room(into, at)) {
-								for (size_t &w : where[to]) {
-									w += w >= at ? 1 : 0; // (those from `at` down a place)
-								}
-							} else {
-								at = denser > 0 ? denser : low; // (no room: it mixes into the nearest)
-							}
-						}
-						across(k, i, at, parcel);
+						land(k, i, parcel, where);
 					};
 					for (int k = 0; k < 2; ++k) {
 						for (size_t i = 1; i < gives[k].size(); ++i) {
