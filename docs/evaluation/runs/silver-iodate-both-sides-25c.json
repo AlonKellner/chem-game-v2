@@ -1,0 +1,8 @@
+{
+	"format": "chem-evaluation-run/1",
+	"case": "silver-iodate-both-sides-25c",
+	"gap": {
+		"kind": "species",
+		"what": "silver iodate and the iodate ion: data/species.json holds neither (silver iodide, silver chloride and others only), so no solubility equilibrium of AgIO3, in water or in nitric acid"
+	}
+}

@@ -9,7 +9,7 @@ make check                      # the engine-free build, then every ctest entry
 make check AREA=core            # core | lab | all
 make check TC="sweeps*"         # one doctest filter in chem_tests (CHEM_SWEEP_WORLDS=n scales the conservation sweep)
 make check LTC="journal*"       # one in lab_tests (LSF="test_ui.cpp": one file); a filter builds its binary alone (Stage 190)
-make lab-tests                  # one binary built (chem-tests, chem-tool too), not the whole tree
+make lab-tests                  # one binary built (chem-tests, chem-tool, chemsim too), not the whole tree
 make quick                      # between commits: only what a change can affect (result cache)
 make gate                       # before every commit: core, ctest's fast tier (no entry over 10 s; GATE_FAST_S=0: all) within 30 s of the machine (GATE_TEST_BUDGET_S; 0: all), the extension, the Godot suite, goldens unchanged
 SKIP_GODOT=1 make gate          # every engine-free gate
@@ -445,6 +445,11 @@ nor is replaced by it.
   limit, `GATE_LIMIT_FACTOR` (10) times its planned seconds, `GATE_LIMIT_MIN_S` (300) to `GATE_LIMIT_MAX_S` (900),
   written at the end of the tree's `CTestTestfile.cmake` (a TIMEOUT of its own kept). A train's plan takes its stages'
   new entries' times from their branches' commit gates (`ci.py train-states`, `gate_cache.union_history`).
+  (Stage 760) **A hang names itself**: an entry under such a limit still running near it (30 s before, a tenth of it
+  where that is less) has its process's and its children's threads' stacks taken (gdb, installed on the runners by
+  `setup-linux`; else eu-stack; through `sudo -n` where Yama lets only ancestors trace) before ctest kills it: printed
+  in the job's log under `!! gate_cache: ENTRY still running at ...` and kept in the tree's `Testing/hangs/ENTRY.txt`.
+  Linux alone (`/proc`); `GATE_STACKS=0` off, `GATE_STACKS_LEAD_S` the lead.
 - (Stage 348) **What a train costs on CI is said with every train.** The conductor logs each train's run as CI's
   verdict comes in: its wall minutes, the minutes of them it waited for runners on its longest path, its
   runner-minutes by part, its shards' tests and setting up, the slowest (`land/train_costs.jsonl`); `make
@@ -680,7 +685,7 @@ re-recorded). Everything else that is long goes to GitHub's runners.
   one where it is late already. Three at a time took 4.5 hours a run, and the run waiting behind it started only then.
 - **Remote runs give way to the trains** (Stage 682, `docs/TDD_682_REMOTE_RUNS_GIVE_WAY.md`): a run of more than one
   job is held on this Mac while a train is at the runners and remote runs have six jobs already (`REMOTE_MOST`), and
-  pushed in its turn, after three hours at most. The keeper that pushes it outlives the session. `remote.py wait` says
+  pushed in its turn, after 15 minutes at most (Stage 755; 3 hours before), at most 16 jobs a minute. The keeper that pushes it outlives the session. `remote.py wait` says
   what it waits for and when it starts; `python3 -I tools/remote_hold.py list` lists what is held. `REMOTE_PRIORITY=1`
   goes past, for a fix of main's red alone. A newer run of the same command on the branch cancels the older
   (`REMOTE_KEEP=1` keeps both, to compare two trees). `python3 -I tools/ci.py waits 2026-12-21T09:00Z [UNTIL]`: how
