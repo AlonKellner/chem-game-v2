@@ -346,6 +346,13 @@
 			"tutorial": "tutorials/kc.json"
 		},
 		{
+			"id": "standard_addition",
+			"title": "Standard addition: iron in a salty water",
+			"summary": "Iron(III) in a brackish sample, as its red thiocyanate complex at 460 nm: once against standards in plain acid, once by adding known amounts of iron to the sample itself.",
+			"bench": "benches/standard_addition.json",
+			"tutorial": "tutorials/standard_addition.json"
+		},
+		{
 			"id": "spectra",
 			"title": "Atomic spectra: hydrogen's lines",
 			"summary": "Four discharge lamps (hydrogen, helium, mercury, neon) through the spectral viewer: each gas's own lines, and from hydrogen's red and blue-green the Rydberg constant.",
