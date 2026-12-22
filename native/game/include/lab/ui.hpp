@@ -325,6 +325,13 @@ public:
 	// text-to-speech; and an element pressed by its name, as Enter on it does (a screen reader's click; `menu`: as
 	// Shift+Enter): false where it is not on the screen
 	bool speak() const;
+	// (Stage 715, GAME_SPEC §13.22) the lab's sound: `frames` stereo frames (left, right) at `rate` Hz, made from the
+	// bench as the last frame left it (paused, it falls silent over a glide), the settings' volume and mute over it;
+	// every sample exactly 0 where nothing sounds. It waits for nothing: the stepping thread's steps are heard once
+	// collected. The settings' volume (0 to 1, chem-settings/1 `volume`) and mute (`mute`; M on the keyboard)
+	void sound(float *lr, int frames, int rate);
+	double volume() const;
+	bool muted() const;
 	bool press(std::string_view name, bool menu = false);
 	// (Stage 220) The author mode: a new bench (id "") or the bench of the experiment of this id, authored, as the
 	// list's "author a new bench" and a row's "author" do; false, with the reason, for none such or one that is a scene

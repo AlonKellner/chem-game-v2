@@ -1,0 +1,8 @@
+{
+	"format": "chem-evaluation-run/1",
+	"case": "hydrogen-calomel-cell-0.1n-acid-and-pressure",
+	"gap": {
+		"kind": "instrument",
+		"what": "a calomel electrode (Hg2Cl2, Hg), also calomel itself as a species, and a steel bomb to raise the hydrogen to 400 atm (a vessel bursts at 200 kPa by data/glassware.json; the room holds a gas to about 1 atm): data/electrodes.json has a hydrogen electrode but no calomel or mercury one"
+	}
+}

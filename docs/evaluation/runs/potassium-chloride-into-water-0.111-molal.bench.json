@@ -1,0 +1,10 @@
+{
+	"format": "chem-bench/2",
+	"note": "The evaluation's validation case potassium-chloride-into-water-0.111-molal (docs/evaluation/cases.json): Table 6's experiment 1370: 2.49038 g of KCl into 302.359 g of water at 298.136 K (24.986 C), the room the same (the lab has no adiabatic jacket). The calorimeter's energy equivalent 1732.2 J/K (the mean of 1735.041 and 1729.432): the water's 1265.1 J/K and a glass vessel's 467.1 J/K, 583 g of glass (0.8 J/g K).",
+	"grid": [56, 30],
+	"room": { "celsius": 24.986, "air_mol": 1000 },
+	"items": [
+		{ "id": "calorimeter", "kind": "vessel", "glassware": "beaker", "volume_ml": 1000, "wall": "glass", "wall_g": 583, "celsius": 24.986, "at": [14, 20], "contents": { "water": { "g": 302.359 } }, "label": "the calorimeter, 302.359 g of water" },
+		{ "id": "salt", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "celsius": 24.986, "at": [30, 21], "contents": { "potassium_chloride": { "g": 2.49038, "particles": 2000000 } }, "label": "2.49038 g of KCl" }
+	]
+}

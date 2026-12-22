@@ -56,6 +56,7 @@ TEST_CASE("sources: every species' thermodynamic row is the one cited (NIST, COD
 		{ builtin::copper_sulfate, -771.4, 109.2, 98.531 }, // NIST: CODATA; Chase's Cp
 		{ builtin::malachite, -1053.95, 166.3, 154.3 }, // Richardson and Brown 1974; Kiseleva et al. 1992
 		{ builtin::glass, -910.86, 41.46, 48.066 }, // quartz (Chase), a stand-in; Cp: ISO 3585's 0.8 J/g/K
+		{ builtin::quartz, -910.86, 41.46, 44.58 }, // (Stage 727) alpha-quartz (Chase 1998): Cp and S from the Shomate fit at 298.15 K
 		{ builtin::copper_sulfate_pentahydrate, -2279.7, 300.4, 280.0 }, // Atkins (NBS 1982 rounded)
 		{ builtin::copper_sulfate_trihydrate, -1684.31, 221.3, 205.0 }, // NBS 1982, p. 2-156
 		{ builtin::copper_sulfate_monohydrate, -1085.83, 146.0, 134.0 },
@@ -87,6 +88,12 @@ TEST_CASE("sources: every species' thermodynamic row is the one cited (NIST, COD
 	CHECK(near(0.8 * (SI + 2 * O), 48.066, 1e-4)); // glass: 0.8 J/g/K times SiO2's molar mass
 	CHECK(near(1.91 * (5 * C + 8 * H), 130.1, 1e-3)); // latex: the isoprene unit
 	CHECK(near(1.17 * (8 * C + 8 * H), 121.86, 1e-4)); // polystyrene foam: the styrene unit
+	{
+		// (Stage 727) alpha-quartz's Shomate fit (Chase 1998, 298-847 K) at 298.15 K: Cp and S
+		const double q = 298.15 / 1000.0;
+		CHECK(near(-6.076591 + 251.6755 * q - 324.7964 * q * q + 168.5604 * q * q * q + 0.002548 / (q * q), 44.58, 1e-3));
+		CHECK(near(-6.076591 * std::log(q) + 251.6755 * q - 324.7964 * q * q / 2.0 + 168.5604 * q * q * q / 3.0 - 0.002548 / (2.0 * q * q) - 27.96962, 41.46, 1e-3));
+	}
 	const double t = 298.15 / 1000.0; // water's liquid fit (Chase 1998, 298-500 K)
 	CHECK(near(-203.6060 + 1523.290 * t - 3196.413 * t * t + 2474.455 * t * t * t + 3.855326 / (t * t), 75.375, 1e-4));
 }
@@ -125,6 +132,7 @@ TEST_CASE("sources: molar masses are IUPAC's atomic weights, and molar volumes t
 		{ builtin::silver_chloride, AG + CL, 5.56 },
 		{ builtin::silver_oxide, 2 * AG + O, 7.14 },
 		{ builtin::barium_sulfate, BA + S + 4 * O, 4.49 },
+		{ builtin::quartz, SI + 2 * O, 2.65 }, // (Stage 727) the Handbook of Mineralogy's D(meas.)
 		{ builtin::barium_carbonate, BA + C + 3 * O, 4.43 },
 		{ builtin::calcium_carbonate, CA + C + 3 * O, 2.71 },
 		{ builtin::gypsum, CA + S + 4 * O + 2 * (2 * H + O), 2.32 },

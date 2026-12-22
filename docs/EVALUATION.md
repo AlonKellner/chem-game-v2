@@ -90,6 +90,8 @@ case may be its area's development case, marked so; an area has at most one.
 ## 4. The score
 
 - **The bench is written from the paper and frozen by its hash before its first run.** No value of the engine is set for a case.
+  (Stage 707, the inbox's request 192) A validation or test case written wrong may be mended and frozen again, its why in
+  `frozen.json`, only before any reading of it: the scorer marks a case read at its first reading and refuses it after.
 - **U_c** is what the uncertainty of the published conditions does to the result: the engine run at their ends.
 - **E = (engine − measured) / √(U² + U_c²).** A case is reproduced where |E| ≤ 1; one with several readings, where the root
   mean square of its E is.
@@ -151,6 +153,7 @@ transcript or its files, and Year1 mends nothing in the engine. These are rules,
 1. This protocol, the list, the split.
 2. The scorer, and the development cases: faults of the method found, not the engine's. (Stage 690: `tools/evaluate.py`;
    the twelve in `docs/evaluation/runs/`; what they found, `docs/TDD_690_EVALUATION_SCORER.md`.)
-3. The validation cases, reported in full to the sessions that mend the engine.
+3. The validation cases, reported in full to the sessions that mend the engine. (Stage 707: `docs/evaluation/VALIDATION.md`,
+   1 of 24 reproduced.)
 4. The first score of the test set. It is encrypted (§7) as soon as the environment exists, not only just before the score:
    until then its 24 cases are on one Mac alone.

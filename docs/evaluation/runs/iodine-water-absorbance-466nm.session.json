@@ -1,0 +1,13 @@
+{
+	"format": "chem-session/1",
+	"note": "iodine-water-absorbance-466nm: blanked on water at 466 nm, the iodine solution read soon after filling",
+	"bench": "iodine-water-absorbance-466nm.bench.json",
+	"script": [
+		{ "do": "wait", "seconds": 60 },
+		{ "do": "insert", "spectrophotometer": "spec", "cuvette": "c0", "onto": true },
+		{ "do": "blank", "spectrophotometer": "spec" },
+		{ "do": "remove", "spectrophotometer": "spec" },
+		{ "do": "insert", "spectrophotometer": "spec", "cuvette": "c1", "onto": true },
+		{ "note": "read", "do": "wait", "seconds": 5 }
+	]
+}
