@@ -244,6 +244,14 @@
         },
         "grades": {
           "type": "array"
+        },
+        "gas_layer": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 3,
+          "maxItems": 3
         }
       },
       "required": [

@@ -956,6 +956,14 @@ auto Lab::Impl::open_mouth(Item &x) -> void {
 }
 
 auto Lab::Impl::gas_around(const Item &x) const -> CellId {
+	// (Stage 753, GAME_SPEC §6 Gas layers) a vessel tipped over another, holding a gas of its own beyond the room's air
+	// (its layer's gases): its mouth opens into the other's gas, where what it pours lands (a heavy gas falls into it)
+	if (x.pours_into >= 0 && !x.inverted && x.tilt > 0.0 && world().meta(x.cell).layer_species[0] >= 0) {
+		const Item &into = items[static_cast<size_t>(x.pours_into)];
+		if (into.kind == Kind::Vessel && !into.retired && into.mouth.index >= 0 && world().edges()[static_cast<size_t>(into.mouth.index)].open && into.cell.index >= 0) {
+			return into.cell;
+		}
+	}
 	for (int k = x.stands_in, hops = 0; k >= 0 && hops < static_cast<int>(items.size()); k = items[static_cast<size_t>(k)].stands_in, ++hops) {
 		if (chamber_of(items[static_cast<size_t>(k)]) != nullptr) {
 			return items[static_cast<size_t>(k)].cell;
@@ -2093,6 +2101,7 @@ auto Lab::Impl::find_contacts(Item &x, const std::vector<CellId> &column) -> voi
 constexpr double MOUTH_SPECK = 1e-6;
 
 auto Lab::Impl::set_exchanges() -> void {
+	repoint_mouths(); // (Stage 753: a vessel tipped over another opens into it)
 	for (Item &x : items) {
 		if (x.kind != Kind::Vessel || x.burst || x.mouth.index < 0 || x.glassware.empty() || !world().edges()[static_cast<size_t>(x.mouth.index)].open ||
 				world().edges()[static_cast<size_t>(x.mouth.index)].conduit.count > 0) { // (Stage 94: a nozzle in a liquid exchanges no air)
@@ -2167,7 +2176,65 @@ auto Lab::Impl::set_exchanges() -> void {
 			}
 		}
 		const double dry = !wet ? 1.0 : MOUTH_SPECK * vapour > liquid ? 1.0 - liquid / (MOUTH_SPECK * vapour) : 0.0; // 1: none, or next to none
-		const double whole = gas_density(x.cell), inside = dry > 0.0 ? whole : 0.0, outside = gas_density(air);
+		// (Stage 721) its own gases beyond the room's air (more than twice its share of them; as many as an edge names,
+		// those most beyond it), its liquids' vapours not: (Stage 753) what lies as its gas's layer, and a wet vessel's
+		// gases by buoyancy
+		std::array<int32_t, 4> own{ -1, -1, -1, -1 };
+		if (!many) {
+			std::array<double, 4> beyond{};
+			const CellState &room_gas = world().snapshot_cell(air);
+			const auto gas_of = [&](const CellState &st) {
+				double n = 0.0;
+				for (size_t k = st.amount.first(); k < st.amount.size(); k = st.amount.after(k)) {
+					n += table().species(SpeciesId{ static_cast<int32_t>(k) }).phase == Phase::Gas ? static_cast<double>(st.amount[k]) : 0.0;
+				}
+				return n;
+			};
+			const double n_in = gas_of(over), n_room = gas_of(room_gas);
+			for (size_t k = over.amount.first(); n_in > 0.0 && n_room > 0.0 && k < over.amount.size(); k = over.amount.after(k)) {
+				const SpeciesId id{ static_cast<int32_t>(k) };
+				if (table().species(id).phase != Phase::Gas || std::find(vapours.begin(), vapours.end(), id.index) != vapours.end()) {
+					continue;
+				}
+				const double x_in = static_cast<double>(over.amount[k]) / n_in, x_room = static_cast<double>(room_gas.amount[k]) / n_room;
+				if (!(x_in > 2.0 * x_room + 1e-6)) {
+					continue;
+				}
+				size_t at = own.size();
+				for (size_t i = 0; i < own.size(); ++i) {
+					if (own[i] < 0 || x_in - x_room > beyond[i]) {
+						at = i;
+						break;
+					}
+				}
+				for (size_t i = own.size() - 1; at < own.size() && i > at; --i) {
+					own[i] = own[i - 1];
+					beyond[i] = beyond[i - 1];
+				}
+				if (at < own.size()) {
+					own[at] = id.index;
+					beyond[at] = x_in - x_room;
+				}
+			}
+		}
+		// (Stage 753, GAME_SPEC §6 Gas layers) its gas's height over its floor (its liquid's surface, or its bottom: the
+		// lowest point its gas reaches, tipped) and its mouth's (its lip's, tipped: H cos(turn); upside down, nought), and
+		// how fast its layer mixes: a vessel warmer than the room's air convects (a fifth of the free fall speed of its
+		// warmth over its height, sqrt(g dT/T H), over that height: design), a stirrer at once
+		{
+			const double turn = turn_of(x), up = std::max(1e-2 * (g->height - g->level(held)), 0.0), r = 1e-2 * g->radius_inside(g->height - 1e-6);
+			const bool upside = turn > 0.5 * PI;
+			const double height = upside ? up : up * std::cos(turn) + 2.0 * r * std::sin(turn), mouth_z = upside ? 0.0 : up * std::cos(turn);
+			const double warm = std::max(kelvin(x.cell) - kelvin(air), 0.0);
+			double mixing = height > 0.0 && warm > 0.0 ? 0.2 * std::sqrt(chem::STANDARD_GRAVITY * warm / kelvin(air) * height) / height : 0.0;
+			mixing += world().meta(x.cell).stirring > 0.0 ? 1.0 : 0.0;
+			const chem::CellMeta &m = world().meta(x.cell);
+			if (m.layer_species != own || std::fabs(m.gas_height - height) > 1e-6 || std::fabs(m.gas_mouth - mouth_z) > 1e-6 || std::fabs(m.gas_mixing - mixing) > 1e-3 * mixing) {
+				world().set_gas_layer(x.cell, own, std::max(height, 0.0), std::clamp(mouth_z, 0.0, std::max(height, 0.0)), mixing);
+			}
+		}
+		// (its gas's density at its mouth: what of a heavy layer lies under it drives nothing, a light one's at it all)
+		const double whole = gas_density_at_mouth(x.cell, kelvin(x.cell)), inside = dry > 0.0 ? whole : 0.0, outside = gas_density(air);
 		const bool buoyant = knob_on(x, knobs::Knob::ExchangeBuoyancy); // (Stage 269, M5 off: none)
 		// what crosses each way by buoyancy with its gas as dense as `rho` (m^3/s): (Stage 721) at its turn, a vessel tipped
 		// pouring its heavy gas out over its lip, the room's air in over the other; through a stopper's bore, or a lid's
@@ -2200,45 +2267,9 @@ auto Lab::Impl::set_exchanges() -> void {
 		// room's: more than twice its share of them), and the room's air comes in for them by bulk flow; its warm air is
 		// not swapped for the room's (a trace of a gas, as the room's air has or a little more, moved the whole exchange
 		// by the root of the weight it made, and with it the warm vessel's air: copper_cycle's beaker 18 C colder)
-		std::array<int32_t, 4> buoyant_own{ -1, -1, -1, -1 };
+		std::array<int32_t, 4> buoyant_own = wet && dry < 1.0 ? own : std::array<int32_t, 4>{ -1, -1, -1, -1 };
 		double share = 1.0;
 		if (wet && dry < 1.0 && !many) {
-			std::array<double, 4> beyond{};
-			const CellState &room_gas = world().snapshot_cell(air);
-			const auto gas_of = [&](const CellState &st) {
-				double n = 0.0;
-				for (size_t k = st.amount.first(); k < st.amount.size(); k = st.amount.after(k)) {
-					n += table().species(SpeciesId{ static_cast<int32_t>(k) }).phase == Phase::Gas ? static_cast<double>(st.amount[k]) : 0.0;
-				}
-				return n;
-			};
-			const double n_in = gas_of(over), n_room = gas_of(room_gas);
-			for (size_t k = over.amount.first(); n_in > 0.0 && n_room > 0.0 && k < over.amount.size(); k = over.amount.after(k)) {
-				const SpeciesId id{ static_cast<int32_t>(k) };
-				if (table().species(id).phase != Phase::Gas || std::find(vapours.begin(), vapours.end(), id.index) != vapours.end()) {
-					continue;
-				}
-				const double x_in = static_cast<double>(over.amount[k]) / n_in, x_room = static_cast<double>(room_gas.amount[k]) / n_room;
-				if (!(x_in > 2.0 * x_room + 1e-6)) {
-					continue;
-				}
-				// (the most beyond the room's, as many as an edge names)
-				size_t at = buoyant_own.size();
-				for (size_t i = 0; i < buoyant_own.size(); ++i) {
-					if (buoyant_own[i] < 0 || x_in - x_room > beyond[i]) {
-						at = i;
-						break;
-					}
-				}
-				for (size_t i = buoyant_own.size() - 1; at < buoyant_own.size() && i > at; --i) {
-					buoyant_own[i] = buoyant_own[i - 1];
-					beyond[i] = beyond[i - 1];
-				}
-				if (at < buoyant_own.size()) {
-					buoyant_own[at] = id.index;
-					beyond[at] = x_in - x_room;
-				}
-			}
 			const double without = buoyant_own[0] >= 0 ? gas_density_without(x.cell, vapours, kelvin(air)) : 0.0;
 			const double foreign = without > 0.0 ? (1.0 - dry) * through(without) : 0.0;
 			if (foreign > 0.0) {
@@ -2303,6 +2334,23 @@ auto Lab::Impl::gas_density(CellId cell) const -> double {
 	}
 	const double t = kelvin(cell);
 	return n > 0.0 && t > 0.0 ? world().room_pressure() * (kg / n) / (GAS_CONSTANT * t) : 0.0; // (Stage 101: at the room's)
+}
+
+// (Stage 753) its gas's density at its mouth's height, by its layer (its whole's where it has none), at a temperature
+auto Lab::Impl::gas_density_at_mouth(CellId cell, double kelvin) const -> double {
+	if (!(world().meta(cell).layered > 0.0) || !(world().meta(cell).gas_height > 0.0)) {
+		return gas_density(cell); // (no layer: its whole's, bit for bit)
+	}
+	const CellState &st = world().snapshot_cell(cell);
+	std::vector<double> x;
+	if (!world().gas_at(cell, st, world().meta(cell).gas_mouth, x) || !(kelvin > 0.0)) {
+		return 0.0;
+	}
+	double mass = 0.0; // kg a mole
+	for (size_t s = st.amount.first(); s < st.amount.size(); s = st.amount.after(s)) {
+		mass += x[s] * static_cast<double>(table().molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) })) * 1e-9;
+	}
+	return world().room_pressure() * mass / (GAS_CONSTANT * kelvin);
 }
 
 // (Stage 721) its gas's density less some of its species (a wet vessel's liquids' vapours), at a temperature

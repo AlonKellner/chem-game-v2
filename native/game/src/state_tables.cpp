@@ -897,6 +897,12 @@ Record<SavedCell> make_cell_record() {
 	}
 	f.push_back(derived<C>({ "meta.room" }, "the room's pressure, set by the world for every cell from the bench's (Stage 101)"));
 	f.push_back(derived<C>({ "meta.stirring", "meta.landing" }, "a stirrer's power and a stream's landing: set before each step by whoever acts (Stage 49, 51)"));
+	f.push_back(derived<C>({ "meta.layer_species", "meta.gas_height", "meta.gas_mouth", "meta.gas_mixing" }, "a gas's layer's gases, its height, its mouth's and its mixing: set before each step by whoever holds the vessel (Stage 753)"));
+	// (Stage 753, GAME_SPEC §6 Gas layers) a gas's layer: what lies as it, how long since, and what of its gases there were as
+	// the last exchange began: a save with none saves and digests as before
+	f.push_back(tuple<C>("gas_layer", { num<C>("layered", META(layered)), num<C>("age", META(layer_age)), num<C>("seen", META(layer_seen)) })
+			.when([](const C &c) { return c.meta.layered != 0.0 || c.meta.layer_age != 0.0 || c.meta.layer_seen != 0.0; })
+			.since(753));
 	f.push_back(derived<C>({ "meta.brim" }, "what a vessel's liquid may stand over its brim: set by the lab before each step from the liquid it holds (Stage 264)"));
 	f.push_back(derived<C>({ "meta.sealed" }, "kept by the world from its edges (V3, Stage 28)"));
 	f.push_back(derived<C>({ "meta.height" }, "a floor's height, set by the lab from where its vessel stands (Stage 94)"));

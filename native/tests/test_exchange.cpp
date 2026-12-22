@@ -370,3 +370,70 @@ TEST_CASE("exchange: a gas's dissolved form is its own atoms in solution, held a
 	CHECK(t.dissolved_of(builtin::hydrogen).index < 0);
 	CHECK(t.dissolved_of(builtin::water).index < 0); // (a liquid: none)
 }
+
+TEST_CASE("exchange: a gas's layer lies at the end its weight takes it to, its profile holds what the cell holds, it mixes at its rate, and its mouth reads it (Stage 753)") {
+	World::Builder b(builtin_species());
+	const CellId flask = b.add_rigid_cell("flask", 250e-6), air = b.add_cell("air"), room = b.add_reservoir("room", 293.15);
+	const EdgeId mouth = b.add_edge(flask, air, PHASES_GAS);
+	b.add_edge(flask, room, PHASES_NONE, 1000.0);
+	b.add_edge(air, room, PHASES_NONE, 1000.0);
+	const double gas = fills(250e-6, 293.15);
+	b.set_amount(flask, builtin::nitrogen, mol(0.7 * gas)).set_amount(flask, builtin::carbon_dioxide, mol(0.3 * gas)).set_temperature(flask, 293.15);
+	b.set_amount(air, builtin::nitrogen, mol(790.0)).set_amount(air, builtin::oxygen, mol(210.0)).set_temperature(air, 293.15);
+	std::string why;
+	auto world = b.build(&why);
+	REQUIRE_MESSAGE(world.has_value(), why);
+	const std::array<int32_t, 4> co2{ builtin::carbon_dioxide.index, -1, -1, -1 };
+	REQUIRE(world->set_gas_layer(flask, co2, 0.1, 0.1, 0.0) == Refusal::None);
+	// refused: a mouth over its gas, a negative height, a species not a gas
+	CHECK(world->set_gas_layer(flask, co2, 0.1, 0.2, 0.0) == Refusal::BadValue);
+	CHECK(world->set_gas_layer(flask, co2, -0.1, 0.0, 0.0) == Refusal::BadValue);
+	CHECK(world->set_gas_layer(flask, { builtin::water.index, -1, -1, -1 }, 0.1, 0.1, 0.0) == Refusal::BadValue);
+	const CellState state = world->snapshot_cell(flask);
+	world->settle_layer(flask, state, 1.0 / 60.0); // (all of its carbon dioxide came: it lies as the layer)
+	CHECK(world->meta(flask).layered == doctest::Approx(0.3 * gas).epsilon(1e-6));
+	std::vector<double> x;
+	double mean = 0.0;
+	const int n = 400;
+	double low = 0.0, high = 0.0;
+	for (int i = 0; i < n; ++i) {
+		REQUIRE(world->gas_at(flask, state, 0.1 * (i + 0.5) / n, x));
+		mean += x[static_cast<size_t>(builtin::carbon_dioxide.index)] / n;
+		(i == 0 ? low : high) = x[static_cast<size_t>(builtin::carbon_dioxide.index)];
+	}
+	MESSAGE("carbon dioxide's share: " << low << " at the floor, " << high << " at the mouth, " << mean << " by height (the cell's 0.3)");
+	CHECK(low > 0.9);
+	CHECK(high < 0.05);
+	CHECK(mean == doctest::Approx(0.3).epsilon(0.03));
+	// it mixes at its rate: a second at 1/s, e^-1 of it left
+	REQUIRE(world->set_gas_layer(flask, co2, 0.1, 0.1, 1.0) == Refusal::None);
+	world->settle_layer(flask, state, 1.0);
+	CHECK(world->meta(flask).layered == doctest::Approx(0.3 * gas * 0.36787944).epsilon(1e-6));
+	// its mouth reads it: the layer laid again, a minute open, less carbon dioxide out than the same mixed
+	const auto out_in_a_minute = [&](double height) {
+		World::Builder b2(builtin_species());
+		const CellId f2 = b2.add_rigid_cell("flask", 250e-6), a2 = b2.add_cell("air"), r2 = b2.add_reservoir("room", 293.15);
+		const EdgeId m2 = b2.add_edge(f2, a2, PHASES_GAS);
+		b2.add_edge(f2, r2, PHASES_NONE, 1000.0);
+		b2.add_edge(a2, r2, PHASES_NONE, 1000.0);
+		// (its air the room's: what is over the layer is the room's air, and crosses none)
+		b2.set_amount(f2, builtin::nitrogen, mol(0.7 * 0.79 * gas)).set_amount(f2, builtin::oxygen, mol(0.7 * 0.21 * gas)).set_amount(f2, builtin::carbon_dioxide, mol(0.3 * gas)).set_temperature(f2, 293.15);
+		b2.set_amount(a2, builtin::nitrogen, mol(790.0)).set_amount(a2, builtin::oxygen, mol(210.0)).set_temperature(a2, 293.15);
+		auto w2 = b2.build(&why);
+		REQUIRE_MESSAGE(w2.has_value(), why);
+		REQUIRE(w2->set_exchange(m2, 1e-3) == Refusal::None);
+		REQUIRE(w2->set_gas_layer(f2, co2, height, height, 0.0) == Refusal::None);
+		const int64_t at0 = w2->snapshot_cell(f2).amount[static_cast<size_t>(builtin::carbon_dioxide.index)];
+		Simulation sim(std::move(*w2), {});
+		sim.set_step_seconds(1.0 / 60.0);
+		for (int k = 0; k < 3600; ++k) {
+			sim.step();
+		}
+		return static_cast<double>(at0 - sim.world().snapshot_cell(f2).amount[static_cast<size_t>(builtin::carbon_dioxide.index)]);
+	};
+	const double layered_out = out_in_a_minute(0.1), mixed_out = out_in_a_minute(0.0);
+	MESSAGE("carbon dioxide out in a minute by diffusion: " << layered_out << " quanta from its layer, " << mixed_out << " mixed");
+	CHECK(mixed_out > 0.0);
+	CHECK(layered_out < 0.2 * mixed_out);
+	(void)mouth;
+}

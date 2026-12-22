@@ -2819,6 +2819,18 @@ void Simulation::exchange_gases() {
 			}
 		}
 	}
+	// (Stage 753, GAME_SPEC §6 Gas layers) a cell's layer settled as the exchange begins, and its gas read at its mouth's
+	// height: what of a heavy gas lies low is not at the mouth, what of a light one lies high is
+	std::map<int32_t, std::vector<double>> at_mouth;
+	for (const auto &[index, state] : began) {
+		const CellMeta &m = world_.meta(CellId{ index });
+		if (m.gas_height > 0.0 && m.layer_species[0] >= 0) {
+			world_.settle_layer(CellId{ index }, state, step_seconds_);
+			if (world_.meta(CellId{ index }).layered > 0.0) {
+				world_.gas_at(CellId{ index }, state, m.gas_mouth, at_mouth[index]);
+			}
+		}
+	}
 	for (const int32_t at : mouths) {
 		const auto i = static_cast<size_t>(at);
 		const Edge e = edges[i];
@@ -2826,6 +2838,8 @@ void Simulation::exchange_gases() {
 			continue;
 		}
 		const CellState &a = began.at(e.a.index), &b = began.at(e.b.index);
+		const auto layer_a = at_mouth.find(e.a.index), layer_b = at_mouth.find(e.b.index);
+		const std::vector<double> *read_a = layer_a == at_mouth.end() ? nullptr : &layer_a->second, *read_b = layer_b == at_mouth.end() ? nullptr : &layer_b->second;
 		double na = 0.0, nb = 0.0;
 		for (size_t s = either_from(a.amount, b.amount, 0); s < a.amount.size(); s = either_from(a.amount, b.amount, s + 1)) {
 			if (table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas) {
@@ -2863,9 +2877,17 @@ void Simulation::exchange_gases() {
 			if (!(rate > 0.0)) {
 				continue;
 			}
-			const double xa = static_cast<double>(a.amount[s]) * MOL_PER_QUANTUM / na, xb = static_cast<double>(b.amount[s]) * MOL_PER_QUANTUM / nb;
+			// (Stage 753) a layered cell's gas at its mouth's height
+			const double xa = read_a != nullptr ? (*read_a)[s] : static_cast<double>(a.amount[s]) * MOL_PER_QUANTUM / na;
+			const double xb = read_b != nullptr ? (*read_b)[s] : static_cast<double>(b.amount[s]) * MOL_PER_QUANTUM / nb;
 			double mol = std::fabs(xa - xb) / inverse * (1.0 - chem::exp(-rate * inverse * step_seconds_));
 			const bool down = xa > xb; // from a to b
+			// (Stage 753) read at a layer's mouth, never against the cells' means nor past them: the world's entropy is the
+			// means' (T2), and the air over a heavy layer, read there, would leave a cell whose mean holds less of it
+			if (read_a != nullptr || read_b != nullptr) {
+				const double ma = static_cast<double>(a.amount[s]) * MOL_PER_QUANTUM / na, mb = static_cast<double>(b.amount[s]) * MOL_PER_QUANTUM / nb;
+				mol = (ma > mb) == down && ma != mb ? std::min(mol, std::fabs(ma - mb) / inverse) : 0.0;
+			}
 			if (!burned.empty() && burned[s] != 0.0) { // (Stage 507)
 				// (never against its fraction nor past equal fractions, E1: what the burning adds may stop a gas, not turn it)
 				mol = std::clamp(mol + (down ? burned[s] : -burned[s]), 0.0, std::fabs(xa - xb) / inverse);

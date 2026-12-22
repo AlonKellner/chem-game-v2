@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 753; a gas's layer, one cell with a profile by height)
+
+- **A heavy gas lies in a layer** (plumes P3, T-SEP-14; the inbox's q286, on the user's behalf): a vessel's own gases
+  beyond the room's air lie at its floor (heavy) or under its top (light), one cell with a profile by height, the user's
+  rule for gradients. Its mouth reads the gas at its height: carbon dioxide in a beaker stays while air is over it, and
+  spills once it reaches the rim; hydrogen at the top leaves at once.
+  - **Poured into another**: a jar tipped over a beaker opens into it, and what it pours lands in the beaker and lies
+    there (before, a poured gas went to the room's air, though it was drawn falling into the beaker).
+  - **Mixed** by a vessel's warmth (convection) and a stirrer; its edge widens by diffusion.
+  - **Records** of vessels holding a gas of their own move (listed for the user after the land).
+
 ## Unreleased (2026-12-22, Stage 721; a heavy gas poured, and spread over the bench)
 
 - `docs/TDD_721_POURED_GAS.md` (GAME_SPEC §4 a vessel's mouth, §12.5 A mouth's gas, §18 SM1; plumes P2, the inbox's q223

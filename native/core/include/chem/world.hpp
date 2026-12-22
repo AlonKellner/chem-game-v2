@@ -339,6 +339,17 @@ struct CellMeta {
 	// what it entrains of the layers under it up into the top. Set by whoever
 	// pours, before each step; a rate the column reads, not state.
 	double landing = 0.0;
+	// (Stage 753, GAME_SPEC §6 Gas layers) A gas's layer, one cell with a profile by height (the user's rule of
+	// 2026-12-19: never many cells). Set by whoever holds the vessel, before each step (rates, not state): the gases
+	// that lie as a layer (`layer_species`, up to four; -1: no more), the height of its gas from its floor (its liquid's
+	// surface, or its bottom) to its highest point (`gas_height`, m; 0: none, the cell mixed), its mouth's height over
+	// that floor (`gas_mouth`, m: what its gas exchange reads its gas at) and how fast its layer is mixed into the rest
+	// (`gas_mixing`, 1/s: a warm floor's convection, a hand, a stirrer). State: of those gases, `layered` mol lie as the
+	// layer, at the end their weight takes them to (heavy: the floor; light: the top), `layer_age` s since they lay
+	// (its edge's width sqrt(pi D age)), and `layer_seen` mol of them were there as the last exchange began
+	std::array<int32_t, 4> layer_species{ -1, -1, -1, -1 };
+	double gas_height = 0.0, gas_mouth = 0.0, gas_mixing = 0.0;
+	double layered = 0.0, layer_age = 0.0, layer_seen = 0.0;
 	// (Stage 420, GAME_SPEC §6 Its field) A column's acceleration down its depth, on its top: `field` at its liquid's
 	// surface, m/s^2, and `field_gradient` its rise a metre deeper, 1/s^2 (a swing bucket's w^2 sin^2 theta). Set by
 	// whoever holds the vessel, before each step; a rate the column reads, not state. Standard gravity until set.
@@ -1232,6 +1243,15 @@ public:
 	Refusal set_stirring(CellId cell, double watts);
 	// the speed what drains into a cell lands at, m/s (Stage 51): at any time (a rate, as a drain's)
 	Refusal set_landing(CellId cell, double speed);
+	// (Stage 753) a gas cell's layer: its gases (-1: no more; each a gas of the table), its gas's height and its mouth's
+	// over its floor (m, finite, at least nought; the mouth no higher than the gas) and its mixing (1/s, at least nought):
+	// at any time (rates, as a stirrer's). A height of nought mixes it (its layer gone)
+	Refusal set_gas_layer(CellId cell, const std::array<int32_t, 4> &species, double height, double mouth, double mixing);
+	// (Stage 753) its gas's share by species at `z` m over its gas's floor, by its layer (its whole cell's mean where it
+	// has none): `out` sized to the table's species, mole fractions of its gas (nought where none). False: no gas
+	bool gas_at(CellId cell, const CellState &state, double z, std::vector<double> &out) const;
+	// (Stage 753) its layer settled as a step's exchange begins, its state then (Simulation's, once a step)
+	void settle_layer(CellId cell, const CellState &state, double seconds);
 	// (Stage 420) a column's field on its top: `surface` m/s^2 at its liquid's surface (above nought, finite), rising by
 	// `gradient` 1/s^2 a metre deeper (at least nought, finite): at any time (a rate, as a stirrer's)
 	Refusal set_field(CellId top, double surface, double gradient);

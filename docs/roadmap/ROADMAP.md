@@ -330,7 +330,7 @@ inside a layer, cells where it is strong. Stage 316 lands before T-SEP-3, 411 be
 | T-SEP-11 | **Floating and banding:** light grains rising by the law, a bead at its isopycnic height, a sol's atmosphere; `density_column` (year 1), `atmosphere` (year 3). Stage 485 (`docs/TDD_485_FLOATING_AND_BANDING.md`): the rising set, bands, FL1, `density_column`; the atmosphere left. **Partly: Stage 485; left: a sol's atmosphere, `atmosphere`.** | S–M | Stage 316, T-SEP-8 | R-SEP-3, R-SEP-6 |
 | T-SEP-12 | **Size classes:** several per solid; `size_by_settling`, `batch_settling`, `spin_law` (year 2). Stage 509 (`docs/TDD_509_SIZE_CLASSES.md`): the kernel's classes; Stage 513 (`docs/TDD_513_SIZES_SETTLE.md`): their settling, what a pour takes; Stage 522 (`docs/TDD_522_MIXED_SIZES.md`): a jar of several sizes, a cloud's top read, the three experiments. **Done: Stages 509, 513, 522.** | M–L | Stage 316 | R-SEP-3, R-SEP-6 |
 | T-SEP-13 | **Two liquids part in time:** an emulsion's drops by the Kynch flux; shaking; a separating funnel; `emulsion` (year 1). Stage 560 (`docs/TDD_560_DROPS_THAT_PART.md`: drops, shaking, `emulsion`), 569 (the funnel), 572 (extraction), 581 (spun), 605 (soap), 623 (triiodide). **Done: Stages 560, 569, 572, 581, 605, 623.** | L | Stage 316, T-SEP-9; weighed with T-ORG-4 | R-SEP-3, R-SEP-6, T10 |
-| T-SEP-14 | **Gas layers** (approved separately): the headspace as stacked gas cells. **Open.** | L–XL | T-SEP-7 | R-SEP-8 |
+| T-SEP-14 | **Gas layers** (approved separately): the headspace's layers, one cell with a profile by height (q286). **Built: Stage 753.** | L–XL | T-SEP-7 | R-SEP-8 |
 
 ### T-FND, T-GEN, T-PACK: the general laws and the engine's packs (`GENERAL_LAWS.md`, `PACKS.md`; the user, 2026-12-14)
 
