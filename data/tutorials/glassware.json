@@ -138,7 +138,7 @@
 		},
 		{
 			"title": "10 mL by the beaker's graduation",
-			"text": "Pick up the water and click the 50 mL beaker, right-click it, type 10 and click \"pour\". Then right-click it and click \"+ mL\".",
+			"text": "Pick up the water and right-click the 50 mL beaker, type 10 and click \"pour\". Then right-click it and click \"+ mL\".",
 			"why": "A beaker's marks are rough: its class allows some 5 % between a mark and its volume. It is for holding, not for measuring. The pour's 10 is only the bottle's guess, by its own rough marks: what this glass reads is what it measured.",
 			"checks": [
 				{
@@ -183,7 +183,7 @@
 		},
 		{
 			"title": "Into the receiving beaker",
-			"text": "Pick up the 50 mL beaker and click the receiving beaker, drag the slider to the end and click \"pour\". Then right-click the balance and click \"+ mass\".",
+			"text": "Pick up the 50 mL beaker and right-click the receiving beaker, drag the slider to the end and click \"pour\". Then right-click the balance and click \"+ mass\".",
 			"checks": [
 				{
 					"text": "the water in the receiving beaker",
@@ -225,7 +225,7 @@
 		},
 		{
 			"title": "10 mL by the measuring cylinder",
-			"text": "Right-click the balance and click \"tare\". Pick up the water and click the 25 mL measuring cylinder, type 10 and click \"pour\". Then right-click it and click \"+ mL\".",
+			"text": "Right-click the balance and click \"tare\". Pick up the water and right-click the 25 mL measuring cylinder, type 10 and click \"pour\". Then right-click it and click \"+ mL\".",
 			"why": "A 25 mL cylinder is read to 0.5 mL and is good to 0.25 mL (ISO 4788): 2.5 % of 10 mL. The pour's 10 is only the bottle's guess, by its own rough marks: what this glass reads is what it measured.",
 			"checks": [
 				{
@@ -298,7 +298,7 @@
 		},
 		{
 			"title": "Into the receiving beaker",
-			"text": "Pick up the cylinder and click the receiving beaker, drag the slider to the end and click \"pour\". Then right-click the balance and click \"+ mass\".",
+			"text": "Pick up the cylinder and right-click the receiving beaker, drag the slider to the end and click \"pour\". Then right-click the balance and click \"+ mass\".",
 			"checks": [
 				{
 					"text": "its mass recorded",
@@ -332,7 +332,7 @@
 		},
 		{
 			"title": "10 mL by the burette",
-			"text": "Right-click the balance and click \"tare\". Pick up the water and click the burette, type 40 and click \"pour\". Then right-click the burette and click \"+ mL\".",
+			"text": "Right-click the balance and click \"tare\". Pick up the water and right-click the burette, type 40 and click \"pour\". Then right-click the burette and click \"+ mL\".",
 			"why": "A burette is read to 0.01 mL and is good to 0.05 mL (ISO 385): 0.5 % of 10 mL. It is filled well over what is wanted, and what it delivers is the difference of two readings, on a scale that counts down from the top.",
 			"checks": [
 				{
