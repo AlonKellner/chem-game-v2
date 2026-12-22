@@ -46,7 +46,19 @@ Each case is said.
 
 ## Measured
 
-(Phase 3: one entries check run both ways on the same tip; runner-minutes from `ci.py cost`.)
+Runner-minutes from `ci.py cost`; each check was run both ways on the same tip.
+
+`AREA=lab RE='^lab_tests\.(pour|filter|decant|funnel)'` (24 entries) on dacf55f59, its gate run 51139290192:
+
+| | Run | Runner-minutes | What ran |
+|---|---|---|---|
+| Before (`THOROUGH=1`) | 51152120192 | 7: build 4, 1 shard 2 | built (warm objects, Stage 543), 24 entries |
+| After | 51152115684 | 4: build job 4, no shard | the gate's kit; 0 entries: all 24 passed at their keys |
+
+The build job of the reuse run still restored the compiler cache and the objects (1.5 min of setup), the generators'
+outputs, and packed and uploaded a kit no shard read (0.75 min). Since then, the kit is taken before the runner is set
+up (`remote.py take`): taken, no compiler cache, objects or generators' outputs are fetched, and no kit is packed for no
+shard.
 
 ## Checks
 
