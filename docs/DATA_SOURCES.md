@@ -5209,6 +5209,25 @@ ones; low for the four estimated. The fragrance labels (GoodScents, Leffingwell)
 reference and are in no row yet: since the user's decision of 2026-12-21 (the row above) they may be, and the stage
 that describes a compound from every source together puts them there.
 
+## The table of smells (Stage 684)
+
+`data/smell/table.json` (`docs/TDD_684_SMELL_TABLE.md`), baked by `make smell-bake` from the rows above. **A part of its
+own, under CC BY-NC 4.0** (`data/smell/LICENSE.md`, `CREDITS.md`). Its numbers stand by column under the source each is of:
+
+| Column | Source | What was read | Held to | Confidence |
+|---|---|---|---|---|
+| `thresholds/abraham_2012` | Abraham et al. 2012, Chem. Senses 37:207 | the odour detection threshold in air, from log(1/ODT) with ODT in ppm by volume | `test_smells.cpp`: hydrogen sulfide 0.00041, ammonia 1.5, methanethiol 0.00007, sulfur dioxide 0.87 | High for the order of magnitude: laboratories differ by a factor of ten on one compound |
+| `thresholds/nagata_2003` | Nagata 2003, Table 2 | nine compounds, read at the source by hand | `test_smells.cpp`: trimethylamine 0.000032, propane 1,500, ozone 0.0032, nitrogen dioxide 0.12 | as above |
+| `thresholds/oecd_1996` | OECD SIDS 1996 | benzaldehyde, 0.2 mg/m3 | `test_smells.cpp`, at 24.45 L/mol | as above |
+| `thresholds/hsdb` | the Hazardous Substances Data Bank's statements (PubChem) | the logarithms' mean of the amounts given, moved down by 0.80 of a decade onto Abraham's scale (155 compounds in both) | calibrated | Medium: many methods |
+| `thresholds/structure` | Stage 593's student | an estimate from the structure; the game says it is one | estimated, 1.0 to 1.2 decades | Low |
+| `pleasantness/keller_2016` | Keller and Vosshall 2016, BMC Neurosci. 17:55 | the raters' mean of 0 to 100, about 50 and times 1.4 | `test_smells.cpp`: butyric acid 21.07, isoamyl acetate 59.28, benzaldehyde 61.51 | High for the means |
+| `pleasantness/words` | a ridge on Keller's ratings from the row's words | 336 molecules; r 0.63 on those it did not see | estimated | Low to medium |
+| `pleasantness/author`, `look_of` | — | choices | design | — |
+| `looks` | sixteen numbers a look, found by gradient so that an encoder reads the row's words in it | Stages 639, 654, 659 | the research's own measures (`bench/smell/tell.json`) | — |
+
+**Left out:** Haz-Map's thresholds. Its terms could not be read (2026-12-21), so no row rests on it.
+
 ## Sodium dodecyl sulfate (Stage 605)
 
 GAME_SPEC §6 "Drops", Soap; `docs/TDD_605_SOAP.md`. Read 2026-12-20, from the pages named. Gated in

@@ -3,7 +3,9 @@
 The research and training pipeline of the smell track (`docs/roadmap/SMELL.md`, T-SMELL): a compound's smell
 predicted from its structure, a mixture's smell point, candidate looks, mappings from smell space to a look's
 parameters, and their cross-validated ranking. It has an environment of its own and is outside every gate; the game
-reads nothing here.
+reads nothing here. What the game reads is baked from it (Stage 684): `data/smell/table.json`, a part under CC BY-NC
+4.0 with its own licence and credits, checked by `tools/smell_rows.py` (Python's own library alone) and read by
+`lab/smells.hpp`.
 
 ```bash
 make smell-env      # the pipeline's interpreter (uv, Python 3.12) in ~/Library/Caches/chem-game-v2/smell/venv
@@ -83,6 +85,10 @@ The game ships a table of smells, looked up, not a model (the user, 2026-12-20).
    Mirror images that smell differently are two rows (the carvones), each with its own `smiles`.
 4. **`make smell-table`**: refused, with every reason said, while a row is a draft, lacks a part, or a species has
    no row; else it prints each row's words of experience, its nearest rows, and the record (`RECORD=1`).
+5. **Its look and the game's table**: `make smell-found WIDE=1 NAME=<table> ... ADD=` finds the new row's look
+   against the kept table as it stands; `make smell-bake NAME=<table>` writes `data/smell/table.json` from it and
+   checks it (`tools/smell_rows.py`). The file is never edited by hand: a settled row changed and not baked again
+   fails the gate (`smell_rows`).
 
 How the draft's numbers are made (`smell/lab.py`):
 

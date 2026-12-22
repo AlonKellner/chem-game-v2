@@ -1,5 +1,23 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 684; the table of smells in the game's data, and its reader)
+
+- `docs/TDD_684_SMELL_TABLE.md` (T-SMELL-5d; R-SMELL-1, R-SMELL-8). Nothing shows a smell yet: no digest, record or
+  session moves.
+- **`data/smell/table.json`** (the user, 2026-12-21: "Publish them"; licence by the inbox): 1,171 compounds, 1,170
+  with their composed words (up to six, from every source together), 685 odourless, 579 looks of sixteen numbers;
+  thresholds, pleasantness and irritants by column under their sources. A part of its own under CC BY-NC 4.0
+  (`data/smell/LICENSE.md`, `CREDITS.md`), a file beside the game and not in the binary: a copy without it is whole
+  and nothing smells. Baked by `make smell-bake NAME=wide16` (Stage 659's table), never edited by hand.
+- **Its check** (`tools/smell_rows.py`; ctests `smell_rows`, `smell_rows_self_test`): a gas or vapour of the game
+  with neither a row nor a place among the odourless fails with the command to run (`make smell-row ID=`); a settled
+  row changed and not baked again fails; ten entries of `data/sources.json` (`from_structure`, `from_words`) and the
+  part's entries not stale where it is absent (`check_sources.py` `PARTS`).
+- **Its reader** (`lab/smells.hpp`: `Smells::read`, `of_species`, `named`, `odourless`, `without`) and `chem_tool
+  smell [SPECIES|NAME...]`; a package carries the part's licence and credits where the copy has it.
+- **What others wrote taken out**: the labels copied from fragrance lists out of the records and the lab's rows (the
+  scores stay); Haz-Map's numbers out (its terms unread).
+
 ## Unreleased (2026-12-21, Stage 659; a look from several starts, a description from every source, an edge that learns its softness)
 
 - `docs/TDD_659_SMELL_STARTS_AND_SOURCES.md` (T-SMELL-5c2; R-SMELL-9, R-SMELL-1). Research tools only
