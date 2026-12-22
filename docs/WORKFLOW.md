@@ -1197,6 +1197,39 @@ estimators' records still wait for `APPROVED=1`.
   is main's or the branch's (the user's rule, 2026-11-29); else it stops with what moved, and
   `make pre-land APPROVED=1` takes them once the user approved.
 
+## Playing by text (Stage 686)
+
+The game played with no window and no GPU, by the names of what is on the screen: to try a feature of yours as a player
+meets it, at any point of an experiment, in a second or two a line. `chem_tool play` (GAME_SPEC §13.21) takes a line and
+answers with what changed.
+
+```bash
+make core                                       # once: it plays this worktree's game
+python3 -I tools/play.py open fizz              # an id of data/experiments.json: its screen, and the commands
+python3 -I tools/play.py do 'click item:jar' 'right item:flask' 'click panel:tip:malachite'
+python3 -I tools/play.py do look                # everything on the screen by name; `read`: what is written on it
+python3 -I tools/play.py do 'wait 60'           # it ends early at a step passed or a notice
+python3 -I tools/play.py do 'report confused: which of the two is the acid?'
+python3 -I tools/play.py close                  # what was told, the report and the journal's replay command
+```
+
+- **What you see is a player's**: a name not on the screen is refused. A panel that is closed, a tab, a row of the cabinet
+  or the list out of sight and a readout that follows the pointer have to be come to as a player does: `click` its
+  button or tab, `wheel cabinet down 3`, `hover item:flask` and then `read`.
+- **`report stuck:`** says you could not do it, **`report confused:`** that you did not understand it. Say it in the words
+  that confused you: those are what a tutorial's or a puzzle's author needs. `bug:` and `note:` for the rest.
+- A play is kept between shell calls by a small process of its own, which ends by itself after half an hour with nothing
+  asked. `--name` keeps two at once; `--actions N` ends it at N actions.
+- By a script: `chem_tool play fizz --script FILE --journal OUT --report OUT`, a line an action, `#` a comment.
+- It is no picture: a look, a colour or a motion is still judged on the screen (`make run`, the smooth walk).
+
+**A model as the beginner** (Stage 688, `docs/TDD_688_A_MODEL_AS_THE_BEGINNER.md`): `python3 -I tools/beginner.py fizz`. A run of
+Claude Code apart from every session plays the tutorial by the same lines, given nothing but the screen, and tells what it
+could not do and what it did not understand, apart. **It spends the user's plan: ask the inbox before each play by a
+model** (`make ask KIND=question`); playing by text yourself needs no asking. Started by hand only, one at a time, never by a
+make, a gate or a schedule. Its next use is on puzzles, once some can be played; tutorials are not played so any more (the
+user, 2026-12-21).
+
 ## A compound's smell (Stage 637)
 
 The game ships a table of smells, looked up (the user, 2026-12-20: `docs/roadmap/SMELL.md` §9). A compound's smell
