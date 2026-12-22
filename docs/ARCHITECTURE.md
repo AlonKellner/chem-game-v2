@@ -1003,6 +1003,9 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 739, `docs/TDD_739_CHEMSIM_MANUAL.md`) `chemsim help --man` (the manual from the verbs' table);
   `tools/chemsim_dist.py` (`make chemsim-dist`): the tarball and its smoke; `.github/workflows/chemsim.yml`: Linux x64's,
   by hand. Tests: `chemsim_man`, `chemsim_dist`, `chemsim_dist_self_test`.
+- (Stage 809, `docs/TDD_809_CHEMSIM_FOLLOW_UPS.md`) `folder.cpp`'s `edit::setting` (a settings file edited in its
+  text); `words.cpp`'s `command_to_words` (`check --words`); `lab.cpp`'s `Every`, `command_every` (`run --every`); the
+  `distillation` template (`data/benches/distillation.json`); `chemsim.yml`'s `windows` job. Test: `chemsim_every`.
 
 ## `native/hosts/godot/`
 
