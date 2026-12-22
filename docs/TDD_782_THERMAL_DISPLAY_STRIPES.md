@@ -45,7 +45,7 @@ Camera's display at an LCD pixel of 4.8 and of 24 screen pixels, the most a pixe
 | 782.1 | The cause found (the subpixels drawn at every view; the span cut) | done |
 | 782.2 | `lit_along`; the mean under 8 screen pixels an LCD pixel, the subpixels from 16 | done |
 | 782.3 | Pictures before and after (1x, 2.4x, 14.6x); the test | done |
-| 782.4 | The ask | |
+| 782.4 | The ask (request 374: signed provisionally by the inbox, on the user's behalf; the user looks after) | signed |
 
 ## Open
 
