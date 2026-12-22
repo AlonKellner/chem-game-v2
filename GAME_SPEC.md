@@ -8247,6 +8247,11 @@ stand on.
     number, some twelvefold in activity) and which rod is positive.
   - `solution_heat`'s report (Stage 673; experiment 24) asks also for the heat of hydration, by Hess's law from its two
     beakers (−79.15 kJ/mol).
+  - `metal_unknown`, *a metal unknown* (Stage 752): two lumps, 10 g and 12 g, each weighed and dropped into a 25 mL
+    cylinder read before and after (its 0.5 mL marks: half a graduation of some 1.4 mL is ±18 %). The densities, 7.14
+    and 8.89 g/cm³, each take in iron's 7.87 within what the cylinder supports; a second property settles them: the
+    second lump in dilute hydrochloric acid gives no gas (copper; iron would fizz), the first in iron(II) sulfate is
+    coated with iron (zinc; iron would not change). Its report: both densities, and each metal as a choice.
   - Stage 101's, the room's pressure (`docs/TDD_101_PRESSURE_AROUND.md`):
     - `mountain` ("Boiling up a mountain"): a laboratory about 3 km up, its room at 70 kPa: a beaker of water at full
       flame boils at 90 °C and stays there. Its report: the boiling temperature, and where the same water boils by
