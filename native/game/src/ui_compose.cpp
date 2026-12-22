@@ -177,7 +177,7 @@ auto Ui::Impl::note_plumes(const ItemView &v, Flowing &f) -> void {
 	std::erase_if(f.plumes, [&](const Flowing::Plume &p) { return now_s - p.at > ARRIVE_S && plume_kept(f, p, now_s) < PLUME_GONE; });
 	const double came = f.landed >= 0.0 ? v.landed_ml - f.landed : 0.0;
 	f.landed = v.landed_ml;
-	if (came > 0.0 && f.theta > 0.0 && v.landed_drops && v.landed_g > 0.0 && v.liquid_nu > 0.0 && v.liquid_cm > 0.0 && !v.landed_from.empty() && !(v.split > 0.0)) {
+	if (came > 0.0 && f.theta > 0.0 && v.landed_drops && v.landed_g > 0.0 && v.landed_nu > 0.0 && v.liquid_cm > 0.0 && !v.landed_from.empty() && !(v.split > 0.0)) {
 		// its radius (all that came, as one drop), its buoyant Reynolds number, its ring's start (Peck and Sigurdson's
 		// sixth of its landing speed: data/drop_plume.json), its floor in its radii
 		Flowing::Plume p;
@@ -185,7 +185,7 @@ auto Ui::Impl::note_plumes(const ItemView &v, Flowing &f) -> void {
 		p.a_cm = chem::portable::cbrt(3.0 * came / (4.0 * PI));
 		const double a = p.a_cm / 100.0, sinks = std::sqrt(v.landed_g * a); // (its buoyant speed, m/s)
 		p.unit_s = a / sinks;
-		p.run = &dp::nearest(sinks * a / v.liquid_nu, dp::ring_of_landing() * v.landed_m_s / sinks, v.liquid_cm / p.a_cm);
+		p.run = &dp::nearest(sinks * a / v.landed_nu, dp::ring_of_landing() * v.landed_m_s / sinks, v.liquid_cm / p.a_cm);
 		// (its own: a hash of the second it landed at, so the same drop is drawn alike at every frame and in every run)
 		uint64_t h = 1469598103934665603ULL;
 		const unsigned char *b = reinterpret_cast<const unsigned char *>(&p.at);

@@ -1641,7 +1641,7 @@ auto Lab::Impl::plume_numbers(const Item &x, ItemView &v) const -> void {
 	v.landed_drop_ml = from.drop_m3 * 1e6;
 	v.landed_m_s = x.landed_m_s;
 	v.landed_g = chem::STANDARD_GRAVITY * (drop_rho - held_rho) / held_rho;
-	v.liquid_nu = chem::cell_liquid_viscosity(table(), b, kelvin(x.cell)) / held_rho;
+	v.landed_nu = chem::cell_liquid_viscosity(table(), b, kelvin(x.cell)) / held_rho;
 	v.liquid_cm = std::max(shape_of(g).level(held.condensed * 1e6) - g->floor, 0.0);
 }
 

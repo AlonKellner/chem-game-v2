@@ -159,7 +159,7 @@ TEST_CASE("plume: the lab counts what lands in a vessel, from which and as drops
 	run(R"({"do": "wait", "seconds": 4})");
 	const lab::ItemView f = flask();
 	MESSAGE("landed " << f.landed_ml << " mL from '" << f.landed_from << "' (drops " << f.landed_drops << ", each " << f.landed_drop_ml << " mL at " << f.landed_m_s << " m/s, g' " << f.landed_g
-	                  << " m/s^2), its liquid's nu " << f.liquid_nu << " m^2/s and depth " << f.liquid_cm << " cm, the landing's blend " << f.landing_blend_s << " s");
+	                  << " m/s^2), its liquid's nu " << f.landed_nu << " m^2/s and depth " << f.liquid_cm << " cm, the landing's blend " << f.landing_blend_s << " s");
 	CHECK(f.landed_ml > 0.05);
 	CHECK(f.landed_from == "burette");
 	CHECK(f.landing_blend_s > 0.0);
@@ -171,7 +171,7 @@ TEST_CASE("plume: the lab counts what lands in a vessel, from which and as drops
 	CHECK(f.landed_m_s > 0.1);
 	CHECK(f.landed_g > 0.0);
 	CHECK(f.landed_g < 0.2);
-	CHECK(f.liquid_nu == doctest::Approx(1.0e-6).epsilon(0.1));
+	CHECK(f.landed_nu == doctest::Approx(1.0e-6).epsilon(0.1));
 	CHECK(f.liquid_cm > 1.0);
 	run(R"({"do": "cap", "item": "burette", "to": 0})");
 	CHECK(f.blend_s == 0.0); // (nothing stirs it)
