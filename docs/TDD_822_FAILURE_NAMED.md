@@ -28,6 +28,16 @@ Sep could not reproduce it: the save is the state after, and the hand's gesture 
 - `smoke.c` (the C API): a lab that runs names no failure.
 - ctest `catalogue_names`, `catalogue_names_self_test`.
 
+## Findings
+
+- The screen's journal is the replay: the Godot host records every session (Stage 200, `.part` until the player keeps
+  it), so the journal's last records are in memory when the export is made. A failing run is journaled up to the
+  step that failed, then `fail`: a replay reaches where that step began, and the next step fails there (the test).
+- The check's own text is what carries "measured against allowed" (each check says it in its words: "changed from X
+  to Y quanta", "is not above 0 K"); the export keeps it whole as `violation`, beside the catalogue's name.
+- A journal record's keys are written in order, so `"r"` is not a record's first key: the tail is found by the kind
+  anywhere in its line.
+
 ## Phases
 
 | Phase | What | State |
@@ -35,5 +45,5 @@ Sep could not reproduce it: the save is the state after, and the hand's gesture 
 | 1 | The lab keeps the failure; `Lab::failure` | done |
 | 2 | The export: `failure`, `journal`, `before` (`Replay::run_to`) | done |
 | 3 | The C API and the host's log | done |
-| 4 | Tests | |
+| 4 | Tests | done |
 | 5 | Docs, sign-off (the inbox), land PRIORITY=1 | |
