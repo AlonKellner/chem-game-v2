@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 710; chemsim's command surface, approved)
+
+- `docs/TDD_710_CHEMSIM_COMMANDS.md` (T-HEAD-1, R-HEAD-1; the inbox's q190, the user's approval q195). A document alone:
+  no behaviour and no record moves.
+  - **`chemsim`**, the lab from a shell for anyone, a binary apart from `chem_tool`: verb first, data on stdout, `--json`
+    with named formats, units on every quantity, every file its format, exit codes 0 / 1 refused / 2 usage / 3 a
+    conservation law moved / 130 interrupted.
+  - **The choices:** a config in JSON with comments; scripts in words (JSON sessions still read); lab folders (`init`,
+    `runs/`); the name a build variable. The roadmap's T-HEAD-2..6 build it.
+
 ## 0.694.1 (2026-12-21, Stage 666; a new layer drawn growing as it arrives)
 
 - `docs/TDD_666_ARRIVING_LAYER.md` (GAME_SPEC §11, §18 SM1; the blend time's first part, the inbox's q115 A). The drawing
