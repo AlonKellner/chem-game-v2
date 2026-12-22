@@ -152,7 +152,8 @@ def priority_of(entry, now=None):
 # every boarded branch, the highest priority first, up to LAND_TRAIN_MOST; a failure is searched for its culprit as
 # before. LAND_BATCH=0: the highest priority alone, as before.
 BATCH = os.environ.get("LAND_BATCH", "1")
-TRAIN_MOST = max(1, int(os.environ.get("LAND_TRAIN_MOST") or 6))
+# (Stage 826, docs/TDD_826_TRAINS_OF_TEN.md; the inbox, 2026-12-22 21:55: 32 queued, about 5 h to drain at 6 a train)
+TRAIN_MOST = max(1, int(os.environ.get("LAND_TRAIN_MOST") or 10))
 
 
 # (Stage 796, docs/TDD_796_BASES_INHERIT.md; the inbox, 2026-12-22 19:10) A branch made on stages not landed (Stage 687)
@@ -862,7 +863,8 @@ def shares_applied(scratch, tip, apply=None):
         log(f"the train {tip[:9]}: the shares measured after a land not written in ({type(err).__name__}: {err})")
         return tip
     if not done or not L.committed(scratch, SHARES_FILES,
-                                   f"{TRAIN_SUBJECT}{', '.join(done)}'s shares, measured on main after their land"):
+                                   f"{TRAIN_SUBJECT}{', '.join(done)}'s shares, measured on main after their land"
+                                   + tier_tail(scratch)):  # (Stage 835: no entry reads the shares)
         return tip
     top = L.out("rev-parse", "HEAD", cwd=scratch)
     log(f"the train {tip[:9]}: {', '.join(done)}'s shares (measured after their land) written in, {top[:9]}")
@@ -972,6 +974,22 @@ def must_read(main_tip):
     return False
 
 
+# (Stage 826; Gate, from the ctest list of 810's build, 2026-12-22 22:00) the entries that check the other records, by
+# file (a case's number moves): each a part of the Gate-Must line; and the records no test checks at either tier (the
+# commit tier loses nothing by them: smooth.yml, the Mac's GPU holds after the land, land.py's re-record)
+RECORD_ENTRIES = (
+    (re.compile(r"^bench/sessions/[^/]+\.results\.txt$"), ()),
+    (re.compile(r"^bench/sessions/pressure\."), (r"^(pressure_session|chem_tool_tables_in_play|chemsim_run)$",
+                                                  r"^lab_tests\.(record|table_set|tables)\.")),
+    (re.compile(r"^bench/sessions/demo\.readings\.jsonl$"), ()),
+    (re.compile(r"^bench/sessions/demo\."), (r"^lab_tests\.(demo_record|table_set)\.",)),
+    (re.compile(r"^bench/carry/carried(_over)?\.json$"), (r"^(carry_record|carry_record_over)$",)),
+    (re.compile(r"^bench/carry/[^/]+_gpu\.json$"), ()),
+    (re.compile(r"^bench/smooth/[^/]+\.json$"), ()),
+    (re.compile(r"^bench/o4/screenshots\.json$"), ()),
+)
+
+
 def record_ids(files, a, b, show=None):
     """(Stage 814) The experiments whose records FILES (a change from A to B) changes: bench/verify/<id>.*, and the
     entries of data/pace.json and data/times.json that differ. None where one is not to be named (a session's record,
@@ -989,13 +1007,37 @@ def record_ids(files, a, b, show=None):
                 return None
             ids |= {k for k in set(old) | set(new) if old.get(k) != new.get(k)}
         elif records_changed([f]):
-            return None
-    return ids if all(MUST_ID.match(i) for i in ids) else None
+            named = next((parts for rx, parts in RECORD_ENTRIES if rx.match(f)), None)  # (Stage 826)
+            if named is None:
+                return None
+            ids |= set(named)
+    return ids if all(i.startswith("^") or MUST_ID.match(i) for i in ids) else None
+
+
+def tier_tail(scratch, ids=(), message=None):
+    """(Stage 835, docs/TDD_835_TIER_AT_THE_HEAD.md; Gate, 2026-12-22 23:00) The tier lines of SCRATCH's HEAD (MESSAGE:
+    its message) for a commit the train puts on top of its last merge ("" where it has none): preland.yml reads the
+    head's message alone, and a train with its shares or its records made again on top ran in full. IDS, the
+    experiments whose records that commit makes again, join the Gate-Must line: those entries must run; an id not to
+    be named drops the tier (""): the train is gated in full."""
+    msg = message if message is not None else L.out("log", "-1", "--format=%B", cwd=scratch)
+    if COMMIT_TIER_LINE not in msg.splitlines():
+        return ""
+    must = next((line for line in msg.splitlines() if line.startswith(MUST_LINE)), "")
+    if ids:
+        if not all(MUST_ID.match(i) for i in ids):
+            return ""
+        more = must_line(set(ids)).split(" ", 1)[1]
+        must = f"{must}|{more}" if must else f"{MUST_LINE} {more}"
+    return f"\n\n{COMMIT_TIER_LINE}" + (f"\n{must}" if must else "")
 
 
 def must_line(ids):
-    """(Stage 814) The Gate-Must line naming IDS' verify_golden and pace entries ("" where none)."""
-    return f"{MUST_LINE} ^(verify_golden\\.|pace_)({'|'.join(sorted(ids))})(\\.|$)" if ids else ""
+    """(Stage 814) The Gate-Must line naming IDS' verify_golden and pace entries ("" where none). (Stage 826) An id
+    beginning "^" is a part of its own (RECORD_ENTRIES'), joined by "|"."""
+    exps, parts = sorted(i for i in ids if not i.startswith("^")), sorted(i for i in ids if i.startswith("^"))
+    got = ([f"^(verify_golden\\.|pace_)({'|'.join(exps)})(\\.|$)"] if exps else []) + parts
+    return f"{MUST_LINE} {'|'.join(got)}" if got else ""
 
 
 def own_passed(e, gate=None):
@@ -1003,6 +1045,20 @@ def own_passed(e, gate=None):
     try:
         return (gate or own_gate)(e["tip"])[0] in ("passed", "main")
     except Exception:  # (GitHub not to be asked: gated in full)
+        return False
+
+
+def gateless_tier(entries, main_tip, files_of=None):
+    """(Stage 845, docs/TDD_845_ONE_BRANCH_TIER.md; Gate, 2026-12-22 23:45) Whether ENTRIES take the commit tier with no
+    gate of their own: one branch alone (its train's commit gate is what its own would have run, on main as it is), or
+    tooling and documents alone. 840's and 841's trains, tools/train.py and docs alone, boarded with "its gate not
+    asked" and ran in full: 24 shards, about 170 runner-minutes each. Records keep Gate-Must and the owed entries."""
+    if len(entries) == 1:
+        return True
+    files_of = files_of or (lambda e: changed(main_tip, e["tip"], three_dot=True))
+    try:
+        return all(all(tooling_path(f) or soft_file(f) or f in VERSION_FILES for f in files_of(e)) for e in entries)
+    except (ValueError, OSError, subprocess.CalledProcessError):
         return False
 
 
@@ -1019,6 +1075,7 @@ def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
     git_dir = L.out("rev-parse", "--path-format=absolute", "--git-dir", cwd=scratch)
     tier = commit_tier_read(main_tip)  # (Stage 775) every merge so far of a branch its own gate passed
     musts = set()  # (Stage 814) the records the merges so far change
+    gateless = tier and gateless_tier(entries, main_tip)  # (Stage 845)
     for e in entries:
         b, n = e["branch"], e["stage"]
         L.git("checkout", "--detach", "-q", e["tip"], cwd=scratch)
@@ -1119,8 +1176,12 @@ def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
             own_files = changed(main_tip, e["tip"], three_dot=True)
             ids = record_ids(own_files, main_tip, e["tip"]) if records_changed(own_files) else set()
             must = must_read(main_tip) if ids else True
-            tier = own_passed(e) and ids is not None and must
+            docs = bool(own_files) and all(soft_file(f) or f in VERSION_FILES or f == "CHANGELOG.md" for f in own_files)
+            tier = (docs or gateless or own_passed(e)) and ids is not None and must  # (Stage 835: documents alone, no gate asked)
             musts |= ids or set()
+            due = owed_parts(owed(b)) if tier else set()  # (Stage 841) what a train carrying it failed on
+            tier = tier and due is not None
+            musts |= due or set()
         msg += f"\n\n{COMMIT_TIER_LINE}" + (f"\n{must_line(musts)}" if musts else "") if tier else ""
         r = sh("merge", "--no-ff", "-q", "-m", msg, branch_landed, cwd=scratch)
         if r.returncode != 0:  # (it holds the train's tip: a merge into it cannot conflict)
@@ -1273,6 +1334,8 @@ def records_reused(scratch, tip, was, checked):
     if gone:
         L.git("rm", "-q", "--ignore-unmatch", "--", *gone, cwd=scratch)
     subject = L.out("log", "-1", "--format=%B", top, cwd=scratch)
+    subject = subject.split(f"\n\n{COMMIT_TIER_LINE}")[0] + tier_tail(  # (Stage 835) the tier of the tip it is put on
+        scratch, sorted({m.group(1) for f in files for m in [re.match(r"^bench/verify/([^/.]+)\.", f)] if m}))
     if not files or not L.committed(scratch, files, subject):
         log(f"{checked}: made again the same as on the train {old[:9]}")
         return tip, []
@@ -1322,7 +1385,8 @@ def points_once(scratch, main_tip, carried, doubt, marked, run=None, hold=None, 
         records_kept(key, tip, None)
         return tip, []
     if not L.committed(scratch, ("bench/verify", "data/pace.json", "data/times.json"), f"{TRAIN_SUBJECT}{what} made "
-                       "again on the merged build (each record within its readings' resolutions)"):
+                       "again on the merged build (each record within its readings' resolutions)"
+                       + tier_tail(scratch, list(dict.fromkeys(made + stale)))):  # (Stage 835)
         log(f"{checked}: {what} made again the same (what failed is another's: CI's gate says)")
         return tip, []
     top = L.out("rev-parse", "HEAD", cwd=scratch)
@@ -2130,6 +2194,55 @@ def culprit_of(scratch, tip, main_tip, carried, entries, run=None):
     return carried[lo][0], logs.get(lo, logf)
 
 
+# (Stage 841, docs/TDD_841_FAILURES_OWED.md; Gate, 2026-12-22 23:30) the entries a train failed on (new to main), kept
+# with the branches it carried and named in the Gate-Must line of every commit-tier train carrying one of them, until
+# a train carrying it passes. 3e6eaa502 failed on 16; f76fcb28d carried the same stages, and the tier left out 15 of
+# the 16 (each over 10 s, "left to main"): it could have landed a known break.
+OWED_ENTRY = re.compile(r"^[A-Za-z0-9_.]+$")
+
+
+def owed_path():
+    return os.path.join(L.cache_dir(), "owed_entries.json")
+
+
+def owed(branch=None):
+    """(Stage 841) {branch: [entries]} (BRANCH's list alone, where given)."""
+    try:
+        got = json.load(open(owed_path()))
+    except (OSError, ValueError):
+        got = {}
+    return got.get(branch, []) if branch is not None else got
+
+
+def owe(branches, entries):
+    """(Stage 841) ENTRIES owed by each of BRANCHES."""
+    got = owed()
+    for b in branches:
+        got[b] = sorted(set(got.get(b, [])) | set(entries))
+    tmp = owed_path() + ".tmp"
+    json.dump(got, open(tmp, "w"), indent=1)
+    os.replace(tmp, owed_path())
+
+
+def paid(branches):
+    """(Stage 841) BRANCHES' owed entries cleared: a train carrying them passed."""
+    got = owed()
+    if any(b in got for b in branches):
+        for b in branches:
+            got.pop(b, None)
+        tmp = owed_path() + ".tmp"
+        json.dump(got, open(tmp, "w"), indent=1)
+        os.replace(tmp, owed_path())
+
+
+def owed_parts(entries):
+    """(Stage 841) Each owed entry as a Gate-Must part of its own ("^name$", its dots escaped); None where one is not
+    to be written in Gate's characters (the train then in full)."""
+    if not all(OWED_ENTRY.match(n) for n in entries):
+        return None
+    return {"^" + n.replace(".", "\\.") + "$" for n in entries}
+
+
 def culprit_search(scratch, tip, main_tip, carried, local, url, failures=None, known=None, run=None):
     """(Stage 337) A failed train's culprit: (entry, the entries new to main it failed on, its log), or None (halve)."""
     try:
@@ -2146,6 +2259,10 @@ def culprit_search(scratch, tip, main_tip, carried, local, url, failures=None, k
         return None
     log(f"the train {tip[:9]} failed on {len(new)} entries new to main ({', '.join(new[:6])}"
         + (", ..." if len(new) > 6 else "") + "): the branch that brings them, found here")
+    try:
+        owe([e["branch"] for e, _ in carried], new)  # (Stage 841)
+    except OSError as err:
+        log(f"the train {tip[:9]}: its failures not kept for the next ({err})")
     found = culprit_of(scratch, tip, main_tip, carried, new, run)
     return (found[0], new, found[1]) if found else None
 
@@ -2883,6 +3000,10 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
     except OSError as e:
         log(f"{tip[:9]}: its flakes not noted ({e})")
     if state == "ok":
+        try:
+            paid(names)  # (Stage 841) every entry it was owed ran: named in its Gate-Must, or its full tier
+        except OSError:
+            pass
         with PUSH_LOCK:  # (Stage 375) one lane's push at a time: main checked, pushed and its checkout brought along
             now_main = L.out("rev-parse", L.MAIN)
             if now_main != main_tip:
@@ -3129,8 +3250,37 @@ def direct_lane(kind):
 DIRECT_SAID = {}
 
 
-def direct_round(tried, errors):
-    """(Stage 771) The first of TRIED ((entry, kind), oldest first) that holds landed alone; the others wait."""
+VOID_SAID = {}
+
+
+def not_voiding(tried, theirs, main, apart_of=None):
+    """(Stage 840, docs/TDD_840_DIRECT_WAITS_FOR_THE_TRAIN.md; Gate, 2026-12-22 23:20) TRIED's game branches apart from
+    THEIRS (the game trains gating now: their entries), as a second lane's (apart_from): one that is not would land
+    alone and void the train's verdict ("made again on it"). 123541c1f passed at 23:02 (188 runner-minutes) and was made
+    again for 797, landed alone at 22:51; f76fcb28d, the first game train at the commit tier, for 820 at 23:18. Tooling
+    branches pass: they void no game train."""
+    if not theirs:
+        return tried
+    game = [e for e, kind in tried if kind == "game"]
+    try:
+        ok = {x["branch"] for x in (apart_of or apart_from)(game, theirs, main)} if game else set()
+    except (ValueError, OSError):
+        ok = set()
+    out = []
+    for e, kind in tried:
+        if kind != "game" or e["branch"] in ok:
+            out.append((e, kind))
+        elif VOID_SAID.get(e["branch"]) != e["tip"]:
+            VOID_SAID[e["branch"]] = e["tip"]
+            log(f"{e['branch']}: not alone while the game train of {', '.join(x['branch'] for x in theirs)} gates: "
+                "landed now, it would void that train's verdict; it waits for it")
+    return out
+
+
+def direct_round(tried, errors, theirs=(), main=None):
+    """(Stage 771) The first of TRIED ((entry, kind), oldest first) that holds landed alone; the others wait. (Stage 840)
+    A game branch not apart from THEIRS (the game trains gating) waits."""
+    tried = not_voiding(tried, list(theirs), main) if main else tried
     for e, kind in tried:
         try:
             if direct_land(e, kind):
@@ -3150,11 +3300,15 @@ SELF_TESTED = os.environ.get("LAND_SELF_TESTED", "1")
 SELF_TESTED_PATHS = ("tools/", ".github/", "docs/")
 SELF_TESTED_FILES = ("Makefile", "CLAUDE.md") + VERSION_FILES
 RECORD_PATHS = re.compile(r"^(bench/|data/pace\.json$|data/times\.json$)")
+# (Stage 816; Gate and the inbox, 2026-12-22 21:30) the gate's own files: a change to them waits for one real gate run
+# (815 changed gate.yml and landed on its self-tests; its first draft, every self-test passing, would have stopped all gates)
+GATE_OWN = re.compile(r"^(\.github/workflows/|tools/(gate_cache|impact|commit_gate)\.py$|tools/gate_env\.sh$)")
 
 
 def self_testable(files):
-    """(Stage 811) Whether a change of FILES is tooling alone: its self-tests its gate."""
-    return bool(files) and all(f.startswith(SELF_TESTED_PATHS) or f in SELF_TESTED_FILES for f in files)
+    """(Stage 811) Whether a change of FILES is tooling alone: its self-tests its gate. (Stage 816) Not the gate's own."""
+    return bool(files) and all((f.startswith(SELF_TESTED_PATHS) or f in SELF_TESTED_FILES) and not GATE_OWN.match(f)
+                               for f in files)
 
 
 def records_changed(files):
@@ -3328,8 +3482,11 @@ def conduct(args=None, restart=None, poll_s=None, lane_of=None, hand=None):
             kinds = {e["branch"]: (lane_of or (lambda x: lane_of_entry(x, main)))(e) for e in items}
             tried = [(e, kinds[e["branch"]]) for e in items if e["branch"] not in busy and not e.get("red")
                      and (kinds[e["branch"]] != "game" or DIRECT_GAME == "1")]
+            on_game = {e["branch"] for w in alive if kind_of(w) == "game" for e in workers[w].entries} | {
+                b for w, bs in elsewhere.items() if kind_of(w) == "game" for b in bs}  # (Stage 840)
+            theirs = [e for e in items if e["branch"] in on_game]
             if tried:
-                t = threading.Thread(target=direct_round, args=(tried, errors), daemon=True)
+                t = threading.Thread(target=direct_round, args=(tried, errors, theirs, main), daemon=True)
                 t.entries = []  # (its branch claimed while it is tried: the lanes leave it)
                 workers["direct"] = t
                 t.start()
@@ -4079,7 +4236,11 @@ def self_tests():
     self_test_796()
     self_test_807()
     self_test_811()
+    self_test_845()
     self_test_814()
+    self_test_835()
+    self_test_841()
+    self_test_840()
     self_test_794()
     self_test_771()
     self_test_765()
@@ -4568,11 +4729,85 @@ def self_test_775():
 
 def self_test_774():
     """(Stage 774) Every boarded branch in one train, the highest priority first, up to TRAIN_MOST; one lane a kind."""
-    q = [{"branch": f"stage-{i}", "priority": 1 if i in (3, 5) else None, "at": time.time()} for i in range(1, 10)]
-    assert [e["branch"] for e in lane(q)] == ["stage-3", "stage-5", "stage-1", "stage-2", "stage-4", "stage-6"][:TRAIN_MOST]
+    q = [{"branch": f"stage-{i}", "priority": 1 if i in (3, 5) else None, "at": time.time()} for i in range(1, 14)]
+    want = ["stage-3", "stage-5"] + [f"stage-{i}" for i in range(1, 14) if i not in (3, 5)]
+    assert [e["branch"] for e in lane(q)] == want[:TRAIN_MOST]
     assert lane([]) == [] and len(lane(q[:2])) == 2
     if not os.environ.get("LAND_LANES"):
         assert LANES == KINDS, LANES
+
+
+def self_test_841():
+    """(Stage 841) A train's failures kept with its branches, named for the next, cleared by a pass."""
+    import tempfile
+    real = L.cache_dir
+    with tempfile.TemporaryDirectory() as d:
+        L.cache_dir = lambda: d
+        try:
+            owe(["stage-1", "stage-2"], ["lab_tests.optics.12.0", "pass_limits"])
+            assert owed("stage-1") == ["lab_tests.optics.12.0", "pass_limits"] and owed("stage-3") == []
+            parts = owed_parts(owed("stage-1"))
+            assert parts == {"^lab_tests\\.optics\\.12\\.0$", "^pass_limits$"}, parts
+            line = must_line(parts | {"alum"})
+            rx = re.compile(line.split(": ", 1)[1])
+            assert rx.search("lab_tests.optics.12.0") and not rx.search("lab_tests.optics.12.01") and rx.search("pass_limits")
+            assert rx.search("verify_golden.alum.1") and not rx.search("lab_tests.optics.12.1")
+            assert set(line.split(": ", 1)[1]) <= set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.|()^$\\")
+            assert owed_parts(["a b"]) is None, "not in Gate's characters: in full"
+            paid(["stage-1"])
+            assert owed("stage-1") == [] and owed("stage-2") == ["lab_tests.optics.12.0", "pass_limits"]
+        finally:
+            L.cache_dir = real
+
+
+def self_test_840():
+    """(Stage 840) A game branch not apart from the game train gating waits; one apart, and a tooling one, are tried."""
+    a, b, c = ({"branch": f"stage-{n}", "tip": n} for n in "abc")
+    train_ = [{"branch": "stage-t", "tip": "t"}]
+    apart_of = lambda game, theirs, main: [x for x in game if x["branch"] != "stage-a"]
+    got = not_voiding([(a, "game"), (b, "game"), (c, "tools")], train_, "M", apart_of)
+    assert [e["branch"] for e, _ in got] == ["stage-b", "stage-c"], got
+    assert not_voiding([(a, "game")], [], "M", apart_of) == [(a, "game")], "no train gating: tried"
+    assert not_voiding([(a, "game")], train_, "M", lambda *x: 1 / 0 if False else (_ for _ in ()).throw(ValueError())) == [], \
+        "not known: it waits"
+
+
+def self_test_835():
+    """(Stage 835) A commit on top of a tier train's last merge carries its lines; the records it makes again join."""
+    import tempfile
+    merge = "Merge Stage 9: x\n\nGate-Level: commit\nGate-Must: ^(verify_golden\\.|pace_)(alum)(\\.|$)\n"
+    assert tier_tail(None, message=merge) == "\n\nGate-Level: commit\nGate-Must: ^(verify_golden\\.|pace_)(alum)(\\.|$)"
+    got = tier_tail(None, ["ksp"], message=merge)
+    assert got.endswith("(alum)(\\.|$)|^(verify_golden\\.|pace_)(ksp)(\\.|$)"), got
+    assert tier_tail(None, ["ksp"], message="Merge Stage 9: x\n\nGate-Level: commit\n") == \
+        "\n\nGate-Level: commit\nGate-Must: ^(verify_golden\\.|pace_)(ksp)(\\.|$)"
+    assert tier_tail(None, message="Merge Stage 9: x\n") == "", "no tier under it: none"
+    assert tier_tail(None, ["bad id"], message=merge) == "", "an id not to be named: in full"
+    with tempfile.TemporaryDirectory() as d:  # a shares commit on a tier train's merge keeps both lines at its head
+        g = lambda *a: subprocess.run(["git", *a], cwd=d, check=True, capture_output=True, text=True).stdout
+        g("init", "-q")
+        g("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", merge)
+        os.makedirs(os.path.join(d, "data"))
+        open(os.path.join(d, "data", "shares.json"), "w").write("{}\n")
+        real = L.committed
+        L.committed = lambda scratch, paths, subject: (g("add", "-A"), g("-c", "user.email=t@t", "-c", "user.name=t",
+                                                                          "commit", "-q", "-m", subject)) and True
+        try:
+            shares_applied(d, "T", apply=lambda scratch: ["dumas"])
+        finally:
+            L.committed = real
+        head = g("log", "-1", "--format=%B")
+        assert head.startswith(TRAIN_SUBJECT) and "Gate-Level: commit" in head and "(alum)" in head, head
+
+
+def self_test_845():
+    """(Stage 845) One branch alone, or tooling alone, takes the tier with no gate of its own."""
+    a, b = {"branch": "stage-a", "tip": "a"}, {"branch": "stage-b", "tip": "b"}
+    files = {"a": ["tools/train.py", "docs/TDD_1.md"], "b": ["native/game/src/x.cpp"]}
+    assert gateless_tier([b], "M", lambda e: files[e["tip"]]), "one branch alone"
+    assert gateless_tier([a, dict(a, branch="stage-c")], "M", lambda e: files[e["tip"]]), "tooling alone"
+    assert not gateless_tier([a, b], "M", lambda e: files[e["tip"]]), "a game branch beside: its own gate"
+    assert not gateless_tier([a, b], "M", lambda e: (_ for _ in ()).throw(ValueError())), "not read: no"
 
 
 def self_test_814():
@@ -4580,7 +4815,20 @@ def self_test_814():
     pace = {"a": '{"experiments": {"alum": {"x": 1}, "ksp": {"x": 2}}}', "b": '{"experiments": {"alum": {"x": 3}, "ksp": {"x": 2}}}'}
     show = lambda rev, path: pace[rev]
     assert record_ids(["bench/verify/solubility.points.jsonl", "data/pace.json", "tools/x.py"], "a", "b", show) == {"alum", "solubility"}
-    assert record_ids(["bench/sessions/demo.jsonl"], "a", "b", show) is None, "a session's record: in full"
+    assert record_ids(["bench/sessions/other.jsonl"], "a", "b", show) is None, "a session's record not named: in full"
+    assert record_ids(["bench/smooth/alum.json", "bench/carry/carried_gpu.json", "bench/o4/screenshots.json",
+                       "bench/sessions/demo.results.txt", "bench/sessions/demo.readings.jsonl"], "a", "b", show) == set(), \
+        "(Stage 826) no test checks them at either tier"
+    got = record_ids(["bench/sessions/demo.jsonl", "bench/sessions/pressure.jsonl", "bench/carry/carried.json",
+                      "data/pace.json"], "a", "b", show)
+    line = must_line(got)
+    assert line == ("Gate-Must: ^(verify_golden\\.|pace_)(alum)(\\.|$)|^(carry_record|carry_record_over)$|"
+                    "^(pressure_session|chem_tool_tables_in_play|chemsim_run)$|^lab_tests\\.(demo_record|table_set)\\.|"
+                    "^lab_tests\\.(record|table_set|tables)\\."), line
+    rx = re.compile(line.split(": ", 1)[1])
+    assert rx.search("lab_tests.demo_record.1") and rx.search("carry_record_over") and rx.search("pressure_session")
+    assert not rx.search("carry_record_x") and not rx.search("lab_tests.ghost.1") and not rx.search("verify_golden.ksp.0")
+    assert set(line.split(": ", 1)[1]) <= set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.|()^$\\")
     assert record_ids(["tools/x.py"], "a", "b", show) == set()
     line = must_line({"solubility", "alum"})
     assert line == "Gate-Must: ^(verify_golden\\.|pace_)(alum|solubility)(\\.|$)", line
@@ -4613,6 +4861,8 @@ def self_test_811():
         assert any("reaches the game's binaries" in x for x in said), said
         DIRECT_SAID.clear()
         assert not direct_land(e, "tools", own_of=lambda t: ["native/CMakeLists.txt", "tools/x.py"], **common), "not tooling"
+        assert not self_testable([".github/workflows/gate.yml"]) and not self_testable(["tools/gate_cache.py", "docs/a.md"])
+        assert self_testable(["tools/train.py", ".github/CODEOWNERS"]), "(Stage 816) the gate's own files alone wait"
         assert not direct_land(e, "game", own_of=lambda t: ["docs/a.md"], **common), "a game lane's: its real gate"
         passed = lambda t: ("passed", "J", "u", "")
         assert not direct_land(e, "game", **dict(common, gate=passed), own_of=lambda t: ["native/x.cpp", "bench/verify/alum.points.jsonl"])
