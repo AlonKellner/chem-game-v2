@@ -25,6 +25,10 @@ about 16 runner-hours a day. The inbox agreed (2026-12-22): drop the reuse, buil
   to the same guard (`full_walk_of`, `--again`); a walk smooth_record started itself is not asked twice
   (`SMOOTH_GUARDED`).
 - The Makefile: `make smooth-check`, `smooth-record` and `remote` take `AGAIN='why'`.
+- With Stage 696's stale-records guard (`make land` refuses records walked before the branch last merged main): its
+  advice names the stale experiments alone (a narrow walk, which this guard never holds), and where every experiment
+  is stale it gives the whole walk's reason itself (`AGAIN='records walked before main merged (Stage 696)'`), so the two
+  never point a session at each other (the inbox's note with request 228).
 
 ## Checks
 

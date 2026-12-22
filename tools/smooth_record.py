@@ -3,7 +3,8 @@
 
 `chem_tool smooth ID --json` walks an experiment played as a person plays it and tells each change at once it found.
 Many stand today and are mended a family at a time, so they are recorded (bench/smooth/ID.json) and a run fails only
-where there is more: a ratchet. A row is a step of the tutorial and the thing that changed (an item of the bench, or
+where there is more: a ratchet. A row is a step of the tutorial (one with no tutorial watched left to itself, its one step
+"Left to itself": Stage 695) and the thing that changed (an item of the bench, or
 "the screen's own", whose numbers mean nothing between two builds); it keeps how many frames it was found in, the most
 a sample moved on the eye metric and the most tiles one frame of it changed. A run fails where
 
@@ -20,6 +21,7 @@ once its row is taken; the record made again keeps it on the row while the row s
   smooth_record.py check WALK.json...   # held to bench/smooth/; 1: something new, worse, or no record
   smooth_record.py write WALK.json...   # written there; a row new or worse is refused unless --approved
   smooth_record.py shard K N            # the K-th of N shares of the experiments, of like cost by the record's samples
+  smooth_record.py not-walked           # (Stage 695) the experiments the walk leaves out, and why
   smooth_record.py walk [--ids A,B] [--write [--approved]] [--again WHY]
       the experiments (every one where none is named) walked on GitHub's runners on this worktree's code, and held to
       the record or written to it (make smooth-check, make smooth-record). (Stage 724) A stage's second full walk is
@@ -96,7 +98,7 @@ def compare(now, kept):
     return more, less
 
 
-def run(paths, write, approved, kept_dir, out=print):
+def run(paths, write, approved, kept_dir, out=print, walked_on=None):
     bad = 0
     for path in paths:
         try:
@@ -114,6 +116,8 @@ def run(paths, write, approved, kept_dir, out=print):
                 bad += 1
                 continue
             now = record_of(halves)
+            if walked_on:
+                now["walked_on"] = walked_on  # (Stage 696) the commit its walk was made of, held by make land
             file = os.path.join(kept_dir, name + ".json")
             kept = None
             if os.path.exists(file):
@@ -137,9 +141,70 @@ def run(paths, write, approved, kept_dir, out=print):
     return 1 if bad else 0
 
 
-def experiments():
+# (Stage 696; the inbox, question 173) A record names the commit its walk was made of (`walked_on`), and make land refuses
+# a branch whose changed record was walked before the branch last merged main: Stage 588's records, walked on a base
+# without four stages landed before it, read their rows as new on main. A record that differs from main's by its
+# owners alone (written by hand, Stage 645) was not walked again, and passes.
+def without_owners(record):
+    return {k: ([{a: b for a, b in r.items() if a != "owner"} for r in v] if k == "rows" else v)
+            for k, v in (record or {}).items() if k != "walked_on"}
+
+
+def records_stale(paths, base, at_main, here, is_ancestor):
+    """Of PATHS (the files the branch changes), each smooth record walked before BASE (the main the branch last merged):
+    [(experiment, why)]. AT_MAIN and HERE read a record (None: there is none), IS_ANCESTOR(a, b) asks git."""
+    stale = []
+    for path in paths:
+        m = re.fullmatch(r"bench/smooth/([^/]+)\.json", path)
+        mine = here(path) if m else None
+        if mine is None:
+            continue
+        if without_owners(mine) == without_owners(at_main(path)):
+            continue
+        walked = mine.get("walked_on")
+        if not walked:
+            stale.append((m.group(1), "names no commit its walk was made of (written before Stage 696)"))
+        elif not is_ancestor(base, walked):
+            stale.append((m.group(1), f"walked on {walked[:9]}, before the branch last merged main ({base[:9]})"))
+    return stale
+
+
+def stale_said(branch, stale, every=None):
+    ids = ",".join(k for k, _ in stale)
+    # (Stage 724) every experiment stale is a whole walk, which the one-walk guard holds: its reason given here, so
+    # the two never point at each other
+    whole = set(k for k, _ in stale) >= set(experiments() if every is None else every)
+    return ([f"land: {branch}: {k}'s smooth record {why}" for k, why in stale]
+            + [f"land: a smooth record walked before the main it lands on may hide main's rows (Stage 588): walk them again "
+               f"on this tip, make smooth-record ID={ids}" + (" AGAIN='records walked before main merged (Stage 696)'"
+                                                              if whole else "")
+               + " (APPROVED=1 only for rows the user approved), commit, and make "
+               f"land again (LAND_SMOOTH_STALE=1: queued all the same)"])
+
+
+# (Stage 695; the inbox, question 172) every experiment with a bench is walked, one with no tutorial left to itself
+# (`chem_tool smooth`: the clock sped up, its watch_s of the lab's watched); these alone are not, by name
+NOT_WALKED = {"free_lab": "the demo's bench with no steps: supplies alone, nothing on it happens by itself"}
+
+
+def catalogue():
     with open(os.path.join(ROOT, "data", "experiments.json")) as f:
-        return [e["id"] for e in json.load(f)["experiments"] if e.get("bench") and e.get("tutorial")]
+        return json.load(f)["experiments"]
+
+
+def experiments(entries=None):
+    return [e["id"] for e in (entries or catalogue()) if e.get("bench") and e["id"] not in NOT_WALKED]
+
+
+def not_walked(entries=None):
+    """(Stage 695) Every experiment of the catalogue the walk leaves out, and why: no gap read as a pass."""
+    return {e["id"]: NOT_WALKED.get(e["id"], "a scene of the optics alone, no bench" if e.get("scene") else "no bench")
+            for e in (entries or catalogue()) if e["id"] not in experiments(entries)}
+
+
+def said_not_walked(entries=None):
+    left = not_walked(entries)
+    return ("smooth_record: not walked (" + str(len(left)) + "): " + "; ".join(f"{k} ({v})" for k, v in sorted(left.items()))) if left else ""
 
 
 def shared(costs, n):
@@ -269,11 +334,14 @@ def walk(ids, write, approved, again=None):
     cost = MIN_PER_COST * sum(costs_of(ids, KEPT).values())
     print(f"smooth_record: {len(ids)} experiments to walk: about {cost:.0f} runner-minutes"
           + (f", {cost / 20:.0f} min of all twenty runners (--ids A,B: those alone)" if cost > 60 else ""), flush=True)
+    if set(ids) == set(experiments()):
+        print(said_not_walked(), flush=True)
     goes, said = full_walk_here(ids, again)
     if said:
         print(said, flush=True)
     if not goes:
         return 2
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()  # (Stage 696)
     p = subprocess.Popen([sys.executable, "-I", "tools/remote.py", "cmd", "--build", "chem_tool", "--shards", str(min(8, len(ids))),
                           "--items", " ".join(ids), "--", command], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                          env=dict(os.environ, SMOOTH_GUARDED="1"))
@@ -293,7 +361,7 @@ def walk(ids, write, approved, again=None):
     missing = [i for i in ids if i not in found]
     for i in missing:
         print(f"{i}: no walk came back")
-    return run([found[i] for i in ids if i in found], write, approved, KEPT) or (1 if missing else 0)
+    return run([found[i] for i in ids if i in found], write, approved, KEPT, walked_on=head or None) or (1 if missing else 0)
 
 
 def self_test():
@@ -358,6 +426,30 @@ def self_test():
         assert walk_args(["--ids", "beer,ksp", "--write"]) == (["beer", "ksp"], True, False, None)
         assert walk_args([]) == (experiments(), False, False, None)
         assert walk_args(["--again", "a fix of the screen's paths"])[3] == "a fix of the screen's paths"
+        # (Stage 696) a record names the commit it was walked on; one walked before the branch last merged main is stale
+        with open(path, "w") as f:
+            json.dump(walk(found(1, "flask", 9.0, 2)), f)
+        assert run([path], True, True, kept, lines.append, walked_on="c" * 40) == 0
+        assert json.load(open(os.path.join(kept, "x.json")))["walked_on"] == "c" * 40
+        rec = {"million_samples": 1, "rows": [{"step": 1, "thing": "flask", "eye": 9.0}], "walked_on": "a" * 40}
+        owned = {"million_samples": 1, "rows": [{"step": 1, "thing": "flask", "eye": 9.0, "owner": "Wall"}], "walked_on": "a" * 40}
+        files = {"bench/smooth/a.json": rec, "bench/smooth/b.json": dict(rec, walked_on="b" * 40),
+                 "bench/smooth/c.json": {"million_samples": 1, "rows": []}, "bench/smooth/d.json": owned, "data/x.json": rec}
+        mains = {"bench/smooth/d.json": dict(rec, walked_on=None), "bench/smooth/b.json": {"million_samples": 2, "rows": []}}
+        older = {("m" * 40, "a" * 40): False, ("m" * 40, "b" * 40): True}
+        got = records_stale(sorted(files) + ["bench/smooth/gone.json"], "m" * 40, mains.get, files.get, lambda a, b: older[(a, b)])
+        assert got == [("a", "walked on aaaaaaaaa, before the branch last merged main (mmmmmmmmm)"),
+                       ("c", "names no commit its walk was made of (written before Stage 696)")], got  # (b: walked after; d: owners alone)
+        assert "make smooth-record ID=a,c" in stale_said("stage-9", got)[-1]
+        assert "AGAIN" not in stale_said("stage-9", got, every=["a", "b", "c"])[-1]  # (Stage 724) a narrow re-walk
+        assert "ID=a,c AGAIN='records walked before main merged (Stage 696)'" in stale_said("stage-9", got, every=["a", "c"])[-1]
+        # (Stage 695) one with no tutorial walked, left to itself; what is not walked named, with why
+        entries = [{"id": "a", "bench": "a.json", "tutorial": "a.json"}, {"id": "b", "bench": "b.json", "tutorial": None},
+                   {"id": "free_lab", "bench": "lab.json", "tutorial": None}, {"id": "prism", "scene": "prism"}]
+        assert experiments(entries) == ["a", "b"], experiments(entries)
+        assert not_walked(entries) == {"free_lab": NOT_WALKED["free_lab"], "prism": "a scene of the optics alone, no bench"}
+        assert said_not_walked(entries).startswith("smooth_record: not walked (2): free_lab (")
+        assert set(experiments()) | set(not_walked()) == {e["id"] for e in catalogue()} and "dew" in experiments()
         for bad in (["--help"], ["beer"], ["--ids"], ["--ids", "beer,bear"], ["--again"], ["--again", " "]):
             try:
                 walk_args(bad)
@@ -407,6 +499,9 @@ def main(argv):
     if "--help" in argv or "-h" in argv:
         print(__doc__)
         return 0
+    if argv == ["not-walked"]:
+        print(said_not_walked() or "smooth_record: every experiment walked")
+        return 0
     if len(argv) == 3 and argv[0] == "shard":
         print(" ".join(shared(costs_of(experiments(), KEPT), int(argv[2]))[int(argv[1])]))
         return 0
@@ -417,7 +512,8 @@ def main(argv):
     if len(rest) < 2 or rest[0] not in ("check", "write") or any(a.startswith("-") for a in rest):
         print(__doc__)
         return 2
-    return run(rest[1:], rest[0] == "write", approved, KEPT)
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    return run(rest[1:], rest[0] == "write", approved, KEPT, walked_on=(head or None) if rest[0] == "write" else None)
 
 
 if __name__ == "__main__":

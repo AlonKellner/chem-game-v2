@@ -251,11 +251,16 @@ int smooth(int argc, char **argv) {
 				experiment = &e;
 			}
 		}
-		if (experiment == nullptr || !experiment->contains("tutorial")) {
-			std::fprintf(stderr, "chem_tool smooth: no experiment %s with a tutorial\n", id.c_str());
+		if (experiment == nullptr || !experiment->contains("bench") || !(*experiment)["bench"].is_string()) {
+			std::fprintf(stderr, "chem_tool smooth: no experiment %s with a bench\n", id.c_str());
 			return 2;
 		}
-		const std::optional<std::string> bench = text_of(data / experiment->value("bench", "")), tutorial = text_of(data / experiment->value("tutorial", ""));
+		// (Stage 695) one with no tutorial walked left to itself: the clock sped up, its own time watched (watch_s, 600 s
+		// of the lab's where it names none)
+		const bool guided = experiment->contains("tutorial") && (*experiment)["tutorial"].is_string();
+		const std::optional<std::string> bench = text_of(data / experiment->value("bench", "")),
+										 tutorial = guided ? text_of(data / (*experiment)["tutorial"].get<std::string>())
+														   : std::optional<std::string>(lab::Pupil::watching_tutorial(experiment->value("title", id), experiment->value("watch_s", 600.0)));
 		if (!bench || !tutorial) {
 			std::fprintf(stderr, "chem_tool smooth: %s's files cannot be read\n", id.c_str());
 			return 2;

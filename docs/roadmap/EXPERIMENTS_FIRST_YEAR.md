@@ -46,7 +46,7 @@ status section still describes GAME_SPEC 0.45.0. It also lists the experiments t
 | 21 | A calorimeter's constant; a metal's specific heat | Shipped | `calorimeter`, `specific_heat` |
 | 22 | Enthalpy of neutralisation | Shipped | `calorimeter` (heat of dilution not modelled: §20) |
 | 23 | Enthalpy of solution | Shipped | `solution_heat` |
-| 24 | Hess's law: CuSO₄'s hydration | **Partial** | `solution_heat` reports both salts' heats of solution (Stage 344); their difference, the heat of hydration, is only told in the report's why. Left: a report item that asks for it |
+| 24 | Hess's law: CuSO₄'s hydration | Shipped | `solution_heat`: both salts' heats of solution (Stage 344) and, a third report item, the heat of hydration (Stage 673). Hess by MgO stays with T-Y1-2's chemistry (the oxide with an acid) |
 | 25 | Enthalpy of combustion | Shipped | `combustion` (Stage 124) |
 | 26 | A heating curve; ice's heat of fusion | Shipped | `heating_curve` |
 | 27 | Boyle, Charles, Gay-Lussac; absolute zero | Shipped | `boyle`, `charles`, `syringes`, `vacuum` |
@@ -67,10 +67,10 @@ status section still describes GAME_SPEC 0.45.0. It also lists the experiments t
 | 42 | Le Chatelier | Shipped | `lechatelier` |
 | 43 | Kc of FeSCN²⁺ | Shipped | `kc` |
 | 44 | Ksp of Ca(OH)₂; a common ion | Shipped | `ksp` |
-| 45 | ΔH and ΔS from a solubility's temperature dependence | **Partial** | `solubility` asks for the solubility at 50 °C and the heat of solution from its curve, not ΔS. Left: a report item for ΔS. Borax (B) would be the canon's other route |
+| 45 | ΔH and ΔS from a solubility's temperature dependence | Shipped | `entropy` (Stage 673): potassium nitrate's four beakers warmed to their last crystal; ΔH and ΔS by concentration. Its heat reads 13 % over the handbook curve's (T-CORE-16). Borax (B) would be the canon's other route |
 | 46 | The activity series | Shipped | `activity_series` |
 | 47 | A redox titration | Shipped | `redox_titration` |
-| 48 | Galvanic cells; Nernst; a concentration cell | **Partial** | `galvanic_cell`, `battery` (Stages 110, 140): a cell's voltage. The physics gives Nernst's slope and a concentration cell (Stage 110); left: an experiment that asks for them |
+| 48 | Galvanic cells; Nernst; a concentration cell | Shipped | `galvanic_cell`, `battery` (Stages 110, 140), and `nernst` (Stage 673): copper's strength by tenfolds in the zinc cell (the fall near 30 mV) and the copper cells' concentration cell |
 | 49 | Electrolysis; Faraday's constant | Shipped | `electroplating` (Faraday's constant), `iodide_electrolysis` (Stage 151) |
 | 50 | Crystals to a quota | Shipped | `quota` |
 | 51 | Alum; the copper–ammonia salt; their analysis | Shipped | `alum`, `ammine` (Stage 130); their analyses, alum's water by heating and the ammine's copper by absorbance (Stage 138) |
@@ -79,14 +79,13 @@ status section still describes GAME_SPEC 0.45.0. It also lists the experiments t
 | 54 | Atomic spectra | Shipped | `spectra`, `flames` |
 
 **Tally:**
-- 47 shipped;
-- 3 partial (24, 45, 48);
+- 50 shipped;
 - 4 missing (1, 31, 41, 53).
 
-(Stage 282 shipped 10 and 32, and refreshed 48, 49 and 51. Stage 344 gave 24 its report. The tally stands on 2026-12-21.)
+(Stage 282 shipped 10 and 32, and refreshed 48, 49 and 51. Stage 344 gave 24 its report. Stage 673 shipped 24, 45 and 48. The tally stands on 2026-12-22.)
 
 **The canon's curriculum steps:**
-- A to I are complete, except H's Nernst slope and concentration cell (48) and G's Graham's law.
+- A to I are complete, except G's Graham's law (H's Nernst slope and concentration cell: Stage 673).
 - J (two liquids and a first organic) is partial: layers (Stages 99, 127), a separating funnel (Stage 569) and
   extraction (Stages 572, 623) exist; left: reflux, a melting-point block, the first organic reactions.
 
@@ -117,13 +116,13 @@ of absence: the survey's search budget ran out. The **nearness** column opens wi
 | **A hand warmer** (supersaturated sodium acetate set off by a seed) | Widely used demonstration | Sodium acetate (the bare salt), seeds and the heat of crystallisation exist. Missing: the trihydrate, the crystal a hand warmer makes | **Open.** Near: a species' data and a bench |
 | **Henry's law: CO₂ in water against pressure** | Common demonstration | Henry exchange and syringes exist (instant within a cell: §20) | **Open.** Near |
 | **Molecular models, VSEPR** | 4 sources | Not bench chemistry: a study tool on species structure (`TEACHING.md` §2.2). The identity change landed (Stage 470) | **Open.** Medium |
-| **Radioactive decay (a simulation)** | One source | Not chemistry the engine models. **Out of scope**; the notebook's statistics can serve a decay-counting dataset if ever wanted | Out of scope |
+| **Radioactive decay (a simulation)** | One source | Not chemistry the engine models. Not built with the first-year list; the notebook's statistics can serve a decay-counting dataset | **Later:** radioactivity simulated in general, its own track (the user, 2026-12-21; T-RAD) |
 
 ## 3. What the missing and new experiments share
 
 - **Bench-only work, about ten experiments:**
-  - 1 (density, glassware), 24 (hydration's heat), 45 (ΔS); done: 10 (sulfate) and 32 (elevation),
-    Stage 282;
+  - 1 (density, glassware); done: 10 (sulfate) and 32 (elevation), Stage 282; 24 (hydration's heat), 45 (ΔS) and
+    48 (Nernst), Stage 673;
   - Job's method, a metal unknown, Henry's law, and, each needing new chemistry first (§2), the hand warmer (sodium
     acetate's trihydrate), nucleation and soda (a gas held over its equilibrium) and Hess by MgO (the oxide with an
     acid). **All open.**
@@ -160,5 +159,6 @@ feature knobs it also gives each reason's measured share (`FEATURE_KNOBS.md` §6
 1. Should the bench-only experiments wait for the editor and be authored with it, as its first real use? Or be
    written as JSON now?
 2. Is the vanishing cross (41) worth particle scattering in the optics, or acceptable as a turbidity readout?
-3. Are the additions in §2 all wanted, or should some be cut? In particular: radioactivity (proposed out of scope),
-   vanadium, ion exchange and KClO₃.
+3. ~~Are the additions in §2 all wanted?~~ **Answered (the user, 2026-12-21):** "Keep all the additions except radioactive
+   decay. I do expect radioactivity in general to be simulated further down the road, but it may be at a later stage."
+   All other additions stay; radioactivity is T-RAD.
