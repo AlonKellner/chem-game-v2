@@ -552,6 +552,8 @@ struct Ui::Impl {
 	mutable std::map<std::string, double> sound_landings;
 	mutable std::map<std::string, bool> sound_shut;
 	mutable size_t sound_events = static_cast<size_t>(-1);
+	// (Stage 769) each burner as the sound last saw it: its flame showing, struck back, blown out, a match striking
+	mutable std::map<std::string, std::array<bool, 4>> sound_burners;
 	auto sound_scene() const -> sound::Scene;
 	static Rect settings_button() { return Rect{ menu_rect().x + 300, menu_rect().y + 14, 160, 34 }; }
 	nlohmann::json settings_json() const;

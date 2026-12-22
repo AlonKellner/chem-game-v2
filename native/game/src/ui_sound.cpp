@@ -4,6 +4,8 @@
 #include "ui_impl.hpp"
 #include "chem/math.hpp"
 #include "chem/quantity.hpp"
+#include "lab/flame.hpp"
+#include "lab/flame_field.hpp"
 #include "lab/glassware.hpp"
 #include "lab/shell.hpp"
 
@@ -99,6 +101,50 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 			sounds[k] = 1;
 		}
 	}
+	// (Stage 769) every burner with its flame or its gas: its roar from its heat release, peaked by its flame's height,
+	// its flicker, its gas's hiss, struck back its barrel's ring; its pops at a flag's edge
+	std::vector<sound::Pop> pops;
+	for (size_t i = 0; i < count; ++i) {
+		const ItemView &v = view.items[i];
+		if (v.kind != "burner" || v.place == "cabinet" || v.place == "trash" || v.place == "outbox" || !v.lamp.empty() || v.oven) {
+			continue;
+		}
+		sound::Source &s = each[i];
+		s.id = v.id;
+		s.pan = std::clamp(2.0 * (v.col + 0.5 * v.w) / view.cols - 1.0, -1.0, 1.0);
+		const bool shows = v.flame_shows();
+		if (shows || v.struck_back) {
+			s.flame_w = std::max(v.released_w, 0.0);
+			s.flame_air = v.spirit ? 0.0 : v.air;
+			const flame_field::Kind *k = flame_field::kind(flame_kind(v));
+			const flame_field::Box box = k != nullptr ? flame_field::box_at(*k, flame_param(v), 0.0) : flame_field::Box{};
+			s.roar_hz = sound::roar_hz(box.height_m);
+			s.flicker_hz = flame_field::flicker_hz(flame_kind(v));
+			if (v.struck_back) { // (its flame at its jet: its barrel's air column, its gas half way to the flame's heat)
+				s.barrel_hz = sound::barrel_hz(flame::bunsen().barrel, 0.5 * (v.flame_c + 273.15 + 293.15));
+			}
+		}
+		s.gas_mol_s = v.gas_mol_s;
+		const std::array<bool, 4> now{ shows, v.struck_back, v.blown_out, v.striking };
+		const auto was = sound_burners.find(v.id);
+		if (was != sound_burners.end()) {
+			const std::array<bool, 4> &w = was->second;
+			const sound::Data &dd = sound::data();
+			const double pa = !w[0] && now[0] ? dd.pop_pa : !w[1] && now[1] ? dd.pop_pa * dd.strike_back : !w[2] && now[2] ? dd.pop_pa * dd.blow_out : 0.0;
+			if (pa > 0.0) {
+				pops.push_back(sound::Pop{ v.id, pa * (v.spirit ? 0.2 : 1.0), 0.0 }); // (a wick's flame lights gently)
+			}
+			if (!w[3] && now[3]) {
+				pops.push_back(sound::Pop{ v.id, dd.match_pa, dd.match_s });
+			}
+		}
+		sound_burners[v.id] = now;
+		sounds[i] = s.flame_w > 0.0 || s.gas_mol_s > 0.0 ? 1 : sounds[i];
+		for (const sound::Pop &p : pops) {
+			sounds[i] = p.id == v.id ? 1 : sounds[i];
+		}
+	}
+	out.pops = std::move(pops);
 	// (Stage 745) the blows on glass since the last frame: each struck vessel sounds this frame
 	const sound::Data &d = sound::data();
 	const auto index_of = [&](const std::string &id) {

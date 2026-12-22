@@ -123,7 +123,7 @@ TEST_CASE("sound: a fizzing vessel sounds, louder as its gas comes faster, as ma
 	const auto heard = [](double per_s, uint64_t &rings) {
 		Mixer m;
 		m.set_volume(1.0, false);
-		m.set_scene(Scene{ { fizzing(per_s) }, {} });
+		m.set_scene(Scene{ { fizzing(per_s) }, {}, {} });
 		render(m, 0.5); // (its rate glides up)
 		const uint64_t before = m.rings_made();
 		const std::vector<float> x = render(m, 2.0);
@@ -140,7 +140,7 @@ TEST_CASE("sound: a fizzing vessel sounds, louder as its gas comes faster, as ma
 	// taken away: its rate glides to none, its rings ring out, then exact zeros (and no step on the way: SM1)
 	Mixer m;
 	m.set_volume(1.0, false);
-	m.set_scene(Scene{ { fizzing(2000.0) }, {} });
+	m.set_scene(Scene{ { fizzing(2000.0) }, {}, {} });
 	const std::vector<float> on = render(m, 1.0);
 	m.set_scene(Scene{});
 	const std::vector<float> off = render(m, 2.0);
@@ -159,7 +159,7 @@ TEST_CASE("sound: the same scenes make the same samples, however the host asks f
 	const auto made = [](int chunk) {
 		Mixer m;
 		m.set_volume(0.7, false);
-		m.set_scene(Scene{ { fizzing(800.0) }, {} });
+		m.set_scene(Scene{ { fizzing(800.0) }, {}, {} });
 		std::vector<float> out(2 * RATE);
 		for (int at = 0; at < RATE; at += chunk) {
 			const int n = std::min(chunk, RATE - at);
@@ -176,7 +176,7 @@ TEST_CASE("sound: muted, it glides to exact zeros; the volume's gain its square 
 	const auto level = [](double volume) {
 		Mixer m;
 		m.set_volume(volume, false);
-		m.set_scene(Scene{ { fizzing(300.0) }, {} });
+		m.set_scene(Scene{ { fizzing(300.0) }, {}, {} });
 		render(m, 0.5);
 		return rms(render(m, 1.0));
 	};
@@ -185,7 +185,7 @@ TEST_CASE("sound: muted, it glides to exact zeros; the volume's gain its square 
 	CHECK(half / full == doctest::Approx(0.25).epsilon(0.02)); // (the same bubbles: one seed; tanh all but linear here)
 	Mixer m;
 	m.set_volume(1.0, false);
-	m.set_scene(Scene{ { fizzing(300.0) }, {} });
+	m.set_scene(Scene{ { fizzing(300.0) }, {}, {} });
 	render(m, 0.5);
 	m.set_volume(1.0, true);
 	const std::vector<float> muting = render(m, 0.5);
@@ -205,14 +205,14 @@ TEST_CASE("sound: a subcooled boil clicks as its steam bubbles collapse; the rol
 	s.subcooled_pa = 30e3; // (the bulk at about 90 C)
 	Mixer subcooled;
 	subcooled.set_volume(1.0, false);
-	subcooled.set_scene(Scene{ { s }, {} });
+	subcooled.set_scene(Scene{ { s }, {}, {} });
 	render(subcooled, 1.0);
 	CHECK(subcooled.collapses_made() > 100);
 	s.steam_surface = 1.0;
 	s.subcooled_pa = 0.0;
 	Mixer rolling;
 	rolling.set_volume(1.0, false);
-	rolling.set_scene(Scene{ { s }, {} });
+	rolling.set_scene(Scene{ { s }, {}, {} });
 	const std::vector<float> x = render(rolling, 1.0);
 	CHECK(rolling.collapses_made() == 0);
 	CHECK(rolling.rings_made() > 100);
@@ -342,7 +342,7 @@ TEST_CASE("sound: a pour sounds while it runs, rung by its vessel's column; it s
 	s.jet_fall_m = 0.08;
 	s.column_m = 0.08;
 	s.mouth_m = 0.03;
-	m.set_scene(Scene{{s}, {}});
+	m.set_scene(Scene{{s}, {}, {}});
 	const std::vector<float> pouring = render(m, 1.0);
 	CHECK(rms(pouring) > 1e-3);
 	CHECK(check_AU1(pouring.data(), static_cast<int>(pouring.size() / 2), static_cast<int>(pouring.size() / 2)) == "");
@@ -355,7 +355,7 @@ TEST_CASE("sound: a pour sounds while it runs, rung by its vessel's column; it s
 	Source t = fizzing(0.0, "flask");
 	t.drops_per_s = 4.0;
 	t.drop_radius_m = 2.3e-3;
-	drip.set_scene(Scene{{t}, {}});
+	drip.set_scene(Scene{{t}, {}, {}});
 	render(drip, 10.0);
 	CHECK(drip.rings_made() > 10);
 	CHECK(drip.rings_made() < 40);
@@ -461,7 +461,7 @@ TEST_CASE("sound: a heated beaker's boil starts quiet, sings louder as its bulk 
 		s.wall_hz = lab::shell::wall("beaker", 250.0, s.wall_fill, 970.0).hz;
 		Mixer m;
 		m.set_volume(0.5, false);
-		m.set_scene(Scene{{s}, {}});
+		m.set_scene(Scene{{s}, {}, {}});
 		render(m, 0.5);
 		const std::vector<float> x = render(m, 4.0);
 		// its share under about 500 Hz (a one-pole low pass of the left channel) and its crest (peak over rms)
@@ -500,7 +500,7 @@ TEST_CASE("sound: a blow on glass rings its wall's modes and dies away; a harder
 		k.weight = { 1.0, 1.0, 1.0, 1.0 };
 		Mixer m;
 		m.set_volume(1.0, false);
-		m.set_scene(Scene{{s}, {k}});
+		m.set_scene(Scene{{s}, {k}, {}});
 		out = render(m, 0.5);
 		m.set_scene(Scene{});
 		const std::vector<float> rest = render(m, 4.0);
@@ -563,4 +563,111 @@ TEST_CASE("sound: a beaker set down on the bench is heard as its glass; carried 
 		frame();
 	}
 	CHECK(all_zero(out)); // (it rings out)
+}
+
+TEST_CASE("sound: a flame's roar grows with its heat and as it premixes; a shorter flame roars higher; a struck-back flame rings its barrel's quarter wave (Stage 769)") {
+	CHECK(roar_pa(0.0, 1.0) == 0.0);
+	CHECK(roar_pa(1000.0, 1.0) > roar_pa(500.0, 1.0));
+	CHECK(roar_pa(1000.0, 1.0) > roar_pa(1000.0, 0.0));
+	CHECK(roar_pa(1000.0, 1.0) / roar_pa(250.0, 1.0) == doctest::Approx(2.0)); // (its power as its heat: its pressure as the root)
+	CHECK(roar_hz(0.06) > roar_hz(0.12));
+	CHECK(roar_hz(0.0) == 0.0);
+	CHECK(barrel_hz(0.1, 293.15) == doctest::Approx(data().air_sound / 0.4));
+	MESSAGE("a 1 kW flame: " << 20.0 * std::log10(roar_pa(1000.0, 1.0) / 2e-5) << " dB SPL open, " << 20.0 * std::log10(roar_pa(1000.0, 0.0) / 2e-5) << " shut; 6 cm tall "
+	                         << roar_hz(0.06) << " Hz, 12 cm " << roar_hz(0.12) << " Hz; its barrel " << barrel_hz(0.1, 1250.0) << " Hz");
+}
+
+TEST_CASE("sound: a burner's flame roars at its own pitch and falls to exact silence when its gas is shut; a yellow flame flickers, a blue one does not; a pop is heard (Stage 769)") {
+	const auto burner = [](double air) {
+		Source s;
+		s.id = "burner";
+		s.flame_w = 1000.0;
+		s.flame_air = air;
+		s.roar_hz = roar_hz(air > 0.5 ? 0.06 : 0.12);
+		s.flicker_hz = 12.0;
+		s.gas_mol_s = 1.2e-3;
+		return s;
+	};
+	// how much its level swings from one 1/48 s to the next (a flicker of 12 Hz: four windows a cycle)
+	const auto swing = [](const std::vector<float> &x) {
+		const size_t w = 2 * RATE / 48;
+		std::vector<double> lv;
+		for (size_t i = 0; i + w <= x.size(); i += w) {
+			lv.push_back(rms(std::vector<float>(x.begin() + static_cast<std::ptrdiff_t>(i), x.begin() + static_cast<std::ptrdiff_t>(i + w))));
+		}
+		double mean = 0.0, var = 0.0;
+		for (const double l : lv) {
+			mean += l / static_cast<double>(lv.size());
+		}
+		for (const double l : lv) {
+			var += (l - mean) * (l - mean) / static_cast<double>(lv.size());
+		}
+		return std::sqrt(var) / mean;
+	};
+	Mixer blue, yellow;
+	blue.set_volume(0.5, false);
+	yellow.set_volume(0.5, false);
+	blue.set_scene(Scene{ { burner(1.0) }, {}, {} });
+	yellow.set_scene(Scene{ { burner(0.0) }, {}, {} });
+	render(blue, 0.5);
+	render(yellow, 0.5);
+	const std::vector<float> b = render(blue, 4.0), y = render(yellow, 4.0);
+	MESSAGE("a roaring blue Bunsen " << 20.0 * std::log10(rms(b)) << " dBFS, a yellow one " << 20.0 * std::log10(rms(y)) << "; their level's swing " << swing(b) << ", " << swing(y));
+	CHECK(rms(b) > rms(y));
+	CHECK(swing(y) > 1.5 * swing(b));
+	CHECK(20.0 * std::log10(rms(b)) < -20.0);
+	CHECK(20.0 * std::log10(rms(b)) > -50.0);
+	blue.set_scene(Scene{});
+	render(blue, 3.0);
+	CHECK(all_zero(render(blue, 0.5)));
+	CHECK(blue.silent());
+	// a pop on a burning burner (its volume and its roar risen first)
+	Mixer m;
+	m.set_volume(0.5, false);
+	m.set_scene(Scene{ { burner(1.0) }, {}, {} });
+	const std::vector<float> before = render(m, 1.0);
+	m.set_scene(Scene{ { burner(1.0) }, {}, { Pop{ "burner", data().pop_pa, 0.0 } } });
+	const std::vector<float> lit = render(m, 0.05);
+	m.set_scene(Scene{ { burner(1.0) }, {}, {} });
+	const std::vector<float> after = render(m, 0.5);
+	MESSAGE("a pop " << 20.0 * std::log10(rms(lit)) << " dBFS over 50 ms, its roar " << 20.0 * std::log10(rms(after)));
+	CHECK(rms(lit) > 2.0 * rms(after));
+}
+
+TEST_CASE("sound: a Bunsen on the bench is heard while its gas burns, its lighting a pop, and the bench falls silent when its valve is shut (Stage 769)") {
+	std::string why;
+	auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25, "at": [10, 7]}]})", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	std::vector<float> out(2 * 800);
+	const auto frame = [&]() {
+		ui->frame(1.0 / 60.0);
+		ui->sound(out.data(), 800, RATE);
+		return rms(out);
+	};
+	for (int k = 0; k < 10; ++k) {
+		CHECK(frame() == 0.0);
+	}
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "valve", "burner": "burner", "to": 1})", why), why);
+	double first = 0.0, later = 0.0;
+	for (int k = 0; k < 120; ++k) {
+		const double l = frame();
+		first = k < 6 ? std::max(first, l) : first;
+		later = k >= 60 ? std::max(later, l) : later;
+	}
+	const lab::LabView v = ui->lab().view();
+	for (const lab::ItemView &i : v.items) {
+		if (i.id == "burner") {
+			CAPTURE(i.released_w);
+			CAPTURE(i.gas_mol_s);
+			CHECK(i.gas_mol_s > 0.0);
+		}
+	}
+	CHECK(later > 0.0);
+	CHECK(first > later); // (its lighting's pop over its roar)
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "valve", "burner": "burner", "to": 0})", why), why);
+	for (int k = 0; k < 300; ++k) {
+		frame();
+	}
+	CHECK(all_zero(out));
 }
