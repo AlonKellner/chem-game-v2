@@ -7,6 +7,9 @@ NCPU := $(shell sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 4)
 # (tools/slots.py: every worktree's runs share LOCAL_SLOTS, the cores less two; none waits past LOCAL_MOST_S, 300 s:
 # what is longer runs on GitHub's runners, make remote-check); a cold godot-cpp build (about 1100 TUs; an unbounded -j
 # swaps): 4 until its library exists
+# (Stage 678) $(call text,NAME): what was given as NAME=, letter by letter, one word of the shell: "$(NAME)" lost the
+# "$1" of "$10 a month" to make, and ran what stood between backquotes
+text = '$(subst ','\'',$(value $(1)))'
 JOBS ?= $(shell echo $$(( $(NCPU) / 2 )))
 GODOTCPP_LIB := $(wildcard native/build/bin/libgodot-cpp*.a)
 JOBS_EXT ?= $(if $(GODOTCPP_LIB),$(JOBS),4)
@@ -401,7 +404,7 @@ alarms:
 # free, or N=; TOPIC=, WHO=), the numbers claimed, the lands (every make says those since its last)
 .PHONY: claim claims news gpu-study
 claim:
-	@python3 -I tools/peers.py claim $(if $(TOPIC),--topic "$(TOPIC)",) $(if $(N),--n $(N),) $(if $(WHO),--who "$(WHO)",)
+	@python3 -I tools/peers.py claim $(if $(TOPIC),--topic $(call text,TOPIC),) $(if $(N),--n $(N),) $(if $(WHO),--who $(call text,WHO),)
 claims:
 	@python3 -I tools/peers.py claims
 news:
@@ -515,7 +518,7 @@ SMELL_CACHE ?= $(HOME)/Library/Caches/chem-game-v2/smell
 SMELL_PY := $(SMELL_CACHE)/venv/bin/python
 SMELL := $(SMELL_PY) -I tools/smell/run.py
 .PHONY: smell-row smell-table
-.PHONY: smell-review smell-store smell-env smell-fetch smell-check smell-e1 smell-remote smell-take smell-openpom smell-page smell-e0 smell-axes smell-cost smell-tables smell-rank smell-agree smell-dream smell-texts smell-learned smell-found smell-tell smell-relatives smell-told smell-procedural smell-speak smell-rendered smell-report smell-gallery smell-verdict smell-judge
+.PHONY: smell-bake smell-review smell-knobs smell-middle smell-rest smell-store smell-env smell-fetch smell-check smell-e1 smell-remote smell-take smell-openpom smell-page smell-e0 smell-axes smell-cost smell-tables smell-rank smell-agree smell-dream smell-texts smell-learned smell-found smell-tell smell-relatives smell-told smell-procedural smell-speak smell-rendered smell-report smell-gallery smell-verdict smell-judge
 smell-env:
 	@mkdir -p $(SMELL_CACHE)
 	$(if $(filter 1,$(COMPILE)),uv pip compile -q --python-version 3.12 tools/smell/requirements.in -o tools/smell/requirements.txt)
@@ -603,7 +606,7 @@ smell-learned:
 # kept table (FROM=lab_d8: none of its rows moves); kept after each part, so SPEND=780 (seconds: no part begun that
 # would end after them) stops it within a hold and the same command goes on where it stopped
 smell-found:
-	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-found ($(notdir $(CURDIR)))" --most $(or $(MOST),900) --quiet 0 -- $(SMELL) found --device mps $(if $(NAME),--name $(NAME)) $(if $(STEPS),--steps $(STEPS)) $(if $(TELL),--tell $(TELL)) $(if $(ON),--on $(ON)) $(if $(SEED),--seed $(SEED)) $(if $(ADD),--add '$(ADD)') $(if $(WITHOUT),--without '$(WITHOUT)') $(if $(HOLD),--hold $(HOLD)) $(if $(filter 1,$(WIDE)),--wide) $(if $(FROM),--source $(FROM)) $(if $(PART),--part $(PART)) $(if $(SPEND),--spend $(SPEND))
+	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class long --name "smell-found ($(notdir $(CURDIR)))" --most $(or $(MOST),900) --quiet 0 -- $(SMELL) found --device mps $(if $(NAME),--name $(NAME)) $(if $(STEPS),--steps $(STEPS)) $(if $(TELL),--tell $(TELL)) $(if $(ON),--on $(ON)) $(if $(SEED),--seed $(SEED)) $(if $(ADD),--add '$(ADD)') $(if $(WITHOUT),--without '$(WITHOUT)') $(if $(HOLD),--hold $(HOLD)) $(if $(EDGE),--edge $(EDGE)) $(if $(START),--start $(START)) $(if $(RATE),--rate $(RATE)) $(if $(PIN),--pin '$(PIN)') $(if $(SIDE),--side $(SIDE)) $(if $(L1),--l1 $(L1)) $(if $(filter 1,$(WIDE)),--wide) $(if $(FROM),--source $(FROM)) $(if $(PART),--part $(PART)) $(if $(SPEND),--spend $(SPEND))
 # (Stage 639) how relatives' smells differ, learned on four folds' rows and scored on the fifth's (FOLD=0): what a
 # compound with no smell row is given (RECORD=1: bench/smell/relatives.json)
 # (Stage 654) TABLE=wide: the rule on a kept table's rows' own numbers, every row in turn held out by fold and given
@@ -674,6 +677,28 @@ smell-verdict:
 # nothing forced: build/smell/review.html. BACKDROP=<a picture of the game's screen> BOX=left,top,right,bottom: the
 # bench the looks lie over (none: a wall and a bench). CHECK=1: a headless Chrome has the page check itself (a minute
 # and a half at most). FILE=<the answers saved from it>: what they hold (RECORD=1: bench/smell/review.json)
+# (Stage 659; the user, 2026-12-21: "an interactive panel where I can play with all knobs freely") every number of a
+# look on a slider, drawn live by the shader, a kept table's rows to start from: build/smell/knobs.html.
+# TABLES='name=label;name=label' (none: today's table); CHECK=1: a headless Chrome has it check itself
+# (Stage 659) one table of several starts': each row from its most central start. OF=a,b,c: the kept tables;
+# HOW=median: the plain middle (measured worse); AGAINST=<table>: how far it agrees with another
+smell-middle:
+	@test -n "$(OF)" -a -n "$(NAME)" || (echo "make smell-middle NAME=<kept as> OF=<start>,<start>,... [HOW=median] [AGAINST=<table>]"; exit 2)
+	@HF_HUB_OFFLINE=1 $(SLOT) --slots 2 --kind test --name smell-middle -- $(SMELL) middle --of "$(OF)" --name $(NAME) $(if $(HOW),--how $(HOW)) $(if $(AGAINST),--against $(AGAINST)) $(if $(OWN),--own $(OWN))
+# (Stage 684) the table the game ships (data/smell/table.json, CC BY-NC 4.0), baked from the settled rows, the wide rows
+# and a found table kept by words; ctest smell_rows holds the file to the rows and to the game's species
+smell-bake:
+	@test -n "$(NAME)" || (echo "make smell-bake NAME=<kept table by words> [OUT=file]"; exit 2)
+	@HF_HUB_OFFLINE=1 $(SLOT) --slots 2 --kind test --name smell-bake -- $(SMELL) bake --name $(NAME) $(if $(OUT),--out $(OUT))
+	@python3 -I tools/smell_rows.py $(if $(OUT),--table $(OUT))
+# (Stage 659) a kept table's numbers put at their nothing where the eye cannot tell and the recognition holds
+# (KEEP=<name>: kept; MARGIN=: of the recognition, 0.01; SEEN=0.02,0.05,0.1: the share of pixels that may change, the first kept, the others reported;
+# BY=: the encoder the recognition is held by: the finding's own, so the scoring encoder still takes no part in what it scores)
+smell-rest:
+	@test -n "$(NAME)" || (echo "make smell-rest NAME=<kept table> [KEEP=<kept as>] [MARGIN=0.01]"; exit 2)
+	HF_HUB_OFFLINE=1 python3 -I tools/slots.py gpu --class short --name "smell-rest ($(notdir $(CURDIR)))" --most $(or $(MOST),420) --quiet 0 -- $(SMELL) rest --device mps --name $(NAME) $(if $(KEEP),--keep $(KEEP)) $(if $(KEEP_LAB),--keep-lab $(KEEP_LAB)) $(if $(MARGIN),--margin $(MARGIN)) $(if $(SEEN),--seen $(SEEN)) $(if $(filter 1,$(KIND)),--kind) $(if $(BY),--by $(BY)) $(if $(LOOSE),--loose '$(LOOSE)')
+smell-knobs:
+	@HF_HUB_OFFLINE=1 $(SLOT) --slots 2 --kind test --name smell-knobs -- $(SMELL) review --knobs "$(TABLES)" $(if $(filter 1,$(CHECK)),--selftest)
 smell-review:
 	@mkdir -p bench/smell
 ifeq ($(FILE),)
@@ -720,7 +745,7 @@ shares-smoke: core
 # escalated WHY='...', make inbox-filtered (what it brought to the user), make inbox-user ID= VERDICT=signed|rejected|
 # note NOTE='...' (the user's own), make inbox-verdicts
 ask:
-	@python3 -I tools/inbox.py ask --summary "$(SUMMARY)" --look "$(LOOK)" --question "$(QUESTION)" --evidence "$(EVIDENCE)" --kind $(or $(KIND),signoff)
+	@python3 -I tools/inbox.py ask --summary $(call text,SUMMARY) --look $(call text,LOOK) --question $(call text,QUESTION) --evidence $(call text,EVIDENCE) --kind $(or $(KIND),signoff)
 # (Stage 609, docs/TDD_609_QUESTIONS_TO_THE_INBOX.md; the user, 2026-12-20) every question for the user is asked of the
 # inbox first: make ask KIND=question SUMMARY='...' QUESTION='the options, your recommendation' [LOOK=], then make ask-wait
 # ID=n (0: answered, its answer; one the inbox brings to the user is waited for: they answer through it, Stage 617)
@@ -730,7 +755,7 @@ ask-wait:
 # make status DOING='...' WAITING='...' [WHO=<its name>] in its worktree; make sessions-status every one (ALL=1 older)
 .PHONY: status status-clear sessions-status
 status:
-	@python3 -I tools/status.py set --doing "$(DOING)" --waiting "$(WAITING)" --who "$(WHO)"
+	@python3 -I tools/status.py set --doing $(call text,DOING) --waiting $(call text,WAITING) --who $(call text,WHO)
 status-clear:
 	@python3 -I tools/status.py clear
 sessions-status:
@@ -740,11 +765,11 @@ inbox:
 inbox-show:
 	@python3 -I tools/inbox.py show $(ID)
 inbox-decide:
-	@python3 -I tools/inbox.py decide $(ID) $(VERDICT) --why "$(WHY)"
+	@python3 -I tools/inbox.py decide $(ID) $(VERDICT) --why $(call text,WHY)
 inbox-filtered:
 	@python3 -I tools/inbox.py filtered
 inbox-user:
-	@python3 -I tools/inbox.py user $(ID) $(VERDICT) --note "$(NOTE)"
+	@python3 -I tools/inbox.py user $(ID) $(VERDICT) --note $(call text,NOTE)
 inbox-verdicts:
 	@python3 -I tools/inbox.py verdicts
 # (Stage 597, docs/TDD_597_LAND_FIRST.md; the user, 2026-12-19) the readings recorded beyond their instrument's
@@ -772,6 +797,17 @@ smooth-record:
 pace-parts: core
 	@$(SLOT) --slots 4 --kind test --name pace-parts --hint "it writes a record, the Mac's: LOCAL=only REASON='records' (Stage 263: no macOS runs on CI)" -- \
 		python3 -I tools/check_pace.py --make-parts $(BUILD_CORE)/chem_tool
+# (Stage 676, docs/TDD_676_PACE_IN_INSTRUCTIONS.md) an experiment's cost in instructions (data/pace.json, work_all and
+# work_most; macOS counts them, the same within 0.3 % under any load). pace-hold: every short experiment's held to its
+# ceiling, about a minute (ONLY='a b': those). pace-work: the ceilings written, a lower one as it is, a dearer one only
+# with WHY='Stage N: what it pays for (the user, DATE)' (kept beside it; the user's alone to accept) or OWED='since Stage N; NAME owes the fix' (the ceiling stays)
+.PHONY: pace-hold pace-work
+pace-hold: chem-tool
+	@$(SLOT) --slots $(JOBS) --kind test --name pace-hold --hint "make pace-hold ONLY='hydrate fizz': some alone" -- \
+		python3 -I tools/check_pace.py --hold $(BUILD_CORE)/chem_tool $(ONLY)
+pace-work: chem-tool
+	@$(SLOT) --slots $(JOBS) --kind test --name pace-work --hint "it writes a record, the Mac's: LOCAL=only REASON='records'" -- \
+		python3 -I tools/check_pace.py --work $(BUILD_CORE)/chem_tool $(ONLY) $(if $(WHY),--why $(call text,WHY)) $(if $(OWED),--owed $(call text,OWED))
 times-check: core
 	@$(SLOT) --slots 1 --kind test --name times-check --hint "make remote CMD='make times-check' OS=linux" -- \
 		$(BUILD_CORE)/chem_tool verify --times-check data/times.json > $(BUILD_CORE)/times_check.txt 2>&1; c=$$?; \
