@@ -650,8 +650,12 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 	}
 	// (Stage 679) a panel opened or shut by where the pointer is, before anything takes it; over an open panel, a point of
 	// its space (on a booknote, the screen's: a press there pins its panel)
-	m.booknotes_hover(x, y);
-	m.to_panel(x, y);
+	// (Stage 738) the pair's chips over everything: a point on one is theirs, not an open panel's under it (a person's way
+	// to the menu about an element near Supplies crossed its booknote, and the press went to the cabinet)
+	if (!((m.panel || m.hovering_chips()) && m.chip_at(x, y))) {
+		m.booknotes_hover(x, y);
+		m.to_panel(x, y);
+	}
 	if (m.tutor_rec) {
 		m.tutor_rec->pointer(x, y, down, (mods & ModRight) != 0); // (Stage 234) named before the screen takes it
 	}

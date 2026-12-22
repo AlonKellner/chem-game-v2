@@ -77,6 +77,12 @@ leaves it), or at a choice. A press on the element inside the ring is its drop, 
 (`hidden_rects`) and the tree's "panel" regions are the header and each chip, not the zone, so the element in the ring
 is still seen and still the room's.
 
+Two plays of a person (calorimeter, yield) found what the ring changed. Pinned by the right button (Stage 691), a press
+on none of the chips closes them, as the panel's own rectangle did before: the zone is wide, and a press in it off the
+chips must not be a choice. And a chip over an open panel (the ring about an element beside Supplies reaches over the
+card) takes the press before the panel does: the pointer over a chip no longer opens or keeps a panel under it, and the
+point is not moved into that panel's space.
+
 ## 4. Tests
 
 - `test_actions.cpp`, "the pair's chips are held in space in a ring": a person's hand (about 480 px a second, a frame at
