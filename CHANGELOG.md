@@ -6,13 +6,13 @@
 - A train whose branches all passed their own gates writes `Gate-Level: commit` on its last merge. Once main's
   preland.yml reads it (Gate's stage), CI applies the commit tier's limits, and main's verification runs the rest.
 
-## Unreleased (2026-12-22, Stage 774; bigger trains, one lane a kind)
+## 0.776.3 (2026-12-22, Stage 774; bigger trains, one lane a kind)
 
 - `docs/TDD_774_BIGGER_TRAINS.md`. Tooling only: no behaviour of the lab and no record moves.
 - A train takes every boarded branch, up to 6, the highest priority first, not the highest priority alone. One lane a
   kind, not two. On 12-22, 57 of 79 trains carried one branch, at 108 runner-minutes a land.
 
-## Unreleased (2026-12-22, Stage 771; a branch whose own gate passed lands alone)
+## 0.776.2 (2026-12-22, Stage 771; a branch whose own gate passed lands alone)
 
 - `docs/TDD_771_LANDS_ALONE.md`. Tooling only: no behaviour of the lab and no record moves.
 - A queued branch whose own gate passed lands with no train, made on main as a train is, where that verdict holds on
