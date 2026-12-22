@@ -12,6 +12,8 @@
 #include "draw_list.hpp"
 #include "optics_compute.hpp"
 
+#include <godot_cpp/classes/audio_stream_generator_playback.hpp>
+#include <godot_cpp/classes/audio_stream_player.hpp>
 #include <godot_cpp/classes/file_access.hpp>
 #include <godot_cpp/classes/input_event.hpp>
 #include <godot_cpp/classes/input_event_with_modifiers.hpp>
@@ -258,6 +260,13 @@ private:
 	void tree_pressed(const godot::Variant &data, const godot::String &name, bool menu);
 	void tree_focused(const godot::Variant &data, const godot::String &name);
 	godot::String voice_, tree_;
+	// (Stage 715, GAME_SPEC §13.22) the lab's sound: a generator at the mix's rate, given each frame what the game makes
+	// of the bench for what it will take (LAB_SOUND=0: none)
+	void play_sound();
+	godot::AudioStreamPlayer *sound_player_ = nullptr;
+	godot::Ref<godot::AudioStreamGeneratorPlayback> sound_playback_;
+	std::vector<float> sound_frames_;
+	int sound_rate_ = 0;
 	double tree_wait_ = 0.0;
 	bool publish_always_ = false;
 	std::vector<godot::RID> tree_nodes_;

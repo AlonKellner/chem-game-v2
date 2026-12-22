@@ -38,7 +38,8 @@ knobs come after T-CORE-6 and T-CORE-8. Every other stage keeps this file's orde
 
 | Label | Scope | Size | Needs | Meets |
 |---|---|---|---|---|
-| T-Y1-1 | Bench-only, batch A: 1 (density, glassware), 10 (sulfate by BaSO₄), 24 (hydration's heat in `solution_heat`, and Hess by MgO), 32 (boiling-point elevation), 45 (ΔS in `solubility`). **Partly done: Stages 282 (10 and 32), 344 and 673 (`docs/TDD_673_NERNST_ENTROPY_HESS.md`: 24's heat of hydration asked, 45's ΔH and ΔS, 48's Nernst and concentration cell); left, of the row's first list: 1 (density, glassware), and Hess by MgO, which needs a reaction of MgO with an acid first (T-Y1-2's chemistry).** | S | — (T-TOOL-1 improves 1) | R-Y1-1, R-Y1-2 |
+| T-Y1-1 | Bench-only, batch A: 1 (density, glassware), 10 (sulfate by BaSO₄), 24 (hydration's heat in `solution_heat`, and Hess by MgO), 32 (boiling-point elevation), 45 (ΔS in `solubility`). **Partly done: Stages 282 (10 and 32), 344, 673 (`docs/TDD_673_NERNST_ENTROPY_HESS.md`: 24's heat of hydration asked, 45's ΔH and ΔS, 48's Nernst and concentration cell) and 719 (1: `glassware`, `docs/TDD_719_GLASSWARE.md`); left, of the row's first list: Hess by MgO, which needs a reaction of MgO with an acid first (T-Y1-2's chemistry).** | S | — (T-TOOL-1 improves 1) | R-Y1-1, R-Y1-2 |
+| T-Y1-1b | Experiment 1's replicates: each glass's 10 mL delivered and weighed several times, its mean, its spread and its error against its class (the user, inbox question 220, 2026-12-22). **Open.** | S | T-TOOL-1 (repeatability noise), R-TOOL-1 (the notebook's statistics) | R-Y1-1, R-TOOL-1 |
 | T-Y1-2 | Bench-only, batch B: Job's method, a metal unknown, the hand warmer, nucleation and soda, Henry's law against pressure. **Open.** Two are not bench-only: the hand warmer wants sodium acetate trihydrate, which the tables lack, and the soda a gas that stays dissolved past its saturation (Henry's balance is instant) | S | — | R-Y1-2 |
 | T-Y1-3 | **The membrane:** osmosis, reverse osmosis, dialysis; sucrose as a neutral solute. **Open.** T-CORE-8 is done (Stages 266 to 268), and T-CORE-6's solve is in the step (Stage 160) | M | T-CORE-8 (a kind of link); T-CORE-6 for water's potential | R-Y1-2 |
 | T-Y1-4 | Graham's law: HCl gas, diffusion along a tube, a Knudsen conductance. **Open** (no HCl gas in the tables; T-CORE-8 is done) | M | T-CORE-8 (a kind of link) | R-Y1-1 (31) |
@@ -457,7 +458,7 @@ sees starts with a question to the inbox carrying pictures or mock-ups; each des
 | T-LESSON-2 | **The first puzzles built and played,** secret vessels and labels with them; the automatic beginner plays them first (T-AGENT-3). No owner yet. **Open.** | L | T-LESSON-1, T-UI-2 | R-LESSON-1, R-LESSON-2 |
 | T-PLUME-1 | **Plumes:** the gas over an open mouth and where it goes, up if lighter than air, down over the rim if heavier, solved and drawn as the flames are; one description of an open mouth shared with T-SEP-14 and T-SMELL-6. Torch's, after Stage 648. **Open.** | L | — | R-PLUME-1 |
 | T-PLUME-2 | **Gas layers and heavy gas poured:** T-SEP-14's layers in a vessel's headspace (from Sep), and a heavy gas poured from a tilted vessel. Torch's. **Open.** | L | T-PLUME-1 | R-PLUME-1, R-SEP-8 |
-| T-SOUND-1 | **Sound:** fizzing, boiling, pouring, a flame's roar and pop, glass on the bench, computed from the lab's state; a volume setting and mute; short samples for the user to hear first. Torch's, after T-PLUME-1. **Open.** | M | — | R-SOUND-1 |
+| T-SOUND-1 | **Sound:** fizzing, boiling, pouring, a flame's roar and pop, glass on the bench, computed from the lab's state; a volume setting and mute; short samples for the user to hear first. Session Sound's (moved from Torch, 2026-12-22). Each sound (a) made at runtime from the state, (b) computed at build time and played by the state, or (c) recorded only where neither sounds right (the user, 2026-12-22): fizz, boil and pour (a); glass's modes and a flame's roar and pops (b); none (c). **Partly: Stage 715** (the sound path: the mixer, `cg_ui_sound`, Godot's generator, volume and mute; fizzing). Left: the boil (its own stage, held against recordings of a heated beaker: inbox request 227), pouring (from the receiver and its level, each frame), glass on the bench, a flame's roar and pops (asked of Torch first). | M | — | R-SOUND-1 |
 | T-EVAL-1 | **The engine's evaluation, the protocol:** the list of published experiments, its split, the test set sealed (`docs/EVALUATION.md`). Stage 681. **Done: Stage 681.** | S (docs) | — | R-EVAL-1 |
 | T-EVAL-2 | **The scorer and the development cases.** Stage 690 (`tools/evaluate.py`). **Done: Stage 690.** | M | T-EVAL-1 | R-EVAL-1 |
 | T-EVAL-3 | **The validation cases,** reported in full to the sessions that mend the engine. Year1's. **Open.** | M | T-EVAL-2 | R-EVAL-1 |
@@ -532,7 +533,8 @@ a session opens only when one closes; the first spare slot goes to T-HEAD-1.
 | Year1 | T-Y1, T-EVAL; "more" with Pack |
 | Pack | T-FND, T-GEN, T-PACK, T-LIQ, T-LIC-1 (and T-ED-6, T-LAB-5 and T-REN-1, as parts of T-PACK); "more" with Year1 |
 | Sep | T-SEP (closing; T-SEP-14 to Torch) |
-| Torch | T-BURN, T-PLUME (with T-SEP-14), T-SOUND |
+| Torch | T-BURN, T-PLUME (with T-SEP-14) |
+| Sound | T-SOUND (from 2026-12-22) |
 | Smell | T-SMELL (closing; T-SMELL-5e to 8 open, `SMELL.md` "Where the track stands") |
 | Dev | T-DEV, T-AGENT |
 | Smooth | T-UI (the screen, the controls and HUD, rewind, the tutorials); the smoothness invariant (R-SMOOTH, SM1) |
