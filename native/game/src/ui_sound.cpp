@@ -115,6 +115,28 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		const bool shows = v.flame_shows();
 		if (shows || v.struck_back) {
 			s.flame_w = std::max(v.released_w, 0.0);
+			// (Stage 842) a gas burner's flame on its mouth roars by Smith and Kilham's law over a Bunsen's wide open,
+			// its mixture's flow through its mouth or each hole of its grid
+			const flame::Bunsen *b = v.spirit || v.struck_back ? nullptr : flame::gas_burner(v.make.empty() ? "bunsen" : v.make);
+			if (b != nullptr && v.gas_mol_s > 0.0) {
+				const flame::Bunsen &ref = flame::bunsen();
+				const auto jet = [](const flame::Bunsen &m, double gas_mol_s) {
+					sound::Jet j;
+					j.mix_mol_s = gas_mol_s * (1.0 + m.primary_air * m.air_per_mol);
+					j.burning_m_s = m.burning_m_s;
+					if (const flame_field::Grid *g = flame_field::grid_of(m.kind)) {
+						j.ports = g->holes;
+						j.port_m = g->hole_m;
+						j.area_m2 = g->hole_m * g->hole_m; // (square holes)
+					} else {
+						j.port_m = m.bore;
+						j.area_m2 = 0.25 * PI * m.bore * m.bore;
+					}
+					return j;
+				};
+				const double ref_mol_s = 101325.0 * ref.gas_ml_min * 1e-6 / 60.0 / (8.314462618 * ref.metered_k);
+				s.flame_w = sound::data().roar_at_w * sound::jet_power(jet(*b, v.gas_mol_s)) / sound::jet_power(jet(ref, ref_mol_s));
+			}
 			s.flame_air = v.spirit ? 0.0 : v.air;
 			const flame_field::Kind *k = flame_field::kind(flame_kind(v));
 			const flame_field::Box box = k != nullptr ? flame_field::box_at(*k, flame_param(v), 0.0) : flame_field::Box{};
