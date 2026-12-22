@@ -1,0 +1,21 @@
+{
+	"format": "chem-evaluation-run/1",
+	"case": "potassium-chloride-into-water-0.111-molal",
+	"session": "potassium-chloride-into-water-0.111-molal.session.json",
+	"readings": [
+		{ "name": "the heat of solution of KCl at 0.111 mol/kg, taken up", "after": "dissolved",
+		  "value": "1732.24 * ({calorimeter celsius @ before} - {calorimeter celsius}) / 33.4049",
+		  "measured": 17.61, "U95": 0.50, "unit": "kJ/mol",
+		  "from": "the run's 17.61 kJ/mol; U95 the spread of four groups (cases.json). The paper's own working: the energy equivalent 1732.24 J/K times the fall, over 2.49038 g / 74.5513 g/mol = 0.0334049 mol (J/mmol is kJ/mol)" }
+	],
+	"conditions": [
+		{ "what": "the calorimeter's energy equivalent, 1735.041 and 1729.432 J/K: 0.16 % taken, by the glass's mass", "set": [ { "file": "bench", "pointer": "/items/0/wall_g" } ], "low": 580.5, "high": 585.5 },
+		{ "what": "the salt's grain, not stated: from a hundred thousand to ten million", "set": [ { "file": "bench", "pointer": "/items/1/contents/potassium_chloride/particles" } ], "low": 100000, "high": 10000000 },
+		{ "what": "the start, 298.136 K: 0.01 K taken", "set": [ { "file": "bench", "pointer": "/room/celsius" }, { "file": "bench", "pointer": "/items/0/celsius" }, { "file": "bench", "pointer": "/items/1/celsius" } ], "low": 24.976, "high": 24.996 }
+	],
+	"baseline": {
+		"values": [ 17.21 ],
+		"how": "Hess's law on the NBS tables' heats of formation at 25 C, to infinite dilution: K+(aq) -252.38, Cl-(aq) -167.16, KCl(s) -436.75 kJ/mol: +17.21 kJ/mol taken up"
+	},
+	"simplifications": [ "no adiabatic jacket: a glass beaker in a room at the water's own start, read at 300 s, the glass's heat given back; the stirrer's heat and the room's leak (some 3 % of the fall in 300 s) are in the engine's reading, not corrected; the calorimeter's energy equivalent made of the water and 583 g of glass" ]
+}
