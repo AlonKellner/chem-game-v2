@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## 0.776.2 (2026-12-22, Stage 771; a branch whose own gate passed lands alone)
+
+- `docs/TDD_771_LANDS_ALONE.md`. Tooling only: no behaviour of the lab and no record moves.
+- A queued branch whose own gate passed lands with no train, made on main as a train is, where that verdict holds on
+  main as a train's would (no file both change, no entry both reach; the scripts both reach run again here). Main's
+  verification is the backstop (the user's yes, 2026-12-22). The trains used 5,343 runner-minutes on 12-22.
+
 ## 0.776.1 (2026-12-22, Stage 767; a branch queued two hours rides the priority trains)
 
 - `docs/TDD_767_NONE_STARVES.md`. Tooling only: no behaviour of the lab and no record moves.
