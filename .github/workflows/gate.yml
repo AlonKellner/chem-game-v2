@@ -65,6 +65,7 @@ on:
         default: ""
 
 env:
+  CI_RUNNERS: ${{ vars.CI_RUNNERS || '20' }}  # (Stage 729) GitHub's Linux runners at once: the repository variable, 20 unset
   GATE_CACHE_FILE: ${{ github.workspace }}/.ci/gate-state/gate_cache.json
   GATE_IMPACT: ${{ inputs.impact && '1' || '0' }}
   GATE_QUEUE: "0"
