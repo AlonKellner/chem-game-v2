@@ -11,6 +11,7 @@ changes?" The inbox: yes, made at runtime from the receiver and its level every 
 | A stream landing | Bin's plunging-jet air, Qa/Qw = k Fr^a (h/d)^b, as bubbles of 0.25–2.5 mm by a power law; each rings at Minnaert's pitch (Stage 715) | (a) runtime |
 | Its speed and fall | from the lab's own: the speed the stream left at (`Aloft::cm_s`), falling 1 cm over the receiver's brim and down its open column | (a) |
 | Drops | a burette's or a lip's drops (`drips_ml_s / drop_ml` a second): a bubble of half the drop's radius in six drops of ten, nearly regular | (a) |
+| Its splash | 1e-4 of the stream's kinetic power heard as noise under 4 kHz: what rings the column (a bubble's narrow ring hardly excites a resonance away from its own pitch) | (a) |
 | A vessel's column | the open air over its liquid (its glassware's height less its level), a quarter-wave resonator, f = c / 4 (L + 0.61 a), Q = π/(ka)² in [0.5, 30]; every sound of the vessel through it, none stoppered | (a) |
 | The receiver | `ItemView::lands_into`, whatever pours (a held vessel's lip, a burette's or funnel's tip) | (a) |
 
@@ -38,5 +39,15 @@ zero.
 | --- | --- |
 | The mixer: jets, drops, a vessel's column | done |
 | The scene from the view: the receiver and its level | done |
-| Samples for the user's ear | open |
+| Samples for the user's ear | done |
 | Sign-off | open |
+
+## The samples
+
+`~/Library/Caches/chem-game-v2/evidence/sound/pour/` (`make_scenes.py` makes the key frames; `chem_tool sound`):
+`beaker.wav` (a 250 mL beaker filled to its brim at 25 mL/s), `cylinder.wav` (a 100 mL cylinder at 12 mL/s),
+`drips.wav` (a burette's drops, 3 a second, into a conical flask). The first renders carried no rising pitch: the
+bubbles' rings near 1.4 kHz outweighed a column rung by them alone (its pitch level with the spectrum's median).
+With the splash's noise (1e-4 of the stream's power) and the column's ring at eight times the sum, the column's
+pitch stands 5 to 20 dB over the median in the beaker, 1 to 12 dB in the cylinder (its Q of 30 a narrow line), rising
+as it fills (`colcheck.py`).

@@ -54,6 +54,9 @@ const Data &data() {
 		o.bin_fr = jet.at("bin").at("fr").get<double>();
 		o.bin_hd = jet.at("bin").at("hd").get<double>();
 		o.inception_m_s = jet.at("inception_m_s").get<double>();
+		o.splash_efficiency = jet.at("splash").at("efficiency").get<double>();
+		o.splash_hz = jet.at("splash").at("hz").get<double>();
+		o.air_kg_m3 = j.at("air_kg_m3").get<double>();
 		o.jet_least_m = jet.at("bubble").at("least_m").get<double>();
 		o.jet_most_m = jet.at("bubble").at("most_m").get<double>();
 		o.jet_exponent = jet.at("bubble").at("exponent").get<double>();
@@ -141,6 +144,15 @@ double jet_bubbles_per_s(double ml_s, double m_s, double fall_m) {
 	}
 	const double air = over * d.bin_k * chem::portable::pow(fr, d.bin_fr) * chem::portable::pow(fall_m / dia, d.bin_hd) * q;
 	return air / jet_bubble_m3();
+}
+
+double splash_pa(double ml_s, double m_s, double rho) {
+	const Data &d = data();
+	if (!(ml_s > 0.0) || !(m_s > 0.0)) {
+		return 0.0;
+	}
+	const double power = d.splash_efficiency * 0.5 * rho * ml_s * 1e-6 * m_s * m_s;
+	return std::sqrt(power * d.air_kg_m3 * d.air_sound / (2.0 * PI * d.listener_m * d.listener_m));
 }
 
 // a quarter-wave column: f = c / 4 (L + 0.6133 a) (Levine and Schwinger's end of an unflanged pipe); its Q by what the
@@ -285,6 +297,7 @@ void Mixer::render(float *lr, int frames, int rate) {
 	const double dt = 1.0 / rate;
 	const double glide = 1.0 - chem::portable::exp(-BLOCK * dt / d.glide_s);
 	const double gain_glide = 1.0 - chem::portable::exp(-dt / d.gain_glide_s);
+	const double splash_lp = 1.0 - chem::portable::exp(-2.0 * PI * d.splash_hz * dt);
 	const auto toward = [&](double &now, double to) {
 		now += (to - now) * glide;
 		if (std::abs(to - now) <= 1e-9 * std::max(1.0, std::abs(to))) {
@@ -364,6 +377,14 @@ void Mixer::render(float *lr, int frames, int rate) {
 				}
 			}
 			t.sum = 0.0;
+			// its splash: noise of the stream's power (a uniform draw of unit variance), low-passed
+			if (t.now.jet_ml_s > 0.0) {
+				const double noise = splash_pa(t.now.jet_ml_s, t.now.jet_m_s, t.now.rho) * (uniform() - 0.5) * 3.4641016151377544;
+				t.splash += (noise - t.splash) * splash_lp;
+				t.sum = t.splash;
+			} else {
+				t.splash = 0.0;
+			}
 		}
 		for (Voice &v : rings_) {
 			// its swell over its first periods, a raised cosine

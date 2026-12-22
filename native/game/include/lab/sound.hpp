@@ -32,9 +32,12 @@ struct Data {
 	double gain_glide_s = 0.03; // the volume moves to the player's over this
 	// (Stage 725) a vessel's open air column over its liquid: a quarter-wave resonator, f = c / 4 (L + end a), its Q
 	// pi / (k a)^2 by what its mouth radiates, held within [least_q, most_q]; what it rings added at `column_gain`
+	double air_kg_m3 = 1.204; // (Stage 725) air at 20 C
 	double air_sound = 343.0, column_end = 0.6133, column_gain = 2.0, least_q = 0.5, most_q = 30.0;
 	// a plunging jet's air (Bin 1993): Qa / Qw = k Fr^fr (h / d)^hd; its bubbles' radii by a power law on [least, most]
 	double bin_k = 0.04, bin_fr = 0.28, bin_hd = 0.4, inception_m_s = 0.5; // (none under its inception speed)
+	// its splash: a share of the stream's kinetic power heard as noise under splash_hz (what rings the column)
+	double splash_efficiency = 1e-5, splash_hz = 4000.0;
 	double jet_least_m = 0.25e-3, jet_most_m = 2.5e-3, jet_exponent = 2.5;
 	// a drop landing: a bubble of this share of its radius, in this share of the drops
 	double drop_bubble = 0.5, drop_share = 0.6;
@@ -78,6 +81,9 @@ struct Source {
 // its speed at the surface (m/s) and how far it fell (m); and a jet bubble's mean volume (m^3)
 double jet_bubbles_per_s(double ml_s, double m_s, double fall_m);
 double jet_bubble_m3();
+// the root mean square pressure a stream's splash gives at the listener (Pa), of its flow (mL/s), its speed (m/s)
+// and the liquid's density: its kinetic power's share, radiated over a half space
+double splash_pa(double ml_s, double m_s, double rho);
 // the quarter-wave resonance of an open column of air L over a liquid, its mouth of radius a (m): its pitch and Q
 struct Column {
 	double hz = 0.0, q = 0.0;
@@ -117,6 +123,7 @@ private:
 		bool gone = false, used = true;
 		int voices = 0;
 		double sum = 0.0, left = 0.0, right = 0.0; // a sample's sum; its pan's gains
+		double splash = 0.0; // its splash's noise, low-passed
 		double z1 = 0.0, z2 = 0.0, b0 = 0.0, a1 = 0.0, a2 = 0.0, ring_gain = 0.0; // its column's resonator
 	};
 	struct Voice {
