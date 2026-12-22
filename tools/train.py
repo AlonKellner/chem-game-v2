@@ -146,10 +146,22 @@ def priority_of(entry, now=None):
     return p
 
 
+# (Stage 774, docs/TDD_774_BIGGER_TRAINS.md; the inbox for the user, 2026-12-22: merge CI runs, fewer parallel ones)
+# On 12-22, 57 of 79 trains carried one branch: priority 1 rode apart, and the second lanes took one each, so every
+# land paid a full gate's setup and run of its own (99 runner-minutes a train) on 40 shared runners. Now a train takes
+# every boarded branch, the highest priority first, up to LAND_TRAIN_MOST; a failure is searched for its culprit as
+# before. LAND_BATCH=0: the highest priority alone, as before.
+BATCH = os.environ.get("LAND_BATCH", "1")
+TRAIN_MOST = max(1, int(os.environ.get("LAND_TRAIN_MOST") or 6))
+
+
 def lane(items):
-    """(Stage 371) ITEMS' entries of the highest priority among them, in their order: the next train's."""
+    """(Stage 371) ITEMS' entries of the highest priority among them, in their order: the next train's. (Stage 774)
+    With BATCH: every one, the highest priority first (the queue's order within one), up to TRAIN_MOST."""
     if not items:
         return []
+    if BATCH == "1":
+        return sorted(items, key=lambda e: -priority_of(e))[:TRAIN_MOST]
     top = max(priority_of(e) for e in items)
     return [e for e in items if priority_of(e) == top]
 
@@ -177,7 +189,8 @@ KINDS = ("game", "tools")
 # verdict carries over that land as any lane's does (carried_over), else it is made again on the new main and gated
 # again. A second lane stacks no train on its own; a branch is one lane's at a time (claim). 91 of the last 120 trains
 # rode alone: the second train beside is what each waited for.
-LAND_LANES = max(1, int(os.environ.get("LAND_LANES") or 2))
+# (Stage 774) one lane a kind: a second lane's train split the 40 runners for one branch; its branches board the first's
+LAND_LANES = max(1, int(os.environ.get("LAND_LANES") or 1))
 LANES = KINDS + tuple(f"{k}-{n}" for n in range(2, LAND_LANES + 1) for k in KINDS)
 
 
@@ -2954,7 +2967,9 @@ def lane_trains(which, entries, errors, stops):
     twice running ends its branches' waits ("stopped": STOPS counts them). ERRORS: each lane's last."""
     if len(lane(entries)) < len(entries):  # (Stage 371) the highest priority queued: a train of their own
         entries = lane(entries)
-        log(f"priority {priority_of(entries[0])}: {', '.join(e['branch'] for e in entries)} first, a train of their own")
+        log(f"priority {priority_of(entries[0])}: {', '.join(e['branch'] for e in entries)} first, a train of their own"
+            if BATCH != "1" else f"{', '.join(e['branch'] for e in entries)}: a train of {TRAIN_MOST} at most, the "
+            "highest priority first")
     for e in entries:  # (a branch's tip moved on after its sign-off: it lands as signed off; a newer one queues again)
         if L.git("cat-file", "-e", e["tip"], check=False).returncode != 0:
             with Queue() as q:
@@ -3386,9 +3401,13 @@ def self_test(cases=None):
             os.makedirs(stray, exist_ok=True)
             return stray
         L.cache_dir = kept
+        # (Stage 774) the cases before it as they were written: the highest priority alone, two lanes a kind
+        before = {k: globals()[k] for k in ("BATCH", "LAND_LANES", "LANES")}
+        globals().update(BATCH="0", LAND_LANES=2, LANES=KINDS + tuple(f"{k}-2" for k in KINDS))
         try:
             done = (cases or self_tests)()
         finally:
+            globals().update(before)
             L.cache_dir = real
             if saved_env is None:
                 os.environ.pop("LAND_STATE_DIR", None)
@@ -4215,6 +4234,15 @@ def self_test_765():
     finally:
         globals()["scratch_dir"] = globals_saved
     assert (0, "tools-2") in seen and (0, "game-2") in seen, ("every lane's scratch looked at", seen)
+
+
+def self_test_774():
+    """(Stage 774) Every boarded branch in one train, the highest priority first, up to TRAIN_MOST; one lane a kind."""
+    q = [{"branch": f"stage-{i}", "priority": 1 if i in (3, 5) else None, "at": time.time()} for i in range(1, 10)]
+    assert [e["branch"] for e in lane(q)] == ["stage-3", "stage-5", "stage-1", "stage-2", "stage-4", "stage-6"][:TRAIN_MOST]
+    assert lane([]) == [] and len(lane(q[:2])) == 2
+    if not os.environ.get("LAND_LANES"):
+        assert LANES == KINDS, LANES
 
 
 def self_test_771():
@@ -5544,6 +5572,7 @@ def main(argv):
         # (Stage 687) never this repository's main: a runner's checkout has no branch main (train 3991d3191 failed so);
         # `by_below`'s own cases hold the stacked stages' rule
         globals()["LAND_BELOW"] = "0"
+        self_test_774()  # (with the defaults: the cases after it run as they were written)
         return self_test()
     if argv[:1] == ["enqueue"] and len(argv) == 4:
         print(f"train: {argv[1]} queued, {enqueue(*argv[1:])} in the queue")

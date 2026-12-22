@@ -223,6 +223,10 @@ nor is replaced by it.
 
 (Stage 118; the user's goal: a land in well under 5 minutes, 5 minutes the bound.)
 
+- (Stage 774, `docs/TDD_774_BIGGER_TRAINS.md`) **Bigger trains.** A train takes every boarded branch, the highest
+  priority first, up to `LAND_TRAIN_MOST` (6). There is one lane a kind (`LAND_LANES=1`). `LAND_BATCH=0` and
+  `LAND_LANES=2` restore the earlier behaviour: priority 1 apart, and second lanes.
+
 - (Stage 771, `docs/TDD_771_LANDS_ALONE.md`; Flow's levers A and B, the inbox's yes for tooling, the user's for the
   game: "Recommendation approved", 2026-12-22) **A branch whose own gate passed lands alone.** Each round, the
   conductor takes one queued branch, of either kind, whose own gate (stage.yml, commit level) passed on its tip or
