@@ -148,3 +148,7 @@ kept as what a view through the vessel sees at each age:
   and fades by the blend time and over its run's last fifth. The scene puts the grid in sets of the vessel's own after
   a head row (its size, where it lies, the four mixes' sets); the shader reads its four columns between the cells, each
   over the ray's chord through the liquid, as that band's mix's share of the ray (`Wet::plume`, `plume_w`).
+- **What it costs the pass.** The shader's budget (`tools/shader_budget.json`) moves by the plume's read: 61 lines of
+  code, two functions (`axis_cm`, `band_level`), `step_pixel` written out 1.2 % longer (394,408 to 399,182). The
+  stirrer's vortex changes the picture over its first seconds of turning (some 7 s), so the look test lets it settle
+  before the drops: its frames then change by at most 0.16 of the plume's whole coming and going.
