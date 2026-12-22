@@ -189,6 +189,27 @@ The commit gate's first run on the layout failed 72 entries of its third of the 
 - **A zoom about a fixed point** (`test_flocs_lab.cpp`) went black when the beaker moved: it zooms about the beaker found
   where it is (`item:beaker@0.5,1.0`), its liquid's floor read 1.46 at the most off the truth in double.
 
+Found by CI's gate after main was merged (Stages 684, 682, 678; run 50964909301):
+
+- **Two labs side by side** (the `*_ideal` experiments) put the details' booknote mid-screen, at x 904 of the left
+  lab's half, its panel opening to its left. The person's hand went "into the panel beside it" by the screen's middle
+  (x < 960: to the right), off the screen, and the panel shut before the button was pressed (freezing_ideal's "stir",
+  combustion_ideal's "light", thermometer_ideal's "record"). Every hand (the person's, a play's `way_by_note`, the
+  tests' `reach.hpp`) now steps into the panel on the side the thing it goes to is found.
+- **A square the keys go to** (beer's spectrophotometer to `square:17,28`) lay at the zoomed view's left edge, under the
+  Storage booknote: Enter pressed the booknote's place, not the bench's, and the strict tutorial refused the drop. The
+  keys' focus on a square now brings it into the view where its middle is under a booknote or an open panel, as it did
+  where its middle was past the view (`reveal`, Stage 290).
+- **The census's thermometer** (`test_rekey.cpp`) creeps in 237 of 599 frames of its waiting (160 with Stage 445): the
+  bench first seen at about twice its old size across the screen, its column twice the pixels a second. The bound is
+  half the frames now (a third before).
+- **The air over a vessel** (`data/plays/shimmer_vessel.json`, `test_rest.cpp`): its zoom to 8x came where the bent
+  sight met no wall's line. It pans 200 px down first, as `shimmer.json` already does.
+- **A heap seen through water** (`test_strata_lab.cpp`): its pixel is as bright as what the bent line of sight meets
+  beyond it, 0.80 from the new eye (0.56 before), so its blue no longer stayed under the sludge's. What the test means
+  holds: the band bluer for its red than the heap, and the heap's pixel grey.
+- **A count of held beams** (`test_lean.cpp`) is 135 with Supplies shut: over 100 asked, as `test_kept.cpp`'s.
+
 ## 8. The records
 
 - **The carry record** (`bench/carry/carried.json`, `make carry-check`, this Mac, 2b240ab4b): ten marks worse, none
