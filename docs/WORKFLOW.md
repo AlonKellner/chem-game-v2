@@ -1236,8 +1236,9 @@ user, 2026-12-21).
 
 The game ships a table of smells, looked up (the user, 2026-12-20: `docs/roadmap/SMELL.md` §9). A compound's smell
 is a row of `tools/smell/lab_smells.json`, settled by a person from what sources say. **Every species that can be
-in the air (a gas or a vapour of `data/species.json`) has a settled row**: until the table is in `data/` and a
-ctest holds this in the gate (T-SMELL-5's second part), `make smell-check` holds it, and names the command.
+in the air (a gas or a vapour of `data/species.json`) has a settled row**, and the table the game reads is made from
+them (Stage 684): the ctest `smell_rows` fails without one and names the command. A copy of the repository may leave
+`data/smell/` out (its licence is its own, CC BY-NC 4.0): it passes, and nothing smells in it.
 
 1. `make smell-row ID=<the species' id, or a compound's name>` (`SMILES='...'` for a compound the game does not
    hold, with its stereo marks where mirror images smell differently): what every source in the cache says of it,
@@ -1247,6 +1248,9 @@ ctest holds this in the gate (T-SMELL-5's second part), `make smell-check` holds
    statement that says so, or what was searched), or **by its relatives** (no public description: what was
    searched, the rows it is like).
 3. `make smell-table`: refused, with every reason, while a row is not settled.
+4. `make smell-found NAME=<the kept table> ADD=<id>`: its look, found beside the table's others (none of them moves); then
+   `make smell-bake NAME=<the kept table>`: `data/smell/table.json` made again. `python3 -I tools/smell_rows.py` (ctest
+   `smell_rows`) then passes; `chem_tool smell <id>` shows the row as the game reads it.
 
 In full, with what each part means and how a draft's numbers are made: `tools/smell/README.md`, "A compound's
 smell". It needs the smell pipeline's interpreter and cache (`make smell-env`, `make smell-fetch`).
