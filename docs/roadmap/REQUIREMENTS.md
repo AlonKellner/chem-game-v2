@@ -90,6 +90,15 @@ A requirement is closed only by the user's sign-off on the stage that meets it, 
   day, labels and secret vessels for puzzles, progress bars and widgets on vessels, and a headless build of the engine.
   Their words in full: `~/Library/Caches/chem-game-v2/inbox/user-tracks-2026-12-21.md`, quoted in each track's first
   stage's TDD.
+- **U14:** the user, 2026-12-22, to the inbox, for the screen's track: "Screen ... should address all lab interactions
+  which are needed to solve experiments, all should be possible without a separate menu, but with the HUD widgets and
+  other tools. For example, bridges (i.e salt gel bridge) should be a dynamic vessel to be placed, and should also be
+  editable without destruction and reconstruction, the legs of the bridge should be movable manually, picked up and
+  dropped, like a test tube or something similar, one leg moved at a time, rendered dynamic geometry live while each leg
+  moves. Also, when with an element in hand, and you hover over another element, their interaction HUD should pop up,
+  with options like "pour" which on a click immediately dumps all contents as if poured in an instant and when held
+  starts the hand pour for a specific quantity, or "inside" if it fits, or whatever else is possible between the held
+  element and the placed element."
 
 ## GPU quality (`GPU_QUALITY.md`)
 
@@ -217,6 +226,9 @@ The user's 2026-12-06 asks (U6). Constraint on all of them: nothing tied to a cl
 | R-UI-4 | **Progress bars and widgets on vessels,** always visible, several a vessel, removable; tutorials and puzzles give goals their bars; green and checked at 100 % | U13 (2026-12-21, after playing Stage 673) | Never telling what a puzzle hides | Open (T-UI-2) |
 | R-UI-5 | **Rewind** | U13 (2026-12-21) | | Open (T-UI-3) |
 | R-UI-6 | **Tutorials that ask only what the screen shows and allows** | U13 (2026-12-21) | | Open (T-UI-4) |
+| R-UI-7 | **Every interaction an experiment needs, in place:** none through a separate menu; each by the HUD's widgets and the lab's own tools | U14 (2026-12-22) | Every experiment solved by the cursor in the lab alone (an inventory of today's menus first) | Open (T-UI-5) |
+| R-UI-8 | **What is held, over what is placed, offers what they can do together:** a HUD at the placed element ("pour": a click pours all at once, held a hand pour of a chosen amount; "inside" where it fits; whatever else the pair allows), by the one rule every player shares (Stage 691's `lab::pours_into`, `lab::in_reach`) | U14 (2026-12-22) | Each pair's actions the same by the screen, the keys, the text player and the agents | Open (T-UI-5) |
+| R-UI-9 | **A bridge is a vessel placed and edited, never rebuilt:** a salt (gel) bridge's legs each picked up and dropped like a test tube, one at a time, its geometry drawn live as a leg moves | U14 (2026-12-22) | A bridge's legs moved between beakers by hand, nothing at once (SM1) | Open (T-UI-6) |
 
 ## Separation in a field (`SEPARATION.md`, T-SEP)
 
@@ -283,7 +295,7 @@ The user's 2026-12-06 asks (U6). Constraint on all of them: nothing tied to a cl
 
 ## The user's tracks of 2026-12-21 (`ROADMAP.md`)
 
-The screen, the controls and the HUD, rewind and the tutorials are R-UI-1 to R-UI-6 (Smooth's Stage 679, T-UI).
+The screen, the controls and the HUD, rewind and the tutorials are R-UI-1 to R-UI-9 (Screen's Stage 679, T-UI; R-UI-7 to 9 the user's of 2026-12-22, U14).
 
 | Id | Requirement | Source | Met when | Status |
 |---|---|---|---|---|
