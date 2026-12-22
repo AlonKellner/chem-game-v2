@@ -140,5 +140,22 @@ this one were dropped, each finding a false crack (§4: copper_cycle's magnesium
   own (the reads change nothing the kernel holds).
 - `data/pace.json`: alum's and solubility's parts with their work.
 
-Cost: the stress a vessel a step, its contacts' effusivity from their fill (`chem::fill_of`), and the hoop reading
-once a profile is made (24 heights by 49 points of the kernel); the records' pace held.
+Cost: the land's pace hold first refused it (boyle 2.0 times its record's work; with the strain switched off it held,
+so the strain alone): every vessel's stress each step, its contacts' effusivity from their fill (`chem::fill_of`), its
+four cells' temperatures, the hoop reading again each time a profile was made (24 heights by 49 points of the
+kernel). Now, in three cuts, each measured on the pace hold:
+1. **A vessel at the room's is skipped**: its cell and three wall cells within 1 K of the room, nothing carried from
+   a contact (each under 0.05), not cracked: no stress (boyle held; combustion 1.27, quota up to 1.46, heating_curve
+   1.25 still over).
+2. **Read every fourth step** (`STRAIN_EVERY`, 0.2 lab-seconds), its onset's fade over the four steps' time: a sudden
+   contact still read within 0.2 s, its slab's own time (about 1 s for 2 mm of glass) longer (quota 1.25 to 1.36,
+   mixtures 1.31, hydrate 1.77).
+3. **The hoop every fourth read, each vessel in its own turn** (its index modulo four, so they are not all read at
+   once): a profile changes over seconds. All 58 experiments held (`make pace-hold`: ok).
+The readings these cuts moved, the records made again after them (2026-12-22, `make records`), all within their
+resolution but one, the stage's own: magnesium_oxide's warning 1045.91 to 1045.95 s and specific_heat's 277.84 to
+277.87 s (read at a fifteenth of a second), and thermometer_ideal's warning at 0.017 s gone. That one was the bench's
+start (its hot water in its room-temperature glass at the first step): read first at 1/15 s, its glass's surface
+already on its way to the water's, it is no longer past half. The read every 1/15 s under-reads a glass whose own time
+is shorter than that (a slab under about 0.6 mm); a beaker's, a flask's and a dish's (1 to 2.5 mm: 0.3 to 2 s) are read
+within their own time. `data/pace.json`: alum's and solubility's parts with their work.
