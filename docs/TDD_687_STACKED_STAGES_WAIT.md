@@ -64,4 +64,4 @@ So 3,225 cached entries read nothing their keys leave out.
 |---|---|
 | A stacked stage held, or behind the one it is made on | done: `train.py --self-test`, and the day's branches |
 | The stopped entries audited to their end | done, 2026-12-22: 271 run, none reads a file its key does not name (run 50935104421) |
-| The gate | ok, 2026-12-21: 245 entries run, 112 s |
+| The gate | ok, 2026-12-22, with main and 678 merged: 1,716 entries run in 112 s, all 57 of the tooling's among them; 707 left to main's verification, none of them the tooling's |
