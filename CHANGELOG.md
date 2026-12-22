@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 724; one full smooth walk a stage, held)
+## 0.749.2 (2026-12-22, Stage 724; one full smooth walk a stage, held)
 
 - `docs/TDD_724_ONE_WALK.md`. Tooling only: no behaviour of the lab and no record moves.
 - **A stage's second full SM1 walk is refused** (the user's rule, Stage 678: one a stage, on its final commit; until now
