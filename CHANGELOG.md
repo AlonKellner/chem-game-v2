@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 824; the digest names species and reactions by id)
+
+- `docs/TDD_824_DIGEST_BY_ID.md`. Behaviour: none; every digest moves once, 0 readings.
+- The digest names each species and each reaction by its id, sorted, each entry not nought, with no counts: a species
+  or a reaction put into the data before others (a listed one before the phases, precipitations and acidities the
+  data's families make; Stage 800's three equilibria moved every digest) moves no digest where it holds nothing. The
+  save, its schema, the C API and the host are as they were.
+- Re-made: the sessions (demo, pressure), the golden records (`bench/verify`), alum's and solubility's points and pace
+  parts; the three old saves' digests pinned in `test_state.cpp`.
+
 ## Unreleased (2026-12-22, Stage 787; a stage gates what it reaches, briefly; the rest is main's)
 
 - `docs/TDD_787_LESS_BEFORE_A_LAND.md` (the user, 2026-12-22). Tooling only: no behaviour of the lab and no record moves.
