@@ -97,4 +97,4 @@ environment `sealed-test` holds that key, the cases are on one Mac alone, though
 | 1 | The scorer, its formats and rules; ctest `evaluate_scorer` | done |
 | 2 | The twelve development cases, frozen and scored; the faults of §3 | done |
 | 3 | The sealed set encrypted; the user's set-up of `sealed-test` asked | done; set-up asked with the sign-off |
-| 4 | Gate, sign-off | |
+| 4 | Gate (the branch's, run 50937380826: ok, after `lab_kinds` named the kind by its reading), sign-off | gate done |
