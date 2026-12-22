@@ -5439,3 +5439,27 @@ helium–argon at 293.15 K (Iwasaki and Kestin 1963): within 1.6 %; hydrogen–n
 1929): 1.5 % over at 20 % hydrogen, 4.0 % at 51 %, 6.6 % at 67 % and 7.9 % at 81 % (Wilke's rule is known to overstate
 mixtures rich in hydrogen); air (N₂ 79 %, O₂ 21 %, the table's composition) within 0.4 % of Lemmon and Jacobsen's
 18.54 µPa s at 300 K.
+
+## Effusion through a pinhole (Stage 780)
+
+Buckingham and Edwards, *Efflux of gases through small orifices*, Scientific Papers of the Bureau of Standards 15
+(1920), No. 359 (NBS Sci. Paper 359): a test of Bunsen's method of a gas's density by its time of effusion. The gas in
+a bell over mercury, pushed out through the orifice into the room's air as the mercury rose past contact points; t, the
+seconds a cubic centimetre took over the interval between two points, at the geometric mean of the interval's
+pressure ratios; t'/t the test gas's over air's.
+
+- **The pinholes** (`data/glassware.json`, `pinholes`; measured): their orifices No. 28 (a hole of 0.069 mm through a
+  platinum-iridium plate 0.10 mm thick) and No. 31 (0.087 mm, 0.10 mm), Table 5.
+- **Their gases** (section 5, Table 6): the hydrogen a commercial electrolytic gas, specific gravity 0.08587 in 1917
+  (pure 0.06951), about 1.6 % oxygen by volume; the carbon dioxide 1.528, as pure. Their own relative viscosities,
+  measured by a capillary: hydrogen 0.519, carbon dioxide 0.815 of air's.
+- **The gate** (`measured: Buckingham and Edwards' effusion times through orifice No. 28 ... (Stage 780)`,
+  `native/tests/test_effusion.cpp`): their plate 3's t'/t for orifice No. 28 at heads of 248, 127, 58 and 12 mmHg over
+  the room's (hydrogen 0.310, 0.314, 0.318, 0.337; carbon dioxide 1.214, 1.202, 1.193, 1.154), each against the
+  conduit law's time integrated over the interval of apparatus No. II's contact points (Table 4: 266.9, 223.1, 184.2,
+  143.6, 103.1, 69.9, 42.2, 19.8, 1.5 mmHg) it lies in, the gases the table's: their hydrogen as hydrogen with 1.6 %
+  oxygen, air as 79 % nitrogen and 21 % oxygen, at 20 °C; within 3 %. Confidence: medium (the ratios read off a plate's
+  points; the scatter of their hydrogen runs is some 1 %).
+- **Not gated** (an open question, docs/TDD_780_EFFUSION.md): Graham's plate E (Graham 1846), into a sustained
+  vacuum: the conduit law's choked rate, with each gas's own heat capacities' ratio, puts carbon dioxide 4.4 % and
+  methane 5.8 % off his times.

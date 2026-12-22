@@ -616,6 +616,34 @@ const GlassTubing &glass_tubing() {
 	return made;
 }
 
+const Pinhole *pinhole(std::string_view name) {
+	static const std::vector<Pinhole> rows = [] {
+		std::vector<Pinhole> out;
+		if (table().contains("pinholes")) {
+			for (const auto &row : table().at("pinholes").at("rows")) {
+				out.push_back(Pinhole{ row.at("name").get<std::string>(), row.at("bore_mm").get<double>() / 10.0, row.at("plate_mm").get<double>() / 10.0 });
+			}
+		}
+		return out;
+	}();
+	for (const Pinhole &p : rows) {
+		if (p.name == name) {
+			return &p;
+		}
+	}
+	return nullptr;
+}
+
+std::vector<std::string> pinhole_names() {
+	std::vector<std::string> out;
+	if (table().contains("pinholes")) {
+		for (const auto &row : table().at("pinholes").at("rows")) {
+			out.push_back(row.at("name").get<std::string>());
+		}
+	}
+	return out;
+}
+
 double burst_default() {
 	return table().at("burst_kpa").get<double>() * 1000.0;
 }

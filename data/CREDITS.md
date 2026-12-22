@@ -442,6 +442,7 @@ A work of the United States government (NBS, NIST, USGS, NASA): not subject to c
 - `optics/water.csv`, `optics/media.json`: NASA Ocean Optics Protocols (Pope and Fry; Sogandares and Fry; Kou et al.; Buiteveld et al.); Kou, Labrie and Chylek 1993
 - `optics/malachite.csv`: USGS splib07a, Malachite GDS801
 - `optics/copper_sulfate_aq.csv`: NBS Circular 484, Table 4; 760-780 nm to Davenet et al.'s 790 nm
+- `glassware.json`: (Stage 780) Buckingham and Edwards' orifices No. 28 and 31 (NBS Scientific Paper 359, 1920, Table 5): holes of 0.069 and 0.087 mm through platinum-iridium plates 0.10 mm thick, measured under a micrometer microscope and by a micrometer caliper
 - `flame.json`: (Stage 565) propane's and butane's molar masses and stoichiometry (C3H8 + 5 O2, C4H10 + 6.5 O2; air 21 % oxygen), their diffusivities in air as species.json's (Tang et al. 2015 by NIST TN 2279), their rich limits NACA Report 1300's Table XXXII (283 and 330 % of stoichiometric)
 - `flame.json`: (Stage 565) methane's own measured values (its laminar flame speed at phi 0.7, 1.0, 1.3 and its adiabatic flame temperature) times each fuel's ratio to methane in NACA Report 1300's Table XXXII: greatest flame speed 100 and 97 to methane's 87, flame temperature 2250 and 2256 K to 2236
 - `flame.json`: (Stage 595) methane's stoichiometric mixture in air's quenching distance, the narrowest slit it passes, 0.100 in: NACA Report 1300 (1959), Table XXXII
