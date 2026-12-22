@@ -25,7 +25,8 @@ runs:
       run: |
         v=$(clang++ --version | grep -oE 'version [0-9]+' | cut -d' ' -f2)
         # (Stage 259: glslang-tools and spirv-tools, the shading language's compiler and SPIR-V's optimizer: ctest shader_compiles)
-        packages="ninja-build ccache glslang-tools spirv-tools libc++-$v-dev libc++abi-$v-dev"
+        # (Stage 760: gdb, a hang's stacks taken before its entry is cut at its time limit, tools/gate_cache.py)
+        packages="ninja-build ccache glslang-tools spirv-tools libc++-$v-dev libc++abi-$v-dev gdb"
         echo "packages=$packages" >> "$GITHUB_OUTPUT"
         echo "key=debs-${ImageOS:-linux}-${ImageVersion:-0}-$(echo "$packages" | sha256sum | cut -c1-12)" >> "$GITHUB_OUTPUT"
     - uses: actions/cache/restore@v4
