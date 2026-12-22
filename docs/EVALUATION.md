@@ -92,6 +92,11 @@ case may be its area's development case, marked so; an area has at most one.
 - **The bench is written from the paper and frozen by its hash before its first run.** No value of the engine is set for a case.
   (Stage 707, the inbox's request 192) A validation or test case written wrong may be mended and frozen again, its why in
   `frozen.json`, only before any reading of it: the scorer marks a case read at its first reading and refuses it after.
+  (Stage 831; the user, 2026-12-22, inbox q421: A) **A validation case's harness error may be mended after a reading**: a
+  reading taken at the wrong moment or of the wrong quantity, its working changed and nothing else (never a value, a
+  constant, the setup, the session or the bench; the scorer holds this by the run's other parts' hashes). Its why, the
+  working before and after and the score before and after are logged in `frozen.json` and `docs/evaluation/VALIDATION.md`
+  (`evaluate.py freeze CASE --harness WHY --e-before E`). The test set's rule is unchanged: frozen once.
 - **U_c** is what the uncertainty of the published conditions does to the result: the engine run at their ends.
 - **E = (engine − measured) / √(U² + U_c²).** A case is reproduced where |E| ≤ 1; one with several readings, where the root
   mean square of its E is.
