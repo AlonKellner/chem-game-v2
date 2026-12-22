@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 778; the slots, fair to the big runs)
+## 0.778.0 (2026-12-22, Stage 778; the slots, fair to the big runs)
 
 - `docs/TDD_778_SLOTS_FAIR.md`. Tooling only: no behaviour of the lab and no record moves.
 - A run queued for more than 2 minutes is not backfilled past.
