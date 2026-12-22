@@ -2179,8 +2179,8 @@ Violations check_BL1(const SpeciesTable &, const StepTrace &trace) {
 		}
 		const double theta = blend_seconds(b.watts, b.stirrer, b.width, b.density);
 		const double most = blend_share(trace.seconds, theta);
-		const bool timed = b.seconds == theta || (theta > 0.0 && std::fabs(b.seconds - theta) <= 1e-12 * theta);
-		if (!timed || !(b.share >= 0.0) || b.share > most * (1.0 + 1e-9) + 1e-15) {
+		const bool timed = std::isinf(theta) ? std::isinf(b.seconds) : std::isfinite(b.seconds) && std::fabs(b.seconds - theta) <= 1e-12 * theta;
+		if (!(b.watts > 0.0) || !timed || !(b.share >= 0.0) || b.share > most * (1.0 + 1e-9) + 1e-15) {
 			char buffer[240];
 			std::snprintf(buffer, sizeof buffer, "BL1: step %lld: column %lld blended %.9g of the way to one in %.9g s, its time %.9g s (the law's %.9g s: at most %.9g)", static_cast<long long>(trace.step),
 					static_cast<long long>(b.top.index), b.share, trace.seconds, b.seconds, theta, most);
