@@ -8,6 +8,25 @@
 - **Radioactivity** (the user, 2026-12-21) is a track for a later stage: T-RAD, R-RAD-1, its scope to be written. The
   licences the user chose the same day are in T-LIC-1's row.
 
+## 0.688.6 (2026-12-21, Stage 678; what the commit gate's budget leaves)
+
+- `docs/TDD_678_WHAT_THE_BUDGET_LEAVES.md`. Tooling only: no behaviour of the lab and no record moves.
+- **An entry this Mac never timed costs what GitHub's runners measured** (fetched once a day), not a guess of 5 s: a change
+  that reaches everything runs 2,246 entries in the same budget in place of 1,984.
+- **An entry whose own test or data file the branch changed runs whatever the budget**, up to one more budget of them.
+- **The gate names what it left out**: how many, and the file with every name (`Testing/left_out.txt`).
+- **The long experiments' instructions are held once a day** on main, when this Mac is quiet (`tools/pace_daily.py`); one
+  dearer than its record is an alarm to the inbox with the stages landed since the last hold.
+- `tools/reads_audit.py`: the files a cached entry reads that its key does not name. Of 3,225 entries, 19 did (a corpus, two old
+  saves, the shader, every bench ...): a change to one left a stale pass standing. All 19 keys name them now, and a test
+  binary's entry holds what its own source names whether the impact map has it or not.
+- **The train's conductor starts again when any tool it has loaded changes**, not `train.py` and `land.py` alone: Stage 667's
+  list of main's failures never reached the one that ran, and Stage 668 failed its train on `carry_record`.
+- **A failure a remote run showed on main's tip is kept a day**: a hundred remote runs are read, not thirty (four hours).
+- **An alarm the inbox answered is quiet a day**, or until the stage its answer names has landed and main still fails with it.
+- **A text given to `make`** (`SUMMARY=`, `QUESTION=`, `WHY=`, ...) **reaches its tool letter by letter**: "$10" arrived as "0".
+- **One full smooth walk a stage** (the user, 2026-12-21; `docs/WORKFLOW.md`): a second one is warned of as it starts.
+
 ## 0.688.5 (2026-12-21, Stage 682; remote runs give way to the trains)
 
 - `docs/TDD_682_REMOTE_RUNS_GIVE_WAY.md`. Tooling only: no behaviour of the lab and no record moves.

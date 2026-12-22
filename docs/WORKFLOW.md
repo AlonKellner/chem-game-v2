@@ -46,6 +46,7 @@ make times-check                # each experiment's person run's time against da
 make sessions-check             # the sessions against their records, digest for digest (make sessions re-records: as it is where every reading is within its instrument's resolution of the record's; a reading beyond is a behaviour change: Stage 597, recorded and listed for the user, make approvals)
 make estimates-record           # (Stage 519) each estimator's hold-out kept (bench/estimates/holdout.json; chem_tool estimate prints it); ctest estimates_holdout holds every method to a tenth over it, APPROVED=1 where one got worse
 make smooth-check ID=a,b        # (Stage 545) SM1: what changes at once on the bench (experiments walked on the runners, some 5 runner-hours for all) against the record of what stands (bench/smooth/); smooth.yml does it daily on main; make smooth-record writes it (APPROVED=1 for a row new or worse, only after the user approved)
+                                # (Stage 678; the user, 2026-12-21) one full walk a stage, on its final commit: "Smooth walks", below
 make carry-check                # (Stage 578) O50: a bottle carried by hand (data/plays/carried.json), each frame of its moves held to the truth on the pass's own frames (some 4 min; ctest carry_record, the long tier), against the record of how torn each mark stands (bench/carry/; make carry-record writes it, APPROVED=1 for a row worse); make carry-study SHOTS=dir: each mark's worst frame as a picture (CARRY=0: as before the stage)
 make carry-gpu                  # (Stage 578) the same measure of the GPU's own frames: the play in the game, each frame as the pass shows it read back and held to the truth (LAB_TEAR; a window, time-limited, some 3 min; Stage 649: under the full ray limits, as make screenshots), against bench/carry/<play>_gpu.json (make carry-gpu-record writes it; CARRY=0: without the carry)
 make shares-record ID=a,b       # (Stage 332) each reason's share measured on the runners and merged into data/shares.json (none named: every experiment); ctest shares_drift holds it to the golden records: a record moved past a tenth of its gap wants it again
@@ -249,6 +250,19 @@ nor is replaced by it.
   budget**: every entry of a script of `tools/` (66, some 90 s of CPU), each up to `GATE_TOOL_MOST_S` (60 s), where
   the branch changed `tools/`, `.gitattributes`, the Makefile, `gates.sh`, `.github/` or `native/CMakeLists.txt`.
   Stage 456's own CI gate failed on an entry the budget had left to CI.
+  (Stage 678, `docs/TDD_678_WHAT_THE_BUDGET_LEAVES.md`) **An entry this Mac never timed costs what the runners measured**
+  (the newest passed full gate's, fetched once a day). **An entry whose own test file or data file the branch changed runs
+  outside the budget**, up to one more budget of them. What is left is counted, every name in
+  `native/build-core/Testing/left_out.txt`.
+- (Stage 678; the user, 2026-12-21) **Smooth walks: one full walk a stage, on its final commit** (464 runner-minutes, 23 min
+  of all twenty runners).
+  - First walk the few experiments the change is most likely to touch (`make smooth-check ID=a,b`).
+  - Where the full walk finds a row and the fix is narrow, walk again only what the fix reaches, and say so in the ask.
+  - A merge of main alone asks for no new walk. Nor does a stage whose digests all hold and that changes no drawing.
+  - A stage's second full walk is warned of as it starts (`!! smooth: ... had a full walk already`), not refused.
+- (Stage 678) **The long experiments' instructions, once a day** (`tools/pace_daily.py`, started by a `make` when no slot is
+  held): main's tip held to `data/pace.json` where `make land`'s hold does not reach (`check_pace.py --hold TOOL long`); one
+  dearer is an alarm to the inbox. By hand: `python3 -I tools/pace_daily.py run`; its log `~/Library/Caches/chem-game-v2/pace/daily.log`.
 - (Stage 121) **The commit gate on the same budget** (the user, 2026-11-30: a stage from its start to main in about a
   minute, past the writing): what it leaves, the pre-land's budget takes next where the merge changed it, and main's
   verification runs everything. **A pre-land with nothing to merge takes the branch's own gate's pass**: a gate that

@@ -780,7 +780,7 @@ if(CHEM_BUILD_TESTS)
     # single build's frames; one asked, fewer rays
     add_test(NAME pass_limits COMMAND bash ${CHEM_REPO_ROOT}/tools/test_pass_limits.sh "$<TARGET_FILE:chem_tool>")
     set_tests_properties(pass_limits PROPERTIES PROCESSORS 3)
-    set_property(TEST pass_limits APPEND PROPERTY LABELS "reads:tools/test_pass_limits.sh" "reads:data/plays/zoom_beaker.json" "reads:data/plays/zoom_seams.json")
+    set_property(TEST pass_limits APPEND PROPERTY LABELS "reads:tools/test_pass_limits.sh" "reads:data")
     add_test(NAME chem_tool_study_cooling COMMAND chem_tool study cooling)
     add_test(NAME chem_tool_study_decomposition COMMAND chem_tool study decomposition)
     add_test(NAME chem_tool_study_balloon COMMAND chem_tool study balloon)
@@ -873,7 +873,7 @@ if(CHEM_BUILD_TESTS)
     set_property(TEST optics_globals_self_test APPEND PROPERTY LABELS "reads:native/cmake/optics_globals.cmake" "reads:native/cmake/optics_globals_test.cmake")
     # (Stage 247) the CPU profile's reading of a sampler's call trees, on a made-up one
     add_test(NAME pass_profile_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/pass_profile.py --self-test)
-    set_property(TEST pass_profile_self_test APPEND PROPERTY LABELS "reads:tools/pass_profile.py" "reads:tools/check_shader_budget.py")
+    set_property(TEST pass_profile_self_test APPEND PROPERTY LABELS "reads:tools/pass_profile.py" "reads:tools/check_shader_budget.py" "reads:native/game/shader")
     # (Stage 252) what of the source the study's plays run: the reading of the coverage's lines, on a made-up source
     add_test(NAME pass_coverage_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/pass_coverage.py --self-test)
     set_property(TEST pass_coverage_self_test APPEND PROPERTY LABELS "reads:tools/pass_coverage.py" "reads:tools/check_shader_budget.py" "reads:native/game/shader")
@@ -908,7 +908,7 @@ if(CHEM_BUILD_TESTS)
     set_tests_properties(carry_torn_without PROPERTIES PROCESSORS 4 ENVIRONMENT "LAB_THREADS=4")
     # (Stage 545) what changes at once in each experiment, against the record of what stands (SM1)
     add_test(NAME smooth_record_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/smooth_record.py --self-test)
-    set_property(TEST smooth_record_self_test APPEND PROPERTY LABELS "reads:tools/smooth_record.py")
+    set_property(TEST smooth_record_self_test APPEND PROPERTY LABELS "reads:tools/smooth_record.py" "reads:data/experiments.json")
     # (Stage 657) a red walk's rows attributed to their lands (smooth-blame.yml)
     add_test(NAME smooth_blame_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/smooth_blame.py --self-test)
     set_property(TEST smooth_blame_self_test APPEND PROPERTY LABELS "reads:tools/smooth_blame.py" "reads:tools/smooth_record.py")
@@ -924,7 +924,7 @@ if(CHEM_BUILD_TESTS)
     # (Stage 311) every experiment's frames as a person plays it (make census, on a GPU): the series' reading, the census's
     # play from its template, and the host's series as it prints them
     add_test(NAME census_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/census.py --self-test)
-    set_property(TEST census_self_test APPEND PROPERTY LABELS "reads:tools/census.py" "reads:data/plays/census.json" "reads:data/plays/census_close.json" "reads:data/experiments.json" "reads:native/hosts/godot/chem_lab.cpp")
+    set_property(TEST census_self_test APPEND PROPERTY LABELS "reads:tools/census.py" "reads:data/plays/census.json" "reads:data/plays/census_close.json" "reads:data/experiments.json" "reads:native/hosts/godot/chem_lab.cpp" "reads:data/times.json" "reads:tools/quiet_godot.m")
     set_property(TEST pass_times_self_test APPEND PROPERTY LABELS "reads:tools/pass_times.py" "reads:tools/gpu_snapshot.py" "reads:native/game/shader/optics_pixel.glsl" "reads:native/hosts/godot/chem_lab.cpp" "reads:engines/godot/tools/play.gd")
     foreach(t shader_compiles pass_compile_self_test compile_cost_self_test pass_times_self_test gpu_snapshot_self_test)
         set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/pass_compile.py" "reads:tools/pass_budget.json" "reads:native/game/shader"
@@ -1070,14 +1070,14 @@ if(CHEM_BUILD_TESTS)
     if(NOT CHEM_SANITIZE)
         add_test(NAME table_cost COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_table_cost.py $<TARGET_FILE:chem_tool>)
         set_tests_properties(table_cost PROPERTIES WORKING_DIRECTORY ${CHEM_REPO_ROOT})
-        set_property(TEST table_cost APPEND PROPERTY LABELS "reads:tools/check_table_cost.py" "reads:data")
+        set_property(TEST table_cost APPEND PROPERTY LABELS "reads:tools/check_table_cost.py" "reads:data" "reads:bench/verify/parts.json")
     endif()
     # (Stage 173) the tool's convergence rows (tools/converge_survey.py reads them): two points of a small experiment,
     # each with its short steps, its spread and each scale's steps and distance
     add_test(NAME pace_converge COMMAND chem_tool pace dilution --no-samples --to 2 --converge 1,s10,1@0.5)
     set_tests_properties(pace_converge PROPERTIES WORKING_DIRECTORY ${CHEM_REPO_ROOT}
         PASS_REGULAR_EXPRESSION "\"converge\":\\[\\{\"at\":.*\"1@0\\.5\":\\{.*\"short\":[0-9]+.*\"spread\":")
-    set_property(TEST pace_converge APPEND PROPERTY LABELS "reads:data")
+    set_property(TEST pace_converge APPEND PROPERTY LABELS "reads:data" "reads:bench/verify/parts.json")
     foreach(t data_sources data_sources_self_test data_sources_twin)
         set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/check_sources.py" "reads:data" "reads:docs/DATA_SOURCES.md"
             "reads:native/tests" "reads:engines/godot/tests")
@@ -1144,6 +1144,10 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME worktrees_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/worktrees.py --self-test)
     # (Stage 210) tools/remote.py's pure parts: what runs where, items to shards, a run's outcome, what stays here
     add_test(NAME remote_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/remote.py --self-test)
+    # (Stage 678) tools/reads_audit.py: which files a cached entry opened that its key does not name (run by hand, on Linux)
+    add_test(NAME reads_audit_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/reads_audit.py --self-test)
+    # (Stage 678) tools/pace_daily.py: when the long experiments' daily hold is due, what it keeps, whose alarm it raises
+    add_test(NAME pace_daily_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/pace_daily.py --self-test)
     # (Stage 682) tools/remote_hold.py: a remote run held on this Mac for the trains, whose turn it is, the keeper's looks
     add_test(NAME remote_hold_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/remote_hold.py --self-test)
     add_test(NAME dev_kpi_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/dev_kpi.py --self-test)

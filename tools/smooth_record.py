@@ -31,6 +31,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KEPT = os.path.join(ROOT, "bench", "smooth")
@@ -181,6 +182,33 @@ def walk_args(argv):
     return experiments() if ids is None else ids, "--write" in argv, "--approved" in argv
 
 
+def full_walk_before(branch, sha, now, path=None, note=True):
+    """(Stage 678; the user, 2026-12-21: one full walk a stage, on its final commit) What to say where BRANCH had a full
+    walk already ("" where none), this one of SHA noted. A warning: nothing is refused."""
+    path = path or os.path.join(os.path.expanduser("~/Library/Caches" if sys.platform == "darwin" else "~/.cache"),
+                                "chem-game-v2", "remote", "full_walks.json")
+    if not branch.startswith("stage-"):
+        return ""
+    try:
+        with open(path) as f:
+            kept = json.load(f)
+    except (OSError, ValueError):
+        kept = {}
+    before = kept.get(branch, [])
+    if note:
+        kept = {b: w for b, w in kept.items() if now - w[-1]["at"] < 30 * 86400}
+        kept[branch] = before + [{"at": now, "sha": sha}]
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path + ".tmp", "w") as f:
+            json.dump(kept, f, indent=1, sort_keys=True)
+        os.replace(path + ".tmp", path)
+    if not before:
+        return ""
+    return (f"!! smooth: {branch} had a full walk already ({len(before)}, the last of {before[-1]['sha'][:9]}, "
+            f"{(now - before[-1]['at']) / 3600:.1f} h ago). One a stage, on its final commit (docs/WORKFLOW.md): after a narrow fix "
+            "walk what it reaches alone (make smooth-check ID=a,b) and say so in the ask; a merge of main alone needs none")
+
+
 def walk(ids, write, approved):
     """Walked on the runners (tools/remote.py), their files fetched, held to the record or written to it."""
     command = ("timeout 3000 $(find . -name chem_tool -type f -perm -u+x | head -n 1) smooth {item} --json > $OUT/walk.json "
@@ -188,6 +216,12 @@ def walk(ids, write, approved):
     cost = MIN_PER_COST * sum(costs_of(ids, KEPT).values())
     print(f"smooth_record: {len(ids)} experiments to walk: about {cost:.0f} runner-minutes"
           + (f", {cost / 20:.0f} min of all twenty runners (--ids A,B: those alone)" if cost > 60 else ""), flush=True)
+    if set(ids) == set(experiments()):
+        at = [subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+              for a in (("symbolic-ref", "--short", "-q", "HEAD"), ("rev-parse", "HEAD"))]
+        said = full_walk_before(*at, time.time())
+        if said:
+            print(said, flush=True)
     p = subprocess.Popen([sys.executable, "-I", "tools/remote.py", "cmd", "--build", "chem_tool", "--shards", str(min(8, len(ids))),
                           "--items", " ".join(ids), "--", command], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     out = None
@@ -276,6 +310,12 @@ def self_test():
                 raise AssertionError(bad)
             except SystemExit as e:
                 assert "nothing was walked" in str(e)
+        # (Stage 678) a stage's second full walk is warned of; main's, another stage's first, are not
+        walks_kept = os.path.join(d, "walks", "full.json")
+        assert full_walk_before("stage-9", "a" * 40, 1e9, walks_kept) == "" == full_walk_before("main", "b" * 40, 1e9, walks_kept)
+        assert "had a full walk already (1, the last of aaaaaaaaa, 2.0 h ago)" in full_walk_before("stage-9", "c" * 40, 1e9 + 7200, walks_kept)
+        assert "(2, the last of ccccccccc" in full_walk_before("stage-9", "d" * 40, 1e9 + 7300, walks_kept, note=False)
+        assert full_walk_before("stage-10", "e" * 40, 1e9 + 40 * 86400, walks_kept) == "" and "stage-9" not in open(walks_kept).read()
         # a walk that did not end, and a file that holds none
         assert go(walk(played=False, why="stuck")) == 1
         with open(path, "w") as f:

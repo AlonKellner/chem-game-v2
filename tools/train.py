@@ -882,7 +882,7 @@ REMADE_LOCK = threading.Lock()  # (the lanes' threads: one writer at a time)
 
 def remade_path():
     """(Stage 461) The records kept, {records_key: [the tip they were made on, the commit that made them or None: they
-    held]}, in a file: a conductor started again on main's new tools (OWN_TOOLS) keeps them (2026-12-13's did not)."""
+    held]}, in a file: a conductor started again on main's new tools (own_tools) keeps them (2026-12-13's did not)."""
     return os.path.join(L.cache_dir(), "train.records.json")
 
 
@@ -2548,16 +2548,21 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
     return conduct_once(first, lane_of_ref(ref)[0])
 
 
-# (Stage 334) the modules the conductor runs in its own process (the rest it starts afresh each time)
-OWN_TOOLS = ("train.py", "land.py")
+def own_tools():
+    """(Stage 334) The files of tools/ the conductor runs in its own process (the rest it starts afresh each time): itself
+    and (Stage 678) every module it has loaded from beside it. It was train.py and land.py by name: Stage 667's list of
+    main's known failures (ci.py) reached no train of the conductor that ran when it landed, and Stage 668 failed on one."""
+    d = os.path.join(ROOT, "tools")
+    return {"train.py", "land.py"} | {os.path.basename(f) for f in (getattr(m, "__file__", None) for m in list(sys.modules.values()))
+                                      if f and os.path.dirname(os.path.abspath(f)) == d}
 
 
 def tools_print(root=None):
-    """(Stage 334) The conductor's own tools as they stand in ROOT (its checkout, which a land moves): {name: hash}."""
+    """(Stage 334) The tools as they stand in ROOT (the conductor's checkout, which a land moves): {name: hash}."""
     import hashlib
     root = root or os.path.join(ROOT, "tools")
     got = {}
-    for name in OWN_TOOLS:
+    for name in sorted(n for n in os.listdir(root) if n.endswith(".py")):
         try:
             got[name] = hashlib.sha256(open(os.path.join(root, name), "rb").read()).hexdigest()
         except OSError:
@@ -2565,11 +2570,12 @@ def tools_print(root=None):
     return got
 
 
-def tools_moved(started, now):
-    """(Stage 334) The conductor's own tools that changed since it started: [name]. A conductor ran the tools it
-    started with for as long as the queue held a branch (2026-12-08: from 17:12 on, four lands of Stages 307-310 on
-    main and none of them run by the trains after them)."""
-    return [n for n in OWN_TOOLS if started.get(n) != now.get(n)]
+def tools_moved(started, now, own=None):
+    """(Stage 334) The conductor's own tools (OWN: own_tools()) that changed since it started: [name]. A conductor ran the
+    tools it started with for as long as the queue held a branch (2026-12-08: from 17:12 on, four lands of Stages 307-310
+    on main and none of them run by the trains after them)."""
+    return [n for n in sorted(own_tools() if own is None else own, key=lambda n: (n != "train.py", n))
+            if started.get(n) != now.get(n)]
 
 
 def again(script=None, execv=None):
@@ -2876,6 +2882,8 @@ def banner(args=None, branch=None, head=None, state=None, now=None):
             import remote_hold
             remote_hold.alive()
             remote_hold.banner()
+            import pace_daily  # (Stage 678) the long experiments' instructions, once a day when this Mac is quiet
+            pace_daily.banner()
         except OSError:
             pass
         stalled_banner()
@@ -3205,14 +3213,20 @@ def self_tests():
         L.out = saved_out
     # (Stage 334) the conductor's own tools by their content: a change of one is a change
     with tempfile.TemporaryDirectory() as d:
-        for n in OWN_TOOLS:
+        for n in ("train.py", "land.py", "ci.py", "shares.py"):
             open(os.path.join(d, n), "w").write(n)
         first = tools_print(d)
         assert tools_moved(first, tools_print(d)) == []
         open(os.path.join(d, "land.py"), "w").write("changed")
         assert tools_moved(first, tools_print(d)) == ["land.py"]
+        # (Stage 678) a module it has loaded is its own (ci.py), one it has not is not
+        assert {"train.py", "land.py", "ci.py"} <= own_tools() and "smooth_record.py" not in own_tools(), own_tools()
+        open(os.path.join(d, "ci.py"), "w").write("changed")
+        open(os.path.join(d, "shares.py"), "w").write("changed")
+        assert tools_moved(first, tools_print(d), {"train.py", "land.py", "ci.py"}) == ["ci.py", "land.py"]
+        open(os.path.join(d, "ci.py"), "w").write("ci.py")
         os.unlink(os.path.join(d, "train.py"))
-        assert tools_moved(first, tools_print(d)) == ["train.py", "land.py"]
+        assert tools_moved(first, tools_print(d), {"train.py", "land.py"}) == ["train.py", "land.py"]
     ran = []
     again("/x/train.py", execv=lambda exe, argv: ran.append(argv))
     assert ran == [[sys.executable, "-I", "/x/train.py", "conduct"]], ran

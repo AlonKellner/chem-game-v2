@@ -75,6 +75,8 @@ import re
 import statistics
 import subprocess
 import sys
+import tempfile
+import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -382,6 +384,66 @@ def quiet_costs(kind):
         return {}
 
 
+# (Stage 678, docs/TDD_678_WHAT_THE_BUDGET_LEAVES.md) An entry this machine never timed costs what GitHub's runners
+# measured: the newest full gate's history, fetched once a day at most. Guessed at UNMEASURED_S, 484 of 3,320 entries
+# went last in the budget and were left out of every commit gate, 319 of them of under a second.
+RUNNERS_EVERY_S = 86400
+RUNNERS_RETRY_S = 3600
+RUNNERS_STATE = "gate-state-core-full"  # (the artifact of a passed full gate, preland.yml's: gate.yml)
+
+
+def runners_path(kind):
+    return os.path.join(COSTS, "runners-" + kind + ".json")
+
+
+def runners_costs(kind):
+    """An entry's least time on GitHub's runners, by its case: {} where none was fetched."""
+    try:
+        return json.load(open(runners_path(kind)))["costs"]
+    except (OSError, ValueError, KeyError):
+        return {}
+
+
+def runners_fetch(kind="build-core", now=None, gh=None):
+    """The newest passed full gate's costs into COSTS, where the last are over RUNNERS_EVERY_S old (a fetch that failed,
+    tried again after RUNNERS_RETRY_S). Whether they were fetched; a failure is said and costs nothing: the old ones stay."""
+    now = time.time() if now is None else now
+    path = runners_path(kind)
+    try:
+        kept = json.load(open(path))
+    except (OSError, ValueError):
+        kept = {}
+    if now - kept.get("made", 0) < RUNNERS_EVERY_S or now - kept.get("failed", 0) < RUNNERS_RETRY_S:
+        return False
+
+    def run_gh(*args):
+        return subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "ci.py"), "gh", *args], cwd=ROOT,
+                              capture_output=True, text=True, timeout=120)
+    gh, why = gh or run_gh, ""
+    try:
+        r = gh("run", "list", "--workflow", "preland.yml", "--status", "success", "--limit", "5", "--json", "databaseId")
+        for one in json.loads(r.stdout) if r.returncode == 0 else []:
+            with tempfile.TemporaryDirectory() as d:
+                if gh("run", "download", str(one["databaseId"]), "-n", RUNNERS_STATE, "-D", d).returncode != 0:
+                    continue
+                hist = json.load(open(os.path.join(d, "costs", kind + ".history.json")))
+            kept = {"made": now, "run": one["databaseId"], "costs": {k: min(v) for k, v in hist.items() if v}}
+            break
+        else:
+            why = "no run with its costs"
+    except (OSError, ValueError, subprocess.TimeoutExpired) as e:
+        why = str(e)[:120]
+    if why:
+        print(f"gate_cache: the runners' costs not fetched ({why})", flush=True)
+        kept["failed"] = now
+    os.makedirs(COSTS, exist_ok=True)
+    tmp = f"{path}.{os.getpid()}.tmp"
+    with open(tmp, "w") as f:
+        json.dump(kept, f, sort_keys=True)
+    os.replace(tmp, path)
+    return not why
+
+
 def costs_of(path):
     """ctest's measured seconds an entry (Testing/Temporary/CTestCostData.txt: name, runs, seconds). (Stage 379) An
     entry of no runs is not measured, not 0 s: ctest writes "name 0 0" for one it has never seen pass (a timeout
@@ -407,9 +469,9 @@ TOOLING = ("tools/", ".gitattributes", "Makefile", "gates.sh", ".github/", "nati
 TOOL_MOST_S = float(os.environ.get("GATE_TOOL_MOST_S", "60") or 0)
 
 
-def tooling_changed(root=None):
+def tooling_changed(root=None, only=TOOLING):
     """(Stage 459) The files of the tooling (TOOLING) the branch changed since it left main, its edits too: []
-    where none (or where it cannot be told)."""
+    where none (or where it cannot be told). (Stage 678) ONLY (): every file."""
     bases = [b for b in (git_or_empty("merge-base", "HEAD", ref).strip() for ref in ("main", "origin/main")) if b]
     if not bases:
         return []
@@ -419,7 +481,38 @@ def tooling_changed(root=None):
     base = bases[1] if newer else bases[0]
     names = set(git_or_empty("diff", "--name-only", base).split()) | set(git_or_empty("diff", "--name-only").split())
     names |= {l[3:].strip() for l in git_or_empty("status", "--porcelain").splitlines() if l.startswith("??")}
-    return sorted(n for n in names if n.startswith(TOOLING) or n in TOOLING)
+    return sorted(n for n in names if not only or n.startswith(only) or n in only)
+
+
+OWN_MOST = 150  # (Stage 678) a data file more entries read than this is no entry's own (data/benches/lab.json: 352)
+
+
+def changed_files():
+    """(Stage 678) The files the branch changed since it left main, its edits and new files too."""
+    return tooling_changed(only=())
+
+
+def own_first(run, impact_map, cost_of, changed, most_s):
+    """(Stage 678) Of RUN, the entries the budget leaves alone because the branch CHANGED their own test file, or a data
+    file of theirs (the impact map's: one at most OWN_MOST entries read), the cheapest first within MOST_S seconds: (those,
+    the rest, how many of theirs did not fit). A stage that adds a number to data/sources.json runs the test that reads it
+    (Stage 674's lab_tests.provenance.3 was left out, and failed on its train)."""
+    changed, readers = set(changed), {}
+    for e in impact_map.values():
+        for f in e.get("data") or []:
+            if f in changed:
+                readers[f] = readers.get(f, 0) + 1
+    data = {f for f, n in readers.items() if n <= OWN_MOST}
+
+    def owns(n):
+        e = impact_map.get(n) or {}
+        return (e.get("test_file") or test_file_of(n)) in changed or any(f in data for f in e.get("data") or [])
+    mine, took, own = [n for n in run if owns(n)], 0.0, set()
+    for n in sorted(mine, key=lambda n: (cost_of(n), n)):
+        if took + cost_of(n) <= most_s:
+            took += cost_of(n)
+            own.add(n)
+    return [n for n in run if n in own], [n for n in run if n not in own], len(mine) - len(own)
 
 
 def is_tool_entry(cmd):
@@ -492,11 +585,36 @@ def reached_key(name, t, props, cmd, build, deps, impact_map, env, cache, use_ca
 _outside = {}
 
 
-def read_outside(name, impact_map):
-    """(Stage 390) The files outside DATA an entry read (the map's: a test of the sources, a corpus under native/tests),
-    as one fingerprint: a binary's key holds them, so a pass at it is a pass of what the entry read. [] where it read
-    none or is not mapped (the key as before Stage 390)."""
-    outside = sorted(d for d in (impact_map.get(name) or {}).get("data", []) if d.split("/")[0] not in DATA)
+TEST_FILES = {"lab_tests": "native/tests/game/test_%s.cpp", "chem_tests": "native/tests/test_%s.cpp"}
+NAMED = re.compile(r'"/?((?:native|tools|engines|docs|\.github)/[^"\s\\]*[^"\s\\/])/?"')
+
+
+def test_file_of(name):
+    """The source of a test binary's entry, by its name ("lab_tests.state.1": native/tests/game/test_state.cpp)."""
+    binary, _, rest = name.partition(".")
+    return TEST_FILES.get(binary, "%s") % rest.split(".")[0]
+
+
+def named_outside(name, root=None, memo={}):
+    """(Stage 678) The files and directories outside DATA that an entry's own test source names in its strings: an entry the
+    impact map does not hold read them too, with nothing in its key to say so (the audit, tools/reads_audit.py: 13 entries,
+    a corpus, two saves, the pass's host and the lab's sources among what they read)."""
+    path = os.path.join(root or ROOT, test_file_of(name))
+    if path not in memo:
+        try:
+            text = re.sub(r'"\s*/\s*"', "/", open(path, encoding="utf-8").read())  # (root / "native" / "game": one path)
+        except OSError:
+            text = ""
+        memo[path] = sorted({f for f in NAMED.findall(text) if os.path.exists(os.path.join(root or ROOT, f))})
+    return memo[path]
+
+
+def read_outside(name, impact_map, root=None):
+    """(Stage 390) The files outside DATA an entry read (the map's: a test of the sources, a corpus under native/tests;
+    Stage 678: and what its own source names, mapped or not), as one fingerprint: a binary's key holds them, so a pass at
+    it is a pass of what the entry read. [] where it read none (the key as before Stage 390)."""
+    outside = sorted({d for d in (impact_map.get(name) or {}).get("data", []) if d.split("/")[0] not in DATA}
+                     | set(named_outside(name, root)))
     if not outside:
         return []
     if tuple(outside) not in _outside:
@@ -511,6 +629,10 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
     seed_costs(build)
     # a limit names a tree's costs by its file, or by its kind (build-core, build-asan): then this worktree's tree
     # of that kind and every other worktree's (the shared file)
+    if (budget > 0 or local > 0) and not os.environ.get("CI"):
+        runners_fetch()
+    theirs = runners_costs("build-core")
+
     def costs_for(spec, seeded=True):
         if os.path.sep in spec or spec.endswith(".txt"):
             return costs_of(spec)
@@ -519,6 +641,8 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
         # measured alone, for a time limit
         seed = seed_of(spec) if seeded else {}
         merged = {name: seed[i] for name, i in ident.items() if i in seed}
+        if seeded:  # (Stage 678) then the runners' own, where this machine has measured none
+            merged.update({name: theirs[i] for name, i in ident.items() if i in theirs})
         merged.update(costs_of(shared_costs(spec)))
         merged.update(costs_of(tree_costs(os.path.join(os.path.dirname(build), spec))))
         quiet = quiet_costs(spec)  # (Stage 118: an entry's quietest recent run, by its case, where it has one)
@@ -673,15 +797,24 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
             print(f"gate_cache: the branch changed the tooling ({', '.join(changed[:4])}"
                   + (", ..." if len(changed) > 4 else "") + f"): its {len(own)} tool entries run whatever the budget "
                   f"({sum(map(cost_of, own)):.0f} s of their quiet cost)", flush=True)
+        mine, rest, over = own_first(rest, impact_map, cost_of, changed_files(), budget * jobs)
+        if mine:
+            print(f"gate_cache: {len(mine)} entries whose own test or data file the branch changed run whatever the budget "
+                  f"({sum(map(cost_of, mine)):.0f} s of their quiet cost)" + (f"; {over} more of them past {budget * jobs:g} s"
+                                                                              if over else ""), flush=True)
         run, deferred = budget_select(rest, cost_of, budget, jobs, share)
-        run = own + run
+        run = own + mine + run
+        left_file = os.path.join(build, "Testing", "left_out.txt")
+        os.makedirs(os.path.dirname(left_file), exist_ok=True)
+        with open(left_file, "w") as f:  # (Stage 678) what the branch reaches and this gate did not run: a line each
+            f.write("".join(f"{n} {cost_of(n):.1f}\n" for n in deferred))
         if deferred:
             heavy = sorted(deferred, key=lambda n: -cost_of(n))[:6]
             print(f"gate_cache: within the land's budget of {budget:g} s on {jobs} cores ({share:.0%} of them free of "
                   f"the machine's other work, a load of {load1:.0f}): {len(run)} run "
                   f"({sum(map(cost_of, run)):.0f} s of their quiet cost), {len(deferred)} left to main's verification "
                   f"({sum(map(cost_of, deferred)):.0f} s: {', '.join(f'{n} {cost_of(n):.0f}s' for n in heavy)}"
-                  + (", ..." if len(deferred) > len(heavy) else "") + ")", flush=True)
+                  + (", ..." if len(deferred) > len(heavy) else "") + f"; every name: {os.path.relpath(left_file)})", flush=True)
     # (Stage 210) this machine's share (make quick: no local run past LOCAL_MOST_S): what fits, the cheapest first; the
     # rest on GitHub's runners (tools/remote.py), named in a file
     rest_file = os.path.join(build, "Testing", "local_rest.txt")
