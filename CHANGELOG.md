@@ -22,6 +22,11 @@
 - The golden replays, the keyboard's and the carry's are in the map, and `chem_tool verify ID` opens ID's files alone: a
   new experiment no longer runs the other hundred's replays again.
 
+## Unreleased (2026-12-22, Stage 808; the Godot suite's step on CI bounded near its own time)
+
+- `docs/TDD_808_SUITE_STEP_BOUND.md`. Tooling only: no behaviour of the lab and no record moves.
+- CI stops the Godot suite after 120 s, and its step after 4 minutes; it takes some 20 s.
+
 ## 0.835.0 (2026-12-22, Stage 835; the train's tier lines at its head)
 
 - `docs/TDD_835_TIER_AT_THE_HEAD.md`. Tooling only: no behaviour of the lab and no record moves.
