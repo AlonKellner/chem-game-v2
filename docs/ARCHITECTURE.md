@@ -994,6 +994,10 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 718, `docs/TDD_718_CHEMSIM_SHELL.md`) `shell.cpp`: `chemsim shell`, undo by save; `line_editor.cpp`:
   `LineEditor` (a terminal's line, raw by termios, no dependency; plain lines from a pipe); `words.cpp`'s
   `completions`. Tests: `chemsim_shell`, `chemsim_tty` (`native/tests/headless/chemsim_tty.py`, a pseudo-terminal).
+- (Stage 734, `docs/TDD_734_CHEMSIM_FOLDERS.md`) `folder.cpp`: lab folders (`init`, `new`, `runs`, a run's own folder),
+  the settings and their order (`config`, `apply_settings` before a verb runs), `data check`; `completion` in `chemsim.cpp`
+  from the verbs' table; the templates the data's own files, built in (`chemsim_templates.inc`, made at configure).
+  Tests: `chemsim_folder`, `chemsim_config`, `chemsim_completion`.
 
 ## `native/hosts/godot/`
 

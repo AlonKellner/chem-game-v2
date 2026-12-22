@@ -100,4 +100,18 @@ int export_(const Args &a);
 int diff(const Args &a);
 int shell(const Args &a);
 
+// (Stage 734, T-HEAD-5) lab folders and settings (folder.cpp)
+fs::path lab_folder(); // the folder holding chemsim.json, here or above; empty outside one
+fs::path user_config(); // ~/.config/chemsim/config.json (XDG_CONFIG_HOME), or --config FILE
+bool setting(const std::string &key, std::string &value, std::string &from);
+void apply_settings(Args &a, const std::vector<std::string> &options); // a setting where its option was not given
+fs::path run_folder(const std::string &script); // runs/<date>-<time>-<script> in the lab folder; empty outside one
+std::string fnv1a(const std::string &bytes);
+std::vector<std::string> template_list();
+int config(const Args &a);
+int init(const Args &a);
+int new_(const Args &a);
+int runs(const Args &a);
+int data(const Args &a);
+
 } // namespace chemsim

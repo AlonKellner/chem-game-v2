@@ -56,13 +56,16 @@ int help(const Args &a) {
 	for (const Verb &v : verbs()) {
 		std::printf("  %-10s %s\n", v.name, v.says);
 	}
-	std::printf("\nevery verb: --help (or %s help VERB); -C DIR as if started in DIR; -q quiet, -v each command on stderr;\n"
+	std::printf("\nevery verb: --help (or %s help VERB); -C DIR as if started in DIR; --config FILE in place of the user's settings;\n"
+				"-q quiet, -v each command on stderr;\n"
 				"--no-color (no colour is written yet)\n"
 				"exit codes: 0 done; 1 the lab refused a command; 2 a usage or file error; 3 a conservation law moved;\n"
 				"130 interrupted\n",
 			NAME);
 	return DONE;
 }
+
+int completion(const Args &a);
 
 const std::vector<Verb> &verbs() {
 	static const std::vector<Verb> all = {
@@ -103,10 +106,70 @@ const std::vector<Verb> &verbs() {
 				reactions },
 		{ "version", "version [--data DIR] [--json]", "the build, the C API's version, the data's species and reactions", "", "version --json", { "--data" },
 				{ "--json" }, version },
+		{ "init", "init [DIR] [--template NAME]", "a lab folder: chemsim.json, benches/ scripts/ saves/ runs/ (a run in it keeps its outputs in runs/)",
+				"  --template NAME  empty (the default), demo, pressure or titration: a bench and a script to start from\n",
+				"init --template titration", { "--template" }, {}, init },
+		{ "new", "new bench FILE [--template NAME] | new script FILE [--bench FILE]", "a bench or a script to edit, from a template",
+				"  --template NAME  the bench of demo (the default), pressure or titration\n  --bench FILE     the bench the script names\n",
+				"new script scripts/mine.chem --bench benches/titration.json", { "--template", "--bench" }, {}, new_ },
+		{ "runs", "runs [--json]", "the lab folder's runs (runs/<date>-<time>-<script>), newest first", "", "runs", {}, { "--json" }, runs },
+		{ "config", "config list|get KEY|set KEY VALUE|unset KEY|path|edit [--user] [--json]",
+				"the settings (data, notebook) and where each came from: a flag, CHEMSIM_<SETTING>, the lab folder's chemsim.json, the user's",
+				"  --user          the user's file (~/.config/chemsim/config.json) even in a lab folder\n", "config list", {}, { "--user", "--json" }, config },
+		{ "data", "data check DIR [--json]", "a table set of one's own read as --data DIR would read it", "", "data check data", {}, { "--json" }, data },
+		{ "completion", "completion bash|zsh|fish", "the shell's completion script (bash: source <(chemsim completion bash))", "", "completion bash", {}, {},
+				completion },
 		{ "help", "help [VERB | words [fields]] [--json]", "the verbs, or one verb's usage and example; words: commands in words, its phrases", "",
 				"help words", {}, { "--json" }, help },
 	};
 	return all;
+}
+
+// (Stage 734) the shell's completion script, from the verbs' own table
+int completion(const Args &a) {
+	const std::string shell = a.words.size() == 1 ? a.words[0] : "";
+	if (shell != "bash" && shell != "zsh" && shell != "fish") {
+		return fail(USAGE, std::string("completion: bash, zsh or fish (") + NAME + " completion bash)");
+	}
+	std::string names, cases, fish;
+	const std::string fn = std::string("_") + NAME;
+	for (const Verb &v : verbs()) {
+		names += (names.empty() ? "" : " ") + std::string(v.name);
+		std::string options = "--help";
+		for (const auto &o : v.values) {
+			options += " " + o;
+		}
+		for (const auto &o : v.flags) {
+			options += " " + o;
+		}
+		cases += "\t\t" + std::string(v.name) + ") opts=\"" + options + "\" ;;\n";
+		fish += std::string("complete -c ") + NAME + " -n '__fish_use_subcommand' -a " + v.name + " -d '" + std::string(v.says).substr(0, 60) + "'\n";
+		for (const auto &o : v.values) {
+			fish += std::string("complete -c ") + NAME + " -n '__fish_seen_subcommand_from " + v.name + "' -l " + o.substr(2) + " -r\n";
+		}
+		for (const auto &o : v.flags) {
+			if (o.rfind("--", 0) == 0) {
+				fish += std::string("complete -c ") + NAME + " -n '__fish_seen_subcommand_from " + v.name + "' -l " + o.substr(2) + "\n";
+			}
+		}
+	}
+	if (shell == "fish") {
+		std::printf("# %s's completion for fish: %s completion fish | source\n%s", NAME, NAME, fish.c_str());
+		return DONE;
+	}
+	if (shell == "zsh") {
+		std::printf("# %s's completion for zsh: source <(%s completion zsh)\nautoload -U +X bashcompinit && bashcompinit\n", NAME, NAME);
+	} else {
+		std::printf("# %s's completion for bash: source <(%s completion bash)\n", NAME, NAME);
+	}
+	std::printf("%s() {\n"
+				"\tlocal cur=${COMP_WORDS[COMP_CWORD]} opts\n"
+				"\tif [ \"$COMP_CWORD\" -eq 1 ]; then COMPREPLY=($(compgen -W \"%s\" -- \"$cur\")); return; fi\n"
+				"\tcase ${COMP_WORDS[1]} in\n%s\t\t*) opts=\"--help\" ;;\n\tesac\n"
+				"\tcase $cur in -*) COMPREPLY=($(compgen -W \"$opts -C -q -v --no-color --config\" -- \"$cur\")) ;; *) COMPREPLY=() ;; esac\n"
+				"}\ncomplete -o default -F %s %s\n",
+			fn.c_str(), names.c_str(), cases.c_str(), fn.c_str(), NAME);
+	return DONE;
 }
 
 } // namespace
@@ -117,7 +180,7 @@ using namespace chemsim;
 
 int main(int argc, char **argv) {
 	// the global options first, wherever they stand; then the verb, its words and its options
-	static const std::set<std::string> global_values = { "-C" }, global_flags = { "-q", "-v", "--no-color", "--help", "-h" };
+	static const std::set<std::string> global_values = { "-C", "--config" }, global_flags = { "-q", "-v", "--no-color", "--help", "-h" };
 	std::vector<std::string> rest;
 	Args args;
 	for (int i = 1; i < argc; ++i) {
@@ -170,5 +233,8 @@ int main(int argc, char **argv) {
 			args.words.push_back(s);
 		}
 	}
+	// (Stage 734) a setting where its option was not given: the environment, the lab folder's, the user's
+	std::vector<std::string> options = verb->values;
+	apply_settings(args, options);
 	return verb->run(args);
 }
