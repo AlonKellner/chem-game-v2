@@ -16,6 +16,9 @@ kept, in TEMPLATES or the cache), stamps GAME_SPEC's version into the presets fo
     linux    chem-game-<v>-linux-x86_64.tar.gz
     web      chem-game-<v>-web.zip                   (Stage 251: the page, at OFF; served cross-origin isolated)
 
+(Stage 674) Each carries the licences beside the game (NOTICES): the code's, the data's with its credits, the
+third-party code's, and what Godot itself takes from others (its release's COPYRIGHT.txt, fetched once).
+
 The web's game (Stage 251) runs threads, so its page must be cross-origin isolated: `--serve` serves an export (its
 folder or its .zip) on this machine with those headers; a host that cannot set them has the page's own service
 worker (the preset's progressive_web_app/ensure_cross_origin_isolation_headers). Its smoke opens the page in a
@@ -131,6 +134,43 @@ def fetch_templates(os_name, godot):
 	for f in need + ["version.txt"]:
 		shutil.copy2(os.path.join(cache, f), os.path.join(dest, f))
 	return dest
+
+
+# (Stage 674) what a package carries beside the game: its name there, and where the repository has it
+NOTICES = {"LICENSE.txt": "LICENSE", "THIRD_PARTY.md": "THIRD_PARTY.md", "DATA_LICENSE.md": "data/LICENSE.md", "DATA_CREDITS.md": "data/CREDITS.md"}
+GODOT_NOTICE = "GODOT_COPYRIGHT.txt"
+
+
+def godot_copyright(godot):
+	"""Godot's own COPYRIGHT.txt (its licence and what it takes from others), of the release the game runs in: cached."""
+	folder, tag = godot_version(godot)
+	kept = os.path.join(cache_dir(), folder, GODOT_NOTICE)
+	if not os.path.exists(kept):
+		os.makedirs(os.path.dirname(kept), exist_ok=True)
+		url = f"https://raw.githubusercontent.com/godotengine/godot/{tag}/COPYRIGHT.txt"
+		print(f"package: fetching {url}", flush=True)
+		urllib.request.urlretrieve(url, kept + ".part")
+		os.replace(kept + ".part", kept)
+	return kept
+
+
+def put_notices(folder, godot_notice):
+	"""The licences and the credits into a package's folder."""
+	for name, of in NOTICES.items():
+		shutil.copy2(os.path.join(ROOT, *of.split("/")), os.path.join(folder, name))
+	shutil.copy2(godot_notice, os.path.join(folder, GODOT_NOTICE))
+
+
+def dmg_with_notices(dmg, stage, godot_notice):
+	"""Godot's disk image made again with the licences beside the app (what it holds copied as it is, signature and all)."""
+	mount, folder = os.path.join(stage, "exported"), os.path.join(stage, "image")
+	run(["hdiutil", "attach", dmg, "-nobrowse", "-readonly", "-mountpoint", mount], check=True)
+	try:
+		run(["ditto", mount, folder], check=True)
+	finally:
+		run(["hdiutil", "detach", mount, "-force"])
+	put_notices(folder, godot_notice)
+	run(["hdiutil", "create", "-volname", TITLE, "-srcfolder", folder, "-ov", "-format", "UDZO", dmg], check=True)
 
 
 def copy_data():
@@ -414,11 +454,13 @@ def package(args):
 		raise SystemExit("package: no engines/godot/pictures/supplies.json (make pictures)")
 	copy_data()
 	fetch_templates(args.os, args.godot)
+	godot_notice = godot_copyright(args.godot)
 	stage = tempfile.mkdtemp(prefix="chem-package-")
 	made = []
 	if args.os == "macos":
 		dmg = os.path.join(out, f"{NAME}-{v}-macos.dmg")
 		export("macos", args.godot, dmg, v)
+		dmg_with_notices(dmg, stage, godot_notice)
 		made.append(dmg)
 		if not args.no_smoke:
 			mount = os.path.join(stage, "mount")
@@ -438,6 +480,7 @@ def package(args):
 			print(f"package: {os.path.basename(dll)} names " + ", ".join(names))
 		for f in windows_runtime():
 			shutil.copy2(f, folder)
+		put_notices(folder, godot_notice)
 		have = {f.lower() for f in os.listdir(folder)}
 		missing = sorted({n for dll in glob.glob(os.path.join(folder, "*.dll")) + [exe] for n in windows_dependencies(dll)
 				if not windows_system(n) and n.lower() not in have})
@@ -460,6 +503,7 @@ def package(args):
 		folder = os.path.join(stage, f"{NAME}-{v}-web")
 		os.makedirs(folder)
 		export("web", args.godot, os.path.join(folder, "index.html"), v)
+		put_notices(folder, godot_notice)
 		z = os.path.join(out, f"{NAME}-{v}-web.zip")
 		with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as zf:
 			for f in sorted(os.listdir(folder)):
@@ -475,6 +519,7 @@ def package(args):
 		os.makedirs(folder)
 		binary = os.path.join(folder, f"{NAME}.x86_64")
 		export("linux", args.godot, binary, v)
+		put_notices(folder, godot_notice)
 		if not args.no_smoke:
 			smoke(binary, out)
 		t = os.path.join(out, f"{NAME}-{v}-linux-x86_64.tar.gz")
@@ -549,6 +594,14 @@ def self_test():
 	web = p["Web"]
 	assert web.get("variant/extensions_support") == "true" and web.get("variant/thread_support") == "true", "the web's preset: extensions and threads"
 	assert web.get("progressive_web_app/ensure_cross_origin_isolation_headers") == "true", "the web's page isolated where its host cannot say so"
+	# (Stage 674) the licences are each there to pack, the third parties' naming all that is vendored
+	with tempfile.TemporaryDirectory() as t:
+		put_notices(t, os.path.join(ROOT, "LICENSE"))  # (any file in Godot's place: its own is fetched)
+		assert sorted(os.listdir(t)) == sorted([*NOTICES, GODOT_NOTICE]), os.listdir(t)
+	with open(os.path.join(ROOT, "THIRD_PARTY.md"), encoding="utf-8") as f:
+		third = f.read()
+	for d in os.listdir(os.path.join(ROOT, "native", "extern")):
+		assert d == "README.md" or f"native/extern/{d}`" in third, f"THIRD_PARTY.md does not name native/extern/{d}"
 	page = 'x\nconst GODOT_CONFIG = {"args":[],"executable":"index"};\nconst e = 1;\n'
 	given = re.sub(r"(const GODOT_CONFIG = .*?;)\n", lambda m: m.group(1) + '\nGODOT_CONFIG.args = ["--", "--smoke"];\n', page, count=1, flags=re.S)
 	assert 'GODOT_CONFIG.args = ["--", "--smoke"];\nconst e' in given, given
