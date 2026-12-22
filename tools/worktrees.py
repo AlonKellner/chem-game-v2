@@ -123,7 +123,7 @@ def describe(t, primary, used=(), now=None, states=None, branches=None):
         return "main checkout"
     if path.endswith("/verify-main"):
         return "verifier"
-    if re.search(r"/train(-dry)?(-tools)?2?$", path):  # (Stage 375: the stacked train's and the tooling lane's too)
+    if re.search(r"/train(-dry)?(-tools)?(-\d+)?2?$", path):  # (Stage 375: the stacked train's and the tooling lane's too; Stage 743 the second lanes')
         return "the train's"
     if not os.path.isdir(path):
         return "missing"
