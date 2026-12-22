@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## 0.765.2 (2026-12-22, Stage 707; the engine's validation cases scored)
+
+- `docs/TDD_707_VALIDATION_CASES.md` (`docs/EVALUATION.md` §8, step 3). No behaviour of the lab, no picture and no record
+  moves.
+  - **The 24 validation cases** written as runs from the lab's tables alone, frozen before their first run and scored:
+    1 of 24 reproduced (KCl's freezing-point lowering), 5 not, 19 gaps. The report in full, each finding with its
+    owner: `docs/evaluation/VALIDATION.md`.
+  - **A case written wrong is mended only before any reading of it** (the inbox, request 192): `evaluate.py score` marks a
+    validation or test case read, and `freeze --again WHY` refuses one read.
+
 ## 0.765.1 (2026-12-22, Stage 727; sand, white quartz)
 
 - `docs/TDD_727_SAND.md` (T-PUZ-4; inbox q218 a). A new substance, no behaviour of what was there: no record moves.

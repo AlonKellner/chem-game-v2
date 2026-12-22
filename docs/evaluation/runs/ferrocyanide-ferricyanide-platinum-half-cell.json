@@ -1,0 +1,8 @@
+{
+	"format": "chem-evaluation-run/1",
+	"case": "ferrocyanide-ferricyanide-platinum-half-cell",
+	"gap": {
+		"kind": "species",
+		"what": "hexacyanoferrate(II) and (III) ions and their potassium salts (none in data/species.json), also the saturated calomel electrode (an instrument: data/electrodes.json has zinc, copper, graphite, hydrogen, oxygen and iodine couples only, no reference electrode)"
+	}
+}
