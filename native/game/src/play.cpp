@@ -80,7 +80,11 @@ std::vector<float> way_by_note(Ui &ui, std::string_view what, float x, float y, 
 		const char *note = k == 1 ? "booknote:supplies" : k == 2 ? "booknote:storage" : k == 3 ? "booknote:details" : nullptr;
 		float bx = 0.0f, by = 0.0f;
 		if (note != nullptr && ui.locate(note, bx, by)) {
-			return { bx, by, bx < 960.0f ? bx + 90.0f : bx - 90.0f, by };
+			// (into the panel beside it, on the side it opens to: a split screen's details open left of their note mid-screen)
+			ui.pointer(bx, by, down);
+			const bool right = !ui.locate(what, px, py) || px > bx;
+			ui.pointer(x, y, down);
+			return { bx, by, right ? bx + 90.0f : bx - 90.0f, by };
 		}
 		return {};
 	}
@@ -211,7 +215,8 @@ std::string busiest(Ui &ui, std::string_view at) {
 	for (const ItemView &v : view.items) {
 		const std::string name = "item:" + v.id + std::string(at);
 		float x = 0.0f, y = 0.0f;
-		if (v.kind != "vessel" || v.place == "cabinet" || v.place == "trash" || v.place == "outbox" || !ui.locate(name, x, y)) {
+		// (Stage 679) on the bench and in the view, though an open panel covers it now: a hand moves off the panel to it
+		if (v.kind != "vessel" || v.place == "cabinet" || v.place == "trash" || v.place == "outbox" || !ui.place_of(name, x, y) || x >= 3000.0f || ui.past_view(name)) {
 			continue;
 		}
 		const double stand = static_cast<double>(std::count_if(view.items.begin(), view.items.end(), [&](const ItemView &o) { return o.stands_in == v.id; }));

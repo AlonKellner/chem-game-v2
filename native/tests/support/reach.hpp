@@ -30,7 +30,7 @@ inline bool way_to(lab::Ui &ui, const std::string &what, float from_x, float fro
 		const float bx = note.x + note.w / 2.0f, by = note.y + note.h / 2.0f;
 		ui.pointer(bx, by, down);
 		if (ui.locate(what, x, y)) {
-			const float ex = bx < 960.0f ? note.x + note.w + 24.0f : note.x - 24.0f; // (into the panel beside it)
+			const float ex = x > bx ? note.x + note.w + 24.0f : note.x - 24.0f; // (into the panel beside it, on its side)
 			way = { { bx, by }, { ex, by }, { x, y } };
 			ui.pointer(from_x, from_y, down);
 			return true;
@@ -63,9 +63,11 @@ inline bool locate(lab::Ui &ui, const std::string &what, float &x, float &y) {
 	for (const lab::a11y::Element &note : notes) {
 		const float bx = note.x + note.w / 2.0f, by = note.y + note.h / 2.0f;
 		ui.pointer(bx, by, down);
-		ui.pointer(bx < 960.0f ? note.x + note.w + 24.0f : note.x - 24.0f, by, down);
 		if (ui.locate(what, x, y)) {
-			return true;
+			ui.pointer(x > bx ? note.x + note.w + 24.0f : note.x - 24.0f, by, down); // (into the panel beside it, on its side)
+			if (ui.locate(what, x, y)) {
+				return true;
+			}
 		}
 	}
 	ui.pointer(1450.0f, 32.0f, down);

@@ -279,7 +279,7 @@ bool Pupil::person(const TutorialGesture &g, std::string &why) {
 			if (!ui->locate(name, x, y)) {
 				continue;
 			}
-			const float ex = bx < 960.0f ? note.x + note.w + 24.0f : note.x - 24.0f; // (into the panel beside it)
+			const float ex = x > bx ? note.x + note.w + 24.0f : note.x - 24.0f; // (into the panel beside it, on its side: a split screen's notes in its half)
 			move(px, py, ex, by, down);
 			move(ex, by, x, y, down);
 			px = x, py = y;
