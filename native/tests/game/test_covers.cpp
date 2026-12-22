@@ -138,7 +138,7 @@ TEST_CASE("covers: an open panel's place is left out of the pass from the frame 
 		click(panel);
 		frame();
 		const lab::OpticsScene open = ui->optics(); // (before the screen is painted with it, as the host's order is)
-		REQUIRE(open.covers.size() == 4);
+		REQUIRE(open.covers.size() == (panel == "debug" ? 8u : 4u)); // (Stage 679: the debug view keeps the details open beside it, two boxes)
 		const float *c = open.covers.data();
 		for (int k = 0; k < 4; ++k) {
 			CHECK(static_cast<int>(c[k]) % (k % 2 == 0 ? 8 : 32) == 0);

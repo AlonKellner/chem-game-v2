@@ -41,7 +41,9 @@ TEST_CASE("tear: a bottle carried across the bench, shown as the truth, is not t
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	lab::Play play;
 	REQUIRE_MESSAGE(lab::Play::read(read("data/plays/carried.json"), play, why), why);
-	lab::Tear truth(8 * sparse()), behind(8 * sparse()), catching(8 * sparse());
+	// (Stage 679: no coarser than every 16th pixel: the bottle carried across the whole screen's room changes too few of
+	// every 24th to tell a share)
+	lab::Tear truth(8 * std::min(sparse(), 2)), behind(8 * std::min(sparse(), 2)), catching(8 * std::min(sparse(), 2));
 	int64_t jumps = 0; // (Stage 583) a picture that holds two moves behind and then catches up, turn about: it jumps
 	std::deque<lab::OpticsScene> scenes; // the scenes of the last moves, the latest last
 	int moves = 0, judged = 0, fired_ghost = 0, fired_hole = 0, fired_share = 0;
