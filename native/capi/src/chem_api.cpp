@@ -46,7 +46,6 @@ struct cg_ui {
 	lab::Play play; // the gestures given before each frame, while it runs (Stage 33)
 	bool playing = false;
 	std::string text; // the last report handed out
-	std::string failure; // (Stage 822) the last failure handed out
 	std::vector<cg_part> parts; // the last parts handed out, and their strings
 	std::vector<std::string> part_text;
 	std::vector<lab::exports::File> files; // (Stage 145) the last exports handed out, and their views
@@ -63,6 +62,7 @@ struct cg_ui {
 	std::string tear_mark = {};
 	lab::TearMarks tear_marks = {};
 	int tear_step = 0, tear_frame = 0;
+	std::string failure = {}; // (Stage 822) the last failure handed out (last: the struct is made by its fields in order)
 };
 
 // the draw list crosses the boundary as it is
