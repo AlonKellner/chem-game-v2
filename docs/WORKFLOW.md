@@ -9,7 +9,7 @@ make check                      # the engine-free build, then every ctest entry
 make check AREA=core            # core | lab | all
 make check TC="sweeps*"         # one doctest filter in chem_tests (CHEM_SWEEP_WORLDS=n scales the conservation sweep)
 make check LTC="journal*"       # one in lab_tests (LSF="test_ui.cpp": one file); a filter builds its binary alone (Stage 190)
-make lab-tests                  # one binary built (chem-tests, chem-tool too), not the whole tree
+make lab-tests                  # one binary built (chem-tests, chem-tool, chemsim too), not the whole tree
 make quick                      # between commits: only what a change can affect (result cache)
 make gate                       # before every commit: core, ctest's fast tier (no entry over 10 s; GATE_FAST_S=0: all) within 30 s of the machine (GATE_TEST_BUDGET_S; 0: all), the extension, the Godot suite, goldens unchanged
 SKIP_GODOT=1 make gate          # every engine-free gate
@@ -445,6 +445,11 @@ nor is replaced by it.
   limit, `GATE_LIMIT_FACTOR` (10) times its planned seconds, `GATE_LIMIT_MIN_S` (300) to `GATE_LIMIT_MAX_S` (900),
   written at the end of the tree's `CTestTestfile.cmake` (a TIMEOUT of its own kept). A train's plan takes its stages'
   new entries' times from their branches' commit gates (`ci.py train-states`, `gate_cache.union_history`).
+  (Stage 760) **A hang names itself**: an entry under such a limit still running near it (30 s before, a tenth of it
+  where that is less) has its process's and its children's threads' stacks taken (gdb, installed on the runners by
+  `setup-linux`; else eu-stack; through `sudo -n` where Yama lets only ancestors trace) before ctest kills it: printed
+  in the job's log under `!! gate_cache: ENTRY still running at ...` and kept in the tree's `Testing/hangs/ENTRY.txt`.
+  Linux alone (`/proc`); `GATE_STACKS=0` off, `GATE_STACKS_LEAD_S` the lead.
 - (Stage 348) **What a train costs on CI is said with every train.** The conductor logs each train's run as CI's
   verdict comes in: its wall minutes, the minutes of them it waited for runners on its longest path, its
   runner-minutes by part, its shards' tests and setting up, the slowest (`land/train_costs.jsonl`); `make
@@ -729,7 +734,10 @@ packages): a job installs them with dpkg and asks no mirror; only a job on a new
 has none yet, main's is every branch's) asks the mirror, and keeps them.
 (Stage 410) A branch's commit gate runs first, in its build job, the entries its last gate failed on
 (`tools/ci.py branch-failures`): one that fails again ends the gate there, red, before any shard; the summary names
-them. Fix those and push: the next gate runs every shard.
+them. Fix those and push: the next gate runs every shard. (Stage 762) An entry main's own verifications fail now
+(`ci.py known`, on main's tip) is main's and left out of that first run, said in the step's log: its failure there
+failed the branch in its build job, which the train cannot forgive as main's; a shard that runs it fails on an entry,
+which the train does (main's verification runs it as ever).
 
 | When | Workflow | The check | What |
 |---|---|---|---|

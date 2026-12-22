@@ -1,0 +1,8 @@
+{
+	"format": "chem-evaluation-run/1",
+	"case": "wine-beverage-200ml-to-100ml-distillate",
+	"gap": {
+		"kind": "instrument",
+		"what": "a 1 L round-bottomed flask and a rectifying column: data/glassware.json holds the round flask at 250 mL alone, and no column; the 200 mL of beverage with its rinsings and 10 mL of suspension do not fit a 250 mL flask"
+	}
+}
