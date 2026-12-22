@@ -1,0 +1,8 @@
+{
+	"format": "chem-evaluation-run/1",
+	"case": "ammonia-water-chloroform-25c",
+	"gap": {
+		"kind": "species",
+		"what": "chloroform, CHCl3, the second solvent: not in data/species.json"
+	}
+}

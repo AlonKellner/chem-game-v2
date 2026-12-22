@@ -7,7 +7,7 @@
 		{
 			"part": "Two precipitates",
 			"title": "Base into tube A",
-			"text": "Pick up the beaker \"base for A\" and click tube A, then click \"pour\".",
+			"text": "Pick up the beaker \"base for A\" and right-click tube A, then click \"pour\".",
 			"why": "Tube A holds blue copper sulfate: copper ions, Cu2+. The base brings hydroxide ions; together they make copper hydroxide, Cu(OH)2, which hardly dissolves: a pale blue precipitate through the whole tube.",
 			"checks": [
 				{"text": "copper hydroxide in tube A", "when": {"item": "standing", "species": "copper_hydroxide", "above_g": 0.15}}
@@ -19,7 +19,7 @@
 		},
 		{
 			"title": "Base into tube B",
-			"text": "The same for tube B: pick up \"base for B\", click tube B, and pour.",
+			"text": "The same for tube B: pick up \"base for B\", right-click tube B, and pour.",
 			"why": "The two tubes are now alike: each holds 0.002 mol of copper hydroxide, some 0.2 g, in some 14.5 mL of sodium sulfate solution.",
 			"checks": [
 				{"text": "copper hydroxide in tube B", "when": {"item": "spun", "species": "copper_hydroxide", "above_g": 0.15}}

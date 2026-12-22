@@ -11,14 +11,6 @@
 			"frames": 2,
 			"eye": 10.6,
 			"tiles": 4
-		},
-		{
-			"step": 6,
-			"title": "Fill the burette",
-			"thing": "flask",
-			"frames": 1,
-			"eye": 9.9,
-			"tiles": 3
 		}
 	]
 }

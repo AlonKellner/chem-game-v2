@@ -5,38 +5,6 @@
 	"million_samples": 9,
 	"rows": [
 		{
-			"step": 3,
-			"title": "20 % on it",
-			"thing": "cylinder",
-			"frames": 1,
-			"eye": 24.4,
-			"tiles": 3
-		},
-		{
-			"step": 5,
-			"title": "10 % on that",
-			"thing": "cylinder",
-			"frames": 1,
-			"eye": 48.1,
-			"tiles": 3
-		},
-		{
-			"step": 7,
-			"title": "Water on top",
-			"thing": "cylinder",
-			"frames": 1,
-			"eye": 11.1,
-			"tiles": 3
-		},
-		{
-			"step": 9,
-			"title": "Polypropylene",
-			"thing": "cylinder",
-			"frames": 1,
-			"eye": 46.1,
-			"tiles": 2
-		},
-		{
 			"step": 14,
 			"title": "PET",
 			"thing": "cylinder",

@@ -90,6 +90,8 @@ case may be its area's development case, marked so; an area has at most one.
 ## 4. The score
 
 - **The bench is written from the paper and frozen by its hash before its first run.** No value of the engine is set for a case.
+  (Stage 707, the inbox's request 192) A validation or test case written wrong may be mended and frozen again, its why in
+  `frozen.json`, only before any reading of it: the scorer marks a case read at its first reading and refuses it after.
 - **U_c** is what the uncertainty of the published conditions does to the result: the engine run at their ends.
 - **E = (engine − measured) / √(U² + U_c²).** A case is reproduced where |E| ≤ 1; one with several readings, where the root
   mean square of its E is.
@@ -134,6 +136,10 @@ not published, for what is left of them would be the test set.
 - The run prints the total (§4's numbers for the whole set) and nothing else: no area, no case, no gap. Results by case leave
   it encrypted.
 - It is run at the first score and then at most once a milestone, each run logged here.
+- (Stage 690) **The sealed set, encrypted**: `docs/evaluation/sealed.tar.enc`, SHA-256
+  `2a5c4942b68859f5220c7d2adb58b43124994a10a0440ea15311dbe0c59d0b2b`, AES-256-CBC with PBKDF2 (600 000 rounds; `openssl enc
+  -d -aes-256-cbc -pbkdf2 -iter 600000`). It holds the list of 60, the split, the exclusions, the pool, the topics, the
+  salt and the searchers' notes; not the papers. Its key is the environment's secret `SEALED_TEST_KEY`.
 
 **What this does not close.** Sessions on this project use the user's own GitHub login, so a session could technically approve
 such a run itself: that is forbidden, and would show in the environment's log. The session that made the list (Year1, with its subagents) has
@@ -145,7 +151,9 @@ transcript or its files, and Year1 mends nothing in the engine. These are rules,
 §1 to §4 stand still from the list's split on (the inbox, request 148): a change to them is a question first.
 
 1. This protocol, the list, the split.
-2. The scorer, and the development cases: faults of the method found, not the engine's.
-3. The validation cases, reported in full to the sessions that mend the engine.
+2. The scorer, and the development cases: faults of the method found, not the engine's. (Stage 690: `tools/evaluate.py`;
+   the twelve in `docs/evaluation/runs/`; what they found, `docs/TDD_690_EVALUATION_SCORER.md`.)
+3. The validation cases, reported in full to the sessions that mend the engine. (Stage 707: `docs/evaluation/VALIDATION.md`,
+   1 of 24 reproduced.)
 4. The first score of the test set. It is encrypted (§7) as soon as the environment exists, not only just before the score:
    until then its 24 cases are on one Mac alone.
