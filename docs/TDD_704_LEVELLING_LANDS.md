@@ -38,3 +38,8 @@ still goes there, as before.
 | 704.1 | The trace, the fix, the test | done |
 | 704.2 | SEPARATION.md §9 (the track's handover) | done |
 | 704.3 | The gate, the walk, the sign-off | in progress |
+
+- **sides, step 1 (Left to itself), recorded standing at 82.2 by eye, 17 tiles, one frame** (the user's A, q293,
+  2026-12-22): the copper's first floor layer on the right comes in one frame. It stands for one stage; Stage 758 grows
+  the layer in from nothing (the user: "as the liquid collects at the bottom of the other side, the layer gets
+  thicker") and clears the row.
