@@ -68,4 +68,4 @@ The unknown: 11.3603 g by the pipette, 1.136 g/mL, against the density meter's 1
 | 2 | Each glass read by itself, the burette by two readings, the report's four errors | done |
 | 3 | Tests (`test_first_year.cpp`), verify in three modes | done |
 | 4 | Records (`make records`), the smooth walk once on the final commit; roadmap rows and T-Y1-1b | done |
-| 5 | Sign-off | |
+| 5 | Sign-off | the user, 2026-12-22 (inbox request 249); the three SM1 rows recorded standing, Screen their owner |
