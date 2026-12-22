@@ -9496,6 +9496,9 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
   tube, a burette or a pipette clinks at its beam's pitch, a beaker rings as before.
 - **A set-down's blow** (Stage 812, `docs/TDD_812_SET_DOWN_MOMENTUM.md`): its momentum, the vessel's wall and contents'
   mass over the palette's empty 250 mL beaker's, set down as fast.
+- **A set-down drums the floor** (Stage 832, `docs/TDD_832_FLOOR_DRUMS.md`): a blow rings each mode by its swing where
+  it lands over its modal mass; set down level, a vessel's foot rings its axisymmetric modes (a beaker's floor drums, a
+  burette rings along its length), leaning a little the rest. Six modes a vessel.
 - **Pouring** (Stage 725, `docs/TDD_725_POURING_HEARD.md`): a stream landing in a vessel's liquid takes air down by
   a plunging jet's law (its flow, its speed at the surface: the speed it left at and its fall from 1 cm over the
   receiver's brim down to its liquid, and that fall over the stream's width), none under a poured stream's inception
