@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 749; .claude/ rides the tooling lane)
+## 0.749.0 (2026-12-22, Stage 749; .claude/ rides the tooling lane)
 
 - `docs/TDD_749_CLAUDE_TOOLING_LANE.md`. Tooling only: no behaviour of the lab and no record moves.
 - A change to `.claude/` (the sessions' hooks and settings) rides the tooling lane, not the game's.
