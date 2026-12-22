@@ -181,7 +181,7 @@ TEST_CASE("lab: a balance joins nothing in the world, is left where its vessel s
 	// refusals: one thing under a vessel; a balance under a balloon or under nothing
 	CHECK(refused(*with, R"({"do": "heat", "burner": "flame", "vessel": "beaker"})").find("stands over") != std::string::npos);
 	must(*with, R"({"do": "heat", "burner": "flame", "vessel": "dry"})");
-	CHECK(refused(*with, R"({"do": "weigh", "balance": "scale", "vessel": "dry"})").find("already under") != std::string::npos);
+	CHECK(refused(*with, R"({"do": "weigh", "balance": "scale", "vessel": "dry"})").find("take it off first") != std::string::npos);
 	CHECK(!refused(*with, R"({"do": "weigh", "balance": "flame", "vessel": "jar"})").empty());
 	CHECK(!refused(*with, R"({"do": "tare", "balance": "beaker"})").empty());
 	// saved and loaded: its model, its tare, where it is

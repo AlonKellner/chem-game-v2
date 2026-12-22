@@ -9,16 +9,16 @@
 			"title": "Base into tube B",
 			"thing": "standing",
 			"frames": 1,
-			"eye": 26.0,
-			"tiles": 3
+			"eye": 13.2,
+			"tiles": 2
 		},
 		{
 			"step": 3,
 			"title": "Tube B and its balance in the centrifuge",
 			"thing": "spun",
 			"frames": 1,
-			"eye": 25.4,
-			"tiles": 3
+			"eye": 14.2,
+			"tiles": 2
 		}
 	]
 }

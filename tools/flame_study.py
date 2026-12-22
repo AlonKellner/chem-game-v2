@@ -188,6 +188,10 @@ def main(argv):
             kinds = rest[i + 1].split(",")
             del rest[i:i + 2]
         no_wait = "--no-wait" in rest
+        wrong = [v for v in rest if v.startswith("-") and v != "--no-wait"]
+        if wrong:  # (Stage 682)
+            print(__doc__ if wrong[0] in ("--help", "-h") else f"flame_study: run does not know {wrong[0]}: nothing was run", file=sys.stderr)
+            return 2
         return run([v for v in rest if v != "--no-wait"], kinds, no_wait)
     print(__doc__, file=sys.stderr)
     return 2

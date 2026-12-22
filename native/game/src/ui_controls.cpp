@@ -365,6 +365,9 @@ auto Ui::Impl::spectro_buttons(int index) const -> std::vector<std::pair<std::st
 
 auto Ui::Impl::stir_rect(int index, Rect &r) const -> bool {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
+	if (Rect track; valve_rect(index, track)) {
+		return false; // (Stage 686) a burette's, a pipette's: the readout draws its tap there, and no stirring
+	}
 	if (index != selected || v.kind != "vessel" || v.place != "bench" || !(v.liquid_ml > 0.0) || draft.edit != Draft::None || v.glassware == "thermometer") { // (Stage 100: sealed glass)
 		return false;
 	}
@@ -700,7 +703,21 @@ auto Ui::Impl::type_amount(Ui::Key key, uint32_t codepoint) -> void {
 
 auto Ui::Impl::act(const json &command) -> bool {
 	std::string why;
-	const bool ok = lab->command(command.dump(), why);
+	const std::string text = command.dump();
+	const bool tried = clearing;
+	if (clearing && !clears(text)) { // (Stage 689) not asked for, and it clears nothing: refused, nothing changed
+		return not_now();
+	}
+	const bool ok = lab->command(text, why);
+	if (ok) {
+		cleared = cleared || tried;
+		clearing = false;
+		if (command.value("do", "") == "take") {
+			last_take = text;
+		}
+	} else {
+		keep_refusal(command);
+	}
 	return acted(ok, why);
 }
 
@@ -713,6 +730,9 @@ auto Ui::Impl::acted(bool ok, const std::string &why) -> bool {
 	message = ideal_shown ? ideal_says : real_says;
 	if (faced) {
 		other_face.message = ideal_shown ? real_says : ideal_says;
+	}
+	if (cleared && ok && running()) { // (Stage 689) taken, and the step said again
+		message = "Out of the way, as the lab asked. The tutorial asks: " + tutorial->view().text;
 	}
 	return shown_ideal ? !ideal : ok;
 }

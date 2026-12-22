@@ -245,3 +245,27 @@ TEST_CASE("trust: the experiments' list's \"how far to trust it\": a row's page 
 	CHECK_FALSE(bare->locate("trust:demo", x, y));
 	CHECK_FALSE(bare->trust_page("demo", why).has_value());
 }
+
+TEST_CASE("trust: every page says what the game's code and its data are given under, and where its sources are credited; a data file that does not say leaves it out (Stage 674: R-LIC-1)") {
+	lab::trust::Data files = data();
+	const lab::Tables tables = lab::builtin_tables();
+	const std::vector<lab::trust::Experiment> experiments = catalogue();
+	REQUIRE(!experiments.empty());
+	const auto page = [&](const lab::trust::Experiment &e) {
+		lab::doc::Document d;
+		std::string why;
+		REQUIRE_MESSAGE(lab::trust::page(e, files, tables, d, why), why);
+		return lab::doc::written(d, "md");
+	};
+	for (const lab::trust::Experiment &e : experiments) {
+		CAPTURE(e.id);
+		const std::string said = page(e);
+		CHECK(said.find("MIT licence") != std::string::npos);
+		CHECK(said.find("CC BY 4.0") != std::string::npos);
+		CHECK(said.find("CREDITS.md") != std::string::npos);
+	}
+	json j = json::parse(files.sources);
+	j.erase("given");
+	files.sources = j.dump();
+	CHECK(page(experiments.front()).find("MIT licence") == std::string::npos);
+}

@@ -1,0 +1,8 @@
+{
+	"format": "chem-evaluation-run/1",
+	"case": "acetone-iodination-dilute-sulfuric-acid",
+	"gap": {
+		"kind": "reaction",
+		"what": "the acid-catalysed iodination of acetone, CH3COCH3 + I2 -> CH3COCH2I + HI: acetone is in the tables, the reaction is not (data/reactions.json)"
+	}
+}

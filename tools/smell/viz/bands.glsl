@@ -25,6 +25,8 @@ uniform vec4 u_plume_a;   // mode 2: where (the look's units), how wide, how str
 uniform vec4 u_plume_b;
 uniform float u_gain;     // mode 2: opacity a unit of strength
 uniform float u_alpha;    // modes 0 and 1: the layer's opacity; mode 2: the most
+uniform float u_soft;     // (Stage 659) an edge's softness set before the morph, in the field's units (wider where bands are stretched)
+uniform float u_after;    // and laid on after it, as wide everywhere (the same units on an unbent band); the edge is never under the pixel
 out vec4 colour;
 
 const float PI = 3.14159265358979;
@@ -158,7 +160,9 @@ void main() {
 	float slope = length(vec2(dFdx(f), dFdy(f))) + 1e-6;
 	float m = sg(10.0 * f);
 	if (u_sharp == 1) {
-		float e = clamp(0.5 + f / (1.5 * slope), 0.0, 1.0);
+		float after = u_after * slope * u_unit / (PI * exp2(4.0 * k[0]));  // `procedural.edge`'s `after` over `plain`
+		float wide = 1.5 * slope + u_soft + after;
+		float e = clamp(0.5 + f / wide, 0.0, 1.0);
 		m = mix(e * e * (3.0 - 2.0 * e), k[8], max(clamp((slope - 0.8) / 1.2, 0.0, 1.0), gone));  // too thin to draw: the pattern's mean
 	}
 	vec3 rgb = mix(bg, fg, m);
