@@ -155,10 +155,14 @@ TEST_CASE("provenance: an estimate's source, its method and its error are on an 
 	// its own bench, of the list it stands in, and no other of the list
 	CHECK(peroxide.find("benches/peroxide.json") != std::string::npos);
 	CHECK(peroxide.find("vacuum.json") == std::string::npos);
-	// what every experiment reads, by file, says where a source's terms are restricted: none is since Stage 520, so sodium's
-	// and its fellows' lines are put under such terms here
-	CHECK(page("flames").find("under restricted terms") == std::string::npos);
+	// what every experiment reads, by file, says where a source's terms are restricted: with every licence open none is, and
+	// with sodium's and its fellows' lines under such terms one is (Stage 674: whatever the data's own terms are today)
 	json shut = json::parse(files.sources);
+	for (auto &[name, licence] : shut.at("licences").items()) {
+		licence["status"] = "open";
+	}
+	files.sources = shut.dump();
+	CHECK(page("flames").find("under restricted terms") == std::string::npos);
 	shut.at("licences")["shut"] = { { "status", "restricted" }, { "terms", "all rights reserved" } };
 	for (json &e : shut.at("entries")) {
 		if (e.at("data").front() == "flame.json/lines/{Na,K,Li,Ca}/#/#") {

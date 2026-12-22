@@ -270,6 +270,40 @@ TEST_CASE("smooth: what is carried from the cabinet onto a bench seen closer com
 	CHECK(rect[2] == doctest::Approx(small));
 }
 
+// (Stage 671, GAME_SPEC §13.1; Stage 588's fix-forward) a supply taken from the cabinet is the hand's at its click, before
+// the pointer moves (Stage 588 had made it wait for the pointer, as an item standing on the bench waits: its change of
+// layer and the hand's ease came in its carry's first frames, torn: main's carry records); one standing on the bench
+// still stands until the pointer moves it (Stage 588's test, above)
+TEST_CASE("smooth: a supply taken from the cabinet is the hand's at its click, before the pointer moves (Stage 671)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/boiling_point.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const double frame = 1.0 / 60.0;
+	namespace L = lab::optics_layout;
+	const auto layer = [&](const std::string &name) {
+		const float tag = static_cast<float>(1 + (std::hash<std::string>{}(name) % ((1u << 20) - 1)));
+		const lab::OpticsScene &scene = ui->optics();
+		for (int b = 0; !scene.table.empty() && b < static_cast<int>(scene.table[0]); ++b) {
+			const size_t at = static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS) * 4;
+			if (scene.table[at + static_cast<size_t>(L::IDS) * 4] == tag) {
+				return static_cast<int>(scene.table[at + static_cast<size_t>(L::REFRACT) * 4 + 1]);
+			}
+		}
+		return -1;
+	};
+	float x = 0, y = 0;
+	ui->frame(frame);
+	REQUIRE(ui->locate("item:burner_b", x, y));
+	ui->pointer(x, y, true, 0);
+	ui->pointer(x, y, false, 0); // a click: a copy of what the box holds in hand, the pointer still
+	const std::string taken = ui->lab().last_taken();
+	REQUIRE(!taken.empty());
+	for (int k = 0; k < 20; ++k) {
+		ui->frame(frame);
+		CHECK(layer(taken + "/body") == 1); // (the hand's layer from its first frame)
+	}
+}
+
 TEST_CASE("smooth: what is let go goes from the hand to its place, and is pressed where it stands (Stage 547)") {
 	std::string why, missed;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/boiling_point.json"), why);
