@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 811; a direct land says what judged it, records go by a train)
+## 0.811.0 (2026-12-22, Stage 811; a direct land says what judged it, records go by a train)
 
 - `docs/TDD_811_DIRECT_LANDS_TOLD.md`. Tooling only: no behaviour of the lab and no record moves.
 - A tooling-only branch lands alone on its self-tests, run here, and says "self-tested (tooling)". Any other branch
