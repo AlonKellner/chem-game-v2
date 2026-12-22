@@ -531,6 +531,14 @@ double square_cm() {
 	return table().at("square_mm").get<double>() / 10.0;
 }
 
+double stir_bar_cm() {
+	return table().at("stir_bar").at("length_mm").get<double>() / 10.0;
+}
+
+double stir_bar_most_of_width() {
+	return table().at("stir_bar").at("most_of_width").get<double>();
+}
+
 double tubing_bore() {
 	return table().at("tubing").at("bore_mm").get<double>() / 10.0;
 }

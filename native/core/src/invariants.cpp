@@ -3,6 +3,7 @@
 #include "chem/circuit.hpp"
 
 #include "chem/math.hpp"
+#include "chem/sim.hpp" // (Stage 697: the blend law, for BL1)
 #include "chem/thermo.hpp"
 
 #include <optional>
@@ -2168,6 +2169,27 @@ Violations check_EM1(const SpeciesTable &, const StepTrace &trace) {
 	return out;
 }
 
+// (Stage 697) BL1: each stirred column's blend time is the law's for what it recorded, and no interface went further than it
+// lets in the step (a part in a billion over: rounding)
+Violations check_BL1(const SpeciesTable &, const StepTrace &trace) {
+	Violations out;
+	for (const Blended &b : trace.blended) {
+		if (out.size() >= MAX_MESSAGES) {
+			break;
+		}
+		const double theta = blend_seconds(b.watts, b.stirrer, b.width, b.density);
+		const double most = blend_share(trace.seconds, theta);
+		const bool timed = b.seconds == theta || (theta > 0.0 && std::fabs(b.seconds - theta) <= 1e-12 * theta);
+		if (!timed || !(b.share >= 0.0) || b.share > most * (1.0 + 1e-9) + 1e-15) {
+			char buffer[240];
+			std::snprintf(buffer, sizeof buffer, "BL1: step %lld: column %lld blended %.9g of the way to one in %.9g s, its time %.9g s (the law's %.9g s: at most %.9g)", static_cast<long long>(trace.step),
+					static_cast<long long>(b.top.index), b.share, trace.seconds, b.seconds, theta, most);
+			out.push_back(buffer);
+		}
+	}
+	return out;
+}
+
 Violations check_SD3(const SpeciesTable &, const StepTrace &trace) {
 	Violations out;
 	for (size_t c = 0; c < trace.meta.size() && out.size() < MAX_MESSAGES; ++c) {
@@ -3265,7 +3287,7 @@ Violations check_all(const SpeciesTable &table, const StepTrace &trace, std::spa
 			out.insert(out.end(), v.begin(), v.end());
 		}
 	}
-	for (const auto check : { check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_X3, check_X4, check_S1, check_V1, check_V3, check_V4, check_L1, check_L2, check_E1, check_N1, check_W1, check_W2, check_P2, check_P3, check_F1, check_Z1, check_SD2, check_EM1, check_SD3, check_Y1, check_U1, check_J1, check_J2, check_J3, check_J4, check_K0, check_WD1, check_BF1, check_BF2 }) {
+	for (const auto check : { check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_X3, check_X4, check_S1, check_V1, check_V3, check_V4, check_L1, check_L2, check_E1, check_N1, check_W1, check_W2, check_P2, check_P3, check_F1, check_Z1, check_SD2, check_EM1, check_BL1, check_SD3, check_Y1, check_U1, check_J1, check_J2, check_J3, check_J4, check_K0, check_WD1, check_BF1, check_BF2 }) {
 		Violations v = check(table, trace);
 		out.insert(out.end(), v.begin(), v.end());
 	}
