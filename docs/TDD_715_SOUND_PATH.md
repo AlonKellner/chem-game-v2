@@ -1,4 +1,4 @@
-# Stage 715: the lab's sound path, fizzing and boiling
+# Stage 715: the lab's sound path and fizzing
 
 **Stage:** 715 (2026-12-22; T-SOUND-1, R-SOUND-1; GAME_SPEC §13.22, §18 AU1). Session Sound. The design asked of the
 inbox as question 203 with six sketched samples; the inbox answered its four decisions on the user's behalf, and the
@@ -108,4 +108,16 @@ The new samples, rendered by the game's mixer (`chem_tool sound`), the boil alon
 | The mixer, its data and tests | done |
 | The view's fields, the screen's volume and mute, the C API, the Godot host | done |
 | The fizz and boil reworked by the user's ear; new samples from the mixer | done |
+| The user's ear on the second samples (inbox request 227): the fizz 'pretty good'; the boil 'too much like a noise and not like boiling'. The boil is not heard (`ui_sound.cpp` `BOIL_HEARD`), its model kept in the mixer for its own stage | done |
 | Sign-off (with the new samples for the user's ear) | open |
+
+## The boil held back (inbox request 227)
+
+The user, 2026-12-22, on the second samples: "Fizz sounds pretty good. Boil is still a problem, the initial white noise
+is too violent, then it becomes slightly better, but in any case - it doesn't sound very realistic ... it sounds too
+much like a noise and not like boiling." The inbox: land the path and the fizz; the boil silent until a stage of its
+own, its spectrum and event rate over time held against a few reference recordings of a heated beaker or kettle
+(analysis only, never shipped, their sources named), still made at runtime from the lab's state. Its hints: a real
+kettle is first sparse distinct ticks, then a rising hiss with a low rumble from the vessel and the liquid column's
+resonance, then quieter gurgling bloops at the full boil. The scene gives the mixer no steam (`BOIL_HEARD`); the
+mixer's steam path and its tests stay, and a test holds a heated beaker silent while its steam leaves the floor.

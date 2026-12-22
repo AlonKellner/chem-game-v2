@@ -11,8 +11,12 @@
 
 namespace lab {
 
-// every vessel on the bench that sounds, from the view the last frame left: its bubbles (a steam bubble's and a gas's
-// size, their rates, the liquid), (Stage 725) a stream or drops landing in it from another, and the open air column
+// the boil is not heard yet: the user's ear (2026-12-22, inbox request 227: 'it sounds too much like a noise and not
+// like boiling') gave it a stage of its own; the mixer's steam bubbles stay, given no rate here until then
+constexpr bool BOIL_HEARD = false;
+
+// every vessel on the bench that sounds, from the view the last frame left: its bubbles (a gas's and, once heard, a
+// steam bubble's size, their rates, the liquid), (Stage 725) a stream or drops landing in it from another, and the open air column
 // over its liquid that rings with them; placed left to right by its footprint's middle on the bench. Paused, none:
 // the sound glides to silence as the picture stands
 auto Ui::Impl::sound_scene() const -> sound::Scene {
@@ -46,9 +50,9 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 			s.nu = v.liquid_nu;
 			s.pressure_pa = v.liquid_pa;
 		}
-		const double gas = v.gas_per_s + v.plume_per_s;
-		if ((v.steam_per_s > 0.0 || gas > 0.0) && v.liquid_kg_m3 > 0.0) {
-			s.steam_per_s = v.steam_per_s;
+		const double gas = v.gas_per_s + v.plume_per_s, steam = BOIL_HEARD ? v.steam_per_s : 0.0;
+		if ((steam > 0.0 || gas > 0.0) && v.liquid_kg_m3 > 0.0) {
+			s.steam_per_s = steam;
 			s.steam_radius_m = v.bubble_radius_cm * 1e-2;
 			s.steam_surface = v.bubbles_surface && v.boiling ? 1.0 : 0.0;
 			s.subcooled_pa = v.subcooled_pa;

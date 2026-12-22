@@ -386,4 +386,27 @@ TEST_CASE("sound: a burette's tap open runs a stream into its flask and is heard
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "cap", "item": "burette", "to": 0.0})", why), why);
 	heard(4.0);
 	CHECK(all_zero(out));
+TEST_CASE("sound: a heated beaker is not heard yet, its steam bubbles leaving the floor: the boil waits for its own stage (Stage 715)") {
+	std::string why;
+	auto ui = lab::Ui::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "beaker", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [10, 7],
+			"contents": {"water": {"g": 150}}},
+		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "heat", "burner": "burner", "vessel": "beaker"})", why), why);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "valve", "burner": "burner", "to": 1})", why), why);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "wait", "seconds": 60})", why), why);
+	std::vector<float> out(2 * 800);
+	bool silent = true;
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(1.0 / 60.0);
+		ui->sound(out.data(), 800, RATE);
+		silent = silent && all_zero(out);
+	}
+	double steam = 0.0;
+	for (const lab::ItemView &v : ui->lab().view().items) {
+		steam += v.id == "beaker" ? v.steam_per_s : 0.0;
+	}
+	CHECK(steam > 0.0);
+	CHECK(silent);
 }
