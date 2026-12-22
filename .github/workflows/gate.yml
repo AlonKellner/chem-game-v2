@@ -454,6 +454,11 @@ jobs:
           path: ~/.cache/chem-game-v2/ccache
           key: ccache-ext-linux-${{ steps.bucket.outputs.b }}
       - name: suite
+        # (Stage 808) 17 s at the median, 22 at most over 155 runs (12-22): stopped by the script at 120 s, by the step at 4 min
+        # (each script's parse check starts a Godot too, which the script does not bound). Not the job: its build may be cold
+        timeout-minutes: 4
+        env:
+          SUITE_MOST_S: "120"
         run: |
           SKIP_BUILD=1 ./run_tests_parallel.sh || { cat /tmp/chem_gut.* | sed 's/\x1b\[[0-9;]*m//g' | grep -vE '^\s*$' | tail -80; exit 1; }
           mkdir -p .ci/godot-passed && git rev-parse HEAD > .ci/godot-passed/sha

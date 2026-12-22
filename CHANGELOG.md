@@ -1,5 +1,19 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
+
+- `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
+- No impact map had been made since 12-19 (the coverage build solved the flame fields until its limit; one late shard threw
+  seven others' maps away), so gates ran again every entry whose test file had changed since. The map takes the gates'
+  flame fields, keeps what each shard mapped, and by day maps its stale entries again every three hours.
+- The golden replays, the keyboard's and the carry's are in the map, and `chem_tool verify ID` opens ID's files alone: a
+  new experiment no longer runs the other hundred's replays again.
+
+## Unreleased (2026-12-22, Stage 808; the Godot suite's step on CI bounded near its own time)
+
+- `docs/TDD_808_SUITE_STEP_BOUND.md`. Tooling only: no behaviour of the lab and no record moves.
+- CI stops the Godot suite after 120 s, and its step after 4 minutes; it takes some 20 s.
+
 ## Unreleased (2026-12-22, Stage 787; a stage gates what it reaches, briefly; the rest is main's)
 
 - `docs/TDD_787_LESS_BEFORE_A_LAND.md` (the user, 2026-12-22). Tooling only: no behaviour of the lab and no record moves.
@@ -7,6 +21,11 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.835.3 (2026-12-22, Stage 820; a part's pace held to its points without a play)
+
+- `docs/TDD_820_PACE_POINTS.md`. Tooling only: no behaviour of the lab and no record moves.
+- ctest `pace_points`: a golden record in parts made again without its pace (Stage 670's alum) fails in a second.
 
 ## 0.835.2 (2026-12-22, Stage 831; a validation case's harness mendable after its reading)
 

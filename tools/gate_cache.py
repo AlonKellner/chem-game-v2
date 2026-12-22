@@ -607,9 +607,14 @@ def reached_key(name, t, props, cmd, build, deps, impact_map, env, cache, use_ca
     import impact
     if props.get("FIXTURES_SETUP") or props.get("FIXTURES_REQUIRED"):
         return None
+    also = []
     if not (cmd and os.path.isfile(cmd[0]) and os.path.abspath(cmd[0]).startswith(build + os.sep)):
-        return None
-    reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env)
+        # (Stage 772) or a script that runs one (an experiment's golden record): a stage runs its own experiments' replays
+        also = [l[6:] for l in (props.get("LABELS") or []) if l.startswith("reads:")]
+        if not cmd or not also or not tree_binaries(cmd[1:], build):
+            return None
+        also = [r for r in also if os.path.isfile(os.path.join(ROOT, r))]
+    reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env, also)
     if reach is None:
         return None
     key = "reach:" + reach
@@ -769,7 +774,8 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
                                              fingerprint(reads), given]).encode()).hexdigest()
             # (Stage 668) one that runs a binary of the tree: by its reach where the map has it, as a binary's entry
             if given and deps is not None:
-                reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env)
+                reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env,
+                                      [r for r in reads if os.path.isfile(os.path.join(ROOT, r))])
                 if reach is not None:
                     key, by_reach = ["reach:" + reach, key], by_reach + 1
             keys[name] = key

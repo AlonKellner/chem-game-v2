@@ -85,6 +85,41 @@ try:
     mapped[entry]["version"] = "old"
     say(impact.key_of(entry, mapped, FakeDeps(), args, [], []) is None, "none for a map of another version")
     say(impact.key_of("not.mapped", mapped, FakeDeps(), args, [], []) is None, "none for an entry not mapped")
+    # (Stage 772) an experiment's replay's key: its own row of the files that hold every experiment's, the rest whole
+    for name, rows in (("experiments", '[{"id": "e1", "bench": "a"}, {"id": "e2", "bench": "b"}]'), ("times", '{"e1": 1, "e2": 2}')):
+        edit(f"data/{name}.json", '{"format": "f", "experiments": %s}' % rows)
+    replay = {e: {"sources": ["native/core/src/a.cpp"], "data": ["data/experiments.json", "data/times.json", "data/x.json"],
+                  "test_file": None, "test_sha": None, "version": impact.VERSION}
+              for e in ("verify_golden.e1", "verify_golden.e1.person", "verify_keys.e1", "lab_tests.t.1")}
+
+    def keys(also=()):
+        impact._sha.clear()
+        return [impact.key_of(e, replay, FakeDeps(), ["-c", root + "/native/build-core/chem_tool"], [], [], also) for e in sorted(replay)]
+    was = keys()  # (sorted: lab_tests.t.1 first)
+    edit("data/experiments.json", '{"format": "f", "experiments": [{"id": "e0"}, {"id": "e1", "bench": "a"}, {"id": "e2", "bench": "c"}]}')
+    edit("data/times.json", '{"format": "f", "experiments": {"e1": 1, "e2": 3}}')
+    say(keys()[1:] == was[1:] and keys()[0] != was[0], "a replay's key unmoved by another experiment's row; a test's moved")
+    edit("data/times.json", '{"format": "f", "experiments": {"e1": 5, "e2": 3}}')
+    say(all(a != b for a, b in zip(keys()[1:], was[1:])), "a replay's key moved by its own row")
+    was = keys()
+    edit("data/times.json", '{"format": "g", "experiments": {"e1": 5, "e2": 3}}')
+    say(all(a != b for a, b in zip(keys(), was)), "a replay's key moved by the file's other fields")
+    edit("tools_check.py", "1")
+    was = keys(["tools_check.py"])
+    edit("tools_check.py", "2")
+    say(all(a != b for a, b in zip(keys(["tools_check.py"]), was)), "a key moved by a file its labels say it reads")
+    # (Stage 772) the binaries of the tree a script entry runs, and the shares: every entry in one, the longest apart
+    tree = os.path.join(root, "native", "build-core")
+    open(os.path.join(tree, "chem_tool"), "w").close()
+    os.chmod(os.path.join(tree, "chem_tool"), 0o755)
+    tool = os.path.join(tree, "chem_tool")
+    say(impact.binaries_of(["/bin/sh", "-c", f'"{tool}" verify e1; c=$?'], tree) == [tool]
+        and impact.binaries_of([tool, "verify"], tree) == [tool] and impact.binaries_of(["/bin/sh", "-c", "true"], tree) == [],
+        "a script entry's binaries of the tree, by name inside its command")
+    tests = [{"name": n} for n in "abcdef"]
+    shares = [impact.share_of(tests, i, 3, {"a": 100, "b": 90}) for i in range(3)]
+    say(sorted(t["name"] for s in shares for t in s) == list("abcdef") and not any({"a", "b"} <= {t["name"] for t in s} for s in shares),
+        "the shares hold every entry once, the longest apart")
     # (Stage 126) mapped again though it did not run: no map, an old one, or one made before its test file changed
     now = impact.sha_file(os.path.join(root, "native/tests/test_t.cpp"))
     fresh = {"version": impact.VERSION, "test_sha": now}
@@ -128,6 +163,10 @@ try:
         "fetch: the map alone, not the cover")
     say(impact.fetch(True, True, now=1000, gh=fake(True, arts)) == 0 and os.path.exists(impact.cover_file()),
         "fetch: the cover where asked")
+    # (Stage 772) a run named: its map alone asked, no list
+    asked.clear()
+    say(impact.fetch(True, False, now=1000, gh=fake(True, {"impact-whole": {"e9": {"at": 1000}}}), run="12") == 0
+        and "e9" in impact.load() and [a[:3] for a in asked] == [("run", "download", "12")], "fetch: the run named")
     # (Stage 415) the newest run that mapped nothing (main mapped already): the one before it, which holds a map
     say(impact.fetch(True, False, now=1000, gh=fake(True, {"impact-0": {"e2": {"at": 1000}}}, empty=(9, 8))) == 0
         and "e2" in impact.load(), "fetch: past the newest runs that hold no map")
