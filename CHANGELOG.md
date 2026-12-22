@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-21, Stage 659; a look from several starts, a description from every source, an edge that learns its softness)
+## 0.688.1 (2026-12-21, Stage 659; a look from several starts, a description from every source, an edge that learns its softness)
 
 - `docs/TDD_659_SMELL_STARTS_AND_SOURCES.md` (T-SMELL-5c2; R-SMELL-9, R-SMELL-1). Research tools only
   (`tools/smell/`, outside every gate): the game is as it was, no digest or record of it moves.
