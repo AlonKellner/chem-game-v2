@@ -1,7 +1,7 @@
 # TDD 692: a wall's vapour heat answers inside the step (Stage 692)
 
-Found beside Stage 670 (T-CORE-16): the dew bench (`data/benches/dew.json`), left in waits of one hour, broke the entropy
-law (T2) in one step. The inbox, on the user's behalf (2026-12-21): look at it beside the supply lab's edge (T-CORE-17);
+Found beside Stage 670 (T-CORE-17): the dew bench (`data/benches/dew.json`), left in waits of one hour, broke the entropy
+law (T2) in one step. The inbox, on the user's behalf (2026-12-21): look at it beside the supply lab's edge (T-CORE-18);
 never move the check's limit; one way for every wall that exchanges with a gas or a liquid inside the step, Stage 441's
 case for a vessel's own liquid a part of it and not a second path; readings it moves at ordinary speeds are a finding to
 show; a test in the long tier that runs the bench long enough in one-hour waits, and a few others, saying how many.
@@ -95,7 +95,7 @@ The two agree to 0.001 K where the step no longer matters. A capped tube's water
 inside the step (some 46 mW, its liquid to its cooler wall), which adds to the coarse steps' error. The inbox, on the
 user's behalf (question 160, A): the test reads its hour in waits of 10 s, and `windage_w` is read there: 0.582 W (0.52
 before) warms them 10.00 K. No bench holds a centrifuge. What the guide's steps show a player (11.31 K in one wait of an hour, its 53 steps: 13 % more)
-is roadmap row T-CORE-18, the tube's losses made implicit.
+is roadmap row T-CORE-19, the tube's losses made implicit.
 
 ## 6. Records
 
@@ -152,7 +152,7 @@ the same counts before Stage 591; the geometric mean of the 72:
 
 ## 8. Open
 
-- **The supply lab's edge** (T-CORE-17) is apart: unchanged by this stage. Its run fails as 663 wrote, bit for bit: with `lambda` at `1.0 *`, T1 at step 497 (cell 28
+- **The supply lab's edge** (T-CORE-18) is apart: unchanged by this stage. Its run fails as 663 wrote, bit for bit: with `lambda` at `1.0 *`, T1 at step 497 (cell 28
   at 298.28195 K, its network's 298.149904 to 298.280862 K); at `0.1 *`, J3 at step 777. At `0.25 *` it passes.
-- **A centrifuge tube's losses** (T-CORE-18): explicit over a step, the hour warms 13 % more at the guide's own
+- **A centrifuge tube's losses** (T-CORE-19): explicit over a step, the hour warms 13 % more at the guide's own
   steps than in waits of 10 s.
