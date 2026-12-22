@@ -8,6 +8,12 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.821.0 (2026-12-22, Stage 821; a conductor on older tools makes no new train)
+
+- `docs/TDD_821_OLD_TOOLS_NO_NEW_TRAIN.md`. Tooling only: no behaviour of the lab and no record moves.
+- A conductor that handed over to one on main's newer tools ends with the train it has: no train made again, no halves
+  and no stacked train on its older tools; their branches wait for the new conductor.
+
 ## 0.819.0 (2026-12-22, Stage 819; a game branch lands alone though main's measured shares are applied with it)
 
 - `docs/TDD_819_SHARES_THE_TRAINS.md`. Tooling only: no behaviour of the lab and no record moves.
