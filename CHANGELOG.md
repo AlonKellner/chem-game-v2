@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 694; the user's tracks of 2026-12-21 in the roadmap)
+## 0.694.0 (2026-12-22, Stage 694; the user's tracks of 2026-12-21 in the roadmap)
 
 - `docs/TDD_694_USER_TRACKS_IN_THE_ROADMAP.md`. Documents only: no behaviour of the lab and no record moves.
 - **The user's tracks of 2026-12-21 are in the roadmap**, each requirement quoting the user (source U13): textures,
