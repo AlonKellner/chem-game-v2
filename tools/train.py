@@ -1179,6 +1179,9 @@ def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
             docs = bool(own_files) and all(soft_file(f) or f in VERSION_FILES or f == "CHANGELOG.md" for f in own_files)
             tier = (docs or gateless or own_passed(e)) and ids is not None and must  # (Stage 835: documents alone, no gate asked)
             musts |= ids or set()
+            due = owed_parts(owed(b)) if tier else set()  # (Stage 841) what a train carrying it failed on
+            tier = tier and due is not None
+            musts |= due or set()
         msg += f"\n\n{COMMIT_TIER_LINE}" + (f"\n{must_line(musts)}" if musts else "") if tier else ""
         r = sh("merge", "--no-ff", "-q", "-m", msg, branch_landed, cwd=scratch)
         if r.returncode != 0:  # (it holds the train's tip: a merge into it cannot conflict)
@@ -2191,6 +2194,55 @@ def culprit_of(scratch, tip, main_tip, carried, entries, run=None):
     return carried[lo][0], logs.get(lo, logf)
 
 
+# (Stage 841, docs/TDD_841_FAILURES_OWED.md; Gate, 2026-12-22 23:30) the entries a train failed on (new to main), kept
+# with the branches it carried and named in the Gate-Must line of every commit-tier train carrying one of them, until
+# a train carrying it passes. 3e6eaa502 failed on 16; f76fcb28d carried the same stages, and the tier left out 15 of
+# the 16 (each over 10 s, "left to main"): it could have landed a known break.
+OWED_ENTRY = re.compile(r"^[A-Za-z0-9_.]+$")
+
+
+def owed_path():
+    return os.path.join(L.cache_dir(), "owed_entries.json")
+
+
+def owed(branch=None):
+    """(Stage 841) {branch: [entries]} (BRANCH's list alone, where given)."""
+    try:
+        got = json.load(open(owed_path()))
+    except (OSError, ValueError):
+        got = {}
+    return got.get(branch, []) if branch is not None else got
+
+
+def owe(branches, entries):
+    """(Stage 841) ENTRIES owed by each of BRANCHES."""
+    got = owed()
+    for b in branches:
+        got[b] = sorted(set(got.get(b, [])) | set(entries))
+    tmp = owed_path() + ".tmp"
+    json.dump(got, open(tmp, "w"), indent=1)
+    os.replace(tmp, owed_path())
+
+
+def paid(branches):
+    """(Stage 841) BRANCHES' owed entries cleared: a train carrying them passed."""
+    got = owed()
+    if any(b in got for b in branches):
+        for b in branches:
+            got.pop(b, None)
+        tmp = owed_path() + ".tmp"
+        json.dump(got, open(tmp, "w"), indent=1)
+        os.replace(tmp, owed_path())
+
+
+def owed_parts(entries):
+    """(Stage 841) Each owed entry as a Gate-Must part of its own ("^name$", its dots escaped); None where one is not
+    to be written in Gate's characters (the train then in full)."""
+    if not all(OWED_ENTRY.match(n) for n in entries):
+        return None
+    return {"^" + n.replace(".", "\\.") + "$" for n in entries}
+
+
 def culprit_search(scratch, tip, main_tip, carried, local, url, failures=None, known=None, run=None):
     """(Stage 337) A failed train's culprit: (entry, the entries new to main it failed on, its log), or None (halve)."""
     try:
@@ -2207,6 +2259,10 @@ def culprit_search(scratch, tip, main_tip, carried, local, url, failures=None, k
         return None
     log(f"the train {tip[:9]} failed on {len(new)} entries new to main ({', '.join(new[:6])}"
         + (", ..." if len(new) > 6 else "") + "): the branch that brings them, found here")
+    try:
+        owe([e["branch"] for e, _ in carried], new)  # (Stage 841)
+    except OSError as err:
+        log(f"the train {tip[:9]}: its failures not kept for the next ({err})")
     found = culprit_of(scratch, tip, main_tip, carried, new, run)
     return (found[0], new, found[1]) if found else None
 
@@ -2944,6 +3000,10 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None, b
     except OSError as e:
         log(f"{tip[:9]}: its flakes not noted ({e})")
     if state == "ok":
+        try:
+            paid(names)  # (Stage 841) every entry it was owed ran: named in its Gate-Must, or its full tier
+        except OSError:
+            pass
         with PUSH_LOCK:  # (Stage 375) one lane's push at a time: main checked, pushed and its checkout brought along
             now_main = L.out("rev-parse", L.MAIN)
             if now_main != main_tip:
@@ -4179,6 +4239,7 @@ def self_tests():
     self_test_845()
     self_test_814()
     self_test_835()
+    self_test_841()
     self_test_840()
     self_test_794()
     self_test_771()
@@ -4674,6 +4735,29 @@ def self_test_774():
     assert lane([]) == [] and len(lane(q[:2])) == 2
     if not os.environ.get("LAND_LANES"):
         assert LANES == KINDS, LANES
+
+
+def self_test_841():
+    """(Stage 841) A train's failures kept with its branches, named for the next, cleared by a pass."""
+    import tempfile
+    real = L.cache_dir
+    with tempfile.TemporaryDirectory() as d:
+        L.cache_dir = lambda: d
+        try:
+            owe(["stage-1", "stage-2"], ["lab_tests.optics.12.0", "pass_limits"])
+            assert owed("stage-1") == ["lab_tests.optics.12.0", "pass_limits"] and owed("stage-3") == []
+            parts = owed_parts(owed("stage-1"))
+            assert parts == {"^lab_tests\\.optics\\.12\\.0$", "^pass_limits$"}, parts
+            line = must_line(parts | {"alum"})
+            rx = re.compile(line.split(": ", 1)[1])
+            assert rx.search("lab_tests.optics.12.0") and not rx.search("lab_tests.optics.12.01") and rx.search("pass_limits")
+            assert rx.search("verify_golden.alum.1") and not rx.search("lab_tests.optics.12.1")
+            assert set(line.split(": ", 1)[1]) <= set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.|()^$\\")
+            assert owed_parts(["a b"]) is None, "not in Gate's characters: in full"
+            paid(["stage-1"])
+            assert owed("stage-1") == [] and owed("stage-2") == ["lab_tests.optics.12.0", "pass_limits"]
+        finally:
+            L.cache_dir = real
 
 
 def self_test_840():
