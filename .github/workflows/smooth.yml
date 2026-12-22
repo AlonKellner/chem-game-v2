@@ -8,7 +8,7 @@
 name: smooth
 on:
   schedule:
-    - cron: "37 2 * * *"
+    - cron: "37 2,8,14,20 * * *"  # (Stage 777; was daily) no stage walks them all before it lands: main does
   workflow_dispatch:
 
 concurrency:

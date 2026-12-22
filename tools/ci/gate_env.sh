@@ -3,6 +3,9 @@
 # tree's entries (core-run, asan-run: each tree's environment said once, in the Makefile); LIMITS, the release tree's
 # fast tier at the commit level; GATE_LEVEL; at the full level, every sanitizer entry (ASAN_MOST_S, ASAN_OWN_MOST_S).
 #   . tools/ci/gate_env.sh TREE LEVEL
+# (Stage 777) GATE_TIER=commit at the full level: the commit gate's entries (its limits), the rest left to main's gate
+# after the land; the passes are the full level's (a train whose every branch passed its own gate, preland.yml).
+tier="$2"; [ "${GATE_TIER:-}" = commit ] && tier=commit
 case "$2" in
 full) export GATE_LEVEL=merge ;;
 *) export GATE_LEVEL=commit ;;
@@ -13,11 +16,11 @@ if [ "$1" = asan ]; then
 	[ "$2" = full ] && export ASAN_MOST_S=0 ASAN_OWN_MOST_S=0
 else
 	RUN=core-run
-	[ "$2" = full ] || LIMITS="--limit build-core:10"
+	[ "$tier" = full ] || LIMITS="--limit build-core:10"
 	# (Stage 372) the commit gate runs the entries over its limit that the change reaches (keyed by what they reach,
 	# not passed at it), the cheapest first, 1200 s of their cost at most: a branch meets its long entries' failures
 	# itself, not a train of ten (2026-12-09: three of a train's four failures were such entries)
-	[ "$2" = full ] || export GATE_REACHED_MOST_S=1200
+	[ "$tier" = full ] || export GATE_REACHED_MOST_S=1200
 fi
 # (Stage 346) each entry's own time limit from its cost (both trees); a failed entry run once more, the release
 # tree's alone (a sanitizer's failure now and then is a memory error, not a flake)

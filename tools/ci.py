@@ -634,6 +634,18 @@ def main_red(runs=None, jobs=None):
     return False, None
 
 
+VERIFY_EVERY_S = 2 * 3600
+
+
+def recheck_due(run, runs, now):
+    """(Stage 777) Whether a land on a red main starts verify-main: none of its RUNS goes or waits, and RUN, which judged
+    main red, began VERIFY_EVERY_S ago or more. Every land started one: 48 runs and 3,500 runner-minutes on 2026-12-22."""
+    if any(r.get("status") != "completed" for r in runs):
+        return False
+    began = next((r.get("created_at") for r in runs if r.get("id") == run), None)
+    return began is None or now - iso_s(began) >= VERIFY_EVERY_S
+
+
 def lands_since(since):
     """{branch: the time it landed} from main's first-parent merges since SINCE ("Merge Stage N": stage-N)."""
     out = {}
@@ -961,7 +973,7 @@ def self_test():
         with contextlib.redirect_stdout(io.StringIO()):
             got = train_states("t", "release", d, lookup, fetch, joined.append, timed=timed.append, own_ref="")
         assert got == ([7, 8], [(7, 70), ("train", 90), ("train", 95)]), got
-        assert joined == [[os.path.join(d, str(n), "gate_cache.json") for n in (70, 90, 95)]], joined
+        assert joined == [[os.path.join(d, str(n), "gate_cache.json") for n in (70, "times-77", 90, 95)]], joined
         assert timed == [[os.path.join(d, "times-77", "gate_cache.json")]], timed
     with tempfile.TemporaryDirectory() as d:  # (Stage 298) a pre-land: no stages of its own, the newest trains' states
         api = {"compare": {"commits": [{"commit": {"message": "Stage 9: main merged"}}]},
@@ -1447,6 +1459,9 @@ def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=R
                 break
     if times:
         timed(times)
+    # (Stage 777) and its passes: a runner runs an entry alike at either level (GATE_ANY_LEVEL), so what a branch's own
+    # gate passed on what the train reaches is passed. The train ran each again: some 40 minutes of runners a branch
+    files += times
     # (Stage 309) a stacked train's runs (land/train2) as well: the newest RECENT of both
     # (Stage 394) and a cancelled train's (gate.yml's `kept`: what its finished shards passed)
     runs = []
@@ -1872,6 +1887,18 @@ def self_test_393():
     jobs[3] = [("decide", 0.2, False, "success"), (VERIFY_VERDICT, 1.0, False, "success")]
     assert main_red(runs, lambda r: jobs[r["id"]]) == (False, 3)
     assert main_red([], lambda r: []) == (False, None)
+    # (Stage 777) the commit tier at the full level: the commit gate's limits, the full level's passes; full as it was
+    env = lambda level, tier: dict(l.split("=", 1) for l in subprocess.run(
+        ["bash", "-c", f". tools/ci/gate_env.sh core {level}; env"], cwd=ROOT, capture_output=True, text=True, check=True,
+        env={"PATH": os.environ["PATH"], "GATE_TIER": tier}).stdout.splitlines() if "=" in l)
+    fast, full, commit = env("full", "commit"), env("full", ""), env("commit", "")
+    assert (fast["LIMITS"], fast["GATE_REACHED_MOST_S"], fast["GATE_LEVEL"]) == (commit["LIMITS"], commit["GATE_REACHED_MOST_S"], "merge"), fast
+    assert full["LIMITS"] == "" and "GATE_REACHED_MOST_S" not in full and full["GATE_LEVEL"] == "merge", full
+    # (Stage 777) a red main's recheck: two hours after the run that judged it began, and none going
+    at = iso_s("2026-12-10T03:00:00Z")
+    done = [dict(r, status="completed") for r in runs]
+    assert not recheck_due(2, done, at + VERIFY_EVERY_S - 1) and recheck_due(2, done, at + VERIFY_EVERY_S)
+    assert not recheck_due(2, done + [{"id": 9, "status": "pending"}], at + 9 * 3600)
     # (Stage 472) the long entries' verdict judges main too: red where it failed beside a passing sanitizers' one
     jobs[4] = [("decide", 0.2, False, "success"), (VERIFY_VERDICT, 1.0, False, "success"), (LONG_VERDICT, 1.0, False, "failure")]
     runs4 = runs + [{"id": 4, "created_at": "9999"}]
@@ -2519,6 +2546,11 @@ def main(argv):
             return 0 if name else 1
         if argv[0] == "main-red" and len(argv) == 1:
             red, run = main_red()
+            if red and not recheck_due(run, json.loads(gh("api", f"repos/{repo()}/actions/workflows/verify-main.yml/runs?"
+                                                                 "branch=main&per_page=30")).get("workflow_runs", []), time.time()):
+                print(f"ci: main is red by run {run}; one goes, or it began under {VERIFY_EVERY_S // 3600} h ago: none started",
+                      file=sys.stderr)
+                red = False
             print(f"red={'true' if red else 'false'}\nrun={run or ''}")
             return 0
         if argv[0] == "compare" and len(argv) == 1:

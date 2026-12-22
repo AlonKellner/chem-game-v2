@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 777; a stage gates what it reaches, briefly; the rest is main's)
+
+- `docs/TDD_777_LESS_BEFORE_A_LAND.md` (the user, 2026-12-22). Tooling only: no behaviour of the lab and no record moves.
+- A train whose every branch passed its own gate runs the commit gate's entries (to 10 s, and 1,200 s of the longer ones the
+  change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
+- No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
+  starts its sanitizers two hours apart at least, not at every land.
+
 ## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
 
 - `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
