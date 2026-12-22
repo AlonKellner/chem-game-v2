@@ -83,7 +83,23 @@ def uncovered(doc: dict, species: list[str]) -> list[str]:
 
 
 def _sourced(entry) -> bool:
-    return isinstance(entry, dict) and bool(str(entry.get("source", "")).strip()) and bool(str(entry.get("text", "")).strip())
+    """A statement with its source, and what it says: quoted (`text`), or in this project's own words (`says`), for a
+    source whose terms do not allow a quotation or are not known (Stage 684)."""
+    return isinstance(entry, dict) and bool(str(entry.get("source", "")).strip()) and bool(str(entry.get("text") or entry.get("says") or "").strip())
+
+
+UNREAD = "Haz-Map"  # a source PubChem quotes whose terms could not be read (2026-12-21): no number of it is taken
+
+
+STEM = 5  # the letters two forms of a word share ("sulfurous" and "sulfur", "rancid" and "rancidity")
+
+
+def unsaid(row: dict) -> list[str]:
+    """The words of a row that none of its own sources says (each of the word's parts by its first letters, in any
+    statement): the author's judgement, which a row names as such (`judged`; Stage 684)."""
+    told = " ".join(str(s.get("text") or s.get("says") or "") for s in row.get("said", [])).lower()
+    words = [w.strip().lower() for w in str(row.get("words", "")).split(",") if w.strip()]
+    return [w for w in words if not all(p[:STEM] in told for p in w.split())]
 
 
 def faults(doc: dict, species: list[str] | None = None) -> list[str]:
@@ -123,6 +139,9 @@ def faults(doc: dict, species: list[str] | None = None) -> list[str]:
                 out.append(f"{name}: described, and no words")
             elif not experience.words(words):
                 out.append(f"{name}: its words name only things: none is a family or a quality of experience.json ({words!r})")
+            judged, alone = r.get("judged", []), unsaid(r)
+            if said and all(_sourced(s) for s in said) and experience.words(words) and sorted(judged) != sorted(alone):
+                out.append(f"{name}: the words no source of the row says are not the ones it names as judged (unsaid: {', '.join(alone) or 'none'}; judged: {', '.join(judged) or 'none'})")
             t = r.get("threshold") or {}
             ppm = t.get("ppm")
             if not (isinstance(ppm, (int, float)) and math.isfinite(ppm) and ppm > 0.0):
@@ -233,7 +252,9 @@ def found(smiles: str, cid: int | None = None) -> dict:
     out = {"smiles": smiles, "constitution": key, "cids": cids, "said": said, "thresholds": thresholds}
     ab = datasets.thresholds()
     out["abraham_ppm"] = float(10.0 ** ab.at[key, "log_odt_ppm"]) if key in ab.index else None
-    in_air = [math.log10(v) for t in thresholds for v in t["ppm"]]
+    # (Stage 684) of PubChem's threshold statements the ones whose terms are known: the hazard databank's (HSDB, the
+    # National Library of Medicine's). Haz-Map's terms could not be read: shown (`told`), and in no row's number
+    in_air = [math.log10(v) for t in thresholds for v in t["ppm"] if not t["by"].startswith(UNREAD)]
     out["pubchem_ppm"] = float(10.0 ** np.mean(in_air)) if in_air else None
     hurts = [(v, t) for t in thresholds for v in t["irritation_ppm"]]
     out["irritation"] = {"ppm": float(f"{min(v for v, _ in hurts):.3g}"), "source": "pubchem_odor_threshold",
@@ -246,7 +267,7 @@ def found(smiles: str, cid: int | None = None) -> dict:
         out["keller"]["this"] = (not mirror) or (cid is not None and int(cid) == out["keller"]["cid"])
     out["student_ppm"] = _student(key)
     lab = datasets.labels()
-    # a reference only: the fragrance labels may not ship (sources.json), so no row's words are copied from them
+    # (the user, 2026-12-21: the fragrance data is allowed; `described` reads them with the other sources)
     out["fragrance_labels"] = [w for w in lab.columns if lab.at[key, w] == 1] if key in lab.index else []
     return out
 
@@ -365,7 +386,16 @@ def told(name: str, seen: dict) -> str:
                      + (f"; the compound rated was PubChem's {k['cid']}" if k.get("cid") else "")
                      + ("" if k.get("this", True) else ": not this mirror image (or CID= was not given): not taken"))
     if seen["fragrance_labels"]:
-        lines.append(f"  For reference only, never copied (the fragrance labels may not ship): {', '.join(seen['fragrance_labels'])}")
+        lines.append(f"  The fragrance labels (GoodScents, Leffingwell): {', '.join(seen['fragrance_labels'])}")
+    from . import described
+
+    d = described.of(seen, described.lab_rows(load()))
+    if d["words"]:
+        lines.append("  Every source together (the words most said, each source by its trust): " + ", ".join(d["words"])
+                     + (f"; its sources agree at {d['agreement']:.2f}" if d["agreement"] is not None else "")
+                     + (f"; borrowed from what it is compared to: {', '.join(d['like'])}" if d["like"] else ""))
+        for source, words in d["sources"].items():
+            lines.append(f"    {source}: {', '.join(words)}")
     silent = not any(not s["odourless"] for s in seen["said"]) or (seen["abraham_ppm"] is None and seen["pubchem_ppm"] is None)
     if silent:
         lines.append("  Where the cache is silent, look in this order (and record the source in the row, or what was searched):")
@@ -498,26 +528,40 @@ def wide(doc: dict) -> dict:
     """Every other compound PubChem describes, drafted by the procedure alone and settled by rule, to see how far
     the sources reach without a person: **odourless** where every statement says so; **described** where the draft
     has words of experience, a threshold and a pleasantness; else what it lacks. Nothing of it is committed: the
-    rows a person has not read are the table's second part, made when the table is baked (`rows`)."""
-    from . import inputs, pubchem
+    rows a person has not read are the table's second part, made when the table is baked (`rows`).
+
+    (Stage 659) A row's words are **every permitted source's together** (`described.of`: the six most said, each
+    source by its trust), and where no source says a word of experience, those of the chemical its statements
+    compare it to; the row says its `sources`, their `agreement` and what it is `like`."""
+    from . import described, inputs, pubchem
 
     here = {canonical(r["smiles"]) for r in doc["rows"]}
     st, notes = pubchem.structures(), _by_cid()
     keys = [k for k in _cids() if k not in here]
     seen = {k: found(st.at[_cids()[k][0], "smiles"]) for k in keys}
-    words = {k: "; ".join(dict.fromkeys(w for s in v["said"] if not s["odourless"] and (w := inputs.clean(s["text"])))) for k, v in seen.items()}
+    own = described.lab_rows(doc)
+    told_ = {k: described.of(v, own) for k, v in seen.items()}
+    words = {k: ", ".join(d["words"]) for k, d in told_.items()}
+    _ = inputs
     with_words = [k for k in keys if words[k]]
     model, _ = pleasantness_fit()
     guess = dict(zip(with_words, np.clip(model.predict(vectors([words[k] for k in with_words])), -1.0, 1.0))) if with_words else {}
     rows, count = [], {"compounds": len(keys), "odourless": 0, "described": 0, "no statement of odour": 0, "no word of experience": 0, "no threshold": 0}
+    count |= {"described by what it is like": 0, "odourless by PubChem, words by another source": 0}
     by_kind = {k: 0 for k in KINDS}
     for k in keys:
         name = notes[_cids()[k][0]]["name"].lower()
         row = draft(name, st.at[_cids()[k][0], "smiles"], seen[k], "classic", None, float(guess[k]) if k in guess else None)
-        said = seen[k]["said"]
+        said, d = seen[k]["said"], told_[k]
+        if words[k]:
+            row["words"] = words[k]
+            row["sources"], row["like"] = d["sources"], d["like"]
+            if d["agreement"] is not None:
+                row["agreement"] = d["agreement"]
         if said and all(s["odourless"] for s in said):
             row["decision"] = "odourless"
-        elif not said:
+            count["odourless by PubChem, words by another source"] += bool(words[k])
+        elif not said and not words[k]:
             row["lacks"] = "no statement of odour"
         elif not experience.words(row["words"]):
             row["lacks"] = "no word of experience"
@@ -526,6 +570,7 @@ def wide(doc: dict) -> dict:
         else:
             row["decision"] = "described"
             by_kind[row["threshold"]["kind"]] += 1
+            count["described by what it is like"] += bool(d["like"])
         count[row.get("lacks") or row["decision"]] += 1
         rows.append(row)
     return {"rows": rows, "count": count, "thresholds": by_kind}

@@ -62,6 +62,9 @@ std::string line_of(const a11y::Element &e) {
 	if (!e.value.empty()) {
 		s += ": " + e.value;
 	}
+	if (e.name.rfind("speed:", 0) == 0) { // (Stage 688: it is drawn with marks and no numbers)
+		s += " (it slides from a millionth to a million times; click speed:60 presses it at 60x)";
+	}
 	if ((e.state & a11y::On) != 0) {
 		s += " [on]";
 	}
@@ -210,11 +213,15 @@ std::string TextPlayer::changed() {
 		out += said_ + "\n";
 		said_.clear();
 	}
+	std::vector<a11y::Element> now = ui_->elements();
+	const auto carrying = [](const std::vector<a11y::Element> &tree) { return std::any_of(tree.begin(), tree.end(), [](const a11y::Element &e) { return (e.state & a11y::Held) != 0; }); };
 	if (ui_->message() != message_) {
 		message_ = ui_->message();
 		out += message_.empty() ? std::string() : "The screen says: " + message_ + "\n";
+	} else if (!message_.empty() && carrying(seen_) && !carrying(now)) {
+		// (Stage 688) a thing put down and refused in the words of the last refusal: a player sees it fly back under them
+		out += "The screen still says: " + message_ + "\n";
 	}
-	std::vector<a11y::Element> now = ui_->elements();
 	std::string come, gone, other;
 	int lines = 0;
 	constexpr int MOST = 24;
@@ -326,7 +333,7 @@ std::string TextPlayer::read() {
 std::string TextPlayer::act(std::string_view line) {
 	line = trimmed(line);
 	const size_t space = line.find(' ');
-	const std::string_view verb = line.substr(0, space), rest = space == std::string_view::npos ? std::string_view() : trimmed(line.substr(space));
+	const std::string_view first_word = line.substr(0, space), verb = first_word == "right-click" ? std::string_view("right") : first_word, rest = space == std::string_view::npos ? std::string_view() : trimmed(line.substr(space));
 	if (over_) {
 		return "The play is over.\n";
 	}
@@ -360,6 +367,10 @@ std::string TextPlayer::act(std::string_view line) {
 	bool done = false;
 	if (verb == "click" || verb == "right") {
 		done = click(rest, verb == "right", why);
+		// (Stage 688) the card's words and checks take no click; what changes beside one is the lab's own time
+		if (const a11y::Element *e = find(seen_, rest); done && e != nullptr && e->group == "tutorial" && (e->role == a11y::Role::Region || e->role == a11y::Role::Row)) {
+			first = "Those are words to read: a click on them does nothing.\n";
+		}
 	} else if (verb == "drag") {
 		const size_t to = rest.find(" to ");
 		if (to == std::string_view::npos) {

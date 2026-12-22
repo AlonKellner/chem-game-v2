@@ -102,19 +102,45 @@ def thin(cycles):
     return ((torch.as_tensor(cycles, dtype=torch.float32) - 0.25) / 0.25).clamp(0.0, 1.0)
 
 
-def edge(f, cover, gone=0.0):
+SOFT_MOST = 2.0  # the softest edge a look can have, in the field's own units (the field swings 1 either side of its
+# middle: at 2 a band shades from one colour to the other with no edge at all); the research's soft pictures: about 0.5
+
+
+def soft_of(k):
+    """An edge's softness (the field's units) of its number in 0 to 1: 0 a pixel wide, 0.4 about the research's
+    soft pictures, 1 no edge at all. The power 1.5: fine steps near the pixel, and a slope there that is not
+    nothing (a square's is: a finding that starts at the pixel would hardly be told which way to go)."""
+    return SOFT_MOST * k * (k + 1e-12) ** 0.5  # (the little more: a root's slope at nothing is no number)
+
+
+def edge(f, cover, gone=0.0, soft=None, after=None, plain=None):
     """A mask's edge **a pixel wide at any size** (Stage 658; the user, 2026-12-21: "it should support any zoom
     scale, and have anti-aliasing or something to make sure it's not pixelated"; "bands growing with the zoom,
     sharp at every level"). `f` (..., h, w): the field less its level at each pixel (0 at an edge: `bands_at`'s
     and `bands_field`'s with `raw`); the edge is the field over its own slope on the screen (a shader's
     derivatives). Where the field turns over within a pixel or two, and by `gone` (how far the bands themselves
     are too thin to draw: `thin` of their cycles a pixel), the pattern's mean, `cover`, in place of a shimmer.
-    What `shader.py` draws, here for the measures and its test."""
+    What `shader.py` draws, here for the measures and its test.
+
+    The edge's own softness (Stage 659), two widths that each do something whatever the other is (the user,
+    2026-12-21: "just a before knob and after knob, that means that each always has an effect, and one is not
+    gated behind the other ... so we always have a training signal"): `soft`, set **before the morph**, in the
+    field's own units, so after the curl, the roughness and the teeth have bent the bands an edge is wider where
+    they are stretched and narrower where they are pressed ("the edge width is variable in a single image");
+    `after`, laid on **after the morph**, as wide everywhere in the picture (in the same units on a band nothing
+    has bent, whose field falls by `plain` a pixel at its edge). The pixel and the two add, plainly: each widens
+    the edge by its own whatever the others are, from nothing on. Both grow with the bands as the zoom does, and
+    the edge is never under the pixel. None: the pixel alone."""
     import torch
 
     gy, gx = torch.gradient(f, dim=(-2, -1))
     slope = torch.sqrt(gx * gx + gy * gy) + 1e-6
-    m = (0.5 + f / (1.5 * slope)).clamp(0, 1)
+    wide = 1.5 * slope
+    if soft is not None:
+        wide = wide + soft
+    if after is not None:
+        wide = wide + after * slope / plain
+    m = (0.5 + f / wide).clamp(0, 1)
     m = m * m * (3 - 2 * m)
     fine = torch.maximum(((slope - 0.8) / 1.2).clamp(0, 1), torch.as_tensor(gone, dtype=torch.float32))
     return (1 - fine) * m + fine * cover
@@ -162,6 +188,11 @@ def bands(q, size: int = SIZE, crisp: float = 10.0, shift=None, sharp: bool | No
     (`edge`), as the game draws it, in place of the research's soft one (none: as `SHARP` says)."""
     x, y = (g.to(q.device) for g in _grid(size))  # drawn where its knobs live (a GPU's too)
     moved = (0.0, 0.0) if shift is None else (shift[:, 0, None, None], shift[:, 1, None, None])
+    if q.shape[1] > 9:  # (Stage 659) a tenth number: the edge's softness set before the morph; an eleventh: laid on after it
+        f, gone = bands_at([q[:, k, None, None] for k in range(9)], x[None], y[None], shift=moved, raw=True, unit=size / 2.0)
+        two = q.shape[1] > 10
+        plain = 2.0 * np.pi * 0.5 * 2.0 ** (4.0 * q[:, 0, None, None]) / (size / 2.0)
+        return edge(f, q[:, 8, None, None], gone, soft_of(q[:, 9, None, None]), soft_of(q[:, 10, None, None]) if two else None, plain if two else None)
     if SHARP if sharp is None else sharp:
         f, gone = bands_at([q[:, k, None, None] for k in range(9)], x[None], y[None], shift=moved, raw=True, unit=size / 2.0)
         return edge(f, q[:, 8, None, None], gone)

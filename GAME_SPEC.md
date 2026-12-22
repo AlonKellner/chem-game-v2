@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.685.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.688.6 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -290,9 +290,13 @@ is shown, no longer its identity:
   (no measurement of its own was read: taken from something else, with the method and the error expected of it) or a
   *design* (the game's choice, no claim about the world);
 - **its source,** the rows of `docs/DATA_SOURCES.md` that document it, and the tests that hold it;
-- **the terms its source is used under,** each kind declared open, unread or restricted. A value under restricted terms
-  says why it is kept, or is left out;
+- **the terms its source is used under,** each kind declared open, unsaid (read, and nothing said of
+  these numbers), unread or restricted. A value under restricted terms says why it is kept, or is left out;
 - **its pack:** who supplies it (`official` for all of them, until the data is cut into packs, T-PACK-10).
+
+**What the game is given under** (Stage 674; `docs/TDD_674_LICENCES.md`): its code MIT, its own data CC BY 4.0, a value taken
+from a source that source's terms. Every trust page and every package says so, and `data/CREDITS.md`, written from the
+entries, credits every source.
 
 The game reads the same entries in play (`chemdata::Sources`, `native/tables`): the trust page (§13.7), a supply's
 readout (§13.1) and `chem_tool tables --provenance`. An estimate yields to a measurement when one is read; the order in
@@ -1595,13 +1599,17 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   and holds, to the half-hundredth of a kelvin its temperatures are read to (WP3, the maximum principle): one source a
   cell is the shape of a wall warming or cooling evenly, and a wall warmed fast from its foot is far from that (one
   source over a crucible's dry wall took its rim to −58 °C over a burner, its gas at 270 °C, the room at 20 °C: frost
-  on a hot crucible). Where that profile would leave its bounds at any height read (65 over each cell, each knot), it
+  on a hot crucible). Where that profile would leave its bounds anywhere (its lowest and highest found exactly, each piece's ends and
+  the one height it may turn at, Stage 653), it
   is clamped to them, and what the clamp took from each cell's mean is given back where there is room: each height
   drawn toward a bound by a share of its room there, each cell's share within [0, 1], passing from the one cell's to
   the other's over a smoothstep ramp in the dry wall (the whole of it, else the widest that keeps the shares within
   [0, 1]; else in the wet), flat at the split. Within its bounds it is the cells' own, bit for bit, and as it leaves
   them the clamp and its shares grow from nought. The heat stays in the cells: the profile is the shape their means take,
-  read for the conductances (the junctions' and each contact's, by the profile's steady part), what lies on the wall
+  read for the conductances (each contact's by the profile's steady part; each junction's, Stage 663, the steady heat
+  through it over the steady means' difference drawn toward the glass's own admittance there, `g` the `K A m` of the
+  glass on each side, as the two means meet: `G = max(0, (q d + λ g) / (d² + λ))`, `λ = (q / g)² / 4`, continuous, never
+  past 1.62 g, nought where heat and difference disagree), what lies on the wall
   (its knots' temperatures) and the drawing. The split follows the level: once it is a millimetre off, the strip's
   glass and what lies on it move between the two cells by `transfer`, along the one edge that may carry glass
   (`Edge::glass`), before the step (a transfer opens the step's ledger, which locks every edge's setting until the
@@ -6925,7 +6933,8 @@ input to them, and a session script is a list of them.
   0.15 s. A press that hardly moves lifts it a little and sets it down again on the bench's layer: nothing of the stand under it, or of the liquid it
   stood in, is in its glass or behind it at once. (Stage 588, `SM1`) Clicked and not yet moved, it stands where it stood,
   on the bench's layer and in its place among the rest: a burner picked up to reach its valve, under a tripod, kept its
-  flame behind the gauze, where its flame had come before the gauze at once. (Stage 646) It rises no lower for the pointer coming back, nor for the
+  flame behind the gauze, where its flame had come before the gauze at once. (Stage 671) A supply taken from the cabinet
+  stood nowhere on the bench: it is the hand's at its click. (Stage 646) It rises no lower for the pointer coming back, nor for the
   press that puts it down: let go before it is clear, it goes to its place from where it is seen, with what stands on it,
   out of what it stood in. As it rises out of a vessel's liquid, that liquid falls by what of its outside is no longer
   under the surface, and in hand it displaces none: the lab has it standing there until it is set down elsewhere.
@@ -8419,7 +8428,7 @@ them, its equipment); where it differs from the textbook as reality does (its tu
 it differs from reality (§20's rows about the model that touch it, each with its error); the data behind it (the
 `data/sources.json` entries it reads, measured, calibrated, estimated (with the method and the error expected) or a
 design, each with its source's terms and its tests, the part of an entry that is the experiment's alone, and the general
-ones by file: Stage 510); what the pictures are not (the picture spectral, §20's rows about
+ones by file: Stage 510; what the game's code and data are given under: Stage 674); what the pictures are not (the picture spectral, §20's rows about
 the picture that touch it, overlays flat); its instruments' errors (each instrument's resolution and stated error from
 `data/instruments.json`, and §20's rows about instruments). §20 is data (`data/simplifications.json`,
 `chem-simplifications/1`): each row's text, its error, what it is about (`model`, `picture`, `instrument`) and the facts

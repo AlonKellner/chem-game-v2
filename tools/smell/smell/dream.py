@@ -688,12 +688,24 @@ def _table(rows: list[dict], names: list[str], same: dict) -> dict:
                    **({"consistency": round(same[name], 3)} if name in same else {})} for name in names}  # fmt: skip
 
 
+REMOVED = ("The words each smell was asked by (\"asked\") are left out but for the study \"things\", whose prompts are this project's own "
+           "(dream_prompts.json): the others' are the molecules' labels, a third party's (tools/smell/TERMS.md). Each study keeps how many "
+           "words each smell was asked by. Made again from the cache: smell/dream.py's prompts(study).")
+
+
+def asked_of(ps: list[dict], study: str) -> dict:
+    """What a record says of the prompts: the words of the project's own; of the others how many (Stage 684)."""
+    if study == "things":
+        return {"asked": {p["key"]: p["words"] for p in ps}}
+    return {"words_asked": {p["key"]: len([w for w in p["words"].split(",") if w.strip()]) for p in ps}}
+
+
 def report(drawn: dict, study: str = "things") -> dict:
     """Each mode's pictures measured: every attribute's mean and spread over the smells; for the masks, each
     attribute's consistency between a smell's two pictures, and the mask's own terms."""
     ps = prompts(study)
     out: dict = {"study": study, "trained_on": list(TRAINED_ON), "prompts": len(ps), "steps": STEPS if study == "things" else STEPS_2,
-                 "asked": {p["key"]: p["words"] for p in ps}, "modes": {}}  # fmt: skip
+                 **asked_of(ps, study), "modes": {}}  # fmt: skip
     for mode, made in drawn.items():
         ps = [p for i, p in enumerate(prompts(study)) if (i, 0) in made]
         rows = [attributes(made[(i, 0)]["picture"]) for i in range(len(ps))]

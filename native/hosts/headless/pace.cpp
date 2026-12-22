@@ -34,6 +34,7 @@
 #include <algorithm>
 #include <bit>
 #include <cinttypes>
+#include <cmath>
 #include <csignal>
 #include <cstdio>
 #include <cstdlib>
@@ -80,6 +81,7 @@ struct Sample {
 	int64_t steps = 0;
 	int step = -1; // (Stage 299) the tutorial's step it was taken in
 	double cpu_s = 0.0;
+	double work = 0.0; // (Stage 676) the instructions the sample's steps retired, where the machine counts them (lab/work.hpp)
 	std::map<std::string, int64_t> reasons; // what limited the steps shorter than the cap (the guide's measure), by count
 	std::vector<std::pair<std::string, double>> cost; // (Stage 149) the CPU's seconds by the step's parts, in their order
 };
@@ -234,6 +236,7 @@ Sample sample(const lab::Lab &from, const std::string &at, std::string &why, dou
 	o.whole = true;
 	o.most_steps = 1;
 	int64_t done = 0, frame = 0;
+	const double work0 = lab::work_done();
 	while (done < want) {
 		int64_t ran = 0;
 		// (Stage 154) checked as the screen checks: the first step of each frame against every invariant, the rest not
@@ -258,6 +261,7 @@ Sample sample(const lab::Lab &from, const std::string &at, std::string &why, dou
 			++s.reasons["the cap"];
 		}
 	}
+	s.work = lab::work_done() - work0;
 	s.capacity = SAMPLE_S / std::max(s.cpu_s, 1e-9);
 	s.cost = copy->costs();
 	return s;
@@ -456,6 +460,16 @@ nlohmann::json summary(const std::vector<Sample> &of) {
 	out["mean"] = SAMPLE_S * static_cast<double>(of.size()) / std::max(cpu, 1e-9);
 	out["cost"] = cost_shares(worst->cost, worst->cpu_s); // (Stage 149) the worst sample's CPU by the step's parts
 	out["cost_all"] = cost_shares(cost_all, cpu); // (and every sample's)
+	if (lab::work_is_instructions()) { // (Stage 676) the instructions: every sample's, and the most one took
+		const auto most = std::max_element(of.begin(), of.end(), [](const Sample &a, const Sample &b) { return a.work < b.work; });
+		double work = 0.0;
+		for (const Sample &s : of) {
+			work += s.work;
+		}
+		out["work_all"] = std::llround(work);
+		out["work_most"] = std::llround(most->work);
+		out["work_at"] = most->at;
+	}
 	return out;
 }
 

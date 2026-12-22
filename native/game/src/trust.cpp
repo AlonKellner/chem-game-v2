@@ -637,6 +637,9 @@ bool page(const Experiment &e, const Data &data, const Tables &tables, Document 
 		out.blocks.push_back(para("And what every experiment reads (the room, the optics, the solutions' model), by file:"));
 		out.blocks.push_back(List{ false, std::move(every) });
 	}
+	if (sources && !sources->given().empty()) { // (Stage 674) the game's own licences, and where each source's credit is
+		out.blocks.push_back(para(sources->given() + " Every source is credited, with its terms, in the data's CREDITS.md."));
+	}
 
 	// 5. what the pictures are not
 	out.blocks.push_back(Heading{ 1, SECTIONS[4] });

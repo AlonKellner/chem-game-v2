@@ -3,7 +3,9 @@
 The research and training pipeline of the smell track (`docs/roadmap/SMELL.md`, T-SMELL): a compound's smell
 predicted from its structure, a mixture's smell point, candidate looks, mappings from smell space to a look's
 parameters, and their cross-validated ranking. It has an environment of its own and is outside every gate; the game
-reads nothing here.
+reads nothing here. What the game reads is baked from it (Stage 684): `data/smell/table.json`, a part under CC BY-NC
+4.0 with its own licence and credits, checked by `tools/smell_rows.py` (Python's own library alone) and read by
+`lab/smells.hpp`.
 
 ```bash
 make smell-env      # the pipeline's interpreter (uv, Python 3.12) in ~/Library/Caches/chem-game-v2/smell/venv
@@ -41,6 +43,10 @@ make smell-found WIDE=1 NAME=wide SPEND=860   # (Stage 654) the wide table: a lo
 make smell-tell MODEL=table:wide   # (Stage 654) a table kept by words: every distinct words' look measured; its sheet build/smell/table_wide_words.png (alike words side by side)
 make smell-review CHECK=1   # (Stage 658) the review page: build/smell/review.html, every look drawn live by the bands' shader; CHECK=1 has a headless Chrome check it; BACKDROP=<picture> BOX=l,t,r,b the bench behind; FILE=<saved answers> says what they hold
 make smell-store            # (Stage 658) the store's size by its parts; it is held to its most (MOST_GB=, SMELL_STORE_MOST_GB, else 12) after every command
+make smell-found NAME=<name> EDGE=two SIDE=224   # (Stage 659) a table whose looks learn the edge's two softnesses (sixteen numbers a row; EDGE=sharp: found with a pixel's edge); START=<kept table> RATE=0.02 STEPS=60: a polish from its rows; PIN='wiggle=0.5,soft+after=0': numbers held for every row; L1=0.1: a price on the form's numbers by their distance from nothing
+make smell-middle NAME=lab_m5 OF=lab_s0,lab_s1,lab_s2,lab_s3,lab_s4   # (Stage 659) one table of several starts': each row from its most central start (AGAINST=<table>: how far the two agree; OWN=<lab table>: a wide table takes the lab's final rows from it)
+make smell-rest NAME=lab_m5_p KEEP=lab16 SEEN=0.02,0.05,0.1   # (Stage 659) numbers put at their nothing where the eye sees no change (under SEEN of the pixels) and the recognition holds (MARGIN=0.01); KIND=1: the looser reading, measured beside
+make smell-knobs TABLES='lab_d8=today;lab_r_bal112_0=softness learned' CHECK=1   # (Stage 659) the knobs' panel: build/smell/knobs.html, every number of a row a slider (any taken out), drawn live by the shader
 make smell-relatives TABLE=wide BY=siglip2   # (Stage 654) a compound with no row, on the table's own numbers: every row held out by fold and given its relatives' look; the lab's rows as if they had none: build/smell/table_wide_no_row.png
 make smell-told SPACE=S1,S3 AGAIN=96   # what a smell's point tells of parameters found smell by smell, under a second finding's ceiling
 make smell-row ID=<compound or species id>   # (Stage 637) a compound's smell: what every source says of it, and its row drafted (below)
@@ -59,13 +65,17 @@ The game ships a table of smells, looked up, not a model (the user, 2026-12-20).
    stereo marks where mirror images smell differently; `CID=` where PubChem has several compounds of the
    constitution; `GROUP=`; `DRY=1` writes nothing). It prints what every source in the cache says: each statement
    of how it smells with its reference and address, each odour threshold in air with the amounts read from it,
-   Abraham's measured threshold, Keller's measured pleasantness and how strongly its raters smelled it, and (for
-   reference only, never copied) the fragrance labels. Where the cache is silent it lists where else to look, in
+   Abraham's measured threshold, Keller's measured pleasantness and how strongly its raters smelled it, the
+   fragrance labels, and (Stage 659) **every source together**: the six words most said, each source by its trust
+   (`smell/described.py`), with how far the sources agree, or the lab's row it is compared to where no source says
+   a word of experience ("amine-like"). Where the cache is silent it lists where else to look, in
    order. It writes the row as a **draft**.
 3. **Settle the row** in `lab_smells.json`, as one of three:
    - `"decision": "described"`: `words` (how it smells: things, families and qualities; at least one must be a
-     family or a quality of `experience.json`), `said` (the statements it rests on, each with `source`, `text` and
-     its `reference` or `address`), `threshold` (`ppm` in air, `kind` measured, calibrated or estimated, `source`),
+     family or a quality of `experience.json`), `judged` (those of the words that no statement below says: the
+     author's own judgement, named as such), `said` (the statements it rests on, each with `source`, its `reference`
+     or `address`, and what it says: `text` where it is quoted, `says`, in our words, where the source's terms do not
+     allow a quotation or are not known), `threshold` (`ppm` in air, `kind` measured, calibrated or estimated, `source`),
      `pleasantness` (`value` in −1 to 1 and its `basis`), `irritant`, and a `note` for the panel where there is
      something a player should know (the nose tires of hydrogen sulfide; some people cannot smell hydrogen cyanide).
      Keep the draft's threshold and pleasantness unless a source says otherwise, and then say which.
@@ -75,6 +85,10 @@ The game ships a table of smells, looked up, not a model (the user, 2026-12-20).
    Mirror images that smell differently are two rows (the carvones), each with its own `smiles`.
 4. **`make smell-table`**: refused, with every reason said, while a row is a draft, lacks a part, or a species has
    no row; else it prints each row's words of experience, its nearest rows, and the record (`RECORD=1`).
+5. **Its look and the game's table**: `make smell-found WIDE=1 NAME=<table> ... ADD=` finds the new row's look
+   against the kept table as it stands; `make smell-bake NAME=<table>` writes `data/smell/table.json` from it and
+   checks it (`tools/smell_rows.py`). The file is never edited by hand: a settled row changed and not baked again
+   fails the gate (`smell_rows`).
 
 How the draft's numbers are made (`smell/lab.py`):
 
@@ -91,6 +105,7 @@ How the draft's numbers are made (`smell/lab.py`):
 `python -I tools/smell/run.py panel | mixtures | psycho | rows | sums` (with the pipeline's interpreter): the lab
 panel, Snitz's rated mixtures, intensity's fitted growth, the rows' counts, the hashes two machines compare.
 
+- **Whose words are quoted where, and under what terms**: `TERMS.md` (this directory's and `bench/smell/`'s).
 - **Nothing fetched is committed.** `sources.json` names each file's address, its terms and its hash as first read;
   the files live under the cache (`smell/cache.py`). A source whose `ships` is false is research only: nothing
   derived from it enters `data/` (R-LIC-1).
