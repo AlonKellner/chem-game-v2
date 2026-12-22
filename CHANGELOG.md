@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-21, Stage 664; a flame's heat and a boil's cloud come and go smoothly)
+## 0.690.1 (2026-12-21, Stage 664; a flame's heat and a boil's cloud come and go smoothly)
 
 - `docs/TDD_664_SMOOTH_FIXES_4.md` (`SM1`, part 4). The drawing alone changed: no digest and no session's record moves.
 - **A flame's shimmer comes and goes with its light.** It came whole as the flame was lit and went whole as its light ended.
