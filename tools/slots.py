@@ -86,6 +86,17 @@ QUICK_S = float(os.environ.get("SLOTS_QUICK_S") or 15)
 # (Stage 723, docs/TDD_723_GATES_AWAY.md) where a run with --away goes to GitHub's runners instead of waiting here
 AWAY_S = float(os.environ.get("SLOTS_AWAY_S") or 60)
 AWAY_WAIT_S = float(os.environ.get("SLOTS_AWAY_WAIT_S") or 20)
+# (Stage 778, docs/TDD_778_SLOTS_FAIR.md; the inbox, 2026-12-22 17:31: 4 of 10 slots free while ten runs waited 6-10
+# min, five of them asking 6 slots, smaller runs slipping in ahead) a run queued past STARVE_S is backfilled past by none;
+# a run whose jobs can be cut takes SHARE slots at most, so two of the big ones run at once
+STARVE_S = float(os.environ.get("SLOTS_STARVE_S") or 120)
+SHARE = max(1, int(os.environ.get("SLOTS_SHARE") or SLOTS // 2))
+# (Stage 792, docs/TDD_792_USER_FIRST.md; the inbox, urgent: the user's `make run` waited for slots on a load of 23 and
+# never had them; the user never waits on a build) SLOTS_FIRST=1 (make run, make play-ready: the Makefile sets it): the
+# run's ticket ahead of every other, no refusal, whatever slots are free taken; none free after FIRST_WAIT_S, it runs
+# over the cap, holding none
+FIRST = os.environ.get("SLOTS_FIRST", "") == "1"
+FIRST_WAIT_S = float(os.environ.get("SLOTS_FIRST_WAIT_S") or 10)
 GRACE_S = 60.0  # (Stage 283) a wait past LOCAL_MOST_S kept while the slots are this near
 POLL_S = 0.5
 
@@ -322,6 +333,23 @@ def with_estimates(runs, history):
             for r in runs]
 
 
+HELD_READERS = ("check_pace.py", "gate_cache.py")  # (Stage 778) their width is SLOTS_HELD's: held to fewer as they are
+
+
+def shared(cmd, need):
+    """(Stage 778) CMD held to SHARE slots (its -j/--jobs cut, or one that reads SLOTS_HELD as it is); None where it
+    cannot be held to fewer."""
+    cut = with_jobs(cmd, need, SHARE)
+    if cut is not None:
+        return cut
+    return list(cmd) if any(str(a).endswith(HELD_READERS) for a in cmd) else None
+
+
+def starved(ahead, now):
+    """(Stage 778) Whether a run queued ahead (AHEAD: [(ticket, entry)]) has waited past STARVE_S: none slips past it."""
+    return any(now - (a.get("asked") or now) > STARVE_S for _, a in ahead)
+
+
 def backfills(est, free, need, ahead_waits):
     """(Stage 283) Whether a run of EST seconds may take NEED of FREE slots before the runs ahead of it: it ends
     before any of them could start (AHEAD_WAITS: each one's wait for its own slots)."""
@@ -550,6 +578,8 @@ def run(argv):
         print("!! slots: LOCAL=only needs REASON='why this must run on this machine'", file=sys.stderr)
         return 2
     need = max(1, min(int(opts["slots"] or SLOTS // 2), SLOTS))
+    if need > SHARE and (cut := shared(cmd, need)) is not None:  # (Stage 778) half the slots at most
+        cmd, need, opts["slots"] = cut, SHARE, str(SHARE)
     name = opts["name"] or " ".join(cmd)[:80]
     key = name
     s = Slots()
@@ -575,14 +605,16 @@ def run(argv):
     narrows = opts["kind"] in NARROW_KINDS and with_jobs(cmd, asked, 1) is not None
     least = min(need, LEAST) if narrows else need
     quick, got, in_quick, looked, is_open = quick_run(opts["kind"], est), 0, False, 0.0, False
-    ticket = f"{time.time():.6f}-{os.getpid()}"
+    ticket = ("0-" if FIRST else "") + f"{time.time():.6f}-{os.getpid()}"  # (Stage 792: "0-" sorts before every time)
+    if FIRST:
+        least = 1
     qpath = os.path.join(s.d, "queue", ticket)
     with open(qpath, "w") as f:
         json.dump({"pid": os.getpid(), "name": name, "slots": need, "least": least, "asked": time.time(),
                    "kind": opts["kind"], "estimate": est}, f)
     t0 = time.time()
-    exempt = local in EXEMPT
-    wait0 = 0.0
+    exempt = local in EXEMPT or FIRST
+    over = False  # (Stage 792) the user's run, over the cap    wait0 = 0.0
     try:
         ahead = [q for f, q in s.queue() if f < ticket]
         hs = s.holders()
@@ -611,9 +643,13 @@ def run(argv):
             got = s.try_take(need, least) if at_head else 0
             if got:
                 break
+            if FIRST and time.time() - t0 > FIRST_WAIT_S:
+                over = True
+                print(f"slots: {name}: the user's own run: over the cap, no slot held (SLOTS_FIRST)", file=sys.stderr, flush=True)
+                break
             # (Stage 283) a short run takes slots the runs ahead cannot use yet, if it ends before any of them could
             # start (each one's wait from what holds the slots now): it delays none of them
-            if not at_head and mine and est is not None:
+            if not at_head and mine and est is not None and not starved(q[:mine[0]], time.time()):
                 hs = with_estimates(s.holders(), hist)
                 free = s.free_count()
                 ahead_waits = [wait_estimate(hs, free, a.get("least") or a["slots"], time.time()) for _, a in q[:mine[0]]]
@@ -670,7 +706,7 @@ def run(argv):
         # (a place's: no slots, as a tool from before Stage 541 adds them up)
         json.dump({"pid": os.getpid(), "name": name, "slots": 0 if in_quick else got, "places": got if in_quick else 0,
                    "started": time.time(), "estimate": est and est * need / got, "kind": opts["kind"]}, f)
-    if got < need:
+    if got < need and not over:
         cmd = with_jobs(cmd, asked, got)
         print(f"slots: {name}: starts on {got} (asked {need}): no wait for the rest", file=sys.stderr, flush=True)
     tree = None
@@ -1516,7 +1552,36 @@ def free_cores_self_test():
         other.release()
 
 
+def self_test_778():
+    now = 1000.0
+    assert not starved([("t", {"asked": now - 30})], now) and starved([("t", {"asked": now - 30}), ("u", {"asked": now - 200})], now)
+    assert not starved([], now) and not starved([("t", {})], now)
+    assert shared(["ctest", "-j", "6"], 6) == ["ctest", "-j", str(SHARE)]
+    assert shared(["python3", "-I", "tools/check_pace.py", "--hold", "t"], 6) == ["python3", "-I", "tools/check_pace.py", "--hold", "t"]
+    assert shared(["make", "x"], 6) is None
+
+
+def self_test_792():
+    """(Stage 792) A run with SLOTS_FIRST=1 runs at once though every slot is held and a run waits ahead of it."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        env = dict(os.environ, SLOTS_DIR=d, LOCAL_SLOTS="2", SLOTS_QUICK="0", LOCAL="", SLOTS_HELD="", SLOTS_FIRST_WAIT_S="1")
+        me = [sys.executable, "-I", os.path.abspath(__file__), "run", "--slots", "2", "--kind", "test", "--name"]
+        hold = subprocess.Popen(me + ["hold", "--", sys.executable, "-c", "import time; time.sleep(6)"], env=env)
+        time.sleep(1.5)
+        t0 = time.time()
+        r = subprocess.run(me + ["first", "--", sys.executable, "-c", "print('ran')"], env=dict(env, SLOTS_FIRST="1"),
+                           capture_output=True, text=True, timeout=30)
+        took = time.time() - t0
+        hold.wait()
+        assert r.returncode == 0 and "ran" in r.stdout and took < 4.5, (r.returncode, r.stdout, r.stderr, took)
+        assert "over the cap" in r.stderr, r.stderr
+
+
 def self_test():
+    self_test_778()
+    self_test_792()
+    os.environ["SLOTS_SHARE"] = str(SLOTS)  # (Stage 778) the cases before it, with a run's whole width
     import tempfile
     # a build's estimate: its objects' last times over the cores, the longest at least; an unknown one the median
     log_ = {"a.o": 10.0, "b.o": 20.0, "c.o": 30.0}
