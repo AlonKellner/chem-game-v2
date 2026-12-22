@@ -3038,9 +3038,9 @@ temperature and pressure (Gladstone and Dale's), so one number a gas serves ever
   carries up exactly the heat its wall gives (the gate's test, within 1 %).
 - A still room's draughts, 5 cm/s (design): a gas whose weight would move it slower is drawn the less, none at none.
 - (Stage 721) A heavy gas that lands on the bench spreads over it as a gravity current: Britter (1979), Atmos. Environ. 13,
-  1241: a steady source's front at r = (0.84 +- 0.06) (g' Q)^(1/4) t^(3/4), Q its volume flux. Read from the abstract
-  as a search's snippet gives it (scilit's listing); the full text is not read (its publisher's pages refuse automated
-  readers). The layer's front moves at Fr (g' h)^(1/2), h its depth, Fr = (3/4) 0.84^2 pi^(1/2) = 0.94 so that a steady
+  1241: a steady source's front at r = (0.84 +- 0.06) (g' Q)^(1/4) t^(3/4), Q its volume flux. **Abstract only**: read
+  from the abstract as a search's snippet gives it (scilit's listing); the full text is not read (its publisher's pages
+  refuse automated readers). To confirm from the paper or a second source: roadmap T-PLUME-4. The layer's front moves at Fr (g' h)^(1/2), h its depth, Fr = (3/4) 0.84^2 pi^(1/2) = 0.94 so that a steady
   source gives Britter's radius (the gate's test, within 3 %). Once its front is slower than the room's draughts, they
   mix it into the room's air at their speed over its radius (design, with the draughts' 5 cm/s).
 
