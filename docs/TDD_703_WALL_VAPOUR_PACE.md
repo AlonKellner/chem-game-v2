@@ -15,7 +15,7 @@ Stage 680 won back most of the pace Stage 591 cost, in parts. This is the third 
 | 703.1 | A dry knot above its gas's dew point is passed without its saturation read (kernel) | Done (§1) |
 | 703.2 | A face visited once, not once for each of its knots (kernel) | Done (§1) |
 | 703.3 | The cost, and what specific_heat's owed frame is | Done (§2) |
-| 703.4 | The 29 owed ceilings made again (`make pace-work`); specific_heat's kept owed | §3 |
+| 703.4 | The 29 owed ceilings made again (`make pace-work`); specific_heat's kept owed | Done (§3) |
 
 ## 1. What changed
 
@@ -68,7 +68,9 @@ its dearest frame, both at 100x):
 
 ## 3. The owed ceilings
 
-`make pace-work` on the 29 experiments owed since 591, with 703's build; specific_heat not among them.
+`make pace-work` on the 29 experiments owed since 591, with 703's build; specific_heat not among them. All 29 ceilings
+were made again and none was refused: each is within a quarter of its ceiling, and none is owed now. `data/pace.json`'s
+only owed row is specific_heat's ("since Stage 591; Wall owes the fix").
 
 ## 4. Open
 
