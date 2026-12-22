@@ -6,6 +6,7 @@ After a merge of main, that is the entries reaching what both sides changed.
   impact.py map BUILD_COV [--jobs N] [--regex RE] [--stale]   # (--stale: and every entry whose map is old) the coverage tree's entries run, each one's reach into the map
   impact.py map BUILD_COV --only-stale [--against MAP] [--most S]   # (Stage 772) the entries whose map
                                                     # (MAP, or the map here) is missing or old alone; S seconds at most
+  impact.py fetch --force --run ID                  # (Stage 772) the map of that run of impact.yml, any branch's
   impact.py join DIR                                # (Stage 772) a run's shards' maps and covers into the map here
   impact.py show ENTRY                              # an entry's reach as the map holds it
   impact.py map BUILD_COV ... --shard I/N           # (Stage 210, impact.yml) the I-th of N shares of the entries
@@ -590,10 +591,11 @@ MAP_OLD_S = 2 * 86400  # (Stage 305) a map older than this is said: a key by rea
 FETCH_RUNS = 12  # (Stage 415) how many of impact.yml's newest runs are looked through for a map
 
 
-def fetch(force=False, cover=False, now=None, gh=None):
+def fetch(force=False, cover=False, now=None, gh=None, run=None):
     """(Stage 210) The newest map impact.yml made into this machine's (IMPACT_FILE, the runners' gates: their own):
     main's verification no longer runs here. (Stage 305) The map alone, unless COVER; returns 0, or 1 where it was not
-    fetched (said); the map's age said where it is over MAP_OLD_S."""
+    fetched (said); the map's age said where it is over MAP_OLD_S. (Stage 772) RUN: that run's, on any branch (a map is
+    good wherever its entries' test files are the same)."""
     now = time.time() if now is None else now
     stamp = os.path.join(os.path.dirname(map_file()), "impact_fetched.json")
     try:
@@ -616,7 +618,7 @@ def fetch(force=False, cover=False, now=None, gh=None):
         # (Stage 415) the newest run that holds a map: a night whose main was mapped already ends with no map made, its
         # run a success (impact.yml's decide); 12-12's was taken as the newest, and every gate that day keyed every entry
         # by its binary (407's train ran 2,313 entries of 2,476)
-        r = gh("run", "list", "--workflow", "impact.yml", "--branch", "main", "--status", "completed", "--limit",
+        r = subprocess.CompletedProcess([], 0, json.dumps([{"databaseId": int(run)}])) if run else gh("run", "list", "--workflow", "impact.yml", "--branch", "main", "--status", "completed", "--limit",
                str(FETCH_RUNS), "--json", "databaseId,createdAt")
         runs = json.loads(r.stdout) if r.returncode == 0 else []
         if not runs:
@@ -692,7 +694,8 @@ def main(argv):
         print(json.dumps(load().get(argv[1]), indent=1))
         return 0
     if argv[0] == "fetch":
-        return fetch("--force" in argv, "--cover" in argv)
+        return fetch("--force" in argv, "--cover" in argv,
+                     run=argv[argv.index("--run") + 1] if "--run" in argv else None)
     if argv[0] == "join":
         return join_shards(argv[1])
     if argv[0] == "check-map":

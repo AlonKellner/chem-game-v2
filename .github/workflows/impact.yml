@@ -23,6 +23,10 @@ on:
         description: (Stage 772) every entry, not the stale ones alone
         type: boolean
         default: false
+      seed:
+        description: (Stage 772) a run of this workflow whose map is joined too (one made on a branch, before its land)
+        type: string
+        default: ""
 
 concurrency:
   group: impact
@@ -125,6 +129,7 @@ jobs:
           only=""
           if [ "$WHOLE" != true ]; then  # (Stage 772) against the newest map and cover; the shard's own beside them
             python3 -I tools/impact.py fetch --force --cover
+            if [ -n "${{ inputs.seed }}" ]; then python3 -I tools/impact.py fetch --force --cover --run "${{ inputs.seed }}"; fi
             only="--only-stale --against $HOME/.cache/chem-game-v2/impact.json"
           fi
           export IMPACT_FILE="$PWD/.ci/impact/impact.json"
@@ -163,6 +168,7 @@ jobs:
         run: |
           export IMPACT_FILE="$PWD/.ci/impact/impact.json"
           python3 -I tools/impact.py fetch --force --cover || true
+          if [ -n "${{ inputs.seed }}" ]; then python3 -I tools/impact.py fetch --force --cover --run "${{ inputs.seed }}"; fi
           python3 -I tools/impact.py join .ci/shards
       - uses: actions/upload-artifact@v4
         with:
