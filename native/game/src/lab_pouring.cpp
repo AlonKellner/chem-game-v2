@@ -160,6 +160,32 @@ auto Lab::Impl::sediment_m3(const Item &x, double solid_m3) const -> double {
 	return m3;
 }
 
+auto Lab::Impl::pores_m3(const Item &x) const -> double {
+	// (Stage 773, GAME_SPEC §11 A wet solid holds its liquid) what rests is its strata's solids at their own packing: the
+	// rest of their bulk is the liquid's (a block that grew, its own packing's; strata with no packing yet, the bed's)
+	const double liquid = liquid_m3(x);
+	if (!(liquid > 0.0)) {
+		return 0.0;
+	}
+	const double rests = sediment_m3(x, solid_m3(x));
+	if (!(rests > 0.0)) {
+		return 0.0;
+	}
+	double per = 1.0 / contents::PACKING - 1.0; // (the liquid over the solid's own volume)
+	if (x.grown > 0.0) {
+		per = 1.0 / x.grown - 1.0;
+	} else {
+		double m3 = 0.0, gaps = 0.0;
+		for (const Item::Stratum &d : x.strata) {
+			const double share = d.share > 0.0 ? d.share : x.bed_share > 0.0 ? x.bed_share : contents::PACKING;
+			m3 += d.m3;
+			gaps += d.m3 * (1.0 / share - 1.0);
+		}
+		per = m3 > 0.0 ? gaps / m3 : per;
+	}
+	return std::min(rests * std::max(per, 0.0), liquid);
+}
+
 auto Lab::Impl::swirl_of(const Item &x) const -> contents::Swirl {
 	const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
 	if (g == nullptr || !(x.swirl > 0.0)) {
@@ -3468,6 +3494,10 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g, double less_ml) c
 	if (l.liquid && head > 0.0 && wet > 0.0 && lets_go(head)) {
 		double over = std::max(contents::below(g, p.turn, l.liquid_level) - lip_holds + (mixture - near_mixture), 0.0);
 		over = x.grown > 0.0 ? std::min(over, wet) : over;
+		// (Stage 773, GAME_SPEC §11 A wet solid holds its liquid) what its bed's pores hold stays with its bed: what runs
+		// is at most the liquid free of them (they go with the bed when it runs)
+		const double pores = x.grown > 0.0 ? 0.0 : pores_m3(x) * 1e6;
+		over = pores > 0.0 ? std::min(over, std::max(mixture - pores, 0.0)) : over;
 		p.runs_ml_s = std::min(contents::over_brim(brim, p.turn, head), over / sim->step_seconds());
 		p.liquid = p.runs_ml_s * (liquid_m3(x) * 1e6 / wet) * 1e-6; // (the drain's rate is of the liquid itself)
 		carries(); // (Stage 316: the slice it takes from the top)

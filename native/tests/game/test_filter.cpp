@@ -62,7 +62,13 @@ TEST_CASE("filter: a funnel's paper drains as Darcy's law from its Herzberg time
 					 << grams(*l, "mix", "copper_oxide") << " g of it left in the beaker");
 	CHECK(oxide == doctest::Approx(1.0).epsilon(1e-6));
 	double t = 0.0;
-	while (grams(*l, "funnel", "water") > 0.05 && t < 1800.0) {
+	// (Stage 773) drained, its paper's pores and its residue's keep their water
+	double solid_ml = 0.0;
+	for (const lab::ItemView &v : l->view().items) {
+		solid_ml = v.id == "funnel" ? v.solid_ml : solid_ml;
+	}
+	const double keeps = g->drained_ml(solid_ml);
+	while (grams(*l, "funnel", "water") > keeps + 0.05 && t < 1800.0) {
 		must(*l, R"({"do": "wait", "seconds": 5})");
 		t += 5.0;
 	}

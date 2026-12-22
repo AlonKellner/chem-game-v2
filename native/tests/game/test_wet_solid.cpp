@@ -1,0 +1,215 @@
+// A wet solid holds its liquid (GAME_SPEC §11 sediments, §13 pouring and filtering; Stage 773): a settled bed's pores
+// hold their liquid at each stratum's own packing, and the liquid in them goes with the solid; a drained filter paper
+// holds its own pores' water.
+#include "lab/glassware.hpp"
+#include "lab/lab.hpp"
+
+#include <doctest/doctest.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <string>
+
+namespace {
+
+std::unique_ptr<lab::Lab> open(const std::string &text) {
+	std::string why;
+	auto made = lab::Lab::open(text, why);
+	REQUIRE_MESSAGE(made != nullptr, why);
+	return made;
+}
+
+void must(lab::Lab &l, const std::string &command) {
+	std::string why;
+	REQUIRE_MESSAGE(l.command(command, why), command << ": " << why);
+}
+
+lab::ItemView item(lab::Lab &l, const std::string &id) {
+	const lab::LabView v = l.view();
+	const auto at = std::find_if(v.items.begin(), v.items.end(), [&](const lab::ItemView &x) { return x.id == id; });
+	REQUIRE(at != v.items.end());
+	return *at;
+}
+
+double grams(lab::Lab &l, const std::string &id, const std::string &species) {
+	for (const lab::SubstanceView &s : item(l, id).contents) {
+		if (s.species == species) {
+			return s.g;
+		}
+	}
+	return 0.0;
+}
+
+// what is dissolved in it: every species but the water, the chalk and the air's
+double dissolved_g(lab::Lab &l, const std::string &id) {
+	double g = 0.0;
+	for (const lab::SubstanceView &s : item(l, id).contents) {
+		if (s.species.find("sodium") != std::string::npos || s.species.find("chlor") != std::string::npos) {
+			g += s.g;
+		}
+	}
+	return g;
+}
+
+// the liquid its settled bed's pores hold, mL: its sediment's bulk less its solids
+double pores_ml(const lab::ItemView &v) {
+	const double rests = (1.0 - std::clamp(v.suspended, 0.0, 1.0)) * v.solid_ml;
+	return rests * (1.0 / v.bed_share - 1.0);
+}
+
+// a beaker of 40 mL of water with a gram of chalk (as the lab's own, coarse grains), over an empty one
+std::string wet_bench(double chalk_g, const std::string &more = "") {
+	char text[1024];
+	std::snprintf(text, sizeof text, R"({"format": "chem-bench/2", "room": {"celsius": 20}, "items": [
+		{"id": "wet", "at": [4, 8], "kind": "vessel", "volume_ml": 100, "wall": "glass", "glassware": "beaker", "wall_g": 50,
+			"contents": {"water": {"g": 40}%s%s}},
+		{"id": "beaker", "at": [10, 8], "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80}]})",
+			chalk_g > 0.0 ? (", \"calcium_carbonate\": {\"g\": " + std::to_string(chalk_g) + ", \"particles\": " + std::to_string(static_cast<long>(chalk_g * 50000)) + "}").c_str() : "",
+			more.c_str());
+	return text;
+}
+
+// stirred up, then left to settle
+void settle(lab::Lab &l) {
+	std::string why;
+	must(l, R"({"do": "stir", "vessel": "wet", "on": true})");
+	REQUIRE(l.advance(60 * 10, why));
+	must(l, R"({"do": "stir", "vessel": "wet", "on": false})");
+	REQUIRE(l.advance(60 * 120, why));
+	REQUIRE(item(l, "wet").suspended < 1e-3);
+}
+
+std::string funnel_bench() {
+	return R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "funnel", "kind": "vessel", "glassware": "filter_funnel", "volume_ml": 100, "wall": "glass", "wall_g": 40, "at": [3, 2]},
+		{"id": "flask", "kind": "vessel", "glassware": "conical_flask", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [10, 7]},
+		{"id": "water", "glassware": "beaker", "kind": "vessel", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [16, 7], "contents": {"water": {"g": 30}}},
+		{"id": "oxide", "glassware": "beaker", "kind": "vessel", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [20, 7], "contents": {"copper_oxide": {"g": 1.0, "particles": 700000}}}]})";
+}
+
+// waits until the funnel stops dripping (its liquid the same over 10 s), at most 10 minutes
+void drain(lab::Lab &l) {
+	double was = -1.0;
+	for (int k = 0; k < 60; ++k) {
+		must(l, R"({"do": "wait", "seconds": 10})");
+		const double now = item(l, "funnel").liquid_ml;
+		if (std::fabs(now - was) < 1e-4) {
+			return;
+		}
+		was = now;
+	}
+}
+
+// Whatman grade 1's sheet (Cytiva's datasheet): 180 um thick, 87 g/m^2; cellulose 1.5 g/cm^3: a 110 mm circle's pores, mL
+double paper_pores_ml() {
+	const double r = 5.5, t = 180e-4, fibres = 87e-4 / 1.5;
+	return 3.14159265358979 * r * r * (t - fibres);
+}
+
+} // namespace
+
+TEST_CASE("wet solid: poured off by hand, a settled bed of chalk keeps its pores' water and the rest all runs; it waits until none but that runs; with no chalk only the lip's film stays (Stage 773)") {
+	std::string why;
+	auto l = open(wet_bench(1.0));
+	settle(*l);
+	must(*l, R"({"do": "hold", "item": "wet", "over": "beaker"})");
+	const double chalk = grams(*l, "wet", "calcium_carbonate"), pores = pores_ml(item(*l, "wet"));
+	MESSAGE("chalk " << chalk << " g, its bed " << item(*l, "wet").solid_ml << " mL of solid at " << item(*l, "wet").bed_share << ": pores " << pores << " mL");
+	REQUIRE(pores > 0.3);
+	must(*l, R"({"do": "pour", "from": "wet", "rate": 1.0})");
+	bool began = false;
+	double left = 0.0;
+	for (int k = 0; k < 60 * 60 && !began; ++k) {
+		const lab::ItemView v = item(*l, "wet");
+		if (v.pours_solid_ml_s > 0.0) {
+			began = true;
+			left = v.liquid_ml;
+		}
+		REQUIRE(l->advance(1, why));
+	}
+	REQUIRE(began);
+	MESSAGE("when its bed begins to run: " << left << " mL of water left of 40 (its pores " << pores << ")");
+	CHECK(left >= pores * (1.0 - 0.02)); // (what the room took of it while it poured)
+	CHECK(left < pores + 0.1); // the free water all ran
+	REQUIRE(l->advance(60 * 30, why));
+	CHECK(grams(*l, "beaker", "calcium_carbonate") == doctest::Approx(chalk).epsilon(1e-3));
+	CHECK(item(*l, "wet").held_ml() < 0.5); // (then all of it, its pores' water with it)
+	CHECK_FALSE(l->failed());
+
+	auto plain = open(wet_bench(0.0));
+	must(*plain, R"({"do": "hold", "item": "wet", "over": "beaker"})");
+	must(*plain, R"({"do": "pour", "from": "wet", "rate": 1.0})");
+	REQUIRE(plain->advance(60 * 30, why));
+	MESSAGE("water alone: " << item(*plain, "wet").liquid_ml << " mL left");
+	CHECK(item(*plain, "wet").liquid_ml < 0.1);
+}
+
+TEST_CASE("wet solid: a script's pour of all a settled bed's liquid leaves its pores' (Stage 773)") {
+	auto l = open(wet_bench(1.0));
+	settle(*l);
+	const double pores = pores_ml(item(*l, "wet")), water = item(*l, "wet").liquid_ml;
+	must(*l, R"({"do": "pour", "from": "wet", "to": "beaker", "all": true})");
+	const double left = item(*l, "wet").liquid_ml;
+	MESSAGE("poured all: " << left << " mL left of " << water << " (its pores " << pores << "); " << item(*l, "beaker").liquid_ml << " mL poured");
+	CHECK(left == doctest::Approx(pores).epsilon(0.02));
+	CHECK(item(*l, "beaker").liquid_ml == doctest::Approx(water - pores).epsilon(0.01));
+	CHECK_FALSE(l->failed());
+}
+
+TEST_CASE("wet solid: half a wet bed tipped out takes half its pores' liquid, its salt in the liquid's proportion (Stage 773)") {
+	auto l = open(wet_bench(1.0, R"(, "sodium_chloride_aq": {"mol": 0.02})"));
+	settle(*l);
+	const lab::ItemView before = item(*l, "wet");
+	const double pores = pores_ml(before), water = grams(*l, "wet", "water"), salt = dissolved_g(*l, "wet"), chalk = grams(*l, "wet", "calcium_carbonate");
+	REQUIRE(salt > 1.0);
+	must(*l, R"({"do": "tip", "from": "wet", "to": "beaker", "species": "calcium_carbonate", "g": )" + std::to_string(0.5 * chalk) + "}");
+	const double moved = grams(*l, "beaker", "water"), salt_moved = dissolved_g(*l, "beaker");
+	MESSAGE("tipped " << grams(*l, "beaker", "calcium_carbonate") << " g of " << chalk << " g of chalk: " << item(*l, "beaker").liquid_ml << " mL of liquid with it ("
+					   << moved << " g of water of " << water << ", its pores " << pores << " mL), " << salt_moved << " g of salt of " << salt);
+	CHECK(grams(*l, "beaker", "calcium_carbonate") == doctest::Approx(0.5 * chalk).epsilon(1e-6));
+	CHECK(item(*l, "beaker").liquid_ml == doctest::Approx(0.5 * pores).epsilon(0.02));
+	CHECK(salt_moved / salt == doctest::Approx(moved / water).epsilon(0.01));
+	CHECK(grams(*l, "wet", "water") + moved == doctest::Approx(water).epsilon(1e-9));
+	CHECK_FALSE(l->failed());
+}
+
+TEST_CASE("wet solid: a filter funnel drained keeps its paper's pores' water, and a residue's on it too (Stage 773)") {
+	const lab::glass::Vessel *g = lab::glass::find("filter_funnel", 100);
+	REQUIRE(g != nullptr);
+	SUBCASE("water alone") {
+		auto l = open(funnel_bench());
+		must(*l, R"({"do": "attach", "item": "funnel", "to": "flask"})");
+		must(*l, R"({"do": "pour", "from": "water", "to": "funnel", "all": true})");
+		drain(*l);
+		const double left = item(*l, "funnel").liquid_ml;
+		MESSAGE("drained: " << left << " mL in the paper (its pores " << paper_pores_ml() << " mL); " << item(*l, "flask").liquid_ml << " mL of filtrate");
+		CHECK(left == doctest::Approx(paper_pores_ml()).epsilon(0.05));
+		CHECK(left >= g->holds_ml * (1.0 - 0.02));
+		CHECK_FALSE(l->failed());
+	}
+	SUBCASE("a residue on it") {
+		auto l = open(funnel_bench());
+		must(*l, R"({"do": "attach", "item": "funnel", "to": "flask"})");
+		must(*l, R"({"do": "pour", "from": "water", "to": "funnel", "all": true})");
+		must(*l, R"({"do": "tip", "from": "oxide", "to": "funnel", "all": true})");
+		drain(*l);
+		const lab::ItemView v = item(*l, "funnel");
+		MESSAGE("drained with " << v.solid_ml << " mL of oxide: " << v.liquid_ml << " mL in the paper and its residue");
+		CHECK(v.liquid_ml == doctest::Approx(paper_pores_ml() + v.solid_ml).epsilon(0.05)); // (a heap's packing: as much pore as grain)
+		CHECK(v.liquid_ml >= g->drained_ml(v.solid_ml) * (1.0 - 0.02));
+		CHECK_FALSE(l->failed());
+	}
+}
+
+TEST_CASE("measured: a filter paper's pores hold its water: Whatman grade 1, 180 um thick at 87 g/m^2, of cellulose at 1.5 g/cm^3, its pores 68 % of it (Stage 773)") {
+	// Cytiva's Whatman grade 1 (its datasheet; Sigma-Aldrich's and Fisher Scientific's listings): a nominal thickness of
+	// 180 um and a basis weight of 87 g/m^2; drained, its pores are what of the sheet its fibres do not fill
+	const lab::glass::Vessel *g = lab::glass::find("filter_funnel", 100);
+	REQUIRE(g != nullptr);
+	const double porosity = 1.0 - 87e-4 / (180e-4 * 1.5);
+	CHECK(porosity == doctest::Approx(0.678).epsilon(1e-3));
+	CHECK(g->holds_ml == doctest::Approx(paper_pores_ml()).epsilon(1e-9));
+	CHECK(g->holds_ml == doctest::Approx(1.16).epsilon(0.005)); // (a 110 mm circle)
+	CHECK(g->cake_porosity == doctest::Approx(0.5)); // (its residue a heap's: as much pore as grain)
+}

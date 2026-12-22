@@ -163,7 +163,7 @@
 				{"ml": 100, "diameter_mm": 75, "height_mm": 140, "stem_mm": 75, "stem_diameter_mm": 8, "wall_mm": 1.5}
 			],
 			"cone_degrees": 60,
-			"paper": {"herzberg_s": 150, "diameter_mm": 110},
+			"paper": {"herzberg_s": 150, "diameter_mm": 110, "thickness_um": 180, "basis_g_m2": 87, "cellulose_g_cm3": 1.5},
 			"floor_per_wall": 1.0,
 			"pour_ml_s": 10,
 			"cap_bore_mm": 4,

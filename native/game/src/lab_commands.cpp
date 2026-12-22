@@ -2015,6 +2015,10 @@ bool Lab::Impl::cmd_pour(const json &c, std::string &why) {
 			why = refuse("does_not_hold_much_liquid", "\"{id}\" does not hold that much liquid", { { "id", x.id } });
 			return false;
 		}
+		// (Stage 773, GAME_SPEC §11 A wet solid holds its liquid) what its bed's pores hold stays with its bed: "all" is the
+		// liquid free of them, and no amount takes more
+		const double pores = pores_m3(x);
+		wanted = pores > 0.0 ? std::min(wanted, std::max(volume - pores, 0.0)) : wanted;
 		// full tilt until that much has run (at most a minute of the lab past what its rate takes), then upright; or,
 		// "gentle" (Stage 47), a trickle, laid on what is there as a layer of its own
 		const double tilted = std::max(glass::find(x.glassware, x.nominal_ml)->pour_ml_s * 1e-6, 1e-12);
@@ -2026,11 +2030,11 @@ bool Lab::Impl::cmd_pour(const json &c, std::string &why) {
 		double ran = 0.0; // what the drain was given to run: its rate's volume each step, not what evaporation took
 		for (int64_t k = 0; k < most; ++k) {
 			Item &y = items[static_cast<size_t>(from)];
-			const double left = wanted - ran, there = liquid_m3(y);
+			const double held = pores_m3(y), left = wanted - ran, there = liquid_m3(y) - held;
 			if (!(left > wanted * 1e-9) || there <= 0.0) {
 				break;
 			}
-			y.pour_left_m3 = left;
+			y.pour_left_m3 = held > 0.0 ? std::min(left, there) : left; // (Stage 773: no more than is free of its bed's pores)
 			ran += std::min({ full_rate * sim->step_seconds(), left, there });
 			if (!step_once(why)) {
 				return false;
@@ -2189,6 +2193,25 @@ bool Lab::Impl::cmd_tip(const json &c, std::string &why) {
 			tipped_m3 += m3;
 			if (m3 > 0.0 && s < source.amount.size() && size > 0.0) {
 				tipped.push_back({ std::string(table().species(a.species).id), m3, static_cast<double>(source.particles[s]) * static_cast<double>(a.amount.quanta) / static_cast<double>(source.amount[s]) });
+			}
+		}
+		// (Stage 773, GAME_SPEC §11 A wet solid holds its liquid) a solid tipped out of its bed takes its share of the bed's
+		// pores' liquid with it: its solids' volume over the bed's, as its own liquid is, what is dissolved in it in
+		// proportion to the liquid's volume
+		if (what == "tip" && tipped_m3 > 0.0) {
+			const Item &x = items[static_cast<size_t>(from)];
+			const double bed = sediment_m3(x, solid_m3(x)), pores = bed > 0.0 ? pores_m3(x) : 0.0;
+			const double liquid = liquid_m3(source, volume_kelvin(x.cell));
+			const double share = pores > 0.0 && liquid > 0.0 ? std::min(std::min(tipped_m3 / bed, 1.0) * pores / liquid, 1.0) : 0.0;
+			for (size_t s = source.amount.first(); share > 0.0 && s < source.amount.size(); s = source.amount.after(s)) {
+				const SpeciesId id{ static_cast<int32_t>(s) };
+				const SpeciesDef &def = table().species(id);
+				if (source.amount[s] > 0 && (def.phase == Phase::Liquid || def.phase == Phase::Aqueous)) {
+					const int64_t moves = share >= 1.0 ? source.amount[s] : static_cast<int64_t>(static_cast<double>(source.amount[s]) * share);
+					if (moves > 0) {
+						amounts.push_back(SpeciesAmount{ id, Amount{ moves } });
+					}
+				}
 			}
 		}
 		if (!move(items[static_cast<size_t>(from)], items[static_cast<size_t>(to)], amounts, why)) {

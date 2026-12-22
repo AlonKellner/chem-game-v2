@@ -1359,6 +1359,9 @@ struct Lab::Impl {
 	// (Stage 485) the sediment's alone, m^3: its solids (`solid_m3` in all) but what is held up; where some rest off its
 	// floor, what its strata hold
 	double sediment_m3(const Item &x, double solid_m3) const;
+	// (Stage 773, GAME_SPEC §11 A wet solid holds its liquid) the liquid its settled bed holds in its pores, m^3: each
+	// stratum's at its own packing (a grown block's at its own), never more than its liquid
+	double pores_m3(const Item &x) const;
 	double turn_of(const Item &x) const {
 		const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
 		return g != nullptr && x.pours_into >= 0 && !x.inverted ? x.tilt * contents::full_tilt(*g, 1) : x.pours_into >= 0 && x.inverted ? PI : 0.0;

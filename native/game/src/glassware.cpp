@@ -3,6 +3,7 @@
 #include "chem/math.hpp"
 #include "chem/quantity.hpp"
 
+#include "lab/contents.hpp"
 #include "lab/glassware_data.hpp"
 
 #include <nlohmann/json.hpp>
@@ -1055,6 +1056,13 @@ std::optional<Vessel> shaped(std::string_view kind, double nominal_ml, std::stri
 		const nlohmann::json &paper = k->at("paper");
 		v.paper_herzberg_s = paper.at("herzberg_s").get<double>();
 		v.paper_height = paper.at("diameter_mm").get<double>() / 20.0 * chem::portable::cos(v.cone_half_angle); // a quarter-folded circle: its radius the cone's slant
+		// (Stage 773, GAME_SPEC §11 A wet solid holds its liquid) drained, its paper's pores hold their water: its sheet's
+		// volume less its fibres' (its basis weight over cellulose's density), and a residue on it its own pores' at a
+		// heap's packing
+		const double radius = paper.at("diameter_mm").get<double>() / 20.0, thick = paper.at("thickness_um").get<double>() * 1e-4; // cm
+		const double fibres = paper.at("basis_g_m2").get<double>() * 1e-4 / paper.at("cellulose_g_cm3").get<double>(); // cm of fibre
+		v.holds_ml = pi * radius * radius * std::max(thick - fibres, 0.0);
+		v.cake_porosity = 1.0 - contents::PACKING;
 		v.tip_bore = 2.0 * (rs - std::min(t, 0.8 * rs));
 	} else if (kind == "filter_crucible") {
 		// (Stage 85) a sintered glass filter crucible: a flat floor of frit, a straight wall to a plain rim; on a suction

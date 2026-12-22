@@ -105,6 +105,9 @@ struct Vessel {
 	// through a cm2 under a bar; the suction under it, bar (a water pump's). A filter's: what its paper or frit holds
 	// wet when it has drained, mL, and its cake's porosity (the share of a residue's bulk its water fills when drained)
 	double frit_area = 0.0, frit_ml_min_cm2_bar = 0.0, suction_bar = 0.0, holds_ml = 0.0, cake_porosity = 0.0;
+	// (Stage 773) what a filter keeps wet when drained, mL: its paper's or frit's own and a residue's pores (`solid_ml` its
+	// solids' own volume)
+	double drained_ml(double solid_ml) const { return holds_ml + (cake_porosity > 0.0 ? solid_ml * cake_porosity / (1.0 - cake_porosity) : 0.0); }
 	// (Stage 79) a gas syringe's: its plunger's face from fully in (`plunger_least`, cm over its base) to its last mark
 	// (`plunger_most`); the plunger's friction, N, and drag, N s/m; its length and its handle's width, cm; what its lock
 	// holds it with, N

@@ -34,7 +34,7 @@ bool in_reach(const ItemView &x) {
 
 bool pours_into(const ItemView &a, const ItemView &b) {
 	const glass::Vessel *g = a.kind == "vessel" && !a.glassware.empty() ? glass::find(a.glassware, a.nominal_ml) : nullptr;
-	const bool residue = g != nullptr && g->paper_herzberg_s > 0.0 && a.solid_ml > 0.0 && !(a.liquid_ml > 0.1); // (Stage 59: a funnel's residue, scraped)
+	const bool residue = g != nullptr && g->paper_herzberg_s > 0.0 && a.solid_ml > 0.0 && !(a.liquid_ml > g->drained_ml(a.solid_ml) + 0.1); // (Stage 59: a funnel's residue, scraped; Stage 773: wet)
 	return g != nullptr && (!g->outlet || residue) && b.kind == "vessel" && !b.condenser && in_reach(b); // (an outlet's: a drop, Stage 52)
 }
 
