@@ -786,12 +786,12 @@
 			"all_steps": 1114,
 			"most_steps": 123,
 			"samples": 13,
-			"worst": 117.7,
+			"worst": 111.4,
 			"x100": {
 				"all_steps": 660,
 				"most_steps": 115,
 				"samples": 13,
-				"worst": 136.4
+				"worst": 111.6
 			}
 		},
 		"specific_heat": {
