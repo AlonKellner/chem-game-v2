@@ -1871,7 +1871,7 @@ bool Simulation::conduct_heat_once() {
 					}
 				}
 			}
-			// (Stage 692) the faces' heat about each cell's mean over the step, until the means hold (a hundredth of a kelvin)
+			// (Stage 692) the faces' heat about each cell's mean over the step, until the means hold (to a hundredth of what drives them)
 			double off = 0.0;
 			for (const WallHeat &p : planned) {
 				for (const int32_t cell : { p.from, p.to }) {
@@ -1884,10 +1884,10 @@ bool Simulation::conduct_heat_once() {
 				}
 			}
 			double drive = 0.0; // K: the most a planned link's vapour stands off its cell's guess (its dew point's)
-		for (const WallHeat &p : planned) {
-			drive = std::max(drive, p.g > 0.0 ? std::fabs(p.p) / p.g : 0.0);
-		}
-		if (!walled || planned.empty() || off <= std::max(WALL_HEAT_HOLDS * drive, WALL_HEAT_LEAST) || pass + 1 >= WALL_HEAT_PASSES) {
+			for (const WallHeat &p : planned) {
+				drive = std::max(drive, p.g > 0.0 ? std::fabs(p.p) / p.g : 0.0);
+			}
+			if (!walled || planned.empty() || off <= std::max(WALL_HEAT_HOLDS * drive, WALL_HEAT_LEAST) || pass + 1 >= WALL_HEAT_PASSES) {
 				break;
 			}
 		}

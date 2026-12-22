@@ -15,7 +15,7 @@ show; a test in the long tier that runs the bench long enough in one-hour waits,
 | 692.3 | T1 reads a cell's end with its vapour's heat, and the vapour's dew point among its extremes | Done (§3) |
 | 692.4 | A day in one-hour waits: the dew bench and nine others in the long tier; all 104 benches by hand | Done (§4) |
 | 692.5 | The centrifuge's windage read where its hour no longer depends on the step (the inbox, question 160) | Done (§5) |
-| 692.6 | Records; the sanitizers; the cost | §6, §7 |
+| 692.6 | Records; the sanitizers; the cost | §6, §7 done; the sanitizers on the runners |
 
 ## 1. Why the entropy fell
 
@@ -129,7 +129,26 @@ The other 61 moved by under one resolution (soap 0.94 the most).
 
 ## 7. The cost
 
-@@COST@@
+The instructions of the 72 paced experiments (Stage 676's count, as in `docs/TDD_680_WALL_PROFILE_PACE.md` §4), over
+the same counts before Stage 591; the geometric mean of the 72:
+
+| Build | The whole play | Its dearest frame | At 100x | Its dearest frame | Over a quarter dearer, by any count | Over twice |
+|---|---|---|---|---|---|---|
+| 680 | 0.90 | 0.90 | 0.93 | 0.95 | 1 | 0 |
+| **692** | **0.97** | **0.96** | **1.02** | **1.04** | **6** | **0** |
+
+- **It costs some 8 % more** than 680 (10 % at 100x). The dearest by 692's own share: specific_heat 1.09, 1.11, 1.25,
+  1.37 of 680's (its dearest frame at 100x now 1.78 of before 591, where 680 left it at 1.42); gravimetric 1.17 to 1.34;
+  activity_series 1.13 to 1.27; hydrate, ammine, carbonate and magnesium_oxide some 1.15. The cheapest (spectra,
+  divider, capillary) about as they were.
+- **Where it goes** (specific_heat sampled: 2,513 samples of the lab's step): the faces' saturations (`weigh_vapour`,
+  `saturation_fraction` and its `log`, `exp` and `pow`) read once a pass in the heat solve and once more in
+  `deposit_on_walls`, 345 samples under `conduct_heat_once` and 293 under `deposit_on_walls`; `list_faces`, made in
+  both, 52. Not the passes: 90 % of specific_heat's solves hold after one, the rest after two (gravimetric's: 31 %, 0.1 %
+  and 69 % after one, two and three; none needed more).
+- What can be won back without moving a digest (the faces listed once a step, a face's saturation kept between the
+  passes where its temperature has not moved) is pace part 3's, with specific_heat's owed frame (the inbox, 680:
+  "keep specific_heat's owed until part 3 (after 692) has looked at it").
 
 ## 8. Open
 
