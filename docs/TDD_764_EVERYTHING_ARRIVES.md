@@ -32,8 +32,7 @@ Stage 666 notes each vessel's liquid at each step (`note_flows`), and draws a la
   (`take_solids`).
 - **A liquid emptied at once.** Stage 666 drew this as it was, at once. Now it is drawn from what the vessel last held,
   going (`take_liquid`: its layers, species, volume of mixing and surface).
-- **What a liquid is** (`Flowing::tint`). A step that changes any of its liquid or dissolved species by
-  `TINT_AT_ONCE` (a tenth) of itself starts a tint. The species are drawn from what was drawn then to what they are, a
+- **What a liquid is** (`Flowing::tint`). A step that changes its liquid or dissolved species so that its colour through 3 cm changes by 4 % of the light at some wavelength (`TINT_PATH_CM`, `TINT_SEEN`, by each species' own molar absorptivity) starts a tint. The species are drawn from what was drawn then to what they are, a
   share of the way (`mixed`), for the item and for each layer where the layer count held. With an arrival as well
   (an indicator poured in), both go over the same time. One that starts during another starts from what is drawn.
 

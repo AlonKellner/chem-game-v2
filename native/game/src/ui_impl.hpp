@@ -937,7 +937,7 @@ struct Ui::Impl {
 		struct Tint { double since = -1.0; std::vector<SubstanceView> from; std::vector<std::vector<SubstanceView>> layers; };
 		Tint tint;
 	};
-	static constexpr double TINT_AT_ONCE = 0.1; // (Stage 764) a liquid species changed by this share of itself in one step: at once
+	static constexpr double TINT_PATH_CM = 3.0, TINT_SEEN = 0.04; // (Stage 764) a colour changed at once: through 3 cm, by 4 % of the light // (Stage 764) a liquid species changed by this share of itself in one step: at once
 	static constexpr double ARRIVE_S = 0.3;
 	static constexpr double RUNS_ON_S = 0.1; // steps noted further apart than this, on the screen's clock, are no flow (a design number)
 	bool arriving() const; // a layer is still coming in some vessel (the screen is composed at every frame until it is in)

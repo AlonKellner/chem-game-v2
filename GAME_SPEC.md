@@ -5069,7 +5069,7 @@ of every ray through its area, and its colour is their average (a box filter).
       else a vessel gains or loses at once: its solids (a heap tipped in rises from its floor, one taken out sinks to it,
       every amount of them together: its strata, slabs, held sizes and species, its level with them); all its liquid
       emptied at once, drawn from what it last held, going; and what its liquid is, changed at once (an indicator turned,
-      a starch stirred in, the iodine clock's turn: one of its species by a tenth of itself in one step), drawn from what
+      a starch stirred in, the iodine clock's turn: in one step, its colour through 3 cm by 4 % of the light at some wavelength, by its species' own absorptivities), drawn from what
       was drawn then to what it is, its species (so its colour) a share of the way. Over the same 0.3 s. A floor, never
       in the way of a law that takes its own time (Stage 697's blend: a change spread over steps is not at once); a fall
       drawn (Stage 720's tip) is the fall's own.
