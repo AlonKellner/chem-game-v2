@@ -411,6 +411,13 @@
 			"tests": ["measured: malachite at Koga's isothermal run", "sources: malachite's activation energy lies in Seguin's range"]
 		},
 		{
+			"data": ["reactions.json/reactions/magnesium_oxide_dissolution/kinetics/*"],
+			"measured": "(Stage 786) MgO dissolving in hydrochloric acid at its surface: 1.2e-4 mol/m2/s at pH 1 and 30 C (Segall, Smart and Turner 1978, J. Chem. Soc. Faraday Trans. 1 74, 2907, as tabulated by Fedorockova and Raschman 2006, Chem. Listy 100, 337, Table I; 5e-4 in acid stronger than pH 1, consistent with) half order in the hydrogen ions (0.47-0.49, the same table; Raschman and Fedorockova 2008, Chem. Eng. Sci. 63, 576: 0.4-0.7), the activation 57 kJ/mol in HCl (Bugajski and Gamsjager 1986, Monatsh. Chem. 117, 763, as cited by Aguilar-Pozo et al. 2024, Sep. Purif. Technol. 353, 128406). The prefactor set so the law gives 1.2e-4 at 0.1 mol/kg and 303.15 K. Secondary sources only (low confidence)",
+			"licence": "facts",
+			"doc": ["Magnesium oxide in acid (Stage 786)"],
+			"tests": ["measured: magnesium oxide dissolves in acid at Segall's rate, half order in the hydrogen ions (Stage 786)"]
+		},
+		{
 			"data": ["reactions.json/reactions/copper_oxide_dissolution/kinetics/*"],
 			"measured": "Majima et al. 1980, as cited by Nicol and Akilan (low confidence); half order in the acid between 0.2 and 0.8 M and its rate at 0.2 M, refitted (Stage 63; again at Stage 129, the acid settled at its temperature) in the free hydrogen ions of the model's own sulfuric acid, its bisulfate held back: order 0.5049, the activation 69 kJ/mol in the acid less the bisulfate's shift with temperature; again in Stage 321, with the mixing terms: order 0.5018, 70.225 kJ/mol, 1.6902e8", "licence": "facts",
 			"doc": ["Majima"],
