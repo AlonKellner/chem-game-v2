@@ -1,0 +1,72 @@
+{
+	"format": "chem-smooth-record/1",
+	"id": "nernst",
+	"unresolved": 0,
+	"million_samples": 17,
+	"rows": [
+		{
+			"step": 2,
+			"title": "The rods and the leads",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 19.5,
+			"tiles": 5
+		},
+		{
+			"step": 2,
+			"title": "The rods and the leads",
+			"thing": "zinc_beaker",
+			"frames": 1,
+			"eye": 13.7,
+			"tiles": 5
+		},
+		{
+			"step": 5,
+			"title": "Ten times weaker",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 19.5,
+			"tiles": 17
+		},
+		{
+			"step": 7,
+			"title": "A hundred times weaker",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 19.5,
+			"tiles": 13
+		},
+		{
+			"step": 9,
+			"title": "A thousand times weaker",
+			"thing": "the screen's own",
+			"frames": 1,
+			"eye": 57.1,
+			"tiles": 8
+		},
+		{
+			"step": 11,
+			"title": "Copper against copper",
+			"thing": "c1",
+			"frames": 1,
+			"eye": 21.9,
+			"tiles": 10
+		},
+		{
+			"step": 11,
+			"title": "Copper against copper",
+			"thing": "the screen's own",
+			"frames": 3,
+			"eye": 131.6,
+			"tiles": 19
+		},
+		{
+			"step": 13,
+			"title": "Plain copper sulfate",
+			"thing": "the screen's own",
+			"frames": 3,
+			"eye": 131.6,
+			"tiles": 20
+		}
+	]
+}

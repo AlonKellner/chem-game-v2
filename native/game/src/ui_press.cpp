@@ -709,8 +709,9 @@ auto Ui::Impl::press(float x, float y) -> void {
 			return;
 		}
 	}
-	if (hit < 0 && BENCH.has(x, y) && !guided()) {
-		if (const std::string on = tubing_at(x, y); !on.empty()) { // (Stage 97) a laid tubing: chosen, its button beside it
+	if (hit < 0 && BENCH.has(x, y)) {
+		// (Stage 97) a laid tubing: chosen, its button beside it; (Stage 673) under a tutorial too, where a step asks for it
+		if (const std::string on = tubing_at(x, y); !on.empty() && (!guided() || asks_click("tubing:" + on))) {
 			tubing_chosen = on;
 			tubing_menu = Rect{ x + 10, y - 30, 84, 24 };
 			return;

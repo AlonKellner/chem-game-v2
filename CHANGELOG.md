@@ -17,6 +17,200 @@
   - The rows that remain at those gestures are a panel's command moving contents at once (a tip, a fill to the mark),
     seen on the vessel held over the other now that Stage 647 holds it there; they stand with their owner.
 
+## 0.688.6 (2026-12-21, Stage 678; what the commit gate's budget leaves)
+
+- `docs/TDD_678_WHAT_THE_BUDGET_LEAVES.md`. Tooling only: no behaviour of the lab and no record moves.
+- **An entry this Mac never timed costs what GitHub's runners measured** (fetched once a day), not a guess of 5 s: a change
+  that reaches everything runs 2,246 entries in the same budget in place of 1,984.
+- **An entry whose own test or data file the branch changed runs whatever the budget**, up to one more budget of them.
+- **The gate names what it left out**: how many, and the file with every name (`Testing/left_out.txt`).
+- **The long experiments' instructions are held once a day** on main, when this Mac is quiet (`tools/pace_daily.py`); one
+  dearer than its record is an alarm to the inbox with the stages landed since the last hold.
+- `tools/reads_audit.py`: the files a cached entry reads that its key does not name. Of 3,225 entries, 19 did (a corpus, two old
+  saves, the shader, every bench ...): a change to one left a stale pass standing. All 19 keys name them now, and a test
+  binary's entry holds what its own source names whether the impact map has it or not.
+- **The train's conductor starts again when any tool it has loaded changes**, not `train.py` and `land.py` alone: Stage 667's
+  list of main's failures never reached the one that ran, and Stage 668 failed its train on `carry_record`.
+- **A failure a remote run showed on main's tip is kept a day**: a hundred remote runs are read, not thirty (four hours).
+- **An alarm the inbox answered is quiet a day**, or until the stage its answer names has landed and main still fails with it.
+- **A text given to `make`** (`SUMMARY=`, `QUESTION=`, `WHY=`, ...) **reaches its tool letter by letter**: "$10" arrived as "0".
+- **One full smooth walk a stage** (the user, 2026-12-21; `docs/WORKFLOW.md`): a second one is warned of as it starts.
+
+## 0.688.5 (2026-12-21, Stage 682; remote runs give way to the trains)
+
+- `docs/TDD_682_REMOTE_RUNS_GIVE_WAY.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A remote run of more than one job is held on this Mac** while a train is at GitHub's twenty runners and remote runs
+  have six jobs already (`tools/remote_hold.py`): pushed in turn, after three hours at most. It says what it waits for and
+  how many are ahead, and outlives the session that asked. `REMOTE_PRIORITY=1`: past it, for a fix of main's red.
+- **A newer run of the same command on a branch cancels the older** (`REMOTE_KEEP=1` keeps both).
+- **A run says what it will cost** where its command ran before, and a walk of every experiment always (some 464
+  runner-minutes). `smooth_record.py`, `shares.py` and `flame_study.py` refuse an argument they do not know.
+- `tools/ci.py waits SINCE [UNTIL]`: how long the trains' jobs and the others' waited for a runner.
+
+## 0.688.4 (2026-12-22, Stage 684; the table of smells in the game's data, and its reader)
+
+- `docs/TDD_684_SMELL_TABLE.md` (T-SMELL-5d; R-SMELL-1, R-SMELL-8). Nothing shows a smell yet: no digest, record or
+  session moves.
+- **`data/smell/table.json`** (the user, 2026-12-21: "Publish them"; licence by the inbox): 1,171 compounds, 1,170
+  with their composed words (up to six, from every source together), 685 odourless, 579 looks of sixteen numbers;
+  thresholds, pleasantness and irritants by column under their sources. A part of its own under CC BY-NC 4.0
+  (`data/smell/LICENSE.md`, `CREDITS.md`), a file beside the game and not in the binary: a copy without it is whole
+  and nothing smells. Baked by `make smell-bake NAME=wide16` (Stage 659's table), never edited by hand.
+- **Its check** (`tools/smell_rows.py`; ctests `smell_rows`, `smell_rows_self_test`): a gas or vapour of the game
+  with neither a row nor a place among the odourless fails with the command to run (`make smell-row ID=`); a settled
+  row changed and not baked again fails; ten entries of `data/sources.json` (`from_structure`, `from_words`) and the
+  part's entries not stale where it is absent (`check_sources.py` `PARTS`).
+- **Its reader** (`lab/smells.hpp`: `Smells::read`, `of_species`, `named`, `odourless`, `without`) and `chem_tool
+  smell [SPECIES|NAME...]`; a package carries the part's licence and credits where the copy has it.
+- **What others wrote taken out**: the labels copied from fragrance lists out of the records and the lab's rows (the
+  scores stay); Haz-Map's numbers out (its terms unread).
+
+## 0.688.3 (2026-12-21, Stage 676; what an experiment costs is held in instructions, at its own land)
+
+- `docs/TDD_676_PACE_IN_INSTRUCTIONS.md`. Tooling only: no behaviour of the lab and no record of the lab's moves.
+- **Each experiment's cost is held by the instructions it takes, a quarter over its record** (`data/pace.json`'s
+  `work_all`, `work_most`; `rules.work_over`), in place of its CPU's share of a half where the machine counts them (the
+  Mac): the same within 0.3 % under any load, where the CPU's seconds move by half. A ceiling only falls, unless the user
+  accepts a slower pace (`make pace-work ONLY=... WHY='Stage N: ... (the user, DATE)'`).
+- **`make land` holds the short experiments** (`make pace-hold`, about a minute) where the branch changed the game or its
+  data: the commit gate's budget leaves the dearest out, and GitHub's runners count no instructions.
+- **A slowdown known is a second ceiling** (`owed`, with who owes the fix), said at the gate's end and held in its
+  turn within a twentieth: the 31 experiments Stage 591 made over a quarter dearer, their ceilings from before it. It takes the place of `check_pace.py`'s `CPU_KNOWN` (Stage 668).
+- **A branch's tip is asked of `git ls-remote`** by `commit_gate.py ask`; the shared GitHub reader answers no `fresh` read
+  from its cache and serves nothing over ten minutes old near its limit, now 60 questions a minute; `remote.py wait`
+  asks less often of an older run (Wall's and Artifact's reports: branches just pushed were refused their gate).
+- **A gate's pass is kept for the tree it ran**, not for a commit made while it ran (`gates.sh`).
+
+## 0.688.2 (2026-12-21, Stage 673; Nernst's equation, the entropy of dissolving, Hess's law)
+
+- `docs/TDD_673_NERNST_ENTROPY_HESS.md` (T-Y1-1, R-Y1-1; experiments 24, 45 and 48).
+- **Two experiments**: `nernst` (a cell's voltage as its copper is diluted; two copper concentration cells) and `entropy`
+  (ΔH, ΔS and ΔG of dissolving potassium nitrate). `solution_heat`'s report asks also for the heat of hydration.
+- **A salt bridge taken off keeps its gel.** It ran out into the two beakers, some 3.5 mL into each.
+- **A command given while liquid spills onto the floor is no longer refused** ("cannot leave the world"), and a beaker
+  brought to its brim by a tubing let go no longer breaks an invariant.
+- **A laid tubing is chosen by a click under a strict tutorial**, in a step that asks for it, and reached by the
+  keyboard everywhere.
+
+## 0.688.1 (2026-12-21, Stage 659; a look from several starts, a description from every source, an edge that learns its softness)
+
+- `docs/TDD_659_SMELL_STARTS_AND_SOURCES.md` (T-SMELL-5c2; R-SMELL-9, R-SMELL-1). Research tools only
+  (`tools/smell/`, outside every gate): the game is as it was, no digest or record of it moves.
+- **The edge's two softnesses** (the user's design, 2026-12-21: "I approve of the learned soft edge parameters"):
+  a width set before the morph (wider where the bands are stretched, so it varies within a picture) and a width
+  laid on after it (the same everywhere), each added to the pixel's, each with an effect whatever the other is
+  (`procedural.edge`, `soft_of`; `viz/bands.glsl` `u_soft`, `u_after`). A look that learns them is sixteen numbers
+  (`make smell-found EDGE=two`); none of the kept tables moves.
+- **The pilots on the lab's 43** (the stage's TDD, sections 3 to 8): two starts agree 0.47 in colours and 0.26 in
+  knobs; the plain median of five starts loses recognition (0.79) where each row from its most central start keeps
+  it (0.90, polished 0.95); neither the picture's size nor its edge moves the scores; each number taken out; a
+  price on the form's numbers (the user's L1, on shape knobs only) brings nothing to rest at nothing up to 0.3 and
+  removes the softness first above it; what the four sources cover.
+- **The finder's handles**: `make smell-found START=<table> RATE=` (a polish), `PIN='name=value,...'` (numbers held
+  for every row), `SIDE=` (the picture's size), `L1=` (the price, default none).
+- **The knobs' panel** (`make smell-knobs`, `build/smell/knobs.html`): every number of a row a slider, any taken
+  out, kept tables' rows to begin from, drawn live by the shader. Local only.
+- **A compound described by every source together** (`smell/described.py`; the user, 2026-12-21): one prompt of
+  the six words most said, each source by its trust (how well it is found again by the others: Dravnieks 1.15,
+  PubChem and the fragrance labels 1.0, Keller 0.37), the sources and their agreement kept with the row; a
+  compound only compared to a chemical ("amine-like") takes that chemical's own row's words, and says so. 1,127
+  of the wide rows are described (867 before), 145 of them by what they are like.
+- **One table of several starts** (`make smell-middle`; `learned.middle_of`, `agree`): each row from its most
+  central start, then polished (`make smell-found START= RATE=`; the wide table a part at a time). On the lab's
+  43, five starts: recognised 0.903 (one start: 0.82 to 0.93); two such tables agree more than two starts do.
+- **A number at rest** (`make smell-rest`; `tell.rested`, `at_rest`, `changed`; the user's zeroing rule): a
+  softness at nothing only where under 2% of the pixels change, curl, wiggle, breakup and roughness where the
+  look stays the same in kind, a row's switch kept only where it loses no sighting by the finder's own encoder.
+  On the lab's table 1.86 of a row's 6 such numbers go to nothing and the recognition by the scoring encoder
+  rises 0.020 ± 0.005 (the strict reading, pixel by pixel for all: -0.012 ± 0.005).
+- **The wide table** (`wide16`, 578 looks, and the lab's `lab16`; five starts, their middle, a polish, numbers at
+  rest; about six hours of the GPU in holds of under fifteen minutes): against Stage 654's, a sighting finds its own
+  look 0.624 of the time (0.562), 6 pairs the same to the eye (23), recognised by red-blind, green-blind and no-hue
+  eyes 0.40, 0.43, 0.29 (0.37, 0.38, 0.20); a mixture's walk a little less in order (0.887, 0.924). The lab's 43:
+  0.942 (0.826). Recorded in `bench/smell/tell.json`.
+
+## 0.688.0 (2026-12-21, Stage 688; a model as the beginner)
+
+- `docs/TDD_688_A_MODEL_AS_THE_BEGINNER.md`. No behaviour of the lab, no picture and no record moves.
+- **`tools/beginner.py EXPERIMENT`**: a model plays an experiment's tutorial by text as a first-year student would, given the
+  screen and nothing else, and reports apart what it could not do and what it did not understand, in the words that
+  confused it, with the replay's frame. By hand only, on the user's plan, one at a time, within an action and a token limit.
+- **It is asked first what it knows of the project and which tools it has**: anything but the game's one tool, or a word of
+  the project, and it does not play.
+- **Its first run stopped at "Click 10x on the clock"**: the screen shows no "10x". Played by text, the clock's slider now says
+  how it is set, and a click on the card's words is answered. The card's note is named "about the clock" to a screen reader.
+- **A screen reader and a play by text name a vessel's glassware** ("buffer, volumetric flask"), where every one was a "vessel":
+  the second tutorial it played says "Click the volumetric flask", and it could not tell which of nine that was.
+
+## 0.686.1 (2026-12-21, Stage 671; a supply from the cabinet is the hand's at its click again)
+
+- `docs/TDD_671_CABINET_AT_ITS_CLICK.md`. Stage 588's fix-forward: main's carry records (`carry_record`,
+  `carried_gpu.json`) failed on the mark "across".
+- **A supply taken from the cabinet is the hand's at its click**, as before Stage 588. Stage 588 had made it wait for the
+  pointer to move, as a burner on the bench clicked for its valve waits under its gauze. Its change of layer and the
+  hand's ease then came in its carry's first frames, torn. What stands on the bench still waits (Stage 588).
+
+## 0.686.0 (2026-12-21, Stage 686; the game played by text)
+
+- `docs/TDD_686_PLAYED_BY_TEXT.md` (GAME_SPEC §13.21, D35). No behaviour of the lab, no picture and no record moves.
+- **`chem_tool play EXPERIMENT`**: the game played by lines of text: a line in for what a hand does (click, right, drag, hover,
+  wheel, type, key, wait), what the screen then shows out, by the names of the element tree. It gives nothing a player
+  could not see, and its journal replays in the game.
+- **`report stuck: ...` and `report confused: ...`** tell the makers apart what a player could not do and did not understand,
+  with the step and the replay's frame.
+- **A screen reader reads a chosen item's label and reading**, where it said the word of the item's first button ("base,
+  vessel, stir"): found by playing titration by text.
+- **No unseen buttons**: a click on the word "tap" of a chosen burette no longer stirs it, and the pour menu's buttons are in
+  the element tree only where they are drawn.
+- **`tools/play.py`** keeps a game open between a session's shell calls (`docs/WORKFLOW.md`, "Playing by text").
+
+## 0.685.4 (2026-12-21, Stage 663; a wall's junctions continuous where its means meet)
+
+- `docs/TDD_663_WALL_JUNCTIONS.md` (GAME_SPEC §6 "The wall"; a fix-forward of Stage 591; the inbox on the user's
+  behalf, request 106).
+  - **A wall's junctions are continuous.** The floor's and the split's conductance was the steady heat over the steady
+    means' difference, with a pole where the means meet while heat still runs: a warm tube cooling in ice water had its
+    floor go 12.35, 13.22, 11.84, 12.38, 10.61 C from second to second. Now the least-squares conductance of that ratio
+    and the glass's own admittance there (`Profile::admittance_w_k`): the ratio where it is the glass's own, the glass's
+    own where the means meet, nought where heat and difference disagree.
+  - A test holds it: the tube's cells never bend from second to second (past its first 20 s, under 0.05 K; on main 3.46).
+    Stage 411's limit as it was (its two labs 1.6e-8 K apart).
+  - **Two Simpson parts to a decay length** (Stage 653's, held back for this): the demo's step 6.54 M -> 6.25 M
+    instructions (+15.8 % over main before 591).
+  - Records: 11 and the demo's session moved readings beyond their resolution, listed for the user (`make approvals`):
+    four ice baths melt less (alum's by 0.4 g over its run, 38 of its resolution), magnesium oxide's crucible 0.9 C
+    hotter (9), the demo's flask 0.09 g more water (9).
+  - Quota's most steps in a sample stay within its pace record, not made again: 200 of 202.4 at 100x, 212 of 213.4.
+
+## 0.685.3 (2026-12-21, Stage 674; the code MIT, the data CC BY 4.0, every source credited)
+
+- `docs/TDD_674_LICENCES.md` (T-LIC-1, R-LIC-1; the user's choice). No number changes and no record moves.
+  - **Licences:** `LICENSE` (MIT), `data/LICENSE.md` (CC BY 4.0; `data/smell/` apart), `THIRD_PARTY.md`. Every package carries them,
+    and every trust page says them. fdlibm's notice, missing from `math.cpp`, is kept.
+  - **Credits:** `data/CREDITS.md`, written from `data/sources.json` (`tools/credits.py`; ctest `credits_drift`).
+  - **The 32 entries whose terms were not read are read.** Five sets of values are under terms that forbid passing them on
+    (permanganate, iodine and triiodide, C2* against CH*, water's and air's rows): marked, named in the data's licence, and replaced next.
+
+## 0.685.2 (2026-12-21, Stage 681; how the engine is evaluated, and on what)
+
+- `docs/TDD_681_EVALUATION_PROTOCOL.md`, `docs/EVALUATION.md`. Documents only: no behaviour of the lab and no record moves.
+- **The engine is to be judged on 60 published, independently repeated experiments it was not fitted to**: 12 for
+  development, 24 for validation, 24 for a sealed test set. What qualifies, how they are chosen, what is excluded because
+  our data already holds it, and the score with its baseline are fixed before any of them is run.
+
+## 0.685.1 (2026-12-21, Stage 668; the golden records run again when the game's code changes)
+
+- `docs/TDD_668_SCRIPTS_KEYED_BY_THEIR_BINARY.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A script entry is keyed by the binaries of the tree it runs, wherever its command names them**
+  (`gate_cache.tree_binaries`). Every golden record (`verify_golden.*`), the carry records and the `chem_tool_*`
+  checks run `chem_tool` inside `sh -c "..."`, and were keyed by their `reads:` labels alone: a land that changed the
+  game's code and no data left their cached passes standing, so the records did not judge it (Stage 597's rule).
+  `carry_record` failed on main unseen so (the inbox, 2026-12-21). Now they run whenever `chem_tool` changes, or by
+  their reach where the impact map has them.
+- **Three CPU floors known to be missed since Stage 591** (`carbonate`, `hydrate`, `solution_heat`: about half their speed;
+  Wall owes the fix) are said at the gate's end (`!! pace: ...`) and do not fail it (`check_pace.py`, `CPU_KNOWN`; the
+  inbox, request 123). Their steps and digests, and every other floor, fail as before.
+
 ## 0.685.0 (2026-12-21, Stage 685; a tutorial followed without seeing its card)
 
 - `docs/TDD_685_TUTORIAL_WORDS.md` (GAME_SPEC §13.18, D28; R-TEACH-5). No behaviour of the lab, no picture and no record moves.
