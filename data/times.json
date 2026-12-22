@@ -13,7 +13,7 @@
 			"minutes": 36
 		},
 		"ammine": {
-			"screen_s": 582.2,
+			"screen_s": 583.5,
 			"reading_s": 588.0,
 			"minutes": 20
 		},
@@ -189,7 +189,7 @@
 		},
 		"glassware": {
 			"screen_s": 229.3,
-			"reading_s": 476.0,
+			"reading_s": 475.0,
 			"minutes": 12
 		},
 		"gravimetric": {
@@ -213,7 +213,7 @@
 			"minutes": 5
 		},
 		"hydrogen_volume": {
-			"screen_s": 3432.1,
+			"screen_s": 3433.4,
 			"reading_s": 126.5,
 			"minutes": 59
 		},
@@ -318,7 +318,7 @@
 			"minutes": 6
 		},
 		"rate": {
-			"screen_s": 69.2,
+			"screen_s": 68.0,
 			"reading_s": 181.0,
 			"minutes": 4
 		},
@@ -383,7 +383,7 @@
 			"minutes": 10
 		},
 		"solubility": {
-			"screen_s": 6259.5,
+			"screen_s": 6262.0,
 			"reading_s": 381.5,
 			"minutes": 111
 		},
@@ -438,7 +438,7 @@
 			"minutes": 4
 		},
 		"thermometer_ideal": {
-			"screen_s": 33.9,
+			"screen_s": 35.2,
 			"reading_s": 123.5,
 			"minutes": 3
 		},
