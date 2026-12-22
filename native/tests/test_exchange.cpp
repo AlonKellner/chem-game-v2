@@ -405,6 +405,31 @@ TEST_CASE("exchange: a gas's layer lies at the end its weight takes it to, its p
 	CHECK(low > 0.9);
 	CHECK(high < 0.05);
 	CHECK(mean == doctest::Approx(0.3).epsilon(0.03));
+	// a thin layer (a hundredth of its gas, far thinner than its edge) holds its own by height too: its end is no half of
+	// the pure gas
+	{
+		World::Builder bt(builtin_species());
+		const CellId ft = bt.add_rigid_cell("flask", 250e-6), at = bt.add_cell("air"), rt = bt.add_reservoir("room", 293.15);
+		bt.add_edge(ft, at, PHASES_GAS);
+		bt.add_edge(ft, rt, PHASES_NONE, 1000.0);
+		bt.set_amount(ft, builtin::nitrogen, mol(0.99 * gas)).set_amount(ft, builtin::hydrogen, mol(0.01 * gas)).set_temperature(ft, 293.15);
+		bt.set_amount(at, builtin::nitrogen, mol(1.0)).set_temperature(at, 293.15);
+		auto wt = bt.build(&why);
+		REQUIRE_MESSAGE(wt.has_value(), why);
+		REQUIRE(wt->set_gas_layer(ft, { builtin::hydrogen.index, -1, -1, -1 }, 0.1, 0.1, 0.0) == Refusal::None);
+		const CellState st = wt->snapshot_cell(ft);
+		wt->settle_layer(ft, st, 1.0 / 60.0);
+		double thin = 0.0, top = 0.0;
+		for (int i = 0; i < n; ++i) {
+			REQUIRE(wt->gas_at(ft, st, 0.1 * (i + 0.5) / n, x));
+			thin += x[static_cast<size_t>(builtin::hydrogen.index)] / n;
+			top = x[static_cast<size_t>(builtin::hydrogen.index)];
+		}
+		MESSAGE("a hundredth of hydrogen: " << top << " at its top, " << thin << " by height (the cell's 0.01)");
+		CHECK(thin == doctest::Approx(0.01).epsilon(0.05));
+		CHECK(top < 0.25); // (its edge a tenth of its height: some sixteen times its share; read as one, 0.53)
+		CHECK(top > 0.01);
+	}
 	// it mixes at its rate: a second at 1/s, e^-1 of it left
 	REQUIRE(world->set_gas_layer(flask, co2, 0.1, 0.1, 1.0) == Refusal::None);
 	world->settle_layer(flask, state, 1.0);

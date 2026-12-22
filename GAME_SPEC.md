@@ -1864,7 +1864,9 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   made in its liquid) lies as the layer; of what went, the layer's share at its mouth went from it; it mixes at its rate
   (a vessel warmer than the room's air convects, a fifth of `(g ΔT/T H)^½` over `H`; a stirrer at once) and its edge, an
   error function's, widens as `(π D t)^½` (at least a tenth of its height). At height `z` its share is `erfc((z − h) /
-  w) / 2` (from the top, light), `h` its moles' share of the gas's height; its mean by height is the cell's. Its
+  w) / 2` (from the top, light), `h` its moles' share of the gas's height, scaled where the edge is wider than the layer
+  to hold `h` by height (a trace reads its depth over its edge's at its end, not half the pure gas); its mean by height
+  is the cell's. Its
   exchange reads its gas at its mouth's height (tipped, its lip's, `H cos θ`; upside down, its floor), never against the
   cells' means nor past them (the world's entropy is the means', T2), and its buoyant drive is its density there. A
   vessel tipped over another, its layer heavier than the room's air, opens its mouth into the other's gas: what it pours

@@ -1013,7 +1013,8 @@ double half_erfc(double u) {
 // (Stage 753, GAME_SPEC §6 Gas layers) a gas cell's profile by height: its layer's gases (y, the cell's own mix of them)
 // lie `layered` mol deep at the end their weight takes them to, the rest (its other gases, and its layer's gases beyond
 // the layer, mixed) over them; between, an error function's edge of width sqrt(pi D age), D the layer's first gas's in
-// air (at least a tenth of its gas's height: the plume it came in by mixed that much). Its fractions at z into `out`
+// air (at least a tenth of its gas's height: the plume it came in by mixed that much), its integral the layer's depth.
+// Its fractions at z into `out`
 // (sized to the table, nought where none) and the layer's share there; false: no gas
 namespace {
 
@@ -1049,7 +1050,13 @@ bool profile_at(const SpeciesTable &table, const CellMeta &m, const CellState &s
 	const bool heavy = layer_mass > (all_mass - l * layer_mass) / (n - l);
 	const double deep = m.gas_height * l / n, d = gas_diffusion(table, SpeciesId{ m.layer_species[0] }, 293.15);
 	const double edge = std::max(std::sqrt(3.14159265358979323846 * d * m.layer_age), 0.1 * m.gas_height);
-	share = half_erfc(((heavy ? z : m.gas_height - z) - deep) / edge);
+	// (its edge's integral over its height, deep's at most: a layer thinner than its edge spreads, its end no more than its
+	// thickness over its edge's of the pure gas; read as one, half the pure gas at its end however little it held, a
+	// trace of hydrogen made at the top of a fizzing beaker left as half of what crossed, and steps a twentieth as long)
+	const auto antiderivative = [](double u) { return u * 2.0 * half_erfc(u) - chem::exp(-u * u) / 1.7724538509055160273; };
+	const double held = 0.5 * edge * (antiderivative((m.gas_height - deep) / edge) - antiderivative(-deep / edge));
+	const double scale = held > deep ? deep / held : 1.0;
+	share = scale * half_erfc(((heavy ? z : m.gas_height - z) - deep) / edge);
 	for (size_t s = state.amount.first(); s < state.amount.size(); s = state.amount.after(s)) {
 		const SpeciesId id{ static_cast<int32_t>(s) };
 		if (table.species(id).phase != Phase::Gas) {

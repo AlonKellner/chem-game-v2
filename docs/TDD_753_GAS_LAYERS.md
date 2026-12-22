@@ -65,6 +65,11 @@ what it pours lands there (Stage 721 drew it falling; it now arrives) and lies a
 
 ## 4. Findings
 
+- The profile first read its edge as one at its end: half the pure gas there however little the layer held. A trace of
+  hydrogen made at the top of a fizzing beaker (copper_cycle's magnesium) left as half of what crossed, and the steps
+  the guide (Stage 117) took to follow it were a twentieth as long: 7.4 times the work. The edge is scaled to hold the
+  layer's depth (its integral over the height, deep's at most): a hundredth's top reads 0.16, not 0.53.
+
 - The layer's state first touched its cell each step (its age moves each step), and a touch is the cell's solve made
   again: alum's work 2 to 55 times its record's. Nothing kept of a cell's matter reads its layer: no touch.
 
