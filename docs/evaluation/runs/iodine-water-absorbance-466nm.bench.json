@@ -1,0 +1,11 @@
+{
+	"format": "chem-bench/2",
+	"note": "The evaluation's validation case iodine-water-absorbance-466nm (docs/evaluation/cases.json): Pai's 0.224 mmol/L iodine in water, 1 cm, 466 nm, 25 C. 3.5 mL in a 1 cm cuvette: 3.5 g of water, and 7.84e-7 mol of iodine in it (0.224 mmol/L of 3.5 mL).",
+	"grid": [56, 30],
+	"room": { "celsius": 25.0, "air_mol": 1000 },
+	"items": [
+		{ "id": "spec", "kind": "spectrophotometer", "nm": 466, "at": [32, 22] },
+		{ "id": "c0", "kind": "vessel", "glassware": "cuvette", "volume_ml": 5, "wall": "glass", "wall_g": 4, "celsius": 25.0, "at": [23, 22], "contents": { "water": { "g": 3.5 } }, "label": "blank: water" },
+		{ "id": "c1", "kind": "vessel", "glassware": "cuvette", "volume_ml": 5, "wall": "glass", "wall_g": 4, "celsius": 25.0, "at": [25, 22], "contents": { "water": { "g": 3.5 }, "iodine_aq": { "mol": 7.84e-7 } }, "label": "iodine in water, 0.224 mmol/L" }
+	]
+}

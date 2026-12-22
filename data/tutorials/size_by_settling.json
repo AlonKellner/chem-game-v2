@@ -46,7 +46,7 @@
 		},
 		{
 			"title": "Beads in, stirred",
-			"text": "Pick up the beaker of beads, click the cuvette, and click \"tip in the solid\". Right-click the cuvette and click \"stir\".",
+			"text": "Pick up the beaker of beads, right-click the cuvette, and click \"tip in the solid\". Right-click the cuvette and click \"stir\".",
 			"why": "Stirred, every size is spread through the whole depth. The beads do not absorb: they scatter light out of the beam, so it reads an absorbance.",
 			"checks": [
 				{"text": "the beads in the cuvette", "when": {"item": "beads", "species": "polystyrene", "below_g": 0.0001}},
