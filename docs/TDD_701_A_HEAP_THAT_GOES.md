@@ -65,4 +65,4 @@ are main's (20.9 at 41.7 s among them, as on main).
 | 701.2 | heating_curve walked here | Done |
 | 701.3 | dew walked, once Stage 695 (the experiments left to themselves) is on main | |
 | 701.4 | The full walk on the runners, on the final commit; the gate | |
-| 701.5 | The sign-off | |
+| 701.5 | The sign-off: the inbox, on the user's behalf (request 236); dew's walk and the full walk still to run, a new or worse row to the inbox | Done |
