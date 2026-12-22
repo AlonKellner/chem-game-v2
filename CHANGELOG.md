@@ -1,12 +1,5 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 829; a validation case's misread noted)
-
-- `docs/evaluation/VALIDATION.md`: the silver chloride in ammonia case's harness misreads (its "before" comes after the
-  dissolving: the engine dissolves 0.136 mol/L against 0.147); its score stands (EVALUATION.md §4: no mend after a
-  reading; the inbox's question 421, with the user). Cases still to be written take a weighed amount from the bench.
-  Docs only: no behaviour of the lab and no record moves.
-
 ## Unreleased (2026-12-22, Stage 787; a stage gates what it reaches, briefly; the rest is main's)
 
 - `docs/TDD_787_LESS_BEFORE_A_LAND.md` (the user, 2026-12-22). Tooling only: no behaviour of the lab and no record moves.
@@ -14,6 +7,13 @@
   change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
+
+## 0.829.0 (2026-12-22, Stage 829; a validation case's misread noted)
+
+- `docs/evaluation/VALIDATION.md`: the silver chloride in ammonia case's harness misreads (its "before" comes after the
+  dissolving: the engine dissolves 0.136 mol/L against 0.147); its score stands (EVALUATION.md §4: no mend after a
+  reading; the inbox's question 421, with the user). Cases still to be written take a weighed amount from the bench.
+  Docs only: no behaviour of the lab and no record moves.
 
 ## 0.826.0 (2026-12-22, Stage 826; trains of ten, and records branches on the commit tier)
 
