@@ -891,6 +891,13 @@ void read(const Files &files, TableSet &set) {
 	// ---- reactions: each must balance, or there is no build
 	const std::string reactions_file = files.where + "reactions.json";
 	const json reactions_json = load(files, "reactions.json", "chem-reactions/1");
+	// (Stage 744) the electrode materials, by id and metal, in electrodes.json's order: a surface law may name one
+	std::vector<std::pair<std::string, std::string>> electrode_materials;
+	if (has(files, "electrodes.json")) {
+		for (const json &m : load(files, "electrodes.json", "chem-electrodes/1").value("materials", json::array())) {
+			electrode_materials.emplace_back(m.at("id").get<std::string>(), m.at("metal").get<std::string>());
+		}
+	}
 	std::vector<ReactionRow> &reactions = set.reactions;
 	for (const json &r : reactions_json.at("reactions")) {
 		ReactionRow row;
@@ -924,8 +931,28 @@ void read(const Files &files, TableSet &set) {
 			} else if (law == "surface") {
 				row.kinetics.law = chem::Kinetics::Law::Surface;
 				row.kinetics.in = chem::SpeciesId{ species_named(k.at("in").get<std::string>(), reactions_file, "reaction " + row.id + ": kinetics") };
-				row.kinetics.prefactor = k.at("prefactor").get<double>();
-				row.kinetics.activation = k.at("activation_kj").get<double>() * 1000.0;
+				if (k.contains("electrode")) {
+					// (Stage 744, GAME_SPEC §7 Surface law) its metal dissolving at its mixed potential, by an electrode
+					// material's couples (electrodes.json): no rate constant of its own
+					const std::string material = k.at("electrode").get<std::string>();
+					for (size_t m = 0; m < electrode_materials.size(); ++m) {
+						if (electrode_materials[m].first == material) {
+							row.kinetics.electrode = static_cast<int32_t>(m);
+							if (species_named(electrode_materials[m].second, reactions_file, "reaction " + row.id + ": its electrode") != row.kinetics.in.index) {
+								fail(reactions_file, "reaction " + row.id + ": its electrode material " + material + " is not made of the solid it happens at");
+							}
+						}
+					}
+					if (row.kinetics.electrode < 0) {
+						fail(reactions_file, "reaction " + row.id + ": its electrode \"" + material + "\" is no material in electrodes.json");
+					}
+					if (k.contains("prefactor") || k.contains("activation_kj") || k.contains("driver_order")) {
+						fail(reactions_file, "reaction " + row.id + ": a surface law by its electrode's couples has no prefactor, activation energy or driver's order");
+					}
+				} else {
+					row.kinetics.prefactor = k.at("prefactor").get<double>();
+					row.kinetics.activation = k.at("activation_kj").get<double>() * 1000.0;
+				}
 				if (k.contains("driver")) {
 					row.kinetics.driver = chem::SpeciesId{ species_named(k.at("driver").get<std::string>(), reactions_file, "reaction " + row.id + ": its driver") };
 				}

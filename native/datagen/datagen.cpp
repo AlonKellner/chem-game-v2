@@ -327,7 +327,9 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 					row.kinetics.orders[static_cast<size_t>(o)].order);
 			orders += one;
 		}
-		cpp << " } }, " << row.terms.size() << kinetics << orders << " } }, " << row.kinetics.order_count << (row.kinetics.walls ? ", true" : "") << " } },\n";
+		cpp << " } }, " << row.terms.size() << kinetics << orders << " } }, " << row.kinetics.order_count
+			<< (row.kinetics.electrode >= 0 ? std::string(row.kinetics.walls ? ", true, " : ", false, ") + std::to_string(row.kinetics.electrode) : std::string(row.kinetics.walls ? ", true" : ""))
+			<< " } },\n"; // (Stage 744: its electrode material)
 	}
 	cpp << "};\n\n"
 		<< "// The compiler's own proof, independent of the generator's: no build holds an\n"

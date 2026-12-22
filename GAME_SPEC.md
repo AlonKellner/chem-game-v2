@@ -1919,6 +1919,14 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
     as well): magnesium in 0.105 M acetic acid is transported some twelve times as fast as its free hydrogen ions
     alone would be, Jones 1972's measured rate (Year1's evaluation, 5.3 mL of hydrogen in ten minutes where 62.3
     were measured, before). A strong acid's hydrogen ion is bound by nothing, and goes as before.
+  - **A metal in acid by its mixed potential** (Stage 744; `"electrode": "iron"` in place of a prefactor). A surface
+    law may name an electrode material (`data/electrodes.json`): its step is then the metal's own couple's anodic
+    current over `n F`, at the one potential where every couple on that material passes nought together (each
+    Butler and Volmer's, unlimited, at its own equilibrium potential and exchange current as the circuit takes them,
+    §9: an ion absent at a quantum, hydrogen as a bubble of itself alone), in series with transport as before. Nought
+    where the affinity is, and where the couples run the other way. Iron and zinc in acid: the hydrogen ions take the
+    metal's electrons on its own surface; one number calibrated (iron's own exchange current, to McCafferty and
+    Hackerman's 0.5 A/m² in 1 M HCl), the rest the couples' measured data. Magnesium stays transport's.
   - The carried species is the driver, if any (the acid an oxide's dissolving uses up), else the
     reaction's dissolved species (a crystal's salt).
   - **A crystal dissolving** (Stage 57; `"dissolution": "transport"`, the copper sulfates): its surface step is a

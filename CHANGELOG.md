@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 744; a metal in acid by its mixed potential)
+
+- `docs/TDD_744_MIXED_POTENTIAL.md` (T-PUZ-5 A2; inbox request 260 A). Behaviour: iron and zinc dissolve in acid at
+  their mixed potential, by the circuit's own couples (`data/electrodes.json`: a new iron material with its own couple
+  and hydrogen's, Kuznetsov and Iofa's; hydrogen on zinc, Trasatti's), in place of Stage 92's calibrated rates. Pure iron
+  in 1 M HCl corrodes at McCafferty and Hackerman's 0.5 A/m² (its own exchange current the one number calibrated), some
+  nine times slower than Stage 92's aerated mild steel; pure zinc far slower than before. Magnesium as before. A zinc
+  electrode in a circuit now carries hydrogen's couple too.
+
 ## Unreleased (2026-12-22, Stage 731; a weak acid's hydrogen ions carried to a metal as the acid)
 
 - `docs/TDD_731_ACID_CARRIED.md` (T-PUZ-5 A1; inbox q239). Behaviour: a metal dissolving in a weak acid (or in an

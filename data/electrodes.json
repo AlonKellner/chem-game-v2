@@ -29,6 +29,10 @@
 		{
 			"id": "iodine",
 			"equation": "I3-1(aq) + 2 e- -> 3 I-1(aq)"
+		},
+		{
+			"id": "iron",
+			"equation": "Fe+2(aq) + 2 e- -> Fe(s)"
 		}
 	],
 	"materials": [
@@ -45,6 +49,18 @@
 							"i0_a_m2": 0.2,
 							"molal": 1.0,
 							"order": 0.5
+						}
+					]
+				},
+				{
+					"half": "hydrogen",
+					"alpha_c": 0.5,
+					"paths": [
+						{
+							"name": "trasatti",
+							"i0_a_m2": 3.2e-7,
+							"molal": 1.0,
+							"order": 1.0
 						}
 					]
 				}
@@ -146,6 +162,37 @@
 								"molal": 0.5,
 								"order": 0.5
 							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "iron",
+			"metal": "Fe(s)",
+			"couples": [
+				{
+					"half": "iron",
+					"alpha_c": 0.5,
+					"alpha_a": 0.789,
+					"paths": [
+						{
+							"name": "calibrated",
+							"i0_a_m2": 1.52e-4,
+							"molal": 1.0,
+							"order": 0.3945
+						}
+					]
+				},
+				{
+					"half": "hydrogen",
+					"alpha_c": 0.473,
+					"paths": [
+						{
+							"name": "kuznetsov_iofa",
+							"i0_a_m2": 0.0251,
+							"molal": 1.0,
+							"order": 1.0
 						}
 					]
 				}

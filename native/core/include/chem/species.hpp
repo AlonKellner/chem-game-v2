@@ -425,6 +425,9 @@ struct Kinetics {
 	// its solid on any wall colder than the gas's saturation over it, and a wall's deposit sublimes back into a gas under
 	// it (Simulation::deposit_on_walls; the lab sets each wall's coefficient, World::set_deposit)
 	bool walls = false;
+	// Surface (Stage 744, GAME_SPEC §7 Surface law): a metal dissolving at its mixed potential, by the couples on this
+	// electrode material (its table's Electrodes::materials()), in place of a prefactor; -1: none
+	int32_t electrode = -1;
 };
 
 constexpr Kinetics first_order(SpeciesId in, double prefactor, double activation) {

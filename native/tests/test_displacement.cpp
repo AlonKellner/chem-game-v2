@@ -1,8 +1,9 @@
 // Metals (GAME_SPEC §7, §9, §12, Stage 92): the five metals and hydrogen, their rows and colours held to their sources;
 // displacement and magnesium in acid at the transport limit their sources measured; iron and zinc in acid at their
-// measured corrosion rates; a solid a surface reaction makes comes as its own grains (docs/DATA_SOURCES.md, Metals and
+// mixed potentials (Stage 744); a solid a surface reaction makes comes as its own grains (docs/DATA_SOURCES.md, Metals and
 // displacement (Stage 92)).
 #include "chem/builtin_ids.hpp"
+#include "chem/circuit.hpp"
 #include "tables.hpp"
 #include "chem/invariants.hpp"
 #include "chem/optics.hpp"
@@ -233,35 +234,33 @@ TEST_CASE("measured: magnesium dissolves in hydrochloric acid as fast as transpo
 	CHECK(near(ea, 17.2e3, 0.25));
 }
 
-TEST_CASE("measured: iron and zinc dissolve in 1 M hydrochloric acid at Diki et al.'s and Abdallah et al.'s corrosion rates and activation energies (Stage 92)") {
+TEST_CASE("iron and zinc dissolve in hydrochloric acid at their mixed potentials, by the circuit's couples on them, in series with the acid's transport (Stage 92; Stage 744)") {
 	using namespace builtin;
-	// Diki, Coulibaly, Kassi and Trokourey 2021 (J. Electrochem. Sci. Eng. 11, 97), Table 4: mild steel in 1 M HCl at
-	// 298 K, aerated and unstirred, the blank's corrosion current 451.06 uA/cm2: 451.06e-6 / 2F mol of iron a cm2 a
-	// second; Table 3: Ea 92.23 kJ/mol (weight loss, 298 to 318 K)
-	const Reaction &r = shipped(reaction::iron_in_acid);
-	const auto surface = [&](double kelvin) {
-		Cell c;
-		c.put(hydrogen_ion, 1.0).put(chloride_ion, 1.0).put(iron, 0.01, 10);
-		return steps_of(c, r, kelvin, 0.0).surface;
-	};
-	const double per_m2 = 451.06e-6 / (2.0 * 96485.33) * 1e4;
-	MESSAGE("iron in 1 M HCl: " << surface(298.15) << " mol/m2/s (Diki et al. " << per_m2 << ")");
-	CHECK(near(surface(298.15), per_m2, 0.01));
-	CHECK(near(activation(surface(298.15), surface(318.15), 298.15, 318.15), 92.23e3, 0.01));
-	// zinc: Abdallah, Al-Gorair et al. 2026 (BMC Chemistry, doi 10.1186/s13065-026-01948-1), 99.99 % zinc in 1.0 M HCl,
-	// Table 3: the blank's weight loss 12.72 mm/year at 294 K (zinc 7.133 g/cm3, 65.38 g/mol); Table 4: Ea 16.484 kJ/mol
-	const Reaction &z = shipped(reaction::zinc_in_acid);
-	const auto zinc_surface = [&](double kelvin) {
-		Cell c;
-		c.put(hydrogen_ion, 1.0).put(chloride_ion, 1.0).put(zinc, 0.01, 10);
-		return steps_of(c, z, kelvin, 0.0).surface;
-	};
-	const double zinc_per_m2 = 12.72e-3 * 7133.0 / 0.06538 / (365.25 * 86400.0);
-	MESSAGE("zinc in 1 M HCl: " << zinc_surface(294.15) << " mol/m2/s (Abdallah et al. " << zinc_per_m2 << ")");
-	CHECK(near(zinc_surface(294.15), zinc_per_m2, 0.01));
-	CHECK(near(activation(zinc_surface(294.15), zinc_surface(314.15), 294.15, 314.15), 16.484e3, 0.01));
-	// so magnesium, at its transport limit, fizzes far faster than zinc, and zinc faster than iron
-	CHECK(zinc_surface(298.15) > surface(298.15));
+	// (Stage 744, GAME_SPEC §7 Surface law) in place of Stage 92's calibrated rates (Diki et al. 2021's aerated mild steel,
+	// Abdallah et al. 2026's zinc): each metal's own couple and the hydrogen ions' on it, at the potential where they pass
+	// the same current (test_mixed_potential.cpp holds them to McCafferty and Hackerman's)
+	for (const int id : { reaction::iron_in_acid, reaction::zinc_in_acid }) {
+		const Reaction &r = shipped(id);
+		CAPTURE(id);
+		REQUIRE(r.kinetics().electrode >= 0);
+		const SpeciesId metal = r.kinetics().in, ion = id == reaction::iron_in_acid ? iron_ii_ion : zinc_ion;
+		const auto at = [&](double acid, double dissipation) {
+			Cell c;
+			c.put(hydrogen_ion, acid).put(chloride_ion, acid + 2e-4).put(ion, 1e-4).put(metal, 0.01, 10);
+			const SurfaceSteps steps = steps_of(c, r, 298.15, dissipation);
+			const CellState settled = testing::settled(c.state, 298.15);
+			double potential = 0.0, current = 0.0;
+			int32_t electrons = 0;
+			REQUIRE(mixed_potential(builtin_species(), settled, r.kinetics().electrode, 298.15, nullptr, potential, current, &electrons));
+			CHECK(steps.surface == current / (static_cast<double>(electrons) * FARADAY)); // the surface's step: the metal's own current over n F
+			return steps;
+		};
+		const SurfaceSteps one = at(1.0, 0.0);
+		REQUIRE(one.transported);
+		CHECK(one.surface > 0.0);
+		CHECK(one.both <= one.surface); // transport in series
+		CHECK(at(0.1, 0.0).surface < one.surface); // faster the stronger the acid
+	}
 }
 
 TEST_CASE("metals: none displaces a more reactive one; zinc put in copper sulfate gives copper as fine grains, every invariant held (Stage 92)") {

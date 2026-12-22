@@ -38,6 +38,7 @@ auto Lab::Impl::tables_key() const -> std::string {
 		put_u64(out, static_cast<uint64_t>(k.law));
 		put_u64(out, static_cast<uint64_t>(static_cast<uint32_t>(k.in.index)));
 		put_u64(out, static_cast<uint64_t>(static_cast<uint32_t>(k.driver.index)));
+		put_u64(out, static_cast<uint64_t>(static_cast<uint32_t>(k.electrode))); // (Stage 744)
 		for (const double v : { k.prefactor, k.activation, k.nucleation, k.nucleation_order, k.driver_order, k.secondary, k.secondary_order, k.nucleation_barrier }) {
 			put_double(out, v);
 		}

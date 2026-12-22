@@ -714,7 +714,7 @@ std::optional<Reaction> Reaction::make(const SpeciesTable &table, std::string_vi
 				return std::nullopt;
 			}
 		}
-		if (!(kinetics.prefactor > 0.0)) {
+		if (!(kinetics.prefactor > 0.0) && kinetics.electrode < 0) { // (Stage 744: or its rate by its electrode's couples)
 			set_why(why, "reaction " + name + ": a prefactor is positive");
 			return std::nullopt;
 		}

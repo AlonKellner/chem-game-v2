@@ -1,6 +1,7 @@
 // (Stage 574, GAME_SPEC §7; T-FND-6) At a solid's surface (GAME_SPEC §7 Surface law): the surface's step and transport's in series, over its grains; its nuclei
 #include "rates.hpp"
 
+#include "chem/circuit.hpp"
 #include "chem/math.hpp"
 
 #include <cmath>
@@ -143,6 +144,20 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 	}
 	const double driver = !table.has(kinetics.driver) ? 1.0 : gas_driver ? gas_share * pressure / P_STANDARD : molality(table, cell, kinetics.driver); // its concentration (GAME_SPEC §7)
 	steps.surface = kinetics.prefactor * exp(-kinetics.activation / rt) * (kinetics.driver_order == 1.0 ? driver : pow(driver, kinetics.driver_order)) * (1.0 - exp(-drive));
+	if (kinetics.electrode >= 0) {
+		// (Stage 744, GAME_SPEC §7 Surface law, §9) a metal dissolving at its mixed potential: every couple on its electrode
+		// material (the circuit's, data/electrodes.json) at the one potential where their currents sum to nought, the
+		// metal's own couple's anodic current there over n F. The way the affinity runs, or nought where its couples say
+		// otherwise (a hydrogen couple's gas taken as a bubble of it alone, as the circuit takes it)
+		double potential = 0.0, current = 0.0;
+		int32_t electrons = 0;
+		const int32_t nu_metal = reaction.nu(kinetics.in);
+		steps.surface = 0.0;
+		if (nu_metal != 0 && mixed_potential(table, cell, kinetics.electrode, temperature, meta, potential, current, &electrons)) {
+			const double along = forward == (nu_metal < 0) ? current : -current; // its anodic current: the metal dissolving
+			steps.surface = along > 0.0 ? along / (static_cast<double>(electrons) * FARADAY * static_cast<double>(nu_metal < 0 ? -nu_metal : nu_metal)) : 0.0;
+		}
+	}
 	// (Stage 57) a crystal dissolving into its solution: its surface gives its ions up a thousand times as fast as it
 	// builds them in (a detachment, no lattice to make), so transport sets the pace; the surface's factor still takes
 	// the rate to nothing at equilibrium (D3)
