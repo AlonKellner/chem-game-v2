@@ -6,6 +6,91 @@
 - The lab run headless does not play its sound (`LAB_SOUND=1` does): since Stage 715 the Godot suite hung at its end in one
   CI run in six. The suite has a time limit, and fails by it.
 
+## Unreleased (2026-12-22, Stage 787; a stage gates what it reaches, briefly; the rest is main's)
+
+- `docs/TDD_787_LESS_BEFORE_A_LAND.md` (the user, 2026-12-22). Tooling only: no behaviour of the lab and no record moves.
+- A train whose every branch passed its own gate runs the commit gate's entries (to 10 s, and 1,200 s of the longer ones the
+  change reaches) and starts from its branches' passes; main's gate runs the rest after the land.
+- No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
+  starts its sanitizers two hours apart at least, not at every land.
+
+## 0.823.0 (2026-12-22, Stage 823; a stage whose entry is on main holds nothing)
+
+- `docs/TDD_823_ON_MAIN_HOLDS_NOTHING.md`. Tooling only: no behaviour of the lab and no record moves.
+- A branch made on a stage whose Unreleased entry is on main already (it rode another's land) is no longer held for it.
+
+## 0.821.0 (2026-12-22, Stage 821; a conductor on older tools makes no new train)
+
+- `docs/TDD_821_OLD_TOOLS_NO_NEW_TRAIN.md`. Tooling only: no behaviour of the lab and no record moves.
+- A conductor that handed over to one on main's newer tools ends with the train it has: no train made again, no halves
+  and no stacked train on its older tools; their branches wait for the new conductor.
+
+## 0.819.0 (2026-12-22, Stage 819; a game branch lands alone though main's measured shares are applied with it)
+
+- `docs/TDD_819_SHARES_THE_TRAINS.md`. Tooling only: no behaviour of the lab and no record moves.
+- The shares measured on main, written into a game train's tip, are the train's own: a direct land and a held train's
+  verdict no longer count them as the branch's stray files.
+
+## 0.817.0 (2026-12-22, Stage 817; a repeated alarm answered whenever the inbox looks at it)
+
+- `docs/TDD_817_ALARMS_ANSWERED_WHEN_SEEN.md`. Tooling only: no behaviour of the lab and no record moves.
+- An alarm asked again by older tools is answered as the earlier one was when it is asked, shown or decided, not only
+  at `make inbox`. The inbox went straight to `show` and `decide` without a list, so 591's SM1 alarm reached it three
+  times (requests 392, 399, 402).
+
+## 0.815.1 (2026-12-22, Stage 810; alum's pace parts made again)
+
+- `docs/TDD_810_ALUM_PARTS.md`. A record alone: no behaviour of the lab moves.
+- Main's gates pass alum again: its parts' pace is recorded from the points Stage 670 gave it.
+
+## 0.815.0 (2026-12-22, Stage 815; the commit tier runs what its train names)
+
+- `docs/TDD_815_GATE_MUST.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train's `Gate-Must` line (the replays and paces of the records it changes) is run by the commit tier whatever its limits.
+
+## 0.814.0 (2026-12-22, Stage 814; a train names the records it changes)
+
+- `docs/TDD_814_GATE_MUST.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train at the commit tier names the records its branches change in a `Gate-Must:` line, and Gate's gate always runs
+  their entries. Until Gate's gate reads the line, a train that changes a record gets the full gate.
+
+## 0.811.0 (2026-12-22, Stage 811; a direct land says what judged it, records go by a train)
+
+- `docs/TDD_811_DIRECT_LANDS_TOLD.md`. Tooling only: no behaviour of the lab and no record moves.
+- A tooling-only branch lands alone on its self-tests, run here, and says "self-tested (tooling)". Any other branch
+  waits for its real own gate. A branch that changes a record always goes by a train with the full gate. 670's direct
+  land skipped alum's entries and left main red from 19:41.
+
+## 0.807.1 (2026-12-22, Stage 801; the digest records made on GitHub's runners)
+
+- `docs/TDD_801_DIGESTS_ON_RUNNERS.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make verify-record` makes the experiments' digest records on GitHub's runners and writes them back here (the user's
+  choice, inbox q371). Shown byte for byte the same as the Mac's on 10 experiments. Points, times and pace stay the
+  Mac's. `LOCAL=only`: here, as before.
+
+## 0.807.0 (2026-12-22, Stage 807; at most 6 branch gates asked at once)
+
+- `docs/TDD_807_GATES_CAPPED.md`. Tooling only: no behaviour of the lab and no record moves.
+- The conductor asks at most 6 branch gates at a time, the first 12 queued by priority, and holds the rest until a
+  slot frees. At 20:46, branch gates held 22 runners against the trains' 12.
+
+## 0.805.0 (2026-12-22, Stage 805; a stage versioned goes below the other Unreleased entries)
+
+- `docs/TDD_805_VERSIONED_BELOW_UNRELEASED.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train no longer fails a stage because another stage's Unreleased entry is in the changelog: the new version goes
+  below it. 717 and 761 were refused for it tonight, and every land would have been once 675 and 693 reached main
+  unversioned.
+
+## 0.799.2 (2026-12-21, Stage 680; the pace Stage 591 cost, won back)
+
+- `docs/TDD_680_WALL_PROFILE_PACE.md` (no behaviour, no record moves: every digest as it was).
+  - Stage 591 made 31 of the 72 paced experiments over a quarter dearer in instructions, carbonate 3.1 times. Thirty are
+    back within a quarter of what they cost before it, most under it; specific heat's stands at 1.42, by its steps, not
+    by what a step costs.
+  - **A bounded profile reads each height once** (`Profile::bound`), not ten times a ramp tried: 168 us to 22 a wall.
+  - **A kept vessel's radii are worked out once** (`glass::Vessel::radius_inside`, `radius_outside`), and the search for a
+    height along an outline ends where its turns can no longer change it.
+
 ## 0.799.1 (2026-12-21, Stage 670; dew on a vessel's outside dries)
 
 - `docs/TDD_670_OUTSIDE_DEW_DRIES.md` (GAME_SPEC §11 "One side"; the user: "I expect liquid hanging on glass to

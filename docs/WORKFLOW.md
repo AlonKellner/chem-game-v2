@@ -176,6 +176,15 @@ a stage, nearly all of it bookkeeping. The files two stages both change now merg
   The list merges by experiment (`tools/merge_lines.py`, the driver `pending`): an id either side took out stays out,
   one either side added or marked again is kept. git's union, before, brought back an id a train had taken out where
   a branch added another beside it, and its shares were measured again after the next land.
+- (Stage 801; the user, 2026-12-22, inbox q371: "Recommendation approved") **The digest records are made on GitHub's
+  runners.** `make verify-record` (and `make records`' first step) runs `tools/records_fan.py remote`: each experiment's
+  `chem_tool verify ID --record bench/verify` on the runners (`tools/remote.py cmd`, the experiments over its shards),
+  its digests and readings (`ID.jsonl`, `ID.readings.jsonl`) written back into `bench/verify` here, a reading beyond
+  its resolution listed for the user here as before. The lab is Linux's bit for bit (Stage 257), proven byte for byte
+  against the Mac's (runs 51155867679, 51158112445: 20 files of 20). A points file is placed by the machine's CPU share,
+  a timing record: refused from a runner, made here by `make pace-parts` (`make records` runs it next). `LOCAL=only`
+  (or `RECORDS_REMOTE=0`): on this Mac. The timing records (times, pace's parts and floors, points) and the sessions
+  stay the Mac's.
 - (Stage 416) **Shares are measured on main, after the land.** A behaviour stage makes its records with `make records`
   (`APPROVED=1` as `verify-record`'s): the golden records, pace's parts, the times (the Mac's, `LOCAL=only`; Stage 458:
   the experiments side by side, `RECORD_JOBS` at a time, `tools/records_fan.py`, some 15 minutes in all), then
@@ -274,8 +283,11 @@ nor is replaced by it.
   (the newest passed full gate's, fetched once a day). **An entry whose own test file or data file the branch changed runs
   outside the budget**, up to one more budget of them. What is left is counted, every name in
   `native/build-core/Testing/left_out.txt`.
-- (Stage 678; the user, 2026-12-21) **Smooth walks: one full walk a stage, on its final commit** (464 runner-minutes, 23 min
-  of all twenty runners).
+- (Stage 787; the user, 2026-12-22) **Before a land: the build and what the change reaches, briefly. The rest is main's**:
+  the long entries and records (`main (full)`), the sanitizers (`verify-main`), every experiment's smooth walk (`smooth.yml`,
+  every six hours). A failure there is fixed forward by the stage it names; nothing is accepted by moving.
+- (Stage 787; before, Stage 678: one a stage) **No full smooth walk before a land** (464 runner-minutes): refused without
+  `AGAIN='why'`.
   - First walk the few experiments the change is most likely to touch (`make smooth-check ID=a,b`).
   - Where the full walk finds a row and the fix is narrow, walk again only what the fix reaches, and say so in the ask.
   - A merge of main alone asks for no new walk. Nor does a stage whose digests all hold and that changes no drawing.
