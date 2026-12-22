@@ -68,5 +68,8 @@ touches its floor:
 isopycnic and solubility's records moved within their resolutions. heating_curve's time 6 min (moved); its shares
 measured again on main after the land (`shares_pending.txt`).
 
-The pace record (data/pace.json) moved for alum alone: its first part 5444 -> 5805 steps (+6.6 %; at 100x 1530 ->
-1598), its other three parts fewer (-1.6 to -4.5 %, their work -0.7 to -10.9 %); the whole 19904 -> 20041 steps (+0.7 %).
+The pace record (data/pace.json) moved for alum alone. On main with Stage 810 (alum's parts from main's points: 5684,
+3540, 3481 and 7171 steps, 19876 together) and this stage's records made again on it: 6164, 4080, 3840 and 5781, 19865
+together (its points cut where its own run puts them; the sum is what compares). The user took it (inbox request 385).
+After main and Stage 810 were merged, freezing_point, heating_curve, alum (7.74) and ammine (55) moved again against the
+merged records, each by ice that melts where it touches its floor.
