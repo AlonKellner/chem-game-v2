@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 736; an idle lane boards the oldest branch held for its own gate)
+
+- `docs/TDD_736_IDLE_LANE_BOARDS.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A lane with no train never sits idle while every queued branch waits for its own gate**: the oldest queued boards
+  alone, its train's full gate its own (as one riding alone does, Stage 489); the rest stay held for their gates.
+
 ## 0.723.0 (2026-12-22, Stage 723; gates to GitHub's runners when this Mac's slots are full)
 
 - `docs/TDD_723_GATES_AWAY.md`. Tooling only: no behaviour of the lab and no record moves.
