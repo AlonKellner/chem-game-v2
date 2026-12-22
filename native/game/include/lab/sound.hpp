@@ -119,8 +119,8 @@ private:
 	uint64_t rings_made_ = 0, collapses_made_ = 0;
 };
 
-// S1 (GAME_SPEC §18): the sound is bounded and a silent bench silent: every sample finite and in [-1, 1], and from
+// AU1 (GAME_SPEC §18): the sound is bounded and a silent bench silent: every sample finite and in [-1, 1], and from
 // `silent_from` (a frame index) on, every sample exactly 0; "" when it holds
-std::string check_S1(const float *lr, int frames, int silent_from);
+std::string check_AU1(const float *lr, int frames, int silent_from);
 
 } // namespace lab::sound

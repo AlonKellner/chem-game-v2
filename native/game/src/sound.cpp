@@ -275,18 +275,18 @@ void Mixer::render(float *lr, int frames, int rate) {
 	}
 }
 
-std::string check_S1(const float *lr, int frames, int silent_from) {
+std::string check_AU1(const float *lr, int frames, int silent_from) {
 	for (int n = 0; n < frames; ++n) {
 		for (int c = 0; c < 2; ++c) {
 			const float s = lr[2 * n + c];
 			if (!std::isfinite(s) || s < -1.0f || s > 1.0f) {
 				char why[96];
-				std::snprintf(why, sizeof why, "S1: frame %d's sample %g is past [-1, 1]", n, static_cast<double>(s));
+				std::snprintf(why, sizeof why, "AU1: frame %d's sample %g is past [-1, 1]", n, static_cast<double>(s));
 				return why;
 			}
 			if (n >= silent_from && s != 0.0f) {
 				char why[96];
-				std::snprintf(why, sizeof why, "S1: frame %d sounds (%g) on a silent bench", n, static_cast<double>(s));
+				std::snprintf(why, sizeof why, "AU1: frame %d sounds (%g) on a silent bench", n, static_cast<double>(s));
 				return why;
 			}
 		}

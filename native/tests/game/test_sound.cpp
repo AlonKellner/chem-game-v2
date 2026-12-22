@@ -91,21 +91,21 @@ TEST_CASE("measured: a cavity collapses in Rayleigh's time, 0.915 R sqrt(rho / d
 	CHECK(collapse(1e-3, 1000.0, 0.0).pa == 0.0);
 }
 
-TEST_CASE("sound: S1, a silent bench writes exact zeros and every sample lies in [-1, 1]; its check fires on a corrupted trace (Stage 715)") {
+TEST_CASE("sound: AU1, a silent bench writes exact zeros and every sample lies in [-1, 1]; its check fires on a corrupted trace (Stage 715)") {
 	Mixer m;
 	m.set_scene(Scene{});
 	m.set_volume(1.0, false);
 	std::vector<float> quiet = render(m, 0.5);
 	CHECK(m.silent());
 	CHECK(all_zero(quiet));
-	CHECK(check_S1(quiet.data(), static_cast<int>(quiet.size() / 2), 0) == "");
+	CHECK(check_AU1(quiet.data(), static_cast<int>(quiet.size() / 2), 0) == "");
 	// corrupted: a sample past full scale, and one sounding on a silent bench
 	std::vector<float> bad = quiet;
 	bad[100] = 1.5f;
-	CHECK(check_S1(bad.data(), static_cast<int>(bad.size() / 2), static_cast<int>(bad.size())) != "");
+	CHECK(check_AU1(bad.data(), static_cast<int>(bad.size() / 2), static_cast<int>(bad.size())) != "");
 	bad = quiet;
 	bad[2001] = 1e-6f;
-	CHECK(check_S1(bad.data(), static_cast<int>(bad.size() / 2), 0) != "");
+	CHECK(check_AU1(bad.data(), static_cast<int>(bad.size() / 2), 0) != "");
 	// a bench past anything the game makes (bubbles faster than any vessel's) stays in [-1, 1]
 	Scene loud;
 	for (int k = 0; k < 6; ++k) {
@@ -114,7 +114,7 @@ TEST_CASE("sound: S1, a silent bench writes exact zeros and every sample lies in
 	m.set_scene(loud);
 	const std::vector<float> roar = render(m, 1.0);
 	CHECK(rms(roar) > 0.0);
-	CHECK(check_S1(roar.data(), static_cast<int>(roar.size() / 2), static_cast<int>(roar.size())) == "");
+	CHECK(check_AU1(roar.data(), static_cast<int>(roar.size() / 2), static_cast<int>(roar.size())) == "");
 }
 
 TEST_CASE("sound: a fizzing vessel sounds, louder as its gas comes faster, as many bubbles as its rate; gone, it glides to exact silence (Stage 715)") {
@@ -150,7 +150,7 @@ TEST_CASE("sound: a fizzing vessel sounds, louder as its gas comes faster, as ma
 		first_tenth += static_cast<double>(off[k]) * off[k];
 	}
 	CHECK(first_tenth > 0.0); // (it does not stop at once)
-	CHECK(check_S1(off.data(), static_cast<int>(off.size() / 2), static_cast<int>(last_second / 2)) == "");
+	CHECK(check_AU1(off.data(), static_cast<int>(off.size() / 2), static_cast<int>(last_second / 2)) == "");
 }
 
 TEST_CASE("sound: the same scenes make the same samples, however the host asks for them (Stage 715)") {

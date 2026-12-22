@@ -456,7 +456,7 @@ sees starts with a question to the inbox carrying pictures or mock-ups; each des
 | T-LESSON-2 | **The first puzzles built and played,** secret vessels and labels with them; the automatic beginner plays them first (T-AGENT-3). No owner yet. **Open.** | L | T-LESSON-1, T-UI-2 | R-LESSON-1, R-LESSON-2 |
 | T-PLUME-1 | **Plumes:** the gas over an open mouth and where it goes, up if lighter than air, down over the rim if heavier, solved and drawn as the flames are; one description of an open mouth shared with T-SEP-14 and T-SMELL-6. Torch's, after Stage 648. **Open.** | L | — | R-PLUME-1 |
 | T-PLUME-2 | **Gas layers and heavy gas poured:** T-SEP-14's layers in a vessel's headspace (from Sep), and a heavy gas poured from a tilted vessel. Torch's. **Open.** | L | T-PLUME-1 | R-PLUME-1, R-SEP-8 |
-| T-SOUND-1 | **Sound:** fizzing, boiling, pouring, a flame's roar and pop, glass on the bench, computed from the lab's state; a volume setting and mute; short samples for the user to hear first. Torch's, after T-PLUME-1. **Open.** | M | — | R-SOUND-1 |
+| T-SOUND-1 | **Sound:** fizzing, boiling, pouring, a flame's roar and pop, glass on the bench, computed from the lab's state; a volume setting and mute; short samples for the user to hear first. Session Sound's (moved from Torch, 2026-12-22). Each sound (a) made at runtime from the state, (b) computed at build time and played by the state, or (c) recorded only where neither sounds right (the user, 2026-12-22): fizz, boil and pour (a); glass's modes and a flame's roar and pops (b); none (c). **Partly: Stage 715** (the sound path: the mixer, `cg_ui_sound`, Godot's generator, volume and mute; fizzing and boiling). Left: pouring (from the receiver and its level, each frame), glass on the bench, a flame's roar and pops (asked of Torch first). | M | — | R-SOUND-1 |
 | T-EVAL-1 | **The engine's evaluation, the protocol:** the list of published experiments, its split, the test set sealed (`docs/EVALUATION.md`). Stage 681. **Done: Stage 681.** | S (docs) | — | R-EVAL-1 |
 | T-EVAL-2 | **The scorer and the development cases.** Stage 690 (`tools/evaluate.py`). **Done: Stage 690.** | M | T-EVAL-1 | R-EVAL-1 |
 | T-EVAL-3 | **The validation cases,** reported in full to the sessions that mend the engine. Year1's. **Open.** | M | T-EVAL-2 | R-EVAL-1 |
@@ -526,7 +526,8 @@ a session opens only when one closes; the first spare slot goes to T-HEAD-1.
 | Year1 | T-Y1, T-EVAL; "more" with Pack |
 | Pack | T-FND, T-GEN, T-PACK, T-LIQ, T-LIC-1 (and T-ED-6, T-LAB-5 and T-REN-1, as parts of T-PACK); "more" with Year1 |
 | Sep | T-SEP (closing; T-SEP-14 to Torch) |
-| Torch | T-BURN, T-PLUME (with T-SEP-14), T-SOUND |
+| Torch | T-BURN, T-PLUME (with T-SEP-14) |
+| Sound | T-SOUND (from 2026-12-22) |
 | Smell | T-SMELL (closing; T-SMELL-5e to 8 open, `SMELL.md` "Where the track stands") |
 | Dev | T-DEV, T-AGENT |
 | Smooth | T-UI (the screen, the controls and HUD, rewind, the tutorials); the smoothness invariant (R-SMOOTH, SM1) |
