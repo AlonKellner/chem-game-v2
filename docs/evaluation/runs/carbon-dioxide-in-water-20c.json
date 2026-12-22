@@ -1,0 +1,19 @@
+{
+	"format": "chem-evaluation-run/1",
+	"case": "carbon-dioxide-in-water-20c",
+	"session": "carbon-dioxide-in-water-20c.session.json",
+	"readings": [
+		{ "name": "carbon dioxide dissolved, at 1 atm of the gas", "after": "at equilibrium",
+		  "value": "({cell carbon_dioxide_aq a g} / 44.0095 + {cell bicarbonate_ion a g} / 61.0168 + {cell carbonate_ion a g} / 60.0089) / ({cell water l g} / 1000) * 101.325 / ({cell kPa} * ({cell carbon_dioxide g g} / 44.0095) / ({cell carbon_dioxide g g} / 44.0095 + {cell nitrogen g g} / 28.0134 + {cell oxygen g g} / 31.9988 + {cell steam g g} / 18.0153))",
+		  "measured": 0.03925, "U95": 0.0019, "unit": "mol/kg",
+		  "from": "the two runs' mean, 0.03923 and 0.03928; U95 the groups' spread (cases.json). The back titration takes every form of the dissolved gas: the aqueous gas, bicarbonate and carbonate together" }
+	],
+	"conditions": [
+		{ "what": "the thermostat's 20.0 C: its tolerance not stated, 0.05 K taken", "set": [ { "file": "bench", "pointer": "/room/celsius" } ], "low": 19.95, "high": 20.05 }
+	],
+	"baseline": {
+		"values": [ 0.0395 ],
+		"how": "Henry's law: kH 0.034 mol/(kg bar) at 25 C and d ln kH / d(1/T) = 2400 K (Sander's compilation, its recommended values) give 0.0390 mol/(kg bar) at 20 C, 0.0395 at 1 atm; the bicarbonate (some 1e-4 mol/kg) left out"
+	},
+	"simplifications": [ "the gas's partial pressure 10.1 kPa, a room's most, and the result brought to 1 atm by Henry's law (the paper's own correction, from 1.037 bar)" ]
+}

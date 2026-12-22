@@ -164,6 +164,15 @@
 			"text": "Pick up the beaker and set it on the bench. Pick up the water and right-click the beaker; type 50 and click \"pour\". Right-click the beaker and click \"stir\".",
 			"checks": [
 				{
+					"text": "the beaker off the balance",
+					"when": {
+						"not": {
+							"item": "scale",
+							"under": "beaker"
+						}
+					}
+				},
+				{
 					"text": "water in the beaker",
 					"when": {
 						"item": "beaker",

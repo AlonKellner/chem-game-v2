@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.688.6 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.690.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3842,6 +3842,10 @@ Derived from the state, never state: no save, digest or record holds it.
 - **Drawn**: a Cone over the box whose column is an optical depth: a haze (1 − e^(−τ)) that turns the room's light
   back by the fog's albedo (`scatterers.fog`, white) and glows with nothing; animated from a pixel's two colours, its
   light a straight line in the haze. The long-wave sees none of it (§20).
+- **It settles** (Stage 664, `SM1`): the cloud is what its source sends at rest, so a source that changes at once (a
+  burner shut under a boil: its hot gas, which held the fog off, gone in a step) is drawn going to its new state in a
+  line over the time its gas takes to rise through the cloud, 1.4 s of the lab's clock (`cloud::Settle`, `SETTLE_S`,
+  held to the plume's own rise). A change slower than that is drawn as it is.
 - **Smooth in every parameter** (decision 6): the cloud is a continuous function of what is sent, the temperatures
   and the mouth; it grows from nothing as the fog's least share is passed, and shrinks to nothing; its box's edges
   are found to their crossing, not a scan's step. The screen makes it again where `cloud::rounded`'s key moves (each
@@ -5719,7 +5723,9 @@ measured constants (`tools/flame_light.py`, `data/optics/flame_{ch,c2,co2}.csv`)
 **A flame comes and goes** (Stage 588, `SM1`). Lit, put out, its valve turned or its wick's fuel gone, the flame is
 drawn going to its new state over 0.25 s of the lab's clock (`FLAME_S`): its level, the valve's or the wick's, and its
 light together, its light from none as it is lit and to none as it goes out, drawn as it last burned. A spirit burner
-capped is smothered at once, as its cap comes. The lab's heat is the lab's at once: only the drawing eases.
+capped is smothered at once, as its cap comes. The lab's heat is the lab's at once: only the drawing eases. (Stage 664)
+Its shimmer goes with its light: the heat it is drawn to release and its own hot gas's bending, by the same fade. Lit or put out
+since it was last drawn, it goes from there: none of the lab's time before is its fade's.
 
 **A flame moves** (Stage 314; the roadmap's T-LIQ-6 part 2; `docs/TDD_314_FLAME_FLICKER.md`). A flame puffs. Its
 puffing is a closed form of the simulated time and the burner's state, never state, so any speed-up or slow-down
@@ -7610,6 +7616,15 @@ gestures, and a run with a tutorial is the same lab as one without.
   slider it names. Anything else is refused, with what the step asks for, and changes nothing.
   While the step waits on the lab, no gesture is taken. The clock's buttons and reset are always
   the player's. Once the run is complete or has failed, the screen is the player's again.
+- **What is in the way** (strict; Stage 689). Where the lab refuses a gesture the step asks for because of a thing in its
+  way (a pipette on the flask to pour from, a stopper in it, a beaker left on the balance, a lid shut), a hand may always
+  clear it, though the step does not ask for that: the screen keeps the refused command and why, and until the step
+  passes it takes an item set down on a free square, or a click that takes off, opens, shuts or lets go, wherever that
+  command, tried on a copy of the lab, is then no longer refused so. Nothing names the cases: the lab's own answer
+  decides. The step is then said again. What clears nothing is refused as before, and changes nothing.
+- **A step asks for all its text asks** (Stage 689). A step that has a thing set aside for a later step's sake checks that
+  it is: `chem_tool skips` plays each experiment with each such gesture left out, and names the steps that pass without it
+  and leave the play stuck later (none does).
 - **The clock waits for the player** (strict). While the step asks for a gesture, the lab's time does not
   pass; it runs only while every open check is waited on. The screen then advances the lab a
   second at a time and stops in the second the wait ends, at any speed: a player is never too
@@ -9390,7 +9405,8 @@ assumes and what happens are seen apart on one experiment, gesture for gesture.
   at once, each as a whole screen at half its size across the screen (§13.17's places: the real lab on the left, the
   ideal lab on the right), each with its own optical pass at half the pixels each way (§13.17, O18). They are one
   screen with two faces, not two screens: one selection, one hand, one view (its zoom and its pan), one set of panels;
-  each face draws its own lab (its view, its scene, its instruments' displays, its refusal). The pointer over either
+  each face draws its own lab (its view, its scene, its instruments' displays, its refusal; Stage 664: its flames and its
+  clouds as last drawn). The pointer over either
   half is the pointer of both: at the same point of each screen, the half it is over drawn with it and the other with
   a ghost of it. A gesture is made in the half the pointer is over (what it takes is read in that half's lab, as the
   toggle's shown lab), and its command goes to both (one input, above); a drag keeps the half it began in. The keys

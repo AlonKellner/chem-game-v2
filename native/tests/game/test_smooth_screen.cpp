@@ -954,6 +954,67 @@ TEST_CASE("smooth: a burner clicked stands where it stood, its bodies as they we
 }
 
 #include "../support/pupil.hpp"
+// (Stage 664, GAME_SPEC §12.5 "A flame comes and goes"; rate's SM1 row 10, its monitor lighting its burner again) a
+// flame's heat comes and goes with its light: its shimmer grows from none as it is lit, and fades to none as it goes out
+TEST_CASE("smooth: a flame's shimmer comes and goes with its light, lit and shut (Stage 664)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})", why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "place", "item": "burner", "at": [20, 7]})", why), why);
+	const double frame = 1.0 / 60.0;
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(frame); // (the screen has drawn it out before it is lit)
+	}
+	// its shimmer: how far the wall is seen moved past the air over and about the burner, summed over a lattice there
+	// (pixels), at the phase it is drawn at
+	lab::OpticsFrames frames(0, 0, 1, 1);
+	const auto shimmer = [&]() {
+		float at[4] = {};
+		REQUIRE(body_of(ui->optics(), "burner/body", at));
+		double sum = 0.0, b[2];
+		for (double y = at[1] + at[3]; y > at[1] - 12.0 * at[2]; y -= 4.0) {
+			for (double x = at[0] - 2.0 * at[2]; x < at[0] + 3.0 * at[2]; x += 4.0) {
+				frames.bend(ui->optics(), x, y, b);
+				sum += std::hypot(b[0], b[1]);
+			}
+		}
+		return sum;
+	};
+	const auto watch = [&](const char *valve, int count, double &first, double &most_step, double &last) {
+		REQUIRE_MESSAGE(ui->lab().command(valve, why), why);
+		double was = shimmer();
+		first = -1.0;
+		most_step = 0.0;
+		for (int k = 0; k < count; ++k) {
+			ui->frame(frame);
+			const double now = shimmer();
+			first = first < 0.0 ? now : first;
+			most_step = std::max(most_step, std::fabs(now - was));
+			was = now;
+		}
+		last = was;
+	};
+	double first = 0.0, step_lit = 0.0, lit = 0.0, step_out = 0.0, out = 0.0, ignored = 0.0;
+	watch(R"({"do": "valve", "burner": "burner", "to": 1})", 60, first, step_lit, lit);
+	MESSAGE("lit: its shimmer " << first << " (pixels summed) at its first frame, " << lit << " a second on; a frame's step at most " << step_lit);
+	REQUIRE(lit > 0.0);
+	CHECK(first < 0.3 * lit); // (none at once: a quarter of a second of the lab's clock to come, give or take a step)
+	CHECK(step_lit < 0.3 * lit);
+	watch(R"({"do": "valve", "burner": "burner", "to": 0})", 60, ignored, step_out, out);
+	MESSAGE("shut: a frame's step at most " << step_out << ", " << out << " px a second on");
+	CHECK(step_out < 0.3 * lit);
+	CHECK(out == 0.0);
+	// lit after the lab has run on undrawn (a step longer than a frame, a burner a monitor lights within it: rate's step 10): none of
+	// that time is the flame's, so its first frame has none of it
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "wait", "seconds": 0.2})", why), why);
+	watch(R"({"do": "valve", "burner": "burner", "to": 1})", 60, first, step_lit, lit);
+	MESSAGE("lit again after 0.2 s of the lab's undrawn: " << first << " at its first frame, a frame's step at most " << step_lit << ", " << lit << " a second on");
+	CHECK(first == 0.0);
+	CHECK(step_lit < 0.3 * lit);
+}
+
 // (Stage 646, dumas's SM1 row 12 "Out of the bath") a flask lifted out of the water bath rises out of it, the bath's level
 // falling as it rises, and goes to where it is put down with its stopper: it was back in the bath on the frame it was let go
 // (the click that put it down set its rise back), and the bath's level fell at once at the drop
