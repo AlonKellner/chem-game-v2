@@ -9,6 +9,9 @@ The game's code is under the MIT licence. Its own data, the choices, the fits an
 
 Single measured values and the constants of a fit, cited from a publication, a standard or a maker's sheet, in the game's own arrangement; nothing of its text or figures.
 
+- `sound.json`: (Stage 715) the bubble's gas and the liquid in Minnaert's pitch and Devin's damping: air's ratio of heat capacities, 1.4 (Moss et al. 2010, eq. 1, 'approximately 1.4 for air'); water's speed of sound at 20 C, 1482 m/s (Del Grosso and Mader 1972); air's thermal diffusivity at 300 K, 22.5e-6 m2/s (Incropera and DeWitt, Table A.4)
+- `sound.json`: (Stage 715) Rayleigh 1917: an empty cavity of radius R collapses under a pressure dp in 0.915 R sqrt(rho / dp)
+- `sound.json`: (Stage 715) taken as Moss et al. 2010 (section 3) give them, not measured by the game: the pitch's rise xi = 0.1, van den Doel 2005's user study's best; a bubble's first swing 1 % to 10 % of its radius (Longuet-Higgins 1992)
 - `liquids.json`: (Stage 427) Redlich and Kister's excess volume of ethanol and water at 25 C, fitted to Osborne, McKelvy and Bearce 1913 (Bull. Bur. Standards 9, 327, Table XLIX) with the game's own pure volumes
 - `liquids.json`: (Stage 427) Redlich and Kister's excess volume of acetone and water at 298.15 K, fitted to Estrada-Baltazar et al. 2003 (J. Chem. Eng. Data 48, 1425) with the game's own pure volumes
 - `optics/media.json`: (Stage 460) each ion's molar refraction at the D line in water at infinite dilution, 25 C: Fajans and Luehdemann 1935 (Z. physik. Chem. (B) 29, 150), Tabelle 2, on their split (R(Na+) = 0.200, H+ -0.52); a divalent ion's printed per-equivalent value doubled, aluminium's tripled

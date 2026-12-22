@@ -48,7 +48,7 @@ make estimates-record           # (Stage 519) each estimator's hold-out kept (be
 make smooth-check ID=a,b        # (Stage 545) SM1: what changes at once on the bench (experiments walked on the runners, some 5 runner-hours for all) against the record of what stands (bench/smooth/); smooth.yml does it daily on main; make smooth-record writes it (APPROVED=1 for a row new or worse, only after the user approved)
                                 # (Stage 678; the user, 2026-12-21) one full walk a stage, on its final commit: "Smooth walks", below
 make carry-check                # (Stage 578) O50: a bottle carried by hand (data/plays/carried.json), each frame of its moves held to the truth on the pass's own frames (some 4 min; ctest carry_record, the long tier), against the record of how torn each mark stands (bench/carry/; make carry-record writes it, APPROVED=1 for a row worse); make carry-study SHOTS=dir: each mark's worst frame as a picture (CARRY=0: as before the stage)
-make carry-gpu                  # (Stage 578) the same measure of the GPU's own frames: the play in the game, each frame as the pass shows it read back and held to the truth (LAB_TEAR; a window, time-limited, some 3 min; Stage 649: under the full ray limits, as make screenshots), against bench/carry/<play>_gpu.json (make carry-gpu-record writes it; CARRY=0: without the carry)
+make carry-gpu                  # (Stage 578) the same measure of the GPU's own frames: the play in the game, each frame as the pass shows it read back and held to the truth (LAB_TEAR; a window, time-limited, some 3 min; Stage 649: under the full ray limits, as make screenshots), against bench/carry/<play>_gpu.json (make carry-gpu-record writes it; CARRY=0: without the carry); (Stage 708) make land runs it where the branch changes the carry's picture (the pass, its host, the screen's composing, the carry's files), once a tree (LAND_CARRY=0: not held, said)
 make shares-record ID=a,b       # (Stage 332) each reason's share measured on the runners and merged into data/shares.json (none named: every experiment); ctest shares_drift holds it to the golden records: a record moved past a tenth of its gap wants it again
 make smell-check                # (Stage 593) the smell pipeline's own tests (tools/smell/README.md: smell-env, smell-fetch, smell-e1, smell-remote; outside every gate)
 make smell-page                 # (Stage 598) every candidate look of a smell on one page (smell-e0, smell-axes, smell-cost: tools/smell/README.md)
@@ -266,7 +266,12 @@ nor is replaced by it.
   - First walk the few experiments the change is most likely to touch (`make smooth-check ID=a,b`).
   - Where the full walk finds a row and the fix is narrow, walk again only what the fix reaches, and say so in the ask.
   - A merge of main alone asks for no new walk. Nor does a stage whose digests all hold and that changes no drawing.
-  - A stage's second full walk is warned of as it starts (`!! smooth: ... had a full walk already`), not refused.
+  - (Stage 724, `docs/TDD_724_ONE_WALK.md`) A stage's second full walk is refused (`!! smooth: refused: ... had a full
+    walk already`), naming what the stage changed since the last that a walk runs: the experiments its changed files
+    name (walk those: `make smooth-check ID=a,b`), the code and data that may reach any, or that nothing a walk runs
+    changed (documents, tests, tools, other hosts, main's files alone). `AGAIN='why'` walks every experiment again, the
+    reason noted (say it in the ask). The same holds for a walk asked by hand (`make remote CMD='... smooth {item}'`
+    over every experiment, `AGAIN=` there too).
 - (Stage 678) **The long experiments' instructions, once a day** (`tools/pace_daily.py`, started by a `make` when no slot is
   held): main's tip held to `data/pace.json` where `make land`'s hold does not reach (`check_pace.py --hold TOOL long`); one
   dearer is an alarm to the inbox. By hand: `python3 -I tools/pace_daily.py run`; its log `~/Library/Caches/chem-game-v2/pace/daily.log`.
@@ -512,6 +517,9 @@ nor is replaced by it.
   queued and the conductor holds it until it passes (45 minutes at most, `LAND_OWN_GATE_WAIT_S`; 90 since Stage 477), taking it out of
   the queue if it fails. Before, a train found the same failure again: the last four trains that failed (Stages 411,
   382, 426, 427) each carried a branch whose own gate had already failed. `LAND_OWN_GATE=0`: never asked.
+  (Stage 736) **A lane with no train boards the oldest branch held for its own gate alone**, where every queued one is held.
+  (Stage 743) **While a lane's train runs, a second lane of its kind takes the oldest boarding branch alone** (`land/train-2`,
+  `land/train-tools-2`, 12 shards), gated beside it; `LAND_LANES=1`: one lane of each kind, as before.
   (Stage 687, `docs/TDD_687_STACKED_STAGES_WAIT.md`) **A stage made on another that has not landed waits for it**, or rides
   behind it in the same train: queue both and do nothing more. `LAND_BELOW=0`: never held so.
   (Stage 499, `docs/TDD_499_ONE_WAY_ABOARD.md`) A stacked train keeps the same rule. A gate is red once its build or
@@ -672,7 +680,7 @@ re-recorded). Everything else that is long goes to GitHub's runners.
   one where it is late already. Three at a time took 4.5 hours a run, and the run waiting behind it started only then.
 - **Remote runs give way to the trains** (Stage 682, `docs/TDD_682_REMOTE_RUNS_GIVE_WAY.md`): a run of more than one
   job is held on this Mac while a train is at the runners and remote runs have six jobs already (`REMOTE_MOST`), and
-  pushed in its turn, after three hours at most. The keeper that pushes it outlives the session. `remote.py wait` says
+  pushed in its turn, after 15 minutes at most (Stage 755; 3 hours before), at most 16 jobs a minute. The keeper that pushes it outlives the session. `remote.py wait` says
   what it waits for and when it starts; `python3 -I tools/remote_hold.py list` lists what is held. `REMOTE_PRIORITY=1`
   goes past, for a fix of main's red alone. A newer run of the same command on the branch cancels the older
   (`REMOTE_KEEP=1` keeps both, to compare two trees). `python3 -I tools/ci.py waits 2026-12-21T09:00Z [UNTIL]`: how
@@ -703,6 +711,7 @@ re-recorded). Everything else that is long goes to GitHub's runners.
 ## CI (GitHub Actions)
 
 (Stages 191–192, the redesign's T-DEV-7 and T-DEV-8; `docs/TDD_191_CI_BRINGUP.md`, `docs/TDD_192_CI_SHADOW.md`.)
+(Stage 729) **How many Linux runners GitHub gives at once is the repository variable `CI_RUNNERS`** (20 where unset; `gh variable set CI_RUNNERS --body 40` once GitHub runs 40): every share, the walk's shards and the remote runs held beside a train follow it.
 Every gate but the GPU's runs on GitHub's runners. (Stage 193) **A land waits for CI's full gate** on its pre-land's
 merge ("Landing" above); a branch's commit gate is CI's too (`make gate` before a commit stays: it is a minute here,
 CI's twenty). (Stage 477, `docs/TDD_477_GATE_WHEN_ASKED.md`) **A branch's gate runs when asked, never on a push**: a

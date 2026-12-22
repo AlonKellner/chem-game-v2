@@ -2,6 +2,7 @@
 // the helpers and Ui::Impl. Internal to native/game/src: no header of the game includes it.
 #pragma once
 
+#include "lab/sound.hpp"
 #include "lab/flame_field.hpp"
 #include "lab/knobs.hpp"
 #include "lab/drops.hpp"
@@ -544,6 +545,11 @@ struct Ui::Impl {
 	bool pref_threaded = true, pref_governor = true;
 	std::string pref_journals = "ask"; // ask, always, never
 	bool pref_speak = false; // (Stage 262, §13.18) the game reads aloud where the keyboard's focus comes
+	// (Stage 715, §13.22) the sound's volume and mute, and the mixer the frames' scenes go to
+	double pref_volume = 0.5;
+	bool pref_mute = false;
+	sound::Mixer mixer;
+	auto sound_scene() const -> sound::Scene;
 	static Rect settings_button() { return Rect{ menu_rect().x + 300, menu_rect().y + 14, 160, 34 }; }
 	nlohmann::json settings_json() const;
 	bool rules_open() const; bool open_bench() const;
