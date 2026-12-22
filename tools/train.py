@@ -2384,7 +2384,9 @@ def carried_over(which, tip, main_tip, new_main, changed_of=None, lane_of=None, 
             return False, f"a tooling train over {len(moved)} files main changed"
         same_of = same_of or same_file
         both = sorted(f for f in moved & own if not same_of(tip, new_main, f))
-        hard = [f for f in both if not (f.startswith("docs/") or f == SELF_TEST_CMAKE)]
+        # (Stage 771) a tooling file both changed (tools/train.py by two tooling stages) is one main moved: the scripts
+        # that read it run again here on the merge, as for any file main moved
+        hard = [f for f in both if not (f.startswith("docs/") or f == SELF_TEST_CMAKE or (TOOLS_BOTH == "1" and f.startswith("tools/") and f.endswith(".py")))]
         if hard:
             return False, f"main and the train both changed {', '.join(hard[:5])}"
         apart = sorted(f for f in moved - set(ADDED_FILES) if f not in own or f in both)
@@ -2441,6 +2443,7 @@ LISTING_DIR = "build-listing"  # (Stage 656) the scratch's configured tree whose
 TEST_SCRIPT = re.compile(r"(^|/)test_[\w-]+\.(py|sh)$")
 
 
+TOOLS_BOTH = os.environ.get("LAND_TOOLS_BOTH", "1")  # (Stage 771) 0: a tooling file both changed gates again
 RECHECK_MOST_S = float(os.environ.get("LAND_RECHECK_MOST_S", "300"))  # (Stage 656) the longest script run again here
 RECHECK = {}  # (Stage 656) a tooling train's tip -> the scripts both changes reach, run again on its new main's tip
 
@@ -3857,9 +3860,14 @@ def self_test_656():
         globals()["RECHECK_MOST_S"] = saved
     assert not over(lambda *a: None)[0]
     files[("M", "G")] = ["native/game/src/lab.cpp", "tools/c.py"]
-    held, why = over(apart)
-    assert not held and why == "main and the train both changed tools/c.py", why
-    assert over(apart, same=lambda a, b, f: f == "tools/c.py")[0]  # (both made it the same: the shares the train writes)
+    globals()["TOOLS_BOTH"] = "0"  # (Stage 771: with it, a tooling file both changed is one main moved)
+    try:
+        held, why = over(apart)
+        assert not held and why == "main and the train both changed tools/c.py", why
+        assert over(apart, same=lambda a, b, f: f == "tools/c.py")[0]
+    finally:
+        globals()["TOOLS_BOTH"] = "1"
+    assert over(apart)[0], "(Stage 771) a tooling file both changed: its readers checked, as any main moved"  # (both made it the same: the shares the train writes)
     files[("M", "G")] = ["native/game/src/lab.cpp", "docs/TDD_9.md", "native/CMakeLists.txt"]
     files[("M", "U")] = ["tools/c.py", "docs/TDD_9.md", "native/CMakeLists.txt"]
     assert over(apart)[0] and cases[-1] == (["docs/TDD_9.md", "tools/c.py"],
