@@ -9,6 +9,21 @@
 - **Alarms of main's failures read main's own runs alone** (`main.yml`, `verify-main.yml`): request 234's
   `carry_record` came from a remote check of a branch.
 
+## 0.723.0 (2026-12-22, Stage 723; gates to GitHub's runners when this Mac's slots are full)
+
+- `docs/TDD_723_GATES_AWAY.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A gate or a long run no longer waits for this Mac's slots**: where they would not be free within 20 s, `make gate`
+  runs CI's commit gate on the worktree as it stands (`tools/remote.py gate`, its own `gate/` ref, the branch never
+  pushed) and `make check`'s filters of over a minute run `make remote-check`; a quick check stays here (`LOCAL=here`:
+  wait as before). The inbox, 2026-12-22: at 10:33 UTC the runners had room (22 of Pro's 40 jobs) while all 10 slots
+  were held, 7 runs waited, and the load was 29.6 on 12 cores.
+
+## 0.722.0 (2026-12-22, Stage 722; CI's caps for forty runners)
+
+- `docs/TDD_722_FORTY_RUNNERS.md`. Tooling only: no behaviour of the lab and no record moves.
+  - **CI uses the forty runners of GitHub Pro** (the user, 2026-12-22): a run beside a train's gate takes up to 6 of its
+    shards at once (was 3), a remote run all 8 (was 3), the smooth walk 8 (was 4); the share counts 40 runners.
+
 ## 0.710.3 (2026-12-22, Stage 696; a smooth record walked before the main it lands on is refused)
 
 - `docs/TDD_696_RECORDS_WALKED_ON.md`. Tooling only: no behaviour of the lab and no record moves.
