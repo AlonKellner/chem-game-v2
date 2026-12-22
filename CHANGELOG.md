@@ -22,6 +22,12 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## 0.845.0 (2026-12-22, Stage 845; a train of one branch or of tooling takes the commit tier)
+
+- `docs/TDD_845_ONE_BRANCH_TIER.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train of one branch, or of tooling and documents alone, runs at the commit tier though no gate of its own was asked:
+  its train's commit gate is that gate.
+
 ## 0.835.3 (2026-12-22, Stage 820; a part's pace held to its points without a play)
 
 - `docs/TDD_820_PACE_POINTS.md`. Tooling only: no behaviour of the lab and no record moves.
