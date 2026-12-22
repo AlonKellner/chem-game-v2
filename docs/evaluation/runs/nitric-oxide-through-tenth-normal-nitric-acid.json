@@ -1,0 +1,8 @@
+{
+	"format": "chem-evaluation-run/1",
+	"case": "nitric-oxide-through-tenth-normal-nitric-acid",
+	"gap": {
+		"kind": "species",
+		"what": "nitric oxide (NO) and nitrous acid (HNO2) are not in data/species.json (nitric_acid_aq and nitrate_ion are); the reaction HNO3 + 2 NO + H2O = 3 HNO2 and its equilibrium are not in data/reactions.json"
+	}
+}
