@@ -3145,8 +3145,10 @@ Simulation::FaceList Simulation::list_faces() const {
 			});
 		};
 		held_in(CellId{ gas_index });
-		for (const int32_t at : list) {
-			held_in(edges[static_cast<size_t>(at)].a);
+		for (size_t i = 0; i < list.size(); ++i) {
+			if (i == 0 || list[i] != list[i - 1]) { // (Stage 703: a face once, not once a knot: its entries lie together)
+				held_in(edges[static_cast<size_t>(list[i])].a);
+			}
 		}
 		std::sort(of.begin(), of.end());
 		of.erase(std::unique(of.begin(), of.end()), of.end());
@@ -3164,7 +3166,11 @@ Simulation::FaceList Simulation::list_faces() const {
 		for (const int32_t v : out.vapours[gas_index]) {
 			const int32_t vapour_index = wall_groups_[static_cast<size_t>(v)].first;
 			const double share = n > 0.0 ? static_cast<double>(g.amount[static_cast<size_t>(vapour_index)]) / n : 0.0;
-			for (const int32_t at : list) {
+			for (size_t i = 0; i < list.size(); ++i) {
+				const int32_t at = list[i];
+				if (i > 0 && at == list[i - 1]) {
+					continue; // (Stage 703: a face once; it never wins over itself)
+				}
 				const auto key = std::make_pair(edges[static_cast<size_t>(at)].a.index, vapour_index);
 				const auto found = out.wet.find(key);
 				if (found == out.wet.end() || share > found->second.first || (share == found->second.first && at < found->second.second)) {
@@ -3188,26 +3194,62 @@ void Simulation::weigh_vapour(const FaceList &faces, int32_t gas_index, int32_t 
 	out.stable.assign(list.size(), 0);
 	out.gives_back.assign(list.size(), 0);
 	out.sum_k = out.sum_kn = 0.0;
-	for (size_t i = 0; i < list.size(); ++i) {
-		const Edge &e = edges[static_cast<size_t>(list[i])];
-		if (!(kelvin[i] > 0.0)) {
-			continue;
-		}
-		bool holds = false;
+	const auto read_held = [&](size_t i) {
 		for (size_t p = 0; p < group.size(); ++p) {
 			const double h = saturation_fraction(table, group[p]->terms(), kelvin[i], pressure, &world_.meta(gas)) * n_gas;
 			if (p == 0 || h < out.held[i]) {
 				out.held[i] = h;
 				out.stable[i] = p;
 			}
+		}
+	};
+	// (Stage 670) a face read at its knots gives back what lies at them, its own side's alone (`lies`), whichever side's
+	// gas holds the more; a face read as one, whose side its cell does not say, by its wet face
+	std::vector<char> &gives_at = out.gives_back;
+	size_t coldest = list.size();
+	for (size_t i = 0; i < list.size(); ++i) {
+		const Edge &e = edges[static_cast<size_t>(list[i])];
+		if (!(kelvin[i] > 0.0)) {
+			continue;
+		}
+		bool holds = false;
+		for (size_t p = 0; p < group.size() && !holds; ++p) {
 			const SpeciesId condensed = wall_condensed(*group[p]);
 			const double lies = knots[i] < 0 ? 1.0 : world_.face_knots(EdgeId{ list[i] })->lies_at(condensed.index, static_cast<size_t>(knots[i]));
-			holds = holds || (world_.snapshot_cell(e.a).amount[static_cast<size_t>(condensed.index)] > 0 && lies > 0.0);
+			holds = world_.snapshot_cell(e.a).amount[static_cast<size_t>(condensed.index)] > 0 && lies > 0.0;
 		}
-		const auto w = faces.wet.find(std::make_pair(e.a.index, vapour_index));
-		// (Stage 670) a face read at its knots gives back what lies at them, its own side's alone (`lies`), whichever side's
-		// gas holds the more; a face read as one, whose side its cell does not say, by its wet face
-		const bool gives = holds && (knots[i] >= 0 || (w != faces.wet.end() && w->second.second == list[i]));
+		if (!holds) {
+			gives_at[i] = 0;
+		} else if (knots[i] >= 0) {
+			gives_at[i] = 1;
+		} else { // (a face read as one: by its wet face)
+			const auto w = faces.wet.find(std::make_pair(e.a.index, vapour_index));
+			gives_at[i] = w != faces.wet.end() && w->second.second == list[i] ? 1 : 0;
+		}
+		coldest = gives_at[i] == 0 && (coldest == list.size() || kelvin[i] < kelvin[coldest]) ? i : coldest;
+	}
+	// (Stage 703, pace part 3) A dry knot over its gas's dew point neither takes nor gives. The amount a wall holds its gas
+	// at rises with its temperature (its slope held L / (R T^2), L the evaporation's heat, as the heat solve takes it), so
+	// where the coldest dry knot holds more than the gas has, by more than a rounding, every warmer dry knot does too: each
+	// passed without its saturation read (what it read was never used: its k stays nought)
+	bool dry_over_dew = false;
+	if (coldest < list.size()) {
+		read_held(coldest);
+		dry_over_dew = out.held[coldest] > n_held * (1.0 + 1e-9);
+	}
+	for (size_t i = 0; i < list.size(); ++i) {
+		const Edge &e = edges[static_cast<size_t>(list[i])];
+		if (!(kelvin[i] > 0.0)) {
+			continue;
+		}
+		const bool gives = gives_at[i] != 0;
+		gives_at[i] = 0;
+		if (!gives && dry_over_dew) {
+			continue; // (the coldest's own read said it: over its dew point)
+		}
+		if (i != coldest) {
+			read_held(i);
+		}
 		if (!(n_held > out.held[i]) && !gives) {
 			continue; // (bare glass under the gas's saturation, or its condensate the other side's: nothing to give)
 		}
