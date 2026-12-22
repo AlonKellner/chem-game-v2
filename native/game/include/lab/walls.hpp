@@ -148,6 +148,13 @@ double exchange_flow(double width_m, double depth_m, double rho_below, double rh
 // round vent: the net flow an orifice's (C_D 0.61) at that pressure, V_flood = C_D C_s (g drho D^5 / rho_below)^1/2;
 // what is left 1 - (V / V_flood)^2, nought at and past it
 double exchange_left(double net_m3_s, double width_m, double rho_below, double rho_above);
+// (Stage 721, GAME_SPEC §6) Through a round mouth whose plane is turned `turn` (rad) from upright (pi: upside down), m^3/s
+// each way: the larger of Epstein's through it level, the side under it the lighter (weighted by |cos turn|: upright as
+// exchange_flow, bit for bit), and the orifice's exchange over its height (the doorway's, Linden 1999: each side's fluid
+// through the half where it presses harder, at Cd's orifice speed (2 g' z)^1/2 from the neutral plane at its middle; for a
+// circle of radius a its height a sin(turn) across: Q = 2 B Cd (2 g' sin turn)^1/2 a^5/2, B = (1/2) B(3/4, 3/2) =
+// 0.47928), g' = g |rho_inside - rho_room| / rho_mean
+double exchange_flow_turned(double width_m, double depth_m, double rho_inside, double rho_room, double turn);
 
 // A powder bed's effective thermal conductivity, W/m K: Zehner and Schlünder's (1970) stagnant bed, its grains of
 // conductivity `solid` in a fluid of `fluid` (the gas, or the liquid over them), its porosity `porosity`, its shape

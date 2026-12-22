@@ -2156,7 +2156,8 @@ auto Lab::Impl::set_exchanges() -> void {
 		const double dry = !wet ? 1.0 : MOUTH_SPECK * vapour > liquid ? 1.0 - liquid / (MOUTH_SPECK * vapour) : 0.0; // 1: none, or next to none
 		const double inside = dry > 0.0 ? gas_density(x.cell) : 0.0, outside = gas_density(air);
 		const bool buoyant = knob_on(x, knobs::Knob::ExchangeBuoyancy); // (Stage 269, M5 off: none)
-		double width = 0.02 * g->mouth(), flow = buoyant ? walls::exchange_flow(width, 0.0, inside, outside) : 0.0;
+		// (Stage 721) at its turn: a vessel tipped pours its heavy gas out over its lip, the room's air in over the other
+		double width = 0.02 * g->mouth(), flow = buoyant ? walls::exchange_flow_turned(width, 0.0, inside, outside, turn_of(x)) : 0.0;
 		if (bore_mm > 0.0) {
 			const double bore = walls::exchange_flow(1e-3 * bore_mm, 1e-3 * bore_length_mm, inside, outside);
 			if (bore < flow) {
@@ -2171,7 +2172,7 @@ auto Lab::Impl::set_exchanges() -> void {
 			if (slot < flows.grams.size() && sim->flows_seconds() > 0.0) {
 				const Edge &e = world().edges()[static_cast<size_t>(x.mouth.index)];
 				const double out_g = (e.a == x.cell ? 1.0 : -1.0) * flows.grams[slot];
-				flow *= walls::exchange_left(out_g * 1e-3 / sim->flows_seconds() / inside, width, inside, outside);
+				flow *= walls::exchange_left(out_g * 1e-3 / sim->flows_seconds() / inside, width, std::min(inside, outside), std::max(inside, outside)); // (Stage 721: a heavy gas poured, its lighter the room's)
 			}
 		}
 		flow *= dry;
