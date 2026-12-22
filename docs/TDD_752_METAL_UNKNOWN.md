@@ -62,4 +62,4 @@ support.
 | 1 | Bench, tutorial, experiments.json and sources entries | done |
 | 2 | Tests, verify in three modes | done |
 | 3 | Records (`make records`), the smooth walk once on the final commit | done |
-| 4 | Sign-off | |
+| 4 | Sign-off | the inbox, on the user's behalf, 2026-12-22, provisional (inbox request 294): its four SM1 rows wait for the user's word |
