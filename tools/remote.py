@@ -24,6 +24,9 @@ machine nothing: a person (or a session) goes on working, or waits in the backgr
   remote.py wait RUN [--most S]
       until the run (its ref, its commit or its number; the newest of this worktree's by default) ends: its summary,
       its files fetched; exits 0 when every shard passed
+      (Stage 682) A run of more than one job is held on this Mac while a train is at the runners and remote runs have
+      their share (tools/remote_hold.py: 6 jobs, 3 hours at most; REMOTE_PRIORITY=1 past it, for a fix of main's red);
+      the branch's older run of the same command is cancelled (REMOTE_KEEP=1: kept)
   remote.py list
       this machine's runs, newest first, with their state
   remote.py prune
@@ -41,7 +44,9 @@ In the CI gate (gate.yml, Stage 224):  remote.py share linux|macos BUILD_DIR OUT
 entry, a regex; Stage 299: --leave, a land's gate, leaves FILE's entries and what needs their fixtures to main's gate:
 tools/ci/main_only.txt)
 """
+import calendar
 import contextlib
+import hashlib
 import io
 import json
 import os
@@ -55,6 +60,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import ci  # noqa: E402 (gh, offline)
 import commit_gate  # noqa: E402 (Stage 477: the branch's gate asked)
+import remote_hold  # noqa: E402 (Stage 682: a run held here for the trains)
 
 REQUEST = os.path.join(".remote", "request.json")
 MAC_ONLY = os.path.join(ROOT, "tools", "ci", "mac_only.txt")
@@ -314,17 +320,24 @@ def repo():
     return _repo[0]
 
 
-def note(entry):
-    os.makedirs(os.path.dirname(runs_log()), exist_ok=True)
-    with open(runs_log(), "a") as f:
+def note(entry, path=None):
+    path = path or runs_log()
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "a") as f:
         f.write(json.dumps(entry, sort_keys=True) + "\n")
 
 
-def notes():
+def notes(path=None):
     try:
-        return [json.loads(l) for l in open(runs_log()) if l.strip()]
+        return [json.loads(l) for l in open(path or runs_log()) if l.strip()]
     except OSError:
         return []
+
+
+def costs_log():
+    """(Stage 682) What each finished run took, apart from the runs: every worktree's copy of this file reads the runs' log, and
+    takes each line there to be a run with a ref (a cost among them stopped every older copy's `wait`, 2026-12-21)."""
+    return os.path.join(cache_dir(), "remote", "costs.jsonl")
 
 
 def local_listing():
@@ -456,15 +469,103 @@ def submit(request, wait_after=True):
     if request.get("build") != ["chem_flamegen"]:  # (Stage 505; that run is the one that solves them)
         import flame_fields
         flame_fields.share_here(say=lambda line: print(f"remote: {line}"))
+    same, jobs = same_of(request), remote_hold.jobs_asked(request, SHARDS_MOST["linux"])
+    replace_older(request["branch"], same)
+    command = request.get("command") or request["what"]
+    items = len(request["items"]) if isinstance(request.get("items"), list) else 1
+    cost = expected_minutes(command, items)
+    if cost and jobs > 1:
+        print(f"remote: about {cost:.0f} runner-minutes, by the last run of its command (20 runners: {cost / 20:.0f} min of them all)")
+    entry = {"command": command, "items": items, "ref": ref, "sha": sha, "head": head, "what": request["what"], "made": request["made"], "same": same, "jobs": jobs,
+             "worktree": request["worktree"], "os": list(request["os_split"])}
+    # (Stage 682) more than one job: held on this Mac while a train is at the runners and remote runs have their share
+    if jobs > 1 and os.environ.get("REMOTE_PRIORITY") != "1" and not os.environ.get("CI"):
+        remote_hold.hold(entry)
+        note(entry)
+        remote_hold.alive()
+        print(f"remote: {ref}: {jobs} jobs, given to this Mac's keeper: pushed at once where no train is at the runners, else in its turn "
+              f"(tools/remote_hold.py list; REMOTE_PRIORITY=1: past it, for a fix of main's red alone)")
+        print(f"remote: `tools/remote.py wait {ref}` says when it starts and fetches its outcome")
+        return wait(ref) if wait_after else 0
     done = subprocess.run(["git", "-C", ROOT, "push", "-q", "origin", f"{sha}:refs/heads/{ref}"],
                           capture_output=True, text=True)
     if done.returncode != 0:
         print(f"!! remote: the push failed: {done.stderr.strip()}")
         return 3
-    note({"ref": ref, "sha": sha, "head": head, "what": request["what"], "made": request["made"],
-          "worktree": request["worktree"], "os": list(request["os_split"])})
+    note(entry)
     print(f"remote: pushed {ref}; `tools/remote.py wait {ref}` fetches its outcome")
     return wait(ref) if wait_after else 0
+
+
+def same_of(request):
+    """(Stage 682) What two requests of one command share: all but when, where and how many shards they were asked."""
+    kept = {k: v for k, v in request.items() if k not in ("made", "os_split", "worktree", "shards", "branch", "version", "what")}
+    return hashlib.sha256(json.dumps(kept, sort_keys=True).encode()).hexdigest()[:16]
+
+
+def replace_older(branch, same, state=None, cancel=None):
+    """(Stage 682) The branch's older runs of the same command: one held is dropped, one on the runners cancelled, each said
+    (REMOTE_KEEP=1: kept, e.g. one command on two trees to compare)."""
+    if os.environ.get("REMOTE_KEEP") == "1":
+        return []
+    state = state or run_of
+    cancel = cancel or (lambda id_: gh("run", "cancel", str(id_)))
+    gone = []
+    for n in [n for n in notes() if "ref" in n][-60:]:
+        if n.get("same") != same or not n["ref"].startswith(ref_name(branch, "")):
+            continue
+        e = remote_hold.read(n["sha"])
+        if e and e["state"] == "held":
+            remote_hold.drop(e, "replaced by a newer run of the same command")
+            gone.append(n["ref"])
+        elif not e or e["state"] == "pushed":
+            try:
+                run = state(n["sha"])
+                if run is None or run["status"] == "completed":
+                    continue
+                cancel(run["id"])
+                gone.append(n["ref"])
+            except (ci.Offline, RuntimeError) as x:
+                print(f"remote: {n['ref']} not cancelled ({str(x)[:100]})")
+    for ref in gone:
+        print(f"remote: {ref}, the same command on this branch, cancelled: this run replaces it (REMOTE_KEEP=1 keeps both)")
+    return gone
+
+
+def wait_held(n, sleep=time.sleep):
+    """(Stage 682) N's hold waited for: None once it is pushed (or was never held), else why it never will be."""
+    said, was = "", False
+    while True:
+        e = remote_hold.read(n["sha"])
+        if e is None or e["state"] == "pushed":
+            if was:
+                print(f"remote: {time.strftime('%H:%M:%S')} {n['ref']} started: pushed to the runners", flush=True)
+            return None
+        if e["state"] == "dropped":
+            return e["why"]
+        was = True
+        remote_hold.alive()
+        line = (e.get("ahead"), e["why"])
+        if line != said:
+            print(f"remote: {time.strftime('%H:%M:%S')} {remote_hold.said(e)}", flush=True)
+            said = line
+        sleep(20)
+
+
+def runner_minutes(jobs):
+    """(Stage 682) The minutes JOBS held a runner, those that ran."""
+    at = lambda t: calendar.timegm(time.strptime(t, "%Y-%m-%dT%H:%M:%SZ"))
+    return sum(max(0, at(j["completed_at"]) - at(j["started_at"])) / 60 for j in jobs
+               if j.get("started_at") and j.get("completed_at") and j.get("conclusion") != "skipped")
+
+
+def expected_minutes(command, items, notes_=None):
+    """(Stage 682) The runner-minutes a run of COMMAND over ITEMS is expected to take, by the last of its command: None
+    where none was seen to its end."""
+    for n in reversed(notes(costs_log()) if notes_ is None else notes_):
+        if n.get("runner_min") and command and n.get("command") == command:
+            return n["runner_min"] * items / max(1, n.get("items", 1))
+    return None
 
 
 def poll_after(age):
@@ -481,11 +582,14 @@ def run_of(sha):
 
 def find(what):
     """A run's note by its ref, its commit (a prefix) or a run number; the newest of this worktree's by default."""
-    ns = notes()
+    ns = [n for n in notes() if "ref" in n]
     if not what:
+        ns = [n for n in ns if "ref" in n]
         mine = [n for n in ns if n.get("worktree") == os.path.basename(ROOT)] or ns
         return mine[-1] if mine else None
     for n in reversed(ns):
+        if "ref" not in n:
+            continue
         if what in (n["ref"], n["ref"].split("/")[-1]) or n["sha"].startswith(what):
             return n
     if what.isdigit():
@@ -550,6 +654,10 @@ def wait(what=None, most=float(os.environ.get("REMOTE_WAIT_S", "10800"))):
     if not n:
         print(f"remote: no run {what or 'of this worktree'} noted here (tools/remote.py list)")
         return 2
+    never = wait_held(n)
+    if never:
+        print(f"!! remote: {n['ref']} did not run: {never}")
+        return 5
     end, said, run, fetched, pause = time.time() + most, "", None, set(), POLL_S
     out = os.path.join(cache_dir(), "wip", "remote", n["ref"].replace("/", "_"))
     while time.time() < end:
@@ -586,12 +694,19 @@ def wait(what=None, most=float(os.environ.get("REMOTE_WAIT_S", "10800"))):
     elif got.returncode != 0:
         print(f"remote: no outcome to fetch ({got.stderr.strip()})")
     minutes = (time.time() - n["made"]) / 60 if n.get("made") else 0
+    try:  # (Stage 682) what it took of the runners: the next of its command says so before it starts
+        took = runner_minutes(jobs_of(run["id"]))
+        note({"cost_of": n["ref"], "command": n.get("command"), "items": n.get("items", 1), "runner_min": round(took, 1)}, costs_log())
+        print(f"remote: it took {took:.0f} runner-minutes")
+    except (ci.Offline, RuntimeError, KeyError, ValueError):
+        pass
     print(f"remote: {run['conclusion']} after {minutes:.1f} min; files in {out}; {run['html_url']}")
     return 0 if run["conclusion"] == "success" else 1
 
 
 def list_runs():
-    for n in reversed(notes()[-30:]):
+    remote_hold.listed()
+    for n in reversed([n for n in notes() if "ref" in n][-30:]):
         try:
             run = run_of(n["sha"])
             state = "not started" if run is None else (run["conclusion"] or run["status"])
@@ -918,7 +1033,54 @@ def self_test_417():
     assert stage_state("s", runs=lambda s_: w("completed", "failure"), check=lambda s_: ("failed", "v")) == ("failed", "v")
 
 
+def self_test_682():
+    """(Stage 682) The older run of the same command replaced; a hold waited for and said."""
+    a = {"kind": "cmd", "command": "x {item}", "items": ["p"], "made": 1, "what": "x", "shards": 2}
+    jobs = [{"started_at": "2026-12-21T10:00:00Z", "completed_at": "2026-12-21T10:30:00Z", "conclusion": "success"},
+            {"started_at": "2026-12-21T10:00:00Z", "completed_at": "2026-12-21T10:00:00Z", "conclusion": "skipped"}, {"started_at": None}]
+    assert runner_minutes(jobs) == 30
+    assert costs_log() != runs_log(), "a cost is no run: no line without a ref goes in the runs' log"
+    past = [{"command": "x", "items": 10, "runner_min": 50.0}, {"ref": "r", "command": "x"}]
+    assert expected_minutes("x", 4, past) == 20 and expected_minutes("y", 4, past) is None
+    assert same_of(a) == same_of({**a, "made": 2, "shards": 3}) != same_of({**a, "items": ["q"]})
+    global notes
+    saved, kept = notes, {k: os.environ.pop(k, None) for k in ("REMOTE_HELD_DIR", "REMOTE_KEEP")}
+    with tempfile.TemporaryDirectory() as d:
+        os.environ["REMOTE_HELD_DIR"] = d
+        try:
+            n = lambda sha, branch="stage-9", same="s": {"ref": ref_name(branch, sha), "sha": sha, "same": same}
+            notes = lambda: [n("a"), n("b"), n("c", same="t"), n("d", "stage-90"), n("e"), n("f")]
+            for sha, state in (("a", "held"), ("f", "dropped")):
+                remote_hold.write({**n(sha), "state": state, "why": "w", "made": 1, "jobs": 3, "what": "x"})
+            runs, cancelled = {"b": {"id": 7, "status": "queued"}, "e": {"id": 8, "status": "completed"}}, []
+            drop, dropped = remote_hold.drop, []
+            remote_hold.drop = lambda e, why: dropped.append(e["sha"])
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                gone = replace_older("stage-9", "s", runs.get, cancelled.append)
+                os.environ["REMOTE_KEEP"] = "1"
+                assert replace_older("stage-9", "s", runs.get, cancelled.append) == []
+            assert (dropped, cancelled, len(gone)) == (["a"], [7], 2), (dropped, cancelled, gone)
+            remote_hold.drop = drop
+            looks = []
+
+            def sleep(s):
+                looks.append(s)
+                remote_hold.write({**remote_hold.read("a"), "state": "pushed"})
+            alive, remote_hold.alive = remote_hold.alive, lambda: True
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                assert wait_held(n("a"), sleep) is None and len(looks) == 1 and wait_held(n("zz")) is None
+                assert wait_held(n("f")) == "w"
+            remote_hold.alive = alive
+            assert "held on this Mac" in out.getvalue() and "started" in out.getvalue(), out.getvalue()
+        finally:
+            notes = saved
+            os.environ.pop("REMOTE_HELD_DIR", None)
+            os.environ.pop("REMOTE_KEEP", None)
+            os.environ.update({k: v for k, v in kept.items() if v is not None})
+
+
 def self_test():
+    self_test_682()
     assert [poll_after(a) for a in (0, 300, 900, 7200)] == [60, 60, 90, 180]  # (Stage 676)
     # (Stage 378) a train's gate under way: a few shards at a time; none, or not to be asked: all
     with contextlib.redirect_stdout(io.StringIO()):
@@ -1054,6 +1216,9 @@ def main(argv):
         print(__doc__)
         return 2
     cmd, args = argv[0], argv[1:]
+    if cmd in ("--help", "-h") or any(a in ("--help", "-h") for a in args[:args.index("--") if "--" in args else None]):
+        print(__doc__)  # (Stage 682)
+        return 0
     if cmd == "--self-test":
         ci.no_github()  # (Stage 626)
         return self_test()

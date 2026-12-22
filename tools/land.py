@@ -1250,10 +1250,12 @@ def pace_held(files, run=None, mac=None, tool=None, mark=None):
     if os.path.exists(mark) and open(mark).read() == key():
         return True
     print("land: the short experiments' instructions held to data/pace.json (make pace-hold, about a minute)", flush=True)
-    if run(["make", "-s", "pace-hold"]) != 0:
-        print("land: an experiment costs over a quarter more than its record: nothing queued. Make it cheaper; a slower "
-              "pace is the user's alone to accept (ask the inbox): then make pace-work ONLY=... WHY='Stage N: ... (the user, "
-              "DATE)', committed, and make land again")
+    # (Stage 682) LOCAL=only: a land waits in the background as it is, so its hold waits for this Mac's slots however long;
+    # a busy Mac's refusal (slots.py's 75) was said as an experiment's slowdown
+    if run(["make", "-s", "pace-hold", "LOCAL=only", "REASON=the hold of a land: this Mac alone counts instructions"]) != 0:
+        print("land: the hold did not pass (its own lines are above): nothing queued. Where it names an experiment that costs "
+              "over a quarter more than its record: make it cheaper; a slower pace is the user's alone to accept (ask the "
+              "inbox): then make pace-work ONLY=... WHY='Stage N: ... (the user, DATE)', committed, and make land again")
         return False
     open(mark, "w").write(key())
     return True
@@ -1666,7 +1668,7 @@ def self_test_676():
 
         def held(files, mac=True):
             ran.clear()
-            return pace_held(files, lambda argv: ran.append(argv[-1]) or codes.get(argv[-1], 0), mac, tool, mark)
+            return pace_held(files, lambda argv: ran.append(argv[2]) or codes.get(argv[2], 0), mac, tool, mark)
         kernel = ["native/core/src/sim.cpp"]
         with contextlib.redirect_stdout(io.StringIO()) as said:
             assert held(["tools/x.py"]) and held(kernel, mac=False) and not ran

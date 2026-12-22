@@ -365,6 +365,22 @@ def self_test():
     return 0
 
 
+VALUED = ("--ids", "--root", "--why", "--main")
+
+
+def unknown(rest):
+    """(Stage 682) The first of REST that is no option of this tool, or ''."""
+    i = 0
+    while i < len(rest):
+        if rest[i] in VALUED and i + 1 < len(rest):
+            i += 2
+        elif rest[i] in ("--local", "--no-drift"):
+            i += 1
+        else:
+            return rest[i]
+    return ""
+
+
 def arg(argv, name, default=None):
     return argv[argv.index(name) + 1] if name in argv and argv.index(name) + 1 < len(argv) else default
 
@@ -445,6 +461,10 @@ def main(argv):
     if not argv or argv[0] not in ("record", "check", "pending", "follow", "apply", "smoke"):
         print(__doc__)
         return 2
+    wrong = unknown(argv[1:])
+    if wrong:  # (Stage 682) `record --help` would have measured every experiment on the runners
+        print(__doc__ if wrong in ("--help", "-h") else f"shares: {argv[0]} does not know {wrong}: nothing was run")
+        return 0 if wrong in ("--help", "-h") else 2
     if argv[0] == "pending":
         root = os.path.abspath(arg(argv, "--root", ROOT))
         ids = [i for i in re.split(r"[ ,]+", arg(argv, "--ids", "")) if i]

@@ -12,6 +12,36 @@
 - **Plays and the keys reach them as a hand does**: over the booknote, or off the panels (`lab::scroll_to`); the
   keyboard's focus opens a panel; the booknotes a tab group of the element tree.
 
+## 0.688.6 (2026-12-21, Stage 678; what the commit gate's budget leaves)
+
+- `docs/TDD_678_WHAT_THE_BUDGET_LEAVES.md`. Tooling only: no behaviour of the lab and no record moves.
+- **An entry this Mac never timed costs what GitHub's runners measured** (fetched once a day), not a guess of 5 s: a change
+  that reaches everything runs 2,246 entries in the same budget in place of 1,984.
+- **An entry whose own test or data file the branch changed runs whatever the budget**, up to one more budget of them.
+- **The gate names what it left out**: how many, and the file with every name (`Testing/left_out.txt`).
+- **The long experiments' instructions are held once a day** on main, when this Mac is quiet (`tools/pace_daily.py`); one
+  dearer than its record is an alarm to the inbox with the stages landed since the last hold.
+- `tools/reads_audit.py`: the files a cached entry reads that its key does not name. Of 3,225 entries, 19 did (a corpus, two old
+  saves, the shader, every bench ...): a change to one left a stale pass standing. All 19 keys name them now, and a test
+  binary's entry holds what its own source names whether the impact map has it or not.
+- **The train's conductor starts again when any tool it has loaded changes**, not `train.py` and `land.py` alone: Stage 667's
+  list of main's failures never reached the one that ran, and Stage 668 failed its train on `carry_record`.
+- **A failure a remote run showed on main's tip is kept a day**: a hundred remote runs are read, not thirty (four hours).
+- **An alarm the inbox answered is quiet a day**, or until the stage its answer names has landed and main still fails with it.
+- **A text given to `make`** (`SUMMARY=`, `QUESTION=`, `WHY=`, ...) **reaches its tool letter by letter**: "$10" arrived as "0".
+- **One full smooth walk a stage** (the user, 2026-12-21; `docs/WORKFLOW.md`): a second one is warned of as it starts.
+
+## 0.688.5 (2026-12-21, Stage 682; remote runs give way to the trains)
+
+- `docs/TDD_682_REMOTE_RUNS_GIVE_WAY.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A remote run of more than one job is held on this Mac** while a train is at GitHub's twenty runners and remote runs
+  have six jobs already (`tools/remote_hold.py`): pushed in turn, after three hours at most. It says what it waits for and
+  how many are ahead, and outlives the session that asked. `REMOTE_PRIORITY=1`: past it, for a fix of main's red.
+- **A newer run of the same command on a branch cancels the older** (`REMOTE_KEEP=1` keeps both).
+- **A run says what it will cost** where its command ran before, and a walk of every experiment always (some 464
+  runner-minutes). `smooth_record.py`, `shares.py` and `flame_study.py` refuse an argument they do not know.
+- `tools/ci.py waits SINCE [UNTIL]`: how long the trains' jobs and the others' waited for a runner.
+
 ## 0.688.4 (2026-12-22, Stage 684; the table of smells in the game's data, and its reader)
 
 - `docs/TDD_684_SMELL_TABLE.md` (T-SMELL-5d; R-SMELL-1, R-SMELL-8). Nothing shows a smell yet: no digest, record or
