@@ -122,7 +122,7 @@
 		},
 		{
 			"title": "Into the cylinder",
-			"text": "Pick up the dish and click the cylinder for A, then click \"tip in\" for the metal. Put the empty dish back on the balance and record what it reads: the metal's mass is the difference. Then pick up the dish and click a free square, so the balance is free again.",
+			"text": "Pick up the dish and right-click the cylinder for A, then click \"tip in\" for the metal. Put the empty dish back on the balance and record what it reads: the metal's mass is the difference. Then pick up the dish and click a free square, so the balance is free again.",
 			"checks": [
 				{
 					"text": "the metal in the cylinder",
@@ -268,7 +268,7 @@
 		},
 		{
 			"title": "Into the cylinder",
-			"text": "Pick up the dish and click the cylinder for B, then click \"tip in\" for the metal. Put the empty dish back on the balance and record what it reads: the metal's mass is the difference. Then pick up the dish and click a free square, so the balance is free again.",
+			"text": "Pick up the dish and right-click the cylinder for B, then click \"tip in\" for the metal. Put the empty dish back on the balance and record what it reads: the metal's mass is the difference. Then pick up the dish and click a free square, so the balance is free again.",
 			"checks": [
 				{
 					"text": "the metal in the cylinder",
@@ -357,7 +357,7 @@
 		{
 			"part": "A second property",
 			"title": "B into the acid",
-			"text": "Pick up the cylinder for B and click the beaker of hydrochloric acid, then click \"tip in\" for the metal alone.",
+			"text": "Pick up the cylinder for B and right-click the beaker of hydrochloric acid, then click \"tip in\" for the metal alone.",
 			"why": "Iron, zinc and aluminium give off hydrogen in dilute hydrochloric acid; copper and silver do not.",
 			"checks": [
 				{
@@ -417,7 +417,7 @@
 		},
 		{
 			"title": "A into iron(II) sulfate",
-			"text": "Pick up the cylinder for A and click the beaker of iron(II) sulfate, then click \"tip in\" for the metal alone.",
+			"text": "Pick up the cylinder for A and right-click the beaker of iron(II) sulfate, then click \"tip in\" for the metal alone.",
 			"checks": [
 				{
 					"text": "A in the solution",
