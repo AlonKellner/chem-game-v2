@@ -5649,9 +5649,21 @@ void Simulation::guide_after() {
 	// its own share it took the steps of the whole). A dissolved species keeps its own (a solution's probes read it by
 	// concentration), and a solid its own: its first grains are what a salt grows on, where without them it must
 	// nucleate again
-	const auto trace_floor = [&](size_t s, double floor, int64_t total) {
+	// (Stage 712, the user, 2026-12-22: inbox requests 198, 216) A liquid's trace by the larger of its cell's matter and the
+	// liquid its room would hold (the vessel's volume, a column's whole, at the liquid's own molar volume): a cell that is
+	// mostly gas held micrograms of dew in an empty cylinder (its 0.08 g of air) to a fiftieth of a hundredth of itself, the
+	// whole lab's step with it. A full vessel's is as before, near enough; a cell with no room said, its matter alone
+	const auto room_holds = [&](int32_t cell, size_t s) {
+		const CellMeta &m = world_.meta(CellId{ cell });
+		const double room = m.column_volume > 0.0 ? m.column_volume : m.rigid ? m.volume : 0.0, molar = table.species(SpeciesId{ static_cast<int32_t>(s) }).molar_volume;
+		return room > 0.0 && molar > 0.0 ? room / molar / MOL_PER_QUANTUM : 0.0;
+	};
+	const auto trace_floor = [&](size_t s, double floor, int64_t total, int32_t cell) {
 		const Phase phase = table.species(SpeciesId{ static_cast<int32_t>(s) }).phase;
-		const bool by_cell = phase == Phase::Liquid || (phase == Phase::Solid && s < guide_grains_.size() && guide_grains_[s] == 0);
+		if (phase == Phase::Liquid) {
+			return std::max(floor, guide_limits_.trace * std::max(static_cast<double>(total), room_holds(cell, s)));
+		}
+		const bool by_cell = phase == Phase::Solid && s < guide_grains_.size() && guide_grains_[s] == 0;
 		return by_cell ? std::max(floor, guide_limits_.trace * static_cast<double>(total)) : floor;
 	};
 	const auto burned_here = [&](int32_t c, int32_t s) {
@@ -6115,7 +6127,7 @@ void Simulation::guide_after() {
 					// (Stage 256) a liquid's trace by the cell's measure: `trace` of its matter; (Stage 342) a gas's by its gas's
 					// (Stage 441: a wall's ring's condensate, frost as dew, by its trace: what grows on the glass from nothing)
 					const double least = is_gas ? std::max(floor, gas_trace * static_cast<double>(cell_gas))
-												: face ? std::max(floor, guide_limits_.trace * static_cast<double>(total)) : trace_floor(s, floor, total);
+												: face ? std::max(floor, guide_limits_.trace * static_cast<double>(total)) : trace_floor(s, floor, total, static_cast<int32_t>(c));
 					note(d / (limit * std::max(least, static_cast<double>(std::max<int64_t>(now[s], g.amount[s])))), static_cast<int32_t>(s));
 				}
 			}
@@ -6176,7 +6188,7 @@ void Simulation::guide_after() {
 				const bool liquid_here = l < species && (sums[l * 2] > 0 || sums[l * 2 + 1] > 0);
 				const double limit = is_gas ? gas_share(static_cast<size_t>(tops[group]), s, liquid_here) : loose ? loosely : dissolved_gas(s) ? std::min(SHARE, guide_limits_.dissolved_gas) : SHARE;
 				const int64_t of = is_gas ? std::max(whole_gas, std::max(was, is)) : std::max(was, is);
-				const double share = std::fabs(static_cast<double>(is - was)) / (limit * std::max(is_gas ? floor : trace_floor(s, floor, total), static_cast<double>(of)));
+				const double share = std::fabs(static_cast<double>(is - was)) / (limit * std::max(is_gas ? floor : trace_floor(s, floor, total, static_cast<int32_t>(tops[group])), static_cast<double>(of)));
 				if (share > changed_.share) {
 					changed_ = Change{ share, tops[group], static_cast<int32_t>(s) };
 				}
