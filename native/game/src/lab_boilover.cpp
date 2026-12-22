@@ -1,0 +1,150 @@
+// Boiling over (GAME_SPEC §11 Boiling over, Stage 768; T-MISHAP-2, R-MISHAP-1): a boiling liquid swells with its own
+// vapour (Zuber and Findlay's drift flux, lab/bubbles.hpp: vapour_share), and what that lifts past its brim runs over it,
+// down Stage 264's way (the kernel's overflow less the swell's room, CellMeta::swell). Warned of before it boils, as it
+// comes near its brim, and when it boils over; never refused.
+#include "lab_impl.hpp"
+#include "chem/math.hpp"
+
+#include "lab/bubbles.hpp"
+
+#include <algorithm>
+#include <cmath>
+
+namespace lab {
+
+using namespace chem;
+
+namespace {
+
+constexpr double PI_ = 3.14159265358979323846;
+constexpr int SLICES = 64; // the walk up a vessel's inside
+constexpr double NEAR_CM = 1.0; // (q222: "1 cm from its brim") warned of as its swollen level comes this near
+constexpr double CLEAR_CM = 2.0; // and again only once it has fallen this far from it
+
+} // namespace
+
+auto Lab::Impl::swell_walk(const glass::Vessel &g, double liquid_cm3, double vapour_cm3_s, double bubbles_cm3, double celsius) const -> Swell {
+	// up its inside from its floor, a slice at a time: each holds its volume of liquid less the vapour's share there
+	// (its bore's, the vapour crossing it at its volume a second over its section), the vapour rising only as far as
+	// the bubbles do (`bubbles_cm3` of the liquid under where they end); where the liquid is all placed, its level
+	Swell out;
+	const double top = g.height, floor = g.floor;
+	if (!(liquid_cm3 > 0.0) || !(top > floor)) {
+		return out;
+	}
+	double placed = 0.0, below = 0.0;
+	for (int i = 0; i < SLICES; ++i) {
+		const double y0 = floor + (top - floor) * i / SLICES, y1 = floor + (top - floor) * (i + 1) / SLICES;
+		const double space = g.volume_below(y1) - below;
+		const double r = g.radius_inside(0.5 * (y0 + y1)); // cm
+		const double section = PI_ * r * r; // cm^2
+		const double share = placed < bubbles_cm3 && section > 0.0 ? bubbles::vapour_share(vapour_cm3_s / section * 1e-2, 2.0 * r * 1e-2, celsius, &table()) : 0.0;
+		const double holds = space * (1.0 - share);
+		if (placed + holds >= liquid_cm3) {
+			const double part = holds > 0.0 ? (liquid_cm3 - placed) / holds : 0.0;
+			out.level_cm = y0 + part * (y1 - y0);
+			out.swell_cm3 = below + part * space - liquid_cm3;
+			return out;
+		}
+		placed += holds;
+		below += space;
+	}
+	// past its brim: what is left over runs over, its room the swell's beyond what the inside holds
+	out.level_cm = top;
+	out.over_cm3 = liquid_cm3 - placed;
+	out.swell_cm3 = below - placed + out.over_cm3;
+	return out;
+}
+
+auto Lab::Impl::swell_liquids() -> void {
+	for (size_t i = 0; i < items.size(); ++i) {
+		Item &x = items[i];
+		double swell = 0.0;
+		const glass::Vessel *g = x.kind == Kind::Vessel && !x.retired && x.cell.index >= 0 && !x.glassware.empty() && syringe_of(x) == nullptr && thermometer_of(x) == nullptr ? glass::find(x.glassware, x.nominal_ml) : nullptr;
+		const CellMeta *meta = g != nullptr ? &world().meta(x.cell) : nullptr;
+		double kelvin = 0.0;
+		bubbles::Floor f;
+		if (meta != nullptr && meta->rigid && !meta->sealed && !meta->frozen && !x.burst && sim->temperature(x.cell, kelvin) && floor_now(x, kelvin, f)) {
+			const Fill fill = this->fill(x);
+			const double liquid_cm3 = fill.defined ? fill.condensed * 1e6 : 0.0;
+			const bubbles::Bubbles b = bubbles::boil(f);
+			if (b.boiling && b.vapour_m3_s > 0.0) {
+				const double reach = b.surface || !(f.depth_m > 0.0) ? 1.0 : std::clamp(b.end_m / f.depth_m, 0.0, 1.0);
+				// as far as its bubbles reach toward its surface (its bulk at its boiling point: all the way), all the heat its
+				// glass passes into it boils it, its walls' as its floor's (a test tube takes most of a flame through its wall)
+				double vapour_m3_s = b.vapour_m3_s;
+				{
+					const StepFlows &flows = sim->flows();
+					const std::span<const Edge> edges = world().edges();
+					double in_w = 0.0;
+					for (const Item::Contact &c : x.contacts) {
+						const size_t slot = static_cast<size_t>(c.edge.index) * PROCESSES + static_cast<size_t>(Process::Heat);
+						if (c.edge.index >= 0 && slot < flows.energy.size()) {
+							const Edge &e = edges[static_cast<size_t>(c.edge.index)];
+							in_w += (e.b == c.cell ? 1.0 : -1.0) * static_cast<double>(flows.energy[slot]) * JOULE_PER_QUANTUM / sim->flows_seconds();
+						}
+					}
+					vapour_m3_s += reach * std::max(std::max(in_w, f.heat_w) * bubbles::steam_per_joule(f.bulk_c, &table()) - vapour_m3_s, 0.0);
+				}
+				const Swell s = swell_walk(*g, liquid_cm3, vapour_m3_s * 1e6, reach * liquid_cm3, f.bulk_c);
+				// it swells as its bubbles rise through it: toward the walk's, over the time one takes up its column at the
+				// drift (a bubble's rise through it), not at once
+				const double rise_s = std::max(s.level_cm - g->floor, 0.1) * 1e-2 / std::max(bubbles::drift(2.0 * g->radius_inside(0.5 * (g->floor + s.level_cm)) * 1e-2, f.bulk_c, &table()), 1e-3);
+				const double toward = 1.0 - chem::portable::exp(-sim->step_seconds() / rise_s);
+				swell = x.swell + (s.swell_cm3 * 1e-6 - x.swell) * toward;
+				const std::string reads = text_of("%.1f", chem::ticks_seconds(world().ticks()));
+				// where it stands as it has swollen so far: over its brim's hold, it boils over
+				const double over_cm3 = (fill.condensed + swell - meta->volume - meta->brim) * 1e6;
+				const double level_cm = g->level(liquid_cm3 + swell * 1e6);
+				if (over_cm3 > 0.0 && !x.boiled_over) {
+					x.boiled_over = true;
+					events.push_back(Event{ static_cast<int64_t>(world().step()), world().ticks(), "boiled over", x.id });
+					note(Notice::Danger, x.id, x.id + " boiled over at " + reads + " s: its liquid, swollen by its boiling, runs over its brim and down its outside");
+				} else if (!x.boil_near && g->height - level_cm < NEAR_CM && over_cm3 <= 0.0) {
+					x.boil_near = true;
+					note(Notice::Warning, x.id, "the boiling " + x.id + text_of(" is %.1f cm from its brim", std::max(g->height - level_cm, 0.0)));
+				} else if (g->height - level_cm > CLEAR_CM) {
+					x.boil_near = false;
+					x.boiled_over = false;
+				}
+			} else if (!x.boil_warned && liquid_cm3 > 0.0) {
+				// before it boils: what the heat its glass passes into it now would boil off once it boils, and the most it
+				// could hold so heated that would not swell past its brim
+				const StepFlows &flows = sim->flows();
+				const std::span<const Edge> edges = world().edges();
+				double in_w = f.heat_w;
+				for (const Item::Contact &c : x.contacts) {
+					const size_t slot = static_cast<size_t>(c.edge.index) * PROCESSES + static_cast<size_t>(Process::Heat);
+					if (c.ring != 0 && c.edge.index >= 0 && slot < flows.energy.size()) {
+						const Edge &e = edges[static_cast<size_t>(c.edge.index)];
+						in_w += (e.b == c.cell ? 1.0 : -1.0) * static_cast<double>(flows.energy[slot]) * JOULE_PER_QUANTUM / sim->flows_seconds();
+					}
+				}
+				const double vapour_cm3_s = std::max(in_w, 0.0) * bubbles::steam_per_joule(100.0, &table()) * 1e6;
+				if (swell_walk(*g, liquid_cm3, vapour_cm3_s, liquid_cm3, 100.0).over_cm3 > 0.0) {
+					double lo = 0.0, hi = liquid_cm3;
+					for (int k = 0; k < 24; ++k) {
+						const double mid = 0.5 * (lo + hi);
+						(swell_walk(*g, mid, vapour_cm3_s, mid, 100.0).over_cm3 > 0.0 ? hi : lo) = mid;
+					}
+					x.boil_warned = true;
+					note(Notice::Warning, x.id, "heated this hard, the " + x.id + text_of(" boils over once it boils: it holds %.0f mL, and boils over past %.0f mL", liquid_cm3, lo));
+				}
+			}
+			if (!(f.heat_w > 0.0) && !b.boiling) {
+				x.boil_warned = false;
+			}
+		}
+		x.swell = swell;
+	}
+}
+
+auto Lab::Impl::set_swells() -> void {
+	for (const Item &x : items) {
+		if (x.kind == Kind::Vessel && !x.retired && x.cell.index >= 0 && world().meta(x.cell).swell != x.swell) {
+			world().set_swell(x.cell, x.swell);
+		}
+	}
+}
+
+} // namespace lab

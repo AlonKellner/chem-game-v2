@@ -469,6 +469,24 @@ row of a vessel's spectra, as it reads every other medium's.
 **Water's own boiling** is the table's (GAME_SPEC §8): the floor's boiling point is the table's saturation at the
 pressure there, the room's plus ρ g h, lowered by the solution's water activity.
 
+## Boiling over (Stage 768)
+
+How far a boiling liquid swells with its own vapour (GAME_SPEC §11 Boiling over), `data/boiling.json`'s
+`drift_flux`, read 2026-12-22 (standard results of two-phase flow, quoted in every text on it: Wallis, *One-dimensional
+Two-phase Flow*, 1969, ch. 4 and 9; Collier and Thome, *Convective Boiling and Condensation*, 3rd ed., 1994, §2.3).
+
+- **The drift flux**: Zuber and Findlay, "Average volumetric concentration in two-phase flow systems", *J. Heat
+  Transfer* 87 (1965) 453–468: the vapour's share of the volume is a = j_g / (C0 j + v_gj), j the mixture's volumetric
+  flux; where the liquid is still (a pool boiling, its liquid not flowing through), j = j_g. **c0 = 1.2**, their
+  distribution parameter for a round tube.
+- **A bubbly flow's drift**, **bubbly = 1.53**: v_gj = 1.53 (g σ Δρ / ρ_l²)^¼, Harmathy, "Velocity of large drops and
+  bubbles in media of infinite or restricted extent", *AIChE J.* 6 (1960) 281–288, the coefficient Zuber and Findlay
+  take for churn-turbulent bubbly flow: water at 100 °C, 0.240 m/s.
+- **A slug's**, **slug = 0.35**: a long bubble filling a vertical tube rises at 0.35 sqrt(g D) through still liquid,
+  Dumitrescu (*ZAMM* 23, 1943, 139–149: 0.351) and Davies and Taylor (*Proc. R. Soc. A* 200, 1950, 375–390: 0.328,
+  read as 0.35 in Wallis's eq. 9.2): 0.17 m/s in a 25 mm tube. The game's drift is the faster of the two, a bubbly
+  flow's in all but the widest of its vessels (a slug's passes it in a bore over 48 mm).
+
 ## Nickel sulfate (Stage 47)
 
 Green nickel sulfate in solution, `nickel_sulfate_aq`: the second coloured liquid, for a column that holds two apart

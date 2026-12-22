@@ -1183,7 +1183,7 @@ auto Ui::Impl::compose() -> void {
 							double above = 0.0;
 							if (!coats.front().outside && v.liquid_ml > 0.0) {
 								const double sediment = v.sediment_ml();
-								const contents::Lying l = contents::lying(*g, 0.0, std::max(v.condensed_ml - sediment, 0.0) + v.displaced_ml, sediment, v.vortex, 1,
+								const contents::Lying l = contents::lying(*g, 0.0, std::max(v.condensed_ml - sediment, 0.0) + v.displaced_ml + v.swell_ml, sediment, v.vortex, 1,
 										optics_liquid(v.capillary_cm, v.wall_cos, v.dry_cos, false));
 								above = l.liquid ? l.liquid_level + std::max({ l.edge_lo.height, l.edge_hi.height, 0.0 }) : 0.0;
 							}
@@ -1677,7 +1677,7 @@ auto Ui::Impl::compose() -> void {
 			const double sediment = t.sediment_ml();
 			// (Stage 312: its liquid as the scene draws it, so that its shape is made once for both)
 			const SedimentLie lies_as = sediment_lie(*g, t, sediment, contents::REPOSE); // (Stage 473: as its strata stack)
-			const contents::Lying l = contents::lying(*g, 0.0, std::max(t.condensed_ml - sediment, 0.0) + t.displaced_ml, sediment, t.vortex, 1,
+			const contents::Lying l = contents::lying(*g, 0.0, std::max(t.condensed_ml - sediment, 0.0) + t.displaced_ml + t.swell_ml, sediment, t.vortex, 1,
 					optics_liquid(t.capillary_cm, t.wall_cos, t.dry_cos, false), lies_as.slope, lies_as.apex, lies_as.level_cm3);
 			double top = g->floor;
 			if (l.liquid) {
