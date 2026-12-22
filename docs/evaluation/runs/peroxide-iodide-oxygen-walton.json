@@ -1,0 +1,19 @@
+{
+	"format": "chem-evaluation-run/1",
+	"case": "peroxide-iodide-oxygen-walton",
+	"session": "peroxide-iodide-oxygen-walton.session.json",
+	"readings": [
+		{ "name": "the peroxide's first-order rate constant, 0.02317 M KI", "after": "40 min",
+		  "value": "ln({flask hydrogen_peroxide_aq a g @ 3 min} / {flask hydrogen_peroxide_aq a g}) / 37",
+		  "measured": 0.0309, "U95": 0.0024, "unit": "1/min", "from": "0.03009 and 0.03167 with other preparations, mean 0.03088; U95 8 % (cases.json)" }
+	],
+	"conditions": [
+		{ "what": "the thermostat's 25.00 C: 0.02 K taken", "set": [ { "file": "bench", "pointer": "/room/celsius" }, { "file": "bench", "pointer": "/items/0/celsius" }, { "file": "bench", "pointer": "/items/1/celsius" } ], "low": 24.98, "high": 25.02 },
+		{ "what": "the available oxygen, 58.19 mg by permanganate: 0.2 % taken", "set": [ { "file": "bench", "pointer": "/items/0/contents/hydrogen_peroxide_aq/mol" } ], "low": 0.0036298, "high": 0.0036444 }
+	],
+	"baseline": {
+		"values": [ 0.0313 ],
+		"how": "rate = k2 [H2O2][I-], with k2 = 0.0225 L/(mol s) at 25 C (a textbook value, Liebhafsky and Mohammad 1933 as quoted): 0.0225 x 0.02317 x 60 = 0.0313 1/min"
+	},
+	"simplifications": [ "the oxygen's volume not read: the peroxide left, which the volume stood for" ]
+}

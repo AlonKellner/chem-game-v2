@@ -134,6 +134,10 @@ not published, for what is left of them would be the test set.
 - The run prints the total (§4's numbers for the whole set) and nothing else: no area, no case, no gap. Results by case leave
   it encrypted.
 - It is run at the first score and then at most once a milestone, each run logged here.
+- (Stage 690) **The sealed set, encrypted**: `docs/evaluation/sealed.tar.enc`, SHA-256
+  `2a5c4942b68859f5220c7d2adb58b43124994a10a0440ea15311dbe0c59d0b2b`, AES-256-CBC with PBKDF2 (600 000 rounds; `openssl enc
+  -d -aes-256-cbc -pbkdf2 -iter 600000`). It holds the list of 60, the split, the exclusions, the pool, the topics, the
+  salt and the searchers' notes; not the papers. Its key is the environment's secret `SEALED_TEST_KEY`.
 
 **What this does not close.** Sessions on this project use the user's own GitHub login, so a session could technically approve
 such a run itself: that is forbidden, and would show in the environment's log. The session that made the list (Year1, with its subagents) has
@@ -145,7 +149,8 @@ transcript or its files, and Year1 mends nothing in the engine. These are rules,
 §1 to §4 stand still from the list's split on (the inbox, request 148): a change to them is a question first.
 
 1. This protocol, the list, the split.
-2. The scorer, and the development cases: faults of the method found, not the engine's.
+2. The scorer, and the development cases: faults of the method found, not the engine's. (Stage 690: `tools/evaluate.py`;
+   the twelve in `docs/evaluation/runs/`; what they found, `docs/TDD_690_EVALUATION_SCORER.md`.)
 3. The validation cases, reported in full to the sessions that mend the engine.
 4. The first score of the test set. It is encrypted (§7) as soon as the environment exists, not only just before the score:
    until then its 24 cases are on one Mac alone.

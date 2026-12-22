@@ -1,0 +1,12 @@
+{
+	"format": "chem-session/1",
+	"note": "peroxide-iodide-oxygen-walton: the iodide poured in, the flask shaken; the peroxide left read at 3 and at 40 minutes",
+	"bench": "peroxide-iodide-oxygen-walton.bench.json",
+	"script": [
+		{ "do": "stir", "vessel": "flask", "on": true },
+		{ "do": "pour", "from": "iodide", "to": "flask", "all": true },
+		{ "note": "3 min", "do": "wait", "seconds": 180 },
+		{ "do": "wait", "seconds": 1020 },
+		{ "note": "40 min", "do": "wait", "seconds": 1200 }
+	]
+}

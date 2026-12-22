@@ -1,0 +1,13 @@
+{
+	"format": "chem-session/1",
+	"note": "carbon-dioxide-in-water-20c: the water stirred under the gas, read each half hour",
+	"bench": "carbon-dioxide-in-water-20c.bench.json",
+	"script": [
+		{ "do": "stir", "vessel": "cell", "on": true },
+		{ "do": "wait", "seconds": 1800 },
+		{ "do": "wait", "seconds": 1800 },
+		{ "do": "wait", "seconds": 1800 },
+		{ "do": "wait", "seconds": 1800 },
+		{ "note": "at equilibrium", "do": "wait", "seconds": 1800 }
+	]
+}

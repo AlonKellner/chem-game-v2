@@ -904,11 +904,26 @@ struct Ui::Impl {
 	// two where they go the same way, and none where they do not (a liquid poured in at once by a command is not drawn
 	// running on: a flow is what has run so for two steps). What the screen reads to the person (a balance, a readout)
 	// is the step's.
+	// (Stage 666, SM1) what a vessel gains at once, beyond what was running into it, is drawn coming in over ARRIVE_S of the
+	// screen's clock, as a cap or a landing is: a command lays its liquid whole between two frames (a gentle pour's layer,
+	// a cup's first, more on what a cup has), and it was there in a frame. Of its top layers, their places counted from the
+	// floor up (a layer is laid over those it finds); what a layer holds comes with it, so its colour is its own all the way.
+	// What a vessel loses at once (the bottle a command pours from) goes the same way, of its top layer, while it keeps its
+	// layers: one emptied, or a layer taken whole, has nothing left to draw it with, and is as it is at once. Liquid that
+	// freezes or melts where it is neither came nor went: it is what the vessel holds in all that comes or goes.
 	struct Flowing {
 		int64_t ticks = -1;
 		double ml = 0.0, rate = 0.0, was = 0.0;
+		double all = 0.0; // all it held at its last step, its solids too, mL
+		double seen = 0.0; // the screen's clock as its last step was noted
+		int count = 0; // its layers at its last step (one: a liquid all one; none: no liquid)
+		struct Arriving { int from_floor = 0; double since = 0.0, ml = 0.0; }; // (ml: what its layer gained; under nought: lost)
+		std::vector<Arriving> arriving; // what has yet to be drawn come, or gone, each in its layer from the floor
 	};
-	std::map<std::string, Flowing> flowing;
+	static constexpr double ARRIVE_S = 0.3;
+	static constexpr double RUNS_ON_S = 0.1; // steps noted further apart than this, on the screen's clock, are no flow (a design number)
+	bool arriving() const; // a layer is still coming in some vessel (the screen is composed at every frame until it is in)
+	std::map<std::string, Flowing> flowing; // (the lab drawn's; the other face's its own)
 	std::map<std::string, Flowing> flows_found; // (Stage 527: as a command run beside the frames found them)
 	void note_flows(); // a step's changes, once a step (as the shown lab's view is taken: refresh)
 	double flows_ml(const ItemView &v) const; // what the frame adds to its liquid, mL (ahead_s's share of its flow)
@@ -936,6 +951,7 @@ struct Ui::Impl {
 	struct FlameShown {
 		double level = 0.0, on = 0.0;
 		int64_t at = -1; // the lab's tick it was last brought to (none: as the lab has it)
+		bool shows = false; // whether the lab had it burning then
 		ItemView lit; // as it last burned: going out, it is drawn as that, not as what is capped or shut
 	};
 	std::map<std::string, FlameShown> flames_shown;
@@ -943,6 +959,8 @@ struct Ui::Impl {
 		uint64_t key = 0;
 		cloud::Cloud cloud;
 		bool moving = false;
+		cloud::Settle settle; // (Stage 664) the source as it is drawn, and the view's ticks it was last asked at
+		int64_t at = -1;
 	};
 	std::map<std::string, CloudField> cloud_fields;
 	std::map<std::string, OpticsPrint> prints; // (Stage 345) each vessel's print as the pass is given it (its body's own)
@@ -1816,6 +1834,10 @@ struct Ui::Impl {
 		std::map<std::string, Picture> balances, meters, spectro_shows;
 		std::map<std::string, std::array<double, 401>> flame_glows;
 		std::map<std::string, std::vector<std::pair<double, double>>> flame_spikes;
+		// (Stage 664) each lab's flames and clouds as last drawn: what they come from, and go to, is their own lab's
+		std::map<std::string, FlameField> flame_fields;
+		std::map<std::string, FlameShown> flames_shown;
+		std::map<std::string, CloudField> cloud_fields;
 		std::map<std::string, CameraState> cameras;
 		std::deque<OpticsRelay> relays_at_view;
 		std::map<std::string, OpticsPrint> prints; // (Stage 345)
@@ -1825,6 +1847,7 @@ struct Ui::Impl {
 		OpticsRoom room_was, room_drawn;
 		std::vector<ItemView> streams, tubing_glass;
 		std::vector<OpticsTube> stream_tubes, tubing_tubes;
+		std::map<std::string, Flowing> flowing, flows_found; // (Stage 666: each lab's own)
 	};
 	Face other_face;
 	bool faced = false; // a pair stands, and other_face is its other lab's
@@ -2041,7 +2064,26 @@ struct Ui::Impl {
 		message = tutorial->waiting() ? "Not now: wait for the lab (" + t.title + ")" : "Not now. The tutorial asks: " + t.text;
 		return false;
 	}
-	bool allowed_click(const std::string &what) { return !guided() || asks_click(what) || not_now(); }
+	bool allowed_click(const std::string &what) { return !guided() || asks_click(what) || (frees(what) && may_clear()) || not_now(); }
+	// (Stage 689, GAME_SPEC §13.2 "What is in the way") A command of the step's own the lab refused, and why: until the
+	// step passes, a gesture the step does not ask for is taken where, tried on a copy of the lab, that command is no
+	// longer refused so. After it, what refused the clearing itself (a thing it named had something in its own way).
+	struct InTheWay {
+		std::vector<std::string> commands; // the refused one last (before it, a supply's taking out)
+		Reason reason;
+		int step = 0;
+	};
+	std::vector<InTheWay> in_the_way;
+	std::string last_take; // the last supply taken out, as its command
+	bool clearing = false; // a gesture not asked for, its next command taken only where it clears
+	bool cleared = false; // it did: the rest of the gesture is its own
+	static constexpr size_t MOST_IN_THE_WAY = 4;
+	// a click a hand takes a thing off, opens, shuts or lets go with
+	static bool frees(const std::string &what);
+	// whether the lab refused something of this step's; the gesture now made is then tried (act)
+	bool may_clear();
+	bool clears(const std::string &command);
+	void keep_refusal(const json &command);
 	// The editor's command, as the step's last gesture: tried on a copy of the
 	// lab first, and refused if the step's checks would not then hold (§13.2):
 	// a tutorial cannot be left with a part or a rig set wrong.

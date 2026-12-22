@@ -33,7 +33,7 @@
 			"title": "Until it reads 0.050",
 			"thing": "a35",
 			"frames": 1,
-			"eye": 25.7,
+			"eye": 26.6,
 			"tiles": 1
 		},
 		{
@@ -49,7 +49,7 @@
 			"title": "Until it reads 0.050",
 			"thing": "a45",
 			"frames": 1,
-			"eye": 26.0,
+			"eye": 26.3,
 			"tiles": 1
 		},
 		{
@@ -65,7 +65,7 @@
 			"title": "Until it reads 0.050",
 			"thing": "h35",
 			"frames": 1,
-			"eye": 21.8,
+			"eye": 22.3,
 			"tiles": 1
 		}
 	]

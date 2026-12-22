@@ -5,28 +5,12 @@
 	"million_samples": 10,
 	"rows": [
 		{
-			"step": 4,
-			"title": "Until it is empty",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 78.1,
-			"tiles": 3
-		},
-		{
 			"step": 5,
 			"title": "The ethanol's mass",
 			"thing": "pipette",
 			"frames": 1,
 			"eye": 34.5,
 			"tiles": 1
-		},
-		{
-			"step": 7,
-			"title": "The goal",
-			"thing": "flask",
-			"frames": 1,
-			"eye": 9.3,
-			"tiles": 2
 		}
 	]
 }

@@ -2,7 +2,7 @@
 	"format": "chem-smooth-record/1",
 	"id": "buffer",
 	"unresolved": 0,
-	"million_samples": 18,
+	"million_samples": 19,
 	"rows": [
 		{
 			"step": 3,
@@ -10,14 +10,6 @@
 			"thing": "buffer",
 			"frames": 1,
 			"eye": 15.0,
-			"tiles": 1
-		},
-		{
-			"step": 6,
-			"title": "To the mark, and mixed",
-			"thing": "buffer",
-			"frames": 1,
-			"eye": 10.7,
 			"tiles": 1
 		}
 	]

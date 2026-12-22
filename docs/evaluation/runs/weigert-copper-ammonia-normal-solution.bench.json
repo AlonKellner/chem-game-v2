@@ -1,0 +1,12 @@
+{
+	"format": "chem-bench/2",
+	"note": "The evaluation's development case weigert-copper-ammonia-normal-solution (docs/evaluation/cases.json): Bjerrum's solution, 0.01005 mol/L copper sulfate and 0.00996 mol/L potassium chromate in 2.002 mol/L ammonia, its extinction per cm at 610 nm, at the main series' 15 C. 3.5 mL in a 1 cm cuvette: the water's grams those of 2 M ammonia (0.983 g/mL) less what is dissolved in it.",
+	"grid": [56, 30],
+	"room": { "celsius": 15.0, "air_mol": 1000 },
+	"items": [
+		{ "id": "spec", "kind": "spectrophotometer", "nm": 610, "at": [32, 22] },
+		{ "id": "c0", "kind": "vessel", "glassware": "cuvette", "volume_ml": 5, "wall": "glass", "wall_g": 4, "celsius": 15.0, "at": [23, 22], "contents": { "water": { "g": 3.5 } }, "label": "blank: water" },
+		{ "id": "c1", "kind": "vessel", "glassware": "cuvette", "volume_ml": 5, "wall": "glass", "wall_g": 4, "celsius": 15.0, "at": [25, 22],
+		  "contents": { "water": { "g": 3.309 }, "ammonia_aq": { "mol": 0.0070070 }, "copper_sulfate_aq": { "mol": 0.000035175 }, "potassium_chromate_aq": { "mol": 0.00003486 } }, "label": "Bjerrum's solution" }
+	]
+}
