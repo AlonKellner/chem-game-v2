@@ -1,0 +1,17 @@
+{
+	"format": "chem-evaluation-run/1",
+	"case": "weigert-copper-ammonia-normal-solution",
+	"session": "weigert-copper-ammonia-normal-solution.session.json",
+	"readings": [
+		{ "name": "extinction per cm per mol/L of copper, 610 nm", "after": "read", "value": "{spec A} / (0.01005 * 1)",
+		  "measured": 56.1, "U95": 1.2, "unit": "L/(mol cm)", "from": "Weigert's 56.1 at 610 nm (cases.json); the instrument's three decimals, 0.001 in 0.56, are a fifth of U" }
+	],
+	"conditions": [
+		{ "what": "the main series' 15 +- 1 C", "set": [ { "file": "bench", "pointer": "/room/celsius" }, { "file": "bench", "pointer": "/items/1/celsius" }, { "file": "bench", "pointer": "/items/2/celsius" } ], "low": 14.0, "high": 16.0 }
+	],
+	"baseline": {
+		"values": [ 51.0 ],
+		"how": "the textbook's tetraamminecopper(II) band, its maximum near 600 nm with a molar absorptivity of about 51 L/(mol cm), taken at 610 nm unchanged"
+	},
+	"simplifications": [ "a 1 cm cuvette in a spectrophotometer, not Weigert's tubes of up to 5 cm: the extinction per cm is the reading either way" ]
+}

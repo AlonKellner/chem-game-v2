@@ -1,7 +1,8 @@
 # First year: every experiment, and what is still missing
 
 **Requirements:** R-Y1-1 and R-Y1-2 (`REQUIREMENTS.md`).
-**Status:** an audit of main at e4a9352 (GAME_SPEC 0.137.1), and the additions.
+**Status:** an audit of main at e4a9352 (GAME_SPEC 0.137.1), and the additions. Statuses refreshed 2026-12-21, at
+GAME_SPEC 0.662.0.
 **Stage:** 141 (2026-12-02).
 **Research**, with ten sources' experiment lists, frequencies and session lengths: `research/R1_curricula.md`.
 
@@ -14,7 +15,7 @@ status section still describes GAME_SPEC 0.45.0. It also lists the experiments t
 
 ## 1. The canon, experiment by experiment
 
-`data/experiments.json` ships 75 entries. The statuses:
+`data/experiments.json` ships 105 entries. The statuses:
 - **Shipped:** a bench and tutorial exist, played in the tests.
 - **Partial:** the chemistry and tools exist, but the lesson does not ask for the canon's result.
 - **In progress:** another session's stage.
@@ -22,7 +23,7 @@ status section still describes GAME_SPEC 0.45.0. It also lists the experiments t
 
 | # | Experiment | Status | Where, or what is missing |
 |---|---|---|---|
-| 1 | Density; how accurate glassware is | **Missing** (bench only) | Balance, glassware tolerances (`mark_ml`) and the notebook exist. Needs a bench and tutorial, and wants the statistics tools (`TEACHING.md` §2.1) |
+| 1 | Density; how accurate glassware is | **Missing** (bench only) | Balance, glassware tolerances (`mark_ml`), a density meter (Stage 474) and the notebook exist. Needs a bench and tutorial, and wants the statistics tools (`TEACHING.md` §2.1) |
 | 2 | A standard solution and a dilution series | Shipped | `standard`, `prepare`, `dilution` |
 | 3 | Separating a mixture | Shipped | `separate` |
 | 4 | Recrystallisation; a solubility curve | Shipped | `solubility` |
@@ -45,14 +46,14 @@ status section still describes GAME_SPEC 0.45.0. It also lists the experiments t
 | 21 | A calorimeter's constant; a metal's specific heat | Shipped | `calorimeter`, `specific_heat` |
 | 22 | Enthalpy of neutralisation | Shipped | `calorimeter` (heat of dilution not modelled: §20) |
 | 23 | Enthalpy of solution | Shipped | `solution_heat` |
-| 24 | Hess's law: CuSO₄'s hydration | **Partial** | `solution_heat` dissolves both salts, but has no report (only results and a goal), so nothing asks for the heat of hydration. Needs a report, or a Hess experiment (see §2: MgO) |
+| 24 | Hess's law: CuSO₄'s hydration | **Partial** | `solution_heat` reports both salts' heats of solution (Stage 344); their difference, the heat of hydration, is only told in the report's why. Left: a report item that asks for it |
 | 25 | Enthalpy of combustion | Shipped | `combustion` (Stage 124) |
 | 26 | A heating curve; ice's heat of fusion | Shipped | `heating_curve` |
 | 27 | Boyle, Charles, Gay-Lussac; absolute zero | Shipped | `boyle`, `charles`, `syringes`, `vacuum` |
 | 28 | A gas's molar volume and R | Shipped | `molar_volume`, `hydrogen_volume` |
 | 29 | A volatile liquid's molar mass (Dumas) | Shipped | `dumas` |
 | 30 | Water's vapour pressure (Clausius–Clapeyron) | Shipped | `vapour` |
-| 31 | Graham's law | **Missing** | HCl gas, a tube of cells for diffusion in air, and a Knudsen conductance for effusion (`UPPER_YEARS_ANALYTICAL_PHYSICAL.md` §2.7) |
+| 31 | Graham's law | **Missing** | Needs HCl gas, a tube of cells for diffusion in air, and a Knudsen conductance for effusion (`UPPER_YEARS_ANALYTICAL_PHYSICAL.md` §2.7) |
 | 32 | Boiling-point elevation | Shipped | `boiling_point` (Stage 282) |
 | 33 | Freezing-point depression | Shipped | `freezing_point` |
 | 34 | Beer–Lambert | Shipped | `beer` |
@@ -62,19 +63,19 @@ status section still describes GAME_SPEC 0.45.0. It also lists the experiments t
 | 38 | The iodine clock | Shipped | `iodine_clock` |
 | 39 | Crystal violet with hydroxide | Shipped | `crystal_violet` |
 | 40 | Peroxide with a catalyst | Shipped | `peroxide` |
-| 41 | Thiosulfate and acid (the vanishing cross) | **Missing** | The colloidal sulfur's scattering is not modelled (`docs/TDD_87_SOLUTION_KINETICS.md` Open). Needs scattering by fine particles in the optics, or a turbidity readout |
+| 41 | Thiosulfate and acid (the vanishing cross) | **Missing** | A cloud of grains now scatters by its grains' size and index (Mie's series, two fluxes: Stage 457). Left: sulfur as a species, its slow formation from thiosulfate and acid with a measured rate, its grains' size and index, the bench |
 | 42 | Le Chatelier | Shipped | `lechatelier` |
 | 43 | Kc of FeSCN²⁺ | Shipped | `kc` |
 | 44 | Ksp of Ca(OH)₂; a common ion | Shipped | `ksp` |
-| 45 | ΔH and ΔS from a solubility's temperature dependence | **Partial** | `solubility` asks for the heat of solution from its curve, not ΔS. Needs a report step. Borax (B) would be the canon's other route |
+| 45 | ΔH and ΔS from a solubility's temperature dependence | **Partial** | `solubility` asks for the solubility at 50 °C and the heat of solution from its curve, not ΔS. Left: a report item for ΔS. Borax (B) would be the canon's other route |
 | 46 | The activity series | Shipped | `activity_series` |
 | 47 | A redox titration | Shipped | `redox_titration` |
-| 48 | Galvanic cells; Nernst; a concentration cell | **Partial** | `galvanic_cell`, `battery` (Stages 110, 140): a cell's voltage; no experiment asks for Nernst's slope or a concentration cell's voltage |
+| 48 | Galvanic cells; Nernst; a concentration cell | **Partial** | `galvanic_cell`, `battery` (Stages 110, 140): a cell's voltage. The physics gives Nernst's slope and a concentration cell (Stage 110); left: an experiment that asks for them |
 | 49 | Electrolysis; Faraday's constant | Shipped | `electroplating` (Faraday's constant), `iodide_electrolysis` (Stage 151) |
 | 50 | Crystals to a quota | Shipped | `quota` |
 | 51 | Alum; the copper–ammonia salt; their analysis | Shipped | `alum`, `ammine` (Stage 130); their analyses, alum's water by heating and the ammine's copper by absorbance (Stage 138) |
 | 52 | Water's hardness by EDTA | Shipped | `hardness` |
-| 53 | Aspirin, an ester or a soap | **Missing** | Step J: a solute shared between liquids, a separating funnel, reflux, a melting-point block, and the first organic reactions. Blocked by species identity (`UPPER_YEARS_ORGANIC_BIO_POLYMER.md` §2) |
+| 53 | Aspirin, an ester or a soap | **Missing** | Step J. Landed: species by id (Stage 470), a separating funnel (Stage 569), a solute shared between liquids (iodine: Stages 572, 623). `soap` (Stage 605) uses a detergent and makes none. Left: reflux, a melting-point block, and the first organic reactions (T-ORG-4, T-ORG-5; `UPPER_YEARS_ORGANIC_BIO_POLYMER.md` §6) |
 | 54 | Atomic spectra | Shipped | `spectra`, `flames` |
 
 **Tally:**
@@ -82,60 +83,65 @@ status section still describes GAME_SPEC 0.45.0. It also lists the experiments t
 - 3 partial (24, 45, 48);
 - 4 missing (1, 31, 41, 53).
 
-(Stage 282 shipped 10 and 32, and refreshed 48, 49 and 51.)
+(Stage 282 shipped 10 and 32, and refreshed 48, 49 and 51. Stage 344 gave 24 its report. The tally stands on 2026-12-21.)
 
 **The canon's curriculum steps:**
 - A to I are complete, except H's Nernst slope and concentration cell (48) and G's Graham's law.
-- J (two liquids and a first organic) is partial: layers exist (Stages 99, 127), but no extraction.
+- J (two liquids and a first organic) is partial: layers (Stages 99, 127), a separating funnel (Stage 569) and
+  extraction (Stages 572, 623) exist; left: reflux, a melting-point block, the first organic reactions.
 
 ## 2. Experiments the canon did not hold
 
 Each new experiment is listed with why it belongs and what it needs. The **evidence** column cites the curriculum
 survey (R1) or says "the user". "Not seen" means the survey did not find it in a first-year list. That is not proof
-of absence: the survey's search budget ran out.
+of absence: the survey's search budget ran out. The **nearness** column opens with the status (2026-12-21).
 
 | Experiment | Evidence | Needs | Nearness |
 |---|---|---|---|
-| **Osmosis, reverse osmosis, dialysis** (a thistle-funnel osmometer; an RO cell on a syringe with conductivity on the permeate; a dialysis bag of salt and starch) | The user. Not seen as a first-year lab; osmosis appears as a lecture topic | The membrane partition and sucrose (`UPPER_YEARS_ANALYTICAL_PHYSICAL.md` §2.2) | Medium: one core stage |
-| **Hess's law by MgO** (Mg + HCl and MgO + HCl give ΔHf of MgO) | Hope College; the classic route | Mg, MgO, HCl and the calorimeter all exist | **Near**: a bench |
-| **Descriptive chemistry of the groups** (alkaline earths by test-tube reactions; halogen displacement) | MSUT, 2 labs | Mg, Ca, Sr, Ba, Cl, Br and I exist. Needs aqueous Br₂ and Cl₂ and their colours | Near to medium |
-| **Paper or thin-layer chromatography** of dyes or inks | MSUT; MIT's techniques course | The plate chain or analytic bands (`UPPER_YEARS_ANALYTICAL_PHYSICAL.md` §2.3) | Medium |
-| **Job's method** (continuous variation) for a complex's formula | Common in analytical and general labs | The spectrophotometer, FeSCN²⁺ and copper ammines exist | **Near**: a bench |
-| **Standard addition** (vitamin C, or a metal by absorbance) | UC Davis 2C | Statistics (`TEACHING.md` §2.1) | Near, after the tools |
-| **An ion-selective electrode; water analysis** (slope near −59 mV per decade) | Truman | Stage 110's electrodes; Nikolsky | After Stage 110 |
-| **A Co(III) complex**: synthesis, isomers, visible spectrum, aquation kinetics | UC Davis 2C (three sessions), Truman, Hope | Co(III) ammines and ethylenediamine, their spectra and kinetics | Medium: a chemistry-data stage like Stage 130 |
-| **Vanadium's oxidation states by colour** | FSU | V (element 29 of 32) and its four ions' spectra | Medium |
-| **Oxygen from KClO₃** (and % KClO₃ in a mixture), with MnO₂ as a catalyst | Moorpark | KClO₃, KCl and MnO₂; a solid-state decomposition (`FirstOrder` exists); gas collection exists | Near to medium |
-| **Ion-exchange titration** | Hope | A resin as a solid exchanging ions (a surface equilibrium) | Medium |
-| **Caffeine extraction**, liquid–liquid extraction as a technique | FSU; MIT | Step J's partition; the organic identity change | After step J |
-| **A fuel cell, and corrosion** (rusting rate; a sacrificial anode) | The user's ideas from the earlier answer. Not seen in first-year lists | Stage 110 and its follow-ups (a battery is 140); iron's oxidation by air (Fe(OH)₂ and Fe(OH)₃ exist) | After Stage 110 |
-| **Nucleation-driven gas release** (soda and a seed of rough solid) | FSU | Henry's law for CO₂ (Stage 64), bubbles (Stage 45), seeds (Stage 66) | **Near** |
-| **A cloud by adiabatic expansion** | FSU | The bell jar and pump (Stage 101); condensation exists. Needs fog drawn as droplets (scattering, as for 41) | Medium (the picture) |
-| **A metal unknown by density or reactivity** | FSU | The balance, displacement and metals exist | **Near**: a bench |
-| **A hand warmer** (supersaturated sodium acetate set off by a seed) | Widely used demonstration | Sodium acetate, seeds and the heat of crystallisation exist | **Near**: a bench |
-| **Henry's law: CO₂ in water against pressure** | Common demonstration | Henry exchange and syringes exist (instant within a cell: §20) | Near |
-| **Molecular models, VSEPR** | 4 sources | Not bench chemistry: a study tool on species structure, after the identity change (`TEACHING.md` §2.2) | After the identity change |
+| **Osmosis, reverse osmosis, dialysis** (a thistle-funnel osmometer; an RO cell on a syringe with conductivity on the permeate; a dialysis bag of salt and starch) | The user. Not seen as a first-year lab; osmosis appears as a lecture topic | The membrane partition (`UPPER_YEARS_ANALYTICAL_PHYSICAL.md` §2.2). Sucrose exists as a solute (Stage 558) | **Open.** Medium: one core stage |
+| **Hess's law by MgO** (Mg + HCl and MgO + HCl give ΔHf of MgO) | Hope College; the classic route | Mg, MgO, HCl and the calorimeter exist; no reaction of MgO with an acid does (`data/reactions.json`) | **Open.** That reaction with a sourced rate, then a bench |
+| **Descriptive chemistry of the groups** (alkaline earths by test-tube reactions; halogen displacement) | MSUT, 2 labs | Mg, Ca, Sr, Ba, Cl, Br and I exist. Needs aqueous Br₂ and Cl₂ and their colours | **Open.** Near to medium |
+| **Paper or thin-layer chromatography** of dyes or inks | MSUT; MIT's techniques course | The plate chain or analytic bands (`UPPER_YEARS_ANALYTICAL_PHYSICAL.md` §2.3) | **Open.** Medium |
+| **Job's method** (continuous variation) for a complex's formula | Common in analytical and general labs | The spectrophotometer, FeSCN²⁺ and copper ammines exist | **Open.** Near: a bench |
+| **Standard addition** (vitamin C, or a metal by absorbance) | UC Davis 2C | Statistics (`TEACHING.md` §2.1) | **Open.** Near, after the tools |
+| **An ion-selective electrode; water analysis** (slope near −59 mV per decade) | Truman | Stage 110's electrodes (landed); Nikolsky | **Open.** Medium |
+| **A Co(III) complex**: synthesis, isomers, visible spectrum, aquation kinetics | UC Davis 2C (three sessions), Truman, Hope | Co(III) ammines and ethylenediamine, their spectra and kinetics. Isomers can exist (Stage 470) | **Open.** Medium: a chemistry-data stage like Stage 130 |
+| **Vanadium's oxidation states by colour** | FSU | V (element 30 of 32) and its four ions' spectra | **Open.** Medium |
+| **Oxygen from KClO₃** (and % KClO₃ in a mixture), with MnO₂ as a catalyst | Moorpark | KClO₃, KCl and MnO₂; a solid-state decomposition (`FirstOrder` exists); gas collection exists | **Open.** Near to medium |
+| **Ion-exchange titration** | Hope | A resin as a solid exchanging ions (a surface equilibrium) | **Open.** Medium |
+| **Caffeine extraction**, liquid–liquid extraction as a technique | FSU; MIT | Caffeine, its share between water and an organic solvent, and the solvent | **Partly: Stages 569, 572 (the separating funnel; extraction, of iodine); left: caffeine.** |
+| **A fuel cell, and corrosion** (rusting rate; a sacrificial anode) | The user's ideas from the earlier answer. Not seen in first-year lists | Electrodes that take a gas; iron's oxidation by air (Fe(OH)₂ and Fe(OH)₃ exist). Stage 110 and its follow-ups have landed (a battery is 140) | **Open.** Medium |
+| **Nucleation-driven gas release** (soda and a seed of rough solid) | FSU | Henry's law for CO₂ (Stage 64), bubbles (Stage 45), seeds (Stage 66). Missing: water that holds more CO₂ than its equilibrium (today what is over 1 atm bubbles out at once) until a rough solid sets it off | **Open.** Medium: a kernel change |
+| **A cloud by adiabatic expansion** | FSU | The bell jar and pump (Stage 101); condensation exists. Needs fog drawn as droplets (Stage 369 draws steam over an open mouth) | **Open.** Medium (the picture) |
+| **A metal unknown by density or reactivity** | FSU | The balance, displacement and metals exist. `specific_heat` names an unknown metal by its specific heat | **Open.** Near: a bench |
+| **A hand warmer** (supersaturated sodium acetate set off by a seed) | Widely used demonstration | Sodium acetate (the bare salt), seeds and the heat of crystallisation exist. Missing: the trihydrate, the crystal a hand warmer makes | **Open.** Near: a species' data and a bench |
+| **Henry's law: CO₂ in water against pressure** | Common demonstration | Henry exchange and syringes exist (instant within a cell: §20) | **Open.** Near |
+| **Molecular models, VSEPR** | 4 sources | Not bench chemistry: a study tool on species structure (`TEACHING.md` §2.2). The identity change landed (Stage 470) | **Open.** Medium |
 | **Radioactive decay (a simulation)** | One source | Not chemistry the engine models. **Out of scope**; the notebook's statistics can serve a decay-counting dataset if ever wanted | Out of scope |
 
 ## 3. What the missing and new experiments share
 
 - **Bench-only work, about ten experiments:**
-  - 1 (density, glassware), 10 (sulfate), 24 (hydration's heat, or Hess by MgO), 32 (elevation), 45 (ΔS);
-  - Job's method, a metal unknown, the hand warmer, nucleation and soda, Henry's law.
+  - 1 (density, glassware), 24 (hydration's heat), 45 (ΔS); done: 10 (sulfate) and 32 (elevation),
+    Stage 282;
+  - Job's method, a metal unknown, Henry's law, and, each needing new chemistry first (§2), the hand warmer (sodium
+    acetate's trihydrate), nucleation and soda (a gas held over its equilibrium) and Hess by MgO (the oxide with an
+    acid). **All open.**
 
-  These need no new chemistry. They are the cheapest way to close the first year and suit the editor once it exists
-  (`EDITOR.md`). ROADMAP groups them into one or two stages.
-- **One core piece each:**
+  They are the cheapest way to close the first year; the editor that suits them exists (T-ED-4, `EDITOR.md`). ROADMAP groups them into one or two stages.
+- **One core piece each** (all open):
   - the membrane: osmosis, reverse osmosis and dialysis;
   - gas diffusion along a tube with a Knudsen conductance: Graham;
-  - particle scattering in the optics: the vanishing cross and the cloud. This is renderer work;
+  - particle scattering in the optics: done for a solid's cloud (Stage 457); left: the vanishing cross's sulfur, and the
+    cloud's droplets;
   - the plate chain or bands: chromatography.
 - **Waiting on other tracks:**
-  - Stage 110 and its follow-ups: 48, 49, the ISE, the fuel cell and corrosion;
-  - step J and the organic identity: 53 and caffeine extraction;
+  - Stage 110 and its follow-ups (110, 139, 140, 151, 155) have landed: 49 is done; 48's Nernst slope, the ISE, the fuel
+    cell and corrosion wait on nothing and are open;
+  - step J's rest (T-ORG-4, T-ORG-5): 53 and caffeine extraction;
   - the statistics tools: 1 and standard addition.
-- **Chemistry-data stages:** the Co(III) complex, vanadium, the group chemistry, KClO₃. These are like Stage 130:
-  species, measured data and their gates.
+- **Chemistry-data stages** (all open): the Co(III) complex, vanadium, the group chemistry, KClO₃. These are like Stage
+  130: species, measured data and their gates.
 
 ## 4. Rules every new experiment follows
 

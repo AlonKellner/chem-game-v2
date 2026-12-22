@@ -139,6 +139,13 @@ def fetch_templates(os_name, godot):
 # (Stage 674) what a package carries beside the game: its name there, and where the repository has it
 NOTICES = {"LICENSE.txt": "LICENSE", "THIRD_PARTY.md": "THIRD_PARTY.md", "DATA_LICENSE.md": "data/LICENSE.md", "DATA_CREDITS.md": "data/CREDITS.md"}
 GODOT_NOTICE = "GODOT_COPYRIGHT.txt"
+# (Stage 684) and of the smell table, a part under a licence of its own, where this copy has it
+PART_NOTICES = {"SMELL_LICENSE.md": "data/smell/LICENSE.md", "SMELL_CREDITS.md": "data/smell/CREDITS.md"}
+
+
+def notices():
+	"""The licences a package carries: a part's own where the copy has the part."""
+	return {**NOTICES, **{n: of for n, of in PART_NOTICES.items() if os.path.exists(os.path.join(ROOT, *of.split("/")))}}
 
 
 def godot_copyright(godot):
@@ -156,7 +163,7 @@ def godot_copyright(godot):
 
 def put_notices(folder, godot_notice):
 	"""The licences and the credits into a package's folder."""
-	for name, of in NOTICES.items():
+	for name, of in notices().items():
 		shutil.copy2(os.path.join(ROOT, *of.split("/")), os.path.join(folder, name))
 	shutil.copy2(godot_notice, os.path.join(folder, GODOT_NOTICE))
 
@@ -597,7 +604,7 @@ def self_test():
 	# (Stage 674) the licences are each there to pack, the third parties' naming all that is vendored
 	with tempfile.TemporaryDirectory() as t:
 		put_notices(t, os.path.join(ROOT, "LICENSE"))  # (any file in Godot's place: its own is fetched)
-		assert sorted(os.listdir(t)) == sorted([*NOTICES, GODOT_NOTICE]), os.listdir(t)
+		assert sorted(os.listdir(t)) == sorted([*notices(), GODOT_NOTICE]), os.listdir(t)
 	with open(os.path.join(ROOT, "THIRD_PARTY.md"), encoding="utf-8") as f:
 		third = f.read()
 	for d in os.listdir(os.path.join(ROOT, "native", "extern")):

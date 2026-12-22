@@ -3,8 +3,10 @@
 // bridge laid, the meter reads the cell's 1.10 V; without the bridge, nothing; its leads reversed, the sign turned.
 // Saved and loaded, the lab is the same to its digest.
 #include "lab/conditions.hpp"
+#include "lab/flame.hpp"
 #include "lab/instruments.hpp"
 #include "lab/lab.hpp"
+#include "chem/error.hpp"
 #include "chem/world.hpp"
 
 #include <nlohmann/json.hpp>
@@ -213,4 +215,127 @@ TEST_CASE("circuit lab: saved with two rods splitting a beaker, and loaded, the 
 	run(*again, 1.0);
 	CHECK(again->digest() == l->digest());
 	CHECK(item(*again, "meter").volts == item(*l, "meter").volts);
+}
+
+// ---- (Stage 673) a bridge taken off, and the experiment nernst
+
+TEST_CASE("circuit lab: a salt bridge taken off keeps its gel: neither beaker gains what it held, four times over, and nothing is lost to the count (Stage 673)") {
+	auto l = open();
+	wire(*l);
+	const double zinc_was = item(*l, "zinc_beaker").liquid_ml, copper_was = item(*l, "copper_beaker").liquid_ml;
+	for (int k = 0; k < 4; ++k) {
+		ok(*l, R"({"do": "bridge", "item": "bridge", "from": "zinc_beaker", "to": "copper_beaker"})");
+		run(*l, 1.0);
+		ok(*l, R"({"do": "untube", "tubing": "bridge"})");
+		run(*l, 1.0);
+	}
+	const double zinc_now = item(*l, "zinc_beaker").liquid_ml, copper_now = item(*l, "copper_beaker").liquid_ml;
+	MESSAGE("zinc's ", zinc_was, " mL to ", zinc_now, ", copper's ", copper_was, " to ", copper_now);
+	// (Stage 110 to 672: some 3.5 mL into each at every bridge taken off, its gel poured out as a liquid)
+	CHECK(std::abs(zinc_now - zinc_was) < 0.05);
+	CHECK(std::abs(copper_now - copper_was) < 0.05);
+	CHECK(l->view().conserved);
+}
+
+TEST_CASE("circuit lab: saved after a salt bridge was taken off, and another laid, and loaded, the lab is the same to its digest, and goes on alike (Stage 689)") {
+	auto l = open();
+	wire(*l);
+	ok(*l, R"({"do": "bridge", "item": "bridge", "from": "zinc_beaker", "to": "copper_beaker"})");
+	run(*l, 1.0);
+	ok(*l, R"({"do": "untube", "tubing": "bridge"})");
+	for (const bool laid : { false, true }) {
+		if (laid) {
+			ok(*l, R"({"do": "bridge", "item": "bridge", "from": "zinc_beaker", "to": "copper_beaker"})");
+		}
+		run(*l, 1.0);
+		std::string why;
+		auto again = lab::Lab::load(l->save(), why);
+		REQUIRE_MESSAGE(again != nullptr, why);
+		CHECK(again->digest() == l->digest());
+		run(*l, 1.0);
+		run(*again, 1.0);
+		CHECK(again->digest() == l->digest());
+	}
+}
+
+TEST_CASE("circuit lab: a tubing of water let go into a beaker full to its brim spills over it with no invariant broken (Stage 673)") {
+	std::string why;
+	auto l = lab::Lab::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "dish", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 30, "at": [20, 22], "contents": {"water": {"g": 51}}}]})",
+			why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	std::vector<std::string> said;
+	chem::set_error_sink([&said](const char *m) { said.emplace_back(m); });
+	for (int k = 0; k < 4; ++k) {
+		// a tubing stood in the dish full of water, its top closed: let go, its lower half runs into the dish
+		const ItemView d = item(*l, "dish");
+		const lab::glass::Vessel *g = lab::glass::find("beaker", 50.0);
+		const double x = (static_cast<double>(d.col) + 0.5 * static_cast<double>(d.w)) * lab::glass::square_cm();
+		const double foot = static_cast<double>(30 - (d.row + d.h)) * lab::glass::square_cm() + g->floor + 1.0;
+		const std::string at = std::to_string(x);
+		std::string refused_why;
+		const bool laid = l->command(R"({"do": "tubing", "id": "u", "bore_mm": 6, "path": [[)" + at + ", " + std::to_string(foot) + "], [" + at + ", " + std::to_string(foot + 40.0) + R"(]], "fill": [{"species": "water", "from_cm": 0, "to_cm": 40}], "closed": ["b"]})", refused_why);
+		REQUIRE_MESSAGE(laid, refused_why);
+		ok(*l, R"({"do": "untube", "tubing": "u"})");
+		run(*l, 1.0);
+	}
+	chem::set_error_sink(nullptr);
+	CHECK_MESSAGE(said.empty(), (said.empty() ? std::string() : said.front()));
+	CHECK(l->view().conserved);
+	bool over = false;
+	for (const auto &n : l->view().notices) {
+		over = over || n.says.find("over its brim") != std::string::npos;
+	}
+	const lab::glass::Vessel *beaker = lab::glass::find("beaker", 50.0);
+	const double at_once = item(*l, "dish").liquid_ml;
+	run(*l, 20.0);
+	MESSAGE("the dish holds ", at_once, " mL a second after the last, then ", item(*l, "dish").liquid_ml, " mL, its brim at ", beaker->capacity());
+	CHECK(item(*l, "dish").liquid_ml < beaker->capacity() + 6.1); // (its brim's own bulge over it: Stage 264)
+	CHECK(over); // (it did come over, or this says nothing)
+}
+
+namespace {
+
+// the voltages recorded, in the notebook's order
+std::vector<double> voltages(pupil::Pupil &p) {
+	std::vector<double> v;
+	for (const lab::NoteEntry &e : p.ui->lab().view().notebook) {
+		if (e.quantity.what == "volts") {
+			v.push_back(e.value);
+		}
+	}
+	return v;
+}
+
+} // namespace
+
+TEST_CASE("experiment nernst: followed with its own gestures, strict, the voltage falls 29 mV a decade; copper against copper reads 59 mV in potassium nitrate and half of it without (Stage 673)") {
+	pupil::Pupil p("data/benches/nernst.json", "data/tutorials/nernst.json");
+	CHECK(pupil::follow_through(p, 600) > 10);
+	completed(p);
+	const std::vector<double> v = voltages(p);
+	REQUIRE(v.size() == 6);
+	MESSAGE(v[0], " ", v[1], " ", v[2], " ", v[3], " V; the cells ", v[4], " and ", v[5], " V");
+	const double nernst = 1000.0 * 8.314462618 * 298.15 * std::log(10.0) / (2.0 * 96485.33212); // 29.58 mV
+	for (int k = 0; k < 3; ++k) {
+		CHECK(std::abs(1000.0 * (v[static_cast<size_t>(k)] - v[static_cast<size_t>(k) + 1]) - nernst) < 1.6); // (each reading to a millivolt)
+	}
+	CHECK(std::abs(1000.0 * v[4] - 2.0 * nernst) < 2.0);
+	CHECK(v[5] < 0.6 * v[4]);
+	CHECK(v[5] > 0.45 * v[4]);
+	// the zinc's beaker holds what it held: no bridge emptied into it, and it never came to its brim
+	CHECK(p.item("zinc_beaker").liquid_ml < 32.0);
+	CHECK(!p.drawn("ran over its brim"));
+}
+
+TEST_CASE("experiment nernst: played as a person plays it, strict, it completes (Stage 673)") {
+	pupil::Pupil p("data/benches/nernst.json", "data/tutorials/nernst.json");
+	pupil::play_as_person(p, 600);
+	completed(p);
+}
+
+TEST_CASE("experiment nernst: followed with its own gestures, free, it completes (Stage 673)") {
+	pupil::Pupil p("data/benches/nernst.json", "data/tutorials/nernst.json", false);
+	pupil::follow_through(p, 600);
+	completed(p);
 }

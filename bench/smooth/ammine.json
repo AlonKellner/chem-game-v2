@@ -5,14 +5,6 @@
 	"million_samples": 42,
 	"rows": [
 		{
-			"step": 5,
-			"title": "Water",
-			"thing": "beaker",
-			"frames": 2,
-			"eye": 49.2,
-			"tiles": 1
-		},
-		{
 			"step": 6,
 			"title": "Deep blue",
 			"thing": "beaker",
@@ -45,28 +37,12 @@
 			"tiles": 4
 		},
 		{
-			"step": 28,
-			"title": "Dissolved in ammonia",
-			"thing": "vol",
-			"frames": 1,
-			"eye": 140.8,
-			"tiles": 3
-		},
-		{
 			"step": 31,
 			"title": "A cuvette of it",
 			"thing": "vol",
 			"frames": 1,
 			"eye": 121.0,
 			"tiles": 4
-		},
-		{
-			"step": 32,
-			"title": "The spectrophotometer",
-			"thing": "sample",
-			"frames": 1,
-			"eye": 56.5,
-			"tiles": 2
 		}
 	]
 }

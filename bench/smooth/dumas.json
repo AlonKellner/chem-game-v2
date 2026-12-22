@@ -2,23 +2,15 @@
 	"format": "chem-smooth-record/1",
 	"id": "dumas",
 	"unresolved": 0,
-	"million_samples": 39,
+	"million_samples": 34,
 	"rows": [
-		{
-			"step": 12,
-			"title": "Out of the bath",
-			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 63.2,
-			"tiles": 3
-		},
 		{
 			"step": 13,
 			"title": "Cooled",
 			"thing": "the screen's own",
-			"frames": 2,
-			"eye": 17.6,
-			"tiles": 344
+			"frames": 1,
+			"eye": 18.1,
+			"tiles": 224
 		}
 	]
 }

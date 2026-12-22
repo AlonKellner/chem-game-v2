@@ -3,7 +3,7 @@
 // taken to its seconds exactly, every other command's own steps at 1/60 s, and after each command what an instrument
 // reads of each vessel against the run at the first length (lab/converge.hpp): the largest difference, in the
 // instruments' resolutions, and where. A length of 0: the lab's guided steps (Stage 117; its limits, for calibration,
-// CHEM_GUIDE_K, CHEM_GUIDE_HIDDEN_K, CHEM_GUIDE_SHARE, CHEM_GUIDE_HIDDEN_SHARE). CHEM_CONVERGE_SHOW=<item> prints that item's every reading in each run.
+// CHEM_GUIDE_K, CHEM_GUIDE_HIDDEN_K, CHEM_GUIDE_SHARE, CHEM_GUIDE_HIDDEN_SHARE). CHEM_CONVERGE_SHOW=<item> prints that item's every reading in each run (Stage 690: "*", every item's).
 #include "lab/converge.hpp"
 
 #include <nlohmann/json.hpp>
@@ -82,7 +82,7 @@ int converge(int argc, char **argv) {
 		if (const char *show = std::getenv("CHEM_CONVERGE_SHOW")) {
 			for (size_t k = 0; k < run.after.size(); ++k) {
 				for (const auto &[key, r] : run.after[k]) {
-					if (key.rfind(std::string(show) + " ", 0) == 0) {
+					if (std::strcmp(show, "*") == 0 || key.rfind(std::string(show) + " ", 0) == 0) { // (Stage 690: "*", every item's)
 						std::printf("    %8.4g  command %zu  %-40s %.9g\n", lengths[n], k, key.c_str(), r.value);
 					}
 				}

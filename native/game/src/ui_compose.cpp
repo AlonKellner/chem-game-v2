@@ -101,15 +101,49 @@ auto Ui::Impl::note_flows() -> void {
 			continue;
 		}
 		Flowing &f = flowing[v.id];
-		if (f.ticks == view.ticks) {
+		// (Stage 666) a command run with no step (the tutorial's clock standing as a pipette draws up) changes it too, at once
+		const bool stood = f.ticks == view.ticks;
+		if (stood && v.liquid_ml == f.ml && v.condensed_ml == f.all) {
 			continue;
 		}
-		const double dt = seconds_of_ticks(view.ticks - f.ticks);
-		const bool on = f.ticks >= 0 && dt > 0.0;
-		f.was = on ? f.rate : 0.0;
-		f.rate = on ? (v.liquid_ml - f.ml) / dt : 0.0; // (a clock set back, a load: none, until two steps have run)
+		const double dt = stood ? 0.0 : seconds_of_ticks(view.ticks - f.ticks);
+		const bool on = f.ticks >= 0 && dt > 0.0, seen_before = on || (stood && f.ticks >= 0);
+		if (!stood) {
+			f.was = on ? f.rate : 0.0;
+			f.rate = on ? (v.liquid_ml - f.ml) / dt : 0.0; // (a clock set back, a load: none, until two steps have run)
+		}
+		const double held = seen_before ? v.condensed_ml - f.all : 0.0, // (its solids too)
+			liquid = seen_before ? v.liquid_ml - f.ml : 0.0;
 		f.ml = v.liquid_ml;
+		f.all = v.condensed_ml;
 		f.ticks = view.ticks;
+		// (Stage 666) what it gained beyond what was running into it comes in from nothing, from when the screen first has it
+		// (a command's steps, a pour's or an advance's, are run between two frames: the person sees none of them), given to
+		// its layers from the top down. What it held already, now in a layer of its own (a liquid parting), stays seen; at a
+		// load, or a clock set back, all is as it is
+		const int count = v.layers.empty() ? (v.liquid_ml > 0.0 ? 1 : 0) : static_cast<int>(v.layers.size());
+		std::erase_if(f.arriving, [&](const auto &a) { return count == 0 || clock - a.since >= ARRIVE_S; });
+		for (Flowing::Arriving &a : f.arriving) {
+			a.from_floor = std::min(a.from_floor, count - 1); // (its layer made one with the one under it)
+		}
+		const double ran = clock - f.seen < RUNS_ON_S ? f.was * dt : 0.0; // what the flow of the step before accounts for
+		// (what froze or melted where it was neither came nor went: no more than all it holds changed by)
+		const double change = liquid > 0.0 ? std::min(liquid, std::max(held, 0.0)) : std::max(liquid, std::min(held, 0.0));
+		double gained = std::max(change - std::max(ran, 0.0), 0.0), lost = std::max(std::min(ran, 0.0) - change, 0.0);
+		const glass::Vessel *g = gained + lost > 0.0 ? glass_of(v) : nullptr;
+		if (g != nullptr && std::fabs(g->level(v.liquid_ml) - g->level(std::max(v.liquid_ml - gained + lost, 0.0))) < SEEN_FLOW_PX * (bench_cm_x(1.0f) - bench_cm_x(0.0f))) {
+			gained = lost = 0.0; // (too little to see come or go)
+		}
+		for (int k = count - 1; k >= 0 && gained > 0.0; --k) {
+			const double ml = std::min(gained, v.layers.empty() ? v.liquid_ml : v.layers[v.layers.size() - 1 - static_cast<size_t>(k)].liquid_ml);
+			f.arriving.push_back({ k, clock, ml });
+			gained -= ml;
+		}
+		if (lost > 0.0 && count > 0 && count == f.count) {
+			f.arriving.push_back({ count - 1, clock, -lost }); // (poured off its top)
+		}
+		f.count = count;
+		f.seen = clock;
 	}
 }
 
@@ -164,7 +198,9 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 		const double moves_px = std::fabs(g->level(std::max(v.liquid_ml + more, 0.0)) - g->level(v.liquid_ml)) / (bench_cm_x(1.0f) - bench_cm_x(0.0f));
 		more = moves_px < SEEN_FLOW_PX ? 0.0 : more;
 	}
-	if (more == 0.0 && out == 0.0) {
+	const auto f = v.kind == "vessel" ? flowing.find(v.id) : flowing.end();
+	const bool comes = f != flowing.end() && std::any_of(f->second.arriving.begin(), f->second.arriving.end(), [&](const auto &a) { return clock - a.since < ARRIVE_S; });
+	if (more == 0.0 && out == 0.0 && !comes) {
 		return v;
 	}
 	ItemView &at = drawn_items.emplace_back(v);
@@ -174,7 +210,52 @@ auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
 	if (!at.layers.empty()) {
 		at.layers.front().liquid_ml = std::max(at.layers.front().liquid_ml + more, 0.0); // (what runs is its top layer's)
 	}
+	// (Stage 666) a layer coming in: it, and what it holds, its share of the way in (smoothstep), the vessel's liquid less
+	// what it has yet to bring
+	const auto grow = [](std::vector<SubstanceView> &contents, double e) {
+		for (SubstanceView &c : contents) {
+			if (!c.wall && c.phase != 's' && c.phase != 'g') {
+				c.mol *= e;
+				c.g *= e;
+				c.ml *= e;
+			}
+		}
+	};
+	for (const auto &[from_floor, since, ml] : comes ? f->second.arriving : std::vector<Flowing::Arriving>{}) {
+		const size_t from_top = at.layers.size() - 1 - static_cast<size_t>(from_floor); // (its layers from the top)
+		const double there = at.layers.empty() ? at.liquid_ml : from_floor < static_cast<int>(at.layers.size()) ? at.layers[from_top].liquid_ml : 0.0;
+		const double u = std::clamp((clock - since) / ARRIVE_S, 0.0, 1.0);
+		const double yet = ml * (1.0 - u * u * (3.0 - 2.0 * u)); // what it has yet to bring
+		if (yet == 0.0 || there <= 0.0) {
+			continue;
+		}
+		const double e = std::max(1.0 - yet / there, 0.0); // its liquid's share drawn (over one: what has yet to go)
+		if (at.layers.empty()) { // (its first liquid, all one)
+			const double was = at.liquid_ml;
+			at.liquid_ml *= e;
+			at.condensed_ml -= was - at.liquid_ml;
+			grow(at.contents, e);
+			continue;
+		}
+		LayerView &l = at.layers[from_top];
+		const double liquid = l.liquid_ml, solution = l.solution_ml();
+		l.liquid_ml *= e;
+		l.solutes_mixing_ml *= e;
+		l.liquids_mixing_ml *= e;
+		grow(l.contents, e);
+		at.liquid_ml -= liquid - l.liquid_ml;
+		at.condensed_ml -= solution - l.solution_ml();
+	}
 	return at;
+}
+
+bool Ui::Impl::arriving() const {
+	const auto any = [this](const std::map<std::string, Flowing> &of) {
+		return std::any_of(of.begin(), of.end(), [this](const auto &f) {
+			return std::any_of(f.second.arriving.begin(), f.second.arriving.end(), [this](const auto &a) { return clock - a.since < ARRIVE_S; });
+		});
+	};
+	return any(flowing) || any(other_face.flowing);
 }
 
 auto Ui::Impl::plate_read(const std::vector<OpticsBody> &bodies) -> void {
@@ -619,7 +700,7 @@ bool Ui::Impl::unfolding() const {
 	return (drag >= 0 && clock - taken_at < UNFOLD_S) || !landings.empty() ||
 			std::any_of(nearness.begin(), nearness.end(), [this](const auto &n) { return clock - n.second.since < HAND_S; }) || std::any_of(supports.begin(), supports.end(), [this](const auto &s) { return clock - s.second.since < UNFOLD_S; }) ||
 			std::any_of(lids.begin(), lids.end(), [this](const auto &l) { return clock - l.second.since < LID_S; }) ||
-			std::any_of(caps.begin(), caps.end(), [this](const auto &c) { return clock - c.second.since < CAP_S; }) || !rotoring.empty();
+			std::any_of(caps.begin(), caps.end(), [this](const auto &c) { return clock - c.second.since < CAP_S; }) || !rotoring.empty() || arriving();
 }
 
 auto Ui::Impl::compose() -> void {
@@ -689,6 +770,12 @@ auto Ui::Impl::compose() -> void {
 		if (f.at < 0 || now < f.at) {
 			f.level = shows ? level : 0.0;
 			f.on = shows ? 1.0 : 0.0;
+			f.at = now;
+			f.shows = shows;
+			return f;
+		}
+		if (f.shows != shows) { // (Stage 664, SM1: lit or put out since it was last drawn: it goes from here, none of the lab's time
+			f.shows = shows; // before counted: a monitor's burner lit again within a step came a quarter lit in that frame)
 			f.at = now;
 			return f;
 		}
@@ -770,7 +857,11 @@ auto Ui::Impl::compose() -> void {
 				heat.bore_m = make->bore; // (Stage 595) its plume from its own mouth: a Meker's its head
 			}
 			heat.vessel_radius_m = gap > 0.0 ? over_m : 0.0;
-			bodies[mantle].shimmer = shimmer::of(held.field, look, view.room_celsius + 273.15, heat).slots();
+			heat.released_w *= fade; // (Stage 664, SM1) its heat comes and goes with its light: its plume was there at
+			heat.plume_w *= fade; // once as it was lit, and went at once as its fading light ended
+			shimmer::Shape shape = shimmer::of(held.field, look, view.room_celsius + 273.15, heat);
+			shape.refractivity *= fade; // (Stage 664: and its own hot gas's, in its box, with it)
+			bodies[mantle].shimmer = shape.slots();
 			if (gap > 0.0 && over >= 0) {
 				flame_heats.push_back(FlameHeat{ mantle, over, heat, &held.field, &look }); // (Stage 616: merged below, where its vessel's rises)
 			}
@@ -789,7 +880,12 @@ auto Ui::Impl::compose() -> void {
 	// the haze it turns the room's light back by, its puffs at its mouth's frequency
 	const auto cloud_bodies = [&](const std::string &who, const ItemView &v, const Rect &r, float ks, bool in_hand) {
 		CloudField &held = cloud_fields[v.id];
-		const cloud::Source src = cloud::rounded(v.cloud);
+		if (held.at < 0 || view.ticks < held.at) {
+			held.settle.reset();
+			held.at = view.ticks;
+		}
+		const cloud::Source src = cloud::rounded(held.settle.shown(v.cloud, static_cast<double>(view.ticks - held.at) / static_cast<double>(TICKS_PER_SECOND))); // (Stage 664, SM1)
+		held.at = view.ticks;
 		const uint64_t h = cloud::key(src);
 		if (held.key != h) {
 			held.cloud = cloud::make(src, std::hash<std::string>{}(v.id));
@@ -887,7 +983,7 @@ auto Ui::Impl::compose() -> void {
 				}
 			}
 			bodies.push_back(body);
-			if (v.kind == "vessel" && i < supply_base && body.angle == 0.0f && !body.flipped && v.cloud.any()) {
+			if (v.kind == "vessel" && i < supply_base && body.angle == 0.0f && !body.flipped && (v.cloud.any() || cloud_fields.contains(v.id))) {
 				cloud_bodies(who, v, r, ks, in_hand); // (Stage 369) its steam
 			}
 			const glass::Vessel *made = glass_of(v);
