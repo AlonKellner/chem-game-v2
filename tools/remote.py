@@ -86,7 +86,7 @@ SHARDS_MOST = {"linux": 8, "macos": 3}
 # a remote run's shards run YIELD_PARALLEL at a time (the matrix's max-parallel), not all at once: the same work, longer,
 # so the train meets free runners. GitHub's free Linux runners are some twenty at once; on 2026-12-09 16:20 to 17:10
 # a train waited for them while remote shards held 6 to 14 (TDD 378).
-YIELD_PARALLEL = 8  # (Stage 722: every shard of a remote run beside a train on 40 runners; 3 with 20)
+YIELD_PARALLEL = 3 if int(os.environ.get("CI_RUNNERS") or 20) < 40 else 8  # (Stage 722/729: every shard beside a train on 40 runners; 3 with 20)
 POLL_S = 60  # (Stage 626) a run's state asked once a minute, one jobs list each time (was 15 s, three questions)
 POLL_MOST_S = 600  # GitHub not answering: asked again after twice as long, ten minutes at most
 
@@ -1299,13 +1299,19 @@ def self_test():
         assert parallel_now(2, lambda: True, none) == 2 and parallel_now(0, lambda: True, none) == 1
         # (Stage 408) the others' share; (Stage 501) three at least, on twenty runners; (Stage 722) all eight on forty
         import commit_gate
-        live = (commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN)
+        live = (commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN, commit_gate.TRAIN_NEEDS)
         try:
-            commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN = 20, 3, 14
+            commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN, commit_gate.TRAIN_NEEDS = 20, 3, 14, 14
             assert parallel_now(8, lambda: True, lambda: (5, {"stage.yml": 5})) == 3
         finally:
-            commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN = live
-        assert parallel_now(8, lambda: True, lambda: (5, {"stage.yml": 5})) == 8
+            commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN, commit_gate.TRAIN_NEEDS = live
+        try:  # (Stage 729) forty where the repository variable says so
+            commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN, commit_gate.TRAIN_NEEDS = 40, 6, 34, 26
+            yielded, globals()["YIELD_PARALLEL"] = YIELD_PARALLEL, 8
+            assert parallel_now(8, lambda: True, lambda: (5, {"stage.yml": 5})) == 8
+        finally:
+            commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN, commit_gate.TRAIN_NEEDS = live
+            globals()["YIELD_PARALLEL"] = yielded
 
         def refused():
             raise RuntimeError("HTTP 502")

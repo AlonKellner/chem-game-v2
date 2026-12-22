@@ -518,6 +518,8 @@ nor is replaced by it.
   the queue if it fails. Before, a train found the same failure again: the last four trains that failed (Stages 411,
   382, 426, 427) each carried a branch whose own gate had already failed. `LAND_OWN_GATE=0`: never asked.
   (Stage 736) **A lane with no train boards the oldest branch held for its own gate alone**, where every queued one is held.
+  (Stage 743) **While a lane's train runs, a second lane of its kind takes the oldest boarding branch alone** (`land/train-2`,
+  `land/train-tools-2`, 12 shards), gated beside it; `LAND_LANES=1`: one lane of each kind, as before.
   (Stage 687, `docs/TDD_687_STACKED_STAGES_WAIT.md`) **A stage made on another that has not landed waits for it**, or rides
   behind it in the same train: queue both and do nothing more. `LAND_BELOW=0`: never held so.
   (Stage 499, `docs/TDD_499_ONE_WAY_ABOARD.md`) A stacked train keeps the same rule. A gate is red once its build or
@@ -709,6 +711,7 @@ re-recorded). Everything else that is long goes to GitHub's runners.
 ## CI (GitHub Actions)
 
 (Stages 191–192, the redesign's T-DEV-7 and T-DEV-8; `docs/TDD_191_CI_BRINGUP.md`, `docs/TDD_192_CI_SHADOW.md`.)
+(Stage 729) **How many Linux runners GitHub gives at once is the repository variable `CI_RUNNERS`** (20 where unset; `gh variable set CI_RUNNERS --body 40` once GitHub runs 40): every share, the walk's shards and the remote runs held beside a train follow it.
 Every gate but the GPU's runs on GitHub's runners. (Stage 193) **A land waits for CI's full gate** on its pre-land's
 merge ("Landing" above); a branch's commit gate is CI's too (`make gate` before a commit stays: it is a minute here,
 CI's twenty). (Stage 477, `docs/TDD_477_GATE_WHEN_ASKED.md`) **A branch's gate runs when asked, never on a push**: a

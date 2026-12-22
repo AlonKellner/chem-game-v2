@@ -8,6 +8,38 @@
   the code that may reach any, or nothing), and `AGAIN='why'` walks all again with the reason noted. In 34 hours to
   2026-12-22, five stages walked fully again (652 three times, 666 and 665 twice): about 23 runner-hours.
 
+## 0.749.1 (2026-12-22, Stage 743; a second lane of each kind)
+
+- `docs/TDD_743_PARALLEL_LANES.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A branch no longer waits for the train before it** (design C (a), the user's yes 2026-12-22): while a lane's train
+  runs, a second lane of its kind (`land/train-2`, `land/train-tools-2`; `LAND_LANES`, 2) takes the oldest boarding
+  branch alone, gated in full beside it (12 shards). Over the other's land it carries over or is gated again, as the
+  lanes already did. 91 of the last 120 trains rode alone; sign-off to merge was 144 min at the median.
+
+## 0.749.0 (2026-12-22, Stage 749; .claude/ rides the tooling lane)
+
+- `docs/TDD_749_CLAUDE_TOOLING_LANE.md`. Tooling only: no behaviour of the lab and no record moves.
+- A change to `.claude/` (the sessions' hooks and settings) rides the tooling lane, not the game's.
+
+## 0.748.2 (2026-12-22, Stage 735; the train's gate in 24 shards on 40 runners)
+
+- `docs/TDD_735_TRAIN_IN_24.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A train's CI gate runs in 24 shards where `CI_RUNNERS` is 40** (12 on 20): about 14 minutes a train with no wait for
+  runners, from 22. The runs beside a train leave it its 26 jobs.
+
+## 0.748.1 (2026-12-22, Stage 729; CI's runner count from a repository variable)
+
+- `docs/TDD_729_RUNNERS_FROM_A_VARIABLE.md`. Tooling only: no behaviour of the lab and no record moves.
+- **CI's caps follow the repository variable `CI_RUNNERS`** (20 where unset): Stage 722's caps for 40 apply once it says
+  40. On 2026-12-22 GitHub still ran 20 jobs at once with 30 waiting, though the account shows Pro.
+
+## 0.748.0 (2026-12-22, Stage 748; walk shards dealt by seconds)
+
+- `docs/TDD_748_WALK_SECONDS.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A full SM1 walk's shards are even** (`smooth_record.costs_of`): dealt by each walk's seconds on a runner
+  (`tools/ci/walk_seconds.json`, and the walks brought back since), not its samples: the slowest of eight shards holds
+  56 minutes of walks, not 76.
+
 ## 0.737.1 (2026-12-22, Stage 732; two walks at once on a runner)
 
 - `docs/TDD_732_WALKS_TOGETHER.md`. Tooling only: no behaviour of the lab and no record moves.
@@ -71,10 +103,6 @@
   were held, 7 runs waited, and the load was 29.6 on 12 cores.
 
 ## 0.722.0 (2026-12-22, Stage 722; CI's caps for forty runners)
-
-- `docs/TDD_722_FORTY_RUNNERS.md`. Tooling only: no behaviour of the lab and no record moves.
-  - **CI uses the forty runners of GitHub Pro** (the user, 2026-12-22): a run beside a train's gate takes up to 6 of its
-    shards at once (was 3), a remote run all 8 (was 3), the smooth walk 8 (was 4); the share counts 40 runners.
 
 ## 0.710.3 (2026-12-22, Stage 696; a smooth record walked before the main it lands on is refused)
 
