@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 711; chemsim, the lab from a shell: its first verbs)
+## 0.760.3 (2026-12-22, Stage 711; chemsim, the lab from a shell: its first verbs)
 
 - `docs/TDD_711_CHEMSIM_BINARY.md` (T-HEAD-2, R-HEAD-1; the surface of Stage 710). No behaviour of the lab and no record
   moves.
