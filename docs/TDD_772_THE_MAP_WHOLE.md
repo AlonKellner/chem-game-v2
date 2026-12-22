@@ -38,3 +38,9 @@ An entry whose test file a branch changed is keyed by its binary on that branch,
 
 ## Measured
 
+Run 51121763828 (every entry, 8 shards, this branch, 2026-12-22): the build 29 min, where 12-20's and 12-22's had been stopped at
+120. At 19:21 UTC five of the eight shards had ended, in 46 to 71 min each (280 runner-minutes); three still ran, at 84 to 86.
+The run made again every three hours (what is stale alone) is not measured yet: no map of this kind is on main.
+
+What it is for: of the 371 core-min the train of 17:27 ran (docs/TDD_787, six stages), 168 were in entries over 10 s keyed by
+their binary alone, no map naming them, which none of its branches' gates had passed.
