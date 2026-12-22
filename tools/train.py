@@ -2851,6 +2851,17 @@ def direct_lane(kind):
 DIRECT_SAID = {}
 
 
+def direct_round(tried, errors):
+    """(Stage 771) The first of TRIED ((entry, kind), oldest first) that holds landed alone; the others wait."""
+    for e, kind in tried:
+        try:
+            if direct_land(e, kind):
+                return
+        except Exception as err:  # (a branch not to be read, a scratch in a bad state: by a train, as before)
+            errors["direct"] = f"{type(err).__name__}: {err}"
+            log(f"{e['branch']}: not landed alone ({type(err).__name__}: {str(err)[:200]}): by a train")
+
+
 def direct_land(e, kind="tools", gate=None, carry=None, make=None, recheck=None, settle_=None):
     """(Stage 771) Queued branch E (of KIND) landed alone on its own gate's verdict, where it holds: whether it was
     (landed, or left out by its merge: out of the queue either way). Else it waits for its lane's train, as before."""
@@ -2859,9 +2870,20 @@ def direct_land(e, kind="tools", gate=None, carry=None, make=None, recheck=None,
         return False
     judged, url = got[1], got[2]
     main_now = L.out("rev-parse", L.MAIN)
+    if DIRECT_SAID.get(e["branch"]) == (judged, main_now):
+        return False  # (told already: not held on this main)
     base = L.out("merge-base", main_now, judged)
     lane_name = direct_lane(kind)
     scratch = scratch_dir(0, lane_name)
+    if not claim(lane_name, [e["branch"]]):
+        return False
+    try:
+        return direct_claimed(e, kind, judged, url, main_now, base, lane_name, scratch, carry, make, recheck, settle_)
+    finally:
+        unclaim(lane_name)
+
+
+def direct_claimed(e, kind, judged, url, main_now, base, lane_name, scratch, carry, make, recheck, settle_):
     if carry is None:  # (the scratch at the commit judged: its entries listed there, as a train's are at its tip)
         if not os.path.isdir(scratch):
             L.git("worktree", "add", "--detach", scratch, judged)
@@ -2870,13 +2892,10 @@ def direct_land(e, kind="tools", gate=None, carry=None, make=None, recheck=None,
             L.git("checkout", "--detach", "-q", "-f", judged, cwd=scratch)
     holds, why = (carry or carried_over)(kind, judged, base, main_now)
     if not holds:
-        if DIRECT_SAID.get(e["branch"]) != (judged, main_now):
-            DIRECT_SAID[e["branch"]] = (judged, main_now)
-            log(f"{e['branch']}: its own gate passed on {judged[:9]}, but not alone onto main's {main_now[:9]} ({why}): by a train")
+        DIRECT_SAID[e["branch"]] = (judged, main_now)
+        log(f"{e['branch']}: its own gate passed on {judged[:9]}, but not alone onto main's {main_now[:9]} ({why}): by a train")
         return False
-    if not claim(lane_name, [e["branch"]]):
-        return False
-    try:
+    if True:
         made = (make or (lambda es: prepare(es, main_now, scratch)))([e])
         if made is None:
             return True  # (left out by its merge: told, and out of the queue)
@@ -2886,17 +2905,17 @@ def direct_land(e, kind="tools", gate=None, carry=None, make=None, recheck=None,
         if stray:
             log(f"{e['branch']}: made on main's {main_now[:9]} it differs from what its gate judged in {', '.join(stray[:5])}: by a train")
             outcome(e["branch"], "queued")
+            DIRECT_SAID[e["branch"]] = (judged, main_now)
             return False
         scripts = RECHECK.pop(judged, None)
         if scripts and not (recheck or recheck_here)(scratch, tip, scripts):
             log(f"{e['branch']}: {', '.join(scripts[:4])} failed here on main's {main_now[:9]}: by a train")
             outcome(e["branch"], "queued")
+            DIRECT_SAID[e["branch"]] = (judged, main_now)
             return False
         log(f"{e['branch']}: its own gate passed on {judged[:9]} and holds on main's {main_now[:9]} ({why}): landed alone, no train")
         return bool((settle_ or settle)(tip, main_now, carried, [e["branch"]], "ok", "ok", url,
                                        TRAIN_REF + lane_suffix(lane_name)))
-    finally:
-        unclaim(lane_name)
 
 
 def lane_trains(which, entries, errors, stops):
@@ -2978,14 +2997,15 @@ def conduct(args=None, restart=None, poll_s=None, lane_of=None, hand=None):
         elsewhere = {w: bs for w in LANES if w not in alive and (bs := lane_elsewhere(w)) is not None}  # (Stage 506)
         busy = {e["branch"] for w in alive for e in workers[w].entries} | {b for bs in elsewhere.values() for b in bs}
         busy |= claimed_elsewhere("")  # (Stage 743) the stacked trains' too
-        if DIRECT == "1" and main:  # (Stage 771) a branch its own gate passed: landed with no train, one a round
-            for e in items:
-                kind = (lane_of or (lambda x: lane_of_entry(x, main)))(e)
-                if e["branch"] in busy or e.get("red") or (kind == "game" and DIRECT_GAME != "1"):
-                    continue
-                if direct_land(e, kind):
-                    busy.add(e["branch"])
-                    break
+        if DIRECT == "1" and main and "direct" not in alive:  # (Stage 771) one branch its own gate passed, landed alone
+            kinds = {e["branch"]: (lane_of or (lambda x: lane_of_entry(x, main)))(e) for e in items}
+            tried = [(e, kinds[e["branch"]]) for e in items if e["branch"] not in busy and not e.get("red")
+                     and (kinds[e["branch"]] != "game" or DIRECT_GAME == "1")]
+            if tried:
+                t = threading.Thread(target=direct_round, args=(tried, errors), daemon=True)
+                t.entries = []  # (its branch claimed while it is tried: the lanes leave it)
+                workers["direct"] = t
+                t.start()
         for which in LANES:
             entries = in_lane([e for e in items if e["branch"] not in busy], which,
                               lane_of or (lambda e: lane_of_entry(e, main) if main else "game"))
@@ -4191,12 +4211,17 @@ def self_test_771():
         assert not direct_land(e, "tools", gate=lambda t: ("running", None, None, ""), carry=lambda *a: (True, ""), make=make, settle_=settle_)
         assert not direct_land(e, "tools", gate=lambda t: ("failed", "J", "u", "x"), carry=lambda *a: (True, ""), make=make, settle_=settle_)
         assert not direct_land(e, "game", gate=passed, carry=lambda *a: (False, "an entry both reach"), make=make, settle_=settle_)
+        DIRECT_SAID.clear()
         RECHECK["J"] = ["a_self_test"]
         assert not direct_land(e, "tools", gate=passed, carry=lambda *a: (True, ""), make=make, settle_=settle_,
                                recheck=lambda scratch, tip, names: False), "a script that fails here: by a train"
         files[("J", "T")] = ["tools/x.py", "native/game/src/y.cpp"]
+        DIRECT_SAID.clear()
         assert not direct_land(e, "tools", gate=passed, carry=lambda *a: (True, ""), make=make, settle_=settle_), "a stray file"
         assert len(landed) == 1 and ("stage-9", "queued") in told
+        assert not direct_land(e, "tools", gate=passed, carry=lambda *a: 1 / 0, make=make, settle_=settle_), \
+            "told on this main already: not tried again"
+        assert not CLAIMED, CLAIMED
         assert direct_lane("game") == "game-3" and scratch_dir(0, "game-3").endswith("train-3")
     finally:
         L.out, L.worktrees = out_saved, trees_saved
