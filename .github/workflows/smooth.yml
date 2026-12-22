@@ -86,7 +86,9 @@ jobs:
             timeout 3000 native/build-core/chem_tool smooth "$id" --json > "out/$id.json" || echo "$id: exit $?"
           done
       - name: held to the record
-        run: python3 -I tools/smooth_record.py check out/*.json
+        run: |
+          python3 -I tools/smooth_record.py not-walked  # (Stage 695: no gap read as a pass)
+          python3 -I tools/smooth_record.py check out/*.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
