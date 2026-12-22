@@ -152,7 +152,8 @@ def priority_of(entry, now=None):
 # every boarded branch, the highest priority first, up to LAND_TRAIN_MOST; a failure is searched for its culprit as
 # before. LAND_BATCH=0: the highest priority alone, as before.
 BATCH = os.environ.get("LAND_BATCH", "1")
-TRAIN_MOST = max(1, int(os.environ.get("LAND_TRAIN_MOST") or 6))
+# (Stage 826, docs/TDD_826_TRAINS_OF_TEN.md; the inbox, 2026-12-22 21:55: 32 queued, about 5 h to drain at 6 a train)
+TRAIN_MOST = max(1, int(os.environ.get("LAND_TRAIN_MOST") or 10))
 
 
 # (Stage 796, docs/TDD_796_BASES_INHERIT.md; the inbox, 2026-12-22 19:10) A branch made on stages not landed (Stage 687)
@@ -862,7 +863,8 @@ def shares_applied(scratch, tip, apply=None):
         log(f"the train {tip[:9]}: the shares measured after a land not written in ({type(err).__name__}: {err})")
         return tip
     if not done or not L.committed(scratch, SHARES_FILES,
-                                   f"{TRAIN_SUBJECT}{', '.join(done)}'s shares, measured on main after their land"):
+                                   f"{TRAIN_SUBJECT}{', '.join(done)}'s shares, measured on main after their land"
+                                   + tier_tail(scratch)):  # (Stage 835: no entry reads the shares)
         return tip
     top = L.out("rev-parse", "HEAD", cwd=scratch)
     log(f"the train {tip[:9]}: {', '.join(done)}'s shares (measured after their land) written in, {top[:9]}")
@@ -972,6 +974,22 @@ def must_read(main_tip):
     return False
 
 
+# (Stage 826; Gate, from the ctest list of 810's build, 2026-12-22 22:00) the entries that check the other records, by
+# file (a case's number moves): each a part of the Gate-Must line; and the records no test checks at either tier (the
+# commit tier loses nothing by them: smooth.yml, the Mac's GPU holds after the land, land.py's re-record)
+RECORD_ENTRIES = (
+    (re.compile(r"^bench/sessions/[^/]+\.results\.txt$"), ()),
+    (re.compile(r"^bench/sessions/pressure\."), (r"^(pressure_session|chem_tool_tables_in_play|chemsim_run)$",
+                                                  r"^lab_tests\.(record|table_set|tables)\.")),
+    (re.compile(r"^bench/sessions/demo\.readings\.jsonl$"), ()),
+    (re.compile(r"^bench/sessions/demo\."), (r"^lab_tests\.(demo_record|table_set)\.",)),
+    (re.compile(r"^bench/carry/carried(_over)?\.json$"), (r"^(carry_record|carry_record_over)$",)),
+    (re.compile(r"^bench/carry/[^/]+_gpu\.json$"), ()),
+    (re.compile(r"^bench/smooth/[^/]+\.json$"), ()),
+    (re.compile(r"^bench/o4/screenshots\.json$"), ()),
+)
+
+
 def record_ids(files, a, b, show=None):
     """(Stage 814) The experiments whose records FILES (a change from A to B) changes: bench/verify/<id>.*, and the
     entries of data/pace.json and data/times.json that differ. None where one is not to be named (a session's record,
@@ -989,13 +1007,37 @@ def record_ids(files, a, b, show=None):
                 return None
             ids |= {k for k in set(old) | set(new) if old.get(k) != new.get(k)}
         elif records_changed([f]):
-            return None
-    return ids if all(MUST_ID.match(i) for i in ids) else None
+            named = next((parts for rx, parts in RECORD_ENTRIES if rx.match(f)), None)  # (Stage 826)
+            if named is None:
+                return None
+            ids |= set(named)
+    return ids if all(i.startswith("^") or MUST_ID.match(i) for i in ids) else None
+
+
+def tier_tail(scratch, ids=(), message=None):
+    """(Stage 835, docs/TDD_835_TIER_AT_THE_HEAD.md; Gate, 2026-12-22 23:00) The tier lines of SCRATCH's HEAD (MESSAGE:
+    its message) for a commit the train puts on top of its last merge ("" where it has none): preland.yml reads the
+    head's message alone, and a train with its shares or its records made again on top ran in full. IDS, the
+    experiments whose records that commit makes again, join the Gate-Must line: those entries must run; an id not to
+    be named drops the tier (""): the train is gated in full."""
+    msg = message if message is not None else L.out("log", "-1", "--format=%B", cwd=scratch)
+    if COMMIT_TIER_LINE not in msg.splitlines():
+        return ""
+    must = next((line for line in msg.splitlines() if line.startswith(MUST_LINE)), "")
+    if ids:
+        if not all(MUST_ID.match(i) for i in ids):
+            return ""
+        more = must_line(set(ids)).split(" ", 1)[1]
+        must = f"{must}|{more}" if must else f"{MUST_LINE} {more}"
+    return f"\n\n{COMMIT_TIER_LINE}" + (f"\n{must}" if must else "")
 
 
 def must_line(ids):
-    """(Stage 814) The Gate-Must line naming IDS' verify_golden and pace entries ("" where none)."""
-    return f"{MUST_LINE} ^(verify_golden\\.|pace_)({'|'.join(sorted(ids))})(\\.|$)" if ids else ""
+    """(Stage 814) The Gate-Must line naming IDS' verify_golden and pace entries ("" where none). (Stage 826) An id
+    beginning "^" is a part of its own (RECORD_ENTRIES'), joined by "|"."""
+    exps, parts = sorted(i for i in ids if not i.startswith("^")), sorted(i for i in ids if i.startswith("^"))
+    got = ([f"^(verify_golden\\.|pace_)({'|'.join(exps)})(\\.|$)"] if exps else []) + parts
+    return f"{MUST_LINE} {'|'.join(got)}" if got else ""
 
 
 def own_passed(e, gate=None):
@@ -1119,7 +1161,8 @@ def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
             own_files = changed(main_tip, e["tip"], three_dot=True)
             ids = record_ids(own_files, main_tip, e["tip"]) if records_changed(own_files) else set()
             must = must_read(main_tip) if ids else True
-            tier = own_passed(e) and ids is not None and must
+            docs = bool(own_files) and all(soft_file(f) or f in VERSION_FILES or f == "CHANGELOG.md" for f in own_files)
+            tier = (docs or own_passed(e)) and ids is not None and must  # (Stage 835: documents alone, no gate asked)
             musts |= ids or set()
         msg += f"\n\n{COMMIT_TIER_LINE}" + (f"\n{must_line(musts)}" if musts else "") if tier else ""
         r = sh("merge", "--no-ff", "-q", "-m", msg, branch_landed, cwd=scratch)
@@ -1273,6 +1316,8 @@ def records_reused(scratch, tip, was, checked):
     if gone:
         L.git("rm", "-q", "--ignore-unmatch", "--", *gone, cwd=scratch)
     subject = L.out("log", "-1", "--format=%B", top, cwd=scratch)
+    subject = subject.split(f"\n\n{COMMIT_TIER_LINE}")[0] + tier_tail(  # (Stage 835) the tier of the tip it is put on
+        scratch, sorted({m.group(1) for f in files for m in [re.match(r"^bench/verify/([^/.]+)\.", f)] if m}))
     if not files or not L.committed(scratch, files, subject):
         log(f"{checked}: made again the same as on the train {old[:9]}")
         return tip, []
@@ -1322,7 +1367,8 @@ def points_once(scratch, main_tip, carried, doubt, marked, run=None, hold=None, 
         records_kept(key, tip, None)
         return tip, []
     if not L.committed(scratch, ("bench/verify", "data/pace.json", "data/times.json"), f"{TRAIN_SUBJECT}{what} made "
-                       "again on the merged build (each record within its readings' resolutions)"):
+                       "again on the merged build (each record within its readings' resolutions)"
+                       + tier_tail(scratch, list(dict.fromkeys(made + stale)))):  # (Stage 835)
         log(f"{checked}: {what} made again the same (what failed is another's: CI's gate says)")
         return tip, []
     top = L.out("rev-parse", "HEAD", cwd=scratch)
@@ -3150,11 +3196,15 @@ SELF_TESTED = os.environ.get("LAND_SELF_TESTED", "1")
 SELF_TESTED_PATHS = ("tools/", ".github/", "docs/")
 SELF_TESTED_FILES = ("Makefile", "CLAUDE.md") + VERSION_FILES
 RECORD_PATHS = re.compile(r"^(bench/|data/pace\.json$|data/times\.json$)")
+# (Stage 816; Gate and the inbox, 2026-12-22 21:30) the gate's own files: a change to them waits for one real gate run
+# (815 changed gate.yml and landed on its self-tests; its first draft, every self-test passing, would have stopped all gates)
+GATE_OWN = re.compile(r"^(\.github/workflows/|tools/(gate_cache|impact|commit_gate)\.py$|tools/gate_env\.sh$)")
 
 
 def self_testable(files):
-    """(Stage 811) Whether a change of FILES is tooling alone: its self-tests its gate."""
-    return bool(files) and all(f.startswith(SELF_TESTED_PATHS) or f in SELF_TESTED_FILES for f in files)
+    """(Stage 811) Whether a change of FILES is tooling alone: its self-tests its gate. (Stage 816) Not the gate's own."""
+    return bool(files) and all((f.startswith(SELF_TESTED_PATHS) or f in SELF_TESTED_FILES) and not GATE_OWN.match(f)
+                               for f in files)
 
 
 def records_changed(files):
@@ -4080,6 +4130,7 @@ def self_tests():
     self_test_807()
     self_test_811()
     self_test_814()
+    self_test_835()
     self_test_794()
     self_test_771()
     self_test_765()
@@ -4568,11 +4619,40 @@ def self_test_775():
 
 def self_test_774():
     """(Stage 774) Every boarded branch in one train, the highest priority first, up to TRAIN_MOST; one lane a kind."""
-    q = [{"branch": f"stage-{i}", "priority": 1 if i in (3, 5) else None, "at": time.time()} for i in range(1, 10)]
-    assert [e["branch"] for e in lane(q)] == ["stage-3", "stage-5", "stage-1", "stage-2", "stage-4", "stage-6"][:TRAIN_MOST]
+    q = [{"branch": f"stage-{i}", "priority": 1 if i in (3, 5) else None, "at": time.time()} for i in range(1, 14)]
+    want = ["stage-3", "stage-5"] + [f"stage-{i}" for i in range(1, 14) if i not in (3, 5)]
+    assert [e["branch"] for e in lane(q)] == want[:TRAIN_MOST]
     assert lane([]) == [] and len(lane(q[:2])) == 2
     if not os.environ.get("LAND_LANES"):
         assert LANES == KINDS, LANES
+
+
+def self_test_835():
+    """(Stage 835) A commit on top of a tier train's last merge carries its lines; the records it makes again join."""
+    import tempfile
+    merge = "Merge Stage 9: x\n\nGate-Level: commit\nGate-Must: ^(verify_golden\\.|pace_)(alum)(\\.|$)\n"
+    assert tier_tail(None, message=merge) == "\n\nGate-Level: commit\nGate-Must: ^(verify_golden\\.|pace_)(alum)(\\.|$)"
+    got = tier_tail(None, ["ksp"], message=merge)
+    assert got.endswith("(alum)(\\.|$)|^(verify_golden\\.|pace_)(ksp)(\\.|$)"), got
+    assert tier_tail(None, ["ksp"], message="Merge Stage 9: x\n\nGate-Level: commit\n") == \
+        "\n\nGate-Level: commit\nGate-Must: ^(verify_golden\\.|pace_)(ksp)(\\.|$)"
+    assert tier_tail(None, message="Merge Stage 9: x\n") == "", "no tier under it: none"
+    assert tier_tail(None, ["bad id"], message=merge) == "", "an id not to be named: in full"
+    with tempfile.TemporaryDirectory() as d:  # a shares commit on a tier train's merge keeps both lines at its head
+        g = lambda *a: subprocess.run(["git", *a], cwd=d, check=True, capture_output=True, text=True).stdout
+        g("init", "-q")
+        g("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", merge)
+        os.makedirs(os.path.join(d, "data"))
+        open(os.path.join(d, "data", "shares.json"), "w").write("{}\n")
+        real = L.committed
+        L.committed = lambda scratch, paths, subject: (g("add", "-A"), g("-c", "user.email=t@t", "-c", "user.name=t",
+                                                                          "commit", "-q", "-m", subject)) and True
+        try:
+            shares_applied(d, "T", apply=lambda scratch: ["dumas"])
+        finally:
+            L.committed = real
+        head = g("log", "-1", "--format=%B")
+        assert head.startswith(TRAIN_SUBJECT) and "Gate-Level: commit" in head and "(alum)" in head, head
 
 
 def self_test_814():
@@ -4580,7 +4660,20 @@ def self_test_814():
     pace = {"a": '{"experiments": {"alum": {"x": 1}, "ksp": {"x": 2}}}', "b": '{"experiments": {"alum": {"x": 3}, "ksp": {"x": 2}}}'}
     show = lambda rev, path: pace[rev]
     assert record_ids(["bench/verify/solubility.points.jsonl", "data/pace.json", "tools/x.py"], "a", "b", show) == {"alum", "solubility"}
-    assert record_ids(["bench/sessions/demo.jsonl"], "a", "b", show) is None, "a session's record: in full"
+    assert record_ids(["bench/sessions/other.jsonl"], "a", "b", show) is None, "a session's record not named: in full"
+    assert record_ids(["bench/smooth/alum.json", "bench/carry/carried_gpu.json", "bench/o4/screenshots.json",
+                       "bench/sessions/demo.results.txt", "bench/sessions/demo.readings.jsonl"], "a", "b", show) == set(), \
+        "(Stage 826) no test checks them at either tier"
+    got = record_ids(["bench/sessions/demo.jsonl", "bench/sessions/pressure.jsonl", "bench/carry/carried.json",
+                      "data/pace.json"], "a", "b", show)
+    line = must_line(got)
+    assert line == ("Gate-Must: ^(verify_golden\\.|pace_)(alum)(\\.|$)|^(carry_record|carry_record_over)$|"
+                    "^(pressure_session|chem_tool_tables_in_play|chemsim_run)$|^lab_tests\\.(demo_record|table_set)\\.|"
+                    "^lab_tests\\.(record|table_set|tables)\\."), line
+    rx = re.compile(line.split(": ", 1)[1])
+    assert rx.search("lab_tests.demo_record.1") and rx.search("carry_record_over") and rx.search("pressure_session")
+    assert not rx.search("carry_record_x") and not rx.search("lab_tests.ghost.1") and not rx.search("verify_golden.ksp.0")
+    assert set(line.split(": ", 1)[1]) <= set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.|()^$\\")
     assert record_ids(["tools/x.py"], "a", "b", show) == set()
     line = must_line({"solubility", "alum"})
     assert line == "Gate-Must: ^(verify_golden\\.|pace_)(alum|solubility)(\\.|$)", line
@@ -4613,6 +4706,8 @@ def self_test_811():
         assert any("reaches the game's binaries" in x for x in said), said
         DIRECT_SAID.clear()
         assert not direct_land(e, "tools", own_of=lambda t: ["native/CMakeLists.txt", "tools/x.py"], **common), "not tooling"
+        assert not self_testable([".github/workflows/gate.yml"]) and not self_testable(["tools/gate_cache.py", "docs/a.md"])
+        assert self_testable(["tools/train.py", ".github/CODEOWNERS"]), "(Stage 816) the gate's own files alone wait"
         assert not direct_land(e, "game", own_of=lambda t: ["docs/a.md"], **common), "a game lane's: its real gate"
         passed = lambda t: ("passed", "J", "u", "")
         assert not direct_land(e, "game", **dict(common, gate=passed), own_of=lambda t: ["native/x.cpp", "bench/verify/alum.points.jsonl"])
