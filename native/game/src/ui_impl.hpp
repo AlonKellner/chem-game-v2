@@ -547,6 +547,11 @@ struct Ui::Impl {
 	double pref_volume = 0.5;
 	bool pref_mute = false;
 	sound::Mixer mixer;
+	// (Stage 745) what the sound last saw of blows on glass: each vessel's landing under way (its start), each vessel shut
+	// or open, how many of the lab's events it has heard
+	mutable std::map<std::string, double> sound_landings;
+	mutable std::map<std::string, bool> sound_shut;
+	mutable size_t sound_events = static_cast<size_t>(-1);
 	auto sound_scene() const -> sound::Scene;
 	static Rect settings_button() { return Rect{ menu_rect().x + 300, menu_rect().y + 14, 160, 34 }; }
 	nlohmann::json settings_json() const;

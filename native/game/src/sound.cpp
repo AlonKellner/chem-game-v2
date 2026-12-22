@@ -58,12 +58,16 @@ const Data &data() {
 		o.splash_efficiency = jet.at("splash").at("efficiency").get<double>();
 		o.splash_hz = jet.at("splash").at("hz").get<double>();
 		const auto &wall = j.at("wall");
-		o.glass_e_pa = wall.at("young_pa").get<double>();
-		o.glass_kg_m3 = wall.at("kg_m3").get<double>();
-		o.glass_poisson = wall.at("poisson").get<double>();
-		o.loading = wall.at("loading").get<double>();
-		o.mode_q = wall.at("q").get<double>();
+		o.mode_q_dry = wall.at("q_dry").get<double>();
+		o.mode_q_wet = wall.at("q_wet").get<double>();
 		o.mode_gain = wall.at("gain").get<double>();
+		const auto &strike = j.at("strike");
+		o.strike_pa_s = strike.at("set_down_pa_s").get<double>();
+		o.contact_wood_s = strike.at("contact_s").at("wood").get<double>();
+		o.contact_metal_s = strike.at("contact_s").at("metal").get<double>();
+		o.contact_glass_s = strike.at("contact_s").at("glass").get<double>();
+		o.contact_soft_s = strike.at("contact_s").at("soft").get<double>();
+		o.burst_pa_s = strike.at("burst_pa_s").get<double>();
 		const auto &boil = j.at("boil");
 		o.collapse_subcooling_k = boil.at("collapse_subcooling_k").get<double>();
 		o.burble_efficiency = boil.at("burble").at("efficiency").get<double>();
@@ -182,20 +186,6 @@ double cloud_hz(double void_share, double depth_m, double rho, double pressure_p
 	return wood_m_s(void_share, rho, data().liquid_sound, pressure_pa) / (4.0 * depth_m);
 }
 
-// French 1983 (Am. J. Phys. 51, 688), a wine glass's: f_n = (1 / 2 pi) (h / R^2) sqrt(E / 3 rho (1 - nu^2))
-// n (n^2 - 1) / sqrt(n^2 + 1), over sqrt(1 + alpha rho_l R / (n rho h) (d / H)^4) with liquid to a depth d of H
-double wall_mode_hz(int n, double radius_m, double height_m, double wall_m, double depth_m, double rho) {
-	const Data &d = data();
-	if (!(radius_m > 0.0) || !(height_m > 0.0) || !(wall_m > 0.0) || n < 2) {
-		return 0.0;
-	}
-	const double nn = static_cast<double>(n);
-	const double dry = wall_m / (radius_m * radius_m) * std::sqrt(d.glass_e_pa / (3.0 * d.glass_kg_m3 * (1.0 - d.glass_poisson * d.glass_poisson))) *
-	                   nn * (nn * nn - 1.0) / std::sqrt(nn * nn + 1.0) / (2.0 * PI);
-	const double fill = std::clamp(depth_m / height_m, 0.0, 1.0), fill4 = fill * fill * fill * fill;
-	return dry / std::sqrt(1.0 + d.loading * rho * radius_m / (nn * d.glass_kg_m3 * wall_m) * fill4);
-}
-
 double collapse_radius(double departure_m, double subcooled_k) {
 	const double k = data().collapse_subcooling_k;
 	return subcooled_k > k ? departure_m * k / subcooled_k : departure_m;
@@ -268,6 +258,7 @@ void Mixer::set_scene(const Scene &scene) {
 			t.to.steam_per_s = t.to.gas_per_s = t.to.jet_ml_s = t.to.drops_per_s = 0.0;
 		}
 	}
+	strikes_due_.insert(strikes_due_.end(), scene.strikes.begin(), scene.strikes.end());
 }
 
 void Mixer::set_volume(double volume, bool mute) {
@@ -276,7 +267,7 @@ void Mixer::set_volume(double volume, bool mute) {
 }
 
 bool Mixer::silent() const {
-	return rings_.empty() && pulses_.empty() && std::none_of(tracks_.begin(), tracks_.end(), [](const Track &t) { return t.used; });
+	return rings_.empty() && pulses_.empty() && blows_.empty() && strikes_due_.empty() && std::none_of(tracks_.begin(), tracks_.end(), [](const Track &t) { return t.used; });
 }
 
 void Mixer::Resonator::tune(double hz, double q, double gain_at, int rate) {
@@ -311,7 +302,8 @@ void Mixer::tune(Track &t, int rate) const {
 	t.column.tune(c.hz, c.q, d.column_gain, rate);
 	t.cloud.tune(cloud_hz(t.now.steam_void, t.now.depth_m, t.now.rho, t.now.pressure_pa), d.cloud_q, d.cloud_gain, rate);
 	for (size_t i = 0; i < t.modes.size(); ++i) {
-		t.modes[i].tune(wall_mode_hz(static_cast<int>(i) + 2, t.now.wall_radius_m, t.now.wall_height_m, t.now.wall_m, t.now.depth_m, t.now.rho), d.mode_q, d.mode_gain, rate);
+		const double q = d.mode_q_dry + (d.mode_q_wet - d.mode_q_dry) * std::clamp(t.now.wall_fill, 0.0, 1.0);
+		t.modes[i].tune(t.now.wall_hz[i], q, d.mode_gain, rate);
 	}
 }
 
@@ -382,6 +374,28 @@ void Mixer::render(float *lr, int frames, int rate) {
 			now = to;
 		}
 	};
+	// (Stage 745) the scene's blows, each on its vessel's modes, tuned to it now
+	for (const Strike &k : strikes_due_) {
+		for (size_t slot = 0; slot < tracks_.size(); ++slot) {
+			Track &t = tracks_[slot];
+			if (!t.used || t.id != k.id || !(k.pa_s > 0.0)) {
+				continue;
+			}
+			tune(t, rate);
+			Blow b;
+			b.length = std::max(2.0, k.contact_s * rate);
+			// a half sine of the impulse's area; into a band-pass of 0 dB at its peak, a ring of a swing as its bandwidth: as
+			// much more as its Q is over the dry glass's (a liquid's damping shortens the ring, not its start)
+			const double q = d.mode_q_dry + (d.mode_q_wet - d.mode_q_dry) * std::clamp(t.now.wall_fill, 0.0, 1.0);
+			b.pa = k.pa_s * rate * PI / (2.0 * b.length) * q / d.mode_q_dry;
+			b.weight = k.weight;
+			b.slot = slot;
+			blows_.push_back(b);
+			++t.voices;
+			break;
+		}
+	}
+	strikes_due_.clear();
 	const auto quiet = [](const Source &s) { return s.steam_per_s == 0.0 && s.gas_per_s == 0.0 && s.jet_ml_s == 0.0 && s.drops_per_s == 0.0; };
 	for (int n = 0; n < frames; ++n) {
 		if (sample_ % BLOCK == 0) {
@@ -399,9 +413,8 @@ void Mixer::render(float *lr, int frames, int rate) {
 				toward(t.now.steam_void, t.to.steam_void);
 				toward(t.now.steam_rise_m, t.to.steam_rise_m);
 				t.now.depth_m = t.to.depth_m;
-				t.now.wall_radius_m = t.to.wall_radius_m;
-				t.now.wall_height_m = t.to.wall_height_m;
-				t.now.wall_m = t.to.wall_m;
+				t.now.wall_hz = t.to.wall_hz;
+				t.now.wall_fill = t.to.wall_fill;
 				if (!t.gone) { // (a vessel gone keeps its column while it rings out)
 					toward(t.now.column_m, t.to.column_m);
 					t.now.mouth_m = t.to.mouth_m;
@@ -510,6 +523,18 @@ void Mixer::render(float *lr, int frames, int rate) {
 				return faint;
 			});
 		}
+		for (Blow &b : blows_) {
+			const double v = b.pa * chem::portable::sin(PI * b.at / b.length);
+			for (size_t i = 0; i < b.weight.size(); ++i) {
+				tracks_[b.slot].struck[i] += v * b.weight[i];
+			}
+			b.at += 1.0;
+		}
+		std::erase_if(blows_, [&](const Blow &b) {
+			const bool done = b.at >= b.length;
+			tracks_[b.slot].voices -= done ? 1 : 0;
+			return done;
+		});
 		for (Pulse &p : pulses_) {
 			tracks_[p.slot].sum += p.pa * p.im;
 			const double pr = p.re * p.step_re - p.im * p.step_im;
@@ -530,8 +555,9 @@ void Mixer::render(float *lr, int frames, int rate) {
 			}
 			double y = t.sum;
 			y += t.column.run(t.sum) + t.cloud.run(t.sum);
-			for (Resonator &m : t.modes) {
-				y += m.run(t.sum);
+			for (size_t i = 0; i < t.modes.size(); ++i) {
+				y += t.modes[i].run(t.sum + t.struck[i]);
+				t.struck[i] = 0.0;
 			}
 			left += y * t.left;
 			right += y * t.right;

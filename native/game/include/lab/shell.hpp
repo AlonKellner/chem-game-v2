@@ -1,0 +1,57 @@
+// A glass vessel's own modes (GAME_SPEC §13.22, Stage 745): its wall and floor a thin shell of revolution, solved by
+// conical finite elements for each number of waves n round it (Love's thin-shell strains; Grafton and Strome's
+// element: u and v linear, w a cubic along the meridian), a liquid in it an added mass on what it wets. What the
+// sound strikes when glass is set down or stoppered; built ahead into data/glass_modes.json (chem_tool glass-modes).
+#pragma once
+
+#include <array>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace lab::glass {
+struct Vessel;
+}
+
+namespace lab::shell {
+
+// A point of the meridian (m): its radius and height, the glass's thickness there, and what a liquid against it adds
+// to its mass, kg/m^2 (0: dry)
+struct Node {
+	double r = 0.0, z = 0.0, h = 0.0, wet = 0.0;
+};
+
+struct Material {
+	double young_pa = 63e9, kg_m3 = 2230.0, poisson = 0.2; // borosilicate glass 3.3 (ISO 3585)
+};
+
+// a mode: its frequency, and how far its shape swings at the node `base_node` (the base's edge) and at the brim (its
+// greatest swing 1): how much a blow there sets it ringing
+struct Mode {
+	double hz = 0.0, base = 0.0, brim = 0.0;
+};
+
+// The lowest `count` modes with n waves round it (n >= 2) of the shell along `meridian` (from the axis outward and
+// up; its first node at the axis is held, its last free)
+std::vector<Mode> modes(const std::vector<Node> &meridian, int n, int count, int base_node, const Material &glass = {});
+
+// A vessel's meridian, its outside's chain cut into some `elements` straight pieces (m), the floor's thickness under
+// its corner and the wall's over it; a liquid of density rho to the inside height `level_cm` wetting it with its
+// added mass for n waves, rho r / n (a liquid in a cylinder: Lamb); `base_node`: where its floor meets its wall
+std::vector<Node> meridian(const glass::Vessel &vessel, int elements, double level_cm = 0.0, double rho = 0.0, int n = 2, int *base_node = nullptr);
+
+// Rayleigh's inextensional ring (a long thin cylinder free at both ends): its n-wave frequency
+double ring_hz(double radius_m, double thickness_m, int n, const Material &glass = {});
+
+// The table of every offered glassware size's modes, as data/glass_modes.json holds it
+std::string table_json();
+
+// A glassware size's modes as the table gives them (n 2 to 5), filled to `fill` of its inside height with a liquid of
+// density rho: the table's water fills drawn straight between, the liquid's added mass scaled by its density; none
+// (all 0) for a size it does not hold
+struct Wall {
+	std::array<double, 4> hz{}, base{}, brim{};
+};
+Wall wall(std::string_view kind, double nominal_ml, double fill, double rho);
+
+} // namespace lab::shell

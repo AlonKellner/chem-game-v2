@@ -5,6 +5,7 @@
 #include "chem/math.hpp"
 #include "chem/quantity.hpp"
 #include "lab/glassware.hpp"
+#include "lab/shell.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -14,8 +15,11 @@ namespace lab {
 
 // every vessel on the bench that sounds, from the view the last frame left: its bubbles (a steam bubble's and a gas's
 // size, their rates, the liquid), (Stage 725) a stream or drops landing in it from another, and the open air column
-// over its liquid that rings with them; placed left to right by its footprint's middle on the bench. Paused, none:
-// the sound glides to silence as the picture stands
+// over its liquid that rings with them; placed left to right by its footprint's middle on the bench. (Stage 745) Its
+// glass wall's own modes (data/glass_modes.json at its fill), and the blows on it since the last frame: set down (as
+// its landing ends: on the bench's wood, a rack's, a burner's or balance's metal, or into another vessel, whose glass
+// rings too), shut by a stopper (at the brim, soft), burst. Paused, none: the sound glides to silence as the picture
+// stands
 auto Ui::Impl::sound_scene() const -> sound::Scene {
 	sound::Scene out;
 	if (!lab || shown_scene || paused || view.cols <= 0) {
@@ -37,11 +41,10 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 		const glass::Vessel *g = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
 		if (g != nullptr) { // its open column over its liquid, its mouth (none shut)
 			column_cm[i] = std::max(g->height - g->level(v.condensed_ml + v.displaced_ml), 0.0);
-			if (g->wall > 0.0) { // (Stage 733) its glass wall, whose modes the liquid lowers
-				s.wall_radius_m = (0.5 * g->diameter - 0.5 * g->wall) * 1e-2;
-				s.wall_height_m = g->height * 1e-2;
-				s.wall_m = g->wall * 1e-2;
-			}
+			// (Stage 745) its glass wall's modes, lowered by the liquid against it
+			const double inside = g->height - g->floor, ml = v.condensed_ml + v.displaced_ml;
+			s.wall_fill = inside > 0.0 && ml > 0.0 ? std::clamp((g->level(ml) - g->floor) / inside, 0.0, 1.0) : 0.0;
+			s.wall_hz = shell::wall(v.glassware, v.nominal_ml, s.wall_fill, v.liquid_kg_m3 > 0.0 ? v.liquid_kg_m3 : 1000.0).hz;
 			if (!v.shut) {
 				s.column_m = column_cm[i] * 1e-2;
 				s.mouth_m = g->mouth() * 1e-2;
@@ -96,6 +99,77 @@ auto Ui::Impl::sound_scene() const -> sound::Scene {
 			sounds[k] = 1;
 		}
 	}
+	// (Stage 745) the blows on glass since the last frame: each struck vessel sounds this frame
+	const sound::Data &d = sound::data();
+	const auto index_of = [&](const std::string &id) {
+		for (size_t i = 0; i < count; ++i) {
+			if (view.items[i].id == id) {
+				return static_cast<int>(i);
+			}
+		}
+		return -1;
+	};
+	const auto strike = [&](int i, double pa_s, double contact_s, bool at_brim) {
+		if (i < 0 || view.items[static_cast<size_t>(i)].kind != "vessel" || view.items[static_cast<size_t>(i)].glassware.empty()) {
+			return;
+		}
+		const ItemView &v = view.items[static_cast<size_t>(i)];
+		const shell::Wall w = shell::wall(v.glassware, v.nominal_ml, each[static_cast<size_t>(i)].wall_fill, v.liquid_kg_m3 > 0.0 ? v.liquid_kg_m3 : 1000.0);
+		sound::Strike k;
+		k.id = v.id;
+		k.pa_s = pa_s;
+		k.contact_s = contact_s;
+		k.weight = at_brim ? w.brim : w.base;
+		out.strikes.push_back(k);
+		sounds[static_cast<size_t>(i)] = 1;
+	};
+	std::map<std::string, double> landing_now;
+	for (const auto &[who, l] : landings) {
+		if (l.by_hand) {
+			landing_now[who] = l.since;
+		}
+	}
+	for (const auto &[who, since] : sound_landings) {
+		const auto at = landing_now.find(who);
+		if (at != landing_now.end() && at->second == since) {
+			continue; // (still on its way down)
+		}
+		const int i = index_of(who);
+		if (i < 0 || view.items[static_cast<size_t>(i)].place == "cabinet" || view.items[static_cast<size_t>(i)].place == "trash") {
+			continue;
+		}
+		const ItemView &v = view.items[static_cast<size_t>(i)];
+		const int in = v.stands_in.empty() ? -1 : index_of(v.stands_in);
+		bool on_metal = false;
+		for (const ItemView &u : view.items) {
+			on_metal = on_metal || (u.under >= 0 && static_cast<size_t>(u.under) < count && view.items[static_cast<size_t>(u.under)].id == v.id);
+		}
+		const double contact = in >= 0 ? d.contact_glass_s : on_metal ? d.contact_metal_s : d.contact_wood_s;
+		strike(i, d.strike_pa_s, contact, false);
+		strike(in, d.strike_pa_s, contact, false); // (set into another: both ring, each its own modes)
+	}
+	sound_landings = std::move(landing_now);
+	for (size_t i = 0; i < count; ++i) {
+		const ItemView &v = view.items[i];
+		if (v.kind != "vessel") {
+			continue;
+		}
+		const auto was = sound_shut.find(v.id);
+		if (was != sound_shut.end() && !was->second && v.shut) {
+			strike(static_cast<int>(i), d.strike_pa_s, d.contact_soft_s, true);
+		}
+		sound_shut[v.id] = v.shut;
+	}
+	if (sound_events != static_cast<size_t>(-1)) {
+		for (size_t e = std::min(sound_events, view.events.size()); e < view.events.size(); ++e) {
+			for (size_t i = 0; i < count; ++i) {
+				if (view.events[e].rfind("the " + view.items[i].id + " burst", 0) == 0) {
+					strike(static_cast<int>(i), d.burst_pa_s, d.contact_glass_s, true);
+				}
+			}
+		}
+	}
+	sound_events = view.events.size();
 	for (size_t i = 0; i < count; ++i) {
 		if (sounds[i] != 0) {
 			out.sources.push_back(std::move(each[i]));

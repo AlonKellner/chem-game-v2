@@ -5,7 +5,8 @@
 //
 // SCENES.json: {"seconds": S, "volume": 0..1, "keys": [{"t": SECONDS, "sources": [lab::sound::Source's fields]}]};
 // between two keys each source's numbers are drawn straight from one to the next (a source in one key alone is in
-// that key's span alone), a scene a 1/60 s frame, as the screen gives them.
+// that key's span alone), a scene a 1/60 s frame, as the screen gives them; (Stage 745) "strikes": blows on glass, each
+// in the frame of its "t" (lab::sound::Strike's fields), on a source of that frame.
 #include "lab/sound.hpp"
 
 #include <nlohmann/json.hpp>
@@ -47,9 +48,12 @@ lab::sound::Source source_of(const json &j) {
 	s.steam_rise_m = j.value("steam_rise_m", 0.0);
 	s.steam_void = j.value("steam_void", 0.0);
 	s.depth_m = j.value("depth_m", 0.0);
-	s.wall_radius_m = j.value("wall_radius_m", 0.0);
-	s.wall_height_m = j.value("wall_height_m", 0.0);
-	s.wall_m = j.value("wall_m", 0.0);
+	if (j.contains("wall_hz")) {
+		for (size_t i = 0; i < s.wall_hz.size() && i < j.at("wall_hz").size(); ++i) {
+			s.wall_hz[i] = j.at("wall_hz")[i].get<double>();
+		}
+	}
+	s.wall_fill = j.value("wall_fill", 0.0);
 	return s;
 }
 
@@ -77,9 +81,10 @@ lab::sound::Source between(const lab::sound::Source &a, const lab::sound::Source
 	s.steam_rise_m = mix(a.steam_rise_m, b.steam_rise_m);
 	s.steam_void = mix(a.steam_void, b.steam_void);
 	s.depth_m = mix(a.depth_m, b.depth_m);
-	s.wall_radius_m = mix(a.wall_radius_m, b.wall_radius_m);
-	s.wall_height_m = mix(a.wall_height_m, b.wall_height_m);
-	s.wall_m = mix(a.wall_m, b.wall_m);
+	for (size_t i = 0; i < s.wall_hz.size(); ++i) {
+		s.wall_hz[i] = mix(a.wall_hz[i], b.wall_hz[i]);
+	}
+	s.wall_fill = mix(a.wall_fill, b.wall_fill);
 	return s;
 }
 
@@ -141,6 +146,20 @@ int sound(int argc, char **argv) {
 					}
 				}
 				scene.sources.push_back(between(from, to, u));
+			}
+		}
+		// (Stage 745) the blows on glass in this frame: {"t", "id", "pa", "contact_s", "weight": [4]}
+		for (const json &k : scenes.value("strikes", json::array())) {
+			const double at = k.value("t", 0.0);
+			if (at >= t && at < t + 1.0 / 60.0) {
+				lab::sound::Strike s;
+				s.id = k.value("id", "vessel");
+				s.pa_s = k.value("pa_s", 0.0);
+				s.contact_s = k.value("contact_s", 5e-4);
+				for (size_t i = 0; i < s.weight.size() && i < k.value("weight", json::array()).size(); ++i) {
+					s.weight[i] = k.at("weight")[i].get<double>();
+				}
+				scene.strikes.push_back(s);
 			}
 		}
 		mixer.set_scene(scene);

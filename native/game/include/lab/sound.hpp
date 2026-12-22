@@ -43,10 +43,13 @@ struct Data {
 	// collapse_subcooling_k over the bulk's subcooling (none larger); the steam's buoyant power as it rises heard at
 	// burble_efficiency, as noise under burble_hz; the bubbly liquid's own quarter wave over its depth (Wood's speed)
 	// at cloud_q, added at cloud_gain
-	// a vessel's wall's own modes, rung by what sounds in it (Aljishi and Tatarkiewicz 1991): a thin cylindrical shell's
-	// (n, 0) bending modes, lowered by the liquid against it (French 1983), n from 2 to 1 + MODES; glass's Young's modulus,
-	// density and Poisson's ratio; the liquid's loading; each at mode_q, added at mode_gain
-	double glass_e_pa = 63e9, glass_kg_m3 = 2230.0, glass_poisson = 0.2, loading = 1.25, mode_q = 30.0, mode_gain = 4.0;
+	// a vessel's wall's own modes, rung by what sounds in it (Aljishi and Tatarkiewicz 1991) and struck (Stage 745): their
+	// Q empty and full (a liquid damps them), each added at mode_gain
+	double mode_q_dry = 300.0, mode_q_wet = 30.0, mode_gain = 4.0;
+	// (Stage 745) a blow on glass: its impulse at the listener (Pa s) for a vessel set down (a fall of about 1 cm), and how
+	// long the contact lasts against each thing (s): the impulse the same, the shorter the brighter
+	double strike_pa_s = 4e-4, contact_wood_s = 5e-4, contact_metal_s = 2e-4, contact_glass_s = 5e-5, contact_soft_s = 2e-3;
+	double burst_pa_s = 2e-3; // (Stage 745) a vessel's glass bursting: one hard blow over its whole wall
 	double collapse_subcooling_k = 10.0, burble_efficiency = 1e-4, burble_hz = 2000.0, cloud_q = 4.0, cloud_gain = 8.0;
 	double jet_least_m = 0.25e-3, jet_most_m = 2.5e-3, jet_exponent = 2.5;
 	// a drop landing: a bubble of this share of its radius, in this share of the drops
@@ -88,8 +91,9 @@ struct Source {
 	// (Stage 733) its boil: the bulk's subcooling (K), how high its steam bubbles rise (m), the steam's share of the
 	// liquid over its depth, and that depth (m)
 	double subcooled_k = 0.0, steam_rise_m = 0.0, steam_void = 0.0, depth_m = 0.0;
-	// its glass wall: its mean radius, height and thickness (m; none: no modes)
-	double wall_radius_m = 0.0, wall_height_m = 0.0, wall_m = 0.0;
+	// (Stage 745) its glass wall's modes (Hz, n 2 to 5: data/glass_modes.json at its fill; 0: none) and how full it is
+	std::array<double, 4> wall_hz{};
+	double wall_fill = 0.0;
 };
 
 // (Stage 725) the bubbles a second a stream plunging into a liquid takes down (Bin's correlation), of its flow (mL/s),
@@ -109,17 +113,25 @@ Column column(double length_m, double mouth_m);
 // surface free), Hz
 double wood_m_s(double void_share, double rho, double liquid_m_s, double pressure_pa);
 double cloud_hz(double void_share, double depth_m, double rho, double pressure_pa);
-// a glass vessel's (n, 0) mode (Hz) of its mean radius, height and wall (m), its liquid's depth (m) and density
-double wall_mode_hz(int n, double radius_m, double height_m, double wall_m, double depth_m, double rho);
 // a subcooled steam bubble's radius where it collapses, of its departure radius and the bulk's subcooling (K)
 double collapse_radius(double departure_m, double subcooled_k);
 // the root mean square pressure at the listener of the steam's buoyant power: its bubbles a second of radius r rising
 // `rise_m` through a liquid of density rho
 double burble_pa(double per_s, double radius_m, double rise_m, double rho);
 
-// Every vessel that sounds, this frame (none: the bench is silent)
+// (Stage 745) a blow on a vessel's glass this frame: its vessel (a source of the same scene), its impulse at the
+// listener (Pa s), how long the contact lasts (s), and how much it strikes each of its modes (their swing where it
+// lands). A mode rings from it as a mass on a spring struck: the same blow, the same swing whatever the mode's damping
+struct Strike {
+	std::string id;
+	double pa_s = 0.0, contact_s = 5e-4;
+	std::array<double, 4> weight{};
+};
+
+// Every vessel that sounds, this frame (none: the bench is silent), and the blows on glass since the last
 struct Scene {
 	std::vector<Source> sources;
+	std::vector<Strike> strikes;
 };
 
 // The sound's own state between frames: each vessel's rates gliding to the frame's, the rings and pulses still
@@ -140,7 +152,7 @@ public:
 	// what it has made: bubbles rung and collapses (a test's counts)
 	uint64_t rings_made() const { return rings_made_; }
 	uint64_t collapses_made() const { return collapses_made_; }
-	size_t voices() const { return rings_.size() + pulses_.size(); }
+	size_t voices() const { return rings_.size() + pulses_.size() + blows_.size(); }
 
 private:
 	struct Resonator { // a two-pole band-pass, its peak 0 dB (RBJ), what it rings added at `gain`
@@ -160,6 +172,7 @@ private:
 		double splash = 0.0, burble = 0.0; // its splash's and its boil's noise, low-passed
 		Resonator column, cloud; // its open column's, and its bubbly liquid's
 		std::array<Resonator, 4> modes; // its wall's
+		std::array<double, 4> struck{}; // what blows give each mode this sample
 	};
 	struct Voice {
 		double re = 0.0, im = 0.0; // a ring as a rotating phasor: its sample im
@@ -176,6 +189,11 @@ private:
 		double re = 1.0, im = 0.0, step_re = 1.0, step_im = 0.0; // its cycle as a turning phasor (no sine a sample)
 		double at = 0.0, length = 0.0; // samples, fractional: each collapse its own (no comb of equal pulses)
 	};
+	struct Blow { // a strike: half a sine over its contact, into its vessel's modes
+		double pa = 0.0, at = 0.0, length = 1.0;
+		std::array<double, 4> weight{};
+		size_t slot = 0;
+	};
 	double uniform();
 	double exponential();
 	void spawn_ring(size_t slot, double radius, int rate, double excitation = 1.0);
@@ -187,6 +205,8 @@ private:
 	std::vector<Track> tracks_;
 	std::vector<Voice> rings_;
 	std::vector<Pulse> pulses_;
+	std::vector<Blow> blows_;
+	std::vector<Strike> strikes_due_; // (the scene's, set off as the next render starts)
 	double gain_ = 0.0, gain_to_ = 0.25;
 	uint64_t rings_made_ = 0, collapses_made_ = 0;
 };
