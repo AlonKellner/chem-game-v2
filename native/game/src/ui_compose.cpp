@@ -1744,8 +1744,9 @@ auto Ui::Impl::compose() -> void {
 	const double ahead = ahead_s();
 	const float bench_foot = BENCH.y + static_cast<float>(view.rows) * square() - stand_px();
 	// (Stage 265, GAME_SPEC §11 The floor and its puddles) the floor: the bench's top, a plate across its bottom row, the
-	// lowest place of the lab, which everything on the bench stands on
-	thing("bench", "floor", OpticsBody::Slab, Rect{ BENCH.x, bench_foot, static_cast<float>(view.cols) * square(), BENCH.y + static_cast<float>(view.rows) * square() - bench_foot }, 0.0f, "bench_plate", nullptr, false);
+	// lowest place of the lab, which everything on the bench stands on (Stage 779, the mockup: its front down to the room's
+	// foot, so no wall shows under the bench)
+	thing("bench", "floor", OpticsBody::Slab, Rect{ BENCH.x, bench_foot, static_cast<float>(view.cols) * square(), std::max(ROOM.y + ROOM.h, BENCH.y + static_cast<float>(view.rows) * square()) - bench_foot }, 0.0f, "bench_plate", nullptr, false);
 	// A blob: an ellipsoid of its liquid about a place (bench cm), `half` long each way along a unit way, `deep` into
 	// the depth and `thick` across; a path's shape (trace::Stream's ball), alone. No thinner than a pixel and a tenth
 	// (a thing thinner than a pixel that moves is not seen: Stage 172).

@@ -22,7 +22,7 @@ auto Ui::Impl::booknotes(bool left) -> std::vector<Drawer> {
 	if (left) {
 		return { Drawer::Supplies, Drawer::Storage };
 	}
-	return { Drawer::Details };
+	return { Drawer::Menu, Drawer::Details };
 }
 
 auto Ui::Impl::drawer_shown(Drawer d) const -> bool {
@@ -49,6 +49,8 @@ auto Ui::Impl::space_of(Drawer d) -> float {
 		return 3 * PANEL_SPACE;
 	case Drawer::Circuit:
 		return 4 * PANEL_SPACE;
+	case Drawer::Menu:
+		return 5 * PANEL_SPACE;
 	case Drawer::None:
 		break;
 	}
@@ -68,6 +70,8 @@ auto Ui::Impl::drawer_in(float x) -> Drawer {
 		return Drawer::Details;
 	case 4:
 		return Drawer::Circuit;
+	case 5:
+		return Drawer::Menu;
 	default:
 		break;
 	}
@@ -89,6 +93,9 @@ auto Ui::Impl::panel_open(Drawer d) const -> Rect {
 	case Drawer::Details:
 		r = READOUT;
 		break;
+	case Drawer::Menu:
+		r = MENU_CARD;
+		break;
 	case Drawer::None:
 		return r;
 	}
@@ -97,7 +104,7 @@ auto Ui::Impl::panel_open(Drawer d) const -> Rect {
 }
 
 auto Ui::Impl::to_panel(float &x, float &y) const -> bool {
-	for (const Drawer d : { Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details }) { // (an opened circuit over Storage)
+	for (const Drawer d : { Drawer::Menu, Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details }) { // (an opened circuit over Storage)
 		if (drawer_shown(d) && panel_open(d).has(x, y)) {
 			x += space_of(d);
 			return true;
@@ -135,6 +142,9 @@ auto Ui::Impl::booknote_rect(Drawer d) -> Rect {
 	const bool left = on_left(d);
 	for (const Drawer n : booknotes(left)) {
 		if (n == d) {
+			if (d == Drawer::Menu) {
+				return CLOCK_PILL; // (Stage 779: the clock's pill, its menu under it)
+			}
 			const float top = d == Drawer::Storage ? OUTBOX.y + 8.0f : BOOKNOTE_TOP + 8.0f;
 			return Rect{ left ? 0.0f : 1920.0f - BOOKNOTE_W, top, BOOKNOTE_W, BOOKNOTE_H };
 		}
@@ -150,6 +160,8 @@ auto Ui::Impl::booknote_name(Drawer d) -> const char * {
 		return "storage";
 	case Drawer::Details:
 		return "details";
+	case Drawer::Menu:
+		return "clock";
 	case Drawer::Circuit:
 	case Drawer::None:
 		break;
@@ -184,7 +196,7 @@ auto Ui::Impl::under_panel(float x, float y) const -> bool {
 	if (booknote_at(x, y)) {
 		return true;
 	}
-	for (const Drawer d : { Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details }) {
+	for (const Drawer d : { Drawer::Menu, Drawer::Circuit, Drawer::Supplies, Drawer::Storage, Drawer::Details }) {
 		if (drawer_shown(d) && panel_open(d).has(x, y)) {
 			return true;
 		}
@@ -244,16 +256,188 @@ auto Ui::Impl::paint_booknotes() -> void {
 		const std::vector<Drawer> notes = booknotes(left);
 		for (const Drawer d : notes) {
 			const Rect r = booknote_rect(d);
-			rect_fill(tab_of(r), PANEL_FILL);
-			if (drawer_shown(d)) {
-				rect_fill(r, BUTTON_ON); // (the tree reads it so: on)
+			if (d == Drawer::Menu) {
+				paint_clock_pill();
+				continue;
 			}
+			// (Stage 779, the mockup) a rounded tab from the edge, its shadow soft; its name upright, bold
+			card(r, drawer_shown(d) ? BUTTON_ON : PANEL_FILL, 10.0f, 6); // (the tree reads it so: on)
 			const std::string label = booknote_label(d);
-			text(r.cx() - 4.2f * static_cast<float>(label.size()), r.y + 30.0f, label, INK, 15);
+			bold(r.cx() + 6.0f, r.cy() + 4.3f * static_cast<float>(label.size()), label, INK, 16, true);
 			if (side_of(d).pinned == d) {
 				circle(left ? r.x + r.w - 14.0f : r.x + 14.0f, r.y + 10.0f, 3.0f, INK); // (pinned open)
 			}
 		}
+	}
+}
+
+// (Stage 779, the mockup; inbox q335) the clock's pill: running or paused, the lab's time, its speed; the menu's booknote
+auto Ui::Impl::paint_clock_pill() -> void {
+	const Rect r = CLOCK_PILL;
+	card(r, drawer_shown(Drawer::Menu) ? BUTTON_ON : BACKGROUND, r.h / 2.0f, 8); // (the tree reads it so: on)
+	const float cy = r.cy();
+	if (paused) {
+		rect_fill(Rect{ r.x + 18, cy - 8, 4, 16 }, INK);
+		rect_fill(Rect{ r.x + 26, cy - 8, 4, 16 }, INK);
+	} else {
+		polygon({ r.x + 18, cy - 9, r.x + 18, cy + 9, r.x + 32, cy }, GOOD);
+	}
+	bold(r.x + 44, cy + 7, clock_shown(seconds_of_ticks(view.ticks), speed), INK, 19);
+	text(r.x + r.w - 64, cy + 6, speed_text(speed_now()), DIM, 16);
+	if (right_notes.pinned == Drawer::Menu) {
+		circle(r.x + r.w - 12, r.y + 10, 3.0f, INK); // (pinned open)
+	}
+}
+
+// (Stage 779, the mockup) the goals at a glance, at the top left: each its name, ticked once met, a ring while open
+auto Ui::Impl::paint_goals_pill() -> void {
+	std::vector<std::pair<std::string, bool>> goals;
+	for (int k = 1; k <= storage_count(); ++k) {
+		if (const Goal *g = goal_of(k); g != nullptr && g->game) {
+			goals.emplace_back(g->name, g->met);
+		}
+	}
+	if (goals.empty()) {
+		return;
+	}
+	float w = 16;
+	for (const auto &[name, met] : goals) {
+		w += 22 + 9.2f * static_cast<float>(name.size()) + 14;
+	}
+	const Rect r{ GOALS_PILL_AT.x, GOALS_PILL_AT.y, w, GOALS_PILL_AT.h };
+	card(r, BACKGROUND, 10.0f, 8);
+	float x = r.x + 16;
+	const float cy = r.cy();
+	for (const auto &[name, met] : goals) {
+		if (met) {
+			line(x, cy, x + 5, cy + 6, GOOD, 3.0f);
+			line(x + 5, cy + 6, x + 14, cy - 7, GOOD, 3.0f);
+		} else {
+			circle(x + 7, cy, 6.0f, DIM);
+			circle(x + 7, cy, 4.0f, BACKGROUND);
+		}
+		x += 22;
+		bold(x, cy + 6, name, INK, 17);
+		x += 9.2f * static_cast<float>(name.size()) + 14;
+	}
+}
+
+// (Stage 779, the mockup) a knob: its track a ring, the share turned an arc of it in green, its pointer, its name and share
+auto Ui::Impl::paint_knob(float cx, float cy, double share, const std::string &name, bool lit) -> void {
+	constexpr double PI = 3.14159265358979323846;
+	circle(cx, cy, 30.0f, BUTTON);
+	circle(cx, cy, 26.0f, rgba(150, 152, 156));
+	const auto at = [&](double s, float r, float &x, float &y) {
+		const double a = (225.0 - 270.0 * s) * PI / 180.0;
+		x = cx + r * static_cast<float>(chem::portable::cos(a));
+		y = cy - r * static_cast<float>(chem::portable::sin(a));
+	};
+	float ax = 0.0f, ay = 0.0f;
+	at(0.0, 36.0f, ax, ay);
+	for (int k = 1; k <= 36; ++k) {
+		float x = 0.0f, y = 0.0f;
+		at(static_cast<double>(k) / 36.0, 36.0f, x, y);
+		line(ax, ay, x, y, static_cast<double>(k) / 36.0 <= share + 1e-9 ? (lit ? GOOD : DIM) : GRID, 5.0f);
+		ax = x, ay = y;
+	}
+	float x = 0.0f, y = 0.0f;
+	at(share, 20.0f, x, y);
+	line(cx, cy, x, y, BACKGROUND, 4.0f);
+	bold(cx - 4.6f * static_cast<float>(name.size()) - 20.0f, cy + 62.0f, name, INK, 16);
+	text(cx - 4.6f * static_cast<float>(name.size()) - 14.0f + 9.2f * static_cast<float>(name.size()), cy + 62.0f, text_of("%.0f %%", 100.0 * share), DIM, 15);
+}
+
+auto Ui::Impl::paint_focus_card() -> void {
+	if (debug_open || drawer_shown(Drawer::Details) || drag >= 0 || author.on) {
+		return; // (the details open tell it in full)
+	}
+	const std::vector<int> chosen = focus_chosen();
+	if (chosen.empty()) {
+		return;
+	}
+	const int i = chosen.front();
+	const ItemView &v = view.items[static_cast<size_t>(i)];
+	const Rect e = on_screen(drawn(i));
+	std::vector<Told> told;
+	if (told_of(i, told) && !told.empty()) {
+		// the card, as the mockup's: its name; the first reading large (the temperature, as told), the rest of that line under
+		// it; then what is in it, beside an accent, its lines as told; a vessel's level a gauge in its contents' colour
+		const glass::Vessel *g = v.kind == "vessel" ? glass_of(v) : nullptr;
+		const std::optional<uint32_t> tint = g != nullptr ? contents_rgb(lab_table(), v) : std::nullopt;
+		std::vector<const Told *> rest;
+		for (size_t k = 1; k < told.size(); ++k) {
+			if (!told[k].spectrum && !told[k].text.empty() && rest.size() < 8) {
+				rest.push_back(&told[k]);
+			}
+		}
+		const std::string &first = told.front().text;
+		const size_t comma = first.find(", ");
+		const std::string big = first.substr(0, comma), under = comma == std::string::npos ? std::string() : first.substr(comma + 2);
+		size_t widest = std::max(v.id.size(), under.size());
+		for (const Told *t : rest) {
+			widest = std::max(widest, t->text.size());
+		}
+		const float left = g != nullptr ? 76.0f : 22.0f;
+		const float w = std::clamp(left + 7.4f * static_cast<float>(std::min<size_t>(widest, 52)) + 40.0f, 280.0f, 520.0f);
+		const float h = std::max(118.0f + 22.0f * static_cast<float>(rest.size()) + (rest.empty() ? 0.0f : 10.0f), 150.0f);
+		const bool right = e.x + e.w + 48.0f + w <= 1880.0f;
+		const float x = right ? e.x + e.w + 48.0f : e.x - 48.0f - w, y = std::clamp(e.y + e.h / 2.0f - h / 2.0f, 72.0f, 1064.0f - h);
+		line(right ? e.x + e.w + 8.0f : e.x - 8.0f, e.y + e.h / 2.0f, right ? x : x + w, y + h / 2.0f, rgba(60, 62, 66), 2.0f); // (its leader)
+		card(Rect{ x, y, w, h }, BACKGROUND, CARD_RADIUS, static_cast<int>(CARD_SHADOW));
+		if (g != nullptr) {
+			const Rect gauge{ x + 20.0f, y + 18.0f, 40.0f, h - 36.0f };
+			card(gauge, rgba(230, 232, 235), 8.0f);
+			const double full = g->height > 0.0 ? std::clamp(g->level(v.condensed_ml) / g->height, 0.0, 1.0) : 0.0;
+			if (full > 0.0) {
+				const float fh = std::max(gauge.h * static_cast<float>(full), 16.0f);
+				card(Rect{ gauge.x, gauge.y + gauge.h - fh, gauge.w, fh }, tint.value_or(rgba(170, 200, 230)), 8.0f);
+			}
+			for (int k = 0; k < 4; ++k) {
+				rect_fill(Rect{ gauge.x + gauge.w + 4.0f, gauge.y + 2.0f + (gauge.h - 4.0f) * static_cast<float>(k) / 4.0f, 8.0f, 2.0f }, DIM);
+			}
+		}
+		const auto fit = [](const std::string &t, size_t most) { return t.size() > most ? t.substr(0, most - 1) + "." : t; };
+		const size_t most = static_cast<size_t>((w - left - 20.0f) / 7.4f);
+		text(x + left, y + 30.0f, fit(v.id, most), DIM, 15);
+		bold(x + left, y + 64.0f, fit(big, most / 2), INK, 30);
+		text(x + left, y + 90.0f, fit(under, most), DIM, 15);
+		if (!rest.empty()) {
+			const float top = y + 104.0f;
+			rect_fill(Rect{ x + left, top, 3.0f, 22.0f * static_cast<float>(rest.size()) + 4.0f }, GOOD);
+			float ty = top + 17.0f;
+			for (size_t k = 0; k < rest.size(); ++k) {
+				const Told &t = *rest[k];
+				if (k == 0) {
+					bold(x + left + 14.0f, ty, fit(t.text, most - 2), INK, 15);
+				} else {
+					text(x + left + 14.0f, ty, fit(t.text, most - 2), t.color != 0 && t.color != INK ? t.color : DIM, 15);
+				}
+				ty += 22.0f;
+			}
+		}
+	}
+	// a burner chosen, or under what is chosen: its gas and air, two knobs on a card beside it
+	for (size_t j = 0; j < view.items.size() && static_cast<int>(j) < supply_base; ++j) {
+		const ItemView &b = view.items[j];
+		if (b.kind != "burner" || b.spirit || !b.lamp.empty()) {
+			continue;
+		}
+		const Rect r = on_screen(drawn(static_cast<int>(j)));
+		const bool under = static_cast<int>(j) == i || (r.x < e.x + e.w && r.x + r.w > e.x && r.y >= e.y + e.h * 0.5f);
+		if (!under) {
+			continue;
+		}
+		const bool air = b.gas;
+		const float w = air ? 250.0f : 130.0f, h = 140.0f;
+		const bool left = r.x - 40.0f - w >= 60.0f;
+		const float x = left ? r.x - 40.0f - w : r.x + r.w + 40.0f, y = std::clamp(r.y + r.h / 2.0f - h / 2.0f, 72.0f, 1064.0f - h);
+		line(left ? r.x - 6.0f : r.x + r.w + 6.0f, r.y + r.h / 2.0f, left ? x + w : x, y + h / 2.0f, rgba(60, 62, 66), 2.0f);
+		card(Rect{ x, y, w, h }, BACKGROUND, CARD_RADIUS, static_cast<int>(CARD_SHADOW));
+		paint_knob(x + 65.0f, y + 56.0f, b.valve, "gas", b.valve > 0.0);
+		if (air) {
+			paint_knob(x + 185.0f, y + 56.0f, b.air, "air", b.collared || b.valve > 0.0);
+		}
+		break;
 	}
 }
 

@@ -808,7 +808,7 @@ auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const 
 		// (Stage 679) and a panel's: the panel opened, as the pointer over its booknote opens it (a booknote's own too); any
 		// other name, the panels the keys opened shut (a pinned one stays)
 		Drawer d = Drawer::None;
-		for (const Drawer b : { Drawer::Supplies, Drawer::Storage, Drawer::Details }) {
+		for (const Drawer b : { Drawer::Supplies, Drawer::Storage, Drawer::Details, Drawer::Menu }) {
 			d = name == std::string("booknote:") + booknote_name(b) ? b : d;
 		}
 		if (float fx = 0.0f, fy = 0.0f; d == Drawer::None && locate_area(name, fx, fy, nullptr)) {

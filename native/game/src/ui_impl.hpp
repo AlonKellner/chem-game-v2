@@ -71,6 +71,9 @@
 
 namespace lab {
 
+// (Stage 779) a reagent's own colour as the optics give it (ui_paint.cpp): its liquid through 2 cm, or its solids
+std::optional<uint32_t> contents_rgb(const chem::SpeciesTable &table, const ItemView &v);
+
 using json = nlohmann::json;
 
 inline namespace ui_impl {
@@ -105,23 +108,34 @@ std::vector<Jack> jacks_of(std::string_view kind, const Rect &r);
 // commands moved on their way out), a shut one not at all
 constexpr Rect ROOM{ 0, 64, 1920, 1016 }; // the lit wall
 constexpr Rect BENCH{ 400, 440, static_cast<float>(glass::BENCH_W_PX), static_cast<float>(glass::BENCH_H_PX) }; // (glassware.hpp: the scale's)
-constexpr float BOOKNOTE_W = 112, BOOKNOTE_H = 47, BOOKNOTE_TOP = 300, BOOKNOTE_GAP = 12; // a booknote, its column's top, the gap to its panel
+// (Stage 779, the mockup) a narrow tab on the screen's edge, its name upright
+constexpr float BOOKNOTE_W = 40, BOOKNOTE_H = 112, BOOKNOTE_TOP = 300, BOOKNOTE_GAP = 20; // a booknote, its column's top, the gap to its panel
+constexpr float CARD_RADIUS = 12, CARD_SHADOW = 14; // (Stage 779) a panel's card: its corners, its shadow's reach
+// (Stage 779, the mockup; inbox q335 a) the clock's pill at the screen's top right, a booknote: under it the menu, a card
+// of what the top bar held (the experiments, pause, the speed, check every step, reset, the notebook, lights, debug,
+// notices), laid out in a space of its own as every panel is (5 of PANEL_SPACE)
+constexpr Rect CLOCK_PILL{ 1920 - 24 - 220, 16, 220, 40 };
+constexpr Rect GOALS_PILL_AT{ 24, 16, 0, 40 }; // (its width the goals')
+constexpr float MENU_X = 5 * 4000 + 1920 - 24 - 344; // (PANEL_SPACE's 5: the menu's space)
+constexpr Rect MENU_CARD{ MENU_X, 62, 344, 400 };
 constexpr float LEFT_OPEN = BOOKNOTE_W + BOOKNOTE_GAP, RIGHT_OPEN = 1920 - BOOKNOTE_W - BOOKNOTE_GAP; // where the panels of each side open from
 constexpr float PANEL_SPACE = 4000; // Supplies' space from 1 of it, Storage's from 2, the details' from 3, an opened circuit's from 4
 constexpr float DETAILS_X = RIGHT_OPEN - 520; // the details' left edge on the screen, open
-constexpr Rect CABINET{ PANEL_SPACE + LEFT_OPEN, 64, 240, 1016 };
-constexpr Rect TRASH{ CABINET.x + 10, 934, 220, 136 }; // at the cabinet's foot (Stage 34): what was put away last, to be taken up again
+// (Stage 779, the mockup) a floating card: its title and search, a row of chips, four columns of tiles, the trash at its foot
+constexpr Rect CABINET{ PANEL_SPACE + LEFT_OPEN, 92, 512, 920 };
+constexpr Rect TRASH{ CABINET.x + 16, CABINET.y + CABINET.h - 108, CABINET.w - 32, 92 }; // at the cabinet's foot (Stage 34): what was put away last, to be taken up again
 constexpr Rect OUTBOX{ 2 * PANEL_SPACE + LEFT_OPEN, 760, 1120, 300 }; // (Stage 241: the bench's width, the drawer's parts now the cabinet's)
 constexpr Rect EDITOR{ 440, 76, 720, 340 }; // a part's settings, or a rig's, being written
-constexpr Rect READOUT{ 3 * PANEL_SPACE + DETAILS_X, 64, 520, 1016 };
+constexpr float BENCH_SHOWN = 44; // (Stage 779) the bench's front at the screen's foot in an experiment's first view
+constexpr Rect READOUT{ 3 * PANEL_SPACE + DETAILS_X, 92, 520, 920 }; // (Stage 779: a floating card, a margin from the edges)
 constexpr Rect PANEL{ 600, 250, 440, 380 }; // the pour menu (Stage 27: and upside down, with a cap; Stage 234: 40 taller, its bottom row clear of the salt bridge's button)
-constexpr Rect TUTOR{ READOUT.x, 64, 520, 502 }; // a tutorial's card, above the readout (§13.2)
+constexpr Rect TUTOR{ READOUT.x, 92, 520, 474 }; // a tutorial's card, above the readout (§13.2)
 // The clock's speed (Stage 115, GAME_SPEC §13.1; the user's request: a millionth to a million times, an exponential
 // slider): a place u on its track from 0 to 1 is 10^(12 u - 6) times real time, to two figures, or one of the stops
 // within a few pixels of it (each power of ten, 60x and 600x)
 constexpr double SPEED_LEAST = 1e-6, SPEED_MOST = 1e6;
 constexpr double SPEED_STOPS[] = { 1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1, 10, 60, 100, 600, 1e3, 1e4, 1e5, 1e6 };
-constexpr Rect SPEED_TRACK{ 380, 14, 312, 36 };
+constexpr Rect SPEED_TRACK{ MENU_X + 16, 172, 312, 36 }; // (Stage 779: in the clock's menu)
 constexpr float SPEED_INSET = 8; // the track's ends, within its rectangle by the thumb's half-width
 inline double speed_place(double speed) {
 	return (chem::portable::log10(std::clamp(speed, SPEED_LEAST, SPEED_MOST)) + 6.0) / 12.0;
@@ -847,7 +861,7 @@ struct Ui::Impl {
 	// (Stage 679, GAME_SPEC §13.1) the booknotes, small tabs on the screen's edges, each a panel's: the panel opens while the
 	// pointer is over its booknote or over it, and shuts once the pointer has left both (a carried thing opens it alike); a
 	// press on a booknote pins its panel open, or lets it go; the debug view keeps the details open
-	enum class Drawer { None, Supplies, Storage, Details, Circuit }; // (a circuit opened: no booknote's, shown while it is open)
+	enum class Drawer { None, Supplies, Storage, Details, Circuit, Menu }; // (a circuit opened: no booknote's, shown while it is open; Stage 779: the clock's menu)
 	struct Side {
 		Drawer hover = Drawer::None; // the panel the pointer opened
 		Drawer pinned = Drawer::None; // the panel a press keeps open, while the pointer opens none on its side
@@ -858,7 +872,7 @@ struct Ui::Impl {
 	Side &side_of(Drawer d) { return on_left(d) ? left_notes : right_notes; }
 	static std::vector<Drawer> booknotes(bool left); // a side's booknotes, top down
 	bool drawer_shown(Drawer d) const;
-	static float space_of(Drawer d); // how far past the screen its space is (PANEL_SPACE times 1, 2, 3, 4)
+	static float space_of(Drawer d); // how far past the screen its space is (PANEL_SPACE times 1, 2, 3, 4, 5)
 	static Drawer drawer_in(float x); // the panel whose space a point of x is in; None: the screen's
 	Rect panel_open(Drawer d) const; // where it is on the screen, open
 	// a point of the screen within an open panel: moved into its space (true); a point of a panel's space: moved onto the
@@ -873,6 +887,14 @@ struct Ui::Impl {
 	static bool booknote_at(float x, float y);
 	bool under_panel(float x, float y) const; // a point of the screen within an open panel, or on a booknote
 	void paint_booknotes();
+	void paint_clock_pill(); // (Stage 779) the clock's pill, the menu's booknote
+	void paint_reagent(const Rect &box, uint32_t rgb, bool solid); // (Stage 779) a reagent's tile in Supplies
+	// (Stage 779, the mockup; inbox q335 c) what is chosen, told on a card beside it, a leader line to it (its level, its
+	// readings: told_of's), and a burner's gas and air as two knobs on a card of their own; the details' panel in full
+	// stays behind its booknote and in the debug view
+	void paint_focus_card();
+	void paint_knob(float cx, float cy, double share, const std::string &name, bool lit);
+	void paint_goals_pill(); // (Stage 779) the goals at a glance, at the top left
 	// the draw list as the host is given it: the commands painted in an open panel's space moved onto the screen, a shut
 	// one's left out (a line from the screen to one ends at its booknote); `list` stays as painted (the tree reads it)
 	const DrawList &onto_screen(const DrawList &painted);
@@ -1848,7 +1870,7 @@ struct Ui::Impl {
 	bool circuit_press(float x, float y);
 
 	// ---- notices (§13.4): the newest heard in the top bar; the panel, with a switch for each level
-	static Rect notices_button() { return Rect{ 1790, 14, 120, 36 }; }
+	static Rect notices_button() { return Rect{ MENU_X + 16, 348, 312, 36 }; } // (Stage 779: the clock's menu)
 	static Rect notices_close() { return Rect{ NOTICES.x + NOTICES.w - 106, NOTICES.y + 12, 90, 30 }; }
 	static Rect hear_rect(int k) { return Rect{ NOTICES.x + 20 + static_cast<float>(k) * 122, NOTICES.y + 56, 114, 30 }; }
 	static uint32_t level_colour(lab::Notice::Level level) {
@@ -1862,7 +1884,7 @@ struct Ui::Impl {
 	void paint_notices();
 
 	// ---- the notebook (GAME_SPEC §13.1, Stage 54): its button, its panel's table, plot and logger
-	static Rect notebook_button() { return Rect{ 1006, 14, 104, 36 }; } // after reset, before the clock (Stage 55: not over it)
+	static Rect notebook_button() { return Rect{ MENU_X + 208, 122, 120, 36 }; } // (Stage 779: the clock's menu) // after reset, before the clock (Stage 55: not over it)
 	static constexpr const char *TABS[] = { "tab:notebook", "tab:calculator", "tab:reference", "tab:planner" };
 	static constexpr const char *PAGES[] = { "elements", "species", "reactions", "solubility" };
 	static constexpr const char *KINDS[] = { "mass", "moles", "solution", "dilution", "reaction" };
@@ -1968,7 +1990,7 @@ struct Ui::Impl {
 	// at a frame: a picture captured apart taken in; the next supply with none, begun
 	void follow_pictures();
 	// ---- the searches (Stage 61): a field over Supplies and one over Storage
-	static Rect search_rect(int which) { return which == 1 ? Rect{ CABINET.x + 104, CABINET.y + 6, 126, 26 } : Rect{ OUTBOX.x + OUTBOX.w - 230, OUTBOX.y + 5, 222, 26 }; }
+	static Rect search_rect(int which) { return which == 1 ? Rect{ CABINET.x + CABINET.w - 16 - 200, CABINET.y + 14, 200, 30 } : Rect{ OUTBOX.x + OUTBOX.w - 230, OUTBOX.y + 5, 222, 26 }; }
 	bool search_press(float x, float y);
 	bool type_search(Ui::Key key, uint32_t codepoint);
 	void paint_search(int which);
@@ -2056,9 +2078,9 @@ struct Ui::Impl {
 	}
 
 	// ---- the debug panel (§13.6): the selected item from the inside
-	static Rect debug_button() { return Rect{ 1670, 14, 110, 36 }; }
+	static Rect debug_button() { return Rect{ MENU_X + 174, 304, 154, 36 }; } // (Stage 779: the clock's menu)
 	// (Stage 90) the room's lights: a click dims them a step, from the last back to full
-	static Rect lights_button() { return Rect{ 1550, 14, 110, 36 }; }
+	static Rect lights_button() { return Rect{ MENU_X + 16, 304, 154, 36 }; } // (Stage 779: the clock's menu)
 	static constexpr double LIGHT_LEVELS[] = { 1.0, 0.3, 0.1, 0.03, 0.01 };
 	double room_level = 1.0;
 	// step, export, up, down, close; and (Stage 46) the infrared view's switch, beside the panel's title
@@ -2092,7 +2114,7 @@ struct Ui::Impl {
 	json screen_work() const;
 	bool set_screen_work(const json &work, std::unique_ptr<Lab> placed, std::string &why);
 	// ---- the experiments (§13.7, Stage 41): a button over the cabinet, the list over the bench
-	static Rect menu_button() { return Rect{ 10, 14, 240, 36 }; }
+	static Rect menu_button() { return Rect{ MENU_X + 16, 78, 312, 36 }; } // (Stage 779: the clock's menu)
 	// (Stage 78) one column of rows under a search field, as many on the screen as fit, scrolled a whole row at a
 	// time (the wheel or a trackpad's two fingers anywhere while it is open, or its bar held), as Supplies' cabinet is;
 	// a row the search leaves, or out of sight, is not drawn and takes no press
@@ -2326,7 +2348,9 @@ struct Ui::Impl {
 
 	// ---- the cabinet (Stage 48): every item in a square box of one size, two to a row, its name under it; as many rows
 	// as fit over the trash on the screen, scrolled a whole row at a time (by the wheel over it, or its bar)
-	static constexpr float CAB_BOX = 100, CAB_ROW = 124, CAB_TOP = 160, CAB_BOTTOM = TRASH.y - 8, CAB_BAR_X = CABINET.x + CABINET.w - 12;
+	static constexpr float CAB_BOX = 104, CAB_ROW = 114, CAB_TOP = CABINET.y + 100, CAB_BOTTOM = TRASH.y - 8, CAB_BAR_X = CABINET.x + CABINET.w - 14;
+	static constexpr int CAB_COLS = 4; // (Stage 779, the mockup: four columns)
+	static constexpr float CAB_GAP = 10;
 	static int cabinet_shown_rows() { return static_cast<int>((CAB_BOTTOM - CAB_TOP) / CAB_ROW); }
 	int cabinet_rows() const;
 	int cabinet_most_from() const { return std::max(cabinet_rows() - cabinet_shown_rows(), 0); }
@@ -2355,9 +2379,12 @@ struct Ui::Impl {
 	}
 	// (Stage 241) its tabs: two rows of four under its title, each as wide as the longer label of its column
 	static Rect tab_rect(int theme) {
-		static constexpr float X[] = { 10, 54, 98, 190 }, W[] = { 40, 40, 88, 40 };
-		const int col = theme % 4, row = theme / 4;
-		return Rect{ CABINET.x + X[col], CABINET.y + 38 + static_cast<float>(row) * 26, W[col], 22 };
+		// (Stage 779, the mockup) one row of rounded chips under the title, each as wide as its word
+		float x = CABINET.x + 16;
+		for (int k = 0; k < theme; ++k) {
+			x += 14 + 6.6f * static_cast<float>(std::char_traits<char>::length(themes::KEYS[k])) + 5;
+		}
+		return Rect{ x, CABINET.y + 56, 14 + 6.6f * static_cast<float>(std::char_traits<char>::length(themes::KEYS[theme])), 28 };
 	}
 	bool tab_shown(int theme) const { return theme == 0 || (cabinet_tabs & (1u << theme)) != 0; }
 	bool tab_press(float x, float y);
@@ -2501,13 +2528,14 @@ struct Ui::Impl {
 	void set_speed(float x) {
 		speed = std::min(speed_at(x), lab_view.limits.speed_most);
 	}
-	static Rect pause_rect() { return Rect{ 270, 14, 96, 36 }; }
-	static Rect check_rect() { return Rect{ 704, 14, 200, 36 }; }
-	static Rect reset_rect() { return Rect{ 916, 14, 80, 36 }; } // (Stage 55: narrower, for the notebook's button)
+	static Rect pause_rect() { return Rect{ MENU_X + 16, 122, 96, 36 }; } // (Stage 779: the clock's menu)
+	static Rect check_rect() { return Rect{ MENU_X + 16, 260, 312, 36 }; } // (Stage 779: the clock's menu)
+	static Rect reset_rect() { return Rect{ MENU_X + 118, 122, 84, 36 }; } // (Stage 779: the clock's menu) // (Stage 55: narrower, for the notebook's button)
 	// (Stage 290) the view's own buttons, in its top right corner (the screen's, over the bench): "whole" back to 1x while
 	// zoomed (Stage 42: the top bar's), "fit" back to the experiment's first view where the view is not it
-	static Rect view_rect() { return Rect{ VIEWED.x + VIEWED.w - 70, VIEWED.y + 6, 64, 28 }; }
-	static Rect fit_rect() { return Rect{ VIEWED.x + VIEWED.w - 128, VIEWED.y + 6, 52, 28 }; }
+	// (Stage 779) in the room's bottom right corner, over the bench's front: the clock's pill and its menu above
+	static Rect view_rect() { return Rect{ VIEWED.x + VIEWED.w - 70 - 24, VIEWED.y + VIEWED.h - 40, 64, 28 }; }
+	static Rect fit_rect() { return Rect{ VIEWED.x + VIEWED.w - 128 - 24, VIEWED.y + VIEWED.h - 40, 52, 28 }; }
 	bool view_button_shown() const { return zoomed(); }
 	bool fit_button_shown() const { return vw != default_view(); }
 	bool view_buttons_at(float x, float y) const {
@@ -2956,6 +2984,15 @@ struct Ui::Impl {
 		}
 		list.commands.push_back(DrawCommand{ DrawCommand::Rect, color, 1, 0, 0, s.x, s.y, s.w, s.h });
 	}
+	// (Stage 779, the mockup) a card: a rectangle with rounded corners and a soft shadow (`shadow` px), painted as it is
+	void card(const Rect &r, uint32_t color, float radius, int shadow = 0) {
+		const size_t at = list.commands.size();
+		rect_fill(r, color);
+		if (list.commands.size() > at) {
+			list.commands.back().width = std::max(2.0f, radius);
+			list.commands.back().count = shadow;
+		}
+	}
 	// (Stage 61) a picture over a rectangle, as the screen paints it: no part of the room (the pass never sees it)
 	void image(const Rect &r, const Picture &p);
 	void outline(const Rect &r, uint32_t color, float width = 2) {
@@ -2973,8 +3010,16 @@ struct Ui::Impl {
 	void circle(float x, float y, float r, uint32_t color);
 	void polygon(std::initializer_list<float> xy, uint32_t color);
 	void text(float x, float y, const std::string &s, uint32_t color = INK, float size = 18);
+	// (Stage 779) the same, bold (`turned`: a quarter turn, reading upward from (x, y))
+	void bold(float x, float y, const std::string &s, uint32_t color = INK, float size = 18, bool turned = false) {
+		const size_t at = list.commands.size();
+		text(x, y, s, color, size);
+		if (list.commands.size() > at) {
+			list.commands.back().width = turned ? 4.0f : 2.0f;
+		}
+	}
 	void button(const Rect &r, const std::string &label, bool on = false, float size = 18) {
-		rect_fill(r, on ? BUTTON_ON : BUTTON);
+		card(r, on ? BUTTON_ON : BUTTON, std::min(8.0f, r.h / 3.0f)); // (Stage 779, the mockup: rounded)
 		text(r.x + (size < 18 ? 6 : 10), r.y + r.h / 2 + size / 3, label, INK, size);
 	}
 

@@ -7221,6 +7221,19 @@ Same should be true for all panels on screen."; the size theirs, inbox question 
   2 px off the glass, with a 1 px dark edge outside it. What is joined to it only by a line (a tubing, a lead, a rig, a
   monitor's watch, a viewer's probe) gets a thin line of its own while the pointer is over it. It fades in and out over
   0.15 s of the screen's own time; what is in hand has none.
+- **The look: the approved mockup** (Stage 779, `docs/TDD_779_THE_MOCKUP.md`; the user, 2026-12-22: "it doesn't look like
+  the mockup, which was way more pretty"; the inbox, question 335: the mockup's choice in each of nine differences). No
+  top bar: the room is the whole screen's, the bench's front down to its foot. **The goals' pill** at the top left, each
+  game goal ticked once met; **the clock's pill** at the top right (running or paused, the time, the speed) is a
+  booknote: its **menu**, a card under it, holds the experiments, pause, reset, the notebook, the speed, check every
+  step, the lights, debug and the notices. The booknotes are narrow rounded tabs, their names upright. Supplies, Storage
+  and the menu are dark floating cards with soft shadows, a margin from the screen's edges. **Supplies' tiles**: four
+  columns of light rounded tiles, the name in each; a reagent a simple tube, its contents in their own colour as the
+  optics give it (its liquid through 2 cm by each species' molar absorptivity under D65; a solid its reflectance), an
+  empty vessel or a thing its picture. **What is chosen is told on a card beside it**, a leader line to it: its name,
+  its first reading large, its level a gauge in its contents' colour, what is in it beside a green accent (the readout's
+  lines as told, `told_of`); **a gas burner** chosen, or under what is chosen, shows its gas and air as two knobs on a
+  card of their own. The details' panel tells it in full behind its booknote and in the debug view.
 
 **Supplies** (Stage 48: the cabinet, the user's word; Stage 61: Supplies). Every supply is in a box of one size
 (100 px square), two to a row, as large as fits it, its name under it.

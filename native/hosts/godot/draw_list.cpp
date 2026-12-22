@@ -1,6 +1,8 @@
 #include "draw_list.hpp"
 
 #include <godot_cpp/classes/font.hpp>
+#include <godot_cpp/classes/font_variation.hpp>
+#include <godot_cpp/classes/style_box_flat.hpp>
 #include <godot_cpp/classes/global_constants.hpp>
 #include <godot_cpp/classes/image.hpp>
 #include <godot_cpp/classes/image_texture.hpp>
@@ -36,6 +38,43 @@ godot::Ref<godot::ImageTexture> texture_of(const cg_draw_image &picture, Texture
 	return texture;
 }
 
+// (Stage 779, the mockup) a rounded card's look, made once for its colour, radius and shadow
+godot::Ref<godot::StyleBoxFlat> card_of(uint32_t rgba, int radius, int shadow) {
+	// (never freed: a static Ref outlives the engine at exit, and its release then crashed the headless run)
+	static auto &kept = *new std::unordered_map<uint64_t, godot::Ref<godot::StyleBoxFlat>>();
+	const uint64_t key = (static_cast<uint64_t>(rgba) << 32) ^ (static_cast<uint64_t>(radius & 0xffff) << 16) ^ static_cast<uint64_t>(shadow & 0xffff);
+	auto found = kept.find(key);
+	if (found != kept.end()) {
+		return found->second;
+	}
+	godot::Ref<godot::StyleBoxFlat> box;
+	box.instantiate();
+	box->set_bg_color(colour(rgba));
+	box->set_corner_radius_all(radius);
+	box->set_corner_detail(8);
+	box->set_anti_aliased(true);
+	if (shadow > 0) {
+		box->set_shadow_size(shadow);
+		box->set_shadow_offset(godot::Vector2(0.0f, 0.4f * static_cast<float>(shadow)));
+		box->set_shadow_color(godot::Color(0.0f, 0.0f, 0.0f, 0.28f));
+	}
+	kept.emplace(key, box);
+	return box;
+}
+
+// (Stage 779) the bold face: the fallback font made heavier
+godot::Ref<godot::Font> bold_of(const godot::Ref<godot::Font> &font) {
+	static auto &kept = *new godot::Ref<godot::FontVariation>(); // (never freed: as the cards')
+	static uint64_t of = 0;
+	if (kept.is_null() || of != font->get_instance_id()) {
+		of = font->get_instance_id();
+		kept.instantiate();
+		kept->set_base_font(font);
+		kept->set_variation_embolden(0.7f);
+	}
+	return kept;
+}
+
 } // namespace
 
 void paint_list(godot::CanvasItem *on, const cg_draw_list &list, bool above, Textures *textures) {
@@ -52,7 +91,11 @@ void paint_list(godot::CanvasItem *on, const cg_draw_list &list, bool above, Tex
 		const godot::Color color = colour(c.color);
 		switch (c.type) {
 			case CG_DRAW_RECT:
-				on->draw_rect(godot::Rect2(c.x, c.y, c.w, c.h), color, true);
+				if (c.width >= 2.0f) { // (Stage 779) a card: rounded, its soft shadow
+					on->draw_style_box(card_of(c.color, static_cast<int>(c.width), c.count), godot::Rect2(c.x, c.y, c.w, c.h));
+				} else {
+					on->draw_rect(godot::Rect2(c.x, c.y, c.w, c.h), color, true);
+				}
 				break;
 			case CG_DRAW_OUTLINE:
 				on->draw_rect(godot::Rect2(c.x, c.y, c.w, c.h), color, false, c.width);
@@ -74,8 +117,16 @@ void paint_list(godot::CanvasItem *on, const cg_draw_list &list, bool above, Tex
 				break;
 			case CG_DRAW_TEXT:
 				if (font.is_valid()) {
-					on->draw_string(font, godot::Vector2(c.x, c.y), godot::String::utf8(list.text + c.first, c.count), godot::HORIZONTAL_ALIGNMENT_LEFT, -1.0f,
-							static_cast<int>(c.h), color);
+					const int style = static_cast<int>(c.width + 0.5f); // (Stage 779) 1 plain, 2 bold, 3 turned, 4 both
+					const godot::Ref<godot::Font> face = style == 2 || style == 4 ? bold_of(font) : font;
+					const godot::String said = godot::String::utf8(list.text + c.first, c.count);
+					if (style >= 3) {
+						on->draw_set_transform(godot::Vector2(c.x, c.y), -1.5707963267948966f);
+						on->draw_string(face, godot::Vector2(0.0f, 0.0f), said, godot::HORIZONTAL_ALIGNMENT_LEFT, -1.0f, static_cast<int>(c.h), color);
+						on->draw_set_transform(godot::Vector2(0.0f, 0.0f), 0.0f);
+					} else {
+						on->draw_string(face, godot::Vector2(c.x, c.y), said, godot::HORIZONTAL_ALIGNMENT_LEFT, -1.0f, static_cast<int>(c.h), color);
+					}
 				}
 				break;
 			case CG_DRAW_IMAGE:
