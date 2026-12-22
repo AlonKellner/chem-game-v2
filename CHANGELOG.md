@@ -8,7 +8,7 @@
   walked on a base without four stages landed before it, read rows those stages made as new on main. A record changed in
   its owners alone passes. `LAND_SMOOTH_STALE=1`: queued all the same.
 
-## Unreleased (2026-12-22, Stage 695; the smooth walk watches a bench with no tutorial)
+## 0.710.2 (2026-12-22, Stage 695; the smooth walk watches a bench with no tutorial)
 
 - `docs/TDD_695_WALKED_LEFT_TO_ITSELF.md`. No behaviour of the lab and no picture moves; nine experiments gain their
   first `SM1` records.
@@ -17,6 +17,57 @@
   (complexes, mercury, iodine, cold_finger, cold_flask, dew, round_flask, layers, sides).
 - **What the walk leaves out is named with why** (`tools/smooth_record.py not-walked`, in `smooth.yml`'s log): the free
   lab, and the optics' scenes.
+
+## 0.710.1 (2026-12-22, Stage 705; the first-year rows after Stage 673)
+
+- `docs/TDD_705_FIRST_YEAR_ROWS.md`. Documents only: no behaviour of the lab and no record moves.
+  - Experiments 24, 45 and 48 are shipped (Stage 673), T-Y1-1 and R-Y1-1 say so; the tally is 50 shipped, 4 missing.
+  - Radioactive decay is later, its own track (the user, 2026-12-21); the other additions stay (README question 23).
+  - An open kernel row, T-CORE-16: potassium nitrate's heat of dissolving reads 13 % over the handbook curve's.
+
+## 0.710.0 (2026-12-22, Stage 710; chemsim's command surface, approved)
+
+- `docs/TDD_710_CHEMSIM_COMMANDS.md` (T-HEAD-1, R-HEAD-1; the inbox's q190, the user's approval q195). A document alone:
+  no behaviour and no record moves.
+  - **`chemsim`**, the lab from a shell for anyone, a binary apart from `chem_tool`: verb first, data on stdout, `--json`
+    with named formats, units on every quantity, every file its format, exit codes 0 / 1 refused / 2 usage / 3 a
+    conservation law moved / 130 interrupted.
+  - **The choices:** a config in JSON with comments; scripts in words (JSON sessions still read); lab folders (`init`,
+    `runs/`); the name a build variable. The roadmap's T-HEAD-2..6 build it.
+
+## 0.709.0 (2026-12-22, Stage 709; the week's use of the plan by session)
+
+- `docs/TDD_709_USAGE.md`. Tooling only: no behaviour of the lab and no record moves.
+- **`make usage`**: each session's share of the plan's week (since Saturday 01:00 UTC) and of the last 24 hours, read
+  from the sessions' own transcripts (each answer once, subagents with their session, weighed by the API's list
+  prices), the week by day, and the plan's percent carried to the reset at the last day's pace (the inbox, q186).
+
+## 0.699.0 (2026-12-22, Stage 699; a remote run's failure cleared by main's own verification)
+
+- `docs/TDD_699_REMOTE_FAILURE_CLEARED.md`. Tooling only: no behaviour of the lab and no record moves.
+- **A failure a remote run found on main's tip is cleared once main's own verification, on that commit or later, runs
+  the entry and passes it.** `carry_record` stayed an alarm (request 183) from a remote run of the evening before,
+  though main's verification had passed it after Stage 671.
+
+## 0.694.1 (2026-12-21, Stage 666; a new layer drawn growing as it arrives)
+
+- `docs/TDD_666_ARRIVING_LAYER.md` (GAME_SPEC §11, §18 SM1; the blend time's first part, the inbox's q115 A). The drawing
+  alone changed.
+  - **What a vessel gains at once comes in over 0.3 s** of the screen's clock, its level with it: a gentle pour's layer, a
+    vessel's first liquid, more of what it has. It came in one frame (density_column's "10 % on that", triiodide's
+    "Stopper it", specific_heat 2 and 6). A steady pour is drawn as before.
+  - **What a vessel is poured from falls as smoothly**, over the same 0.3 s, unless it is emptied or loses a layer whole.
+  - **Side by side, each lab's liquids are drawn by its own flows.** The lab not chosen was drawn on by the other's.
+  - **A pipette drawn up while the clock stands** fills over the same 0.3 s where it is, not 2 s later in the flask it runs
+    into (vinegar 3, hardness 2).
+
+## 0.694.0 (2026-12-22, Stage 694; the user's tracks of 2026-12-21 in the roadmap)
+
+- `docs/TDD_694_USER_TRACKS_IN_THE_ROADMAP.md`. Documents only: no behaviour of the lab and no record moves.
+- **The user's tracks of 2026-12-21 are in the roadmap**, each requirement quoting the user (source U13): textures,
+  realistic 3D, wires, puzzle lessons, plumes, sound, the engine's evaluation, AI agents at several levels, mishaps,
+  "more", and a headless build of the engine. Each track has its owner, and §5 the sessions' tracks and the rule of
+  seven sessions; the headless build waits for the first spare session slot.
 
 ## 0.690.3 (2026-12-21, Stage 687; a stage made on another waits for it)
 
