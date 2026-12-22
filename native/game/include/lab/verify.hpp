@@ -62,7 +62,7 @@ struct Pupil {
 	std::string where() const;
 	bool at(const std::string &what, float &x, float &y, std::string &why);
 	bool click(const std::string &what, std::string &why);
-	bool drag(const std::string &what, const std::string &to, std::string &why);
+	bool drag(const std::string &what, const std::string &to, std::string &why, TutorialGesture::Button button = TutorialGesture::Unnamed);
 	void type(const std::string &text);
 	bool carried_onto_vessel(const std::string &id, const std::string &to) { return lab::carried_onto_vessel(*ui, id, to); }
 	// a paused clock (a timer fired) played on, as the card says
