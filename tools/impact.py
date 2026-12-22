@@ -4,6 +4,10 @@ by the files it reached, not by its whole binary, so a gate reruns an entry only
 After a merge of main, that is the entries reaching what both sides changed.
 
   impact.py map BUILD_COV [--jobs N] [--regex RE] [--stale]   # (--stale: and every entry whose map is old) the coverage tree's entries run, each one's reach into the map
+  impact.py map BUILD_COV --only-stale [--against MAP] [--most S]   # (Stage 772) the entries whose map
+                                                    # (MAP, or the map here) is missing or old alone; S seconds at most
+  impact.py fetch --force --run ID                  # (Stage 772) the map of that run of impact.yml, any branch's
+  impact.py join DIR                                # (Stage 772) a run's shards' maps and covers into the map here
   impact.py show ENTRY                              # an entry's reach as the map holds it
   impact.py map BUILD_COV ... --shard I/N           # (Stage 210, impact.yml) the I-th of N shares of the entries
   impact.py check-map FILE                          # (Stage 274) a map made whole: sources ran and files read, traced
@@ -133,8 +137,8 @@ COVER_VERSION = "cover-1"
 PRODUCT = re.compile(r"^native/(core|game|capi|datagen|hosts/headless)/")
 
 
-def cover_file():
-    return os.path.join(os.path.dirname(map_file()), "cover.json")
+def cover_file(beside=None):
+    return os.path.join(os.path.dirname(beside or map_file()), "cover.json")
 
 
 _line_keys = {}
@@ -267,27 +271,79 @@ def stale(name, args, impact, cover):
             or c.get("version") != COVER_VERSION or c.get("test_sha") != now)
 
 
-def map_tree(build, jobs, regex, also_stale=False, shard=None):
+def binaries_of(cmd, build):
+    """(Stage 772) The tree's binaries an entry's command runs: its first word, or, a script's (sh -c, an experiment's golden
+    record; the carry's), the executables of the tree its words name."""
+    if os.path.abspath(cmd[0]).startswith(build + os.sep):
+        return [cmd[0]] if os.path.isfile(cmd[0]) else []
+    found = []
+    for a in cmd[1:]:
+        for p in re.findall(re.escape(build + os.sep) + r"[\w./+-]+", a):
+            if p not in found and os.path.isfile(p) and os.access(p, os.X_OK):
+                found.append(p)
+    return found
+
+
+def seconds_of():
+    """(Stage 772) What an entry takes on a runner, by what a cost is kept under (tools/ci/costs_seed.json: a case's own
+    label, else the entry's name)."""
+    try:
+        return json.load(open(os.path.join(ROOT, "tools", "ci", "costs_seed.json")))["build-core"]
+    except (OSError, ValueError, KeyError):
+        return {}
+
+
+def share_of(tests, i, n, seconds):
+    """(Stage 772) Share I of N of TESTS: the longest first, each to the share with least (every N-th by name gave one
+    shard 27 minutes and another 206)."""
+    def cost(t):
+        labels = next((p["value"] for p in t.get("properties", []) if p["name"] == "LABELS"), []) or []
+        return seconds.get(next((l for l in labels if l.startswith("case:")), t["name"]), 1.0) + 0.5  # (its coverage read)
+    load_of, mine = [0.0] * n, []
+    for t in sorted(tests, key=lambda t: (-cost(t), t["name"])):
+        k = min(range(n), key=lambda k: (load_of[k], k))
+        load_of[k] += cost(t)
+        if k == i:
+            mine.append(t)
+    return mine
+
+
+def join_shards(d):
+    """(Stage 772) The maps and covers under D (a run's shards' artifacts) into this map, an entry where it is newer."""
+    maps, covers = {}, {}
+    for root, _, files in os.walk(d):
+        if "impact.json" in files:
+            maps.update(load(os.path.join(root, "impact.json")))
+        if "cover.json" in files:
+            covers.update(load(os.path.join(root, "cover.json")))
+    save(newer(maps, load()))
+    save(newer(covers, load(cover_file())), cover_file())
+    print(f"impact: {len(maps)} entries joined, {len(load())} in the map")
+    return 0 if load() else 1
+
+
+def map_tree(build, jobs, regex, also_stale=False, shard=None, most=0, only_stale=False, against=None):
     """The coverage tree's entries run (tools/cov_launcher.sh: a profile and a read log each), then each one's reach."""
     build = os.path.abspath(build)
     out_dir = os.path.join(build, "Testing", "impact")
     listing = json.loads(subprocess.run(["ctest", "--test-dir", build, "--show-only=json-v1"], check=True,
                                         capture_output=True, text=True).stdout)
-    impact_now, cover_now = (load(), load(cover_file())) if also_stale else ({}, {})
+    impact_now, cover_now = (load(against), load(cover_file(against))) if also_stale else ({}, {})
 
     def own(t):
         """An entry's binary of the tree (its launcher left out) and its arguments, or None: not a binary (a script)."""
         cmd = t.get("command") or []
         cmd = cmd[1:] if cmd and cmd[0].endswith("cov_launcher.sh") else cmd
-        return cmd if cmd and os.path.abspath(cmd[0]).startswith(build + os.sep) else None
-    tests = [t for t in listing["tests"] if not regex or re.search(regex, t["name"])
+        return cmd if cmd and binaries_of(cmd, build) else None
+    tests = [t for t in listing["tests"] if (not regex and not only_stale) or (regex and re.search(regex, t["name"]))
              or (also_stale and own(t) and stale(t["name"], own(t)[1:], impact_now, cover_now))]
     if shard:  # (Stage 210) one of N shares, every N-th by name
         i, n = shard
-        tests = sorted(tests, key=lambda t: t["name"])[i::n]
+        tests = share_of(tests, i, n, seconds_of())
     for t in tests:  # (a fresh profile for each: an earlier run's would add to it)
         for f in glob.glob(os.path.join(out_dir, t["name"], "*")):
             os.unlink(f)
+        os.makedirs(os.path.join(out_dir, t["name"]), exist_ok=True)  # (Stage 772: a script entry's, no launcher's)
     env = dict(os.environ, CHEM_COV_DIR=out_dir, CHEM_TRACE_READS_LIB=os.path.join(build, "libtrace_reads" + LIB_SUFFIX),
                LAB_CHECK="1")
     # (Stage 190) by a file of their names: a regular expression of past about 1,500 is "too big" for ctest, which then
@@ -297,8 +353,17 @@ def map_tree(build, jobs, regex, also_stale=False, shard=None):
     with open(listed, "w") as f:
         f.write("".join(t["name"] + "\n" for t in tests))
     t0 = time.time()
-    subprocess.run(["ctest", "--test-dir", build, "-j", str(jobs), "--tests-from-file", listed, "--output-on-failure"], env=env)
+    # (Stage 772) MOST seconds for them all: what has not run by then is keyed as before, and what has is mapped (a shard
+    # that met its job's limit, 2026-12-21, lost its 412 entries of 414, and the night's seven other shards with it)
+    until = ["--stop-time", time.strftime("%H:%M:%S", time.localtime(t0 + most))] if most else []
+    subprocess.run(["ctest", "--test-dir", build, "-j", str(jobs), "--tests-from-file", listed, "--output-on-failure"] + until, env=env)
     print(f"impact: {len(tests)} entries run under coverage in {int(time.time() - t0)} s", flush=True)
+    failed = set()
+    try:
+        with open(os.path.join(build, "Testing", "Temporary", "LastTestsFailed.log")) as f:
+            failed = {line.strip().partition(":")[2] for line in f}
+    except OSError:
+        pass
     profdata, llvm_cov = llvm_tool("llvm-profdata"), llvm_tool("llvm-cov")
     objects = sorted(set(glob.glob(os.path.join(build, "*" + LIB_SUFFIX)) + glob.glob(os.path.join(build, "**", "*" + LIB_SUFFIX), recursive=True)))
     objects = [o for o in objects if not o.endswith("libtrace_reads" + LIB_SUFFIX)]
@@ -309,12 +374,18 @@ def map_tree(build, jobs, regex, also_stale=False, shard=None):
             cmd = cmd[1:]  # (the launcher, then the entry's own command)
         d = os.path.join(out_dir, name)
         raws = glob.glob(os.path.join(d, "*.profraw"))
-        if not cmd or not raws or not os.path.isfile(cmd[0]):
-            return None  # (not a binary of the tree, or no profile: keyed as before)
+        own_binaries = [os.path.abspath(b) for b in binaries_of(cmd, build)] if cmd else []
+        if not own_binaries or not raws:
+            return None  # (no binary of the tree run, or no profile: keyed as before)
+        # (Stage 772) a script's reach is of all it ran: one that failed or was stopped, or whose reads were not traced
+        # (macOS's sh takes no inserted library), is keyed as before
+        script = os.path.abspath(cmd[0]) not in own_binaries
+        if script and (name in failed or not os.path.exists(os.path.join(d, "reads.txt"))):
+            return None
         merged = os.path.join(d, "merged.profdata")
         if subprocess.run([profdata, "merge", "-sparse", "-o", merged] + raws, capture_output=True).returncode != 0:
             return None
-        binaries = [cmd[0]] + [b for b in (os.path.join(build, "chem_tool"),) if os.path.isfile(b) and b != cmd[0]]
+        binaries = own_binaries + [b for b in (os.path.join(build, "chem_tool"),) if os.path.isfile(b) and b not in own_binaries]
         args = [binaries[0]] + sum((["-object", b] for b in binaries[1:] + objects), [])
         r = subprocess.run([llvm_cov, "export", "-summary-only", "-instr-profile", merged] + args,
                            capture_output=True, text=True)
@@ -433,7 +504,7 @@ class Deps:
 GENERATED_SOURCES = (".cpp", ".cc", ".c")
 
 
-def key_of(entry, impact, deps, args, environment, env):
+def key_of(entry, impact, deps, args, environment, env, also=()):
     """An entry's key by its reach, or None: no map, an old map, or its test file changed since it was mapped."""
     m = impact.get(entry)
     if not m or m.get("version") != VERSION:
@@ -441,7 +512,9 @@ def key_of(entry, impact, deps, args, environment, env):
     if m.get("test_file") and sha_file(os.path.join(ROOT, m["test_file"])) != m.get("test_sha"):
         return None
     h = hashlib.sha256()
-    h.update(json.dumps([VERSION, args, environment, env, deps.compiler]).encode())
+    # (Stage 772: the arguments and the environment without the worktree's own path: a script entry names its binary whole)
+    said = [[a.replace(ROOT, "<root>") for a in v] if isinstance(v, list) else v for v in (args, environment)]
+    h.update(json.dumps([VERSION, *said, env, deps.compiler]).encode())
     for src in m["sources"]:
         h.update(f"S {src} {deps.closure(src)}\n".encode())
     for g in deps.generated:
@@ -450,9 +523,48 @@ def key_of(entry, impact, deps, args, environment, env):
         if not g.endswith(GENERATED_SOURCES):
             continue
         h.update(f"G {os.path.relpath(g, deps.build)} {sha_file(g)}\n".encode())
-    for d in m["data"]:
-        h.update(f"D {d} {sha_file(os.path.join(ROOT, d))}\n".encode())
+    for d in sorted(set(m["data"]) | set(also)):  # (Stage 772: ALSO, the files a script entry's labels say it reads)
+        h.update(f"D {d} {sha_read(entry, d)}\n".encode())
     return h.hexdigest()
+
+
+# (Stage 772, docs/TDD_772_THE_MAP_WHOLE.md) The files that hold every experiment's row, by experiment: an experiment's
+# replay (verify_golden.ID, its parts and person run, verify_keys.ID) is played from its own row alone (lab::verify
+# with ids given opens no other's), so its key holds its row and the file's other fields. One experiment added moved every
+# replay's key (Stage 719: 100 replays, 127 minutes of a runner's cores)
+BY_EXPERIMENT = ("data/experiments.json", "data/times.json", "data/pace.json", "bench/verify/parts.json")
+REPLAY = re.compile(r"^verify_(?:golden|keys)\.([^.]+)(?:\.|$)")
+_docs = {}
+
+
+def sha_read(entry, d):
+    """A file ENTRY read, as its key holds it: an experiment's replay's shared files by its own row, any other whole."""
+    path = os.path.join(ROOT, d)
+    replay = REPLAY.match(entry)
+    if replay is None or d not in BY_EXPERIMENT:
+        return sha_file(path)
+    if sha_file(path) not in _docs:
+        try:
+            _docs[sha_file(path)] = json.load(open(path))
+        except (OSError, ValueError):
+            _docs[sha_file(path)] = None
+    own = row_of(_docs[sha_file(path)], replay.group(1), d.endswith("parts.json"))
+    return sha_file(path) if own is None else hashlib.sha256(json.dumps(own, sort_keys=True).encode()).hexdigest()
+
+
+def row_of(doc, experiment, bare=False):
+    """DOC (a file of BY_EXPERIMENT) with EXPERIMENT's row alone (BARE: the rows are the document itself), or None
+    where it is not of the shape known: the file whole."""
+    if not isinstance(doc, dict):
+        return None
+    if bare:
+        return {experiment: doc.get(experiment)}
+    rows = doc.get("experiments")
+    if isinstance(rows, dict):
+        return {**doc, "experiments": {experiment: rows.get(experiment)}}
+    if isinstance(rows, list) and all(isinstance(r, dict) for r in rows):
+        return {**doc, "experiments": [r for r in rows if r.get("id") == experiment]}
+    return None
 
 
 def newer(theirs, ours):
@@ -476,13 +588,14 @@ MAP_OLD_S = 2 * 86400  # (Stage 305) a map older than this is said: a key by rea
                        # entry has come to reach since
 
 
-FETCH_RUNS = 5  # (Stage 415) how many of impact.yml's newest runs are looked through for a map
+FETCH_RUNS = 12  # (Stage 415) how many of impact.yml's newest runs are looked through for a map
 
 
-def fetch(force=False, cover=False, now=None, gh=None):
+def fetch(force=False, cover=False, now=None, gh=None, run=None):
     """(Stage 210) The newest map impact.yml made into this machine's (IMPACT_FILE, the runners' gates: their own):
     main's verification no longer runs here. (Stage 305) The map alone, unless COVER; returns 0, or 1 where it was not
-    fetched (said); the map's age said where it is over MAP_OLD_S."""
+    fetched (said); the map's age said where it is over MAP_OLD_S. (Stage 772) RUN: that run's, on any branch (a map is
+    good wherever its entries' test files are the same)."""
     now = time.time() if now is None else now
     stamp = os.path.join(os.path.dirname(map_file()), "impact_fetched.json")
     try:
@@ -505,7 +618,7 @@ def fetch(force=False, cover=False, now=None, gh=None):
         # (Stage 415) the newest run that holds a map: a night whose main was mapped already ends with no map made, its
         # run a success (impact.yml's decide); 12-12's was taken as the newest, and every gate that day keyed every entry
         # by its binary (407's train ran 2,313 entries of 2,476)
-        r = gh("run", "list", "--workflow", "impact.yml", "--branch", "main", "--status", "success", "--limit",
+        r = subprocess.CompletedProcess([], 0, json.dumps([{"databaseId": int(run)}])) if run else gh("run", "list", "--workflow", "impact.yml", "--branch", "main", "--status", "completed", "--limit",
                str(FETCH_RUNS), "--json", "databaseId,createdAt")
         runs = json.loads(r.stdout) if r.returncode == 0 else []
         if not runs:
@@ -574,17 +687,21 @@ def check_map(path):
 
 
 def main(argv):
-    if not argv or argv[0] not in ("map", "show", "fetch", "check-map"):
+    if not argv or argv[0] not in ("map", "show", "fetch", "check-map", "join"):
         print(__doc__)
         return 2
     if argv[0] == "show":
         print(json.dumps(load().get(argv[1]), indent=1))
         return 0
     if argv[0] == "fetch":
-        return fetch("--force" in argv, "--cover" in argv)
+        return fetch("--force" in argv, "--cover" in argv,
+                     run=argv[argv.index("--run") + 1] if "--run" in argv else None)
+    if argv[0] == "join":
+        return join_shards(argv[1])
     if argv[0] == "check-map":
         return check_map(argv[1])
     build, jobs, regex, also_stale, shard = argv[1], os.cpu_count() or 4, "", False, None
+    most, only_stale, against = 0, False, None
     rest = argv[2:]
     while rest:
         if rest[0] == "--shard":
@@ -594,12 +711,18 @@ def main(argv):
             jobs, rest = int(rest[1]), rest[2:]
         elif rest[0] == "--regex":
             regex, rest = rest[1], rest[2:]
+        elif rest[0] == "--most":
+            most, rest = int(rest[1]), rest[2:]
+        elif rest[0] == "--against":
+            against, rest = rest[1], rest[2:]
+        elif rest[0] == "--only-stale":
+            also_stale, only_stale, rest = True, True, rest[1:]
         elif rest[0] == "--stale":
             also_stale, rest = True, rest[1:]
         else:
             print(f"unknown option {rest[0]}")
             return 2
-    return map_tree(build, jobs, regex, also_stale, shard)
+    return map_tree(build, jobs, regex, also_stale, shard, most, only_stale, against)
 
 
 if __name__ == "__main__":

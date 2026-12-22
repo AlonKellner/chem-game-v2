@@ -13,6 +13,15 @@
 - No stage walks every experiment before it lands (`AGAIN='why'` still does); main walks them every six hours. A red main
   starts its sanitizers two hours apart at least, not at every land.
 
+## Unreleased (2026-12-22, Stage 772; the impact map whole again, an experiment's replay keyed by what it plays)
+
+- `docs/TDD_772_THE_MAP_WHOLE.md`. No behaviour of the lab and no record moves.
+- No impact map had been made since 12-19 (the coverage build solved the flame fields until its limit; one late shard threw
+  seven others' maps away), so gates ran again every entry whose test file had changed since. The map takes the gates'
+  flame fields, keeps what each shard mapped, and by day maps its stale entries again every three hours.
+- The golden replays, the keyboard's and the carry's are in the map, and `chem_tool verify ID` opens ID's files alone: a
+  new experiment no longer runs the other hundred's replays again.
+
 ## 0.835.0 (2026-12-22, Stage 835; the train's tier lines at its head)
 
 - `docs/TDD_835_TIER_AT_THE_HEAD.md`. Tooling only: no behaviour of the lab and no record moves.
@@ -21,6 +30,8 @@
   alone no longer sends its train to the full tier.
 
 ## 0.833.1 (2026-12-22, Stage 797; the Godot suite ends)
+
+## Unreleased (2026-12-22, Stage 797; the Godot suite ends)
 
 - `docs/TDD_797_SUITE_ENDS.md`. No behaviour of the lab, no record and nothing a player hears moves.
 - The lab run headless does not play its sound (`LAB_SOUND=1` does): since Stage 715 the Godot suite hung at its end in one
