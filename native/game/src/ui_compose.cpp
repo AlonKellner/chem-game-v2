@@ -1366,8 +1366,13 @@ auto Ui::Impl::compose() -> void {
 	const std::string *drag_place = drag >= 0 && drag < static_cast<int>(view.items.size()) ? &view.items[static_cast<size_t>(drag)].place : nullptr;
 	// (Stage 793, SM1) one standing in a vessel too: given apart as it was pressed, its parts came after all and the complex it is
 	// of was cut in fours otherwise, a syringe's plunger in another four than its glass at once as it was right-clicked (charles
-	// 4 and 5). Its depth in its vessel is its level there, not its order (Stage 652)
-	const bool drag_stands = drag_place != nullptr && drag < supply_base && (*drag_place == "bench" || *drag_place == "on" || *drag_place == "under" || *drag_place == "in");
+	// 4 and 5). Its depth in its vessel is its level there, not its order (Stage 652). Not one with a stopper on it: drawn apart
+	// from its press, its stopper with it, as before (Stage 646: given in its place, the stopper came 0.7 px apart from the flask
+	// the frame it went apart)
+	const auto bears = [&](int holder) {
+		return std::any_of(view.items.begin(), view.items.end(), [&](const ItemView &it) { return it.place == "on" && it.on == holder; });
+	};
+	const bool drag_stands = drag_place != nullptr && drag < supply_base && (*drag_place == "bench" || *drag_place == "on" || *drag_place == "under" || (*drag_place == "in" && !bears(drag)));
 	const bool drag_apart = drag >= 0 && (hand_has(drag) || !drag_stands);
 	const auto stops_held = [&](int i) { return drag_apart && view.items[static_cast<size_t>(i)].kind == "stopper" && view.items[static_cast<size_t>(i)].place == "on" && view.items[static_cast<size_t>(i)].on == drag; };
 	// (Stage 644) a tube going down into a rotor or coming up out of it: its centrifuge's lid first, then the tube, and the

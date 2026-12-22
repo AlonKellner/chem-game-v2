@@ -47,3 +47,4 @@ it (`hand_has`: the drag carries it), as one on the bench does.
 | 793.2 | `drag_stands` takes "in"; the test | done |
 | 793.3 | The walk of what it reaches; charles's record made again | done |
 | 793.4 | The ask (request 386, signed by the inbox on the user's behalf) | signed |
+| 793.5 | The train's gate: Stage 646's lifted flask (dumas) had its stopper 0.67 px apart from it the frame it went from standing to apart (the stopper placed by its holder's rect, then by the lift's). A pressed item in a vessel stands only when nothing is on it (a syringe; not a stoppered flask, drawn apart from its press as before). `smooth*` 35/35, charles 0 rows, dumas its record | done |
