@@ -4,3 +4,4 @@
 freezing_point  # moved on stage-663
 dumas  # moved on stage-670
 mixtures  # moved on stage-670
+bell_jar  # moved on stage-692

@@ -13,7 +13,7 @@
 			"minutes": 36
 		},
 		"ammine": {
-			"screen_s": 582.2,
+			"screen_s": 586.0,
 			"reading_s": 588.0,
 			"minutes": 20
 		},
@@ -183,7 +183,7 @@
 			"minutes": 3
 		},
 		"gravimetric": {
-			"screen_s": 438.3,
+			"screen_s": 437.0,
 			"reading_s": 295.0,
 			"minutes": 12
 		},

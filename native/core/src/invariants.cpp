@@ -915,6 +915,13 @@ Violations check_T1(const SpeciesTable &table, const StepTrace &trace) {
 							hi[net] = std::max(hi[net], kelvin);
 						}
 					}
+					// (Stage 692) and the dew point of a wall's vapour the solve took the cell's heat to or from
+					for (const auto &[cell, dew] : trace.dew) {
+						if (static_cast<size_t>(cell) == seen[k].cell) {
+							lo[net] = std::min(lo[net], dew);
+							hi[net] = std::max(hi[net], dew);
+						}
+					}
 				}
 			}
 			std::vector<size_t> cells_in(seen.size(), 0);
@@ -927,7 +934,12 @@ Violations check_T1(const SpeciesTable &table, const StepTrace &trace) {
 				}
 				const size_t net = root_of(k);
 				double kelvin = 0.0, capacity = 0.0;
-				if (!kelvin_with(seen[k].cell, seen[k].ended, kelvin, &capacity) || !(capacity > 0.0) || !(lo[net] <= hi[net])) {
+				// (Stage 692) a cell whose wall's vapour the solve took heat for ends with that heat, which the Exchange moves
+				int64_t ended = seen[k].ended;
+				for (const auto &[cell, joules] : trace.vapour_heat) {
+					ended = static_cast<size_t>(cell) == seen[k].cell ? wrap_add(ended, static_cast<int64_t>(std::llround(joules / JOULE_PER_QUANTUM))) : ended;
+				}
+				if (!kelvin_with(seen[k].cell, ended, kelvin, &capacity) || !(capacity > 0.0) || !(lo[net] <= hi[net])) {
 					continue; // T3 reports a cell without a temperature
 				}
 				// (a whole quantum an edge, and one for each cell of its network: what the cell a network's whole quanta are
