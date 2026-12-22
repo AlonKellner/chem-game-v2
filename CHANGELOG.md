@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 711; chemsim, the lab from a shell: its first verbs)
+
+- `docs/TDD_711_CHEMSIM_BINARY.md` (T-HEAD-2, R-HEAD-1; the surface of Stage 710). No behaviour of the lab and no record
+  moves.
+  - **`chemsim`**, a binary of its own (`make chemsim`, `native/build-core/chemsim`), on the C API: `run SCRIPT` plays a
+    `chem-session/1` script on its bench and writes the notebook (`--format json|csv|wide`, `--out DIR` with the final
+    save and `run.json`, `--save FILE`, `--digest`, `--json`, `--bench`, `--data DIR`); `check FILE...` holds each file
+    to the format it names; `species` and `reactions` list the built-in data; `version`; `help` and `VERB --help`.
+  - **Exit codes**: 0 done, 1 the lab refused a command (which one said), 2 a usage or file error, 3 a conservation law
+    moved (which one said), 130 interrupted (the first ^C stops after the command, `--save` keeping where it stood).
+  - Held by `native/tests/headless/chemsim.sh` (ctest `chemsim_*`): the binary run as a person runs it, every verb's
+    help example run as written.
+
 ## 0.694.1 (2026-12-21, Stage 666; a new layer drawn growing as it arrives)
 
 - `docs/TDD_666_ARRIVING_LAYER.md` (GAME_SPEC §11, §18 SM1; the blend time's first part, the inbox's q115 A). The drawing
