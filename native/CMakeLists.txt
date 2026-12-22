@@ -205,6 +205,10 @@ configure_file(game/glassware_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/glass
 file(READ "${CHEM_DATA_DIR}/boiling.json" CHEM_BOILING_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/boiling.json")
 configure_file(game/boiling_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/boiling_data.hpp" @ONLY)
+# (Stage 715) The lab's sounds' data (data/sound.json, GAME_SPEC §13.22), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/sound.json" CHEM_SOUND_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/sound.json")
+configure_file(game/sound_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/sound_data.hpp" @ONLY)
 # A liquid's surface's data (data/surface.json, GAME_SPEC §11, Stage 165), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/surface.json" CHEM_SURFACE_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/surface.json")

@@ -27,6 +27,15 @@
 			"frames": 1,
 			"eye": 131.4,
 			"tiles": 5
+		},
+		{
+			"step": 11,
+			"title": "The ethanol boils",
+			"thing": "ethanol",
+			"frames": 6,
+			"eye": 21.2,
+			"tiles": 4
 		}
-	]
+	],
+	"walked_on": "8ef844ac150f3f43722ff11644345cddbb2d8ce9"
 }
