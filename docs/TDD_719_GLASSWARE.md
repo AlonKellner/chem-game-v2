@@ -60,6 +60,10 @@ The unknown: 11.3603 g by the pipette, 1.136 g/mL, against the density meter's 1
   steps sooner, its largest move a tenth of a resolution; `nernst`'s none to speak of). `data/pace.json`'s parts gain
   main's pace tool's `work_all` and `work_most`.
 
+- **After the sign-off:** Stage 691 landed (the pour menu by the right button, a strict tutorial holding each gesture
+  to the button its card names), so the five pour steps' cards say "right-click": main merged, all three modes ok, the
+  record the same digest for digest, the smooth walk the same three rows (run 51077388142).
+
 ## 6. Phases
 
 | Phase | What | State |
