@@ -4378,7 +4378,7 @@ void Simulation::sideways() {
 						}
 						faces[k].push_back(Face{ lv.bottom[i], lv.top[i], i });
 						surface[k] = std::max(surface[k], lv.top[i]);
-						ln_a[k][i] = std::log(a);
+						ln_a[k][i] = chem::log(a);
 						const double w = static_cast<double>(c.amount[static_cast<size_t>(water.index)]) * MOL_PER_QUANTUM;
 						held_mol[k] += w;
 						osmotic_mol[k] -= w * ln_a[k][i];

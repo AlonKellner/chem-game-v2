@@ -29,7 +29,7 @@ chem::CellState solution(double water_mol, double nacl_mol) {
 
 } // namespace
 
-TEST_CASE("BW30: its water's flux and its salt's rejection at its data sheet's conditions (Stage 785)") {
+TEST_CASE("measured: BW30: its water's flux and its salt's rejection at its data sheet's conditions (Stage 785)") {
 	// DuPont FilmTec BW30-400, Form 45-D01505-en Rev. 4: 40 m3/d through 37 m2 (45.05 L m-2 h-1), 99.5 % of the salt
 	// held, at 2000 ppm NaCl, 15.5 bar, 25 C, pH 8, 15 % recovery. Its feed's osmotic pressure the table's own (Pitzer),
 	// the element's mean over it 1.25 times (its brine concentrated by its recovery, and polarised at its surface: the
