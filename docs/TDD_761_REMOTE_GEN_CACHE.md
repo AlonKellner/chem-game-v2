@@ -15,4 +15,6 @@ such builds.
 
 | Phase | What | Test |
 |---|---|---|
-| 1 | `remote.yml` build-linux: `gen-cache` restore before the build and save after a successful one, for the run's tree (core or asan) | `workflow_imports`; the next `remote check --asan` builds past the generators in minutes |
+| 1 | `remote.yml` build-linux: `gen-cache` restore before the build and save after a successful one, for the run's tree (core or asan) | `workflow_imports` |
+| 2 | `chem_unsanitized`: `chem_glassgen` and `chem_flamegen` are built without the sanitizers in a sanitizers' tree. Their outputs are kept by their inputs, the same bits anywhere (Stage 257). The lab's code they compile is sanitized where the tests run it. That run took the store's 300 rungs (none of its own), so chem_flamegen solved its missing rungs under ASan. Glassware alone took 5 min there | an ASan tree configured: neither generator compiles or links with `-fsanitize`, `chem_lab` and `chem_tests` do |
+| 3 | `setup-linux`: the store's flame rungs are pulled always, not only with the compiler cache. Dev's remote command (run 51050875267) built on a shard with none, and chem_flamegen still ran after 3 hours | `workflow_imports`; an ASan `remote check` on this branch builds past the generators in minutes |

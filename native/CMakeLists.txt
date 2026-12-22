@@ -85,6 +85,20 @@ if(CHEM_SANITIZE)
     add_compile_definitions(CHEM_SANITIZED=1) # costs are measured there, not bounded
     add_link_options(-fsanitize=${CHEM_SANITIZE})
 endif()
+# (Stage 761) A build-time generator runs unsanitized in a sanitizers' tree: what it makes is kept by its inputs (the same
+# bits on every machine, Stage 257), the lab's own code is sanitized where the tests run it, and a flame rung solved under
+# the sanitizers took hours (remote run 51063197151: cancelled at 90 min, after 85 min of chem_flamegen)
+function(chem_unsanitized target)
+    if(CHEM_SANITIZE)
+        foreach(prop COMPILE_OPTIONS LINK_OPTIONS)
+            get_target_property(opts ${target} ${prop})
+            if(opts)
+                list(FILTER opts EXCLUDE REGEX "^-fsanitize=|^-fno-omit-frame-pointer$")
+                set_target_properties(${target} PROPERTIES ${prop} "${opts}")
+            endif()
+        endforeach()
+    endif()
+endfunction()
 
 # (Stage 118) The coverage tree (native/build-cov; tools/impact.py, make impact-map): every entry's reach, the sources
 # it ran and the data it read, so the result cache keys an entry by what it reached (docs/WORKFLOW.md)
@@ -287,6 +301,7 @@ else()
     target_compile_definitions(chem_glassgen PRIVATE CHEM_GLASSGEN=1)
     set_target_properties(chem_glassgen PROPERTIES POSITION_INDEPENDENT_CODE ON) # (compiled as chem_lab's)
     chem_apply_flags(chem_glassgen)
+    chem_unsanitized(chem_glassgen)
 endif()
 set(CHEM_GLASSWARE_BUILT "${CHEM_GEN_DIR}/lab_include/lab/glassware_built.inc")
 add_custom_command(
@@ -311,6 +326,7 @@ else()
     find_package(Threads REQUIRED)
     target_link_libraries(chem_flamegen PRIVATE Threads::Threads)
     chem_apply_flags(chem_flamegen)
+    chem_unsanitized(chem_flamegen)
 endif()
 set(CHEM_FLAME_FIELD_BUILT "${CHEM_GEN_DIR}/lab_include/lab/flame_field_built.inc")
 # (Stage 354) The solve is the build's longest step on a runner (10 to 13 minutes of 4 cores): (Stage 481,
