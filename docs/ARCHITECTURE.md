@@ -1155,6 +1155,7 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 263) No macOS job in `workflows/gate.yml` or `remote.yml`; `smoke.yml`'s `os` input (its macOS job only when
   asked: `verify-main.yml`'s `macos smoke`); `impact.yml` by hand; `tools/remote.py`'s `left_to_the_mac` (a check's
   Mac entries left to this machine) and its refusals (`--os macos`, a record's command).
+- (Stage 787) `workflows/gate.yml`'s input `tier` (`GATE_TIER`, `tools/ci/gate_env.sh`); `tools/ci.py`'s `recheck_due`.
 - (Stage 788) `tools/alarms.py`'s `reached_by`, `files_of` (whose land reaches a failed entry).
 - (Stage 274) `workflows/impact.yml` on Linux, nightly (`ccache-cov-linux`); `tests/support/trace_reads.c`'s Linux
   half (`open`, `open64`, `openat`, `__open_2`, `fopen`, `fopen64` before libc's, by `LD_PRELOAD`); `tools/impact.py`'s
@@ -1439,6 +1440,8 @@ header. The clauses stage by stage follow, a section a layer.
 - (Stage 757, `docs/TDD_757_RECORDS_BOARD.md`) `tools/train.py`: `RECORDS_BOARD`; `own_gate`'s verdict `records`.
 - (Stage 756, `docs/TDD_756_RECHECK_TWO_SLOTS.md`) `tools/train.py`: `RECHECK_SLOTS`, `recheck_slots`.
 - (Stage 755, `docs/TDD_755_HOLD_LESS.md`) `tools/remote_hold.py`: `RELEASE_MOST`, `own_text`, `newest` (the keeper on main's code); `tools/remote.py`: `REMOTE_LEAST`.
+- (Stage 817, `docs/TDD_817_ALARMS_ANSWERED_WHEN_SEEN.md`) `tools/inbox.py`'s `alarms_again(only=)`, run by `ask`, `show`
+  and `decide` as well as `list`.
 - (Stage 750, `docs/TDD_750_ALARMS_ANSWERED_AGAIN.md`) `tools/inbox.py`: `alarm_words`, `alarms_again` (run by `list`).
 - (Stage 709, `docs/TDD_709_USAGE.md`) `tools/usage.py`: the week's use of the plan by session from the sessions' transcripts, the plan's cached percent and a forecast to the reset, `make usage`; read-only, nothing sent anywhere.
 - (Stage 724, `docs/TDD_724_ONE_WALK.md`) `tools/smooth_record.py`: `full_walk_guard` refuses a stage's second full SM1 walk unless `--again WHY` (noted), naming `walk_reach`'s experiments and code since the last; `tools/remote.py cmd` holds a whole walk asked by hand to it (`full_walk_of`, `--again`).
