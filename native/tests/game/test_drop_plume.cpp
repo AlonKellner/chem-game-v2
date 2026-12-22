@@ -24,8 +24,8 @@ Options quick(int threads = 0) {
 // the depth (m) of the middle of what a frame's columns hold of the drop's liquid (each band at its knot's share)
 double middle_depth(const Frames &f, size_t age) {
 	double sum = 0.0, held = 0.0;
-	for (int z = 0; z < GRID_Z; ++z) {
-		for (int x = 0; x < GRID_X; ++x) {
+	for (int z = 0; z < f.grid_z; ++z) {
+		for (int x = 0; x < f.grid_x; ++x) {
 			for (int b = 0; b < BANDS; ++b) {
 				const double m = static_cast<double>(f.at(age, x, z, b)) * KNOTS[static_cast<size_t>(b)];
 				sum += m * (z + 0.5);
@@ -33,7 +33,7 @@ double middle_depth(const Frames &f, size_t age) {
 			}
 		}
 	}
-	return held > 0.0 ? sum / held * f.height_m / GRID_Z : 0.0;
+	return held > 0.0 ? sum / held * f.height_m / f.grid_z : 0.0;
 }
 
 } // namespace
@@ -80,11 +80,11 @@ TEST_CASE("drop plume: a dense drop's liquid sinks as a ring, every bit of it ke
 	MESSAGE("its middle " << middle_depth(f, 0) * 1e3 << " mm down at landing, " << middle_depth(f, 5) * 1e3 << " mm half a second on");
 	// a round drop: its columns the same at x and at the box's other side
 	double most = 0.0, off = 0.0;
-	for (int z = 0; z < GRID_Z; ++z) {
-		for (int x = 0; x < GRID_X / 2; ++x) {
+	for (int z = 0; z < f.grid_z; ++z) {
+		for (int x = 0; x < f.grid_x / 2; ++x) {
 			for (int b = 0; b < BANDS; ++b) {
 				most = std::max(most, static_cast<double>(f.at(5, x, z, b)));
-				off = std::max(off, std::fabs(static_cast<double>(f.at(5, x, z, b) - f.at(5, GRID_X - 1 - x, z, b))));
+				off = std::max(off, std::fabs(static_cast<double>(f.at(5, x, z, b) - f.at(5, f.grid_x - 1 - x, z, b))));
 			}
 		}
 	}

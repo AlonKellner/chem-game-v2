@@ -308,6 +308,15 @@ else()
     target_link_libraries(chem_flamegen PRIVATE Threads::Threads)
     chem_apply_flags(chem_flamegen)
 endif()
+# (Stage 716) drops' plumes solved ahead of time, as the flames are: chem_plumegen compiles the solver
+# (drop_plume_solve.cpp) as the lab does; `--one` a drop alone (the design's sheets, on the runners: make remote)
+if(NOT EMSCRIPTEN)
+    add_executable(chem_plumegen datagen/plumegen.cpp game/src/drop_plume_solve.cpp core/src/math.cpp)
+    target_include_directories(chem_plumegen PRIVATE game/include core/include)
+    find_package(Threads REQUIRED)
+    target_link_libraries(chem_plumegen PRIVATE Threads::Threads)
+    chem_apply_flags(chem_plumegen)
+endif()
 set(CHEM_FLAME_FIELD_BUILT "${CHEM_GEN_DIR}/lab_include/lab/flame_field_built.inc")
 # (Stage 354) The solve is the build's longest step on a runner (10 to 13 minutes of 4 cores): (Stage 481,
 # docs/TDD_481_FLAME_SOLVE_KEYS.md) each rung is kept by what it is made of (the solver's source text, the values of

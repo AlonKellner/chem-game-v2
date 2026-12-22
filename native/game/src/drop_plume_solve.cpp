@@ -136,13 +136,14 @@ struct Solver {
 		}
 	}
 	// the drop's liquid carried in flux form, so none is made or lost: each face's flux its upwind cell's share,
-	// reconstructed with a limited slope (MUSCL, the monotonised central limiter), stepped by Heun's (SSP) rule
+	// reconstructed with a limited slope (MUSCL, Roe's superbee limiter), stepped by Heun's (SSP) rule
 	static double limited_slope(double a, double b, double c) {
 		const double l = b - a, r = c - b;
 		if (l * r <= 0.0) {
 			return 0.0;
 		}
-		const double m = std::min({ 2.0 * std::fabs(l), 2.0 * std::fabs(r), 0.5 * std::fabs(l + r) });
+		// (superbee: the most compressive of the TVD limiters, so a thin filament of the drop's liquid stays thin)
+		const double al = std::fabs(l), ar = std::fabs(r), m = std::max(std::min(2.0 * al, ar), std::min(al, 2.0 * ar));
 		return l > 0.0 ? m : -m;
 	}
 	void fluxes(const Field &q, Field &rate) const {
@@ -406,8 +407,8 @@ struct Solver {
 		}
 		return s * h * h * h;
 	}
-	std::array<float, FRAME> frame() const {
-		std::array<float, FRAME> out{};
+	std::vector<float> frame(int gx, int gz) const {
+		std::vector<float> out(static_cast<size_t>(gx) * static_cast<size_t>(gz) * BANDS, 0.0f);
 		// each band's column along y at each (i, k), then averaged into the frame's cells
 		std::vector<std::array<double, BANDS>> col(static_cast<size_t>(nx) * static_cast<size_t>(nz));
 		for (int k = 0; k < nz; ++k) {
@@ -422,11 +423,11 @@ struct Solver {
 				col[static_cast<size_t>(k * nx + i)] = s;
 			}
 		}
-		for (int z = 0; z < GRID_Z; ++z) {
-			for (int x = 0; x < GRID_X; ++x) {
+		for (int z = 0; z < gz; ++z) {
+			for (int x = 0; x < gx; ++x) {
 				// the frame's cell's share of the solve's cells (box filter, area weighted)
-				const double x0 = static_cast<double>(x) * nx / GRID_X, x1 = static_cast<double>(x + 1) * nx / GRID_X;
-				const double z0 = static_cast<double>(z) * nz / GRID_Z, z1 = static_cast<double>(z + 1) * nz / GRID_Z;
+				const double x0 = static_cast<double>(x) * nx / gx, x1 = static_cast<double>(x + 1) * nx / gx;
+				const double z0 = static_cast<double>(z) * nz / gz, z1 = static_cast<double>(z + 1) * nz / gz;
 				std::array<double, BANDS> s{};
 				double area = 0.0;
 				for (int k = static_cast<int>(z0); k < nz && k < z1; ++k) {
@@ -440,7 +441,7 @@ struct Solver {
 					}
 				}
 				for (int b = 0; b < BANDS; ++b) {
-					out[static_cast<size_t>((z * GRID_X + x) * BANDS + b)] = static_cast<float>(area > 0.0 ? s[static_cast<size_t>(b)] / area : 0.0);
+					out[static_cast<size_t>((z * gx + x) * BANDS + b)] = static_cast<float>(area > 0.0 ? s[static_cast<size_t>(b)] / area : 0.0);
 				}
 			}
 		}
@@ -483,14 +484,79 @@ struct Solver {
 				}
 			}
 		}
-		for (int k = 1; k < nz; ++k) {
-			for (int j = 0; j < ny; ++j) {
-				for (int i = 0; i < nx; ++i) {
-					w(i, j, k) = d.ring_m_s * 0.5 * (c(i, j, k - 1) + c(i, j, k));
+		ring(zc);
+		project();
+	}
+	// the flow of the ring a drop's landing makes: its vorticity a Gaussian core about a circle of 0.8 of its radius
+	// (its core 0.35 of it) where it stands, its circulation what moves a thin ring at `ring_m_s` (Lamb's
+	// U = Gamma / (4 pi R) (ln(8 R / sigma) - 1/4)); its Stokes stream function solved about its axis (E^2 psi = -r
+	// omega, nought at the axis, the walls and far out), its flow u_r = -psi_z / r, u_z = psi_r / r set on every face
+	void ring(double zc) {
+		if (d.ring_m_s == 0.0) {
+			return;
+		}
+		const double a = d.radius_m, R0 = 0.8 * a, sg = 0.35 * a;
+		const double gamma = 4.0 * PI * R0 * d.ring_m_s / (pm::log(8.0 * R0 / sg) - 0.25);
+		const int nr = static_cast<int>(0.75 * std::max(nx, ny)) + 2, nzz = nz + 1;
+		const auto at2 = [nr](int i, int k) { return static_cast<size_t>(k * (nr + 1) + i); };
+		std::vector<double> psi(static_cast<size_t>((nr + 1) * nzz), 0.0), rhs(psi.size(), 0.0);
+		for (int k = 0; k < nzz; ++k) {
+			for (int i = 0; i <= nr; ++i) {
+				const double r = i * h, z = k * h, dr = r - R0, dz = z - zc * h;
+				rhs[at2(i, k)] = -r * gamma / (PI * sg * sg) * pm::exp(-(dr * dr + dz * dz) / (sg * sg)) * h * h;
+			}
+		}
+		for (int it = 0; it < 3000; ++it) { // (successive over-relaxation, red and black: the same order everywhere)
+			for (int colour = 0; colour < 2; ++colour) {
+				for (int k = 1; k + 1 < nzz; ++k) {
+					for (int i = 1 + (k + colour) % 2; i < nr; i += 2) {
+						const double r = i * h, up = 1.0 - h / (2.0 * r), dn = 1.0 + h / (2.0 * r);
+						const double e = (up * psi[at2(i + 1, k)] + dn * psi[at2(i - 1, k)] + psi[at2(i, k + 1)] + psi[at2(i, k - 1)] - rhs[at2(i, k)]) / 4.0;
+						psi[at2(i, k)] += 1.9 * (e - psi[at2(i, k)]);
+					}
 				}
 			}
 		}
-		project();
+		// (r, z) in metres: the flow there, bilinear in the stream function's differences
+		const auto flow = [&](double r, double z, double &ur, double &uz) {
+			const double x = std::clamp(r / h, 0.0, nr - 1.000001), y = std::clamp(z / h, 1.0, nzz - 2.000001);
+			const int i = static_cast<int>(x), k = static_cast<int>(y);
+			const double fx = x - i, fy = y - k;
+			const auto d_r = [&](int ii, int kk) { return ii == 0 ? 2.0 * psi[at2(1, kk)] / (h * h) : (psi[at2(ii + 1, kk)] - psi[at2(ii - 1, kk)]) / (2.0 * h * ii * h); };
+			const auto d_z = [&](int ii, int kk) { return ii == 0 ? 0.0 : -(psi[at2(ii, kk + 1)] - psi[at2(ii, kk - 1)]) / (2.0 * h * ii * h); };
+			const auto mix = [&](const auto &f) { return (1 - fy) * ((1 - fx) * f(i, k) + fx * f(i + 1, k)) + fy * ((1 - fx) * f(i, k + 1) + fx * f(i + 1, k + 1)); };
+			uz = mix(d_r);
+			ur = mix(d_z);
+		};
+		const double xc = 0.5 * nx * h, yc = 0.5 * ny * h;
+		for (int k = 0; k < nz; ++k) {
+			for (int j = 0; j < ny; ++j) {
+				for (int i = 0; i <= nx; ++i) {
+					const double x = i * h - xc, y = (j + 0.5) * h - yc, r = std::sqrt(x * x + y * y);
+					double ur, uz;
+					flow(r, (k + 0.5) * h, ur, uz);
+					u(i, j, k) = r > 0.0 ? ur * x / r : 0.0;
+				}
+			}
+			for (int j = 0; j <= ny; ++j) {
+				for (int i = 0; i < nx; ++i) {
+					const double x = (i + 0.5) * h - xc, y = j * h - yc, r = std::sqrt(x * x + y * y);
+					double ur, uz;
+					flow(r, (k + 0.5) * h, ur, uz);
+					v(i, j, k) = r > 0.0 ? ur * y / r : 0.0;
+				}
+			}
+		}
+		for (int k = 0; k <= nz; ++k) {
+			for (int j = 0; j < ny; ++j) {
+				for (int i = 0; i < nx; ++i) {
+					const double x = (i + 0.5) * h - xc, y = (j + 0.5) * h - yc;
+					double ur, uz;
+					flow(std::sqrt(x * x + y * y), k * h, ur, uz);
+					w(i, j, k) = uz;
+				}
+			}
+		}
 	}
 };
 
@@ -523,6 +589,8 @@ Frames solve(const Drop &d, const Options &o) {
 	out.half_width_m = 0.5 * s.nx * s.h;
 	out.height_m = s.nz * s.h;
 	out.frame_s = o.frame_s;
+	out.grid_x = o.grid_x;
+	out.grid_z = o.grid_z;
 	s.start();
 	double t = 0.0;
 	const double most_dt = std::min(0.15 * s.h * s.h / std::max(d.viscosity, d.diffusivity), 0.02);
@@ -533,7 +601,7 @@ Frames solve(const Drop &d, const Options &o) {
 			s.step(dt);
 			t += dt;
 		}
-		out.frames.push_back(s.frame());
+		out.frames.push_back(s.frame(o.grid_x, o.grid_z));
 		out.held.push_back(s.held());
 	}
 	return out;
