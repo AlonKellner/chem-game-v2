@@ -68,6 +68,7 @@ struct Spirit {
 	// and radiant share); its wick out of its collar, mm: as it is made, and the least and the most it is turned to
 	std::string fuel = "ethanol";
 	double wick_mm = 0.0, wick_least_mm = 0.0, wick_most_mm = 0.0;
+	double outside_diameter = 0.0, outside_height = 0.0; // (Stage 783) its bottle and collar, as it stands in a vessel, m
 };
 const Spirit &spirit();
 // (Stage 587) a spirit burner of a fuel: ethanol's, or another's of data/flame.json's "spirit" "fuels"; none for one it lacks

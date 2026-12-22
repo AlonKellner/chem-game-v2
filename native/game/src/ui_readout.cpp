@@ -993,6 +993,13 @@ auto Ui::Impl::paint_panel() -> void {
 	const ItemView &source = view.items[static_cast<size_t>(from)];
 	rect_fill(PANEL, PANEL_FILL);
 	outline(PANEL, GLASS, 1);
+	if (burner_panel()) { // (Stage 783)
+		text(PANEL.x + 30, PANEL.y + 40, source.id + " and " + id(to), INK, 22);
+		button(pour_button(), "heat");
+		button(stand_button(), "stand it in");
+		button(cancel_button(), "cancel");
+		return;
+	}
 	text(PANEL.x + 30, PANEL.y + 40, source.id + " into " + id(to), INK, 22);
 	// the amount typed (Stage 50): what a pour or a tip aims at; by instruments, a hand's
 	const Rect field = amount_field();

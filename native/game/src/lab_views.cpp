@@ -644,6 +644,9 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	v.oven = item.oven;
 	if (item.kind == Kind::Burner) {
 		v.vessel_w = m.vessel_w(item); // (Stage 319)
+		if (item.stands_in >= 0 && item.place == Place::In) { // (Stage 783) a burner stood in a vessel
+			v.stands_in = m.items[static_cast<size_t>(item.stands_in)].id;
+		}
 	}
 	if (!item.rings.empty()) {
 		const std::array<double, 3> outside = m.outside_air(item); // (Stage 380)

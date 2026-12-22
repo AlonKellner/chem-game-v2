@@ -201,8 +201,74 @@ auto Lab::Impl::spirit_lit(const Item &x) const -> bool {
 }
 
 auto Lab::Impl::spirit_flame_z(const Item &x) const -> double {
-	(void)x;
-	return 0.0;
+	// (Stage 783) its flame over the floor of the vessel it stands in: its outside's top and its wick out of its collar
+	if (x.place != Place::In || x.stands_in < 0) {
+		return 0.0;
+	}
+	return spirit_make(x).outside_height + (x.spirit.wick_mm < 0.0 ? spirit_make(x).wick_mm : x.spirit.wick_mm) * 1e-3;
+}
+
+auto Lab::Impl::outside_glass(const Item &x) const -> const glass::Vessel * {
+	if (!x.glassware.empty()) {
+		return glass::find(x.glassware, x.nominal_ml);
+	}
+	if (x.kind != Kind::Burner || !x.spirit.on) {
+		return nullptr;
+	}
+	// a cylinder of its make's outside (cm, as glass's), made once
+	static const glass::Vessel bottle = [] {
+		const flame::Spirit &s = flame::spirit();
+		const double r = 50.0 * s.outside_diameter, h = 100.0 * s.outside_height;
+		glass::Vessel v;
+		v.kind = "spirit_burner";
+		v.diameter = 2.0 * r;
+		v.height = h;
+		v.floor = h;
+		v.outside = glass::rounded({ glass::Corner{ { 0.0, 0.0 } }, glass::Corner{ { r, 0.0 } }, glass::Corner{ { r, h } } });
+		return v;
+	}();
+	return &bottle;
+}
+
+auto Lab::Impl::burner_gas(const Item &x) const -> CellId {
+	if (x.place == Place::In && x.stands_in >= 0) {
+		const Item &o = items[static_cast<size_t>(x.stands_in)];
+		if (!o.retired && o.cell.index >= 0) {
+			return o.cell;
+		}
+	}
+	return gas_around(x);
+}
+
+auto Lab::Impl::repoint_burners() -> void {
+	for (Item &x : items) {
+		if (x.retired || !x.spirit.on || x.spirit.air.index < 0) {
+			continue;
+		}
+		const CellId to = burner_gas(x);
+		for (EdgeId *edge : { &x.spirit.air, &x.spirit.plume }) {
+			if (edge->index < 0) {
+				continue;
+			}
+			const Edge e = world().edges()[static_cast<size_t>(edge->index)];
+			const CellId was = e.a == x.cell ? e.b : e.a;
+			if (!e.open || was == to) {
+				continue;
+			}
+			if (world().disconnect(*edge) != Refusal::None) {
+				continue;
+			}
+			EdgeId moved;
+			if (world().connect(x.cell, to, e.phases, &moved, e.conductance) != Refusal::None) {
+				world().connect(x.cell, was, e.phases, edge, e.conductance);
+				continue;
+			}
+			if (e.exchange > 0.0) {
+				world().set_exchange(moved, e.exchange);
+			}
+			*edge = moved;
+		}
+	}
 }
 
 auto Lab::Impl::spirit_starved(const Item &x) const -> bool {

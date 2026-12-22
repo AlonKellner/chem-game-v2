@@ -132,7 +132,7 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 	}
 	// the pour's panel
 	if (panel) {
-		for (const char *n : { "panel:pour", "panel:gentle", "panel:invert", "panel:cancel", "panel:mark", "panel:tube", "panel:attach", "panel:bridge", "panel:stand", "panel:amount",
+		for (const char *n : { "panel:pour", "panel:gentle", "panel:invert", "panel:cancel", "panel:mark", "panel:tube", "panel:attach", "panel:bridge", "panel:stand", "panel:heat", "panel:amount",
 				     "panel:slider@0.5" }) {
 			add(n);
 		}

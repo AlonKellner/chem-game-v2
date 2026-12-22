@@ -273,6 +273,10 @@ auto Ui::Impl::press(float x, float y) -> void {
 		return;
 	}
 	if (panel) {
+		if (burner_panel()) {
+			press_burner_panel(x, y);
+			return;
+		}
 		if (pour_slider().has(x, y) && view.items[static_cast<size_t>(from)].liquid_ml > 0.0) {
 			if (guided() && !asks_click("panel:pour") && !asks_click("panel:slider@")) {
 				not_now();
@@ -645,7 +649,9 @@ auto Ui::Impl::press(float x, float y) -> void {
 		// (Stage 71) over its own place in the vessel it stands in: put down there, not poured into it
 		const ItemView &held = view.items[static_cast<size_t>(drag)];
 		const bool own = target >= 0 && !held.stands_in.empty() && view.items[static_cast<size_t>(target)].id == held.stands_in && own_place(drag, x, y);
-		if (!own && pours_into(drag, target)) {
+		// (Stage 783) a spirit burner over a vessel: the right button's panel; its plain drop heats, as before
+		const bool stands = (mods & Ui::ModRight) != 0 && stands_burner(drag, target);
+		if (!own && (stands || pours_into(drag, target))) {
 			if (mods & Ui::ModRight) {
 				if (guided() && !guided_drop(drag, target, x, y)) {
 					return;
@@ -774,6 +780,33 @@ auto Ui::Impl::end_line(float x, float y) -> void {
 		drop_sensing(s, x, y);
 	} else if (d >= 0) {
 		drop_draining(d, x, y);
+	}
+}
+
+// (Stage 783) the panel of a spirit burner over a vessel: stood in it, or under it to heat it. Taken off what it was
+// under or on first, as its plain drop does; a refusal is the message, the panel left open
+auto Ui::Impl::press_burner_panel(float x, float y) -> void {
+	const bool stands = stand_button().has(x, y), heats = pour_button().has(x, y);
+	if (stands || heats) {
+		if (!allowed_click(stands ? "panel:stand" : "panel:heat")) {
+			return;
+		}
+		const ItemView v = view.items[static_cast<size_t>(from)];
+		const std::string vessel = id(to);
+		if (v.place == "on" && !act({ { "do", "detach" }, { "item", v.id } })) {
+			return;
+		}
+		if (v.place == "under" && !act({ { "do", "unheat" }, { "burner", v.id } })) {
+			return;
+		}
+		if (act(stands ? json{ { "do", "stand" }, { "item", v.id }, { "in", vessel } } : json{ { "do", "heat" }, { "burner", v.id }, { "vessel", vessel } })) {
+			panel = false;
+			put_back();
+		}
+		return;
+	}
+	if (cancel_button().has(x, y) || !PANEL.has(x, y)) {
+		panel = false; // still in hand
 	}
 }
 

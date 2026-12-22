@@ -654,7 +654,18 @@ auto Ui::Impl::could_stand() const -> bool {
 		return false;
 	}
 	const ItemView &a = view.items[static_cast<size_t>(from)], &b = view.items[static_cast<size_t>(to)];
+	if (stands_burner(from, to)) {
+		return true; // (Stage 783: whether it fits is the command's to say)
+	}
 	return a.kind == "vessel" && b.kind == "vessel" && !a.glassware.empty() && !b.glassware.empty() && b.nominal_ml > a.nominal_ml;
+}
+
+auto Ui::Impl::stands_burner(int carried, int target) const -> bool {
+	if (carried < 0 || target < 0 || carried == target) {
+		return false;
+	}
+	const ItemView &a = view.items[static_cast<size_t>(carried)], &b = view.items[static_cast<size_t>(target)];
+	return a.kind == "burner" && a.spirit && b.kind == "vessel" && !b.glassware.empty() && b.place == "bench";
 }
 
 auto Ui::Impl::could_bridge() const -> bool {
@@ -682,6 +693,10 @@ auto Ui::Impl::tip_buttons() const -> std::vector<std::pair<std::string, Rect>> 
 }
 
 auto Ui::Impl::type_amount(Ui::Key key, uint32_t codepoint) -> void {
+	if (burner_panel()) { // (Stage 783: no amount to type)
+		panel = key != Ui::KeyEscape;
+		return;
+	}
 	if (key == Ui::KeyText && ((codepoint >= '0' && codepoint <= '9') || (codepoint == '.' && amount.find('.') == std::string::npos)) && amount.size() < 9 &&
 			allowed_text(amount + static_cast<char>(codepoint))) {
 		amount += static_cast<char>(codepoint);

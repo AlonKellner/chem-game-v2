@@ -203,6 +203,8 @@ const Data &data() {
 			o.spirit.match_w = s.at("match_w").get<double>();
 			o.spirit.match_s = s.at("match_s").get<double>();
 			o.spirit.wick_mm = s.at("wick_mm").get<double>(); // (Stage 587)
+			o.spirit.outside_diameter = s.at("outside_mm").at("diameter").get<double>() * 1e-3; // (Stage 783)
+			o.spirit.outside_height = s.at("outside_mm").at("height").get<double>() * 1e-3;
 			o.spirit.wick_least_mm = s.at("wick_least_mm").get<double>();
 			o.spirit.wick_most_mm = s.at("wick_most_mm").get<double>();
 			if (s.contains("extinction")) { // (Stage 770)

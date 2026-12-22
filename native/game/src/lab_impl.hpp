@@ -1714,6 +1714,13 @@ struct Lab::Impl {
 	// to, read at its flame's height) puts its flame out: its fuel's vapour burnt with it, from that gas's temperature,
 	// short of the critical flame temperature (lab/flame.hpp); and where its flame stands over that gas's floor, m
 	bool spirit_starved(const Item &x) const;
+	// (Stage 783, GAME_SPEC §6) an item's outside as it stands in a vessel: its glass's; a spirit burner's, its bottle and
+	// collar as a cylinder (flame.json spirit.outside_mm); none for anything else
+	const glass::Vessel *outside_glass(const Item &x) const;
+	// (Stage 783) the gas a burner's flame draws: the vessel it stands in (its gas), else what a vessel's mouth would open to
+	CellId burner_gas(const Item &x) const;
+	// (Stage 783) each spirit burner's zone's air and plume moved to the gas it now stands in (as repoint_mouths a mouth)
+	void repoint_burners();
 	double spirit_flame_z(const Item &x) const;
 	mutable std::map<int32_t, std::pair<bool, flame::Fuel>> fuels_known; // (Stage 770) a liquid's vapour as a fuel, by the liquid
 	mutable double critical_known = 0.0;

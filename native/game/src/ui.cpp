@@ -2837,6 +2837,15 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (!m.panel) {
 		return false;
 	}
+	if (m.burner_panel()) { // (Stage 783) a spirit burner's: these three alone
+		if (what == "panel:heat") {
+			return centre(Impl::pour_button());
+		}
+		if (what == "panel:stand") {
+			return centre(Impl::stand_button());
+		}
+		return what == "panel:cancel" && centre(Impl::cancel_button());
+	}
 	// (Stage 686) each found where paint_panel draws it: no button of the menu's unseen in the element tree; and, with no
 	// liquid left, where the tutorial's step asks for it ("pour it all again": the press sets the vessel back, Stage 256)
 	const bool pours = m.view.items[static_cast<size_t>(m.from)].liquid_ml > 0.0;

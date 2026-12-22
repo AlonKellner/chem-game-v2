@@ -732,6 +732,7 @@ auto Ui::Impl::compose() -> void {
 	std::vector<FlameHeat> flame_heats;
 	std::map<size_t, shimmer::Wall> vessel_walls;
 	std::map<size_t, shimmer::Mouth> vessel_mouths; // (Stage 706) what each one's open mouth sends, by its body
+	std::vector<std::pair<size_t, std::string>> body_who; // (Stage 783) a body made by `thing` and its item
 	const auto thing = [&](const std::string &who, const char *role, OpticsBody::Shape shape, Rect r, float size, const char *surface, const char *light, bool in_hand) {
 		OpticsBody b;
 		b.shape = shape;
@@ -745,6 +746,7 @@ auto Ui::Impl::compose() -> void {
 		b.layer = in_hand ? 1 : 0;
 		b.id = std::hash<std::string>{}(who + "/" + role);
 		bodies.push_back(b);
+		body_who.emplace_back(bodies.size() - 1, who); // (Stage 783) whose it is
 		return bodies.size() - 1;
 	};
 	const auto bar = [&](const std::string &who, const char *role, float x0, float y0, float x1, float y1, float width, const char *surface, bool in_hand) {
@@ -1618,6 +1620,23 @@ auto Ui::Impl::compose() -> void {
 		for (size_t o = 0; o < view.items.size(); ++o) {
 			if (view.items[o].id == v.stands_in && vessel_body[o] >= 0) {
 				bodies[static_cast<size_t>(k)].within = vessel_body[o];
+				break;
+			}
+		}
+	}
+	// (Stage 783) a burner standing in a vessel: its bodies (its bottle, its flame) in it, as a vessel's
+	for (size_t i = 0; i < view.items.size(); ++i) {
+		const ItemView &v = view.items[i];
+		if (v.kind != "burner" || v.place != "in" || v.stands_in.empty() || (static_cast<int>(i) == drag && hand_has(drag))) {
+			continue;
+		}
+		for (size_t o = 0; o < view.items.size(); ++o) {
+			if (view.items[o].id == v.stands_in && vessel_body[o] >= 0) {
+				for (const auto &[k, who] : body_who) {
+					if (who == v.id && k < bodies.size()) {
+						bodies[k].within = vessel_body[o];
+					}
+				}
 				break;
 			}
 		}

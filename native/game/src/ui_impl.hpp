@@ -2459,6 +2459,10 @@ struct Ui::Impl {
 	bool could_join() const;
 	// a vessel that could stand in the other: glassware both, the other the larger
 	bool could_stand() const;
+	// (Stage 783) a spirit burner carried onto a vessel with the right button: the same panel, "stand it in" and "heat"
+	bool stands_burner(int carried, int target) const;
+	bool burner_panel() const { return panel && stands_burner(from, to); }
+	void press_burner_panel(float x, float y);
 	// the solids of the vessel being emptied, each with its button; by instruments (Stage 50) one button for them all,
 	// "solid", which names none of them
 	std::vector<std::pair<std::string, Rect>> tip_buttons() const;

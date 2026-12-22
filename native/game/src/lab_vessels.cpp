@@ -104,7 +104,7 @@ auto Lab::Impl::displaced_cm3(int outer, double y) const -> double {
 	const glass::Vessel *g = glass::find(o.glassware, o.nominal_ml);
 	double v = 0.0;
 	for (const Item &i : items) {
-		const glass::Vessel *inner = i.stands_in == outer && !i.retired ? glass::find(i.glassware, i.nominal_ml) : nullptr;
+		const glass::Vessel *inner = i.stands_in == outer && !i.retired ? outside_glass(i) : nullptr; // (Stage 783: a burner's too)
 		if (g != nullptr && inner != nullptr && y > g->floor) {
 			v += inner->outside_below(std::min(y, g->height) - g->floor);
 		}
@@ -844,7 +844,7 @@ auto Lab::Impl::shape_with(int index, const glass::Vessel *g) const -> Shape {
 	const Item &o = items[static_cast<size_t>(index)];
 	std::vector<const glass::Vessel *> key{ g, glass::find(o.glassware, o.nominal_ml) };
 	for (const Item &i : items) {
-		key.push_back(i.stands_in == index && !i.retired ? glass::find(i.glassware, i.nominal_ml) : nullptr);
+		key.push_back(i.stands_in == index && !i.retired ? outside_glass(i) : nullptr);
 	}
 	auto &kept = shaped_with[index];
 	if (kept.first == key) {
@@ -1018,6 +1018,7 @@ auto Lab::Impl::repoint_mouths() -> void {
 		}
 		x.mouth = moved;
 	}
+	repoint_burners(); // (Stage 783) and a burner's flame the gas it stands in
 }
 
 auto Lab::Impl::lifts(const Item &jar, std::string &why) const -> bool {

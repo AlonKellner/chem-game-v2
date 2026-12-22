@@ -1216,7 +1216,11 @@ auto Ui::Impl::box(std::string_view what, Rect &r) const -> bool {
 			buttons.push_back(report_check());
 		}
 		buttons.push_back(speed_rect());
-		if (panel) {
+		if (burner_panel()) { // (Stage 783: "heat" in the pour's place)
+			buttons.push_back(pour_button());
+			buttons.push_back(stand_button());
+			buttons.push_back(cancel_button());
+		} else if (panel) {
 			buttons.push_back(pour_button());
 			buttons.push_back(gentle_button());
 			buttons.push_back(cancel_button());

@@ -2772,6 +2772,14 @@ NASA Glenn's data, as ethanol's 2196 K): methanol 2151 K (its vapour 2222, as th
 **Their soot.** Methanol's none: one carbon, no carbon-carbon bond, a flame that is not luminous. Propan-2-ol's stands in
 as ethanol's (methane's, Stage 535). Not scored.
 
+## A burner stood in a vessel (Stage 783)
+
+**Designed, not measured.** A spirit burner's outside as it stands in a vessel (`data/flame.json` spirit.outside_mm): a
+cylinder 34 mm across and 29 mm tall, its bottle and collar as the screen draws them (Stage 124's 40 by 34 pixels at
+11.75 pixels a centimetre, glassware's scale). Its flame stands over it by its wick. A real lamp's 60 mL bottle is
+larger (some 50 to 60 mm across): the lab keeps the drawn size, so what it displaces and where its flame reads the gas
+it stands in are where the screen shows them (GAME_SPEC §20).
+
 ## A flame put out (Stage 770)
 
 **Takahashi, Linteris and Katta (2005).** Physical and chemical aspects of cup-burner flame extinguishment (NIST, the
