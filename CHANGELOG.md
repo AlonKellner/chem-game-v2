@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 701; a heap that goes, a pixel a picture)
+
+- `docs/TDD_701_A_HEAP_THAT_GOES.md` (GAME_SPEC §11, §18 SM1; the user, inbox request 164). A heap on a floor that melts
+  or dissolves is drawn going, its height falling by no more than a pixel a picture, and the stirred vortex over it with
+  it: heating_curve's step 12 (the last ice, 21.0 since Stages 675 and 693) reads 6.0, under main's 6.4. The picture
+  alone: no digest, reading or record moves.
+
 ## Unreleased (2026-12-21, Stage 693; a heap leaving its floor, a pixel a picture)
 
 - `docs/TDD_693_HEAP_BY_ITS_HEIGHT.md` (GAME_SPEC §11 What floats, §18 SM1; the inbox, request 153). Ice coming off a bath's
