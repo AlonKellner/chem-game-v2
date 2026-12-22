@@ -690,11 +690,21 @@ def queued_stages():
         return {str(e.get("stage") or L.stage_of(e["branch"]) or "") for e in q.items} - {""}
 
 
+def on_main(main, stages_of=None):
+    """(Stage 823, docs/TDD_823_ON_MAIN_HOLDS_NOTHING.md) The stages landed for `by_below`: those MAIN's CHANGELOG released,
+    and those whose Unreleased entry is on main already (a stage that rode another's land unnamed: its commits are on
+    main). 787 rode 815's land at 21:14 on 12-22, then left the queue on its own gate: every branch that merged main
+    after it held "made on Stage 787, not landed" (816, 713 at 21:35)."""
+    stages_of = stages_of or stages_in
+    return stages_of(main, RELEASED) | stages_of(main, UNRELEASED)
+
+
 def hold_stacked(board, aboard=()):
     """`by_below` on main as it is, the held said once a tip."""
     if not board or LAND_BELOW == "0":
         return board
-    ride, held = by_below(board, stages_in(L.out("rev-parse", L.MAIN), RELEASED), aboard)
+    main = L.out("rev-parse", L.MAIN)
+    ride, held = by_below(board, on_main(main), aboard)
     queued = queued_stages() if held else set()
     for e, under in held:
         lost = [n for n in under if n not in queued]  # (Stage 794) a stage below left the queue: none lands it for this one
@@ -3140,11 +3150,15 @@ SELF_TESTED = os.environ.get("LAND_SELF_TESTED", "1")
 SELF_TESTED_PATHS = ("tools/", ".github/", "docs/")
 SELF_TESTED_FILES = ("Makefile", "CLAUDE.md") + VERSION_FILES
 RECORD_PATHS = re.compile(r"^(bench/|data/pace\.json$|data/times\.json$)")
+# (Stage 816; Gate and the inbox, 2026-12-22 21:30) the gate's own files: a change to them waits for one real gate run
+# (815 changed gate.yml and landed on its self-tests; its first draft, every self-test passing, would have stopped all gates)
+GATE_OWN = re.compile(r"^(\.github/workflows/|tools/(gate_cache|impact|commit_gate)\.py$|tools/gate_env\.sh$)")
 
 
 def self_testable(files):
-    """(Stage 811) Whether a change of FILES is tooling alone: its self-tests its gate."""
-    return bool(files) and all(f.startswith(SELF_TESTED_PATHS) or f in SELF_TESTED_FILES for f in files)
+    """(Stage 811) Whether a change of FILES is tooling alone: its self-tests its gate. (Stage 816) Not the gate's own."""
+    return bool(files) and all((f.startswith(SELF_TESTED_PATHS) or f in SELF_TESTED_FILES) and not GATE_OWN.match(f)
+                               for f in files)
 
 
 def records_changed(files):
@@ -3910,6 +3924,9 @@ def self_tests():
     assert by_below([at[676], at[668]], {"667"}, unreleased=below) == ([at[668], at[676]], []), "behind the one it is made on"
     assert by_below([at[676]], {"667", "668"}, unreleased=below) == ([at[676]], []), "landed: it rides"
     assert by_below([at[676]], {"667"}, [668], unreleased=below) == ([at[676]], []), "on the train it is stacked on"
+    assert on_main("a", lambda r, p: stages_in(r, p, log_of.get)) == {"667", "668"}, "(Stage 823) unreleased on main: landed"
+    assert by_below([at[676]], on_main("a", lambda r, p: stages_in(r, p, log_of.get)) | {"667"},
+                    unreleased=below) == ([at[676]], []), "(Stage 823) 668's entry on main: 676 rides"
     ran = []
     again("/x/train.py", execv=lambda exe, argv: ran.append(argv))
     assert ran == [[sys.executable, "-I", "/x/train.py", "conduct"]], ran
@@ -4600,6 +4617,8 @@ def self_test_811():
         assert any("reaches the game's binaries" in x for x in said), said
         DIRECT_SAID.clear()
         assert not direct_land(e, "tools", own_of=lambda t: ["native/CMakeLists.txt", "tools/x.py"], **common), "not tooling"
+        assert not self_testable([".github/workflows/gate.yml"]) and not self_testable(["tools/gate_cache.py", "docs/a.md"])
+        assert self_testable(["tools/train.py", ".github/CODEOWNERS"]), "(Stage 816) the gate's own files alone wait"
         assert not direct_land(e, "game", own_of=lambda t: ["docs/a.md"], **common), "a game lane's: its real gate"
         passed = lambda t: ("passed", "J", "u", "")
         assert not direct_land(e, "game", **dict(common, gate=passed), own_of=lambda t: ["native/x.cpp", "bench/verify/alum.points.jsonl"])
