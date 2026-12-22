@@ -2,14 +2,14 @@
 	"format": "chem-smooth-record/1",
 	"id": "ammine",
 	"unresolved": 0,
-	"million_samples": 42,
+	"million_samples": 45,
 	"rows": [
 		{
 			"step": 5,
 			"title": "Water",
 			"thing": "beaker",
-			"frames": 2,
-			"eye": 49.2,
+			"frames": 1,
+			"eye": 44.9,
 			"tiles": 1
 		},
 		{
@@ -17,7 +17,7 @@
 			"title": "Deep blue",
 			"thing": "beaker",
 			"frames": 1,
-			"eye": 24.3,
+			"eye": 24.5,
 			"tiles": 1
 		},
 		{
@@ -25,7 +25,7 @@
 			"title": "Into the ice bath",
 			"thing": "beaker",
 			"frames": 1,
-			"eye": 137.6,
+			"eye": 137.0,
 			"tiles": 2
 		},
 		{
@@ -33,7 +33,7 @@
 			"title": "Crystals",
 			"thing": "beaker",
 			"frames": 1,
-			"eye": 157.7,
+			"eye": 159.4,
 			"tiles": 2
 		},
 		{
@@ -41,8 +41,35 @@
 			"title": "Out of the bath",
 			"thing": "beaker",
 			"frames": 1,
-			"eye": 15.9,
+			"eye": 16.0,
 			"tiles": 4
+		},
+		{
+			"step": 13,
+			"title": "Until it has run through",
+			"thing": "crucible",
+			"frames": 1,
+			"eye": 143.8,
+			"tiles": 4,
+			"owner": "Smooth: fix-forward of Stage 691 (inbox question 178): a vessel under a hand held over its mouth (Stage 647) drawn as it is; a tip's or pour's arrival over time"
+		},
+		{
+			"step": 14,
+			"title": "The rest",
+			"thing": "crucible",
+			"frames": 1,
+			"eye": 135.8,
+			"tiles": 4,
+			"owner": "Smooth: fix-forward of Stage 691 (inbox question 178): a vessel under a hand held over its mouth (Stage 647) drawn as it is; a tip's or pour's arrival over time"
+		},
+		{
+			"step": 15,
+			"title": "Until it has run through",
+			"thing": "crucible",
+			"frames": 1,
+			"eye": 21.0,
+			"tiles": 3,
+			"owner": "Smooth: fix-forward of Stage 691 (inbox question 178): a vessel under a hand held over its mouth (Stage 647) drawn as it is; a tip's or pour's arrival over time"
 		},
 		{
 			"step": 28,

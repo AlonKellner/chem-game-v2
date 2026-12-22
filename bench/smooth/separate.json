@@ -19,6 +19,24 @@
 			"frames": 6,
 			"eye": 29.8,
 			"tiles": 3
+		},
+		{
+			"step": 6,
+			"title": "The rest of the powder",
+			"thing": "funnel",
+			"frames": 1,
+			"eye": 37.6,
+			"tiles": 11,
+			"owner": "Smooth: fix-forward of Stage 691 (inbox question 178): a vessel under a hand held over its mouth (Stage 647) drawn as it is; a tip's or pour's arrival over time"
+		},
+		{
+			"step": 7,
+			"title": "Until it has drained",
+			"thing": "funnel",
+			"frames": 1,
+			"eye": 95.7,
+			"tiles": 5,
+			"owner": "Smooth: fix-forward of Stage 691 (inbox question 178): a vessel under a hand held over its mouth (Stage 647) drawn as it is; a tip's or pour's arrival over time"
 		}
 	]
 }
