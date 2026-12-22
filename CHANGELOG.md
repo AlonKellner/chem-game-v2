@@ -9,7 +9,7 @@
 - `tools/reads_audit.py` writes the names of the entries it stopped and takes a runner's share (`--part K/N`). The 271 that Stage 678's audit stopped or could not run, audited again for up to 300 s on the runners: none
   reads a file of the repository that its key does not name.
 
-## Unreleased (2026-12-21, Stage 678; what the commit gate's budget leaves)
+## 0.688.6 (2026-12-21, Stage 678; what the commit gate's budget leaves)
 
 - `docs/TDD_678_WHAT_THE_BUDGET_LEAVES.md`. Tooling only: no behaviour of the lab and no record moves.
 - **An entry this Mac never timed costs what GitHub's runners measured** (fetched once a day), not a guess of 5 s: a change
@@ -28,7 +28,7 @@
 - **A text given to `make`** (`SUMMARY=`, `QUESTION=`, `WHY=`, ...) **reaches its tool letter by letter**: "$10" arrived as "0".
 - **One full smooth walk a stage** (the user, 2026-12-21; `docs/WORKFLOW.md`): a second one is warned of as it starts.
 
-## Unreleased (2026-12-21, Stage 682; remote runs give way to the trains)
+## 0.688.5 (2026-12-21, Stage 682; remote runs give way to the trains)
 
 - `docs/TDD_682_REMOTE_RUNS_GIVE_WAY.md`. Tooling only: no behaviour of the lab and no record moves.
 - **A remote run of more than one job is held on this Mac** while a train is at GitHub's twenty runners and remote runs
