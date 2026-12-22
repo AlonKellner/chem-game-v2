@@ -55,4 +55,5 @@ standing, sides owned by Sep and dew's heap by Pack, so the daily walk holds all
 |---|---|
 | The watched step and the walk's list | done |
 | The nine walked on the runners, their rows listed for the user | done: two rows (§4), inbox question 175 |
+| Walked again on the tip merged with main (run 51006816734, 8 runner-minutes) | done: all nine held to their records |
 | Their records written | done: the user, 2026-12-22 (question 175), "all as recommended": the two rows standing, sides owned by Sep, dew's heap by Pack |
