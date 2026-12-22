@@ -36,6 +36,8 @@ public:
 	Profile(std::vector<Segment> segments, double foot_k, double split, double wet_k, double dry_k, std::vector<double> reads = {}, double resolution = 0.0);
 	// (the profile of the cells' own sources alone, before WP3 bounds it: for its self-test)
 	double sourced_at(double s) const { return fitted(s); }
+	// (Stage 653) its lowest and highest over its length, exact: each piece's ends and the one height it may turn at
+	void fitted_range(double &lo, double &hi) const;
 
 	double length() const { return ends_.empty() ? 0.0 : ends_.back(); }
 	double split() const { return split_; }
@@ -53,6 +55,9 @@ public:
 	// each cell's source (W/m: positive, its glass warmer than steady)
 	double wet_source() const { return wet_q_; }
 	double dry_source() const { return dry_q_; }
+	// (Stage 663) the glass's own conductance at a junction (W/K: 0 the foot, 1 the split): what a kelvin there drives
+	// into the glass on each side of it, K A m (K A / L on a stretch shorter than its decay length), summed
+	double admittance_w_k(int junction) const;
 	// (WP3) the lowest and highest of what the glass touches and holds (K: its foot, its cells, what each stretch
 	// exchanges with inside and out, each wider by the resolution); the heights it is held within them at; and one
 	// where it is held there, nought where the cells' own sources keep within them

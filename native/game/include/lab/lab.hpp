@@ -245,6 +245,8 @@ struct ItemView {
 	double bed_share = 0.5;
 	// (Stage 554) what rests in it has grown into one piece: it neither pours nor slumps
 	bool block = false;
+	// (Stage 661) and it has let go of its glass, melted at its faces: one free piece, afloat where its liquid bears it
+	bool let_go = false;
 	// how much of a heap's slope what rests in it keeps: all of it at a heap's packing, none once it is a block (what filled
 	// its pores did so to its liquid's surface, level)
 	double heaps() const;
@@ -554,6 +556,10 @@ struct ItemView {
 // its wall's knots, none under nought, summed to its mol (to a billionth), and none at a knot its own cell does not own
 // (its wet wall's under its split, its dry wall's over it). "" where it holds; else what fails
 std::string check_WP2(const ItemView &v);
+// (Stage 661, GAME_SPEC §18 H4) a block is held where it froze until it melts: between two views of one vessel a step or
+// more apart, a block is off its floor only once it has let go, and it lets go only where its solid fell (it melted at
+// its faces). "" where it holds; else what fails
+std::string check_H4(const ItemView &before, const ItemView &after);
 
 // What the lab says happened (GAME_SPEC §13.4), at a level the player may
 // silence: a detail, an event, a warning, a danger.
