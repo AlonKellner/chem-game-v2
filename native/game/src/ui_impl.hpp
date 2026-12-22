@@ -919,8 +919,15 @@ struct Ui::Impl {
 		int count = 0; // its layers at its last step (one: a liquid all one; none: no liquid)
 		struct Arriving { int from_floor = 0; double since = 0.0, ml = 0.0; }; // (ml: what its layer gained; under nought: lost)
 		std::vector<Arriving> arriving; // what has yet to be drawn come, or gone, each in its layer from the floor
+		// (Stage 720, SM1) its solids as its liquid: what a command gives or takes at once (a tip) is drawn arriving, or
+		// leaving, over TIP_S; each species' share, so a heap tipped out whole is drawn going, its colour its own
+		double solid = 0.0; // its solids at its last step, mL
+		std::vector<SubstanceView> solids; // and each of them (its contents' solids, not its wall's)
+		struct Heaped { double since = 0.0; std::vector<SubstanceView> of; bool bare = false, gained = false; }; // (bare: from or to no solid at all: a pile from nothing, its height as its volume's cube root) // (of: each species' gain; under nought: loss)
+		std::vector<Heaped> heaped;
 	};
 	static constexpr double ARRIVE_S = 0.3;
+	static constexpr double TIP_S = 0.4; // (Stage 720; inbox question 213) a tip's heap leaving and arriving (a design number)
 	static constexpr double RUNS_ON_S = 0.1; // steps noted further apart than this, on the screen's clock, are no flow (a design number)
 	bool arriving() const; // a layer is still coming in some vessel (the screen is composed at every frame until it is in)
 	std::map<std::string, Flowing> flowing; // (the lab drawn's; the other face's its own)

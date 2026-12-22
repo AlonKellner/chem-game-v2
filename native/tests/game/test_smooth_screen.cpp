@@ -1319,6 +1319,44 @@ TEST_CASE("smooth: more of the same liquid poured in at once raises the surface 
 	CHECK(most[1] < 0.2 * (stood[1] - was[1]));
 }
 
+TEST_CASE("smooth: a heap tipped out whole leaves its jar and lands in the flask over the 0.4 s of a tip, not in a frame (Stage 720)") {
+	namespace L = lab::optics_layout;
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/fizz.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const double frame = 1.0 / 60.0;
+	const auto heap = [&](const char *id) { // a vessel's heap as drawn: its pile's height, cm (lie 23)
+		const lab::OpticsScene &scene = ui->optics();
+		const int b = lab::optics_body(scene, id);
+		REQUIRE(b >= 0);
+		return static_cast<double>(scene.lies[static_cast<size_t>(b) * L::SHAPE_BLOCK * 4 + 23]);
+	};
+	for (int k = 0; k < 30; ++k) {
+		ui->frame(frame);
+	}
+	const double stood[2] = { heap("jar"), heap("flask") };
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "tip", "from": "jar", "to": "flask", "all": true})", why), why);
+	double was[2] = { stood[0], stood[1] }, most[2] = { 0.0, 0.0 };
+	int moving[2] = { 0, 0 };
+	for (int k = 0; k < 40; ++k) {
+		ui->frame(frame);
+		const double now[2] = { heap("jar"), heap("flask") };
+		for (int i = 0; i < 2; ++i) {
+			most[i] = std::max(most[i], std::fabs(now[i] - was[i]));
+			moving[i] += std::fabs(now[i] - was[i]) > 1e-6 ? 1 : 0;
+			was[i] = now[i];
+		}
+	}
+	MESSAGE("the jar's heap: from " << stood[0] << " to " << was[0] << " cm, in a frame by at most " << most[0] << " (" << moving[0] << " frames); the flask's: from " << stood[1] << " to " << was[1] << ", at most " << most[1] << " (" << moving[1] << " frames)");
+	CHECK(was[0] < 0.01); // the jar emptied
+	CHECK(stood[0] > 0.5);
+	CHECK(was[1] > stood[1] + 0.5); // the flask has it
+	CHECK(most[0] < 0.2 * (stood[0] - was[0]));
+	CHECK(most[1] < 0.2 * (was[1] - stood[1]));
+	CHECK(moving[0] >= 12); // (0.4 s: some 24 frames)
+	CHECK(moving[1] >= 12);
+}
+
 // (Stage 666) a command run with no step (the clock standing: paused, or a tutorial's step asking for a gesture) changes a
 // vessel at once too: noted only at a step, the pipette drawn up in vinegar's first step was drawn coming in two seconds on,
 // in the flask's neck, as it ran out (vinegar 3, hardness 2)
