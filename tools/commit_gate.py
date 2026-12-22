@@ -60,7 +60,8 @@ def runners_of(value):
 RUNNERS = runners_of(os.environ.get("CI_RUNNERS"))  # (Stage 408) GitHub's Linux runners at once; (Stage 729) the variable's
 SHARE_BESIDE = 3 if RUNNERS < 40 else 6  # (Stage 501, docs/TDD_501_SHARE_BY_RUNNING.md) a run's shards at once beside a train, while the
 OTHERS_RUN = RUNNERS - 6  # others' jobs a runner runs leave them of this many (14 of 20; Stage 722: 34 of 40)
-TRAIN_NEEDS = 14  # a train's full gate at once: its 12 shards, its build (a stacked train's) and the Godot job
+TRAIN_SHARDS = 24 if RUNNERS >= 40 else 12  # (Stage 735) preland.yml's linux-shards, by the same variable
+TRAIN_NEEDS = TRAIN_SHARDS + 2  # a train's full gate at once: its shards, its build (a stacked train's) and the Godot job
 
 
 def gh_api(repo):
@@ -317,23 +318,23 @@ def decide(api, sha, before):
 
 
 def self_test():
-    global RUNNERS, SHARE_BESIDE, OTHERS_RUN
-    live = (RUNNERS, SHARE_BESIDE, OTHERS_RUN)
+    global RUNNERS, SHARE_BESIDE, OTHERS_RUN, TRAIN_NEEDS
+    live = (RUNNERS, SHARE_BESIDE, OTHERS_RUN, TRAIN_NEEDS)
     # (Stage 722) the arithmetic held on the twenty runners it was written for; the live counts after
-    RUNNERS, SHARE_BESIDE, OTHERS_RUN = 20, 3, 14
+    RUNNERS, SHARE_BESIDE, OTHERS_RUN, TRAIN_NEEDS = 20, 3, 14, 14
     try:
         bad = self_test_shares()
     finally:
-        RUNNERS, SHARE_BESIDE, OTHERS_RUN = live
+        RUNNERS, SHARE_BESIDE, OTHERS_RUN, TRAIN_NEEDS = live
     RUNNERS = runners_of("40")  # (Stage 729) forty where the variable says so
-    SHARE_BESIDE, OTHERS_RUN = 6, RUNNERS - 6
+    SHARE_BESIDE, OTHERS_RUN, TRAIN_NEEDS = 6, RUNNERS - 6, 26
     try:
         if share_now(12, train=lambda: True, held=lambda: (0, {}, 0))[0] != 12:
             bad.append("(Stage 722) on 40 runners a run beside an idle train's gate is not given its 12 shards")
         if share_now(12, train=lambda: True, held=lambda: (40, {"stage.yml": 40}, 20))[0] != 6:
             bad.append("(Stage 722) on 40 runners, others holding 40 (20 running): not SHARE_BESIDE's 6")
     finally:
-        RUNNERS, SHARE_BESIDE, OTHERS_RUN = live
+        RUNNERS, SHARE_BESIDE, OTHERS_RUN, TRAIN_NEEDS = live
     if [runners_of(v) for v in (None, "", "x", "40", "7", "9999")] != [20, 20, 20, 40, 20, 500]:
         bad.append("(Stage 729) runners_of: 20 unset or not a number, 20 to 500")
     if bad:

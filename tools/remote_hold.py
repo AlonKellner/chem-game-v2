@@ -39,8 +39,10 @@ def runners_here():
 
 
 def remote_most():
-    """The remote runs' jobs beside a train: the runners less a train's 14 (commit_gate.TRAIN_NEEDS), 6 of 20."""
-    return int(os.environ.get("REMOTE_MOST") or runners_here() - 14)
+    """The remote runs' jobs beside a train: the runners less a train's needs (commit_gate's: 14 of 20, 6 left; (Stage
+    735) 26 of 40, 14 left)."""
+    n = runners_here()
+    return int(os.environ.get("REMOTE_MOST") or n - ((24 if n >= 40 else 12) + 2))
 
 
 REMOTE_MOST = 6  # (of twenty runners; remote_most() says it for the runners there are, Stage 729)
