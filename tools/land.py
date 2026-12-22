@@ -1263,6 +1263,36 @@ def carry_held(files, run=None, mac=None, mark=None, key=None):
     return True
 
 
+def smooth_held(branch, files, base=None):
+    """(Stage 696; the inbox, question 173) Whether each smooth record the branch changes (FILES) was walked on a commit
+    at or past BASE (the main it last merged: their merge base): one walked before may hide rows main made since (Stage
+    588). LAND_SMOOTH_STALE=1: queued all the same, said."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import smooth_record
+    if not any(f.startswith("bench/smooth/") for f in files):
+        return True
+    base = base or out("merge-base", "HEAD", MAIN)
+
+    def at(rev):
+        def read(path):
+            got = git("show", f"{rev}:{path}", check=False)
+            try:
+                return json.loads(got.stdout) if got.returncode == 0 else None
+            except ValueError:
+                return None
+        return read
+    stale = smooth_record.records_stale(files, base, at(MAIN), at("HEAD"),
+                                        lambda a, b: git("merge-base", "--is-ancestor", a, b, check=False).returncode == 0)
+    if not stale:
+        return True
+    for line in smooth_record.stale_said(branch, stale):
+        print(line)
+    if os.environ.get("LAND_SMOOTH_STALE", "") == "1":
+        print("land: queued all the same (LAND_SMOOTH_STALE=1)")
+        return True
+    return False
+
+
 def pace_held(files, run=None, mac=None, tool=None, mark=None):
     """(Stage 676) Whether the short experiments' instructions hold on this tree's build (make pace-hold, about a minute),
     where FILES, the branch's own, can move them. GitHub's runners count no instructions, and the commit gate's budget
@@ -1350,6 +1380,8 @@ def land(args):
                 # it rides alone (its train's gate its own), else asks its gate and holds it until it passes
                 print(f"land: no gate judges {tip[:9]}: it boards at once where it rides alone; beside others, the "
                       f"conductor asks its gate and holds it until it passes (at most {train.OWN_GATE_WAIT_S / 60:.0f} min)")
+        if not smooth_held(b, out("diff", "--name-only", "main...HEAD").splitlines()):
+            return 1
         if not pace_held(out("diff", "--name-only", "main...HEAD").splitlines()):
             return 1
         if not carry_held(out("diff", "--name-only", "main...HEAD").splitlines()):

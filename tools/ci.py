@@ -1339,6 +1339,22 @@ def self_test_337():
     assert remote_known("m5", "o/r", down, None, first_parent=lambda sha: set()) is None
     assert list(known_failures("m5", lookup=down, failures=lambda run: {}, say=said_down.append, before=lambda: kept_known)) == ["carry_record"]
     assert "carry_record" in said_down[0], said_down
+    # (Stage 699) a remote run's failure cleared by main's newest verification past it that ran and passed it; kept where
+    # that run is older than the remote run's commit, or did not run it
+    def both(p):
+        if "/commits/" in p:
+            return commits[p.rsplit("/", 1)[1]]
+        if "remote.yml" in p:
+            return {"workflow_runs": rruns}
+        return {"workflow_runs": [{"id": 40, "head_sha": "m6", "conclusion": "failure", "created_at": "2026-12-09T01:00:00Z"}]
+                if "verify-main" in p else []}
+    after = {**rfails, 40: {"entries": {"asan": ["g.1"]}, "ran": {"asan": ["carry_record", "g.1"]}}}
+    later = lambda a, b: (a, b) in {("m5", "m6"), ("m6", "m6")} or a == b
+    got = known_failures("m6", lookup=both, failures=lambda run: after[run], ancestor=later, first_parent=lambda sha: {"m6", "m5", "m4"})
+    assert sorted(got) == ["g.1"], got
+    after[40] = {"entries": {"asan": ["g.1"]}, "ran": {"asan": ["g.1"]}}
+    got = known_failures("m6", lookup=both, failures=lambda run: after[run], ancestor=later, first_parent=lambda sha: {"m6", "m5", "m4"})
+    assert sorted(got) == ["carry_record", "g.1"], got
     # (Stage 678) a run's commit read from this machine's git, as GitHub gives it; none that is not here
     head = git_out("rev-parse", "HEAD").strip()
     assert [p["sha"] for p in commit_here(head)["parents"]] == git_out("rev-parse", "HEAD^@").split() and commit_here("0" * 40) is None
@@ -1869,6 +1885,21 @@ def self_test_391():
     import contextlib
     import io
     import tempfile
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import commit_gate
+    kept = commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN
+    # (Stage 722) its numbers are twenty runners': pinned to them (commit_gate's own self-test holds the forty's)
+    commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN = 20, 3, 14
+    try:
+        self_test_391_shares()
+    finally:
+        commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN = kept
+
+
+def self_test_391_shares():
+    import contextlib
+    import io
+    import tempfile
     with contextlib.redirect_stderr(io.StringIO()):
         none = lambda: (0, {})
         assert parallel_of("asan", "refs/heads/main", 10, lambda: True, none) == SANITIZER_YIELD
@@ -2148,12 +2179,14 @@ def known_failures(main_sha, lookup=None, failures=None, ancestor=None, log=None
     failures = failures or (lambda run: run_failures(run, lookup=None))
     ancestor = ancestor or (lambda a, b: subprocess.run(["git", "-C", ROOT, "merge-base", "--is-ancestor", a, b],
                                                        capture_output=True).returncode == 0)
-    known = {}
+    known, newest_runs = {}, []
     for wf in KNOWN_WORKFLOWS:
         got = lookup(f"repos/{r}/actions/workflows/{wf}/runs?branch=main&status=completed&per_page={depth}")
         runs = [w for w in got.get("workflow_runs", []) if w.get("conclusion") in ("success", "failure")
                 and w.get("head_sha") and ancestor(w["head_sha"], main_sha)]
         runs.sort(key=lambda w: w.get("created_at", ""), reverse=True)
+        if runs:
+            newest_runs.append(runs[0])
         if not runs or runs[0].get("conclusion") == "success":
             continue
         newest = failures(runs[0]["id"])
@@ -2178,6 +2211,18 @@ def known_failures(main_sha, lookup=None, failures=None, ancestor=None, log=None
     if shown is None:  # (Stage 678) not read: what they last showed stands, a day at most (forgiven's own bound)
         shown = {n: i for n, i in ((before or known_before)() or {}).items() if i.get("workflow") == "remote.yml"}
         (say or (lambda t: print(t, file=sys.stderr, flush=True)))(f"the remote runs on main's tip not read: kept as known before: {', '.join(sorted(shown)) or 'none'}")
+    # (Stage 699; the inbox, request 183) a remote run's failure cleared where the newest of main's own verifications,
+    # on a main at or past the commit it failed on, ran the entry and passed it: carry_record stayed an alarm from a
+    # remote run of the evening before, though main's verification passed it after Stage 671
+    read = {}
+    for n, info in list(shown.items()):
+        for w in newest_runs:
+            if not (info.get("run_sha") and ancestor(info["run_sha"], w["head_sha"])):
+                continue
+            f = read.setdefault(w["id"], failures(w["id"]))
+            if any(n in v for v in f.get("ran", {}).values()) and not any(n in v for v in f.get("entries", {}).values()):
+                shown.pop(n)
+                break
     for n, info in shown.items():
         known.setdefault(n, info)
     return known
