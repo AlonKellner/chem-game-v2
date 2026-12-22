@@ -57,6 +57,19 @@ const Data &data() {
 		o.inception_m_s = jet.at("inception_m_s").get<double>();
 		o.splash_efficiency = jet.at("splash").at("efficiency").get<double>();
 		o.splash_hz = jet.at("splash").at("hz").get<double>();
+		const auto &wall = j.at("wall");
+		o.glass_e_pa = wall.at("young_pa").get<double>();
+		o.glass_kg_m3 = wall.at("kg_m3").get<double>();
+		o.glass_poisson = wall.at("poisson").get<double>();
+		o.loading = wall.at("loading").get<double>();
+		o.mode_q = wall.at("q").get<double>();
+		o.mode_gain = wall.at("gain").get<double>();
+		const auto &boil = j.at("boil");
+		o.collapse_subcooling_k = boil.at("collapse_subcooling_k").get<double>();
+		o.burble_efficiency = boil.at("burble").at("efficiency").get<double>();
+		o.burble_hz = boil.at("burble").at("hz").get<double>();
+		o.cloud_q = boil.at("cloud").at("q").get<double>();
+		o.cloud_gain = boil.at("cloud").at("gain").get<double>();
 		o.air_kg_m3 = j.at("air_kg_m3").get<double>();
 		o.jet_least_m = jet.at("bubble").at("least_m").get<double>();
 		o.jet_most_m = jet.at("bubble").at("most_m").get<double>();
@@ -156,6 +169,47 @@ double splash_pa(double ml_s, double m_s, double rho) {
 	return std::sqrt(power * d.air_kg_m3 * d.air_sound / (2.0 * PI * d.listener_m * d.listener_m));
 }
 
+double wood_m_s(double void_share, double rho, double liquid_m_s, double pressure_pa) {
+	const double a = std::clamp(void_share, 0.0, 0.5);
+	const double compliance = a / pressure_pa + (1.0 - a) / (rho * liquid_m_s * liquid_m_s);
+	return 1.0 / std::sqrt((1.0 - a) * rho * compliance);
+}
+
+double cloud_hz(double void_share, double depth_m, double rho, double pressure_pa) {
+	if (!(void_share > 0.0) || !(depth_m > 0.0)) {
+		return 0.0;
+	}
+	return wood_m_s(void_share, rho, data().liquid_sound, pressure_pa) / (4.0 * depth_m);
+}
+
+// French 1983 (Am. J. Phys. 51, 688), a wine glass's: f_n = (1 / 2 pi) (h / R^2) sqrt(E / 3 rho (1 - nu^2))
+// n (n^2 - 1) / sqrt(n^2 + 1), over sqrt(1 + alpha rho_l R / (n rho h) (d / H)^4) with liquid to a depth d of H
+double wall_mode_hz(int n, double radius_m, double height_m, double wall_m, double depth_m, double rho) {
+	const Data &d = data();
+	if (!(radius_m > 0.0) || !(height_m > 0.0) || !(wall_m > 0.0) || n < 2) {
+		return 0.0;
+	}
+	const double nn = static_cast<double>(n);
+	const double dry = wall_m / (radius_m * radius_m) * std::sqrt(d.glass_e_pa / (3.0 * d.glass_kg_m3 * (1.0 - d.glass_poisson * d.glass_poisson))) *
+	                   nn * (nn * nn - 1.0) / std::sqrt(nn * nn + 1.0) / (2.0 * PI);
+	const double fill = std::clamp(depth_m / height_m, 0.0, 1.0), fill4 = fill * fill * fill * fill;
+	return dry / std::sqrt(1.0 + d.loading * rho * radius_m / (nn * d.glass_kg_m3 * wall_m) * fill4);
+}
+
+double collapse_radius(double departure_m, double subcooled_k) {
+	const double k = data().collapse_subcooling_k;
+	return subcooled_k > k ? departure_m * k / subcooled_k : departure_m;
+}
+
+double burble_pa(double per_s, double radius_m, double rise_m, double rho) {
+	const Data &d = data();
+	if (!(per_s > 0.0) || !(radius_m > 0.0) || !(rise_m > 0.0)) {
+		return 0.0;
+	}
+	const double power = d.burble_efficiency * rho * chem::STANDARD_GRAVITY * per_s * 4.0 / 3.0 * PI * radius_m * radius_m * radius_m * rise_m;
+	return std::sqrt(power * d.air_kg_m3 * d.air_sound / (2.0 * PI * d.listener_m * d.listener_m));
+}
+
 // a quarter-wave column: f = c / 4 (L + 0.6133 a) (Levine and Schwinger's end of an unflanged pipe); its Q by what the
 // mouth radiates, a wave's energy back from it |R|^2 = 1 - (k a)^2 a round trip: Q = pi / (k a)^2
 Column column(double length_m, double mouth_m) {
@@ -225,18 +279,40 @@ bool Mixer::silent() const {
 	return rings_.empty() && pulses_.empty() && std::none_of(tracks_.begin(), tracks_.end(), [](const Track &t) { return t.used; });
 }
 
-// its column's resonator (RBJ's band-pass, its peak 0 dB) at the column it has now; none where it is shut or full
-void Mixer::tune_column(Track &t, int rate) const {
-	const Column c = column(t.now.column_m, t.now.mouth_m);
-	if (!(c.hz > 0.0) || c.hz >= 0.45 * rate) {
-		t.ring_gain = 0.0;
+void Mixer::Resonator::tune(double hz, double q, double gain_at, int rate) {
+	if (!(hz > 0.0) || hz >= 0.45 * rate || !(q > 0.0)) {
+		gain = 0.0;
 		return;
 	}
-	const double w = 2.0 * PI * c.hz / rate, alpha = chem::portable::sin(w) / (2.0 * c.q), a0 = 1.0 + alpha;
-	t.b0 = alpha / a0;
-	t.a1 = -2.0 * chem::portable::cos(w) / a0;
-	t.a2 = (1.0 - alpha) / a0;
-	t.ring_gain = data().column_gain;
+	const double w = 2.0 * PI * hz / rate, alpha = chem::portable::sin(w) / (2.0 * q), a0 = 1.0 + alpha;
+	b0 = alpha / a0;
+	a1 = -2.0 * chem::portable::cos(w) / a0;
+	a2 = (1.0 - alpha) / a0;
+	gain = gain_at;
+}
+
+double Mixer::Resonator::run(double x) {
+	if (!rung()) {
+		return 0.0;
+	}
+	const double r = b0 * x + z1;
+	z1 = -a1 * r + z2;
+	z2 = -b0 * x - a2 * r;
+	if (x == 0.0 && std::abs(z1) < 1e-12 && std::abs(z2) < 1e-12) {
+		z1 = z2 = 0.0; // (rung out: exact silence again, AU1)
+	}
+	return gain * r;
+}
+
+// its resonators at what it has now: its open column (none shut or full) and its bubbly liquid (none without steam)
+void Mixer::tune(Track &t, int rate) const {
+	const Data &d = data();
+	const Column c = column(t.now.column_m, t.now.mouth_m);
+	t.column.tune(c.hz, c.q, d.column_gain, rate);
+	t.cloud.tune(cloud_hz(t.now.steam_void, t.now.depth_m, t.now.rho, t.now.pressure_pa), d.cloud_q, d.cloud_gain, rate);
+	for (size_t i = 0; i < t.modes.size(); ++i) {
+		t.modes[i].tune(wall_mode_hz(static_cast<int>(i) + 2, t.now.wall_radius_m, t.now.wall_height_m, t.now.wall_m, t.now.depth_m, t.now.rho), d.mode_q, d.mode_gain, rate);
+	}
 }
 
 void Mixer::spawn_ring(size_t slot, double radius, int rate, double excitation) {
@@ -299,6 +375,7 @@ void Mixer::render(float *lr, int frames, int rate) {
 	const double glide = 1.0 - chem::portable::exp(-BLOCK * dt / d.glide_s);
 	const double gain_glide = 1.0 - chem::portable::exp(-dt / d.gain_glide_s);
 	const double splash_lp = 1.0 - chem::portable::exp(-2.0 * PI * d.splash_hz * dt);
+	const double burble_lp = 1.0 - chem::portable::exp(-2.0 * PI * d.burble_hz * dt);
 	const auto toward = [&](double &now, double to) {
 		now += (to - now) * glide;
 		if (std::abs(to - now) <= 1e-9 * std::max(1.0, std::abs(to))) {
@@ -318,6 +395,13 @@ void Mixer::render(float *lr, int frames, int rate) {
 				toward(t.now.subcooled_pa, t.to.subcooled_pa);
 				toward(t.now.jet_ml_s, t.to.jet_ml_s);
 				toward(t.now.drops_per_s, t.to.drops_per_s);
+				toward(t.now.subcooled_k, t.to.subcooled_k);
+				toward(t.now.steam_void, t.to.steam_void);
+				toward(t.now.steam_rise_m, t.to.steam_rise_m);
+				t.now.depth_m = t.to.depth_m;
+				t.now.wall_radius_m = t.to.wall_radius_m;
+				t.now.wall_height_m = t.to.wall_height_m;
+				t.now.wall_m = t.to.wall_m;
 				if (!t.gone) { // (a vessel gone keeps its column while it rings out)
 					toward(t.now.column_m, t.to.column_m);
 					t.now.mouth_m = t.to.mouth_m;
@@ -337,8 +421,8 @@ void Mixer::render(float *lr, int frames, int rate) {
 				const double angle = (t.now.pan + 1.0) * PI / 4.0;
 				t.left = chem::portable::cos(angle);
 				t.right = chem::portable::sin(angle);
-				tune_column(t, rate);
-				if (t.gone && quiet(t.now) && t.voices == 0 && t.z1 == 0.0 && t.z2 == 0.0) {
+				tune(t, rate);
+				if (t.gone && quiet(t.now) && t.voices == 0 && !t.column.ringing() && !t.cloud.ringing() && std::none_of(t.modes.begin(), t.modes.end(), [](const Resonator &m) { return m.ringing(); })) {
 					t.used = false; // (its slot free for the next vessel)
 				}
 			}
@@ -353,9 +437,12 @@ void Mixer::render(float *lr, int frames, int rate) {
 			t.steam_due -= t.now.steam_per_s * dt;
 			while (t.steam_due <= 0.0) {
 				t.steam_due += exponential();
-				spawn_ring(k, t.now.steam_radius_m, rate, d.steam_excitation);
-				if (uniform() >= t.now.steam_surface) {
-					spawn_collapse(k, t.now.steam_radius_m, rate);
+				// (Stage 733) one crushed under the boiling point grows only so large before it collapses
+				const bool crushed = uniform() >= t.now.steam_surface;
+				const double r = crushed ? collapse_radius(t.now.steam_radius_m, t.now.subcooled_k) : t.now.steam_radius_m;
+				spawn_ring(k, r, rate, d.steam_excitation);
+				if (crushed) {
+					spawn_collapse(k, r, rate);
 				}
 			}
 			t.gas_due -= t.now.gas_per_s * dt;
@@ -385,6 +472,14 @@ void Mixer::render(float *lr, int frames, int rate) {
 				t.sum = t.splash;
 			} else {
 				t.splash = 0.0;
+			}
+			// (Stage 733) its boil's burble: the steam's buoyant power as it rises, noise under burble_hz
+			if (t.now.steam_per_s > 0.0 && t.now.steam_rise_m > 0.0) {
+				const double noise = burble_pa(t.now.steam_per_s, t.now.steam_radius_m, t.now.steam_rise_m, t.now.rho) * (uniform() - 0.5) * 3.4641016151377544;
+				t.burble += (noise - t.burble) * burble_lp;
+				t.sum += t.burble;
+			} else {
+				t.burble = 0.0;
 			}
 		}
 		for (Voice &v : rings_) {
@@ -434,14 +529,9 @@ void Mixer::render(float *lr, int frames, int rate) {
 				continue;
 			}
 			double y = t.sum;
-			if (t.ring_gain > 0.0 || t.z1 != 0.0 || t.z2 != 0.0) {
-				const double r = t.b0 * t.sum + t.z1;
-				t.z1 = -t.a1 * r + t.z2;
-				t.z2 = -t.b0 * t.sum - t.a2 * r;
-				y += t.ring_gain * r;
-				if (t.sum == 0.0 && std::abs(t.z1) < 1e-12 && std::abs(t.z2) < 1e-12) {
-					t.z1 = t.z2 = 0.0; // (rung out: exact silence again, AU1)
-				}
+			y += t.column.run(t.sum) + t.cloud.run(t.sum);
+			for (Resonator &m : t.modes) {
+				y += m.run(t.sum);
 			}
 			left += y * t.left;
 			right += y * t.right;

@@ -5369,3 +5369,12 @@ are calibrated, not measured. It sets no air under 0.5 m/s: a smooth jet entrain
 stream is rougher, so it starts lower. The air goes into bubbles 0.25 to 2.5 mm in radius, drawn by a power law of
 exponent 2.5, and each rings as §"Minnaert" says. A drop landing makes a bubble of half its radius in six drops of
 ten. Pumphrey and Elmore's regular entrainment is narrower than this; it is set by ear.
+
+**The boil, held to recordings** (Stage 733): three reference recordings, Freesound's public previews, analysed and
+never shipped or committed: "Electric Kettle Boil Full Sequence" (Rudmer_Rotteveel, CC0, freesound.org 699580),
+"kettle D, semi-anechoic" (acs272, University of Salford, CC BY 4.0, 535341), "Eau-bouillante2" (rombart, CC0, 197797).
+Their level, octave bands and events a second over time (docs/TDD_733_BOIL_HEARD.md) calibrate the boil's values. A
+bubbly liquid's speed of sound is Wood's equation (Wood 1930): 1 / (ρm cm²) = α / p + (1 − α) / (ρ c²), held at its
+limits by the test "measured: a bubbly liquid's speed of sound by Wood's equation ...". A glass vessel's wall is a
+thin shell's (n, 0) modes (French 1983, Am. J. Phys. 51, 688) in borosilicate glass 3.3 (ISO 3585: E 63 GPa,
+2230 kg/m³, ν 0.20), lowered by the liquid at French's loading of 1.25 (calibrated).

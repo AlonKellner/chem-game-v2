@@ -9446,10 +9446,13 @@ come (glass, a flame, the boil) are T-SOUND-1's later stages.
 - **A boil**: its steam bubbles a second leaving the floor (§11's `per_second`) ring as they leave; one that does not
   reach the surface (the bulk under its boiling point) also collapses, in Rayleigh's time for the pressure over the
   liquid less the bulk's vapour pressure, slowed by its condensing, and clicks. As the bulk nears its boiling point
-  that pressure falls and the clicks slow and fade: the kettle sings, then quietens into the rolling boil. **Not heard
-  yet**: the mixer holds the boil's model, but the user's ear (2026-12-22: 'it sounds too much like a noise and not like
-  boiling') gave the boil a stage of its own, held against recordings of a heated beaker; until it lands, a boil is
-  silent (its picture alone).
+  that pressure falls and the clicks slow and fade: the kettle sings, then quietens into the rolling boil. (Stage 733,
+  `docs/TDD_733_BOIL_HEARD.md`, held to three recordings of kettles and a pan) A crushed bubble grows only so large
+  before it collapses, the smaller the colder the bulk, so a boil starts quiet and sings loudest near 80 °C; the
+  steam's buoyant power as it rises burbles; the bubbly liquid has its own quarter wave over its depth at Wood's speed
+  of sound, which falls from some 3 kHz to under 200 Hz as the steam's share grows, the rolling boil's low rumble.
+- **A vessel's wall rings** (Stage 733): what sounds in a glass vessel rings its wall's (n, 0) bending modes, a thin
+  shell's, lowered by the liquid against it (Aljishi and Tatarkiewicz: a kettle's sound is its vessel's modes, rung).
 - **Pouring** (Stage 725, `docs/TDD_725_POURING_HEARD.md`): a stream landing in a vessel's liquid takes air down by
   a plunging jet's law (its flow, its speed at the surface: the speed it left at and its fall from 1 cm over the
   receiver's brim down to its liquid, and that fall over the stream's width), none under a poured stream's inception
