@@ -6,9 +6,9 @@
   and the user's answer to its second question).
   - **A heavy gas pours out of a tipped vessel** (carbon dioxide from a beaker tipped over another): its mouth exchanges
     with the room as a tilted opening does, Linden's doorway at its side. Upright it keeps its gas as before.
-  - **A wet vessel's other gases leave as from a dry one** (the user, 2026-12-22: "narrow the wet vessel rule as
-    recommended"): hydrogen over water is gone in seconds, not minutes; the water's own vapour still leaves only by
-    diffusion. Fizzing flasks' records move.
+  - **A wet vessel's own gases leave as from a dry one** (the user, 2026-12-22: "narrow the wet vessel rule as
+    recommended"): hydrogen over water is gone in seconds, not minutes; the water's own vapour and the vessel's air
+    still leave as before (a hot beaker's air is not swapped for the room's). Fizzing flasks' records move.
   - **Seen**: the poured gas falls from the lip into what it is poured into; a heavy gas that reaches the bench spreads
     over it as a gravity current (Britter's), and the room's draughts mix it away.
 

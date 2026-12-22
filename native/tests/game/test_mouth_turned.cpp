@@ -66,11 +66,11 @@ TEST_CASE("a mouth turned: upright as before bit for bit, upside down its sides 
 
 namespace {
 
-// a 250 mL beaker holding `contents`, and another to hold it over; its gas's moles of `species` after `seconds`, held
-// tipped at `rate` (0: upright)
-double left_after(const std::string &contents, const char *species, double seconds, double rate) {
+// a 250 mL beaker holding `contents` (at `celsius`), and another to hold it over; its gas's moles of `species` after
+// `seconds`, held tipped at `rate` (0: upright); `celsius_after`: its temperature then
+double left_after(const std::string &contents, const char *species, double seconds, double rate, double celsius = 20.0, double *celsius_after = nullptr) {
 	std::string why;
-	auto lab = lab::Lab::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [{"id": "jar", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [20, 22], "contents": {)" + contents + R"(}}, {"id": "catch", "kind": "vessel", "glassware": "beaker", "volume_ml": 1000, "wall": "glass", "wall_g": 350, "at": [30, 22]}]})", why);
+	auto lab = lab::Lab::open(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": 20, "air_mol": 1000}, "items": [{"id": "jar", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [20, 22], "celsius": )" + std::to_string(celsius) + R"(, "contents": {)" + contents + R"(}}, {"id": "catch", "kind": "vessel", "glassware": "beaker", "volume_ml": 1000, "wall": "glass", "wall_g": 350, "at": [30, 22]}]})", why);
 	REQUIRE_MESSAGE(lab != nullptr, why);
 	if (rate > 0.0) {
 		REQUIRE_MESSAGE(lab->command(R"({"do": "hold", "item": "jar", "over": "catch"})", why), why);
@@ -80,6 +80,9 @@ double left_after(const std::string &contents, const char *species, double secon
 	for (const lab::ItemView &v : lab->view().items) {
 		if (v.id != "jar") {
 			continue;
+		}
+		if (celsius_after != nullptr) {
+			*celsius_after = v.celsius;
 		}
 		for (const lab::SubstanceView &s : v.contents) {
 			if (s.species == species && s.phase == 'g') {
@@ -108,4 +111,14 @@ TEST_CASE("a vessel's gas by buoyancy: carbon dioxide kept upright and poured ou
 	const double steam_with = left_after(R"("water": {"g": 5}, "hydrogen": {"mol": 0.008})", "steam", 30.0, 0.0);
 	MESSAGE("steam after 30 s: alone " << steam_still << " mol, with hydrogen gone " << steam_with << " mol");
 	CHECK(steam_with == doctest::Approx(steam_still).epsilon(0.1));
+}
+
+TEST_CASE("a hot wet vessel's air is not swapped for the room's by a trace of another gas: only its own gases beyond the room's air cross by buoyancy (Stage 721)") {
+	// (the first form of the narrowed rule let every species but the vapours cross at the exchange a trace of carbon
+	// dioxide drove, by the root of its weight: a heated beaker's whole air swapped, copper_cycle's beaker 18 C colder)
+	double plain = 0.0, traced = 0.0;
+	(void)left_after(R"("water": {"g": 50})", "steam", 60.0, 0.0, 80.0, &plain);
+	const double co2 = left_after(R"("water": {"g": 50}, "carbon_dioxide": {"mol": 0.0002})", "carbon_dioxide", 60.0, 0.0, 80.0, &traced);
+	MESSAGE("a beaker of water at 80 C after 60 s: " << plain << " C alone, " << traced << " C with a trace of carbon dioxide (" << co2 << " mol of it left)");
+	CHECK(std::abs(traced - plain) < 0.2);
 }

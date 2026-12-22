@@ -1841,10 +1841,13 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   surface is not yet rated: §20), as far as it has the liquid to (Stage 548):
   under a millionth of what the gas holds of its vapour, a speck that adds nothing to that gas as it goes, the buoyant
   exchange is back by `1 − n_liquid / (10⁻⁶ n_vapour)`. (Stage 721, `docs/TDD_721_POURED_GAS.md`; the user, 2026-12-22: "narrow the
-  wet vessel rule as recommended") Only the liquid's own vapours keep to diffusion: every other gas crosses the mouth by
-  buoyancy, driven by the vessel's gas's density without its vapours at the room's temperature (a warm wet vessel draws
-  in no more air than before), the vapours exchanged at the share of it they had before (`Edge::damped`, up to four
-  species, and `Edge::damped_share`: `World::set_damped`; more than four vapours, the old rule). **A mouth tipped**
+  wet vessel rule as recommended") Only the liquid's own vapours keep to diffusion: the vessel's own gases beyond the
+  room's air (more than twice the room's share; the four most beyond it) cross the mouth by buoyancy, driven by the
+  vessel's gas's density without its vapours at the room's temperature, and the room's air comes in for them by bulk
+  flow; its air and its vapours cross at the share of that exchange they had before, so a warm wet vessel's air is not
+  swapped for the room's (`Edge::buoyant`, up to four species, and `Edge::damped_share`, every other species' share:
+  `World::set_damped`; more than four vapours, the old rule). A trace of a gas, as the room's air holds, moves nothing
+  more: the root of its weight once swapped a hot beaker's air whole. **A mouth tipped**
   (Stage 721): the larger of Epstein's level law, weighted by `|cos θ|`, and the orifice law of a round opening tilted
   by `θ`, `Q = 2 B C_d (2 g' sin θ)^½ a^(5/2)` (`a` its radius, `B = 0.47928` the integral over its circle, `C_d =
   0.61`): for a rectangle the same derivation is Linden's doorway, `(C_d / 3) W H (g' H)^½`

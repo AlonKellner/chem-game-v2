@@ -1015,26 +1015,27 @@ Record<chem::Edge> make_edge_record() {
 	f.push_back(num<E>("power", EDGE(power)).when([](const E &e) { return e.power != 0.0; }).since(32));
 	f.push_back(num<E>("exchange", EDGE(exchange)).when([](const E &e) { return e.exchange > 0.0; }).since(50));
 	f.push_back(num<E>("convection", EDGE(convection)).when([](const E &e) { return e.convection > 0.0; }).since(111));
-	// (Stage 721) a wet vessel's vapours, crossing by buoyancy at a share alone (Edge::damped, damped_share)
+	// (Stage 721) a wet vessel's own gases, crossing by buoyancy at all of it, every other at a share (Edge::buoyant,
+	// damped_share)
 	f.push_back(custom<E>(
-		"damped", { "damped" }, schema::ARRAY, [](const E &e) { return e.damped[0] >= 0; },
+		"buoyant", { "buoyant" }, schema::ARRAY, [](const E &e) { return e.damped_share < 1.0; },
 		[](const E &e, const Ctx &) {
 			json out = json::array();
-			for (const int32_t d : e.damped) {
+			for (const int32_t d : e.buoyant) {
 				out.push_back(d);
 			}
 			return out;
 		},
 		[](const json &j, E &e, const Ctx &) {
-			bool read = j.is_array() && j.size() == e.damped.size();
+			bool read = j.is_array() && j.size() == e.buoyant.size();
 			for (size_t i = 0; read && i < j.size(); ++i) {
 				read = j.at(i).is_number_integer() && j.at(i).get<int64_t>() >= -1;
-				e.damped[i] = read ? j.at(i).get<int32_t>() : -1;
+				e.buoyant[i] = read ? j.at(i).get<int32_t>() : -1;
 			}
 			return read;
 		}));
 	f.back().since(721);
-	f.push_back(num<E>("damped_share", EDGE(damped_share)).when([](const E &e) { return e.damped[0] >= 0; }).since(721));
+	f.push_back(num<E>("damped_share", EDGE(damped_share)).when([](const E &e) { return e.damped_share < 1.0; }).since(721));
 	f.push_back(num<E>("deposit", EDGE(deposit)).when([](const E &e) { return e.deposit > 0.0; }).since(425)); // (a wall's face to a gas)
 	f.push_back(num<E>("soot", EDGE(soot)).when([](const E &e) { return e.soot > 0.0; }).since(538)); // (a wall in a flame, mol/s of carbon)
 	f.push_back(truth<E>("glass", EDGE(glass)).when([](const E &e) { return e.glass; }).since(591)); // (along one wall's glass: its split moved by it)

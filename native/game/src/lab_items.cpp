@@ -218,8 +218,8 @@ auto Lab::Impl::take(size_t s, std::string &why) -> int {
 		if (e.convection > 0.0) { // (Stage 111)
 			w.set_convection(joined, e.convection);
 		}
-		if (e.damped[0] >= 0) { // (Stage 721)
-			w.set_damped(joined, e.damped, e.damped_share);
+		if (e.damped_share < 1.0) { // (Stage 721)
+			w.set_damped(joined, e.buoyant, e.damped_share);
 		}
 		if (e.deposit > 0.0) { // (Stage 425)
 			w.set_deposit(joined, e.deposit);

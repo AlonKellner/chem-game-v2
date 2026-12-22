@@ -2757,7 +2757,7 @@ Refusal World::set_convection(EdgeId edge, double convection) {
 	return Refusal::None;
 }
 
-Refusal World::set_damped(EdgeId edge, const std::array<int32_t, 4> &damped, double share) {
+Refusal World::set_damped(EdgeId edge, const std::array<int32_t, 4> &buoyant, double share) {
 	if (stepping()) {
 		return Refusal::MidStep;
 	}
@@ -2767,12 +2767,12 @@ Refusal World::set_damped(EdgeId edge, const std::array<int32_t, 4> &damped, dou
 	if (!(share >= 0.0) || share > 1.0) {
 		return Refusal::BadValue;
 	}
-	for (const int32_t d : damped) {
+	for (const int32_t d : buoyant) {
 		if (d < -1 || (d >= 0 && (table_ == nullptr || d >= table_->species_count()))) {
 			return Refusal::BadValue;
 		}
 	}
-	edges_[static_cast<size_t>(edge.index)].damped = damped;
+	edges_[static_cast<size_t>(edge.index)].buoyant = buoyant;
 	edges_[static_cast<size_t>(edge.index)].damped_share = share;
 	return Refusal::None;
 }

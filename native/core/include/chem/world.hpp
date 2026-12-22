@@ -159,18 +159,22 @@ struct Edge {
 	// (Stage 111, GAME_SPEC §6) Gas exchanged by buoyancy: the volume a second that crosses each way (m^3/s, at the two
 	// cells' mean temperature; a hot vessel's mouth to the room's air), in the same relaxation as the diffusion's; 0: none
 	double convection = 0.0;
-	// (Stage 721, GAME_SPEC §6; the user, 2026-12-22) the gases that cross by buoyancy at a share of it alone: a wet
-	// vessel's liquids' own vapours (its gas held at their saturation, buoyancy would carry them off faster than they
-	// evaporate: the 2026-12-01 rule's reason, kept), at `damped_share`; -1: no more. Every other gas crosses at all of it
-	std::array<int32_t, 4> damped{ -1, -1, -1, -1 };
+	// (Stage 721, GAME_SPEC §6; the user, 2026-12-22) where `damped_share` is under 1, the gases that cross by buoyancy
+	// at all of it (-1: no more), every other at that share alone: a wet vessel's own gases beyond the room's air cross
+	// at all of it, its air and its liquids' vapours as before (its gas held at their saturation, buoyancy would carry
+	// them off faster than they evaporate, and its warm air with them: the 2026-12-01 rule's reason, kept)
+	std::array<int32_t, 4> buoyant{ -1, -1, -1, -1 };
 	double damped_share = 1.0;
 	double convection_of(SpeciesId id) const {
-		for (const int32_t d : damped) {
+		if (!(damped_share < 1.0)) {
+			return convection;
+		}
+		for (const int32_t d : buoyant) {
 			if (d == id.index) {
-				return convection * damped_share;
+				return convection;
 			}
 		}
-		return convection;
+		return convection * damped_share;
 	}
 	// (Stage 89, GAME_SPEC §6, Flow between vessels) What holds back what crosses it: round pieces in series from a to b
 	// (chem/conduit.hpp: a nozzle, a tube, a nozzle), its law from their geometry. With one, each end keeps its own
@@ -1112,8 +1116,9 @@ public:
 	Refusal set_exchange(EdgeId edge, double exchange);
 	// (Stage 111) an edge's gas exchange by buoyancy, m^3/s each way (0: none); between steps
 	Refusal set_convection(EdgeId edge, double convection);
-	// (Stage 721) the gases it carries at a share alone (Edge::damped: -1, no more), that share (0 to 1); between steps
-	Refusal set_damped(EdgeId edge, const std::array<int32_t, 4> &damped, double share);
+	// (Stage 721) the gases it carries by buoyancy at all of it (Edge::buoyant: -1, no more), every other at `share`
+	// (0 to 1); between steps
+	Refusal set_damped(EdgeId edge, const std::array<int32_t, 4> &buoyant, double share);
 	// (Stage 425) a wall's face to a gas (Edge::deposit), m^3/s (0: none); between steps; refused on an edge with a
 	// phase, or one that is a column's, a side's, a tube's, a conduit's or a pump's
 	Refusal set_deposit(EdgeId edge, double deposit);

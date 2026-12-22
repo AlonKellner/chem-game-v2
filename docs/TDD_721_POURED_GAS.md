@@ -19,7 +19,7 @@ The inbox's q223, on the user's behalf (2026-12-22):
 | Phase | What | Where |
 |---|---|---|
 | 1 | A tipped mouth's exchange: Epstein's level law and the orifice law of a tilted round opening | `walls::exchange_flow_turned`, lab_vessels.cpp |
-| 2 | A wet vessel's other gases by buoyancy, its liquids' vapours at their old share | `chem::Edge::damped`, `World::set_damped`, `convection_of`; lab_vessels.cpp, `gas_density_without` |
+| 2 | A wet vessel's own gases beyond the room's air by buoyancy, its air and vapours at their old share | `chem::Edge::buoyant`, `World::set_damped`, `convection_of`; lab_vessels.cpp, `gas_density_without` |
 | 3 | Where a heavy gas lands, and its layer over the bench (Britter's gravity current, the draughts' mixing) | `shimmer::landing_of`, `Pool`, `spread` |
 | 4 | The scene: S_GROUND, a source's own box; the shader's layer and the plume ended where it lands | optics_scene, optics_pixel.glsl `shimmer_layer` |
 | 5 | The screen: a tipped vessel's lip source, a standing vessel's layer about its foot | ui_compose.cpp (`settled`, `ground_of`) |
@@ -41,10 +41,18 @@ bit upright. A light gas upside down is stable, as a heavy one upright.
 **A wet vessel's gases.** The user's rule of 2026-12-01 kept a wet vessel's mouth to diffusion: its gas is held at its
 liquid's saturation, and buoyancy would carry its vapour away far faster than its liquid evaporates (that rate is not
 modelled: §20). That reason is about the vapour alone, so (the user, 2026-12-22) only the vapours keep to it. The
-buoyant exchange of a wet vessel is driven by its gas's density without its vapours, at the room's temperature (a
-warm wet vessel draws in no more air than before), and its vapours cross it at the share of the flow they had before:
-`Edge::damped` names up to four vapour species, `Edge::damped_share` their share; `Edge::convection_of(species)` is the
-edge's convection, times that share for those. A vessel with more than four vapours keeps the old rule.
+buoyant exchange of a wet vessel is driven by its gas's density without its vapours, at the room's temperature, and
+carries only the vessel's own gases beyond the room's air (a species at more than twice its share of the room's air,
+the four most beyond it): `Edge::buoyant` names them, and every other species (its air, its vapours) crosses at
+`Edge::damped_share`, the share of the flow it had before; `Edge::convection_of(species)` is the edge's convection,
+times that share for those. The room's air comes in for what leaves by bulk flow. A vessel with more than four vapours
+keeps the old rule.
+
+The first form (every species but the vapours at the full exchange) moved records far beyond their resolution, the
+inbox found (approvals 51 to 66): copper_cycle's heated beaker 75.8 to 57.5 C, alum's bath 86.0 to 88.1 g of water.
+Epstein's exchange goes as the square root of the density difference, so a trace of carbon dioxide or a little oxygen
+used drove a large exchange, and with every species at it, the hot beaker's whole air was swapped for the room's: the
+heat the 2026-12-01 rule held in. Only the vessel's own gases at the full exchange, a trace moves a trace.
 
 **Where it lands.** A heavy gas's plume (Stage 706's, its weight's) carries, where it lands `fall` under where it
 begins, what it sent over its deficit there, so what lands weighs what left (`landing_of`, the gate's test). From a

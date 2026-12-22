@@ -2190,18 +2190,58 @@ auto Lab::Impl::set_exchanges() -> void {
 			return flow;
 		};
 		double flow = inside > 0.0 ? through(inside) * dry : 0.0;
-		// (Stage 721, the user 2026-12-22: the 2026-12-01 rule narrowed) a wet vessel's other gases cross by buoyancy, its
-		// liquids' own vapours not: the exchange the weight of its gas less those vapours drives, at the room's temperature
-		// (a warm wet vessel's air exchanged no more than before); the vapours at what crossed with them before
-		std::array<int32_t, 4> damped{ -1, -1, -1, -1 };
+		// (Stage 721, the user 2026-12-22: the 2026-12-01 rule narrowed) a wet vessel's own gases beyond the room's air
+		// cross by buoyancy, its air and its liquids' own vapours as before: the exchange the weight of its gas less those
+		// vapours drives, at the room's temperature, carries those gases (as many as an edge names, those most beyond the
+		// room's: more than twice its share of them), and the room's air comes in for them by bulk flow; its warm air is
+		// not swapped for the room's (a trace of a gas, as the room's air has or a little more, moved the whole exchange
+		// by the root of the weight it made, and with it the warm vessel's air: copper_cycle's beaker 18 C colder)
+		std::array<int32_t, 4> buoyant_own{ -1, -1, -1, -1 };
 		double share = 1.0;
-		if (wet && dry < 1.0 && !many && vapours_n > 0) {
-			const double without = gas_density_without(x.cell, vapours, kelvin(air));
+		if (wet && dry < 1.0 && !many) {
+			std::array<double, 4> beyond{};
+			const CellState &room_gas = world().snapshot_cell(air);
+			const auto gas_of = [&](const CellState &st) {
+				double n = 0.0;
+				for (size_t k = st.amount.first(); k < st.amount.size(); k = st.amount.after(k)) {
+					n += table().species(SpeciesId{ static_cast<int32_t>(k) }).phase == Phase::Gas ? static_cast<double>(st.amount[k]) : 0.0;
+				}
+				return n;
+			};
+			const double n_in = gas_of(over), n_room = gas_of(room_gas);
+			for (size_t k = over.amount.first(); n_in > 0.0 && n_room > 0.0 && k < over.amount.size(); k = over.amount.after(k)) {
+				const SpeciesId id{ static_cast<int32_t>(k) };
+				if (table().species(id).phase != Phase::Gas || std::find(vapours.begin(), vapours.end(), id.index) != vapours.end()) {
+					continue;
+				}
+				const double x_in = static_cast<double>(over.amount[k]) / n_in, x_room = static_cast<double>(room_gas.amount[k]) / n_room;
+				if (!(x_in > 2.0 * x_room + 1e-6)) {
+					continue;
+				}
+				// (the most beyond the room's, as many as an edge names)
+				size_t at = buoyant_own.size();
+				for (size_t i = 0; i < buoyant_own.size(); ++i) {
+					if (buoyant_own[i] < 0 || x_in - x_room > beyond[i]) {
+						at = i;
+						break;
+					}
+				}
+				for (size_t i = buoyant_own.size() - 1; at < buoyant_own.size() && i > at; --i) {
+					buoyant_own[i] = buoyant_own[i - 1];
+					beyond[i] = beyond[i - 1];
+				}
+				if (at < buoyant_own.size()) {
+					buoyant_own[at] = id.index;
+					beyond[at] = x_in - x_room;
+				}
+			}
+			const double without = buoyant_own[0] >= 0 ? gas_density_without(x.cell, vapours, kelvin(air)) : 0.0;
 			const double foreign = without > 0.0 ? (1.0 - dry) * through(without) : 0.0;
 			if (foreign > 0.0) {
 				share = flow / (flow + foreign);
 				flow += foreign;
-				damped = vapours;
+			} else {
+				buoyant_own = { -1, -1, -1, -1 };
 			}
 		}
 		// (Stage 130) a drained cake on its suction flask: the pump draws the room's air through it, and the air leaves its
@@ -2209,14 +2249,14 @@ auto Lab::Impl::set_exchanges() -> void {
 		// its mouth, room air in and the cake's gas out at that rate
 		if (wet) {
 			const double suction = suction_air(x, *g);
-			if (suction > 0.0 && damped[0] >= 0) {
+			if (suction > 0.0 && share < 1.0) {
 				share = (share * flow + suction) / (flow + suction);
 			}
 			flow += suction;
 		}
 		const Edge &now_e = world().edges()[static_cast<size_t>(x.mouth.index)];
-		if (now_e.damped != damped || std::fabs(now_e.damped_share - share) > 1e-3 * share) {
-			world().set_damped(x.mouth, damped, share);
+		if (now_e.buoyant != buoyant_own || std::fabs(now_e.damped_share - share) > 1e-3 * share) {
+			world().set_damped(x.mouth, buoyant_own, share);
 		}
 		const double was = world().edges()[static_cast<size_t>(x.mouth.index)].convection;
 		if (std::fabs(flow - was) > 1e-3 * std::max(flow, was)) {
