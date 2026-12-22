@@ -846,6 +846,8 @@ prism-shots: native
 # played a tutorial already fixed)
 # (Stage 118) at once when `make play-ready` built it from what the tree holds now (tools/play_ready.py's stamp),
 # else built first
+# (Stage 792) the user's own runs take the slots first, over the cap after SLOTS_FIRST_WAIT_S (10 s): never a wait on a build
+run play-ready: export SLOTS_FIRST := 1
 run:
 	@python3 -I tools/play_ready.py check || $(MAKE) -s play-ready
 	$(GODOT) --path $(GODOT_PROJECT) $(RUN_ARGS)
