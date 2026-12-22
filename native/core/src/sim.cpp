@@ -1379,8 +1379,8 @@ void Simulation::close_rates() {
 // its edges', each a whole number of quanta (what is under one carried).
 // (Stage 692) the heat solve takes the walls' faces about their mean temperatures again while they move more than this
 // share of what drives their vapour (its dew point's distance), or this many kelvins, at most so many times
-static constexpr double WALL_HEAT_HOLDS = 1e-4, WALL_HEAT_LEAST = 1e-6;
-static constexpr int WALL_HEAT_PASSES = 12;
+static constexpr double WALL_HEAT_HOLDS = 0.01, WALL_HEAT_LEAST = 1e-6;
+static constexpr int WALL_HEAT_PASSES = 6;
 
 void Simulation::conduct_heat() {
 	// (Stage 178) with the shares foretold; and where a share misled (below), without it
