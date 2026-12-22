@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## 0.765.6 (2026-12-22, Stage 763; the remote runs' keeper stays up, on main's code)
+
+- `docs/TDD_763_KEEPER_STAYS.md`. Tooling only: no behaviour of the lab and no record moves.
+- The keeper of the remote runs held on this Mac stays up when nothing is held, so a worktree on older tools never starts
+  one with its older rules (3 hours' hold, six jobs beside a train).
+
 ## 0.765.5 (2026-12-22, Stage 762; main's red is main's in a branch's first run)
 
 - `docs/TDD_762_MAINS_OWN.md`. Tooling only: no behaviour of the lab and no record moves.
