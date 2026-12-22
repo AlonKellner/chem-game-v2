@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## 0.722.0 (2026-12-22, Stage 722; CI's caps for forty runners)
+
+- `docs/TDD_722_FORTY_RUNNERS.md`. Tooling only: no behaviour of the lab and no record moves.
+  - **CI uses the forty runners of GitHub Pro** (the user, 2026-12-22): a run beside a train's gate takes up to 6 of its
+    shards at once (was 3), a remote run all 8 (was 3), the smooth walk 8 (was 4); the share counts 40 runners.
+
 ## 0.710.3 (2026-12-22, Stage 696; a smooth record walked before the main it lands on is refused)
 
 - `docs/TDD_696_RECORDS_WALKED_ON.md`. Tooling only: no behaviour of the lab and no record moves.

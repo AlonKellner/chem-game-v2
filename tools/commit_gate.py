@@ -47,9 +47,9 @@ DOC_FILES = ("CHANGELOG.md",)
 LOOK_BACK = 8
 SHARDS = 12
 YIELD_SHARDS = 4
-RUNNERS = 20  # (Stage 408) GitHub's free Linux runners at once (a public repository's)
-SHARE_BESIDE = 3  # (Stage 501, docs/TDD_501_SHARE_BY_RUNNING.md) a run's shards at once beside a train, while the
-OTHERS_RUN = 14  # others' jobs a runner runs leave them of this many
+RUNNERS = 40  # (Stage 408) GitHub's Linux runners at once; (Stage 722) 40 on GitHub Pro (the user, 2026-12-22), 20 before
+SHARE_BESIDE = 6  # (Stage 722: 3 with 20 runners) (Stage 501, docs/TDD_501_SHARE_BY_RUNNING.md) a run's shards at once beside a train, while the
+OTHERS_RUN = 34  # others' jobs a runner runs leave them of this many (Stage 722: 14 with 20 runners)
 TRAIN_NEEDS = 14  # a train's full gate at once: its 12 shards, its build (a stacked train's) and the Godot job
 
 
@@ -307,6 +307,26 @@ def decide(api, sha, before):
 
 
 def self_test():
+    global RUNNERS, SHARE_BESIDE, OTHERS_RUN
+    live = (RUNNERS, SHARE_BESIDE, OTHERS_RUN)
+    # (Stage 722) the arithmetic held on the twenty runners it was written for; the live counts after
+    RUNNERS, SHARE_BESIDE, OTHERS_RUN = 20, 3, 14
+    try:
+        bad = self_test_shares()
+    finally:
+        RUNNERS, SHARE_BESIDE, OTHERS_RUN = live
+    if share_now(12, train=lambda: True, held=lambda: (0, {}, 0))[0] != 12:
+        bad.append("(Stage 722) on 40 runners a run beside an idle train's gate is not given its 12 shards")
+    if share_now(12, train=lambda: True, held=lambda: (40, {"stage.yml": 40}, 20))[0] != 6:
+        bad.append("(Stage 722) on 40 runners, others holding 40 (20 running): not SHARE_BESIDE's 6")
+    if bad:
+        print("commit_gate --self-test: " + "; ".join(bad))
+        return 1
+    print("commit_gate --self-test: ok")
+    return 0
+
+
+def self_test_shares():
     bad = []
 
     def fake(commits, files, verdicts, trains=()):
@@ -463,8 +483,7 @@ def self_test():
         r = subprocess.run([sys.executable, "-I", alone], capture_output=True, text=True)  # (no argument: its usage, 2)
         if r.returncode != 2 or r.stderr:
             bad.append(f"alone, as stage.yml checks it out: exit {r.returncode}: {r.stderr.strip()[-200:]}")
-    print("commit_gate --self-test:", "ok" if not bad else "; ".join(bad))
-    return 1 if bad else 0
+    return bad
 
 
 if __name__ == "__main__":

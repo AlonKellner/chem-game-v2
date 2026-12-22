@@ -1885,6 +1885,21 @@ def self_test_391():
     import contextlib
     import io
     import tempfile
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import commit_gate
+    kept = commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN
+    # (Stage 722) its numbers are twenty runners': pinned to them (commit_gate's own self-test holds the forty's)
+    commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN = 20, 3, 14
+    try:
+        self_test_391_shares()
+    finally:
+        commit_gate.RUNNERS, commit_gate.SHARE_BESIDE, commit_gate.OTHERS_RUN = kept
+
+
+def self_test_391_shares():
+    import contextlib
+    import io
+    import tempfile
     with contextlib.redirect_stderr(io.StringIO()):
         none = lambda: (0, {})
         assert parallel_of("asan", "refs/heads/main", 10, lambda: True, none) == SANITIZER_YIELD

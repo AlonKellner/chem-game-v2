@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Remote runs that wait on this Mac for the trains (Stage 682, docs/TDD_682_REMOTE_RUNS_GIVE_WAY.md).
 
-GitHub gives this repository 20 Linux runners and knows no priority: a job starts about when it was asked. On 2026-12-21
+GitHub gives this repository 40 Linux runners (GitHub Pro, Stage 722; 20 before) and knows no priority: a job starts about when it was asked. On 2026-12-21
 remote runs held 47 % of them, the trains 19 %, and a train's job waited 17 minutes at the median. So a remote run of more
 than one job is not pushed at once while a train's gate runs or waits and the remote runs have REMOTE_MOST jobs already: it
 is held here, in turn, and pushed when they have room, when no train is left, or after HOLD_MOST_S.
