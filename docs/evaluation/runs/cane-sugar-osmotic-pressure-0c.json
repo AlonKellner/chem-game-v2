@@ -1,0 +1,8 @@
+{
+	"format": "chem-evaluation-run/1",
+	"case": "cane-sugar-osmotic-pressure-0c",
+	"gap": {
+		"kind": "instrument",
+		"what": "an osmometer: a semipermeable membrane (copper ferrocyanide in a porous cell) joined to a closed manometer; the lab has no semipermeable wall, and no osmotic pressure across a wall (data/glassware.json, data/instruments.json, native lab hold none)"
+	}
+}
