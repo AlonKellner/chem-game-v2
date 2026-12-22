@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 767; a branch queued two hours rides the priority trains)
+## 0.776.1 (2026-12-22, Stage 767; a branch queued two hours rides the priority trains)
 
 - `docs/TDD_767_NONE_STARVES.md`. Tooling only: no behaviour of the lab and no record moves.
 - A branch queued two hours counts as priority 1, so it is not held behind a run of priority trains: Year1's 707 waited
