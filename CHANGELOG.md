@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 835; the train's tier lines at its head)
+
+- `docs/TDD_835_TIER_AT_THE_HEAD.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train that puts its shares or its records made again on top of its last merge keeps the commit tier: the commit
+  carries the merge's Gate-Level and Gate-Must lines, with the records it makes again named. A branch of documents
+  alone no longer sends its train to the full tier.
+
 ## Unreleased (2026-12-22, Stage 787; a stage gates what it reaches, briefly; the rest is main's)
 
 - `docs/TDD_787_LESS_BEFORE_A_LAND.md` (the user, 2026-12-22). Tooling only: no behaviour of the lab and no record moves.
