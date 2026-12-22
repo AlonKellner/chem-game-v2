@@ -78,6 +78,16 @@ column, the same column A bends by, so the two never disagree. Steam (its cloud)
   gas over a liquid leaves by diffusion alone: 36 % hydrogen over a gram of water sends 1 mL/s, dry 42 mL/s (Epstein's
   exchange, empty in about two seconds, its plume seen). Written in SEPARATION.md's T-SEP-14, for P3.
 
+- The aid's first build took its gas's refractivity per metre of half width times that half width in pixels: about
+  1700 times too opaque, a solid patch. Unseen until a gas visibly flowed (the reference picture, `optics_picture`,
+  draws no shimmer and no aid: they are the display's; pictures of them are the display's frames, `OpticsFrames`). The
+  test "the aid tints a mouth's gas faintly" holds it: a dry beaker of hydrogen 0.9 s in changes the picture by 12 %,
+  at most a fifth of the way to its colour.
+- A vessel's plume is handed in from its sides' layer over a half width over its top (Stage 380). A mouth's gas with no
+  layer (a light one's) was so drawn from a half width over the mouth, a band apart from it; it is now whole a tenth of
+  a half width over its box. With the aid on, the plume is drawn as far up as its tint is seen (`Shape::tint_reach`),
+  past where its bend is under what any zoom shows; with it off, as before.
+
 ## 6. Given up, or left
 
 - The spread of a heavy gas on the bench (Britter's gravity current, r = 0.84 (g' Q)^(1/4) t^(3/4), not yet read in
