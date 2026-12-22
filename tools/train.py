@@ -3281,6 +3281,8 @@ def show_queue(args=None):
     for f in glob.glob(os.path.join(L.cache_dir(), "*.json")):
         b = os.path.basename(f)[:-5]
         s = L.load_state(b) if b not in queued and b != "queue" else {}
+        if not isinstance(s, dict):  # (Stage 790) a list of the conductor's own (timeouts.json), not a branch's state
+            continue
         if s.get("train") and s.get("train_at", 0) > time.time() - 86400:
             done.append((s["train_at"], b, s))
     for at, b, s in sorted(done, reverse=True):

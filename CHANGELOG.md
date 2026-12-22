@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 790; land-status reads past timeouts.json)
+
+- `docs/TDD_790_STATUS_PAST_LISTS.md`. Tooling only: no behaviour of the lab and no record moves.
+- `make land-status` no longer crashes on the conductor's `timeouts.json`, a list beside the branches' states.
+
 ## 0.778.0 (2026-12-22, Stage 778; the slots, fair to the big runs)
 
 - `docs/TDD_778_SLOTS_FAIR.md`. Tooling only: no behaviour of the lab and no record moves.
