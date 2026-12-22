@@ -76,6 +76,8 @@ import statistics
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -926,7 +928,142 @@ def write_limits(build, names, cost):
     return limits
 
 
-def run_ctest(build, names, jobs, tag=""):
+# (Stage 760) A hang names itself: an entry still running near its time limit (Stage 346) has its process's threads'
+# stacks taken (gdb, else eu-stack) before ctest kills it, printed and kept in Testing/hangs/<entry>.txt. On 2026-12-22
+# smooth_screen.18 was cut at 300 s under the sanitizers, a hundred times its 3.2 s, and nothing said where it stood.
+# Linux alone (its /proc); GATE_STACKS=0: off. Taken LEAD_S before the limit (a tenth of it where that is less).
+STACKS = os.environ.get("GATE_STACKS", "1")
+STACKS_LEAD_S = float(os.environ.get("GATE_STACKS_LEAD_S", "30"))
+STACKS_MOST_LINES = 600  # (printed of a process; the file has all)
+
+
+def stacks_at(limit):
+    """(Stage 760) The seconds an entry with LIMIT has run when its stacks are taken."""
+    return limit - min(STACKS_LEAD_S, 0.1 * limit)
+
+
+def commands_of(listing, names):
+    """(Stage 760) {argv tuple: entry} of NAMES, from ctest's --show-only=json-v1 LISTING."""
+    wanted = set(names)
+    return {tuple(t["command"]): t["name"] for t in listing.get("tests", []) if t["name"] in wanted and t.get("command")}
+
+
+def procs(proc="/proc"):
+    """(Stage 760) {pid: (ppid, argv tuple)} of this machine's processes, from PROC."""
+    out = {}
+    for d in os.listdir(proc):
+        if not d.isdigit():
+            continue
+        try:
+            stat = open(os.path.join(proc, d, "stat")).read()
+            argv = open(os.path.join(proc, d, "cmdline"), "rb").read().split(b"\0")
+        except OSError:
+            continue
+        ppid = int(stat[stat.rindex(")") + 2:].split()[1])
+        out[int(d)] = (ppid, tuple(a.decode(errors="replace") for a in argv if a))
+    return out
+
+
+def tree_of(pid, table):
+    """(Stage 760) PID and every process under it, in TABLE ({pid: (ppid, argv)}), parents first."""
+    out, frontier = [pid], [pid]
+    while frontier:
+        frontier = [p for p, (pp, _) in sorted(table.items()) if pp in frontier and p not in out]
+        out += frontier
+    return out
+
+
+def due(running, commands, limits, now):
+    """(Stage 760) Of RUNNING ({pid: (argv, first seen)}), the (pid, entry, seconds, limit) whose entry (COMMANDS) has run
+    to its stacks' time under LIMITS."""
+    out = []
+    for pid, (argv, since) in sorted(running.items()):
+        name = commands.get(argv)
+        if name in limits and now - since >= stacks_at(limits[name]):
+            out.append((pid, name, now - since, limits[name]))
+    return out
+
+
+def stack_command(pid):
+    """(Stage 760) The command that prints PID's threads' stacks, or None: gdb (else eu-stack); through sudo where Yama
+    lets only a process's ancestors trace it (a runner's default: ctest's child is no child of gdb's)."""
+    import shutil
+    if shutil.which("gdb"):
+        cmd = ["gdb", "-batch", "-nx", "-p", str(pid), "-ex", "set pagination off", "-ex", "thread apply all bt", "-ex", "detach"]
+    elif shutil.which("eu-stack"):
+        cmd = ["eu-stack", "-p", str(pid)]
+    else:
+        return None
+    try:
+        scope = open("/proc/sys/kernel/yama/ptrace_scope").read().strip()
+    except OSError:
+        scope = "0"
+    if scope != "0" and os.geteuid() != 0 and shutil.which("sudo"):
+        cmd = ["sudo", "-n"] + cmd
+    return cmd
+
+
+class StackWatch:
+    """(Stage 760) While a ctest runs (CTEST, its Popen): each of its entries' processes near its limit has its stacks
+    taken, once, into BUILD's Testing/hangs/."""
+
+    def __init__(self, build, ctest, commands, limits, every=2.0, table=procs, command=stack_command, say=print):
+        self.build, self.ctest, self.commands, self.limits = build, ctest, commands, limits
+        self.every, self.table, self.command, self.say = every, table, command, say
+        self.taken, self.stop = [], threading.Event()
+        self.thread = threading.Thread(target=self.run, daemon=True)
+
+    def __enter__(self):
+        self.thread.start()
+        return self
+
+    def __exit__(self, *exc):
+        self.stop.set()
+        self.thread.join(timeout=120)
+
+    def run(self):
+        running, done = {}, set()
+        while not self.stop.wait(self.every):
+            try:
+                table = self.table()
+            except OSError:
+                continue
+            now = time.monotonic()
+            children = {p: argv for p, (pp, argv) in table.items() if pp == self.ctest.pid}
+            running = {p: running.get(p, (argv, now)) for p, argv in children.items()}
+            for pid, name, ran, limit in due(running, self.commands, self.limits, now):
+                if pid not in done:
+                    done.add(pid)
+                    self.take(pid, name, ran, limit, table)
+
+    def take(self, pid, name, ran, limit, table):
+        head = f"!! gate_cache: {name} still running at {ran:.0f} s of its {limit:.0f} s limit: its threads' stacks"
+        parts = []
+        for p in tree_of(pid, table):
+            cmd = self.command(p)
+            if cmd is None:
+                parts.append(f"(no gdb or eu-stack here: process {p} not read)")
+                break
+            try:
+                done = subprocess.run(cmd, capture_output=True, text=True, timeout=90)
+                text = done.stdout + done.stderr
+            except (OSError, subprocess.TimeoutExpired) as e:
+                text = f"({' '.join(cmd[:3])}: {e})"
+            parts.append(f"== process {p}: {' '.join(table.get(p, (0, ()))[1])[:300]}\n{text}")
+        folder = os.path.join(self.build, "Testing", "hangs")
+        os.makedirs(folder, exist_ok=True)
+        path = os.path.join(folder, re.sub(r"[^\w.-]", "_", name) + ".txt")
+        with open(path, "w") as f:
+            f.write(head + "\n" + "\n".join(parts))
+        self.taken.append((name, path))
+        shown = []
+        for part in parts:
+            lines = part.splitlines()
+            shown += lines[:STACKS_MOST_LINES] + ([f"... ({len(lines) - STACKS_MOST_LINES} lines more in {path})"] if len(lines) > STACKS_MOST_LINES else [])
+        self.say(head + f" (all in {path}):\n" + "\n".join(shown), flush=True)
+
+
+def run_ctest(build, names, jobs, tag="", limits=None):
     """One ctest run of NAMES in BUILD: (its code, the entries seen, those passed, their seconds, (Stage 385) the failed
     ones' seconds), from its junit."""
     junit = os.path.join(build, "Testing", f"gate_cache_junit{tag}.xml")
@@ -945,8 +1082,15 @@ def run_ctest(build, names, jobs, tag=""):
     # then starts none at all, its own first among them, while another's run keeps the load up, and a gate
     # waited out another worktree's whole run
     most_load = os.environ.get("GATE_TEST_LOAD", "")
-    code = subprocess.run(["ctest", "--test-dir", build, "-j", str(jobs)] + (["--test-load", most_load] if most_load else [])
-                          + ["--output-on-failure", "--tests-from-file", listed, "--output-junit", junit]).returncode
+    argv = (["ctest", "--test-dir", build, "-j", str(jobs)] + (["--test-load", most_load] if most_load else [])
+            + ["--output-on-failure", "--tests-from-file", listed, "--output-junit", junit])
+    if limits and STACKS == "1" and os.path.isdir("/proc"):  # (Stage 760) a hang names itself
+        listing = json.loads(subprocess.run(["ctest", "--test-dir", build, "--show-only=json-v1"], capture_output=True, text=True).stdout or "{}")
+        p = subprocess.Popen(argv)
+        with StackWatch(build, p, commands_of(listing, names), limits):
+            code = p.wait()
+    else:
+        code = subprocess.run(argv).returncode
     seen, ok, times, failed_times = set(), set(), {}, {}
     try:
         text = open(junit).read()
@@ -984,12 +1128,12 @@ def execute(build, run, keys, ident, jobs, results_out=None, cost=None):
             if limits:
                 print(f"gate_cache: time limits for {len(limits)} entries, {min(limits.values()):.0f} to "
                       f"{max(limits.values()):.0f} s", flush=True)
-        status, seen, ok, times, failed_times = run_ctest(build, run, jobs)
+        status, seen, ok, times, failed_times = run_ctest(build, run, jobs, limits=limits)
         failed = [n for n in run if n in seen and n not in ok]
         if RETRY == "1" and failed and len(failed) <= RETRY_MOST:
             print(f"gate_cache: {len(failed)} failed: run once more ({', '.join(failed[:6])}"
                   + (", ..." if len(failed) > 6 else "") + ")", flush=True)
-            _, _, again_ok, _, _ = run_ctest(build, failed, jobs, tag="_retry")
+            _, _, again_ok, _, _ = run_ctest(build, failed, jobs, tag="_retry", limits=limits)
             flaky = sorted(n for n in failed if n in again_ok)
             for n in flaky:
                 print(f"!! flaky: {n} failed, then passed", flush=True)

@@ -127,7 +127,7 @@ struct Player {
 			a = x.id == id ? &x : a;
 			b = x.id == to.substr(5) ? &x : b;
 		}
-		return a != nullptr && b != nullptr && a->kind == "vessel" && !a->glassware.empty() && b->kind == "vessel" && !b->condenser && b->place == "bench";
+		return a != nullptr && b != nullptr && lab::pours_into(*a, *b); // (Stage 691: the screen's own rule)
 	}
 	// a click with keys held (lab::Ui::Mod)
 	void click_with(const std::string &what, int mods) {

@@ -1306,6 +1306,14 @@ int cg_ui_speak(cg_ui *ui) {
 	return ui != nullptr && ui->ui->speak() ? 1 : 0;
 }
 
+int cg_ui_sound(cg_ui *ui, float *lr, int32_t frames, int32_t rate) {
+	if (ui == nullptr || lr == nullptr || frames < 0 || rate <= 0) {
+		return -1;
+	}
+	ui->ui->sound(lr, frames, rate); // (Stage 715)
+	return 0;
+}
+
 const char *cg_ui_authored_bench(cg_ui *ui) {
 	if (ui == nullptr) {
 		return "";

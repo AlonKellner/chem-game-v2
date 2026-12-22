@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Remote runs that wait on this Mac for the trains (Stage 682, docs/TDD_682_REMOTE_RUNS_GIVE_WAY.md).
 
-GitHub gives this repository 20 Linux runners and knows no priority: a job starts about when it was asked. On 2026-12-21
+GitHub gives this repository 40 Linux runners (GitHub Pro, Stage 722; 20 before) and knows no priority: a job starts about when it was asked. On 2026-12-21
 remote runs held 47 % of them, the trains 19 %, and a train's job waited 17 minutes at the median. So a remote run of more
 than one job is not pushed at once while a train's gate runs or waits and the remote runs have REMOTE_MOST jobs already: it
 is held here, in turn, and pushed when they have room, when no train is left, or after HOLD_MOST_S.
@@ -26,8 +26,30 @@ if os.path.dirname(os.path.abspath(__file__)) not in sys.path:
 import ci  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-REMOTE_MOST = int(os.environ.get("REMOTE_MOST", "6"))  # 20 runners less a train's 14 (commit_gate.TRAIN_NEEDS)
-HOLD_MOST_S = float(os.environ.get("REMOTE_HOLD_S", "10800"))  # then in turn, whatever runs
+def runners_here():
+    """(Stage 729) The runners GitHub gives at once, as the repository variable CI_RUNNERS says (read through the shared
+    reader, cached); 20 where it is unset or GitHub does not answer."""
+    import commit_gate
+    if os.environ.get("CI_RUNNERS"):
+        return commit_gate.runners_of(os.environ["CI_RUNNERS"])
+    try:
+        return commit_gate.runners_of(json.loads(ci.gh("api", f"repos/{ci.repo()}/actions/variables/CI_RUNNERS")).get("value"))
+    except Exception:
+        return 20
+
+
+def remote_most():
+    """The remote runs' jobs beside a train: the runners less a train's needs (commit_gate's: 14 of 20, 6 left; (Stage
+    735) 26 of 40, 14 left)."""
+    n = runners_here()
+    return int(os.environ.get("REMOTE_MOST") or n - ((24 if n >= 40 else 12) + 2))
+
+
+REMOTE_MOST = 6  # (of twenty runners; remote_most() says it for the runners there are, Stage 729)
+# (Stage 755) 15 minutes, not 3 hours: on 12-22 twenty runs waited here 0 to 181 minutes (95 at the median) while four
+# train lanes kept a train at the runners nearly all day, then went at 12:56 at once
+HOLD_MOST_S = float(os.environ.get("REMOTE_HOLD_S", "900"))  # then in turn, whatever runs
+RELEASE_MOST = int(os.environ.get("REMOTE_RELEASE_MOST", "16"))  # (Stage 755) jobs pushed in one look, a train or none
 KEEP_POLL_S = 60
 KEPT_S = 2 * 86400  # a file of a run gone on or dropped is kept this long (its wait reads it)
 
@@ -107,14 +129,18 @@ def looked(api, noted):
     return sorted(trains), jobs
 
 
-def turn(waiting, trains, jobs, now):
+def turn(waiting, trains, jobs, now, most=REMOTE_MOST):
     """(how many of WAITING, in their order, go now; why the next does not)."""
-    go = 0
+    go, pushed = 0, 0
     for e in waiting:
-        if trains and now - e["made"] < HOLD_MOST_S and jobs > 0 and jobs + e["jobs"] > REMOTE_MOST:
+        if trains and now - e["made"] < HOLD_MOST_S and jobs > 0 and jobs + e["jobs"] > most:
             return go, (f"{len(trains)} train{'s' if len(trains) > 1 else ''} at the runners ({', '.join(trains)}) and remote runs have "
-                        f"{jobs} jobs already (at most {REMOTE_MOST} beside a train)")
+                        f"{jobs} jobs already (at most {most} beside a train)")
+        if go and pushed + e["jobs"] > RELEASE_MOST:
+            # (Stage 755) never all at once: twenty runs pushed in a minute each planned one shard for their life
+            return go, f"{pushed} jobs pushed this minute already (at most {RELEASE_MOST} a look): the next look"
         jobs += e["jobs"]
+        pushed += e["jobs"]
         go += 1
     return go, ""
 
@@ -161,7 +187,7 @@ def step(api, push_, now, unref_, say=print, noted=None):
     except (ci.Offline, RuntimeError, OSError, ValueError, KeyError) as x:
         trains, jobs = ["GitHub not answering"], REMOTE_MOST
         say(f"remote_hold: GitHub not asked ({str(x)[:120]})")
-    go, why = turn(waiting, trains, jobs, now)
+    go, why = turn(waiting, trains, jobs, now, remote_most())
     for e in waiting[:go]:
         if (read(e["sha"]) or {}).get("state") != "held":
             continue  # (dropped meanwhile)
@@ -193,11 +219,35 @@ def keep():
     os.chdir(folder())  # (the worktree that started it may go)
     api = lambda p: json.loads(ci.gh("api", f"repos/{repo}/{p}"))
     say = lambda line: print(f"{time.strftime('%m-%d %H:%M:%S')} {line}", flush=True)
+    mine = own_text()
     while True:
         pause = step(api, lambda e: push(e, repo_dir), time.time(), lambda e: unref(e, repo_dir), say)
         if not pause:
             return 0
         time.sleep(pause)
+        newer = newest()
+        if newer and own_text(newer) != mine:
+            # (Stage 755) the keeper is whichever worktree's make started it, its tools as old as that worktree's: on
+            # 12-22 a keeper from tools before Stage 729 held runs beside trains to twenty runners' six jobs on forty
+            say(f"remote_hold: the keeper goes on with main's {newer}")
+            lock.close()
+            os.execv(sys.executable, [sys.executable, "-I", newer, "keep"])
+
+
+def own_text(path=None):
+    """(Stage 755) A keeper's code, to tell whether main's is another."""
+    try:
+        with open(path or os.path.abspath(__file__)) as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def newest():
+    """(Stage 755) The main checkout's remote_hold.py (it follows main), or None."""
+    common = git_dir()
+    p = os.path.join(os.path.dirname(common), "tools", "remote_hold.py") if common.endswith("/.git") else ""
+    return p if p and os.path.isfile(p) else None
 
 
 def alive(start=True):
@@ -213,7 +263,7 @@ def alive(start=True):
             return True
     if start:
         with open(os.path.join(folder(), "keeper.log"), "a") as log:
-            subprocess.Popen([sys.executable, "-I", os.path.abspath(__file__), "keep"], cwd=ROOT, stdout=log, stderr=log,
+            subprocess.Popen([sys.executable, "-I", newest() or os.path.abspath(__file__), "keep"], cwd=ROOT, stdout=log, stderr=log,
                              stdin=subprocess.DEVNULL, start_new_session=True)
     return False
 
@@ -250,15 +300,20 @@ def listed():
 
 def self_test():
     import tempfile
+    os.environ["REMOTE_MOST"] = str(REMOTE_MOST)  # (Stage 729) twenty runners' arithmetic, whatever CI_RUNNERS says here
     e = lambda sha, made, jobs=4: {"sha": sha, "ref": f"run/stage-1/{sha}", "what": "w", "made": made, "jobs": jobs, "worktree": "stage-1"}
     # whose turn it is
     t = ["land/train"]
     a, b = e("a", 100), e("b", 200)
     assert turn([a, b], [], 30, 300) == (2, ""), "no train: every one goes"
+    many = [e(str(k), 100, 8) for k in range(5)]
+    assert turn(many, [], 0, 300)[0] == 2 and "16 jobs pushed" in turn(many, [], 0, 300)[1], "(Stage 755) not all at once"
+    assert turn([e("big", 100, 18)], [], 0, 300)[0] == 1, "(Stage 755) one larger than a look's jobs goes alone"
     assert turn([a, b], t, 9, 300)[0] == 0 and "9 jobs" in turn([a, b], t, 9, 300)[1]
     assert turn([a, b], t, 2, 300)[0] == 1, "as many as fit beside the trains"
     assert turn([e("c", 100, 8)], t, 0, 300)[0] == 1, "a large one goes where no other remote run is"
     assert turn([a, b], t, 9, 150 + HOLD_MOST_S)[0] == 1, "held no longer than HOLD_MOST_S, in its turn"
+    assert turn([a, b], t, 9, 300, most=26)[0] == 2, "(Stage 729) on forty runners, 26 beside a train"
     # how many jobs
     for request, want in [({"kind": "check", "tc": "x*"}, 1), ({"kind": "check", "area": "lab"}, 8), ({"kind": "check", "entries_count": 2}, 1),
                           ({"kind": "cmd"}, 1), ({"kind": "cmd", "items": ["a", "b"]}, 2), ({"kind": "cmd", "items": "@experiments"}, 8),
