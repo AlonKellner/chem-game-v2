@@ -29,6 +29,56 @@ bool is(const Item &x, Kind k) {
 	return x.kind == k;
 }
 
+// (Stage 824, GAME_SPEC §18 D6) to the digest, rows each led by a species' place: by the species' id, its rows in their
+// order (an object: sorted by id)
+template <class Rows, class Rest>
+json by_species(const Rows &rows, const Ctx &ctx, Rest rest) {
+	json out = json::object();
+	for (const auto &row : rows) {
+		out[species_id(ctx, static_cast<int64_t>(row.first))].push_back(rest(row));
+	}
+	return out;
+}
+
+// (Stage 824) to the digest, a list one entry a species' place: each entry not nought by its species' id
+template <class V>
+json by_species_place(const std::vector<V> &values, const Ctx &ctx) {
+	json out = json::object();
+	for (size_t k = 0; k < values.size(); ++k) {
+		if (values[k] != V{}) {
+			if constexpr (std::is_floating_point_v<V>) {
+				out[species_id(ctx, static_cast<int64_t>(k))] = bits(values[k]);
+			} else {
+				out[species_id(ctx, static_cast<int64_t>(k))] = values[k];
+			}
+		}
+	}
+	return out;
+}
+
+// (Stage 824) to the digest, a list one entry a cell and reaction, `width` reactions a cell (the rated ones, then the
+// equilibria): each reaction by its id, then each cell whose entry is not nought with its entry; no count (a reaction
+// put in the tables, at nought in every cell, is in no digest). A list of no whole rows: by its places, as it is
+template <class V>
+json by_reaction_place(const std::vector<V> &values, size_t width, const Ctx &ctx) {
+	json out = json::object();
+	for (size_t k = 0; k < values.size(); ++k) {
+		uint64_t u = 0;
+		if constexpr (std::is_floating_point_v<V>) {
+			std::memcpy(&u, &values[k], sizeof u);
+		} else {
+			u = static_cast<uint64_t>(values[k]);
+		}
+		if (u == 0) {
+			continue;
+		}
+		const bool rows = width > 0 && values.size() % width == 0;
+		const json value = std::is_floating_point_v<V> ? json(bits(static_cast<double>(values[k]))) : json(values[k]);
+		out[rows ? reaction_id(ctx, k % width) : "#" + std::to_string(k)].push_back({ rows ? k / width : 0, value });
+	}
+	return out;
+}
+
 // an item's metals in its flame (Stage 82): each as its element's symbol and its mol, in order
 Field<Item> flame_load() {
 	Field<Item> f = custom<Item>(
@@ -405,7 +455,15 @@ Record<Item> make_item_record() {
 				}
 			}
 			return read;
-		}).since(591));
+		}).since(591).digest_as([](const Item &x, const Ctx &ctx) { // (Stage 824) by its species' ids
+			return by_species(x.lying, ctx, [](const auto &row) {
+				json knots = json::array();
+				for (const double q : row.second) {
+					knots.push_back(bits(q));
+				}
+				return knots;
+			});
+		}));
 	// (Stage 591, question 76) of that, what lies outside, at each knot; and of its floor's, the outside's and the whole
 	f.push_back(custom<Item>(
 		"lying_out", { "lying_out" }, schema::ANY, [](const Item &x) { return std::any_of(x.lying_out.begin(), x.lying_out.end(), [](const auto &l) { return std::any_of(l.second.begin(), l.second.end(), [](double q) { return q != 0.0; }); }); },
@@ -434,7 +492,15 @@ Record<Item> make_item_record() {
 				}
 			}
 			return read;
-		}).since(591));
+		}).since(591).digest_as([](const Item &x, const Ctx &ctx) { // (Stage 824) by its species' ids
+			return by_species(x.lying_out, ctx, [](const auto &row) {
+				json knots = json::array();
+				for (const double q : row.second) {
+					knots.push_back(bits(q));
+				}
+				return knots;
+			});
+		}));
 	f.push_back(custom<Item>(
 		"floor_out", { "floor_out" }, schema::ANY, [](const Item &x) { return !x.floor_out.empty(); },
 		[](const Item &x, const Ctx &ctx) {
@@ -455,7 +521,9 @@ Record<Item> make_item_record() {
 				}
 			}
 			return read;
-		}).since(591));
+		}).since(591).digest_as([](const Item &x, const Ctx &ctx) { // (Stage 824) by its species' ids
+			return by_species(x.floor_out, ctx, [](const auto &row) { return json::array({ bits(row.second[0]), bits(row.second[1]) }); });
+		}));
 	f.push_back(num<Item>("grown", ITEM(grown)).when([](const Item &x) { return x.grown > 0.0; }).since(554));
 	f.push_back(num<Item>("grown_m3", ITEM(grown_m3)).when([](const Item &x) { return x.grown > 0.0; }).since(554));
 	f.push_back(truth<Item>("let_go", ITEM(let_go)).when([](const Item &x) { return x.let_go; }).since(661));
@@ -878,9 +946,17 @@ Record<SavedCell> make_cell_record() {
 				}
 			}
 			return read;
-		}).since(509));
-	// (Stage 181) to the digest, what a cell holds as it holds it: each species it has, by its place, with its amount
-	// and its grains (a save writes every place of the table)
+		})
+			.since(509)
+			.digest_as([](const C &c, const Ctx &ctx) { // (Stage 824) each class by its species' id
+				json out = json::object();
+				for (const chem::Grade &g : c.state.grades) {
+					out[species_id(ctx, g.species)].push_back({ g.count, bits(g.quanta) });
+				}
+				return out;
+			}));
+	// (Stage 181) to the digest, what a cell holds as it holds it: each species it has, by its id (Stage 824; by its place
+	// before), with its amount and its grains (a save writes every place of the table)
 	for (Field<C> &x : f) {
 		if (std::strcmp(x.key, "amount") == 0 || std::strcmp(x.key, "particles") == 0) {
 			auto put = x.put;
@@ -889,8 +965,8 @@ Record<SavedCell> make_cell_record() {
 				if (!ctx.digest) {
 					return put(c, ctx);
 				}
-				json held = json::array();
-				(grains ? c.state.particles : c.state.amount).each([&](size_t k, int64_t n) { held.push_back({ k, n }); });
+				json held = json::object(); // (Stage 824: each species by its id)
+				(grains ? c.state.particles : c.state.amount).each([&](size_t k, int64_t n) { held[species_id(ctx, static_cast<int64_t>(k))] = n; });
 				return held;
 			};
 		}
@@ -971,7 +1047,7 @@ Record<chem::Edge> make_edge_record() {
 	f.push_back(num<E>("rate", EDGE(rate)).when([](const E &e) { return e.rate >= 0.0; }).since(27));
 	f.push_back(num<E>("carried", EDGE(carried)).when(carries).since(31));
 	f.push_back(num<E>("solids_rate", EDGE(solids_rate)).when(carries).since(31));
-	f.push_back(plain<E>("solids_from", EDGE(solids_from), schema::ARRAY).when([](const E &e) { return !e.solids_from.empty(); }).since(482)); // (a sediment's top)
+	f.push_back(plain<E>("solids_from", EDGE(solids_from), schema::ARRAY).when([](const E &e) { return !e.solids_from.empty(); }).since(482).digest_as([](const E &e, const Ctx &ctx) { return by_species_place(e.solids_from, ctx); })); // (a sediment's top; Stage 824: to the digest by species' id)
 	// (Stage 485) each solid's own share with its liquid (what floats leaves with it)
 	f.push_back(custom<E>(
 		"carried_of", { "carried_of" }, schema::ARRAY, [](const E &e) { return !e.carried_of.empty(); },
@@ -990,7 +1066,7 @@ Record<chem::Edge> make_edge_record() {
 			}
 			return read;
 		}));
-	f.back().since(485);
+	f.back().since(485).digest_as([](const E &e, const Ctx &ctx) { return by_species_place(e.carried_of, ctx); }); // (Stage 824)
 	// (Stage 513) and of which sizes that is
 	f.push_back(custom<E>(
 		"carried_sizes", { "carried_sizes" }, schema::ARRAY, [](const E &e) { return !e.carried_sizes.empty(); },
@@ -1011,7 +1087,13 @@ Record<chem::Edge> make_edge_record() {
 			}
 			return read;
 		}));
-	f.back().since(513);
+	f.back().since(513).digest_as([](const E &e, const Ctx &ctx) { // (Stage 824) each by its species' id
+		json out = json::object();
+		for (const chem::SizeShare &of : e.carried_sizes) {
+			out[species_id(ctx, of.species)].push_back(json::array({ bits(of.size_m), bits(of.share) }));
+		}
+		return out;
+	});
 	f.push_back(num<E>("power", EDGE(power)).when([](const E &e) { return e.power != 0.0; }).since(32));
 	f.push_back(num<E>("exchange", EDGE(exchange)).when([](const E &e) { return e.exchange > 0.0; }).since(50));
 	f.push_back(num<E>("convection", EDGE(convection)).when([](const E &e) { return e.convection > 0.0; }).since(111));
@@ -1062,6 +1144,11 @@ Record<chem::Edge> make_edge_record() {
 template <class T>
 Field<SavedLab> records(const char *key, std::vector<T> SavedLab::*at, const char *member, const Record<T> &(*record)()) {
 	return list<SavedLab>(key, at, member, record).always().req();
+}
+
+// (Stage 824) to the digest, a list of remainders one a cell and rated reaction: each reaction by its id
+std::function<json(const SavedLab &, const Ctx &)> by_rated(std::vector<double> SavedLab::*at) {
+	return [at](const SavedLab &l, const Ctx &ctx) { return by_reaction_place(l.*at, ctx.ids != nullptr ? ctx.ids->rated.size() : 0, ctx); };
 }
 
 Record<SavedLab> make_saved_record() {
@@ -1167,7 +1254,8 @@ Record<SavedLab> make_saved_record() {
 		}));
 	f.back().since(591).not_digested();
 	f.push_back(some<L>("remainders",
-		{ nums<L>("heat", &L::heat, "heat").always().req(), nums<L>("reaction", &L::reaction, "reaction").always().req(), nums<L>("nucleation", &L::nucleation, "nucleation").always().req(),
+		{ nums<L>("heat", &L::heat, "heat").always().req(), nums<L>("reaction", &L::reaction, "reaction").always().req().digest_as(by_rated(&L::reaction)),
+			nums<L>("nucleation", &L::nucleation, "nucleation").always().req().digest_as(by_rated(&L::nucleation)),
 			nums<L>("work", &L::work, "work"),
 			// (Stage 202) the bubbles' stirring the next step's surfaces read (Stage 92): written where any cell bubbles
 			nums<L>("bubbling", &L::bubbling, "bubbling")
@@ -1197,7 +1285,16 @@ Record<SavedLab> make_saved_record() {
 					}
 					return true;
 				})
-				.since(116) })
+				.since(116)
+				.digest_as([](const L &l, const Ctx &ctx) { // (Stage 824) a flow of a species: its key's species by its id
+					json out = json::object();
+					for (const auto &[key, rest] : l.carried) {
+						const bool species = chem::Simulation::carries_species(key);
+						const std::string named = species ? std::to_string(key & ~uint64_t{ 0xffffu }) + ":" + species_id(ctx, static_cast<int64_t>(key & 0xffffu)) : std::to_string(key);
+						out[named] = bits(rest);
+					}
+					return out;
+				}) })
 			.always()
 			.req());
 	f.push_back(custom<L>(
@@ -1233,10 +1330,22 @@ Record<SavedLab> make_saved_record() {
 				}
 				return true;
 			})
-			.since(546));
+			.since(546)
+			.digest_as([](const L &l, const Ctx &ctx) { // (Stage 824) each by its species' id
+				json out = json::object();
+				for (const L::Front &f : l.fronts) {
+					json share = json::array();
+					for (const double s : f.share) {
+						share.push_back(bits(s));
+					}
+					out[species_id(ctx, f.species)].push_back({ f.top, std::move(share) });
+				}
+				return out;
+			}));
 	f.push_back(object<L>("flows",
-		{ plain<L>("energy", IN(flows.energy), schema::ARRAY), nums<L>("grams", IN(flows.grams)), plain<L>("extent", IN(extent), schema::ARRAY),
-			plain<L>("reactions", IN(flows.reactions), schema::UNSIGNED) })
+		{ plain<L>("energy", IN(flows.energy), schema::ARRAY), nums<L>("grams", IN(flows.grams)),
+			plain<L>("extent", IN(extent), schema::ARRAY).digest_as([](const L &l, const Ctx &ctx) { return by_reaction_place(l.extent, l.flows.reactions, ctx); }), // (Stage 824: by id)
+			plain<L>("reactions", IN(flows.reactions), schema::UNSIGNED).not_digested() })
 			.when([](const L &l) { return !l.flows.energy.empty(); })
 			.since(69)
 			.refused_as("the save's flows are not flows"));

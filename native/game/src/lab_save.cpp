@@ -592,20 +592,44 @@ json Lab::Impl::save() const {
 	return out;
 }
 
+namespace {
+
 // (Stage 181, GAME_SPEC §18 D4, D6) the digest: SHA-256 of the lab's state as its records write it for the digest,
 // every field declared digested (state_tables.cpp: all but where things stand, names, what happened and the save's
-// own head), a trial's copies by their own digests
-std::string Lab::digest() const {
-	const state::Ctx ctx{ 2, true, nullptr, true };
+// own head), a trial's copies by their own digests. (Stage 824) A species and a reaction by its id, `ids`: the lab's
+// species and its simulation's own rated reactions and equilibria (none: by their places, the self-test's)
+std::string digest_of(const Lab::Impl &m, const state::DigestIds *ids) {
+	const state::Ctx ctx{ 2, true, nullptr, true, ids };
 	json out = json::object();
-	state::saved_record().write(saved_of(*impl_), out, ctx);
+	state::saved_record().write(saved_of(m), out, ctx);
 	json bench = json::object();
-	state::bench_record().write(*impl_, bench, ctx);
+	state::bench_record().write(m, bench, ctx);
 	out["bench"] = std::move(bench);
 	const std::string text = out.dump();
 	Sha256 hash;
 	hash.update(text.data(), text.size());
 	return hash.hex();
+}
+
+} // namespace
+
+std::string Lab::digest() const {
+	state::DigestIds ids;
+	const SpeciesTable &table = impl_->table();
+	for (int32_t k = 0; k < table.species_count(); ++k) {
+		ids.species.emplace_back(table.species(SpeciesId{ k }).id);
+	}
+	for (const Reaction &r : impl_->sim->rated()) {
+		ids.rated.emplace_back(r.id());
+	}
+	for (const Reaction &r : impl_->sim->equilibria()) {
+		ids.equilibria.emplace_back(r.id());
+	}
+	return digest_of(*impl_, &ids);
+}
+
+std::string Lab::digest_by_place() const {
+	return digest_of(*impl_, nullptr);
 }
 
 std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, const Tables &tables, std::string *told) {

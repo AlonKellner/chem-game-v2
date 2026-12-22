@@ -71,6 +71,7 @@ using json = nlohmann::json;
 // field is not saved at all and is made again as a lab loads (named in the record, with what makes it)
 enum class Digest : uint8_t { Digested, NotDigested, Derived };
 
+struct DigestIds; // (Stage 824) below
 struct Staging; // what a save holds that is built after it is read (state_tables.hpp)
 
 // what reading and writing a save needs beyond a field's own value
@@ -79,7 +80,35 @@ struct Ctx {
 	bool exact = true; // a number by its bits (a save), or as a number (a report that shows the same state)
 	Staging *stage = nullptr; // reading: what is kept to be built from once the world is
 	bool digest = false; // (Stage 181) writing what the digest reads: only the fields declared digested
+	// (Stage 824) what the digest names a species and a reaction by: none, by its place (the self-test's)
+	const DigestIds *ids = nullptr;
 };
+
+// (Stage 824, GAME_SPEC §18 D6) the ids the digest names places by: the lab's species, its simulation's rated reactions
+// and its equilibria, each in its own order. A place by its id, not its number: a species or a reaction put into the
+// tables before others moves no digest
+struct DigestIds {
+	std::vector<std::string> species, rated, equilibria;
+};
+
+// a species' place as the digest names it: its id (with no ids, or a place the tables have not: '#' and the place)
+inline std::string species_id(const Ctx &ctx, int64_t k) {
+	if (ctx.ids != nullptr && k >= 0 && static_cast<size_t>(k) < ctx.ids->species.size()) {
+		return ctx.ids->species[static_cast<size_t>(k)];
+	}
+	return "#" + std::to_string(k);
+}
+
+// a reaction's place as the digest names it, of the rated ones then the equilibria (as a step's extents are)
+inline std::string reaction_id(const Ctx &ctx, size_t k) {
+	if (ctx.ids != nullptr && k < ctx.ids->rated.size()) {
+		return ctx.ids->rated[k];
+	}
+	if (ctx.ids != nullptr && k - ctx.ids->rated.size() < ctx.ids->equilibria.size()) {
+		return ctx.ids->equilibria[k - ctx.ids->rated.size()];
+	}
+	return "#" + std::to_string(k);
+}
 
 template <class S>
 class Record;
@@ -147,6 +176,11 @@ struct Field {
 	}
 	Field &doc(const char *d) {
 		shape.doc = d;
+		return *this;
+	}
+	// (Stage 824) what the digest reads of it, written in place of its save's form (a place named by its id)
+	Field &digest_as(std::function<json(const S &, const Ctx &)> d) {
+		put = [saved = put, d = std::move(d)](const S &s, const Ctx &ctx) { return ctx.digest ? d(s, ctx) : saved(s, ctx); };
 		return *this;
 	}
 };
@@ -543,7 +577,9 @@ Field<S> object(const char *key, std::vector<Field<S>> parts) {
 	f.put = [ps = f.parts](const S &s, const Ctx &ctx) {
 		json o = json::object();
 		for (const Field<S> &p : ps) {
-			o[p.key] = p.put(s, ctx);
+			if (!ctx.digest || p.digest == Digest::Digested) { // (Stage 824: a part the digest does not read, as `some`'s)
+				o[p.key] = p.put(s, ctx);
+			}
 		}
 		return o;
 	};

@@ -2,6 +2,7 @@
 // saves made before it still load, to the lab they held.
 #include "lab/lab.hpp"
 #include "lab/tables.hpp"
+#include "chem/species.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -26,15 +27,16 @@ std::string read(const std::string &relative) {
 }
 
 // a chem-save/1 save, as the game wrote it before Stage 177, and the digest of the lab it held (Stage 181: the digest
-// made from the records; before it, d8be22ca..., 58c279d5..., 84eabd85...)
+// made from the records; before it, d8be22ca..., 58c279d5..., 84eabd85...; Stage 824, species and reactions by id:
+// 053ad509..., e3af8efd..., 72f5c596... before)
 struct Old {
 	const char *file;
 	const char *digest;
 };
 const Old OLD[] = {
-	{ "native/tests/data/saves/chem-save-1/demo_1.json", "053ad509ce9d25cfc4de04ddd1b584d6acffeec43b3370d61947979d4a44b690" }, // the demo saved after its first command
-	{ "native/tests/data/saves/chem-save-1/demo_25.json", "e3af8efd6b094669099a94a8154985baf80d4b49b23b6c6a5f60d132054c5e0a" }, // the demo near its end (Stage 256: 8e1e06b7... before; the room's water. Stage 544: df1b9a12...; its lists by 48 reactions no longer read as another number's)
-	{ "bench/states/t1_expulsion_rounding.json", "72f5c59693c728f12c8c57b60ca7ad7d83a34aa529667708ff9728a3d517ef52" }, // (Stage 12) a save of fifteen species (Stage 544: b5986316... before, as the demo's)
+	{ "native/tests/data/saves/chem-save-1/demo_1.json", "8f6031afe973a825b7b020d561c054fee06c8c45122b9c56bbd0d8849bd567ef" }, // the demo saved after its first command
+	{ "native/tests/data/saves/chem-save-1/demo_25.json", "9c3f348cb0e1e351b5c205d7fbd391a6e3cdf11e91d4556eca0f5c440af85cf1" }, // the demo near its end (Stage 256: 8e1e06b7... before; the room's water. Stage 544: df1b9a12...; its lists by 48 reactions no longer read as another number's)
+	{ "bench/states/t1_expulsion_rounding.json", "35ffcae257e1ad45ed361a08aff3794dd062e4a668d61531db9de04591f951e8" }, // (Stage 12) a save of fifteen species (Stage 544: b5986316... before, as the demo's)
 };
 
 } // namespace
@@ -54,7 +56,7 @@ TEST_CASE("state: a save from before Stage 177 loads to the lab it held, and sav
 	}
 }
 
-TEST_CASE("state: a save names its species by id: one made on the tables in another order loads to the same lab, and one holding a species the tables have not is refused by name (Stage 177)") {
+TEST_CASE("state: a save names its species by id: one made on the tables in another order loads to the same lab, and one holding a species the tables have not is refused by name; on reactions in another order, the same digest (Stage 177, 824)") {
 	std::string why;
 	auto lab = lab::Lab::load(read("native/tests/data/saves/chem-save-1/demo_25.json"), why);
 	REQUIRE_MESSAGE(lab != nullptr, why);
@@ -87,6 +89,14 @@ TEST_CASE("state: a save names its species by id: one made on the tables in anot
 	REQUIRE_MESSAGE(reordered != nullptr, why);
 	CHECK(reordered->digest() == lab->digest());
 	CHECK(reordered->save() == lab->save()); // saved again, on the lab's own tables
+	// (Stage 824) the lab on the build's reactions in another order: every list by reaction laid in new places, the
+	// digest the same (it names each by its id); by their places, not
+	const lab::Tables built = lab::builtin_tables();
+	std::vector<chem::Reaction> reversed(built.reactions.begin(), built.reactions.end());
+	std::reverse(reversed.begin(), reversed.end());
+	auto turned = lab::Lab::load(lab->save(), why, lab::Tables{ built.species, reversed });
+	REQUIRE_MESSAGE(turned != nullptr, why);
+	CHECK(turned->digest() == lab->digest());
 	// a species the tables have not: refused by its name where a cell holds it, read where none does
 	json unknown = saved;
 	unknown["species"].push_back("unobtainium");

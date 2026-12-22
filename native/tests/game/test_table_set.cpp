@@ -422,6 +422,37 @@ chemdata::Files with_nitrogen_dioxide() {
 	return files;
 }
 
+// (Stage 824) The data's files with the gas pair put in: the two gases after the species the data lists (before the
+// phases made of its liquids, each of which moves two places on), and halfway down its reactions an equilibrium and a
+// rate law between them (every reaction after them a place on, and every one made of the data: its phase changes,
+// precipitations and acidities). The numbers are the test's: nothing on the benches played holds either gas.
+chemdata::Files with_two_put_in() {
+	const chemdata::Files data = data_files();
+	chemdata::Files files;
+	files.read = [data](std::string_view name, std::string &text) {
+		if (!data.read(name, text)) {
+			return false;
+		}
+		if (name == "species.json") {
+			json j = json::parse(text, nullptr, true, true);
+			j.at("species").push_back(json::parse(R"j({"id": "nitrogen_dioxide", "formula": "NO2", "phase": "g", "thermo": {"hf_kj": 33.18, "cp": 37.2, "s0": 240.06}})j"));
+			j.at("species").push_back(json::parse(R"j({"id": "dinitrogen_tetroxide", "formula": "N2O4", "phase": "g", "thermo": {"hf_kj": 9.16, "cp": 77.28, "s0": 304.29}})j"));
+			text = j.dump();
+		} else if (name == "reactions.json") {
+			json j = json::parse(text, nullptr, true, true);
+			json &list = j.at("reactions");
+			const auto half = list.begin() + static_cast<std::ptrdiff_t>(list.size() / 2);
+			list.insert(half, json::parse(R"j({"id": "dimer_joins", "explain": "Two molecules of the brown gas join, slowly.", "equation": "2 NO2(g) -> N2O4(g)",
+				"kinetics": {"law": "first_order", "in": "NO2(g)", "prefactor": 1000.0, "activation_kj": 50.0}})j"));
+			list.insert(list.begin() + static_cast<std::ptrdiff_t>(list.size() / 2), json::parse(R"j({"id": "dimer_parts", "explain": "The colourless dimer comes apart into the brown gas.",
+				"equation": "N2O4(g) -> 2 NO2(g)", "kinetics": {"law": "equilibrium"}})j"));
+			text = j.dump();
+		}
+		return true;
+	};
+	return files;
+}
+
 // The data's files with a liquid and a solute the build does not have, each with what it does to a light's speed:
 // glycerol's index and urea's molar refraction. (The numbers are the test's, near the two substances' tabulated ones and
 // in no file of data/: it holds the lab's reading to them, whatever they are.)
@@ -550,6 +581,43 @@ TEST_CASE("table set: a lab opened on a set read in play plays the sessions dige
 		const std::unique_ptr<lab::Lab> again = lab::Lab::load(built->save(), why, lab::tables_of(*set));
 		REQUIRE_MESSAGE(again != nullptr, why);
 		CHECK(again->digest() == built->digest());
+	}
+}
+
+TEST_CASE("table set: a species and reactions put in before others move no digest: the sessions on a set with two gases after the data's species and two reactions halfway down its list give the same digests, command for command (Stage 824)") {
+	std::string why;
+	const std::shared_ptr<const chemdata::TableSet> more = chemdata::load_tables(with_two_put_in(), why);
+	REQUIRE_MESSAGE(more != nullptr, why);
+	// what moved: the phases made of the data's liquids two places on, the reactions after the halfway one and two
+	const chem::SpeciesTable &table = more->table(), &data = data_set()->table();
+	REQUIRE(table.species_count() == data.species_count() + 2);
+	CHECK(table.find("solid_cyclohexane").index == data.find("solid_cyclohexane").index + 2);
+	REQUIRE(more->made_reactions().size() == data_set()->made_reactions().size() + 2);
+	CHECK(more->made_reactions().back().id() == data_set()->made_reactions().back().id());
+	for (const char *name : { "pressure", "demo" }) {
+		CAPTURE(name);
+		const json session = json::parse(text_of(std::string("data/sessions/") + name + ".json"), nullptr, true, true);
+		const std::string bench = text_of("data/sessions/" + session.at("bench").get<std::string>());
+		const std::unique_ptr<lab::Lab> as_is = lab::Lab::open(bench, why, lab::tables_of(*data_set()));
+		REQUIRE_MESSAGE(as_is != nullptr, why);
+		const std::unique_ptr<lab::Lab> put_in = lab::Lab::open(bench, why, lab::tables_of(*more));
+		REQUIRE_MESSAGE(put_in != nullptr, why);
+		as_is->set_checking(false);
+		put_in->set_checking(false);
+		size_t played = 0, by_place = 0;
+		for (const json &command : session.at("script")) {
+			json plain = command;
+			plain.erase("note");
+			REQUIRE_MESSAGE(as_is->command(plain.dump(), why), why);
+			REQUIRE_MESSAGE(put_in->command(plain.dump(), why), why);
+			REQUIRE_MESSAGE(put_in->digest() == as_is->digest(), "command " << played << ": " << plain.dump());
+			by_place += put_in->digest_by_place() != as_is->digest_by_place() ? 1 : 0;
+			++played;
+		}
+		CHECK(put_in->report() == as_is->report());
+		// D6's self-test: the same labs digested by their places, as before, differ (after most commands: 16 of 18 and 25
+		// of 29 when written; the rest before any step has carried a remainder)
+		CHECK(by_place > played / 2);
 	}
 }
 

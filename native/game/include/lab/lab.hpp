@@ -942,8 +942,11 @@ public:
 	// What is where, measured (JSON; GAME_SPEC §13: reports are functions of state).
 	std::string report() const;
 	// SHA-256 of the whole state: amounts, energies, particles, the processes'
-	// carried remainders, the connections, the step. Equal digests are equal states.
+	// carried remainders, the connections, the step. Equal digests are equal states. (Stage 824) Each species and each
+	// reaction named by its id: tables with others put in before them give the same digest where they hold nothing.
 	std::string digest() const;
+	// (Stage 824) the digest as it named species and reactions before, by their places: D6's self-test's alone
+	std::string digest_by_place() const;
 	// (Stage 180) the last command's reason, where it was refused (none where it ran): its id, its values, its words
 	std::optional<Reason> refusal() const;
 	// the id of the last copy taken out of Supplies (Stage 61; none: empty)
