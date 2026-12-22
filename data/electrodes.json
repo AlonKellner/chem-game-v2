@@ -57,8 +57,8 @@
 					"alpha_c": 0.5,
 					"paths": [
 						{
-							"name": "trasatti",
-							"i0_a_m2": 3.2e-7,
+							"name": "calibrated",
+							"i0_a_m2": 7.26e-4,
 							"molal": 1.0,
 							"order": 1.0
 						}
@@ -178,9 +178,15 @@
 					"paths": [
 						{
 							"name": "calibrated",
-							"i0_a_m2": 1.52e-4,
+							"i0_a_m2": 1.48e-4,
 							"molal": 1.0,
-							"order": 0.3945
+							"order": 0.3945,
+							"dh_kj": 40.0,
+							"with": {
+								"species": "Cl-1(aq)",
+								"molal": 1.0,
+								"order": 1.0
+							}
 						}
 					]
 				},
@@ -192,7 +198,8 @@
 							"name": "kuznetsov_iofa",
 							"i0_a_m2": 0.0251,
 							"molal": 1.0,
-							"order": 1.0
+							"order": 1.0,
+							"dh_kj": 30.0
 						}
 					]
 				}

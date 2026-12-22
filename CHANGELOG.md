@@ -6,8 +6,11 @@
   their mixed potential, by the circuit's own couples (`data/electrodes.json`: a new iron material with its own couple
   and hydrogen's, Kuznetsov and Iofa's; hydrogen on zinc, Trasatti's), in place of Stage 92's calibrated rates. Pure iron
   in 1 M HCl corrodes at McCafferty and Hackerman's 0.5 A/m² (its own exchange current the one number calibrated), some
-  nine times slower than Stage 92's aerated mild steel; pure zinc far slower than before. Magnesium as before. A zinc
-  electrode in a circuit now carries hydrogen's couple too.
+  nine times slower than Stage 92's aerated mild steel; zinc at Abdallah et al.'s 8.5 A/m² (hydrogen's exchange
+  current on zinc its one calibrated number). Iron's own couple first order in chloride (Kuo and Nobe 1978); every
+  couple's exchange current an activation enthalpy (Nesic et al. 1996: iron's 40, hydrogen's on iron 30 kJ/mol; none
+  read for zinc, copper or graphite). Magnesium as before. A zinc electrode in a circuit now carries hydrogen's couple
+  too. The activity series' words follow: zinc and iron both fizz slowly.
 
 ## Unreleased (2026-12-22, Stage 731; a weak acid's hydrogen ions carried to a metal as the acid)
 

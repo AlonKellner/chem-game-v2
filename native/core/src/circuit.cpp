@@ -232,6 +232,9 @@ bool couple_at(const SpeciesTable &table, const CellState &cell, const CoupleKin
 		if (path.with.index >= 0) {
 			one *= pow(std::max(molality(table, probe, path.with), 0.0) / path.with_molal, path.with_order);
 		}
+		if (path.activation != 0.0) { // (Stage 744) its activation enthalpy, from 25 C
+			one *= exp(-path.activation / GAS_CONSTANT * (1.0 / kelvin - 1.0 / T0));
+		}
 		i0 += one;
 	}
 	if (probe_out != nullptr) {

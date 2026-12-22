@@ -100,23 +100,31 @@ TEST_CASE("measured: iron dissolves in 1 M hydrochloric acid at McCafferty and H
 	}
 	REQUIRE(own != nullptr);
 	REQUIRE(own->paths.size() == 1);
-	const double at_trace = own->paths[0].i0 * std::pow(TRACE / own->paths[0].molal, own->paths[0].order);
-	MESSAGE("iron's exchange current: " << own->paths[0].i0 << " A/m2 at " << own->paths[0].molal << " mol/kg Fe2+, " << at_trace << " at the trace " << TRACE
-										<< " (Kaesche and Hackerman 1958, 1 M HCl: 4e-4 to 1e-3)");
+	Cell acid;
+	acid.put(builtin::hydrogen_ion, molal_of(1.0)).put(builtin::chloride_ion, molal_of(1.0) + 2.0 * TRACE).put(builtin::iron_ii_ion, TRACE);
+	double e_eq = 0.0, at_trace = 0.0;
+	REQUIRE(couple_at(table, testing::settled(acid.state, 298.15), *own, 298.15, nullptr, e_eq, at_trace, nullptr, 0.0));
+	MESSAGE("iron's exchange current: " << own->paths[0].i0 << " A/m2 at " << own->paths[0].molal << " mol/kg Fe2+ and Cl-; in 1 M HCl at the trace " << TRACE << ", "
+										<< at_trace << " (Kaesche and Hackerman 1958, 1 M HCl: 4e-4 to 1e-3)");
 	// at the one quantum a fresh acid in the lab holds, the same: its dissolution goes with its potential alone
 	const Reading bare = iron_in(molal_of(1.0), 298.15, 1e-9);
 	MESSAGE("iron in 1 M HCl, its ion at 1e-9 mol/kg: " << bare.amps << " A/m2");
 	CHECK(std::abs(bare.amps / one.amps - 1.0) < 0.01);
-	// and warmer: its activation energy by the couples' own temperature (their exchange currents held)
+	// and warmer, by its couples' activation enthalpies (Nesic, Postlethwaite and Olsen 1996: iron's 40, hydrogen's on
+	// iron 30 kJ/mol): its apparent activation energy against Diki et al.'s 92.23 kJ/mol (mild steel, aerated: not pure
+	// iron), loosely
 	const Reading warm = iron_in(molal_of(1.0), 318.15);
-	MESSAGE("iron in 1 M HCl at 45 C: " << warm.amps << " A/m2, Ea " << GAS_CONSTANT * std::log(warm.amps / one.amps) / (1.0 / 298.15 - 1.0 / 318.15) / 1000.0 << " kJ/mol");
+	const double ea = GAS_CONSTANT * std::log(warm.amps / one.amps) / (1.0 / 298.15 - 1.0 / 318.15);
+	MESSAGE("iron in 1 M HCl at 45 C: " << warm.amps << " A/m2, Ea " << ea / 1000.0 << " kJ/mol (Diki et al. 92.23, mild steel)");
+	CHECK(ea > 0.0);
+	WARN(ea > 92.23e3 / 3.0); // (the miss, reported: data/simplifications.json, metals_in_acid_mixed_potential)
+	CHECK(ea < 92.23e3 * 3.0);
 }
 
-TEST_CASE("measured: iron in 3, 4.8 and 6 M hydrochloric acid, held out: faster the stronger the acid, within a factor of three of McCafferty and Hackerman's 2.3 A/m2 at 3 M; short of their 9 and 20 at 4.8 and 6 M (Stage 744)") {
+TEST_CASE("measured: iron in 3, 4.8 and 6 M hydrochloric acid, held out: faster the stronger the acid, within a factor of three of McCafferty and Hackerman's 2.3, 9 and 20 A/m2 (Stage 744)") {
 	// McCafferty and Hackerman 1972 (McCafferty 2010, Fig. 7.24): 3 M 2.3 A/m2 at -0.50 V SCE; 4.8 M 9 at -0.47; 6 M 20 at
-	// -0.45 (SCE +0.241 V on the hydrogen scale). Not fitted: the model's numbers are reported as they come. Past 3 M the
-	// model falls short of a factor of three (docs/TDD_744_MIXED_POTENTIAL.md: chloride's own part in iron's dissolution,
-	// and hydrogen's exchange current by molality, not activity, are not in it): held as a warning there, not tuned
+	// -0.45 (SCE +0.241 V on the hydrogen scale). Not fitted: the model's numbers are reported as they come (iron's own
+	// couple first order in chloride, Kuo and Nobe 1978)
 	struct Point {
 		double molar, amps, volts_sce;
 	};
@@ -127,30 +135,33 @@ TEST_CASE("measured: iron in 3, 4.8 and 6 M hydrochloric acid, held out: faster 
 		MESSAGE("iron in " << p.molar << " M HCl (" << molal_of(p.molar) << " mol/kg): " << at.amps << " A/m2 (McCafferty " << p.amps << ", ratio " << at.amps / p.amps << ") at " << at.volts
 						   << " V SHE (McCafferty " << p.volts_sce + 0.241 << ")");
 		CHECK(at.amps > last);
-		if (p.molar < 4.0) {
-			CHECK(at.amps > p.amps / 3.0);
-			CHECK(at.amps < p.amps * 3.0);
-		} else {
-			WARN(at.amps > p.amps / 3.0); // (the miss, reported)
-			CHECK(at.amps < p.amps * 3.0);
-		}
+		CHECK(at.amps > p.amps / 3.0);
+		CHECK(at.amps < p.amps * 3.0);
 		last = at.amps;
 	}
 }
 
-TEST_CASE("measured: zinc in 0.1 and 1 M hydrochloric acid by its mixed potential, nothing calibrated: slower than commercial zinc's 3.6 to 65 A/m2, hydrogen forming slowly on pure zinc (Stage 744)") {
-	// Zn2+/Zn Parsons' 0.2 A/m2 (Stage 110); hydrogen on zinc Trasatti's 3.2e-7 A/m2 (McCafferty 2010, Table 7.3), 118 mV
-	// a decade (Frumkin et al. 1952). Commercial zinc in 0.1 M HCl 3.6 (Saleh and Khalil 2014) to 65 A/m2 (Rajappa and
-	// Venkatesha 2003): its impurities carry the hydrogen; pure zinc's is known far slower
-	const Reading tenth = zinc_in(0.1), one = zinc_in(molal_of(1.0));
-	const Reading iron = iron_in(molal_of(1.0));
-	MESSAGE("zinc in 0.1 M HCl: " << tenth.amps << " A/m2 at " << tenth.volts << " V SHE (commercial zinc 3.6 to 65)");
-	MESSAGE("zinc in 1 M HCl: " << one.amps << " A/m2 at " << one.volts << " V SHE; iron there " << iron.amps);
+TEST_CASE("measured: zinc dissolves in 1 M hydrochloric acid at Abdallah et al.'s 8.5 A/m2, hydrogen's exchange current on zinc its one calibrated number; in 0.1 M within commercial zinc's 3.6 to 65 A/m2, held out (Stage 744)") {
+	// Abdallah, Al-Gorair et al. 2026 (BMC Chemistry, doi 10.1186/s13065-026-01948-1), Table 3: 99.99 % zinc in 1.0 M HCl
+	// at 294 K, the blank's weight loss 12.72 mm/year (zinc 7.133 g/cm3): 4.40e-5 mol a m2 a second, 8.49 A/m2; Table 4: Ea
+	// 16.484 kJ/mol (294 to 314 K). Zn2+/Zn Parsons' 0.2 A/m2 (Stage 110). Commercial zinc in 0.1 M HCl 3.6 (Saleh and
+	// Khalil 2014) to 65 A/m2 (Rajappa and Venkatesha 2003), held out
+	const double measured = 12.72e-3 * 7133.0 / 0.06538 / (365.25 * 86400.0) * 2.0 * FARADAY;
+	const Reading one = zinc_in(molal_of(1.0), 294.15), tenth = zinc_in(0.1, 294.15);
+	MESSAGE("zinc in 1 M HCl at 21 C: " << one.amps << " A/m2 (Abdallah " << measured << ") at " << one.volts << " V SHE");
+	CHECK(std::abs(one.amps / measured - 1.0) < 0.02);
+	MESSAGE("zinc in 0.1 M HCl at 21 C: " << tenth.amps << " A/m2 at " << tenth.volts << " V SHE (commercial zinc 3.6 to 65)");
+	WARN(tenth.amps > 3.6); // (the miss, reported: data/simplifications.json, metals_in_acid_mixed_potential)
+	CHECK(tenth.amps < 65.0);
+	MESSAGE("zinc in 0.1 M HCl at 25 C: " << zinc_in(0.1).amps << " A/m2");
 	// zinc's own couple (Parsons' order one half) goes with its ion's trace: at a fresh acid's nanomole, slower
-	MESSAGE("zinc in 1 M HCl, its ion at 1e-9 mol/kg: " << zinc_in(molal_of(1.0), 298.15, 1e-9).amps << " A/m2");
-	CHECK(tenth.amps > 0.0);
-	CHECK(one.amps > tenth.amps);
-	CHECK(tenth.amps < 3.6);
+	MESSAGE("zinc in 1 M HCl, its ion at 1e-9 mol/kg: " << zinc_in(molal_of(1.0), 294.15, 1e-9).amps << " A/m2");
+	// warmer: no activation enthalpy read for zinc's couples (nought, as before): its apparent activation energy against
+	// Abdallah's 16.48 kJ/mol, reported (docs/TDD_744_MIXED_POTENTIAL.md; data/simplifications.json)
+	const Reading warm = zinc_in(molal_of(1.0), 314.15);
+	const double ea = GAS_CONSTANT * std::log(warm.amps / one.amps) / (1.0 / 294.15 - 1.0 / 314.15);
+	MESSAGE("zinc in 1 M HCl at 41 C: " << warm.amps << " A/m2, Ea " << ea / 1000.0 << " kJ/mol (Abdallah 16.48)");
+	WARN(ea > 16.484e3 / 3.0);
 }
 
 TEST_CASE("a metal's mixed potential: couples at one equilibrium pass nothing, the rate is nought where the affinity is, and it falls as the reaction runs toward its equilibrium (Stage 744)") {

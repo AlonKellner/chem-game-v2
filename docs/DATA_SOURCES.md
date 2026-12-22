@@ -5325,42 +5325,53 @@ What the experiment `entropy` is held beside (its report's ideals; no input of t
 
 Iron and zinc in acid dissolve at the one potential where the metal's own couple and hydrogen's, on its surface, pass
 the same current (`docs/TDD_744_MIXED_POTENTIAL.md`; GAME_SPEC §7 Surface law, §9). The couples are the circuit's
-(`data/electrodes.json`). Read 2026-12-22. Gates (`native/tests/test_mixed_potential.cpp`): `measured: iron dissolves
-in 1 M hydrochloric acid at McCafferty and Hackerman's 0.5 A/m2...`, `measured: iron in 3, 4.8 and 6 M hydrochloric
-acid, held out...`, `measured: zinc in 0.1 and 1 M hydrochloric acid by its mixed potential...`.
+(`data/electrodes.json`); one number calibrated a metal (the inbox, q283 A), the rest sourced and held out. Read
+2026-12-22. Gates (`native/tests/test_mixed_potential.cpp`): `measured: iron dissolves in 1 M hydrochloric acid at
+McCafferty and Hackerman's 0.5 A/m2...`, `measured: iron in 3, 4.8 and 6 M hydrochloric acid, held out...`, `measured:
+zinc dissolves in 1 M hydrochloric acid at Abdallah et al.'s 8.5 A/m2...`.
 
-| Couple on | Half | i0 | Tafel slope | Source |
-|---|---|---|---|---|
-| iron | Fe²⁺/Fe | **1.52e-4 A/m² at 1 mol/kg Fe²⁺, order α_a/n = 0.3945** (calibrated) | anodic 75 mV/decade: α_a 0.789; α_c 0.5 (design) | McCafferty and Hackerman 1972 (J. Electrochem. Soc. 119, 999), as McCafferty 2010, Introduction to Corrosion Science, Fig. 7.24: 70–80 mV |
-| iron | H⁺/H₂ | 2.51e-2 A/m² (log i0 −5.60 A/cm²) at 1 mol/kg H⁺, order 1 (design) | 125 mV: α_c 0.473 | Kuznetsov and Iofa 1947, Fe in 1 N HCl, as Kita and Kurisu 1973 (J. Res. Inst. Catalysis Hokkaido Univ. 21, 200), appendix; Trasatti's 2.5e-6 A/cm² beside it (McCafferty 2010, Table 7.3) |
-| zinc | Zn²⁺/Zn | 0.2 A/m² (Stage 110, Parsons) | α 0.5 | unchanged |
-| zinc | H⁺/H₂ | 3.2e-7 A/m² (3.2e-11 A/cm²) at 1 mol/kg H⁺, order 1 (design) | 118 mV: α_c 0.50 | Trasatti, as McCafferty 2010, Table 7.3; the slope Frumkin et al. 1952 (Zn in 2 N H₂SO₄, log i0 −10.51), as Kita and Kurisu's appendix |
+| Couple on | Half | i0 at 25 C | Tafel slope | ΔH‡ | Source |
+|---|---|---|---|---|---|
+| iron | Fe²⁺/Fe | **1.48e-4 A/m² at 1 mol/kg Fe²⁺ and Cl⁻** (calibrated); order α_a/n = 0.3945 in Fe²⁺, 1 in Cl⁻ | anodic 75 mV: α_a 0.789; α_c 0.5 (design) | 40 kJ/mol | McCafferty and Hackerman 1972 (J. Electrochem. Soc. 119, 999), as McCafferty 2010, Introduction to Corrosion Science, Fig. 7.24: 70–80 mV; Kuo and Nobe 1978; Nesic, Postlethwaite and Olsen 1996 |
+| iron | H⁺/H₂ | 2.51e-2 A/m² (log i0 −5.60 A/cm²) at 1 mol/kg H⁺, order 1 (design) | 125 mV: α_c 0.473 | 30 kJ/mol | Kuznetsov and Iofa 1947, Fe in 1 N HCl, as Kita and Kurisu 1973 (J. Res. Inst. Catalysis Hokkaido Univ. 21, 200), appendix; Nesic, Postlethwaite and Olsen 1996 |
+| zinc | Zn²⁺/Zn | 0.2 A/m² (Stage 110, Parsons) | α 0.5 | none read (nought) | unchanged |
+| zinc | H⁺/H₂ | **7.26e-4 A/m²** at 1 mol/kg H⁺ (calibrated), order 1 (design) | 118 mV: α_c 0.50 | none read (nought) | Abdallah, Al-Gorair et al. 2026; the slope Frumkin et al. 1952 (Zn in 2 N H₂SO₄), as Kita and Kurisu's appendix |
 
-- **The one calibrated number** (the inbox, request 260 A, provisional): iron's own exchange current, so pure iron in
-  deaerated 1 M HCl at 25 C (1.021 mol/kg, its iron(II) a trace of 1e-4 mol/kg) corrodes at McCafferty and Hackerman's
-  0.5 A/m² (their Table 7.7 in McCafferty 2010: 0.42–0.46). The model 0.501 A/m², at −0.167 V SHE against their −0.51 V
-  SCE (−0.269 V SHE): a reading, 0.10 V high. Its order in iron(II) is α_a/n, so its dissolution goes with its
-  potential alone, not its ion's trace (Bockris, Drazic and Despic 1961): at 1e-9 mol/kg the same 0.501.
-- **Against Kaesche and Hackerman 1958** (1 M HCl, 4e-4 to 1e-3 A/m², McCafferty 2010, Table 7.4): the calibrated 1.52e-4
-  A/m² at 1 mol/kg of iron(II) is 2.6 times below the band's foot; at the 1e-4 trace 4.0e-6. Both below it: with
-  Kuznetsov and Iofa's hydrogen (fast on iron), a faster iron couple would corrode faster than McCafferty measured.
+- **Read, with their words.** Nesic, Postlethwaite and Olsen 1996 (Corrosion 52, 280; mild steels, pH 4 to 6): "The
+  enthalpy of activation for the H+ reduction reaction was found to be ΔH(H+) ≈ 30 kJ/mol"; "The activation enthalpy
+  for this reaction [iron's dissolution] was found to be ΔH(Fe2+) ≈ 40 kJ/mol for lower temperatures (20°C to 50°C)";
+  and "no dependence of the iron dissolution rate on Fe2+ concentration was found" (so iron's order in Fe²⁺ is α_a/n).
+  Kuo and Nobe 1978 (J. Electrochem. Soc. 125, 853, "Electrodissolution Kinetics of Iron in Chloride Solutions: VI.
+  Concentrated Acidic Solutions"), its abstract (the full text not read): in highly acidic concentrated chloride
+  solutions (ionic strength 4.5 M) iron's dissolution is "accelerated by both H+ and Cl−", with "Tafel slopes of 0.11
+  V/decade" and "first-order dependence on both H+ and Cl−". The chloride's order is taken; the H⁺ order and their 110
+  mV slope are not (one `with` a path; McCafferty and Hackerman's 75 mV at 1 M kept).
+- **No activation enthalpy read** for zinc's couples (two searches, 2026-12-22: none for hydrogen on zinc in acid, nor
+  for Zn²⁺/Zn), nor for copper's and graphite's: nought, as before. Abdallah's 16.484 kJ/mol is the overall rate's: a
+  gate, not an input.
+- **Iron's one number**: pure iron in deaerated 1 M HCl at 25 C (1.021 mol/kg, its iron(II) a trace of 1e-4 mol/kg) at
+  McCafferty and Hackerman's 0.5 A/m² (their Table 7.7 in McCafferty 2010: 0.42–0.46): the model 0.4997 A/m², at
+  −0.166 V SHE against their −0.51 V SCE (−0.269 V SHE), a reading. At 1e-9 mol/kg iron(II) the same 0.4997. **Against
+  Kaesche and Hackerman 1958** (1 M HCl, 4e-4 to 1e-3 A/m², McCafferty 2010, Table 7.4): 1.48e-4 at 1 mol/kg of iron(II),
+  2.7 times below the band's foot; 4.0e-6 in the acid at the 1e-4 trace.
+- **Zinc's one number**: Abdallah et al. 2026's 99.99 % zinc in 1.0 M HCl at 294 K (Table 3: 12.72 mm/year, 4.40e-5 mol/m²/s,
+  8.49 A/m²), zinc(II) a trace of 1e-4 mol/kg: the model 8.484 A/m² at −0.478 V SHE. Hydrogen's exchange current on zinc
+  so 7.26e-4 A/m², some 2300 times Trasatti's clean zinc (3.2e-11 A/cm², McCafferty 2010, Table 7.3): a corrosion
+  study's zinc carries hydrogen far faster.
 - **Held out** (not fitted), McCafferty and Hackerman's pure iron, molar to molal by the acid's density (CRC Handbook,
   concentrative properties: 1.0161, 1.0496, 1.0787, 1.0977 g/mL):
 
 | HCl | mol/kg | Model A/m² | Measured A/m² | Ratio | Model V SHE | Measured V SHE |
 |---|---|---|---|---|---|---|
-| 1 M | 1.021 | 0.501 | 0.5 | 1.00 (calibrated) | −0.167 | −0.269 |
-| 3 M | 3.191 | 1.61 | 2.3 | 0.70 | −0.125 | −0.259 |
-| 4.8 M | 5.312 | 2.81 | 9 | 0.31 | −0.098 | −0.229 |
-| 6 M | 6.826 | 3.78 | 20 | 0.19 | −0.081 | −0.209 |
+| 1 M | 1.021 | 0.4997 | 0.5 | 1.00 (calibrated) | −0.166 | −0.269 |
+| 3 M | 3.191 | 2.458 | 2.3 | 1.07 | −0.148 | −0.259 |
+| 4.8 M | 5.312 | 5.214 | 9 | 0.58 | −0.132 | −0.229 |
+| 6 M | 6.826 | 7.683 | 20 | 0.38 | −0.120 | −0.209 |
 
-  The rise is right in sign and too shallow past 3 M (a factor 3.2 short at 4.8 M, 5.3 at 6 M): chloride's own part in
-  iron's dissolution (its rate rising with chloride, McCafferty and Hackerman's finding) and hydrogen's exchange current
-  by molality, not activity, are not in the model. Held as a warning, not tuned.
-- **Temperature**: the couples' exchange currents carry no activation energy (as the circuit's); iron in 1 M HCl at
-  45 C 0.360 A/m², an apparent −13 kJ/mol, where Stage 92's source measured +92. Not in this stage.
-- **Zinc, nothing calibrated**: 0.025 A/m² in 0.1 M HCl (at −0.763 V SHE), 0.160 in 1 M (−0.678 V); its zinc(II) at
-  1e-9 mol/kg, 0.038 in 1 M (Parsons' order one half goes with the trace). Commercial zinc in 0.1 M HCl 3.6 (Saleh and
-  Khalil 2014) to 65 A/m² (Rajappa and Venkatesha 2003): the model far below, as pure zinc is (hydrogen forms slowly on
-  it). But Abdallah et al. 2026's 99.99 % zinc in 1 M HCl (Stage 92's row: 8.5 A/m²) is 53 times the model's.
-
+  Within a factor of three at each (gated); the rise too shallow past 3 M (hydrogen's exchange current by molality, not
+  activity; Kuo and Nobe's first order in H⁺ not taken). Zinc in 0.1 M HCl (held out) at 294 K: 1.34 A/m² (−0.562 V SHE)
+  against commercial zinc's 3.6 (Saleh and Khalil 2014) to 65 A/m² (Rajappa and Venkatesha 2003): below the band, a
+  warning (data/simplifications.json, `metals_in_acid_mixed_potential`).
+- **Temperature**: iron in 1 M HCl at 45 C 0.846 A/m², an apparent 20.8 kJ/mol against Diki et al.'s 92.23 (mild steel,
+  aerated; Stage 92's source): positive, under a third of it (a warning). Zinc at 41 C 5.17 A/m², −19.0 kJ/mol against
+  Abdallah's 16.48 (its couples have no ΔH‡: a warning). Both declared, not tuned.

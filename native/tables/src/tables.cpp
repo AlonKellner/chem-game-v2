@@ -1160,6 +1160,10 @@ void read(const Files &files, TableSet &set) {
 					if (!(path.i0 > 0.0) || !(path.molal > 0.0) || !(path.order >= 0.0 && path.order <= 2.0) || path.i0 - path.i0 != 0.0 || path.molal - path.molal != 0.0) {
 						fail(electrodes_file, "material " + row.id + ": a path's exchange current and molality are above nought, its order within [0, 2]");
 					}
+					path.activation = p.value("dh_kj", 0.0) * 1000.0; // (Stage 744) its activation enthalpy; none given, nought
+					if (!(path.activation >= 0.0) || path.activation - path.activation != 0.0) {
+						fail(electrodes_file, "material " + row.id + ": a path's activation enthalpy is finite and not negative");
+					}
 					if (p.contains("with")) {
 						const json &w = p.at("with");
 						const int found = species_named(w.at("species").get<std::string>(), electrodes_file, "material " + row.id + ": a path's with");
@@ -1200,7 +1204,7 @@ void read(const Files &files, TableSet &set) {
 			for (const CoupleRow &c : m.couples) {
 				chem::Electrodes::Couple couple{ c.half, c.alpha_c, c.alpha_a, {} };
 				for (const PathRow &p : c.paths) {
-					couple.paths.push_back(chem::CouplePath{ p.i0, p.molal, p.order, chem::SpeciesId{ p.with }, p.with_molal, p.with_order });
+					couple.paths.push_back(chem::CouplePath{ p.i0, p.molal, p.order, chem::SpeciesId{ p.with }, p.with_molal, p.with_order, p.activation });
 				}
 				row.couples.push_back(std::move(couple));
 			}

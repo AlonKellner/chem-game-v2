@@ -358,8 +358,9 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 			std::snprintf(one, sizeof one, "\t\tm.couples.push_back(Electrodes::Couple{ %d, %.17g, %.17g, {", c.half, c.alpha_c, c.alpha_a);
 			cpp << one;
 			for (const PathRow &p : c.paths) {
-				char path[240];
-				std::snprintf(path, sizeof path, " CouplePath{ %.17g, %.17g, %.17g, SpeciesId{ %d }, %.17g, %.17g },", p.i0, p.molal, p.order, p.with, p.with_molal, p.with_order);
+				char path[320];
+				std::snprintf(path, sizeof path, " CouplePath{ %.17g, %.17g, %.17g, SpeciesId{ %d }, %.17g, %.17g, %.17g },", p.i0, p.molal, p.order, p.with, p.with_molal, p.with_order,
+						p.activation); // (Stage 744: its activation enthalpy)
 				cpp << path;
 			}
 			cpp << " } });\n";

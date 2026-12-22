@@ -753,11 +753,13 @@ private:
 // (Stage 110; here since Stage 478) One path of a couple's exchange (data/electrodes.json; Stage 139): its exchange
 // current density `i0` (A/m^2) at its source's molality of the ion that reacts (`molal`, mol/kg), scaled to another by
 // (m / molal)^order (i0 = n F k c^(1 - alpha_c): order 1 - alpha_c); and by another species it goes with,
-// (m_with / with_molal)^with_order (none: `with` invalid; copper's in acid, first order in H+)
+// (m_with / with_molal)^with_order (none: `with` invalid; copper's in acid, first order in H+); (Stage 744) at another
+// temperature by its activation enthalpy (J/mol; 0: none), i0 e^(-dH/R (1/T - 1/T0)), its i0 at 25 C
 struct CouplePath {
 	double i0 = 0.0, molal = 1.0, order = 0.5;
 	SpeciesId with;
 	double with_molal = 1.0, with_order = 0.0;
+	double activation = 0.0;
 };
 // A couple's kinetics on an electrode's material: its exchange current the sum of its paths' (Stage 139: each measured
 // in its own solution); its cathodic and anodic transfer coefficients

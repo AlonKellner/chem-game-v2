@@ -120,6 +120,7 @@ struct PathRow {
 	double i0 = 0.0, molal = 0.0, order = 0.0;
 	int32_t with = -1;
 	double with_molal = 1.0, with_order = 0.0;
+	double activation = 0.0; // (Stage 744) J/mol
 };
 struct CoupleRow {
 	int32_t half = -1;
