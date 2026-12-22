@@ -2424,6 +2424,14 @@ def unmade(made, why):
     log(f"the stacked train {tip[:9]}: {why}: its {len(carried)} branches wait for the next train")
 
 
+# (Stage 821, docs/TDD_821_OLD_TOOLS_NO_NEW_TRAIN.md; the inbox, 2026-12-22) set where this conductor handed over to
+# one on main's newer tools (Stage 506): it makes no new train, no stacked one and no train made again, and its lane
+# ends with the train it has; its branches stay queued for the new one. The conductor of 18:24 kept its game lane
+# three hours on older tools by trains made again, and at 21:25 left 665, 698 and 725 out for a CHANGELOG the tools
+# of 805 version well.
+HANDED = threading.Event()
+
+
 def conduct_once(entries, which="game"):
     """One train for ENTRIES (in the queue's order): what landed, [branch]; the outcomes written. (Stage 309) While
     its gates run, the branches queued since are made a train on its tip and gated at once (land/train2): landed
@@ -2431,6 +2439,9 @@ def conduct_once(entries, which="game"):
     (Stage 630) The stacked train is made on a thread (Making): the train below settles when its gates end, its
     stacked one's records still being made; the stacked one is gated once made, and settles only after the train
     below did and its own gates ended (one train moves main at a time, none before its records are made)."""
+    if HANDED.is_set():  # (Stage 821)
+        log(f"the conductor on older tools makes no new train: {', '.join(e['branch'] for e in entries)} wait for the new one")
+        return []
     with PUSH_LOCK:  # (Stage 375) main as it is: not between another lane's push and its checkout's
         main_tip = L.out("rev-parse", L.MAIN)
     made = prepare(entries, main_tip, scratch_dir(0, which), ref=train_ref(0, which))
@@ -2448,7 +2459,8 @@ def conduct_once(entries, which="game"):
             made2, making = making.result, None
             if made2:
                 stacked = gated(made2)
-        if stacked is None and making is None and LAND_STACK != "0" and "-" not in which and gating.alive():
+        if stacked is None and making is None and LAND_STACK != "0" and "-" not in which and gating.alive() \
+                and not HANDED.is_set():  # (Stage 821)
             newer = boarded(newer_entries(names, which), [e.get("stage") for e, _ in carried])  # (Stage 499: the queue's own rule, not past it)
             got = claim(which, [e["branch"] for e in newer])  # (Stage 743: none a second lane took meanwhile)
             newer = [e for e in newer if e["branch"] in got]
@@ -3282,6 +3294,7 @@ def conduct(args=None, restart=None, poll_s=None, lane_of=None, hand=None):
         if moved:  # (Stage 506) a lane's train runs: a tooling land waited here for a game train, 45 and 131 minutes
             log(f"main's {', '.join(moved)} changed: a new conductor starts on them; this one ends with the "
                 f"{' and '.join(sorted(alive))} lane's train")
+            HANDED.set()  # (Stage 821) no new train here: the new conductor makes them
             lock.close()
             for _ in range(5):  # (False: the lock still seen held, by a command just started here, or one started by a waiter)
                 if (hand or start_conductor)():
@@ -3900,6 +3913,15 @@ def self_tests():
     ran = []
     again("/x/train.py", execv=lambda exe, argv: ran.append(argv))
     assert ran == [[sys.executable, "-I", "/x/train.py", "conduct"]], ran
+    # (Stage 821) a conductor that handed over to one on newer tools makes no train (prepare never asked)
+    real_prepare = globals()["prepare"]
+    globals()["prepare"] = lambda *a, **k: 1 / 0
+    HANDED.set()
+    try:
+        assert conduct_once([{"branch": "stage-665", "tip": "t"}], "game") == [], "handed over: no new train"
+    finally:
+        HANDED.clear()
+        globals()["prepare"] = real_prepare
     # (Stage 318) a stopped train said at every make: an old queue with no conductor; not a young one, not one conducted
     with contextlib.redirect_stderr(io.StringIO()):
         q = [{"branch": "stage-299", "at": 1000}]
