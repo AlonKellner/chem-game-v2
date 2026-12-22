@@ -18,7 +18,7 @@ approve after.
 |---|---|---|
 | 712.1 | The trace's measure: the larger of the cell's matter and the liquid its room would hold (kernel) | Done (§1) |
 | 712.2 | Its test: the cylinder's dew at 10x and 100x (`test_specific_heat_lab.cpp`) | Done (§2) |
-| 712.3 | Its records and sessions made again; the readings that moved | §3 |
+| 712.3 | Its records and sessions made again; the readings that moved | Done (§3) |
 
 ## 1. What changed
 
@@ -61,7 +61,23 @@ specific_heat at 100x, the whole play (`CHEM_PACE_STEPS`, a local probe):
 
 ## 3. Records
 
-Pending: `make records`.
+`make records` and `make sessions` on 3deef6b97. Seventeen golden records moved (solution_heat's readings alone); the sessions (demo, pressure) did not.
+Thirteen moved within their readings' resolution. Four have readings beyond it, listed for the user (`make approvals`
+46-49; land first, approve after):
+
+| Experiment | Readings moved | Beyond | The most |
+|---|---|---|---|
+| triiodide | 5109 | 64 | funnel_2's conductivity, steps 13-43: 139.7 -> 175.9 µS/cm (41 resolutions); its water 0.116 -> 0.147 g (3.1) |
+| magnesium_oxide | 94 | 2 | the crucible, steps 17-20: 401.5 -> 400.7 °C (8.2) |
+| separating_funnel | 516 | 6 | the funnel's conductivity, steps 6-13: 231.4 -> 234.9 µS/cm (2.95) |
+| partial_molar_volume | 119 | 5 | the flask's water, steps 4-6: 76.957 -> 76.942 g (1.46) |
+
+triiodide's funnel_2 is a drained funnel holding about a tenth of a gram of solution: a trace by its room now (under
+1 % of what its room would hold), so it may change by more a step, and the drained amount, and so its
+conductivity, moves. That residue is what request 216's C warned of: a trace a reading resolves (a conductivity probe
+reads a few drops). It is listed for the user, not held back.
+
+The pace records (`make pace-parts`, `make times-record`) were made again; specific_heat's ceiling stays 703's.
 
 ## 4. Open
 
