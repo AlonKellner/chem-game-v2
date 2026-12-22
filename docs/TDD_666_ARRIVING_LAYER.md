@@ -78,7 +78,11 @@ The lab's layer is the lab's at once: the step's liquid, every reading, the note
   command's steps (a pour's, a wait's, an advance's) all run between two frames, so the person sees none of them (dated
   by its step, the walks' rows all came back). Two picture tests read a layer one frame after the commands that laid it,
   and now let the screen run the 0.3 s first: `sides_optics` (Stage 112, after a 5 s advance) and `density_column`'s
-  picture (Stage 485, four layers poured and waited on). Nothing they check changed.
+  picture (Stage 485, four layers poured and waited on). Nothing they check changed. The train's full gate found a third (actions run 50993850375):
+  the `demo` fixture (`test_demo_record.cpp`) took each command's scene one frame after it, and `optics.12` (Stage 10)
+  read the flask's blue there: b* 0.6, not under -15. The fixture now pauses the screen and runs it 20 frames after each
+  command, the lab's step unchanged (checked), so each scene shows what was poured: b* -22.4 dissolved, -60.4 boiled
+  down.
 
 - "smooth: a layer that parts from what is there already stays seen: the surface under a gentle pour never falls (Stage
   666)": the drawn surface over the 20 % pour falls by nothing; with every new layer eased whole, by 0.23 cm in a frame.
