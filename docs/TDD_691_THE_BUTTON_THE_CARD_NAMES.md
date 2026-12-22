@@ -86,6 +86,26 @@ the hand held over the crucible's mouth while it asks (Stage 647). So the person
 move the hand differently. Their SM1 rows are walked on the runners (`make smooth-check`), and only theirs: no other
 tutorial's hand changed.
 
+The walk of the nine (run 50916686488) found 29 rows new or worse. The same nine walked on 691's base (689's tip
+a60de674a, only this stage's files apart; run 50949839107) tell them apart:
+
+| Rows | Whose |
+|---|---|
+| `alum` 4, 5 (the bath), 18 (worse); `ammine` 5, 6 (the bath); `quota` 6 (worse) | main's: on the base too (Stage 664 lists them as main's) |
+| `gravimetric` 17, 19, the screen's own | a jump the record holds at 16 and 18, now 2.4 lab-seconds later, so counted a step later |
+| `alum` 14, 16; `ammine` 13, 14, 15, 19; `copper_cycle` 11; `gravimetric` 17, 19 (the crucible); `ksp` 3, 5; `quota` 13, 14; `separate` 6, 7; `sulfate` 17, 19; `yield` 11, 12 | 691's: 21 |
+
+Their cause, from the walk's pictures and `separate` step 6 traced a frame at a time: the cards say right-click, so the
+person now takes Stage 647's held hand. The beaker is held with its foot just over the funnel's (or crucible's) mouth
+while the panel asks, and the funnel under it is drawn empty though it holds 37.8 mL; the frame the panel acts (a tip or
+a pour), the beaker eases back smoothly but the funnel is drawn full at once, and a tipped solid arrives at once (Stage
+664's open family). The base reached the same tip by a left click, the beaker in front of the funnel, which hid it: these
+rows are what a person following the cards has met all along.
+
+The user, through the inbox (question 178, 2026-12-22): "all as recommended": 691 lands with its 21 rows recorded,
+their owner Smooth, who fixes them forward in the controls work (a vessel under a hand held over its mouth drawn as it
+is; a tip's or a pour's arrival over time). Main's six rows are left as the record had them.
+
 ## 6. Phases
 
 | Phase | What | State |
@@ -94,4 +114,4 @@ tutorial's hand changed.
 | 2 | The card's button (`TutorialGesture::button`, `name_buttons`), pressed by every player | done |
 | 3 | The 95 played strict: three cards' words (§4); the count of §4 | done |
 | 4 | Tests: `test_pour_reach.cpp` (both buttons over five stands, in a step and out; the reader; a card that names the wrong button stops the pupil) | done |
-| 5 | Records, the nine's smooth walk, gate, sign-off | |
+| 5 | Records, the nine's smooth walk (its 21 rows recorded: question 178), gate, sign-off | |
