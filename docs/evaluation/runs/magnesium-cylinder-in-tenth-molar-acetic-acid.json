@@ -1,0 +1,21 @@
+{
+	"format": "chem-evaluation-run/1",
+	"case": "magnesium-cylinder-in-tenth-molar-acetic-acid",
+	"session": "magnesium-cylinder-in-tenth-molar-acetic-acid.session.json",
+	"readings": [
+		{ "name": "moist hydrogen in 10 min, at 25 C and 758.3 mmHg", "after": "10 min",
+		  "value": "({burette hydrogen g g} + {flask hydrogen g g}) * 12556",
+		  "measured": 62.3, "U95": 8.0, "unit": "cm3",
+		  "from": "Table 33 at 10 min, 300 r.p.m.; U95 13 % from the repeats' spread (cases.json). The hydrogen made (grams, in the flask and the syringe) over 2.016 g/mol, times R T / (758.3 mmHg less 3.17 kPa of water's vapour at 25 C) = 25313 cm3/mol: 12556 cm3 per gram" }
+	],
+	"conditions": [
+		{ "what": "the acid's 0.105 M: 0.5 % taken", "set": [ { "file": "bench", "pointer": "/items/0/contents/acetic_acid_aq/mol" } ], "low": 0.04179, "high": 0.04221 },
+		{ "what": "the thermostat's 25 C: 0.1 K taken", "set": [ { "file": "bench", "pointer": "/room/celsius" }, { "file": "bench", "pointer": "/items/0/celsius" }, { "file": "bench", "pointer": "/items/1/celsius" }, { "file": "bench", "pointer": "/items/2/celsius" } ], "low": 24.9, "high": 25.1 },
+		{ "what": "the cylinder's size, 1.99 cm by 3.95 cm: 0.5 % taken (its mass, so its grain's area)", "set": [ { "file": "bench", "pointer": "/items/1/contents/magnesium/g" } ], "low": 21.23, "high": 21.45 }
+	],
+	"baseline": {
+		"values": [ 46.3 ],
+		"how": "mass transfer of the acid to a rotating cylinder, Eisenberg, Tobias and Wilke's Sh = 0.079 Re^0.7 Sc^0.356: surface speed 31.25 cm/s, d 1.99 cm, nu 0.00893 cm2/s (Re 6960), D of acetic acid 1.2e-5 cm2/s (Sc 744), Sh 408, k 2.46e-3 cm/s; first order, acid 0.0420 mol in 400 cm3: H2 = 0.0210 mol x (1 - exp(-k A t / V)), A 24.7 cm2, t 600 s: 1.83 mmol, x 25313 cm3/mol = 46.3 cm3"
+	},
+	"simplifications": [ "the cylinder is one grain, a sphere of its mass (25.7 cm2 for 24.7), with the stirrer on for its 300 r.p.m.; a bottle of 500 mL for the conical flask; the hydrogen read as grams of it in flask and syringe, the burette's volume worked out; the collodion on the ends not set" ]
+}

@@ -2548,7 +2548,9 @@ def gated_reached(tip, own, moved, scratches=None):
     too, by the ctest listing of TIP's tree (its scratch, configured in LISTING_DIR: about a second, nothing built) and
     the impact map. None where they cannot be told (no scratch at TIP, the configure or the listing failed)."""
     import impact
-    for scratch in (scratches if scratches is not None else [scratch_dir(0, "tools"), scratch_dir(1, "tools")]):
+    # (Stage 765) every lane's scratches: a second lane's tooling train (land/train-tools-2) had none listed, and 755's
+    # train 7b8de5b2d, CI ok at 14:43, was gated again in full (40 minutes, 109 runner-minutes) for it
+    for scratch in (scratches if scratches is not None else [scratch_dir(n, w) for w in LANES for n in (0, 1)]):
         if not os.path.isdir(scratch) or sh("rev-parse", "HEAD", cwd=scratch).stdout.strip() != tip:
             continue
         build = os.path.join(scratch, "native", LISTING_DIR)
@@ -2803,6 +2805,40 @@ def lane_round(which, entries, errors, stops, held=None):
             held.close()
 
 
+def apart(own, theirs, reached_of=None):
+    """(Stage 765) Whether a game branch's change (OWN, its files) and a game train's (THEIRS) are apart as carried_over
+    holds a verdict over the other's land: no file both change but documents, and no entry both reach (the impact map;
+    not known: not apart)."""
+    both = [f for f in set(own) & set(theirs) if not soft_file(f) and f not in VERSION_FILES and f not in ADDED_FILES]
+    if both:
+        return False
+    game = lambda fs: sorted(f for f in fs if not tooling_path(f) and not soft_file(f) and f not in VERSION_FILES)
+    if not game(own) or not game(theirs):
+        return True
+    reached = (reached_of or game_reached)(game(own), game(theirs))
+    return reached is not None and not reached
+
+
+SECOND_APART = os.environ.get("LAND_SECOND_APART", "1")  # (Stage 765) 0: a second game lane takes the oldest, as before
+
+
+def apart_from(entries, theirs, main, changed_of=None, reached_of=None):
+    """(Stage 765, docs/TDD_765_SECOND_LANE_APART.md) ENTRIES a second game lane may take beside its first lane's train
+    (THEIRS: its entries), those apart from it (`apart`). Two game trains side by side, the second to pass was gated
+    again where main's land reached it: 05afb69b1, daa636ccd and a7ad82f4b on 12-22 13:00 to 15:15, CI ok each, then 35 to
+    80 minutes again (546 runner-minutes)."""
+    def three_dot(a, b):
+        r = L.git("diff", "--name-only", f"{a}...{b}", check=False)
+        if r.returncode != 0:
+            raise ValueError(f"{b[:9]} not read")
+        return [f for f in r.stdout.split() if f]
+    changed_of = changed_of or three_dot
+    theirs_files = set()
+    for e in theirs:
+        theirs_files |= set(changed_of(main, e["tip"]))
+    return [e for e in entries if apart(changed_of(main, e["tip"]), theirs_files, reached_of)]
+
+
 def lane_trains(which, entries, errors, stops):
     """(Stage 375) One round of lane WHICH on its queued ENTRIES (a train, its stacked one, their settling), on a thread
     of its own. (Stage 371) The highest priority queued alone. (Stage 318) An error is tried again once; the same
@@ -2893,7 +2929,16 @@ def conduct(args=None, restart=None, poll_s=None, lane_of=None, hand=None):
                 continue  # (Stage 743) a second lane only beside its first's train: a free first lane takes them all
             entries = boarded(entries, idle=True)  # (Stage 736: the lane is free)
             if "-" in which:  # (Stage 743) one branch, the oldest boarding, none its first lane's stacked train carries
-                entries = [e for e in entries if e["branch"] not in claimed_elsewhere(which)][:1]
+                entries = [e for e in entries if e["branch"] not in claimed_elsewhere(which)]
+                if kind_of(which) == "game" and SECOND_APART == "1" and main:
+                    first = kind_of(which)
+                    names = {e["branch"] for e in workers[first].entries} if first in alive else set(elsewhere.get(first) or [])
+                    theirs = [e for e in items if e["branch"] in names]
+                    try:
+                        entries = apart_from(entries, theirs, main) if theirs else entries
+                    except Exception as err:  # (a branch not to be read: the oldest, as before)
+                        log(f"the {which} lane: what is apart not told ({err})")
+                entries = entries[:1]
             entries = [e for e in entries if e["branch"] in claim(which, [e["branch"] for e in entries])]
             if not entries:
                 continue
@@ -3593,6 +3638,7 @@ def self_tests():
     self_test_632()
     self_test_506()
     self_test_743()
+    self_test_765()
     self_test_348()
     self_test_355()
     self_test_358()
@@ -4009,6 +4055,38 @@ def self_test_506():
                 os.environ.pop("LAND_STATE_DIR")
             else:
                 os.environ["LAND_STATE_DIR"] = saved_dir
+
+
+def self_test_765():
+    """(Stage 765) A second game lane takes a branch apart from its first lane's train; every lane's scratch is listed."""
+    import contextlib
+    import io
+    none = lambda own, moved: []
+    some = lambda own, moved: ["lab_tests.x.1"]
+    unknown = lambda own, moved: None
+    assert apart(["native/game/src/a.cpp"], ["native/game/src/b.cpp"], none)
+    assert not apart(["native/game/src/a.cpp"], ["native/game/src/b.cpp"], some), "an entry both reach"
+    assert not apart(["native/game/src/a.cpp"], ["native/game/src/b.cpp"], unknown), "not known: not apart"
+    assert not apart(["bench/smooth/alum.json"], ["bench/smooth/alum.json"], none), "a file both change"
+    assert apart(["CHANGELOG.md", "native/game/src/a.cpp"], ["CHANGELOG.md", "tools/x.py"], unknown), "documents and tools"
+    files = {"t1": ["native/game/src/b.cpp"], "a": ["native/game/src/a.cpp"], "c": ["native/game/src/b.cpp"]}
+    got = apart_from([{"branch": "A", "tip": "a"}, {"branch": "C", "tip": "c"}], [{"branch": "T", "tip": "t1"}], "M",
+                     changed_of=lambda m, t: files[t], reached_of=none)
+    assert [e["branch"] for e in got] == ["A"], got
+    seen = []
+    globals_saved = globals()["scratch_dir"]
+    try:
+        globals()["scratch_dir"] = lambda n=0, lane="game": (seen.append((n, lane)), "/nonexistent")[1]
+        with contextlib.redirect_stdout(io.StringIO()):
+            saved_log = globals()["log"]
+            globals()["log"] = lambda *a, **k: None
+            try:
+                assert gated_reached("T" * 40, [], []) is None
+            finally:
+                globals()["log"] = saved_log
+    finally:
+        globals()["scratch_dir"] = globals_saved
+    assert (0, "tools-2") in seen and (0, "game-2") in seen, ("every lane's scratch looked at", seen)
 
 
 def self_test_743():
