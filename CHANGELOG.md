@@ -24,6 +24,19 @@
 - **A vessel's column rings**: the open air over a vessel's liquid shapes whatever sounds in it, so a filling vessel
   sings higher as it fills.
 
+## 0.799.0 (2026-12-22, Stage 799; a train carries only what it names)
+
+- `docs/TDD_799_LEFT_OUT_LAST.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train whose last branch was left out no longer builds its records commit on that branch's merge. Before landing,
+  the conductor checks that the train carries no branch it does not name. At 19:13 the train of 665, 698 and 725
+  carried 693 and 675 unnamed.
+
+## 0.798.0 (2026-12-22, Stage 798; a train never fails on its own changelog assembly)
+
+- `docs/TDD_798_RELEASED_COPIES.md`. Tooling only: no behaviour of the lab and no record moves.
+- When a train versions a stage, an older Unreleased copy of that stage carried by another branch in the same train is
+  dropped, not refused. That refusal sent 12 branches out of their trains over two days, 7 at once at 19:14 today.
+
 ## 0.796.0 (2026-12-22, Stage 796; a queued branch's bases take its place)
 
 - `docs/TDD_796_BASES_INHERIT.md`. Tooling only: no behaviour of the lab and no record moves.
