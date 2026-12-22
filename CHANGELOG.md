@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## 0.799.0 (2026-12-22, Stage 799; a train carries only what it names)
+
+- `docs/TDD_799_LEFT_OUT_LAST.md`. Tooling only: no behaviour of the lab and no record moves.
+- A train whose last branch was left out no longer builds its records commit on that branch's merge. Before landing,
+  the conductor checks that the train carries no branch it does not name. At 19:13 the train of 665, 698 and 725
+  carried 693 and 675 unnamed.
+
 ## 0.798.0 (2026-12-22, Stage 798; a train never fails on its own changelog assembly)
 
 - `docs/TDD_798_RELEASED_COPIES.md`. Tooling only: no behaviour of the lab and no record moves.
