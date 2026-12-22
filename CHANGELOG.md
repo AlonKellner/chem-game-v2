@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-22, Stage 743; a second lane of each kind)
+## 0.749.1 (2026-12-22, Stage 743; a second lane of each kind)
 
 - `docs/TDD_743_PARALLEL_LANES.md`. Tooling only: no behaviour of the lab and no record moves.
 - **A branch no longer waits for the train before it** (design C (a), the user's yes 2026-12-22): while a lane's train
