@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-22, Stage 730; make sessions-stuck)
+
+- `docs/TDD_730_SESSIONS_STUCK.md`. Tooling only: no behaviour of the lab and no record moves.
+- **`make sessions-stuck`** names the background sessions that sit idle while nothing would wake them, or while what
+  their status line waits on (an inbox request, a remote or GitHub run, their land) ended over ten minutes ago: for the
+  Inbox to wake them. About 37 session-hours in the 36 hours to 2026-12-22 went so (Sep 330 minutes, Torch 142).
+
 ## 0.710.3 (2026-12-22, Stage 696; a smooth record walked before the main it lands on is refused)
 
 - `docs/TDD_696_RECORDS_WALKED_ON.md`. Tooling only: no behaviour of the lab and no record moves.

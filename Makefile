@@ -753,7 +753,7 @@ ask-wait:
 	@python3 -I tools/inbox.py wait $(ID) $(if $(MOST_H),--most-h $(MOST_H))
 # (Stage 629, docs/TDD_629_SESSION_STATUS.md) each session's one line (what it does, what it waits on, since when):
 # make status DOING='...' WAITING='...' [WHO=<its name>] in its worktree; make sessions-status every one (ALL=1 older)
-.PHONY: status status-clear sessions-status
+.PHONY: status status-clear sessions-status sessions-stuck
 status:
 	@python3 -I tools/status.py set --doing $(call text,DOING) --waiting $(call text,WAITING) --who $(call text,WHO)
 status-clear:
@@ -762,6 +762,9 @@ usage:
 	@python3 -I tools/usage.py $(if $(TOP),--top $(TOP)) $(if $(SINCE),--since $(SINCE))
 sessions-status:
 	@python3 -I tools/status.py show $(if $(filter 1,$(ALL)),--all)
+# (Stage 730) the idle sessions whose wait has ended (or that nothing would wake): for the Inbox to wake them
+sessions-stuck:
+	@python3 -I tools/stuck.py
 inbox:
 	@python3 -I tools/inbox.py list $(if $(ALL),--all)
 inbox-show:
